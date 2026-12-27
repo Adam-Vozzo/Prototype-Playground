@@ -352,11 +352,11 @@ export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: numbe
 export const post = (m: Mason, r: ShapeKit, x: number, y: number, z: number, o: { cold?: boolean; h?: number; reach?: number; power?: number; yaw?: number } = {}) => k.lanternPost(m, r, x, y, z, { kind: 'post', reach: o.cold ? 11 : 15, power: o.cold ? 1.5 : 2.1, ...o });
 /** A lamp with nothing to see: what the leaves let through. */
 export const glimmer = (m: Mason, x: number, y: number, z: number, reach = 16, power = 0.8, tint = 0x9fc4ee) => m.lamp(x, y, z, tint, reach, power);
-/** Two faces near enough to go up between, both laced: at `a` and `b` (feet), which look at each other. */
-export function chimney(m: Mason, a: P, b: P, h: number) {
+/** Two faces near enough to go up between, with what is left of their lacing: at `a` and `b` (feet), which look at each other. `whole`: where it is learnt. */
+export function chimney(m: Mason, a: P, b: P, h: number, whole = false) {
   const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
-  laced(m, a[0], a[1] + 0.3, a[2], h - 0.5, { yaw, w: 0.8 });
-  laced(m, b[0], b[1] + 0.3, b[2], h - 0.5, { yaw: yaw + Math.PI, w: 0.8 });
+  laced(m, a[0], a[1] + 0.3, a[2], h - 0.5, { yaw, w: 0.8, whole });
+  laced(m, b[0], b[1] + 0.3, b[2], h - 0.5, { yaw: yaw + Math.PI, w: 0.8, whole });
 }
 /** Every room here is out of doors: the sky comes in wherever the leaves let it, and what lies beyond is there to be seen. */
 export function outdoors(r: ShapeKit) {

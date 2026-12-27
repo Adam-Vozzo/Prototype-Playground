@@ -17,6 +17,7 @@ import { surfaceNames } from '../../game/surfaces';
 import { Skin } from '../../look/materials';
 import { texture } from '../../look/paint';
 import type { P3, Room } from '../../world/types';
+import { thing } from '../../game/registry';
 import { chemistry } from '../elements';
 import { card, goods } from './base';
 import { cut, platter, type Form, type Piece } from './crockery';
@@ -37,7 +38,7 @@ export interface ChinaOptions {
   high?: number;
   /** Lid: the lie of the floor it is in, metres above `at` at (x, z) from the middle. A sagging net, a slope. Left out, level. */
   over?(x: number, z: number): number;
-  /** Dish: it can be come at from both sides, and shows its flowers on both. */
+  /** It shows its flowers on both sides. A lid does anyway: one stands under it as well. */
   both?: boolean;
   /** Blows of the Weight it takes. Default 2; a lid always goes at one. */
   blows?: number;
@@ -90,14 +91,52 @@ interface Flying {
 /** Has it been broken? For the room on the other side of it, which draws its own half of the hole: the one save is with the room that has the china. */
 export const broken = (r: Room, room: string, id: string) => (r.game.save.rooms?.[room]?.[id] ?? 0) > 1;
 
+const seedOf = (name: string) => [...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 99991, 7);
+/**
+ * A lid as the room below shows it, where that room has its own picture of what is overhead and the real one is behind it: the same dish with the same
+ * cracks, and what is left of it once it is broken. `at`: the middle of it, in the room's own space. Nothing of it is seen from above.
+ */
+export function beneath(r: Room, o: { room: string; id: string; at: P3; wide: number; high: number }) {
+  const parts = cut({ ...platter(o.wide, o.high, false), both: true }, seedOf(o.room + o.id)),
+    skin = new Skin(),
+    node = new T.Group(),
+    body = new T.Mesh(parts.mesh, skin.material(texture('china:face'))),
+    cracks = new T.Mesh(parts.cracks, skin.material(null, { glow: 1 })),
+    game = r.game as Loom;
+  parts.cracks.setDrawRange(0, parts.few);
+  skin.uniforms.uThin.value = 0;
+  skin.uniforms.uLift.value = 0.5;
+  node.add(body, cracks);
+  node.position.copy(r.p(...o.at));
+  let gone = false;
+  r.add({
+    ...thing('beneath', node, [], node.position),
+    skin,
+    update(dt) {
+      node.visible = game.camera.position.y < node.position.y;
+      if (!gone && broken(r, o.room, o.id)) {
+        gone = true;
+        cracks.visible = false;
+        parts.mesh.setIndex(parts.list.filter((p) => p.stays).flatMap((p) => Array.from({ length: p.to - p.from }, (_, i) => p.from + i)));
+      }
+      skin.light(game.light, node.position, dt);
+    },
+    dispose() {
+      parts.mesh.dispose();
+      parts.cracks.dispose();
+      skin.dispose();
+    },
+  });
+}
+
 export function china(r: Room, o: ChinaOptions): China {
   const game = r.game as Game,
     lid = o.form === 'lid',
     dish = o.form === 'dish',
     wide = o.wide ?? 3,
     high = o.high ?? 3,
-    form = typeof o.form === 'string' ? { ...platter(wide, high, dish, o.over), both: o.both } : o.form,
-    seed = [...(r.id + o.id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 99991, 7),
+    form = typeof o.form === 'string' ? { ...platter(wide, high, dish, o.over), both: o.both ?? lid, ...(lid && { framed: 0.8 }) } : o.form,
+    seed = seedOf(r.id + o.id),
     parts = cut(form, seed),
     skin = new Skin(),
     node = new T.Group(),
@@ -239,12 +278,33 @@ export function china(r: Room, o: ChinaOptions): China {
     solid((p) => !p.sheds);
     if (!fresh) for (let t = 0; t < 4 && going; t += 1 / 30) fly(1 / 30, false);
   }
+  /**
+   * Each stretch of crack stays until the pieces beside it are well on their way, or for a moment it would look whole again: so they are put in order, the one
+   * furthest from the blow first, and what is drawn of them gets shorter.
+   */
+  const RUN = lid ? 11 : 17;
+  let lasts: Float32Array | null = null;
+  function outward() {
+    const all = Object.values(parts.cracks.attributes) as T.BufferAttribute[],
+      p = parts.cracks.getAttribute('position'),
+      many = p.count / 3,
+      far = Float32Array.from({ length: many }, (_, i) => a.fromBufferAttribute(p, i * 3).distanceTo(where)),
+      order = [...far.keys()].sort((x, y) => far[y] - far[x]);
+    for (const at of all) {
+      const was = at.array.slice(),
+        n = at.itemSize * 3;
+      order.forEach((from, to) => at.array.set(was.subarray(from * n, from * n + n), to * n));
+      at.needsUpdate = true;
+    }
+    lasts = Float32Array.from(order, (i) => far[i] / RUN + 0.1);
+  }
   function release(fresh: boolean) {
     e.stage = 2;
     e.hit = undefined;
     e.wants = undefined;
     // While the blow holds everything still, the cracks stay: without them it would look whole again for that moment.
     cracks.visible = fresh;
+    if (fresh) outward();
     solid((p) => p.stays);
     going = true;
     body.frustumCulled = false;
@@ -263,7 +323,7 @@ export function china(r: Room, o: ChinaOptions): China {
         rnd = () => r.rand() - 0.5;
       f.state = 1;
       // It runs outward from the blow.
-      f.wait = far / (lid ? 11 : 17);
+      f.wait = far / RUN;
       f.v
         .copy(way)
         .multiplyScalar(lid ? 1.2 + 2.5 * near : 2.6 + 6.5 * near)
@@ -286,7 +346,13 @@ export function china(r: Room, o: ChinaOptions): China {
 
   function fly(dt: number, loud: boolean) {
     let any = false;
-    if (e.stage > 1 && (aloft += dt) > 0.075) cracks.visible = false;
+    if (e.stage > 1 && cracks.visible) {
+      aloft += dt;
+      let left = lasts?.length ?? 0;
+      while (left && lasts![left - 1] < aloft) left--;
+      parts.cracks.setDrawRange(0, left * 3);
+      cracks.visible = left > 0;
+    }
     for (const f of bits) {
       if (f.state !== 1) continue;
       any = true;
@@ -498,7 +564,8 @@ export function china(r: Room, o: ChinaOptions): China {
       }
       if (going) fly(Math.min(dt, 1 / 30), true);
       leak += ((e.stage ? 0.8 : 0.32) - leak) * (1 - Math.exp(-dt * 3));
-      if (light) chemistry(g).strokes.card(put(a, b.set(0, lid ? 0.35 : tall * 0.52, 0)), broad * (0.9 + 0.12 * leak), 'halo', 0, ink.setHex(light), 0.3 * leak * (0.9 + 0.1 * Math.sin(g.time * 2.3)), 1);
+      // Its light is on the side one breaks it from. From underneath it is china against the day, and no lamp.
+      if (light && !(lid && (g as Loom).camera.position.y < e.pos.y)) chemistry(g).strokes.card(put(a, b.set(0, lid ? 0.35 : tall * 0.52, 0)), broad * (0.9 + 0.12 * leak), 'halo', 0, ink.setHex(light), 0.3 * leak * (0.9 + 0.1 * Math.sin(g.time * 2.3)), 1);
       return;
     }
     // In pieces it is no lamp any more, only china.

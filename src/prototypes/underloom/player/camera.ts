@@ -154,7 +154,7 @@ export function makeCamera(game: Game): Rigging {
     let best = 9;
     hulk = null;
     for (const e of g.things.all) {
-      if (e.gone || e.asleep || e === p || e.radius < HULK || e.height < 1 || !(e.lockable || e.hit)) continue;
+      if (e.gone || e.asleep || e === p || e === p.pole?.owner || (p.line?.target === e && p.line.mode === 'swing') || e.radius < HULK || e.height < 1 || !(e.lockable || e.hit)) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius;
       if (d < best && Math.abs(e.pos.y - p.pos.y) < 12) (best = d), (hulk = e);
     }
@@ -451,7 +451,8 @@ export function makeCamera(game: Game): Rigging {
       const above = hulk?.lockable && !hulk.gone && !friend && !p.aiming && !p.deep && !p.seizedBy ? T.MathUtils.smoothstep(hulk.pos.y - p.pos.y, 2.6, 5) * T.MathUtils.smoothstep(9 - Math.hypot(hulk.pos.x - p.pos.x, hulk.pos.z - p.pos.z), 0, 3) : 0;
       aloft += (above - aloft) * damp(above > aloft ? 3 : 1.5, dt);
       back += (Math.max(back, 11 * size) - back) * aloft;
-      pitch += (Math.min(pitch, 0.1) - pitch) * aloft;
+      // Somebody with a hand on the mouse looks where they like.
+      if (!hand) pitch += (Math.min(pitch, 0.1) - pitch) * aloft;
       back *= (1 + hang * 0.18 + flung * 0.34) * (1 - dread * 0.12);
       const near = Math.max(lock, talk);
       side += ((c.side + (c.aimSide - c.side) * aim + 0.35 * dread) * (near > 0.3 ? flank : 1) - side) * damp(near > 0.3 ? 5 : 12, dt);

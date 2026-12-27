@@ -187,7 +187,20 @@ export function bobbinStair(m: Mason, x: number, y: number, z: number, up: numbe
       p: P = [x + Math.sin(a) * R, y + (i + 1) * rise, z + Math.cos(a) * R];
     line.push([p[0], p[1] - 0.5, p[2]]);
     bobbin(m, p[0], p[1] - 1.1, p[2], 1.1, { wide: s / 2.2, tint: RED, n: 10, full: 0.6 + r() * 0.3, solid: true });
-    beam(m, [x, p[1] - 0.6, z], [p[0], p[1] - 0.6, p[2]], 0.09, 0.09, deco(wood));
+    // The lower flange sits in a fork on a radial oak arm. Keep the iron
+    // collars clear of the next one up, even on a short rise.
+    const arm = { ...wood, tint: 0x906043, solid: false as const },
+      iron = deco({ tex: 'iron', tint: 0x674943 }),
+      foot = p[1] - 1.1;
+    m.at(x, foot, z, a, () => {
+      m.box(0, -0.31, R * 0.5, 0.36, 0.28, R, arm, 'ns');
+      m.box(0, -0.33, R, s * 0.64, 0.34, 0.48, arm);
+      m.box(0, -0.36, R - s * 0.44, 0.41, 0.4, 0.18, iron);
+      if (i > 0) {
+        turned(m, 0, -0.51, 0, [[0, 0.38], [0.08, 0.47], [0.47, 0.47], [0.55, 0.38]], 9, iron);
+        beam(m, [0, -0.75, 0.22], [0, -0.24, R * 0.59], 0.19, 0.2, arm);
+      }
+    });
   }
   if (line.length > 2) tube(m, spline(line, n * 2), 0.035, deco({ tex: 'twist', uv: 0.5, tint: 0xe9b44c }), { n: 4 });
 }

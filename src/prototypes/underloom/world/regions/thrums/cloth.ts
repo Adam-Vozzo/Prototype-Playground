@@ -1,7 +1,7 @@
 /** Big soft surfaces: one colour running into the next from corner to corner, and round walls taken as one piece. For rooms that are not to look like boxes. */
 import { Vector3 } from 'three';
 import { flat, type Side } from './air';
-import { c, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** What a place on it looks like: its colour, and how much it shines by itself. */
 export type Look = [tint: number, glow: number];
@@ -63,6 +63,30 @@ export function hung(m: Mason, r: ShapeKit, side: Side, xs: number[], ys: number
   });
 }
 export const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+/**
+ * A cloth that hangs with its face to +z, from `x0` to `x1` and up to `top`; `ran`: a stitch has run in it at x, `w` wide, from y up (`run` in
+ * world/kits/thrums.ts), and what lies between the two edges is left out. `out` is its folds. Solid, a hand's breadth behind its face.
+ */
+export function runCloth(m: Mason, r: ShapeKit, x: number, y: number, z: number, o: { x0: number; x1: number; top: number; w: number; ran: boolean; tint: (y: number) => number; coat?: Coat; glow?: number; deep?: number; out?: (x: number) => number; foot?: (x: number) => number }) {
+  const h = o.top - y,
+    foot = o.foot ?? (() => y),
+    out = o.out ?? (() => 0),
+    nv = Math.max(4, Math.round(h / 1.2)),
+    panel = (a: (v: number) => number, b: (v: number) => number, wide: number) =>
+      skin(m, Math.max(2, Math.round(wide / 0.3)), nv, (u, t) => {
+        const X = c.mix(a(t * h), b(t * h), u);
+        return [X, c.mix(foot(X), o.top, t), z + out(X)];
+      }, (u, t) => {
+        const X = c.mix(a(t * h), b(t * h), u);
+        return [c.shade(o.tint(y + t * h), 0.9 + out(X) * 1.2), o.glow ?? 0.24];
+      }, { ...o.coat });
+  if (o.ran) {
+    panel(() => o.x0, (v) => x - k.runEdge(o.w, h, v, -1) - 0.1, x - o.w / 2 - o.x0);
+    panel((v) => x + k.runEdge(o.w, h, v, 1) + 0.1, () => o.x1, o.x1 - x - o.w / 2);
+    k.run(m, r, x, y, z + 0.06, o.w, h, { tint: (v) => o.tint(y + v), deep: o.deep, cloth: o.coat });
+  } else panel(() => o.x0, () => o.x1, o.x1 - o.x0);
+  m.clip((o.x0 + o.x1) / 2, y, z - 0.1, o.x1 - o.x0, h - 0.05, 0.1, 'cloth');
+}
 /** Colours by height, or by anything else that runs. */
 export const ramp = (list: [at: number, tint: number][], blend: (a: number, b: number, t: number) => number) => (v: number) => {
   const found = list.findIndex(([h]) => h >= v),

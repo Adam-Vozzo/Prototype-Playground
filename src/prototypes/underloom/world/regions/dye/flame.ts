@@ -135,7 +135,7 @@ export const steamlift: Shape = (m, r) => {
     H = 4;
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, wall);
   // Iron hoops, as there are round any chimney. One counts them, and then one can't any more.
-  chimney(m, r, breath, { stones: 17.5, joints: 29.9, hoop: (i) => 4.9 + i * 6.3, door: 'w' });
+  chimney(m, r, breath, { hoop: (i) => 4.9 + i * 6.3 });
   /* The floor has a hole in it, the hole has a grate on it, and a long way down it isn't dark. */
   for (const [x0, x1, z0, z1] of [[-12, 12, -12, -H], [-12, 12, H, 12], [-12, -H, -H, H], [H, 12, -H, H]] as const) m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], ground);
   const n = 16,

@@ -3602,3 +3602,13 @@ button.ul-chip:active {
     transform: none;
   }
 }
+.ul-leaf-bed .ul-note + .ul-note {
+  margin-top: 10px;
+}
+.ul-leaf-bed strong {
+  color: var(--bone);
+  font-weight: inherit;
+}
+.ul-bed-go {
+  margin-top: 22px;
+}

@@ -360,6 +360,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'cr-waiter': { at: [36, -36, 2], face: 's', atB: [78, -8, 4], faceB: 's' },
     'cr-behind': { at: [-42, 20, -60], face: 'down' },
     'cr-wind': { at: [64, 66, -61], face: 'e' },
+    'th-net': { at: [13, -100, 28], face: 'down', atB: [13, -104, 28], faceB: 'up' },
     'tr-hole': { at: [-40, -110, 32], face: 'down', atB: [-40, -112, 32], faceB: 'up' },
     'th-hatch': { at: [24, -36, -23], face: 'w', atB: [32, -100, 27], faceB: 'e' },
     'dr-wool': { at: [66, -32, 71], face: 'w', atB: [72, -36, -23], faceB: 'e' },

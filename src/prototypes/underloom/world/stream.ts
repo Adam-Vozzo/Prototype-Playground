@@ -644,8 +644,8 @@ export class World {
   /**
    * From one room into the next: by a doorway the two share, or by any gap somebody finds and lands on their feet beyond. Rooms that are awake stand all round this
    * one, above and below it as well, and whoever fell out of an open side came down on the roof of one of them and was in it, with no way in or out. So nobody enters
-   * by a roof: a closed room only from the side and not on its rafters, an open one from above too. Over every other edge there is one end: a little way down,
-   * and back up to where one last stood, for a stitch (player.ts).
+   * by a roof: a closed room only from the side and not on its rafters, an open one from above too. Whoever flies towards such a room
+   * is let fly. Over every other edge there is one end: a little way down, and back up to where one last stood, for a stitch (player.ts).
    */
   private cross(here: Site) {
     const { player, director } = this.game,
@@ -690,12 +690,27 @@ export class World {
       if (player.vel.y < -3 && to.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(to.id) === here.id)) this.game.sound.play('door.drop', pos);
       return;
     }
-    // In a doorway, or on something of this room's that sticks out of it: nothing is lost.
-    if (by.length || this.riding || director?.on) this.edge = pos.y;
-    else if (top - pos.y > (found ? LEAP : to && player.grounded ? 1 : LOST)) player.astray = true;
+    const headed = found || (!player.grounded && !to?.contains(pos) && this.leads(here));
+    // In a doorway, or on something of this room's that sticks out of it: nothing is lost. Nor is anybody who comes down to another room under an open hat.
+    if (by.length || this.riding || director?.on || (headed && player.move === 'glide')) this.edge = pos.y;
+    else if (top - pos.y > (headed ? LEAP : to && player.grounded ? 1 : LOST)) player.astray = true;
     else if (player.grounded) this.edge = pos.y;
-    player.guest = found && !player.astray;
+    player.guest = headed && !player.astray;
   }
+  /** In the open between two rooms: does the way they are flying lead into one that may be entered like that? Not through the lid of a closed one. */
+  private leads(here: Site) {
+    const { pos, vel } = this.game.player;
+    this.course.set(pos, this.line.copy(vel).normalize());
+    for (const s of this.sites.values()) {
+      if (s === here || !s.awake) continue;
+      const at = this.course.intersectBox(s.box, this.gate);
+      if (at && at.distanceTo(pos) < LEAP && (s.placed.plan.open || at.y < s.box.max.y - ROOF)) return true;
+    }
+    return false;
+  }
+  private course = new T.Ray();
+  private line = new T.Vector3();
+  private gate = new T.Vector3();
   /** Where the hero was a step ago, and how high they have been since they left the room beside its doors. */
   private last = new T.Vector3();
   private edge: number | null = null;
@@ -733,7 +748,7 @@ export class World {
     for (const s of seen)
       for (const d of s.placed.doors) {
         const door = this.doors.get(d.id);
-        if (!door?.ajar) continue;
+        if (!door?.ajar || door.veiled(camera.position)) continue;
         const other = this.sites.get(door.other(s.id));
         if (!other?.awake || seen.has(other)) continue;
         if (door.fall) {

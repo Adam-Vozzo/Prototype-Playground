@@ -531,6 +531,9 @@ const shapes: Shapes = {
     slung(m, 7.4, 23.4, -2, 14.5, DYES[3], 'basket');
     slung(m, 4.8, 23.4, 5, 17.5, DYES[1]);
     slung(m, -9.4, 23.4, 9, 16, DYES[4], 'basket');
+    // The hanks hang below the gallery, on a rail strapped to the joists.
+    m.box(0, 10.77, 12.2, 26.9, 0.19, 0.2, { ...post, solid: false }, 'we');
+    for (const x of lines(r, 0)) m.box(x, 10.75, 12.2, 0.16, 0.66, 0.25, strap, 't');
     skeins(m, [-13, 10.9, 12.2], [12, 10.9, 12.2], 13, { long: 2.4, rod: false });
     lampHung(m, r, 5.4, 23.4, 1, 15.4, { reach: 16, power: 1.7, size: 1.3 });
     worn(m, [[12.6, -3.4], [9.4, -6], [8.8, -11.6]], 0.006);
@@ -632,6 +635,20 @@ const shapes: Shapes = {
       m.box(x, 5.64, -33.21, 0.49, 0.51, 1.4, { ...post, solid: false });
       beam(m, [x, 4.45, -33.05], [x, 5.85, -33.75], 0.29, 0.34, { ...post, solid: false });
     }
+    // The middle road spans the gap between the two presses. Its sleepers bear on
+    // two long timbers, scarfed over the crossbeam between the painted posts.
+    const stock = { ...post, solid: false as const, tint: 0x825342 };
+    for (const s of [-1, 1]) {
+      const x = s * GAUGE / 2;
+      m.box(x, 3.29, -17.35, 0.36, 0.4, 20.88, stock, 'ns');
+      for (const [z, dir] of [[-27.7, 1], [-7, -1]]) {
+        m.box(x, 2.82, z + dir * 0.16, 0.56, 0.48, 0.4, stock);
+        beam(m, [x, 1.82, z], [x, 3.34, z + dir * 1.78], 0.26, 0.31, stock);
+      }
+      beam(m, [s * 6, 1.42, -16], [s * 3.25, 2.93, -16], 0.27, 0.32, stock);
+      m.box(x, 3.24, -16, 0.42, 0.48, 0.22, strap);
+    }
+    m.box(0, 2.8, -16, 12, 0.5, 0.5, stock, 'we');
     // Third road: back the way one came, over the first two, hung between the uprights.
     for (const [z, to] of [[-28, -28], [-16, -16], [-4, -7.8]]) for (const x of [-6, 6]) tie(m, [x, 9.7, z], [x > 0 ? 0.6 : -0.6, 9.7, to]);
     // The goods chute to the Thrums. Seventeen metres of iron bolted to the Post, and the way in is at the top.
@@ -715,7 +732,6 @@ const shapes: Shapes = {
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
     bobbin(m, -11.4, 0, -2, 3.4, { tint: RED, loose: true });
     bobbin(m, 11.6, 0, 1, 3, { tint: threads[2], lie: true, yaw: 1.3, full: 0.5 });
-    ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
     lampOn(m, r, -5.55, 5, 20, W, { reach: 13, power: 1.3 });
     // An arm on the post at the end of the first road, for a basket.
     beam(m, [5.8, 8.4, 8], [3.9, 8.4, 8], 0.24, 0.3, deco(post));
@@ -877,12 +893,34 @@ const shapes: Shapes = {
     // Steep, so that hands don't stay on it: whoever comes in a little high should slip under, not end up on the roof.
     m.quad([fx, 11.9, b - 7], [fx, 11.9, -17.2], [fx + 1.9, 9.8, -17.2], [fx + 1.9, 9.8, b - 7], { ...plate, cell: 3, double: true });
     for (const z of [b - 7.1, -13.2]) beam(m, [fx + 0.1, 8.2, z], [fx + 1.8, 9.76, z], 0.12, 0.14, strap);
-    // Inside, steps back up to the slot, a lamp, and a chair with its back to the room.
-    ledge(m, -13.4, 0, -11.4, 3.4, 5.9, 3, { ...wood, cell: 3 }, { top: boards });
-    ledge(m, -12.4, 0, -8.9, 2, 1.7, 1.8, { ...wood, cell: 3 }, { top: boards });
+    // Inside the press the way back up is by the tool chests and the shelf
+    // between them. The same brass pulls as on the outside, within reach here.
+    const oak = { ...wood, tint: 0x916042, cell: 3 },
+      brass = deco({ tex: 'iron', tint: 0xe1ad62 }),
+      rail = { ...oak, tint: 0x613932, solid: false as const };
+    for (const [x, z, w, h, depth, rows] of [[-13.4, -11.4, 3.4, 5.9, 3, 5], [-12.4, -8.9, 2, 1.7, 1.8, 2]]) {
+      ledge(m, x, 0, z, w, h, depth, oak, { top: boards });
+      const front = z + depth / 2, pitch = (h - 0.28) / rows;
+      for (const side of [-1, 1]) {
+        m.box(x + side * (w / 2 - 0.06), 0, front, 0.16, h - 0.06, 0.15, rail, 'nb');
+        for (const y of [0, h - 0.23])
+          m.box(x + side * w / 2, y, z, 0.08, 0.18, depth + 0.06, strap, y ? '' : 'b');
+      }
+      for (let i = 0; i < rows; i++) {
+        const y = 0.13 + i * pitch;
+        m.box(x, y, front, w - 0.18, 0.09, 0.12, rail, 'n');
+        for (const u of rows > 2 ? [-0.82, 0.82] : [0]) {
+          const v = y + pitch * 0.45;
+          for (const dx of [-0.25, 0.25]) m.box(x + u + dx, v, front + 0.05, 0.085, 0.11, 0.14, brass, 'ns');
+          m.box(x + u, v, front + 0.13, 0.65, 0.1, 0.09, brass);
+        }
+        if (rows > 2) sign(m, x, y + pitch * 0.62, front + 0.02, 0.66, 0.31, 0, { tex: 'label', tint: 0xebd3a4 });
+      }
+      m.box(x, h - 0.18, front, w + 0.06, 0.15, 0.18, rail);
+    }
     shelf(m, -14.3, 3.7, -8.8, 1.9, 1.9, { thick: 0.4, brackets: 1, yaw: W });
-    m.lamp(-13.2, 7.6, -8, hue.lamp, 13, 1.7);
-    r.halo(-13.2, 8, -8, hue.lamp, 2.4, 0.6);
+    m.box(-15.3, 2.23, -8.8, 0.32, 1.34, 0.39, rail);
+    lampHung(m, r, -13.2, 15.4, -7.7, 7.5, { reach: 12, power: 1.46 });
   },
 
   reacher(m, r) {
@@ -909,7 +947,7 @@ const shapes: Shapes = {
     for (const s of [-1, 1]) {
       m.box(s * 9.19, 0, 0, 0.46, 0.68, 18.8, frame, 'b');
       m.box(s * 9.02, 9.64, 0, 0.8, 0.81, 18.8, frame);
-      m.box(0, 0, s * 9.15, 18.8, 0.69, 0.53, frame, 'b');
+      m.box(0, 0, s * 9.15, 18.8, 0.69, 0.53, { ...frame, solid: 'wood' }, 'b');
       m.box(0, 8.02, s * 9.13, 18.8, 0.56, 0.57, frame);
     }
     m.at(-2.1, 0, 9.4, Math.PI, () => {
@@ -925,7 +963,7 @@ const shapes: Shapes = {
     bobbin(m, -5.2, 0, 1.2, 7.6, { tint: threads[0], wide: 0.3, n: 14, full: 1 });
     turned(m, -5.2, 0.5, 1.2, [[0, 0.96], [6.6, 0.96]], 14, { ...turnedWood, solid: false }, { caps: false });
     const oak = { ...wood, tint: 0x7a5434, cell: 99 },
-      coat = deco({ tex: 'cloth', tint: 0x5c4a3c, double: true }),
+      coat: Coat = { tex: 'cloth', tint: 0x536969, solid: 'cloth', cell: 99 },
       hand = deco({ tint: 0xcdb692, double: true });
     m.at(-0.6, 0, -1, -W - 0.12, () => {
       // The chair: four metres to the top of its back, and that is what one sees from the door.
@@ -933,26 +971,45 @@ const shapes: Shapes = {
       for (const x of [-0.75, 0.75]) for (const z of [-0.7, 0.7]) m.box(x, 0, z, 0.16, z < 0 ? 4.1 : 1.5, 0.16, oak, 'b');
       for (let i = 0; i < 5; i++) m.box(-0.5 + i * 0.25, 1.7, -0.7, 0.1, 2.2, 0.08, oak, 'tb');
       m.box(0, 3.8, -0.7, 1.7, 0.3, 0.14, oak);
-      // Sitting as people sit who have only stopped for a minute. Knees together, coat buttoned, chin down.
+      // The coat spreads on the seat. The shoes just reach the boards.
       for (const s of [-1, 1]) {
-        beam(m, [s * 0.24, 1.86, -0.3], [s * 0.26, 1.9, 0.95], 0.3, 0.3, coat);
-        beam(m, [s * 0.26, 1.9, 0.95], [s * 0.24, 0.1, 1.05], 0.22, 0.22, coat);
-        m.box(s * 0.24, 0, 1.2, 0.24, 0.14, 0.5, deco({ tint: 0x3a2c22 }), 'b');
+        m.bar([s * 0.21, 1.83, -0.23], [s * 0.24, 1.86, 0.97], 0.245, coat, 8, 0.19);
+        m.bar([s * 0.24, 1.88, 0.91], [s * 0.24, 0.13, 1.05], 0.19, coat, 8, 0.116);
+        m.bar([s * 0.24, 0.15, 0.93], [s * 0.24, 0.12, 1.46], 0.153, deco({ tint: 0x3a2c22 }), 8, 0.11);
+        m.box(s * 0.75, 0.53, 0, 0.12, 0.16, 1.4, { ...oak, solid: false }, 'ns');
       }
-      turned(m, 0, 1.67, -0.22, [[0, 0.38], [0.87, 0.31], [1.32, 0.44], [1.51, 0.25], [1.62, 0.16]], 10, coat);
-      turned(m, 0, 3.08, -0.1, [[0, 0.21], [0.23, 0.29], [0.29, 0.27]], 9, deco({ tex: 'cloth', tint: 0x9c643c }));
-      turned(m, 0, 3.24, -0.02, [[0, 0.1], [0.12, 0.2], [0.34, 0.2], [0.5, 0.08]], 8, hand);
-      m.bar([0, 3.51, 0.13], [0, 3.4, 0.27], 0.067, hand, 6, 0.036);
-      turned(m, 0, 3.62, -0.06, [[0, 0.3], [0.04, 0.32], [0.05, 0.2], [0.3, 0.17], [0.32, 0.02]], 9, deco({ tint: 0x4a3a30 }));
+      turned(m, 0, 1.68, -0.22, [[0, 0.46], [0.21, 0.49], [0.87, 0.31], [1.32, 0.44], [1.51, 0.25], [1.62, 0.16]], 10, coat);
+      // A bowed head in a high collar. The cap shades the closed eyes.
+      const trim = deco({ tex: 'cloth', tint: 0xb97a46 }),
+        felt = deco({ tex: 'cloth', tint: 0x593b32 });
+      turned(m, 0, 3.08, -0.1, [[0, 0.21], [0.16, 0.31], [0.22, 0.3], [0.25, 0.255]], 10, trim);
+      tilted(m, 0, 3.45, 0.04, 0, 0.24, 0, () => {
+        turned(m, 0, -0.22, 0, [[0, 0.09], [0.12, 0.19], [0.28, 0.23], [0.48, 0.14]], 10, { ...hand, solid: 'cloth' });
+        m.bar([0, 0.05, 0.16], [0, -0.07, 0.3], 0.072, hand, 6, 0.036);
+        for (const s of [-1, 1]) {
+          m.bar([s * 0.055, 0.032, 0.205], [s * 0.143, 0.049, 0.15], 0.019, felt, 5);
+          m.bar([s * 0.19, 0.036, 0], [s * 0.235, -0.05, 0], 0.055, hand, 6);
+        }
+        turned(m, 0, 0.11, -0.025, [[0, 0.34], [0.037, 0.35], [0.059, 0.23], [0.18, 0.245], [0.24, 0.175], [0.26, 0.02]], 10, { ...felt, solid: 'cloth' });
+        turned(m, 0, 0.17, -0.025, [[0, 0.24], [0.046, 0.25]], 10, trim, { caps: false });
+      });
       // One hand in the lap. The other has been out on the thread long enough to wear a groove.
       m.bar([-0.36, 3, -0.2], [-0.5, 2.04, 0.2], 0.16, coat, 7, 0.11);
-      m.bar([-0.5, 2.1, 0.2], [-0.05, 2.06, 0.62], 0.1, hand, 7, 0.07);
+      m.bar([-0.5, 2.1, 0.2], [-0.135, 2.06, 0.56], 0.118, coat, 7, 0.095);
+      m.bar([-0.16, 2.06, 0.54], [0.08, 2.06, 0.64], 0.102, hand, 7, 0.073);
       m.bar([0.36, 3, -0.2], [0.66, 2.26, 0.75], 0.16, coat, 7, 0.11);
-      m.bar([0.66, 2.3, 0.67], [0.5, 2.7, 2.1], 0.12, coat, 7, 0.083);
+      m.bar([0.66, 2.3, 0.67], [0.5, 2.7, 2.1], 0.14, coat, 7, 0.086);
+      m.bar([0.523, 2.64, 1.89], [0.506, 2.686, 2.055], 0.12, trim, 8, 0.118);
       m.bar([0.5, 2.68, 2.04], [0.52, 2.64, 2.2], 0.09, hand, 7, 0.11);
-      for (let i = 0; i < 4; i++) beam(m, [0.46 + i * 0.05, 2.7 - i * 0.03, 2.1], [0.42 + i * 0.07, i ? 2.4 - i * 0.05 : 2.78, i ? 2.36 : 2.9], 0.045, 0.045, hand);
+      // One finger under the thread, the rest curled into the palm.
+      m.bar([0.46, 2.69, 2.14], [0.42, 2.76, 2.9], 0.054, hand, 6, 0.038);
+      for (let i = 0; i < 3; i++) {
+        const u = 0.47 + i * 0.066;
+        tube(m, [[u, 2.63, 2.18], [u, 2.54, 2.39], [u, 2.43, 2.32], [u, 2.45, 2.21]], 0.035, hand, { n: 5 });
+      }
     });
-    tube(m, [[-5.2, 2.78, -0.7], [-3.53, 2.78, -0.93], [-4.8, 10.57, -3.2]], 0.037, deco({ tint: 0xc4593d }), { n: 5, caps: false });
+    tube(m, [[-5.2, 2.78, -0.7], [-3.53, 2.79, -0.93], [-4.8, 10.57, -3.2]], 0.037, deco({ tint: 0xc4593d }), { n: 5, caps: false });
+    lampHung(m, r, -2.65, 10.57, -3.2, 5.84, { reach: 7, power: 1.88 });
     lampHung(m, r, 5, 11.4, -4, 2, { reach: 12, power: 0.9 });
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
     spot(r, 'cr-notion-magpie', -1.6, 0, 3.6);

@@ -24,7 +24,7 @@ What makes the look, and where it is:
 
 | Room | Goes | Worth knowing |
 | --- | --- | --- |
-| counting | every pair with the Weight, cr-2 and cr-13 without | the pay hatch in the south wall, `cr-pay`: `hatch()` in low.ts, its plate in index.ts, its other end in high.ts. The office itself is `office()`, drawn 2 m north of the room's middle (`m.at(0, 0, -2, ...)`), so what `live` puts in it is 2 m north as well. `cr-lint-1` lies behind the plate; the shelf it had in the Low Racks is empty |
+| counting | every pair with the Weight, cr-2 and cr-13 without | the pay hatch in the south wall, `cr-pay`: `hatch()` in low.ts, its plate in index.ts, its other end in high.ts. The office itself is `office()`, drawn 2 m north of the room's middle (`m.at(0, 0, -2, ...)`), so what `live` puts in it is 2 m north as well. `cr-lint-1` lies behind the plate; the shelf it had in the Low Racks is gone |
 | lowracks | every pair | a red bobbin to step on before each rolling road; the chute goes with catch alone and with ladder alone |
 | turning | every pair, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up from well back: the step is 2.4 m. With ladder alone cr-5 is the top of the fold, and one kicks off its right side to the landing |
 | spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
