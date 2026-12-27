@@ -36,6 +36,12 @@ export function talk(game, who, pick, hear) {
     // Choices come last: whatever was behind them is not said.
     queue = [...(c[i].then() ?? [])];
   }
+  // And what is called after you as you walk off.
+  for (const l of made.parting()) {
+    said++;
+    hear?.(l, null);
+    l.run?.(game);
+  }
   // `after` puts them to bed, or takes them through a gate: that is for the game to test.
   return said;
 }

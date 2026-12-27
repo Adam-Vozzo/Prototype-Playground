@@ -25,6 +25,19 @@ const back = [6, 5, 4, 3, 2, 1, 0].flatMap((i) => {
   return [beat(6.2, 0.04, 0.08, i * 0.5), [(a + x) / 2, (b + y) / 2, (c + z) / 2, how], [a, b, c, how]];
 });
 
+/** The Dents' cradles from the top: from x to x, how high, and on which side of the comb (world/regions/reed/shapes.ts, `steps`). */
+const cradles = [[-13, -2, 40, -1], [-13, 2, 38, 1], [-24, -10, 33, -1], [-28, -17, 27.6, 1], [-19.6, -7, 22, -1], [-9, 8, 16.6, 1], [5.8, 14, 11.2, -1], [11, 18.4, 5.6, 1]];
+/** Through the comb from one to the next: up to the gap, wait until the gate stands back, and step through. */
+const gates = cradles.slice(1).map(([x0, x1, y, side], i) => async (d) => {
+  const [p0, p1, up] = cradles[i],
+    ox = d.w.here.p(0, 0, 0).x,
+    // The gap between two teeth, as index.ts `gate` has it.
+    x = (Math.floor(((Math.max(x0, p0) + Math.min(x1, p1)) / 2 + ox) / 2.1) + 0.5) * 2.1 - ox;
+  // The second lies under the landing: round the end of that, where there is room for a hat.
+  if (i === 1) return d.find([d.w.here.p(-18, 33, -12.5)], 'the second cradle');
+  return d.go([[x, up, -9 - side * 2.4], beat(8.4, 0.02, 0.14), [x, up, -9 - side * 1.2], [x, y, -9 + side * 2.6, 'drop']]);
+});
+
 export default {
   // The two ends of the gold stripe line up in the first half of
   // the stroke. Stand on fixed iron until the shoe has come back.
@@ -32,6 +45,8 @@ export default {
     're-arm>re-1': [[10, 0, 0.4], beat(10, 0, 0.23), [0.3, 0, 0.4], [0.3, 0, 14.4], 're-1'],
     're-1>re-arm': [[0.3, 0, 0.4], beat(10, 0, 0.23), [10, 0, 0.4], [14.4, 0, -1], 're-arm'],
   },
+  // Down the cradles, west and back again, through the seven gates; and off the last one on to the landing.
+  'reed.dents': { 're-1>re-2': [...gates, [17.6, 5.6, -5.5], [22.4, 0, -5.5, 'jump'], 're-2'] },
   'reed.batten': {
     're-2>re-3': [
       [-30, 28, 10.4],

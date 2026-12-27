@@ -98,6 +98,8 @@ export interface TubeOpts {
   n?: number;
   /** Round shading across the facets of a cord. Ends stay flat. */
   smooth?: boolean;
+  /** Flat trim with square corners. Keep one axis normal to its plane and mitre the bends. */
+  mitre?: boolean;
   /** Close the ends. Default true. */
   caps?: boolean;
   /** Can be swung from ('cable') or climbed ('pole'). */
@@ -114,14 +116,25 @@ export function tube(m: Mason, pts: P[], r: number | ((t: number) => number), co
   const V = pts.map((p) => new T.Vector3(...p)),
     s = new T.Vector3(),
     d = new T.Vector3();
+  const closed = V[0].equals(V[V.length - 1]),
+    plane = o.mitre && V.length >= 3 && V[1].clone().sub(V[0]).cross(V[2].clone().sub(V[1])).normalize();
   const rows = V.map((p, i) => {
-    d.subVectors(V[i + 1] ?? p, V[i - 1] ?? p).normalize();
-    // Carry the last frame along, or the tube would twist where it bends.
-    if (!i) {
-      s.set(0, 1, 0).cross(d);
-      if (s.lengthSq() < 0.02) s.set(1, 0, 0);
+    if (plane) {
+      const a = V[i - 1] ?? (closed ? V[V.length - 2] : V[0]),
+        b = V[i + 1] ?? (closed ? V[1] : p);
+      // At a right angle the two unit tangents add to a diagonal of length sqrt(2).
+      // Its projection on either leg still gives exactly one radius.
+      d.subVectors(p, a).normalize().add(b.clone().sub(p).normalize());
+      s.copy(plane);
+    } else {
+      d.subVectors(V[i + 1] ?? p, V[i - 1] ?? p).normalize();
+      // Carry the last frame along, or the tube would twist where it bends.
+      if (!i) {
+        s.set(0, 1, 0).cross(d);
+        if (s.lengthSq() < 0.02) s.set(1, 0, 0);
+      }
+      s.addScaledVector(d, -s.dot(d)).normalize();
     }
-    s.addScaledVector(d, -s.dot(d)).normalize();
     const t = d.clone().cross(s),
       q = rad(i / (V.length - 1));
     return Array.from({ length: n + 1 }, (_, k): P => {

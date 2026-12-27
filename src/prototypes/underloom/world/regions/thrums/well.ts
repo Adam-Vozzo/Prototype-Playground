@@ -685,11 +685,22 @@ export function stairwell(m: Mason, r: ShapeKit) {
   runner(m, rows(LANDINGS[2].t0 + 5.2, LANDINGS[2].t1, LANDINGS[2].y + 0.05));
   const top = LANDINGS[3];
   towed(m, r);
-  // At the bottom it has come a little way out to meet one, and the rest of it is still rolled up.
-  runner(m, rows(-3.4, 0, 0.03));
+  // Turn the border round the newel and lay the fringed end across the approach from the Combings.
   {
-    const [a, b] = row(-3.7, 0.5);
-    c.tube(m, [a, c.mixP(a, b, 0.5), b], 0.5, { tex: 'rag', tint: RED, solid: 'cloth', cell: 99, glow: 0.12 }, { n: 14 });
+    const first = row(0, 0.03),
+      pivot = first[0][0] - 1.18,
+      turn = 2.32,
+      bend = Array.from({ length: 17 }, (_, i) => {
+        const a = (1 - i / 16) * turn;
+        return first.map(([x, y, z], side): P => {
+          // Taper the two hems between the foot of the post and the shutter steps.
+          const r = x - pivot + (side ? -0.86 : 0.42) * Math.sin((i * Math.PI) / 16);
+          return [pivot + r * Math.cos(a), y, z + r * Math.sin(a)];
+        }) as c.Row;
+      }),
+      end = (d: number) => bend[0].map(([x, y, z]): P => [x - d * Math.sin(turn), y, z + d * Math.cos(turn)]) as c.Row;
+    c.strip(m, [end(8.8), end(8.5)], Array.from({ length: 23 }, (_, i) => [i / 23, (i + 0.68) / 23, c.deco({ tex: 'rag', tint: CREAM })] as const));
+    runner(m, [end(8.5), ...bend]);
   }
   /* What slid down off the third flight: it stands on its edge on the landing, in folds, and one goes round behind it. */
   {

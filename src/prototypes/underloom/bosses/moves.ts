@@ -64,6 +64,8 @@ export interface Phase {
   /** Damage in one opening that puts it down for `daze` seconds. Leave out: only what the boss itself decides. */
   poise?: number;
   daze?: number;
+  /** That damage adds up from one opening to the next, instead of being forgotten with every move; and only what is dealt while it is up counts. */
+  wears?: boolean;
   moves: Record<string, Move>;
 }
 

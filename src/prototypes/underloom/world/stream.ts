@@ -550,8 +550,8 @@ export class World {
     site.enter(from?.id ?? null);
     this.look_ = 0;
   }
-  /** `low` in a palette is measured from the room's own floor, but the air wants to know where that is. */
-  private tuned(site: Site): Palette {
+  /** The air of a room, as it is for whoever stands in it. `low` in a palette is measured from the room's own floor, but the air wants to know where that is. */
+  tuned(site: Site): Palette {
     // Behind a window there is daylight, however dark the cellar.
     const palette: Palette = site.far && site.palette.out ? { ...site.palette, ...site.palette.out } : site.palette,
       base = site.box.min.y,

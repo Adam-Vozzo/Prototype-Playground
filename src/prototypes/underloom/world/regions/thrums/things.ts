@@ -382,6 +382,15 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
 /** What the Snarl was holding up, let down: two knotted cords to the high door. `now`: as it happens; otherwise a piece at a time, while the room is made. */
 export async function loosen(r: Room, now: boolean) {
   const lines = r.marks('loose').map((m, i) => ({ at: local(r, m), long: i ? 16 : 10, wait: 0.6 + i * 0.7 }));
+  // Take the lesson looking just past the first cord, so the figure runs under it.
+  if (now) {
+    const face = r.mark('loose').at.clone();
+    face.x += 1.6;
+    r.every(() => {
+      const lesson = r.game.player.learning;
+      if (lesson?.id === 'running') lesson.face = face;
+    });
+  }
   for (const { at, long, wait } of lines) {
     const n = 8,
       bits: T.Object3D[] = [];
@@ -389,7 +398,7 @@ export async function loosen(r: Room, now: boolean) {
       if (!now && i % 3 === 0) await r.breath();
       const h = long / n,
         part = r.m.part(() => {
-          c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4 }), { n: 6 });
+          c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4, glow: 0.68 }), { n: 6 });
           k.knot(r.m, 0, -h, 0, 0.24, SIGNAL);
         });
       r.m.place(part, at[0], at[1] - i * h, at[2]);

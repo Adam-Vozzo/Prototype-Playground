@@ -144,6 +144,8 @@ export class Skin {
     uKey: { value: new T.Color(0.5, 0.5, 0.45) },
     uKeyDir: { value: new T.Vector3(0.4, 0.8, 0.3) },
     uFlash: { value: 0 },
+    /** Where it was struck, and how far from there it goes pale. For the big ones: a blow on a hand is not a blow on all of it. */
+    uFlashAt: { value: new T.Vector4(0, 0, 0, 1e4) },
     uWet: { value: 0 },
     uHeat: { value: 0 },
     uCharge: { value: 0 },
@@ -177,7 +179,7 @@ export class Skin {
         varying vec3 vCol; varying vec2 vUv; varying vec3 vN; varying vec3 vOwn;
         uniform sampler2D map;
         uniform vec3 uAmbient, uKey, uKeyDir, uTint;
-        uniform vec4 uMark;
+        uniform vec4 uMark, uFlashAt;
         uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift, uThin, uRim, uOneSide;
         ${fogPars}
         ${veilPars}
@@ -239,7 +241,7 @@ export class Skin {
           c = airy(c);
           c = mix(c, uMark.rgb * (.4 + .5 * dot(lit, vec3(.33)) + .7 * edge * edge), uMark.a);
           // All or nothing: holds, then is gone.
-          c = mix(c, vec3(1., .97, .88), smoothstep(.22, .55, uFlash) * ${calm ? '.45' : '1.'});
+          c = mix(c, vec3(1., .97, .88), smoothstep(.22, .55, uFlash * (1. - .75 * smoothstep(.4, 1., distance(vWorld, uFlashAt.xyz) / uFlashAt.w))) * ${calm ? '.45' : '1.'});
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
         }`,
@@ -283,7 +285,8 @@ export class Skin {
     this.uniforms.uKeyDir.value.lerp(this.d, s).normalize();
     if (dt < 1) this.uniforms.uFlash.value *= Math.exp(-dt * 13);
   }
-  flash(v = 1) {
+  flash(v = 1, at?: V3, far = 1e4) {
+    if (at) this.uniforms.uFlashAt.value.set(at.x, at.y, at.z, far);
     this.uniforms.uFlash.value = Math.max(this.uniforms.uFlash.value, v);
   }
   matter(m: Matter) {

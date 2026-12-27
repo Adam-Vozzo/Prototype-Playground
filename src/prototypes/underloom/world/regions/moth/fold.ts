@@ -149,7 +149,7 @@ export const firstfold: Shape = (m, r) => {
   });
   for (const side of ['e', 'w'] as const) drapes(m, r, side, { ...half, tint: high, glow: (_, y) => 0.04 + more + 0.26 * smooth(14, 44, y), deep: 1.2, every: 1.9, rows: 6.6 });
   // Where the two edges of it come together overhead, they don't quite.
-  const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-32.9, 14, 1.2, 2.5], [-32.9, -9.2, 1.1, 2.8], [8, -9, 1.4, 6]],
+  const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-32.9, 14, 1.2, 2.5], [-34.5, -8, 1.1, 2.8], [8, -9, 1.4, 6]],
     rent: Hole[] = [-29, -21, -13.4, -4, 4, 12.6, 21, 29].map((u, i) => ({ u, v: -2 + 2.4 * Math.sin(i * 2.1), r: 2.6 + (i % 3) * 0.7 })),
     roof = (x: number, z: number) => 41 + 5.4 * Math.exp(-((z + 2) ** 2) / 60) - trunks.reduce((a, [X, Z, , w]) => a + 2.4 * Math.exp(-(((x - X) ** 2 + (z - Z) ** 2) / (w * w))), 0) + 0.6 * Math.sin(x * 0.5 + z * 0.3);
   r.ceiling(day(0xdce2f6, 1.3), { y: 47.9 });
@@ -162,9 +162,17 @@ export const firstfold: Shape = (m, r) => {
   marking(m, r, face, 'BEST 12', -20.5, 31.4, 1, LOUD, 0.5);
 
   // Along the north half, one fold after another, to the candle. You see it all from the door.
-  const run: P[][] = [[[24.5, 26, -15.4], [19, 25.3, -15.6], [13, 24.6, -15.4]], [[10.2, 24, -15.6], [4, 23.4, -15.4], [-1.6, 22.8, -15.6]], [[-4.6, 22.2, -15.5], [-10, 21.6, -15.4], [-15, 21, -15.6]], [[-18, 20.6, -15.5], [-25, 20, -15.4], [-35.2, 20, -15.6]]];
+  const run: P[][] = [[[24.5, 26, -15.4], [19, 25.3, -15.6], [13, 24.6, -15.4]], [[10.2, 24, -15.6], [4, 23.4, -15.4], [-1.6, 22.8, -15.6]], [[-4.6, 22.2, -15.5], [-10, 21.6, -15.4], [-15, 21, -15.6]], [[-18, 20.6, -15.5], [-25, 20, -15.4], [-28.5, 20, -15.6], [-31.7, 20, -14.8], [-35.2, 20, -15.6]]];
+  // A double turn of the cloth under the high door. The outer lip looks down the valley.
+  fell(m, [[-31.7, 19.98, -15.7], [-31.7, 19.98, -18]], 3.5, { thick: 0.8, coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 1.7 } });
+  const red = { side: 0, tint: LOUD, every: 2.2, glow: 0.42 };
   for (const pts of run) {
     fell(m, pts, 3.6, { coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 1.7 }, under: { tex: 'herringbone', tint: 0x6c76a4, solid: 'cloth', uv: 1.7, cell: 5 } });
+    const seam = track(pts, 1, false);
+    const path: P[] = pts === run[3]
+      ? [[-31.7, 20, -17.5], [-31.7, 20, -14.7], [-30.4, 20, -14.2], [-26, 20, -14.7], [-19, 20.5, -15.4]]
+      : pts;
+    stitching(m, (x, z) => seam.at(x, z).y, path, red);
   }
   for (const x of [17, 1.7, -11, -30]) {
     const y = ground(x, -15.6) - 0.5;
@@ -172,7 +180,6 @@ export const firstfold: Shape = (m, r) => {
   }
   // And from the bottom, up the thread.
   thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
-  stitching(m, () => 20.06, [[-31.7, 20, -15.6], [-30.4, 20, -14.7], [-26, 20, -14.7], [-20, 20, -14.9]], { side: 0, tint: LOUD, every: 2.2, glow: 0.42 });
 
   // Under the second jump the cloth has been drawn aside, five metres of it, and something quite different comes out from there.
   const REST = 15;

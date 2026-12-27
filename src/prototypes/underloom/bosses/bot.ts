@@ -119,7 +119,11 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       } else if (!p.grounded) {
         if (p.vel.y > 1 && leapt > 0) v.down.add('jump');
         v.down.delete('strike');
-        if (p.vel.y < 4 && p.pos.y > b.e.pos.y + b.e.height * 0.9 && p.move !== 'plunge') tap(0.05);
+        if (p.vel.y < 4 && p.pos.y > b.e.pos.y + b.e.height * 0.9 && p.move !== 'plunge') {
+          tap(0.05);
+          // Down is said with the other hand: without it, so near to it, the button is a swing.
+          if (!p.deep) v.down.add('crouch');
+        } else v.down.delete('crouch');
       }
       leapt -= 1 / 60;
       return;

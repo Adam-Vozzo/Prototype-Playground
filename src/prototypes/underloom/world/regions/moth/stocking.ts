@@ -255,9 +255,12 @@ export const silkshaft: Shape = (m, r) => {
     chimney(m, [ax, foot, az], [bx, foot, bz], top - foot);
     const [mx, mz] = turn(i, 10, 5.8);
     for (const y of [foot + 3, top - 2]) m.lamp(mx, y, mz, 0x9cf4cc, 13, 3.2);
-    if (i < 3) m.at(0, 0, 0, yaw, () => balcony(m, top));
-    const [lx, lz] = turn(i, 4.6, 4.4);
-    k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 17, power: 2.4 });
+    if (i < 3) {
+      m.at(0, 0, 0, yaw, () => balcony(m, top));
+      // A light on the far hem, just outside the next mouth. The stocking hides the one above.
+      const [lx, lz] = turn(i, 9.23, -10.95);
+      k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 15, power: 3.5, yaw: yaw + 0.65 });
+    }
     r.mark('ledge', px, top, pz);
   });
 
@@ -278,14 +281,11 @@ export const silkshaft: Shape = (m, r) => {
     m.lamp(gx, top + 4, gz, 0xc0d4f4, 13, 1.2);
   });
 
-  // From two of the turns one sees out past the foot of the next ladder: a string of lamps hangs down there, one for every so much one has climbed.
-  for (const [x, z, high, ys] of [[-7.4, -10, 43.2, [27, 21.4, 15.8]], [7.4, 10, 77.2, [61, 52.5, 44, 35.5]]] as const) {
-    m.bar([x, high, z], [x, ys[ys.length - 1] + 0.5, z], 0.05, deco({ tex: 'twist', tint: 0xfff0d8, uv: 0.8, glow: 0.2 }), 4);
-    for (const y of ys) k.lanternPost(m, r, x, y + 0.8, z, { kind: 'hang', drop: 0.8, reach: 9, power: 2 });
-  }
-
   /* The last goes along to the moon; one up from there is the hall's back door. */
-  fell(m, [[-2.8, 78, 9.5], [9.5, 78, 9.5], [9.5, 78, 1.6]], 3.9, shelf(78));
+  fell(m, [[-2.8, 78, 9.5], [7, 78, 9.5], [9.5, 78, 9.5], [9.5, 78, 6.8], [9.5, 78, 1.6]], 3.9, shelf(78));
+  // The toe meets the sill. Leave that last turn to the light coming through the door.
+  fell(m, [[11.2, 77.98, 3.3], [12, 77.98, 3.3]], 3, { ...shelf(78), thick: 0.82 });
+  m.lamp(10.7, 78.85, 3.9, 0x86beff, 9, 3.2);
   fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5, ...shelf(82) });
   // The door hangs from two stocking folds. Each turns under the sill and takes
   // the weight back into the wall, clear of the spring from the mushroom.
@@ -297,8 +297,7 @@ export const silkshaft: Shape = (m, r) => {
   }
   tube(m, [[-4.57, 81.77, 11.38], [-4.57, 81.77, 8.95], [-4.15, 81.77, 8.48], [0.96, 81.77, 8.48], [1.38, 81.77, 8.95], [1.38, 81.77, 11.38]], 0.24, deco({ tex: 'twist', tint: silk(82), uv: 1.5, glow: 0.22 }), { n: 8 });
   cap(m, r, -4.6, 79.8, 6.6, 2, 78);
-  k.lanternPost(m, r, -3.4, 16, 10.6, { kind: 'post', h: 2.8 });
-  k.lanternPost(m, r, 10.6, 78, 7, { kind: 'post', h: 2.6 });
+  k.lanternPost(m, r, 8, 16, 8.15, { kind: 'post', h: 2.8 });
   k.lanternPost(m, r, 1.2, 82, 10.6, { kind: 'post', h: 2.6 });
   // Its top: gathered on a cord, and the day comes in by what the moths have had of the lace.
   r.ceiling({ tex: 'plain', tint: 0xf4f6f4, glow: 1.2, solid: false, cell: 99 }, { y: 87.8 });

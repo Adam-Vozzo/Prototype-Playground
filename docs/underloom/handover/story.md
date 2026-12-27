@@ -41,7 +41,8 @@ Not in, or not right:
 - `node tools/underloom/story/hearsay.mjs --n 20`: what somebody stuck would hear. `node tools/underloom/story/text.mjs snell` prints his words; without a name, all 34,783.
 - `node tools/underloom/story/film.mjs kite --room crown.roost --out out/kite`: films a scene in its room as a sheet of frames with the words. Also `opening --room none`, `endings --room reed.fell`. One to five minutes.
 - `node tools/underloom/shot.mjs --room selvage.town --hud --blind --script tools/underloom/checks/people.js --query "part=1/2"`, then `2/2`: talk in the real page. Last: 0 wrong of 19, 0 of 12.
-- The same with `checks/next.js`: every line of `story/next.ts` heard once at its stage. Last: 0 wrong of 38, also at 390x844.
+- The same with `checks/next.js` (1.5 minutes): every line of `story/next.ts` heard once at its stage, also the ones called after one. Last: 0 wrong of 39.
+- `asides` on a voice: what is worth hearing and not worth standing for. One is called over the shoulder after each talk, as one walks off; then the `next` line that was held back. In tools: `converse()` gives them as `parting()`. The first talks in the town are 13 speeches with them and were 26 (Three 4, Oakum 3, Quillon 3, Hob 3). **Put a new worry there, not into the first talk.**
 
 ## The voice
 A plain fact, then an odd one. Funny because it is exact. People mention the plot; nobody explains it. British spelling, no em dashes, no symbols.

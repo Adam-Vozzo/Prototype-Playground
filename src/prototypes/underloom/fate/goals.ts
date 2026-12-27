@@ -14,8 +14,11 @@ export interface Goal {
   done: Need;
   /** What has to be had to do it, besides getting there. */
   needs?: Need;
-  /** What the thread ends at: a person, a thing lying there, or a place that is written down for the room. */
-  at: { person: string } | { item: string } | { spot: string };
+  /**
+   * What the thread ends at: a person, an item lying there, or a thing that is part of the room, by its name or its card. `spot`: a fight, or something to be
+   * worked out. There it ends at the threshold: from here it is theirs who came.
+   */
+  at: { person: string } | { item: string } | { thing: string } | { spot: 'boss' | 'riddle' };
 }
 export const goals: Goal[] = [
   // Nearest thing to the town that changes how everything after it is played, on a road that asks for a run and a jump, and it ends at a person.
@@ -27,25 +30,25 @@ export const goals: Goal[] = [
   { id: 'catch', room: 'creel.run', done: 'catch+#caught', at: { item: 'catch' } },
   // Up through the mooring that the line has just opened: the hat that glides, and the Hand who has to do with it, in the same region.
   { id: 'bell', room: 'harness.bellmaker', done: 'bell', at: { item: 'bell' } },
-  { id: 'tuned', room: 'harness.tuning', done: '#tuned', needs: 'bell', at: { spot: 'event' } },
+  { id: 'tuned', room: 'harness.tuning', done: '#tuned', needs: 'bell', at: { spot: 'riddle' } },
   { id: 'provost', room: 'harness.court', done: '#provost', needs: 'bell+#tuned', at: { spot: 'boss' } },
   // It is left lying there when that is over, and nobody should be led away from it.
   { id: 'toll', room: 'harness.court', done: 'toll', needs: '#provost', at: { item: 'toll' } },
   // The lamp next, for the dark below it: the Dyeworks are dry land, the Treadles are not.
-  { id: 'pumps', room: 'dye.woad', done: '#pumps', needs: 'tacking|catch', at: { spot: 'event' } },
+  { id: 'pumps', room: 'dye.woad', done: '#pumps', needs: 'tacking|catch', at: { spot: 'riddle' } },
   { id: 'wick', room: 'dye.boiler', done: 'wick', at: { item: 'wick' } },
   { id: 'dyer', room: 'dye.redroom', done: '#dyer', needs: 'wick', at: { spot: 'boss' } },
   // Down, and under water. The two treadles in either order; the nearer first.
   { id: 'plumb', room: 'treadles.divingbell', done: 'plumb', at: { item: 'plumb' } },
-  { id: 'left', room: 'treadles.left', done: '#left', needs: 'plumb', at: { spot: 'event' } },
-  { id: 'right', room: 'treadles.right', done: '#right', needs: 'plumb', at: { spot: 'event' } },
+  { id: 'left', room: 'treadles.left', done: '#left', needs: 'plumb', at: { thing: 'tr-rope' } },
+  { id: 'right', room: 'treadles.right', done: '#right', needs: 'plumb', at: { thing: 'tr-vent' } },
   { id: 'treadler', room: 'treadles.foot', done: '#treadler', needs: 'plumb+#left+#right', at: { spot: 'boss' } },
   // The last of the four Hands, and the one whose stitch undoes what the others tied.
   { id: 'reader', room: 'cards.reading', done: '#reader', needs: 'catch|bell|toll', at: { spot: 'boss' } },
   { id: 'unpick', room: 'cards.lastcard', done: 'unpick', needs: '#reader', at: { item: 'unpick' } },
   // Then only the road to the end is left.
-  { id: 'truth', room: 'roll.names', done: '#truth', at: { spot: 'event' } },
-  { id: 'row', room: 'roll.core', done: '#row', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', at: { spot: 'event' } },
+  { id: 'truth', room: 'roll.names', done: '#truth', at: { item: 'ro-page-names' } },
+  { id: 'row', room: 'roll.core', done: '#row', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', at: { thing: 'ro-core-thread' } },
   { id: 'finisher', room: 'reed.fell', done: '#finisher', needs: 'running+catch+unpick', at: { spot: 'boss' } },
-  { id: 'end', room: 'reed.hook', done: '#end', needs: '#finisher', at: { spot: 'event' } },
+  { id: 'end', room: 'reed.hook', done: '#end', needs: '#finisher', at: { thing: 'edge' } },
 ];

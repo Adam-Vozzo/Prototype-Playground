@@ -92,7 +92,7 @@ function ship(m: Mason, x: number, y: number, long: number, R: number) {
       for (let k0 = 0; k0 < n; k0++) {
         const [u, v] = [stops[i - 1], stops[i]],
           [a, b] = [(k0 / n) * TAU, ((k0 + 1) / n) * TAU],
-          four = [[u, b], [v, b], [v, a], [u, a]] as const;
+          four = [[u, a], [v, a], [v, b], [u, b]] as const;
         const [p0, p1, p2, p3] = four.map(([s, w]) => pt(s, w));
         m.quad(p0, p1, p2, p3, { tex: 'roving', tint: 0xf4dcb4, solid: 'cloth', cell: 99 }, four.map(([s, w]): [number, number] => [w * 0.8, s * half * 0.5]) as [[number, number], [number, number], [number, number], [number, number]], { nor: four.map(([s, w]) => out(s, w)), tint: four.map(([s, w]) => hue(s, w)) });
       }
@@ -551,6 +551,9 @@ export function slip(m: Mason, r: ShapeKit) {
   const kerb: Coat = { ...spar, tint: 0xd8a484, cell: 3 };
   c.beam(m, [-23.9, 32.21, -4.38], [-23.9, 32.21, -1.14], 0.3, 0.9, kerb);
   c.beam(m, [-24, 32.19, -1.31], [-24.9, 32.19, -1.31], 0.29, 0.88, kerb);
+  // The first lamp on the run sits on the end of the kerb, just where the boards turn.
+  m.box(-23.9, 32.59, -4.23, 0.34, 0.11, 0.34, prop);
+  k.light(m, r, -23.9, 32.69, -4.23, { kind: 'post', h: 1.44, yaw: -1.2, reach: 8, power: 2.8, size: 1.25 });
   plank([-8.6, 30, N], [8, 28.3, N]);
   low(-1.4, 29.3, N);
   planks(m, 10.4, 28.3, 0, 4.8, 19, sawn, bed);

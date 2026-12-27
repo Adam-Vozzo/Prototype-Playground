@@ -37,8 +37,10 @@ if (odd) {
 /** Runs a script of checks/ in Node for some work, and gives back what it returns. */
 function walk(script, room, work) {
   mkdirSync(join(root, 'out/fate'), { recursive: true });
-  writeFileSync(join(root, 'out/fate/jobs.json'), JSON.stringify(work));
-  const run = spawnSync(process.execPath, [join(root, 'tools/underloom/walk-node.mjs'), '--room', room, '--script', join(root, `tools/underloom/checks/${script}`)], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }),
+  // A file for each run: two at once read each other's work.
+  const mine = `out/fate/jobs-${process.pid}.json`;
+  writeFileSync(join(root, mine), JSON.stringify(work));
+  const run = spawnSync(process.execPath, [join(root, 'tools/underloom/walk-node.mjs'), '--room', room, '--script', join(root, `tools/underloom/checks/${script}`), '--query', `jobs=/${mine}`], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }),
     line = run.stdout.split('\n').find((l) => l.startsWith('@@'));
   if (!line) throw new Error(`${script} said nothing: ${(run.stdout + run.stderr).slice(-1500)}`);
   return JSON.parse(line.slice(2));
@@ -75,7 +77,8 @@ const route = opt('route'),
 const road = stages().slice(0, route ? +route : undefined).flatMap((s) => s.legs);
 for (const l of argv.includes('--side') ? [...road, ...sides()] : road) {
   const key = [l.room, l.from, l.to].join();
-    if (asked.has(key) || l.spot || !inside(l.room) || (only && only !== `${l.from}:${l.to}`)) continue;
+    // Out again by the door one came in by, after a fight behind it: one stands there already.
+    if (asked.has(key) || l.spot || l.from === l.to || !inside(l.room) || (only && only !== `${l.from}:${l.to}`)) continue;
     asked.add(key);
     // From a thing: where the way to it ended.
     const to = Object.entries(read(l.room.split('.')[0])[l.room] ?? {}).find(([k]) => k.endsWith('>' + l.from))?.[1];

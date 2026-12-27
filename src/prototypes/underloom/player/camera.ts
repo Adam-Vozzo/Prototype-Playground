@@ -429,6 +429,7 @@ export function makeCamera(game: Game): Rigging {
             const ways = [2.55, -2.55, 1.9, -1.9, 0.6, 0].map((o) => p.yaw + o);
             front = ways.find((w) => room(w, 0.12, 2.6 * size) > 2.3 * size) ?? home;
           }
+          if (p.learning?.face) home = headingOf(q.copy(p.learning.face).sub(p.pos));
           back = 2.6 * size;
           r.yaw += turnTo(r.yaw, front) * damp(5, dt);
           r.pitch += (0.14 - r.pitch) * damp(5, dt);

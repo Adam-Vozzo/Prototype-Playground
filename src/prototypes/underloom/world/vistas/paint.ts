@@ -191,7 +191,8 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
           else t.rgb = mix(vec3(.055, .042, .03), t.rgb, smoothstep(.2, .6, t.a));
         }
         // Far off a wall is one colour. Every brick of it at a hundred metres is what makes a model of a place.
-        t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
+        // But not a number: the one colour of its sheet is the paint's, and every number on the Posts was a lit window from afar.
+        if(abs(vSheet - ${CUT}.) > .5) t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
         float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
         vec3 own = t.rgb * vTint;

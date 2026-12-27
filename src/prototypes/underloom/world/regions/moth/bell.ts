@@ -20,12 +20,14 @@ export const lantern: Shape = (m, r) => {
   outdoors(r);
   const s = swell(r),
     way = track([[6.3, 0, 10.4], [5.6, 0, 5], [2.6, 0, 2]], 2.8),
+    // Below the open end of the pocket, a lap of the quilt catches the candlelight.
+    quilt = (x: number, z: number) => Math.exp(-(((x + 5.55) / 1.6) ** 2 + ((z - 0.6) / 2.1) ** 2)),
     // It has sunk in the middle, where the weight is, and comes up all round into the sides.
     ground = (x: number, z: number) => {
       const far = Math.hypot(x - BELL.x, z - BELL.z),
         free = smooth(0.6, 3.4, way.at(x, z).off - 1.2) * smooth(4.7, 6, far),
         side = Math.max(Math.abs(x) / 9.4, Math.abs(z) / 9.4);
-      return free * (0.28 * puff(x, z, Q) + 0.25 * (1 + s(x, z, 6)) + 2 * smooth(0.72, 1.04, side) ** 1.6);
+      return 0.8 * quilt(x, z) * smooth(4.85, 5.6, far) + free * (0.28 * puff(x, z, Q) + 0.25 * (1 + s(x, z, 6)) + 2 * smooth(0.72, 1.04, side) ** 1.6);
     },
     near = (x: number, y: number, z: number) => Math.exp(-((Math.hypot(x - FLAME[0], y - FLAME[1], z - FLAME[2]) / 9) ** 2)),
     silk = (x: number, y: number, z: number) => blend(blend(DARK, PLUM, 0.35 + smooth(15, 5, Math.hypot(x - FLAME[0], y - FLAME[1], z - FLAME[2])) * 0.65), ROSE, near(x, y, z) * 0.95);
@@ -34,7 +36,7 @@ export const lantern: Shape = (m, r) => {
     uv: Q,
     dry: true,
     coat: (x, z) => (Math.hypot(x - BELL.x, z - BELL.z) < BELL.R - 0.6 ? null : { tex: 'quilting', solid: 'cloth', foot: 0 }),
-    soft: (x, z, y) => ({ tint: blend(silk(x, y, z), 0xf0b49a, smooth(2.2, 0.6, way.at(x, z).off) * 0.3), glow: near(x, y, z) * 0.34 }),
+    soft: (x, z, y) => ({ tint: blend(silk(x, y, z), 0xf0b49a, 0.75 * quilt(x, z) + smooth(2.2, 0.6, way.at(x, z).off) * 0.3), glow: near(x, y, z) * 0.34 + 0.58 * quilt(x, z) }),
   });
 
   /* The gown. */
@@ -92,6 +94,11 @@ export const lantern: Shape = (m, r) => {
   skin(m, (z, y) => [lip(z), y, z], zs, [9.3, 9.65, 10], hem, { flip: true, feel: 0.03, uv: (z, y) => [-z / 2, y / 2] });
   tube(m, spline(zs.map((z): P => [lip(z) + 0.05, 9.74, z]), 30), () => 0.24, deco({ tex: 'corduroy', tint: 0xc88890, uv: 1.4 }), { n: 6 });
   stripe(m, [[-7.6, 10, -6.4], [-7.6, 10, 1]], -0.9, 0.2);
+  // Buttonhole stitches keep the pocket from tearing at its open end, above the soft landing.
+  for (const z of [-1.1, -0.78, -0.46, -0.14, 0.18]) {
+    const x = lip(z);
+    tube(m, spline([[x - 0.86, 9.9, z], [x - 0.78, 10.04, z], [x, 10.04, z], [x + 0.33, 9.78, z], [x + 0.2, 9.51, z], [x - 0.12, 9.42, z]], 12), 0.075, deco({ tex: 'twist', tint: 0xffbe92, glow: 0.43, uv: 0.5 }), { n: 5, caps: false });
+  }
   // The lowest rung is clear of the folds of the floor: any lower and only a red point of it showed.
   thread(m, -5.5, 1.025, 10.1, -2.7, Math.PI / 2);
   // The climbing stitches bite into the pocket on both sides and turn over the piping at the top.

@@ -50,6 +50,8 @@ export function trace(seen, acts = [], plain = () => null, slack = 0.18) {
     way.push(all[i]);
     let next = i + 1;
     for (let k = Math.min(all.length - 1, i + 150); k > i + 6; k -= 4) {
+      // Over something that moves nothing is pulled straight: it would be taken for the floor.
+      if (all.slice(i, k + 1).some((o) => o.a[4])) continue;
       const ground = !acts.some((n) => n >= all[i].i && n <= all[k].i) && plain(all[i].a, all[k].a);
       if (!ground) continue;
       way.push(...ground.map((a) => ({ i: all[i].i, a })));
@@ -58,7 +60,10 @@ export function trace(seen, acts = [], plain = () => null, slack = 0.18) {
     }
     i = next;
   }
-  const keep = thin(way.map((o) => o.a), slack),
+  // The first and the last of every ride stay, and what is next to them: between two points of the floor a board that stands up half the time was floor.
+  const line = way.map((o) => o.a),
+    ends = [0, ...line.flatMap((a, k) => (k && !!a[4] !== !!line[k - 1][4] ? [k - 1, k] : [])), line.length - 1],
+    keep = [...new Set(ends.slice(1).flatMap((k, n) => thin(line.slice(ends[n], k + 1), slack).map((q) => q + ends[n])))],
     pts = [],
     knots = [];
   let foot = '';
