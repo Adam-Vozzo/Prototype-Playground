@@ -18,8 +18,6 @@ interface Mode {
 const modes: Record<string, Mode> = {
   // Warm, dorian, in seven.
   hub: { root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.29, bar: 14, figure: [0, 3, 5, 7, 10, 12], density: 0.5, drone: 0.5, dark: 0.55 },
-  // Wide, lydian, in five, mostly silence.
-  sampler: { root: 123.47, scale: [0, 2, 4, 6, 7, 9, 11], beat: 0.42, bar: 10, figure: [0, 4, 7], density: 0.28, drone: 0.7, dark: 0.35 },
 };
 const hz = (m: Mode, deg: number) => {
   const n = m.scale.length,

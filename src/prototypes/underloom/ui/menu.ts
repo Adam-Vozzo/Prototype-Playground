@@ -36,7 +36,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   function build() {
     tabs.clear();
     // A new game begins there too, for as long as the fall lasts. That one is written down, and there is nowhere to travel to.
-    const practice = game.area.id === 'sampler' && game.save.station !== 'opening';
+    const practice = game.area.id === 'sampler';
     const tab = (id: Page, label: string, note?: string) => {
       const b = item(label, () => turn(id), note);
       b.setAttribute('aria-expanded', 'false');
@@ -47,7 +47,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       cards = Object.keys(game.save.log).length;
     const rows = [
       item('Resume', close),
-      game.area.id === 'sampler'
+      practice || game.area.id === 'dream'
         ? null
         : item('Map', () => {
             close();

@@ -869,7 +869,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     if (open) return;
     build();
     const id = here();
-    if (game.area?.id === 'sampler' || !id || !laid.spots.has(id)) {
+    if (game.area?.id === 'sampler' || game.area?.id === 'dream' || !id || !laid.spots.has(id)) {
       game.ui.toast('This place is not on any map.');
       return;
     }

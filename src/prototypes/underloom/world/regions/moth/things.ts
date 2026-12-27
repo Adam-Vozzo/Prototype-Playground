@@ -276,7 +276,7 @@ export function rising(r: Room, from: number, to: number, light: V3) {
 }
 
 /** Tinea's children, once they are out: white, a great many, and in no hurry. One mesh, and nobody can touch them. */
-export function swarm(r: Room, n: number, low: number, high: number) {
+export function swarm(r: Room, n: number, low: number, high: number, about?: { at: V3; w: number; d: number; big?: number }) {
   const geo = new T.BufferGeometry(),
     // Two wings, hinged on the body; a beat is the whole of it getting narrower and wider.
     v = [0, 0, -0.5, 0, 0, 0.35, 1, 0.5, 0.45, 0, 0, -0.5, 1, 0.5, 0.45, 0.8, 0.4, -0.6];
@@ -288,9 +288,9 @@ export function swarm(r: Room, n: number, low: number, high: number) {
     size = new T.Vector3(),
     turn = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0),
-    mid = r.p(0, 0, 0),
-    w = (r.box.max.x - r.box.min.x) * 0.4,
-    d = (r.box.max.z - r.box.min.z) * 0.4;
+    mid = about?.at ?? r.p(0, 0, 0),
+    w = about?.w ?? (r.box.max.x - r.box.min.x) * 0.4,
+    d = about?.d ?? (r.box.max.z - r.box.min.z) * 0.4;
   mesh.frustumCulled = false;
   r.game.scene.add(mesh);
   r.off(() => {
@@ -307,7 +307,7 @@ export function swarm(r: Room, n: number, low: number, high: number) {
         out = 0.35 + 0.65 * Math.abs(Math.sin(i * 12.9));
       p.set(mid.x + Math.sin(a) * w * out, mid.y + low + (high - low) * (0.5 + 0.5 * Math.sin(t * 0.13 + i * 1.7)) + Math.sin(t * 5 + i) * 0.12, mid.z + Math.cos(a) * d * out);
       turn.setFromAxisAngle(up, a + (i % 2 ? Math.PI / 2 : -Math.PI / 2));
-      const s = 0.16 + (i % 5) * 0.05;
+      const s = (0.16 + (i % 5) * 0.05) * (about?.big ?? 1);
       at.compose(p, turn, size.set(s * (0.25 + 0.75 * Math.abs(Math.sin(t * (7 + (i % 4)) + i))), s, s));
       mesh.setMatrixAt(i, at);
     }
@@ -349,6 +349,135 @@ export function leader(r: Room, pts: V3[], near = 7) {
     core.level(level);
     lamp.at.copy(p);
     lamp.power = 1.8 * level;
+  });
+}
+
+/** The wanderer, afterwards. It has stopped, and it lies where it used to go out: still cold, still polite. Come near and it gets up to bow. */
+export function rested(r: Room, at: V3) {
+  const g = r.game,
+    p = at.clone(),
+    big = halo(r, p, k.hue.cold, 3.4, 0.7, 0.2),
+    core = halo(r, p, 0xf0faff, 0.6, 1, 0.12),
+    lamp = r.m.lamp(0, 0, 0, k.hue.cold, 10, 1.8);
+  let t = 0,
+    up = 0;
+  r.every((dt) => {
+    t += dt;
+    const near = p.distanceTo(g.player.pos) < 5 ? 1 : 0;
+    up += Math.max(-dt * 0.5, Math.min(dt * 0.8, near - up));
+    p.copy(at);
+    p.y += 0.06 * Math.sin(t * 0.9) + up * (0.7 - 0.5 * Math.max(0, Math.sin(t * 1.1)) ** 3);
+    for (const h of [big, core]) h.move(p);
+    big.level(0.6 + 0.3 * up);
+    lamp.at.copy(p);
+    lamp.power = 1.6 + up * 0.8;
+  });
+}
+
+/** One breath: how far along the air is at `t`, never backwards, and how hard it goes just then, 0..1. */
+const LONG = 5.2,
+  along = (t: number) => t + ((0.86 * LONG) / (2 * Math.PI)) * Math.sin((t / LONG) * 2 * Math.PI),
+  hard = (t: number) => 0.5 + 0.5 * Math.cos((t / LONG) * 2 * Math.PI);
+/**
+ * Air that goes up a wall, so that one sees it: lint and ends of yarn go by, faster and slower as it breathes; what is tied on at the top stands up in
+ * it and lies down again; and somebody's bonnet, as wide as a bell, has been going up and down in the first of them for years.
+ */
+export function breath(r: Room, feet: V3[], high: number, ends: { at: V3; tint: number; long: number }[]) {
+  const scene = r.game.scene,
+    geos = [new T.IcosahedronGeometry(1, 1), new T.CylinderGeometry(0.014, 0.014, 1, 4)],
+    mats = [new T.MeshBasicMaterial({ color: 0xffffff }), new T.MeshBasicMaterial({ color: 0xffffff })],
+    each = [80, 22],
+    bits = geos.map((q, i) => new T.InstancedMesh(q, mats[i], each[i] * feet.length)),
+    SEG = 11,
+    pos = new Float32Array(ends.length * (SEG + 1) * 6),
+    rgb = new Float32Array(pos.length),
+    yarn = new T.BufferGeometry(),
+    yarnMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+    strands = new T.Mesh(yarn, yarnMat),
+    c = new T.Color();
+  const index: number[] = [];
+  ends.forEach((e, n) => {
+    for (let i = 0; i <= SEG; i++) {
+      c.setHex(e.tint).multiplyScalar(0.72 + 0.1 * (i % 2));
+      for (const j of [0, 1]) c.toArray(rgb, (n * (SEG + 1) + i) * 6 + j * 3);
+      if (i < SEG) {
+        const a = (n * (SEG + 1) + i) * 2;
+        index.push(a, a + 1, a + 3, a, a + 3, a + 2);
+      }
+    }
+  });
+  yarn.setAttribute('position', new T.BufferAttribute(pos, 3));
+  yarn.setAttribute('color', new T.BufferAttribute(rgb, 3));
+  yarn.setIndex(index);
+  for (const [n, b] of bits.entries())
+    for (let i = 0; i < b.count; i++) b.setColorAt(i, c.setHex(n ? [0xd84a7c, 0xe6dcc4, 0xd84a7c, 0x9cbca0][i % 4] : [0xe4e6d4, 0xc4d4c4, 0xd6c8cc][i % 3]).multiplyScalar(n ? 0.9 : 0.72));
+  for (const q of [...bits, strands]) {
+    q.frustumCulled = false;
+    scene.add(q);
+  }
+  // Striped like the lining, and hollow: it holds the air as a bell would.
+  const bonnet = r.m.part(() => {
+      const rows: [number, number][] = [[0, 0.62], [0.1, 0.66], [0.32, 0.6], [0.56, 0.42], [0.68, 0.2], [0.72, 0.03]],
+        n = 14,
+        pt = (i: number, a: number): P3 => {
+          const w = rows[i][1] * (i < 2 ? 1 + 0.07 * Math.cos(a * Math.PI) : 1);
+          return [Math.sin((a / n) * Math.PI * 2) * w, rows[i][0], Math.cos((a / n) * Math.PI * 2) * w];
+        };
+      for (let i = 1; i < rows.length; i++) for (let a = 0; a < n; a++) r.m.quad(pt(i - 1, a), pt(i - 1, a + 1), pt(i, a + 1), pt(i, a), loose('wool', i === 1 ? 0xfff2dc : a % 2 ? 0xfff2dc : 0xff6a98, { double: true, glow: 0.3 }));
+      for (const s of [-1, 1]) for (let i = 0; i < 5; i++) r.m.bar([s * (0.62 - i * 0.05), -i * 0.2, 0.05 * Math.sin(i * 2)], [s * (0.57 - i * 0.05), -(i + 1) * 0.2, 0.05 * Math.sin(i * 2 + 2)], 0.028, loose('twist', 0xff6a98, { glow: 0.3 }), 4);
+    }),
+    home = local(r, feet[0]);
+  r.off(() => {
+    for (const q of [...bits, strands]) q.removeFromParent();
+    for (const b of bits) b.dispose();
+    for (const q of [...geos, ...mats, yarn, yarnMat]) q.dispose();
+  });
+  const at = new T.Matrix4(),
+    p = new T.Vector3(),
+    q = new T.Quaternion(),
+    turn = new T.Euler(),
+    size = new T.Vector3();
+  let t = 0;
+  r.every((dt) => {
+    t += dt;
+    const go = along(t) * 2.5;
+    for (const [n, b] of bits.entries()) {
+      for (let i = 0; i < b.count; i++) {
+        const f = feet[i % feet.length],
+          h = Math.abs(Math.sin(i * 78.23 + n)),
+          up = (go * (0.8 + 0.4 * h) + h * 97) % high,
+          v = up / high,
+          a = i * 2.4 + t * (0.4 + h * 0.5) + up * 0.3,
+          // It is drawn in at the foot of the wall, and over the top it spreads.
+          out = (0.25 + 0.75 * Math.abs(Math.sin(i * 12.9))) * (1.5 - 0.9 * Math.min(1, v * 4) + 1.1 * Math.max(0, v - 0.7) * 3),
+          s = Math.min(1, v * 12, (1 - v) * 6) * (n ? 0.14 + 0.3 * h * h : 0.022 + 0.05 * h * h);
+        p.set(f.x + Math.sin(a) * out, f.y + up, f.z + Math.cos(a) * out);
+        q.setFromEuler(turn.set(n ? 0.5 * Math.sin(t * 1.3 + i) : t + i, i, n ? 0.6 * Math.cos(t + i * 2) : t * 0.7));
+        b.setMatrixAt(i, at.compose(p, q, n ? size.set(1, s, 1) : size.set(s, s * 0.8, s * 1.2)));
+      }
+      b.instanceMatrix.needsUpdate = true;
+    }
+    ends.forEach((e, n) => {
+      p.copy(e.at);
+      for (let i = 0; i <= SEG; i++) {
+        const v = i / SEG,
+          // The air gets to the end of it a little later than to the root.
+          L = hard(t - v * 0.7 - n * 0.05),
+          lie = (1 - L) * (1.15 + 0.35 * Math.sin(n * 2.1)) * Math.min(1, v * 3) + 0.34 * Math.sin(t * 2.6 - i * 0.75 + n * 1.7) * v,
+          w = 0.055 * (1 - 0.75 * v * v),
+          k6 = (n * (SEG + 1) + i) * 6;
+        pos.set([p.x, p.y, p.z - w, p.x, p.y, p.z + w], k6);
+        const step = e.long / SEG;
+        p.x -= Math.sin(lie) * step * 0.55;
+        p.z += Math.sin(lie) * step * (n % 2 ? 0.8 : -0.8);
+        p.y += Math.cos(lie) * step;
+      }
+    });
+    yarn.attributes.position.needsUpdate = true;
+    const u = (t / LONG) * 2 * Math.PI;
+    r.m.place(bonnet, home[0] + 0.3 * Math.sin(t * 0.5), home[1] + 6.6 + 3.8 * Math.sin(u / 2 - 0.5), home[2] + 0.3 * Math.cos(t * 0.37), t * 0.35);
+    bonnet.node.rotation.z = 0.16 * Math.sin(u * 1.5);
+    bonnet.node.scale.set(1 - 0.08 * hard(t + 2), 1 + 0.12 * hard(t + 2), 1 - 0.08 * hard(t + 2));
   });
 }
 
