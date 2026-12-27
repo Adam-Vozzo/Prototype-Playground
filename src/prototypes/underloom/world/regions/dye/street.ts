@@ -315,6 +315,12 @@ const tidemark: Shape = (m, r) => {
     r.water(0, TIDE, (LOCK - 0.8 - 35.4) / 2, 26.8, LOCK - 0.8 + 35.4, TIDE, 0x3a78cc, { murk: 0.6, dye: 'blue', mirror: 0x5c9cf4, glow: 0.45 });
     // What runs over: it falls beside the gate and goes the way everything goes, down.
     r.water(5.3, 0.07, 29.9, 3.4, 3.4, 0.07, 0x3a78cc, { shallow: true, murk: 0.8, dye: 'blue', mirror: 0x5c9cf4, glow: 0.5, foam: true });
+    // Into a basin, with a stone across every corner; and out of the one that lies lowest through a gutter to a grate at the foot of the wall.
+    const kerb: Coat = { ...pale, tint: blue(pale.tint!, 0.7), glow: 0.5, cell: 99 };
+    for (const [x, z, w, e] of [[5.3, 28.28, 4, 0.3], [5.3, 31.58, 4, 0.3], [3.62, 29.93, 0.3, 3], [6.98, 29.93, 0.3, 3]] as const) m.box(x, 0, z, w, 0.24, e, kerb, 'b');
+    for (const [x, z, a] of [[3.9, 28.55, 1], [6.7, 28.55, -1], [3.9, 31.3, -1], [6.7, 31.3, 1]] as const) m.at(x, 0, z, (a * Math.PI) / 4, () => m.box(0, 0, 0, 1.5, 0.23, 0.5, kerb, 'b'));
+    d.gutter(m, null, [[7.1, 0, 30.6], [11.9, 0, 30.6]], 0.5, { dye: 'blue', kerb: 0.16, lit: 0, tint: 0x3a78cc, stone: blue(0xb4b9b4, 0.7) });
+    d.floorGrate(m, null, 12.6, 0, 30.6, 1.3, 1.5, { out: true });
     for (const z of [22, 8, -6, -20]) m.lamp(0, 11.4, z, 0x7fb4ff, 18, 2);
     m.lamp(5.3, 3.4, 30.6, 0x6fa8ff, 13, 4);
     m.lamp(5.3, 9.6, 30, 0x86b8ff, 12, 2.4);

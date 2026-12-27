@@ -6,6 +6,7 @@
 import { flat } from './air';
 import { hidden, hung, ramp, skin, steps, type Look } from './cloth';
 import { blend } from './dress';
+import { cuff, cuffAt, TRACK } from './cuff';
 import { c, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const smooth = (a: number, b: number, v: number) => {
@@ -41,12 +42,12 @@ function hide(m: Mason, r: ShapeKit) {
     way = r.doors['th-12'],
     [w0, w1] = [way.at[2] - way.wide / 2, way.at[2] + way.wide / 2],
     zs = [...steps(-27.4, 27.4, 40).filter((z) => Math.abs(z - w0) > 0.6 && Math.abs(z - w1) > 0.6), w0, w1].sort((a, b) => a - b),
-    ys = [0, way.high, 6.4, 9.6, 12.4, 14.6, 16.4, 17.7, 18.6, TOP],
+    ys = [0, 3, way.high, 9.6, 12.4, 14.6, 16.4, 17.7, 18.6, TOP],
     pick = (list: number[], t: number) => {
       const i = Math.min(list.length - 2, Math.floor(t * (list.length - 1)));
       return c.mix(list[i], list[i + 1], t * (list.length - 1) - i);
     };
-  for (const s of ['n', 'e', 's', 'w'] as const) r.wall(s, hid, { reveal: { ...bone, solid: 'stone' } });
+  for (const s of ['n', 'e', 's', 'w'] as const) r.wall(s, hid, { reveal: s === 'w' ? hid : { ...bone, solid: 'stone' } });
   r.ceiling(hid);
   for (const side of [1, -1]) {
     const Z = (u: number) => pick(zs, side > 0 ? u : 1 - u),
@@ -65,13 +66,14 @@ function hide(m: Mason, r: ShapeKit) {
   }
   const end = (x: number, y: number): Look => [c.shade(shade(y), 0.86 + 0.14 * Math.cos(x * 0.9)), 0.36];
   for (const s of ['n', 's'] as const) hung(m, r, s, steps(-13.4, 13.4, 12), [0, 3, 6, 9, 12, 15, TOP], end);
-  // The door through the hide has its own rim.
-  c.tube(m, [[-13.2, 0, w0], [-13.2, way.high + 0.05, w0], [-13.2, way.high + 0.05, w1], [-13.2, 0, w1]], 0.2, bone, { n: 6 });
   // The ribs, and what they all come out of.
   for (let i = 0; i < 10; i++) {
     const z = FIRST + i * EACH,
       side = [0, 3, 6, 9, 12, 14.6, 16.6, 18, 18.9].map((y): [number, number] => [half(y) - 0.25, y]),
-      line = [...side.map(([x, y]): P => [-x, y, z]), ...side.reverse().map(([x, y]): P => [x, y, z])];
+      // The one before it leans out of the way. The one the quilt goes over stood where the gap is now. It comes down beside it, lies along under the cloth, looks out at the end and turns back to the shelves.
+      over: P[] = [[-2.9, -0.4, 18.2], [-2.6, 0.5, 17.3], [-3, 1.35, 16.2], [-4.3, 1.75, 15.4], [-6, 1.75, 14.9], [-8, 1.6, 14.4], [-10.4, 1.5, 14.2], [-12, 1.7, 14.6], [-12.7, 2.7, 15.6], [-13, 4.6, 16], [-13.05, 7, 15.6], [-13, 9.4, 14.6]],
+      left = z === FIRST + 7 * EACH ? [...over, ...side.filter(([, y]) => y > 11).map(([x, y]): P => [-x, y, z])] : side.map(([x, y]): P => [-x, y, z - (z === FIRST + 6 * EACH ? 1.4 * smooth(9, 0, y) : 0)]),
+      line = [...left, ...[...side].reverse().map(([x, y]): P => [x, y, z])];
     c.tube(m, line, (t) => 0.3 + 0.34 * Math.abs(t * 2 - 1), { ...bone, tint: c.shade(bone.tint!, 0.92 + (i % 3) * 0.04) }, { n: 7, caps: false });
   }
   c.tube(m, steps(-27.3, 27.3, 40).map((z): P => [0, 18.5, z]), (t) => 0.5 + 0.34 * Math.abs(Math.sin(t * Math.PI * 20)), bone, { n: 7, caps: false });
@@ -85,14 +87,15 @@ export function jawrun(m: Mason, r: ShapeKit) {
   // Banks down both sides, higher to the east, and a spine of clods to go round.
   const bank = (x: number, z: number) => {
       const e = 3.6 * smooth(6.6, 12.4, x + Math.sin(z * 0.4) * 1.2) * smooth(24, 18, z),
-        w = 2.6 * smooth(-7.6, -12.6, x + Math.sin(z * 0.5)) * (Math.abs(z - 11.3) < 4 ? 0 : 1) * smooth(18, 14, z),
+        // None on the way in, and south of that the quilt.
+        w = 2.6 * smooth(-7.6, -12.6, x + Math.sin(z * 0.5)) * smooth(8, 5.6, z),
         s = 1.9 * smooth(2.6, 0.6, Math.hypot(x + 1, Math.max(0, Math.abs(z + 2) - 7) * 0.8));
       return Math.max(e, w, s) + 0.05 + Math.max(0, Math.sin(x * 1.3 + z)) * 0.06;
     },
     X = (u: number) => (u * 2 - 1) * 13.4,
     Z = (v: number) => (1 - v * 2) * 27.4,
     // Its rounds: in by the door, along the row to the bed, back on the far side of the clods, and over to the foot of the shelves.
-    rounds: [number, number][] = [[-13.4, 11.3], [-7.4, 10.6], [-4.6, 7.4], [-4.7, -1], [-4.3, -9], [-0.4, -16], [0, -22.6], [0.6, -16], [4.4, -9], [5, -1], [4.2, 7.4], [6.6, 12.4], [8, 14]],
+    rounds: [number, number][] = [[-13.4, 11.3 + TRACK], [-7.4, 10], [-4.6, 7.4], [-4.7, -1], [-4.3, -9], [-0.4, -16], [0, -22.6], [0.6, -16], [4.4, -9], [5, -1], [4.2, 7.4], [6.6, 12.4], [8, 14]],
     near = (x: number, z: number) => {
       let best = 99;
       for (let i = 1; i < rounds.length; i++) {
@@ -102,7 +105,8 @@ export function jawrun(m: Mason, r: ShapeKit) {
       }
       // From the row across to the shelves' foot as well.
       return Math.min(best, Math.abs(z - 11.2 - Math.sin(x * 0.4) * 0.5) + (x < -7 || x > 6 ? 9 : 0));
-    };  skin(m, 34, 56, (u, v) => [X(u), bank(X(u), Z(v)), Z(v)], (u, v) => {
+    };
+  skin(m, 34, 56, (u, v) => [X(u), bank(X(u), Z(v)), Z(v)], (u, v) => {
     const y = bank(X(u), Z(v)),
       // The sun lies across it as far as the den.
       lit = Math.abs(Math.sin(((Z(v) + X(u) * 0.5 - FIRST) / EACH) * Math.PI)) * smooth(-6, 4, X(u));
@@ -118,13 +122,14 @@ export function jawrun(m: Mason, r: ShapeKit) {
     for (let d = 0.6, n = i; d < l; d += 1.35, n++) {
       const s = n % 2 ? 0.5 : -0.5,
         [x, z] = [c.mix(px, qx, d / l) + Math.cos(a) * s, c.mix(pz, qz, d / l) - Math.sin(a) * s],
-        y = bank(x, z);
+        y = Math.max(bank(x, z), x < -9.6 ? 0.2 : 0);
       if (y > 0.4 || (z < -20 && i > 6)) continue;
       m.at(x, y + 0.05, z, a, () => {
         for (const [tx, tz, w, h] of [[0, -0.12, 0.2, 0.2], [-0.24, 0.26, 0.09, 0.22], [0, 0.36, 0.1, 0.26], [0.24, 0.26, 0.09, 0.22]]) m.quad([tx - w, 0, tz], [tx, 0, tz + h], [tx + w, 0, tz], [tx, 0, tz - h], flat(0x6c3c44, 0.3));
       });
     }
   }
+  cuff(m, 1, { at: (u, v, y) => [u - 14, y, 11.3 + v], under: (u, v) => bank(u - 14, 11.3 + v), trodden: 0x8c5650, glow: 0.4, wall: (y) => [c.shade(shade(y), 0.9), 0.42] });
   // Sorted by size, smallest to the door. The place for the next one is ready.
   const size = (i: number) => 0.34 + i * i * 0.0135,
     place = (i: number) => 7.4 - i * 0.62 - i * i * 0.03,
@@ -209,10 +214,10 @@ export function jawrun(m: Mason, r: ShapeKit) {
   r.mark('den', 0, 0, -23.6, 0);
   r.mark('temper', -5.6, 0.2, -25);
   for (const [x, z] of [[7, 8], [6, -8], [0, -20], [-7, -10], [-7, 4]]) r.mark('walk', x, 0.2, z);
-  marks(r, 'nib', [[-10, 2, 16], [11, 2, -4]]);
+  marks(r, 'nib', [[-10, 0.3 + cuffAt(4, 4.7), 16], [11, 2, -4]]);
   m.lamp(-8, 14, -2, 0xffc890, 26, 4);
   m.lamp(2, 9, 12, 0xd8b8f0, 24, 2.2);
   m.lamp(-4, 14, 22, 0xffe0b8, 16, 3);
   k.light(m, r, -11.4, 12, 23.4, { kind: 'post', tint: 0x6c5878, power: 2.6 });
-  k.light(m, r, -11.6, 0, 8, { kind: 'post', tint: 0x6c5878, power: 2.6 });
+  k.light(m, r, -10.8, bank(-10.8, 5.2) - 0.05, 5.2, { kind: 'post', tint: 0x6c5878, power: 2.6 });
 }
