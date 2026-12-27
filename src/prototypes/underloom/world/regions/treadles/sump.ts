@@ -4,7 +4,7 @@
  */
 import type { ShapeKit } from '../../types';
 import { guide, sole, wool } from './town';
-import { breach } from './breach';
+import { breach, LAID } from './breach';
 import { after, barrel, b, bubbles, c, dark, deco, flood, HUE, k, level, light, mix, piers, sheen, silt, slabs, spline, stone, tile, tube, turned, walling, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2;
@@ -69,7 +69,7 @@ export function slipper(m: Mason, r: ShapeKit, x: number, z: number, yaw: number
  */
 export function sump(m: Mason, r: ShapeKit) {
   const y = level(r),
-    cold: Coat = { ...dark, tint: 0x7c948c },
+    cold: Coat = { ...dark, tint: 0x7c948c, uv: LAID },
     lip = deco({ ...stone, tint: 0xe4ecd4, cell: 99 });
   r.floor(silt);
   walling(r, 27.4, { low: cold });
@@ -101,7 +101,7 @@ export function sump(m: Mason, r: ShapeKit) {
     sunk: P[] = [[16, -0.02, -5.4], [13.6, -0.02, -3.9], [12, -0.02, -0.9], [11.6, -0.02, 1.4], [12.4, -0.02, 5]];
   m.poly(worn, slabs);
   for (let i = 0; i < 4; i++) m.quad(sunk[i], sunk[i + 1], worn[i + 1], worn[i], slabs);
-  breach(m, r, 'tr-5', { up: 27.4, pier: { wide: 1.4, out: 0.7, at: 1.7, coat: { ...cold, foot: 0.2 } } });
+  breach(m, r, 'tr-5', { wall: 27.4, up: 27.4, coat: cold, pier: { wide: 1.4, out: 0.7, at: 1.7 }, gone: { left: [3], ring: [1, 2], slid: 7 } });
   // Somebody lit one lamp a landing, and got as far as the ninth. Down here that is all the light there is.
   light(m, r, -10.6, 24, -11, 3.4, { reach: 17, power: 3.4 });
   light(m, r, -13, 20, -5, 3.2, { reach: 15, power: 3 });
@@ -137,7 +137,7 @@ export function sump(m: Mason, r: ShapeKit) {
   m.lamp(14.4, 20, -14.4, k.hue.lamp, 9, 1.8);
   r.halo(15.6, 19.2, -15.6, k.hue.lamp, 1.2, 0.5);
   // The way out, at the bottom: a lamp each side, so that from the slipper it is the light place.
-  for (const [x, h, z] of [[15.6, 3.6, -4.7], [15.75, 6, 5.1]]) c.lamp(m, r, x, h, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
+  for (const [x, h, z] of [[15.95, 3.6, -5.2], [15.95, 6, 5.3]]) c.lamp(m, r, x, h, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
 
   r.mark('tr-spool-sump', 14.4, 18.1, -14.6);
   r.mark('eel', 2, 9, 2);

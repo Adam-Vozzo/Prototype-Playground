@@ -138,8 +138,8 @@ const treadles: RegionPlan = {
     { id: 'tr-3', a: 'windlass', b: 'divingbell', kind: 'shutter' },
     { id: 'tr-4', a: 'divingbell', b: 'firstsump', kind: 'arch', needs: 'plumb' },
     { id: 'tr-5', a: 'firstsump', b: 'crankhall', kind: 'arch', needs: 'plumb', wide: 8, high: 10,
-      // Courses of a wall that something went through (regions/treadles/breach.ts).
-      outline: [[-0.975, 0], [-0.975, 0.25], [-0.875, 0.25], [-0.875, 0.49], [-0.725, 0.49], [-0.725, 0.71], [-0.425, 0.71], [-0.425, 0.89], [0.625, 0.89], [0.625, 0.69], [0.825, 0.69], [0.825, 0.46], [0.985, 0.46], [0.985, 0.22], [0.95, 0.22], [0.95, 0]] },
+      // Courses of a wall that something went through, up to the ring of wedge stones that held (regions/treadles/breach.ts).
+      outline: [[-0.97, 0], [-0.96, 0.25], [-0.9, 0.4], [-0.82, 0.55], [-0.74, 0.65], [-0.6, 0.75], [-0.33, 0.86], [0, 0.89], [0.33, 0.86], [0.62, 0.79], [0.8, 0.68], [0.87, 0.55], [0.96, 0.32], [0.97, 0.09], [0.9, 0]] },
     { id: 'tr-6', a: 'crankhall', b: 'left', kind: 'arch', needs: 'plumb' },
     { id: 'tr-7', a: 'crankhall', b: 'right', kind: 'arch', needs: 'plumb' },
     { id: 'tr-8', a: 'crankhall', b: 'chapel', kind: 'arch', needs: 'plumb' },

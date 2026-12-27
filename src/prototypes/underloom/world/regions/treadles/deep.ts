@@ -1,6 +1,6 @@
 /** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
-import { breach, fallen } from './breach';
+import { breach, fallen, LAID, wedged } from './breach';
 import { sump } from './sump';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
 import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
@@ -27,8 +27,9 @@ const shapes: Shapes = {
       dry = after(r),
       holes: Box[] = [];
     r.floor({ ...silt, cell: 4 });
-    walling(r, 28, { low: { ...dark, cell: 5 } });
-    piers(m, r, 'ew', { to: 29, thick: 2, out: 1 });
+    const mill: Coat = { ...dark, cell: 5, uv: LAID };
+    walling(r, 28, { low: mill });
+    piers(m, r, 'ew', { to: 29, thick: 2, out: 1, coat: { ...dark, foot: 0.2, uv: LAID } });
     barrel(m, r, 'z', 28, 39.3, { coat: { ...tile, foot: 0, cell: 5 }, ribs: 16 });
     for (const [x, w] of [[-4, 9]]) deck(m, x - w / 2, -51.4, x + w / 2, 46, 0.12, 0.12, setts, 'b', { ...setts, cell: 4 });
     // What bears the shaft: a pair of iron cradles under every elbow. The shaft itself turns, so `live` makes it.
@@ -88,12 +89,17 @@ const shapes: Shapes = {
     // One more of the steps in the Sump: the piece of the last one that went through the wall. It fills the corner between the wall and the next house, and
     // runs out to a point beside the wool. The stair is as old as the street, and still goes up to it on the north.
     const riser: Coat = { ...stone, tint: 0xa4b8ac, cell: 4 };
-    m.prism([[-22, 5.2], [-22, 16.35], [-17.4, 16.35], [-13.2, 9.4], [-12, 6.4], [-12.6, 5.2]], 0, s[1], riser, slabs);
-    tube(m, [[-17.3, 3.58, 16.4], [-13.12, 3.58, 9.44], [-11.9, 3.58, 6.36], [-12.56, 3.58, 5.12], [-16.6, 3.58, 5.12]], 0.35, deco({ ...stone, tint: 0xe4ecd4, cell: 99 }), { n: 8 });
+    m.prism([[-22, 5.2], [-22, 16.35], [-17.4, 16.35], [-13.2, 9.4], [-12, 6.4], [-12.6, 5.2]], 0, s[1] - 0.72, riser);
+    // What came down out of the wall went over its edge, and took a bite of the kerb along.
+    for (const part of [[[-22, 5.2], [-22, 16.35], [-17.4, 16.35], [-15.95, 13.95], [-16.1, 12.7]], [[-22, 5.2], [-16.1, 12.7], [-15, 12.38], [-13.2, 9.4], [-12, 6.4], [-12.6, 5.2]]] as [number, number][][]) m.prism(part, s[1] - 0.74, s[1], riser, slabs);
+    const kerb = deco({ ...stone, tint: 0xe4ecd4, cell: 99 });
+    tube(m, [[-17.3, 3.58, 16.4], [-15.98, 3.58, 14.2]], 0.35, kerb, { n: 8 });
+    tube(m, [[-14.78, 3.58, 12.2], [-13.12, 3.58, 9.44], [-11.9, 3.58, 6.36], [-12.56, 3.58, 5.12], [-16.6, 3.58, 5.12]], 0.35, kerb, { n: 8 });
     steps(m, -19, 0, -1.4, 4.8, s[1], 0, { run: 0.6, base: 0 });
-    breach(m, r, 'tr-5', { down: s[1], up: 25, pier: { wide: 2, out: 1, at: 1.7, coat: { ...dark, foot: 0.2 } } });
-    fallen(m, -13.4, -0.7, 12.6, 2.9, 2.1, 2.2, 0.5, 0.16, -0.2);
-    fallen(m, -11.6, -0.6, 9.9, 1.9, 1.5, 1.6, 1.3, -0.2, 0.12);
+    breach(m, r, 'tr-5', { down: s[1], wall: 28, up: 25, coat: mill, pier: { wide: 2, out: 1, at: 1.7 }, gone: { left: [1], right: [4], ring: [2, 3], slid: 7 } });
+    light(m, r, -18.7, s[1], 15.3, 3.4, { reach: 15, power: 3 });
+    fallen(m, -13.5, 0.15, 13.3, [0.9, -0.5, 0.22], mill, [[-1.5, [1.2, 1.4]], [-1.2, [1.5, 0.9]], [-0.6, [1.3]]]);
+    wedged(m, -11.4, 0.12, 11.5, [0.4, -1.1, 0.5], mill);
     // The way out to the race hangs on the wall, on two posts, and the stair to it is open underneath: from the door to the Right Treadle one looks through.
     deck(m, -21.4, e[2] - 3, -18, e[2] + 3, e[1], 0.8, stone, 'w');
     for (const z of [-2.2, 2.2]) b.corbel(m, -21.38, e[1] - 0.8, e[2] + z, 2.6, 1, stone, { yaw: W });
