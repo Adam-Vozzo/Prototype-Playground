@@ -21,6 +21,8 @@ const upTo = (id) => async (d) => {
 const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
 
 export default {
+  // Stay on the stitched road round the coat. Cutting inside it leads to a scramble up a sleeve.
+  'moth.hem': { 'mo-1>mo-road': [[-10, 0.1, 9.5], [-4, 0.35, 9], [3.2, 0.9, 8.8], [6.8, 1.8, 4.8], [3.2, 3.2, 1.4], [-3.2, 5, 0.4], [-7.6, 7.4, -3.6], [-3.6, 9.8, -8.8], [4, 12.4, -7.6], [9.5, 13.9, -1], [14.7, 14, 0.2]] },
   // Down the shelves one after another, and not off the top of the rack.
   'creel.highracks': { 'cr-6>cr-8': [calm('cr-8')], 'cr-6>cr-13': [calm('cr-13')] },
   // Over the gap before the door by the boards that fell, and not at a run and a jump.
