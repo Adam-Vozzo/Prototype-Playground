@@ -166,11 +166,26 @@ export const mooring: Shape = (m, r) => {
     for (const [k, x, z, way] of [[0.28, side, 1, -1], [0.66, side, 1.2, 1], [1 + 1.4 / (next - y), side - 1.1, 1.2, 0]] as const) {
       const at: P = [x, y + (next - y) * k, z];
       // Not to stand on: whoever came down on one was left on a stick with nothing under them.
-      const stick: Coat = { tex: 'twist', tint: pink, glow: 0.35, solid: false, cell: 6 };
-      beam(m, [X + out - 0.1, at[1] + 1.1, z], [x + 0.3, at[1] + 0.95, z], 0.2, 0.26, stick);
-      beam(m, [X + out - 0.1, at[1] - 0.6, z], [X + out + 2.8, at[1] + 1, z], 0.14, 0.16, stick);
-      // A rag on the end of it: that is how one knows it from below, and which way the wind is.
-      m.quad([x + 1.5, at[1] + 0.5, z + 0.7], [x + 1.6, at[1] + 1.1, z + 0.6], [x + 0.3, at[1] + 1.25, z], [x + 0.3, at[1] + 0.6, z], { tex: 'cloth', tint: pink, glow: 0.45, double: true, sway: true, solid: false, cell: 9 }, [[0, 1], [0.6, 1], [0.6, 0], [0, 0]]);
+      // A painted spar and its brace, each in an iron shoe on the stave; where they meet a collar, and one on the end.
+      const stick: Coat = { tex: 'washedoak', tint: pink, glow: 0.35, solid: false, cell: 6 },
+        root = X + out,
+        tip = x + 1.3,
+        up = (u: number) => at[1] + 1.15 - (0.16 * (u - root)) / (tip - root),
+        knee = root + 2.8;
+      m.bar([root + 0.05, up(root), z], [tip, up(tip), z], 0.15, stick, 8, 0.1);
+      m.bar([root + 0.05, at[1] - 0.6, z], [knee, up(knee) - 0.1, z], 0.1, stick, 7);
+      shoe(m, root, up(root), z, 0.17, 0);
+      shoe(m, root, at[1] - 0.6, z, 0.12, Math.atan2(up(knee) + 0.5 - at[1], 2.8));
+      for (const [u, k] of [[knee - 0.12, 0.17], [knee + 0.14, 0.17], [tip - 0.1, 0.13]] as const) m.bar([u - 0.05, up(u), z], [u + 0.05, up(u), z], k, { ...iron, solid: false, cell: 9 }, 8);
+      m.box(knee, up(knee) - 0.27, z, 0.34, 0.2, 0.05, { ...iron, solid: false, cell: 9 });
+      // A rag hung over the end of it, with two tails: that is how one knows it from below, and which way the wind is.
+      const [u0, u1, mid] = [x + 0.32, x + 1.1, x + 0.71],
+        rag: Coat = { tex: 'cloth', tint: pink, glow: 0.45, double: true, sway: true, solid: false, cell: 9 },
+        lap = (u: number, down: number): P => [u, up(u) - 0.09 - down, z + 0.02];
+      m.quad(lap(u0, 0.75), lap(u1, 0.75), lap(u1, 0), lap(u0, 0), rag, [[0, 0.6], [0.6, 0.6], [0.6, 0], [0, 0]]);
+      m.quad(lap(u0, 1.3), lap(u0 + 0.09, 1.26), lap(mid, 0.75), lap(u0, 0.75), rag, [[0, 1], [0.07, 0.97], [0.3, 0.6], [0, 0.6]]);
+      m.quad(lap(u1 - 0.09, 1.26), lap(u1, 1.3), lap(u1, 0.75), lap(mid, 0.75), rag, [[0.53, 0.97], [0.6, 1], [0.6, 0.6], [0.3, 0.6]]);
+      for (const u of [u0 + 0.06, u1 - 0.06]) m.bar([u - 0.035, up(u), z], [u + 0.035, up(u), z], 0.15, { ...line, solid: false }, 8);
       r.mark('ring', ...at);
       if (way) nest(m, side + 0.5, at[1] - 1.7, 1 + way * 3.6, i * 2 + (way > 0 ? 1 : 0));
     }
@@ -247,6 +262,14 @@ export const mooring: Shape = (m, r) => {
   r.mark('spawn.hut', X + 4, DECKS[2] + 0.1, Z, -Math.PI / 2);
 };
 
+/** What a pole `r` thick stands in, where it comes out of a stave's outer face at x: a plate with four bolts and a collar, which looks up by `lean`. */
+function shoe(m: Mason, x: number, y: number, z: number, r: number, lean: number) {
+  const c: Coat = { ...iron, tint: 0x7c8890, solid: false, cell: 99 },
+    [w, h] = [r * 4, r * 5];
+  m.box(x + 0.045, y - h / 2, z, 0.09, h, w, c, 'w');
+  m.bar([x + 0.05, y, z], [x + 0.05 + Math.cos(lean) * r * 2.4, y + Math.sin(lean) * r * 2.4, z], r * 1.35, c, 8);
+  for (const u of [-1, 1]) for (const v of [-1, 1]) m.box(x + 0.105, y + v * (h / 2 - 0.07) - 0.035, z + u * (w / 2 - 0.07), 0.05, 0.07, 0.07, { ...c, tint: 0xb4bec4 }, 'w');
+}
 /** A small one out on two arms, to come down on, sewn on with a cross. */
 function nest(m: Mason, x: number, y: number, z: number, n: number) {
   const { x: X, z: Z, gap, thick } = STAVE,
@@ -258,6 +281,8 @@ function nest(m: Mason, x: number, y: number, z: number, n: number) {
     const q = Math.max(Z - 3.2, Math.min(Z + 3.2, z + s * 0.8));
     beam(m, [root, y - 0.5, q], [x + 0.8, y - 0.5, z + s * 0.8], 0.18, 0.2, { ...timber, cell: 9 });
     beam(m, [root, y - 2.9, q], [x - 0.9, y - 0.6, z + s * 0.8], 0.14, 0.16, deco(timber));
+    // Each let into a pocket of iron.
+    for (const [Y, k] of [[y - 0.5, 0.36], [y - 2.86, 0.3]]) m.box(root + 0.19, Y - k * 0.7, q, 0.18, k * 1.4, k, { ...iron, tint: 0x7c8890, solid: false, cell: 99 }, 'w');
   }
 }
 
