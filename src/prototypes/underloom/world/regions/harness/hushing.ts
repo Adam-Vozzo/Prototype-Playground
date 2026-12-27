@@ -115,6 +115,14 @@ export async function hushing(r: Room) {
     { at: q.at.clone().setY(q.at.y + 1), pitch: SCALE[3], on: () => !!him && !him.dead && !him.gone && !turned, title: 'A Beadle, Asleep', text: 'He hums on his back and stops on his side. Everybody in the office knows it, and nobody has written it down.' },
   ];
   const pages = voices.map((o, i) => r.read('ha-hum-' + i, o.at.clone().setY(o.at.y - 0.4), { title: o.title, sort: 'ONE OF FOUR', tone: 'use', text: o.text }, 0.9));
+  // Each catch keeps its stroke, so the thread can go straight on to the next voice.
+  const places = [
+    { id: 'bell', at: bell.clone().setY(r.box.min.y + 0.1), wide: 0.9, high: 1.4 },
+    { id: 'string', at: pedalAt, wide: 0.85, high: 0.8 },
+    { id: 'plate', at: slabAt, wide: 1.6, high: 0.8 },
+    { id: 'beadle', at: q.at, wide: 0.8, high: 0.9 },
+  ];
+  r.todo(() => done() ? [] : places.filter((_, i) => voices[i].on()));
   const move = grille(r, done());
   let beat = 0,
     quiet = 0;

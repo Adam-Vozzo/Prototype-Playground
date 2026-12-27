@@ -4,9 +4,9 @@
  */
 import * as T from 'three';
 import type { Loom } from '../game/game';
-import type { Entity, V3 } from '../game/types';
+import type { V3 } from '../game/types';
 import type { Site } from '../world/room';
-import type { Laid, Work } from './way';
+import type { Body3, Laid, Work } from './way';
 
 /** How high it hangs over where the feet go. */
 export const HIGH = 0.6;
@@ -62,11 +62,14 @@ export function* drape(g: Loom, site: Site, { feet, end, sill }: Laid): Work<V3[
   for (let n = 0; n < 2; n++) for (let i = 1, was = 0; i < line.length - 1; i++) [was, lift[i]] = [lift[i], Math.max(lift[i], (was + lift[i + 1]) / 2)];
   for (let i = 1; i < line.length; i++) line[i].y += lift[i];
   if ('thing' in end) wind(line, end.thing);
-  else if (mouth > 0) round(site, end.door, line, mouth);
+  else {
+    if (end.then && 'thing' in end.then && line[line.length - 1].distanceTo(end.then.thing.pos) < end.then.thing.radius + 2.5) wind(line, end.then.thing);
+    if (mouth > 0) round(site, end.door, line, mouth, !!end.stop);
+  }
   return line;
 }
-/** Once round in front of a doorway, at the height of a face, and then in. */
-function round(site: Site, id: string, line: V3[], mouth: number) {
+/** Once round in front of a doorway, at the height of a face, and then in. `stop`: not in, but round again, smaller, and there it ends. */
+function round(site: Site, id: string, line: V3[], mouth: number, stop: boolean) {
   const q = site.doors[id];
   if (!q || q.face === 'up' || q.face === 'down') return;
   const r = Math.min(0.72, q.wide / 2 - 0.1, q.high / 2 - 0.25),
@@ -87,11 +90,20 @@ function round(site: Site, id: string, line: V3[], mouth: number) {
     const a = (k / 16) * Math.PI * 2;
     loop.push(mid.clone().addScaledVector(side, Math.sin(a) * r).addScaledVector(UP, -Math.cos(a) * r).addScaledVector(into, 0.62 - (k / 16) * 0.3));
   }
+  if (stop) {
+    for (let k = 1; k <= 20; k++) {
+      const a = (k / 16) * Math.PI * 2,
+        s = r * (1 - 0.62 * (k / 20));
+      loop.push(mid.clone().addScaledVector(side, Math.sin(a) * s).addScaledVector(UP, -Math.cos(a) * s).addScaledVector(into, 0.32));
+    }
+    line.splice(mouth, line.length, ...loop);
+    return;
+  }
   line.splice(mouth, 0, ...loop);
   for (let i = mouth + loop.length; i < Math.min(line.length, mouth + loop.length + 2); i++) line[i].y = Math.max(line[i].y, mid.y - r * 0.8);
 }
 /** Round what it was looking for, twice and loosely, from the knee up. */
-function wind(line: V3[], e: Entity) {
+function wind(line: V3[], e: Body3) {
   const from = line[line.length - 1],
     r = Math.max(0.42, e.radius + 0.24),
     high = Math.max(0.3, e.height),
@@ -105,9 +117,9 @@ function wind(line: V3[], e: Entity) {
 }
 /**
  * Once round the feet and off the way it goes, for whoever holds up the Lens with their back to it. In the hero's own space, from `foot`; `yaw`: which way; `high`:
- * so much higher than the floor, where the glass doesn't reach down to the feet.
+ * so much higher than the floor, where the glass doesn't reach down to the feet. Without its `tail` it goes nowhere: here is where it was going.
  */
-export function coil(g: Loom, foot: V3, yaw: number, high: number): V3[] {
+export function coil(g: Loom, foot: V3, yaw: number, high: number, tail = true): V3[] {
   const out: V3[] = [],
     at = new T.Vector3(),
     turn = Math.PI * 2.1;
@@ -120,10 +132,11 @@ export function coil(g: Loom, foot: V3, yaw: number, high: number): V3[] {
   for (let k = 0; k <= 14; k++) {
     // It leaves the ring sideways, as a thread does, already on its way.
     const a = yaw - Math.PI / 2 - turn * (1 - k / 14),
-      r = 0.62 + 0.16 * (k / 14);
+      r = tail ? 0.62 + 0.16 * (k / 14) : 0.62 + 0.03 * (k / 14);
     lay(Math.sin(a) * r, Math.cos(a) * r, high);
   }
   const last = out[out.length - 1].clone();
-  for (let k = 1; k <= 2; k++) lay(last.x * (1 - k / 5) + Math.sin(yaw) * k * 0.55, last.z * (1 - k / 5) + Math.cos(yaw) * k * 0.55, high + k * 0.08);
+  if (tail)
+    for (let k = 1; k <= 2; k++) lay(last.x * (1 - k / 5) + Math.sin(yaw) * k * 0.55, last.z * (1 - k / 5) + Math.cos(yaw) * k * 0.55, high + k * 0.08);
   return out;
 }

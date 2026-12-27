@@ -25,8 +25,10 @@ export interface Walked {
 }
 type Region = Record<string, Record<string, Walked>>;
 export type Work<R> = Generator<void, R>;
-/** What it ends at. `door`: goes on through it, and on to `then` if the next room is there. */
-export type End = { door: string; then?: End } | { thing: Entity };
+/** What it ends at. `door`: goes on through it, and on to `then` if the next room is there; `stop`: no further than the threshold. `id`: what a way to it is called. */
+export type End = { door: string; then?: { door: string } | { thing: Body3; id: string }; stop?: boolean } | { thing: Body3; id: string };
+/** What it goes round when it is there: somebody, something, or only a place where one does something. */
+export type Body3 = Pick<Entity, 'pos' | 'radius' | 'height'> & { kind?: string; gone?: boolean };
 export interface Laid {
   /** Where feet would go, in the world. */
   feet: V3[];
@@ -88,6 +90,16 @@ function* plain(g: Loom, a: V3, b: V3): Work<V3[] | null> {
     if (k < n) out.push(a.clone().lerp(b, k / n).setY(y));
   }
   return Math.abs(y - b.y) < 0.6 ? out : null;
+}
+/** Through the water from a to b, with the room a swimmer needs. */
+function afloat(g: Loom, a: V3, b: V3) {
+  if (!g.solids.zone('water', at.copy(b).setY(b.y + 0.6))) return null;
+  const far = dir.subVectors(b, a).length();
+  if (far < 0.1) return [a.clone()];
+  dir.divideScalar(far);
+  side.set(dir.z, 0, -dir.x).multiplyScalar(0.3);
+  for (const s of [-1, 1]) for (const h of [0.35, 1]) if (g.solids.ray(at.copy(a).addScaledVector(side, s).setY(a.y + h + side.y * s), dir, far)) return null;
+  return [a.clone()];
 }
 /** Under the middle of the foot, and round it: one can stand on an edge. */
 const ROUND = [[0, 0], [0.26, 0], [-0.26, 0], [0, 0.26], [0, -0.26]];
@@ -178,7 +190,7 @@ export function spread(w: Walked, site: Site) {
 const away = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y) * 2;
 
 /** What a way to this end is called in walked/. */
-const named = (end: End) => ('door' in end ? end.door : (end.thing.planned ?? end.thing.kind));
+const named = (end: End) => ('door' in end ? end.door : end.id);
 /** Where it ends: the sill, or at arm's length of the thing. */
 function goal(site: Site, end: End) {
   if ('thing' in end) return end.thing.pos.clone();
@@ -193,7 +205,8 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
   const done = function* (feet: V3[], how: Laid['how']): Work<Laid> {
     if (how === 'leans' || !('door' in end)) return { feet, how, end };
     const sill = feet.length;
-    yield* beyond(g, site, end, feet);
+    if (end.stop) feet.push(site.p(...site.doors[end.door].at));
+    else yield* beyond(g, site, end, feet);
     return { feet, how, end, sill };
   };
   while (!regionOf(site.id)) yield;
@@ -228,16 +241,18 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
         }
     return yield* done([...lead, ...j.pts.slice(k)], 'walked');
   };
-  const tried = new Set<string>();
+  const tried = new Set<string>(),
+    wet = !!g.solids.zone('water', at.copy(from).setY(from.y + 0.6));
   for (const j of joints.slice(0, 40)) {
     if (bad.has(j.key) || tried.size > 7 || tried.has(j.key + (j.k >> 1))) continue;
     const near = away(from, j.pts[j.k]);
     let lead: V3[] | null = [from.clone()];
     // On it already, in the air or not.
     if (near > 1.1) {
-      if (near > 12 || j.foot[j.k] !== 'g') continue;
+      if (near > 12 || (j.foot[j.k] !== 'g' && !(wet && j.foot[j.k] === 'a'))) continue;
       tried.add(j.key + (j.k >> 1));
-      lead = yield* plain(g, from, j.pts[j.k]);
+      // Where it swims one swims to it.
+      lead = j.foot[j.k] === 'g' ? yield* plain(g, from, j.pts[j.k]) : afloat(g, from, j.pts[j.k]);
       if (!lead) continue;
     }
     const laid = yield* join(j, lead, true);
@@ -254,7 +269,16 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
     const laid = lead && (yield* join(j, lead));
     if (laid) return laid;
   }
-  const own = yield* find(g, site, from, last);
+  let own = yield* find(g, site, from, last);
+  // Nobody can stand where a crate stands: beside it, on this side first.
+  if (!own && 'thing' in end) {
+    const to = Math.atan2(from.x - last.x, from.z - last.z),
+      r = end.thing.radius + 0.6;
+    for (const a of [0, 1.2, -1.2, 2.2, -2.2, Math.PI]) {
+      const beside = last.clone().add(at.set(Math.sin(to + a) * r, 0, Math.cos(to + a) * r));
+      if ((own = yield* find(g, site, from, beside))) break;
+    }
+  }
   if (own) return yield* done(own, 'found');
   // Honest: that way, and no more than that.
   return lean(g, site, from, end);
@@ -281,7 +305,7 @@ export function lean(g: Loom, site: Site, from: V3, end: End): Laid | null {
   return { feet, how: 'leans', end };
 }
 /** Out over the sill, and a little of what comes after it, if the next room stands. */
-function* beyond(g: Loom, site: Site, end: { door: string; then?: End }, feet: V3[]): Work<void> {
+function* beyond(g: Loom, site: Site, end: Extract<End, { door: string }>, feet: V3[]): Work<void> {
   const q = site.doors[end.door],
     out = (d: number) => site.p(q.at[0] - Math.sin(q.yaw) * d, q.at[1], q.at[2] - Math.cos(q.yaw) * d);
   if (q.face === 'up' || q.face === 'down') return void feet.push(site.p(q.at[0], q.at[1] + (q.face === 'up' ? 1.5 : -2.5), q.at[2]));
@@ -289,8 +313,16 @@ function* beyond(g: Loom, site: Site, end: { door: string; then?: End }, feet: V
   const next = g.world!.sites.get(q.to),
     then = end.then;
   yield;
-  if (q.plan.kind !== 'lift' && next?.ready && then) {
-    const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${named(then)}`];
+  // Somebody turned round because of something undone in there is shown what it is, and not only the room.
+  if (q.plan.kind !== 'lift' && next?.ready && then && 'thing' in then) {
+    const inside = out(1.9),
+      way = yield* find(g, next, inside, then.thing.pos);
+    if (way) return void feet.push(...way);
+    feet.push(inside);
+    return void feet.push(inside.clone().lerp(then.thing.pos, Math.min(1, 4 / Math.max(4, inside.distanceTo(then.thing.pos)))));
+  }
+  if (q.plan.kind !== 'lift' && next?.ready && then && 'door' in then) {
+    const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${then.door}`];
     if (w) {
       let far = 0;
       for (const p of spread(w, next).pts) {

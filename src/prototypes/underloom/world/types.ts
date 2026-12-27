@@ -259,6 +259,13 @@ export interface Mark {
   yaw: number;
 }
 /** What `live` gets. Positions given as numbers are in the room's own space; vectors are in the world. */
+/** Something still to be done in a room, and where one does it: the pedal, not the string it damps. `wide`, `high`: how big it is, for a thread to go round it. */
+export interface Place {
+  id: string;
+  at: V3;
+  wide?: number;
+  high?: number;
+}
 export interface Room {
   id: string;
   plan: RoomPlan;
@@ -306,6 +313,11 @@ export interface Room {
   shut(on: boolean): void;
   /** Every step while somebody can see in. */
   every(f: (dt: number) => void): void;
+  /**
+   * What is still to be done here as things stand now, for the Thread of Fate (fate/index.ts): it goes to the nearest, and to the next when that one is no
+   * longer in the list. Asked several times a second, so cheap. None: there is nothing to be led to just now, a fight say.
+   */
+  todo(f: () => Place[]): void;
   /** Runs when the hero steps in, and out. `from` is the room they came from, null after waking or loading. */
   onEnter(f: (from: string | null) => void): void;
   onLeave(f: () => void): void;
