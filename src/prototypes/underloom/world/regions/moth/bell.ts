@@ -61,7 +61,8 @@ export const lantern: Shape = (m, r) => {
     tail: P[] = [[8.6, 8.8, 4.8], [8.5, 5.4, 5.4], [8.3, 2.6, 5.8], [8, ground(8, 6.4) + 0.3, 6.4], [7.8, ground(7.8, 3.6) + 0.24, 3.6], [6.6, ground(6.6, 1.4) + 0.24, 1.4], [5.8, ground(5.8, -1) + 0.24, -1]],
     rope = deco({ tex: 'twist', tint: CORD, uv: 0.9, glow: 0.1 });
   tube(m, spline(loop, 26), () => 0.24, rope, { n: 6 });
-  tube(m, spline([loop[0], ...tail], 32), () => 0.24, rope, { n: 6, caps: false });
+  // The end that comes down to the floor is as thick as a shin: one steps over it.
+  tube(m, spline([loop[0], ...tail], 32), () => 0.24, { ...rope, solid: 'cloth' }, { n: 6, caps: false });
   // A tassel at the end of it.
   const [tx, tz] = [5.8, -1.2];
   m.lathe(tx, ground(tx, tz), tz, [[0, 0.62], [0.2, 0.6], [0.7, 0.34], [0.9, 0.4], [1.12, 0.3], [1.2, 0.05]], 9, { ...rope, solid: 'cloth' });

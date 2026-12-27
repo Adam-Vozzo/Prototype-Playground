@@ -139,7 +139,7 @@ export const office: Shape = (m, r) => {
     m.lathe(x, y + 0.04, z, [[0, 0.08], [0.1, 0.16], [0.2, 0.18]], 9, { ...china, double: true }, false);
     m.poly(Array.from({ length: 8 }, (_, i): P => [x + Math.cos((i / 8) * tau) * 0.16, y + 0.2, z - Math.sin((i / 8) * tau) * 0.16]), plain(0x9c5a34));
   }
-  for (let i = 0; i < 6; i++) m.at(0.75 + (i % 2) * 0.06, y + i * 0.13, -4.5, (i - 2) * 0.05, () => m.box(0, 0, 0, 0.9, 0.12, 0.7, deco({ tex: 'cloth', tint: [0x9c5a48, 0x7c9468, 0xb09468, 0x6c7446][i % 4] }), 'b'));
+  for (let i = 0; i < 6; i++) m.at(0.75 + (i % 2) * 0.06, y + i * 0.13, -4.5, (i - 2) * 0.05, () => m.box(0, 0, 0, 0.9, 0.12, 0.7, { ...deco({ tex: 'cloth', tint: [0x9c5a48, 0x7c9468, 0xb09468, 0x6c7446][i % 4] }), solid: 'cloth' }, 'b'));
 
   // A coat-stand, for the one coat.
   m.lathe(7.4, 0, -5.4, [[0, 0.5], [0.1, 0.46], [0.16, 0.1], [3.1, 0.07], [3.2, 0.13], [3.3, 0.02]], 8, deco(wood), false);

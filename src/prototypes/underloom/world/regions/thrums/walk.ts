@@ -440,8 +440,10 @@ function ground(m: Mason) {
       const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360];
       m.quad(low(b, -0.07, q0), low(a, -0.07, q0), low(a, -0.07, q1), low(b, -0.07, q1), { tex: 'roving', tint: 0x6a4c44, solid: 'cloth', cell: 99 });
     }
-  for (let i = 0; i < N; i++) {
-    const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360];
+  // A step may not go past a corner of the box, or it cuts it off and there is a hole behind it.
+  const steps = [...Array.from({ length: N + 1 }, (_, i) => (i / N) * 360), 45, 135, 225, 315].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 0.01);
+  for (let i = 0; i < steps.length - 1; i++) {
+    const [a, b] = [steps[i], steps[i + 1]];
     m.quad(at(b, 0, o), at(a, 0, o), at(a, 0, edge(a) + 0.6), at(b, 0, edge(b) + 0.6), { tex: 'plank', tint: c.shade(0xc09a80, 0.92 + ((i * 7) % 5) * 0.03), solid: 'wood', cell: 3.4 });
   }
   // Its lip, bound with rope, and its throat.

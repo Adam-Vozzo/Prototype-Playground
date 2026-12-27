@@ -67,7 +67,12 @@ class Shutter {
   private part: Part;
   private solid: Mover;
   private cords: T.Object3D | null;
-  /** Across a shutter that won't open, on both faces of it, so that one sees that from where one stands. Made when it is first needed. */
+  /** The face somebody can lift the bar from: -1 towards the room `frame` looks out of, 1 away from it. 0: nobody can lift it by hand. */
+  private readonly hand: -1 | 0 | 1;
+  /**
+   * Across a shutter that won't open, so that one sees that from where one stands: on both its faces, or if somebody can lift it, on theirs. The other
+   * shows what holds the irons, and that is the wrong end of it. Made when it is first needed.
+   */
   private bar: Part | null = null;
   /** It lies across. When it no longer does it falls: `fell` is for how long. */
   barred = false;
@@ -78,8 +83,9 @@ class Shutter {
   private drawn = -1;
   private t = 0;
 
-  constructor(game: Loom, world: World, frame: T.Matrix4, wide: number, high: number) {
+  constructor(game: Loom, world: World, frame: T.Matrix4, wide: number, high: number, hand: -1 | 0 | 1 = 0) {
     this.game = game;
+    this.hand = hand;
     this.frame = frame;
     this.back = frame.clone().invert();
     this.wide = wide;
@@ -179,10 +185,22 @@ class Shutter {
     if (this.barred && !this.bar) {
       const m = new Mason(this.game.solids, this.game.light),
         k = this.wide / 2 - 0.03,
-        y = this.high * 0.42;
+        // Where somebody can reach it, on a gate too; and there it is stouter.
+        y = Math.min(this.high * 0.42, 1.7),
+        g = Math.min(1.8, Math.max(1, this.wide / 4));
       this.bar = m.part(() => {
         for (const s of [-1, 1]) {
-          const box = (x: number, w: number, h: number, z: number, d: number, tint: number) => m.box(x, -h / 2, s * z, w, h, d, { tex: 'iron', tint, cell: 9, solid: false });
+          if (s === -this.hand) {
+            // Through the slats, and riveted over a plate: two to an iron, and nothing to take hold of.
+            for (const x of [-0.72, 0.72])
+              for (const q of [-0.19 * g, 0.19 * g]) {
+                m.box(x * k, q - 0.12 * g, s * 0.058, 0.24 * g, 0.24 * g, 0.03, { tex: 'iron', tint: 0x4a423a, cell: 9, solid: false });
+                m.bar([x * k, q, s * 0.07], [x * k, q, s * 0.1], 0.078 * g, { tex: 'iron', tint: 0xc89c5c, cell: 9, solid: false }, 8, 0.07 * g);
+                m.bar([x * k, q, s * 0.1], [x * k, q, s * 0.125], 0.07 * g, { tex: 'iron', tint: 0xe0b878, cell: 9, solid: false }, 8, 0.036 * g);
+              }
+            continue;
+          }
+          const box = (x: number, w: number, h: number, z: number, d: number, tint: number) => m.box(x, (-h * g) / 2, s * z, w, h * g, d, { tex: 'iron', tint, cell: 9, solid: false });
           box(0, k * 2, 0.34, 0.13, 0.11, 0x3a3330);
           box(0, k * 2 - 0.02, 0.05, 0.19, 0.02, 0xb08a52);
           // The irons it lies in, and the plate somebody would have to have the key for.
@@ -282,7 +300,7 @@ export class Door {
     if (plan.kind === 'lift') {
       for (const e of this.ends) this.shutters.push(new Shutter(game, world, e.frame, wide, high));
       if (!this.dead) this.car = new Car(world, this, wide, high);
-    } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high));
+    } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high, plan.kind !== 'latch' ? 0 : plan.from === plan.a ? -1 : 1));
     if (plan.kind === 'seal' && !byHand(plan) && !game.save.doors[plan.id]) this.tie(wide, high);
     if (long(plan)) this.fall = new Fall(world, this);
     else if (plan.kind === 'drop' && plan.at && plan.atB && !plan.outline) this.line(plan.at, plan.atB, wide, high);
