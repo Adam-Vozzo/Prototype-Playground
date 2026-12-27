@@ -1,11 +1,11 @@
 /** The street goes through the slot already printed. In the square it stands up again. */
-import { deco, facing, mix, type Coat, type Mason, type P } from './wound';
+import { deco, dist, facing, mix, tube, type Coat, type Mason, type P } from './wound';
 
 type Quad = [P, P, P, P];
-type Print = { face: Quad; n: number; of?: [number, number, number, number] };
+type Print = { face: Quad; n: number; reverse?: number; of?: [number, number, number, number] };
 // The last house is cut in half by the room boundary. Its two halves share the same picture.
 const sill = (south: boolean, press: boolean): Pick<Print, 'n' | 'of'> => ({
-  n: south ? 2 : 0, of: south === press ? [0.5, 0, 1, 1] : [0, 0, 0.5, 1],
+  n: south ? 5 : 4, of: south === press ? [0.5, 0, 1, 1] : [0, 0, 0.5, 1],
 });
 type Section = [x: number, foot: number, ridge: number, back: number, height: number];
 
@@ -34,6 +34,42 @@ const south: Section[] = [
 ];
 
 const paper = { tex: 'plain', tint: 0xf6e4d0, cell: 99 } satisfies Coat;
+const red = 0xba483e;
+const thread = deco({ tex: 'plain', tint: 0xffdaa2, glow: 0.19 });
+const between = (a: P, b: P, t: number): P => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+/** Red binding on the edge, the same running stitch as the roads, only closer together. */
+function binding(m: Mason, a: P, b: P, width = 0.065) {
+  tube(m, [a, b], width, { tex: 'plain', tint: red, glow: 0.12 }, { n: 6 });
+  const count = Math.ceil(dist(a, b) / 0.44);
+  for (let i = 0; i < count; i++) {
+    const point = (t: number): P => {
+      const p = between(a, b, (i + t) / count);
+      p[1] += width;
+      return p;
+    };
+    m.bar(point(0.16), point(0.72), 0.022, thread, 4);
+  }
+}
+
+/** A flat pattern between two cuts. Never warp a house to make it fit a corner. */
+function deckPrint(prints: Print[], x: number, z: number, dx: number, dz: number, n: number[]) {
+  const depth = 1.08 / Math.hypot(dx, dz);
+  const p = (t: number, v: number): P => [x + t * dx + v * dz * depth, 18.018, z + t * dz - v * dx * depth];
+  n.forEach((house, i) => prints.push({ n: house, face: [p(i, 0), p(i + 1, 0), p(i + 1, 1), p(i, 1)] }));
+}
+
+/** A feathered edge on the same felt as the paving. It follows the foot of the folded cloth. */
+function shadow(m: Mason, a: P, b: P, dx: number, dz: number) {
+  const p = (x: P, k: number): P => [x[0] + dx * k, 0.006, x[2] + dz * k];
+  if ((b[0] - a[0]) * dz > (b[2] - a[2]) * dx) [a, b] = [b, a];
+  const shade = [0x525478, 0x7884bf, 0x8490d0];
+  for (const [j, u, v] of [[0, 0, 0.34], [1, 0.34, 1]]) {
+    m.quad(p(a, u), p(b, u), p(b, v), p(a, v), deco({ tex: 'felt', foot: 0 }), undefined,
+      { tint: [shade[j], shade[j], shade[j + 1], shade[j + 1]] });
+  }
+}
+
 /** The live woven fronts and the walkable cloth take their corners from the same cut. */
 export function street(press: boolean, m?: Mason) {
   const prints: Print[] = [];
@@ -48,27 +84,26 @@ export function street(press: boolean, m?: Mason) {
       };
       band(0, 1, paper.tint);
       band(0.305, 0.695, 0xd4b59e, 0.008);
-      for (const side of [0, 1]) {
-        band(side, mix(side, 0.5, 0.04), 0xc8402c, 0.01);
-        // Leave the tight inside of each mitre unprinted.
-        const count = (side ? [0, 0, 1, 5, 0, 1, 3, 2, 1] : [0, 2, 3, 5, 3, 3, 1, 0, 1])[j];
-        for (let i = 0; i < count; i++) {
-          const corner = (u: number, v: number): P => {
-            const w = mix(side, 0.5, 0.59 - 0.53 * v), a = at(j - 1, w), b = at(j, w),
-              t = (i + (side ? 1 - u : u)) / count;
-            return [mix(a[0], b[0], t), 18.018, mix(a[2], b[2], t)];
-          };
-          const pattern = j === deck.length - 1 ? sill(!!side, true) : { n: (j + i + 3 * side) % 6 };
-          prints.push({ ...pattern, face: [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)] });
-        }
-      }
+      for (const side of [0, 1]) band(side, mix(side, 0.5, 0.04), red, 0.01);
+      if (m && [1, 4, 6].includes(j)) binding(m, at(j, 0), at(j, 1), 0.036);
+    }
+    deckPrint(prints, -7.35, -5.36, 1.5, 0, [0, 3, 1, 4, 5, 2, 0, 3, 2, 5, 4, 1]);
+    deckPrint(prints, 7.4, -3.55, -1.55, 0, [2, 1, 0, 3, 2, 4, 5]);
+    deckPrint(prints, 11.25, -4.82, 0, 1.64, [0, 3, 5, 4]);
+    deckPrint(prints, 9, 4.95, 0, -1.4, [5, 3, 1, 0, 4]);
+    deckPrint(prints, 12.6, 5.4, -1.47, 0, [5, 1]);
+    for (const south of [false, true]) {
+      const p = (u: number, v: number): P => [14 - 1.3 * (south ? u : 1 - u), 18.018, 4.3 + (south ? 1 : -1) * 2.32 * (0.41 + 0.53 * v)];
+      prints.push({ ...sill(south, true), face: [p(0, 0), p(1, 0), p(1, 1), p(0, 1)] });
     }
     return prints;
   }
   if (m) {
     // The last tread loses its warm colour in the night, where the first three stitches begin.
-    m.quad([-36, 0.018, -2.795], [-33.4, 0.018, -2.795], [-33.4, 0.018, -4.605], [-36, 0.018, -4.605],
-      deco({ tex: 'plain', tint: 0xd4b59e }));
+    m.quad([-36, 0.018, -2.795], [-34.7, 0.012, -2.795], [-34.7, 0.012, -4.605], [-36, 0.018, -4.605],
+      deco({ tex: 'plain' }), undefined, { tint: [0xd4b59e, 0xaba0a0, 0xaba0a0, 0xd4b59e] });
+    m.quad([-34.7, 0.012, -2.795], [-32, 0.004, south[2][1]], [-32, 0.004, north[2][1]], [-34.7, 0.012, -4.605],
+      deco({ tex: 'felt', foot: 0 }), undefined, { tint: [0xd4b59e, 0x8490d0, 0x8490d0, 0xd4b59e] });
   }
   for (const row of [north, south]) {
     const side = row === north ? -1 : 1;
@@ -80,18 +115,42 @@ export function street(press: boolean, m?: Mason) {
         fold = ([x, , z, back, h]: Section): P => [x, h + 0.018, z + side * Math.min(0.96, Math.abs(back - z) * 0.68)],
         hem = ([x, , , z]: Section): P => [x, 0, z];
       const face: Quad = [toe(a), toe(b), peak(b), peak(a)];
-      prints.push({ ...(j === 1 ? sill(side > 0, false) : { n: (j + (side < 0 ? 0 : 3)) % 6 }), face });
+      const pattern = j === 1 ? sill(side > 0, false) : { n: (side < 0 ? [1, 4, 0, 2, 3] : [3, 5, 2, 4])[j - 2] };
+      prints.push({ ...pattern, face });
+      if (j > 2) prints.push({ n: pattern.n, reverse: side, face: [fold(a), fold(b), hem(b), hem(a)], of: [0, 1, 1, 0] });
       if (!m) continue;
       // The backing and its print share one diagonal even on the most twisted front.
-      const cloth: Coat = { ...paper, solid: 'cloth', tint: j < 3 ? 0xf6e4d0 : 0x9192be };
-      m.quad(...face, j === 1 ? deco(paper) : cloth);
+      const cloth = { ...paper, solid: 'cloth', tint: 0x9192be } satisfies Coat;
+      const edge = ([x]: Section) => x < -34 ? paper.tint : x === -32 ? 0xbab2c8 : cloth.tint;
+      m.quad(...face, j === 1 ? deco(paper) : cloth, undefined, { tint: [edge(a), edge(b), edge(b), edge(a)] });
+      binding(m, fold(a), fold(b));
       if (j === 1) continue;
-      const back = { ...cloth, tint: side < 0 ? 0x665d99 : 0xa45165 };
+      shadow(m, toe(a), toe(b), 0, -side * 0.52);
+      shadow(m, hem(a), hem(b), 0, side * 0.58);
+      const back = { ...cloth, tex: 'felt', tint: side < 0 ? 0x777ca9 : 0xa16a7d, foot: 0.34 };
       m.quad(peak(a), peak(b), fold(b), fold(a), { ...cloth, tint: side < 0 ? 0x8876aa : 0xc47678 });
-      m.quad(fold(a), fold(b), hem(b), hem(a), back);
+      m.quad(fold(a), fold(b), hem(b), hem(a), { ...back, foot: 0 }, undefined,
+        { tint: [back.tint, back.tint, 0x584563, 0x584563] });
       if (j === row.length - 1) {
         const end = row[j];
         facing(m, [toe(end), peak(end), fold(end), hem(end)], [0, 1, 0], back);
+        shadow(m, toe(end), hem(end), 0.54, 0);
+        binding(m, fold(end), peak(end));
+        binding(m, peak(end), toe(end));
+        // The end is tucked under, in two laps. The cut cloth is held shut across the diagonal.
+        const tip = (p: P, out: number): P => [p[0] + out, p[1], p[2]];
+        const lap = tip(between(toe(end), hem(end), 0.33), 0.012);
+        const top = tip(fold(end), 0.012);
+        facing(m, [lap, top, tip(hem(end), 0.012), lap], [0, 1, 0], { ...back, tint: side < 0 ? 0x9991c3 : 0xcb8a86, solid: false });
+        const n = Math.ceil(dist(lap, top) / 0.35);
+        for (let i = 0; i < n; i++) {
+          const at = (s: number, across: number): P => {
+            const p = tip(between(lap, top, (i + s) / n), 0.012);
+            p[2] += side * across;
+            return p;
+          };
+          m.bar(at(0.23, -0.08), at(0.6, 0.08), 0.024, thread, 5);
+        }
       }
     }
   }

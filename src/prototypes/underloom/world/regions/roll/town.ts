@@ -94,7 +94,8 @@ export const town: Record<string, Shape> = {
         m.quad(at(e + 0.12, R), at(e + 0.12, R + 0.42), at(e + 0.78, R + 0.42), at(e + 0.78, R), (e * 7 + i * 3) % 11 ? pale : worn);
       }
     }
-    for (const way of [up, [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], [[-21, 7.6], [-27.4, 12.6]]] as [number, number][][]) {
+    const toBed: [number, number][] = [[-20.8, 7.55], [-23.45, 9.95], [-27.4, 12.6]];
+    for (const way of [up, [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], toBed] as [number, number][][]) {
       let on = 0;
       for (let j = 1; j < way.length; j++) {
         const [a, b] = [way[j - 1], way[j]],
@@ -106,6 +107,8 @@ export const town: Record<string, Shape> = {
             const at = (e: number, w: number): P => [a[0] + ux * (on + e) - uz * (s + w), 0.013, a[1] + uz * (on + e) + ux * (s + w)],
               f = s ? 0 : 0.5;
             if (on + f + 0.7 > l && j === way.length - 1) continue;
+            // Leave the inner line out where the folded hem turns towards the lamp.
+            if (way === toBed && s > 0 && at(f, 0.42)[2] < 8.9) continue;
             m.quad(at(f, 0.42), at(f + 0.7, 0.42), at(f + 0.7, -0.42), at(f, -0.42), way === up && !s ? { ...yellow(0.16), tint: 0xf0cc84 } : pale);
           }
         on -= l;

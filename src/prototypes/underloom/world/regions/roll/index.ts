@@ -41,8 +41,8 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
   }
   return out;
 };
-const printed = (r: Room, press: boolean) => street(press).map(({ face, n, of }) => ({
-  n, of, up: [0, 1, 0], at: face.map(([x, y, z]) => r.p(x, y + 0.022, z)),
+const printed = (r: Room, press: boolean) => street(press).map(({ face, n, of, reverse }) => ({
+  n, of, reverse: !!reverse, up: [0, 1, 0], at: face.map(([x, y, z]) => r.p(x, y + 0.022, z + (reverse ?? 0) * 0.018)),
 }));
 /** The town in the cloth of the press: on the lengths, through on the under side of them, and on the one that is done. */
 function pressed(r: Room) {
