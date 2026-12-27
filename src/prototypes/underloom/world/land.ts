@@ -121,7 +121,8 @@ export const chimneys: { x: number; z: number; y0: number; y1: number; r: number
   { x: 124, z: 137.4, y0: -60, y1: -10, r: 1.6, square: true },
   { x: 184, z: 40.6, y0: -52.2, y1: -18, r: 1.3, square: true, out: 'steam' },
   { x: 238, z: 100, y0: -52, y1: 6, r: 2.3, out: 'red' },
-  { x: 300, z: 4, y0: -48, y1: 2, r: 2.6, out: 'lint' },
+  // At the front of the blow house. Farther east the pale bank cuts the shaft above the roof.
+  { x: 277, z: 2, y0: -48, y1: 2, r: 2.6, out: 'lint' },
   { x: 116, z: -30, y0: -131, y1: -46, r: 3.4, out: 'red' },
   { x: 168, z: -22, y0: -102, y1: -12, r: 3.6, out: 'steam' },
   // Of works that are only a chimney now.

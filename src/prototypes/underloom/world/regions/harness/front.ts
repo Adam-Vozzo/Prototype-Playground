@@ -89,10 +89,13 @@ const shapes: Shapes = {
     });
     const mooring = Array.from({ length: 25 }, (_, i): P => {
       const t = i / 24;
-      return [13.9 - 2.9 * t, 12.5 - 15 * t + 4.8 * t * t, 4.3 + 5.84 * t];
+      return [13.9 - 2.24 * t, 12.5 - 15 * t + 4.82 * t * t, 4.3 + 5.3 * t];
     });
     tube(m, mooring, 0.22, braid, { n: 7 });
-    tube(m, Array.from({ length: 33 }, (_, i): P => [11 + 0.54 * Math.sin(i * Math.PI / 8), 2.35 - i * 0.032, 9.6 + 0.54 * Math.cos(i * Math.PI / 8)]), 0.21, braid, { n: 6 });
+    // The last bitt takes the load of the porch. Both turns sit between its brass cheeks.
+    turned(m, 11, Y, 9.6, [[0, 0.76], [0.19, 0.76], [0.27, 0.48], [1.58, 0.48], [1.72, 0.71], [1.94, 0.71], [2.04, 0.47]], 12, timber);
+    for (const y of [Y + 0.03, Y + 1.73]) turned(m, 11, y, 9.6, [[0, 0.69], [0.03, 0.79], [0.13, 0.79], [0.16, 0.69]], 12, ferrule, { caps: false });
+    tube(m, Array.from({ length: 33 }, (_, i): P => [11 + 0.66 * Math.cos(i * Math.PI / 8), 2.32 - i * 0.028, 9.6 + 0.66 * Math.sin(i * Math.PI / 8)]), 0.21, braid, { n: 6 });
     m.lamp(12.5, 8.4, 4.3, 0xffac70, 14, 2.1);
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
@@ -128,14 +131,14 @@ const shapes: Shapes = {
     for (const p of [[-11, 14.3, -14.4], [4, 14.3, -14.4]]) r.mark('perch', p[0], p[1], p[2]);
     m.lamp(-10, 5, -8, k.hue.day, 12, 0.4);
     // It has been a landing stage: posts to tie up to, in mittens, and what people were asked to leave outside.
-    for (const [x, z] of [[-14.2, -8], [-14.2, 0], [-14.2, 7], [-6, 9.6], [4, 9.6], [11, 9.6]]) {
+    for (const [x, z] of [[-14.2, -8], [-14.2, 0], [-14.2, 7], [-6, 9.6], [4, 9.6]]) {
       turned(m, x, Y, z, [[0, 0.42], [0.2, 0.32], [0.9, 0.28], [1.05, 0.46], [1.25, 0.44], [1.35, 0.2]], 9, { ...timber, solid: 'wood', cell: 2 });
       turned(m, x, Y + 0.42, z, [[0, 0.36], [0.3, 0.38], [0.36, 0.3]], 9, deco({ tex: 'greyfelt', tint: k.hue.plum }));
     }
     for (let j = 0; j < 4; j++) tube(m, Array.from({ length: 13 }, (_, i): P => [-12.2 + Math.sin(i * 0.5236) * (0.85 - j * 0.06), Y + 0.08 + j * 0.13, 1.6 + Math.cos(i * 0.5236) * (0.85 - j * 0.06)]), 0.075, deco({ tex: 'twist', tint: k.hue.string }), { n: 5, caps: false });
     for (const [i, [x, z, w, h]] of ([[3.6, 8.4, 1.5, 0.8], [5.2, 8.7, 1.1, 0.7], [4.2, 8.5, 1, 0.55]] as const).entries()) m.box(x, i === 2 ? Y + 0.8 : Y, z, w, h, 0.8, { tex: 'crate', tint: [0xb0805c, 0x9a8a70, 0xa86a6a][i], solid: 'wood', cell: 2 }, 'b');
     bell(m, -7.4, Y, 8.6, after(r));
-    k.pew(m, 9, Y, 9.9, 4.6, { yaw: Math.PI });
+    k.pew(m, 8.4, Y, 9.9, 3.4, { yaw: Math.PI });
     boots(m, 12.2, Y, 0.9, 1.6, 1, 0xc79a6c, 1);
     boots(m, 12.4, Y, 7.6, 1.5, 0.8, 0x9a8078);
     // A tarpaulin over the bollards. Its high seam is hauled up to
