@@ -286,7 +286,27 @@ export function mooring(k: Kit, r: ShapeKit) {
   k.deck(x, y, -45.9, 4.6, 3.6);
   k.rail([[x - 2.2, y, -47.2], [x - 2.2, y, -44.2]], 0.9, 'rope');
   k.rail([[x + 2.2, y, -47.2], [x + 2.2, y, -45.4]], 0.9, 'rope');
-  for (const s of [-1, 1]) m.box(x + s * 1.5, EYE - 10.4, -43.7, 0.5, y - EYE + 11.6 + (s < 0 ? 1 : 0), 1.7, bone);
+  const shoe: Coat = { tex: 'iron', tint: 0x6f6a62, solid: false, cell: 0.9 },
+    turns: Coat = { tex: 'rope', tint: tint.rope, solid: false, cell: 9 };
+  for (const s of [-1, 1]) m.at(x + s * 1.5, 0, -43.7, 0, () => {
+    const top = y + (s < 0 ? 2.2 : 1.2),
+      brow = top - 0.13,
+      crown = (w: number, d: number, h: number): P[] => [[-w, h, d], [w, h, d], [w, h, -d], [-w, h, -d]];
+    m.box(0, EYE - 10.4, 0, 0.5, brow - EYE + 10.4, 1.7, bone, 't');
+    // Its head: shod in iron against splitting, and rubbed round by everybody who has come up over it.
+    const [low, high] = [crown(0.31, 0.91, brow), crown(0.17, 0.74, top)];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      m.quad(low[i], low[j], high[j], high[i], { ...bone, tint: 0xd9c6a0, solid: false });
+    }
+    m.poly(high, { ...bone, tint: 0xfff4da });
+    m.box(0, brow - 0.3, 0, 0.62, 0.3, 1.82, shoe, 't');
+    // Where it comes up through the boards they are cut round it, and an iron lies over the cut.
+    m.box(0, y - 0.05, 0, 0.7, 0.13, 1.9, shoe, 'b');
+    // One of them has the end of the rail made fast to it.
+    if (s < 0) for (const h of [0.74, 0.83, 0.92]) m.box((h - 0.83) * 0.1, y + h, 0, 0.57, 0.085, 1.77, turns, 'b');
+  });
+  k.cord([x - 2.2, y + 0.86, -44.2], [x - 1.76, y + 0.84, -43.9], 0.05, 0.05, turns);
   // Bars between them, too far apart for a ladder.
   for (const h of [EYE - 10.2, EYE - 4]) m.box(x, h, -43.9, 2.6, 0.3, 1.2, bone);
   for (const s of [-1, 1]) k.beam([x + s * 2, y - 0.3, -47.6], [x + s * 1.6, y - 4, -44.4], 0.2, 0.24, oak);
