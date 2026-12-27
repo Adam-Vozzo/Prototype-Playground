@@ -412,15 +412,15 @@ export const porches = (m: Mason, r: Kit, skip: string[] = []) => {
 
 /** The five notes, low to high, wherever one of them has to be told from another by eye: in cushions, in cords, in the felt of a floor. */
 export const NOTE = [0x7a4a6a, 0xa85c50, 0x5c7a98, 0x6c8c62, 0xc8a050];
-/** A pair of boots, by a person of size `s`. */
-export function boots(m: Mason, x: number, y: number, z: number, yaw: number, s = 1, tint = 0x6a5140, lean = 0) {
+/** A pair of boots, by a person of size `s`. A pair one can walk through is paint; one heaped is given a `solid`. */
+export function boots(m: Mason, x: number, y: number, z: number, yaw: number, s = 1, tint = 0x6a5140, lean = 0, solid: Coat['solid'] = false) {
   m.at(x, y, z, yaw, () => {
     for (const e of [-1, 1]) {
       const X = e * 0.11 * s,
         Z = e > 0 ? lean * 0.12 : 0,
-        hide = deco({ tex: 'greyfelt', tint: e > 0 ? tint : shade(tint, 0.92), cell: 99 });
+        hide: Coat = { ...deco({ tex: 'greyfelt', tint: e > 0 ? tint : shade(tint, 0.92), cell: 99 }), solid };
       m.box(X, 0, Z + 0.07 * s, 0.13 * s, 0.09 * s, 0.32 * s, hide, 'b');
-      m.box(X, 0.09 * s, Z - 0.02 * s, 0.13 * s, 0.24 * s, 0.14 * s, hide, 'b', deco({ tint: 0x4a3c34 }));
+      m.box(X, 0.09 * s, Z - 0.02 * s, 0.13 * s, 0.24 * s, 0.14 * s, hide, 'b', { ...deco({ tint: 0x4a3c34 }), solid });
     }
   });
 }
