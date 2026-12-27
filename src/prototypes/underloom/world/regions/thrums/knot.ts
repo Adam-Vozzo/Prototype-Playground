@@ -518,6 +518,7 @@ export function coiled(m: Mason, r: ShapeKit) {
     r.mark('loose', ...p);
   }
   k.coil(m, -9.24, 0, 16.8, 1.6, { high: 2, tint: HEMP });
+  k.light(m, r, -6.8, 0, 17.9, { kind: 'post', yaw: -1.7, size: 1.3, reach: 10, power: 4 });
 
   /* Lamps, which somebody brings when there is something to see, and what they sit on. */
   k.light(m, r, -15.6, 0, 20, { kind: 'post', power: 3, reach: 12 });
