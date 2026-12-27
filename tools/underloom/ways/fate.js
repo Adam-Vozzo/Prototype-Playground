@@ -15,6 +15,8 @@ export default {
   'creel.highracks': { 'cr-6>cr-8': [calm('cr-8')], 'cr-6>cr-13': [calm('cr-13')] },
   // Over the gap before the door by the boards that fell, and not at a run and a jump.
   'creel.lowracks': { 'cr-waiter>cr-3': [...creel['creel.lowracks']['cr-waiter>cr-2'].slice(0, -2), 'cr-3'] },
+  // The ring over the shaft, which is the first thing the hook is for.
+  'creel.run': { 'catch>cr-12': creel['creel.run']['cr-11>cr-12'] },
   // Out of the cage as well: the written way ends in it.
   'creel.hoist': { 'cr-12>cr-hoist': [...creel['creel.hoist']['cr-12>cr-hoist'].slice(0, -1), [7.6, 58, 0.4]] },
   // By the landings, and not over the rail.
