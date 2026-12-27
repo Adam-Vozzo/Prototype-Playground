@@ -167,7 +167,7 @@ export function makeHints(host: HTMLElement, game: Game) {
     }),
     game.bus.on('dash', () => did.add('dash')),
     game.bus.on('line', (e) => {
-      if (e.kind !== 'latch') return;
+      if (e.kind !== 'latch' || game.area?.ambience === 'opening') return;
       did.add('line');
       const to = game.player.line?.target;
       if (to?.tags.has('pin')) did.add('line-pin');
@@ -277,7 +277,8 @@ export function makeHints(host: HTMLElement, game: Game) {
     update(dt: number, quiet: boolean, later: boolean) {
       const p = game.player;
       el.classList.toggle('is-off', quiet || (later && !now?.rush?.(game, p)));
-      if (quiet) return;
+      // While a scene has the screen nothing is seen of it either: it keeps its time for afterwards.
+      if (quiet || host.closest('.is-scene')) return;
       age += dt;
       // Before the waking there is one key, and the opening says itself what is to be said. What is done there isn't learned either: it is all gone afterwards.
       const dream = game.area?.ambience === 'opening';
