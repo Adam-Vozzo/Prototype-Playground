@@ -3,7 +3,7 @@ import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tilted, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, payBoard, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
 import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
@@ -49,7 +49,7 @@ const shapes: Shapes = {
       if (i % 3 === 0) m.quad(at(-0.06, 0.048, 2), at(-0.06, 0.048, 4.8), at(0.06, 0.048, 4.8), at(0.06, 0.048, 2), deco({ tint: 0xde873e, glow: 0.46 }));
     }
     for (const radius of [3.4, 5.16]) turned(m, x, 0.055, z, [[0, radius + 0.08], [0.095, radius + 0.08], [0.095, radius - 0.08], [0, radius - 0.08]], 36, bronze, { caps: false });
-    turned(m, x, 0.04, z, [[0, 1.65], [0.16, 1.65], [0.24, 1.32], [0.62, 1.11], [0.7, 1.11], [0.78, 0.72]], 14, iron, { caps: false });
+    turned(m, x, 0.04, z, [[0, 1.65], [0.16, 1.65], [0.24, 1.32], [0.62, 1.11], [0.7, 1.11], [0.78, 0.72]], 14, { ...iron, solid: 'metal' }, { caps: false });
     m.lamp(x, 1.1, z - 1.9, 0xff994a, 9, 1.3);
     tie(m, [-13.4, high + 6.4, z], [13.4, high + 6.4, z], 0.8);
     beam(m, [x, high + 6, z], [x, high + 4, z + 2.6], 0.78, 0.74, { ...post, solid: false });
@@ -95,7 +95,10 @@ const shapes: Shapes = {
     spot(r, 'cr-patch-stair', 12.2, 26.6, 8.4, -W);
     lampOn(m, r, 13.3, 29.6, 8.2, -W, { reach: 9, power: 1.2 });
     stack(m, -11.6, 6, 0, 12, 3, { yaw: W, deep: 1.6 });
-    stack(m, 4, 0, -11.8, 16, 1, { deep: 1.4, shelf: 5, each: 1.5, flat: false, stand: 1 });
+    // The rack along the north side stands clear of the pay hatch, and what is over it goes across on a beam.
+    for (const [x, w] of [[-0.2, 7.6], [9.7, 4.6]]) stack(m, x, 0, -11.8, w, 1, { deep: 1.4, shelf: 5, each: 1.5, flat: false, stand: 1 });
+    m.box(5.5, 5, -12.5, 3.8, 0.3, 1.5, post, '');
+    payBoard(m, 5.5, 3.72, -13.4);
     stack(m, 0, 6, -11.8, 14, 7, { deep: 1.4 });
     slats(m, r, 5, 7, 13.1, 9, 30, { yaw: Math.PI, reach: 20, power: 1.2, gap: 0.24 });
     lampOn(m, r, 13.3, 4.2, 4, -W, { reach: 11, power: 1.3 });
@@ -109,6 +112,8 @@ const shapes: Shapes = {
     racked(m, r, 'e', 3, 13, 0, 24);
     racked(m, r, 'e', -13, -3, 0, 40);
     worn(m, [[12.7, 0.3], [5.6, 0.3]]);
+    // They stood in line here on Saturdays.
+    worn(m, [[5.5, -13], [5.5, -6.6], [9.6, -1.6]]);
     // The first storey was where they sat and waited for it to stop: a long cloth, and what they dropped.
     runner(m, [[-12.4, -8.4], [-4, -8], [6.8, -8.6]], 1.7, 0x7e66b4, 6);
     runner(m, [[-11.6, -5.4], [-11.4, 6.6]], 1.4, 0x4cb0ac, 18);
@@ -269,6 +274,9 @@ const shapes: Shapes = {
       beam(m, [x, 28.8, 15.1], [x, 31.1, 12.8], 0.22, 0.26, deco(post));
     }
     tube(m, [[22, 31, 12.4], [22, 0.3, 12.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: 0xffe2a1, glow: 0.56 }), { n: 6, hold: 'pole' });
+    // The eye sits on the near cheek of the gallows. Keep the rope itself plumb.
+    m.box(22, 31.03, 12, 0.39, 0.66, 0.5, strap);
+    tube(m, [[22, 30.91, 12.4], [22, 31.29, 12.4], [22, 31.37, 12.12]], 0.11, strap, { n: 6 });
     // Bound in the red of the bobbin stair where hands take hold.
     m.lathe(22, 0.26, 12.4, [[0, 0.085], [0.09, 0.14], [0.21, 0.105], [1.16, 0.105], [1.21, 0.08]], 8, deco({ tex: 'twist', uv: 0.4, tint: RED, glow: 0.5 }));
     // Out of the Cards, down three shelves.
@@ -352,8 +360,18 @@ const shapes: Shapes = {
         for (const v of [-high + 0.1, -0.24]) m.box(0, v, deep / 2 + 0.12, long - 0.3, 0.07, 0.05, deco({ ...wood, tint: 0xa87c58, foot: 0 }), 'n');
         for (const s of [-1, 1]) m.box(s * 0.62, -high * 0.62, deep / 2 + 0.17, 0.12, 0.12, 0.16, brass, 'ns');
         m.box(0, -high * 0.62 - 0.03, deep / 2 + 0.26, 1.46, 0.15, 0.12, brass);
-        // What it runs on.
-        if (y > 3) for (const s of [-1, 1]) m.box(s * (long / 2 - 0.5), -high - 0.2, -0.1, 0.24, 0.2, deep - 0.3, deco({ ...post, foot: 0 }), 't');
+        // One dark socket behind every open drawer. The runners slide out
+        // with the box, but the oak knees are housed in the cupboard.
+        const back = side ? -13.4 - x : -13.4 - z,
+          oak = { ...post, tint: 0x936049, solid: false as const };
+        m.box(0, -high - 0.39, back + 0.04, long + 0.34, high + 0.66, 0.16, { ...oak, tint: 0x473034 }, 'n');
+        m.box(0, -high - 0.33, back + 0.17, long + 0.46, 0.29, 0.32, oak, 'n');
+        for (const s of [-1, 1]) {
+          const u = s * (long / 2 - 0.5);
+          m.box(u, -high - 0.24, back + deep / 2 - 0.03, 0.27, 0.25, deep + 0.12, oak, 'nt');
+          // Over the door itself the sill already bears on the lintel.
+          if (i !== 1) beam(m, [u, -high - 0.94, back], [u, -high - 0.17, back + deep * 0.51], 0.19, 0.22, oak);
+        }
         const c = chance(m, 0, 0, 0, 5);
         for (const s of [-0.5, 0.42]) {
           const far = 1.3 + c() * 1.1;
@@ -462,7 +480,7 @@ const shapes: Shapes = {
     r.mark('perch', -3, r.h - 2, -12);
     racked(m, r, 'e', -13, 5, 6, 38);
     worn(m, [[-2, -12.4], [-3.4, -8.4], [2, -6], [7.6, -8.6]]);
-    drift(m, [13.2, -12], [13.2, 6], 0.5);
+    drift(m, [13.2, -4.5], [13.2, 6], 0.5);
     drift(m, [6, 13.2], [-12, 13.2], 0.55);
     litter(m, -4, 0, 3, 3.4, 10);
     // The hanks on the ties go up with one.
@@ -582,7 +600,20 @@ const shapes: Shapes = {
       panels(m, 4, () => m.quad([q[0] * k, 6, q[2] * k], [p[0] * k, 6, p[2] * k], [p[0] * k, 98, p[2] * k], [q[0] * k, 98, q[2] * k], { tex: 'spools', solid: false, cell: 6, glow: 0.24 }));
     }
     // A ledge every storey or so, on a different side each time. Which are ways and which only shelves is for the air to say.
-    for (const [y, x0, z0, x1, z1] of [[20, -11.4, 0.6, -5, 8], [50, -4, 5, 5, 11.4], [34, 5, -4, 11.4, 4], [66, -11.4, -4, -5.4, 4], [80, -4, -11.4, 4, -5.4], [92, 5.4, -4, 11.4, 4]] as const) deck(m, x0, z0, x1, z1, y, { open: x0 < -11 ? 'w' : x1 > 11 ? 'e' : z1 > 11 ? 's' : 'n' });
+    for (const [y, x0, z0, x1, z1] of [[20, -11.4, 0.6, -5, 8], [50, -4, 5, 5, 11.4], [34, 5, -4, 11.4, 4], [66, -11.4, -4, -5.4, 4], [80, -4, -11.4, 4, -5.4], [92, 5.4, -4, 11.4, 4]] as const) {
+      const wall = x0 < -11 ? 'w' : x1 > 11 ? 'e' : z1 > 11 ? 's' : 'n';
+      deck(m, x0, z0, x1, z1, y, { open: wall });
+      // A pair of knees under each landing. The wall end is let into
+      // the boarding and the nose catches the outer joist.
+      const turn = wall === 'w' || wall === 'e',
+        sign = wall === 'w' || wall === 'n' ? -1 : 1,
+        edge = sign < 0 ? (turn ? x1 : z1) : (turn ? x0 : z0);
+      for (const u of turn ? [z0 + 0.86, z1 - 0.86] : [x0 + 0.86, x1 - 0.86]) {
+        const at = (d: number, drop: number): P => turn ? [d, y - drop, u] : [u, y - drop, d];
+        beam(m, at(edge + sign * 0.2, 0.48), at(sign * 11.4, 4.2), 0.33, 0.4, { ...post, solid: false });
+        beam(m, at(sign * 11.26, 0.3), at(sign * 11.26, 4.6), 0.42, 0.45, { ...post, solid: false });
+      }
+    }
     for (let y = 10; y < r.h - 4; y += 12)
       for (const s of [-1, 1]) {
         // Not across a doorway.

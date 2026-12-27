@@ -173,6 +173,8 @@ export function runoff(m: Mason, r: ShapeKit) {
   for (const s of [-1, 1]) {
     m.box(3, 0, s * 5.35, 40, 0.7, 4.1, { ...stone, tint: 0xf0ccb8 }, 'b');
     c.tube(m, [[X0 + 6.4, 0.6, s * 3.3], [3, 0.62, s * 3.32], [X1, 0.6, s * 3.3]], 0.2, { tex: 'roving', tint: 0xf4d8b8, solid: false, cell: 99, glow: 0.3 }, { n: 6 });
+    // The roll along the lip bulges out over the stream, and holds.
+    m.clip((X0 + 6.4 + X1) / 2, 0.42, s * 3.2, X1 - X0 - 6.4, 0.34, 0.22, 'cloth');
   }
   r.water(3, 0.4, 0, 40, 6.6, 0.4, 0x8c4c6c, { shallow: true, flow: [-0.4, 0], mirror: 0xd08c94 });
   // Three colours on it, side by side, that will not mix; each finds its own way along.
@@ -190,12 +192,12 @@ export function runoff(m: Mason, r: ShapeKit) {
   m.lamp(-19.6, 4.6, 0, 0x64e0d0, 17, 5);
   r.halo(-22.6, 3.8, w[2], 0x60e4d0, 11, 0.55, 0.1);
   // Wax, which has come under the door and made itself comfortable. It is still warm, and that is the light in here.
-  const wax = (x: number, z: number, y: number, R: number, h: number) => c.turned(m, x, y, z, [[0, R * 1.25], [h * 0.06, R * 1.02], [h * 0.3, R * 0.84], [h * 0.62, R * 0.62], [h * 0.86, R * 0.36], [h, R * 0.08]], 10, { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: false, cell: 99 }, { caps: false });
+  const wax = (x: number, z: number, y: number, R: number, h: number) => c.turned(m, x, y, z, [[0, R * 1.25], [h * 0.06, R * 1.02], [h * 0.3, R * 0.84], [h * 0.62, R * 0.62], [h * 0.86, R * 0.36], [h, R * 0.08]], 10, { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: 'cloth', cell: 99 }, { caps: false });
   for (const [x, z, y, R, h] of [[22.3, -3.4, 0.7, 1.3, 1.9], [21.2, -5, 0.7, 0.8, 0.9], [22.2, 4.4, 0.7, 1.4, 2.6], [20.4, 5.6, 0.7, 0.6, 0.6], [22.9, -1.7, 0, 0.7, 2.6], [22.9, 2.3, 0, 0.6, 2.2], [19.4, -5.8, 0.7, 0.45, 0.4], [19, 4.2, 0.7, 0.5, 0.35]] as const) wax(x, z, y, R, h);
   // A tongue of it, down off either walk into the stream.
   for (const s of [-1, 1]) {
     const e = s < 0 ? 19.6 : 18.6;
-    c.tube(m, c.spline([[22.8, 0.78, s * 4], [e + 1.4, 0.76, s * 3.8], [e, 0.72, s * 3.4], [e - 0.4, 0.42, s * 2.9]], 8), (t) => 0.5 * (1 - t * 0.6), { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: false, cell: 99 }, { n: 7 });
+    c.tube(m, c.spline([[22.8, 0.78, s * 4], [e + 1.4, 0.76, s * 3.8], [e, 0.72, s * 3.4], [e - 0.4, 0.42, s * 2.9]], 8), (t) => 0.5 * (1 - t * 0.6), { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: 'cloth', cell: 99 }, { n: 7 });
   }
   m.lamp(20, 2.6, 0, 0xffa048, 20, 6);
   r.halo(22.6, 2.2, 0, 0xffa448, 13, 0.7, 0.1);

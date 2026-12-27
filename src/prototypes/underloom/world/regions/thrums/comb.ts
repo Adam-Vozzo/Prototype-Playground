@@ -451,7 +451,7 @@ export function combed(m: Mason, r: ShapeKit) {
     skin(m, nu, nv, (u, v) => [c.mix(x0, x1, u), top + high(c.mix(x0, x1, u), c.mix(z1, z0, v)), c.mix(z1, z0, v)], (u, v) => {
       const h = high(c.mix(x0, x1, u), c.mix(z1, z0, v));
       return [blend(blend(tint, 0xffffff, 0.3), 0xc88460, smooth(0.16, 0.62, h) * 0.8), 0.24];
-    });
+    }, { solid: 'cloth' });
   }
 
   // Off the rope one steps on to this: a lock that has stayed hanging between the stumps.
@@ -524,7 +524,8 @@ export function combed(m: Mason, r: ShapeKit) {
     fluff([x - w / 2 + 0.3, y, z - d / 2], [x - w / 2 + 0.3, y, z + d / 2], 0.45);
   }
   // What has worked loose of the rolls lies drawn up against the foot of each, and has filled the corner under it.
-  const loose = wool(0xffd69c, { solid: false, glow: 0.14 });
+  // It is deep enough to be walked up on.
+  const loose = wool(0xffd69c, { glow: 0.14 });
   for (const [a, b, h, out, lean] of [
     [[-10.9, 0, 3.4], [-10.9, 0, -2.4], 0.62, 1, 0.35], [[-8, 0, 9.75], [-12.5, 0, 9.05], 0.6, 0.95, 0.35], [[0.8, 0, 15.2], [-9.4, 0, 15], 0.66, 1.1, 0.4], [[10.2, 0, 15.9], [1.8, 0, 15.7], 0.55, 0.9, 0.35],
     [[10, 0, 12.8], [10, 0, 3.2], 0.6, 1, 0.35], [[-2, 0, -12.7], [-12, 0, -12.8], 0.75, 1.2, 0.5], [[6.6, 0, 1.15], [-1, 0, 1.15], 0.4, 0.7, 0.1],

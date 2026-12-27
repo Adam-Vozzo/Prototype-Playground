@@ -6,10 +6,11 @@ import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, 
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
-  for (const x of xs) for (const z of zs) if (!o.skip?.(x, z)) m.box(x, y0, z, 1, y1 - y0, 1, { ...timber, cell: 5 }, 'tb');
+  const post = { ...timber, tint: 0x926b4a, cell: 5 };
+  for (const x of xs) for (const z of zs) if (!o.skip?.(x, z)) m.box(x, y0, z, 1, y1 - y0, 1, post, 'tb');
   for (const y of o.ties ?? []) {
-    for (const z of zs) for (let i = 1; i < xs.length; i++) beam(m, [xs[i - 1] + 0.5, y, z], [xs[i] - 0.5, y, z], 0.5, 0.6, timber);
-    for (const x of xs) for (let i = 1; i < zs.length; i++) beam(m, [x, y, zs[i - 1] + 0.5], [x, y, zs[i] - 0.5], 0.5, 0.6, timber);
+    for (const z of zs) for (let i = 1; i < xs.length; i++) beam(m, [xs[i - 1] + 0.5, y, z], [xs[i] - 0.5, y, z], 0.5, 0.6, post);
+    for (const x of xs) for (let i = 1; i < zs.length; i++) beam(m, [x, y, zs[i - 1] + 0.5], [x, y, zs[i] - 0.5], 0.5, 0.6, post);
   }
 };
 
@@ -30,6 +31,21 @@ const shapes: Shapes = {
     rail(m, [[-9.4, Y, 5.6], [-1, Y, 5.6]]);
     rail(m, [[-1, Y, 5.2], [-1, Y, -5.2]]);
     rail(m, [[-1, Y, -5.6], [-9.4, Y, -5.6]]);
+    // A rubbing strake round the drop. The rail pins sit on the
+    // polished inner edge and the corner straps bind both lengths.
+    const rim = deco({ ...boards, tint: 0x87634c, uv: 2.4 });
+    const strap = deco({ tex: 'bellmetal', tint: 0x915738, glow: 0.23 });
+    for (const s of [-1, 1]) {
+      m.box(-5.2, Y, s * 5.84, 9.6, 0.056, 0.88, rim, 'b');
+      m.box(-5.2, Y + 0.05, s * 5.55, 8.14, 0.064, 0.19, strap, 'b');
+      const x = -5.2 + 4.2 * s;
+      m.box(x + 0.28 * s, Y, 0, 0.64, 0.056, 10.8, rim, 'b');
+      m.box(x + 0.04 * s, Y + 0.05, 0, 0.21, 0.065, 10.4, strap, 'b');
+      for (const t of [-1, 1]) {
+        m.box(x + s * 0.21, Y + 0.053, t * 5.5, 0.78, 0.088, 0.94, strap, 'b');
+        for (const z of [5.22, 5.78]) turned(m, x + 0.43 * s, Y + 0.14, z * t, [[0, 0.084], [0.052, 0.057]], 6, deco(under));
+      }
+    }
     rail(m, [[-15.2, Y, 10.8], [15, Y, 10.8]]);
     rail(m, [[-15.2, Y, -14], [-15.2, Y, 10.8]]);
     side(m, r, 'n', { to: 4.6, coat: boards, rails: [4.4], posts: false });
@@ -99,7 +115,7 @@ const shapes: Shapes = {
     m.lamp(12.5, 8.4, 4.3, 0xffac70, 14, 2.1);
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
-    m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
+    m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, tint: 0x926b4a, cell: 5 }, 'tb');
     // Sills let into the stage, with a pair of wedges at each post.
     const shoe = deco({ ...under, tint: 0x7c513e });
     for (const z of [-14, -2]) {
@@ -374,7 +390,12 @@ const shapes: Shapes = {
             const coat = { ...boards, tint: shade(0x554a60, 0.8 + q() * 0.3), cell: 6 };
             // On the posts, whose faces are 0.9 in from the wall's line.
             m.box(u, y, 0.82, 13, h, 0.16, coat);
-            beam(m, [u - 5.8, y + 0.24, 0.97], [u + 5.8, y + h - 0.24, 0.97], 0.27, 0.23, deco(coat));
+            // The back of the shutter is outside the uprights. Its
+            // diagonal and bottom rail are on the side we climb past.
+            const batten = deco({ ...timber, tint: 0x957154, glow: 0.27 });
+            const mid = Math.sign(u) * 6;
+            m.box(mid, y + 0.06, 1.03, 11.16, 0.3, 0.32, batten);
+            beam(m, [mid - 5.5, y + 0.32, 1.04], [mid + 5.5, y + h - 0.24, 1.04], 0.27, 0.3, batten);
           }
       });
     // What is left of the slates it goes up through.
@@ -384,6 +405,28 @@ const shapes: Shapes = {
     beam(m, [-12, 8, 6], [0, 8, 6], 0.4, 0.5, timber);
     beam(m, [-6, 8, 4.4], [-6, 8, 7.6], 0.3, 0.4, timber);
     k.sally(m, -6, 7.8, 6, 7.7);
+    // A hawse lined in turned oak. The grain runs round the mouth,
+    // with a brass wear strip where the line rubs as it swings.
+    const hole = r.doors['ha-19'];
+    const lining = deco({ ...boards, tint: 0xa4673a, glow: 0.28, double: true });
+    const wear = deco({ tex: 'bellmetal', tint: 0xe79437, glow: 0.6, double: true });
+    const lip = (i: number, d: number, y: number): P => {
+      const a = i * Math.PI / 16;
+      const c = Math.cos(a), s = Math.sin(a);
+      const q = (c ** 8 + s ** 8) ** (-1 / 8);
+      return [-6 + (hole.wide / 2 + d) * q * c, y, 6 + (hole.high / 2 + d) * q * s];
+    };
+    const profile = [[0, -0.35], [-0.04, 0.01], [0.05, 0.083], [0.16, 0.082], [0.21, 0.05], [0.48, 0.047], [0.55, -0.01]];
+    for (let j = 1; j < profile.length; j++) {
+      const [a, h] = profile[j - 1], [b, k] = profile[j];
+      for (let i = 0; i < 32; i++)
+        m.quad(lip(i, a, h), lip(i + 1, a, h), lip(i + 1, b, k), lip(i, b, k), j >= 2 && j <= 4 ? wear : lining);
+    }
+    for (let i = 2; i < 32; i += 4) {
+      const [x, y, z] = lip(i, 0.34, 0.044);
+      turned(m, x, y, z, [[0, 0.074], [0.048, 0.053]], 6, wear);
+    }
+    tube(m, [[-6, -0.11, 6], [-6, 0.19, 6]], 0.093, wear, { n: 7, caps: false });
     rail(m, [[-7.8, 0, 4], [-7.8, 0, 8]], false);
     // The same brass wind rose as the one over the exit, seen through
     // the southern timbers on turning back. One long saffron storm tie.
@@ -400,17 +443,22 @@ const shapes: Shapes = {
       }
       m.bar([x, y, z - 0.2], [x, y, z + size * 0.28], size * 0.19, brass, 10);
     };
-    rose(9.3, 28.6, -12.98, 1.17);
+    rose(9.3, 28.6, -12.68, 1.17);
+    m.bar([9.3, 28.6, -13.46], [9.3, 28.6, -12.27], 0.22, brass, 8);
     beam(m, [0, 27.8, 11.5], [12, 27.8, 11.5], 0.18, 0.22, deco(timber));
     rose(4.5, 27.8, 11.26, 3.92);
     for (const s of [-1, 1]) {
+      // Wind the silk off the spindle, over the front of the lintel
+      // and into the shoes. The east post leaves less room on that side.
+      const span = s < 0 ? 3.32 : 1.9;
       const edge = (t: number, w: number): P => [
-        9.3 + s * (3.37 * Math.sin(t * 1.67) + w * (0.11 + t * 0.35)),
-        28.6 - 4.45 * t + Math.sin(t * 6.28) * 0.43 + w * 0.16,
-        -12.79 + 0.16 * Math.sin(16 * t + w) + 0.74 * t ** 6,
+        9.3 + s * (span * Math.sin(t * 1.63) + w * (0.11 + t * 0.15 - 0.13 * t ** 5)),
+        28.6 - 4.52 * t + Math.sin(t * 6.28) * 0.43 + w * 0.048,
+        -12.38 + 0.13 * Math.sin(16 * t + w) * (1 - t) - 0.41 * t ** 6,
       ];
       for (let i = 0; i < 20; i++) m.quad(edge(i / 20, -1), edge(i / 20, 1), edge((i + 1) / 20, 1), edge((i + 1) / 20, -1), tie);
-      for (const r of [-1, 1]) m.bar(edge(1, r), [9.3 + s * 3.3, 24.08, -12], 0.04, brass, 4);
+      m.box(9.3 + s * span, 24, -12.79, 0.55, 0.095, 0.39, deco(under), 'b');
+      m.box(9.3 + s * span, 24.08, -12.79, 0.58, 0.08, 0.43, brass, 'b');
     }
     m.lamp(9.3, 27, -11.9, 0xffbe60, 9, 1.9);
     // Out of the wind of the one on to the wind of the other.
@@ -418,6 +466,20 @@ const shapes: Shapes = {
     deck(m, -13.4, -13.4, 0.46, 0.4, 24, { open: 'nw' });
     ascent(m, r, -6, -6, [24, 28.7, 33.4, 38], laced, { north: 7.4 });
     deck(m, 8, 9, 13.4, 13.4, 34, { open: 'es' });
+    // The exposed landings span the bays of the tower. Carry each
+    // edge on a transom with knees back to the post, clear of the slots.
+    const oak = deco({ ...timber, tint: 0x977054, glow: 0.22 });
+    for (const [x, y, z] of [[6, 8, -12], [6, 16, 0], [6, 24, -12], [-6, 28.7, -12], [-6, 33.4, 0], [-6, 38, -12]]) {
+      const h = y - 0.87, dir = z ? 1 : -1;
+      beam(m, [z ? x - 6 : -12, h, z], [z ? x + 6 : 12, h, z], 0.56, 0.65, oak);
+      m.box(x, h, z + dir * 3.85, 10.57, 0.35, 0.48, oak);
+      for (const s of [-1, 1]) {
+        const a = x + s * 5.36;
+        beam(m, [a, h, z], [a, h, z + 4.32 * dir], 0.38, 0.58, oak);
+        if (z || x * s > 0) beam(m, [x + s * 5.8, h - 3, z], [a, h, z + 3.7 * dir], 0.38, 0.43, oak);
+      }
+    }
+    for (const s of [-1, 1]) beam(m, [12, 30.8, 12], [10.25, 33.5, 11.5 + s * 1.7], 0.48, 0.56, oak);
     spot(r, 'ha-lint-3', 11.6, 34.1, 11.4);
     deck(m, 1.6, -13.4, 6, -9.8, 40.4, { open: 'n', hung: 's', to: 55.6 });
     r.mark('pim', 4, 40.4, -11.6, -Math.PI / 2);

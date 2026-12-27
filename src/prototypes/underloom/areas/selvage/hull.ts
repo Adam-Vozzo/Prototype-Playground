@@ -42,7 +42,8 @@ export const WHARF = 2;
 export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.6 };
 
 /** What of the deck lies under the terrace, and under the goods quay: from and to along z, and how far in. */
-const COVERED: [number, number, number][] = [[1.6, -11, -9.4], [-11, -23.6, -2.9], [-36.6, -38.4, -1.8], [-38.4, -45, 5.2], [-45, -99, 3]];
+// (The quay's face runs aslant from (-5.2, -36.4) to (-1.5, -37.9), and everything in front of it is drawn.)
+const COVERED: [number, number, number][] = [[1.6, -11, -9.4], [-11, -23.6, -2.9], [-36.6, -37.9, -5], [-37.9, -38.4, -1.8], [-38.4, -45, 5.2], [-45, -99, 3]];
 
 export function hull(k: Kit) {
   const { m } = k,

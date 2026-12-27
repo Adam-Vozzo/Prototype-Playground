@@ -75,6 +75,8 @@ export function shoe(m: Mason, x: number, y: number, z: number, t: number) {
   m.box(x, y, z, t + 0.92, 0.045, t + 0.48, { ...strap, tint: 0x473336 }, 'b');
   m.box(x, y + 0.045, z, t + 0.84, 0.105, t + 0.4, strap, 'b', { ...strap, tint: 0x9c7970 });
   socket(m, x, y + 0.15, z, t, { ...strap, tint: 0xa38270 }, { h: 0.29, out: 0.17 });
+  // Low enough to step up on, and there to the foot.
+  m.clip(x, y, z, t + 0.34, 0.38, t + 0.34, 'metal');
   for (const s of [-1, 1]) m.box(x + s * (t / 2 + 0.29), y + 0.15, z, 0.16, 0.085, 0.16, head, 'b');
 }
 /** The uprights, floor to ceiling, strapped every ten metres of the world's height. `band`: painted round as high as one reaches, in the colour of the row. */
@@ -607,4 +609,21 @@ export function bleached(m: Mason, k = 0.6) {
     quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv, soft);
   };
   m.geo = (g, at, coat) => geo(g, at, fade(coat, k * 0.75));
+}
+
+/** Three wooden letters on a purple board, over the pay hatch, for either side of it. `y` is its lower edge, `z` the wall. */
+export function payBoard(m: Mason, x: number, y: number, z: number, yaw = 0) {
+  const cream = deco({ ...wood, foot: 0, tint: 0xffecc4, glow: 0.3 }),
+    letters: [number, number, number, number][][] = [
+      [[0, 0, 0, 1], [0, 1, 0.42, 0.92], [0.42, 0.92, 0.42, 0.55], [0.42, 0.55, 0, 0.46]],
+      [[0, 0, 0.3, 1], [0.3, 1, 0.6, 0], [0.12, 0.36, 0.48, 0.36]],
+      [[0, 1, 0.28, 0.48], [0.56, 1, 0.28, 0.48], [0.28, 0.48, 0.28, 0]],
+    ];
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, 0.07, 2.7, 0.94, 0.14, deco({ ...wood, foot: 0, tint: 0x8a5cb8, glow: 0.06 }), 'ntb');
+    for (const v of [0, 0.86]) m.box(0, v, 0.11, 2.78, 0.08, 0.2, deco({ ...wood, foot: 0, tint: 0xd0a070 }), 'n');
+    letters.forEach((l, i) => {
+      l.forEach(([a, b, c, d], k) => beam(m, [-0.98 + i * 0.72 + a, 0.2 + b * 0.54, 0.17 + k * 0.014], [-0.98 + i * 0.72 + c, 0.2 + d * 0.54, 0.17 + k * 0.014], 0.12, 0.08, cream));
+    });
+  });
 }

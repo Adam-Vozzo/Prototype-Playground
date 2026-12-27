@@ -3,9 +3,10 @@ import * as T from 'three';
 import type { Palette } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
-import { person, scene } from '../../../story';
+import { person, scene, seen } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
+import { china } from '../../../sim/goods/china';
 import { hue, RED } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
@@ -27,7 +28,7 @@ const cards: Record<string, Card[]> = {
     ['cr-basket', [4.3, 0.8, 8], 'A Basket', 'OCCUPIED', 'It goes up when something else goes along. The tenant has not been consulted.', 1.3],
     ['cr-chute', [-7.1, 0.7, 29], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.', 2, [[-7.1, 0.7, 28.2]]],
   ],
-  counting: [['cr-desk', [0.1, 0.8, 4.4], 'The Counting Desk', 'THREE DRAWERS', 'The bottom one was for green, the middle one for yellow and the top one for red. All three are for getting up now.', 1.4]],
+  counting: [['cr-desk', [0.1, 0.8, 2.4], 'The Counting Desk', 'THREE DRAWERS', 'The bottom one was for green, the middle one for yellow and the top one for red. All three are for getting up now.', 1.4]],
   turning: [['cr-wheel', [WHEEL.x + 0.55, 0.2, WHEEL.z], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.', WHEEL.r]],
   spindles: [['cr-collar', [13.1, 1.28, 10.9], 'A Collar', 'A REACHER’S REST', 'A Reacher could sit here and put both feet up. They fitted one wherever a hand had to change threads.', 1.3]],
   crabshelf: [
@@ -116,9 +117,24 @@ const lives: Lives = {
     await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
-    shuttleStop(r, [5.2, 0, 9.1], [7.4, 0, 7.6], -Math.PI / 2);
+    shuttleStop(r, [5.2, 0, 7.1], [7.4, 0, 5.6], -Math.PI / 2);
     furnish(r);
     bedAt(r);
+    const q = r.mark('plate'),
+      o = r.p(0, 0, 0);
+    china(r, {
+      id: 'plate',
+      form: 'dish',
+      both: true,
+      at: [q.at.x - o.x, q.at.y - o.y, q.at.z - o.z],
+      yaw: q.yaw,
+      wide: 3.7,
+      high: 3.62,
+      title: 'The Pay Plate',
+      text: 'The wages were counted on to it and pushed through the hole, every Saturday, to whoever was next. One Saturday the plate was full and nobody was next. Somebody hooked it up in the hole, so as not to have to look through.',
+      // What was on it that Saturday. One sees it only now.
+      open: () => void r.item('cr-lint-1', r.mark('pay').at),
+    });
     await person(r, 'quillon', r.mark('quillon'));
   },
   async turning(r) {
@@ -217,6 +233,7 @@ const lives: Lives = {
   },
   async run(r) {
     furnish(r);
+    r.read('cr-cut', r.mark('cut').at, { title: 'A Sample', sort: 'ONE END', text: 'The same thread as the one coming loose below. Both ends cut clean. Somebody tried the scissors first.' }, 0.45);
     // The ladder in the cloth. One row goes every second or so, slower the higher it has got, and what is behind it is daylight.
     const rows = 82,
       step = 0.5,
@@ -240,22 +257,42 @@ const lives: Lives = {
       r.game.sound.play('heddle-string', r.p(-11, 15.6 + open * step, -2), { gain: 0.25, pitch: 1.6 });
     });
     await r.breath();
-    if (held()) return;
-    const c = r.mark('catch').at,
-      hat = scene(r, 'snell.hat', {}),
-      e = handle(
-        r,
-        'dropped-stitch',
-        c,
-        'Catch it',
-        () => {
-          r.set('rows', open);
-          r.done('#caught');
-          e.gone = true;
-          void hat.play();
-        },
-        () => r.is('catch'),
-      );
+    // The stitch is saved on contact, before the lesson takes the camera. Also catches a return from an older save.
+    const g = r.game, p = g.player, hat = scene(r, 'snell.hat');
+    // From the skylight the cage is right behind one's head. Bring the slit into view during a free fall.
+    // As soon as they steer or look, leave the camera entirely to them.
+    let landing = 0;
+    const selvedge = r.p(-11, 21, -9);
+    r.onEnter((from) => { landing = from === 'selvage.mooring' ? 0.65 : 0; });
+    r.every((dt) => {
+      if (landing <= 0) return;
+      const { move, look } = g.input;
+      if (p.aiming || p.vel.y > 0 || p.move === 'glide' || move.x || move.y || look.x || look.y || g.world?.here?.id !== r.id) {
+        landing = 0;
+        return;
+      }
+      if (p.grounded) landing -= dt;
+      const camera = g.rigging, t = 1 - Math.exp(-2.6 * dt),
+        turn = Math.atan2(selvedge.x - p.pos.x, selvedge.z - p.pos.z) - camera.yaw;
+      camera.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * t;
+      camera.pitch += (-0.21 - camera.pitch) * t;
+    });
+    let busy = false, settled = 0;
+    r.every((dt) => {
+      // A direct room link lends the whole kit for testing. Only the real pickup leaves a receipt.
+      if (busy || g.world?.here?.id !== r.id || (!g.save.taken.catch && !held()) || seen(g, hat.id)) return;
+      if (!held()) {
+        r.set('rows', open);
+        r.done('#caught');
+      }
+      if (!p.grounded || p.hp <= 0 || p.learning || p.sewing || g.director?.on || g.ui.talking || g.input.blocked) {
+        settled = 0;
+        return;
+      }
+      if ((settled += dt) < 0.15) return;
+      busy = true;
+      void hat.play().finally(() => { busy = false; });
+    });
   },
   hoist(r) {
     furnish(r);

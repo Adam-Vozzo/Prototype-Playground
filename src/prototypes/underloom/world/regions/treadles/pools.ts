@@ -290,7 +290,7 @@ const shapes: Shapes = {
         const lie = Math.max(0, slack - 0.88) / 0.12;
         return [x + Math.sin(v * 3 + u * 5) * 0.3 * slack, foot + (top - foot) * Math.max(0, (v - 0.12) / 0.88) + 0.16 * (1 - lie), -12.35 + wave * (0.28 + slack * 0.9) + slack ** 2 * 2.6 + lie * 2.4];
       };
-    drape(m, 22, 9, fall, { ...cloth, solid: false, cell: 5 }, { wide, high: 22 });
+    drape(m, 22, 9, fall, { ...cloth, cell: 5 }, { wide, high: 22 });
     // West of the drum's end there is nothing to hang from, so they had put up a rail.
     tube(m, [[-23.4, high(-12.6) + 0.7, -12.3], [west + 0.4, high(-12.6) + 0.7, -12.3]], 0.34, { ...iron, cell: 4 }, { n: 8 });
     for (let i = 0; i < 7; i++) turned(m, -22.4 + i * 1.6, high(-12.6) + 0.2, -12.3, [[0, 0.1], [0.5, 0.44], [1, 0.1]], 6, deco({ ...iron, cell: 99 }));

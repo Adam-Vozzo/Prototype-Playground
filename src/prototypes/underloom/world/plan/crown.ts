@@ -96,7 +96,7 @@ const crown: RegionPlan = {
     { id: 'kr-8', a: 'arch', b: 'field', kind: 'arch' },
     { id: 'kr-9', a: 'field', b: 'roost', kind: 'arch', needs: 'bell|catch' },
     { id: 'kr-10', a: 'roost', b: 'swordarm', kind: 'seal', needs: '#kite|#row', looks: 'It is sitting on it.' },
-    { id: 'kr-11', a: 'arch', b: 'loft', kind: 'latch', from: 'arch', looks: 'A rigger\'s basket on a pulley.' },
+    { id: 'kr-11', a: 'arch', b: 'loft', kind: 'shutter' },
     { id: 'kr-storm', a: 'cards.stormdoor', b: 'arch', kind: 'shutter', needs: 'bell|catch', looks: 'A door that bangs.' },
     { id: 'kr-fall', a: 'weathercock', b: 'selvage.town', kind: 'drop', needs: 'bell', looks: 'Off the top, four hundred metres, with your hat open. The town gets bigger for a whole minute.' },
   ],

@@ -26,7 +26,8 @@ const HZ = 30;
 import { knacks } from './knacks.js';
 
 export async function drive(g, T, opts = {}) {
-  const { Nav } = await import('/src/prototypes/underloom/fauna/nav.ts');
+  const { Nav } = await import('/src/prototypes/underloom/fauna/nav.ts'),
+    { kitOf } = await import('/src/prototypes/underloom/sim/notions.ts');
   const p = g.player,
     w = g.world,
     failed = [],
@@ -1069,6 +1070,11 @@ export async function drive(g, T, opts = {}) {
     if (opts.stitches !== undefined) {
       p.lent = false;
       p.stitches = new Set([].concat(opts.stitches).flatMap((s) => s.split(/[+ ]/)).filter(Boolean));
+      // The Loom Weight is a head and no stitch: it lies in the kit, and is put on for what only it breaks.
+      if (p.stitches.delete('weight')) {
+        const kit = kitOf(g);
+        if (!kit.crooks.includes('weight')) kit.crooks.push('weight');
+      }
     }
     for (const e of opts.events ?? []) g.done(e);
     const t = performance.now(),

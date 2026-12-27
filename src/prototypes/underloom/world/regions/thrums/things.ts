@@ -574,12 +574,12 @@ export function motes(r: Room, lo: P3, hi: P3, n: number, color: number, size?: 
   r.off(() => (patch.mesh.removeFromParent(), patch.dispose()));
 }
 /** One broad beam of the day, thick with dust, from `from` to `to`, which should lie behind a wall or under the floor: its end is a line. */
-export function beam(r: Room, from: P3, to: P3, wide: number, color: number, level: number, spread = 1.4) {
+export function beam(r: Room, from: P3, to: P3, wide: number, color: number, level: number, spread = 1.4, when = () => true) {
   const at = r.p(...from),
     dir = r.p(...to).sub(at),
     bar = shaft(at, dir, dir.length(), wide, color, level, spread);
   r.game.scene.add(bar);
-  r.every(() => void (bar.visible = r.game.area.room === r.id));
+  r.every(() => void (bar.visible = r.game.area.room === r.id && when()));
   r.off(() => {
     bar.removeFromParent();
     bar.geometry.dispose();
