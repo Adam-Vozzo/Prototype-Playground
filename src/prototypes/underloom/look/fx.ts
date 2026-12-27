@@ -58,6 +58,7 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { clear(): void; dis
     blast = new Blast();
   let game: Game | null = null,
     place: Palette | null = null;
+  const sum = { n: 0, id: 0, when: -9, color: 0, at: new T.Vector3() };
   const c = new T.Color(),
     lit = new T.Color(),
     white = new T.Color(1, 1, 1),
@@ -99,6 +100,17 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { clear(): void; dis
     },
     word(text, at, color = BONE) {
       const far = game ? game.camera.position.distanceTo(at) : 6;
+      // Many small sums at once are one sum, and it counts up.
+      const n = game && /^\+(\d+)$/.exec(text);
+      if (n) {
+        const on = game!.time - sum.when < 0.7 && sum.color === color && sum.at.distanceTo(at) < 5;
+        if (on) bits.wipe(sum.id);
+        else sum.at.copy(at), (sum.n = 0), (sum.id = (sum.id % 999) + 1);
+        sum.n += +n[1];
+        sum.when = game!.time;
+        sum.color = color;
+        return bits.write('+' + sum.n, sum.at, c.setHex(color), 0.2 + far * 0.022, sum.id);
+      }
       // Big enough to read from anywhere a blow can land.
       bits.write(text, at, c.setHex(color), 0.2 + far * 0.022);
     },

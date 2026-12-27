@@ -46,6 +46,8 @@ function pig(r: Room, at: P3, yaw: number) {
       thick: 0.06,
       sectors: 14,
       mend: 0.3,
+      // The first blow has an ear off.
+      sheds: [[0.7, 0.3]],
       lumps: [
         { a: 0, q: 0.02, rods: [{ from: [0, 1.42, -2.2], to: [0, 1.42, -2.62], r: 0.36, r2: 0.33, tint: 0xf6b8b4 }], balls: [{ at: [-0.13, 1.44, -2.62], r: [0.06, 0.1, 0.04], tint: dark }, { at: [0.13, 1.44, -2.62], r: [0.06, 0.1, 0.04], tint: dark }] },
         ...[-1, 1].map((s) => ({ a: s * 0.7, q: 0.3, rods: [{ from: [s * 0.42, 2.0, -1.72] as P3, to: [s * 0.66, 2.5, -1.95] as P3, r: 0.24, r2: 0.03, tint: 0x6d8fd0 }], balls: [{ at: [s * 0.44, 1.76, -2.0] as P3, r: [0.09, 0.11, 0.07] as P3, tint: 0x1c2440 }] })),
@@ -65,10 +67,14 @@ function pig(r: Room, at: P3, yaw: number) {
       g.fx.burst('lint', hit.at.clone().setY(p.y + 2.2), { count: 2, speed: 1.6 });
       return true;
     },
+    knock() {
+      g.sound.play('china.jingle', p, { pitch: 0.9 });
+      spill(r, p.clone().add(new Vector3(-Math.sin(yaw) * 2, 2.1, -Math.cos(yaw) * 2)), 1, 10);
+    },
     open(fresh) {
       if (!fresh) return;
       g.sound.play('china.jingle', p, { pitch: 0.8 });
-      spill(r, p.clone().setY(p.y + 1.1).add(new Vector3(-Math.sin(yaw) * 1.1, 0, -Math.cos(yaw) * 1.1)), 7, 10, 2.2);
+      spill(r, p.clone().setY(p.y + 1.1).add(new Vector3(-Math.sin(yaw) * 1.1, 0, -Math.cos(yaw) * 1.1)), 6, 10, 2.2);
     },
   });
 }
@@ -106,6 +112,10 @@ function darning(r: Room, at: P3) {
       g.sound.play('tatter.talk', hit.at, { pitch: 0.8, gain: 0.5 });
       g.ui.toast('“Occupied.”');
       return true;
+    },
+    knock(hit) {
+      g.sound.play('tatter.offend', hit.at, { pitch: 0.9, gain: 0.6 });
+      g.ui.toast('“I said: occupied!”');
     },
     open: (fresh) => void sorry(fresh),
   });
