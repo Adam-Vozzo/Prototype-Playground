@@ -313,7 +313,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
     const s = 0.1 + i * 0.02;
     m.at(-4.4 + i * 0.52, h - 0.8 - s * 3.2, 2.9, i, () => {
       m.lathe(
-        0, 0, 0, [[0, s * 0.9], [s * 0.8, s * 1.2], [s * 1.6, s * 0.7], [s * 1.8, 0.02]], 7,
+        0, 0, 0, [[0, s * 0.9], [s * 0.8, s * 1.2], [s * 1.6, s * 0.7], [s * 1.8, 0.01]], 7,
         { tex: 'verdigris', tint: i % 2 ? 0xa8785a : 0x6f8a7a, solid: false, cell: 9 }
       );
       m.bar([0, s * 1.6, 0], [0, s * 3.2, 0], 0.012, { tex: 'iron', tint: 0x2a241e, solid: false }, 3);
@@ -366,6 +366,8 @@ function stall(k: Kit) {
       k.panel(0, 0.1, 2.9, 2.35, 'shelf', 0.05, { glow: 0.12 });
       for (const s of [-1, 1]) k.beam([s * 1.55, 0, 0.1], [s * 1.55, 2.6, 0.1], 0.18, 0.18, trim);
       k.awning(0, 3.05, 4, 2.7, 0.75, 0x7f9f94);
+      // What its stays stand on: a rail across both posts, longer than the shop is wide.
+      k.beam([-2.14, 1.22, 0.1], [2.14, 1.22, 0.1], 0.16, 0.2, trim);
       k.fascia(0, 3.35, 'three', 2.6);
       // Counter with a front of quilt squares; three round holes at three heights to look out of.
       m.box(
@@ -384,7 +386,7 @@ function stall(k: Kit) {
         );
         else if (i % 3 === 1) k.pot(x, 0.9, 1.5, 0.22, 0.09, i > 4 ? 0x7f8f82 : tint.rust, false);
         else m.lathe(
-          x, 0.9, 1.5, [[0, 0.1], [0.05, 0.11], [0.2, 0.05], [0.23, 0.02]], 7,
+          x, 0.9, 1.5, [[0, 0.1], [0.05, 0.11], [0.2, 0.05], [0.23, 0.01]], 7,
           { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }
         );
       }
@@ -439,7 +441,7 @@ function promenade(k: Kit) {
   // Number four went over the side in the spring. Its frame has been swept daily since.
   k.bench(19.8, 0, 5.5, 1.8, Math.PI / 2);
   k.bench(19.8, 0, -2.1, 1.8, Math.PI / 2);
-  k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9, power: 1.4 });
+  k.lampPost(16.4, 0, 18.3, -Math.PI / 2, { radius: 9, power: 1.4 });
   k.lampPost(16.2, 0, -7.6, 1.2, { radius: 9 });
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
 }

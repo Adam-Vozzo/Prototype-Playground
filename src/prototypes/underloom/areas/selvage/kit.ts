@@ -815,7 +815,7 @@ export class Kit {
     r *= HAND;
     const m = this.m;
     this.stood(
-      x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 7,
+      x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 6,
       { tex: 'sv-wash', tint: color, solid: 'stone', cell: 9 }
     );
     if (leaf) for (const a of [0.3, 1.9]) m.card(
@@ -845,7 +845,7 @@ export class Kit {
   /** Bobbin with a button on it: the local stool. */
   stool(x: number, y: number, z: number, h = 0.36) {
     this.stood(
-      x, y, z, [[0, 0.2], [0.05, 0.2], [0.09, 0.09], [h - 0.1, 0.09], [h - 0.06, 0.24], [h, 0.24]], 8,
+      x, y, z, [[0, 0.2], [0.05, 0.2], [0.09, 0.09], [h - 0.1, 0.09], [h - 0.06, 0.24], [h, 0.24]], 7,
       { tex: 'plank', tint: tint.board, uv: 1, solid: 'wood', cell: 9 }
     );
   }

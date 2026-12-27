@@ -1,5 +1,5 @@
 /** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the ledge up at the mooring. The goods quay behind the lace gate is in quay.ts. */
-import { Matrix4 } from 'three';
+import { CatmullRomCurve3, Matrix4, Vector3 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
 import { TOLL } from '../../../areas/selvage/streets';
@@ -162,7 +162,7 @@ export function oven(k: Kit, r: ShapeKit) {
     }
     k.beam([-2.6, 3.14, 0.08], [2.6, 3.16, 0.08], 0.34, 0.36, trim);
     k.sign(-2.5, 2.9, 'stove', 1.6);
-    k.wallLamp(2.65, 2.8, { radius: 8, power: 1.1 });
+    k.wallLamp(2.65, 2.8, { radius: 8, power: 1.5 });
     // The week's wood under the one window, what has just come up from the mill under the other.
     m.at(3.3, 0, 0, 0, () => logs(k, 2, 0.86));
     m.at(-3.3, 0, 0, 0, () => flour(k, 2, 0.86));
@@ -172,6 +172,13 @@ export function oven(k: Kit, r: ShapeKit) {
     k.panel(s * 1.6, 1.2, 1.1, 1.2, 'lit', -0.12, { double: true, glow: 0.85, solid: 'glass' });
   });
   m.at(x, h, (z0 + z1) / 2, 0, () => k.roof(w, z1 - z0 - 1, { kind: 'z', rise: 3, eave: 0.45, sag: 0.1, coat: { tex: 'shingle', tint: 0xa8684c, solid: 'stone' } }, wall));
+  // Its underside. Without it one looks up through the shingles into the sky.
+  m.at(x, h, (z0 + z1) / 2, 0, () => {
+    const [a, d] = [w / 2, (z1 - z0 - 1) / 2],
+      c: Coat = { ...board, tint: 0x5e4a3c, solid: false, cell: 3 };
+    m.quad([-a, -0.02, -d], [0, 2.82, -d], [0, 2.82, d], [-a, -0.02, d], c);
+    m.quad([0, 2.82, -d], [a, -0.02, -d], [a, -0.02, d], [0, 2.82, d], c);
+  });
   for (const z of [41, 43.6]) k.beam([x - w / 2 + 0.1, h - 0.1, z], [x + w / 2 - 0.1, h - 0.1, z], 0.24, 0.3, oak);
   // The oven itself: its mouth is the size of a door, because it is one. No deeper than an arm, so that whoever goes through is through at once.
   m.arch(x, 0, 47, 7.8, 4.4, 4.2, 3.9, 0.9, { ...brick, tint: 0x9a6c56, solid: 'stone' }, 8);
@@ -199,8 +206,10 @@ export function oven(k: Kit, r: ShapeKit) {
       m.lathe(x + s * (0.78 + t * 1.32), t * 1.68 - 0.04, 46.62 + i * 0.17, [[0, 0.1], [0.12, 0]], 5, { tex: 'stone', tint: i % 2 ? 0x3a2e2c : 0xff9a4c, glow: i % 2 ? 0 : 0.9, solid: false, cell: 9 }, false);
     }
   }
-  k.light(x, 1.1, 46.2, 0xff8a3c, 8.5, 2.6);
-  k.halo(x, 1.1, 47, 0xff8a3c, 4.5, 0.4, 0.16);
+  // Its warmth lies on the bread at both sides. In the mouth there is only as much of it as comes round the edge of a door.
+  for (const s of [-1, 1]) k.light(x + s * 2.75, 1.5, 45.2, 0xff8a3c, 5.5, 1.3);
+  m.quad([x + 1.07, 0.08, 47.72], [x + 1.01, 0.08, 47.72], [x + 1.03, 1.95, 47.72], [x + 1.05, 1.95, 47.72], { tex: 'cloth', double: true, tint: 0xff9a4c, glow: 1, solid: false, cell: 9 });
+  k.halo(x + 1.02, 0.7, 47.6, 0xff8a3c, 1.7, 0.36, 0.16);
   // Its chimney is the tallest she has.
   m.box(x + 2, 4.3, 46.6, 1.5, 8.2, 1.4, { tex: 'stone', tint: 0xa07a62, uv: 1.3, foot: 0.3, cell: 3 }, 'b');
   m.box(x + 2, 12.4, 46.6, 1.8, 0.2, 1.7, { ...slab, cell: 9 });
@@ -233,8 +242,17 @@ export function hatch(k: Kit, r: ShapeKit) {
   // Bulbs over the yard, from the gallery to the porch.
   k.festoon([15.2, 4.75, -21.1], [22, 3.4, z - 2.1], 0.5, 11, 1.7);
   // The way there, worn pale: slabs from under the house on legs to the door.
-  for (const [x, q, w, yaw] of [[13.2, -25.7, 1.5, 0.2], [14.7, -25, 1.3, 0.5], [15.9, -24, 1.5, 0.7], [17, -22.9, 1.3, 0.75], [18, -21.8, 1.5, 0.9], [18.9, -20.5, 1.4, 0.8], [19.9, -19.4, 1.5, 0.5], [21.1, -18.5, 1.4, 0.3]])
-    m.at(x, 0, q, yaw, () => m.box(0, 0, 0, w, 0.05, 1, { ...slab, tint: 0xe6d0a8, cell: 9 }, 'b'));
+  // They lie in a bed let into the boards, close together, from the kerb of the street on.
+  const lane = new CatmullRomCurve3([[7.95, -26.5], [10.4, -26.5], [13.2, -25.8], [15.9, -24], [18, -21.6], [19.8, -19.5], [21.9, -18.2]].map(([a, b]) => new Vector3(a, 0, b))).getSpacedPoints(12);
+  lane.slice(1).forEach((b, i) => {
+    const a = lane[i],
+      w = [1.5, 1.32, 1.42][i % 3];
+    k.along([a.x, 0, a.z], [b.x, 0, b.z], (l) => {
+      const y = 0.012 + (i % 2) * 0.004;
+      m.quad([-0.06, y, 0.86], [l + 0.06, y, 0.86], [l + 0.06, y, -0.86], [-0.06, y, -0.86], { ...board, tint: 0x3a2a24, solid: false, cell: 9 });
+      m.box(l / 2, 0.01, (i % 2 ? 0.05 : -0.05), l - 0.09, 0.045, w, { ...slab, tint: i % 2 ? 0xd2bb94 : 0xe0caa2, cell: 9 }, 'b');
+    });
+  });
   // The winch, its rope going in at the top of the door. The rope is the blue one that one meets again on the other side.
   m.at(20.6, 0, z + 3.2, 0, () => {
     for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);

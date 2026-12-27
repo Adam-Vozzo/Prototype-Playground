@@ -108,11 +108,14 @@ function terrace(k: Kit) {
   m.tri(fin[0], fin[1], fin[2], copper);
   m.tri(fin[1], fin[0], fin[2], copper);
   // A game left half played, two sorts of button.
-  k.table(-16.6, TOP + 0.03, -0.4, 1, 1, 0.3);
-  k.stool(-15.9, TOP + 0.03, -0.1);
-  k.stool(-17.2, TOP + 0.03, -0.9);
+  // It is played where one looks out to the west with a fire behind one, down on the deck.
+  const [gx, gz] = [-18.6, -26.6];
+  k.table(gx, 0, gz, 1, 1, 0.3);
+  k.bench(gx + 1.05, 0, gz, 1.7, -Math.PI / 2);
+  k.stool(gx - 0.1, 0, gz - 1);
+  k.lantern(gx + 0.36, 1.28, gz - 0.3, { drop: 0.02, radius: 6, power: 1.2, size: 0.75 });
   for (let i = 0; i < 6; i++)
-    m.lathe(-16.85 + (i % 3) * 0.2, TOP + 0.83, -0.55 + ((i * 7) % 4) * 0.14, [[0, 0.05], [0.03, 0.05]], 6, {
+    m.lathe(gx - 0.25 + (i % 3) * 0.2, 0.8, gz - 0.15 + ((i * 7) % 4) * 0.14, [[0, 0.05], [0.03, 0.05]], 6, {
       tex: 'iron',
       tint: i % 2 ? 0xd8caa4 : 0x5a4236,
       solid: false,
@@ -282,6 +285,8 @@ function tower(k: Kit) {
     greatLens(k, r);
     furnish(k, r);
     outside(k, r, w);
+    // Over the balcony, so that from the square one sees that there is something up there to go to.
+    m.at(r, 0, 0, Math.PI / 2, () => k.wallLamp(1.1, 7.3, { radius: 8, power: 1.7 }));
   });
 }
 /** Ground for looking at the heddle with. It turns things over, as lenses do; nobody has said which way up is right. */
@@ -405,7 +410,8 @@ function furnish(k: Kit, r: number) {
   k.lantern(0.2, 9.2, 0, { drop: 4.2, radius: 8.5, power: 0.5, size: 1.3, lone: false });
   // The one he works by.
   k.lantern(1.9, 4.45, -0.7, { drop: 1.5, radius: 8.5, power: 2.6 });
-  k.lantern(-1.9, 4.6, 0, { drop: 1.6, radius: 6, power: 0.35, size: 0.8, lone: false });
+  // And one on the wall over the foot of the stair, which is the way up for everybody.
+  m.at(...((p) => [p[0], 0, p[1]] as P)(at(R, -45)), 135 * deg, () => k.wallLamp(-0.9, 2.95, { radius: 6.5, power: 1.9, out: 0.45 }));
   m.quad(
     [-3.9, 9.9, -3.9], [3.9, 9.9, -3.9], [3.9, 9.9, 3.9], [-3.9, 9.9, 3.9],
     { tex: 'plank', tint: 0x6e5a44, solid: 'wood' }
@@ -515,7 +521,9 @@ function thimble(k: Kit) {
   k.lantern(x + 0.1, y + 3.2, z + 0.5, { drop: 0.2, radius: 7, power: 1.1 });
   // Lights from the head of the square's stair to the mast, and from the mast along the belt: the same line, all the way to the seat in the heddle.
   const head: P = [x + 0.9, y + 3.1, z + 0.7];
-  k.festoon([-6.4, 5.95, -0.4], head, 1.1, 13, 0);
+  // First up to the lamp on the terrace, over Quillon's door, to the rail of the balcony and to the brim: each a place one comes to.
+  const way: P[] = [[-6.4, 5.95, -0.4], [-9.7, TOP + 3.1, -11.9], [-11.5, TOP + 3.66, -14.2], [-7.15, TOP + 5.6, -16.2], [-7.85, TOP + 10.35, -20.37], head];
+  for (const [i, [sag, n]] of [[0.7, 7], [0.2, 2], [0.4, 3], [0.1, 2], [0.1, 4]].entries()) k.festoon(way[i], way[i + 1], sag, n, 0);
   k.festoon(head, [-18.02, SEAT + 2.5, -43.22], 1, 13, 0);
   for (const s of [-1, 1]) k.beam([x + s * 0.8, y, z - 1.2], [x + s * 0.8, y + 0.6, z - 1.35], 0.14, 0.2, oak, 'b');
 }
