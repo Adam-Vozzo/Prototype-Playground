@@ -3,7 +3,7 @@
  * (town.ts). A thread strung with bells goes down its street, under the washing, over the square, past the tower and through the eye it is moored by,
  * round by the chimneys and home over the toll arch, along the alley, to the square where somebody is waiting: the way one walks in on a good while
  * later, on one's own feet.
- * Three quarters of a minute for whoever flies well. One key does everything (player/flight.ts). The bells play the tune that is everywhere
+ * A little over half a minute for whoever flies well. One key does everything (player/flight.ts). The bells play the tune that is everywhere
  * in the valley short of one note, and here it has all of them, until the last one, which hangs at the top of the best jump there is.
  */
 import * as T from 'three';
