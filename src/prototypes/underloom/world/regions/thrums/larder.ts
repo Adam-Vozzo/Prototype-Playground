@@ -24,7 +24,7 @@ const smooth = (a: number, b: number, v: number) => {
 
 /** One, with its four knuckles. */
 function knuckled(m: Mason, a: P, b: P, R: number, tint = bone.tint!) {
-  const coat = { ...bone, tint },
+  const coat: Coat = { ...bone, tint, solid: 'wood' },
     l = c.dist(a, b),
     [dx, dy, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l],
     // Across it, as level as may be.
@@ -176,8 +176,7 @@ export function jawrun(m: Mason, r: ShapeKit) {
   // The biggest are stacked beside it, and there is something under them.
   for (const [x, y, z, L, a] of [[-5.6, 0.36, -25.6, 3.4, 0.1], [-5.8, 0.36, -24.5, 3.2, -0.14], [-5.5, 0.95, -25.1, 3, 0.3]]) knuckled(m, [x - (Math.cos(a) * L) / 2, y, z - (Math.sin(a) * L) / 2], [x + (Math.cos(a) * L) / 2, y, z + (Math.sin(a) * L) / 2], 0.24);
 
-  // The stack is walked round or climbed, and the end of the rib that looks out from under the quilt is walked round.
-  for (const [x, z, a, long, h] of [[-5.6, -25.6, 0.1, 3.4, 0.6], [-5.8, -24.5, -0.14, 3.2, 0.6], [-5.5, -25.1, 0.3, 3, 1.15]]) m.at(x, 0, z, -a, () => m.clip(0, 0, 0, long, h, 0.55, 'wood'));
+  // The end of the rib that looks out from under the quilt is walked round.
   for (const [z, h] of [[17.8, 0.55], [17.3, 1.05], [16.8, 1.45]]) m.clip(-2.75, 0, z, 0.95, h, 0.5, 'wood');
   // Further along it has risen off the floor, to where a head meets it.
   m.clip(-3, 0.8, 16.25, 0.9, 1.1, 0.8, 'wood');
