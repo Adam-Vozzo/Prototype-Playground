@@ -6,6 +6,8 @@ What makes 156 rooms one world without loading screens, and everything that chec
 
 **How it fits together.** The plan (`world/plan/`, plain data) becomes a graph (`atlas.ts`). `stream.ts` asks which rooms the hero may see or enter next: this one, all one door away, two behind an open arch. Each goes to one of two workers (`works.ts`, `worker.ts`), which runs the room's `shape`, bakes its light into the corners of the faces, builds the collision tree and hands back plain arrays (`bake.ts`). The page turns those into meshes in slices of 5 ms (`room.ts`), then runs the room's `live`: animals, items, scripts. A door lifts only when the room behind it is ready (`doors.ts`). A room nobody needs falls asleep, and after about 25 s is dropped, with all that was added through its `r`.
 
+**Over an edge.** A room is entered by its doors, or on the level where two open rooms meet, never through its roof (`World.cross` in `stream.ts`). Before, any awake room whose box one fell into took over: from the Wind Gap one landed on a beam under the Turning Stair's lid, and nine more open rooms had the same hole. Now whoever is 8 m below the last ground, outside the room and not in a doorway or on a ride, is `astray`: `Player.rescue` lets them fall on into the dark, takes one stitch and sets them back on the last safe ground. A drop that is meant needs a door (`drop`, `lift`) or a scripted way.
+
 **Saves** (`game/save.ts`): three slots in localStorage. In them: events, stitches, keys, items taken, latches, and each room's own small notes (`r.get`, `r.set`). Never positions of animals: their numbers live on in `world/life.ts`. A changed layout of the save needs a step in `save.ts` that brings older ones over.
 
 ## Where it stands
