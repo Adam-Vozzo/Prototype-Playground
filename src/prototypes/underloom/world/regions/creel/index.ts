@@ -118,7 +118,7 @@ const lives: Lives = {
     await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
-    shuttleStop(r, [5.2, 0, 7.1], [7.4, 0, 5.6], -Math.PI / 2);
+    shuttleStop(r, [4.01, 0, 4.24], [5.9, 0, 3.29], -Math.PI / 2, [5.9, 1.23, 6.42, -Math.PI / 2]);
     furnish(r);
     bedAt(r);
     const q = r.mark('plate'),
