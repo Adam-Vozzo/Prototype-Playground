@@ -1041,14 +1041,15 @@ function* standing(b: Brush, R: Rooms) {
         for (const u of [x, x + 12]) for (const v of [z, z + 12]) raise(u, v, hi[1]);
       }
   // Nothing up there hangs over an empty bay: under each stand others, down to the roof of a room or into the ground. By their place, not by chance.
-  const full = new Set(bays.map(([lo]) => lo.join()));
-  for (const [top, , light] of [...bays])
+  const full = new Set(bays.map(([lo]) => lo.join())),
+    below: [P3, P3, number][] = [];
+  for (const [top, , light] of bays)
     for (let k = 1, y = top[1] - 12; y > ground(top[0] + 5.6, top[2] + 5.6) - 12 && y > LAKE - 12; k++, y -= 12) {
       const lo: P3 = [top[0], y, top[2]],
-        hi: P3 = [lo[0] + 11.2, y + 11.4, lo[2] + 11.2];
-      if (full.has(lo.join()) || taken(lo, hi)) break;
+        hi: P3 = [lo[0] + 11.2, y + 12, lo[2] + 11.2];
+      if (full.has(lo.join()) || taken(lo, [hi[0], y + 11.4, hi[2]])) break;
       full.add(lo.join());
-      bays.push([lo, hi, light * (0.96 - 0.05 * ((k * 3 + Math.round(lo[0] + lo[2]) / 12) % 4))]);
+      below.push([lo, hi, light * (0.96 - 0.05 * ((k * 3 + Math.round(lo[0] + lo[2]) / 12) % 4))]);
     }
   yield;
   for (let x = -72; x <= 120; x += 12)
@@ -1097,6 +1098,16 @@ function* standing(b: Brush, R: Rooms) {
     }
     b.box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], wood, 'tb');
     if (++n % 40 === 0) yield;
+  }
+  // Those further down nobody comes near, and there are many: a wall of thread on each side that shows, and one board round it where the next begins. The shelves are in the picture.
+  for (const [lo, hi, light] of below) {
+    const [x, y, z] = lo,
+      m: Mat = { tex: 'spools', tint: shade(kept(x + 5.6, y + 6, z + 5.6), light) },
+      sides = ([['s', x, z + 12], ['e', x + 12, z], ['w', x - 12, z]] as const).filter(([, u, v]) => !full.has([u, y, v].join()) && !taken([u, y, v], [u + 11.2, y + 11.4, v + 11.2])).map(([f]) => f).join('');
+    if (!sides) continue;
+    b.box(...lo, ...hi, m, sides);
+    b.box(x - 0.4, hi[1] - 0.6, z, hi[0] + 0.4, hi[1] - 0.2, hi[2] + 0.4, wood, sides + 't');
+    if (++n % 60 === 0) yield;
   }
   // Braces and long shelves tie them to each other and to the wall.
   for (const [x, z] of uprights) {
