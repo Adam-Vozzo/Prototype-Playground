@@ -283,7 +283,7 @@ export const mixing: Shape = (m, r) => {
   colonnade(m, r, 's', { at: [-26.8, -22.6, -18.4], base: () => 14, tone, far: far.s, high: 3.2 });
 
   // Where the brick stops goes a course of stone, and what holds the brackets up there stands on that.
-  for (const [x, z, w, e] of [[27.21, 0, 0.38, 45.9], [13.2, 23.21, 27.5, 0.38], [13.2, -23.21, 27.5, 0.38]] as const) m.box(x, 4.2, z, w, 0.24, e, { ...pale, solid: false, cell: 4 }, 'b');
+  for (const [x, z, w, e] of [[27.21, 0, 0.38, 45.9], [13.2, 23.21, 27.5, 0.38], [13.2, -23.21, 27.5, 0.38]] as const) m.box(x, 4.2, z, w, 0.24, e, { ...pale, solid: false, cell: 4 });
   bay(m, r, 'dy-1', tone, { to: [14.2, 22.3], ends: 'lr' });
   bay(m, r, 'dy-3', tone, { to: [-18.7, -11.3], arch: false });
   // From one of the works' own piers to the next, and over the head of the stair in a slope to that one. The strip beside the first goes all the way down with it.
