@@ -480,7 +480,7 @@ export function combed(m: Mason, r: ShapeKit) {
     };
     // Its top carries, a hand's breadth over the horn: what stood on the horn stood in it, and the small one was gone but for its knot.
     for (const top of [true, false])
-      skin(m, 26, across.length - 1, lies, (u, v) => [blend(0xffecc8, 0xe89c80, (0.5 + 0.5 * Math.sin(u * 44 + v * 3)) * 0.35), 0.34], { tex: 'roving', solid: top && 'cloth' }, (_, v) => top === (v > 0.3 && v < 0.7));
+      skin(m, 22, across.length - 1, lies, (u, v) => [blend(0xffecc8, 0xe89c80, (0.5 + 0.5 * Math.sin(u * 44 + v * 3)) * 0.35), 0.34], { tex: 'roving', solid: top && 'cloth' }, (_, v) => top === (v > 0.3 && v < 0.7));
   }
   // Locks that hang free: from the parting, and drawn through the teeth.
   for (const [x, y, z, long, R, tint, lx, lz] of [
