@@ -100,6 +100,12 @@ for (const j of jobs) {
     p.place(w.here.p(left[0], left[1] + 0.2, left[2]), 0);
     await d.until(() => p.grounded, 3);
   }
+  // Under water one comes in on foot, with the lead on, and doesn't float up from the sill.
+  if (from && p.move === 'swim' && p.has('plumb')) {
+    p.place(g.area.spawns[from]?.pos.clone() ?? p.pos.clone(), g.area.spawns[from]?.yaw ?? 0);
+    await d.tap('crouch');
+    await d.until(() => p.grounded, 6);
+  }
   // Each way with a hatful of air: what the one before it used up is not its fault. Whether it lasts from room to room, fate-follow.js finds out.
   p.breath = undefined;
   const here = w.here,

@@ -16,6 +16,7 @@
 const q = new URLSearchParams(location.hash.split('?')[1]),
   words = (k) => (q.get(k) ?? '').split(/[+ ]/).filter(Boolean),
   { giveNotion } = await import('/src/prototypes/underloom/sim/notions.ts'),
+  { afresh } = await import('/tools/underloom/trace.mjs'),
   { goals } = await import('/src/prototypes/underloom/fate/goals.ts'),
   opts = { stitches: words('knows').length ? words('knows').join('+') : 'running', events: ['#snarl', '#arrived', ...words('done').map((e) => '#' + e)], budget: 1e6, gentle: true },
   d = await drive(opts),
@@ -47,6 +48,16 @@ async function ask() {
 }
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const floor = (a) => g.solids.ray(a.clone().setY(a.y + 0.5), new T.Vector3(0, -1, 0), 1);
+/** The last bubbles under the brim: anybody lets go of the lead now, goes up, breathes, and sinks again. */
+let ups = 0;
+async function breathe() {
+  if (!p.deep || (p.breath ?? 1) > 0.3) return;
+  ups++;
+  await d.tap('crouch');
+  await d.until(() => (p.breath ?? 1) > 0.95, 10);
+  if (!p.deep) await d.tap('crouch');
+  await d.until(() => p.grounded, 12);
+}
 /** Along it. True if the end, or the next room, was come to. */
 async function along(feet, here) {
   const far = [0];
@@ -56,7 +67,9 @@ async function along(feet, here) {
     if (w.here !== here) return true;
     // Where one would put one's feet next: a few metres on, nearer or further if one can't get there.
     let went = false;
-    for (const reach of [8, 4, 13, 20, 32, 60]) {
+    await breathe();
+    // (On the bottom of a lake by short steps: it leads through the bubbles, and not past them.)
+    for (const reach of p.deep ? [2, 4, 8, 13] : [8, 4, 13, 20, 32, 60]) {
       let to = -1;
       for (let i = at + 1; i < feet.length && far[i] - far[at] <= reach; i++) if (floor(feet[i])) to = i;
       if (to < 0 || (went === null && to === at)) continue;
@@ -117,7 +130,12 @@ for (let n = 0; n < 220; n++) {
     const feet = l?.feet ?? [],
       // The rest of it hangs in the next room.
       mine = feet.slice(0, l?.sill ?? feet.length);
+    const through = () => (doors.length && !(doors.length === 1 && 'spot' in goal.at) && w.here === here ? d.leave(id) : true);
     let ok = l && l.how !== 'leans' && (await along(mine, here));
+    if (ok && !(await through())) {
+      log.push(`${here.id}: at the sill, but not through: ${d.failed.at(-1)}`);
+      ok = false;
+    }
     if (!ok && w.here === here) {
       how = 'by a knack';
       // From the door, as it is written down.
@@ -133,7 +151,7 @@ for (let n = 0; n < 220; n++) {
     d.failed.length = 0;
     const fight = doors.length === 1 && 'spot' in goal.at;
     if (doors.length) {
-      if (ok && !fight && w.here === here) ok = await d.leave(id);
+      if (ok) ok = await through();
       if (fight || !ok || w.here === here) {
         if (!ok) how = `STUCK: ${why ?? d.failed.at(-1)}`;
         d.failed.length = 0;
@@ -142,7 +160,7 @@ for (let n = 0; n < 220; n++) {
           // Taken as won: made anew without it.
           for (const t of goal.done.split('+')) g.done(t);
           for (const r of [...w.sites.keys()]) w.retire(r);
-          for (let i = 0; i < 300 && w.sites.get(next)?.stale && w.sites.get(next) !== w.here; i++) await d.frame();
+          for (const t = performance.now(); w.sites.get(next)?.stale && w.sites.get(next) !== w.here && performance.now() - t < 60000; ) await d.frame();
         }
         await d.start(next, id);
       }
@@ -153,7 +171,8 @@ for (let n = 0; n < 220; n++) {
         const thing = l?.end.thing;
         if (thing && !thing.gone && flat(thing.pos, p.pos) > 1.4) await d.find([thing.pos.clone()], id, 4);
         await d.until(() => done(goal), 1.5);
-        if (!done(goal) && thing && !thing.gone) d.use(thing.kind), await d.until(() => done(goal), 60);
+        if (!done(goal) && 'item' in goal.at) await d.thing(id), await d.until(() => done(goal), 8);
+        else if (!done(goal) && thing && !thing.gone && ((await d.use(thing.kind)) || (await d.use()))) await d.until(() => done(goal), 60);
       }
       if (!done(goal)) {
         how += `; there, but ${goal.done} was given by hand`;
@@ -165,6 +184,11 @@ for (let n = 0; n < 220; n++) {
     // In the room with the fight already, by another door or because it is made of the same one.
     how = 'stands in it; taken as won';
     for (const t of goal.done.split('+')) g.done(t);
+    // Made anew without it: whoever one would have fought is alive still, and holds the doors.
+    await afresh(g, d, here.id, goal.id);
+    await d.start(here.id, from ?? undefined);
+    d.came = from;
+    d.failed.length = 0;
   }
   count[how.startsWith('followed') || how.startsWith('stands') ? 'followed' : how.startsWith('STUCK') ? 'stuck' : 'knack']++;
   const line = `${how.startsWith('STUCK') ? 'NOT ' : 'ok  '} ${here.id.padEnd(20)} ${String(from ?? '').padEnd(10)} > ${id.padEnd(12)} for ${goal.id.padEnd(9)} ${(l?.how ?? 'nothing').padEnd(7)} ${(d.time - t0).toFixed(0).padStart(3)} s  ${how}${hurt > hurt0 ? `, hurt ${hurt - hurt0} times` : ''}`;
@@ -178,4 +202,4 @@ for (let n = 0; n < 220; n++) {
     if (goal === goals.at(-1)) break;
   }
 }
-return [`${count.followed} rooms followed, ${count.knack} by a knack somewhere, ${count.stuck} stuck, ${count.leant} where it only leant; ${Math.round(d.time / 60)} minutes of the game`, ...list.filter((s) => !/^ok/.test(s))].join('\n');
+return [`${count.followed} rooms followed, ${count.knack} by a knack somewhere, ${count.stuck} stuck, ${count.leant} where it only leant; came up for air ${ups} times; ${Math.round(d.time / 60)} minutes of the game`, ...list.filter((s) => !/^ok/.test(s))].join('\n');
