@@ -135,10 +135,19 @@ export function bell(m: Mason, x: number, y: number, z: number, h: number, o: { 
   if (o.rod) m.bar([x, y - 0.02, z], [x, y + o.rod, z], Math.max(0.02, h * 0.02), iron, 5);
   if (o.yoke) m.box(x, y - h * 0.03, z, o.yoke, h * 0.16, h * 0.2, { ...wood, cell: 99 });
 }
-/** Bell-rope from (x,y,z) down `h`, with its plum grip. */
+/* A sally takes the hands. Leave the office's fine strings smooth.
+ * The bindings are part of the same hold, even at a change of floor. */
 export function sally(m: Mason, x: number, y: number, z: number, h: number) {
-  tube(m, [[x, y, z], [x, y - h, z]], 0.035, deco({ tex: 'twist', uv: 0.4, tint: hue.string }), { n: 5, hold: 'pole' });
-  turned(m, x, y - h * 0.72, z, [[0, 0.05], [0.1, 0.1], [0.9, 0.1], [1, 0.05]], 7, deco({ tex: 'wool', uv: 0.6, tint: hue.plum }), { caps: false });
+  const line = deco({ tex: 'twist', uv: 0.42, tint: 0xffcc72, glow: 0.37 });
+  const wool = deco({ tex: 'wool', uv: 0.5, tint: hue.plum, glow: 0.37 });
+  tube(m, [[x, y, z], [x, y - h, z]], 0.081, line, { n: 6, hold: 'pole' });
+  const grip = y - h * 0.72;
+  turned(m, x, grip, z, [[0, 0.08], [0.12, 0.137], [0.87, 0.137], [1, 0.08]], 7, wool, { caps: false });
+  for (let i = y - h + 0.17; i < y - 0.12; i += 1.12) {
+    if (i > grip - 0.14 && i < grip + 1.14) continue;
+    turned(m, x, i - 0.14, z, [[0, 0.076], [0.09, 0.167], [0.18, 0.168], [0.29, 0.076]], 6, line, { caps: false });
+    turned(m, x, i - 0.045, z, [[0, 0.172], [0.07, 0.173]], 6, wool, { caps: false });
+  }
 }
 export function frame(m: Mason, x: number, y: number, z: number, h: number, o: { yaw?: number; mute?: boolean; w?: number } = {}) {
   const w = o.w ?? h * 0.9,

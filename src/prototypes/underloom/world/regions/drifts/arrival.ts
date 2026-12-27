@@ -388,7 +388,7 @@ const field: Shape = (m, r) => {
   hooves(m, [[43.6, 0, 28.5], [41, 0, 28], [37, 0, 26.4], [32, 0, 24.6], [26, 0, 22.4]], top, { every: 1.15, size: 0.3, gauge: 0.62 });
   mitts(m, [33.4, 5.4, 10.4], [34, 5, 26], 7);
   // The wheel's little sister.
-  k.roller(m, 25, 4.35, 36.4, 8.4, 11, { stand: false, yaw: 0.2 });
+  k.roller(m, 25, 4.35, 36.4, 8.4, 11, { stand: false, yaw: 0.2, axle: true });
   k.dune(m, 25, 7.9, 36, 9, 5, 1.1, { yaw: 0.2 });
   // The great loom to the west stands in its own dust: nothing over there may show where it ends.
   r.mist(-185, -70, 0, 210, 230, 460, low ? 0xb2abc4 : 0xa4a9d6, 0.022);

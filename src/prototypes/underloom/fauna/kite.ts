@@ -367,7 +367,8 @@ const kite: Nature = {
           over = true;
           if (flat(e.pos, deck.position) < 1.4 && Math.abs(e.pos.y - deck.position.y) < 0.25) on = e;
         }
-      mover.solid = over;
+      // Reeling from a blow it has no back to speak of: that swings metres away from under whoever is there.
+      mover.solid = over && c.act !== 'stagger';
       s.ridden = on ? s.ridden + dt : Math.max(0, s.ridden - dt * 2);
       rig.level += ((on && !down ? 1 : 0) - rig.level) * (1 - Math.exp(-dt * 4));
       c.needs.fear = Math.max(0, c.needs.fear - dt * 0.12);

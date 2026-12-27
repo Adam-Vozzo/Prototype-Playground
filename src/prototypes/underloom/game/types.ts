@@ -307,7 +307,7 @@ export interface Player extends Entity {
    */
   line: { to: V3; taut: number; target: Entity | null; mode?: 'fire' | 'swing' | 'zip' | 'yank' | 'back' } | null;
   /** While `move` is 'pole'. `stand` on top, `hang` by the hands, `climb` a steep one (facing it). */
-  pole?: { a: V3; b: V3; stance: 'stand' | 'hang' | 'climb'; /** Hanging: turn round the bar, radians, + = feet towards `yaw`. */ turn: number; /** Climbing a ladder: its rungs. */ rung?: Rung | null } | null;
+  pole?: { a: V3; b: V3; stance: 'stand' | 'hang' | 'climb'; /** Hanging: turn round the bar, radians, + = feet towards `yaw`. */ turn: number; /** Climbing a ladder: its rungs. */ rung?: Rung | null; /** Whose bar it is: a kite's string. */ owner?: Entity | null } | null;
   /** While `move` is 'ledge': where the hands are, and 0..1 through pulling up (0 = hanging still). The hero faces the wall. */
   ledge?: { lip: V3; climb: number } | null;
   /** Metres the feet just jumped up a kerb, easing back to 0. Draw the model this much lower so stairs look smooth. */
