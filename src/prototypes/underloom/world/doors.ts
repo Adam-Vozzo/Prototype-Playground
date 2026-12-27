@@ -58,6 +58,8 @@ class Shutter {
   stuck = false;
   /** Nothing hangs there: it opens before anybody can see it, and neither shows nor sounds. */
   bare = false;
+  /** Thin laths with air between them, as at a hoist: one sees what is behind. */
+  laths = false;
   readonly frame: T.Matrix4;
   readonly back: T.Matrix4;
   readonly wide: number;
@@ -81,6 +83,7 @@ class Shutter {
   private rest: Float32Array;
   private slats: number;
   private drawn = -1;
+  private thin = false;
   private t = 0;
 
   constructor(game: Loom, world: World, frame: T.Matrix4, wide: number, high: number, hand: -1 | 0 | 1 = 0) {
@@ -178,7 +181,7 @@ class Shutter {
     skin.light(light, this.mid, dt);
     node.position.setFromMatrixPosition(this.frame);
     if (this.stuck && !this.open) node.translateX(Math.sin(this.t * 41) * 0.012);
-    if (this.drawn !== this.open) this.draw();
+    if (this.drawn !== this.open || this.thin !== this.laths) this.draw();
   }
   /** The bar: there while it is barred, and when that is over it drops off. */
   private hang(dt: number, seen: boolean) {
@@ -232,11 +235,14 @@ class Shutter {
       ease = this.open * this.open * (3 - 2 * this.open),
       each = pos.count / slats,
       a = pos.array as Float32Array,
-      lift = ease * high;
+      lift = ease * high,
+      k = this.laths ? 0.4 : 1;
     this.drawn = this.open;
+    this.thin = this.laths;
     for (let i = 0; i < slats; i++) {
       const up = Math.max(0, lift + i * 0.03 * ease - (i * high) / slats);
-      for (let k = i * each; k < (i + 1) * each; k++) a[k * 3 + 1] = rest[k * 3 + 1] + up;
+      const foot = (i * high) / slats;
+      for (let j = i * each; j < (i + 1) * each; j++) a[j * 3 + 1] = foot + (rest[j * 3 + 1] - foot) * k + up;
     }
     pos.needsUpdate = true;
     if (this.cords) {
@@ -544,20 +550,31 @@ const RIDE = 3.4;
 /** Inside of a car, metres: wide, high, deep. tools/underloom/plan/space.mjs keeps this much clear behind every lift door. */
 export const CAR = { w: 4, h: 3.7, d: 4.2 };
 
+/** How far a car that is sent for comes into view from, metres, and how long that takes it, seconds. */
+const COMES = 7,
+  CALL = 1.7;
+/** Behind the car, for its weight. */
+const ROOM = 0.9;
+
+/** Where a lift's car or its empty shaft stands behind a sill, in the world. The hill outside is not to run through it (vistas.ts). */
+export function wellOf(at: readonly number[], face: Face): T.Box3 {
+  return new T.Box3(new T.Vector3(-CAR.w / 2 - 0.4, -COMES - 1, -0.1), new T.Vector3(CAR.w / 2 + 0.4, CAR.h + 3, CAR.d + ROOM + 0.3)).applyMatrix4(frameOf(at, face, 0));
+}
+
 /**
  * A lift. It has one door, which you leave by the way you came in. Both ends look the same from inside, so while it is shut the whole of
- * it, with whoever is in it, is set down at the other end, and nobody can tell.
+ * it, with whoever is in it, is set down at the other end, and nobody can tell. From outside its gate is only laths: one sees the car
+ * waiting with its light on, or else the shaft, the rope and the weight, and the car coming when one stands there.
  */
 class Car {
   /** Which end it stands at. */
   end: number;
-  private state: 'idle' | 'closing' | 'going' = 'idle';
+  private state: 'idle' | 'coming' | 'closing' | 'going' = 'idle';
   private t = 0;
   private moved = false;
   /** It leaves with you once; you have to step out before it will take you back. */
   private armed = true;
   private inside = 0;
-  private calling = 0;
   /** 0..1 how far down the wall the passing lights are. */
   private run = 0;
   private world: World;
@@ -565,6 +582,8 @@ class Car {
   private door: Door;
   private box: Part & { mover: Mover | null };
   private strips: Part;
+  private well: Part;
+  private weight: Part;
   private lamp: Lamp;
   private hum: SoundLoop | null = null;
 
@@ -576,9 +595,13 @@ class Car {
       { w, h, d } = CAR,
       k = w / 2;
     this.box = m.part(() => {
-      m.box(0, -0.2, d / 2, w + 0.3, 0.212, d + 0.3, plank);
+      // Its lamp is on, so from outside it is the lightest thing in the doorway.
+      const lit = { ...plank, tint: 0xb08e64, glow: 0.16 };
+      m.box(0, -0.2, d / 2, w + 0.3, 0.212, d + 0.3, lit);
       m.box(0, h, d / 2, w + 0.3, 0.2, d + 0.3, plank);
-      m.box(0, 0, d + 0.1, w + 0.3, h, 0.2, plank);
+      m.box(0, 0, d + 0.1, w + 0.3, h, 0.2, lit);
+      // What it hangs by.
+      m.bar([0, h + 0.2, d / 2], [0, h + COMES + 2, d / 2], 0.06, { ...cord, tint: 0xc09a62 }, 6);
       for (const s of [-1, 1]) {
         m.box(s * (k + 0.1), 0, d / 2, 0.2, h, d, plank);
         // Beside the opening, and a bar to hold on to.
@@ -592,12 +615,35 @@ class Car {
     this.strips = m.part(() => {
       for (const s of [-1, 1]) for (const z of [1.3, 2.9]) m.box(s * (k - 0.004), 0, z, 0.02, 0.16, 0.7, { tex: 'plain', tint: 0xffe2ae, glow: 1, solid: false });
     });
+    this.well = m.part(() => {
+      const x = k + 0.3,
+        z = d + ROOM,
+        // Boarded near the sill, where the light from the room falls in; further up and down it is only dark.
+        rows = [-COMES - 1, -4.5, -2.4, -0.9, 0.9, 2.7, h + 0.8, h + 3],
+        dark = [0x060505, 0x0c0908, 0x1a1310, 0x34271d, 0x33261d, 0x18110e, 0x080606];
+      for (const [i, tint] of dark.entries()) {
+        const [a, b] = [rows[i], rows[i + 1]],
+          coat: Coat = { tex: 'plank', tint, cell: 2.4, solid: false };
+        m.quad([x, a, z], [-x, a, z], [-x, b, z], [x, b, z], coat);
+        m.quad([-x, a, z], [-x, a, 0.1], [-x, b, 0.1], [-x, b, z], coat);
+        m.quad([x, a, 0.1], [x, a, z], [x, b, z], [x, b, 0.1], coat);
+        // The rails the car runs on.
+        for (const s of [-1, 1]) m.box(s * (k + 0.2), a, d / 2, 0.1, b - a, 0.16, { ...iron, tint: i > 1 && i < 6 ? 0x6a5a4c : 0x1c1614, solid: false });
+      }
+    });
+    this.weight = m.part(() => {
+      const rope = { ...cord, tint: 0xc09a62 };
+      m.bar([0.2, 0, d + 0.4], [0.2, h + 9, d + 0.4], 0.06, rope, 6);
+      for (const [i, w0] of [1, 1.08, 0.98, 1.04].entries()) m.box(0.2, -0.36 * (i + 1), d + 0.4, w0, 0.33, 0.5, { ...iron, tint: [0xb09a80, 0x9a846c, 0xb8a286, 0x8c7864][i], glow: 0.06, solid: false });
+    });
+    this.well.skin.uniforms.uThin.value = this.weight.skin.uniforms.uThin.value = 0;
     this.box.skin.uniforms.uThin.value = this.strips.skin.uniforms.uThin.value = 0;
     this.lamp = Object.assign(game.light.lamp(v, 0xffd0a0, 6.5, 0.9), { live: true });
     world.fixed.add(this.box.mover!).add(this.lamp);
     // It waits where the hero is most likely to come from.
     this.end = world.here && door.ends[1].room === world.here.id ? 1 : 0;
-    game.scene.add(this.box.node, this.strips.node);
+    game.scene.add(this.box.node, this.strips.node, this.well.node, this.weight.node);
+    for (const s of door.shutters) s.laths = true;
     this.stand();
   }
   private get frame() {
@@ -640,17 +686,20 @@ class Car {
         world.ride(to);
       }
       // Somebody at the other door: it comes for them.
-      there.stuck = !within && world.here?.id === to && there.distance(player.pos) < 3.3 && !door.barred(to) && here.shut;
-      if (there.stuck) {
-        if (!this.calling) sound.play('lift.start', there.mid, { gain: 0.6 });
-        if ((this.calling += dt) > 1.5) {
-          this.end = 1 - this.end;
-          this.stand();
-          there.stuck = false;
-          this.calling = 0;
-          sound.play('lift.stop', there.mid);
-        }
-      } else this.calling = 0;
+      if (!within && world.here?.id === to && there.distance(player.pos) < 3.3 && !door.barred(to) && here.shut) {
+        this.state = 'coming';
+        this.t = 0;
+        this.end = 1 - this.end;
+        this.stand();
+        sound.play('lift.start', there.mid, { gain: 0.6 });
+      }
+    } else if (this.state === 'coming') {
+      this.t += dt;
+      if (this.t >= CALL) {
+        this.state = 'idle';
+        this.stand();
+        sound.play('lift.stop', here.mid);
+      }
     } else if (!within) {
       // They have left by a way that is none of ours: died, or been called elsewhere.
       this.rest();
@@ -684,16 +733,38 @@ class Car {
     }
     const [y0, y1] = door.ends.map((e) => e.frame.elements[13]),
       up = y1 >= y0 === (this.moved ? this.end === 1 : this.end === 0),
-      shown = seen && (door.shutters[this.end].open > 0 || within);
+      at = world.here?.id,
+      coming = this.state === 'coming',
+      shown = seen && (at === door.ends[this.end].room || door.shutters[this.end].open > 0 || within);
+    // The laths are changed for close slats, and back, only while they are out of sight in the lintel.
+    for (const s of door.shutters) if (s.open > 0.99 || !s.open) s.laths = !within;
     this.run = (((this.run + (up ? -1 : 1) * pace * dt * 1.7) % 1) + 1) % 1;
     this.box.node.visible = shown;
     this.strips.node.visible = shown && pace > 0.02;
     this.strips.node.position.y = this.box.node.position.y + this.run * (CAR.h - 0.2);
-    this.box.mover!.solid = seen;
+    // It comes from where the other end is, and its weight goes the other way.
+    const way = this.end === (y1 >= y0 ? 1 : 0) ? -1 : 1,
+      far = coming ? way * COMES * (1 - this.t / CALL) ** 2 : 0,
+      sill = this.frame.elements[13];
+    if (coming) this.box.node.position.y = sill + far;
+    this.box.mover!.solid = seen && !coming && (within || door.ends.some((e) => e.room === at));
     this.lamp.on = shown ? 1 : 0;
+    this.lamp.at.y = sill + far + CAR.h - 0.6;
     if (shown) {
       v.copy(this.lamp.at).y -= 1.2;
       this.box.skin.light(game.light, v, dt);
+    }
+    const well = coming ? this.end : 1 - this.end,
+      { well: walls, weight } = this;
+    walls.node.visible = weight.node.visible = seen && !within && at === door.ends[well].room;
+    if (walls.node.visible) {
+      door.ends[well].frame.decompose(walls.node.position, walls.node.quaternion, walls.node.scale);
+      weight.node.position.copy(walls.node.position);
+      weight.node.quaternion.copy(walls.node.quaternion);
+      weight.node.position.y += 2.6 + (coming ? way * COMES - far : 0);
+      v.copy(walls.node.position).y += 2;
+      walls.skin.light(game.light, v, dt);
+      weight.skin.light(game.light, v, dt);
     }
     here.update(dt, seen);
     there.update(dt, seen);
@@ -719,7 +790,6 @@ class Car {
     this.hum?.stop();
     solids.movers = solids.movers.filter((m) => m !== this.box.mover);
     light.lamps = light.lamps.filter((l) => l !== this.lamp);
-    scrap(this.box);
-    scrap(this.strips);
+    for (const p of [this.box, this.strips, this.well, this.weight]) scrap(p);
   }
 }
