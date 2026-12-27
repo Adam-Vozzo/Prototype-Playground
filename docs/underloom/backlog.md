@@ -72,12 +72,17 @@ One arc for the whole game; every item above is judged by whether it helps it. N
 | Town, first time | Cared for | Oakum sews you up: two stitches back, for good. The first gain in strength is a kindness. |
 | Mothwood, Drifts, Creel | Able | Each ability is used at once on something that stopped you before. The rooms of the first ten minutes are crossed again in seconds. |
 | The stitch caught | Brave | You save the town with your own hand. They show it. |
+| The flood | Guilty | See below. You did right, and home pays for it. |
 | The first of the four | Doubt | You learn what "finished" means for the people you have come to like. |
 | The other three | Heavy | Each lets go of a guilt. The town grows more alive every time, and there is more to lose. |
 | Treadles, Roll | Alone | Dark, slow, deep. The truth about what you are. |
 | The Core | It hurts | The last one holding it is you. |
 | Crown | Free | The Old Kite, the last ability, and a climb that uses everything, without stopping. The Shuttlejaw's kind now gets out of your way. |
 | Mr Snell, the last row | Sure | The weakest thing in the world is the only one who gets a say. The dream's tune, one note short all game, is whole. |
+
+**Three stitches at the start: decided** ("there's only like 2 enemies between the start and oakum").
+
+**The flood, seen (O).** "We probably need a cutscene for when the town floods." Today the square is simply under water when one next comes home after the Treadler, and nothing has said so. Under 30 s, skippable: she lets go, the pedal comes up, the water she held runs off; up the pipes; in town the basin boils over, water goes over the square, the stoves go out one after another, Oakum carries the soup upstairs, a boat lifts off; back to the hero, small, beside her. No line longer than a breath, and one that says it: the water had to go somewhere. Whoever comes home hears that Pim can clear the drain.
 
 Risk: the Snarl is tuned for five stitches. It has to be made kinder to suit three, and tried by somebody new.
 
