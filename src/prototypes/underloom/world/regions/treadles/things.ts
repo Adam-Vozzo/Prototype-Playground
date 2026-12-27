@@ -333,6 +333,8 @@ export function divingBell(r: Room): Ride {
     level = r.has('water') ? own(r, r.mark('water').at)[1] : 0,
     n = 20,
     hole = 1.5,
+    edging = deco({ tex: 'iron', tint: 0x835339, cell: 99 }),
+    burnished = deco({ tex: 'iron', tint: 0xfac673, glow: 0.26, cell: 99 }),
     ride = r.ride({
       id: 'bell',
       at: B,
@@ -364,15 +366,26 @@ export function divingBell(r: Room): Ride {
           wall(R * 0.62, high, 0.3, high + 0.3);
           wall(R, -0.6, R + 0.5, -0.75, 0xd0b070);
         }
+        // Rebates at the sides of the opening, and a rolled lip where the boards end.
+        for (const side of [-1, 1]) m.at(0, 0, 0, Math.PI / 2 + side * tau / n, () => {
+          m.box(0, -0.04, R, 0.18, 3.14, 0.31, edging);
+          m.box(0, 0, R + 0.16, 0.09, 3, 0.05, burnished);
+        });
+        turned(m, 0, 0, 0, [[-0.16, hole - 0.01], [0.02, hole - 0.01], [0.04, hole + 0.07], [0, hole + 0.14]], n, edging, { caps: false, inner: true });
         // Its windows, eight of them, in the slope over the band. There is always somebody's lamp behind.
         for (let i = 0; i < 8; i++) m.at(0, 0, 0, (i / 8) * tau, () => tilted(m, 0, 4.18, R * 0.96 + 0.02, 0, 1.31, 0, () => {
           turned(m, 0, 0, 0, [[0, 0.62], [0.14, 0.62], [0.16, 0.46]], 12, deco({ ...brass, tint: 0xf4d890, cell: 99 }));
           turned(m, 0, 0.15, 0, [[0, 0.46], [0.01, 0.46]], 12, deco({ tint: k.hue.lamp, glow: 1, cell: 99 }));
         }));
-        // A bench, and a row of hooks for hats.
+        // A mitred bench on iron knees. Leave room behind the door for it to run round the inside of the bell.
         for (let i = 0; i < 6; i++) {
           const a = Math.PI + 0.35 + i * 0.36;
-          tilted(m, Math.sin(a) * (R - 0.75), 0, Math.cos(a) * (R - 0.75), a, 0, 0, () => m.box(0, 0.5, 0, 1.36, 0.12, 0.8, { ...oak, solid: 'wood', cell: 99 }));
+          m.at(0, 0, 0, a, () => {
+            const front = R - 1.15, back = R - 0.35, cut = Math.tan(0.178);
+            m.prism([[-back * cut, back], [back * cut, back], [front * cut, front], [-front * cut, front]], 0.5, 0.62, { ...oak, cell: 99 });
+            m.box(0, 0.36, R - 0.51, 0.14, 0.14, 1.14, edging, 't');
+            m.bar([0, 0.04, R - 0.06], [0, 0.4, R - 0.96], 0.095, edging, 4);
+          });
         }
         turned(m, 0, high + 0.3, 0, [[0, 0.7], [0.5, 0.5], [0.9, 0.2]], 8, { ...iron, cell: 99 });
       },
@@ -381,7 +394,7 @@ export function divingBell(r: Room): Ride {
       for (let i = 0; i < 8; i++) m.box(0, i / 8, 0, i % 2 ? 0.34 : 0.12, 0.13, i % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
     }),
     door = m.part(() => {
-      const q = (t: number, y: number): P => [Math.sin(t) * (R - 0.06), y, Math.cos(t) * (R - 0.06)];
+      const q = (t: number, y: number): P => [Math.sin(t) * (R - 0.18), y, Math.cos(t) * (R - 0.18)];
       for (let i = 0; i < 4; i++) {
         const [a, e] = [Math.PI / 2 - 0.37 + i * 0.185, Math.PI / 2 - 0.37 + (i + 1) * 0.185];
         m.quad(q(a, 0), q(e, 0), q(e, 3), q(a, 3), { ...brass, tint: 0x9a8450, double: true });
@@ -413,7 +426,9 @@ export function divingBell(r: Room): Ride {
     chain.node.scale.y = Math.max(0.5, top + 0.4 - (y + high + 1));
     const closed = ride.moving || ride.stop === 1;
     shut += clamp((closed ? 1 : 0) - shut, -dt * 1.6, dt * 1.6);
-    door.node.position.copy(ride.node.position).y += (1 - shut) * 3;
+    // Slide sideways under the red band. Lifting it would drive it through the sloping crown.
+    door.node.position.copy(ride.node.position);
+    door.node.rotation.y = (1 - shut) * 0.74;
     if (!under) return;
     const wet = Math.min(level, rim);
     under.mine.set(wet);
