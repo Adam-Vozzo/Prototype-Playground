@@ -14,7 +14,7 @@ export function returnWarp(m: Mason, span: number, top: number, z: number, far: 
   if (!amber) m.bar([-span, 1, far], [span, 1, far], 0.29, slate, 8);
   for (const s of [-1, 1]) {
     beam(m, [s * span, top, z], [s * span, top - 11, far], 0.42, 0.44, slate);
-    if (amber) beam(m, [s * span, 27.4, z], [s * span, top - 11, far], 0.42, 0.44, { ...slate, solid: 'metal' });
+    if (amber) beam(m, [s * span, 27.4, z], [s * span, top - 11, far], 0.42, 0.44, slate);
     else m.bar([s * span, top - 11, far], [s * span, 1, far], 0.111, slate, 5);
   }
   for (let i = -4; i <= 4; i++) {
