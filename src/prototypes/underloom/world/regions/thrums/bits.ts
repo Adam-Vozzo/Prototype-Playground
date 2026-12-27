@@ -292,9 +292,9 @@ export function flight(m: Mason, x: number, y: number, z: number, w: number, n: 
   }
 }
 /** A blanket slung level by its corners: what catches you. Middle of its rim at (x,y,z); sags `belly`. Corner cords go to `to`. */
-export function net(m: Mason, x: number, y: number, z: number, w: number, d: number, belly: number, to: P[] = [], tint = k.hue.old) {
+export function net(m: Mason, x: number, y: number, z: number, w: number, d: number, belly: number, to: P[] = [], tint = k.hue.old, below = 'weave') {
   c.lie(m, x, z, w, d, 8, 8, (u, v) => y - belly * (1 - u * u) * (1 - v * v) - 0.25 * Math.abs(u * v), { tex: 'weave', tint, solid: 'cloth', cell: 2.5 });
-  c.lie(m, x, z, w, d, 8, 8, (u, v) => y - 0.05 - belly * (1 - u * u) * (1 - v * v) - 0.25 * Math.abs(u * v), { tex: 'weave', tint: c.shade(tint, 0.7), double: true, solid: false, cell: 4 });
+  c.lie(m, x, z, w, d, 8, 8, (u, v) => y - 0.05 - belly * (1 - u * u) * (1 - v * v) - 0.25 * Math.abs(u * v), { tex: below, tint: c.shade(tint, 0.7), double: true, solid: false, cell: 4 });
   const e: P[] = [[x - w / 2, y - 0.25, z - d / 2], [x + w / 2, y - 0.25, z - d / 2], [x + w / 2, y - 0.25, z + d / 2], [x - w / 2, y - 0.25, z + d / 2]];
   to.forEach((p, i) => k.cord(m, e[i % 4], p, { r: 0.09, tint: k.hue.cord }));
 }

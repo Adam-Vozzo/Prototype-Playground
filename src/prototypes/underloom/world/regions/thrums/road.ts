@@ -221,11 +221,11 @@ const shapes: Shapes = {
     for (const side of [-1, 1]) {
       const z = gate[2] + side * 1.94;
       m.box(39.6, gate[1], z, 0.78, 4.35, 0.72, tar);
-      for (const dy of [0.1, 3.55]) m.box(39.6, gate[1] + dy, z, 0.87, 0.28, 0.85, { ...oak, solid: false });
+      for (const dy of [0.1, 3.55]) m.box(39.57, gate[1] + dy, z, 0.83, 0.28, 0.85, { ...oak, solid: false });
       k.light(m, r, 39.22, gate[1] + 2.65, z, { kind: 'wall', yaw: -Math.PI / 2, reach: 7, power: 1.4 });
     }
     m.box(39.48, gate[1] + 3.94, gate[2], 0.9, 0.68, 5.6, { ...oak, solid: false });
-    m.box(39.46, gate[1] + 4.61, gate[2], 1.06, 0.21, 6.2, tar);
+    m.box(39.46, gate[1] + 4.61, gate[2], 0.98, 0.21, 6.2, tar);
     approach(m, r);
     // The toll-keeper's box: shut, swept, with its brass done.
     const hut: Coat = { ...boards, tint: 0xa79f80, cell: 2 };
@@ -309,8 +309,8 @@ const shapes: Shapes = {
         for (const z of [-0.81, 0.81]) c.tube(m, [[x, 1.32, z], [0, 2.06, 0]], 0.055, line);
       }
     });
-    net(m, 2, 1.6, 6.6, 26, 9.4, 1.2, [[-11, TOP - 0.4, 1], [15, TOP - 0.4, 1], [15, 2.6, 17], [-11, 2.6, 17]]);
-    net(m, -2, 1.6, -13.4, 24, 7.6, 1.2, [[-14, 2.6, -17.6], [10, 2.6, -17.6], [10, TOP - 0.4, -9], [-14, TOP - 0.4, -9]]);
+    net(m, 2, 1.6, 6.6, 26, 9.4, 1.2, [[-11, TOP - 0.4, 1], [15, TOP - 0.4, 1], [15, 2.6, 17], [-11, 2.6, 17]], undefined, 'rag');
+    net(m, -2, 1.6, -13.4, 24, 7.6, 1.2, [[-14, 2.6, -17.6], [10, 2.6, -17.6], [10, TOP - 0.4, -9], [-14, TOP - 0.4, -9]], undefined, 'rag');
     // Each net has a rolled, stitched rim. Even edge on, one can tell what catches a fall.
     for (const [x, z, w, d] of [[2, 6.6, 26, 9.4], [-2, -13.4, 24, 7.6]]) {
       for (const s of [-1, 1]) for (const along of [true, false]) {
@@ -368,7 +368,7 @@ const shapes: Shapes = {
     c.tube(m, dry, 0.04, c.deco({ tex: 'twist', tint: 0xd8d0b4 }), { n: 4 });
     for (const [i, tint] of [0xe8e2cc, 0xc05a48, 0xe8e2cc, 0x6f8fb0, 0xd9b45a].entries()) {
       const [a, b] = [dry[i + 1], dry[i + 2]].map((p): P => [c.mix(dry[i + 1][0], p[0], 0.8), p[1], c.mix(dry[i + 1][2], p[2], 0.8)]);
-      m.quad([a[0], a[1] - 1.5 - (i % 3) * 0.4, a[2] + 0.2], [b[0], b[1] - 1.5 - (i % 2) * 0.5, b[2] + 0.2], b, a, { tex: 'weave', tint, solid: false, double: true, cell: 1.4 });
+      m.quad([a[0], a[1] - 1.5 - (i % 3) * 0.4, a[2] + 0.2], [b[0], b[1] - 1.5 - (i % 2) * 0.5, b[2] + 0.2], b, a, { tex: 'rag', tint, solid: false, double: true, cell: 1.4 });
     }
     // A winch house on two sleepers let into the Post, carried at the far end by stays.
     m.box(-28, -0.5, 14.7, 7.38, 0.78, 0.48, tar);
