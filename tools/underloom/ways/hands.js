@@ -90,8 +90,8 @@ export const fling = (to, fall, { steep = 45, step = to, run = 0 } = {}) => asyn
   d.log.push(`  thrown from ${text(d)} after a fall of ${fall}`);
   return true;
 };
-/** Through the best china in a floor: stand on it at (x, y, z), jump, and come down on it with the Weight (whichever head is on). Open already, it is only a step. */
-export const smash = (x, y, z) => async (d) => {
+/** Through the best china in a floor: stand on it at (x, y, z), jump, and come down on it with the Weight (whichever head is on). Open already, it is only a step. `wet`: there is water under it. */
+export const smash = (x, y, z, wet = false) => async (d) => {
   const { p } = d,
     to = d.w.here.p(x, y, z),
     over = async (most, test) => {
@@ -110,10 +110,22 @@ export const smash = (x, y, z) => async (d) => {
     d.press('strike', false);
     d.press('crouch', false);
   }
-  return (await d.until(() => p.pos.y < to.y - 1.5, 3, 'the plate to give')) && d.until(() => p.grounded, 5, 'the floor under it');
+  return (await d.until(() => p.pos.y < to.y - 1.5, 3, 'the plate to give')) && d.until(() => (wet ? p.move === 'swim' : p.grounded), 5, wet ? 'the water under it' : 'the floor under it');
+};
+/** Out of the water by its edge: a stroke up with the button held, and forward, to (x, y, z) on dry ground. */
+export const ashore = (x, y, z) => async (d) => {
+  const to = d.w.here.p(x, y, z);
+  for (let i = 0; i < 150 && !(d.p.grounded && Math.abs(d.p.pos.y - to.y) < 0.5); i++) {
+    d.lean(to, 1, false);
+    d.press('jump', i % 40 > 8 && i % 40 < 26);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  return d.p.grounded || d.fail('still in the water');
 };
 /** Through the best china that stands on edge: up to (x, y, z) in front of it, and as many blows as it takes at (a, b, c) in its middle. Open already, nothing. */
-export const breaks = (from, to, id, most = 3) => async (d) => {
+export const breaks = (from, to, id, most = 6) => async (d) => {
   const open = () => (d.g.save.rooms[d.w.here.id]?.[id] ?? 0) >= 2;
   if (open()) return true;
   if (!(await d.go([from]))) return false;

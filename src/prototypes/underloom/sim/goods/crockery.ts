@@ -210,6 +210,10 @@ export interface Form {
   cap?: number;
   /** One can come at it from behind as well: painted on both sides. */
   both?: boolean;
+  /** It lies over a hole, and may be looked at from far below. */
+  lying?: boolean;
+  /** How much of its underside the edge of the hole leaves to be seen, 0 to 1: its border is painted inside that. */
+  framed?: number;
   /** What comes off at the first blow already: the pieces at these places. */
   sheds?: [a: number, q: number][];
 }
@@ -224,6 +228,7 @@ export function platter(w: number, h: number, stand: boolean, over?: (x: number,
     deep = stand ? 0.16 : 0.2;
   return {
     tex: 'china:face',
+    lying: !stand,
     thick: Math.min(0.11, 0.035 * Math.min(w, h)),
     rings: [0.24, 0.5, 0.77, 1],
     sectors: 16,
@@ -408,7 +413,8 @@ export function cut(f: Form, seed: number): Pieces {
   };
   const cell = (i: number, j: number) => (j < 0 || j >= J ? -2 : label[Math.floor((((i % I) + I) % I) / SUB)][Math.floor(j / SUB)]);
   const net = (g: T.Vector3[][], i: number, j: number) => g[((i % I) + I) % I][j];
-  const RAW = 0xf0dcc0;
+  const RAW = 0xf0dcc0,
+    inside = (v: number) => Math.min(0.995, Math.max(0.005, 0.5 + (v - 0.5) / (f.framed ?? 1)));
   interface Edge { a: T.Vector3; b: T.Vector3; na: T.Vector3; nb: T.Vector3; ia: T.Vector3; ib: T.Vector3; star: boolean; rim: boolean; tip: boolean }
   const edges: Edge[] = [];
   const parts: { i: number; j: number }[][] = Array.from({ length: count }, () => []);
@@ -448,7 +454,7 @@ export function cut(f: Form, seed: number): Pieces {
         },
         u = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
       face(o, n, u, 0xffffff);
-      face(b, n.map((x) => x.clone().negate()), f.both ? u : [CLEAN, CLEAN, CLEAN, CLEAN], f.both ? 0xffffff : 0xe6e0d6);
+      face(b, n.map((x) => x.clone().negate()), f.both ? (f.framed ? u.map((q): [number, number] => [inside(q[0]), inside(q[1])]) : u) : [CLEAN, CLEAN, CLEAN, CLEAN], f.both ? 0xffffff : 0xe6e0d6);
       // Raw where it is broken, and glazed round the edge it was made with.
       for (const [di, dj, p, q] of [[-1, 0, 0, 1], [1, 0, 3, 2], [0, -1, 0, 3], [0, 1, 1, 2]] as const) {
         const next = cell(i + di, j + dj);
@@ -542,12 +548,17 @@ export function cut(f: Form, seed: number): Pieces {
   let few = 0;
   const lip = new T.Color(0x1c100c),
     core = new T.Color(0xffb860),
+    dull = new T.Color(0x6a4428),
     side = new T.Vector3();
   for (const old of [true, false]) {
     for (const e of edges) {
       if (e.star !== old) continue;
-      const w = (old ? 0.05 : 0.03) * Math.min(1.25, f.mend * 3.4 || 1);
+      const thin = (old ? 0.05 : 0.03) * Math.min(1.25, f.mend * 3.4 || 1);
       for (const [p0, p1, s] of [[e.a, e.b, 1], [e.ia, e.ib, -1]] as const) {
+        // Under a lid one stands twenty metres down: there the old ones are broad and dark, and hardly any light gets out.
+        const under = s < 0 && !!f.lying,
+          w = thin * (under && old ? 1.15 : 1),
+          mid = under ? dull : core;
         // Behind the rim of a dish nobody looks, and from the side one would see them stick out.
         if (s < 0 && e.rim && f.tex === 'china:face' && !f.both) continue;
         const over = p1.clone().sub(p0).setLength(w * 0.45),
@@ -566,8 +577,8 @@ export function cut(f: Form, seed: number): Pieces {
         };
         strip(-w, -w * 0.4, lip, lip);
         strip(w * 0.4, w, lip, lip);
-        strip(-w * 0.4, 0, lip, core);
-        strip(0, w * 0.4, core, lip);
+        strip(-w * 0.4, 0, lip, mid);
+        strip(0, w * 0.4, mid, lip);
       }
     }
     if (old) few = cp.length / 3;
