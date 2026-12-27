@@ -220,9 +220,9 @@ const dryingloft: Shape = (m, r) => {
   for (const line of [
     [[16.9, 24, 8.1], [13.6, 24, 8.26], [5.63, TIP, 10.15]],
     [[1.3, TIP, 11.4], [3.44, TIP, 14.27], [7.02, TURN, 22.5], [1.4, 10, 22.25]],
-    [[16.9, 24, 12.3], [14.41, 24, 12.38], [14.19, 24, 11.47], [MX, TIP + 0.2, MZ - 0.36]],
+    [[16.9, 24, 12.27], [14.41, 24, 12.38], [14.19, 24, 11.47], [MX, TIP + 0.2, MZ - 0.36]],
     [[MX + 0.1, TIP - 0.2, MZ + 0.2], [9.95, TURN, 21.34], [10.16, TURN, 25]],
-    [[15.7, 3, 19.02], [12.6, 3, 19.02], [1.8, 9.75, 19.02]],
+    [[15.66, 3, 19.02], [12.6, 3, 19.02], [1.8, 9.75, 19.02]],
   ] as P[][]) guard(m, line, ash, { thick: 1.4, newel: 0.2 });
   // At the corner itself there is one line, and that is thin.
   guard(m, [[5.63, TIP, 10.15], [0.6, TIP, 5.4], [1.3, TIP, 11.4]], ash, { open: true, newel: 0.12 });
@@ -233,14 +233,15 @@ const dryingloft: Shape = (m, r) => {
   m.box(MX, 0.3, MZ, 1.5, 0.45, 1.5, { ...wall, foot: 0 }, 'b', slab);
   m.box(MX, 0.75, MZ, 0.86, TIP + 0.3, 0.86, timber, 'b');
   m.box(MX, TIP + 1.05, MZ, 1, 0.14, 1, ash);
-  const arm = (x: number, z: number, from: number, reach: number) => {
-    const y = TIP - 0.72;
+  const arm = (x: number, z: number, from: number, reach: number, down = 0) => {
+    // Each a hair lower than the last, or where they cross in the mast's head their tops are one plane.
+    const y = TIP - 0.72 - down;
     spar(m, [MX, y, MZ], [x, y, z], 0.5, 0.6, timber, '');
     spar(m, [MX, from, MZ], [mix(MX, x, reach), y - 0.1, mix(MZ, z, reach)], 0.46, 0.5, timber, '');
   };
   arm(0.95, 5.95, 11.4, 0.62);
-  arm(5.55, 9.75, 13.9, 0.85);
-  arm(3.15, 14.55, 13.9, 0.85);
+  arm(5.55, 9.75, 13.9, 0.85, 0.015);
+  arm(3.15, 14.55, 13.9, 0.85, 0.03);
   for (const [y, w] of [[0.9, 0.94], [11.1, 0.94], [13.4, 0.94], [TIP - 0.3, 0.94]]) m.box(MX, y, MZ, w, 0.16, w, band);
   // The two landings by the walls are bolted to posts of the mill, two and two, and those go all the way down as well.
   const held = (x: number, z: number, yaw: number, y: number, out: number) => m.at(x, 0, z, yaw, () => {
