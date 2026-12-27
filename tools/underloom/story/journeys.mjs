@@ -133,7 +133,7 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
       if (s.commissions[c.id] === 'done' && room === 'selvage.town' && rnd() < 0.7) ((s.commissions[c.id] = 'paid'), (s.flags[c.mends] = 1));
     }
     if (room === 'selvage.town' && rnd() < 0.5) for (const c of onBoard(make(s, room))) if (!s.commissions[c.id] && rnd() < 0.5) s.commissions[c.id] = 'open';
-    if (rnd() < 0.04) s.flags['been.sampler'] = (s.flags['been.sampler'] ?? 0) + 1;
+    if (room === 'creel.hoist' && rnd() < 0.5) s.doors['cr-hoist'] = s.flags['gate.goods'] = 1;
     if (room === 'drifts.walk' && s.events['#carder'] && rnd() < 0.5) s.flags['sixth.home'] = 1;
     if (rnd() < 0.06) moods[11 + Math.floor(rnd() * 9)][1](s, { body: {} });
     if (rnd() < 0.05) s.flags['neat.times'] = (s.flags['neat.times'] ?? 0) + 1;
