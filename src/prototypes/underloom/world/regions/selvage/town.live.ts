@@ -99,6 +99,7 @@ export const town: Live = async (r) => {
     spout = r.p(13.5, 9.35, -1.3),
     flues = r.marks('flue').map((f) => f.at),
     sill = r.p(GATE.x, 0, GATE.z),
+    behind = GATE.z - hinge(1)[2] + 0.4,
     up = new T.Vector3(0.1, 1, 0.05);
   swing(open);
 
@@ -110,7 +111,8 @@ export const town: Live = async (r) => {
 
     const p = game.player.pos,
       far = sill.z - p.z;
-    if (!lever.up && far > 0.3 && far < 13 && Math.abs(p.x - sill.x) < 5 && Math.abs(p.y - sill.y) < 3) {
+    // The leaves hang a good metre behind the sill: leaning on them from the street is not coming home.
+    if (!lever.up && far > behind && far < 13 && Math.abs(p.x - sill.x) < 5 && Math.abs(p.y - sill.y) < 3) {
       game.save.flags['gate.goods'] = 1;
       lever.up = true;
     }
