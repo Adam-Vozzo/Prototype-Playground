@@ -219,7 +219,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'cr-10': { at: [-32, -24, -89.7], face: 'e' },
     'cr-11': { at: [-32, -24, -67.7], face: 'w' },
     'cr-12': { at: [-35.7, -40, -52], face: 's' },
-    'cr-hoist': { at: [-24, -14, -43.7], face: 'e' },
+    'cr-hoist': { at: [-24, -12, -43.7], face: 'e' },
     'cr-13': { at: [50.3, 8, -82], face: 's' },
     'cr-14': { at: [96, -26, -75.7], face: 'w' },
     'cr-15': { at: [64, 34, -74.7], face: 'e' },

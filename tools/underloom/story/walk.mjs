@@ -55,7 +55,9 @@ export const moods = [
   ['struck them', (s, o, who) => (s.flags['hit.' + who] = (s.flags['forgave.' + who] ?? 0) + 1)],
   ...['bite', 'fall', 'burn', 'shock', 'cut', 'crush', 'drown', 'cold'].map((c) => ['died of ' + c, (s) => ((s.flags.deaths = (s.flags.deaths ?? 0) + 1), (s.flags['death.' + c] = 1), (s.story = { died: { cause: c, by: { bite: 'shuttlejaw', cut: 'shears', crush: 'fleece' }[c] ?? '', room: 'drifts.walk' } }))]),
   ['died a lot', (s) => ((s.flags.deaths = 9), (s.flags['death.fall'] = 4))],
-  ['been to the Sampler', (s) => ((s.flags['been.sampler'] = 2), (s.flags['gate.sampler'] = 1))],
+  ['come home by the hoist', (s) => ((s.doors['cr-hoist'] = 1), (s.flags['gate.goods'] = 1))],
+  ['over the fence', (s) => (s.flags['gate.goods'] = 1)],
+  ['an old gate', (s) => (s.flags['gate.sampler'] = 1)],
   ['read a great deal', (s) => { for (let i = 0; i < 22; i++) s.log['x' + i] = {}; }],
   ['many notions', (s) => Object.assign(s.notions, { felt: 1, button: 1, thimble: 1, bobbin: 1, wax: 1, chalk: 1 })],
   ['killed Nibs', (s) => (s.flags['killed.nib'] = 11)],
@@ -102,7 +104,7 @@ export function everything({ each, only, tries = 2, skips = [[], ['Harness', 'th
 /** Things the player might do between one place and the next. */
 const deeds = [
   (s) => { for (const k in s.commissions) if (s.commissions[k] === 'open' && rnd() < 0.7) s.commissions[k] = 'done'; },
-  (s) => { if (s.flags['pim.asked'] || rnd() < 0.3) s.flags['been.sampler'] = 1; },
+  (s) => { if (s.flags['pim.asked'] || rnd() < 0.3) s.flags['gate.goods'] = s.doors['cr-hoist'] = 1; },
   (s) => { if (s.commissions['sixth-fleece'] === 'done') s.flags['sixth.home'] = 1; },
   (s) => { if (s.commissions['proper-brown'] === 'done') s.flags['madder.done'] = 1; },
   (s) => Object.assign(s.flags, { nights: (s.flags.nights ?? 0) + 1 }),

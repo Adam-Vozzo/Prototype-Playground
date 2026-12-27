@@ -163,7 +163,7 @@ export function settle(c: Creature, about: Entity, view: number) {
     change = clamp(moved + (view - was) * 0.75, -0.5, 0.5) - moved;
   b.told.set(about.id, clamp(was + change, -1, 1));
   b.moved.set(about.id, moved + change);
-  // The Sampler and Selvage start afresh each time.
+  // Where nobody has ground of their own it starts afresh each time.
   if (about === game.player && c.society.grounds.size) game.save.flags[b.key] = Math.round(b.told.get(about.id)! * 100);
 }
 /** What a Tatter thinks of somebody. */

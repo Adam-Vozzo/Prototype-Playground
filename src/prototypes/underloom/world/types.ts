@@ -90,6 +90,8 @@ export interface DoorPlan {
   /** Opening, metres. Default 2.6 x 3. */
   wide?: number;
   high?: number;
+  /** Shutter, latch or seal: once it could be opened it stays up while the hero is this near, metres. Default 4.4. For openings that should feel like one. */
+  stays?: number;
   /**
    * The opening as a shape of its own, the same from both sides: from the left foot over the top to the right one as one walks from a to b, in half
    * widths (-1 to 1) and heights (0 to 1). Then there is no frame and no leaf, whatever `kind` says. Each room builds its half: hollow.ts, `mouth` and `half`.

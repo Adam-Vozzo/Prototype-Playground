@@ -4,6 +4,8 @@ import { fold } from './thrums.js';
 /** Down the Gully from the south door to where the bones are. */
 const down = [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2]],
   on = [[2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4]],
+  // Over the lip of the pocket to the other door.
+  lip = [[-3.5, 14.1, -1.6], [-2.9, 14, -5], [-2.9, 14, -8.8], [-4.8, 14, -11.8], [-8.8, 14, -12.2], [-12, 14, -9.6]],
   // One sheet across the end: up beside it with the ladder, or on the breath with a bell.
   over = [[0.6, 0, -25], [3.9, 0, -29.2], fold([2.85, -29.4], [4.95, -29.4], 9.4, [5.4, -29.4]), [7.2, 0, -27, 'drop'], 'mo-16'],
   back = [[12, 0, -25], [7.2, 0, -29.2], fold([8.45, -29.4], [5.85, -29.4], 9.4, [5.4, -29.4]), [1, 0, -26, 'drop'], ...[...on].reverse()];
@@ -163,8 +165,8 @@ export default {
   'moth.market': { '>mo-pin-market': [[-6.4, 6.2, 9.4], [-11.2, 4, 7], [-10.8, 2.2, 3.4], [-6.6, 0.4, 0.4], [-2.6, 0, -2.6], swaps([['mushroom', 'Thumb', 0.3], ['oil', 'Selvedge Jack', 0.12], ['spark', 'The Weigher', -0.4]]), [6.2, 0, -7.2]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
-    'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],
+    'mo-11>mo-16': [...[...lip].reverse(), [-4.6, 14.4, 2], ...on, ...over],
     'mo-16>mo-10': [...back, ...[...down].reverse(), 'mo-10'],
-    'mo-16>mo-11': [...back, [-4.6, 14.4, 2], [-8.4, 14, -4.6], 'mo-11'],
+    'mo-16>mo-11': [...back, [-4.6, 14.4, 2], ...lip, 'mo-11'],
   },
 };
