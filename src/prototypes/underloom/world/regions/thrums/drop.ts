@@ -129,10 +129,18 @@ function wound(m: Mason, r: ShapeKit) {
         }
       }
     }
-  // To touch, the corners are round as well; the flat of it is the wall behind.
+  // To touch, the corners are round as well, and along the flats one is stopped by the turns, which stand out from the wall behind.
   for (let i = 1; i < line.length; i++) {
     const [p, q] = [line[i - 1], line[i]];
-    if (Math.abs(p.nx * p.nz) + Math.abs(q.nx * q.nz) > 0.001) m.quad(on(p, 0.02, 0), on(q, 0.02, 0), on(q, 0.02, 87), on(p, 0.02, 87), { ...flat(0x1c4c40, 0.4), solid: 'cloth' });
+    if (Math.abs(p.nx * p.nz) + Math.abs(q.nx * q.nz) > 0.001) {
+      m.quad(on(p, 0.02, 0), on(q, 0.02, 0), on(q, 0.02, 87), on(p, 0.02, 87), { ...flat(0x1c4c40, 0.4), solid: 'cloth' });
+      continue;
+    }
+    let parts: [number, number][] = [[0, 87]];
+    for (const [lo, hi] of open[i - 1]) parts = parts.flatMap(([a, b]): [number, number][] => (lo >= b || hi <= a ? [[a, b]] : [[a, Math.min(b, lo)], [Math.max(a, hi), b]]));
+    const [a, b] = [on(p, 0.15, 0), on(q, 0.15, 0)];
+    for (const [lo, hi] of parts)
+      if (hi - lo > 0.3) m.at((a[0] + b[0]) / 2, lo, (a[2] + b[2]) / 2, Math.atan2(a[2] - b[2], b[0] - a[0]), () => m.clip(0, 0, 0, Math.hypot(b[0] - a[0], b[2] - a[2]), hi - lo, 0.1, 'cloth'));
   }
   // Every dozen metres a pale one: whoever did this was counting.
   for (const y of [10.6, 22.8, 34.4, 57.4, 69.2, 81])
@@ -209,6 +217,7 @@ function string(m: Mason, r: ShapeKit) {
   // The last one stands on the bottom, in the water to its waist.
   c.turned(m, X, 0.02, Z, [[0, 0.3], [0.1, 0.42], [0.72, 0.46], [0.94, 0.24]], 8, { tex: 'plain', tint: 0xffe4a4, glow: 1.2, solid: false }, { caps: false });
   c.turned(m, X, 0.92, Z, [[0, 0.72], [0.12, 0.62], [0.42, 0.16], [0.6, 0.08]], 8, { tex: 'plain', tint: 0x2c4c44, solid: false, cell: 99, glow: 0.1 }, { caps: 'bottom' });
+  m.clip(X, 0, Z, 1.15, 1.52, 1.15, 'glass');
   m.lamp(X, 1.4, Z, 0xffd890, 13, 4);
   r.halo(X, 0.6, Z, 0xffe09c, 8, 0.7, 0.12);
 }
