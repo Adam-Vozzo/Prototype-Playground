@@ -111,7 +111,7 @@ const creel: RegionPlan = {
     },
   },
   doors: [
-    { id: 'cr-belt', a: 'drifts.belt', b: 'beltfoot', kind: 'lift', needs: '#carder', looks: 'The roving belt, once the wind is off it.' },
+    { id: 'cr-belt', a: 'drifts.belt', b: 'beltfoot', kind: 'lift', needs: '#carder|tacking', looks: 'A covered wool carrier. The catch takes a pin while the wind is up.' },
     { id: 'cr-thrums', a: 'thrums.gallery', b: 'lowracks', kind: 'shutter', needs: 'catch|ladder' },
     { id: 'cr-waiter', a: 'selvage.undercroft', b: 'lowracks', kind: 'lift', looks: 'A bobbin hoist, still weighted for bobbins. You weigh about one.' },
     { id: 'cr-behind', a: 'selvage.mooring', b: 'run', kind: 'drop', needs: 'bell', orBySkill: 'running', looks: 'A window in the slates beside the still heddle, with its handle on this side. A long way down under the glass something saffron goes past, climbing. There is warm air coming up with it.' },

@@ -224,7 +224,22 @@ export default {
   },
   // The columns are lagged with cork.
   // Along the loft to the stair and not over its rail, and round the end of what lies on the floor.
-  'drifts.fold': { '>wray': [[8.8, 6, 8.6], [10.1, 6, 7.6], [10.1, 0.1, -1.4], [8.4, 0, -1.6], [7.3, 0, -0.4], [7.2, 0, 1.2], [6.2, 0, 1.6], [5.2, 0, 0.6], (d) => d.find([d.w.here.p(3.8, 0, -4.7), d.w.here.p(2.6, 0, -3.2)], 'Wray')] },
+  'drifts.belt': {
+    // The slide comes out beside the head of the stationary belt.
+    'dr-eye>cr-belt': [[-22.52, 18.5, 10.53], [-22.56, 14, 4.67], [-24.2, 14, 3.88], [-25, 14, 1], [-21, 13.6, 0.3], [-5, 9, 0.35], [3, 6.85, 0.3], [18, 2.6, 0.3], (d) => d.walk('cr-belt', 'walk'), 'cr-belt'],
+  },
+  'drifts.fold': {
+    // Through the back of the teasel, onto the pine chest, one pin in the hanging sack.
+    'wray>dr-eye': [
+      [4.48, 0, -5.65], [5.9, 0, -7.85], [7.55, 0, -9.6], [8.84, 0, -9.62], [10.22, 1.34, -7.94, 'jump'],
+      (d) => {
+        const r = d.w.here;
+        return pinned(d, r.p(10.22, 1.34, -7.94), [[r.p(10.34, 3, -9.6), r.p(9.98, 4.5, -10.77)]]);
+      },
+      [9.4, 4.5, -10.95], 'dr-eye',
+    ],
+    '>wray': [[8.8, 6, 8.6], [10.1, 6, 7.6], [10.1, 0.1, -1.4], [8.4, 0, -1.6], [7.3, 0, -0.4], [7.2, 0, 1.2], [6.2, 0, 1.6], [5.2, 0, 0.6], (d) => d.find([d.w.here.p(3.8, 0, -4.7), d.w.here.p(2.6, 0, -3.2)], 'Wray')],
+  },
   'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 4.8, 12.2, 'drop'], [-0.1, 2.9, 12.2, 'drop'], [1.6, 0, 13.6, 'drop'], rest('dr-9'), 'dr-9'] },
   'drifts.pickerhall': {
     // With the line, straight up to it. Without, up the cork and round by what is left of the floor.

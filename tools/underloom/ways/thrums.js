@@ -164,6 +164,7 @@ export default {
     'th-hatch>th-6': [...hatch, ...up1],
     'th-8>th-9': [...up1, ...up2],
     'th-hatch>th-9': [...hatch, ...up1, ...up2],
+    'th-9>th-7': up3,
     'th-hatch>th-7': [...hatch, ...up1, ...up2, ...up3],
     // Two storeys up.
     ...Object.fromEntries(
