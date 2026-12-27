@@ -772,7 +772,6 @@ function mouths(m: Mason, r: ShapeKit) {
   lamp('th-10', -3.4, 1.7, 0xffcf5a, 2.6);
 }
 
-/** The red cloth: it hangs from the top door to the last bend of the road, in two folds a hand can go up between. The one loud thing. */
 /**
  * Cloth as a mill sends it out: wound on a board, tied round with tape, and stood on end in a shoe. Pulled in where the tapes are, slack between them; the last turn
  * hangs open down one side, and at the foot the turns have slipped past each other. x along the wall, `deep` out from it; as wide as a wall that one kicks off from.
@@ -789,9 +788,17 @@ function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: n
     tape: Coat = { tex: 'roving', tint: 0xc4a88c, solid: false, cell: 1.2 };
   m.clip(x, y0, deep / 2 + 0.1, 0.9, y1 - y0, deep + 0.2, 'cloth');
   // The board, its shoe, and three turns that have slipped.
-  m.box(x, y0, deep / 2, 0.26, y1 - y0 + 0.3, deep - 0.5, { ...timber, solid: false, tint: 0xb08a68 });
+  m.box(x, y0, deep / 2, 0.26, y1 - y0 + (side > 0 ? 0.045 : 0.3), deep - 0.5, { ...timber, solid: false, tint: 0xb08a68 });
   m.box(x, y0, deep / 2 + 0.1, 1.04, 0.26, deep + 0.5, { ...timber, solid: false, tint: 0x6e5248 }, 'b');
   for (const [i, w] of [0.24, 0.33, 0.4].entries()) wrap(y0 + 0.26 + i * 0.13, 0.5, w, deep - 0.45 + i * 0.16, w, deep - 0.45 + i * 0.16, cloth(0.5 + i * 0.1));
+  // Looking down on the cut end, the layers wind tighter towards the board.
+  let rim = out(0.4, deep - 0.08, y1);
+  for (const [w, shade] of [[0.35, 1.25], [0.31, 0.72], [0.22, 1.1], [0.18, 0.66], [0.12, 1.05]]) {
+    const inner = out(w, deep - 0.48 + w, y1);
+    for (let i = 1; i < rim.length; i++) m.quad(rim[i - 1], rim[i], inner[i], inner[i - 1], cloth(shade));
+    rim = inner;
+  }
+  for (let i = 0; i < 3; i++) m.quad(rim[i], rim[i + 1], rim[6 - i], rim[7 - i], cloth(0.8));
   const ties = [y0 + 0.66];
   while (y1 - ties.at(-1)! > 6.4) ties.push(ties.at(-1)! + 3.6 + c0() * 1.9);
   ties.push(y1);
@@ -817,12 +824,38 @@ function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: n
   }
 }
 
+/** The red cloth: it hangs from the top door to the last bend of the road. */
 function red(m: Mason, r: ShapeKit) {
   onWall(r, m, 'e', () => {
     // Two whole bolts of it, stood on end against the wall when there was still somebody to order it, and never cut.
     for (const [s, y1] of [[-1, 74], [1, 76.6]]) bolt(m, -1.4 + s * 1.95, 42, y1, 3, RED);
-    const dye = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(RED, k0), solid: false, cell: 5, glow: 0.12 });
-    m.quad([-3.2, 74, 0.95], [0.4, 74, 0.95], [0.4, 76.9, 0.95], [-3.2, 76.9, 0.95], { ...dye(0.8), glow: 0.34 });
+    // The last plank reaches the short bolt. Its bearers land on the last
+    // peg of the Gallery deck and tuck under the plank, clear of the jump.
+    const end = r.doors['th-10'].at[2] + 3,
+      width = -3.8 - end;
+    for (const z of [1.1, 2.9]) {
+      m.box(end + (width - 0.9) / 2, 73.24, z, width + 0.9, 0.26, 0.24, { ...timber, solid: false }, 't');
+      m.box(end + width / 2, 73.5, z, width, 0.36, 0.24, { ...timber, solid: false }, 'bt');
+    }
+    m.box(end + width / 2, 73.86, 1.98, width, 0.14, 2.88, { ...pale, tint: 0xd2a878 });
+    // The top breadth hangs from the rail in shallow folds.
+    m.box(-1.4, 74, 0.53, 6.4, 2.9, 0.86, { ...timber, tint: 0x926a50, solid: false }, 'btn');
+    const dye: Coat = { tex: 'roving', tint: c.shade(RED, 0.8), solid: false, cell: 4, glow: 0.23 };
+    for (let i = 0; i < 10; i++) {
+      const fold = (j: number, y: number): P => [-3 + j * 0.32, y, 1.13 + 0.09 * Math.sin(j * 2.2)];
+      m.quad(fold(i, 74), fold(i + 1, 74), fold(i + 1, 76.9), fold(i, 76.9), dye);
+    }
+    // One last loose turn, draped over the near shoulder of the tall bolt.
+    // The pale selvedge falls just short of its highest tape.
+    const flap = (u: number, t: number): P => {
+      const bow = Math.sin(Math.PI * t);
+      return [0.23 + 0.54 * u - t * 0.17 - bow * 0.09, 76.6 - t * (1.68 - u * 0.65), 3.04 + 0.15 * Math.sin(Math.PI * u) + 0.39 * t + 0.17 * bow];
+    };
+    for (let i = 0; i < 6; i++) {
+      const u = i / 6, v = (i + 1) / 6;
+      for (const [a, b] of [[0, 0.4], [0.4, 0.84], [0.84, 0.9], [0.9, 1]])
+        m.quad(flap(u, b), flap(v, b), flap(v, a), flap(u, a), { ...dye, double: true, tint: a === 0.84 ? 0xe9bd8c : c.shade(RED, 1.24 - i * 0.05) });
+    }
     // Between the two it hangs from a sleeper as high as the top landing. After `#caught` a stitch has run in it, from the drift at its foot to there.
     m.box(-1.4, 73.6, 0.7, 3.1, 0.4, 1.4, { ...timber, tint: 0x7a5a50 });
     runCloth(m, r, -1.4, 42.02, 1.36, { x0: -2.95, x1: 0.15, top: 74, w: 1.5, ran: r.flag('#caught'), tint: (y) => c.shade(RED, 0.72 + ((y - 42) / 32) * 0.2), glow: 0.32, deep: 0.66, out: (x) => 0.05 * Math.sin(x * 5) });
@@ -830,11 +863,12 @@ function red(m: Mason, r: ShapeKit) {
     m.box(-1.4, 76.9, 0.9, 6.4, 0.6, 1.8, { ...timber, solid: false, tint: 0x7a5a50 });
   });
   // Over the edge of the road down there it goes on, a tongue of it as long as a house.
-  const tongue: P[] = [[19.8, 42.05, -1.4], [17.4, 42.06, -1.4], [16.3, 42.03, -1.4], [16.05, 41.4, -1.4], ...Array.from({ length: 7 }, (_, i): P => [16 + Math.sin(i) * 0.12, 39.6 - i * 1.6, -1.4 + Math.sin(i * 0.6) * 0.12])];
+  const tongue: P[] = [[22.16, 42.05, -1.4], [19.8, 42.05, -1.4], [17.4, 42.06, -1.4], [16.3, 42.03, -1.4], [16.05, 41.4, -1.4], ...Array.from({ length: 7 }, (_, i): P => [16 + Math.sin(i) * 0.12, 39.6 - i * 1.6, -1.4 + Math.sin(i * 0.6) * 0.12])];
   for (let i = 1; i < tongue.length; i++) {
     const [a, b] = [tongue[i - 1], tongue[i]],
-      W = 1.7;
-    m.quad([a[0], a[1], a[2] - W], [b[0], b[1], b[2] - W], [b[0], b[1], b[2] + W], [a[0], a[1], a[2] + W], { tex: 'roving', tint: c.shade(RED, i % 2 ? 1 : 0.95), glow: 0.16, double: true, solid: false, cell: 99 });
+      w = i <= 2 ? 1.42 : 1.7,
+      v = i === 1 ? 1.42 : 1.7;
+    m.quad([a[0], a[1], a[2] - w], [b[0], b[1], b[2] - v], [b[0], b[1], b[2] + v], [a[0], a[1], a[2] + w], { tex: 'roving', tint: c.shade(RED, i % 2 ? 1 : 0.95), glow: 0.16, double: true, solid: false, cell: 99 });
   }
 }
 
