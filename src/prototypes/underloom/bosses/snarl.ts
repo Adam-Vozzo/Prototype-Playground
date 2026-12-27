@@ -384,7 +384,9 @@ async function make(f: Fight): Promise<Body> {
     },
     warns(id) {
       from.copy(f.at);
-      if (id === 'slap' || id === 'fish') arm = id === 'slap' && arm === 0 && f.rand() < 0.6 ? 1 : f.rand() < 0.5 ? 0 : 1;
+      if (id === 'fish') arm = f.rand() < 0.5 ? 0 : 1;
+      // The one they are standing at, so that it goes up out from under their stick. The other would go up where nobody is looking.
+      if (id === 'slap') arm = arms[0].rope.P[9].distanceTo(f.hero.pos) < arms[1].rope.P[9].distanceTo(f.hero.pos) ? 0 : 1;
       if (id === 'sweep') arm = 0;
       if (id === 'drop' || id === 'swing') game.sound.play('snap', v.copy(f.at).setY(f.floor + high), { gain: 0.5, pitch: 0.6 });
       if (id === 'swing') {
@@ -666,6 +668,9 @@ async function make(f: Fight): Promise<Body> {
         if (v.distanceTo(H) < 0.4) H.copy(v).addScaledVector(w, 0.4);
         under.set(v, mix(1.2, 1.9, p), blow ? 1 : mix(0.15, 0.9, k), H, on > 0.01 && straight > 0.4 ? bend : undefined);
       } else if (id === 'drop' && (stage === 'warn' || stage === 'blow')) under.set(v.set(f.at.x, f.floor, f.at.z), mix(1.2, 2.15, p), stage === 'blow' ? 1 : mix(0.15, 0.9, k));
+      // Near to it one sees neither the arm over its head nor the gate opening on both sides: the floor says it, in the words of what comes later.
+      else if (id === 'slap' && (stage === 'warn' || stage === 'blow')) dirs(f.way), under.set(at(v, 1.9, 0, 0), mix(0.5, 0.9, p), stage === 'blow' ? 1 : mix(0.1, 0.8, k), at(w, 5.4, 0, 0));
+      else if (id === 'clap' && (stage === 'warn' || stage === 'blow')) under.set(v.copy(f.aim).setY(f.floor), mix(1.7, 1.2, p), stage === 'blow' ? 1 : mix(0.1, 0.8, k));
       else under.hide();
       // What it will land on.
       if (swings) shade.hide();
