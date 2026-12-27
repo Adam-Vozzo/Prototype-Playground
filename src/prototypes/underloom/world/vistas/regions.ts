@@ -697,8 +697,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
   for (const whole of R.all) {
     // The Low Racks have rafters, and from inside one sees the afternoon through them. From above they have the roof those carry.
     if (whole.id === 'creel.lowracks') lid(b, R, whole, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24);
-    // Washing Day dries under the sky, and from in there it has it. From the Mooring one looks down on it, and saw a frame with nothing on.
-    if (whole.id === 'creel.washing') lid(b, R, whole, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24, 0.8, of('creel.washing+'));
+    // Washing Day and the High Racks have the sky, and from in there they keep it. From the Mooring one looks down on it, and saw a frame with nothing on.
+    if (whole.id === 'creel.washing' || whole.id === 'creel.highracks') lid(b, R, whole, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24, 0.8, of(whole.id + '+'));
     if (whole.open || own.has(whole.id) || !stuff[whole.r.region.id]) continue;
     // Oakum's cellar is the after cabin of a boat: no broader than she is there, and no higher than the house before it. As a whole box it stood behind the town like a barn in the sky.
     const aft = whole.id === 'selvage.cellar',

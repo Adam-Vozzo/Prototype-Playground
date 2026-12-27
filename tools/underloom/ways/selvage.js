@@ -112,7 +112,7 @@ const up = (point, what) => (d) => d.find([at(d, ...point)], what);
 const toHut = [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1)];
 /** From the gate straight along the gangway, on to the big landing. */
 const planks = (d) => (d.at.x > 9 && d.at.z > 9 && d.at.y < 5 ? [[10, 0, 11.6], [8, 0, 7.2]] : []);
-/** The window in the slates: open it from the landing's edge, and step in over its sill. */
+/** The window in the slates: open it over the breast on the landing's edge, and then over that, over the coaming, and in. */
 const window = [
   [-4.7, 0, 8.4],
   async (d) => {
@@ -121,7 +121,15 @@ const window = [
     d.press('use');
     await d.wait(0.1);
     d.press('use', false);
-    return await d.wait(2), true;
+    await d.wait(2);
+    const to = at(d, -8, 0, 10);
+    for (let t = 0; t < 8 && d.w.here.id === 'selvage.mooring' && d.at.y > -2; t += 1 / 30) {
+      d.lean(to, 1, false);
+      d.press('jump', d.p.grounded ? Math.round(t * 30) % 4 > 0 : d.p.vel.y > 0);
+      await d.frame();
+    }
+    d.press('jump', false);
+    return d.still(), true;
   },
   'cr-behind',
 ];
