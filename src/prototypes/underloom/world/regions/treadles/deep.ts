@@ -361,6 +361,9 @@ const shapes: Shapes = {
     deck(m, -31.4, -11.4, -10, 8, 5.4, 2.7, stone, 'wnb');
     deck(m, -31.4, -11.4, -15, 8, 8, 2.6, stone, 'wnb');
     for (const x of [-2, -10, -15]) m.box(x + 1.2, x === -2 ? 0 : x === -10 ? 2.7 : 5.4, -2, 2.4, 1.3, 5, stone, 'bw');
+    const beamIron = deco({ ...iron, solid: false, cell: 4, tint: 0xb3b6a6, glow: 0.15 }),
+      brass = deco({ tex: 'plateiron', tint: 0xffda86, glow: 0.44 }),
+      jamb = deco({ ...stone, solid: false, cell: 4, tint: 0xbbc8be });
     // Four piers to stand behind, by turns to the left and right.
     const lee: P[] = [[9, 0, -4], [2.5, 0, 4], [-6.6, 2.7, -5], [-12.6, 5.4, 3.4]];
     for (const [x, h, z] of lee) m.box(x, h, z, 1.6, 15 - h, 3.4, { ...stone, tint: 0xb0c0b4 }, 'bt');
@@ -373,6 +376,7 @@ const shapes: Shapes = {
       },
       wound = (x: number, y: number, z: number, R: number) => {
         const rim = deco({ ...iron, tint: 0xffe6b0, glow: 0.5, cell: 99 });
+        c.tilted(m, x, y, z, 0, 0, -W, () => turned(m, 0, -0.36, 0, [[0, 0.38], [0.12, 0.38], [0.2, 0.22], [0.56, 0.22], [0.63, 0.13]], 8, brass));
         tube(m, Array.from({ length: 13 }, (_, i): P => [x, y + Math.cos((i / 12) * tau) * R, z + Math.sin((i / 12) * tau) * R]), 0.11, rim, { n: 5, caps: false });
         for (let i = 0; i < 3; i++) m.bar([x, y + Math.cos((i / 3) * Math.PI) * R, z + Math.sin((i / 3) * Math.PI) * R], [x, y - Math.cos((i / 3) * Math.PI) * R, z - Math.sin((i / 3) * Math.PI) * R], 0.07, rim, 4);
       };
@@ -391,26 +395,41 @@ const shapes: Shapes = {
         over = -s * 0.9;
       // The further off, the more it has to shine to be the same orange from there.
       m.at(x, top, over, W, () => leaf(6.2, 3.4, 0.08 + i * 0.16));
-      beam(m, [x, 15.2, s * 2.2], [x, 15.2, -s * 9.6], 0.6, 0.6, { ...iron, cell: 4 });
+      // Seat the headstock on the actual pier and in a shoe in the curve of the vault.
+      beam(m, [x, 15.2, a - s * 2.5], [x, 15.2, -s * 10.6], 0.6, 0.6, { ...iron, cell: 4 });
+      m.box(x, 14.42, -s * 10.72, 1.24, 1.1, 1.58, jamb);
+      m.box(x, 14.84, z, 1.88, 0.52, 3.76, jamb);
+      // Guide for the moving edge. The third pier stands further out than its neighbours.
+      const foot = over + s * 3.1;
+      m.box(x, top - 0.18, foot + s * 0.12, 0.52, 14.9 - top, 0.26, beamIron);
+      for (const height of [top + 0.16, top + 3]) beam(m, [x, height, z], [x, height, foot], 0.36, 0.25, beamIron);
       for (const e of [-2.6, 2.6]) m.box(x, top + 3.4, over + e, 0.2, 15 - top - 3.4, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
       // A lamp to each, low and in front of it, so that it is the gate one sees and not the lamp.
       m.lamp(x + 2.4, top - 0.6, over, 0xffb070, 8, 3.4 + i * 0.5);
       m.lamp(x + 2.4, up + 0.4, mid, 0xffb070, 8, 2.8);
-      wound(x + 1, 13.2, z, 1.25);
+      wound(x + 1.12, i === 3 ? 13.85 : 13.2, z, i === 3 ? 1.03 : 1.25);
       // Its number, to whoever swims up against it.
-      m.at(x + 0.83, h + 6.6, z, W, () => b.numerals(m, 0, 0, 0, 0, i + 1, 1.7, 0xf6ecd0));
+      m.at(x + 0.83, Math.min(h + 6.6, 11.04), z, W, () => b.numerals(m, 0, 0, 0, 0, i + 1, 1.7, 0xf6ecd0));
       // Caught on it: boards, a door, a wheel, half a fence.
       const w0 = x - 0.9;
+      // The water has driven the boards against two bent uprights of the same fence.
+      for (const j of [-1.24, 1.1]) beam(m, [w0 - 0.52, h - 0.02, z + j], [w0 - 0.32, h + 3.8, z + j + 0.14], 0.32, 0.44, deco({ ...oak, solid: false, cell: 99 }));
       for (let n = 0; n < 5; n++) beam(m, [w0 - 0.2 - (n % 3) * 0.3, h + 0.2 + n * 0.75, z - 2.3 + (n % 2) * 0.5], [w0 - (n % 2) * 0.4, h + 0.9 + n * 0.9 - (n % 3) * 0.5, z + 1.9 + (n % 3) * 0.4], 0.34, 0.1, deco({ ...oak, tint: [0xd0c8a8, 0xa89c80, 0xc88a68][n % 3], cell: 99 }));
       if (i % 2) tube(m, Array.from({ length: 11 }, (_, n): P => [w0 - 0.5 + Math.sin((n / 10) * tau) * 0.3, h + 1.6 + Math.cos((n / 10) * tau) * 1.1, z + Math.sin((n / 10) * tau) * 1.1]), 0.1, deco({ ...oak, cell: 99 }), { n: 4, caps: false });
       else c.tilted(m, w0 - 0.6, h + 0.3, z - 0.4, W, 0.2, 0.3, () => m.box(0, 0, 0, 1.5, 2.8, 0.12, deco({ ...oak, tint: 0x6c9c94, cell: 99 })));
     });
     // Where it comes from: a grating, with something small stuck in the middle of it.
-    for (let i = 0; i < 7; i++) m.bar([-31, 7.9, -9 + i * 2.6], [-31, 17, -9 + i * 2.6], 0.14, iron, 5);
+    // Close enough set that one could not mistake the intake for a way through.
+    m.box(-31.32, 8, -1.2, 0.21, 8.95, 16.3, deco({ tex: 'plateiron', uv: 3, tint: 0x385854, glow: 0.18 }), 'wnstb');
+    for (let i = 1; i < 24; i++) if (i % 4) m.bar([-31.1, 8, -9 + i * 0.65], [-31.1, 16.65, -9 + i * 0.65], 0.065, beamIron, 4);
+    for (let i = 0; i < 7; i++) m.bar([-31, 7.9, -9 + i * 2.6], [-31, 16.65, -9 + i * 2.6], 0.14, iron, 5);
+    for (const h of [8.27, 11.1, 14.18, 16.62]) m.box(-31, h - 0.16, -1.2, 0.46, 0.32, 16.08, beamIron);
+    for (const z of [-9.46, 7.06]) m.box(-31.05, 8, z, 0.79, 8.96, 0.74, jamb);
+    m.box(-31.04, 16.6, -1.2, 0.8, 0.52, 17.7, jamb);
     r.mark('tr-notion-lead', -28.4, 8.1, -2);
     light(m, r, 28, 0, 5, 4, { reach: 16, power: 2.4 });
     // Lanterns in a row along the vault, that lean the way the water goes.
-    for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11], [x + 3, h, 8.4], 6, { sag: 1.2, lamps: 2 });
+    for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11.49], [x + 3, h, 11.5], 6, { sag: 1.2, lamps: 2 });
     light(m, r, 17.6, 0, -9.6, 3.6, { reach: 13, power: 2 });
     light(m, r, 2.6, 0, 7, 4, { reach: 14, power: 2 });
     light(m, r, -22.4, 8, -9.8, 3.4, { reach: 14, power: 2.4 });
@@ -418,19 +437,47 @@ const shapes: Shapes = {
     bubbles(m, r, 24, 0, -4, 9);
     bubbles(m, r, -5, 2.7, -5.4, 8);
     bubbles(m, r, -21, 8, 5, 7);
-    // There was a fifth. It lies where it fell, against the wall; and everything that grows here points the way it runs.
-    c.tilted(m, 24.4, 0.16, 8.4, Math.PI, 0.5, 0, () => leaf(7, 4.4));
-    wound(21, 1.3, 9.6, 1.25);
+    // One corner of the fallen fifth gate jammed under the axle. The broken fence props its back.
+    c.tilted(m, 21.9, -0.08, 6.34, -0.52, 0.72, 0, () => {
+      leaf(8.3, 4.6);
+      for (let i = 0; i < 4; i++) {
+        const x = -3.5 + i * 1.8, z = 1.35 + 0.24 * i;
+        beam(m, [x, 0.88 * z, z], [x + 0.61, 2.1 + i * 0.27, 0.22], 0.58, 0.28, deco({ ...oak, cell: 99, solid: false }));
+      }
+    });
+    m.at(18.52, 0, 3.4, 0.49, () => wound(0, 1.15, 0, 1.28));
     for (const [x, h, z] of lee) k.weeds(m, [x + 0.86, h + 6, z - 1.6], [x + 0.86, h + 6, z + 1.6], 4);
-    guide(m, [[29.6, 0.9, 2.6], [17, 0.9, -8.4], [4.6, 0.9, -6.6], [-0.4, 3.6, 5.8], [-8.4, 6.3, -7.6], [-17, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
+    // The tall outlet on the last step and the low one in the current use the same worn stone.
+    const [exit, high] = r.doors['tr-11'].at;
+    for (const side of [-1, 1]) {
+      const post = exit + side * 1.86;
+      m.box(post, high, -11.18, 0.82, 3.73, 0.64, jamb, 'bn');
+      m.box(post, high + 3.02, -11.12, 1.02, 0.32, 0.78, brass);
+    }
+    m.box(exit, high + 3.37, -11.12, 4.76, 0.71, 0.94, jamb, 'n');
+    m.box(exit, high + 3.44, -10.64, 1.06, 0.45, 0.18, beamIron);
+    m.box(exit, high + 3.5, -10.54, 0.91, 0.29, 0.08, deco({ tint: 0xffe6a0, glow: 1 }));
+    m.lamp(exit, high + 2.75, -10.2, 0xffd58c, 8, 2.2);
+    // At the split, follow the corks upstream or let go and take the drain.
+    const hole = r.doors['tr-10'].at[0];
+    for (const sign of [-1, 1]) {
+      const x = hole + sign * 1.82;
+      m.box(x, 0, -11.32, 0.9, 3.52, 0.84, jamb, 'bn');
+      m.box(x, 0.89, -10.83, 0.56, 0.35, 0.5, beamIron);
+      m.box(x, 0.1, -10.86, 0.24, 3.22, 0.16, brass);
+    }
+    m.box(hole, 3.12, -11.23, 4.96, 0.66, 1.15, jamb, 'n');
+    m.box(hole, 3.22, -10.64, 4.32, 0.23, 0.12, brass);
+    guide(m, [[29.6, 0.9, 2.6], [17.3, 0.9, -6.8], [hole + 1.82, 1.09, -10.81]]);
+    guide(m, [[hole - 1.82, 1.09, -10.81], [11.28, 0.9, -6.72], [4.6, 0.9, -6.6], [-0.4, 0.9, 5.8], [-3, 3.6, 5.8], [-8.4, 3.6, -7.6], [-11.3, 6.3, -6.9], [-14.2, 6.3, 5.6], [-15.3, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
     lee.forEach(([x, h, z], i) => r.mark('eel', x + 3 + (i % 2), h + 4 + i, -z * 0.5, -W));
     // It runs west to east, turns at the drain, and leaves by it. East of that nothing moves.
     const [a, e] = [-r.w / 2, r.w / 2],
       n = -r.d / 2,
       t = r.d / 2,
-      hole = r.doors['tr-10'].at[0],
-      // It runs, so it is clear.
-      clear_ = { color: 0x1c5450, clear: 0.6 };
+      // Four directions of flow under a single unbroken surface.
+      clear_ = { color: 0x1c5450, clear: 0.6, sheet: false };
+    r.water(0, y, 0, r.w, r.d, 0.1, clear_.color, { shallow: true, murk: 0.35, mirror: 0x2e5a52, flow: [S * 0.05, 0] });
     flood(m, r, y, { ...clear_, box: [a, 0, n, hole - 3, y, t], way: [S, 0, 0] });
     flood(m, r, y, { ...clear_, box: [hole - 3, 0, n, hole + 3, y, -4], way: [0.4, 0, -S] });
     flood(m, r, y, { ...clear_, box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });
