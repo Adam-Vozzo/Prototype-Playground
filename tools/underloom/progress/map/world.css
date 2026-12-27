@@ -1,12 +1,12 @@
 /* The 3-D map on the progress page. Colours and type come from the page. */
 .wm{display:grid;gap:12px}
 .wm-chips{display:flex;flex-wrap:wrap;gap:6px}
-.wm-chip,.wm-tool{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:7px;font-weight:500;background:var(--patch);color:var(--bone);white-space:nowrap;transition:transform var(--d1) var(--out),background var(--d1)}
+.wm-chip,.wm-tool{display:inline-flex;flex:none;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:7px;font-weight:500;background:var(--patch);color:var(--bone);white-space:nowrap;transition:transform var(--d1) var(--out),background var(--d1)}
 .wm-chip i,.wm-in i,.wm-doors i{display:inline-block;width:14px;height:14px;border-radius:3px;flex:none;background:repeating-linear-gradient(90deg,rgb(0 0 0/.22) 0 2px,transparent 2px 4px) var(--k)}
 .wm-chip[aria-pressed=true],.wm-tool[aria-pressed=true]{background:var(--thread);color:#241a0c;font-weight:700}
 .wm-chip:active,.wm-tool:active{transform:scale(.96)}
 .wm-tool:disabled{opacity:.45;cursor:default;transform:none}
-.wm-stage{position:relative;height:min(78vh,760px);min-height:460px;border-radius:10px;overflow:hidden;background:#14110d}
+.wm-stage{position:relative;height:min(68vh,760px);min-height:440px;border-radius:10px;overflow:hidden;background:#14110d}
 .wm-pic{position:absolute;left:0;top:0;image-rendering:pixelated;display:block}
 .wm-surface{position:absolute;inset:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:10px}
 .wm-surface:focus-visible{outline-offset:-4px}
