@@ -232,7 +232,8 @@ const shapes: Shapes = {
       beam(m, [-33.4, 26.4, z], [-28, 26.7, z], 0.2, 0.22, deco(dark));
     }
     m.box(-33.42, 26.33, -0.5, 0.16, 0.24, 14.1, deco(dark));
-    m.at(-30.7, 26.3, -0.5, W, () => awning(m, -7, -2.6, 7, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
+    // It bears, and ends short of the bobbin and the shelf: down by those, and up.
+    m.at(-30.7, 26.3, 0.95, W, () => awning(m, -5.55, -2.6, 5.55, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
     // Its edge hangs down in tongues, no two of one cloth: what one looks out under.
     for (let i = 0; i < 12; i++) {
       const [z, long] = [-6.9 + i * 1.16, 0.9 + ((i * 0.618) % 1) * 0.7];
