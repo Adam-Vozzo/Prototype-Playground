@@ -329,6 +329,11 @@ const shears: RigMaker = async (seed) => {
         pose.set({ pitch: jab > -0.2 ? 0.55 : 0.2, open: 0.16 + 0.16 * Math.sin(t * 17), y: -0.16, spread: 0.12, fold: 0.88 });
         break;
       }
+      case 'stuck':
+        // Both points in the floor, and pulling.
+        hold('peck', 3 * Math.sin(t * 19));
+        pose.set({ pitch: 0.55, open: 0, y: -0.16 + 0.02 * Math.sin(t * 19), spread: 0.35, fold: 0.7 });
+        break;
       case 'sleep':
         hold('sleep', 2 * Math.sin(tick * 1.1));
         pose.set({ lift: 1, y: -0.1 + 0.008 * Math.sin(tick * 1.1), open: 0 });

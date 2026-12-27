@@ -28,6 +28,8 @@ if (q.get('look') !== '0') { snap('in the door'); }
 if (q.get('fight') !== '0') {
   await d.until(() => fightOf(g)?.ring.id === room && !fightOf(g).shutDown, 8);
   const f = fightOf(g); f.rand = random(+(q.get('seed') ?? 9));
+  // Some of them are fought up on something: up to it first.
+  if (f.above) { await d.wait(1); const at = f.ring.mark([who, who + '.floor'].find((m) => f.ring.has(m))).at; await d.find([[7, 0], [-7, 0], [0, 7]].map(([a, b]) => at.clone().add(new T.Vector3(a, 0, b))), 'floor'); }
   const r = await play(g, f, q.get('style') ?? 'careful', 240, () => { t += 1 / 60; if (t >= next) { next += every; snap(`${t.toFixed(0)} s  ${f.phase + 1} ${f.stage} ${f.id ?? ''} ${f.k.toFixed(1)}`); } });
   out.push(`${r.how} ${r.seconds} s, lost ${r.lost}`);
   for (let i = 0; i < +(q.get('after') ?? 3); i++) { g.run(2.5); await new Promise((o) => setTimeout(o, 60)); snap(`after ${(i + 1) * 2.5} s`); }
