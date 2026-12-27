@@ -132,6 +132,10 @@ class Rooms {
   filled(p: P3) {
     return this.all.some((c) => [0, 1, 2].every((i) => p[i] > c.lo[i] && p[i] < c.hi[i]));
   }
+  /** Is this point inside a room with walls? Under the open sky of another a house front may be seen. */
+  walled(p: P3) {
+    return this.all.some((c) => !c.open && [0, 1, 2].every((i) => p[i] > c.lo[i] && p[i] < c.hi[i]));
+  }
   /** Is this point inside a room one looks out of? */
   within(p: P3, pad = 0) {
     return this.all.some((c) => c.sees && [0, 1, 2].every((i) => p[i] > c.lo[i] - pad && p[i] < c.hi[i] + pad));
@@ -417,7 +421,10 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
 function rack(b: Brush, R: Rooms, x: Box) {
   const wood: Mat = { tex: 'plank', tint: 0xc09c84 };
   for (const side of SIDES) {
-    if (R.free(x, side, true) < 1.2) continue;
+    if (R.free(x, side, true) < 1.2) {
+      above(b, R, x, side, wood);
+      continue;
+    }
     // Its dice are thrown all the same, or everything drawn after it would change.
     const other = x.id === 'creel.dowager' && side === 's';
     if (other) drawers(b, R, x);
@@ -458,6 +465,37 @@ function rack(b: Brush, R: Rooms, x: Box) {
         for (let k = -7.5; k < 0.6; k += 0.9) b.box(l, k, 1 + ((k + 8) / 9) * 1.6 - 0.05, l + 0.7, k + 0.1, 1 + ((k + 8) / 9) * 1.6 + 0.05, wood, 'nst');
       });
   }
+}
+/** A side that has a neighbour part of the way: the Hoist stands against the town, and goes on forty metres over its roofs. What is free of it is a rack like the others, or it is a warehouse with
+ * a hundred windows, all alike. Where the neighbour is a yard its shelves stick out no more than a hand, for the air there is the yard's. Everything here goes by its place and not by chance, or what is drawn after it would look different. */
+function above(b: Brush, R: Rooms, x: Box, side: 'n' | 's' | 'e' | 'w', wood: Mat) {
+  const s = wallOf(x, side),
+    n = Math.max(1, Math.round(s.w / 7)),
+    bay = s.w / n,
+    [ox, oz] = [Math.sin(s.yaw), Math.cos(s.yaw)],
+    doors = R.doors(x, side, 0.6),
+    spot = (a: number, y: number): P3 => [s.x + ox * 0.9 + oz * a, y, s.z + oz * 0.9 - ox * a],
+    open = (a: number, y: number) => [-0.45, 0, 0.45].every((k) => [0.2, 3.8].every((h) => !R.walled(spot(a + k * bay, y + h)))) && !doors.some(([p, q, k, l]) => {
+      const c = side === 'e' || side === 'w' ? s.z - ox * a : s.x + oz * a;
+      return p < c + bay / 2 && q > c - bay / 2 && k < y + 3.9 && l > y;
+    });
+  for (let j = 0, y = x.lo[1]; y + 4 < x.hi[1] + 0.1; j++, y += 4)
+    for (let i = 0; i < n; i++) {
+      const a = (i + 0.5) * bay - s.w / 2;
+      if (!open(a, y)) continue;
+      const k = (i * 5 + j * 7 + ((i * j) % 3) * 2) % 11,
+        dark = k === 3,
+        deep = [0.2, 3.8].some((h) => R.filled(spot(a, y + h))) ? 0.24 : 0.75;
+      b.at(s.x, y, s.z, s.yaw, () => {
+        b.pane(a, 0.2, 0.12, 0, bay, 3.6, dark ? { tex: 'plank', tint: 0x5a443e, ao: 0.5 } : { tex: 'spools', tint: kept(s.x + Math.cos(s.yaw) * a, y, s.z - Math.sin(s.yaw) * a) }, undefined, 0.02);
+        for (const h of [0, 4]) b.box(a - bay / 2 - 0.35, h - 0.2, 0, a + bay / 2 + 0.35, h + 0.2, deep, wood, 'stbew');
+        for (const e of [-1, 1]) b.box(a + (e * bay) / 2 - 0.16, 0, 0, a + (e * bay) / 2 + 0.16, 4, deep * 0.7, wood, 'sew');
+        if (!dark) return;
+        // Somebody is in there, and has a light.
+        b.box(a - 0.5, 0.2, 0.05, a + 0.7, 2.3, 0.1, { tex: 'window', tint: LIT, glow: 0.8 }, 's');
+        b.light(a + 0.1, 1.4, 0.9, 2.6, 0xffc070, 0.7);
+      });
+    }
 }
 /** The Creel's side towards the town's goods quay, right behind the great wheel (regions/selvage/quay.live.ts): drawers from top to bottom, tarred against the damp. All of it is dim, so that the wheel stands out from it, and near by there is still something to look at: knobs, a drawer left open, a crack of light where somebody is at work behind. */
 function drawers(b: Brush, R: Rooms, x: Box) {
@@ -873,7 +911,7 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
       o = r.plan.at!;
     for (let i = 0; i < w.length; i++) w[i] = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8);
     const [corners, faces, sticks, panels, lamps] = w,
-      spot = (i: number) => [0, 1, 2].map((k) => ((w[i + k] << 16) >> 16) / 20 + o[k]) as P3,
+      spot = (i: number) => [0, 1, 2].map((k) => ((w[i + k] << 16) >> 16) / 100 + o[k]) as P3,
       // The top bit says that it's cloth and lets the sun through, the next that it's lit from inside. So few triangles are left of it that a pale cloth is a torn scrap of light: what isn't
       // a window keeps to the middle of the scale.
       paint = (i: number): Mat => {
@@ -929,7 +967,13 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
       for (const [p, q, k, l] of doors) piece([Math.max(p, whole[0]), Math.min(q, whole[1]), Math.max(k, whole[2]), Math.min(l, whole[3])]);
     }
     b.room = of(id);
-    for (let n = 0; n < lamps; n++, i += 6) b.light(...spot(i), Math.min(4.5, w[i + 3] / 220), paint(i + 4).tint, 0.75);
+    for (let n = 0; n < lamps; n++, i += 6) {
+      const at = spot(i),
+        { tex, tint } = paint(i + 4);
+      if (tex !== 'lint') b.light(...at, Math.min(4.5, w[i + 3] / 220), tint, 0.75);
+      // A chimney: what comes out of it widens and leans over as it goes up.
+      else for (let k = 0; k < 6; k++) b.light(at[0] + 0.1 * k * k, at[1] + 0.6 + 1.5 * k, at[2] - 0.06 * k * k, 0.7 + 0.42 * k, tint, 0.26 - 0.036 * k, 0.12 * k);
+    }
     yield;
   }
   yield* crown(b, of);
