@@ -9,9 +9,10 @@
  *          bare=1      without the guard: what would happen if nobody were put back
  *          at=x,y,z    only from this place in the room (near it)
  *
- * INSIDE  the middle of the body was in something solid for a third of a second
- * BACK    it came through a skin and was put back at once (`skin()` in player/player.ts): nobody is stuck, but something let them in
- * STUCK   three seconds of running and jumping every way didn't take them a metre and a half
+ * INSIDE   the middle of the body came through a skin into something solid and was there for a third of a second. Hollow things one walks into don't count
+ * BACK     it came through a skin and was put back at once (`skin()` in player/player.ts): nobody is stuck, but something let them in
+ * THROUGH  it came through a skin and out on the other side: a wall one can pass
+ * STUCK    four seconds of running and jumping in five directions didn't take them a metre and a half. HELD: because of a scene, a talk, lying down
  */
 const Q = new URLSearchParams(location.hash.split('?')[1]),
   V = (x, y, z) => new T.Vector3(x, y, z),
@@ -28,16 +29,20 @@ const d = await drive({ stitches: 'running+catch+bell+bias+ladder+plumb+tacking'
   mid = () => p.pos.clone().add(V(0, 0.54, 0)),
   how = () => p.move + (p.pole ? '/' + p.pole.stance : '') + (p.line ? '+' + p.line.mode : '');
 
-// Whoever asks about the very middle of the body is the guard.
+// Whoever asks about the very middle of the body is the guard, and if it then asks about where that was before, and that was outside, it puts back.
 const buried = g.solids.buried.bind(g.solids),
   crossed = g.solids.crossed.bind(g.solids);
 if (Q.has('bare')) g.solids.crossed = () => null;
-let back = 0;
+let back = 0,
+  asked = false;
 g.solids.buried = (q) => {
-  const yes = buried(q);
-  if (yes && Math.abs(q.x - p.pos.x) + Math.abs(q.z - p.pos.z) < 1e-6 && Math.abs(q.y - p.pos.y - 0.54) < 0.01) back++;
+  const yes = buried(q),
+    here = Math.abs(q.x - p.pos.x) + Math.abs(q.z - p.pos.z) < 1e-6 && Math.abs(q.y - p.pos.y - 0.54) < 0.01;
+  if (asked && !here && !yes) back++;
+  asked = here && yes;
   return yes;
 };
+const held = () => (g.director?.on ? 'a scene' : g.ui.talking ? 'a talk' : p.sewing ? 'sewing' : p.learning ? 'learning' : p.lain != null ? 'lying down' : p.seizedBy ? 'a beast' : g.input.blocked ? 'a screen' : '');
 /** Chart places lie in closed frames too. A place is outside if one that is known to be sees it, beginning with the doors. */
 let known = [];
 const outside = (q) => {
@@ -72,6 +77,9 @@ for (const id of [...w.atlas.rooms.keys()].filter((id) => w.atlas.rooms.get(id).
     for (let tries = 0; n < most && tries < most * 6 && performance.now() - began < secs * 1000; tries++) {
       for (const k of ['jump', 'line', 'aim', 'dash', 'crouch', 'strike']) d.press(k, false);
       d.still();
+      // The fade after a fall takes real time, and blind that is hundreds of steps.
+      for (let i = 0; i < 80 && g.ui.busy; i++) await new Promise((done) => setTimeout(done, 50));
+      g.input.blocked = false;
       if (w.here.id !== id) {
         await d.start(id);
         await d.until(() => w.idle, 40, 'idle');
@@ -115,6 +123,7 @@ for (const id of [...w.atlas.rooms.keys()].filter((id) => w.atlas.rooms.get(id).
         my = 1,
         deed = '',
         spot = null,
+        came = false,
         rest = p.pos.clone(),
         still = 0;
       back = 0;
@@ -151,7 +160,19 @@ for (const id of [...w.atlas.rooms.keys()].filter((id) => w.atlas.rooms.get(id).
           note('BACK', tell());
           back = 0;
         }
-        if (buried(mid())) {
+        const skin = crossed(from.setY(from.y + 0.54), mid());
+        from.y -= 0.54;
+        if (!buried(mid())) came = false;
+        else if (skin) came = true;
+        else if (!inside) came = false;
+        if (skin && !came) {
+          // A step up on to something passes its edge. A wall has a side.
+          const dir = p.pos.clone().sub(from),
+            far = dir.length(),
+            h = far > 1e-4 && g.solids.ray(from.clone().add(V(0, 0.54, 0)), dir.divideScalar(far), far);
+          if (h && !h.behind && !buried(from.clone().add(V(0, 0.54, 0)))) note('THROUGH', `${h.surface} ${tell()}`);
+        }
+        if (came) {
           spot ??= tell();
           if (++inside === 20) {
             note('INSIDE', spot);
@@ -163,20 +184,20 @@ for (const id of [...w.atlas.rooms.keys()].filter((id) => w.atlas.rooms.get(id).
           for (const k of ['jump', 'line', 'aim']) d.press(k, false);
           const s = p.pos.clone();
           let far = 0;
-          for (let j = 0; j < 180 && far < 1.5 && w.here.id === id; j++) {
-            g.rigging.yaw = j * 0.07;
+          for (let j = 0; j < 240 && far < 1.5 && w.here.id === id; j++) {
+            g.rigging.yaw = Math.floor(j / 48) * 1.35;
             g.input.virtual.x = 0;
             g.input.virtual.y = 1;
             d.press('jump', j % 30 < 8);
             await d.frame();
             far = Math.max(far, p.pos.distanceTo(s));
           }
-          if (far < 1.5) note('STUCK', `${loc(s)} ${now}, got ${far.toFixed(1)} m; from ${loc(at)} [${log.slice(-5).join(' ')}]`);
+          if (far < 1.5) note(held() ? 'HELD' : 'STUCK', `${held()} ${loc(s)} ${now}, got ${far.toFixed(1)} m; from ${loc(at)} [${log.slice(-5).join(' ')}]`);
           break;
         }
       }
     }
-  out.push(`== ${id}: ${known.length} places known, ${n} throws${n < most ? ' (no more in time)' : ''}, ${['INSIDE', 'BACK', 'STUCK'].map((k) => `${finds[k]?.length ?? 0} ${k}`).join(', ')}`);
+  out.push(`== ${id}: ${known.length} places known, ${n} throws${n < most ? ' (no more in time)' : ''}, ${['INSIDE', 'BACK', 'THROUGH', 'STUCK', 'HELD'].map((k) => `${finds[k]?.length ?? 0} ${k}`).join(', ')}`);
   for (const [k, all] of Object.entries(finds)) for (const s of all.slice(0, 5)) out.push(`   ${k} ${s}`);
 }
 return out;
