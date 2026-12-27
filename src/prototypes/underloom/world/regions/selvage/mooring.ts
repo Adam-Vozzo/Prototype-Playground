@@ -93,8 +93,19 @@ function shank(m: Mason, y: number, turns: number, r: number, tint: number, one 
     [a, b] = [(one ? thick / 2 : gap + thick) + r * 0.8, deep / 2 + r * 0.8],
     c = 0.35,
     round = [[a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b]],
-    n = Math.round(turns * 8);
-  tube(m, Array.from({ length: n + 1 }, (_, i): P => [x + round[i % 8][0], y - (i / 8) * r * 2.02, z + round[i % 8][1]]), r, { ...line, tint }, { n: 5 });
+    n = Math.round(turns * 8),
+    // What of it lies against a stave nobody will ever see.
+    seen = Object.create(m) as Mason;
+  seen.quad = (a, b, c, d, ...rest) => {
+    const [u, w] = [Math.abs((a[0] + b[0] + c[0] + d[0]) / 4 - STAVE.x), Math.abs((a[2] + b[2] + c[2] + d[2]) / 4 - z)],
+      [p, q] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]]],
+      nx = (p[1] * q[2] - p[2] * q[1]) * Math.sign((a[0] + c[0]) / 2 - STAVE.x),
+      nz = (p[0] * q[1] - p[1] * q[0]) * Math.sign((a[2] + c[2]) / 2 - z),
+      own = 0.6 * Math.hypot(nx, nz, p[2] * q[0] - p[0] * q[2]);
+    if (one === 0 && ((u > gap + thick && w < deep / 2 && nx < -own) || (w > deep / 2 && u > gap + 0.15 && u < gap + thick && nz < -own))) return;
+    m.quad(a, b, c, d, ...rest);
+  };
+  tube(seen, Array.from({ length: n + 1 }, (_, i): P => [x + round[i % 8][0], y - (i / 8) * r * 2.02, z + round[i % 8][1]]), r, { ...line, tint }, { n: 5 });
 }
 /** Boards from a to b, level, on two spars. */
 function walk(m: Mason, a: P, b: P, w: number, c: Coat = boards) {
@@ -169,19 +180,23 @@ export const mooring: Shape = (m, r) => {
       // A painted spar and its brace, each in an iron shoe on the stave; where they meet a collar, and one on the end.
       const stick: Coat = { tex: 'washedoak', tint: pink, glow: 0.35, solid: false, cell: 6 },
         root = X + out,
-        tip = x + 1.3,
+        // It ends short of the ring: whoever is drawn up to that goes on past it, and an iron reaches the rest of the way to the cord.
+        tip = x - 0.7,
         up = (u: number) => at[1] + 1.15 - (0.16 * (u - root)) / (tip - root),
         knee = root + 2.8;
-      m.bar([root + 0.05, up(root), z], [tip, up(tip), z], 0.15, stick, 8, 0.1);
-      m.bar([root + 0.05, at[1] - 0.6, z], [knee, up(knee) - 0.1, z], 0.1, stick, 7);
+      tube(m, [[root + 0.05, up(root), z], [tip, up(tip), z]], (t) => 0.15 - 0.05 * t, stick, { n: 8, caps: false });
+      tube(m, [[root + 0.05, at[1] - 0.6, z], [knee, up(knee) - 0.1, z]], 0.1, stick, { n: 7, caps: false });
+      tube(m, [[tip - 0.05, up(tip), z], [x - 0.07, up(tip) + 0.03, z]], 0.022, { ...iron, solid: false }, { n: 4, caps: false });
+      tube(m, ring(x, up(tip) + 0.03, z, 0.075, { n: 6 }), 0.02, { ...iron, solid: false }, { n: 4, caps: false });
       shoe(m, root, up(root), z, 0.17, 0);
       shoe(m, root, at[1] - 0.6, z, 0.12, Math.atan2(up(knee) + 0.5 - at[1], 2.8));
-      for (const [u, k] of [[knee - 0.12, 0.17], [knee + 0.14, 0.17], [tip - 0.1, 0.13]] as const) m.bar([u - 0.05, up(u), z], [u + 0.05, up(u), z], k, { ...iron, solid: false, cell: 9 }, 8);
+      for (const [u, k] of [[knee - 0.12, 0.17], [knee + 0.14, 0.17], [tip - 0.04, 0.13]] as const) m.bar([u - 0.05, up(u), z], [u + 0.05, up(u), z], k, { ...iron, solid: false, cell: 9 }, 8);
       m.box(knee, up(knee) - 0.27, z, 0.34, 0.2, 0.05, { ...iron, solid: false, cell: 9 });
-      // A rag hung over the end of it, with two tails: that is how one knows it from below, and which way the wind is.
-      const [u0, u1, mid] = [x + 0.32, x + 1.1, x + 0.71],
+      // A rag hung over the end of it, with two tails (the third one's by the stave and short, for there one comes in under the arm): that is how one knows it from below, and which way the wind is.
+      const [u0, u1, long] = way ? [tip - 0.92, tip - 0.14, 1] : [root + 0.72, root + 1.4, 0.5],
+        mid = (u0 + u1) / 2,
         rag: Coat = { tex: 'cloth', tint: pink, glow: 0.45, double: true, sway: true, solid: false, cell: 9 },
-        lap = (u: number, down: number): P => [u, up(u) - 0.09 - down, z + 0.02];
+        lap = (u: number, down: number): P => [u, up(u) - 0.09 - down * long, z + 0.02];
       m.quad(lap(u0, 0.75), lap(u1, 0.75), lap(u1, 0), lap(u0, 0), rag, [[0, 0.6], [0.6, 0.6], [0.6, 0], [0, 0]]);
       m.quad(lap(u0, 1.3), lap(u0 + 0.09, 1.26), lap(mid, 0.75), lap(u0, 0.75), rag, [[0, 1], [0.07, 0.97], [0.3, 0.6], [0, 0.6]]);
       m.quad(lap(u1 - 0.09, 1.26), lap(u1, 1.3), lap(u1, 0.75), lap(mid, 0.75), rag, [[0.53, 0.97], [0.6, 1], [0.6, 0.6], [0.3, 0.6]]);
@@ -268,7 +283,7 @@ function shoe(m: Mason, x: number, y: number, z: number, r: number, lean: number
     [w, h] = [r * 4, r * 5];
   m.box(x + 0.045, y - h / 2, z, 0.09, h, w, c, 'w');
   m.bar([x + 0.05, y, z], [x + 0.05 + Math.cos(lean) * r * 2.4, y + Math.sin(lean) * r * 2.4, z], r * 1.35, c, 8);
-  for (const u of [-1, 1]) for (const v of [-1, 1]) m.box(x + 0.105, y + v * (h / 2 - 0.07) - 0.035, z + u * (w / 2 - 0.07), 0.05, 0.07, 0.07, { ...c, tint: 0xb4bec4 }, 'w');
+  for (const u of [-1, 1]) for (const v of [-1, 1]) m.box(x + 0.105, y + v * (h / 2 - 0.07) - 0.035, z + u * (w / 2 - 0.07), 0.05, 0.07, 0.07, { ...c, tint: 0xb4bec4 }, 'wtb');
 }
 /** A small one out on two arms, to come down on, sewn on with a cross. */
 function nest(m: Mason, x: number, y: number, z: number, n: number) {
