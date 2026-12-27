@@ -231,10 +231,11 @@ function lair(m: Mason, x: number, y: number, z: number) {
   const c = chance(m, x, y, z, 5);
   for (let i = 0; i < 7; i++) {
     const wide = 0.98 - (i % 3) * 0.13,
-      lift = 0.1 + Math.floor(i / 3) * 0.14,
+      // Trodden flat: it is stood in, not climbed into.
+      lift = 0.02 + Math.floor(i / 3) * 0.035,
       turn = c() * 6.28,
-      round = Array.from({ length: 11 }, (_, k): P => [x + Math.sin(turn + k * 0.6) * wide * (0.94 + c() * 0.12), y + lift + c() * 0.07, z + Math.cos(turn + k * 0.6) * wide * (0.94 + c() * 0.12)]);
-    tube(m, round, 0.09 + c() * 0.04, deco({ tex: 'twist', uv: 0.5, tint: [DYES[4], DYES[0], hue.dust, DYES[2], DYES[1], 0xe9dcc0, DYES[3]][i] }), { n: 5, caps: true });
+      round = Array.from({ length: 11 }, (_, k): P => [x + Math.sin(turn + k * 0.6) * wide * (0.94 + c() * 0.12), y + lift + c() * 0.03, z + Math.cos(turn + k * 0.6) * wide * (0.94 + c() * 0.12)]);
+    tube(m, round, 0.075 + c() * 0.03, deco({ tex: 'twist', uv: 0.5, tint: [DYES[4], DYES[0], hue.dust, DYES[2], DYES[1], 0xe9dcc0, DYES[3]][i] }), { n: 5, caps: true });
   }
   for (let i = 0; i < 6; i++) {
     const a = 0.5 + i * 1.04 + c() * 0.3,
