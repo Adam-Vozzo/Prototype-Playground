@@ -84,6 +84,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, b
     loads: [...sheets, ...loads],
     real(rooms, here, glimpsed) {
       seen.fill(0);
+      ink.uniforms.uReed.value = here.startsWith('reed.');
       const { uRooms, uCount, uShutLow, uShutHigh, uShut } = ink.uniforms;
       uCount.value = 0;
       uShut.value = 0;

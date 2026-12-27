@@ -215,6 +215,20 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
         r.m.box(0, rise - 0.49, 1.98 * s, 3.16, 0.49, 0.59, cloth);
         r.m.box(0, rise - 0.08, 2.264 * s, 3.18, 0.14, 0.15, signal);
       }
+      // At the head of the hoops the tread hides its own handle.
+      // Split it at the hub and take both arms round the near corners.
+      if (!i) {
+        const brass = { tex: 'bellmetal', tint: 0xffc587, glow: 0.69, solid: false as const };
+        r.m.bar([0, -0.21, 0], [0, -0.91, 0], 0.31, brass, 6);
+        for (const s of [-1, 1]) {
+          const grip = { ...brass, tint: 0x663356, glow: 0.48 };
+          r.m.bar([0, -0.81, 0], [2.16 * s, 0.14, 1.52], 0.16, grip, 6);
+          r.m.bar([2.16 * s, 0.14, 1.52], [2.16 * s, -0.28, -1.93], 0.16, grip, 6);
+          r.m.bar([1.48 * s, -0.23, -1.93], [2.26 * s, -0.28, -1.93], 0.19, grip, 6);
+          r.m.bar([2.15 * s, 0.13, 1.52], [2.32 * s, 0.13, 1.52], 0.24, brass, 7);
+          r.m.bar([2.12 * s, -0.28, -1.93], [2.32 * s, -0.28, -1.93], 0.24, brass, 7);
+        }
+      }
       for (const s of [-1, 1]) r.m.box(s * 1.2, -0.42, 0, 0.3, 0.18, 3.2, cast);
     }, true),
     set = moving(r, part, x, y, z, at.yaw),
@@ -222,6 +236,8 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
       r.m.bar([0, 0, 0], [0, 0, 1], 0.19, { tex: 'bellmetal', tint: 0xffd6ac, glow: 0.61, solid: false }, 6);
     }, false),
     forward = new T.Vector3(0, 0, 1), delta = new T.Vector3(),
+    // The first handle pins into the outside elbow, clear of the leap.
+    pin = i ? new T.Vector3(0, -0.26, 0) : new T.Vector3(-2.16, 0.14, 1.52).applyAxisAngle(new T.Vector3(0, 1, 0), at.yaw),
     // Behind and under whoever holds it.
     away: [number, number, number] = [x + (hx - x) * 0.62, hy - 1.1, z + (hz - z) * 0.62 - 1.2];
   r.m.place(handle, hx, hy - 0.36, hz);
@@ -232,8 +248,7 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
     out += Math.max(-dt * 2.2, Math.min(dt * 2.6, want - out));
     const e = ease(out);
     set(away[0] + (x - away[0]) * e, away[1] + (y - away[1]) * e, away[2] + (z - away[2]) * e);
-    delta.copy(part.node.position).sub(handle.node.position);
-    delta.y -= 0.26;
+    delta.copy(part.node.position).add(pin).sub(handle.node.position);
     handle.node.scale.z = delta.length();
     handle.node.quaternion.setFromUnitVectors(forward, delta.normalize());
   });

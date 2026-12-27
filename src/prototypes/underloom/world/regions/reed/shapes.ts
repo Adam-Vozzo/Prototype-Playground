@@ -100,8 +100,13 @@ const shapes: Shapes = {
     c.lamp(m, r, 28, Y, z - 6.6, { kind: 'post', h: 2.6, color: 0xffd8a0, reach: 14, power: 2 });
     m.zone('shelter', 30, Y, z - 4.4, 11, 4, 7);
     // Down and back: a lower rail, y 14, with a stretch out of it, then the landing.
-    for (let i = 0; i < 5; i++) k.bolt(m, 21.6, Y - 2.6 - i * 2.6 - 0.6, z - 6.4 - (i % 2) * 2.6, 2.4, { out: 0.6 });
-    for (let i = 0; i < 5; i++) stay(m, [21.6, Y - 2.6 - i * 2.6 - 0.5, z - 6.4 - (i % 2) * 2.6], [21.6, Y - 2.4, z - 1], 0.09);
+    // Pin the stays to the west edges of the washers. Across the
+    // middle they catch a jumper before either foot reaches the head.
+    for (let i = 0; i < 5; i++) {
+      const y = Y - 2.6 - i * 2.6, at = z - 6.4 - (i % 2) * 2.6;
+      k.bolt(m, 21.6, y - 0.6, at, 2.4, { out: 0.6 });
+      stay(m, [20.22, y - 0.5, at], [19.5 + i * 0.32, Y - 2.4, z - 0.67], 0.09);
+    }
     lower(m, 1.4, 24, 14, z - 12, 5);
     lower(m, -24.4, -5.8, 11, z - 14, 5);
     lower(m, -35.4, -26, 0, -19.4, 10.4);

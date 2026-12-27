@@ -31,8 +31,17 @@ export function returnWarp(m: Mason, span: number, top: number, z: number, far: 
 }
 
 export function blades(m: Mason, ox: number, z: number) {
+  // The teeth sit down in one slotted iron shoe on the baulk.
+  const rebate = { ...slate, tint: 0x252434, glow: 0.18 };
+  m.box(0, 0.59, z, 59.07, 0.055, 1.89, rebate, 'b');
+  for (const s of [-1, 1]) {
+    m.box(0, 0.62, z + s * 0.91, 59.16, 0.16, 0.18, slate, 'b');
+    m.box(s * 29.46, 0.22, z, 0.31, 0.65, 2.17, slate);
+  }
   for (let i = Math.ceil((ox - 29.6) / 2.1); i * 2.1 < ox + 29.6; i++) {
     const x = i * 2.1 - ox, split = Math.abs(x + 5.3) < 0.1;
+    m.box(x, 0.64, z, 0.93, 0.19, 1.65, slate, 'b');
+    m.box(x, 0.827, z, 0.76, 0.07, 1.55, rebate, 'b');
     const top = split ? 40.9 : 42.45;
     k.tooth(m, x, 0.6, z, top - 0.6, { w: 0.6, d: 1.4, broken: split, tint: shade(0xb8d6ea, 0.92 + 0.12 * Math.cos(i)) });
     for (const s of [-1, 1]) {
