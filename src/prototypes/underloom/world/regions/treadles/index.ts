@@ -4,8 +4,8 @@ import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tilted, tube, type Coat, type P } from './bed';
-import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
-import { CLIMB, DRUM, LINE } from './street';
+import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, handle, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
+import { CALLS, CLIMB, DRUM, LINE } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -161,7 +161,6 @@ const lives: Lives = {
       stops: [...CLIMB],
       speed: 11,
       lever: [2.6, -3],
-      calls: [[-3.6, 0, 4.6], [3, CLIMB[1], -6.4], [-3, CLIMB[2], -6.4], [6.4, CLIMB[3], 5.8]],
       names: ['The bottom', 'The first ledge', 'The second ledge', 'Selvage'],
       build() {
         m.box(0, -0.3, 0, 6.8, 0.3, 8.2, { ...oak, tint: 0xd0d6c4, cell: 3 });
@@ -209,11 +208,30 @@ const lives: Lives = {
       }
       last = a;
     });
+    // A little crank with a red grip, facing the cage on each landing.
+    for (const [i, [x, d]] of CALLS.entries()) {
+      const yaw = Math.atan2(at.x - x, at.z - d), y = CLIMB[i],
+        arm = m.part(() => {
+          m.bar([0, 0, -0.14], [0, 0, 0.18], 0.11, bush, 8);
+          m.bar([0, 0, 0.16], [0.24, 0.29, 0.16], 0.048, rim, 6);
+          m.bar([0.24, 0.29, 0.12], [0.24, 0.29, 0.46], 0.075, { ...tread, tint: 0xff4f28, glow: 0.42 }, 8);
+          m.bar([0.24, 0.29, 0.46], [0.24, 0.29, 0.5], 0.08, bush, 8);
+        });
+      m.place(arm, x, y + 0.72, d, yaw);
+      let tug = 0;
+      handle(r, 'lever', [x, y, d], 'Call it', () => {
+        if (ride.go(i)) tug = 1;
+      }, () => !ride.locked && !ride.moving && ride.stop !== i);
+      r.every((dt) => {
+        tug = Math.max(0, tug - dt * 1.4);
+        arm.node.rotation.z = -Math.sin(tug * Math.PI) * 1.6;
+      });
+    }
     // Look just past the wheel at the scarf. Looking around still releases the camera.
     watch(r, ride, Math.PI / 2 + 0.31, 0.08);
     // Straight ahead, and up.
     glance(r, 'tr-14', Math.PI / 2, -0.24);
-    r.read('tr-scarf', r.p(8, 3, 0), { title: 'A Scarf', sort: 'ELEVEN PICTURES', text: 'It goes up, and so do you. A foot, a house, a tram, a lamp, two people holding hands. Then water, and after that it is fish for a while.' }, 2.4);
+    r.read('tr-scarf', r.p(8, 3, 0), { title: 'A Scarf', sort: 'ELEVEN PICTURES', text: 'It goes up, and so do you. A great tail, a house, a tram, a lamp, two people holding hands. Then water, and after that it is fish for a while.' }, 2.4);
     r.read('tr-needles', r.p(7, 193.2, 3), { title: 'Two Needles', sort: 'STILL IN IT', text: 'The last picture isn’t done. There is a hat, and most of a face under it. She has had to guess the ears.' }, 2);
     // It gets fainter, and about half way there is one that doesn't come.
     thud(r, () => Math.max(0, 0.8 - (r.game.player.pos.y - r.box.min.y) / 110));
