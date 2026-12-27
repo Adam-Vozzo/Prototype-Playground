@@ -153,7 +153,7 @@ export function heddle(k: Kit) {
     n = 20,
     sides = 6,
     thick = 0.9,
-    coat: Coat = { tex: 'sv-wash', tint: 0xeadfc4, solid: 'metal', cell: 3, uv: 9 };
+    coat: Coat = { tex: 'sv-wash', tint: 0xbcae96, solid: 'metal', cell: 3, uv: 9 };
   m.at(x, 0, z, heddleYaw, () => {
     // One bent tube. Neighbouring lengths share the ring of corners between them, so there is no joint to see into.
     const ring = Array.from({ length: n }, (_, q) => {
