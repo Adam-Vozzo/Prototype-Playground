@@ -126,7 +126,7 @@ function rack(m: Mason, x0: number, x1: number, z: number, y: number, h: number,
       const b = foot + j * each;
       if (j === rows - gone) {
         // It has come through.
-        k.soft(m, x, z + 0.42, w * 0.86, 1.3, 5, 3, (u, v) => b - 0.16 + (each + 0.2) * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.5 * (v + 1) * 0.9), { ...k.floor, solid: false });
+        k.soft(m, x, z + 0.42, w * 0.86, 1.3, 5, 3, (u, v) => b - 0.16 + (each + 0.2) * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.5 * (v + 1) * 0.9), k.floor);
         continue;
       }
       c.tilted(m, x, b + 0.02, z + 0.26, 0, (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.05, () => m.box(0, 0, 0, w - 0.32, each - 0.07, 0.24, deco({ ...old, tint: [0x9a8a7c, 0x857870, 0xa8968a, 0x776a68][Math.floor(rnd() * 4)], cell: 99 }), 'n'));
@@ -171,7 +171,7 @@ const thicket: Shape = (m, r) => {
   for (const [x0, x1, z, y, h] of [[-21, -8, 7, 0.2, 3.6], [-7, 10.5, 7, 0.4, 3.6], [-11.5, 4, -3, 3.4, 3.2], [5, 21, -3, 3, 3.6], [-21, -6, -13, 5.4, 3.4], [-5, 9.5, -13, 6.4, 3.4]] as const) rack(m, x0, x1, z, y, h, lies);
   giant(m, 10.4, lies(10.4, 9), 9);
   for (const [x, z, h, s] of [[-19, 9.5, 6, 1.7], [-3, 19.5, 5, 1.5], [3, 9.4, 7.5, 2.1], [-13, 20, 4, 1.2], [20, -1, 6.4, 1.9], [1, 4.4, 5.5, 1.7], [-12, 4.6, 4.6, 1.5], [-20, 2, 7, 2.2], [-1, -5, 5, 1.6], [9, -5.2, 6, 1.9], [-20, -11, 6, 1.8], [-12, -17, 7, 2.4], [-3, -19.6, 5, 1.8], [5, -16, 6, 2], [20.4, -9, 4.6, 1.5], [11, -20.4, 4.4, 1.4]] as const) teasel(m, x, ground(x, z), z, h, s);
-  for (const [x, z, s] of [[-6, 18.2, 2.4], [8, 17, 1.4], [12, 2, 1.8], [-1, -11.2, 1.3], [-16, -18, 3], [2, -19, 2.2]] as const) k.burr(m, x, ground(x, z) - 0.2, z, s);
+  for (const [x, z, s] of [[-6, 18.2, 2.4], [8, 17, 1.4], [12, 2, 1.8], [-1, -11.2, 1.3], [-16, -18, 3], [2, -19, 2.2]] as const) k.burr(m, x, ground(x, z) - 0.2, z, s, { solid: true });
   rags(m, r, way, ground, { every: 11, from: 4, lit: (i) => i % 3 === 0 });
   portal(m, r, 'dr-3');
   portal(m, r, 'dr-16', { lamp: false });
