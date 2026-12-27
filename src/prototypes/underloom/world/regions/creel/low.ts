@@ -557,7 +557,8 @@ const shapes: Shapes = {
   },
 
   counting(m, r) {
-    doorways(m, r);
+    // The runner at the ladder's door stops at the edge of its landing.
+    doorways(m, r, { long: { 'cr-13': 2.1 } });
     r.floor(boards);
     // They counted on the walls as well, up from a painted dado, each wall for something else: the colour is what of.
     for (const [s, high, tint] of [['n', 2.4, 0x3f8f88], ['w', 0, 0x3f8f88], ['s', 2.4, 0x8a6ab8], ['e', 2.4, 0xc87848]] as const) {
