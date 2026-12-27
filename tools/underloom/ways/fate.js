@@ -50,7 +50,7 @@ export default {
   // By the column of bubbles on the way: straight across takes as long as the air in a hat lasts, and that is no road to show anybody.
   'treadles.crankhall': { 'tr-7>tr-8': [bubbles, calm('tr-8')], 'tr-8>tr-7': [bubbles, calm('tr-7')] },
   // Over from the ledge afloat, and down on to the low end of the pedal: that moves, so the walker finds no floor on it.
-  'treadles.left': { 'tr-6>tr-rope': [adrift(-12, -5), heavy, upTo('tr-rope')] },
+  'treadles.left': { 'tr-6>tr-rope': [heavy, adrift(-12, -5), heavy, upTo('tr-rope')] },
   // From the foot of the spindle, and not from the top of it.
   'roll.core': { 'ro-core-thread>ro-10': [calm('ro-10')] },
   // The cork is the way in, not the way out.
