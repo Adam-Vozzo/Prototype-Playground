@@ -11,7 +11,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 | --- | --- | --- |
 | lintgate, field | remade 26 December; all 18 pairs of doors walked, with the wind and after `#carder`, no way of their own needed; dr-lint-1 taken | the first picture after loading straight into lintgate by dr-1 can have the camera inside the hero; going there from the field doesn't |
 | fold | 2>12, 12>2, 27 December; page taken | |
-| walk | 4>5, 4>6, 5>4, 5>6 passed | walking behind the herd at no stitches (`part=herd`) failed at z -18.8 of 26; the herd was changed afterwards, not retested |
+| walk | rebuilt and dressed 27 December: the way through the engines (`CUT` in `east.ts`). With the wind a slit under an iron, too low even crouching, with the fire behind it; after `#carder` a stair (22 s by the lane, 7 by the stair). All pairs of doors in both states; `checks/drifts.js` part herd, walkback, stair | One can still climb over the engines, from the bank north of the slit too, as before. The animals' map takes the slit for a hop: in 7 minutes none of them stood at it or jumped against it |
 | mill | all six pairs, with the wind and after `#carder`, 27 December; page taken | |
 | drums | all six pairs, both states, 27 December | with the wind the third drum carries you; `room.mjs` therefore says "no way by walking". After `#carder` the drums stand, so there is a stair over them (4.6, 8, 5.6) |
 | needleroom | 8>9 and 9>8, both states, 27 December, with one pin; dr-pin-coat taken. One pin as a ladder (`stitches.js`, `only=tacking`) goes up both faces of the board, except right under the paste shelf (x -6.2 to -4.6) | |
@@ -33,7 +33,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 
 ## Next
 1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
-2. `checks/drifts.js --query part=herd`.
+2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done.
 3. The breath in the Vent with the bell.
 
 ## How to work on it
@@ -46,6 +46,9 @@ A few minutes each once started; the queue can add many more.
 - Ways use `on(x, z)` to find the lint's height, since it drops two metres after `#carder`.
 - `gallery()` and `trail()` in `mill.ts` are offset by a few mm on purpose (flicker). `k.cap` already hangs wisps on its edges; do not add a cornice on the same line.
 - Snow is soft because its corners are rounded: `land`, `k.soft` (and `m.quad`'s last argument). A flat quad of lint next to them looks like paper.
+- What lies or hangs is made with `skin`, `lodged`, `tatters` (`dress.ts`): a net of points with the light run over it, and edges that go under what they lie on. Packed lint is `lap` (layers), what fell last is `lint` (white); where the two meet the white one hangs over. A snow face steeper than about 50 degrees with a cut edge reads as a plate, whatever it is made of.
+- In the Walk nothing that hangs in the slit may come below 6.98, or it hides the fire; and no gap there may be .64 high: the clips behind the lint see to that.
+- What a great roller weighs goes down through a `bearing` on the boards. Nothing heavy may end in the air.
 - The screen's grade pulls every colour near the palette's `fog` into it. A pink or lilac fog ate the red wheel; a pale cream one leaves red and blue alone. The blue belongs in `haze`.
 - `blind: 1` in a palette turns off the far country, the clouds, the sun and an open room's far haze (White-Out). Its fog, `skyTop`, `skyLow`, `cloud` and `low.color` must then all be one colour, or an edge shows.
 - A normal worked out from two points either side runs off the end of `(1 - t * t) ** 1.4` and comes out white, unlit: clamp it.

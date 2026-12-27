@@ -4,7 +4,7 @@ import {
   after, along, beam, boards, breach, c, chance, chill, column, dark, deco, flight, gallery, girder, hump, iron, k, land, lip, mix, old, portal, pressed, rags, ruin, smooth, swell, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { bench, boots, cart, mitts, scales, skep, sprouts, swept, tram } from './dress';
+import { bench, boots, cart, fallen, hooves, mitts, scales, skep, sprouts, swept, tram } from './dress';
 import { onWheel, redWool, wheel } from './wheel';
 
 /** Wind-made waves across x: a long back to the east, where it comes from, and a short steep face to the sun. 0..1. */
@@ -358,7 +358,10 @@ const field: Shape = (m, r) => {
   cart(m, 6.4, ground(6.4, 22.4) - 0.5, 22.4, 1.9, { nose: 0.1, load: low ? 0 : 3 });
   skep(m, 20.6, ground(20.6, 17) - 0.2, 17, 0.6);
   swept(m, 38.6, 0.05, -41, 4.6, 4, 0, [36.2, 2.6, -43.2]);
-  swept(m, 41, 0.1, 28.2, 3.2, 3, 0, [43.2, 2.6, 34.4]);
+  // Through the gap in the wall the herd goes every day, over what has come down from both sides of it.
+  fallen(m, 41.8, 22.3, top, 6, 3, wall);
+  fallen(m, 42, 34.4, top, 4, 2.4, wall);
+  hooves(m, [[43.6, 0, 28.5], [41, 0, 28], [37, 0, 26.4], [32, 0, 24.6], [26, 0, 22.4]], top, { every: 1.15, size: 0.3, gauge: 0.62 });
   mitts(m, [33.4, 5.4, 10.4], [34, 5, 26], 7);
   // The wheel's little sister.
   k.roller(m, 25, 4.35, 36.4, 8.4, 11, { stand: false, yaw: 0.2 });

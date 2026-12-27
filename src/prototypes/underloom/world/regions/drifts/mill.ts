@@ -545,6 +545,17 @@ export function ruin(m: Mason, r: Kit, side: Side, o: RuinOptions) {
       if (o.wool && top < r.h && y <= top + 0.01) pillow(m, c, top, -0.3, b - a, 0.6, o.wool * (0.6 + 0.8 * rnd()));
       parts.push(mine);
     }
+    // Nothing breaks off in battlements: beside each step there is a lower one, a few courses of it.
+    if (o.rough !== 0)
+      for (let i = 1; i < parts.length; i++) {
+        const [p, q] = [parts[i - 1].at(-1)?.[1] ?? 0, parts[i].at(-1)?.[1] ?? 0],
+          [d, x, s] = [Math.abs(p - q), fine[i], p > q ? 1 : -1],
+          wide = Math.min(1.1, (s > 0 ? fine[i + 1] - x : x - fine[i - 1]) * 0.47);
+        if (d < 0.3 || d > 2.4 || wide < 0.3 || Math.max(p, q) >= r.h - 0.1 || gaps.some((g) => g[0] < x + 1.2 && g[1] > x - 1.2 && g[3] > Math.min(p, q) - 0.2)) continue;
+        const lo = Math.min(p, q),
+          k = 0.35 + ((i * 7) % 5) * 0.09;
+        m.box(x + (s * wide) / 2, lo, -0.3, wide, d * k, 0.6, coat, 'b' + (s > 0 ? 'w' : 'e'));
+      }
     parts.forEach((mine, i) => {
       for (const [x, other, way] of [[fine[i], parts[i - 1] ?? [], -1], [fine[i + 1], parts[i + 1] ?? [], 1]] as const) {
         if ((i === 0 && way < 0) || (i === parts.length - 1 && way > 0)) continue;

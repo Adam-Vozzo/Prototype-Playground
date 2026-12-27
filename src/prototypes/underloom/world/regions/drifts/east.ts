@@ -5,7 +5,7 @@ import {
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { beam, drape } from '../../kits/line';
-import { cart, rubbed, skep, sprouts, swept, tram } from './dress';
+import { bearing, cart, fallen, hooves, lodged, rubbed, skep, skin, sprouts, swept, tatters, tram } from './dress';
 import { redWool } from './wheel';
 
 /* ---------- Teasel Thicket ---------- */
@@ -219,7 +219,11 @@ const CUT = { a: [-5.6, -19], b: [0.9, -25], half: 2.05, up: 5.25 } as const,
   [CX, CZ] = [(CUT.b[0] - CUT.a[0]) / LONG, (CUT.b[1] - CUT.a[1]) / LONG],
   cut = (x: number, z: number) => ({ t: (x - CUT.a[0]) * CX + (z - CUT.a[1]) * CZ, s: -(x - CUT.a[0]) * CZ + (z - CUT.a[1]) * CX }),
   /** Where its south (1) or north (-1) side is, at `x`. */
-  side = (x: number, s: 1 | -1) => CUT.a[1] + ((x - CUT.a[0]) * CZ) / CX + (s * CUT.half) / CX;
+  side = (x: number, s: 1 | -1) => CUT.a[1] + ((x - CUT.a[0]) * CZ) / CX + (s * CUT.half) / CX,
+  /** How high the stair is there, as a slope. */
+  tread = (x: number, z: number) => CUT.up * (1 - Math.min(1, Math.max(0, (cut(x, z).t - 0.4) / (LONG - 0.4)))),
+  /** Between two colours. */
+  blend = (a: number, b: number, t: number) => [16, 8, 0].reduce((n, q) => n | (Math.round(mix((a >> q) & 255, (b >> q) & 255, t)) << q), 0);
 const walk: Shape = (m, r) => {
   const low = after(r) ? 2 : 0,
     wave = swell(r),
@@ -249,29 +253,38 @@ const walk: Shape = (m, r) => {
   const west = -5.6,
     east = (z: number) => mix(0.6, 2.6, smooth(-30, 0, z)),
     S = 24,
-    top = (z: number) => 12.8 - low * 1.2 - (z + 40) * 0.062 + 0.4 * Math.sin(z * 0.7);
+    // South of the gap it lies lower, slumped towards it. Not north of it: there the lane is high, and one would get up.
+    top = (z: number) => 12.8 - low * 1.2 - (z + 40) * 0.062 + 0.4 * Math.sin(z * 0.7) - (low ? 0.4 : 1.2) * smooth(-21.6, -19, z) * smooth(-13, -16.5, z);
   const sheet = land(m, r, ground, { step: 2, ways: low ? [] : [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 && Math.abs(cut(x, z).s) > 3.4 ? null : k.floor), bare: low ? 0.09 : 0 });
-  // Packed in layers, a winter to each, and bellied where the damp got in.
-  const layers = 5,
-    bulge = (u: number, v: number) => 4 * v * (1 - v) * (0.42 * wave(u, v * 23, 7) + 0.3 * wave(u + 40, v * 31, 3)),
-    face = (n: number, at: (u: number, v: number) => P) => {
-      for (let j = 0; j < layers; j++) {
-        const coat: Coat = { ...k.floor, tint: [0xc9c3d6, 0xe2dde8, 0xd2ccdc, 0xe6dfe4, 0xdcd6e4][j], foot: j ? 0 : 0.25 };
-        for (let i = 0; i < n; i++) m.quad(at(i / n, j / layers), at((i + 1) / n, j / layers), at((i + 1) / n, (j + 1) / layers), at(i / n, (j + 1) / layers), coat);
-      }
+  // Packed in layers, a winter to each, bellied where the damp got in, and round at the top.
+  const bulge = (u: number, v: number) => 4 * v * (1 - v) * (0.42 * wave(u, v * 23, 7) + 0.3 * wave(u + 40, v * 31, 3)),
+    ins = 1.15,
+    /** How far it has leant back at `h` of its height. */
+    lean = (h: number) => 0.2 * h + 0.8 * h ** 7,
+    ROWS = [0, 0.14, 0.3, 0.46, 0.62, 0.76, 0.87, 0.95, 1],
+    winters = (y: number, u: number) => {
+      const q = y * 0.62 + 0.55 * wave(u, y * 2, 12);
+      return blend(0xcfc9da, 0xf2edf2, 0.5 + 0.5 * Math.sin(q * 2.4));
     },
-    ins = 0.7,
     swells = (u: number) => smooth(0, 0.06, u) * smooth(1, 0.94, u),
-    /** One long side of it, from corner to corner, as somebody walks who has it on their right. Leaning in, but plumb along the cut. */
-    flank = (a: [number, number], b: [number, number], ta: [number, number], tb: [number, number], belly: number) => {
-      const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)),
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    /** One long side of it, from corner to corner, left to right for whoever stands before it. `lo`: what it lies on, if not the floor. */
+    flank = (a: [number, number], b: [number, number], ta: [number, number], tb: [number, number], belly: number, lo: Ground = () => 0) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = Math.max(3, Math.round(l / 1.7)),
         [ox, oz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-      face(n, (u, v) => {
-        const [x, z] = [mix(mix(a[0], b[0], u), mix(ta[0], tb[0], u), v), mix(mix(a[1], b[1], u), mix(ta[1], tb[1], u), v)],
-          out = belly * bulge(a[0] + a[1] + u * l, v) * swells(u);
-        return [x + ox * out, top(z) * v, z + oz * out];
-      });
+      const net = ROWS.map((v) =>
+        Array.from({ length: n + 1 }, (_, i): P => {
+          const u = i / n,
+            base = lo(mix(a[0], b[0], u), mix(a[1], b[1], u)),
+            H = top(mix(a[1], b[1], u)),
+            y = mix(base, H, v),
+            f = lean(y / H),
+            [x, z] = [mix(mix(a[0], b[0], u), mix(ta[0], tb[0], u), f), mix(mix(a[1], b[1], u), mix(ta[1], tb[1], u), f)],
+            out = belly * bulge(a[0] + a[1] + u * l, v) * swells(u);
+          return [x + ox * out, y, z + oz * out];
+        }),
+      );
+      skin(m, net, { ...k.floor, tex: 'lap', uv: 3.2 }, { tint: (j, i) => winters(net[j][i][1], net[j][i][0] + net[j][i][2]) });
     },
     wIn = west + ins,
     eIn = (z: number) => east(z) - ins,
@@ -279,42 +292,94 @@ const walk: Shape = (m, r) => {
     eN = CUT.b[1] - CUT.half / CX,
     eS = CUT.b[1] + CUT.half / CX,
     lid = (z0: number, z1: number, xl: (z: number) => number, xr: (z: number) => number) => {
-      const n = Math.max(1, Math.round((z1 - z0) / 3.2));
-      for (let i = 0; i < n; i++) {
-        const [z, e] = [mix(z0, z1, i / n), mix(z0, z1, (i + 1) / n)];
-        m.quad([xl(e), top(e), e], [xr(e), top(e), e], [xr(z), top(z), z], [xl(z), top(z), z], k.floor);
-      }
+      const n = Math.max(1, Math.round((z1 - z0) / 1.8)),
+        acr = [0, 0.2, 0.5, 0.8, 1];
+      skin(
+        m,
+        Array.from({ length: n + 1 }, (_, j) => {
+          const z = mix(z1, z0, j / n),
+            [p, q] = [xl(z), xr(z)];
+          return acr.map((u): P => [mix(p, q, u), top(z) + 0.4 * Math.min(1, (q - p) / 4) * (1 - Math.abs(2 * u - 1) ** 3) * (1 + 0.5 * wave(mix(p, q, u), z, 5)), z]);
+        }),
+        k.floor,
+        { flat: true },
+      );
     },
     /** Along the cut, `x` of its south or north side at `z`. */
     on = (s: 1 | -1) => (z: number) => CUT.a[0] + ((z - side(CUT.a[0], s)) * CX) / CZ,
-    eave = (a: P, b: P) => k.cornice(m, a, b, { h: 0.8 }),
-    lie = (x: number, z: number): P => [x, top(z), z];
+    /** The snow on top of it, where it comes over the edge from a to b, left to right for whoever stands below; `back` is in. */
+    brow = (a: [number, number], b: [number, number], back: [number, number]) => {
+      const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.3)),
+        at = (i: number, k: number, down: number): P => {
+          const [x, z] = [mix(a[0], b[0], i / n), mix(a[1], b[1], i / n)];
+          return [x + back[0] * k, top(z) - down, z + back[1] * k];
+        },
+        q = a[0] + a[1],
+        // Gone at both ends, before the corner is.
+        much = (i: number) => smooth(0, 1.6, Math.min(i, n - i)),
+        hang = (i: number) => 0.3 + 0.55 * much(i) + much(i) * (0.42 * Math.sin(i * 1.7 + q) + 0.26 * Math.sin(i * 3.1 + q)),
+        out = (i: number) => mix(0.3, -0.5 - 0.16 * Math.sin(i * 1.1 + q), much(i));
+      skin(
+        m,
+        [
+          Array.from({ length: n + 1 }, (_, i) => at(i, out(i) + 0.42, hang(i) - 0.04)),
+          Array.from({ length: n + 1 }, (_, i) => at(i, out(i) + 0.06, hang(i))),
+          Array.from({ length: n + 1 }, (_, i) => at(i, out(i), hang(i) * 0.55)),
+          Array.from({ length: n + 1 }, (_, i) => at(i, out(i) + 0.3, 0.1)),
+          Array.from({ length: n + 1 }, (_, i) => at(i, 0.35, -0.1)),
+        ],
+        k.floor,
+      );
+    },
+    // The engines' own casing comes up to here beside the stair. What is above it is lint, and hangs over the rail.
+    rail: Ground = (x, z) => tread(x, z) + 2.25;
   const [xN, xS] = [east(eN), east(eS)],
     [nw, sw, ne, se] = [side(west, -1), side(west, 1), side(xN, -1), side(xS, 1)],
     [nwT, swT, neT, seT] = [side(wIn, -1), side(wIn, 1), side(xN - ins, -1), side(xS - ins, 1)];
   // North of the cut.
   flank([west, -39.4], [west, nw], [wIn, -39.4], [wIn, nwT], 1);
-  flank([west, nw], [xN, ne], [wIn, nwT], [xN - ins, neT], 0.3);
+  flank([west, nw], [xN, ne], [wIn, nwT], [xN - ins, neT], 0.45, rail);
   flank([xN, ne], [east(-39.4), -39.4], [xN - ins, neT], [eIn(-39.4), -39.4], 1);
   lid(-39.4, neT, () => wIn, eIn);
   lid(neT, nwT, () => wIn, on(-1));
   // And south of it, as far as the last engine.
-  flank([xS, se], [west, sw], [xS - ins, seT], [wIn, swT], 0.3);
+  flank([xS, se], [west, sw], [xS - ins, seT], [wIn, swT], 0.45, rail);
   flank([west, sw], [west, S], [wIn, swT], [wIn, S - ins], 1);
   flank([west, S], [east(S), S], [wIn, S - ins], [eIn(S), S - ins], 1.5);
   flank([east(S), S], [xS, se], [eIn(S), S - ins], [xS - ins, seT], 1);
   lid(seT, swT, on(1), eIn);
   lid(swT, S - ins, () => wIn, eIn);
-  for (const [a, b, back] of [[-39.4, nwT, 0], [swT, S - ins, 0], [-39.4, neT, 1], [seT, S - ins, 1]] as const) {
-    const n = Math.round((b - a) / 3.2);
-    for (let i = 0; i < n; i++) {
-      const [z, e] = [mix(a, b, i / n), mix(a, b, (i + 1) / n)];
-      if (back) eave(lie(eIn(e), e), lie(eIn(z), z));
-      else eave(lie(wIn, z), lie(wIn, e));
+  brow([wIn, -39.4], [wIn, nwT], [1, 0]);
+  brow([wIn, swT], [wIn, S - ins], [1, 0]);
+  brow([eIn(neT), neT], [eIn(-39.4), -39.4], [-1, 0]);
+  brow([eIn(S - ins), S - ins], [eIn(seT), seT], [-1, 0]);
+  // The casing: boards on studs, a rail along the top, and at its foot whatever has blown in.
+  const cased: Coat = { ...old, tint: 0x8f7c74, foot: 0.3, cell: 1.2 },
+    trim = deco({ ...old, tint: 0x6d5d5a, foot: 0 });
+  for (const s of [-1, 1] as const) {
+    const X = s < 0 ? xN : xS,
+      face = (x: number, out = 0): [number, number] => [x + s * out * CZ, side(x, s) - s * out * CX],
+      at = (x: number, up: number, out = 0): P => {
+        const [q, z] = face(x, out);
+        return [q, up + tread(x, side(x, s)), z];
+      },
+      // Where the stair ends there is a corner in its rail.
+      kink = CUT.a[0] + 0.4 * CX - s * CUT.half * CZ,
+      xs = [west, ...(kink > west + 0.3 ? [kink] : []), X];
+    for (let i = 1; i < xs.length; i++) {
+      const [p, q] = s < 0 ? [xs[i - 1], xs[i]] : [xs[i], xs[i - 1]];
+      const foot = (x: number): P => {
+          const e = at(x, -0.7, 0.035);
+          return [e[0], Math.max(-0.3, e[1]), e[2]];
+        };
+      m.quad(foot(p), foot(q), at(q, 2.32, 0.035), at(p, 2.32, 0.035), cased);
+      // Short of the west iron, or its end looks out through what hangs there.
+      beam(m, at(Math.max(west + 0.4, p), 2.3, 0.05), at(Math.max(west + 0.4, q), 2.3, 0.05), 0.2, 0.14, trim);
+      beam(m, at(p, 1.05, 0.05), at(q, 1.05, 0.05), 0.07, 0.16, trim);
     }
+    const n = 6;
+    for (let i = 1; i < n; i++) beam(m, at(mix(west, X, i / n), -0.3, 0.06), at(mix(west, X, i / n), 2.24, 0.06), 0.15, 0.09, trim);
   }
-  eave(lie(wIn, nwT), lie(xN - ins, neT));
-  eave(lie(xS - ins, seT), lie(wIn, swT));
   // The irons at its two mouths, and what the main lies on where it crosses.
   const rust: Coat = { ...iron, tint: 0x7a7684 },
     [HW, HE] = [8.5, 6.2];
@@ -333,38 +398,74 @@ const walk: Shape = (m, r) => {
   else tube(m, [0, 0.25, 0.5, 0.75, 1].map((t): P => [bx, 6.44 - 0.3 * t * (1 - t), mix(bn, bs, t)]), 0.06, belt, { n: 5 });
   if (low) {
     flight(m, [CUT.b[0] + 0.2, 0.03, CUT.b[1] - 0.18], [CUT.a[0] + 0.35, CUT.up, CUT.a[1] - 0.32], CUT.half * 2 - 0.1, { coat: { ...old, tint: 0xb09c8c, foot: 0 } });
+    // Lint has settled in the corners of its steps, where nobody treads.
+    const [A, B] = [[CUT.b[0] + 0.2, CUT.b[1] - 0.18], [CUT.a[0] + 0.35, CUT.a[1] - 0.32]],
+      steps = Math.ceil((CUT.up - 0.03) / 0.34),
+      run = Math.hypot(B[0] - A[0], B[1] - A[1]),
+      rnd = chance(m, 4, 1, 7);
+    m.at(A[0], 0.03, A[1], Math.atan2(A[0] - B[0], A[1] - B[1]), () => {
+      for (let i = 0; i < steps; i++)
+        for (const s of [-1, 1]) {
+          const w = 0.35 + 0.75 * rnd() * (s > 0 ? 1 : 0.8),
+            h = 0.1 + 0.2 * rnd(),
+            d = run / steps;
+          if (rnd() < 0.25) continue;
+          // Deepest against the wall and the next step, and nothing at the edge.
+          k.soft(m, s * (1.93 - w / 2), -(i + 0.5) * d, w, d, 3, 3, (u, v) => ((i + 1) * (CUT.up - 0.042)) / steps + h * smooth(-1, 0.9, u * s) * smooth(1, -0.7, v) - 0.012, { ...k.floor, solid: false });
+        }
+    });
     // Its landing, out into the lane: the lint lies up to the edge of it.
     const at = (t: number): P => [CUT.a[0] + t * CX, CUT.up - 0.15, CUT.a[1] + t * CZ];
     beam(m, at(0.52), at(-2.1), CUT.half * 2 - 0.1, 0.3, { ...old, tint: 0xb09c8c, foot: 0 });
+    const corner = (t: number, s: number): P => [CUT.a[0] + t * CX - s * CZ, CUT.up + 0.02, CUT.a[1] + t * CZ + s * CX];
+    lodged(m, corner(-2.05, -2.5), corner(-2.05, 2.5), 0.75, 0.3);
+    lodged(m, corner(-2.3, -1.95), corner(1.6, -1.95), 0.7, 0.34);
+    lodged(m, corner(-2.3, 1.95), corner(-0.9, 1.95), 0.7, 0.34);
   }
   else {
-    // Full to the irons and packed on top of them; under the first hangs a beard, and what is left below that the belt halves: too low even on hands and knees.
-    m.quad([west, HW + 0.5, nw], [west, HW + 0.5, sw], [wIn, top(swT), swT], [wIn, top(nwT), nwT], { ...k.floor, tint: 0xdcd6e4 });
-    m.quad([xS, HE + 0.5, se], [xN, HE + 0.5, ne], [xN - ins, top(neT), neT], [xS - ins, top(seT), seT], { ...k.floor, tint: 0xdcd6e4 });
-    m.quad([wIn, top(swT), swT], [xS - ins, top(seT), seT], [xN - ins, top(neT), neT], [wIn, top(nwT), nwT], k.floor);
-    m.quad([west, HW, sw], [west, HW, nw], [xN, HE, ne], [xS, HE, se], { ...k.floor, tint: 0xb8b2c8 });
-    m.lamp(1.2, 3.2, -25.4, 0xff8a34, 11, 4.2);
+    // Full to the irons, and lying over them from the one to the other like a saddle, higher where the engines hold it up.
+    const over: [number, number, number][] = [[-5.78, 8.7, 9.02], [-6, 8.98, 9.04], [-5.95, 9.26, 9.06], [-5.6, 9.48, 9.12], [-5, 9.76, 9.4], [-4, 10.1, 10.1], [-2.9, 10.3, 10.5], [-1.9, 10.2, 10.6], [-1.1, 9.5, 10], [-0.4, 8.6, 9.2], [0.2, 7.75, 8.3], [0.62, 7.2, 7.5], [0.98, 6.96, 6.8], [1.08, 6.72, 6.75], [0.96, 6.46, 6.7]],
+      n = 13,
+      net = Array.from({ length: n + 1 }, (_, j) => {
+        const u = 1 - (2 * j) / n;
+        return over.map(([x, mid, edge], i): P => {
+          const hem = i === 0 || i === over.length - 1 ? (0.2 * Math.sin(j * 1.3 + i) + 0.15 * Math.sin(j * 3.1 + 1)) * (1 - Math.abs(u) ** 4) : 0,
+            // Its two ends go in behind the posts.
+            X = x + (i < 4 ? (-5.45 - x) * Math.abs(u) ** 5 : 0) + (x > -1 ? mix(xN, xS, (u + 1) / 2) - 0.9 : 0);
+          return [X, mix(mid, edge, Math.abs(u) ** 2.6) + hem + 0.12 * wave(x * 2, u * 6, 4) * (i > 2 && i < over.length - 3 ? 1 : 0), side(X, 1) - ((1 - u) * CUT.half * 1.14) / CX + (0.14 * CUT.half) / CX];
+        });
+      });
+    skin(m, net, k.floor);
+    // From below it is what a cellar has for a ceiling.
+    skin(
+      m,
+      Array.from({ length: 8 }, (_, j) =>
+        Array.from({ length: 8 }, (_, i): P => {
+          const x = mix(west, 0.9, i / 7),
+            u = (j / 7) * 2 - 1;
+          return [x, mix(HW, HE, i / 7) + 0.12 + (i % 7 ? 0.22 * wave(x * 3, u * 9, 5) - 0.3 * u * u : 0), side(x, 1) - ((1 - u) * CUT.half * 1.02) / CX];
+        }),
+      ),
+      { ...k.floor, tint: 0xc6c0d2 },
+    );
     // Lint has no inside: whoever jumps under it bumps their head.
     m.clip(west, 6.92, (wn + ws) / 2, 0.66, HW - 6.92, ws - wn);
     m.clip(west - 0.1, 6.22, (wn + ws) / 2, 0.5, 0.26, ws - wn);
-    const n = 12,
-      hem = (i: number) => 7.03 + 0.03 * Math.sin(i * 1.9) + 0.015 * Math.sin(i * 4.3);
-    for (let i = 0; i < n; i++) {
-      const [z, e] = [mix(wn, ws, i / n), mix(wn, ws, (i + 1) / n)];
-      // Bellied, as anything soft is that hangs; and as thick as the iron.
-      const fat = (j: number, v: number) => 0.16 + 0.5 * Math.sin(Math.PI * Math.min(1, v * 1.1)) * (0.8 + 0.2 * Math.sin(j * 1.3)) * Math.min(1, j / 2, (n - j) / 2),
-        at = (j: number, h: number, v: number): P => [west - fat(j, v), mix(hem(j), HW + 0.12, v), h];
-      for (let v = 0; v < 3; v++) m.quad(at(i, z, v / 3), at(i + 1, e, v / 3), at(i + 1, e, (v + 1) / 3), at(i, z, (v + 1) / 3), { ...k.floor, tint: [0xc9c3d6, 0xd2ccdc, 0xdcd6e4][v] });
-      m.quad([west + 0.35, hem(i) + 0.25, z], [west + 0.35, hem(i + 1) + 0.25, e], at(i + 1, e, 0), at(i, z, 0), { ...k.floor, tint: 0xb8b2c8 });
-      m.quad([west + 0.35, hem(i + 1) + 0.25, e], [west + 0.35, hem(i) + 0.25, z], [west + 0.35, HW, z], [west + 0.35, HW, e], { ...k.floor, tint: 0xc8c2d6 });
-    }
+    // And what hangs from the iron, with the fire behind it.
+    tatters(m, [west + 0.1, HW + 0.06, wn], [west + 0.1, HW + 0.06, ws], 1.6, { every: 0.42, lit: 0.8 });
   }
   // The last of them stands with its nose out: a doffer drum in its frame, and the tray the fleece came off on.
   k.roller(m, -1.5, 3.2, S + 0.9, 3.2, 6.6, { wool: true, stand: 3.2 });
   k.roller(m, -1.5, 5.7, S - 0.1, 1.5, 6.2, { stand: false });
   c.tilted(m, -1.5, 1.7, S + 3, 0, 0.32, 0, () => m.box(0, 0, 0, 6, 0.14, 2.2, { ...old, tint: 0x9a8a80 }));
   for (const z of [-31, -11, 5, 18]) {
-    k.roller(m, -1.8, 5.6 - (z + 27) * 0.05, z, 7, 9.6, { stand: false });
+    const axle = 5.35 - (z + 27) * 0.05,
+      R = 6.5 * 0.07;
+    k.roller(m, -1.8, axle, z, 6.5, 9.6, { stand: false });
+    // Its weight goes down on both sides: here on a stand out on the boards, there on a stump of iron in the lane.
+    bearing(m, 3.34, axle, z, 0, axle > 4.4 ? 1.6 : 1.3, R);
+    m.box(-6.94, 0, z, 0.46, axle - R + 0.02, 0.9, { ...iron, tint: 0x716c7c }, 'b');
+    m.box(-6.94, axle - R + 0.02, z, 0.5, R * 2 + 0.1, R * 2 + 0.4, { ...iron, tint: 0x5c5866 }, 'b');
     // The iron it hangs in, which shows on the lane's side.
     for (const s of [-1, 1]) m.box(west + 0.2, 0, z + s * 3.9, 0.7, 9.4 - low * 1.2 - (z + 27) * 0.05, 0.55, { ...iron, tint: 0x7a7684 });
     m.box(west + 0.14, 8.6 - low * 1.2 - (z + 27) * 0.05, z, 0.5, 0.7, 8.6, { ...iron, tint: 0x7a7684 });
@@ -417,6 +518,11 @@ const walk: Shape = (m, r) => {
   }
   gallery(m, [15.9, 18, -33.8], [15.9, 18, -39.3], 2.8, { hold: 'left', rail: '' });
   gallery(m, [14.6, 18, -37.8], [10, 18, -37.8], 3, { hold: 'right', rail: 'l' });
+  // It blows across these boards and in at the door, and lies on both sides of the sill.
+  if (!low) {
+    k.dune(m, 11.6, 18, -38.7, 4, 1.9, 0.34, { yaw: 0.15 });
+    lodged(m, [17, 18, -39.2], [17, 18, -34.4], 1, 0.5, { lean: 1 });
+  }
   lip(m, sheet, -17.45, -18, -23.7, 8);
   portal(m, r, 'dr-6');
   portal(m, r, 'dr-5');
@@ -456,6 +562,19 @@ const walk: Shape = (m, r) => {
   r.mark('brazier', -15, ground(-15, 36.6), 36.6);
   // This one is seen through the cut, from the lane, and has to be big for that: the haze eats a small one.
   r.mark('beacon', 8.2, ground(8.2, -31.2), -31.2);
+  m.lamp(8.2, ground(8.2, -31.2) + 3, -31.2, 0xffb050, 15, 1.4);
+  r.halo(8.2, ground(8.2, -31.2) + 2.3, -31.2, 0xff9038, 2.6, 0.3, 0.12);
+  // Where the lane and the boards come up against the packed sides there is never a corner.
+  for (const [a, b] of [[-39, nw - 0.8], [sw + 0.8, S]]) lodged(m, [west, 0, b], [west, 0, a], 1.5, 0.9, { lean: -1, every: 0.9, on: ground });
+  for (const [a, b] of [[-39, ne - 0.7], [se + 0.7, S]])
+    for (let i = 0, n = 3; i < n; i++) {
+      const [p, q] = [mix(a, b, i / n) - (i ? 0.4 : 0), mix(a, b, (i + 1) / n)];
+      lodged(m, [east(p) - 0.05, 0, p], [east(q) - 0.05, 0, q], low ? 1.5 : 1.7, low ? 1.2 : 0.8, { lean: -1, every: 0.8, bare: low ? 0.15 : 0, on: low ? undefined : ground });
+    }
+  // What came out of the wall when it went, on this side; and something comes this way every day.
+  fallen(m, -16, -29.6, sheet, 5, 2.4, wall);
+  fallen(m, -16.2, -17.4, sheet, 3, 2, wall);
+  hooves(m, [[-17.7, 0, -23.7], [-14.6, 0, -23.2], [-11.8, 0, -21.4], [-9.8, 0, -17.4], [-9.2, 0, -11]], sheet, { every: 1.15, size: 0.3, gauge: 0.62 });
   // The herd's round: from the fold in the lee of the end wall down into the wind, about, and home with it behind them.
   for (const [x, z] of [[-9, -25], [-9, -18], [-9, 0], [-9.2, 20], [-7.6, 29.4], [1, 31.6], [8.6, 25], [9.4, 12], [6.6, 14], [6, 27], [-4, 31.4], [-9.4, 26], [-8.8, 0], [-9, -18], [-9.4, -26]] as const) r.mark('round', x, ground(x, z), z);
   r.mark('den', 14.6, ground(14.6, 36), 36);
@@ -520,8 +639,9 @@ const ermineden: Shape = (m, r) => {
     ground: Ground = (x, z) =>
       low
         ? 0.05 + 0.5 * hump(x, z, 18, 18, 14, 14) + 0.4 * hump(x, z, -20, -4, 10, 20)
-        : // And inside the door there are bare boards, as far as a door swings.
-          mix(mix(lint(x, z), 0.3 + 2.1 * Math.max(0, Math.min(1, (17 - z) / 21)) ** 0.8, (1 - smooth(4.4, 9.4, Math.abs(x + 15.4))) * smooth(-7, 1, z)), -0.14, (1 - smooth(3.2, 6, Math.abs(x + 15.6))) * smooth(15.4, 17.6, z));
+        : // It has come in over the sill and piled up before the first bin, as high as its lid. One goes round it, or up it, and only then sees the floor.
+          // And inside the door there are bare boards, as far as a door swings.
+          mix(mix(lint(x, z), 0.3 + 2.1 * Math.max(0, Math.min(1, (17 - z) / 21)) ** 0.8, (1 - smooth(4.4, 9.4, Math.abs(x + 15.4))) * smooth(-7, 1, z)) + 2.3 * hump(x, z, -17.4, 15, 13, 6.4), -0.14, (1 - smooth(3.2, 6, Math.abs(x + 15.6))) * smooth(15.4, 17.6, z));
   r.floor({ ...boards, tint: 0x8b807c });
   skirt(m, r);
   const lies = land(m, r, ground, { step: 1.9 });
@@ -530,7 +650,10 @@ const ermineden: Shape = (m, r) => {
   // The last of the day, through the west windows, and it lies across the whole of the floor.
   windows(m, r, 'w', 7.6, 3.4, 8, { packed: 0.3, lit: 1, tint: 0xffdfb4, skip: (z) => z < -12 });
   for (const [x, z] of [[-7, -7], [-7, 1], [5, -9]] as const) m.lamp(x, 5.4, z, 0xffd9a8, 11, 1.9);
-  if (!low) wake(m, lies);
+  if (!low) {
+    wake(m, lies);
+    lodged(m, [-19.6, 0, 17.5], [-11.4, 0, 17.3], 0.9, 0.24, { lean: 0 });
+  }
   // What was in the bins once, baled, for a cart that hasn't come: along the south side as high as they could throw.
   for (const [x, y, z, w] of [[-5.6, 0, 19.7, 3], [-2.4, 0, 19.9, 3], [0.8, 0, 19.7, 3], [4, 0, 19.9, 3], [7.2, 0, 19.7, 3], [-4, 1, 20, 3], [-0.8, 1, 20.1, 3], [2.4, 1, 20, 3], [5.7, 1, 20.1, 3], [-2.4, 2, 20.2, 3], [0.9, 2, 20.2, 3]] as const)
     k.bale(m, x, (low ? 0 : 1.6) + y * 2.05, z, w, 2.05, 2, { yaw: 0.05 * Math.sin(x * 3), ties: 2, cap: y === 2 });
