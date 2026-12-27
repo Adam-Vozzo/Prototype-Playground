@@ -116,7 +116,7 @@ export function awning(m: Mason, x0: number, z0: number, x1: number, z1: number,
     deep = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n) * Math.PI) ** 0.7 * belly * (0.75 + c() * 0.4)),
     at = (i: number, v: number): P => [x0 + ((x1 - x0) * i) / n, y - deep[i] * Math.sin(v * Math.PI) - 0.12 * Math.sin(v * Math.PI), z0 + (z1 - z0) * v];
   for (let i = 0; i < n; i++)
-    for (let j = 0; j < 4; j++) m.quad(at(i, j / 4), at(i + 1, j / 4), at(i + 1, (j + 1) / 4), at(i, (j + 1) / 4), { tex: 'cloth', tint: tints[i % tints.length], solid: false, double: true, cell: 4, glow: 0.45 });
+    for (let j = 0; j < 4; j++) m.quad(at(i, j / 4), at(i + 1, j / 4), at(i + 1, (j + 1) / 4), at(i, (j + 1) / 4), { tex: 'cloth', tint: tints[i % tints.length], solid: 'cloth', double: true, cell: 4, glow: 0.45 });
 }
 
 /** Rope from `top` down to a loaded sling at `y`. */

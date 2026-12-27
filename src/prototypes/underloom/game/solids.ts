@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { MeshBVH, type ExtendedTriangle, SAH } from 'three-mesh-bvh';
 import type { Entity, SurfaceName, V3 } from './types';
-import { surfaceNames } from './surfaces';
+import { SURFACES, surfaceNames } from './surfaces';
 import { feeler } from './feeler';
 
 export const GROUND_Y = 0.64; // steepest walkable normal, about 50 degrees
@@ -12,6 +12,8 @@ export interface RayHit {
   distance: number;
   surface: SurfaceName;
   mover: Mover | null;
+  /** Met from behind: the ray began inside whatever this is the skin of. */
+  behind: boolean;
 }
 export interface MoveResult {
   grounded: boolean;
@@ -89,6 +91,8 @@ export class Mover {
   bounds = new T.Box3();
   private local = new T.Box3();
   solid = true;
+  /** Stops bodies like any other, but the camera looks through it: a big glass. */
+  clear = false;
   owner: Entity | null = null;
   surface: Uint8Array;
 
@@ -130,6 +134,16 @@ export class Mover {
     const was = tmpA.copy(p).applyMatrix4(this.inverse).applyMatrix4(this.previous);
     return out.copy(p).sub(was).divideScalar(this.dt);
   }
+  /** Did a point that went from `a` to `b` this tick come through its skin, however much of that was the solid's own doing? */
+  crossed(a: V3, b: V3): boolean {
+    const from = tmpA.copy(a).applyMatrix4(tmpM.copy(this.previous).invert()),
+      way = tmpB.copy(b).applyMatrix4(this.inverse).sub(from),
+      far = way.length();
+    if (far < 1e-5) return false;
+    ray.origin.copy(from);
+    ray.direction.copy(way.divideScalar(far));
+    return !!this.bvh.raycastFirst(ray, T.DoubleSide, 0, far);
+  }
   /** Take a point that was resting on the solid before this tick to where that spot is now. */
   carry(p: V3): V3 {
     return p.applyMatrix4(tmpM.copy(this.previous).invert()).applyMatrix4(this.matrix);
@@ -168,6 +182,8 @@ export interface Chunk {
   bvh: MeshBVH;
   surf: Uint8Array;
   bounds: T.Box3;
+  /** Is there anything in it that hurts to touch? Worked out when somebody first asks. */
+  sharp?: boolean;
 }
 /** `ready`: the tree, when a worker has already built it. */
 export function makeChunk(geometry: T.BufferGeometry, ready?: MeshBVH): Chunk | null {
@@ -453,10 +469,12 @@ export class Solids {
         normal.transformDirection(m.matrix);
         point.applyMatrix4(m.matrix);
       }
-      if (normal.dot(dir) > 0) normal.negate();
+      const behind = normal.dot(dir) > 0;
+      if (behind) normal.negate();
       best = {
         point,
         normal,
+        behind,
         distance: hit.distance,
         surface: surfaceNames[surf[bvh.geometry.index!.getX(hit.faceIndex! * 3)]],
         mover: m,
@@ -473,6 +491,55 @@ export class Solids {
       cast(m.bvh, m.surface, m);
     }
     return best;
+  }
+  /**
+   * Is this point inside something solid? Solids are only skins: whoever is past one has room and could stand, hold on and climb in there. So look all round,
+   * level, as posts are often open at the ends, and upwards at a slant, where one looks out of the belly of a cloth; from inside, every skin is met from
+   * behind. Two of the twelve may meet something that is stuck into it.
+   */
+  buried(p: V3): boolean {
+    let front = 0;
+    for (const dir of round) {
+      const h = this.ray(p, dir, 12);
+      if (!h || (!h.behind && ++front > 2)) return false;
+    }
+    return true;
+  }
+  /** Through whose skin did somebody come who went from `a` to `b` this tick? Null: nobody's, 'fixed': of something that never moves. */
+  crossed(a: V3, b: V3): Mover | 'fixed' | null {
+    const far = a.distanceTo(b);
+    if (far > 1e-5) {
+      const dir = b.clone().sub(a).divideScalar(far);
+      ray.origin.copy(a);
+      ray.direction.copy(dir);
+      for (const c of this.chunks) if ((this.chunks.length < 2 || meets(c.bounds, ray, far)) && c.bvh.raycastFirst(ray, T.DoubleSide, 0, far)) return 'fixed';
+    }
+    for (const m of this.movers) if (m.solid && !walks(m) && m.bounds.distanceToPoint(b) < 0.5 && m.crossed(a, b)) return m;
+    return null;
+  }
+  /** Is there one of the sides that only bodies feel (`panes`) between here and there? Coming in through one from outside is free. */
+  gated(a: V3, b: V3): boolean {
+    for (const p of this.panes) {
+      const [ka, kb] = p.axis === 0 ? [a.x, b.x] : [a.z, b.z],
+        from = (ka - p.at) * p.inward,
+        to = (kb - p.at) * p.inward;
+      if (from <= 0 || to >= 0) continue;
+      const k = from / (from - to),
+        u = p.axis === 0 ? a.z + (b.z - a.z) * k : a.x + (b.x - a.x) * k,
+        v = a.y + (b.y - a.y) * k;
+      if (u < p.u[0] || u > p.u[1] || v < p.v[0] || v > p.v[1]) continue;
+      if (!p.holes.some(([u0, u1, v0, v1]) => u >= u0 && u <= u1 && v >= v0 && v <= v1)) return true;
+    }
+    return false;
+  }
+  /** Ropes and rails are often tied to the middle of a post. The nearest place along one to `k` (metres from `a`) that is out in the open, with `room` for a body beside the post. */
+  outside(bar: Bar, k: number, room: number): number | null {
+    const L = bar.a.distanceTo(bar.b),
+      at = (s: number) => spot.lerpVectors(bar.a, bar.b, L ? s / L : 0);
+    if (!this.buried(at(k))) return k;
+    for (let off = 0.1; off < Math.min(L, 2); off += 0.1)
+      for (const s of [k + off, k - off]) if (s >= 0 && s <= L && !this.buried(at(s))) return Math.min(L, Math.max(0, s + Math.sign(s - k) * room));
+    return null;
   }
   /** Distance from a point to the nearest solid, or `far` if nothing is that close. */
   distance(p: V3, far: number): number {
@@ -522,7 +589,7 @@ export class Solids {
     reachBox.makeEmpty().expandByPoint(from).expandByPoint(end.copy(from).addScaledVector(dir, far)).expandByScalar(r);
     for (const c of this.chunks) if (c.bounds.intersectsBox(reachBox)) cast(c.bvh);
     for (const m of this.movers) {
-      if (!m.solid || !m.bounds.intersectsBox(reachBox)) continue;
+      if (!m.solid || m.clear || !m.bounds.intersectsBox(reachBox)) continue;
       o.copy(from).applyMatrix4(m.inverse);
       d.copy(dir).transformDirection(m.inverse);
       cast(m.bvh);
@@ -552,6 +619,22 @@ export class Solids {
     this.resolve(p, r, 2 * r, null);
     p.y += r;
   }
+  /** Is there anything fixed within `r` of a point that hurts to touch or to be in? */
+  harm(p: V3, r: number): boolean {
+    for (const z of this.zones) if (z.kind === 'hurt' && z.on !== false && z.box.distanceToPoint(p) < r) return true;
+    for (const c of this.chunks) {
+      if (!(c.sharp ??= c.surf.some((s) => SURFACES[surfaceNames[s]]?.hurt)) || c.bounds.distanceToPoint(p) > r) continue;
+      const index = c.geometry.index!;
+      if (
+        c.bvh.shapecast({
+          intersectsBounds: (cell) => cell.distanceToPoint(p) < r,
+          intersectsTriangle: (tri: ExtendedTriangle, i: number) => !!SURFACES[surfaceNames[c.surf[index.getX(i * 3)]]]?.hurt && tri.closestPointToPoint(p, onTri).distanceTo(p) < r,
+        })
+      )
+        return true;
+    }
+    return false;
+  }
   /** Zones of a kind containing a point. */
   zone(kind: Zone['kind'], p: V3): Zone | null {
     for (const z of this.zones) if (z.kind === kind && z.on !== false && z.box.containsPoint(p)) return z;
@@ -572,6 +655,7 @@ export class Solids {
   }
 }
 const tmpC = new T.Vector3(),
+  spot = new T.Vector3(),
   reachBox = new T.Box3();
 const reachOf = (hit: RayHit | null, far: number) => (hit ? hit.distance : far);
 /** Does the ray touch the box before it has gone `far`? */
@@ -598,4 +682,6 @@ const nearest = { point: new T.Vector3(), distance: 0, faceIndex: 0 };
 const down = up.clone().negate();
 // Four feelers near the rim: turned 45 degrees they would miss a step met square on, so there are eight.
 const probes = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.sin((i * Math.PI) / 4) * 0.8, Math.cos((i * Math.PI) / 4) * 0.8])];
+/** Eight ways round, level, and none of them quite along a wall, and four up at a slant. */
+const round = Array.from({ length: 12 }, (_, i) => new T.Vector3(Math.sin((i * Math.PI) / (i < 8 ? 4 : 2) + 0.13), i < 8 ? 0 : 1.2, Math.cos((i * Math.PI) / (i < 8 ? 4 : 2) + 0.13)).normalize());
 const walks = (m: Mover) => !!m.owner?.tags.has('creature');

@@ -33,7 +33,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 
 ## Next
 1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
-2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done. The pale house one sees over the Field's wheel is the White Den from outside (`footed` in `world/vistas/regions.ts`).
+2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done. The pale house one sees over the Field's wheel is the White Den from outside (`footed` and `snowed` in `world/vistas/regions.ts`: its eave, ventilators and bare slates). The wood on the level edge behind it is at the end of `regions` in the same file.
 3. The breath in the Vent with the bell.
 
 ## How to work on it
@@ -65,6 +65,9 @@ A few minutes each once started; the queue can add many more.
 - `skirt(m, r)` carries the floor under the walls to where the room's invisible sides are. No further than 0.42 m from the box, or `room.mjs` finds ground behind the wall and looks out from there.
 - A thing let into the ground goes black round its foot: the corners of `land` under it are in its shade, and it seems to hang. Lay it on the ground, or hide the join.
 - Any floor above the lowest one goes on under the brick too, as `skirt` does for the lowest: the Vent's sheet reaches to 5 cm from the room's side. Its corners had been open once (`4e5319c0`), which is most likely where somebody fell. Walked again on 27 December, every edge, corner and both doors, in wind and calm: nobody falls.
+- What hurts to stand on (`hackle`, 'hurt' zones) hurts once and throws the hero clear on to ground that is good (`game/footing.ts`, `Moves.clear`). Dead on it, one's knot lies two metres off. A new rack needs such ground within eight metres, or one is fetched to where one last stood safely.
+- Wray's rack stands at the west wall of the Fold. It stood between the loft and her lit arch, and a newcomer died on it twice. Keep that line free.
+- From the bed in the Dripping Stair to Wray it is 159 s without a hit, 82 s from the Ropewalk's bed, and about 90 s from the Stair with the latch th-16 open. No door or bed of the Drifts makes it long: 55 s of it is the climb in the Ropewalk.
 - In the Vent a long press of jump takes one past the chain. A short one, leaning at it, gets hold of it.
 
 ## Against the bar (worst first)

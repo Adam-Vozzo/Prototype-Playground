@@ -115,6 +115,15 @@ export function sump(m: Mason, r: ShapeKit) {
   light(m, r, 9, 8, 16, 3.2, { reach: 15, power: 3 });
   light(m, r, 14.6, 0, -4.7, 3.6, { reach: 15, power: 3 });
   light(m, r, 14.8, 4, 6.8, 3, { out: true });
+  // The end of the first riser is the town's depth gauge. Each long mark is
+  // level with another tread. The lamps on its corner lead round to the wool.
+  const lime = deco({ tint: 0xffebbe, glow: 0.32 });
+  for (let h = 1; h < 23; h++) {
+    const wide = h % 4 === 0, end = wide ? -13.3 : -12.3, t = wide ? 0.17 : 0.07;
+    m.quad([3.025, h - t, -11.4], [3.025, h - t, end], [3.025, h + t, end], [3.025, h + t, -11.4], lime);
+    if (wide) b.numerals(m, 3, h - 0.58, -14.45, W, h, 1.16, CREAM);
+  }
+  for (const h of [4, 12, 20]) c.lamp(m, r, 2.98, h + 0.2, -10.69, { kind: 'wall', yaw: W, size: 1.8, color: 0xffc080, reach: 10, power: 3 });
   // And ran a line between them, for coming back with the lamps out.
   guide(m, [[-9.6, 24.9, -10.6], [-12.6, 20.9, -5], [-10.6, 16.9, 4.6], [-6.6, 12.9, 14.6], [8.6, 8.9, 14.4], [11.8, 4.9, 6.4], [13.4, 0.9, -4.4]]);
   // What was here before it was a sump: a corner with four doors on it. The step came down on it, and they are still in.

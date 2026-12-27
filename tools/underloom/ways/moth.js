@@ -121,8 +121,9 @@ export default {
     '>mo-lint-1': [[-10, 21.6, -15.2], bias([-10, 21.6, -14.2], [-13, 11.9, -0.6], 9)],
   },
   'moth.lantern': {
-    // Round the bell and not through it: its glass isn't on the map. Then up the front of the pocket.
-    'mo-2>mo-13': [[5.6, 0, 5], [0, 0.3, 4.9], [-4.4, 0.3, 2.6], [-5.2, 0.2, -1], [-5.2, 0.2, -2.7], [-5.5, 10, -2.7, 'climb'], [-7.6, 10, -2.7], 'mo-13'],
+    // Round the bell and not through it: its glass isn't on the map. Then up the front of the pocket: the ledge catches
+    // the hero before the thread's end, so the climb is aimed just under it.
+    'mo-2>mo-13': [[5.6, 0, 5], [0, 0.3, 4.9], [-4.4, 0.3, 2.6], [-5.2, 0.2, -1], [-5.2, 0.2, -2.7], [-5.5, 8.6, -2.7, 'climb'], [-7.6, 10, -2.7], 'mo-13'],
   },
   'moth.casemakers': {
     'mo-5>mo-6': [
