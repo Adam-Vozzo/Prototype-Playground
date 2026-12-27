@@ -33,7 +33,7 @@ const vite = await createServer({
   plugins: [{ name: 'no-card', enforce: 'pre', resolveId: (id) => (id === 'three' ? '\0three' : null), load: (id) => (id === '\0three' ? `export * from ${JSON.stringify(THREE)};\nexport const WebGLRenderer = globalThis.__card;` : null) }],
 });
 const load = (p) => vite.ssrLoadModule(p);
-G.__card = class { constructor() { return quiet({ domElement: el(), capabilities: { isWebGL2: true, maxTextureSize: 4096, getMaxAnisotropy: () => 1 }, info: { render: {}, memory: {} }, shadowMap: {}, render() {}, setSize() {}, setRenderTarget() {}, dispose() {}, compile() {}, setPixelRatio() {}, getRenderTarget: () => null, initTexture() {} }); } };
+G.__card = class { constructor() { return quiet({ /* scenes hang their words in what holds the canvas */ domElement: Object.assign(el(), { parentElement: el() }), capabilities: { isWebGL2: true, maxTextureSize: 4096, getMaxAnisotropy: () => 1 }, info: { render: {}, memory: {} }, shadowMap: {}, render() {}, setSize() {}, setRenderTarget() {}, dispose() {}, compile() {}, setPixelRatio() {}, getRenderTarget: () => null, initTexture() {} }); } };
 let end = 0;
 const brief = (o) => `== ${o.part ?? ''}: ${o.failed === 'nothing' ? 'walked' : 'FAILED ' + JSON.stringify(o.failed)}\n   ${(o.log ?? []).join(' | ')}${o.trouble?.length ? '\n   TROUBLE ' + o.trouble.join(' ; ') : ''}`;
 process.on('unhandledRejection', (e) => (console.log('UNHANDLED', String(e?.stack ?? e).slice(0, 700)), (end = 1)));
