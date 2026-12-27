@@ -532,6 +532,19 @@ function footed(b: Brush, x: Box, m: Mat) {
   b.beam([w - 0.5, down + 0.35, n], [w - 0.5, down + 0.35, s], 2.2, 0.9, snow, true);
   // The mill's own wall goes on past its roof as a parapet, broken down here and there, or that roof is a white strip under the house and might be sky.
   const f = w - 20;
+  // The mill and the Den share the load. Raking buttresses come down from
+  // the Den's piers to the parapet and continue down the mill face.
+  for (const i of [-1.5, -0.5, 0.5, 1.5]) {
+    const z = (n + s) / 2 + i * 8.5;
+    b.box(f - 0.64, down - 32, z - 0.84, f + 0.62, down + 5.8, z + 0.84, dark, 'nswt');
+    const toe = down + 5.7, head = y + 5.4;
+    for (const s of [-1, 1]) {
+      const a = s < 0 ? w - 0.5 : f, h = s < 0 ? head : toe,
+        d = s < 0 ? f : w - 0.5, k = s < 0 ? toe : head, at = z + s * 0.68;
+      b.quad([a, down, at], [d, down, at], [d, k, at], [a, h, at], dark);
+    }
+    b.beam([f - 0.48, toe + 0.08, z], [w - 0.36, head + 0.22, z], 1.58, 0.42, snow, true);
+  }
   for (let i = 0; i < 11; i++) {
     const [p, q] = [n + ((s - n) * i) / 11, n + ((s - n) * (i + 1)) / 11],
       h = down + 5.4 - 0.7 * ((i * 5) % 3 === 1 ? 1 : 0) - 0.5 * ((i * 7) % 4 === 2 ? 1 : 0);

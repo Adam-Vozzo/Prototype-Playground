@@ -110,7 +110,9 @@ const rooms: Lives = {
       swarm(r, 46, 2, 8.5, { at: r.p(-18, 0, 1), w: 13, d: 11, big: 0.7 });
       swarm(r, 9, 2.7, 5, { at: r.p(-7.44, 0, -12.55), w: 1.7, d: 1.7, big: 0.55 });
     }
-    r.read('mo-mark', r.p(-10, 22, 15), { title: 'Laundry Mark', sort: 'CROSS-STITCH, FORTY METRES', text: 'BEST 12: the good tablecloth, the one for twelve. Not to be used. The whole wood is in the folds of it, and so are you.' }, 3);
+    // The gathered cloth hides different letters on the way down. One page for the whole inscription.
+    for (const x of [-13, -5, 6, 14])
+      r.read('mo-mark', r.p(x, 22.5, 14), { title: 'Laundry Mark', sort: 'CROSS-STITCH, FORTY METRES', text: 'BEST 12: the good tablecloth, the one for twelve. Not to be used. The whole wood is in the folds of it, and so are you.' }, 5);
     await life(r);
   },
   async lantern(r) {

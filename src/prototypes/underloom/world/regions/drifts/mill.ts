@@ -470,6 +470,8 @@ export interface RuinOptions {
   wool?: number;
   /** How uneven its top is from strip to strip, metres. Left out: 1.5. */
   rough?: number;
+  /** Shorter runs of brick where the wall has crumbled down to the drift. */
+  crumble?: (x: number) => boolean;
   /** How far the piers stand up over it. A row that all do so is a castle: below 0 the wall is what one sees. Left out: 0.6. */
   piers?: number;
 }
@@ -520,7 +522,9 @@ export function ruin(m: Mason, r: Kit, side: Side, o: RuinOptions) {
     for (const v of cuts) {
       const p = fine.at(-1)!;
       if (v - p < 0.02) continue;
-      if (v - p > 2.6) fine.push(p + (v - p) * (0.35 + 0.3 * rnd()));
+      if (v - p > 5 && o.crumble?.((p + v) * flip / 2)) {
+        for (let j = 1; j < 5; j++) fine.push(p + (v - p) * (j - 0.28 + 0.56 * rnd()) / 5);
+      } else if (v - p > 2.6) fine.push(p + (v - p) * (0.35 + 0.3 * rnd()));
       fine.push(v);
     }
     // What stands of each strip, bottom to top. Between two of them only the difference has a face.

@@ -36,13 +36,14 @@ type Card = [id: string, at: [number, number, number], title: string, sort: stri
 /** What there is to look at twice. */
 const cards: Record<string, Card[]> = {
   lintgate: [
-    ['dr-chalk', [-16.9, 2, 4], 'Chalk', 'WOOL IN, WOOL OUT', 'A stroke for every bale, in rows of nine. The last row stops short, and nobody has rubbed it out.', 1],
+    ['dr-chalk', [-16.6, 1.6, 4], 'Chalk', 'WOOL IN, WOOL OUT', 'A stroke for every bale, in rows of nine. The last row stops short, and nobody has rubbed it out.', 1],
     ['dr-coats', [-10, 1.6, 9.3], 'Coats', 'PUT ON AT THE LINE', 'A hook each, for everybody who worked on the far side. You put it on here, and took it off here again when you came out.', 1.4],
   ],
   field: [
+    ['dr-drum', [4.6, 8.4, -23.6], 'The Carding Drum', 'WOOL STILL ON', 'It was doing red when it stopped. The rags that show the way across the white were torn off here.', 6],
     ['dr-hill', [2.4, 4.6, -20.4], 'A Hill', 'IT IS NOT', 'It has rollers on its back and a brass plate under its chin. For forty years the lint came out of the far end and had nowhere else to be.', 3],
     ['dr-mitten', [8.8, 3.9, -22.4], 'Half a Mitten', 'LEFT HAND', 'Cast on straight from the drum, without winding it off first. It has been started again three times, always a size larger. Whoever it is for is growing.', 1.5],
-    ['dr-cabin', [32.4, 6.6, 9], "The Overseer's Cabin", 'LIGHT ON', 'He could see everybody from up there. The window is clean on the inside, as far as an arm goes.', 1.6],
+    ['dr-cabin', [32.4, 5.6, 9], "The Overseer's Cabin", 'LIGHT ON', 'He could see everybody from up there. The window is clean on the inside, as far as an arm goes.', 2.5],
   ],
   walk: [
     ['dr-column', [-12, 8, -8], 'A Column', 'POLISHED', 'Smooth as a banister, up to the height of a very large shoulder. Something goes by here every day, always on the same side.', 1],

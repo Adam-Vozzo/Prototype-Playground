@@ -248,8 +248,32 @@ const field: Shape = (m, r) => {
   // What is left of the walls. North it still stands, with its great windows; the rest is lower the further off it is, so that the snow goes on past it.
   const over = (y: number, x: number, z: number) => Math.max(y, ground(x, z) + low + 4.6);
   ruin(m, r, 'n', { top: (x) => mix(30.6, 27.8, smooth(-30, 20, x)) + 0.9 * Math.sin(x / 5), hole: { y: 8.6, w: 4.6, h: 13 }, wool: 0.5, rough: 0.5, piers: -1.4 });
-  ruin(m, r, 'w', { top: (z) => mix(31.4, 14, smooth(2, 40, z)) + 0.7 * Math.sin(z / 3), hole: { y: 26.9, w: 4, h: 3.2, skip: (z) => z > -20 }, wool: 0.4, rough: 0.9, piers: -1.6 });
-  ruin(m, r, 's', { top: (x) => over(mix(17, 8, smooth(-40, -12, x)) + 0.8 * Math.sin(x / 7), x, 43), hole: { y: 3.6, w: 4, h: 9, every: 3, skip: (x) => x < 0 }, wool: 0.6, rough: 0.7, piers: -1.8 });
+  // Below the last rafters a whole bay has gone. Only the arch of the next
+  // window still ties its piers together. Beyond it the wall goes under the lint.
+  const west = (z: number) => mix(31.4, 14.3 + 2.7 * Math.cos((z - 9) / 4) + 1.7 * Math.sin(z / 2), smooth(-4, 10, z));
+  ruin(m, r, 'w', { top: west, hole: { y: 26.9, w: 4, h: 3.2, skip: (z) => z > -20 }, wool: 0.5, rough: 1.4, piers: -1.6 });
+  const spring = 22.4, brick = { ...wall, tint: 0x9c726c };
+  for (const z of [12, 20]) {
+    m.box(-42.78, 0, z, 1.36, spring - 0.47, 1.55, brick, 'bt');
+    m.box(-42.74, spring - 0.47, z, 1.66, 0.47, 1.96, wall);
+  }
+  const arch = (i: number, radius: number, x: number): P => [x, spring + Math.sin(i * Math.PI / 16) * radius, 16 + Math.cos(i * Math.PI / 16) * radius];
+  for (let i = 0; i < 16; i++) {
+    const a = (j: number, t: number) => arch(j, t, -42.12), b = (j: number, t: number) => arch(j, t, -43.44);
+    m.quad(a(i, 3.24), a(i + 1, 3.24), a(i + 1, 4.76), a(i, 4.76), { ...brick, tint: i === 7 || i === 8 ? 0xd2bfb2 : brick.tint });
+    m.quad(b(i, 3.24), b(i + 1, 3.24), a(i + 1, 3.24), a(i, 3.24), { ...brick, double: true });
+    m.quad(a(i, 4.76), a(i + 1, 4.76), b(i + 1, 4.76), b(i, 4.76), { ...brick, double: true });
+  }
+  tube(m, Array.from({ length: 13 }, (_, i) => arch(i + 2, 4.76, -42.7)), (t) => 0.08 + 0.64 * Math.sin(t * Math.PI), deco(k.floor), { n: 7 });
+  for (const z of [14.4, 16, 17.6]) beam(m, [-42.7, 6, z], [-42.7, spring + Math.sqrt(3.3 ** 2 - (z - 16) ** 2), z], 0.11, 0.11, deco(dark));
+  beam(m, [-42.7, 21, 12.2], [-42.7, 21, 19.8], 0.13, 0.13, deco(dark));
+  // At the low end it has fallen almost to the drift, apart from a pier
+  // and two short shoulders of brick. Keep the drops small enough for the
+  // broken courses along the top of the mill wall.
+  const south = (x: number) => x < -8
+    ? 10.45 + 3.1 * Math.exp(-(((x + 28) / 6) ** 2)) + 0.82 * Math.sin(x / 2.2)
+    : over(8 + 0.8 * Math.sin(x / 7), x, 43);
+  ruin(m, r, 's', { top: south, hole: { y: 3.6, w: 4, h: 9, every: 3, skip: (x) => x < 0 }, wool: 0.66, rough: 1.35, piers: -1.8, crumble: (x) => x < 0 });
   const cheek = (z: number) => Math.abs(z - 28.3);
   ruin(m, r, 'e', { top: (z) => cheek(z) < 5 ? 3 : cheek(z) < 9 ? mix(6.6, 11, smooth(5, 9, cheek(z))) : over(mix(30.4, 10, smooth(-33, -21, z)) + 0.8 * Math.sin(z / 5), 43, z), hole: { y: 3.4, w: 3.6, h: 9, every: 2, skip: (z) => z > 12 || z < -20 }, wool: 0.6, rough: 0.7, piers: -1.8 });
 
