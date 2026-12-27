@@ -264,6 +264,9 @@ export async function open(box) {
       way.querySelector('.wm-way-n').textContent = `Step ${step + 1} of ${steps.length}`;
       way.querySelector('.wm-way-what').textContent = s.name;
       way.querySelector('.wm-way-where').textContent = rooms.get(s.room).name === placeOf(s.room).name ? '' : `${rooms.get(s.room).name}, in ${low(placeOf(s.room).name)}`;
+      const use = way.querySelector('.wm-way-use');
+      use.textContent = s.use ? `You need ${s.use.length > 1 ? s.use.slice(0, -1).join(', ') + ' and ' : ''}${s.use.at(-1)}` : '';
+      use.hidden = !s.use;
       bBefore.disabled = step === 0;
       bAfter.disabled = step === steps.length - 1;
     }
@@ -435,7 +438,7 @@ export async function open(box) {
   }
   const bBefore = h('button', { type: 'button', class: 'wm-tool', onclick: () => setWay(step - 1) }, icon('left'), h('span', {}, 'Before')),
     bAfter = h('button', { type: 'button', class: 'wm-tool', onclick: () => setWay(step + 1) }, h('span', {}, 'After'), icon('right'));
-  way.append(h('p', { class: 'wm-way-n num' }), h('p', { class: 'wm-way-what', 'aria-live': 'polite' }), h('p', { class: 'wm-way-where' }), h('div', { class: 'wm-pair' }, bBefore, bAfter));
+  way.append(h('p', { class: 'wm-way-n num' }), h('p', { class: 'wm-way-what', 'aria-live': 'polite' }), h('p', { class: 'wm-way-where' }), h('p', { class: 'wm-way-use' }), h('div', { class: 'wm-pair' }, bBefore, bAfter));
 
   let scrolled = 0;
   function setLarge(on) {

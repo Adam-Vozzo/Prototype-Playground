@@ -10,6 +10,8 @@ const after=f=>AFTER[f]||(warn.push('no plain words for '+f),'something that hap
 const bossOf=w=>{const m=w.match(/^(?:\w+ )?[Bb]oss[^:]*: (the )?([A-Z][\w' -]*?)(?=[,.]|$)/);return m&&(m[1]?'The ':'')+m[2]};
 const and=(a,w='and')=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+w+' '+a[a.length-1];
 const cap=s=>s&&s[0].toUpperCase()+s.slice(1);
-const needs=n=>{if(!n)return'';const alts=n.split('|').map(a=>a.split('+')),st=[],fl=[];for(const a of alts){const s=a.filter(x=>W.stitches[x]).map(x=>W.stitches[x].name);if(s.length)st.push(and(s));for(const x of a)if(x[0]==='#')fl.push(after(x));else if(!W.stitches[x])warn.push('need '+x)}
+/** The heads of the Crook a door can ask for: no stitches, but asked for in the same breath. */
+const HEADS={weight:{name:'the Loom Weight'}};
+const needs=n=>{if(!n)return'';const known=x=>W.stitches[x]??HEADS[x],alts=n.split('|').map(a=>a.split('+')),st=[],fl=[];for(const a of alts){const s=a.filter(known).map(x=>known(x).name);if(s.length)st.push(and(s));for(const x of a)if(x[0]==='#')fl.push(after(x));else if(!known(x))warn.push('need '+x)}
  return cap([st.length?'needs '+and(st,'or'):'',fl.length?'opens once '+and([...new Set(fl)]):''].filter(Boolean).join(', and '))};
 return Object.assign(W,{after,bossOf,and,cap,needs})}
