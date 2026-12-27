@@ -7,7 +7,7 @@ import { shaft } from '../../../look/glow';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import { thing } from '../../../game/registry';
 import type { Mark, Room } from '../../types';
-import { beam, deco, tube, turned } from '../../kits/common';
+import { beam, deco, tilted, tube, turned } from '../../kits/common';
 import { bobbin, hue, RED, turnedWood, wood } from '../../kits/creel';
 import { boards, strap } from './scaffold';
 import { GAUGE, ROLL, ROLL_LONG, STAIR, WHEEL, type Run } from './sites';
@@ -77,15 +77,15 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
     a = r.p(...q.a),
     dir = r.p(...q.b).sub(a),
     long = dir.length() - 2 * ROLL,
-    skin = m.part(() => bobbin(m, 0, -ROLL, 0, ROLL_LONG, { lie: true, wide: ROLL / ROLL_LONG, tint, n: 12, solid: false })),
+    skin = m.part(() => {
+      bobbin(m, 0, -ROLL, 0, ROLL_LONG, { lie: true, wide: ROLL / ROLL_LONG, tint, n: 12, solid: false });
+      // Battens round the winding, as on a tread-wheel: something for feet to push, and from above, where the camera is, what shows that it turns.
+      // Nothing lies over it: under a lid of boards it was a bench, and people stood on it and waited.
+      for (let i = 0; i < 9; i++) tilted(m, 0, 0, 0, 0, (i / 9) * Math.PI * 2, 0, () => m.box(0, ROLL * 0.84, 0, ROLL_LONG - 0.42, ROLL * 0.16, 0.17, deco({ tex: 'beech', tint: 0xe8c896, uv: 1.6 }), 'b'));
+      for (const side of [-1, 1]) m.bar([side * 1.38, 0, 0], [side * 1.6, 0, 0], 0.2, strap, 9);
+    }),
     // The solid is a plain block under a level top: one runs on a bobbin's back, not down its side.
     body = m.part(() => {
-      // The axle carries a level tread above the winding. Its top matches the part the feet stand on.
-      m.box(0, ROLL - 0.15, 0, ROLL_LONG - 0.1, 0.15, ROLL * 1.5, { ...boards, solid: false });
-      for (const side of [-1, 1]) {
-        m.box(side * 1.51, -0.16, 0, 0.18, ROLL + 0.16, 0.29, strap);
-        m.bar([side * 1.38, 0, 0], [side * 1.69, 0, 0], 0.22, strap, 9);
-      }
       m.clip(0, -ROLL * 0.5, 0, ROLL_LONG - 0.1, ROLL * 1.5, ROLL * 1.5, 'cloth');
       m.clip(0, -ROLL, 0, ROLL_LONG - 0.1, ROLL * 1.2, ROLL * 1.1, 'cloth');
     }, true),
@@ -109,6 +109,9 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
   body.mover!.tick(1 / 60);
   let alone = 9,
     known = r.get('rolled'),
+    // Whoever hasn't found out yet: where it is rolling to by itself, since they came down on it, and how far they have walked it.
+    goal: number | null = null,
+    walked = 0,
     rumble = 0,
     // Once thread is being drawn again they go to and fro by themselves, and one only has to stand.
     drawn = r.flag('#row') ? 1 : 0;
@@ -116,12 +119,15 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
     const p = r.game.player,
       on = p.grounded && Math.abs(p.pos.x - at.x) < ROLL_LONG / 2 && Math.abs(p.pos.z - at.z) < ROLL && Math.abs(p.pos.y - at.y - ROLL) < 0.2,
       wish = on ? p.wish.dot(dir) : 0;
+    // Coming down on it sets it going: half a turn towards the far end, with their feet running along on top. That is all anybody says about how it works.
+    if (on && alone > 0.25 && !known && !drawn && long - state.along > 1) goal = Math.min(long, state.along + Math.PI * ROLL);
     alone = on ? 0 : alone + dt;
-    if (on && Math.abs(wish) > 0.3 && !known) r.set('rolled', (known = 1));
+    if (goal !== null && ((on && Math.abs(wish) > 0.3) || goal - state.along < 0.06)) goal = null;
+    if (on && Math.abs(wish) > 0.3 && !known && (walked += Math.abs(state.pace) * dt) > 3) r.set('rolled', (known = 1));
     // Only the demonstration by the lift rocks. Up on the presses a jump
     // from the middle of the red bobbin must still meet the waiting tread.
     const rocking = !known && q.a[1] < 1 && Math.abs(state.along - home) < 1.6;
-    const want = drawn ? drawn * (on ? 4.4 + wish * drawn * 2 : 3) : on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : rocking ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
+    const want = drawn ? drawn * (on ? 4.4 + wish * drawn * 2 : 3) : goal !== null ? Math.min(3.4, 0.35 + (goal - state.along) * 2.2) : on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : rocking ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
     state.pace += (want - state.pace) * (1 - Math.exp(-dt * (on ? 3.4 : 1.2)));
     state.along += state.pace * dt;
     const end = state.along < 0 ? 0 : state.along > long ? long : null;
@@ -132,11 +138,16 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
       if (drawn) drawn = end ? -1 : 1;
     }
     put();
-    // Feet run, the bobbin goes, and one stays on top of it. At the buffers one may run off the end.
+    // Feet run, the bobbin goes, and one stays on top of it, standing still as well: its back is round, and near its edge there is nothing under one's boots. At the buffers one may run off the end.
     if (on && Math.abs(wish) > 0.1 && !(end !== null && Math.sign(wish) === (end ? 1 : -1))) {
       const off = v.copy(at).sub(p.pos).dot(dir);
       p.pos.addScaledVector(dir, off * (1 - Math.exp(-dt * 14)));
-    }
+    } else if (on && !known && Math.abs(state.pace) > 0.25) {
+      // It has run away with them: their feet keep up with it.
+      p.vel.x = dir.x * state.pace;
+      p.vel.z = dir.z * state.pace;
+      p.pos.addScaledVector(dir, v.copy(at).sub(p.pos).dot(dir) * (1 - Math.exp(-dt * 10)));
+    } else if (on) p.pos.addScaledVector(dir, v.copy(at).sub(p.pos).dot(dir) * (1 - Math.exp(-dt * 6)));
     if (Math.abs(state.pace) > 0.6 && (rumble -= Math.abs(state.pace) * dt) < 0) {
       rumble = 1.7;
       r.game.sound.play('step-wood', at, { gain: 0.6, pitch: 0.55 });
