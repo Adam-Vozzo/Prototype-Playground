@@ -14,6 +14,8 @@ export const PIECES = 40;
 /** A place on it: how far round from its lowest point, how far out, how far along its axle. */
 export const round = (a: number, q: number, z: number): P => [Math.sin(a) * q, -Math.cos(a) * q, z];
 
+/** What is worn on the rim's face lies this far before it. From the Mooring, a hundred metres away, less than this can't be told from the face itself, and flickers. */
+const WORN = 0.045;
 /** Two parts: the red, and the timber with its irons. `behind`: somebody will see it from the quay's side as well. */
 export function greatWheel(k: Kit, behind = false): { rims(): void; frame(): void } {
   const { m } = k,
@@ -47,7 +49,7 @@ export function greatWheel(k: Kit, behind = false): { rims(): void; frame(): voi
         for (const [e, o] of [[q, -0.09], [q - w, 0.07]]) {
           if ((i * 5 + j) % 7 === 0) continue;
           const [a, b] = [((i + 0.06) / n) * TAU, ((i + 0.5 + ((i * 3) % 5) * 0.1) / n) * TAU];
-          m.quad(at(a, e, z1 + 0.012), at(b, e, z1 + 0.012), at(b, e + o, z1 + 0.012), at(a, e + o * 0.4, z1 + 0.012), { ...plank(0xc08a62, 0.1), double: true });
+          m.quad(at(a, e, z1 + WORN), at(b, e, z1 + WORN), at(b, e + o, z1 + WORN), at(a, e + o * 0.4, z1 + WORN), { ...plank(0xc08a62, 0.1), double: true });
         }
     });
     band(R * 0.5, R * 0.5 + 0.55, 0.85, 1.25, (i) => red[(i * 5 + 1) % 5], true);
@@ -72,8 +74,8 @@ export function greatWheel(k: Kit, behind = false): { rims(): void; frame(): voi
         const a = (i / n) * TAU,
           half = 0.11;
         m.with(new Matrix4().makeRotationZ(a), () => {
-          m.box(0, -q - 0.03, z1 + 0.02, half * 2, w + 0.06, 0.05, irons, 'n');
-          if (!j) for (const y of [-q + 0.2, -q + w - 0.32]) m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y + 0.06, z1 + 0.04), () => m.lathe(0, 0, 0, [[0, 0.13], [0.06, 0.12], [0.1, 0.04]], 6, { ...irons, tint: 0x8a7a70 }));
+          m.box(0, -q - 0.05, z1 + 0.02, half * 2, w + 0.1, 0.16, irons, 'n');
+          if (!j) for (const y of [-q + 0.2, -q + w - 0.32]) m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y + 0.06, z1 + 0.09), () => m.lathe(0, 0, 0, [[0, 0.13], [0.06, 0.12], [0.1, 0.04]], 6, { ...irons, tint: 0x8a7a70 }));
         });
       }
     });
