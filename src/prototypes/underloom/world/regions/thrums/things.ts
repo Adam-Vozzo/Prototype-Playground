@@ -6,6 +6,7 @@ import { falling } from '../../../look/weather';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { c, k, type Coat } from './bits';
+import { flame } from './candle';
 import { loft } from './comb';
 import { SIGNAL } from './knot';
 import { knotted, under } from './pot';
@@ -174,6 +175,19 @@ export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each
   return part;
 }
 
+/** The flame of the candle on the stair: it stands, breathes, and now and then ducks for what comes up the well. */
+export function burning(r: Room, at: T.Vector3) {
+  const part = r.m.part(() => flame(r.m)),
+    { node } = part;
+  r.m.place(part, ...at.clone().sub(r.p(0, 0, 0)).toArray());
+  r.every(() => {
+    const t = r.game.time,
+      duck = Math.max(0, Math.sin(t * 0.41) * Math.sin(t * 0.67 + 1) - 0.72) * 2.4;
+    node.scale.set(1 + 0.03 * Math.sin(t * 7.1) + duck * 0.2, 1 + 0.045 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 11.7) - duck * 0.4, 1 + 0.03 * Math.sin(t * 7.1));
+    node.rotation.set(0.05 * Math.sin(t * 1.3), 0, 0.06 * Math.sin(t * 1.9 + 1) + duck * 0.5 * Math.sin(t * 9));
+  });
+}
+
 /**
  * What the small Tangle on the comb's back is tied to: a hank of wool out of the parting, pulled down across the way. It is let go of, and springs
  * up out of the way for good, as soon as that one has been struck, or has had hold of the hero and let go; or when somebody has stood there long
@@ -197,7 +211,7 @@ export function hank(r: Room, at: P3, by: Entity | null) {
       });
       for (const y of [3.4, 3.62]) c.tube(r.m, Array.from({ length: 13 }, (_, i): P3 => [Math.sin((i * Math.PI) / 6) * 0.36, y + Math.sin(i) * 0.03, Math.cos((i * Math.PI) / 6) * 0.33]), 0.06, cord, { n: 5 });
       // The turns by which it is made fast to the comb.
-      for (const z of [-0.5, -0.32]) c.tube(r.m, [[-1.3, 0.5, z], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.3, 0.5, z]], 0.07, cord, { n: 5 });
+      for (const z of [-0.5, -0.32]) c.tube(r.m, [[0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.31, 0.5, z + 0.22], [0.75, 1, z], [0, 1.16, z - 0.06], [-0.75, 1, z], [-1.31, 0.5, z + 0.22], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z]], 0.07, cord, { n: 5 });
       r.m.clip(0, 0, 0, 2.6, 4.6, 0.7, 'cloth');
     }, true),
     foot = r.p(...at);
