@@ -123,7 +123,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'treadles.underbeam': { at: [-74, -176, 142], size: [48, 36, 28] },
     'cards.ear': { at: [24, 152, -102], size: [28, 48, 28] },
     'cards.canyon': { at: [74, 120, -126], size: [72, 52, 40] },
-    'cards.index': { at: [22, 98, -170], size: [48, 40, 48] },
+    'cards.index': { at: [22, 98, -170], size: [48, 47, 48] },
     'cards.copyists': { at: [64, 120, -188], size: [36, 12, 24] },
     'cards.press': { at: [8, 132, -120], size: [32, 20, 52] },
     'cards.holes': { at: [-26, 94, -158], size: [48, 36, 36] },

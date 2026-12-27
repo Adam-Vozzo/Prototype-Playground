@@ -59,7 +59,7 @@ Start the view work at the [Mooring](selvage.md#from-the-lower-button). The exis
 |---|---|---|---|---|---|
 | cr-thrums | thrums.gallery → lowracks | Loom shed | 4 × 4 | 7 / 8 | Through. The ring line enters the shadow of the racks. Keep Catch or Ladder. |
 | cr-waiter | selvage.undercroft → lowracks | Landing | 3 × 4 | 5 / 6 | Turn. A bobbin in the cradle belongs to the rack aisle at the other stop. |
-| cr-behind | selvage.mooring → run | Worn floor | 4 × 4 | 5 / 6 | Through. Look through the buttonhole for saffron. Drop by Bell or a skilled Running jump. |
+| cr-behind | selvage.mooring → run | Window in the slates | 4 × 4 | 5 / 6 | Through. Look through the glass for saffron, then open it by its handle, from above only. Drop by Bell or a skilled Running jump. |
 | cr-hoist | hoist → selvage.town | Landing | 8 × 12 | 6 / 10 | Through. Existing survey only. The goods approach passes the lace gate, released from Hoist. Leave the gateway and quay to their separate rebuild. |
 | cr-belt | drifts.belt → beltfoot | Landing | 4 × 4 | 8 / 6 | Turn. Roving comes off the belt into the weighing pans after the Carder. |
 | cr-1 | beltfoot → lowracks | Drift | 7 × 5 | 8 / 10 | Through. Unweighed fleece spills into the first shelf bay. See the pans from the aisle. |

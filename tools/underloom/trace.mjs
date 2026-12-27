@@ -8,7 +8,8 @@ export function straighten(seen, acts = []) {
     out.push({ i, a });
     let next = i + 1;
     if (a[3] && !a[4])
-      for (let k = seen.length - 1; k > i + 1; k--) {
+      // Half a second at least: what is shorter is no detour, and a short cut there may go through the post one walked round.
+      for (let k = seen.length - 1; k > i + 15; k--) {
         const b = seen[k];
         if (!b[3] || b[4] || Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.45 || Math.abs(a[1] - b[1]) > 0.25) continue;
         if (acts.some((n) => n >= i && n <= k)) continue;
@@ -40,8 +41,8 @@ export function thin(pts, slack) {
   }
   return [...keep].sort((a, b) => a - b);
 }
-/** `plain(a, b)`: the ground between them, if one can simply walk from the one to the other. `pts`: x, y, z in decimetres of the room, one after another; `foot`: one letter a point, g on the ground, r on a ride, a in the air. */
-export function trace(seen, acts = [], plain = () => null) {
+/** `plain(a, b)`: the ground between them, if one can simply walk from the one to the other. `pts`: x, y, z in decimetres of the room, one after another; `foot`: one letter a point, g on the ground, r on a ride, a in the air. `slack`: metres a point may lie off the line and be left out. */
+export function trace(seen, acts = [], plain = () => null, slack = 0.18) {
   const all = straighten(seen, acts),
     way = [];
   // Pull the string: somebody who walks by points goes round corners that aren't there.
@@ -57,7 +58,7 @@ export function trace(seen, acts = [], plain = () => null) {
     }
     i = next;
   }
-  const keep = thin(way.map((o) => o.a), 0.18),
+  const keep = thin(way.map((o) => o.a), slack),
     pts = [],
     knots = [];
   let foot = '';
@@ -71,4 +72,17 @@ export function trace(seen, acts = [], plain = () => null) {
     if (k >= 0) knots.push(k);
   }
   return { pts, foot, ...(knots.length ? { knots } : {}) };
+}
+
+/**
+ * The rooms as they are in this state of the story. A room is made for whoever comes in, and its neighbours are made ahead, so with other stitches or
+ * later in the story every one that stands is out of date, not only the one the hero is in: a Court made too soon still has its fight in it.
+ */
+export async function afresh(g, d, room, state) {
+  if (g.__state === state) return;
+  g.__state = state;
+  // Away first: that is what gives the hero the stitches.
+  await d.start(room === 'thrums.heap' ? 'dye.madder' : 'thrums.heap');
+  for (const id of [...d.w.sites.keys()]) d.w.retire(id);
+  for (let i = 0; i < 300 && d.w.sites.get(room)?.stale; i++) await d.frame();
 }

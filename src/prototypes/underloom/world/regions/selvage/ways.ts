@@ -281,7 +281,7 @@ export function mooring(k: Kit, r: ShapeKit) {
   const { m } = k,
     q = r.doors['se-mooring'],
     [x, y] = q.at,
-    bone: Coat = { tex: 'sv-wash', tint: 0xeadfc4, uv: 5, cell: 3, solid: 'metal' };
+    bone: Coat = { tex: 'sv-wash', tint: 0xbcae96, uv: 5, cell: 3, solid: 'metal' };
   doorWall(k, q, 4.6, 4, { tex: 'plank', tint: 0x8a7458, solid: 'wood' });
   k.deck(x, y, -45.9, 4.6, 3.6);
   k.rail([[x - 2.2, y, -47.2], [x - 2.2, y, -44.2]], 0.9, 'rope');
@@ -297,9 +297,9 @@ export function mooring(k: Kit, r: ShapeKit) {
     const [low, high] = [crown(0.31, 0.91, brow), crown(0.17, 0.74, top)];
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4;
-      m.quad(low[i], low[j], high[j], high[i], { ...bone, tint: 0xd9c6a0, solid: false });
+      m.quad(low[i], low[j], high[j], high[i], { ...bone, tint: 0xb4a68c, solid: false });
     }
-    m.poly(high, { ...bone, tint: 0xfff4da });
+    m.poly(high, { ...bone, tint: 0xc8bca0 });
     m.box(0, brow - 0.3, 0, 0.62, 0.3, 1.82, shoe, 't');
     // Where it comes up through the boards they are cut round it, and an iron lies over the cut.
     m.box(0, y - 0.05, 0, 0.7, 0.13, 1.9, shoe, 'b');

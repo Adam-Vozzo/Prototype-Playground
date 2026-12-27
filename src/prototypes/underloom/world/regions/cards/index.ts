@@ -30,6 +30,7 @@ function paperDust(r: Room, lo: P3, hi: P3, beams: [P3, P3, number, number][]) {
 const lives: Lives = {
   async ear(r) {
     furnish(r);
+    r.show('cards.canyon', true);
     paperDust(r, [-6, 0, -6], [6, 14, 6], [[[0, 8, 0], [0.5, -4, 0.6], 3.1, 0.46]]);
     // Whatever you do on the way in is played back at the heart of it, one card later.
     const { game } = r,
@@ -49,6 +50,8 @@ const lives: Lives = {
 
   async canyon(r) {
     furnish(r);
+    // The arch below can be out of sight for the whole jump to the upper opening.
+    r.show('cards.ear', true);
     leaves(r);
     // On the landing behind the Yard's door: a fire to get one's breath back by. What lives in the Yard won't come near it.
     r.prop('brazier', own(r, r.mark('fire').at));
@@ -101,7 +104,7 @@ const lives: Lives = {
   async lacestair(r) {
     furnish(r);
     paternoster(r);
-    barred(r, 'ca-11', ['wax', 'glass']);
+    barred(r, 'ca-11', ['glass', 'wax']);
     await stock(r);
   },
 
@@ -124,7 +127,7 @@ const lives: Lives = {
 
   blanks(r) {
     furnish(r, { quiet: true });
-    barred(r, 'ca-11', ['wax', 'glass']);
+    barred(r, 'ca-11', ['glass', 'wax']);
     const at = r.mark('heart').at;
     let t = 0;
     r.every((dt) => {

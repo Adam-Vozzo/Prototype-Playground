@@ -281,8 +281,8 @@ export class Body {
       crook.quaternion.copy(this.crookTurn.step(q, moved, 0.05, dt));
     } else {
       // Let go: it topples to the right and lies there.
-      frame(v.set(-0.5, 0.02, 0.86), ax.set(-0.9, 0.1, -0.5), q);
-      p.set(-0.42, 0.02, 0.05);
+      frame(v.set(-0.5, 0.02 + o.bed[1], 0.86), ax.set(-0.9, 0.1, -0.5), q);
+      p.set(-0.42, 0.02 + o.bed[0], 0.05);
       crook.quaternion.copy(this.crookTurn.step(q, moved, 0.09, dt));
     }
     crook.position.copy(this.crookAt.step(p, moved, o.crook === 'floor' ? 0.09 : 0.045, dt));

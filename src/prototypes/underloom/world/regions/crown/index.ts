@@ -130,7 +130,17 @@ const lives: Lives = {
       text: 'Along a plank that goes nowhere, side by side, toes out. Nobody is in them. In the last pair is a note: IT IS QUICKER. HOLD YOUR HAT OPEN AND THEY PUT THE KETTLE ON WHEN THEY SEE YOU.',
       facts: ['Below: the town'],
     });
-    const { player: p, save } = r.game;
+    const { player: p, save, rigging, input } = r.game,
+      [tip, above] = [r.p(16.4, 101, -1), 0.92];
+    // Out at the end of the plank it leans over, as one does. A hand on the camera has it at once, and until one has been back it is not asked again.
+    let still = 0,
+      own = false;
+    r.every((dt) => {
+      if (Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4) (still = 0), (own = true);
+      const out = p.grounded && p.pos.x > tip.x && p.pos.y > tip.y && Math.abs(p.pos.z - tip.z) < 1.2;
+      if (!out) return void ((still = 0), p.pos.x < tip.x - 3 && (own = false));
+      if (!own && (still += dt) > 0.35 && rigging.pitch < above) rigging.pitch += (above - rigging.pitch) * Math.min(1, 1.6 * dt);
+    });
     r.every(() => void (p.pos.y > r.box.min.y + 96 && r.box.containsPoint(p.pos) && !save.flags['crown:top'] && (save.flags['crown:top'] = 1)));
   },
 

@@ -171,6 +171,95 @@ function lain(m: Mason, y: number, from: number, to: number) {
   }
 }
 
+/** The winding floor under the Yard. The two ends of the train below disappear
+ * into the mouths of these reels. Above the well, eight sectors of the Index card. */
+function windingFloor(m: Mason) {
+  const floor = 39.36, eaves = 43.6, peak = 46.6, step = tau / 24;
+  const timber: Coat = { ...oak, tint: 0xbd9172, glow: 0.32 };
+  const dark: Coat = { ...panel, tint: 0x59878a, glow: 0.29 };
+  const gilt: Coat = { tex: 'brass', tint: 0xffc680, glow: 0.55, cell: 99, solid: false };
+  const light: Coat = { tex: 'plain', tint: 0xffe7ad, glow: 1.15, solid: false, cell: 99 };
+  const loop = (r: number, y: number, width: number, coat: Coat) =>
+    tube(m, Array.from({ length: 25 }, (_, i) => at(i * step, r, y)), width, coat, { n: 6 });
+
+  drum(m, R, floor, eaves, () => dark, []);
+  for (let i = 0; i < 24; i++) {
+    const a = i * step, b = a + step, mid = a + step / 2;
+    // The lip has an inside face too, visible as one pulls up.
+    m.quad(at(b, 11.5, 39.04), at(a, 11.5, 39.04), at(a, 11.5, floor), at(b, 11.5, floor), timber);
+    m.quad(at(b, R, eaves), at(a, R, eaves), at(a, 10, peak), at(b, 10, peak), { ...oak, glow: 0.26 });
+    const [x, , z] = at(a, R - 0.27);
+    m.at(x, floor, z, a, () => {
+      m.box(0, 0, 0, 0.56, eaves - floor, 0.56, timber, 'tb');
+      for (const h of [0, 3.69]) m.box(0, h, 0, 0.73, 0.42, 0.73, timber);
+      m.box(0, 3.58, 0, 0.65, 0.12, 0.65, gilt);
+      beam(m, [0, 2.22, -0.22], [0, 4.66, -3.4], 0.34, 0.36, timber);
+    });
+    beam(m, at(a, R, eaves - 0.18), at(a, 10, peak - 0.18), 0.45, 0.48, timber);
+    // High, amber transoms in the panelled bays. Two banks of drawers between.
+    const [u, , v] = at(mid, R * Math.cos(step / 2));
+    m.at(u, floor, v, mid + PI, () => {
+      if (i % 3 === 1) {
+        m.box(0, 0.86, 0.035, 4.72, 2.53, 0.07, { ...light, glow: 0.92 }, 'n');
+        for (const x of [-2.4, -1.2, 0, 1.2, 2.4]) m.box(x, 0.78, 0.1, 0.12, 2.72, 0.19, timber, 'nbt');
+        for (const y of [0.68, 3.39]) m.box(0, y, 0.16, 5, 0.16, 0.33, timber, 'n');
+        for (const y of [1.23, 3]) m.box(0, y, 0.1, 4.8, 0.07, 0.09, gilt, 'n');
+        // The reels throw the two windows behind them into shadow.
+        if (i !== 7 && i !== 19) for (const x of [-2.4, -1.2, 0, 1.2]) {
+          const pane = (dx: number, z: number): P => [x + dx - z * 0.4, 0.016, z];
+          m.quad(pane(0.06, 6.6), pane(1.14, 6.6), pane(1.14, 1.6), pane(0.06, 1.6),
+            { ...oak, solid: false, tint: WHITE }, undefined, { glow: [0.21, 0.21, 1.07, 1.07] });
+        }
+      } else {
+        m.box(0, 0.23, 0.09, 4.9, 2.96, 0.18, { tex: 'drawers', solid: 'wood', tint: 0xcb9880, glow: 0.4, uv: 1.64 }, 'n');
+        for (const y of [0, 3.19]) m.box(0, y, 0.18, 5, 0.23, 0.36, timber, 'n');
+      }
+    });
+
+    // An annular strip of green felt, with a brass inlay along each edge.
+    for (const [inner, outer, tint] of [[11.5, 11.68, 0xffc578], [11.68, 12.75, 0x217f77], [12.75, 12.81, 0xffc578]]) {
+      const p = (a: number, r: number) => at(a, r, floor + 0.012);
+      m.quad(p(a, outer), p(b, outer), p(b, inner), p(a, inner), { ...light, tex: tint === 0x217f77 ? 'felt' : 'brass', tint, glow: 0.52 });
+    }
+  }
+  loop(21.7, eaves - 0.3, 0.31, timber);
+  loop(10, peak - 0.21, 0.35, timber);
+  loop(10, peak - 0.55, 0.08, gilt);
+  loop(11.5, floor - 0.045, 0.066, gilt);
+
+  // The lantern. One row of the card on each spoke, read from the hub.
+  m.poly(Array.from({ length: 24 }, (_, i) => at(-i * step, 10.02, peak)), { ...dark, solid: 'glass' });
+  for (let i = 0; i < 8; i++) {
+    const a = i * tau / 8;
+    beam(m, at(a, 1.76, peak - 0.1), at(a, 10, peak - 0.1), 0.23, 0.24, gilt);
+    for (let j = 0; j < 8; j++) {
+      const [x, , z] = at(a + tau / 16, 2.8 + j * 0.86);
+      const on = cards.index.rows[i][j] === 'x';
+      const disc = (r: number, h: number) => Array.from({ length: 10 }, (_, k): P =>
+        [x - Math.sin(k * tau / 10) * r, peak - h, z + Math.cos(k * tau / 10) * r]);
+      m.poly(disc(0.38, 0.014), gilt);
+      m.poly(disc(0.31, 0.026), on ? light : deco(iron));
+    }
+  }
+  m.lathe(0, peak, 0, [[-1.25, 0.3], [-0.88, 1.6], [-0.25, 1.86], [0, 2.04]], 24, { ...light, tint: WHITE });
+  for (const [r, h] of [[0.36, 1.23], [1.6, 0.88], [1.86, 0.25]]) loop(r, peak - h, 0.1, gilt);
+
+  m.at(0, floor, 0, FEED.yaw, () => {
+    for (const s of [-1, 1]) {
+      const z = s * 14.7;
+      m.box(0, 0, z, 7.2, 0.25, 3.9, timber, 'b');
+      for (const x of [-3.25, 3.25]) {
+        m.box(x, 0.25, z, 0.44, 1.85, 2.6, timber, 'b');
+        m.bar([x - 0.27, 1.67, z], [x + 0.27, 1.67, z], 0.55, gilt, 12);
+      }
+      m.bar([-3.68, 1.67, z], [3.68, 1.67, z], 0.25, iron, 10);
+      m.bar([-2.94, 1.67, z], [2.94, 1.67, z], 1.36, { ...paper, tint: 0xffdd9b, glow: 0.58 }, 24);
+      for (const x of [-2.87, 2.87]) m.bar([x - 0.1, 1.67, z], [x + 0.1, 1.67, z], 1.43, gilt, 24);
+      m.box(0, 0.25, z - s * 1.34, 5.58, 1.42, 0.06, { ...paper, tint: 0xffdd9b, glow: 0.58 }, 'bt');
+    }
+  });
+}
+
 const index: Shapes['index'] = (m, r) => {
   r.floor({ ...parquet, glow: 0.1, tint: 0xffdcae });
   r.mist(0, -1, 0, 54, 49, 54, 0xffc297, 0.0047);
@@ -215,7 +304,7 @@ const index: Shapes['index'] = (m, r) => {
   }
   cases(m, gaps);
   // Mark the levels with binding boards and brass, leaving the drawers dark
-  // between them. Above, the roof is open over the machine.
+  // between them. The winding floor opens over the machine.
   for (const y of [21.4, 31.4, 39.1]) {
     tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, R - 0.3, y)), 0.21, deco({ ...oak, tint: 0xffcb84, glow: 0.25 }), { n: 4 });
   }
@@ -311,6 +400,7 @@ const index: Shapes['index'] = (m, r) => {
     if (i % 2 === 0) beam(m, at(a, 22, 38.7), at(a, 11.44, 38.7), 0.62, 0.9, oak);
   }
   tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, 11.5, 38.65)), 0.5, deco(oak), { n: 6 });
+  windingFloor(m);
   r.mark('shaft', 0, 39, 0);
   // The hoist, for whoever has a trolley.
   r.mark('hoist', 0, 0, -16.5);
@@ -329,8 +419,13 @@ const index: Shapes['index'] = (m, r) => {
     const a = i * tau / 20;
     m.at(...at(a, 4.39), a, () => {
       m.box(0, 0.64, 0, 0.12, 10.92, 0.12, { ...binding, solid: false }, 'nbt');
+      // How high the stair is where it goes past this stack of drawers.
+      const stair = 0.26 + ((((a + 0.45) % tau) + tau) % tau) / tau * 11.94;
       for (const j of [0, 1, 2]) {
-        const y = 0.92 + (j * 7 + (i * 3 + 2 * j) % 6) * 0.51, depth = 0.32 + 0.11 * ((i + j) % 4);
+        const y = 0.92 + (j * 7 + (i * 3 + 2 * j) % 6) * 0.51;
+        // Where somebody has to get past, it is pushed to.
+        const inTheWay = [stair - 11.94, stair, stair + 11.94].some((s) => y + 0.42 > s - 0.6 && y - 0.04 < s + 1.7),
+          depth = inTheWay ? 0.12 : 0.32 + 0.11 * ((i + j) % 4);
         m.at(0.36 + 0.66 * (j % 2), y, -0.04, PI / 20, () => {
           m.box(0, 0, depth / 2, 0.61, 0.36, depth, { ...binding, solid: false, cell: 99 }, 'n', { ...paper, glow: 0.32, solid: false });
           m.box(0, -0.04, depth, 0.66, 0.46, 0.078, { ...oak, glow: 0.22, solid: false });

@@ -50,7 +50,7 @@ export function festoon(m: Mason, r: Kit, a: P, b: P, n: number, o: { sag?: numb
 }
 /** Legs, a crosspiece and a ring that a shaft as thick as a doorway lies in. Its line goes along z at height `h`. */
 export function cradle(m: Mason, x: number, z: number, h: number, ring: number) {
-  const c: Coat = { ...iron, solid: 'metal', cell: 3 },
+  const c: Coat = { ...iron, tint: 0xa3bab0, glow: 0.12, solid: 'metal', cell: 3 },
     dark: Coat = { ...c, tint: shade(k.hue.iron, 0.8) };
   m.box(x, 0, z, 7.4, 1.1, 3.6, { ...stone, cell: 3 }, 'b');
   m.box(x, 1.1, z, 6.2, 0.5, 2.8, dark, 'b');
