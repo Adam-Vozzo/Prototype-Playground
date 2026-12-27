@@ -396,7 +396,7 @@ export function* meshes(b: Drawn, ink: ReturnType<typeof inks>) {
     const o = new T.Mesh(g, ink.solid);
     o.matrixAutoUpdate = false;
     group.add(o);
-    parts.push(g);
+    parts.push(g, first);
   }
   // The lake, and the river as far as it can be seen.
   const water = new Float32Array([-190, LAKE, 420, 190, LAKE, 420, 190, LAKE, -226, -190, LAKE, -226, -420, LAKE, 2400, 420, LAKE, 2400, 420, LAKE, 420, -420, LAKE, 420]);

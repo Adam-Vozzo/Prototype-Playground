@@ -13,7 +13,8 @@ What makes the look, and where it is:
 - **Red carries you.** `RED` is for rolling bobbins, stair bobbins, the one thread of the Bridge and bobbins one is meant to step on. Nothing else.
 - **Undersides.** `deck()` (scaffold) and `shelf()` (kit) have joists, dark boards and hanging ends; the far view's `under()` does the same for closed rooms.
 - **Three groups.** Uprights (`post`) and `ground` are dark, decks and `worn` walks are middle, `day()` (sun in strips on a floor, with its beam) and lamps are bright. `bleached()` leaves dark wood dark.
-- **Doorways.** `doorways(m, r)` lines every one: thread on both sides, a lamp, a pale frame, a runner into the room. `long: { id: 0 }` leaves the runner out where the room lays its own.
+- **Doorways.** `doorways(m, r)` usually sets thread on both sides, a lamp, a pale frame and a runner. `long: { id: 0 }` leaves the runner out where the room lays its own.
+- **Washing Day to Thread Bridge.** Both rooms skip the frame at `cr-9`. The two halves of `hem.ts` meet at the sill. Keep the wash line in front of the reels and the red one visible between the blades. The dyes in `REELS` go on both the bobbins and the playable threads. Judge the [last sheet](../score/pictures/creel.cr-9-before.jpg), [turn](../score/pictures/creel.cr-9-turn.jpg), [tongue](../score/pictures/creel.cr-9-tongue.jpg) and [return](../score/pictures/creel.cr-9-return.jpg) in that order. The full span comes into view when you turn right at the roller.
 - **Floors** get `worn()` (the floor's own boards, paler, so it lines up with `floor` coats laid at the plain size only), `runner()`, `drift()` (fluff on the right-hand side of a -> b, a's end first), `litter()`.
 - **Board walks** are `gangway()`: joists, pale edges, things hung from it, a strip of cloth.
 - **Cloth that moves** is `streamer()` (dress): tied at its first point, and the wind has the rest. `awning()` is old sheets under a floor, for undersides one stands right below.

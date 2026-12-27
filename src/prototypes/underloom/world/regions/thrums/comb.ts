@@ -419,7 +419,10 @@ export function combed(m: Mason, r: ShapeKit) {
   }
 
   /* What it combed out, caught on it: two shelves of it, and a step between. */
-  batts(m, 2.75, 0, -2, 7.7, 4.9, 6.6, 4, 0xfff0c8, false, { own: [[0xe08a70, 0xf4be80], [0xfcca84, 0xf0a488], [0xf0a898, 0xffdca0], [0xfff0c8, 0xffdca0]], corded: [0.55] });
+  batts(m, 2.75, 0, -2, 7.7, 4.9, 6.6, 4, 0xfff0c8, false, { own: [[0xe08a70, 0xf4be80], [0xfcca84, 0xf0a488], [0xf0a898, 0xffdca0], [0xfff0c8, 0xffdca0]], corded: [4.95] });
+  // Where the ribbon says up, one gets up: a blanket slid out at the corner, two folded beside it, and from those hands reach the top. The folds of the pile itself hold nobody.
+  batts(m, -1.95, 0, 2.5, 2.6, 1.15, 2.5, 1, 0xf6dcb0, false, { own: [[0xf6dcb0, 0xe89c7c]], n: 32 });
+  batts(m, 0.75, 0, 2.35, 3, 2.45, 2.8, 2, 0xffe8bc, false, { own: [[0xd8806c, 0xf4c490], [0xffe8bc, 0xf4b488]], n: 36 });
   batts(m, 10, 0, -4.2, 6.8, 7.6, 11, 6, 0xffe4b8, false, { own: [[0xc8806c, 0xf0b484], [0xf0c088, 0xd88c74], [0xd8988c, 0xf6d4a4], [0xf6d8a0, 0xe08c78], [0xe09478, 0xfadcac], [0xffe4b8, 0xf0a07c]], corded: [8.1], n: 44 });
   batts(m, 5.5, 4.9, -3.6, 2.2, 1.45, 3.3, 2, 0xffc8a4, false, { own: [[0xd87c68, 0xf6d0a0], [0xf0a890, 0xffe0b4]], n: 36 });
 
@@ -543,6 +546,6 @@ export function combed(m: Mason, r: ShapeKit) {
 
   r.mark('lint', -1.6, 11.2, 9.4);
   r.mark('tangle', spine, 13.2, 7.4);
-  for (const p of [[-12.6, 0, 5], [-6.7, 5, -5], [3.4, 5, -1.4], [10, 7.6, -5], [9.3, 12, 18.6]] as P[]) r.mark('farthing', ...p);
+  for (const p of [[-12.6, 0, 5], [-9.2, 0, 1], [-10.6, 0, -2.6], [-12.4, 1.1, -5], [-5.2, 4.9, -5], [0.4, 4.9, -2.8], [5.5, 6.35, -3.4], [9.2, 7.6, -0.9], [10.3, 12.6, -1.3], [10.75, 11.85, 0.6], [spine, 13.2, 4], [spine, 13.2, 14.4], [9.3, 12, 18.6]] as P[]) r.mark('farthing', ...p);
   for (const [x, y, z] of [[-9, 0, 1], [-3, 0, 8], [1, 4.9, -1], [9, 7.6, -7]]) r.mark('nib', x, y, z);
 }

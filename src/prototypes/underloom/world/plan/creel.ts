@@ -63,7 +63,7 @@ const creel: RegionPlan = {
       items: [{ id: 'cr-page-gap', kind: 'page', what: 'gap' }, { id: 'cr-lint-gap', kind: 'lint', what: 120, needs: 'bias' }],
     },
     washing: {
-      name: 'Washing Day', role: 'fight', open: true, palette: 'creelSun', mins: 5, secs: 16,
+      name: 'Washing Day', role: 'fight', open: true, palette: 'creelWash', mins: 5, secs: 16,
       idea: 'Two hundred Snips asleep in rows on two hundred metres of line. They are arranged round something bigger. There are ways through that wake none of them.',
       items: [{ id: 'cr-pin-wash', kind: 'pin', how: 'Pegged on the middle line.' }],
       life: { snips: 6, shears: 1 },
@@ -120,7 +120,7 @@ const creel: RegionPlan = {
     { id: 'cr-6', a: 'spindles', b: 'highracks', kind: 'arch' },
     { id: 'cr-7', a: 'highracks', b: 'windgap', kind: 'arch' },
     { id: 'cr-8', a: 'highracks', b: 'washing', kind: 'shutter' },
-    { id: 'cr-9', a: 'washing', b: 'threadbridge', kind: 'arch' },
+    { id: 'cr-9', a: 'washing', b: 'threadbridge', kind: 'arch', wide: 14, high: 5.5 },
     { id: 'cr-10', a: 'threadbridge', b: 'dowager', kind: 'shutter' },
     { id: 'cr-11', a: 'dowager', b: 'run', kind: 'seal', needs: '#dowager', looks: 'She is hanging in front of it.' },
     { id: 'cr-12', a: 'run', b: 'hoist', kind: 'arch', needs: 'catch', back: '' },

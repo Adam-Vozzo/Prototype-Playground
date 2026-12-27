@@ -17,7 +17,7 @@ import { bobbin, hue, kept, wood } from '../../kits/creel';
 import { boards, DYES, strap } from './scaffold';
 
 /** Where each of the nine boards of the sheet `plank` begins, of its width. */
-const SEAMS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128].map((n) => n / 128);
+export const SEAMS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128].map((n) => n / 128);
 /**
  * From point to point on the floor at `y`, `wide` metres of it trodden pale. It is the floor's own boards that are paler, each as far as it was walked on,
  * so its edge runs in steps along the seams whichever way the path goes.

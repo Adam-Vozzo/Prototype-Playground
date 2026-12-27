@@ -10,7 +10,7 @@
  *   UNDERLOOM_PLAYWRIGHT  a folder with node_modules/playwright in it                       (~/.cache/underloom-playwright)
  *   UNDERLOOM_GPU         0 draws in software, 1 insists on the card; left out, it looks for one and remembers for a week
  *   UNDERLOOM_HEADED      1 opens windows: slower to work beside, and the surest way to the graphics card
- *   UNDERLOOM_BROWSERS    how many browsers that draw may be open at once, and as many blind ones   (two)
+ *   UNDERLOOM_BROWSERS    how many browsers that draw may be open at once, and as many blind ones   (three)
  *   UNDERLOOM_CORES       all lets the tools have the whole machine; left out, they keep to half of it and stand back for everybody else
  *   UNDERLOOM_URL         a dev server that is running already                              (http://127.0.0.1:5173/ if it serves this checkout)
  */
@@ -36,8 +36,8 @@ export const into = (file) => {
   mkdirSync(dirname(resolve(file)), { recursive: true });
   return file;
 };
-/** Two of each, for everybody together. It was half the cores, twice over, and the owner's processor stood at 100 % all day. */
-export const places = Math.max(1, +(process.env.UNDERLOOM_BROWSERS || 2));
+/** Three of each, for everybody together. It was half the cores, twice over, and the owner's processor stood at 100 % all day. */
+export const places = Math.max(1, +(process.env.UNDERLOOM_BROWSERS || 3));
 
 /**
  * Somebody is using this computer. Whatever comes through here keeps to the upper half of the processor and goes behind everything else, and so does

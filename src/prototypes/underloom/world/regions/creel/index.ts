@@ -6,10 +6,10 @@ import { made } from '../../../fauna/fauna';
 import { person, scene } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
-import { hue, RED, threads } from '../../kits/creel';
+import { hue, RED } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
-import { BELTS, BELT_WIDE, CAGE, LATE, NEST, ROADS, THREADS, WEB, WHEEL } from './sites';
+import { BELTS, BELT_WIDE, CAGE, LATE, NEST, REELS, ROADS, THREADS, WEB, WHEEL } from './sites';
 import selvage from '../selvage/palette';
 import { shuttleStop } from '../selvage/stop';
 
@@ -144,7 +144,9 @@ const lives: Lives = {
         const b = p[i + 1];
         if (i % 17 === 0) return;
         out.push(a.clone());
-        if (b && b.distanceTo(a) < 5 && i % 3) out.push(a.clone().lerp(b, 0.5));
+        // Slide one pair of blades a peg east along the last low line. The red reel shows through the gap.
+        const between = name === 'near' && (i === 54 || i === 55) ? i === 54 : i % 3;
+        if (b && b.distanceTo(a) < 5 && between) out.push(a.clone().lerp(b, 0.5));
       });
       return out;
     });
@@ -158,7 +160,7 @@ const lives: Lives = {
     furnish(r);
     const nine = Array.from({ length: THREADS.n }, (_, i) => {
       const z = (i - (THREADS.n - 1) / 2) * THREADS.apart;
-      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], i === 4 ? RED : threads[2]));
+      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], REELS[i]));
     });
     // Every half minute she comes by and takes one. It sings before it goes, and the Creel pays out another.
     let next = 14,
