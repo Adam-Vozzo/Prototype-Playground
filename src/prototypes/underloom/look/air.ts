@@ -217,9 +217,9 @@ export const fogPars = /* glsl */ `
     // Shadows go first: distance lifts the darks before it touches the lights.
     float l = dot(c, vec3(.3, .59, .11)), g = dot(far, vec3(.3, .59, .11));
     // What the sun is on is several times as bright as the haze, and showed white through any depth of it. Out of doors it comes down with distance to little more than the haze has
-    // itself. Not what has the colour of fire: a lamp is seen from further off than the wall it hangs on.
+    // itself. Not what has the colour of fire, from yellow to red (pink is paint): a lamp is seen from further off than the wall it hangs on.
     if(uHaze.w > 0. && l > 0.){
-      float hue = 1. - min(c.r, min(c.g, c.b)) / max(c.r, max(c.g, c.b)), top = g * 1.3;
+      float most = max(c.r, max(c.g, c.b)), hue = (1. - min(c.r, min(c.g, c.b)) / most) * smoothstep(-.06, 0., (c.g - c.b) / most), top = g * 1.3;
       float dim = mix(1., min(1., top / l), smoothstep(.04, .36, f) * uHaze.w * (1. - smoothstep(.76, .88, hue)));
       c *= dim;
       l *= dim;
