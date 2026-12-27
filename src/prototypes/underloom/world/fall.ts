@@ -123,7 +123,7 @@ export class Fall {
     const thick = y < down + 150 && !ready;
     this.veil = T.MathUtils.clamp(this.veil + (thick ? 0.5 : -0.4) * dt, 0, 1);
     // Long before one is there the light is the one down there, or one would go into the Crown's gold haze and out of it into another evening.
-    if (ready) this.there ??= { ...world['tuned'](B!), blind: Math.max(1e-3, B!.palette.blind ?? 0) };
+    if (ready) this.there ??= { ...world.tuned(B!), blind: Math.max(1e-3, B!.palette.blind ?? 0) };
     const aim = this.there && !this.veil ? 1 - ramp(y, down + 80, down + 170) : 0;
     this.tone += T.MathUtils.clamp(aim - this.tone, -0.5 * dt, 0.5 * dt);
     this.air();
