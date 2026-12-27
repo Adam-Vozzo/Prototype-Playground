@@ -1,7 +1,7 @@
 /** What people left lying about: the furniture of the rooms one comes back through. None of it is needed to get anywhere. */
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
-import { beam, c, chance, d, deco, drained, mix, shade, tau, tube, turned } from './cellar';
+import { beam, c, chance, d, deco, drained, mix, shade, spar, tau, tube, turned } from './cellar';
 import type { Coat } from '../../../areas/mason';
 import type { Dye } from '../../kits/dye';
 import { laid } from '../../../look/paint';
@@ -198,26 +198,6 @@ export function prenticeDress(m: Mason, r: ShapeKit) {
 const DYE3 = [0xb0503e, 0x52789e, 0xbca04e];
 
 /* ---------- the loft ---------- */
-/** What drips leave on a floor in a hundred years. */
-export function stains(m: Mason, at: readonly (readonly [x: number, z: number, dye: Dye, R?: number])[]) {
-  const q = chance(m, 3, 0, 5, 91);
-  at.forEach(([x, z, dye, R = 1.5], i) => {
-    const n = 13,
-      y = 0.012 + (i % 4) * 0.004,
-      p = Array.from({ length: n }, (_, j): P => {
-        const a = (j / n) * tau,
-          k = R * (0.84 + q() * 0.26);
-        return [x + Math.sin(a) * k, y, z + Math.cos(a) * k];
-      });
-    m.poly(p, { tint: shade(d.dyes[dye].stain, 1.15), solid: false, cell: 3 });
-    for (let j = 0; j < 5; j++) {
-      const a = q() * tau,
-        k = R * (1.42 + q() * 0.6),
-        s = 0.06 + q() * 0.12;
-      m.poly(Array.from({ length: 6 }, (_, t): P => [x + Math.sin(a) * k + Math.sin((t / 6) * tau) * s, y + 0.001 + j * 0.0005, z + Math.cos(a) * k + Math.cos((t / 6) * tau) * s]), { tint: d.dyes[dye].stain, solid: false, cell: 3 });
-    }
-  });
-}
 /** Where the joints of `plank` are on its sheet, 128 across. Its boards run along z. */
 const JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
 /**
@@ -250,7 +230,7 @@ export function soak(m: Mason, coat: Coat, at: readonly (readonly [x: number, z:
       return;
     }
     // On stone it spreads, and a tongue of it goes off here and there.
-    const n = 22,
+    const n = Math.max(9, Math.min(22, Math.round(R * 14))),
       own = Array.from({ length: n }, () => 0.72 + q() * 0.5 + (q() < 0.2 ? 0.4 : 0)),
       on = (j: number, k: number, t: number) => {
         const a = ((j % n) / n) * tau;
@@ -274,9 +254,9 @@ function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth
       beam(m, [X, 0, 0.9], [X, 1.7, 0.05], 0.1, 0.1, deco(wood));
     }
     // All its legs stand on one runner, and that on a skid under every one, or it would go over with the first wind.
-    m.box(0, 0.1, 0, long + 0.5, 0.14, 0.24, deco({ ...wood, tint: 0x94806a }));
+    spar(m, [-long / 2 - 0.25, 0.17, 0], [long / 2 + 0.25, 0.17, 0], 0.24, 0.14, deco({ ...wood, tint: 0x94806a }), '');
     for (let i = 0; i <= n; i++) m.box(-long / 2 + i * w, 0, 0.42, 0.24, 0.12, 1.5, deco({ ...wood, tint: 0x94806a }), 'b');
-    for (const y of [0.42, 2.3]) m.box(0, y, 0, long, 0.12, 0.1, wood);
+    for (const y of [0.48, 2.36]) spar(m, [-long / 2, y, 0], [long / 2, y, 0], 0.1, 0.12, wood);
     cloth.forEach((on, i) => {
       const X = -long / 2 + (i + 0.5) * w;
       if (on) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'rag', tint: on === 2 ? 0x2ea85e : 0xf0e6d0, solid: 'cloth', cell: 2, double: true, glow: on === 2 ? 0.8 : 0.45 });

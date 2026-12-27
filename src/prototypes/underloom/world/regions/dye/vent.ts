@@ -6,8 +6,8 @@
  * 32 x 28 x 32. The grate is the middle 8 metres; galleries at 7, 15 and 22.
  */
 import type { Shape } from '../../types';
-import { bay, blind, colonnade, pale, paving, stone } from './bones';
-import { along, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
+import { bay, blind, colonnade, pale, paving, pilaster, seats, stone } from './bones';
+import { along, b, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
 import { arcade, blend, flat, relief, shapes, steam, type Tone } from './steam';
 import { arches } from './top';
 import { ventfootWork } from './work';
@@ -29,7 +29,8 @@ export const ventfoot: Shape = (m, r) => {
   const wall: Coat = { ...stone, tint: 0xc4c8c2, cell: 3 };
   r.outlook();
   r.daylight();
-  r.floor({ tex: 'wetcobble', tint: 0xa9b0ae, solid: 'stone', foot: 0, cell: 3.4 });
+  const cobbles: Coat = { tex: 'wetcobble', tint: 0xa9b0ae, solid: 'stone', foot: 0, cell: 3.4 };
+  r.floor(cobbles);
   for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...wall, cell: 9 }, { reveal: paving });
   arches(m, r, 'w', 15.4, 16.6, 28, [{ at: -9, w: 6, h: 8 }, { at: 0, w: 6, h: 8 }, { at: 9, w: 6, h: 8 }], { ...wall, cell: 4 }, 7);
   // Brick as far as one can touch it, then what the breath has made of it.
@@ -112,9 +113,15 @@ export const ventfoot: Shape = (m, r) => {
   shelf(m, [-2.6, 7, -13.8], [-15.4, 7, -13.8], 3.1, { ...o, hold: 'r', rail: '' });
   flight(m, [-13.8, 7, -12.2], [-13.8, 15, 3], 3.1, { ...o, rail: 'l' });
   shelf(m, [-13.8, 15, 3], [-13.8, 15, 12.2], 3.1, { ...o, hold: 'r', rail: 'l' });
-  shelf(m, [-15.4, 15, 13.8], [-7, 15, 13.8], 3.1, { ...o, hold: 'r', rail: '' });
+  shelf(m, [-15.4, 15, 13.8], [-7, 15, 13.8], 3.1, { ...o, rail: '' });
+  // One bracket for this one, over the middle of its arch, and so the arch has a post there.
+  b.corbel(m, -9.7, 14.3, 15.4, 2.48, 1.1, { ...stone, cell: 99 }, { yaw: Math.PI });
+  pilaster(m, -9.7, 15.4, Math.PI, { y0: 4.24, y1: 11.18, w: 0.9, deep: 0.8, tone });
   flight(m, [-7, 15, 13.8], [6.6, 22, 13.8], 3.1, { ...o, rail: 'l' });
   shelf(m, [6.6, 22, 13.8], [15.4, 22, 13.8], 3.1, { ...o, hold: 'r', rail: 'l' });
+  // What the brackets are let into: under the first landing down to the floor, under the last down to the row of arches.
+  seats(m, [-2.6, 7, -13.8], [-15.4, 7, -13.8], 3.1, 'r', 0, tone);
+  seats(m, [6.6, 22, 13.8], [15.4, 22, 13.8], 3.1, 'r', 14, tone);
   // Two edges nobody had thought of: where a landing goes past the flight that leaves it.
   rail(m, [-2.7, 7, -12.35], [-12.15, 7, -12.35]);
   rail(m, [-12.15, 15, 12.35], [-7.1, 15, 12.35]);
@@ -145,5 +152,5 @@ export const ventfoot: Shape = (m, r) => {
   r.mark('wire', 11.4, 2.1, -8.8);
   for (const [x, z] of [[12, 11], [-11.6, 8], [-4, -9]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[6.4, 5], [-6.8, 4], [-5, -6.6], [7, -5]] as const) r.mark('haunt', x, 0, z);
-  ventfootWork(m, r);
+  ventfootWork(m, r, cobbles);
 };
