@@ -6,7 +6,7 @@ import { beam, chance, clutter, deco, drape, railing, sag, shade, sign, stair, t
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
-import { CAGE, LANDINGS } from './sites';
+import { CAGE, LANDINGS, REELS } from './sites';
 import { hem } from './hem';
 
 const W = Math.PI / 2,
@@ -72,8 +72,15 @@ const shapes: Shapes = {
     for (const y of [4, 16, 28, 40]) m.box(0, y - 0.56, -11.1, 71, 0.5, 0.5, { ...post, cell: 8 }, 'n');
     // Where one comes out: a balcony on two long struts.
     deck(m, 9, -11.4, 21.8, 7.4, 42, { open: 'n' });
-    deck(m, 6.8, -11.4, 9, -8.4, 42, { open: 'ne' });
-    beam(m, [7.25, 41.4, -8.8], [8, 38.6, -11.1], 0.28, 0.38, post);
+    deck(m, 6.8, -11.4, 9, -7.35, 42, { open: 'ne' });
+    beam(m, [7.25, 41.4, -7.6], [8, 38.6, -11.1], 0.28, 0.38, post);
+    // Enclose the exposed journal in oak. The end of the roller turns inside the brass collar.
+    m.box(7.9, 41.22, -7.2, 2.2, 0.77, 0.34, { ...wood, tint: 0x805444 });
+    tube(m, [[8.1, 41.7, -7.12], [8.1, 41.7, -6.88]], 0.245, deco({ tex: 'iron', tint: hue.brass }), { n: 12 });
+    for (const x of [7.02, 8.79]) {
+      m.box(x, 41.23, -7, 0.17, 0.79, 0.08, deco(strap));
+      for (const y of [41.39, 41.86]) tube(m, [[x, y, -6.99], [x, y, -6.92]], 0.052, deco({ tex: 'iron', tint: hue.brass }), { n: 6 });
+    }
     for (const x of [10.2, 19.2]) {
       beam(m, [x, 41.6, 6.4], [x, 26, -11], 0.5, 0.6, { ...post, cell: 6 });
       beam(m, [x, 41.6, -2], [x, 33.4, -11], 0.4, 0.5, { ...post, cell: 6 });
@@ -127,13 +134,13 @@ const shapes: Shapes = {
       beam(m, [9.5, 45.9, z], [9.5, 47.2, z + (z < 0 ? 1.5 : -1.5)], 0.22, 0.24, deco(dark));
     }
     m.box(9.5, 47.2, -0.5, 0.4, 0.42, 16.2, dark);
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < REELS.length; i++) {
       const z = (i - 4) * 1.5,
-        y = 46.1 - Math.abs(i - 4) * 0.1;
-      tube(m, [[9.5, 47.3, z], [9.5, y + 0.5, z]], 0.025, cord, { n: 4, caps: false });
-      turned(m, 9.5, y - 0.35, z, [[0, 0.25], [0.07, 0.25]], 7, deco({ ...wood, foot: 0, tint: 0xb08860 }));
-      turned(m, 9.5, y - 0.28, z, [[0, 0.14], [0.6, 0.14]], 7, deco({ tex: 'wound', uv: 0.6, tint: i === 4 ? RED : DYES[i % DYES.length], glow: 0.15 }), { caps: false });
-      turned(m, 9.5, y + 0.32, z, [[0, 0.25], [0.07, 0.25]], 7, deco({ ...wood, foot: 0, tint: 0xb08860 }));
+        y = 46.1 - Math.abs(i - 4) * 0.1,
+        rim = deco({ ...wood, foot: 0, tint: 0xb08860 });
+      tube(m, [[9.5, 47.3, z], [9.5, y + 0.36, z]], 0.035, cord, { n: 4, caps: false });
+      for (const base of [y - 0.46, y + 0.38]) turned(m, 9.5, base, z, [[0, 0.32], [0.08, 0.32]], 9, rim);
+      turned(m, 9.5, y - 0.38, z, [[0, 0.25], [0.76, 0.25]], 9, deco({ tex: 'wound', uv: 0.7, tint: REELS[i], glow: 0.84 }), { caps: false });
     }
     // Across the gap two masts with what the dyers had left over, one on each side of the way she flies, and rags on two lines all the way over: so far it is.
     for (const z of [-9, 7]) {
@@ -145,8 +152,10 @@ const shapes: Shapes = {
       tube(m, line, 0.05, cord, { n: 3, caps: false });
       for (let i = 1; i < 13; i++) {
         const [x, y, q] = line[i],
-          long = 0.9 + ((i * 0.618) % 1) * 1.1;
-        streamer(m, [[x, y, q], [x - 0.1, y - long * 0.5, q + 0.08], [x - 0.4, y - long, q + 0.2]], 0.62, [0x17b0a0, 0xe9c46a, 0xd8694c, 0x7e66b4][i % 4], [1, 0, 0], 2.2, 0.35);
+          long = 0.9 + ((i * 0.618) % 1) * 1.1,
+          slope = (line[i + 1][1] - line[i - 1][1]) / (line[i + 1][0] - line[i - 1][0]);
+        // The wind catches both lines and carries the eye west over the edge.
+        streamer(m, [[x, y, q], [x - 0.35, y - long * 0.42, q + 0.13], [x - 0.94, y - long * 0.76, q - 0.06], [x - 1.48, y - long, q + 0.2]], 0.88, [0x138d9d, 0xffb02a, 0x24b8b2, 0x8157da][i % 4], [1, slope, 0], 2.2, 0.86);
       }
     }
     for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)

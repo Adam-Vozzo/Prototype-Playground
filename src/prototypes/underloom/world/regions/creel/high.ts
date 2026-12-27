@@ -492,7 +492,7 @@ const shapes: Shapes = {
           },
           // Woven small: a sheet is looked at from a step away here.
           size = { wide: 6.8, high: 10 };
-        drape(m, 4, 3, put, { tex: 'cloth', tint: own, solid: 'cloth', glow: dyed ? 0.14 : 0.5 }, size);
+        drape(m, 4, 3, put, { tex: 'cloth', tint: x === -3 && i < 2 ? [0x575174, 0x69566e][i] : own, solid: 'cloth', glow: x === -3 ? 0.06 : dyed ? 0.14 : 0.5 }, size);
         if (!dyed) for (const [v0, high, k] of [[0.05, 0.07, 1], [0.16, 0.025, 1], [0.84, 0.04, 0]]) for (const s of [-1, 1]) drape(m, 4, 1, (u, v) => put(u, v0 + v * high, s * 0.06), deco({ tex: 'cloth', tint: k ? 0x9a6284 : 0x7c88a4, double: true }), size);
       }
     }
@@ -509,6 +509,16 @@ const shapes: Shapes = {
     beam(m, [-15.9, 6.4, -10.4], [-15.9, 5.4, -11.7], 0.18, 0.2, deco(post));
     // In the middle of it all, a prop for the lines with a flat top, and somebody asleep on it.
     m.box(2, 0, -2, 1.3, 7, 1.3, post, 'tb');
+    // Dark washing behind the prop closes out the bright racks before the last turn.
+    const washingLine = sag([2, 5.4, -2], [8, 5.4, 0], 0.32, 12);
+    tube(m, washingLine, 0.05, deco({ tex: 'twist', tint: threads[2] }), { n: 5 });
+    for (let i = 0; i < 2; i++) {
+      const panel = (u: number, v: number): P => {
+        const t = (i + u) / 3, fold = Math.sin(15 * u + v) * 0.09;
+        return [2 + t * 6, 5.4 - 1.28 * t * (1 - t) - v * (4.45 - i * 0.16 + 0.11 * Math.sin(u * Math.PI)), -2 + 2 * t + fold * v];
+      };
+      drape(m, 8, 4, panel, { tex: 'cloth', tint: i ? 0x67516c : 0x504669, solid: 'cloth' }, { wide: 2.1, high: 4.5 });
+    }
     ledge(m, 2, 7, -2, 2.6, 0.24, 2.6, wood, { top: boards });
     r.mark('sleeper', 2, 7.24, -2);
     spot(r, 'cr-pin-wash', -2, 7.2, 1.4);
@@ -533,7 +543,7 @@ const shapes: Shapes = {
     skeins(m, [7, 3, -14], [7, 3, 14], 13, { long: 1.6, rod: false });
     // Round the end of every lane, never under: that is how one wakes nobody.
     worn(m, [[31.4, 9.3], [25, 7], [21, -0.6], [15.6, 1], [11.6, 6.4], [4, 6.6], [-2, -0.6], [-5, -0.4], [-6.7, 7]]);
-    for (const [x, z, w] of [[26.6, -2, 4.4], [15.4, -7, 5], [4.4, -7.4, 6], [-9.4, -6, 5], [-19.4, 0, 3.6]]) day(m, r, x, 0, z, w, { from: 34 });
+    for (const [x, z, w] of [[26.6, -2, 4.4], [15.4, -7, 5], [-9.4, -6, 5], [-19.4, 0, 3.6]]) day(m, r, x, 0, z, w, { from: 34 });
     drift(m, [31, -15.2], [-31, -15.2], 0.4);
   },
 

@@ -63,7 +63,7 @@ const creel: RegionPlan = {
       items: [{ id: 'cr-page-gap', kind: 'page', what: 'gap' }, { id: 'cr-lint-gap', kind: 'lint', what: 120, needs: 'bias' }],
     },
     washing: {
-      name: 'Washing Day', role: 'fight', open: true, palette: 'creelSun', mins: 5, secs: 16,
+      name: 'Washing Day', role: 'fight', open: true, palette: 'creelWash', mins: 5, secs: 16,
       idea: 'Two hundred Snips asleep in rows on two hundred metres of line. They are arranged round something bigger. There are ways through that wake none of them.',
       items: [{ id: 'cr-pin-wash', kind: 'pin', how: 'Pegged on the middle line.' }],
       life: { snips: 6, shears: 1 },
