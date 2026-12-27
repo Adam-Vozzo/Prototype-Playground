@@ -338,8 +338,10 @@ export async function makePlayer(game: Game): Promise<Player> {
       return outdoors();
     }
     if (open.shut >= 0) {
-      if (!g.solids.buried(now)) open.shut = -1;
-      else if ((open.shut += dt) > 0.5) return dig(now.clone());
+      // Running about in there one is not walled in at every step, but there is still a top over one, seen from below.
+      if (g.solids.buried(now)) {
+        if ((open.shut += dt) > 0.5) return dig(now.clone());
+      } else if (!g.solids.ray(now, UP, 12)?.behind) open.shut = -1;
     }
     // Pulling themselves up over an edge: past its corner, to a place that was looked at before.
     if (p.ledge?.climb) return void (open.ago = 0);
@@ -364,7 +366,7 @@ export async function makePlayer(game: Game): Promise<Player> {
   }
 
   function dig(from: T.Vector3) {
-    open.shut = -1;
+    open.shut = 0; // no way yet: again in a moment, from wherever they are by then
     let best = 12;
     const to = new T.Vector3();
     for (let i = 0; i < 16; i++) {
@@ -383,6 +385,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     }
     line.release();
     moves.fall();
+    open.shut = -1;
     p.pos.copy(to);
     p.vel.set(0, 0, 0);
     outdoors();
