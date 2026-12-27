@@ -165,7 +165,7 @@ export function jawrun(m: Mason, r: ShapeKit) {
   c.tube(m, c.spline([[-12.9, 8.2, 8.1], [-11.6, 7.6, 8.4], [-10.4, 6.9, 9.2], [-9.6, 6.4, 9.7]], 6), (t) => 0.2 - t * 0.12, bone, { n: 6 });
 
   // Where it sleeps: a nest, and behind it the best of the collection, set up in a fan.
-  c.tube(m, c.ring(0, 0.2, -23.4, 2.9, { from: 0.62, turns: 0.76, n: 16 }), 0.5, { tex: 'roving', tint: 0xa45c74, solid: false, cell: 99, glow: 0.2 }, { n: 7 });
+  c.tube(m, c.ring(0, 0.2, -23.4, 2.9, { from: 0.62, turns: 0.76, n: 16 }), 0.5, { tex: 'roving', tint: 0xa45c74, solid: 'cloth', cell: 99, glow: 0.2 }, { n: 7 });
   for (let i = 0; i < 9; i++) {
     const a = ((i - 4) / 4) * 1.16,
       L = 6.4 - Math.abs(i - 4) * 0.55;
@@ -175,6 +175,10 @@ export function jawrun(m: Mason, r: ShapeKit) {
   m.lamp(0, 3.2, -22, 0xffa070, 15, 4);
   // The biggest are stacked beside it, and there is something under them.
   for (const [x, y, z, L, a] of [[-5.6, 0.36, -25.6, 3.4, 0.1], [-5.8, 0.36, -24.5, 3.2, -0.14], [-5.5, 0.95, -25.1, 3, 0.3]]) knuckled(m, [x - (Math.cos(a) * L) / 2, y, z - (Math.sin(a) * L) / 2], [x + (Math.cos(a) * L) / 2, y, z + (Math.sin(a) * L) / 2], 0.24);
+
+  // The stack is walked round or climbed, and the end of the rib that looks out from under the quilt is walked round.
+  for (const [x, z, a, long, h] of [[-5.6, -25.6, 0.1, 3.4, 0.6], [-5.8, -24.5, -0.14, 3.2, 0.6], [-5.5, -25.1, 0.3, 3, 1.15]]) m.at(x, 0, z, -a, () => m.clip(0, 0, 0, long, h, 0.55, 'wood'));
+  m.clip(-2.75, 0, 17, 0.9, 0.9, 1.3, 'wood');
 
   // Up at the south end: shelves with a jump between each, scrubbed white. It can't climb. Each is carried as the hide is: by ribs that come up its side and out under the lip.
   const shelves = [[8, 16.6, 2.2, 7, 4], [10, 21, 4.4, 6, 4.2], [4.4, 24.6, 6.4, 5.4, 5.4], [-2.1, 24.8, 8.4, 6.4, 5], [-6, 21.4, 10.2, 4.6, 4.4], [-9.2, 25, 12, 7.8, 4.6]] as const,
