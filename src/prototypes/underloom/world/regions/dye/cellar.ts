@@ -206,7 +206,7 @@ export function shelf(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
     t = o.foot === undefined ? (o.thick ?? 0.7) : a[1] - o.foot;
   frameOf(m, a, e, (run) => {
     m.box(0, -t, -run / 2, w, t, run, coat, o.foot === undefined ? '' : 'b', o.top ?? { ...slab, cell: 3 });
-    if (o.hold && o.foot === undefined) for (let i = 0, n = Math.max(1, Math.round(run / 4)); i < n; i++) b.corbel(m, ((o.hold === 'r' ? 1 : -1) * w) / 2, -t, -((i + 0.5) * run) / n, w * 0.8, 0.9, { ...brick, cell: 99 }, { yaw: o.hold === 'r' ? -Math.PI / 2 : Math.PI / 2 });
+    if (o.hold && o.foot === undefined) for (let i = 0, n = Math.max(1, Math.round(run / 4)); i < n; i++) b.corbel(m, ((o.hold === 'r' ? 1 : -1) * w) / 2, -t, -((i + 0.5) * run) / n, w * 0.8, 0.9, { ...coat, cell: 99 }, { yaw: o.hold === 'r' ? -Math.PI / 2 : Math.PI / 2 });
     rails(m, w, run, 0, o.rail, o.edge);
   });
 }

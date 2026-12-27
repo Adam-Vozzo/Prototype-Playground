@@ -214,7 +214,7 @@ export function seam(m: Mason, a: P, b: P, w = 0.8, o: { climb?: boolean; yaw?: 
       q = mixP(a, b, (i + 0.75) / n);
     tube(m, [at(p, -w / 2, -0.02), at(p, -w * 0.3, w * 0.14 + 0.05), at(q, w * 0.3, w * 0.14 + 0.05), at(q, w / 2, -0.02)], w * 0.05 + 0.015, c, { n: 5 });
   }
-  if (o.climb) m.hold(at(a, 0, w * 0.2 + 0.1), at(b, 0, w * 0.2 + 0.1), 'pole');
+  if (o.climb) m.hold(at(a, 0, w * 0.2 + 0.1), at(b, 0, w * 0.2 + 0.1), 'pole', { face: out, first: long / n / 2, every: long / n, wide: w });
 }
 /** `who` 0..11, a figure of the tapestry. Middle of its foot at (x,y,z), on a wall behind it, facing +z. */
 export function portrait(m: Mason, x: number, y: number, z: number, w: number, who: number, o: { yaw?: number; tilt?: number } = {}) {

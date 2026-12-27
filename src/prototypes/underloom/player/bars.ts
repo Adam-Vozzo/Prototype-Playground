@@ -1,8 +1,8 @@
 import * as T from 'three';
 import type { V3 } from '../game/types';
-import type { Bar } from '../game/solids';
+import type { Bar, Rung } from '../game/solids';
 import type { Moves } from './moves';
-import { ahead, clamp, damp, flat, headingOf, LOW, REACH, STAND, UP, type Me } from './me';
+import { ahead, clamp, damp, flat, headingOf, LOW, REACH, STAND, turnTo, UP, type Me } from './me';
 
 /** Pins, rails, poles and cables: standing on them, hanging, swinging round and climbing. */
 export interface Bars {
@@ -27,9 +27,12 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     s = 0,
     pace = 0,
     spin = 0,
+    /** On a ladder: how far one is off its middle, to the climber's right, and how far out from it. */
+    across = 0,
+    apart = 0,
     left: Bar | null = null,
     leftFor = 0;
-  const pole = { a: new T.Vector3(), b: new T.Vector3(), stance: 'stand' as 'stand' | 'hang' | 'climb', turn: 0 };
+  const pole = { a: new T.Vector3(), b: new T.Vector3(), stance: 'stand' as 'stand' | 'hang' | 'climb', turn: 0, rung: null as Rung | null };
   const side = new T.Vector3(1, 0, 0),
     dir = new T.Vector3(),
     at = new T.Vector3(),
@@ -59,6 +62,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     pole.a.copy(b.a);
     pole.b.copy(b.b);
     pole.turn = 0;
+    pole.rung = stance === 'climb' ? (b.rung ?? null) : null;
     p.pole = pole;
     p.ledge = null;
     p.wallNormal = null;
@@ -79,6 +83,18 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     pace = spin = 0;
   }
 
+  /** The rungs lie at (dx, dz) from the hero. Can they be taken from here, and is that what is wanted? One climbs on its face: whoever comes from behind swings round. */
+  function facing(rung: Rung, dx: number, dz: number, asked = true): boolean {
+    const [x, , z] = rung.face,
+      out = -(dx * x + dz * z);
+    side.set(x, 0, z);
+    // Looking at it, the climber's right is (side.z, -side.x).
+    across = -(dx * side.z - dz * side.x);
+    apart = out;
+    if (!asked) return true;
+    const into = -p.wish.dot(side) * (out < 0 ? -1 : 1);
+    return Math.abs(out) < p.radius + 0.26 && Math.abs(across) < rung.wide / 2 + 0.12 && into > (p.grounded ? 0.45 : 0.2) * p.wish.length() && into > 0.2;
+  }
   function take(was: V3): boolean {
     const crouching = g.input.held('crouch');
     for (const b of g.solids.bars) {
@@ -94,6 +110,13 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
           dx = at.x - p.pos.x,
           dz = at.z - p.pos.z,
           far = Math.hypot(dx, dz);
+        if (b.rung) {
+          if (dy < 0.35 || dy > 1.5 || p.vel.y > 6 || crouching || !facing(b.rung, dx, dz)) continue;
+          hold(b, k, 'climb');
+          pace = 0;
+          g.sound.play('grab', at);
+          return true;
+        }
         if (far > p.radius + 0.24 || dy < 0.35 || dy > 1.5 || p.vel.y > 6 || crouching) continue;
         if (dx * p.wish.x + dz * p.wish.z < 0.25 * far * p.wish.length() || p.wish.lengthSq() < 0.09) continue;
         side.set(-dx, 0, -dz);
@@ -154,7 +177,11 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     const L = lengthOf(b);
     dir.copy(b.b).sub(b.a).divideScalar(L || 1);
     const k = clamp(q.copy(where).sub(b.a).dot(dir), 0, L);
-    if (steep(b)) {
+    if (steep(b) && b.rung) {
+      at.copy(b.a).addScaledVector(dir, k);
+      facing(b.rung, at.x - p.pos.x, at.z - p.pos.z, false);
+      hold(b, k, 'climb');
+    } else if (steep(b)) {
       side.copy(p.pos).sub(at.copy(b.a).addScaledVector(dir, k)).setY(0);
       if (side.lengthSq() < 1e-4) ahead(p.yaw + Math.PI, side);
       side.normalize();
@@ -359,7 +386,59 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       .addScaledVector(UP, -Math.cos(pole.turn) * (REACH - 0.56) - 0.56);
   }
 
+  /** Up and down a ladder, and along its rungs as far as they go. Always facing it. */
+  function ladder(dt: number, L: number, rung: Rung) {
+    const i = g.input,
+      up = dir.y > 0 ? 1 : -1,
+      right = cross.set(side.z, 0, -side.x),
+      into = -p.wish.dot(side),
+      // Forward is up, however one looks at it; so is walking at the wall when it is seen from beside.
+      rise = Math.abs(i.move.y) > 0.3 ? i.move.y : into,
+      along = Math.abs(i.move.x) > 0.6 * Math.abs(i.move.y) ? p.wish.dot(right) : 0;
+    p.grounded = false;
+    if (jumped()) {
+      // Pushing at it, the jump goes up it; pushing away or not at all, off it backwards.
+      const w = q.copy(p.wish);
+      if (into > 0.2) w.addScaledVector(side, into);
+      else if (w.lengthSq() < 0.09) w.copy(side);
+      return off(me.t.jump.wallUp, w.x * 6.4, w.z * 6.4, 0.3);
+    }
+    if (!can() || i.buffered('crouch', 0.12)) {
+      i.consume('crouch');
+      release(0.4);
+      return moves().fall();
+    }
+    pace += (rise * (rise > 0 ? me.t.move.climb : 5) * up - pace) * damp(16, dt);
+    // Over the edge it leads to, before the hands run out of rungs.
+    const left = up > 0 ? L - s : s;
+    if (rise > 0.3 && left < 1.5 && moves().over(q.copy(side).negate())) return release(0.4);
+    const was = s,
+      stood = across,
+      half = Math.max(0, rung.wide / 2 - 0.2);
+    slide(pace * dt, L);
+    across = clamp(across + along * 1.7 * dt, -Math.max(half, Math.abs(across) - 3 * dt), Math.max(half, Math.abs(across) - 3 * dt));
+    apart += (p.radius + 0.06 - apart) * damp(14, dt);
+    const place = (out: number) => p.pos.copy(point(at)).addScaledVector(side, out).addScaledVector(right, across).addScaledVector(UP, -0.8);
+    // Cloth bellies out between the stitches: lean away from it as far as arms are long.
+    const free = () => [0, 0.12, 0.24, 0.36].some((more) => g.solids.fits(place(apart + more), p.radius * 0.85, STAND));
+    if (!free()) {
+      const floor = rise < 0 && g.solids.ground(p.pos, p.radius, 0.5, 0.25);
+      if (floor) {
+        p.pos.y = floor.y;
+        release(0.3);
+        return moves().fall();
+      }
+      s = was;
+      across = stood;
+      pace = 0;
+      place(apart);
+    }
+    p.vel.set(0, pace * dir.y, 0);
+    p.yaw += turnTo(p.yaw, headingOf(side) + Math.PI) * damp(18, dt);
+    me.peak = p.pos.y;
+  }
   function climb(dt: number, L: number) {
+    if (bar!.rung) return ladder(dt, L, bar!.rung);
     const i = g.input,
       up = dir.y > 0 ? 1 : -1;
     p.grounded = false;

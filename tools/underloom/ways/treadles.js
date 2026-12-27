@@ -212,8 +212,10 @@ export default {
       : d.go([
           async (d) => {
             if (d.p.deep) await d.tap('crouch');
-            return d.until(() => d.at.y > 17.1, 10, 'the surface');
+            // Up under the ring of the breach, and out along it.
+            await d.until(() => d.at.y > 7.5, 6, 'the underside of the ring');
           },
+          [12.6, 17.2, 0, 'swim'],
           [-14.6, 17.3, 0.4, 'swim'], [-14.6, 18.4, -1.5, 'swim'], [-14.6, 20, -6], [-14, 20, -12],
           [-13.5, 22, -15.6], [-10, 24, -15.6], [-4.7, 24, -16],
         ])],

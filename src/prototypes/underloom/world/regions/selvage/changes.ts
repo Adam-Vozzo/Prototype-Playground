@@ -317,11 +317,10 @@ export function boat(k: Kit) {
 /** Everybody has packed. They get as far as the gate with a chair, and then they sit on it. */
 function packed(k: Kit) {
   const { m } = k;
-  for (const [x, z, yaw] of [[-17.2, 9.4, 1.2], [-16.4, 15.4, 2], [-15.1, 10.1, 0.6], [-17.8, 16.2, 2.6]]) m.at(x, 0, z, yaw, () => chair(k));
-  for (const [x, z, s] of [[-18.3, 9.9, 0.9], [-18.4, 14.9, 1], [-16.1, 8.7, 0.6]]) k.crate(x, 0, z, s);
+  for (const [x, z, yaw] of [[-16.4, 15.4, 2], [-17.8, 16.2, 2.6]]) m.at(x, 0, z, yaw, () => chair(k));
+  for (const [x, z, s] of [[-18.3, 9.9, 0.9], [-18.4, 14.9, 1]]) k.crate(x, 0, z, s);
   k.sack(-15.4, 0, 16.3, 0.7);
   k.boots(-16.5, 0.38, 15.4, 2);
-  k.pot(-17.5, 0, 8.6, 0.5, 0.2);
   // Rolled bedding, and a clock on top of it, going.
   m.bar([-16.4, 0.3, 17.2], [-14.6, 0.3, 17.6], 0.3, { tex: 'cloth', double: true, tint: 0x9a5a44, solid: 'cloth', cell: 9 }, 8);
   // Whatever could roll has gone down to the low side.

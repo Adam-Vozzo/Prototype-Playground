@@ -56,6 +56,86 @@ function balcony(m: Parameters<Shape>[0], y: number) {
   tube(m, spline(inn.slice(0, 7).map(([z, x]): P => [x + 0.12, y - 0.42, z]), 14), () => 0.46, deco({ tex: 'silk', tint: blend(silk(y), 0xffffff, 0.35), uv: 1.4, glow: 0.3 * through(y) }), { n: 8 });
 }
 
+/** A quarter turn, `n` times. */
+const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]);
+
+/**
+ * One web across the whole shaft, made fast to its sides and to what stands in it. `round`: half its width; `posts`: x, z and half their width and depth.
+ * First an orb, thread by thread out from where its maker sat, and one long spiral. Then whatever that leaves open is crossed as it comes, by many others, since.
+ */
+function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: number, z: number, w: number, d: number][]) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647),
+    hub = [-0.7, -0.5],
+    free = (x: number, z: number) => Math.abs(x) < round && Math.abs(z) < round && !posts.some(([px, pz, w, d]) => Math.abs(x - px) < w + 0.12 && Math.abs(z - pz) < d + 0.12),
+    /** How far one gets that way. */
+    far = (x: number, z: number, a: number) => {
+      let l = 0;
+      while (l < 30 && free(x + Math.sin(a) * (l + 0.1), z + Math.cos(a) * (l + 0.1))) l += 0.1;
+      return l;
+    },
+    grid = 0.5,
+    open = new Map<string, [number, number]>(),
+    key = (x: number, z: number) => `${Math.round(x / grid)},${Math.round(z / grid)}`;
+  for (let x = -round; x < round; x += grid) for (let z = -round; z < round; z += grid) if (free(x, z)) open.set(key(x, z), [x, z]);
+  const strand = (p: P, q: P, thick: number, light: number) => {
+    m.bar(p, q, thick, deco({ tex: 'plain', tint: blend(0x46589c, 0xc4d2f4, light), glow: 0.1 + 0.34 * light }), 3);
+    const n = Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.25);
+    for (let i = 0; i <= n; i++) open.delete(key(mix(p[0], q[0], i / n), mix(p[2], q[2], i / n)));
+  };
+  // Where the light from the top falls it is bright; out by the walls one makes it out just in time.
+  const lit = (x: number, z: number) => 0.18 + 0.72 * (1 - smooth(1, 11, Math.hypot(x, z))),
+    low = (d: number, l: number) => y - 0.02 - 0.16 * (1 - Math.min(1, d / l)) ** 2,
+    /** Made fast: the end goes up what it is tied to, and holds on by two or three toes. */
+    tie = (x: number, z: number, a: number, up: number) => {
+      for (const s of [-1, 0.2, 1]) strand([x - Math.sin(a) * 0.45, y - 0.02, z - Math.cos(a) * 0.45], [x + Math.cos(a) * s * 0.3 + Math.sin(a) * 0.12, y + up * (0.6 + 0.4 * Math.abs(s)), z - Math.sin(a) * s * 0.3 + Math.cos(a) * 0.12], 0.018, lit(x, z));
+    };
+  const N = 29,
+    rays = Array.from({ length: N }, (_, i) => {
+      const a = ((i + (rnd() - 0.5) * 0.7) / N) * Math.PI * 2;
+      return { a, l: far(hub[0], hub[1], a) };
+    }),
+    on = (i: number, d: number): P => {
+      const { a, l } = rays[i % N];
+      return [hub[0] + Math.sin(a) * d, low(d, l), hub[1] + Math.cos(a) * d];
+    };
+  rays.forEach(({ a, l }, i) => {
+    for (let d = 0; d < l; d += 2.4) strand(on(i, d), on(i, Math.min(l, d + 2.4)), 0.03, lit(...([on(i, d)[0], on(i, d)[2]] as [number, number])));
+    tie(on(i, l)[0], on(i, l)[2], a, 0.25 + rnd() * 0.5);
+  });
+  // The spiral, wider with every turn. Between two threads it hangs a little inwards; here and there a piece of it has gone.
+  let d = 0.3;
+  for (let n = 0; d < 13; n++) {
+    const i = n % N,
+      next = d + (0.2 + 0.03 * d) / N,
+      [p, q] = [on(i, d + 0.05 * Math.sin(n * 2.1)), on(i + 1, next + 0.05 * Math.sin((n + 1) * 2.1))];
+    if (d < rays[i].l && next < rays[(i + 1) % N].l && rnd() > 0.05 + (d > 5 ? 0.06 : 0)) {
+      const c: P = [mix((p[0] + q[0]) / 2, hub[0], 0.035), (p[1] + q[1]) / 2 - 0.02, mix((p[2] + q[2]) / 2, hub[1], 0.035)];
+      if (d > 2.2) strand(p, c, 0.015, lit(p[0], p[2])), strand(c, q, 0.015, lit(p[0], p[2]));
+      else strand(p, q, 0.015, 1);
+    }
+    d = next;
+  }
+  // And the rest: from any place still open, the shortest way across, from one thing to another.
+  for (let n = 0; n < 150 && open.size > 24; n++) {
+    const left = [...open.values()],
+      [x, z] = left[Math.floor(rnd() * left.length)];
+    let best = [0, 0, 99, 0];
+    for (let t = 0; t < 7; t++) {
+      const a = rnd() * Math.PI,
+        [f, b] = [far(x, z, a), far(x, z, a + Math.PI)];
+      if (f + b < best[2] && f + b > 0.8) best = [a, f, f + b, b];
+    }
+    const [a, f, whole, b] = best;
+    open.delete(key(x, z));
+    if (whole > 12) continue;
+    const at = (t: number): P => [x + Math.sin(a) * mix(-b, f, t), y - 0.03 - whole * 0.012 * Math.sin(t * Math.PI), z + Math.cos(a) * mix(-b, f, t)];
+    for (let j = 0; j < 3; j++) strand(at(j / 3), at((j + 1) / 3), 0.02, lit(at(j / 3)[0], at(j / 3)[2]) * 0.8);
+    tie(at(1)[0], at(1)[2], a, 0.2 + rnd() * 0.9);
+    tie(at(0)[0], at(0)[2], a + Math.PI, 0.2 + rnd() * 0.9);
+  }
+}
+
 export const silkshaft: Shape = (m, r) => {
   outdoors(r);
   const back: Coat = { tex: 'plain', tint: 0x0e1630, solid: 'cloth', cell: 12 };
@@ -66,14 +146,15 @@ export const silkshaft: Shape = (m, r) => {
   const shelf = (y: number) => ({ coat: { tex: 'herringbone' as const, tint: blend(silk(y), 0xffffff, 0.6), solid: 'cloth' as const, uv: 2.6 }, under: { tex: WOOL, tint: silk(y), solid: 'cloth' as const, uv: 4, cell: 6 } });
   fell(m, [[-6, 16, 9.4], [11.2, 16, 9.4]], 4.4, shelf(16));
   fell(m, [[9.9, 16.03, 7.6], [9.9, 16.03, 3]], 2.8, shelf(16));
-  m.box(0, 8.4, -2, 22.8, 0.2, 18, { tex: 'web', tint: 0x8ca0d8, solid: 'web', cell: 6, uv: 7 });
+  // It goes from wall to wall: there is nothing under it that anybody could want, and no way back up.
+  m.clip(0, 8.4, 0, 24, 0.2, 24, 'web');
+  cobweb(m, 8.6, r.w / 2 - 0.25, TOPS.map((_, i) => [...turn(i, 6.2, 5.1), i % 2 ? B : A, i % 2 ? A : B]));
   thread(m, 1.4, 8.7, 16.8, 6.95, Math.PI, CLIMB);
 
   /*
    * Four great folds of it, each going up further than the last. Between each and the side is a chimney; its top is where you get your breath, and from
    * there a ledge goes round the corner to the foot of the next.
    */
-  const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]);
   TOPS.forEach((top, i) => {
     const [px, pz] = turn(i, 6.2, 5.1),
       foot = i ? TOPS[i - 1] : 16,

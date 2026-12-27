@@ -208,6 +208,14 @@ export function coiled(m: Mason, r: ShapeKit) {
   for (const side of ['n', 'e', 'w'] as const) r.wall(side, hidden, { reveal });
   r.wall('s', hidden, { to: port.y0, reveal });
   r.wall('s', hidden, { from: port.y1 });
+  // The sun stands behind this one, and the floor ends in the very plane of the wall: without a second skin behind it the day comes in along its foot.
+  onWall(r, m, 's', (long, doors) => {
+    let a = -long;
+    for (const q of [...[...doors].sort((p, e) => p.x - e.x), { x: long + 0.5, w: 1 }]) {
+      m.quad([a, -0.1, -0.05], [q.x - q.w / 2, -0.1, -0.05], [q.x - q.w / 2, port.y0, -0.05], [a, port.y0, -0.05], hidden);
+      a = q.x + q.w / 2;
+    }
+  });
   r.ceiling({ ...flat(0x2c2132, 0.8), solid: 'wood' });
   /** Where the bulkhead stops and the haze begins, along each wall. */
   const airy = { n: [-21.4, 21.4], e: [-21.4, 21.4], w: [-10.6, 21.4], s: [-21.4, 1.4] } as const;

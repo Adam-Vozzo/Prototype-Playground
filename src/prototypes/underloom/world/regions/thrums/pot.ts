@@ -25,6 +25,13 @@ export function cup(i: number): [number, number, number, number] {
   // The smaller ones hang higher by what they are lower: from rim to rim it is the same everywhere, and no more than hands reach.
   return [Math.sin(a) * q, 0.9 + i * 2.08 + (i % 3) * 0.144, Math.cos(a) * q, 4.2 - (i % 3) * 0.2];
 }
+/** How far above a cup's foot its three cords are knotted together. */
+export const knotted = (i: number) => {
+  const [, y, , w] = cup(i);
+  return Math.min(w * 0.72 + 4, 28.4 - y);
+};
+/** Seven further up, a cup hangs over this one again: then it is hung from that cup's foot, and not through it. */
+export const under = (i: number) => (i + 7 < 11 ? i + 7 : -1);
 /** Angles the two doors take up, for what is painted low. */
 const ways: [number, number][] = [[4.72, 5.1], [0.2, 0.62]];
 
@@ -182,7 +189,7 @@ export function garden(m: Mason, r: ShapeKit) {
   }
   c.tube(m, Array.from({ length: 25 }, (_, i) => s((i / 24) * Math.PI * 2, 3.05, 0.12)), 0.36, china, { n: 6, caps: false });
   r.halo(...s(0, 0, 1.4), 0xffe8b0, 11, 0.6, 0.02);
-  // A hoop, let down from the lip on five cords, and every cup on it.
+  // A hoop, let down from the lip on five cords, and every cup on it that hasn't another one over it.
   const brass: Coat = { tex: 'plain', tint: 0xffc860, solid: false, cell: 99, glow: 0.4 };
   c.tube(m, c.ring(0, 28.6, 0, 6.2, { n: 32 }), 0.16, brass, { n: 6, caps: false });
   for (let i = 0; i < 5; i++) {
@@ -190,9 +197,9 @@ export function garden(m: Mason, r: ShapeKit) {
     m.bar([Math.cos(a) * 6.2, 28.6, -Math.sin(a) * 6.2], at(a, LIP, 0.3), 0.05, brass, 4);
   }
   for (let i = 0; i < 11; i++) {
-    const [x, y, z, w] = cup(i),
+    const [x, y, z] = cup(i),
       q = 6.2 / Math.hypot(x, z);
-    k.cord(m, [x, Math.min(y + w * 0.72 + 4, 28.4), z], [x * q, 28.6, z * q], { r: 0.07, tint: 0xfff0c8 });
+    if (under(i) < 0) k.cord(m, [x, y + knotted(i), z], [x * q, 28.6, z * q], { r: 0.07, tint: 0xfff0c8 });
     r.mark('cup', x, y, z);
   }
   // Long grass along the foot of it, and flowers wherever nobody treads.

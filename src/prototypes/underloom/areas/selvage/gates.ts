@@ -111,10 +111,10 @@ export function laceGate(k: Kit) {
       m.quad(at(c, out), at(b, out), at(b, FRONT), at(c, FRONT), coat);
       const [e, f] = bow(i / q, 1.32);
       hem.push([e, f, FRONT + 0.1]);
-      if (i) tube(m, [[e, f, FRONT + 0.1], [...bow(i / q, 0.6), out + 0.1], [...bow(i / q, -0.06), out + 0.02], [...bow(i / q, -0.08), FRONT - 0.5]] as P[], 0.075, thread, { n: 5 });
+      if (i) tube(m, [[e, f, FRONT + 0.1], [...bow(i / q, 0.6), out + 0.1], [...bow(i / q, -0.06), out + 0.02], [...bow(i / q, -0.08), FRONT - 0.5]] as P[], 0.075, thread, { n: 4 });
     }
     hem.push([...bow(1, 1.32), FRONT + 0.1] as P);
-    tube(m, hem, 0.085, thread, { n: 5 });
+    tube(m, hem, 0.085, thread, { n: 4 });
     // The roof: a course of slabs that stick out, and tiles going back from it.
     const cuts = [-HALF - 0.3, -4.6, -3.4, -3.39, -1.7, 0, 1.7, 3.39, 3.4, 4.6, HALF + 0.3];
     for (let i = 1; i < cuts.length; i++) {

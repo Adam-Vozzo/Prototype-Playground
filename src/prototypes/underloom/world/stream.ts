@@ -616,12 +616,18 @@ export class World {
     if (!here) return;
     const { pos } = game.player;
     if (!here.contains(pos, SILL)) {
-      for (const s of this.sites.values())
-        if (s !== here && s.awake && s.contains(pos)) {
-          this.enter(s, here);
-          if (game.player.vel.y < -3 && s.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(s.id) === here.id)) game.sound.play('door.drop', pos);
-          break;
-        }
+      // The one they are in, or else the nearest: a floor that lies a hand below its room's box is still that room's. Asked only for the one they are in, a hero who
+      // walked in without a jump had never arrived; the door shut behind them, the room went to sleep, and its floor with it.
+      let to: Site | null = null,
+        near = Math.min(2, here.box.distanceToPoint(pos));
+      for (const s of this.sites.values()) {
+        const far = s === here || !s.awake ? Infinity : s.box.distanceToPoint(pos);
+        if (far < near) (to = s), (near = far);
+      }
+      if (to) {
+        this.enter(to, here);
+        if (game.player.vel.y < -3 && to.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(to!.id) === here.id)) game.sound.play('door.drop', pos);
+      }
     }
     if ((this.look_ -= dt) <= 0) {
       this.look_ = 0.25;

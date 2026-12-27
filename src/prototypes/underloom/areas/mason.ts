@@ -12,7 +12,7 @@
 import * as T from 'three';
 import { blind } from '../game/blind';
 import type { SurfaceName, V3 } from '../game/types';
-import type { Zone } from '../game/solids';
+import type { Rung, Zone } from '../game/solids';
 import { Mover, type Bar, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 import { sphere, type Lamp, type Light } from '../look/light';
@@ -41,6 +41,8 @@ export interface Coat {
   double?: boolean;
   /** Moves in the wind; the top of the card (v=1) moves most. */
   sway?: boolean;
+  /** There, solid, throwing its shadow, and not drawn: for what lies under or behind something else, where nobody can ever look. */
+  unseen?: boolean;
 }
 /** What a face of `quad` has at each of its four corners, in the order of the corners. */
 export interface Soft {
@@ -183,6 +185,11 @@ export class Mason {
   quad(a: P, b: P, c: P, d: P, coat: Coat, uv?: [number, number][], soft?: Soft) {
     const L = [a, b, c, d].map((p) => new T.Vector3(...p));
     const W = L.map((p) => p.clone().applyMatrix4(this.frame));
+    if (coat.unseen) {
+      const surface = this.surfaceOf(coat);
+      if (surface) this.collide(W, surface);
+      return;
+    }
     const e1 = L[1].clone().sub(L[0]),
       e2 = L[3].clone().sub(L[0]);
     const n = L[2].clone().sub(L[0]).cross(L[3].clone().sub(L[1])).normalize();
@@ -342,8 +349,13 @@ export class Mason {
     }
   }
   /** Something to grab. Draw it yourself with bar(). */
-  hold(a: P, b: P, kind: Bar['kind'] = 'pole'): Bar {
+  hold(a: P, b: P, kind: Bar['kind'] = 'pole', rung?: Rung): Bar {
     const bar: Bar = { a: this.world(...a), b: this.world(...b), kind, owner: null, load: 0 };
+    if (rung) {
+      const [x, y, z] = rung.face,
+        out = this.world(a[0] + x, a[1] + y, a[2] + z).sub(bar.a).setY(0).normalize();
+      bar.rung = { ...rung, face: [out.x, 0, out.z] };
+    }
     this.solids.bars.add(bar);
     return bar;
   }

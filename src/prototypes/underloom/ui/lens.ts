@@ -11,7 +11,10 @@ import { focusOf } from '../game/registry';
 import { tones, type Glass } from './glass';
 import { ink } from './pix';
 
-const RANGE = 26;
+const RANGE = 26,
+  /** For what is as big as a house, and had better be read from the other end of the room. */
+  FAR = 60;
+const reach = (e: Entity) => (e.kind === 'target' || e.radius > 2 ? FAR : RANGE);
 interface Found {
   e: Entity;
   card: ScanCard;
@@ -49,7 +52,13 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     alone = 0,
     lift = 0;
   const eye = new T.Vector3(),
-    at = new T.Vector3();
+    at = new T.Vector3(),
+    short = new T.Vector3();
+  /** Nothing between the eye and `at`. A boss is solid itself, and doesn't stand in its own light. */
+  function open(game: Game, e: Entity, to = at): boolean {
+    if (e.kind === 'target') to.addScaledVector(short.copy(eye).sub(to).normalize(), Math.min(e.radius + 1.4, eye.distanceTo(to) * 0.6));
+    return game.solids.sight(eye, to);
+  }
 
   function read(game: Game, f: Found) {
     const card = f.e.scan?.() ?? f.card;
@@ -143,13 +152,13 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
       if (!up) return;
 
       const eyes = p.notions.get('button-eye') ?? 0,
-        range = RANGE * (1 + 0.35 * eyes),
+        more = 1 + 0.35 * eyes,
         cam = game.camera;
       eye.copy(cam.position);
       // who's about
       for (const e of game.things.all) {
         if (!e.scan || e.gone || e === p || found.has(e)) continue;
-        if (e.pos.distanceToSquared(p.pos) < range * range)
+        if (e.pos.distanceToSquared(p.pos) < (reach(e) * more) ** 2)
           found.set(e, { e, card: e.scan(), clear: false, look: Math.random() * 0.15, sewn: 0, near: 0 });
       }
       let best: Found | null = null,
@@ -157,7 +166,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
         any = false;
       for (const [e, f] of found) {
         const d = e.pos.distanceTo(p.pos);
-        if (e.gone || d > range * 1.1) {
+        if (e.gone || d > reach(e) * more * 1.1) {
           e.skin?.uniforms.uMark.value.set(0, 0, 0, 0);
           found.delete(e);
           if (centre === f) centre = null;
@@ -166,7 +175,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
         if ((f.look -= dt) < 0) {
           f.look = 0.2;
           focusOf(e, at);
-          f.clear = game.solids.sight(eye, at) || game.solids.sight(eye, at.setY(e.pos.y + e.height * 0.95));
+          f.clear = open(game, e) || open(game, e, at.setY(e.pos.y + e.height * 0.95));
         }
         f.near += ((f.clear ? 1 : 0) - f.near) * Math.min(1, dt * 10);
         const read = !!game.save.log[f.card.id],

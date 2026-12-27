@@ -43,6 +43,9 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
 };
 const printed = (r: Room, press: boolean) => street(press).map(({ face, n, of, reverse }) => ({
   n, of, reverse: !!reverse, up: [0, 1, 0], at: face.map(([x, y, z]) => r.p(x, y + 0.022, z + (reverse ?? 0) * 0.018)),
+  // Both halves of a printed house take the same light under the iron, whichever room was lit first.
+  // Halfway between the Press's warm lamps and Before's night light, in linear colour.
+  seam: face.map(([x]) => x === r.doors['ro-5'].at[0] ? [0.98, 0.8, 0.97] as const : null),
 }));
 /** The town in the cloth of the press: on the lengths, through on the under side of them, and on the one that is done. */
 function pressed(r: Room) {

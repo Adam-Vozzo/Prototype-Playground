@@ -73,6 +73,23 @@ export const town: Record<string, Shape> = {
       const up = y === 15 ? 5.4 : 5;
       flight(m, [x, y, -s * 5.4], [x, y + up, s * 3], 3.4, { carpet: 2, ...steps });
       slab(m, x - 1.7, Math.min(s * 3, s * 6), x + 2, Math.max(s * 3, s * 6), y + up, 0.8, { open: 'e', ...street(i + 1) });
+      // A pair of knees carries the sill out from the storey below. The outer one takes the stringer at the turn.
+      const h = y + up, z = s * 4.5,
+        timber: Coat = { ...oak, solid: false, tint: 0xb09080 },
+        gilt: Coat = { ...k.gilt, solid: false, tint: 0xffdd98, glow: 0.16, uv: 0.5 };
+      for (const v of [z - 1.12, z + 1.12]) {
+        // Sit above the woven windows, which end three metres up the house.
+        m.box(x + 1.86, y + 3.18, v, 0.32, up - 3.98, 0.42, timber, 'et');
+        m.box(x + 0.19, h - 1.11, v, 3.68, 0.31, 0.34, timber, 'et');
+        c.beam(m, [x + 1.79, y + 3.38, v], [x - 1.17, h - 1.05, v], 0.24, 0.29, timber);
+        m.box(x - 1.68, h - 1.07, v, 0.095, 0.24, 0.26, gilt, 'e');
+      }
+      m.box(x - 1.38, h - 1.06, z, 0.29, 0.36, 2.99, timber, 't');
+      m.box(x - 1.38, y, -s * 5.11, 0.36, 0.24, 0.56, timber, 'b');
+      c.beam(m, [x - 1.38, y + 0.15, -s * 5.17], [x - 1.38, h - 0.74, s * 3.14], 0.28, 0.28, timber);
+      // The same gilt stitch as the street edge, turning round the corner and stopping at the carpet.
+      for (const v of [3.23, 4.52, 5.81]) m.box(x - 1.66, h - 0.33, s * v, 0.27, 0.36, 0.32, gilt, 'eb');
+      m.box(x + 0.14, h - 0.16, s * 6, 3.67, 0.12, 0.06, gilt);
     }
     // Along the beam, and up to her door.
     slab(m, -4, -23.4, 28, -17.4, 20.55, 0.5, { open: 'n', top: { ...oak, tint: 0xd0c0c0 } });

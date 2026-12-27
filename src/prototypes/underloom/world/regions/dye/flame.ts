@@ -82,7 +82,11 @@ export const boiler: Shape = (m, r) => {
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + (i * Math.PI) / 2,
       at = (R: number, y: number): P => [X + Math.sin(a) * R, y, Z + Math.cos(a) * R];
-    limb(m, [at(5, 8), at(6.4, 6.6), at(6.2, 3.4), at(5.7, 1), at(6.5, 0.42)], (t) => 0.62 - 0.3 * t + (t > 0.93 ? 0.3 : 0), { tex: 'plain', solid: 'metal', cell: 99 }, belly, { n: 8, fine: 2 });
+    limb(m, [at(5, 8), at(6.4, 6.6), at(6.2, 3.4), at(5.8, 1.5), at(6.05, 0.3)], (t) => 0.62 - 0.3 * t + (t > 0.93 ? 0.3 : 0), { tex: 'plain', solid: 'metal', cell: 99 }, belly, { n: 8, fine: 2 });
+    // It ends in a foot as broad as it is thick at the top, on a block let into the floor, and round that the stone has gone black.
+    const [x, , z] = at(6.05, 0);
+    m.at(x, 0, z, a, () => m.box(0, 0, 0, 2.5, 0.16, 2.5, { ...paving, tex: 'slab', tint: 0x6a4434, cell: 2, glow: 0.12 }, 'b'));
+    turned(m, x, 0.16, z, [[0, 1.02], [0.12, 1.04], [0.24, 0.94], [0.46, 0.6], [0.62, 0.46]], 12, { tex: 'plain', tint: 0x2c1812, solid: 'metal', cell: 99, glow: 0.4 }, { cap: { tex: 'plain', tint: 0x2c1812, cell: 99, glow: 0.4 }, caps: 'top' });
   }
   turned(m, X, 0, Z, [[0.013, 3.9], [0.2, 3.7], [0.24, 3.2], [0.1, 2.9]], 24, { ...paving, tex: 'slab', tint: 0x9a6040, cell: 2, glow: 0.3 }, { caps: false });
   // It has eaten candle ends for eleven generations, and here is what is left of them.
