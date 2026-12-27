@@ -4,6 +4,12 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## Over the Laced Stair, 27 December
+
+From the upper doorway pin the west rail, then the short shelf at the head of the west window, then the near edge of the high walk. Catch the second pin promptly before the camera comes round against the wall. The blue-green lights over the walk pick up the colour of the binding below. In `works.ts`, keep the lower wire open to the valley and the upper glass milky. Above the last washline you used to see into the floors overhead.
+
+Replay all three throws with `node tools/underloom/walk-node.mjs --room cards.lacestair --door ca-10 --script tools/underloom/checks/perches.js`.
+
 ## Above the Index and over the Canyon, 27 December
 
 The Index has a winding floor in the seven metres of headroom under the Yard. From the upper gallery throw across the well to (-4.23, 38.91, 10.22), pull in and hop onto the ring. Follow the punched cards to the two spools. Look straight up from the rim to read the eight rows of the Index card, one to a spoke, from the middle out.
