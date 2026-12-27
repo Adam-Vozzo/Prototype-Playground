@@ -207,6 +207,8 @@ function leads(m: Mason, r: Kit) {
   // What it lies on: a wall, set back, and joists out over the edge.
   m.box(1, 0.84, 4.3, 0.8, 2.26, 7.4, { ...stone, foot: 0.6 }, 'tb');
   m.box(1.95, 0.84, 8.6, 2.5, 2.26, 0.8, { ...stone, foot: 0.6 }, 'tb');
+  // Under the dry boards as well: from the Lightning Walk one looks up at this side of it.
+  m.box(3.2, 0.84, 11.3, 0.6, 2.66, 4.9, { ...stone, foot: 0.6 }, 'b');
   // And the walls on trees, laid across from the mill to nowhere: they were here before the roof was.
   const sill: Coat = { ...black, tint: 0x6e6660 };
   beam(m, [-3.2, 0.43, 8.7], [17.2, 0.43, 8.7], 1.1, 0.82, sill);
@@ -460,11 +462,11 @@ function storeys(m: Mason, r: Kit) {
   // West: the pier, and the wall that goes on from it to the north.
   for (const [x1, y, h] of [[W1, 0, 12.6], [W1 - 0.5, 12.6, 1.6]]) m.box((W0 + x1 - 0.03) / 2, y, Z, x1 - 0.03 - W0, h, 0.6, st, 'b');
   for (const [z0, z1, h] of [[19.2, 21.4, 13.4], [16.9, 19.2, 12], [15, 16.9, 8.6], [13.4, 15, 5.2], [12.3, 13.4, 1.7]]) m.box(W0 + 0.3, 0, (z0 + z1) / 2, 0.6, h, z1 - z0, st, 'b');
-  // The frame: a post on either side of both mouths, and three trees across, one over the other, with their ends out in the rain.
+  // The frame: a post on either side of both mouths, and three trees across, one over the other, let into the pier and hidden behind the slates.
   for (const x of [W1 - 0.2, E0 + 0.2]) beam(m, [x, 0, Z - 0.08], [x, 13.2, Z - 0.08], 0.4, 0.66, tree);
-  beam(m, [W0 + 0.1, 3.27, Z - 0.05], [E1 + 0.9, 3.27, Z - 0.05], 0.56, 0.54, tree);
-  beam(m, [W0 + 0.1, 9.68, Z], [E1 + 1.2, 9.68, Z], 0.58, 0.56, tree);
-  beam(m, [W0 + 0.1, 13.27, Z], [E1 + 0.7, 13.27, Z], 0.5, 0.54, tree);
+  beam(m, [W0 + 0.1, 3.27, Z - 0.05], [E1 - 0.14, 3.27, Z - 0.05], 0.56, 0.54, tree);
+  beam(m, [W0 + 0.1, 9.68, Z], [E1 - 0.14, 9.68, Z], 0.58, 0.56, tree);
+  beam(m, [W0 + 0.1, 13.27, Z], [E1 - 0.1, 13.27, Z], 0.5, 0.54, tree);
   // Between the storeys: boards, and on both sides of them the braces; and the stone that held to the posts.
   m.box(X, 3.54, Z, half * 2, 5.86, 0.12, { ...boards, tint: 0xe2d2ba, cell: 4, glow: 0.16 }, 'tb');
   for (const z of [Z - 0.2, Z + 0.17]) for (const s of [-1, 1]) beam(m, [X + s * (half - 0.1), 3.7, z], [X + s * 0.25, 9.3, z], 0.3, 0.22, tree);
