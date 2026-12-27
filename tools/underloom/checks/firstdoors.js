@@ -22,8 +22,8 @@ for (const [i, id] of doors.entries()) {
   await d.until(() => w.idle, 24, 'neighbours');
   await d.wait(1.1);
   const q = w.here.doors[id], way = new T.Vector3(Math.sin(q.yaw), 0, Math.cos(q.yaw));
-  // Approach from the room side. At the seal the shelf is only a few steps wide.
-  p.place(w.here.p(...q.at).addScaledVector(way, id === 'th-4' ? 3 : 3.6), q.yaw + Math.PI);
+  // Approach from the room side. At the seal the shelf is only a few steps wide, and in the Stair the way to the hole goes round a corner.
+  p.place(w.here.p(...q.at).addScaledVector(way, id === 'th-4' ? 3 : id === 'th-3' ? 1.7 : 3.6), q.yaw + Math.PI);
   g.rigging.reset(g);
   await d.until(() => p.grounded, 1, 'the sill');
   worst = 0;
