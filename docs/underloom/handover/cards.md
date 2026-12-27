@@ -4,6 +4,28 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## Over the Laced Stair, 27 December
+
+From the upper doorway pin the west rail, then the short shelf at the head of the west window, then the near edge of the high walk. Catch the second pin promptly before the camera comes round against the wall. The blue-green lights over the walk pick up the colour of the binding below. In `works.ts`, keep the lower wire open to the valley and the upper glass milky. Above the last washline you used to see into the floors overhead.
+
+Replay all three throws with `node tools/underloom/walk-node.mjs --room cards.lacestair --door ca-10 --script tools/underloom/checks/perches.js`.
+
+## Above the Index and over the Canyon, 27 December
+
+The Index has a winding floor in the seven metres of headroom under the Yard. From the upper gallery throw across the well to (-4.23, 38.91, 10.22), pull in and hop onto the ring. Follow the punched cards to the two spools. Look straight up from the rim to read the eight rows of the Index card, one to a spoke, from the middle out.
+
+In the Canyon stand on the canopy over the way in from the Ear, at (-32.19, 43.28, 11.82). Pin the end of the upright at (-34.99, 51.85, 6.6), pull in and hop onto the cap. The gap in the handrail faces two lamps at the bell of the Ear. Jump southwest and dash a little after takeoff. The outer corner of the board catches you six metres down. Walk across the green cloth towards the horn and slide down the paper onto the spiral. The arch below stays as it was.
+
+The two rooms show one another even when the lower arch is out of sight. The gable in the distant view belongs to the Canyon and goes away with it when the actual stacks are drawn. Keep the cap at 52 m. The rail stands 1.4 m proud of the room, in free air. See [the throws and the crossing](../../../tools/underloom/checks/perches.js) for the replay.
+
+All thirty ways through the Index, six through the Canyon and two through the Ear took the same number of seconds before and after. In the replay Ravel lands at (9.02, 14, -11.78) and comes down to (4.98, 5.09, -6.13) in the Ear.
+
+## Above the Storm Door, 27 December
+
+From the lint on the green binding, pin the north face of the tie at (0, 18.05, 1.6). Pull in, hop forward and walk three metres east. South, the kite in the fanlight is at eye level through the rain. North, three cards hang to dry. The upper posts carry the purlins, the purlins carry the rails and the rails carry the iron louvres over the broken boards. Keep the overlap. Straight bars stopped a whole body but left room to catch the lip above them and pull through. The lower windows have clouded glass behind the bars.
+
+The two doors, the climb to the lint and the line onto the tie were walked. In `tools/underloom/checks/perches.js`, the `roof` throw still sticks in wood. It leaves Ravel hanging inside. See [the survey](perches.md) for the other roofs.
+
 ## After the critic's walk, first part, 26 December
 
 - **Reading**. The talk begins on stepping over the brass line, no longer on the stair. First over the hero's shoulder, then the face among its cards; the portrait beside the words is its own. The camera keeps out of the gown in the fight.

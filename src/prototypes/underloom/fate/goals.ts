@@ -29,6 +29,8 @@ export const goals: Goal[] = [
   { id: 'bell', room: 'harness.bellmaker', done: 'bell', at: { item: 'bell' } },
   { id: 'tuned', room: 'harness.tuning', done: '#tuned', needs: 'bell', at: { spot: 'event' } },
   { id: 'provost', room: 'harness.court', done: '#provost', needs: 'bell+#tuned', at: { spot: 'boss' } },
+  // It is left lying there when that is over, and nobody should be led away from it.
+  { id: 'toll', room: 'harness.court', done: 'toll', needs: '#provost', at: { item: 'toll' } },
   // The lamp next, for the dark below it: the Dyeworks are dry land, the Treadles are not.
   { id: 'pumps', room: 'dye.woad', done: '#pumps', needs: 'tacking|catch', at: { spot: 'event' } },
   { id: 'wick', room: 'dye.boiler', done: 'wick', at: { item: 'wick' } },

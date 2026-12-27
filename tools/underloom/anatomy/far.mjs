@@ -12,17 +12,27 @@ import { createServer } from 'vite';
 import { heaps } from '../heaps.mjs';
 import * as T from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
+import { thin } from './thin.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
   most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'reed.rowend': 1100, 'thrums.tollroad': 1700, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
+  // Rooms one knows by heart and looks down at from a height: a model of the place, with its windows, doors, flags and washing. How many triangles it may have.
+  well = { 'selvage.town': 13000 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
     rime: 'brick', trodden: 'lint', lap: 'lint', wool: 'lint', wisps: '', coat: '', frostpane: '', daypane: '', wire: '', brass: 'clay', racked: 'dustboard', rack: 'dustboard', roving: 'limewood', beech: 'limewood', wound: 'tally', capskin: 'clay', buttonhorn: 'plaster', gill: '', silk: 'weave', suncoin: '',
     bellmetal: 'verdigris', hush: '', 'plain': 'plain',
   };
+// The town's two sheets of pictures (areas/selvage/paint.ts), by picture: the sheet of the far world and the colour it is from a hundred metres. '' for what is lost by then.
+const pictures = {
+  lit: ['window', 'lit'], home: ['window', 'lit'], reader: ['window', 'lit'], shop: ['window', 'lit'], dark: ['window', 0x6f7a78], button: ['clay', 0xc9a878], shutter: ['plank', 0x7c8a78], crate: ['plank', 0xa08058], lens: ['plaster', 0xc8d0c0],
+  thimble: ['verdigris', 0xd2e8a0], door: ['plank', 0x7a5638], doorlit: ['plank', 0xa87440], doorround: ['plank', 0x7a5638], bell: ['weave', 0x6d5a40], eye: ['weave', 0x54644e], nib: ['weave', 0x8a5038], comb: ['weave', 0x5e5444], shelf: ['spools', 0x8a7058],
+  rugred: ['weave', 0x7e3428], ruggreen: ['weave', 0x47705a], mkettle: ['plaster', 0xc8a684], mflowers: ['plaster', 0xc8a684], mneedle: ['plaster', 0xc8b494], town: ['plank', 0x66503a], stove: ['plank', 0x7a4634], lenses: ['plank', 0x466050], three: ['plank', 0x6c583a], gate: ['plank', 0x565060], shaft: ['plank', 0x40523c],
+  shirt: ['weave', 0xd8ccb0], rustshirt: ['weave', 0x96543c], sheet: ['weave', 0xd8ccb0], greensheet: ['weave', 0x68765e], socks: ['weave', 0xa87860], combis: ['weave', 0xc8a890], bunting: ['weave', 0xb0683c], towel: ['weave', 0xb0a080], apron: ['weave', 0x804a36],
+};
 // What a region's rooms are covered with: sides, lid, floor from below; more than one colour goes by bays.
 const skin = {
   selvage: [['plank', 0x9c8263], ['plank', 0xa88f70], ['underboards', 0xa08a70]],
@@ -112,6 +122,106 @@ const vite = await createServer({
 });
 const load = (p) => vite.ssrLoadModule('/src/prototypes/underloom/' + p);
 const { kept } = await load('world/regions/creel/kept.ts');
+const { cell, cut } = await load('areas/selvage/paint.ts');
+const frames = { 'sv-town': [], 'sv-cut': [] };
+for (const name of Object.keys(pictures))
+  for (const [tex, find] of [['sv-town', cell], ['sv-cut', cut]]) {
+    try {
+      const uv = find(name);
+      frames[tex].push({ name, lo: uv[0], hi: uv[2] });
+    } catch {
+      // It is on the other sheet.
+    }
+  }
+/**
+ * A model of a room: what is longer than a door is high, its flat parts made of as few triangles as they need (thin.mjs), each in the middle of the colours it had. Windows stand a hand off their
+ * wall and small flags are a size larger, or neither could be seen from where one looks.
+ */
+// From above a town is its roofs, and through a hundred metres of evening theirs all come out one brown. So here they are what one remembers of them: green ones, violet ones, slate, and the few that are rust. The thimble keeps its own.
+const slates = (rgb, house) => {
+  const [r, g, b] = rgb;
+  return new T.Color(g >= r || g >= b * 1.25 && g > r * 0.8 ? 0x3fae84 : b < g ? 0xb8502f : house % 3 ? 0x7656b0 : 0x4c86bc).toArray();
+};
+function model(meshes, sheetNames, keep, limit) {
+  const at = [],
+    tris = [],
+    key = new Map();
+  meshes.forEach((m, n) => {
+    const paint = as[m.tex] ?? (sheetNames.includes(m.tex) ? m.tex : m.tex === 'sv-wash' ? 'plaster' : 'plain'),
+      sheet = frames[m.tex];
+    if (!paint) return;
+    for (let i = 0; i < m.index.length; i += 3) {
+      const c = [0, 1, 2].map((k) => m.index[i + k]),
+        p = c.map((j) => [m.pos[j * 3], m.pos[j * 3 + 1], m.pos[j * 3 + 2]]);
+      if (!keep(p, m.tex)) continue;
+      let tex = paint,
+        rgb = [0, 1, 2].map((k) => c.reduce((a, j) => a + m.rgb[j * 3 + k], 0) / 3),
+        look = `${n}`,
+        lit = false;
+      if (sheet) {
+        const [u, v] = [0, 1].map((k) => c.reduce((a, j) => a + m.uv[j * 2 + k], 0) / 3),
+          f = sheet.find((q) => u > q.lo[0] && u < q.hi[0] && v > q.lo[1] && v < q.hi[1]);
+        if (!f) continue;
+        const [t, tint] = pictures[f.name];
+        [tex, look, lit] = [t, `${n} ${f.name}`, tint === 'lit'];
+        if (!lit) rgb = new T.Color(tint).toArray().map((k, j) => k * Math.min(1, rgb[j]));
+      }
+      const v = p.map((q) => {
+        const k = `${look}:${q.map((x) => Math.round(x * 50))}`;
+        let j = key.get(k);
+        if (j === undefined) key.set(k, (j = at.push(q) - 1));
+        return j;
+      });
+      tris.push({ v, tex, rgb: lit ? [1, 0.8, 0.5] : rgb, double: m.double, look, lit });
+    }
+  });
+  const up = at.map((_, i) => i),
+    root = (i) => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    };
+  for (const t of tris) for (const i of t.v) up[root(i)] = root(t.v[0]);
+  const pieces = new Map();
+  for (const t of tris) (pieces.get(root(t.v[0])) ?? pieces.set(root(t.v[0]), []).get(root(t.v[0]))).push(t);
+  const big = [];
+  let house = 0;
+  for (const list of pieces.values()) {
+    house++;
+    for (const t of list)
+      if ((t.tex === 'shingle' || t.tex === 'verdigris') && !t.look.endsWith('thimble')) t.rgb = slates(t.rgb, house);
+      // The streets and the square are the light between them.
+      else if (t.tex === 'setts') t.rgb = t.rgb.map((v, k) => v * 0.4 + [0.8, 0.52, 0.34][k] * 0.6);
+    const own = [...new Set(list.flatMap((t) => t.v))],
+      lo = [0, 1, 2].map((k) => Math.min(...own.map((i) => at[i][k]))),
+      hi = [0, 1, 2].map((k) => Math.max(...own.map((i) => at[i][k]))),
+      [long, wide] = hi.map((v, k) => v - lo[k]).sort((a, b) => b - a),
+      red = list[0].double && list[0].rgb[0] > 3 * Math.max(list[0].rgb[1], list[0].rgb[2]);
+    if (red && long > 0.4 && long < 1.4) {
+      for (const i of own) at[i] = at[i].map((v, k) => (k === 1 ? hi[1] + (v - hi[1]) * 1.7 : (lo[k] + hi[k]) / 2 + (v - (lo[k] + hi[k]) / 2) * 1.7));
+    } else if (list[0].tex === 'window' ? long < 0.6 : long < 1.1 || wide < 0.13) continue;
+    if (list[0].tex === 'window') {
+      const [a, b, c] = list[0].v.map((i) => new T.Vector3(...at[i])),
+        n = b.sub(a).cross(c.sub(a)).normalize().toArray();
+      for (const i of own) at[i] = at[i].map((v, k) => v + n[k] * 0.07);
+    }
+    big.push(...list);
+  }
+  const out = thin(big, at, limit);
+  // One colour to a flat part: which of its many small ones was left over is chance.
+  const parts = new Map();
+  for (const t of big) {
+    const q = parts.get(t.part) ?? parts.set(t.part, [0, 0, 0, 0]).get(t.part);
+    t.rgb.forEach((v, k) => (q[k] += v * t.area));
+    q[3] += t.area;
+  }
+  for (const t of out) {
+    const q = parts.get(t.part);
+    if (!t.lit) t.rgb = [0, 1, 2].map((k) => Math.min(0.94, q[k] / q[3]));
+    t.tex = sheetNames.indexOf(t.tex);
+  }
+  // Cloth has two sides.
+  return { at, out: out.flatMap((t) => (t.double ? [t, { ...t, v: [...t.v].reverse() }] : [t])) };
+}
 
 // The nearest button and the reel gate are only thirty metres apart.
 // Keep the small pieces you recognise from the other end. Positions
@@ -197,9 +307,14 @@ try {
         const c = [0, 1, 2].map((k) => m.index[i + k]),
           p = c.map((j) => [m.pos[j * 3], m.pos[j * 3 + 1], m.pos[j * 3 + 2]]);
         if (p.every(inFrame)) continue;
-        tris.push({ v: p.map(weld), tex: sheetNames.indexOf(tex), rgb: [0, 1, 2].map((k) => c.reduce((a, j) => a + m.rgb[j * 3 + k], 0) / 3), double: m.double });
+        let rgb = [0, 1, 2].map((k) => c.reduce((a, j) => a + m.rgb[j * 3 + k], 0) / 3);
+        // The pink of the arms that hold a line speaks to whoever stands among them. From elsewhere it is faded wood.
+        if (id === 'selvage.mooring' && rgb[0] > 4 * rgb[1] && rgb[2] > 1.8 * rgb[1]) rgb = [0.3, 0.13, 0.13];
+        tris.push({ v: p.map(weld), tex: sheetNames.indexOf(tex), rgb, double: m.double });
       }
     }
+    // The model stands in for all of it.
+    const good = well[id] && model(s.meshes, sheetNames, (p, tex) => tex === 'sv-wash' || !p.every(inFrame), well[id]);
     // Pieces: whatever hangs together.
     const up = at.map((_, i) => i),
       root = (i) => {
@@ -282,6 +397,11 @@ try {
       spots = [...cells.values()].map((c) => c.p.map((v) => v / c.n));
       if (out.length <= limit) break;
     }
+    if (good) {
+      out = good.out;
+      spots = good.at;
+      fine.length = sticks.length = 0;
+    }
     const fineCorners = new Map();
     for (const t of fine) {
       for (const i of t.v) if (!fineCorners.has(i)) fineCorners.set(i, spots.push(at[i]) - 1);
@@ -331,11 +451,13 @@ try {
     });
     const used = [...new Set(out.flatMap((t) => t.v))],
       place = new Map(used.map((i, n) => [i, n]));
-    // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.
+    // Whole numbers of 1 cm from the room's own point; colour as painted, not as light.
     // Three overlapping halos behind the reel would burn out the gate.
     const lamps = s.lamps.filter((l) => l.color[0] > l.color[2] && l.power > 0.3 && !(id === 'creel.threadbridge' && l.at[1] > y + 42)).sort((p, q) => q.radius * q.power - p.radius * p.power).slice(0, id === 'selvage.town' ? 60 : 14),
-      w = [used.length, out.length, few.length, panels.length, lamps.length],
-      cm = (p) => [p[0] - x, p[1] - y, p[2] - z].map((v) => Math.round(v * 20)),
+      // Chimneys smoke: a lamp with lint for a colour is smoke (world/vistas/regions.ts).
+      flues = good ? (s.marks.flue ?? []).map((f) => [f.at[0] + x, f.at[1] + y, f.at[2] + z]) : [],
+      w = [used.length, out.length, few.length, panels.length, lamps.length + flues.length],
+      cm = (p) => [p[0] - x, p[1] - y, p[2] - z].map((v) => Math.round(v * 100)),
       ink = (t) => {
         const c = t.rgb.map((v) => Math.min(255, Math.round(Math.max(0, v) ** (1 / 2.2) * 255)));
         return [c[0] | (c[1] << 8), c[2] | ((t.tex | (t.double ? 128 : 0) | (Math.max(...t.rgb) > 0.95 ? 64 : 0)) << 8)];
@@ -355,6 +477,7 @@ try {
       w.push(p.ax * 2 + (p.s > 0 ? 1 : 0), ...cm(c[0]), ...cm(c[1]), ((p.tint >> 16) & 255) | (p.tint & 0xff00), (p.tint & 255) | (p.tex << 8));
     }
     for (const l of lamps) w.push(...cm(l.at), Math.round(l.radius * 100), ...ink({ rgb: l.color.map((v) => Math.min(0.94, v)), tex: 0 }));
+    for (const f of flues) w.push(...cm(f), 100, ...ink({ rgb: [0.7, 0.62, 0.58], tex: sheetNames.indexOf('lint') }));
     made[id] = Buffer.from(Uint16Array.from(w.map((v) => v & 65535)).buffer).toString('base64');
     console.log(`${id}  ${lone.size ? `${lone.size} left out because they hung in the air, ` : ''}${tris.length} triangles, ${out.length} and ${few.length} sticks seen from afar, ${panels.length} panels on its outside, ${(made[id].length / 1024).toFixed(1)} kB`);
   }

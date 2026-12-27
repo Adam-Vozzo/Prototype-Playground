@@ -7,6 +7,7 @@ import { advice, openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
 import { about } from '../story/gossip';
+import { next, wood } from '../story/next';
 import { hear, lost } from '../story/rumours';
 import { strange } from '../story/strangers';
 import { twoOf, untrue } from '../story/truth';
@@ -373,8 +374,8 @@ const quillon: Voice = {
         Q("Name? No, don't tell me. I have put 'small, belled, out of breath'. We can correct it as we go."),
         Q("Quillon Tace. I keep the book. If a thing is in the book, it happened. If it isn't, it was only said.", 'point'),
         Q(inTown(m) ? 'Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.' : 'Take this. It is a model of the loom, and you may turn it. Selvage is the bit with the light in. I live there. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
-        // His worry.
-        ...(m.n.is('#caught') || !inTown(m) ? [] : [Q("There is a stitch dropped. It's climbing the cloth, up past the Creel by now, and somebody ought to be up there with a hook. I have written to everybody I know with a hook.", 'sad')]),
+        // His worry. Whoever has Wray's pin already hears about the wood instead (story/next.ts).
+        ...(!inTown(m) ? [] : wood(m.n) ? next(m.n, 'quillon', m.room) : m.n.is('#caught') ? [] : [Q("There is a stitch dropped. It's climbing the cloth, up past the Creel by now, and somebody ought to be up there with a hook. I have written to everybody I know with a hook.", 'sad')]),
       ],
     },
     {
@@ -978,7 +979,7 @@ export const voices: Record<Speaker, Voice> = {
 };
 /** Whoever might have heard something. */
 const tells: Speaker[] = ['oakum', 'quillon', 'threes', 'hob', 'wray', 'pim', 'madder', 'snell'];
-export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], { strange, rumour: tells.includes(who) ? (g) => (lost(g) ? (hear(g)?.text ?? null) : null) : undefined });
+export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], { strange, next, rumour: tells.includes(who) ? (g) => (lost(g) ? (hear(g)?.text ?? null) : null) : undefined });
 
 /* ------------------------------------------------------------------ said in passing */
 type Moment = 'pass' | 'struck' | 'trodden';

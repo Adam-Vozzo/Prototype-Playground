@@ -2,6 +2,7 @@
 //   (nothing named)        every room somebody has built
 //   --blank                also those nobody has built yet, as the bare boxes the game shows
 //   --brief                only what is wrong
+//   --falls                also where the floor stops short behind a wall, or where only a ring or a stitch leads (what one can walk to is told anyway)
 //   --map                  how you get from each door to each other door: on foot, by jumping (how high, how far), or not without a stitch
 //   --flags '#carder,#row' as the rooms are after those events. Without it, a room that asks what has happened is also made as it is when all of it has,
 //                          and all but one thing, and measured against the limits: a town that is within them at first can grow out of them
@@ -27,7 +28,7 @@ for (let i = 2; i < process.argv.length; i++) {
   const s = process.argv[i];
   if (!s.startsWith('--')) names.push(s);
   else {
-    const flag = ['blank', 'brief', 'map'].includes(s.slice(2)),
+    const flag = ['blank', 'brief', 'map', 'falls'].includes(s.slice(2)),
       next = process.argv[i + 1];
     args[s.slice(2)] = flag || next === undefined || next.startsWith('--') ? true : process.argv[++i];
   }
@@ -53,6 +54,7 @@ try {
   const { makeShape, atlas } = await load('world/shapes.ts'),
     { Solids, makeChunk } = await load('game/solids.ts'),
     { Nav } = await load('fauna/nav.ts'),
+    { hull } = await load('world/hull.ts'),
     { solidGeometry } = await load('areas/mason.ts'),
     { textureNames } = await load('look/paint.ts'),
     { DREAMT } = await load('world/bake.ts'),
@@ -337,6 +339,85 @@ try {
         pit ??= new T.Vector3(ox + x, oy, oz + z);
       }
     if (pits) odd.push(`${pits} square metres have no ground at all, for instance at ${own(pit)}. Whoever falls there is put back; is that meant?`);
+
+    // Where the floor stops short and a body goes through: out from every place one can stand, a hand at a time, as long as there is room for the hero,
+    // and there a ball as wide as they are is let fall. The metres above only see what has nothing over it either. What keeps bodies in is up.
+    if (!room.plan.open) {
+      solids.panes.push(...hull(atlas, room, atlas.doorways(id)));
+      const BODY = 0.24,
+        gaps = [],
+        at = new T.Vector3(),
+        // A door is a way out of the box, and a hole in the plan is meant to be fallen through.
+        meant = (x, z, y) =>
+          ways.some((q) =>
+            q.face === 'up' || q.face === 'down'
+              ? q.face === 'down' && Math.abs(x - ox - q.at[0]) < q.wide / 2 + 0.3 && Math.abs(z - oz - q.at[2]) < q.high / 2 + 0.3
+              : Math.abs(y - oy - q.at[1]) < 1.5 && (inward[q.face][0] ? Math.abs(x - ox - q.at[0]) < 0.5 && Math.abs(z - oz - q.at[2]) < q.wide / 2 : Math.abs(z - oz - q.at[2]) < 0.5 && Math.abs(x - ox - q.at[0]) < q.wide / 2),
+          );
+      for (const n of nav.nodes) {
+        if (n.head < 1.1) continue;
+        for (let i = 0; i < 16; i++) {
+          const [dx, dz] = [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)];
+          for (let far = 0.2; far < 1.7; far += 0.2) {
+            const [x, z] = [n.x + dx * far, n.z + dz * far];
+            // Past the box, through a door, it is the next room's floor.
+            if (Math.abs(x - ox) > w / 2 || Math.abs(z - oz) > d / 2 || !solids.fits(at.set(x, n.y + 0.06, z), BODY, 1.08)) break;
+            if (solids.sweep(at.set(x, n.y + 0.5, z), down, h + 6, BODY) < h + 5.9) continue;
+            if (!meant(x, z, n.y)) gaps.push(Object.assign(new T.Vector3(x, n.y, z), { from: new T.Vector3(n.x, n.y, n.z) }));
+            break;
+          }
+        }
+      }
+      // One line for each hole, however many ways lead to it.
+      const heaps = [];
+      for (const p of gaps) {
+        const near = heaps.filter((l) => l.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.2)),
+          all = [p, ...near.flat()];
+        for (const l of near) heaps.splice(heaps.indexOf(l), 1);
+        heaps.push(all);
+      }
+      if (heaps.length) {
+        const list = heaps
+          .map((l) => {
+            const b = new T.Box3().setFromPoints(l),
+              // Does one come to it by walking and jumping? If not, it may be behind a wall, or somewhere a ring or a stitch goes to.
+              near = l.some((q, i) => i % Math.ceil(l.length / 10) === 0 && [...feet.values()].some((foot) => {
+                const path = nav.find(foot, q.from, hero);
+                for (let i = 0; i < 40000 && path.state === 'waiting'; i++) nav.tick();
+                if (!path.whole || !path.points.length || path.points.at(-1).at.distanceTo(q.from) > 0.4) return false;
+                // The map takes a step of boards that runs on behind a wall for one floor. So the last of it once more, with a body.
+                const last = path.points.slice(-6),
+                  body = last[0].at.clone().setY(last[0].at.y + 0.02),
+                  step = new T.Vector3(),
+                  was = new T.Vector3();
+                let round = 0;
+                for (const [k, to] of [...last.slice(1).map((p) => [p.kind, p.at]), ['walk', q]]) {
+                  if (k === 'hop') body.set(to.x, to.y + 0.02, to.z);
+                  for (let i = 0; i < 140; i++) {
+                    step.set(to.x - body.x, 0, to.z - body.z);
+                    if (step.length() < 0.1) break;
+                    // Round a lamp or a crate that is in the way, on the one side and then on the other.
+                    if (round) step.applyAxisAngle(up, round > 0 ? 1.4 : -1.4);
+                    was.copy(body);
+                    solids.move(body, step.setLength(0.08), BODY, 1.08, { step: 0.4, snap: 0.4 });
+                    if (round) round -= Math.sign(round);
+                    else if (was.distanceTo(body) < 0.03) round = i < 60 ? 9 : -18;
+                  }
+                  if (Math.hypot(to.x - body.x, to.z - body.z) > 0.6) return false;
+                }
+                return true;
+              }));
+            return { l, near, at: l.reduce((p, q) => (q.y < p.y ? q : p)), wide: b.max.x - b.min.x, deep: b.max.z - b.min.z };
+          })
+          .sort((a, b) => b.near - a.near || b.l.length - a.l.length);
+        const say = (l) => l.map((q) => `${own(q.at)}${q.wide > 1 || q.deep > 1 ? ` (along ${q.wide.toFixed(0)} x ${q.deep.toFixed(0)} m)` : ''}`).join('; '),
+          [open, shut] = [list.filter((q) => q.near), list.filter((q) => !q.near)];
+        if (open.length) bad.push(`one can walk off the edge of the floor and out of the map in ${open.length} place${open.length > 1 ? 's' : ''}: ${say(open)}`);
+        // The rest are behind walls, or up where only a ring or a stitch leads: for whoever wants to look.
+        if (shut.length && args.falls) odd.push(`the floor stops short of the box, where nobody comes by walking and jumping, in ${shut.length} place${shut.length > 1 ? 's' : ''}: ${say(shut)}`);
+      }
+      solids.panes.length = 0;
+    }
 
     // Marks the plan asks for, because somebody or something is going to stand there.
     // `staged`: the parts of a first visit (fauna/staging.ts).

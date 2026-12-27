@@ -146,15 +146,15 @@ export function keepsake(m: Mason, i: number, y: number, z: number, side: number
     case 6:
       for (let j = 0; j < 3; j++) {
         const foot: P = [x + 0.73 * j, y - 0.04, edge];
-        m.bar(foot, [foot[0], y + 1.95 - j * 0.44, edge], 0.18, slate, 7);
+        m.bar(foot, [foot[0], y + 1.95 - j * 0.44, edge], 0.18, { ...slate, solid: 'metal' }, 7);
         m.bar([foot[0], y + 0.11, edge], [foot[0], y + 1.72 - j * 0.44, edge], 0.34,
-          deco({ tex: 'twist', tint: [0xd68e62, 0x8abacc, 0x9a7090][j], glow: 0.34 }), 9);
+          { ...deco({ tex: 'twist', tint: [0xd68e62, 0x8abacc, 0x9a7090][j], glow: 0.34 }), solid: 'cloth' }, 9);
       }
       break;
     case 7:
       for (let j = -2; j <= 2; j++)
-        beam(m, [x + j * 0.21, y + 0.23, edge], [x + j * 0.73, y + 2.9 - j * j * 0.28, edge], 0.21, 0.28, white);
-      m.box(x, y - 0.06, edge, 1.46, 0.59, 0.47, slate);
+        beam(m, [x + j * 0.21, y + 0.23, edge], [x + j * 0.73, y + 2.9 - j * j * 0.28, edge], 0.21, 0.28, { ...white, solid: 'metal' });
+      m.box(x, y - 0.06, edge, 1.46, 0.59, 0.47, { ...slate, solid: 'metal' });
   }
 }
 

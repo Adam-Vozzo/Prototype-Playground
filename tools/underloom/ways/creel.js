@@ -73,6 +73,16 @@ const hop = (x, y, z, near = 1.6) => (d) => {
   const to = at(d, x, y, z);
   return towards(d, to, (t) => t > 0.3 && d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { jump: true, most: 4 });
 };
+/** In at the Run's window. The walker starts on the slates beside it: open it as whoever comes this way has, over the coaming, and down. */
+const window = async (d) => {
+  const sash = d.g.things.all.find((e) => e.kind === 'window'),
+    [under, floor] = [at(d, 4, 59, 6), at(d, 4, 16, 5.6)];
+  sash?.interact.use();
+  await d.wait(2);
+  for (let i = 0; i < 4 && d.p.pos.y > under.y; i++) await towards(d, under, (t) => d.p.pos.y < under.y || (t > 0.4 && d.p.grounded), { jump: true, most: 2 });
+  // Whoever falls that far takes a moment to get up.
+  return (await towards(d, floor, () => d.p.grounded, { most: 6, free: true })) && d.until(() => d.p.move === 'ground', 3);
+};
 /** On to an upright pole within a jump, and up it. */
 const shin = (x, z, y) => async (d) => {
   const upright = () => d.p.move === 'pole' && Math.abs(d.p.pole.a.y - d.p.pole.b.y) > 2;
@@ -332,8 +342,8 @@ export default {
   },
   'creel.run': {
     'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
-    'cr-behind>cr-11': [drop(4, 16, 5), 'cr-11'],
-    'cr-behind>cr-12': [drop(4, 16, 5), walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-11': [window, 'cr-11'],
+    'cr-behind>cr-12': [window, walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
   'creel.flue': {
     '>cr-harness': [rise(52.6, [0.3, 50, 8.6]), 'cr-harness'],

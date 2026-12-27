@@ -42,7 +42,8 @@ const creel: RegionPlan = {
       life: { quill: 2, snips: 1 },
     },
     spindles: {
-      name: 'Spindle Wood', role: 'test', palette: 'creelSun', mins: 5, secs: 18,
+      name: 'Spindle Wood', role: 'test', palette: 'creelWood', mins: 5, secs: 18,
+      gaps: [['w', -20, 20, 5, 33], ['s', -20, -4.6, 5, 33]],
       idea: 'Upright spindles close as trees, humming. The Spinner lays lines between them, for flies. They will also hold you, and she can tell.',
       items: [{ id: 'cr-notion-bobbin', kind: 'notion', what: 'bobbin' }],
       life: { spinner: 1, nib: 3 },
@@ -113,7 +114,7 @@ const creel: RegionPlan = {
     { id: 'cr-belt', a: 'drifts.belt', b: 'beltfoot', kind: 'lift', needs: '#carder', looks: 'The roving belt, once the wind is off it.' },
     { id: 'cr-thrums', a: 'thrums.gallery', b: 'lowracks', kind: 'shutter', needs: 'catch|ladder' },
     { id: 'cr-waiter', a: 'selvage.undercroft', b: 'lowracks', kind: 'lift', looks: 'A bobbin hoist, still weighted for bobbins. You weigh about one.' },
-    { id: 'cr-behind', a: 'selvage.mooring', b: 'run', kind: 'drop', needs: 'bell', orBySkill: 'running', looks: 'A long way down beside the still heddle, something saffron goes past, climbing. There is warm air coming up with it.' },
+    { id: 'cr-behind', a: 'selvage.mooring', b: 'run', kind: 'drop', needs: 'bell', orBySkill: 'running', looks: 'A window in the slates beside the still heddle, with its handle on this side. A long way down under the glass something saffron goes past, climbing. There is warm air coming up with it.' },
     { id: 'cr-wind', a: 'windgap', b: 'harness.stopped', kind: 'shutter', needs: 'catch', back: '', looks: 'A window that has been left open, over nothing.' },
     { id: 'cr-1', a: 'beltfoot', b: 'lowracks', kind: 'arch' },
     { id: 'cr-2', a: 'lowracks', b: 'counting', kind: 'shutter' },

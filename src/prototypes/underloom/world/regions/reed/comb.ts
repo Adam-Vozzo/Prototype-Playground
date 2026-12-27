@@ -138,7 +138,7 @@ export function porch(m: Mason, r: Pick<Kit, 'doors'>, id: string, o: { side?: n
       m.box(x, 0.468, 0.39, s + 0.11, 0.13, 0.73, lip, 'b');
       if (id === 're-5') continue;
       m.box(x, -0.218, 0.89, 0.47, 0.3, 1.52, band, 'b');
-      beam(m, [x, 1.27, 0.54], [x, 0.11, 1.37], 0.27, 0.24, band);
+      beam(m, [x, 1.27, 0.54], [x, 0.11, 1.37], 0.27, 0.24, { ...band, solid: 'metal' });
       if (id === 're-3' || braid) {
         m.box(x, 0.52, 0.632, 0.29, q.high + top - 0.54, 0.1, band, 'b');
         m.box(x, q.high + 0.32, 0.46, s + 0.08, 0.26, 0.81, band);

@@ -298,14 +298,14 @@ export const gully: Shape = (m, r) => {
   const over = (x: number, y: number): P[] => across.map((w) => [x + 0.06 * Math.sin(w * 3 + y), y, -25.6 + w]),
     rows = [
       ...along([[0.3, 20, 32.15] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
-      over(4.5, 0.5),
+      over(4.5, 0.14),
       ...steps(1, 9, 0.45).map((y) => over(4.58, y)),
       over(4.75, 9.6),
       over(5.1, 9.82),
       over(5.7, 9.82),
       over(6.05, 9.6),
       ...steps(1, 9, 0.45).reverse().map((y) => over(6.22, y)),
-      over(6.3, 0.5),
+      over(6.3, 0.14),
       ...along([[7, 0, -25.6], [9, 0, -25.7], [12, 0, -25], [13.9, 0, -23.2]], 0.45, lies),
     ],
     // It comes in by the door: the end of it lies next door, in the tablecloth.

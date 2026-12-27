@@ -83,7 +83,7 @@ function tailed(m: Mason, pts: P[], s: number, every = 1.5) {
       [nx, nz] = [-(q[2] - p[2]) / d, (q[0] - p[0]) / d],
       tint = [0xff6f98, 0xfff2e4, 0xffa9bd][i % 3];
     for (const e of [-1, 1]) {
-      const [a, f, g]: P[] = [[p[0], p[1] + 0.07, p[2]], [p[0] + nx * e * w * 1.25 + (nz * w) / 1.6, p[1] + 0.3, p[2] + nz * e * w * 1.25 - (nx * w) / 1.6], [p[0] + nx * e * w * 1.25 - (nz * w) / 1.6, p[1] + 0.12, p[2] + nz * e * w * 1.25 + (nx * w) / 1.6]];
+      const [a, f, g]: P[] = [[p[0], p[1] + 0.07, p[2]], [p[0] + nx * e * w * 1.25 + (nz * w) / 1.6, p[1] + 0.08, p[2] + nz * e * w * 1.25 - (nx * w) / 1.6], [p[0] + nx * e * w * 1.25 - (nz * w) / 1.6, p[1] + 0.08, p[2] + nz * e * w * 1.25 + (nx * w) / 1.6]];
       m.tri(a, f, g, { ...silk, tint, solid: false, double: true, glow: 0.4 });
     }
   }

@@ -21,7 +21,13 @@ export function slipper(m: Mason, r: ShapeKit, x: number, z: number, yaw: number
     felt: Coat = { tex: 'felt', tint: PINK, glow: 0.42, solid: 'cloth', cell: 2 },
     // How wide it is, how high it stands, and which way it bends, from heel (0) to toe (1).
     wide = (t: number) => L * (0.15 + 0.075 * Math.sin(Math.max(0, t - 0.25) * 4.1)) * Math.min(1, Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.5) ** 6)) + 0.001),
-    high = (t: number) => (t < 0.42 ? L * 0.085 + L * 0.05 * (1 - t / 0.42) ** 2 : L * mix(0.3, 0.13, ((t - 0.42) / 0.58) ** 1.6) * Math.sqrt(Math.max(0.02, 1 - ((t - 0.42) / 0.58) ** 5))),
+    // Cut the opening on a ring of the mesh. The low edge round the heel and the arch over the lamp meet here.
+    throat = 5 / n,
+    heel = (t: number) => L * (0.085 + 0.05 * (1 - t / throat) ** 2),
+    high = (t: number) => {
+      const u = (t - throat) / (1 - throat);
+      return L * mix(0.3, 0.13, u ** 1.6) * Math.sqrt(Math.max(0.02, 1 - u ** 5));
+    },
     bend = (t: number) => side * (L * 0.07 * Math.sin(t * Math.PI) - L * 0.03 * t),
     at = (t: number, u: number, s = 1): P => {
       const a = Math.PI * (1 - u);
@@ -35,27 +41,26 @@ export function slipper(m: Mason, r: ShapeKit, x: number, z: number, yaw: number
         s = (q: number, side: number, y: number): P => [bend(q) + side * wide(q) * e, y, q * L];
       m.quad(s(w, 1, 0), s(t, 1, 0), s(t, 1, 0.36), s(w, 1, 0.36), { tint: 0xa8604c, solid: 'cloth', cell: 3 });
       m.quad(s(t, -1, 0), s(w, -1, 0), s(w, -1, 0.36), s(t, -1, 0.36), { tint: 0xa8604c, solid: 'cloth', cell: 3 });
-      m.quad(s(t, -1, 0.36), s(t, 1, 0.36), s(w, 1, 0.36), s(w, -1, 0.36), { tint: CREAM, solid: 'cloth', cell: 2 });
-      if (t >= 0.41) {
+      m.quad(s(t, -1, 0.36), s(w, -1, 0.36), s(w, 1, 0.36), s(t, 1, 0.36), { tex: 'felt', tint: CREAM, glow: 0.24, solid: 'cloth', cell: 2 });
+      if (t >= throat) {
         for (let j = 0; j < k_; j++) m.quad(at(t, (j + 1) / k_), at(t, j / k_), at(w, j / k_), at(w, (j + 1) / k_), { ...felt, tint: j % 4 === 3 || j % 4 === 0 ? PINK : 0xf06078, double: true });
       } else
         // Round the heel it is only a wall, lined.
         for (const side of [-1, 1]) {
-          const q = (v: number, y: number, o = 0): P => [bend(v) + side * (wide(v) - o), y, v * L],
-            [p, a, d, f] = [q(t, 0.35), q(w, 0.35), q(w, 0.35 + high(w)), q(t, 0.35 + high(t))];
+          const q = (v: number, y: number, o = 0): P => [bend(v) + side * Math.max(0, wide(v) - o), y, v * L],
+            [p, a, d, f] = [q(t, 0.35), q(w, 0.35), q(w, 0.35 + heel(w)), q(t, 0.35 + heel(t))];
           m.quad(...((side > 0 ? [a, p, f, d] : [p, a, d, f]) as [P, P, P, P]), felt);
-          const [p1, a1, d1, f1] = [q(t, 0.35, 0.12), q(w, 0.35, 0.12), q(w, 0.35 + high(w), 0.12), q(t, 0.35 + high(t), 0.12)];
+          const [p1, a1, d1, f1] = [q(t, 0.35, 0.12), q(w, 0.35, 0.12), q(w, 0.35 + heel(w), 0.12), q(t, 0.35 + heel(t), 0.12)];
           m.quad(...((side > 0 ? [p1, a1, d1, f1] : [a1, p1, f1, d1]) as [P, P, P, P]), { ...felt, tint: CREAM, glow: 0.1 });
         }
     }
     // Trimmed with wool, all the way round where the foot went in.
-    const T = 5 / 12;
-    const hem: P[] = [at(T, 0), ...[0.12, 0.25, 0.4, 0.5, 0.6, 0.75, 0.88].map((u) => at(T, u, 1.01)), at(T, 1)];
+    const hem = Array.from({ length: k_ + 1 }, (_, j) => at(throat, j / k_));
     tube(m, hem, 0.34, deco({ tex: 'felt', tint: CREAM, glow: 0.36, cell: 99 }), { n: 6 });
-    for (const side of [-1, 1]) tube(m, [0, 1, 2, 3, 4, 5].map((i): P => [bend(i / n) + side * (wide(i / n) - 0.06), 0.35 + high(i / n), (i / n) * L]), 0.28, deco({ tex: 'felt', tint: CREAM, glow: 0.36, cell: 99 }), { n: 6 });
+    for (const side of [-1, 1]) tube(m, [0, 1, 2, 3, 4, 5].map((i): P => [bend(i / n) + side * Math.max(0, wide(i / n) - 0.06), 0.35 + heel(i / n), (i / n) * L]), 0.28, deco({ tex: 'felt', tint: CREAM, glow: 0.36, cell: 99 }), { n: 6 });
     // A bobble. There is always a bobble.
     const top = at(0.56, 0.5);
-    turned(m, top[0], top[1] - 0.25, top[2], [[0, 0.5], [0.35, 0.95], [0.9, 1.08], [1.4, 0.86], [1.75, 0.3]], 10, { tex: 'felt', tint: CREAM, glow: 0.42, solid: 'cloth', cell: 99 });
+    turned(m, top[0], top[1] - 0.09, top[2], [[0, 0.5], [0.35, 0.95], [0.9, 1.08], [1.4, 0.86], [1.75, 0.3]], 10, { tex: 'felt', tint: CREAM, glow: 0.6, solid: 'cloth', cell: 99 });
     // Somebody has put a lamp in the toe, and a step up to the heel.
     m.lamp(bend(0.5), 1.4, L * 0.46, k.hue.lamp, 9, 3);
     m.lamp(bend(0.3), 3.6, L * 0.2, 0xffb0a0, 12, 2.4);
@@ -120,9 +125,9 @@ export function sump(m: Mason, r: ShapeKit) {
   slipper(m, r, -4.4, 4.6, 1.75, 10.4);
   m.lamp(1, 7, 4, 0xffe0c4, 15, 3.6);
   // Its bobble has come undone. The wool is caught on the first step, and goes from in front of the door over the edge and all the way down to it.
-  wool(m, [[-6.6, 24.16, -13], [-5.4, 24.16, -13.8], [-4.2, 24.16, -13.4], [-4.4, 24.16, -12.3], [-5.6, 24.16, -12.5], [-5.2, 24.16, -13.2], [-3.2, 24.16, -12.6], [-1.6, 24.16, -11.2], [-0.8, 24.16, -10.2], [-0.5, 23.7, -9.4], [-0.3, 20, -8.6], [0, 15.6, -7], [0.4, 11, -4.2], [0.9, 7.4, -0.6], [1.3, 5.4, 2.6], [1.4, 4.9, 4]]);
+  wool(m, [[-6.6, 24.16, -13], [-5.4, 24.16, -13.8], [-4.2, 24.16, -13.4], [-4.4, 24.16, -12.3], [-5.6, 24.16, -12.5], [-5.2, 24.16, -13.2], [-3.2, 24.16, -12.6], [-1.6, 24.16, -11.2], [-0.8, 24.16, -10.2], [-0.5, 23.7, -9.4], [-0.3, 20, -8.6], [0, 15.6, -7], [0.4, 11, -4.2], [0.9, 7.4, -0.6], [1.4, 5.1, 2.6], [1.2, 4.6, 3.2]]);
   // And on, out at the door.
-  wool(m, spline([[1.4, 4.9, 4], [3, 4, 3], [4.6, 1.2, 1.6], [5.4, 0.18, 1.2], [6.6, 0.16, 0.9], [9, 0.16, 1.6], [11, 0.16, 0.6], [12.4, 0.2, -0.2], [13.4, 0.24, -0.4], [15.4, 0.24, 0.5], [18, 0.2, 0.3]], 30));
+  wool(m, spline([[1.7, 4.2, 3.3], [2.35, 3.72, 3.2], [2.44, 3.04, 3.1], [3.45, 2.58, 2.96], [4.75, 2.04, 2.62], [5.74, 1.24, 2.35], [6.04, 0.29, 1.95], [6.6, 0.16, 0.9], [9, 0.16, 1.6], [11, 0.16, 0.6], [12.4, 0.2, -0.2], [13.4, 0.24, -0.4], [15.4, 0.24, 0.5], [18, 0.2, 0.3]], 30));
   turned(m, -7.1, 23.98, -12.8, [[0, 0.3], [0.25, 0.62], [0.65, 0.7], [1.05, 0.5], [1.25, 0.1]], 9, deco({ tex: 'twist', tint: PINK, glow: 0.55, cell: 99 }));
   m.lamp(-3, 25.6, -11.6, 0xffb0a8, 8, 1.6);
   r.halo(-0.6, 23.6, -9.6, PINK, 2.6, 0.35);

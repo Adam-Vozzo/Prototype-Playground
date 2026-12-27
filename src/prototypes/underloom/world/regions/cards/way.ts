@@ -1,7 +1,7 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { around, at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
+import { along, around, at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, onWall, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type Kit, type Mason, type P } from './hall';
 import { bowed, burst, cliffs, gantry, heap, runner, scraps } from './cliffs';
 import { cards } from './pattern';
 
@@ -21,13 +21,118 @@ export const EAR = {
 /** Where one stands on it. */
 export const earAt = (t: number, off = 0): P => at(-t, EAR.R(t) + off, EAR.y(t));
 
+// The gap above the way to the Canyon. From the binding on the high wall
+// one can dash into the bell of the Ear and land on the sounding board.
+const bay = tau / 24, mouth = { a0: 8 * bay, a1: 11 * bay, y0: 14, y1: 24 };
+
+function soundingBoard(m: Mason) {
+  const R = 13.35;
+  const wood: Coat = { ...oak, tint: 0xb48671, glow: 0.32 };
+  const gilt: Coat = { tex: 'brass', solid: false, cell: 99, tint: 0xffcd8e, glow: 0.67 };
+  const glow: Coat = { tex: 'plain', solid: false, cell: 99, tint: 0xffdc9c, glow: 1.15 };
+  const cloth: Coat = { tex: 'felt', solid: false, tint: 0x1c9585, glow: 0.51 };
+  const square = (a: number) => 13.76 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
+  for (let i = 0; i < 24; i++) {
+    const a = i * bay, b = a + bay, mid = (a + b) / 2, open = i >= 8 && i < 11;
+    // The round case rises through a square plinth. Cap the four corners.
+    const p = (a: number, r: number): [number, number] => [r * Math.sin(a), r * Math.cos(a)];
+    const inner = open ? 10.3 : R + 0.03;
+    m.prism([p(a, inner), p(a, square(a)), p(b, square(b)), p(b, inner)], 13.55, 14, wood, parquet);
+    if (open) {
+      const pad = (t: number, d: number) => at(t, d, 14.018);
+      for (const [r, to] of [[10.3, 10.46], [10.46, 13.2], [13.2, 13.36]]) {
+        m.quad(pad(a, to), pad(b, to), pad(b, r), pad(a, r), r === 10.46 ? cloth : gilt);
+      }
+    }
+    if (open || i === 11) {
+      beam(m, at(a, R, 10.45), at(a, 10.5, 13.5), 0.34, 0.38, wood);
+      beam(m, at(a, 10.3, 13.46), at(a, R, 13.46), 0.4, 0.32, wood);
+    }
+    // The outside is close enough to touch on the way across.
+    const lo = open ? mouth.y1 : 14;
+    m.quad(at(a, R + 0.05, lo), at(b, R + 0.05, lo), at(b, R + 0.05, 47.4), at(a, R + 0.05, 47.4),
+      { ...panel, tint: 0x98a5bc, glow: 0.33, solid: false });
+    const [x, , z] = at(a, R);
+    m.at(x, 0, z, a, () => {
+      const start = i >= 8 && i <= 11 ? 24 : 14;
+      m.box(0, start, 0, 0.35, 47.4 - start, 0.46, wood, 'bt');
+      for (const y of [start, 30, 40]) m.box(0, y, 0, 0.44, 0.26, 0.55, gilt);
+    });
+    if (!open) beam(m, at(a, R, 13.87), at(b, R, 13.87), 0.66, 0.36, wood);
+    for (const y of [24.17, 30.2, 40.2, 47.2]) beam(m, at(a, R + 0.05, y), at(b, R + 0.05, y), 0.36, 0.38, wood);
+    if (i >= 4 && i < 14) {
+      const [x, , z] = at(mid, (R + 0.05) * Math.cos(bay / 2));
+      m.at(x, 0, z, mid, () => {
+        for (const y of [25, 31, 41]) {
+          m.quad([-1.2, y, 0.1], [1.2, y, 0.1], [1.2, y + 4.39, 0.1], [-1.2, y + 4.39, 0.1], glow);
+          for (const u of [-1.24, 0, 1.24]) m.box(u, y, 0.14, 0.12, 4.4, 0.23, wood, 'nbt');
+          for (const v of [0, 2.15, 4.32]) m.box(0, y + v, 0.14, 2.62, 0.13, 0.24, wood, 'n');
+        }
+      });
+    }
+  }
+
+  // Two jambs carry a curved header, and a pair of lamps light the cloth from inside.
+  for (const a of [mouth.a0, mouth.a1]) {
+    const [x, , z] = at(a, R);
+    m.at(x, 14, z, a, () => {
+      m.box(0, 0, 0, 0.84, 10, 0.84, wood, 'bt');
+      for (const h of [0.36, 1.7, 6.1, 9.64]) m.box(0, h, 0, 0.94, 0.17, 0.94, gilt);
+      m.bar([0, 2.32, 0.4], [0, 2.32, 0.85], 0.12, gilt, 6);
+      m.lathe(0, 1.2, 0.82, [[0, 0.16], [0.25, 0.34], [0.88, 0.34], [1.11, 0.11]], 8, glow);
+      m.lamp(0, 2, 1.2, LAMP, 9, 3.5);
+    });
+  }
+  // Follow the same three chords as the drum, with a flat cut across the crown.
+  for (const i of [8, 10]) {
+    const foot = (i === 8 ? 8 : 11) * bay, head = (i === 8 ? 9 : 10) * bay;
+    beam(m, at(foot, R, 20.3), at(head, R, 24), 0.6, 0.61, wood);
+    beam(m, at(foot, R, 19.94), at(head, R, 23.64), 0.64, 0.13, gilt);
+    m.poly([at(foot, R, 20.3), at(head, R, 24), at(foot, R, 24)], { ...wood, double: true });
+  }
+}
+
+// The two sides of the crossing share an arch twenty metres below the rail.
+// Carry the facing down to its opening and leave the existing reveals in place.
+function casing(m: Mason, r: Kit, side: 'w' | 'n' | 'e', h: number) {
+  const door = r.doors['ca-1'], u = along(side, door.at[0], door.at[2]);
+  const half = (side === 'n' ? r.w : r.d) / 2 - (side === 'w' ? 0.6 : 0.24);
+  const coat = { ...panel, tint: 0xba9685, glow: 0.42, cell: 3 };
+  onWall(m, r, side, () => {
+    around(-half, half, 0, h, side === 'n' ? [] : [{
+      x0: u - door.wide / 2, x1: u + door.wide / 2, y0: door.at[1], y1: door.at[1] + door.high,
+    }], (a, b, lo, hi) => {
+      m.quad([b, lo, -0.35], [a, lo, -0.35], [a, hi, -0.35], [b, hi, -0.35], coat);
+    });
+    const timber = { ...oak, tint: 0xb8886f, glow: 0.45 };
+    for (const x of [-half + 0.19, half - 0.19, 0, -7, 7]) {
+      if (side === 'e' && Math.abs(x - u) < 2.6) continue;
+      m.box(x, 0, -0.37, 0.38, h, 0.38, timber, 'bt');
+    }
+    if (side !== 'w') return;
+    for (const y of [37, 43, 50.9]) m.box(0, y, -0.39, half * 2 - 0.24, 0.48, 0.4, timber);
+    for (const x of [-13.1, -3.5, 3.5, 13.1]) {
+      const width = Math.abs(x) > 7 ? 12 : 7;
+      for (let i = -1; i <= 1; i++) {
+        const mid = x + i * width / 4;
+        m.box(mid, 45, -0.38, 1.25, 3.6, 0.12, { tex: 'plain', tint: 0xffdc9c, glow: 0.96, solid: false });
+        for (const a of [-0.66, 0.66]) m.box(mid + a, 45, -0.45, 0.14, 3.6, 0.21, timber, 'sbt');
+        for (const h of [44.92, 46.72, 48.51]) m.box(mid, h, -0.46, 1.48, 0.18, 0.24, timber, 's');
+      }
+    }
+  });
+}
+
 const ear: Shapes['ear'] = (m, r) => {
   // One sees the Canyon from in here, and what is outside that.
   r.outlook();
   r.daylight();
   const vellum: Coat = { tex: 'rag', tint: 0xffead5, solid: 'wood', cell: 1.4 };
   shell(m, r, { piers: false, lid: false, to: 14, floor: { ...parquet, cell: 1.2 } });
-  drum(m, 13.35, 0, 47.4, () => ({ ...panel, tint: 0xa09497, cell: 4 }), [porch(m, r, 'ca-lock', 13.35), porch(m, r, 'ca-1', 13.35, { half: 1.9 })]);
+  casing(m, r, 'n', 13.55);
+  casing(m, r, 'e', 13.55);
+  drum(m, 13.35, 0, 47.4, () => ({ ...panel, tint: 0xa09497, cell: 4 }), [mouth, porch(m, r, 'ca-lock', 13.35), porch(m, r, 'ca-1', 13.35, { half: 1.9 })]);
+  soundingBoard(m);
   const half = 2.1,
     // The way out runs under the outer turn.
     tunnel = (t: number) => t > 3.75 && t < 4.6;
@@ -84,9 +189,9 @@ const ear: Shapes['ear'] = (m, r) => {
       m.quad(...q, { tex: i % 3 ? 'rag' : 'punchhole', tint: shade(0xffca93, 0.89 + (i % 2) * 0.11), glow: 0.28 + 0.13 * j, solid: false, double: true, cell: 5 });
     }
   for (const [y, R] of [horn[0], horn[3], horn[5]]) tube(m, Array.from({ length: 19 }, (_, i) => at((i / 18) * tau, R + 0.05, y)), 0.13, deco({ tex: 'brass', tint: k.hue.brass }), { n: 5 });
-  for (const [a, y, R] of [[0.8, 18, 4.5], [2.4, 18, 4.5], [4, 18, 4.5], [5.6, 18, 4.5], [0.2, 31, 9.1], [1.8, 31, 9.1], [3.4, 31, 9.1], [5, 31, 9.1]]) m.bar(at(a, R, y), at(a, 15.5, y + 9).map((v, i) => (i === 1 ? v : Math.max(-13.3, Math.min(13.3, v)))) as P, 0.09, deco(iron), 5);
+  for (const [a, y, R] of [[0.8, 18, 4.5], [mouth.a0, 18, 4.5], [4, 18, 4.5], [5.6, 18, 4.5], [0.2, 31, 9.1], [1.8, 31, 9.1], [3.4, 31, 9.1], [5, 31, 9.1]]) m.bar(at(a, R, y), at(a, 13.33, y + 9), 0.09, deco(iron), 5);
   // Sound comes down it, and light with it.
-  m.poly(Array.from({ length: sides }, (_, i) => at(-i * tau / sides, 13.3, 47.4)), { tex: 'plain', tint: WHITE, glow: 1.6, double: true, solid: false, cell: 99 });
+  m.poly(Array.from({ length: 24 }, (_, i) => at(-i * bay, 13.4, 47.4)), { tex: 'plain', tint: WHITE, glow: 1.6, double: true, solid: 'glass', cell: 99 });
   m.lamp(0, 40, 0, WHITE, 26, 1.3);
   m.lamp(0, 5.5, 0, WHITE, 12, 3.2);
   r.halo(0, 7.1, 0, WHITE, 3, 0.6, 0.02);
@@ -146,6 +251,20 @@ const canyon: Shapes['canyon'] = (m, r) => {
   m.clip((well[0] + well[1]) / 2, -0.06, (well[2] + well[3]) / 2, well[1] - well[0], 0.17, well[3] - well[2], 'metal');
   // The roof ends over the door. The library is open to the valley from here on.
   side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
+  // The casing of the uppermost row, along the back of the west wall.
+  // At the last upright there is a break in the rail facing the Ear.
+  const cap: Coat = { ...oak, tint: 0xb7886b, glow: 0.31 };
+  casing(m, r, 'w', 51.52);
+  m.box(-35.67, 51.52, 0, 0.56, 0.48, 38.8, cap);
+  for (const [start, end] of [[-19.4, 4.6], [10.8, 19.4]]) {
+    const count = Math.ceil((end - start) / 3);
+    for (let i = 0; i <= count; i++) {
+      const z = mix(start, end, i / count);
+      m.box(-35.76, 52, z, 0.28, 1.26, 0.28, cap, 'bt');
+      m.box(-35.76, 53.02, z, 0.32, 0.13, 0.32, deco(iron), 'bt');
+    }
+    for (const h of [52.38, 53.26]) m.box(-35.76, h, (start + end) / 2, 0.26, 0.15, end - start + 0.28, cap);
+  }
   side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xd2d2dc, glow: 0.12, cell: 4 } });
   for (const s of ['s', 'e'] as const) side(m, r, s, { to: 2.8, piers: false, coat: pages });
   m.box(-29.5, 42.8, 13.8, 11.9, 0.48, 11.15, oak);

@@ -528,9 +528,10 @@ export function slip(m: Mason, r: ShapeKit) {
       // None where it would come down through the floor by the door.
       for (const s of [0, -7.6, -12.4, -15].includes(x) ? [-1] : [-1, 1]) c.beam(m, [x, y - 1, s * 6.6], [x, y - 6, s * 10.9], 0.4, 0.5, prop);
     },
-    plank = (a: P, b: P) => {
+    // `open`: how much of its south side has no kerb, because one comes on to it from there.
+    plank = (a: P, b: P, open = 0) => {
       c.ramp(m, a, b, W, 0.62, sawn);
-      for (const s of [-1, 1]) c.beam(m, [a[0], a[1] + 0.2, a[2] + (s * (W + 0.3)) / 2], [b[0], b[1] + 0.2, b[2] + (s * (W + 0.3)) / 2], 0.3, 0.9, { ...spar, tint: 0xd8a484, cell: 3 });
+      for (const s of [-1, 1]) c.beam(m, c.mixP([a[0], a[1] + 0.2, a[2] + (s * (W + 0.3)) / 2], [b[0], b[1] + 0.2, b[2] + (s * (W + 0.3)) / 2], s > 0 ? open : 0), [b[0], b[1] + 0.2, b[2] + (s * (W + 0.3)) / 2], 0.3, 0.9, { ...spar, tint: 0xd8a484, cell: 3 });
     },
     // A yard laid across, with its sail made up on it, to get under: one metre.
     low = (x: number, y: number, z: number) => {
@@ -543,7 +544,13 @@ export function slip(m: Mason, r: ShapeKit) {
     },
     bed = { tint: HEMP };
   planks(m, -29.7, 32, 0, 3.4, 22.7, sawn, { open: 'w', ...bed });
-  plank([-28, 32, N], [-14, 30.7, N]);
+  plank([-28, 32, N], [-14, 30.7, N], 0.307);
+  // And the corner between the walk, the run and where the lift stands: straight on from the lift there are boards. The run's kerb goes round it.
+  m.box(-25.85, 31.38, -2.76, 4.3, 0.62, 3.32, { ...sawn, foot: 0.4 }, 'w');
+  m.box(-24, 31.2, -3, 0.7, 0.18, 2, prop);
+  const kerb: Coat = { ...spar, tint: 0xd8a484, cell: 3 };
+  c.beam(m, [-23.9, 32.21, -4.38], [-23.9, 32.21, -1.14], 0.3, 0.9, kerb);
+  c.beam(m, [-24, 32.19, -1.31], [-24.9, 32.19, -1.31], 0.29, 0.88, kerb);
   plank([-8.6, 30, N], [8, 28.3, N]);
   low(-1.4, 29.3, N);
   planks(m, 10.4, 28.3, 0, 4.8, 19, sawn, bed);

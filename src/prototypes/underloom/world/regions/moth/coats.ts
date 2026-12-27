@@ -298,7 +298,7 @@ export function rolled(m: Mason, at: (u: number, v: number) => P, u: number, gro
   skin(m, (i, a) => {
     const k = Math.max(0, Math.min(pts.length - 2, Math.floor(i)));
     return c.mixP(ring(k, a), ring(k + 1, a), i - k);
-  }, pts.map((_, i) => i), steps(0, 1, 1 / 8), wool(0xffffff, { solid: false }), {
+  }, pts.map((_, i) => i), steps(0, 1, 1 / 8), wool(0xffffff, { solid: 'cloth' }), {
     flip: true,
     feel: 0.004,
     uv: (i, a) => [a * 0.6, i * 0.14],

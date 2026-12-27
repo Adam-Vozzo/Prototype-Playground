@@ -41,6 +41,7 @@ export function festoon(m: Mason, r: Kit, a: P, b: P, n: number, o: { sag?: numb
   for (let i = 0; i < n; i++) {
     const [x, y, z] = at((i + 0.5) / n),
       lit = (i * 7 + Math.round(a[2])) % 3 !== 0;
+    m.bar([x, y + 0.04, z], [x, y - 0.15, z], 0.052, cord, 4);
     turned(m, x, y - 0.62, z, [[0, 0.1], [0.08, 0.2], [0.38, 0.22], [0.5, 0.06]], 6, { tint: lit ? k.hue.lamp : 0x3a504a, glow: lit ? 1 : 0.06, solid: false });
     if (!lit) continue;
     r.halo(x, y - 0.4, z, k.hue.lamp, 1.5, 0.4, 0.05);
@@ -49,7 +50,7 @@ export function festoon(m: Mason, r: Kit, a: P, b: P, n: number, o: { sag?: numb
 }
 /** Legs, a crosspiece and a ring that a shaft as thick as a doorway lies in. Its line goes along z at height `h`. */
 export function cradle(m: Mason, x: number, z: number, h: number, ring: number) {
-  const c: Coat = { ...iron, solid: 'metal', cell: 3 },
+  const c: Coat = { ...iron, tint: 0xa3bab0, glow: 0.12, solid: 'metal', cell: 3 },
     dark: Coat = { ...c, tint: shade(k.hue.iron, 0.8) };
   m.box(x, 0, z, 7.4, 1.1, 3.6, { ...stone, cell: 3 }, 'b');
   m.box(x, 1.1, z, 6.2, 0.5, 2.8, dark, 'b');
