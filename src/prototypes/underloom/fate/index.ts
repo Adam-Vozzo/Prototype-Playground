@@ -135,7 +135,7 @@ export function startFate(game: Game): (dt: number) => void {
     }
     return null;
   }
-  const body = ({ id, at, wide = 0.4, high = 1 }: Place): Body3 => ({ pos: at, radius: wide, height: high, kind: id });
+  const body = ({ id, at, wide = 0, high = 1 }: Place): Body3 => ({ pos: at, radius: wide, height: high, kind: id });
   function end({ doors, goal }: Course): End | null {
     if (quiet) return null;
     if (place) return { thing: body(place), id: place.id };

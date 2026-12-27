@@ -7,6 +7,7 @@
  *   node tools/underloom/fate-ways.mjs --route 1              what is needed from the town through the first goal (2: through the second ...)
  *   node tools/underloom/fate-ways.mjs drifts --check         walks nothing: which stored ways don't fit their rooms any more? No region: all of them
  *   node tools/underloom/fate-ways.mjs thrums --side         the rooms beside the road as well: from every room one can have strayed to
+ *   ... --doors room:from:to,...   by doors that are not the road's own: those fate-each.mjs --doors says it only leans from
  *   ... --list                                                only says what it would do;  --only dr-1:dr-2  that one way;  --tell  what it tried;
  *   --own  not by the ways that are written down, but as the walker finds it: often slower and kinder. What is kept goes into ways/fate.js
  *
@@ -17,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { atlas, sides, stages } from './plan/fate-stages.mjs';
+import { atlas, entries, sides, stages } from './plan/fate-stages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..'),
   store = join(root, 'src/prototypes/underloom/fate/walked'),
@@ -28,7 +29,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..'),
   read = (region) => (existsSync(file(region)) ? JSON.parse(readFileSync(file(region), 'utf8')) : {}),
   inside = (room) => !where || room === where || room.startsWith(where + '.');
 
-const odd = argv.find((a) => a.startsWith('--') && !['--route', '--side', '--check', '--list', '--only', '--own', '--tell'].includes(a));
+const odd = argv.find((a) => a.startsWith('--') && !['--route', '--side', '--doors', '--check', '--list', '--only', '--own', '--tell'].includes(a));
 if (odd) {
   console.error(`${odd}? Known are --route N, --check, --list, --only from:to, --own and --tell; see the head of this file.`);
   process.exit(2);
@@ -47,7 +48,7 @@ function walk(script, room, work) {
 }
 
 if (argv.includes('--check')) {
-  const legs = [...stages().flatMap((s) => s.legs), ...sides()],
+  const legs = [...stages().flatMap((s) => s.legs), ...sides(), ...entries()],
     regions = [...new Set(legs.map((l) => l.room.split('.')[0]))].filter((r) => !where || where.split('.')[0] === r);
   let bad = 0;
   for (const region of regions) {
@@ -74,7 +75,8 @@ const route = opt('route'),
   only = opt('only'),
   jobs = [],
   asked = new Set();
-const road = stages().slice(0, route ? +route : undefined).flatMap((s) => s.legs);
+const doors = opt('doors')?.split(','),
+  road = doors ? entries().filter((l) => doors.includes(`${l.room}:${l.from}:${l.to}`)) : stages().slice(0, route ? +route : undefined).flatMap((s) => s.legs);
 for (const l of argv.includes('--side') ? [...road, ...sides()] : road) {
   const key = [l.room, l.from, l.to].join();
     // Out again by the door one came in by, after a fight behind it: one stands there already.

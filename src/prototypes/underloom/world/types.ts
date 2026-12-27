@@ -261,6 +261,7 @@ export interface Mark {
 /** What `live` gets. Positions given as numbers are in the room's own space; vectors are in the world. */
 /**
  * Something still to be done in a room, and where one does it: the pedal, not the string it damps. `wide`, `high`: how big it is, for a thread to go round it.
+ * Not `wide`: an empty place, a gap say, and the thread is tied in it at that height.
  * `aside`: worth a stop for whoever is in the room anyway, though what comes next is somewhere else. It is never what one is led here for.
  */
 export interface Place {

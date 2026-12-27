@@ -102,8 +102,22 @@ function round(site: Site, id: string, line: V3[], mouth: number, stop: boolean)
   line.splice(mouth, 0, ...loop);
   for (let i = mouth + loop.length; i < Math.min(line.length, mouth + loop.length + 2); i++) line[i].y = Math.max(line[i].y, mid.y - r * 0.8);
 }
-/** Round what it was looking for, twice and loosely, from the knee up. */
+/** Round what it was looking for, twice and loosely, from the knee up. Where there is nothing to go round, a small knot in the empty place, at its `height`. */
 function wind(line: V3[], e: Body3) {
+  if (!e.radius) {
+    const mid = new T.Vector3(e.pos.x, e.pos.y + e.height, e.pos.z);
+    while (line.length > 2 && Math.hypot(line[line.length - 1].x - mid.x, line[line.length - 1].z - mid.z) < 0.9) line.pop();
+    const last = line[line.length - 1],
+      a0 = Math.atan2(last.x - mid.x, last.z - mid.z);
+    // Three times round, every time in another plane. It draws together to half of this when it is evened out (strand.ts).
+    for (let i = 0; i <= 36; i++) {
+      const t = i / 36,
+        a = a0 + t * Math.PI * 6.2,
+        lean = Math.sin(t * Math.PI * 2) * 0.9;
+      line.push(new T.Vector3(mid.x + Math.sin(a) * 0.3, mid.y + Math.sin(a + t * 5) * 0.3 * lean, mid.z + Math.cos(a) * 0.3));
+    }
+    return;
+  }
   const from = line[line.length - 1],
     r = Math.max(0.42, e.radius + 0.24),
     high = Math.max(0.3, e.height),
