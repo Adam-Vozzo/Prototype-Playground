@@ -582,7 +582,6 @@ const plan: BossPlan = {
   flag: '#dyer',
   wants: 'He wants you to see the colours, and to stand still while they take.',
   owns: ['wick'],
-  eager: ['slap', 'stir', 'ladle', 'slap2'],
   wakes: 2.4,
   turns: 2,
   ends: 3,

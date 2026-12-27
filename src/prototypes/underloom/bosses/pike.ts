@@ -306,7 +306,6 @@ const plan: BossPlan = {
   legs: under,
   among: ['eel'],
   loose: true,
-  eager: ['snap', 'pass', 'tail'],
   wakes: 2.8,
   turns: 1.8,
   ends: 3.4,

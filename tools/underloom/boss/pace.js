@@ -4,7 +4,7 @@
  *
  *   node tools/underloom/shot.mjs --room thrums.knot --blind --script tools/underloom/boss/pace.js --query "who=snarl&style=middling&seed=9"
  *
- * One fight for a page: once won, a room stays won.   knows: stitches with + between (- for none)   hands: how many of the four have let go already   hp: how much they can take; what they lose is counted
+ * One fight for a page: once won, a room stays won.   knows: stitches with + between (- for none)   hp: how much they can take; what they lose is counted
  */
 const q = new URLSearchParams(location.hash.split('?')[1]), who = q.get('who') ?? 'snarl';
 const ALL = {
@@ -18,7 +18,7 @@ const d = await drive({ god: false, budget: 560 }), { p, w } = d, door = at ?? w
 g.drawing = false;
 const style = q.get('style') ?? 'middling';
 Object.assign(g.save, { events: { '#opened': 1 }, taken: {} });
-for (const e of [...events, ...['#dyer', '#provost', '#treadler', '#reader'].filter((e) => e !== { murrey: '#dyer' }[who] && e !== '#' + who).slice(0, +(q.get('hands') ?? 0))]) g.done(e);
+for (const e of events) g.done(e);
 p.lent = false; p.stitches = new Set(kit); p.thread = 0; p.hpMax = p.hp = HP;
 await d.start(room, door);
 await d.until(() => fightOf(g)?.ring.id === room && !fightOf(g).shutDown, 60);

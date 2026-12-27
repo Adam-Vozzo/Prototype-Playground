@@ -94,10 +94,7 @@ export interface BossPlan {
   yard(m: Mason, mark: (name: string, x: number, y: number, z: number, yaw?: number) => void): void;
   /** Whose light and air the yard has. */
   palette: keyof typeof import('../areas/palettes').palettes;
-  /**
-   * How it gets harder: never by its health. For each of the Hands that has already let go there is one chance in five that, after one of
-   * these moves, it doesn't stop to get its breath but goes straight on to another, with a warning of its own. Never twice running.
-   */
+  /** Not read any more: going straight on from one move to the next took openings away, and only made fights longer. */
   eager?: string[];
   /** What is left of it, for whoever comes by when it is long over. One that talks: gives back who there is to talk to. */
   after(r: Ring, settled: boolean): Promise<Entity | void> | Entity | void;
@@ -201,8 +198,6 @@ export interface PartOptions {
 
 /** The middle of its arena: the mark with its name, or `<name>.floor` where a room calls it that. */
 export const middle = (ring: Ring, id: string) => ring.mark(ring.has(id) ? id : id + '.floor');
-/** The four who hold the stays. */
-const HANDS = ['#dyer', '#provost', '#treadler', '#reader'];
 /** Seconds a first showing of a move takes, against later ones. */
 const SHOWN = 1.25;
 /** And how long it stands waiting to be shown something, before it has waited long enough. */
@@ -255,11 +250,9 @@ export class Fight {
   dur0 = 0;
   moves = 0;
   parts: { e: Entity; o: PartOptions }[] = [];
+  /** How often each move has been made in this phase. */
+  private made = new Map<string, number>();
   /** Moves shown so far; the first time is slower. */
-  /** How many Hands have let go. */
-  hands = 0;
-  /** It has just gone straight on. */
-  private ran = false;
   private shown = new Set<string>();
   private last = ['', ''];
   private strain = 0;
@@ -573,7 +566,6 @@ export class Fight {
       met = ring.get('met.' + plan.id);
     ring.set('met.' + plan.id, met + 1);
     this.tries = met;
-    this.hands = Math.max(this.hands, HANDS.filter((h) => h !== plan.flag && ring.flag(h)).length);
     if (!plan.loose || this.again) ring.shut?.(true);
     this.lent = game.save.settings.assist?.hearts ?? 0;
     hero.hpMax += this.lent;
@@ -620,6 +612,9 @@ export class Fight {
     // It can't stand there for ever.
     if (!could.length && this.t > rest + 4) could = [all.sort((a, b) => reach(b) - reach(a))[0]];
     if (!could.length) return null;
+    // Nothing is asked a third time while there is something left that has been asked less.
+    const fresh = could.filter((id) => (this.made.get(id) ?? 0) < 2);
+    if (fresh.length) could = fresh;
     const told = this.body.next?.(could);
     if (told) return told;
     const weigh = (id: string) => (moves[id].weight ?? 1) * (id === this.last[0] ? 0.3 : 1) * (this.shown.has(this.phase + id) ? 1 : 2.5);
@@ -631,6 +626,7 @@ export class Fight {
     const key = this.phase + id,
       slow = (this.game.save.settings.assist?.slow ?? 1) * (this.shown.has(key) ? 1 : SHOWN);
     this.shown.add(key);
+    this.made.set(id, (this.made.get(id) ?? 0) + 1);
     this.last = [id, this.last[0]];
     this.id = id;
     if (!this.now.wears) this.strain = 0;
@@ -704,13 +700,8 @@ export class Fight {
     this.land(true);
     this.body.spent?.(this.id);
     if (then) return this.begin(then);
-    if (!this.ran && !this.again && this.plan.eager?.includes(this.id) && this.rand() < 0.2 * this.hands) {
-      const id = this.choose();
-      this.ran = !!id;
-      if (id) return this.begin(id);
-    }
-    this.ran = false;
-    this.to('spent', recover);
+    // Out of breath by the third time: whoever has seen all of it twice gets longer to do something about it.
+    this.to('spent', recover * ((this.made.get(this.id) ?? 0) > 2 ? 1.5 : 1));
   }
   /** Staggered: everything it has is soft. */
   down(seconds: number) {
@@ -740,8 +731,9 @@ export class Fight {
       game.fx.burst('spark', hit.at, { dir: hit.dir.clone().negate(), count: 16, speed: 7 });
       this.react(e, hit, 1, o.name);
       this.body.spent?.(this.id);
-      this.down(1.7);
-      this.wound(hit.damage);
+      this.down(2.2);
+      // It takes nerve to stand there: worth three blows.
+      this.wound(hit.damage * 3);
       return 'hurt';
     }
     // Too soon, and that was the chance: otherwise swinging without looking would beat everything back.
@@ -815,6 +807,7 @@ export class Fight {
     this.strain = 0;
     this.hp = this.now.hp;
     this.last = ['', ''];
+    this.made.clear();
     this.game.hitstop(0.16);
     this.shake(0.7);
     this.say('turn');
@@ -890,7 +883,7 @@ export class Fight {
     this.id = '';
     this.last = ['', ''];
     this.strain = this.flinch = this.aloft = 0;
-    this.ran = false;
+    this.made.clear();
     this.voiced = false;
     this.asked = this.came = 0;
     const begun = this.stage !== 'asleep';

@@ -81,7 +81,7 @@ The owner had just raised the bar. The dances are written, unread by `architect`
 - By hand: `#/underloom?area=sampler&boss=snarl`. Types: `npx tsc --noEmit`.
 
 ## Learnt the hard way
-- `needs` on the event in `world/plan/*.ts` is all the hero is sure to have. Order is free: harder by how many Hands are gone (`eager`), **never by health**.
+- `needs` on the event in `world/plan/*.ts` is all the hero is sure to have. Order is free, and no fight gets longer for it.
 - A check that says "won" says nothing about fun. All eleven passed while eleven rhythms were one.
 - Doors notice you within 3.3 m; a fight waits until the hero is on its floor (`level`); a scene waits for a press, so a script has to press on, and long scenes eat its time.
 - An overhang over anything to be climbed stops jumps dead (the Treadler's hems lean in for that reason). Under water a jump goes 7.4 m.
