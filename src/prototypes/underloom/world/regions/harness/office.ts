@@ -540,7 +540,7 @@ export function heap(m: Mason, x: number, y: number, z: number, s: number, seed 
   for (let i = 0; i < 4; i++) {
     const R = s * (0.35 + q() * 0.35),
       a = i * 1.9 + q();
-    turned(m, x + (i ? Math.sin(a) * s * 0.6 : 0), y - 0.02, z + (i ? Math.cos(a) * s * 0.6 : 0), [[0, R], [R * 0.4, R * 1.06], [R * 0.85, R * 0.6], [R * 1.05, R * 0.1]], 8, deco({ tex: 'wool', tint: shade(0xe8ddc8, 0.88 + q() * 0.18) }), { caps: 'top' });
+    turned(m, x + (i ? Math.sin(a) * s * 0.6 : 0), y - 0.02, z + (i ? Math.cos(a) * s * 0.6 : 0), [[0, R], [R * 0.4, R * 1.06], [R * 0.85, R * 0.6], [R * 1.05, R * 0.1]], 8, { ...deco({ tex: 'wool', tint: shade(0xe8ddc8, 0.88 + q() * 0.18) }), solid: 'cloth' }, { caps: 'top' });
   }
 }
 /** Two prongs and a stalk, on a box that is as long as its note. */
