@@ -349,7 +349,7 @@ const shapes: Shapes = {
   },
 
   run(m, r) {
-    doorways(m, r);
+    doorways(m, r, { long: { 'cr-12': 0 } });
     r.floor(ground);
     r.walls({ ...walling, cell: 5 }, { reveal: boards });
     r.ceiling({ ...darker(walling), cell: 6 });
