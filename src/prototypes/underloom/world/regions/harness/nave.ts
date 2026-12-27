@@ -283,17 +283,19 @@ const shapes: Shapes = {
       else k.stall(m, x, y, z, { yaw, perch: true });
       // A bird against a round, pearl-coloured sounding board.
       m.at(x, y, z, yaw, () => {
-        const pearl = deco({ tint: 0xfff1c6, glow: 0.89, double: true });
-        if (i >= 2) m.poly(Array.from({ length: 16 }, (_, j): P => [0.81 * Math.sin(j * Math.PI / 8), 1.62 + 0.84 * Math.cos(j * Math.PI / 8), -0.74]), pearl);
-        // Fan of feathers on the roof, readable from across the void.
-        for (let j = -4; j <= 4; j++) {
-          const tip = (t: number): P => [1.69 * Math.sin(t * 0.28), 2.28 + (j % 2 ? 1.98 : 2.22) * Math.cos(t * 0.28), -0.65];
-          m.tri([0, 2.18, -0.66], tip(j - 0.48), tip(j + 0.48), deco({ tint: sung || i < 2 ? 0xffc02c : j % 2 ? 0x697fa7 : 0x556481, glow: 0.6, double: true }));
+        if (i >= 2) {
+          const pearl = deco({ tint: 0xfff1c6, glow: 0.89, double: true });
+          m.poly(Array.from({ length: 16 }, (_, j): P => [0.81 * Math.sin(j * Math.PI / 8), 1.62 + 0.84 * Math.cos(j * Math.PI / 8), -0.74]), pearl);
+          // Fan of feathers on the roof, readable from across the void.
+          for (let j = -4; j <= 4; j++) {
+            const tip = (t: number): P => [1.69 * Math.sin(t * 0.28), 2.28 + (j % 2 ? 1.98 : 2.22) * Math.cos(t * 0.28), -0.65];
+            m.tri([0, 2.18, -0.66], tip(j - 0.48), tip(j + 0.48), deco({ tint: sung ? 0xffc02c : j % 2 ? 0x697fa7 : 0x556481, glow: 0.6, double: true }));
+          }
         }
         const dye = deco({ tex: 'greyfelt', tint: sung || i < 2 ? 0xffbd16 : 0x71819d, glow: 0.72 });
         m.box(0, 0.012, 0.52, 1.6, 0.036, 1.02, dye, 'b');
         m.bar([0, 3.42, -0.37], [0, 26.96 - y, -0.37], 0.04, gilt, 4);
-        if (sung || i < 2) m.box(0, 3.75, -0.37, 0.48, 2, 0.063, dye);
+        if (sung && i >= 2) m.box(0, 3.75, -0.37, 0.48, 2, 0.063, dye);
       });
       m.lamp(x + Math.sin(yaw), y + 2.1, z + Math.cos(yaw), 0xffebbb, 6, 1.65);
       const note = deco({ tex: 'greyfelt', tint: NOTE[of[i]], uv: 2 }),
