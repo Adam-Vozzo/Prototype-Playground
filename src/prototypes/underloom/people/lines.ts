@@ -84,7 +84,7 @@ const oakum: Voice = {
               O('Somebody with a hook has to climb the Creel, where the bobbins are, and catch that stitch before it gets here.', 'point'),
               O("That's you. You've a hook. And you're leftover thread, so you'll go where we can't. We're woven in, and only stretch so far.", 'nod'),
             ]),
-        O(`Here's a thimble, for coming. It's bent, so it'll fit somebody.${m.n.is('#caught') ? '' : " The way out is the trapdoor round the back, by the blue rope."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
+        O(`Here's a thimble, for coming. Wear it, and you'll bounce off whatever you land on.${m.n.is('#caught') ? '' : " The Creel's through that trapdoor round the back, by the blue rope: down a bit, and then a long way up."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
       ],
     },
     {
@@ -397,7 +397,7 @@ const quillon: Voice = {
       id: 'lens',
       when: (m) => m.met > 0,
       say: () => [
-        Q('Hold your lens on a thing until it has finished, and it will tell you what it is. Most people get as far as the title and wander off.', 'point'),
+        Q('You have a lens. Hold it on a thing until it has finished, and it will tell you what it is. Most people get as far as the title and wander off.', 'point'),
         Q('Every region has a map on a board. Copy it on to yours, and bring yours back dirty.', 'nod'),
       ],
     },
