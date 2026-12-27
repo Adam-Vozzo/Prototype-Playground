@@ -9,6 +9,8 @@ import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
 import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from './storm';
 import { GULLY, LAUNDER } from './eaves';
+import { glassMaterial } from '../moth/glass';
+import { C, GLASS, LIFT } from './cellar';
 import { NEST } from './roost';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
@@ -217,7 +219,24 @@ function bottles(r: Room) {
     deep = new T.Color(0x3c78ff),
     a = new T.Vector3(),
     b = new T.Vector3();
-  let rung = -1;
+  const big = r.p(...C);
+  const skin = new T.LatheGeometry(GLASS.map(([y, radius]) => new T.Vector2(radius, y)), 40);
+  const lip = new Float32Array(skin.getAttribute('position').count);
+  for (let i = 0; i < lip.length; i++) lip[i] = GLASS[i % GLASS.length][2] ?? 0;
+  skin.setAttribute('lip', new T.BufferAttribute(lip, 1));
+  const bottle = new T.Mesh(skin, glassMaterial());
+  bottle.position.copy(big).y += LIFT;
+  bottle.renderOrder = 4;
+  r.m.group.add(bottle);
+  const flash = Object.assign(game.light.lamp(r.p(C[0], 3.87, C[2]), 0xb0cbff, 15, 2.8), { live: true, on: 0 });
+  r.off(() => {
+    const i = game.light.lamps.indexOf(flash);
+    if (i >= 0) game.light.lamps.splice(i, 1);
+    bottle.removeFromParent();
+    skin.dispose();
+    bottle.material.dispose();
+  });
+  let rung = -1, read = false;
   r.read('kr-last', last.clone().setY(last.y + 0.6), { title: 'One Bottle, By Itself', text: 'No date. What is in it is a colour that is nowhere else in the mill, and it is moving, slowly, as if there were a great deal of room in there.' }, 1.9);
   for (const [x, z] of [[6.6, 5.2], [7.4, 4.4], [-7, -4.6], [-6, -5.4]] as const) r.prop('spark', [x, 0, z], { color: 0xb8c8d8 });
   r.off(
@@ -231,18 +250,25 @@ function bottles(r: Room) {
   r.every((dt) => {
     const { strokes } = chemistry(game),
       t = game.time;
+    // The cellarer's page calls this the only picture they have.
+    // Close enough to read the cork, the picture comes to the finder.
+    if (!read && p.grounded && p.pos.distanceToSquared(last) < 6.25) {
+      read = true;
+      game.ui.hint('crown:last', 'In the little bottle the rain has stopped. You can see the whole sky.');
+    }
     // What never struck: three slow veils of it, going round.
     for (let i = 0; i < 3; i++) {
       a.copy(last);
       a.x += Math.sin(t * 0.4 + i * 2.1) * 0.12;
-      a.y += 0.55 + Math.sin(t * 0.27 + i * 1.7) * 0.2;
+      a.y += 0.63 + Math.sin(t * 0.64 + i * 1.7) * 0.4;
       a.z += Math.cos(t * 0.33 + i * 2.6) * 0.1;
-      strokes.card(a, 0.5 + 0.16 * Math.sin(t * 0.5 + i), 'halo', 0, deep, 0.2, 1);
+      strokes.card(a, 1.7 + 0.51 * Math.sin(t * 0.5 + i), 'halo', 0, i === 1 ? blue : deep, 0.2, 1);
     }
     // And what did strike, going on in the big one.
-    if (!calm && t % 3.1 < 0.22) {
-      const big = r.p(3, 0, 1.6),
-        k = Math.floor(t / 3.1) * 2.4;
+    const strike = t % 3.1;
+    flash.on = calm ? 0 : Math.max(0, 1 - strike / 0.51) ** 2;
+    if (!calm && strike < 0.22) {
+      const k = Math.floor(t / 3.1) * 2.4;
       a.set(big.x + Math.sin(k) * 1.2, big.y + 5.2, big.z + Math.cos(k) * 1.2);
       for (let i = 1; i < 5; i++) {
         b.set(a.x + Math.sin(k * 3 + i * 2.2) * 0.5, a.y - 0.75, a.z + Math.cos(k * 5 + i * 2.7) * 0.5);
