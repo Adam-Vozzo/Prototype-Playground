@@ -4,9 +4,9 @@
  */
 import * as T from 'three';
 import type { Loom } from '../game/game';
-import type { Entity, V3 } from '../game/types';
+import type { V3 } from '../game/types';
 import type { Site } from '../world/room';
-import type { Laid, Work } from './way';
+import type { Body3, Laid, Work } from './way';
 
 /** How high it hangs over where the feet go. */
 export const HIGH = 0.6;
@@ -62,7 +62,10 @@ export function* drape(g: Loom, site: Site, { feet, end, sill }: Laid): Work<V3[
   for (let n = 0; n < 2; n++) for (let i = 1, was = 0; i < line.length - 1; i++) [was, lift[i]] = [lift[i], Math.max(lift[i], (was + lift[i + 1]) / 2)];
   for (let i = 1; i < line.length; i++) line[i].y += lift[i];
   if ('thing' in end) wind(line, end.thing);
-  else if (mouth > 0) round(site, end.door, line, mouth, !!end.stop);
+  else {
+    if (end.then && 'thing' in end.then && line[line.length - 1].distanceTo(end.then.thing.pos) < end.then.thing.radius + 2.5) wind(line, end.then.thing);
+    if (mouth > 0) round(site, end.door, line, mouth, !!end.stop);
+  }
   return line;
 }
 /** Once round in front of a doorway, at the height of a face, and then in. `stop`: not in, but round again, smaller, and there it ends. */
@@ -100,7 +103,7 @@ function round(site: Site, id: string, line: V3[], mouth: number, stop: boolean)
   for (let i = mouth + loop.length; i < Math.min(line.length, mouth + loop.length + 2); i++) line[i].y = Math.max(line[i].y, mid.y - r * 0.8);
 }
 /** Round what it was looking for, twice and loosely, from the knee up. */
-function wind(line: V3[], e: Entity) {
+function wind(line: V3[], e: Body3) {
   const from = line[line.length - 1],
     r = Math.max(0.42, e.radius + 0.24),
     high = Math.max(0.3, e.height),

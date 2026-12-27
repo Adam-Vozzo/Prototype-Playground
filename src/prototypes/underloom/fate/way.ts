@@ -26,7 +26,9 @@ export interface Walked {
 type Region = Record<string, Record<string, Walked>>;
 export type Work<R> = Generator<void, R>;
 /** What it ends at. `door`: goes on through it, and on to `then` if the next room is there; `stop`: no further than the threshold. `id`: what a way to it is called. */
-export type End = { door: string; then?: { door: string }; stop?: boolean } | { thing: Entity; id: string };
+export type End = { door: string; then?: { door: string } | { thing: Body3; id: string }; stop?: boolean } | { thing: Body3; id: string };
+/** What it goes round when it is there: somebody, something, or only a place where one does something. */
+export type Body3 = Pick<Entity, 'pos' | 'radius' | 'height'> & { kind?: string; gone?: boolean };
 export interface Laid {
   /** Where feet would go, in the world. */
   feet: V3[];
@@ -267,7 +269,16 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
     const laid = lead && (yield* join(j, lead));
     if (laid) return laid;
   }
-  const own = yield* find(g, site, from, last);
+  let own = yield* find(g, site, from, last);
+  // Nobody can stand where a crate stands: beside it, on this side first.
+  if (!own && 'thing' in end) {
+    const to = Math.atan2(from.x - last.x, from.z - last.z),
+      r = end.thing.radius + 0.6;
+    for (const a of [0, 1.2, -1.2, 2.2, -2.2, Math.PI]) {
+      const beside = last.clone().add(at.set(Math.sin(to + a) * r, 0, Math.cos(to + a) * r));
+      if ((own = yield* find(g, site, from, beside))) break;
+    }
+  }
   if (own) return yield* done(own, 'found');
   // Honest: that way, and no more than that.
   return lean(g, site, from, end);
@@ -294,7 +305,7 @@ export function lean(g: Loom, site: Site, from: V3, end: End): Laid | null {
   return { feet, how: 'leans', end };
 }
 /** Out over the sill, and a little of what comes after it, if the next room stands. */
-function* beyond(g: Loom, site: Site, end: { door: string; then?: { door: string } }, feet: V3[]): Work<void> {
+function* beyond(g: Loom, site: Site, end: Extract<End, { door: string }>, feet: V3[]): Work<void> {
   const q = site.doors[end.door],
     out = (d: number) => site.p(q.at[0] - Math.sin(q.yaw) * d, q.at[1], q.at[2] - Math.cos(q.yaw) * d);
   if (q.face === 'up' || q.face === 'down') return void feet.push(site.p(q.at[0], q.at[1] + (q.face === 'up' ? 1.5 : -2.5), q.at[2]));
@@ -302,7 +313,15 @@ function* beyond(g: Loom, site: Site, end: { door: string; then?: { door: string
   const next = g.world!.sites.get(q.to),
     then = end.then;
   yield;
-  if (q.plan.kind !== 'lift' && next?.ready && then) {
+  // Somebody turned round because of something undone in there is shown what it is, and not only the room.
+  if (q.plan.kind !== 'lift' && next?.ready && then && 'thing' in then) {
+    const inside = out(1.9),
+      way = yield* find(g, next, inside, then.thing.pos);
+    if (way) return void feet.push(...way);
+    feet.push(inside);
+    return void feet.push(inside.clone().lerp(then.thing.pos, Math.min(1, 4 / Math.max(4, inside.distanceTo(then.thing.pos)))));
+  }
+  if (q.plan.kind !== 'lift' && next?.ready && then && 'door' in then) {
     const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${then.door}`];
     if (w) {
       let far = 0;
