@@ -44,10 +44,10 @@ function gates(m: Mason, r: Kit) {
       m.bar([0, h, 0.52], [0, h, 0.93], 0.47, brass, 10);
       if (exit) {
         // The rack is fastened to the west jamb and the end rail.
-        for (const y of [0.38, 2.13]) m.box(7.25, y, 0.93, 10.6, 0.26, 0.41, night);
+        for (const y of [0.38, 2.13]) m.box(7.25, y, 0.93, 10.6, 0.26, 0.41, { ...night, solid: 'metal' });
         for (let i = 0; i < 9; i++) {
           const x = 3.25 + i * 1.09, tip = 4 + 10 * (i / 8) ** 1.63;
-          m.box(x, 0, 1.1, 0.44, tip, 0.61, enamel, 'b');
+          m.box(x, 0, 1.1, 0.44, tip, 0.61, { ...enamel, solid: 'metal' }, 'b');
           m.box(x, tip - 0.62, 1.1, 0.5, 0.26, 0.72, brass);
           m.box(x, 0, 1.1, 0.69, 1.28, 0.69, blue, 'b');
         }
@@ -99,8 +99,8 @@ function shelter(m: Mason, r: Kit) {
   const p = (i: number, radius: number, x: number): P =>
     [x, 3.01 + radius * Math.cos(i * tau / 24), -5.5 + radius * Math.sin(i * tau / 24)];
   for (let i = 0; i < 24; i++) {
-    m.quad(p(i, 2.21, -4.95), p(i + 1, 2.21, -4.95), p(i + 1, 2.68, -4.95), p(i, 2.68, -4.95), { ...enamel, double: true });
-    m.quad(p(i, 2.68, -4.95), p(i + 1, 2.68, -4.95), p(i + 1, 2.68, -5.45), p(i, 2.68, -5.45), { ...night, double: true });
+    m.quad(p(i, 2.21, -4.95), p(i + 1, 2.21, -4.95), p(i + 1, 2.68, -4.95), p(i, 2.68, -4.95), { ...enamel, double: true, solid: 'metal' });
+    m.quad(p(i, 2.68, -4.95), p(i + 1, 2.68, -4.95), p(i + 1, 2.68, -5.45), p(i, 2.68, -5.45), { ...night, double: true, solid: 'metal' });
     if (i % 3 === 0) m.bar(p(i + 1, 0.34, -5.1), p(i, 2.42, -5.1), 0.179, brass, 5);
     if (i % 2 === 0) m.bar(p(i, 2.36, -5), p(i, 2.36, -4.85), 0.096, brass, 5);
   }

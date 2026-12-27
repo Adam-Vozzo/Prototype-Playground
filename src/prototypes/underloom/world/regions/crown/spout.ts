@@ -141,12 +141,12 @@ function mate(m: Mason) {
     const t = 0.03 + i * 0.075,
       p = on(-0.5, t),
       h = 0.5 + 1.15 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.8);
-m.bar([p[0], p[1] - 0.15, p[2]], [p[0] - 0.15, p[1] + h, p[2] - 0.5 * h], 0.2 + 0.16 * h, { ...pale, solid: false, tint: i % 2 ? 0xe4f4d8 : 0xc4ecd8 }, 4, 0.02);
+m.bar([p[0], p[1] - 0.15, p[2]], [p[0] - 0.15, p[1] + h, p[2] - 0.5 * h], 0.2 + 0.16 * h, { ...pale, solid: 'metal', tint: i % 2 ? 0xe4f4d8 : 0xc4ecd8 }, 4, 0.02);
   }
   // Its tail, on the boards.
   const tail = spline([[16.6, 0.1, -27.6], [14.9, 0.3, -29], [12.6, 0.28, -29.6], [11.3, 0.24, -31.6], [12.3, 0.2, -33.4], [13.7, 0.2, -33]], 14);
   tube(m, tail, (t) => 0.62 * (1 - t) ** 0.8 + 0.08, { ...green, cell: 99, solid: 'metal' }, { n: 8 });
-  m.tri([13.5, 0.2, -32.4], [15, 0.55, -32.9], [13.5, 0.3, -33.7], { ...pale, double: true, solid: false });
+  m.tri([13.5, 0.2, -32.4], [15, 0.2, -32.9], [13.5, 0.2, -33.7], { ...pale, double: true, solid: false });
   // The wing: up from the shoulder to a wrist, and four fingers from there with skin between them.
   const shoulder: P = [11.6, 6.6, -8.6],
     wrist: P = [8.8, 13.6, -11.4],
