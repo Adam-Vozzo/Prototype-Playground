@@ -1,5 +1,6 @@
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Coat, Mason, P } from '../../../areas/mason';
+import { CHAMFER } from '../../frame';
 import type { Shapes } from '../../types';
 import { beam, chance, clutter, deco, ledge, pillar, railing, sag, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
 import { soft } from '../../kits/drifts';
@@ -169,6 +170,16 @@ function redline(m: Mason) {
     // Every few metres a hank of the same hangs on it, or one would take it for a rope. Over the floor between the presses they reach down to where one looks.
     for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: i === 5 ? 5.6 : 1.5, rod: false, tints: [RED] });
   }
+  // Two draws have run slack. First from the bobbin in the sling, then all the way down to the one on the boards.
+  for (const [z, x, y, end, drop] of [[20, -11.35, 9.92, 20, 6.14], [8, -11.15, 2.35, -1.23, 1.94]]) {
+    m.bar([-6.35, 7.4, z], [-7.02, 7.4, z], 0.11, strap, 6);
+    for (const [i, slack] of [0, 0.51, 0.8, 1.01, 1.17].entries()) {
+      const off = (i - 2) * 0.065;
+      const draw = sag([-6.82 + off, 7.4, z + off * 0.5], [x, y + off, end + off * 1.4], drop - slack, 14);
+      if (z === 20) draw.push([-11.8, y + off, end + off]);
+      tube(m, draw, i === 0 ? 0.046 : 0.094, { ...red, tint: i % 2 ? 0xc5240d : RED }, { n: 5, caps: false });
+    }
+  }
   // An arm with an eye in it wherever it touches a post.
   for (const [x, y, z] of eye.slice(1)) {
     const s = Math.sign(x);
@@ -312,7 +323,8 @@ const shapes: Shapes = {
   lowracks(m, r) {
     bleached(m, 0.85);
     r.floor({ ...ground, tint: 0xf0b47c, glow: 0.06 });
-    doorways(m, r);
+    // Keep the sill lamp to the jamb, clear of the thread coming down beyond it.
+    doorways(m, r, { lampX: { 'cr-thrums': 0.96 } });
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
     const face = { ...walling, cell: 4 };
     for (const s of ['n', 'e'] as const) r.wall(s, face, { reveal: boards });
@@ -399,33 +411,57 @@ const shapes: Shapes = {
     }
     // Third road: back the way one came, over the first two, hung between the uprights.
     for (const [z, to] of [[-28, -28], [-16, -16], [-4, -7.8]]) for (const x of [-6, 6]) tie(m, [x, 9.7, z], [x > 0 ? 0.6 : -0.6, 9.7, to]);
-    // The goods chute to the Thrums, bolted to the Post: sheet iron, seventeen metres of it, and the way in is at the top.
+    // The goods chute to the Thrums. Seventeen metres of iron bolted to the Post, and the way in is at the top.
     const w0 = -10,
       e0 = -4.2,
       cx = (w0 + e0) / 2,
       z0 = 28.6,
       dz = 35.4 - z0,
       zm = (z0 + 35.4) / 2;
-    m.box(e0, 0, zm, 0.2, 17, dz, { ...iron, cell: 4 }, 'b');
-    m.box(w0, 0, (z0 + 30) / 2, 0.2, 17, 30 - z0, { ...iron, cell: 4 }, 'b');
-    m.box(cx, 3.2, z0, e0 - w0, 13.8, 0.2, { ...iron, cell: 4 }, 'b');
-    const door = r.doors['cr-thrums'].at[0];
-    for (const [a, b] of [[w0, door - 1.2], [door + 1.2, e0]]) m.box((a + b) / 2, 0, z0, b - a, 3.2, 0.2, iron, 'b');
-    m.box(door, 0, z0, 2.4, 3.2, 0.12, { tex: 'grate', tint: 0x9a8468, solid: 'metal', cell: 99, double: true }, 'tb');
+    // No gate here. The wire guard and its steel crown both turn the needle. Go over by the rings or Ladder.
+    const head = 10.1;
+    const wires = (x: number, z: number, yaw: number, span: number, count: number) => m.at(x, 0, z, yaw, () => {
+      const wire = deco({ tex: 'iron', tint: 0xdaab65, glow: 0.18 });
+      const step = span / count;
+      for (let i = 0; i < count; i++) {
+        const x0 = i * step - span / 2;
+        for (const side of [0, 1]) {
+          const mesh: P[] = Array.from({ length: 5 }, (_, j) => [x0 + ((side + j) % 2) * step, 0.2 + j * (head - 0.2) / 4, side ? 0.016 : -0.016]);
+          tube(m, mesh, 0.016, wire, { n: 3, caps: false });
+        }
+      }
+      m.box(0, 0, 0, span, 0.29, 0.19, strap, 'b');
+      m.box(0, head, 0, span, 17 - head, 0.2, { ...iron, cell: 4 });
+    });
+    wires(cx, z0, 0, e0 - w0, 10);
+    wires(e0, zm, W, dz, 12);
+    for (const [x, z] of [[w0, z0], [e0, z0], [e0, 35.4]]) m.box(x, 0, z, 0.24, head, 0.24, strap, 'tb');
+    m.clip(e0, 0, zm, 0.2, head, dz, 'metal');
+    m.clip(cx, 0, z0, e0 - w0, head, 0.2, 'metal');
+    // The Post begins at 30 on plan, but the corner is cut off. Seat the return on the flat beyond the bevel.
+    const seat = 30 + CHAMFER, cheek = (z0 + seat) / 2;
+    m.box(w0, 0, cheek, 0.2, 17, seat - z0, { ...iron, cell: 4 }, 'b');
+    m.box(w0, 0, seat, 0.29, 17.03, 0.38, strap, 'b');
+    m.box(w0, 0, cheek, 0.27, 0.3, seat - z0 - 0.12, strap, 'b');
     // Somebody could not see that much bare iron without putting shelves on it.
     m.at(e0 + 0.1, 0, zm, W, () => {
       const wide = dz - 0.5, frame = deco({ ...post, foot: 0, cell: 6 });
-      panels(m, 3.2, () => m.quad([-wide / 2, 0.5, 0.06], [wide / 2, 0.5, 0.06], [wide / 2, 16.5, 0.06], [-wide / 2, 16.5, 0.06], { tex: 'spools', solid: false, cell: 4, glow: 0.3 }));
+      panels(m, 3.2, () => m.quad([-wide / 2, head, 0.06], [wide / 2, head, 0.06], [wide / 2, 16.5, 0.06], [-wide / 2, 16.5, 0.06], { tex: 'spools', solid: false, cell: 4, glow: 0.3 }));
       for (let j = 0; j <= 5; j++) m.box(0, 0.42 + j * 3.2, 0.2, wide + 0.3, 0.14, 0.4, frame, 'n');
       for (const s of [-1, 0, 1]) m.box((s * wide) / 2, 0, 0.17, 0.24, 16.6, 0.34, frame, 'nb');
     });
     for (const y of [5.6, 11, 16.6]) {
       m.box(cx, y + 0.02, z0, e0 - w0 + 0.34, 0.34, 0.4, strap);
+      m.box(w0, y + 0.04, cheek, 0.33, 0.3, seat - z0 + 0.32, strap);
+      beam(m, [w0, y + 0.19, seat - 0.07], [w0 - CHAMFER, y + 0.19, 29.93], 0.16, 0.24, strap);
     }
     sign(m, cx, 12.2, z0 - 0.12, 4.2, 2.1, Math.PI, { tex: 'label', tint: hue.brass });
-    m.lamp(door, 3, 32, 0x8fb06a, 9, 1.2);
-    ringArm(m, r, [-6, 21.6, 32], [cx, 19.6, 31.6]);
+    day(m, r, -8.6, 0, 22, 4.4, { long: 8, seen: false });
+    day(m, r, -9.2, 0, 5, 3.4, { long: 8, seen: false });
+    // One purchase on each side, then the same high ring over the lip. Neither pull crosses the iron.
+    ringArm(m, r, [-6, 21.6, 32], [-7.8, 19.6, z0]);
     ringArm(m, r, [w0, 12.4, 33.6], [-8, 11.4, 33.6]);
+    ringArm(m, r, [-6, 11.4, 20], [-8, 11.4, 24]);
     // Where the chimney lets you out: high on the north wall, and down from there by two shelves.
     deck(m, -6.4, -35.4, 3.4, -30.6, 22, { open: 'n' });
     for (const x of [-5.4, 2.4]) brace(m, [x, 21.6, -31], [x, 17.6, -35.2]);
@@ -445,10 +481,10 @@ const shapes: Shapes = {
     trolley(m, -11.6, 0, 18, 2.9, { load: [DYES[3], DYES[2]] });
     skeins(m, [-6, 7.6, 8.4], [-6, 7.6, 19.6], 8, { long: 2.6 });
     skeins(m, [6, 7.6, -15.6], [6, 7.6, -4.4], 6, { long: 2.2 });
-    for (const [x, z, y, k] of [[-12, 20, 9.4, 1], [12, 8, 11.6, 4], [-1.4, 20, 13, 5]]) slung(m, x, 19.4, z, y, DYES[k], k === 3 ? 'basket' : 'bobbin');
+    for (const [x, z, y, k] of [[-12, 20, 9.4, 1], [12, 8, 11.6, 4], [-1.4, 20, 13, 5]]) slung(m, x, 19.4, z, y, k === 1 ? RED : DYES[k], k === 3 ? 'basket' : 'bobbin');
     // Down here the crabs.
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
-    bobbin(m, -11.4, 0, -2, 3.4, { tint: threads[0], loose: true });
+    bobbin(m, -11.4, 0, -2, 3.4, { tint: RED, loose: true });
     bobbin(m, 11.6, 0, 1, 3, { tint: threads[2], lie: true, yaw: 1.3, full: 0.5 });
     ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
     spot(r, 'cr-lint-1', 13.4, 6.6, 27.5);
