@@ -42,8 +42,6 @@ const shapes: Shapes = {
       m.lamp(-3.4, 5, z, k.hue.lamp, 17, 3.4);
       m.lamp(4, 3.4, z + 4, 0xffb070, 14, 2.2);
     }
-    // The gear at its south end, on the axle.
-    m.at(0, 14, 47, 0, () => c.tilted(m, 0, 0, 0, 0, W, 0, () => turned(m, 0, -0.8, 0, [[0, 5.4], [0.5, 5.8], [1.4, 5.4], [1.6, 2]], 18, { ...iron, cell: 3 })));
 
     // The tram.
     const T = 20,
@@ -64,23 +62,62 @@ const shapes: Shapes = {
     pillarBox(m, 13.8, T, 16.6);
     // Who lived under the arches.
     for (const [z, w, h] of [[38.5, 7, 11], [8.5, 8, 12.4], [-21.5, 7.4, 11.6]]) k.house(m, r, 15, 0, z, w, h, { yaw: -W, deep: 3.4, lit: 0.6 });
-    for (const [z, y0, y1] of [[-33, 9, 10.6], [-15.5, 9.6, 11.6], [12, 9.4, 10.4]]) festoon(m, r, [-17.2, y0, z], [13.4, y1, z + 5], 9, { sag: 2.2, lamps: 2 });
+    // Between the pairs of bearings, clear of the whole throw. The last line hooks under the tram stair.
+    for (const [a, end] of [[[-17.6, 9, -22], [15.2, 9.6, -22]], [[-21.5, 10, 2], [13.7, 10.6, 1.4]], [[-21.5, 10, 26], [10.52, 11.64, 26]]] as [P, P][])
+      festoon(m, r, a, end, 9, { sag: 2.7, lamps: 2 });
     for (const z of [40, 8, -24]) light(m, r, 13.6, T, z, 4, { reach: 14, power: 1.6 });
-    steps(m, 11.6, 0.1, 46.6, 2.6, T, Math.PI, { run: 0.6, coat: tram });
+    // Stone treads in a pair of iron channels. A knee runs out of each pier, leaving the houses clear.
+    const run = steps(m, 11.6, 0.1, 46.6, 2.6, T, Math.PI, { run: 0.6, coat: tram }),
+      stringer = deco({ tex: 'plateiron', tint: 0x91a39c, glow: 0.16, uv: 3 }),
+      brass = deco({ tint: 0xc4894b, glow: 0.28 });
+    for (const x of [10.51, 12.69]) {
+      beam(m, [x, 0.23, 45], [x, T - 0.74, 46.6 - run], 0.48, 0.74, stringer);
+      const edge = x + (x < 11.6 ? -0.24 : 0.24);
+      beam(m, [edge, 0.12, 45], [edge, T - 0.85, 46.6 - run], 0.06, 0.12, brass);
+    }
+    // A landing to turn on, flush with the last tread and the projecting coping of the viaduct.
+    m.box(11.675, T - 1.1, 46.6 - run - 0.79, 2.75, 1.1, 1.58, tram, 'se', slabs);
+    beam(m, [10.55, T - 1.31, 46.6 - run - 1.4], [10.55, T - 1.31, 46.6 - run + 0.38], 0.46, 0.46, stringer);
+    m.box(11.96, T - 1.47, 46.6 - run - 0.86, 3.4, 0.41, 0.86, stringer);
+    for (const z of [31, 16]) {
+      const h = 0.1 + (46.6 - z) / run * (T - 0.1) - 1.23;
+      m.box(12, h - 0.54, z, 3.8, 0.54, 1.4, stringer);
+      for (const off of [-0.48, 0.48]) beam(m, [13.6, h - 3.7, z + off], [10.6, h - 0.42, z + off], 0.32, 0.45, stringer);
+    }
 
     // Doors that aren't at the bottom.
     const [s, e] = [r.doors['tr-5'].at, r.doors['tr-9'].at];
     // Which door is which: a left sole over the left one's, a right one over the right one's, as a cobbler has it.
     const [left, right, north] = [r.doors['tr-6'].at, r.doors['tr-7'].at, r.doors['tr-8'].at],
-      cream: Coat = { tint: 0xffe6b8, glow: 0.62 };
-    for (const [x, h, z, yaw, side] of [[13.05, 11.6, left[2] - 2.4, -W, 1], [right[0] + 1, 8.6, 50.9, Math.PI, -1]] as const) {
-      sole(m, x, h, z, yaw, 6, side, cream, true);
-      sole(m, x + Math.sin(yaw) * -0.04, h, z + Math.cos(yaw) * -0.04, yaw, 6.7, side, { tint: 0xd8482e, glow: 0.3 }, true);
+      toe = left[2] - 2.4,
+      enamel = deco({ tint: 0x92372b, glow: 0.18 });
+    for (const [x, h, z, yaw, side] of [[10.16, 7.45, toe, -W, 1], [right[0] + 1, 8.6, 50.9, Math.PI, -1]] as const) {
+      // Toe and heel lights in one enamelled case, narrow at the instep.
+      m.at(x, h, z, yaw, () => {
+        const outline = [[-3.2, 0.12, 0.35], [-2.8, 0.12, 0.8], [-2.1, 0.12, 0.9], [-1.16, 0.1, 0.69], [-0.4, 0, 0.99], [0.7, -0.19, 1.21], [1.58, -0.31, 1.22], [2.52, -0.45, 0.9], [3.04, -0.48, 0.35]],
+          at = (i: number, e: number, depth = -0.04): P => [side * outline[i][1] + e * outline[i][2], outline[i][0], depth];
+        for (let i = 1; i < outline.length; i++) {
+          m.quad(at(i - 1, -1), at(i - 1, 1), at(i, 1), at(i, -1), enamel);
+          m.quad(at(i, -1, -0.24), at(i, 1, -0.24), at(i - 1, 1, -0.24), at(i - 1, -1, -0.24), enamel);
+          m.quad(at(i, -1), at(i, -1, -0.24), at(i - 1, -1, -0.24), at(i - 1, -1), enamel);
+          m.quad(at(i, 1), at(i - 1, 1), at(i - 1, 1, -0.24), at(i, 1, -0.24), enamel);
+        }
+        const last = outline.length - 1;
+        m.quad(at(0, 1), at(0, -1), at(0, -1, -0.24), at(0, 1, -0.24), enamel);
+        m.quad(at(last, -1), at(last, 1), at(last, 1, -0.24), at(last, -1, -0.24), enamel);
+        // The tread of a lead sole, across the ball of the foot and the heel.
+        for (const [up, over, width] of [[-2.28, 0.12, 1.56], [0.52, -0.13, 2.16], [1.06, -0.23, 2.26], [1.6, -0.3, 2.25]]) m.box(side * over, up, -0.015, width, 0.105, 0.13, enamel);
+      });
+      sole(m, x, h, z, yaw, 6, side, { tint: 0xffdb9f, glow: 0.52 }, true);
       m.lamp(x + Math.sin(yaw) * 2, h - 1, z + Math.cos(yaw) * 2, k.hue.lamp, 11, 2);
       r.halo(x + Math.sin(yaw), h, z + Math.cos(yaw), k.hue.lamp, 5, 0.18);
     }
-    // The left one hangs in the arch before its door, on two chains.
-    for (const e_ of [-0.8, 0.8]) m.bar([13.05, 14.2, left[2] - 2.4 + e_], [13.6, 17.4, left[2] - 2.4 + e_], 0.06, deco(iron), 4);
+    // Hung from the near channel so the steps cannot cut the toe off. The other is bolted to the wall.
+    for (const off of [-0.84, 0.12]) {
+      const z = toe + off;
+      m.bar([10.3, 9.74, z], [10.43, 0.1 + (46.6 - z) / run * (T - 0.1) - 0.99, z], 0.07, brass, 5);
+    }
+    for (const y of [6.6, 10.3]) m.box(right[0] + 1, y, 51.24, 0.6, 0.24, 0.64, stringer);
     // The way north is violet, as the window behind it is.
     for (const e_ of [-2.6, 2.6]) m.lamp(north[0] + e_, 3, -49, 0xc08ae0, 11, 3);
     r.halo(north[0], 2.6, -50.6, 0xb48ae0, 4, 0.4);
@@ -210,7 +247,8 @@ const shapes: Shapes = {
     r.floor(silt);
     walling(r, 24);
     piers(m, r, 'ew', { from: 24, to: 35 });
-    r.ceiling({ ...tile, foot: 0 });
+    // Just a metre of headroom here. The vault stays wet above the tide.
+    r.ceiling({ ...tile, tint: 0x40615b, foot: 0 });
     // The skirt the pedal closes on: from the floor all round, but for the shaft in the south-west corner, where it stops short of it.
     const skirt: Coat = { ...stone, cell: 4 };
     m.box(-17.4, 4.6, 14.8, 1.2, Y - 0.2 - 4.6, 9.4, skirt, '');
@@ -238,7 +276,15 @@ const shapes: Shapes = {
     // Benches in rows, all facing the wheel, and lanterns so that you could see whose shift it was.
     for (const z of [3.4, 6, 8.6]) for (const x of [1, 6]) bench(m, x, 9.6, z, Math.PI, 3.6);
     k.nook(m, r, -7, 9.6, 11, 'waiting', { yaw: W });
-    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    // The lamp strings belong to the platform, clear of the moving lid.
+    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) {
+      const post = { ...iron, solid: false, cell: 99 } as const;
+      for (const [x, top, at] of [[-11.6, h, z], [12.6, h - 0.4, z + 1]]) {
+        turned(m, x, 9.6, at, [[0, 0.26], [0.45, 0.23], [0.58, 0.11], [top - 9.45, 0.08]], 7, post);
+        turned(m, x, top - 0.08, at, [[0, 0.145], [0.18, 0.145], [0.27, 0.06]], 6, { ...post, tint: 0xe5b164 });
+      }
+      festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    }
     pillarBox(m, 11.6, 9.6, 3.4);
     k.nook(m, r, 10, 9.6, 12, 'pump', { yaw: -W });
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
@@ -276,12 +322,10 @@ const shapes: Shapes = {
     // Water: over the lid, down the shaft, and along the bottom of the room as high as its air lets it. What is inside rises in `live` while the chock goes.
     const [x0, x1, z0, z1] = [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2];
     const jade = { color: HUE.right, murk: 0.05, mirror: 0x1c6456 };
-    if (loose) flood(m, r, all, jade);
-    else {
-      flood(m, r, all, { ...jade, box: [x0, Y - 0.1, z0, x1, all, 10], sheet: true });
-      flood(m, r, all, { ...jade, box: [-18, Y - 0.1, 10, x1, all, z1] });
-      flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1] });
-    }
+    // One unbroken reflection. The shaft needs a deeper swim volume
+    // but has no surface of its own. Both volumes share the same tide.
+    flood(m, r, all, { ...jade, box: [x0, loose ? 0 : Y - 0.1, z0, x1, all, z1] });
+    if (!loose) flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1], sheet: false });
   },
 
   /*
