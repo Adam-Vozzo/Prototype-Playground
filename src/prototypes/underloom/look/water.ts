@@ -16,6 +16,8 @@ export interface WaterLook {
   glow?: number;
   /** Skip the swimmable zone: a gutter, a trough. */
   shallow?: boolean;
+  /** It lies on a floor and stops where it likes: the sheet's square edge is eaten away by up to so many metres, and is wet and dark before it ends. */
+  ragged?: number;
 }
 
 /**
@@ -35,7 +37,7 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
   // How much light the place has, taken the first time it is drawn: by then every lamp is hung.
   const lit = new T.Color(1, 1, 1),
     above = m.world(x, y + 0.4, z),
-    mesh = waterSheet(geo, new T.Color(color), look, lit);
+    mesh = waterSheet(geo, new T.Color(color), look, lit, [w, d]);
   mesh.name = 'water';
   mesh.onBeforeRender = () => {
     const key = new T.Color();
@@ -48,13 +50,14 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
 }
 
 /** The surface alone, also used for dye spreading across a floor. Ripples stay at world scale as it spreads. */
-export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLook, lit = new T.Color(1, 1, 1)) {
+export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLook, lit = new T.Color(1, 1, 1), size?: [number, number]) {
   const flow = look.flow ?? [0.06, 0.03];
   const mesh = new T.Mesh(
     geo,
     new T.ShaderMaterial({
       uniforms: {
         ...air,
+        edge: { value: new T.Vector3((size?.[0] ?? 0) / 2, (size?.[1] ?? 0) / 2, size ? look.ragged ?? 0 : 0) },
         color: { value: color },
         lit: { value: lit },
         glow: { value: look.glow ?? 0 },
@@ -65,11 +68,21 @@ export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLoo
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      vertexShader: `varying vec3 vWorld; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      vertexShader: `varying vec3 vWorld; varying vec2 vOn; void main(){ vOn = uv * 2. - 1.; vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
         uniform vec3 color, lit; uniform float glow; uniform vec4 run, mirror;
+        uniform vec3 edge; varying vec2 vOn;
         ${fogPars}
         void main(){
+          float wet = 1.;
+          if(edge.z > 0.){
+            // How far inside a well rounded sheet, less what the floor takes from it here.
+            float round = min(edge.x, edge.y) * .8;
+            vec2 off = abs(vOn) * edge.xy - edge.xy + round;
+            float in_ = round - length(max(off, 0.)) - min(max(off.x, off.y), 0.) - edge.z * (airNoise(vWorld.xz * 1.3 + 3.) * .75 + airNoise(vWorld.xz * 4.1) * .3);
+            if(in_ < 0.) discard;
+            wet = smoothstep(.1, .16, in_);
+          }
           vec3 to = vWorld - cameraPosition;
           float d = length(to);
           vec3 v = to / d;
@@ -95,6 +108,8 @@ export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLoo
             c = mix(c, lit * vec3(.72, .74, .66), step(.6, f) * (.35 + .4 * step(.68, f)));
           }
           float a = clamp(mix(.42, 1.05, run.z) + graze * .5 + line * .1, 0., .985);
+          c = mix(deep * .3, c, wet);
+          a = mix(.42, a, wet);
           gl_FragColor = vec4(airy(c), a);
           #include <colorspace_fragment>
         }`,

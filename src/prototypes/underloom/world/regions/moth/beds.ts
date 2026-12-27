@@ -79,7 +79,7 @@ export const garden: Shape = (m, r) => {
 
   /* The crop, and what stands between the rows. */
   for (const [i, c] of crop.entries()) k.mushroom(m, c.lit ? r : null, c.x, ground(c.x, c.z) - 0.05, c.z, c.w * 1.15, { h: 0.7 + c.w * 0.6, lit: c.lit ? 1 : 0.8, solid: true, tint: [0xff6a4a, 0xff7e50, 0xf05a4c][i % 3] });
-  r.water(2.2, 0.16, -11.2, 38.2, 11.6, 0.2, 0x2c7478, { shallow: true });
+  r.water(2.2, 0.16, -11.2, 38.2, 11.6, 0.2, 0x2c7478, { shallow: true, ragged: 1.1 });
   // Somebody's stakes, and string from one to the next.
   for (const i of [2, 4]) {
     const x = (i + 0.5) * RIB,
