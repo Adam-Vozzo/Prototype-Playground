@@ -581,8 +581,8 @@ function gangway(b: Brush, box: Box) {
   for (const z of [36.3, 37]) b.tube([X - 0.5, y, z], [X - 0.5, -19.8, z], 0.07, 0.07, 4, pale);
   for (let h = y + 0.4; h < -20; h += 0.62) b.tube([X - 0.5, h, 36.3], [X - 0.5, h, 37], 0.045, 0.045, 3, pale);
 }
-/** A pitched roof over the whole box, if nothing stands on it. `over`: its eaves. */
-function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over = 0.8) {
+/** A pitched roof over the whole box, if nothing stands on it. `over`: its eaves. `as`: with whom it is put away. */
+function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over = 0.8, as = 0) {
   // North of the works the mill's own roof is over it already: under its ties, or none.
   const w = Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]),
     mill = x.lo[0] > -88 && x.hi[0] < 58 && x.lo[2] > -200 && x.lo[2] < -108 ? 209.8 - x.hi[1] : Infinity,
@@ -601,7 +601,7 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over =
     end = w / 2 + over,
     edge = { ...m, tint: shade(m.tint, 0.7) },
     lip = (i: P3, j: P3) => b.quad(i, [i[0], i[1] - thick, i[2]], [j[0], j[1] - thick, j[2]], j, edge);
-  b.room = 0;
+  b.room = as;
   for (const s of [-1, 1]) {
     // v along the ridge, d out from it towards this eave.
     const point = (v: number, d: number, h = ridge - pitch * d): P3 => a === 0 ? [v, h, mid + s * d] : [mid + s * d, h, v];
@@ -657,6 +657,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
   for (const whole of R.all) {
     // The Low Racks have rafters, and from inside one sees the afternoon through them. From above they have the roof those carry.
     if (whole.id === 'creel.lowracks') lid(b, R, whole, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24);
+    // Washing Day dries under the sky, and from in there it has it. From the Mooring one looks down on it, and saw a frame with nothing on.
+    if (whole.id === 'creel.washing') lid(b, R, whole, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24, 0.8, of('creel.washing+'));
     if (whole.open || own.has(whole.id) || !stuff[whole.r.region.id]) continue;
     // Oakum's cellar is the after cabin of a boat: no broader than she is there, and no higher than the house before it. As a whole box it stood behind the town like a barn in the sky.
     const aft = whole.id === 'selvage.cellar',
@@ -780,7 +782,8 @@ function* standing(b: Brush, R: Rooms) {
   for (let x = -72; x <= 120; x += 12)
     for (let z = -192; z <= -60; z += 12)
       for (const c of cards) if (x >= c.lo[0] - 1 && x <= c.hi[0] + 1 && z >= c.lo[2] - 1 && z <= c.hi[2] + 1) raise(x, z, c.hi[1]);
-  const uprights: [number, number][] = [];
+  const uprights: [number, number][] = [],
+    high = new Map<string, [number, number]>();
   let n = 0;
   for (const [k, y1] of tops) {
     const [x, z] = k.split(',').map(Number);
@@ -790,10 +793,27 @@ function* standing(b: Brush, R: Rooms) {
     for (const c of [...cut, null]) {
       const y = c ? Math.min(y1, c.lo[1]) : y1;
       if (y > y0) b.box(x - 0.55, y0, z - 0.55, x + 0.55, y, z + 0.55, wood, 'nsew');
+      if (y0 > 40 && y - y0 > 24) high.set(k, [y0, y]);
       if (c) y0 = c.hi[1];
     }
     uprights.push([x, z]);
     if (++n % 40 === 0) yield;
+  }
+  // Where they go on over a roof, up to the Cards, they are sixty metres of bare pole. So they are tied like any trestle: a girt every storey, and between two girts a brace, leaning the other way each time.
+  for (const [k, [a0, a1]] of high) {
+    const [x, z] = k.split(',').map(Number);
+    for (const [u, v] of [[x + 12, z], [x, z + 12]]) {
+      const to = high.get(`${u},${v}`);
+      if (!to) continue;
+      const [lo, hi] = [Math.max(a0, to[0]), Math.min(a1, to[1])],
+        many = Math.round((hi - lo) / 15);
+      for (let i = 0; i < many; i++) {
+        const [y0, y1] = [i, i + 1].map((j) => lo + 1 + ((hi - lo - 1.6) * j) / many);
+        if (taken([x - 0.4, y0, z - 0.4], [u + 0.4, y1, v + 0.4])) continue;
+        b.beam([x, y1, z], [u, y1, v], 0.6, 0.8, wood);
+        b.beam(i % 2 ? [x, y0, z] : [u, y0, v], i % 2 ? [u, y1, v] : [x, y1, z], 0.4, 0.5, wood);
+      }
+    }
   }
   yield;
   for (const [lo, hi, light] of bays) {
