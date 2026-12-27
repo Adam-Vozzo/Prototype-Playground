@@ -1,8 +1,9 @@
-// What of a room nobody can ever see: node tools/underloom/anatomy/unseen.mjs <region.room> [--step 1.4] [--not x0,x1,y0,y1,z0,z1;...] [--dry]
+// What of a room nobody can ever see: node tools/underloom/anatomy/unseen.mjs <region.room> [--step 1.4] [--not x0,x1,y0,y1,z0,z1;...] [--again] [--dry]
 // Draws the room from every place where there is ground to stand on and air to look through (at the height of the hero's eyes, of a jump and of the camera), from the air over it, from all
 // round it, and, as if its walls were air, from wherever one can stand in the rooms its doors lead to, if one can look out of those; each face in a colour of its own, and as it is at every stage of the story. What never came up is written to world/regions/<region>/unseen.ts, and
 // areas/unseen.ts leaves it out: solid as before, but not drawn. Run it again when the room has changed much: what has moved since is drawn again, and costs triangles, no more than that.
 //   --not   boxes in the room's own space where nobody can be, though there would be room: under a quay, behind a wall
+//   --again keep of the list there is only what isn't seen this time either: for a second look with a finer step
 //   --dry   only say how much it would be
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -319,7 +320,8 @@ try {
 } finally {
   await browser.close();
 }
-const names = [...all.keys()].filter((n) => !seen.has(n)).sort();
+const before = existsSync(OUT) && process.argv.includes('--again') ? (readFileSync(OUT, 'utf8').match(new RegExp(`'${id}': '([\\w-]*)'`))?.[1] ?? '').match(/.{5}/g) ?? [] : null,
+  names = [...all.keys()].filter((n) => !seen.has(n) && (!before || before.includes(n))).sort();
 if (!process.argv.includes('--dry')) {
   const rooms = {};
   if (existsSync(OUT)) for (const [, r, list] of readFileSync(OUT, 'utf8').matchAll(/^  '([\w.]+)': '([\w-]*)',$/gm)) rooms[r] = list;
