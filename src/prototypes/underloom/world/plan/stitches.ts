@@ -50,7 +50,7 @@ export const stitches: Record<string, StitchPlan> = {
   ladder: {
     name: 'Ladder Stitch',
     gives: 'Hold on to a wall, and jump from one to the next.',
-    leads: 'In the Creel, a chimney goes up beside the stair that sinks.',
+    leads: 'It gets you up chimneys. With it goes a pin, which Teasel Wray lends. She lives in the Drifts.',
     opens: 'Shafts, chimneys, and the insides of folds.',
     fight: 'The wall is behind you on purpose now.',
     from: 'moth.casemakers',

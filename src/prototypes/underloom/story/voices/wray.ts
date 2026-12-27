@@ -1,5 +1,5 @@
 /** Teasel Wray, who combs. A mole: nearly blind, never whispers, knows every Fleece by its complaint. Wants the sixth one. */
-import { after, ask, speaker, type Exchange } from '../../people/talk';
+import { after, ask, speaker, type Exchange, type Mind } from '../../people/talk';
 import { give } from '../../sim/items';
 import type { Part } from './kind';
 
@@ -8,9 +8,9 @@ const fold = 'drifts.fold',
   town = 'selvage.town';
 
 /** The long pin out of her own hat. */
-const pin = () => [
+const pin = (m: Mind) => [
   W("You've nothing to hold on with. Here. That's my hat pin. Throw it at something soft and it'll stay, and you can stand on it.", 'comb'),
-  W("Or stop a wheel with it. There's one in the Creel that makes the stair sink under you. It's a loan.", 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
+  W(`Or stop a wheel with it. There's one in the Creel that makes the stair sink under you.${m.room === fold ? " That hatch behind the stove goes straight through to it." : ''} It's a loan.`, 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
 ];
 const opens: Exchange[] = [
   {
@@ -19,7 +19,7 @@ const opens: Exchange[] = [
       m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door!", 'hark'),
       ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Is that Oakum's tea I can smell on you? I couldn't smell a thing up here, before.", 'hark') : W("Is that Oakum's tea I can smell on you? Tell her to keep it in the oven. I'm not leaving this lot in a wind.", 'comb')] : []),
       W("Teasel Wray. I comb Fleeces. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
-      ...(m.n.is('tacking') ? [] : pin()),
+      ...(m.n.is('tacking') ? [] : pin(m)),
     ],
   },
   {

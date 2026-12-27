@@ -180,15 +180,21 @@ const oakum: Voice = {
       say: () => [O("One short, last night. I count them, in bed. The one down in the net held its tongue.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
     },
   ],
-  // What one needs for the climb, and the two places that have it, in whichever order: called after them, so it is the last thing they hear.
+  // What one needs for the climb, and the two places that have it: called after them, so it is the last thing they hear. The second is for whoever
+  // comes home from the first. Either will do for the Creel, and Quillon speaks to those who went to Wray first (story/next.ts).
   asides: [
     {
       id: 'worry',
       when: (m) => !m.n.is('#caught') && !m.n.is('tacking') && !m.n.is('ladder'),
       say: (m) => [
-        O("You'll want more than a hook for the Creel. Learn to go straight up walls, in Mothwood, or ask Teasel Wray, in the Drifts, for a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
+        O("You'll want more than a hook for the Creel. Go to Mothwood first, and learn to go straight up walls. After that, Teasel Wray, in the Drifts, has a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
         O(`That trapdoor's the way to all three.${m.n.met('wray') || m.flag('wray.down') ? '' : m.n.is('#carder') ? " Wray used to come up it for her tea. She's not been since that wind got up, and now it's dropped, and I've the lid off, listening." : " Wray used to come up it for her tea. She's not been since the wind got up, and I go on making it."}`, 'sad'),
       ],
+    },
+    {
+      id: 'worry-wray',
+      when: (m) => m.n.is('ladder') && !m.n.is('tacking') && !m.n.is('#caught') && !m.n.met('wray') && !m.flag('wray.down'),
+      say: () => [O("You can get up a wall now. Teasel Wray's next, then, in the Drifts, for that pin. She'll say it's a loan.", 'point', (g) => void (g.save.flags['told.wray'] = 1))],
     },
   ],
   asks: [
