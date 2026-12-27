@@ -188,6 +188,8 @@ export interface PartOptions {
   on: T.Object3D | ((out: V3) => V3);
   /** Share of a blow that goes in. Default: all of it while it is open, a third otherwise. 0 rings like armour. */
   soft?: (hit: Hit) => number;
+  /** A timed parry can turn this blow aside without wounding its owner. */
+  deflectOnly?: boolean;
   /** Is it there to be hit just now? */
   live?: () => boolean;
   /** Before anything else happens to a blow. Return a result to have dealt with it. */
@@ -735,10 +737,10 @@ export class Fight {
       this.shake(0.5);
       game.sound.play('clink', hit.at, { pitch: 0.7 });
       game.fx.burst('spark', hit.at, { dir: hit.dir.clone().negate(), count: 16, speed: 7 });
-      this.react(e, hit, 1, o.name);
+      if (!o.deflectOnly) this.react(e, hit, 1, o.name);
       this.body.spent?.(this.id);
       this.down(1.7);
-      this.wound(hit.damage);
+      if (!o.deflectOnly) this.wound(hit.damage);
       return 'hurt';
     }
     // Too soon, and that was the chance: otherwise swinging without looking would beat everything back.

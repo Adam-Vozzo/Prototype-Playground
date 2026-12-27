@@ -2,7 +2,8 @@
 import type { Game, TalkLine } from '../../game/types';
 import { ask, speaker } from '../../people/talk';
 import { now, type Hand } from '../now';
-import type { SceneBook, SceneDef } from '../scenes';
+import type { Stage } from '../director';
+import type { Board, SceneBook, SceneDef } from '../scenes';
 import { M, N, P, R } from '../voices/hands';
 import { guest, v } from './parts';
 
@@ -34,9 +35,28 @@ const reads = (needs: string, lines: (g: Game) => TalkLine[]): SceneDef => ({
     await s.say(who, lines(game));
   },
 });
+// Sit just past the lamp, on the listening side. Keep the same frame through
+// both halves of the exchange, with the hand above the words.
+const ear = (s: Stage, b: Board, over = 0) => {
+  const seat = b.at('treadler');
+  return s.shot(seat.clone().add(v(9.6, 13.05, 4.8)), seat.add(v(-0.2, 11.36, -1)), { fov: 43, over });
+};
+
 /** The stay comes out. Whatever else happens in the room follows from the flag. */
 const gives = (h: Hand, needs: string, lines: (g: Game) => TalkLine[]): SceneDef => ({
   ...talk(needs + ' `who`: the Hand. Sets the flag at the end.', lines, 1.4),
+  ...(h === 'treadler' && {
+    async run(s: Stage, b: Board) {
+      if (!b.who) return false;
+      await ear(s, b);
+      await s.say(b.who, lines(b.game));
+      // See her lift clear of the pedal, and the light come up at the Climb.
+      b.room.done('#treadler');
+      const seat = b.at('treadler');
+      await s.shot(seat.clone().add(v(-19.5, 11, 29.9)), seat.add(v(6, 11.35, 5)), { fov: 60, drift: v(0, 0.26, 0) });
+      await s.wait(4.2);
+    },
+  }),
   after(g, b) {
     g.sound.play('moment.stay', b.who?.pos);
     b.room.done({ murrey: '#dyer', provost: '#provost', treadler: '#treadler', reader: '#reader' }[h]);
@@ -126,41 +146,40 @@ export const hands: SceneBook = {
     P('Take this. It is our clapper. We should like not to have it for a while.', 'offer'),
   ]),
   'treadler.before': {
-    needs: 'treadles.foot, coming in. `who`: the Treadler. She has her cheeks full and says nothing.',
+    needs: 'treadles.foot, coming in. `who`: the Treadler. She has a hand over her mouth and says nothing.',
     async run(s, b) {
       if (!b.who) return;
       await s.frame(b.who, 'far', { drift: 0.25 });
       await s.wait(3);
       await s.frame(b.who, 'face', { over: 1.6 });
-      await s.caption('She has seen you. She shakes her head, very slowly, so as not to spill any.', 3.6);
+      await s.caption('She is holding the last pedal down, and she is holding her breath. She shakes her head at you.', 4);
       await s.frame(b.who, 'whole', { over: 1 });
-      await s.caption('Then she lifts one foot.', 1.8);
+      await s.caption('Then she lifts her tail.', 1.8);
     },
   },
   'treadler.ear': {
-    needs: "treadles.foot, when the hero has climbed to her shoulder. `who`: the Treadler. Ends the fight: play 'treadler.after' next.",
+    needs: "treadles.foot, when the hero has climbed to her ear. `who`: the Treadler. Ends the fight: play 'treadler.after' next.",
     async run(s, b) {
       const e = b.who;
       if (!e) return false;
-      await s.frame(e, 'face', { over: 0.9 });
+      await ear(s, b, 0.75);
       await s.say(e, [
         ask(
-          N('(An ear, the size of a door. She holds quite still, to be told.)'),
-          ['Both your feet are up already, Nan.', [N('(Her eyes go to one side, and then the other. She had been stamping on nothing.)')]],
-          ['It is all right. You can breathe out.', [N('(She shakes her head. Then she stops shaking it, and has a think.)')]],
+          N('(Her ear. It is the size of a door, and there is a lamp in it. She holds quite still, to be told.)'),
+          ['You can let go now.', [N('(She shakes her head. Then she stops, and thinks about it.)')]],
+          ['You are breathing already.', [N('(She looks down at her ribs. They are going in and out. They have been for years.)')]],
         ),
-        N('(One bubble gets out at the corner. She looks after it.)'),
+        N('(She takes her hand away from her mouth.)', 'breathe'),
       ]);
+      await s.wait(0.38);
     },
   },
   'treadler.after': gives('treadler', 'treadles.foot, once she has breathed out.', (g) => [
-    N('OH.', 'laugh'),
-    N("Oh, that's better, oh, I've had that in since I don't know when, who's this, who's this on my shoulder.", 'laugh'),
-    N("You'll be after the stay, it's under my heel, love, it's only a bit of red, I couldn't see to do it so I sat on it.", 'offer'),
-    before(g) ? N("You'll know about the cutting, then, if you've been round the others, and I thought, well, it can't be done if I don't get up.", 'sad') : N("They cut it, you know, when it's done, the whole cloth, with all of them in it, and I thought, well, it can't be done if I don't get up.", 'sad'),
-    N("I put my foot down. I'd never done that before. I've had a lot of time to think was it the right foot."),
-    N("There were gardens. There was a road with gardens. Don't you look, if it's dry down there now. You tell me it was nice.", 'sad'),
-    ...by(before(g), [], [], [N('Are the others all up, then, all of them, oh, then it will be wanting to go, listen, you can hear it wanting.', 'think')]),
+    N("Oh. I've been breathing it. All this time with a hand over my mouth, and I've been breathing it.", 'laugh'),
+    N(`${before(g) ? "It's the same as the others will have told you, a" : 'A'} finished cloth is cut off and rolled away with everybody in it, so I let the river in, and sat on the last pedal, and it couldn't be finished.`),
+    N("There was a street behind me, and I never could turn round and see if they'd got out.", 'sad'),
+    N('Here, this is the stay, the red thread I sewed the pedal down with, you have it, I am letting go.', 'offer'),
+    by(before(g), N("There's three more of us holding on, and I don't suppose anybody's told them either.", 'think'), N("There's others still holding on, and I don't suppose anybody's told them either.", 'think'), N("That's all four of us let go, then, so it will be wanting to move, listen.", 'think')),
   ]),
   'reader.before': reads('cards.reading, over the brass line. `who`: the Reader. It says things before you do.', () => [
     R('You come in. You look at the cards. You think: how many hands has it got?', 'low'),
@@ -205,13 +224,13 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
     mix: ['(The strings go, one after another. It is very pleased with itself.)'],
   },
   treadler: {
-    stamp: ['(She stamps. You feel it in your teeth.)'],
-    seen: ['(She shakes her head at you.)', '(She waves you off, as you would a wasp.)'],
-    half: ['(A bubble gets out. She puts a hand over her mouth.)'],
-    low: ['(She has gone rather pink.)'],
-    again: ['(She sees you, and looks sorry, and lifts her foot.)'],
-    bout: ['Left, and left, and together, mind the glasses.'],
-    mix: ["That's it, that's it, you've got it, round again."],
+    stamp: ['(She brings her tail down. You feel it in your teeth.)'],
+    seen: ["(She shakes her head. She can't hear you from there.)", '(She waves you off, as you would a wasp.)'],
+    half: ['(It tickles. One bubble gets out between her fingers.)'],
+    low: ['(This is her ear. Stay here, and tell her.)'],
+    again: ['(She sees you, and looks sorry, and lifts her tail.)'],
+    bout: ['Round, and round, and under, and mind the lamps.'],
+    mix: ["That's it, round again."],
   },
   reader: {
     jump: ['You jump.', 'You jump again.'],

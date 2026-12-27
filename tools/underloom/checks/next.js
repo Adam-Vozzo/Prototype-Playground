@@ -55,11 +55,11 @@ async function talk(k) {
 const road = [
   ['with Wray’s pin', 'tacking', ['wood', 'grub']],
   ['with the Ladder', 'ladder', ['scissors']],
-  ['after the Provost', '#dowager catch #caught bell #tuned #provost', ['vinegar']],
+  ['after the Provost', '#dowager catch #caught bell #tuned #provost toll', ['cliff']],
+  ['after the Reader', '#reader unpick', ['vinegar']],
   ['after the Dyer', '#pumps wick #dyer', ['black']],
   ['with the lead', 'plumb', ['pedals']],
-  ['after the Treadler', '#left #right #treadler', ['cliff']],
-  ['after the Reader', '#reader', ['sheet']],
+  ['after the Treadler', '#left #right #treadler', ['sheet']],
 ];
 // A room looked at by itself is given everything; this begins with what one has on first coming into town.
 save.stitches.splice(0, Infinity, 'running');
@@ -97,6 +97,6 @@ const meet = async (...has) => {
 };
 const late = await meet('running', 'tacking'),
   early = await meet('running');
-check('met after Wray, he speaks of the wood', /nineteen slips about Mothwood/.test(late) && !/past the Creel/.test(late), late);
-check('met before, of the stitch', /past the Creel/.test(early) && !/Mothwood/.test(early), early);
+check('met after Wray, he speaks of the wood', /nineteen slips about Mothwood/.test(late) && !/a stitch loose/.test(late), late);
+check('met before, of the stitch', /a stitch loose/.test(early) && !/Mothwood/.test(early), early);
 return out.join('\n') + `\n${out.filter((l) => l.startsWith('NOT')).length} wrong of ${out.filter((l) => /^(ok|NOT)/.test(l)).length}`;

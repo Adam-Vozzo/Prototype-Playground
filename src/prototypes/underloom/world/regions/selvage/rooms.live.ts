@@ -41,7 +41,7 @@ export const undercroft: Live = (r) => {
   r.read('se-net', [5.2, 2.2, -6], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
 };
 
-export const berth: Live = (r) => {
+export const berth: Live = async (r) => {
   r.read('se-timetable', r.mark('timetable').at, {
     title: 'Timetable',
     sort: 'IN FORCE',
@@ -54,8 +54,10 @@ export const berth: Live = (r) => {
   r.prop('bell', [-4, 0, -14.4], { pitch: 0.7, yaw: 0 });
   r.prop('crate', [-14.2, 0, -5.6], { yaw: 0.4 });
   r.prop('brazier', [-10.4, 0, -7]);
+  await r.breath();
   queue(r, [-11.4, 0, -2.4]);
-  if (r.flag('#treadler')) shuttle(r);
+  await r.breath();
+  await shuttle(r);
 };
 
 export const mooring: Live = (r) => {

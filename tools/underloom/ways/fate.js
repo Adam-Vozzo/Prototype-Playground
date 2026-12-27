@@ -1,5 +1,6 @@
 import cards from './cards.js';
 import creel from './creel.js';
+import { lane } from './drifts.js';
 import treadles, { adrift, heavy } from './treadles.js';
 
 /**
@@ -18,6 +19,12 @@ const upTo = (id) => async (d) => {
   d.still();
   return Math.hypot(e.pos.x - d.p.pos.x, e.pos.z - d.p.pos.z) < e.radius + 1.5 || d.fail(`not up to ${id}`);
 };
+/** Up to the sixth, and near enough for a bell. */
+const sixth = async (d) => {
+  const e = [...d.g.things.all].find((k) => !k.gone && k.sixth);
+  if (!e) return d.fail('the sixth has gone');
+  return d.find([0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1].map((a) => e.pos.clone().add({ x: Math.sin(a) * (e.radius + 1.1), y: 0, z: Math.cos(a) * (e.radius + 1.1) })), 'the sixth', 2);
+};
 // The lead catches for a quarter second after it goes on. Let it settle
 // before swimming up from a sill or the first knot to the next one.
 const afloat = async (d) => {
@@ -33,6 +40,8 @@ const surface = async (d) => (await afloat(d)) && d.until(() => d.at.y >= 32.4, 
 const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
 
 export default {
+  // Against the wind behind the bales, as somebody has to who comes for it from the field.
+  'drifts.walk': { 'dr-4>back.sixth': [...lane, sixth], '>back.sixth': [sixth] },
   // Stay on the stitched road round the coat. Cutting inside it leads to a scramble up a sleeve.
   'moth.hem': { 'mo-1>mo-road': [[-10, 0.1, 9.5], [-4, 0.35, 9], [3.2, 0.9, 8.8], [6.8, 1.8, 4.8], [3.2, 3.2, 1.4], [-3.2, 5, 0.4], [-7.6, 7.4, -3.6], [-3.6, 9.8, -8.8], [4, 12.4, -7.6], [9.5, 13.9, -1], [14.7, 14, 0.2]] },
   // Down the shelves one after another, and not off the top of the rack.

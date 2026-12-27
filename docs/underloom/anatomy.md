@@ -1053,7 +1053,7 @@ Box 48 x 28 x 48, the middle of its floor at world (-74, -186, 40).
 - **Bears it:** A dip in the river's bed between the west Posts.
 - **Next to it:** north treadles.kelp, in the west slope; south treadles.eelrace, in the west slope; east treadles.divingbell, treadles.firstsump 2 m off, in the west slope; west in the west slope; above treadles.drygallery 6 m off; below in the ground.
 
-#### treadles.foot, The Foot
+#### treadles.foot, The Last Pedal
 
 Box 52 x 44 x 48, the middle of its floor at world (36, -252, -68).
 - **Bears it:** The lowest floor in the world: rock.
@@ -1097,9 +1097,9 @@ Box 72 x 52 x 40, the middle of its floor at world (74, 120, -126).
 
 #### cards.index, The Index
 
-Box 48 x 40 x 48, the middle of its floor at world (22, 98, -170).
+Box 48 x 47 x 48, the middle of its floor at world (22, 98, -170).
 - **Bears it:** A drum of drawers on the Creel's tallest uprights, tied to the north wall.
-- **Next to it:** north the cliff 16 m off; south cards.canyon, cards.press, cards.blanks 8 m off; east cards.copyists; west cards.holes, cards.misfile; above cards.yard 8 m off; below the ground 255.6 m off.
+- **Next to it:** north the cliff 16 m off; south cards.canyon, cards.press, cards.blanks 8 m off; east cards.copyists; west cards.holes, cards.misfile; above cards.yard 1 m off; below the ground 255.6 m off.
 
 #### cards.copyists, The Copyists' Dormitory
 
@@ -1133,8 +1133,8 @@ Box 28 x 72 x 28, the middle of its floor at world (-40, 106, -126).
 
 Box 44 x 24 x 44, the middle of its floor at world (22, 146, -168).
 - **Bears it:** The flat roof of the drum of drawers.
-- **Next to it:** north the cliff 250 m off; south cards.canyon, cards.press; east air; west cards.chain 8 m off; above air; below cards.index 8 m off.
-- **Seen from it** (from 0, 8, 0): cards.index, the Cards, straight down, 16 m; cards.canyon, the Cards, south-east, level, 27 m; cards.chain, the Cards, west-south-west, 20° up, 30 m; cards.press, the Cards, south-south-west, 18° down, 22 m; cards.ear, the Cards, south, 19° up, 52 m; cards.misfile, the Cards, west, 25° down, 27 m; cards.copyists, the Cards, east-north-east, 26° down, 41 m; cards.lacestair, the Cards, south-west, level, 58 m; cards.holes, the Cards, west-south-west, 25° down, 45 m; cards.reading, the Cards, south, 29° down, 59 m; crown.loft, the Crown, south-west, 37° up, 80 m; the north-west Post south-west, 9° up, 200 m; harness.refectory, the Harness, south, 14° down, 126 m.
+- **Next to it:** north the cliff 250 m off; south cards.canyon, cards.press; east air; west cards.chain 8 m off; above air; below cards.index 1 m off.
+- **Seen from it** (from 0, 8, 0): cards.index, the Cards, straight down, 9 m; cards.chain, the Cards, west-south-west, 20° up, 30 m; cards.canyon, the Cards, south-east, level, 27 m; cards.ear, the Cards, south, 19° up, 52 m; cards.press, the Cards, south-south-west, 11° down, 22 m; cards.lacestair, the Cards, south-west, level, 58 m; cards.misfile, the Cards, west, 18° down, 35 m; crown.loft, the Crown, south-west, 37° up, 80 m; the north-west Post south-west, 9° up, 200 m; harness.refectory, the Harness, south, 14° down, 126 m.
 
 #### cards.chain, The Chain Drive
 
@@ -1255,7 +1255,7 @@ Box 24 x 12 x 20, the middle of its floor at world (-76, 212, 18).
 Box 56 x 28 x 72, the middle of its floor at world (-8, 218, -110).
 - **Bears it:** Slates.
 - **Next to it:** north air; south crown.roost; east air; west crown.arch; above air; below crown.loft 2 m off, crown.eaves 8 m off.
-- **Seen from it** (from 0, 8, 0): crown.loft, the Crown, west-north-west, 35° down, 17 m; cards.ear, the Cards, east-south-east, 51° down, 32 m; cards.chain, the Cards, north-north-west, 39° down, 36 m; cards.press, the Cards, straight down, 74 m; cards.canyon, the Cards, east-north-east, 42° down, 73 m; cards.lacestair, the Cards, north-west, 64° down, 52 m; harness.court, the Harness, south-east, 33° down, 79 m; cards.index, the Cards, north-north-east, 53° down, 99 m; the ridge beam south-west, 53° down, 85 m; cards.stormdoor, the Cards, west-north-west, 12° down, 37 m; the north-west Post south-west, 24° down, 134 m; the north top beam south, 36° down, 136 m; harness.cardlock, the Harness, south-south-east, 52° down, 58 m; the north-east Post south-south-east, 13° down, 126 m.
+- **Seen from it** (from 0, 8, 0): crown.loft, the Crown, west-north-west, 35° down, 17 m; cards.ear, the Cards, east-south-east, 51° down, 32 m; cards.chain, the Cards, north-north-west, 39° down, 36 m; cards.press, the Cards, straight down, 74 m; cards.canyon, the Cards, east-north-east, 42° down, 73 m; cards.index, the Cards, north-north-east, 52° down, 91 m; cards.lacestair, the Cards, north-west, 64° down, 52 m; harness.court, the Harness, south-east, 33° down, 79 m; the ridge beam south-west, 53° down, 85 m; cards.stormdoor, the Cards, west-north-west, 12° down, 37 m; the north-west Post south-west, 24° down, 134 m; the north top beam south, 36° down, 136 m; harness.cardlock, the Harness, south-south-east, 52° down, 58 m; the north-east Post south-south-east, 13° down, 126 m.
 
 #### crown.roost, The Roost (open)
 

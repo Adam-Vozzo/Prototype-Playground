@@ -113,5 +113,5 @@ They are bosses and their bodies belong to whoever builds the fights. This is ho
 | --- | --- | --- | --- |
 | **Master Murrey**, dyer, gone black from being dyed so often | slowly, in recipes, with quantities | to be told the colours were good | apologises, until he does |
 | **The Provost**, a bell four metres tall | in the plural, on one note, waiting for the echo before going on | one hour with nothing to listen for | repeats itself |
-| **The Treadler**, an old woman the size of a house | one breath to a sentence; she has been saving them | to put her foot up | hurries |
+| **The Treadler**, an old woman the size of a house, grown into a tail; everybody calls her that | one breath to a sentence; she thinks she has been holding it, and has been breathing water for years | to know who got out of her street | hurries |
 | **The Reader**, thin, very old, a card in every hand | half a second before you, in the present tense, in the second person | not to know | asks a question. Then it learns to |

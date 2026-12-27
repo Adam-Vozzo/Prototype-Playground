@@ -72,7 +72,7 @@ const opens: Exchange[] = [
     say: (m) => [
       ...(m.met ? [] : [S(`Good evening. Snell. ${before(m)}`, 'bow')]),
       S("Come in under this. It's only an umbrella, but I have explained the position to it.", 'umbrella', leaves('chapel')),
-      S("I came to sit with her. One does. She can't talk, she's holding her breath, so I told her about the weather. I had to go and look at some first."),
+      S("I came to sit with her. One does. She can't talk, with a hand over her mouth, so I told her about the weather. I had to go and look at some first."),
       S("They left their lamps on for her when they went. I've been round with the oil.", 'nod'),
       S("I'm not here to ask her for anything. It would be a poor sort of visit.", 'shake'),
     ],

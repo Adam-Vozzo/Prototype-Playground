@@ -5,6 +5,7 @@
  * first evening is for. Each line says why it stands where it does. An order, not a rule: `choose.ts` passes over what can't be reached yet
  * and takes a later one that is much nearer.
  */
+import type { Entity } from '../game/types';
 import type { Need } from '../world/types';
 
 export interface Goal {
@@ -16,9 +17,10 @@ export interface Goal {
   needs?: Need;
   /**
    * What the thread ends at: a person, an item lying there, or a thing that is part of the room, by its name or its card. `spot`: a fight, or something to be
-   * worked out. There it ends at the threshold: from here it is theirs who came.
+   * worked out. There it ends at the threshold: from here it is theirs who came. `find`: whichever of
+   * these is nearest (back.ts).
    */
-  at: { person: string } | { item: string } | { thing: string } | { spot: 'boss' | 'riddle' };
+  at: { person: string } | { item: string } | { thing: string } | { spot: 'boss' | 'riddle' } | { find(all: Entity[]): Entity[] };
 }
 export const goals: Goal[] = [
   // Nearest thing to the town that changes how everything after it is played, on a road that asks for a run and a jump, and it ends at a person.
@@ -34,6 +36,9 @@ export const goals: Goal[] = [
   { id: 'provost', room: 'harness.court', done: '#provost', needs: 'bell+#tuned', at: { spot: 'boss' } },
   // It is left lying there when that is over, and nobody should be led away from it.
   { id: 'toll', room: 'harness.court', done: 'toll', needs: '#provost', at: { item: 'toll' } },
+  // Toll opens the ear beside the court and breaks the wax at the Lace Stair.
+  { id: 'reader', room: 'cards.reading', done: '#reader', needs: 'catch|bell|toll', at: { spot: 'boss' } },
+  { id: 'unpick', room: 'cards.lastcard', done: 'unpick', needs: '#reader', at: { item: 'unpick' } },
   // The lamp next, for the dark below it: the Dyeworks are dry land, the Treadles are not.
   { id: 'pumps', room: 'dye.woad', done: '#pumps', needs: 'tacking|catch', at: { spot: 'riddle' } },
   { id: 'wick', room: 'dye.boiler', done: 'wick', at: { item: 'wick' } },
@@ -43,9 +48,6 @@ export const goals: Goal[] = [
   { id: 'left', room: 'treadles.left', done: '#left', needs: 'plumb', at: { thing: 'tr-rope' } },
   { id: 'right', room: 'treadles.right', done: '#right', needs: 'plumb', at: { thing: 'tr-vent' } },
   { id: 'treadler', room: 'treadles.foot', done: '#treadler', needs: 'plumb+#left+#right', at: { spot: 'boss' } },
-  // The last of the four Hands, and the one whose stitch undoes what the others tied.
-  { id: 'reader', room: 'cards.reading', done: '#reader', needs: 'catch|bell|toll', at: { spot: 'boss' } },
-  { id: 'unpick', room: 'cards.lastcard', done: 'unpick', needs: '#reader', at: { item: 'unpick' } },
   // Then only the road to the end is left.
   { id: 'truth', room: 'roll.names', done: '#truth', at: { item: 'ro-page-names' } },
   { id: 'row', room: 'roll.core', done: '#row', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', at: { thing: 'ro-core-thread' } },

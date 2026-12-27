@@ -1,229 +1,199 @@
-/**
- * The Treadler's head: what one remembers of her. A very old face, round and soft, that is holding its breath; white wool combed back from
- * it, every lock into the one bun; and an ear with cotton in it. All of it curved surfaces with their own normals, so that light goes over it as
- * over skin and wool. Her own frame: the chin at 0, the crown at 2.45, the face along +z, one and a bit metres to a side.
- */
+/** The face at the end of the climb. The water has worn the hollows deeper than the eyes.
+ * Chin just below zero, looking along +Z. Her hand rides on the same nod as her mouth. */
 import * as T from 'three';
 import type { Coat, P } from '../areas/mason';
-import type { V3 } from '../game/types';
-import { bell, egg, mixed, sheet, strand, v3, way, type Clay, type Slow } from './clay';
+import { bell, egg, hoop, mixed, sheet, strand, tau, v3, type Clay, type Slow } from './clay';
 
-const { clamp, lerp, smoothstep } = T.MathUtils,
-  tau = Math.PI * 2;
-const plain = { tex: 'plain', cell: 99, solid: false } as const satisfies Coat,
-  /** It has a little light of its own: wool lets the day in, and white has to stay white in water. */
-  wool = { tex: 'roving', cell: 99, solid: false, glow: 0.8 } as const satisfies Coat;
-const SKIN = 0xe6c2b0,
-  BLUSH = 0xe08f84,
-  SHADE = 0xc79a8a,
-  /** Both a little warm: what is as cold as the water goes the water's colour. */
-  WHITE = 0xfff8f0,
-  GREY = 0xd2c8ca;
-
-/* ---------- the face ---------- */
-/** The middle of her skull. */
-const MID = v3(0, 1.2, 0),
-  /** Where it swells and gives: round, up, how wide and how high that is, and how far. Both sides alike. */
-  FORMS = [
-    [0, 0.1, 0.13, 0.3, 0.13], // the bridge of the nose
-    [0.4, 0.36, 0.3, 0.1, 0.045], // over the eyes
-    [0.4, 0.09, 0.2, 0.17, -0.1], // the eyes lie in
-    [0, 0.62, 0.7, 0.35, 0.03], // forehead
-    [0, -0.55, 0.36, 0.2, 0.09], // round the mouth
-    [0, -0.98, 0.26, 0.17, 0.12], // chin
-    [0.62, -0.75, 0.3, 0.2, 0.05], // and what hangs beside it
-  ] as const;
-/** Her skin in that direction, and `lift` over it. */
-function skull(d: V3, lift = 0): V3 {
-  const a = Math.abs(Math.atan2(d.x, d.z)),
-    e = Math.asin(clamp(d.y, -1, 1)),
-    low = smoothstep(-d.y, 0, 0.9);
-  let k = 1 + lift;
-  for (const [x, y, w, h, up] of FORMS) k += up * bell(a - x, w) * bell(e - y, h);
-  return v3(d.x * 1.27 * (1 - 0.14 * low), d.y * 1.24, d.z * 1.2 + low * 0.08 * Math.max(0, d.z)).multiplyScalar(k).add(MID);
+const chalk = { tex: 'plain', solid: false, glow: 0.24, tint: 0xaeb4ae } as const satisfies Coat,
+  bone = 0xcbc8b8,
+  shade = 0x56676b;
+function face(a: number, e: number) {
+  const x = Math.sin(a),
+    z = Math.cos(a),
+    y = Math.sin(e),
+    r = Math.cos(e),
+    u = Math.abs(a),
+    relief =
+      0.14 * bell(u - 0.43, 0.39) * bell(y - 0.24, 0.1) -
+      0.2 * bell(u - 0.48, 0.26) * bell(y - 0.065, 0.14) +
+      0.165 * bell(u - 0.71, 0.27) * bell(y + 0.13, 0.115) -
+      0.24 * bell(u - 0.82, 0.31) * bell(y + 0.37, 0.2) +
+      0.18 * bell(u, 0.12) * bell(y - 0.04, 0.29) +
+      0.13 * bell(u, 0.35) * bell(y + 0.46, 0.16) +
+      0.34 * bell(u, 0.6) * bell(y + 0.81, 0.19);
+  return v3(1.34 * x * r * (1 + 0.31 * Math.min(0, y) + relief), 1.38 + y * 1.93, 1.32 * z * r * (1 + relief) + 0.33 * Math.max(0, -y));
 }
-const on = (a: number, e: number, lift = 0) => skull(way(a, e), lift);
 
-/** Skull, nose, mouth, lids, ears and all that is white. What moves by itself is made elsewhere: eyes and cheeks. */
-export function* headOf(m: Clay, thread: number): Slow {
-  yield* sheet(m, 48, 28, plain, (u, v) => on((u - 0.5) * tau, (v - 0.5) * Math.PI), {
-    skip: (u, v) => (v - 0.5) * Math.PI > line(Math.abs(u - 0.5) * tau) + 0.22 || v < 0.1,
+export function* mask(c: Clay): Slow {
+  yield* sheet(c, 72, 46, chalk, (u, v) => face((u - 0.5) * tau, (v - 0.5) * Math.PI), {
     tint: (u, v) => {
       const a = Math.abs(u - 0.5) * tau,
         e = (v - 0.5) * Math.PI;
-      let c = mixed(SKIN, SHADE, smoothstep(-e, 0.75, 1.35));
-      c = mixed(c, SHADE, 0.75 * bell(a - 0.4, 0.24) * bell(e - 0.13, 0.2));
-      return mixed(c, BLUSH, 0.6 * bell(a - 0.75, 0.4) * bell(e + 0.35, 0.3) + 0.22 * bell(a, 0.3) * bell(e + 1, 0.2));
+      return mixed(bone, shade, 0.2 + 0.54 * bell(a - 0.48, 0.32) * bell(e - 0.07, 0.18) + 0.56 * bell(a - 0.82, 0.32) * bell(e + 0.41, 0.24));
     },
   });
-  // Her neck goes down into her collar.
-  yield* egg(m, [0, -0.12, -0.12], [0.86, 0.62, 0.8], { ...plain, tint: SHADE }, { n: 16 });
-  // The nose: a button at the end of a bridge, with a wing to each side.
-  yield* egg(m, [0, 0.93, 1.33], [0.205, 0.175, 0.2], plain, { n: 18, tint: (d) => mixed(SKIN, BLUSH, 0.25 + 0.5 * d.z) });
+  const line = (ps: P[], r: number, color: number) =>
+    strand(
+      c,
+      ps.map((p) => v3(...p)),
+      (t) => r * Math.sin(0.02 + t * 3.1) ** 0.45,
+      { ...chalk, tint: color },
+      { n: 8, bits: 12, out: () => v3(0, 0, 1) },
+    );
+  yield* line(
+    [
+      [0, 1.96, 1.34],
+      [0, 1.54, 1.48],
+      [0, 0.96, 1.77],
+      [0, 0.81, 1.59],
+    ],
+    0.16,
+    bone,
+  );
   for (const s of [-1, 1]) {
-    yield* egg(m, [s * 0.165, 0.89, 1.24], [0.1, 0.09, 0.13], plain, { n: 12, tint: (d) => mixed(mixed(SKIN, BLUSH, 0.4), SHADE, -d.y) });
-    yield* egg(m, [s * 0.085, 0.79, 1.36], [0.045, 0.03, 0.055], plain, { n: 8, tint: () => 0x7d4a44 });
-    // The white of an eye, with a lid that has got heavy and one that has let go a little.
-    const x = s * 0.47;
-    yield* egg(m, [x, 1.32, 1], [0.26, 0.26, 0.26], { ...plain, tint: 0xfff6e8, glow: 0.3 }, { n: 16 });
-    yield* egg(m, [x, 1.32, 1], [0.3, 0.3, 0.3], plain, { n: 16, from: (a) => 0.36 - 0.3 * (1 - Math.cos(a)) * 0.5 + s * Math.sin(a) * -0.14, tint: (d) => mixed(BLUSH, SKIN, 0.35 + d.y * 0.65) });
-    yield* egg(m, [x, 1.32, 1], [0.29, 0.29, 0.29], plain, { n: 16, to: () => -0.5, tint: () => mixed(SKIN, BLUSH, 0.35) });
-    const skinny = (pts: [number, number][], r: number, c: number, lift = 0) => strand(m, pts.map(([a, e]) => on(s * a, e, lift)), (t) => r * Math.sin(Math.PI * clamp(t, 0.02, 0.98)) ** 0.7, plain, { bits: 6, n: 4, flat: 0.6, out: (t) => way(s * pts[0][0], lerp(pts[0][1], pts[pts.length - 1][1], t)), tint: () => c });
-    // What eleven generations leave: under the eye, beside it, and from the nose down round the mouth.
-    yield* skinny([[0.2, -0.12], [0.37, -0.2], [0.56, -0.13]], 0.032, mixed(SKIN, SHADE, 0.35), 0.005);
-    yield* skinny([[0.66, 0.16], [0.76, 0.22], [0.84, 0.24]], 0.014, SHADE, 0.004);
-    yield* skinny([[0.66, 0.08], [0.77, 0.07], [0.86, 0.04]], 0.014, SHADE, 0.004);
-    yield* skinny([[0.17, -0.3], [0.3, -0.42], [0.37, -0.6], [0.35, -0.72]], 0.028, mixed(SKIN, SHADE, 0.55), 0.004);
-    // A brow: seven tufts, each laid over the last, and all of them on her face.
-    for (let i = 0; i < 7; i++) {
-      const t = i / 6,
-        a = lerp(0.17, 0.62, t),
-        e = 0.42 + 0.09 * Math.sin(t * 2.6) - t * 0.05;
-      yield* strand(m, [on(s * a, e - 0.035, 0.012), on(s * (a + 0.07), e + 0.012, 0.032), on(s * (a + 0.17), e + 0.01 - t * 0.03, 0.014)], (k) => 0.05 * (1 - t * 0.35) * Math.sin(Math.PI * clamp(k * 0.9 + 0.08, 0, 1)) ** 0.8, wool, { bits: 4, n: 5, flat: 0.55, out: () => way(s * a, e), tint: (k) => mixed(GREY, WHITE, 0.35 + k), uv: [0.2, 0.25] });
+    yield* egg(c, [s * 0.17, 0.93, 1.5], [0.14, 0.105, 0.17], chalk, { n: 12 });
+    const x = 0.56 * s;
+    yield* egg(c, [x, 1.51, 1.08], [0.286, 0.158, 0.181], { ...chalk, tint: 0xcaddd9 }, { n: 16 });
+    yield* line(
+      [
+        [x - 0.32 * s, 1.49, 1.24],
+        [x - 0.12 * s, 1.56, 1.27],
+        [x + 0.16 * s, 1.59, 1.2],
+        [x + 0.33 * s, 1.52, 0.96],
+      ],
+      0.085,
+      0x808982,
+    );
+    yield* line(
+      [
+        [x - 0.3 * s, 1.43, 1.23],
+        [x, 1.38, 1.22],
+        [x + 0.28 * s, 1.46, 1.04],
+      ],
+      0.056,
+      shade,
+    );
+    yield* line(
+      [
+        [s * 0.13, 1.76, 1.39],
+        [s * 0.47, 1.9, 1.36],
+        [s * 0.88, 1.9, 1.04],
+        [s * 1.1, 1.82, 0.77],
+      ],
+      0.103,
+      bone,
+    );
+    for (let j = 0; j < 3; j++) {
+      const h = 0.23 + j * 0.036;
+      yield* strand(
+        c,
+        [0.28, 0.52, 0.83, 1.05].map((a) => face(a * s, -h + 0.16 * Math.sin(a * 3.3 + 0.62 * j)).add(v3(0.012 * s, 0, 0.015))),
+        (t) => 0.012 * Math.sin(t * Math.PI),
+        { ...chalk, tint: 0x939083 },
+        { n: 4, bits: 9, out: () => v3(0, 0, 1) },
+      );
     }
-    yield* ear(m, s);
+    yield* egg(c, [x - 0.03 * s, 1.482, 1.255], [0.069, 0.036, 0.018], { ...chalk, tint: 0x739190 }, { n: 10 });
+    yield* egg(c, [s * 1.32, 1.41, -0.08], [0.21, 0.51, 0.31], { ...chalk, tint: shade }, { n: 16 });
+    yield* line(
+      [
+        [s * 1.29, 1.25, 0.12],
+        [s * 1.51, 1.77, 0.12],
+        [s * 1.53, 1.91, -0.37],
+        [s * 1.46, 1.22, -0.24],
+        [s * 1.32, 1, -0.03],
+      ],
+      0.103,
+      bone,
+    );
   }
-  // Lines on her forehead, from holding still.
-  for (const [e, w] of [[0.6, 0.34], [0.69, 0.26]]) yield* strand(m, [-1, -0.5, 0, 0.5, 1].map((k) => on(k * w, e + 0.025 * Math.cos(k * 3), 0.003)), (t) => 0.013 * Math.sin(Math.PI * clamp(t, 0.02, 0.98)), plain, { bits: 6, n: 4, flat: 0.5, out: (t) => way((t * 2 - 1) * w, e), tint: () => mixed(SKIN, SHADE, 0.8) });
-  yield* mouth(m);
-  yield* hair(m, thread);
-}
-/** Shut, on a breath. It has a mind to smile at one end. */
-function* mouth(m: Clay): Slow {
-  const W = 0.31,
-    lip = (e: number, bow: number, lift: number) => [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((k) => on(k * W, -0.6 + e * (1 - k * k) + 0.055 * k * k + bow * (Math.abs(k) === 0.33 ? 1 : 0), lift * (1 - 0.6 * k * k))),
-    full = (r: number) => (t: number) => r * Math.max(0.12, 1 - (t * 2 - 1) ** 2) ** 0.6,
-    out = (t: number) => way((t * 2 - 1) * W, -0.55);
-  yield* strand(m, lip(0.038, 0.014, 0.018), full(0.046), plain, { bits: 12, n: 6, flat: 0.8, out, tint: () => 0xbd7068 });
-  yield* strand(m, lip(-0.052, 0, 0.02), full(0.06), plain, { bits: 12, n: 6, flat: 0.8, out, tint: () => 0xcd8478 });
-  yield* strand(m, lip(-0.004, 0.005, 0.05), (t) => 0.013 * Math.sin(Math.PI * clamp(t, 0.04, 0.96)) ** 0.4, plain, { bits: 10, n: 4, flat: 0.8, out, tint: () => 0x70383a });
-}
-/** An ear: a rim that goes round, a lobe, and a hollow. In her right one there is cotton. */
-function* ear(m: Clay, s: number): Slow {
-  const x = s * 1.29,
-    rim: [number, number, number][] = [[0.1, 1.1, 0.04], [0.19, 1.3, 0.05], [0.1, 1.5, 0.08], [-0.1, 1.55, 0.13], [-0.25, 1.4, 0.16], [-0.26, 1.18, 0.15], [-0.15, 0.98, 0.1], [-0.02, 0.88, 0.06]];
-  yield* egg(m, [x, 1.2, -0.05], [0.09, 0.34, 0.24], plain, { n: 16, tint: (d) => mixed(SHADE, 0x9c6058, Math.abs(d.x) - 0.2) });
-  yield* strand(m, rim.map(([z, y, o]) => v3(x + s * o, y, z)), (t) => 0.072 - 0.02 * Math.cos(t * 9), plain, { bits: 16, n: 7, out: () => v3(s, 0, 0), tint: (t) => mixed(SKIN, BLUSH, 0.25 + 0.4 * Math.sin(t * Math.PI)) });
-  yield* egg(m, [x + s * 0.04, 0.86, 0], [0.08, 0.13, 0.11], plain, { n: 12, tint: () => mixed(SKIN, BLUSH, 0.5) });
-  yield* egg(m, [x + s * 0.05, 1.12, 0.12], [0.06, 0.09, 0.05], plain, { n: 10, tint: () => SKIN });
-  if (s < 0) yield* egg(m, [x - 0.1, 1.17, -0.02], [0.13, 0.16, 0.15], { ...wool, tint: WHITE }, { n: 14, bump: (a, e) => 0.1 * Math.sin(a * 3 + 1) * Math.cos(e * 4), uv: [0.6, 0.4] });
+  for (let j = 0; j < 4; j++) {
+    const h = 0.38 + j * 0.057;
+    yield* strand(
+      c,
+      [-0.69, -0.41, -0.2, 0.2, 0.41, 0.69].map((a) => face(a, h + 0.07 * a * a + 0.019 * Math.cos(a * 7 + j)).add(v3(0, 0, 0.016))),
+      (t) => 0.011 * Math.sin(t * Math.PI),
+      { ...chalk, tint: 0x999b8e },
+      { n: 4, bits: 16, out: () => v3(0, 0, 1) },
+    );
+  }
+  yield* line(
+    [
+      [-0.5, 0.4, 1.21],
+      [0, 0.46, 1.48],
+      [0.51, 0.37, 1.21],
+    ],
+    0.063,
+    shade,
+  );
 }
 
-/* ---------- the hair ---------- */
-/** Where the bun sits, from the middle of her skull. All of it is measured from there: round that point, and away from it towards the brow. */
-const BUN = v3(0, 0.86, -0.51).normalize(),
-  FORE = v3(0, 0.51, 0.86).normalize();
-/** Where it begins, going round from the front: high over the brow, back at the temples, in front of the ear, behind it, and the nape. */
-const LINE: [number, number][] = [[0, 0.8], [0.45, 0.82], [0.85, 0.62], [1.1, 0.16], [1.3, 0.12], [1.5, 0.3], [1.72, 0.2], [1.95, -0.25], [2.4, -0.66], [Math.PI, -0.76]];
-const line = (a: number) => {
-  const i = Math.max(1, LINE.findIndex(([x]) => x >= Math.min(a, Math.PI))),
-    [x0, y0] = LINE[i - 1],
-    [x1, y1] = LINE[i];
-  return lerp(y0, y1, smoothstep(a, x0, x1));
-};
-const from = (th: number, s: number) => BUN.clone().multiplyScalar(Math.cos(s)).addScaledVector(FORE, Math.sin(s) * Math.cos(th)).add(v3(Math.sin(s) * Math.sin(th), 0, 0));
-/** How far from the bun the hair goes, round that way. */
-const ends = (th: number) => {
-  let s = 0.3;
-  for (; s < 2.9; s += 0.01) {
-    const d = from(th, s);
-    if (Math.asin(clamp(d.y, -1, 1)) < line(Math.abs(Math.atan2(d.x, d.z)))) break;
-  }
-  return s;
-};
-function* hair(m: Clay, thread: number): Slow {
-  const N = 84,
-    // Measured a little apart and drawn together, so that the line has no corners.
-    raw = Array.from({ length: N }, (_, i) => ends((i / N) * tau)),
-    soft = raw.map((_, i) => [-2, -1, 0, 1, 2].reduce((a, k) => a + raw[(i + k + N) % N], 0) / 5),
-    end = (u: number) => {
-      const k = (((u % 1) + 1) % 1) * N,
-        i = Math.floor(k);
-      return lerp(soft[i % N], soft[(i + 1) % N], k - i) + 0.022 * Math.sin(u * tau * 13 + 1) + 0.014 * Math.sin(u * tau * 29);
-    },
-    // Locks: some broad, some narrow, each a little round.
-    lock = (u: number, v: number) => 0.6 * Math.sin(u * tau * 14 + Math.sin(u * tau * 3) * 1.5 + v * 0.7) + 0.4 * Math.sin(u * tau * 23 + v * 1.5),
-    at = (u: number, v: number) => {
-      const s = lerp(end(u), 0.2, v),
-        rise = smoothstep(v, 0, 0.2),
-        front = Math.max(0, Math.cos(u * tau));
-      return skull(from(u * tau, s), -0.025 + 0.12 * rise + 0.05 * front * bell(v - 0.24, 0.16) + 0.021 * rise * lock(u, v));
-    };
-  yield* sheet(m, 120, 9, wool, at, {
-    uv: [7, 1.1],
-    tint: (u, v) => mixed(mixed(WHITE, GREY, 0.4 - 0.55 * lock(u, v)), SKIN, 0.85 * (1 - smoothstep(v, 0, 0.09))),
-  });
-  // Where it begins it is thin: hairs that start on the skin and are combed in with the rest.
-  for (let i = 0; i < 110; i++) {
-    const u = (i + 0.9 * Math.sin(i * 7.3)) / 110,
-      drift = 0.07 * Math.sin(i * 2.9),
-      s = end(u),
-      far = 0.02 + 0.035 * Math.sin(i * 3.7) ** 2,
-      go = (k: number, lift: number) => skull(from(u * tau + drift * clamp(k * 6 + 0.6, 0, 1), s + k), lift);
-    yield* strand(m, [go(far, -0.004), go(0, 0.012), go(-0.12, 0.07), go(-0.34, 0.122)], (t) => 0.017 * Math.sin(Math.PI * clamp(0.02 + t * 0.9, 0, 1)), wool, { bits: 4, n: 3, flat: 0.5, out: () => from(u * tau, s), tint: (t) => mixed(mixed(SKIN, WHITE, 0.2), WHITE, t * 3), uv: [0.1, 0.4] });
-  }
-  // And a few that won't have it.
-  for (const [a, e, s] of [[1.02, 0.12, 1], [1.1, 0.02, 1], [-1.04, 0.1, 1], [-1.1, 0, 1], [2.3, -0.5, 0.6], [-2.4, -0.52, 0.6]] as const)
-    yield* strand(m, [on(a, e + 0.16, 0.04), on(a, e, 0.06), on(a * 0.97, e - 0.13 * s, 0.05), on(a * 0.93, e - 0.2 * s, 0.075), on(a * 0.96, e - 0.25 * s, 0.09)], (t) => 0.02 * (1.02 - t) + 0.003, wool, { bits: 8, n: 3, out: () => way(a, e), tint: () => WHITE, uv: [0.1, 0.5] });
-  // The bun: wound, and wound again, and tied round with what everything here is tied with.
-  const c = MID.clone().addScaledVector(BUN, 1.72).toArray() as P;
-  yield* egg(m, c, [0.66, 0.54, 0.62], wool, {
-    n: 30,
-    bump: (a, e) => 0.055 * Math.sin(a * 3 + e * 7) + 0.018 * Math.sin(a * 6 + e * 15 + 1),
-    tint: (d) => mixed(WHITE, GREY, 0.34 - 0.5 * Math.sin(Math.atan2(d.x, d.z) * 3 + Math.asin(clamp(d.y, -1, 1)) * 7)),
-    uv: [3, 1.2],
-  });
-  const tie = Array.from({ length: 17 }, (_, i) => skull(from((i / 16) * tau, 0.36), 0.125));
-  yield* strand(m, tie, () => 0.06, { ...plain, tint: thread }, { bits: 24, n: 6, out: (t) => from(t * tau, 0.36) });
-}
-
-/** A roll of knitting round her neck, wide enough to put a chin in. */
-export const collarOf = (m: Clay, x: number, y: number, z: number, coat: Coat) =>
-  strand(m, Array.from({ length: 17 }, (_, i) => v3(x + Math.sin((i / 16) * tau) * 0.96, y + 0.05 * Math.cos((i / 16) * tau), z + Math.cos((i / 16) * tau) * 0.96)), () => 0.19, coat, { bits: 32, n: 9, uv: [0.6, 3] });
-/** What looks out of it: made round the middle of each eye, a hand's breadth ahead of the white. */
-export function* eyesOf(m: Clay): Slow {
-  for (const s of [-1, 1]) {
-    const x = s * 0.47;
-    yield* egg(m, [x, 1.31, 1.135], [0.128, 0.128, 0.128], plain, { n: 16, tint: (d) => mixed(0x2f4f6c, 0x7fa6b8, d.z * 1.3 - 0.4) });
-    yield* egg(m, [x, 1.31, 1.2], [0.07, 0.07, 0.075], plain, { n: 12, tint: () => 0x141a24 });
-    yield* egg(m, [x + 0.04, 1.36, 1.255], [0.022, 0.022, 0.02], { ...plain, tint: 0xffffff, glow: 0.8 }, { n: 7 });
-  }
-}
-/** Full of the last breath she took. */
-export function* cheeksOf(m: Clay): Slow {
-  for (const s of [-1, 1]) yield* egg(m, [s * 0.6, 0.72, 0.68], [0.47, 0.4, 0.47], { ...plain, glow: 0.3 }, { n: 20, tint: (d) => mixed(SKIN, BLUSH, 1.5 * Math.max(0, d.x * s * 0.55 + d.z * 0.8) ** 2 - 0.45) });
-}
-
-/* ---------- a hand ---------- */
-/**
- * An old, soft hand, a metre and a half across: palm in the middle at half its height, fingers along +z, the thumb on the side of `s`.
- * `up`: it lies on its back, and the fingers curl.
- */
-export function* handOf(m: Clay, at: P, s: number, up: boolean): Slow {
-  const [x, y, z] = at,
-    flesh = { ...plain, glow: 0.3 },
-    tip = (t: number) => (t > 0.76 ? Math.sqrt(Math.max(0, 1 - ((t - 0.76) / 0.24) ** 2)) : 1),
-    // Thick at the joints, as they get.
-    joints = (t: number) => 1 + 0.13 * bell(t - 0.3, 0.09) + 0.1 * bell(t - 0.62, 0.07),
-    red = (t: number) => mixed(mixed(SKIN, BLUSH, 0.12 + 0.35 * bell(t - 0.3, 0.1) + 0.3 * bell(t - 0.62, 0.08)), BLUSH, 0.6 * smoothstep(t, 0.75, 1)),
-    curl = up ? 1 : -1;
-  yield* egg(m, [x, y, z], [0.86, 0.44, 0.88], flesh, {
-    n: 26,
-    // Flat where it lies, full at the heel and under the thumb.
-    bump: (a, e) => 0.09 * Math.cos(a * 2) ** 2 * Math.cos(e) - 0.16 * bell(e - curl * 1.4, 0.7) + 0.07 * bell(a - s * 1.4, 0.6),
-    tint: (d) => mixed(mixed(SKIN, SHADE, 0.8 * Math.max(0, up ? -d.y : d.y * 0.2) + 0.35 * bell(d.z - 0.1, 0.12) * (up ? Math.max(0, d.y) : 0)), BLUSH, 0.28 * Math.max(0, d.z)),
-  });
+export function* hush(c: Clay): Slow {
+  yield* egg(c, [-0.75, 0.27, 1.34], [0.71, 0.53, 0.34], chalk, { n: 18 });
   for (let i = 0; i < 4; i++) {
-    const k = i - 1.5,
-      long = [0.88, 1.06, 1.02, 0.78][s > 0 ? 3 - i : i],
-      fx = x + k * 0.4,
-      wide = k * 0.04;
-    const pts = up
-      ? [v3(fx * 1 - k * 0.04, y + 0.02, z + 0.42), v3(fx + wide, y + 0.08, z + 0.78), v3(fx + wide * 1.6, y + 0.26, z + 0.78 + long * 0.42), v3(fx + wide * 1.4, y + 0.54, z + 0.78 + long * 0.66)]
-      : [v3(fx - k * 0.04, y + 0.06, z + 0.4), v3(fx + wide, y + 0.13, z + 0.76), v3(fx + wide * 1.8, y + 0.04, z + 0.76 + long * 0.5), v3(fx + wide * 2, y - 0.2, z + 0.76 + long * 0.86)];
-    yield* strand(m, pts, (t) => 0.215 * (1 - 0.14 * t) * joints(t) * tip(t), flesh, { bits: 20, n: 12, out: () => v3(1, 0, 0), tint: red });
-    // A nail, on the side that is away from the palm.
-    if (!up) yield* egg(m, [pts[3].x, pts[3].y + 0.13, pts[3].z - 0.13], [0.1, 0.05, 0.13], { ...flesh, tint: 0xf4dcd0 }, { n: 10 });
+    const y = 0.72 - i * 0.23,
+      reach = [0.58, 0.81, 0.74, 0.52][i];
+    yield* strand(
+      c,
+      [v3(-0.78, y - 0.07, 1.49), v3(-0.27, y, 1.71 - i * 0.08), v3(0.25, y + 0.01, 1.66 - i * 0.09), v3(reach, y - 0.12, 1.32 - i * 0.08)],
+      (t) => (0.14 - 0.028 * t + 0.019 * bell(t - 0.49, 0.105) + 0.014 * bell(t - 0.73, 0.09)) * Math.sqrt(1 - t ** 13),
+      chalk,
+      { n: 8, bits: 14, out: () => v3(0, 1, 0) },
+    );
   }
-  yield* strand(m, [v3(x + s * 0.42, y - 0.02, z - 0.3), v3(x + s * 0.86, y + curl * 0.06, z + 0.02), v3(x + s * 1.18, y + curl * 0.12, z + 0.4), v3(x + s * 1.2, y + curl * 0.16, z + 0.72)], (t) => 0.25 * (1 - 0.18 * t) * joints(t) * tip(t), flesh, { bits: 20, n: 12, flat: 0.9, out: () => v3(0, 1, 0.01), tint: red });
+  yield* hoop(c, v3(-0.17, 0.25, 1.56), v3(1, 0, 0), 0.158, 0.043, { ...chalk, tint: 0xdca754 });
+  yield* strand(c, [v3(-0.88, -0.06, 1.41), v3(-0.42, -0.29, 1.17), v3(0.1, -0.16, 1.14)], (t) => 0.18 * (1 - t ** 5), chalk, { n: 8, out: () => v3(0, 0, 1) });
+}
+/** Finer roots combed back round the ears. The long weed beyond them rides the current. */
+export function* crown(c: Clay): Slow {
+  const hair = { tex: 'silk', solid: false, glow: 0.23 } as const,
+    lock = (a: number, t: number) => {
+      const e = 0.73 - 0.39 * bell(Math.abs(a) - 1.33, 0.42) - 1.53 * T.MathUtils.smoothstep(Math.abs(a), 1.49, 2.5),
+        d = e + t * (Math.PI / 2 - e),
+        point = face(a, d);
+      point.y -= 1.38;
+      point.multiplyScalar(0.99 + 0.15 * T.MathUtils.smoothstep(t, 0, 0.23) + 0.022 * Math.cos(19 * a + t * 5));
+      point.y += 1.38;
+      point.z -= 0.48 * t * t;
+      return point;
+    };
+  yield* sheet(c, 80, 15, hair, (u, v) => lock(tau * (u - 0.5), v), {
+    uv: [8, 1.3],
+    tint: (u, v) => mixed(0x214e53, 0x99bba9, 0.15 + 0.42 * Math.sin(u * tau * 24 + v * 3) ** 2 + 0.36 * (1 - v)),
+  });
+  for (let i = 0; i < 39; i++) {
+    const a = (i / 39 - 0.5) * tau;
+    yield* strand(
+      c,
+      [lock(a, 0), lock(a + 0.04, 0.19), lock(a, 0.37), lock(a - 0.07, 0.63), lock(a - 0.15, 0.86), v3(-0.39, 2.1, -0.82)],
+      (t) => (0.134 + 0.056 * Math.sin(i * 1.47)) * Math.sin(Math.PI * t) ** 0.58,
+      hair,
+      {
+        n: 6,
+        bits: 12,
+        flat: 0.56,
+        out: () => v3(Math.sin(a), 0.5, Math.cos(a)),
+        tint: (t) => mixed(0x3b6b67, 0xd6dabf, 0.33 + 0.35 * Math.sin(i * 4) + 0.26 * (1 - t)),
+        uv: [0.7, 2.7],
+      },
+    );
+  }
+  // Kept like the lamps under the glass roofs of the street.
+  const brass = { ...chalk, tint: 0xbd934b };
+  yield* hoop(c, v3(1.51, 1.04, 0.07), v3(1, 0, 0.36), 0.18, 0.045, brass);
+  for (const y of [0.31, 0.96]) yield* hoop(c, v3(1.56, y, 0.11), v3(0, 1, 0), 0.215, 0.049, brass);
+  for (let i = 0; i < 5; i++) {
+    const a = (i * tau) / 5;
+    yield* strand(
+      c,
+      [0.31, 0.65, 0.96].map((y) => v3(1.56 + Math.sin(a) * (y === 0.65 ? 0.32 : 0.21), y, 0.11 + Math.cos(a) * (y === 0.65 ? 0.32 : 0.21))),
+      0.022,
+      brass,
+      { n: 5, bits: 8, out: () => v3(0, 0, 1) },
+    );
+  }
+  yield* egg(c, [1.56, 0.23, 0.11], [0.105, 0.12, 0.105], brass, { n: 12 });
+}
+export function* glow(c: Clay): Slow {
+  yield* egg(c, [1.56, 0.65, 0.11], [0.307, 0.41, 0.299], { ...chalk, tint: 0xffe5a1, glow: 1.14 }, { n: 18 });
 }

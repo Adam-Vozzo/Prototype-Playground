@@ -928,7 +928,11 @@ export class Creature implements Entity {
     }
     this.lastVel.copy(this.vel);
     this.watchTrail(dt);
-    if (this.pos.y < this.game.area.floor) this.lost();
+    if (this.pos.y < this.bottom()) this.lost();
+  }
+  /** Below this there is nothing. The hero's room may lie well above the one it lives in, which is made while they are still next door. */
+  private bottom() {
+    return Math.min(this.game.area.floor, this.home ? this.home.min.y - 5 : Infinity);
   }
   private lost() {
     this.society.tally.falls++;
@@ -1348,7 +1352,7 @@ export class Creature implements Entity {
         this.up.lerp(r.ground, 1 - Math.exp(-dt * 8)).normalize();
       }
     }
-    if (this.pos.y < this.game.area.floor) this.gone = true;
+    if (this.pos.y < this.bottom()) this.gone = true;
     if (this.rot > 75) {
       this.sunk += dt * 0.25;
       if (this.sunk > this.height + 0.2) this.gone = true;

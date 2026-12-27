@@ -14,6 +14,7 @@ const forgive = (h: Hand) => (g: Game) => {
   g.sound.play('moment.truth', g.player.pos, { gain: 0.7 });
 };
 const refuse = (h: Hand) => (g: Game) => void (g.save.flags['refused.' + h] = 1);
+/** What was found for them can be brought up until that is settled one way or the other: a talk can be broken off at any question. */
 const settled = (m: Mind, h: Hand) => !!m.flag('forgiven.' + h);
 
 /* ------------------------------------------------------------------ Master Murrey */
@@ -47,7 +48,7 @@ const murreyAsk = (_m: Mind) =>
     ['You could have gone and looked.', [M('I could. It was forty steps.', 'nod', refuse('murrey')), M("You keep that. I'd sooner somebody did.")]],
   );
 const murreyAsks: Exchange[] = [
-  { id: 'note', ask: 'There was a note on your door.', when: (m) => m.n.page('tide') && !settled(m, 'murrey') && !m.flag('refused.murrey'), say: murreyNote },
+  { id: 'note', again: true, ask: 'There was a note on your door.', when: (m) => m.n.page('tide') && !settled(m, 'murrey') && !m.flag('refused.murrey'), say: murreyNote },
   { id: 'again', again: true, ask: 'I came back about the note.', when: (m) => !!m.flag('refused.murrey') && !settled(m, 'murrey'), say: (m) => [M("Forty steps. I've paced it since. Thirty-eight, if you're worried.", 'think'), murreyAsk(m)] },
   {
     id: 'colours',
@@ -112,7 +113,7 @@ const provostAsk = () =>
     ['It did wake everybody.', [P('It did. That is what is wrong with it, and it is also what it is for.', 'nod', refuse('provost')), P('Leave the letter. We will read it again when it is quiet.')]],
   );
 const provostAsks: Exchange[] = [
-  { id: 'letter', ask: 'I found a letter in one of your bells.', when: (m) => m.n.page('stopped') && !settled(m, 'provost') && !m.flag('refused.provost'), say: provostNote },
+  { id: 'letter', again: true, ask: 'I found a letter in one of your bells.', when: (m) => m.n.page('stopped') && !settled(m, 'provost') && !m.flag('refused.provost'), say: provostNote },
   { id: 'again', again: true, ask: 'About that letter.', when: (m) => !!m.flag('refused.provost') && !settled(m, 'provost'), say: () => [P('We have read it nine times. It says thank you, near the bottom. We had missed that.', 'think'), provostAsk()] },
   {
     id: 'toll',
@@ -141,37 +142,25 @@ const provostAsks: Exchange[] = [
 /* ------------------------------------------------------------------ the Treadler */
 export const N = speaker('The Treadler', 'low');
 const treadlerNote = (): ReturnType<Exchange['say']> => [
-  N('You went along the Low Road, did you, in the dry.', 'think'),
-  N("Don't tell me what's there, love, I know what's there, I heard it go in over the doorsteps one at a time and I couldn't turn round.", 'sad'),
-  ask(N('I never could turn round.'), [
-    'There was a flower show. You came first.',
-    [
-      N('They never held it.', 'think'),
-      ask(N('They never held it that year, not with me sat down.', 'shake'), [
-        'They held it. Then they left, by the wheel.',
-        [N('All of them?'), ask(N('All of them, with the little ones?', 'whisper'), ['Sixty-four. They left the lamps on for you.', [N("That'll be Cam, he never could put a lamp away.", 'laugh'), N('I thought those were just what you see when you hold your breath.'), treadlerAsk()]])],
-      ]),
-    ],
+  ask(N('My street, I let the river in on it, and I had my back to it, and I never knew who got out.', 'sad'), [
+    'All sixty-four. They came and sat with you first.',
+    [N('That was them? I felt hands going past, a lot of hands, and I thought it was fish.', 'whisper'), treadlerAsk()],
   ]),
 ];
 const treadlerAsk = () =>
   ask(
-    N('I felt a hand, you know, going past, a lot of hands, and I thought it was fish.', 'sad'),
-    ['One of the flowers is alive.', [N('Is it.', 'nod', forgive('treadler')), N("Well, I'd better not cry on that one.", 'laugh')]],
-    ['You did drown their street.', [N('I did, it was that or the lot of us, and I would do it again, and it was still their street.', 'nod', refuse('treadler'))]],
+    N('Twenty-nine times I won that flower show, and then I put a river on the beds.', 'sad'),
+    ['One is still growing. It is under a jam jar.', [N('Is it?', 'nod', forgive('treadler')), N("Then I'd better not cry on it, it can't stand the wet.", 'laugh')]],
+    ['You did. It was their street.', [N('It was, and it was that or everybody, and I would do it again, and it was still their street.', 'nod', refuse('treadler'))]],
   );
 const treadlerAsks: Exchange[] = [
-  { id: 'show', ask: 'I found your street.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
-  { id: 'again', again: true, ask: 'About the Low Road.', when: (m) => !!m.flag('refused.treadler') && !settled(m, 'treadler'), say: () => [N("I've been sat here thinking about jam jars.", 'think'), treadlerAsk()] },
-  { id: 'stay', ask: 'Why did you put your foot down?', say: () => [N('You sit on the bottom and you put a foot on each and you do not get up, and it cannot go, and that is all I know about looms.', 'low'), N("Forty years I'd made it go, and it took me one afternoon to stop it, and I'd brought sandwiches.")] },
-  { id: 'breath', ask: 'How long were you holding your breath?', say: (m) => [N('What day is it?', 'think'), ask(N('No, what day is it?'), ['Friday.', [N("Oh, that's not so bad.", 'laugh')]], [m.n.is('#row') ? "It's later than it was." : "It's a quarter to.", [N("It had only just gone dinner when I started, love, so it can hardly have been any time at all.", 'laugh')]])] },
-  {
-    id: 'foot',
-    ask: 'Would you like to put your foot up?',
-    say: (m) => [N("I'd like that more than anything there is, only I've nothing to put it on.", 'sad'), m.n.is('#treadler') && m.game.save.notions.cushion ? N("There was a cushion here somewhere, a red one, you have it, dear, it's full of pins.", 'offer') : N("There's a rock, but he's asleep.", 'point')],
-  },
-  { id: 'snell', ask: 'Did a tall gentleman come and sit with you?', when: (m) => m.n.said('snell', 'chapel'), say: () => [N("Somebody told me about rain, a very nice voice, ever so sad, I couldn't say thank you with my cheeks full.", 'nod'), N("You'll say thank you to him for me, whoever he was.")] },
-  { id: 'up', ask: 'Is your foot up?', when: (m) => settled(m, 'treadler'), say: () => [N("It's up, it's up, look at it, I'd forgotten it had a heel.", 'laugh')] },
+  { id: 'show', again: true, ask: 'I found your street.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
+  { id: 'again', again: true, ask: 'About your street.', when: (m) => !!m.flag('refused.treadler') && !settled(m, 'treadler'), say: () => [N('They got out, you said, all of them, and I keep coming back to the gardens.', 'think'), treadlerAsk()] },
+  { id: 'stay', ask: 'How did you stop the loom?', say: () => [N("It only goes if somebody treads, so I sat on the pedal, and forty years I'd made it go, and it took one afternoon to stop it, and I'd brought sandwiches.")] },
+  { id: 'breath', ask: 'How long have you been down here?', say: (m) => [ask(N('What day is it?', 'think'), ['Friday.', [N("Oh, that's not so bad.", 'laugh')]], [m.n.is('#row') ? "It's later than it was." : "It's a quarter to.", [N("It had only just gone dinner when I started, so it's no time at all.", 'laugh')]])] },
+  { id: 'tail', ask: 'You have a tail.', say: () => [N('Have I?'), N('So I have, look at that, and I thought my legs had gone to sleep.', 'laugh')] },
+  { id: 'snell', ask: 'Did a tall gentleman come and sit with you?', when: (m) => m.n.said('snell', 'chapel'), say: () => [N("Somebody told me about rain, in a very nice voice, and I couldn't say thank you with a hand over my mouth.", 'nod')] },
+  { id: 'up', ask: 'Where will you go now?', when: (m) => settled(m, 'treadler'), say: () => [N('Round again, I only ever went up and down, and it turns out there is a round.', 'laugh')] },
 ];
 
 /* ------------------------------------------------------------------ the Reader */
@@ -205,7 +194,7 @@ const readerAsk = () =>
     ['You read plenty of the others.', [R('Yes. I remember those better.', 'nod', refuse('reader')), R('Is it all right if I go on remembering them?')]],
   );
 const readerAsks: Exchange[] = [
-  { id: 'corners', ask: 'I found a room that is not in the index.', when: (m) => m.n.page('misfile') && !settled(m, 'reader') && !m.flag('refused.reader'), say: readerNote },
+  { id: 'corners', again: true, ask: 'I found a room that is not in the index.', when: (m) => m.n.page('misfile') && !settled(m, 'reader') && !m.flag('refused.reader'), say: readerNote },
   { id: 'again', again: true, ask: 'The room with the turned corners.', when: (m) => !!m.flag('refused.reader') && !settled(m, 'reader'), say: () => [R('I went and stood outside it. I counted the drawers through the door. Then I came back. Is that what people do?', 'think'), readerAsk()] },
   {
     id: 'own',
@@ -274,21 +263,21 @@ export const treadler: Part = {
   voice: hand(
     'treadler',
     N,
-    { id: 'after', when: (m) => m.n.is('#treadler'), say: () => [N("Oh, that's better, that's better, I've had that in since before you were born.", 'laugh'), N("Come round here where I can see you, you've got very small cold feet, has nobody told you.", 'point')] },
+    { id: 'after', when: (m) => m.n.is('#treadler'), say: () => [N("There you are, I let go of that pedal, and I've been swimming ever since."), N("I can't feel my legs, I've been sat on them all afternoon, they'll come back.", 'think')] },
     treadlerAsks,
-    ['I keep breathing in, love, and there it is again, there is always some more of it.', "Listen to the shuttle going, that's me did that, well, that's me stopped not doing it.", 'You could fit in my thimble, and you would want to bring a friend.'],
-    ['Say it up here, by the ear, you can sit on the shoulder.', 'Go on then, one thing at a time, I do everything one thing at a time.'],
+    ['I keep breathing in, and there is always some more of it.', "Listen to the shuttle going, that's me, I've stopped stopping it.", 'There are fish living in my hair, I only knew about two of them.'],
+    ['Say it by the ear.', 'Go on, one thing at a time.'],
     [
-      ['Goodbye, Nan.', 'Mind the step up, love, it is as big as you are.'],
-      ["I'll let you rest.", "You won't be letting me, I've started."],
+      ['Goodbye.', "Mind how you go, it's dry out there."],
+      ["I'll let you rest.", "I've rested."],
     ],
   ),
-  barks: { pass: ['Is that you by my foot?', "Don't get trodden on, love."], struck: ['Somebody tickling.'], trodden: ["That's it, climb up."] },
+  barks: { pass: ['Is that somebody down there?', 'You can breathe this, you know. Come in.'], struck: ['Was that a fish?'], trodden: ['Up you come.'] },
   card: (n) => ({
     title: 'The Treadler',
     sort: 'KEEPER OF THE PEDALS · ONE OF FOUR',
-    text: 'An old woman the size of a house, sitting. Fish have been in and out of the shawl for a long time and she has not liked to disturb them. Her face is round because the cheeks are full.',
-    facts: [n.is('#treadler') ? 'Breath: out, at last' : 'Breath: held', 'Feet: two, both cold', 'Flower show: first, twenty-nine times', n.flag('forgiven.treadler') ? 'Foot: up' : 'Foot: down'],
+    text: n.is('#treadler') ? 'A very old woman with a very long tail, swimming, in no hurry, round the last of the deep water.' : 'A very old woman with a very long tail, and a hand over her mouth. Fish have been living in her hair, and she has not liked to disturb them.',
+    facts: [n.is('#treadler') ? 'Breath: let go' : 'Breath: held, she thinks', n.said('treadler', 'tail') ? 'Tail: one. She has been told' : 'Legs: asleep, she says', 'Flower show: first, twenty-nine times', n.flag('forgiven.treadler') || n.flag('refused.treadler') ? 'Her street: all out' : 'Her street: she has not dared ask'],
   }),
 };
 export const reader: Part = {

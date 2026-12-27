@@ -1205,7 +1205,7 @@ async function cards() {
     await shoot(`${size}-got`);
     await js(() => { window.learned = 0; window.__loom.ui.stitch('catch').then(() => (window.learned = 1)); });
     await step(110);
-    ok(`${size}: a stitch says what it gives and its key`, /Catch Stitch.*live thread/.test(await words('.ul-got.is-in')) && (await see('.ul-got .ul-cap')), await words('.ul-got'));
+    ok(`${size}: a stitch says what it gives and its key`, /Catch Stitch.*your thread at a ring.*the Harness/.test(await words('.ul-got.is-in')) && (await see('.ul-got .ul-cap')), await words('.ul-got'));
     await shoot(`${size}-stitch`);
     await step(620);
     ok(`${size}: and is over when it has been read`, (await js(() => window.learned)) === 1 && !(await js(() => document.querySelector('.ul-got').classList.contains('is-in'))));

@@ -4,7 +4,7 @@ import type { Loom } from '../../game/game';
 import type { Entity, Game } from '../../game/types';
 import { chemistry } from '../../sim/elements';
 import { set } from '../../people/talk';
-import { canTie, now, type Now } from '../now';
+import { absent, canTie, now, type Corner, type Now } from '../now';
 import type { SceneBook } from '../scenes';
 import type { Stage } from '../director';
 import { S } from '../voices/snell';
@@ -14,13 +14,17 @@ import { face, guest, v } from './parts';
 
 /** Who isn't holding a corner, said as you would see it. */
 export function missing(n: Now): string[] {
-  const out: string[] = [];
-  if (!n.is('#farthing')) out.push('the Three are one short');
   // Somebody the hero has walked straight past is a corner with nobody on it, and no name to call.
-  if (!n.flag('pim.down')) out.push(n.met('pim') ? 'Pim is still up on a ledge' : 'there is somebody up on a ledge who has never been asked down');
-  if (!n.flag('sixth.home')) out.push(n.met('wray') ? 'Wray has gone back up for the sixth' : 'there is a woman with paddles, in all that white, who has never been told');
-  for (const [h, who] of [['murrey', 'Master Murrey is looking at his feet'], ['provost', 'the Provost is listening for something else'], ['treadler', "Nan won't look round"], ['reader', 'the Reader thinks it did it']] as const) if (!n.flag('forgiven.' + h)) out.push(who);
-  return out;
+  const said: Record<Corner, string> = {
+    farthing: 'The Three are one short.',
+    pim: n.met('pim') ? 'Pim is still up on a ledge.' : 'There is somebody up on a ledge who has never been asked down.',
+    sixth: n.met('wray') ? 'Wray has gone back up for the sixth.' : 'There is a woman with paddles, in all that white, who has never been told.',
+    murrey: 'Master Murrey is looking at his feet.',
+    provost: 'The Provost is listening for something else.',
+    treadler: "The Treadler won't look round.",
+    reader: 'The Reader thinks it did it.',
+  };
+  return absent(n).map((c) => set(said[c]));
 }
 const mind = (end: string) => (g: Game) => {
   g.save.flags['end.' + end] = 1;
@@ -62,7 +66,6 @@ export const ends: SceneBook = {
     bare: true,
     async run(s, b) {
       const n = now(b.game),
-        gone = missing(n),
         could = canTie(n);
       if (b.has('hook-cam')) await s.shot(b.at('hook-cam'), b.at('hook-view'), { over: 1.4, fov: 57 });
       const pick = await b.game.ui.choose(
@@ -72,13 +75,17 @@ export const ends: SceneBook = {
           { id: 'finish', label: 'Finish it', detail: 'Pick up the shears, and hand them to the person who knows how.' },
           could
             ? { id: 'tie', label: 'Tie it off', detail: 'Every edge at once, with somebody on each, and you with the knot.' }
-            : { id: 'none', label: 'Tie it off', detail: set(`There would have to be somebody on every edge. ${gone[0][0].toUpperCase() + gone[0].slice(1)}${gone.length > 1 ? `, and that is not the only corner with nobody on it` : ''}.`), disabled: true },
+            : { id: 'none', label: 'Tie it off', detail: 'There would have to be somebody on every edge.', lines: missing(n), disabled: true },
           ...(could ? [] : [{ id: 'back', label: 'Go back for them', detail: 'It has waited eleven generations. It can wait while you walk to Selvage.' }]),
           { id: 'stay', label: 'Stand here a bit longer', detail: 'Nobody will say anything.' },
         ],
         'There is one thread. You are holding it.',
       );
-      if (pick === 'back') s.finally(() => void s.game.go('world', 'selvage.town'));
+      if (pick === 'back') {
+        // They have asked. From here on the Thread of Fate knows of somebody besides itself (fate/back.ts).
+        b.game.save.flags['end.back'] = 1;
+        s.finally(() => void s.game.go('world', 'selvage.town'));
+      }
       else if (pick === 'hold' || pick === 'finish' || pick === 'tie') b.game.save.flags['end.pick'] = ['hold', 'finish', 'tie'].indexOf(pick) + 1;
     },
   },
