@@ -8,7 +8,7 @@ import { Vector3 } from 'three';
 import { flat, silhouettes } from './air';
 import { runCloth } from './cloth';
 import { blend, festoon } from './dress';
-import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { c, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 import { laced } from '../../../player/holds';
 
 const DEG = Math.PI / 180,
@@ -182,7 +182,9 @@ function road(m: Mason, r: ShapeKit) {
           drop = 2.4 + rnd() * 2.6,
           p = (da: number, h: number, dq = 0): P => at(a + way * da, s.at[1] + h, q + dq);
         c.tube(m, c.spline([p(-1.5, 0), p(1.4, 0.1), p(3.2, -0.5 - rnd()), p(3.8 + rnd(), -drop * 0.6, (i - 1) * 0.3), p(3.6 + rnd(), -drop, (i - 1) * 0.5)], 5), (t) => 0.68 * (1 - t) ** 0.7 + 0.05, { tex: 'roving', tint: c.shade(ROPE, 0.9 + i * 0.06), solid: false, cell: 99, glow: 0.1 }, { n: 5 });
-        m.card(...p(2.8 + rnd(), -drop * 1.15), 1.5, drop * 0.95, a * DEG + i, { tex: 'threads', tint: c.shade(ROPE, 1.1), cell: 99 });
+        // The yarns it was laid from, apart again at the tip.
+        const w = rnd();
+        for (let j = 0; j < 4; j++) c.tube(m, [p(3.5 + j * 0.12, -drop * 0.72, (i - 1) * 0.4 + (j - 1.5) * 0.05), p(3.5 + j * 0.2 + w * 0.3, -drop, (i - 1) * 0.5 + (j - 1.5) * 0.2), p(3.3 + j * 0.3 + w * 0.4, -drop * (1.25 + ((w * 7 + j * 0.37) % 1) * 0.3), (i - 1) * 0.5 + (j - 1.5) * 0.34)], (t) => 0.09 - 0.05 * t, { tex: 'roving', tint: c.shade(ROPE, 1.02 + j * 0.05), solid: false, cell: 99, glow: 0.1 }, { n: 4 });
       }
     };
   // Down on the floor first: up over the edge of the hole, once round and most of another, and then it leaves the ground.
@@ -701,9 +703,54 @@ function mouths(m: Mason, r: ShapeKit) {
 }
 
 /** The red cloth: it hangs from the top door to the last bend of the road, in two folds a hand can go up between. The one loud thing. */
+/**
+ * Cloth as a mill sends it out: wound on a board, tied round with tape, and stood on end in a shoe. Pulled in where the tapes are, slack between them; the last turn
+ * hangs open down one side, and at the foot the turns have slipped past each other. x along the wall, `deep` out from it; as wide as a wall that one kicks off from.
+ */
+function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: number) {
+  const c0 = c.chance(m, x, y0, deep, 9),
+    side = x < -1.4 ? 1 : -1,
+    out = (w: number, z: number, y: number): P[] => [[-w, 0], [-w, z], [-w * 0.82, z + 0.2], [-w * 0.4, z + 0.33], [w * 0.4, z + 0.33], [w * 0.82, z + 0.2], [w, z], [w, 0]].map(([a, b]) => [x + a, y, b]),
+    wrap = (y: number, h: number, w0: number, z0: number, w1: number, z1: number, coat: Coat) => {
+      const [a, b] = [out(w0, z0, y), out(w1, z1, y + h)];
+      for (let i = 1; i < a.length; i++) m.quad(a[i - 1], a[i], b[i], b[i - 1], { ...coat, tint: c.shade(coat.tint ?? 0xffffff, [0, 0.98, 1.02, 1.07, 1.1, 1.05, 0.99, 0.95][i]) });
+    },
+    cloth = (k0: number): Coat => ({ tex: 'corduroy', tint: c.shade(tint, k0), solid: false, cell: 2.5, glow: 0.05 }),
+    tape: Coat = { tex: 'roving', tint: 0xc4a88c, solid: false, cell: 1.2 };
+  m.clip(x, y0, deep / 2 + 0.1, 0.9, y1 - y0, deep + 0.2, 'cloth');
+  // The board, its shoe, and three turns that have slipped.
+  m.box(x, y0, deep / 2, 0.26, y1 - y0 + 0.3, deep - 0.5, { ...timber, solid: false, tint: 0xb08a68 });
+  m.box(x, y0, deep / 2 + 0.1, 1.04, 0.26, deep + 0.5, { ...timber, solid: false, tint: 0x6e5248 }, 'b');
+  for (const [i, w] of [0.24, 0.33, 0.4].entries()) wrap(y0 + 0.26 + i * 0.13, 0.5, w, deep - 0.45 + i * 0.16, w, deep - 0.45 + i * 0.16, cloth(0.5 + i * 0.1));
+  const ties = [y0 + 0.66];
+  while (y1 - ties.at(-1)! > 6.4) ties.push(ties.at(-1)! + 3.6 + c0() * 1.9);
+  ties.push(y1);
+  for (let i = 1; i < ties.length; i++) {
+    const [a, b] = [ties[i - 1], ties[i]],
+      k0 = 0.8 + 0.22 * ((a - y0) / (y1 - y0)),
+      n = 4,
+      fat = (t: number) => 0.4 + 0.05 * Math.sin(Math.PI * t) ** 0.5,
+      z = (t: number) => deep - 0.08 + 0.1 * Math.sin(Math.PI * t) ** 0.5;
+    for (let j = 0; j < n; j++) wrap(a + ((b - a) * j) / n, (b - a) / n, fat(j / n), z(j / n), fat((j + 1) / n), z((j + 1) / n), cloth(k0 * (j === 0 || j === n - 1 ? 0.93 : 1)));
+    if (i < ties.length - 1) {
+      wrap(b - 0.17, 0.34, 0.435, deep - 0.03, 0.435, deep - 0.03, tape);
+      const kn = deep + 0.36;
+      c.tube(m, [[x - 0.05, b, kn], [x + 0.12, b - 0.3, kn + 0.05], [x + 0.07 + c0() * 0.1, b - 0.75 - c0() * 0.4, kn]], 0.045, c.deco(tape), { n: 4 });
+    }
+    // The end of the last turn: an edge from tape to tape, a hand's breadth further out where it is slack.
+    const e = (t: number, w: number): P => [x + side * (fat(t) + 0.02 + 0.1 * Math.sin(Math.PI * t)), a + (b - a) * t, deep * 0.62 - w];
+    for (let j = 0; j < n; j++) {
+      const [p, q] = [j / n, (j + 1) / n],
+        ring: [P, P, P, P] = [e(p, 0), [x + side * 0.4, a + (b - a) * p, deep * 0.62 - 0.7], [x + side * 0.4, a + (b - a) * q, deep * 0.62 - 0.7], e(q, 0)];
+      m.quad(...ring, { ...cloth(k0 * 1.12), tex: 'roving', double: true });
+    }
+  }
+}
+
 function red(m: Mason, r: ShapeKit) {
-  fold(m, r, 'e', -1.4, 42, 74, { deep: 3, tall: 1, tint: RED, tex: 'roving', stitch: false });
   onWall(r, m, 'e', () => {
+    // Two whole bolts of it, stood on end against the wall when there was still somebody to order it, and never cut.
+    for (const [s, y1] of [[-1, 74], [1, 76.6]]) bolt(m, -1.4 + s * 1.95, 42, y1, 3, RED);
     const dye = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(RED, k0), solid: false, cell: 5, glow: 0.12 });
     m.quad([-3.2, 74, 0.95], [0.4, 74, 0.95], [0.4, 76.9, 0.95], [-3.2, 76.9, 0.95], { ...dye(0.8), glow: 0.34 });
     // Between the two it hangs from a sleeper as high as the top landing. After `#caught` a stitch has run in it, from the drift at its foot to there.
