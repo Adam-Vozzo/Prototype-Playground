@@ -133,7 +133,8 @@ const thrums: RegionPlan = {
   doors: [
     { id: 'th-1', a: 'heap', b: 'combings', kind: 'arch' },
     { id: 'th-2', a: 'combings', b: 'stair', kind: 'arch' },
-    { id: 'th-3', a: 'stair', b: 'knot', kind: 'shutter' },
+    // Torn by the rope that goes through it, which lies in its lower left corner.
+    { id: 'th-3', a: 'stair', b: 'knot', kind: 'shutter', wide: 3.6, high: 4, outline: [[-1, 0], [-1, 0.34], [-0.93, 0.52], [-0.62, 0.6], [-0.5, 0.82], [-0.2, 0.97], [0.12, 1], [0.42, 0.9], [0.66, 0.7], [0.72, 0.42], [0.86, 0.2], [0.8, 0]], sight: [17, 45] },
     { id: 'th-4', a: 'knot', b: 'slipway', kind: 'seal', needs: '#snarl+running', back: '', looks: 'The doorway the Snarl was tied across, and past it a gap.' },
     { id: 'th-5', a: 'slipway', b: 'tollroad', kind: 'shutter', needs: 'running', back: '', looks: 'A wall of packed lint, breathing slightly.' },
     { id: 'th-gate', a: 'tollroad', b: 'selvage.town', kind: 'shutter', looks: 'The toll arch.' },

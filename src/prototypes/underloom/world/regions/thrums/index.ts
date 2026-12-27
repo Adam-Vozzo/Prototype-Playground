@@ -10,7 +10,7 @@ import { Glows } from '../../../look/glow';
 import { cup } from './pot';
 import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
-import { CLOCK, NET, sagged } from './well';
+import { CLOCK, netted } from './well';
 import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
 
@@ -71,22 +71,23 @@ const lives: Lives = {
     lay(r, { 'th-page-stair': 'page' });
     daylit(r, [12, 20, 2], 0xffe6b8, 44, 1.5);
     // Whoever has just come up on to it is turned to the window, if they let themselves be.
-    outlook(r, [-10.2, 8.5, -10.2], [13.4, 14, 6], 3.6);
+    outlook(r, [7, 8.5, -8.4], [13.4, 4, 5], 3.6);
     await r.breath();
     // What is left of its glass: enough to keep one in, too clean to throw a shadow.
-    const pane = r.m.part(() => r.m.box(0, 0, 0, 0.2, 33, 21, { tex: 'plain', solid: 'stone', cell: 99 }), true);
-    r.m.place(pane, 13.9, 3.2, 1.6);
+    const pane = r.m.part(() => r.m.box(0, 0, 0, 0.2, 33, 19, { tex: 'plain', solid: 'stone', cell: 99 }), true);
+    r.m.place(pane, 13.9, 3.2, 1.2);
     // And what bears whoever falls into the net.
     const caught = r.m.part(() => {
-      for (const u of [-0.67, 0, 0.67]) for (const v of [-0.67, 0, 0.67]) r.m.box((u * NET.w) / 2, sagged(u * 0.9, v * 0.9) - 0.2, (v * NET.d) / 2, NET.w / 3 + 0.02, 0.2, NET.d / 3 + 0.02, { tex: 'plain', solid: 'cloth', cell: 99 });
+      const at = (i: number, j: number) => netted(i / 3 - 1, j / 3 - 1);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) r.m.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j), { tex: 'plain', solid: 'cloth', cell: 99 });
     }, true);
-    r.m.place(caught, 0, 0, NET.z);
+    r.m.place(caught, 0, 0, 0);
     for (const q of [pane, caught]) q.node.visible = false;
     await r.breath();
     pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
-    r.read('th-stair', r.p(-10.2, 0.9, 7.2), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
+    r.read('th-stair', r.p(10.2, 0.9, 5), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
     await farthing(r);
     await life(r);
   },

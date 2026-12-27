@@ -7,6 +7,8 @@
 import { Vector3 } from 'three';
 import { flat, silhouettes, type Side } from './air';
 import { blend } from './dress';
+import { rim } from '../../hollow';
+import { towed } from './well';
 import { c, k, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const TAU = Math.PI * 2;
@@ -386,12 +388,14 @@ export function coiled(m: Mason, r: ShapeKit) {
   const wood: Coat = { ...timber, tint: 0xb08672, cell: 1.6 };
   shelf(m, r, 'w', -out[2] + 0.6, out[1], 6.6, 3.8, { coat: wood, felt: false });
   shelf(m, r, 's', 9.4, 6.4, 6, 3.2, { coat: wood, felt: false });
-  for (const d of ['th-3', 'th-4'])
-    onWall(r, m, d === 'th-3' ? 's' : 'w', () => {
-      const [x, y] = d === 'th-3' ? [-r.doors[d].at[0], 0] : [-out[2], out[1]];
-      for (const s of [-1, 1]) m.box(x + s * 1.62, y, 0.2, 0.62, 3.2, 0.5, { ...wood, solid: false }, 'nb');
-      m.box(x, y + 3.1, 0.24, 4.4, 0.62, 0.62, { ...wood, solid: false }, 'n');
-    });
+  onWall(r, m, 'w', () => {
+    const [x, y] = [-out[2], out[1]];
+    for (const s of [-1, 1]) m.box(x + s * 1.62, y, 0.2, 0.62, 3.2, 0.5, { ...wood, solid: false }, 'nb');
+    m.box(x, y + 3.1, 0.24, 4.4, 0.62, 0.62, { ...wood, solid: false }, 'n');
+  });
+  // The way in is a hole, and what tore it is still in it.
+  rim(m, r, 'th-3', { ...gloom, cell: 1.4 });
+  towed(m, r);
   // The pennant: out of the door above, over the edge of the shelf and down, in a breath of air.
   const flag: P[] = [[-20.9, 18.06, 18.1], [-18.6, 18.06, 18.2], [-17.45, 18.05, 18.3], [-17.36, 17.7, 18.3], ...Array.from({ length: 11 }, (_, i): P => [-17.34 + Math.sin(i * 0.75) * 0.16 + i * 0.02, 16.9 - i * 0.82, 18.3 + Math.sin(i * 0.5) * 0.1])],
     W = 1.7,
