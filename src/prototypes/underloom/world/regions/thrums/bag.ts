@@ -254,8 +254,9 @@ function rags(m: Mason) {
   for (let gz = -9.6; gz <= 9.7; gz += 1.55) for (let gx = -9.6; gx <= 9.7; gx += 1.55) all.push([gx + (rnd() - 0.5) * 1.5, gz + (rnd() - 0.5) * 1.3, 2.2 + rnd() * 1.9, 1.7 + rnd() * 1.3, rnd() * TAU, c.shade(c.pick(rnd, RAGS), 0.66 + rnd() * 0.24), 0.01 + (all.length % 11) * 0.0125]);
   for (const rag of [...all, ...LAID]) {
     const [x, z, w, h, turn, tint, up] = rag;
-    const [wob, du, dv] = [rnd() * 9, rnd(), rnd()];
-    if (Math.hypot(x, z) > 10 - w / 2 || (!LAID.includes(rag) && LAID.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.7))) continue;
+    const [wob, du, dv] = [rnd() * 9, rnd(), rnd()],
+      flat = LAID.includes(rag);
+    if (Math.hypot(x, z) > 10 - w / 2 || (!flat && LAID.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.7))) continue;
     // Laid out by the length of the cloth and not of the floor under it, or it would be stretched on every slope.
     const walk = (a: number, b: number): [number, number] => {
       let [px, pz] = [x, z];
@@ -281,7 +282,8 @@ function rags(m: Mason) {
           in_ = Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 3.2),
           // Folded where the one under it is, so that no two of them come through each other.
           fold = Math.sin(px * 1.9 + pz * 0.7 + Math.sin(pz * 1.5) * 1.4) + 0.6 * Math.sin(pz * 2.3 - px * 0.8);
-        return [px, laid(px, pz) + up + 0.05 + fold * 0.024 + in_ * 0.025, pz];
+        // Where one lies and gets up again they lie flat: what stands there stands on them, and not up to its knees in them.
+        return [px, laid(px, pz) + up + (flat ? 0.014 + (fold + in_) * 0.01 : 0.05 + fold * 0.024 + in_ * 0.025), pz];
       }),
     );
     // Over the lip of something it would be torn to ribbons: there the heap is bare.

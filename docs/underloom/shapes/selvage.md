@@ -48,5 +48,5 @@ Stand at (−37, 20, −73) on the **big button**, yaw −2.30 and pitch 0.19 ra
 | re-7 | reed.shed → berth | Kept door | 2.6 × 3 | 6 / 5 | Through once opened. A strip of track meets the timetable. The latch lifts from the Shed. |
 | ha-moor | mooring → harness.moorhead | Loom shed | 4 × 5 | 6 / 8 | Through. The heddle’s taut strands continue into the works. Catch or Ladder up, free back. |
 | kr-fall | crown.weathercock → town | Eaves | 4 × 4 | 4 / 9 | Through. The roof serves as a landing mark from the Weathercock. One way by Bell. |
-| cr-behind | mooring → creel.run | Worn floor | 4 × 4 | 5 / 6 | Through. Look through the buttonhole for saffron. Drop by Bell or a skilled Running jump. |
+| cr-behind | mooring → creel.run | Window in the slates | 4 × 4 | 5 / 6 | Through. Look through the glass for saffron, then open it by its handle, from above only. Drop by Bell or a skilled Running jump. |
 | cr-hoist | creel.hoist → town | Landing | 8 × 12 | 6 / 10 | Through. Existing survey only. The goods approach passes the lace gate, released from Hoist. Leave the gateway and quay to their separate rebuild. |

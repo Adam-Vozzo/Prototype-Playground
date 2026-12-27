@@ -7,11 +7,15 @@ const d = await drive({ draw: !!window.snapshot, god: false, stitches: 'running 
   { p, w } = d,
   want = (ok, what) => void (ok || d.fail(what)),
   snap = async (name) => void (await window.snapshot?.(name)),
-  row = (label) => [...document.querySelectorAll('.ul-menu .ul-item')].find((b) => b.textContent.startsWith(label)),
+  row = (label) => [...document.querySelectorAll('.ul-menu.is-in .ul-item')].find((b) => b.textContent.startsWith(label)),
   done = [];
 const open = async () => {
-  await d.tap('menu');
-  await d.wait(0.3);
+  // Fades run on the wall clock and this check may run faster: the menu stays shut until the last one is over.
+  for (let k = 0; k < 12 && !row('Resume'); k++) {
+    await d.tap('menu');
+    await d.wait(0.3);
+    if (!row('Resume')) await new Promise((r) => setTimeout(r, 250));
+  }
   want(row('Resume'), 'the menu did not open');
 };
 Object.assign(g.save, { bedRoom: '', spawn: 'start' });
@@ -36,6 +40,13 @@ async function home(what, then) {
     await new Promise((r) => setTimeout(r, 20));
   }
   await d.wait(1.5);
+  const since = performance.now();
+  while (g.input.blocked && performance.now() - since < 4000) {
+    await d.frame();
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  want(!g.input.blocked, `${what}: the controls were not given back within 4 s`);
+  await d.wait(0.4);
   await snap(`${what}-bed`);
   want(w.here.id === 'thrums.stair' && p.pos.distanceTo(w.here.area.spawns.stair.pos) < 1.6, `${what}: woke in ${w.here.id} at ${p.pos.toArray()}`);
   want(p.grounded && p.move === 'ground' && !p.frozen, `${what}: cannot move (${p.move})`);

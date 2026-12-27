@@ -1,6 +1,6 @@
 /** The Narthex. Some of these boots have been waiting three generations. */
 import type { Shapes } from '../../types';
-import { after, base, beam, bindMat, boards, boots, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { after, base, beam, bindMat, boards, boots, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Coat, type Kit, type Mason, type P } from './office';
 
 const Y = 22, top = 27.4;
 const ash = { ...boards, tint: 0xc0b7c1, glow: 0.22 };
@@ -67,7 +67,7 @@ function muffler(m: Mason, r: Kit, id: string) {
       };
       for (let i = 0; i < 16; i++) for (let j = 0; j < 7; j++) {
         const a = i / 16, b = (i + 1) / 16, lo = j / 7, hi = (j + 1) / 7;
-        m.quad(hem(a, lo), hem(b, lo), hem(b, hi), hem(a, hi), deco({ tex: 'greyfelt', tint: shade(colour, i % 4 < 2 ? 1.14 : 0.84), glow: 0.36, double: true }));
+        m.quad(hem(a, lo), hem(b, lo), hem(b, hi), hem(a, hi), { ...deco({ tex: 'greyfelt', tint: shade(colour, i % 4 < 2 ? 1.14 : 0.84), glow: 0.36, double: true }), solid: 'cloth' });
       }
       tube(m, Array.from({ length: 8 }, (_, i) => hem(0, i / 7)), 0.035, gold, { n: 4, caps: false });
       const tie: P = [s * (w + 1.1), rod * 0.35, 0.81];
@@ -177,7 +177,7 @@ export const narthex: Shapes['narthex'] = (m, r) => {
     m.at(x, 0, z, a, () => {
       for (let i = 0; i < (after(r) ? 1 : 6); i++) {
         const phi = i * 2.4, radius = i < 4 ? 0.61 : 0.24;
-        boots(m, radius * Math.cos(phi), i < 4 ? 0 : 0.28, radius * Math.sin(phi), phi, 1.59 + i * 0.16, i % 2 ? 0xa67872 : 0x695874, 1);
+        boots(m, radius * Math.cos(phi), i < 4 ? 0 : 0.28, radius * Math.sin(phi), phi, 1.59 + i * 0.16, i % 2 ? 0xa67872 : 0x695874, 1, 'cloth');
       }
       const cord = Array.from({ length: 25 }, (_, i): P => {
         const t = i / 24;
@@ -190,9 +190,10 @@ export const narthex: Shapes['narthex'] = (m, r) => {
   // against it, the other has fallen open. Leave the tops hollow.
   for (const [x, z, a, slant, tint] of [[11.4, -2.92, -0.5, 0.29, 0x965374], [12.38, -2.79, 0.77, -0.3, 0xb07551]]) {
     m.at(x, 2.02, z, a, () => {
-      const hide = deco({ tex: 'greyfelt', tint, glow: 0.44 });
-      const trim = deco({ tint: 0xffd6a0, glow: 0.45 });
-      const sole = deco({ tint: 0x362337 });
+      // As big as a chair, and gone round like one.
+      const hide: Coat = { ...deco({ tex: 'greyfelt', tint, glow: 0.44 }), solid: 'cloth' };
+      const trim: Coat = { ...deco({ tint: 0xffd6a0, glow: 0.45 }), solid: 'cloth' };
+      const sole: Coat = { ...deco({ tint: 0x362337 }), solid: 'cloth' };
       const foot = (y: number, width: number, coat: typeof hide) =>
         m.bar([0, y, coat === sole ? -0.32 : -0.29], [0, y, coat === sole ? 0.86 : 0.82], width, coat, 8, width * 1.07);
       foot(0.23, 0.24, sole);
