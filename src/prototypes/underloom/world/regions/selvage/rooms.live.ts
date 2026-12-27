@@ -5,7 +5,8 @@ import type { Entity } from '../../../game/types';
 import * as T from 'three';
 import { deco } from './kit';
 import { iron } from './bits';
-import { DECKS } from './mooring';
+import { DECKS, WINDOW } from './mooring';
+import { rib, steel } from './landing';
 import { knocked, port, queue } from './habits';
 import { shuttle } from './shuttle';
 import { furled, shutForWind } from './woollift';
@@ -65,6 +66,55 @@ export const mooring: Live = (r) => {
   for (const q of r.marks('ring')) r.prop('ring', q.at);
   r.read('se-lintel', [3, 4, 4.7], { title: 'The Still Heddle', sort: 'ONE OF 1,296', text: 'The rest go up and down. This one was let go of, the day it all stopped, by a hand that didn’t want to. So it is the one they tied a town to.' }, 1.4);
   r.read('se-view', r.mark('bench').at, { title: 'A Bench', sort: `${DECKS[4] + 270} M UP`, text: 'Somebody carried it here a plank at a time. From it one can see that the weather is quite small, and only over us.' }, 1.1);
+
+  // The window opens from up here, and only by hand: it is forty metres down. Once it is open it stays so.
+  const { x: wx, z: wz, rim, y: sill } = WINDOW,
+    [sx, sz] = [wx - rim + 0.06, wz - rim + 0.06],
+    at = r.mark('hole').at.clone().sub(r.p(0, 0, 0)),
+    sash = r.m.part(() => {
+      const wood = { ...rib, cell: 9 };
+      for (const s of [-1, 1]) r.m.box(sx, -0.05, s * (sz - 0.07), sx * 2, 0.13, 0.14, wood);
+      for (const x of [0.07, sx * 2 - 0.07]) r.m.box(x, -0.05, 0, 0.14, 0.13, sz * 2 - 0.28, wood, 'ns');
+      for (const k of [1, 2]) {
+        r.m.box((sx * 2 * k) / 3, -0.03, 0, 0.07, 0.09, sz * 2 - 0.28, wood, 'ns');
+        r.m.box(sx, -0.028, sz * ((k * 2) / 3 - 1), sx * 2 - 0.28, 0.086, 0.07, wood, 'ew');
+      }
+      // Nine panes. One has been mended with what there was, and is the only one that hides anything.
+      for (let i = 0; i < 9; i++) r.m.box(sx * 2 * (((i % 3) + 0.5) / 3), 0, sz * ((Math.floor(i / 3) * 2 + 1) / 3 - 1), (sx * 2) / 3 - 0.06, 0.03, (sz * 2) / 3 - 0.06, i === 6 ? { tint: 0xc08c48, glow: 0.12, solid: 'glass', cell: 99 } : { tex: 'clearglass', uv: 1.1, tint: 0xfff0d8, solid: 'glass', cell: 99, double: true });
+      r.m.bar([sx * 2 - 0.09, 0.2, -0.24], [sx * 2 - 0.09, 0.2, 0.24], 0.035, deco({ ...steel, tint: 0xd8b060 }), 6);
+      for (const s of [-1, 1]) r.m.bar([sx * 2 - 0.09, 0.06, s * 0.2], [sx * 2 - 0.09, 0.2, s * 0.2], 0.03, deco({ ...steel, tint: 0xd8b060 }), 5);
+    }, true);
+  let wide = r.get('window') ? 1 : 0;
+  const turn = () => {
+    const e = wide * wide * (3 - 2 * wide);
+    r.m.place(sash, at.x - sx, sill, at.z);
+    sash.node.rotation.z = e * 2.0;
+  };
+  turn();
+  r.add<Entity>({
+    ...thing('window', new T.Object3D(), ['interact'], r.p(at.x + sx, sill, at.z)),
+    radius: 0.3,
+    height: 1,
+    interact: {
+      label: 'Open the window',
+      radius: 2.6,
+      // Not while somebody stands on it.
+      ready: () => !wide && !(Math.abs(game.player.pos.x - r.p(at.x, 0, 0).x) < wx && Math.abs(game.player.pos.z - r.p(0, 0, at.z).z) < wz),
+      use() {
+        wide = 0.001;
+        r.set('window');
+        game.sound.play('door.latch', r.p(at.x, sill, at.z));
+        game.shake(0.08);
+        game.fx.burst('lint', r.p(at.x, -0.6, at.z), { count: 16, color: 0xffe8c0, speed: 3 });
+      },
+    },
+    update() {},
+  } as unknown as Entity);
+  r.every((dt) => {
+    if (wide <= 0 || wide >= 1) return;
+    wide = Math.min(1, wide + dt / 1.5);
+    turn();
+  });
 
   // Something saffron comes climbing up under the window, the first time anybody looks into it, finds it shut, and goes off along the roof. It was not going to wait.
   const hole = r.mark('hole').at,

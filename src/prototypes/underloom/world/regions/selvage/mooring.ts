@@ -1,18 +1,18 @@
 /**
  * Up the still heddle: two iron staves with a space between, 88 m, and the harbour somebody built round it. Net-menders and lamplighters did, to tie a town to the one thing that had
  * stopped moving, and they had one idea and used it seven times: a round landing on ribs from an iron collar (landing.ts). The big one at the foot lies half on the Creel's roof and has
- * a tongue to the town's gate; five more go up, each with its lantern under it; the last has a tongue to the Harness. In the head of the heddle burns the harbour light.
+ * a gangway to the town's gate; five more go up, each with its lantern under it; the last has a gangway to the Harness. In the head of the heddle burns the harbour light.
  * Between the staves for whoever climbs walls. By the rings outside for whoever throws a line: what is pink is an arm with a ring on it, and nothing else is.
  * Every landing shuts one half of the space, so nobody falls further than the last one. Who misses a ring comes down on the big one.
  */
 import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { numerals } from '../../kits/bearers';
-import { beam, deco, lamp, laced, ring, tube, turned, type P } from './kit';
+import { beam, deco, lamp, laced, ring, shade, tube, turned, type P } from './kit';
 import { stageEdge, townGate } from './moorgate';
 import { landed, painted } from './paint';
 import { boards as plank, green, iron as grey, washing } from './bits';
-import { STAVE, bent, boards, floor, landing, perch, rib, sling, steel } from './landing';
+import { STAVE, bent, boards, bollard, coil, collar, cope, floor, gangway, landing, lantern, nose, perch, rib, sling, steel, toward } from './landing';
 
 export { STAVE };
 /** Heights of the decks. */
@@ -28,7 +28,7 @@ const iron = { ...grey, tex: 'reediron', tint: 0xc4ced6 },
 /** Where the staves end, and the light stands on them. */
 const HEAD = 92.4;
 /** The big one's half width, and the others'. */
-const BIG = 12,
+const BIG = 11.3,
   R = 6.3;
 
 export const mooring: Shape = (m, r) => {
@@ -49,16 +49,17 @@ export const mooring: Shape = (m, r) => {
     if (i) {
       const top = i === DECKS.length - 1,
         q = r.doors['ha-moor'].at,
-        to: [number, number, number] = [q[0], q[2] - 0.05, 1.7],
-        edge = landing(m, { y, r: R, ...(top ? { to } : {}) });
-      if (top) sling(m, y, to, edge, 3.5, HEAD - 0.4, { lines: 4, own: true });
+        to: [number, number, number] = [q[0], q[2] - 0.05, 1.6],
+        [lx, lz] = nose(R, 0, 0.12);
+      landing(m, { y, r: R, ...(top ? { mouths: [[toward(to[0], to[1]), 2.1]] } : {}) });
+      if (top) sling(m, y, to, gangway(m, y, R, 2.1, to), 3.5, HEAD - 0.4, { own: true });
       m.box(X, y - 0.2, Z - (h * deep) / 4, gap * 2, 0.2, deep / 2, floor);
       m.box(X, y - 0.5, Z - h * 0.14, gap * 2 - 0.02, 0.47, 0.26, rib);
       // Which one it is, as on a stair.
       for (const s of [-1, 1]) numerals(m, X + s * (out + 0.02), y + 1.5, Z + (s > 0 ? -1.1 : 1.6), (s * Math.PI) / 2, i, 2.3, 0x4a6478);
       landed(m, i, y, X, Z + h * 1.8, gap);
-      // Its lantern, under the edge on the side one comes up: five of them in a row, from below.
-      lamp(m, r, X + 4.3, y - 0.5, Z + 4.3, { drop: 1.7, size: 2.3, reach: 14, power: 2 });
+      // Its lantern, on the end of a rib, on the side one comes in from: five of them in a row, from below.
+      lantern(m, r, lx, y - 0.46, lz);
     }
     // The way on: laced on both walls as far up as the next deck.
     const next = DECKS[i + 1];
@@ -89,7 +90,7 @@ export const mooring: Shape = (m, r) => {
       for (const [u, k] of [[knee - 0.12, 0.17], [knee + 0.14, 0.17], [tip - 0.04, 0.13]] as const) m.bar([u - 0.05, up(u), z], [u + 0.05, up(u), z], k, { ...iron, solid: false, cell: 9 }, 8);
       m.box(knee, up(knee) - 0.27, z, 0.34, 0.2, 0.05, { ...iron, solid: false, cell: 9 });
       // A rag hung over the end of it, with two tails (the third one's by the stave and short, for there one comes in under the arm): that is how one knows it from below, and which way the wind is.
-      const [u0, u1, long] = way ? [tip - 0.92, tip - 0.14, 1] : [root + 0.72, root + 1.4, 0.5],
+      const [u0, u1, long] = way ? [tip - 1.24, tip - 0.14, 1.55] : [root + 0.72, root + 1.5, 0.6],
         mid = (u0 + u1) / 2,
         rag: Coat = { tex: 'cloth', tint: pink, glow: 0.45, double: true, sway: true, solid: false, cell: 9 },
         lap = (u: number, down: number): P => [u, up(u) - 0.09 - down * long, z + 0.02];
@@ -173,24 +174,53 @@ function shoe(m: Mason, x: number, y: number, z: number, r: number, lean: number
   for (const u of [-1, 1]) for (const v of [-1, 1]) m.box(x + 0.105, y + v * (h / 2 - 0.07) - 0.035, z + u * (w / 2 - 0.07), 0.05, 0.07, 0.07, { ...c, tint: 0xb4bec4 }, 'wtb');
 }
 
+/** The window in the Creel's roof: how far its frame goes each way, and where its sash is hinged, for that is something that moves (rooms.live.ts). */
+export const WINDOW = { x: 1.72, z: 1.92, rim: 0.22, y: 0.3 };
+
 /** The foot: the big landing, the Creel's roof that half of it lies on, and in the roof a window. */
 function foot(m: Mason, r: Parameters<Shape>[1]) {
   const { x: X, z: Z, gap, thick, deep } = STAVE,
     q = r.doors['se-mooring'].at,
     [hx, , hz] = r.doors['cr-behind'].at,
-    to: [number, number, number] = [q[0], q[2] - 0.05, 2.5],
-    edge = boards(m, { y: 0, r: BIG, to, n: 48, board: 0.95, deep: 0.6 });
+    to: [number, number, number] = [q[0], q[2] - 0.05, 2.4],
+    way = toward(to[0], to[1]),
+    west = -1.5,
+    mouth = 3.1,
+    /** A point on the big floor: so far out, that way. */
+    on = (a: number, d: number): [number, number] => [X + Math.sin(a) * d, Z + Math.cos(a) * d];
+  boards(m, { y: 0, r: BIG, mouths: [[way, mouth], [west, 2.3]], n: 48, board: 0.95, deep: 0.6 });
   m.box(X, -0.2, Z, gap * 2, 0.2, deep, floor);
+  collar(m, 0.34, 0.68, 0.2);
   townGate(m, r);
-  // Nothing hangs from these: they are what the town is tied by.
-  sling(m, 0, to, edge, 4.9, 13.85, { lines: 0, r: 0.24 });
-  // And two bitts to tie the next one to, if there ever is a next one.
+  sling(m, 0, to, gangway(m, 0, BIG, mouth, to, 2.9), 4.9, 13.85, { r: 0.2 });
+  // The town's own two ropes come in at the gate through an iron eye, low along the gangway's edge, and are made fast on either side of its mouth. What is left of each lies beside it.
   for (const s of [-1, 1]) {
-    const [x, z] = [q[0] + s * 3.1 - 1.2, 13.4];
-    turned(m, x, 0, z, [[0, 0.5], [0.12, 0.5], [0.16, 0.34], [0.9, 0.3], [1, 0.46], [1.16, 0.46], [1.24, 0]], 10, { ...steel, solid: 'metal' });
-    for (const y of [0.3, 0.5, 0.7]) tube(m, ring(x, y, z, 0.41, { n: 10 }), 0.1, { ...line, solid: false }, { n: 5, caps: false });
+    const [bx, bz] = on(way + s * 0.36, BIG - 1.5),
+      eye: P = [q[0] + s * 2.02, 0.34, q[2] - 0.7];
+    bollard(m, bx, 0, bz);
+    tube(m, Array.from({ length: 8 }, (_, i): P => {
+      const t = i / 7;
+      return [eye[0] + (bx + s * 0.3 - eye[0]) * t, eye[1] + (0.6 - eye[1]) * t - 0.7 * t * (1 - t), eye[2] + (bz - eye[2]) * t];
+    }), 0.075, { ...line, solid: false, tint: 0xe8d8b6 }, { n: 6, caps: true });
+    m.box(eye[0], 0, eye[2] - 0.02, 0.5, 0.56, 0.2, { ...steel, cell: 9 }, 'b');
+    coil(m, ...((([x, z]) => [x, 0, z]) (on(way + s * 0.6, BIG - 1.7)) as [number, number, number]), 0.9, way + s);
   }
   for (const s of [-1, 1]) lamp(m, r, q[0] + s * 1.7, 3.7, q[2] - 1.1, { drop: 0.5, size: 1.5, reach: 11, power: 1.7 });
+  // Halfway out a ring of darker boards lies let in: under it runs the timber that the ribs carry.
+  for (let i = 0; i < 48; i++) {
+    const [a, b] = [i, i + 1].map((k) => (k / 48) * Math.PI * 2),
+      [p, u, v, w] = [on(a, 7.6), on(b, 7.6), on(b, 7.05), on(a, 7.05)].map(([x, z]): P => [x, 0.012, z]);
+    m.quad(p, u, v, w, { ...cope, solid: false, tint: shade(0x9a7450, i % 6 ? 1 : 0.86) });
+  }
+  // Where something heavy once came down, new boards the other way, and since this is Selvage they are not nailed but sewn.
+  {
+    const [x, z] = on(0.42, 9.3);
+    m.at(x, 0, z, 0.24, () => {
+      for (let i = 0; i < 6; i++) m.box(-1.45 + (i + 0.5) * 0.483, -0.04, ((i * 3) % 4) * 0.05 - 0.08, 0.475, 0.075, 2.1 + ((i * 5) % 3) * 0.14, { ...floor, tint: shade(0xe6d4b0, 0.95 + (i % 3) * 0.04), cell: 9 }, 'b');
+      for (let i = 0; i < 6; i++) for (const s of [-1, 1]) m.bar([-1.3 + i * 0.52, 0.045, s * 0.92], [-1.12 + i * 0.52, 0.035, s * 1.36], 0.035, { ...line, solid: false, tint: 0x9a6a52 }, 5);
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) m.bar([s * 1.24, 0.045, -0.75 + i * 0.5], [s * 1.68, 0.035, -0.6 + i * 0.5], 0.035, { ...line, solid: false, tint: 0x9a6a52 }, 5);
+    });
+  }
   // The other half hangs out over the drop. For that the east stave goes on down, and four ribs come out of a shoe on it.
   const [sx, low] = [X + gap + thick / 2, -6];
   m.box(sx, low - 1.4, Z, thick, -low + 0.8, deep, { ...iron, uv: 4, cell: 4 }, 't');
@@ -200,22 +230,40 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
       [s, c] = [Math.sin(a), Math.cos(a)],
       k = Math.min((thick / 2 + 0.17) / s, (deep / 2 + 0.17) / Math.max(1e-6, Math.abs(c)));
     bent(m, [sx + s * k, low, Z + c * k], [X + s * (BIG - 0.5), -0.42, Z + c * (BIG - 0.5)], 0.42, 0.52, rib, 5);
+    beam(m, [X + s * (BIG - 0.5), -0.36, Z + c * (BIG - 0.5)], [X + s * (BIG + 0.35), -0.36, Z + c * (BIG + 0.35)], 0.42, 0.42, deco(rib));
   }
   // The roof: long courses, the same as on the houses down there. It has nothing on it but a window.
   const roof: Coat = { tex: 'shingle', tint: 0x6c5450, solid: 'wood', cell: 3 },
-    w = 2;
-  for (const [x0, x1, z0, z1] of [[-18, hx - w, -10, 18], [hx + w, 2, -10, 18], [hx - w, hx + w, -10, hz - w], [hx - w, hx + w, hz + w, 18]]) m.box((x0 + x1) / 2, -0.62, (z0 + z1) / 2, x1 - x0, 0.32, z1 - z0, roof, '');
+    { x: wx, z: wz, rim } = WINDOW;
+  for (const [x0, x1, z0, z1] of [[-18, hx - wx, -10, 18], [hx + wx, 2, -10, 18], [hx - wx, hx + wx, -10, hz - wz], [hx - wx, hx + wx, hz + wz, 18]]) m.box((x0 + x1) / 2, -0.62, (z0 + z1) / 2, x1 - x0, 0.32, z1 - z0, roof, '');
+  // Where the landing lies on it, lead is dressed up against the boards, and the ends of the timbers it lies on look out over that.
+  for (let i = 0; i < 30; i++) {
+    const [a, b] = [i, i + 1].map((k) => 3.42 + (k / 30) * 2.72),
+      p = (a: number, d: number, h: number): P => [on(a, d)[0], h, on(a, d)[1]];
+    m.quad(p(a, BIG + 0.3, -0.285), p(b, BIG + 0.3, -0.285), p(b, BIG - 0.02, -0.16), p(a, BIG - 0.02, -0.16), { ...steel, solid: false, tint: 0x8c98a4 });
+  }
+  // And on the west side it has no coping but an apron of boards, trodden hollow, down on to the slates.
+  {
+    const f = Math.sqrt(BIG * BIG - 2.3 * 2.3),
+      [x, z] = on(west, f);
+    m.at(x, 0, z, west, () => {
+      for (let i = 0; i < 6; i++) {
+        const [u, v] = [i, i + 1].map((k) => -2.3 + (k / 6) * 4.6),
+          l = 1.7 + ((i * 5) % 3) * 0.16;
+        m.quad([u, -0.27, l], [v, -0.27, l], [v, 0.01, -0.1], [u, 0.01, -0.1], { ...floor, tint: shade(0xb09a78, 0.94 + ((i * 7) % 4) * 0.04) });
+        m.quad([u, -0.31, l], [v, -0.31, l], [v, -0.27, l], [u, -0.27, l], rib);
+      }
+      for (const s of [-1, 1]) m.tri([s * 2.3, -0.3, 0], [s * 2.3, -0.3, 1.75], [s * 2.3, 0, 0], { ...rib, double: true });
+    });
+  }
   for (const s of [-1, 1]) {
-    m.box(hx + s * (w - 0.12), -0.62, hz, 0.24, 0.98, w * 2, rib);
-    m.box(hx, -0.62, hz + s * (w - 0.12), w * 2 - 0.48, 0.98, 0.24, rib, 'ew');
-    m.box(hx + s * 0.6, 0.2, hz, 0.1, 0.12, w * 2 - 0.48, rib, 'ns');
-    m.box(hx, 0.21, hz + s * 0.6, w * 2 - 0.48, 0.12, 0.1, rib, 'ew');
+    m.box(hx + s * (wx - rim / 2), -0.62, hz, rim, 0.9, wz * 2, rib);
+    m.box(hx, -0.62, hz + s * (wz - rim / 2), (wx - rim) * 2, 0.9, rim, rib, 'ew');
+    // What the sash lies back against when it is open.
+    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.16, 2.55, 0.16, { ...rib, solid: 'wood' }, 'b');
+    beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, 1.6, hz + s * 1.5], 0.13, 0.15, deco(rib));
   }
-  // Nine panes. Four are clear, to look down through; the others have been mended, with what there was.
-  for (let i = 0; i < 9; i++) {
-    const [u, v] = [(i % 3) - 1, Math.floor(i / 3) - 1];
-    m.box(hx + u * 1.19, 0.24, hz + v * 1.19, 1.15, 0.04, 1.15, i % 2 ? { tex: 'clearglass', tint: 0xffe0b0, solid: 'glass', cell: 99, double: true } : { tint: [0xf0a040, 0xe8b860, 0xd88040, 0xf0c070, 0xe89048][i / 2], glow: 0.6, solid: 'glass', cell: 99 });
-  }
+  m.bar([hx - wx - 0.91, 2.23, hz - 1.75], [hx - wx - 0.91, 2.23, hz + 1.75], 0.1, { ...rib, solid: 'wood' }, 7);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);

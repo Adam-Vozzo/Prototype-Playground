@@ -110,8 +110,21 @@ const rings = (i) => {
 /** Let the walker find its own way, but only as far as this: left to itself it goes over the roofs and gets stuck. */
 const up = (point, what) => (d) => d.find([at(d, ...point)], what);
 const toHut = [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1)];
-/** From the button by the door one goes over the planks: straight across there is nothing. */
-const planks = (d) => (d.at.x > 9 && d.at.z > 9 && d.at.y < 5 ? [[11, 0, 11.2], [8, 0.3, 7.2]] : []);
+/** From the gate straight along the gangway, on to the big landing. */
+const planks = (d) => (d.at.x > 9 && d.at.z > 9 && d.at.y < 5 ? [[10, 0, 11.6], [8, 0, 7.2]] : []);
+/** The window in the slates: open it from the landing's edge, and step in over its sill. */
+const window = [
+  [-4.7, 0, 8.4],
+  async (d) => {
+    d.still();
+    if (!(await d.until(() => d.g.things.all.some((e) => e.kind === 'window'), 2))) return d.fail('there is no window');
+    d.press('use');
+    await d.wait(0.1);
+    d.press('use', false);
+    return await d.wait(2), true;
+  },
+  'cr-behind',
+];
 const roundStave = [[3, 35, 5.2], [-0.4, 35, 5.2]];
 
 /** The lace gate goes up for whoever comes from the quay, and only then is there a way on through it. */
@@ -197,10 +210,11 @@ const all = {
       },
       [8, 88, 8.2], [12.9, 88, 16.2],
     ],
-    // Off the east side past the nests, into the wash, then across the foot to the hole.
-    'ha-moor>cr-behind': [[7.6, 88, 7.6], [6.6, 88, 1], [15.1, 1, -0.6, 'drop'], [9.6, 0, -0.6], [3, 0, 7.4], [-3.3, 0.3, 6.6], [-5.6, 0, 8.2]],
+    'se-mooring>cr-behind': [(d) => d.go(planks(d)), [3, 0, 7.4], ...window],
+    // Off the north-west side, where there is nothing in the way, down to the big landing, and round to the window.
+    'ha-moor>cr-behind': [[7.6, 88, 7.6], [3, 88, 6.4], [-1.6, 88, 4], [-2, 88, 0], [-4, 1, -4, 'drop'], [-3.6, 0, 4], ...window],
     // The same way down, and that is home.
-    'ha-moor>se-mooring': [[7.6, 88, 7.6], [6.6, 88, 1], [15.1, 1, -0.6, 'drop'], [9.6, 0, -0.6], [8, 0.3, 7.3], [12, 0, 12.4]],
+    'ha-moor>se-mooring': [[7.6, 88, 7.6], [3, 88, 6.4], [-1.6, 88, 4], [-2, 88, 0], [-4, 1, -4, 'drop'], [-3.6, 0, 4], [3, 0, 7.4], [8, 0, 7.3], [11.4, 0, 12.8]],
   },
 };
 const town = all['selvage.town'];
