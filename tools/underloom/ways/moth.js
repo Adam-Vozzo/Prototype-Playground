@@ -115,32 +115,39 @@ export const upThrough = (hole, fall) => async (d) => {
   return p.pos.y > goal.y - 0.5 || d.fail(`not up through the hole at ${hole}, at ${d.at.toArray().map((v) => v.toFixed(1))}`);
 };
 
+const lap = [[15.6, 23.6, 9.7], [11, 22.2, 12], [4, 20, 12.8], [-5, 17.6, 11.8], [-11.6, 15, 6.4], [-9, 12.6, 0]];
+const darn = [
+  [-5.4, 12, -4],
+  [-5.4, 12, -6.3],
+  fold([-6.65, -6.3], [-4.15, -6.3], 18.2, [-5.4, -8.2]),
+  [-5.7, 13.7, -13, 'drop'],
+  [0.1, 10.3, -13, 'drop'],
+  [5.9, 6.9, -13, 'drop'],
+  [11.7, 3.4, -11.4, 'drop'],
+  [8, 0, -15, 'drop'],
+  'mo-6',
+];
+
 export default {
   'moth.firstfold': {
+    'mo-2>mo-1': [[-31, 20, -15.4], [-25, 20, -15.4], [-14.6, 21, -15.5], [-10, 21.6, -15.4], [-1, 22.8, -15.5], [4, 23.4, -15.4], [13.6, 24.6, -15.4], [24, 26, -15.4], [27, 26, -12.4], 'mo-1'],
     // Off the ledge the thread goes up to, down nearly to the ground, and all of it across to the button on the trunk.
     '>mo-lint-1': [[-10, 21.6, -15.2], bias([-10, 21.6, -14.2], [-13, 11.9, -0.6], 9)],
   },
   'moth.lantern': {
-    // Round the bell and not through it: its glass isn't on the map. Then up the front of the pocket.
-    'mo-2>mo-13': [[5.6, 0, 5], [0, 0.3, 4.9], [-4.4, 0.3, 2.6], [-5.2, 0.2, -1], [-5.2, 0.2, -2.7], [-5.5, 10, -2.7, 'climb'], [-7.6, 10, -2.7], 'mo-13'],
+    // Off the loose end of the pocket, clear of the climbing thread.
+    'mo-13>mo-2': [[-7.25, 10, -0.45], [-5.35, 0.6, 0.55, 'drop'], [-4.4, 0.3, 2.6], [0, 0, 4.9], [5.6, 0, 5], 'mo-2'],
+    // Round the bell and not through it: its glass isn't on the map. Then up the front of the pocket: the ledge catches
+    // the hero before the thread's end, so the climb is aimed just under it.
+    'mo-2>mo-13': [[5.6, 0, 5], [0, 0.3, 4.9], [-4.4, 0.3, 2.6], [-5.2, 0.2, -1], [-5.2, 0.2, -2.7], [-5.5, 8.6, -2.7, 'climb'], [-7.6, 10, -2.7], 'mo-13'],
   },
   'moth.casemakers': {
-    'mo-5>mo-6': [
-      // After taking the ladder we're already down on the lap, beside the chimney.
-      (d) => d.at.y > 18 ? d.go([[15.6, 23.6, 9.7], [11, 22.2, 12], [4, 20, 12.8], [-5, 17.6, 11.8], [-11.6, 15, 6.4], [-9, 12.6, 0]]) : d.find([d.w.here.p(-5.4, 12, -4)], 'the lap'),
-      [-5.4, 12, -4],
-      [-5.4, 12, -6.3],
-      fold([-6.65, -6.3], [-4.15, -6.3], 18.2, [-5.4, -8.2]),
-      [-5.7, 13.7, -13, 'drop'],
-      [0.1, 10.3, -13, 'drop'],
-      [5.9, 6.9, -13, 'drop'],
-      [11.7, 3.4, -11.4, 'drop'],
-      [8, 0, -15, 'drop'],
-      'mo-6',
-    ],
+    '>ladder': [...lap, [-3, 12, 0.6], [-1.4, 12, -5.2]],
+    'ladder>mo-6': darn,
+    'mo-5>mo-6': [(d) => d.at.y > 18 ? d.go(lap) : d.find([d.w.here.p(-5.4, 12, -4)], 'the lap'), ...darn],
   },
   'moth.silkshaft': {
-    'mo-6>mo-7': [...up, [-1.4, 78, 9.6], [9.9, 78, 9.6], 'mo-7'],
+    'mo-6>mo-7': [...up, [-1.4, 78, 9.6], [9.9, 78, 9.6], [9.25, 78, 3.3], [10.25, 78, 3.3], 'mo-7'],
     'mo-6>mo-8': [...up, ...eave],
     'mo-7>mo-8': [[9.9, 78, 9.6], [-2, 78, 9.6], ...eave],
     'mo-7>mo-6': [[9.9, 78, 6], ...fall],
@@ -154,6 +161,7 @@ export default {
     'mo-14>mo-9': [[-9.7, 22, -26.4], smash(-11.9, 22.1, -24.75), [-9, 0, -20], 'mo-9'],
   },
   'moth.moonroom': {
+    'mo-7>mo-13': [[-9, 0, -5], [0, 0, 1], [9, 0, 9], [16, 0, 11.3], 'mo-13'],
     // Between the two sheets under the button that looks back at you.
     '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 8.5, [5.3, -13.6]), [5.3, 8.6, -13.6], [9.5, 9.6, -13.6, 'jump']],
   },

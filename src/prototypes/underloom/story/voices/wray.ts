@@ -20,8 +20,6 @@ const opens: Exchange[] = [
       m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door. Was there a door? Shut it anyway.", 'hark'),
       ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Tea? Is it the barley? I can smell it from here. I couldn't smell anything from here, before.", 'hark') : W("Tea? Is it the barley? Tell her to keep it in the oven. I'm on my way. I've been on my way since this wind got up.", 'comb')] : []),
       W("Teasel Wray. I comb. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
-      W("Take your weight off your front. You walk like something that's coming to eat somebody.", 'point'),
-      ...(m.n.is('#carder') ? [] : [W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it.")]),
       ...(m.n.is('tacking') ? [] : pin()),
     ],
   },
@@ -76,6 +74,15 @@ const opens: Exchange[] = [
     id: 'killed',
     when: (m) => m.n.killed('fleece') > 0,
     say: () => [W("There was one gone off the count this morning.", 'hark'), W("I know whose hook that was. I can smell it. I'm not going to shout.", 'sad'), W("You'll take the next one's turn at the outside of the ring. That's all. You'll be cold, and you'll do it.", 'point')],
+  },
+];
+const asides: Exchange[] = [
+  {
+    id: 'walk',
+    say: (m) => [
+      W("Take your weight off your front. You walk like something that's coming to eat somebody.", 'point'),
+      ...(m.n.is('#carder') || m.room !== fold ? [] : [W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it.")]),
+    ],
   },
 ];
 const asks: Exchange[] = [
@@ -149,6 +156,7 @@ export const wray: Part = {
       ["You've a burr on your scarf. No, leave it. It's asleep."],
     ],
     opens,
+    asides,
     asks,
     services: [],
   },

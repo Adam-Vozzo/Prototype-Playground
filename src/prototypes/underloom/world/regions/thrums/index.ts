@@ -14,7 +14,7 @@ import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CABLE } from './slip';
 import { CLOCK, netted } from './well';
-import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
+import { ahead, beam, boards, boot, burning, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -101,6 +101,7 @@ const lives: Lives = {
     for (const q of [pane, caught]) q.node.visible = false;
     await r.breath();
     pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
+    burning(r, r.mark('flame').at);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
     r.read('th-stair', r.p(10.2, 0.9, 5), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
@@ -166,6 +167,16 @@ const lives: Lives = {
           for (const t of w > 1 ? [-1.31, 0, 1.31] : [-1.43, 0, 1.43]) {
             m.box(x + (w > 1 ? t : 0), -0.004, z + (w > 1 ? 0 : t), w > 1 ? 0.32 : w + 0.012, 0.14, w > 1 ? d + 0.012 : 0.32, { tex: 'plank', tint: 0xd8442c, solid: false, glow: 0.14 }, 'b');
           }
+        }
+        // A low gunwale on the two striped sills. Leave the other two sides open to the quay and the run.
+        const oak: Coat = { ...wood, tint: 0xab7454 }, strap: Coat = { ...iron, tex: 'iron' };
+        for (const [x, z] of [[1.5, -1.49], [1.5, 1.5], [-1.49, 1.5]]) {
+          m.box(x, -0.24, z, 0.18, 0.89, 0.18, oak, 't');
+          for (const y of [0.13, 0.54]) m.box(x, y, z, 0.21, 0.1, 0.21, strap, 'b');
+        }
+        for (const [x, z, w, d] of [[1.5, 0, 0.2, 3.2], [-0.1, 1.5, 3, 0.2]]) {
+          m.box(x, 0.65, z, w, 0.14, d, wood);
+          m.box(x, 0.31, z, w - 0.08, 0.13, d - 0.08, oak);
         }
         // It hangs by one side, from a sling that goes under the floor and two legs to the iron on the cable. So nothing stands before whoever rides, nor between them and the bow.
         const Z = CABLE - a[2];

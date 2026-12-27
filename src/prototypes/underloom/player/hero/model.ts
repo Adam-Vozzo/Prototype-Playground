@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import url from '../../models/Ravel.glb?url';
+import { silk } from './silk';
 
 /** Joints of Ravel.glb. Each rests unrotated (limbs hang straight down) except the hat, which is tipped back. */
 export type Sided = 'arm' | 'fore' | 'hand' | 'fingers' | 'tips' | 'leg' | 'shin' | 'foot' | 'hair' | 'lid';
@@ -40,6 +41,13 @@ export function source(): Promise<T.Group> {
       const { map } = o.material as T.MeshBasicMaterial;
       if (map) map.magFilter = T.NearestFilter;
     });
+    // One notion is only a thread, and isn't in the file.
+    const other = scene.getObjectByName('n_tape_m') as T.Mesh | undefined;
+    if (other) {
+      const fate = new T.Mesh(silk(other.geometry), other.material);
+      fate.name = 'n_fate_m';
+      scene.getObjectByName('notions')!.add(fate);
+    }
     return (ready = scene);
   });
   // A dropped connection shouldn't be remembered: the next caller tries again.

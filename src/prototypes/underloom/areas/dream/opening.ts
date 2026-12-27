@@ -326,17 +326,18 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     const top = p.pos.clone().setY(p.pos.y + 1.5),
       face = HIM.clone().setY(HIM.y + 2.4),
       from = CORNER.clone();
-    // (and no bell hanging before his face, if it can be helped)
-    let found = false;
-    for (const turn of [0.3, -0.3, 0.7, -0.7, 1.1, -1.1]) {
+    // (and of those the one with the least before him: no bell, no rope, no edge of a roof)
+    let least = Infinity;
+    for (const turn of [0.3, -0.3, 0.5, -0.5, 0.1, 0.7, -0.7, 0.9, -0.9, 1.1, -1.1]) {
       const back = q.copy(top).sub(HIM).setY(0).normalize().applyAxisAngle(UP, turn),
         room = game.solids.sweep(top, back, 8, 0.4);
       if (room < 5 || !game.solids.sight(b.copy(top).addScaledVector(back, room - 0.4), face)) continue;
-      const line = new T.Line3(b.clone(), face),
-        clear = bells.every((r) => line.closestPointToPoint(r.at, true, a).distanceTo(r.at) > 1.6);
-      if (clear || !found) from.copy(b);
-      found = true;
-      if (clear) break;
+      const line = new T.Line3(b.clone(), face);
+      let before = bells.some((r) => line.closestPointToPoint(r.at, true, a).distanceTo(r.at) < 1.6) ? 3 : 0;
+      for (const [x, y] of [[0, 2.9], [0, 2.3], [0, 1.5], [0, 0.7], [0.5, 1.9], [-0.5, 1.9]]) if (town?.crossed(line.start, a.set(HIM.x + x, HIM.y + y, HIM.z).addScaledVector(back, 0.6))) before++;
+      if (before < least) from.copy(line.start);
+      least = Math.min(least, before);
+      if (!before) break;
     }
     await s.shot(from, p, { fov: 54, over: 0.9 });
     await s.wait(0.7);

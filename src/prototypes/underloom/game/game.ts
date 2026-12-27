@@ -144,8 +144,6 @@ export class Loom implements Game {
     if (this.warming && !this.warmed) {
       this.warmed = true;
       await this.warming.place();
-      // A test page or a link straight to a place has no title to stand at: everything now.
-      if (!this.ui.standing) await this.warming.rest();
     }
     if (this.signal.aborted) return;
     this.persist();

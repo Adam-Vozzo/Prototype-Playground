@@ -94,6 +94,8 @@ export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: numbe
       for (let y = Math.ceil(base / 10) * 10 - base; y < top - 0.4; y += 10) if (y > 0.4) m.box(x, y - 0.2, z, t + 0.12, 0.4, t + 0.12, strap);
     }
 }
+/** No reel is put where an upright of the grid comes up through a shelf. World metres. */
+export const offPosts = (x: number, z: number, R: number) => Math.abs(x - Math.round(x / GRID) * GRID) > R + 0.55 || Math.abs(z - Math.round(z / GRID) * GRID) > R + 0.55;
 /** Beams between uprights and walls; `y` is where their top is. `z`/`x` name the grid line they lie along. */
 export function tie(m: Mason, a: P, b: P, thick = 0.5) {
   beam(m, [a[0], a[1] - thick / 2, a[2]], [b[0], b[1] - thick / 2, b[2]], 0.4, thick, { ...post, cell: 6 });
@@ -448,7 +450,7 @@ export function panels(m: Mason, high: number, build: () => void, dust = 0) {
 /** A rack of `rows` shelves, `each` metres apart; its uprights end just over the top shelf. Returns the height one stands at on top. */
 export function stack(m: Mason, x: number, y: number, z: number, w: number, rows: number, o: NonNullable<Parameters<typeof rack>[6]> = {}) {
   const sh = o.shelf ?? 3.2;
-  panels(m, sh, () => rack(m, x, y, z, w, rows * sh + 0.3, { flat: true, ...o, shelf: sh }));
+  panels(m, sh, () => rack(m, x, y, z, w, rows * sh + 0.3, { flat: true, free: offPosts, ...o, shelf: sh }));
   return y + rows * sh + 0.12;
 }
 /** A closed press: boards all round with shelves painted on them, so there is nothing to climb, and a floor on top at y + h. */

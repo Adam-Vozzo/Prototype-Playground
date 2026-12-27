@@ -140,7 +140,7 @@ for (const name of Object.keys(pictures))
 // From above a town is its roofs, and through a hundred metres of evening theirs all come out one brown. So here they are what one remembers of them: green ones, violet ones, slate, and the few that are rust. The thimble keeps its own.
 const slates = (rgb, house) => {
   const [r, g, b] = rgb;
-  return new T.Color(g >= r || g >= b * 1.25 && g > r * 0.8 ? 0x3fae84 : b < g ? 0xb8502f : house % 3 ? 0x7656b0 : 0x4c86bc).toArray();
+  return new T.Color(g >= r || g >= b * 1.25 && g > r * 0.8 ? 0x4f8c74 : b < g ? 0xb8502f : house % 3 ? 0x6f589c : 0x4c86bc).toArray();
 };
 function model(meshes, sheetNames, keep, limit) {
   const at = [],

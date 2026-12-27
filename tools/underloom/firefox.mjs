@@ -5,10 +5,12 @@
  *
  *   node tools/underloom/firefox.mjs                              everything: pictures, the hands, a walk through three rooms
  *   node tools/underloom/firefox.mjs --rooms thrums.heap,dye.madder --no-live --no-walk
+ *   node tools/underloom/firefox.mjs --only firefox --no-rooms --no-screens --no-live     just the timed walk
  *
  * --out out/firefox   where the pictures and report.json go
  * --size 1600x900     --rooms a,b,c     --only firefox|chromium (no side by side then)
  * --no-screens        leave out the title, the pause menu, the settings and the map
+ * --no-rooms          leave out the still pictures of rooms
  * --no-live           leave out keys, mouse look, pointer lock, Esc and the frames of a running game
  * --no-walk           leave out checks/through.js
  * --walk "to=thrums.stair,th-3&knows=running"
@@ -23,6 +25,7 @@
  * Pointer lock is the pretend one of browser.mjs, so what a real browser does with the mouse and with Esc is NOT tried here. Speeds only compare.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { handsOff, into, launch, playwright, root, server, sheet, slashed } from './browser.mjs';
 import { bundle, rewrite, serve } from './bundle.mjs';
@@ -315,18 +318,45 @@ async function live(browser, got) {
   }
 }
 
+/** Whole machine, including other jobs running alongside this browser. */
+function loadSinceNow() {
+  const read = () => cpus().reduce(([idle, all], { times: t }) => [idle + t.idle, all + t.idle + t.user + t.nice + t.sys + t.irq], [0, 0]);
+  const [idle, all] = read();
+  return () => {
+    const [i, a] = read();
+    return a > all ? Math.round(100 * (1 - (i - idle) / (a - all))) : null;
+  };
+}
+
 async function through(browser, got) {
   const { context, page } = await open(browser, got.said, 'walk');
   try {
-    await arrive(page, `debug=1&halt=1&draw=1&room=thrums.heap&budget=240&${walk}`);
+    const loading = loadSinceNow(),
+      startMs = await arrive(page, `debug=1&halt=1&draw=1&room=thrums.heap&budget=240&${walk}`);
+    got.loading = { startMs, cpuPercent: loading(), slow: await page.evaluate(() => window.__loom.world.slow.slice(0, 6)) };
+    const walking = loadSinceNow();
     const script = rewrite(readFileSync(join(root, 'tools/underloom/checks/through.js'), 'utf8'));
-    // What a player would feel: every gap between two frames of the screen that is long enough to see.
+    // Keep the raw gaps, including time the walker spent finding its way. A person never pays for that search.
     await page.evaluate(() => {
+      const game = window.__loom, { world, frame } = game;
+      world.slow.length = 0;
       window.gaps = [];
-      let last = performance.now();
+      window.thinking = [];
+      let last = performance.now(), longest = 0;
+      // The accelerated walk can run several frames between two screen refreshes.
+      game.frame = function (...args) {
+        const at = performance.now();
+        frame.apply(this, args);
+        longest = Math.max(longest, performance.now() - at);
+      };
       const tick = () => {
         const now = performance.now();
-        if (now - last > 100) window.gaps.push(Math.round(now - last));
+        if (now - last > 50) {
+          const script = window.thinking.reduce((sum, [at, ms]) => sum + Math.max(0, Math.min(now, at + ms) - Math.max(last, at)), 0);
+          window.gaps.push({ room: world.here?.id, ms: Math.round(now - last), script: Math.round(script), longestFrame: Math.round(longest) });
+        }
+        longest = 0;
+        window.thinking.length = 0;
         last = now;
         requestAnimationFrame(tick);
       };
@@ -335,10 +365,18 @@ async function through(browser, got) {
     got.walk = await page.evaluate(async (s) => {
       const g = window.__loom,
         T = await __import('/node_modules/three/build/three.module.js'),
-        drive = (opts) => __import('/tools/underloom/drive.js').then((m) => m.drive(g, T, opts));
+        drive = (opts) => __import('/tools/underloom/drive.js').then((m) => m.drive(g, T, { ...opts, onThink: (at, ms) => window.thinking.push([at, ms]) }));
       return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(g, T, 0, drive);
     }, script);
-    got.walk = { ...(typeof got.walk === 'object' ? got.walk : { said: got.walk }), frozenOver100ms: await page.evaluate(() => window.gaps.sort((a, b) => b - a)), worstStepMs: await page.evaluate(() => Math.round(window.__loom.world.stats.worst)), slow: await page.evaluate(() => window.__loom.world.slow.slice(0, 6)) };
+    const gaps = await page.evaluate(() => window.gaps);
+    got.walk = {
+      ...(typeof got.walk === 'object' ? got.walk : { said: got.walk }),
+      cpuPercent: walking(),
+      gaps,
+      frozenOver100ms: gaps.filter((g) => g.ms > 100).map((g) => g.ms).sort((a, b) => b - a),
+      worstStepMs: await page.evaluate(() => Math.round(window.__loom.world.stats.worst)),
+      slow: await page.evaluate(() => window.__loom.world.slow.slice(0, 6)),
+    };
   } catch (e) {
     got.failed.push(`walk: ${e.message}`);
   } finally {
@@ -498,16 +536,10 @@ async function freezes(browser, got) {
         T = await __import('/node_modules/three/build/three.module.js');
       // One frame of game for as long as a frame of game takes. A freeze is not made up for afterwards.
       let t0 = performance.now(),
-        clock = 0,
-        walker,
-        thought = 0;
+        clock = 0;
       const pace = async (dt) => {
         clock += dt * 1000;
         window.doors();
-        // The script looking for its way stands the page still too, and that is none of the game's doing.
-        const more = (walker?.thought ?? 0) - thought;
-        if (more > 20) window.ev.push({ at: performance.now() - more, ms: Math.round(more), what: 'the script' });
-        thought += more;
         for (;;) {
           await new Promise((r) => requestAnimationFrame(r));
           const behind = performance.now() - t0 - clock;
@@ -515,7 +547,11 @@ async function freezes(browser, got) {
         }
       };
       const drive = (opts) =>
-        __import('/tools/underloom/drive.js').then(async (m) => (walker = await m.drive(g, T, { ...opts, afterFrame: async () => (await opts.afterFrame?.(), await pace(1 / 30)) })));
+        __import('/tools/underloom/drive.js').then((m) => m.drive(g, T, {
+          ...opts,
+          onThink: (at, ms) => window.ev.push({ at, ms: Math.round(ms), what: 'the script' }),
+          afterFrame: async () => (await opts.afterFrame?.(), await pace(1 / 30)),
+        }));
       // The fight is played by a bot with a loop of its own.
       const get = window.__import;
       window.__import = async (path) => {
@@ -579,7 +615,7 @@ for (const name of names) {
     if (args.freeze) await freezes(browser, got);
     else if (args.script) await told(browser, name, got);
     else {
-      await pictures(browser, name, got);
+      if (!args['no-rooms']) await pictures(browser, name, got);
       if (!args['no-screens']) await screens(browser, name, got);
       if (!args['no-live']) await live(browser, got);
       if (!args['no-walk']) await through(browser, got);
@@ -596,8 +632,8 @@ for (const name of names) {
 
 /* ---------- side by side ---------- */
 
-if (names.length === 2 && !args.freeze && !args.script) {
-  const taken = [...rooms, ...(args['no-screens'] ? [] : ['title', 'hud', 'map', 'menu', 'settings'])],
+if (names.length === 2 && !args.freeze && !args.script && !(args['no-rooms'] && args['no-screens'])) {
+  const taken = [...(args['no-rooms'] ? [] : rooms), ...(args['no-screens'] ? [] : ['title', 'hud', 'map', 'menu', 'settings'])],
     differ = {},
     small = [];
   const browser = await launch({ blind: true });
@@ -671,6 +707,7 @@ for (const [name, got] of Object.entries(results)) {
   console.log(`\n== ${name}: ${lines.size} kinds of complaint`);
   for (const l of lines.values()) console.log(`  ${l.n}x [${[...l.where].slice(0, 4).join(' ')}] ${l.first}`);
   if (got.live) console.log('live', JSON.stringify(got.live));
+  if (got.loading) console.log('loading', JSON.stringify(got.loading));
   if (got.walk) console.log('walk', JSON.stringify(got.walk));
   if (got.failed.length) console.log('FAILED', got.failed);
 }

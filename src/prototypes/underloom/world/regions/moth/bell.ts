@@ -20,12 +20,14 @@ export const lantern: Shape = (m, r) => {
   outdoors(r);
   const s = swell(r),
     way = track([[6.3, 0, 10.4], [5.6, 0, 5], [2.6, 0, 2]], 2.8),
+    // Below the open end of the pocket, a lap of the quilt catches the candlelight.
+    quilt = (x: number, z: number) => Math.exp(-(((x + 5.55) / 1.6) ** 2 + ((z - 0.6) / 2.1) ** 2)),
     // It has sunk in the middle, where the weight is, and comes up all round into the sides.
     ground = (x: number, z: number) => {
       const far = Math.hypot(x - BELL.x, z - BELL.z),
         free = smooth(0.6, 3.4, way.at(x, z).off - 1.2) * smooth(4.7, 6, far),
         side = Math.max(Math.abs(x) / 9.4, Math.abs(z) / 9.4);
-      return free * (0.28 * puff(x, z, Q) + 0.25 * (1 + s(x, z, 6)) + 2 * smooth(0.72, 1.04, side) ** 1.6);
+      return 0.8 * quilt(x, z) * smooth(4.85, 5.6, far) + free * (0.28 * puff(x, z, Q) + 0.25 * (1 + s(x, z, 6)) + 2 * smooth(0.72, 1.04, side) ** 1.6);
     },
     near = (x: number, y: number, z: number) => Math.exp(-((Math.hypot(x - FLAME[0], y - FLAME[1], z - FLAME[2]) / 9) ** 2)),
     silk = (x: number, y: number, z: number) => blend(blend(DARK, PLUM, 0.35 + smooth(15, 5, Math.hypot(x - FLAME[0], y - FLAME[1], z - FLAME[2])) * 0.65), ROSE, near(x, y, z) * 0.95);
@@ -34,7 +36,7 @@ export const lantern: Shape = (m, r) => {
     uv: Q,
     dry: true,
     coat: (x, z) => (Math.hypot(x - BELL.x, z - BELL.z) < BELL.R - 0.6 ? null : { tex: 'quilting', solid: 'cloth', foot: 0 }),
-    soft: (x, z, y) => ({ tint: blend(silk(x, y, z), 0xf0b49a, smooth(2.2, 0.6, way.at(x, z).off) * 0.3), glow: near(x, y, z) * 0.34 }),
+    soft: (x, z, y) => ({ tint: blend(silk(x, y, z), 0xf0b49a, 0.75 * quilt(x, z) + smooth(2.2, 0.6, way.at(x, z).off) * 0.3), glow: near(x, y, z) * 0.34 + 0.58 * quilt(x, z) }),
   });
 
   /* The gown. */
@@ -52,20 +54,29 @@ export const lantern: Shape = (m, r) => {
   plate(m, [0, 12.75, 0], [0.02, -0.999, 0.02], 1, { tint: 0xc89a8c });
   // Its front: where the two sides of it lap over, one button above the other from the door to the top.
   m.at(6.3, 0, 9.4, Math.PI, () => {
-    const lap = (x: number, y: number): P => [x, y, 0.62 + 0.18 * Math.cos(x * 1.1) + 2.4 * smooth(11.4, 14.8, y) ** 2];
-    skin(m, lap, [-1.5, -0.75, 0, 0.75, 1.5], steps(3.9, 14.2, 1.03), { tex: 'corduroy', solid: false }, { feel: 0.05, uv: (x, y) => [x / 2, y / 2], tint: (_, y) => blend(PLUM, DARK, smooth(4, 14, y)) });
+    // At its foot it turns back under into the cloth over the door, with a rolled edge, and isn't left hanging cut square.
+    const lap = (x: number, y: number): P => [x, y, 0.62 + 0.18 * Math.cos(x * 1.1) + 2.4 * smooth(11.4, 14.8, y) ** 2 - 0.55 * smooth(5.2, 3.9, y) ** 2];
+    skin(m, lap, [-1.5, -0.75, 0, 0.75, 1.5], [3.9, 4.25, 4.6, ...steps(5.2, 14.2, 1.03)], { tex: 'corduroy', solid: false }, { feel: 0.05, uv: (x, y) => [x / 2, y / 2], tint: (_, y) => blend(PLUM, DARK, smooth(4, 14, y)) });
+    tube(m, spline([-1.55, -0.75, 0, 0.75, 1.55].map((x) => lap(x, 3.9)), 12), () => 0.15, deco({ tex: 'corduroy', tint: PLUM, uv: 1.4 }), { n: 6 });
     for (const y of [5.4, 8, 10.6]) plate(m, lap(0, y), [0, 0, 1], 0.78, { tint: 0xd8a898 });
   });
   // The cord of it: slung round behind the bell from one side to the other, and one end of it lying by the door.
   const loop: P[] = [[8.3, 8.6, 4.4], [8.6, 6, 0], [7.8, 4.4, -4.6], [4.4, 3.8, -8], [0, 4.6, -8.7], [-3.8, 6.6, -8.5], [-6.8, 9, -7.6]],
-    tail: P[] = [[8.6, 8.8, 4.8], [8.5, 5.4, 5.4], [8.3, 2.6, 5.8], [8, ground(8, 6.4) + 0.3, 6.4], [7.8, ground(7.8, 3.6) + 0.24, 3.6], [6.6, ground(6.6, 1.4) + 0.24, 1.4], [5.8, ground(5.8, -1) + 0.24, -1]],
+    tail: P[] = [[8.6, 8.8, 4.8], [8.5, 5.4, 5.4], [8.3, 2.6, 5.8], [8.1, ground(8.1, 5.3) + 0.36, 5.3], [7.8, ground(7.8, 3.6) + 0.24, 3.6], [6.6, ground(6.6, 1.4) + 0.24, 1.4], [5.8, ground(5.8, -1) + 0.24, -1]],
     rope = deco({ tex: 'twist', tint: CORD, uv: 0.9, glow: 0.1 });
   tube(m, spline(loop, 26), () => 0.24, rope, { n: 6 });
   // The end that comes down to the floor is as thick as a shin: one steps over it.
-  tube(m, spline([loop[0], ...tail], 32), () => 0.24, { ...rope, solid: 'cloth' }, { n: 6, caps: false });
-  // A tassel at the end of it.
-  const [tx, tz] = [5.8, -1.2];
-  m.lathe(tx, ground(tx, tz), tz, [[0, 0.62], [0.2, 0.6], [0.7, 0.34], [0.9, 0.4], [1.12, 0.3], [1.2, 0.05]], 9, { ...rope, solid: 'cloth' });
+  tube(m, spline([loop[0], ...tail], 44), () => 0.24, { ...rope, solid: 'cloth' }, { n: 6, caps: false });
+  // A tassel at the end of it, lying where it fell: the knot, and its threads spread on the floor.
+  const on = (x: number, z: number, up: number): P => [x, ground(x, z) + up, z],
+    knot = [on(5.84, -0.86, 0.24), on(5.74, -1.14, 0.3), on(5.64, -1.44, 0.32), on(5.57, -1.66, 0.22)];
+  tube(m, spline(knot, 9), (t) => mix(0.25, 0.4, Math.sin(Math.min(1, t * 1.15) * Math.PI) ** 0.7), { ...rope, solid: 'cloth' }, { n: 8 });
+  for (const [i, turn] of [-0.62, -0.4, -0.2, 0, 0.22, 0.42, 0.66].entries()) {
+    const yaw = -2.83 + turn,
+      long = 0.85 + (i % 3) * 0.14,
+      at = (t: number, up: number) => on(5.57 + Math.sin(yaw) * long * t, -1.66 + Math.cos(yaw) * long * t, up);
+    tube(m, [knot[3], at(0.3, 0.14), at(0.65, 0.07), at(1, 0.06)], 0.06, rope, { n: 5 });
+  }
   for (const p of [loop[0], loop[6]]) plate(m, [p[0], p[1] + 0.1, p[2]], [p[0] > 0 ? -1 : 0.7, 0, p[0] > 0 ? 0 : 0.7], 0.6, { tint: 0xd8a898 });
 
   /* From the high door: along the top of its breast pocket, and a thread down the front of that. */
@@ -73,13 +84,25 @@ export const lantern: Shape = (m, r) => {
     const v = 1 - Math.min(1, Math.abs(z + 2.7) / 4.2) ** 6;
     return [mix(-9.3, -5.95 - 0.35 * smooth(6, 0, y), v ** 0.5), y, z];
   };
-  skin(m, pocket, [-6.88, -6.7, -6.3, -5.4, -4, -2.7, -1.4, 0, 0.9, 1.3, 1.48], steps(-0.2, 9.3, 1.58), { tex: 'quilting', solid: 'cloth' }, { flip: true, feel: 0.03, uv: (z, y) => [-z / Q, y / Q], tint: (z, y) => blend(silk(-6, y, z), PLUM, 0.35), glow: () => 0.05 });
-  m.box(-7.62, 9, -2.7, 3.36, 1, 8.3, { tex: 'corduroy', tint: 0xa8687c, solid: 'cloth', cell: 2 });
-  tube(m, spline([[-6, 9.7, -6.7], [-5.86, 9.72, -2.7], [-6, 9.7, 1.3]], 10), () => 0.26, deco({ tex: 'corduroy', tint: 0xc88890, uv: 1.4 }), { n: 6 });
+  const zs = [-6.9, -6.7, -6.3, -5.4, -4, -2.7, -1.4, 0, 0.9, 1.3, 1.5];
+  skin(m, pocket, zs, steps(-0.2, 9.3, 1.58), { tex: 'quilting', solid: 'cloth' }, { flip: true, feel: 0.03, uv: (z, y) => [-z / Q, y / Q], tint: (z, y) => blend(silk(-6, y, z), PLUM, 0.35), glow: () => 0.05 });
+  // Its hem is the way to the high door. It goes round as the pocket does and runs into the wall at both ends: nothing of it
+  // hangs out over the air.
+  const lip = (z: number) => pocket(z, 9.3)[0],
+    hem: Coat = { tex: 'corduroy', tint: 0xa8687c, solid: 'cloth' };
+  skin(m, (z, t) => [mix(-9.45, lip(z), t), 10, z], zs, [0, 0.25, 0.5, 0.75, 1], hem, { feel: 0.03, uv: (z, t) => [z / 2, mix(-9.45, lip(z), t) / 2] });
+  skin(m, (z, y) => [lip(z), y, z], zs, [9.3, 9.65, 10], hem, { flip: true, feel: 0.03, uv: (z, y) => [-z / 2, y / 2] });
+  tube(m, spline(zs.map((z): P => [lip(z) + 0.05, 9.74, z]), 30), () => 0.24, deco({ tex: 'corduroy', tint: 0xc88890, uv: 1.4 }), { n: 6 });
   stripe(m, [[-7.6, 10, -6.4], [-7.6, 10, 1]], -0.9, 0.2);
-  thread(m, -5.5, 0.2, 10.1, -2.7, Math.PI / 2);
+  // Buttonhole stitches keep the pocket from tearing at its open end, above the soft landing.
+  for (const z of [-1.1, -0.78, -0.46, -0.14, 0.18]) {
+    const x = lip(z);
+    tube(m, spline([[x - 0.86, 9.9, z], [x - 0.78, 10.04, z], [x, 10.04, z], [x + 0.33, 9.78, z], [x + 0.2, 9.51, z], [x - 0.12, 9.42, z]], 12), 0.075, deco({ tex: 'twist', tint: 0xffbe92, glow: 0.43, uv: 0.5 }), { n: 5, caps: false });
+  }
+  // The lowest rung is clear of the folds of the floor: any lower and only a red point of it showed.
+  thread(m, -5.5, 1.025, 10.1, -2.7, Math.PI / 2);
   // The climbing stitches bite into the pocket on both sides and turn over the piping at the top.
-  for (let i = 0; i <= 12; i++) for (const s of [-1, 1]) {
+  for (let i = 1; i <= 12; i++) for (const s of [-1, 1]) {
     const y = 0.2 + 9.9 * i / 12 + s * 0.065, z = -2.7 - s * 0.55;
     const into = i === 12 ? [-6.32, 9.88, z] as P : pocket(z, y);
     tube(m, [[-5.52, y, z], [-5.7, y, z - s * 0.05], [into[0] - 0.12, into[1], z]], 0.077, deco({ tex: 'twist', uv: 0.4, tint: 0xb03a32 }), { n: 5, caps: false });

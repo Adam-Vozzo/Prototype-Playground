@@ -12,15 +12,15 @@ const SNOW = 0xfffaf4,
 /** What a place to climb is lined with, here and all the way up the shaft. */
 export const CLIMB = 0x18b880;
 /** The darn: where on the wall, and how far it goes each way. */
-const DARN = { x: -5.4, y: 15.5, rx: 4.7, ry: 3.4 };
+const DARN = { x: -5.4, y: 15.15, rx: 4.7, ry: 2.85 };
 
 /** Two strands going up a wall round one another, `w` from the middle of one to the middle of the plait. Build it in a frame whose z looks into the room. */
-function cable(m: Parameters<Shape>[0], x: number, y0: number, y1: number, z: number, w: number, tint: (y: number) => number) {
-  const every = w * 1.15,
+function cable(m: Parameters<Shape>[0], x: number, y0: number, y1: number, z: number, w: number, tint: (y: number) => number, darn = false) {
+  const every = w * (darn ? 0.62 : 1.15),
     ys = steps(y0, y1, every);
   for (const e of [0, Math.PI]) {
     const at = (y: number): P => [x + Math.sin((y / (w * 7.6)) * tau + e) * w, y, z + Math.cos((y / (w * 7.6)) * tau + e) * w * 0.4];
-    tube(m, ys.map(at), () => w * 0.86, deco({ tex: 'stockinet', tint: tint((y0 + y1) / 2), uv: 2, glow: 0.03 }), { n: 5, caps: false });
+    tube(m, ys.map(at), () => w * 0.86, deco({ tex: 'stockinet', tint: darn && e ? CLIMB : tint((y0 + y1) / 2), uv: 2, glow: darn && e ? 0.32 : 0.03 }), { n: darn ? 8 : 5, caps: false });
   }
 }
 
@@ -143,7 +143,7 @@ export const casemakers: Shape = (m, r) => {
     const top = x < -5 ? 20.8 : 19.6;
     m.box(x, 11.4, -6.5, 1.1, top - 11.4, 2.4, body);
     // Bed the twist in the face of the post so a sleeve cannot swallow the climber.
-    cable(m, x, 11.2, top + 0.2, -5.72, 0.54, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5));
+    cable(m, x, 11.2, top + 0.12, -5.32, 0.46, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5), true);
     // (A skin of snow, no deeper than a boot: one climbs out on to it.)
     m.lathe(x, top - 0.1, -6.4, [[0, 0.9], [0.14, 0.86], [0.25, 0.5], [0.28, 0.05]], 8, deco({ tex: 'stockinet', tint: SNOW, uv: 2 }));
   }
@@ -163,6 +163,12 @@ export const casemakers: Shape = (m, r) => {
       m.quad([x - a, y - b, z], [x + a, y - b, z], [x + a, y + b, z], [x - a, y + b, z], { tex: 'twist', tint: t, solid: false, cell: 99 }, over ? [[0, 0], [0.5, 0], [0.5, 1], [0, 1]].map(([u, v]) => [v * 0.5, u]) as [number, number][] : [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], { nor: n, tint: [t, t, t, t], glow: [0.34, 0.34, 0.34, 0.34] });
     }
   skin(m, (a, d) => [DARN.x - Math.cos(a) * DARN.rx * 1.04 * d, DARN.y + Math.sin(a) * DARN.ry * 1.04 * d, -7.52], steps(0, tau, tau / 20), [0.01, 1], { tex: 'plain', solid: false }, { uv: (a, d) => [a, d], tint: () => 0x0c5a44, glow: () => 0.2 });
+
+  // The wool runs over the rib and bites into the reverse. It shows above the climber's hands.
+  for (const x of [-6.05, -5.4, -4.75]) {
+    const loop: P[] = [[x, 17, -7.59], [x, 17.22, -7.28], [x, 17.78, -6.96], [x, 18.23, -7.34], [x, 18.26, -8.5], [x, 18.13, -8.84], [x, 17.55, -8.87], [x, 17.35, -8.7]];
+    tube(m, spline(loop, 18), 0.12, deco({ tex: 'twist', uv: 0.55, tint: CLIMB, glow: 0.35 }), { n: 6, caps: false });
+  }
 
   /* Behind it: down, fold by fold, or up again. */
   r.floor({ tex: 'stockinet', tint: 0xc0b8d8, solid: 'cloth', cell: 3 }, { y: 0.02 });
@@ -229,7 +235,6 @@ export const casemakers: Shape = (m, r) => {
   }
   // Washing: what they have sorted, on a line from one to the next.
   strand(m, r, [2.6, 15.1, -5.2], [7.4, 15.4, 3.2], 6);
-  strand(m, r, [-9.6, 17.4, -6.9], [-1, 17.2, -6.9], 7);
   const line = spline([[10.4, 15.6, -2.2], [11.9, 14.7, 1], [12.4, 14.9, 4.2]], 8);
   tube(m, line, () => 0.03, deco({ tex: 'twist', tint: 0x8a6a70 }), { n: 4 });
   for (const [i, c] of [0xe07a8a, 0x6aa8c0, 0xf0e0c0].entries()) {
@@ -244,7 +249,7 @@ export const casemakers: Shape = (m, r) => {
   const [bx, bz] = [2.2, 1.6];
   ball(m, bx, ground(bx, bz) - 0.05, bz, 1.5);
   const end = laid(r, ground, { step: 1.25, z: [-7.6, 15.45] }),
-    loose = spline([[bx - 1, 0, bz - 1.1], [0.4, 0, -1.4], [-1, 0, -0.6], [-1.6, 0, -2.6], [-3.4, 0, -3.8], [-4.3, 0, -6.4]], 26).map((p): P => [p[0], end(p[0], p[2]) + 0.09, p[2]]);
+    loose = spline([[bx - 1, 0, bz - 1.1], [0.4, 0, -1.4], [-1, 0, -0.6], [-0.8, 0, -3.6], [-1.4, 0, -5.4], [-2.6, 0, -4.6], [-4.6, 0, -4.45], [-5.1, 0, -6.4]], 26).map((p): P => [p[0], end(p[0], p[2]) + 0.09, p[2]]);
   tube(m, [[bx - 1.2, end(bx - 1.2, bz - 0.7) + 0.9, bz - 0.7], ...loose, [-4.5, 12.9, -7.3], [-4.6, 14, -7.35]], () => 0.11, deco({ tex: 'twist', uv: 0.5, tint: CLIMB, glow: 0.24 }), { n: 5 });
   tube(m, [[bx + 2.4, ground(bx + 2.4, bz + 1.3) + 0.12, bz + 1.4], [bx - 1.5, 15.9, bz - 0.8]], (t) => mix(0.05, 0.13, t), deco({ tex: 'bone', tint: 0xf4e4c4, uv: 0.8 }), { n: 7 });
   m.lathe(bx - 1.55, 15.86, bz - 0.83, [[0, 0.12], [0.1, 0.3], [0.32, 0.3], [0.44, 0.05]], 9, deco({ tex: 'buttonhorn', tint: 0xe07a5a, uv: 1 }));

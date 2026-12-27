@@ -42,6 +42,7 @@ const spots: Record<string, Spot[]> = {
   spore: [['hips', 14.4, 1, -8.6, 10, 120, -8, 0.9]],
   chalk: [['hips', 4.6, 9.4, -13.2, 14, 180, 8, 0.9]],
   sinker: [['hips', 8.4, 0, -13.6, 8, 160, 0, 1]],
+  fate: [['hips', -9.4, 7.2, -13.2, 6, 206, 0, 1]],
   /* hands and feet */
   cushion: [['foreL', 5.4, -10.6, 0.6, 0, 0, -84, 0.8]],
   felt: [

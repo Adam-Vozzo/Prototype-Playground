@@ -10,6 +10,7 @@ import { hawser } from './knot';
 import { blend, picture } from './dress';
 import { loft } from './comb';
 import { steps } from './cloth';
+import { candlestick } from './candle';
 import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const RED = 0xc4503c,
@@ -616,29 +617,6 @@ export function towed(m: Mason, r: ShapeKit) {
   });
 }
 
-/**
- * What they went to bed by. It was put down here one night, half way, and nobody came back for it: a pan with a ring to carry it by, and the end of a candle that
- * has run down over everything. Where its flame was somebody has stood a lamp.
- */
-function candle(m: Mason, r: ShapeKit, x: number, y: number, z: number) {
-  const brass: Coat = { tex: 'plain', tint: 0xb08648, solid: 'metal', cell: 3, glow: 0.06 },
-    wax: Coat = { tex: 'plain', tint: 0xcdb48c, solid: 'stone', cell: 3 };
-  m.at(x, y, z, 0, () => {
-    c.turned(m, 0, 0, 0, [[0, 1.2], [0.08, 1.36], [0.3, 1.58], [0.42, 1.66], [0.48, 1.62], [0.42, 1.52], [0.2, 1.3], [0.16, 0.7]], 28, brass, { caps: false });
-    c.turned(m, 0, 0.14, 0, [[0, 0.92], [0.1, 0.78], [0.18, 0.56], [0.62, 0.54], [0.7, 0.64], [0.78, 0.64], [0.8, 0.5]], 22, brass, { caps: false });
-    // The ring, and the plate for a thumb.
-    m.at(1.5, 0.52, 0.55, -0.35, () => c.tube(m, c.ring(0.62, 0, 0, 0.58, { up: true, n: 20 }), 0.1, { ...brass, solid: false }, { n: 8, caps: false }));
-    // The candle leans a little; it burnt on one side.
-    c.turned(m, 0, 0.8, 0, [[0, 0.46], [0.5, 0.47], [1.1, 0.45], [1.42, 0.47], [1.5, 0.44], [1.44, 0.36], [1.38, 0.05]], 18, wax, { caps: false });
-    for (const [a, from, to, w] of [[0.4, 2.26, 0.92, 0.12], [1.1, 2.24, 1.5, 0.09], [2.3, 2.26, 1.1, 0.11], [3.6, 2.25, 0.24, 0.15], [4.1, 2.26, 1.36, 0.1], [5.2, 2.24, 0.98, 0.11]]) {
-      const [s, q] = [Math.sin(a), Math.cos(a)],
-        out = to < 0.9 ? 0.72 : 0.47;
-      c.tube(m, c.spline([[s * 0.4, from, q * 0.4], [s * 0.48, from - 0.12, q * 0.48], [s * 0.48, (from + Math.max(to, 0.95)) / 2, q * 0.48], [s * out, to, q * out]], 10), (t) => w * (0.7 + 0.5 * t), { ...wax, solid: false }, { n: 7 });
-    }
-    c.turned(m, Math.sin(3.6) * 0.92, 0.2, Math.cos(3.6) * 0.92, [[0, 0.44], [0.08, 0.36], [0.12, 0.1]], 14, { ...wax, solid: false }, { caps: false });
-  });
-  k.light(m, r, x, y + 2.18, z, { kind: 'post', h: 1.5, power: 3, reach: 14, yaw: 0.6 });
-}
 /** The room itself. 28 x 40 x 28. */
 export function stairwell(m: Mason, r: ShapeKit) {
   r.outlook();
@@ -707,11 +685,22 @@ export function stairwell(m: Mason, r: ShapeKit) {
   runner(m, rows(LANDINGS[2].t0 + 5.2, LANDINGS[2].t1, LANDINGS[2].y + 0.05));
   const top = LANDINGS[3];
   towed(m, r);
-  // At the bottom it has come a little way out to meet one, and the rest of it is still rolled up.
-  runner(m, rows(-3.4, 0, 0.03));
+  // Turn the border round the newel and lay the fringed end across the approach from the Combings.
   {
-    const [a, b] = row(-3.7, 0.5);
-    c.tube(m, [a, c.mixP(a, b, 0.5), b], 0.5, { tex: 'rag', tint: RED, solid: 'cloth', cell: 99, glow: 0.12 }, { n: 14 });
+    const first = row(0, 0.03),
+      pivot = first[0][0] - 1.18,
+      turn = 2.32,
+      bend = Array.from({ length: 17 }, (_, i) => {
+        const a = (1 - i / 16) * turn;
+        return first.map(([x, y, z], side): P => {
+          // Taper the two hems between the foot of the post and the shutter steps.
+          const r = x - pivot + (side ? -0.86 : 0.42) * Math.sin((i * Math.PI) / 16);
+          return [pivot + r * Math.cos(a), y, z + r * Math.sin(a)];
+        }) as c.Row;
+      }),
+      end = (d: number) => bend[0].map(([x, y, z]): P => [x - d * Math.sin(turn), y, z + d * Math.cos(turn)]) as c.Row;
+    c.strip(m, [end(8.8), end(8.5)], Array.from({ length: 23 }, (_, i) => [i / 23, (i + 0.68) / 23, c.deco({ tex: 'rag', tint: CREAM })] as const));
+    runner(m, [end(8.5), ...bend]);
   }
   /* What slid down off the third flight: it stands on its edge on the landing, in folds, and one goes round behind it. */
   {
@@ -847,7 +836,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
       [x, , z] = up(t, -0.1, y);
     k.light(m, r, x, y + 3.2, z, { kind: 'wall', yaw: Math.atan2(-e.ox, -e.oz), power, reach: 14, size: 1.4 });
   }
-  candle(m, r, ...up(56.4, -2.1, 25.5));
+  candlestick(m, r, ...up(56.4, -2.1, 25.5));
   k.light(m, r, 9.9, 34, -8.6, { kind: 'post', power: 3, reach: 11, yaw: 2.4 });
   // Beside either of the two north doors, so that both can be found from the far landing.
   k.light(m, r, -5.4, 0, -10.3, { kind: 'post', power: 4, reach: 13, size: 1.3, yaw: -2 });

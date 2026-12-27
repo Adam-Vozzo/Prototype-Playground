@@ -150,7 +150,7 @@ const harness: RegionPlan = {
     { id: 'ha-8', a: 'bellmaker', b: 'updraft', kind: 'arch', needs: 'bell', back: '' },
     { id: 'ha-9', a: 'updraft', b: 'tuning', kind: 'arch', needs: 'bell', back: '' },
     { id: 'ha-10', a: 'updraft', b: 'stopped', kind: 'arch', needs: 'bell', back: '' },
-    { id: 'ha-11', a: 'tuning', b: 'penitents', kind: 'shutter' },
+    { id: 'ha-11', a: 'tuning', b: 'penitents', kind: 'shutter', needs: '#tuned', back: '' },
     { id: 'ha-12', a: 'penitents', b: 'court', kind: 'seal', needs: '#tuned', looks: 'A door that hums one note and waits.' },
     { id: 'ha-13', a: 'tuning', b: 'refectory', kind: 'latch', from: 'tuning', looks: 'A dumb waiter.' },
     { id: 'ha-14', a: 'court', b: 'nave', kind: 'latch', from: 'court' },

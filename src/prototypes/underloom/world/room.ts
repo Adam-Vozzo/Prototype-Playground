@@ -37,7 +37,7 @@ import { flagTerm } from './need';
 import { paletteOf } from './palettes';
 import { makeRide } from './ride';
 import type { World } from './stream';
-import type { Doorway, Live, Lives, Mark, Need, P3, Ride, Room } from './types';
+import type { Doorway, Live, Lives, Mark, Need, P3, Place, Ride, Room } from './types';
 
 const lives = import.meta.glob<{ default: Lives }>('./regions/*/index.ts');
 
@@ -93,6 +93,8 @@ export class Site {
   private steps: ((dt: number) => void)[] = [];
   /** What goes up and down in it: for whoever has to find a way through. */
   readonly rides: Ride[] = [];
+  /** What the room says is still to be done in it (`r.todo`). Null: it says nothing about that. */
+  todos: (() => Place[])[] | null = null;
   private entering: ((from: string | null) => void)[] = [];
   private leaving: (() => void)[] = [];
   private offs: (() => void)[] = [];
@@ -475,6 +477,7 @@ export class Site {
       },
       shut: (on) => void (self.held = on),
       every: (f) => void self.steps.push(f),
+      todo: (f) => void (self.todos ??= []).push(f),
       onEnter: (f) => void self.entering.push(f),
       onLeave: (f) => void self.leaving.push(f),
       // Too late to be asked at the end: then the end is now.

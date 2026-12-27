@@ -6,6 +6,7 @@ import * as T from 'three';
 import type { Game, Palette } from '../game/types';
 import { hazeOf } from '../look/air';
 import type { Atlas } from './atlas';
+import { wellOf } from './doors';
 import type { Outside } from './types';
 import { crossings, DEEP, inks, SHUT, meshes, roomList, sheetsOf } from './vistas/paint';
 import { AWAY, WIDE } from './vistas/aside';
@@ -103,6 +104,16 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, b
           uShutLow.value[i].set(at![0] - size![0] / 2 + 0.04, at![1], at![2] - size![2] / 2 + 0.04);
           uShutHigh.value[i].set(at![0] + size![0] / 2 - 0.04, at![1] + size![1] - 0.04, at![2] + size![2] / 2 - 0.04);
         }
+        // Nor does the hill go through the shaft of a lift that has its door here.
+        if (room && id === here)
+          for (const d of room.doors) {
+            const [at, face] = d.a === id ? [d.at, d.face] : [d.atB, d.faceB];
+            if (d.kind !== 'lift' || !at || !face || uShut.value >= SHUT) continue;
+            const { min, max } = wellOf(at, face),
+              i = uShut.value++;
+            uShutLow.value[i].copy(min);
+            uShutHigh.value[i].copy(max);
+          }
         const box = crossings.get(id);
         if (box) uRooms.value[uCount.value++] = box;
       }

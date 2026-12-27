@@ -43,7 +43,7 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
     vs = [-3.9, -3.5, -3.1, -2.75, -2.4, -2.1, -1.7, -0.9, 0, 0.9, 1.7, 2.1, 2.4, 2.75, 3.1, 3.5, 3.9],
     half = (u: number) => broad(on(u, 0)[2]) - 2;
   skin(m, (u, v) => on(u, v + Math.sign(v) * half(u) * Math.min(1, Math.abs(v) / 2)), steps(0, last, 0.5), vs, { tex: 'chalkstripe', solid: 'cloth', cell: 99 }, {
-    feel: 0.02,
+    sampled: true,
     flip: true,
     uv: (u, v) => [u / 3.4, v / 3],
     // Worn pale where the lights go, and black in the corners.
@@ -248,7 +248,7 @@ export const gully: Shape = (m, r) => {
         return [p[0] - ((b[2] - a[2]) / l) * w, p[1] - 0.42 + h - dip, p[2] + ((b[0] - a[0]) / l) * w];
       };
     skin(m, at, long.map((_, i) => i), steps(0, 1, 1 / 14), { tex: WOOL, solid: 'cloth', cell: 99 }, {
-      feel: 0.01,
+      sampled: true,
       uv: (u, v) => [u / 3, v * 3],
       tint: (_u, v) => blend(blend(LODEN, MOSS, 0.75), DARK, smooth(0.5, 0.75, v) * smooth(1, 0.75, v)),
       glow: (_u, v) => 0.1 * smooth(0.6, 0.4, v),

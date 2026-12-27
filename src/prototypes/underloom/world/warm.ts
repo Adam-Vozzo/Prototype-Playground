@@ -3,9 +3,9 @@
  *
  * A browser that can't build shaders alongside the game (Firefox) stops dead the first time each new one is drawn, for
  * anything up to a few seconds. So one of each is made here and kept as long as the game is up, which keeps its program
- * through every room that comes and goes. Behind the loading screen only what the place itself takes is built; the rest
- * one at a time while a stop isn't felt (the title standing, the dark before the flight, a scripted scene), and whatever is left, behind a
- * curtain, the moment somebody is about to move. The list is what a tour of the game builds. A debug build says so when
+ * through every room that comes and goes. Without parallel compilation all of them are drawn behind the loading screen.
+ * With it the first place is warmed there, then one sample at a time on the title or in a scene. Whatever is left
+ * goes behind a curtain the moment somebody is about to move. The list is what a tour of the game builds. A debug build says so when
  * something is built later than this: the mend is a sample of it here.
  */
 import * as T from 'three';
@@ -20,6 +20,7 @@ import { blobShadow } from '../player/hero/shadow';
 import { strandMaterial } from '../fate/strand';
 import { shade } from '../sim/goods/shade';
 import { shards } from '../sim/goods/shards';
+import { goodsSheet } from '../sim/goods/sheet';
 import { glimMaterial } from '../fauna/rigs/glim';
 import { shadowMaterial } from '../fauna/rigs/shears';
 import { fanMaterial } from '../fauna/rigs/verger';
@@ -142,8 +143,6 @@ function watch(game: Loom) {
 export interface Warm {
   /** Behind the loading screen: what is in the place now. */
   place(): Promise<void>;
-  /** All that is left, breathing now and then. */
-  rest(): Promise<void>;
   /** Once a frame: one more if nobody would feel it, and all of them at once, curtained, if somebody is about to move. */
   update(): void;
 }
@@ -219,15 +218,26 @@ export async function warmShaders(game: Loom): Promise<Warm> {
       const here = [...(renderer.info.programs ?? [])];
       // A browser that builds alongside the game can be asked for everything now, and waits for none of it.
       renderer.setRenderTarget(tiny);
-      if (renderer.extensions.has('KHR_parallel_shader_compile')) for (const o of all) renderer.compile(o, camera, scene);
+      const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+      if (parallel) for (const o of all) renderer.compile(o, camera, scene);
       renderer.setRenderTarget(null);
       for (const program of here) {
         if (game.signal.aborted) return;
         ask(program);
         await breathe(0.9);
       }
+      // In a new game the dream has no props. Painting every tile on the first piece of
+      // lint would stall the transition into the Heap.
+      if (!parallel && !game.signal.aborted && game.area.id === 'dream') {
+        const props = goodsSheet();
+        renderer.initTexture(props);
+        game.signal.addEventListener('abort', () => props.dispose(), { once: true });
+      }
+      // On Firefox a single first draw can wait 400 ms for its program log. Even a
+      // sample every third frame stops the animated title and the opening scene.
+      // A direct link skips the title altogether.
+      if (!parallel || !game.ui.standing) await rest();
     },
-    rest,
     update() {
       if (!queue.length || pending) return;
       const { ui, director } = game;

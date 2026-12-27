@@ -282,7 +282,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       const h = g.solids.ray(mid.set(p.pos.x + x, p.pos.y + 0.4, p.pos.z + z), DOWN, 0.8);
       if (!h || h.mover || SURFACES[h.surface].hurt) return;
     }
-    if (g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.3))) return;
+    if (g.solids.harm(mid.copy(p.pos).setY(p.pos.y + 0.3), 1)) return;
     me.safe.pos.copy(p.pos).y += 0.03;
     me.safe.yaw = p.yaw;
   }
@@ -464,7 +464,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       skin(dt);
       hands.hold();
       const zone = g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.4));
-      if (zone) combat.hurt({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 6 });
+      if (zone) moves.clear({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 0 });
       if (p.move === 'dash' && p.moveTime < dt * 1.5 && me.notion('wax')) shake(p);
       remember(dt);
     }

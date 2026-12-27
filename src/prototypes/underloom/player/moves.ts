@@ -1,8 +1,9 @@
 import * as T from 'three';
-import type { Move, SurfaceName, V3 } from '../game/types';
+import type { Hit, Move, SurfaceName, V3 } from '../game/types';
 import type { MoveResult, Mover, RayHit } from '../game/solids';
 import { GROUND_Y } from '../game/solids';
 import { SURFACES } from '../game/surfaces';
+import { refuge } from '../game/footing';
 import { chemistry, slowed } from '../sim/elements';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
@@ -22,6 +23,8 @@ export interface Moves {
   refresh(): void;
   /** Thrown off by a drum, a pogo or a line: rises without being cut short. */
   toss(up: number): void;
+  /** On something, or in something, that hurts as long as one stays: `hit` once, and thrown clear of it on to the nearest good ground. */
+  clear(hit: Hit): void;
   /** Up over the edge right ahead in direction `dir`, off the top of a ladder. */
   over(dir: V3): boolean;
   /** Dead weight. */
@@ -76,9 +79,13 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     poise = 0,
     slideSpeed = 0,
     stoop = 0,
+    lost = 0, // times thrown up again with no good ground in reach
+    pricked = false, // it has hurt once already, and they haven't had good ground underfoot since
     cut = 0.45; // speed kept when jump is let go early: more of it off a wall, where a tap should still get you up
   /** Where the floor stopped, for the chalk. */
   const rim = new T.Vector3();
+  /** Which way it threw them, m/s. A rim in the way on the first of it only holds them up until they are over it. */
+  const thrown = new T.Vector3();
 
   const ready = () => !me.frozen && me.stun <= 0;
   const land = (s: SurfaceName) => SURFACES[s];
@@ -226,6 +233,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       return;
     }
     if (info.hurt) return thorn(UP);
+    pricked = false;
     if (drop > 13 + 5 * me.notion('felt')) {
       // Dash or slide out of it to keep running.
       if (!wants('dash') && !(g.input.held('crouch') && flat(p.vel) > 4)) {
@@ -246,14 +254,39 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (impact > 14) g.rigging.kick(DOWN, 0.55 * T.MathUtils.smoothstep(impact, 12, 26));
     me.to('ground');
   }
-  /** Spikes: a stitch lost and a hop clear of them. */
-  function thorn(n: V3) {
-    p.hurt({ kind: 'fall', damage: land('spikes').hurt ?? 1, from: null, at: p.pos.clone(), dir: n.clone(), knock: 0 }, g);
+  /** Spikes: a stitch lost, and off them. `n`: the way they push. */
+  const thorn = (n: V3) => clear({ kind: 'fall', damage: land('spikes').hurt ?? 1, from: null, at: p.pos.clone(), dir: n.clone(), knock: 0 });
+  function clear(hit: Hit) {
+    // Already on the way.
+    if (pricked && !p.grounded && p.vel.y > 2) return;
+    if (!pricked) {
+      lost = 0;
+      p.hurt(hit, g);
+    }
     if (p.hp <= 0) return;
-    p.vel.x = p.vel.x * 0.3 + n.x * 6;
-    p.vel.z = p.vel.z * 0.3 + n.z * 6;
+    pricked = true;
+    const to = refuge(g.solids, p.pos, d.copy(hit.dir).setY(0), { r: p.radius, h: STAND });
+    let up = 9.5;
+    if (to) {
+      // Just as far as that, however long it takes to come down there.
+      const far = d.copy(to).sub(p.pos).setY(0).length();
+      up += Math.max(0, far - 3) * 0.7;
+      const top = (up * up) / (2 * me.t.jump.rise),
+        long = up / me.t.jump.rise + Math.sqrt((2 * Math.max(0.1, top + p.pos.y - to.y)) / me.t.jump.fall);
+      p.vel.copy(d.multiplyScalar(1 / long));
+      // Nobody steers until they are nearly down.
+      me.stun = Math.max(me.stun, long * 0.9);
+      me.carried = Math.max(me.carried, long);
+    } else {
+      // Nothing near enough: at least back towards where they came from. And if that doesn't get them off, they are fetched.
+      if (++lost > 3) p.astray = true;
+      d.copy(me.safe.pos).sub(p.pos).setY(0).normalize().multiplyScalar(6);
+      p.vel.set(d.x + hit.dir.x * 3, 0, d.z + hit.dir.z * 3);
+    }
+    thrown.copy(p.vel).setY(0);
     refresh();
-    toss(9.5);
+    me.to('stagger');
+    toss(up);
   }
 
   const sprinting = () => g.input.held('dash') && ready() && !p.crouch && !p.attack && !p.aiming && p.wish.lengthSq() > 0.25;
@@ -577,6 +610,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
 
     /* sideways */
     steer(dt, glide);
+    if (pricked && p.vel.y > 0) p.vel.set(thrown.x, p.vel.y, thrown.z);
 
     was.copy(p.pos);
     d.set(p.vel.x * dt, dy, p.vel.z * dt);
@@ -1090,6 +1124,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       if (move === 'ground' || move === 'air' || move === 'stagger') return parts().deep.step(dt);
       if (move === 'swim') p.deep = false;
     }
+    // Whoever has caught hold of something is off them as well.
+    if (pricked && move !== 'air' && move !== 'stagger' && move !== 'plunge' && move !== 'glide') pricked = p.grounded && !!land(p.groundSurface).hurt;
     if (move === 'ground' && inWater()) return enterWater();
     if (move === 'dash') dashing(dt);
     else if (move === 'slide') sliding(dt);
@@ -1106,5 +1142,5 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     else aloft(dt);
     if (!p.grounded && p.move !== 'pole') p.sprint = p.sprint && p.move === 'air';
   }
-  return { update, leap, fall, refresh, toss, over, limp };
+  return { update, leap, fall, refresh, toss, clear, over, limp };
 }

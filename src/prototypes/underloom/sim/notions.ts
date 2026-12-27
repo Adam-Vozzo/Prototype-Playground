@@ -103,7 +103,7 @@ export const notions: Record<string, Notion> = {
     name: 'Thread of Fate',
     effect: 'Hold up the Lens, and it runs ahead of you to something that could be done next',
     text: 'Three plies of silk, wound on nothing. It has a loose end, and the loose end has somewhere to be.',
-    worn: 'round the handle of the Lens',
+    worn: 'on the belt, at the back',
     price: 40,
     tint: 0x8f74e8,
   },

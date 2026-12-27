@@ -69,6 +69,8 @@ export function roost(m: Mason, r: Kit) {
   for (let i = 0; i < 10; i++) turned(m, ...at((i / 10) * tau, 2.5, 0.04), [[0, 0.17], [0.05, 0.1]], 6, deco({ ...iron, tint: 0xd8d0c0, cell: 99 }), { caps: 'top' });
   r.mark('kite', ...NEST, GAPS[0][0]);
   r.mark('stitch', 4, 0.1, -4);
+  // Pickup starts at 2 m. A held leap here tops out at 1.84, a forward turn clears it.
+  r.mark('kr-lint-bow', NEST[0], 3.1, NEST[2]);
 
   // The rim: a bank one can't get up, inside and out.
   const S = 54;
