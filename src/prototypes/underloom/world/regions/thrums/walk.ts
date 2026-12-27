@@ -638,17 +638,28 @@ function pen(m: Mason, r: ShapeKit) {
     out = 3.2,
     t = 0.9,
     w = 3.6,
-    hid: Coat = { tex: 'roving', tint: 0xb07c54, solid: 'cloth', cell: 2 };
+    boards: Coat = { ...timber, tint: 0xa77d62, foot: 0.22, glow: 0.15 };
   onWall(r, m, 's', () => {
-    const x = -d[0];
-    for (const s of [-1, 1]) m.box(x + (s * (w + t)) / 2, 0, out / 2, t, h, out, hid, 'bn');
-    m.box(x, 0, out + t / 2, w + 2 * t, h, t, hid, 'b');
+    const x = -d[0],
+      // Leave the outer part of the wall to the rope, including at the corners.
+      lining = t - 0.3;
+    // Inside the pen, two remnants between the rope and the door jambs.
+    // The narrow boards they are wound on leave the old kick faces 3.6 apart.
+    for (const s of [-1, 1]) {
+      const inside = w / 2, thick = 0.36;
+      m.box(x + s * (inside + (lining + thick) / 2), 0, out / 2, lining - thick, h, out, boards, 'bn');
+      m.box(x + s * (inside + thick / 2), 0, out - 0.12, thick, h, 0.24, boards, 'bs');
+      bolt(m, x + s * (inside + thick / 2), 0, s < 0 ? h : h - 0.32, out - 0.6, s < 0 ? 0xbc503a : 0xa34132, -s, thick / 0.9);
+    }
+    m.box(x, 0, out + lining / 2, w + 2 * lining, h, lining, boards, 'b');
+    for (const y of [0, h - 0.26]) m.box(x, y, out - 0.045, w, 0.26, 0.12, { ...boards, solid: false, tint: 0x705046 }, 's');
     const N = 7;
     for (let i = 0; i < N; i++) {
       const y = ((i + 0.5) * h) / N,
         q = (h / N) * 0.6,
-        W = w / 2 + t - 0.1;
-      const line = c.spline([[x - W, y, 0.1], [x - W, y, out * 0.6], [x - W + 0.35, y + 0.03, out + t - 0.45], [x - W + 1.3, y, out + t - 0.05], [x + W - 1.3, y, out + t - 0.05], [x + W - 0.35, y - 0.03, out + t - 0.45], [x + W, y, out * 0.6], [x + W, y, 0.1]], 12);
+        // Carry the bend outside the boards, clear of the cloth inside.
+        W = w / 2 + t - 0.03;
+      const line = c.spline([[x - W, y, 0.1], [x - W, y, out * 0.6], [x - W + 0.24, y + 0.03, out + t - 0.31], [x - W + 1.3, y, out + t - 0.05], [x + W - 1.3, y, out + t - 0.05], [x + W - 0.24, y - 0.03, out + t - 0.31], [x + W, y, out * 0.6], [x + W, y, 0.1]], 12);
       c.tube(m, line, q, { tex: 'twist', tint: c.shade(ROPE, 0.9 + ((i * 5) % 4) * 0.05), solid: false, cell: 99, glow: 0.08 }, { n: 6, caps: false });
       // The turns stand out from the boards behind them, and one is stopped by the turns.
       if (!i)
@@ -665,7 +676,6 @@ function pen(m: Mason, r: ShapeKit) {
       m.box(X, h + 0.2, z, 1.24, 0.5, 2.24, { ...timber, tint: 0xa8846c, solid: false });
       for (const y of [1.1, 3.6]) m.box(X, y, z, 1.08, 0.34, 2.08, { tex: 'iron', tint: 0x6c6468, solid: false, cell: 4 }, 'tb');
       laced(m, x + s * 1.58, 0.4, z, h, { yaw: (-s * Math.PI) / 2 });
-      laced(m, x + s * 1.8, 0.4, out * 0.6, h - 0.6, { yaw: (-s * Math.PI) / 2 });
     }
   });
   r.mark('ring', d[0], 7.4, d[2] - 4.2);
@@ -776,20 +786,19 @@ function mouths(m: Mason, r: ShapeKit) {
  * Cloth as a mill sends it out: wound on a board, tied round with tape, and stood on end in a shoe. Pulled in where the tapes are, slack between them; the last turn
  * hangs open down one side, and at the foot the turns have slipped past each other. x along the wall, `deep` out from it; as wide as a wall that one kicks off from.
  */
-function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: number) {
+function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: number, side: number, scale = 1) {
   const c0 = c.chance(m, x, y0, deep, 9),
-    side = x < -1.4 ? 1 : -1,
-    out = (w: number, z: number, y: number): P[] => [[-w, 0], [-w, z], [-w * 0.82, z + 0.2], [-w * 0.4, z + 0.33], [w * 0.4, z + 0.33], [w * 0.82, z + 0.2], [w, z], [w, 0]].map(([a, b]) => [x + a, y, b]),
+    out = (w: number, z: number, y: number): P[] => [[-w, 0], [-w, z], [-w * 0.82, z + 0.2], [-w * 0.4, z + 0.33], [w * 0.4, z + 0.33], [w * 0.82, z + 0.2], [w, z], [w, 0]].map(([a, b]) => [x + a * scale, y, b]),
     wrap = (y: number, h: number, w0: number, z0: number, w1: number, z1: number, coat: Coat) => {
       const [a, b] = [out(w0, z0, y), out(w1, z1, y + h)];
       for (let i = 1; i < a.length; i++) m.quad(a[i - 1], a[i], b[i], b[i - 1], { ...coat, tint: c.shade(coat.tint ?? 0xffffff, [0, 0.98, 1.02, 1.07, 1.1, 1.05, 0.99, 0.95][i]) });
     },
     cloth = (k0: number): Coat => ({ tex: 'corduroy', tint: c.shade(tint, k0), solid: false, cell: 2.5, glow: 0.05 }),
     tape: Coat = { tex: 'roving', tint: 0xc4a88c, solid: false, cell: 1.2 };
-  m.clip(x, y0, deep / 2 + 0.1, 0.9, y1 - y0, deep + 0.2, 'cloth');
+  m.clip(x, y0, deep / 2 + 0.1, 0.9 * scale, y1 - y0, deep + 0.2, 'cloth');
   // The board, its shoe, and three turns that have slipped.
-  m.box(x, y0, deep / 2, 0.26, y1 - y0 + (side > 0 ? 0.045 : 0.3), deep - 0.5, { ...timber, solid: false, tint: 0xb08a68 });
-  m.box(x, y0, deep / 2 + 0.1, 1.04, 0.26, deep + 0.5, { ...timber, solid: false, tint: 0x6e5248 }, 'b');
+  m.box(x, y0, deep / 2, 0.26 * scale, y1 - y0 + (side < 0 && scale === 1 ? 0.3 : 0.045), deep - 0.5, { ...timber, solid: false, tint: 0xb08a68 });
+  m.box(x, y0, deep / 2 + 0.1, 1.04 * scale, 0.26, deep + 0.5, { ...timber, solid: false, tint: 0x6e5248 }, 'b');
   for (const [i, w] of [0.24, 0.33, 0.4].entries()) wrap(y0 + 0.26 + i * 0.13, 0.5, w, deep - 0.45 + i * 0.16, w, deep - 0.45 + i * 0.16, cloth(0.5 + i * 0.1));
   // Looking down on the cut end, the layers wind tighter towards the board.
   let rim = out(0.4, deep - 0.08, y1);
@@ -800,6 +809,7 @@ function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: n
   }
   for (let i = 0; i < 3; i++) m.quad(rim[i], rim[i + 1], rim[6 - i], rim[7 - i], cloth(0.8));
   const ties = [y0 + 0.66];
+  if (scale < 1) ties.push(y0 + (side > 0 ? 1.48 : 2.04), y1 - 1.05);
   while (y1 - ties.at(-1)! > 6.4) ties.push(ties.at(-1)! + 3.6 + c0() * 1.9);
   ties.push(y1);
   for (let i = 1; i < ties.length; i++) {
@@ -810,15 +820,20 @@ function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: n
       z = (t: number) => deep - 0.08 + 0.1 * Math.sin(Math.PI * t) ** 0.5;
     for (let j = 0; j < n; j++) wrap(a + ((b - a) * j) / n, (b - a) / n, fat(j / n), z(j / n), fat((j + 1) / n), z((j + 1) / n), cloth(k0 * (j === 0 || j === n - 1 ? 0.93 : 1)));
     if (i < ties.length - 1) {
-      wrap(b - 0.17, 0.34, 0.435, deep - 0.03, 0.435, deep - 0.03, tape);
-      const kn = deep + 0.36;
-      c.tube(m, [[x - 0.05, b, kn], [x + 0.12, b - 0.3, kn + 0.05], [x + 0.07 + c0() * 0.1, b - 0.75 - c0() * 0.4, kn]], 0.045, c.deco(tape), { n: 4 });
+      const width = scale < 1 ? 0.465 : 0.435;
+      wrap(b - 0.17, 0.34, width, deep - 0.03, width, deep - 0.03, tape);
+      // In the pen the nose is against the boards, so the ends are tied inside.
+      const tail = (u: number, y: number, v: number): P => scale < 1 ? [x + side * (0.19 + v), y, deep * 0.74 + u] : [x + u, y, deep + 0.36 + v];
+      c.tube(m, [tail(-0.05, b, 0), tail(0.12, b - 0.3, 0.05), tail(0.07 + c0() * 0.1, b - 0.75 - c0() * 0.4, 0)], 0.045, c.deco(tape), { n: 4 });
     }
+    // The short remnants are bound tight against the pen.
+    if (scale < 1) continue;
     // The end of the last turn: an edge from tape to tape, a hand's breadth further out where it is slack.
-    const e = (t: number, w: number): P => [x + side * (fat(t) + 0.02 + 0.1 * Math.sin(Math.PI * t)), a + (b - a) * t, deep * 0.62 - w];
+    const e = (t: number): P => [x + side * (fat(t) + 0.02 + 0.1 * Math.sin(Math.PI * t)), a + (b - a) * t, deep * 0.62];
     for (let j = 0; j < n; j++) {
       const [p, q] = [j / n, (j + 1) / n],
-        ring: [P, P, P, P] = [e(p, 0), [x + side * 0.4, a + (b - a) * p, deep * 0.62 - 0.7], [x + side * 0.4, a + (b - a) * q, deep * 0.62 - 0.7], e(q, 0)];
+        ring: [P, P, P, P] = [e(p), [x + side * 0.4, a + (b - a) * p, deep * 0.62 - 0.7], [x + side * 0.4, a + (b - a) * q, deep * 0.62 - 0.7], e(q)];
+      if (side < 0) ring.reverse();
       m.quad(...ring, { ...cloth(k0 * 1.12), tex: 'roving', double: true });
     }
   }
@@ -828,7 +843,7 @@ function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: n
 function red(m: Mason, r: ShapeKit) {
   onWall(r, m, 'e', () => {
     // Two whole bolts of it, stood on end against the wall when there was still somebody to order it, and never cut.
-    for (const [s, y1] of [[-1, 74], [1, 76.6]]) bolt(m, -1.4 + s * 1.95, 42, y1, 3, RED);
+    for (const [s, y1] of [[-1, 74], [1, 76.6]]) bolt(m, -1.4 + s * 1.95, 42, y1, 3, RED, -s);
     // The last plank reaches the short bolt. Its bearers land on the last
     // peg of the Gallery deck and tuck under the plank, clear of the jump.
     const end = r.doors['th-10'].at[2] + 3,
