@@ -200,8 +200,11 @@ function wing(m: Mason, r: ShapeKit) {
   for (const z of [-16.7, -9.8]) m.box(X, -0.6, z + (z < -12 ? 0.06 : 0), x1 - x0 - 0.5, 0.52, 1.1, old, 't');
   m.box(x0 + 0.1, 9.8, -10.95, 0.94, 0.33, 12.9, cap, '');
   m.box(x0 + 0.2, 10.1, -10.95, 0.5, 0.75, 12.8, stone, 'b', cap);
+  // The way into the town is the gate: beside it a wall as high as the porch's buttresses, the keeper's house against it, and nobody gets over.
+  m.box(40.05, 10, -10.9, 0.5, 3.4, 13, stone, 'b', cap);
+  m.clip(40.05, 13.4, -10.9, 0.5, 14, 13);
   // Whoever takes the toll lives on it.
-  perched(m, r, 39.9, 10.12, -13.2, -Math.PI / 2, { w: 5.6, d: 3.6, h: 3.4, tint: 0xd9b47c, roof: 0xa8452f, stands: true });
+  perched(m, r, 39.75, 10.12, -13.2, -Math.PI / 2, { w: 5.6, d: 3.6, h: 3.4, tint: 0xd9b47c, roof: 0xa8452f, stands: true });
   verge(m, [x0 - 0.05, 10, -5], [x0 - 0.05, 10, -17], { hang: 2.6, out: -Math.PI / 2 });
   // The corner between the road, the stairs and the wing: turf, which somebody waters.
   const turf: Coat = { tex: 'roving', tint: 0x73804c, solid: 'earth', cell: 1.6, uv: 2.7 },
