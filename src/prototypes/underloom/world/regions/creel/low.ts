@@ -7,7 +7,7 @@ import { soft } from '../../kits/drifts';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { hanger } from '../../kits/bearers';
 import { socket } from '../../kits/joinery';
-import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, payBoard, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, offPosts, panels, payBoard, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
 import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
@@ -53,7 +53,9 @@ function street(m: Mason, x: number, z: number, yaw: number, w: number, rows: nu
       const left = w / 2 - u,
         long = left < 14 ? left : 8 + Math.floor(c() * 2) * 4,
         n = Math.max(2, rows - Math.floor(c() ** 1.5 * 3)),
-        bays = Math.round(long / 4),
+        // As the kit's rack divides itself: three to a bay, none through an upright.
+        bays = Math.round((long - 0.16) / 4),
+        bay = (long - 0.16) / bays,
         lean = (c() - 0.5) * 0.035;
       tilted(m, u + long / 2, 0, c() * (rows > 4 ? 0.3 : 0.12), 0, 0, lean, () => {
         stack(m, 0, 0, 0, long - 0.16, n, { deep });
@@ -63,9 +65,9 @@ function street(m: Mason, x: number, z: number, yaw: number, w: number, rows: nu
             if (gone < 0.26) continue;
             const tall = 1.5 + c() * 0.9;
             if (gone < 0.26 + j * 0.12) continue;
-            const px = ((i + 0.5) / (bays * 3) - 0.5) * (long - 0.7),
-              q = m.world(px, j * 3.2, 0);
-            stood(m, px, j * 3.2 + 0.12, -0.72, 0.42, tall, kept(q.x, q.y, q.z), j ? 5 : 6);
+            const px = (Math.floor(i / 3) - bays / 2) * bay + 0.17 + ((i % 3) + 0.5) * ((bay - 0.34) / 3),
+              q = m.world(px, j * 3.2, -0.72);
+            if (offPosts(q.x, q.z, 0.42)) stood(m, px, j * 3.2 + 0.12, -0.72, 0.42, tall, kept(q.x, q.y, q.z), j ? 5 : 6);
           }
         // Higher up nobody has been for so long that the front of every shelf is still full.
         if (n > real) panels(m, 3.2, () => m.quad([0.08 - long / 2, real * 3.2 + 0.12, -0.5], [long / 2 - 0.08, real * 3.2 + 0.12, -0.5], [long / 2 - 0.08, n * 3.2, -0.5], [0.08 - long / 2, n * 3.2, -0.5], { tex: 'spools', solid: 'wood', cell: 4, glow: 0.3 }));
