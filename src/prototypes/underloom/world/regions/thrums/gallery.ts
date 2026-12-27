@@ -176,6 +176,9 @@ function stalls(m: Mason, runner: P[], east: number, south: number) {
   level(0, east, -south, south);
   level(west, 0, -south, back);
   level(west, 0, apron, south);
+  // The sill of the long rail runs into the wall. Carry the boards under
+  // the hem there too, for a camera looking along the backs of the boxes.
+  m.quad([-east, 0, south + 0.6], [east, 0, south + 0.6], [east, 0, south], [-east, 0, south], { ...wood, solid: false, cell: 99 });
 
   const rise = (x: number, z: number) => {
     let near = Infinity;
@@ -206,6 +209,98 @@ function stalls(m: Mason, runner: P[], east: number, south: number) {
     return u + v < 1 ? rows[i][j][1] * (1 - u - v) + sw * v + ne * u
       : rows[i + 1][j + 1][1] * (u + v - 1) + sw * (1 - u) + ne * (1 - v);
   };
+}
+
+/** Velvet worn pale across the crown and the front of the cushion. One chair
+ * repeated in the room's existing batches, with a broad seat to land on. */
+function chair(m: Mason, tint: number, fallen: boolean) {
+  const frame: Coat = { ...board, solid: false, tint: 0x874852, glow: 0.18 },
+    velvet: Coat = { ...cloth, tex: 'corduroy', tint, glow: 0.45, uv: 1.6 },
+    worn = { ...velvet, tint: blend(tint, 0xffc49c, 0.4) },
+    braid = { ...gilt, tint: 0xeca86c, glow: 0.42 },
+    foot = fallen ? 0 : -0.28;
+  for (const s of [-1, 1]) m.box(s * 0.39, foot, 0, 0.12, 0.25 - foot, 0.61, frame, fallen ? 't' : 'bt');
+  const pad = (x: number): P[] => [[x, 0.2, -0.35], [x, 0.2, 0.37], [x, 0.25, 0.42],
+    [x, 0.31, 0.42], [x, 0.36, 0.35], [x, 0.36, -0.35]],
+    left = pad(-0.47), right = pad(0.47);
+  for (const [i, coat] of [frame, braid, velvet, worn, worn].entries()) m.quad(left[i], right[i], right[i + 1], left[i + 1], coat);
+  m.poly(left, velvet);
+  m.poly(right.reverse(), velvet);
+  m.quad([0.47, 0.2, -0.35], [-0.47, 0.2, -0.35], [-0.47, 0.36, -0.35], [0.47, 0.36, -0.35], frame);
+  const section = (x: number, h: number): P[] => [
+    [x, 0.24, -0.19], [x, h - 0.09, -0.245], [x, h - 0.05, -0.255],
+    [x, h, -0.32], [x, h - 0.03, -0.42], [x, 0.22, -0.35],
+  ];
+  let prev = section(-0.46, 0.84);
+  m.poly(prev, frame);
+  for (const [x, h] of [[-0.32, 0.98], [0, 1.03], [0.32, 0.98], [0.46, 0.84]]) {
+    const next = section(x, h);
+    for (const [i, coat] of [velvet, braid, worn, frame, frame].entries()) m.quad(prev[i], next[i], next[i + 1], prev[i + 1], coat);
+    prev = next;
+  }
+  m.poly(prev.reverse(), frame);
+  m.quad([-0.052, 0.66, -0.216], [0, 0.60, -0.21], [0.052, 0.66, -0.216], [0, 0.72, -0.22], braid);
+}
+
+/** A sheet caught over the back, tucked into the seat and trailing down in folds. */
+function cover(m: Mason, tint: number) {
+  const linen = { ...cloth, tint, double: true, glow: 0.28 },
+    fold = (i: number): P[] => {
+      const x = (i - 3) * 0.17, h = 1.08 - 0.14 * (x / 0.51) ** 2,
+        t = i % 2 ? 0.055 : 0, end = 0.04 + i * 0.023 + t;
+      return [[x, 0.25 + t, -0.47 - t], [x, h, -0.45], [x, h + 0.02, -0.23], [x, 0.43 + t, -0.08],
+        [x + 0.02, 0.38 + t, 0.44], [x + 0.05, end + 0.047, 0.51 + t], [x + 0.06, end, 0.52 + t]];
+    };
+  for (let j = 0; j < 6; j++) {
+    const a = fold(j), b = fold(j + 1);
+    for (let i = 0; i < a.length - 1; i++) m.quad(a[i], a[i + 1], b[i + 1], b[i], { ...linen, tint: c.shade(i === 5 ? 0xad7470 : tint, j % 2 ? 1 : 0.88) });
+  }
+}
+
+function audience(m: Mason, runner: P[], boards: (x: number, z: number) => number) {
+  const aisle = (x: number) => {
+    const i = runner.findIndex((p) => p[0] >= x), [a, , b] = runner[i - 1], [u, , v] = runner[i];
+    return c.mix(b, v, (x - a) / (u - a));
+  };
+  // A seat (o), a dust sheet (c) or a seat on its back (x).
+  // The empty places make one gangway down the rake, across to the first box.
+  // The short row faces the others from level boards, below the second jump.
+  m.small(() => {
+    for (const [row, offset, start, places] of [
+      [0, -4.4, -16.6, 'ooo  ococooxooo'],
+      [1, -6.9, -16.2, 'ocoo  oooocoox'],
+      [2, -9.4, -15.7, 'ooxoo  ocoooo'],
+      [3, 4.4, -17.9, 'oo   ooxoooccooo'],
+    ] as const) for (let i = 0; i < places.length; i++) {
+      const kind = places[i];
+      if (kind === ' ') continue;
+      const x = start + i * 1.05, z = aisle(x) + offset, y = boards(x, z),
+        yaw = -Math.atan(aisle(x + 0.5) - aisle(x - 0.5)) + (offset > 0 ? Math.PI : 0),
+        tint = [0xc84c62, 0xb44058, 0xd05c64, 0xac3650][(i + row) % 4];
+      m.at(x, y, z, yaw, () => {
+        if (kind === 'x') {
+          // Toppled down the slope. Walk off the low end towards the aisle.
+          const fall = boards(x + Math.sin(yaw) * 0.6, z + Math.cos(yaw) * 0.6) - y;
+          c.tilted(m, 0, 0, 0, Math.PI, Math.atan(fall / 0.6), 0, () => {
+            c.tilted(m, 0, 0.38, 0.4, 0.08, -Math.PI / 2, 0, () => chair(m, tint, true));
+            m.clip(0, -0.1, -0.18, 0.94, 0.27, 0.85, 'wood');
+            m.clip(0, -0.1, 0.12, 0.94, 0.89, 0.19, 'wood');
+          });
+          return;
+        }
+        chair(m, tint, false);
+        m.clip(0, -0.27, 0.03, 0.95, 0.63, 0.74, 'cloth');
+        m.clip(0, 0.35, -0.3, 0.92, 0.61, 0.2, 'cloth');
+        if (kind === 'c') cover(m, row % 2 ? 0xd6a29a : 0xe4c8ae);
+        // Braid and a tassel on the arm against the opening.
+        for (const s of [-1, 1]) if (places[i + (offset > 0 ? -s : s)] === ' ') {
+          const side = s * 0.48;
+          m.box(side, 0.33, 0, 0.11, 0.23, 0.62, { ...board, solid: false, tint: 0x9c5460 }, 'b', gilt);
+          c.turned(m, side, 0.14, 0.34, [[0, 0.08], [0.19, 0.03], [0.24, 0.06], [0.29, 0.02], [0.4, 0.02]], 5, gilt, { caps: false });
+        }
+      });
+    }
+  });
 }
 
 /** 48 x 44 x 32. In at the west, y 0; on to the Creel at the north, y 18. */
@@ -260,8 +355,10 @@ export function gallery(m: Mason, r: ShapeKit) {
   sheets(m);
 
   // The floor: wine-dark boards, and down the middle what the light has bleached, from the door to the first box.
-  const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 12);
+  const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 64);
   const boards = stalls(m, runner, E, S);
+  audience(m, runner, boards);
+  let along = 0;
   for (let i = 1; i < runner.length; i++) {
     const [p, q] = [runner[i - 1], runner[i]],
       l = Math.hypot(q[0] - p[0], q[2] - p[2]),
@@ -270,7 +367,8 @@ export function gallery(m: Mason, r: ShapeKit) {
         return [o[0] - ((next[2] - prev[2]) / d) * s, 0.03, o[2] + ((next[0] - prev[0]) / d) * s];
       },
       [p0, p1] = [runner[Math.max(0, i - 2)], runner[Math.min(runner.length - 1, i + 1)]];
-    for (const [s0, s1, t] of [[-1.9, -1.4, GOLD], [-1.4, 1.4, 0xf8d8c0], [1.4, 1.9, GOLD]] as const) m.quad(side(p, p0, q, s1), side(q, p, p1, s1), side(q, p, p1, s0), side(p, p0, q, s0), { ...cloth, tint: t, glow: 0.22 }, [[(i * l) / 4, 0], [((i + 1) * l) / 4, 0], [((i + 1) * l) / 4, 1], [(i * l) / 4, 1]]);
+    for (const [s0, s1, t] of [[-1.9, -1.4, GOLD], [-1.4, 1.4, 0xf8d8c0], [1.4, 1.9, GOLD]] as const) m.quad(side(p, p0, q, s1), side(q, p, p1, s1), side(q, p, p1, s0), side(p, p0, q, s0), { ...cloth, tint: t, glow: 0.22 }, [[along / 4, 0], [(along + l) / 4, 0], [(along + l) / 4, 1], [along / 4, 1]]);
+    along += l;
   }
   // What was thrown when the curtain came down: petals, no bigger than a hand, where nobody walks.
   const petals = c.chance(m, 6, 1, 6);
@@ -344,7 +442,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   m.lamp(21, 17, 5, 0xffcc60, 11, 3);
   r.halo(21, 15.9, 5, 0xffcf60, 7, 0.7, 0.12);
   m.lamp(0, 32, 0, 0xffc0a0, 30, 1.6);
-  k.light(m, r, -18, 0, -4.4, { kind: 'post', power: 2.6 });
+  k.light(m, r, -20.9, 0, -3.7, { kind: 'post', power: 2.6 });
   // And one over the bed, let down from the roof on a line, as the rings are: this corner is somebody's.
   m.bar([-20.2, 6.4, -7], [-20.2, 40.6, -7], 0.06, { ...gilt, tint: 0xffdca0 }, 4);
   k.light(m, r, -20.2, 6.5, -7, { kind: 'hang', drop: 1.2, size: 1.7, power: 6, reach: 17 });
