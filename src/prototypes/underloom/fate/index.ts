@@ -140,17 +140,29 @@ export function startFate(game: Game): (dt: number) => void {
       { aspect } = cam,
       wide = Math.min(aspect * (aspect > 1 ? 0.36 : 0.47), aspect > 1 ? 0.45 : 0.4) * 2,
       mid = aspect > 1 ? 0 : 0.12,
-      v = new T.Vector3();
+      v = new T.Vector3(),
+      way = new T.Vector3(),
+      inside = (q: V3) => {
+        v.copy(q).applyMatrix4(cam.matrixWorldInverse);
+        const front = v.z < -0.3;
+        v.applyMatrix4(cam.projectionMatrix);
+        return front && Math.hypot(v.x * aspect, v.y - mid) < wide;
+      },
+      /** Behind the hero, hat and all, when the camera is close. */
+      behind = (q: V3) => {
+        way.subVectors(q, cam.position);
+        const k = ((p.pos.x - cam.position.x) * way.x + (p.pos.z - cam.position.z) * way.z) / Math.max(1e-6, way.x * way.x + way.z * way.z);
+        if (k <= 0 || k >= 1) return false;
+        v.copy(cam.position).addScaledVector(way, k);
+        return Math.hypot(v.x - p.pos.x, v.z - p.pos.z) < 0.3 && v.y > p.pos.y && v.y < p.pos.y + p.height + 0.1;
+      };
     let seen = 0,
       i = 0,
       to: V3 | null = null;
     for (const q of now!.near(5.5)) {
       if (i++ % 4 || i < 8) continue;
       to = q;
-      v.copy(q).applyMatrix4(cam.matrixWorldInverse);
-      const front = v.z < -0.3;
-      v.applyMatrix4(cam.projectionMatrix);
-      if (front && Math.hypot(v.x * aspect, v.y - mid) < wide && g.solids.sight(cam.position, q)) seen++;
+      if (inside(q) && !behind(q) && g.solids.sight(cam.position, q)) seen++;
     }
     // Two, three and four metres off. One of them is enough to see which way it goes; two to take back that it can't be seen.
     if (i < 17 && now!.head < now!.end - 0.1) return;
@@ -161,7 +173,9 @@ export function startFate(game: Game): (dt: number) => void {
     if (ring.fade > 0.05 && off < 0.35 && ringed.at.distanceTo(p.pos) < 0.7) return;
     const again = ring.fade > 0.05;
     ringed = { yaw, at: p.pos.clone() };
-    ring.hang(coil(g, p.pos, yaw, aspect > 1 ? 0.16 : 0.7), false, new T.Vector3(0, -9, 0), again);
+    // Round the feet, or as high as the glass reaches down.
+    const high = aspect > 1 && inside(way.copy(p.pos).setY(p.pos.y + 0.1)) ? 0.16 : aspect > 1 ? 0.95 : 0.7;
+    ring.hang(coil(g, p.pos, yaw, high), false, new T.Vector3(0, -9, 0), again);
   }
   function hang(line: V3[], open: boolean) {
     const free = strands.find((s) => s !== now && s.fade < 0.01) ?? strands.find((s) => s !== now)!;

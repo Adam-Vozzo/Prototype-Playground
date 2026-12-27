@@ -97,7 +97,9 @@ export function* misfit(g: Loom, pts: V3[], foot: string, from = 0): Work<number
   for (let k = from; k < pts.length; k++) {
     if (k % 6 === 0) yield;
     if (foot[k] !== 'g') continue;
-    gone = ROUND.some(([x, z]) => g.solids.ray(at.set(pts[k].x + x, pts[k].y + 0.6, pts[k].z + z), DOWN, 1.3)) ? 0 : gone + 1;
+    // A taut line is ground as well, for as long as it hangs there.
+    const under = ROUND.some(([x, z]) => g.solids.ray(at.set(pts[k].x + x, pts[k].y + 0.6, pts[k].z + z), DOWN, 1.3)) || g.solids.nearBar(pts[k], 0.35);
+    gone = under ? 0 : gone + 1;
     if (gone > 1) return k;
     if (foot[k + 1] !== 'g') continue;
     dir.subVectors(pts[k + 1], pts[k]);
