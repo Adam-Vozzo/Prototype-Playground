@@ -633,6 +633,23 @@ function pen(m: Mason, r: ShapeKit) {
   r.halo(d[0], 3.4, d[2] - 2, 0x58e0c4, 6, 0.4, 0.2);
 }
 
+/** The bed's quilt, out on a line to air: from far off it is the only sign that anybody sleeps here. Squares of whatever there was, all of it washed pale. */
+function quilt(m: Mason, a: P, b: P) {
+  const sag = (t: number): P => [c.mix(a[0], b[0], t), c.mix(a[1], b[1], t) - 0.3 * 4 * t * (1 - t), c.mix(a[2], b[2], t)],
+    rows = 5,
+    cols = 6,
+    tints = [0xf4e6c8, 0x8fa8b8, 0xe0b8a4, 0xd8c078, 0xa8b89c, 0xf0d8b8, 0xb89cae],
+    // Over the line, down the front and a little way down behind; it stirs in folds, not in a plane.
+    spot = (i: number, j: number, s: number): P => {
+      const [x, y, z] = sag(0.12 + (0.74 * i) / cols);
+      return [x, y + 0.03 - j * 0.46, z - s * (0.05 + (j ? 0.07 + 0.07 * Math.sin(i * 2.1 + j * 0.4) : 0))];
+    };
+  c.tube(m, Array.from({ length: 9 }, (_, i) => sag(i / 8)), 0.045, { tex: 'twist', tint: c.shade(ROPE, 1.1), solid: false, cell: 99 }, { n: 4, caps: false });
+  for (const s of [1, -1])
+    for (let j = 0; j < (s > 0 ? rows : 2); j++)
+      for (let i = 0; i < cols; i++) m.quad(spot(i, j + 1, s), spot(i + 1, j + 1, s), spot(i + 1, j, s), spot(i, j, s), { tex: 'roving', tint: tints[(i * 3 + j * 5 + (s > 0 ? 0 : 2)) % 7], glow: 0.24, solid: false, cell: 99, double: true });
+}
+
 /** Each road out of here has some of the place it goes to about its mouth, and that place's own light. */
 function mouths(m: Mason, r: ShapeKit) {
   const D = (id: string) => r.doors[id].at,
@@ -662,6 +679,10 @@ function mouths(m: Mason, r: ShapeKit) {
     for (const [a, b] of [[-23.4, -17.2], [-14.2, -3]]) m.box((a + b) / 2, 0, 0.12, b - a, 0.8, 0.2, { ...timber, tint: 0xf4e4cc, solid: false }, 'bn');
   });
   k.light(m, r, -12.4, 0, -21.8, { kind: 'post', power: 2.6, reach: 13 });
+  // And one over the hatch itself, so that it is what one sees of that wall from the bucket, right across the room.
+  const h16 = D('th-16');
+  k.light(m, r, h16[0], 6.1, h16[2] + 1.3, { kind: 'hang', drop: 1.1, size: 1.3, power: 4.4, reach: 11 });
+  r.halo(h16[0], 2.6, h16[2] + 1, 0xffc478, 8, 0.5, 0.1);
   // The bed's corner, and the way down.
   let_in(m, GAPS.south, dim, dim);
   panel(m, r, 's', -23.4, 4, 0, 8.4, wood(0xd0a488));
@@ -670,6 +691,7 @@ function mouths(m: Mason, r: ShapeKit) {
   // One over the bed as well, on a line from the boards: somebody reads here.
   k.light(m, r, 17.2, 8.2, 16.8, { kind: 'hang', drop: 3.6, size: 1.5, power: 5, reach: 16 });
   r.halo(17.2, 4.6, 16.8, 0xffc478, 7, 0.4, 0.1);
+  quilt(m, [10.7, 5.7, 18.3], [14, 5.15, 17.6]);
   c.clutter(m, 19.6, 0, 14.6, 2.2, ['reel', 'basket'], { tint: 0xc09a78, n: 4 });
   // The Warrens: holes, picked felt, and lamps for people who come up to one's knee.
   let_in(m, GAPS.warrens, { ...dim, tint: 0xa08058 }, { ...dim, tint: 0x8a6c50 });
