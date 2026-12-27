@@ -88,7 +88,8 @@ const green = (m: Mason) => {
   // Three ropes up to the poles, or nobody would believe it.
   for (const t of [0.26, 0.5, 0.74]) for (const k of [-2, 2]) {
     const p = at(-1.5 + t * (l + 4), k);
-    m.bar(p, [p[0] + uz * k * 0.7, 30.5, p[2] - ux * k * 0.7], 0.035, deco({ tex: 'twist', tint: 0xb8a888 }), 4);
+    const z = t === 0.26 ? 5 : t === 0.5 ? 1 : -13;
+    m.bar(p, [p[0] + uz * k * 0.7, 30.5, z], 0.035, deco({ tex: 'twist', tint: 0xb8a888 }), 4);
   }
 };
 /**
@@ -125,6 +126,53 @@ const END = 0.4,
 const TIP = 18,
   /** And the landing where the stair down from it turns. */
   TURN = 13.4;
+/** A shutter bank above the Sample Book. The sill is where you stand to oil
+ * the fan. Beyond the first post the leaves are gone with the broken wall. */
+function vents(m: Mason, wood: Coat) {
+  const oak = { ...wood, tint: 0xc09570, glow: 0.44, cell: 3 };
+  const ash = { ...boards, tint: 0xe8d0a4, glow: 0.66, cell: 4 };
+  const metal: Coat = { tex: 'iron', tint: 0x82664a, solid: 'metal', cell: 99, glow: 0.46 };
+  const bays = [0, 10, 17, 24];
+  for (const z of bays) {
+    m.box(-17.69, 14.04, z, 0.5, 20.96, 0.54, oak, 'bt');
+    for (const h of [14.24, 23.71, 33.95]) m.box(-17.69, h, z, 0.59, 0.22, 0.63, metal);
+  }
+  for (let i = 1; i < bays.length; i++) {
+    const a = bays[i - 1], b = bays[i], z = (a + b) / 2;
+    for (const y of [14.04, 23.98, 34.34]) m.box(-17.74, y, z, 0.4, 0.46, b - a, oak, 'ns');
+    // Each board slopes down and out. The air and the sun come through together.
+    for (let j = 0; j < 20; j++) {
+      const y = 14.56 + j * 1.015;
+      beam(m, [-17.93, y, z], [-17.62, y + 0.61, z], b - a - 0.46, 0.12, ash, 'ew');
+    }
+    for (const t of [a + 0.58, b - 0.58]) m.box(-17.54, 14.4, t, 0.16, 20.1, 0.17, oak, 'bt');
+  }
+  // An iron hoop, four stays behind it, and six pitched vanes on the spindle.
+  const at = (a: number, r: number, x: number): P => [x, 19.96 + Math.sin(a) * r, 5 + Math.cos(a) * r];
+  const step = Math.PI / 16;
+  for (let i = 0; i < 32; i++)
+    m.bar(at(i * step, 3.81, -16.79), at((i + 1) * step, 3.81, -16.79), 0.12, metal, 6);
+  for (const s of [-1, 1]) {
+    beam(m, [-17.37, 14.42, 5 + s * 4.85], [-17.37, 24.18, 5 - s * 4.85], 0.3, 0.32, oak);
+    for (const y of [17.36, 22.56])
+      beam(m, [-17.4, y, 5 + s * 2.8], [-16.78, y, 5 + s * 2.8], 0.19, 0.19, metal);
+  }
+  m.bar([-17.6, 19.96, 5], [-16.36, 19.96, 5], 0.38, metal, 12);
+  m.bar([-16.86, 19.96, 5], [-16.48, 19.96, 5], 0.71, oak, 12);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + 0.17;
+    m.bar(at(a, 0.53, -16.75), at(a, 3.46, -16.75), 0.08, metal, 5);
+    m.quad(at(a, 0.8, -16.75), at(a, 3.45, -16.75), at(a + 0.48, 3.32, -17.11), at(a + 0.38, 0.97, -17.02), { ...ash, tint: 0x9ca99a, glow: 0.42, double: true });
+  }
+  // The boards run the length of the first bay, under the fan.
+  m.box(-16.12, 13.74, 5.81, 1.47, 0.3, 6.42, wood, 'w', ash);
+  for (const z of [2.85, 5.81, 8.74]) {
+    m.box(-16.48, 13.46, z, 2.06, 0.28, 0.22, oak, 'wt');
+    beam(m, [-17.45, 11.6, z], [-15.62, 13.5, z], 0.18, 0.2, oak);
+  }
+  m.lamp(-15.6, 17, 5, 0xffdfab, 10, 2.6);
+}
+
 const dryingloft: Shape = (m, r) => {
   r.outlook();
   r.daylight();
@@ -171,7 +219,8 @@ const dryingloft: Shape = (m, r) => {
     }
     m.box(-17.7, 0, (z + e) / 2, 0.6, h, e - z, wall, 'b', slab);
   }
-  m.box(-17.5, 13.7, 12.1, 1.3, 0.34, 25, wood, 'w');
+  m.box(-17.43, 13.7, 12.1, 1.16, 0.34, 25, wood);
+  vents(m, wood);
   for (let z = 0.6; z < 24.4; z += 2.36) m.box(-17, 13.45, z, 0.9, 0.26, 0.3, wood, 'wt');
   /* The rest gave way where it was weakest: brick two hands thick under its plaster, down in courses and not along a line, and the plaster has come off further than that.
    * In front of the high end stands what held it up, in two heights: a stair for somebody with one more jump in them than you have. */
@@ -218,16 +267,27 @@ const dryingloft: Shape = (m, r) => {
   // The steam comes in over what is left, and lies thickest there.
   r.mist(-17.4, 0, -8.6, 6, 3.4, 16, 0xfaf0da, 0.075);
   r.mist(-18.5, 0, -8.6, 5, 9, 18, 0xfaf0da, 0.04);
-  for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...wall }, 'b');
+  for (const z of [-6, 10]) {
+    m.box(-16.6, 0, z, 1.6, 33.6, 2.4, wall, 'bt');
+    m.box(-16.6, 33.6, z, 1.78, 0.26, 2.84, bricks, 'b');
+    for (const s of [-1, 1]) beam(m, [-16.6, 29.6, z + s], [-16.6, 33.96, z + s * 5.62], 0.44, 0.47, wood);
+  }
+  m.box(-16.65, 33.86, 0, 0.85, 1.14, 50.8, wood, 'nst');
   for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...wall, cell: 99 }, { n: 7, big: 0.9 });
   // Its roof is the mill's floor, and the drums stand on it.
   r.ceiling({ ...boards, tint: 0xd0c4b0, cell: 12, glow: 0.35 }, { y: 35 });
-  for (const z of [-22, -14, -6, 2, 10, 18]) beam(m, [-17.4, 34.3, z], [17.4, 34.3, z], 0.6, 1.4, { ...wood, tint: 0xa8988a }, 'ns');
-  for (const z of [-17, 1, 19]) d.poles(m, 0, 30.5, z, 26, 8, { every: 4, up: 4.55 });
+  for (const z of [-22, -14, -6, 2, 10, 18]) beam(m, [-16.65, 34.3, z], [17.4, 34.3, z], 0.6, 1.4, { ...wood, tint: 0xa8988a }, 'ns');
+  for (const z of [-17, 1, 19]) d.poles(m, 0, 30.5, z, 31.2, 8, { every: 4, up: 4.55 });
+  // The two short poles fit the gap between the sets. Their outer ends
+  // are hung independently, like the far ends of the full-width ones.
+  for (const [a, b, z] of [[-16.85, -11.95, -10], [11.25, 16.75, -7]]) {
+    m.bar([a, 30.5, z], [b, 30.5, z], 0.11, { ...d.bears.wood, cell: 4 }, 7);
+    for (const x of [a + 0.28, b - 0.28]) m.bar([x, 30.5, z], [x, 35, z], 0.04, deco({ tex: 'iron', tint: 0x635843 }), 5);
+  }
   // What hangs there. All of it was going to be a colour by Friday.
   for (const [x, z, w, long, belly, tied] of [
     [5.4, -21, 6, 25.6, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 25.2, 2], [8.4, -3, 7, 26, 1.8, 1], [-14.4, -10, 4.4, 20, 1.2], [12.6, 1, 5, 17, 1.2],
-    [14, -7, 5, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [-6.2, 22, 5.4, 15.4, 1.5],
+    [14, -7, 5, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [-6.2, 23, 5.4, 15.4, 1.5],
   ] as const) sail(m, x, 30.4, z, w, long, belly, tied);
   green(m);
   tail(m);
