@@ -93,6 +93,55 @@ export function sides() {
 }
 
 /**
+ * What only "Go back for them" asks for (src/prototypes/underloom/fate/back.ts), with everything beaten: from the town and from each of the places it can send one
+ * to, on to every other, and to the last row. `flags`: with these in the save there is only this one still missing. Without what is on the road itself. The one end
+ * that is no door is gone to as ways/fate.js says. checks/corners.js plays it through once.
+ */
+const CORNERS = {
+  farthing: [['moth.farthing']],
+  pim: [['crown.loft']],
+  sixth: [['drifts.walk', null, 'back.sixth']],
+  murrey: [['dye.tidemark'], ['dye.redroom', 'tide']],
+  provost: [['harness.stopped'], ['harness.court', 'stopped']],
+  treadler: [['treadles.lowroad'], ['treadles.foot', 'lowroad']],
+  reader: [['cards.misfile'], ['cards.reading', 'misfile']],
+  '': [['reed.hook']],
+};
+const held = (c) => (c === 'pim' ? 'pim.down' : c === 'sixth' ? 'sixth.home' : 'forgiven.' + c);
+export function backs() {
+  const last = stages().at(-1).legs[0],
+    events = [...new Set([...last.events, '#finisher'])],
+    known = new Set(entries().map((l) => [l.room, l.from, l.to].join())),
+    out = [],
+    from = [FIRST.room, ...Object.values(CORNERS).flatMap((all) => all.map(([room]) => room))].filter((r) => r !== 'reed.hook');
+  for (const [corner, all] of Object.entries(CORNERS))
+    for (const [goal, page, end] of all) {
+      const flags = { 'end.back': 1, ...Object.fromEntries(Object.keys(CORNERS).filter((c) => c && c !== corner && c !== 'farthing').map((c) => [held(c), 1])), ...(page && { ['page:' + page]: 1 }) },
+        had = corner === 'farthing' ? events : [...events, '#farthing'],
+        has = (t) => last.has.includes(t) || had.includes(t),
+        add = (leg) => {
+          const key = [leg.room, leg.from, leg.to].join();
+          if (!known.has(key)) known.add(key), out.push({ ...leg, has: last.has, events: had, flags, goal: 'back.' + corner });
+        };
+      for (const start of from) {
+        const [c] = courses(atlas, { room: start, has, open: () => false }, undefined, [{ id: 'back', room: goal, done: '#corner', at: { thing: '' } }]);
+        if (!c) throw new Error(`there is no road from ${start} to ${goal}`);
+        let room = start,
+          by = null;
+        for (const door of c.doors) {
+          // From where it began one hasn't come by any door: the one that is nearest in the plan will do.
+          const came = by ?? atlas.rooms.get(room).doors.find((d) => d.id !== door && passable(atlas, { has, open: () => false }, d, atlas.across(d, room)))?.id ?? door;
+          add({ room, from: came, to: door });
+          room = atlas.across(atlas.doors.get(door), room);
+          by = door;
+        }
+        if (end && by) add({ room, from: by, to: end });
+      }
+    }
+  return out;
+}
+
+/**
  * The rooms of the road by every door somebody can really have come in by at that stage, and not only by the road's own: people wander. One of each room, door
  * and way on, in the first state it comes up in.
  */

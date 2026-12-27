@@ -14,6 +14,7 @@ const forgive = (h: Hand) => (g: Game) => {
   g.sound.play('moment.truth', g.player.pos, { gain: 0.7 });
 };
 const refuse = (h: Hand) => (g: Game) => void (g.save.flags['refused.' + h] = 1);
+/** What was found for them can be brought up until that is settled one way or the other: a talk can be broken off at any question. */
 const settled = (m: Mind, h: Hand) => !!m.flag('forgiven.' + h);
 
 /* ------------------------------------------------------------------ Master Murrey */
@@ -47,7 +48,7 @@ const murreyAsk = (_m: Mind) =>
     ['You could have gone and looked.', [M('I could. It was forty steps.', 'nod', refuse('murrey')), M("You keep that. I'd sooner somebody did.")]],
   );
 const murreyAsks: Exchange[] = [
-  { id: 'note', ask: 'There was a note on your door.', when: (m) => m.n.page('tide') && !settled(m, 'murrey') && !m.flag('refused.murrey'), say: murreyNote },
+  { id: 'note', again: true, ask: 'There was a note on your door.', when: (m) => m.n.page('tide') && !settled(m, 'murrey') && !m.flag('refused.murrey'), say: murreyNote },
   { id: 'again', again: true, ask: 'I came back about the note.', when: (m) => !!m.flag('refused.murrey') && !settled(m, 'murrey'), say: (m) => [M("Forty steps. I've paced it since. Thirty-eight, if you're worried.", 'think'), murreyAsk(m)] },
   {
     id: 'colours',
@@ -112,7 +113,7 @@ const provostAsk = () =>
     ['It did wake everybody.', [P('It did. That is what is wrong with it, and it is also what it is for.', 'nod', refuse('provost')), P('Leave the letter. We will read it again when it is quiet.')]],
   );
 const provostAsks: Exchange[] = [
-  { id: 'letter', ask: 'I found a letter in one of your bells.', when: (m) => m.n.page('stopped') && !settled(m, 'provost') && !m.flag('refused.provost'), say: provostNote },
+  { id: 'letter', again: true, ask: 'I found a letter in one of your bells.', when: (m) => m.n.page('stopped') && !settled(m, 'provost') && !m.flag('refused.provost'), say: provostNote },
   { id: 'again', again: true, ask: 'About that letter.', when: (m) => !!m.flag('refused.provost') && !settled(m, 'provost'), say: () => [P('We have read it nine times. It says thank you, near the bottom. We had missed that.', 'think'), provostAsk()] },
   {
     id: 'toll',
@@ -153,7 +154,7 @@ const treadlerAsk = () =>
     ['You did. It was their street.', [N('It was, and it was that or everybody, and I would do it again, and it was still their street.', 'nod', refuse('treadler'))]],
   );
 const treadlerAsks: Exchange[] = [
-  { id: 'show', ask: 'I found your street.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
+  { id: 'show', again: true, ask: 'I found your street.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
   { id: 'again', again: true, ask: 'About your street.', when: (m) => !!m.flag('refused.treadler') && !settled(m, 'treadler'), say: () => [N('They got out, you said, all of them, and I keep coming back to the gardens.', 'think'), treadlerAsk()] },
   { id: 'stay', ask: 'How did you stop the loom?', say: () => [N("It only goes if somebody treads, so I sat on the pedal, and forty years I'd made it go, and it took one afternoon to stop it, and I'd brought sandwiches.")] },
   { id: 'breath', ask: 'How long have you been down here?', say: (m) => [ask(N('What day is it?', 'think'), ['Friday.', [N("Oh, that's not so bad.", 'laugh')]], [m.n.is('#row') ? "It's later than it was." : "It's a quarter to.", [N("It had only just gone dinner when I started, so it's no time at all.", 'laugh')]])] },
@@ -193,7 +194,7 @@ const readerAsk = () =>
     ['You read plenty of the others.', [R('Yes. I remember those better.', 'nod', refuse('reader')), R('Is it all right if I go on remembering them?')]],
   );
 const readerAsks: Exchange[] = [
-  { id: 'corners', ask: 'I found a room that is not in the index.', when: (m) => m.n.page('misfile') && !settled(m, 'reader') && !m.flag('refused.reader'), say: readerNote },
+  { id: 'corners', again: true, ask: 'I found a room that is not in the index.', when: (m) => m.n.page('misfile') && !settled(m, 'reader') && !m.flag('refused.reader'), say: readerNote },
   { id: 'again', again: true, ask: 'The room with the turned corners.', when: (m) => !!m.flag('refused.reader') && !settled(m, 'reader'), say: () => [R('I went and stood outside it. I counted the drawers through the door. Then I came back. Is that what people do?', 'think'), readerAsk()] },
   {
     id: 'own',

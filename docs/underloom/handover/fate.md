@@ -22,6 +22,21 @@ may depend on it, and somebody who goes another way finds it starting quietly fr
   gallery above the Thrums; the road to the Creel goes by the town's hoist), and `tools/underloom/ways/fate.js` holds the few ways of its own where the
   written one is quick and unkind. `fate-ways.mjs` marks with `!` what such a person wouldn't enjoy: long falls, leaps, dashes, long climbs.
 
+- **What is left to do in a room** the room says itself: `r.todo(() => places)`, asked five times a second. A place is `{ id, at }`, with `wide` and `high` for a
+  thing (the thread goes round it) and without `wide` for an empty spot (a small knot at `high`). `aside: true`: worth a stop on the way out, once, though the
+  goal is elsewhere. `[]`: nothing here just now. `null`: a fight is on, and nothing at all is shown.
+- Three ways of showing nothing in particular, all meant: a closed ring round the feet is "here, wait"; a ring with a loose end is "it goes off behind you"; nothing at
+  all is a fight. A room where it shows nothing otherwise is a fault: it should at least lean towards the door.
+
+## "Go back for them"
+- The thread knows the straight road, and the third ending is off it. Nothing hints at that until somebody has stood at the last row and picked *Go back for them*
+  (`story/scenes/end.ts`), which sets the flag `end.back`. From then until `end.tie` the goals are those of `fate/back.ts` and not of `goals.ts`: whoever is missing
+  (`absent` in `story/now.ts`, the same list that decides `canTie` and what the panel names), the nearest first, and each at the next thing to do about it: the page
+  before the Hand, a bell of one's own before the sixth. When nobody is missing, the last row. An ending seen doesn't end it, only tying off does.
+- `checks/corners.js` plays it, talks and all: `after=1` with an ending seen, `off=1` with every Hand's talk broken off once, `with=` without the optional stitches.
+  `fate-each.mjs --back` asks in every room that only this goes through; `fate-ways.mjs --back` walks them.
+- Found by it: who broke off a Hand's talk at a question could never bring the matter up again, and the sixth Fleece fell out of the world while its room was made.
+
 ## Walking it again
 - `fate-ways.mjs <region> --side` walks the road and the rooms beside it, from every door one can have strayed in by. A way is walked in the state the story
   is in when the thread asks for it (stitches and events), and `--check` builds the room in that same state.

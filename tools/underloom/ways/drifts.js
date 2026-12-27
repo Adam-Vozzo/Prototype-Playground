@@ -24,7 +24,7 @@ const drum = async (d) => {
 };
 /** The rest by a way of its own: to a door, or to a point of the room. */
 const rest = (at) => (d) => (typeof at === 'string' ? d.walk(at, 'walk') : d.find([d.w.here.p(...at)], at.join(', ')));
-const lane = [...bales, on(-12.5, 30, 'sprint', 9), on(-8, 33, 'sprint', 9)],
+export const lane = [...bales, on(-12.5, 30, 'sprint', 9), on(-8, 33, 'sprint', 9)],
   turning = [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum],
   over = [(d) => d.go(d.g.save.events['#carder'] ? [[4.6, 8, 7], [4.6, 14.5, -5], [4.6, 14, -14.4]] : [...turning, [0.3, 14, -14.4]]), rest('dr-8'), 'dr-8'];
 // To the attic: up the stair to the middle floor, round by the desks, and up the steep one.

@@ -30,7 +30,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
         },
         h('span', { class: 'ul-row-label' }, o.label),
         o.cost && h('span', { class: 'ul-row-cost' }, o.cost),
-        o.detail && h('span', { class: 'ul-row-detail' }, o.detail),
+        o.detail && h('span', { class: 'ul-row-detail' }, o.detail, ...(o.lines ?? []).map((l) => h('span', { class: 'ul-row-line' }, l))),
       ),
     );
     const list = h('div', { class: 'ul-rows' }, ...rows);

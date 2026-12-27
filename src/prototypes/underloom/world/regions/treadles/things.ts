@@ -118,14 +118,14 @@ export function furnish(r: Room, skip: string[] = []) {
   bubbling(r);
 }
 /** Air going up, wherever the shape left some: strings of bubbles as high as their mark says, or as high as the water. */
-function bubbling(r: Room) {
-  const list = marks(r, 'bubbles').map((q, i) => ({ at: q.at, high: q.yaw, i }));
+function bubbling(r: Room, list = marks(r, 'bubbles').map((q, i) => ({ at: q.at, high: q.yaw, i })), vent?: Zone) {
   if (!list.length) return;
   const silver = new T.Color(0xd4f2ea),
     { game: g } = r;
   let t = r.rand() * 9;
   r.every((dt) => {
     t += dt;
+    if (vent && !vent.on) return;
     const { strokes } = chemistry(g),
       top = g.solids.zone('water', v.copy(list[0].at).setY(list[0].at.y + 0.3))?.box.max.y ?? -1e9;
     for (const q of list) {
@@ -261,9 +261,34 @@ export function sluices(r: Room) {
     }
     return door;
   };
+  // Air trapped under the treadplate comes up through its edges when the
+  // weight lifts. There is time to look for the way out while the lake falls.
+  const air = m.zone('air', -0.1, 0, 0, 7.4, 8, 7.4, { on: r.flag('#treadler') });
+  bubbling(r, [[-2, 3], [2.8, 1.8], [2.8, -2.6], [-3, -2]].map(([x, z], i) => ({ at: r.p(x, 0.36, z), high: 8, i })), air);
+  // The strip of glass in the lintel and its reflection under the landing.
+  const gold = 0xffc36b,
+    glass = m.part(() => {
+      for (const y of [3.5, -0.55]) {
+        const x = y > 0 ? 24.85 : 20.95;
+        m.box(x, y, 0, 0.2, 0.22, 4.1, deco({ tint: 0xffdf9b, glow: 1.5 }));
+        for (let i = -3; i <= 3; i++) m.box(x - 0.07, y - 0.05, i * 0.66, 0.19, 0.32, 0.062, band);
+      }
+    }),
+    sun = m.lamp(22.8, sill + 2.2, z, gold, 16, 6),
+    under = m.lamp(20.1, sill - 1, z, gold, 21, 4),
+    light = halo(r, r.p(24.6, sill + 3.6, z), gold, 7, 0),
+    reflection = halo(r, r.p(20.68, sill - 0.44, z), gold, 6, 0);
+  m.place(glass, 0, sill, z);
+  let lit = air.on ? 1 : 0;
+  when(r, '#treadler', () => (air.on = true));
   // The world hangs the doors after the room is furnished.
   let chapel: ReturnType<typeof bind>, climb: ReturnType<typeof bind>;
   r.every((dt) => {
+    lit = Math.min(1, lit + (air.on ? dt * 0.7 : 0));
+    glass.node.visible = lit > 0;
+    light.level(lit * 0.9);
+    reflection.level(lit * 0.72);
+    sun.on = under.on = lit;
     chapel ??= bind('tr-13', pumping);
     climb ??= bind('tr-14', high);
     const y = level();

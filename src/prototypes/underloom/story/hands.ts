@@ -1,10 +1,11 @@
 /** For whoever builds a boss that talks: the scenes round the fight, what is said in it, and somebody to talk to afterwards. */
 import type { Entity, Game } from '../game/types';
+import { focusOf } from '../game/registry';
 import { bark, card, converse } from '../people/lines';
 import { set, type Speaker } from '../people/talk';
 import type { Room } from '../world/types';
 import type { Hand } from './now';
-import { scene, scenes, seen, type Props } from './scenes';
+import { directorOf, scene, scenes, seen, type Props } from './scenes';
 
 const names: Record<Hand | 'snell', string> = { murrey: 'Master Murrey', provost: 'The Provost', treadler: 'The Treadler', reader: 'The Reader', snell: 'Mr Snell' };
 const turns = new WeakMap<Game, Map<string, number>>();
@@ -37,7 +38,15 @@ export function talks(game: Game, e: Entity, who: Speaker, label = `Talk to ${na
     ready: () => !game.ui.busy,
     use(g) {
       const { lines, after } = converse(g, who);
-      void g.ui.talk(e, lines).then(() => !g.signal.aborted && after());
+      // Her marker is down at the waterline, her face twelve metres above it.
+      const spoken = who === 'treadler'
+        ? directorOf(g).play(async (s) => {
+            const face = focusOf(e, e.pos.clone());
+            await s.shot(face.clone().add({ x: 4.5, y: -3.2, z: 9.3 }), face.add({ x: 0, y: -1.04, z: 0 }), { fov: 40 });
+            await s.say(e, lines);
+          }, { bare: true })
+        : g.ui.talk(e, lines);
+      void spoken.then(() => !g.signal.aborted && after());
     },
   };
   return e;

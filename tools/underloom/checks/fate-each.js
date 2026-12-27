@@ -9,13 +9,19 @@ const q = new URLSearchParams(location.hash.split('?')[1]),
   { afresh } = await __load('/tools/underloom/trace.mjs'),
   along = q.get('along') === '1',
   out = [];
+let had = [];
 g.drawing = false;
 for (const j of jobs) {
   const d = await drive({ stitches: j.has.join('+'), events: j.events, budget: 1e6, gentle: true }),
     { p, w } = d,
     r = { ...j, asks: [] };
   out.push(r);
-  await afresh(g, d, j.room, JSON.stringify([j.has, j.events]));
+  // Nothing of the one before.
+  for (const k of had) delete g.save.flags[k];
+  had = Object.keys(j.flags ?? {});
+  Object.assign(g.save.flags, j.flags);
+  for (const e of Object.keys(g.save.events)) if (j.flags && !j.events.includes(e)) delete g.save.events[e];
+  await afresh(g, d, j.room, JSON.stringify([j.has, j.events, j.flags]));
   if (!(await d.start(j.room, w.atlas.doors.has(j.from) ? j.from : undefined))) {
     r.why = 'could not get in: ' + d.failed[0];
     continue;

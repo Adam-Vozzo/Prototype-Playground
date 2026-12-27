@@ -9,6 +9,8 @@ import type { Loom } from '../game/game';
 import type { Entity, Game, V3 } from '../game/types';
 import { root } from '../game/bus';
 import type { Site } from '../world/room';
+import { now as told } from '../story/now';
+import { back, keep, kept } from './back';
 import { courses, type Course } from './choose';
 import { coil, drape, HIGH } from './drape';
 import { goals, type Goal } from './goals';
@@ -21,7 +23,9 @@ export const FATE = 'fate';
 const SLICE = 2.6,
   IDLE = 1.2;
 /** Which goal was set last: its place in the list, from 1. */
-const KEPT = 'fate.goal';
+const KEPT = 'fate.goal',
+  /** And whom it went back for last (back.ts). */
+  BACK = 'fate.back';
 
 /** A way, and the line it hangs along. */
 type Hung = Laid & { line: V3[] };
@@ -72,6 +76,11 @@ export function startFate(game: Game): (dt: number) => void {
     passed = new Set<string>(),
     /** There is a fight on: it keeps out of that altogether. */
     quiet = false,
+    /** Of several things it could end at, the one it does, and where that was. */
+    thing: Entity | null = null,
+    thingAt = new T.Vector3(),
+    /** Whoever it goes back for, and what is next for each: nobody calls that out. */
+    missed = '',
     asked = 0;
   const hand = new T.Vector3(),
     tell: Fate = {
@@ -98,9 +107,12 @@ export function startFate(game: Game): (dt: number) => void {
 
   function choose() {
     const { atlas } = g.world!,
-      kept = goals[(g.save.flags[KEPT] ?? 0) - 1]?.id;
-    course = courses(atlas, { room: site!.id, has: (t) => p.has(t), open: (d) => !!g.save.doors[d] }, kept)[0] ?? null;
-    if (course && course.goal.id !== kept) g.save.flags[KEPT] = goals.indexOf(course.goal) + 1;
+      f = g.save.flags,
+      gone = back(told(g)),
+      was = gone ? kept(f[BACK] ?? 0) : goals[(f[KEPT] ?? 0) - 1]?.id;
+    course = courses(atlas, { room: site!.id, has: (t) => p.has(t), open: (d) => !!g.save.doors[d] }, was, gone ?? undefined)[0] ?? null;
+    if (course && course.goal.id !== was) gone ? (f[BACK] = keep(course.goal.id)) : (f[KEPT] = goals.indexOf(course.goal) + 1);
+    missed = names(gone);
     fresh = true;
     asked = 0;
     // Another goal, or the same by another door.
@@ -108,6 +120,7 @@ export function startFate(game: Game): (dt: number) => void {
     if (key !== dirty) (dirty = key), (laid = laying = ahead = null);
     if (course) for (const d of course.doors.slice(0, 2)) for (const r of [atlas.doors.get(d)!.a, atlas.doors.get(d)!.b]) regionOf(r);
   }
+  const names = (gone: Goal[] | null) => gone?.map((o) => o.id + o.room).join() ?? '';
   /** The place it leads to stays the same until it is done, however near one comes to another on the way; then the nearest. */
   function which(room = site!): Place | null {
     // Once the goal is somewhere else, only what is worth a stop on the way out.
@@ -121,7 +134,16 @@ export function startFate(game: Game): (dt: number) => void {
     const was = place;
     place = course && site!.todos ? which() : null;
     quiet = !place && (!!site!.todos?.some((f) => !f()) || (site!.held && !!course?.doors.length));
-    if (place?.id === was?.id && (!place || place.at.distanceTo(was!.at) < 0.7)) return (place = was), false;
+    if (place?.id === was?.id && (!place || place.at.distanceTo(was!.at) < 0.7)) {
+      place = was;
+      // What lay there is taken, or there is something better in its place now, or it has walked off.
+      const old = thing;
+      if (place || !course || course.doors.length || !('find' in course.goal.at)) return (thing = null), false;
+      thing = thingOf(course.goal);
+      if (thing === old && (!thing || thingAt.distanceTo(thing.pos) < 1.5)) return false;
+      if (thing) thingAt.copy(thing.pos);
+      return !!old;
+    }
     if (place) place = { ...place, at: place.at.clone() };
     return true;
   }
@@ -129,6 +151,10 @@ export function startFate(game: Game): (dt: number) => void {
   function thingOf({ at }: Goal): Entity | null {
     if ('person' in at) return g.things.all.find((e) => e.kind === at.person && e.tags.has('npc') && !e.gone) ?? null;
     if ('item' in at) return g.things.all.find((e) => e.planned === at.item && !e.gone) ?? null;
+    if ('find' in at) {
+      const there = at.find(g.things.all.filter((e) => !e.gone));
+      return there.includes(thing!) ? thing : (there.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos))[0] ?? null);
+    }
     if ('thing' in at) {
       const there = g.things.all.filter((e) => !e.gone && (e.name === at.thing || (e.kind === 'prop' && e.scan?.().id === at.thing)));
       return there.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos))[0] ?? null;
@@ -147,8 +173,8 @@ export function startFate(game: Game): (dt: number) => void {
       if (there) return { door: doors[0], then: { thing: body(there), id: there.id } };
       return { door: doors[0], ...(doors[1] ? { then: { door: doors[1] } } : 'spot' in goal.at && goal.at.spot === 'boss' && { stop: true }) };
     }
-    const thing = thingOf(goal);
-    return thing && { thing, id: Object.values(goal.at)[0] };
+    const to = thingOf(goal);
+    return to && { thing: to, id: 'find' in goal.at ? goal.id : Object.values(goal.at)[0] };
   }
   function* hung(from: V3, to: End): Work<Hung | null> {
     const l = yield* lay(g, site!, from, to);
@@ -256,6 +282,7 @@ export function startFate(game: Game): (dt: number) => void {
       // Something here is done, or undone, or has another end to it now: on to that.
       if ((asked -= dt) < 0) {
         asked = 0.2;
+        if (missed && names(back(told(g))) !== missed) choose();
         if (turned()) {
           laid = laying = ahead = null;
           rest = Math.min(rest, 0);
