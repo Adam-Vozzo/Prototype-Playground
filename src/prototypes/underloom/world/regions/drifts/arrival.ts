@@ -267,7 +267,13 @@ const field: Shape = (m, r) => {
   tube(m, Array.from({ length: 13 }, (_, i) => arch(i + 2, 4.76, -42.7)), (t) => 0.08 + 0.64 * Math.sin(t * Math.PI), deco(k.floor), { n: 7 });
   for (const z of [14.4, 16, 17.6]) beam(m, [-42.7, 6, z], [-42.7, spring + Math.sqrt(3.3 ** 2 - (z - 16) ** 2), z], 0.11, 0.11, deco(dark));
   beam(m, [-42.7, 21, 12.2], [-42.7, 21, 19.8], 0.13, 0.13, deco(dark));
-  ruin(m, r, 's', { top: (x) => x < -8 ? 12.6 + 3.6 * Math.cos((x + 26) / 4) : over(8 + 0.8 * Math.sin(x / 7), x, 43), hole: { y: 3.6, w: 4, h: 9, every: 3, skip: (x) => x < 0 }, wool: 0.6, rough: 0.7, piers: -1.8 });
+  // At the low end it has fallen almost to the drift, apart from a pier
+  // and two short shoulders of brick. Keep the drops small enough for the
+  // broken courses along the top of the mill wall.
+  const south = (x: number) => x < -8
+    ? 10.45 + 3.1 * Math.exp(-(((x + 28) / 6) ** 2)) + 0.82 * Math.sin(x / 2.2)
+    : over(8 + 0.8 * Math.sin(x / 7), x, 43);
+  ruin(m, r, 's', { top: south, hole: { y: 3.6, w: 4, h: 9, every: 3, skip: (x) => x < 0 }, wool: 0.66, rough: 1.35, piers: -1.8, crumble: (x) => x < 0 });
   const cheek = (z: number) => Math.abs(z - 28.3);
   ruin(m, r, 'e', { top: (z) => cheek(z) < 5 ? 3 : cheek(z) < 9 ? mix(6.6, 11, smooth(5, 9, cheek(z))) : over(mix(30.4, 10, smooth(-33, -21, z)) + 0.8 * Math.sin(z / 5), 43, z), hole: { y: 3.4, w: 3.6, h: 9, every: 2, skip: (z) => z > 12 || z < -20 }, wool: 0.6, rough: 0.7, piers: -1.8 });
 
