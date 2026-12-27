@@ -9,7 +9,7 @@
 import * as T from 'three';
 import { blind } from '../game/blind';
 import type { Loom } from '../game/game';
-import type { Area, Entity, Palette, Species, V3 } from '../game/types';
+import type { Area, Entity, Move, Palette, Species, V3 } from '../game/types';
 import { thing } from '../game/registry';
 import { hazeOf, mists, tintAir } from '../look/air';
 import { shelter, type Den } from '../sim/goods/places';
@@ -34,6 +34,12 @@ const MANY = 11;
 const SILL = 0.5;
 /** Over the edge, beside every doorway: metres down before it is over. Enough to see where one fell, and never as far as somebody's roof. */
 const LOST = 8;
+/** And that far where one comes down inside another room, by a gap or an open side, for whoever dared to jump there. From higher up it is only somebody's chimney. */
+const LEAP = 40;
+/** Metres under the top of a closed room's box: whoever stands there stands on its roof or its rafters. */
+const ROOF = 2.5;
+/** Holding on is as good as standing. */
+const HELD: readonly Move[] = ['ledge', 'pole', 'swing', 'swim'];
 /** Further than this in one step nobody has walked: they have been set down there. */
 const SET = 3;
 const v = new T.Vector3(),
@@ -636,17 +642,20 @@ export class World {
     }
   }
   /**
-   * From one room into the next: by a doorway the two share. Rooms that are awake stand all round this one, above and below it as well, and whoever fell out of
-   * an open side came down on the roof of one of them and was in it, with no way in or out. So over an edge there is one end: a little way down, and back up
-   * to where one last stood, for a stitch (player.ts). Whoever finds a gap and walks across on the level has arrived all the same.
+   * From one room into the next: by a doorway the two share, or by any gap somebody finds and lands on their feet beyond. Rooms that are awake stand all round this
+   * one, above and below it as well, and whoever fell out of an open side came down on the roof of one of them and was in it, with no way in or out. So nobody enters
+   * by a roof: a closed room only from the side and not on its rafters, an open one from above too. Over every other edge there is one end: a little way down,
+   * and back up to where one last stood, for a stitch (player.ts).
    */
   private cross(here: Site) {
     const { player, director } = this.game,
       { pos } = player,
       set = this.last.distanceToSquared(pos) > SET * SET;
+    const { y: was } = this.last;
     this.last.copy(pos);
+    player.guest = false;
     if (here.contains(pos)) {
-      this.edge = null;
+      this.edge = this.inside = null;
       player.astray = false;
       return;
     }
@@ -661,13 +670,21 @@ export class World {
         if (far < near) (next = s), (near = far);
       }
     }
-    const to = next,
-      top = (this.edge = Math.max(this.edge ?? pos.y, pos.y)),
+    const to = next;
+    // Fallen in through a lid, or in by the side?
+    if (!to?.contains(pos, SILL)) this.inside = null;
+    else if (this.inside?.site !== to) this.inside = { site: to, lid: !set && !to.placed.plan.open && was >= to.box.max.y };
+    const top = (this.edge = Math.max(this.edge ?? pos.y, pos.y)),
       shared = here.placed.doors.map((d) => this.doors.get(d.id)).filter((d) => !!d),
       by = shared.filter((d) => d.fall?.on || d.spans(pos, 2)),
-      level = !!to && player.grounded && top - pos.y < (here.placed.plan.open && to.placed.plan.open ? SET : 1);
-    if (to && (set || director?.on || level || by.some((d) => d.other(here.id) === to.id))) {
-      this.edge = null;
+      open = !!to?.placed.plan.open,
+      roof = !!to && !open && pos.y > to.box.max.y - ROOF,
+      found = !!this.inside && !this.inside.lid && !(roof && player.grounded),
+      footed = !roof && (player.grounded || HELD.includes(player.move)),
+      // On the level a room may be entered from its fence as well; but not a closed one along its slates.
+      level = !!to && !roof && player.grounded && top - pos.y < (open && here.placed.plan.open ? SET : 1);
+    if (to && (set || director?.on || level || (found && footed && top - pos.y < LEAP) || by.some((d) => d.other(here.id) === to.id))) {
+      this.edge = this.inside = null;
       player.astray = false;
       this.enter(to, here);
       if (player.vel.y < -3 && to.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(to.id) === here.id)) this.game.sound.play('door.drop', pos);
@@ -675,12 +692,15 @@ export class World {
     }
     // In a doorway, or on something of this room's that sticks out of it: nothing is lost.
     if (by.length || this.riding || director?.on) this.edge = pos.y;
-    else if (top - pos.y > (to && player.grounded ? 0 : LOST)) player.astray = true;
+    else if (top - pos.y > (found ? LEAP : to && player.grounded ? 1 : LOST)) player.astray = true;
     else if (player.grounded) this.edge = pos.y;
+    player.guest = found && !player.astray;
   }
   /** Where the hero was a step ago, and how high they have been since they left the room beside its doors. */
   private last = new T.Vector3();
   private edge: number | null = null;
+  /** Which other room they are in without having entered it yet, and whether they came through its lid. */
+  private inside: { site: Site; lid: boolean } | null = null;
   /** Whoever can be seen or walked to from here is awake; nobody else is. */
   private rouse() {
     if (!this.here) return;

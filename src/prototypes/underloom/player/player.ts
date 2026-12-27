@@ -106,6 +106,9 @@ export async function makePlayer(game: Game): Promise<Player> {
       me.peak = pos.y;
       me.safe.pos.copy(pos);
       me.safe.yaw = yaw;
+      // Whoever is taken somewhere in the middle of a fall has been fetched already.
+      lost = 0;
+      p.astray = false;
       me.to('air');
       hero.node.position.copy(pos);
     },
@@ -261,9 +264,9 @@ export async function makePlayer(game: Game): Promise<Player> {
 
   let safeWait = 0,
     lost = 0;
-  /** Remember good ground to come back to: still, level, wide enough and not about to hurt. */
+  /** Remember good ground to come back to: still, level, wide enough and not about to hurt. Not what one fell on to: that is where one is fetched from. */
   function remember(dt: number) {
-    const good = p.move === 'ground' && !p.deep && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
+    const good = p.move === 'ground' && !lost && !p.astray && !p.deep && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
     safeWait = good ? safeWait + dt : 0;
     if (safeWait < 0.25) return;
     safeWait = 0;
@@ -282,7 +285,7 @@ export async function makePlayer(game: Game): Promise<Player> {
   }
   /** Out of the bottom of the world: one stitch, and back to where you last stood. */
   function rescue(dt: number) {
-    const below = p.pos.y < g.area.floor;
+    const below = !p.guest && p.pos.y < g.area.floor;
     if (!below && !p.astray) return;
     if (!lost) {
       line.release();
@@ -298,8 +301,13 @@ export async function makePlayer(game: Game): Promise<Player> {
     if (!lost) return;
     lost = 0;
     p.astray = false;
-    const { pos, yaw } = me.safe,
-      at = pos.clone();
+    let { pos, yaw } = me.safe;
+    // It may have gone: through a door, over an edge, and the door has shut on the room one stood in. Then the nearest door of this one.
+    if (!g.solids.ray(mid.copy(pos).setY(pos.y + 0.4), DOWN, 1.2)) {
+      const near = Object.values(g.area.spawns).sort((a, b) => a.pos.distanceToSquared(pos) - b.pos.distanceToSquared(pos))[0];
+      if (near) ({ pos, yaw } = near);
+    }
+    const at = pos.clone();
     p.place(at, yaw);
     combat.mercy = 0;
     const hit: Hit = { kind: 'fall', damage: 1, from: null, at, dir: UP.clone(), knock: 0 };
