@@ -3,7 +3,7 @@ import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tilted, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
 import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
@@ -32,7 +32,7 @@ const shapes: Shapes = {
     m.box(-10, 33.4, -4.7, 0.84, 0.86, 17.4, post);
     m.box(-10, 34.26, -8, 0.8, r.h - 34.26, 0.8, post, 'tb');
     for (const y of [4, 14, 24, 44]) m.box(-10, y - 0.2, -8, 0.92, 0.4, 0.92, strap);
-    runner(m, [[-13.97, -7.7], [-9, -7.7], [-7.1, -6.9], [-5.8, -4.8], [-5.4, -1], [-5.6, 4.6]], 1.3, 0xa85458, 30);
+    curvedRunner(m, [[-13.97, -7.7], [-11.6, -7.7], [-9, -7.1], [-6.5, -5], [-5.4, -1], [-5.6, 4.6]], 30, 0x9e343c, 1.3);
     // The upright in the middle is a turned one: everything hangs on it.
     turned(m, x, 0, z, Array.from({ length: 9 }, (_, i): [number, number] => [(47.4 * i) / 8, 0.75 - i * 0.02]), 10, { ...turnedWood, tint: 0xb89468, cell: 5 }, { caps: false });
     for (const y of [16, 28, 40]) turned(m, x, y, z, [[0, 0.78], [0.15, 1], [0.45, 1], [0.6, 0.78]], 10, deco({ tex: 'brass', tint: hue.brass }), { caps: false });

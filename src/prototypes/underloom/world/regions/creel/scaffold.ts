@@ -5,7 +5,7 @@
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 import { THICK } from '../../kit';
-import { beam, chance, deco, dist, joists, ledge, ramp, shade, tube } from '../../kits/common';
+import { beam, chance, deco, dist, joists, ledge, mix, ramp, shade, spline, tube } from '../../kits/common';
 import { floor, hue, kept, light, rack, sheet, stood, threads, wall, wood } from '../../kits/creel';
 import { SUN } from '../../../look/sun';
 
@@ -164,6 +164,28 @@ export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Rec
     });
   }
 }
+/** As in the Gallery, lay both edges off the same tangent. At a shared sill, cut across the grain along the room boundary. */
+export function curvedRunner(m: Mason, line: [number, number][], y: number, tint: number, wide: number, end = wide, sill?: 'first' | 'last') {
+  const path = spline(line.map(([x, z]) => [x, y + 0.06, z]), line.length * 5),
+    last = path.length - 1;
+  let along = 0;
+  const rows = path.map(([x, h, z], i) => {
+    const [a, , b] = path[Math.max(0, i - 1)], [u, , v] = path[Math.min(last, i + 1)],
+      [dx, dz] = i === 0 ? [line[1][0] - x, line[1][1] - z] : i === last ? [x - line.at(-2)![0], z - line.at(-2)![1]] : [u - a, v - b],
+      cut = (i === 0 && sill === 'first') || (i === last && sill === 'last'),
+      half = mix(wide, end, i / last) / 2, length = Math.hypot(dx, dz),
+      across = cut ? half * length / dz : half * dz / length, back = cut ? 0 : half * dx / length;
+    return [-1, -0.86, -0.75, 0.75, 0.86, 1].map((s): P => [x + across * s, h, z - back * s]);
+  });
+  for (let i = 1; i <= last; i++) {
+    const a = rows[i - 1], b = rows[i], next = along + dist(path[i - 1], path[i]) / 3;
+    for (let k = 0; k < 5; k++)
+      m.quad(a[k], b[k], b[k + 1], a[k + 1], { tex: 'cloth', tint: k % 2 ? 0xe8cfa4 : tint, solid: false, cell: 99 },
+        [[along, 0], [next, 0], [next, 1], [along, 1]]);
+    along = next;
+  }
+}
+
 /** A strip of cloth on the floor from point to point, for feet: dark, with a pale edge, and not quite flat any more. */
 export function runner(m: Mason, line: [number, number][], wide: number, tint: number, y = 0) {
   const c = chance(m, line[0][0], y, line[0][1], 87),

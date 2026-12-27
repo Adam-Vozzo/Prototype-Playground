@@ -6,6 +6,7 @@ import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood
 import { hanger } from '../../kits/bearers';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
+import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
@@ -36,18 +37,6 @@ function bed(m: Mason, q: Run, legs: number[], spill = false) {
     const y = spill ? -1 : -0.42, z = spill ? -1.1 : 0;
     tube(m, [[-BELT_WIDE / 2, y, z], [BELT_WIDE / 2, y, z]], 0.42, { tex: 'iron', tint: 0x9a8468, solid: 'metal' }, { n: 10 });
   });
-}
-
-/** Swept fleece. Each cut gives the two toes and the crown between them, from north to south. */
-function bank(m: Mason, cuts: [x: number, north: number, crown: number, south: number, high: number][]) {
-  const rows = cuts.map(([x, n, z, s, h]): P[] => [
-    [x, -0.03, n], [x, h * 0.72, n + (z - n) * 0.48], [x, h, z],
-    [x, h * 0.8, z + (s - z) * 0.43], [x, h * 0.26, z + (s - z) * 0.81], [x, -0.03, s],
-  ]);
-  for (let i = 1; i < rows.length; i++) {
-    const a = rows[i - 1], b = rows[i];
-    for (let k = 1; k < a.length; k++) m.quad(a[k - 1], a[k], b[k], b[k - 1], { tex: 'lint', tint: 0xf4d8b8, solid: 'cloth', uv: 2 });
-  }
 }
 
 /**
@@ -248,14 +237,15 @@ const shapes: Shapes = {
     const toe = BELTS[0].a, knee = at(BELTS[0], 0.26);
     for (const side of [-1, 1]) {
       const z = toe[2] + side * (BELT_WIDE / 2 + 0.14);
-      m.quad([toe[0], 0, z], [toe[0], toe[1], z], [knee[0], knee[1], z], [knee[0], 0, z], { ...wood, double: true });
+      const [a, b] = side > 0 ? [toe, knee] : [knee, toe];
+      m.quad([a[0], 0, z], [a[0], a[1], z], [b[0], b[1], z], [b[0], 0, z], wood);
     }
     m.box(knee[0], 0, knee[2], 0.2, knee[1] - 0.2, BELT_WIDE, post, 'b');
     // Whoever stays on the first one goes where lint goes.
-    for (const z of [-17.2, -10]) m.box(-10.5, 0, z, 2.4, 2.3, 0.24, wood, 'b');
+    hopper(m);
     m.zone('trigger', -12.3, 0, -14, 2.2, 0.9, 6, { id: 'lint' });
     sign(m, -9.4, 7.6, -17.36, 1.6, 0.8, 0, { tex: 'label', tint: hue.brass });
-    r.mark('hopper', -12.3, 0, -14);
+    r.mark('hopper', -12.3, 0.16, -14);
     // The wheel that drives them hangs on the far wall, straight across from the way in.
     r.mark('wheel', -11.64, 5, 2.6, W);
     m.bar([-13.3, 5, 2.6], [-11, 5, 2.6], 0.29, strap, 10);
@@ -287,7 +277,7 @@ const shapes: Shapes = {
     bank(m, [
       [-2, -17.5, -17, -16.6, -0.03], [1, -17.5, -16.9, -15.9, 0.74], [4.5, -17.5, -16.6, -15.6, 1.25],
       [7, -17.5, -16.8, -15.7, 1.06], [10, -17.5, -16.5, -15.3, 1.54], [12.1, -17.5, -16.2, -14.6, 1.31], [13.5, -17.5, -16.5, -13.7, 0.82],
-    ]);
+    ], true);
     // Turn the arriving feet round the low end of the belt, clear of its legs.
     bank(m, [
       [-8.4, -6.9, -6.3, -5.9, -0.03], [-6.4, -7.9, -6.6, -5, 0.66], [-3.1, -8.6, -6.9, -4.7, 1.02],

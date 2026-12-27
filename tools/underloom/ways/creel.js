@@ -123,17 +123,18 @@ const pin = (x, y, z) => async (d) => {
   return true;
 };
 /** Up a screw of steps round (cx, cz), whatever is a step higher and a little further round, until `high`. */
-const screw = (cx, cz, R, high, most, step = 0.9) => async (d) => {
+const screw = (cx, cz, R, high, most, racing = false) => async (d) => {
   const { p, g } = d,
+    step = 0.9,
     o = at(d, cx, 0, cz),
     q = o.clone(),
     down = o.clone().set(DOWN.x, DOWN.y, DOWN.z);
   for (let t = 0; t < most; t += 1 / 30) {
-    if (p.pos.y - o.y > high) return d.still(), true;
+    if (p.pos.y - o.y > high && (!racing || p.grounded)) return d.still(), true;
     const a = Math.atan2(p.pos.x - o.x, p.pos.z - o.z),
       seen = [];
     if (p.grounded)
-      for (let da = 0.2; da < 0.95; da += 0.04) {
+      for (let da = 0.2; da < (racing ? 1.17 : 0.95); da += 0.04) {
         q.set(o.x + Math.sin(a + da) * R, p.pos.y + 2.4, o.z + Math.cos(a + da) * R);
         const h = g.solids.ray(q, down, 2.4);
         if (h && h.point.y > p.pos.y + step * 0.45 && h.point.y < p.pos.y + step * 2.2) seen.push(da);
@@ -145,7 +146,8 @@ const screw = (cx, cz, R, high, most, step = 0.9) => async (d) => {
       d.press('jump', false);
       continue;
     }
-    const da = seen[Math.floor(seen.length / 2)];
+    // On the moving stair, take two when possible. Aim just inside the far edge as it comes round.
+    const da = racing ? seen.at(-1) - 0.1 : seen[Math.floor(seen.length / 2)];
     q.set(o.x + Math.sin(a + da) * R, p.pos.y, o.z + Math.cos(a + da) * R);
     d.press('jump');
     for (let k = 0; k < 0.62; k += 1 / 30, t += 1 / 30) {
@@ -231,8 +233,14 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
   zigzag = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]].flatMap(([y, s]) => [ring(s > 0 ? -4.6 : -0.6, y + 3.8, s * 1.9), land(-2.6, y, s * 4.6)]),
   knows = (s) => (d) => d.p.stitches.has(s),
   either = (s, a, b) => async (d) => d.go(knows(s)(d) ? a : b),
-  // The stair: a pin through its wheel, or the chimney beside it.
-  stair = [either('ladder', [[-7.7, 0, 7], [-7.7, 0, 11.4], chimney(-9.3, -6.2, 11, 30.6), land(-7.7, 30, 6)], [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 29.3, 90), land(-5.6, 30, 6)]), [-11.6, 30, -7.7]];
+  // The chimney, the stopped stair, or outrun it.
+  stair = [
+    either('ladder', [[-7.7, 0, 7], [-7.7, 0, 11.4], chimney(-9.3, -6.2, 11, 30.6), land(-7.7, 30, 6)], [
+      either('tacking', [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 29.3, 90), land(-5.6, 30, 6)],
+        [[5, 0, 7.4], screw(2, 4, 4.2, 29.4, 34, true), hop(-5.6, 30, 4.6)]),
+    ]),
+    [-11.6, 30, -7.7],
+  ];
 
 export default {
   'creel.lowracks': {
