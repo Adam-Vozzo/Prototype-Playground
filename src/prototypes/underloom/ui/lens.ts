@@ -50,7 +50,10 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     linger = 0,
     refresh = 0,
     alone = 0,
-    lift = 0;
+    lift = 0,
+    /** The card on the other side of the glass, and how long it has to stay where it is. */
+    over = false,
+    stay = 0;
   const eye = new T.Vector3(),
     at = new T.Vector3(),
     short = new T.Vector3();
@@ -84,6 +87,39 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
       }),
     );
   }
+  /**
+   * Not over the Thread of Fate, where that leaves the hero's hand: whoever wears it holds the Lens up to be shown the way. The card has two places,
+   * across the glass from each other (above and below on a tall screen), and lies in the other one if more of the thread is under it in this.
+   */
+  function place(game: Game) {
+    const near = (game as Loom).fate?.near() ?? [],
+      b = slip.getBoundingClientRect(),
+      all = layer.getBoundingClientRect();
+    if (!near.length || !b.width || !all.width) return;
+    const tall = all.width < 720 && all.height > all.width,
+      { offsetWidth: w, offsetHeight: h } = slip,
+      // Where it is going to be, not where it is on its way.
+      x = b.left + (b.width - w) / 2 - all.left,
+      y = b.top + (b.height - h) / 2 - all.top;
+    let here = 0,
+      there = 0;
+    for (const at of near) {
+      const s = glass.project(at, game.camera),
+        px = s.x * glass.px,
+        py = s.y * glass.px;
+      if (s.depth < 0.1) continue;
+      const within = (x: number, y: number) => px > x - 14 && px < x + w + 14 && py > y - 14 && py < y + h + 14;
+      if (within(x, y)) here++;
+      if (tall ? within(x, all.height - y - h) : within(all.width - x - w, y)) there++;
+    }
+    if (here <= there) return;
+    over = !over;
+    stay = 1;
+    slip.classList.toggle('is-over', over);
+    slip.classList.remove('is-in');
+    void slip.offsetWidth;
+    if (shown) slip.classList.add('is-in');
+  }
   function show(game: Game, f: Found, first: boolean) {
     const c = f.card;
     shown = f;
@@ -95,6 +131,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     setFacts(c.facts);
     const n = Object.keys(game.save.log).length;
     foot.textContent = first ? `Copied into the logbook, ${n === 1 ? 'the first slip' : `slip ${n}`}.` : 'Already in the logbook.';
+    place(game);
     slip.classList.remove('is-in');
     void slip.offsetWidth; // restart the slide for a new slip
     slip.classList.add('is-in');
@@ -147,6 +184,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
           if (shown.e.gone) setFacts(shown.card.facts);
           else setFacts(shown.e.scan?.().facts);
         }
+        if (up && (stay -= dt) < 0) (stay = 0.2), place(game);
         if (!(up && centre === shown) && (linger -= dt) < 0) hide();
       }
       if (!up) return;

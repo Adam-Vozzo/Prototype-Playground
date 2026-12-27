@@ -13,6 +13,11 @@ may depend on it, and somebody who goes another way finds it starting quietly fr
 - In a room, best first: a walked way (joined where one is nearest); one found on the hero-sized map of the room; four metres of leaning towards the door,
   which is all it says when it knows no safe way. A stored way that doesn't fit its room is not shown.
 
+- With the Lens just up it says at once what it can (`lean`: up to four metres towards the door), and the full way grows out of that when it is known.
+- `drape.ts` is how it hangs: held up where the ground would hide it, once round in front of a doorway, and round the hero's feet (`coil`) when it goes
+  off where the glass isn't looking; round the waist on a tall screen, whose glass doesn't reach the feet. The scan card changes sides rather than lie
+  over its first nine metres (`place` in `ui/lens.ts`).
+
 ## Where it stands (27 December)
 - Rough. Only the road from the town to Wray is walked (seven rooms). Everywhere else it looks for its own way or leans.
 - Goals that are a fight or an event (`spot`) end at nothing yet. No model on the hero. Goals' stitches have not been matched with what stands in the rooms.
