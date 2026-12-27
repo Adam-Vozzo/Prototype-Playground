@@ -68,6 +68,10 @@ export function startFate(game: Game): (dt: number) => void {
     guess = false,
     /** In the goal's room: which of the places it leads to, of those that are open still. */
     place: Place | null = null,
+    /** What was worth a stop, but there is no way to it. */
+    passed = new Set<string>(),
+    /** There is a fight on: it keeps out of that altogether. */
+    quiet = false,
     asked = 0;
   const hand = new T.Vector3(),
     tell: Fate = {
@@ -98,23 +102,25 @@ export function startFate(game: Game): (dt: number) => void {
     course = courses(atlas, { room: site!.id, has: (t) => p.has(t), open: (d) => !!g.save.doors[d] }, kept)[0] ?? null;
     if (course && course.goal.id !== kept) g.save.flags[KEPT] = goals.indexOf(course.goal) + 1;
     fresh = true;
+    asked = 0;
     // Another goal, or the same by another door.
     const key = course ? site!.id + course.goal.id + (course.doors[0] ?? '') : '';
     if (key !== dirty) (dirty = key), (laid = laying = ahead = null);
     if (course) for (const d of course.doors.slice(0, 2)) for (const r of [atlas.doors.get(d)!.a, atlas.doors.get(d)!.b]) regionOf(r);
   }
-  /** Has the room something to say about what is still to be done in it? */
-  const told = () => !!course && !course.doors.length && !!site?.todos;
   /** The place it leads to stays the same until it is done, however near one comes to another on the way; then the nearest. */
   function which(room = site!): Place | null {
-    const list = room.todos!.flatMap((f) => f()),
+    // Once the goal is somewhere else, only what is worth a stop on the way out.
+    const aside = room === site && !!course!.doors.length,
+      list = room.todos!.flatMap((f) => f() ?? []).filter((o) => !!o.aside === aside && !passed.has(room.id + o.id)),
       far = ({ at }: Place) => Math.hypot(at.x - p.pos.x, at.z - p.pos.z) + Math.abs(at.y - p.pos.y) * 2;
     return list.find((o) => o.id === place?.id) ?? list.sort((a, b) => far(a) - far(b))[0] ?? null;
   }
   /** True if it has to go somewhere else now. */
   function turned() {
     const was = place;
-    place = told() ? which() : null;
+    place = course && site!.todos ? which() : null;
+    quiet = !place && (!!site!.todos?.some((f) => !f()) || (site!.held && !!course?.doors.length));
     if (place?.id === was?.id && (!place || place.at.distanceTo(was!.at) < 0.7)) return (place = was), false;
     if (place) place = { ...place, at: place.at.clone() };
     return true;
@@ -131,6 +137,8 @@ export function startFate(game: Game): (dt: number) => void {
   }
   const body = ({ id, at, wide = 0.4, high = 1 }: Place): Body3 => ({ pos: at, radius: wide, height: high, kind: id });
   function end({ doors, goal }: Course): End | null {
+    if (quiet) return null;
+    if (place) return { thing: body(place), id: place.id };
     if (doors.length) {
       // Not while the room holds its doors: whatever does that is what there is to do.
       if (g.world!.doors.get(doors[0])?.barred(site!.id) === 'held') return null;
@@ -139,7 +147,6 @@ export function startFate(game: Game): (dt: number) => void {
       if (there) return { door: doors[0], then: { thing: body(there), id: there.id } };
       return { door: doors[0], ...(doors[1] ? { then: { door: doors[1] } } : 'spot' in goal.at && goal.at.spot === 'boss' && { stop: true }) };
     }
-    if (place) return { thing: body(place), id: place.id };
     const thing = thingOf(goal);
     return thing && { thing, id: Object.values(goal.at)[0] };
   }
@@ -206,8 +213,8 @@ export function startFate(game: Game): (dt: number) => void {
     const high = aspect > 1 && inside(way.copy(p.pos).setY(p.pos.y + 0.1)) ? 0.16 : aspect > 1 ? 0.95 : 0.7;
     ring.hang(coil(g, p.pos, yaw, high), false, new T.Vector3(0, -9, 0), again);
   }
-  /** In a room with a fight in it, or something to be worked out: from here it is theirs. */
-  const theirs = () => !!course && !course.doors.length && !place && ('spot' in course.goal.at || told());
+  /** They are where they should be, and there is nothing in it to go to: it opens by itself in a moment, or they are standing on what it takes. */
+  const theirs = () => !!course && !quiet && !course.doors.length && !end(course);
   /** So it lies round their feet, and goes nowhere. */
   function here() {
     if (!ring || (lost && ringed.at.distanceTo(p.pos) < 0.7)) return;
@@ -287,6 +294,8 @@ export function startFate(game: Game): (dt: number) => void {
           if (go === laying) {
             laying = null;
             const l = r.value as Hung | null;
+            // Only worth a stop if one can get there.
+            if (place?.aside && l?.how === 'leans') passed.add(site!.id + place.id);
             ahead = l && { laid: l, from: begun };
             // Whoever has gone on meanwhile is asked again.
             if (lens && l && begun.distanceTo(p.pos) < 4) l.how === 'leans' && now ? (laid = l) : show(l);
@@ -294,7 +303,7 @@ export function startFate(game: Game): (dt: number) => void {
           break;
         }
       // It doesn't know yet: a loose end, feeling about.
-      if (lens && !laid && !now && !theirs() && (waited += dt) > 0.4) feel();
+      if (lens && !laid && !now && !quiet && !theirs() && (waited += dt) > 0.4) feel();
       // Gone another way: it starts again from here.
       if (now && laid && now.pass(hand) > 3.2 && rest < 0 && p.grounded) laid = null;
       if (lens && now && (look -= dt) < 0) (look = 0.12), sought();

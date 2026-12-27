@@ -8,7 +8,7 @@ import type { Mason } from '../areas/mason';
 import type { Loom } from '../game/game';
 import { focusOf, thing } from '../game/registry';
 import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
-import type { Mark, P3 } from '../world/types';
+import type { Mark, P3, Place } from '../world/types';
 import { blobShadow, type Blob } from '../player/hero/shadow';
 import { alsoOf, landings, type Landing } from './landing';
 import { reachOf, touches, type Legs, type Move, type Phase } from './moves';
@@ -39,6 +39,8 @@ export interface Ring {
   item?(id: string, at: V3): Entity | null;
   /** What the plan says lies in here. */
   plan?: { items?: { id: string; kind: string; needs?: unknown }[] };
+  /** What is still to be done in it (Room.todo). */
+  todo?(f: () => Place[] | null): void;
   /** All its doors shut, and stay shut. */
   shut?(yes: boolean): void;
 }
