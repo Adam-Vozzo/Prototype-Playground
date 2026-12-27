@@ -347,8 +347,17 @@ export function coil(m: Mason, x: number, y: number, z: number, wide: number, o:
   const r = s * 0.09,
     n = o.high ?? 3;
   for (let j = 0; j < n; j++) tube(m, ring(x, y + r * (0.9 + j * 1.75), z, s / 2 - r * (1 + (j % 2) * 0.5), { n: 13, from: j * 0.3, grow: -0.03 }), r, deco({ tex: 'twist', tint: shade(o.tint ?? hue.cord, 0.9 + j * 0.08) }), { n: 6 });
-  tube(m, spline([[x + s * 0.4, y + r, z], [x + s * 0.62, y + r, z + s * 0.2], [x + s * 0.7, y + r, z + s * 0.5], [x + s * 1.02, y + r * 0.8, z + s * 0.6]], 8), r * 0.95, deco({ tex: 'twist', tint: o.tint ?? hue.cord }), { n: 6 });
+  // The last turns lie on top and close the eye of it: one stands on the whole round.
+  for (let q = s / 2 - r * 3, j = n; q > -r; q -= r * 2, j++) tube(m, ring(x, y + r * (0.9 + (n - 1) * 1.75), z, Math.max(q, r * 0.6), { n: 11, from: j * 0.3 }), r, deco({ tex: 'twist', tint: shade(o.tint ?? hue.cord, 0.9 + (n - 1) * 0.08) }), { n: 6 });
+  const end = spline([[x + s * 0.4, y + r, z], [x + s * 0.62, y + r, z + s * 0.2], [x + s * 0.7, y + r, z + s * 0.5], [x + s * 1.02, y + r * 0.8, z + s * 0.6]], 8);
+  tube(m, end, r * 0.95, deco({ tex: 'twist', tint: o.tint ?? hue.cord }), { n: 6 });
   m.clip(x, y, z, s * 0.86, r * 1.75 * n, s * 0.86, 'cloth');
+  // A thick loose end is stepped on, not through.
+  if (r > 0.12)
+    for (let i = 1; i < end.length; i++) {
+      const [a, b] = [end[i - 1], end[i]];
+      m.at((a[0] + b[0]) / 2, y, (a[2] + b[2]) / 2, Math.atan2(a[2] - b[2], b[0] - a[0]), () => m.clip(0, 0, 0, Math.hypot(b[0] - a[0], b[2] - a[2]) + 0.05, Math.min(r * 1.8, 0.38), r * 1.6, 'cloth'));
+    }
 }
 /** Head at -x of (x,y,z), hem at +x, `h` long, sunk a little. */
 export function fallen(m: Mason, x: number, y: number, z: number, h: number, o: { yaw?: number; tint?: number; band?: number } = {}) {
