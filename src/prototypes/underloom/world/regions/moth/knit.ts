@@ -1,6 +1,6 @@
 /** The scarf that lies down the Gully, and its end that has come out under the tablecloth next door. */
-import { steps } from './coats';
-import { deco, mix, shade, tube, type Ground, type Mason, type P } from './wood';
+import { skin, steps } from './coats';
+import { deco, mix, shade, smooth, tube, type Ground, type Mason, type P } from './wood';
 
 export const LOUD = 0xff3c88,
   CREAM = 0xfff2dc;
@@ -46,7 +46,6 @@ export function along(pts: P[], every: number, lies: Ground): P[][] {
       [dx, dz] = [(b[0] - a[0]) / l, (b[2] - a[2]) / l];
     return across.map((w): P => {
       const [x, z] = [p[0] - dz * w, p[2] + dx * w];
-      // Thick, and it has rucked up here and there as it was walked on.
       return [x, 0, z];
     });
   });
@@ -66,21 +65,58 @@ export function along(pts: P[], every: number, lies: Ground): P[][] {
   ease(2, 24);
   const down = rows.map((row) => row.map((p) => lies(p[0], p[2])));
   rows.forEach((row, i) => row.forEach((p, n) => (p[1] = down[i][n])));
-  ease(1, 5);
-  // Thick, and it has rucked up here and there as it was walked on.
-  rows.forEach((row, i) => row.forEach((p, n) => (p[1] = Math.max(p[1], down[i][n]) + (n === 0 || n === across.length - 1 ? 0.03 : 0.13) + 0.05 * Math.min(1, i / 3) * Math.sin(i * 0.9 + across[n]))));
+  ease(1, 3);
+  // Thick, and it has rucked up here and there as it was walked on. (Never a hand's breadth: what lies that close to the ground doesn't thin out
+  // for the camera, and a hole in the scarf that follows one about is no scarf.)
+  rows.forEach((row, i) => row.forEach((p, n) => (p[1] = Math.max(p[1], down[i][n]) + (n === 0 || n === across.length - 1 ? 0.03 : 0.09) + 0.03 * Math.min(1, i / 3) * Math.sin(i * 0.9 + across[n]))));
   return rows;
 }
-/** What it ends in: `end` 0 the first row, -1 the last. */
+/**
+ * What it ends in: `end` 0 the first row, -1 the last. Tassels, each a handful of yarn knotted to the hem, and they lie as they fell: no two as long,
+ * one over its neighbour, one with the shop's thread still round it, and one that somebody stood on.
+ */
 export function fringe(m: Mason, rows: P[][], end: 0 | -1, lies: Ground, to: number) {
-  const [last, next] = end === 0 ? [rows[0], rows[1]] : [rows[rows.length - 1], rows[rows.length - 2]];
+  const [last, next] = end === 0 ? [rows[0], rows[1]] : [rows[rows.length - 1], rows[rows.length - 2]],
+    n = last.length - 1,
+    [OVER, TIED, TROD] = [2, 5, 8],
+    ax = (last[n][0] - last[0][0]) / Math.hypot(last[n][0] - last[0][0], last[n][2] - last[0][2]),
+    az = (last[n][2] - last[0][2]) / Math.hypot(last[n][0] - last[0][0], last[n][2] - last[0][2]),
+    wave = (i: number, k: number) => Math.sin(i * 2.7 + k * 1.9 + 0.6);
   for (const [i, p] of last.entries()) {
     const [dx, dz] = [p[0] - next[i][0], p[2] - next[i][2]],
       l = Math.hypot(dx, dz) || 1,
-      on = (t: number): P => {
-        const [x, z] = [p[0] + (dx / l) * t * to + 0.1 * Math.sin(i * 2 + t * 3), p[2] + (dz / l) * t * to + 0.1 * Math.cos(i * 3 + t * 2)];
-        return [x, lies(x, z) + 0.09, z];
-      };
-    tube(m, [0, 0.4, 0.75, 1].map(on), (t) => 0.06 + 0.05 * t, deco({ tex: 'twist', tint: i % 2 ? CREAM : LOUD, uv: 1, glow: 0.3 }), { n: 5 });
+      yarn = i % 2 ? CREAM : LOUD,
+      long = to * (0.82 + 0.3 * wave(i, 0)) * (i === OVER ? 1.25 : 1),
+      // The one that lies across goes over two others; the rest only lean.
+      drift = i === OVER ? 0.62 : i === TROD ? 0.12 : 0.13 * wave(i, 1),
+      // `t` along it, `s` metres to the side, `up` off the ground.
+      on = (t: number, s: number, up: number): P => {
+        const side = drift * t * (0.5 + t * 0.5) + s,
+          [x, z] = [p[0] + (dx / l) * t * long + ax * side, p[2] + (dz / l) * t * long + az * side];
+        return [x, mix(p[1] - 0.03, lies(x, z) + up, smooth(0, 0.18, t)), z];
+      },
+      hill = (t: number) => (i === OVER ? 0.13 * smooth(0.1, 0.3, t) * smooth(1.02, 0.8, t) : 0);
+    // The knot.
+    tube(m, [0.02, 0.1, 0.18].map((t) => on(t, 0, 0.1 + hill(t))), (t) => 0.05 + 0.055 * Math.sin(t * Math.PI), deco({ tex: 'twist', tint: yarn, uv: 1, glow: 0.3 }), { n: 6 });
+    // The yarn: a handful of strands side by side, round over the top, every one of them ending where it likes.
+    const open = i === TROD ? 0.21 : i === TIED ? 0.075 : 0.115 + 0.02 * wave(i, 3),
+      thick = i === TROD ? 0.05 : 0.13,
+      strands = 5,
+      ts = [0.13, 0.28, 0.45, 0.62, 0.78, 0.9, 1];
+    skin(m, (s, a) => {
+      const k = Math.min(strands - 1, Math.floor(((s + 1) / 2) * strands)),
+        groove = Math.abs(Math.sin(((s + 1) / 2) * strands * Math.PI)),
+        t = a * (1 - 0.22 * smooth(0.4, 1, a) * (0.5 + 0.5 * wave(i + 3, k))),
+        // It opens from the knot on; where it is still tied it opens only behind the thread.
+        half = (i === TIED ? open + 0.08 * smooth(0.72, 1, a) : 0.06 + (open - 0.06) * smooth(0.1, 0.7, a)) * (1 + 0.06 * wave(k, a * 5));
+      return on(t, s * half + 0.05 * Math.sin(a * 5 + i * 2.1) * smooth(0.15, 0.6, a), hill(t) + 0.012 + thick * Math.sqrt(Math.max(0, 1 - s * s)) * (0.62 + 0.38 * groove) * (1 - 0.8 * smooth(0.75, 1, a)));
+    }, steps(-1, 1, 0.2), ts, { tex: 'twist', solid: false, cell: 99, double: true }, {
+      feel: 0.03,
+      flip: true,
+      uv: (s, a) => [s * 1.25, a * long * 1.6],
+      tint: (s, a) => shade(yarn, (0.68 + 0.36 * Math.abs(Math.sin(((s + 1) / 2) * strands * Math.PI))) * (1 - 0.12 * smooth(0.8, 1, a))),
+      glow: () => 0.3,
+    });
+    if (i === TIED) for (const t of [0.6, 0.66]) tube(m, [-0.13, -0.08, 0, 0.08, 0.13].map((s) => on(t, s * 0.75, 0.03 + 0.125 * Math.sqrt(1 - (s / 0.135) ** 2))), () => 0.022, deco({ tex: 'twist', tint: 0xf4d27a, uv: 1, glow: 0.3 }), { n: 4 });
   }
 }
