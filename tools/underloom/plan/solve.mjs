@@ -19,7 +19,7 @@ export function compile(atlas, { starting = [], start, skill = false }) {
   const things = [];
   for (const [id, r] of atlas.rooms) {
     for (const it of r.plan.items ?? []) {
-      const gives = it.kind === 'stitch' || it.kind === 'key' ? String(it.what ?? it.id) : null;
+      const gives = it.kind === 'stitch' || it.kind === 'key' || it.kind === 'head' ? String(it.what ?? it.id) : null;
       things.push({ id: it.id, room: at.get(id), kind: it.kind, need: it.needs, gives, what: it.what });
     }
     for (const e of r.plan.events ?? []) things.push({ id: flagTerm(e.flag), room: at.get(id), kind: 'event', need: e.needs, gives: flagTerm(e.flag), mins: e.mins ?? 0 });
