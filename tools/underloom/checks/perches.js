@@ -3,7 +3,7 @@
  * node tools/underloom/walk-node.mjs --room cards.stormdoor --script tools/underloom/checks/perches.js
  *   --query "try=roof"  (the old exit, should now leave the hero hanging safely under the louvres)
  *   --query "from=-3,0,0&hit=-3,10.88,-10.5&at=-3,11,-11.05"  (local metres from a report)
- * Also try --room cards.index or --room thrums.stair on their own.
+ * Also try --room cards.index, --room cards.canyon (includes the dash to the Ear) or --room thrums.stair.
  */
 const d = await drive({ stitches: 'running tacking catch ladder' });
 const { p, w } = d, q = new URLSearchParams(location.hash.split('?')[1]);
@@ -11,6 +11,7 @@ const examples = {
   'cards.stormdoor': [[-3, 11.1, -11.6], [0, 18.05, 1.6], [0, 18.2, 2]],
   roof: [[0, 18.3, 2], [0, 23.25, 13.12], [0, 23.38, 13.7]],
   'cards.index': [[12.21, 32.01, 9.42], [-4.23, 38.91, 10.22], [-4.59, 39.08, 10.22]],
+  'cards.canyon': [[-32.19, 43.28, 11.82], [-34.99, 51.85, 6.6], [-34.99, 52, 5.82]],
   'thrums.stair': [[10.61, 34.01, -12.18], [8.61, 39.4, -5.78], [8.61, 39.55, -5.38]],
 };
 const test = q.get('try') ?? w.here.id;
@@ -45,4 +46,32 @@ await d.wait(1.3);
 const here = d.own().toArray().map(x => +x.toFixed(2));
 const ok = test === 'roof' ? p.pole?.stance === 'hang' && here[1] < 22.8 : p.grounded && p.pos.distanceTo(land) < 0.5;
 if (!ok) throw Error(`At ${here} (${p.move}) after aiming at ${hit}`);
+if (test === 'cards.canyon' && !q.has('from')) {
+  const there = w.here.p(-55, 52, 25.82);
+  d.press('jump', false);
+  await d.frame();
+  d.press('jump');
+  for (let i = 0; i < 95; i++) {
+    d.lean(there);
+    if (i === 5) d.press('dash');
+    if (i === 12) d.press('jump', false);
+    await d.frame();
+    if (p.astray || (i > 16 && p.grounded)) break;
+  }
+  d.still();
+  d.press('dash', false);
+  await d.wait(0.5);
+  const board = d.own().toArray();
+  if (w.here.id !== 'cards.ear' || !p.grounded || Math.abs(board[1] - 14) > 0.1)
+    throw Error(`Missed the sounding board at ${board} in ${w.here.id}`);
+  const centre = w.here.p(0, 0, 0);
+  for (let i = 0; i < 55; i++) {
+    d.lean(centre);
+    await d.frame();
+  }
+  d.still();
+  if (!await d.until(() => p.grounded, 2) || w.here.id !== 'cards.ear' || Math.abs(d.own().y - 5.09) > 0.3)
+    throw Error('Could not drop from the board to the spiral');
+  return { test, feet: here, board, spiral: d.own().toArray() };
+}
 return { test, hit: d.own(stuck.a).toArray(), move: p.move, feet: here };
