@@ -159,9 +159,9 @@ for (const j of jobs) {
     if (shown) ok = await d.go(shown);
     else if (at && j.own) ok = await d.find([here.p(at.at[0] + Math.sin(at.yaw) * 0.6, at.at[1], at.at[2] + Math.cos(at.yaw) * 0.6)], j.to);
     else if (at) ok = await d.walk(j.to, j.from);
-    else if (j.person) {
-      const e = person(j.to);
-      if (!e) d.fail(`${j.to} isn't there, but ` + g.things.all.filter((k) => k.tags.has('npc')).map((k) => k.kind));
+    else if (j.person || j.thing) {
+      const e = j.person ? person(j.to) : g.things.all.find((k) => !k.gone && (k.name === j.to || (k.kind === 'prop' && k.scan?.().id === j.to)));
+      if (!e) d.fail(`${j.to} isn't there, but ` + g.things.all.filter((k) => k.tags.has('npc') || k.name).map((k) => k.name ?? k.kind));
       else {
         // In front of them, at the distance of a talk; or anywhere round them.
         const round = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1].map((a) => e.pos.clone().add(new T.Vector3(Math.sin((e.yaw ?? 0) + a), 0, Math.cos((e.yaw ?? 0) + a)).multiplyScalar(e.radius + 1.1)));
@@ -179,6 +179,9 @@ for (const j of jobs) {
     sill = q && here.p(q.at[0] + Math.sin(q.yaw) * 0.6, q.at[1], q.at[2] + Math.cos(q.yaw) * 0.6),
     short = () => q && w.here === here && Math.hypot(sill.x - p.pos.x, sill.z - p.pos.z) > (q.plan.kind === 'lift' ? 2.6 : 1.4);
   if (ok && short() && !((await d.find([sill], j.to)) && !short())) (ok = false), d.fail(`says it arrived, ${Math.hypot(sill.x - p.pos.x, sill.z - p.pos.z).toFixed(1)} m from the sill at ${q.at.map((n) => n.toFixed(1))}`);
+  // No thread leads where it hurts.
+  if (ok && hard.hurt) (ok = false), d.fail(`hurt ${hard.hurt} times: ${spots.filter((o) => / at /.test(o)).slice(0, 3).join('; ')}`);
+  if (ok && seen.length < 3) (ok = false), d.fail('over before it began: one stands there already, or was taken elsewhere');
   if (ok && !here.doors[j.to] && w.here === here) ends.set(`${j.room}>${j.to}`, d.at.toArray());
   for (const k in hard) hard[k] = +hard[k].toFixed(1);
   out.push({ ...j, ok, hard: { ...hard, spots }, secs: +(d.time - t0).toFixed(1), used: [...used], ...(ok ? still(() => fitting(seen, acts, here, o)) : { why: d.failed.at(-1), log: d.log.slice(-8), last: seen.at(-1) }) });
