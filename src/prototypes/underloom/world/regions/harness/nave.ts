@@ -1,6 +1,7 @@
 /** The String Nave, the Choir beside it, the West Window and the box behind it. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
+import { crossing, openStall } from './crossing';
 import { NOTE, along, banner, base, boots, cheer, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, marble, onWall, plaster, porches, quilt, rail, ruleStone, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Where the harp stands, down the middle of the nave; `live` plucks it. */
@@ -64,7 +65,8 @@ const shapes: Shapes = {
       if (b < edge) ground(m, -21.4, b - 0.45, 21.4, b + 0.45, 0, { ...aisle, tint: 0x9884a2 });
       z = b + 0.45;
     }
-    shell(m, r, { w: row(r, 'w', { y: 3, w: 3.8, h: 25 }, { from: -34, to: 28 }), s: row(r, 's', { y: 4, w: 4.2, h: 24, power: 1 }, { from: -13, to: 13 }) }, { rails: [1.15, 30], coat: { ...plaster, tint: 0x79648e, glow: 0.2, cell: 4 } });
+    const violet = { ...plaster, tint: 0x79648e, glow: 0.2, cell: 4 };
+    shell(m, r, { w: row(r, 'w', { y: 3, w: 3.8, h: 25 }, { from: -34, to: 28 }), s: row(r, 's', { y: 4, w: 4.2, h: 24, power: 1 }, { from: -13, to: 13 }) }, { rails: [1.15, 30], coat: violet });
     lid(m, r, { way: 'x' });
     // Arches of timber from wall to wall: what makes a nave of a hall.
     for (const b of bays)
@@ -73,7 +75,8 @@ const shapes: Shapes = {
         for (let i = 1; i < pts.length; i++) beam(m, [s * pts[i - 1][0], pts[i - 1][1], b], [s * pts[i][0], pts[i][1], b], 0.6, 0.85 - i * 0.07, deco({ ...timber, cell: 5 }));
         m.box(s * 21, 26.2, b, 0.9, 1.4, 1, deco(timber));
       }
-    porches(m, r);
+    porches(m, r, ['ha-4']);
+    crossing(m, r, violet);
     tuningPins(m, r);
     eyes(m, bays);
     // The harp: a foot of timber along the floor, a pillar at the end where the long strings are, and the neck they all hang from.
@@ -204,13 +207,14 @@ const shapes: Shapes = {
     // The first two stalls carry the tune. After the Court all
     // the feathers catch the gold and every stall can answer.
     const sung = r.flag('#provost');
-    shell(m, r, {}, { rails: [], posts: false, coat: { ...boards, tint: 0x7899aa, glow: 0.38, cell: 5 } });
+    const sky = { ...boards, tint: 0x7899aa, glow: 0.38, cell: 5 };
+    shell(m, r, {}, { rails: [], posts: false, coat: sky });
     lid(m, r, { coat: { tint: 0xbfd2df, glow: 0.3 } });
     r.mist(0, 0, 0, 38, 30, 38, 0xa7c4e3, 0.0058);
     r.mark('spawn.ha-4', -15.05, 16.02, 0.3, 1.19);
     for (const s of ['s', 'e', 'w'] as const) onWall(m, r, s, () => {
       for (let i = -7; i <= 7; i++) {
-        if (s === 'w' && Math.abs(i) < 2) continue;
+        if (s === 'w' && Math.abs(i) < 3) continue;
         const x = i * 2.27, toe = 3 + 10 * (Math.abs(i) / 7) ** 1.8;
         const feather = (t: number, w: number): P => [
           x * (0.66 + 0.34 * t) + w * (0.16 + Math.sin(t * 2.17) * 1.08),
@@ -226,7 +230,8 @@ const shapes: Shapes = {
         if (i % 3 === 0) m.lamp(x * 0.83, toe + 4, 1.6, 0xe2f7ff, 12, 2.35);
       }
     });
-    for (const d of Object.values(r.doors)) m.at(...d.at, d.yaw, () => {
+    crossing(m, r, sky);
+    for (const d of Object.values(r.doors)) if (d.id !== 'ha-4') m.at(...d.at, d.yaw, () => {
       const a = Array.from({ length: 15 }, (_, j): P => [Math.cos(j * Math.PI / 14) * (d.wide / 2 + 0.22), d.high + Math.sin(j * Math.PI / 14), 0.83]);
       tube(m, a, 0.18, gilt, { caps: false });
       for (const end of [a[0], a[14]]) m.bar(end, [end[0], -0.035, end[2]], 0.18, gilt, 6);
@@ -274,11 +279,12 @@ const shapes: Shapes = {
       of = [0, 0, 1, 1, 2, 3, 3, 4],
       seats: [number, number, number, number][] = [[-15.6, 16, -4.2, Math.PI / 2], [-15.6, 16, 4.4, Math.PI / 2], [-1.6, 13, 3.9, Math.PI], [1.6, 13, 3.9, Math.PI], [16.3, 17, -3.4, -Math.PI / 2], [16.3, 17, 3.4, -Math.PI / 2], [-9.4, 10, -16.4, 0], [12, 21.6, -16.4, 0]];
     for (const [i, [x, y, z, yaw]] of seats.entries()) {
-      k.stall(m, x, y, z, { yaw, perch: true });
+      if (i < 2) m.at(x, y, z, yaw, () => openStall(m, i === 0 ? 1 : -1));
+      else k.stall(m, x, y, z, { yaw, perch: true });
       // A bird against a round, pearl-coloured sounding board.
       m.at(x, y, z, yaw, () => {
         const pearl = deco({ tint: 0xfff1c6, glow: 0.89, double: true });
-        m.poly(Array.from({ length: 16 }, (_, j): P => [0.81 * Math.sin(j * Math.PI / 8), 1.62 + 0.84 * Math.cos(j * Math.PI / 8), -0.74]), pearl);
+        if (i >= 2) m.poly(Array.from({ length: 16 }, (_, j): P => [0.81 * Math.sin(j * Math.PI / 8), 1.62 + 0.84 * Math.cos(j * Math.PI / 8), -0.74]), pearl);
         // Fan of feathers on the roof, readable from across the void.
         for (let j = -4; j <= 4; j++) {
           const tip = (t: number): P => [1.69 * Math.sin(t * 0.28), 2.28 + (j % 2 ? 1.98 : 2.22) * Math.cos(t * 0.28), -0.65];

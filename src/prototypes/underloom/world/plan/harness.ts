@@ -136,7 +136,14 @@ const harness: RegionPlan = {
     { id: 'ha-1', a: 'moorhead', b: 'narthex', kind: 'shutter', looks: 'A very tall door, padded.' },
     { id: 'ha-2', a: 'narthex', b: 'nave', kind: 'arch' },
     { id: 'ha-3', a: 'narthex', b: 'vergers', kind: 'shutter' },
-    { id: 'ha-4', a: 'nave', b: 'choir', kind: 'arch' },
+    {
+      id: 'ha-4', a: 'nave', b: 'choir', kind: 'arch', wide: 8, high: 7, sight: [80, 44],
+      outline: [
+        [-1, 0], [-1, 0.58], [-0.96, 0.72], [-0.84, 0.82], [-0.68, 0.87], [-0.48, 0.86],
+        [-0.37, 0.94], [-0.2, 0.985], [0, 1], [0.2, 0.985], [0.37, 0.94], [0.48, 0.86],
+        [0.68, 0.87], [0.84, 0.82], [0.96, 0.72], [1, 0.58], [1, 0],
+      ],
+    },
     { id: 'ha-5', a: 'nave', b: 'refectory', kind: 'shutter' },
     { id: 'ha-6', a: 'choir', b: 'bellmaker', kind: 'shutter' },
     { id: 'ha-7', a: 'vergers', b: 'bellmaker', kind: 'shutter' },
