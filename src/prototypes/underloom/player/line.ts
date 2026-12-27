@@ -315,7 +315,10 @@ export function makeLine(
     g.solids.move(p.pos, q.copy(p.vel).multiplyScalar(dt), p.radius, p.height, { step: 0.4 });
     const went = was.distanceTo(p.pos) / dt;
     stall = went < speed * 0.35 ? stall + dt : 0;
-    if (stall > 0.1 || since > 1.6) {
+    // The line runs from the chest. Where it is free and only the legs are caught, on a rail or an edge, it drags them over.
+    const over = stall > 0 && stall < 0.3 && !g.solids.ray(hand, dir, far - 0.4);
+    if (over) g.solids.move(p.pos, q.set(0, (5 - Math.min(0, p.vel.y)) * dt, 0), p.radius, p.height);
+    if ((stall > 0.1 && !over) || since > 1.6) {
       // Up against something: hop, and let the hands find the edge.
       end();
       p.vel.copy(dir).multiplyScalar(4);

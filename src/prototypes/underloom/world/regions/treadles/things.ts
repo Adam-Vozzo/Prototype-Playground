@@ -225,6 +225,77 @@ export function ebb(r: Room, secs = 26) {
   });
 }
 
+/** The Foot drains, the Chapel does not. Both shutters follow the water, including an already dry load. */
+export function sluices(r: Room) {
+  const { game: g, m } = r,
+    [x, landing] = r.doors['tr-13'].at,
+    [, sill, z] = r.doors['tr-14'].at,
+    origin = r.p(0, 0, 0),
+    lake = g.solids.zones.find((q) => q.kind === 'water'),
+    level = () => lake?.on ? lake.box.max.y - origin.y : 0,
+    brass = deco({ tex: 'plateiron', tint: 0xffb235, glow: 0.69 }),
+    band = deco({ tex: 'plateiron', tint: 0x604037, glow: 0.22 }),
+    float = m.part(() => {
+      turned(m, 0, -0.47, 0, [[0, 0.13], [0.14, 0.34], [0.34, 0.45], [0.62, 0.45], [0.8, 0.34], [0.94, 0.13]], 12, brass);
+      turned(m, 0, -0.06, 0, [[0, 0.47], [0.12, 0.47]], 12, band);
+    }),
+    lock = pool(r, landing, [[x - 1.54, landing, 21.15, x + 1.54, landing + 3.31, 24]], [[x - 1.54, 21.15, x + 1.54, 23.96]], { color: HUE.chapel, murk: 0.16 }),
+    leaf = m.part(() => {
+      m.box(0, -3.32, 0, 3.05, 3.32, 0.21, { ...oak, solid: 'wood', cell: 4 });
+      for (const h of [-3.23, -2.49, -1.73, -0.97, -0.22]) m.box(0, h, 0, 3.11, 0.12, 0.29, band);
+      for (const s of [-1, 1]) m.box(s * 1.19, -3.27, 0, 0.16, 3.24, 0.31, brass);
+    }, true);
+  m.place(float, 24.41, sill, z - 1.77);
+  m.place(leaf, x, landing + 3.32, 21.15);
+  let open = 1, wet = false, depth = 0;
+  const high = () => level() > sill && g.world?.here?.id === r.id,
+    pumping = () => g.world?.here?.id === r.id && level() < landing + 3.3 && (!wet || depth < 3.3);
+  // Binding lasts only as long as this particular live room. The old room can go after its replacement is ready.
+  const bind = (id: string, test: () => boolean) => {
+    const door = g.world?.doors.get(id);
+    if (door) {
+      door.interlock = test;
+      r.off(() => {
+        if (door.interlock === test) door.interlock = undefined;
+      });
+    }
+    return door;
+  };
+  // The world hangs the doors after the room is furnished.
+  let chapel: ReturnType<typeof bind>, climb: ReturnType<typeof bind>;
+  r.every((dt) => {
+    chapel ??= bind('tr-13', pumping);
+    climb ??= bind('tr-14', high);
+    const y = level();
+    float.node.position.y = origin.y + sill + clamp(y - sill + 0.68, 0.68, 4.33);
+    // At high water both sides are flooded. As the lake drops the lip closes before the Chapel can open.
+    if (y >= landing + 3.3) wet = false;
+    else if (g.world?.here?.id === r.doors['tr-13'].to) {
+      // A closed door puts the room behind it to sleep. On first sight from the Chapel the lock is already full.
+      wet = true;
+      depth = 3.3;
+      open = 0;
+    } else {
+      const p = v.copy(g.player.pos).sub(origin),
+        aligned = Math.abs(p.x - x) < 1.53 && p.y > landing - 0.6 && p.y < landing + 3.32;
+      if (!aligned || p.z < 21.92) wet = false;
+      else if (p.z >= 24) wet = true;
+      else if (p.z > 22.02 && g.player.vel.z > 0.1) wet = true;
+      else if (p.z < 23.06 && g.player.vel.z < -0.1) wet = false;
+    }
+    // Never drain into an open outer door or fill against an open inner one.
+    const want = wet ? 3.3 : 0;
+    if (wet ? open === 0 : !chapel?.ajar) depth += clamp(want - depth, -dt * 6, dt * 6);
+    const lift = wet || depth > 0 ? 0 : 1;
+    open += clamp(lift - open, -dt * 2.8, dt * 2.8);
+    leaf.node.scale.y = Math.max(0.01, 1 - open);
+    leaf.node.visible = open < 1;
+    leaf.mover!.solid = open < 0.97;
+    lock.set(landing + depth);
+    lock.sheets[0].visible = depth > 0.04 && depth < 3.29 && y < landing + depth;
+  });
+}
+
 /* ---------- pumps ---------- */
 
 /** A hand wheel on a post. It turns when it is turned. */
@@ -917,22 +988,35 @@ export function weights(r: Room) {
     flags = ['#left', '#right'];
   marks(r, 'weight').forEach((q, i) => {
     const part = m.part(() => {
-        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0xf0482e, glow: 0.28, solid: 'metal', cell: 2 });
+        const rim = deco({ ...iron, solid: false, tint: 0xb38b62, glow: 0.32 });
+        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0x843c2a, glow: 0.21, solid: 'metal', cell: 2 });
+        m.box(0, -7.25, 0.59, 3.24, 2.9, 0.09, deco({ ...iron, solid: false, tint: 0xff4627, glow: 0.33 }), 'n');
+        for (const x of [-1.44, 1.44]) m.box(x, -7.36, 0.63, 0.21, 3.12, 0.15, rim);
         turned(m, 0, -4.2, 0, [[0, 0.7], [0.4, 0.5], [0.8, 0.2]], 8, { ...iron, cell: 99 });
-        for (let n = 0; n < 18; n++) m.box(0, -3.5 + n * 0.62, 0, n % 2 ? 0.34 : 0.12, 0.7, n % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
-        // Whose it is.
-        sole(m, 0, -5.8, 0.63, 0, 2.7, i ? -1 : 1, { tint: 0xffe6b8, glow: 0.6 }, true);
+        // Heel, ball and five toes, the big toes towards each other.
+        sole(m, 0, -6, 0.7, 0, 2.28, i ? 1 : -1, { tint: 0xffe6b8, glow: 0.6 }, true);
+        for (let toe = 0; toe < 5; toe++) {
+          const x = (i ? -1 : 1) * (0.37 - toe * 0.205), y = -4.67 - toe * toe * 0.014;
+          m.bar([x, y, 0.68], [x, y, 0.74], 0.124 - toe * 0.014, deco({ tint: 0xffe6b8, glow: 0.6 }), 7);
+        }
       }, true),
-      p = own(r, q.at);
-    // Its chain comes over a wheel, so that it hangs before the door from the side.
-    const x = p[0] + (i ? -1 : 1) * 4.6;
-    m.place(part, x, p[1], p[2]);
+      p = own(r, q.at),
+      x = p[0] + (i ? -1 : 1) * 4.6,
+      chain = m.part(() => {
+        const link = deco({ ...iron, solid: false, glow: 0.33, tint: 0xe6bc84 });
+        m.box(0, -10.42, 0, 0.19, 10.62, 0.2, link, 'tb');
+        for (let n = 0; n < 17; n++) m.box(0, -10.28 + n * 0.61, 0, 0.31, 0.26, 0.28, link);
+      });
     let up = r.flag(flags[i]) ? 1 : 0;
+    m.place(part, x, p[1] + up * 9, p[2]);
+    m.place(chain, x, 15.91, p[2]);
+    chain.node.scale.y = 1 - up * 9 / 10.42;
     r.every((dt) => {
       const want = r.flag(flags[i]) ? 1 : 0;
       if (up !== want && inside(r, g.player.pos) && up === 0) g.sound.play('chain', q.at, { pitch: 0.7 });
       up += clamp(want - up, -dt / 5, dt / 5);
       part.node.position.copy(r.p(x, p[1] + soft(up) * 9, p[2]));
+      chain.node.scale.y = 1 - soft(up) * 9 / 10.42;
     });
   });
 }

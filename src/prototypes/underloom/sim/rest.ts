@@ -9,8 +9,7 @@ import * as T from 'three';
 import type { Area, Entity, Game, HitKind, Spawn, V3 } from '../game/types';
 import type { Loom } from '../game/game';
 import { root } from '../game/bus';
-import type { Solids } from '../game/solids';
-import { SURFACES } from '../game/surfaces';
+import { broad, calm, CLEAR, firm, refuge } from '../game/footing';
 import { Skin } from '../look/materials';
 import type { Site } from '../world/room';
 import { flagTerm, met } from '../world/need';
@@ -107,24 +106,7 @@ function remember(game: Game, id: string | undefined, at: V3, yaw: number) {
 }
 
 /* ---- where one can stand ---- */
-const down = new T.Vector3(0, -1, 0),
-  v = new T.Vector3(),
-  q = new T.Vector3();
-/** The dry, level, harmless ground under a point, if there is any. Nothing that moves counts. */
-function firm(solids: Solids, p: V3, fall = 1.2): V3 | null {
-  const h = solids.ray(v.copy(p).setY(p.y + 0.6), down, fall + 0.6);
-  if (!h || h.mover || h.normal.y < 0.8 || SURFACES[h.surface].hurt) return null;
-  q.copy(h.point).y += 0.25;
-  return solids.zone('water', q) || solids.zone('hurt', q) ? null : h.point.clone();
-}
-/** Enough of it to put something down on. */
-function broad(solids: Solids, p: V3): boolean {
-  for (const [x, z] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) {
-    const h = solids.ray(v.set(p.x + x, p.y + 0.5, p.z + z), down, 1);
-    if (!h || h.mover) return false;
-  }
-  return true;
-}
+const q = new T.Vector3();
 /** Metres to the nearest doorway of a room, on the level. A thing left on a sill keeps the shutter up. */
 function sill(site: Site, p: V3): number {
   let d = Infinity;
@@ -246,6 +228,8 @@ export function furnish(site: Site) {
     where = f['knot.y'] === undefined ? null : new T.Vector3(f['knot.x'], f['knot.y'], f['knot.z']);
   // The room may have been rebuilt, or flooded, since.
   let at = where && firm(solids, where);
+  // Nor where fetching it would cost a stitch.
+  if (at && !calm(solids, at)) at = refuge(solids, at, q.set(0, 0, 0), { r: 0.3, h: 1, clear: CLEAR });
   if (!at) {
     const { spawns } = site.area,
       list = [spawns[save.bedRoom === site.id ? save.spawn : ''], ...Object.values(site.doors).map((d) => spawns[d.id]), spawns.start].filter((s) => !!s);
@@ -466,7 +450,7 @@ export function startRest(game: Game): (dt: number) => void {
     const last = k.steps.at(-1);
     if (here ? !here.contains(p.pos, 0.1) || sill(here, p.pos) < 1.3 : false) return;
     const at = firm(game.solids, p.pos, 0.3);
-    if (!at || !broad(game.solids, at)) return;
+    if (!at || !broad(game.solids, at) || !calm(game.solids, at)) return;
     const room = here?.id ?? 'sampler';
     if (last && last.room === room && last.at.distanceToSquared(at) < 1) last.at.copy(at);
     else k.steps.push({ room, at });

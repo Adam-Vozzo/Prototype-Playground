@@ -3,7 +3,7 @@
  * shape is asked for, once, from a worker of its own; nobody lives there, no lamp is lit and nothing is written on anything.
  */
 import * as T from 'three';
-import { MeshBVH } from 'three-mesh-bvh';
+import { CENTER, MeshBVH } from 'three-mesh-bvh';
 import type { Game } from '../../game/types';
 import { makeChunk } from '../../game/solids';
 import { air } from '../../look/air';
@@ -84,7 +84,9 @@ function inward(index: Uint16Array | Uint32Array, pos: Float32Array, at: T.Vecto
 /** Puts it up. `stand` adds what is solid of it, once the solids of the area itself are in. `last`: where it is left standing longest when it comes undone. */
 export function raise(game: Game, m: Mason, s: Shaped, last: T.Vector3) {
   const maps = new Map<string, T.Texture>(),
-    drawn: { g: T.BufferGeometry; n: number }[] = [];
+    drawn: { g: T.BufferGeometry; n: number }[] = [],
+    seen: MeshBVH[] = [],
+    ray = new T.Ray();
   for (const b of s.meshes) {
     const mesh = sceneryMesh(b),
       { uniforms } = mesh.material;
@@ -96,6 +98,8 @@ export function raise(game: Game, m: Mason, s: Shaped, last: T.Vector3) {
     uniforms.uWorn.value = 0;
     inward(b.index, b.pos, last);
     drawn.push({ g: mesh.geometry, n: b.index.length });
+    // `indirect`: the order of its faces is the order they come undone in.
+    seen.push(new MeshBVH(mesh.geometry, { indirect: true, targetLeafSize: 20, strategy: CENTER }));
     m.group.add(mesh);
   }
   return {
@@ -105,6 +109,12 @@ export function raise(game: Game, m: Mason, s: Shaped, last: T.Vector3) {
         { roots, index } = s.solid,
         chunk = makeChunk(g, MeshBVH.deserialize({ version: 1, roots, index, indirectBuffer: null } as unknown as Parameters<typeof MeshBVH.deserialize>[0], g));
       if (chunk) game.solids.addChunk(chunk);
+    },
+    /** Is anything drawn between two places, ropes and washing too? */
+    crossed(a: T.Vector3, b: T.Vector3) {
+      ray.origin.copy(a);
+      ray.direction.subVectors(b, a).normalize();
+      return seen.some((o) => o.raycastFirst(ray, T.DoubleSide, 0, a.distanceTo(b)));
     },
     /** 0 whole, 1 gone: the lines come out from the far end, and the mist closes in over the gaps. */
     undo(k: number) {

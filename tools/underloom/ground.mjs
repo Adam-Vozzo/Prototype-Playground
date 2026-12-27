@@ -4,6 +4,7 @@
 //   --why               also: what is to blame, added up over all rooms looked at, and what was let off and how often
 //   --all               every patch, not only the three worst of each kind in a room
 //   --json out.json     the patches, for other tools
+//   --deep 0.06         what counts as sinking, metres (0.2: the hero's knees). A small animal is gone at a hand's breadth; ankles show at less
 //   --probe x,z         one place (the room's own space): its floors, what is drawn there, and how the hero got there
 //
 // Every quarter of a metre that the hero can walk, drop or jump to from a door is asked two things:
@@ -38,7 +39,7 @@ for (let i = 2; i < process.argv.length; i++) {
 
 /** Metres. RADIUS is the hero's (player/player.ts), STEP what they walk up (player/moves.ts); their height is read from the game. */
 const GRID = 0.25,
-  SUNK = 0.2,
+  SUNK = Number(args.deep ?? 0.2),
   AIR = 0.2,
   STEP = 0.4,
   RADIUS = 0.24,

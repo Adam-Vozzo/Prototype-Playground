@@ -118,6 +118,29 @@ const shapes: Shapes = {
       m.bar([10.3, 9.74, z], [10.43, 0.1 + (46.6 - z) / run * (T - 0.1) - 0.99, z], 0.07, brass, 5);
     }
     for (const y of [6.6, 10.3]) m.box(right[0] + 1, y, 51.24, 0.6, 0.24, 0.64, stringer);
+    // The last cup is built into the wall. The swimmer goes under its lip, with a pocket of air above.
+    const mouth = north[0], lip = 3.22,
+      china = deco({ ...tile, tint: 0xebdfce, glow: 0.28, solid: false, uv: 1.7 }),
+      rolled = deco({ ...iron, tint: 0xe2af70, glow: 0.37, solid: false }),
+      crown = (i: number, a: number, h: number): P => [mouth + a * Math.cos(i * Math.PI / 16), lip + h, -51.56 + a * Math.sin(i * Math.PI / 16)],
+      bell = [[2.44, 0], [2.35, 1.2], [1.98, 1.97], [1.36, 2.53], [0.66, 2.88], [0, 2.94]];
+    for (let i = 0; i < 16; i++) {
+      for (let j = 1; j < bell.length; j++) {
+        const [a, h] = bell[j - 1], [d, k] = bell[j];
+        if (d) m.quad(crown(i, a, h), crown(i, d, k), crown(i + 1, d, k), crown(i + 1, a, h), { ...china, double: true });
+        else m.tri(crown(i, a, h), crown(i, d, k), crown(i + 1, a, h), { ...china, double: true });
+      }
+      m.quad(crown(i, 2.44, 0), crown(i + 1, 2.44, 0), crown(i + 1, 1.7, 0.09), crown(i, 1.7, 0.09), { ...china, double: true });
+    }
+    for (const [a, h] of [[2.44, 0], [2.4, 0.34], [1.34, 2.54]]) tube(m, Array.from({ length: 17 }, (_, i) => crown(i, a, h)), h === 0 ? 0.14 : 0.067, rolled, { n: 6 });
+    for (const side of [-1, 1]) {
+      const post = mouth + side * 2.05;
+      m.box(post, 0, -51.03, 0.72, lip, 1.09, mill, 'bn');
+      m.box(post, lip - 0.36, -50.97, 0.93, 0.33, 1.24, rolled, 'n');
+    }
+    holes.push([mouth - 1.71, lip + 0.1, -51.54, mouth + 1.71, lip + 1.16, -49.85]);
+    r.mark('bubbles', mouth + 0.86, lip + 0.06, -49.17, 4.6);
+    m.lamp(mouth, lip - 0.55, -49.82, 0xcdf9ff, 6, 3.2);
     // The way north is violet, as the window behind it is.
     for (const e_ of [-2.6, 2.6]) m.lamp(north[0] + e_, 3, -49, 0xc08ae0, 11, 3);
     r.halo(north[0], 2.6, -50.6, 0xb48ae0, 4, 0.4);

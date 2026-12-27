@@ -600,6 +600,64 @@ function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: n
       }
   }
 }
+/**
+ * The White Den's roof, as the Field sees it: `rise` metres from eaves to ridge, the ridge along z. An eave deep enough to throw a shadow, two louvred
+ * ventilators and a cornice along the ridge, and a place where the snow has gone down off the slates. Without them it is one white sheet with a ruled edge.
+ */
+function snowed(b: Brush, x: Box, rise: number) {
+  const { room } = b,
+    [w, , n] = x.lo,
+    [e, y, s] = x.hi,
+    mid = (w + e) / 2,
+    pitch = (rise * 2) / (e - w),
+    ridge = y + rise + 0.22,
+    /** On the west slope, `up` metres over it. */
+    on = (d: number, z: number, up = 0): P3 => [mid - d, ridge - pitch * d + up, z],
+    snow: Mat = { tex: 'lint', tint: 0xffffff, uv: 9 },
+    dark: Mat = { tex: 'plain', tint: 0x4a4058 },
+    slate: Mat = { tex: 'shingle', tint: 0x8d859c, uv: 6 };
+  b.room = 0;
+  // The eave: its underside, its thick white lip, which hangs lower here than there, and what holds it.
+  const reach = (e - w) / 2 + 2.6,
+    lip = Array.from({ length: 12 }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 2.3)));
+  for (let i = 0; i < 11; i++) {
+    const [z0, z1] = [n + 0.4 + ((s - n - 0.4) * i) / 11, n + 0.4 + ((s - n - 0.4) * (i + 1)) / 11],
+      [p, q] = [on(reach, z0, 0.12), on(reach, z1, 0.12)],
+      [t, u] = [on((e - w) / 2 - 1.2, z1, 0.12), on((e - w) / 2 - 1.2, z0, 0.12)],
+      [f, g]: [P3, P3] = [[p[0], p[1] - lip[i], z0], [q[0], q[1] - lip[i + 1], z1]];
+    b.quad(p, q, t, u, snow);
+    b.quad(f, g, q, p, { ...snow, tint: 0xdcd8e8 });
+    b.quad([w, y - 0.5, z0], [w, y - 0.5, z1], g, f, { ...dark, ao: 0.5 });
+    // Its shadow down the wall, darkest at the top.
+    b.quad([w - 0.12, y - 4.6, z0], [w - 0.12, y - 4.6, z1], [w - 0.12, y - 0.4, z1], [w - 0.12, y - 0.4, z0], { tex: 'brick', tint: 0x3e3044, uv: 5 }, null, [0.95, 0.95, 0.25, 0.25]);
+  }
+  for (let i = 0; i <= 10; i++) {
+    const z = n + 0.9 + ((s - n - 1.6) * i) / 10;
+    b.beam([w - 0.1, y - 2.9, z], [w - 2.3, y - 1.3, z], 0.34, 0.4, dark);
+  }
+  // Along the ridge, blown over to this side.
+  const top = Array.from({ length: 16 }, (_, i) => 0.25 + 1.15 * Math.abs(Math.sin(i * 1.7 + 0.6)) * (0.4 + 0.6 * Math.abs(Math.sin(i * 0.55))));
+  b.net(16, 4, (i, j) => {
+    const z = n + ((s - n) * i) / 15,
+      h = top[i];
+    return [on(3.4 + 1.6 * h, z, 0.03), on(1.2 + 0.5 * h, z, 0.3 + h), [mid + 0.3, ridge + h, z] as P3, [mid + 2.6, ridge - pitch * 2.6 - 0.1, z] as P3][j];
+  }, () => snow);
+  // It had to get rid of its wet somewhere. One has lost its boards, and one leans.
+  for (const [z, long, high, lean] of [[n + 11, 7, 3.4, 0], [n + 29, 5, 2.7, 0.5]]) {
+    b.box(mid - 1.9, ridge - 1.6, z - long / 2, mid + 1.9, ridge + high, z + long / 2, { tex: 'plank', tint: 0x8d7480 }, 'nsew');
+    for (let k = 0; k < 3; k++) b.box(mid - 2.05, ridge + 0.9 + k * 0.62, z - long / 2 + 0.5, mid - 1.88, ridge + 1.2 + k * 0.62, z + long / 2 - 0.4, dark, 'wtb');
+    b.roof(mid - 1.9, z - long / 2, mid + 1.9, z + long / 2, ridge + high - 0.1, 2.1 + lean, snow, { ...dark, tint: 0x6a5c6c }, 'z', 0.3);
+  }
+  // Where it came down: slates, with the edge it broke off at above them.
+  const gone = [[17.6, 31.4], [13.2, 32.8], [11.6, 34.6], [13.8, 36.4], [13, 38], [17.8, 39.6]],
+    foot = [[21.7, 30.2], [21.8, 32.4], [21.7, 34.4], [21.8, 36.6], [21.7, 38.6], [21.8, 40.8]];
+  for (let i = 0; i < 5; i++) {
+    const at = ([d, z]: number[], up: number) => on(d, n + z, up);
+    b.quad(at(foot[i], 0.16), at(foot[i + 1], 0.16), at(gone[i + 1], 0.16), at(gone[i], 0.16), slate);
+    b.beam(at(gone[i], 0.3), at(gone[i + 1], 0.3), 0.9, 0.6, snow, true);
+  }
+  b.room = room;
+}
 /** What the White Den stands on: a low storey on the mill's roof, four metres of it, and buttresses up its front. From the Field one looks right at that line. */
 function footed(b: Brush, x: Box, m: Mat) {
   const [w, y, n] = x.lo,
@@ -785,8 +843,9 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
       // The White Den stands right against the Thicket. Eaves that reached in there would be taken away, and metres of roof with them.
       const den = x.id === 'drifts.ermineden';
-      lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42, den ? 0.2 : 0.8);
+      const risen = lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42, den ? 0.2 : 0.8);
       if (den) footed(b, x, mine);
+      if (den && risen) snowed(b, x, risen);
       // Snow along the slope of each gable, and the attic's three windows in it, or it is one great dark triangle.
       const [X, Z] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
         rise = Math.min(R.free(x, 't') - 0.5, Math.min(X, Z) * 0.42);
@@ -1036,6 +1095,14 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
   yield* crown(b, of);
   b.room = 0;
   ropeway(b);
+  // A wood along the east bank's edge, thick at one end and thinning out: seen from the Wheel Field that edge is a level line right across the picture.
+  for (const [z0, z1, n, h] of [[96, 142, 26, 25], [64, 92, 9, 17], [8, 46, 11, 20]])
+    for (let i = 0; i < n; i++) {
+      const t = (i + b.rand()) / n,
+        x = 352 + b.rand() * 15,
+        z = z0 + (z1 - z0) * t;
+      tree(b, x, ground(x, z), z, h * (0.5 + 0.5 * Math.sin(Math.PI * (0.12 + 0.76 * t))) * b.pick(0.6, 1.12), 6, 4);
+    }
   // The rag of the last row.
   b.room = 0;
 }
