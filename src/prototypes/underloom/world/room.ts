@@ -94,7 +94,7 @@ export class Site {
   /** What goes up and down in it: for whoever has to find a way through. */
   readonly rides: Ride[] = [];
   /** What the room says is still to be done in it (`r.todo`). Null: it says nothing about that. */
-  todos: (() => Place[])[] | null = null;
+  todos: (() => Place[] | null)[] | null = null;
   private entering: ((from: string | null) => void)[] = [];
   private leaving: (() => void)[] = [];
   private offs: (() => void)[] = [];
