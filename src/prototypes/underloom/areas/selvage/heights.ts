@@ -113,7 +113,7 @@ function terrace(k: Kit) {
   k.table(gx, 0, gz, 1, 1, 0.3);
   k.bench(gx + 1.05, 0, gz, 1.7, -Math.PI / 2);
   k.stool(gx - 0.1, 0, gz - 1);
-  k.lantern(gx + 0.36, 1.28, gz - 0.3, { drop: 0.02, radius: 6, power: 1.2, size: 0.75 });
+  k.lantern(gx + 0.36, 1.36, gz - 0.3, { drop: 0.02, radius: 7.5, power: 1.9, size: 0.95 });
   for (let i = 0; i < 6; i++)
     m.lathe(gx - 0.25 + (i % 3) * 0.2, 0.8, gz - 0.15 + ((i * 7) % 4) * 0.14, [[0, 0.05], [0.03, 0.05]], 6, {
       tex: 'iron',
@@ -522,8 +522,8 @@ function thimble(k: Kit) {
   // Lights from the head of the square's stair to the mast, and from the mast along the belt: the same line, all the way to the seat in the heddle.
   const head: P = [x + 0.9, y + 3.1, z + 0.7];
   // First up to the lamp on the terrace, over Quillon's door, to the rail of the balcony and to the brim: each a place one comes to.
-  const way: P[] = [[-6.4, 5.95, -0.4], [-9.7, TOP + 3.1, -11.9], [-11.5, TOP + 3.66, -14.2], [-7.15, TOP + 5.6, -16.2], [-7.85, TOP + 10.35, -20.37], head];
-  for (const [i, [sag, n]] of [[0.7, 7], [0.2, 2], [0.4, 3], [0.1, 2], [0.1, 4]].entries()) k.festoon(way[i], way[i + 1], sag, n, 0);
+  const way: P[] = [[-6.4, 5.95, -0.4], [-9.7, TOP + 3.1, -11.9], [-11.5, TOP + 3.66, -14.2], [-7.15, TOP + 5.6, -16.2], [-7.85, TOP + 10.35, -16.43], head];
+  for (const [i, [sag, n]] of [[0.7, 8], [0.2, 2], [0.4, 3], [0.05, 3], [0.1, 6]].entries()) k.festoon(way[i], way[i + 1], sag, n, 0, 1.9);
   k.festoon(head, [-18.02, SEAT + 2.5, -43.22], 1, 13, 0);
   for (const s of [-1, 1]) k.beam([x + s * 0.8, y, z - 1.2], [x + s * 0.8, y + 0.6, z - 1.35], 0.14, 0.2, oak, 'b');
 }
