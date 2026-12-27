@@ -520,7 +520,7 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
     const [hx, hz] = [x.lo[0] + k + tw * (i % 2 ? 0.7 : 0.3), x.lo[2] + k + td * (i < 2 ? 0.2 : 0.8)],
       on = (i * 7 + Math.round(y)) % 4 < 2;
     b.box(hx - 1.2, low - 0.16, hz - 1.2, hx + 1.2, low, hz + 1.2, rib, 'nsewb');
-    b.box(hx - 0.9, low - 0.2, hz - 0.9, hx + 0.9, low - 0.16, hz + 0.9, on ? { tex: 'window', tint: LIT, glow: 0.8 } : dark, 'b');
+    b.box(hx - 0.9, low - 0.2, hz - 0.9, hx + 0.9, low - 0.16, hz + 0.9, on ? { tex: 'plain', tint: LIT, glow: 1 } : dark, 'b');
   }
   // Its lantern, and what the ringers let down.
   const [cx, cz] = [(x.lo[0] + x.hi[0]) / 2, (x.lo[2] + x.hi[2]) / 2],
