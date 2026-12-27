@@ -27,12 +27,12 @@ const cells: Record<Frame, [number, number, number, number, number]> = {
 export class Strokes {
   mesh: T.Mesh;
   private n = 0;
+  private gone = false;
   private a = new Float32Array(MAX * 4);
   private b = new Float32Array(MAX * 4);
   private uv = new Float32Array(MAX * 4);
   private col = new Float32Array(MAX * 4);
   private geo = new T.InstancedBufferGeometry();
-  private map: T.CanvasTexture;
 
   constructor() {
     const g = this.geo;
@@ -45,9 +45,8 @@ export class Strokes {
     attr('aUv', this.uv);
     attr('aCol', this.col);
     g.instanceCount = 0;
-    this.map = paint();
     const mat = new T.ShaderMaterial({
-      uniforms: { ...air, map: { value: this.map }, uLines: { value: 540 } },
+      uniforms: { ...air, map: { value: borrow() }, uLines: { value: 540 } },
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
@@ -157,14 +156,25 @@ export class Strokes {
     }
   }
   dispose() {
+    if (this.gone) return;
+    this.gone = true;
     this.geo.dispose();
-    this.map.dispose();
+    giveBack();
     (this.mesh.material as T.Material).dispose();
     this.mesh.removeFromParent();
   }
 }
 
 /* ---- the painted sheet ---- */
+/** Painting it takes twenty milliseconds, too long for a room that is made while somebody walks: there is one, for as long as anybody draws with it. */
+let own: T.CanvasTexture | undefined,
+  users = 0;
+const borrow = () => (users++, (own ??= paint())),
+  giveBack = () => {
+    if (--users) return;
+    own?.dispose();
+    own = undefined;
+  };
 function paint() {
   const t = sheet(
     256,
