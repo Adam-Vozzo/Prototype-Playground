@@ -140,7 +140,7 @@ export const berth: Shape = (m, r) => {
   m.box(-2.3, 0, -9.55, 0.24, 0.012, 12.6, deco({ tex: 'plaster', tint: 0xf4ead2, cell: 3 }), 'b');
   // A plank's width of kerb to step on board from.
   m.box(-1.5, 0, -6.9, 0.5, 0.32, 4.6, { ...boards, tint: 0xe8dcc8 }, 'b');
-  for (const [a, b] of [[[-15.2, 24, -12], [-15.2, 0, -14.8]], [[-15.2, 24, -2], [-15.2, 0, 0.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
+  for (const [a, b] of [[[-15.2, 24, -12], [-15.2, 0, -14.8]], [[-15.2, 24, -2], [-15.2, 0, 0.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0, hold: false });
   for (const z of [-13.4, -7.4]) beam(m, [-1.4, -0.75, z], [-7, -3.4, z], 0.34, 0.4, { ...oak, solid: false });
   beam(m, [-7, -3.4, -15], [-7, -3.4, -4], 0.5, 0.6, { ...oak, solid: false });
   for (const z of [-13.4, -7.4]) beam(m, [-7, -3.4, z], [-15.2, -0.7, z], 0.34, 0.4, { ...oak, solid: false });
@@ -202,8 +202,8 @@ export const berth: Shape = (m, r) => {
       tube(m, arch, (i === 0 ? 0.2 : 0.14) - k * 0.04, i === 0 ? { ...hoop, tint: green } : hoop, { n: 6 });
     }
     for (const s of [-1, 1]) m.box(x + s * (w - 0.24), on(z) - 0.66, z, 0.9, 0.24, 0.3, { ...oak, solid: false });
-    // Two of them have something leaning on them, and a sleeper long enough for its foot.
-    if (i === 3 || i === 4) m.box(x + (i === 3 ? 0.9 : -0.8), on(z) - 0.64, z, w * 2 + 1.8, 0.2, 0.42, { ...oak, solid: false });
+    // One of them has something leaning on it, and a sleeper long enough for its foot.
+    if (i === 3) m.box(x + 0.9, on(z) - 0.64, z, w * 2 + 1.8, 0.2, 0.42, { ...oak, solid: false });
     // The lamp hangs in the crown, and the crown of the bent one is no longer in the middle.
     const [side, top, near] = at(knock * 0.2, (i === 0 ? h - w * 0.38 : h) - 0.12);
     m.lathe(side, top - 0.36, near, [[0, 0.05], [0.05, 0.12], [0.18, 0.14], [0.24, 0.05]], 8, deco({ tex: 'plain', tint: out ? 0x54505e : tint, glow: out ? 0 : 1.5, cell: 9 }));
@@ -215,12 +215,6 @@ export const berth: Shape = (m, r) => {
       // Somebody has put a prop under it, and somebody else a splint round it.
       beam(m, at(w + 1.3, 0.1), at(w - 0.1, h - w + 0.2), 0.16, 0.18, { ...boards, solid: false });
       tube(m, [at(-w, 1.45), at(-w, (h - w) / 2), at(-w, 2.15)], 0.2, { tex: 'twist', tint: 0xf0dcb8, solid: false, cell: 9 }, { n: 7 });
-    }
-    if (i === 4) {
-      // It is seen to. The ladder has been there since; the lamp is lit again the day there is something to light.
-      const [foot, head] = [at(-w - 0.95, 0.1), at(-0.5, h - 0.15)];
-      for (const s of [-0.24, 0.24]) beam(m, [foot[0], foot[1], foot[2] + s], [head[0], head[1], head[2] + s], 0.08, 0.1, { ...boards, solid: false });
-      for (let q = 1; q < 10; q++) m.bar([foot[0] + (head[0] - foot[0]) * q * 0.1, foot[1] + (head[1] - foot[1]) * q * 0.1, foot[2] + (head[2] - foot[2]) * q * 0.1 - 0.24], [foot[0] + (head[0] - foot[0]) * q * 0.1, foot[1] + (head[1] - foot[1]) * q * 0.1, foot[2] + (head[2] - foot[2]) * q * 0.1 + 0.24], 0.035, { ...boards, solid: false, cell: 9 }, 4);
     }
   }
   // What stops here: a shuttle, on a board over the end of the line, as on the posts where it stops elsewhere.
@@ -246,7 +240,7 @@ export const berth: Shape = (m, r) => {
   steps(m, -12.2, 8, 14.3, -Math.PI / 2, 2, 8, 9.6, stair);
   joistFloor(m, 0.4, 15.96, 14.3, 6, 2.5, { b: frame, top: boards });
   skirt(m, 0.4, 15.96, 14.3, 6, 2.5, { coat, skip: 's', h: 0.5 });
-  for (const [px, y] of [[-14.7, 8], [-12.3, 8], [-2.3, 16], [3.1, 16]]) hanger(m, [px, 24, 15.3], [px, y, 15.3], { r: 0.06 });
+  for (const [px, y] of [[-14.7, 8], [-12.3, 8], [-2.3, 16], [3.1, 16]]) hanger(m, [px, 24, 15.3], [px, y, 15.3], { r: 0.06, hold: false });
   beam(m, [-15.3, -0.5, 3.6], [-14.7, 7.5, 13.2], 0.3, 0.36, oak);
   beam(m, [-11.7, -0.5, 3.6], [-12.4, 7.5, 13.2], 0.3, 0.36, oak);
   railing(m, [[-14.8, 8, 13.4], [-14.8, 8, 15.4], [-12.4, 8, 15.4]], rail);

@@ -129,10 +129,18 @@ function wound(m: Mason, r: ShapeKit) {
         }
       }
     }
-  // To touch, the corners are round as well; the flat of it is the wall behind.
+  // To touch, the corners are round as well, and along the flats one is stopped by the turns, which stand out from the wall behind.
   for (let i = 1; i < line.length; i++) {
     const [p, q] = [line[i - 1], line[i]];
-    if (Math.abs(p.nx * p.nz) + Math.abs(q.nx * q.nz) > 0.001) m.quad(on(p, 0.02, 0), on(q, 0.02, 0), on(q, 0.02, 87), on(p, 0.02, 87), { ...flat(0x1c4c40, 0.4), solid: 'cloth' });
+    if (Math.abs(p.nx * p.nz) + Math.abs(q.nx * q.nz) > 0.001) {
+      m.quad(on(p, 0.02, 0), on(q, 0.02, 0), on(q, 0.02, 87), on(p, 0.02, 87), { ...flat(0x1c4c40, 0.4), solid: 'cloth' });
+      continue;
+    }
+    let parts: [number, number][] = [[0, 87]];
+    for (const [lo, hi] of open[i - 1]) parts = parts.flatMap(([a, b]): [number, number][] => (lo >= b || hi <= a ? [[a, b]] : [[a, Math.min(b, lo)], [Math.max(a, hi), b]]));
+    const [a, b] = [on(p, 0.15, 0), on(q, 0.15, 0)];
+    for (const [lo, hi] of parts)
+      if (hi - lo > 0.3) m.at((a[0] + b[0]) / 2, lo, (a[2] + b[2]) / 2, Math.atan2(a[2] - b[2], b[0] - a[0]), () => m.clip(0, 0, 0, Math.hypot(b[0] - a[0], b[2] - a[2]), hi - lo, 0.1, 'cloth'));
   }
   // Every dozen metres a pale one: whoever did this was counting.
   for (const y of [10.6, 22.8, 34.4, 57.4, 69.2, 81])
@@ -209,6 +217,7 @@ function string(m: Mason, r: ShapeKit) {
   // The last one stands on the bottom, in the water to its waist.
   c.turned(m, X, 0.02, Z, [[0, 0.3], [0.1, 0.42], [0.72, 0.46], [0.94, 0.24]], 8, { tex: 'plain', tint: 0xffe4a4, glow: 1.2, solid: false }, { caps: false });
   c.turned(m, X, 0.92, Z, [[0, 0.72], [0.12, 0.62], [0.42, 0.16], [0.6, 0.08]], 8, { tex: 'plain', tint: 0x2c4c44, solid: false, cell: 99, glow: 0.1 }, { caps: 'bottom' });
+  m.clip(X, 0, Z, 1.15, 1.52, 1.15, 'glass');
   m.lamp(X, 1.4, Z, 0xffd890, 13, 4);
   r.halo(X, 0.6, Z, 0xffe09c, 8, 0.7, 0.12);
 }
@@ -291,7 +300,7 @@ export function longdrop(m: Mason, r: ShapeKit) {
     m.bar([q[0], q[1] + 0.5, q[2]], [q[0] * 0.8, 86.4, q[2] * 0.8], 0.055, { ...pale, tint: 0xffe08c }, 4);
     r.halo(q[0], q[1], q[2], 0xffd070, 3, 0.4, 0);
   }
-  if (r.flag('#caught')) k.ladder(m, r, 3.9, 9.4, -17.2, 2.8, 41);
+  if (r.flag('#caught')) k.ladder(m, r, 3.9, 9.4, -17.03, 2.8, 41);
   // Honest ropes, and long ones. Two of what hangs here is not.
   for (const [x, z, top, foot, q] of [[-16.2, 6.4, 85, 24, 0.3], [-16.3, -5.4, 85, 25, 0.26], [16.2, -1.6, 84, 20, 0.3], [16.1, 11.6, 84, 15, 0.26], [8.4, 16.2, 84, 30, 0.3], [-5.8, 16.3, 58, 11, 0.24]] as const) {
     const sway = (t: number) => Math.sin(t * 5 + x) * 0.3;

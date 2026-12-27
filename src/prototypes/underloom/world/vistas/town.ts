@@ -68,7 +68,7 @@ function wheel(b: Brush) {
  */
 function beacon(b: Brush) {
   const z = 8.3,
-    slope = [[0, 0.34], [2.6, -2.86], [5.55, -5.01]],
+    slope = [[0, -2.15], [2.6, -5.35], [5.55, -7.5]],
     glass: Mat = { tex: 'plain', tint: 0xffd48c, glow: 1 };
   for (const s of [-1, 1])
     for (let i = 1; i < slope.length; i++) {
@@ -80,8 +80,8 @@ function beacon(b: Brush) {
       if (s > 0) b.quad(q[0], q[1], q[2], q[3], glass);
       else b.quad(q[3], q[2], q[1], q[0], glass);
     }
-  b.light(-28.2, -3.4, z, 10, 0xffb45c, 0.8);
-  for (const s of [-1, 1]) b.light(-28.4, -6.4, z + s * 5, 3, 0xffb45c, 0.8);
+  b.light(-28.2, -7.5, z, 10, 0xffb45c, 0.8);
+  for (const s of [-1, 1]) b.light(-28.4, -8.9, z + s * 5, 3, 0xffb45c, 0.8);
 }
 
 /** The town itself is made from its deck up. What is under the deck nobody else draws, so it stays when the town is there for real; but not under the Eye, which one looks down through. */

@@ -125,9 +125,13 @@ export const moonroom: Shape = (m, r) => {
   const cloth: Coat = { tex: WOOL, tint: 0x5c70a8, solid: 'cloth', uv: 4, cell: 2.4 };
   for (const [x, w, h] of [[9.5, 2.2, 9.6], [5.3, 1.2, 8.6]] as const) {
     m.box(x, 0, -14.4, w, h, 4.4, cloth, 'b', { ...cloth, tint: 0x9cb0dc });
-    for (const z of [-12.2, -16.6]) tube(m, [[x, 0, z], [x, h - 0.3, z]], () => w * 0.49, { ...cloth, solid: false, tint: 0x5064a0 }, { n: 8 });
-    // Rolled over at the sides and the ends, and never above what there is to stand on: it had one up to the hips in it.
-    tube(m, [[x, h - w * 0.51 - 0.01, -11.9], [x, h - w * 0.51 - 0.01, -16.9]], () => w * 0.51, { ...cloth, solid: false, tint: 0x8ca0d0 }, { n: 8 });
+    // The velvet rounds over at each end. Turn just the binding over the flat top.
+    const a = w * 0.49, clothEdge = deco({ tex: WOOL, tint: 0x8296c8, uv: 2.8 });
+    for (const s of [-1, 1]) {
+      const z = -14.4 + s * 2.2;
+      m.lathe(x, 0, z, [[0, a], [h - a, a], [h - a * 0.55, a * 0.9], [h - a * 0.15, a * 0.52], [h + 0.02, a * 0.08]], 12, clothEdge);
+      tube(m, [[x + s * a, h - 0.095, -16.6], [x + s * a, h - 0.095, -12.2]], 0.105, deco({ tex: 'twist', tint: 0x849ad4, uv: 0.8 }), { n: 6 });
+    }
   }
   for (const [x, e] of [[5.92, 1], [8.38, -1]]) {
     const at = (y: number, z: number): P => [x, y, -13.6 + e * z];
@@ -139,7 +143,7 @@ export const moonroom: Shape = (m, r) => {
   m.clip(9.5, 9.6, -14.4, 1.7, 0.2, 1.7, 'cloth');
   k.button(m, 9.5, 9.62, -14.4, 2.1, { thread: red, solid: false });
   // A second one on its edge behind it, and light on it: from the bed it looks as if somebody up there was looking back.
-  k.button(m, 9.6, 9.9, -16.1, 2.6, { yaw: -0.64, tilt: 1.3, solid: false });
+  k.button(m, 9.55, 9.5, -15.98, 2.6, { yaw: -0.42, tilt: 1.22, solid: false });
   m.lamp(8.6, 11.8, -14, 0xffdca8, 9, 1.3);
   m.lamp(7.1, 4, -13, 0x9cf4cc, 9, 1.8);
   r.mark('mo-notion-eye', 9.5, 10, -14.4);

@@ -94,6 +94,8 @@ export function draped(ways: Track[], lift: Ground = () => 0, soft = 3): Ground 
 }
 export interface LandOptions {
   step?: number;
+  /** Samples across a painted cell. Keep the two original planes under them. */
+  detail?: (x: number, z: number) => number;
   x?: [number, number];
   z?: [number, number];
   coat?: (x: number, z: number, y: number, lean: number) => Coat | null;
@@ -135,12 +137,23 @@ export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
       // Mapped from above, or along the face where it is steep, so the weave never smears.
       const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / wide, p[1] / wide] : [p[0] / wide, -p[2] / wide]);
       const wet = coat === trod ? 0.5 : 0.5 + 0.5 * Math.sin(mx * 0.23 + Math.sin(mz * 0.31) * 1.7) * Math.cos(mz * 0.19 + 1);
-      const look = o.soft && q.map((p) => {
-        const [gx, gz] = [(y(p[0] + 0.3, p[2]) - y(p[0] - 0.3, p[2])) / 0.6, (y(p[0], p[2] + 0.3) - y(p[0], p[2] - 0.3)) / 0.6],
-          l = Math.hypot(gx, 1, gz);
-        return { nor: [-gx / l, 1 / l, -gz / l] as P, ...o.soft!(p[0], p[2], p[1], Math.hypot(gx, gz)) };
-      });
-      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: o.dry ? coat.tint : stain(coat.tint ?? 0xffffff, wet) }, q.map(uv), look && { nor: look.map((e) => e.nor), tint: look.map((e) => e.tint), glow: look.map((e) => e.glow ?? 0) });
+      const paint = (corners: P[]) => {
+        const look = o.soft && corners.map((p) => {
+          const [gx, gz] = [(y(p[0] + 0.3, p[2]) - y(p[0] - 0.3, p[2])) / 0.6, (y(p[0], p[2] + 0.3) - y(p[0], p[2] - 0.3)) / 0.6],
+            l = Math.hypot(gx, 1, gz);
+          return { nor: [-gx / l, 1 / l, -gz / l] as P, ...o.soft!(p[0], p[2], p[1], Math.hypot(gx, gz)) };
+        });
+        m.quad(corners[0], corners[1], corners[2], corners[3], { cell: 99, ...coat, tint: o.dry ? coat.tint : stain(coat.tint ?? 0xffffff, wet) }, corners.map(uv), look && { nor: look.map((e) => e.nor), tint: look.map((e) => e.tint), glow: look.map((e) => e.glow ?? 0) });
+      };
+      const n = o.detail?.(mx, mz) ?? 1;
+      if (n === 1) paint(q);
+      else {
+        const at = (u: number, v: number): P => {
+          const mid = q[u > v ? 1 : 3];
+          return q[0].map((a, k) => a + ((mid[k] - a) * Math.max(u, v) + (q[2][k] - mid[k]) * Math.min(u, v)) / n) as P;
+        };
+        for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) paint([at(u, v), at(u + 1, v), at(u + 1, v + 1), at(u, v + 1)]);
+      }
     }
 }
 /** The red double stripe, laid along a line `side` metres to the left of a way (negative: right). */
@@ -229,7 +242,8 @@ export function fell(m: Mason, pts: P[], wide: number, o: { thick?: number; tint
     }
   }
   for (const [i, s] of [[0, 1], [pts.length - 1, -1]] as const) {
-    const q: P[] = [e(i, -0.8, t), e(i, 0.8, t), e(i, 1, 0), e(i, -1, 0)];
+    // Close the two shoulders of the roll as well as the flat part of the end.
+    const q: P[] = [e(i, -0.8, t), e(i, 0.8, t), e(i, 1.1, t * 0.6), e(i, 1, 0), e(i, -1, 0), e(i, -1.1, t * 0.6)];
     m.poly(s > 0 ? q : q.reverse(), { ...under, tint: shade(under.tint!, 0.9) });
   }
 }

@@ -181,7 +181,10 @@ function walls(m: Mason, r: ShapeKit) {
     tube(m, [[X + e * 0.35, 20.4, -11.15], [X + e * 0.08, 21.1, -11.3]], 0.05, deco({ tint: 0xb89c6c }), { n: 4 });
     beam(m, [-10 - e * 1.4, Y, -10.9], [-10 + e * 0.8, 20, -11.25], 0.1, 0.08, deco(oak));
     beam(m, [-10 - e * 1.4, Y, -10.9], [-10 - e * 1.02, 16.4, -10.96], 0.34, 0.07, deco({ ...oak, tint: 0xe0d8bc }));
+    // One goes round them, or steps up on a toe.
+    m.clip(X + e * 0.68, Y, -10.65, 0.55, 0.4, 0.75, 'cloth');
   }
+  m.clip(X, Y, -11.1, 1.75, 2.6, 0.9, 'cloth');
 }
 
 /* ---------- under water: three terraces, down to where the tall house has its door ---------- */

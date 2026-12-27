@@ -334,7 +334,9 @@ export function coiled(m: Mason, r: ShapeKit) {
     const [p, q] = [a, b].map((s) => [s.x + s.nx * 0.18, s.z + s.nz * 0.18]);
     m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], h, q[1]], [p[0], h, p[1]], { ...flat(0x5a3830, 0.46), double: true });
   }
-  const inner = 0.55,
+  // What one stands on up there is just under the top of the rope and just over the dark behind it, never in the air above either.
+  const under = 0.18,
+    inner = 0.55,
     long = LINE - TURN,
     thick = 21.4 - LINE + inner,
     mid = LINE - inner + thick / 2,
@@ -343,20 +345,25 @@ export function coiled(m: Mason, r: ShapeKit) {
         const [p, q] = [from + (i / 6) * (Math.PI / 2), from + ((i + 1) / 6) * (Math.PI / 2)],
           on = (t: number): P => [cx + Math.sin(t) * (TURN + 0.2), h - 0.3, cz + Math.cos(t) * (TURN + 0.2)],
           far: P = [Math.sign(cx) * 21.4, h - 0.3, Math.sign(cz) * 21.4];
-        m.at(cx, 0, cz, (p + q) / 2, () => m.clip(0, 0, TURN - inner + 0.9, 3, h, 1.8, 'cloth'));
+        m.at(cx, 0, cz, (p + q) / 2, () => m.clip(0, 0, TURN - inner + 0.9, 3, h - under, 1.8, 'cloth'));
         // Nobody falls down behind it.
         m.quad(far, on(p), on(q), on(q), { ...gloom, cell: 4, double: true });
       }
     };
-  m.clip((SOUTH - 1.5 + long) / 2, 0, mid, long - SOUTH + 1.5, 8, thick, 'cloth');
-  m.clip(mid, 0, 0, thick, 8, long * 2, 'cloth');
-  m.clip((LEAVE + long) / 2, 0, -mid, long - LEAVE, 8, thick, 'cloth');
-  m.clip((LEAVE - long) / 2, 0, -mid, long + LEAVE, 9.6, thick, 'cloth');
-  m.clip(-mid, 0, (WEST + 1.4 - long) / 2, thick, 9.6, long + WEST + 1.4, 'cloth');
+  m.clip((SOUTH - 0.7 + long) / 2, 0, mid, long - SOUTH + 0.7, 8 - under, thick, 'cloth');
+  m.clip(mid, 0, 0, thick, 8 - under, long * 2, 'cloth');
+  m.clip((LEAVE + long) / 2, 0, -mid, long - LEAVE, 8 - under, thick, 'cloth');
+  m.clip((LEAVE - long) / 2, 0, -mid, long + LEAVE, 9.6 - under, thick, 'cloth');
+  m.clip(-mid, 0, (WEST + 0.6 - long) / 2, thick, 9.6 - under, long + WEST + 0.6, 'cloth');
   corner(long, long, 0, 8);
   corner(long, -long, Math.PI / 2, 8);
   corner(-long, -long, Math.PI, 9.6);
-  m.at(-4.6, 0, 18.2, 0.55, () => m.clip(0, 0, 0, 3.8, 1.55, 1.4, 'cloth'));
+  // The end that lies on the floor, piece by piece, round its own bend.
+  for (let i = 1; i < lead.length; i++) {
+    const [a, b] = [lead[i - 1], lead[i]],
+      [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+    m.at((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.atan2(-dz, dx), () => m.clip(0, 0, 0, Math.hypot(dx, dz) + 0.08, 2 * R - 0.15, 1.15, 'cloth'));
+  }
 
   /* The end the ship begins at: boards from the floor to the roof, both doors in them, and the port. */
   const board = (side: Side, lo: number, hi: number, holes: [number, number, number, number][]) =>
@@ -424,14 +431,17 @@ export function coiled(m: Mason, r: ShapeKit) {
     m.box(x, 0, z, 1.8, 23.4, 1.8, { ...gloom, tint: 0x6c5054, foot: 0.3, cell: 2 }, 'bt');
     c.tube(m, c.ring(x, y, z, 1.35, { turns: 3, rise: 1, n: 30 }), 0.2, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 5 });
     socket(m, x, 0, z, 1.8, { ...timber, tint: 0x6a5058 }, { h: 0.5, out: 0.3 });
+    // And what it stands in is stood on: two low steps.
+    m.clip(x, 0, z, 2.4, 0.31, 2.4, 'wood');
+    m.clip(x, 0, z, 2.1, 0.5, 2.1, 'wood');
     r.mark('snarl-tie', x + (x > 0 ? -1 : 1), y + 0.5, z + (z > 0 ? -1 : 1));
   }
-  // The hand rope goes round the back of the one by the way up, and has been lashed to it there.
+  // The hand rope goes round the back of the one by the way up, and has been lashed to it there, higher than one looks from: beside the door it would be all one sees.
   if (!r.flag('#snarl')) {
-    k.knot(m, -18.56, 2.02, 12.42, 0.24, 0xb08458);
-    c.tube(m, [[-18.56, 1.95, 12.42], [-18.46, 1.5, 12.5], [-18.52, 1.02, 12.44]], 0.1, c.deco({ tex: 'twist', tint: 0xb08458 }), { n: 6 });
+    k.knot(m, -18.56, 3.52, 12.42, 0.24, 0xb08458);
+    c.tube(m, [[-18.56, 3.45, 12.42], [-18.46, 3.1, 12.5], [-18.52, 2.84, 12.44]], 0.1, c.deco({ tex: 'twist', tint: 0xb08458 }), { n: 6 });
     for (let i = 0; i < 3; i++)
-      c.tube(m, ([[-21.02, 11.2], [-20.72, 11.02], [-18.8, 11.02], [-18.62, 11.2], [-18.62, 12.8], [-18.8, 12.98], [-20.72, 12.98], [-21.02, 12.8], [-21.02, 11.2]] as const).map(([x, z], j): P => [x, 1.74 + i * 0.26 + j * 0.032 + Math.sin(j * 2.3 + i) * 0.02, z]), 0.135, c.deco({ tex: 'twist', uv: 0.7, tint: c.shade(0xb08458, 0.9 + (i % 2) * 0.12) }), { n: 7 });
+      c.tube(m, ([[-21.02, 11.2], [-20.72, 11.02], [-18.8, 11.02], [-18.62, 11.2], [-18.62, 12.8], [-18.8, 12.98], [-20.72, 12.98], [-21.02, 12.8], [-21.02, 11.2]] as const).map(([x, z], j): P => [x, 3.24 + i * 0.26 + j * 0.032 + Math.sin(j * 2.3 + i) * 0.02, z]), 0.135, c.deco({ tex: 'twist', uv: 0.7, tint: c.shade(0xb08458, 0.9 + (i % 2) * 0.12) }), { n: 7 });
   }
   m.box(0, 17.75, -17.4, 42.8, 1.05, 1, gloom, 'ew');
   for (const x of [-20.6, 20.6]) c.beam(m, [x, 15.4, -21.2], [x, 17.9, -17.5], 0.6, 0.6, { ...gloom, solid: false });
@@ -516,7 +526,7 @@ export function coiled(m: Mason, r: ShapeKit) {
   k.light(m, r, 18.6, 4.4, 12, { kind: 'wall', yaw: -Math.PI / 2, power: 3, reach: 13, size: 1.2 });
   m.box(-12.2, 0.55, 20.4, 3.4, 0.14, 0.8, { ...wood, cell: 1 });
   for (const x of [-13.6, -10.8]) m.box(x, 0, 20.4, 0.14, 0.55, 0.7, { ...wood, solid: false }, 'b');
-  c.clutter(m, -7.4, 0, 20.2, 0.4, ['basket', 'sack'], { tint: 0xb39480, n: 3, wide: 1.6 });
+  c.clutter(m, -7.4, 0, 21.2, 0.1, ['basket', 'sack'], { tint: 0xb39480, n: 3, wide: 1.6 });
 
   /* The day, through the port and down on to the ring; what comes back up from there; and a little from nowhere, so that no corner is a hole. */
   for (const [x, y, z] of [[-34, 48, 72], [-32, 50, 74]]) m.lamp(x, y, z, 0xffc88a, 190, 24);

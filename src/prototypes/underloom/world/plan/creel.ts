@@ -23,14 +23,17 @@ const creel: RegionPlan = {
       name: 'The Low Racks', role: 'hub', open: true, palette: 'creelLow', mins: 5, secs: 18,
       idea: 'Shelves to the vanishing point, bobbins like barrels. Stand on one and walk, and it walks too.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
-      items: [{ id: 'cr-lint-1', kind: 'lint', what: 40 }, { id: 'cr-lint-nest', kind: 'lint', what: 15, how: 'In a Snips\' nest on the first press. It has counted them.' }],
+      items: [{ id: 'cr-lint-nest', kind: 'lint', what: 15, how: 'In a Snips\' nest on the first press. It has counted them.' }],
       life: { quill: 4, nib: 3, snips: 1 },
     },
     counting: {
       name: 'The Counting House', role: 'rest', mins: 6, secs: 10, bed: 'counting',
       idea: 'A desk, a bed, ten thousand tally marks. Quillon is here on an expedition of two hundred metres and is very proud of it.',
       stands: { quillon: 'At a desk, or beside one.' },
-      items: [{ id: 'cr-page-count', kind: 'page', what: 'count' }],
+      items: [
+        { id: 'cr-page-count', kind: 'page', what: 'count' },
+        { id: 'cr-lint-1', kind: 'lint', what: 40, needs: 'weight', how: 'In the pay hatch, behind the pay plate: the last wages, which nobody came for. It comes in sight when the plate is broken.' },
+      ],
     },
     turning: {
       name: 'The Turning Stair', role: 'test', palette: 'creelTall', mins: 5, secs: 16,
@@ -114,6 +117,7 @@ const creel: RegionPlan = {
     { id: 'cr-wind', a: 'windgap', b: 'harness.stopped', kind: 'shutter', needs: 'catch', back: '', looks: 'A window that has been left open, over nothing.' },
     { id: 'cr-1', a: 'beltfoot', b: 'lowracks', kind: 'arch' },
     { id: 'cr-2', a: 'lowracks', b: 'counting', kind: 'shutter' },
+    { id: 'cr-pay', a: 'counting', b: 'turning', kind: 'arch', needs: 'weight', back: 'weight', wide: 3, high: 3, looks: 'The pay hatch, low in the purple wall beside the abacus, with a big mended plate hooked up in it. There is a light on behind the cracks.' },
     { id: 'cr-3', a: 'lowracks', b: 'turning', kind: 'arch' },
     { id: 'cr-4', a: 'lowracks', b: 'crabshelf', kind: 'shutter' },
     { id: 'cr-5', a: 'turning', b: 'spindles', kind: 'shutter', needs: 'tacking|ladder', orBySkill: 'running', back: '', looks: 'A drive wheel that wants something put through it, and next to it the chimney the belt went up.' },

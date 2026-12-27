@@ -92,26 +92,49 @@ function chairs(m: Mason) {
 /** What goes up to the Larder: the gallery where they stood and played, the wax, and two folds that stand near enough together. All of it as it was. */
 function galleries(m: Mason, r: ShapeKit) {
   const wool = (tint: number): Coat => ({ tex: WOOL, tint, solid: 'cloth', uv: 3, cell: 3 }),
-    pane: Coat = { tex: 'glasspane', tint: 0xf0c8a4, solid: 'glass', double: true, uv: 2.2, cell: 99, glow: 0.2 },
+    lead = deco({ tex: 'iron', tint: 0x936878, glow: 0.07 }),
     coat = { coat: { ...wool(0xc89aa8), cell: 2.4 }, under: { ...wool(0x7c5470), cell: 5 } };
   fell(m, [[-15.4, 14, 20], [-15.4, 14, -21]], 4, coat);
   thread(m, -13.2, 0.3, 14.7, 6, Math.PI / 2, 0xe07898);
-  // Glazed in front and roofed over: the only way in is the hole in its floor, from underneath, going up.
+  // Glazed in front and roofed over: the way in is the casement that stands open at the top, off the end of the folds, and that is no way out.
+  // The way out is the hole in its floor, and a dish lies over that (index.ts). Broken, it is a way in as well, for whoever turns on the bias.
   m.box(-7.4, 21, -25.2, 6, 1, 4.4, wool(0x9c6c84));
   m.box(-15.4, 21, -25.2, 4, 1, 4.4, wool(0x9c6c84));
-  // (The hole is at the front: whoever falls past the panes and turns on the bias comes up through it.)
-  m.box(-11.9, 21, -26.6, 3, 1, 1.6, wool(0x9c6c84));
+  m.box(-11.9, 21, -26.7, 3, 1, 1.4, wool(0x9c6c84));
+  m.box(-11.9, 21, -23.25, 3, 1, 0.5, wool(0x9c6c84));
   // Its edge is hemmed, and a lamp stands under it, on what one lands on: that is the way out, and it goes down.
-  tube(m, [[-13.3, 22.02, -22.98], [-13.3, 22.02, -25.7], [-10.5, 22.02, -25.7], [-10.5, 22.02, -22.98]], () => 0.17, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6 });
-  stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.5], [-11.9, 22, -25.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
-  m.lamp(-11.9, 19.6, -24.4, 0xffc090, 9, 2);
+  tube(m, [[-13.4, 21.97, -23.5], [-13.4, 21.97, -26], [-10.4, 21.97, -26], [-10.4, 21.97, -23.5], [-13.4, 21.97, -23.5]], () => 0.12, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6 });
+  stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
+  m.lamp(-11.9, 19.6, -24.75, 0xffc090, 9, 2);
+  r.mark('plate', -11.9, 22, -24.75);
   k.lanternPost(m, r, -14.6, 21, -23.5, { kind: 'hang', drop: 1.7, reach: 12, power: 3 });
   k.lanternPost(m, r, -13.4, 0, -25.4, { kind: 'post', h: 3, reach: 14, power: 3.2 });
   m.lathe(-11.9, 0.01, -24.4, [[0, 1.75], [0.05, 1.8], [0.11, 1.7], [0.13, 0.02]], 16, deco({ tex: WOOL, tint: 0xffd0c0, uv: 2, glow: 0.55 }));
   for (const e of [-1, 1]) stitching(m, () => 0.15, [[-12.9, 0, -24.4 - e], [-10.9, 0, -24.4 + e]], { side: 0, tint: ROSE, every: 1.2, wide: 0.5, glow: 0.5, hole: 0x2c1a34 });
   m.box(-10.9, 31.2, -25.2, 13, 0.7, 4.4, wool(0x6c4668));
-  m.quad([-17.4, 22, -22.96], [-4.4, 22, -22.96], [-4.4, 31.2, -22.96], [-17.4, 31.2, -22.96], pane);
-  m.quad([-4.36, 22, -22.96], [-4.36, 22, -27.4], [-4.36, 31.2, -27.4], [-4.36, 31.2, -22.96], pane);
+  // Leaded lights turning the corner, one of them open: that is the way in for whoever comes down from the folds. The rest is solid for the climb.
+  const [W, E, SILL] = [-13.7, -9.9, 27.2],
+    light = (a: P, b: P, bays: number, rows: number, shut = true, posts = true) => {
+      const at = (i: number, j: number): P => [mix(a[0], b[0], i / bays), mix(a[1], b[1], j / rows), mix(a[2], b[2], i / bays)];
+      if (shut) m.quad(a, at(bays, 0), b, at(0, rows), { unseen: true, solid: 'glass' });
+      r.mark('glass-sill', ...a);
+      r.mark('glass-head', ...b);
+      for (let i = 0; i <= bays; i++) if (posts || i % bays) m.bar(at(i, 0), at(i, rows), 0.07, lead, 6);
+      for (let j = 0; j <= rows; j++) m.bar(at(0, j), at(bays, j), j === 0 || j === rows ? 0.1 : 0.05, lead, 5);
+      for (let i = 0; i < bays; i++) for (let j = 0; j < rows; j++) {
+        const diamond = [at(i, j + 0.5), at(i + 0.5, j + 1), at(i + 1, j + 0.5), at(i + 0.5, j)];
+        for (let n = 0; n < 4; n++) m.bar(diamond[n], diamond[(n + 1) % 4], 0.034, lead, 4);
+      }
+    };
+  light([-17.4, 22, -22.96], [W, 31.2, -22.96], 2, 4);
+  light([W, 22, -22.96], [E, SILL, -22.96], 2, 2, true, false); // between the posts of the two beside it
+  light([E, 22, -22.96], [-4.4, 31.2, -22.96], 3, 4);
+  light([-4.36, 22, -22.96], [-4.36, 31.2, -27.4], 2, 4);
+  // The casement, folded back on its hinges, and the sill one comes in over.
+  light([E + 0.05, SILL + 0.05, -22.78], [E + 3.3, 31.1, -21.33], 2, 2, false);
+  m.bar([W, SILL, -22.96], [E, SILL, -22.96], 0.13, { ...lead, solid: 'glass', glow: 0.25 }, 6);
+  // A lamp in it: one sees that it is open, and what lies under it.
+  k.lanternPost(m, r, -13, 31.2, -24.6, { kind: 'hang', drop: 1.2, reach: 11, power: 3 });
   // It hangs over in swags along the front, and that is what one sees of it from the floor.
   for (let i = 0; i < 6; i++) {
     const x = -16.4 + i * 2.2;

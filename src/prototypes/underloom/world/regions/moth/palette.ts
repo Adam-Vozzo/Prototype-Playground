@@ -271,7 +271,7 @@ const palettes: Record<string, Palette> = {
     ambient: 0xfce0cc,
     ground: 0xe8b8a4,
     shadow: 0x3c2434,
-    grade: 0.4,
+    grade: 0.62,
     faded: 0.05,
   },
   /** White cotton with a lamp in it, and between its corners the evening. */

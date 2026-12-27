@@ -23,17 +23,6 @@ export const hole: Shape = (m, r) => {
     door = r.doors['ro-moth'],
     at = { x: door?.at[2] ?? 8.3, y: 1.5 },
     sun = (x: number, z: number) => smooth(17, 2, Math.hypot(x - 14, z - at.x));
-  land(m, r, ground, {
-    step: 1.3,
-    uv: 3,
-    dry: true,
-    coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
-    soft: (x, z, _y, lean) => {
-      const on = smooth(2.8, 0.9, Math.min(down.at(x, z).off, east.at(x, z).off));
-      return { tint: blend(blend(blend(GREY, PALE, 0.55 * on), DAY, 0.55 * sun(x, z)), DARK, smooth(0.6, 1.6, lean) * 0.45), glow: 0.04 + 0.05 * on + 0.2 * sun(x, z) };
-    },
-  });
-
   /* The sun: rings of bites round the door, long ones, pointing at it. The first ring stops where the red begins. */
   const more = awake(r) ? 1.24 : 1,
     rings = [3.35, 4.75, 6.6, 9, 12.1, 16.2],
@@ -61,6 +50,24 @@ export const hole: Shape = (m, r) => {
       return R < rings[0] + 0.1 ? Math.max(far, rings[0] + 0.1 - R) : far;
     },
     TOP = 17;
+  land(m, r, ground, {
+    step: 1.3,
+    uv: 3,
+    dry: true,
+    coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
+    // The same holes as in the wall. Follow each ray back to the flannel and
+    // colour the slope itself, so a fold can never swallow half the light.
+    detail: (x, z) => x > 1.3 && x < 13 && z > -2.5 ? 4 : 1,
+    soft: (x, z, y, lean) => {
+      const on = smooth(2.8, 0.9, Math.min(down.at(x, z).off, east.at(x, z).off));
+      const tint = blend(blend(blend(GREY, PALE, 0.55 * on), DAY, 0.55 * sun(x, z)), DARK, smooth(0.6, 1.6, lean) * 0.45),
+        d = 13 - x,
+        strength = smooth(1.4, 5, x) * smooth(-2.3, 1.5, z) * smooth(12.8, 10, x) * smooth(11.4, 10, z),
+        day = strength && strength * smooth(0.2, -0.25, lace(z + d * 0.06, y + d * 0.8));
+      return { tint: blend(tint, 0xffe2b6, day * 0.85), glow: 0.04 + 0.05 * on + 0.2 * sun(x, z) + day * 0.62 };
+    },
+  });
+
   const back: Coat = { tex: 'plain', tint: 0x242a40, solid: 'cloth', cell: 12 },
     side = (_x: number, y: number) => blend(blend(DARK, GREY, smooth(0, 8, y)), PALE, 0.5 * smooth(8, TOP, y));
   const sewnOn = drapes(m, r, 'e', {
@@ -134,32 +141,6 @@ export const hole: Shape = (m, r) => {
   m.lamp(10.6, 6, 7.4, 0xffecc8, 26, 3);
   m.lamp(-4, 13, 0, 0xc8d4f0, 20, 1.2);
   r.halo(13, 5, at.x, 0xfff0d0, 9, 0.35, 0.05);
-  // And lies on the slope, every bite of it, drawn out long.
-  const falls = (x: number, y: number): P => {
-    let t = 0;
-    for (; t < 24; t += 0.05) if (lies(13 - t, x - t * 0.06) > y - t * 0.8) break;
-    return [13 - t, lies(13 - t, x - t * 0.06) + 0.035, x - t * 0.06];
-  };
-  for (let n = 1; n < 5; n++) {
-    const [some, r0, r1] = [[22, 26, 28, 30][n - 1], rings[n - 1], rings[n]];
-    for (let i = 0; i < some; i++) {
-      const a = ((i + 0.5 - n * 0.5) / some) * tau,
-        R = (r0 + r1) / 2,
-        [w, h] = [((tau * R) / some) * 0.3, (r1 - r0) * 0.36],
-        rim = Array.from({ length: 9 }, (_, j): [number, number] => {
-          const [u, v] = [Math.cos((j / 8) * tau) * w, R + Math.sin((j / 8) * tau) * h];
-          return [at.x + Math.cos(a) * v - Math.sin(a) * u, at.y + Math.sin(a) * v + Math.cos(a) * u];
-        });
-      if (rim.some(([x, y]) => y < 3.4 || y > TOP - 1 || Math.abs(x) > 10.6)) continue;
-      const q = rim.map(([x, y]) => falls(x, y)),
-        mid = falls(at.x + Math.cos(a) * R, at.y + Math.sin(a) * R);
-      mid[1] += 0.03;
-      if (q.some((e) => Math.hypot(e[0] - mid[0], e[1] - mid[1], e[2] - mid[2]) > 3 || e[0] < -9)) continue;
-      const soft = smooth(-9, 6, mid[0]),
-        half = rim.map(([x, y]) => falls(mix(at.x + Math.cos(a) * R, x, 0.55), mix(at.y + Math.sin(a) * R, y, 0.55)));
-      for (const f of Array.from({ length: 8 }, (_, j): [P, P, P, P][] => [[half[j], q[j], q[j + 1], half[j + 1]], ...(j % 2 ? [] : [[mid, half[j], half[j + 1], half[j + 2]] as [P, P, P, P]])]).flat()) m.quad(...f, { tex: WOOL, tint: blend(PALE, 0xfff0d8, 0.4 + 0.6 * soft), glow: 0.16 + 0.34 * soft, solid: false, double: true, cell: 99 }, undefined, { nor: [0, 1, 2, 3].map(() => [0, 1, 0] as P) });
-    }
-  }
   r.mark('mo-page-hole', 11.4, ground(11.4, 10.4), 10.4);
   r.mark('sewn', 13.2, 0, 8.3, -Math.PI / 2);
 };

@@ -90,7 +90,7 @@ function curtain(m: Mason, line: P[], y0: number, y1: number, o: { gaps?: Gap[];
 }
 
 /** A box, as in a theatre: boards let into the wall, a rail of gilt under their edge and a swag of the red hung from it. */
-function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: number, w: number, d: number) {
+function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: number, w: number, d: number, bare?: [from: number, to: number]) {
   onWall(r, m, side, () => {
     m.box(x, y - 0.45, d / 2, w, 0.45, d, board, 'n');
     const [L, R] = [x - w / 2 - 0.05, x + w / 2 + 0.05];
@@ -124,7 +124,8 @@ function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: n
     };
     const swags = Math.max(1, Math.round(w / 2.8)),
       ends = Math.max(1, Math.round(d / 2.4));
-    for (let i = 0; i < swags; i++) swag([L + ((R - L) * i) / swags, 0, d], [L + ((R - L) * (i + 1)) / swags, 0, d], 0.9, [0, 0, 1]);
+    // None where something is let down over the rail.
+    for (let i = 0; i < swags; i++) if (!bare || (L + ((R - L) * (i + 1)) / swags < bare[0] || L + ((R - L) * i) / swags > bare[1])) swag([L + ((R - L) * i) / swags, 0, d], [L + ((R - L) * (i + 1)) / swags, 0, d], 0.9, [0, 0, 1]);
     for (let i = 0; i < ends; i++) {
       swag([L, 0, 0.2 + ((d - 0.2) * i) / ends], [L, 0, 0.2 + ((d - 0.2) * (i + 1)) / ends], 0.8, [-1, 0, 0]);
       swag([R, 0, d - ((d - 0.2) * i) / ends], [R, 0, d - ((d - 0.2) * (i + 1)) / ends], 0.8, [1, 0, 0]);
@@ -306,6 +307,28 @@ function audience(m: Mason, runner: P[], boards: (x: number, z: number) => numbe
   });
 }
 
+/** A length of the curtain that somebody let down over the rail of the box by the way out. After `#caught` a stitch has run in it, from the floor to the rail. */
+function letDown(m: Mason, r: ShapeKit) {
+  const [x, x0, x1, z, h] = [16.7, 13.7, 19.9, -10.08, 18],
+    ran = r.flag('#caught'),
+    w = 1.7,
+    side = (from: number, to: number) => curtain(m, [[to, 0, z], [from, 0, z]], 0.02, h, { plain: true, deep: 0.3, each: 1.1, thin: true });
+  if (ran) {
+    side(x0, x - w / 2);
+    side(x + w / 2, x1);
+    k.run(m, r, x, 0, z + 0.32, w, h, { tint: tone, deep: 0.95, floor: { tex: 'plank', tint: 0xb87468 } });
+  } else side(x0, x1);
+  // Over the rail, and what there is left of it on the boards behind.
+  const n = 6,
+    over: [number, number][] = [[18, -9.76], [18.14, -10.5], [18.12, -11.2], [18.03, -11.7], [18.02, -12.5]];
+  for (let i = 0; i < n; i++)
+    for (let j = 1; j < over.length; j++) {
+      const [a, b] = [c.mix(x0, x1, i / n), c.mix(x0, x1, (i + 1) / n)],
+        [[y, q], [v, g]] = [over[j - 1], over[j]];
+      m.quad([a, y, q], [b, y, q], [b, v, g], [a, v, g], { ...cloth, tex: 'corduroy', tint: c.shade(tone(18), i % 2 ? 0.94 : 1.06), glow: 0.36 });
+    }
+}
+
 /** 48 x 44 x 32. In at the west, y 0; on to the Creel at the north, y 18. */
 export function gallery(m: Mason, r: ShapeKit) {
   const n = r.doors['cr-thrums'].at,
@@ -403,7 +426,7 @@ export function gallery(m: Mason, r: ShapeKit) {
 
   // Boxes: up the south side on foot, then nothing but rings.
   for (const [side, x, y, wide, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) box(m, r, side, x, y, wide, d);
-  box(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
+  box(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5, [13.7, 19.9]);
   box(m, r, 'e', 6, 15, 7, 4.6);
   // The red cloth.
   fold(m, r, 'e', -8, 0, n[1], { deep: 2.8, tall: 1, tint: RED, tex: 'roving', stitch: false });
@@ -424,7 +447,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   }
   dolls(m, [-23.2, 24, -6], [-4, 30, -15.2], CREAM);
   dolls(m, [-21, 13, 12], [-9, 18, 14], 0xd4dcf0, { h: 1.1 });
-  if (r.flag('#caught')) k.ladder(m, r, 8.2, 0, -9.2, 3, 23);
+  letDown(m, r);
   marks(r, 'hoard', [[21, 15, 5]]);
   r.mark('bed', -20, 0, -7, Math.PI / 2);
 

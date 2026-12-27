@@ -192,8 +192,9 @@ function stocks(m: Mason, skin: (x: number, a: number) => P) {
         a: P = [x, 0.24, p[2] + s * 1.9],
         b: P = [x, p[1], p[2] - s * 0.1];
       baulk(m, a, b, 0.5, 0.5, log(0.95), { end: saw });
-      baulk(m, [x - 0.75, 0.13, a[2]], [x + 0.75, 0.13, a[2]], 0.95, 0.26, { ...log(0.9), solid: false }, { end: saw, cut: 0.05 });
-      wedge(m, [x, 0.26, a[2] + s * 0.62], [x, 0.26, a[2] + s * 0.12], 0.36, 0.3, { ...log(1.2), solid: false }, 0xb08a6a);
+      // The plate and its wedge are low enough to step up on, and hold.
+      baulk(m, [x - 0.75, 0.13, a[2]], [x + 0.75, 0.13, a[2]], 0.95, 0.26, log(0.9), { end: saw, cut: 0.05 });
+      wedge(m, [x, 0.26, a[2] + s * 0.62], [x, 0.26, a[2] + s * 0.12], 0.36, 0.3, log(1.2), 0xb08a6a);
       const [up, out] = [p[1] - 0.24, p[2] - s * 0.1 - a[2]],
         l = Math.hypot(up, out),
         on = (t: number): P => [x, b[1] - (up / l) * t, b[2] - (out / l) * t];

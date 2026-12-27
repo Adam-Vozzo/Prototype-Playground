@@ -53,6 +53,7 @@ export function makeCombat(
     norm = new T.Vector3();
   /** The head that was on when this blow began. */
   let head: Head = headOf('plain'),
+    own: string | null = null, // the head to go back to, while another is on for one blow
     chain = 0, // plunges in a row without touching the floor
     dropped = 0, // how high this one started
     raked = 0,
@@ -133,7 +134,7 @@ export function makeCombat(
     let best: Entity | null = null,
       top = 0.42;
     for (const e of g.things.near(chest.copy(p.pos).addScaledVector(UP, 0.7), reach + 1.3)) {
-      if (!strikeable(e) || e.tags.has('npc')) continue;
+      if (!strikeable(e) || e.underfoot || e.tags.has('npc')) continue;
       const dx = e.pos.x - p.pos.x,
         dz = e.pos.z - p.pos.z,
         d = Math.hypot(dx, dz) || 1;
@@ -147,7 +148,27 @@ export function makeCombat(
     }
     return best;
   }
+  /** Some things only one head does anything to. Whoever owns it fits it for that one blow, and needn't go through the basket for it. */
+  function fit(e: Entity | null) {
+    const id = e?.wants;
+    if (!id || id === p.crook || !(p.lent || g.save.kit?.crooks.includes(id))) return;
+    own ??= p.crook ?? 'plain';
+    p.crook = id;
+    g.sound.play('hero.head', p.pos, { pitch: 1.5, gain: 0.8 });
+  }
+  function unfit() {
+    if (own === null) return;
+    // What is on in the basket: it may have been changed meanwhile.
+    p.crook = p.lent ? own : (g.save.kit?.crook ?? own);
+    own = null;
+  }
   function begin(kind: AttackKind) {
+    const at = mark(me.t.combat.reach + 0.4);
+    if (at?.wants) {
+      fit(at);
+      // Its own two swings by turns, not wherever the other head had got to.
+      if (own !== null && kind !== 'rise') kind = blows % 2 ? 'slash2' : 'slash1';
+    } else unfit();
     head = headOf(p.crook);
     const s = head.swings[kind as Cut];
     seen.clear();
@@ -215,7 +236,7 @@ export function makeCombat(
 
   function update(dt: number) {
     const a = p.attack;
-    if (!a) return;
+    if (!a) return unfit();
     a.t += dt;
     if (a.kind === 'plunge') {
       if (p.move !== 'plunge') p.attack = null;
@@ -254,7 +275,7 @@ export function makeCombat(
     chest.copy(p.pos).addScaledVector(UP, 0.72);
     const reach = me.t.combat.reach + s.reach;
     for (const e of g.things.near(chest, reach)) {
-      if (seen.has(e)) continue;
+      if (seen.has(e) || e.underfoot) continue;
       if (!strikeable(e)) {
         // Cobweb and wax don't mind being hit. They do mind this.
         if (p.flame && !e.hit && e.matter && !e.tags.has('npc') && !e.tags.has('player')) {
@@ -272,7 +293,11 @@ export function makeCombat(
       // Bodies you are touching count whichever way they stand.
       q.copy(e.pos).sub(p.pos);
       if (d > 0.35 && (q.x * fwd.x + q.z * fwd.z) / (flat(q) || 1) < s.arc) continue;
-      if (!g.solids.sight(chest, focusOf(e, new T.Vector3())) && !g.solids.sight(chest, mid)) continue;
+      if (!g.solids.sight(chest, focusOf(e, new T.Vector3())) && !g.solids.sight(chest, mid)) {
+        // What is solid itself stands in its own light.
+        const f = to.copy(mid).sub(chest).normalize();
+        if (g.solids.ray(chest, f, reach)?.mover?.owner !== e) continue;
+      }
       seen.add(e);
       const dir = q.setY(0).lengthSq() > 1e-4 ? q.normalize().lerp(fwd, 0.35).normalize() : q.copy(fwd);
       if (a.kind === 'rise') dir.multiplyScalar(0.25).setY(1).normalize();
@@ -330,6 +355,10 @@ export function makeCombat(
   }
   function plunge(at: Entity | null) {
     prey = at;
+    // Nobody to land on: then what is under that?
+    const floor = at ? null : g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.2), DOWN, 14)?.mover?.owner;
+    if (floor?.wants) fit(floor);
+    else unfit();
     head = headOf(p.crook);
     dropped = p.pos.y;
     parts.tricks().begun();
