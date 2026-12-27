@@ -319,7 +319,7 @@ export function swarm(r: Room, n: number, low: number, high: number) {
  * The second lamp in the Hem: it is always as far ahead as you are slow. Stand still and it waits, and dips, as somebody would who was
  * holding it out to you. Where its way ends it goes out, and whatever was holding it has gone in under the cloth.
  */
-export function leader(r: Room, pts: V3[]) {
+export function leader(r: Room, pts: V3[], near = 7) {
   const g = r.game,
     long = [0];
   for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + pts[i].distanceTo(pts[i - 1]));
@@ -341,7 +341,7 @@ export function leader(r: Room, pts: V3[]) {
     const far = p.distanceTo(g.player.pos);
     // Eight metres is the length of its patience; nearer than that it goes at whatever pace keeps it eight metres.
     if (far < 8) s = Math.min(all, s + dt * Math.min(6.5, 2 + (8 - far) * 1.6));
-    if (s >= all && far < 7 && level === 1) g.sound.play('linkman.out', p, { gain: 0.5 }), (level = 0.99);
+    if (s >= all && far < near && level === 1) g.sound.play('linkman.out', p, { gain: 0.5 }), (level = 0.99);
     if (level < 1) level = Math.max(0, level - dt * 1.4);
     at(s, p).y += 1.3 + Math.sin(t * 1.9) * 0.12 - Math.max(0, Math.sin(t * 0.7) - 0.8) * 1.6;
     for (const h of [big, core]) h.move(p);
