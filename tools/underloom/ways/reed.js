@@ -55,7 +55,9 @@ export default {
       [-8.8, 11, -4.5],
       rings([[-1.2, 21, -3.6]], [8.6, 14, -2.5]),
       [19.6, 14, -2.5],
-      ...[4, 3, 2, 1, 0].map((i) => [21.6, 25.4 - i * 2.6, 0.6 - (i % 2) * 2.6, 'jump']),
+      // Jump onto the east cheek of each bolt. The stay across the
+      // centre can leave you on the washer, too low for the next one.
+      ...[4, 3, 2, 1, 0].map((i) => [22.28, 25.4 - i * 2.6, 0.6 - (i % 2) * 2.6, 'jump']),
       [25.4, 28, 0.6, 'jump'],
       [28.6, 28, 3],
       [28.6, 28, 9],
