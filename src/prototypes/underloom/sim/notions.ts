@@ -264,6 +264,9 @@ export const notions: Record<string, Notion> = {
 /** Crook damage by how often it has been tempered. */
 export const TEMPER = [5, 6, 7.5, 9, 11, 13];
 export const START = { hp: 5, thread: 9, pins: 1, room: 3 };
+/** One wakes coming undone, with this much, until Mother Oakum has seen to it (`sewUp` in items.ts). Games from before that are whole. */
+export const TORN = 3;
+export const torn = (save: Game['save']) => !!save.flags.torn && !save.flags['oakum.sewn'];
 
 /** The upgrades of this save, made on first asking. */
 export function kitOf(game: Game): Kit {
@@ -296,7 +299,7 @@ export function fitNotions(game: Game) {
   p.pinsMax = pins;
   p.threadMax = START.thread + kit.spools + 2 * n('bobbin');
   p.thread = Math.min(p.thread, p.threadMax);
-  p.hpMax = START.hp + Math.floor(kit.patches / 3);
+  p.hpMax = (torn(game.save) ? TORN : START.hp) + Math.floor(kit.patches / 3);
   p.hp = Math.min(p.hp, p.hpMax);
   p.crook = kit.crook;
 }

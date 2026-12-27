@@ -10,7 +10,7 @@ import type { Loom } from '../game/game';
 import { root } from '../game/bus';
 import { heads, stitches } from '../world/plan/stitches';
 import type { ItemPlan } from '../world/types';
-import { fitNotions, giveNotion, kitOf, notions, room, TEMPER, wakeNotions, wear } from './notions';
+import { fitNotions, giveNotion, kitOf, notions, room, TEMPER, torn, wakeNotions, wear } from './notions';
 import { payLint } from './purse';
 import { standing } from './goods/standing';
 
@@ -75,7 +75,26 @@ export function learn(game: Game, id: string, on = true) {
   if (p.pinsMax > pins) p.pins = p.pinsMax;
 }
 
+/** Mother Oakum's two stitches: whole for the first time. In the middle of a talk; `sewn` below is said when it is over. */
+export function sewUp(game: Game) {
+  game = root(game);
+  const { player: p, save } = game;
+  if (!torn(save)) return;
+  save.flags['oakum.sewn'] = 1;
+  fitNotions(game);
+  p.heal(p.hpMax);
+  (game as Loom).persist();
+  const at = p.pos.clone().setY(p.pos.y + 0.7);
+  game.sound.play('get.sewn', at);
+  game.fx.burst('thread', at, { count: 24, color: 0xe9b44c, speed: 3 });
+}
 const queue = new WeakMap<Game, Promise<void>>();
+/** The card for it, in its turn with whatever else was handed over. */
+export function sewn(game: Game) {
+  game = root(game);
+  const now = (queue.get(game) ?? Promise.resolve()).then(() => game.ui.got?.({ kind: 'patch', name: 'Two Stitches of Health', line: `Mother Oakum has sewn you up. You are ${game.player.hpMax} stitches strong, for good.` }));
+  queue.set(game, now);
+}
 /**
  * It is yours, and saved, at once. Resolves when the fuss is over: straight away for small things, after the sewing for a patch, a
  * spool or a temper, after the lesson for a stitch. Two in a row take turns.

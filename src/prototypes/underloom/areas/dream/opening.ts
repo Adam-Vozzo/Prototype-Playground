@@ -21,6 +21,7 @@ import { air } from '../../look/air';
 import { worldMaterial } from '../../look/materials';
 import { shines } from '../../people/snell-body';
 import { chemistry } from '../../sim/elements';
+import { fitNotions } from '../../sim/notions';
 import { directorOf } from '../../story/scenes';
 import type { Stage } from '../../story/director';
 import { palettes } from '../palettes';
@@ -382,6 +383,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     game.sound.layer('wind', 0);
     game.hitstop(0.14);
     game.fx.burst('thread', p.pos.clone().setY(p.pos.y + 0.8), { count: 16, color: 0xe9b44c, speed: 3 });
+    // One wakes with less than one will ever have again.
+    game.save.flags.torn = 1;
+    fitNotions(game);
     game.done('#opened');
     if (await directorOf(game).play(meet, { travels: true, bare: true })) await directorOf(game).play(ask, { travels: true });
     if (!game.signal.aborted) dark.classList.add('is-in');

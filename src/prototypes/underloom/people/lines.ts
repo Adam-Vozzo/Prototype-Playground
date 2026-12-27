@@ -1,7 +1,7 @@
 import type { Game, ScanCard, TalkLine } from '../game/types';
 import { commissionState, deliverNib, payCommission, progress, takeCommission } from '../sim/commissions';
-import { give } from '../sim/items';
-import { giveNotion } from '../sim/notions';
+import { give, sewn, sewUp } from '../sim/items';
+import { giveNotion, torn } from '../sim/notions';
 import { rest } from '../sim/rest';
 import { advice, openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
@@ -76,6 +76,13 @@ const oakum: Voice = {
     {
       id: 'first',
       say: (m) => [
+        // She made them, and has never said (docs/underloom/world.md §6).
+        ...(torn(m.game.save)
+          ? [
+              O("You're coming undone down one side. Hold still. This won't take a minute.", 'think'),
+              O("There. Two good stitches. You'll take more of a knock now. I could do you with my eyes shut.", 'nod', (g) => (sewUp(g), after(g, () => sewn(g)))),
+            ]
+          : []),
         ...(m.n.is('#caught')
           ? [O("I'm Oakum. I sent for you, about a loose stitch that was tearing its way up here, and I see you've got it round your wrist already.", 'offer')]
           : [
