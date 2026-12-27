@@ -5,7 +5,7 @@ import { beam, chance, clutter, deco, ledge, pillar, railing, sag, shade, sign, 
 import { soft } from '../../kits/drifts';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { hanger } from '../../kits/bearers';
-import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
 import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
@@ -636,17 +636,24 @@ const shapes: Shapes = {
     for (let i = 1; i < CRAB.length; i++) {
       const [x0, y1, z0] = CRAB[i - 1],
         [x1, y2, z1] = CRAB[i];
-      gangway(m, [x0, y1, z0], [x1, y2, z1], 3.4, { cloth });
+      gangway(m, [x0, y1, z0], [x1, y2, z1], 3.4, { cloth, landing: i === 1 ? 1.6 : 1.9, toFloor: y2 < 1 });
       if (y2 < 1) continue;
       ledge(m, x1, y2 - 0.3, z1, 3.8, 0.31, 3.8, wood, { top: boards });
       for (const s of [-1, 1]) m.box(x1 + s * 1.22, y2 - 0.6, z1, 0.2, 0.3, 4.1, deco({ ...post, foot: 0 }));
-      for (const [R, up, tint] of [[1.36, 0.05, cloth], [1.16, 0.06, 0xe8cfa4], [1.04, 0.07, cloth]]) m.poly(Array.from({ length: 12 }, (_, i): P => [x1 + Math.sin((i / 6) * Math.PI) * R, y2 + up, z1 + Math.cos((i / 6) * Math.PI) * R]), { tex: 'cloth', tint, solid: false, cell: 99 });
+      // A round patch covers the join. Half lies flat on the landing, half turns up the incoming boards.
+      const angle = Math.atan2(x0 - x1, z0 - z1), slope = (y1 - y2) / Math.hypot(x0 - x1, z0 - z1);
+      for (const [radius, up, tint] of [[1.36, 0.075, cloth], [1.16, 0.088, 0xe8cfa4], [1.04, 0.101, cloth]])
+        for (const half of [-W, W]) m.poly(Array.from({ length: 7 }, (_, k): P => {
+          const a = half + k * Math.PI / 6;
+          return [x1 + Math.sin(angle + a) * radius, y2 + up + radius * slope * Math.max(0, Math.cos(a)), z1 + Math.cos(angle + a) * radius];
+        }), { tex: 'cloth', tint, solid: false, cell: 99 });
       // Each bend stands on a post of its own.
       m.box(x1, 0, z1, 0.6, y2 - 0.3, 0.6, post, 'tb');
+      shoe(m, x1, 0, z1, 0.6);
       if (y2 > 3) for (const s of [-1, 1]) beam(m, [x1 + s * 1.7, y2 - 0.34, z1], [x1, y2 - 2.2, z1], 0.24, 0.26, deco(post));
     }
-    runner(m, [[-14.9, 9.3], [-12.3, 7.6], [-11, 7.15], [-9.55, 7.65]], 1.5, 0x4ce2dc, y0);
-    runner(m, [[-8.4, 1], [-8.15, -2.7], [-7.3, -7]], 1.5, 0x4ce2dc);
+    curvedRunner(m, [[-15.95, 9.3], [-14.95, 9.3], [-12.3, 7.6], [-10.6, 7.1], [-9.6, 7.6]], y0, cloth, 1.5);
+    curvedRunner(m, [[-8.449, 0.89], [-8.8, 0.1], [-8.15, -2.7], [-7.3, -7]], 0, cloth, 1.5);
     outgrown(m, 0, 23.2, 0.4);
     // There were days when the queue was longer than the room. For those there are cords on bobbins, to and fro, a dye to each lane; nobody has had to go
     // round them for years, and nobody has liked to take them away.
@@ -804,7 +811,27 @@ const shapes: Shapes = {
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
     spot(r, 'cr-notion-magpie', -1.6, 0, 3.6);
     spot(r, 'cr-page-reach', 1.6, 0, -5);
-    stair(m, 4.2, 0, 5.4, 3.4, 4, 5.6, { ...wood, cell: 3 }, {});
+    // One can walk in under the top step. Leave the back open and show the underside of the treads.
+    stair(m, 4.2, 0, 5.4, 3.4, 4, 5.6, { ...wood, double: true, cell: 3 });
+    const plank: Coat = { ...wood, solid: false, cell: 4, tint: 0x976848 },
+      edge = { ...plank, tint: 0xc38e5d };
+    m.box(4.2, 3.75, -0.25, 3.72, 0.265, 0.18, edge, 'bs');
+    // Each upright plank dies under the stringer, which sits in the toe block.
+    for (const side of [-1, 1]) {
+      const x = 4.2 + side * 1.75;
+      m.box(x, 0, -0.17, 0.22, 3.8, 0.25, plank, 'b');
+      for (let i = 0; i < 12; i++) {
+        const z = 5.4 - (i + 0.5) * 5.6 / 12;
+        m.box(x, 0, z, 0.14, (i + 0.5) / 3, 0.45, { ...plank, tint: [0x946448, 0xa57252, 0xa06b4e, 0x895c44][i % 4] }, 'b');
+      }
+      m.box(x, 0, 2.6, 0.21, 0.22, 5.5, plank, 'b');
+      beam(m, [x, 0.2, 5.36], [x, 3.84, -0.16], 0.25, 0.43, edge);
+      for (const [y, z] of [[0, 5.25], [3.56, -0.11]]) {
+        m.box(x, y, z, 0.32, 0.46, 0.54, plank, y ? '' : 'b');
+        m.box(x, y - (y ? 0.015 : 0), z, 0.35, 0.49, 0.22, strap, y ? '' : 'b');
+        m.box(x + side * 0.18, y + 0.17, z, 0.07, 0.12, 0.12, edge);
+      }
+    }
     racked(m, r, 'n', -9, 9, 0, 8);
     racked(m, r, 'w', -9, 9, 0, 8);
   },
