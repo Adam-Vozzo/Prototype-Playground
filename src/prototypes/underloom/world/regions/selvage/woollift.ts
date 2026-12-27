@@ -80,6 +80,29 @@ function woolsack(m: Mason, x: number, y: number, z: number, w: number, h: numbe
   });
 }
 
+/** A gate of crossed laths in a frame, standing on (x, y, z), `w` wide and `h` high, along x. Its upright on the side `hang` is the thin one, by which it meets the other. */
+function gate(m: Mason, x: number, y: number, z: number, w: number, h: number, hang: number) {
+  const c: Coat = { ...oak, tint: 0xa8b0a4 },
+    lath: Coat = { ...silver, solid: false, tint: 0xb4beb4 };
+  for (const s of [-1, 1]) m.box(x + (s * (w - 0.13)) / 2, y, z, s === hang ? 0.1 : 0.15, h, 0.1, c);
+  for (const Y of [y, y + h * 0.42, y + h - 0.14]) m.box(x, Y, z, w - 0.24, 0.14, 0.09, c, 'ew');
+  // Each lath from edge to edge of the frame, one way in front, the other way behind.
+  const [a, b, step] = [w - 0.24, h - 0.1, 0.42];
+  for (const s of [-1, 1]) for (let o = step * 0.6 - b; o < a; o += step) {
+    // u - v = o, cut to the frame
+    const [u0, u1] = [Math.max(0, o), Math.min(a, o + b)];
+    if (u1 - u0 < 0.2) continue;
+    const at = (u: number, k: number): P => [x + s * (u - a / 2) + s * k * 0.035, y + 0.05 + (u - o) - k * 0.035, z + s * 0.018],
+      q: P[] = [at(u0, 1), at(u1, 1), at(u1, -1), at(u0, -1)],
+      [v0, v1] = STAVES[Math.abs(Math.round(o * 7)) % 8],
+      uv: [number, number][] = [[v0, 0], [v0, (u1 - u0) / 3], [v1, (u1 - u0) / 3], [v1, 0]];
+    const c = { ...lath, tint: shade(lath.tint!, s > 0 ? 1 : 0.72) },
+      back = (q: P, k: number): P => [q[0], q[1], q[2] - k];
+    m.quad(q[0], q[1], q[2], q[3], c, uv);
+    m.quad(back(q[1], 0.012), back(q[0], 0.012), back(q[3], 0.012), back(q[2], 0.012), c, [uv[1], uv[0], uv[3], uv[2]]);
+  }
+}
+
 export function woolLift(m: Mason, r: Kit) {
   const { z, post, side, front, back, eaves, ridge } = at,
     q = r.doors['dr-wool'],
@@ -158,15 +181,20 @@ export function woolLift(m: Mason, r: Kit) {
   const S = z + post,
     top = 4.35;
   beam(m, [front, top + 0.1, S], [back, top + 0.1, S], 0.24, 0.28, oak);
-  m.clip((front + back) / 2, -0.4, S + 0.1, back - front, 5, 0.3, 'cloth');
+  // Two gates of crossed laths shut it when there is no cage in it, as they do any hoist, wind or no wind: each on its post, and they meet in the middle.
+  for (const k of [-1, 1]) gate(m, (front + back) / 2 + k * 1.19, -0.3, S + 0.02, 2.3, top + 0.24, -k);
+  m.clip((front + back) / 2, -0.3, S + 0.02, back - front, top + 0.3, 0.14, 'wood');
+  // Over the cage a loft, where whoever greases the wheels can stand. The ropes go down through it.
+  for (const Z of [z - post + 0.2, z, S - 0.25]) beam(m, [front + 0.1, 3.98, Z], [back - 0.1, 3.98, Z], 0.16, 0.14, oak);
+  m.box((front + back) / 2, 4.05, z - 0.36, back - front - 0.4, 0.07, post * 2 - 1, { ...silver, tint: 0x8c968c });
+  m.box((front + back) / 2, 4.05, S - 0.33, back - front - 0.4, 0.07, 0.42, { ...silver, tint: 0x9aa29a });
   // Over the canvas the two ropes come in, each over its wheel.
   for (const X of [25.6, 26.9]) {
     m.at(X, 5.2, S - 0.1, Math.PI / 2, () => {
       m.bar([0, 0, -0.07], [0, 0, 0.07], 0.52, { ...oak, tint: 0x9aa096 }, 14);
       tube(m, Array.from({ length: 15 }, (_, i): P => [Math.cos((i / 14) * Math.PI * 2) * 0.55, Math.sin((i / 14) * Math.PI * 2) * 0.55, 0]), 0.075, steel, { n: 5, caps: false });
     });
-    tube(m, [[X, 5.77, S + 1.2], [X, 5.79, S - 0.1], [X, 5.2, S - 0.7], [X, 3.9, S - 0.72]], 0.055, rope, { n: 5 });
-    tube(m, [[X, 5.7, S + 0.5], [X, 5.78, S + 1.1], [X, 5.77, S + 1.5]], (t) => 0.12 - 0.05 * t, fleece, { n: 5 });
+    tube(m, [[X, 5.42, S + 1.55], [X, 5.79, S - 0.05], [X, 5.2, S - 0.7], [X, 3.9, S - 0.72]], 0.06, { ...rope, tint: 0xc8ae84 }, { n: 5 });
   }
   m.bar([25.2, 5.2, S - 0.1], [27.3, 5.2, S - 0.1], 0.07, steel, 6);
   // Its roof: boards from the ridge down, and lint along the ridge, where the wind leaves it.
@@ -175,24 +203,33 @@ export function woolLift(m: Mason, r: Kit) {
       low = mix(ridge + 0.14, eaves + 0.34, run / (post + 0.2)),
       cnt = 13;
     for (let i = 0; i < cnt; i++) {
-      const [X0, X1] = [mix(front - 0.75, back + 0.6, i / cnt), mix(front - 0.75, back + 0.6, (i + 1) / cnt) - 0.02],
+      const [X0, X1] = [mix(front - 0.75, back + 0.6, i / cnt), mix(front - 0.75, back + 0.6, (i + 1) / cnt)],
         up = ((i * 7) % 3) * 0.012,
-        end = run + ((i * 5) % 4) * 0.015,
+        end = run + (i % 2) * 0.012,
         [u0, u1] = STAVES[(i * 3) % 8],
         A = (X: number, t: number, d = 0): P => [X, mix(ridge + 0.14, low, t * (end / run)) + up - d, z + k * end * t],
         tint = shade(0xa8b0a8, 0.85 + ((i * 11) % 5) * 0.07),
         face = (p: P, q: P, a: P, b: P, c: Coat, uv?: [number, number][]) => (k > 0 ? m.quad(p, q, a, b, c, uv) : m.quad(q, p, b, a, c, uv && [uv[1], uv[0], uv[3], uv[2]]));
       face(A(X0, 1), A(X1, 1), A(X1, 0), A(X0, 0), { ...silver, tint }, [[u0, 0.7], [u1, 0.7], [u1, 0], [u0, 0]]);
-      face(A(X1, 1, 0.08), A(X0, 1, 0.08), A(X0, 0, 0.08), A(X1, 0, 0.08), { ...silver, solid: false, tint: 0x6a7068 });
       face(A(X0, 1, 0.08), A(X1, 1, 0.08), A(X1, 1), A(X0, 1), { ...silver, solid: false, tint: shade(tint, 0.7) });
     }
+    // What they are nailed to, and what shuts their ends: a purlin half way, a board along the eaves, and one up each verge.
+    const on = (X: number, t: number, d: number): P => [X, mix(ridge + 0.14, low, t) - d, z + k * run * t],
+      sark: P[] = [on(front - 0.75, 0, 0.08), on(back + 0.6, 0, 0.08), on(back + 0.6, 1, 0.08), on(front - 0.75, 1, 0.08)];
+    // From below one sheet, so that no sky comes through between them.
+    m.quad(...((k > 0 ? sark : sark.reverse()) as [P, P, P, P]), { ...oak, tint: 0x7a8078 });
+    beam(m, on(front - 0.7, 0.5, 0.17), on(back + 0.55, 0.5, 0.17), 0.18, 0.18, oak);
+    beam(m, on(front - 0.78, 0.985, 0.13), on(back + 0.63, 0.985, 0.13), 0.07, 0.26, { ...oak, tint: 0x9ca49a });
+    for (const X of [front - 0.76, back + 0.61]) beam(m, on(X, 0, 0.1), on(X, 1.01, 0.1), 0.07, 0.3, { ...oak, tint: 0xa8b0a4 });
   }
+  beam(m, [front - 0.7, ridge - 0.06, z], [back + 0.55, ridge - 0.06, z], 0.2, 0.24, oak);
   tube(m, Array.from({ length: 9 }, (_, i): P => [mix(front - 0.7, back + 0.5, i / 8), ridge + 0.16 + 0.05 * Math.sin(i * 2.3), z]), (t) => 0.2 + 0.09 * Math.sin(t * 17), fleece, { n: 6 });
 
   // Over the door, cut out of a board: what it is for.
-  m.at(front - 0.36, 4.42, z, -Math.PI / 2, () => {
+  // Hung low, before the lintel: from the reel, where one first sees it, her rail cuts off whatever is higher than four metres.
+  m.at(front - 0.42, 3.7, z, -Math.PI / 2, () => {
     const disc = (a: number, up: number, R: number, k: number, c: Coat) => m.bar([a, up, -k * 0.005], [a, up, 0.06 + k * 0.009], R, { ...c, solid: false, cell: 99 }, 12),
-      white: Coat = { tex: 'plain', tint: 0xf4ecd6 },
+      white: Coat = { tex: 'plain', tint: 0xf4ecd6, glow: 0.22 },
       black: Coat = { tex: 'plain', tint: 0x3a3430 };
     for (const a of [-0.42, -0.24, 0.2, 0.36]) m.bar([a, -0.3, 0.03], [a * 1.04, -0.78, 0.03], 0.075, { ...black, solid: false }, 5);
     [[-0.46, 0.02, 0.3], [-0.2, 0.17, 0.32], [0.12, 0.19, 0.33], [0.4, 0.06, 0.3], [0.2, -0.14, 0.31], [-0.22, -0.13, 0.32], [0, 0.02, 0.36]].forEach(([a, up, R], i) => disc(a, up, R, i, white));
@@ -200,7 +237,7 @@ export function woolLift(m: Mason, r: Kit) {
     disc(0.86, 0.02, 0.14, 8, black);
     tube(m, Array.from({ length: 12 }, (_, i): P => [0.68 + Math.cos(i * 0.62) * (0.2 - i * 0.012), 0.22 + Math.sin(i * 0.62) * (0.2 - i * 0.012), 0.14]), 0.035, { tex: 'plain', tint: 0xc8a468, solid: false, cell: 99 }, { n: 5 });
   });
-  for (const a of [-0.4, 0.4]) m.bar([front - 0.34, 4.6, z + a], [front, 4.6, z + a], 0.03, steel, 5);
+  for (const a of [-0.4, 0.4]) m.bar([front - 0.4, 3.88, z + a], [front, 3.88, z + a], 0.03, steel, 5);
 
   // A jib on the corner post, with the last net of the last load still on its hook. Nobody has had a cage to put it in.
   const root: P = [front - 0.1, 4.5, z - post],
@@ -224,6 +261,14 @@ export function woolLift(m: Mason, r: Kit) {
   woolsack(m, 20.55, 0, z - 2.05, 0.95, 0.9, 0.95, 0.2, 0);
   woolsack(m, 21.6, 0.94, z - 1.95, 1.35, 0.8, 0.9, -0.12, -1);
   lamp(m, r, front - 0.32, 2.75, z + 1.95, { kind: 'wall', yaw: -Math.PI / 2, reach: 10, power: 2.4 });
+}
+/** The canvas when it is not needed: rolled up under the beam, and tied. */
+export function furled(m: Mason) {
+  const { z, post, front, back } = at,
+    n = 8,
+    Z = z + post + 0.24;
+  tube(m, Array.from({ length: n + 1 }, (_, i): P => [mix(front + 0.25, back - 0.25, i / n), 4.42 - 0.05 * Math.sin((i / n) * Math.PI * 4), Z]), (t) => 0.17 + 0.03 * Math.sin(t * 25), { ...sack, tint: 0xe0d0a8 }, { n: 7 });
+  for (const i of [1, 3, 5, 7]) tube(m, Array.from({ length: 9 }, (_, a): P => [mix(front + 0.25, back - 0.25, i / n), 4.43 + 0.24 * Math.sin((a / 8) * Math.PI * 2), Z - 0.07 + 0.32 * Math.cos((a / 8) * Math.PI * 2)]), 0.03, rope, { n: 4, caps: false });
 }
 /** What Wray does when it blows: canvas over the side the cage leaves by, laced to both posts, and a storm cone up where the whole Undercroft sees it. It comes down with the wind (#carder). */
 export function shutForWind(m: Mason) {
