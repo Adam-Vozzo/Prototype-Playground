@@ -67,6 +67,8 @@ export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): 
   const f = await begin(ring, plan, false);
   f.voice = opts.voice?.(() => f.body.core) ?? null;
   f.over = prize;
+  // Where it begins, for the Thread of Fate; and nothing from the first word until it is over.
+  ring.todo?.(() => (f.stage === 'asleep' ? [{ id, at: middle(ring, id).at, wide: 0.8 }] : f.stage === 'over' ? [] : null));
   return f;
 }
 async function begin(ring: Ring, plan: BossPlan, again: boolean) {

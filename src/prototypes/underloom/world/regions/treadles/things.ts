@@ -305,9 +305,14 @@ export function wheel(r: Room, at: Mark, label: () => string, use: () => void, r
     post = m.part(() => {
       m.box(0, 0, 0, 0.7, 0.24, 0.7, { ...iron, cell: 99 }, 'b');
       turned(m, 0, 0.24, 0, [[0, 0.2], [0.1, 0.13], [1.02, 0.11]], 8, { ...iron, cell: 99 });
+      if (r.id === 'treadles.right') {
+        const brass = deco({ ...iron, solid: false, tint: 0xe9aa59, glow: 0.32 });
+        turned(m, 0, 0.72, 0, [[0, 0.13], [0.08, 0.22], [0.32, 0.22], [0.4, 0.13]], 8, brass);
+        m.bar([0, 0.92, 0], [0, 0.92, 1.58], 0.092, brass, 8);
+      }
     }, true),
     head = m.part(() => {
-      const red = deco({ ...iron, tint: r.id === 'treadles.windlass' ? 0xfe4523 : 0xb4573a, glow: r.id === 'treadles.windlass' ? 0.52 : 0 }),
+      const red = deco({ ...iron, tint: r.id === 'treadles.right' ? 0xffba47 : 0xfe4523, glow: r.id === 'treadles.right' ? 0.96 : 0.52 }),
         n = 14;
       tube(m, Array.from({ length: n + 1 }, (_, i): P => [Math.sin((i / n) * tau) * 0.62, 0, Math.cos((i / n) * tau) * 0.62]), 0.06, red, { n: 5, caps: false });
       for (let i = 0; i < 4; i++) m.bar([0, 0, 0], [Math.sin((i * tau) / 4) * 0.6, 0, Math.cos((i * tau) / 4) * 0.6], 0.045, red, 5);
@@ -673,15 +678,47 @@ export function flap(r: Room) {
 
 /* ---------- the two pedals ---------- */
 const tread: Coat = { tex: 'treadplate', tint: shade(k.hue.iron, 1.1), solid: 'metal', cell: 3 };
+/** The two illuminated soles are telltales for the two pedals. Their recessed
+ * lamps go out with them, leaving the red wool to the Chapel. */
+export function armLights(r: Room) {
+  const { m } = r;
+  for (const side of [1, -1] as const) {
+    const flag = side === 1 ? '#left' : '#right';
+    if (r.flag(flag)) continue;
+    const q = r.mark(side === 1 ? 'leftSole' : 'rightSole'),
+      [x, y, z] = own(r, q.at),
+      dx = Math.sin(q.yaw), dz = Math.cos(q.yaw),
+      lamp = m.lamp(x + dx * 2, y - 1, z + dz * 2, k.hue.lamp, 11, 2.4),
+      glow = halo(r, r.p(x + dx, y, z + dz), k.hue.lamp, 5, 0.22),
+      lit = m.part(() => {
+        sole(m, x + dx * 0.018, y, z + dz * 0.018, q.yaw, 6, side, { tint: 0xffdb9f, glow: 0.72 }, true);
+        for (const stud of spots(r, side > 0 ? 'leftLamp' : 'rightLamp')) {
+          const [u, h, v] = own(r, stud);
+          m.poly(Array.from({ length: 8 }, (_, i): P3 => [u + 0.18 * Math.sin(i * tau / 8), h + 0.004, v + 0.18 * Math.cos(i * tau / 8)]), deco({ tint: 0xffe79e, glow: 1 }));
+        }
+      });
+    m.place(lit, 0, 0, 0);
+    when(r, flag, () => {
+      lit.node.visible = false;
+      lamp.on = 0;
+      glow.level(0);
+    });
+  }
+}
+
 /** Something that can be struck through: a rope with a knot in it. */
-function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string; title: string; text: string }) {
+function rope(r: Room, at: V3, block: V3, high: number, cut: () => void, card: { id: string; title: string; text: string }) {
   const { m, game: g } = r,
     part = m.part(() => {
-      const c: Coat = { tex: 'wetrope', tint: 0xffecc8, glow: 0.4, solid: false, cell: 99 };
-      // The part to cut stands up out of the cleat. The bight goes back through the eye on the wedge.
-      tube(m, [[0, -0.14, 0], [0.1, high * 0.5, 0.06], [0, high - 0.24, -0.18], [0, high, -0.56], [0, high, -1.1], [0, 1.42, -4.87], [0, 1.14, -5.04]], 0.17, c, { n: 7 });
-      for (let i = 0; i < 3; i++) turned(m, 0.05, high * 0.4 + i * 0.2, 0.03, [[0, 0.2], [0.1, 0.27], [0.2, 0.2]], 8, { ...c, tint: 0xe04630 });
-    });
+      // Over the block to the eye in the wedge. Whipped red down at the cleat, within reach.
+      const hemp: Coat = { tex: 'wetrope', tint: 0xffdc78, glow: 1, solid: false, cell: 99 },
+        x = block.x - at.x, y = block.y - at.y, z = block.z - at.z,
+        loop: P3[] = Array.from({ length: 9 }, (_, i) => [x, y + Math.sin(i * Math.PI / 8), z + Math.cos(i * Math.PI / 8)]);
+      tube(m, [[0, -0.16, 0], [0.04, 1.4, 0], ...loop, [0, 4.08, -10.58], [0, 3.76, -10.78]], 0.234, hemp, { n: 7 });
+      for (let i = 0; i < 3; i++) turned(m, 0.04, 0.77 + i * 0.24, -0.01, [[0, 0.25], [0.12, 0.36], [0.24, 0.28]], 8, { ...hemp, tint: 0xff492c, glow: 0.74 });
+    }),
+    light = m.lamp(...own(r, at.clone().add(new T.Vector3(0, 2.8, 0.6))), 0xffb454, 9, 3),
+    glint = halo(r, at.clone().add(new T.Vector3(0, 1.16, 0)), 0xffac42, 2.6, 0.52);
   let hp = 3,
     sway = 0;
   m.place(part, ...own(r, at));
@@ -703,6 +740,8 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
       if (e.gone) return false;
       e.gone = true;
       part.node.visible = false;
+      light.on = 0;
+      glint.level(0);
       g.fx.burst('thread', at, { count: 26, color: 0xb8a888, speed: 5 });
       g.sound.play('tangle.letgo', at);
       cut();
@@ -712,7 +751,12 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
     scan: () => ({ ...card, sort: 'MADE FAST', tone: 'use' }),
     update(dt) {
       sway = Math.max(0, sway - dt * 2);
-      part.node.rotation.z = Math.sin(sway * 20) * 0.08 * sway;
+      part.node.rotation.z = Math.sin(sway * 20) * 0.009 * sway;
+      if (r.get('ropes')) {
+        const beat = 0.5 + 0.5 * Math.cos(g.time * 4);
+        light.on = 1 + beat;
+        glint.level(0.6 + beat * 0.5);
+      }
     },
   };
   r.add(e);
@@ -779,7 +823,7 @@ export function leftPedal(r: Room) {
       m.quad([a, 0, -L / 2], [e, 0, -L / 2], [e, 0, L / 2], [a, 0, L / 2], c);
       for (const x of [-8.4, 8.4]) m.box(x, 0, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
       for (const x of [-6, 6]) {
-        tube(m, [[x - 0.56, 2.48, 1.6], [x - 0.4, 3.08, 1.6], [x, 3.26, 1.6], [x + 0.4, 3.08, 1.6], [x + 0.56, 2.48, 1.6]], 0.13, shoe, { n: 6, caps: false });
+        tube(m, [[x - 0.78, 6.38, -2.85], [x - 0.64, 7.7, -2.85], [x, 8.04, -2.85], [x + 0.64, 7.7, -2.85], [x + 0.78, 6.38, -2.85]], 0.19, shoe, { n: 6, caps: false });
       }
       // On its back, in chalk, by somebody about two metres tall at the time: a house, with smoke, and who lived there.
       const chalk = deco({ tint: 0xfff2d8, glow: 0.62, double: true }),
@@ -817,7 +861,9 @@ export function leftPedal(r: Room) {
   m.place(pedal, ...hinge);
   m.place(chock, ...at(HOLD, down));
   pedal.node.rotation.order = chock.node.rotation.order = 'YXZ';
-  let pitch = r.flag('#left') ? up : down,
+  let ropes = r.get('ropes'),
+    strain = 0,
+    pitch = r.flag('#left') ? up : down,
     t = r.flag('#left') ? 99 : -1;
   const pose = () => {
     pedal.node.rotation.set(pitch, Math.PI, 0);
@@ -830,28 +876,48 @@ export function leftPedal(r: Room) {
     chock.node.position.copy(r.p(from[0] + (away[0] - from[0]) * to + jolt, from[1] + (away[1] - from[1]) * to + bob, from[2] + (away[2] - from[2]) * to));
     // Laid along the pedal while it holds; flat on the water, a quarter turned, afterwards.
     chock.node.rotation.set(-down * (1 - to) + bob * 0.1, to * 1.45, bob * 0.12);
+    // The loose end kicks up the slope and settles. Pivot about the eye still made fast.
+    if (strain > 0) {
+      const side = ropes === 1 ? 1 : -1;
+      chock.node.translateX(6 * side).translateZ(-2.85);
+      chock.node.rotateY(side * 0.078 * Math.sin(strain * 9.425) * strain);
+      chock.node.translateZ(2.85).translateX(-6 * side);
+    }
   };
   pose();
   if (t < 0) {
-    let ropes = r.get('ropes');
+    const held: { id: string; at: V3 }[] = [];
+    // From the sluice the east rope is nearer. Both orders have a swum way.
+    r.todo(() => held.filter((_, i) => !(ropes & (1 << i))));
     marks(r, 'tether').forEach((q, i) => {
-      if (ropes & (1 << i)) return;
-      const x = own(r, q.at)[0],
+      const x = hinge[0] + (i ? 6 : -6),
         p = at(HOLD - S.long / 2 - 1.1, down);
-      rope(r, r.p(x, p[1] - 0.1, p[2]), 2.4, () => {
+      held[i] = { id: 'tr-rope' + (i ? '.' + (i + 1) : ''), at: r.p(x, p[1] - 0.1, p[2]) };
+      if (ropes & (1 << i)) return;
+      rope(r, held[i].at, q.at, 2.4, () => {
         ropes |= 1 << i;
         r.set('ropes', ropes);
         g.shake(0.25);
         if (ropes === 3) {
           t = 0;
           r.done('#left');
+        } else {
+          strain = 1;
+          g.sound.play('chain', held[1 - i].at, { pitch: 0.64 });
         }
       }, { id: 'tr-rope', title: 'A Mooring', text: 'As thick as you are, and tied by somebody who was crying: look at the knot. It goes through easier from one side.' });
     });
   }
   let puffs = 0;
   r.every((dt) => {
-    if (t < 0) return;
+    if (t < 0) {
+      if (strain > 0) {
+        strain = Math.max(0, strain - dt * 0.74);
+        pose();
+      }
+      return;
+    }
+    strain = 0;
     const was = t;
     t += dt;
     if (was < 1.4 && t >= 1.4) {
@@ -954,6 +1020,8 @@ export function rightPedal(r: Room) {
       },
       () => t < 0,
     );
+  // To the wheel, not to the pipe it opens.
+  r.todo(() => (t < 0 ? [{ id: 'tr-vent', at: vent.at, wide: 0.7, high: 1.4 }] : []));
   r.read('tr-vent', v.copy(vent.at).add(w.set(0, 1.4, -1.6)).clone(), { title: 'A Vent', sort: 'MECHANISM', tone: 'use', text: 'It goes up through the lid and into the tub that is sitting on it. Somebody has written on the pipe, in pencil: not while anyone is in here.' }, 0.8);
   let y = levels[0],
     puff = 0;

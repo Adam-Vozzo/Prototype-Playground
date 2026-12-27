@@ -119,6 +119,26 @@ export function pumps(r: Room, water: number, flash: () => void = () => {}) {
     g.fx.burst('spark', q, { count: 14, speed: 2, color: dyes.blue.glow });
   };
   if (done()) return;
+  // Between the two posts. Whoever has stood there and seen it fall short twice is shown what would carry it: a jar of woad, or the pool of one that broke
+  // on the way, to go through. Blue from top to toe, they carry it themselves.
+  const gap = one.clone().lerp(two, 0.5),
+    blue = () => !!g.player.traits?.conductive,
+    jar = (e: Entity) => !!e.name?.startsWith('woad-jar');
+  let short = 0,
+    pool: V3 | null = null;
+  r.off(g.bus.on('break', ({ what, at }) => void (jar(what as Entity) && (pool = r.p(0, 0, 0).setX(at.x).setZ(at.z)))));
+  r.todo(() => {
+    if (done()) return [];
+    const between = { id: 'gap', at: gap, wide: 0.4, high: 0.9 };
+    if (short < 2 || blue()) return [between];
+    const jars = g.things.all.filter((e) => jar(e) && r.box.containsPoint(e.pos));
+    if (jars.some((e) => e.carriedBy === g.player)) return [between];
+    // Whole, it carries nothing yet: then it is about the jar.
+    const set = jars.find((e) => !e.gone && Math.hypot(e.pos.x - gap.x, e.pos.z - gap.z) < 1.6);
+    if (set) return [{ id: 'gap', at: set.pos, wide: set.radius, high: set.height }];
+    const near = jars.filter((e) => !e.gone && !e.carriedBy).sort((a, b) => a.pos.distanceTo(g.player.pos) - b.pos.distanceTo(g.player.pos))[0];
+    return [near ? { id: near.name!, at: near.pos, wide: near.radius, high: near.height } : pool ? { id: 'pool', at: pool, high: 0.4 } : between];
+  });
   lead(r, wire, 5, {
     // It has nothing against anybody: it holds its breath for somebody who couldn't take another.
     on: () => !done() && !(g.player.hp <= 1 && g.player.pos.distanceTo(one) < 7),
@@ -142,7 +162,7 @@ export function pumps(r: Room, water: number, flash: () => void = () => {}) {
     if (line?.target === dead && g.player.matter!.charge > 0.25) over.push(g.player);
     // Off the live one it reaches for the other, and falls short of it.
     g.fx.burst('spark', live.pos.clone().setY(live.pos.y + 1.6), { count: 8, speed: 3.4, dir: two.clone().sub(one).normalize(), color: dyes.blue.glow });
-    if (!over.length) return;
+    if (!over.length) return void (g.player.pos.distanceTo(gap) < 9 && short++);
     g.fx.burst('spark', dead.pos.clone().setY(dead.pos.y + 1.6), { count: 18, speed: 4, color: dyes.blue.glow });
     if (over.every((e) => e.tags.has('creature') && e.hp !== 0 && !e.carriedBy) && coughs++ < 40) return cough(0.4);
     cough(1);

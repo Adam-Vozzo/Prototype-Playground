@@ -7,7 +7,7 @@ import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, fl
 const W = Math.PI / 2;
 /** What is knitted into the scarf in the Climb, a picture to a generation, from the bottom up. The last isn't finished. */
 const KNIT = [
-  '....###.....|....###.....|....###.....|....###.....|....####....|....######..|...########.|...#########|...#########',
+  '##........##|####....####|############|.##########.|..########..|....####....|.....##.....|....####....|##..####..##',
   '.....##.....|....####....|...######...|..########..|.##########.|..#......#..|..#.##...#..|..#.##...#..|..########..',
   '.....#......|......#.....|############|#.##.##.##.#|#.##.##.##.#|############|############|..##....##..|..##....##..',
   '.....##.....|...######...|..#......#..|..#..##..#..|..#.####.#..|..#..##..#..|..########..|....####....|...######...',
@@ -21,6 +21,8 @@ const KNIT = [
 ];
 /** Stops of the treadwheel lift, from the bottom. */
 export const CLIMB = [0, 64, 128, 192];
+export const LINE = -0.4, DRUM = 1.36;
+export const CALLS = [[-3.6, 4.6], [3, -6.4], [-3, -6.4], [6.4, 5.8]];
 
 const shapes: Shapes = {
   /*
@@ -349,7 +351,7 @@ const shapes: Shapes = {
     for (const x of [-3.4, 5.4]) for (const z of [-4.4]) m.box(x, 0, z, 0.5, 214, 0.5, { ...oak, tint: 0xb4b89c, cell: 8 }, 'tb');
     r.mark('lift', 1, 0, 0);
     // The treadwheel's hauling line runs still, from the floor to the roof.
-    m.bar([-2.62, 0, -1.28], [-2.62, r.h - 0.4, -1.28], 0.082, deco({ tex: 'twist', tint: 0xe1bf8a, cell: 12 }), 6);
+    m.bar([-2.62, 0, LINE], [-2.62, r.h - 0.4, LINE], 0.082, deco({ tex: 'twist', tint: 0xe1bf8a, cell: 12 }), 6);
     const q = r.doors['tr-climb'].at;
     // Landings: a ledge at the south under each stop.
     deck(m, -9.4, 4.4, 9.4, 9.4, q[1], 0.8, oak, 'sew', { ...oak, tint: 0xd0d6c4 });
@@ -376,17 +378,49 @@ const shapes: Shapes = {
       m.bar([4.9, h + 1.2, -7.8], [6.3, h + 3, -8.6], 0.07, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 5);
       m.bar([5, h + 1.2, -7.6], [7, h + 2.6, -8.3], 0.07, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 5);
     }
+    for (const [i, [x, d]] of CALLS.entries()) {
+      turned(m, x, CLIMB[i], d, [[0, 0.24], [0.09, 0.22], [0.16, 0.105], [0.61, 0.09], [0.67, 0.12], [0.8, 0.12], [0.86, 0.07]], 8, deco(iron));
+    }
     // The second: the wall they were all measured on, every year, and what the last of them were going to take up with them.
     {
       const h = CLIMB[2],
-        z = -9.32,
-        chalk = deco({ tint: 0x3c5a58, cell: 99 });
-      m.box(-3.4, h + 0.05, z + 0.05, 2.4, 6.6, 0.16, deco({ ...oak, tint: 0xf6ecd0, glow: 0.12, cell: 99 }), 'b');
-      for (let i = 1; i <= 12; i++) m.box(-4.4 + (i % 2 ? 0.1 : 0.2), h + i * 0.5, z + 0.16, i % 2 ? 0.4 : 0.7, 0.06, 0.04, chalk);
-      // Four of them going up; and one, low down and newer, in red, with a hat on.
-      for (const [i, top] of [2.1, 3.3, 4.4, 5.9].entries()) for (const [n, f] of [0.62, 0.78, 0.9, 1].entries()) m.box(-3.4 + i * 0.44, h + top * f, z + 0.16, 0.3, 0.07 + (n === 3 ? 0.06 : 0), 0.04, deco({ tint: [0xc8703c, 0x3c7c74, 0x8c5a84, 0x4c6c9c][i], glow: 0.1, cell: 99 }));
-      m.box(-2.9, h + 1.08, z + 0.17, 1.1, 0.08, 0.04, deco({ tint: 0xff3a2c, glow: 0.4, cell: 99 }));
-      m.box(-2.9, h + 1.16, z + 0.17, 0.5, 0.36, 0.04, deco({ tint: 0xff3a2c, glow: 0.4, cell: 99 }));
+        z = -8.94, chalk = 0xffefbd, red = 0xff4935;
+      m.box(-3.4, h, z - 0.31, 2.32, 2.35, 0.62, { ...oak, tint: 0xc7976d, glow: 0.13, cell: 1 }, 'b');
+      m.box(-3.4, h + 2.35, z - 0.27, 2.48, 0.13, 0.68, deco(oak), 'b');
+      // Chalk catches in the cuts. Each child has a twist of their own colour.
+      const stroke = (x: number, y: number, a: number, b: number, w: number, tint: number, layer = 0) => {
+        const k = w * 0.5 / Math.hypot(a - x, b - y), dx = (b - y) * k, dy = (x - a) * k,
+          at = (u: number, v: number): P => [-3.4 + u, h + v, z + 0.006 + layer * 0.003];
+        m.quad(at(x + dx, y + dy), at(a + dx, b + dy), at(a - dx, b - dy), at(x - dx, y - dy),
+          deco({ tint, glow: tint === 0x34241c ? 0 : 0.35, cell: 99 }));
+      };
+      for (const [i, top] of [1.37, 1.66, 1.51].entries()) {
+        const x = -1.09 + i * 0.43, wool = [0xffac37, 0x6ae0c1, 0xe89bca][i];
+        for (const [j, f] of [0.38, 0.57, 0.71, 0.83, 0.92, 1].entries()) {
+          const y = top * f, end = x + 0.25 + 0.06 * Math.sin(j * 3 + i), rise = 0.017 * Math.cos(j + i);
+          stroke(x, y - 0.01, end, y + rise - 0.01, 0.04, 0x34241c);
+          stroke(x, y, end, y + rise, 0.021, chalk, 1);
+          stroke(end, y + rise, end + 0.025, y - 0.095, 0.034, wool, 2);
+          stroke(end, y + rise, end + 0.07, y - 0.062, 0.025, wool, 3);
+          stroke(end, y + rise - 0.02, end, y + rise + 0.012, 0.032, chalk, 4);
+        }
+      }
+      // The latest child stood here in a hat. The top mark is at Ravel's standing height.
+      const draw = (tint: number, w: number, ...pts: number[][]) => {
+        for (let i = 1; i < pts.length; i++) stroke(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], w, tint, 1 + i % 3);
+      };
+      draw(chalk, 0.025, [0.38, 0.86], [0.41, 0.68], [0.54, 0.6], [0.68, 0.63], [0.78, 0.74], [0.77, 0.86]);
+      for (const s of [-1, 1]) {
+        const x = 0.58 + s * 0.08;
+        draw(chalk, 0.034, [x, 0.8], [x, 0.74]);
+        draw(chalk, 0.029, [x, 0.58], [x + s * 0.15, 0.4], [x + s * 0.23, 0.46]);
+        draw(chalk, 0.033, [x, 0.25], [x + s * 0.03, 0.076], [x + s * 0.13, 0.06]);
+      }
+      draw(chalk, 0.03, [0.46, 0.57], [0.39, 0.25], [0.77, 0.24], [0.7, 0.58]);
+      draw(red, 0.056, [0.39, 0.58], [0.74, 0.56], [0.83, 0.36]);
+      draw(red, 0.046, [0.24, 0.85], [0.46, 0.87], [0.74, 0.86], [0.93, 0.82]);
+      draw(red, 0.048, [0.38, 0.86], [0.46, 1.03], [0.61, 1.06], [0.75, 1.02], [0.81, 0.85]);
+      stroke(0.29, 1.09, 1.07, 1.08, 0.026, red, 5);
       for (const [x, y, d, w, t, tint] of [[3.6, 0, -8.3, 2.6, 0.9, 0xd0704c], [3.8, 0.9, -8.2, 2, 0.7, 0x74a498], [1.5, 0, -8.5, 1.3, 1.5, 0xe0b064]]) {
         m.box(x, h + y, d, w, t, 1.3, { ...oak, tint, cell: 99 }, 'b');
         for (const e of [-0.3, 0.3]) m.box(x + e * w, h + y, d, 0.14, t + 0.03, 1.34, deco({ tint: 0x4c3c2c, cell: 99 }), 'b');

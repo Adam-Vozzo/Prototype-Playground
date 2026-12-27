@@ -7,6 +7,8 @@ import { readNeed } from '../../../src/prototypes/underloom/world/need.ts';
 export const atlas = new Atlas(regions);
 /** Where somebody stands who has just been given it: before Quillon, in the town. */
 export const FIRST = { room: 'selvage.town', at: 'quillon', has: ['running', '#snarl', '#arrived'] };
+/** Where there is more than one of the thing: on to these, one after the other, as the room says (`r.todo`). */
+const REST = { 'tr-rope': ['tr-rope.2'] };
 
 export function stages(faults = []) {
   const has = new Set(FIRST.has),
@@ -32,8 +34,13 @@ export function stages(faults = []) {
       if (now?.goal.id !== goal.id) faults.push(`in ${room}, on the way to ${goal.id}, it turns to ${now?.goal.id ?? 'nothing'}`);
     }
     if (room !== goal.room) faults.push(`${goal.id}: the doors lead to ${room}`);
-    const end = Object.values(goal.at)[0];
+    let end = Object.values(goal.at)[0];
     if (doors.length) leg(end, { [Object.keys(goal.at)[0]]: true });
+    for (const more of REST[end] ?? []) {
+      at = end;
+      leg(more, { thing: true });
+      end = more;
+    }
     out.push({ goal, doors, secs, legs, others: all.slice(1) });
     // On from the thing itself. A fight or a scene has no one place: from the door one came by.
     if (!('spot' in goal.at)) at = end;
@@ -52,6 +59,17 @@ export function sides() {
     out = [];
   for (const { goal, legs } of stages()) {
     if (!legs.length) continue;
+    // The sluice comes in above the opposite rope. Either one may have been cut on an earlier visit.
+    if (goal.id === 'left' || goal.id === 'right') {
+      const { has, events } = legs[0], room = 'treadles.left';
+      if (goal.id === 'left') {
+        for (const [from, to] of [['dy-sluice', 'tr-rope.2'], ['dy-sluice', 'tr-rope'], ['tr-6', 'tr-rope.2'], ['tr-rope.2', 'tr-rope']])
+          out.push({ room, from, to, has, events, thing: true });
+        out.push({ room: 'treadles.divingbell', from: 'tr-3', to: 'tr-4', has, events });
+      } else {
+        for (const from of ['dy-sluice', 'tr-rope']) out.push({ room, from, to: 'tr-6', has, events });
+      }
+    }
     const { has, events } = legs[0],
       own = new Set([...has, ...events]),
       s = { has: (t) => own.has(t), open: () => false },

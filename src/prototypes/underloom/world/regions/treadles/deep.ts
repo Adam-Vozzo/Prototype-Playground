@@ -3,16 +3,31 @@ import type { Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
 import { sump } from './sump';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
-import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2,
-  tau = Math.PI * 2;
+  tau = Math.PI * 2,
+  trim: Coat = { ...iron, solid: false, cell: 99 };
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
 export const LEFT = { hinge: [-6, 29, 22.4] as P, wide: 17, long: 44, down: 0.37, up: 0.05 };
 /** The right one: the lid over a room full of air. */
 export const RIGHT = { hinge: [0, 22, -16.6] as P, wide: 50, long: 27.6, down: 0, up: -0.24, inside: [8.6, 21] as [number, number] };
 /** The crankshaft: middle of its line, how far it throws, and where its elbows stand. */
 export const CRANK = { y: 12.4, z: [-34, -10, 14, 38], s: 24, turn: [0.5, 2.1, 3.7, 5.3] };
+
+/** A pair of ribbed lamps on the jambs. Seen end-on, their brass caps pick out the sill below the water. */
+function returnLights(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const rim = deco({ ...trim, tint: 0xd19559, glow: 0.36, cell: 99 });
+  m.at(x, y, z, yaw, () => {
+    for (const side of [-1, 1]) {
+      const u = side * 2.08;
+      m.box(u, 0, 0.06, 0.78, 5.7, 0.28, trim, 'bn');
+      turned(m, u, 0.48, 0.37, [[0, 0.21], [0.3, 0.28], [4.49, 0.28], [4.84, 0.14]], 8, deco({ tint: 0xffdc8e, glow: 1 }));
+      for (let i = 0; i < 5; i++) turned(m, u, 0.5 + i * 1.14, 0.37, [[0, 0.34], [0.13, 0.34]], 8, rim);
+    }
+    m.lamp(0, 3.6, 1.6, 0xffca82, 11, 3.8);
+  });
+}
 
 const shapes: Shapes = {
   firstsump: sump,
@@ -108,9 +123,19 @@ const shapes: Shapes = {
         // The tread of a lead sole, across the ball of the foot and the heel.
         for (const [up, over, width] of [[-2.28, 0.12, 1.56], [0.52, -0.13, 2.16], [1.06, -0.23, 2.26], [1.6, -0.3, 2.25]]) m.box(side * over, up, -0.015, width, 0.105, 0.13, enamel);
       });
-      sole(m, x, h, z, yaw, 6, side, { tint: 0xffdb9f, glow: 0.52 }, true);
-      m.lamp(x + Math.sin(yaw) * 2, h - 1, z + Math.cos(yaw) * 2, k.hue.lamp, 11, 2);
-      r.halo(x + Math.sin(yaw), h, z + Math.cos(yaw), k.hue.lamp, 5, 0.18);
+      sole(m, x, h, z, yaw, 6, side, { tint: 0x975c42, glow: 0.09 }, true);
+      r.mark(side > 0 ? 'leftSole' : 'rightSole', x, h, z, yaw);
+      const path: P[] = side === 1
+        ? [[-10, 0, 15.8], [-6, 0, 18.1], [1, 0, 19.7], [7, 0, 20], [12, 0, 22.5], [18, 0, 25.8], [21, 0, 26.3]]
+        : [[-10, 0, 17], [-11.4, 0, 24], [-13.5, 0, 31], [-16.8, 0, 41], [-18.7, 0, 51]];
+      const lamps = spline(path, side > 0 ? 16 : 19);
+      // Leave the Chapel wool here, over the broken kerb of the first landing.
+      if (side > 0) lamps.unshift([-19.1, 4, 11.7], [-17.45, 4, 12.2], [-16, 4, 12.88], [-12.3, 0, 15.2]);
+      for (const [u, h, v] of lamps) {
+        const ground = u > -8.5 && u < 0.5 ? 0.12 : h;
+        turned(m, u, ground - 0.02, v, [[0, 0.27], [0.09, 0.21]], 8, deco({ ...trim, tint: 0xc7884e }), { caps: 'top' });
+        r.mark(side > 0 ? 'leftLamp' : 'rightLamp', u, ground + 0.07, v);
+      }
     }
     // Hung from the near channel so the steps cannot cut the toe off. The other is bolted to the wall.
     for (const off of [-0.84, 0.12]) {
@@ -217,6 +242,7 @@ const shapes: Shapes = {
       });
     }
     // In at the door, and along the west wall to where the pedal's free end is.
+    returnLights(m, -19.4, door[1], door[2], W);
     deck(m, -19.4, -3, -17.2, 3, door[1], 1.2, stone, 'w');
     b.corbel(m, -19.38, door[1] - 1.2, 0, 2, 3, stone, { yaw: W });
     steps(m, -18.3, 12.4, -10.6, 2.2, door[1], 0, { run: 0.76, coat: stone });
@@ -250,8 +276,14 @@ const shapes: Shapes = {
     m.lamp(-6, 14, -12, 0xffb890, 16, 3);
     // Two lamps on the path, on what holds it down.
     for (const x of [-13.4, 1.6]) light(m, r, x, 12.4, -24.6, 3.2, { reach: 13, power: 3.4 });
-    r.mark('tether', -12, 0, 0);
-    r.mark('tether', 0, 0, 0);
+    // Stagger the two sheaves on separate beams. Both show over the rim from the low door.
+    for (const [x, z, h] of [[-15, -14, 26.6], [-9, -6, 30.6]]) {
+      r.mark('tether', x, h, z);
+      for (const side of [-1, 1]) m.box(x + side * 0.46, h - 0.39, z, 0.16, 35.2 - h, 0.64, casting, 't');
+      m.bar([x - 0.37, h, z], [x + 0.37, h, z], 0.8, liner, 12);
+      m.bar([x - 0.64, h, z], [x + 0.64, h, z], 0.23, casting, 8);
+      m.lamp(x, h - 1, z + 1.4, 0xffbf72, 7, 2.8);
+    }
     light(m, r, -18.4, door[1], 2.2, 3, { reach: 14, power: 2.2 });
     // Lamps under the edge of the pedal, which is strung with lanterns (`live` has it): one long line from over the door down to what holds it, and red at the end of it.
     if (!after(r) && !r.flag('#left')) for (const [z, h] of [[6, 21.6], [-2, 18.6], [-10, 15.6]]) m.lamp(-15.6, h, z, 0xffc890, 12, 2.6);
@@ -303,6 +335,7 @@ const shapes: Shapes = {
     // A floor in the air, where they sat and waited for their shift. Steps out of the water at the east.
     deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b', { ...slabs, cell: 1 });
     deck(m, 13, -19.4, 25.4, -11, 4, 4, stone, 'enb');
+    returnLights(m, r.doors['tr-7'].at[0], 4, -19.4, 0);
     steps(m, 21, 4, -11, 4, 9.6, 0, { run: 0.55, base: 0 });
     deck(m, 13, -2.2, 25.4, 6, 9.6, 1, stone, 'ew');
     m.box(24, 0, 4, 2, 8.6, 2, stone, 'tb');
@@ -311,6 +344,14 @@ const shapes: Shapes = {
     light(m, r, -20, 0, 8.6, 4, { reach: 13, power: 2 });
     // The vent under the lid: a tower of steps to it, and a wheel.
     for (const [x, z, w, h, d] of [[-8, 4, 6, 2, 5], [-8, -2, 6, 4, 7], [-2, -5, 6, 6, 5], [4, -5, 6, 8, 5]]) c.ledge(m, x, 9.6, z, w, h, d, stone, { top: slabs, under: false });
+    // The feed turns the corner at the foot of the tower. Trace its last
+    // climb in the same enamel along the exposed edge of each tread.
+    const climbing = deco({ ...trim, tint: 0xff8447, glow: 0.71, cell: 99 });
+    for (const [x, h, z, w, d] of [[-8, 11.6, 6.54, 5.9, 0.12], [-8, 13.6, 1.54, 5.9, 0.12], [-2, 15.6, -2.46, 5.9, 0.12], [4, 17.6, -2.46, 5.9, 0.12], [-4.96, 13.6, -0.46, 0.12, 3.92]]) {
+      m.box(x, h - 0.24, z, w, 0.19, d, climbing);
+      m.lamp(x, h + 0.68, z + 0.55, 0xffb06e, 5.6, 2.3);
+    }
+    m.lamp(21, 6.4, -11.7, 0xffb468, 8, 2.8);
     r.mark('vent', 4, 17.6, -5, Math.PI);
     m.lamp(4, 19.6, -4.4, k.hue.lamp, 10, 3.4);
     r.halo(4, 19.2, -5.4, k.hue.lamp, 2.4, 0.3);
@@ -332,9 +373,22 @@ const shapes: Shapes = {
     light(m, r, 23.8, 4, -12, 3, { reach: 12, power: 2 });
     // From the door: the pipe that feeds the wheel, in red, up the wall one comes in by, over the stair like a gate, and on to the lid. It is the whole room in one line.
     const feed: Coat = { ...iron, tint: 0xf0482e, glow: 0.42, solid: false, cell: 99 };
-    tube(m, [[25, 5.6, -19.6], [24.9, 5.7, -17], [24.9, 6, -13.4], [24.8, 7.6, -11], [24.7, 12.4, -9.8], [23.8, 13.6, -9.2], [18, 13.9, -9], [9, 14.1, -8.9], [4.8, 14.6, -8.6], [4, 15.8, -8.1], [4, 17.4, -7.6], [4, 17.8, -6.6]], 0.26, feed, { n: 7 });
-    for (const [x, h, z] of [[4, 16.4, -7.9]]) turned(m, x, h - 0.2, z, [[0, 0.36], [0.4, 0.36]], 9, feed);
-    for (const x of [21.6, 13.2]) m.bar([x, 13.9, -9.1], [x, 21.2, -9.1], 0.07, deco(iron), 5);
+    tube(m, [[25, 5.6, -19.6], [24.9, 5.7, -17], [24.9, 6, -13.4], [24.8, 7.6, -11], [24.7, 12.4, -9.8], [23.8, 13.6, -9.2], [18, 13.9, -9], [9, 14.1, -8.9],
+      // Follow the face of the tower to the low step. A return up the masonry feeds the valve.
+      [7.9, 14.1, -8.5], [7.3, 14.1, -7.45], [7.3, 14.1, -5.2], [7.3, 13.56, -4.55], [7.3, 11.5, -4.55],
+      [7.3, 10.84, -4.08], [7.3, 10.84, -2.56], [6.94, 10.84, -2.2], [-4.28, 10.84, -2.2], [-4.7, 10.84, -1.78],
+      [-4.7, 10.84, 4.44], [-5.3, 10.84, 5.04]], 0.26, feed, { n: 7 });
+    for (const [x, z] of [[7.3, -4.55], [-4.7, 4.1], [0.3, -2.2]]) {
+      const h = x > 7 ? 12.36 : 10.84;
+      const sleeve: P = x > 7 ? [0, 0.28, 0] : z > 0 ? [0, 0, 0.28] : [0.28, 0, 0];
+      m.bar([x - sleeve[0], h - sleeve[1], z - sleeve[2]], [x + sleeve[0], h + sleeve[1], z + sleeve[2]], 0.37, trim, 8);
+    }
+    m.lamp(-3.6, 11.4, 4.4, 0xffb458, 7, 3.4);
+    // Clamped back to the fixed curb. The lid has to lift clear of the pipe.
+    for (const [x, h, z] of [[21.6, 13.71, -9.12], [13.2, 14, -8.95]]) {
+      m.bar([x - 0.24, h, z], [x + 0.24, h, z], 0.35, trim, 8);
+      beam(m, [x, h, z], [x, 21.4, -17.9], 0.14, 0.14, trim);
+    }
     // The day comes down on the stair.
     if (!loose) for (const [h, z, p] of [[14, -4, 3.4], [9.6, -8, 3]]) m.lamp(19.4, h, z, 0x7cf0d0, 13, p);
     light(m, r, 14, 9.6, -1.2, 3.4, { reach: 14, power: 2.6 });
