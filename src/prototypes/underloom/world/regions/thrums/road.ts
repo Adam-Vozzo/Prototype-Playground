@@ -2,6 +2,7 @@
 import type { Shapes } from '../../types';
 import { socket } from '../../kits/joinery';
 import { boards, c, dark, k, marks, net, oak, planks, road, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { approach, EDGE, lychgate, stirrup } from './approach';
 import { cart, festoon, milestone, outside, perched, thicket, verge } from './dress';
 import { coiled, SIGNAL } from './knot';
 import { slip } from './slip';
@@ -97,54 +98,7 @@ function landing(m: Mason, r: ShapeKit) {
   k.light(m, r, 18.8, 0, -12.35, { kind: 'post', yaw: -1, power: 2.7, reach: 9 });
 }
 
-/** A watch room between the two masonry towers, with its round amber window over the door. */
-function gatehouse(m: Mason, r: ShapeKit, z: number) {
-  const wood = trim, tile = { ...pale, tint: 0x50685e }, plaster = c.deco({ tex: 'roving', tint: 0xe1cb9e });
-  // Work facing out over the road. Splayed knees under the projecting floor, a curved roof above.
-  m.at(39.95, 10, z, -Math.PI / 2, () => {
-    m.box(0, 4.88, 0.95, 7.3, 2.6, 1.87, plaster);
-    m.box(0, 4.49, 1.31, 8.3, 0.4, 1.86, wood);
-    m.tri([-3.64, 7.47, 1.87], [3.64, 7.47, 1.87], [0, 10.36, 1.87], plaster);
-    for (const side of [-1, 1]) {
-      for (const x of [1.42, 3.47]) m.box(x * side, 4.84, 1.91, 0.23, 2.92, 0.21, wood);
-      c.beam(m, [1.47 * side, 4.93, 1.98], [3.4 * side, 7.3, 1.98], 0.18, 0.21, wood);
-      c.beam(m, [2.05 * side, 2.25, 0.48], [2.87 * side, 4.62, 2.12], 0.32, 0.36, wood);
-      c.beam(m, [0, 10.3, 1.96], [3.72 * side, 7.34, 1.96], 0.28, 0.32, wood);
-      const slope = [[0, 10.67], [1.55, 8.98], [3.28, 7.83], [4.75, 7.41]];
-      for (let i = 1; i < slope.length; i++) {
-        const [[x, y], [X, Y]] = [slope[i - 1], slope[i]];
-        c.beam(m, [x * side, y, 1.48], [X * side, Y, 1.48], 2.94, 0.37, tile);
-        c.beam(m, [x * side, y - 0.16, 2.98], [X * side, Y - 0.16, 2.98], 0.24, 0.3, wood);
-      }
-    }
-    m.box(0, 7.37, 1.95, 7.55, 0.21, 0.19, wood);
-    m.box(0, 7.52, 1.96, 0.26, 2.94, 0.21, wood);
-    const disc = (radius: number, depth: number, coat: Coat) => m.poly(Array.from({ length: 24 }, (_, i): P =>
-      [radius * Math.cos(i * Math.PI / 12), 6.14 + radius * Math.sin(i * Math.PI / 12), depth]), coat);
-    disc(1.22, 2.06, wood);
-    disc(1.01, 2.1, c.deco({ tex: 'plain', tint: 0xffc983, glow: 0.9 }));
-    for (const s of [-1, 1]) {
-      m.box(0.33 * s, 5.16, 2.17, 0.09, 1.97, 0.1, wood);
-      m.box(0, 6.14 + 0.33 * s, 2.19, 1.95, 0.1, 0.1, wood);
-    }
-  });
-  r.halo(37.65, 16.14, z, 0xffbf68, 5, 0.38, 0.08);
-}
-
 /** The shade is hauled tight at the corners, full in the middle and fraying along its eastern edge. */
-/** Beside the road, not in it: a cleat bolted to the edging of the great beam for a post to stand on, and an iron round the post and back to the edging. `side`: 1 south, -1 north. */
-const EDGE = 4.62 + 0.345;
-function stirrup(m: Mason, x: number, side: number, w: number) {
-  const iron = c.deco({ tex: 'iron', tint: 0x736755 }),
-    z = (out: number) => -4 + side * (EDGE + out);
-  m.box(x, 2.85, z(w * 0.55), w + 0.34, 0.28, w * 1.1 + 0.12, c.deco(trim));
-  c.beam(m, [x, 2.9, z(w * 0.9)], [x, 2.36, z(-0.1)], w * 0.8, 0.2, c.deco(trim));
-  for (const y of [3.36, 3.94]) {
-    m.box(x, y, z(0.02), w + 0.62, 0.12, 0.05, iron);
-    m.box(x, y, z(w / 2 + 0.02), w + 0.07, 0.12, w + 0.09, iron);
-    for (const s of [-1, 1]) m.box(x + s * (w / 2 + 0.2), y + 0.03, z(0.06), 0.06, 0.06, 0.05, { ...iron, tint: 0xa89a80 });
-  }
-}
 function shade(m: Mason, r: ShapeKit) {
   const arch = (u: number, v: number): P => [
     5.6 - v * 8.4 + 0.35 * Math.sin(u * Math.PI) * (1 - v),
@@ -189,8 +143,8 @@ const shapes: Shapes = {
     const gate = r.doors['th-gate'].at,
       inn = r.doors['th-5'].at,
       TOP = 4;
-    r.mist(0, -65, 12, 150, 62, 150, 0x8faa9f, 0.071);
-    r.mist(16, 0, 0, 86, 54, 80, 0xe2cf99, 0.0016);
+    r.mist(0, -65, 12, 150, 62, 150, 0x8ea2b4, 0.071);
+    r.mist(16, 0, 0, 86, 54, 80, 0xc4cfd4, 0.0016);
     landing(m, r);
     // Jambs come forward of the weatherboards. A light left on, to find the way back.
     for (const x of [15.46, 19.14]) m.box(x, 0, -17.39, 0.6, 4.34, 0.56, trim);
@@ -209,12 +163,12 @@ const shapes: Shapes = {
     for (const [x, end, y, h, d, tint] of [
       [-5.6, 0.4, 6.1, 4.3, 4.3, 0x9c997a], [0.2, 4.5, 5.4, 3.8, 4.3, 0xb7b191],
       [4.4, 9.7, 5.5, 4, 3.2, 0xcac4a3], [21.1, 27, 5.3, 3.6, 5, 0xc9c6a1],
-      [26.8, 32, 5.5, 4.4, 4.5, 0xa79579], [32, 39.4, 6.1, 4.7, 5.4, 0xbcc2a5],
+      [26.8, 33.8, 5.5, 4.4, 4.5, 0xa79579],
     ]) awning(m, x, end, y, h, d, tint, x < 10);
     // Nobody gets down between the yard's wall and the net under the road.
     m.clip(-1.9, 0.6, -17.4, 24.4, 24, 0.3, 'wood');
     // An upper valance, gathered where the windows need light.
-    for (const [x, end, h] of [[-5.6, 2.9, 1.75], [3, 8, 2.1], [8.1, 14.2, 3.1], [14.3, 20.3, 2.55], [20.4, 26, 1.8], [26.1, 33, 2], [33.1, 39.5, 3.55]])
+    for (const [x, end, h] of [[-5.6, 2.9, 1.75], [3, 8, 2.1], [8.1, 14.2, 3.1], [14.3, 20.3, 2.55], [20.4, 26, 1.8], [26.1, 34, 2]])
       awning(m, x, end, 9.83, h, 1.35, 0x938d67);
     // Weatherboards lap down over the hill beside the landing. Their braces take the forward pull of the canvas.
     for (const x of [11.38, 21.04]) {
@@ -263,31 +217,7 @@ const shapes: Shapes = {
     // Milestones. They count down, and the last is not at the gate.
     for (const [x, n] of [[-18, '5'], [-9.6, '4'], [-1.2, '3'], [7.2, '2'], [19.75, '1']] as const) milestone(m, x, TOP + 0.5, -7.3 + wob(x), n, 0);
     const tar = trim, brass = c.deco({ tex: 'iron', tint: 0xe5ad50, glow: 0.09 });
-    // Joist ends for a ramp to the gate, on legs that stand on the beam.
-    const a: P = [26, TOP + 0.5, -4],
-      b: P = [37, gate[1], gate[2]],
-      n = 18;
-    for (let i = 0; i < n; i++) {
-      const [x, , z] = c.mixP(a, b, (i + 0.5) / n),
-        y = c.mix(a[1], b[1], (i + 0.93) / n),
-        w = 6.4 + ((i * 7) % 3) * 0.5;
-      m.box(x, y - 0.42, z, 0.72, 0.42, w, { ...oak, tint: c.shade(0xd6b481, 0.88 + ((i * 5) % 4) * 0.07), uv: 1.4, cell: 1 });
-      // A continuation of the pale strip, tacked over the nose of each step.
-      m.box(x, y - 0.29, z, 0.87, 0.314, 3.1, { tex: 'roving', tint: 0xf7db9e, glow: 0.19, solid: false, cell: 0.8 }, 'eb');
-      for (const side of [-1, 1]) m.box(x, y - 0.28, z + side * 1.48, 0.9, 0.33, 0.1, { tex: 'rag', tint: 0xad8052, solid: false, double: true, cell: 99 }, 'eb');
-      m.box(x - 0.36, y - 0.12, z, 0.08, 0.115, w - 0.02, tar);
-      for (const side of [-1, 1]) m.box(x, y - 0.43, z + side * (w / 2 - 0.33), 0.74, 0.44, 0.24, tar);
-    }
-    c.ramp(m, [a[0] - 0.2, a[1] - 0.3, a[2] - 2], [b[0], b[1] - 0.42, b[2] - 2], 0.4, 0.5, dark);
-    c.ramp(m, [a[0] - 0.2, a[1] - 0.3, a[2] + 2], [b[0], b[1] - 0.42, b[2] + 2], 0.4, 0.5, dark);
-    m.box(38.4, gate[1] - 0.6, gate[2], 3.2, 0.6, 7, { ...oak, tint: 0xbfa779, cell: 2 });
-    m.box(38.47, gate[1], gate[2], 2.86, 0.025, 3.1, { tex: 'roving', tint: 0xf7db9e, glow: 0.19, solid: false, cell: 0.8 });
-    for (const side of [-1, 1]) m.box(38.47, gate[1] + 0.021, gate[2] + side * 1.48, 2.8, 0.025, 0.1, { tex: 'rag', tint: 0xad8052, solid: false, double: true }, 'b');
-    for (const x of [30, 34, 37.6]) for (const z of [-2.2, 0.4]) m.box(x, TOP, z - (x < 32 ? 1.2 : 0), 0.5, c.mix(a[1], b[1], Math.min(1, (x - 26) / 11)) - TOP - 0.35, 0.5, dark, 'b');
-    for (const s of [-1, 1]) c.railing(m, [0, 0.35, 0.7, 1].map((t): P => [c.mix(27, 37.6, t), c.mix(5.1, b[1], t), c.mix(-3.9, b[2], t) + s * 3.1]).concat([[39.3, b[1], b[2] + s * 3.3]]), { tint: 0x8c8c70, gap: 2.6 });
-    // The shutter runs in a pair of deep jambs on the end beam of the town.
-    m.box(39.7, gate[1] - 1.1, 0, 0.58, 1.09, 9.6, tar);
-    for (const z of [-3.6, 0.2]) c.beam(m, [39.5, 9.23, z], [35, 4, z], 0.69, 0.8, tar);
+    // The shutter runs in a pair of deep jambs.
     for (const side of [-1, 1]) {
       const z = gate[2] + side * 1.94;
       m.box(39.6, gate[1], z, 0.78, 4.35, 0.72, tar);
@@ -296,7 +226,7 @@ const shapes: Shapes = {
     }
     m.box(39.48, gate[1] + 3.94, gate[2], 0.9, 0.68, 5.6, { ...oak, solid: false });
     m.box(39.46, gate[1] + 4.61, gate[2], 1.06, 0.21, 6.2, tar);
-    gatehouse(m, r, gate[2]);
+    approach(m, r);
     // The toll-keeper's box: shut, swept, with its brass done.
     const hut: Coat = { ...boards, tint: 0xa79f80, cell: 2 };
     m.at(23.4, TOP + 0.5, -7, 0, () => {
@@ -333,7 +263,6 @@ const shapes: Shapes = {
       }
       m.bar([-2.06, 3.54, -0.225], [2.06, 3.54, -0.225], 0.16, tar, 8);
     });
-    k.light(m, r, 21, TOP + 0.5, -5.4, { kind: 'post', yaw: 0.8 });
     // Half a bobbin, out of the wind.
     m.at(17.4, TOP + 0.5, -1.7, 0, () => {
       const N = 9,
@@ -408,19 +337,14 @@ const shapes: Shapes = {
     // the sides, and thinnest to the west, where one looks out.
     const kinds = 'sshscsshcw';
     thicket(m, [
-      { a: [-22, 34, 1], b: [39.6, 25, 4.1], sag: 4, long: (t) => 4 + t * 11, r: 0.34, each: 3.4, kinds, trees: [[0.14, 9, 3.4], [0.33, 7, 3], [0.5, 10, 3.8], [0.68, 7, 3.2], [0.85, 9, 3.6]] },
+      { a: [-22, 34, 1], b: [39.6, 25, 4.1], sag: 4, long: (t) => 4 + t * 11, r: 0.34, each: 3.4, kinds, trees: [[0.14, 9, 3.4], [0.33, 7, 3], [0.5, 10, 3.8], [0.68, 7, 3.2]] },
       { a: [-22, 37, 1], b: [39.6, 29, 4.1], sag: 3, long: (t) => 5 + t * 9, r: 0.3, each: 4, gaps: 0.3, kinds, trees: [[0.24, 17, 4.6], [0.44, 13, 4], [0.6, 20, 4.4], [0.77, 14, 4]] },
-      { a: [-22, 31, -10], b: [39.6, 26, -3.5], sag: 4, long: (t) => 5 + t * 8, r: 0.34, each: 3.4, kinds, trees: [[0.24, 6, 3], [0.47, 9, 3], [0.72, 6, 3], [0.9, 8, 3]] },
+      { a: [-22, 31, -10], b: [39.6, 26, -3.5], sag: 4, long: (t) => 5 + t * 8, r: 0.34, each: 3.4, kinds, trees: [[0.24, 6, 3], [0.47, 9, 3], [0.72, 6, 3]] },
     ]);
-    // The trees grow down from a pair of spars lashed to the gate towers.
-    for (const z of [-3.5, 4.1]) {
-      m.bar([39.61, 14.35, z], [39.61, 29.65, z], 0.34, tar, 8, 0.22);
-      for (const y of [20.1, 24.9, 26.1, 29]) c.turned(m, 39.61, y, z, [[0, 0.41], [0.28, 0.41]], 9, c.deco({ tex: 'twist', tint: 0xc6ac7d }));
-    }
-    // A short second lift from the gate to the uprights, with loose cords trailing downwards.
-    for (const z of [-3.5, 4.1]) {
-      c.beam(m, [39.5, 14.8, z], [39.25, 18.2, z * 0.58], 0.32, 0.46, trim);
-      k.cord(m, [39.6, 23, z], [37.15, 17.45, z], { r: 0.1 });
+    // The cables end in rings on the gate's two towers.
+    for (const [y, z] of [[25, 4.1], [29, 4.1], [26, -3.5]]) {
+      m.box(40, y - 0.55, z, 0.24, 1.1, 1.1, c.deco({ tex: 'iron', tint: 0x6a5c50 }));
+      c.tube(m, c.ring(39.75, y - 0.1, z, 0.34, { up: true, n: 10 }), 0.09, c.deco({ tex: 'iron', tint: 0x6a5c50 }), { n: 5, caps: false });
     }
     // The riggers' street goes up the Post, not along anything: five doors, one above another, and a sixth round the north side.
     for (const [x, y, z, yaw, o] of [
@@ -456,7 +380,7 @@ const shapes: Shapes = {
     // A line of lamps along the south side, all the way to the gate. By the sunshade it is tied to one of the trees that hold that up.
     const post = (x: number, y: number, z: number, h: number) => (m.box(x, 3.05, z, 0.34, y + h - 3.05, 0.34, dark, 'b'), stirrup(m, x, 1, 0.34), [x, y + h - 0.1, z] as P),
       at = -4 + EDGE + 0.18,
-      poles = [post(-17.6, TOP + 0.5, at, 4.6), [-2.95, TOP + 4.8, 1.06] as P, post(9, TOP + 0.5, at, 4.6), post(25.4, TOP + 0.5, at, 4.8), [39.36, 14.39, gate[2] + 2.6] as P];
+      poles = [post(-17.6, TOP + 0.5, at, 4.6), [-2.95, TOP + 4.8, 1.06] as P, post(9, TOP + 0.5, at, 4.6), lychgate(m, r, 21.3)];
     for (let i = 1; i < poles.length; i++) festoon(m, r, poles[i - 1], poles[i], 1.3);
     // Half a load, left where the news reached it. Nobody remembers which news.
     cart(m, 2.8, TOP + 0.5, -1.7, 0.24);
