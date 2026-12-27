@@ -8,7 +8,9 @@ import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import { SUN } from '../../../look/sun';
+import { china } from '../../../sim/goods/china';
 import type { Lives, Room } from '../../types';
+import { things } from './larder';
 import { MOON } from './moon';
 import { beam, breath, climber, cup, drips, diver, leader, local, rested, rising, sleeper, snuffer, swarm } from './things';
 import { shuttleStop } from '../selvage/stop';
@@ -192,6 +194,9 @@ const rooms: Lives = {
     r.read('mo-guests', r.p(-1.5, 2.6, -14), { title: 'The Guests', sort: 'WOVEN, THEN EATEN', text: 'Everybody is here, in their best. The grubs liked the people and left the room. You may go through.' }, 2.6);
     r.read('mo-table', top.clone().setY(top.y + 1.2), { title: 'Top Table', sort: 'LAID FOR FOUR', text: 'Four places, and two chairs drawn up at one of them.' }, 1.8);
     r.read('mo-chair', r.p(5.4, 0.9, -26), { title: 'A Chair by the Door', sort: 'BLACK OAK', text: 'It faces the way you came in. The seat is worn, and the others aren’t.' }, 1);
+    // The Larder's front door, seen from inside.
+    const lid = local(r, r.mark('plate').at);
+    china(r, { id: 'plate', form: 'lid', at: lid, wide: 3.7, high: 3.25, title: 'Somebody’s Best Plate', text: 'Laid over the hole so that nobody should fall down it. It is cracked right across, and a lamp shows through from underneath, so there is a down to fall. The mends are older than the crack.' });
     await life(r);
   },
   async gully(r) {
@@ -228,9 +233,7 @@ const rooms: Lives = {
     beam(r, from, q.clone().sub(from), from.distanceTo(q) * 1.3, 10.5, 0xdcecff, 0.4);
     await life(r);
   },
-  larder(r) {
-    lay(r);
-  },
+  larder: things,
   async farthing(r) {
     const g = r.game,
       at = r.mark('cup'),

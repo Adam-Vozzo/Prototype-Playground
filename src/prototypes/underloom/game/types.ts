@@ -170,6 +170,10 @@ export interface Entity {
   /** What it is after, and how much harm it means, 0..1. The camera leans toward anything that is after the hero. */
   target?: Entity | null;
   menace?: number;
+  /** Only this head of the Crook does anything to it: whoever owns it fits it for the one blow (player/combat.ts). */
+  wants?: string;
+  /** Lies there to be walked and fought on: only a plunge finds it. */
+  underfoot?: boolean;
   /** Red stitching that can be pulled out of it. */
   seam?: Seam | null;
 }

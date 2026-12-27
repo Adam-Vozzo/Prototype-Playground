@@ -96,21 +96,34 @@ function galleries(m: Mason, r: ShapeKit) {
     coat = { coat: { ...wool(0xc89aa8), cell: 2.4 }, under: { ...wool(0x7c5470), cell: 5 } };
   fell(m, [[-15.4, 14, 20], [-15.4, 14, -21]], 4, coat);
   thread(m, -13.2, 0.3, 14.7, 6, Math.PI / 2, 0xe07898);
-  // Glazed in front and roofed over: the only way in is the hole in its floor, from underneath, going up.
+  // Glazed in front and roofed over: the way in is the casement that stands open at the top, off the end of the folds, and that is no way out.
+  // The way out is the hole in its floor, and a dish lies over that (index.ts). Broken, it is a way in as well, for whoever turns on the bias.
   m.box(-7.4, 21, -25.2, 6, 1, 4.4, wool(0x9c6c84));
   m.box(-15.4, 21, -25.2, 4, 1, 4.4, wool(0x9c6c84));
-  // (The hole is at the front: whoever falls past the panes and turns on the bias comes up through it.)
-  m.box(-11.9, 21, -26.6, 3, 1, 1.6, wool(0x9c6c84));
+  m.box(-11.9, 21, -26.7, 3, 1, 1.4, wool(0x9c6c84));
+  m.box(-11.9, 21, -23.25, 3, 1, 0.5, wool(0x9c6c84));
   // Its edge is hemmed, and a lamp stands under it, on what one lands on: that is the way out, and it goes down.
-  tube(m, [[-13.3, 22.02, -22.98], [-13.3, 22.02, -25.7], [-10.5, 22.02, -25.7], [-10.5, 22.02, -22.98]], () => 0.17, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6 });
-  stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.5], [-11.9, 22, -25.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
-  m.lamp(-11.9, 19.6, -24.4, 0xffc090, 9, 2);
+  tube(m, [[-13.4, 21.97, -23.5], [-13.4, 21.97, -26], [-10.4, 21.97, -26], [-10.4, 21.97, -23.5], [-13.4, 21.97, -23.5]], () => 0.12, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6 });
+  stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
+  m.lamp(-11.9, 19.6, -24.75, 0xffc090, 9, 2);
+  r.mark('plate', -11.9, 22, -24.75);
   k.lanternPost(m, r, -14.6, 21, -23.5, { kind: 'hang', drop: 1.7, reach: 12, power: 3 });
   k.lanternPost(m, r, -13.4, 0, -25.4, { kind: 'post', h: 3, reach: 14, power: 3.2 });
   m.lathe(-11.9, 0.01, -24.4, [[0, 1.75], [0.05, 1.8], [0.11, 1.7], [0.13, 0.02]], 16, deco({ tex: WOOL, tint: 0xffd0c0, uv: 2, glow: 0.55 }));
   for (const e of [-1, 1]) stitching(m, () => 0.15, [[-12.9, 0, -24.4 - e], [-10.9, 0, -24.4 + e]], { side: 0, tint: ROSE, every: 1.2, wide: 0.5, glow: 0.5, hole: 0x2c1a34 });
   m.box(-10.9, 31.2, -25.2, 13, 0.7, 4.4, wool(0x6c4668));
-  m.quad([-17.4, 22, -22.96], [-4.4, 22, -22.96], [-4.4, 31.2, -22.96], [-17.4, 31.2, -22.96], pane);
+  const [W, E, SILL] = [-13.7, -9.9, 27.2],
+    lead = deco({ tex: 'iron', tint: 0xb89878, glow: 0.1 });
+  m.quad([-17.4, 22, -22.96], [W, 22, -22.96], [W, 31.2, -22.96], [-17.4, 31.2, -22.96], pane);
+  m.quad([E, 22, -22.96], [-4.4, 22, -22.96], [-4.4, 31.2, -22.96], [E, 31.2, -22.96], pane);
+  m.quad([W, 22, -22.96], [E, 22, -22.96], [E, SILL, -22.96], [W, SILL, -22.96], pane);
+  // Its frame, and the casement itself, folded back against the rest on its hinges.
+  for (const [a, b] of [[[W, SILL, -22.96], [E, SILL, -22.96]], [[W, SILL, -22.96], [W, 31.2, -22.96]], [[E, SILL, -22.96], [E, 31.2, -22.96]]] as [P, P][]) m.bar(a, b, 0.11, { ...lead, solid: 'glass', glow: 0.25 }, 6);
+  m.at(E, 0, -22.8, -0.42, () => {
+    m.quad([0.1, SILL + 0.12, 0], [3.5, SILL + 0.12, 0], [3.5, 31, 0], [0.1, 31, 0], { ...pane, solid: false, glow: 0.45 });
+    for (const [a, b] of [[[0, SILL, 0], [3.6, SILL, 0]], [[3.6, SILL, 0], [3.6, 31.1, 0]], [[0, 31.1, 0], [3.6, 31.1, 0]]] as [P, P][]) m.bar(a, b, 0.08, lead, 6);
+  });
+  m.lamp(-11.8, 29.4, -24.6, 0xffc890, 8, 1.6);
   m.quad([-4.36, 22, -22.96], [-4.36, 22, -27.4], [-4.36, 31.2, -27.4], [-4.36, 31.2, -22.96], pane);
   // It hangs over in swags along the front, and that is what one sees of it from the floor.
   for (let i = 0; i < 6; i++) {

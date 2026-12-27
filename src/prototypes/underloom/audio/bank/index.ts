@@ -34,6 +34,7 @@
  * What a blow sounds like when it lands is `blow.<stuff>.<how>` (blows.ts), for all of them already.
  */
 import { blows } from './blows.ts';
+import { chinaBank } from './china.ts';
 import { fauna1 } from './fauna1.ts';
 import { fauna2 } from './fauna2.ts';
 import { fauna3 } from './fauna3.ts';
@@ -47,7 +48,7 @@ import { peopleBank, uiBank } from './people.ts';
 import { worldBank } from './world.ts';
 import type { Shelf } from './kit.ts';
 
-export const bank: Shelf = { ...heroBank, ...fauna1, ...fauna2, ...fauna3, ...foes, ...foes2, ...foes3, ...blows, ...hourBank, ...worldBank, ...lifeBank, ...peopleBank, ...uiBank };
+export const bank: Shelf = { ...heroBank, ...fauna1, ...fauna2, ...fauna3, ...foes, ...foes2, ...foes3, ...blows, ...chinaBank, ...hourBank, ...worldBank, ...lifeBank, ...peopleBank, ...uiBank };
 /** What the prototype called some of them. */
 for (const [was, now] of Object.entries({
   'nib-squeak': 'nib.idle', 'nib-alarm': 'nib.alert', 'jaw-hiss': 'shuttlejaw.alert', 'jaw-open': 'shuttlejaw.tell', 'jaw-bite': 'shuttlejaw.bite', 'jaw-roar': 'shuttlejaw.roar',
