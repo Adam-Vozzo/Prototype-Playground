@@ -994,6 +994,14 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
   yield* crown(b, of);
   b.room = 0;
   ropeway(b);
+  // A wood along the east bank's edge, thick at one end and thinning out: seen from the Wheel Field that edge is a level line right across the picture.
+  for (const [z0, z1, n, h] of [[96, 142, 26, 25], [64, 92, 9, 17], [8, 46, 11, 20]])
+    for (let i = 0; i < n; i++) {
+      const t = (i + b.rand()) / n,
+        x = 352 + b.rand() * 15,
+        z = z0 + (z1 - z0) * t;
+      tree(b, x, ground(x, z), z, h * (0.5 + 0.5 * Math.sin(Math.PI * (0.12 + 0.76 * t))) * b.pick(0.6, 1.12), 6, 4);
+    }
   // The rag of the last row.
   b.room = 0;
 }
