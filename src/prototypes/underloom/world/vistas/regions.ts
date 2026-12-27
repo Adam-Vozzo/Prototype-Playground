@@ -553,6 +553,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     plain(b, R, x, 'b', bottom);
     if (region === 'thrums') {
       if (mine.tex === 'plank' || brickShaft) staves(b, R, x, x.id === 'thrums.ropewalk' ? { tex: 'twist', tint: 0xb09a72, uv: 1.4 } : strap, x.id === 'thrums.ropewalk' ? 6 : 9);
+      // It hangs under the town like a second one, twenty storeys of people who go down to work.
+      if (x.id === 'thrums.ropewalk') windows(b, R, x, { w: 1.1, h: 1.8, every: 5.6, storey: 6, from: 3, lit: 0.42, dark: 0x4c5450, beside: true });
       if (brickShaft) windows(b, R, x, { w: 1.4, h: 2.2, every: 14, storey: 14, lit: 0.6 });
     } else if (region === 'creel') {
       rack(b, R, x);
@@ -608,7 +610,9 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       lid(b, R, x, top, wall, 0.32);
     } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
       staves(b, R, x, strap, 11);
-      windows(b, R, x, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4 });
+      windows(b, R, x, x.id === 'selvage.cellar' ? { w: 1.2, h: 1.7, every: 3.4, storey: 3.6, lit: 0.6, beside: true } : { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4 });
+      // The Cellar's back is what stands behind the town for whoever comes up the Toll Road.
+      if (x.id === 'selvage.cellar') framed(b, R, x, { tex: 'plank', tint: 0x5e4a3a }, 0.45);
       if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, 0.36);
     }
     if (++n % 3 === 0) yield;
@@ -713,7 +717,7 @@ function* hanging(b: Brush, R: Rooms) {
       sway = b.pick(-1.4, 1.4),
       knot = low * b.pick(0.55, 0.8);
     b.tube([x + sway * 0.5, y - knot, z], [x, y, z], r, r, 3, m);
-    b.tube([x + sway, y - low, z + sway], [x + sway * 0.5, y - knot, z], r * 3.4, r * 0.8, 4, { tex: 'thrum', tint });
+    b.tube([x + sway * 0.6, y - low, z + sway * 0.3], [x + sway * 0.5, y - knot, z], r * 1.9, r, 6, { tex: 'thrum', tint });
   };
   for (const m of members) {
     if (!['joist', 'beam'].includes(m.sort) || m.min[1] > 0 || m.id === 'breast') continue;
@@ -785,6 +789,8 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
         piece = ([p, q, k, l]: Rect) => (a ? b.box(lo[0], k, p, hi[0], l, q, m, side) : b.box(p, k, lo[2], q, l, hi[2], m, side)),
         whole: Rect = [lo[a], hi[a], lo[1], hi[1]],
         doors = side === 't' || side === 'b' ? [] : R.doors(box, side).filter(([p, q, k, l]) => p < whole[1] && q > whole[0] && k < whole[3] && l > whole[2]);
+      // Under the town is a boat, pointed at both ends (./town.ts), not the corners of the box its room is kept in.
+      if (id === 'selvage.town' && side === 'b') continue;
       b.room = of(id + '+');
       if (!doors.length) {
         b.box(...lo, ...hi, m, side);
