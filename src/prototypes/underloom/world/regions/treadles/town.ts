@@ -41,6 +41,7 @@ export function festoon(m: Mason, r: Kit, a: P, b: P, n: number, o: { sag?: numb
   for (let i = 0; i < n; i++) {
     const [x, y, z] = at((i + 0.5) / n),
       lit = (i * 7 + Math.round(a[2])) % 3 !== 0;
+    m.bar([x, y + 0.04, z], [x, y - 0.15, z], 0.052, cord, 4);
     turned(m, x, y - 0.62, z, [[0, 0.1], [0.08, 0.2], [0.38, 0.22], [0.5, 0.06]], 6, { tint: lit ? k.hue.lamp : 0x3a504a, glow: lit ? 1 : 0.06, solid: false });
     if (!lit) continue;
     r.halo(x, y - 0.4, z, k.hue.lamp, 1.5, 0.4, 0.05);
