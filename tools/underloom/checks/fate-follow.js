@@ -8,7 +8,6 @@
  * --query  until=dowager  stops when that goal is done;  from=dye.vent knows=running+tacking done=dowager+caught  begins somewhere else, later on
  *
  * The opening is taken as over: before the town there is no thread. Fights and riddles, where it stops at the threshold, are taken as won.
- * In Node a talk never ends (its page is a pretended one), so what somebody hands over in a talk is given by hand there; under shot.mjs it is not.
  *
  *   followed   along the thread, by walking, jumping, climbing, riding: what anybody does who sees where it goes
  *   by a knack somewhere along it one has to know how: a ring, a lever, a wall. The way written down for the room was taken there, along the same road
@@ -158,7 +157,7 @@ for (let n = 0; n < 220; n++) {
       }
       if (!done(goal)) {
         how += `; there, but ${goal.done} was given by hand`;
-        for (const t of goal.done.split('+')) t[0] === '#' ? g.done(t) : p.stitches.add(t);
+        for (const t of goal.done.split('+')) t[0] === '#' ? g.done(t) : (p.stitches.add(t), g.save.stitches.push(t));
       }
       d.failed.length = 0;
     }
