@@ -76,7 +76,8 @@ function hammer(m: Mason, s: number, long: number, gone: boolean) {
   m.box(-0.52 * s, y - 0.12 * s, 0, 0.012, 0.24 * s, thick * 2, wood, 'e');
   // Worn by three strings, all in the same place.
   for (const z of [-0.5, 0, 0.5]) for (const j of [4, 5, 6]) m.quad(round(j, 1.012, (z + 0.13) * thick), round(j + 1, 1.012, (z + 0.13) * thick), round(j + 1, 1.012, (z - 0.13) * thick), round(j, 1.012, (z - 0.13) * thick), { ...pale, tint: 0x6a5240, glow: 0.1 });
-  m.clip(0.22 * s, y - 0.4 * s, 0, 1.46 * s, 0.8 * s, thick * 2, 'wood');
+  // What one stands on, to the shape of what is drawn: the low tail, the step up to the shoulders, and the round nose.
+  for (const [from, to, half] of [[-0.52, 0.07, 0.17], [0.07, 0.72, 0.4], [0.72, 0.93, 0.25]]) m.clip(((from + to) / 2) * s, y - half * s, 0, (to - from) * s, 2 * half * s, thick * 2, 'wood');
 }
 
 const press: Shapes['press'] = (m, r) => {

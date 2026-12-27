@@ -24,6 +24,7 @@ export function greatWheel(k: Kit, behind = false): { rims(): void; frame(): voi
     rim: [number, number, number, number][] = [[R, 1.3, 0.75, 1.55], [R - 1.75, 1.05, -1.35, -0.8]],
     at = round,
     red = [0xb42c1a, 0x9c2114, 0xc23a22, 0xa62818, 0x842014],
+    near = [0x8e1e14, 0x7a170f, 0x9a2818, 0x821c12, 0x661610],
     plank = (tint: number, glow = 0): Coat => ({ tex: 'plank', tint, solid: false, cell: 9, uv: 3, glow }),
     /** A band of boards round it, from q0 out to q1 and from z0 to z1: red to look at, tarred where the thread runs. */
     band = (q0: number, q1: number, z0: number, z1: number, tint: (i: number) => number, back = false) => {
@@ -40,7 +41,8 @@ export function greatWheel(k: Kit, behind = false): { rims(): void; frame(): voi
   const rims = () => {
     rim.forEach(([q, w, z0, z1], j) => {
       // Painted when it was built, and again where it was mended, so no two boards are of an age. Along both edges it is worn to the wood.
-      band(q - w, q, z0, z1, (i) => red[(i * 7 + j * 2) % 5], behind);
+      // The nearer one is the darker: of two reds as deep as each other one doesn't see which is in front.
+      band(q - w, q, z0, z1, (i) => (j ? red : near)[(i * 7 + j * 2) % 5], behind);
       for (let i = 0; i < n; i++)
         for (const [e, o] of [[q, -0.09], [q - w, 0.07]]) {
           if ((i * 5 + j) % 7 === 0) continue;

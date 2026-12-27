@@ -1,7 +1,7 @@
 /** The Thread of Fate followed over the plan: goal after goal, and room by room what has to be walked for it, with what one has by then. */
 import { Atlas } from '../../../src/prototypes/underloom/world/atlas.ts';
 import { regions } from '../../../src/prototypes/underloom/world/plan/index.ts';
-import { courses } from '../../../src/prototypes/underloom/fate/choose.ts';
+import { courses, passable } from '../../../src/prototypes/underloom/fate/choose.ts';
 import { readNeed } from '../../../src/prototypes/underloom/world/need.ts';
 
 export const atlas = new Atlas(regions);
@@ -35,9 +35,41 @@ export function stages(faults = []) {
     const end = Object.values(goal.at)[0];
     if (doors.length) leg(end, { [Object.keys(goal.at)[0]]: true });
     out.push({ goal, doors, secs, legs, others: all.slice(1) });
-    // On from the thing itself; the way back is walked from the door one came by, which the nav joins.
+    // On from the thing itself. A fight or a scene has no one place: from the door one came by.
+    if (!('spot' in goal.at)) at = end;
     for (const t of readNeed(goal.done)[0]) has.add(t);
   }
   if (!has.has('#end')) faults.push(`it stops in ${room} with ${[...has].join(' ')}`);
+  return out;
+}
+
+/**
+ * The same for whoever has strayed: at each stage, from every room they can have got to, the way to the door it names. One way to a door is enough,
+ * from the door most likely come by; the thread joins it from anywhere. Without those that lie on the road itself.
+ */
+export function sides() {
+  const known = new Set(stages().flatMap((s) => s.legs.map((l) => l.room + l.to))),
+    out = [];
+  for (const { goal, legs } of stages()) {
+    if (!legs.length) continue;
+    const { has, events } = legs[0],
+      own = new Set([...has, ...events]),
+      s = { has: (t) => own.has(t), open: () => false },
+      seen = new Map([[FIRST.room, null]]);
+    for (const [r] of seen)
+      for (const d of atlas.rooms.get(r).doors) {
+        const to = atlas.across(d, r);
+        if (passable(atlas, s, d, r) && atlas.rooms.has(to) && !seen.has(to)) seen.set(to, d.id);
+      }
+    for (const [room, by] of seen) {
+      const c = courses(atlas, { ...s, room }, goal.id)[0];
+      if (!c?.doors.length || known.has(room + c.doors[0])) continue;
+      const others = atlas.rooms.get(room).doors.filter((d) => d.id !== c.doors[0] && passable(atlas, s, d, atlas.across(d, room))),
+        from = by && by !== c.doors[0] ? by : others[0]?.id;
+      known.add(room + c.doors[0]);
+      // The only door there is: in by it, and out again. Whoever stands anywhere in the room finds that by the map.
+      if (from) out.push({ room, from, to: c.doors[0], has, events });
+    }
+  }
   return out;
 }

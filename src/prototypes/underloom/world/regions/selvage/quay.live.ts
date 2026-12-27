@@ -58,22 +58,22 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
   for (let i = 0; i < LAMPS; i++) lights.add(r.p(0, 0, 0), 0xffb45e, 5.2, 0.9, 0.05);
   lights.show(m.group);
   const spot = lights.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute;
-  // Distance turns a thing the colour of the air here, and the air is a pale violet: red came out pink. So this has an air of its own, of the same depth, with less light in it.
+  // Distance turns a thing the colour of the air here, and the air is a pale violet: red came out pink. So this has an air of its own, of the same depth, with less light in it: half way there, or it stood before the haze and not in it.
   // But only for whoever stands in the town: out on the Toll Road all round it is pale with distance, and there it was black scraps in the sky. It is
   // asked as it is drawn, since nothing here moves while nobody is in the town. The shadow on the wall is only seen from the town, too.
-  const lend = (part: ReturnType<typeof put>, tone: T.Vector3, keeps: number) => {
+  const lend = (part: ReturnType<typeof put>, tone: T.Vector3, near: number, keeps: number) => {
     const own = { value: new T.Vector4() };
     for (const x of part.skin.materials) x.uniforms.uHaze = own;
     part.node.traverse((o) => {
       o.onBeforeRender = () => {
         const { x, y, z, w } = air.uHaze.value,
-          keep = r.game.world?.here?.id === r.id ? 1 : keeps;
+          keep = r.game.world?.here?.id === r.id ? near : keeps;
         own.value.set(x + (tone.x - x) * keep, y + (tone.y - y) * keep, z + (tone.z - z) * keep, w);
       };
     });
   };
-  lend(rims, new T.Vector3(0.2, 0.022, 0.026), 0.3);
-  lend(frame, new T.Vector3(0.12, 0.075, 0.1), 0.08);
+  lend(rims, new T.Vector3(0.2, 0.022, 0.026), 0.8, 0.3);
+  lend(frame, new T.Vector3(0.12, 0.075, 0.1), 0.75, 0.08);
   return {
     turn(a) {
       for (const p of [rims, frame, shadow]) p.node.rotation.z = a;

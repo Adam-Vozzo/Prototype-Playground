@@ -419,8 +419,13 @@ const index: Shapes['index'] = (m, r) => {
     const a = i * tau / 20;
     m.at(...at(a, 4.39), a, () => {
       m.box(0, 0.64, 0, 0.12, 10.92, 0.12, { ...binding, solid: false }, 'nbt');
+      // How high the stair is where it goes past this stack of drawers.
+      const stair = 0.26 + ((((a + 0.45) % tau) + tau) % tau) / tau * 11.94;
       for (const j of [0, 1, 2]) {
-        const y = 0.92 + (j * 7 + (i * 3 + 2 * j) % 6) * 0.51, depth = 0.32 + 0.11 * ((i + j) % 4);
+        const y = 0.92 + (j * 7 + (i * 3 + 2 * j) % 6) * 0.51;
+        // Where somebody has to get past, it is pushed to.
+        const inTheWay = [stair - 11.94, stair, stair + 11.94].some((s) => y + 0.42 > s - 0.6 && y - 0.04 < s + 1.7),
+          depth = inTheWay ? 0.12 : 0.32 + 0.11 * ((i + j) % 4);
         m.at(0.36 + 0.66 * (j % 2), y, -0.04, PI / 20, () => {
           m.box(0, 0, depth / 2, 0.61, 0.36, depth, { ...binding, solid: false, cell: 99 }, 'n', { ...paper, glow: 0.32, solid: false });
           m.box(0, -0.04, depth, 0.66, 0.46, 0.078, { ...oak, glow: 0.22, solid: false });

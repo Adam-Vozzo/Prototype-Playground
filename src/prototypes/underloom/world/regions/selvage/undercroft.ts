@@ -138,7 +138,7 @@ export const undercroft: Shape = (m, r) => {
     m.bar([0.4, -0.5, 1.4], [0.4, -0.5, 1.75], 0.05, deco(iron), 5);
   });
   // Its line. It comes in from the town over the hatch, lies on the rail one is looking at, and turns with it to the drum. From there it goes the way one walks: through a gallows over the head of the stair, down on the
-  // rail to the half-way floor, down on the next, through a second gallows, down to the hatch cover, along the planks' hand-rope, up to the wheel under the
+  // rail to the half-way floor, over whoever comes off that stair to the rail across from them, round with the rail where the floor ends, down on the next stair, down to the hatch cover, along the planks' hand-rope, up to the wheel under the
   // shears, and to the door the bucket hangs behind.
   const foot: P = [reel.x, 4.7, reel.z],
     over: P = [-22.7, 4.75, -1],
@@ -147,17 +147,19 @@ export const undercroft: Shape = (m, r) => {
       for (let i = 1; i < pts.length; i++) tube(m, [pts[i - 1], pts[i]], 0.085, line, { n: 5 });
     },
     pale = 0xe8ece0,
-    gallows = (a: P, b: P, h: number, lampAt: P) => {
+    gallows = (a: P, b: P, h: number, lampAt: P | null) => {
       for (const [x, y, z] of [a, b]) m.box(x, y - 0.3, z, 0.24, h + 0.5, 0.24, { ...timber, tint: pale }, 'b');
       beam(m, [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.22, 0.26, { ...timber, tint: pale, solid: false });
-      lamp(m, r, ...lampAt, { drop: 0.5, reach: 10, power: 1.9 });
+      if (lampAt) lamp(m, r, ...lampAt, { drop: 0.5, reach: 10, power: 1.9 });
     };
   gallows([-21.98, 22, 7], [-19.2, 22, 7], 2.7, [-20.6, 24.6, 7]);
   wheel(m, -19.35, 24.2, 7.02, 0.34, Math.PI / 2);
   laid([-23.5, 25, 1.5], [-19.95, 23.3, 1.66], [-19.05, 22.86, 1.82], [-19.05, 22.84, 6.72], [-19.2, 24.62, 6.72], [-21.98, 24.6, 6.72], [drum[0] - 0.1, drum[1] + 0.5, drum[2] - 0.5]);
   m.box(-19.95, 22, 1.66, 0.16, 1.36, 0.16, { ...timber, solid: false }, 'b');
-  laid([drum[0], drum[1] + 0.5, drum[2] + 0.5], [-21.98, 24.5, 6.86], [-19.35, 24.55, 6.86], [-19.35, 23.25, 7.1], [-19.35, 15.2, 18.05], [-16.8, 15.12, 18.1], [-14.25, 15.22, 18.15], [-3.2, 7.22, 18.15], [-3.14, 8.55, 16.75], [-3.14, 8.55, 14.2], [-3.2, 7.22, 14.15], [-11.4, 1.18, 14.15], [-11.45, 0.98, 13.9]);
+  laid([drum[0], drum[1] + 0.5, drum[2] + 0.5], [-21.98, 24.5, 6.86], [-19.35, 24.55, 6.86], [-19.35, 23.25, 7.1], [-19.35, 15.2, 18.05], [-16.8, 15.12, 18.1], [-14.25, 15.22, 18.15], [-3.2, 7.22, 18.15], [-3.14, 8.62, 18.06], [0.74, 8.62, 18.06], [0.78, 7.1, 17.9], [0.78, 7.1, 14.36], [-3.2, 7.1, 14.28], [-11.4, 1.18, 14.15], [-11.45, 0.98, 13.9]);
   laid(...sag([-11.45, 0.98, 13.9], [-11.45, 0.98, reel.z + reel.out - 0.3], 0.1, 4), [foot[0] + 0.3, foot[1] + 0.55, foot[2] + 0.3]);
+  // Two at the half-way floor: the line goes over the one, and the lamp in the other is over the head of the stair down.
+  gallows([-3.14, 6, 18.1], [0.74, 6, 18.1], 2.7, null);
   gallows([-3.14, 6, 14.02], [-3.14, 6, 16.78], 2.75, [-3.14, 8.7, 15.4]);
   for (const x of [-16.8, -14.3]) m.box(x, 14, 18.12, 0.14, 1.16, 0.14, { ...timber, solid: false }, 'b');
   m.clip(-16.9, 14, 18.12, 4.9, 1.1, 0.08, 'cloth');
@@ -174,7 +176,8 @@ export const undercroft: Shape = (m, r) => {
   steps(m, -3.2, 6, 19.4, Math.PI / 2, 2.4, 8, 11, { coat: boards, frame: timber });
   joistFloor(m, -1.12, 5.95, 17.5, 4, 6.6, { b: silver, top: boards });
   skirt(m, -1.12, 5.95, 17.5, 4, 6.6, { coat: { ...timber, cell: 5 } });
-  railing(m, [[0.7, 6, 14.4], [0.7, 6, 20.6]], rail);
+  // Its rail goes round where the stair does: along the edge, across the end, and on down the steps.
+  railing(m, [[0.78, 6, 20.6], [0.78, 6, 14.36], [-3, 6, 14.36]], { ...rail, h: 1.25 });
   steps(m, -11.4, 0, 15.4, -Math.PI / 2, 2.4, 6, 8.3, { coat: boards, frame: timber });
   for (const x of [-22.4, -15]) hanger(m, [x, 16.2, 20.95], [x, 13.7, 20.4]);
   for (const x of [-2.6, 0.4]) hanger(m, [x, 8.2, 21.2], [x, 5.7, 20.4], { hold: false });

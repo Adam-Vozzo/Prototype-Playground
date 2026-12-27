@@ -6,6 +6,7 @@
  *
  * --query  every=   seconds of walking between two looks;  hold= how long the Lens is up before the picture (1.3)
  *          legs=    room:from:to, with commas between; the way to Wray if left out
+ *          knows= done=  what the hero can do and what is behind them: running+tacking+ladder, dowager+caught
  *          turn=1   the camera turned along the thread; else it is the player's own, wherever that looks
  *          away=150 the camera turned so many degrees from where it would look, as after a talk or in the wrong door
  *          grow=1   at the first look of each room a picture every fifth of a second, to see it grow
@@ -20,7 +21,7 @@ let busy = false,
   walked = every,
   n = 0,
   first = true;
-const d = await drive({ stitches: (q.get('knows') ?? 'running').replace(/ /g, '+'), events: ['#snarl', '#arrived'], budget: 1e6, gentle: true, afterFrame: async () => {
+const d = await drive({ stitches: (q.get('knows') ?? 'running').replace(/ /g, '+'), events: ['#snarl', '#arrived', ...(q.get('done') ?? '').split(/[ +]/).filter(Boolean).map((e) => '#' + e)], budget: 1e6, gentle: true, afterFrame: async () => {
     if (busy || !on) return;
     walked += 1 / 30;
     if (walked < every || !p.grounded || p.move !== 'ground' || g.moving || g.director?.on || g.ui.talking) return;
@@ -98,7 +99,8 @@ for (const [room, from, to] of legs) {
   on = true;
   walked = every - 0.5;
   const told = (await import(`/tools/underloom/ways/${room.split('.')[0]}.js`)).default[room]?.['>' + to],
-    ok = w.here.doors[to] ? await d.walk(to, from) : told ? await d.go(told) : await d.thing(to);
+    kind = (await import('/tools/underloom/ways/fate.js')).default[room]?.[`${from}>${to}`],
+    ok = kind ? await d.go(kind) : w.here.doors[to] ? await d.walk(to, from) : told ? await d.go(told) : await d.thing(to);
   if (!ok) notes.push(`${room} ${from} > ${to}: ${d.failed.at(-1)}`);
   d.still();
   busy = true;

@@ -517,6 +517,20 @@ const shapes: Shapes = {
     const bands: [number, number][] = [[79, 81], [89, 91], [99, r.h - 0.6]];
     for (const [y0, y1] of bands) m.quad([e, y0, 7.4], [e, y0, -7.4], [e, y1, -7.4], [e, y1, 7.4], { ...face, double: true });
     for (const z of [-7.2, -2.6, 3.2, 7.2]) m.box(e, 71, z, 0.36, 28, 0.36, post, 'tb');
+    // A cargo net in every opening, made fast to the posts: there are roofs under it, and goods fall. A mesh as wide as one is long, so that the town is all there to be seen, and that one stays in is too.
+    for (const [y0, y1] of [[71, 79], [81, 89], [91, 99]]) for (const [z0, z1] of [[-7.2, -2.6], [-2.6, 3.2], [3.2, 7.2]]) {
+      const cord = deco({ tex: 'twist', tint: 0xc8a878, uv: 0.5 }),
+        [w, h] = [z1 - z0, y1 - y0],
+        mesh = 1.9,
+        at = (z: number, y: number): P => [e + 0.1 + 0.4 * Math.sin((z / w) * Math.PI) * Math.sin((y / h) * Math.PI), y0 + y, z0 + z];
+      for (const s of [-1, 1]) for (let c = mesh / 2; c < w + h; c += mesh) {
+        // z + y = c, or its mirror picture; from edge to edge of the opening.
+        const [a, b] = [Math.max(0, c - h), Math.min(w, c)];
+        if (b - a > 0.3) tube(m, [0, 0.33, 0.67, 1].map((t) => { const z = a + (b - a) * t; return at(s > 0 ? z : w - z, c - z); }), 0.032, cord, { n: 3, caps: false });
+      }
+      for (const y of [0.05, h - 0.05]) tube(m, [at(0, y), at(w, y)], 0.055, cord, { n: 4, caps: false });
+      m.clip(e, y0, (z0 + z1) / 2, 0.12, h, w, 'cloth');
+    }
     // Landings, to and fro, each with an eye over its lip.
     for (const [y, side] of LANDINGS) {
       const wide = stops.includes(y),
