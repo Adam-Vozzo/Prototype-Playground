@@ -2,6 +2,8 @@
  * The Thread of Fate as one sees it through the Lens where one comes into a room, and once more some steps on. For looking at.
  *
  *   node tools/underloom/shot.mjs --room crown.eaves --script tools/underloom/checks/fate-shots.js --query "at=crown.eaves:kr-stair,crown.loft:kr-1&knows=running+bell&done=dowager" --film out/fate/crown --size 960x540 --hud
+ *
+ * back=pim: somebody has said they will go back for them, and only this one is missing.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
   words = (k) => (q.get(k) ?? '').split(/[+ ]/).filter(Boolean),
@@ -11,6 +13,13 @@ const q = new URLSearchParams(location.hash.split('?')[1]),
   out = [];
 g.cheats.god = true;
 giveNotion(g, 'fate', 1, true);
+if (q.get('back')) {
+  g.done('#farthing');
+  for (const k of ['end.back', 'pim.down', 'sixth.home', 'forgiven.murrey', 'forgiven.provost', 'forgiven.treadler', 'forgiven.reader']) g.save.flags[k] = 1;
+  const c = q.get('back');
+  if (c === 'farthing') delete g.save.events['#farthing'];
+  else g.save.flags[c === 'pim' ? 'pim.down' : c === 'sixth' ? 'sixth.home' : 'forgiven.' + c] = 0;
+}
 let n = 0;
 async function shoot(name) {
   g.input.press('lens', true);

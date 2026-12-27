@@ -766,6 +766,11 @@
   color: var(--bone-dim);
   font: 400 calc(16px * var(--t))/1.35 var(--plain);
 }
+.ul-row-line {
+  display: block;
+  padding-left: 1.1em;
+  text-indent: -0.5em; /* a second line of the same one stands further in */
+}
 .ul-row-cost {
   color: var(--bone);
   font: 700 calc(16px * var(--t))/1.2 var(--plain);

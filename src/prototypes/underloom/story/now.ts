@@ -56,8 +56,14 @@ export function now({ save }: Asked): Now {
   };
 }
 
+/** Who else has to hold a corner of it, if it is to be tied off. */
+export type Corner = 'farthing' | 'pim' | 'sixth' | Hand;
+export const corners: Corner[] = ['farthing', 'pim', 'sixth', 'murrey', 'provost', 'treadler', 'reader'];
+/** Is this one still missing? */
+const away = (n: Now, c: Corner) => (c === 'farthing' ? !n.is('#farthing') : !n.flag(c === 'pim' ? 'pim.down' : c === 'sixth' ? 'sixth.home' : 'forgiven.' + c));
+export const absent = (n: Now) => corners.filter((c) => away(n, c));
 /** Is everybody there who is needed to hold a corner of it? */
-export const canTie = (n: Now) => n.is('#farthing') && n.forgiven === 4 && !!n.flag('pim.down') && !!n.flag('sixth.home') && n.is('#dyer');
+export const canTie = (n: Now) => !absent(n).length && n.is('#dyer');
 
 /** Counts what the player does that somebody might mention. */
 export function keepNotes(game: Game) {

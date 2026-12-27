@@ -345,6 +345,7 @@ const Q = speaker('Quillon Tace');
 const howItRuns = () => [
   Q('Tie it round the handle of your lens, and hold the lens up. It goes off towards something that could be done next. It has only one opinion at a time, which is restful.', 'point'),
   Q("You needn't go. It starts again from wherever you are, and it has never once sighed.", 'nod'),
+  Q("It knows the way. It doesn't know who you've walked past. I have put that in the margin.", 'think'),
 ];
 const quillon: Voice = {
   line: Q,
