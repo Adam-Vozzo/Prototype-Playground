@@ -196,6 +196,28 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
   (o.ways ?? []).forEach((w, i) => trail(m, w, top, [x0, x1, z0, z1], o.late?.[i]));
   return top;
 }
+/** Between the Field and the Walk the wall is out for ten metres and the lint runs through: how high it lies on the line between the two, `v` from the middle of it. Trodden down where one goes, banked up against what still stands. */
+export const breach = (v: number) => 0.1 + 1.15 * smooth(1.9, 5.2, Math.abs(v));
+/** The last half metre of a sheet, from its edge at `x` to the room's own at `edge`, where the next room's begins. */
+export function lip(m: Mason, top: Ground, x: number, edge: number, z: number, y: number, wide = 10) {
+  const n = 20,
+    // It begins a little under the sheet, so that no crack shows between the two.
+    from = x + Math.sign(x - edge) * 0.4,
+    at = (i: number, out: boolean): P => {
+      const v = (i / n - 0.5) * wide;
+      return out ? [edge, y + breach(v), z + v] : [from, top(from, z + v) - 0.03, z + v];
+    },
+    face = (p: P): P => {
+      const s = (breach(p[2] - z - 0.5) - breach(p[2] - z + 0.5)) / Math.hypot(1, 0.5);
+      return [0, Math.sqrt(1 - s * s), s];
+    },
+    lay = (...q: [P, P, P, P]) => m.quad(...q, { ...k.floor, cell: 99 }, q.map((p) => [p[0] / 4, -p[2] / 4]), { nor: q.map(face) });
+  for (let i = 0; i < n; i++) {
+    const [a, b, e, g] = [at(i, false), at(i + 1, false), at(i + 1, true), at(i, true)];
+    if (edge > x) lay(a, b, e, g);
+    else lay(g, e, b, a);
+  }
+}
 /** Trodden lint along a track, laid on what `top` says is the ground. It wanders in width, as feet do, and its edges go under, or it would lie there like a patch. */
 export function trail(m: Mason, w: Track, top: Ground, [x0, x1, z0, z1]: number[], [late, early] = [0, 0]) {
   const lines: P[][] = [],
