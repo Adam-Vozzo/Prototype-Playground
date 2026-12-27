@@ -1,6 +1,6 @@
 /** Under the First Field: the warm store where Wray lives. */
 import type { Shape } from '../../types';
-import { boards, c, chance, columns, flight, gallery, girder, k, old, portal, skirt, smooth, tau, tube, wall, warmth, type Coat, type Kit, type Mason, type P } from './mill';
+import { boards, c, chance, columns, flight, gallery, girder, k, old, portal, skirt, smooth, tau, tube, turned, wall, warmth, type Coat, type Kit, type Mason, type P } from './mill';
 import { bench, boots, clock, mitts, skep } from './dress';
 
 /* ---------- The Teasel ---------- */
@@ -68,6 +68,51 @@ function teasel(m: Mason, r: Kit) {
   m.lamp(HUT.x + 6.6, 3.4, HUT.z + 1, 0xffa858, 9, 1.6);
 }
 
+/** Her count stays above the bench where wet wool can't reach it. Five locks
+ * above the pin cushion. The last loop is still waiting for the sixth. */
+function count(m: Mason, r: Kit) {
+  const yaw = 0.36,
+    at = (x: number, y: number, out: number): P => [
+      HUT.x + x * Math.cos(yaw) - (4.55 - out) * Math.sin(yaw), y,
+      HUT.z - x * Math.sin(yaw) - (4.55 - out) * Math.cos(yaw),
+    ],
+    felt: Coat = { tex: 'wool', tint: 0x40879c, glow: 0.37, solid: 'cloth', cell: 2 },
+    cord: Coat = { tex: 'twist', tint: 0xf7ca79, glow: 0.55, solid: false, cell: 1 },
+    ash: Coat = { ...old, tint: 0x684335, solid: false };
+  m.at(...at(0, 0, 0), yaw, () => {
+    for (const s of [-1, 1]) {
+      m.bar([s * 1.31, 4.58, -0.48], [s * 1.31, 4.58, 0.19], 0.07, ash, 7);
+      m.bar([s * 1.31, 4.58, 0.1], [s * 1.31, 4.78, 0.16], 0.06, ash, 7);
+    }
+    m.bar([-1.5, 4.72, 0], [1.5, 4.72, 0], 0.09, ash, 8);
+    m.box(0, 0.86, 0, 2.36, 3.86, 0.18, felt);
+    m.bar([-1.2, 0.86, 0], [1.2, 0.86, 0], 0.12, { ...felt, solid: false }, 8);
+    for (const s of [-1, 1]) {
+      m.box(s * 1.07, 0.86, 0.1, 0.17, 3.86, 0.04, { ...felt, tint: 0xb84128, solid: false });
+      for (let i = 0; i < 16; i++) m.bar([s * 1.07, 0.95 + i * 0.24, 0.12], [s * 1.07, 1.09 + i * 0.24, 0.12], 0.02, cord, 4);
+    }
+    // Wray finds her pin by touch. The whipping has outlasted the cloth.
+    const eye = (a: number, q: number): P => [Math.sin(a) * q, 1.67 + Math.cos(a) * q, 0.11];
+    for (let i = 0; i < 12; i++) {
+      const a = i * tau / 12;
+      m.bar(eye(a, 0.07), eye(a + 0.1, 0.17), 0.025, cord, 5);
+    }
+    tube(m, c.spline([eye(2.5, 0.14), [0.21, 1.46, 0.18], [0.04, 1.29, 0.16], [0.12, 1.14, 0.14]], 8), 0.02, cord, { n: 5 });
+    for (let i = 0; i < 6; i++) {
+      const x = (i - 2.5) * 0.33;
+      tube(m, [[x - 0.08, 3.25, 0.08], [x, 3.1, 0.19], [x + 0.08, 3.25, 0.08]], 0.025, cord, { n: 5 });
+      if (i === 5) continue;
+      const wool: Coat = { ...felt, tint: [0xffe2a4, 0xead0ab, 0xb47b57, 0xffead7, 0xd79974][i], solid: false };
+      const h = 0.35 + (i % 3) * 0.06;
+      turned(m, x, 3.16 - h, 0.21, [[0, 0.02], [0.08, 0.1], [0.2, 0.13], [h - 0.05, 0.055], [h, 0.02]], 7, wool);
+    }
+  });
+  bench(m, at(-1.25, 0, 0.78), at(1.25, 0, 0.78));
+  r.mark('page', ...at(0, 3.51, 0.56));
+  m.bar([7.98, 3.6, -8.01], [7.7, 3.6, -7.84], 0.06, ash, 6);
+  mitts(m, at(1.4, 4.72, 0), [7.85, 3.6, -7.93], 7);
+}
+
 /* ---------- Wray's Fold ---------- */
 /** The drying cellar under the mixing floor. The Dyeworks' warmth comes up between its boards, which is why anybody would live here. */
 const fold: Shape = (m, r) => {
@@ -94,12 +139,11 @@ const fold: Shape = (m, r) => {
   portal(m, r, 'dr-2', { lamp: false });
   portal(m, r, 'dr-12', { lamp: false });
   // Everything she needs is within reach of the stove; everything the Fleeces need is on the floor.
-  bench(m, [0.1, 0, -7.2], [1.9, 0, -9]);
   boots(m, [8.4, 0, -10.6], [9.6, 0, -10.6], 1);
   k.hooks(m, [11.3, 2.9, -10.6], [11.3, 2.9, -6.6], { each: 1.1, coats: 0.6 });
   // Where she combs them: by the wall between the two, and off the way from the loft to her door, which one runs with one's eyes on the light.
   k.hackle(m, -10.6, 0, -1.3, 2, 1.5, { yaw: Math.PI / 2, rows: 1, fluff: 4 });
-  mitts(m, [0.2, 3.7, -8.2], [6.9, 3.6, -7.4], 7);
+  count(m, r);
   skep(m, 6.7, 0, -4.4, 0.4);
   skep(m, -10, 0, -4.6, 0.1);
   clock(m, -4, 4.4, -11.36, 0, 0.6);
@@ -112,8 +156,6 @@ const fold: Shape = (m, r) => {
   warmth(m, 4.9, 0, -7, 7);
   r.mark('hatch', r.doors['dr-12'].at[0], 0.2, -11);
   r.mark('bed', -8.6, 0, -8.8, 0.9);
-  r.mark('page', -9.6, 6.82, 10.9);
-  m.box(-9.6, 6, 10.9, 1.6, 0.8, 0.7, { ...old, tint: 0x8d7c70 }, 'b');
   for (const [x, z] of [[-4, 2], [3.4, 2.6], [-7, -2.8]] as const) r.mark('haunt', x, 0, z);
 };
 

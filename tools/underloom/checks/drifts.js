@@ -337,14 +337,41 @@ const parts = {
       for (let i = 0; i < 180; i++) await frame();
     }
   },
-  /** Everything that lies about, on foot from a door, with what the plan says it needs. */
+  /** The loan is one pin. From the loft to the tally over Wray's bench, then up off the pin. */
+  async count() {
+    const d = await drive({ stitches: 'tacking', afterFrame: () => { time += 1 / 30; } });
+    if (!(await d.start('drifts.fold', 'dr-2'))) return failed.push(...d.failed);
+    const { default: ways } = await import('/tools/underloom/ways/drifts.js');
+    const at = w.here.p(1.83, 1.67, -9.57);
+    if (!(await d.go(ways['drifts.fold']['>wray'])) || !(await d.to(1.55, 0, -6.85))) return failed.push(...d.failed);
+    p.pins = p.pinsMax = 1;
+    d.tilt = -1;
+    d.press('aim');
+    for (let i = 0; i < 30; i++) d.aim(at), await d.frame();
+    d.press('aim', false);
+    await d.wait(0.5);
+    const b = g.things.all.find((e) => !e.gone && e.tags.has('pin') && e.bar && e.bar.a.distanceTo(at) < 0.5)?.bar;
+    if (!b) return failed.push('The pin missed the felt');
+    const foot = b.a.clone().lerp(b.b, 0.55);
+    d.press('jump');
+    const on = await d.until(() => {
+      d.lean(foot, Math.min(1, Math.hypot(foot.x - p.pos.x, foot.z - p.pos.z) * 2), false);
+      return p.move === 'pole';
+    }, 1.5);
+    d.still();
+    if (!on) return failed.push('Missed the pin above the bench');
+    await d.wait(0.3);
+    await d.tap('jump', 0.35);
+    if (!(await d.until(() => g.save.taken['dr-page-wray'], 1))) failed.push('Missed the page off the pin');
+  },
+  /** Everything that lies about, from a door, with what the plan says it needs. */
   async items() {
+    await parts.count();
     const what = [
       ['field', 'dr-4', 'dr-lint-1', ''],
       ['ermineden', 'dr-5', 'dr-notion-bodkin', ''],
       ['mill', 'dr-6', 'dr-page-mill', ''],
       ['needleroom', 'dr-8', 'dr-pin-coat', ''],
-      ['fold', 'dr-2', 'dr-page-wray', ''],
       ['sortingloft', 'dr-13', 'dr-page-loft', ''],
       ['sortingloft', 'dr-13', 'head-teasel', 'tacking'],
     ];
