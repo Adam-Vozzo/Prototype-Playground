@@ -31,7 +31,7 @@ const rules = [
 const seen = [
   [/Fleece/, any(been('drifts'), (n) => n.beast('fleece'), met('wray')), 'fleeces'],
   [/Heddle/, any((n) => n.beast('heddle'), been('harness', 'creel')), 'Heddles'],
-  [/Beadle/, any((n) => n.beast('beadle'), been('harness'), met('hob'), flag('been.sampler')), 'Beadles'],
+  [/Beadle/, any((n) => n.beast('beadle'), been('harness'), met('hob')), 'Beadles'],
   [/Shuttlejaw/, any((n) => n.beast('shuttlejaw')), 'Shuttlejaws'],
   [/Tatter/, any(been('moth')), 'Tatters'],
   [/Mothwood/, any(been('moth')), 'Mothwood'],

@@ -29,12 +29,15 @@ export function half(z: number) {
 }
 /** Square hole in the deck where the weft used to run. */
 export const eye = { x0: -12.4, x1: -8.6, z0: 17.6, z1: 21.4 };
-/** Where the gunwale is left out: side (-1 west), from and to along z. The toll gate, the hoist's gangway, the hatch. */
+/** Where the gunwale is left out: side (-1 west), from and to along z. The toll gate, the hatch. */
 const ways: [number, number, number][] = [
   [-1, 5.8, 18.8],
-  [-1, -30.4, -26.6],
   [1, -19.6, -15.8],
 ];
+/** And where the goods quay joins her, on the west side of the bow. */
+const QUAY = [-41.5, -32];
+/** How high that quay is over her deck. It goes on over the whole of her bow. */
+export const WHARF = 2;
 export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.6 };
 
 /** What of the deck lies under the terrace: from and to along z, and how far in. */
@@ -68,7 +71,10 @@ export function hull(k: Kit) {
         at = (t: number): P => [way * (w0 + (w1 - w0) * t), 0, z0 + (z1 - z0) * t];
       const rises = Array.from({ length: n }, (_, j) => {
         const mid = at((j + 0.5) / n)[2];
-        return ways.some(([w, a, b]) => w === way && mid > a && mid < b) ? 0 : k.pick(0.5, 0.62);
+        // The quay came later, and there was a gangway where the lace meets the rail. Everything after this is drawn by the same dice, so throw as before.
+        if (way < 0 && mid > -30.4 && mid < -26.6) return 0.56;
+        const high = ways.some(([w, a, b]) => w === way && mid > a && mid < b) ? 0 : k.pick(0.5, 0.62);
+        return way < 0 && mid < QUAY[1] && mid > QUAY[0] ? 0 : high;
       });
       for (let j = 0; j < n; j++) {
         const rise = rises[j];
@@ -158,8 +164,8 @@ export function heddle(k: Kit) {
   });
   m.at(x, 0, z, heddleYaw, () => k.drip([-1, EYE + 9.2, 0.6], [1.4, EYE + 8.9, 0.6], 5, 'strands', 0xe8dcc0));
   // Four lines from the bow to its foot. They have never been anything but tight.
-  for (const [q, r] of [[-7.4, -42.4], [-11.6, -38.4], [-3.2, -46], [-14.6, -34.6]] as const) {
-    m.bar([q, 0.4, r], [x, EYE - b - 2, z], 0.09, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 5);
-    k.stood(q, 0, r, [[0, 0.3], [0.3, 0.22], [0.7, 0.2], [0.75, 0.34], [0.9, 0.34]], 8, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 });
+  for (const [q, r] of [[-7.4, -42.4], [-11.6, -38.4], [-3.2, -46], [-14.6, -35.4]] as const) {
+    m.bar([q, WHARF + 0.4, r], [x, EYE - b - 2, z], 0.09, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 5);
+    k.stood(q, WHARF, r, [[0, 0.3], [0.3, 0.22], [0.7, 0.2], [0.75, 0.34], [0.9, 0.34]], 8, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 });
   }
 }

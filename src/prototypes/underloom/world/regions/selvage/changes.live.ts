@@ -1,6 +1,6 @@
 /**
  * What moves in the town because of what you have done elsewhere (docs/underloom/world.md §6): the thread that runs across the square, the wash
- * and the boats on it, wool on legs, bobbins going up, birds that sing, and the lean the whole place has at the end.
+ * and the boats on it, wool on legs, bales on the line, birds that sing, and the lean the whole place has at the end.
  */
 import * as T from 'three';
 import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
@@ -11,6 +11,7 @@ import { waterSheet, type WaterLook } from '../../../look/water';
 import { now, person, type Standing } from '../../../story';
 import type { Room } from '../../types';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
+import { ropeway } from './quay.live';
 
 /** How far she hangs out of true at the end, and which way. */
 const LEAN = (4 * Math.PI) / 180;
@@ -34,7 +35,7 @@ export async function goings(r: Room, k: Kit, folk: Record<string, Standing>): P
   cards(r, wet);
   if (!r.flag('#arrived')) steps.push(thread(r));
   if (wet) steps.push(wash(r, k, folk.pim));
-  if (r.flag('#caught')) steps.push(hoist(r));
+  steps.push(ropeway(r, k));
   if (r.flag('#provost')) steps.push(await choir(r));
   if (r.flag('#carder') && !wet) await fleeces(r);
   let lean = 0;
@@ -306,41 +307,6 @@ function froth(r: Room): (far: number, up: number, color: number, look: WaterLoo
     mesh.frustumCulled = false;
     r.m.group.add(mesh);
     return mesh;
-  };
-}
-
-/* ------------------------------------------------------------------ 3: the hoist runs */
-/** Bobbins for the Creel, going up beside the hoist's gangway one after another, and the empty hooks coming down. */
-function hoist(r: Room): (dt: number) => void {
-  const { m, game } = r,
-    wood: Coat = { tex: 'plank', tint: 0x9a7a58, solid: false, cell: 9 },
-    iron: Coat = { tex: 'iron', tint: tint.iron, solid: false, cell: 9 },
-    [x, z] = [-17.6, -36.6],
-    load = Array.from({ length: 4 }, (_, i) =>
-      m.place(m.part(() => {
-        m.bar([0, 0.9, 0], [0, 1.5, 0], 0.03, iron, 4);
-        if (i === 3) return;
-        for (const y of [0, 0.74]) m.lathe(0, y, 0, [[0, 0.02], [0.01, 0.42], [0.1, 0.42], [0.12, 0.2]], 9, wood);
-        m.lathe(0, 0.1, 0, [[0, 0.3], [0.32, 0.36], [0.64, 0.3]], 9, { tex: 'cloth', double: true, tint: [0xc8553c, 0x5f9c84, 0xd8a848][i], solid: false, cell: 9 });
-      }), x, 0.4, z).node),
-    lines = m.place(m.part(() => {
-      for (const d of [-0.05, 0.75]) m.bar([d, 0, 0], [d, 46, 0], 0.025, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 3);
-      m.box(0.35, 0, 0, 1.4, 0.36, 0.9, iron, 'b');
-    }), x, 0, z).node,
-    foot = r.p(x, 0.4, z).y;
-  void lines;
-  let creak = 3;
-  return (dt) => {
-    load.forEach((n, i) => {
-      const u = (game.time * 1.5 + i * 11.4) % 45.6;
-      n.position.y = foot + (i === 3 ? 45.6 - u : u);
-      n.position.x = r.p(x + (i === 3 ? 0.75 : -0.05), 0, 0).x;
-      n.rotation.y = u * 0.5;
-    });
-    creak -= dt;
-    if (creak > 0) return;
-    creak = 5 + Math.random() * 4;
-    if (game.player.pos.distanceTo(load[0].position) < 40) game.sound.play('lift', r.p(x, 1, z), { gain: 0.25, pitch: 1.4 });
   };
 }
 

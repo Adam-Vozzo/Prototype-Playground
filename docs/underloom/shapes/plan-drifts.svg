@@ -1,0 +1,404 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="764" viewBox="0 0 1000 764" stroke-linecap="round" stroke-linejoin="round" role="img"><title>The Drifts — Forty years of lint. Follow the herd out, take the buried stairs home.</title>
+<rect x="0" y="0" width="1000" height="764" fill="#fcf8ec" stroke="none" stroke-width="0.6"/>
+<text x="32" y="30" text-anchor="start" font-size="11.5" fill="#af3927" font-weight="700" font-family="Segoe UI" letter-spacing="1.3">UNDERLOOM    /    STUDY OF SPACE</text>
+<text x="31" y="78" text-anchor="start" font-size="42" fill="#192f3c" font-weight="700" font-family="Georgia" letter-spacing="0">The Drifts</text>
+<text x="32" y="107" text-anchor="start" font-size="17" fill="#192f3c" font-weight="400" font-family="Georgia" letter-spacing="0">Forty years of lint. Follow the herd out, take the buried stairs home.</text>
+<g transform="translate(655 22) scale(1)">
+<path d="M0 0H23V13H0Z" stroke="#90a09d" stroke-width="1.3" fill="none" stroke-dasharray="3 3"/>
+<text x="32" y="11" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Box today</text>
+<rect x="143" y="0" width="23" height="13" fill="#cfdddb" stroke="#4d707a" stroke-width="1.5"/>
+<text x="175" y="11" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Keep</text>
+<rect x="231" y="0" width="23" height="13" fill="#f6b791" stroke="#af3927" stroke-width="1.5"/>
+<text x="263" y="11" text-anchor="start" font-size="13" fill="#af3927" font-weight="600" font-family="Segoe UI" letter-spacing="0">Reshape</text>
+<path d="M0 38H23" stroke="#192f3c" stroke-width="3" fill="none" />
+<path d="M6 38H17" stroke="#f6cb58" stroke-width="6" fill="none" />
+<text x="32" y="42" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Opening</text>
+<path d="M143 38H166" stroke="#af3927" stroke-width="3" fill="none" />
+<text x="175" y="42" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Walk</text>
+<path d="M231 38H254" stroke="#af3927" stroke-width="2" fill="none" stroke-dasharray="3 4"/>
+<text x="263" y="42" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Below</text>
+<path d="M0 76V81H100V76M50 76V81" stroke="#192f3c" stroke-width="1.5" fill="none" />
+<text x="110" y="81" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">50 m    /    2 px per metre</text>
+<path d="M305 80V62M300 70L305 62L310 70" stroke="#192f3c" stroke-width="1.6" fill="none" />
+<text x="319" y="77" text-anchor="middle" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">N</text>
+</g>
+<path d="M32 128L968 128" stroke="#bdc6c0" stroke-width="1" fill="none" />
+<path d="M498 150L498 730" stroke="#bdc6c0" stroke-width="1" fill="none" />
+<text x="32" y="159" text-anchor="start" font-size="11.5" fill="#476573" font-weight="700" font-family="Segoe UI" letter-spacing="1.3">01 / THE YARD</text>
+<text x="520" y="159" text-anchor="start" font-size="11.5" fill="#476573" font-weight="700" font-family="Segoe UI" letter-spacing="1.3">02 / UNDER THE YARD</text>
+<g transform="translate(42 368) scale(2)">
+<title>Lint Gate</title>
+<path d="M0 0H36V36H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H36V36H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(18 18) scale(1)">
+<path d="M-17 -17H0V1C7 6 8 6 12 2Q15 -2 18 -2V2C14 2 13 10 6 9L0 7V10H-17Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M-13 -18V-4Q-13 4 0 4C8 11 10 5 13 3L18 0" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-13 -18V-4Q-13 4 0 4C8 11 10 5 13 3L18 0" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<g transform="translate(114 348) scale(2)">
+<title>First Field</title>
+<path d="M0 0H88V88H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H88V88H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(44 44) scale(1)">
+<rect x="-44" y="-44" width="88" height="88" fill="#eeeadd" stroke="none" stroke-width="0.6"/>
+<path d="M-44 -44H44V-6C42 5 30 -6 21 -5Q11 -4 5 3Q14 4 22 6L31 3L44 3V34Q32 31 25 37L12 42L6 32L-1 28L-7 34L-18 38L-20 29L-31 20Q-44 14 -44 -5Z" stroke="#af3927" stroke-width="0.9" fill="#f6b791" />
+<path d="M-44 -44h88v88h-88Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
+<path d="M-41 -6Q-37 15 -15 20T0 25L13 31L15 37 M-37 -9Q-28 13 -17 15 M-29 -12Q-24 -2 -17 -2 M-26 -29Q-12 -38 -3 -35 M5 0Q14 -12 26 -9L37 -5 M8 6Q17 9 23 9L30 6" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M-42 -16V-42H-27M-23 -42H-4M1 -42H17M21 -42H42V-6" stroke="#476573" stroke-width="1.6" fill="none" />
+<g transform="translate(8 -25) scale(1)">
+<rect x="-6" y="-14" width="12" height="28" fill="#476573" stroke="none" stroke-width="0.6"/>
+<path d="M-6 -11h12" stroke="#f6b791" stroke-width="1.5" fill="none" />
+<path d="M-6 -6h12" stroke="#f6b791" stroke-width="1.5" fill="none" />
+<path d="M-6 -1h12" stroke="#f6b791" stroke-width="1.5" fill="none" />
+<path d="M-6 4h12" stroke="#f6b791" stroke-width="1.5" fill="none" />
+<path d="M-6 9h12" stroke="#f6b791" stroke-width="1.5" fill="none" />
+</g>
+<path d="M-44 -15.7L8 -25Q34 -26 39.3 -44 M-42 -15Q-11 27 0 -17L5 -24 M-17 7Q-6 20 13 21T44 28" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-44 -15.7L8 -25Q34 -26 39.3 -44 M-42 -15Q-11 27 0 -17L5 -24 M-17 7Q-6 20 13 21T44 28" stroke="#af3927" stroke-width="1.15" fill="none" />
+<rect x="32" y="5" width="6" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<circle cx="34" cy="8" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
+<circle cx="-13" cy="15" r="1.5" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+<circle cx="-7" cy="19" r="1.5" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+<circle cx="-10" cy="22" r="1.5" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+<circle cx="17" cy="11" r="1.5" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+<circle cx="36" cy="-20" r="1.5" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+</g>
+</g>
+<g transform="translate(290 284) scale(2)">
+<title>Teasel Thicket</title>
+<path d="M0 0H44V44H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H44V44H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(22 22) scale(1)">
+<path d="M-21 7H10 M21 -3H-12 M-21 -13H10" stroke="#476573" stroke-width="2.2" fill="none" />
+<circle cx="10" cy="9" r="4" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+<path d="M-22 16Q21 14 17 4Q17 1 0 1T-16 -5Q-16 -9 5 -9T16 -22" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-22 16Q21 14 17 4Q17 1 0 1T-16 -5Q-16 -9 5 -9T16 -22" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<g transform="translate(354 188) scale(2)">
+<title>White-Out</title>
+<path d="M0 0H48V48H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H48V48H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(24 24) scale(1)">
+<circle cx="-6.392583269174283" cy="15.110659808149666" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-3.069779370228853" cy="15.918908704533308" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="0.34914820448816597" cy="16.011004185575796" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="3.7099224428544777" cy="15.373697051027637" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="6.855019227632237" cy="14.027249846435087" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="9.63099495730143" cy="12.026677529060311" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="11.89630806049054" cy="9.46139658164236" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="13.529300763559815" cy="6.453101029058115" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="14.435946618131627" cy="3.151747499336302" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="14.556917934745602" cy="-0.270386329547767" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="13.873490401186638" cy="-3.6265051701520163" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="12.411785294584156" cy="-6.724779608837588" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="10.244858664714602" cy="-9.379196777028767" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="7.492187595921757" cy="-11.421324944530005" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="4.316181808351139" cy="-12.712395361147466" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="0.9154693753903896" cy="-13.154966816383734" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-2.48512815943721" cy="-12.703316950018726" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-5.647801908515906" cy="-11.37161260082874" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-8.337753377825063" cy="-9.23886504372204" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-10.341293092480038" cy="-6.449692535381218" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-11.485018099468356" cy="-3.210011391484534" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-11.654702106782539" cy="0.22302233746172606" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-10.812200216005655" cy="3.557176724973309" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-9.008385851478984" cy="6.487310889327398" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-6.389946686731882" cy="8.722837383575895" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-3.197827431291054" cy="10.019021517481525" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="0.24470872556486647" cy="10.209779146159448" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="3.5559384067038984" cy="9.23866621594568" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="6.3321064724477045" cy="7.183771385812613" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="8.195693215093927" cy="4.271349002345057" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="8.852826031044787" cy="0.8724492975172178" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="8.154538346321457" cy="-2.5232126605946825" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="6.153340538302331" cy="-5.36097337475133" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="3.142823542555205" cy="-7.10493074189752" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-0.33587591280894474" cy="-7.349436997095487" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-3.54018329211705" cy="-5.948388321883177" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-5.645292549587243" cy="-3.1401591891347826" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<circle cx="-5.95289074141868" cy="0.3720308604619162" r="0.55" fill="#af3927" stroke="#af3927" stroke-width="0.25"/>
+<path d="M-18 24L-11 16" stroke="#af3927" stroke-width="1" fill="none" stroke-dasharray="1 2"/>
+</g>
+</g>
+<g transform="translate(338 372) scale(2)">
+<title>White Den</title>
+<path d="M0 0H44V44H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H44V44H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(22 22) scale(1)">
+<path d="M-16 22C-13 -2 16 21 13 0S-10 -2 -16 -10" stroke="#fcf8ec" stroke-width="2.5" fill="none" />
+<rect x="-15" y="-7" width="6" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="-14" width="6" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="-3" y="5" width="6" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="11" y="11" width="6" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
+</g>
+</g>
+<g transform="translate(290 460) scale(2)">
+<title>The Fleece Walk</title>
+<path d="M0 0H36V80H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H36V80H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(18 40) scale(1)">
+<rect x="-18" y="-40" width="36" height="80" fill="#eeeadd" stroke="none" stroke-width="0.6"/>
+<path d="M-18 -40H-5.6V-22L1 -28V-40H18V37Q7 40 -1 39L-18 39V-10Q-15 -14 -18 -18Z M-5.6 -16L1 -22L3 21Q0 31 -5.6 24Z" stroke="#af3927" stroke-width="0.9" fill="#f6b791" />
+<path d="M-18 -40h36v80h-36Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
+<path d="M-18 -24Q-11 -23 -11 -14V14Q-11 41 5 30C15 23 6 -31 2.3 -40" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-18 -24Q-11 -23 -11 -14V14Q-11 41 5 30C15 23 6 -31 2.3 -40" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M-11 -14L6 -29" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
+<path d="M-11 -14L6 -29" stroke="#af3927" stroke-width="1.15" fill="none" stroke-dasharray="1.3 2.1"/>
+<path d="M16 24V-38H12V-40" stroke="#476573" stroke-width="1.4" fill="none" />
+<rect x="-5.5" y="-33" width="7" height="6" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="-5.5" y="-13" width="7" height="6" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="-5.5" y="2" width="7" height="6" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="-5.5" y="15" width="7" height="6" fill="#476573" stroke="none" stroke-width="0.6"/>
+<circle cx="5" cy="-29" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
+<circle cx="13" cy="30" r="2" fill="#fcf8ec" stroke="#192f3c" stroke-width="0.7"/>
+</g>
+</g>
+<text x="333" y="224" text-anchor="end" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">White-Out</text>
+<path d="M338 220H354" stroke="#476573" stroke-width="1" fill="none" />
+<text x="120" y="326" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">First Field</text>
+<text x="42" y="355" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Lint Gate</text>
+<text x="390" y="308" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Thicket</text>
+<text x="438" y="391" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Den</text>
+<circle cx="278" cy="335" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="278" y="339" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">A</text>
+<circle cx="317" cy="449" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="317" y="453" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
+<path d="M338 483H387" stroke="#476573" stroke-width="1" fill="none" />
+<text x="391" y="487" text-anchor="start" font-size="13" fill="#af3927" font-weight="600" font-family="Segoe UI" letter-spacing="0">Fire</text>
+<path d="M340 569H371" stroke="#476573" stroke-width="1" fill="none" />
+<text x="376" y="574" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Fleece Walk</text>
+<path d="M356 600H371" stroke="#476573" stroke-width="1" fill="none" />
+<text x="376" y="605" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Sixth</text>
+<text x="32" y="541" text-anchor="start" font-size="11.5" fill="#476573" font-weight="700" font-family="Segoe UI" letter-spacing="1.3">AFTER THE WIND</text>
+<text x="32" y="566" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">The lint falls two metres.</text>
+<text x="32" y="586" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">Steps appear under the engines.</text>
+<text x="32" y="606" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">The long way still leads to the herd.</text>
+<g transform="translate(614 360) scale(2)">
+<title>The Buried Mill</title>
+<path d="M0 0H36V44H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H36V44H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(18 22) scale(1)">
+<path d="M-17 5H-9V-3H-17 M17 5H9V-3H17" stroke="#476573" stroke-width="2" fill="none" />
+<circle cx="0" cy="0" r="5" fill="#fcf8ec" stroke="#476573" stroke-width="0.7"/>
+<path d="M0 0l5 0" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l3.5355339059327378 3.5355339059327373" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l3.061616997868383e-16 5" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-3.5355339059327373 3.5355339059327378" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-5 6.123233995736766e-16" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-3.5355339059327386 -3.5355339059327373" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-9.184850993605148e-16 -5" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l3.535533905932737 -3.5355339059327386" stroke="#476573" stroke-width="0.55" fill="none" />
+<circle cx="0" cy="0" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
+<path d="M-2 22L0 0L-4 -22" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-2 22L0 0L-4 -22" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<g transform="translate(686 404) scale(2)">
+<title>The Warm Vent</title>
+<path d="M0 0H28V28H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H28V28H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(14 14) scale(1)">
+<circle cx="0" cy="0" r="9" fill="#fcf8ec" stroke="#476573" stroke-width="0.7"/>
+<path d="M0 0l9 0" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l6.3639610306789285 6.363961030678928" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l5.51091059616309e-16 9" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-6.363961030678928 6.3639610306789285" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-9 1.102182119232618e-15" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-6.363961030678929 -6.363961030678928" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-1.6532731788489267e-15 -9" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l6.363961030678926 -6.363961030678929" stroke="#476573" stroke-width="0.55" fill="none" />
+<circle cx="0" cy="0" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
+</g>
+</g>
+<g transform="translate(614 256) scale(2)">
+<title>Carding Drums</title>
+<path d="M0 0H28V52H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H28V52H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(14 26) scale(1)">
+<rect x="-10" y="-19" width="20" height="8" fill="#476573" stroke="none" stroke-width="0.6"/>
+<path d="M-9 -15h18" stroke="#cfdddb" stroke-width="2" fill="none" />
+<rect x="-10" y="-6" width="20" height="8" fill="#476573" stroke="none" stroke-width="0.6"/>
+<path d="M-9 -2h18" stroke="#cfdddb" stroke-width="2" fill="none" />
+<rect x="-10" y="8" width="20" height="8" fill="#476573" stroke="none" stroke-width="0.6"/>
+<path d="M-9 12h18" stroke="#cfdddb" stroke-width="2" fill="none" />
+</g>
+</g>
+<g transform="translate(670 228) scale(2)">
+<title>The Needle Room</title>
+<path d="M0 0H24V32H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H24V32H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(12 16) scale(1)">
+<rect x="-12" y="-16" width="24" height="32" fill="#eeeadd" stroke="none" stroke-width="0.6"/>
+<path d="M-12 4H-10V-14H-4V-9H1V-12H10V16H-2V11H-12Z" stroke="#af3927" stroke-width="0.9" fill="#f6b791" />
+<path d="M-12 -16h24v32h-24Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
+<path d="M-7 -12V4M-1 -6V4M5 -11V4M-11 10H-4V7H3V10H10" stroke="#476573" stroke-width="1.4" fill="none" />
+<path d="M-12 7L-4 7Q2 6 2.3 16" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-12 7L-4 7Q2 6 2.3 16" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<g transform="translate(678 292) scale(2)">
+<title>Picker Hall</title>
+<path d="M0 0H32V32H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H32V32H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(16 16) scale(1)">
+<circle cx="-6" cy="-2" r="1.8" fill="#476573" stroke="#476573" stroke-width="0.7"/>
+<circle cx="2" cy="6" r="1.8" fill="#476573" stroke="#476573" stroke-width="0.7"/>
+<circle cx="10" cy="-10" r="1.8" fill="#476573" stroke="#476573" stroke-width="0.7"/>
+<circle cx="7" cy="4" r="1.8" fill="#476573" stroke="#476573" stroke-width="0.7"/>
+<circle cx="-6" cy="6" r="1.8" fill="#476573" stroke="#476573" stroke-width="0.7"/>
+<circle cx="2" cy="-10" r="1.8" fill="#476573" stroke="#476573" stroke-width="0.7"/>
+<path d="M-6 -16V-4L10 -10L16 -13" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-6 -16V-4L10 -10L16 -13" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<g transform="translate(726 356) scale(2)">
+<title>The Sorting Loft</title>
+<path d="M0 0H24V24H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H24V24H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(12 12) scale(1)">
+<path d="M-8 -12C-9 10 9 11 9 1S-5 -10 -4 0T4 1" stroke="#476573" stroke-width="1.8" fill="none" />
+</g>
+</g>
+<g transform="translate(742 208) scale(2)">
+<title>The Blow Room</title>
+<path d="M0 0H48V48H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H48V48H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(24 24) scale(1)">
+<circle cx="0" cy="0" r="15" fill="#fcf8ec" stroke="#476573" stroke-width="0.7"/>
+<path d="M0 0l15 0" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l10.606601717798213 10.606601717798211" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l9.18485099360515e-16 15" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-10.606601717798211 10.606601717798213" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-15 1.83697019872103e-15" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-10.606601717798215 -10.606601717798211" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l-2.7554552980815444e-15 -15" stroke="#476573" stroke-width="0.55" fill="none" />
+<path d="M0 0l10.60660171779821 -10.606601717798215" stroke="#476573" stroke-width="0.55" fill="none" />
+<circle cx="0" cy="0" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
+<path d="M-23 16H-8" stroke="#476573" stroke-width="4" fill="none" />
+<path d="M-24 21H-6L0 14" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-24 21H-6L0 14" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<text x="692" y="216" text-anchor="middle" font-size="13" fill="#af3927" font-weight="600" font-family="Segoe UI" letter-spacing="0">Needle Room</text>
+<text x="845" y="252" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Blow Room</text>
+<text x="601" y="294" text-anchor="end" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Drums</text>
+<text x="813" y="331" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Picker Hall</text>
+<path d="M805 327H744" stroke="#476573" stroke-width="1" fill="none" />
+<text x="785" y="385" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Sorting Loft</text>
+<text x="608" y="412" text-anchor="end" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Buried Mill</text>
+<text x="761" y="445" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Warm Vent</text>
+<circle cx="650" cy="461" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="650" y="465" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
+<circle cx="730" cy="262" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="730" y="266" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">C</text>
+<g transform="translate(622 525) scale(2)">
+<title>The Roving Belt</title>
+<path d="M0 0H60V24H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H60V24H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(30 12) scale(1)">
+<path d="M-28 0H29" stroke="#476573" stroke-width="5" fill="none" />
+<path d="M-28 0H29" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M-28 0H29" stroke="#af3927" stroke-width="1.15" fill="none" />
+</g>
+</g>
+<g transform="translate(586 573) scale(2)">
+<title>Wray's Fold</title>
+<path d="M0 0H24V24H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
+<path d="M0 0H24V24H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<g transform="translate(12 12) scale(1)">
+<circle cx="3" cy="-5" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
+</g>
+</g>
+<circle cx="596" cy="612" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="596" y="616" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">A</text>
+<circle cx="755" cy="548" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="755" y="552" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">C</text>
+<text x="657" y="509" text-anchor="middle" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Creel</text>
+<text x="776" y="555" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Roving Belt</text>
+<text x="648" y="607" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Wray’s Fold</text>
+<path d="M32 637L477 637" stroke="#bdc6c0" stroke-width="1" fill="none" />
+<path d="M520 637L968 637" stroke="#bdc6c0" stroke-width="1" fill="none" />
+<text x="32" y="669" text-anchor="start" font-size="23" fill="#192f3c" font-weight="700" font-family="Georgia" letter-spacing="0">Behind the fallen roof</text>
+<text x="32" y="692" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">The cabin light slips out of sight as you leave the wheel.</text>
+<text x="32" y="712" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">When it comes back, six woolly backs pass underneath.</text>
+<text x="520" y="669" text-anchor="start" font-size="23" fill="#192f3c" font-weight="700" font-family="Georgia" letter-spacing="0">Over the noticeboard</text>
+<text x="520" y="692" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">Follow a scrap of red wool up between the coats.</text>
+<text x="520" y="712" text-anchor="start" font-size="14" fill="#476573" font-weight="400" font-family="Segoe UI" letter-spacing="0">See the same strand go down and climb a pillar.</text>
+<text x="32" y="751" text-anchor="start" font-size="11.5" fill="#af3927" font-weight="700" font-family="Segoe UI" letter-spacing="1.3">A   WRAY’S DOOR      B   ATTIC WINDOW      C   BELT SHUTTER       /       MATCH LETTERS BETWEEN FLOORS</text>
+<path d="M49.99999999999999 368h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M49.99999999999999 368h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M114 402v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M114 402v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M42 399.4v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M42 399.4v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M114 402v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M114 402v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M278 348h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M278 348h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M290 355.6v10" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M290 355.6v10" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M290 482.6v20" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M290 482.6v20" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M290 355.6v10" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M290 355.6v10" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M364 284h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M364 284h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M356 372h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M356 372h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M364 284h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M364 284h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M348 460h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M348 460h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M356 372h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M356 372h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M290 482.6v20" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M290 482.6v20" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M348 460h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M348 460h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M328 460h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M328 460h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M644 448h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M644 448h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M640 360h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M640 360h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M686 424v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M686 424v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M686 424v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M686 424v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M686 427.4v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M686 427.4v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M640 360h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M640 360h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M670 272v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M670 272v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M614 317.4v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M614 317.4v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M670 272v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M670 272v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M690.6 292h16" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M690.6 292h16" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M690.6 292h16" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M690.6 292h16" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M742 296v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M742 296v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M732 356h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M732 356h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M732 356h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M732 356h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M742 296v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M742 296v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M742 262v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M742 262v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M661.4 525h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M661.4 525h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M742 547v5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M742 547v5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M626 573h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M626 573h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M594 621h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M594 621h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+<path d="M626 573h5.2" stroke="#192f3c" stroke-width="5" fill="none" />
+<path d="M626 573h5.2" stroke="#f6cb58" stroke-width="3" fill="none" />
+</svg>

@@ -21,9 +21,37 @@ export function* town(b: Brush, of: (id: string) => number): Generator<void> {
   b.room = of('selvage.town');
   yield* hull(b);
   if (!stand['selvage.town']) yield* houses(b);
+  wheel(b);
   b.room = of('thrums.tollroad');
   beacon(b);
   b.room = 0;
+}
+
+/** The great wheel at the bow as the other rooms see it, from the Dowager's gaps to the Wind Gap. In the town itself it is made of parts, and goes round (regions/selvage/quay.live.ts; the place and the measure are its `WHEEL`). */
+function wheel(b: Brush) {
+  const [x, y, z, R] = [-11.5, 1.4, -53.75, 17.4],
+    n = 24,
+    at = (a: number, q: number, d: number): P3 => [x + Math.sin(a) * q, y - Math.cos(a) * q, z + d],
+    red: Mat = { tex: 'plank', tint: 0xb02c1c },
+    dark: Mat = { tex: 'plank', tint: 0x4a1c18 },
+    wood: Mat = { tex: 'plank', tint: 0x6a5044 };
+  for (const [q, w, d0, d1] of [[R, 1.3, 0.75, 1.55], [R - 1.75, 1.05, -1.35, -0.8], [R * 0.5 + 0.55, 0.55, 0.85, 1.25]])
+    for (let i = 0; i < n; i++) {
+      const [a, c] = [(i / n) * 2 * Math.PI, ((i + 1) / n) * 2 * Math.PI];
+      b.quad(at(a, q, d1), at(c, q, d1), at(c, q - w, d1), at(a, q - w, d1), red);
+      b.quad(at(c, q, d0), at(a, q, d0), at(a, q - w, d0), at(c, q - w, d0), red);
+      b.quad(at(a, q, d0), at(c, q, d0), at(c, q, d1), at(a, q, d1), red);
+      b.quad(at(c, q - w, d0), at(a, q - w, d0), at(a, q - w, d1), at(c, q - w, d1), dark);
+    }
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * 2 * Math.PI - 0.04,
+      [p, q, r, s] = [at(a, R - 1.6, 0.75), at(a, R - 1.6, -0.8), at(a, R + 1, -0.8), at(a, R + 1, 0.75)];
+    b.quad(p, q, r, s, wood);
+    b.quad(s, r, q, p, wood);
+  }
+  for (let i = 0; i < 8; i++) b.beam(at(((i + 0.25) / 8) * 2 * Math.PI, 0.5, 1.05), at(((i + 0.25) / 8) * 2 * Math.PI, R - 0.7, 1.05), 0.62, 0.5, wood);
+  b.beam([x, y, z - 1.8], [x, y, z + 1.8], 2.6, 2.6, wood);
+  for (let i = 0; i < 4; i++) b.light(...at(1.02 + (i / 4) * 2 * Math.PI, R - 0.65, 2), 2.6, LIT, 0.7);
 }
 
 /**

@@ -56,13 +56,31 @@ const low: Palette = {
   grade: 0.75,
   faded: 0.02,
 };
+// The same strip of open sky from the last sheet to the far pylon. Keep the sun on the timber warm.
+const west: Palette = {
+  ...day,
+  fog: 0xaaa6cc,
+  fogNear: 20,
+  fogFar: 165,
+  haze: 0x84a4cd,
+  skyTop: 0x577fc2,
+  skyLow: 0xc5ddee,
+  ambient: 0xd6cbe0,
+  ground: 0x8e6a80,
+  shadow: 0x372c53,
+  vista: [35, 580],
+  clear: 0.88,
+  relief: 0.9,
+  low: { y: -56, color: 0xb898b8, thickness: 0.7, soften: 70 },
+};
 const palettes: Record<string, Palette> = {
   creelSun: day,
   creelLow: low,
   /** The same with walls round it, so with less air in it. */
   creelFoot: { ...low, fogNear: 26, fogFar: 230 },
   /** Out on the west face there is a whole country to look at, valley behind valley, and the haze lies in the valleys. */
-  creelWest: { ...day, haze: 0xd8967c, vista: [40, 760], clear: 0.92, relief: 0.9, ground: 0x8e6a80, low: { y: -56, color: 0xf0b48c, thickness: 0.7, soften: 70 } },
+  creelWest: west,
+  creelWash: { ...west, ambient: 0xbdb0ca, ground: 0x786482 },
   /** Shut rooms: lamps and boards. */
   creelShade: shade,
   /** At the missing plank: the air of the whole hall, clear as far as the town and thick behind it, so that the one thing one can make out down there is where one lives. */
