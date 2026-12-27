@@ -45,6 +45,7 @@ For one leg, a script with `drive()`, `d.start(room, door)`, `d.walk(to, from)` 
 - Every texture used with `double: true` is one more draw. The bobbins on pegs cost three that way.
 - The walker's own hop from the edge of a shelf fails where a run-up makes it easily (Wind Gap's side shelves). Give it points, not `walk()`.
 - The line reaches 17 m: the Wind Gap ring is about 16.4 m from the only comfortable throw.
+- What stands outside the Wind Gap, seen from it: the Turning Stair and the Spindle Wood are not drawn at all (`AWAY`), posts included. The dark posts with a log between them, low over the edge, are the loom's whip roll in its fork (`vistas/loom.ts`) and belong there. The Low Racks have rafters from inside and a shingled roof from above (`regions.ts`).
 - Spindle tops can be stood on (y 15); a thread ride that ends at a spindle's middle can send the walker up it. Stop short (`thread(a, b, null, 1.9)`).
 - The browser bundles the working tree: somebody else's half-saved file stops every run.
 - `lines()` puts uprights on a grid of the whole region: one stood in the fourth spindle's collar and nobody could get round it. When you move a thing people stand on, look for the post.

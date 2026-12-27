@@ -32,6 +32,10 @@ const LINGER = 25;
 const MANY = 11;
 /** How far into the next room one must be to have left this one. */
 const SILL = 0.5;
+/** Over the edge, beside every doorway: metres down before it is over. Enough to see where one fell, and never as far as somebody's roof. */
+const LOST = 8;
+/** Further than this in one step nobody has walked: they have been set down there. */
+const SET = 3;
 const v = new T.Vector3(),
   q = new T.Vector3();
 
@@ -612,23 +616,9 @@ export class World {
 
   /** One step of the simulation, before anything in the rooms moves. */
   step(dt: number) {
-    const { here, game } = this;
+    const { here } = this;
     if (!here) return;
-    const { pos } = game.player;
-    if (!here.contains(pos, SILL)) {
-      // The one they are in, or else the nearest: a floor that lies a hand below its room's box is still that room's. Asked only for the one they are in, a hero who
-      // walked in without a jump had never arrived; the door shut behind them, the room went to sleep, and its floor with it.
-      let to: Site | null = null,
-        near = Math.min(2, here.box.distanceToPoint(pos));
-      for (const s of this.sites.values()) {
-        const far = s === here || !s.awake ? Infinity : s.box.distanceToPoint(pos);
-        if (far < near) (to = s), (near = far);
-      }
-      if (to) {
-        this.enter(to, here);
-        if (game.player.vel.y < -3 && to.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(to!.id) === here.id)) game.sound.play('door.drop', pos);
-      }
-    }
+    this.cross(here);
     if ((this.look_ -= dt) <= 0) {
       this.look_ = 0.25;
       this.wish();
@@ -645,6 +635,52 @@ export class World {
       this.air();
     }
   }
+  /**
+   * From one room into the next: by a doorway the two share. Rooms that are awake stand all round this one, above and below it as well, and whoever fell out of
+   * an open side came down on the roof of one of them and was in it, with no way in or out. So over an edge there is one end: a little way down, and back up
+   * to where one last stood, for a stitch (player.ts). Whoever finds a gap and walks across on the level has arrived all the same.
+   */
+  private cross(here: Site) {
+    const { player, director } = this.game,
+      { pos } = player,
+      set = this.last.distanceToSquared(pos) > SET * SET;
+    this.last.copy(pos);
+    if (here.contains(pos)) {
+      this.edge = null;
+      player.astray = false;
+      return;
+    }
+    if (set) this.edge = null;
+    // The one they are in, or else the nearest: a floor that lies a hand below its room's box is still that room's. Asked only for the one they are in, a hero who
+    // walked in without a jump had never arrived; the door shut behind them, the room went to sleep, and its floor with it.
+    let next: Site | null = null;
+    if (!here.contains(pos, SILL)) {
+      let near = Math.min(2, here.box.distanceToPoint(pos));
+      for (const s of this.sites.values()) {
+        const far = s === here || !s.awake ? Infinity : s.box.distanceToPoint(pos);
+        if (far < near) (next = s), (near = far);
+      }
+    }
+    const to = next,
+      top = (this.edge = Math.max(this.edge ?? pos.y, pos.y)),
+      shared = here.placed.doors.map((d) => this.doors.get(d.id)).filter((d) => !!d),
+      by = shared.filter((d) => d.fall?.on || d.spans(pos, 2)),
+      level = !!to && player.grounded && top - pos.y < (here.placed.plan.open && to.placed.plan.open ? SET : 1);
+    if (to && (set || director?.on || level || by.some((d) => d.other(here.id) === to.id))) {
+      this.edge = null;
+      player.astray = false;
+      this.enter(to, here);
+      if (player.vel.y < -3 && to.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(to.id) === here.id)) this.game.sound.play('door.drop', pos);
+      return;
+    }
+    // In a doorway, or on something of this room's that sticks out of it: nothing is lost.
+    if (by.length || this.riding || director?.on) this.edge = pos.y;
+    else if (top - pos.y > (to && player.grounded ? 0 : LOST)) player.astray = true;
+    else if (player.grounded) this.edge = pos.y;
+  }
+  /** Where the hero was a step ago, and how high they have been since they left the room beside its doors. */
+  private last = new T.Vector3();
+  private edge: number | null = null;
   /** Whoever can be seen or walked to from here is awake; nobody else is. */
   private rouse() {
     if (!this.here) return;
