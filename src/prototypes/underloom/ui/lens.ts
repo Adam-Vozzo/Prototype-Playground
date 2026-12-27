@@ -201,7 +201,8 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
         }
       }
       alone = any ? 0 : alone + dt;
-      const say = alone > 0.7 ? 'Nothing here wants reading.' : '';
+      // Unless there is a thread to look at instead (fate/).
+      const say = alone > 0.7 && !(game as Loom).fate?.laid ? 'Nothing here wants reading.' : '';
       if (empty.textContent !== say) empty.textContent = say;
 
       if (best !== centre) {

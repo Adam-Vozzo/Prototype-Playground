@@ -60,6 +60,10 @@ These drive the real game in a headless browser, from a bundle of the files as t
 | `checks/rooms.js` | Going through fifty rooms and back: does it give back the memory it took? |
 | `checks/frames.js` | Pictures a second, times, draws and triangles, room by room. Only on a machine with a graphics card |
 | `checks/audio.js` | Every sound is audible, doesn't clip, and ends |
+| `fate-ways.mjs` | The ways the Thread of Fate lies along, walked by the real hero in Node: `fate-ways.mjs drifts` walks a region's again after its rooms have changed, `--check` says which stored ones no longer fit |
+| `plan/fate.mjs` | The goals the thread recommends, followed over the plan from the town to the end |
+| `films/fate.js` | The thread from Quillon to Wray, at the hero's eye; `fate-sheet.mjs` puts the pictures on one sheet |
+| `checks/fate-gift.js` | How one comes by it: the reward, an old save, the Lens up and down. `checks/fate-look.js`: how soon it is there |
 | `ui-check.mjs` | Menus, talk, Lens, bench, touch, gamepad, and four screen sizes |
 
 ```bash

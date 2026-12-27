@@ -1,0 +1,49 @@
+/**
+ * What the Thread of Fate would have you do next, in the order it would like it. Data only.
+ *
+ * It never asks for what the game can be finished without, except `tacking` and `ladder`: those two are toys, and early ones are what the
+ * first evening is for. Each line says why it stands where it does. An order, not a rule: `choose.ts` passes over what can't be reached yet
+ * and takes a later one that is much nearer.
+ */
+import type { Need } from '../world/types';
+
+export interface Goal {
+  id: string;
+  room: string;
+  /** Met once it is done. */
+  done: Need;
+  /** What has to be had to do it, besides getting there. */
+  needs?: Need;
+  /** What the thread ends at: a person, a thing lying there, or a place that is written down for the room. */
+  at: { person: string } | { item: string } | { spot: string };
+}
+export const goals: Goal[] = [
+  // Nearest thing to the town that changes how everything after it is played, on a road that asks for a run and a jump, and it ends at a person.
+  { id: 'tacking', room: 'drifts.fold', done: 'tacking', at: { person: 'wray' } },
+  // The other early toy. It opens the way up out of the town, and the shafts that most later roads go through.
+  { id: 'ladder', room: 'moth.casemakers', done: 'ladder', at: { item: 'ladder' } },
+  // The line. The Dowager stands before it and both pins and walls are answers to her, so not before those.
+  { id: 'dowager', room: 'creel.dowager', done: '#dowager', needs: 'tacking|ladder', at: { spot: 'boss' } },
+  { id: 'catch', room: 'creel.run', done: 'catch+#caught', at: { item: 'catch' } },
+  // Up through the mooring that the line has just opened: the hat that glides, and the Hand who has to do with it, in the same region.
+  { id: 'bell', room: 'harness.bellmaker', done: 'bell', at: { item: 'bell' } },
+  { id: 'tuned', room: 'harness.tuning', done: '#tuned', needs: 'bell', at: { spot: 'event' } },
+  { id: 'provost', room: 'harness.court', done: '#provost', needs: 'bell+#tuned', at: { spot: 'boss' } },
+  // The lamp next, for the dark below it: the Dyeworks are dry land, the Treadles are not.
+  { id: 'pumps', room: 'dye.woad', done: '#pumps', needs: 'tacking|catch', at: { spot: 'event' } },
+  { id: 'wick', room: 'dye.boiler', done: 'wick', at: { item: 'wick' } },
+  { id: 'dyer', room: 'dye.redroom', done: '#dyer', needs: 'wick', at: { spot: 'boss' } },
+  // Down, and under water. The two treadles in either order; the nearer first.
+  { id: 'plumb', room: 'treadles.divingbell', done: 'plumb', at: { item: 'plumb' } },
+  { id: 'left', room: 'treadles.left', done: '#left', needs: 'plumb', at: { spot: 'event' } },
+  { id: 'right', room: 'treadles.right', done: '#right', needs: 'plumb', at: { spot: 'event' } },
+  { id: 'treadler', room: 'treadles.foot', done: '#treadler', needs: 'plumb+#left+#right', at: { spot: 'boss' } },
+  // The last of the four Hands, and the one whose stitch undoes what the others tied.
+  { id: 'reader', room: 'cards.reading', done: '#reader', needs: 'catch|bell|toll', at: { spot: 'boss' } },
+  { id: 'unpick', room: 'cards.lastcard', done: 'unpick', needs: '#reader', at: { item: 'unpick' } },
+  // Then only the road to the end is left.
+  { id: 'truth', room: 'roll.names', done: '#truth', at: { spot: 'event' } },
+  { id: 'row', room: 'roll.core', done: '#row', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', at: { spot: 'event' } },
+  { id: 'finisher', room: 'reed.fell', done: '#finisher', needs: 'running+catch+unpick', at: { spot: 'boss' } },
+  { id: 'end', room: 'reed.hook', done: '#end', needs: '#finisher', at: { spot: 'event' } },
+];

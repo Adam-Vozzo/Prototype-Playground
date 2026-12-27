@@ -199,6 +199,12 @@ export const heroBank: Shelf = {
   }, { ...hero, takes: 1, rank: 9, loose: 0 }),
   'lens-up': card(-27, (d) => (tone(d, 0, { f0: 520, f1: 1560, dur: 0.24, gain: 0.12, attack: 0.05 }), strike(d, 0, 2080, 0.7, 0.1), 0.6), { ...hero, takes: 1 }),
   'lens-down': card(-29, (d) => (tone(d, 0, { f0: 1300, f1: 420, dur: 0.18, gain: 0.1, attack: 0.02 }), 0.2), { ...hero, takes: 1 }),
+  // A thread drawn off a reel, very far away, and two notes of it caught.
+  'fate.catch': card(-28, (d) => {
+    air(d, 0, { f0: 2600, f1: 5200, q: 3, dur: 0.5, gain: 0.08 });
+    [1, 1.5, 2.25, 2].forEach((k, i) => thread(d, 0.05 + i * 0.11, 588 * k, 0.16, 1.7, 0.25));
+    return 2;
+  }, { ...hero, takes: 2, loose: 0 }),
   scan: card(-22, (d) => {
     [1, 1.5, 2.25].forEach((k, i) => strike(d, i * 0.09, 784 * k, 1.1, 0.16));
     return 1.2;
