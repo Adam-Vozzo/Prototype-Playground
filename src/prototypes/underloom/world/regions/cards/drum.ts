@@ -1,6 +1,6 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, porch, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
+import { around, beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, leaf, mix, oak, pages, panel, paper, parquet, porch, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -104,6 +104,51 @@ function missing(m: Mason, face: Coat, gaps: Gap[]): Gap[] {
 }
 
 /**
+ * What the round wall stands on: a case of ledger drawers under every panel, as deep as an arm, on a foot set back from it, with a counter over them.
+ * A brass strip to kick runs along the foot and round the blocks that the posts come down on. Cut where a door is.
+ */
+const CASE = { deep: 0.34, foot: 0.17, high: 1.24 };
+function cases(m: Mason, gaps: Gap[]) {
+  const holes = gaps.filter((q) => q.y0 < 0.1).flatMap((q) => [-tau, 0, tau].map((s) => ({ x0: q.a0 + s, x1: q.a1 + s, y0: 0, y1: 9 }))),
+    { deep, foot, high } = CASE,
+    wood: Coat = { ...oak, tint: 0xc08c5c, glow: 0.13, foot: 0, cell: 4 },
+    dark: Coat = { ...oak, tint: 0x4a3222, glow: 0.05, foot: 0, cell: 4 },
+    front: Coat = deco({ ...oak, tint: 0xe6b480, glow: 0.17, cell: 99 }),
+    brass: Coat = { tex: 'brass', tint: 0xffc582, glow: 0.3, solid: false, cell: 99 },
+    kick = (i: number): Coat => ({ ...brass, tint: [0xc99a62, 0xb58653, 0xd7a86e][i % 3], glow: 0.16 });
+  for (let i = 0; i < 24; i++)
+    around((i * tau) / 24, ((i + 1) * tau) / 24, 0, 1, holes, (a, z) => {
+      const [p, q] = [at(a, R), at(z, R)], long = Math.hypot(p[0] - q[0], p[2] - q[2]);
+      if (long < 0.7) return;
+      m.at((p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2, (i + 0.5) * (tau / 24) + PI, () => {
+        m.box(0, 0, (deep - 0.09) / 2, long, foot, deep - 0.09, dark, 'nbt');
+        m.box(0, 0.035, deep - 0.09, long, 0.095, 0.014, kick(i), 'nbew');
+        m.box(0, foot, deep / 2, long, high - foot, deep, wood, 'nt');
+        m.box(0, high, (deep + 0.07) / 2, long, 0.075, deep + 0.07, { ...wood, tint: 0xffd29a, glow: 0.2 }, 'n');
+        // Two rows, the lower for what is heavy.
+        const n = Math.max(1, Math.round(long / 1.15)), w = (long - 0.36) / n;
+        for (let c = 0; c < n; c++) for (const [y, h] of [[foot + 0.05, 0.55], [foot + 0.65, 0.37]]) {
+          const x = -long / 2 + 0.18 + (c + 0.5) * w, out = (i * 5 + c * 3) % 17 === 4 && h < 0.5 ? 0.11 : 0.035;
+          m.box(x, y, deep + out / 2, w - 0.06, h, out, front, 'n');
+          m.box(x, y + h * 0.5, deep + out + 0.02, 0.24, 0.05, 0.04, brass, 'n');
+          m.box(x, y + h * 0.5 + 0.09, deep + out + 0.004, 0.3, 0.1, 0.008, deco({ tex: 'plain', tint: 0xe8cfa6, glow: 0.2, cell: 99 }), 'nbtew');
+        }
+      });
+    });
+  for (let i = 0; i < 24; i++) {
+    const a = (i * tau) / 24;
+    if (holes.some((q) => a > q.x0 - 0.02 && a < q.x1 + 0.02)) continue;
+    const [x, , z] = at(a, R);
+    m.at(x, 0, z, a + PI, () => {
+      const [w, d] = [0.74, deep + 0.2];
+      m.box(0, 0, d / 2, w, high + 0.15, d, { ...wood, tint: 0xa8764a }, 'nb');
+      m.box(0, high + 0.15, d / 2, w - 0.1, 0.07, d - 0.05, deco(wood), 'nb');
+      m.box(0, 0.035, d / 2, w + 0.03, 0.095, d + 0.03, kick(i + 1), 'nb');
+    });
+  }
+}
+
+/**
  * What comes out of the lowest holes lies on the gallery under them: the same boards, lit in strips as wide as a drawer, out to the rail, and on
  * its inner edge. `from`, `to`: the gallery's own ends. */
 function lain(m: Mason, y: number, from: number, to: number) {
@@ -168,6 +213,7 @@ const index: Shapes['index'] = (m, r) => {
     const [x, , z] = at(a, R - 0.12);
     m.at(x, 0, z, a + PI, () => m.box(0, 0, 0, 0.5, 39.4, 0.34, deco({ ...oak }), 'nbt'));
   }
+  cases(m, gaps);
   // Mark the levels with binding boards and brass, leaving the drawers dark
   // between them. Above, the roof is open over the machine.
   for (const y of [21.4, 31.4, 39.1]) {
@@ -449,8 +495,9 @@ const misfile: Shapes['misfile'] = (m, r) => {
   // A scatter of the small copies left at the reader's feet.
   for (let i = 0; i < 21; i++) {
     const x = 0.34 + Math.sin(i * 1.6) * 2.28, z = 1.3 + Math.cos(i * 0.86) * 1.6;
-    m.at(x, 0.009 + i * 0.002, z, i * 0.68, () => {
-      m.quad([-0.37, 0, 0.22], [0.37, 0, 0.22], [0.37, 0, -0.22], [-0.37, 0, -0.22], deco({ tex: 'register', tint: 0xffdbb1, glow: 0.41 }));
+    m.at(x, 0.009 + i * 0.004, z, i * 0.68, () => {
+      // Some have a corner up, as those on the wire have.
+      leaf(m, 0.74, 0.44, { tex: 'register', tint: 0xffdbb1, glow: 0.41 }, { y: 0.004, wide: 0.07, yaw: i * 0.68, dark: 0x6c5238, floor: 0xb8946c, turn: 0.19 + 0.05 * (i % 3), up: i % 5 < 3 ? [i % 4] : [], back: { tex: 'plain', tint: 0xffc372, glow: 0.7 } });
     });
   }
   // The lamp hangs directly above the open register.

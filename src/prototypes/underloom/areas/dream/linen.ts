@@ -8,10 +8,12 @@ import { palettes } from '../palettes';
 type Tone = [number, number, number];
 const linear = (hex: number): Tone => [16, 8, 0].map((s) => (((hex >> s) & 255) / 255) ** 2.2) as Tone;
 /** Light and shade of a wall, of a roof, and of what one walks on; and the pencil. */
-const WALL = [linear(0xd2c6b2), linear(0xfffaec).map((k) => k * 1.12) as Tone] as const,
+const WALL = [linear(0xd2c6b2), linear(0xfbf5e9)] as const,
   ROOF = [linear(0xb4a690), linear(0xe8dcc6)] as const,
   GROUND = linear(0xeadfca),
-  PENCIL = linear(0x6c5c4a);
+  PENCIL = linear(0x7e6f5c);
+/** How much of the light on it is drawn, and not found by the baking. */
+const OWN = 0.7;
 /** Above this, metres in the world, what lies flat is a roof. */
 const EAVES = -8.4;
 const smooth = (x: number, a: number, b: number) => {
@@ -20,7 +22,9 @@ const smooth = (x: number, a: number, b: number) => {
 };
 
 export function undyed(b: Batch) {
-  const { pos, nor, rgb, index, glow } = b,
+  // A strip of masonry is part of a wall, however narrow, and a step part of a flight.
+  const drawn = { stone: 0, slab: 0.4 }[b.tex] ?? 1,
+    { pos, nor, rgb, index, glow } = b,
     [sx, sy, sz] = palettes.dream.sunDir,
     s = Math.hypot(sx, sy, sz),
     n = pos.length / 3,
@@ -45,8 +49,8 @@ export function undyed(b: Batch) {
       slope = smooth(y, 0.2, 0.45),
       flat = smooth(y, 0.92, 0.98),
       // What was dark wood or iron is drawn harder than what was pale.
-      hard = line[v] * (0.95 - 0.55 * smooth(dark, 0.45, 0.9)),
-      own = 0.9 + 0.1 * smooth(dark, 0.2, 0.7);
+      hard = drawn * line[v] * (0.95 - 0.8 * smooth(dark, 0.4, 0.8)),
+      own = 0.8 + 0.2 * smooth(dark, 0.2, 0.75);
     for (let c = 0; c < 3; c++) {
       let k = WALL[0][c] + (WALL[1][c] - WALL[0][c]) * lit;
       k += (ROOF[0][c] + (ROOF[1][c] - ROOF[0][c]) * lit - k) * slope;
@@ -55,7 +59,7 @@ export function undyed(b: Batch) {
       k *= own;
       rgb[v * 3 + c] = k + (PENCIL[c] - k) * hard;
     }
-    // It is all light already: the baking adds nothing to it.
-    glow[v] = 1;
+    // Most of it is light already. The rest is left to the baking, for what shades what: that is how one sees that a thing stands on another.
+    glow[v] = OWN + (1 - OWN) * hard;
   }
 }

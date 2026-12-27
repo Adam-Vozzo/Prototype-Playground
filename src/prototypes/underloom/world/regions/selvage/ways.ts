@@ -5,6 +5,7 @@ import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
 import { TOLL } from '../../../areas/selvage/streets';
 import { skirt } from './bits';
 import { EYE, half, wire } from '../../../areas/selvage/hull';
+import { DREAMT } from '../../bake';
 import type { Doorway, ShapeKit } from '../../types';
 import type { SurfaceName } from '../../../game/types';
 
@@ -242,7 +243,8 @@ export function hatch(k: Kit, r: ShapeKit) {
     m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
   });
   m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.05, { tex: 'rope', tint: 0x2f86d6, solid: false }, 5);
-  blueLine(k);
+  // It is there to be followed by its blue. Dreamt, there is no blue, and another thread to follow.
+  if (!r.flag(DREAMT)) blueLine(k);
 }
 /**
  * What is left over of the winch's rope, and there is a great deal: from the drum up to the drying house, on hooks under the edge of its gallery and round the corner of it, over the
