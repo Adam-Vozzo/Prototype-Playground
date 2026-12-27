@@ -56,6 +56,8 @@ export interface Service {
 export interface Voice {
   /** Things they open with, most pressing first. */
   opens: Exchange[];
+  /** Called after you as you walk off, one of them after each talk: what is worth hearing, and not worth being kept standing for. */
+  asides?: Exchange[];
   /** Said in turn when there is nothing pressing. */
   idle: string[][];
   asks: Exchange[];
@@ -118,10 +120,12 @@ function recall(game: Game, who: Speaker): Mind {
 export interface Extras {
   /** What else they say to somebody who has come early, or late (story/strangers.ts). */
   strange?(n: Now, who: string, room: string): TalkLine[];
+  /** What they've noticed of the place that comes next (story/next.ts). Asked only when it will be said. */
+  next?(n: Now, who: string, room: string): TalkLine[];
   /** Somewhere they've heard about, if the hero has had nothing new for a while (story/rumours.ts). */
   rumour?(game: Game): string | null;
 }
-export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}): { lines: TalkLine[]; after(): void } {
+export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}): { lines: TalkLine[]; after(): void; parting(): TalkLine[] } {
   const m = recall(game, who),
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;
@@ -176,12 +180,16 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
     const l = tell(x),
       more = extras.strange?.(m.n, who, m.room) ?? [],
       at = l[l.length - 1]?.choices ? l.length - 1 : l.length;
+    // A blow, something handed over or a question put to you is enough for one talk.
+    full = !!x.again || l.some((t) => t.choices);
     return [...l.slice(0, at), ...more, ...l.slice(at)];
   };
+  let full = false;
   const open = v.opens.find(due),
-    news = open ? null : (extras.rumour?.(game) ?? null),
-    lines = follow(news ? [v.line(news)] : open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
-  if (!open && !news) bump(game, 'idle.' + who);
+    ahead = open ? [] : (extras.next?.(m.n, who, m.room) ?? []),
+    news = open || ahead.length ? null : (extras.rumour?.(game) ?? null),
+    lines = follow(ahead.length ? ahead : news ? [v.line(news)] : open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
+  if (!open && !ahead.length && !news) bump(game, 'idle.' + who);
   bump(game, 'met.' + who);
   f['forgave.' + who] = f['hit.' + who] ?? 0;
   return {
@@ -192,6 +200,12 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
       gifts.delete(root(game));
       for (const f of all ?? []) f();
       m.later?.();
+    },
+    /** What they call after you. Said by whoever asks for it: from then on it has been. */
+    parting() {
+      Object.assign(m, recall(game, who), { met: m.met, later: null });
+      const x = v.asides?.find(due);
+      return x ? tell(x) : full || ahead.length ? [] : (extras.next?.(m.n, who, m.room) ?? []);
     },
   };
 }

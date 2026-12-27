@@ -27,9 +27,9 @@ for (const st of stages()) {
       const g = make(save, 'selvage.town');
       g.world = { atlas };
       g.player.has = (t) => (t.startsWith('#') ? !!save.events[t] : save.stitches.includes(t));
-      let lines;
+      let lines, parting;
       try {
-        ({ lines } = converse(g, who));
+        ({ lines, parting } = converse(g, who));
       } catch (e) {
         console.log(`  ${who} broke: ${String(e).slice(0, 120)}`);
         break;
@@ -44,6 +44,7 @@ for (const st of stages()) {
         }
       };
       go(lines);
+      go(parting());
     }
 }
 await close();

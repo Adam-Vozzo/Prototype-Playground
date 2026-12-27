@@ -94,6 +94,7 @@ export function* loom(b: Brush, of: (id: string) => number): Generator<void> {
   // The whip roll turns in two forks, and those stand on the rails. Without them it was a trunk with sawn ends in the sky.
   const whip = members.find((m) => m.id === 'whiproll');
   if (whip) {
+    const racks = of('creel.lowracks!');
     const [y, z, r] = [(whip.min[1] + whip.max[1]) / 2, (whip.min[2] + whip.max[2]) / 2, (whip.max[1] - whip.min[1]) / 2];
     for (const [x, s] of [[-91, 1], [61, -1]]) {
       b.tube([x - s * 2, y, z], [x + s * 6, y, z], r - 0.3, r - 0.3, 10, oak);
@@ -108,9 +109,18 @@ export function* loom(b: Brush, of: (id: string) => number): Generator<void> {
           b.beam(leg(-8.2), leg(24.2), 2.6, 2.6, oak);
           b.things.push([start, b.index.n]);
           b.beam(leg(24.2), leg(y + 3), 2.6, 2.6, oak);
+        } else if (x > 0) {
+          // The north one comes down inside the west shelves of the Low Racks. Who stands there sees shelves.
+          b.beam(leg(-25), leg(-8.2), 2.6, 2.6, oak);
+          b.room = racks;
+          b.beam(leg(-8.2), leg(24.2), 2.6, 2.6, oak);
+          b.room = 0;
+          b.beam(leg(24.2), leg(y + 3), 2.6, 2.6, oak);
         } else b.beam(leg(-25), leg(y + 3), 2.6, 2.6, oak, true);
       }
+      if (x > 0) b.room = racks;
       b.beam([x, 14, z - 7], [x, 14, z + 7], 1.6, 2, oak, true);
+      b.room = 0;
       b.beam([x, y - r - 1, z - 4], [x, y - r - 1, z + 4], 3.4, 2, strap, true);
     }
   }

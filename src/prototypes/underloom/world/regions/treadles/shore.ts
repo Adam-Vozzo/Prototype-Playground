@@ -118,8 +118,14 @@ const shapes: Shapes = {
     steps(m, 12.1, 6, 10.5, 2.5, by, Math.PI, { run: 0.435, base: 0 });
     deck(m, 10.6, 10.5, 13.4, 13.3, 6, 6, stone, 'b');
     steps(m, 2.8, 0, 11.9, 2.7, 6, W, { run: 0.46, base: 0 });
-    // Soles for eight sizes of foot, in a row on a kerb by the way out.
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) m.box(-11.6, 0.42, -8 + i * 1.9 + s * (0.3 - i * 0.03), 1.7 - i * 0.2, 0.16, 0.5 - i * 0.05, { ...iron, solid: false, tint: 0x8c948e, cell: 99 }, 'b');
+    // Seven pairs in lead, the shape of the wet prints that lead away from them.
+    for (let i = 0; i < 7; i++) for (const side of [-1, 1]) {
+      const long = 1.86 - i * 0.19;
+      m.at(-11.6, 0.42, -8 + i * 1.9 + side * long * 0.23, side * 0.09, () => {
+        const edge = (s: number): [number, number][] => [[-0.49, 0.07], [-0.39, 0.13], [-0.1, 0.16], [0.21, 0.18], [0.4, 0.14], [0.49, 0.06]].map(([u, w]) => [long * u, long * (s * w - side * u * 0.08)]);
+        m.prism([...edge(1), ...edge(-1).reverse()], -0.025, 0.16, { ...iron, solid: false, tint: 0x8c948e, cell: 99 }, deco({ tex: 'iron', tint: 0xb5cbc5, glow: 0.21 }));
+      });
+    }
     m.box(-11.6, 0, -2.4, 2.4, 0.42, 14, stone, 'b');
     // Hats, for the same eight sizes of head, on two boards along the north wall. One of them is lit from inside.
     for (const [row, z] of [[2, 1], [4.4, 1.3]]) {

@@ -1,12 +1,12 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { tau } from '../../kits/line';
+import { ring, tau } from '../../kits/line';
 import { beam, chance, clutter, deco, drape, railing, sag, shade, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, shoe, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
-import { CAGE, LANDINGS, REELS } from './sites';
+import { CAGE, LANDINGS, REELS, THREADS } from './sites';
 import { hem } from './hem';
 import { checking, gallery, laps, shaft } from './run';
 
@@ -129,6 +129,14 @@ const shapes: Shapes = {
     for (const [x, y, s] of [[8.1, 41.9, 1], [-19.8, 27.1, -1], [-19.8, 21.9, -1], [29.2, 4.1, 1]]) {
       tube(m, [[x, y - 0.2, -7], [x, y - 0.2, 7]], 0.16, { ...turnedWood, solid: 'wood' }, { n: 8 });
       for (const z of [-6.7, 6.7]) m.box(x + s * 0.55, y - 0.47, z, 1.3, 0.27, 0.2, post);
+      // Each thread is made fast here: four turns round the wood, tucked under themselves, and what was left over hangs down between the wood and the floor.
+      REELS.forEach((tint, i) => {
+        const z = (i - 4) * THREADS.apart,
+          dye = deco({ tex: 'wound', uv: 0.5, tint, glow: 0.3 });
+        tube(m, [[x, y - 0.2, z - 0.17], [x, y - 0.2, z + 0.17]], 0.215, dye, { n: 9 });
+        const end = 0.55 + ((i * 0.618) % 1) * 0.5;
+        tube(m, [[x + s * 0.2, y - 0.2, z + 0.12], [x + s * 0.25, y - 0.2 - end * 0.5, z + 0.15], [x + s * 0.22, y - 0.2 - end, z + 0.11]], 0.045, deco({ tex: 'twist', uv: 0.5, tint, glow: 0.2 }), { n: 5 });
+      });
     }
     // The Perch's doorstep.
     brake(m);
@@ -220,12 +228,22 @@ const shapes: Shapes = {
       }
       tube(m, [[-2.1, 1.27, -2.5], [-2.1, 1.27, 2.5]], 0.09, deco({ tex: 'iron', tint: hue.brass }), { n: 8 });
       along(-2.64, 2.64, 0.17, deco({ tex: 'iron', tint: 0x786250 }), true);
-      for (const [a, b, radius, tint] of [[-1.7, -0.6, 1.3, RED], [-0.6, 0.7, 1.16, 0xe8d0a0], [0.7, 1.7, 0.98, 0xd8b888]])
+      for (const [a, b, radius, tint] of [[-1.7, -0.6, 1.3, RED], [-0.6, 0.7, 1.16, REELS[5]], [0.7, 1.7, 0.98, REELS[6]]])
         along(a, b, radius, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.28 }, true);
     });
-    for (const [u, h, z] of [[-1.15, 1.28, 3], [0, 1.14, 4.5], [1.18, 0.96, 6]]) {
-      const x = hx + Math.sin(yaw) * u, v = hz + Math.cos(yaw) * u;
-      tube(m, [[x, hy + h, v], [x - 2.1 * Math.cos(yaw), hy + 1.36, v + 2.1 * Math.sin(yaw)], [8.1, 42.08, z]], 0.035, cord, { n: 5 });
+    // Three of the nine are still being paid out: off the big reel, over its rail, up through an eye on the beam of the gate, and down on to the small reel of
+    // the same colour. All of it goes over people's heads.
+    for (const [u, h, i] of [[-1.15, 1.28, 4], [0, 1.14, 5], [1.18, 0.96, 6]]) {
+      const x = hx + Math.sin(yaw) * u,
+        v = hz + Math.cos(yaw) * u,
+        z = (i - 4) * THREADS.apart,
+        lead = deco({ tex: 'twist', uv: 0.5, tint: REELS[i], glow: 0.2 }),
+        rail: P = [x - 2.1 * Math.cos(yaw), hy + 1.36, v + 2.1 * Math.sin(yaw)],
+        eye: P = [9.92, 47.18, z];
+      tube(m, [[x, hy + h, v], rail], 0.035, lead, { n: 5, caps: false });
+      tube(m, [...sag(rail, eye, 0.35, 6), [9.8, 46.9, z], [9.68, 46.42 - Math.abs(i - 4) * 0.1, z]], 0.035, lead, { n: 5, caps: false });
+      m.box(9.79, 47.12, z, 0.22, 0.12, 0.1, strap);
+      tube(m, ring(...eye, 0.11, { n: 8 }), 0.032, deco({ tex: 'iron', tint: hue.brass }), { n: 4, caps: false });
     }
     // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
     for (const z of [-7.6, 6.6]) {
@@ -233,7 +251,8 @@ const shapes: Shapes = {
       beam(m, [-33.4, 26.4, z], [-28, 26.7, z], 0.2, 0.22, deco(dark));
     }
     m.box(-33.42, 26.33, -0.5, 0.16, 0.24, 14.1, deco(dark));
-    m.at(-30.7, 26.3, -0.5, W, () => awning(m, -7, -2.6, 7, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
+    // It bears, and ends short of the bobbin and the shelf: down by those, and up.
+    m.at(-30.7, 26.3, 0.95, W, () => awning(m, -5.55, -2.6, 5.55, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
     // Its edge hangs down in tongues, no two of one cloth: what one looks out under.
     for (let i = 0; i < 12; i++) {
       const [z, long] = [-6.9 + i * 1.16, 0.9 + ((i * 0.618) % 1) * 0.7];
@@ -517,6 +536,20 @@ const shapes: Shapes = {
     const bands: [number, number][] = [[79, 81], [89, 91], [99, r.h - 0.6]];
     for (const [y0, y1] of bands) m.quad([e, y0, 7.4], [e, y0, -7.4], [e, y1, -7.4], [e, y1, 7.4], { ...face, double: true });
     for (const z of [-7.2, -2.6, 3.2, 7.2]) m.box(e, 71, z, 0.36, 28, 0.36, post, 'tb');
+    // A cargo net in every opening, made fast to the posts: there are roofs under it, and goods fall. A mesh as wide as one is long, so that the town is all there to be seen, and that one stays in is too.
+    for (const [y0, y1] of [[71, 79], [81, 89], [91, 99]]) for (const [z0, z1] of [[-7.2, -2.6], [-2.6, 3.2], [3.2, 7.2]]) {
+      const cord = deco({ tex: 'twist', tint: 0xc8a878, uv: 0.5 }),
+        [w, h] = [z1 - z0, y1 - y0],
+        mesh = 1.9,
+        at = (z: number, y: number): P => [e + 0.1 + 0.4 * Math.sin((z / w) * Math.PI) * Math.sin((y / h) * Math.PI), y0 + y, z0 + z];
+      for (const s of [-1, 1]) for (let c = mesh / 2; c < w + h; c += mesh) {
+        // z + y = c, or its mirror picture; from edge to edge of the opening.
+        const [a, b] = [Math.max(0, c - h), Math.min(w, c)];
+        if (b - a > 0.3) tube(m, [0, 0.33, 0.67, 1].map((t) => { const z = a + (b - a) * t; return at(s > 0 ? z : w - z, c - z); }), 0.032, cord, { n: 3, caps: false });
+      }
+      for (const y of [0.05, h - 0.05]) tube(m, [at(0, y), at(w, y)], 0.055, cord, { n: 4, caps: false });
+      m.clip(e, y0, (z0 + z1) / 2, 0.12, h, w, 'cloth');
+    }
     // Landings, to and fro, each with an eye over its lip.
     for (const [y, side] of LANDINGS) {
       const wide = stops.includes(y),

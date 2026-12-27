@@ -225,6 +225,77 @@ export function ebb(r: Room, secs = 26) {
   });
 }
 
+/** The Foot drains, the Chapel does not. Both shutters follow the water, including an already dry load. */
+export function sluices(r: Room) {
+  const { game: g, m } = r,
+    [x, landing] = r.doors['tr-13'].at,
+    [, sill, z] = r.doors['tr-14'].at,
+    origin = r.p(0, 0, 0),
+    lake = g.solids.zones.find((q) => q.kind === 'water'),
+    level = () => lake?.on ? lake.box.max.y - origin.y : 0,
+    brass = deco({ tex: 'plateiron', tint: 0xffb235, glow: 0.69 }),
+    band = deco({ tex: 'plateiron', tint: 0x604037, glow: 0.22 }),
+    float = m.part(() => {
+      turned(m, 0, -0.47, 0, [[0, 0.13], [0.14, 0.34], [0.34, 0.45], [0.62, 0.45], [0.8, 0.34], [0.94, 0.13]], 12, brass);
+      turned(m, 0, -0.06, 0, [[0, 0.47], [0.12, 0.47]], 12, band);
+    }),
+    lock = pool(r, landing, [[x - 1.54, landing, 21.15, x + 1.54, landing + 3.31, 24]], [[x - 1.54, 21.15, x + 1.54, 23.96]], { color: HUE.chapel, murk: 0.16 }),
+    leaf = m.part(() => {
+      m.box(0, -3.32, 0, 3.05, 3.32, 0.21, { ...oak, solid: 'wood', cell: 4 });
+      for (const h of [-3.23, -2.49, -1.73, -0.97, -0.22]) m.box(0, h, 0, 3.11, 0.12, 0.29, band);
+      for (const s of [-1, 1]) m.box(s * 1.19, -3.27, 0, 0.16, 3.24, 0.31, brass);
+    }, true);
+  m.place(float, 24.41, sill, z - 1.77);
+  m.place(leaf, x, landing + 3.32, 21.15);
+  let open = 1, wet = false, depth = 0;
+  const high = () => level() > sill && g.world?.here?.id === r.id,
+    pumping = () => g.world?.here?.id === r.id && level() < landing + 3.3 && (!wet || depth < 3.3);
+  // Binding lasts only as long as this particular live room. The old room can go after its replacement is ready.
+  const bind = (id: string, test: () => boolean) => {
+    const door = g.world?.doors.get(id);
+    if (door) {
+      door.interlock = test;
+      r.off(() => {
+        if (door.interlock === test) door.interlock = undefined;
+      });
+    }
+    return door;
+  };
+  // The world hangs the doors after the room is furnished.
+  let chapel: ReturnType<typeof bind>, climb: ReturnType<typeof bind>;
+  r.every((dt) => {
+    chapel ??= bind('tr-13', pumping);
+    climb ??= bind('tr-14', high);
+    const y = level();
+    float.node.position.y = origin.y + sill + clamp(y - sill + 0.68, 0.68, 4.33);
+    // At high water both sides are flooded. As the lake drops the lip closes before the Chapel can open.
+    if (y >= landing + 3.3) wet = false;
+    else if (g.world?.here?.id === r.doors['tr-13'].to) {
+      // A closed door puts the room behind it to sleep. On first sight from the Chapel the lock is already full.
+      wet = true;
+      depth = 3.3;
+      open = 0;
+    } else {
+      const p = v.copy(g.player.pos).sub(origin),
+        aligned = Math.abs(p.x - x) < 1.53 && p.y > landing - 0.6 && p.y < landing + 3.32;
+      if (!aligned || p.z < 21.92) wet = false;
+      else if (p.z >= 24) wet = true;
+      else if (p.z > 22.02 && g.player.vel.z > 0.1) wet = true;
+      else if (p.z < 23.06 && g.player.vel.z < -0.1) wet = false;
+    }
+    // Never drain into an open outer door or fill against an open inner one.
+    const want = wet ? 3.3 : 0;
+    if (wet ? open === 0 : !chapel?.ajar) depth += clamp(want - depth, -dt * 6, dt * 6);
+    const lift = wet || depth > 0 ? 0 : 1;
+    open += clamp(lift - open, -dt * 2.8, dt * 2.8);
+    leaf.node.scale.y = Math.max(0.01, 1 - open);
+    leaf.node.visible = open < 1;
+    leaf.mover!.solid = open < 0.97;
+    lock.set(landing + depth);
+    lock.sheets[0].visible = depth > 0.04 && depth < 3.29 && y < landing + depth;
+  });
+}
+
 /* ---------- pumps ---------- */
 
 /** A hand wheel on a post. It turns when it is turned. */
@@ -333,6 +404,8 @@ export function divingBell(r: Room): Ride {
     level = r.has('water') ? own(r, r.mark('water').at)[1] : 0,
     n = 20,
     hole = 1.5,
+    edging = deco({ tex: 'iron', tint: 0x835339, cell: 99 }),
+    burnished = deco({ tex: 'iron', tint: 0xfac673, glow: 0.26, cell: 99 }),
     ride = r.ride({
       id: 'bell',
       at: B,
@@ -364,15 +437,26 @@ export function divingBell(r: Room): Ride {
           wall(R * 0.62, high, 0.3, high + 0.3);
           wall(R, -0.6, R + 0.5, -0.75, 0xd0b070);
         }
+        // Rebates at the sides of the opening, and a rolled lip where the boards end.
+        for (const side of [-1, 1]) m.at(0, 0, 0, Math.PI / 2 + side * tau / n, () => {
+          m.box(0, -0.04, R, 0.18, 3.14, 0.31, edging);
+          m.box(0, 0, R + 0.16, 0.09, 3, 0.05, burnished);
+        });
+        turned(m, 0, 0, 0, [[-0.16, hole - 0.01], [0.02, hole - 0.01], [0.04, hole + 0.07], [0, hole + 0.14]], n, edging, { caps: false, inner: true });
         // Its windows, eight of them, in the slope over the band. There is always somebody's lamp behind.
         for (let i = 0; i < 8; i++) m.at(0, 0, 0, (i / 8) * tau, () => tilted(m, 0, 4.18, R * 0.96 + 0.02, 0, 1.31, 0, () => {
           turned(m, 0, 0, 0, [[0, 0.62], [0.14, 0.62], [0.16, 0.46]], 12, deco({ ...brass, tint: 0xf4d890, cell: 99 }));
           turned(m, 0, 0.15, 0, [[0, 0.46], [0.01, 0.46]], 12, deco({ tint: k.hue.lamp, glow: 1, cell: 99 }));
         }));
-        // A bench, and a row of hooks for hats.
+        // A mitred bench on iron knees. Leave room behind the door for it to run round the inside of the bell.
         for (let i = 0; i < 6; i++) {
           const a = Math.PI + 0.35 + i * 0.36;
-          tilted(m, Math.sin(a) * (R - 0.75), 0, Math.cos(a) * (R - 0.75), a, 0, 0, () => m.box(0, 0.5, 0, 1.36, 0.12, 0.8, { ...oak, solid: 'wood', cell: 99 }));
+          m.at(0, 0, 0, a, () => {
+            const front = R - 1.15, back = R - 0.35, cut = Math.tan(0.178);
+            m.prism([[-back * cut, back], [back * cut, back], [front * cut, front], [-front * cut, front]], 0.5, 0.62, { ...oak, cell: 99 });
+            m.box(0, 0.36, R - 0.51, 0.14, 0.14, 1.14, edging, 't');
+            m.bar([0, 0.04, R - 0.06], [0, 0.4, R - 0.96], 0.095, edging, 4);
+          });
         }
         turned(m, 0, high + 0.3, 0, [[0, 0.7], [0.5, 0.5], [0.9, 0.2]], 8, { ...iron, cell: 99 });
       },
@@ -381,7 +465,7 @@ export function divingBell(r: Room): Ride {
       for (let i = 0; i < 8; i++) m.box(0, i / 8, 0, i % 2 ? 0.34 : 0.12, 0.13, i % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
     }),
     door = m.part(() => {
-      const q = (t: number, y: number): P => [Math.sin(t) * (R - 0.06), y, Math.cos(t) * (R - 0.06)];
+      const q = (t: number, y: number): P => [Math.sin(t) * (R - 0.18), y, Math.cos(t) * (R - 0.18)];
       for (let i = 0; i < 4; i++) {
         const [a, e] = [Math.PI / 2 - 0.37 + i * 0.185, Math.PI / 2 - 0.37 + (i + 1) * 0.185];
         m.quad(q(a, 0), q(e, 0), q(e, 3), q(a, 3), { ...brass, tint: 0x9a8450, double: true });
@@ -413,7 +497,9 @@ export function divingBell(r: Room): Ride {
     chain.node.scale.y = Math.max(0.5, top + 0.4 - (y + high + 1));
     const closed = ride.moving || ride.stop === 1;
     shut += clamp((closed ? 1 : 0) - shut, -dt * 1.6, dt * 1.6);
-    door.node.position.copy(ride.node.position).y += (1 - shut) * 3;
+    // Slide sideways under the red band. Lifting it would drive it through the sloping crown.
+    door.node.position.copy(ride.node.position);
+    door.node.rotation.y = (1 - shut) * 0.74;
     if (!under) return;
     const wet = Math.min(level, rim);
     under.mine.set(wet);
@@ -474,10 +560,13 @@ export function crankshaft(r: Room) {
         // Rings on it, polished.
         for (const side of [-1, 1]) m.at(0, 0, zz + side * s * 0.31, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, -0.35, 0, [[0, t * 1.12], [0.12, t * 1.24], [0.6, t * 1.24], [0.7, t * 1.12]], 12, deco({ ...bright, tint: 0xffd48c, glow: 0.4 }), { caps: false })));
       });
-      // What lies between one elbow and the next, and the bevel at the end.
       tube(m, [[0, 0, z[0] - each - 5], [0, 0, z[0] - each]], t, bright, { n: 9 });
-      tube(m, [[0, 0, z[3] - 2], [0, 0, 46]], t * 0.7, bright, { n: 8 });
-      m.at(0, 0, 45, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 3.6], [0.4, 4], [1.4, 3], [1.5, 1]], 16, { ...iron, cell: 3 })));
+      // Beyond the last bearing, on the same casting. Only the throw spans the gap between the two cheeks.
+      tilted(m, 0, 0, z[3] + each - 1.8, 0, Math.PI / 2, 0, () => {
+        const rim = { ...iron, tint: 0xb3b8a2, glow: 0.21, cell: 99 };
+        turned(m, 0, 0, 0, [[0, 2.3], [0.25, 2.6], [0.3, 4.5], [0.14, 4.7], [0.14, 5.15], [1.5, 5.15], [1.5, 4.6], [1.3, 4.5], [1.3, 2.4], [1.74, 2.1]], 24, rim);
+        for (let i = 0; i < 24; i++) m.at(0, 0, 0, (i / 24) * tau, () => m.box(0, 0.24, 5.37, 0.65, 1.16, 0.66, rim, 'n'));
+      });
     }, true),
     p = own(r, at);
   m.place(part, ...p);
@@ -589,7 +678,8 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
   const { m, game: g } = r,
     part = m.part(() => {
       const c: Coat = { tex: 'wetrope', tint: 0xffecc8, glow: 0.4, solid: false, cell: 99 };
-      tube(m, [[0, -0.4, 0], [0.1, high * 0.5, 0.06], [0, high, -0.3]], 0.17, c, { n: 7 });
+      // The part to cut stands up out of the cleat. The bight goes back through the eye on the wedge.
+      tube(m, [[0, -0.14, 0], [0.1, high * 0.5, 0.06], [0, high - 0.24, -0.18], [0, high, -0.56], [0, high, -1.1], [0, 1.42, -4.87], [0, 1.14, -5.04]], 0.17, c, { n: 7 });
       for (let i = 0; i < 3; i++) turned(m, 0.05, high * 0.4 + i * 0.2, 0.03, [[0, 0.2], [0.1, 0.27], [0.2, 0.2]], 8, { ...c, tint: 0xe04630 });
     });
   let hp = 3,
@@ -631,8 +721,10 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
 export function leftPedal(r: Room) {
   const { m, game: g } = r,
     { hinge, wide, long, down, up } = LEFT,
+    shoe = deco({ tex: 'plateiron', tint: 0xd6b16b, glow: 0.31 }),
     pedal = m.part(() => {
       k.pedal(m, 0, 0, 0, wide, long, { pitch: 0, ribs: true });
+      for (const x of [-6, 6]) turned(m, x, 0, long - 11, [[0, 0.56], [0.14, 0.48], [0.17, 0.28], [0.37, 0.24]], 8, shoe);
       // They walked it, up from the hinge and off at two places: to the door, and to the sluice. The tread has gone there, all the way down to bright iron.
       const worn = (pts: [number, number][], w: number) => {
           const line = spline(pts.map(([x, z]): P3 => [x, 0.035, z]), pts.length * 4);
@@ -667,7 +759,11 @@ export function leftPedal(r: Room) {
       for (const e of [-1, 1]) {
         const x = e * (wide / 2 + 0.3);
         m.box(x, 0.02, long / 2, 0.24, 0.22, long, deco({ ...iron, tint: 0xffe2a8, glow: 0.42, cell: 99 }));
-        for (let i = 0; i < 11; i++) turned(m, x + e * 0.16, -1.15, 2.4 + i * 4, [[0, 0.12], [0.1, 0.27], [0.5, 0.3], [0.66, 0.08], [1.1, 0.03]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+        for (let i = 0; i < 11; i++) {
+          const z = 2.4 + i * 4;
+          m.box(x + e * 0.11, -0.22, z, 0.26, 0.32, 0.2, shoe);
+          turned(m, x + e * 0.16, -1.15, z, [[0, 0.12], [0.1, 0.27], [0.5, 0.3], [0.66, 0.08], [1, 0.06]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+        }
       }
     }, true),
     S = { w: wide + 1.6, long: 9, high: 8 },
@@ -681,7 +777,10 @@ export function leftPedal(r: Room) {
       m.quad([e, 0, L / 2], [e, 0, -L / 2], [e, H, -L / 2], [e, 0.1, L / 2], c);
       m.quad([a, 0, -L / 2], [a, 0, L / 2], [a, 0.1, L / 2], [a, H, -L / 2], c);
       m.quad([a, 0, -L / 2], [e, 0, -L / 2], [e, 0, L / 2], [a, 0, L / 2], c);
-      for (const x of [-8.4, 8.4]) m.box(x, H * 0.5, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
+      for (const x of [-8.4, 8.4]) m.box(x, 0, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
+      for (const x of [-6, 6]) {
+        tube(m, [[x - 0.56, 2.48, 1.6], [x - 0.4, 3.08, 1.6], [x, 3.26, 1.6], [x + 0.4, 3.08, 1.6], [x + 0.56, 2.48, 1.6]], 0.13, shoe, { n: 6, caps: false });
+      }
       // On its back, in chalk, by somebody about two metres tall at the time: a house, with smoke, and who lived there.
       const chalk = deco({ tint: 0xfff2d8, glow: 0.62, double: true }),
         Z = -L / 2 - 0.05,
@@ -792,11 +891,19 @@ export function rightPedal(r: Room) {
       for (let i = 0; i < 5; i++)
         for (let j = 0; j < 3; j++) {
           const [x, z] = [-19.4 + i * 9.7, 4.6 + j * 9];
-          // From below there is a lake over it. From above there is somebody at home.
-          turned(m, x, -0.86, z, [[0, 2.3], [0.9, 2.3]], 16, deco({ tint: loose ? 0x4fa090 : 0x74e0c4, glow: loose ? 0.4 : 0.9, cell: 99 }));
-          turned(m, x, -1.04, z, [[0, 2.7], [0.16, 2.7], [0.2, 2.3]], 16, deco({ ...c, tint: 0xd0a860, cell: 99 }), { caps: false });
-          turned(m, x, 0, z, [[0, 2.7], [0.1, 2.6], [0.12, 2.3]], 16, deco({ ...c, tint: 0xd0a860, cell: 99 }));
-          turned(m, x, 0.12, z, [[0, 2.24], [0.02, 2.24]], 16, deco({ tint: k.hue.lamp, glow: loose ? 0.3 : 0.92, cell: 99 }));
+          // A green pane seen from the air pocket. Above, a bevel of
+          // bottle glass catches the lamplight round the four lights.
+          const rim = deco({ ...c, tint: 0xd0a860, cell: 99, solid: false }),
+            lead = deco({ ...c, tint: 0x45554e, cell: 99, solid: false }),
+            light = deco({ tint: 0xffdd82, glow: loose ? 0.4 : 0.9, cell: 99 });
+          turned(m, x, -0.88, z, [[0, 2.33], [0.1, 2.33]], 16, deco({ tint: loose ? 0x4fa090 : 0x74e0c4, glow: loose ? 0.4 : 0.9, cell: 99 }), { caps: 'bottom' });
+          turned(m, x, -1.04, z, [[0.18, 2.26], [0, 2.26], [0, 2.68], [0.28, 2.7]], 16, rim, { caps: false });
+          turned(m, x, 0, z, [[0, 2.66], [0.23, 2.48], [0.23, 2.23], [0.07, 2.14]], 16, rim, { caps: false });
+          turned(m, x, 0.05, z, [[0, 2.2], [0.09, 1.93]], 16, deco({ tint: 0xd49748, glow: loose ? 0.22 : 0.54, cell: 99 }), { caps: 'top', cap: light });
+          m.box(x, -1, z, 4.62, 0.14, 0.145, lead, 't');
+          for (const side of [-1, 1]) m.box(x, -0.99, z + side * 1.16, 0.15, 0.12, 2.19, lead, 't');
+          m.box(x, 0.08, z, 4.62, 0.13, 0.145, lead, 'b');
+          for (const side of [-1, 1]) m.box(x, 0.09, z + side * 1.16, 0.15, 0.1, 2.19, lead, 'b');
         }
       tube(m, [[-wide / 2, -0.4, 0], [wide / 2, -0.4, 0]], 0.8, iron, { n: 8 });
     }, true),
@@ -834,7 +941,7 @@ export function rightPedal(r: Room) {
   const X = r.plan.size![0] / 2,
     D = r.plan.size![2] / 2,
     boxes: Box[] = [[-X, 0, -D, X, all, 10], [-18, 0, 10, X, all, D]],
-    air = pool(r, levels[0], boxes, [[-X + 0.6, -D + 0.6, X - 0.6, 10], [-17.8, 10, X - 0.6, D - 0.6]], { color: HUE.right, murk: 0.05, mirror: 0x1c6456 }),
+    air = pool(r, levels[0], boxes, [[-X + 0.6, -D + 0.6, X - 0.6, 10], [-18, 10, X - 0.6, D - 0.6]], { color: HUE.right, murk: 0.05, mirror: 0x1c6456 }),
     h = wheel(
       r,
       vent,
@@ -881,22 +988,35 @@ export function weights(r: Room) {
     flags = ['#left', '#right'];
   marks(r, 'weight').forEach((q, i) => {
     const part = m.part(() => {
-        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0xf0482e, glow: 0.28, solid: 'metal', cell: 2 });
+        const rim = deco({ ...iron, solid: false, tint: 0xb38b62, glow: 0.32 });
+        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0x843c2a, glow: 0.21, solid: 'metal', cell: 2 });
+        m.box(0, -7.25, 0.59, 3.24, 2.9, 0.09, deco({ ...iron, solid: false, tint: 0xff4627, glow: 0.33 }), 'n');
+        for (const x of [-1.44, 1.44]) m.box(x, -7.36, 0.63, 0.21, 3.12, 0.15, rim);
         turned(m, 0, -4.2, 0, [[0, 0.7], [0.4, 0.5], [0.8, 0.2]], 8, { ...iron, cell: 99 });
-        for (let n = 0; n < 18; n++) m.box(0, -3.5 + n * 0.62, 0, n % 2 ? 0.34 : 0.12, 0.7, n % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
-        // Whose it is.
-        sole(m, 0, -5.8, 0.63, 0, 2.7, i ? -1 : 1, { tint: 0xffe6b8, glow: 0.6 }, true);
+        // Heel, ball and five toes, the big toes towards each other.
+        sole(m, 0, -6, 0.7, 0, 2.28, i ? 1 : -1, { tint: 0xffe6b8, glow: 0.6 }, true);
+        for (let toe = 0; toe < 5; toe++) {
+          const x = (i ? -1 : 1) * (0.37 - toe * 0.205), y = -4.67 - toe * toe * 0.014;
+          m.bar([x, y, 0.68], [x, y, 0.74], 0.124 - toe * 0.014, deco({ tint: 0xffe6b8, glow: 0.6 }), 7);
+        }
       }, true),
-      p = own(r, q.at);
-    // Its chain comes over a wheel, so that it hangs before the door from the side.
-    const x = p[0] + (i ? -1 : 1) * 4.6;
-    m.place(part, x, p[1], p[2]);
+      p = own(r, q.at),
+      x = p[0] + (i ? -1 : 1) * 4.6,
+      chain = m.part(() => {
+        const link = deco({ ...iron, solid: false, glow: 0.33, tint: 0xe6bc84 });
+        m.box(0, -10.42, 0, 0.19, 10.62, 0.2, link, 'tb');
+        for (let n = 0; n < 17; n++) m.box(0, -10.28 + n * 0.61, 0, 0.31, 0.26, 0.28, link);
+      });
     let up = r.flag(flags[i]) ? 1 : 0;
+    m.place(part, x, p[1] + up * 9, p[2]);
+    m.place(chain, x, 15.91, p[2]);
+    chain.node.scale.y = 1 - up * 9 / 10.42;
     r.every((dt) => {
       const want = r.flag(flags[i]) ? 1 : 0;
       if (up !== want && inside(r, g.player.pos) && up === 0) g.sound.play('chain', q.at, { pitch: 0.7 });
       up += clamp(want - up, -dt / 5, dt / 5);
       part.node.position.copy(r.p(x, p[1] + soft(up) * 9, p[2]));
+      chain.node.scale.y = 1 - soft(up) * 9 / 10.42;
     });
   });
 }

@@ -36,6 +36,8 @@ export interface RoomPlan {
   size?: P3;
   /** No ceiling of its own: the hall is above (the sky, on the Crown), and other regions can be seen. Not a licence for bare background: world.md §3. */
   open?: boolean;
+  /** Openings in the side of a room under a roof that a body goes through as well as the eye: side, from and to along it (x or z), from and to in height. Over that edge it is as over any other. */
+  gaps?: [side: 'n' | 's' | 'e' | 'w', a: number, b: number, y0: number, y1: number][];
   /** Minutes a first visit takes, and seconds to cross it once you know it. */
   mins: number;
   secs?: number;

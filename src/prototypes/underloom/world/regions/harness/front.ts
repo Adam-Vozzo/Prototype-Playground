@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { narthex } from './narthex';
 import { laced } from '../../../player/holds';
-import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, under, type Kit, type Mason, type P } from './office';
+import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, under, type Coat, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -360,10 +360,10 @@ const shapes: Shapes = {
     k.nook(m, r, 6.4, 0, 1.6, 'stools', { s: 1.7 });
     k.runner(m, [[8, 0, 9.3], [-4.7, 0, 9.3]], 2.2);
     // A turned stop between the keeper's rail and the door post.
-    const stop = deco({ ...timber, tint: 0x9c6849 });
+    const stop: Coat = { ...timber, tint: 0x9c6849, solid: 'wood' };
     m.box(8.56, 0, 6.81, 0.61, 0.38, 0.72, stop, 'b');
     m.box(8.93, 0, 7.02, 0.97, 0.46, 0.51, stop, 'b');
-    turned(m, 8.61, 0.35, 6.95, [[0, 0.29], [0.18, 0.31], [0.25, 0.2]], 8, deco({ tex: 'bellmetal', tint: 0xca9366 }));
+    turned(m, 8.61, 0.35, 6.95, [[0, 0.29], [0.18, 0.31], [0.25, 0.2]], 8, { ...deco({ tex: 'bellmetal', tint: 0xca9366 }), solid: 'wood' });
     // It is a bridge: its two rails go on into the card at the north end.
     for (const x of [-8.6, 8.6]) m.box(x, 0, x < 0 ? 0 : -2.4, 0.5, 0.3, x < 0 ? 22.7 : 17.8, timber, 'b');
   },

@@ -2,6 +2,9 @@
 import * as T from 'three';
 import { calm } from '../../../look/air';
 import { boss } from '../../../bosses';
+import { Cord } from '../../../bosses/bits';
+import { model } from '../../../bosses/clay';
+import { bow } from '../../../bosses/kite-parts';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
@@ -130,7 +133,17 @@ const lives: Lives = {
       text: 'Along a plank that goes nowhere, side by side, toes out. Nobody is in them. In the last pair is a note: IT IS QUICKER. HOLD YOUR HAT OPEN AND THEY PUT THE KETTLE ON WHEN THEY SEE YOU.',
       facts: ['Below: the town'],
     });
-    const { player: p, save } = r.game;
+    const { player: p, save, rigging, input } = r.game,
+      [tip, above] = [r.p(16.4, 101, -1), 0.92];
+    // Out at the end of the plank it leans over, as one does. A hand on the camera has it at once, and until one has been back it is not asked again.
+    let still = 0,
+      own = false;
+    r.every((dt) => {
+      if (Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4) (still = 0), (own = true);
+      const out = p.grounded && p.pos.x > tip.x && p.pos.y > tip.y && Math.abs(p.pos.z - tip.z) < 1.2;
+      if (!out) return void ((still = 0), p.pos.x < tip.x - 3 && (own = false));
+      if (!own && (still += dt) > 0.35 && rigging.pitch < above) rigging.pitch += (above - rigging.pitch) * Math.min(1, 1.6 * dt);
+    });
     r.every(() => void (p.pos.y > r.box.min.y + 96 && r.box.containsPoint(p.pos) && !save.flags['crown:top'] && (save.flags['crown:top'] = 1)));
   },
 
@@ -152,6 +165,7 @@ const lives: Lives = {
     furnish(r);
     r.read('kr-arm', [2.8, 0.6, 8], { title: 'The End of an Arm', sort: 'IRONWORK', text: 'The reed hangs from the other end of this. It is meant to swing. It has been sat on.' });
     await old(r);
+    await looseBow(r);
   },
 
   async swordarm(r) {
@@ -337,6 +351,41 @@ function chick(r: Room) {
     if (near > 1.6) heard();
   });
   r.off(game.bus.on('toll', ({ at: from }) => from.distanceTo(at) < 16 && heard()));
+}
+
+/** The last bow has caught under the south rivet. The combing on its string hangs right over the middle of the iron egg. */
+async function looseBow(r: Room) {
+  const id = 'kr-lint-bow';
+  if (r.game.save.taken[id]) return;
+  const at = r.mark(id).at,
+    foot = r.p(NEST[0], 0.07, NEST[2] + 2.5),
+    end = foot.clone(),
+    cord = new Cord(r.m, { tex: 'twist', tint: 0xf0e4c8 }, 0.032, 5, 4),
+    knot = (await model(r, bow(0xd8402c, 0.91, 3))).node;
+  let free = 0;
+  knot.visible = cord.node.visible = false;
+  r.every((dt) => {
+    if (!still(r) || free > 2.5) return;
+    // Show it as soon as the Kite goes. Bias is for reaching it, never for seeing it.
+    if (!knot.visible) {
+      r.item(id, at);
+      knot.visible = cord.node.visible = true;
+    }
+    // Pull the knot loose and the bow goes after its owner, string and all.
+    if (r.game.save.taken[id]) free += dt;
+    if (free > 2.5) {
+      knot.visible = cord.node.visible = false;
+      return;
+    }
+    const t = r.game.time * (calm ? 0.6 : 1.8);
+    knot.position.copy(at);
+    knot.position.x += 0.08 * Math.sin(t) + 2 * free;
+    knot.position.y += 0.8 + 0.06 * Math.sin(t * 1.3) + 6 * free * free;
+    knot.position.z -= 0.38;
+    knot.rotation.set(-0.4 + 0.2 * Math.sin(t * 2), 0.36 + 0.34 * Math.cos(t), 0.24 * Math.sin(t));
+    end.copy(foot).sub(knot.position).clampLength(0, 4.8).add(knot.position);
+    cord.set(end, knot.position, 0.08);
+  });
 }
 
 /**

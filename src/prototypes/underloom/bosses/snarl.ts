@@ -73,6 +73,8 @@ async function make(f: Fight): Promise<Body> {
       fist: J(n + 'Fist'),
       fingers: [0, 1, 2, 3].map((k) => [J(`${n}F${k}A`), J(`${n}F${k}B`)] as [Joint, Joint]),
       open: 0.2,
+      wince: 0,
+      tired: 0,
     })),
     lies = turns.map((c, i) => {
       const { at, q } = strewn(i);
@@ -100,7 +102,9 @@ async function make(f: Fight): Promise<Body> {
     arm = 0,
     time = 0,
     slack = 0,
-    burst = 0;
+    burst = 0,
+    pop = 0, // the gold has been struck, and jumps
+    pinch = 0; // the outside has, and is a turn tighter
   const from = new T.Vector3(),
     to = new T.Vector3(),
     fwd = new T.Vector3(),
@@ -120,6 +124,8 @@ async function make(f: Fight): Promise<Body> {
     height: 1.9,
     lock: true,
     wall: true,
+    // Down on to the top of it, when the hand up there is open: that is what was meant, and it goes where it was meant.
+    struck: (hit) => (hit.kind === 'plunge' && f.on ? (crowned.find((e) => e.hit && Math.hypot(e.pos.x - f.hero.pos.x, e.pos.z - f.hero.pos.z) < 1.35)?.hit!(hit, game)) : undefined),
     // Hitting the outside of a knot tightens it.
     soft: (hit) => (f.stage === 'down' ? 1.2 : f.phase === 1 && low() ? (hit.kind === 'plunge' ? 0.5 : 0.22) : f.phase === 2 ? 0.2 : f.open ? 0.3 : 0.14),
   });
@@ -134,12 +140,14 @@ async function make(f: Fight): Promise<Body> {
         radius: k ? 0.5 : 0.62,
         height: k ? 0.7 : 0.9,
         lock: !k,
-        // Only while it is lying there. In the air it is a rope: it gives.
-        soft: () => (f.open && f.stage !== 'down' && !low() && arm === i ? 1 : 0.12),
+        // Only while it is lying there. In the air it is a rope: it gives. What was done with both leaves both lying there.
+        soft: () => (f.open && f.stage !== 'down' && !low() && (arm === i || f.id === 'twist' || f.id === 'clap' || f.id === 'pound') ? 1 : 0.12),
       });
-  f.part({ name: 'crown', on: top, radius: 0.85, height: 0.7, lock: true, live: () => f.phase === 1 && low() && gape > 0.4, soft: (hit) => (hit.kind === 'plunge' ? 2.6 : 0.9) });
+  const crowned = [
+    f.part({ name: 'crown', on: top, radius: 0.85, height: 0.7, pogo: true, lock: true, live: () => f.phase === 1 && low() && gape > 0.4, soft: (hit) => (hit.kind === 'plunge' ? 2.6 : 0.9) }),
+    f.part({ name: 'heart', on: top, radius: 0.95, height: 0.7, pogo: true, lock: true, live: () => f.phase === 2 && f.stage === 'down', soft: (hit) => (hit.kind === 'plunge' ? 2.4 : 1.4) }),
+  ];
   f.part({ name: 'end', on: tail, radius: 0.75, height: 0.8, lock: true, live: () => f.phase === 2 && f.stage !== 'down' && out > 0.8, soft: () => 1 });
-  f.part({ name: 'heart', on: top, radius: 0.95, height: 0.9, lock: true, live: () => f.phase === 2 && f.stage === 'down', soft: (hit) => (hit.kind === 'plunge' ? 2.4 : 1.4) });
 
   const dirs = (yaw: number) => {
     fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -281,6 +289,15 @@ async function make(f: Fight): Promise<Body> {
       at(C, 0.4, s * 1.6, high - 1.6 + in_ * 0.7);
     } else {
       at(H, 2.4 + 0.7 * Math.sin(t), s * (1.7 + 0.4 * Math.cos(t * 0.7)), 0.3 + 0.25 * Math.max(0, Math.sin(t * 2)));
+      // Somebody is sewing. It has only ever wanted a thread: the hand comes across the floor towards that one, shaking, and doesn't quite dare.
+      const sews = f.on ? ease(clamp((f.hero.mending ?? 0) * 1.6)) : 0;
+      if (sews > 0 && f.apart < 9) {
+        w.subVectors(f.hero.pos, f.at).setY(0);
+        const far = w.length() || 1;
+        w.multiplyScalar(Math.max(0, Math.min(far - 1.7, rope.long * 0.9)) / far).add(f.at).setY(f.floor + 0.35 + 0.06 * Math.sin(time * 31 + i));
+        w.addScaledVector(left, s * 0.55);
+        H.lerp(w, sews);
+      }
       at(C, 1.4, s * 2.5, 1.7);
     }
     rope.along(R, C, H, 45);
@@ -288,7 +305,11 @@ async function make(f: Fight): Promise<Body> {
     close(a, 0.35 + 0.3 * Math.sin(t * 2), dt);
   }
   function close(a: (typeof arms)[number], open: number, dt: number) {
-    a.open += (open - a.open) * damp(12, dt);
+    a.wince *= Math.exp(-dt * 7);
+    // The more it has had, the less it can keep it shut, and it shakes: one sees it coming that it will let go.
+    if (f.stage === 'down' || f.stage === 'turns') a.tired = 0;
+    open += a.tired * (0.55 + 0.12 * Math.sin(time * 23));
+    a.open += (open + 0.9 * a.wince - a.open) * damp(a.wince > 0.3 ? 40 : 12, dt);
     a.fingers.forEach(([one, two], n) => {
       const j = Math.sin(time * 6 + n * 1.9) * 0.07;
       one.turn(a.open * 0.8 - 0.25 + j);
@@ -299,6 +320,35 @@ async function make(f: Fight): Promise<Body> {
   return {
     core: knot,
     grip,
+    pale: 1.5,
+    struck(part, hit, soft) {
+      const gold = part === 'crown' || part === 'heart' || part === 'end',
+        a = arms.find((o) => part[0] === o.n.toLowerCase() && part.length === 2),
+        big = hit.kind === 'plunge' && soft > 1;
+      w.copy(hit.dir).setY(hit.dir.y + 0.5).normalize();
+      if (soft <= 0.5) {
+        // Only tighter: a little dust out of the lay of it.
+        if (part === 'knot') pinch = 1;
+        a?.rope.jolt(hit.dir, 2.5);
+        return game.fx.burst('lint', hit.at, { dir: w.negate(), count: 3, color: HUE.worn, speed: 1.6, size: 0.7 });
+      }
+      // The right place: it comes out of it by the thread, and what was struck goes where the blow went.
+      game.fx.burst('thread', hit.at, { dir: w, count: Math.round(5 + 6 * soft), color: gold ? HUE.gold : 0x8f9a9c, speed: 2.4 + soft });
+      if (a) {
+        a.wince = 1;
+        a.tired = Math.min(1, a.tired + 0.14);
+        a.rope.jolt(w, 7);
+      }
+      if (part === 'end') end.jolt(w, 8);
+      if (gold) pop = Math.max(pop, big ? 1 : 0.55);
+      if (!big) return;
+      // From above, into the open hand of it: the best blow there is in this fight, and nothing else in it looks, sounds or stops like this.
+      squash *= 0.7;
+      game.hitstop(0.12);
+      game.fx.burst('lint', hit.at, { count: 14, color: HUE.worn, speed: 5 });
+      game.sound.play('snap', hit.at, { gain: 0.6, pitch: 0.55 });
+      f.shake(0.35, hit.at);
+    },
     next(could) {
       const { x, z } = f.hero.pos,
         off = Math.abs(turnTo(f.yaw, Math.atan2(x - f.at.x, z - f.at.z)));
@@ -461,11 +511,11 @@ async function make(f: Fight): Promise<Body> {
       if (id === 'whip' && stage === 'warn') [L, o] = [0.3 * p, 1];
       if (low()) {
         // Down in a heap, and it has to let its fist open to breathe.
-        [H1, sq, fast, sl] = [LIE * 0.72, 0.72, 12, 1];
+        [H1, sq, fast, sl] = [LIE * 0.62, 0.62, 12, 1];
         g = clamp(f.t * 4) * (1 - clamp((f.t - f.dur + 0.5) * 2));
         L = 0.1 * Math.sin(time * 5);
       }
-      if (stage === 'down') [H1, sq, g, L, fast, sl] = [phase === 1 ? LIE : phase === 2 ? 1 : 1.5, 0.78, 1, 0.16, 9, phase === 2 ? 0 : 1];
+      if (stage === 'down') [H1, sq, g, L, fast, sl] = [phase === 1 ? LIE : phase === 2 ? 0.8 : 1.5, phase === 2 ? 0.6 : 0.78, 1, 0.16, 9, phase === 2 ? 0 : 1];
       if (stage === 'turns') {
         if (phase === 1) [H1, fast, g] = [mix(HANG, HIGH, ease(k)), 9, 0];
         else {
@@ -486,6 +536,10 @@ async function make(f: Fight): Promise<Body> {
       side += (D - side) * damp(8, dt);
       out += (o - out) * damp(5, dt);
       slack += (sl - slack) * damp(6, dt);
+      pop *= Math.exp(-dt * 6);
+      pinch *= Math.exp(-dt * 9);
+      // In a heap it is a low thing, and one gets up on it with a jump: the open hand is on top.
+      knot.height = 1.9 * (low() || (stage === 'down' && phase === 2) ? clamp(squash, 0.5, 1) : 1);
       if (held && phase === 2 && stage !== 'asleep') burst += dt;
 
       rig.rest(dt);
@@ -498,7 +552,7 @@ async function make(f: Fight): Promise<Body> {
       const loosed = stage === 'over' ? 1.5 : stage === 'ends' ? (f.t / f.plan.ends) * 1.5 : 0;
       turns.forEach((c, i) => {
         const e = ease(clamp(loosed - i * 0.07)),
-          b = 1 + 0.018 * Math.sin(time * 1.7 + i) + f.flinch * 0.05 * (i % 2 ? 1 : -1) + (1 - squash) * 0.3,
+          b = 1 + 0.018 * Math.sin(time * 1.7 + i) - 0.07 * pinch + f.flinch * 0.05 * (i % 2 ? 1 : -1) + (1 - squash) * 0.3,
           wide = mix(b, 1, e);
         c.o.position.multiplyScalar(squash);
         c.o.scale.set(wide, mix(squash, 1, e), wide);
@@ -518,7 +572,7 @@ async function make(f: Fight): Promise<Body> {
       // It wells up when the fist comes open: that is the place to hit.
       const up = clamp(gape * 1.5 - 0.3);
       heart.move(0, mix(mix(0, -0.35, out), 0.36, up), mix(0, -0.75, out * (1 - up)));
-      heart.o.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
+      heart.o.scale.setScalar(1 + 0.08 * Math.sin(time * 4) + 0.45 * pop);
       let lump = 1;
       if (loosed) {
         // The dark in the middle was only the shape of what was tied round it: it goes as they do, and nobody is to see a hole.
@@ -636,10 +690,10 @@ async function make(f: Fight): Promise<Body> {
       f.yaw = f.way = home.yaw;
       high = HANG;
       squash = 1;
-      gape = lean = side = spin = out = slack = burst = 0;
+      gape = lean = side = spin = out = slack = burst = pop = pinch = 0;
       held = 1;
       end.loose(true);
-      for (const a of arms) a.rope.loose(true);
+      for (const a of arms) (a.rope.loose(true), (a.wince = a.tired = 0));
     },
     dispose() {
       rig.dispose();
@@ -667,9 +721,11 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'It won’t move, and nobody else is to come near.',
-      hp: 300,
+      hp: 200,
       rest: 0.9,
-      poise: 46,
+      // Eight or nine good blows on the hands, over as many goes as it takes, and it is down: enough to learn where, and none of them for nothing.
+      poise: 42,
+      wears: true,
       daze: 2.4,
       moves: {
         slap: { does: 'One arm goes up over its head, creaking, and comes down flat in front. Then it lies there.', tell: 0.85, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 5.9, wide: 1.3, high: 1.2 }], answers: ['beat', 'away'], beat: 0.28, far: 6.2 },
@@ -680,7 +736,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It goes up where you can’t follow, and comes down on whatever is under it.',
-      hp: 95,
+      hp: 130,
       rest: 0.7,
       moves: {
         drop: { does: 'Its shadow comes after you and darkens; then it lets go. The floor jumps. It lies in a heap, open at the top.', tell: 1.15, sure: 0.45, active: 0.12, recover: 0, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.75, high: 2 }], answers: ['away'], weight: 1.4, then: 'bulge' },
@@ -691,9 +747,10 @@ const plan: BossPlan = {
     },
     {
       says: 'It has let go of everything else, and is leaving with it.',
-      hp: 340,
+      hp: 320,
       rest: 1,
       poise: 34,
+      wears: true,
       daze: 3.4,
       moves: {
         haul: { does: 'Throws both hands past you, takes hold of the floor, and pulls itself along. The end is left lying behind it.', tell: 0.95, sure: 0.35, active: 0.5, recover: 1.5, harm: 1, danger: [{ kind: 'body', r: 1.6, high: 2.4, speed: 17 }], answers: ['away'], near: 2.5, far: 10 },

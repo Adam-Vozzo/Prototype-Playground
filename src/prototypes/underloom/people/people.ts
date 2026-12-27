@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Entity, Game, V3 } from '../game/types';
+import type { Entity, Game, TalkLine, V3 } from '../game/types';
 import type { Loom } from '../game/game';
 import { thing } from '../game/registry';
 import { Mover } from '../game/solids';
@@ -56,11 +56,15 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     mumble = 0,
     syllable = 0,
     blows = 0;
+  /** What they'll call after you when you walk off, what of it is still to come, and seconds until then. */
+  let parting: (() => TalkLine[]) | null = null,
+    calls: TalkLine[] = [],
+    breath = 0;
 
   /** Said aloud to nobody in particular, or to you. */
-  function speak(text: string | null) {
+  function speak(text: string | null, name = part.name) {
     if (!text) return;
-    game.ui.toast(`${part.name}: ${text}`);
+    game.ui.toast(`${name}: ${text}`);
     mumble = Math.min(2.4, 0.5 + text.length * 0.025);
     quiet = 26;
   }
@@ -122,8 +126,13 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       radius: part.room,
       ready: () => !game.ui.busy && (!part.solid || faced()),
       use(g) {
-        const { lines, after } = converse(g, who);
-        void g.ui.talk(e, lines).then(() => !g.signal.aborted && after());
+        const said = converse(g, who);
+        parting = null;
+        void g.ui.talk(e, said.lines).then(() => {
+          if (g.signal.aborted) return;
+          said.after();
+          parting = said.parting;
+        });
       },
     },
     hit(h, g) {
@@ -198,6 +207,20 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       quiet -= dt;
       blows -= dt;
       if (!g.ui.busy && level && close && !here && quiet < 0 && flat > 1.2) speak(bark(g, who, 'pass'));
+      // And something they had nearly forgotten, over your shoulder. Whoever has gone further than that hears it next time.
+      breath -= dt;
+      if (parting && !g.ui.busy && flat > 2) {
+        if (level && flat < 14) calls.push(...parting());
+        parting = null;
+      }
+      if (calls.length && breath <= 0 && !g.ui.busy) {
+        const l = calls.shift()!;
+        speak(l.text, l.who);
+        if (l.act) e.play(l.act, 1.6);
+        l.run?.(g);
+        // As long as it takes to read: the next one would push it off.
+        breath = 1.3 + Math.min(6, (l.who.length + l.text.length) * 0.045);
+      }
       if (close !== here && (close || flat > COMPANY + 2)) here = close;
 
       fig.reset();

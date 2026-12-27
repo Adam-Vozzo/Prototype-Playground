@@ -7,6 +7,7 @@ import { advice, openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
 import { about } from '../story/gossip';
+import { next, wood } from '../story/next';
 import { hear, lost } from '../story/rumours';
 import { strange } from '../story/strangers';
 import { twoOf, untrue } from '../story/truth';
@@ -74,9 +75,16 @@ const oakum: Voice = {
     },
     {
       id: 'first',
-      say: (m) => [
+      say: () => [
         O("Mind the pot. You're low down, so I'll say it again at your height. Mind the pot.", 'point'),
         O("I'm Oakum. That's my back you're warming your hands on. It was a stove before it was me, or the other way about, and I've stopped asking.", 'offer'),
+        O("This is for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
+      ],
+    },
+    {
+      id: 'cut',
+      when: (m) => m.met > 0 && !m.flag('told.snell') && !m.n.is('#truth'),
+      say: (m) => [
         ask(
           O("That's a cut end on you. A tear's got hair on it. Who did that?", 'point'),
           ...(m.n.met('snell')
@@ -86,9 +94,6 @@ const oakum: Voice = {
                 ["He asked if I'd mind.", [O('And you did. Good.', 'nod'), O("That's Mr Snell. Lovely manners. I only know him to nod to.", undefined, toldSnell)]] as [string, TalkLine[]],
               ]),
         ),
-        O("This is for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
-        // Her worry. Quillon and the Three have one each; they point three ways, and nobody says which comes first.
-        ...(m.n.met('wray') || m.flag('wray.down') ? [] : [O(m.n.is('#carder') ? "Teasel Wray's not been down for her tea since that wind got up, and now it's dropped, and I've the lid off, listening." : "Teasel Wray's not been down for her tea since the wind got up over those chimneys, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1)), O("She comes up by the trapdoor, round the back, where the blue rope goes. She lets it bang. I've told her about that. I lie there now and listen for it.", 'think')]),
       ],
     },
     {
@@ -168,6 +173,17 @@ const oakum: Voice = {
       id: 'quiet-bell',
       when: (m) => job(m, 'one-toll-off') === 'paid',
       say: () => [O("One short, last night. I count them, in bed. The one down in the net held its tongue.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
+    },
+  ],
+  // Her worry. Quillon, Hob and the Three have one each; they point three ways, and nobody says which comes first.
+  asides: [
+    {
+      id: 'worry',
+      when: (m) => !m.n.met('wray') && !m.flag('wray.down') && !m.flag('told.wray'),
+      say: (m) => [
+        O(m.n.is('#carder') ? "Teasel Wray's not been down for her tea since that wind got up, and now it's dropped, and I've the lid off, listening." : "Teasel Wray's not been down for her tea since the wind got up over those chimneys, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1)),
+        O("She comes up by the trapdoor, round the back, where the blue rope goes. She lets it bang. I've told her about that. I lie there now and listen for it.", 'think'),
+      ],
     },
   ],
   asks: [
@@ -373,8 +389,6 @@ const quillon: Voice = {
         Q("Name? No, don't tell me. I have put 'small, belled, out of breath'. We can correct it as we go."),
         Q("Quillon Tace. I keep the book. If a thing is in the book, it happened. If it isn't, it was only said.", 'point'),
         Q(inTown(m) ? 'Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.' : 'Take this. It is a model of the loom, and you may turn it. Selvage is the bit with the light in. I live there. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
-        // His worry.
-        ...(m.n.is('#caught') || !inTown(m) ? [] : [Q("There is a stitch dropped. It's climbing the cloth, up past the Creel by now, and somebody ought to be up there with a hook. I have written to everybody I know with a hook.", 'sad')]),
       ],
     },
     {
@@ -425,6 +439,14 @@ const quillon: Voice = {
       id: 'slept-out',
       when: (m) => job(m, 'sleep-beat') === 'paid',
       say: () => [Q('You slept a night in the Buried Mill. I had that filed under Sayings.', 'nod'), Q("I've moved it. It left a gap, and the saying next to it fell over, and now that one's true as well. I would keep your boots on tonight.", 'whisper')],
+    },
+  ],
+  asides: [
+    {
+      // His worry. Whoever has Wray's pin already hears about the wood instead (story/next.ts).
+      id: 'worry',
+      when: (m) => inTown(m) && !wood(m.n) && !m.n.is('#caught'),
+      say: () => [Q("There is a stitch dropped. It's climbing the cloth, up past the Creel by now, and somebody ought to be up there with a hook. I have written to everybody I know with a hook.", 'sad')],
     },
   ],
   asks: [
@@ -583,15 +605,11 @@ const threes: Voice = {
     {
       id: 'first',
       when: (m) => inTown(m) && !twoOf(m.n),
-      say: (m) => [
+      say: () => [
         T1('Good evening! We are one merchant.', 'nod'),
         T2('One.'),
         T3('Who is it?'),
         T1("That was our stomach. We sell notions. Small goods, worn about the person. You wear one, it works. You wear three, they all work, and you jingle.", 'point'),
-        T2('It wants to ask if we are Nibs.'),
-        T1('Nobody said anything about Nibs.', 'shake'),
-        // Their worry, which they haven't got.
-        ...(m.n.is('#farthing') ? [T2('It was about to.')] : [T1('And do not look at the cups. There are four because we like to have one spare.', 'point'), T3('It bowed. The light did. It was ever so polite.'), T1('Nobody has gone after any light. Over that way. In the wood.', 'sad', (g) => void (g.save.flags['told.farthing'] = 1))]),
       ],
     },
     {
@@ -637,6 +655,15 @@ const threes: Voice = {
       say: () => [T1("Our best customer! You've more notions than you've places to put them. We call that taste.", 'laugh'), T2('We called it something else at first.'), T1('Any of them can be changed over at a bench. We could sell you the bench.', 'offer')],
     },
     { id: 'bells', when: (m) => job(m, 'one-toll-off') === 'paid', say: () => [T1("Hob's bells are up over the gate. Very tasteful.", 'nod'), T3('He used to confiscate us.'), T2('One at a time. It took him all day.')] },
+  ],
+  asides: [
+    {
+      // Their worry, which they haven't got.
+      id: 'worry',
+      when: (m) => inTown(m) && !twoOf(m.n) && !m.n.is('#farthing') && !m.flag('told.farthing'),
+      say: () => [T1('And do not look at the cups. There are four because we like to have one spare.', 'point'), T3('It bowed. The light did. It was ever so polite.'), T1('Nobody has gone after any light. Over that way. In the wood.', 'sad', (g) => void (g.save.flags['told.farthing'] = 1))],
+    },
+    { id: 'wants', when: (m) => m.met > 0 && inTown(m) && !m.n.is('#farthing'), say: () => [T2('It wants to ask if we are Nibs.'), T1('Nobody said anything about Nibs.', 'shake')] },
   ],
   asks: [
     {
@@ -798,11 +825,9 @@ const hob: Voice = {
       say: (m) => [
         H("Evening. I'll keep it low. This used to carry four parishes."),
         H('Hob. I was a Beadle. I went about telling people to be quiet, at the top of my voice.', 'sad'),
-        // His worry is the same as hers, from the other side.
-        ...(m.n.met('wray') || m.flag('wray.down') || m.n.is('#carder') ? [] : [H("I sweep as far as the trapdoor, there, by the blue rope, and back. It used to want it. Nobody has come up through it since the wind, and I don't like how clean it is.", 'point')]),
         ...(gateUp(m)
           ? [H("The gate's up already, I see. I didn't do it. I had a small speech.", 'nod')]
-          : [H('This is the goods gate. When I stopped being loud they gave me something to look after.', 'point'), H("Things come up from the Creel on the hoist, along the line there, and I let them in. They haven't yet. I keep the step clean, in case it's today.", 'sad')]),
+          : [H('This is the goods gate. When I stopped being loud they gave me something to look after.', 'point')]),
       ],
     },
     {
@@ -852,6 +877,14 @@ const hob: Voice = {
       say: () => [H('You slept in the Mill, with all that going round.', 'think'), H('I would have come and woken you, once, to tell you so. I am glad it can be left alone.', 'nod')],
     },
   ],
+  asides: [
+    {
+      // His worry is the same as Oakum's, from the other side.
+      id: 'worry',
+      when: (m) => inTown(m) && !m.n.met('wray') && !m.flag('wray.down') && !m.n.is('#carder'),
+      say: () => [H("I sweep as far as the trapdoor, there, by the blue rope, and back. It used to want it. Nobody has come up through it since the wind, and I don't like how clean it is.", 'point')],
+    },
+  ],
   asks: [
     {
       id: 'job',
@@ -891,6 +924,7 @@ const hob: Voice = {
       when: (m) => !goods(m) && inTown(m),
       say: () => [
         H("That wheel. When it goes round there's something on the line.", 'point'),
+        H("Things come up from the Creel on the hoist, along the line there, and I let them in. They haven't yet. I keep the step clean, in case it's today.", 'sad'),
         H("The other end is a cage, and it's stopped at the head of the Creel. It would come down if anybody got in. Somebody would have to climb up there first, all the way, only to come home.", 'think'),
         H("I wouldn't ask it. I only mention it because you did.", 'nod'),
       ],
@@ -967,7 +1001,7 @@ function since(v: Voice, m: More, g: { opens: Exchange[]; asks: Exchange[] } = {
 /** While one of the Three is out, whatever he'd have had a line in goes unsaid. */
 function without(v: Voice): Voice {
   const part = (x: Exchange): Exchange => ({ ...x, when: (m) => (!x.when || x.when(m)) && !(twoOf(m.n) && x.say(m).some((l) => l.who === 'The Hem')) });
-  return { ...v, opens: v.opens.map(part), asks: v.asks.map(part) };
+  return { ...v, opens: v.opens.map(part), asides: v.asides?.map(part), asks: v.asks.map(part) };
 }
 export const voices: Record<Speaker, Voice> = {
   oakum: since(oakum, more.oakum, about('oakum', O)),
@@ -978,7 +1012,7 @@ export const voices: Record<Speaker, Voice> = {
 };
 /** Whoever might have heard something. */
 const tells: Speaker[] = ['oakum', 'quillon', 'threes', 'hob', 'wray', 'pim', 'madder', 'snell'];
-export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], { strange, rumour: tells.includes(who) ? (g) => (lost(g) ? (hear(g)?.text ?? null) : null) : undefined });
+export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], { strange, next, rumour: tells.includes(who) ? (g) => (lost(g) ? (hear(g)?.text ?? null) : null) : undefined });
 
 /* ------------------------------------------------------------------ said in passing */
 type Moment = 'pass' | 'struck' | 'trodden';
@@ -1059,4 +1093,4 @@ export function card(game: Game, who: Speaker): ScanCard {
   return { id: 'person:' + who, tone: 'alive', ...page, text: set(page.text) };
 }
 /** For checks: how many different exchanges each has. */
-export const exchanges = (who: Speaker): Exchange[] => [...voices[who].opens, ...voices[who].asks];
+export const exchanges = (who: Speaker): Exchange[] => [...voices[who].opens, ...(voices[who].asides ?? []), ...voices[who].asks];

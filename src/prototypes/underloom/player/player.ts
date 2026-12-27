@@ -26,7 +26,7 @@ import { makeWeather } from './weather';
 import { makeWick } from './wick';
 import { fitNotions } from '../sim/notions';
 import { met } from '../world/need';
-import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
+import { ahead, damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
 
 /**
  * Ravel. This file holds the state everyone may read and the order things happen in each step:
@@ -108,6 +108,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       me.safe.yaw = yaw;
       // Whoever is taken somewhere in the middle of a fall has been fetched already.
       lost = 0;
+      open.ago = 9;
       p.astray = false;
       me.to('air');
       hero.node.position.copy(pos);
@@ -120,6 +121,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.vel.transformDirection(m).multiplyScalar(speed);
       p.yaw += turn;
       me.peak += p.pos.y - y;
+      open.ago = 9;
       me.safe.pos.copy(p.pos);
       me.safe.yaw = p.yaw;
       hero.node.position.copy(p.pos);
@@ -217,7 +219,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     if (p.lain == null) return;
     if (p.lain < 0) return void (held || up());
     const was = p.lain;
-    p.lain += dt;
+    // While somebody is telling it, it takes its time.
+    p.lain += dt * (held ? 0.75 : 1);
     if (was < 0.62 && p.lain >= 0.62) g.sound.play('bell-low', p.pos, { gain: 0.12, pitch: 2.4 });
     if (was < 1 && p.lain >= 1) g.sound.play('step-cloth', p.pos, { gain: 0.6 });
     // In a hurry: the last of it is only standing up straight.
@@ -279,7 +282,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       const h = g.solids.ray(mid.set(p.pos.x + x, p.pos.y + 0.4, p.pos.z + z), DOWN, 0.8);
       if (!h || h.mover || SURFACES[h.surface].hurt) return;
     }
-    if (g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.3))) return;
+    if (g.solids.harm(mid.copy(p.pos).setY(p.pos.y + 0.3), 1)) return;
     me.safe.pos.copy(p.pos).y += 0.03;
     me.safe.yaw = p.yaw;
   }
@@ -315,6 +318,70 @@ export async function makePlayer(game: Game): Promise<Player> {
     g.rigging.reset(g);
   }
 
+  /** Where the middle of the body last was in the open, and the feet with it. */
+  const open = { mid: new T.Vector3(), feet: new T.Vector3(), ago: 9, shut: -1 };
+  function outdoors() {
+    open.feet.copy(p.pos);
+    open.mid.copy(p.pos).y += STAND / 2;
+    open.ago = 0;
+  }
+  /**
+   * Whatever brought it about, nobody ends up inside something solid: whose middle has come through a skin, and is behind it now, is back on the side they came
+   * from, without hold of anything, and nothing is lost by it. A skin alone may be a cloth, and there are ways through some of those. Whoever has been put into
+   * something (a save, a scene, a wall that is newer than the note) comes out at its nearest side after a moment; who walked into a hollow place may stay.
+   */
+  function skin(dt: number) {
+    const now = mid.copy(p.pos).setY(p.pos.y + STAND / 2);
+    // Taken somewhere, and not gone there.
+    if (open.ago > 1 || now.distanceToSquared(open.mid) > 9) {
+      open.shut = Object.values(g.area.spawns).some((s) => s.pos.distanceToSquared(p.pos) < 2) ? -1 : 0;
+      return outdoors();
+    }
+    if (open.shut >= 0) {
+      if (!g.solids.buried(now)) open.shut = -1;
+      else if ((open.shut += dt) > 0.5) return dig(now.clone());
+    }
+    const through = g.solids.crossed(open.mid, now);
+    if (!through || !g.solids.buried(now)) return outdoors();
+    const held = p.move === 'pole' || p.move === 'ledge' || p.move === 'cling' || p.move === 'swing';
+    // It may have been the solid that moved: then it pushes.
+    if (through !== 'fixed') through.carry(open.feet);
+    const away = open.feet.clone().sub(p.pos).setY(0);
+    p.pos.copy(open.feet);
+    open.mid.copy(p.pos).y += STAND / 2;
+    if (away.lengthSq() > 1e-6) away.normalize();
+    if (held) {
+      line.release();
+      moves.fall();
+      p.vel.copy(away).multiplyScalar(2);
+      me.regrab = 0.25;
+    } else {
+      const into = p.vel.dot(away);
+      if (into < 0) p.vel.addScaledVector(away, -into);
+    }
+  }
+
+  function dig(from: T.Vector3) {
+    open.shut = -1;
+    let best = 12;
+    const to = new T.Vector3();
+    for (let i = 0; i < 16; i++) {
+      const dir = ahead((i * Math.PI) / 8, new T.Vector3()),
+        h = g.solids.ray(from, dir, best);
+      if (!h?.behind) continue;
+      const at = from.clone().addScaledVector(dir, h.distance + p.radius + 0.12);
+      if (g.solids.buried(at) || !g.solids.fits(at.setY(p.pos.y + 0.05), p.radius, STAND)) continue;
+      best = h.distance;
+      to.copy(at);
+    }
+    if (best === 12) return;
+    line.release();
+    moves.fall();
+    p.pos.copy(to);
+    p.vel.set(0, 0, 0);
+    outdoors();
+  }
+
   let square = 0;
   /**
    * Locked on, the camera stands to one side to show both fighters, so "up" is taken from the foe, not the picture:
@@ -336,6 +403,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     const i = g.input;
     p.landed = 0;
     p.moveTime += dt;
+    open.ago++;
     for (const k in me.since) me.since[k as keyof typeof me.since] += dt;
     me.carried = Math.max(0, me.carried - dt);
     me.stun = Math.max(0, me.stun - dt);
@@ -384,9 +452,10 @@ export async function makePlayer(game: Game): Promise<Player> {
       turn.update(dt);
       combat.update(dt);
       tricks.update(dt);
+      skin(dt);
       hands.hold();
       const zone = g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.4));
-      if (zone) combat.hurt({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 6 });
+      if (zone) moves.clear({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 0 });
       if (p.move === 'dash' && p.moveTime < dt * 1.5 && me.notion('wax')) shake(p);
       remember(dt);
     }

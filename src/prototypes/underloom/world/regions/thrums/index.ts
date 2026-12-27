@@ -1,6 +1,6 @@
 /** The living half of the Thrums. See docs/underloom/regions.md. */
 import { boss } from '../../../bosses';
-import { person, scene } from '../../../story';
+import { person, scene, seen } from '../../../story';
 import type { V3 } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import * as k from '../../kits/thrums';
@@ -14,7 +14,7 @@ import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CABLE } from './slip';
 import { CLOCK, netted } from './well';
-import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
+import { ahead, beam, boards, boot, burning, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -49,7 +49,17 @@ const lives: Lives = {
     dusty(r);
     outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
-    scene(r, 'wake', { on: 'enter', who: await farthing(r) });
+    const wake = scene(r, 'wake', { who: await farthing(r) });
+    // From the first step on, while it is still dark: or one would see them standing there before they lie there.
+    let fell = false;
+    r.onEnter((from) => (fell = from === null));
+    r.every(() => {
+      if (!fell) return;
+      // A game that was closed before they had got up is picked up at the title: they lie there until it goes.
+      if (r.game.ui.busy) return void (seen(r.game, 'wake') || r.game.player.lie?.(true));
+      fell = false;
+      void wake.play();
+    });
     await boot(r, r.marks('boot'));
     await life(r, { counts: { nib: 1 } });
   },
@@ -91,6 +101,7 @@ const lives: Lives = {
     for (const q of [pane, caught]) q.node.visible = false;
     await r.breath();
     pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
+    burning(r, r.mark('flame').at);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
     r.read('th-stair', r.p(10.2, 0.9, 5), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
@@ -150,6 +161,13 @@ const lives: Lives = {
           iron: Coat = { tex: 'roving', tint: 0x6a5460, solid: false },
           strut: Coat = { tex: 'plank', tint: 0xc4927c, solid: false };
         m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
+        // A sill along the two sides nobody gets off by at the top, pale with a bit of red on it, as on the edge of a quay.
+        for (const [x, z, w, d] of [[1.53, 0, 0.14, 3.2], [0, 1.53, 2.92, 0.14]] as const) {
+          m.box(x, 0, z, w, 0.13, d, { ...wood, tint: 0xf4dcb4, glow: 0.08 }, 'b');
+          for (const t of w > 1 ? [-1.31, 0, 1.31] : [-1.43, 0, 1.43]) {
+            m.box(x + (w > 1 ? t : 0), -0.004, z + (w > 1 ? 0 : t), w > 1 ? 0.32 : w + 0.012, 0.14, w > 1 ? d + 0.012 : 0.32, { tex: 'plank', tint: 0xd8442c, solid: false, glow: 0.14 }, 'b');
+          }
+        }
         // It hangs by one side, from a sling that goes under the floor and two legs to the iron on the cable. So nothing stands before whoever rides, nor between them and the bow.
         const Z = CABLE - a[2];
         for (const s of [-1, 1]) {
@@ -161,7 +179,7 @@ const lives: Lives = {
         m.bar([-0.51, 3.01, Z], [0.51, 2.39, Z], 0.2, iron, 8);
       },
     });
-    ahead(r, cage);
+    ahead(r, cage, [null, [-21.7, 32, -6.6]]);
     // On the turn at the east end: round to the way back, before they run it.
     outlook(r, [10.4, 28.3, 1], [-9.6, 27.5, 6.6], 5, true);
     const [end, more] = r.marks('lintwall');

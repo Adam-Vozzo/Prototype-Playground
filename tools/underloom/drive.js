@@ -284,10 +284,18 @@ export async function drive(g, T, opts = {}) {
   /* ---------- ways of its own ---------- */
 
   const charts = new Map();
+  // The walking script builds a finer map than the game does. Count that as well
+  // as the search, or its first 100 ms in the Heap look like a frozen game.
+  function thought(at) {
+    const ms = performance.now() - at;
+    d.thought += ms;
+    opts.onThink?.(at, ms);
+  }
   /** What can be stood on in a room, and everything besides walking and jumping that joins it up. */
   function chart(site = w.here) {
     let c = charts.get(site);
     if (c) return c;
+    const began = performance.now();
     charts.clear(); // one at a time: rooms are taken down and made again
     const { box } = site,
       size = box.getSize(V()),
@@ -354,6 +362,7 @@ export async function drive(g, T, opts = {}) {
     });
     c = { site, nav, nodes, hubs, first, board, bad: new Map(), tide: tide() };
     charts.set(site, c);
+    thought(began);
     return c;
   }
   /* Water is a second floor: places at its surface, where you swim (`wet`), and what is on the bottom, where you walk with the lead on (`deep`). */
@@ -609,7 +618,7 @@ export async function drive(g, T, opts = {}) {
       const t = performance.now();
       let way = search(c, start, near);
       if (!way.whole && knack.look(c)) way = search(c, start, near);
-      d.thought += performance.now() - t;
+      thought(t);
       if (!way.whole) {
         // Not along the top: then along the bottom.
         if (!sunk && p.move === 'swim' && p.has('plumb')) {

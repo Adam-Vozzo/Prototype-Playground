@@ -3,6 +3,7 @@
  * runs along, rings, a chimney. Points are in the room's own space. Everything here is real input; `d` is the driver.
  */
 import { breaks, fling, leap } from './hands.js';
+import { fold } from './thrums.js';
 
 const DOWN = { x: 0, y: -1, z: 0 },
   at = (d, x, y, z) => d.w.here.p(x, y, z),
@@ -72,6 +73,16 @@ const land = (x, y, z, near = 1.8) => async (d) => {
 const hop = (x, y, z, near = 1.6) => (d) => {
   const to = at(d, x, y, z);
   return towards(d, to, (t) => t > 0.3 && d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { jump: true, most: 4 });
+};
+/** In at the Run's window. The walker starts on the slates beside it: open it as whoever comes this way has, over the coaming, and down. */
+const window = async (d) => {
+  const sash = d.g.things.all.find((e) => e.kind === 'window'),
+    [under, floor] = [at(d, 4, 59, 6), at(d, 4, 16, 5.6)];
+  sash?.interact.use();
+  await d.wait(2);
+  for (let i = 0; i < 4 && d.p.pos.y > under.y; i++) await towards(d, under, (t) => d.p.pos.y < under.y || (t > 0.4 && d.p.grounded), { jump: true, most: 2 });
+  // Whoever falls that far takes a moment to get up.
+  return (await towards(d, floor, () => d.p.grounded, { most: 6, free: true })) && d.until(() => d.p.move === 'ground', 3);
 };
 /** On to an upright pole within a jump, and up it. */
 const shin = (x, z, y) => async (d) => {
@@ -211,7 +222,7 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
   // The six metres that are missing before the door: at a run and a jump, or by the boards that fell and the bobbin on them.
   over = [leap(-12.6, 14, -5.4, 7.3, 'sprint'), (d) => (d.press('dash', false), true), [-13.4, 14, -7.7]],
   under = [[-4.6, 14, -5.4], drop(-8, 11.3, -5.4), walk(-10.4, 12.4, -5.4), walk(-12.8, 14, -5.4), [-13.4, 14, -7.7]],
-  lip = [(d) => d.at.x < -3 || d.at.y > 2 || walk(-2, 0, 31)(d), walk(-8, 17, 28.6)],
+  lip = [(d) => d.at.x < -3 || d.at.y > 2 || walk(-1, 0, 31)(d), walk(-8, 17, 28.6)],
   // All the way up the Wind Gap by the drawers that are out.
   drawers = [walk(-6.6, 2.2, -11.4), [0.6, 4.3, -11.4], [8, 6.5, -11.4], [0.6, 8.7, -11.4], [-6.6, 10.9, -11.4], [-11.4, 13, -6], [-11.4, 15.2, -1], [-11.4, 17.4, 6], [-11.4, 19.5, 1], [-11.4, 21.7, -6], [-6.6, 23.9, -11.4], [0.6, 26.1, -11.4], [8, 28.2, -11.4], [0.6, 30.4, -11.4], [-6.6, 32.6, -11.4], [-11.4, 34.8, -6], [-10.7, 36.9, 2.3]],
   offIt = (d) => d.at.x < 7.8 || Math.abs(d.at.y - 32) > 1 || offSill(d),
@@ -233,6 +244,17 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
   zigzag = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]].flatMap(([y, s]) => [ring(s > 0 ? -4.6 : -0.6, y + 3.8, s * 1.9), land(-2.6, y, s * 4.6)]),
   knows = (s) => (d) => d.p.stitches.has(s),
   either = (s, a, b) => async (d) => d.go(knows(s)(d) ? a : b),
+  // The two steps turn round the upright. The third flight comes out above the red draw.
+  packers = either('catch', lip, [
+    [-7.1, 0, 30.15], [-5.36, 0, 30.15], fold([-5.4, 31.4], [-5.4, 28.93], 5.6, [-7.25, 30.5]),
+    [-7.1, 5.75, 33.76], [-5.36, 5.75, 33.76], fold([-5.4, 32.6], [-5.4, 35.16], 11.35, [-7.25, 33.5]),
+    [-7.1, 11.5, 30.15], [-5.36, 11.5, 30.15], fold([-5.4, 31.4], [-5.4, 28.93], 17.1, [-5.4, 27.7]),
+  ]),
+  // The empty bay is open overhead. Come down through the chute on the shutter side of the post.
+  chute = [either('catch', [...lip, drop(-8.65, 0, 31)], [
+    walk(-0.6, 0, 30.5), [-2.8, 0, 30.5], fold([-2.8, 29.11], [-2.8, 31.74], 17.35, [-3.1, 33.1]),
+    [-4, 17.25, 33.5], drop(-8.6, 0, 33.5),
+  ]), 'cr-thrums'],
   // The chimney, the stopped stair, or outrun it.
   stair = [
     either('ladder', [[-7.7, 0, 7], [-7.7, 0, 11.4], chimney(-9.3, -6.2, 11, 30.6), land(-7.7, 30, 6)], [
@@ -247,11 +269,11 @@ export default {
     'cr-waiter>cr-2': [...roads, ...under, [-13.6, 14, -20], 'cr-2'],
     'cr-waiter>cr-3': [...roads, ...over, 'cr-3'],
     // Up the inside of the goods chute, over its lip and off.
-    'cr-thrums>cr-2': [...lip, drop(-7, 0, 24), ...roads, ...over, [-13.6, 14, -20], 'cr-2'],
-    'cr-thrums>cr-3': [...lip, drop(-7, 0, 24), ...roads, ...under, 'cr-3'],
+    'cr-thrums>cr-2': [packers, drop(-6, 0, 24), ...roads, ...over, [-13.6, 14, -20], 'cr-2'],
+    'cr-thrums>cr-3': [packers, drop(-6, 0, 24), ...roads, ...under, 'cr-3'],
     // The way into the goods chute is at the top: by its shelves, or the ring over it.
-    '>cr-thrums': [...lip, drop(-7.7, 0, 31), 'cr-thrums'],
-    ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-thrums`, [[-13.6, 14, 2], drop(-13, 0, 8), ...lip, drop(-7.7, 0, 31), 'cr-thrums']])),
+    '>cr-thrums': chute,
+    ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-thrums`, [[-13.6, 14, 2], drop(-13, 0, 8), ...chute]])),
     // Down again: off the gallery's south end into the open floor, clear of the street's shelves, and home by the west.
     ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-waiter`, [[-13.6, 14, 2], drop(-10, 0, 8), [-10, 0, 20], 'cr-waiter']])),
     // Off the chimney's landing by its shelf and the gallery, and then down among the bobbins.
@@ -327,13 +349,13 @@ export default {
     '>cr-wind': [...drawers, ring(4.6, 38.4, 7.7), land(10.8, 32, 8.4), [11.8, 32, 7], 'cr-wind'],
   },
   'creel.threadbridge': {
-    'cr-9>cr-10': [[12, 42, 0], ...thread([8.1, 41.9, 0], [-19.8, 27.1, 0], [9.5, 42, 0]), land(-24, 27, 0), drop(-31, 22, 0), [-22, 22, 0], ...thread([-19.8, 21.9, 0], [29.2, 4.1, 0], [-21.1, 22, 0]), land(32, 4, 1), 'cr-10'],
+    'cr-9>cr-10': [[12, 42, 0], ...thread([8.1, 41.9, 0], [-19.8, 27.1, 0], [9.5, 42, 0]), land(-24, 27, 0), walk(-30.6, 24.6, -9.4), walk(-22, 22, 0), ...thread([-19.8, 21.9, 0], [29.2, 4.1, 0], [-21.1, 22, 0]), land(32, 4, 1), 'cr-10'],
     'cr-10>cr-9': [[32, 4, 1], ...thread([29.2, 4.1, 0], [-19.8, 21.9, 0], [30.5, 4, 0]), land(-23, 22, 0), walk(-30.6, 24.6, -9.4), walk(-22.6, 27, 0), ...thread([-19.8, 27.1, 0], [8.1, 41.9, 0], [-21.1, 27, 0]), land(12, 42, 0), 'cr-9'],
   },
   'creel.run': {
     'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
-    'cr-behind>cr-11': [drop(4, 16, 5), 'cr-11'],
-    'cr-behind>cr-12': [drop(4, 16, 5), walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-11': [window, 'cr-11'],
+    'cr-behind>cr-12': [window, walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
   'creel.flue': {
     '>cr-harness': [rise(52.6, [0.3, 50, 8.6]), 'cr-harness'],
