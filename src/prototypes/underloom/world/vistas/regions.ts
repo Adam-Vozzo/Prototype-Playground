@@ -25,7 +25,7 @@ const stuff: Record<string, [wall: Mat, top: Mat, bottom: Mat]> = {
   creel: [{ tex: 'spools', tint: 0xb89a88 }, { tex: 'plank', tint: 0xd8b492 }, { tex: 'underboards', tint: 0x86685e }],
   dye: [{ tex: 'brick', tint: 0xa9806c, uv: 5 }, { tex: 'shingle', tint: 0x9a7466 }, { tex: 'brick', tint: 0x6a5654 }],
   moth: [{ tex: 'damask', tint: 0xb9bdb6, uv: 8 }, { tex: 'turf', tint: 0x93a85c, uv: 10 }, { tex: 'damask', tint: 0x7c8076 }],
-  harness: [{ tex: 'boneplaster', tint: 0xe2d6bc }, { tex: 'greyfelt', tint: 0xb3ab9a }, { tex: 'greyfelt', tint: 0x8d8678 }],
+  harness: [{ tex: 'boneplaster', tint: 0xcdbfa2 }, { tex: 'greyfelt', tint: 0xb3ab9a }, { tex: 'greyfelt', tint: 0x8d8678 }],
   treadles: [{ tex: 'wetwood', tint: 0x857f6c }, { tex: 'wetwood', tint: 0x968f78 }, { tex: 'wetwood', tint: 0x5d5a4c }],
   cards: [{ tex: 'dustboard', tint: 0xcdb488 }, { tex: 'shingle', tint: 0x8c7f72 }, { tex: 'dustboard', tint: 0x9a8662 }],
   crown: [{ tex: 'plank', tint: 0x9a968a }, { tex: 'shingle', tint: 0x9aa3a6 }, { tex: 'underboards', tint: 0x8d8c80 }],
@@ -240,7 +240,10 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
 /** Meet on the box edges. Pushing each face out on its own leaves a slit of sky at every corner. */
 function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat) {
   const { lo, hi } = x;
-  for (const [p, q, s, t] of R.side(x, side, -0.05)) {
+  let parts = R.side(x, side, -0.05);
+  // Where a yard stands on this roof the yard's own floor lies. Taken out here, the cut is a straight one; tidy would gnaw at it until it had teeth.
+  if (side === 't') for (const c of R.all) if (c.sees && c !== x && Math.abs(c.lo[1] - hi[1]) < 0.5) parts = parts.flatMap((p) => less(p, [c.lo[0], c.hi[0], c.lo[2], c.hi[2]]));
+  for (const [p, q, s, t] of parts) {
     if (side === 's') b.box(p, s, 0, q, t, hi[2], mat, 's');
     if (side === 'n') b.box(p, s, lo[2], q, t, 0, mat, 'n');
     if (side === 'e') b.box(0, s, p, hi[0], t, q, mat, 'e');
@@ -352,14 +355,92 @@ function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9, from =
 /** Racks: shelves that stick out, with bobbins on them by colour, and gaps where somebody has been. Here and there a board to walk on, a ladder, a lamp. */
 /** From below: a floor on its joists, and the ends of thread that were tied to them. */
 function under(b: Brush, R: Rooms, x: Box) {
-  if (R.free(x, 'b', true) < 5) return;
+  // Over a room close below there are joists all the same, only nothing hangs into it.
+  const air = R.free(x, 'b', true);
+  if (air < 1.2) return;
   const y = x.lo[1],
     joist: Mat = { tex: 'plank', tint: 0x6a5048 };
   let k = 0;
   for (let z = x.lo[2] + 2; z < x.hi[2] - 1; z += 3.4) {
     b.box(x.lo[0], y - 0.7, z - 0.22, x.hi[0], y, z + 0.22, joist, 'nsb');
+    if (air < 5) continue;
     const u = x.lo[0] + 1.5 + ((k++ * 0.618) % 1) * (x.hi[0] - x.lo[0] - 3);
     b.rope([u, y - 0.6, z], [u + 0.3, y - 3 - ((k * 0.382) % 1) * 5, z], 0.12, { tex: 'twist', tint: kept(u, y, z) });
+  }
+}
+/** The heap where it stands against a yard: it can't bulge there, for the air is the yard's, so somebody has shored it. Posts, walings, and boards between them as far up as there were boards; over them
+ * the thrums press out in rolls. It sticks out no more than a hand. By its place, not by chance. */
+function shored(b: Brush, R: Rooms, x: Box) {
+  const post: Mat = { tex: 'blackoak', tint: 0x9a7c60 },
+    waling: Mat = { tex: 'plank', tint: 0x6e5644 };
+  for (const side of SIDES) {
+    // Only where a yard begins at the wall or a step from it. Elsewhere the heap itself lies before it.
+    if (R.free(x, side, true) > 3.5) continue;
+    const s = wallOf(x, side),
+      n = Math.max(2, Math.round(s.w / 5.6)),
+      bay = s.w / n,
+      rows = Math.max(2, Math.round(s.h / 5)),
+      tall = s.h / rows,
+      [ox, oz] = [Math.sin(s.yaw), Math.cos(s.yaw)],
+      free = (a: number, y: number) => {
+        const p: P3 = [s.x + ox * 0.5 + oz * a, y, s.z + oz * 0.5 - ox * a];
+        return !R.walled(p);
+      },
+      on = (a: number, y: number, w: number, h: number) => clear(R, x, side, a, y, w, h) && [-0.45, 0.45].every((i) => [0.1, 0.9].every((j) => free(a + i * w, y + j * h)));
+    b.at(s.x, 0, s.z, s.yaw, () => {
+      for (let j = 0; j < rows; j++) {
+        const y = x.lo[1] + j * tall;
+        for (let i = 0; i < n; i++) {
+          const a = (i + 0.5) * bay - s.w / 2;
+          if (!on(a, y, bay * 0.98, tall * 0.98)) continue;
+          const k = (i * 7 + j * 5 + ((i * j) % 4) * 3) % 13,
+            // The boards give out towards the top, in one bay sooner than in the next.
+            up = j < rows - 2 ? 1 : j === rows - 2 ? [1, 0.55, 0.8, 1, 0.35][(i * 3) % 5] : [0, 0.3, 0, 0][(i * 3) % 4];
+          for (const e of i === n - 1 ? [-1, 1] : [-1]) b.box(a + (e * bay) / 2 - 0.42, y, 0, a + (e * bay) / 2 + 0.42, y + tall, 0.27, post, 'sew');
+          b.box(a - bay / 2, y - 0.3, 0, a + bay / 2, y + 0.3, 0.22, waling, 'stb');
+          if (j === rows - 1) b.box(a - bay / 2 - 0.42, y + tall - 0.7, 0, a + bay / 2 + 0.42, y + tall, 0.28, post, 'stbew');
+          if (up) b.box(a - bay / 2 + 0.42, y + 0.3, 0, a + bay / 2 - 0.42, y + 0.3 + (tall - 0.6) * up, 0.1, { tex: 'timbered', tint: [0x8f745c, 0x7c6656, 0x9c8060, 0x86705a][k % 4] }, 'st');
+          // Where there are none it comes out between the posts, one lot over the other.
+          for (let r = up * (tall - 0.6) + 1; r < tall - 0.5; r += 1.25) {
+            const w = bay / 2 - 0.4,
+              h = y + r;
+            b.quad([a - w, h - 0.75, 0.02], [a + w, h - 0.75, 0.02], [a + w, h, 0.26], [a - w, h, 0.26], { tex: 'twist', tint: [0x7a8a56, 0x8c7a50, 0x6c7f5c, 0x96694c, 0x84905c][(k + Math.round(r)) % 5], uv: 2.4 });
+            b.quad([a - w, h, 0.26], [a + w, h, 0.26], [a + w, h + 0.45, 0.02], [a - w, h + 0.45, 0.02], { tex: 'twist', tint: [0x7a8a56, 0x8c7a50, 0x6c7f5c, 0x96694c, 0x84905c][(k + Math.round(r)) % 5], uv: 2.4 });
+          }
+          // People live in it: a window in a board here and there.
+          if (up === 1 && (k === 3 || k === 8)) {
+            b.box(a - 0.85, y + 1.5, 0, a + 0.85, y + 3.5, 0.16, waling, 'stbew');
+            b.pane(a, y + 1.7, 0.16, 0, 1.3, 1.6, { tex: 'window', tint: LIT, glow: 0.85 }, undefined, 0.03);
+            b.light(a, y + 2.5, 0.6, 2.4, 0xffc070, 0.45);
+          }
+        }
+      }
+    });
+  }
+}
+const sling: Mat = { tex: 'weave', tint: 0x94523c, uv: 2.4 };
+/** Where they go round a house, along x: between its windows, and as far out as its tray goes. The strings they hang from come down on its north and south sides. */
+function slings(R: Rooms, x: Box) {
+  const w = x.hi[0] - x.lo[0],
+    n = Math.max(2, Math.floor((w - 1.5) / 5.4)),
+    inset = Math.min(w, x.hi[2] - x.lo[2]) * 0.3 - 0.5,
+    doors = [...R.doors(x, 'n', 1), ...R.doors(x, 's', 1)],
+    at = Array.from({ length: n - 1 }, (_, i) => (x.lo[0] + x.hi[0]) / 2 + ((i + 1) / n - 0.5) * (w - 1.5)).filter((c) => c > x.lo[0] + inset && c < x.hi[0] - inset && !doors.some(([p, q]) => c > p && c < q));
+  return at.filter((_, i) => i === 0 || i === at.length - 1 || (at.length > 4 && i === at.length >> 1));
+}
+/** The broad bands a house of the Harness hangs in: up both its sides from the keel, and from an iron at the eaves on a cable to the beam over it. */
+function slung(b: Brush, R: Rooms, x: Box, up: number) {
+  for (const side of ['n', 's'] as const) {
+    if (R.free(x, side, true) < 1.6) continue;
+    const z = side === 'n' ? x.lo[2] : x.hi[2],
+      s = side === 'n' ? -1 : 1;
+    for (const c of slings(R, x)) {
+      const free = (y: number) => !R.filled([c, y, z + s * 0.6]);
+      if (![0.1, 0.5, 0.9].every((k) => free(x.lo[1] + k * (x.hi[1] - x.lo[1])))) continue;
+      b.box(c - 0.7, x.lo[1] - 0.4, Math.min(z, z + s * 0.6), c + 0.7, x.hi[1] - 0.6, Math.max(z, z + s * 0.6), sling, 'nsewtb');
+      b.box(c - 1, x.hi[1] - 1.4, Math.min(z, z + s * 1.3), c + 1, x.hi[1] - 0.5, Math.max(z, z + s * 1.3), strap, 'nsewtb');
+      if (up > x.hi[1] + 6) b.tube([c, x.hi[1] - 0.6, z + s * 1.15], [c, up, z - s], 0.26, 0.26, 4, { tex: 'twist', tint: 0x9c8868 });
+    }
   }
 }
 /** What hangs from strings has a keel: under each of these houses its floor goes down like a boat's, ribs over dark felt, to a long tray with a lantern under it and its bell ropes let down. One stands below them more often than beside them. */
@@ -371,7 +452,7 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
     y = x.lo[1],
     deep = Math.min(4.6, air - 1.2, Math.min(w, d) * 0.17);
   if (deep < 1.4) return;
-  const rib: Mat = { tex: 'limewood', tint: 0xa58e6c },
+  const rib: Mat = { tex: 'limewood', tint: 0xb89c72, warm: 0.5 },
     dark: Mat = { ...felt, tint: 0x6f6960, ao: 0.8 },
     k = Math.min(w, d) * 0.3,
     low = y - deep,
@@ -401,6 +482,21 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
             p = ([e, h]: [number, number]): P3 => (a ? [s ? x.hi[0] - e : x.lo[0] + e, h, c] : [c, h, s ? x.hi[2] - e : x.lo[2] + e]);
           b.beam(p(rings[j - 1]), p(rings[j]), 0.4, 0.5, rib);
         }
+  }
+  // The slings go on under it, from one side to the other. Its lantern shines up at them: in the haze down in the town nothing dark is seen of a house a hundred metres up.
+  const lit: Mat = { tex: 'twist', tint: 0xe8c490, uv: 2.4, warm: 1, glow: 0.16 };
+  for (const c of slings(R, whole)) {
+    if (c < x.lo[0] + k - 0.6 || c > x.hi[0] - k + 0.6) continue;
+    const at = [...rings.map(([i, h]): P3 => [c, h - 0.3, x.lo[2] + i - 0.1]), ...rings.map(([i, h]): P3 => [c, h - 0.3, x.hi[2] - i + 0.1]).reverse()];
+    for (let i = 1; i < at.length; i++) b.beam(at[i - 1], at[i], 1.6, 0.34, lit);
+  }
+  // Hatches in its tray, some with somebody up there who has a light.
+  const [tw, td] = [w - 2 * k, d - 2 * k];
+  for (let i = 0; i < (tw > 9 ? 4 : 0); i++) {
+    const [hx, hz] = [x.lo[0] + k + tw * (i % 2 ? 0.7 : 0.3), x.lo[2] + k + td * (i < 2 ? 0.2 : 0.8)],
+      on = (i * 7 + Math.round(y)) % 4 < 2;
+    b.box(hx - 1.2, low - 0.16, hz - 1.2, hx + 1.2, low, hz + 1.2, rib, 'nsewb');
+    b.box(hx - 0.9, low - 0.2, hz - 0.9, hx + 0.9, low - 0.16, hz + 0.9, on ? { tex: 'window', tint: LIT, glow: 0.8 } : dark, 'b');
   }
   // Its lantern, and what the ringers let down.
   const [cx, cz] = [(x.lo[0] + x.hi[0]) / 2, (x.lo[2] + x.hi[2]) / 2],
@@ -687,6 +783,36 @@ function verges(b: Brush, x: Box, rise: number, m: Mat, not?: Side) {
   }
 }
 
+/** The roof of the Dowager's Perch. Part of it carries the High Racks, over the largest piece left there is a roof like the others, and what remains is a yard with a kerb, right before the Thread Bridge: one looks
+ * down on it from there, and it was a bare floor that stopped. */
+function leads(b: Brush, R: Rooms, x: Box, slates: Mat, gable: Mat) {
+  const part = R.lid(x);
+  if (!part) return;
+  lid(b, R, part, slates, gable, 0.24);
+  const y = x.hi[1],
+    wood: Mat = { tex: 'plank', tint: 0x7c5e4c },
+    pale: Mat = { tex: 'plank', tint: 0xb8906c },
+    [x0, x1, z0, z1] = [x.lo[0], -12, x.lo[2], part.lo[2] - 0.8];
+  // Kerbs, and a rail on the two sides that are open.
+  b.box(x0, y, z0, x0 + 0.5, y + 0.7, z1, wood, 'nsewt');
+  b.box(x0 + 0.5, y, z0, x1, y + 0.7, z0 + 0.5, wood, 'nsewt');
+  for (let q = x0 + 0.25; q <= x1; q += 3.95) b.box(q - 0.14, y + 0.7, z0 + 0.1, q + 0.14, y + 2, z0 + 0.4, wood, 'nsewt');
+  b.box(x0, y + 1.9, z0 + 0.12, x1, y + 2.15, z0 + 0.38, pale, 'nsewtb');
+  // Lead rolls over the joints, a hatch with a light under it, and reels somebody has rolled up here out of the way.
+  for (let q = x0 + 3.2; q < x1 - 1; q += 3.2) b.box(q - 0.16, y, z0 + 0.5, q + 0.16, y + 0.14, z1, wood, 'nsewt');
+  b.box(x0 + 13, y, z0 + 5, x0 + 16, y + 0.8, z0 + 8, wood, 'nsewt');
+  b.box(x0 + 13.4, y + 0.8, z0 + 5.4, x0 + 15.6, y + 0.86, z0 + 7.6, { tex: 'window', tint: LIT, glow: 0.8 }, 't');
+  b.light(x0 + 14.5, y + 1.4, z0 + 6.5, 3, 0xffb860, 0.6);
+  for (const [u, v, r, h, tint] of [[4, 4, 1.5, 2.4, 0x9a4c38], [7.8, 3, 1.1, 1.9, 0x4f8c86], [5.2, 7.6, 1.1, 2, 0xc79a48]] as const) {
+    const [cx, cz] = [x0 + u, z0 + v];
+    b.lathe(cx, cz, [[y, r], [y + 0.24, r], [y + 0.24, r * 0.72], [y + h, r * 0.72], [y + h, r], [y + h + 0.24, r], [y + h + 0.25, 0.05]], 10, pale);
+    b.lathe(cx, cz, [[y + 0.24, r * 0.78], [y + h * 0.5, r * 0.92], [y + h, r * 0.78]], 10, { tex: 'twist', tint, uv: 1.2 });
+  }
+  // A crate against the roof, with a cloth over it.
+  b.box(x0 + 7, y, z1 - 2.6, x0 + 10, y + 1.7, z1 - 0.4, pale, 'nsewt');
+  b.box(x0 + 6.8, y + 1.7, z1 - 2.8, x0 + 8.8, y + 1.82, z1 - 0.2, { tex: 'weave', tint: 0x6b7f86, uv: 2 }, 'nsewt');
+}
+
 /** The Harness's house right behind the Lightning Walk: in the shade of the roof, or it is the palest thing in the picture. */
 const HAZED = 0xa09a90;
 
@@ -719,6 +845,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       // It hangs under the town like a second one, twenty storeys of people who go down to work.
       if (x.id === 'thrums.ropewalk') windows(b, R, x, { w: 1.1, h: 1.8, every: 5.6, storey: 6, from: 3, lit: 0.42, dark: 0x4c5450, beside: true });
       if (x.id === 'thrums.ropewalk') gangway(b, x);
+      if (mine.tex === 'thrum') shored(b, R, x);
       if (brickShaft) windows(b, R, x, { w: 1.4, h: 2.2, every: 14, storey: 14, lit: 0.6 });
     } else if (region === 'creel') {
       rack(b, R, x);
@@ -728,6 +855,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       // Those that are put away have no eaves: they would reach into the next room, and it would be cut.
       if (AWAY.includes(x.id)) b.roof(x.lo[0] + 0.1, x.lo[2] + 0.1, x.hi[0] - 0.1, x.hi[2] - 0.1, x.hi[1] + 0.05, 6.7, slates, gable, undefined, 0);
       else lid(b, R, x, slates, gable, 0.24);
+      if (x.id === 'creel.dowager') leads(b, R, x, slates, gable);
     }
     else if (region === 'moth') {
       folds(b, R, x);
@@ -792,7 +920,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
   yield* mound(b, R.all);
   b.room = 0;
   yield* standing(b, R);
-  yield* hanging(b, R);
+  yield* hanging(b, R, of);
   yield* open(b, R, of);
 }
 
@@ -818,6 +946,16 @@ function* standing(b: Brush, R: Rooms) {
         bays.push([lo, hi, b.pick(0.8, 1.05)]);
         for (const u of [x, x + 12]) for (const v of [z, z + 12]) raise(u, v, hi[1]);
       }
+  // Nothing up there hangs over an empty bay: under each stand others, down to the roof of a room or into the ground. By their place, not by chance.
+  const full = new Set(bays.map(([lo]) => lo.join()));
+  for (const [top, , light] of [...bays])
+    for (let k = 1, y = top[1] - 12; y > ground(top[0] + 5.6, top[2] + 5.6) - 12 && y > LAKE - 12; k++, y -= 12) {
+      const lo: P3 = [top[0], y, top[2]],
+        hi: P3 = [lo[0] + 11.2, y + 11.4, lo[2] + 11.2];
+      if (full.has(lo.join()) || taken(lo, hi)) break;
+      full.add(lo.join());
+      bays.push([lo, hi, light * (0.96 - 0.05 * ((k * 3 + Math.round(lo[0] + lo[2]) / 12) % 4))]);
+    }
   yield;
   for (let x = -72; x <= 120; x += 12)
     for (let z = -192; z <= -60; z += 12)
@@ -875,7 +1013,7 @@ function* standing(b: Brush, R: Rooms) {
 }
 
 /** What hangs: strings from the loom's top to the Harness, and loose ends from every joist and beam to the dark. */
-function* hanging(b: Brush, R: Rooms) {
+function* hanging(b: Brush, R: Rooms, of: (id: string) => number) {
   // West Fray's four cables end at the room's edge. Carry them the rest of the way to the two girts.
   const cord: Mat = { tex: 'twist', tint: 0x7d8468 };
   for (const x of [-55, -44, -33, -22]) {
@@ -888,6 +1026,11 @@ function* hanging(b: Brush, R: Rooms) {
     const m = top.find((t) => t.min[1] > x.hi[1] - 6 && t.min[0] < x.hi[0] && t.max[0] > x.lo[0] && t.min[2] < x.hi[2] && t.max[2] > x.lo[2]),
       y = m ? m.min[1] : 214;
     for (const z of [x.lo[2] + 1, x.hi[2] - 1]) {
+      if (z < x.lo[2] + 2) {
+        b.room = of(x.id);
+        slung(b, R, x, y);
+        b.room = 0;
+      }
       if (y > x.hi[1] + 1) b.threads([x.lo[0], x.hi[1], z], [x.hi[0], x.hi[1], z], [x.hi[0], y, z], [x.lo[0], y, z], 2.4, 0.2, 0xd9cfb8, 0.95);
     }
   }
