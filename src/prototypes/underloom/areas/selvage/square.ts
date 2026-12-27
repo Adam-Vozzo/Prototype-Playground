@@ -319,16 +319,20 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
       m.bar([0, s * 1.6, 0], [0, s * 3.2, 0], 0.012, { tex: 'iron', tint: 0x2a241e, solid: false }, 3);
     });
   }
-  // A shelf to sleep on, under the south eave. The ladder is a formality.
+  // A shelf to sleep on, under the south eave, and its ladder.
   const side = w / 2 - 0.35;
   k.deck(side - 0.75, 2.35, -1.6, 1.5, 4.2);
   k.beam([side - 1.4, 0, 0.4], [side - 1.4, 2.2, 0.4], 0.16, 0.16, oak);
   m.at(
     side - 1.52, 0, -0.4, -Math.PI / 2,
-    () => m.quad(
-      [-0.35, 0, 0.12], [0.35, 0, 0.12], [0.35, 2.5, 0], [-0.35, 2.5, 0],
-      { tex: 'sv-cut', solid: 'web', double: true, sway: true, cell: 9 }, cut('ladder')
-    )
+    () => {
+      m.quad(
+        [-0.35, 0, 0.12], [0.35, 0, 0.12], [0.35, 2.5, 0], [-0.35, 2.5, 0],
+        { tex: 'sv-cut', solid: false, double: true, sway: true, cell: 9 }, cut('ladder')
+      );
+      // Where the rungs are in the picture of it.
+      m.hold([0, 0.02, 0.14], [0, 2.5, 0.02], 'pole', { face: [0, 0, 1], first: 0.06, every: 0.254, wide: 0.7 });
+    }
   );
   m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'cloth', double: true, tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
   m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', double: true, tint: 0xd8caa8, solid: false }, 'b');

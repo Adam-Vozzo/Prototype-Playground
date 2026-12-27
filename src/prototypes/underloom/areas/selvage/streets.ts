@@ -192,9 +192,10 @@ function eastRow(k: Kit) {
   });
   const pole: Coat = { ...oak, tint: 0x7d6a50, solid: 'wood', cell: 9 };
   for (const z of [19.8, 22.4, 25.2]) {
-    m.bar([6.35, 0, z], [6.3, 7.1, z], 0.075, pole, 5);
-    m.hold([6.35, 0.4, z], [6.3, 7, z], 'pole');
-    if (z !== 22.4) k.beam([6.35, 2.2, z], [7.7, 2.15, z], 0.09, 0.09, trim);
+    // Outside the landings, so that whoever climbs the first one gets past them and can step off on to the upper.
+    m.bar([6.1, 0, z], [6.08, 7.1, z], 0.075, pole, 5);
+    if (z === 19.8) m.hold([6.1, 0.4, z], [6.08, 7.1, z], 'pole');
+    if (z !== 22.4) k.beam([6.1, 2.2, z], [7.7, 2.15, z], 0.09, 0.09, trim);
   }
   k.deck(7, 2.3, 23.9, 1.45, 2.9, 0.1);
   k.deck(7.02, 4.35, 22.4, 1.45, 5.9, 0.1);
