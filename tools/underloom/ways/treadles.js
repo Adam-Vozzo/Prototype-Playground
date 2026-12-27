@@ -210,6 +210,8 @@ export default {
     'tr-5>tr-4': [(d) => surface(d) > 20
       ? d.walk('tr-4', 'walk')
       : d.go([
+          // Out from under the stones over the breach first.
+          [12.6, 0.1, 0],
           async (d) => {
             if (d.p.deep) await d.tap('crouch');
             return d.until(() => d.at.y > 17.1, 10, 'the surface');

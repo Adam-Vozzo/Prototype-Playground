@@ -4,7 +4,8 @@
  */
 import type { ShapeKit } from '../../types';
 import { guide, sole, wool } from './town';
-import { after, barrel, b, bubbles, c, dark, deco, flood, HUE, k, level, light, mix, piers, sheen, silt, slabs, stone, tile, tube, turned, walling, type Coat, type Mason, type P } from './bed';
+import { breach } from './breach';
+import { after, barrel, b, bubbles, c, dark, deco, flood, HUE, k, level, light, mix, piers, sheen, silt, slabs, spline, stone, tile, tube, turned, walling, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Black, with some green in it. */
@@ -92,15 +93,23 @@ export function sump(m: Mason, r: ShapeKit) {
   c.ledge(m, -15.2, 16, -2.5, 4.4, 2.4, 3, stone, { top: slabs, under: false, open: 'nw' });
   step(-17.4, 7, -6, 17.4, 12, 'sw', 'en');
   step(8, 8, 17.4, 17.4, 8, 'es', 'nw');
-  step(11, 3, 17.4, 8, 4, 'e', 'nw');
+  // The last of them went diagonally, and down through the wall behind it. What stands of it is bedded against that.
+  m.prism([[11, 3], [11, 8], [17.4, 8], [17.4, 4.83]], 0, 4, { ...stone, tint: 0xa4b8ac, cell: 4 }, slabs);
+  tube(m, [[10.92, 3.58, 8.17], [10.92, 3.58, 2.94], [16.2, 3.58, 4.42]], 0.35, lip, { n: 8 });
+  // Its paving, worn hollow, goes on over the sill.
+  const worn: P[] = [[17.4, 0.1, -3.9], [14.8, 0.1, -3.2], [13.6, 0.1, -0.7], [13.4, 0.1, 1.6], [14, 0.1, 5], [17.4, 0.1, 5]],
+    sunk: P[] = [[16, -0.02, -5.4], [13.6, -0.02, -3.9], [12, -0.02, -0.9], [11.6, -0.02, 1.4], [12.4, -0.02, 5]];
+  m.poly(worn, slabs);
+  for (let i = 0; i < 4; i++) m.quad(sunk[i], sunk[i + 1], worn[i + 1], worn[i], slabs);
+  breach(m, r, 'tr-5', { up: 27.4, pier: { wide: 1.4, out: 0.7, at: 1.7, coat: { ...cold, foot: 0.2 } } });
   // Somebody lit one lamp a landing, and got as far as the ninth. Down here that is all the light there is.
   light(m, r, -10.6, 24, -11, 3.4, { reach: 17, power: 3.4 });
   light(m, r, -13, 20, -5, 3.2, { reach: 15, power: 3 });
   light(m, r, -11, 16, 5.8, 3.2, { reach: 15, power: 3 });
   light(m, r, -7, 12, 16, 3.2, { reach: 15, power: 3 });
   light(m, r, 9, 8, 16, 3.2, { reach: 15, power: 3 });
-  light(m, r, 15.6, 0, -4.8, 3.6, { reach: 15, power: 3 });
-  light(m, r, 16, 4, 7, 3, { out: true });
+  light(m, r, 14.6, 0, -4.7, 3.6, { reach: 15, power: 3 });
+  light(m, r, 14.8, 4, 6.8, 3, { out: true });
   // And ran a line between them, for coming back with the lamps out.
   guide(m, [[-9.6, 24.9, -10.6], [-12.6, 20.9, -5], [-10.6, 16.9, 4.6], [-6.6, 12.9, 14.6], [8.6, 8.9, 14.4], [11.8, 4.9, 6.4], [13.4, 0.9, -4.4]]);
   // What was here before it was a sump: a corner with four doors on it. The step came down on it, and they are still in.
@@ -113,7 +122,7 @@ export function sump(m: Mason, r: ShapeKit) {
   // Its bobble has come undone. The wool is caught on the first step, and goes from in front of the door over the edge and all the way down to it.
   wool(m, [[-6.6, 24.16, -13], [-5.4, 24.16, -13.8], [-4.2, 24.16, -13.4], [-4.4, 24.16, -12.3], [-5.6, 24.16, -12.5], [-5.2, 24.16, -13.2], [-3.2, 24.16, -12.6], [-1.6, 24.16, -11.2], [-0.8, 24.16, -10.2], [-0.5, 23.7, -9.4], [-0.3, 20, -8.6], [0, 15.6, -7], [0.4, 11, -4.2], [0.9, 7.4, -0.6], [1.3, 5.4, 2.6], [1.4, 4.9, 4]]);
   // And on, out at the door.
-  wool(m, [[1.4, 4.9, 4], [3, 4, 3], [4.6, 1.2, 1.6], [6.4, 0.16, 0.9], [9, 0.16, 1.6], [11, 0.16, 0.6], [13, 0.16, -0.4], [15, 0.16, 0.6], [18.2, 0.16, 0.3]]);
+  wool(m, spline([[1.4, 4.9, 4], [3, 4, 3], [4.6, 1.2, 1.6], [5.4, 0.18, 1.2], [6.6, 0.16, 0.9], [9, 0.16, 1.6], [11, 0.16, 0.6], [12.4, 0.2, -0.2], [13.4, 0.24, -0.4], [15.4, 0.24, 0.5], [18, 0.2, 0.3]], 30));
   turned(m, -7.1, 23.98, -12.8, [[0, 0.3], [0.25, 0.62], [0.65, 0.7], [1.05, 0.5], [1.25, 0.1]], 9, deco({ tex: 'twist', tint: PINK, glow: 0.55, cell: 99 }));
   m.lamp(-3, 25.6, -11.6, 0xffb0a8, 8, 1.6);
   r.halo(-0.6, 23.6, -9.6, PINK, 2.6, 0.35);
@@ -128,7 +137,7 @@ export function sump(m: Mason, r: ShapeKit) {
   m.lamp(14.4, 20, -14.4, k.hue.lamp, 9, 1.8);
   r.halo(15.6, 19.2, -15.6, k.hue.lamp, 1.2, 0.5);
   // The way out, at the bottom: a lamp each side, so that from the slipper it is the light place.
-  for (const z of [-3.9, 4.5]) c.lamp(m, r, 17.35, z > 0 ? 3.2 : 3.4, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
+  for (const [x, h, z] of [[15.6, 3.6, -4.7], [15.75, 6, 5.1]]) c.lamp(m, r, x, h, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
 
   r.mark('tr-spool-sump', 14.4, 18.1, -14.6);
   r.mark('eel', 2, 9, 2);
