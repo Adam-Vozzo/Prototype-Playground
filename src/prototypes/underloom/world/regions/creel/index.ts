@@ -19,24 +19,36 @@ const bedAt = (r: Room) => {
 };
 
 /** Things to read, by room: where, and what. Counted from the room's middle. */
-type Card = [id: string, at: [number, number, number], title: string, sort: string, text: string, radius?: number];
+type Card = [id: string, at: [number, number, number], title: string, sort: string, text: string, radius?: number, also?: [number, number, number][]];
 const cards: Record<string, Card[]> = {
+  beltfoot: [['cr-belt-wheel', [-11, 2.6, 2.6], 'The Roving Belt', 'TWO FLIGHTS', 'The wool goes all the way round the end and into the hopper. Passengers for the second belt get off a little earlier.', 2.2]],
   lowracks: [
-    ['cr-road', [0, 0.9, 28], 'A Road', 'ONE BOBBIN WIDE', "Two rails, and a buffer at each end. The buffers have teeth marks in them, low down. Somebody's children played here, and stopped suddenly."],
+    ['cr-road', [-0.85, 0.34, 27.4], 'A Road', 'ONE BOBBIN WIDE', "Two rails, and a buffer at each end. The buffers have teeth marks in them, low down. Somebody's children played here, and stopped suddenly.", 0.4],
     ['cr-basket', [4.3, 0.8, 8], 'A Basket', 'OCCUPIED', 'It goes up when something else goes along. The tenant has not been consulted.', 1.3],
-    ['cr-chute', [-4.6, 1.5, 28.2], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.'],
+    ['cr-chute', [-7.1, 0.7, 29], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.', 2, [[-7.1, 0.7, 28.2]]],
   ],
-  turning: [['cr-wheel', [WHEEL.x, 1.5, WHEEL.z + 0.6], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.']],
-  crabshelf: [['cr-vacant', [-7.2, 1.2, -7.2], 'The Best Shell in the Creel', 'VACANT', "Dry, quiet, no stairs. The gentleman at the head of the queue has tried it on twice. He can't get the door shut behind him.", 1.5]],
+  counting: [['cr-desk', [0.1, 0.8, 4.4], 'The Counting Desk', 'THREE DRAWERS', 'The bottom one was for green, the middle one for yellow and the top one for red. All three are for getting up now.', 1.4]],
+  turning: [['cr-wheel', [WHEEL.x + 0.55, 0.2, WHEEL.z], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.', WHEEL.r]],
+  spindles: [['cr-collar', [13.1, 1.28, 10.9], 'A Collar', 'A REACHER’S REST', 'A Reacher could sit here and put both feet up. They fitted one wherever a hand had to change threads.', 1.3]],
+  crabshelf: [
+    ['cr-queue', [3, 0, -8.5], 'A Queue', 'IN ORDER OF SIZE', 'Each has taken the measurements of the house immediately ahead. Only the first needs a new one.', 2.2],
+    ['cr-vacant', [-7.2, 1.2, -7.2], 'The Best Shell in the Creel', 'VACANT', "Dry, quiet, no stairs. The gentleman at the head of the queue has tried it on twice. He can't get the door shut behind him.", 1.5],
+  ],
   highracks: [['cr-notch', [-10.6, 28.7, 15.8], 'A Notch', 'CUT WITH A GOOD KNIFE', "One on every eleventh upright, at the height of a tall person's elbow. They would have been leaning here, looking at the view, on somebody else's time."]],
   windgap: [['cr-plank', [-7.6, 41.5, 12.6], 'A Missing Plank', 'TEN INCHES BY ALL OF IT', 'The nails are bent outward. It was taken off from in here, by somebody who wanted to see.']],
-  threadbridge: [['cr-nine', [9.8, 42.8, 0], 'Nine Threads', 'STILL ON THE BOOKS', 'There were twelve hundred. Something takes one as it goes by, and the Creel, which only ever knew how to do one thing, pays out another.']],
-  hoist: [['cr-plate', [-4, 31.4, -3.4], 'A Brass Plate', 'GOODS ONLY', 'SELVAGE, 1 FLOOR. Somebody has scratched under it, quite neatly: AND A LONG WAIT.']],
+  washing: [['cr-asleep', [23, 2.1, 5], 'A Line of Snips', 'ASLEEP', 'A slow foot can go under the lot. Wake one and it tells the next, apparently in confidence.', 1.6, [[0, 1.7, 5], [-23, 2.1, 5]]]],
+  threadbridge: [['cr-nine', [9.8, 42.8, 0], 'Nine Threads', 'STILL ON THE BOOKS', 'There were twelve hundred. Something takes one as it goes by, and the Creel, which only ever knew how to do one thing, pays out another.', 1.5, [[9.5, 44.45, 0]]]],
+  run: [['cr-run', [-10.6, 19.3, -2], 'A Run', 'ONE STITCH DROPPED', 'There were fourteen rungs when it was noticed. Every row that comes undone puts in another.', 2]],
+  hoist: [['cr-plate', [-3.46, 31.4, -4], 'A Brass Plate', 'GOODS ONLY', 'SELVAGE, 1 FLOOR. Somebody has scratched under it, quite neatly: AND A LONG WAIT.']],
   reacher: [['cr-finger', [-3, 1.4, -1.3], 'A Thread', 'UNDER ONE FINGER', 'There is a groove. It is in the finger, not in the thread.', 1.7]],
-  flue: [['cr-air', [4.7, 0.7, 0], 'Warm Air', 'TEN THOUSAND BEARINGS', 'It has been going up since they were last oiled. It smells of a kitchen with nobody in it.', 1.4]],
+  flue: [['cr-air', [0, 17.3, -1], 'Warm Air', 'TEN THOUSAND BEARINGS', 'It has been going up since they were last oiled. It smells of a kitchen with nobody in it.', 3, [[4.7, 0.7, 0]]]],
 };
 const read = (r: Room) => {
-  for (const [id, at, title, sort, text, radius] of cards[r.id.split('.')[1]] ?? []) r.read(id, r.p(...at), { title, sort, text }, radius);
+  // Some things are seen from opposite sides of a solid, or stretch across the room. All sights of one thing share a log entry.
+  for (const [id, at, title, sort, text, radius, also] of cards[r.id.split('.')[1]] ?? []) {
+    r.read(id, r.p(...at), { title, sort, text }, radius);
+    for (const p of also ?? []) r.read(id, r.p(...p), { title, sort, text }, radius);
+  }
 };
 /** Where the hoist's side is open to the town, the town's air comes in: one is in its light while the cage is still coming down through its roofs. */
 function outdoors(r: Room) {

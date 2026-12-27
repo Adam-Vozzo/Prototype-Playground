@@ -71,6 +71,8 @@ const lives: Lives = {
     const hoist = r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[-2.3, 0, at[2] + 1.7], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
     // A second handle for whoever comes from the other side of it.
     handle(r, 'hoist-east', [2.3, 0, at[2] + 1.7], 'Call the hoist', () => hoist.go(0), () => hoist.stop !== 0 && !hoist.moving);
+    r.read('index.feed', [0, 14.6, 0], { title: 'The Reader', sort: 'EIGHT DRAWERS', text: 'A hole lets a drawer out. Five holes running keep it out for five beats. By the fifth you ought to be on the next one.' }, 4);
+    r.read('index.light', [-18, 17, -9], { title: 'The Empty Places', sort: 'DRAWERS REMOVED', text: 'When a thing has happened they take its drawer out. That is where the daylight gets in.' }, 5);
     r.read('index.name', r.mark('name').at, { title: 'Your Drawer', sort: 'MECHANISM', text: 'Your name, in a copyist’s hand, on a small brass plate that has been polished more than the others. The drawer is empty. It is very slightly open, as if somebody had looked, and had been about to look again.' }, 1.4);
     await person(r, 'threes', r.mark('stall'));
     await stock(r);

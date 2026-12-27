@@ -61,6 +61,33 @@ function town(m: Mason, x: number, y: number, z: number, yaw: number) {
   });
 }
 
+/** The brake at the foot of the long crossing. Its axle sits in the crosshead between
+ * the two uprights that take the doorstep. The belt goes back under the last roller. */
+function brake(m: Mason) {
+  const oak = deco(post), brass = deco({ tex: 'iron', tint: 0xe2ad60, glow: 0.26 }),
+    rim = deco({ ...turnedWood, tint: 0xb77b47 }), belt = deco({ tex: 'wound', tint: 0x388887, glow: 0.32 }),
+    centre = 15.6, radius = 6.7;
+  for (const s of [-1, 1]) {
+    const z = s * 7.8;
+    m.box(35.02, 0, z, 0.86, 35.9, 1, oak, 'eb');
+    for (const h of [4, centre, 29]) m.box(34.94, h - 0.48, z, 1.1, 0.94, 1.17, strap, 'e');
+    beam(m, [35, 8, z], [35, centre, 0], 0.72, 0.7, oak);
+    beam(m, [35, 29, z], [35, centre, 0], 0.72, 0.7, oak);
+    beam(m, [35.3, 4, s * 6.4], [34.9, 4, z], 0.6, 0.5, oak);
+  }
+  for (const h of [8, centre, 29, 35.5]) m.box(35.04, h - 0.36, 0, 0.75, 0.72, 22.8, oak, 'e');
+  const at = (angle: number, r: number, x = 33.72): P => [x, centre + r * Math.cos(angle), r * Math.sin(angle)];
+  for (let i = 0; i < 10; i++) beam(m, at(i * tau / 10, 1), at(i * tau / 10, radius), 0.45, 0.55, rim);
+  for (const [x, r, size, paint] of [[33.72, radius, 0.66, rim], [33.13, radius, 0.13, brass], [33.72, radius + 0.61, 0.17, belt]] as const)
+    tube(m, Array.from({ length: 33 }, (_, i) => at(i * tau / 32, r, x)), size, paint, { n: 7, caps: false });
+  for (const [x, r, coat] of [[33.05, 1.55, rim], [32.78, 1.1, brass], [32.45, 0.56, strap]] as const)
+    tube(m, [[x, centre, 0], [x + 2, centre, 0]], r, coat, { n: 14 });
+  for (const s of [-1, 1]) {
+    const z = s * (radius + 0.61);
+    tube(m, [[33.72, centre, z], [33.72, 3.1, z], [33.3, 2.6, z], [30.1, 2.6, s * 6.85], [29.2, 3, s * 6.85], [29.2, 3.94, s * 6.85]], 0.17, belt, { n: 6 });
+  }
+}
+
 const shapes: Shapes = {
   threadbridge(m, r) {
     bleached(m, 0.4);
@@ -103,6 +130,8 @@ const shapes: Shapes = {
       for (const z of [-6.7, 6.7]) m.box(x + s * 0.55, y - 0.47, z, 1.3, 0.27, 0.2, post);
     }
     // The Perch's doorstep.
+    brake(m);
+    m.lamp(31.6, 13, 0, 0xffc578, 16, 2.6);
     deck(m, 30, -7, 35.4, 8, 4, { open: 'e' });
     for (const z of [-6, 7]) brace(m, [30.6, 3.6, z], [35.2, 0.2, z]);
     // A net somebody slung under the lot, tied to the wall and to the rail. From it a rope goes back up to the tower.
@@ -219,7 +248,7 @@ const shapes: Shapes = {
   },
 
   dowager(m, r) {
-    doorways(m, r);
+    doorways(m, r, { long: { 'cr-10': 0 } });
     r.floor(boards);
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
     // She has the whole of the south to look at, and the sun to see loose ends by.
@@ -242,7 +271,8 @@ const shapes: Shapes = {
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
     // One stair up to it from either side; the eastern one between the feet of her rail.
-    for (const [s, z, wide] of [[-1, 0, 5], [1, 4.2, 3.8]]) m.at(s * 18.4, 0, z, s * W, () => stair(m, 0, 0, 0, wide, H, 3.4, { ...wood, cell: 3 }, {}));
+    const steps = 8, rise = H / steps, run = 3.4 / steps;
+    for (const [s, z, wide] of [[-1, 0, 5], [1, 4.2, 3.8]]) m.at(s * 18.4, 0, z, s * W, () => stair(m, 0, 0, 0, wide, H, 3.4, { ...wood, cell: 3 }, { step: rise }));
     // Her rail, and what holds the threads up at either end.
     for (const z of [-9, 0, 9]) m.box(16.6, 0, z, 0.6, 12, 0.6, post, 'b');
     tube(m, [[16.6, 12.2, -10.4], [16.6, 12.2, 10.4]], 0.3, { ...turnedWood, solid: 'wood', tint: 0x6e4a34 }, { n: 9 });
@@ -270,6 +300,31 @@ const shapes: Shapes = {
     r.mark('dowager.red', -16.6, 5, -3.4);
     m.box(-16.6, 0, -3.4, 0.5, 5.6, 0.5, post, 'b');
     m.box(-16.4, 4.7, -3.4, 0.3, 0.2, 1.2, strap);
+    // The last lengths of her good cloth. One turns underfoot to the steps, the
+    // other is caught up on brass studs along the lip of the round.
+    const velvet = 0x2c7775, stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
+    curvedRunner(m, [[-22, -11.7], [-19.8, -11.7], [-17.1, -10], [-17.5, -7.6], [-19.5, -4], [-20, -1.9], [-19.6, -0.4], [-18.43, 0]], 0, velvet, 1.8, 2.5);
+    for (let i = 0; i < steps; i++) {
+      const x = -18.43 + run * i, y = (i + 1) * rise + 0.03;
+      for (let j = 0; j < 5; j++) {
+        const a = stripes[j] * 1.25, b = stripes[j + 1] * 1.25, foot = i ? y - rise : 0.06,
+          cloth = deco({ tex: 'cloth', tint: j % 2 ? 0xe8cfa4 : velvet });
+        m.quad([x, foot, a], [x, foot, b], [x, y, b], [x, y, a], cloth);
+        m.quad([x, y, a], [x, y, b], [x + run, y, b], [x + run, y, a], cloth);
+      }
+    }
+    for (const [x0, z0, x1, z1] of [[-15, -6.2, -6.2, -15], [-6.2, -15, 6.2, -15]]) {
+      const dx = (x1 - x0) / 12.44, dz = (z1 - z0) / 12.44,
+        swag = (u: number, v: number): P => {
+          const arc = Math.sin(u * Math.PI) ** 0.7, out = 0.19 + arc * (0.16 + 0.09 * Math.sin(v * 17 + u * 8));
+          return [x0 + u * (x1 - x0) + dz * out, H - 0.04 - (0.42 + v) * arc - v * 0.21, z0 + u * (z1 - z0) - dx * out];
+        };
+      drape(m, 16, 6, swag, { tex: 'cloth', tint: velvet, glow: 0.36, double: true, solid: false, cell: 99 }, { wide: 12, high: 1.6 });
+      tube(m, Array.from({ length: 17 }, (_, i) => swag(i / 16, 1)), 0.065, deco({ tex: 'twist', tint: 0xf7c679, glow: 0.54 }), { n: 5 });
+      for (const u of [0, 1]) tube(m, [[u ? x1 : x0, H - 0.1, u ? z1 : z0], swag(u, 0.5)], 0.21, deco({ tex: 'brass', tint: hue.brass }), { n: 8 });
+    }
+    lampOn(m, r, -16.82, 3.9, -3.4, -W, { reach: 13, power: 2.4 });
+    m.lamp(-11.6, 3.4, -12.9, 0xffcf86, 11, 2.3);
     r.mark('dowager.floor', 0, H, 0);
     r.mark('dowager.leave', 13, 26, -13);
     r.mark('bed', -19.4, 0, -17.6, W);

@@ -95,6 +95,9 @@ export function ropeway(r: Room, k: Kit): (dt: number) => void {
   const { m, game } = r,
     wood = (tint: number): Coat => ({ tex: 'plank', tint, solid: false, cell: 9 }),
     wheel = works(r, k);
+  // Coming through the gate one sees the lamp at the rim. From the hoist one looks straight at the axle.
+  for (const [x, y] of [[2.7, 1.1], [WHEEL.x, WHEEL.y - 5.5]])
+    r.read('se-works', [x, y, -46.8], { title: 'The Great Wheel', sort: 'FOUR LAMPS', text: 'The lamplighter does all four from the same step. For the second he has to wait for somebody to bring the hoist down from the Creel.' }, 5);
   const hooks = Array.from({ length: HOOKS }, () => m.place(m.part(() => hook(k, [0, 0, 0], 0.55, 1.15)), 0, 0, 0).node),
     // What comes up from the Creel is thread. One in three hooks is on its way back for more.
     bales = [0xc8553c, 0x5f9c84, 0xd8a848, 0x5878a8].map((tint, i) =>
