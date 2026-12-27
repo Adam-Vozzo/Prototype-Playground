@@ -589,7 +589,7 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'Red first. It is only madder. It goes on with a paddle.',
-      hp: 160,
+      hp: 135,
       rest: 0.9,
       moves: {
         slap: { ...slap, does: 'The paddle goes right up over his head, and comes down flat.', tell: 1, sure: 0.3, recover: 1.6 },
@@ -600,7 +600,7 @@ const plan: BossPlan = {
     },
     {
       says: "Blue goes everywhere. That's the one that got out.",
-      hp: 160,
+      hp: 135,
       rest: 0.8,
       moves: {
         slop: { ...slop, does: 'He rocks the vat until it slops, and a ridge of blue goes out over the floor.', tell: 1.1, recover: 1.2 },
@@ -611,7 +611,7 @@ const plan: BossPlan = {
     },
     {
       says: "Yellow boils. He'd forgotten that he had a white shirt, and he would like it finished now.",
-      hp: 190,
+      hp: 160,
       rest: 0.7,
       moves: {
         steam: { does: 'The vat glows and shakes, and then it is over the side on every side.', tell: 1.7, active: 0.35, recover: 2.2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 5.2, high: 4 }], answers: ['away'], far: 5.4, weight: 1.2 },
