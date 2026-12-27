@@ -60,7 +60,7 @@ const shapes: Shapes = {
     deck(m, x0 + 0.4, 10.6, x1 - 0.4, z1, q[1], 1, stone, 'swe');
     for (const [x, h] of [[x0 + 1.9, 13.6], [x1 - 1.9, 9.2], [x0 + 1.9, 4.8]]) deck(m, x - 1.5, 9.4, x + 1.5, z1, h, 0.8, stone, 's');
     light(m, r, q[0] + 2.6, q[1], 11.2, 2.4, { reach: 10, power: 1.8 });
-    // Pews for people with very large knees, five rows each side of a way up the middle.
+    // Pews for people with very large knees, four rows each side of a way up the middle.
     for (let i = 0; i < 4; i++)
       for (const s of [-1, 1]) {
         const z = -6.2 + i * 3.6,
@@ -81,12 +81,25 @@ const shapes: Shapes = {
         r.halo(x, 4, z + 0.86, k.hue.lamp, 3, 0.25);
       }
     // The door they came to sit in front of, and the two weights that hold it.
-    c.archway(m, north[0], 0, -12.6, 9, 12, 3.4, 4.4, 1.4, stone);
+    c.archway(m, north[0], 0, -12.68, 9, 12, 3.4, 4.4, 1.52, stone);
+    // Two windlasses, one to each pedal. The journals sit in the piers and the fall comes off the inside of each drum.
+    const pin = deco({ ...iron, solid: false, tint: 0xe5b876, glow: 0.34 }),
+      casting = deco({ ...iron, solid: false, tint: 0x948582, glow: 0.21 });
     for (const s of [-1, 1]) {
-      m.box(north[0] + s * 6.4, 0, -12, 2, 9, 2, stone, 'b');
-      r.mark('weight', north[0] + s * 6.4, 9, -10.4);
+      const post = north[0] + s * 6.4, hub = north[0] + s * 2.94;
+      m.box(post, 0, -12, 2, 9, 2, stone, 'b');
+      m.box(post, 9, -12, 1.68, 6.04, 1.86, deco({ ...stone, solid: false }), 'b');
+      m.box(post, 14.8, -11.88, 2.32, 0.55, 2.44, casting);
+      m.box((post + hub) / 2, 15.32, -11.75, 5.02, 1.15, 2.9, casting);
+      beam(m, [post, 12.2, -11.24], [hub, 15.68, -11.24], 0.64, 0.62, casting);
+      tilted(m, hub, 15.91, -11.5, 0, W, 0, () =>
+        turned(m, 0, 0, 0, [[0, 0.48], [0.62, 0.48], [0.65, 1.27], [0.85, 1.27], [0.9, 1.08], [1.3, 1.08], [1.35, 1.27], [1.55, 1.27], [1.6, 0.54], [1.86, 0.38]], 14, pin));
+      m.bar([hub, 15.91, -9.72], [hub, 15.91, -9.45], 0.28, deco({ tint: 0xe6b468, glow: 0.4 }), 8);
+      r.mark('weight', post, 9, -10.4);
     }
-    rose(m, r, north[0], 15.4, -13.1, 2.9);
+    // Let the window clear the lifted weights. Its lead is packed back to the tile.
+    tilted(m, north[0], 18.52, -13.44, 0, W, 0, () => turned(m, 0, 0, 0, [[0, 2.98], [0.36, 2.92], [0.48, 2.68], [0.48, 2.58]], 16, casting, { caps: false }));
+    rose(m, r, north[0], 18.52, -13.1, 2.64);
     deck(m, north[0] - 4, -11.8, north[0] + 4, -8.6, 0.3, 0.3, stone, 'b');
     // The loft: a floor just over where the water will stand, a bed on a dais, and over it a sounding board that has kept its air.
     const L = 12.6,
@@ -97,6 +110,11 @@ const shapes: Shapes = {
     steps(m, 12.5, L, 7.2, 3, 14.3, 0, { run: 0.44, base: L });
     deck(m, D[0] - 0.4, D[2] - 0.4, D[3] + 0.4, 13.4, 18.2, 0.5, { ...oak, tint: 0xd0c098 }, 's');
     for (const [a, z, w, d] of [[(D[0] + D[3]) / 2, D[2] - 0.2, D[3] - D[0] + 0.8, 0.4], [D[0] - 0.2, 10.61, 0.4, 5.58], [D[3] + 0.2, 10.61, 0.4, 5.58]]) m.box(a, 14.6, z, w, 3.1, d, { ...oak, tint: 0xd0c098 }, 't');
+    // The air hood has an open lip over the step. Its back corners are socketed in the dais.
+    for (const x of [8.6, 16.4]) {
+      m.box(x, 14.28, 12.74, 0.48, 3.48, 0.58, deco({ ...oak, solid: false }));
+      beam(m, [x, 15.95, 12.74], [x, 17.8, 10.8], 0.26, 0.34, deco({ ...oak, solid: false }));
+    }
     c.lamp(m, r, 15.4, 17.7, 11.6, { kind: 'hang', drop: 1, color: k.hue.lamp, reach: 9 });
     r.mark('bed', 10.4, 14.3, 11.6, Math.PI);
     r.mark('out', 13.4, 14.3, 10.8);

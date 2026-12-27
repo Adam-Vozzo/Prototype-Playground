@@ -917,22 +917,35 @@ export function weights(r: Room) {
     flags = ['#left', '#right'];
   marks(r, 'weight').forEach((q, i) => {
     const part = m.part(() => {
-        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0xf0482e, glow: 0.28, solid: 'metal', cell: 2 });
+        const rim = deco({ ...iron, solid: false, tint: 0xb38b62, glow: 0.32 });
+        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0x843c2a, glow: 0.21, solid: 'metal', cell: 2 });
+        m.box(0, -7.25, 0.59, 3.24, 2.9, 0.09, deco({ ...iron, solid: false, tint: 0xff4627, glow: 0.33 }), 'n');
+        for (const x of [-1.44, 1.44]) m.box(x, -7.36, 0.63, 0.21, 3.12, 0.15, rim);
         turned(m, 0, -4.2, 0, [[0, 0.7], [0.4, 0.5], [0.8, 0.2]], 8, { ...iron, cell: 99 });
-        for (let n = 0; n < 18; n++) m.box(0, -3.5 + n * 0.62, 0, n % 2 ? 0.34 : 0.12, 0.7, n % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
-        // Whose it is.
-        sole(m, 0, -5.8, 0.63, 0, 2.7, i ? -1 : 1, { tint: 0xffe6b8, glow: 0.6 }, true);
+        // Heel, ball and five toes, the big toes towards each other.
+        sole(m, 0, -6, 0.7, 0, 2.28, i ? 1 : -1, { tint: 0xffe6b8, glow: 0.6 }, true);
+        for (let toe = 0; toe < 5; toe++) {
+          const x = (i ? -1 : 1) * (0.37 - toe * 0.205), y = -4.67 - toe * toe * 0.014;
+          m.bar([x, y, 0.68], [x, y, 0.74], 0.124 - toe * 0.014, deco({ tint: 0xffe6b8, glow: 0.6 }), 7);
+        }
       }, true),
-      p = own(r, q.at);
-    // Its chain comes over a wheel, so that it hangs before the door from the side.
-    const x = p[0] + (i ? -1 : 1) * 4.6;
-    m.place(part, x, p[1], p[2]);
+      p = own(r, q.at),
+      x = p[0] + (i ? -1 : 1) * 4.6,
+      chain = m.part(() => {
+        const link = deco({ ...iron, solid: false, glow: 0.33, tint: 0xe6bc84 });
+        m.box(0, -10.42, 0, 0.19, 10.62, 0.2, link, 'tb');
+        for (let n = 0; n < 17; n++) m.box(0, -10.28 + n * 0.61, 0, 0.31, 0.26, 0.28, link);
+      });
     let up = r.flag(flags[i]) ? 1 : 0;
+    m.place(part, x, p[1] + up * 9, p[2]);
+    m.place(chain, x, 15.91, p[2]);
+    chain.node.scale.y = 1 - up * 9 / 10.42;
     r.every((dt) => {
       const want = r.flag(flags[i]) ? 1 : 0;
       if (up !== want && inside(r, g.player.pos) && up === 0) g.sound.play('chain', q.at, { pitch: 0.7 });
       up += clamp(want - up, -dt / 5, dt / 5);
       part.node.position.copy(r.p(x, p[1] + soft(up) * 9, p[2]));
+      chain.node.scale.y = 1 - soft(up) * 9 / 10.42;
     });
   });
 }
