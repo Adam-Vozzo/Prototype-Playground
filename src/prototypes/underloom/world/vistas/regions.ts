@@ -503,7 +503,7 @@ function folds(b: Brush, R: Rooms, x: Box) {
   }
 }
 /** Rows of windows, wherever a door leaves room for them. */
-function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean; beside?: boolean }) {
+function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean; beside?: boolean; none?: boolean }) {
   for (const side of SIDES) {
     // Where another room stands against a part of it, the rest may still have some. Those are lit by their place: what is drawn after them keeps its chances.
     const part = R.free(x, side) < 1.5;
@@ -515,6 +515,11 @@ function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: n
         const a = ((i + 0.5) / n - 0.5) * (s.w - 1.5),
           lit = part ? ((i * 7 + Math.round(y) * 3) % 10) / 10 < o.lit : b.rand() < o.lit;
         if (!clear(R, x, side, a, y, o.w, o.h) || (part && [0.2, o.h - 0.2].some((h) => R.filled([s.x + Math.sin(s.yaw) * 1.4 + Math.cos(s.yaw) * a, y + h, s.z + Math.cos(s.yaw) * 1.4 - Math.sin(s.yaw) * a])))) continue;
+        // Without any: the chances are taken all the same, or everything after it would look different.
+        if (o.none) {
+          if (lit && !part) b.rand();
+          continue;
+        }
         b.at(s.x, 0, s.z, s.yaw, () => b.pane(a, y, 0.08, 0, o.w, o.h, { tex: o.tex ?? 'window', tint: lit ? (o.tint ?? LIT) : (o.dark ?? 0x5c625c), glow: lit ? 0.9 : 0, ao: 0.9 }, undefined, 0.1));
         if (lit && !part && b.rand() < 0.12) b.at(s.x, 0, s.z, s.yaw, () => b.light(a, y + o.h * 0.5, 1, o.h * 0.9, 0xffb868, 0.3));
       }
@@ -538,8 +543,11 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
   const R = new Rooms(atlas);
   b.reseed(23);
   let n = 0;
-  for (const x of R.all) {
-    if (x.open || own.has(x.id) || !stuff[x.r.region.id]) continue;
+  for (const whole of R.all) {
+    if (whole.open || own.has(whole.id) || !stuff[whole.r.region.id]) continue;
+    // Oakum's cellar is the after cabin of a boat: no broader than she is there, and no higher than the house before it. As a whole box it stood behind the town like a barn in the sky.
+    const aft = whole.id === 'selvage.cellar',
+      x: Box = aft ? { ...whole, lo: [-4.6, whole.lo[1], whole.lo[2]], hi: [8.6, whole.lo[1] + 6.8, whole.hi[2]] } : whole;
     const region = x.r.region.id,
       [wall, top, bottom] = stuff[region];
     // At the bottom of the lake nobody sees it.
@@ -607,8 +615,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       lid(b, R, x, top, wall, 0.32);
     } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
       staves(b, R, x, strap, 11);
-      windows(b, R, x, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4 });
-      if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, 0.36);
+      windows(b, R, whole, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4, none: aft });
+      if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, aft ? 0.2 : 0.36);
     }
     if (++n % 3 === 0) yield;
   }
