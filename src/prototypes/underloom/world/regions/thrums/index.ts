@@ -11,6 +11,7 @@ import { cup } from './pot';
 import { oneJaw } from './jaw';
 import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
+import { CABLE } from './slip';
 import { CLOCK, NET, sagged } from './well';
 import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
@@ -143,16 +144,15 @@ const lives: Lives = {
           iron: Coat = { tex: 'roving', tint: 0x6a5460, solid: false },
           strut: Coat = { tex: 'plank', tint: 0xc4927c, solid: false };
         m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
-        // The sling goes under the floor. One post a side and thin stays, so that whoever rides is seen from all round.
+        // It hangs by one side, from a sling that goes under the floor and two legs to the iron on the cable. So nothing stands before whoever rides, nor between them and the bow.
+        const Z = CABLE - a[2];
         for (const s of [-1, 1]) {
-          m.box(0, -0.37, s * 1.42, 3.3, 0.18, 0.28, iron);
-          m.box(0, -0.18, s * 1.5, 0.2, 2.3, 0.16, strut);
-          m.box(0, -0.17, s * 1.5, 0.3, 0.42, 0.24, iron);
-          m.bar([0, 2.08, s * 1.5], [0, 2.68, 0], 0.1, iron, 6);
-          for (const t of [-1, 1]) m.bar([t * 1.5, -0.1, s * 1.46], [0, 2.05, s * 1.5], 0.035, iron, 5);
+          m.box(s * 0.95, -0.38, 0.08, 0.2, 0.16, 3.36, iron);
+          m.bar([s * 0.95, -0.36, Z - 0.02], [s * 0.2, 2.62, Z], 0.075, strut, 6);
+          m.bar([s * 0.95, -0.05, 1.1], [s * 0.86, 0.42, Z - 0.02], 0.04, iron, 5);
         }
-        m.bar([-0.51, 3.01, 0], [0.51, 2.39, 0], 0.23, iron, 8);
-        m.bar([0, 2.68, -0.32], [0, 2.68, 0.32], 0.18, strut, 8);
+        m.bar([-0.72, 1.02, Z - 0.02], [0.72, 1.02, Z - 0.02], 0.05, strut, 6);
+        m.bar([-0.51, 3.01, Z], [0.51, 2.39, Z], 0.2, iron, 8);
       },
     });
     ahead(r, cage);

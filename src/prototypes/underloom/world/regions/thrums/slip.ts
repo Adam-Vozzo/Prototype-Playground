@@ -28,6 +28,9 @@ const RIBS = [-31, -24, -15, -7.6, 0, 10, 18, 25, 31],
   /** But one on the south makes room for the door up there. */
   stands = (x: number, s: number) => (s > 0 && x === -7.6 ? -6.3 : x);
 
+/** How far south the lift's cable runs: beside the cage, not over it, so that who gets on has the bow before them. */
+export const CABLE = 2.3;
+
 /** What lies on the stocks: short enough, and low enough, for the lift to clear its bow. */
 const SHIP = { x: -11, long: 36 };
 
@@ -129,7 +132,7 @@ function stocks(m: Mason, skin: (x: number, a: number) => P) {
   for (const s of [-1, 1])
     for (const [a, b] of [[-30, -17.42], [-17.3, -3.22], [-3.1, 9]]) {
       baulk(m, [a, 0.25, s * 2.4], [b, 0.25, s * 2.4], 0.9, 0.5, { ...log(0.78), cell: 2 }, { end: 0xa07a60, cut: 0.07 });
-      m.quad([a + 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 - 0.2], [a + 0.6, 0.507, s * 2.4 - 0.2], { tex: 'plain', tint: 0x96786a, solid: false, cell: 3 });
+      m.quad([a + 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 - 0.2], [a + 0.6, 0.507, s * 2.4 - 0.2], { tex: 'plain', solid: false, cell: 99 }, undefined, sheen([a + 0.6, b - 0.6, b - 0.6, a + 0.6].map((x) => 18 - x * 0.9)));
       for (const x of [a + 0.35, b - 0.35]) for (const t of [-0.28, 0.28]) c.turned(m, x, 0.48, s * 2.4 + t, [[0, 0.07], [0.09, 0.07]], 6, { ...iron, tint: 0xa8846c });
     }
 
@@ -214,6 +217,11 @@ const BANK = { from: 8, to: 25, high: 1.6, courses: 5 },
   /** Its inner edge, and how broad it is, along the shed. */
   inner = (x: number) => 3.05 + 2.5 * Math.max(0, (x - BANK.from) / (BANK.to - BANK.from)) ** 1.5,
   broad = (x: number) => c.mix(2.1, 1.3, Math.min(1, Math.max(0, (x - BANK.from) / (BANK.to - BANK.from))));
+/** Grease on wood with the low sun in it: brighter and brighter towards the bow. One tint and one glow for each corner, by where it is along the shed. */
+const sheen = (xs: number[]) => {
+  const near = xs.map((x) => Math.min(1, Math.max(0, (24 - x) / 17)) ** 1.2);
+  return { tint: near.map((q) => blend(0xd88c48, 0xffa838, q)), glow: near.map((q) => 0.3 + q * 0.65) };
+};
 function banks(m: Mason) {
   const rnd = c.chance(m, 17, 3, 9, 4),
     one = BANK.high / BANK.courses,
@@ -248,14 +256,13 @@ function banks(m: Mason) {
         z = (x: number, t: number) => s * (inner(x) + k * 0.07 + (broad(x) - k * 0.1) * t),
         y = (k + 1) * one + 0.008;
       const four: P[] = [[a, y, z(a, 0.36)], [to - 0.25, y, z(to - 0.25, 0.36)], [to - 0.25, y, z(to - 0.25, 0.14)], [a, y, z(a, 0.14)]];
-      m.quad(...((s > 0 ? four : [...four].reverse()) as [P, P, P, P]), { tex: 'plain', tint: 0xd4aa84, solid: false, cell: 3 });
+      m.quad(...((s > 0 ? four : [...four].reverse()) as [P, P, P, P]), { tex: 'plain', solid: false, cell: 99 }, undefined, sheen([a, to, to, a]));
       for (const t of [0.25, 0.75]) m.box(to - 0.5, y - 0.002, z(to - 0.5, t), 0.09, 0.02, broad(to) / 2 - 0.1, iron, 'b');
     });
   }
 }
 /**
- * What holds the cable down at its foot: a post let into the floor, with a knee to the wall and a shoe of two timbers, and the cable four times round it. It has to be as high as
- * it is: it keeps the camera on this side of the cable while somebody boards.
+ * What holds the cable down at its foot: a post let into the floor, with a knee to the wall and a shoe of two timbers, and the cable four times round it.
  */
 function bitts(m: Mason, x: number, z: number) {
   const oak: Coat = { ...tar, tex: 'plank', tint: 0x9c7264, cell: 1.1 },
@@ -570,10 +577,10 @@ export function slip(m: Mason, r: ShapeKit) {
     for (let i = 0; i < 8; i++) for (const [v0, v1] of [[0, 0.5], [0.5, 1]]) m.quad(at(i / 8, v1), at((i + 1) / 8, v1), at((i + 1) / 8, v0), at(i / 8, v0), cloth(i === 3 ? CREAM : SIGNAL));
   });
 
-  /* The lift: its cable, in one straight line past both its stops, through the iron yoke 2.7 m above its floor. */
-  sheave(m, 0.6);
-  bitts(m, 30.4, 0.6);
-  k.cord(m, [30.4, 0.4, 0.6], [-27.1, 35, 0.6], { r: 0.135, tint: HEMP });
+  /* The lift: its cable, in one straight line past both its stops, 2.7 m above its floor and beside it. */
+  sheave(m, CABLE);
+  bitts(m, 30.4, CABLE);
+  k.cord(m, [30.4, 0.4, CABLE], [-27.1, 35, CABLE], { r: 0.135, tint: HEMP });
   r.mark('cage', 26, 0.35, 0.6);
   r.mark('cage', -26.6, 32, 0.6);
   r.mark('lintwall', -4.7, 27, S, -Math.PI / 2);
