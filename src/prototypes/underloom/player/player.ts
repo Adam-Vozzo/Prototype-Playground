@@ -26,7 +26,7 @@ import { makeWeather } from './weather';
 import { makeWick } from './wick';
 import { fitNotions } from '../sim/notions';
 import { met } from '../world/need';
-import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
+import { ahead, damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
 
 /**
  * Ravel. This file holds the state everyone may read and the order things happen in each step:
@@ -318,7 +318,7 @@ export async function makePlayer(game: Game): Promise<Player> {
   }
 
   /** Where the middle of the body last was in the open, and the feet with it. */
-  const open = { mid: new T.Vector3(), feet: new T.Vector3(), ago: 9 };
+  const open = { mid: new T.Vector3(), feet: new T.Vector3(), ago: 9, shut: -1 };
   function outdoors() {
     open.feet.copy(p.pos);
     open.mid.copy(p.pos).y += STAND / 2;
@@ -326,12 +326,20 @@ export async function makePlayer(game: Game): Promise<Player> {
   }
   /**
    * Whatever brought it about, nobody ends up inside something solid: whose middle has come through a skin, and is behind it now, is back on the side they came
-   * from, without hold of anything, and nothing is lost by it. A skin alone may be a cloth, and there are ways through some of those.
+   * from, without hold of anything, and nothing is lost by it. A skin alone may be a cloth, and there are ways through some of those. Whoever has been put into
+   * something (a save, a scene, a wall that is newer than the note) comes out at its nearest side after a moment; who walked into a hollow place may stay.
    */
-  function skin() {
+  function skin(dt: number) {
     const now = mid.copy(p.pos).setY(p.pos.y + STAND / 2);
     // Taken somewhere, and not gone there.
-    if (open.ago > 1 || now.distanceToSquared(open.mid) > 9) return outdoors();
+    if (open.ago > 1 || now.distanceToSquared(open.mid) > 9) {
+      open.shut = Object.values(g.area.spawns).some((s) => s.pos.distanceToSquared(p.pos) < 2) ? -1 : 0;
+      return outdoors();
+    }
+    if (open.shut >= 0) {
+      if (!g.solids.buried(now)) open.shut = -1;
+      else if ((open.shut += dt) > 0.5) return dig(now.clone());
+    }
     const through = g.solids.crossed(open.mid, now);
     if (!through || !g.solids.buried(now)) return outdoors();
     const held = p.move === 'pole' || p.move === 'ledge' || p.move === 'cling' || p.move === 'swing';
@@ -350,6 +358,27 @@ export async function makePlayer(game: Game): Promise<Player> {
       const into = p.vel.dot(away);
       if (into < 0) p.vel.addScaledVector(away, -into);
     }
+  }
+
+  function dig(from: T.Vector3) {
+    open.shut = -1;
+    let best = 12;
+    const to = new T.Vector3();
+    for (let i = 0; i < 16; i++) {
+      const dir = ahead((i * Math.PI) / 8, new T.Vector3()),
+        h = g.solids.ray(from, dir, best);
+      if (!h?.behind) continue;
+      const at = from.clone().addScaledVector(dir, h.distance + p.radius + 0.12);
+      if (g.solids.buried(at) || !g.solids.fits(at.setY(p.pos.y + 0.05), p.radius, STAND)) continue;
+      best = h.distance;
+      to.copy(at);
+    }
+    if (best === 12) return;
+    line.release();
+    moves.fall();
+    p.pos.copy(to);
+    p.vel.set(0, 0, 0);
+    outdoors();
   }
 
   let square = 0;
@@ -422,7 +451,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       turn.update(dt);
       combat.update(dt);
       tricks.update(dt);
-      skin();
+      skin(dt);
       hands.hold();
       const zone = g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.4));
       if (zone) combat.hurt({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 6 });

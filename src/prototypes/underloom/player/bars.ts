@@ -298,7 +298,9 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       if (bar === wasBar) s = before;
       pace = 0;
       point(at).y += THICK;
-      if (!g.solids.fits(q.copy(at).setY(at.y + 0.02), p.radius * 0.8, LOW) && s < L) s = Math.min(L, s + 2 * dt);
+      const room = (along: number) => along >= 0 && along <= L && g.solids.fits(q.lerpVectors(bar!.a, bar!.b, along / (L || 1)).setY(q.y + THICK + 0.02), p.radius * 0.8, LOW);
+      // Out to the tip of a pin; off the end of a rope that is tied to a post, the other way.
+      if (!room(s) && (s < L || L > 2)) s = clamp(s + (!room(s + 0.4) && room(s - 0.4) ? -2 : 2) * dt, 0, L);
     }
     p.pos.x += (at.x - p.pos.x) * damp(26, dt);
     p.pos.z += (at.z - p.pos.z) * damp(26, dt);
