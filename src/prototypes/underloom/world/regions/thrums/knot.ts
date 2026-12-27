@@ -31,7 +31,7 @@ const SOUTH = -1.8,
   LEAVE = 2;
 
 /** Three strands, laid up right-handed: the grooves between them are what says rope. `keep` leaves out what nobody sees. */
-export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; turn?: number; keep?: (out: Vector3, i: number) => boolean; glow?: number; groove?: number } = {}) {
+export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; turn?: number; keep?: (out: Vector3, i: number) => boolean; glow?: number; groove?: number; own?: (i: number) => number } = {}) {
   const V = pts.map((p) => new Vector3(...p)),
     s = new Vector3(),
     d = new Vector3(),
@@ -57,7 +57,15 @@ export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: n
   });
   const coat: Coat = { tex: 'roving', tint, solid: false, cell: 99, glow: o.glow },
     deep = { ...coat, tint: c.shade(tint, o.groove ?? 0.84) },
-    out = new Vector3();
+    out = new Vector3(),
+    // `own`: how much, from 0 to 1, its light is its own at that point and not the room's. For where it passes from one room into another.
+    lit = (i: number, shadeOf: number) => {
+      if (!o.own) return;
+      const [a, b] = [i - 1, i].map((n) => o.own!(n)),
+        [ga, gb] = [a, b].map((k) => c.mix(o.glow ?? 0, 0.8, k)),
+        [ta, tb] = [a, b].map((k) => c.shade(shadeOf, 1 - 0.2 * k));
+      return { glow: [ga, ga, gb, gb], tint: [ta, ta, tb, tb] };
+    };
   for (let i = 1; i < rows.length; i++)
     for (let j = 0; j < 12; j++) {
       const [a, b] = [rows[i - 1], rows[i]];
@@ -66,7 +74,7 @@ export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: n
       const u = (j % 4) / 4,
         w = u + 0.25,
         [v0, v1] = [a.long / 3, b.long / 3];
-      m.quad(a.at[j].toArray(), a.at[j + 1].toArray(), b.at[j + 1].toArray(), b.at[j].toArray(), j % 4 ? coat : deep, [[u, v0], [w, v0], [w, v1], [u, v1]]);
+      m.quad(a.at[j].toArray(), a.at[j + 1].toArray(), b.at[j + 1].toArray(), b.at[j].toArray(), j % 4 ? coat : deep, [[u, v0], [w, v0], [w, v1], [u, v1]], lit(i, (j % 4 ? coat : deep).tint!));
     }
 }
 /**
