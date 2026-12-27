@@ -68,6 +68,51 @@ export function gallery(m: Mason, x0: number, z0: number, x1: number, z1: number
     if (long) m.box(x, top - t - 0.5, z + s * d * 0.32, w - 0.3, 0.5, 0.42, { ...k.cast, cell: 5 }, 't');
     else m.box(x + s * w * 0.32, top - t - 0.5, z, 0.42, 0.5, d - 0.3, { ...k.cast, cell: 5 }, 't');
 }
+/** The last knot. The Shed's white threads turn under the cloth beam
+ * on either hand. The few that pass between its jaws already have a
+ * gold edge on the far side. All measures here start at the seal. */
+function knot(m: Mason, h: number, shed: boolean) {
+  const iron = deco({ tex: 'reedcast', tint: 0x685054, glow: 0.22 });
+  const flax = deco({ tex: 'twist', tint: 0xffebc8, glow: 0.68 });
+  const tie = deco({ tex: 'twist', tint: 0xcb3025, glow: 0.86 });
+  m.box(0, h + 0.36, 0.45, 6.36, 0.62, 0.76, iron);
+  if (shed) {
+    m.bar([-31.09, -0.81, 0.91], [19.69, -0.81, 0.91], 0.8, flax, 12);
+    m.box(-5.7, -1.35, 0.94, 50.8, 0.57, 1.05, iron);
+  }
+  for (const s of [-1, 1]) {
+    m.box(s * 3.13, -0.48, 0.51, 3.62, 0.57, 0.88, iron);
+    beam(m, [s * 2.25, h + 0.47, 0.39], [s * 4.52, 0, 0.39], 0.69, 0.46, iron);
+    // Take the red lashing over the head, then back round the
+    // roller. Keep the space between the two posts for the seal.
+    m.bar([s * 1.72, 0.21, 0.59], [s * 1.72, h + 0.61, 0.59], 0.23, tie, 6);
+    m.box(s * 2.45, h + 0.26, 0.46, 0.45, 0.87, 0.86, tie);
+    if (shed) {
+      for (const y of [0.88, 2.32]) {
+        for (const d of [-1, 1]) {
+          const a = y + d * 0.12, b = y - d * 0.12, z = 0.84 + d * 0.047;
+          tube(m, [[s * 1.4, a, 0.51], [s * 1.4, a, z], [s * 2.03, b, z], [s * 2.03, b, 0.51]], 0.071, flax, { n: 4, caps: false });
+        }
+      }
+      for (let i = 0; i < 9; i++) {
+        const end = 5.2 + i * (s < 0 ? 3.12 : 1.68);
+        const at = (u: number): P => [
+          s * (2.48 + (end - 2.48) * u), h + 0.78 - (h + 0.77) * u - (0.5 + i * 0.05) * Math.sin(Math.PI * u),
+          0.62 - 0.09 * u + 0.14 * (1 - i / 8) * (1 - u),
+        ];
+        const yarn = i === 0 ? tie : flax;
+        tube(m, [at(0), at(0.25), at(0.5), at(0.75), at(1), [s * end, -0.29, 0.27]], i % 4 ? 0.067 : 0.139, yarn, { n: 4, caps: false });
+        if (i % 2 === 0) {
+          const roll = (r: number): P => [s * r, -0.81, 0.91];
+          m.bar(roll(end - 0.23), roll(end + 0.23), 0.864, i ? iron : tie, 8);
+        }
+      }
+    } else {
+      m.bar([s * 1.78, h + 0.2, 0.75], [s * 4.38 - 0.3, 0, 0.76], 0.15, { ...flax, tint: 0xffad21, glow: 0.94 }, 5);
+    }
+  }
+}
+
 /** A doorway that stands in the open. */
 export function porch(m: Mason, r: Pick<Kit, 'doors'>, id: string, o: { side?: number; top?: number; coat?: Coat } = {}) {
   const q = r.doors[id],
@@ -80,6 +125,25 @@ export function porch(m: Mason, r: Pick<Kit, 'doors'>, id: string, o: { side?: n
       m.at(e * (q.wide / 2 + s / 2), q.high * 0.5, 0.6, 0, () => k.bolt(m, 0, 0, 0, s * 0.42, { wall: true }));
     }
     m.box(0, q.high, 0.31, q.wide, top, 0.58, coat);
+    if (id === 're-5') knot(m, q.high, q.face === 's');
+    // Each side has its own jaw on the landing edge. Keep all of the
+    // walking width on the old metal sill, including the moving last pick.
+    const braid = id === 're-6';
+    const band = deco({ tex: braid ? 'twist' : 'reedcast',
+      tint: braid ? 0xe9b44c : id === 're-3' ? 0x754968 : 0x616574, glow: braid ? 0.62 : 0.31 });
+    const lip = deco({ tex: 'reediron', tint: 0xd6ad84, glow: 0.45 });
+    for (const e of [-1, 1]) {
+      const x = e * (q.wide / 2 + s / 2);
+      m.box(x, -0.372, 0.602, s + 0.16, 0.84, 0.88, band);
+      m.box(x, 0.468, 0.39, s + 0.11, 0.13, 0.73, lip, 'b');
+      if (id === 're-5') continue;
+      m.box(x, -0.218, 0.89, 0.47, 0.3, 1.52, band, 'b');
+      beam(m, [x, 1.27, 0.54], [x, 0.11, 1.37], 0.27, 0.24, band);
+      if (id === 're-3' || braid) {
+        m.box(x, 0.52, 0.632, 0.29, q.high + top - 0.54, 0.1, band, 'b');
+        m.box(x, q.high + 0.32, 0.46, s + 0.08, 0.26, 0.81, band);
+      }
+    }
     const t = Math.min(0.5, q.at[1] + 0.04);
     m.box(0, 0.014 - t, 0.325, q.wide + s * 2 + 0.02, t, 0.57, coat, 'b');
   });

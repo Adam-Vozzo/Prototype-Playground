@@ -4,7 +4,7 @@ import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
 import { beam, chance, clutter, deco, drape, railing, sag, shade, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, shoe, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
 import { CAGE, LANDINGS, REELS } from './sites';
 import { hem } from './hem';
@@ -177,7 +177,15 @@ const shapes: Shapes = {
           beam(m, [x, y, s * 2.04], [-x, -y, s * 2.04], 0.12, 0.21, deco(wood));
         }
         along(s * 2, s * 2.19, 0.44, deco({ tex: 'iron', tint: hue.brass }), true);
-        for (const side of [-1, 1]) beam(m, [side * 1.5, -2.05, s * 2.38], [0, 0.2, s * 2.38], 0.26, 0.32, dark);
+        // One sleeper under both legs of each trestle. The iron dogs on the outside take the thrust.
+        const foot = s * 2.38, oak = { ...wood, tint: 0xa87652, solid: false as const };
+        m.box(0, -2.05, foot, 3.68, 0.24, 0.58, oak, 'b');
+        m.box(0, -1.81, foot, 3.18, 0.045, 0.38, strap, 'b');
+        for (const side of [-1, 1]) {
+          beam(m, [side * 1.5, -2.05, foot], [0, 0.2, foot], 0.26, 0.32, dark);
+          m.box(side * 1.64, -2.05, foot, 0.22, 0.39, 0.61, strap, 'b');
+          tube(m, [[side * 1.64, -1.86, s * 2.67], [side * 1.64, -1.86, s * 2.73]], 0.07, deco({ tex: 'iron', tint: hue.brass }), { n: 6 });
+        }
         beam(m, [0, 0, s * 2.38], [-2.1, 1.27, s * 2.38], 0.16, 0.2, deco(dark));
       }
       tube(m, [[-2.1, 1.27, -2.5], [-2.1, 1.27, 2.5]], 0.09, deco({ tex: 'iron', tint: hue.brass }), { n: 8 });
@@ -441,7 +449,7 @@ const shapes: Shapes = {
 
   hoist(m, r) {
     // The town's side is no door: the whole face is open from its boards up, and the cage comes down through them.
-    doorways(m, r, { skip: ['cr-hoist'] });
+    doorways(m, r, { skip: ['cr-hoist'], long: { 'cr-12': 0 } });
     const { x: cx, z: cz, size, stops } = CAGE,
       lo = stops[0],
       hole = size / 2 + 0.08,
@@ -455,6 +463,7 @@ const shapes: Shapes = {
     deck(m, cx - hole, -7.4, 7.4, cz - hole, lo, { open: 'nw', joist: false });
     deck(m, cx - hole, cz + hole, 7.4, 7.4, lo, { open: 'sw', joist: false });
     m.box(-4, lo, -4, 0.8, r.h - lo, 0.8, post, 'tb');
+    shoe(m, -4, lo, -4, 0.8);
     r.outlook();
     // East: boards up to the town's roofs, then bands of nothing with bands of boards between. That side is what one rides down for.
     const e = 7.4;
@@ -508,7 +517,8 @@ const shapes: Shapes = {
     beam(m, [cx - 3, lo + 8.5, 4.6], [cx - 3, lo + 8.5, cz - 0.25], 0.2, 0.22, deco(post));
     beam(m, [cx - 3, lo + 6.9, 2.75], [cx - 3, lo + 8.36, cz + 0.8], 0.14, 0.16, deco(post));
     m.box(cx - 3, lo + 6.6, 2.72, 0.3, 2.06, 0.26, deco(post));
-    runner(m, [[-6.6, -3], [-2.4, -0.6], [cx - hole - 0.3, cz]], 1.6, 0xe07a5c, lo);
+    // One blue length, around the east side of the bearer and across to the cage.
+    curvedRunner(m, [[-3.7, -7.97], [-3.7, -7.18], [-2.46, -5.6], [-2.14, -3.8], [-1.58, -1.6], [0.4, 0], [2.18, cz], [cx - hole - 0.16, cz]], lo, 0x344c80, 1.3, 1.6, 'first');
     trolley(m, -0.6, lo, 5, 1.3, { load: [DYES[0], DYES[3], DYES[1]] });
     clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
     racked(m, r, 's', -7, 7, lo, 38, 2.6);

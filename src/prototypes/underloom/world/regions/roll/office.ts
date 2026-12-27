@@ -38,16 +38,44 @@ export const office: Shape = (m, r) => {
     return y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
   };
   for (const s of [-1, 1]) {
-    const door = Object.values(r.doors).find((d) => Math.sign(d.at[0]) === s)!.at[2],
+    const q = Object.values(r.doors).find((d) => Math.sign(d.at[0]) === s)!,
+      door = q.at[2],
       at2 = (i: number): [x: number, z: number] => [s * (9.36 - (i % 2 ? 0.36 : 0) - 0.05 * Math.sin(i * 2.2)), -8.9 + i * 0.6];
     for (let i = 0; i < 30; i++) {
       const [[xa, za], [xb, zb]] = [at2(i), at2(i + 1)],
-        foot = Math.abs((za + zb) / 2 - door) < 2 ? 3.5 : 0,
+        gap = Math.abs((za + zb) / 2 - door),
+        foot = gap < 3.55 ? 3.5 : 0,
         q: [P, P, P, P] = [[xa, foot, za], [xb, foot, zb], [xb, height(zb) + 0.2, zb], [xa, height(za) + 0.2, za]];
       m.quad(...(s < 0 ? ([q[1], q[0], q[3], q[2]] as typeof q) : q), { ...cream, solid: false, cell: 5, tint: i % 2 ? 0xdcc8a0 : 0xfcecd0 });
-      if (foot) m.quad([s * 9.4, foot, za], [s * 9.4, foot, zb], [xb, foot, zb], [xa, foot, za], deco({ ...cream, double: true, tint: 0xc8b088 }));
+      if (foot) {
+        m.quad([s * 9.4, foot, za], [s * 9.4, foot, zb], [xb, foot, zb], [xa, foot, za], { ...cream, double: true, solid: gap < 2 ? 'cloth' : false, tint: 0xc8b088 });
+        // The woven doorkeepers are in the lining. Draw the last pleat back to the wall beyond each outstretched hand.
+        if (gap + 0.6 >= 3.55) {
+          const [x, z] = za < door ? [xa, za] : [xb, zb];
+          m.quad([s * 9.4, 0, z], [x, 0, z], [x, foot, z], [s * 9.4, foot, z], { ...cream, double: true, solid: false, tint: 0xe6cda4 });
+        }
+      }
     }
     tube(m, Array.from({ length: 31 }, (_, i): P => ((q) => [q[0] - s * 0.05, 3.5, q[1]])(at2(i))), 0.07, deco({ ...k.gilt, uv: 0.4 }), { n: 5 });
+    // Snell's doorcase, the green of his carpet in the grooves. The fillet returns onto the timber inside the opening.
+    const w = q.wide / 2, h = q.high,
+      frame = { ...oak, tint: 0x97704f, solid: false as const },
+      bead = { ...frame, tint: 0xe6b77c },
+      inlay = { ...frame, tint: 0x628268 };
+    m.at(s * 9.4, 0, door, q.yaw, () => {
+      for (const sign of [-1, 1]) {
+        const x = sign * (w + 0.115);
+        m.box(x, 0, 0.105, 0.23, h, 0.24, frame, 'ntb');
+        m.box(x, 0.21, 0.229, 0.09, h - 0.26, 0.03, inlay, 'n');
+        m.box(sign * (w + 0.025), 0, 0.06, 0.067, h, 0.39, bead, 'tb');
+        m.box(x, 0, 0.135, 0.32, 0.24, 0.295, frame, 'bn');
+        m.box(x, h - 0.13, 0.13, 0.32, 0.13, 0.31, bead, 'nt');
+      }
+      m.box(0, h, 0.115, q.wide + 0.6, 0.28, 0.26, frame, 'n');
+      m.box(0, h + 0.045, 0.25, q.wide + 0.46, 0.17, 0.03, inlay, 'n');
+      m.box(0, h + 0.28, 0.17, q.wide + 0.74, 0.09, 0.36, bead, 'n');
+      m.box(0, 0, 0.04, q.wide + 0.02, 0.042, 0.34, frame, 'b');
+    });
   }
   // The window: the only pane in the Roll, and the first of the Downs outside it.
   for (const s of [-1, 1]) m.box(s * 7.5, 0, 9.7, 5, 12, 0.6, cream);

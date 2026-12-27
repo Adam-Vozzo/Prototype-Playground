@@ -154,11 +154,11 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
     flat = face === 'n' || face === 's',
     long = (flat ? r.w : r.d) / 2 - 0.6,
     t = 0.6,
-    ways: Hole[] = Object.values(r.doors)
+    ways = Object.values(r.doors)
       .filter((q) => q.face === face)
       .map((q) => {
         const u = along(face, q.at[0], q.at[2]);
-        return { x0: u - q.wide / 2, x1: u + q.wide / 2, y0: q.at[1], y1: q.at[1] + q.high };
+        return { x0: u - q.wide / 2, x1: u + q.wide / 2, y0: q.at[1], y1: q.at[1] + q.high, outlined: !!q.plan.outline };
       }),
     wins = (o.wins ?? []).map((q) => {
       const u = along(face, q.at, q.at);
@@ -168,6 +168,7 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
   onWall(m, r, face, () => {
     around(-long, long, y0, y1, [...ways, ...wins], (a, b, lo, hi) => m.quad([a, lo, 0], [b, lo, 0], [b, hi, 0], [a, hi, 0], coat));
     for (const q of ways) {
+      if (q.outlined) continue; // The room supplies its own reveal and sill.
       const lo = Math.max(q.y0, y0),
         hi = Math.min(q.y1, y1),
         s = q.y0 + 0.012;
@@ -360,6 +361,14 @@ export const rail = (m: Mason, pts: P[], solid = true) => c.railing(m, pts, { st
 
 /* ---------- round a door ---------- */
 
+export function bindMat(m: Mason, width: number, length: number) {
+  const welt = deco({ ...k.felt, tint: 0xc6ab8b });
+  for (const s of [-1, 1])
+    m.box(s * (width / 2 - 0.071), 0.012, length / 2, 0.115, 0.033, length, welt, 'nb');
+  m.box(0, 0, 0.096, width, 0.055, 0.27, deco({ ...timber, tint: 0x91684c }), 'b');
+  m.box(0, 0, length - 0.054, width - 0.234, 0.042, 0.108, welt, 'b');
+}
+
 /** Posts and a head round a doorway, a mat of felt, and a light of its own. */
 export function porch(m: Mason, r: Kit, id: string, o: { lamp?: number | false; color?: number; mat?: number } = {}) {
   const q = r.doors[id],
@@ -373,8 +382,24 @@ export function porch(m: Mason, r: Kit, id: string, o: { lamp?: number | false; 
     m.at(u, q.at[1], 0, 0, () => {
       for (const s of [-1, 1]) m.box(s * w, 0, 0.18, 0.5, q.high + 0.3, 0.42, { ...timber, cell: 3 }, 'nb');
       m.box(0, q.high + 0.3, 0.24, e * 2, 0.55, 0.6, { ...timber, cell: 3 }, 'n');
-      m.tri([-e + 0.2, q.high + 0.85, 0.3], [e - 0.2, q.high + 0.85, 0.3], [0, q.high + 2.1, 0.3], { ...timber, solid: false, cell: 4 });
-      m.quad([-q.wide / 2, 0.025, o.mat ?? 2.4], [q.wide / 2, 0.025, o.mat ?? 2.4], [q.wide / 2, 0.025, 0], [-q.wide / 2, 0.025, 0], { ...k.felt, cell: 2 });
+      // House the reveal in the posts. The pediment sits in a rebate
+      // behind the head, with both sloping edges returned to the wall.
+      const oak = deco({ ...timber, tint: 0x91684c }), cap = q.high + 0.85;
+      const left: P = [0.2 - e, cap, 0.33], right: P = [e - 0.2, cap, 0.33], peak: P = [0, cap + 1.25, 0.33];
+      m.tri(left, right, peak, deco(timber));
+      for (const [a, b] of [[left, peak], [peak, right]]) {
+        m.quad(a, b, [b[0], b[1], 0], [a[0], a[1], 0], oak);
+        beam(m, a, b, 0.22, 0.13, oak);
+      }
+      m.box(0, q.high, 0.18, q.wide + 0.14, 0.3, 0.37, oak, 'nt');
+      const l = o.mat ?? 2.4;
+      for (const s of [-1, 1]) {
+        m.box(s * (q.wide / 2 + 0.04), 0, 0.14, 0.08, q.high, 0.3, oak, 'nbt');
+        m.box(s * w, 0, 0.23, 0.62, 0.48, 0.48, oak, 'nb');
+      }
+      bindMat(m, q.wide, l);
+      // The actual cloth stays full width. Its surface controls hearing.
+      m.quad([-q.wide / 2, 0.025, l], [q.wide / 2, 0.025, l], [q.wide / 2, 0.025, 0], [-q.wide / 2, 0.025, 0], { ...k.felt, cell: 2 });
       if (o.lamp !== false) k.sconce(m, r, u > 0 ? -w - 0.7 : w + 0.7, 2.5, 0.02, 0, { reach: o.lamp ?? 9, power: 1.3 });
     }),
   );

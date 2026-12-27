@@ -5,11 +5,13 @@ import { heddle, heddleYaw, hull, wire } from '../../../areas/selvage/hull';
 import { rim } from '../../../areas/selvage/rim';
 import { square } from '../../../areas/selvage/square';
 import { streets } from '../../../areas/selvage/streets';
+import { DREAMT } from '../../bake';
 import type { P3, Shape } from '../../types';
 import { changes, DRAIN, mood } from './changes';
 import { hands } from './hands';
-import { quay } from './quay';
+import { quay, WHEEL } from './quay';
 import { bellnet, hatch, mooring, oven, station, threshold } from './ways';
+import { greatWheel } from './wheel';
 
 export const town: Shape = (m, r) => {
   const { k, note } = hands(m, r),
@@ -28,6 +30,8 @@ export const town: Shape = (m, r) => {
   station(k, r);
   hatch(k, r);
   quay(k);
+  // Awake, the great wheel turns (quay.live.ts). In a dream it stands with the walls, and one flies round it.
+  if (r.flag(DREAMT)) m.at(WHEEL.x, WHEEL.y, WHEEL.z, 0, () => Object.values(greatWheel(k, true)).forEach((part) => part()));
   mooring(k, r);
   bellnet(k);
   threshold(k);

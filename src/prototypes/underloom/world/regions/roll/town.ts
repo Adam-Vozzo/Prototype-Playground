@@ -1,5 +1,7 @@
 /** Through under the beam from the dance: the town as it was one cloth ago, by night, and in the sky the seam between that cloth and the next. */
 import type { Shape } from '../../types';
+import { rim } from '../../hollow';
+import { street as printedStreet } from './street';
 import { beam, c, chance, deco, flight, k, lining, oak, put, slab, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
@@ -20,6 +22,8 @@ export const town: Record<string, Shape> = {
       worn = deco({ tex: 'plain', tint: 0xc4a878, glow: 0.03 });
     r.walls(indigo(0x5460a0), { reveal: k.edge });
     r.floor(setts);
+    rim(m, r, 'ro-5', indigo(0x5460a0));
+    printedStreet(false, m);
     r.ceiling(indigo(0x303c74));
     beam(m, r);
     const sky = lining(m, r, 's', 42.5, indigo(0x4c5a9c), { holes: [{ x0: -24, x1: -13, y0: 2, y1: 12 }] });
@@ -69,6 +73,23 @@ export const town: Record<string, Shape> = {
       const up = y === 15 ? 5.4 : 5;
       flight(m, [x, y, -s * 5.4], [x, y + up, s * 3], 3.4, { carpet: 2, ...steps });
       slab(m, x - 1.7, Math.min(s * 3, s * 6), x + 2, Math.max(s * 3, s * 6), y + up, 0.8, { open: 'e', ...street(i + 1) });
+      // A pair of knees carries the sill out from the storey below. The outer one takes the stringer at the turn.
+      const h = y + up, z = s * 4.5,
+        timber: Coat = { ...oak, solid: false, tint: 0xb09080 },
+        gilt: Coat = { ...k.gilt, solid: false, tint: 0xffdd98, glow: 0.16, uv: 0.5 };
+      for (const v of [z - 1.12, z + 1.12]) {
+        // Sit above the woven windows, which end three metres up the house.
+        m.box(x + 1.86, y + 3.18, v, 0.32, up - 3.98, 0.42, timber, 'et');
+        m.box(x + 0.19, h - 1.11, v, 3.68, 0.31, 0.34, timber, 'et');
+        c.beam(m, [x + 1.79, y + 3.38, v], [x - 1.17, h - 1.05, v], 0.24, 0.29, timber);
+        m.box(x - 1.68, h - 1.07, v, 0.095, 0.24, 0.26, gilt, 'e');
+      }
+      m.box(x - 1.38, h - 1.06, z, 0.29, 0.36, 2.99, timber, 't');
+      m.box(x - 1.38, y, -s * 5.11, 0.36, 0.24, 0.56, timber, 'b');
+      c.beam(m, [x - 1.38, y + 0.15, -s * 5.17], [x - 1.38, h - 0.74, s * 3.14], 0.28, 0.28, timber);
+      // The same gilt stitch as the street edge, turning round the corner and stopping at the carpet.
+      for (const v of [3.23, 4.52, 5.81]) m.box(x - 1.66, h - 0.33, s * v, 0.27, 0.36, 0.32, gilt, 'eb');
+      m.box(x + 0.14, h - 0.16, s * 6, 3.67, 0.12, 0.06, gilt);
     }
     // Along the beam, and up to her door.
     slab(m, -4, -23.4, 28, -17.4, 20.55, 0.5, { open: 'n', top: { ...oak, tint: 0xd0c0c0 } });
@@ -90,7 +111,8 @@ export const town: Record<string, Shape> = {
         m.quad(at(e + 0.12, R), at(e + 0.12, R + 0.42), at(e + 0.78, R + 0.42), at(e + 0.78, R), (e * 7 + i * 3) % 11 ? pale : worn);
       }
     }
-    for (const way of [up, [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], [[-21, 7.6], [-27.4, 12.6]]] as [number, number][][]) {
+    const toBed: [number, number][] = [[-20.8, 7.55], [-23.45, 9.95], [-27.4, 12.6]];
+    for (const way of [up, [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], toBed] as [number, number][][]) {
       let on = 0;
       for (let j = 1; j < way.length; j++) {
         const [a, b] = [way[j - 1], way[j]],
@@ -102,6 +124,8 @@ export const town: Record<string, Shape> = {
             const at = (e: number, w: number): P => [a[0] + ux * (on + e) - uz * (s + w), 0.013, a[1] + uz * (on + e) + ux * (s + w)],
               f = s ? 0 : 0.5;
             if (on + f + 0.7 > l && j === way.length - 1) continue;
+            // Leave the inner line out where the folded hem turns towards the lamp.
+            if (way === toBed && s > 0 && at(f, 0.42)[2] < 8.9) continue;
             m.quad(at(f, 0.42), at(f + 0.7, 0.42), at(f + 0.7, -0.42), at(f, -0.42), way === up && !s ? { ...yellow(0.16), tint: 0xf0cc84 } : pale);
           }
         on -= l;

@@ -5,7 +5,7 @@ import { boiler, steamlift } from './flame';
 import { smooth } from './skin';
 import { blend, steam, type Tone } from './steam';
 import { prenticeDress } from './dress';
-import { boards, d, flight, portal, roof, shelf, shell, slab, steamMain, tap, type Coat } from './cellar';
+import { boards, d, flight, portal, roof, shelf, shell, slab, spar, steamMain, tap, type Coat } from './cellar';
 
 /* ---------- The 'Prentice's Room ---------- */
 const prentice: Shape = (m, r) => {
@@ -20,8 +20,14 @@ const prentice: Shape = (m, r) => {
     steam(m, r, s, wash0, { y0: 0.02, y1: 1.2, w: 2.4, h: 0.6, glow: 0.5, on: { ...stone, solid: false, foot: 0, cell: 99 } });
     steam(m, r, s, wash0, { y0: 1.2, y1: 11.3, w: 1.9, h: 1.7, glow: 0.7 });
   }
-  shelf(m, [-7.8, 6, -2.4], [-7.8, 6, 2.4], 3.2, { foot: 0, coat: wall, top: wash });
-  flight(m, [-7.8, 0, -9], [-7.8, 6, -2.4], 3.1, { foot: 0, coat: wall, top: wash });
+  // The stair is of the same brick and has had the same brush over it. Its landing stops short of the pipe, which goes up behind it, and along its edge lies a board.
+  const brick: Coat = { ...stone, tint: 0xe8d4b4, glow: 0.3, foot: 0, cell: 3 },
+    board: Coat = { tex: 'plank', solid: false, tint: 0xb89c7c, glow: 0.2, cell: 99 };
+  shelf(m, [-7.8, 6, -2.4], [-7.8, 6, 2], 3.2, { foot: 0, coat: brick, top: wash });
+  flight(m, [-7.8, 0, -9], [-7.8, 6, -2.4], 3.1, { foot: 0, coat: brick, top: wash });
+  spar(m, [-6.2, 0.06, -9.02], [-6.2, 5.84, -2.44], 0.12, 0.42, board, '');
+  m.box(-6.16, 5.62, -0.2, 0.14, 0.42, 4.44, board);
+  m.box(-7.8, 5.62, 2.03, 3.28, 0.42, 0.1, board);
   steamMain(m, r, { tex: 'plain', tint: 0xf0dcbc, glow: 0.4 });
   portal(m, r, 'dy-6', { tint: 0xf0e8da });
   portal(m, r, 'dy-11', { lamp: false, tint: 0xf0e8da });

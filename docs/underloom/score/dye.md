@@ -201,7 +201,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 - **Enter:** Among linen that hangs from further up than one can see. It is bright, and it is quiet, and there is one thing with a colour.
 - **Question:** Does that hold?
-- **Steps:** Up the stair to where it is made fast. Out on to it. It sags to the middle and climbs again.
+- **Steps:** From the floor, up the stair to where it is made fast. From the mill, down between two sails to a corner in the air (18 up), and there it is below one, going away into the white; then round the mast, and down to where it starts. Out on to it. It sags to the middle and climbs again.
 - **Turn:** The middle of the cloth, with sails on both sides and the bath under one.
 - **Rest:** Snell's bench.
 - **Leave:** By the warm door on top, in between the last two sails; the others are on the floor, behind.

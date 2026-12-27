@@ -539,7 +539,7 @@ async function hints() {
         player,
         input: { device, look: { x: 0, y: 0 }, pressed: () => false },
         bus: { on: (k, f) => ((on[k] ??= []).push(f), () => {}), emit: (k, e) => (on[k] ?? []).forEach((f) => f(e)) },
-        save: { flags: {}, commissions: {} },
+        save: { flags: {}, commissions: {}, log: {} },
         camera,
         things: { all: [player] },
         solids: { sight: () => true, ray: (from, dir) => (dir.y < 0 ? { surface: 'stone', normal: new V(0, 1, 0) } : null) },
@@ -587,7 +587,7 @@ async function hints() {
       mend: [(w) => (w.p.hp = 2), (w) => (w.p.hp = 5)],
       lock: [(w) => ((w.p.attack = { kind: 'slash1' }), w.run(0.1), (w.p.attack = null), w.g.things.all.push(beast(5))), (w) => ((w.p.lock = w.g.things.all[1]), w.run(0.1), (w.p.lock = null))],
       crouch: [(w) => w.g.things.all.push(beast(12)), (w) => ((w.p.crouch = true), w.run(0.1), (w.p.crouch = false))],
-      lens: [(w) => (walk(w, 15), w.g.things.all.push(thing('nib', 5, 0, ['creature'], { scan: () => ({ tone: 'alive' }) }))), (w) => w.g.bus.emit('scan', {})],
+      lens: [(w) => (w.run(42), w.g.things.all.push(thing('nib', 5, 0, ['creature'], { scan: () => ({ id: 'nib', tone: 'alive' }) }))), (w) => w.g.bus.emit('scan', {})],
       sleep: [(w) => ((w.p.hp = 4), w.g.things.all.push(thing('shelter', 3, 0, ['shelter']))), (w) => w.g.bus.emit('sleep', {})],
       dash: [(w) => (jump(w), jump(w), walk(w, 23)), (w) => w.g.bus.emit('dash', {})],
       run: [(w) => (w.g.bus.emit('dash', {}), walk(w, 46)), (w) => ((w.p.sprint = true), w.run(0.1), (w.p.sprint = false))],
@@ -656,6 +656,34 @@ async function hints() {
     r.run(0.4);
     out.rush = r.up();
 
+    // Mending is told at the second lost stitch, in the thick of it, over whatever is up, and not before there is thread for it.
+    const m = world();
+    m.p.thread = 4;
+    m.p.hp = 4;
+    m.g.things.all.push(beast(6, { target: m.p, menace: 0.9 }));
+    m.run(4);
+    m.p.hp = 3;
+    m.run(3);
+    out.mend = { early: m.seen.some((s) => /mend/.test(s)) };
+    m.p.thread = 6;
+    m.run(0.2);
+    out.mend.then = m.up();
+    m.p.thread = 5;
+    m.run(0.2);
+    out.mend.spent = /mend/.test(m.up());
+
+    // The Lens is not the first thing said, nor said about what has been read.
+    const l = world();
+    moments.lens[0](l);
+    l.run(4);
+    out.lens = [/Lens/.test(l.seen.join())];
+    const known = world();
+    only(known, 'lens');
+    known.g.save.log.nib = {};
+    moments.lens[0](known);
+    known.run(6);
+    out.lens.push(known.seen.length > 0);
+
     // Caught for a blink: gone at once, and not counted as taught.
     const s = world();
     only(s, 'struggle');
@@ -705,6 +733,8 @@ async function hints() {
   ok('many moments at once speak one at a time, each once', res.crowd.shown === res.crowd.different && res.crowd.shown >= 6 && !res.crowd.up, res.crowd);
   ok('a fight clears a prompt that is no help, which comes back after', !!res.fight.before && !res.fight.during && res.fight.after === res.fight.before, res.fight);
   ok('being attacked brings the strike lesson at once', /Strike/.test(res.rush), res.rush);
+  ok('mending is told in the fight, as soon as there is thread for it, and only so long', !res.mend.early && /mend/.test(res.mend.then) && !res.mend.spent, res.mend);
+  ok('the Lens is not told first, nor for what has been read', !res.lens.some(Boolean), res.lens);
   ok('caught for a blink: prompt at once, gone at once, not counted', /Caught/.test(res.blink.soon) && res.blink.gone && res.blink.again, res.blink);
   ok('a hint whose moment has passed is dropped', !res.stale.length, res.stale);
 
@@ -933,12 +963,12 @@ async function words() {
   ok('left-click still strikes when the browser refuses the mouse', (await m.js(() => window.swings)) === 1, await m.js(() => window.swings));
   await m.ctx.close();
 
-  // the hub, from Begin
+  // a new game, from Begin: eleven seconds of dark, then the needle, where one key does everything and is named to whoever stands
   const b = await open('1280x720', { query: 'debug=1&halt=1&title=1' });
   await b.page.click('.ul-start .is-main');
   await b.page.waitForTimeout(400);
   const said = [];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 50; i++) {
     await b.step(30);
     const t = await b.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
     if (t && t !== said.at(-1)) said.push(t);
@@ -968,7 +998,7 @@ async function trips() {
     b?.click();
     return !!b;
   });
-  ok('the sampler has Travel', travel);
+  ok('the testing floor has Travel', travel);
   await a.shoot('desk-travel');
   const from = await a.js(() => window.__loom.player.pos.toArray());
   const label = await a.js(() => {
@@ -1082,12 +1112,7 @@ async function slots() {
 
   await js(() => window.__loom.ui.open());
   await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => /[Ll]eave$/.test(b.textContent)).click()));
-  const was = JSON.stringify((await kept(1)).stitches);
-  await over(() => js(() => [...document.querySelectorAll('.ul-start-row button')].find((b) => b.textContent === 'Practise').click()));
-  const sampler = await now();
-  await js(() => (window.__loom.save.lint = 99, window.__loom.persist()));
-  ok('Practise is the Sampler, and writes nothing down', sampler.room === 'sampler' && !sampler.title && JSON.stringify((await kept(1)).stitches) === was && (await kept(1)).lint !== 99, sampler);
-  await shoot('desk-practise');
+  ok('the title says nothing of the testing floor', !(await js(() => /practise|sampler/i.test(document.querySelector('.ul-start').innerHTML))));
   await a.ctx.close();
 }
 

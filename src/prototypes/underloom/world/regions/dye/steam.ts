@@ -23,7 +23,8 @@ export interface SteamOptions {
   /** Size of a patch. */
   w?: number;
   h?: number;
-  glow?: number;
+  /** 0 lit like anything else .. 1 light itself; with `smooth` it may change from place to place, as the colour does. */
+  glow?: number | Tone;
   /** Not bare air but this, with the steam's colour on it. */
   on?: Coat;
   /** One patch runs into the next, instead of each having a colour of its own. */
@@ -57,11 +58,14 @@ export function steam(m: Mason, r: Kit, side: Side, tone: Tone, o: SteamOptions)
         const u = (xs[i - 1] + xs[i]) / 2,
           y = (ys[j - 1] + ys[j]) / 2;
         if (holes.some((q) => u > q[0] && u < q[1] && y > q[2] && y < q[3])) continue;
-        const hue = (u: number, y: number) => {
-          const [x, z] = side === 'n' ? [u, -deep] : side === 's' ? [-u, deep] : side === 'e' ? [deep, u] : [-deep, -u];
-          return tone(x, y, z);
-        };
-        m.quad([xs[i - 1], ys[j - 1], 0.02], [xs[i], ys[j - 1], 0.02], [xs[i], ys[j], 0.02], [xs[i - 1], ys[j], 0.02], { ...flat(0), ...o.on, tint: hue(u, y), glow: o.glow ?? 1 }, undefined, o.smooth ? { tint: [hue(xs[i - 1], ys[j - 1]), hue(xs[i], ys[j - 1]), hue(xs[i], ys[j]), hue(xs[i - 1], ys[j])] } : undefined);
+        const of = (f: Tone) => (u: number, y: number) => {
+            const [x, z] = side === 'n' ? [u, -deep] : side === 's' ? [-u, deep] : side === 'e' ? [deep, u] : [-deep, -u];
+            return f(x, y, z);
+          },
+          hue = of(tone),
+          lit = o.glow ?? 1,
+          corners = (f: (u: number, y: number) => number) => [f(xs[i - 1], ys[j - 1]), f(xs[i], ys[j - 1]), f(xs[i], ys[j]), f(xs[i - 1], ys[j])];
+        m.quad([xs[i - 1], ys[j - 1], 0.02], [xs[i], ys[j - 1], 0.02], [xs[i], ys[j], 0.02], [xs[i - 1], ys[j], 0.02], { ...flat(0), ...o.on, tint: hue(u, y), glow: typeof lit === 'number' ? lit : of(lit)(u, y) }, undefined, o.smooth ? { tint: corners(hue), ...(typeof lit === 'number' ? {} : { glow: corners(of(lit)) }) } : undefined);
       }
   });
 }

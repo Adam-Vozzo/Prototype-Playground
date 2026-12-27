@@ -6,8 +6,8 @@
  * 56 x 32 x 48. Galleries at 24, 21, 18 and 14, the rim at 7, the drain at (14, 0, 2).
  */
 import type { Shape } from '../../types';
-import { bay, blind, colonnade, iron, pale, stone } from './bones';
-import { b, beam, d, drained, eye, flight, floor, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Side } from './cellar';
+import { bay, blind, colonnade, iron, pale, pilaster, seats, stone } from './bones';
+import { b, d, deck as floorOf, drained, eye, flight, floor, guard as guardOf, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Q, type Side } from './cellar';
 import { gutters, mixingDress, PLUM, RIBBON } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
 
@@ -164,27 +164,8 @@ export const mixing: Shape = (m, r) => {
     out = { ...o, hold: 'l' as const, rail: 'r' as const };
   /* The gallery: out from the snow shutter between two piers, down a few steps, and to a nose over the middle of the floor. From there the vat lies
    * open in one bay of the works, all three colours side by side; round the nose, with the yellow channel at one's elbow, and down to its door. */
-  type Q = [x: number, z: number];
-  /** Paving of any outline, out of convex pieces that share whole edges: a side only where there is no neighbour. */
-  const deck = (y: number, ...feet: Q[][]) => {
-      const edges = feet.flatMap((f) => f.map((a, i): [Q, Q] => [a, f[(i + 1) % f.length]])),
-        same = (a: Q, b: Q) => a[0] === b[0] && a[1] === b[1];
-      for (const f of feet) (m.poly(f.map(([x, z]): P => [x, y, z]).reverse(), o.top), m.poly(f.map(([x, z]): P => [x, y - 0.7, z]), o.coat));
-      for (const [a, b] of edges) if (!edges.some(([c, e]) => same(a, e) && same(b, c))) m.quad([b[0], y - 0.7, b[1]], [a[0], y - 0.7, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], o.coat);
-    },
-    /** A rail low enough to see over, along any line. */
-    guard = (y: number, ...pts: Q[]) => {
-      const hard: Coat = { ...iron, tint: 0x6a6460, cell: 6 },
-        post = (x: number, z: number, h: number) => m.box(x, y, z, 0.07, h, 0.07, { ...hard, solid: false }, 'b');
-      pts.forEach(([x, z], i) => {
-        post(x, z, 0.9);
-        if (!i) return;
-        const [a, b] = pts[i - 1],
-          n = Math.round(Math.hypot(x - a, z - b) / 2.4);
-        for (const [h, w] of [[0.8, 0.09], [0.4, 0.05]]) beam(m, [a, y + h, b], [x, y + h, z], w, w * 0.8, hard, 'ns');
-        for (let k = 1; k < n; k++) post(a + ((x - a) * k) / n, b + ((z - b) * k) / n, 0.78);
-      });
-    },
+  const deck = (y: number, ...feet: Q[][]) => floorOf(m, y, feet, o),
+    guard = (y: number, ...pts: Q[]) => guardOf(m, pts.map(([x, z]): P => [x, y, z]), { ...iron, tint: 0x6a6460, cell: 6 }),
     leg = (x: number, z: number, top: number, yaw = 0) => m.at(x, 0, z, yaw, () => d.pier(m, 0, 0, 0, 1.5, top, { coat: { ...stone, tint: 0xb0b6b0, glow: 0.15, cell: 3.6 } }));
   deck(24, [[14.3, -23.4], [16.6, -23.4], [16.6, -20.2], [14.3, -20.2]], [[16.6, -23.4], [20.2, -23.4], [20.2, -20.2], [16.6, -20.2]], [[20.2, -23.4], [22.6, -23.4], [22.6, -20.2], [20.2, -20.2]], [[16.6, -20.2], [20.2, -20.2], [20.2, -17.6], [16.6, -17.6]]);
   flight(m, [18.4, NOSE, -11.2], [18.4, 24, -17.6], 3.6, { ...o, rail: 'lr' });
@@ -225,6 +206,7 @@ export const mixing: Shape = (m, r) => {
   for (const [x, z, yaw, y, top] of [[18.4, -23.4, 0, 14.4, 23.28], [27.4, -4, -Math.PI / 2, 13, 17.28]] as const) m.at(x, 0, z, yaw, () => {
     m.box(0, y, 0.8, 2.2, top - y, 1.6, { ...stone, foot: 0, cell: 4 }, 'nt');
     b.corbel(m, 0, y, 0, 1.75, 2.5, { ...stone, tint: 0xb0b6b0 });
+    pilaster(m, 0, 0, 0, { y0: 4.4, y1: y - 2.2, w: 2, deep: 0.45, tone: (_x, h) => tone(x, h, z), tint: 0x989e98 });
   });
   for (const [x, y, z, yaw] of [[15.2, 13.4, -10, Math.PI / 2], [27.4, 13.4, -10, -Math.PI / 2]] as const) m.at(x, 0, z, yaw, () => b.corbel(m, 0, y, 0, 0.9, 2.5, { ...stone, tint: 0xb0b6b0 }));
   m.lamp(14, 17.4, -9, 0xeef0e8, 15, 1.6);
@@ -258,6 +240,8 @@ export const mixing: Shape = (m, r) => {
   flight(m, [25.8, 14, 5.4], [25.8, 18, -1.6], 3.2, { ...o, rail: 'l' });
   shelf(m, [25.8, 14, 5.4], [25.8, 14, 23.5], 3.2, out);
   shelf(m, [24.2, 14, 21.8], [12, 14, 21.8], 3.2, out);
+  seats(m, [25.8, 14, 5.4], [25.8, 14, 23.5], 3.2, 'l', 4.4, tone);
+  seats(m, [24.2, 14, 21.8], [12, 14, 21.8], 3.2, 'l', 4.4, tone);
   flight(m, [-0.5, 7, 21.8], [12, 14, 21.8], 3.2, { ...o, rail: 'l' });
   flight(m, [0.98, 0, 6], [0.98, 7, 19], 3.2, { ...o, foot: 0, rail: 'l' });
   rail(m, [2.48, 7, 19.15], [2.48, 7, 20.05]);
@@ -298,9 +282,13 @@ export const mixing: Shape = (m, r) => {
   // And on the landings, so that one never stands with one's nose to the steam.
   colonnade(m, r, 's', { at: [-26.8, -22.6, -18.4], base: () => 14, tone, far: far.s, high: 3.2 });
 
+  // Where the brick stops goes a course of stone, and what holds the brackets up there stands on that.
+  for (const [x, z, w, e] of [[27.21, 0, 0.38, 45.9], [13.2, 23.21, 27.5, 0.38], [13.2, -23.21, 27.5, 0.38]] as const) m.box(x, 4.2, z, w, 0.24, e, { ...pale, solid: false, cell: 4 });
   bay(m, r, 'dy-1', tone, { to: [14.2, 22.3], ends: 'lr' });
   bay(m, r, 'dy-3', tone, { to: [-18.7, -11.3], arch: false });
-  bay(m, r, 'dy-4', tone, { to: [-7.3, -0.7] });
+  // From one of the works' own piers to the next, and over the head of the stair in a slope to that one. The strip beside the first goes all the way down with it.
+  bay(m, r, 'dy-4', tone, { to: [-8.95, -0.7], wing: { to: 4.95, low: (u) => Math.min(18, Math.max(14, 14 + ((5.4 - u) / 7) * 4)) + 3.1, high: 17.7 } });
+  pilaster(m, 27.4, -8.15, -Math.PI / 2, { y0: 4.4, y1: 17.35, w: 1.6, deep: 0.1, tone });
 
   stained(m, low);
   steamMain(m, r);

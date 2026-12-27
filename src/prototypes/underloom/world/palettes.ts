@@ -23,5 +23,5 @@ export function paletteOf(room: PlacedRoom, flag: (term: string) => boolean): Pa
     told.add(name);
     console.warn(`underloom: ${room.id} asks for a palette called '${name}', which nobody has mixed yet. Put it in world/regions/${room.region.id}/palette.ts`);
   }
-  return room.plan.open ? palettes.sampler : palettes.shaft;
+  return room.plan.open ? palettes.bare : palettes.shaft;
 }
