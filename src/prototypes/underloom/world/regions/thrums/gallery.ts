@@ -424,7 +424,11 @@ export function gallery(m: Mason, r: ShapeKit) {
   }
   dolls(m, [-23.2, 24, -6], [-4, 30, -15.2], CREAM);
   dolls(m, [-21, 13, 12], [-9, 18, 14], 0xd4dcf0, { h: 1.1 });
-  if (r.flag('#caught')) k.ladder(m, r, 8.2, 0, -9.2, 3, 23);
+  // A length let down from the box by the way out, with a stitch dropped the whole way: at its top one goes over the rail.
+  if (r.flag('#caught')) {
+    k.weave(m, 16.7, 0.05, -9.99, 4.6, 17.95, { belly: 0, holes: 0, foot: false, solid: false, tint: 0xb06070 });
+    k.ladder(m, r, 16.7, 0, -9.9, 2.6, 18);
+  }
   marks(r, 'hoard', [[21, 15, 5]]);
   r.mark('bed', -20, 0, -7, Math.PI / 2);
 
