@@ -308,6 +308,8 @@ export interface Player extends Entity {
   ledge?: { lip: V3; climb: number } | null;
   /** Metres the feet just jumped up a kerb, easing back to 0. Draw the model this much lower so stairs look smooth. */
   stepped?: number;
+  /** Over the edge of the world and past saving (world/stream.ts `cross`): back to the last safe ground, for a stitch. */
+  astray?: boolean;
   /** Running flat out (dash held). */
   sprint?: boolean;
   /** 0..1 through mending, while standing still for it. */
