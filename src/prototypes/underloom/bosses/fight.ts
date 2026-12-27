@@ -115,6 +115,10 @@ export interface Body {
   warns?(id: string): void;
   lands?(id: string): void;
   spent?(id: string): void;
+  /** One of the hero's has touched it: which part, and how much of it went in. On the same frame as everything else a blow does. */
+  struck?(part: string, hit: Hit, soft: number): void;
+  /** Metres round a blow that go pale. Without it all of it does. */
+  pale?: number;
   /** A blow has touched the hero. */
   hits?(id: string): void;
   /** For one with a Voice: the phase that opens with `voice.turn()`, the scene that may end it there. */
@@ -618,7 +622,7 @@ export class Fight {
     this.shown.add(key);
     this.last = [id, this.last[0]];
     this.id = id;
-    this.strain = 0;
+    if (!this.now.wears) this.strain = 0;
     this.spoiled = false;
     this.way = this.yaw;
     this.moves++;
@@ -723,7 +727,7 @@ export class Fight {
       this.shake(0.5);
       game.sound.play('clink', hit.at, { pitch: 0.7 });
       game.fx.burst('spark', hit.at, { dir: hit.dir.clone().negate(), count: 16, speed: 7 });
-      this.react(e, hit, 1);
+      this.react(e, hit, 1, o.name);
       this.body.spent?.(this.id);
       this.down(1.7);
       this.wound(hit.damage);
@@ -736,22 +740,42 @@ export class Fight {
       this.say('armour');
       return 'clink';
     }
-    this.react(e, hit, soft);
+    this.react(e, hit, soft, o.name);
     return this.wound(hit.damage * soft);
   }
-  private react(e: Entity, hit: Hit, soft: number) {
+  /** When it last gave, and last rang, and how many gave in a row. */
+  private gave = -9;
+  private rang = -9;
+  private row = 0;
+  private react(e: Entity, hit: Hit, soft: number, part: string) {
     this.flinch = Math.max(this.flinch, 0.4 + 0.6 * soft);
     this.flinchTo.copy(hit.dir);
-    this.flash(0.35 + 0.65 * soft);
-    // It gives, or it rings: is this the place to hit, and the time?
-    this.say(soft > 0.5 ? 'hurt' : 'armour');
+    // It gives, or it rings: is this the place to hit, and the time? One swing goes through several parts of it, and it says so once: the best of them.
+    const { time } = this.game,
+      gives = soft > 0.5;
+    // One that pales only where it was struck pales only where it gives, so that this says something too.
+    if (gives || !this.body.pale) this.flash(0.35 + 0.65 * soft, hit.at);
+    if (gives) {
+      if (time !== this.gave) {
+        // Blow after blow in the right place goes up a little each time.
+        this.row = time - this.gave < 1.1 ? Math.min(this.row + 1, 7) : 0;
+        if (time === this.rang) this.game.sound.cut?.(this.word('armour'));
+        this.say('hurt', 1 + 0.045 * this.row);
+      }
+      this.gave = time;
+    } else if (time !== this.gave && time !== this.rang) {
+      this.rang = time;
+      this.say('armour');
+    }
+    this.body.struck?.(part, hit, soft);
     void e;
   }
   /** Take this off its health. For the boss's own rules as well: a lamp dropped on it, a gear stopped. */
   wound(damage: number): HitResult {
     if (!this.on) return 'none';
     this.hp -= damage;
-    if (this.open) this.strain += damage;
+    // What it is dealt while it is down already is no reason to go down again as soon as it is up.
+    if (this.open && !(this.now.wears && this.stage === 'down')) this.strain += damage;
     if (this.hp <= 0) {
       if (this.phase < this.plan.phases.length - 1) this.next();
       else {
@@ -767,11 +791,12 @@ export class Fight {
    * begins at 0.22 and is all white at 0.55.) Well under three times a second, whatever hits them. The flinch, the stop and the sound say the rest.
    * It fades, and they have the light of their room, by `Mason.lightParts` for a `piece`. A body with a `Skin` of its own calls `skin.light` itself.
    */
-  flash(n: number) {
-    const { skin } = this.body.core;
-    if (!skin || this.game.time - this.flashed < 0.45) return;
+  flash(n: number, at?: V3) {
+    const { skin } = this.body.core,
+      { pale } = this.body;
+    if (!skin || this.game.time - this.flashed < (pale ? 0.34 : 0.45)) return;
     this.flashed = this.game.time;
-    skin.flash(Math.min(0.42, 0.3 + 0.12 * n) * (this.game.save.settings.dim ? 0.65 : 1));
+    skin.flash(Math.min(0.42, 0.3 + 0.12 * n) * (this.game.save.settings.dim ? 0.65 : 1), pale ? at : undefined, pale);
   }
   private next() {
     if (this.hero.seizedBy === this.body.core) this.hero.letGo();
