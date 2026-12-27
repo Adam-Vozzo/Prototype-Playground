@@ -324,7 +324,7 @@ export default {
   'creel.hoist': {
     // The cage is where one left it: a pull at the handle that says so, and down.
     'cr-hoist>cr-12': [
-      [5.3, 56, 0.4],
+      [5.3, 58, 0.4],
       (d) => {
         const h = d.g.things.all.find((e) => e.kind === 'lever' && /Run/.test(e.interact?.label ?? '') && e.pos.distanceTo(d.p.pos) < 4);
         if (h) h.interact.use(d.g);
@@ -335,6 +335,6 @@ export default {
       [-3.7, 30, -5],
       'cr-12',
     ],
-    'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 56.6, 40, 'the town'), (d) => d.wait(2), 'cr-hoist'],
+    'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 58.6, 40, 'the town'), (d) => d.wait(2), 'cr-hoist'],
   },
 };

@@ -114,7 +114,29 @@ const toHut = [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1)];
 const planks = (d) => (d.at.x > 9 && d.at.z > 9 && d.at.y < 5 ? [[11, 0, 11.2], [8, 0.3, 7.2]] : []);
 const roundStave = [[3, 35, 5.2], [-0.4, 35, 5.2]];
 
-export default {
+/** The lace gate goes up for whoever comes from the quay, and only then is there a way on through it. */
+const home = [
+  [-18, 2, -39.6], [-12.4, 2, -40.6], [-6, 2, -41.6], [0, 2, -39.4], [1.4, 0, -33],
+  async (d) => {
+    const up = await d.until(() => d.g.save.flags['gate.goods'], 6, 'the lace gate');
+    await d.wait(2.2);
+    return up;
+  },
+  [2, 0, -26],
+];
+/** From the street it is up only if somebody has come home by it. The walker is put down anywhere, so here that has happened. */
+const out = [
+  async (d) => {
+    if (d.g.save.flags['gate.goods']) return true;
+    d.g.save.flags['gate.goods'] = 1;
+    d.g.save.doors['cr-hoist'] = 1;
+    return await d.wait(2.4), true;
+  },
+  up([2, 0, -26], 'the lace gate'),
+  [1.4, 0, -33], [0, 2, -39.4], [-6, 2, -41.6], [-12.4, 2, -40.6], [-21, 2, -39.7],
+];
+
+const all = {
   // Up Quillon's stair, out on the balcony, round the buttons to the thimble, over the belt to the seat in the heddle; then its three rings.
   'selvage.town': {
     // On to Oakum's roof, into the steam, and hold the hat open.
@@ -181,3 +203,7 @@ export default {
     'ha-moor>se-mooring': [[7.6, 88, 7.6], [6.6, 88, 1], [15.1, 1, -0.6, 'drop'], [9.6, 0, -0.6], [8, 0.3, 7.3], [12, 0, 12.4]],
   },
 };
+const town = all['selvage.town'];
+for (const id of ['th-gate', 'se-hatch', 'se-berth', 'se-stove', 'se-mooring']) town['cr-hoist>' + id] = [...home, ...(town['>' + id] ?? [id])];
+town['>cr-hoist'] = [...out, 'cr-hoist'];
+export default all;
