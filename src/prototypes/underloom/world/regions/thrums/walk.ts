@@ -742,7 +742,7 @@ function mouths(m: Mason, r: ShapeKit) {
   m.box(23.18, 0, 23.18, 0.42, 7.86, 0.42, dim, 'bt');
   for (const a of [GAPS.south.a, GAPS.south.b]) {
     const [x, , z] = at(a, 0, edge(a));
-    for (const [y, h, w] of [[0, 0.44, 0.18], [7.86, 0.34, 0.38]])
+    for (const [y, h, w] of [[0, 0.44, 0.18], [7.84, 0.34, 0.38]])
       c.beam(m, [Math.min(x, 23.4 - w * 0.6), y + h / 2, Math.min(z, 23.4 - w * 0.6)], [23.4 - w * 0.6, y + h / 2, 23.4 - w * 0.6], w, h, { ...dim, solid: false }, 'ns');
   }
   k.light(m, r, 19.4, 0, 19.8, { kind: 'post', power: 3.4, reach: 17 });

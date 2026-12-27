@@ -58,6 +58,8 @@ export const last = {
     const at = r.mark('list').at,
       truth = scene(r, 'truth');
     let left = 0.5;
+    // The page first: that lies there for all to see. Then the list it is about.
+    r.todo(() => (!r.flag('#truth') && now(r.game).page('names') ? [{ id: 'list', at, wide: 1.2 }] : []));
     // It is the page that says it, so not before that has been read, and put away.
     r.every((dt) => {
       if (r.flag('#truth') || (left -= dt) > 0 || r.game.ui.busy || !now(r.game).page('names') || r.game.player.pos.distanceTo(at) > 7) return;

@@ -78,9 +78,17 @@ function plain(a, b, o) {
   return Math.abs(y - b[1] - o.y) < 0.3 ? out : null;
 }
 for (const j of jobs) {
-  const d = await drive({ stitches: j.has.join('+'), events: j.events, budget: 1e6, gentle: true }),
+  // Start the way out at the last cut. The pedal itself carries the hero ten metres up.
+  const release = j.room === 'treadles.left' && j.from.startsWith('tr-rope') && j.to === 'tr-6',
+    events = release ? j.events.filter((e) => e !== '#left') : j.events,
+    d = await drive({ stitches: j.has.join('+'), events, budget: 1e6, gentle: true }),
     { p, w } = d,
-    key = JSON.stringify([j.has, j.events]);
+    key = JSON.stringify([j.has, events, release && j.from]);
+  // Side approaches can follow an already released treadle in the same batch.
+  if (j.room === 'treadles.left' && !events.includes('#left')) {
+    delete g.save.events['#left'];
+    if (g.save.rooms[j.room]) delete g.save.rooms[j.room].ropes;
+  }
   await afresh(g, d, j.room, key);
   // From a door, or from in front of somebody.
   const person = (who) => g.things.all.find((e) => e.kind === who && e.tags.has('npc')),
@@ -98,11 +106,17 @@ for (const j of jobs) {
   const left = !from && (ends.get(`${j.room}>${j.from}`) ?? j.start);
   if (left) {
     p.place(w.here.p(left[0], left[1] + 0.2, left[2]), 0);
+    if (j.room.startsWith('treadles.') && p.has('plumb')) {
+      await d.frame();
+      if (p.move === 'swim') await d.tap('crouch');
+    }
     await d.until(() => p.grounded, 3);
   }
   // Under water one comes in on foot, with the lead on, and doesn't float up from the sill.
   if (from && p.move === 'swim' && p.has('plumb')) {
-    p.place(g.area.spawns[from]?.pos.clone() ?? p.pos.clone(), g.area.spawns[from]?.yaw ?? 0);
+    const treadles = j.room.startsWith('treadles.'), spawn = (treadles ? w.here.area : g.area).spawns[from];
+    p.place(spawn?.pos.clone() ?? p.pos.clone(), spawn?.yaw ?? 0);
+    if (treadles) await d.frame();
     await d.tap('crouch');
     await d.until(() => p.grounded, 6);
   }
@@ -164,6 +178,10 @@ for (const j of jobs) {
     const kind = (await __load('/tools/underloom/ways/fate.js')).default[j.room],
       shown = !j.quick && (kind?.[`${j.from}>${j.to}`] ?? kind?.['>' + j.to]),
       at = here.doors[j.to];
+    if (release) {
+      for (const e of g.things.all) if (!e.gone && e.scan?.().id === 'tr-rope') e.cut(g, null);
+      await d.wait(12);
+    }
     if (shown) ok = await d.go(shown);
     else if (at && j.own) ok = await d.find([here.p(at.at[0] + Math.sin(at.yaw) * 0.6, at.at[1], at.at[2] + Math.cos(at.yaw) * 0.6)], j.to);
     else if (at) ok = await d.walk(j.to, j.from);

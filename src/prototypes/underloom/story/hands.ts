@@ -55,7 +55,15 @@ export function hand(room: Room, who: Hand, body: () => Entity | null, props: Pr
   const of = (id: string) => scene(room, `${who}.${id}`, { ...props, who: body() });
   const settle = () => {
     const e = body();
-    if (e) talks(room.game, e, who);
+    if (!e) return;
+    const { interact } = talks(room.game, e, who),
+      heard = 'heard.' + who,
+      use = interact!.use;
+    if (room.get(heard)) return;
+    // Worth a stop, once: the Thread of Fate goes by them on its way out until somebody has had a word with them, or has gone without.
+    interact!.use = (g) => (room.set(heard), use(g));
+    room.onLeave(() => room.set(heard));
+    room.todo(() => (e.gone || room.get(heard) ? [] : [{ id: who, at: e.pos, wide: e.radius, high: e.height, aside: true }]));
   };
   void scenes();
   return {

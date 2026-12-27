@@ -242,7 +242,7 @@ export function hatch(k: Kit, r: ShapeKit) {
   m.with(new Matrix4().makeRotationZ(0.225).setPosition(22.75, 3.52, z), () => m.box(0, 0, 0, 2.5, 0.12, 5, { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 3 }));
   // The high end beds onto the door head. The lamp hangs from a tie between the rafters.
   m.box(23.64, 3.56, z, 0.56, 0.21, 4.4, trim, 'tb');
-  m.box(22.2, 3.18, z, 0.24, 0.23, 4.36, trim, 't');
+  m.box(22.2, 3.18, z, 0.24, 0.23, 4.32, trim, 't');
   k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 9, power: 1.9 });
   // Bulbs over the yard, from the gallery to the porch.
   k.festoon([15.2, 4.75, -21.1], [22, 3.4, z - 2.1], 0.5, 11, 1.7);
@@ -255,13 +255,13 @@ export function hatch(k: Kit, r: ShapeKit) {
     for (const s of [-1, 1]) {
       k.beam([0, -1.3, s * 0.7], [0, 0, s * 0.6], 0.18, 0.18, oak);
       m.box(0, 0, s * 0.6, 0.18, 1.65, 0.18, oak);
-      m.bar([0, 0, s * 0.47], [0, 0, s * 0.53], 0.39, { ...oak, solid: false }, 10);
+      m.bar([0, 0, s * 0.47], [0, 0, s * 0.53], 0.39, { ...oak, solid: false }, 8);
     }
     m.box(0, 1.65, 0, 0.24, 0.18, 1.52, oak);
     k.beam([0, 0, -1], [0, 0, 0.8], 0.1, 0.1, iron);
     m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, -0.48), () =>
-      m.lathe(0, 0, 0, Array.from({ length: 11 }, (_, i) => [i * 0.096, i % 2 ? 0.35 : 0.29]), 8, blue, false));
-    m.bar([0, 0, -1], [0.32, 0.38, -1], 0.06, { ...iron, solid: false }, 5);
+      m.lathe(0, 0, 0, Array.from({ length: 7 }, (_, i) => [i * 0.16, i % 2 ? 0.36 : 0.29]), 7, blue, false));
+    m.bar([0, 0, -1], [0.32, 0.38, -1], 0.06, { ...iron, solid: false }, 4);
     m.bar([0.32, 0.38, -1], [0.32, 0.38, -1.3], 0.08, { ...oak, solid: false }, 5);
   });
   m.box(23.4, 2.99, z + 0.84, 0.46, 0.43, 0.47, { ...iron, solid: false });
@@ -291,13 +291,13 @@ function blueLine(k: Kit, drum: P, blue: Coat) {
       k.beam([x, y + 0.31, z], [x + (i === 3 ? 1.2 : -1.2), 4.57, z], 0.14, 0.16, timber);
       k.beam([x, y + 0.31, z], [x, 4.57, z + 1.2], 0.14, 0.16, timber);
     }
-    for (const h of [-0.22, -0.07, 0.08]) m.lathe(x, y + h, z, [[0, 0.14], [0.08, 0.23], [0.16, 0.14]], 7, blue, false);
+    for (const h of [-0.18, 0.02]) m.lathe(x, y + h, z, [[0, 0.14], [0.1, 0.23], [0.2, 0.14]], 6, blue, false);
   }
   // Up through the guide so the line clears the heads of people crossing the yard.
   const [guide] = line[line.length - 1];
   m.box(guide[0], guide[1] - 0.14, guide[2], 0.32, 0.3, 0.32, { ...trim, tex: 'iron' });
   m.bar(guide, [drum[0] - 0.26, drum[1] + 0.08, guide[2]], 0.1, blue, 6);
-  for (const y of [3.5, 3.6, 3.7]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.05, 0.16], [0.1, 0.12]], 7, blue, false);
+  for (const y of [3.5, 3.65]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.07, 0.16], [0.14, 0.12]], 6, blue, false);
 }
 
 /** Up beside the eye: the ledge the rings lead to. Two staves stand close under it, close enough for a back and two feet. */

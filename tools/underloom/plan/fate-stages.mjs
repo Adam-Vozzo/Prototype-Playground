@@ -7,6 +7,8 @@ import { readNeed } from '../../../src/prototypes/underloom/world/need.ts';
 export const atlas = new Atlas(regions);
 /** Where somebody stands who has just been given it: before Quillon, in the town. */
 export const FIRST = { room: 'selvage.town', at: 'quillon', has: ['running', '#snarl', '#arrived'] };
+/** Where there is more than one of the thing: on to these, one after the other, as the room says (`r.todo`). */
+const REST = { 'tr-rope': ['tr-rope.2'] };
 
 export function stages(faults = []) {
   const has = new Set(FIRST.has),
@@ -32,8 +34,13 @@ export function stages(faults = []) {
       if (now?.goal.id !== goal.id) faults.push(`in ${room}, on the way to ${goal.id}, it turns to ${now?.goal.id ?? 'nothing'}`);
     }
     if (room !== goal.room) faults.push(`${goal.id}: the doors lead to ${room}`);
-    const end = Object.values(goal.at)[0];
+    let end = Object.values(goal.at)[0];
     if (doors.length) leg(end, { [Object.keys(goal.at)[0]]: true });
+    for (const more of REST[end] ?? []) {
+      at = end;
+      leg(more, { thing: true });
+      end = more;
+    }
     out.push({ goal, doors, secs, legs, others: all.slice(1) });
     // On from the thing itself. A fight or a scene has no one place: from the door one came by.
     if (!('spot' in goal.at)) at = end;
@@ -52,6 +59,17 @@ export function sides() {
     out = [];
   for (const { goal, legs } of stages()) {
     if (!legs.length) continue;
+    // The sluice comes in above the opposite rope. Either one may have been cut on an earlier visit.
+    if (goal.id === 'left' || goal.id === 'right') {
+      const { has, events } = legs[0], room = 'treadles.left';
+      if (goal.id === 'left') {
+        for (const [from, to] of [['dy-sluice', 'tr-rope.2'], ['dy-sluice', 'tr-rope'], ['tr-6', 'tr-rope.2'], ['tr-rope.2', 'tr-rope']])
+          out.push({ room, from, to, has, events, thing: true });
+        out.push({ room: 'treadles.divingbell', from: 'tr-3', to: 'tr-4', has, events });
+      } else {
+        for (const from of ['dy-sluice', 'tr-rope']) out.push({ room, from, to: 'tr-6', has, events });
+      }
+    }
     const { has, events } = legs[0],
       own = new Set([...has, ...events]),
       s = { has: (t) => own.has(t), open: () => false },
@@ -71,5 +89,34 @@ export function sides() {
       if (from) out.push({ room, from, to: c.doors[0], has, events });
     }
   }
+  return out;
+}
+
+/**
+ * The rooms of the road by every door somebody can really have come in by at that stage, and not only by the road's own: people wander. One of each room, door
+ * and way on, in the first state it comes up in.
+ */
+export function entries() {
+  const known = new Set(),
+    out = [];
+  stages().forEach(({ goal, legs }, n) => {
+    for (const [i, leg] of legs.entries()) {
+      const own = new Set([...leg.has, ...leg.events]),
+        s = { has: (t) => own.has(t), open: () => false },
+        seen = new Set([FIRST.room]);
+      for (const r of seen)
+        for (const d of atlas.rooms.get(r).doors) {
+          const to = atlas.across(d, r);
+          if (passable(atlas, s, d, r) && atlas.rooms.has(to)) seen.add(to);
+        }
+      for (const d of atlas.rooms.get(leg.room).doors) {
+        const before = atlas.across(d, leg.room);
+        // From where the road starts one hasn't come anywhere yet.
+        if (!seen.has(before) || !passable(atlas, s, d, before) || known.has([leg.room, d.id, leg.to].join())) continue;
+        known.add([leg.room, d.id, leg.to].join());
+        out.push({ ...leg, from: d.id, stage: n, step: i, goal: goal.id, own: d.id === leg.from });
+      }
+    }
+  });
   return out;
 }

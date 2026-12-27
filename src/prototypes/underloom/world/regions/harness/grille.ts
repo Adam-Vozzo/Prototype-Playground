@@ -13,7 +13,7 @@ const stair = 13.4, sill = 10.5, lift = 4.6,
 export function guides(m: Mason, r: Kit) {
   // Bring the screen out past the cheek of the stair so the floor sees it rise.
   for (const s of [-1, 1]) {
-    const x = stair + s * 2.2, length = sill - 8;
+    const x = stair + s * 2.19 - 0.01, length = sill - 8;
     m.box(x, 0, sill, 0.4, 8.2, 0.6, timber, 'b');
     for (const y of [0, 3.4, 7.6]) m.box(x, y, sill, 0.5, 0.4, 0.7, brass);
     m.box(x - s * 0.2, 0, sill, 0.09, 8, 0.24, iron);

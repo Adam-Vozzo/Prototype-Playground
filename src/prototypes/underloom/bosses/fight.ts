@@ -8,7 +8,7 @@ import type { Mason } from '../areas/mason';
 import type { Loom } from '../game/game';
 import { focusOf, thing } from '../game/registry';
 import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
-import type { Mark, P3 } from '../world/types';
+import type { Mark, P3, Place } from '../world/types';
 import { blobShadow, type Blob } from '../player/hero/shadow';
 import { alsoOf, landings, type Landing } from './landing';
 import { reachOf, touches, type Legs, type Move, type Phase } from './moves';
@@ -39,6 +39,8 @@ export interface Ring {
   item?(id: string, at: V3): Entity | null;
   /** What the plan says lies in here. */
   plan?: { items?: { id: string; kind: string; needs?: unknown }[] };
+  /** What is still to be done in it (Room.todo). */
+  todo?(f: () => Place[] | null): void;
   /** All its doors shut, and stay shut. */
   shut?(yes: boolean): void;
 }
@@ -78,6 +80,10 @@ export interface BossPlan {
    * and one who climbs out and stays out for ten seconds is let go: it settles, and the doors open.
    */
   level?: number;
+  /** Metres above it that count as well, where there is something of its own to stand on; as much as `level` if left out. */
+  over?: number;
+  /** Seconds one can be out of there before it is let go; 10 if left out. */
+  patience?: number;
   /** For one that nobody has to fight, on somebody's road: the doors stay as they are, and whoever gets to one has got away. */
   loose?: boolean;
   /** Kinds of creature that live in the room and may stay for the fight. Everybody else steps out. */
@@ -299,7 +305,9 @@ export class Fight {
   }
   /** The hero is on some other floor than it is. */
   private get above() {
-    return Math.abs(this.hero.pos.y - middle(this.ring, this.plan.id).at.y) > (this.plan.level ?? 5);
+    const { level = 5, over = level } = this.plan,
+      up = this.hero.pos.y - middle(this.ring, this.plan.id).at.y;
+    return up > over || up < -level;
   }
   private aloft = 0;
   get open() {
@@ -449,7 +457,7 @@ export class Fight {
     if (this.stage === 'asleep') this.wait(dt);
     // Up on a ledge with their legs over the side: nobody has to go on being fought from there.
     this.aloft = this.on && hero.grounded && this.above ? this.aloft + dt : this.on && !hero.grounded ? this.aloft : 0;
-    if (this.aloft > 10 && !this.again) {
+    if (this.aloft > (this.plan.patience ?? 10) && !this.again) {
       this.reset();
       this.music(null);
     }

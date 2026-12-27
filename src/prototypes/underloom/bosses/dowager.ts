@@ -75,6 +75,8 @@ async function her(ring: Ring) {
   let sits = 0;
   let fresh = true;
   rig.node.scale.setScalar(BIG);
+  // Her umbrella is as big as the picture when one is up against her: then one sees through it to whoever is behind it.
+  rig.skin.uniforms.uThin.value = 1;
   rig.world?.(ring.game.solids);
   ring.game.scene.add(rig.node);
   const worn = await dress(ring.m, rig.node, ring.breath && (() => ring.breath!()));
@@ -90,6 +92,11 @@ async function her(ring: Ring) {
     },
     /** Forget where she was. */
     fresh: () => void (fresh = true),
+    /** Struck: her head goes with the blow at once, and comes back by itself. */
+    jerk(neck: number, nod: number) {
+      now.neck += neck;
+      now.nod += nod;
+    },
     step(dt: number, at: V3, yaw: number, grounded: boolean, act: string, k: number, want: { neck?: number; nod?: number; open?: number }, quick = 10) {
       if (fresh) was.copy(at);
       fresh = false;
@@ -166,9 +173,19 @@ async function make(f: Fight): Promise<Body> {
     heat = 0,
     time = 0,
     seen = '',
-    wasHigh = 0;
+    wasHigh = 0,
+    /** Moves since she was last down on the boards. */
+    aloft = 0,
+    /** 0..1 of the way back to her rail, when nobody has come up again. */
+    home = 1,
+    fights = false,
+    /** Till she calls again for somebody who has gone down into the gallery. */
+    call = 1.5;
+  const roost = new T.Vector3();
   game.scene.add(core3, skull);
   const flying = () => f.phase === 1;
+  /** Both points in the boards, or off her feet: her head is down here with us, and that is where to strike. */
+  const caught = () => f.stage === 'down' || (f.stage === 'spent' && f.k < 0.8 && /^(snip|snap|cut|stoop)$/.test(f.id));
 
   const core = f.part({
     name: 'body',
@@ -179,6 +196,7 @@ async function make(f: Fight): Promise<Body> {
     lock: true,
     wall: true,
     pogo: true,
+    soft: () => (f.open ? (caught() ? 0.8 : 1) : 0.34),
     struck(hit) {
       // A pin through the wing, and there is no more flying for a while.
       if (hit.kind !== 'pin' || !f.on || high < 1.5 || felled > 0) return;
@@ -198,7 +216,7 @@ async function make(f: Fight): Promise<Body> {
     if (high < 1 && f.on && f.stage !== 'down') o.y = Math.max(o.y, f.floor + 5.3);
     return o;
   };
-  f.part({ name: 'head', on: skull, radius: 0.55, height: 1, live: () => high < 3, soft: () => (f.open ? 1 : 0.5) });
+  f.part({ name: 'head', on: skull, radius: 0.55, height: 1, pogo: true, live: () => high < 3, soft: (hit) => (caught() ? (hit.kind === 'plunge' ? 2.4 : 1.4) : f.open ? 1 : 0.5) });
 
   /** Is the red thread in the way of that? From where she stands, so far out. */
   const snags = (at: V3, way: number, long: number, wide: number) => {
@@ -217,6 +235,25 @@ async function make(f: Fight): Promise<Body> {
 
   return {
     core,
+    pale: 1.1,
+    struck(part, hit, soft) {
+      const face = part === 'head';
+      w.copy(hit.dir).setY(hit.dir.y + 0.6).normalize();
+      if (soft <= 0.5) {
+        she.jerk(-0.12, 0);
+        return game.fx.burst('feather', hit.at, { dir: w, count: 1, color: 0x3a3048, speed: 2, size: 0.7 });
+      }
+      // Black off the umbrella, violet off the bow; and she feels it to the end of her neck.
+      game.fx.burst('feather', hit.at, { dir: w, count: Math.round(3 + 3 * soft), color: face ? 0x8a4fc0 : 0x3a3048, speed: 2.6 + soft });
+      she.jerk(face ? 0.35 : -0.4, face ? 0.3 : 0.45);
+      if (hit.kind !== 'plunge' || soft < 2) return;
+      // On to the back of her head while the points are in the board: they go in further.
+      game.hitstop(0.12);
+      game.fx.burst('dust', v.copy(hit.at).setY(f.floor + 0.1), { count: 12, speed: 4 });
+      game.fx.burst('spark', v, { count: 6, speed: 5 });
+      game.sound.play('clink', hit.at, { pitch: 0.55, gain: 0.7 });
+      f.shake(0.35, hit.at);
+    },
     lets: () => !!(game.save.kit?.pages.includes('gap') || game.save.flags['page:gap']),
     offer: {
       label: 'Show her the round book',
@@ -227,32 +264,44 @@ async function make(f: Fight): Promise<Body> {
     roam(dt) {
       const p = f.hero.pos;
       if (flying() && felled <= 0) {
-        // Round and round, over the threads.
+        // Round and round, inside the threads, no further off than one can look up to.
         const a = Math.atan2(f.at.x - mid.at.x, f.at.z - mid.at.z) + (round * 7 * dt) / 10;
-        v.set(mid.at.x + Math.sin(a) * 10, 0, mid.at.z + Math.cos(a) * 10);
+        v.set(mid.at.x + Math.sin(a) * 7.5, 0, mid.at.z + Math.cos(a) * 7.5);
         w.copy(v).sub(f.at).setY(0);
         const step = Math.min(w.length(), 9 * dt);
         if (step > 1e-4) f.at.addScaledVector(w.normalize(), step);
         f.yaw += turnTo(f.yaw, a + (round * Math.PI) / 2) * damp(5, dt);
-        return high > 4.5;
+        return high > 4.2 && p.y > f.floor - 1.6;
       }
       const d = f.apart,
         to = Math.atan2(p.x - f.at.x, p.z - f.at.z),
-        go = d > 3 ? (f.phase === 2 ? 4.6 : 3.6) : d < 1.9 ? -2 : 0;
+        // Somebody down in the gallery sees nothing of her over the edge if she comes nearer than this.
+        far = p.y > f.floor - 1.6 ? 3 : 9,
+        go = d > far ? (f.phase === 2 ? 4.6 : 3.6) : d < far - 1.1 ? -2 : 0;
       f.yaw += clamp(turnTo(f.yaw, to), -4 * dt, 4 * dt);
       f.at.x += Math.sin(to) * go * dt;
       f.at.z += Math.cos(to) * go * dt;
       f.within(f.at, ROUND);
+      // Down in the gallery, out of her reach: she bends down and looks for them there, and says so.
+      if (p.y > f.floor - 1.6) return true;
+      if ((call -= dt) > 0) return false;
+      call = 5;
+      she.jerk(0.5, 0.5);
+      game.sound.play('snips.alert', pos, { pitch: 0.62 });
+      return false;
     },
     next(could) {
       // Something that hangs, with somebody on it.
       const p = f.hero.pos;
       if (f.phase === 1 && could.includes('drop') && shelves.some((q) => q.cut < 0 && p.y > q.at.y - 0.4 && Math.hypot(p.x - q.at.x, p.z - q.at.z) < 2.4)) return 'drop';
+      // And never up there for longer than two others: down on the boards is where she is fought, whatever one has come with.
+      if (f.phase === 1 && aloft >= 2 && could.includes('stoop')) return 'stoop';
       return null;
     },
     warns(id) {
       wasHigh = high;
       from.copy(pos);
+      aloft = id === 'stoop' ? 0 : aloft + 1;
       if (id === 'pass') round = -round;
     },
     lands(id) {
@@ -283,6 +332,7 @@ async function make(f: Fight): Promise<Body> {
     },
     update(dt) {
       time += dt;
+      if (f.on) fights = true;
       const { stage, id, k, t, dur } = f,
         warn = stage === 'warn',
         blow = stage === 'blow',
@@ -294,7 +344,7 @@ async function make(f: Fight): Promise<Body> {
       let act = 'idle',
         at = k,
         quick = 10,
-        up = flying() && felled <= 0 && stage !== 'down' && !lost ? 6.6 : 0,
+        up = flying() && felled <= 0 && stage !== 'down' && !lost ? 5.6 : 0,
         climb = 2.6,
         out = 0,
         yaw = f.yaw;
@@ -303,15 +353,26 @@ async function make(f: Fight): Promise<Body> {
       const sure = id && f.move ? (f.move.sure ?? 0.25) : 0;
 
       if (stage === 'asleep') {
-        f.at.set(perch.x, f.at.y, perch.z);
-        high = perch.y - f.floor;
-        act = 'sleep';
-        f.yaw = Math.atan2(mid.at.x - perch.x, mid.at.z - perch.z);
+        if (home < 1) {
+          // Nobody there any more. Back up to her rail, and one can see her go.
+          home = Math.min(1, home + dt / 2.6);
+          const q = ease(home);
+          f.at.set(mix(from.x, perch.x, q), f.at.y, mix(from.z, perch.z, q));
+          high = mix(from.y - f.floor, perch.y - f.floor, q) + Math.sin(home * Math.PI) * 1.5;
+          act = 'fly';
+          f.yaw += turnTo(f.yaw, Math.atan2(perch.x - from.x, perch.z - from.z)) * damp(5, dt);
+        } else {
+          f.at.set(perch.x, f.at.y, perch.z);
+          high = perch.y - f.floor;
+          act = 'sleep';
+          f.yaw += turnTo(f.yaw, Math.atan2(mid.at.x - perch.x, mid.at.z - perch.z)) * (time < 1 ? 1 : damp(4, dt));
+        }
+        roost.copy(f.at).y = f.floor + high;
       } else if (stage === 'wakes') {
         const j = clamp((k - 0.25) / 0.7);
         act = k < 0.25 ? 'alert' : j < 1 ? 'fly' : 'cry';
-        f.at.lerpVectors(perch, mid.at, ease(j)).y = f.floor;
-        high = mix(perch.y - f.floor, 0, j * j) + Math.sin(j * Math.PI) * 1.5;
+        f.at.lerpVectors(roost, mid.at, ease(j)).y = f.floor;
+        high = mix(roost.y - f.floor, 0, j * j) + Math.sin(j * Math.PI) * 1.5;
       } else if (stage === 'waits') {
         act = 'bow';
         want.neck = 0.35;
@@ -359,11 +420,12 @@ async function make(f: Fight): Promise<Body> {
           want.neck = -0.25;
           out = -0.5 * p;
         } else if (blow) {
-          act = 'peck';
-          [want.neck, want.nod, want.open, out, quick] = [0.75, 0.1, 0, 1.7, 30];
+          act = 'stuck';
+          [want.neck, want.nod, want.open, out, quick] = [0.7, -0.8, 0, 1.7, 30];
         } else if (stuck) {
           // Through the board, and it won't come out.
-          [want.neck, want.nod, out] = k < 0.75 ? [1.15 + 0.06 * Math.sin(time * 21), 0.35, 1.5] : [0, 0, 0];
+          if (k < 0.8) act = 'stuck';
+          [want.neck, want.nod, out] = k < 0.8 ? [0.7, -0.8, 1.5] : [0, 0, 0];
         }
       } else if (id === 'shear' && (busy || stuck)) {
         const a = warn ? 78 * p : blow ? mix(78, -78, k) : mix(-78, 0, ease(k));
@@ -383,21 +445,23 @@ async function make(f: Fight): Promise<Body> {
         } else if (blow) {
           [want.neck, want.open, quick] = [0.7, 0, 30];
           out = 8 * ease(k);
-        } else [want.neck, want.nod] = k < 0.8 ? [1.2, 0.35] : [0, 0];
+        } else if (k < 0.8) [act, want.neck, want.nod] = ['stuck', 0.7, -0.8];
       }
       if (stuck && id === 'stoop' && cut < 0) {
         up = 0;
-        [want.neck, want.nod] = k < 0.8 ? [1.25 + 0.07 * Math.sin(time * 19), 0.3] : [0, 0];
-        act = k < 0.8 ? 'stagger' : 'alert';
+        [want.neck, want.nod] = k < 0.8 ? [0.8, -1] : [0, 0];
+        act = k < 0.8 ? 'stuck' : 'alert';
         at = 0.6;
       }
       if (stage === 'down') {
-        act = 'stagger';
+        act = high < 0.6 ? 'stuck' : 'stagger';
         at = 0.4 + 0.4 * k;
         // Her head comes down with the rest of her: that is where to strike, so it has to be in the picture.
-        [want.neck, want.nod] = [2, -0.35];
+        [want.neck, want.nod] = act === 'stuck' ? [0.55, 0.3] : [2, -0.35];
         climb = 6;
       }
+      // Somebody has gone down into the gallery: she bends down and looks.
+      if (stage === 'roam' && high < 0.6 && f.hero.pos.y < f.floor - 1.6) [act, want.neck, want.nod] = ['bow', 0.5, 0.1];
       if (stage === 'turns') {
         act = 'cry';
         climb = 2;
@@ -490,12 +554,19 @@ async function make(f: Fight): Promise<Body> {
       else wave.hide();
     },
     reset() {
-      f.at.set(perch.x, f.floor, perch.z);
-      high = perch.y - f.floor;
+      // Let go of because nobody came back up to her: she isn't gone, she goes.
+      home = fights && f.hero.hp > 0 && ring.box.containsPoint(f.hero.pos) ? 0 : 1;
+      fights = false;
+      aloft = 0;
+      if (home) {
+        f.at.set(perch.x, f.floor, perch.z);
+        high = perch.y - f.floor;
+        she.fresh();
+        roost.copy(perch);
+      } else roost.copy(from.copy(pos));
       cut = -1;
       lunge = felled = heat = 0;
       for (const q of shelves) q.cut = -1;
-      she.fresh();
     },
     dispose() {
       she.dispose();
@@ -521,6 +592,9 @@ const plan: BossPlan = {
   owns: ['ladder'],
   // On the boards with her, not in the gallery round them.
   level: 1.6,
+  // Her shelves hang two metres over them, and are hers.
+  over: 4.6,
+  patience: 20,
   eager: ['snip', 'shear', 'buffet', 'snap'],
   wakes: 2.8,
   turns: 1.8,
@@ -530,8 +604,11 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'She wants the end of that scarf, and she wants it cut straight.',
-      hp: 150,
+      hp: 170,
       rest: 0.8,
+      poise: 80,
+      daze: 2.4,
+      wears: true,
       moves: {
         snip: { does: 'Draws her neck back with the blades open, and shuts them where you were. They go into the board.', tell: 0.85, sure: 0.28, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4 },
         shear: { does: 'Lays her neck out to one side and brings it round at the height of a hat.', tell: 0.95, active: 0.34, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 78, to: -78, thick: 0.6, low: 0.95, high: 2.3 }], answers: ['duck', 'away'], far: 4.4 },
@@ -540,7 +617,7 @@ const plan: BossPlan = {
     },
     {
       says: "She can't do it from down here. She goes up where things hang, and cuts them.",
-      hp: 150,
+      hp: 170,
       rest: 1.1,
       moves: {
         stoop: { does: 'Her shadow gets there, and stays with you, and then she comes down it. The blades go in to the pivot.', tell: 1.35, sure: 0.36, active: 0.16, recover: 2.5, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 2.4 }], answers: ['away'], weight: 1.5 },
@@ -551,8 +628,11 @@ const plan: BossPlan = {
     },
     {
       says: 'Her edge has gone and she knows it. She puts another on, there, on the floor, and means to do it once and properly.',
-      hp: 220,
+      hp: 250,
       rest: 0.7,
+      poise: 95,
+      daze: 2.6,
+      wears: true,
       moves: {
         cut: { does: 'Whets both blades on the boards until they are red, and goes straight through whatever is in front of her.', tell: 1.5, sure: 0.35, active: 0.28, recover: 2.2, harm: 2, danger: [{ kind: 'lane', long: 9.6, wide: 1.7, high: 2.6 }], answers: ['away'], near: 2.7, far: 9.6, weight: 1.3 },
         snip: { does: 'One.', tell: 0.75, sure: 0.26, active: 0.14, recover: 0.5, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4, then: 'snap' },
