@@ -8,9 +8,9 @@ import { marks, own } from './moving';
 export const DOWN = new T.Vector3(0.62, -0.42, -0.66).normalize();
 let quad: T.BufferGeometry | null = null;
 
-export function barsMaterial(dim: T.IUniform<number>) {
+export function barsMaterial(dim: T.IUniform<number>, down = DOWN, tint = 0xffcf82) {
   return new T.ShaderMaterial({
-    uniforms: { ...air, down: { value: DOWN }, tint: { value: new T.Color(0xffcf82) }, dim },
+    uniforms: { ...air, down: { value: down }, tint: { value: new T.Color(tint) }, dim },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
@@ -56,6 +56,13 @@ export function sunlight(r: Room, level = 0.2) {
         from = q.at.clone().setY(q.at.y + high * 0.62);
       return [{ from, long: Math.min(60, ((from.y - r.box.min.y + 1) / -DOWN.y) * 1.02), across, level: level * (0.75 + 0.5 * r.rand()) }];
     });
+  return bars(r, list);
+}
+
+/** What comes in at a hole in the roof instead: almost straight down from the mark, `across` wide and `long`. */
+export const skylight = (r: Room, from: T.Vector3, across: number, long: number, level = 0.2) => bars(r, [{ from, long, across, level }], new T.Vector3(0.1, -1, -0.08).normalize(), 0xe8dcc0);
+
+function bars(r: Room, list: { from: T.Vector3; long: number; across: number; level: number }[], down = DOWN, tint?: number) {
   if (!list.length) return null;
   quad ??= (() => {
     const g = new T.BufferGeometry();
@@ -72,7 +79,7 @@ export function sunlight(r: Room, level = 0.2) {
   const dim = { value: 1 },
     mesh = new T.Mesh(
       g,
-      barsMaterial(dim),
+      barsMaterial(dim, down, tint),
     );
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;

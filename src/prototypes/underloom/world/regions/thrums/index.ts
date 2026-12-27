@@ -264,7 +264,7 @@ const lives: Lives = {
     await r.life({ dens: { nib: dens, shuttlejaw: [r.mark('jaw').at] }, lint: dens, haunts: dens });
   },
   async fringe(r) {
-    shuttleStop(r, [-16.6, -0.02, -2.3], [-18.4, 0, -0.9], Math.PI / 2);
+    shuttleStop(r, [-16.54, 0.26, 0.93], [-18.4, 0.11, -0.2], Math.PI / 2, [-18.5, 0.38, 3.78, -Math.PI / 2]);
     lay(r, { 'th-lint-2': 'lint' });
     await farthing(r);
     await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });

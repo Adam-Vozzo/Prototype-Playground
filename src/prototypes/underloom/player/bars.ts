@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { Entity, V3 } from '../game/types';
 import type { Bar, Rung } from '../game/solids';
 import type { Moves } from './moves';
-import { ahead, clamp, damp, flat, headingOf, LOW, REACH, STAND, turnTo, UP, type Me } from './me';
+import { ahead, clamp, damp, DOWN, flat, headingOf, LOW, REACH, STAND, turnTo, UP, type Me } from './me';
 
 /** Pins, rails, poles and cables: standing on them, hanging, swinging round and climbing. */
 export interface Bars {
@@ -136,7 +136,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       const far = Math.hypot(at.x - p.pos.x, at.z - p.pos.z),
         top = at.y + THICK;
       // Feet: the sole crossed it this step, or is a hand's breadth under it.
-      if (!crouching && far < 0.42 && was.y >= top - 0.12 && p.pos.y <= top + 0.1 && p.pos.y > top - 0.55) {
+      if (!crouching && far < 0.42 && was.y >= top - 0.12 && p.pos.y <= top + 0.1 && p.pos.y > top - 0.55 && !inside(q.copy(at).setY(top))) {
         const impact = -p.vel.y;
         pace = p.vel.x * dir.x + p.vel.z * dir.z;
         hold(b, k, 'stand');
@@ -185,6 +185,11 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     g.sound.play('grab', at.copy(b.a).addScaledVector(dir, k));
     return true;
   }
+  /** Pulled to the foot of a pole that goes on down into the floor, one takes hold as high up as the legs need. `at` and `side` are set. */
+  function footing(k: number, L: number): number {
+    const floor = g.solids.ray(q.copy(at).addScaledVector(side, p.radius + 0.06), DOWN, 0.8);
+    return floor && floor.normal.y > 0.6 ? clamp(k + (0.81 - floor.distance) / dir.y, 0, L) : k;
+  }
   function grab(b: Bar, where: V3) {
     const L = lengthOf(b);
     dir.copy(b.b).sub(b.a).divideScalar(L || 1);
@@ -192,12 +197,12 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     if (steep(b) && b.rung) {
       at.copy(b.a).addScaledVector(dir, k);
       facing(b.rung, at.x - p.pos.x, at.z - p.pos.z, false);
-      hold(b, k, 'climb');
+      hold(b, footing(k, L), 'climb');
     } else if (steep(b)) {
       side.copy(p.pos).sub(at.copy(b.a).addScaledVector(dir, k)).setY(0);
       if (side.lengthSq() < 1e-4) ahead(p.yaw + Math.PI, side);
       side.normalize();
-      hold(b, k, 'climb');
+      hold(b, footing(k, L), 'climb');
     } else if (p.pos.y > b.a.y + (b.b.y - b.a.y) * (k / (L || 1)) - 0.35) {
       pace = 0;
       hold(b, k, 'stand');

@@ -206,7 +206,7 @@ const rooms: Lives = {
     await life(r);
   },
   async moonroom(r) {
-    shuttleStop(r, [-13.4, 0, -7], [-15.4, 0, -8.6], Math.PI / 2);
+    shuttleStop(r, [-7.48, 0, -3.06], [-9.37, 0, -4.73], 1.18, [-9.64, 1.24, -1.32, -2.08]);
     bed(r);
     lay(r);
     // The day comes in by it. Nobody goes out: it is a long way down, and there is nothing to land on.

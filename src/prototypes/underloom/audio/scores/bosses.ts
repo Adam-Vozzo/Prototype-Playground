@@ -242,7 +242,7 @@ const pike = fight({
   ],
 });
 
-/** The Treadler: a foot, every four seconds. Between them a song people used to work to, and with each part another voice of it can be heard. */
+/** The Treadler: her tail, every four seconds. Between them a song people used to work to, and with each part another voice of it can be heard. */
 const treadler = fight({
   do: 38,
   gain: 1.45,

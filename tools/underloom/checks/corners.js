@@ -35,8 +35,7 @@ const n = () => now(g);
 const SAY = {
   murrey: ['note on your door', 'about the note', 'Forty-two', 'Blue to the elbow', "Nobody's cross"],
   provost: ['a letter in one of your bells', 'About that letter', 'about the note', 'soon enough for Elsie'],
-  // Her words may change: whatever is offered first, once the street has been named.
-  treadler: ['I found your street', 'About the Low Road', 'flower show', 'They held it', 'Sixty-four', 'flowers is alive'],
+  treadler: ['I found your street', 'About your street', 'All sixty-four', 'still growing'],
   reader: ['not in the index', 'turned corners', 'corners were turned down', 'in the drawer', 'He went home', 'if you did it'],
   pim: ["Why don't you climb down", 'About getting down', 'frightened of the way down', 'I look at my feet', 'Would you?'],
 };

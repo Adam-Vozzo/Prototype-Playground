@@ -15,7 +15,7 @@ import type { P3, ShapeKit } from './types';
 
 /** The gorge between cliff, banks and the Roll, from the rock of the river's bed up. The mill's walls were at these, where there are any left: the north one still stands. */
 export const gorge = { min: [-260, -252, -204] as P3, max: [310, 212, 212] as P3 };
-/** The lake, before the Treadler lifts her foot, and after. */
+/** The lake, before the Treadler lifts her tail, and after. */
 export const WATER = -137,
   LOW = -148;
 /** What is painted on the Posts: metres above the river's bed, to the nearest ten. Selvage's square is 236 up. */

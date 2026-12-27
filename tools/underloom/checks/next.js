@@ -55,11 +55,11 @@ async function talk(k) {
 const road = [
   ['with Wray’s pin', 'tacking', ['wood', 'grub']],
   ['with the Ladder', 'ladder', ['scissors']],
-  ['after the Provost', '#dowager catch #caught bell #tuned #provost', ['vinegar']],
+  ['after the Provost', '#dowager catch #caught bell #tuned #provost toll', ['cliff']],
+  ['after the Reader', '#reader unpick', ['vinegar']],
   ['after the Dyer', '#pumps wick #dyer', ['black']],
   ['with the lead', 'plumb', ['pedals']],
-  ['after the Treadler', '#left #right #treadler', ['cliff']],
-  ['after the Reader', '#reader', ['sheet']],
+  ['after the Treadler', '#left #right #treadler', ['sheet']],
 ];
 // A room looked at by itself is given everything; this begins with what one has on first coming into town.
 save.stitches.splice(0, Infinity, 'running');

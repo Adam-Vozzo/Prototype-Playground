@@ -85,7 +85,7 @@ const oakum: More = {
       id: 'hand',
       when: (m) => m.n.hands === 1 && home(m),
       say: (m) => [
-        O(m.n.is('#dyer') ? "You've seen Murrey. How does he look?" : m.n.is('#provost') ? "You've been up to the Provost. How's its arm?" : m.n.is('#treadler') ? "You've been down to Nan. Are her feet warm?" : "You've met the Reader. Did it eat?", 'think'),
+        O(m.n.is('#dyer') ? "You've seen Murrey. How does he look?" : m.n.is('#provost') ? "You've been up to the Provost. How's its arm?" : m.n.is('#treadler') ? "You've been down to the Treadler. Was she warm enough?" : "You've met the Reader. Did it eat?", 'think'),
         O('There were four of them used to come in here of a Friday. They stopped, and nobody said why. I kept on laying for them.', 'sad'),
       ],
     },

@@ -21,7 +21,7 @@ export function missing(n: Now): string[] {
     sixth: n.met('wray') ? 'Wray has gone back up for the sixth.' : 'There is a woman with paddles, in all that white, who has never been told.',
     murrey: 'Master Murrey is looking at his feet.',
     provost: 'The Provost is listening for something else.',
-    treadler: "Nan won't look round.",
+    treadler: "The Treadler won't look round.",
     reader: 'The Reader thinks it did it.',
   };
   return absent(n).map((c) => set(said[c]));

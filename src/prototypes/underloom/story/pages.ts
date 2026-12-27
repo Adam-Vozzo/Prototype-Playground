@@ -425,7 +425,7 @@ One lamp over. It's a small one, never given out. I trim it Fridays. If you are 
     title: 'Order of Sitting',
     by: 'The Treaders',
     text: `1. We sit.
-2. Nan will say don't. We sit.
+2. The Treadler will say don't. We sit.
 3. No singing. It makes her breathe in, and she has only got the one.
 4. When it is up to the cushions, the little ones go, by the wheel.
 5. When it is up to the hymn books, everyone goes. No arguing. She asked for that specially.
@@ -440,7 +440,7 @@ The door to her is held by both pedals. When both are up it will open by itself,
     by: 'The judges',
     text: `One class: the Everlasting, in pots or beds.
 
-First, Nan, for the twenty-ninth year. Second, everybody. The judges wish it known that hers is bigger because she keeps the road warm with her feet.
+First, the Treadler, for the twenty-ninth year. Second, everybody. The judges have stopped looking surprised.
 
 For growers: dry soil, a south wall, and leave it be. It will stand anything but wet.
 

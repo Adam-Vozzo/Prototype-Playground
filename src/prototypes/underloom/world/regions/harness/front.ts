@@ -140,6 +140,12 @@ const shapes: Shapes = {
     ascent(m, r, 8, -8, [Y, 11, 18.4, 24], laced, { rope: true });
     k.sally(m, 8, 27.95, -8, 5.4);
     r.mark('rope', 8, 23, -8);
+    // The day falls down the stair and in at the hatch: on the rope, the timbers round it and the last ties.
+    m.lamp(8, 23.1, -8, k.hue.day, 8, 2.6);
+    m.lamp(8, 17.6, -8, k.hue.day, 9, 1.5);
+    m.lamp(8, 11.4, -8, k.hue.day, 9, 0.8);
+    r.halo(8, 23.6, -8, k.hue.day, 7, 0.34, 0);
+    r.mark('hatch', 8, 25.4, -8);
     // A direct start at the hatch belongs on the timber below it.
     // At the sill height one stands on the floor of the room above.
     r.mark('spawn.ha-19', 9, 24.03, -11.2, -0.3);

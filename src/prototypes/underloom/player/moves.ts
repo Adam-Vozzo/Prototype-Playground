@@ -873,6 +873,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       o.y = p.pos.y + hi + 0.02;
       const top = s.ray(o, DOWN, hi - lo);
       if (!top || top.normal.y < 0.75) continue;
+      // Looked for from inside something overhead, its underside is no edge.
+      if (top.behind && s.buried(o)) continue;
       const y = top.point.y;
       // The way to it is open above the edge...
       if (s.ray(q2.set(p.pos.x, y + 0.12, p.pos.z), dir, p.radius + out)) continue;
@@ -904,6 +906,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     else return false;
     const f = findLip(way, 0.3, HANG + 0.12);
     if (!f || (f.lip.y - p.pos.y < 0.75 && !pushing)) return false;
+    // One would hang inside something: an edge that sticks out of a heap, or a shelf let into a post.
+    if (f.lip.y - p.pos.y >= 0.95 && !walled() && g.solids.buried(q.copy(f.lip).addScaledVector(f.n, p.radius + 0.02).addScaledVector(UP, STAND / 2 - HANG))) return false;
     take(f);
     return true;
   }

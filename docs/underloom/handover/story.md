@@ -32,7 +32,7 @@ Not in, or not right:
 ## What I was in the middle of
 1. Film the opening again, for the captions over the bells: do they fight with the title?
 2. Second read of everything with `text.mjs`, only to cut.
-3. Film `murrey.after`, `provost.after`, `treadler.after`, `reader.after` in their finished arenas: the forgiving is the heart of the game and I have only read it.
+3. Film `murrey.after`, `provost.after`, `reader.after` in their finished arenas: the forgiving is the heart of the game and I have only read it. (The Treadler's is filmed, 27 December: at her ear, letting go, and the forgiving in the pool. Her hand stays on her mouth until the words take it away: `told` in `bosses/treadler.ts`.)
 4. Give rooms the `stillness` ideas, one each, with whoever builds the room.
 5. An idea not decided: the dyer's No. 611, "the Colour of What Is Outside", might turn out to be called Morning, and be the sky of the tie-off. Nobody should say so aloud.
 
@@ -52,7 +52,7 @@ A plain fact, then an odd one. Funny because it is exact. People mention the plo
 - **Everybody wants something, and it isn't the hero's errand.** Pim: "I'm not stuck, if that's what you're thinking. I'm having a look at it."
 - **Never send the player anywhere.** Name what can be seen, heard or smelled of a place, never the way.
 - **Say only what this save knows.** The four Hands fall in any order; put a `when` on it, or a rule in `truth.ts`.
-- **Each voice has one habit.** Oakum feeds. Quillon knows the date. The Three are "ourself". Hob is brief and kind. Wray shouts. Madder says sorry and names colours. Snell is courteous, tired and never lies. The Provost is plural; Nan has one breath a sentence; the Reader answers before you ask; Murrey talks in recipes.
+- **Each voice has one habit.** Oakum feeds. Quillon knows the date. The Three are "ourself". Hob is brief and kind. Wray shouts. Madder says sorry and names colours. Snell is courteous, tired and never lies. The Provost is plural; the Treadler has one breath a sentence, and is wrong about herself (she thinks she held her breath, and that her legs have gone to sleep); the Reader answers before you ask; Murrey talks in recipes.
 - **Tatters, Dam Tinea and the Old Kite have no words.** A caption says what they do.
 
 ## Learnt the hard way

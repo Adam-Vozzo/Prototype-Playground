@@ -26,7 +26,7 @@ export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
   if (n.met('wray')) add('Five Fleeces, and a sixth', 'Teasel Wray', n.flag('sixth.home') ? 'all present' : 'five present');
   if (n.met('pim')) add('Heights', 'Pim Latchet', !n.flag('pim.down') && 'who is still up there');
   if (n.met('madder')) add('Brown', 'Madder');
-  add('The Hands', 'Master Murrey, colours', 'the Provost, strings', 'Nan, pedals', 'the Reader, cards');
+  add('The Hands', 'Master Murrey, colours', 'the Provost, strings', 'the Treadler, pedals', 'the Reader, cards');
   if (n.met('snell')) add('Finishing', 'Mr Snell', n.flag('snell.tea') > 2 && 'also tea');
   add('Animals', 'none was asked', n.killed('nib') === 0 ? 'no Nib was eaten' : some(n.killed('nib'), 'one Nib was eaten, and is missed', '# Nibs were eaten, and somebody counted'));
   add(

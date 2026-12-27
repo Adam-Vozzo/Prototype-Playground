@@ -145,7 +145,7 @@ function bubbling(r: Room) {
     }
   });
 }
-/** One thud a minute, by the same clock in every room: she has her foot on it, and so has the loom. */
+/** One thud a minute, by the same clock in every room: she has her tail on it, and so has the loom. */
 export function thud(r: Room, level: number | (() => number) = 1) {
   const { game: g } = r;
   let last = Math.floor(g.time / 60);
@@ -200,7 +200,7 @@ export function pool(r: Room, y: number, boxes: Box[], sheets: [number, number, 
   p.set(y);
   return p;
 }
-/** When she lifts her foot while somebody is in here to see it, the water goes down as it will have gone down in every other room. */
+/** When she lifts her tail while somebody is in here to see it, the water goes down as it will have gone down in every other room. */
 export function ebb(r: Room, secs = 26) {
   const levels = LEVEL[r.id.split('.')[1]];
   if (!levels || levels[0] === levels[1] || r.flag('#treadler')) return;
@@ -225,7 +225,7 @@ export function ebb(r: Room, secs = 26) {
   });
 }
 
-/** The Foot drains, the Chapel does not. Both shutters follow the water, including an already dry load. */
+/** The Last Pedal (`foot`) drains, the Chapel does not. Both shutters follow the water, including an already dry load. */
 export function sluices(r: Room) {
   const { game: g, m } = r,
     [x, landing] = r.doors['tr-13'].at,

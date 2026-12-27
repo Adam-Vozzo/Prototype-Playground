@@ -43,7 +43,7 @@ const by: Record<string, string[]> = {
   tinea: ['She turned over'],
   murrey: ['That’s red. It doesn’t come out', 'You are a very bad brown'],
   provost: ['It heard you coming, and then it heard you stop', 'You were the loudest thing in the room, right up to the end'],
-  treadler: ['She lifted one foot, and then she put it down', 'She did look sorry'],
+  treadler: ['She lifted her tail, and then she put it down', 'She did look sorry'],
   reader: ['It had read as far as that', 'You go left, it said. You went left'],
   snell: ['‘I beg your pardon,’ he said, and he meant it', 'He has folded your scarf, and put it where you’d see it'],
 };
