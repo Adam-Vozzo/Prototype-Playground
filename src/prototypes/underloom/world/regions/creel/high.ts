@@ -129,14 +129,18 @@ const shapes: Shapes = {
     doorways(m, r);
     r.floor(ground);
     // Low sun through a wood: the whole west side is off, from the height of a door up.
-    for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
-    gapped(m, r, 'w', { ...walling, cell: 4 }, -20, 20, 5, 33);
-    cracks(m, r, 's', -18, 18, 4, 32, 9);
+    for (const s of ['n', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    gapped(m, r, 'w', { ...walling, cell: 4 }, -20, 20, 5, 33, { sun: [-20, 6] });
+    // And round the corner by the loft: from up there one looks straight down at the town, from its bow to its stern.
+    gapped(m, r, 's', { ...walling, cell: 4 }, -20, -4.6, 5, 33, { posts: false, sun: false });
+    cracks(m, r, 's', -2, 18, 4, 32, 6);
     r.outlook();
     r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
     // None where a spindle that carries the web stands: one has to get round those.
-    uprights(m, r, { skip: (x, z) => SPINDLES.slice(0, 8).some(([a, b]) => Math.hypot(a - x, b - z) < 2.2) });
+    uprights(m, r, { skip: (x, z) => (x === -12 && z === 14) || SPINDLES.slice(0, 8).some(([a, b]) => Math.hypot(a - x, b - z) < 2.2) });
+    // The one in the corner goes up to the loft and no further: it would stand in the middle of the view.
+    uprights(m, r, { skip: (x, z) => x !== -12 || z !== 14, to: 16.4 });
     // The spinning frame: wall to wall, fourteen metres high, and no shelf on it to climb by.
     press(m, 0, 0, -5, 38.4, 14, 4, { open: 'ew' });
     // The working spindles stand on the floor. Keep the faces of the frame clear behind them.
