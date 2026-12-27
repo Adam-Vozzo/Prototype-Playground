@@ -5,7 +5,7 @@ import {
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { beam, drape } from '../../kits/line';
-import { bearing, cart, fallen, fringe, hooves, lodged, rubbed, skep, skin, sprouts, swept, tatters, tram } from './dress';
+import { bearing, cart, clod, fallen, fringe, hooves, lodged, rubbed, skep, skin, sprouts, swept, tatters, tram } from './dress';
 import { redWool } from './wheel';
 
 /* ---------- Teasel Thicket ---------- */
@@ -583,7 +583,7 @@ const walk: Shape = (m, r) => {
 const bin: Coat = { ...old, tint: 0xb09c8c, foot: 0.3 };
 /** Where the thing under the lint has just been: in past the first bin, between all the others, and down by the last one, where the tools are. */
 const WAKE: P[] = [[-9, 0, 13.6], [-12.2, 0, 13.5], [-15.2, 0, 11.9], [-15.9, 0, 9.3], [-13.4, 0, 6.9], [-9.4, 0, 5.6], [-5.4, 0, 4.6], [-1.4, 0, 3.4], [0.6, 0, 0.2], [0, 0, -4.6], [-1.6, 0, -8.8], [-5.6, 0, -11.4], [-9.4, 0, -13.2], [-10.8, 0, -16.6]];
-/** It lifts the lint in one long back, higher the nearer to it, and leaves the crust in plates along both sides. */
+/** It lifts the lint in one long back, higher the nearer to it, and leaves what it broke off lying in clods along both sides. */
 function wake(m: Mason, top: Ground) {
   const n = 74,
     pts = c.spline(WAKE, n) as P[],
@@ -614,15 +614,25 @@ function wake(m: Mason, top: Ground) {
       const [e, f] = [across[j - 1], across[j]];
       m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, { nor: [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)], tint: [f, e, e, f].map((q) => (Math.abs(q) > 1.5 ? 0x9298c8 : Math.abs(q) > 0.9 ? 0xc8c8ea : 0xffffff)) });
     }
-  // Plates of crust, stood on edge.
-  for (let i = 5; i < n - 1; i++)
+  // What rolled off its back: a few together, then none for a while, and each lies on whatever is under it, the lint or the foot of the back.
+  const on: Ground = (x, z) => {
+    let [near, far] = [0, 99];
+    pts.forEach((p, i) => {
+      const d = Math.hypot(x - p[0], z - p[2]);
+      if (d < far) (near = i), (far = d);
+    });
+    const t = far / wide(near) / 1.75;
+    return top(x, z) + high(near) * Math.max(0, 1 - t * t) ** 1.4;
+  };
+  for (let i = 6; i < n - 1; i++)
     for (const s of [-1, 1]) {
-      if (rnd() < 0.3) continue;
-      const w = 0.35 + rnd() * 0.5,
-        e = s * (0.75 + rnd() * 0.75),
-        p = at(i, e),
-        [sx, sz] = side(i);
-      c.tilted(m, p[0], p[1] + 0.02, p[2], Math.atan2(sx * s, sz * s) + (rnd() - 0.5) * 0.9, -0.5 - rnd() * 0.5, 0, () => m.box(0, -0.12, 0, w, 0.24 + rnd() * 0.42 * (0.4 + i / n), 0.08, { ...k.floor, tint: 0xdcd8ec, solid: false, cell: 99 }));
+      if (rnd() < 0.62) continue;
+      for (let g = 1 + Math.floor(rnd() * 3.4); g > 0; g--) {
+        const e = s * (1.05 + rnd() * 1.1),
+          p = at(i, e),
+          w = (0.12 + 0.34 * rnd() ** 1.6) * (0.75 + (0.4 * i) / n);
+        clod(m, p[0] + (rnd() - 0.5) * 0.7, p[2] + (rnd() - 0.5) * 0.7, w, w * (0.42 + 0.2 * rnd()), on, rnd);
+      }
     }
   // And the hole it went down by.
   const [hx, , hz] = pts[n],
