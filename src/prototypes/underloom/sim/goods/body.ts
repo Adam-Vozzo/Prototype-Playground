@@ -61,6 +61,8 @@ export class Body {
     this.size = Math.min(...spec.half) * 0.94;
     this.q.setFromAxisAngle(up, e.yaw);
   }
+  /** The height it was set down at. */
+  private first?: number;
   /** Height of the centre above the point it touches the floor with. */
   lift(): number {
     const [x, y, z] = this.spec.half;
@@ -88,6 +90,7 @@ export class Body {
     const e = this.e,
       s = this.spec,
       node = e.node;
+    this.first ??= e.pos.y;
     if (e.carriedBy) {
       this.held = e.carriedBy;
       this.wake();
@@ -183,7 +186,8 @@ export class Body {
         this.settle(1);
       }
     } else this.still = 0;
-    if (game.area && e.pos.y < game.area.floor - 6) e.gone = true;
+    // The hero's room may lie well above the one this was set down in, which is made while they are still next door.
+    if (game.area && e.pos.y < Math.min(game.area.floor - 6, this.first - 30)) e.gone = true;
     this.show(node);
   }
 
