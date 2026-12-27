@@ -451,6 +451,15 @@
   transform: translate(0, -50%) rotate(-0.7deg);
   transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-4) var(--ease-out);
 }
+/* Out of the way of the Thread of Fate: the other side of the glass. */
+.ul-lens-box .ul-slip.is-over {
+  right: auto;
+  left: calc(var(--sl) + 16px);
+  transform: translate(-26px, -50%) rotate(-1.6deg);
+}
+.ul-lens-box .ul-slip.is-over.is-in {
+  transform: translate(0, -50%) rotate(0.7deg);
+}
 .ul-slip[data-tone='threat'] {
   --tone: #9a2e17;
 }
@@ -526,6 +535,16 @@
   .ul-lens-box .ul-slip.is-in {
     transform: rotate(0.4deg);
   }
+  .ul-lens-box .ul-slip.is-over {
+    right: 12px;
+    left: 12px;
+    top: auto;
+    bottom: calc(var(--sb) + 66 * var(--px));
+    transform: translateY(14px) rotate(0.6deg);
+  }
+  .ul-lens-box .ul-slip.is-over.is-in {
+    transform: rotate(-0.4deg);
+  }
   .ul-lens-box .ul-slip-text {
     font-size: calc(17px * var(--t));
     line-height: 1.34;
@@ -563,6 +582,14 @@
     transform: translateX(-20px);
   }
   .ul[data-device='touch'] .ul-lens-box .ul-slip.is-in {
+    transform: none;
+  }
+  .ul[data-device='touch'] .ul-lens-box .ul-slip.is-over {
+    left: auto;
+    right: var(--sr);
+    transform: translateX(20px);
+  }
+  .ul[data-device='touch'] .ul-lens-box .ul-slip.is-over.is-in {
     transform: none;
   }
   .ul-lens-box .ul-slip-title {
