@@ -16,7 +16,7 @@ const parts = {
   /** In under the arch, and a loose thread goes past. */
   arrive: ['running', [], async (d) => {
     if (!(await d.start(town, 'start'))) return;
-    await d.go([[-12, 0, 12.6]]);
+    await d.go([[-12, 0, 12.6], [-7, 0, 12]]);
     if (!(await d.until(() => has(d, '#arrived'), 20, 'the loose thread to go down its hole'))) return;
     const who = d.g.things.all.filter((e) => e.tags.has('person') || e.interact?.label === 'Talk').map((e) => e.kind);
     d.log.push(`in town: ${[...new Set(who)].join(', ')}`);
