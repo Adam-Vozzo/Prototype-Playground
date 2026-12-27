@@ -449,6 +449,10 @@ const shapes: Shapes = {
     for (const x of [-4, -0.7, 0.7, 4]) m.box(x, 0, F, 1.1, 4.4, 0.24, { ...timber, cell: 2 }, 'b');
     for (const x of [-2.3, 2.3]) m.box(x, 0, T + 0.1, 3.6, 1, 1, { ...timber, cell: 2 }, 'b', { ...k.felt, tint: k.hue.plum });
     for (let i = 0; i < 9; i++) m.box(0, 0.81, T - 0.9 + i * 0.55, 0.05, 2.19, 0.06, deco({ tex: 'iron', tint: 0x8c8068 }));
+    const walnut = deco({ ...timber, tint: 0x76432f });
+    for (const y of [0.78, 2.9]) m.box(0, y, -4.19, 0.35, 0.14, 5.94, walnut);
+    for (const z of [T + 0.12, F - 0.24]) m.box(0, 0, z, 0.42, 3.12, 0.34, walnut, 'b');
+    for (const s of [-1, 1]) m.box(s * 0.34, 0.73, T + 0.11, 0.38, 0.28, 0.84, walnut);
     r.mark('snell', 0.92, 0, -3.88, 0.84);
     r.mark('seat', -2.3, 1, T + 0.3, 0);
     spot(r, 'ha-page-box', -3.7, 0.1, 3.6);

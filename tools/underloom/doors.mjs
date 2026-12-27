@@ -29,7 +29,7 @@ for (const [i, id] of doors.entries()) {
   await d.until(() => w.idle, 24, 'neighbours');
   await d.wait(1.1);
   const q = w.here.doors[id], way = new T.Vector3(Math.sin(q.yaw), 0, Math.cos(q.yaw));
-  p.place(w.here.p(...q.at).addScaledVector(way, id === 'th-4' ? 3 : 3.6), q.yaw + Math.PI);
+  p.place(w.here.p(...q.at).addScaledVector(way, { 'th-3': 1.8, 'th-4': 3 }[id] ?? 3.6), q.yaw + Math.PI);
   g.rigging.reset(g);
   await d.until(() => p.grounded, 1, 'the sill');
   on = id; worst = 0;

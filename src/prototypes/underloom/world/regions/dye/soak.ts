@@ -253,7 +253,8 @@ function adopt(r: Room, e: Entity, dye: Dye | null, R: number) {
     u = e.skin!.uniforms;
   u.uTint.value.setHex(glow).multiplyScalar(dye === 'blue' ? 2 : 4);
   c.setHex(liquid);
-  u.uMark.value.set(c.r, c.g, c.b, 0.72);
+  // Not all of it: what the wet shows of the light over it is what makes it lie there, and not a cut-out.
+  u.uMark.value.set(c.r, c.g, c.b, dye === 'red' ? 0.72 : 0.5);
   if (dye === 'yellow') e.traits = {};
 }
 const CARDS: Record<Dye, [title: string, text: string, facts: string[]]> = {

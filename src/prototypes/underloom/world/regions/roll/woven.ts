@@ -491,7 +491,7 @@ export function fronts(r: Room, list: ({ at: V3; yaw: number; wide?: number; n?:
   );
 }
 /** Houses on anything: the four corners of a piece in the world, from the left of its step round; which of the six; which way it looks; and what part of the house it is. */
-export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; reverse?: boolean; of?: [u0: number, v0: number, u1: number, v1: number] }[]) {
+export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; reverse?: boolean; seam?: (readonly [number, number, number] | null)[]; of?: [u0: number, v0: number, u1: number, v1: number] }[]) {
   if (blind || !all.length) return;
   if (!inBook('wovenstreet')) recipe('wovenstreet', street);
   const pos: number[] = [],
@@ -508,6 +508,11 @@ export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; reverse
       pos.push(p.x, p.y, p.z);
       uv.push((f.n + (i % 3 ? u1 : u0)) / 6, ((f.reverse ? 0 : 1) + (i > 1 ? v1 : v0)) / 2);
       nor.push(f.up[0], f.up[1], f.up[2]);
+      const seam = f.seam?.[i];
+      if (seam) {
+        col.push(...seam);
+        return;
+      }
       q.copy(p).lerp(mid, 0.25);
       r.game.light.at(q.set(q.x + f.up[0] * 0.5, q.y + f.up[1] * 0.5, q.z + f.up[2] * 0.5), tone, key, dir);
       const k = Math.max(0.35, dir.x * f.up[0] + dir.y * f.up[1] + dir.z * f.up[2]);
