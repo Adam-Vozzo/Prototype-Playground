@@ -122,9 +122,8 @@ const parts = {
       names = ['the Fringe', 'the Counting House', 'the Mixing Floor', 'the Moon Room', 'the Mooring Head'],
       stops = ['thrums.fringe', 'creel.counting', 'dye.mixing', 'moth.moonroom', 'harness.moorhead'];
     for (const to of stops) {
-      let was = 1e9,
-        stood = 0;
-      await d.until(() => { const z = car()?.pos.z ?? 0; stood = Math.abs(z - was) < 1e-4 && lever(/^Go to/) ? stood + 1 : 0; was = z; return stood > 20; }, 40, 'the shuttle to stand');
+      // The far end now runs across the picture. A steady z there is still a moving car.
+      if (!(await d.until(() => car() && Math.abs(d.own(car().pos).z + 6.9) < 0.005 && lever(/^Go to/), 40, 'the shuttle at the stage'))) return;
       await d.wait(0.5);
       await board(d, car());
       if (!lever(/^Go to/).interact.ready(d.g)) return d.fail(`nothing to pull in the cabin, for ${to}`);
@@ -136,17 +135,17 @@ const parts = {
       }
       await near(lever(/^Go to/).pos, 0.6);
       await d.tap('use');
-      if (!(await d.until(() => d.w.here.id !== 'selvage.berth' && !d.g.moving, 150, `the shuttle to get to ${to}`))) return;
+      if (!(await d.until(() => d.w.here.id !== 'selvage.berth' && !d.g.moving && !d.g.director?.on, 150, `the shuttle to get to ${to}`))) return;
       if (d.w.here.id !== to) return d.fail(`meant to get to ${to} and got to ${d.w.here.id}`);
       await d.wait(1);
-      const post = d.g.things.all.find((e) => e.kind === 'bell-pull');
+      const post = d.g.things.all.find((e) => e.kind === 'bell-pull' && e.interact?.label.includes('shuttle'));
       if (!post) return d.fail(`no post in ${to}`);
       const far = Math.hypot(post.pos.x - d.p.pos.x, post.pos.z - d.p.pos.z),
         drop = Math.abs(post.pos.y - d.p.pos.y);
       if (far > 3.2 || drop > 0.4) d.fail(`${to}: the post is ${far.toFixed(1)} m off, ${drop.toFixed(1)} m up or down`);
       await near(post.pos, 1);
       await d.tap('use');
-      if (!(await d.until(() => d.w.here.id === 'selvage.berth' && !d.g.moving, 40, `the bell in ${to} to bring one back`))) return;
+      if (!(await d.until(() => d.w.here.id === 'selvage.berth' && !d.g.moving && !d.g.director?.on, 40, `the bell in ${to} to bring one back`))) return;
       d.log.push(`${to}: ${far.toFixed(1)} m from the post, and back`);
     }
   }],

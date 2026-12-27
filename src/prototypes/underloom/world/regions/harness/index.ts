@@ -25,7 +25,7 @@ const ruled = ['harness.narthex', 'harness.nave', 'harness.vergers', 'harness.ch
 
 const lives: Lives = {
   async moorhead(r) {
-    shuttleStop(r, [-8.2, 1, -9.9], [-10.2, 1, -11.6], 0);
+    shuttleStop(r, [-1.85, 1, -8.94], [-3.57, 1, -8.03], Math.PI / 2, [-3.7, 2.23, -11.54, Math.PI / 2]);
     furnish(r);
     await r.life({ perches: spots(r, 'perch') });
   },

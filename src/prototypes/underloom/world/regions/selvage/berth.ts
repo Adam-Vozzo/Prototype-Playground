@@ -16,11 +16,20 @@ const boards = { ...plank, tex: 'washedoak', tint: 0xc8b2a8 },
   timber = { ...dark, tex: 'washedoak', tint: 0x9a7c88 },
   frame = { ...bearer, wood: { ...bearer.wood, tint: 0x94889a } };
 
-/** The middle of the track, the height of its rails on the level and at the top, and where along z it starts, bends and leaves. */
-export const TRACK = { x: 0.3, low: -0.45, high: 15.55, from: -10.3, bend: -3.4, to: 15.1 };
-export const STEEP = (TRACK.high - TRACK.low) / (TRACK.to - TRACK.bend);
-/** Height of the rails at z. */
-export const on = (z: number) => TRACK.low + Math.max(0, z - TRACK.bend) * STEEP;
+/** Distance along the plan, measured from the old straight. Turn east before the stair to the Reed. */
+export const TRACK = { x: 0.3, low: -0.45, from: -10.3, bend: -3.4, to: 18 },
+  STEEP = 0.48;
+const turn = -0.5, radius = 9, tangent = turn + radius * Math.PI / 2;
+export function railAt(d: number, across = 0, along = 0) {
+  const yaw = Math.min(Math.PI / 2, Math.max(0, (d - turn) / radius)),
+    run = along + Math.max(0, d - tangent);
+  return {
+    x: TRACK.x + radius + (across - radius) * Math.cos(yaw) + run * Math.sin(yaw),
+    z: Math.min(d, turn) + (radius - across) * Math.sin(yaw) + run * Math.cos(yaw),
+    yaw,
+  };
+}
+const on = (d: number) => TRACK.low + Math.max(0, d - TRACK.bend) * STEEP;
 
 /** The two halves of the quay: their middles, and which way their boards run. */
 const MAIN = { x: -8.35, z: -9.55, yaw: 0 },
@@ -149,25 +158,45 @@ export const berth: Shape = (m, r) => {
   railing(m, [[-11.5, 0, 1.2], [-7.1, 0, 1.2], [-7.1, 0, -3.1], [-1.6, 0, -3.1]], rail);
 
   // The track: level beside the quay, on brackets out of it, and then up on sleepers to where the light comes in.
-  const { x, low, high, from, bend, to } = TRACK;
+  const { x, low, from, bend, to } = TRACK;
   for (const s of [-0.8, 0.8]) {
     beam(m, [x + s, low, from], [x + s, low, bend + 0.06], 0.16, 0.22, { ...iron, cell: 6 });
-    beam(m, [x + s, low, bend], [x + s, high, to], 0.16, 0.22, { ...iron, cell: 6 });
     // Rubbed bright where the wheels go, and that is what one's eye runs up.
     beam(m, [x + s, low + 0.125, from + 0.4], [x + s, low + 0.125, bend], 0.09, 0.03, deco({ tex: 'plain', tint: 0xf2dcc0, glow: 0.35, cell: 9 }));
-    beam(m, [x + s, low + 0.135, bend], [x + s, high + 0.135, to], 0.09, 0.03, deco({ tex: 'plain', tint: 0xf2dcc0, glow: 0.45, cell: 9 }));
     beam(m, [x + s * 1.3, low - 0.42, from], [x + s * 1.3, low - 0.42, bend + 0.3], 0.3, 0.42, oak);
-    beam(m, [x + s * 1.3, low - 0.42, bend + 0.2], [x + s * 1.1, high - 0.62, to], 0.3, 0.5, oak);
   }
   for (const z of [-9.6, -5.2]) beam(m, [x + 1.4, low - 0.8, z], [-6.6, -3.2, z], 0.3, 0.36, { ...oak, solid: false });
   m.box(x + 0.05, low - 0.22, (from + bend) / 2, 2.9, 0.14, bend - from, oak);
   // Where the rails begin it is boarded over, so that nobody who misses the step ends up under the floor.
   m.box(x + 0.02, -0.09, from + 0.8, 2.86, 0.09, 1.8, boards);
   for (let i = 2; i < 8; i++) m.box(x, low - 0.1, from + 0.5 + i * 0.86, 2.5, 0.07, 0.42, { ...timber, cell: 9 }, 'b');
-  const n = 27;
+  const n = 30;
   for (let i = 0; i < n; i++) {
-    const z = bend + 0.3 + ((i + 0.5) * (to - bend - 0.3)) / n;
-    m.box(x, on(z) - 0.4, z, 2.7 - 0.6 * (i / n), 0.24, 0.46, { ...timber, tint: i % 4 ? timber.tint : 0xc4b4ac, cell: 9 });
+    const d = bend + ((i + 0.5) * (to - bend)) / n,
+      p = railAt(d);
+    m.at(p.x, on(d), p.z, p.yaw, () => m.box(0, -0.4, 0, 2.7, 0.24, 0.46, { ...timber, tint: i % 4 ? timber.tint : 0xc4b4ac, cell: 9 }));
+  }
+  // Both wheels follow the same sweep as the cabin. The outside girder takes the longer road.
+  const edge = (d: number, a: number, h: number): P => {
+    const p = railAt(d, a);
+    return [p.x, on(d) + h, p.z];
+  };
+  for (const a of [-0.8, 0.8]) {
+    let prev = bend;
+    for (const d of [turn, ...Array.from({ length: 12 }, (_, i) => turn + (tangent - turn) * (i + 1) / 12), to]) {
+      beam(m, edge(prev, a, 0), edge(d, a, 0), 0.16, 0.22, { ...iron, cell: 6 });
+      beam(m, edge(prev, a, 0.14), edge(d, a, 0.14), 0.09, 0.035, deco({ tex: 'plain', tint: 0xffe5bc, glow: 0.5, cell: 9 }));
+      beam(m, edge(prev, a * 1.3, -0.48), edge(d, a * 1.3, -0.48), 0.3, 0.52, oak);
+      prev = d;
+    }
+  }
+  // The curve hangs from the loom like the landing, on the outside of the hoops.
+  for (const d of [1.6, 7.2, 12.7]) {
+    beam(m, edge(d, -2.65, -0.8), edge(d, 2.65, -0.8), 0.32, 0.34, { ...oak, solid: false });
+    for (const a of [-2.44, 2.44]) {
+      const foot = edge(d, a, -0.78);
+      hanger(m, [foot[0], 24, foot[2]], foot, { r: 0.055, hold: false });
+    }
   }
   for (const s of [-0.8, 0.8]) m.box(x + s, -0.1, from + 0.2, 0.5, 0.75, 0.4, { ...oak, tint: 0x9a5a44 });
   m.box(x, 0.12, from + 0.16, 2.6, 0.34, 0.22, { ...oak, tint: 0x9a5a44 });
@@ -181,11 +210,14 @@ export const berth: Shape = (m, r) => {
     const k = i / 7,
       lean = i < 2 ? 0 : Math.atan(STEEP),
       [cu, su] = [Math.cos(lean), Math.sin(lean)],
-      w = [2.1, 1.88, 1.8, 1.75, 1.7, 1.6, 1.6, 1.45][i],
-      h = [4.1, 5, 5.2, 5.4, 5, 4.9, 5, 4][i],
+      w = [2.1, 1.88, 1.8, 1.75, 1.7, 1.83, 1.88, 1.9][i],
+      h = [4.1, 5, 5.2, 5.4, 5, 5.1, 5.2, 5.1][i],
       // Run into, once, from the left, by something in a hurry to be on time.
       knock = i === 3 ? 1 : 0,
-      at = (a: number, up: number): P => [x + a + knock * 0.62 * Math.max(0, Math.min(1, (up - 1.6) / 3)) ** 2, on(z) - 0.5 + up * cu + knock * a * 0.1, z - up * su + knock * 0.5 * Math.max(0, up - 3)],
+      at = (a: number, up: number): P => {
+        const p = railAt(z, a + knock * 0.62 * Math.max(0, Math.min(1, (up - 1.6) / 3)) ** 2, -up * su + knock * 0.5 * Math.max(0, up - 3));
+        return [p.x, on(z) - 0.5 + up * cu + knock * a * 0.1, p.z];
+      },
       out = i === 4 && !runs,
       tint = lamps[i];
     if (i === 6) {
@@ -201,9 +233,10 @@ export const berth: Shape = (m, r) => {
       arch.push(at(w, h - w), at(w, (h - w) / 2), at(w, 0));
       tube(m, arch, (i === 0 ? 0.2 : 0.14) - k * 0.04, i === 0 ? { ...hoop, tint: green } : hoop, { n: 6 });
     }
-    for (const s of [-1, 1]) m.box(x + s * (w - 0.24), on(z) - 0.66, z, 0.9, 0.24, 0.3, { ...oak, solid: false });
-    // One of them has something leaning on it, and a sleeper long enough for its foot.
-    if (i === 3) m.box(x + 0.9, on(z) - 0.64, z, w * 2 + 1.8, 0.2, 0.42, { ...oak, solid: false });
+    const foot = railAt(z);
+    m.at(foot.x, on(z), foot.z, foot.yaw, () => {
+      m.box(i === 3 ? 0.74 : 0, -0.65, 0, w * 2 + (i === 3 ? 1.95 : 0.42), 0.19, 0.32, { ...oak, solid: false });
+    });
     // The lamp hangs in the crown, and the crown of the bent one is no longer in the middle.
     const [side, top, near] = at(knock * 0.2, (i === 0 ? h - w * 0.38 : h) - 0.12);
     m.lathe(side, top - 0.36, near, [[0, 0.05], [0.05, 0.12], [0.18, 0.14], [0.24, 0.05]], 8, deco({ tex: 'plain', tint: out ? 0x54505e : tint, glow: out ? 0 : 1.5, cell: 9 }));
@@ -289,12 +322,14 @@ export const berth: Shape = (m, r) => {
 
   clutter(m, -14.2, 0, -7.4, 0.5, ['crate', 'crate', 'basket'], {});
   lamp(m, r, -14.6, 0, -11.6, { kind: 'post', h: 3, yaw: Math.PI / 2, reach: 12, power: 2.6 });
+  r.halo(21, 14.6, 8.5, 0xffedb6, 14, 0.84, 0);
+  r.halo(31, 19.4, 8.5, 0xfff6cf, 26, 1, 0);
   // From up there the light is another colour.
   m.lamp(0.3, 18.4, 15, 0xf2f4ff, 14, 2);
   r.halo(0.3, 17.6, 15.8, 0xf2f4ff, 5, 0.6, 0);
   r.mark('bench', -11.4, 0.52, -2.4, Math.PI / 2);
   r.mark('timetable', -11.9, 2.1, -1.1, Math.PI / 2);
   // On board, for whoever comes back by it.
-  r.mark('spawn.shuttle', -3, 0.1, -6.9, Math.PI / 2);
+  r.mark('spawn.shuttle', -3, 0.1, -6.9, -2.15);
   r.mark('spawn.bench', -8.4, 0.1, -2.4, Math.PI / 2);
 };
