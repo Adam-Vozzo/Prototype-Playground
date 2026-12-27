@@ -35,7 +35,33 @@ function windows(m: Mason, x: number, y: number) {
   m.lamp(x, y + 1.4, -21.9, 0xffcf8f, 11, 3.8);
 }
 
+/** A quarter turn in the iron. Round off the corner that hid the roofs
+ * from the door. The worn part of the tread runs on to the hooks. */
+function landing(m: Mason) {
+  const n = 12, iron = { ...k.cast, cell: 99 },
+    worn = { tint: [0xffe5be, 0xffe5be, k.hue.cast, k.hue.cast], glow: [0.33, 0.33, 0, 0] };
+  const at = (i: number, u: number, y = 18): P => {
+    const a = i / n * Math.PI / 2;
+    return [-25.4 + 4.1 * u * Math.sin(a), y, 0.52 - 4.46 * u * Math.cos(a)];
+  };
+  for (let i = 0; i < n; i++) {
+    const a = (u: number, y = 18) => at(i, u, y),
+      b = (u: number, y = 18) => at(i + 1, u, y);
+    m.tri(a(0), b(0.28), a(0.28), iron);
+    m.quad(b(0.55), a(0.55), a(0.28), b(0.28), iron, undefined, worn);
+    m.quad(a(0.55), b(0.55), b(0.88), a(0.88), iron, undefined, worn);
+    m.quad(a(0.88), b(0.88), b(1), a(1), iron);
+    m.quad(b(1, 17.6), a(1, 17.6), a(1), b(1), iron);
+    m.tri(a(0, 17.6), a(1, 17.6), b(1, 17.6), iron);
+  }
+  m.quad(at(0, 1, 17.6), at(0, 0, 17.6), at(0, 0), at(0, 1), iron);
+  m.quad(at(n, 0, 17.6), at(n, 1, 17.6), at(n, 1), at(n, 0), iron);
+  for (const [x, z] of [[-24.66, -3.62], [-22.04, -1.61]])
+    m.box(x, 17.1, (z + 0.36) / 2, 0.42, 0.5, 0.36 - z, iron, 't');
+}
+
 export function shed(m: Mason, r: Kit) {
+  landing(m);
   const door = r.doors['re-7'], x = door.at[0], high = door.high + 0.86;
   windows(m, x, high);
   // The old north bar is bare. Hang the hooks outside the western

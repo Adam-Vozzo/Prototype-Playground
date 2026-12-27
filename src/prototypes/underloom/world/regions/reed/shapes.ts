@@ -153,7 +153,7 @@ const shapes: Shapes = {
    */
   shed(m, r) {
     for (const id of ['re-4', 're-5', 're-7']) porch(m, r, id);
-    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 0.09);
+    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 2.67);
     r.mark('spawn.re-5', -5.7, 0.03, 17.5, Math.PI);
     shed(m, r);
     const zs = [-23.4, -16, -8, 0, 8, 16, 23.4],
@@ -165,7 +165,6 @@ const shapes: Shapes = {
     }
     // Down towards the bed. Keep the stems on the outside of the turn
     // so the jump between two hooks and the drop to the cloth stay clear.
-    gallery(m, -25.4, -4.4, -21.3, 0.52, 18, { open: 'ws' });
     for (let i = 0; i < 9; i++) {
       const [x, y, z] = [-22.8 + (i % 2) * 2.2, 16.2 - i * 1.8, 3 + i * 1.9];
       // The inner hooks catch more of the light off the silk.
