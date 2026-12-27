@@ -309,9 +309,89 @@ const holes: Shapes['holes'] = (m, r) => {
 
 /** Leaves going round: up on the west side, over, and down on the east. Middle x and z, half the distance, lowest and highest floor. */
 export const LEAF = { x: 0, z: 4.6, half: 6, low: 0.5, top: 38, n: 11, size: [3.4, 3.2] as [number, number], speed: 2.4 };
+/** Below the last washline you can see the valley through the wire. Higher up
+ * you would look into the floors of the Crown. Here the glass is milk white. */
+function dryingWindows(m: Mason, timber: Coat) {
+  const wire: Coat = { ...iron, tint: 0xe6c99b, cell: 99, glow: 0.8 };
+  const glass: Coat = { tex: 'plain', tint: 0xffe5bb, glow: 1.12, solid: 'glass', cell: 99 };
+  const brass: Coat = { tex: 'brass', tint: 0xffc984, glow: 0.55, solid: false, cell: 99 };
+  // Standing wires let the air through. Each sixth one is a timber instead.
+  const light = (width: number, y: number, h: number, n: number) => {
+    for (let i = 0; i <= n; i++) {
+      const x = width * (i / n - 0.5), bar = i % 6 === 0;
+      m.box(x, y, 0, bar ? 0.13 : 0.023, h, bar ? 0.19 : 0.025, bar ? timber : wire, 'bt');
+    }
+  };
+  m.at(-13.68, 0, -2, PI / 2, () => {
+    light(11, 6, 44, 24);
+    for (const y of [6, 19, 31.9, 48.6]) m.box(0, y, 0, 11, 0.24, 0.42, timber, 'ew');
+  });
+  m.at(0, 0, 13.57, PI, () => {
+    light(26.8, 1.15, 47.6, 54);
+    for (const y of [1.15, 6.4, 19, 31.9, 48.6]) m.box(0, y, 0, 26.8, 0.28, 0.56, timber);
+    for (const y of [48.88, 58.28, 67.08, 70.98]) m.box(0, y, 0.02, 26.8, 0.32, 0.42, timber);
+    for (let i = -4; i < 4; i++) {
+      const x = i * 3.35;
+      m.box(x + 1.675, 48.9, -0.08, 3.35, 22.4, 0.08, { ...glass, tint: i % 2 ? 0xffe4ae : 0xfff2d7 }, 'nbtew');
+      for (const u of [x, x + 1.675]) m.box(u, 49, 0.05, u === x ? 0.21 : 0.09, 22.18, 0.25, timber, 'bt');
+    }
+    // Each pair of lights is laced together at the head and foot.
+    for (let i = -4; i < 4; i++) {
+      const x = (i + 0.5) * 3.35;
+      for (const [bottom, top] of [[49, 58.4], [58.4, 67.24], [67.24, 71]]) {
+        for (const s of [-1, 1]) {
+          beam(m, [x + s * 1.64, bottom, 0.14], [x, bottom + 1.58, 0.14], 0.14, 0.14, timber);
+          beam(m, [x + s * 1.64, top, 0.14], [x, top - 1.58, 0.14], 0.14, 0.14, timber);
+          // The colour of the binding, in little panes just above the walk.
+          if (bottom > 67) {
+            const blue: Coat = { ...glass, tint: (i + (s > 0 ? 1 : 0)) % 2 ? 0x388e84 : 0x69bbab, glow: 0.83, solid: false, double: true };
+            m.tri([x + s * 1.64, bottom, 0], [x, bottom, 0], [x, bottom + 1.58, 0], blue);
+            m.tri([x + s * 1.64, top, 0], [x, top, 0], [x, top - 1.58, 0], blue);
+          }
+        }
+        m.bar([x, top - 1.58, 0.13], [x, top - 1.58, 0.24], 0.21, brass, 8);
+      }
+    }
+  });
+
+  // The top rail is a narrow walk. Look back along the tops of the
+  // linen lines, almost thirty metres above the turn of the wheel.
+  m.box(0, 66.84, 11.66, 26.8, 0.3, 1.26, timber, 's', parquet);
+  m.box(0, 64.68, 13.29, 26.8, 0.39, 0.41, timber, 'ew');
+  for (const s of [-1, 1]) {
+    for (const x of [0.5, 6.4, 12.32]) {
+      m.box(s * x, 66.48, 12, 0.28, 0.36, 2.18, timber, 'st');
+      beam(m, [s * x, 64.9, 13.31], [s * x, 66.53, 11.2], 0.24, 0.27, timber);
+    }
+    m.box(s * 6.4, 58.14, 13.13, 0.45, 8.56, 0.6, timber, 'bt');
+  }
+  // A hand at the top of the west window, on the way to the last line.
+  m.box(-11.9, 58.04, -1, 3, 0.46, 5.4, timber, 'w', parquet);
+  for (const z of [-3.35, 1.35]) {
+    m.box(-11.94, 57.7, z, 2.92, 0.34, 0.32, timber, 'wt');
+    beam(m, [-13.36, 55.05, z], [-10.72, 57.8, z], 0.26, 0.34, timber);
+  }
+  for (const x of [-12.9, 0, 12.9]) m.box(x, 68, 12.86, 0.72, 2.8, 0.78, timber, 'bt');
+  for (const z of [-12.9, -6.45, 0, 6.45, 12.86]) {
+    m.box(0, 70.74, z, 26.8, 0.56, 0.49, timber, 'tew');
+    for (const s of [-1, 1]) {
+      beam(m, [s * 13.35, 68.4, z], [s * 10.86, 70.85, z], 0.36, 0.37, timber);
+      m.box(s * 12.99, 70.55, z, 0.74, 0.14, 0.62, brass);
+    }
+  }
+  // A glazed strip between the roof boards throws light down the stair.
+  for (const s of [-1, 1]) {
+    m.box(s * 9.91, 71.3, 0, 7, 0.4, 26.8, timber, 'tnsew');
+    for (const x of [2.13, 4.26, 6.43]) m.box(s * x, 71.1, 0, 0.18, 0.22, 26.8, timber, 'nst');
+  }
+  m.box(0, 71.3, 0, 12.84, 0.4, 26.8, glass, 'tnsew');
+  m.box(0, 71.05, 0, 0.38, 0.3, 26.8, timber, 'nst');
+  m.lamp(0, 69.4, 8, WHITE, 21, 2.1);
+}
+
 const lacestair: Shapes['lacestair'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
-  // Only two walls continue to the roof. A balustrade marks the open side.
+  // The south wall stops at the sill. The wire and wash lines take its place.
   const lime = { ...panel, tint: 0xffdfc3, glow: 0.32, cell: 5 };
   shell(m, r, {
     floor: { ...parquet, glow: 0.16, tint: 0xffdab7 }, coat: lime, lid: false, piers: false,
@@ -322,9 +402,8 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
   r.mark('spawn.ca-8', 2.2, 0.03, -8.9, -0.17);
   m.lamp(2.3, 3.4, -11.6, 0xffd9a0, 9, 2.4);
   r.mark('spawn.ca-11', 10, 0.03, 1.3, -1.23);
-  m.clip(0, 1.1, 13.83, 28, 70.9, 0.18);
-  m.clip(-13.67, 6, -2, 0.2, 44, 11);
   const timber = { ...oak, tint: 0xcc9873, glow: 0.19, cell: 6 };
+  dryingWindows(m, timber);
   for (const x of [-12.9, 0, 12.9]) m.box(x, 0, 12.86, 0.74, 68, 0.8, timber, 'b');
   for (const y of [6.4, 19, 31.9, 48.6, 66.7]) {
     m.box(0, y - 0.42, 12.68, 26.8, 0.86, 0.78, timber);
