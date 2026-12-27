@@ -4,7 +4,7 @@
  * from end to end, and that is the one loud thing: from the door one sees that there is something, and from half way down it is a word.
  */
 import type { Shape } from '../../types';
-import { blend, curtain, drapes, eaten, gather, laid, once, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
+import { blend, curtain, doorstep, drapes, eaten, facing, gather, laid, once, outside, rolled, skin, steps, stitching, WOOL, type Hole } from './coats';
 import { along, CREAM, fringe, knitted, LOUD as RASP } from './knit';
 import { deco, fell, hung, k, land, marking, mix, mothball, outdoors, post, shade, smooth, swell, thread, track, tube, type Coat, type Ground, type Mason, type P } from './wood';
 
@@ -24,29 +24,32 @@ function napkin(m: Mason, ground: Ground, a: [number, number], b: [number, numbe
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
     [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
     [cx, cz] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-    at = (u: number, v: number, off = 0): P => {
+    at = (u: number, v: number): P => {
       // Square cloth: where it is highest it reaches out furthest, and its corners drag behind.
       const w = Math.abs(u),
         // Past its foot it lies on the ground a little.
-        far = half * w * (1 + 0.1 * Math.sin(v * 5 + u * 2)) + off * smooth(0, 0.2, w),
-        s = v * (l / 2) * (1.24 - 0.3 * w),
+        far = half * w * (1 + 0.1 * Math.sin(v * 5 + u * 2)) + 0.42 * smooth(0.45, 0.95, w) * Math.sin(v * 9 + Math.sin(v * 4 + u) * 1.3 + (u > 0 ? 0 : 2)),
+        // To the north one side of it has been turned back a little: whoever comes home by there is to see the lamp.
+        s = v * (l / 2) * (1.24 - 0.3 * w - (u < 0 ? 0.56 * smooth(-0.6, 1, v) * smooth(0.06, 0.34, w) : 0)),
         up = Math.max(0, 1 - w / 0.88),
         rise = high * up ** 1.3 * (1 + 0.1 * v * v) - 0.35 * Math.exp(-((w / 0.1) ** 2)),
         [x, z] = [cx + dx * s - dz * far * Math.sign(u), cz + dz * s + dx * far * Math.sign(u)],
-        y = mix(ground(x, z), ground(cx + dx * s, cz + dz * s), up) + rise + 0.1 * smooth(1, 0.8, w) - 0.4 * smooth(0.86, 1, w) + 0.16 * Math.sin(v * 7 + w * 3) * up * (1 - up);
-      return [x, y + off * 0.6, z];
+        // Its foot lies down softly on whatever is there, and only the very hem goes under.
+        y = mix(ground(x, z), ground(cx + dx * s, cz + dz * s), up * smooth(0.95, 0.5, w)) + rise + 0.16 * smooth(1, 0.8, w) - 0.4 * smooth(0.9, 1, w) + 0.16 * Math.sin(v * 7 + w * 3) * up * (1 - up);
+      return [x, y, z];
     },
-    us = [-1, -0.88, -0.74, -0.56, -0.38, -0.2, -0.07, 0, 0.07, 0.2, 0.38, 0.56, 0.74, 0.88, 1],
-    vs = steps(-1, 1, 0.25),
+    lining = (u: number, v: number): P => { const [p, n] = [at(u, v), facing(at, u, v, 0.02, true)]; return [p[0] - n[0] * 0.09, p[1] - n[1] * 0.09, p[2] - n[2] * 0.09]; },
+    us = [-1, -0.94, -0.88, -0.81, -0.73, -0.63, -0.5, -0.36, -0.2, -0.07, 0, 0.07, 0.2, 0.36, 0.5, 0.63, 0.73, 0.81, 0.88, 0.94, 1],
+    vs = steps(-1, 1, 0.125),
     uv = (u: number, v: number): [number, number] => [(u * 7) / 2.6, (v * l) / 5.2],
     cloth: Coat = { tex: 'herringbone', solid: 'cloth', cell: 99 },
-    lit = (u: number, v: number) => Math.exp(-((Math.abs(u) - 0.2) ** 2) / 0.24 - v * v * 0.5);
+    lit = (u: number, v: number) => Math.exp(-((Math.abs(u) - 0.2) ** 2) / 0.24 - (v - 0.25) ** 2 * 0.5);
   // The lamp shows through it from outside; from inside it is a lampshade.
-  skin(m, (u, v) => at(u, v), us, vs, cloth, { feel: 0.02, uv, flip: true, tint: (u, v) => blend(0xb88aa0, 0xffc4a0, lit(u, v)), glow: (u, v) => 0.1 + 0.42 * lit(u, v) });
-  skin(m, (u, v) => at(u, v, -0.14), us, vs, { ...cloth, solid: false }, { feel: 0.02, uv, tint: (u, v) => blend(0xc86a6a, 0xffb888, lit(u, v)), glow: (u, v) => 0.16 + 0.6 * lit(u, v) });
+  skin(m, at, us, vs, cloth, { feel: 0.02, uv, flip: true, tint: (u, v) => blend(0xb88aa0, 0xffc4a0, lit(u, v)), glow: (u, v) => 0.1 + 0.42 * lit(u, v) });
+  skin(m, lining, us, vs, { ...cloth, solid: false }, { feel: 0.02, uv, tint: (u, v) => blend(0xc86a6a, 0xffb888, lit(u, v)), glow: (u, v) => 0.16 + 0.6 * lit(u, v) });
   // Its edge, hemmed in red, both ends.
   for (const v of [-1, 1]) {
-    const edge = us.map((u) => at(u, v * 0.995, 0.02));
+    const edge = us.map((u) => at(u, v * 0.995));
     tube(m, edge, 0.12, deco({ tex: 'twist', tint: 0xf4d8c4, uv: 0.8, glow: 0.15 }), { n: 4, caps: false });
   }
 }
@@ -94,11 +97,11 @@ export const firstfold: Shape = (m, r) => {
       return { tint: blend(blend(blend(blend(DEEP, LINEN, 0.45 + (0.4 * y) / 26), DEEP, smooth(0.4, 1.6, lean) * 0.55), WORN, on * 0.62), DAY, p * 0.85), glow: p * 0.4 };
     },
   });
-  // (What one steps on at the north door: the ground stops a hand short of the sill.)
-  m.box(-3.7, -0.22, -17.4, 7, 0.2, 1.4, { tex: 'herringbone', tint: DEEP, solid: false, uv: 1.7, cell: 99 });
   // The same thread as in the Hem goes on, and where it goes there is a way.
   const free = (x: number, z: number) => Math.abs(x) < 34.6 && Math.abs(z) < 16.6;
   const lies = laid(r, ground, { step: 1.6 });
+  // (At the north door it goes on over the sill.)
+  doorstep(m, -3.7, 0, 2.5, -17, -18, lies, { tex: 'herringbone' }, { uv: 1.7, tint: (x) => blend(blend(DEEP, LINEN, 0.45), WORN, 0.62 * smooth(3.4, 0.8, Math.abs(x + 3.7))) });
   stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free, cloth: blend(DEEP, LINEN, 0.72) });
   // (Lit, so that whoever comes in by the north sees where the next one is; and up on the ledge, for whoever comes out of the Hollow.)
   stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42, cloth: blend(DEEP, LINEN, 0.72) });
@@ -156,7 +159,8 @@ export const firstfold: Shape = (m, r) => {
   // Under the second jump the cloth has been drawn aside, five metres of it, and something quite different comes out from there.
   const REST = 15;
   for (const [pts, q] of [[[[-1.34, -18.1], [-1.2, -16.8], [-1.1, -15.2], [-0.6, -13.7], [0.5, -13], [2.6, -13.7], [4.4, -12.4], [6, -11.2], [8, -12.4], [9.8, -15], [11, -17.6]], -1], [[[-6.06, -18.1], [-6.2, -17], [-6.9, -16.2], [-8.4, -16.4], [-9.8, -17], [-11, -17.6]], 1]] as [[number, number][], number][]) {
-    curtain(m, pts, {
+    const hue = (v: number, f: number, u: number) => shade(blend(blend(DEEP, LINEN, 0.35 + 0.4 * v), 0xb88aa0, 0.5 * smooth(0.3, 0, u) * smooth(0.6, 0, v)), 0.72 + 0.42 * f),
+      at = curtain(m, pts, {
       foot: (x, z) => ground(x, z) - 0.6,
       top: () => REST,
       flip: q > 0,
@@ -165,19 +169,20 @@ export const firstfold: Shape = (m, r) => {
       uv: 4,
       // It falls back to the wall as it goes up, and above the opening its two edges come together.
       draw: (u, v, z) => [q * 2.7 * smooth(0.16, 0.5, v) * smooth(0.45, 0, u), (-17.5 - z) * smooth(0.1, 1, v) ** 1.3],
-      tint: (v, f, u) => shade(blend(blend(DEEP, LINEN, 0.35 + 0.4 * v), 0xb88aa0, 0.5 * smooth(0.3, 0, u) * smooth(0.6, 0, v)), 0.72 + 0.42 * f),
+      tint: hue,
       glow: (v) => 0.04 + 0.05 * v,
     });
+    rolled(m, at, 0.05, lies, { into: 1, side: -q, thick: 0.32, tint: (v) => hue(v, 0.8, 0), glow: (v) => 0.05 + 0.05 * v });
   }
   {
     // The end of a scarf. Its other end is a long way down.
-    const rows = along([[-3.7, 0, -18], [-3.7, 0, -16.4], [-3.9, 0, -14.9]], 0.45, lies);
+    const rows = along([[-3.7, 0, -18.1], [-3.7, 0, -16.4], [-3.9, 0, -14.9]], 0.45, lies);
     knitted(m, rows, (j) => ((j + 4) % 6 < 2 ? CREAM : RASP), 0.4);
     fringe(m, rows, -1, lies, 1.2);
   }
 
   // Somebody's napkin, folded once and stood over the way north. There is a lamp in it, and it is the only warm thing as big as a house.
-  napkin(m, ground, [-12.6, -8.5], [-7, -12.9], 3.7, 7.6);
+  napkin(m, lies, [-12.6, -8.5], [-7, -12.9], 3.7, 7.6);
 
   /* Light. */
   for (const p of pools) r.mark('ray', p.x, p.y, p.z);
@@ -190,8 +195,9 @@ export const firstfold: Shape = (m, r) => {
   post(m, r, 11.6, ground(11.6, 13.6), 13.6, { h: 3.2, power: 2.6 });
   post(m, r, -20.4, ground(-20.4, 12.6), 12.6, { h: 3.2, reach: 18, power: 3.6 });
   post(m, r, -33, ground(-33, 2.2), 2.2, { h: 3.2, reach: 17, power: 3.4 });
-  // In the napkin.
-  k.lanternPost(m, r, -9.8, ground(-9.8, -10.7) + 7.7, -10.7, { kind: 'hang', drop: 3.4, reach: 21, power: 4 });
+  // In the napkin, nearer its far mouth: from the mushrooms one sees it at the end of the tent, and from the split it is what one goes home to.
+  k.lanternPost(m, r, -7.44, ground(-7.44, -12.55) + 7.5, -12.55, { kind: 'hang', drop: 3.8, reach: 21, power: 4 });
+  r.halo(-7.44, ground(-7.44, -12.55) + 3.5, -12.55, 0xffb468, 4.4, 0.8, 0.1);
   k.lanternPost(m, r, -29.4, 20, -16.6, { kind: 'post', h: 3, reach: 18, power: 2.8 });
   m.lamp(33.4, 30, -13.4, 0xe4e0f8, 13, 1.7);
   m.lamp(-33.6, 3.6, -1, 0xf2e2e6, 12, 1.4);

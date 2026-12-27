@@ -4,7 +4,7 @@
  * the cloth that stands across the end and out at the other side. That is the way. There are lights, too: they know a different one.
  */
 import type { Shape } from '../../types';
-import { blend, curtain, drapes, laid, once, plate, skin, steps, stitching, WOOL } from './coats';
+import { blend, curtain, doorstep, drapes, laid, once, plate, rolled, skin, steps, stitching, WOOL } from './coats';
 import { across, along, CREAM, fringe, knitted, LOUD } from './knit';
 import { c, chimney, deco, draped, k, land, mix, outdoors, post, shade, smooth, spline, swell, track, tube, type Coat, type Ground, type Mason, type P, type Track } from './wood';
 
@@ -20,6 +20,8 @@ const LODEN = 0x3f6a58,
  */
 function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Ground) {
   const pts = cut.pts.filter((p) => p[2] < -2.6 && p[2] > -17.8),
+    // Beyond the hem, where one looks down on it, nothing of it stands over the edge of the coat.
+    past = (z: number) => smooth(-12.6, -13.6, z),
     // `u` along it by points, `v` metres to the right of its middle, going down.
     on = (u: number, v: number, up = 0.07): P => {
       const i = Math.max(0, Math.min(pts.length - 1.001, u)),
@@ -35,7 +37,7 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
         [x, z] = at(w),
         [X, Z] = at(v);
       // Its edges are turned under.
-      return [x, ground(X, Z) + up - 0.4 * smooth(3.4, 3.9, Math.abs(v)), z];
+      return [x, ground(X, Z) + up - 0.4 * smooth(3.4, 3.9, Math.abs(v)) - 0.5 * past(Z) * smooth(2.9, 3.3, Math.abs(v)), z];
     },
     last = pts.length - 1,
     vs = [-3.9, -3.5, -3.1, -2.75, -2.4, -2.1, -1.7, -0.9, 0, 0.9, 1.7, 2.1, 2.4, 2.75, 3.1, 3.5, 3.9],
@@ -55,8 +57,8 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
   tube(m, steps(-3.85, 3.85, 0.35).map((v) => on(0, v, 0.02)), () => 0.08, bias, { n: 4, caps: false });
   // The seam, and its stitches to either side.
   const S = last * 0.62;
-  tube(m, steps(-3.8, 3.8, 0.3).map((v) => on(S, v, 0.08)), () => 0.07, deco({ tex: 'chalkstripe', tint: shade(LINING, 0.8), uv: 1 }), { n: 5 });
-  for (const e of [-0.32, 0.32]) for (let v = -3.6; v < 3.6; v += 0.62) tube(m, [0, 0.18, 0.36].map((t, i) => on(S + e, v + t, i === 1 ? 0.12 : 0.07)), () => 0.035, thread, { n: 4 });
+  tube(m, steps(-3, 3, 0.3).map((v) => on(S, v, 0.08)), () => 0.07, deco({ tex: 'chalkstripe', tint: shade(LINING, 0.8), uv: 1 }), { n: 5 });
+  for (const e of [-0.32, 0.32]) for (let v = -3; v < 2.8; v += 0.62) tube(m, [0, 0.18, 0.36].map((t, i) => on(S + e, v + t, i === 1 ? 0.12 : 0.07)), () => 0.035, thread, { n: 4 });
 
   /* The label, on the west side, where one sees it going down. How to wash what nobody will wash again. */
   {
@@ -256,8 +258,12 @@ export const gully: Shape = (m, r) => {
         }), (t) => 0.085 - 0.04 * Math.abs(t * 2 - 1) ** 4, deco({ tex: WOOL, tint: LOUD, uv: 1, glow: 0.3 }), { n: 6 });
   }
   /* Its two fronts, drawn in from both sides to the sill, so that one comes in between them and the place opens as one goes down. */
-  for (const [pts, q] of [[[[-15.7, 16.4], [-13, 19], [-9.4, 22.6], [-5.8, 26], [-3.4, 29], [-2.3, 30.8], [-2.06, 32.1]], 1], [[[15.7, 17.6], [10, 21], [7.6, 24.4], [5, 27.6], [3.5, 29.6], [2.86, 30.9], [2.66, 32.1]], -1]] as [[number, number][], number][])
-    curtain(m, pts, { foot: (x, z) => ground(x, z) - 0.8, top: (x) => high(x) + 0.3, flip: q > 0, deep: 0.55, uv: 3, draw: (u, v) => [q * 2.5 * smooth(0.35, 0.95, v) * smooth(0.6, 1, u), 0], tint: (v, f) => shade(blend(blend(DARK, LODEN, 0.3 + v), MOSS, smooth(0.3, 1, v) * 0.7), 0.74 + 0.4 * f), glow: (v) => 0.03 + 0.12 * v });
+  const fronts = { tint: (v: number, f: number) => shade(blend(blend(DARK, LODEN, 0.3 + v), MOSS, smooth(0.3, 1, v) * 0.7), 0.74 + 0.4 * f), glow: (v: number) => 0.03 + 0.12 * v };
+  for (const [pts, q] of [[[[-15.7, 16.4], [-13, 19], [-9.4, 22.6], [-5.8, 26], [-3.4, 29], [-2.3, 30.8], [-2.06, 32.1]], 1], [[[15.7, 17.6], [10, 21], [7.6, 24.4], [5, 27.6], [3.5, 29.6], [2.86, 30.9], [2.66, 32.1]], -1]] as [[number, number][], number][]) {
+    const at = curtain(m, pts, { foot: (x, z) => ground(x, z) - 0.8, top: (x) => high(x) + 0.3, flip: q > 0, deep: 0.55, uv: 3, draw: (u, v) => [q * 2.5 * smooth(0.35, 0.95, v) * smooth(0.6, 1, u), 0], ...fronts });
+    rolled(m, at, 0.965, lies, { into: -1, side: -q, thick: 0.34, tint: (v) => fronts.tint(v, 0.75), glow: fronts.glow });
+  }
+  doorstep(m, 0.3, 20, 2.5, 31.1, 32, lies, { tex: WOOL }, { uv: 3, tint: () => blend(LODEN, MOSS, 0.6) });
   /* The pocket itself. It has been turned out: this is its lining, and what was in the corners of it. */
   pocket(m, cut, broad, ground);
   /* Two cheeks of the coat's side: one holds the landing up, the other keeps the end of the low way to itself. */
@@ -286,7 +292,7 @@ export const gully: Shape = (m, r) => {
   /* The scarf. */
   const over = (x: number, y: number): P[] => across.map((w) => [x + 0.06 * Math.sin(w * 3 + y), y, -25.6 + w]),
     rows = [
-      ...along([[0.3, 20, 32] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
+      ...along([[0.3, 20, 32.3] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
       over(4.5, 0.5),
       ...steps(1, 9, 0.45).map((y) => over(4.58, y)),
       over(4.75, 9.6),
