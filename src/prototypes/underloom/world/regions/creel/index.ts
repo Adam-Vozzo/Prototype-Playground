@@ -6,6 +6,7 @@ import { made } from '../../../fauna/fauna';
 import { person, scene } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
+import { china } from '../../../sim/goods/china';
 import { hue, RED } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
@@ -27,7 +28,7 @@ const cards: Record<string, Card[]> = {
     ['cr-basket', [4.3, 0.8, 8], 'A Basket', 'OCCUPIED', 'It goes up when something else goes along. The tenant has not been consulted.', 1.3],
     ['cr-chute', [-7.1, 0.7, 29], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.', 2, [[-7.1, 0.7, 28.2]]],
   ],
-  counting: [['cr-desk', [0.1, 0.8, 4.4], 'The Counting Desk', 'THREE DRAWERS', 'The bottom one was for green, the middle one for yellow and the top one for red. All three are for getting up now.', 1.4]],
+  counting: [['cr-desk', [0.1, 0.8, 2.4], 'The Counting Desk', 'THREE DRAWERS', 'The bottom one was for green, the middle one for yellow and the top one for red. All three are for getting up now.', 1.4]],
   turning: [['cr-wheel', [WHEEL.x + 0.55, 0.2, WHEEL.z], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.', WHEEL.r]],
   spindles: [['cr-collar', [13.1, 1.28, 10.9], 'A Collar', 'A REACHER’S REST', 'A Reacher could sit here and put both feet up. They fitted one wherever a hand had to change threads.', 1.3]],
   crabshelf: [
@@ -116,9 +117,24 @@ const lives: Lives = {
     await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
-    shuttleStop(r, [5.2, 0, 9.1], [7.4, 0, 7.6], -Math.PI / 2);
+    shuttleStop(r, [5.2, 0, 7.1], [7.4, 0, 5.6], -Math.PI / 2);
     furnish(r);
     bedAt(r);
+    const q = r.mark('plate'),
+      o = r.p(0, 0, 0);
+    china(r, {
+      id: 'plate',
+      form: 'dish',
+      both: true,
+      at: [q.at.x - o.x, q.at.y - o.y, q.at.z - o.z],
+      yaw: q.yaw,
+      wide: 3.7,
+      high: 3.62,
+      title: 'The Pay Plate',
+      text: 'The wages were counted on to it and pushed through the hole, every Saturday, to whoever was next. One Saturday the plate was full and nobody was next. Somebody hooked it up in the hole, so as not to have to look through.',
+      // What was on it that Saturday. One sees it only now.
+      open: () => void r.item('cr-lint-1', r.mark('pay').at),
+    });
     await person(r, 'quillon', r.mark('quillon'));
   },
   async turning(r) {

@@ -553,22 +553,22 @@ Box 36 x 32 x 72, the middle of its floor at world (78, -8, -32).
 - **Bears it:** Racks. The uprights go down past the east rail to the ground; the north-east Post is its south-west corner.
 - **In it:** the north-east Post, x -18..-10, y 0..32, z 30..36; goes on south, west, above, below. Its numbers start with 250 at y 8, then every 10 m.
 - **Under it, to stand on:** the east rail (x -18..-12, y -24..-16).
-- **Next to it:** north creel.beltfoot, creel.flue; south thrums.gallery; east drifts.whiteout 126 m off; west creel.turning; above harness.stopped 40 m off; below selvage.undercroft, treadles.climb 4 m off.
-- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, west-north-west, 36° up, 19 m; treadles.climb, the Treadles, north-north-west, 44° down, 19 m; the north-east Post south-south-west, level, 32 m; thrums.gallery, the Thrums, south-south-west, level, 36 m; selvage.town, Selvage, west-south-west, level, 54 m; thrums.jawrun, the Thrums, straight down, 50 m; creel.crabshelf, the Creel, north-east, 19° down, 26 m; creel.flue, the Creel, north, 35° up, 39 m; the east rail west-south-west, 59° down, 27 m; harness.stopped, the Harness, straight up, 64 m; creel.beltfoot, the Creel, north-north-west, level, 36 m; thrums.knot, the Thrums, west, 39° down, 60 m; creel.dowager, the Creel, west-north-west, level, 71 m; creel.counting, the Creel, north-north-west, 15° up, 33 m.
+- **Next to it:** north creel.beltfoot, creel.flue; south thrums.gallery; east drifts.whiteout 126 m off; west creel.counting, creel.turning; above harness.stopped 40 m off; below selvage.undercroft, treadles.climb 4 m off.
+- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, west-north-west, 36° up, 19 m; treadles.climb, the Treadles, north-north-west, 44° down, 19 m; the north-east Post south-south-west, level, 32 m; thrums.gallery, the Thrums, south-south-west, level, 36 m; selvage.town, Selvage, west-south-west, level, 54 m; thrums.jawrun, the Thrums, straight down, 50 m; creel.crabshelf, the Creel, north-east, 19° down, 26 m; creel.flue, the Creel, north, 35° up, 39 m; the east rail west-south-west, 59° down, 27 m; harness.stopped, the Harness, straight up, 64 m; creel.beltfoot, the Creel, north-north-west, level, 36 m; thrums.knot, the Thrums, west, 39° down, 60 m; creel.dowager, the Creel, west-north-west, level, 71 m; creel.counting, the Creel, north-north-west, 15° up, 29 m.
 
 #### creel.counting, The Counting House
 
-Box 20 x 12 x 24, the middle of its floor at world (50, 6, -70).
+Box 20 x 12 x 28, the middle of its floor at world (50, 6, -68).
 - **Bears it:** A box of planks between two racks, on their shelves.
-- **Under it, to stand on:** the east rail (x 8..10, y -38..-30).
-- **Next to it:** north creel.highracks; south creel.turning 4 m off; east creel.lowracks, creel.flue 4 m off; west creel.dowager 28 m off; above creel.windgap 16 m off; below creel.beltfoot 2 m off.
+- **Under it, to stand on:** the sill (z 12..14, y -34..-26); the east rail (x 8..10, y -38..-30).
+- **Next to it:** north creel.highracks; south creel.turning; east creel.lowracks, creel.flue 4 m off; west creel.dowager 28 m off; above creel.windgap 16 m off; below creel.beltfoot 2 m off.
 
 #### creel.turning, The Turning Stair
 
 Box 28 x 48 x 28, the middle of its floor at world (46, 6, -40).
 - **Bears it:** The well between four uprights, with a stair of bobbins on a thread from the whip roll.
 - **Under it, to stand on:** the sill (z -14..-12, y -34..-26); the east rail (x 12..14, y -38..-30).
-- **Next to it:** north creel.windgap, creel.counting 4 m off; south thrums.gallery 30 m off; east creel.lowracks; west creel.spindles, selvage.town 8 m off; above harness.narthex 32 m off, harness.vergers 34 m off; below selvage.undercroft 14 m off.
+- **Next to it:** north creel.counting, creel.windgap; south thrums.gallery 30 m off; east creel.lowracks; west creel.spindles, selvage.town 8 m off; above harness.narthex 32 m off, harness.vergers 34 m off; below selvage.undercroft 14 m off.
 
 #### creel.spindles, Spindle Wood
 
@@ -590,7 +590,7 @@ Box 72 x 40 x 36, the middle of its floor at world (24, 8, -100).
 - **Bears it:** Racks, a hundred metres of them, along the one wall of the mill that still stands. Tie beams go back through it into the cliff.
 - **Under it, to stand on:** the east rail (x 34..36, y -40..-32).
 - **Next to it:** north the cliff 92 m off; south creel.counting, creel.spindles, creel.windgap; east cards.chute, creel.flue 4 m off; west creel.washing, selvage.mooring 4 m off; above cards.reading 44 m off, cards.blanks 56 m off; below creel.dowager, creel.beltfoot 4 m off.
-- **Seen from it** (from 0, 32, -18.5): cards.chute, the Cards, east, 16° up, 36 m; creel.spindles, the Creel, south-south-west, 16° up, 37 m; creel.flue, the Creel, south-east, 12° up, 48 m; cards.reading, the Cards, south-south-east, 72° up, 52 m; creel.dowager, the Creel, south-west, 43° down, 40 m; cards.index, the Cards, north, 56° up, 65 m; creel.beltfoot, the Creel, south-east, 45° down, 47 m; selvage.town, Selvage, south-south-west, 18° down, 67 m; cards.holes, the Cards, north-west, 45° up, 64 m; creel.turning, the Creel, south-south-east, level, 66 m; cards.lastcard, the Cards, east-north-east, 59° up, 47 m; cards.blanks, the Cards, west-north-west, 65° up, 66 m; the east rail east-north-east, 57° down, 73 m; creel.counting, the Creel, south-south-east, 28° down, 47 m.
+- **Seen from it** (from 0, 32, -18.5): cards.chute, the Cards, east, 16° up, 36 m; creel.spindles, the Creel, south-south-west, 16° up, 37 m; creel.flue, the Creel, south-east, 12° up, 48 m; cards.reading, the Cards, south-south-east, 72° up, 52 m; creel.dowager, the Creel, south-west, 43° down, 40 m; cards.index, the Cards, north, 56° up, 65 m; creel.beltfoot, the Creel, south-east, 45° down, 47 m; selvage.town, Selvage, south-south-west, 18° down, 67 m; cards.holes, the Cards, north-west, 45° up, 64 m; creel.turning, the Creel, south-south-east, level, 66 m; cards.lastcard, the Cards, east-north-east, 59° up, 47 m; cards.blanks, the Cards, west-north-west, 65° up, 66 m; creel.counting, the Creel, south-south-east, 28° down, 47 m; the east rail east-north-east, 57° down, 73 m.
 
 #### creel.windgap, The Wind Gap (open)
 
@@ -598,7 +598,7 @@ Box 28 x 52 x 28, the middle of its floor at world (50, 34, -68).
 - **Bears it:** Behind the Creel's outer boarding, where one plank is gone. On the counting house's uprights.
 - **Under it, to stand on:** the sill (z 12..14, y -62..-54); the east rail (x 8..14, y -66..-58).
 - **Next to it:** north creel.highracks; south creel.turning; east creel.flue, harness.stopped; west creel.spindles 4 m off; above cards.reading 6 m off; below creel.lowracks 10 m off, creel.counting 16 m off.
-- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, south, 11° down, 14 m; creel.flue, the Creel, east-north-east, level, 14 m; creel.spindles, the Creel, west, 19° up, 18 m; creel.counting, the Creel, straight down, 24 m; harness.stopped, the Harness, east-south-east, 45° up, 26 m; creel.dowager, the Creel, west, 41° down, 51 m; cards.chute, the Cards, north-north-east, 17° up, 45 m; cards.reading, the Cards, north-north-west, 60° up, 51 m; selvage.town, Selvage, west-south-west, 34° down, 32 m; harness.narthex, the Harness, south-south-west, 53° up, 52 m; harness.vergers, the Harness, south, 55° up, 53 m; creel.beltfoot, the Creel, north-north-east, 56° down, 41 m; harness.court, the Harness, straight up, 100 m; creel.crabshelf, the Creel, east, 42° down, 64 m.
+- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, south, 8° down, 14 m; creel.flue, the Creel, east-north-east, level, 14 m; creel.spindles, the Creel, west, 19° up, 18 m; creel.counting, the Creel, straight down, 24 m; harness.stopped, the Harness, east-south-east, 45° up, 26 m; creel.dowager, the Creel, west, 41° down, 51 m; cards.chute, the Cards, north-north-east, 17° up, 45 m; cards.reading, the Cards, north-north-west, 60° up, 51 m; selvage.town, Selvage, west-south-west, 34° down, 32 m; harness.narthex, the Harness, south-south-west, 53° up, 52 m; harness.vergers, the Harness, south, 55° up, 53 m; creel.beltfoot, the Creel, north-north-east, 56° down, 41 m; harness.court, the Harness, straight up, 100 m; creel.crabshelf, the Creel, east, 42° down, 64 m.
 
 #### creel.washing, Washing Day (open)
 
@@ -1129,11 +1129,12 @@ Box 28 x 72 x 28, the middle of its floor at world (-40, 106, -126).
 - **Through it:** the chain of cards, 1.6 m wide, from 0, 21, -2 to 14, 17.5, 0.8. The engine draws it.
 - **Next to it:** north cards.holes, cards.chain; south selvage.mooring 24 m off; east cards.blanks; west air; above cards.stormdoor 16 m off, crown.loft 26 m off; below creel.washing 60 m off.
 
-#### cards.yard, Deckle Yard
+#### cards.yard, Deckle Yard (open)
 
 Box 44 x 24 x 44, the middle of its floor at world (22, 146, -168).
 - **Bears it:** The flat roof of the drum of drawers.
 - **Next to it:** north the cliff 250 m off; south cards.canyon, cards.press; east air; west cards.chain 8 m off; above air; below cards.index 8 m off.
+- **Seen from it** (from 0, 8, 0): cards.index, the Cards, straight down, 16 m; cards.canyon, the Cards, south-east, level, 27 m; cards.chain, the Cards, west-south-west, 20° up, 30 m; cards.press, the Cards, south-south-west, 18° down, 22 m; cards.ear, the Cards, south, 19° up, 52 m; cards.misfile, the Cards, west, 25° down, 27 m; cards.copyists, the Cards, east-north-east, 26° down, 41 m; cards.lacestair, the Cards, south-west, level, 58 m; cards.holes, the Cards, west-south-west, 25° down, 45 m; cards.reading, the Cards, south, 29° down, 59 m; crown.loft, the Crown, south-west, 37° up, 80 m; the north-west Post south-west, 9° up, 200 m; harness.refectory, the Harness, south, 14° down, 126 m.
 
 #### cards.chain, The Chain Drive
 
@@ -1197,7 +1198,7 @@ Box 36 x 36 x 44, the middle of its floor at world (-18, 174, -86).
 - **Bears it:** The edge of what is left of the mill's roof: slates on rafters, one side gone. The rafters end in the crown stair's tower.
 - **Through it:** the split rafter, bound with rope where it went, 1.24 m thick, from -16.6, 33.1, -22 to -18, 32.4, -14.6. The engine draws it.
 - **Next to it:** north crown.loft; south harness.crownstair, crown.gutters; east cards.ear 10 m off; west crown.arch; above crown.field 8 m off; below cards.press 22 m off.
-- **Seen from it** (from 0, 8, 0): cards.ear, the Cards, east-north-east, level, 28 m; cards.lacestair, the Cards, north-north-west, 30° down, 28 m; cards.chain, the Cards, north, level, 54 m; cards.press, the Cards, north-east, 48° down, 33 m; harness.cardlock, the Harness, east-south-east, 23° down, 27 m; the ridge beam west-south-west, 53° down, 41 m; cards.stormdoor, the Cards, north-west, 24° up, 37 m; crown.loft, the Crown, north-north-west, 40° up, 32 m; cards.yard, the Cards, north-north-east, 15° down, 64 m; cards.blanks, the Cards, north, 59° down, 56 m; the north-west Post south-west, 11° down, 109 m; harness.court, the Harness, south-east, 16° down, 57 m; the north top beam south, 23° down, 93 m; cards.reading, the Cards, east, 58° down, 68 m.
+- **Seen from it** (from 0, 8, 0): cards.ear, the Cards, east-north-east, level, 28 m; cards.lacestair, the Cards, north-north-west, 30° down, 28 m; cards.chain, the Cards, north, level, 54 m; cards.press, the Cards, north-east, 48° down, 33 m; harness.cardlock, the Harness, east-south-east, 23° down, 27 m; the ridge beam west-south-west, 53° down, 41 m; cards.stormdoor, the Cards, north-west, 24° up, 37 m; crown.loft, the Crown, north-north-west, 40° up, 32 m; cards.blanks, the Cards, north, 59° down, 56 m; the north-west Post south-west, 11° down, 109 m; harness.court, the Harness, south-east, 16° down, 57 m; the north top beam south, 23° down, 93 m; cards.reading, the Cards, east, 58° down, 68 m; harness.narthex, the Harness, south-east, 50° down, 84 m.
 
 #### crown.loft, The Kite Loft
 
@@ -1254,7 +1255,7 @@ Box 24 x 12 x 20, the middle of its floor at world (-76, 212, 18).
 Box 56 x 28 x 72, the middle of its floor at world (-8, 218, -110).
 - **Bears it:** Slates.
 - **Next to it:** north air; south crown.roost; east air; west crown.arch; above air; below crown.loft 2 m off, crown.eaves 8 m off.
-- **Seen from it** (from 0, 8, 0): crown.loft, the Crown, west-north-west, 35° down, 17 m; cards.ear, the Cards, east-south-east, 51° down, 32 m; cards.chain, the Cards, north-north-west, 39° down, 36 m; cards.yard, the Cards, north-north-east, 47° down, 68 m; cards.press, the Cards, straight down, 74 m; cards.canyon, the Cards, east-north-east, 42° down, 73 m; cards.lacestair, the Cards, north-west, 64° down, 52 m; harness.court, the Harness, south-east, 33° down, 79 m; the ridge beam south-west, 53° down, 85 m; cards.stormdoor, the Cards, west-north-west, 12° down, 37 m; the north-west Post south-west, 24° down, 134 m; the north top beam south, 36° down, 136 m; harness.cardlock, the Harness, south-south-east, 52° down, 58 m; the north-east Post south-south-east, 13° down, 126 m.
+- **Seen from it** (from 0, 8, 0): crown.loft, the Crown, west-north-west, 35° down, 17 m; cards.ear, the Cards, east-south-east, 51° down, 32 m; cards.chain, the Cards, north-north-west, 39° down, 36 m; cards.press, the Cards, straight down, 74 m; cards.canyon, the Cards, east-north-east, 42° down, 73 m; cards.lacestair, the Cards, north-west, 64° down, 52 m; harness.court, the Harness, south-east, 33° down, 79 m; cards.index, the Cards, north-north-east, 53° down, 99 m; the ridge beam south-west, 53° down, 85 m; cards.stormdoor, the Cards, west-north-west, 12° down, 37 m; the north-west Post south-west, 24° down, 134 m; the north top beam south, 36° down, 136 m; harness.cardlock, the Harness, south-south-east, 52° down, 58 m; the north-east Post south-south-east, 13° down, 126 m.
 
 #### crown.roost, The Roost (open)
 

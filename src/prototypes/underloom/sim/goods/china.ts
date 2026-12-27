@@ -37,6 +37,8 @@ export interface ChinaOptions {
   high?: number;
   /** Lid: the lie of the floor it is in, metres above `at` at (x, z) from the middle. A sagging net, a slope. Left out, level. */
   over?(x: number, z: number): number;
+  /** Dish: it can be come at from both sides, and shows its flowers on both. */
+  both?: boolean;
   /** Blows of the Weight it takes. Default 2; a lid always goes at one. */
   blows?: number;
   /** What shines out through the cracks. 0 for nothing. */
@@ -45,6 +47,8 @@ export interface ChinaOptions {
   broken?: boolean;
   /** It has come open: `fresh` just now, else because the save says so. Put out what was in it. */
   open?(fresh: boolean, hit?: Hit): void;
+  /** The first blow of the Weight, and it still holds. */
+  knock?(hit: Hit): void;
   /** Somebody hit it who couldn't break it. Return true if that was answer enough. */
   tap?(hit: Hit): boolean | void;
   title?: string;
@@ -92,7 +96,7 @@ export function china(r: Room, o: ChinaOptions): China {
     dish = o.form === 'dish',
     wide = o.wide ?? 3,
     high = o.high ?? 3,
-    form = typeof o.form === 'string' ? platter(wide, high, dish, o.over) : o.form,
+    form = typeof o.form === 'string' ? { ...platter(wide, high, dish, o.over), both: o.both } : o.form,
     seed = [...(r.id + o.id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 99991, 7),
     parts = cut(form, seed),
     skin = new Skin(),
@@ -181,14 +185,23 @@ export function china(r: Room, o: ChinaOptions): China {
     pos.needsUpdate = true;
     nor.needsUpdate = true;
   };
+  /** The lid that has been off already: askew, and `up` metres above where it came down. */
+  function seat(f: Flying, up: number) {
+    f.at.copy(f.piece.home).y += 0.25 + up;
+    f.at.x += 0.1;
+    f.turn.setFromAxisAngle(n.set(0.35, 0, -0.94), 0.3 + up * 0.5);
+  }
   /** Shaken apart a little: k metres, most where it was hit. */
   function part_(at: V3, dir: V3, k: number) {
     for (const f of bits) {
+      if (f.state) continue;
       const far = f.piece.home.distanceTo(at),
         near = Math.exp(-far / (broad * 0.35)),
         s = Math.sin(f.piece.from * 12.9);
       f.at.copy(f.piece.home).addScaledVector(dir, k * near * (0.7 + 0.5 * s));
       f.turn.setFromAxisAngle(n.set(s, Math.cos(f.piece.from), Math.sin(f.piece.from * 7.7)).normalize(), k * near * 0.9);
+      // A lid has jumped, and doesn't sit as it did: one sees in all the way round.
+      if (form.cap && !f.piece.from) seat(f, 0);
       draw(f);
     }
     drawn();
@@ -198,6 +211,7 @@ export function china(r: Room, o: ChinaOptions): China {
     until = 0, // seconds before a lid lets go
     aloft = 0,
     shiver = 0,
+    jolt = 9, // seconds since it was knocked off its feet
     leak = e.stage === 1 ? 1 : 0,
     tinkles = 0,
     quiet = 0,
@@ -210,6 +224,21 @@ export function china(r: Room, o: ChinaOptions): China {
     parts.cracks.setDrawRange(0, Infinity);
     part_(at, dir, k);
   }
+  /** What the first blow takes off already. */
+  function shed(fresh: boolean) {
+    const off = bits.filter((f) => f.piece.sheds && !f.state);
+    if (!off.length) return;
+    for (const f of off) {
+      f.state = 1;
+      f.wait = f.look = 0;
+      f.v.copy(f.piece.out).setY(0).multiplyScalar(2.4).addScaledVector(way, 1.2).setY(5.4);
+      f.spin.set((r.rand() - 0.5) * 9, 4, 7);
+    }
+    going = true;
+    body.frustumCulled = false;
+    solid((p) => !p.sheds);
+    if (!fresh) for (let t = 0; t < 4 && going; t += 1 / 30) fly(1 / 30, false);
+  }
   function release(fresh: boolean) {
     e.stage = 2;
     e.hit = undefined;
@@ -221,6 +250,7 @@ export function china(r: Room, o: ChinaOptions): China {
     body.frustumCulled = false;
     const heavy = lid ? 0 : 1;
     for (const f of bits) {
+      if (f.state) continue;
       if (f.piece.stays) {
         // What stays has been wrenched as well.
         f.at.copy(f.piece.home);
@@ -256,7 +286,7 @@ export function china(r: Room, o: ChinaOptions): China {
 
   function fly(dt: number, loud: boolean) {
     let any = false;
-    if ((aloft += dt) > 0.035) cracks.visible = false;
+    if (e.stage > 1 && (aloft += dt) > 0.075) cracks.visible = false;
     for (const f of bits) {
       if (f.state !== 1) continue;
       any = true;
@@ -325,6 +355,7 @@ export function china(r: Room, o: ChinaOptions): China {
     }
     if (any) {
       drawn();
+      if (e.stage < 2) return;
       // The light is that of where most of it is by now.
       lie.set(0, 0, 0);
       let n = 0;
@@ -398,8 +429,11 @@ export function china(r: Room, o: ChinaOptions): China {
       return 'hurt';
     }
     if (e.stage + 1 < blows) {
-      crack(where, way, 0.075);
-      leak = 1.5;
+      crack(where, way, dish ? 0.075 : 0.13);
+      shed(true);
+      if (!dish) jolt = 0;
+      leak = dish ? 1.5 : 2.2;
+      o.knock?.(hit);
       shiver = 1;
       r.set(o.id, 1);
       g.hitstop(0.075);
@@ -431,7 +465,7 @@ export function china(r: Room, o: ChinaOptions): China {
     if (first) {
       first = false;
       if (e.stage === 2) return release(false);
-      if (e.stage === 1) crack(where.set(0, tall / 2, 0), way.set(0, 0, -1), 0.05);
+      if (e.stage === 1) crack(where.set(0, tall / 2, 0), way.set(0, 0, -1), 0.05), shed(false);
     }
     skin.light((game as Loom).light, lie, dt);
     quiet -= dt;
@@ -448,10 +482,27 @@ export function china(r: Room, o: ChinaOptions): China {
         node.rotation.z = Math.sin(g.time * 95) * 0.006 * shiver;
         node.position.x = e.pos.x + Math.sin(g.time * 120) * 0.012 * shiver;
       }
+      if (jolt < 1.6) {
+        // Off its feet, down again, and rocking till it has found them.
+        jolt += dt;
+        const hop = Math.max(0, 3.1 * jolt - 12 * jolt * jolt) || Math.max(0, 1.3 * (jolt - 0.26) - 12 * (jolt - 0.26) ** 2),
+          rock = jolt < 1.6 ? 0.2 * Math.exp(-3.4 * jolt) * Math.sin(jolt * 13) : 0;
+        if (jolt - dt < 0.26 && jolt >= 0.26) {
+          g.sound.play('china.fall', e.pos, { pitch: 0.7 });
+          powder(e.pos, UP, 9, 1.6);
+        }
+        a.copy(way).applyQuaternion(turn).setY(0).normalize().cross(UP);
+        node.quaternion.setFromAxisAngle(a, -rock).multiply(turn);
+        node.position.y = e.pos.y + hop + Math.abs(rock) * broad * 0.25;
+        if (form.cap && !bits[0].state) seat(bits[0], Math.max(0, 5 * jolt - 11 * jolt * jolt)), draw(bits[0]), drawn();
+      }
+      if (going) fly(Math.min(dt, 1 / 30), true);
       leak += ((e.stage ? 0.8 : 0.32) - leak) * (1 - Math.exp(-dt * 3));
       if (light) chemistry(g).strokes.card(put(a, b.set(0, lid ? 0.35 : tall * 0.52, 0)), broad * (0.9 + 0.12 * leak), 'halo', 0, ink.setHex(light), 0.3 * leak * (0.9 + 0.1 * Math.sin(g.time * 2.3)), 1);
       return;
     }
+    // In pieces it is no lamp any more, only china.
+    skin.uniforms.uLift.value += (0.5 - skin.uniforms.uLift.value) * (1 - Math.exp(-dt * 6));
     if (going) fly(Math.min(dt, 1 / 30), true);
     // Whoever walks through it kicks it about.
     const p = g.player;

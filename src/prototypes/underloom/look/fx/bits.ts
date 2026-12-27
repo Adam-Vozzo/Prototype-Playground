@@ -174,12 +174,12 @@ export class Bits {
       this.row[i] = s.row;
     }
   }
-  /** Letters travel together: they pop up, hang, and shrink away. */
-  write(text: string, at: T.Vector3, color: T.Color, size: number) {
+  /** Letters travel together: they pop up, hang, and shrink away. `id`: to wipe them out again; then they stand where they were put. */
+  write(text: string, at: T.Vector3, color: T.Color, size: number, id = 0) {
     const chars = [...text].slice(0, 24),
       drift = (Math.random() - 0.5) * 0.5,
       // Quick blows land on the same spot; their numbers shouldn't.
-      aside = (Math.random() - 0.5) * 2.2;
+      aside = id ? 0 : (Math.random() - 0.5) * 2.2;
     chars.forEach((ch, k) => {
       const g = glyph(ch);
       if (!g) return;
@@ -190,8 +190,11 @@ export class Bits {
       this.uv.set(g, i * 4);
       // Six texels of a nine-texel line from one letter to the next.
       this.turn.set([0, ((k - (chars.length - 1) / 2) * 6) / 9 + aside, 0, -7 / 9], i * 4);
-      this.own.set([0, 0.85, size, 1, 0, 4.2, 0, 0, 0, 0, LETTER, 0], i * OWN);
+      this.own.set([0, 0.85, size, 1, 0, 4.2, 0, 0, 0, 0, LETTER, id], i * OWN);
     });
+  }
+  wipe(id: number) {
+    for (let i = this.n - 1; i >= 0; i--) if (this.own[i * OWN + 10] === LETTER && this.own[i * OWN + 11] === id) this.move(--this.n, i);
   }
   update(dt: number) {
     const { own, pos, vel, turn } = this;

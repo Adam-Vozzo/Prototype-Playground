@@ -90,10 +90,13 @@ export const larder: Shape = (m, r) => {
   });
 
   /* The case: quilted satin, a gilt rim, and the lid. */
+  // Two satins, diamond about, and the seams between them in a third that is nearly the wood of the case.
+  const SEAM = 0xa85c6c,
+    every2 = (x: number, y: number) => (Math.floor((x + y) / Q) + Math.floor((x - y) / Q)) % 2 !== 0;
   const lit = (y: number) => smooth(1, RIM, y),
     back: Coat = { tex: 'plain', tint: 0x7c4c5c, solid: 'cloth', cell: 12 };
   for (const e of ['n', 's', 'e', 'w'] as const) {
-    drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 4, rows: Q / 4, tint: (_x, y) => blend(BLUSH, IVORY, 0.35 + 0.65 * lit(y)), glow: (_x, y) => 0.12 + 0.22 * lit(y) });
+    drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 4, rows: Q / 4, tint: (x, y) => blend(SEAM, every2(x, y) ? blend(0xd87888, 0xf0b4a8, 0.3 + 0.5 * lit(y)) : blend(BLUSH, IVORY, 0.55 + 0.45 * lit(y)), smooth(0.1, 0.62, puff(x, y, Q))), glow: (_x, y) => 0.12 + 0.22 * lit(y) });
   }
   tube(m, [[-9.3, RIM, -11.3], [9.3, RIM, -11.3], [9.3, RIM, 11.3], [-9.3, RIM, 11.3], [-9.3, RIM, -11.3]], () => 0.3, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { n: 7, caps: false });
   const day = (y: number) => 1.5 - 0.05 * (y - RIM);
@@ -128,7 +131,7 @@ export const larder: Shape = (m, r) => {
   k.bellGlass(m, r, 6.8, 0, 5.4, 3.6, {
     candle: false,
     inside: () => {
-      for (const [y, w, h2] of [[0, 1, 0.6], [0.6, 0.7, 0.5], [1.1, 0.42, 0.4]]) m.lathe(0, y, 0, [[0, w], [h2 * 0.86, w], [h2, w * 0.9]], 14, { tint: 0xf6f0e6, solid: false, cell: 99, glow: 0.1 });
+      for (const [y, w, h2] of [[0, 1, 0.6], [0.6, 0.7, 0.5], [1.1, 0.42, 0.4]]) m.lathe(0, y, 0, [[0, w], [h2 * 0.86, w], [h2, w * 0.9]], 14, { tint: 0xc4a8a0, solid: false, cell: 99 });
       for (const [x, t] of [[-0.14, 0x2a2a36], [0.14, 0xffffff]]) {
         m.lathe(x, 1.5, 0, [[0, t > 0x800000 ? 0.16 : 0.09], [0.3, 0.07], [0.36, 0.03]], 7, { tint: t, solid: false, cell: 99 });
         m.lathe(x, 1.86, 0, [[0, 0.04], [0.06, 0.075], [0.13, 0.02]], 7, { tint: 0xe8c8a8, solid: false, cell: 99 });
@@ -140,7 +143,7 @@ export const larder: Shape = (m, r) => {
   for (let i = 0; i < 11; i++) {
     const R = 0.52 - Math.abs(i - 5) * 0.055,
       p = bead(i);
-    skin(m, (a, v) => [p[0] + Math.sin(a) * Math.sin(v) * R, 0.02 + R - Math.cos(v) * R, p[2] + Math.cos(a) * Math.sin(v) * R], steps(0, tau, tau / 14), steps(0.3, Math.PI - 0.01, 0.4), { tint: 0xfff4ea, solid: R > 0.3 ? 'glass' : false, cell: 99 }, { feel: 0.05, tint: (_a, v) => blend(0xd8a8b0, 0xfffaf4, smooth(0.4, 2, v)), glow: (_a, v) => 0.12 + 0.3 * smooth(0.8, 2.6, v) });
+    skin(m, (a, v) => [p[0] + Math.sin(a) * Math.sin(v) * R, 0.02 + R - Math.cos(v) * R, p[2] + Math.cos(a) * Math.sin(v) * R], steps(0, tau, tau / 14), steps(0.3, Math.PI - 0.01, 0.4), { tint: 0xfff4ea, solid: R > 0.3 ? 'glass' : false, cell: 99 }, { feel: 0.05, tint: (_a, v) => blend(0x94606c, 0xd8aca8, smooth(0.6, 2.7, v)), glow: (_a, v) => 0.02 + 0.1 * smooth(1.6, 2.9, v) });
   }
   tube(m, spline([bead(10), [6.2, 0.07, 0.4], [4.2, 0.07, -1.2], [5, 0.07, -3.4], [3.6, 0.07, -3]], 14), () => 0.035, deco({ tex: 'twist', tint: 0xf0e0d4 }), { n: 4 });
   for (const [x, z, s] of [[8.3, 1.9, 0.8], [7.6, 0.8, 0.66], [8.4, 0.1, 0.54]]) m.lathe(x, 1.24, z, [[0, s * 0.62], [s * 0.1, s * 0.66], [s * 0.16, s * 0.58], [s * 1.2, s * 0.44], [s * 1.36, s * 0.24], [s * 1.4, 0.02]], 13, { tint: 0xdfe6f2, solid: 'metal', cell: 99, glow: 0.2 });
