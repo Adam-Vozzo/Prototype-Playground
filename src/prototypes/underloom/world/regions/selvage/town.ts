@@ -30,8 +30,8 @@ export const town: Shape = (m, r) => {
   station(k, r);
   hatch(k, r);
   quay(k);
-  // Awake, the great wheel turns (quay.live.ts). In a dream it stands with the walls.
-  if (r.flag(DREAMT)) m.at(WHEEL.x, WHEEL.y, WHEEL.z, 0, () => Object.values(greatWheel(k)).forEach((part) => part()));
+  // Awake, the great wheel turns (quay.live.ts). In a dream it stands with the walls, and one flies round it.
+  if (r.flag(DREAMT)) m.at(WHEEL.x, WHEEL.y, WHEEL.z, 0, () => Object.values(greatWheel(k, true)).forEach((part) => part()));
   mooring(k, r);
   bellnet(k);
   threshold(k);

@@ -14,8 +14,8 @@ export const PIECES = 40;
 /** A place on it: how far round from its lowest point, how far out, how far along its axle. */
 export const round = (a: number, q: number, z: number): P => [Math.sin(a) * q, -Math.cos(a) * q, z];
 
-/** Two parts: the red, and the timber with its irons. */
-export function greatWheel(k: Kit): { rims(): void; frame(): void } {
+/** Two parts: the red, and the timber with its irons. `behind`: somebody will see it from the quay's side as well. */
+export function greatWheel(k: Kit, behind = false): { rims(): void; frame(): void } {
   const { m } = k,
     R = WHEEL.r,
     n = PIECES,
@@ -40,7 +40,7 @@ export function greatWheel(k: Kit): { rims(): void; frame(): void } {
   const rims = () => {
     rim.forEach(([q, w, z0, z1], j) => {
       // Painted when it was built, and again where it was mended, so no two boards are of an age. Along both edges it is worn to the wood.
-      band(q - w, q, z0, z1, (i) => red[(i * 7 + j * 2) % 5]);
+      band(q - w, q, z0, z1, (i) => red[(i * 7 + j * 2) % 5], behind);
       for (let i = 0; i < n; i++)
         for (const [e, o] of [[q, -0.09], [q - w, 0.07]]) {
           if ((i * 5 + j) % 7 === 0) continue;

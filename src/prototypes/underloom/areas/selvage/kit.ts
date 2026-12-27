@@ -384,9 +384,10 @@ export class Kit {
         t = 0.15;
       const dip = (i: number) => sag * 4 * (i / n) * (1 - i / n);
       const ridge = (i: number): number => o.rise - dip(i);
-      // The slope runs to the wall and then flatter, out over it: a hat with a brim.
-      const wallTop = (i: number): number => 0.02 - dip(i) * 0.3;
-      const foot = (i: number): number => -e * slope * (o.far ? 1 : 0.5) - dip(i) * 0.8;
+      // The slope runs to the wall, just clear of the top of it, and then flatter, out over it: a hat with a brim.
+      const wallTop = 0.03;
+      // In one plane it must still clear the top of the wall where the ridge hangs lowest.
+      const foot = (i: number): number => (o.far ? 0.03 - e * slope + (dip(i) * e) / half : -e * slope * 0.5 - dip(i) * 0.8);
       const X = (i: number) => -L / 2 - g + ((L + 2 * g) * i) / n;
       const Z = half + e;
       for (let i = 0; i < n; i++) {
@@ -398,15 +399,15 @@ export class Kit {
           m.quad([a, foot(i), Z], [b, foot(j), Z], [b, ridge(j), 0], [a, ridge(i), 0], top);
           m.quad([b, foot(j), -Z], [a, foot(i), -Z], [a, ridge(i), 0], [b, ridge(j), 0], top);
         } else {
-          m.quad([a, wallTop(i), half], [b, wallTop(j), half], [b, ridge(j), 0], [a, ridge(i), 0], top);
-          m.quad([b, wallTop(j), -half], [a, wallTop(i), -half], [a, ridge(i), 0], [b, ridge(j), 0], top);
-          m.quad([a, foot(i), Z], [b, foot(j), Z], [b, wallTop(j), half], [a, wallTop(i), half], top);
-          m.quad([b, foot(j), -Z], [a, foot(i), -Z], [a, wallTop(i), -half], [b, wallTop(j), -half], top);
+          m.quad([a, wallTop, half], [b, wallTop, half], [b, ridge(j), 0], [a, ridge(i), 0], top);
+          m.quad([b, wallTop, -half], [a, wallTop, -half], [a, ridge(i), 0], [b, ridge(j), 0], top);
+          m.quad([a, foot(i), Z], [b, foot(j), Z], [b, wallTop, half], [a, wallTop, half], top);
+          m.quad([b, foot(j), -Z], [a, foot(i), -Z], [a, wallTop, -half], [b, wallTop, -half], top);
         }
         m.quad([a, foot(i) - t, Z], [b, foot(j) - t, Z], [b, foot(j), Z], [a, foot(i), Z], under);
         m.quad([b, foot(j) - t, -Z], [a, foot(i) - t, -Z], [a, foot(i), -Z], [b, foot(j), -Z], under);
-        m.quad([a, wallTop(i) - t, half], [b, wallTop(j) - t, half], [b, foot(j) - t, Z], [a, foot(i) - t, Z], under);
-        m.quad([b, wallTop(j) - t, -half], [a, wallTop(i) - t, -half], [a, foot(i) - t, -Z], [b, foot(j) - t, -Z], under);
+        m.quad([a, wallTop - t, half], [b, wallTop - t, half], [b, foot(j) - t, Z], [a, foot(i) - t, Z], under);
+        m.quad([b, wallTop - t, -half], [a, wallTop - t, -half], [a, foot(i) - t, -Z], [b, foot(j) - t, -Z], under);
         this.beam(
           [a, ridge(i) + 0.02, 0], [b, ridge(i + 1) + 0.02, 0], 0.26, 0.14,
           { ...coat, solid: false, tint: tint.oak, cell: 9 }, 'tb'
