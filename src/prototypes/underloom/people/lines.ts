@@ -149,9 +149,9 @@ const oakum: Voice = {
     },
     { id: 'hurt', again: true, when: (m) => m.hurt, say: () => [O("You're coming undone at the side. Stand still and sew it, or lie down and I'll look the other way.", 'point')] },
     {
-      id: 'violet',
-      when: (m) => m.been > 0,
-      say: () => [O("You've violet on your boots. That's the Sampler. It doesn't wash off, it only gets asked in less.", 'think'), O('The loom tries things out in there before it means them. I was tried out in there. They kept the stove.')],
+      id: 'wheel',
+      when: (m) => goods(m),
+      say: () => [O("The big wheel's going round. My lids heard it before I did.", 'think'), O("I used to do an egg by that wheel. Two turns, and out. I've been guessing since, and it has been a long time to guess at an egg.", 'nod')],
     },
     {
       id: 'slept',
@@ -191,7 +191,7 @@ const oakum: Voice = {
       ask: 'Have you any work going?',
       when: (m) => job(m, 'live-nib') === 'none',
       say: () => [
-        O('I want a Nib. Alive, with its feet on. There are plenty about where you came in, under things.'),
+        O('I want a Nib. Alive, with its feet on. There are plenty in the Thrums, under things.'),
         offer(
           O("It's to talk to. I've been one voice in this kitchen for a long time, and I'm starting to win the arguments.", 'sad'),
           'live-nib',
@@ -387,11 +387,11 @@ const quillon: Voice = {
       say: (m) => [Q(`I have you down as leaving ${times(m.deaths)} and arriving ${times(m.deaths + 1)}. It balances. I wish the rest of it did.`, 'think'), Q('What was it like? In a word. I only have room for a word.')].concat(whatWasItLike()),
     },
     {
-      id: 'violet',
-      when: (m) => m.been > 0,
+      id: 'goods',
+      when: (m) => goods(m) && m.n.said('hob', 'goods'),
       say: () => [
-        Q("You've been through the lace gate. What colour was the light?", 'think'),
-        Q('Everybody says violet. Nobody had ever said violet until the first one said it. I keep hoping for somebody who can\'t be led.', 'sad'),
+        Q('Hob has shown me his page. It has one thing on it, and the thing is you.', 'think'),
+        Q("I have to enter you as something. Would you say you were perishable? You needn't answer today.", 'offer'),
       ],
     },
     {
@@ -407,7 +407,7 @@ const quillon: Voice = {
     {
       id: 'slept-out',
       when: (m) => job(m, 'sleep-beat') === 'paid',
-      say: () => [Q('You slept through a Beat in the Sampler. I had that filed under Sayings.', 'nod'), Q("I've moved it. It left a gap, and the saying next to it fell over, and now that one's true as well. I would keep your boots on tonight.", 'whisper')],
+      say: () => [Q('You slept a night in the Buried Mill. I had that filed under Sayings.', 'nod'), Q("I've moved it. It left a gap, and the saying next to it fell over, and now that one's true as well. I would keep your boots on tonight.", 'whisper')],
     },
   ],
   asks: [
@@ -453,7 +453,7 @@ const quillon: Voice = {
     {
       id: 'matter',
       ask: 'How do fire and water work here?',
-      when: (m) => m.been > 0 || m.n.beast('mordant') || m.n.beast('eel') || m.n.beast('scald') || m.n.is('wick'),
+      when: (m) => m.n.beast('mordant') || m.n.beast('eel') || m.n.beast('scald') || m.n.is('wick'),
       say: () => [
         Q('Four things can happen to a thing. It gets wet, or hot, or charged, or tangled.'),
         Q('Wet puts out hot, and makes steam, and nothing can see you through steam. Charge goes as far as the wet goes. So does anyone standing in it. Fire goes through thread, which is one way to be untangled.', 'point'),
@@ -547,7 +547,7 @@ const threes: Voice = {
       again: true,
       when: (m) => job(m, 'sleep-beat') === 'done',
       say: () => [
-        T1('You slept in the Sampler. A whole night. And got up.', 'nod'),
+        T1('You slept in the Buried Mill. A whole night. And got up.', 'nod'),
         T2('I won.'),
         T3("I said they'd get up. I'm the one who said it."),
         T1("We bet against ourself, and we have beaten us. Here. It's more than we can afford, and less than we've lost.", 'offer', (g) => void payCommission(g, 'sleep-beat')),
@@ -601,9 +601,9 @@ const threes: Voice = {
       say: () => [T1("We heard you died. We'd like you to know that half your lint is perfectly safe with the floor.", 'nod'), T3("Sorry."), T1('It ties itself in a knot, and waits. If nobody goes back for it, it comes home by itself. We have never seen who with.', 'point')],
     },
     {
-      id: 'violet',
-      when: (m) => m.been > 0,
-      say: () => [T1("You have been to the Sampler. How is trade out there?", 'think'), T2("We're from there."), T1('We have visited there. When we were shorter.', 'nod')],
+      id: 'warrens',
+      when: (m) => m.n.been('thrums.warrens'),
+      say: () => [T1('You have been to the Warrens. How is trade out there?', 'think'), T2("We're from there."), T1('We have visited there. When we were shorter.', 'nod')],
     },
     {
       id: 'many',
@@ -635,10 +635,11 @@ const threes: Voice = {
       ask: 'Is there a job on your board?',
       when: (m) => job(m, 'sleep-beat') === 'none',
       say: () => [
-        T1('We have a wager on. We, one merchant, wish to know if a person can sleep one night in the Sampler.', 'think'),
-        T3('With the reed coming down on the roof.'),
+        T1('We have a wager on. We, one merchant, wish to know if a person can sleep one night in the Buried Mill.', 'think'),
+        T3('With the machines going.'),
+        T2('One goes in by the attic. The rest is under.'),
         offer(
-          T1('There are cots there. They have a roof. Whoever put up the roof is not available for comment. Would you try it? We have money on it, with ourself.', 'offer'),
+          T1('There is a bed there, and a rota. The rota says everybody is still in, so there may be a queue. Would you try it? We have money on it, with ourself.', 'offer'),
           'sleep-beat',
           'I could do with a lie-down.',
           'You try it.',
@@ -822,7 +823,7 @@ const hob: Voice = {
     {
       id: 'slept',
       when: (m) => job(m, 'sleep-beat') === 'paid',
-      say: () => [H('You slept out there, with it coming down on the roof.', 'think'), H('I used to be the thing that woke people for that. I am glad it can be done the other way.', 'nod')],
+      say: () => [H('You slept in the Mill, with all that going round.', 'think'), H('I would have come and woken you, once, to tell you so. I am glad it can be left alone.', 'nod')],
     },
   ],
   asks: [
