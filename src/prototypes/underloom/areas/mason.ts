@@ -41,6 +41,8 @@ export interface Coat {
   double?: boolean;
   /** Moves in the wind; the top of the card (v=1) moves most. */
   sway?: boolean;
+  /** There, solid, throwing its shadow, and not drawn: for what lies under or behind something else, where nobody can ever look. */
+  unseen?: boolean;
 }
 /** What a face of `quad` has at each of its four corners, in the order of the corners. */
 export interface Soft {
@@ -183,6 +185,11 @@ export class Mason {
   quad(a: P, b: P, c: P, d: P, coat: Coat, uv?: [number, number][], soft?: Soft) {
     const L = [a, b, c, d].map((p) => new T.Vector3(...p));
     const W = L.map((p) => p.clone().applyMatrix4(this.frame));
+    if (coat.unseen) {
+      const surface = this.surfaceOf(coat);
+      if (surface) this.collide(W, surface);
+      return;
+    }
     const e1 = L[1].clone().sub(L[0]),
       e2 = L[3].clone().sub(L[0]);
     const n = L[2].clone().sub(L[0]).cross(L[3].clone().sub(L[1])).normalize();
