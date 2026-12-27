@@ -540,10 +540,10 @@ export function bleached(m: Mason, k = 0.6) {
     },
     quad = m.quad.bind(m),
     geo = m.geo.bind(m);
-  m.quad = (a, b, c, d, coat, uv) => {
+  m.quad = (a, b, c, d, coat, uv, soft) => {
     const [p, q, s] = [m.world(...a), m.world(...b), m.world(...d)],
       n = q.sub(p).cross(s.sub(p));
-    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv);
+    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv, soft);
   };
   m.geo = (g, at, coat) => geo(g, at, fade(coat, k * 0.75));
 }

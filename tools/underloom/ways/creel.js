@@ -8,6 +8,9 @@ const DOWN = { x: 0, y: -1, z: 0 },
   at = (d, x, y, z) => d.w.here.p(x, y, z),
   flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// The pale boards around the three sheet ends. Along the south wall the walker gets stuck on the bank behind the last sheet.
+const washing = [[25, 0, 7], [21, 0, -0.6], [15.6, 0, 1], [11.6, 0, 6.4], [4, 0, 6.6], [-2, 0, -0.6], [-5, 0, -0.4], [-6.7, 0, 7]];
+
 /**
  * Hold on towards a point until `done`. `jump`: press it at once; `leap`: press it when the point is that near; `free`: let go of the stick close by.
  */
@@ -267,6 +270,8 @@ export default {
     'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6], null, 1.9), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
   },
   'creel.washing': {
+    'cr-8>cr-9': [...washing, [-9.7, 0, 14.6], 'cr-9'],
+    'cr-9>cr-8': [...washing.slice().reverse(), [30.6, 0, 9.3], 'cr-8'],
     // Over the bobbins somebody pegged it from, and a jump for it.
     '>cr-pin-wash': [walk(-4.7, 3.4, -4.9), walk(-2.4, 5.1, -2.2), (d) => towards(d, at(d, -2, 7.2, 1.4), () => d.p.move === 'pole', { jump: true, most: 3 })],
   },
