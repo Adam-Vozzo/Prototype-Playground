@@ -20,7 +20,7 @@ const silver: Coat = { tex: 'washedoak', tint: 0xc6cec6, solid: 'wood', cell: 99
 export const at = { x: 24, z: -1, post: 2.5, side: 2.98, front: 23.72, back: 28.8, eaves: 6.1, ridge: 8.1 };
 
 /** Single boards side by side from a to b, each from `lo` to `hi` there, `out` being the way they look. */
-function clad(m: Mason, a: P, b: P, lo: (t: number) => number, hi: (t: number) => number, out: P, o: { wide?: number; gap?: number; ragged?: number; tint?: number; thick?: number } = {}) {
+export function clad(m: Mason, a: P, b: P, lo: (t: number) => number, hi: (t: number) => number, out: P, o: { wide?: number; gap?: number; ragged?: number; tint?: number; thick?: number } = {}) {
   // They look along `out` whichever way round one says it.
   if ((b[2] - a[2]) * -out[0] + (b[0] - a[0]) * out[2] < 0) return clad(m, b, a, (t) => lo(1 - t), (t) => hi(1 - t), out, o);
   const long = Math.hypot(b[0] - a[0], b[2] - a[2]),

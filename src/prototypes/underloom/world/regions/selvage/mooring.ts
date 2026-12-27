@@ -9,8 +9,9 @@ import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { cable, hanger, numerals } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, laced, ring, tube, turned, type P } from './kit';
+import { stageEdge, townGate } from './moorgate';
 import { landed, painted } from './paint';
-import { boards as plank, green, iron as grey, portal, timber as dark, washing } from './bits';
+import { boards as plank, green, iron as grey, timber as dark, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
 export const STAVE = { x: 3, z: 1, gap: 1.2, thick: 1.1, deep: 7 };
@@ -194,7 +195,7 @@ export const mooring: Shape = (m, r) => {
     }
     tube(m, [0.18, 0.34, 0.5, 0.66, 0.82].map((t, i): P => off([a[0] + (b[0] - a[0]) * t, 88.1, a[2] + (b[2] - a[2]) * t], i % 2 ? 0.8 : 0.95)), 0.05, { ...line, solid: false }, { n: 4, caps: false });
   }
-  portal(m, r.doors['ha-moor'], { ...timber, tint: 0xf0dcb8 }, { side: 1, over: 0.8, sill: timber });
+  stageEdge(m, r);
 
   // First lift: washing. It gets the best wind in the valley, when there is one. From the foot one goes up beside it.
   const white = [0xfff6e6, 0xf6e8d0, 0xffffff, 0xf2d8cc, 0xfdf2dc, 0xe8e4d6, 0xfff8ec];
@@ -273,7 +274,7 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
   const door: P = [13, 0, 13.7];
   button(m, ...door, { r: 3.5, rim: 0.16, wide: 0.8, thick: 0.45, n: 22, coat: { ...boards, tex: 'bone', uv: 3, cell: 2.2 }, tints: [0xd88c68, 0xe49c78, 0xcc7e5c] });
   walk(m, [14.3, 0.26, 16.4], [14.3, 0.03, 17.95], 2.7);
-  portal(m, r.doors['se-mooring'], timber, { side: 1, over: 0.8, sill: timber });
+  townGate(m, r, door[0], door[2], 3.5);
   walk(m, [8.0, 0.36, 7.3], [11.3, 0.32, 11.5], 2.4);
   // Round the hole. Warm air comes up it, and somebody else's light with it.
   button(m, hx, 0, hz, { r: 4.1, wide: 0.9, thick: 0.45, n: 24, out: 1.7, coat: { ...boards, tex: 'corduroy', uv: 3, cell: 2 }, tints: [0xf0b8a4], edge: { ...boards, tex: 'corduroy', uv: 2, tint: 0xe0987e } });
