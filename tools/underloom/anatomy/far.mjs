@@ -29,7 +29,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
 // The town's two sheets of pictures (areas/selvage/paint.ts), by picture: the sheet of the far world and the colour it is from a hundred metres. '' for what is lost by then.
 const pictures = {
   lit: ['window', 'lit'], home: ['window', 'lit'], reader: ['window', 'lit'], shop: ['window', 'lit'], dark: ['window', 0x6f7a78], button: ['clay', 0xc9a878], shutter: ['plank', 0x7c8a78], crate: ['plank', 0xa08058], lens: ['plaster', 0xc8d0c0],
-  thimble: ['verdigris', 0xe0c070], door: ['plank', 0x7a5638], doorlit: ['plank', 0xa87440], doorround: ['plank', 0x7a5638], bell: ['weave', 0x6d5a40], eye: ['weave', 0x54644e], nib: ['weave', 0x8a5038], comb: ['weave', 0x5e5444], shelf: ['spools', 0x8a7058],
+  thimble: ['verdigris', 0xd2e8a0], door: ['plank', 0x7a5638], doorlit: ['plank', 0xa87440], doorround: ['plank', 0x7a5638], bell: ['weave', 0x6d5a40], eye: ['weave', 0x54644e], nib: ['weave', 0x8a5038], comb: ['weave', 0x5e5444], shelf: ['spools', 0x8a7058],
   rugred: ['weave', 0x7e3428], ruggreen: ['weave', 0x47705a], mkettle: ['plaster', 0xc8a684], mflowers: ['plaster', 0xc8a684], mneedle: ['plaster', 0xc8b494], town: ['plank', 0x66503a], stove: ['plank', 0x7a4634], lenses: ['plank', 0x466050], three: ['plank', 0x6c583a], gate: ['plank', 0x565060], shaft: ['plank', 0x40523c],
   shirt: ['weave', 0xd8ccb0], rustshirt: ['weave', 0x96543c], sheet: ['weave', 0xd8ccb0], greensheet: ['weave', 0x68765e], socks: ['weave', 0xa87860], combis: ['weave', 0xc8a890], bunting: ['weave', 0xb0683c], towel: ['weave', 0xb0a080], apron: ['weave', 0x804a36],
 };
@@ -137,6 +137,11 @@ for (const name of Object.keys(pictures))
  * A model of a room: what is longer than a door is high, its flat parts made of as few triangles as they need (thin.mjs), each in the middle of the colours it had. Windows stand a hand off their
  * wall and small flags are a size larger, or neither could be seen from where one looks.
  */
+// From above a town is its roofs, and through a hundred metres of evening theirs all come out one brown. So here they are what one remembers of them: green ones, violet ones, slate, and the few that are rust. The thimble keeps its own.
+const slates = (rgb, house) => {
+  const [r, g, b] = rgb;
+  return new T.Color(g >= r || g >= b * 1.25 && g > r * 0.8 ? 0x3fae84 : b < g ? 0xb8502f : house % 3 ? 0x7656b0 : 0x4c86bc).toArray();
+};
 function model(meshes, sheetNames, keep, limit) {
   const at = [],
     tris = [],
@@ -179,7 +184,13 @@ function model(meshes, sheetNames, keep, limit) {
   const pieces = new Map();
   for (const t of tris) (pieces.get(root(t.v[0])) ?? pieces.set(root(t.v[0]), []).get(root(t.v[0]))).push(t);
   const big = [];
+  let house = 0;
   for (const list of pieces.values()) {
+    house++;
+    for (const t of list)
+      if ((t.tex === 'shingle' || t.tex === 'verdigris') && !t.look.endsWith('thimble')) t.rgb = slates(t.rgb, house);
+      // The streets and the square are the light between them.
+      else if (t.tex === 'setts') t.rgb = t.rgb.map((v, k) => v * 0.4 + [0.8, 0.52, 0.34][k] * 0.6);
     const own = [...new Set(list.flatMap((t) => t.v))],
       lo = [0, 1, 2].map((k) => Math.min(...own.map((i) => at[i][k]))),
       hi = [0, 1, 2].map((k) => Math.max(...own.map((i) => at[i][k]))),
@@ -296,7 +307,10 @@ try {
         const c = [0, 1, 2].map((k) => m.index[i + k]),
           p = c.map((j) => [m.pos[j * 3], m.pos[j * 3 + 1], m.pos[j * 3 + 2]]);
         if (p.every(inFrame)) continue;
-        tris.push({ v: p.map(weld), tex: sheetNames.indexOf(tex), rgb: [0, 1, 2].map((k) => c.reduce((a, j) => a + m.rgb[j * 3 + k], 0) / 3), double: m.double });
+        let rgb = [0, 1, 2].map((k) => c.reduce((a, j) => a + m.rgb[j * 3 + k], 0) / 3);
+        // The pink of the arms that hold a line speaks to whoever stands among them. From elsewhere it is faded wood.
+        if (id === 'selvage.mooring' && rgb[0] > 4 * rgb[1] && rgb[2] > 1.8 * rgb[1]) rgb = [0.3, 0.13, 0.13];
+        tris.push({ v: p.map(weld), tex: sheetNames.indexOf(tex), rgb, double: m.double });
       }
     }
     // The model stands in for all of it.
