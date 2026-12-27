@@ -75,6 +75,8 @@ export function shoe(m: Mason, x: number, y: number, z: number, t: number) {
   m.box(x, y, z, t + 0.92, 0.045, t + 0.48, { ...strap, tint: 0x473336 }, 'b');
   m.box(x, y + 0.045, z, t + 0.84, 0.105, t + 0.4, strap, 'b', { ...strap, tint: 0x9c7970 });
   socket(m, x, y + 0.15, z, t, { ...strap, tint: 0xa38270 }, { h: 0.29, out: 0.17 });
+  // Low enough to step up on, and there to the foot.
+  m.clip(x, y, z, t + 0.34, 0.38, t + 0.34, 'metal');
   for (const s of [-1, 1]) m.box(x + s * (t / 2 + 0.29), y + 0.15, z, 0.16, 0.085, 0.16, head, 'b');
 }
 /** The uprights, floor to ceiling, strapped every ten metres of the world's height. `band`: painted round as high as one reaches, in the colour of the row. */

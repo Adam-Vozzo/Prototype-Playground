@@ -136,7 +136,8 @@ function road(m: Mason, r: ShapeKit) {
       // To touch: a flat back just under the boards (laid with them, below), and a belly for whoever hangs or jumps under it.
       const hid: Coat = { tex: 'roving', tint: c.shade(ROPE, 0.7), solid: 'wood', cell: 99 };
       for (let i = 0; i < n; i++) {
-        if (i % 2 || y(a + (b - a) * (i / n)) < 1.2) continue;
+        // (From where the deck is still too low to get in under it, so that there is no way into the rope.)
+        if (i % 2 || y(a + (b - a) * (i / n)) < 0.9) continue;
         const j = Math.min(n, i + 2);
         for (const [q0, d0, q1, d1] of [[2.3, 0.08, 1.5, 1.5], [1.5, 1.5, -1.5, 1.5], [-1.5, 1.5, -2.3, 0.08]]) m.quad(on(i, R + q0, d0), on(j, R + q0, d0), on(j, R + q1, d1), on(i, R + q1, d1), hid);
       }
@@ -183,7 +184,7 @@ function road(m: Mason, r: ShapeKit) {
     };
   // Down on the floor first: up over the edge of the hole, once round and most of another, and then it leaves the ground.
   // Its foot comes up out of the coils on the floor.
-  let long = cable(m, [[199, -0.62, 0.5], [204, -0.42, 0.42], [209, -0.24, 0.34]].map(([a, y, B]): Section => ({ at: at(a, y), A: 2.5, B })).concat(under(214)), ROPE, (up) => up > 0.2, { lay: 12 });
+  let long = cable(m, [[199, -0.62, 0.5], [204, -0.42, 0.42], [209, -0.24, 0.34]].map(([a, y, B]): Section => ({ at: at(a, y), A: 2.5, B })).concat(under(214)), ROPE, (up) => up > 0.2, { lay: 12, solid: 'cloth' });
   for (const [a, b] of STRETCHES) {
     const n = Math.max(2, Math.round((b - a) / 4.6));
     long = cable(m, Array.from({ length: n + 1 }, (_, i) => under(a + ((b - a) * i) / n)), ROPE, (up) => up < 0.86, { long, lay: 12 });
@@ -370,7 +371,7 @@ function ground(m: Mason) {
   }
   // Its lip, bound with rope, and its throat.
   const sunk = (pts: P[]): P[] => pts.map(([x, y, z]) => [x, y + dish(x, z), z]);
-  c.tube(m, sunk(c.ring(0, 0.02, 0, HOLE - 0.02, { n: 48 })), 0.24, { tex: 'twist', tint: HEMP, solid: false, cell: 99, glow: 0.12 }, { n: 6, caps: false });
+  c.tube(m, sunk(c.ring(0, -0.05, 0, HOLE - 0.02, { n: 48 })), 0.24, { tex: 'twist', tint: HEMP, solid: false, cell: 99, glow: 0.12 }, { n: 6, caps: false });
   for (let j = 0; j < 4; j++)
     for (let i = 0; i < 36; i++) {
       const p = (n: number, t: number): P => {
@@ -498,6 +499,12 @@ function pen(m: Mason, r: ShapeKit) {
         W = w / 2 + t - 0.1;
       const line = c.spline([[x - W, y, 0.1], [x - W, y, out * 0.6], [x - W + 0.35, y + 0.03, out + t - 0.45], [x - W + 1.3, y, out + t - 0.05], [x + W - 1.3, y, out + t - 0.05], [x + W - 0.35, y - 0.03, out + t - 0.45], [x + W, y, out * 0.6], [x + W, y, 0.1]], 12);
       c.tube(m, line, q, { tex: 'twist', tint: c.shade(ROPE, 0.9 + ((i * 5) % 4) * 0.05), solid: false, cell: 99, glow: 0.08 }, { n: 6, caps: false });
+      // The turns stand out from the boards behind them, and one is stopped by the turns.
+      if (!i)
+        for (let k = 1; k < line.length; k++) {
+          const [a, b] = [line[k - 1], line[k]];
+          m.at((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.atan2(a[2] - b[2], b[0] - a[0]), () => m.clip(0, 0, 0, Math.hypot(b[0] - a[0], b[2] - a[2]) + 0.06, h, q * 1.8, 'cloth'));
+        }
     }
     for (const s of [-1, 1]) {
       const X = x + s * 2.1,
@@ -656,7 +663,10 @@ function making(m: Mason) {
   const yarn: Coat = { tex: 'twist', tint: 0xffe4b4, solid: false, cell: 99, glow: 0.1 },
     wood: Coat = { ...timber, tint: 0xa88470, solid: false, cell: 3 };
   for (let i = 0; i < 4; i++) c.tube(m, [-9, -4, 1, 6, 11, 16].map((x, j): P => [x, 1.22 - (j % 5 ? 0.05 + ((i * 3 + j) % 3) * 0.03 : 0), c.mix(-13.6 + i * 0.8, -12.4, j === 5 ? 0.75 : 0)]), 0.13, yarn, { n: 5 });
-  m.clip(3.5, -0.8, -12.4, 25, 2.08, 2.7, 'cloth');
+  m.clip(1, -0.8, -12.4, 20, 2.08, 2.7, 'cloth');
+  // Out at the end the four of them are drawn together.
+  m.clip(12.25, -0.8, -12.4, 2.5, 2.08, 2.1, 'cloth');
+  m.clip(14.75, -0.8, -12.4, 2.5, 2.08, 1.2, 'cloth');
   for (const x of [-9.4, -0.6, 8]) {
     m.box(x, 0.98, -12.4, 0.34, 0.2, 3.6, wood);
     for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) c.beam(m, [x + q, dish(x + q, -12.4 + s * 1.5), -12.4 + s * 1.5], [x, 1.1, -12.4 + s * 1.3], 0.16, 0.2, wood);
