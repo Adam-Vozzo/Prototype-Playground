@@ -143,6 +143,8 @@ export class Pose {
 
   /** In the right fist, slung on the back, or let go. */
   crook: CrookHold = 'hand';
+  /** Let go: how high the floor is under it, at its middle, and how much it rises from there to the hook. */
+  bed: [y: number, rise: number] = [0, 0];
   /** Way the hook end points, and way the barb faces. */
   aim = new T.Vector3();
   barb = new T.Vector3();
@@ -171,6 +173,7 @@ export class Pose {
     for (const a of this.arms) a.reset();
     for (const l of this.legs) l.reset();
     this.crook = 'hand';
+    this.bed[0] = this.bed[1] = 0;
     this.aim.set(0, 1, 0);
     this.barb.set(0, 0, 1);
     this.choke = 0;

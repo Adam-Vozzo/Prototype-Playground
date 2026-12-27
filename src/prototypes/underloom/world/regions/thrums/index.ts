@@ -1,6 +1,6 @@
 /** The living half of the Thrums. See docs/underloom/regions.md. */
 import { boss } from '../../../bosses';
-import { person, scene } from '../../../story';
+import { person, scene, seen } from '../../../story';
 import type { V3 } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import * as k from '../../kits/thrums';
@@ -49,7 +49,17 @@ const lives: Lives = {
     dusty(r);
     outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
-    scene(r, 'wake', { on: 'enter', who: await farthing(r) });
+    const wake = scene(r, 'wake', { who: await farthing(r) });
+    // From the first step on, while it is still dark: or one would see them standing there before they lie there.
+    let fell = false;
+    r.onEnter((from) => (fell = from === null));
+    r.every(() => {
+      if (!fell) return;
+      // A game that was closed before they had got up is picked up at the title: they lie there until it goes.
+      if (r.game.ui.busy) return void (seen(r.game, 'wake') || r.game.player.lie?.(true));
+      fell = false;
+      void wake.play();
+    });
     await boot(r, r.marks('boot'));
     await life(r, { counts: { nib: 1 } });
   },
