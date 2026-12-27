@@ -14,8 +14,12 @@ import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight } fro
 import { bellOf } from './provost-bell';
 
 const lash = { tex: 'twist', tint: 0xf0e2c0, cell: 99, solid: false } as const satisfies Coat,
+  /** What one sees of a note that does nobody any harm. */
+  hum = { tex: 'plain', tint: 0xe0b070, glow: 0.75, cell: 99, solid: false } as const satisfies Coat,
   peal = { tex: 'plain', tint: 0xff432b, glow: 0.95, cell: 99, solid: false } as const satisfies Coat;
-const R = 1.75;
+const R = 1.75,
+  /** All the way down: it lies on its lip and on both its trumpets, and its crown is where a jump gets to. */
+  LOW = 1.68;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
 
@@ -39,6 +43,8 @@ async function make(f: Fight): Promise<Body> {
     home = middle(ring, 'provost'),
     b = await bellOf(ring),
     wave = new Wave(ring.m, peal),
+    note = new Wave(ring.m, hum),
+    crown = new T.Object3D(),
     string = new Cord(ring.m, lash, 0.09, 24, 24),
     mid = new T.Object3D(),
     from = new T.Vector3(),
@@ -50,11 +56,13 @@ async function make(f: Fight): Promise<Body> {
       if (call || !f.on || deaf > 0 || at.distanceTo(f.at) > radius) return;
       deaf = 9;
       if (f.stage === 'warn') {
+        sinks = f.yaw;
         f.down(2.8);
         f.wound(12);
       } else still = 2.4;
     });
-  let deaf = 0,
+  let sinks = 0,
+    deaf = 0,
     /** Seconds that it stands and listens. */
     still = 0,
     cross = false,
@@ -64,8 +72,13 @@ async function make(f: Fight): Promise<Body> {
     high = 0,
     spin = 0,
     walk = 0,
-    time = 0;
-  game.scene.add(mid);
+    time = 0,
+    /** Seconds since it last rang under a blow, and how high up that was. */
+    rang = 9,
+    where = 1,
+    /** A crown that has just been come down on goes down with it. */
+    nod = 0;
+  game.scene.add(mid, crown);
   const ring1 = (n: number) => game.bus.emit('bell', { at: mid.position.clone(), pitch: n, source: core });
   const core = f.part({
     name: 'bell',
@@ -76,16 +89,31 @@ async function make(f: Fight): Promise<Body> {
     lock: true,
     wall: 1.5,
     pogo: true,
-    soft: () => (f.open ? 1 : 0.3),
+    soft: () => (f.open ? 1 : 0.2),
     struck(hit) {
       if (!f.on || hit.kind === 'pin') return;
       ring1(f.open ? 0.5 : 0.8);
+      // Upright it is a bell, and rings, and one sees it ring: it has gone all round it and not in. With its head down it gives.
+      if (!f.open) {
+        rang = 0;
+        where = clamp(hit.at.y - f.floor, 0.5, 2.2);
+      }
       f.voice?.says('struck');
       // Struck while it is standing there listening. Everybody heard that.
       if (!f.open && f.phase > 0) cross = true;
     },
   });
   core.skin = b.shell.skin;
+  f.part({
+    name: 'crown',
+    on: crown,
+    radius: 0.85,
+    height: 0.9,
+    pogo: true,
+    live: () => f.open && crown.position.y < f.floor + 1.7,
+    soft: (hit) => (hit.kind === 'plunge' ? 2.4 : 1),
+    struck: () => ring1(0.4),
+  });
   // The two ear trumpets are the face. Keep both in the close-up.
   core.face = 2.6;
   ring.off(likeness(game, () => core, [b.shell]));
@@ -97,7 +125,18 @@ async function make(f: Fight): Promise<Body> {
 
   return {
     core,
+    pale: 1.5,
     turnAt: 1,
+    struck(part, hit, soft) {
+      if (part !== 'crown' || hit.kind !== 'plunge') return;
+      nod = 1;
+      game.hitstop(0.12);
+      game.fx.burst('dust', v.copy(crown.position).setY(f.floor + 0.1), { count: 14, speed: 5 });
+      game.fx.burst('spark', hit.at, { count: 10, speed: 6 });
+      game.sound.play('clink', hit.at, { pitch: 0.5, gain: 0.7 });
+      f.shake(0.35);
+      void soft;
+    },
     roam(dt) {
       const p = f.hero.pos,
         d = f.apart,
@@ -140,6 +179,10 @@ async function make(f: Fight): Promise<Body> {
       } else if (id === 'tongue') ring1(0.9);
     },
     spent(id) {
+      // It gets its breath with its head down, and beside whoever it was after, not on them.
+      const q = Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z),
+        off = turnTo(f.yaw, q);
+      sinks = id === 'bow' || id === 'roll' ? f.yaw : q - (off < 0 ? -1 : 1) * 0.95;
       if (id === 'roll') f.within(f.at.addScaledVector(w.set(Math.sin(f.way), 0, Math.cos(f.way)), 16), 13);
     },
     turns(phase) {
@@ -185,9 +228,8 @@ async function make(f: Fight): Promise<Body> {
         }
       } else if (id === 'bow') {
         if (warn) to = [-0.5 * p, 0, 0.5 * p];
-        else if (blow) [to, quick] = [[1.32, 0, -0.6], 40];
-        else if (spent) to = k < 0.72 ? [1.32 + 0.015 * Math.sin(time * 31) * (1 - k), 0, 0] : [0, 0, 0];
-      } else if (loud(id) && (busy || spent)) {
+        else if (blow) [to, quick] = [[LOW, 0, -0.6], 40];
+      } else if (loud(id) && busy) {
         // Fills itself. You can see the tongue go back.
         if (warn) to = [-0.16 * p + 0.02 * Math.sin(time * 40) * p, 0.02 * Math.sin(time * 47) * p, -0.75 * p];
         else if (blow) [to, quick] = [[0.12 * Math.sin(k * 14) * (1 - k), 0, 0.55 * Math.cos(k * 14)], 24];
@@ -195,31 +237,46 @@ async function make(f: Fight): Promise<Body> {
         // Leans right back on its lip so that its mouth is towards you.
         if (warn) to = [-0.95 * p, 0, -0.9 * p];
         else if (blow) [to, quick] = [[-0.95, 0, 0.75], 30];
-        else if (spent) to = k < 0.7 ? [-0.85, 0, 0.25 * Math.cos(time * 5)] : [0, 0, 0];
       } else if (id === 'string') {
         if (warn) to = [0.12 * p, 0.1 * Math.sin(time * 9) * p, 0];
       } else if (id === 'roll') {
-        lay = warn ? ease(clamp(k * 1.7)) : blow ? 1 : k < 0.6 ? 1 : 1 - ease((k - 0.6) / 0.4);
+        lay = warn ? ease(clamp(k * 1.7)) : blow ? 1 : k < 0.72 ? 1 : 1 - ease((k - 0.72) / 0.28);
         if (blow) {
           x += fwd.x * 16 * k;
           z += fwd.z * 16 * k;
           spin += (16 / R / f.dur) * dt;
         } else if (warn && k > 0.6) spin -= dt * 1.4;
       }
-      if (stage === 'down') to = [0.1 * Math.sin(time * 9) * (1 - k), 0.32 * Math.sin(time * 5) * (1 - k * 0.7), 0.5 * Math.sin(time * 5)];
+      // Upright it is shut. After every one of them, and when it has heard itself, its head goes down, and that is when.
+      if ((spent && id !== 'roll') || stage === 'down') {
+        const up = stage === 'down' ? 0.85 : 0.78;
+        if (k < up) {
+          to = [LOW + 0.03 * nod + 0.012 * Math.sin(time * 9) * (1 - k), 0, 0.3 * Math.sin(time * 4)];
+          quick = stage === 'down' || id === 'bow' ? 12 : 8;
+          f.yaw += turnTo(f.yaw, sinks) * damp(8, dt);
+        } else to = [0, 0, 0];
+      }
       if (stage === 'turns') to = [0.07 * Math.sin(time * 26) * (1 - k), 0.07 * Math.sin(time * 31) * (1 - k), 0.8 * Math.sin(time * 9) * (1 - k)];
       if (stage === 'wakes') to = [k < 0.5 ? 0 : -0.14, k > 0.3 ? 0.1 * Math.sin(k * 12) : 0, 0.3 * Math.sin(k * 14)];
       if (lost) to = [stage === 'ends' ? 0.24 * (1 - k) * Math.sin(k * 16) : 0.03, 0, 0];
+      nod *= Math.exp(-dt * 6);
+      rang += dt;
       const d = damp(quick, dt);
-      pitch += (to[0] - pitch) * d;
+      pitch += (to[0] + (rang < 0.4 && !f.still ? 0.03 * Math.sin(rang * 60) * (1 - rang / 0.4) : 0) - pitch) * d;
       roll += (to[1] + f.flinch * 0.03 - roll) * d;
       swing += (to[2] - swing) * d;
       if (lay <= 0) spin += turnTo(spin, 0) * damp(6, dt);
       v.set(x, f.floor, z);
       // On its side it lies across the way it is going.
-      if (lay > 0) lean(b, v, 0, f.way, 0, (lay * Math.PI) / 2, 0.2, spin);
+      if (lay > 0) lean(b, v, 0, f.way, 0, lay * 1.68, 0.2, spin);
       else lean(b, v, high, f.yaw, pitch, roll, swing);
       mid.position.set(0, 1.7, 0).applyMatrix4(b.shell.node.matrixWorld);
+      crown.position.set(0, 3.5, 0).applyMatrix4(b.shell.node.matrixWorld);
+      crown.updateMatrixWorld();
+      // Lying down it is slimmer there, and leaves room for its crown.
+      core.radius = f.open && crown.position.y < f.floor + 1.7 ? 1 : 1.35;
+      if (rang < 0.32) note.set(w.copy(f.at).setY(f.floor + where), 1.3 + 1.2 * ease(rang / 0.32), 0.12 * (1 - rang / 0.32));
+      else note.hide();
       if (lay > 0.9) mid.position.set(x, f.floor + 1.7, z);
       mid.updateMatrixWorld();
       if (blow && id === 'roll') game.fx.burst('dust', v, { count: 1, speed: 3 });
@@ -239,14 +296,17 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       cross = false;
-      deaf = still = pitch = roll = swing = spin = 0;
+      deaf = still = pitch = roll = swing = spin = nod = 0;
+      rang = 9;
     },
     dispose() {
       off();
       away(b.shell, b.tongue);
       wave.dispose();
+      note.dispose();
       string.dispose();
       mid.removeFromParent();
+      crown.removeFromParent();
     },
   };
 }
@@ -259,7 +319,6 @@ const plan: BossPlan = {
   wants: 'It has been listening for eleven generations and you are making a noise.',
   // The bell stitch, and its own note. Nothing else is sure, not even a dash.
   owns: ['bell', 'toll'],
-  eager: ['bow', 'lid', 'string'],
   wakes: 2.4,
   turns: 2,
   ends: 3,
@@ -267,7 +326,7 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'It would like you to stop, and it would like to put a lid on you.',
-      hp: 150,
+      hp: 125,
       rest: 1,
       moves: {
         lid: { does: 'Rocks back on its lip, hops, and comes down over you like a cover on a dish.', tell: 1.25, sure: 0.45, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.9, high: 3 }], answers: ['away'], far: 14 },
@@ -277,7 +336,7 @@ const plan: BossPlan = {
     },
     {
       says: 'You are not quiet, so it will be louder: every blow you land when it isn\'t open is answered.',
-      hp: 150,
+      hp: 140,
       rest: 0.9,
       moves: {
         tongue: { does: 'Leans back to show you its mouth, and what is in it swings out over the floor.', tell: 1, active: 0.4, recover: 1.7, harm: 1, danger: [{ kind: 'sweep', long: 4.8, from: 70, to: -70, thick: 0.9, low: 0.92, high: 2.6 }], answers: ['duck', 'away', 'stitch'], far: 4.8 },
@@ -288,7 +347,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It is so tired of listening that it lies down.',
-      hp: 180,
+      hp: 155,
       rest: 0.8,
       moves: {
         roll: { does: 'Lies down on its side and rolls through you, and has to be got up again.', tell: 1.25, sure: 0.35, active: 1, recover: 2.2, harm: 1, danger: [{ kind: 'lane', long: 16, wide: 3.4, high: 3.2, grows: true }], answers: ['away'], near: 2.4, far: 15 },

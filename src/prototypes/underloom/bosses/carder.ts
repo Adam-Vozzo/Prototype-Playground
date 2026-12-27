@@ -7,7 +7,7 @@
 import * as T from 'three';
 import type { Coat, Mason, P } from '../areas/mason';
 import { thing } from '../game/registry';
-import type { Entity, V3 } from '../game/types';
+import type { Entity, Hit, V3 } from '../game/types';
 import { glow } from '../look/glow';
 import { away, limb, piece, pinsIn, Wave } from './bits';
 import { clamp, damp, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
@@ -32,7 +32,8 @@ const L1 = 3.6,
   SHOULDER = [2.15, 2.35, 0.2] as const,
   DRUM = 2.15;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
-  ease = (k: number) => k * k * (3 - 2 * k);
+  ease = (k: number) => k * k * (3 - 2 * k),
+  UP = new T.Vector3(0, 1, 0);
 
 /** A wheel of it, flat across z: a brass web let in between a hub and a rim, and the rim and every tooth of it red. As wide as `cog` would make it. */
 function wheel(m: Mason, r: number, thick: number, teeth: number) {
@@ -216,9 +217,16 @@ async function engine(ring: Pick<Ring, 'm' | 'breath'>) {
     thin = arms.flatMap((a) => [a.one, a.two, a.comb, a.tufts]),
     all = [base, frame, lint, lamp, eye, big, web, lick, fancy, glow, ...gears, ...thin];
   hang(web, big);
+  // Somebody was here before, and got one arm of it. What they did it with is made like the hero's own, so that it says where those go.
+  const needle = await build(() => {
+    m.lathe(0, 0, 0, [[0, 0.004], [0.3, 0.032], [1.9, 0.04]], 6, brass, false);
+    m.lathe(0, 0, 0, [[1.55, 0.03], [1.57, 0.07], [1.85, 0.07], [1.87, 0.03]], 7, { ...lead, tint: 0xe9a83c }, false);
+    m.lathe(0, 0, 0, [[1.86, 0.02], [1.9, 0.1], [2, 0.145], [2.1, 0.1], [2.15, 0.01]], 8, { ...lead, tex: 'plain', tint: 0x6fd0c8, glow: 0.55 }, false);
+  });
+  all.push(needle);
   // They come between the camera and the hero all the time.
   for (const p of thin) p.skin.uniforms.uThin.value = 1;
-  return { base, frame, lint, lamp, eye, big, web, lick, fancy, glow, gears, arms, all };
+  return { base, frame, lint, lamp, eye, big, web, lick, fancy, glow, gears, arms, needle, all };
 }
 type Engine = Awaited<ReturnType<typeof engine>>;
 /** What of it is as good as a wall once it has stopped: nobody walks through the rollers then, and no picture is taken from in between them. */
@@ -271,10 +279,14 @@ function make(f: Fight, e: Engine): Body {
     }),
     /** What its lamp does to the dust. */
     halo = glow(home.at, 0xffc987, 2.6, 0.5),
+    /** And one for each wheel: it is lit where the teeth are open. */
+    lure = [0, 1, 2].map(() => glow(home.at, 0xff8038, 1.7, 0)),
     mid = new T.Object3D(),
     hold = [0, 1, 2].map(() => new T.Object3D()),
     /** Of each wheel: seconds it is still jammed for, how fast it turns, how far round it is. And the arm: is it gone? */
-    wheel = [0, 1, 2].map(() => ({ jam: 0, spin: 0, turn: 0, off: false })),
+    wheel = [0, 1, 2].map(() => ({ jam: 0, spin: 0, turn: 0, off: false, /** How often it has been stopped, and what is left of having been pointed at. */ times: 0, call: 0 })),
+    /** What somebody left in the left one: how many more blows it takes, seconds it has held since the fighting began, and where it flies when it goes. */
+    old = { in: true, holds: 4, t: 0, v: new T.Vector3(), lies: false },
     hand = [0, 1].map(() => ({ at: new T.Vector3(), tip: 0 })),
     v = new T.Vector3(),
     w = new T.Vector3(),
@@ -296,7 +308,10 @@ function make(f: Fight, e: Engine): Body {
     heat = 0,
     time = 0,
     fresh = true;
-  game.scene.add(mid, halo, ...hold);
+  /** What a blow on the drum still has to carry them along by, and which way. */
+  let slip = 0;
+  const along = new T.Vector3();
+  game.scene.add(mid, halo, ...lure, ...hold);
   bale.node.visible = false;
   const dirs = (yaw: number) => {
     fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -311,10 +326,41 @@ function make(f: Fight, e: Engine): Body {
     return pole.z < 1 && Math.abs(pole.x) < 0.94 && Math.abs(pole.y) < 0.94;
   };
   const armed = (id: string) => id === 'rake' || id === 'card',
-    ready = (i: number) => !wheel[i].off && wheel[i].jam <= 0;
+    ready = (i: number) => !wheel[i].off && wheel[i].jam <= 0,
+    live = (i: number) => (i === 2 ? f.phase === 2 : !wheel[i].off);
+  /** It grinds out what somebody left in it. */
+  const spit = () => {
+    if (!old.in) return;
+    old.in = false;
+    wheel[1].jam = 0;
+    dirs(f.yaw);
+    old.v.copy(left).multiplyScalar(-4.5).addScaledVector(fwd, 1.5).y = 6;
+    game.sound.play('clink', hold[1].position, { pitch: 0.8 });
+    game.fx.burst('spark', hold[1].position, { count: 18, speed: 7 });
+  };
+  /** Nothing goes into the drum: it goes round, and carries off to the side whatever is laid on it, to where the teeth are. */
+  const slides = (hit: Hit) => {
+    met = true;
+    if (!f.on) return;
+    const i = [0, 1, 2].filter(live).sort((a, b) => hold[a].position.distanceTo(hit.at) - hold[b].position.distanceTo(hit.at))[0];
+    if (i === undefined) return;
+    dirs(f.yaw);
+    // The one at the back is round the corner, by whichever way is shorter.
+    if (i === 2) {
+      v.copy(hit.at).sub(f.at);
+      const a = Math.atan2(v.dot(left), v.dot(fwd));
+      along.copy(left).multiplyScalar(Math.cos(a)).addScaledVector(fwd, -Math.sin(a)).multiplyScalar(a < 0 ? -1 : 1);
+    } else along.copy(left).multiplyScalar(i ? -1 : 1);
+    slip = 0.16;
+    wheel[i].call = 1;
+    game.fx.burst('spark', hit.at, { dir: along, count: 9, color: 0xffb468, speed: 8 });
+    for (let n = 0; n < 3; n++) game.fx.streaks(v.copy(hit.at).addScaledVector(along, n * 0.5), w.copy(along).setY(0.12 * n), 1, 0xffd8a0);
+  };
 
-  const trunk = f.part({ name: 'trunk', on: mid, radius: 1.2, height: 4.4, lock: true, wall: 2.3, shade: 3.6, pogo: true, soft: () => 0, struck: () => void (met = true) });
+  const trunk = f.part({ name: 'trunk', on: mid, radius: 1.2, height: 4.4, lock: true, wall: 2.3, shade: 3.6, pogo: true, soft: () => 0, struck: slides });
   trunk.skin = e.frame.skin;
+  // Pins don't hold in that, and the mark says so.
+  trunk.traits = undefined;
   trunk.focus = (o) => at(o, 0, 0, 2.2);
   const gears = [0, 1, 2].map((i) =>
     f.part({
@@ -323,35 +369,87 @@ function make(f: Fight, e: Engine): Body {
       radius: i === 2 ? 1 : 0.85,
       height: 2.2,
       lock: true,
-      live: () => (i === 2 ? f.phase === 2 : !wheel[i].off),
+      live: () => live(i),
       // While it turns there is nothing to get hold of. A comb with its teeth in the floor holds its own wheel still, a little.
-      soft: () => (wheel[i].jam > 0 ? 1 : f.stage === 'spent' && (i === 2 || i === arm) ? 0.45 : 0.08),
+      soft: () => (i === 1 && old.in ? 0.7 : wheel[i].jam > 0 ? 1 : f.stage === 'spent' && (i === 2 || i === arm) ? 0.45 : 0.08),
       struck(hit) {
         met = true;
         last = i;
-        if (hit.kind !== 'pin' || !f.on) return;
-        if (wheel[i].jam > 0) {
+        if (!f.on) return;
+        const q = wheel[i];
+        if (hit.kind !== 'pin') {
+          // Every blow loosens what somebody left in there.
+          if (i === 1 && old.in && --old.holds <= 0) old.t = 99;
+          return;
+        }
+        if (i === 1 && old.in) spit();
+        // The teeth take it in: it is seen to stick between them, and not beside.
+        dirs(f.yaw);
+        v.copy(hit.at).sub(hold[i].position).addScaledVector(i === 2 ? fwd : left, -v.dot(i === 2 ? fwd : left));
+        hit.at.copy(hold[i].position).addScaledVector(v.normalize(), i === 2 ? 0.85 : 0.72);
+        if (q.jam > 0) {
           // One more holds it longer.
-          wheel[i].jam = Math.min(15, wheel[i].jam + 5);
+          q.jam = Math.min(12, q.jam + 3.5);
           return 'hurt';
         }
-        wheel[i].jam = 8.5;
+        // It learns: what stopped it for a good while the first time is ground out sooner the next, and it has another hand.
+        const n = q.times++;
+        q.jam = Math.max(4, 8.5 - 1.5 * n);
         f.say('jam');
         game.fx.burst('spark', hit.at, { count: 22, speed: 7 });
         f.shake(0.4);
-        f.down(i === 2 ? 4.4 : 3.6);
+        // The first time all of it stands and wonders. After that only what hangs on that wheel does, and the rest of it goes on with what it was doing.
+        if (!n) f.down(i === 2 ? 3.8 : 3);
+        else if (arm === i && armed(f.id) && (f.stage === 'warn' || f.stage === 'blow')) f.down(1);
         f.wound(6);
         return 'hurt';
       },
     }),
   );
+  // An arm whose wheel stands still has come down on its comb. Come down on that, and it goes up the arm and into the teeth.
+  [0, 1].forEach((i) =>
+    f.part({
+      name: 'comb' + i,
+      on: (o) => o.copy(hand[i].at).setY(hand[i].at.y - 0.14),
+      radius: 0.95,
+      height: 1.2,
+      pogo: true,
+      live: () => !wheel[i].off && (wheel[i].jam > 0 || (f.stage === 'spent' && f.id === 'rake' && arm === i)),
+      soft: (hit) => (hit.kind !== 'plunge' ? 0.3 : wheel[i].jam > 0 ? 2.4 : 1.6),
+    }),
+  );
 
   return {
     core: trunk,
+    pale: 1.5,
+    struck(part, hit, soft) {
+      const i = +part.slice(-1);
+      if (part.startsWith('gear')) {
+        if (soft > 0.4) e.gears[i].skin.flash(0.34);
+        return;
+      }
+      if (hit.kind !== 'plunge') {
+        // It rings, and one sees it run up the arm to the wheel.
+        wheel[i].call = 1;
+        w.copy(hold[i].position).sub(hit.at);
+        for (let n = 0; n < 4; n++) game.fx.streaks(v.copy(hit.at).addScaledVector(w, n * 0.24), along.copy(w).normalize(), 1, 0xffb468);
+        return;
+      }
+      last = i;
+      hand[i].at.y -= 0.3;
+      wheel[i].call = 1;
+      e.gears[i].skin.flash(0.4);
+      if (i === 1 && old.in) old.t = 99;
+      game.hitstop(0.12);
+      game.fx.burst('dust', v.copy(hit.at).setY(f.floor + 0.1), { count: 12, speed: 4 });
+      game.fx.burst('spark', hold[i].position, { count: 18, speed: 7 });
+      game.sound.play('clink', hit.at, { pitch: 0.55, gain: 0.7 });
+      f.shake(0.35);
+    },
     // One comes in behind forty years of rolls, and may stay there as long as one likes.
     sleeps: () => !met,
     pin: () => (f.stage === 'down' ? null : gears
-            .filter((g, i) => g.hit && wheel[i].jam <= 0 && (i !== 2 || Math.cos(Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z) - f.yaw) < -0.1))
+            .filter((g, i) => g.hit && (wheel[i].jam <= 0 || (i === 1 && old.in)) && (i !== 2 || Math.cos(Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z) - f.yaw) < -0.1))
             .sort((a, b) => a.pos.distanceTo(f.hero.pos) - b.pos.distanceTo(f.hero.pos))[0] ?? null),
     stand: (o) => (f.phase === 2 ? (dirs(f.yaw), at(o, -4, 0, 0)) : null),
     next(could) {
@@ -386,6 +484,7 @@ function make(f: Fight, e: Engine): Body {
     turns(phase) {
       // The arm whose wheel gave way comes off.
       const i = phase === 1 ? (last < 2 ? last : 0) : wheel[0].off ? 1 : 0;
+      if (i === 1 || phase === 2) spit();
       wheel[i].off = true;
       wheel[i].jam = 0;
       for (const pin of pinsIn(game, gears[i])) pin.recall();
@@ -415,18 +514,31 @@ function make(f: Fight, e: Engine): Body {
       if (busy && armed(id)) f.yaw += turnTo(f.yaw, f.way) * damp(6, dt);
       if (id === 'whirl' && busy) f.yaw += dt * (stage === 'warn' ? -1.4 * p : (Math.PI * 5 + 1.4 * 0.55) / f.dur);
       dirs(f.yaw);
+      // Whoever fixes their eye on it has it on a wheel, which is where pins ought to go.
+      if (f.hero.lock === trunk && phase < 2) f.hero.lock = [0, 1].filter(live).map((i) => gears[i]).sort((a, b) => a.pos.distanceTo(f.hero.pos) - b.pos.distanceTo(f.hero.pos))[0] ?? trunk;
+      if (slip > 0) {
+        slip -= dt;
+        game.solids.move(f.hero.pos, w.copy(along).multiplyScalar(dt * 2.6), f.hero.radius, f.hero.height);
+      }
+      // What somebody left in there: it holds until it has begun in earnest, and then it goes.
+      if (old.in) {
+        wheel[1].jam = 9;
+        if (f.on) old.t += dt;
+        if (old.t > 9 && (stage === 'roam' || old.t > 99.3)) spit();
+      }
       // The wheels. A pin in one holds until it is taken out, or ground out.
       wheel.forEach((q, i) => {
-        if (q.jam > 0) {
+        q.call *= Math.exp(-dt * 3);
+        if (q.jam > 0 && !(i === 1 && old.in)) {
           q.jam -= dt;
           const pins = pinsIn(game, gears[i]);
-          if (!pins.length && q.jam < 8) q.jam = 0;
+          if (!pins.length && q.jam < 3.9) q.jam = 0;
           else if (q.jam <= 0) {
             for (const pin of pins) pin.recall();
             game.fx.burst('clink', hold[i].position, { count: 12, speed: 6 });
           }
         }
-        const want = q.jam > 0 || dead || idle ? 0 : busy && (i === arm || i === 2) ? 7 : 2.6;
+        const want = q.jam > 0 || dead ? 0 : idle ? 1 : q.call > 0.3 ? 9 : busy && (i === arm || i === 2) ? 7 : 2.6;
         q.spin += (want - q.spin) * damp(q.jam > 0 ? 30 : 4, dt);
         q.turn += q.spin * dt * (i % 2 ? -1 : 1);
       });
@@ -438,12 +550,25 @@ function make(f: Fight, e: Engine): Body {
       stand(e, f.at, f.yaw, roll, shake, Math.sin(time * 0.7) * 0.5);
       e.gears.forEach((g, i) => {
         g.node.rotation.z = wheel[i].turn;
-        if (wheel[i].jam > 0) g.node.rotation.z += Math.sin(time * 50) * 0.03;
+        // It shudders against what holds it: worse and worse before that goes.
+        const { jam } = wheel[i],
+          frets = i === 1 && old.in ? (idle ? 0.25 : clamp((old.t - 7) / 2, 0.6, 2)) : jam < 1.2 ? 2 : 1;
+        if (jam > 0) g.node.rotation.z += Math.sin(time * 50) * 0.03 * frets;
         hold[i].position.copy(g.node.position);
         hold[i].updateMatrixWorld();
         // Red lead is where to strike, so it is only bright on what can be struck: dull on a wheel that is done with, or that it hasn't come to yet, and brightest on one that is stuck.
-        const loud = dead || idle ? 0.75 : !(i === 2 ? phase === 2 : !wheel[i].off) ? 0.4 : wheel[i].jam > 0 ? 1.35 : 1;
+        const loud = dead || (idle && !wheel[i].jam) ? 0.75 : !live(i) ? 0.4 : wheel[i].jam > 0 ? 1.35 : 1 + 0.4 * wheel[i].call;
         g.skin.uniforms.uTint.value.setScalar(mix(g.skin.uniforms.uTint.value.r, loud, damp(6, dt)));
+        const { aAt, aInk } = lure[i].geometry.attributes as Record<string, T.InstancedBufferAttribute>,
+          sill = i === 2 ? w.copy(fwd).multiplyScalar(-0.5) : w.copy(left).multiplyScalar(i ? -0.5 : 0.5);
+        sill.add(g.node.position);
+        aAt.setXYZ(0, sill.x, sill.y, sill.z).needsUpdate = true;
+        aInk.setW(0, dead || !live(i) ? 0 : Math.min(0.75, (jam > 0 ? 0.42 : stage === 'spent' && (i === 2 || i === arm) ? 0.4 : idle ? 0.1 : 0.2) + 0.5 * wheel[i].call)).needsUpdate = true;
+        // And they take in whatever is about: that is what teeth are for.
+        if (f.on && live(i) && jam <= 0 && f.rand() < dt * 5) {
+          v.set(f.rand() - 0.5, f.rand() - 0.5, f.rand() - 0.5).multiplyScalar(2).add(sill).addScaledVector(w.copy(sill).sub(g.node.position), 2.4);
+          game.fx.streaks(v, w.copy(g.node.position).sub(v).normalize(), 1, 0xf0ead8);
+        }
       });
       const lit = dead ? mix(1, 0.15, stage === 'over' ? 1 : clamp(k * 1.6)) : 1;
       e.eye.skin.uniforms.uTint.value.setScalar(lit);
@@ -467,6 +592,26 @@ function make(f: Fight, e: Engine): Body {
         }
       }
 
+      // The needle.
+      const n = e.needle.node;
+      if (old.in) {
+        dirs(f.yaw);
+        w.copy(left).multiplyScalar(-0.62).addScaledVector(fwd, 0.4).y = 0.62;
+        n.quaternion.setFromUnitVectors(UP, w.normalize());
+        n.position.copy(hold[1].position).addScaledVector(fwd, 0.45).addScaledVector(w, -0.35).y += 0.2 + (idle || f.still ? 0 : Math.sin(time * 50) * 0.015);
+      } else if (!old.lies) {
+        old.v.y -= 16 * dt;
+        n.position.addScaledVector(old.v, dt);
+        n.rotateX(dt * 9);
+        if (n.position.y < f.floor + 0.25 && old.v.y < 0) {
+          old.lies = true;
+          n.position.y = f.floor - 0.3;
+          n.rotation.set(0.35, f.yaw, 0.3);
+          game.sound.play('pin-stick', n.position);
+          game.fx.burst('dust', n.position, { count: 6, speed: 2 });
+        }
+      }
+
       // The arms.
       dirs(busy || stage === 'spent' ? f.way : f.yaw);
       e.arms.forEach((a, i) => {
@@ -487,8 +632,10 @@ function make(f: Fight, e: Engine): Body {
           at(v, 3.2, s * 3, q.off ? 0.55 : 0.75);
           [tip, fast] = [1.2, 5];
         } else if (q.jam > 0) {
-          v.copy(h.at).y = f.floor + 1.1 + Math.sin(time * 40) * 0.05;
-          [tip, fast] = [0.6, 4];
+          // Down on its teeth beside it, and there it stands.
+          dirs(f.yaw);
+          at(v, 3, s * 3.7, 0.82 + (idle || f.still ? 0 : Math.sin(time * 40) * 0.02));
+          [tip, fast] = [0, 7];
         } else if (mine && busy && id === 'rake') {
           if (stage === 'warn') {
             // Up before its own face, teeth over the drum: from right under it as well as from ten metres off one sees it hang there until it falls.
@@ -549,8 +696,9 @@ function make(f: Fight, e: Engine): Body {
     reset() {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
-      for (const q of wheel) Object.assign(q, { jam: 0, spin: 0, off: false });
-      arm = last = heat = shown = 0;
+      for (const q of wheel) Object.assign(q, { jam: 0, spin: 0, off: false, times: 0, call: 0 });
+      Object.assign(old, { in: true, holds: 4, t: 0, lies: false });
+      arm = last = heat = shown = slip = 0;
       met = false;
       pace = 0.2;
       fresh = true;
@@ -559,7 +707,7 @@ function make(f: Fight, e: Engine): Body {
       still.mover!.solid = false;
       away(...e.all, bale, still);
       wave.dispose();
-      for (const o of [mid, halo, ...hold]) o.removeFromParent();
+      for (const o of [mid, halo, ...lure, ...hold]) o.removeFromParent();
     },
   };
 }
@@ -570,7 +718,6 @@ const plan: BossPlan = {
   flag: '#carder',
   wants: 'It has found a tangle, and it is going to comb it out. The tangle is you.',
   owns: ['tacking'],
-  eager: ['rake', 'card'],
   wakes: 2.6,
   turns: 2,
   ends: 3,
@@ -578,7 +725,7 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'It has two hands, and it means to do this properly.',
-      hp: 190,
+      hp: 170,
       rest: 0.9,
       moves: {
         rake: { does: 'A comb goes up before its face and comes down in front with its teeth in the floor, and has to be pulled out.', tell: 1, sure: 0.35, active: 0.16, recover: 1.9, harm: 1, danger: [{ kind: 'lane', long: 7.6, wide: 2.4, high: 1.7 }], answers: ['stitch', 'away'], far: 7.8 },
@@ -588,7 +735,7 @@ const plan: BossPlan = {
     },
     {
       says: 'With only one hand it needs you to come nearer, so it breathes in.',
-      hp: 190,
+      hp: 150,
       rest: 0.8,
       moves: {
         draw: { does: 'The rollers race and glow, and the air goes in, and so does whatever is in it. Then the rollers close.', tell: 1.9, sure: 0.2, active: 0.3, recover: 2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 4.2, high: 4 }], answers: ['away'], pulls: 2.6, far: 7.8, weight: 1.3 },
@@ -600,7 +747,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It has no hands left, so it does it all at once, and at the back there is one wheel that does everything.',
-      hp: 270,
+      hp: 165,
       rest: 1,
       moves: {
         whirl: { does: 'Winds back on its table and goes round twice and a half, with what is left of its belts out at the height of a hat. It ends with its back to you.', tell: 1, active: 1.2, recover: 2, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 0, to: 900, thick: 0.6, low: 0.95, high: 2.2 }], answers: ['duck', 'away'], far: 7.8 },
@@ -624,7 +771,7 @@ const plan: BossPlan = {
       w = new T.Vector3();
     stand(e, at, yaw, 0, 0, 0);
     r.m.place(block(r.m), 0, 0, 0, yaw).node.position.copy(at);
-    e.glow.node.visible = false;
+    e.glow.node.visible = e.needle.node.visible = false;
     e.eye.skin.uniforms.uTint.value.setScalar(0.15);
     for (const g of e.gears) g.skin.uniforms.uTint.value.setScalar(0.5);
     e.arms.forEach((a, i) => {

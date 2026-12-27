@@ -595,7 +595,6 @@ const plan: BossPlan = {
   // Her shelves hang two metres over them, and are hers.
   over: 4.6,
   patience: 20,
-  eager: ['snip', 'shear', 'buffet', 'snap'],
   wakes: 2.8,
   turns: 1.8,
   ends: 3,

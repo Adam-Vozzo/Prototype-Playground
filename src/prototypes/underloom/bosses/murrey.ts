@@ -3,13 +3,14 @@
  *
  * Arena: 15 m of flat floor round the mark 'murrey' (or 'dyer'), clear, with a drain in it if you like: he floods it to the ankle.
  *   'murrey'      the middle of it
- *   'pot' x3      where the three pots of colour stand, 8 to 10 m from the middle: red, blue, yellow. Without marks he sets them out himself
+ *   'pot' x3      where the three pots of colour stand, 7.5 to 10 m from the middle: red, blue, yellow. Without marks he sets them out himself
  * He is up to the waist in his last vat, and punts it about. A pot of the wrong colour, knocked into it, curdles the lot.
  */
 import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
-import type { Entity, V3 } from '../game/types';
+import type { Entity, Hit, V3 } from '../game/types';
+import { glow } from '../look/glow';
 import { waterSheet } from '../look/water';
 import { away, likeness, limb, piece, point, put, Wave } from './bits';
 import { ARM, EYE, him, WRIST } from './murrey-body';
@@ -110,7 +111,10 @@ async function dyer(ring: Ring) {
       });
       lids.node.position.set(0, EYE.y, EYE.z).applyMatrix4(head.node.matrixWorld);
       lids.node.quaternion.copy(head.node.quaternion).multiply(twist.setFromEuler(tilt.set(mix(gaze.shut, 1, blink) * 0.75, 0, 0)));
-      for (const p of struck) p.skin.uniforms.uFlash.value = body.skin.uniforms.uFlash.value;
+      for (const p of struck) {
+        p.skin.uniforms.uFlash.value = body.skin.uniforms.uFlash.value;
+        p.skin.uniforms.uFlashAt.value.copy(body.skin.uniforms.uFlashAt.value);
+      }
       // Into it and out of it slowly enough that it never is a flash.
       shows += (white - shows) * damp(7, dt);
       const open = Math.max(0, shows - 1);
@@ -175,7 +179,7 @@ const potCan = (m: Ring['m'], i: number) =>
     }),
   potAt = (ring: Ring, i: number, home: V3) => {
     const a = 0.6 + (i * Math.PI * 2) / 3;
-    return ring.has('pot') ? ring.marks('pot')[i % ring.marks('pot').length].at.clone() : home.clone().add(new T.Vector3(Math.sin(a) * 9, 0, Math.cos(a) * 9));
+    return ring.has('pot') ? ring.marks('pot')[i % ring.marks('pot').length].at.clone() : home.clone().add(new T.Vector3(Math.sin(a) * 7.7, 0, Math.cos(a) * 7.7));
   };
 
 async function make(f: Fight): Promise<Body> {
@@ -205,8 +209,14 @@ async function make(f: Fight): Promise<Body> {
     pots = [0, 1, 2].map((i) => {
       const at = potAt(ring, i, home.at),
         can = potCan(m, i);
-      return { i, at, can, pos: at.clone(), go: new T.Vector3(), back: 0 };
-    });
+      return { i, at, can, pos: at.clone(), go: new T.Vector3(), back: 0, hop: 0, halo: glow(at, [0xff4050, 0x5a90ff, 0xffd040][i], 2.5, 0) };
+    }),
+    /** What runs over the floor from a pot to him: the floor falls that way, and he can't abide a drop of it. */
+    run1 = piece(m, () => {
+      const p = (i: number, s: number) => [0.05 * Math.sin(i * 1.3) + s * (0.17 + 0.06 * Math.sin(i * 2.1)), 0, i / 14] as [number, number, number];
+      for (let i = 0; i < 14; i++) m.quad(p(i, -1), p(i + 1, -1), p(i + 1, 1), p(i, 1), { ...wet, glow: 0.9, double: true });
+    }),
+    drip = { of: 0, t: -1.2 };
   let time = 0,
     colour = 0,
     was = 0,
@@ -219,13 +229,45 @@ async function make(f: Fight): Promise<Body> {
     won: { at: V3; yaw: number; colour: number } | null = null,
     first = true,
     /** Seconds since the drain was opened. */
-    drained = 0;
+    drained = 0,
+    /** Something has got into his vat, or somebody has struck it: how much he minds, which pot he looks at for it, and how long. */
+    sour = 0,
+    eyed = 0,
+    fears = 0,
+    /** Somebody has come down on the far end of the paddle. */
+    yank = 0;
   film.visible = false;
   m.group.add(film);
-  game.scene.add(mid);
+  game.scene.add(mid, ...pots.map((q) => q.halo));
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw))),
     at = (o: V3, on: number, side: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
-  const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true });
+  const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true, soft: () => (f.open ? 1 : 0.25), struck: (hit) => void shy(hit) });
+  /** Which would curdle him, and stands there ready. */
+  const wrong = (q: (typeof pots)[number]) => q.i !== colour && q.back <= 0 && q.go.lengthSq() < 0.1;
+  /** A blow on the vat goes round it and not in, but it slops, and it shakes the floor: and what he looks to then is what he is afraid of. */
+  const shy = (hit: Hit) => {
+    if (!f.on || f.open || fears > 0) return;
+    const near = pots.filter(wrong).sort((a, b) => a.pos.distanceTo(f.hero.pos) - b.pos.distanceTo(f.hero.pos));
+    if (!near.length) return;
+    fears = 1.1;
+    eyed = near[0].i;
+    game.fx.burst('splash', hit.at, { count: 8, speed: 4, color: COLOURS[colour] });
+    for (const q of near) {
+      q.hop = 1;
+      v.copy(f.at).sub(q.pos).setY(0).normalize();
+      for (let n = 0; n < 3; n++) game.fx.streaks(w.copy(q.pos).addScaledVector(v, 0.8 + n * 1.2).setY(f.floor + 0.7), v, 1, COLOURS[q.i]);
+    }
+  };
+  // The paddle is what he can't lift once it is down, and it is a long lever.
+  f.part({
+    name: 'paddle',
+    on: (o) => o.lerpVectors(hold, tip, 0.76),
+    radius: 0.95,
+    height: 0.9,
+    pogo: true,
+    live: () => f.open && tip.y < f.floor + 0.35 && Math.hypot(tip.x - f.at.x, tip.z - f.at.z) > 3,
+    soft: (hit) => (hit.kind === 'plunge' ? 2.4 : 0.4),
+  });
   core.skin = d.body.skin;
   // In a talk one looks him in the face; in the fight, at where to hit him.
   core.focus = (o) => (f.stage === 'talks' ? d.face(o) : o.copy(f.at).setY(f.floor + 2.1));
@@ -257,7 +299,7 @@ async function make(f: Fight): Promise<Body> {
         // Near enough towards him, and it finds its way: the floor runs down to where he is.
         v.copy(f.at).sub(pot.pos).setY(0).normalize();
         w.copy(hit.dir).setY(0).normalize();
-        pot.go.copy(v.dot(w) > 0.55 ? v : w).multiplyScalar(15);
+        pot.go.copy(v.dot(w) > 0.3 ? v : w).multiplyScalar(15);
         game.sound.play('clink', pot.pos, { pitch: 0.6 });
         return 'clink';
       },
@@ -265,6 +307,18 @@ async function make(f: Fight): Promise<Body> {
 
   return {
     core,
+    pale: 1.2,
+    struck(part, hit) {
+      if (part !== 'paddle' || hit.kind !== 'plunge') return;
+      yank = 1;
+      // It takes him off his feet, as far as he has any.
+      if (f.stage === 'spent') f.down(2.6);
+      game.hitstop(0.12);
+      game.fx.burst('dust', v.copy(hit.at).setY(f.floor + 0.1), { count: 12, speed: 4 });
+      game.fx.burst('splash', v.copy(f.at).setY(f.floor + 1.5), { count: 20, speed: 6, color: COLOURS[colour] });
+      game.sound.play('clink', hit.at, { pitch: 0.55, gain: 0.7 });
+      f.shake(0.35);
+    },
     roam(dt) {
       const p = f.hero.pos,
         to = Math.atan2(p.x - f.at.x, p.z - f.at.z),
@@ -377,6 +431,15 @@ async function make(f: Fight): Promise<Body> {
         lean = warn ? -0.1 : 0.25;
         if (busy && f.rand() < dt * 40) game.fx.burst('puff', v.copy(f.at).add(w.set((f.rand() - 0.5) * 2, 1.5, (f.rand() - 0.5) * 2)), { count: 1, speed: 2 });
       }
+      // Whatever it was, it has gone out over the rim with him behind it, and lies there: he can't lift it yet, and that is when.
+      if ((spent && k < 0.8 && id !== 'slap' && !(id === 'slap2')) || (stage === 'down' && k < 0.88)) {
+        const turn = id === 'stir' || id === 'wring' ? -1.81 : 0.6;
+        at(grip, Math.cos(turn) * 1.1, Math.sin(turn) * 1.1, 2.05);
+        at(end, Math.cos(turn) * REACH * 0.86, Math.sin(turn) * REACH * 0.86, 0.12);
+        [lean, quick] = [0.36, 11];
+      }
+      if (yank > 0.05) grip.y -= 0.5 * yank;
+      yank *= Math.exp(-dt * 5);
       if (stage === 'down') [to, lean, nod] = [0.12 * Math.sin(time * 9) * (1 - k), 0.45, 0.4];
       if (dead) [lean, nod] = [0.35, 0.5];
       if (idle) nod = 0.12;
@@ -393,11 +456,13 @@ async function make(f: Fight): Promise<Body> {
       const e = damp(quick, dt);
       hold.lerp(grip, e);
       tip.lerp(end, e);
-      rock += (to + f.flinch * 0.03 - rock) * damp(14, dt);
-      bend += (lean - bend) * damp(9, dt);
+      sour *= Math.exp(-dt * 4);
+      fears -= dt;
+      rock += (to + f.flinch * 0.03 + 0.22 * yank + (f.still ? 0 : 0.07 * sour * Math.sin(time * 30)) - rock) * damp(14, dt);
+      bend += (lean + 0.35 * yank - bend) * damp(9, dt);
       d.stand(v.copy(f.at).setY(f.floor), f.yaw, rock, bend, hold, tip, bow);
       // Asleep he looks into the vat. Otherwise at whoever is there; wide awake while he lifts it, and hardly at all when he is spent.
-      d.look(dt, stage === 'asleep' ? null : w.copy(f.hero.pos).setY(f.hero.pos.y + 0.9), stage === 'down' ? 0.7 : dead ? 0.65 : spent ? 0.45 : warn ? 0 : idle ? 0.3 : 0.15, f.open ? 2 : f.on ? 1 : 0);
+      d.look(dt, stage === 'asleep' ? null : fears > 0.2 && !busy ? w.copy(pots[eyed].pos).setY(f.floor + 0.5) : w.copy(f.hero.pos).setY(f.hero.pos.y + 0.9), fears > 0.2 ? 0 : stage === 'down' ? 0.7 : dead ? 0.65 : spent ? 0.45 : warn ? 0 : idle ? 0.3 : 0.15, f.open ? 2 : f.on ? 1 : 0);
       const red = id === 'steam' && warn ? p * 0.7 : 0;
       d.vat.skin.uniforms.uHeat.value += (red - d.vat.skin.uniforms.uHeat.value) * damp(8, dt);
       mid.position.copy(f.at).setY(f.floor + 1.5);
@@ -425,6 +490,40 @@ async function make(f: Fight): Promise<Body> {
       if (ringy && ringy.kind === 'ring') wave.set(v.copy(f.at).setY(f.floor), mix(ringy.from, ringy.to, k), ringy.high);
       else wave.hide();
 
+      // One of the wrong ones after another has a run at him.
+      const runs = f.on || stage === 'wakes';
+      if (runs && stage !== 'down') {
+        const before = drip.t;
+        drip.t += dt;
+        if (before < 0 && drip.t >= 0) {
+          const next = [1, 2, 3].map((n) => pots[(drip.of + n) % 3]).find(wrong);
+          if (next) drip.of = next.i;
+          else drip.t = -1;
+        }
+        if (before < 1.4 && drip.t >= 1.4 && wrong(pots[drip.of])) {
+          sour = 1;
+          if (fears <= 0) (fears = 0.9), (eyed = drip.of);
+          dirs(f.yaw);
+          v.copy(pots[drip.of].pos).sub(f.at).setY(0).setLength(1.7).add(f.at).setY(f.floor + 0.3);
+          game.fx.burst('splash', v, { count: 10, speed: 3, color: 0x5a3a24 });
+          game.fx.burst('puff', v, { count: 5, speed: 1.6 });
+          game.sound.play('splash', v, { pitch: 1.5, gain: 0.4 });
+        }
+        if (drip.t > 2.8) drip.t = -2.6;
+      } else if (!runs) drip.t = -1.2;
+      const from = pots[drip.of];
+      run1.node.visible = drip.t > 0 && runs && stage !== 'down' && wrong(from);
+      if (run1.node.visible) {
+        const to = ease(clamp(drip.t / 1.4)),
+          off = ease(clamp((drip.t - 1.9) / 0.9));
+        v.copy(f.at).sub(from.pos).setY(0);
+        const long = Math.max(0.1, v.length() - 1.9);
+        v.normalize();
+        run1.node.position.copy(from.pos).addScaledVector(v, 0.4 + long * off).setY(f.floor + 0.055);
+        run1.node.rotation.set(0, Math.atan2(v.x, v.z), 0);
+        run1.node.scale.set(1, 1, Math.max(0.02, long * (to - off)));
+        run1.skin.uniforms.uTint.value.setHex([0xff4050, 0x5a90ff, 0xffd040][from.i]);
+      }
       for (const q of pots) {
         const o = q.can.node;
         if (q.back > 0) {
@@ -439,8 +538,13 @@ async function make(f: Fight): Promise<Body> {
           if (Math.hypot(q.pos.x - f.at.x, q.pos.z - f.at.z) < 2.1) mixes(q);
           else if (Math.hypot(q.pos.x - home.at.x, q.pos.z - home.at.z) > 14.5) (q.back = 6), q.go.set(0, 0, 0), game.fx.burst('splash', q.pos, { count: 14, speed: 4, color: COLOURS[q.i] });
         } else q.go.set(0, 0, 0);
-        o.position.copy(q.pos).setY(f.floor);
-        o.rotation.set(fast > 0.1 ? 0.2 * Math.sin(time * 22) : 0, q.i, fast > 0.1 ? 0.2 * Math.cos(time * 22) : 0);
+        q.hop = Math.max(0, q.hop - dt * 2.6);
+        const leap = f.still ? 0 : Math.sin(q.hop * Math.PI);
+        const { aAt, aInk } = q.halo.geometry.attributes as Record<string, T.InstancedBufferAttribute>;
+        aAt.setXYZ(0, q.pos.x, f.floor + 0.95 + 0.3 * leap, q.pos.z).needsUpdate = true;
+        aInk.setW(0, (runs && wrong(q)) || fast > 0.1 ? (q.i === 2 ? 0.5 : 0.75) + 0.3 * q.hop + 0.12 * Math.sin(time * 3 + q.i) : 0).needsUpdate = true;
+        o.position.copy(q.pos).setY(f.floor + 0.35 * leap);
+        o.rotation.set(fast > 0.1 ? 0.2 * Math.sin(time * 22) : 0.12 * leap, q.i, fast > 0.1 ? 0.2 * Math.cos(time * 22) : 0);
       }
     },
     reset() {
@@ -448,14 +552,16 @@ async function make(f: Fight): Promise<Body> {
       f.yaw = f.way = home.yaw;
       colour = was = 0;
       run = 1;
-      boil = 0;
+      boil = sour = fears = yank = 0;
+      drip.t = -1.2;
       first = true;
       won = null;
       d.drain((drained = 0));
-      for (const q of pots) (q.back = 0), q.go.set(0, 0, 0), q.pos.copy(q.at);
+      for (const q of pots) (q.back = q.hop = 0), q.go.set(0, 0, 0), q.pos.copy(q.at);
     },
     dispose() {
-      away(...d.all, blob, splash, chalk, ...pots.map((q) => q.can));
+      away(...d.all, blob, splash, chalk, run1, ...pots.map((q) => q.can));
+      for (const q of pots) q.halo.removeFromParent();
       film.removeFromParent();
       film.geometry.dispose();
       film.material.dispose();
@@ -476,7 +582,6 @@ const plan: BossPlan = {
   flag: '#dyer',
   wants: 'He wants you to see the colours, and to stand still while they take.',
   owns: ['wick'],
-  eager: ['slap', 'stir', 'ladle', 'slap2'],
   wakes: 2.4,
   turns: 2,
   ends: 3,
@@ -484,7 +589,7 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'Red first. It is only madder. It goes on with a paddle.',
-      hp: 150,
+      hp: 135,
       rest: 0.9,
       moves: {
         slap: { ...slap, does: 'The paddle goes right up over his head, and comes down flat.', tell: 1, sure: 0.3, recover: 1.6 },
@@ -495,7 +600,7 @@ const plan: BossPlan = {
     },
     {
       says: "Blue goes everywhere. That's the one that got out.",
-      hp: 150,
+      hp: 135,
       rest: 0.8,
       moves: {
         slop: { ...slop, does: 'He rocks the vat until it slops, and a ridge of blue goes out over the floor.', tell: 1.1, recover: 1.2 },
@@ -506,7 +611,7 @@ const plan: BossPlan = {
     },
     {
       says: "Yellow boils. He'd forgotten that he had a white shirt, and he would like it finished now.",
-      hp: 180,
+      hp: 160,
       rest: 0.7,
       moves: {
         steam: { does: 'The vat glows and shakes, and then it is over the side on every side.', tell: 1.7, active: 0.35, recover: 2.2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 5.2, high: 4 }], answers: ['away'], far: 5.4, weight: 1.2 },

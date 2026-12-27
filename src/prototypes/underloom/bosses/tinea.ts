@@ -411,7 +411,6 @@ const plan: BossPlan = {
   owns: ['ladder'],
   // Her own, and other people's. They only want the light.
   among: ['moth'],
-  eager: ['feel', 'fan', 'beat2', 'gust'],
   wakes: 3,
   turns: 1.8,
   keeps: 17,
