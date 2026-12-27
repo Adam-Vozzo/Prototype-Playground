@@ -4,7 +4,7 @@ import { bookWork } from './work';
 import { skin, smooth } from './skin';
 import { blend, steam, type Tone } from './steam';
 import { loftDress, soak } from './dress';
-import { along, beam, boards, c, chance, d, deck, deco, dry, flight, guard, mix, portal, shade, shelf, shell, slab, spar, steamMain, tap, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
+import { along, beam, boards, brick as rawBrick, c, chance, d, deck, deco, dry, flight, guard, mix, portal, shade, shelf, shell, slab, spar, steamMain, tap, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 
 /** A wall with tall arches in it from `y` up, open to the west; bars in them, which stop people and let the sun by. `at` in the wall's own x. */
 export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: number, y: number, to: number, holes: { at: number; w: number; h: number }[], coat: Coat, stones?: number) {
@@ -157,7 +157,8 @@ const dryingloft: Shape = (m, r) => {
   // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on; and where the book room stands
   // against it from outside, all of it as high as that is, with its eaves on it.
   const T = r.h,
-    tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 10.1], [-14.4, -11, 6.1], [-11, -4, 2.1], [-4, -1.6, 1.2], [-1.6, 0, 3.4], [0, 24, 14], [24, 26, T]],
+    bricks: Coat = { ...rawBrick, tint: 0xe2c8a6, glow: 0.38, foot: 0, cell: 4 },
+    tops: [number, number, number][] = [[-26, -17.4, T], [0, 24, 14], [24, 26, T]],
     door = [r.doors['dy-15'], r.doors['dy-2']];
   for (const [a, e, h] of tops) {
     const holes = door.filter((q) => q.at[2] > a && q.at[2] < e);
@@ -172,9 +173,51 @@ const dryingloft: Shape = (m, r) => {
   }
   m.box(-17.5, 13.7, 12.1, 1.3, 0.34, 25, wood, 'w');
   for (let z = 0.6; z < 24.4; z += 2.36) m.box(-17, 13.45, z, 0.9, 0.26, 0.3, wood, 'wt');
-  // What is left of it goes up like a stair for somebody with one more jump in them than you have.
-  m.box(-16.71, 0, -15.93, 1.4, 10.07, 2.9, wall, 'b', slab);
-  m.box(-16.71, 0, -12.75, 1.4, 6.07, 3.36, wall, 'b', slab);
+  /* The rest gave way where it was weakest: brick two hands thick under its plaster, down in courses and not along a line, and the plaster has come off further than that.
+   * In front of the high end stands what held it up, in two heights: a stair for somebody with one more jump in them than you have. */
+  type Line = [z: number, y: number][];
+  const fell: Line = [[-17.4, 15.4], [-16.4, 12.9], [-15.2, 11.6], [-14.3, 10.4], [-13.4, 7.9], [-12, 6.9], [-11.1, 5], [-10, 3], [-8.4, 2], [-4.6, 2.3], [-3.2, 1.4], [-2, 1.6], [-1, 3.6], [-0.3, 7.4], [0, 9.6]],
+    stay: Line = [[-17.4, 10.1], [-14.8, 10.1], [-14.3, 8.9], [-13.7, 6.2], [-11.7, 6.1], [-11.2, 4.6], [-10.6, 2.4], [-10, 0.9]],
+    course = 0.42,
+    odd = chance(m, 3, 1, 4, 1),
+    edge = (of: Line, z: number) => {
+      const i = Math.max(1, of.findIndex((q) => q[0] >= z));
+      return mix(of[i - 1][1], of[i][1], (z - of[i - 1][0]) / (of[i][0] - of[i - 1][0]));
+    },
+    laidUp = (of: Line, x: number, thick: number, least: number, rough: number) => {
+      const end = of[of.length - 1][0];
+      for (let z = of[0][0]; z < end - 0.01; ) {
+        const left = end - z,
+          long = left < 0.9 ? left : 0.4 + odd() * 0.5,
+          y = Math.max(least, Math.round((edge(of, z + long / 2) + (odd() - 0.5) * rough) / course) * course);
+        m.box(x, 0, z + long / 2, thick, y, long, { ...bricks, tint: shade(bricks.tint!, 0.93 + odd() * 0.14) }, 'b');
+        z += long;
+      }
+    };
+  laidUp(fell, -17.64, 0.7, 1.26, 0.9);
+  laidUp(stay, -16.75, 1.1, 0.42, 0.5);
+  for (let z = -10.4, y = 2; z < -0.01; ) {
+    const e = Math.min(0, z + 0.25 + odd() * 0.45),
+      h = Math.min(edge(fell, e) - 0.75, Math.max(0.35, edge(fell, e) - 1.1 - odd() * 1.1)),
+      q: Coat = { ...wall, solid: false, foot: 0 };
+    m.quad([-17.2, 0, e], [-17.2, 0, z], [-17.2, y, z], [-17.2, h, e], q);
+    m.quad([-17.2, h, e], [-17.2, y, z], [-17.29, y, z], [-17.29, h, e], { ...q, tint: 0xfff0d0 });
+    [z, y] = [e, h];
+  }
+  // And up the two ends of what still stands: every few courses a brick or three that held on.
+  for (const [z0, s, from, to] of [[-17.4, 1, 16.4, 34.4], [24, -1, 14.4, 34.4]] as const)
+    for (let y = from; y < to; ) {
+      const h = course * (1 + Math.floor(odd() * 3)),
+        out = (0.1 + odd() * 0.5) * mix(2.3, 0.7, (y - from) / (to - from)) + (odd() < 0.15 ? 0.5 : 0);
+      m.box(-17.64, y, z0 + (s * out) / 2, 0.7, Math.min(h, to - y), out, bricks, s > 0 ? 'n' : 's');
+      y += h;
+    }
+  // Two of its window heads are timber. One hangs on by its end.
+  spar(m, [-17.6, 13.1, -17], [-17.5, 12.5, -13.6], 0.34, 0.42, { ...wood, solid: false }, '');
+  spar(m, [-17.6, 22.6, -17.2], [-17.6, 22.6, -15], 0.34, 0.42, { ...wood, solid: false }, '');
+  // The steam comes in over what is left, and lies thickest there.
+  r.mist(-17.4, 0, -8.6, 6, 3.4, 16, 0xfaf0da, 0.075);
+  r.mist(-18.5, 0, -8.6, 5, 9, 18, 0xfaf0da, 0.04);
   for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...wall }, 'b');
   for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...wall, cell: 99 }, { n: 7, big: 0.9 });
   // Its roof is the mill's floor, and the drums stand on it.
@@ -342,12 +385,19 @@ const samplebook: Shape = (m, r) => {
   // And the first page of it is on the floor, where whoever comes in can't help reading it: across by kind, and towards the window by how light. One is missing.
   const hues = [0x8c2430, 0xc0402c, 0xd8762c, 0xdca83a, 0x9aa03c, 0x4c8a4c, 0x2c7c78, 0x34669c, 0x504c90, 0x84467c],
     q = chance(m, 2, 4, 6, 8);
+  // All on one length of linen, which is nailed down along its hem.
+  const [lx0, lx1, lz0, lz1] = [-8.15, 2.25, -3.85, 2.85];
+  m.quad([lx0, 0.012, lz1], [lx1, 0.012, lz1], [lx1, 0.012, lz0], [lx0, 0.012, lz0], { tex: 'rag', tint: 0xcabb9c, solid: 'cloth', cell: 2, foot: 0, glow: 0.12 });
+  for (const z of [lz0 + 0.07, lz1 - 0.07]) m.quad([lx0, 0.018, z + 0.07], [lx1, 0.018, z + 0.07], [lx1, 0.018, z - 0.07], [lx0, 0.018, z - 0.07], deco({ tex: 'rag', tint: 0x9c8c70, cell: 3 }));
+  for (let i = 0; i <= 13; i++) for (const z of [lz0 + 0.07, lz1 - 0.07]) m.box(mix(lx0 + 0.1, lx1 - 0.1, i / 13), 0.018, z, 0.05, 0.015, 0.05, deco({ tex: 'iron', tint: 0x4a4440 }), 'b');
   for (let i = 0; i < 16; i++) for (let k = 0; k < hues.length; k++) {
     const [x, z, a, s] = [1.7 - i * 0.62, -3.3 + k * 0.62, (q() - 0.5) * 0.16, 0.25],
       none = i === 5 && k === 4,
-      p = (u: number, v: number): P => [x + (u * Math.cos(a) - v * Math.sin(a)) * s, 0.018, z + (u * Math.sin(a) + v * Math.cos(a)) * s],
+      // Five of them have come loose at a corner.
+      loose = [23, 58, 71, 104, 139].indexOf(i * 10 + k),
+      p = (u: number, v: number, n = -1): P => [x + (u * Math.cos(a) - v * Math.sin(a)) * s * (loose >= 0 && n === loose % 4 ? 0.62 : 1), loose >= 0 && n === loose % 4 ? 0.15 : 0.026, z + (u * Math.sin(a) + v * Math.cos(a)) * s * (loose >= 0 && n === loose % 4 ? 0.62 : 1)],
       t = i / 15;
-    m.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), deco({ tint: none ? 0xffffff : t < 0.4 ? blend(shade(hues[k], 0.42), hues[k], t / 0.4) : blend(hues[k], 0xf6ecdc, ((t - 0.4) / 0.6) * 0.86), glow: none ? 0.95 : 0.5 }));
+    m.quad(p(-1, 1, 0), p(1, 1, 1), p(1, -1, 2), p(-1, -1, 3), deco({ double: loose >= 0, tint: none ? 0xffffff : t < 0.4 ? blend(shade(hues[k], 0.42), hues[k], t / 0.4) : blend(hues[k], 0xf6ecdc, ((t - 0.4) / 0.6) * 0.86), glow: none ? 0.95 : 0.5 }));
   }
   m.box(-2, 0, -4.6, 5, 1, 1.6, { ...boards, cell: 99 }, 'b');
   r.mark('spool', -3, 1.05, -4.6);

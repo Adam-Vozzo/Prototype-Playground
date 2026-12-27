@@ -8,7 +8,8 @@
 import type { Shape } from '../../types';
 import { beam, boards, c, chance, d, deco, eye, flight, mix, portal, shelf, steamMain, tap, type Coat, type Mason, type P } from './cellar';
 import { lumps, smooth } from './skin';
-import { blend, flat, shapes, steam, type Tone } from './steam';
+import { blend, shapes, steam, type Tone } from './steam';
+import { soak } from './dress';
 import { arches } from './top';
 import { kermesWork } from './work';
 
@@ -121,7 +122,8 @@ export const kermeswall: Shape = (m, r) => {
   const wall: Coat = { tex: 'plaster', tint: 0xb8a8a4, solid: 'stone', cell: 14, foot: 0, glow: 0.3 },
     T = 43.4,
     wood: Coat = { ...d.bears.wood, tint: 0x86685e, cell: 4, glow: 0.12 };
-  r.floor({ tex: 'slab', tint: 0xcabcb0, solid: 'stone', cell: 2.5, foot: 0, glow: 0.12 });
+  const slabs: Coat = { tex: 'slab', tint: 0xcabcb0, solid: 'stone', cell: 2.5, foot: 0, glow: 0.12 };
+  r.floor(slabs);
   for (const s of ['n', 's', 'e'] as const) r.wall(s, wall);
   arches(m, r, 'w', 28.4, 29.4, 44, [{ at: 7.4, w: 9, h: 11.6 }], wall);
   r.ceiling({ ...boards, tint: 0xc8b8ac, glow: 0.4, cell: 12 }, { y: T });
@@ -169,14 +171,13 @@ export const kermeswall: Shape = (m, r) => {
   // What has come off it lies at its foot, and what has run off it is on the floor from there to the door.
   for (const [x, z, k] of [[9.6, -7, 2.6], [10.4, 2.6, 2.2]] as const) c.rubble(m, x, 0, z, k, { tex: 'plain', tint: 0xe4d6ca, solid: 'stone', cell: 99, glow: 0.5 }, { n: 5, big: 1 });
   const q = chance(m, 7, 7, 1, 3);
-  for (let i = 0; i < 11; i++) {
-    const t = i / 11,
-      [x, z, s] = [mix(8.6, -11, t) + q() * 0.8, 9.8 + Math.sin(t * 7) * 0.9 + q() * 0.6, (0.7 - 0.5 * t) * (0.5 + q() * 0.7)];
-    m.poly(Array.from({ length: 7 }, (_, k): P => [x + Math.sin((k / 7) * 6.283) * s * (0.8 + q() * 0.4), 0.014 + i * 0.004, z + Math.cos((k / 7) * 6.283) * s]), flat(blend(DEEP, 0xb83040, t), 0.9));
-  }
+  soak(m, slabs, Array.from({ length: 11 }, (_, i) => {
+    const t = i / 11;
+    return [mix(8.6, -11, t) + q() * 0.6, 9.8 + Math.sin(t * 7) * 0.9 + q() * 0.6, blend(0xd8243c, 0xe0607a, t), 1.05 - 0.62 * t + q() * 0.2] as const;
+  }));
   eye(m, r, [-13.5, -5, -11.5, -0.5], { y: T, down: 40, n: 4 });
   m.lamp(4, 9, 6, 0xffe4d8, 22, 1.4);
   m.lamp(4, 20, -4, 0xffeee0, 24, 1.4);
   d.light(m, r, -10, 5.4, -6, { drop: 1.4, reach: 13 });
-  kermesWork(m, r);
+  kermesWork(m, r, slabs);
 };

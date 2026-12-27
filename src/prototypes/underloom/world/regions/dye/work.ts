@@ -2,7 +2,7 @@
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
 import { along, beam, c, chance, d, deco, drained, shade, tau, tube, turned, type Coat } from './cellar';
-import { stains } from './dress';
+import { soak } from './dress';
 
 const plank: Coat = { tex: 'plank', tint: 0x968470, cell: 99, solid: 'wood' },
   pole = deco({ tex: 'plank', tint: 0x9c8a72, cell: 99 }),
@@ -43,7 +43,7 @@ function table(m: Mason, x: number, y: number, z: number, yaw: number, w: number
   });
 }
 /** Lint is raked into baskets here, and a chair is kept under the warm for whoever's turn it is. */
-export function ventfootWork(m: Mason, r: ShapeKit) {
+export function ventfootWork(m: Mason, r: ShapeKit, floor: Coat) {
   tools(m, 15.35, 0, 1.4, -Math.PI / 2, ['rake', 'rake', 'broom', 'rake']);
   for (const [x, z, k] of [[13.4, -1.6, 1], [14.3, -2.9, 0.8], [-12.8, 11.4, 1]] as const) {
     turned(m, x, 0, z, [[0, 0.4 * k], [0.7 * k, 0.62 * k], [0.72 * k, 0.55 * k]], 11, { tex: 'plank', tint: 0xa08c68, cell: 1.4, solid: 'wood' });
@@ -51,7 +51,7 @@ export function ventfootWork(m: Mason, r: ShapeKit) {
   }
   bench(m, 7.4, 0.02, 9.4, 0.5, 2.4);
   c.clutter(m, 14.2, 0, 11.4, -1.4, ['bucket', 'reel', 'basket'], { n: 3 });
-  stains(m, [[11, -11.4, 'blue', 1.1], [-11, 13, 'red', 1.1], [-12, -6, 'yellow', 1]]);
+  soak(m, floor, [[11, -8.4, 'blue', 2.2], [-8.4, 10.4, 'red', 2.2], [-13.2, 3.6, 'yellow', 2.2]]);
   void r;
 }
 /** The book: every page is a colour, and it lies open at the last one that worked. */
@@ -93,7 +93,7 @@ export function bookWork(m: Mason, r: ShapeKit) {
   void r;
 }
 /** Kermes are brushed off the wall with a feather on a stick, into a tin, by somebody on a rope who sings so they know. */
-export function kermesWork(m: Mason, r: ShapeKit) {
+export function kermesWork(m: Mason, r: ShapeKit, floor: Coat) {
   tools(m, -5, 0, -13.35, 0, ['broom', 'hook', 'broom', 'hook', 'broom'], 3.6);
   table(m, -4.4, 0, 12.4, Math.PI, 3, (top) => {
     for (let i = 0; i < 6; i++) turned(m, -1.2 + i * 0.46, top, 0.1 - (i % 2) * 0.3, [[0, 0.15], [0.2, 0.15]], 9, deco(iron), { cap: deco({ tint: 0x9c2f34 }) });
@@ -104,7 +104,7 @@ export function kermesWork(m: Mason, r: ShapeKit) {
   m.box(7.6, 12.3, -8, 0.9, 0.07, 0.36, plank);
   for (const s of [-0.4, 0.4]) m.bar([7.6 + s, 12.36, -8], [7.62, 13.7, -8], 0.018, deco({ tex: 'twist', tint: 0xb0a08a }), 3);
   d.nook(m, r, 1, 0, -11.6, 'barrels', { yaw: 0.3, dye: 'red' });
-  stains(m, [[8, 11.6, 'red', 1.1], [7.8, -5, 'red', 1.3], [6.6, 2, 'red', 0.9]]);
+  soak(m, floor, [[7.8, -5, 'red', 1.7], [6.6, 2, 'red', 1.2]]);
 }
 /** The Red Room: everything hangs high or stands by the walls, because of what goes on in the middle. */
 export function redWork(m: Mason, r: ShapeKit, vault: (x: number, z: number) => number) {
