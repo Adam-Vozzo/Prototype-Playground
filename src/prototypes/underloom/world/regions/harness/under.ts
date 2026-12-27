@@ -239,6 +239,11 @@ const shapes: Shapes = {
     for (const d of Object.values(r.doors)) {
       m.at(...d.at, d.yaw, () => {
         m.box(0, d.high + 0.18, 0.86, d.wide + 1.5, 0.38, 0.66, charred);
+        for (const s of [-1, 1]) {
+          const x = s * (d.wide / 2 + 0.25);
+          m.box(x, 0, 0.76, 0.43, d.high, 0.41, deco(charred), 'tb');
+          m.box(x, 0, 0.77, 0.52, 0.36, 0.48, deco({ tex: 'iron', tint: 0x61413b }), 'b');
+        }
         m.lamp(0, d.high - 0.5, 1.42, 0xffbd70, 7, 1.65);
       });
     }
@@ -265,7 +270,12 @@ const shapes: Shapes = {
     beam(m, [-11.4, 13, 6], [11.4, 13, 6], 0.6, 0.7, timber);
     k.bell(m, 3.6, 9.8, 6, 2.6, { solid: true, yoke: 3, rod: 3 });
     m.box(3.6, 12.9, 6, 0.9, 1, 1.1, deco({ tex: 'iron', tint: 0x6a5c50 }));
-    tube(m, [[3.9, 13, 6.6], [4.6, 6, 7], [5.6, 1.6, 8.6], [5.8, 0.1, 8.2]], 0.05, deco({ tex: 'twist', tint: k.hue.string }), { n: 5 });
+    const line = deco({ tex: 'twist', tint: k.hue.string });
+    tube(m, [[3.9, 13, 6.45], [4.6, 6, 7], [5.6, 1.6, 8.6], [5.8, 0.06, 8.2],
+      ...Array.from({ length: 26 }, (_, i): P => {
+        const a = (i + 1) * 0.49, radius = 0.62 - (i + 1) * 0.018;
+        return [5.8 + radius * Math.sin(a), 0.054, 7.58 + radius * Math.cos(a)];
+      })], 0.05, line, { n: 5 });
     // The furnace, banked.
     const firebrick = { ...plaster, tint: 0xa35442, glow: 0.33, double: true };
     m.box(10.04, 0, 4.94, 3.34, 4.13, 3.4, firebrick, 'b');
@@ -281,13 +291,23 @@ const shapes: Shapes = {
     });
     for (const y of [1.4, 3.8]) m.box(10.04, y, 4.94, 3.44, 0.16, 3.51, iron, 'tb');
     m.lamp(10.04, 1.8, 2.1, 0xff872f, 14, 3.1);
-    // The trough turns from the furnace up to the casting bed.
+    // Keep the iron footings. The pour skirts the stools, turns in
+    // two round wells, and drains into the sand under the bell.
     for (const [x, z, yaw, len] of [[10.04, 1.63, 0, 3.26], [8.22, -0.22, Math.PI / 2, 4.2], [6.4, -1.26, 0, 1.53]]) {
+      m.at(x, 0, z, yaw, () => m.box(0, 0, 0, 0.55, 0.078, len, iron, 'b'));
+    }
+    const melt = deco({ tint: 0xff742a, glow: 1 });
+    for (const [x, z, yaw, len] of [[10.91, 1.52, 0, 3.48], [8.655, -0.22, Math.PI / 2, 4.51], [6.4, -1.41, 0, 2.38]]) {
       m.at(x, 0, z, yaw, () => {
-        m.box(0, 0, 0, 0.55, 0.078, len, iron, 'b');
-        m.box(0, 0.079, 0, 0.27, 0.018, len - 0.04, deco({ tint: 0xff742a, glow: 1 }), 'b');
+        m.box(0, 0.009, 0, 0.33, 0.091, len, melt, 'b');
+        for (const s of [-1, 1]) m.box(s * 0.2, 0, 0, 0.13, 0.16, len - 0.4, iron, 'b');
       });
     }
+    for (const x of [6.4, 10.91]) turned(m, x, 0.006, -0.22, [[0, 0.37], [0.16, 0.39], [0.17, 0.3]], 10, iron, { cap: melt });
+    turned(m, 6.4, 0.014, -2.68, [[0, 0.54], [0.11, 0.48], [0.21, 0.37], [0.18, 0.28]], 11,
+      deco({ tex: 'iron', tint: 0x613f35 }), { cap: melt });
+    m.box(10.91, 0.02, 3.21, 0.81, 0.44, 0.35, iron);
+    m.box(10.91, 0.03, 3.02, 0.35, 0.25, 0.06, melt);
     for (const z of [0.2, 2.7]) m.lamp(10.04, 0.36, z, 0xff6622, 5.4, 2.3);
     common.clutter(m, 5.2, 0, 11.6, 0.2, ['bucket', 'crate', 'sack', 'sack'], { n: 4, wide: 2.4 });
     // Boards for turning the shape of a bell out of clay: one a note, with its colour on.
@@ -359,20 +379,31 @@ const shapes: Shapes = {
     // The bellows fold in the corners. Their fixed edges meet these
     // uprights. The sleeves all hinge on the brass of the same ribs.
     const edge = deco({ tex: 'bellmetal', tint: 0xbcdafa, glow: 0.65 });
+    const welt = deco({ tex: 'iron', tint: 0x7991ac, glow: 0.48 });
+    const corners = new Map<number, number>();
     for (const [i, y] of [5, 11, 17, 27, 37, 43, 55, 61].entries()) {
       for (const a of [-1, 1]) for (const b of [-1, 1]) {
         if ((y === 5 && a < 0 && b < 0) || (b < 0 && (y === 27 || (a < 0 && y === 37)))) continue;
         const start: P = [11.46 * a, y, 4.4 * b], end: P = [4.4 * a, y, 11.46 * b];
+        const last = corners.get(2 * a + b), foot = y === 5 ? 0 : y - 6;
+        corners.set(2 * a + b, y);
         r.mark('fold', ...start);
         for (const p of [start, end]) {
           const [x, h, z] = p;
           m.box(x, h - 0.61, z, 0.84, 1.22, 0.86, edge);
+          m.box(x * 0.985, foot, z * 0.985, 0.39, h - foot, 0.4, welt, 'tb');
         }
         const rail = Array.from({ length: 9 }, (_, j): P => {
           const t = j * Math.PI / 16;
           return [a * (4.4 + 7.06 * Math.cos(t)), y + 1.25 * Math.sin(2 * t), b * (4.4 + 7.06 * Math.sin(t))];
         });
         tube(m, rail, 0.32, edge, { n: 5, caps: false });
+        // At an opening there's no lower rib for this skin to turn round.
+        // Crimp it in a separate hoop, or into the sole at floor level.
+        if (last !== foot) {
+          tube(m, rail.map(([x, h, z]): P => [x, foot ? h - 6 : 0.09, z]), 0.2, welt, { n: 6 });
+          for (const [x, , z] of [start, end]) m.box(x, Math.max(0, foot - 0.14), z, 0.62, 0.52, 0.5, edge);
+        }
         if (i % 2 || y === 5) {
           const [X, Y, Z] = rail[4];
           turned(m, X, Y - 0.6, Z, [[0, 0.3], [0.57, 0.53], [1.2, 0.27]], 6, deco({ tex: 'bellmetal', tint: 0xfad8a5, glow: 0.66 }));

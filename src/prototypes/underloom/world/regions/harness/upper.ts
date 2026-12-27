@@ -174,6 +174,13 @@ const shapes: Shapes = {
       // heel underneath. Both can be seen through the open risers.
       m.box(x, y - 0.22, z, w, 0.22, d, { ...plate, tint: 0xbb8744, cell: 4 });
       m.box(x, y - 0.074, z, w + 0.04, 0.06, d + 0.04, deco({ tint: 0xffcc65, glow: 0.85 }), 'tb');
+      // The far end of each key is pinned into the sounding well.
+      // Only its free end is picked up by the string.
+      const along = way === 'x', s = Math.sign(along ? z : x);
+      const heel: P = along ? [x, y - 0.21, z + s * 1.58] : [x + s * 1.58, y - 0.21, z];
+      const socket: P = along ? [x, y - 0.57, s * 15.48] : [s * 11.48, y - 0.57, z];
+      beam(m, heel, socket, 0.46, 0.25, deco({ ...timber, tint: 0x95616a, glow: 0.28 }));
+      m.bar(socket, [socket[0] - (along ? 0 : s * 0.24), socket[1], socket[2] - (along ? s * 0.24 : 0)], 0.25, bronze, 8);
       // Its string, on the side of the air, and the ledger along the wall.
       const ix = way === 'x' ? x : x - Math.sign(x) * (wide / 2 - 0.08),
         iz = way === 'x' ? z - Math.sign(z) * (wide / 2 - 0.08) : z;
@@ -222,10 +229,20 @@ const shapes: Shapes = {
     // Carry the load out to the wall above eye level. The listener
     // must be visible before the first step through the east door.
     for (const [x, z] of four(m, r, { from: 10.4 })) {
+      // Spread the strain across a pair of mullions. Never land the
+      // fork of a great string on an individual pane of the west lights.
+      const face = Math.sign(x), oak = deco({ ...timber, tint: 0x79533e, glow: 0.3 });
+      // The west wall's piers stand at -18, -10, -2, 6, 14 and 22.
+      const mid = x < 0 && z < 0 ? -13.2 : z, reach = x < 0 && z > 0 ? 8 : 4.52;
+      m.box(face * 22.99, 7.18, mid, 0.55, 1.04, 2 * reach + 0.84, oak);
       for (const side of [-1, 1]) {
-        const end: P = [Math.sign(x) * 23.5, 7.7, z + side * 2.7];
+        const end: P = [face * 22.54, 7.7, z + side * 2.7];
         m.bar([x, 10.8, z], end, 0.55, deco({ tex: 'twist', tint: 0xb29c84 }), 8);
-        m.box(end[0] * 0.98, 6.9, end[2], 1.2, 1.7, 1.7, deco(timber));
+        m.box(face * 22.73, 6.95, end[2], 0.65, 1.51, 1.52, deco(timber));
+        const band = deco({ tex: 'bellmetal', tint: 0xc39552, glow: 0.48 });
+        const pin = mid + side * reach;
+        m.box(face * 23.05, 7.07, pin, 0.88, 1.26, 0.38, band);
+        m.bar([face * 22.69, 7.7, pin], [face * 22.46, 7.7, pin], 0.14, oak, 6);
       }
     }
     r.mark('spawn.ha-12', 21.5, 0.03, -18.7, -0.84);

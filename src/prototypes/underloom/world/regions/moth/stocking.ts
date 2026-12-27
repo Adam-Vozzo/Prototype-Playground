@@ -2,7 +2,8 @@
  * The Silk Shaft: the inside of a silk stocking that hangs by its top. Down in the foot of it it is night, and with every ladder one gets up it is more
  * day. It has laddered in four places, one above the other, and the light comes in there: where it has, one can climb.
  */
-import type { Shape } from '../../types';
+import * as T from 'three';
+import type { Room, Shape } from '../../types';
 import { blend, drapes, eaten, outside, skin, steps, WOOL, type Hole } from './coats';
 import { CLIMB } from './jumper';
 import { awake, cap, chimney, deco, fell, k, mix, outdoors, shade, smooth, spline, thread, tube, wings, type Coat, type P } from './wood';
@@ -63,7 +64,8 @@ const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [
  * One web across the whole shaft, made fast to its sides and to what stands in it. `round`: half its width; `posts`: x, z and half their width and depth.
  * First an orb, thread by thread out from where its maker sat, and one long spiral. Then whatever that leaves open is crossed as it comes, by many others, since.
  */
-function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: number, z: number, w: number, d: number][]) {
+function cobweb(round: number, put: (p: P, q: P, thick: number, light: number) => void) {
+  const y = 8.6, posts = TOPS.map((_, i): [number, number, number, number] => [...turn(i, 6.2, 5.1), i % 2 ? B : A, i % 2 ? A : B]);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647),
     hub = [-0.7, -0.5],
@@ -79,7 +81,7 @@ function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: nu
     key = (x: number, z: number) => `${Math.round(x / grid)},${Math.round(z / grid)}`;
   for (let x = -round; x < round; x += grid) for (let z = -round; z < round; z += grid) if (free(x, z)) open.set(key(x, z), [x, z]);
   const strand = (p: P, q: P, thick: number, light: number) => {
-    m.bar(p, q, thick, deco({ tex: 'plain', tint: blend(0x46589c, 0xc4d2f4, light), glow: 0.1 + 0.34 * light }), 3);
+    put(p, q, thick, light);
     const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.25));
     for (let i = 0; i <= n; i++) open.delete(key(mix(p[0], q[0], i / n), mix(p[2], q[2], i / n)));
   };
@@ -149,6 +151,52 @@ function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: nu
   }
 }
 
+/** The same spinning as the solid threads, laid down softly. Each pass adds a
+ * little silk, so the knots show through even when seen from underneath. */
+function film(round: number) {
+  const n = 256, scale = n / (2 * round), weight = new Float32Array(n * n);
+  cobweb(round, (p, q, thick) => {
+    const x = (p[0] + round) * scale, z = (p[2] + round) * scale,
+      dx = (q[0] - p[0]) * scale, dz = (q[2] - p[2]) * scale,
+      length = Math.hypot(dx, dz), count = Math.ceil(length / 2);
+    for (let j = 0; j < count; j++) {
+      const t = (j + 0.5) / count, u = x + t * dx, v = z + t * dz;
+      for (let b = Math.max(0, Math.floor(v) - 4); b < Math.min(n, v + 4); b++)
+        for (let a = Math.max(0, Math.floor(u) - 4); a < Math.min(n, u + 4); a++) {
+          const f = Math.max(0, 1 - ((a + 0.5 - u) ** 2 + (b + 0.5 - v) ** 2) / 16);
+          weight[b * n + a] += f * f * thick * length / count;
+        }
+    }
+  });
+  const pixels = new Uint8Array(n * n * 4);
+  for (let i = 0; i < weight.length; i++) {
+    const edge = Math.min(i % n, n - 1 - i % n, Math.floor(i / n), n - 1 - Math.floor(i / n));
+    pixels[4 * i] = 124;
+    pixels[4 * i + 1] = 151;
+    pixels[4 * i + 2] = 226;
+    pixels[4 * i + 3] = (25 + 58 * weight[i] / (0.11 + weight[i])) * smooth(0, 18, edge);
+  }
+  const map = new T.DataTexture(pixels, n, n);
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = map.needsUpdate = true;
+  return map;
+}
+
+export function gossamer(r: Room) {
+  const round = (r.box.max.x - r.box.min.x) / 2 - 0.25,
+    map = film(round),
+    material = new T.MeshBasicMaterial({ map, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false }),
+    mesh = new T.Mesh(new T.PlaneGeometry(2 * round, 2 * round), material);
+  material.forceSinglePass = true;
+  mesh.rotation.x = Math.PI / 2;
+  mesh.position.copy(r.p(0, 8.55, 0));
+  mesh.renderOrder = 7;
+  r.m.group.add(mesh);
+  r.off(() => map.dispose());
+  return mesh;
+}
+
 export const silkshaft: Shape = (m, r) => {
   outdoors(r);
   const back: Coat = { tex: 'plain', tint: 0x0e1630, solid: 'cloth', cell: 12 };
@@ -161,7 +209,9 @@ export const silkshaft: Shape = (m, r) => {
   fell(m, [[9.9, 16.03, 7.6], [9.9, 16.03, 3]], 2.8, shelf(16));
   // It goes from wall to wall: there is nothing under it that anybody could want, and no way back up.
   m.clip(0, 8.4, 0, 24, 0.2, 24, 'web');
-  cobweb(m, 8.6, r.w / 2 - 0.25, TOPS.map((_, i) => [...turn(i, 6.2, 5.1), i % 2 ? B : A, i % 2 ? A : B]));
+  cobweb(r.w / 2 - 0.25, (p, q, thick, light) => {
+    m.bar(p, q, thick, deco({ tex: 'plain', tint: blend(0x46589c, 0xc4d2f4, light), glow: 0.1 + 0.34 * light }), 3);
+  });
   thread(m, 1.4, 8.7, 16.8, 6.95, Math.PI, CLIMB);
 
   /*

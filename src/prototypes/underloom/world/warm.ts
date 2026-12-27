@@ -81,6 +81,7 @@ function samples(game: Loom): T.Object3D[] {
   add(tri(baked), flat(both));
   add(tri(baked), flat({ ...both, vertexColors: true }));
   add(tri(baked), flat({ ...both, transparent: true, depthWrite: false, fog: false }));
+  add(tri(baked), flat({ ...both, map, transparent: true, depthWrite: false, fog: false }));
   // The one-sided sort of that, which the cloth in the Dyeworks lights up in.
   add(tri(baked), flat({ transparent: true, depthWrite: false, fog: false }));
   out.push(new T.InstancedMesh(tri(baked), flat({}), 1), new T.InstancedMesh(tri(baked), flat(both), 1));
