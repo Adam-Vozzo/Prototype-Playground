@@ -91,6 +91,8 @@ async function make(f: Fight): Promise<Body> {
   ring.off(likeness(game, () => core, [b.shell]));
   // The words lie over the foot of the picture: in a talk one looks a little lower, so that it stands above them.
   core.focus = (o) => (f.stage === 'talks' ? o.copy(mid.position).setY(mid.position.y - 0.1) : o.copy(mid.position));
+  // The ear trumpets. It leaps up in a third of a second to come down like a lid, so the picture is given that much room as soon as it bends for it.
+  core.tops = (o) => o.copy(mid.position).setY(f.floor + (f.id === 'lid' && f.stage === 'warn' ? 8.2 : 4.3));
   const loud = (id: string) => id === 'hush' || id === 'peal' || id === 'peal2';
 
   return {
