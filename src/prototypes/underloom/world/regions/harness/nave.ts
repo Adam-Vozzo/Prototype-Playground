@@ -511,10 +511,27 @@ const shapes: Shapes = {
     m.box(0, 3, (T + F) / 2 - 0.9, 0.24, 2.4, F - T + 1.8, { ...timber, cell: 2 }, 'b');
     m.box(0, 5.4, (T + F) / 2 - 0.9, 9.9, 0.3, F - T + 2, { ...timber, cell: 2 });
     for (const x of [-4, -0.7, 0.7, 4]) m.box(x, 0, F, 1.1, 4.4, 0.24, { ...timber, cell: 2 }, 'b');
+    m.box(0, 0, F + 0.02, 0.36, 4.4, 0.3, { ...timber, cell: 2 }, 'b');
     for (const x of [-2.3, 2.3]) m.box(x, 0, T + 0.1, 3.6, 1, 1, { ...timber, cell: 2 }, 'b', { ...k.felt, tint: k.hue.plum });
-    for (let i = 0; i < 9; i++) m.box(0, 0.81, T - 0.9 + i * 0.55, 0.05, 2.19, 0.06, deco({ tex: 'iron', tint: 0x8c8068 }));
+    // One wall between the two, and in it a hatch no bigger than a face: enough to see a hat, a beak and a ruff, and to know who that is.
+    const [H0, H1, S0, S1] = [-4.5, -3.3, 1.72, 2.86],
+      panel = { ...timber, tint: 0x6a4038, cell: 2 };
+    m.box(0, 0.81, (-7.2 + H0) / 2, 0.2, 2.19, H0 + 7.2, panel, 'b');
+    m.box(0, 0.81, (H1 + F) / 2, 0.2, 2.19, F - H1, panel, 'b');
+    m.box(0, 0.81, (H0 + H1) / 2, 0.2, S0 - 0.81, H1 - H0, panel, 'b');
+    m.box(0, S1, (H0 + H1) / 2, 0.2, 3 - S1, H1 - H0, panel, 'b');
+    m.clip(0, S0, (H0 + H1) / 2, 0.2, S1 - S0, H1 - H0, 'wood');
+    const rim0 = deco({ tex: 'bellmetal', tint: 0xfad193, glow: 0.3 });
+    for (const y of [S0, S1]) m.box(0, y - 0.05, (H0 + H1) / 2, 0.3, 0.1, H1 - H0 + 0.2, rim0);
+    for (const z of [H0, H1]) m.box(0, S0, z, 0.3, S1 - S0, 0.1, rim0);
+    for (let i = 1; i < 4; i++) m.bar([0, S0, H0 + (i * (H1 - H0)) / 4], [0, S1, H0 + (i * (H1 - H0)) / 4], 0.022, deco({ tex: 'iron', tint: 0x8c8068 }), 5);
+    // His side is shut: a door behind the velvet, a board over it, and the back.
+    m.box(2.35, 0, F - 0.1, 2.3, 4.4, 0.14, { ...timber, tint: 0x5c343c, cell: 2 }, 'b');
+    for (const y of [0.35, 2.3]) for (const s of [-1, 1]) m.box(2.35 + s * 0.52, y, F, 0.8, 1.6, 0.08, deco({ ...timber, tint: 0x76432f }));
+    m.box(2.35, 4.4, F, 4.7, 1.02, 0.24, { ...timber, cell: 2 }, 'b');
+    m.box(2.35, 0, -7.14, 4.7, 5.4, 0.2, { ...timber, cell: 2 }, 'b');
     const walnut = deco({ ...timber, tint: 0x76432f });
-    for (const y of [0.78, 2.9]) m.box(0, y, -4.19, 0.35, 0.14, 5.94, walnut);
+    for (const y of [0.78, 2.94]) m.box(0, y, -4.19, 0.35, 0.14, 5.94, walnut);
     for (const z of [T + 0.12, F - 0.24]) m.box(0, 0, z, 0.42, 3.12, 0.34, walnut, 'b');
     for (const s of [-1, 1]) m.box(s * 0.34, 0.73, T + 0.11, 0.38, 0.28, 0.84, walnut);
     r.mark('snell', 0.92, 0, -3.88, 0.84);
