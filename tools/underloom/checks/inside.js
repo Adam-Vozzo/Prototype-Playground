@@ -29,17 +29,21 @@ const d = await drive({ stitches: 'running+catch+bell+bias+ladder+plumb+tacking'
   mid = () => p.pos.clone().add(V(0, 0.54, 0)),
   how = () => p.move + (p.pole ? '/' + p.pole.stance : '') + (p.line ? '+' + p.line.mode : '');
 
-// Whoever asks about the very middle of the body is the guard, and if it then asks about where that was before, and that was outside, it puts back.
+// The guard (`skin()` in player/player.ts), overheard.
 const buried = g.solids.buried.bind(g.solids),
   crossed = g.solids.crossed.bind(g.solids);
-if (Q.has('bare')) g.solids.crossed = () => null;
 let back = 0,
-  asked = false;
+  step = 0;
+// It asks three things in a row: did they come through a skin, are they inside, and were they before.
+g.solids.crossed = (a, b) => {
+  const skin = Q.has('bare') ? null : crossed(a, b);
+  step = skin && Math.abs(b.x - p.pos.x) + Math.abs(b.z - p.pos.z) < 1e-6 && Math.abs(b.y - p.pos.y - 0.54) < 0.01 ? 1 : 0;
+  return skin;
+};
 g.solids.buried = (q) => {
-  const yes = buried(q),
-    here = Math.abs(q.x - p.pos.x) + Math.abs(q.z - p.pos.z) < 1e-6 && Math.abs(q.y - p.pos.y - 0.54) < 0.01;
-  if (asked && !here && !yes) back++;
-  asked = here && yes;
+  const yes = buried(q);
+  if (step === 2 && !yes) back++;
+  step = step === 1 && yes ? 2 : 0;
   return yes;
 };
 const held = () => (g.director?.on ? 'a scene' : g.ui.talking ? 'a talk' : p.sewing ? 'sewing' : p.learning ? 'learning' : p.lain != null ? 'lying down' : p.seizedBy ? 'a beast' : g.input.blocked ? 'a screen' : '');
