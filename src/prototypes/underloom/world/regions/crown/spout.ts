@@ -9,10 +9,10 @@
  */
 import * as T from 'three';
 import { beam, c, copper, dark, deck, deco, duck, flight, iron, k, masts, mix, porch, ring, slab, slates, tilted, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
+import { GREEN, wet } from './mouths';
 import { arbor, rope, round, scales, spline, way } from './turns';
 
-const GREEN = 0x9adcc4,
-  green: Coat = { ...copper, tint: GREEN, cell: 3 },
+const green: Coat = { ...copper, tint: GREEN, cell: 3 },
   pale: Coat = { ...copper, tint: 0xd2f4e4, cell: 99 },
   deep: Coat = { ...copper, tint: 0x55796c, cell: 99 },
   bright: Coat = { tex: 'brass', tint: 0xffa06a, solid: 'metal', cell: 3 },
@@ -178,10 +178,14 @@ function turnedZ(m: Mason, r: number, out: number, coat: Coat) {
 /** 40 x 40 x 72. */
 export function gutters(m: Mason, r: Kit) {
   masts(m, r);
-  arbor(m, r, 'kr-2', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber });
+  arbor(m, r, 'kr-2', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber, spread: 0.6 });
+  // The water off the sleeper's back, on its way to the Eaves: it leaves by the door one comes in by.
+  wet(m, 'green', [[16.7, 0.03, -28], [16.8, 0.03, -30.4], [17.2, 0.03, -33.6], [17.3, 0.03, -35.98]], [2.2, 1.1, 0.8, 1.05], [0xd2f4e4, GREEN]);
   arbor(m, r, 'kr-3', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber });
   porch(m, r, 'kr-7', { side: 1.2, hood: false, coat: iron });
   slab(m, 10.4, -35.96, 19.96, -28.4, 0, boards, { open: 'n' });
+  // On along its flank, which is lower there than the boards: whoever comes in by that side of the wide mouth would stand under the floor.
+  slab(m, 17.4, -28.4, 19.96, -24.4, 0, boards, { open: 'n' });
   slab(m, -10.4, -35.96, 3.4, -30.6, 0, boards, { open: 'n' });
 
   // Up: over the other one, that lies on the yards asleep with its head laid back along its side. One walks up its back, past its spine.

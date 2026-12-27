@@ -142,6 +142,13 @@ export default {
       [10, 12.6, -1.4, 'climb'], [10.75, 11.85, 0.7], [12.1, 13.2, 3.4], [12.1, 13.2, 16.6],
     ],
   },
+  'thrums.stair': {
+    // Along the glass, round the back of the hall, over the board where a tread is gone, behind the folds, up the bare flight and across the window again.
+    'th-2>th-3': [
+      [-5, 0, -5], [6.4, 0, 6.6], [10, 0, 6.2], [10.2, 5.1, -2.3], [7.3, 8.5, -7.5], [4.7, 8.5, -8.9], [1.4, 10.2, -8.4], [-1.2, 11.9, -8.2], [-5.4, 15.3, -6], [-8, 17, -4.7],
+      [-11.4, 17, -2.4], [-11.2, 17, 2.4], [-7.5, 18.7, 6.2], [-3.1, 22.1, 9.6], [4.2, 25.5, 10.2], [8.2, 25.5, 9.9], [10.2, 30.6, 1], [9.6, 34, -6],
+    ],
+  },
   'thrums.knot': {
     // Up one cord the Snarl has let go of, and over to the other. Until then they are part of the Snarl.
     'th-3>th-4': [

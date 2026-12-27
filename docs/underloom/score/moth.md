@@ -202,3 +202,38 @@ The fringe of a shawl, in dark water. It drinks.
 - **Question:** Why are they brighter at the bottom?
 - **Steps:** Along its border to the end; or off it, and out again by a twisted cord.
 - **Leave:** Down, for whoever can sink.
+
+## First Fold and the Gully, walked by somebody who has never been there
+
+From the Hem to the wall at the bottom of the Gully and back, first visit and after `#tinea`. Twenty seconds down the Fold and fourteen down the Gully, for whoever runs and never stops. Nothing here is mended yet.
+
+**One stops to look**
+
+1. Fold, the door at the top: letters as tall as houses, and no telling yet which.
+2. Fold, third bend (4, 15, 9): the beams across the valley, the button with something shining on it, the ledges opposite.
+3. Fold, by the mushrooms: the rose tent with one lamp at its far end.
+4. The split: the fringe, and green behind it.
+5. Gully, the fork: the light below, the lamp over it, the label.
+6. The bones, and the candle hanging over them.
+7. On the way home, at the split: the lamp in the napkin, and the red stitches going off under it.
+
+**One gets lost**
+
+1. **The wall at the end of the Gully.** The scarf goes straight up nine metres. Without `ladder` or `bell` nothing says "not yet", and the breath that comes up on both sides of it can't be seen at all. This is the worst of them.
+2. Gully, third bend (9, 8, -11): the scarf turns off behind one's back at hip height, and in front there is a bare green wall.
+3. Fold, second bend from below (5, 12, -1): the stitches leave the picture on the left, and a dark hump lies where one is looking.
+4. Fold, the bottom: from the last bend one sees two doors. The third way, by the tent, shows only its stitches, going off at the edge of the picture; the tent itself comes into view past the lamp.
+5. Whoever keeps to the scarf sees the light go off to the left and never learns what became of it. The bones lie ten metres from the scarf and nothing ties the two together.
+
+**One is bored**
+
+1. Gully, from the fork down to the bones (six seconds): bare walls, fog, one mushroom. Everything the room has to say, it has said above.
+2. Gully, the last bend (-7, 0, -26): the blackest corner of both rooms and nothing in it.
+3. Fold, second bend from above (24, 22, 5): a dark trunk, a dark wall and the foot of a letter too close to read.
+4. The Fold uphill: from the bottom to the third bend there is nothing ahead but ground. The day in the wall is behind one or beside one.
+
+**After `#tinea`**
+
+1. The Gully is better: the air is full of wings and one looks up. But the light is gone and nothing has come instead, so the pocket is a way to some old bones.
+2. The Fold is worse. It gets greyer, not brighter. There are a few wings high up and hardly one at the bottom, where one would stand among them. The plan says that the wood glows; it doesn't.
+3. The candle still hangs over the bones for whoever left it, and that is the only reason to go down there again.

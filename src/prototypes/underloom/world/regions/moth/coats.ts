@@ -10,11 +10,12 @@
  *   nibble   a hole no bigger than a fist, with light in it
  *   stitching  running stitches along a way, and the ones that have come out
  */
+import * as T from 'three';
 import { c, mix, smooth, type Coat, type Face, type Ground, type Mason, type P, type ShapeKit } from './wood';
 
 const tau = Math.PI * 2;
 /** Which way a surface faces at (u, v): u to the right, v up, seen from its front. */
-const facing = (at: (u: number, v: number) => P, u: number, v: number, e: number, flip = false): P => {
+export const facing = (at: (u: number, v: number) => P, u: number, v: number, e: number, flip = false): P => {
   const [a, b, g, h] = [at(u - e, v), at(u + e, v), at(u, v - e), at(u, v + e)],
     [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
     [X, Y, Z] = [h[0] - g[0], h[1] - g[1], h[2] - g[2]],
@@ -238,7 +239,7 @@ export function nibble(m: Mason, on: (x: number, y: number, up: number) => P, s:
  * Cloth that hangs where one says and not along a side of the room: `pts` [x, z] is its line on the ground. Folds as deep as `deep`; `draw` moves a
  * point of it, by how far along (0..1) and how high (0..1) it is, for one that is drawn aside or falls back to a wall.
  */
-export function curtain(m: Mason, pts: [number, number][], o: { foot: Ground; top: Ground; draw?: (u: number, v: number, z: number) => [number, number]; tint: (v: number, fold: number, u: number) => number; glow?: (v: number, fold: number) => number; deep?: number; flip?: boolean; tex?: Coat['tex']; uv?: number; every?: number; vs?: number[] }) {
+export function curtain(m: Mason, pts: [number, number][], o: { foot: Ground; top: Ground; draw?: (u: number, v: number, z: number) => [number, number]; tint: (v: number, fold: number, u: number) => number; glow?: (v: number, fold: number) => number; deep?: number; flip?: boolean; tex?: Coat['tex']; uv?: number; every?: number; vs?: number[] }): (u: number, v: number) => P {
   const line = c.spline(pts.map(([x, z]): P => [x, 0, z]), pts.length * 8),
     s = [0];
   for (let i = 1; i < line.length; i++) s.push(s[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][2] - line[i - 1][2]));
@@ -252,21 +253,65 @@ export function curtain(m: Mason, pts: [number, number][], o: { foot: Ground; to
       return [mix(a[0], b[0], t), mix(a[2], b[2], t), (b[0] - a[0]) / l, (b[2] - a[2]) / l];
     },
     fold = (u: number) => 0.5 + 0.5 * Math.sin(u * long * 2.2 + Math.sin(u * long * 0.5 + pts[0][0]) * 1.4),
-    wide = o.uv ?? 3;
-  skin(m, (u, v) => {
-    const [x, z, dx, dz] = on(u),
-      ends = smooth(0, 0.08, u) * smooth(1, 0.92, u),
-      out = (o.deep ?? 0.5) * (1.1 - 0.5 * v) * (fold(u) - 0.5) * ends * (o.flip ? -1 : 1),
-      [ox, oz] = o.draw?.(u, v, z) ?? [0, 0],
-      [X, Z] = [x + dz * out + ox, z - dx * out + oz];
-    return [X, mix(o.foot(x, z), o.top(x, z), v), Z];
-  }, steps(0, 1, (o.every ?? 0.55) / long), o.vs ?? [0, 0.15, 0.35, 0.6, 0.8, 1], wool(0xffffff, { tex: o.tex ?? WOOL }), {
+    wide = o.uv ?? 3,
+    at = (u: number, v: number): P => {
+      const [x, z, dx, dz] = on(u),
+        ends = smooth(0, 0.08, u) * smooth(1, 0.92, u),
+        out = (o.deep ?? 0.5) * (1.1 - 0.5 * v) * (fold(u) - 0.5) * ends * (o.flip ? -1 : 1),
+        [ox, oz] = o.draw?.(u, v, z) ?? [0, 0],
+        [X, Z] = [x + dz * out + ox, z - dx * out + oz];
+      return [X, mix(o.foot(x, z), o.top(x, z), v), Z];
+    };
+  skin(m, at, steps(0, 1, (o.every ?? 0.55) / long), o.vs ?? [0, 0.15, 0.35, 0.6, 0.8, 1], wool(0xffffff, { tex: o.tex ?? WOOL }), {
     feel: 0.004,
     flip: o.flip,
     uv: (u, v) => [(u * long) / wide, (v * (o.top(...on(0.5).slice(0, 2) as [number, number]) - o.foot(...on(0.5).slice(0, 2) as [number, number]))) / wide],
     tint: (u, v) => o.tint(v, fold(u), u),
     glow: (u, v) => o.glow?.(v, fold(u)) ?? 0,
   });
+  return at;
+}
+/**
+ * The edge of such a curtain where it stands beside a doorway: rolled in on itself from the top down, thicker the lower, and at its foot it lies over
+ * and runs out along the ground, away from the opening. `u` is where it goes down, `off` the way into the room and `side` the way out of the opening.
+ */
+export function rolled(m: Mason, at: (u: number, v: number) => P, u: number, ground: Ground, o: { into: number; side: number; thick: number; tint: (v: number) => number; glow: (v: number) => number }) {
+  const all = steps(0, 1, 0.05).map((v) => at(u, v)),
+    down = all.filter((p) => p[1] > ground(p[0], p[2]) + 0.55).reverse(),
+    [x, , z] = down[down.length - 1],
+    n = down.length,
+    foot = ([[0, 0.14, 0.3], [0.12, 0.4, 0.2], [0.5, 0.75, 0.13], [1.05, 1.05, 0.06], [1.7, 1.25, -0.08], [2.3, 1.35, -0.26]] as P[]).map(([a, b, up]): P => { const [X, Z] = [x + a * o.side, z + b * o.into]; return [X, ground(X, Z) + up, Z]; }),
+    pts = [...down, ...foot],
+    top = down[0][1],
+    low = down[n - 1][1];
+  const ring = (i: number, a: number): P => {
+    const p = pts[i],
+      [e, f] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]],
+      d = new T.Vector3(f[0] - e[0], f[1] - e[1], f[2] - e[2]).normalize(),
+      // Round it, starting from the same side all the way down.
+      s = new T.Vector3(0, 0, o.into).addScaledVector(d, -d.z * o.into).normalize(),
+      t = d.clone().cross(s),
+      R = o.thick * (i < n ? 0.62 + 0.38 * smooth(0, n - 1, i) : mix(1.1, 0.5, (i - n) / 5)) * (1 + 0.1 * Math.sin(a * 3 + i * 0.7)),
+      A = a * tau;
+    return [p[0] + (s.x * Math.cos(A) + t.x * Math.sin(A)) * R, p[1] + (s.y * Math.cos(A) + t.y * Math.sin(A)) * R, p[2] + (s.z * Math.cos(A) + t.z * Math.sin(A)) * R];
+  };
+  skin(m, (i, a) => {
+    const k = Math.max(0, Math.min(pts.length - 2, Math.floor(i)));
+    return c.mixP(ring(k, a), ring(k + 1, a), i - k);
+  }, pts.map((_, i) => i), steps(0, 1, 1 / 8), wool(0xffffff, { solid: false }), {
+    flip: true,
+    feel: 0.004,
+    uv: (i, a) => [a * 0.6, i * 0.14],
+    tint: (i, a) => c.shade(o.tint(smooth(low, top, pts[Math.round(i)][1])), 0.92 + 0.16 * Math.cos(a * tau)),
+    glow: (i) => o.glow(smooth(low, top, pts[Math.round(i)][1])),
+  });
+}
+/** The ground going on over a door's sill as far as the next room's, and a little up both jambs, so that nothing there ends in a corner. */
+export function doorstep(m: Mason, x: number, y: number, half: number, from: number, to: number, ground: Ground, paint: Coat, o: { uv: number; tint: (x: number, z: number) => number }) {
+  skin(m, (u, v) => {
+    const [X, Z] = [x + u, mix(from, to, v)];
+    return [X, mix(Math.max(ground(X, Z), y) + 0.02, y + 0.03, smooth(0, 0.6, v)) - 0.06 * smooth(0.15, 0, v) + 0.42 * smooth(half - 0.7, half + 0.1, Math.abs(u)) ** 2, Z];
+  }, steps(-half - 0.1, half + 0.1, 0.35), steps(0, 1, 0.25), { ...paint, cell: 99, solid: false }, { flip: from < to, feel: 0.01, uv: (u, v) => [(x + u) / o.uv, -mix(from, to, v) / o.uv], tint: (u, v) => o.tint(x + u, mix(from, to, v)) });
 }
 
 /** Cloth drawn together: a flare at its foot, a waist, and out again as wide as `crown` at y1. */

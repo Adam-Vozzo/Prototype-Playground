@@ -105,27 +105,29 @@ export function round(m: Mason, x: number, y: number, z: number, r0: number, r1:
   return at;
 }
 /** Two logs that lean, one across, lashed, and a cloth against the rain: a doorway for a room that has no walls. */
-export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: number; wood?: Coat; lamp?: boolean } = {}) {
+export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: number; wood?: Coat; lamp?: boolean; spread?: number } = {}) {
   const q = r.doors[id],
     wood: Coat = { ...(o.wood ?? { ...dark, tint: 0x9a7a66 }), cell: 99 };
   m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
     const [w, h] = [q.wide / 2, q.high],
-      low = q.at[1] > 0.5 ? -0.5 : 0;
+      low = q.at[1] > 0.5 ? -0.5 : 0,
+      // How far its feet stand out: less, where a wide mouth has the end of the room beside it.
+      f_ = o.spread ?? 1;
     for (const s of [-1, 1]) {
-      m.bar([s * (w + 0.62), low, 0.34], [s * (w + 0.2), h + 1.1, 0.3], 0.27, wood, 7, 0.17);
-      m.bar([s * (w + 1), low, 1.5], [s * (w + 0.26), h + 0.5, 0.4], 0.14, wood, 5, 0.1);
+      m.bar([s * (w + 0.62 * f_), low, 0.34], [s * (w + 0.2), h + 1.1, 0.3], 0.27, wood, 7, 0.17);
+      m.bar([s * (w + 1 * f_), low, 1.5], [s * (w + 0.26), h + 0.5, 0.4], 0.14, wood, 5, 0.1);
       tube(m, [[s * (w + 0.34), h + 0.28, 0.05], [s * (w + 0.34), h + 0.5, 0.62], [s * (w + 0.3), h + 0.62, 0.05], [s * (w + 0.32), h + 0.36, 0.62]], 0.06, deco({ tex: 'twist', tint: o.lash ?? 0xc8402e, uv: 0.4 }), { n: 5 });
     }
-    m.bar([-w - 1, h + 0.38, 0.34], [w + 1.1, h + 0.56, 0.34], 0.19, wood, 7, 0.15);
+    m.bar([-w - 1 * f_, h + 0.38, 0.34], [w + 1.1 * f_, h + 0.56, 0.34], 0.19, wood, 7, 0.15);
     // The cloth: over the log and out, held at two corners.
     const [N, M] = [4, 3],
-      f = (u: number, v: number): P => [(u - 0.5) * (q.wide + 1.7) * (1 + 0.1 * v), h + 0.86 + v * 0.12 - Math.sin(u * Math.PI) * 0.2 * v, 0.2 + v * 1.7];
+      f = (u: number, v: number): P => [(u - 0.5) * (q.wide + 1.7 * f_) * (1 + 0.1 * v), h + 0.86 + v * 0.12 - Math.sin(u * Math.PI) * 0.2 * v, 0.2 + v * 1.7];
     for (let j = 0; j < M; j++)
       for (let i = 0; i < N; i++) {
         const [u0, u1, v0, v1] = [i / N, (i + 1) / N, j / M, (j + 1) / M];
         m.quad(f(u0, v1), f(u1, v1), f(u1, v0), f(u0, v0), { tex: 'awning', tint: o.cloth ?? 0xd8503c, solid: false, double: true, cell: 99 });
       }
-    for (const s of [-1, 1]) m.bar([s * (w + 1), low, 2.1], f(s > 0 ? 1 : 0, 1), 0.06, wood, 4);
+    for (const s of [-1, 1]) m.bar([s * (w + 1 * f_), low, 2.1], f(s > 0 ? 1 : 0, 1), 0.06, wood, 4);
     m.zone('shelter', 0, 0, 1, q.wide + 2, h + 1, 2);
     if (o.lamp ?? true) c.lamp(m, r, w + 0.5, h - 0.1, 0.6, { kind: 'wall', color: k.hue.glow, reach: 8, power: 1.2 });
   });

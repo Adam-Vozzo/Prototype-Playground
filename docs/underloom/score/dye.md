@@ -14,7 +14,7 @@ A works where colour was made for everybody else. It gave all of its own away. W
 - **Tidemark Street:** woad blue, chalk dry, on everything up to one line at the height of the roofs, and nothing blue above it.
 - **The Red Room:** a red dyed over so often that it has gone black, with one drain of live red in the middle of the floor, which lights him from below.
 - **The Wax Room:** none, because no dye gets in: candle cream, with the light coming through it.
-- **The Mixing Floor:** all three, but only as three ribbons as wide as a hand running to one lit drain, plum brown where they meet; all the rest is steam.
+- **The Mixing Floor:** all three, but only as three ribbons as wide as a hand running to one lit drain, plum brown where they meet, and faintly on the stone just below where each is spilt; all the rest is steam.
 - **The Madder Vat:** orange red, a lake that is a fire waiting to be told.
 - **The Weld Vat:** brass with weld on it, darker and browner than the scarf; the rings of light round its knob are lemon. Drained, the lid is sea green and only the dish is gold.
 - **The Woad Vat:** deep electric blue, dark until it is shocked, and then for a moment the brightest thing in the region.
@@ -114,7 +114,8 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 - **Enter:** High up, out of the snow. Under one is a vat as large as a square, in three stripes that lie side by side and won't be one.
 - **Question:** Where do they come from?
-- **Steps:** Down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
+- **Steps:** Straight out over the floor on a gallery that ends in a nose. From there each colour stands in an arch of its own, red, yellow, blue; round the nose, and the yellow channel goes back beside one to its door. Then down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
+- **Back from the woad:** One comes out under a gate. Somebody has carried wet cloth from here to the stair for years: the floor is blue where they went, and the cloth hangs beside it, green at first and bluer the further it goes. Over the first step it is as blue as it gets.
 - **Turn:** The rim of the vat: the three of them to the left, the three doors to the right.
 - **Rest:** The stall's bit of wall, by the drain, with a lamp on it; there is a tap.
 - **Leave:** Up a ribbon. Whichever one follows, there is a door at the end of it, and its colour is what is behind it.
