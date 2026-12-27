@@ -626,9 +626,9 @@ export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, numbe
         // Fasten both cheeks to the upper landing. The second pair
         // hang below the take-off deck, braced on its underside.
         const a = cx + s * 1.64;
-        for (const z of [-1.34, 1.05]) {
+        if (o.rope) for (const z of [-1.29, 0.99]) {
           m.box(a, lo, z, 0.268, hi - lo, 0.32, oak, 'tb');
-          for (const h of [lo + 0.09, hi - 0.3]) m.box(a, h, z, 0.31, 0.2, 0.36, edge, 'tb');
+          for (const h of [lo + (lo === y0 ? 0.66 : 0.14), hi - 0.36]) m.box(a, h, z, 0.31, 0.2, 0.36, edge, 'tb');
         }
         beam(m, [a, hi - 1.92, -1.36], [a, hi - 0.92, -2.85], 0.29, 0.28, oak);
         if (lo > y0) beam(m, [a, lo + 0.39, 1.04], [a, y2 - 0.57, 3.36], 0.29, 0.31, oak);
@@ -645,7 +645,7 @@ export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, numbe
       for (const [y, side] of [[y1, -1], [y2, 1], [y3, -1]]) {
         const h = y - 0.84;
         beam(m, [-6, h, side * 5.65], [6, h, side * 5.65], 0.62, 0.62, oak);
-        for (const a of [y === y3 ? -1.27 : -5.26, 5.26]) {
+        for (const a of [y === y3 ? -1.21 : -5.21, 5.21]) {
           beam(m, [a, h, side * 5.7], [a, h, side * 1.55], 0.44, 0.48, oak);
           beam(m, [Math.sign(a) * 5.7, h - 2.78, side * 5.9], [a, h, side * 2.17], 0.38, 0.39, oak);
         }
