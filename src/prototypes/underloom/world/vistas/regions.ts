@@ -338,11 +338,11 @@ function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   b.room = room;
 }
 /** Something built of upright planks with bands round it. */
-function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9) {
+function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9, from = 3) {
   for (const side of SIDES) {
     if (R.free(x, side, true) < 0.6) continue;
     const s = wallOf(x, side);
-    for (let y = x.lo[1] + 3; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
+    for (let y = x.lo[1] + from; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
   }
 }
 /** Racks: shelves that stick out, with bobbins on them by colour, and gaps where somebody has been. Here and there a board to walk on, a ladder, a lamp. */
@@ -570,7 +570,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     else if (region === 'harness') {
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276, beside: true });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
-      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5);
+      // The windows stand on it: a rail right through the panes was the first thing one saw of these houses.
+      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5, 1.6);
       keel(b, R, x, bottom);
     } else if (region === 'cards') {
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
@@ -838,6 +839,27 @@ function* crown(b: Brush, of: (id: string) => number) {
     for (const x of [L, T]) if (x >= x0 && z > -100) one(() => b.box(x - 1.3, TIE - 1.15, z - 0.85, x + 1.3, TOP + 0.12, z + 0.85, shoe));
   }
   for (const x of [L, T]) timber([x, TIE - 0.1, -94], [x, TIE - 0.1, 91], 2, 2);
+  yield;
+  // What carries the Eaves: on the ridge beam stand shores, on those lie three trees and one along their middle, and on these its walls. The one at its south end is in the
+  // Lightning Walk (regions/crown/landing.ts). In the north-east the tree has a post on the roof of the Cards' press.
+  timber([-35.55, 173.4, -107.6], [-35.55, 173.4, -64.15], 1.1, 1.1);
+  for (const z of [-75.4, -88, -106.6]) {
+    timber([-36.4, 172.3, z], [-0.4, 172.3, z], 1.2, 1.1);
+    for (const [x0, x1] of [[-42.4, -34.6], [-40.8, -19.4]]) {
+      timber([x0, 148.3, z], [x1, 171.8, z], 1.2, 1.3);
+      one(() => b.box(x0 - 1.7, 147.9, z - 1, x0 + 1.4, 148.6, z + 1, shoe));
+    }
+  }
+  timber([-19, 171.2, -107.4], [-19, 171.2, -74.6], 1.1, 1.1);
+  one(() => b.box(-3.55, 152, -107.15, -2.45, 171.8, -106.05, wood));
+  // The Harness's little house between the Ear and the Crown's stair: posts at its corners, a plate under it, and knees to both neighbours.
+  const pale: Mat = { tex: 'limewood', tint: 0xa58e6c };
+  for (const x of [7.75, 28.25]) {
+    for (const z of [-87.5, -64.5]) one(() => b.box(x - 0.4, 159.4, z - 0.45, x + 0.4, 176.2, z + 0.45, pale));
+    timber([x, 159.5, -88], [x, 159.5, -64], 0.9, 1.1, pale);
+  }
+  for (const x of [11, 27]) timber([x, 152.6, -87.7], [x, 159.4, -80.5], 0.8, 0.8, pale);
+  for (const x of [8.4, 17]) timber([x, 152.6, -64.3], [x, 159.4, -71.5], 0.8, 0.8, pale);
   yield;
 
   // Slates in bays, from rafter to rafter and purlin to purlin.
