@@ -1,7 +1,7 @@
 // Where one can look out of the closed rooms: windows and gaps in their outer walls, found by looking through them.
-//   node tools/underloom/anatomy/holes.mjs
+//   node tools/underloom/anatomy/holes.mjs [thrums.stair ...]     only these; the lines of the others stay as they are
 // Writes src/prototypes/underloom/world/vistas/holes.ts, from where world/vistas/mound.ts keeps the hill out of the view. Run it again when a window has moved.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +16,13 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 });
 const load = (p) => vite.ssrLoadModule('/src/prototypes/underloom/' + p);
-const found = [];
+const found = [],
+  only = process.argv.slice(2);
 try {
   const { makeShape, atlas } = await load('world/shapes.ts'),
     { cutouts } = await load('look/paint.ts');
   for (const [id, room] of atlas.rooms) {
+    if (only.length && !only.includes(id)) continue;
     if (room.plan.open || !(room.region.id === 'thrums' || id === 'treadles.drygallery')) continue;
     const it = makeShape(id, []);
     let st = await it.next();
@@ -63,7 +65,15 @@ try {
             if (doors.some((d) => d.face === face && Math.abs(mid[u] + d.at[u] - o[u]) < d.wide / 2 + 1.2 && (ax === 1 ? Math.abs(mid[v] + d.at[v] - o[v]) < d.wide / 2 + 1.2 : ax === 0 && v === 1 || v === 1 ? o[1] - mid[1] - d.at[1] < d.high + 1.2 && o[1] - mid[1] - d.at[1] > -1.2 : true))) continue;
             ray.origin.fromArray(o);
             ray.direction.set(0, 0, 0).setComponent(ax, way);
-            if (!bvh.raycastFirst(ray, T.DoubleSide, 0, 4)) open.add(j * nu + i);
+            if (bvh.raycastFirst(ray, T.DoubleSide, 0, 4)) continue;
+            // In a room that isn't a box this may be behind its wall, where there is nothing either. In the room, the first thing the other way looks at one.
+            let hit = null;
+            for (const [axis, to] of [[ax, -way], [1, -1]]) {
+              ray.direction.set(0, 0, 0).setComponent(axis, to);
+              hit = bvh.raycastFirst(ray, T.DoubleSide);
+              if (hit) break;
+            }
+            if (hit && hit.face.normal.dot(ray.direction) < 0) open.add(j * nu + i);
           }
         // Patches of it, each as the box round it.
         while (open.size) {
@@ -88,5 +98,7 @@ try {
   await vite.close();
 }
 for (const f of found) console.log(f.join(' '));
-writeFileSync(OUT, `/** Written by tools/underloom/anatomy/holes.mjs, not by hand: windows and gaps in the outer walls of closed rooms. Which way they look, and from where to where in the two directions along the wall, in world metres. */\nexport const holes: [room: string, face: 'n' | 's' | 'e' | 'w' | 'up' | 'down', a0: number, a1: number, b0: number, b1: number][] = [\n${found.map((f) => `  ${JSON.stringify(f.slice(0, 6)).replace(/"/g, "'").replace(/,/g, ', ')},\n`).join('')}];\n`);
+const line = (f) => `  ${JSON.stringify(f.slice(0, 6)).replace(/"/g, "'").replace(/,/g, ', ')},`,
+  kept = only.length ? readFileSync(OUT, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('  [') && !only.some((id) => l.startsWith(`  ['${id}'`))) : [];
+writeFileSync(OUT, `/** Written by tools/underloom/anatomy/holes.mjs, not by hand: windows and gaps in the outer walls of closed rooms. Which way they look, and from where to where in the two directions along the wall, in world metres. */\nexport const holes: [room: string, face: 'n' | 's' | 'e' | 'w' | 'up' | 'down', a0: number, a1: number, b0: number, b1: number][] = [\n${[...found.map(line), ...kept].map((l) => l + '\n').join('')}];\n`);
 process.exit(0);

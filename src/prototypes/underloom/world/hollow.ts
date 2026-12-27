@@ -215,6 +215,59 @@ export const vault = (d: number, over: number, up: number, sharp = false) => {
   return up * (sharp ? k : Math.sqrt(1 - (1 - k) ** 2));
 };
 
+/* ---------- what two rooms share ---------- */
+
+/** The outline of an opening as it is seen by whoever comes into this room by it. The plan has it as seen from a to b. */
+const outlined = (q: Doorway, room: string): P2[] => (q.plan.b === room ? q.plan.outline! : q.plan.outline!.map(([x, y]): P2 => [-x, y]).reverse());
+/**
+ * What goes through an opening belongs to both rooms: a rope, a runner, a drift, a stain. It is said once, in the opening's own space, and both rooms say it:
+ * x to the right for whoever walks from a to b, y up from the sill, z metres beyond the opening, less than 0 in a and more in b.
+ */
+export function half(r: ShapeKit, id: string) {
+  const q = r.doors[id],
+    [ix, iz] = ({ n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0], up: [0, 0], down: [0, 0] } as const)[q.face],
+    side: 1 | -1 = q.plan.b === r.id ? 1 : -1,
+    [dx, dz] = [ix * side, iz * side],
+    at = ([x, y, z]: P): P => [q.at[0] - dz * x + dx * z, q.at[1] + y, q.at[2] + dx * x + dz * z];
+  return {
+    side,
+    /** From the opening's space into this room's. */
+    at,
+    /** As much of a line as lies in this room, in its own space. The two halves meet in the opening. */
+    mine(path: P[]): P[] {
+      const out: P[] = [];
+      path.forEach((p, i) => {
+        const was = path[i - 1];
+        if (was && was[2] * p[2] < 0) out.push(at(lerp(was, p, was[2] / (was[2] - p[2]))));
+        if (p[2] * side >= 0) out.push(at(p));
+      });
+      return out;
+    },
+  };
+}
+/** An `outline` in the wall of a room that is a box: what is left of the oblong the wall leaves open, and the sides of the hole. It widens by `flare` towards the room. */
+export function rim(m: Mason, r: ShapeKit, id: string, coat: Coat, o: { deep?: number; flare?: number } = {}) {
+  const q = r.doors[id],
+    { deep = THICK + 0.02, flare = 0.12 } = o,
+    line = across(outlined(q, r.id), 22),
+    [w, h] = [q.wide / 2, q.high],
+    ring = (k: number, z: number): P[] => line.map(([x, y]) => [x * (w + k), y * (h + k), z]),
+    [back, front] = [ring(0, 0), ring(flare, deep)],
+    // Out to where the wall is sure to be.
+    far = line.map(([x, y]): P => {
+      const s = Math.max(Math.abs(x) / 1.18, Math.abs(y) / 1.12, 1e-3);
+      return [(x / s) * (w + flare), Math.max(0, (y / s) * (h + flare)), deep];
+    });
+  m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
+    // Whoever comes in looks along +z, with the left at +x.
+    const turn = (p: P): P => [-p[0], p[1], p[2]];
+    for (let i = 1; i < line.length; i++) {
+      m.quad(turn(back[i - 1]), turn(front[i - 1]), turn(front[i]), turn(back[i]), coat);
+      m.quad(turn(front[i - 1]), turn(far[i - 1]), turn(far[i]), turn(front[i]), coat);
+    }
+  });
+}
+
 /* ---------- pieces ---------- */
 
 type Height = number | ((x: number, z: number, d: number) => number);
@@ -445,7 +498,9 @@ export class Hollow {
       [w0, w1] = ends(o.wide, Array.isArray(o.wide)),
       [h0, h1] = ends(o.high, Array.isArray(o.high)),
       two = Array.isArray(o.section) && (typeof o.section[0] === 'string' || Array.isArray((o.section[0] as P2[])[0])),
-      [s0, s1] = ends<Section>((o.section ?? 'arch') as Section | [Section, Section], two).map(across),
+      // As many points as the larger end of it needs to be round.
+      fine = Math.max(14, Math.min(60, Math.ceil(Math.max(w0 + 2 * h0, w1 + 2 * h1) / CELL))),
+      [s0, s1] = ends<Section>((o.section ?? 'arch') as Section | [Section, Section], two).map((q) => across(q, fine)),
       long = [0];
     for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
     const all = long[long.length - 1],
@@ -567,7 +622,8 @@ export class Hollow {
   mouth(id: string, o: Partial<WayOptions> & { to?: P; via?: P[]; reveal?: Coat } = {}) {
     const q = this.r.doors[id];
     if (!q) throw new Error(`no door ${id} in ${this.r.id}. It has: ${Object.keys(this.r.doors).join(', ')}`);
-    const coats = this.dress(o);
+    const coats = this.dress(o),
+      shape = q.plan.outline;
     if (q.face === 'up' || q.face === 'down') return this.shaft(q, o);
     const [ix, iz] = ({ n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] } as const)[q.face],
       y = q.at[1] + SILL,
@@ -613,13 +669,14 @@ export class Hollow {
       if (d >= 60) throw new Error(`the mouth of ${id} finds no open space: give it a \`to\``);
       to = go(d + 0.3);
     }
-    this.pieces.push(frame);
+    if (!shape) this.pieces.push(frame);
     // Straight on for a step, so that nobody meets a wall in the door.
-    const first = o.via || o.to ? [go(deep), go(deep + 0.7)] : [go(deep)];
+    const from = shape ? 0 : deep,
+      first = o.via || o.to ? [go(from), go(from + 0.7)] : [go(from)];
     return this.way({
       wide: [q.wide, Array.isArray(o.wide) ? o.wide[1] : (o.wide ?? q.wide * 1.5)],
       high: [q.high - SILL, Array.isArray(o.high) ? o.high[1] : (o.high ?? q.high * 1.35)],
-      section: ['box', (Array.isArray(o.section) && typeof o.section[0] === 'string' ? o.section[1] : (o.section ?? 'arch')) as Section],
+      section: [shape ? outlined(q, this.r.id) : 'box', (Array.isArray(o.section) && typeof o.section[0] === 'string' ? o.section[1] : (o.section ?? 'arch')) as Section],
       path: [...first, ...(o.via ?? []), to],
       coat: o.coat,
       look: o.look,
@@ -960,13 +1017,17 @@ function profile(line: Line, wall: Profile, bulge: Bulge | undefined): Inn {
   };
 }
 /** Every section has as many points as every other, evenly along it, so that any can turn into any. */
-function across(s: Section): P2[] {
-  const N = 14,
+function across(s: Section, N = 14): P2[] {
+  const
     round = (k: number, from: number): P2[] => Array.from({ length: k + 1 }, (_, i) => [-Math.cos((i / k) * Math.PI), from + (1 - from) * Math.sin((i / k) * Math.PI)]),
     line: P2[] = typeof s !== 'string' ? s : s === 'box' ? [[-1, 0], [-1, 1], [1, 1], [1, 0]] : s === 'tent' ? [[-1, 0], [-0.72, 0.42], [0, 1], [0.72, 0.42], [1, 0]] : s === 'round' ? [[-0.62, 0], [-0.9, 0.22], [-1, 0.5], ...round(12, 0.5).slice(1, -1), [1, 0.5], [0.9, 0.22], [0.62, 0]] : [[-1, 0], ...round(16, 0.52), [1, 0]],
     long = [0];
   // The corners of a box have to be points of it, or the opening of a door would lose them.
-  if (s === 'box') return [0, 1, 2, 3, 4, 5].map((i): P2 => [-1, i / 5]).concat([1, 2, 3, 4].map((i): P2 => [-1 + i * 0.4, 1]), [5, 4, 3, 2, 1, 0].map((i): P2 => [1, i / 5]).slice(0));
+  if (s === 'box') {
+    const k = Math.round((N + 1) / 3),
+      t = N + 2 - 2 * (k + 1);
+    return Array.from({ length: k + 1 }, (_, i): P2 => [-1, i / k]).concat(Array.from({ length: t }, (_, i): P2 => [-1 + (2 * (i + 1)) / (t + 1), 1]), Array.from({ length: k + 1 }, (_, i): P2 => [1, 1 - i / k]));
+  }
   for (let i = 1; i < line.length; i++) long.push(long[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   return Array.from({ length: N + 2 }, (_, j) => {
     const l = (long[long.length - 1] * j) / (N + 1);
