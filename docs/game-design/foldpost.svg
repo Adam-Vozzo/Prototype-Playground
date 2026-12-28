@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="404" viewBox="0 0 1080 404" role="img" aria-labelledby="title description">
+  <title id="title">Foldpost — one delivery in three beats</title>
+  <desc id="description">An ivory paper bird flies right over blue rooftops. Holding folds it flat through a brass slot. Releasing beyond the slot opens its wings in a column of rising air that leads to a lit window. The dotted line shows its path.</desc>
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#253961"/><stop offset=".62" stop-color="#577398"/><stop offset="1" stop-color="#e19a84"/>
+    </linearGradient>
+    <linearGradient id="metal" x2="1" y2="0">
+      <stop stop-color="#935039"/><stop offset=".28" stop-color="#bd7045"/><stop offset=".72" stop-color="#754439"/><stop offset="1" stop-color="#542f2a"/>
+    </linearGradient>
+    <linearGradient id="draft" x2="0" y2="1">
+      <stop stop-color="#a9ffea" stop-opacity="0"/><stop offset="1" stop-color="#a9ffea" stop-opacity=".35"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffcc69" stop-opacity=".6"/><stop offset="1" stop-color="#ffa258" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="panel"><rect width="340" height="320" rx="5"/></clipPath>
+
+    <g id="plate">
+      <path fill="#101c30" d="M117 0h49v132h-49z"/>
+      <path fill="#233047" d="M122 0h33v126h-33z"/>
+      <path fill="#101c30" d="M128 0h21v103l-10 10-11-10z"/>
+      <path fill="url(#metal)" stroke="#192136" stroke-width="3" d="M114 108h52v15l5 6v13h-62v-13l5-6z"/>
+      <path stroke="#f3b66c" stroke-width="2" d="M115 111h50m-54 20h58"/>
+      <path fill="#ffc976" d="M109 138h62v4h-62z"/>
+      <g fill="#3a2730"><circle cx="122" cy="119" r="3"/><circle cx="158" cy="119" r="3"/></g>
+      <path fill="#ffc976" d="m140 113 5 6-5 6-5-6z"/>
+    </g>
+    <g id="town" clip-path="url(#panel)">
+      <path fill="url(#dusk)" d="M0 0h340v320H0z"/>
+      <circle cx="46" cy="55" r="23" fill="#f4c89d"/>
+      <path fill="#344971" d="M20 61a23 23 0 0 1 30-31A23 23 0 0 0 20 61"/>
+      <g fill="#fbe2bd">
+        <circle cx="81" cy="21" r="1.5"/><circle cx="19" cy="88" r="1"/><circle cx="202" cy="66" r="1.6"/>
+        <circle cx="70" cy="110" r="1.4"/><circle cx="245" cy="17" r="1.5"/><circle cx="227" cy="95" r="1"/>
+        <path d="m95 57 2 6 5 1-5 1-2 6-1-6-5-1 5-1zm120-34 1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+      </g>
+      <g fill="#aec4cf" opacity=".28">
+        <path d="M-5 71h12l10-6h23l10 6h17l11 4H-5zM179 48h16l10-4h24l13 6h-63zM20 100l22-4h18l6 4z"/>
+      </g>
+      <path fill="#495a80" d="M0 205h24v-28h7v-12h4v12h5v41h20v-14l29-23 30 23v10h54v-37l13-17 13 17v57h30v-51h30v-37l39-24 42 25v173H0z"/>
+      <path fill="#2e4060" d="M0 180l33 30h15v-16h7v20h26v-12h11v27h34v40h49v-48l22-12 40 12h25v-68l15-12 63 34v145H0z"/>
+      <path fill="#192943" d="M0 245l36-22 43 28h13v-42h10v39h25v72H0zM169 283l22-18 34 23 109-39v72H169z"/>
+      <path fill="#9da4aa" opacity=".58" d="M4 207h8v10H4zm17 4h6v9h-6zm46 13h6v7h-6zm108-44h4v7h-4zm13 9h4v7h-4z"/>
+      <path fill="#3b4a60" d="M11 255h6v14h-6zm14 0h6v14h-6zm29 0h14v14H54zm18 0h7v14h-7z"/>
+      <path fill="#142137" d="M281 61l31-39 37 46v252h-68z"/>
+      <path fill="#26324a" d="M295 66h45v254h-45z"/>
+      <path d="M276 67l36-45 37 45M310 24V9" fill="none" stroke="#111e32" stroke-width="6"/>
+      <circle cx="309" cy="95" r="63" fill="url(#glow)"/>
+      <path fill="#ffdc86" d="M291 116V89a17 17 0 0 1 34 0v27z"/>
+      <path fill="#fff2b1" d="M294 112V89a14 14 0 0 1 28 0v23z"/>
+      <path stroke="#8f4d35" stroke-width="3" d="M308 72v44m-17-26h34"/>
+      <path fill="#0e1b31" d="M274 116h60v7h-60zm14 29h12v28h-12zm24 0h12v28h-12zm-24 48h12v28h-12zm24 0h12v28h-12z"/>
+      <use xlink:href="#plate"/>
+      <use xlink:href="#plate" transform="translate(0 316) scale(1 -1)"/>
+      <path fill="#121e32" d="M117 309h49v12h-49z"/>
+      <path fill="url(#draft)" d="M197 239q35-66 12-159h48q-12 78 1 159z"/>
+      <g fill="none" stroke="#9ee6d8" stroke-width="2.4" stroke-linecap="round">
+        <path d="M211 229c-15-27 17-43 0-76-12-23-5-34 1-44m-9 7 9-8 1 12"/>
+        <path d="M229 217q13-22 0-52t6-67m-10 5 11-7 1 12"/>
+        <path d="M245 230c20-36-10-47 7-84m-10 6 11-8 1 13"/>
+      </g>
+      <path fill="#adeada" d="m192 174 7-6 4 5-8 6zm44 14 6 3-3 8-6-3zm29-61 4 6-8 3-3-6z"/>
+      <path fill="#142036" d="M200 235h58v79l25-16 56 13v20H186v-13l14-10z"/>
+      <path fill="#354661" d="M205 242h38v60h-38z"/>
+      <path fill="#0b1a2d" d="M193 231h71v12h-71z"/>
+      <path fill="#88cbbb" d="M195 231h67v3h-67z"/>
+      <path stroke="#1d2a44" stroke-width="3" d="M213 254h22m-22 8h22m-22 8h22"/>
+      <path fill="#0e192b" d="M0 286l38-10 61 30v14H0zM249 319l38-40 61-22v63z"/>
+    </g>
+    <g id="wings" stroke-linejoin="round">
+      <path stroke="#263047" stroke-width="2" fill="#ecb987" d="M-24-27 13-9 31-7 7 12-30 8-15 1z"/>
+      <path fill="#fff7d9" d="M-24-27 9-8 31-7-11 3zM-30 8l19-5 13 8z"/>
+      <path fill="#fff2ce" d="M-11 3 31-7 5 6-10 26z"/>
+      <path fill="#ffdb9c" d="m-11 3 16 3-15 20z"/>
+      <circle cx="1" cy="1" r="4.5" fill="#d14e30"/>
+    </g>
+    <g id="flat">
+      <path fill="#fff5d7" stroke="#25304a" stroke-width="2" d="m-30-8 60 7-18 8-42-1z"/>
+      <path fill="#e0a771" d="M-29-6 0 2 26-1 12 6z"/>
+      <circle cx="0" cy="1" r="3.8" fill="#dd5935"/>
+    </g>
+    <g id="path">
+      <path fill="none" stroke="#fff4d7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8" d="M4 130Q34 133 61 139T139 158Q195 169 222 162T251 101"/>
+    </g>
+  </defs>
+
+  <rect width="1080" height="404" fill="#101a2e" rx="9"/>
+  <g transform="translate(14 14)">
+    <use xlink:href="#town"/>
+    <path fill="none" stroke="#fff4d7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8" d="M4 130Q34 133 61 139"/>
+    <use xlink:href="#wings" transform="translate(55 140) rotate(14)"/>
+  </g>
+  <g transform="translate(370 14)">
+    <use xlink:href="#town"/>
+    <path fill="none" stroke="#fff4d7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8" d="M4 130Q34 133 61 139T139 158"/>
+    <use xlink:href="#flat" transform="translate(140 158)"/>
+  </g>
+  <g transform="translate(726 14)">
+    <use xlink:href="#town"/>
+    <use xlink:href="#path"/>
+    <use xlink:href="#wings" transform="translate(245 108) rotate(-28)"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="600" fill="#fff4db">
+    <text x="33" y="376"><tspan fill="#94dccc">1</tspan><tspan dx="16">Read the gap</tspan></text>
+    <text x="389" y="376"><tspan fill="#94dccc">2</tspan><tspan dx="16">Hold to fold</tspan></text>
+    <text x="745" y="376"><tspan fill="#94dccc">3</tspan><tspan dx="16">Release to rise</tspan></text>
+  </g>
+</svg>

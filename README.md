@@ -55,6 +55,11 @@ files on the site for four days (`scripts/keep-assets.mjs`), so pages that are a
 
 ## Design standards
 
+Making a game? [Planning and growing a game](GAMEPLAN.md) walks through the first
+playable, art direction, game feel, the gameplay loop and playtesting. Start with
+the [one-page plan](docs/game-design/plan.md) or give an agent a
+[brief for the next round](GAMEPLAN.md#prompts-to-copy).
+
 [`DESIGN.md`](DESIGN.md) sets the bar for interaction design, UX and motion:
 touch targets (24px minimum, 40px default), labels vs icons, toggle semantics,
 progressive disclosure, feedback timing, motion durations and easing, reduced
