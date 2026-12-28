@@ -1,6 +1,9 @@
 # Notes for Claude
 
 - This repo is a library of lazily-loaded prototypes. Read README.md "Adding a prototype".
+- For game planning, prototyping and iteration, use [GAMEPLAN.md](GAMEPLAN.md).
+  Start from the game's own plan and handover if present. Record what changed in play,
+  what you verified and what still needs a human playtest.
 - New prototype = `npm run new <slug>`; never import a prototype's `index.ts` from shared code
   (that would pull it into the main bundle). Only `meta.ts` is eager, and it must stay import-free
   apart from types.
