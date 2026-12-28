@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Iron Rain — The Siege of Vesper",
+  "short_name": "Iron Rain",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#050915",
+  "theme_color": "#050915",
+  "icons": [{"src":"icon.png","sizes":"512x512","type":"image/png"}]
+}

@@ -1,0 +1,13 @@
+.ir-game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #050915;
+}
+
+/* Subframes don't inherit the outer page's display cutout insets.
+   Let the battlefield fill the edges once the controls disappear. */
+.ir-game:not([data-bare]):not(:fullscreen) {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}

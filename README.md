@@ -10,6 +10,7 @@ deployed by `.github/workflows/deploy.yml`.
 
 | Prototype | What it is |
 | --- | --- |
+| 🌩️ **[Iron Rain](https://adam-vozzo.github.io/Prototype-Playground/#/iron-rain)** (`#/iron-rain`) | Defend the Vesper tidal flats against 13,392 troops in five waves. Upgrade the three hull-mounted laser Gatlings and drag from the side view to the gun deck as they fire. [Controls and design](docs/iron-rain) |
 | 🚇 **[Last Service](https://adam-vozzo.github.io/Prototype-Playground/#/last-service)** (`#/last-service`) | Ride above Bytom before dawn. Find a missing switch operator and decide whose names the last train will carry. [Comparisons](https://adam-vozzo.github.io/Prototype-Playground/last-service-review/) · [Controls and design](docs/last-service) |
 | 🏍️ **[Tollgate](https://adam-vozzo.github.io/Prototype-Playground/#/tollgate)** (`#/tollgate`) | Ride a hover bike through a rainbound border city. Scan three fugitives, retrieve their ID chips and return to Kasa to buy passage out. [Controls and research](docs/tollgate). |
 | 🛗 **[Paternoster](https://adam-vozzo.github.io/Prototype-Playground/#/paternoster)** (`#/paternoster`) | A lo-fi loot brawler. You are the Fitter, a lift mechanic with a caged lamp for a head, climbing a two-kilometre housing block whose automated Housing Authority has turned on its tenants. Hit, shoot, dodge and drink soup through three generated floors, **Residential**, **Heating** and **The roofs**, each with an arena, a side room or two and a boss. **98 items** bolt on to your head, back, legs, left arm, shoulder and tool, and each one changes your outline and how you fight; 36 implants change them again. Rescue three tenants, spend coupons at the stall, then go over the top for two harder turns. Keys and mouse, touch or a gamepad. The breakcore soundtrack is synthesised as you play and follows the fight. The dungeon-crawler structure is inspired by Minecraft Dungeons, the look by Easy Delivery Co. and the mood by Peripeteia; the world, characters, items and music are original. Research and design notes are in [`docs/paternoster`](docs/paternoster). |
@@ -116,6 +117,7 @@ src/
     ebblight/        pixel ecosystem game: tidal waterworks, food chain, WebGL2 lighting
     kaomoji/         copyable kaomoji library, builder, saved collection, ASCII garden
     soft-cube/       soft cube floating in a room, rocked by the phone's motion
+    iron-rain/        five-wave siege with a continuous camera and three automatic laser Gatlings
     make-the-cat-dizzy/   library card and local frame for Make Kitty Dizzy!
     four-paws/       four-player dog walks through Hillside Park and two test courses
     knack/           menu of one-finger skill toys: Paddle and Curl

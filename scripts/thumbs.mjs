@@ -19,6 +19,12 @@ const click = (name) => (p) => p.getByRole('button', { name }).first().click({ t
 
 // What it takes to get past a title card to something worth looking at.
 const prepare = {
+  'iron-rain': async (p) => {
+    const game = p.frame({ url: /\/iron-rain\/index\.html/ });
+    await game.getByRole('button', { name: 'Start wave' }).click();
+    // Wait for the first sustained volley even on slower renderers.
+    await game.waitForFunction(() => shots.length > 18 && elapsed > 3.75);
+  },
   'glass-garden': click('Lift dome'),
   'darling-street': (p) => p.keyboard.press('h'),
   noon: click('Start walking'),
@@ -40,7 +46,7 @@ const prepare = {
 };
 // Where to open one that has somewhere better to be than its title card.
 const open = { underloom: '?room=selvage.town&door=start' };
-const settle = { 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
+const settle = { 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
 
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(dir);
 // Wiki Chat fetches its article live, so follow the machine's proxy if it has one.
