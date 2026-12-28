@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050915">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Iron Rain">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Iron Rain · The Siege of Vesper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 2h14v9L8 16 1 11' fill='%23ffbe51'/%3E%3Cpath d='M4 4h8v5l-4 4-4-4' fill='%23181827'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css"></head>
+<body><main id="stage">
+<canvas id="game" width="720" height="405" aria-label="The Siege of Vesper. Drag sideways to orbit. Press H for the halfway view, V to switch ends, or the arrow keys to adjust the angle."></canvas>
+<div id="interface">
+  <div id="status">
+    <div id="base" class="panel"><svg viewBox="0 0 20 22"><path fill="#92fff2" d="M1 1h18v13h-2v2h-3v2h-2v2H8v-2H6v-2H3v-2H1Z"/><path fill="#1b3344" d="M3 3h14v10h-2v2h-3v2H8v-2H5v-2H3Z"/><path fill="#56cfcb" d="M5 5h5v11H9v-2H7v-2H5Z"/></svg>
+    <div><div class="between">Bastion <span><b id="hp">100</b><small> / 100</small></span></div>
+    <div id="life"><div></div></div></div></div>
+    <div id="funds" class="panel" aria-label="Alloy"><i class="ore"></i><b id="cash">240</b></div>
+  </div>
+  <div id="wave"><div><i></i>WAVE <b id="number">01</b><span> / 05</span><i></i></div><div id="phase">Build phase</div></div>
+  <nav>
+    <button class="panel" id="halfView" aria-label="Halfway view, 45 degrees" aria-keyshortcuts="H" title="Halfway view (H) · Drag the battlefield to orbit">45°</button>
+    <button class="panel" id="view" aria-label="Switch to 3D gun deck" aria-keyshortcuts="V" title="Switch to 3D gun deck (V)">
+      <svg viewBox="0 0 20 22" aria-hidden="true"><path d="M9 0h2v1h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2v1H9V9H7V8H5V7H3V6H1V4h2V3h2V2h2V1h2Z"/><path opacity=".8" d="M1 8h2v1h2v1h2v1h2v10H7v-1H5v-1H3v-1H1Z"/><path opacity=".55" d="M19 8h-2v1h-2v1h-2v1h-2v10h2v-1h2v-1h2v-1h2Z"/></svg>
+      <span id="viewLabel">3D</span>
+    </button>
+    <button class="panel" id="speed" aria-label="Game speed" title="Toggle speed (F)">1x</button>
+    <button class="panel" id="sound" title="Sound (M)">Mute</button>
+    <button class="panel" id="pause" title="Pause and controls (Esc)" aria-label="Pause and controls"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4ZM12 3h4v14h-4Z"/></svg></button>
+  </nav>
+  <div id="pads" role="group" aria-label="Select a Gatling"></div>
+  <section id="dock" aria-label="Battery controls">
+    <div id="inspector" class="panel" aria-live="polite">
+      <canvas id="gunIcon" width="58" height="36" aria-hidden="true"></canvas>
+      <div><div id="gunName">Laser Gatling 01</div>
+      <div id="readout"><b id="level"></b><span id="power"></span><span id="reach"></span></div></div>
+    </div>
+    <button id="buy" class="panel"><span id="upgradeLabel">Upgrade</span>
+      <span class="cost"><i class="ore"></i><b id="price"></b></span>
+    </button>
+    <button id="focus" class="panel">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 0h2v4h3v2H6V4h3ZM4 6h2v8H4v-3H0V9h4Zm10 0h2v3h4v2h-4v3h-2ZM6 14h8v2h-3v4H9v-4H6Zm3-5h2v2H9Z"/></svg>
+      <span id="priorityLabel">Set priority</span>
+    </button>
+    <div id="adjust">
+      <span id="hint"><span id="gunHint">Tap a gun</span><br>to select</span>
+      <button id="refund" class="panel">Refund<span class="cost"><i class="ore"></i><b id="refundAmount"></b></span></button>
+    </div>
+    <button id="start" class="action">Start wave <svg viewBox="0 0 20 16"><path d="M1 1h3v2h2v2h2v2h2v2H8v2H6v2H4v2H1v-2h1v-2h2V9h2V7H4V5H2V3H1ZM10 1h3v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-3v-2h1v-2h2V9h2V7h-2V5h-2V3h-1Z"/></svg></button>
+  </section>
+  <div id="toast" role="status"></div>
+  <div id="cover"><article class="panel" id="modal"></article></div>
+</div>
+</main>
+<script src="art.js"></script><script src="lighting.js"></script><script src="units.js"></script><script src="sound.js"></script><script src="battle.js"></script>
+<script src="stack-lander.js"></script><script src="stack-troops.js"></script><script src="flats.js"></script><script src="fleet.js"></script><script src="deck.js"></script><script src="interface.js"></script>
+</body></html>
