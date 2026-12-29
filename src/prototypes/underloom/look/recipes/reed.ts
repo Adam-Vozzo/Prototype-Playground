@@ -90,6 +90,19 @@ function batten() {
   return e.relief(0.07).grime(0.1, 3).level(0.58, 0.11).done(ramps.wood);
 }
 
+/** 40 texels per metre. Blueing is on the section of the blade.
+ * A few hairline scuffs run across it in the direction of the pick. */
+function reedSteel() {
+  const e = new Easel(96, 96, 2051), chill = e.noise(3, 5);
+  e.each((i) => { e.tone[i] = 0.93 + 0.043 * chill[i] + 0.025 * e.r(); });
+  for (let i = 0; i < 13; i++) {
+    const start = Math.floor(e.r() * 96), row = Math.floor(e.r() * 96);
+    const length = 3 + e.r() * 26;
+    for (let j = 0; j < length; j++) e.tone[row * 96 + (start + j) % 96] -= 0.14 * Math.sin(Math.PI * j / length);
+  }
+  return e.done(['#152644', '#728aa9', '#c4d6df', '#fffdfa'], undefined, 48);
+}
+
 /** Eight replaceable strips of oak in the iron shoes. Sixteen pixels
  * of heartwood inside the two checked edges. Grain runs along V. */
 function cradleOak() {
@@ -98,12 +111,13 @@ function cradleOak() {
   const polish = e.noise(13, 3);
   e.each((i, x) => {
     e.tone[i] += polish[i] * 0.13;
-    e.pig[i] = x % 18 < 2 ? 0 : 0.24;
+    e.pig[i] = x % 18 < 2 ? 0.4 : 0.76;
   });
-  return e.relief(0.068).grime(0.085, 3).level(0.67, 0.102).done(ramps.wood, ramps.chalk);
+  return e.relief(0.068).grime(0.085, 3).level(0.72, 0.086).done(ramps.wood, ramps.chalk);
 }
 
 export const reed: Sheets = {
+  reedSteel: [2.4, reedSteel],
   cradleOak: [3.8, cradleOak],
   reediron: [2, reediron],
   reedcast: [4, reedcast],

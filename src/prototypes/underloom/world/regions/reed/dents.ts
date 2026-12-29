@@ -1,15 +1,13 @@
-/** The wide end of the comb. The teeth flare towards the crown.
+/** The wide end of the comb. The teeth run unbroken to the crown.
  * At the high landing a tooth has folded over and been bound off. */
-import { boards } from '../../kits/joinery';
-import { beam, deco, k, shade, tube, type Mason, type P } from './comb';
+import { beam, deco, k, tube, type Mason, type P } from './comb';
 
 const white = deco({ tex: 'reediron', tint: 0x91b8cd, glow: 0.49, double: true });
 const slate = deco({ tex: 'reedcast', tint: 0x537498, glow: 0.48 });
 export const ice = { ...k.iron, tint: 0xa7c9de, glow: 0.41, cell: 5 };
 
-const brass = deco({ tex: 'reediron', tint: 0xfac084, glow: 0.54 });
+const brass = deco({ tex: 'reediron', tint: 0xd3ae92, glow: 0.54 });
 const rail = deco({ tex: 'reedcast', tint: 0x475064, glow: 0.29, cell: 6 });
-const staves = Array.from({ length: 8 }, (_, i) => [(i * 18 + 1.5) / 144, (i * 18 + 16.5) / 144] as const);
 
 /** Oak packing in the iron cradle. The dark plate under the boards
  * carries the load across the gaps. The feet have worn a path to the slit. */
@@ -17,14 +15,9 @@ export function cradle(m: Mason, a: number, b: number, y: number, z: number, sid
   const depth = entry ? 8.4 : y ? 6 : 7, x = (a + b) / 2;
   const near = z + side, far = z + side * depth, mid = (near + far) / 2;
   const lo = Math.min(near, far), hi = Math.max(near, far);
-  const oak = deco({ tex: 'cradleOak', tint: 0xab9184, glow: 0.33, cell: 99 });
   m.clip(x, y - 0.4, mid, b - a, 0.4, hi - lo, 'wood');
   m.box(x, y - 0.4, mid, b - a, 0.25, hi - lo, rail);
-  boards(m, [[a, lo], [a, hi], [b, hi], [b, lo]], y, {
-    coat: oak, planks: staves, size: 3.8, wide: 0.43, thick: 0.15, gap: 0.017, ragged: 0.034,
-    worn: { line: [[entry ? -7.7 : a, entry ? far : mid], [slit, mid], [slit, near], [slit, mid], [b, mid]], r: 1.55, tint: 0xffdeb4 },
-    darks: [near, far].map(at => ({ at: [a, at], to: [b, at], r: 0.62, k: 0.64 })),
-  });
+  k.treads(m, a, b, y, lo, hi, slit);
   for (const edge of [near, far]) {
     const towards = Math.sign(mid - edge);
     m.box(x, y - 0.17, edge + towards * 0.055, b - a + 0.035, 0.186, 0.232, rail);
@@ -37,7 +30,7 @@ export function cradle(m: Mason, a: number, b: number, y: number, z: number, sid
   }
 }
 
-/** A guide over the pair of teeth that take the shuttle. The gold
+/** A guide over the pair of teeth that take the shuttle. The bone
  * working faces of the shutter below it part on the back stroke. */
 export function throat(m: Mason, slit: number, y: number, z: number, side: number) {
   const f = z + side * 1.27;
@@ -56,7 +49,7 @@ export function throat(m: Mason, slit: number, y: number, z: number, side: numbe
   }
   m.bar([slit, y + 4.27, f], [slit, y + 3.87, f], 0.073, brass, 7);
   m.bar([slit, y + 3.8, f], [slit, y + 3.95, f], 0.28, rail, 10, 0.12);
-  m.bar([slit, y + 3.46, f], [slit, y + 3.81, f], 0.12, deco({ tex: 'reediron', tint: 0xffefa2, glow: 1 }), 10, 0.2);
+  m.bar([slit, y + 3.46, f], [slit, y + 3.81, f], 0.12, deco({ tex: 'reediron', tint: 0xfff7db, glow: 1 }), 10, 0.2);
   m.bar([slit, y + 3.4, f], [slit, y + 3.48, f], 0.07, brass, 10, 0.16);
   m.lamp(slit, y + 3.6, f + side * 0.2, 0xffbd69, 6.4, 3.7);
 }
@@ -77,7 +70,7 @@ export function returnWarp(m: Mason, span: number, top: number, z: number, far: 
       beam(m, [x, top - 8, far], [x, top - 11, far], 0.74, 0.94, rail);
       beam(m, [x, top - 0.13, z], [x, top - 6.42, far], 0.64, 1.02, rail);
       beam(m, [x, top - 6.42, far], [x, top - 8, far], 0.71, 0.88, rail);
-      beam(m, [x, 9, far], [x, 0.85, far - 9], 0.38, 0.46, slate);
+      beam(m, [x, 9, far], [x, 0.34, far - 9], 0.38, 0.46, slate);
       m.bar([x, 1, far], [x, top - 11, far], 0.32, rail, 8);
     }
     for (let i = -4; i <= 4; i++) {
@@ -120,40 +113,20 @@ export function blades(m: Mason, ox: number, z: number) {
     const x = i * 2.1 - ox, split = Math.abs(x + 5.3) < 0.1;
     m.box(x, 0.64, z, 0.93, 0.19, 1.65, slate, 'b');
     m.box(x, 0.827, z, 0.76, 0.07, 1.55, rebate, 'b');
-    const top = split ? 40.9 : 42.45;
-    k.tooth(m, x, 0.6, z, top - 0.6, { w: 0.6, d: 1.4, broken: split, tint: shade(0xb8d6ea, 0.92 + 0.12 * Math.cos(i)), polished: true });
+    // Tapered keys bite into the slot either side of the foot.
     for (const s of [-1, 1]) {
-      // Cold-drawn arris with a line of light on the south-west bevel.
-      const at = (dx: number, y: number): P => [x - dx, y, z + s * (0.708 - dx)];
-      m.quad(at(0, 0.89), at(0.052, 0.89), at(0.052, top), at(0, top), { ...white, glow: 0.76, tint: 0xfff5db, cell: 7 });
-      for (let y = 3 + 0.4 * Math.cos(i / 3); y < top; y += 10) {
-        for (const a of [y, y + 0.18]) m.quad(at(0.06, a), at(0.29, a), at(0.29, a + 0.056), at(0.06, a + 0.056), { ...slate, double: true });
-      }
+      const at = x + s * 0.26;
+      m.box(at, 0.882, z, 0.13, 0.096, 1.24, rail);
+      m.bar([at, 0.95, z + 0.52 * s], [at, 1.029, z + 0.52 * s], 0.074, brass, 5);
     }
-    // The throat of each fan is straight just as far as a head can reach.
-    // Above it the blades open in eights, turning their edges into the light.
-    const angle = ((i + 40) % 6 - 2.5) / 2.5 * Math.min(1, (29.7 - Math.abs(x)) / 5.4);
-    const heel: P = [x, split ? 49.4 : top - 0.13, z];
-    const knuckle: P = [x + angle * 4.8, 48.6, z - 1.25 + 2.9 * angle];
-    const elbow: P = [x * 0.71, 55, z + 5.4];
-    beam(m, [x, 62.8, z], elbow, 0.64, 1.31, { ...ice, cell: 9 });
-    beam(m, elbow, knuckle, 0.59, 1.34, { ...ice, cell: 9 });
-    beam(m, heel, knuckle, 0.58, 1.26, slate);
-    if (!split) {
-      const edge: P = [knuckle[0] + angle * 0.87, knuckle[1], knuckle[2] - 1.64];
-      const base: P = [x, heel[1], z - 0.71];
-      for (const s of [-1, 1]) {
-        m.quad(base, [x + 0.28 * s, heel[1], z], [knuckle[0] + 0.54 * s, knuckle[1], knuckle[2]], edge,
-          { ...white, tint: s < 0 ? 0x9accea : 0x5085ae, glow: s < 0 ? 0.65 : 0.44 });
-      }
-      m.bar(base, edge, 0.043, white, 4, 0.062);
-    }
+    const top = split ? 40.9 : 62.83;
+    k.blade(m, x, 0.6, z, top - 0.6, 'dent', i);
     if (split) {
       // The foot is still wedged in the comb.
       const hook: P[] = [[x, top - 0.2, z], [x, 41.1, z - 1], [x + 0.6, 40.49, z - 2.4], [-2.43, 40.26, z - 2.7]];
-      const ivory = { ...white, tint: 0xc6dae2, glow: 0.55, solid: 'metal' as const };
+      const ivory = { ...white, tint: 0x9baec7, glow: 0.55, solid: 'metal' as const };
       for (let j = 1; j < hook.length; j++) beam(m, hook[j - 1], hook[j], 0.63, 0.39, ivory);
-      const tape = deco({ tex: 'twist', uv: 0.43, tint: 0xe5a374, glow: 0.42 });
+      const tape = deco({ tex: 'twist', uv: 0.43, tint: 0x93464b, glow: 0.42 });
       m.lamp(x, 41.5, z - 2.3, 0xffb577, 5.3, 3.8);
       for (let j = 0; j < 5; j++) m.box(x + 1.7 + j * 0.16, 40.015, z - 2.7, 0.115, 0.55, 0.79, j % 2 ? slate : tape);
       // The binding runs off the spool and under the broken end.

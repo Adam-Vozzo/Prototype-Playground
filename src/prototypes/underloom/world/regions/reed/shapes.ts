@@ -39,8 +39,15 @@ const shapes: Shapes = {
       cradle(m, x0, x1, y, z, side, !i, slit);
       if (next) throat(m, slit, y, z, side);
       shoe(m, x0, x1, y, z, side);
-      // Clamped to the teeth, back and front.
-      for (const x of [x0 + 0.8, x1 - 0.8]) beam(m, [x, y - 0.7, z + side * 5.4], [x, y - 3.4, z + side * 0.7], 0.3, 0.4, { ...k.cast, cell: 5 });
+      // Land the foot of each brace on the nearest blade. At the
+      // top, the longer entrance boards need the bearing further out.
+      for (const x of [x0 + 0.8, x1 - 0.8]) {
+        const tooth = Math.round((x + ox) / 2.1) * 2.1 - ox;
+        const at = z + side * 0.57;
+        beam(m, [x, y - 0.59, z + side * (i ? 5.26 : 7.6)], [tooth, y - 3.4, at], 0.3, 0.4, { ...k.cast, cell: 5 });
+        m.box(tooth, y - 3.62, at, 0.57, 0.47, 0.88, deco(k.cast));
+        m.bar([tooth, y - 3.39, at], [tooth, y - 3.39, at + side * 0.52], 0.14, deco(ice), 7);
+      }
       m.box((x0 + x1) / 2, y - 0.9, z + side * 1.46, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
       const bulb = i % 2 ? x0 + 0.48 : x1 - 0.48;
       const stem = { ...k.cast, solid: false } as const;
@@ -61,12 +68,12 @@ const shapes: Shapes = {
       // The second would come up under the landing, so it stands beside that.
       const px = i === 2 ? -14 : hi - 0.8;
       catchCord(m, px, up + 3.4, z, -on * 2.2);
-      k.thread(m, [px, y + 0.1, z - on * 2.2], [px, up + 3.4, z - on * 2.2], { r: 0.09, sag: 0 });
+      k.thread(m, [px, y + 0.1, z - on * 2.2], [px, up + 3.4, z - on * 2.2], { coat: k.bone, r: 0.09, sag: 0 });
     });
     cradle(m, 21, 29.4, 0, z, 1, false, 22);
     catchCord(m, 19.9, 9, z, 3.4);
     lamp(m, r, 22, 0, S + 5.4, 2.2);
-    k.thread(m, [19.9, 0.1, z + 3.4], [19.9, 9, z + 3.4], { r: 0.09, sag: 0 });
+    k.thread(m, [19.9, 0.1, z + 3.4], [19.9, 9, z + 3.4], { coat: k.bone, r: 0.09, sag: 0 });
     for (const [x, y, zz] of [[-20, 36, 0], [-14, 26, 2], [4, 20, 4]]) r.mark('filament', x, y, zz);
     m.zone('shelter', -2, 17, S + 2.5, 13, 3, 5);
     m.zone('shelter', -8, 35, z - 3.5, 11, 3, 6);
