@@ -10,7 +10,7 @@ import type { Shape } from '../../types';
 import { numerals } from '../../kits/bearers';
 import { beam, deco, lamp, laced, ring, shade, tube, turned, type P } from './kit';
 import { stageEdge, townGate } from './moorgate';
-import { davit } from './laundry';
+import { davit, trimQuay } from './laundry';
 import { landed, painted } from './paint';
 import { boards as plank, green, iron as grey, washing } from './bits';
 import { STAVE, bent, boards, bollard, coil, collar, cope, floor, gangway, landing, lantern, nose, perch, rib, sling, steel, toward } from './landing';
@@ -53,7 +53,7 @@ export const mooring: Shape = (m, r) => {
         to: [number, number, number] = [q[0], q[2] - 0.05, 1.6],
         [lx, lz] = nose(R, 0, 0.12);
       landing(m, { y, r: R, ...(top ? { mouths: [[toward(to[0], to[1]), 2.1]] } : {}) });
-      if (top) sling(m, y, to, gangway(m, y, R, 2.1, to), 3.5, HEAD - 0.4, { own: true });
+      if (top) sling(m, y, to, trimQuay(m, gangway(m, y, R, 2.1, to)), 3.5, HEAD - 0.4, { own: true });
       m.box(X, y - 0.2, Z - (h * deep) / 4, gap * 2, 0.2, deep / 2, floor);
       m.box(X, y - 0.5, Z - h * 0.14, gap * 2 - 0.02, 0.47, 0.26, rib);
       // Which one it is, as on a stair.
@@ -194,16 +194,22 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
   m.box(X, -0.2, Z, gap * 2, 0.2, deep, floor);
   collar(m, 0.34, 0.68, 0.2);
   townGate(m, r);
-  sling(m, 0, to, gangway(m, 0, BIG, mouth, to, 2.9), 4.9, 13.85, { r: 0.2 });
+  sling(m, 0, to, trimQuay(m, gangway(m, 0, BIG, mouth, to, 2.9)), 4.9, 13.85, { r: 0.2 });
   // The town's own two ropes come in at the gate through an iron eye, low along the gangway's edge, and are made fast on either side of its mouth. What is left of each lies beside it.
   for (const s of [-1, 1]) {
     const [bx, bz] = on(way + s * 0.36, BIG - 1.5),
       eye: P = [q[0] + s * 2.02, 0.34, q[2] - 0.7];
     bollard(m, bx, 0, bz);
-    tube(m, Array.from({ length: 8 }, (_, i): P => {
-      const t = i / 7;
-      return [eye[0] + (bx + s * 0.3 - eye[0]) * t, eye[1] + (0.6 - eye[1]) * t - 0.7 * t * (1 - t), eye[2] + (bz - eye[2]) * t];
-    }), 0.075, { ...line, solid: false, tint: 0xe8d8b6 }, { n: 6, caps: true });
+    // The west rope is taken down through two brass fairleads and under the loading bay.
+    const onRope = (t: number, h = eye[1] + (0.6 - eye[1]) * t - 0.7 * t * (1 - t)): P =>
+      [eye[0] + (bx + s * 0.3 - eye[0]) * t, h, eye[2] + (bz - eye[2]) * t];
+    if (s < 0) for (const t of [0.45, 0.82]) {
+      const [x, , z] = onRope(t);
+      m.bar([x, -0.24, z], [x, 0.19, z], 0.16, { ...steel, tint: 0xc09858, solid: false }, 10);
+    }
+    const course = s > 0 ? Array.from({ length: 8 }, (_, i) => onRope(i / 7)) :
+      [eye, onRope(0.21), onRope(0.42, 0.25), onRope(0.45, 0.15), onRope(0.46, -0.32), onRope(0.81, -0.32), onRope(0.82, 0.15), onRope(0.85, 0.26), onRope(1)];
+    tube(m, course, 0.075, { ...line, solid: false, tint: 0xe8d8b6 }, { n: 6, caps: true });
     m.box(eye[0], 0, eye[2] - 0.02, 0.5, 0.56, 0.2, { ...steel, cell: 9 }, 'b');
     coil(m, ...((([x, z]) => [x, 0, z]) (on(way + s * 0.6, BIG - 1.7)) as [number, number, number]), 0.9, way + s);
   }

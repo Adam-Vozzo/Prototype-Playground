@@ -11,6 +11,18 @@ const brass: Coat = { ...steel, tint: 0xe6b065, solid: false },
   paint: Coat = { ...rib, tint: 0x439789, solid: false };
 const at = (u: number, y: number, v = 0): P3 => [x + u * Math.cos(yaw) + v * Math.sin(yaw), y, z - u * Math.sin(yaw) + v * Math.cos(yaw)];
 
+/** A trimmer under the boarding planks passes the middle joist's load to the hangers on either side.
+ * At the foot it is the first joist, so move its hanger to the end of the trimmer. */
+export function trimQuay(m: Mason, [near, far]: [P[], P[]]): [P[], P[]] {
+  const i = near.findIndex(([u, , v]) => Math.abs((u - x) * Math.sin(yaw) + (v - z) * Math.cos(yaw)) < 1);
+  if (i < 0) return [near, far];
+  const [, y] = near[i], a = near[i - 1] ?? at(2.5, y, -1.84), b = near[i + 1];
+  beam(m, [a[0], y - 0.19, a[2]], [b[0], y - 0.19, b[2]], 0.24, 0.24, iron);
+  if (i) near.splice(i, 1);
+  else near[0] = a;
+  return [near, far];
+}
+
 export function davit(m: Mason, high: number) {
   // A lead tray for the drips. Its bearers run out from under the slates to the gangway.
   // Step out after the basket has gone and there is still a way back to the handle.
