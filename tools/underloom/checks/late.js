@@ -191,4 +191,28 @@ await run('roll.presser', [3.2, 9.25, -6.1], async t => {
   await d.walk('ro-4');
   time('second street to the door', t);
 });
+
+// A short jump at the chick's reel, and a fall without the second
+// jump. A return to the last ledge can look just like a landing.
+g.cheats.god = false;
+await run('crown.field', [18.2, 0.22, 23.4], async () => {
+  const hp = p.hp;
+  await across([20, 0, 9], true, false);
+  await d.wait(0.5);
+  expect(p.grounded && d.at.y < 0 && d.at.z < 22 && p.hp === hp, 'missed the slaters’ sheet');
+  await d.go([[20, 0.3, 10.2]]);
+  expect(d.at.z < 12 && p.hp === hp, 'stuck on the sheet');
+});
+await run('crown.swordarm', [-8.65, 32.45, -16.35], async () => {
+  const hp = p.hp;
+  for (let i = 0; i < 29; i++) {
+    d.lean(at(-12, 0, -16.4), 0.65);
+    await d.frame();
+  }
+  d.still();
+  await d.wait(3);
+  expect(p.grounded && d.at.y < 3 && d.at.z < -14 && p.hp === hp, 'missed the sail');
+  await d.go([[-12.3, 0.02, -1.6]]);
+  expect(d.at.z > -3 && p.hp === hp, 'stuck below the arm');
+});
 return d.report({ tests });

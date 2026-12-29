@@ -375,6 +375,21 @@ export function field(m: Mason, r: Kit) {
   m.bar([21.56, 1, 24.64], [20.6, 11.8, 16.8], 0.046, guy, 6);
   m.bar([20.6, 11.78, 16.8], [20.6, 10.95, 16.8], 0.11, deco(iron), 8);
   ring(r, 20.6, 10.3, 16.8, 0.66);
+  // A slater's sheet to catch what slips out of his hand. Both ends
+  // are nailed under the eaves, clear of the crossing by the parents.
+  const sheet = Array.from({ length: 15 }, (_, j) => {
+    const u = j / 14, bow = Math.sin(Math.PI * u);
+    return Array.from({ length: 9 }, (_, i): P => {
+      const s = (i - 4) / 4;
+      return [19.89 + s * (3.75 - bow * 0.52), -0.15 - bow * (0.42 - s * s * 0.31), 22.67 - u * 10.32];
+    });
+  });
+  scales(m, sheet, { ...silk, tint: 0x88768a, cell: 3 }, { thick: 0.05, under: false });
+  for (const i of [0, 8]) tube(m, sheet.map(row => row[i]), 0.075, guy, { n: 6 });
+  for (const row of [sheet[0], sheet[14]]) {
+    beam(m, row[0], row[8], 0.23, 0.21, deco(timber));
+    for (const [x, y, z] of row) m.bar([x, y, z], [x, 0.054, z], 0.097, deco(iron), 7);
+  }
   const stringToNest = spline([[20.6, 11.8, 16.8], [21.4, 6.85, 6], [22.2, 6.7, -3],
     [21.8, 8.22, -12], [20.4, ny + 0.4, -23.7]], 27);
   tube(m, stringToNest, 0.037, guy, { n: 5 });
