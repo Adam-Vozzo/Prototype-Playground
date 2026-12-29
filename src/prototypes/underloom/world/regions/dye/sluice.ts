@@ -406,8 +406,8 @@ export const sluicehead: Shape = (m, r) => {
   m.box(-14.7, 10.6, -7.1, 4.35, 0.42, 0.72, timber);
   for (const [i, tint] of [0xe44a31, 0xe8ab32, 0x4675ad].entries()) {
     const x = -16.1 + i * 1.4, height = 3.3 - i * 0.42;
-    m.box(x, 10.6 - height, -7.1, 1.18, height, 0.34, timber, 't');
-    m.box(x, 10.6 - height, -7.1, 1.21, 0.78, 0.38, { ...iron, tint, glow: 0.6 }, 't');
+    m.box(x, 10.6 - height, -7.1, 1.18, height, 0.34, timber, 'tb');
+    m.box(x, 10.6 - height, -7.1, 1.21, 0.78, 0.38, { ...iron, tint, glow: 0.6 });
   }
   m.lamp(-14.6, 18.1, -8.6, 0xffbe80, 9.4, 3.2);
   // The cage of the race. Three bent ribs throw the height of the
