@@ -135,7 +135,7 @@ function mate(m: Mason) {
     U = [-1, -0.82, -0.5, 0, 0.5, 0.82, 1];
   scales(m, Array.from({ length: J + 1 }, (_, j) => [...U].reverse().map((u) => on(u, j / J))), { ...green, solid: slates.solid }, { thick: 0.24, under: deep, edge: pale });
   // Ribs under its hide, seen on the flanks.
-  for (let j = 1; j < J; j += 2) for (const s of [-1, 1]) tube(m, [on(s * 0.62, j / J, 0.02), on(s * 0.86, j / J, 0.05), on(s, j / J, 0.04), [on(s, j / J)[0] - s * 0.5, Math.max(-0.4, on(s, j / J)[1] - 1), z(j / J) + 0.4]].map((p) => [Math.min(19.9, p[0]), p[1], p[2]] as P), (t) => 0.17 - 0.08 * t, { ...pale, solid: false }, { n: 5 });
+  for (let j = 3; j < J; j += 2) for (const s of [-1, 1]) tube(m, [on(s * 0.62, j / J, 0.02), on(s * 0.86, j / J, 0.05), on(s, j / J, 0.04), [on(s, j / J)[0] - s * 0.5, Math.max(-0.4, on(s, j / J)[1] - 1), z(j / J) + 0.4]].map((p) => [Math.min(19.9, p[0]), p[1], p[2]] as P), (t) => 0.17 - 0.08 * t, { ...pale, solid: false }, { n: 5 });
   // Its spine, a little to one side, so that there is a path beside it.
   for (let i = 0; i < 13; i++) {
     const t = 0.03 + i * 0.075,
@@ -178,10 +178,10 @@ function turnedZ(m: Mason, r: number, out: number, coat: Coat) {
 /** 40 x 40 x 72. */
 export function gutters(m: Mason, r: Kit) {
   masts(m, r);
-  arbor(m, r, 'kr-2', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber, spread: 0.6 });
+  arbor(m, r, 'kr-2', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber, wraps: 2, spread: 0.6 });
   // The water off the sleeper's back, on its way to the Eaves: it leaves by the door one comes in by.
   wet(m, 'green', [[16.7, 0.03, -28], [16.8, 0.03, -30.4], [17.2, 0.03, -33.6], [17.3, 0.03, -35.98]], [2.2, 1.1, 0.8, 1.05], [0xd2f4e4, GREEN]);
-  arbor(m, r, 'kr-3', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber });
+  arbor(m, r, 'kr-3', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber, wraps: 2 });
   porch(m, r, 'kr-7', { side: 1.2, hood: false, coat: iron });
   slab(m, 10.4, -35.96, 19.96, -28.4, 0, boards, { open: 'n' });
   // On along its flank, which is lower there than the boards: whoever comes in by that side of the wide mouth would stand under the floor.
@@ -207,6 +207,25 @@ export function gutters(m: Mason, r: Kit) {
         [x, z] = [(-(e[2] - a[2]) / l) * 1.02, ((e[0] - a[0]) / l) * 1.02];
       m.bar([p[0] - x, p[1] + 0.02, p[2] - z], [p[0] + x, p[1] + 0.02, p[2] + z], 0.06, deco({ ...dark, tint: 0x6e5c4c }), 4);
     }
+  // Folded copper cheeks. The outside curls into a comb like the one
+  // on the sleeper below. Short lamps are slung from every sixth tooth.
+  for (const side of [-1, 1]) {
+    const verge = went.map(([x, y, z], j): P => {
+      const a = went[Math.max(0, j - 1)], b = went[Math.min(went.length - 1, j + 1)];
+      const d = Math.hypot(b[0] - a[0], b[2] - a[2]), u = j * 4 / (went.length - 1);
+      const widths = [3, 2.5, 2.4, 2.4, 3.4], i = Math.min(3, Math.floor(u));
+      const w = side * mix(widths[i], widths[i + 1], u - i) * 0.5 / d;
+      return [x + (b[2] - a[2]) * w, y - 0.085, z - (b[0] - a[0]) * w];
+    });
+    tube(m, verge, 0.16, green, { n: 7 });
+    tube(m, verge.map(([x, y, z]): P => [x, y + 0.14, z]), 0.052, deco(bright), { n: 5 });
+    if (side < 0) continue;
+    for (let i = 1; i < verge.length - 1; i++) {
+      const [x, y, z] = verge[i], tip: P = [x + 0.26, y + 0.55 + 0.24 * Math.sin(i * 0.8), z + 0.23];
+      tube(m, [[x, y - 0.08, z], [x + 0.15, y + 0.29, z], tip], (t) => 0.19 - 0.144 * t, green, { n: 7 });
+      if (i % 6 === 2) c.lamp(m, r, x, y + 0.13, z, { kind: 'post', h: 1.14, color: 0xffbe6c, reach: 6.2, power: 1.65 });
+    }
+  }
   // It leans on the mast beside it by three props, and hangs from that by three ropes.
   for (const [i, y] of [[5, 5], [9, 8.6], [13, 12.4]]) {
     const p = went[i];
@@ -220,6 +239,11 @@ export function gutters(m: Mason, r: Kit) {
   back(m, r, [-15.8, 14.4, 3.2], [-15.2, 7.9, -11.4], { big: [0.85, 0.95] });
   back(m, r, [-12.8, 7, -20.4], [-7, 0.9, -29.6], { big: [0.9, 0.9], skip: [0.4, 5.6] });
   head(m, [-12.8, 7, -20.4], [-7, 0.9, -29.6]);
+  // A yoke to the nearest yard carries the weight of the jaw. The last
+  // rungs of the open mouth and the yard used to miss one another entirely.
+  beam(m, [-8.8, 0.14, -30.9], [6, 2.4, -28], 0.54, 0.61, timber);
+  beam(m, [-8.6, 0.23, -30.9], [6, 6.6, -28], 0.26, 0.31, dark);
+  tube(m, [[6, 7.2, -28], [-8.4, 0.53, -31.1]], 0.094, deco(pale), { n: 6 });
   // Its chin is on a block, and the rest of it lies on the yards.
   m.box(-6.9, 0.02, -29.9, 3.2, 0.5, 1.1, { ...iron, cell: 99 }, 'b');
   for (const [x, Y, z, a] of [[-16, 14.8, 8, 0.5], [-14.7, 7.4, -16.1, -0.2]] as const) {
@@ -250,6 +274,16 @@ export function gutters(m: Mason, r: Kit) {
     m.bar([p[0] + (dx / l) * s * 0.7, p[1], p[2] + (dz / l) * s * 0.7], [p[0] + (dx / l) * (s + 0.34), p[1] + 0.3, p[2] + (dz / l) * (s + 0.34)], 0.13, { ...pale, solid: false }, 4, 0.01);
   }
 
+  // The last flight is held to the yard by two green straps. The pale
+  // leading edges catch the light from the lamp on the return.
+  for (const x of [7.94, 10.06]) {
+    beam(m, [x, 21.73, 25.5], [x, 27.89, 33.36], 0.28, 0.51, green);
+    for (let j = 0; j < 13; j++) {
+      const t = j / 13;
+      m.bar([x, 21.87 + t * 6.16, 25.5 + t * 7.86], [x, 22.19 + t * 6.16, 25.5 + t * 7.86], 0.107, deco(bright), 6);
+    }
+  }
+  c.lamp(m, r, 10.45, 28, 33.82, { kind: 'post', h: 2.12, color: k.hue.glow, reach: 10, power: 2 });
   // Past the top.
   flight(m, [9, 22, 25.6], [9, 28, 33.18], 2, boards, 'r');
   deck(m, -4, 33.2, 11, 35.9, 28, { coat: boards });
@@ -263,6 +297,20 @@ export function gutters(m: Mason, r: Kit) {
   for (const [x, z] of [[-11, 35.2], [-3.4, 35.2]]) c.lamp(m, r, x, 28, z, { kind: 'post', h: 2, color: k.hue.glow, reach: 8, power: 1.4 });
   // Set down here, one looks along them, and not straight out over the edge.
   r.mark('spawn.kr-7', -16.2, 28.02, 33.7, 1.62);
+  // The last yard was spared when the planks went. A copper shoe and
+  // a pair of bent knees under each broken end show the width of the jump.
+  for (const [x, s] of [[-10.4, -1], [-4, 1]]) {
+    for (const z of [33.44, 35.56]) {
+      beam(m, [x + s * 3.6, 25.6, z], [x + s * 0.24, 27.68, z], 0.34, 0.38, timber);
+      beam(m, [x + s * 3.6, 25.5, z], [x + s * 3.6, 27.83, z], 0.34, 0.45, dark);
+    }
+    beam(m, [x + s * 0.15, 27.59, 33.13], [x + s * 0.15, 27.59, 35.93], 0.49, 0.74, green);
+    for (let j = 0; j < 7; j++) {
+      const z = 33.42 + j * 0.36;
+      m.box(x + s * 0.26, 27.95, z, 0.56, 0.092, 0.34, j % 2 ? pale : bright);
+      m.bar([x + s * 0.37, 28, z], [x + s * 0.37, 28.074, z], 0.066, deco(iron), 6);
+    }
+  }
   ring(r, -7.2, 34.4, 33.6);
   m.box(-7.2, 34.4, 33.6, 4, 0.3, 0.4, timber);
   for (const [a, e] of [[[6, 33, 32], [-5.3, 34.6, 33.6]], [[-16.7, 33, 35.6], [-9, 34.6, 33.6]]] as [P, P][]) tube(m, [a, e], 0.07, { tex: 'twist', tint: 0xd8c8a0, solid: false, uv: 0.4 }, { n: 5 });
