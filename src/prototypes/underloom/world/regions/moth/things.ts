@@ -2,6 +2,7 @@
 import * as T from 'three';
 import type { Entity, V3 } from '../../../game/types';
 import { thing } from '../../../game/registry';
+import { calm } from '../../../look/air';
 import { Glows, shaft } from '../../../look/glow';
 import type { Coat } from '../../../areas/mason';
 import * as k from '../../kits/moth';
@@ -554,6 +555,46 @@ export function diver(r: Room, pts: V3[]) {
     core.level(level);
     lamp.at.copy(p);
     lamp.power = 2.4 * level;
+  });
+}
+
+/** A draught through the last guest lifts the embroidered flowers from
+ * the aisle in little flights. They settle at the hem of the bride. */
+export function petals(r: Room) {
+  const path = new T.CatmullRomCurve3([
+    r.p(12, 0.09, 8), r.p(9, 1.8, 10.7), r.p(4.3, 1.1, 11.6),
+    r.p(0.5, 2.8, 15.5), r.p(-1.5, 1.5, 20.8), r.p(-2.7, 1.36, 26.5),
+  ]);
+  const count = 21, geo = new T.OctahedronGeometry(1),
+    mat = new T.MeshBasicMaterial({ color: 0xfff6dd }),
+    flowers = new T.InstancedMesh(geo, mat, count),
+    pose = new T.Object3D(), tint = new T.Color();
+  geo.scale(0.14, 0.038, 0.235);
+  for (let i = 0; i < count; i++) flowers.setColorAt(i, tint.set([0xffbb86, 0xff9279, 0xffedd0][i % 3]));
+  flowers.frustumCulled = false;
+  r.game.scene.add(flowers);
+  r.off(() => {
+    flowers.removeFromParent();
+    flowers.dispose();
+    mat.dispose();
+    geo.dispose();
+  });
+  let time = 0;
+  r.every((dt) => {
+    time += dt * (calm ? 0.35 : 1);
+    for (let i = 0; i < count; i++) {
+      const t = (time / 4.8 + Math.floor(i / 7) / 3 + 0.018 * (i % 7)) % 1,
+        a = time * 3 + 2.4 * i, lift = Math.min(1, 11 * t, 9 * (1 - t));
+      path.getPoint(t, pose.position);
+      pose.position.x += lift * Math.sin(a) * 0.58;
+      pose.position.y += lift * (Math.cos(a * 0.69) * 0.42 + Math.sin(i * 23) * 0.25);
+      pose.position.z += lift * Math.cos(a) * 0.56;
+      pose.scale.setScalar(lift * (0.84 + 0.19 * Math.sin(i)));
+      pose.rotation.set(a, i + t * 14, a * 0.6);
+      pose.updateMatrix();
+      flowers.setMatrixAt(i, pose.matrix);
+    }
+    flowers.instanceMatrix.needsUpdate = true;
   });
 }
 

@@ -212,7 +212,11 @@ export const gully: Shape = (m, r) => {
   /* One cloth still standing, from side to side: over it with `ladder`, or on the breath that comes up in front of it. */
   const wool = (tint: number): Coat => ({ tex: WOOL, tint, solid: 'cloth', cell: 3, uv: 3 }),
     face = (at: (u: number, v: number) => P, from: number, to: number, flip = false) =>
-      skin(m, at, steps(from, to, 0.62), [0, 0.25, 0.55, 0.85, 1], { tex: WOOL, solid: false, cell: 99 }, { flip, feel: 0.02, uv: (u, v) => [u / 3, v * 3], tint: (u, v) => shade(blend(LODEN, MOSS, 0.2 + 0.7 * v), 0.8 + 0.36 * Math.sin(u * 2.1 + Math.sin(u))), glow: (_u, v) => 0.08 + 0.28 * v }),
+      skin(m, at, steps(from, to, 0.38), [0, 0.08, 0.12, 0.16, 0.21, 0.25, 0.55, 0.85, 1], { tex: WOOL, solid: false, cell: 99 }, {
+        flip, feel: 0.02, uv: (u, v) => [u / 3, v * 3],
+        tint: (u, v) => shade(v === 0.12 || v === 0.21 ? 0xc5ce89 : blend(0x5d9877, MOSS, v), 0.89 + 0.43 * Math.sin(u * 2.1 + Math.sin(u))),
+        glow: (u, v) => 0.19 + 0.13 * v + 0.12 * Math.sin(u * 2.1 + Math.sin(u)),
+      }),
     pleat = (u: number, v: number) => 0.06 + 0.26 * (0.5 + 0.5 * Math.sin(u * 2.1 + Math.sin(u))) * (1.2 - v);
   m.box(5.4, 0, -25.6, 0.9, 9.4, 12.4, wool(LODEN), 'b', wool(MOSS));
   m.box(11.04, 0, -19.4, 10.3, 9.36, 0.9, wool(LODEN), 'b', wool(MOSS));
@@ -235,6 +239,7 @@ export const gully: Shape = (m, r) => {
     }), 0.068, deco({ tex: 'twist', tint: 0xa8cb95, glow: 0.48 }), { n: 6 });
   }
   m.lamp(8.1, 6.8, -16.2, 0x9addb3, 14, 3.5);
+  m.lamp(11.8, 3.3, -17.1, 0xb4e89c, 9, 2.9);
   // Folds beside it, near enough to go up between, on both sides of it.
   for (const x of [2.35, 8.95]) {
     m.box(x, 0, -29.8, 1, 8.2, 3.4, wool(LODEN), 'b', wool(MOSS));
