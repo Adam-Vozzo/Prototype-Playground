@@ -7,7 +7,7 @@
  *
  * All of it is given in the wall's own measure: u along it, seen from inside, y up, and how far it stands `out`.
  */
-import { along, deco, mix, shade, type Coat, type Mason, type P, type Side } from './cellar';
+import { along, deco, mix, shade, tau, turned, type Coat, type Mason, type P, type Side } from './cellar';
 import { stone } from './bones';
 import type { ShapeKit } from '../../types';
 import { smooth } from './skin';
@@ -88,13 +88,13 @@ const hash = (n: number) => {
 // The fifth hoop crosses the door. Keep whole courses behind the last flight and
 // its consoles, up to the first unbroken hoop over the lintel.
 export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { hoop: (i: number) => number }) {
-  const big: Coat = { tex: 'slab', solid: false, foot: 0, cell: 99 },
+  const big: Coat = { tex: 'leached', solid: false, foot: 0, cell: 99 },
     tone = (y: number) => breath(0, y, 0),
     stones = o.hoop(5),
     joints = o.hoop(7);
   for (const [n, side] of (['n', 's', 'e', 'w'] as const).entries()) {
     // The higher, the more light there is in it, until there is nothing else.
-    for (const [y0, y1, glow] of [[0.02, o.hoop(0), 0.62], [o.hoop(0), o.hoop(1), 0.92], [o.hoop(1), o.hoop(2), 1.7], [o.hoop(2), stones, 1.92]] as const) steam(m, r, side, breath, { y0, y1, w: 5.7, h: 3.2, glow, on: big });
+    for (const [y0, y1, glow] of [[0.02, o.hoop(0), 0.34], [o.hoop(0), o.hoop(1), 0.48], [o.hoop(1), o.hoop(2), 0.66], [o.hoop(2), stones, 0.78]] as const) steam(m, r, side, breath, { y0, y1, w: 3.4, h: 2.2, glow, on: big });
     steam(m, r, side, breath, { y0: stones, y1: 55.3, w: 7.8, h: 7.6, glow: 0.9 });
     const holes = Object.values(r.doors).filter((q) => q.face === side);
     along(m, r, side, (half) => {
@@ -130,7 +130,7 @@ export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { hoop: (i: numb
           if (holes.some((q) => Math.abs(u - (side === 's' ? -q.at[0] : side === 'w' ? -q.at[2] : q.at[0])) < q.wide / 2 + 0.6 && lo < q.at[1] + q.high + 0.7 && y > q.at[1])) continue;
           const top = blend(tone(y), rust ? 0xa8562a : 0x5f7674, (rust ? 0.78 : 0.5) * fade),
             end = tone(lo),
-            lit = y > 18 ? 1.92 : y > 12 ? 1.7 : 0.8;
+            lit = y > 18 ? 0.78 : y > 12 ? 0.66 : 0.42;
           m.quad([u - w * 0.18, lo, z], [u + w * 0.18, lo, z], [u + w / 2, y, z], [u - w / 2, y, z], big, undefined, { tint: [end, end, top, top], glow: [lit, lit, lit, lit] });
         }
       }
@@ -147,4 +147,54 @@ export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { hoop: (i: numb
       }
     });
   }
+}
+
+/** A dial big enough to read through steam. Its foot comes off the green
+ * main. A smaller one above the stair faces one as the boiler door opens. */
+export const gauges = [['e', 0, 29.9, 3.95], ['n', 3.6, 6.1, 2.03]] as const;
+export function pressure(m: Mason, r: ShapeKit) {
+  const iron: Coat = { tex: 'iron', tint: 0x50342c, cell: 1.4, solid: 'metal', glow: 0.18 },
+    brass = deco({ ...iron, tint: 0xffad54, glow: 0.72 }),
+    pipe = { ...iron, tint: 0x268879, glow: 0.42 };
+  for (const [side, u, y, R] of gauges) along(m, r, side, () => {
+    const dot = (a: number, k: number, z: number): P => [u + Math.sin(a) * R * k, y + Math.cos(a) * R * k, z];
+    m.bar([u, y, -0.03], [u, y, 0.56], R, pipe, 48);
+    m.bar([u, y, 0.52], [u, y, 0.65], R * 0.91, iron, 48);
+    m.bar([u, y, 0.63], [u, y, 0.67], R * 0.82, deco({ tex: 'plain', tint: 0xffdea4, glow: 0.94 }), 48);
+    for (let i = 0; i < 48; i++) {
+      const a = i * tau / 48;
+      m.bar(dot(a, 0.89, 0.65), dot(a + tau / 48, 0.89, 0.65), R * 0.039, brass, 6);
+      if (i % 4 === 0) m.bar(dot(a, 0.96, 0.54), dot(a, 0.96, 0.62), 0.032 * R, brass, 6);
+    }
+    for (let j = -12; j <= 12; j++) {
+      const a = j * 0.18;
+      m.bar(dot(a, 0.77, 0.685), dot(a, j % 3 ? 0.7 : 0.56, 0.685), R * (j % 3 ? 0.012 : 0.024), deco({ tint: j < 8 ? 0x402627 : 0xc64422, glow: 0.7 }), 5);
+    }
+    m.bar([u, y, 0.66], [u, y, 0.88], R * 0.13, brass, 12);
+    const exit = side === 'e' ? 7.3 : 11.4;
+    m.bar([u, y, 0.31], [exit, y, 0.31], 0.28, pipe, 12);
+    for (let i = u + R + 0.3; i < exit; i += 1.8) m.bar([i, y, 0.31], [i + 0.15, y, 0.31], 0.35, brass, 12);
+    if (side === 'e') m.bar([exit, y, 0.31], [7.3, 25.8, 4.1], 0.28, pipe, 12);
+    m.lamp(u, y, 1.2, 0xffbc6c, R * 2.3, 3);
+  });
+  // The fire below the mesh draws the rising current in three rings.
+  for (const R of [1.28, 2.36, 3.48]) {
+    turned(m, 0, 0.014, 0, [[0, R + 0.1], [0.054, R + 0.05], [0.054, R - 0.05], [0, R - 0.1]], 48, brass, { caps: false });
+    for (let i = 0; i < 12; i++) {
+      const a = i * tau / 12;
+      turned(m, Math.sin(a) * R, 0.064, Math.cos(a) * R, [[0, 0.076], [0.036, 0.062]], 6, deco(iron));
+    }
+  }
+  // From the foot of the first stair the feed is at eye height.
+  // Lime has picked out the joints. Three drains turn down into the wall.
+  along(m, r, 's', () => {
+    const copper: Coat = { tex: 'stainedcopper', solid: 'metal', tint: 0xca7746, glow: 0.54 };
+    m.bar([2.6, 3.24, 0.28], [11.4, 3.24, 0.28], 0.19, copper, 12);
+    for (const [u, h] of [[2.6, 4.95], [6.4, 2], [10.7, 2]]) {
+      m.bar([u, 3.24, 0.28], [u, h, 0.28], 0.15, copper, 12);
+      m.bar([u - 0.15, 3.24, 0.28], [u + 0.15, 3.24, 0.28], 0.26, brass, 12);
+      m.bar([u, h, 0], [u, h, 0.42], 0.22, copper, 12);
+    }
+    m.lamp(6.4, 2.65, 0.75, 0xffa04a, 4.5, 2.6);
+  });
 }
