@@ -120,13 +120,14 @@ function wicket(m: Mason, r: Kit) {
   const ash: Coat = { ...old, tint: 0x734432 };
   const wool: Coat = { tex: 'wool', solid: 'cloth', tint: 0x40879c, glow: 0.36 };
   const cord: Coat = { tex: 'twist', tint: 0xf7ca79, glow: 0.58, solid: false };
-  m.box(9.48, 4.24, -10.93, 3.74, 0.26, 2.14, ash);
+  // The shelf stops at the face of the brick: run on into it, it is a ledge behind the wall with nothing over it.
+  m.box(9.48, 4.24, -10.63, 3.74, 0.26, 1.54, ash);
   for (const x of [7.82, 10.92]) {
-    m.box(x, 3.94, -10.9, 0.24, 0.31, 2.18, ash);
+    m.box(x, 3.94, -10.605, 0.24, 0.31, 1.59, ash);
     m.bar([x, 3.5, -11.58], [x, 4, -10.06], 0.14, ash, 6);
   }
   // The same binding as the count inside. The turned end is the only soft face.
-  m.box(10.42, 1.22, -9.72, 1.52, 3.26, 0.24, wool);
+  m.box(10.42, 1.34, -9.72, 1.52, 3.14, 0.24, wool);
   m.box(10.42, 4.49, -10.36, 1.52, 0.035, 1.28, { ...wool, solid: false });
   m.bar([9.66, 4.38, -9.74], [11.18, 4.38, -9.74], 0.16, { ...wool, solid: false }, 9);
   for (const x of [9.77, 11.07]) {
@@ -142,7 +143,7 @@ function wicket(m: Mason, r: Kit) {
   for (const x of [9.49, 10.97]) m.box(x, 0, -7.41, 0.15, 1.22, 0.1, { ...old, solid: false });
   // From the stove the wicket is above the door of the teasel. A lock caught on the box shows below it.
   // A return down the side of the box carries the whipping and its sample.
-  m.box(9.72, 1.32, -9.97, 0.14, 3.16, 0.5, { ...wool, solid: false });
+  m.box(9.72, 1.34, -10.03, 0.14, 3.14, 0.38, { ...wool, solid: false });
   m.bar([9.73, 2.14, -10.05], [9.27, 2.14, -10.05], 0.052, ash, 6);
   tube(m, [[9.37, 1.89, -10.08], [9.37, 2.17, -10.12], [9.37, 2.21, -9.99], [9.37, 1.9, -10.02]], 0.026, cord, { n: 5 });
   turned(m, 9.37, 1.38, -10.05, [[0, 0.05], [0.15, 0.17], [0.36, 0.18], [0.55, 0.09], [0.59, 0.04]], 8, { ...wool, tint: 0xffe2a4, solid: false });

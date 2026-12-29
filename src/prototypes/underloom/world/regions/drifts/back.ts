@@ -279,7 +279,8 @@ const belt: Shape = (m, r) => {
     m.box(x, y, 4.8, 0.26, 13.73 - y, 0.26, dark);
     beam(m, [x, 13.85, 4.55], [x, 18.31, 9.84], 0.22, 0.38, dark);
   }
-  beam(m, [-23.21, 13.91, 4.56], [-23.21, 18.37, 9.76], 3.66, 0.24, oak);
+  // Its edges stop short of the uprights' outer faces.
+  beam(m, [-23.21, 13.91, 4.56], [-23.21, 18.37, 9.76], 3.62, 0.24, oak);
   for (const x of [-24.94, -23.42, -21.46]) beam(m, [x, 14.06, 4.45], [x, 18.52, 9.65], 0.11, 0.23, dark);
   for (let i = 1; i < 14; i++) {
     const t = i / 14;
