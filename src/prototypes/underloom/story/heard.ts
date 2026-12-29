@@ -107,15 +107,15 @@ export const heard: Record<string, string> = {
   'crown.walk': 'One flash in six, on the Lightning Walk. You could set your watch by it. Somebody did, and then it hit the watch.',
   'crown.weathercock': "The Weathercock's been pointing at the same place all along. It is the rest of it that turns.",
   'crown.cellar': "They bottled some weather in the Storm Cellar. You'd think it would go off.",
-  'crown.roost': "Something's up on the Roost with its string trailing. It comes down to look at people, and goes back disappointed.",
+  'crown.roost': "The Old Kite guards the Roost in the Crown. It comes down to look at people, and goes back disappointed.",
 
   'roll.outer': "There is writing round the outside of the Roll, very small, all the way. You'd have to walk it to read it.",
   'roll.rubbings': "There's a dance on one of the walls in the Roll. They've left a gap in the line, about as wide as you.",
   'roll.before': "There's a picture of Selvage in the Roll with the lights all on. You can count the windows. There's one too many.",
-  'roll.names': 'They write a list down the edge of a cloth, of who wove it. It goes down for some time, and the ink never quite dries at the bottom.',
-  'roll.office': "Mr Snell has an office. There's a kettle in it, and a very great many hats.",
+  'roll.names': 'Look for your name on the list in the Roll. The ink never quite dries at the bottom.',
+  'roll.office': "Mr Snell keeps his files in the office beside the list of names. There’s a kettle and a very great many hats.",
   'roll.presser': 'The Pressing Room is flat, from about knee height upward. There is a patch in it, beautifully pressed.',
-  'roll.core': "Everything's wound round something. You would have to go all the way in to see what. It can't be very big.",
+  'roll.core': "Keep going into the Roll to find the Core. All that cloth winds round a point smaller than your hand.",
 
   // Regions nobody has been to yet.
   drifts: "Three chimneys, out in all that white, and one of them's smoking. It isn't on a house. It's on a teasel.",
@@ -126,8 +126,8 @@ export const heard: Record<string, string> = {
   treadles: "There's black water under the floor, a whole mill of it, with lamps lit. Not by the water. In it.",
   cards: "There's a cliff up there that flutters. It's all cards, with holes in, and it's never the same cliff twice. They've a drawer in it for you.",
   crown: 'The top leaks. That is all anybody knows about it. Drops come down the Crown Stair that taste of nothing we have got.',
-  roll: "There's a great roll of something down at the front, as long as the parish, under a sheet. If you ask what it is a roll of, people look at their tea.",
-  reed: "The reed goes back up, after it comes down. There's an arm. There must be a shoulder.",
+  roll: "Look under the sheet for the Roll. Ask what’s rolled up in it and people look at their tea.",
+  reed: "The Reed is the part of the loom that strikes the cloth. You can get up there through the Crown.",
 };
 
 /** One line for each animal, by whoever would. Said when it's the last one the hero looked at properly. */

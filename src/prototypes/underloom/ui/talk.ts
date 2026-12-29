@@ -205,7 +205,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     if (act) act.typing = false;
     const list = line!.choices;
     more.hidden = !!list?.length;
-    skip.hidden = !list?.length && !queue.length;
+    skip.hidden = list?.length ? list.some((c) => c.goodbye) : !queue.length;
     skip.querySelector('.ul-btn-text')!.textContent = list?.length ? 'Leave' : 'Skip';
     if (!queue.length) more.querySelector('.ul-btn-text')!.textContent = 'Leave';
     if (!list?.length) return;

@@ -74,7 +74,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     here.replaceChildren(
       h('p', { class: 'ul-menu-place' }, game.area.title),
       h('p', { class: 'ul-menu-sub' }, game.area.subtitle),
-      h('p', { class: 'ul-menu-tally' }, `${p.lint} lint, ${worn} ${worn === 1 ? 'notion' : 'notions'}, ${cards} ${cards === 1 ? 'slip' : 'slips'}`),
+      h('p', { class: 'ul-menu-tally' }, `${p.lint} lint, ${worn} ${worn === 1 ? 'notion' : 'notions'}, ${cards} ${cards === 1 ? 'Logbook entry' : 'Logbook entries'}`),
     );
     list.replaceChildren(...rows);
     rows.forEach((r, i) => r.style.setProperty('--i', String(i)));

@@ -17,13 +17,13 @@ import { face, guest, v } from './parts';
 export function missing(n: Now): string[] {
   // Somebody the hero has walked straight past is a corner with nobody on it, and no name to call.
   const said: Record<Corner, string> = {
-    farthing: 'The Three are one short.',
-    pim: n.met('pim') ? (wet(n) ? 'Pim is still up on a ledge, and the square is still under water.' : 'Pim is still up on a ledge.') : 'There is somebody up on a ledge who has never been asked down.',
-    sixth: n.met('wray') ? 'Wray has gone back up for the sixth.' : 'There is a woman with paddles, in all that white, who has never been told.',
-    murrey: 'Master Murrey is looking at his feet.',
-    provost: 'The Provost is listening for something else.',
-    treadler: "The Treadler won't look round.",
-    reader: 'The Reader thinks it did it.',
+    farthing: 'Find the missing merchant under a cup in Mothwood.',
+    pim: n.met('pim') ? (wet(n) ? 'Talk Pim down from the Crown so he can drain the square.' : 'Talk Pim down from the Crown.') : 'A climber in the Crown needs help getting down.',
+    sixth: n.met('wray') ? 'Call Wray’s sixth Fleece home with Small Toll on the Fleece Walk.' : 'Ring Small Toll on the Fleece Walk to call the stray home.',
+    murrey: 'Show Master Murrey the note from the blue door.',
+    provost: 'Tell the Provost about the letter in the bell.',
+    treadler: 'Tell the Treadler about the flower on the Low Road.',
+    reader: 'Ask the Reader about the cards with folded corners.',
   };
   return absent(n).map((c) => set(said[c]));
 }
@@ -72,15 +72,15 @@ export const ends: SceneBook = {
       const pick = await b.game.ui.choose(
         'The last row',
         [
-          { id: 'hold', label: 'Hold it', detail: 'Be the last stay. It goes on as it is, for as long as you do.' },
-          { id: 'finish', label: 'Finish it', detail: 'Pick up the shears, and hand them to the person who knows how.' },
+          { id: 'hold', label: 'Hold it', detail: 'Keep this world as it is for ever. You stay here holding the thread.' },
+          { id: 'finish', label: 'Finish it', detail: 'Let Mr Snell cut the cloth. Everyone falls asleep and a new world begins.' },
           could
-            ? { id: 'tie', label: 'Tie it off', detail: 'Every edge at once, with somebody on each, and you with the knot.' }
-            : { id: 'none', label: 'Tie it off', detail: 'There would have to be somebody on every edge.', lines: missing(n), disabled: true },
-          ...(could ? [] : [{ id: 'back', label: 'Go back for them', detail: 'It has waited eleven generations. It can wait while you walk to Selvage.' }]),
-          { id: 'stay', label: 'Stand here a bit longer', detail: 'Nobody will say anything.' },
+            ? { id: 'tie', label: 'Tie it off', detail: 'Everyone holds an edge while you tie the knot. The world comes off whole and life goes on.' }
+            : { id: 'none', label: 'Tie it off', detail: 'Save this world without cutting it. You still need help to hold every edge.', lines: missing(n), disabled: true },
+          ...(could ? [] : [{ id: 'back', label: 'Go back for them', detail: 'Return to Selvage. Your map will show who still needs help.' }]),
+          { id: 'stay', label: 'Wait', detail: 'Stay here and decide later.' },
         ],
-        'There is one thread. You are holding it.',
+        'One thread holds your world to the loom. What will you do with it?',
       );
       if (pick === 'back') {
         // They have asked. From here on the Thread of Fate knows of somebody besides itself (fate/back.ts).
@@ -100,8 +100,8 @@ export const ends: SceneBook = {
       ahead(s, 'selvage.town');
       await hush(s, 'hold');
       await s.frame(hero, 'whole', { over: 1.4 });
-      await s.caption('You take the end of it round your wrist again, and round the hook, and round you.', 4.2);
-      await s.caption('It is not heavy. It was only ever going to be for the evening.', 4);
+      await s.caption('You hold the last thread. This world stays as it is for ever.', 4.2);
+      await s.caption('You stay at the hook. The thread fits the groove in your wrist.', 4);
       let show = () => {};
       // Over the fountain, on one thread: a bell.
       const at = v(0, 9.5, 0).add(new T.Vector3(...square));
@@ -117,9 +117,8 @@ export const ends: SceneBook = {
       s.sound('bell-mid', at, { gain: 0.8 });
       await s.wait(1.4);
       await s.shot(at.clone().add(v(12, 1, 17)), at.clone().add(v(0, -5, 0)), { over: 9, fov: 50 });
-      await s.caption("It is a quarter to.", 3);
-      await s.caption(`${wet(now(game)) ? 'The water stays where it is.' : 'The bunting stays where it points.'} The soup is a hundred and ninety years old. Nobody has a birthday.`, 5.4);
-      await s.caption('Somebody has put a bowl out, underneath. It is there every night, and it is always still full.', 5.4);
+      await s.caption('In Selvage the clock stops. Nobody has another birthday.', 4);
+      await s.caption('Mother Oakum keeps a bowl of soup for you. It never gets cold.', 4.5);
       await s.wait(1);
       drift(s, at.clone().add(v(20, 9, 34)), at.clone().add(v(0, -3, 0)), 60);
       await credits(s, game, 'hold');
@@ -141,9 +140,9 @@ export const ends: SceneBook = {
       face(e, hero.pos);
       await s.frame([hero, e], 'whole', { over: 1.4 });
       await s.say(e, [
-        S('Thank you.', 'nod'),
+        S('I’ll cut your world free now. Everyone will fall asleep together.', 'nod'),
         S('It will be one stroke. I have never needed two.', 'fold'),
-        S('Somebody usually holds the end, so that it doesn\'t drop. You needn\'t. But I have always thought it was kind.', 'offer'),
+        S('Would you hold the end, please? I’d hate to drop anybody.', 'offer'),
       ]);
       await s.frame(hero, 'face', { over: 1 });
       await s.wait(1.4);
@@ -158,20 +157,20 @@ export const ends: SceneBook = {
         void s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.2, 0)), { fov: 40, drift: v(0, 0, -0.05) });
       });
       s.sound('moment.sweep', at);
-      await s.caption('A broom goes by. It is a careful broom.', 3.4);
+      await s.caption('Mr Snell rolls up your sleeping world. The loom starts another.', 4.6);
       await s.wait(1.2);
       // Something with a bell on its head sits up.
       hero.lie?.(false);
       s.sound('bell-high', at, { gain: 0.4 });
       await s.frame(hero, 'whole', { over: 1.6 });
       await s.wait(1.6);
-      await s.caption('The broom stops.', 2.2);
+      await s.caption('In the new world his broom stops beside a handful of loose ends.', 4.2);
       await s.caption(set("'That corner is clean enough.'"), 3.4);
       // Up, the way the ends come down.
       await s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.4, 0)), { fov: 44 });
       await s.wait(0.2);
       drift(s, at.clone().add(v(0.9, 19, 2.4)), at.clone().add(v(0, 0.4, 0)), 60);
-      await s.caption('Then a basket, being put down. Then a pair of very large feet, one at a time.', 4.6);
+      await s.caption('Someone sets down a basket. You know those very large feet.', 4.2);
       await credits(s, game, 'finish');
       await back(s);
     },
@@ -188,7 +187,7 @@ export const ends: SceneBook = {
         spots = b.room.has('corner') ? b.room.marks('corner') : [];
       await hush(s, 'tie');
       await s.frame(hero, 'whole', { over: 1.2 });
-      await s.caption('You ring your bell. It is a small one, and it does not want anything.', 4);
+      await s.caption('You ring for everyone to hold the edges while you tie the cloth free.', 4.4);
       s.sound('bell-high', hero.pos);
       let i = 0;
       // One thread each, out from the same hand, as they take hold of it.
@@ -229,7 +228,7 @@ export const ends: SceneBook = {
       held.push(tall);
       // From among them: nobody's back is in the way there.
       await s.shot(hero.pos.clone().addScaledVector(out, -5.4).add(v(0, 1.7, 0)), hero.pos.clone().lerp(tall.pos, 0.5).add(v(0, 1.35, 0)), { over: 1, fov: 44 });
-      await s.say(tall, [S('Four more have hold of it, where you can\'t see. I went round.', 'nod'), S('I have an edge as well. I hope that\'s all right. I took my gloves off.', 'offer')]);
+      await s.say(tall, [S('The four who stopped the loom are holding the far edge. I went round.', 'nod'), S('May I hold this corner? I’ve taken my gloves off.', 'offer')]);
       // And from outside, over your shoulder, with all of them looking at you.
       await s.shot(hero.pos.clone().addScaledVector(out, 4.6).add(v(0, 3, 0)), mid.clone().addScaledVector(out, 1.2).add(v(0, 0.9, 0)), { fov: 60, drift: out.clone().multiplyScalar(0.28).setY(0.1) });
       await s.caption('You can feel which is which. One is wet. One hums. One is as heavy as a house. One keeps asking what happens next.', 6);
@@ -240,7 +239,7 @@ export const ends: SceneBook = {
         await s.caption(set(line), 2.2);
       }
       s.sound('moment.row', hero.pos);
-      await s.caption('Nobody cuts anything.', 2.6);
+      await s.caption('The cloth comes free in one piece. Nobody has to go to sleep.', 4.2);
       const { outside } = await import('./outside');
       const away = await outside(s);
       await credits(s, game, 'tie');

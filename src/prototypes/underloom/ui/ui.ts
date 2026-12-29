@@ -482,7 +482,12 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (menu.open && input.device === 'pad') menu.scroll(dt);
       idle(dt);
       if (top?.pause) game.hitstop(0.03);
-      root.dataset.device = input.device;
+      if (root.dataset.device !== input.device) {
+        root.dataset.device = input.device;
+        for (const key of root.querySelectorAll<HTMLElement>('.ul-cap[data-action]')) {
+          key.replaceWith(cap(key.dataset.action as Action, input));
+        }
+      }
 
       start.update(dt);
       talk.update(dt, top?.el !== undefined && !!talk.talking && !top.el.classList.contains('ul-talk'));

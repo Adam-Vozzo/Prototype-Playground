@@ -16,15 +16,15 @@ export const roll: SceneBook = {
         fov = (high: number, far: number) => (Math.atan(Math.max(high / 0.77, 3.3 / b.game.camera.aspect) / 2 / far) * 360) / Math.PI;
       // Down it, as you would read it: what is written here, and which cloth, and who. Then both.
       await s.shot(at(4).addScaledVector(out, 5), at(3.95), { fov: fov(1.9, 5) });
-      await s.wait(1.7);
+      await s.caption('The long hills on the horizon are earlier worlds, rolled up like this one.', 4.6);
       await s.shot(at(2.7).addScaledVector(out, 4.8), at(2.45), { over: 2.2, fov: fov(1.8, 4.8) });
       s.sound('moment.truth', at(2.4));
-      await s.wait(1.2);
+      await s.caption('Everyone is asleep inside the cloth. The list names the loose ends left outside.', 4);
       await s.shot(at(3.4).addScaledVector(out, 7.4), at(2.85), { over: 2.2, fov: fov(4.5, 7.4) });
-      await s.wait(0.9);
-      // The page itself says it. All that is added is that you put your hand up to the knot behind your ear.
+      await s.caption('The last name is yours. Ravel.', 3.1);
       await s.frame(hero, 'face', { over: 0.9 });
-      await s.wait(2);
+      await s.caption('Mother Oakum sewed you together from the ends left over from the last world.', 4.6);
+      await s.caption('Mr Snell keeps a file on everyone. His office is next door.', 4);
     },
     after: (_g, b) => b.room.done('#truth'),
   },
@@ -34,7 +34,8 @@ export const roll: SceneBook = {
     async run(s, b) {
       const hero = b.game.player;
       await s.frame(hero, 'whole', { over: 1 });
-      await s.caption('You have been holding this since the Creel. Your hand has gone the shape of it.', 4.2);
+      await s.caption('All four have let go. The loom still can’t move.', 3.5);
+      await s.caption('You’re holding the stitch you caught in the Creel. You’re the last one.', 4.3);
       await s.caption('You open your hand.', 2);
       s.sound('moment.stay', hero.pos);
       await s.wait(0.6);
@@ -61,7 +62,8 @@ export const roll: SceneBook = {
       s.sound('moment.row', up);
       await s.wait(1.5);
       await s.frame(hero, 'whole', { side: -0.6 });
-      await s.caption('Somewhere above you, for the first time in eleven generations, it is a different time.', 4.2);
+      await s.caption('The loom takes one step. The last row is woven.', 3.6);
+      await s.caption('Climb the Crown to the Reed, the arm that strikes the cloth. Stop Mr Snell before he cuts.', 5.5);
     },
     after: (_g, b) => b.room.done('#row'),
   },
@@ -77,7 +79,12 @@ export const roll: SceneBook = {
       e.play?.('hat', 2);
       s.sound('moment.hat', e.pos);
       await s.wait(1);
-      await s.say(e, [S('Ravel. Do come in. I heard you on the stairs, and I thought, there. That is somebody who has not been told what to do about the carpet.', 'bow')]);
+      await s.say(e, [
+        S('Snell, the Finisher. I cut finished worlds off the loom. Do come in, Ravel.', 'bow'),
+        S('I cut that stitch to make the four let go. You caught it instead.', 'fold'),
+        S('Your file is empty. I’ve been looking forward to asking you what you’ll do.', 'offer'),
+        S(b.n.hands === 4 ? 'Go through to the Core. Let go of your stitch there and the loom will weave the last row.' : 'Ask the others to let go. Then take your stitch through to the Core.', 'nod'),
+      ]);
     },
   },
 };

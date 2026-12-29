@@ -273,7 +273,7 @@ const threes: More = {
     guise('treadles.drygallery', () => [T1('Blub.', 'nod'), T1('We are a diver. We have been to the bottom and it was closed.'), T3('I have been to the bottom. I am the bottom. It is wet in this end.')]),
     guise('cards.index', () => [T1('Drawers forty to sixty. Please pull the middle one.', 'nod'), T2("Please don't."), T1("It is written on a card that you will buy something. It isn't our card. It isn't our writing.", 'offer')]),
     guise('crown.arch', () => [T1('We are a chimney.', 'nod'), T3('There is weather going up the inside of my leg.'), T1('Smoke. Smoke. We have lightning conductors, slightly used, and one careful owner.', 'offer'), T2('He was very careful. He was only stood in the wrong place.')]),
-    guise('roll.before', () => [T1('Do not look at us. We are woven.', 'whisper'), T1("We've always been in this picture. Since the ninth cloth. See, there's our tray."), T3('Somebody in here winked at me.'), T1('That is atmosphere.', 'shake')]),
+    guise('roll.before', () => [T1('This is Selvage as it was in an earlier world. The people are asleep in the cloth.', 'whisper'), T3('Somebody in here winked at me.'), T1('That is atmosphere.', 'shake'), T1('The list of names is further in. Look for yours.')]),
     news('row', '#row', () => [T1('Everything must go! Four degrees off!', 'point'), T2('It rolls off the tray by itself. We just stand at the bottom.'), T3('Are we going too? Has anyone said?'), T1('Business as usual. Until further notice. We are the further notice.', 'sad')]),
     news('treadler', '#treadler', (m) =>
       wet(m.n)

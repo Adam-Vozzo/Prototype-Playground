@@ -249,7 +249,7 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
     open: ["I haven't opened this far since I was new.", 'Do stand back. I am told it is quite wide.'],
     cut: ["Mind the edge. It's only just been made.", 'I beg your pardon.'],
     half: ["You're tired as well. We could stop for a moment. No? No."],
-    low: ['I had forgotten what it is like when somebody minds.'],
-    again: ['Take your time. I have.', 'You came back. I put the pot on, in case.'],
+    low: ['How very long it’s been since anybody minded.'],
+    again: ['Still want to stop me? Take your time. I have.', 'You’re back to stop me. I put the pot on, in case.'],
   },
 };
