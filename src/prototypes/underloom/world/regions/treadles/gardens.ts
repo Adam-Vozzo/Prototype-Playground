@@ -9,7 +9,7 @@ const frame = deco({ tex: 'drownedoak', tint: 0x846452, cell: 1.4 }),
 /** Number four lost its front, but the party walls still take the weight of the roof. */
 export function gable(m: Mason, x: number) {
   const slate: Coat = { tex: 'slates', tint: 0x87999a, solid: 'stone', cell: 1.5 },
-    wall = { ...brick, tint: 0xb69678, cell: 1.1 };
+    wall = { ...brick, tint: 0xd37b65, cell: 1.1 };
   m.box(x, 0, -13, 7.5, 9, 0.74, wall, 'b');
   m.tri([x - 4, 9, -12.63], [x + 4, 9, -12.63], [x, 12.6, -12.63], wall);
   // The flood took the outer tiles first. Just the corner by the table is intact.

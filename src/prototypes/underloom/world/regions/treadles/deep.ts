@@ -4,7 +4,7 @@ import { breach, fallen, LAID, wedged } from './breach';
 import { sump } from './sump';
 import { gutters } from './oilers';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
-import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type Mason, type P } from './bed';
+import { after, arches, b, barrel, beam, bubbles, c, chance, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2,
   tau = Math.PI * 2,
@@ -258,6 +258,18 @@ const shapes: Shapes = {
     }
     // In at the door, and along the west wall to where the pedal's free end is.
     returnLights(m, -19.4, door[1], door[2], W);
+    // In the same jambs a pair of channels take the spillway shutter.
+    // Its runners stay outside the waterway when the counterweight lifts.
+    const dz = door[2], sill = door[1] + 6;
+    m.box(-19.33, sill, dz, 0.16, 8, 5.14, deco({ tint: 0x90e6e1, glow: 0.96 }), 'wnsbt');
+    for (let i = -3; i <= 3; i++) m.box(-19.19, sill, dz + i * 0.68, 0.16, 8, 0.14, casting, 'wbt');
+    for (const j of [-1, 1]) {
+      m.box(-18.89, sill - 0.46, dz + j * 2.81, 1.14, 12.78, 0.34, casting, 'w');
+      m.box(-18.35, sill - 0.4, dz + j * 2.68, 0.14, 12.42, 0.18, liner, 'w');
+    }
+    for (const h of [sill - 0.33, sill + 3.92, sill + 8, sill + 12]) m.box(-19.25, h, dz, 0.4, 0.33, 5.32, casting, 'w');
+    m.bar([-18.75, 34.7, dz - 3.18], [-18.75, 34.7, dz + 3.18], 0.69, casting, 14);
+    for (const z of [-8, -5]) c.lamp(m, r, -19.3, 17.6 + 0.46 * (z + 5), z, { kind: 'wall', yaw: W, reach: 6, power: 1.65 });
     deck(m, -19.4, -3, -17.2, 3, door[1], 1.2, stone, 'w');
     b.corbel(m, -19.38, door[1] - 1.2, 0, 2, 3, stone, { yaw: W });
     steps(m, -18.3, 12.4, -10.6, 2.2, door[1], 0, { run: 0.76, coat: stone });
@@ -319,7 +331,7 @@ const shapes: Shapes = {
     k.weeds(m, [-19, 12.3, -20.96], [6, 12.3, -20.96], 5);
     for (const [x, h, z] of [[8, 14, -8], [10, 20, 4], [-14, 9, 8]]) r.mark('eel', x, h, z);
     // The current that comes in at the sluice and will take a cottage with it.
-    flood(m, r, y, { color: HUE.left, murk: 0.05, mirror: 0x3c4c94, way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-14, 23.4, 15.6, 2, 25.2, 21]] });
+    flood(m, r, y, { color: HUE.left, clear: 0.41, murk: 0.05, mirror: 0x3c4c94, way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-14, 23.4, 15.6, 2, 25.2, 21]] });
     r.mark('caught', -7, 23.4, 18.3);
   },
 
@@ -336,7 +348,16 @@ const shapes: Shapes = {
     walling(r, 24);
     piers(m, r, 'ew', { from: 24, to: 35 });
     // Just a metre of headroom here. The vault stays wet above the tide.
-    r.ceiling({ ...tile, tint: 0x40615b, foot: 0 });
+    r.ceiling({ ...tile, tint: 0x395b55, foot: 0 });
+    // Iron straps return up the two walls to the journals above the hinge.
+    // The old tide has left a green band just under the roof.
+    for (const s of [-1, 1]) {
+      m.box(0, 33.74, s * 19.24, 50.82, 0.7, 0.42, deco({ ...stone, tint: 0x708f74 }), 'ew');
+      for (const x of [-14.55, -4.85, 4.85, 14.55, 24.2]) {
+        m.box(x, 22, s * 19.12, 0.56, 13.5, 0.62, trim, 'tb');
+        for (const h of [23.4, 29.9, 33.65]) m.box(x, h, s * 19.05, 0.86, 0.42, 0.75, deco({ ...iron, tint: 0xb69870 }));
+      }
+    }
     // The skirt the pedal closes on: from the floor all round, but for the shaft in the south-west corner, where it stops short of it.
     const skirt: Coat = { ...stone, cell: 4 };
     m.box(-17.4, 4.6, 14.8, 1.2, Y - 0.2 - 4.6, 9.4, skirt, '');
@@ -408,7 +429,7 @@ const shapes: Shapes = {
     if (!loose) for (const [h, z, p] of [[14, -4, 3.4], [9.6, -8, 3]]) m.lamp(19.4, h, z, 0x7cf0d0, 13, p);
     light(m, r, 14, 9.6, -1.2, 3.4, { reach: 14, power: 2.6 });
     // Under each round of glass its own patch of green day, laid by a light and not by a disc: one of those stuck out over the steps.
-    if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -3], [9.7, 6], [-9.7, 6], [19.4, -3]]) {
+    if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -12], [9.7, 6], [-9.7, 6], [19.4, -3]]) {
       m.lamp(x, 17, z, 0x6fe0c4, 13, x > 15 ? 3.4 : 2);
       r.mark('day', x, 21, z);
       if (x < 15) m.lamp(x, 11.6, z, 0x7cf0d0, 4.6, 2.6);
@@ -418,7 +439,11 @@ const shapes: Shapes = {
     // Over the lid: the shaft's top and the way to the Beam.
     const q = r.doors['tr-17'].at;
     deck(m, -25.4, 15.4, -17.8, 19.4, q[1], 1, stone, 'sw');
-    light(m, r, -18.6, q[1], 18.6, 3, { reach: 14, power: 2.2 });
+    light(m, r, -18.6, q[1], 18.6, 3, { reach: 16, power: 3.6 });
+    for (const z of [13.1, 15.6, 18.1]) {
+      const h = z < 14 ? 29.8 : z < 17 ? 27.9 : 26;
+      c.lamp(m, r, -25.29, h, z, { kind: 'wall', yaw: W, reach: 6, power: 2.3 });
+    }
     // For when the water doesn't reach it any more: three stones in the corner, from the surface up.
     for (const [h, z] of [[24.9, 17.5], [26.8, 15.1], [28.6, 12.6]]) {
       m.box(-24.2, h - 0.6, z, 2.4, 0.6, 2.2, { ...skirt, tint: 0xe4ecd4 }, 'w', slabs);
@@ -450,9 +475,9 @@ const shapes: Shapes = {
   eelrace(m, r) {
     const y = level(r),
       S = 3.6;
-    r.floor({ ...tile, tint: 0xa8c4ba });
+    r.floor({ ...slabs, tint: 0x9bb5a5, cell: 1.5 });
     walling(r, 3, { low: { ...dark, foot: 0.2 } });
-    barrel(m, r, 'x', 13, 19.3);
+    barrel(m, r, 'x', 13, 19.3, { coat: { ...tile, tint: 0x849d93 } });
     // The bed climbs to the west, in three steps with a lip on each.
     deck(m, -31.4, -11.4, -2, 8, 2.7, 2.7, stone, 'wnb');
     deck(m, -31.4, -11.4, -10, 8, 5.4, 2.7, stone, 'wnb');
@@ -466,9 +491,15 @@ const shapes: Shapes = {
     for (const [x, h, z] of lee) m.box(x, h, z, 1.6, 15 - h, 3.4, { ...stone, tint: 0xb0c0b4 }, 'bt');
     // They carried a barrage. Each still has its gate, wound up out of the way on the side it closed, and on the other whatever has come down since.
     const leaf = (w: number, h: number, more = 0) => {
-        const red: Coat = { ...iron, tint: 0xffa650, glow: 0.75 + more, cell: 3 };
+        const red: Coat = { ...iron, tint: 0xe78954, glow: 0.22 + more * 0.45, cell: 1.25 };
         m.box(0, 0, 0, w, h, 0.16, red, '');
-        for (const y of [-0.04, h / 2 - 0.15, h - 0.26]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xf09448, glow: 0.6 + more });
+        // A diagonal on each half carries the leaf back to its lifting rods.
+        for (const s of [-1, 1]) for (const face of [-1, 1]) {
+          const z = face * 0.118;
+          beam(m, [s * (w / 2 - 0.16), 0.19, z], [s * 0.08, h - 0.15, z], 0.19, 0.14, beamIron);
+          for (const x of [0.12, 0.28, 0.44]) m.bar([s * w * x, 0.13, face * 0.18], [s * w * x, 0.13, face * 0.23], 0.082, brass, 6);
+        }
+        for (const y of [-0.04, h / 2 - 0.15, h - 0.26]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xf09448, glow: 0.41 + more * 0.5 });
         for (const x of [-0.5, 0, 0.5]) m.box(x * (w - 0.3), 0, 0, 0.26, h, 0.36, { ...red, solid: false, tint: 0xb05a30 }, 'tb');
       },
       wound = (x: number, y: number, z: number, R: number) => {
@@ -543,7 +574,28 @@ const shapes: Shapes = {
       }
     });
     m.at(18.52, 0, 3.4, 0.49, () => wound(0, 1.15, 0, 1.28));
-    for (const [x, h, z] of lee) k.weeds(m, [x + 0.86, h + 6, z - 1.6], [x + 0.86, h + 6, z + 1.6], 4);
+    // Ribbon weed pinned flat downstream, even on the gate shoes.
+    const ribbon = (x: number, h: number, z: number, dx: number, dz: number, rise: number) => {
+      const seed = chance(m, x, h, z, 919);
+      for (let i = 0; i < 7; i++) {
+        const f = 0.45 + seed() * 0.55, w = 0.07 + seed() * 0.12, phase = seed() * tau,
+          coat = deco({ tint: i % 3 ? 0x96b064 : 0x68977a, glow: 0.16, double: true, cell: 99 }),
+          point = (t: number, side: number): P => {
+            const edge = (i - 3) * 0.34 + side * w * (1 - t * 0.89) + t * 0.28 * Math.cos(phase + t * 6);
+            return [x + dx * t * f - (dz ? edge : 0), h + rise * t * f + t * 0.3 * Math.sin(phase + t * 9) + side * w * Math.sin(t * 7 + phase), z + dz * t * f + (dx ? edge : 0)];
+          };
+        for (let j = 0; j < 8; j++) {
+          const a = j / 8, b = a + 1 / 8;
+          m.quad(point(a, -1), point(a, 1), point(b, 1), point(b, -1), coat);
+        }
+      }
+    };
+    for (const [x, h, z] of lee) {
+      ribbon(x + 0.78, h + 0.12, z, 4.7, 0, 0.62);
+      ribbon(x + 0.77, h + 5.4, z, 4, 0, -0.7);
+    }
+    for (const z of [-6, -1, 4]) ribbon(-31.1, 11.1, z, 5.6, 0, -0.86);
+    ribbon(r.doors['tr-10'].at[0], 0.04, -4.8, 0, -5.7, 0.51);
     // The tall outlet on the last step and the low one in the current use the same worn stone.
     const [exit, high] = r.doors['tr-11'].at;
     for (const side of [-1, 1]) {
@@ -564,6 +616,15 @@ const shapes: Shapes = {
       m.box(x, 0.1, -10.86, 0.24, 3.22, 0.16, brass);
     }
     m.box(hole, 3.12, -11.23, 4.96, 0.66, 1.15, jamb, 'n');
+    m.lamp(hole, 2.1, -9.72, 0x87e3db, 9, 4.7);
+    for (const j of [-1, 1]) {
+      const x = hole + j * 2.28;
+      beam(m, [x + j * 1.7, 0, -7.4], [x, 0, -11.2], 0.48, 0.38, beamIron);
+      for (let i = 0; i < 4; i++) {
+        const u = i * 0.25;
+        m.box(x + j * 1.7 * u, 0.09, -11.2 + 3.8 * u, 0.3, 0.28, 0.24, brass, 'b');
+      }
+    }
     m.box(hole, 3.22, -10.64, 4.32, 0.23, 0.12, brass);
     guide(m, [[29.6, 0.9, 2.6], [17.3, 0.9, -6.8], [hole + 1.82, 1.09, -10.81]]);
     guide(m, [[hole - 1.82, 1.09, -10.81], [11.28, 0.9, -6.72], [4.6, 0.9, -6.6], [-0.4, 0.9, 5.8], [-3, 3.6, 5.8], [-8.4, 3.6, -7.6], [-11.3, 6.3, -6.9], [-14.2, 6.3, 5.6], [-15.3, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
