@@ -9,7 +9,6 @@ import { tint, type Kit } from '../../../areas/selvage/kit';
 import type { Coat, P } from '../../../areas/mason';
 import { waterSheet, type WaterLook } from '../../../look/water';
 import { now, person, type Standing } from '../../../story';
-import { changed } from '../../../ui/known';
 import type { Room } from '../../types';
 import { tube } from '../../kits/common';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
@@ -291,7 +290,6 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
     if (Math.random() < dt * 5) game.fx.burst('splash', drain, { count: 2, speed: 1.4 });
     if (level > 0) return;
     mesh.visible = false;
-    changed(game, { id: 'drained', room: 'selvage.town', at: drain.toArray(), picture: 'water', line: 'The water has gone down. You can cross the square again.' });
     r.done('#drained');
   };
 }

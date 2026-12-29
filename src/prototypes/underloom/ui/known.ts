@@ -169,6 +169,11 @@ export function makeKnown(game: Game) {
   const offs = [
     game.bus.on('flag', ({ flag }) => {
       if (flag === '#treadler') changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'The shuttle is running. Catch it at the Berth in Selvage.' });
+      // The drain can clear locally or in Pim's scene while the hero is still up in the Crown.
+      if (flag === '#drained') changed(game, {
+        id: 'drained', room: 'selvage.town', at: atlasOf(game).rooms.get('selvage.town')?.plan.at,
+        picture: 'water', line: 'The water has gone down. You can cross the square again.',
+      });
     }),
     game.bus.on('sleep', () => (knownOf(game).trail = [])),
     game.bus.on('area', () => (was = null)),
@@ -190,7 +195,7 @@ export function makeKnown(game: Game) {
       if (!standing(game)) return;
       const atlas = atlasOf(game),
         p = game.player.pos;
-      if (m.changes) for (const c of Object.values(m.changes)) {
+      if (m.changes && !game.director?.on) for (const c of Object.values(m.changes)) {
         if (!c.visited && c.room === room && (!c.at || p.distanceToSquared(at.set(...c.at)) < 16)) c.visited = true;
       }
       for (const d of atlas.rooms.get(room)?.doors ?? []) {
