@@ -318,8 +318,6 @@ export async function sixth(r: Room) {
           asked = true;
           call = 2.2;
           c.say('fleece.idle', 18, 'call');
-          if (hero.has('toll')) r.game.ui.hint('drifts:stray', 'Ring Small Toll to call the stray home.', 'toll');
-          else r.game.ui.hint('drifts:stray-bell', 'The stray is listening for a little bell.');
         }
         if (call > 0) {
           call -= dt;
