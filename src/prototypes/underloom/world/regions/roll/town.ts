@@ -94,6 +94,16 @@ export const town: Record<string, Shape> = {
       m.lamp(x - 1, y + 2.24, z, 0xffb56a, 7.5, 2.7);
       r.halo(x - 0.3, y + 2.24, z, 0xffcc84, 3.8, 0.32, 0.03);
     }
+    // Brackets above the three shop doors. The one beside the stove is
+    // thirteen stitches to the right of centre on the seven-metre front.
+    const hook = deco({ tex: 'iron', tint: 0x695046 }), stud = deco({ ...yellow(0.36), tint: 0xf6bc70 });
+    for (const z of [-3, -10.4 + 13 * 7 / 64, -18]) {
+      m.box(35.31, 23.43, z, 0.2, 0.96, 0.34, hook, 'e');
+      m.box(34.75, 23.82, z, 1.35, 0.13, 0.15, hook, 'e');
+      c.beam(m, [35.27, 24.27, z], [34.43, 23.9, z], 0.09, 0.09, hook);
+      m.bar([34.09, 23.87, z], [34.09, 24.06, z], 0.12, stud, 6);
+      r.mark('shop', 34.3, 23.82, z);
+    }
     // Their kerbs: big stitches along the edge, over and under.
     for (const [x, z0, z1, y] of [[13, -11, 6.8, 5], [18, -11, 12, 10], [23, -12, 10, 15], [28, -17, 8, 20.4]])
       for (let z = z0 + 0.4; z < z1 - 0.7; z += 1.3) {
