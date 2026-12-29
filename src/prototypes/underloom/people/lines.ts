@@ -669,7 +669,7 @@ const threes: Voice = {
       // Their worry, which they haven't got.
       id: 'worry',
       when: (m) => inTown(m) && !twoOf(m.n) && !m.n.is('#farthing') && !m.flag('told.farthing'),
-      say: () => [T1('We have not lost anybody. There are four cups because we like a spare.', 'point'), T3('They went to Mothwood for a button. There was a light, and it bowed.'), T1('Nobody has gone after any light.', 'sad', (g) => void (g.save.flags['told.farthing'] = 1))],
+      say: () => [T1('We have not lost anybody. There are four cups because we like a spare.', 'point'), T3('Farthing went to Mothwood for a button. There was a light, and it bowed.'), T1('Nobody has gone after any light.', 'sad', (g) => void (g.save.flags['told.farthing'] = 1))],
     },
     { id: 'wants', when: (m) => m.met > 0 && inTown(m) && !m.n.is('#farthing'), say: () => [T2('It wants to ask if we are Nibs.'), T1('Nobody said anything about Nibs.', 'shake')] },
   ],
