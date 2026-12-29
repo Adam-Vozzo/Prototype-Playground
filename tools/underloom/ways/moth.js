@@ -132,7 +132,7 @@ export default {
   'moth.firstfold': {
     'mo-2>mo-1': [[-31, 20, -15.4], [-25, 20, -15.4], [-14.6, 21, -15.5], [-10, 21.6, -15.4], [-1, 22.8, -15.5], [4, 23.4, -15.4], [13.6, 24.6, -15.4], [24, 26, -15.4], [27, 26, -12.4], 'mo-1'],
     // Off the ledge the thread goes up to, down nearly to the ground, and all of it across to the button on the trunk.
-    '>mo-lint-1': [[-10, 21.6, -15.2], bias([-10, 21.6, -14.2], [-13, 11.9, -0.6], 9)],
+    '>two-lights': [[-10, 21.6, -15.2], bias([-10, 21.6, -14.2], [-13, 11.9, -0.6], 9)],
   },
   'moth.lantern': {
     // Off the loose end of the pocket, clear of the climbing thread.
