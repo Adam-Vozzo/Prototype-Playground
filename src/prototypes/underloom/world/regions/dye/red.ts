@@ -120,9 +120,31 @@ export const redroom: Shape = (m, r) => {
   rail(m, [-21.3, 18, 1.86], [-18.45, 18, 1.86]);
   rail(m, [-18.34, 12, -18.1], [-18.34, 12, -15.7]);
   colonnade(m, r, 'n', { at: [-4.6, 0, 4.6, 9.2, 13.8], base: (u) => Math.min(12, Math.max(0, ((17.4 - u) / 21.8) * 12)), tone, far: far.n, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3.4 });
-  colonnade(m, r, 'w', { at: [4.4, 8.1, 11.8, 15.5], base: (u) => Math.min(18, Math.max(12, 18 - ((u - 4) / 11.4) * 6)), tone, far: far.w, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3 });
+  colonnade(m, r, 'w', { at: [4.4, 7.72, 11.04, 14.36, 17.68, 21], base: (u) => Math.min(18, Math.max(12, 18 - ((u - 4) / 11.4) * 6)), tone, far: far.w, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3 });
 
-  colonnade(m, r, 'n', { at: [-20.8, -16.6, -12.4], base: () => 12, tone, far: far.n, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3.2 });
+  colonnade(m, r, 'n', { at: [-21.05, -16.6, -12.4], base: () => 12, tone, far: far.n, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3.2 });
+
+  // Steam behind the little windows of the stair. The tall arcades of the court stop at the landing.
+  const mist = (a: P, b: P) => {
+    const high = ([x, y, z]: P): P => [x, y + 2.06, z];
+    const foot = (p: P) => blend(tone(...p), dark(0x874e57), 0.34);
+    m.quad(a, b, high(b), high(a), flat(0), undefined, { tint: [foot(a), foot(b), tone(...high(b)), tone(...high(a))] });
+  };
+  mist([-21.334, 18.38, -4.6], [-21.334, 12.61, -15.4]);
+  mist([-21.334, 12.61, -15.4], [-21.334, 12.61, -21.24]);
+  mist([-21.2, 12.76, -21.33], [-12.54, 12.76, -21.33]);
+
+  // The porch stands on two arches. The springers disappear into the wine line below.
+  const pier = deco({ ...stone, solid: false, tint: dark(0x9d8782), glow: 0.18 });
+  m.box(-12.92, 10.68, -21.01, 16.56, 0.78, 0.72, pier);
+  for (const x of [-21, -12.8, -4.7]) {
+    m.box(x, 0, -21.04, 0.78, 11.8, 0.8, pier);
+    m.box(x, 7.6, -21, 1.02, 0.34, 0.94, { ...pier, tex: 'slab' });
+  }
+  for (const x of [-16.9, -8.75]) {
+    const point = (i: number, top: boolean): P => [x - 3.76 * Math.cos(i * Math.PI / 12), top ? 11.94 : 7.82 + 3 * Math.sin(i * Math.PI / 12), -20.74];
+    for (let i = 0; i < 12; i++) m.quad(point(i, false), point(i + 1, false), point(i + 1, true), point(i, true), pier);
+  }
 
   // Round both high doors there is a wall.
   const walled = { tint: dark(0xa2a8a2, 0.4), haze: low ? 0.62 : 0.8 };

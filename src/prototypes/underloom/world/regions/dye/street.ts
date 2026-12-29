@@ -275,8 +275,10 @@ const tidemark: Shape = (m, r) => {
   for (const q of [[-3, 1, -20, -14], [-1, 3, 6, 12], [-4, 0, -33, -29]] as const) eye(m, r, [...q], { down: 15, y: 22.7, color: 0xfff0d8, power: 1.3, n: 1 });
   // The ends, and the gap between No. 5 and No. 1: more roofs, going away.
   steam(m, r, 'n', tone, { y0: 12, y1: 22.6, w: 3, h: 1.4 });
-  steam(m, r, 's', tone, { y0: 6, y1: 22.6, w: 3, h: 1.3 });
-  steam(m, r, 's', tone, { y0: 0.02, y1: 6, w: 3, h: 1.3, on: { ...stone, solid: false, foot: 0, cell: 99 }, glow: 0.8 });
+  // The brickwork beside the stair goes on above the landing before it gives way to steam.
+  const coping = TIDE + 1.72;
+  steam(m, r, 's', tone, { y0: coping, y1: 22.6, w: 3, h: 1.3 });
+  steam(m, r, 's', tone, { y0: 0.02, y1: coping, w: 3, h: 1.3, on: { ...stone, solid: false, foot: 0, cell: 99 }, glow: 0.56 });
   steam(m, r, 'w', tone, { x0: -11.5, x1: 3.5, y0: 4, y1: 15.5, w: 2.5, h: 1 });
   steam(m, r, 'w', tone, { x0: -35.4, x1: -26, y0: 0.02, y1: 14, w: 2.4, h: 1.25, on: { ...stone, solid: false, foot: 0, cell: 99 }, glow: 0.3 });
   steam(m, r, 'e', tone, { x0: 19, x1: 35.4, y0: 0.02, y1: 14, w: 2.4, h: 1.25, on: { ...stone, solid: false, foot: 0, cell: 99 }, glow: 0.3 });
@@ -288,8 +290,8 @@ const tidemark: Shape = (m, r) => {
   gap.band(roofs([-12, -9, -5.2, -1, 2.6, 5], 4, 9.2, 2.6), dim(-13, 0.24), 3);
   end.band(roofs([-13.4, -8, -3, 2.4, 8, 13.4], 12, 17.4, 3.6), dim(0, 0.07), 3);
   const back = shapes(m, r, 's');
-  back.band(arcade([-12.6, -6.4, 0, 6.4, 12.6], 1, TIDE, 12, 17), dim(0, 0.12), 3);
-  back.band(arcade([-9.6, 3, 13.4], 1.7, TIDE, 13, 22), dim(0, 0.24), 3);
+  back.band(arcade([-12.6, -6.4, 0, 6.4, 12.6], 1, coping, 13, 17), dim(0, 0.12), 3);
+  back.band(arcade([-9.6, 3, 13.4], 1.7, coping, 14, 22), dim(0, 0.24), 3);
   end.band(arcade([-11, 11], 1.6, 12, 12, 20), dim(0, 0.12), 3);
 
   /* The paving, in flats and flights, from house to house. */
@@ -346,6 +348,8 @@ const tidemark: Shape = (m, r) => {
   lock(m, dryNow);
   flight(m, [3.6, 0, 33.7], [-10.2, TIDE + 0.7, 33.7], 3.2, { foot: 0, rail: 'r', coat: { ...stone, tint: blue(stone.tint!, 0.3) }, top: pale });
   shelf(m, [-11.8, TIDE + 0.7, 35.4], [-11.8, TIDE + 0.7, LOCK + 0.8], 3.2, { foot: 0, coat: stone, top: pale });
+  m.box(0, coping - 0.14, 35.28, 26.68, 0.19, 0.18, { ...pale, solid: false }, 's');
+  d.light(m, r, -12.54, 12.69, 35.36, { kind: 'wall', yaw: Math.PI, size: 1.5, reach: 7, power: 4.2 });
   rail(m, [-10.32, TIDE + 0.7, 31.95], [-10.32, TIDE + 0.7, LOCK + 0.95]);
 
   // The dry side of the lock belongs to the high landing in Sluice

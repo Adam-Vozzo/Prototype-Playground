@@ -1,4 +1,5 @@
 /** Scenery to the west, in the deep pools and beyond them: Tangle Kelp, Pike Pool, Under the Beam. */
+import { payBoat, puncture } from './gunwale';
 import type { Shapes } from '../../types';
 import { bench, festoon, reel, tramcar } from './town';
 import { b, barrel, beam, bubbles, c, chance, dark, deck, deco, flood, HUE, iron, k, level, light, oak, piers, shelf, silt, slabs, spline, steps, stone, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
@@ -307,12 +308,12 @@ const shapes: Shapes = {
       // The Roll is a drum from frame.ts: its axis at y -102, z 116, half as thick as 51 m, from x -86 to -2.
       [cy, cz, R, west] = [-102 - oy, 116 - oz, 51, -86 - ox],
       high = (z: number) => cy - Math.sqrt(Math.max(0, R * R - (z - cz) ** 2)),
-      cloth: Coat = { tex: 'carpet', tint: 0xf05a40, glow: 0.05, solid: 'cloth', cell: 3 },
+      cloth: Coat = { tex: 'folded', tint: 0xc13432, glow: 0.14, solid: 'cloth', cell: 3 },
       sand: Coat = { ...silt, tint: 0xb89c84, cell: 4 },
       // How high the beach is at (x, z): out of the water in the west, and not even.
       shore = (x: number, z: number) => Math.max(0, Math.min(1, (12.8 - x) / 23.6)) * (7.2 + Math.sin(x * 0.5 + z * 0.4) * 0.5 * Math.max(0, Math.min(1, (x + 11) / 6)));
     r.floor(silt);
-    walling(r, 9, { low: { ...dark, tint: 0x7c7470, cell: 5 }, high: { ...tile, tint: 0x5c5654, foot: 0, cell: 5 } });
+    walling(r, 9, { low: { ...dark, tint: 0x4c7183, cell: 5 }, high: { ...tile, tint: 0x5c5654, foot: 0, cell: 5 } });
     r.ceiling({ ...oak, tint: 0x5c4c48, cell: 4 });
     piers(m, r, 'sew', { to: 35 });
     // The cloth, round the slit.
@@ -370,7 +371,9 @@ const shapes: Shapes = {
         const z = -10.4 + i * 0.85,
           w = (n: number) => gape(n) + 0.2,
           s = i % 2 ? -1 : 1;
-        m.bar([mid(z) - s * w(z), 30.04, z], [mid(z + 0.85) + s * w(z + 0.85), 30.04, z + 0.85], 0.04, gold, 4);
+        const a = mid(z) - s * w(z), b = mid(z + 0.85) + s * w(z + 0.85);
+        puncture(m, [a, 30, z], true);
+        tube(m, [[a, 29.77, z], [a, 30.065, z], [a * 0.88 + b * 0.12, 30.13, z + 0.11], [b * 0.88 + a * 0.12, 30.13, z + 0.74], [b, 30.065, z + 0.85], [b, 29.77, z + 0.85]], 0.067, gold, { n: 6 });
       }
       // Somebody has let a line down through it, with a light every few metres, to see how far.
       const [lx, lz] = [mid(-3) + 0.1, -3];
@@ -418,7 +421,7 @@ const shapes: Shapes = {
       },
       split = (h: number) => h <= 0 || h >= 7.4 ? 0 : 0.07 + 0.24 * Math.sin(Math.PI * h / 7.4) ** 2,
       fold = (s: number, h: number) => fall(cut + s * split(h), h, split(h) * 0.34),
-      red = { ...cloth, double: true, cell: 5 },
+      red = { ...cloth, tex: 'carpet', tint: 0xd23d36, double: true, cell: 3 },
       selvage = deco({ tex: 'folded', tint: 0xe6814a, double: true });
     for (let j = 1; j < rows.length; j++) {
       const lo = rows[j - 1], hi = rows[j];
@@ -453,7 +456,7 @@ const shapes: Shapes = {
     for (const x of [left + 0.18, west - 0.15]) m.box(x, rod - 0.58, -12.3, 0.51, 1.06, 1.06, deco(iron));
     for (let i = 0; i < 7; i++) {
       const x = -22.5 + i * 1.6;
-      tube(m, [[x, rod + 0.26, -12.3], [x, rod + 0.34, -12.3], [x, rod + 0.18, -11.97], [x, rod - 0.28, -11.98], [x, rod - 0.54, -12.31]], 0.105, deco({ tex: 'twist', tint: 0xebac67 }), { n: 5 });
+      tube(m, [[x, rod + 0.13, -12.52], [x, rod + 0.34, -12.31], [x, rod + 0.18, -11.97], [x, rod - 0.28, -11.98], [x, rod - 0.54, -12.31]], 0.105, deco({ tex: 'twist', tint: 0xebac67 }), { n: 5 });
     }
     for (let i = 0; i <= 30; i++) {
       const x = left + 0.3 + i * (right - left - 0.6) / 30, p = fall(x, rows[0]), z = p[2] + 0.37 + i % 3 * 0.1;
@@ -466,13 +469,16 @@ const shapes: Shapes = {
       hole = (s: number, h: number, d: number) => fall(cut + s * (split(h) + 0.23), h, d);
     for (let i = 0; i < 6; i++) {
       const h = 0.88 + i * 0.59, s = i % 2 ? -1 : 1;
-      tube(m, [hole(s, h, -0.085), hole(s, h, 0.14), fall(cut, h + 0.14, 0.29), hole(-s, h + 0.29, 0.16), hole(-s, h + 0.29, -0.1)], 0.068, silk, { n: 6, caps: false });
+      puncture(m, hole(s, h, 0), false);
+      puncture(m, hole(-s, h + 0.29, 0), false);
+      tube(m, [hole(s, h, -0.085), hole(s, h, 0.14), fall(cut, h + 0.14, 0.202), hole(-s, h + 0.29, 0.16), hole(-s, h + 0.29, -0.1)], 0.068, silk, { n: 6, caps: false });
     }
-    const eye = fall(cut + 1.05, 5.78, 0.8),
+    const eye = fall(cut + 1.05, 5.78, 0.39),
       point = (t: number, b = 0, d = 0): P => [eye[0] + t * 0.92 - b * 0.39, eye[1] + t * 0.39 + b * 0.92, eye[2] + t * 0.108 + d];
     tube(m, [point(-4), point(-2.65), point(-0.42)], (t) => 0.029 + t * 0.091, steel, { n: 7 });
     tube(m, [point(-0.48), point(-0.23, 0.185), point(0.2, 0.185), point(0.36), point(0.2, -0.185), point(-0.23, -0.185), point(-0.48)], 0.07, steel, { n: 6 });
-    tube(m, [hole(1, 4.34, -0.1), hole(1, 4.34, 0.18), point(-0.2, -0.78, 0.54), point(0, -0.31, 0.33), eye, point(0, 0, -0.22), point(0.39, -0.36, -0.24), point(0.58, -0.89, -0.16), point(0.53, -1.32, -0.12)], 0.046, silk, { n: 5 });
+    const thread = [hole(1, 4.34, -0.1), hole(1, 4.34, 0.29), point(-0.2, -0.78, 0.54), point(0, -0.31, 0.33), eye, point(0, 0, -0.22), point(0.39, -0.36, -0.24), point(0.58, -0.89, -0.16), point(0.53, -1.32, -0.12)];
+    for (let i = 1; i < thread.length; i++) m.bar(thread[i - 1], thread[i], 0.046, silk, 6);
     // Their lamps stand along the foot of it with the light going up. So it is red all the way to the top, and nothing else in here is lit.
     const up = (x: number, h: number, z: number, reach: number, power: number) => {
       tilted(m, x, h, z, 0, -0.5, 0, () => {
@@ -493,7 +499,12 @@ const shapes: Shapes = {
     m.lamp(q[0], 32.4, -11.8, 0xffc050, 13, 5);
     m.lamp(q[0], 31.8, -3, 0xffc050, 11, 2.4);
     r.halo(q[0], 32, -13, 0xffc050, 3.6, 0.55);
-    k.boat(m, 4, y ? 5.1 : 0.6, 9, 6, { yaw: 1.2, roll: y ? 0 : 0.2, awning: true });
+    // Cold light off the water separates the shore from the hung red.
+    m.lamp(13.2, 5.7, -8.85, 0x69e6ef, 14, 6);
+    m.lamp(5.2, 6.5, -10.5, 0x68bcd6, 11, 4.6);
+    payBoat(m, r);
+    // The keeper's plate sits on the aft thwart, clear of the pay packet.
+    r.mark('tr-page-lamps', -8.61, 7.79, 7.91);
     c.ledge(m, -2.4, 0, 2.7, 2.6, 5.6, 2.6, stone, { top: slabs });
     // The scaffold: a floor every four and a half metres and a way up between them at alternate ends.
     const S = 4.9;
@@ -530,14 +541,11 @@ const shapes: Shapes = {
     bench(m, -9.4, 7.2, 12.4, Math.PI);
     festoon(m, r, [-1, 13.6, 1.1], [-22.8, 12, 9], 9, { sag: 2, lamps: 2 });
     r.mark('bed', -14, 7.2, 9.6, Math.PI);
-    // The keeper hauled his punt clear of the high water and wedged the
-    // plate upright between the thwarts. The book stayed dry under it.
-    k.boat(m, -19.8, 7.52, -8.8, 5.6, { yaw: Math.PI / 2, tint: 0x65918c });
-    r.mark('tr-page-lamps', -19.8, 7.47, -8.8);
-    m.lamp(-19.8, 10, -8, 0xffce80, 6.5, 2.4);
+    r.mark('spawn.tr-17', 17.7, y ? y - 1.03 : 0.08, -9.6, -1.43);
+    r.mark('spawn.ro-treadles', q[0], 30.06, -9.6, 0);
     for (const [x, h, z] of [[-6, shore(-6, -4) + 0.1, -4], [4, 7.5, 2.6], [-16, 7.3, 2]]) r.mark('den', x, h, z);
     m.lamp(-14, 13, 8, 0xe0a890, 20, 0.8);
-    flood(m, r, y, { color: HUE.beam, murk: 0.12, mirror: 0x5a2622 });
+    flood(m, r, y, { color: 0x173945, murk: 0.045, mirror: 0x27485a });
   },
 };
 export default shapes;

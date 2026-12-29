@@ -40,15 +40,19 @@ export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) 
     m.box(end, 28.06, z - 1.46, 0.13, 0.02, 2.9, lip);
     return;
   }
-  m.bar([b, 27.69, z - 2.81], [b, 27.69, z + 3.32], 0.33, axle, 10);
+  m.bar([b, 27.69, z - 2.93], [b, 27.69, z + 3.32], 0.33, axle, 10);
   for (const s of [-1, 1]) {
-    const cheek = (i: number, r: number): P => [b + Math.cos(i * Math.PI / 10) * r, 27.69 + Math.sin(i * Math.PI / 10) * r, z + 2.68 * s];
+    // The inner rim used to occupy the same plane as the ground faces of the teeth.
+    const hub = z + (s < 0 ? -2.756 : 2.84);
+    const cheek = (i: number, r: number): P => [b + Math.cos(i * Math.PI / 10) * r, 27.69 + Math.sin(i * Math.PI / 10) * r, hub];
     for (let i = 0; i < 20; i++) {
       m.quad(cheek(i, 1.82), cheek(i + 1, 1.82), cheek(i + 1, 2.05), cheek(i, 2.05), lip);
+      const rim = (j: number): P => [cheek(j, 2.05)[0], cheek(j, 2.05)[1], hub + s * 0.14];
+      m.quad(cheek(i, 2.05), cheek(i + 1, 2.05), rim(i + 1), rim(i), { ...axle, double: true });
       if (!(i % 4)) m.bar(cheek(i, 0.29), cheek(i, 1.89), 0.138, red, 5);
     }
-    m.bar([b, 27.69, z + 2.55 * s], [b, 27.69, z + 3.04 * s], 0.61, lip, 9);
-    m.bar([b, 27.69, z + 3 * s], [b, 27.69, z + 3.18 * s], 0.39, red, 8);
+    m.bar([b, 27.69, hub - 0.14 * s], [b, 27.69, hub + 0.16 * s], 0.61, lip, 9);
+    m.bar([b, 27.69, hub + 0.15 * s], [b, 27.69, hub + 0.26 * s], 0.39, red, 8);
   }
   beam(m, [b, 27.9, z - 3.33], [b - 4.5, 21, z - 3.33], 0.68, 0.65, red);
   beam(m, [b - 4.5, 21, z - 3.33], [b - 8, 27.9, z - 3.33], 0.68, 0.65, red);

@@ -64,13 +64,22 @@ await go('drifts.drums', 'dr-7', async () => {
   await d.go([[12.1, 15.8, 1.4], [12, 15.8, 15.8], [12, 14, 22.4, 'jump sprint']]);
   await d.walk('dr-7', 'walk');
 });
-await go('treadles.underbeam', [-19.8, 7.3, -7.4], async () => {
+await go('treadles.underbeam', [-10.02, 7.38, 7.91], async () => {
   expect(!see('tr-page-lamps'), 'book outside its plate');
-  await smash('supper', [-19.8, 8.1, -8.8]);
-  await d.go([[-19.8, 7.6, -8.8]]);
+  await smash('supper', [-8.99, 8.44, 7.91]);
+  await d.go([[-8.6, 7.7, 7.91, 'jump']]);
   await d.wait(0.45);
   expect(has('tr-page-lamps'), 'no lamp book');
-  await d.go([[-19.8, 7.2, -6.4]]);
+  await d.go([[-10.79, 7.2, 7.91]]);
+});
+await go('treadles.underbeam', [-8.6, 7.32, 4.68], async () => {
+  expect(!has('tr-lint-2'), 'the plate gave away the wages');
+  await d.tap('use', 0.8);
+  await d.wait(0.5);
+  await d.tap('use', 1.75);
+  await d.wait(0.7);
+  if (!has('tr-lint-2')) await d.go([[-8.6, 7.06, 4.77]]);
+  expect(has('tr-lint-2') && mark('unsewn'), 'unpaid on the beach');
 });
 await go('harness.crownstair', [3.6, 40.5, -10.36], async () => {
   await d.tap('use', 0.5);

@@ -74,7 +74,7 @@ export const cellar: Shape = (m, r) => {
   function basket(x: number, y: number, z: number, tint: number, big = 1, turn = 0) {
     const thread = (k: number): Coat => deco({ tex: 'twist', uv: 0.45, tint: shade(tint, k), glow: 0.85, cell: 9 });
     turned(m, x, y, z, [[0, 0.4 * big], [0.3, 0.56 * big]], 7, { tex: 'twist', uv: 0.4, tint: 0xa88a5c, solid: big !== 1 ? 'wood' : false, cell: 9 }, { caps: false });
-    turned(m, x, y + 0.26, z, [[0, 0.58 * big], [0.2, 0.5 * big], [0.36, 0.14 * big]], 6, thread(0.9), { caps: false });
+    turned(m, x, y + 0.26, z, [[0, 0.58 * big], [0.2, 0.5 * big], [0.36, 0.14 * big]], 6, { ...thread(0.9), solid: big > 1 ? 'cloth' : false }, { caps: 'top' });
     for (const q of [0, 1]) turned(m, x + Math.sin(turn + q * 2.6) * 0.22 * big, y + 0.45, z + Math.cos(turn + q * 2.6) * 0.18 * big, [[0, 0.1 * big], [0.14, 0.23 * big], [0.3, 0.06 * big]], 5, thread(q ? 1.12 : 1.3), { caps: 'top' });
   }
   // Down the sides nothing but undyed hanks on pegs between the ribs: what there was before there were colours.
@@ -151,9 +151,21 @@ export const cellar: Shape = (m, r) => {
   }
   // And by the stove what it all begins as: tangle, as it comes in, higher than she is. One plait out of it is already on its way to the rug.
   m.at(-5.4, 0, -8.6, 0.3, () => {
-    for (const [i, [x, y, z, s, t]] of ([[0, 0, 0, 1.75, 0xa8806c], [-1.5, 0, 0.5, 1.1, 0x6f8478], [1.45, 0, 0.55, 1.15, 0xb09a6c], [0.2, 0, 1.3, 1, 0x86708c], [-0.5, 0.95, 0.1, 1.05, 0xc4a884], [0.55, 1.1, -0.1, 0.85, 0x7c8ca0], [0, 1.75, 0, 0.6, 0xb87c70]] as const).entries())
+    for (const [i, [x, y, z, s, t]] of ([[0, 0, 0, 1.75, 0xa8806c], [-1.5, 0, 0.5, 1.1, 0x6f8478], [1.45, 0, 0.55, 1.15, 0xb09a6c], [0.2, 0, 1.3, 1, 0x86708c], [-0.5, 0.95, 0.1, 1.05, 0xc4a884], [0.55, 1.1, -0.1, 0.85, 0x7c8ca0], [0, 1.75, 0, 0.6, 0xb87c70]] as const).entries()) {
       turned(m, x, y, z, [[0, s * 0.92], [s * 0.34, s], [s * 0.7, s * 0.72], [s * 0.94, 0.03]], 8, { tex: 'twist', uv: 0.8 + (i % 3) * 0.3, tint: t, solid: 'cloth', cell: 9 }, { caps: false });
+      // Two crossing hanks, following the eight flats of the ball.
+      for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const strand = Array.from({ length: 25 }, (_, j): P => {
+          const a = j * Math.PI / 12, h = 0.46 + 0.26 * Math.sin(a + i) * side + (k - 1) * 0.081;
+          const r = (h < 0.34 ? 0.92 + 0.08 * h / 0.34 : h < 0.7 ? 1 - 0.28 * (h - 0.34) / 0.36 : 0.72 - 0.69 * (h - 0.7) / 0.24)
+            * Math.cos(Math.PI / 8) / Math.cos((j % 3 - 1.5) * Math.PI / 12);
+          return [x + Math.sin(a) * (s * r + 0.011), y + s * h, z + Math.cos(a) * (s * r + 0.011)];
+        });
+        tube(m, strand, s * 0.037, deco({ tex: 'twist', tint: shade(t, side > 0 ? 1.34 : 0.73), glow: 0.18 }), { n: 4 });
+      }
+    }
   });
+  tube(m, spline([[-4.83, 0.49, -6.64], [-4.8, 0.2, -6.25], [-4.74, 0.048, -6.12], [-4.35, 0.047, -6.07], [-4.48, 0.047, -5.87], [-5, 0.042, -5.62]], 18), 0.043, deco({ tex: 'twist', tint: 0xb59ec0 }), { n: 5 });
   lamp(m, r, -5, top - 0.3, -6.6, { drop: 1.9, reach: 11, power: 8 });
   // On the other side what she cooks on it with: logs for the stove, sawn, and stacked as high as one can reach.
   for (let row = 0; row < 4; row++) for (let i = 0; i < 6 - row; i++) {

@@ -1,4 +1,5 @@
 /** Scenery at the edge of the lake: the Dry Gallery (gallery.ts), the Windlass (well.ts), the Lamp Room and the Diving Bell. */
+import { guides } from './ballast';
 import type { Shapes } from '../../types';
 import { drygallery } from './gallery';
 import { well } from './well';
@@ -134,7 +135,6 @@ const shapes: Shapes = {
     m.lamp(1.4, 1, -8.2, 0xff8a40, 11, 3.6);
     // Beside the gallery and not under it: it hangs by a line from the roof, which would go through the boards.
     r.mark('bed', 4.3, 0, 3.4, -W);
-    r.mark('tr-lint-2', -3.2, 1.2, -7.9);
     r.mark('hook', -8.9, 1.7, 6.6);
     // A round window, and the lake standing in it.
     c.tilted(m, -2, 7, -11.38, 0, W, 0, () => {
@@ -156,8 +156,9 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 14, coat: { ...dark, tint: 0x8496a4, foot: 0.2 } });
     barrel(m, r, 'x', 14, 19.3, { ribs: 8, coat: night });
     const [bx, by] = BELL.at;
+    guides(m, r);
     // The side you come in by, and a tongue of it out to the bell's own door.
-    deck(m, 6, -9.4, 13.4, 3.1, by, 0.8, stone, 'e');
+    deck(m, 6, -9.4, 13.4, 3.1, by, 0.8, { ...stone, tint: 0x687783 }, 'e');
     deck(m, bx + BELL.r + 0.3, -1.3, 6, 1.3, by, 0.5, oak, 'e', { ...oak, tint: 0xd0d6c4 });
     for (const [x, z] of [[7, -8.4], [7, 2]]) m.box(x, 0, z, 1.2, by - 0.8, 1.2, stone, 'tb');
     c.railing(m, [[6.1, by, -9.2], [6.1, by, -1.6]], { style: 'iron', solid: true });

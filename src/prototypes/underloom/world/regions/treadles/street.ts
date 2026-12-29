@@ -1,6 +1,7 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
 import { wheelLight } from './glass';
+import { family, footfall } from './measures';
 import { approach, gable, jar, supper } from './gardens';
 import { offering } from './offering';
 import { bench, festoon, pillarBox, rose, wool } from './town';
@@ -24,7 +25,9 @@ const KNIT = [
 /** Stops of the treadwheel lift, from the bottom. */
 export const CLIMB = [0, 64, 128, 192];
 export const LINE = -0.4, DRUM = 1.36;
-export const CALLS = [[-3.6, 4.6], [3, -6.4], [-3, -6.4], [6.4, 5.8]];
+// The bottom crank is within reach from the brass walk even if the
+// cage is still at the top when one comes back across the floor.
+export const CALLS = [[-4.63, 1.34], [3, -6.4], [-3, -6.4], [6.4, 5.8]];
 
 const shapes: Shapes = {
   /*
@@ -40,6 +43,16 @@ const shapes: Shapes = {
     walling(r, 15);
     piers(m, r, 'ns', { to: 17 });
     barrel(m, r, 'x', 21.3, 23.4);
+    // Clear of the descending seal, with the aisle and the lamps ahead.
+    r.mark('spawn.tr-13', north[0], 0.38, -8.98, -0.12);
+    for (const side of [-1, 1]) {
+      const x = north[0] + side * 1.97;
+      for (let i = 0; i < 9; i++) {
+        const z = i * 1.79 - 7.6;
+        m.box(x, 0.021, z, 0.33, 0.02, 1.74, deco({ ...iron, tint: 0xecc880, glow: 0.35 }), 'b');
+        m.at(x, 0.046, z + 0.79, Math.PI / 4, () => m.box(0, 0, 0, 0.32, 0.02, 0.32, deco({ tint: k.hue.lamp, glow: 0.84 }), 'b'));
+      }
+    }
     // The tower.
     const t: Coat = { ...stone, tint: 0xb8c4b4 },
       [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4],
@@ -410,8 +423,9 @@ const shapes: Shapes = {
    * through it, and its cage is bolted there. Two places to get off on the way.
    */
   climb(m, r) {
-    r.floor(slabs);
-    const wall: Coat = { ...oak, tint: 0x98a292, cell: 5 };
+    footfall(m, r, CLIMB[2]);
+    r.floor({ ...slabs, tint: 0x526b78 });
+    const wall: Coat = { ...oak, tint: 0x496a72, cell: 4 };
     walling(r, 20, { low: { ...dark, cell: 5 }, high: wall });
     r.ceiling({ ...oak, cell: 4 });
     // Timbers round it every eight metres, on the works' own grid.
@@ -515,8 +529,8 @@ const shapes: Shapes = {
     KNIT.forEach((picture, i) => {
       const y0 = 2.6 + i * S,
         last = i === KNIT.length - 1,
-        ground = knit(pink[i]),
-        figure = deco({ ...knit(i % 2 ? 0xa83448 : 0xfff0d4, 0.26), cell: 99 });
+        ground = knit(pink[i], 0.27),
+        figure = deco({ ...knit(i % 2 ? 0x772947 : 0xfff0d4, 0.5), cell: 99 });
       for (let j = 0; j < (last ? 4 : 6); j++) {
         const [h0, h1] = [y0 + ROW * j, y0 + ROW * (j + 1)];
         for (const [a, e] of [[-3.2, 0], [0, 3.2]]) m.quad(face(a, h0), face(e, h0), face(e, h1), face(a, h1), ground);
@@ -526,6 +540,7 @@ const shapes: Shapes = {
         const lift = (p: P): P => [p[0] - 0.05, p[1], p[2]];
         m.quad(lift(face(-3.2, y0 + h)), lift(face(3.2, y0 + h)), lift(face(3.2, y0 + h + w)), lift(face(-3.2, y0 + h + w)), { ...figure, tint: t });
       }
+      family(m, face, y0, i);
       const rows = picture.split('|');
       rows.forEach((row, n) => {
         const u = 0.48,

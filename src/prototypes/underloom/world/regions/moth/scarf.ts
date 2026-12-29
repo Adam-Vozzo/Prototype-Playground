@@ -212,7 +212,7 @@ export const gully: Shape = (m, r) => {
   /* One cloth still standing, from side to side: over it with `ladder`, or on the breath that comes up in front of it. */
   const wool = (tint: number): Coat => ({ tex: WOOL, tint, solid: 'cloth', cell: 3, uv: 3 }),
     face = (at: (u: number, v: number) => P, from: number, to: number, flip = false) =>
-      skin(m, at, steps(from, to, 0.62), [0, 0.25, 0.55, 0.85, 1], { tex: WOOL, solid: false, cell: 99 }, { flip, feel: 0.02, uv: (u, v) => [u / 3, v * 3], tint: (u, v) => shade(blend(LODEN, MOSS, 0.2 + 0.7 * v), 0.8 + 0.36 * Math.sin(u * 2.1 + Math.sin(u))), glow: (_u, v) => 0.04 + 0.14 * v }),
+      skin(m, at, steps(from, to, 0.62), [0, 0.25, 0.55, 0.85, 1], { tex: WOOL, solid: false, cell: 99 }, { flip, feel: 0.02, uv: (u, v) => [u / 3, v * 3], tint: (u, v) => shade(blend(LODEN, MOSS, 0.2 + 0.7 * v), 0.8 + 0.36 * Math.sin(u * 2.1 + Math.sin(u))), glow: (_u, v) => 0.08 + 0.28 * v }),
     pleat = (u: number, v: number) => 0.06 + 0.26 * (0.5 + 0.5 * Math.sin(u * 2.1 + Math.sin(u))) * (1.2 - v);
   m.box(5.4, 0, -25.6, 0.9, 9.4, 12.4, wool(LODEN), 'b', wool(MOSS));
   m.box(11.04, 0, -19.4, 10.3, 9.36, 0.9, wool(LODEN), 'b', wool(MOSS));
@@ -221,6 +221,20 @@ export const gully: Shape = (m, r) => {
   face((u, v) => [4.95 - pleat(u, v), v * 9.3, u], -27, -19, false);
   face((u, v) => [5.85 + pleat(u, v), v * 9.3, u], -27, -19.8, true);
   for (const line of [[[5.4, 9.2, -31.6], [5.4, 9.2, -25], [5.4, 9.2, -19.4]], [[5.9, 9.13, -19.4], [11, 9.13, -19.4], [16, 9.13, -19.4]]] as P[][]) tube(m, line, () => 0.5, { ...wool(MOSS), solid: false }, { n: 8, caps: false });
+  // The lining turns over with the roll, then down the outside corner.
+  for (const x of [5.38, 5.76, 14.84]) {
+    const points = steps(0, 1, 0.08).map((v): P => [x, v * 9.3, -18.913 + pleat(x, v)]);
+    points.push([x, 9.58, -19.1], [x, 9.65, -19.47], [x, 9.31, -19.87]);
+    tube(m, points, x === 5.38 ? 0.123 : 0.065, deco({ tex: 'twist', tint: 0xb4d596, glow: 0.42 }), { n: 6 });
+  }
+  // Gather the cloth into the binding, in little scallops.
+  for (let i = 0; i < 6; i++) {
+    tube(m, steps(0, 1, 0.1).map((t): P => {
+      const x = 5.55 + 1.56 * (i + t), v = 0.96 - 0.12 * Math.sin(Math.PI * t);
+      return [x, v * 9.3, -18.86 + pleat(x, v)];
+    }), 0.068, deco({ tex: 'twist', tint: 0xa8cb95, glow: 0.48 }), { n: 6 });
+  }
+  m.lamp(8.1, 6.8, -16.2, 0x9addb3, 14, 3.5);
   // Folds beside it, near enough to go up between, on both sides of it.
   for (const x of [2.35, 8.95]) {
     m.box(x, 0, -29.8, 1, 8.2, 3.4, wool(LODEN), 'b', wool(MOSS));
@@ -404,7 +418,7 @@ export const gully: Shape = (m, r) => {
     r.mark('rest', x, ground(x, z) + 0.55, z);
     for (const [a, b, s, yaw] of [[-11.6, -21.6, 0.5, 1], [-12.6, -23.2, 0.42, 3.4], [-9.4, -21.4, 0.36, 5]]) wings(m, a, ground(a, b) + 0.38, b, s, { yaw, open: 0.6 });
   }
-  r.mark('mo-notion-candle', -12.2, ground(-12.2, -24.6), -24.6);
+  r.mark('th-notion-felt', -12.2, ground(-12.2, -24.6), -24.6);
   r.mark('den', -11.6, ground(-11.6, -22), -22);
   r.mark('den', 13, ground(13, 14), 14);
   r.mark('den', -9, ground(-9, 13), 13);

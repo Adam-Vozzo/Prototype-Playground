@@ -59,14 +59,15 @@ export const market: Shape = (m, r) => {
       const on = smooth(2.6, 0.7, Math.min(down.at(x, z).off, up.at(x, z).off)),
         inn = smooth(1.04, 0.94, from(x, z) / wide(y)),
         // What comes out by the slit lies on the ground there.
-        spill = Math.exp(-(((x + 9.4) / 4.2) ** 2) - ((z - 3.6) / 3.8) ** 2);
+        spill = Math.max(Math.exp(-(((x + 9.4) / 4.2) ** 2) - ((z - 3.6) / 3.8) ** 2),
+          0.95 * Math.exp(-(((x + 5) / 5.6) ** 2) - ((z - 9.4) / 2.8) ** 2));
       return { tint: blend(blend(blend(blend(0x66527e, 0x2c1e40, smooth(0.5, 1.6, lean) * 0.6), 0xb898bc, on * 0.75), 0xf0a888, spill * 0.7), 0xeed2c8, inn), glow: 0.09 * inn + 0.17 * spill + 0.18 * on };
     },
   });
   // The ribbon it is tied with was longer than that. Somebody has sewn the rest of it down along the bank, all the way up.
-  stitching(m, laid(r, ground, { step: 1.2 }), down.pts.filter((p) => p[2] < 13 && p[2] > 1.6), { side: 1.36, tint: LOUD, wide: 0.39, every: 1.9, glow: 0.47, hole: 0x522943 });
+  stitching(m, laid(r, ground, { step: 1.2 }), down.pts.filter((p) => p[2] < 13 && p[2] > 1.6), { side: 1.36, tint: 0xff8481, wide: 0.42, every: 1.9, glow: 0.86, hole: 0x522943 });
 
-  stitching(m, laid(r, ground, { step: 1.2 }), up.pts.slice(1), { side: -1.22, tint: LOUD, wide: 0.28, every: 2.2, glow: 0.5, hole: 0x522943 });
+  stitching(m, laid(r, ground, { step: 1.2 }), up.pts.slice(1), { side: -1.22, tint: 0xb45b71, wide: 0.24, every: 2.2, glow: 0.31, hole: 0x522943 });
 
   /* The wood, and it is late. */
   const dusk = (_x: number, y: number) => blend(0x33264c, 0x6a5c8c, smooth(4, 20, y)),
@@ -153,6 +154,21 @@ export const market: Shape = (m, r) => {
     k.lanternPost(m, r, x, h, z, { kind: 'hang', drop: h - y, reach: 15, power: 2.5 });
   }
 
+  // The inside of the high bank folds over a cane hoop. Short ties
+  // follow it down the steep side, all the way round the turn.
+  const bankTop = laid(r, ground, { step: 1.2 }),
+    cane = deco({ tex: 'twist', tint: 0xdc9f87, glow: 0.24, uv: 0.9 }),
+    arc = spline([[3.6, 0, 9.66], [7, 0, 9.54], [9.12, 0, 8.32], [12.14, 0, 5.08],
+      [12.53, 0, 1], [12.9, 0, -4.3], [13.4, 0, -9.9]], 60);
+  tube(m, arc.map(([x, , z]): P => [x, bankTop(x, z) - 0.048, z]), 0.165, cane, { n: 7 });
+  for (let i = 3; i < arc.length - 2; i += 5) {
+    const [x, , z] = arc[i], [a, , b] = arc[i + 1], len = Math.hypot(a - x, b - z);
+    tube(m, steps(-0.34, 2.82, 0.22).map((t): P => {
+      const u = x + t * (b - z) / len, v = z - t * (a - x) / len;
+      return [u, bankTop(u, v) + 0.118 * Math.cos(t * 0.56), v];
+    }), 0.081, deco({ tex: 'twist', tint: 0x985768, glow: 0.29 }), { n: 5 });
+  }
+
   /* What is under it. */
   k.button(m, 1.4, 0.02, -5.4, 5.2, { thick: 0.24 });
   for (const s of [-1, 1]) tube(m, spline([[0.88, 0.225, -5.4 + s * 0.52], [1.4, 0.315 + s * 0.032, -5.4], [1.92, 0.225, -5.4 - s * 0.52]], 8), 0.09, deco({ tex: 'twist', tint: red, uv: 0.55 }), { n: 7 });
@@ -168,7 +184,8 @@ export const market: Shape = (m, r) => {
   m.lamp(13.8, 13.2, -9.8, 0xffbf96, 12, 3.2);
   m.lamp(-6.1, 4.1, 0.8, 0xffb272, 11, 3.6);
   // It shines on the bank as well.
-  m.lamp(-3.4, 11, 7.6, 0xf0a0a0, 14, 1.8);
+  k.lanternPost(m, r, -4.5, ground(-4.5, 8), 8, { kind: 'post', h: 3.25, power: 4.2, reach: 13 });
+  m.lamp(-4.1, 9.1, 8.6, 0xffbc83, 10, 2.8);
   for (const h of rent.slice(0, 1)) {
     m.lamp(h.u, 62, h.v, 0xcfd0f0, 150, 4.8);
     r.mark('fall', h.u, ground(h.u, h.v), h.v);

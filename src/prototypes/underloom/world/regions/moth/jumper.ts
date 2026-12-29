@@ -216,6 +216,13 @@ export const casemakers: Shape = (m, r) => {
   }
   k.lanternPost(m, r, 10, 0, -15, { kind: 'post', h: 2.8 });
   stitching(m, () => 0.04, [[2.6, 0, -13], [5, 0, -13.2], [8.4, 0, -13.7], [12.4, 0, -13.5]], { side: 0, tint: CLIMB, wide: 0.3, every: 2.2, glow: 0.3, hole: 0x4a4070 });
+  // The loose end comes off the first cuff, catches in the knit behind
+  // it and falls in a curl beside the last floor stitch.
+  tube(m, spline([[9.5, 2.3, -9.45], [8, 2.15, -8.8], [6, 1.38, -8.94],
+    [3.6, 1.92, -8.92], [3.8, 2.42, -8.84], [4.2, 1.88, -8.98],
+    [3, 0.38, -9.31], [2.2, 0.13, -10.6], [2.9, 0.13, -12.2], [2.65, 0.12, -12.95], [3.33, 0.045, -13.1]], 42),
+    0.117, deco({ tex: 'twist', tint: CLIMB, glow: 0.62, uv: 0.65 }), { n: 7 });
+  m.lamp(6, 2.6, -10.1, 0x9cf9cc, 9, 2);
   glimmer(m, 3, 9, -12, 20, 1.7, 0xf4d4c8);
   // The Case-Makers have been here too: a line of lamps along the way up.
   strand(m, r, [16.6, 7.6, -15.2], [2.6, 14.6, -15.3], 7);

@@ -273,6 +273,15 @@ function spools(m: Mason, r: ShapeKit, z: number) {
         m.poly(ring.slice(1).reverse().map(([a, , b]): P => [a, y + 0.44, b]), { ...board, solid: false, tint: 0xffe0a8, cell: 99, double: true });
       }
     }
+    // The same hanks are visible on the inside. Each one dips under
+    // the centre tie, the first still wet with water from the pipe.
+    for (let i = 0; i < 8; i++) {
+      const y = 0.36 + i * 0.64;
+      c.tube(m, [[z - 1.81, y, 3.26], [z - 1, y - 0.08, 3.29], [z, y - 0.12, 3.34], [z + 1.1, y, 3.27], [z + 1.8, y + 0.08, 3.24]], 0.29,
+        { tex: 'roving', tint: blend(0x244958, 0xedaa63, i / 7), glow: 0.18 + i * 0.042, solid: false, cell: 99 }, { n: 10, caps: false });
+    }
+    for (const dx of [-0.09, 0.09]) c.tube(m, Array.from({ length: 17 }, (_, j): P =>
+      [z + dx + 0.03 * Math.sin(j), j * 0.32, 2.94 + (j % 2 ? 0.01 : 0.12)]), 0.063, { tex: 'twist', tint: 0x783d32, glow: 0.28, solid: false, cell: 99 }, { n: 6 });
     // The rim of the pen: rolled over, fat, and lit from inside.
     const W = 2.7,
       D = 4.1;
@@ -341,7 +350,7 @@ export function longdrop(m: Mason, r: ShapeKit) {
   spools(m, r, p[2]);
   r.mark('spare', p[0], p[1], p[2]);
   // Out of the drain comes the warm of the wax at its other end.
-  m.lamp(p[0] - 1.6, 2, p[2], 0xff9c3c, 13, 6);
+  m.lamp(p[0] - 1.6, 4.4, p[2], 0xffb664, 8, 2.15);
   m.lamp(p[0] - 7.6, 4.4, p[2], 0xff9c3c, 17, 5);
   r.halo(p[0] - 2.6, 6.4, p[2], 0xff9838, 13, 0.6, 0.16);
   // And lies on the water in front of the way in.

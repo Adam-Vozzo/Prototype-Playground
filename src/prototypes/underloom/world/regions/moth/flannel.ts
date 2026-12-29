@@ -74,7 +74,7 @@ export const hole: Shape = (m, r) => {
     top: TOP,
     over: ground,
     // The wall behind it is the day itself.
-    behind: { tex: 'plain', tint: 0xffecd0, glow: 1.5, solid: 'cloth', cell: 99 },
+    behind: { tex: 'plain', tint: 0xf5d7b6, glow: 1.04, solid: 'cloth', cell: 99 },
     tex: WOOL,
     uv: 3,
     deep: 0.3,
@@ -83,8 +83,8 @@ export const hole: Shape = (m, r) => {
     rows: 0.42,
     keep: lace,
     // Thin where they have been at it.
-    tint: (x, y) => blend(blend(GREY, PALE, 0.4), DAY, 0.8 * smooth(0.34, 0, lace(x, y))),
-    glow: (x, y) => 0.1 + 0.4 * smooth(0.34, 0, lace(x, y)) + 0.1 * smooth(12, 3, Math.hypot(x - at.x, y - at.y)),
+    tint: (x, y) => blend(blend(GREY, PALE, 0.4), 0xd6976a, 0.56 * smooth(0.46, 0, lace(x, y))),
+    glow: (x, y) => 0.08 + 0.14 * smooth(0.46, 0, lace(x, y)) + 0.1 * smooth(12, 3, Math.hypot(x - at.x, y - at.y)),
   });
   for (const e of ['n', 's', 'w'] as const)
     drapes(m, r, e, {

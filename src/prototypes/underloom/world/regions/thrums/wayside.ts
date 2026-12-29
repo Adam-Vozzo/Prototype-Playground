@@ -41,6 +41,13 @@ export function apron(m: Mason) {
   // The old wheel that drew the cradle up. The sun shines through
   // the spokes just before the player goes over the ship's side.
   const west = (a: number, r: number, x = -30.97): P => [x, 23.2 + Math.cos(a) * r, 0.86 + Math.sin(a) * r];
+  // Two cheeks behind the sheave, forked over the crosshead.
+  m.box(-31.53, 26.88, 0.86, 0.74, 0.52, 9.8, tar);
+  for (const s of [-1, 1]) {
+    c.beam(m, [-31.48, 23.18, 0.86 + s * 0.18], [-31.48, 27.24, 0.86 + s * 2.8], 0.36, 0.42, timber);
+    m.box(-31.48, 26.63, 0.86 + s * 2.7, 0.82, 0.27, 0.48, brass);
+    m.box(-31.53, 26.4, 0.86 + s * 4.2, 0.6, 9.6, 0.54, timber);
+  }
   for (const radius of [2.85, 3.14]) {
     const rim = Array.from({ length: 33 }, (_, j) => west(Math.PI * j / 16, radius));
     c.tube(m, rim, 0.16, radius < 3 ? timber : tar, { n: 6, caps: false });

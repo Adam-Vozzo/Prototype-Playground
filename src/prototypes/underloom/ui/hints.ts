@@ -69,7 +69,7 @@ export function makeHints(host: HTMLElement, game: Game) {
   const did = new Set<string>();
   /** When each was last shown, by `age`. */
   const since = new Map<string, number>();
-  const near = { shelter: false, soft: false, unread: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
+  const near = { stray: false, shelter: false, soft: false, unread: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
   const at = new T.Vector3(),
     way = new T.Vector3(),
     spot = new T.Vector3(),
@@ -78,6 +78,11 @@ export function makeHints(host: HTMLElement, game: Game) {
   const word = (w: string) => h('kbd', { class: 'ul-cap' }, w);
 
   const torn = (g: Game, p: Player) => p.hp > 0 && p.hp <= p.hpMax - 2 && p.thread >= g.tuning.combat.mendCost;
+
+  // Only while the Fleece is within earshot. A queued hint can outlive the rescue.
+  const stray = (g: Game) => near.stray && !g.save.flags['sixth.home'] && g.area?.room === 'drifts.walk';
+  const call = (g: Game, p: Player) => stray(g) && p.has('toll') && !bout && hunted <= 0;
+  const listen = (g: Game, p: Player) => stray(g) && !p.has('toll') && !bout && hunted <= 0;
 
   // The order is who goes first when two would do.
   const lessons: Lesson[] = [
@@ -108,6 +113,17 @@ export function makeHints(host: HTMLElement, game: Game) {
       rush: torn,
       fight: true,
       stay: 9,
+    },
+    {
+      id: 'drifts:stray-bell',
+      text: 'The stray is listening for a little bell.',
+      when: listen, rush: listen, over: (g, p) => !listen(g, p),
+    },
+    {
+      id: 'drifts:stray',
+      text: 'Ring Small Toll to call the stray home.',
+      action: 'toll',
+      when: call, rush: call, over: (g, p) => !call(g, p),
     },
     {
       id: 'move',
@@ -240,11 +256,12 @@ export function makeHints(host: HTMLElement, game: Game) {
 
   /** What's about that a lesson might be for. */
   function survey(p: Player) {
-    near.shelter = near.unread = near.hit = near.threat = near.prowler = near.bounce = false;
+    near.stray = near.shelter = near.unread = near.hit = near.threat = near.prowler = near.bounce = false;
     for (const e of game.things.all as Beast[]) {
       if (e.gone || e === p || e === p.carrying) continue;
       const d = e.pos.distanceTo(p.pos);
       if (d > 20) continue;
+      if (d <= 8 && 'sixth' in e && e.sixth) near.stray = true;
       const flat = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
       const level = Math.abs(e.pos.y - p.pos.y) < 3;
       if (d < 5 && e.tags.has('shelter')) near.shelter = true;

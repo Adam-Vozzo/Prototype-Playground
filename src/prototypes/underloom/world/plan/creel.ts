@@ -99,7 +99,7 @@ const creel: RegionPlan = {
       name: 'The Last Reacher', role: 'secret', mins: 4, secs: 12,
       idea: 'Long hands folded, sitting by a full bobbin with one finger on the thread, to feel if it starts. Been dead a while. The finger has worn a groove.',
       items: [
-        { id: 'cr-notion-magpie', kind: 'notion', what: 'magpie', needs: 'catch' },
+        { id: 'cr-lint-reach', kind: 'lint', what: 60, needs: 'catch' },
         { id: 'cr-page-reach', kind: 'page', what: 'reacher' },
       ],
     },

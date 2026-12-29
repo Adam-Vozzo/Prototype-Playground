@@ -31,14 +31,14 @@ const crown: RegionPlan = {
       name: 'Gutter Run', role: 'test', open: true, mins: 5, secs: 18,
       palettes: { '#kite': 'crown.clear' },
       idea: 'Copper gutters, wet, steep and live. Slide, jump the joint before the flash, slide.',
-      items: [{ id: 'kr-notion-copper', kind: 'notion', what: 'lightningrod' }],
+      items: [{ id: 'kr-lint-gutter', kind: 'lint', what: 80, how: 'By the first dry step. The stall under the King Post asks as much for a Copper Finial.' }],
       life: { filament: 4 },
     },
     walk: {
       name: 'The Lightning Walk', role: 'test', open: true, mins: 5, secs: 18,
       palettes: { '#kite': 'crown.clear' },
       idea: 'A ridge with iron masts along it. Leave a pin in one and it is struck instead of you. You have three pins and there are seven masts.',
-      items: [{ id: 'kr-notion-vane', kind: 'notion', what: 'weathervane', needs: 'bell' }],
+      items: [{ id: 'kr-lint-walk', kind: 'lint', what: 90, needs: 'bell' }],
       life: { kite: 1, filament: 3 },
     },
     arch: {

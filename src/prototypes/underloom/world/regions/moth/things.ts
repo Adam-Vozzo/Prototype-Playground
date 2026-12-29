@@ -98,9 +98,9 @@ export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): 
       ...thing('cup', new T.Object3D(), free ? [] : ['interact', 'anchor'], at.at.clone().add(new T.Vector3(0, 0, R + 0.3))),
       radius: 0.8,
       height: 1.6,
-      interact: free ? undefined : { label: 'Get under the rim and lift', radius: 2.4, use: () => void (hand = 1.1) },
+      interact: free ? undefined : { label: 'Tap repeatedly to lift the rim', radius: 2.4, use: () => void (hand = 1.1) },
       focus: (out) => out.copy(at.at).add(handle),
-      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : o.empty?.() ? 'Two Tatters are guarding it. There is a button under the rim, on a thread, for somebody who buys buttons. Nobody has come for it yet.' : 'Somebody is kicking it from the inside, in time.' }),
+      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : o.empty?.() ? 'Two Tatters are guarding it. There is a button under the rim, on a thread, for somebody who buys buttons. Nobody has come for it yet.' : 'Someone’s trapped. Lift the rim several times.' }),
       update(dt) {
         if (free) {
           up = Math.min(1, up + dt / 1.1);
@@ -126,7 +126,11 @@ export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): 
         }
         // Farthing kicks in threes. The little rocking of the rim is
         // independent of the heave, so it can never help to open the cup.
+        const was = beat;
         beat = (beat + dt) % 3.1;
+        if (!free && up === 0 && !o.empty?.() && beat < 0.99 && (beat < was || Math.floor(was / 0.33) !== Math.floor(beat / 0.33))) {
+          g.sound.play('cling', at.at, { gain: 0.33, pitch: 1.35 });
+        }
         const kick = !free && !o.empty?.() && beat < 0.99 ? Math.sin((beat % 0.33) / 0.33 * Math.PI) ** 2 : 0;
         part.node.rotation.x = -ease(up) * 1.75 - (1 - up) * (0.026 + 0.075 * kick);
         handle.set(4.48, 2.58, R).applyQuaternion(part.node.quaternion).z -= R;

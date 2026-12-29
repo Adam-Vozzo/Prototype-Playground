@@ -684,17 +684,18 @@ async function hints() {
     known.run(6);
     out.lens.push(known.seen.length > 0);
 
-    // Caught for a blink: gone at once, and not counted as taught.
+    // Caught: first one sees what has them, and only then is told. Let go before it was read: gone at once, and not counted as taught.
     const s = world();
     only(s, 'struggle');
     s.run(4);
     s.p.seizedBy = beast(1);
-    s.run(0.1);
+    s.run(0.7);
     const soon = s.up();
-    s.run(0.6);
+    s.run(0.4);
+    const then = s.up();
     s.p.seizedBy = null;
     s.run(0.04);
-    out.blink = { soon, gone: !s.up(), again: !s.g.save.flags['hint:struggle'] };
+    out.blink = { soon, then, gone: !s.up(), again: !s.g.save.flags['hint:struggle'] };
 
     // A hint nobody could show goes stale.
     const q = world();
@@ -735,7 +736,7 @@ async function hints() {
   ok('being attacked brings the strike lesson at once', /Strike/.test(res.rush), res.rush);
   ok('mending is told in the fight, as soon as there is thread for it, and only so long', !res.mend.early && /mend/.test(res.mend.then) && !res.mend.spent, res.mend);
   ok('the Lens is not told first, nor for what has been read', !res.lens.some(Boolean), res.lens);
-  ok('caught for a blink: prompt at once, gone at once, not counted', /Caught/.test(res.blink.soon) && res.blink.gone && res.blink.again, res.blink);
+  ok('caught: a second to see what it is, then the prompt; let go, gone at once and not counted', !res.blink.soon && /Caught/.test(res.blink.then) && res.blink.gone && res.blink.again, res.blink);
   ok('a hint whose moment has passed is dropped', !res.stale.length, res.stale);
 
   ok('the line is taught only for what it would take, on screen, by its right name', !res.ring['out of reach'] && !res.ring['off screen'] && /at the cable/.test(res.ring.cable), res.ring);
@@ -774,7 +775,9 @@ async function hints() {
     return g.player.seize(window.J, window.J.node);
   });
   await o.step(3);
-  ok('a real bite brings the struggle prompt', caught && /Caught/.test(await says()), await says());
+  const early = await says();
+  await o.step(60);
+  ok('a real bite brings the struggle prompt, a second later', caught && !/Caught/.test(early) && /Caught/.test(await says()), await says());
   await o.shoot('desk-hint-struggle');
   ok('and nothing else offers itself to the same key', await o.js(() => (window.__loom.draw(), !!window.__loom.player.using && !document.querySelector('.ul-prompt').classList.contains('is-in'))));
   const keysUsed = ['KeyA', 'KeyD', 'KeyE', 'KeyA', 'KeyD', 'Space', 'KeyA', 'KeyD', 'KeyC', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA'];
