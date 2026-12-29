@@ -2,6 +2,7 @@
 import { after, ask, speaker, type Exchange, type Mind } from '../../people/talk';
 import { give } from '../../sim/items';
 import type { Part } from './kind';
+import { wet } from './pim';
 
 const W = speaker('Teasel Wray');
 const fold = 'drifts.fold',
@@ -20,6 +21,15 @@ const opens: Exchange[] = [
       ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Is that Oakum's tea I can smell on you? I couldn't smell a thing up here, before.", 'hark') : W("Is that Oakum's tea I can smell on you? Tell her to keep it in the oven. I'm not leaving this lot in a wind.", 'comb')] : []),
       W("Teasel Wray. I comb Fleeces. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
       ...(m.n.is('tacking') ? [] : pin(m)),
+    ],
+  },
+  {
+    id: 'wash',
+    when: (m) => m.room === town && wet(m.n) && !m.n.is('#row'),
+    say: () => [
+      W("Drain's stopped. I can hear it not going.", 'hark'),
+      W("It came up to Bolster's knees. That's all the leg Bolster's got."),
+      W("That frog could shift it. Latchet. He'd stick to a wet bar of soap. I heard him go up, and I've not heard him come down. He'll be in the Crown, at the top.", 'point'),
     ],
   },
   {
@@ -85,6 +95,7 @@ const asides: Exchange[] = [
   },
 ];
 const asks: Exchange[] = [
+  { id: 'wash-ask', again: true, ask: 'How do we get rid of the water?', when: (m) => m.room === town && wet(m.n), say: () => [W("Get that Latchet boy down the drain. He sticks.", 'point'), W("He's up in the Crown, and he'll not be carried. I carry things. I can hear when they mind.", 'hark')] },
   {
     id: 'sixth',
     ask: 'How many are there?',
