@@ -367,7 +367,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       there = shown(to) && how === 'been';
     const ready = how === 'ready', change = knownOf(game).changes?.[d.id];
     const news = change?.door && !change.visited && change.room === room ? change.line : '';
-    const what = withRoom ? nameOf(room) : there ? nameOf(to) : news ? side(d, room) : ready ? 'Open to you now' : how === 'stopped' ? 'It stopped you' : 'Not tried yet';
+    const what = withRoom ? nameOf(room) : there ? nameOf(to) : news ? side(d, room) : ready ? 'Open to you now' : how === 'stopped' ? 'Closed for now' : 'Not tried yet';
     const clue = !there ? looks(game, d, room, how) : d.kind === 'latch' ? 'Short way open.' : d.kind === 'lift' ? 'Lift.' : '';
     const b = h(
       'button',
@@ -579,7 +579,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         row('latch', BONE, 'Latch, opens from one side'),
         row('seal', BONE, 'Shut fast'),
         row('end', THREAD, 'Loose end: seen, not tried'),
-        row('cross', CHALK, 'It stopped you'),
+        row('cross', CHALK, 'Closed for now'),
         row('bed', '#a9c98f', 'Bed'),
         row('person', BONE, 'Somebody'),
         h('li', {}, h('span', { class: 'ul-map-key-mark' }, bell()), 'Something new to say'),

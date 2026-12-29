@@ -189,7 +189,7 @@ async function map() {
   }
   ok('arrows go from room to room', seen.size >= 3, [...seen]);
   const doors = await lines('.ul-map-door-to');
-  ok('a room lists the ways out you have seen, and only the names of rooms you know', doors.length > 0 && (await js(() => [...document.querySelectorAll('.ul-map-door.is-loose .ul-map-door-to, .ul-map-door.is-stopped .ul-map-door-to')].every((e) => /Not tried yet|It stopped you/.test(e.textContent)))), doors);
+  ok('a room lists the ways out you have seen, and only the names of rooms you know', doors.length > 0 && (await js(() => [...document.querySelectorAll('.ul-map-door.is-loose .ul-map-door-to, .ul-map-door.is-stopped .ul-map-door-to')].every((e) => /Not tried yet|Closed for now/.test(e.textContent)))), doors);
   await key('KeyX');
   ok('X sticks a pin in, with four shapes to choose from', (await js(() => window.K.m.pins.length)) === 1 && (await js(() => document.querySelectorAll('.ul-map-pin').length)) === 4);
   await js(() => document.querySelectorAll('.ul-map-pin')[3].click());
