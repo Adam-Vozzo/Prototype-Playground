@@ -1,4 +1,5 @@
 import { shells, wages } from './piecework';
+import { westLight } from './backlight';
 import { warpBeam } from './broadcloth';
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Coat, Mason, P } from '../../../areas/mason';
@@ -862,12 +863,12 @@ const shapes: Shapes = {
     // The sun comes in over the low boarding on the south and west, across the whole width of the street.
     day(m, r, 5, 0, 15, 6.4, { from: 31 });
     day(m, r, 9.6, 0, -9, 5.2, { from: 37 });
-    worn(m, [[-9.7, -34.5], [-10.36, -28], [-9.2, -19], [-8.8, -13], [-9.8, -6.7]], 0.018, 1.54);
+    worn(m, [[-9.2, -17], [-8.8, -13], [-9.8, -6.7]], 0.012, 1.54);
     for (const [a, b] of [[[15.4, -23], [15.4, 13]], [[-15.4, 3], [-15.4, -34]], [[15.4, 16], [15.4, 34]], [[-6, 5], [-6, -7]], [[6, -33.2], [6, -27.7]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.42);
     drift(m, [-3, -27.6], [8, -27.6], 0.5);
     // Everybody has always gone round by the east, and it shows.
     worn(m, [[0, 35], [2.6, 29.4], [8, 21], [8, -22], [16.6, -26.7]]);
-    worn(m, [[8, -22], [-9.7, -22.6], [-9.7, -35.4]], 0.012);
+    worn(m, [[8, -22], [-5.2, -22.6]], 0.012);
     worn(m, [[-7.7, 28.2], [2.6, 29.4]], 0.024, 1.8);
     // Down here the crabs.
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
@@ -1066,7 +1067,8 @@ const shapes: Shapes = {
 
   reacher(m, r) {
     doorways(m, r);
-    r.mark('spawn.cr-14', 7.75, 4.04, 1.7, -1.91);
+    r.mark('spawn.cr-14', 7.75, 4.04, 1.7, -2.11);
+    westLight(m);
     r.floor({ ...boards, tint: 0xb29485 });
     r.walls(walling, { reveal: boards });
     r.ceiling(darker(walling));
@@ -1106,15 +1108,15 @@ const shapes: Shapes = {
     bobbin(m, -5.2, 0, 1.2, 7.6, { tint: 0xceb99b, wide: 0.3, n: 24, full: 1 });
     turned(m, -5.2, 0.5, 1.2, [[0, 0.96], [6.6, 0.96]], 14, { ...turnedWood, solid: false }, { caps: false });
     const oak = { ...wood, tint: 0x7a5434, cell: 99 },
-      coat: Coat = { tex: 'cloth', tint: 0x557578, solid: 'cloth', cell: 99 },
+      coat: Coat = { tex: 'cloth', tint: 0x1e767c, glow: 0.16, solid: 'cloth', cell: 99 },
       hand = deco({ tint: 0xcdb692, double: true });
     // He turned the chair to the window. The fingertip still lies under the same thread.
-    m.at(-1.1, 0, -2.57, -1.12, () => {
-      // The chair: four metres to the top of its back, and that is what one sees from the door.
+    m.at(-3.045, 0, -3.82, -0.31, () => {
+      // A low chair back, below the shoulder of his coat.
       m.box(0, 1.5, 0, 1.7, 0.18, 1.6, oak, '');
-      for (const x of [-0.75, 0.75]) for (const z of [-0.7, 0.7]) m.box(x, 0, z, 0.16, z < 0 ? 4.1 : 1.5, 0.16, oak, 'b');
-      for (let i = 0; i < 5; i++) m.box(-0.5 + i * 0.25, 1.7, -0.7, 0.1, 2.2, 0.08, oak, 'tb');
-      m.box(0, 3.8, -0.7, 1.7, 0.3, 0.14, oak);
+      for (const x of [-0.75, 0.75]) for (const z of [-0.7, 0.7]) m.box(x, 0, z, 0.16, z < 0 ? 2.79 : 1.5, 0.16, oak, 'b');
+      for (let i = 0; i < 5; i++) m.box(-0.5 + i * 0.25, 1.7, -0.7, 0.1, 0.97, 0.08, oak, 'tb');
+      m.box(0, 2.6, -0.7, 1.7, 0.19, 0.14, oak);
       // The coat spreads on the seat. The shoes just reach the boards.
       for (const s of [-1, 1]) {
         m.bar([s * 0.21, 1.83, -0.23], [s * 0.24, 1.86, 0.97], 0.245, coat, 8, 0.19);
@@ -1152,7 +1154,7 @@ const shapes: Shapes = {
         tube(m, [[u, 2.63, 2.18], [u, 2.54, 2.39], [u, 2.43, 2.32], [u, 2.45, 2.21]], 0.035, hand, { n: 5 });
       }
     });
-    tube(m, [[-5.2, 2.78, -0.7], [-3.53, 2.79, -0.93], [-4.8, 10.57, -3.2]], 0.044, deco({ tint: 0xe85b37, glow: 0.45 }), { n: 5, caps: false });
+    tube(m, [[-5.2, 2.78, -0.7], [-3.53, 2.79, -0.93], [-4.8, 10.57, -3.2]], 0.055, deco({ tint: 0xff4821, glow: 1.16 }), { n: 5, caps: false });
     lampHung(m, r, -2.65, 10.57, -3.2, 5.84, { reach: 7, power: 1.88 });
     lampHung(m, r, 5, 11.4, -4, 2, { reach: 12, power: 0.9 });
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
@@ -1186,7 +1188,7 @@ const shapes: Shapes = {
       const radius = 2.068 - 0.0235 * Math.abs(3.8 - y);
       turned(m, -5.2, y, 1.2, [[0, radius], [0.085, radius]], 24, deco({ tex: 'wound', tint: 0xb94330, glow: 0.26 }), { caps: false });
     }
-    m.lamp(-3.2, 3.35, -1.8, 0xffc681, 4.4, 3.7);
+    m.lamp(-2.6, 3.55, -2.5, 0xffbc71, 4.4, 5.1);
     m.lamp(-1.2, 4.1, 0.3, 0xffdbad, 4.8, 1.6);
     runner(m, [[-4.7, -1.6], [-1.4, -2.48], [0.96, -3.6]], 2.55, 0x614d54, 0);
   },

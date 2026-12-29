@@ -1,7 +1,7 @@
 /** The tapered winding on a working spindle. The cartwheel between two windings
  * is where a Reacher could rest, with room for feet either side of the axle. */
 import type { Mason, P } from '../../../areas/mason';
-import { deco, shade, tube, turned } from '../../kits/common';
+import { deco, shade, tau, tube, turned } from '../../kits/common';
 import { turnedWood } from '../../kits/creel';
 import { SPINDLES, WEB } from './sites';
 
@@ -40,6 +40,19 @@ export function cops(m: Mason) {
       turned(m, x, stop - 0.19, z, [[0, 1.365], [0.105, 1.37]], 18, deco({ tex: 'iron', tint: 0xffce88, glow: 0.45 }), { caps: false });
       // A jump off the thread needs clear air above the collar.
       if (stop + 4.6 < h * 0.61) {
+        // The winding sits on a flared brass chuck. Turn the bare section
+        // beside the landing into a dark steel spindle with a narrow neck.
+        const shoulder = 0.9 * radius;
+        const gunmetal = deco({ tex: 'iron', tint: 0x372a36, glow: 0.08 });
+        const gold = deco({ tex: 'brass', tint: 0xffb44e, glow: 0.69 });
+        turned(m, x, stop + 0.01, z, [[0, 0.27], [0.14, 0.27], [0.31, 0.224], [2.51, 0.189],
+          [2.66, 0.29], [2.78, 0.33], [3.26, shoulder * 0.91], [3.39, shoulder]], 18, gunmetal);
+        for (const y of [2.53, 2.69]) turned(m, x, stop + y, z, [[0, 0.34], [0.08, 0.34]], 16, gold, { caps: false });
+        for (let k = 0; k < 12; k++) {
+          const a = tau * k / 12;
+          const at = (r: number, y: number): P => [x + r * Math.cos(a), stop + y, z + r * Math.sin(a)];
+          m.bar(at(0.29, 2.71), at(shoulder, 3.37), 0.045, gold, 6);
+        }
         ring(stop + 3.35, radius * 0.9);
         wind(stop + 3.54, h * 0.61, radius * 0.85, shade(tint, 1.12));
       }
