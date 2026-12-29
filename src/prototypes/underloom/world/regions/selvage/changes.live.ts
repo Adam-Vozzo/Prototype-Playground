@@ -11,10 +11,12 @@ import { air } from '../../../look/air';
 import { gleams, waterSheet, type WaterLook } from '../../../look/water';
 import { steam } from '../../../look/weather';
 import { directorOf, now, person, type Standing } from '../../../story';
+import { wet as stuck } from '../../../story/voices/pim';
 import { keepTide, type Tide } from '../../../story/tide';
 import { cell } from '../../../areas/selvage/paint';
 import { Glows } from '../../../look/glow';
 import type { Room } from '../../types';
+import type { Person } from '../../../people/people';
 import { tube } from '../../kits/common';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
 import { PANES, told } from './hands';
@@ -22,6 +24,7 @@ import { homecoming } from './homecoming.live';
 import palettes from './palette';
 import { ropeway } from './quay.live';
 
+const NAMES = { threes: 'The Ha’penny Three', quillon: 'Quillon Tace', hob: 'Sexton Hob', oakum: 'Mother Oakum' };
 /** How far she hangs out of true at the end, and which way. */
 const LEAN = (4 * Math.PI) / 180;
 
@@ -283,7 +286,8 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
   let fire = warm();
   lamps.stove(fire);
   lamps.shelf(1);
-  let level = 1,
+  let calls = !!game.save.flags['told.drain'],
+    level = 1,
     pull = 0,
     swims = true;
   const drain = r.p(DRAIN[0], 0.1, DRAIN[2]),
@@ -330,6 +334,17 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
     });
     if (!tide.held && fire !== warm()) lamps.stove((fire = warm()));
     if (level <= 0 || tide.held || directorOf(game).on) return;
+    // The first time one wades through here, whoever stands nearest calls out what is wrong, and who could put it right.
+    if (!calls && !game.ui.busy && game.player.pos.distanceTo(drain) < 17) {
+      calls = true;
+      const by = (['threes', 'quillon', 'hob', 'oakum'] as const).flatMap((who) => (folk[who]?.entity ? [{ who, e: folk[who].entity as Person }] : [])).sort((a, b) => a.e.pos.distanceTo(game.player.pos) - b.e.pos.distanceTo(game.player.pos))[0];
+      if (by && stuck(now(game))) {
+        game.save.flags['told.drain'] = 1;
+        game.ui.toast(`${NAMES[by.who]}: It’s the drain that’s stopped. Pim Latchet could clear it, but he’s stuck up in the Crown.`);
+        game.sound.play('talk-' + by.who, by.e.pos, { gain: 0.8 });
+        by.e.play('point', 2.4);
+      }
+    }
     // Whoever talked him down before there was a scene of it, or while the square was still dry: he stands in it, and out comes a hat. It starts
     // once you are there to see: in the square, not already under the gate.
     if (!pull && folk.pim.entity && game.player.pos.distanceTo(drain) < 15) {

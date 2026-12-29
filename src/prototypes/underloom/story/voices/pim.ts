@@ -131,19 +131,19 @@ const asks: Exchange[] = [
 export const pim: Part = {
   voice: {
     line: L,
-    prompts: ['What?', "Go on, I'm not doing anything. I'm hanging on.", 'You can ask me anything about heights.'],
+    prompts: ['What?', "Go on, I'm not doing anything. I'm hanging on.", "Go on. I'm only sitting down here. It's flat. I keep checking.", 'You can ask me anything about heights.'],
     leave: [
       ['Mind how you go, Pim.', "I always do. It's the ground wants to mind."],
       ['See you, Pim.', 'See you up there! Or, you know. About.'],
     ],
-    idle: [["I'm only resting this arm. The other one's resting too."], ['See that drop? I spat down it. I counted to nine and then I got bored. I got worried.'], ["You can have a go of my goggles. There's only the one glass. It's enough."]],
+    idle: [['No, sit where you like. I like sitting down here. You can put a thing down and it stays there.'], ["I'm only resting this arm. The other one's resting too."], ['See that drop? I spat down it. I counted to nine and then I got bored. I got worried.'], ["You can have a go of my goggles. There's only the one glass. It's enough."]],
     opens,
     asks,
     services: [],
   },
   barks: {
     pass: ['All right?', "Watch the plank! Sorry. Watch the plank!", 'Did you see where I was just then?'],
-    struck: ["Oi! I'm on one hand here!", "Don't! It's a long way! It's quite a long way!"],
+    struck: ["Oi! I'm on one hand here!", "Don't! It's a long way! It's quite a long way!", "Oi! I've only just got down!"],
     trodden: ['You can use my head, everybody does.', 'Up you go!'],
   },
   card: (n) => ({

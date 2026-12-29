@@ -3,10 +3,10 @@
  * be seen, able to walk, the flags right. That the Treadler's own ending leads into the first and Pim's own words into the second. And the town in between:
  * who says what there, and whether Oakum can be got at on her shelf.
  *
- *   node tools/underloom/shot.mjs --room treadles.foot --script tools/underloom/checks/flood.js [--query "part=skip,fight,pim,town,shelf"]
+ *   node tools/underloom/shot.mjs --room treadles.foot --script tools/underloom/checks/flood.js [--query "part=skip,fight,pim,dry,town,shelf"]
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
-  parts = (q.get('part') ?? 'skip,fight,pim,town,shelf').split(/[, +]/),
+  parts = (q.get('part') ?? 'skip,fight,pim,dry,town,shelf').split(/[, +]/),
   { directorOf } = await import('/src/prototypes/underloom/story/scenes.ts'),
   { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'),
   { tideOf } = await import('/src/prototypes/underloom/story/tide.ts'),
@@ -129,6 +129,19 @@ await part('pim', async () => {
     else { await run(1.5); want(!d.on && !E['#drained'], 'pim: and nothing is played, there is nothing to drain'); }
   }
 });
+await part('dry', async () => {
+  await fresh(true);
+  F['pim.down'] = F['oakum.lit'] = F['scene.pim.drain'] = 1;
+  flag('#drained', true);
+  await anew('selvage.town');
+  await until(() => g.things.all.some((e) => e.name === 'pim' && !e.gone && e.interact), 12);
+  const pim = g.things.all.find((e) => e.name === 'pim' && !e.gone && e.interact);
+  if (!want(!!pim, 'dry: Pim is in town')) return;
+  const heard = [];
+  for (let i = 0; i < 4; i++) { F['met.pim'] = 2 + i; pim.interact.use(g); heard.push(...(await talking(['Does your mum', 'What is the plank'], 30))); await run(0.5); }
+  list.push('     --- Pim, on the ground', ...heard.map((x) => '     ' + x));
+  want(!heard.some((x) => /hanging on\.|this arm/.test(x)), 'dry: he is not hanging on to anything');
+});
 await part('town', async () => {
   await fresh(true);
   for (const k of Object.keys(F)) if (k.startsWith('said.')) delete F[k];
@@ -136,6 +149,16 @@ await part('town', async () => {
   for (const w of ['oakum', 'threes', 'wray', 'madder', 'quillon', 'hob']) for (const x of ['first', 'arrival', 'hello']) F[`said.${w}.${x}`] = 1;
   for (const w of ['oakum', 'threes', 'wray', 'madder']) F['met.' + w] = 2;
   await go('selvage.town');
+  // Walking through, before one has talked to anybody.
+  delete F['told.drain'];
+  await anew('selvage.town');
+  const said = [], toast = g.ui.toast;
+  g.ui.toast = (t, ...x) => (said.push(String(t)), toast.call(g.ui, t, ...x));
+  g.player.place(g.world.here.p(2, 0.2, 20), 3.1);
+  await until(() => said.some((x) => /Pim/.test(x)), 12);
+  g.ui.toast = toast;
+  list.push(...said.map((x) => '     called: ' + x));
+  want(said.some((x) => /drain/.test(x) && /Pim Latchet/.test(x)), 'town: somebody calls out about the drain and Pim');
   for (const name of ['oakum', 'threes', 'wray', 'madder', 'quillon', 'hob']) {
     const e = g.things.all.find((x) => x.name === name && !x.gone && x.interact);
     if (!e) { list.push(`     ${name} is not in town`); continue; }
