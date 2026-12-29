@@ -34,6 +34,7 @@ export interface Hero {
   dispose(): void;
 }
 const SAFFRON = new T.Color(0xffca5c);
+const LINEN = new T.Color(0xffefd1);
 const DOWN = new T.Vector3(0, -1, 0);
 const a = new T.Vector3(),
   b = new T.Vector3(),
@@ -100,6 +101,7 @@ export async function makeHero(): Promise<Hero> {
     lastVel = new T.Vector3(),
     lastHips = new T.Vector3();
   const stops: (() => void)[] = [];
+  const heel = new T.Vector3(), away = new T.Vector3(), rush = new T.Vector3();
   // A few recent positions of the fringe, including the run-up so the first frame has a tail.
   const fringe = tails[0].bones[tails[0].bones.length - 1],
     path = Array.from({ length: 9 }, () => new T.Vector3());
@@ -200,9 +202,16 @@ export async function makeHero(): Promise<Hero> {
     game = g;
     shadow = blobShadow(g.scene);
     stops.push(
-      g.bus.on('jump', ({ kind }) => {
-        if (kind === 'wall') s.kick = 0;
-        else if (kind === 'air') s.flip = 0;
+      g.bus.on('dash', ({ dir }) => {
+        rush.copy(dir);
+        spring = 1;
+      }),
+      g.bus.on('jump', ({ kind, at }) => {
+        if (kind === 'wall') {
+          s.kick = 0;
+          away.copy(g.player.vel).setY(0).normalize();
+          heel.copy(at).addScaledVector(away, -0.19);
+        } else if (kind === 'air') s.flip = 0;
         s.lead = 1 - s.lead;
       }),
     );
@@ -230,6 +239,7 @@ export async function makeHero(): Promise<Hero> {
     lastPos.copy(a);
     if (far) {
       sample = 0;
+      s.kick = 9;
       spring = 0;
       slip.snap();
       veer.snap();
@@ -289,10 +299,47 @@ export async function makeHero(): Promise<Hero> {
     /* what hangs off it */
     node.updateMatrixWorld(true);
     loose(dt, p, g);
+    accents(p, g);
     const flat = p.move === 'dead' ? smooth(p.moveTime, 0.2, 0.6) : 0;
     shadow?.update(p.pos, (0.27 + flat * 0.1) * size, g.solids, yaw, 1 + flat * 0.8);
   }
   let lastYaw = 0;
+  // A kick leaves its mark at the wall. A dash pulls two ends of thread taut
+  // behind the moving coat. Both use the same ink as the scarf's fringe.
+  function accents(p: Player, g: Game) {
+    if (s.kick < 0.2) {
+      const t = s.kick / 0.2, { strokes } = chemistry(g);
+      for (let i = -1; i <= 1; i++) {
+        const d = 0.45 + i * 0.28;
+        a.copy(heel).addScaledVector(away, t * d).y += 0.18 - t * (0.54 - i * 0.4);
+        b.copy(a).addScaledVector(away, d * (1 - t)).y -= (0.52 - i * 0.39) * (1 - t);
+        strokes.line(a, b, i ? 0.085 : 0.13, 'streak', 0, i ? LINEN : SAFFRON, 1 - t * t, 0.35);
+      }
+    }
+    if (p.move === 'dash') {
+      const { strokes } = chemistry(g), span = Math.min(2, 0.65 + 14 * p.moveTime);
+      a.copy(air.high);
+      b.copy(a).addScaledVector(rush, -span);
+      strokes.line(a, b, 0.13, 'streak', 0, SAFFRON, 0.95, 0.35);
+      a.copy(air.low).addScaledVector(rush, -0.25);
+      b.copy(a).addScaledVector(rush, -span * 0.73);
+      strokes.line(a, b, 0.07, 'streak', 0, LINEN, 0.9, 0.25);
+    }
+    if (p.move === 'glide' && p.moveTime < 0.29) {
+      // The air spills off both sides of the bell as it takes the weight.
+      const t = p.moveTime / 0.29, { strokes } = chemistry(g);
+      left.set(1, 0, 0).applyQuaternion(g.camera.quaternion);
+      for (let side = -1; side <= 1; side += 2) {
+        for (let k = 0; k <= 9; k++) {
+          const angle = k * (0.41 + side * 0.035) + t;
+          b.copy(air.hat).addScaledVector(left, side * (0.29 + 0.36 * Math.sin(angle) + 0.045 * k + t * 0.4));
+          b.y += 0.21 * (1 - Math.cos(angle)) + t * 0.46 - 0.1 + k * side * 0.009;
+          if (k) strokes.line(a, b, 0.094 - k * 0.008, 'thread', 0, LINEN, 0.9 * (1 - t), 0.28);
+          a.copy(b);
+        }
+      }
+    }
+  }
   function loose(dt: number, p: Player, g: Game) {
     air.dt = dt;
     air.girth = 0.172 * size;
