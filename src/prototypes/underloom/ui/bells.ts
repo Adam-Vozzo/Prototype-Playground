@@ -92,6 +92,10 @@ export function makeBells(game: Loom) {
         }
         focusOf(e, head);
         head.y = Math.max(head.y + (e.face ?? 0.3), e.pos.y + e.height);
+        // The Three stand deep under canvas. Tie theirs to the front of the awning.
+        if (e.kind === 'threes' && hereOf(game) === 'selvage.town' && (!game.save.events['#treadler'] || game.save.events['#drained'])) {
+          head.x -= 2.4;
+        }
         const size = T.MathUtils.clamp(head.distanceTo(game.camera.position) * 0.04, 0.22, 0.82);
         b.node.visible = true;
         b.node.position.copy(head).y += 1.97 * size;
