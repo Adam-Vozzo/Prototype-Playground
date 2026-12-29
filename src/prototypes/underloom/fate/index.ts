@@ -168,6 +168,8 @@ export function startFate(game: Game): (dt: number) => void {
     if (doors.length) {
       // Not while the room holds its doors: whatever does that is what there is to do.
       if (g.world!.doors.get(doors[0])?.barred(site!.id) === 'held') return null;
+      // At the end of the Field stop on the sill. The sleeping Kite fills the middle of the next room.
+      if (doors.length === 1 && goal.id === 'kite') return { door: doors[0], stop: true };
       const next = doors.length === 1 && g.world!.sites.get(goal.room),
         there = next && next.ready && next.todos && which(next);
       if (there) return { door: doors[0], then: { thing: body(there), id: there.id } };

@@ -1,10 +1,16 @@
 # The road: how far a hero walking by itself gets
 
+## The last stitch, 29 December
+
+After the Core the thread goes to the Old Kite and its feather before Mr Snell. The route still crosses 103 doors from Quillon to the Hook, visits 89 different rooms and makes 15 return visits. Allow 26 min 39 s for the walking alone if you count the plan's seconds for each room left. The fight and the lesson come on top.
+
+The brass key goes past overhead in the Slate Field. In the Roost follow the string across the straw until the Kite wakes. The Sword-Arm opens when you take the feather. Jump again in the air to reach the hundred lint under the red bow. The bow then flies out towards the Sword-Arm. `checks/crown.js` with `part=bias` tries both jumps. `node tools/underloom/plan/fate.mjs` also checks the way on from old saves on the far side of the seal.
+
 ## From the Last Card to Woad, 29 December
 
 After Unpick the thread takes four doors to the pumps, down from nineteen. They are `ca-17`, `ca-waste`, `dy-1` and `dy-5`. Counting each return to a room on the thread's whole road, including the starting room on its first visit, gives 15 returns, down from 28. These counts come from the stages in `tools/underloom/plan/fate-stages.mjs`.
 
-Walk straight through the seam and let go at the lip. The tin carries the hero 228 m down to Vent Foot in about 24 seconds. Steer left onto the green strip at the first landing for the old flap to the High Racks. The bucket there still goes up. At the bottom the lit door leads to Mixing and the lift goes back to the Vent. Run `checks/cards.js` with `only=slide` for the hands-off ride.
+Walk straight through the seam and let go at the lip. The tin carries the hero 228 m down to Vent Foot in about 24 seconds. For lint, steer through the brass buttons. Steer left onto the green strip at the first landing for the old flap to the High Racks. The bucket there still goes up. At the bottom the lit door leads to Mixing and the lift goes back to the Vent. Run `checks/cards.js` with `only=slide` for the hands-off ride.
 
 ## What this is
 

@@ -43,6 +43,8 @@ const STEEP: Record<string, Record<string, number>> = {
 };
 
 export function passable(atlas: Atlas, s: Pick<Standing, 'has' | 'open'>, door: DoorPlan, from: string) {
+  // Earlier saves could open the arm with the Core alone. An open seal stays open.
+  if (door.id === 'kr-10' && s.open(door.id)) return true;
   const need = atlas.need(door, from);
   if (!need?.some((all) => all.every(s.has))) return false;
   return door.kind !== 'latch' || door.from === from || s.open(door.id);
@@ -94,6 +96,7 @@ export function courses(atlas: Atlas, s: Standing, kept?: string, list?: Goal[])
   let place = 0;
   for (const goal of list ?? goals) {
     if (met(goal.done, s.has) || !met(goal.needs, s.has) || !secs.has(goal.room)) continue;
+    if ((goal.id === 'kite' || goal.id === 'bias') && (s.has('#finisher') || s.open('kr-10') || s.room === 'crown.swordarm' || s.room.startsWith('reed.'))) continue;
     // Whoever has done it must be able to come away again. Not so the last road of all.
     const after = new Set(readNeed(goal.done).flat());
     if (!goal.room.startsWith('reed.') && !leads(atlas, { ...s, room: goal.room, has: (t) => after.has(t) || s.has(t) }, HOME)) continue;

@@ -100,7 +100,7 @@ export const stitches: Record<string, StitchPlan> = {
   bias: {
     name: 'On the Bias',
     gives: 'Turn once in the air, and all your speed goes the way you point.',
-    leads: 'There is a mast on this roof that nothing else will reach.',
+    leads: 'Jump again in the air to reach the red bow. It holds a hundred lint.',
     opens: 'Whatever is too far, too high, and has a long drop in front of it.',
     fight: 'Fall on one thing and arrive at another.',
     from: 'crown.roost',
