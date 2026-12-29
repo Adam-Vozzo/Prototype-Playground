@@ -67,6 +67,7 @@ Forty door starts and 39 places along the way, each with the lake up and again a
 - **Rest**: the stage under the lamp; the bench at the lake's mouth, by whoever trades there.
 - **Leave**: through somebody's warm room, down their stair. Over the shoulder, the window frames the lake.
 - **The short way**, for those who look: from the gap in the rail down the slates, across to the piece of walk under the washing, and a dash in at the window. Seven seconds. Needs the dash and nothing else, and so does the way home.
+- **At the break in the rail (66).** Look down from the little lamp. Worn slates lead up to the scrap of awning at the corner. Drop to the surviving boards and dash back through the window. The seventy lint lies on the turned-in end of the striped sill cloth. From the Windlass the stair comes up to the other end of it.
 - *When she has lifted her tail*: the lake is eleven metres lower and the street stands in the air, with its lamps lit. One can walk down it.
 - *Since*: a net crane with a lantern stands at the lake's end, black against the mouth from everywhere; chimneys with a fire in them come out of the water by the tall house, and somebody's boat lies there.
 - *Low water*: the top of the street is wet and in the air, and in the middle of the road is a hopscotch, eight squares, each as big as two of you. One sees it from the walk above first.
@@ -80,9 +81,9 @@ One phrase, and each has its own depth of light: day in the top of a bottle; soo
 - **Enter**: at the lake's edge under a great drum, red to the middle with rope. **Question**: what is it holding?
 - **Steps**: from landing to landing as the water goes down; four pale lines round the wall and four collars on the rope say how far.
 - **Turn**: from the edge of the top landing with the water out (-7, 26, 8.8, facing 170, looking down): lit houses, very small. **Leave**: past the plug.
-- *Weak still*: from the two doors at the bottom one sees houses, and has to look up for the rope.
+- **From the two flood doors.** The brass at the foot of the red rope catches the light. A circle of cut flags and a slotted drain interrupt the setts all round it. Looking up from the lake one sees what the rope hangs from.
 
-**Lamp Room** (`shore.ts`). **Is**: sixty-four hooks, sixty-four pale places in the soot where a lamp hung, and one that burns. The rest of the phrase: dry, warm, small. The bed looks at the wall. From the way in, up on the gallery, one has it over the rail: the lamp, and two rounds of its light on the bricks. The gallery is an L for that, and the bed stands beside it.
+**Lamp Room** (`shore.ts`). **Is**: sixty-four hooks, sixty-four pale places in the soot where a lamp hung, and one that burns. The rest of the phrase: dry, warm, small. The bed looks at the wall. From the way in, up on the gallery, one has it over the rail: the lamp, and two rounds of its light on the bricks. The gallery is an L for that, and the bed stands beside it. The empty places are dull. The lamp nearest the floor has a fluted copper reflector and a drip tray. Light from the lake falls across the cold hooks from the round window over the stove. Follow the frayed runner from the latch to a pair of wet boots.
 
 **Diving Bell** (`shore.ts`, `things.ts`). **Is**: your hat, eight metres tall, gold in ink. Eight lit windows, and a ring of light under it that one swims up to; a brass ring on the floor where it comes down. *Weak still*: under water the far walls are plain, and the lower door is lit by nothing but the lamp beside it.
 
@@ -110,7 +111,7 @@ One phrase, and one thread. It comes off the slipper in the First Sump, goes out
 - **Look back from the Beam.** Fourteen bull's-eyes, each in eight pieces of bottle glass. A bolted seat takes the place of the one under the red tub. Once the tub floats free one can walk the inclined roof and look down to see where it sat. The upper lake is still a single sheet right across the shaft.
 
 **The Chapel.** Its tower has two openings at the top now, so that one comes in over the lamps. Each weight has on it whose it is.
-- **Enter** looking through the tower towards the tall lights over the left bank of pews. At low water the glass is at arm's length, keeping the water in. **Turn** between the pews where the wool goes through the light of the rose. Look up at the two weights and see who is still holding the door shut.
+- **Enter** looking through the tower at an amber paddle wheel in breaking water, set in lead over the left bank of pews. At low water the glass is at arm's length, keeping the water in. **Turn** between the pews where the wool goes through the light of the rose. Look up at the two weights and see who is still holding the door shut.
 
 **The Last Pedal** (`foot` in `street.ts`). **Is**: after all that dark, light; and in it, somebody very large in a rocking chair.
 - **Enter**: a board out over the middle, as at a swimming bath, and a pool of daylight below. **Question**: who sits there?
@@ -139,12 +140,16 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 
 **Tangle Kelp** (`pools.ts`). **Is**: under a wood, whose roots have grown together into a gate. Strong tea, black roots, the day behind them, and one red-gold light in the gate's shoulder, where a root has wound itself round a room.
 - **Enter**: under a small arch, at the great one. **Leave**: up past the sawn stumps to a ledge.
-- *Weak still*: close to a trunk, looking up at the east side, it is brown on brown.
+- **Turn** from the stump at the top. Clusters of leaves hang from the knees of the big roots. The lamp is still burning in the hollow one. Beneath the canopy the water goes green.
 
 **Eel Race** (`deep.ts`). **Is**: a barrage with its gates wound up. Four numbered piers, by turns to the left and right, each with an orange gate and a pale wheel on one side and on the other what has come down since: boards, a door, a wheel. A fifth gate lies where it fell. No tram: that is the Pike's.
 - **Turn** at the split. Flat weed on each shoe points downstream. Bubbles come off the grating, pass under the gates, quicken and bunch together as the drain takes them. Follow them to the Sump or go against them, from pier to pier, to the Pike.
 
+- At the grating an empty loop pulls straight in the open water. Its lead is up by the rods in Pike Pool.
+
 **The Pike Pool's ends.** Over the bed, in chalk and life-size, him; three rods over the edge, one of them no longer much of a rod. At the other end the Kelp's roots come in round the door and down over the steps.
+
+- **Up by the rods (68).** From the lamp look down through the line of bubbles. The blue wave under the waterline runs round the whole bath. Three strips of daylight cross it from the west. A chalk eel and a pin meet Pike's mouth. Both ways of dealing with him keep the patch. The Sinker lies coiled in the line beside the bed. It takes Plumb to get in, and no fight to carry it out.
 
 ## Closing
 
