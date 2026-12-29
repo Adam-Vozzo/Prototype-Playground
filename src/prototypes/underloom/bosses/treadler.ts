@@ -311,6 +311,32 @@ async function make(f: Fight): Promise<Body> {
     lap = of(new T.Vector3(), -1.9, LAP + 1.7, 0.7),
     puffs: Zone = { kind: 'air', box: new T.Box3().setFromCenterAndSize(breath.clone().setY(seat.at.y + 4.5), new T.Vector3(3, 9.4, 3)), on: false };
   game.solids.zones.push(puffs);
+  /**
+   * Behind her lap there is a gap down on to the board she sits on, under the whole of her: whoever fell in there never came out again.
+   * A second string of bubbles brings them back up through it, and over on to her lap. At any time, climbed before or not.
+   */
+  const gap_ = of(new T.Vector3(), -0.75, 3.6, -2.85),
+    sill = of(new T.Vector3(), 1.5, LAP + 0.6, -3.5),
+    under = (p: V3) => p.y - seat.at.y > 3 && p.y - seat.at.y < LAP - 0.4 && Math.hypot(p.x - gap_.x, p.z - gap_.z) < 2.2;
+  let under_ = 0;
+  const lifted = (dt: number) => {
+    const p = f.hero;
+    if (f.on && !p.seizedBy && under(p.pos)) under_ = 1.6;
+    under_ -= dt;
+    if (under_ <= 0 || !f.on) return;
+    if (p.pos.y - seat.at.y < LAP + 1.2) {
+      // Under the gap first, then up: straight up from beside it is the underside of her.
+      const beside = Math.hypot(p.pos.x - gap_.x, p.pos.z - gap_.z) > 0.6 && p.pos.y - seat.at.y < LAP - 0.6;
+      if (p.grounded && under(p.pos)) p.launch(v.set(0, beside ? 1.5 : 4.5, 0).clone());
+      p.vel.y += ((beside ? (p.pos.y - seat.at.y > 4.8 ? -2 : 0.6) : 6.8) - p.vel.y) * damp(9, dt);
+      p.vel.x += ((gap_.x - p.pos.x) * 5 - p.vel.x) * damp(14, dt);
+      p.vel.z += ((gap_.z - p.pos.z) * 5 - p.vel.z) * damp(14, dt);
+    } else if (!p.grounded) {
+      p.vel.x += ((sill.x - p.pos.x) * 2.4 - p.vel.x) * damp(9, dt);
+      p.vel.z += ((sill.z - p.pos.z) * 2.4 - p.vel.z) * damp(9, dt);
+    }
+    for (let i = 0; i < 3; i++) chemistry(game).strokes.card(w.copy(p.pos).add(v.set(Math.sin(time * 5 + i * 2.1) * 0.5, -0.5 + ((time * 1.7 + i / 3) % 1), Math.cos(time * 5 + i * 2.1) * 0.5)), 0.2 + i * 0.1, 'bubble', 0, silver, 0.9, 0.35);
+  };
   /** Down there again, with the lap already won once? */
   const thrown = (p: V3) => f.phase > 0 && p.y - seat.at.y < LAP - 1.6 && nearest(p, 0, tail.length) < 38;
   const lifts = (dt: number) => {
@@ -459,6 +485,7 @@ async function make(f: Fight): Promise<Body> {
       const p = f.hero.pos,
         h = p.y - seat.at.y;
       if (f.phase > 0 && Math.hypot(p.x - breath.x, p.z - breath.z) < 2.4 && h < LAP + 4 && !f.hero.grounded && h > LAP + 1) return o.copy(lap).setY(p.y);
+      if (under(p)) return o.copy(sill).setY(p.y);
       if (thrown(p)) return o.copy(breath).setY(p.y);
       if (h < 1.3) {
         // Walk round the board, then take the lowest part of the back within reach.
@@ -572,6 +599,7 @@ async function make(f: Fight): Promise<Body> {
       noticed = Math.max(0, noticed - dt);
       letOut();
       lifts(dt);
+      lifted(dt);
       // A coil that stands before the hero gives way: whoever had fallen in among them saw nothing but scales. Only then, or it opens under their feet.
       const eye = game.camera.position,
         gap = v.copy(p0).setY(p0.y + f.hero.height * 0.6).sub(eye).length(),

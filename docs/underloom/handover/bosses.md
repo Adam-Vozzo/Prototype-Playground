@@ -34,14 +34,14 @@ What was done: `choose()` asks nothing a third time while something in reach has
 
 ## The Treadler and the Carder, 29 December
 **Rule for all of them:** a weakness one can find by looking: hinted at in the room before, said plainly by the Lens (`cards.ts`), and a triumph when used. It never replaces playing well.
-**The Treadler.** The owner: "i cannot figure out how to damage her at all". Now her body says where: of the bright seam up her back only the next stretch is pink, beads of light run ahead of the climber to it, and struck, the whole seam answers upwards. The lamp at her ear is dark for two thirds of the fight, then lights with a stroke of a bell. Knocking at it with the Crook works (7 % a knock), so does listening there (10 s, was 15); ringing the Small Toll beside it is the triumph: 34 %, and she holds still. Elsewhere on her the bell only makes the lamp tremble. Whoever falls off is lifted back to her lap by a string of bubbles instead of climbing for 40 s. Head and shoulders are solid to the lens, and only the one coil that stands between lens and hero gives way. Each line is said once. The slate in the chapel shows it: somebody small ringing a bell at a big ear.
+**The Treadler.** The owner: "i cannot figure out how to damage her at all". Now her body says where: of the bright seam up her back only the next stretch is pink, beads of light run ahead of the climber to it, and struck, the whole seam answers upwards. The lamp at her ear is dark for two thirds of the fight, then lights with a stroke of a bell. Knocking at it with the Crook works (7 % a knock), so does listening there (10 s, was 15); ringing the Small Toll beside it is the triumph: 34 %, and she holds still. Elsewhere on her the bell only makes the lamp tremble. Whoever falls off is lifted back to her lap by a string of bubbles instead of climbing for 40 s. Behind her lap there was a gap down on to the board she sits on, right under her: in two of six middling fights the hero fell in and stood there for forty seconds, and a person might never have got out. A second string of bubbles brings them back up by itself in three seconds (`boss/gap.js`). Head and shoulders are solid to the lens, and only the one coil that stands between lens and hero gives way. Each line is said once. The slate in the chapel shows it: somebody small ringing a bell at a big ear.
 **The Carder.** One blow of the Loom Weight on a running wheel jams it for 9 s, bends it for good, drops its arm and opens the machine for 3.6 s; the Weight fits itself for that blow. Pins do the same, smaller. Less health, longer openings, no `draw` in the last part. In the Picker Hall a small one stands still, with a Weight in its wheel.
 Measured with `checks/arenas.js` in the real rooms:
 | Player (stitches) | Treadler before | after | Carder before | after |
 | --- | --- | --- | --- | --- |
-| Careful, 5 | 140 s | 52 s | 48 s | 35 s |
-| Careful, 3 | 129 s | 72 s | 52 s | 34 s |
-| Middling, 5 | lost three of three | 79 s | 144 s | 91 s |
+| Careful, 5 | 140 s | 52 to 85 s | 48 s | 35 s |
+| Careful, 3 | 129 s | 66 to 72 s | 52 s | 34 s |
+| Middling, 5 | lost three of three | 76 to 91 s in three runs, two of them after one death | 144 s | 91 s |
 **Not certain:** in the last part strands of her floating hair still pass the lens now and then (`boss/lens.js`); they are dithered and the hero was never hidden. Thrown off her 80 times (`boss/falls.js`), the hero had something of hers before them 373 times and it gave way in all but two, for a tenth of a second. Nobody who doesn't know the answer has tried either fight.
 
 ## Where it stands
