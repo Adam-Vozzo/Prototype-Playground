@@ -1,5 +1,5 @@
 /**
- * The Mixing Floor: a hall of nothing but steam and pale stone, and through it, no wider than a hand, one line of red, one of yellow and one of blue. They
+ * The Mixing Floor: three lengths of wet linen over a vat. The colours
  * come out of three painted doors, over your head, down three pipes and along the floor to one drain, and what goes down that is plum. The great vat has the
  * west end; its rim is the way down from the galleries.
  *
@@ -8,11 +8,12 @@
 import type { Shape } from '../../types';
 import { bay, blind, colonnade, iron, pale, pilaster, seats, stone } from './bones';
 import { b, d, deck as floorOf, drained, eye, flight, floor, guard as guardOf, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Q, type Side } from './cellar';
-import { gutters, mixingDress, PLUM, RIBBON } from './dress';
+import { gutters, mixingDress, mouths, PLUM, RIBBON, vatLevel as LEVEL } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
+import { rollers } from './rollers';
+import { smooth } from './skin';
 
 const RIM = 7,
-  LEVEL = 6.2,
   /** How high the nose of the gallery is. Three metres under the shutter: from higher up its own stones hide the vat. */
   NOSE = 21;
 /** Three colours that lie side by side in it and won't be one. */
@@ -21,7 +22,8 @@ const over = (z: number) => RIBBON[z < -7 ? 'blue' : z < 9 ? 'yellow' : 'red'],
   /** The same in the air above, where they do run into each other. */
   above = (z: number) => blend(blend(RIBBON.blue, RIBBON.yellow, (z + 8.6) / 3.2), RIBBON.red, (z - 7.4) / 3.2);
 
-const FLOOR = 0xaeb2ae;
+const FLOOR = 0xbba28f;
+const course: P[] = [[15.3, 0, 23.4], [10, 0, 17], [5, 0, 8], [3.7, 0, 1], [0, 0, -4]];
 /** Wet woad, carried from its own door to the foot of the stair, and so many times that the floor knows the way. */
 const CARRIED: P[] = [[22.3, 0, -23.2], [19.4, 0, -17], [15.6, 0, -12.9], [11.4, 0, -11], [5.6, 0, -4], [1.4, 0, 4.4], [1, 0, 6.2]];
 /** What the floor remembers: that, and how far each of the three got when the vat was let go, darkest where it stood last, and round the drain what they came to. */
@@ -38,9 +40,18 @@ function stained(m: Mason, low: boolean) {
           t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
         return Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t);
       })),
-    at = (x: number, z: number): [tint: number, k: number] => {
+    at = (x: number, z: number): [tint: number, k: number, scoured: number] => {
       let tint = FLOOR,
-        most = 0;
+        most = 0, scoured = 0;
+      // From Murrey's door the flow swept sideways behind the pier. The
+      // cleanest cobbles lead round its foot to the open sluice.
+      if (low) {
+        const bend = off(x, z, course);
+        scoured = 1 - smooth(0.2, 1.7, bend + rough(x, z) * 0.36);
+        const k = 1 - smooth(0.45, 2.4 + 0.9 * rough(x, z), bend);
+        tint = blend(tint, 0xffceb3, k);
+        most = k;
+      }
       for (const { dye, pts } of lines) {
         const q = 1 - off(x, z, pts) / (4.6 + rough(x, z) * 1.5);
         if (q <= 0) continue;
@@ -56,14 +67,14 @@ function stained(m: Mason, low: boolean) {
       }
       const q = low ? 1 - Math.hypot(x - 14, z - 2) / (6 + rough(z, x)) : 0;
       if (q > 0) (tint = blend(tint, PLUM, Math.min(1, 0.25 + q * 1.6))), (most = 1);
-      return [tint, most];
+      return [blend(tint, 0xffdda5, scoured * 0.76), most, scoured];
     };
   for (let x = -4; x < 27.3; x += S)
     for (let z = -23.2; z < 23.3; z += S) {
       const q = [[x, z + S], [x + S, z + S], [x + S, z], [x, z]] as const,
         c = q.map(([a, b]) => at(a, b));
       if (c.every(([, k]) => !k)) continue;
-      m.quad(...(q.map(([a, b]) => [Math.min(a, 27.35), 0.012, Math.min(b, 23.35)]) as [P, P, P, P]), { ...floor, solid: false, cell: 99, tint: FLOOR, glow: 0.1 }, q.map(([a, b]) => [a / uv, -b / uv] as [number, number]), { tint: c.map(([t]) => t) });
+      m.quad(...(q.map(([a, b]) => [Math.min(a, 27.35), 0.012, Math.min(b, 23.35)]) as [P, P, P, P]), { ...floor, solid: false, cell: 99, tint: FLOOR }, q.map(([a, b]) => [a / uv, -b / uv] as [number, number]), { tint: c.map(([t]) => t), glow: c.map(([, , k]) => 0.08 + 0.46 * k) });
     }
 }
 
@@ -94,14 +105,14 @@ export const mixing: Shape = (m, r) => {
   const tone: Tone = (x, y, z) => {
     const side = Math.min(1, Math.min(Math.abs(x) / 27.4, Math.abs(z) / 23.4)),
       up = Math.min(1, Math.max(0, y / 31)),
-      air = blend(blend(0xe0e3da, 0x8d9b9d, side ** 3 * 0.8), 0x93a0a4, Math.max(0, up - 0.35) * 1.1),
-      vat = low ? 0 : Math.max(0, Math.min(1, (-x - 2) / 10)) * Math.max(0, 1 - Math.max(0, y - LEVEL) / 15) * 0.3;
+      air = blend(blend(low ? 0xb4a5a0 : 0xaa7970, 0x674956, side ** 3 * 0.85), 0x392d42, smooth(0.24, 1, up)),
+      vat = smooth(0, -19, x) * (1 - smooth(LEVEL, 24, y)) * (low ? 0.12 : 0.82);
     // Where the dye stood it has stayed, as far as steam lets stone keep anything.
-    if (low && x < -3 && y < LEVEL) return blend(over(z), 0xb4bab6, 0.28);
+    if (low && x < -3 && y < LEVEL) return blend(over(z), 0x67505b, 0.36);
     return blend(air, above(z), vat);
   };
   const near: Coat = { ...stone, solid: false, foot: 0, cell: 99 };
-  shell(m, r, { spring: 22, half: { ...stone, tint: 0xb8beb8, glow: 0.35, foot: 0, cell: 4 }, wall: { ...stone, cell: 9 }, floor: { ...floor, tint: FLOOR, cell: 3 } });
+  shell(m, r, { spring: 22, half: { ...stone, tint: 0x957471, glow: 0.14, foot: 0, cell: 4 }, wall: { ...stone, cell: 9 }, floor: { ...floor, tint: FLOOR, cell: 1.8 } });
   const far = {} as Record<Side, ReturnType<typeof shapes>>,
     E = 26.8,
     [N, S] = [23.4, 23.4];
@@ -124,7 +135,7 @@ export const mixing: Shape = (m, r) => {
   }
   const dim = (s: Side, k: number, top: number) => (u: number, y: number) => {
     const [x, z] = s === 'n' ? [u, -N] : s === 's' ? [-u, S] : s === 'e' ? [E, u] : [-E, -u];
-    return blend(tone(x, y, z), 0x5a686c, k * Math.min(1, Math.max(0, (top - y) / 2.4)));
+    return blend(tone(x, y, z), 0x281e35, k * 1.67 * Math.min(1, Math.max(0, (top - y) / 2.4)));
   };
   const feet = (s: Side, at: [number, number, number][]) => at.map(([u, lo, hi]): [number, number, number] => [u, low && lo < LEVEL && (s === 'w' || (s === 'n' && u < -3) || (s === 's' && u > 3)) ? LEVEL : lo, hi]);
   // Hall behind hall behind hall, in every wall, and over its arches each of them is lost in the steam: none has an upper edge.
@@ -133,19 +144,26 @@ export const mixing: Shape = (m, r) => {
     far[s].band(feet(s, arcade([...wide], 2.3, 4.4, 15, 25.4)), dim(s, 0.3, 25.2), 2.6);
   }
 
-  roof(m, r, 22, { holes: [[-14, -6, -5, 5]], coat: { ...stone, foot: 0, cell: 4.5 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), 0xaab0ac, 0.4), glow: 0.5 }) });
+  const vault = roof(m, r, 22, { holes: [[-14, -6, -5, 5]], coat: { ...stone, foot: 0, cell: 4.5 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), 0xb78169, 0.57), glow: 0.22 }) });
   eye(m, r, [-14, -6, -5, 5], { power: 2.4, color: 0xf6f2e6 });
-  piers(m, r, 22, (x) => (x > -6 && x < 0 ? RIM : 0), { coat: { ...stone, tint: 0xb0b6b0, glow: 0.15, cell: 3.6 } });
+  piers(m, r, 22, (x) => (x > -6 && x < 0 ? RIM : 0), { coat: { ...stone, tint: 0x9a7064, glow: 0.09, cell: 2.2 } });
+  rollers(m, low, vault);
 
   /* The vat, and what it has in it. */
   const top: Coat = { ...pale, cell: 3 };
   tub(m, r, { in: [-27.4, -3.35, -23.4, 23.4], sides: 'e', thick: 2.7, rim: RIM, level: LEVEL, dye: 'red', bare: true, coat: { ...stone, cell: 4 }, over: top, gate: { side: 'e', at: -4, w: 5, h: 4.4 } });
   for (const [dye, a, e] of bands) {
-    const soft = blend(RIBBON[dye], 0xa8a49e, 0.42),
-      sky = blend(RIBBON[dye], 0xe4e6de, 0.62);
+    const soft = blend(RIBBON[dye], 0x8c5461, 0.31),
+      sky = blend(RIBBON[dye], 0xffe2bc, 0.39);
     if (!low) r.water(-15.3, LEVEL, (a + e) / 2, 24.2, e - a, LEVEL, soft, { murk: 0.92, foam: true, dye, mirror: sky });
     else r.water(-17 + (dye === 'yellow' ? 5 : 0), 0.34, (a + e) / 2 + (dye === 'yellow' ? 1 : 0), 12, 8, 0.3, soft, { murk: 0.9, dye, mirror: sky });
-    m.lamp(-15, low ? 3 : LEVEL + 2.4, (a + e) / 2, blend(RIBBON[dye], 0xffffff, 0.5), 18, 1.5);
+    const z = (a + e) / 2;
+    m.lamp(-15, low ? 3 : LEVEL + 2.4, z, sky, 19, low ? 1.3 : 5.2);
+    if (!low) {
+      const light = blend(RIBBON[dye], 0xffe0bf, 0.16);
+      for (const x of [-21, -6]) m.lamp(x, 7.8, z, light, 18, 6);
+      r.halo(-16, 6.5, z, light, 9, 0.2, 0.1);
+    }
   }
   // Its own wall kept all three of them, side by side.
   if (low) for (const [a, e, lo] of [[-23.4, -7, 0], [-7, -6.5, 0], [-6.5, -1.5, 4.4], [-1.5, 9, 0], [9, 23.4, 0]] as const) m.quad([-3.37, lo + 0.01, a], [-3.37, lo + 0.01, e], [-3.37, LEVEL, e], [-3.37, LEVEL, a], { ...stone, solid: false, foot: 0, cell: 4, tint: tone(-4, 3, (a + e) / 2), glow: 0.6 });
@@ -154,13 +172,13 @@ export const mixing: Shape = (m, r) => {
   m.at(2.58, 0, 0, Math.PI / 2, () => blind(m, [[-9.6, 0.7, 0.6], [-12.4, 1, 1.6], [-15.6, 1.3, 2.7], [-20.6, 1.6, 4]], 0));
 
   /* What feeds it: one channel from each door, on its own legs. */
-  const ribbon = (dye: Dye) => ({ w: 0.9, fall: 6.4, low, tint: low ? 0x3c383c : RIBBON[dye], coat: { ...stone, cell: 4 }, edge: { ...pale, cell: 4 } });
-  launder(m, [[6, 14.6, 24], [6, 14, 13.4], [-3, 13.4, 13.4]], 'red', { ...ribbon('red'), foot: 0, legs: [], every: 10.6 });
-  launder(m, [[28, 18.6, 6], [-4.4, 16.9, 6]], 'yellow', ribbon('yellow'));
-  launder(m, [[17, 8.3, -24], [17, 8.2, -21.4], [-3.4, 7.7, -21.4]], 'blue', { ...ribbon('blue'), foot: 0, every: 9 });
+  const ribbon = (dye: Dye) => ({ w: 1.14, low, tint: low ? shade(RIBBON[dye], 0.35) : RIBBON[dye], coat: { ...stone, tint: 0xa47462, cell: 3 }, edge: { ...pale, tint: 0xc89c76, cell: 2 } });
+  launder(m, [[6, 14.6, 24], [6, 14, 13.4], mouths.red], 'red', { ...ribbon('red'), foot: 0, legs: [], every: 10.6 });
+  launder(m, [[28, 18.6, 6], mouths.yellow], 'yellow', ribbon('yellow'));
+  launder(m, [[17, 8.3, -24], [17, 8.2, -21.4], mouths.blue], 'blue', { ...ribbon('blue'), foot: 0, every: 9 });
 
   /* Down from the vent: one landing for every painted door. */
-  const o = { coat: { ...stone, cell: 5 }, top: { ...pale, cell: 4 } },
+  const o = { coat: { ...stone, tint: 0x946253, cell: 3 }, top: { ...pale, tint: 0xdbaf8c, cell: 2 } },
     out = { ...o, hold: 'l' as const, rail: 'r' as const };
   /* The gallery: out from the snow shutter between two piers, down a few steps, and to a nose over the middle of the floor. From there the vat lies
    * open in one bay of the works, all three colours side by side; round the nose, with the yellow channel at one's elbow, and down to its door. */
@@ -209,7 +227,7 @@ export const mixing: Shape = (m, r) => {
     pilaster(m, 0, 0, 0, { y0: 4.4, y1: y - 2.2, w: 2, deep: 0.45, tone: (_x, h) => tone(x, h, z), tint: 0x989e98 });
   });
   for (const [x, y, z, yaw] of [[15.2, 13.4, -10, Math.PI / 2], [27.4, 13.4, -10, -Math.PI / 2]] as const) m.at(x, 0, z, yaw, () => b.corbel(m, 0, y, 0, 0.9, 2.5, { ...stone, tint: 0xb0b6b0 }));
-  m.lamp(14, 17.4, -9, 0xeef0e8, 15, 1.6);
+  m.lamp(14, 17.4, -9, 0x739fff, 15, 1.6);
   // The nose itself is held out, course over course.
   m.at(10.6, 0, -2.5, -Math.PI / 2 - 0.17, () => [3.8, 3, 2.1, 1.2].forEach((out, i) => m.box(0, NOSE - 1.25 - i * 0.55, out / 2, 2.4 - i * 0.2, 0.56, out, { ...stone, foot: 0, cell: 99 }, 'n')));
   // Round the foot of its leg goes a step, for whoever wheels a barrow to the drain, or waits there.
@@ -217,7 +235,7 @@ export const mixing: Shape = (m, r) => {
 
   /* Where three colours have been carried about for as long as anybody can think of, stone has got some. Each only below where it is spilt. */
   const arch: Coat = { ...stone, foot: 0, cell: 4 },
-    post: Coat = { ...stone, tint: 0xb0b6b0, glow: 0.15 },
+    post: Coat = { ...stone, tint: 0x9a7064, glow: 0.09 },
     dull = { blue: shade(RIBBON.blue, 0.62), yellow: shade(RIBBON.yellow, 0.72), red: shade(RIBBON.red, 0.66), plum: shade(PLUM, 0.7) };
   // Blue under the landing, from what comes up out of the woad to be hung there.
   soaked(m, [19.5, -17.6], [19.5, -23.3], 17.6, 23.2, arch, (s, y) => (y > steps(-17.6 - s) ? [0, 0] : runs(23.2, dull.blue, [5, 5.4, 0.7], [4.1, 3.4, 0.5], [2.6, 4.2, 0.55])(s, y)));
@@ -308,17 +326,34 @@ export const mixing: Shape = (m, r) => {
 
   /* Light: the day over the vat, the steam itself, and one warm breath of plum out of the floor. */
   d.light(m, r, 22, 8.1, 12, { drop: 3.6, reach: 14, power: 1.4 });
-  m.lamp(12, 26, -2, 0xeef0e8, 38, 3);
-  m.lamp(20, 10, -14, 0xeef0e8, 22, 1.4);
-  m.lamp(12, 9, 16, 0xeef0e8, 22, 1.4);
-  for (const z of [-15, 1]) m.lamp(5, 3.4, z, 0xeef0e8, 13, 1.8);
+  m.lamp(12, 26, -2, 0xffd8ac, 35, 2.3);
+  m.lamp(20, 10, -14, 0x93beff, 22, 2.2);
+  m.lamp(12, 9, 16, 0xff8260, 22, low ? 0.6 : 2.6);
+  for (const z of [-15, 1]) m.lamp(5, 3.4, z, 0x85baff, 13, 2);
   if (!low) {
-    m.lamp(14, 1.4, 2, 0xff6a96, 13, 4);
-    r.halo(14, 0.8, 2, 0xff6a96, 4.4, 0.4, 0.08);
-    for (const [w, h, k] of [[3.4, 7, 0.045], [5.4, 11, 0.022], [8.4, 16, 0.012]] as const) r.mist(14, 0.1, 2, w, h, w, 0xe27c9c, k);
+    m.lamp(14, 1.4, 2, 0xff729a, 15, 8);
+    r.halo(14, 0.8, 2, 0xff729a, 5.2, 0.58, 0.08);
+    m.lamp(19.8, 16, 15, 0xff6337, 16, 6);
+    r.mist(14, 0.1, 2, 6, 12, 6, 0xff6998, 0.057);
+    r.mist(-15, LEVEL, 0, 24, 9, 44, 0xffc29e, 0.018);
+  } else {
+    // Light through the dry gate falls on the sluice and the first wet steps.
+    for (const x of [-23, -8, -1]) m.lamp(x, 2.7, x === -23 ? -8.7 : -4, 0x96e6ff, 16, 5);
+    for (const [x, z] of [[4, 5], [9, 14], [13, 19]]) {
+      const lamp = d.light(m, null, x, 0, z, { kind: 'post', h: 2.2, reach: 11, power: 5 });
+      r.halo(...lamp, 0xffbd69, 2.6, 0.6, 0.13);
+    }
+    r.halo(-2.4, 1.9, -4, 0x7dd4ff, 4.8, 0.45, 0.08);
+    r.mist(-14, 0, 0, 26, 4, 44, 0x87b0c2, 0.019);
   }
-  r.mist(12, 0, 0, 28, 5, 42, 0xdfe2da, 0.012);
-  r.mist(-15, LEVEL, 0, 24, 7, 44, 0xe8eae2, 0.03);
+  // Give the weathered brick four metres to the glazed sheet's 1.6.
+  // Keep all cuts, including the stains on the very same joints, in register.
+  m.dye((batch) => {
+    if (batch.tex === 'dyed' && batch.double) batch.tex = 'loomlinen';
+    if (batch.tex !== 'vatbrick') return;
+    batch.tex = 'leached';
+    for (let i = 0; i < batch.uv.length; i++) batch.uv[i] *= 0.4;
+  });
   for (const [x, z] of [[18, -4], [9, 14], [6, -14]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[20, 4], [8, -4], [22, -18], [12, 9]] as const) r.mark('haunt', x, 0, z);
 };

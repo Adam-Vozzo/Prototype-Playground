@@ -4,9 +4,31 @@ A works where colour was made for everybody else. It gave all of its own away. W
 
 **The one step the whole dance is made of:** *in, out, rinse.* One goes into a colour, is it for a while, for good or ill, and comes clean again.
 
-**The rule of the eye:** one colour to a room, and it gives light. Steam, stone and timber have no colour of their own, only what that one thing throws at them. The other two dyes may lie about as somebody's spill, no bigger than a table, never two of them in one look. Yellow keeps its distance from the scarf (it leans to lemon and green), lamps are cream, and a room's way out is where the steam is palest.
+**The rule of the eye** is one colour to a room, and it gives light. Steam, stone and timber take their colour from it. The other two dyes may lie about as somebody's spill, no bigger than a table. The Mixing Floor is where one sees all three at once. Yellow keeps its distance from the scarf (it leans to lemon and green), lamps are cream, and a room's way out is where the steam is palest.
 
 **What holds it together:** the steam (`regions/dye/steam.ts`), painted from pale to dark, with more of the works standing in it than anybody has counted; and undyed linen hung up in front of it, with one hem that has been let down too far.
+
+## What the camera found on 29 December
+
+The plan has fifteen rooms, including Vent Foot. The album in `out/before` has forty arrivals, each with two stops and a look back. The high walk and the return after Murrey are separate. These are the three things I would mend first in each room, before changing the two below.
+
+| Room | From the door | On the way | Looking back |
+| --- | --- | --- | --- |
+| Vent Foot | From the Loft the pink disappears behind a straight grey landing. | The snow ends in a hard circle like a rim of icing. | The upper arches look pasted on white. |
+| Mixing Floor | From the snow the only light ahead is an empty arch. | The three colours end at the surface. The swimmers see square grey brick standing in them. | From Murrey's door the pier hides the drain and the way into the empty vat is off to the left in shadow. |
+| Drying Loft | At the mill the fan and sails bleach into one another. | From below one walks between flat screens under the hems of the sails. | The south wall runs out halfway along the landing. |
+| Madder Vat | The bank takes up the whole view from the Mixing Floor. | The bank and the passage are the same speckled earth from toe to lintel. | At the wax door the earth presses the camera down onto the hat and the red leak. |
+| Weld Vat | The white line across the sill is brighter than the dish. | The pale rings have hard edges like steps. | The upper landing looks like four panes of glass and the slope up to it is lost in the gold. |
+| Woad Vat | At the blue door a stave wall hides the lake. | The cobbles repeat all the way round the dark side. | The pale stair is much brighter than the path to either contact between flashes. |
+| Kermes Wall | The right wall at the low door is a single flat face. | The ledges have edges as sharp and straight as cut paper. | Over the bridge a black brace across a bare wall is as strong as the cliff. |
+| 'Prentice's Room | From the Boiler the stair is a triangle of identical brick. | The whitewash is in large square patches. | The two slits across the boards read as holes before they read as dye. |
+| Steam Lift | At the pump door the upper air bleaches the wall to the colour of the stair. | Nothing on the square grate says it will lift one between breaths. | From the high flights the descent is a stack of straight lines without a lit edge. |
+| Boiler | The jamb at the low door is a bright slab beside the flame. | From the far end of the floor the stone and the wall become one dark plane. | The rail at the upper door catches the fire but the pipe disappears into the pot. |
+| Wax Room | At both high doors the hat fills the foreground and the first sight is the floor. | The candle posts vanish against the white rail behind them. | Below the gallery the wax floor is quite smooth right up to each stump. |
+| Sample Book | One looks straight down at the boards and misses most of the page. | The bench and the shelf at the right are hard to tell apart. | At the blank square the white window light is barely stronger than the wall. |
+| Red Room | At the high door the rail cuts right across the pool of red. | The stairs disappear against the dark backing of the arches. | At floor level the red ends in straight strips across the wall beyond Murrey. |
+| Sluice Head | From the street one looks straight into the underside of a vault. | The channels are straight grey lines over the red with no wear on their lips. | From the slope the bridge cuts the wheel in two and the fall is only a sliver. |
+| Tidemark Street | Coming up out of the water only the roof tips show. | There is a long stretch of one blue brick on the lock stair. | The fall at the gate has straight sides and a square foot. |
 
 ## Which colour belongs to which room
 
@@ -14,7 +36,7 @@ A works where colour was made for everybody else. It gave all of its own away. W
 - **Tidemark Street:** woad blue, chalk dry, on everything up to one line at the height of the roofs, and nothing blue above it.
 - **The Red Room:** a red dyed over so often that it has gone black, with one drain of live red in the middle of the floor, which lights him from below.
 - **The Wax Room:** none, because no dye gets in: candle cream, with the light coming through it.
-- **The Mixing Floor:** all three, but only as three ribbons as wide as a hand running to one lit drain, plum brown where they meet, and faintly on the stone just below where each is spilt; all the rest is steam.
+- **The Mixing Floor** has one vat in three colours. Each length of linen carries its colour upwards. Only the drain gets all three.
 - **The Madder Vat:** orange red, a lake that is a fire waiting to be told.
 - **The Weld Vat:** brass with weld on it, darker and browner than the scarf; the rings of light round its knob are lemon. Drained, the lid is sea green and only the dish is gold.
 - **The Woad Vat:** deep electric blue, dark until it is shocked, and then for a moment the brightest thing in the region.
@@ -110,16 +132,16 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 ## The Mixing Floor
 
-*A hall of nothing but steam and pale stone, and through it, no wider than a hand, a line of red, a line of yellow and a line of blue.*
+*A winding house above a vat. The water has been let down many times. The cloth has stayed where it was.*
 
-- **Enter:** High up, out of the snow. Under one is a vat as large as a square, in three stripes that lie side by side and won't be one.
+- **Enter** from the snow. Across the arches a length of linen hangs from a drum. Only its hanging end is gold. Go to the rail and see what it has been dipped in.
 - **Question:** Where do they come from?
 - **Steps:** Straight out over the floor on a gallery that ends in a nose. From there each colour stands in an arch of its own, red, yellow, blue; round the nose, and the yellow channel goes back beside one to its door. Then down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
 - **Back from the woad:** One comes out under a gate. Somebody has carried wet cloth from here to the stair for years: the floor is blue where they went, and the cloth hangs beside it, green at first and bluer the further it goes. Over the first step it is as blue as it gets.
 - **Turn:** The rim of the vat: the three of them to the left, the three doors to the right.
 - **Rest:** The stall's bit of wall, by the drain, with a lamp on it; there is a tap.
 - **Leave:** Up a ribbon. Whichever one follows, there is a door at the end of it, and its colour is what is behind it.
-- *After `#dyer`:* the vat is empty and its wall is the picture: blue, yellow, red in blocks as high as a house, a gate in the middle, and at the far end, where it was deepest, an arch nobody had seen.
+- *After `#dyer`* the three falls have stopped. Coming out of the Red Room, follow the strip of clean stone left of the pier. It runs under the gate into the bath. Look up at the hems. The water was up there.
 - *Its floor* remembers: a red, a yellow and a blue stain, each from the door it came out of, as far as the drain.
 - *The drain* is plum. It is the only place where they are allowed to meet.
 
@@ -199,7 +221,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 *A hall full of white sails with nobody to sail it, and one of them, slung right across, is green.*
 
-- **Enter:** Among linen that hangs from further up than one can see. It is bright, and it is quiet, and there is one thing with a colour.
+- **Enter** from the mill between two short lengths of linen. The fan stands against the light. From below, look past Snell's bench towards the daylight for the green end of a long length of cloth.
 - **Question:** Does that hold?
 - **Steps:** From the floor, up the stair to where it is made fast. From the mill, down between two sails to a corner in the air (18 up), and there it is below one, going away into the white; then round the mast, and down to where it starts. Out on to it. It sags to the middle and climbs again.
 - **Turn:** The middle of the cloth, with sails on both sides and the bath under one.
