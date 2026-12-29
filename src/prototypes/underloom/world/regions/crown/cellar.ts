@@ -132,12 +132,23 @@ export function cellar(m: Mason, r: Kit) {
     }
   for (const [t] of bays) tube(m, [0, 0.2, 0.4, 0.6, 0.8, 0.94].map((u) => dome(t, u)), 0.17, deco({ ...brick, tint: 0xa894ac }), { n: 5, caps: false });
 
+  // Close the spandrels all the way up to the course under the roof.
+  // From the last stair a jumping hand could catch the back of the vault.
+  for (let i = 0; i < joints.length; i++) {
+    const a = joints[i], b = joints[(i + 1) % joints.length];
+    const p = on(a, 11.99), q = on(b, 11.99);
+    m.quad(on(b, SPRING), on(a, SPRING), p, q, brick);
+    m.tri([0, 11.99, 0], q, p, brick);
+  }
+
   // The passage from the hatch.
   const [w0, w1] = [on(IN[0], 0), on(IN[1], 0)],
     wall = (p: P, q: P, h: number, coat = brick) => m.quad(p, q, [q[0], h, q[2]], [p[0], h, p[2]], coat);
   const door = r.doors['kr-7'],
     dl = door.at[0] - door.wide / 2;
   wall([w0[0], 0, w0[2]], [dl - 0.5, 0, -9.96], 4.4);
+  // The right jamb falls short of the corner of the passage.
+  wall([dl + door.wide, 0, -9.91], [11.6, 0, -9.91], 4.4);
   wall([11.6, 0, -9.96], [11.6, 0, w1[2]], 4.4);
   wall([11.6, 0, w1[2]], [w1[0], 0, w1[2]], 4.4);
   turnedIn([w0[0], 4.3, w0[2]], [w1[0], 4.3, w1[2]], [11.6, 4.3, -9.96], [dl - 0.5, 4.3, -9.96], { ...brick, tint: 0x5c5068 });
