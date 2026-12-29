@@ -46,8 +46,8 @@ const pages: Record<BossId, Page> = {
   provost: {
     sort: 'BELL',
     text: 'A bell four metres tall that was hung to say when. Nobody has asked it when for a long time, so it listens instead, and by now it can hear a stitch being dropped two floors down.',
-    soft: 'the bronze, while it is still rocking from its own blow',
-    hint: 'Strike it at the wrong moment and it rings back',
+    soft: 'plunge on its crown when it tips over',
+    hint: 'Dash as it leans back. It falls on the sound you left behind. A blow with the Baize Muffle tips it too',
     after: 'It hangs still. If you put your hand on it, it hums, a very little, and stops when it notices.',
     let: 'It is listening to somebody else now. It seems to like that better.',
   },
@@ -68,8 +68,8 @@ const pages: Record<BossId, Page> = {
   reader: {
     sort: 'READER · ONE OF FOUR HANDS',
     text: 'Very thin, very old, and a card in every hand. It read the cloth out loud, row by row, and one day it read on ahead. It has never been surprised, and it has begun to be afraid that it might be.',
-    soft: 'the gown, while it gathers up its cards',
-    hint: 'It reads what you did last. Never do a thing twice',
+    soft: 'the gown as it deals, or while it gathers its cards',
+    hint: 'Change the head of the Crook as it raises a card. It drops the lot. Once per hand',
     after: 'It has no cards at all. It asked you what happens next, and waited for the answer.',
   },
   snell: {
