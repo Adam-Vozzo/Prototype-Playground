@@ -677,7 +677,7 @@ export function flap(r: Room) {
   let up = open() ? 1 : 0,
     creak = 0;
   part.node.rotation.x = -up * 1.35;
-  const e = r.read('tr-flap', v.copy(at).setY(at.y - 1.6).clone(), { title: 'An Iron Flap', sort: 'HELD BY WATER', tone: 'use', text: 'No lock, no bolt. The hall is full and the street behind it is only nearly full, and that is all that keeps it shut. There are gardens.' }, 1.4);
+  const e = r.read('tr-flap', v.copy(at).setY(at.y - 1.6).clone(), { title: 'An Iron Flap', sort: 'HELD BY WATER', tone: 'use', text: 'The flap opens when the Treadler lets the water down. No lock, no bolt. There are gardens on the other side.' }, 1.4);
   r.add({
     ...thing('lever', new T.Group(), ['interact'], v.copy(at).setY(at.y - 3).clone()),
     radius: 0.4,
@@ -935,7 +935,7 @@ export function leftPedal(r: Room) {
           strain = 1;
           g.sound.play('chain', held[1 - i].at, { pitch: 0.64 });
         }
-      }, { id: 'tr-rope', title: 'A Mooring', text: 'As thick as you are, and tied by somebody who was crying: look at the knot. It goes through easier from one side.' });
+      }, { id: 'tr-rope', title: 'A Mooring', text: 'Cut both ropes to free the left pedal. Somebody was crying when they tied this one. Look at the knot.' });
     });
   }
   let puffs = 0;
@@ -1059,7 +1059,7 @@ export async function rightPedal(r: Room) {
     );
   // To the wheel, not to the pipe it opens.
   r.todo(() => (t < 0 ? [{ id: 'tr-vent', at: vent.at, wide: 0.7, high: 1.4 }] : []));
-  r.read('tr-vent', v.copy(vent.at).add(w.set(0, 1.4, -1.6)).clone(), { title: 'A Vent', sort: 'MECHANISM', tone: 'use', text: 'It goes up through the lid and into the tub that is sitting on it. Somebody has written on the pipe, in pencil: not while anyone is in here.' }, 0.8);
+  r.read('tr-vent', v.copy(vent.at).add(w.set(0, 1.4, -1.6)).clone(), { title: 'A Vent', sort: 'MECHANISM', tone: 'use', text: 'Turn the wheel to fill the tub with air and lift it off the right pedal. Somebody has written on the pipe, in pencil: not while anyone is in here.' }, 0.8);
   let y = levels[0],
     puff = 0;
   r.every((dt) => {

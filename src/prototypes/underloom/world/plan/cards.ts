@@ -44,7 +44,7 @@ const cards: RegionPlan = {
       palette: 'cardsBunks', name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',
       idea: 'Identical beds, identically unmade. Quillon has taken the one by the window and has stopped writing things down, because it already is.',
       stands: { quillon: 'By the window.' },
-      items: [{ id: 'ca-page-copy', kind: 'page', what: 'copyists' }],
+      items: [{ id: 'ca-page-copy', kind: 'page', what: 'copyists', needs: 'unpick', how: 'In the hem of the blanket on the bed nearest the window.' }],
     },
     press: {
       name: 'The Press', role: 'test', palette: 'cardsPress', mins: 5, secs: 16,

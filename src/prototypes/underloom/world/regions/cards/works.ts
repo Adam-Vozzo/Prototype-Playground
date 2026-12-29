@@ -184,7 +184,25 @@ const press: Shapes['press'] = (m, r) => {
     beam(m, [-10.72, 12.55, z], [-12.36, 13.76, z], 0.16, 0.17, deco(iron));
     m.bar([-10.65, 12.54, z], [-10.65, 12.54, z + t * 0.96], 0.058, rim, 6);
   }
-  m.lamp(-9.7, 12.75, -14.1, LAMP, 6, 2.9);
+  // The same brass eye set into the oiler's mat and the timber above.
+  // One can see the loose end of the binding from under either foot.
+  const strap = { tex: 'felt', solid: false, tint: 0x18aa9b, glow: 0.75, cell: 99, double: true } as const;
+  const eye = { ...strap, tex: 'plain', tint: 0xffe1a0, glow: 1.19 } as const;
+  m.box(-1.5, 0.05, -14.1, 2.04, 0.019, 1.5, strap, 'b');
+  for (const s of [-1, 1]) {
+    m.box(-1.5, 0.07, -14.1 + s * 0.65, 2.01, 0.012, 0.06, eye, 'b');
+    for (let i = 0; i < 7; i++) m.box(-2.74 - i * 1.16, 0.05, -14.1 + s * 0.12, 0.71, 0.022, 0.055, eye, 'b');
+    const edge = (j: number, u: number): P => [-10.48 + 0.17 * Math.sin(j * 0.77), 13.98 - j * 0.76, -14.1 + s * (0.64 + 0.26 * u + 0.043 * Math.sin(j))];
+    for (let i = 0; i < 17; i++) m.quad(edge(i, 0), edge(i, 1), edge(i + 1, 1), edge(i + 1, 0), i % 5 === 4 ? eye : strap);
+  }
+  for (const floor of [true, false]) {
+    const at = (i: number, r: number): P => {
+      const u = Math.cos(tau * i / 24) * r, v = Math.sin(tau * i / 24) * r;
+      return floor ? [-1.5 + u, 0.079, -14.1 + v] : [-10.522, 13.36 + u, -14.1 + v];
+    };
+    for (let i = 0; i < 24; i++) m.quad(at(i, 0.39), at(i + 1, 0.39), at(i + 1, 0.53), at(i, 0.53), eye);
+  }
+  m.lamp(-9.7, 12.75, -14.1, LAMP, 7, 4.3);
   looseCard(m, -12.38, 14, -14.08, -0.13, 2.09, 1.6);
   // A loading notch on the way back from the Chain. Jumping over the
   // old straight rail dropped a copyist onto the first moving weight.

@@ -8,6 +8,7 @@ import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dres
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
 import { cops } from './cops';
+import { fallenLine, returnBelt, topBearing } from './landings';
 import { hem } from './hem';
 import { bays, spinningFrame } from './bays';
 import { lookout } from './windward';
@@ -36,6 +37,8 @@ const shapes: Shapes = {
     m.box(-10, 34.26, -8, 0.8, r.h - 34.26, 0.8, post, 'tb');
     for (const y of [4, 14, 24, 44]) m.box(-10, y - 0.2, -8, 0.92, 0.4, 0.92, strap);
     curvedRunner(m, [[-13.97, -7.7], [-11.6, -7.7], [-9, -7.1], [-6.5, -5], [-5.4, -1], [-5.6, 4.6]], 30, 0x9e343c, 1.3);
+    topBearing(m, x, z);
+    returnBelt(m);
     // The upright in the middle is a turned one: everything hangs on it.
     turned(m, x, 0, z, Array.from({ length: 9 }, (_, i): [number, number] => [(47.4 * i) / 8, 0.75 - i * 0.02]), 10, { ...turnedWood, tint: 0xb89468, cell: 5 }, { caps: false });
     for (const y of [16, 28, 40]) turned(m, x, y, z, [[0, 0.78], [0.15, 1], [0.45, 1], [0.6, 0.78]], 10, deco({ tex: 'brass', tint: hue.brass }), { caps: false });
@@ -133,6 +136,11 @@ const shapes: Shapes = {
     drift(m, [-5.4, 13.2], [-1, 13.2], 0.4);
     skeins(m, [-3.2, 29.1, -12.4], [-3.2, 29.1, -2], 7, { long: 3.2 });
     trolley(m, 9.6, 0, -8.8, 0.3, { load: [DYES[4], DYES[0]] });
+    // The handcart's bobbins are dressing. Let the two wound tops carry feet.
+    m.hand(9.6, 0, -8.8, 0.3, () => {
+      m.clip(-0.168, 0.66, 0.75, 0.68, 0.95, 0.68, 'wood');
+      m.clip(0.3, 0.66, -0.1, 0.56, 0.79, 0.56, 'wood');
+    });
   },
 
   spindles(m, r) {
@@ -219,7 +227,8 @@ const shapes: Shapes = {
     r.daylight();
     rafters(m, r, { ...darker(walling), cell: 6 }, 0);
     // The southern row of uprights ends in the racks it holds up, which is as well, for the doors are there.
-    uprights(m, r, { skip: (x, z) => z === 16 || (x === -24 && z === 4) });
+    uprights(m, r, { skip: (x, z) => z === 16 || x === -12 || x === 24 || (x === -24 && z === 4) });
+    fallenLine(m);
     // Three rows of racks, tall as streets. One goes along the tops of them.
     const top = (x: number, z: number, w: number, h: number) => press(m, x, 0, z, w, h, 2.8, { open: z > 12 ? 's' : '' });
     top(-10.6, 15.8, 13, 28);
@@ -304,7 +313,7 @@ const shapes: Shapes = {
     shelf(m, 26.6, 13.4, -15.4, 4.4, 4, { brackets: 2, thick: 0.6 });
     shelf(m, 31, 7, -15.4, 4.4, 4, { brackets: 2, thick: 0.6 });
     // The wind comes in where the boards are gone.
-    for (const x of [-18, 6, 26]) slats(m, r, x, 14, -17.1, 9, 22, { reach: 22, power: 1.1, gap: 0.5, every: 1.5 });
+    for (const x of [-14, 3, 31]) slats(m, r, x, 14, -17.1, x === 31 ? 6 : 11, 22, { reach: 22, power: 1.1, gap: 0.56, every: 1.5 });
     m.zone('wind', 0, 24, 0, 70, 12, 34, { id: 'gust', way: [0, 0, 5.5] });
     for (const [x, z] of [[-30, 10], [31, 0], [-6, 0], [24, -4]]) bobbin(m, x, 0, z, 3 + (x & 1), { tint: threads[0] });
     nook(m, r, 27, 0, 8, 'bobbins', { s: 4.4 });

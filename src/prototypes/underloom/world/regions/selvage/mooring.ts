@@ -173,6 +173,11 @@ export const mooring: Shape = (m, r) => {
   });
   lamp(m, r, X - out - 1.4, DECKS[2] + 3.1, Z - 0.2, { drop: 0.7, reach: 9, power: 2 });
   r.mark('page', X - out - 1.1, DECKS[2] + 1.3, Z + 0.4);
+  // The post hangs outside so the boatman can leave it without knocking.
+  const hook = X - out - 2.3;
+  for (const s of [-1, 1]) beam(m, [hook, DECKS[2] + 1.94, Z + 1.81], [hook + s * 0.42, DECKS[2] + 1.27, Z + 1.84], 0.042, 0.069, { ...rib, solid: false });
+  m.bar([hook, DECKS[2] + 1.94, Z + 1.7], [hook, DECKS[2] + 1.94, Z + 1.87], 0.06, { ...iron, solid: false }, 7);
+  r.mark('post', hook, DECKS[2] + 1.26, Z + 1.84);
 
   // Under the third, the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else. It is quite small.
   r.mist(X, 41.5, Z, 25, 8, 25, 0xfbf6ee, 0.085);

@@ -281,6 +281,18 @@ export function arch(m: Mason, r: Kit) {
   // At y 40: east to the field, and west over the warm air.
   way(m, [[4.8, 39.98, 0.8], [11.6, 39.6, 2.2], [18.6, 39.8, -2.4], [25.9, 39.98, -4.7]], [2.6, 2.4, 3.4, 5.4], { coat: steps, rail: 'r', tint: RED, n: 16 });
   way(m, [[-16.4, 39.94, -6], [-8, 39.94, -6.6], [2, 39.94, -9.4], [10.4, 39.94, -6.4], [12, 39.7, 1.6]], [4, 2.6, 2, 2, 2.2], { coat: steps, rail: 'l', n: 22 });
+  // The riggers' davit on the outside of the bend. Its two falls
+  // stand clear of one another from the storm window and the basket.
+  const pole = deco(timber), band = deco(iron);
+  for (const [x, z, end] of [[10, -6.42, -7], [10.86, -4.95, -4.8]]) {
+    beam(m, [x, 39.52, z], [x, 42.55, z], 0.23, 0.27, pole);
+    beam(m, [x - 0.19, 42.48, z], [13.38, 42.48, end], 0.23, 0.24, pole);
+    beam(m, [x, 40.64, z], [12.81, 42.43, end], 0.18, 0.19, band);
+    for (const y of [40.2, 41.74]) m.box(x, y, z, 0.31, 0.16, 0.32, band, 'tb');
+    for (const s of [-1, 1]) m.bar([13, 42.36, end + s * 0.09], [13, 42.36, end + s * 0.14], 0.28, band, 12);
+    m.bar([13, 42.35, end - 0.09], [13, 42.35, end + 0.09], 0.21, deco(copper), 12);
+  }
+  beam(m, [10, 40.8, -6.42], [10.86, 40.8, -4.95], 0.12, 0.12, band);
   for (const p of [[-15.8, 40, -7.8], [-15.8, 40, -4.2], [-4, 40, -8.8], [8, 40, -8.8], [19.4, 40, -4], [24.6, 40, -7.2]] as P[]) b.cable(m, [X + Math.sign(p[0] - X) * 1.2, 50.6, Z - 1], p, { r: 0.05, sag: 0.2, bare: 'ab', hold: false, coat: bears.rope });
   arbor(m, r, 'kr-8', { lash: RED, wraps: 3 });
   rod(m, r, 23.5, 39.9, -2.8, 9);

@@ -137,7 +137,7 @@ const rooms: Lives = {
             r.m.lathe(0.16, 1.44, 0.05, [[0, 0.03], [0.07, 0.13], [0.15, 0.15], [0.24, 0.1], [0.28, 0.01]], 9, { tex: 'plain', tint: 0xf6ecdc, solid: false, cell: 99, glow: 0.35 });
           });
         r.m.place(ware3, x, y, z);
-        r.read('mo-price', pin.at.clone().setY(pin.at.y + 0.8), { title: 'A Long Pin', sort: 'FOR SWAPS ONLY', text: 'It goes for a bulb with a spark in it. Selvedge Jack has one, and would like lamp oil. Thumb has oil, and is fond of mushrooms. There is one by the big button.' }, 1.4);
+        r.read('mo-price', pin.at.clone().setY(pin.at.y + 0.8), { title: 'A Long Pin', sort: 'FOR SWAPS ONLY', text: 'Trade a lit bulb for the pin. Selvedge Jack has one, and would like lamp oil. Thumb has oil, and is fond of mushrooms. There is one by the big button.' }, 1.4);
         stall(c, at(2).at, at(2).yaw, [
           {
             wants: ware('spark', 'a bulb with a spark in it'),
@@ -238,7 +238,7 @@ const rooms: Lives = {
     const c = cup(r, at, {
       w: 6,
       open: out,
-      // Whoever comes here before the Drifts comes before Farthing does: it is a trap still, and nobody has been let out of it.
+      // Before the visit to town the trap is still empty.
       empty: () => !who?.entity,
       free() {
         for (const t of guards) post(t, null);
@@ -256,7 +256,7 @@ const rooms: Lives = {
           gives: ware('bobbin', 'five minutes of not looking'),
           done() {
             for (const t of guards) post(t, null);
-            c.interact?.use(g);
+            c.help();
           },
         },
       ]);
@@ -278,9 +278,12 @@ const rooms: Lives = {
     const after = () => {
       if (laid) return;
       laid = true;
-      r.item('mo-patch-tinea', r.mark('mo-patch-tinea').at);
+      lay(r);
     };
     if ((bosses as string[]).includes('tinea')) {
+      // On the first visit the boss offers both prizes together. On
+      // returning it puts back only the patch, so put back the Puffball too.
+      if (r.flag('#tinea')) r.item('mo-notion-spore', r.mark('mo-notion-spore').at);
       await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' });
       return void (await life(r));
     }
@@ -311,7 +314,7 @@ const rooms: Lives = {
   },
   hole(r) {
     lay(r);
-    r.read('mo-sewn', r.mark('sewn').at.clone().setY(r.mark('sewn').at.y + 1.6), { title: 'A Door, Sewn Shut', sort: 'MADDER THREAD, DOUBLED', text: 'Small, even stitches, and a great many of them. The grubs have eaten up to the red all the way round, and stopped.' }, 1.6);
+    r.read('mo-sewn', r.mark('sewn').at.clone().setY(r.mark('sewn').at.y + 1.6), { title: 'A Door, Sewn Shut', sort: 'MADDER THREAD, DOUBLED', text: 'Open the door with Unpick or get past Tinea. Small, even stitches, and a great many of them. The grubs have eaten up to the red all the way round, and stopped.' }, 1.6);
   },
 };
 /** Rooms with somebody's own lamp in them, or too small: the wings stay outside. */

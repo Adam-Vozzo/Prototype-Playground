@@ -31,6 +31,10 @@ const L1 = 3.6,
   /** Where an arm is hung, and how high the drum. */
   SHOULDER = [2.15, 2.35, 0.2] as const,
   DRUM = 2.15;
+/** One full swing of the Loom Weight into a wheel: what it takes off by itself, seconds the wheel is stopped for, and seconds all of it stands there. */
+const STAVED = 36,
+  STUCK = 9,
+  STUNNED = 3.6;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k),
   UP = new T.Vector3(0, 1, 0);
@@ -284,7 +288,7 @@ function make(f: Fight, e: Engine): Body {
     mid = new T.Object3D(),
     hold = [0, 1, 2].map(() => new T.Object3D()),
     /** Of each wheel: seconds it is still jammed for, how fast it turns, how far round it is. And the arm: is it gone? */
-    wheel = [0, 1, 2].map(() => ({ jam: 0, spin: 0, turn: 0, off: false, /** How often it has been stopped, and what is left of having been pointed at. */ times: 0, call: 0 })),
+    wheel = [0, 1, 2].map(() => ({ jam: 0, spin: 0, turn: 0, off: false, /** How often it has been stopped, and what is left of having been pointed at. */ times: 0, call: 0, /** Knocked out of true by the Weight, 0..1, and seconds until its arm has come down. */ bent: 0, drops: 0 })),
     /** What somebody left in the left one: how many more blows it takes, seconds it has held since the fighting began, and where it flies when it goes. */
     old = { in: true, holds: 4, t: 0, v: new T.Vector3(), lies: false },
     hand = [0, 1].map(() => ({ at: new T.Vector3(), tip: 0 })),
@@ -311,6 +315,34 @@ function make(f: Fight, e: Engine): Body {
   /** What a blow on the drum still has to carry them along by, and which way. */
   let slip = 0;
   const along = new T.Vector3();
+  /** Has it been said what a wheel wants? Once is enough. */
+  let taught = false;
+  const owns = () => f.hero.crook === 'weight' || !!game.save.kit?.crooks.includes('weight'),
+    /** A wheel somebody can still stop. */
+    runs = (i: number) => live(i) && (wheel[i].jam <= 0 || (i === 1 && old.in));
+  /** The Weight goes into the teeth and stays in them: the wheel stands, its arm drops, and the whole engine with it. */
+  const stave = (i: number, hit: Hit) => {
+    const q = wheel[i];
+    if (i === 1 && old.in) spit();
+    last = i;
+    q.times++;
+    q.jam = STUCK;
+    q.bent = 1;
+    q.drops = 0.34;
+    q.call = 1;
+    game.hitstop(0.2);
+    f.shake(0.9);
+    f.say('jam', 0.72);
+    game.sound.play('carder.arm-off', hold[i].position, { pitch: 1.15, gain: 0.8 });
+    game.sound.play('clink', hit.at, { pitch: 0.42, gain: 1 });
+    game.fx.burst('spark', hold[i].position, { dir: hit.dir.clone().negate(), count: 40, speed: 10 });
+    game.fx.burst('ring', hold[i].position.clone(), { count: 1, size: 2.2 });
+    game.fx.burst('lint', hold[i].position, { count: 16, speed: 6 });
+    e.gears[i].skin.flash(0.42);
+    f.down(STUNNED);
+    f.wound(STAVED);
+    return 'hurt' as const;
+  };
   game.scene.add(mid, halo, ...lure, ...hold);
   bale.node.visible = false;
   const dirs = (yaw: number) => {
@@ -371,15 +403,20 @@ function make(f: Fight, e: Engine): Body {
       lock: true,
       live: () => live(i),
       // While it turns there is nothing to get hold of. A comb with its teeth in the floor holds its own wheel still, a little.
-      soft: () => (i === 1 && old.in ? 0.7 : wheel[i].jam > 0 ? 1 : f.stage === 'spent' && (i === 2 || i === arm) ? 0.45 : 0.08),
+      soft: (hit) => (hit.from === f.hero && hit.kind !== 'pin' && owns() && runs(i) ? 1 : i === 1 && old.in ? 0.7 : wheel[i].jam > 0 ? (f.hero.crook === 'weight' ? 0.75 : 1) : f.stage === 'spent' && (i === 2 || i === arm) ? 0.45 : 0.08),
       struck(hit) {
         met = true;
         last = i;
         if (!f.on) return;
         const q = wheel[i];
         if (hit.kind !== 'pin') {
+          if (hit.from === f.hero && f.hero.crook === 'weight' && runs(i)) return stave(i, hit);
           // Every blow loosens what somebody left in there.
           if (i === 1 && old.in && --old.holds <= 0) old.t = 99;
+          if (q.jam <= 0 && !taught && f.stage !== 'down') {
+            taught = true;
+            game.ui.toast('The teeth throw the blow back. A pin would stop that wheel for a while. Something heavy would do more.');
+          }
           return;
         }
         if (i === 1 && old.in) spit();
@@ -401,7 +438,7 @@ function make(f: Fight, e: Engine): Body {
         // The first time all of it stands and wonders. After that only what hangs on that wheel does, and the rest of it goes on with what it was doing.
         if (!n) f.down(i === 2 ? 3.8 : 3);
         else if (arm === i && armed(f.id) && (f.stage === 'warn' || f.stage === 'blow')) f.down(1);
-        f.wound(6);
+        f.wound(10);
         return 'hurt';
       },
     }),
@@ -529,10 +566,18 @@ function make(f: Fight, e: Engine): Body {
       // The wheels. A pin in one holds until it is taken out, or ground out.
       wheel.forEach((q, i) => {
         q.call *= Math.exp(-dt * 3);
+        // Whoever owns the Weight has it on for a blow at a wheel that turns, as for china (player/combat.ts, `fit`).
+        gears[i].wants = f.on && runs(i) ? 'weight' : undefined;
+        if (q.jam <= 0) q.bent *= Math.exp(-dt * 5);
+        if (q.drops > 0 && (q.drops -= dt) <= 0 && i < 2 && !q.off) {
+          game.fx.burst('dust', v.copy(hand[i].at).setY(f.floor + 0.1), { count: 22, speed: 6 });
+          game.sound.play('clink', hand[i].at, { pitch: 0.5, gain: 0.9 });
+          f.shake(0.6, hand[i].at);
+        }
         if (q.jam > 0 && !(i === 1 && old.in)) {
           q.jam -= dt;
           const pins = pinsIn(game, gears[i]);
-          if (!pins.length && q.jam < 3.9) q.jam = 0;
+          if (!pins.length && !(q.bent > 0.5) && q.jam < 3.9) q.jam = 0;
           else if (q.jam <= 0) {
             for (const pin of pins) pin.recall();
             game.fx.burst('clink', hold[i].position, { count: 12, speed: 6 });
@@ -550,6 +595,8 @@ function make(f: Fight, e: Engine): Body {
       stand(e, f.at, f.yaw, roll, shake, Math.sin(time * 0.7) * 0.5);
       e.gears.forEach((g, i) => {
         g.node.rotation.z = wheel[i].turn;
+        // Staved in: it hangs crooked on its shaft for as long as it stands.
+        g.node.rotation.x = 0.3 * wheel[i].bent;
         // It shudders against what holds it: worse and worse before that goes.
         const { jam } = wheel[i],
           frets = i === 1 && old.in ? (idle ? 0.25 : clamp((old.t - 7) / 2, 0.6, 2)) : jam < 1.2 ? 2 : 1;
@@ -635,7 +682,7 @@ function make(f: Fight, e: Engine): Body {
           // Down on its teeth beside it, and there it stands.
           dirs(f.yaw);
           at(v, 3, s * 3.7, 0.82 + (idle || f.still ? 0 : Math.sin(time * 40) * 0.02));
-          [tip, fast] = [0, 7];
+          [tip, fast] = [0, q.bent > 0.5 ? 13 : 7];
         } else if (mine && busy && id === 'rake') {
           if (stage === 'warn') {
             // Up before its own face, teeth over the drum: from right under it as well as from ten metres off one sees it hang there until it falls.
@@ -696,7 +743,7 @@ function make(f: Fight, e: Engine): Body {
     reset() {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
-      for (const q of wheel) Object.assign(q, { jam: 0, spin: 0, off: false, times: 0, call: 0 });
+      for (const q of wheel) Object.assign(q, { jam: 0, spin: 0, off: false, times: 0, call: 0, bent: 0, drops: 0 });
       Object.assign(old, { in: true, holds: 4, t: 0, lies: false });
       arm = last = heat = shown = slip = 0;
       met = false;
@@ -725,8 +772,8 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'It has two hands, and it means to do this properly.',
-      hp: 170,
-      rest: 0.9,
+      hp: 140,
+      rest: 1,
       moves: {
         rake: { does: 'A comb goes up before its face and comes down in front with its teeth in the floor, and has to be pulled out.', tell: 1, sure: 0.35, active: 0.16, recover: 1.9, harm: 1, danger: [{ kind: 'lane', long: 7.6, wide: 2.4, high: 1.7 }], answers: ['stitch', 'away'], far: 7.8 },
         card: { does: 'A comb is drawn back along the floor and goes round at the knees.', tell: 0.95, active: 0.5, recover: 1.2, harm: 1, danger: [{ kind: 'sweep', long: 7.4, from: 105, to: -105, thick: 0.7, low: 0, high: 0.95, inner: 2.6 }], answers: ['jump', 'stitch', 'away'], far: 7.8 },
@@ -735,8 +782,8 @@ const plan: BossPlan = {
     },
     {
       says: 'With only one hand it needs you to come nearer, so it breathes in.',
-      hp: 150,
-      rest: 0.8,
+      hp: 115,
+      rest: 1,
       moves: {
         draw: { does: 'The rollers race and glow, and the air goes in, and so does whatever is in it. Then the rollers close.', tell: 1.9, sure: 0.2, active: 0.3, recover: 2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 4.2, high: 4 }], answers: ['away'], pulls: 2.6, far: 7.8, weight: 1.3 },
         rake: { does: 'As before, sooner.', tell: 0.85, sure: 0.3, active: 0.16, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 7.6, wide: 2.4, high: 1.7 }], answers: ['stitch', 'away'], far: 7.8 },
@@ -747,13 +794,12 @@ const plan: BossPlan = {
     },
     {
       says: 'It has no hands left, so it does it all at once, and at the back there is one wheel that does everything.',
-      hp: 165,
-      rest: 1,
+      hp: 105,
+      rest: 1.1,
       moves: {
-        whirl: { does: 'Winds back on its table and goes round twice and a half, with what is left of its belts out at the height of a hat. It ends with its back to you.', tell: 1, active: 1.2, recover: 2, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 0, to: 900, thick: 0.6, low: 0.95, high: 2.2 }], answers: ['duck', 'away'], far: 7.8 },
+        whirl: { does: 'Winds back on its table and goes round twice and a half, with what is left of its belts out at the height of a hat. It ends with its back to you.', tell: 1.1, active: 1.2, recover: 2.8, weight: 1.8, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 0, to: 900, thick: 0.6, low: 0.95, high: 2.2 }], answers: ['duck', 'away'], far: 7.8 },
         bale: { does: 'Coughs a whole bale up out of the hood, and it comes down on you.', tell: 1.1, sure: 0.4, active: 0.16, recover: 1, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 2 }], answers: ['away'] },
         burst: { does: 'The ridge of lint again, on every side.', tell: 0.75, active: 0.8, recover: 1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 2.6, to: 13, thick: 0.45, high: 0.6 }], answers: ['jump'], far: 13 },
-        draw: { does: 'Breathes in as hard as it can.', tell: 1.8, sure: 0.2, active: 0.3, recover: 2.2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 4.2, high: 4 }], answers: ['away'], pulls: 2.6, far: 7.8, weight: 0.8 },
       },
     },
   ],

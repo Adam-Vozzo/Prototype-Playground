@@ -11,6 +11,7 @@ import { beneath, broken, china } from '../../../sim/goods/china';
 import { pickup } from '../../../sim/goods/pickup';
 import { cup } from './pot';
 import { oneJaw } from './jaw';
+import { glint } from './den';
 import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CABLE } from './slip';
@@ -91,6 +92,7 @@ const lives: Lives = {
     swing(r, TIED, 0, () => tail(r.m), { each: 5.2, far: 0.13 });
     motes(r, [-12, 0.5, -12], [12, 20, 17], 260, 0xffe8c4);
     beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
+    beam(r, [2.8, 19, -11], [2.8, 4.88, -2.6], 1.36, 0xffecaf, 0.6, 0.86);
     calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
     r.read('th-ribbon', [3, 2.2, 2], { title: 'A Bit of Ribbon', sort: 'TIED TO A HAT PIN', text: 'First they tied a ribbon to it, to find it again in the wool. Then a rope, to get out.' }, 1.4);
@@ -318,6 +320,7 @@ const lives: Lives = {
       r.m.bar([-0.16, -2, 0], [0.12, -3.3, 0], 0.07, bone, 6, 0.06);
       for (const [x, y] of [[-0.24, -1.98], [-0.08, -1.94], [0.06, -3.36], [0.2, -3.32]]) r.m.lathe(x, y - 0.1, 0, [[0, 0.03], [0.05, 0.11], [0.15, 0.11], [0.2, 0.03]], 6, bone);
     });
+    glint(r);
     oneJaw(r, r.p(...r.doors['th-12'].at), r.mark('den').at, spots(r, 'walk'));
     await r.life({ dens: { shuttlejaw: [r.mark('den').at], nib: spots(r, 'nib') }, haunts: spots(r, 'walk'), lint: spots(r, 'nib') });
   },

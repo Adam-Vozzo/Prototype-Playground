@@ -1263,6 +1263,8 @@ async function logbook() {
     const m = knownOf(g);
     m.animals = { pike: 1 };
     m.people.hob = { room: 'selvage.town', at: [0, 0, 0], name: 'Sexton Hob' };
+    s.flags['met.hob'] = s.flags['said.hob.first'] = 1;
+    m.people.oakum = { room: 'selvage.town', at: [0, 0, 0], name: 'Mother Oakum' };
     kitOf(g).pages = ['stair', 'road'];
     s.events['#caught'] = 1;
     s.flags['heard:drifts.mill'] = 1;
@@ -1275,7 +1277,10 @@ async function logbook() {
   ok('a read animal says what it is', /bell/i.test(await leaf()));
   await tab('People');
   await js(() => document.querySelector('.ul-log-line[data-id=hob]').click());
-  ok('somebody met says who they are and where they were last', /Sexton Hob.*A Beadle who stopped.*Last seen Selvage/.test(await leaf()), await leaf());
+  ok('somebody met says who they are, where they were last and what they said',
+    /Last seen · Selvage.*Sexton Hob.*looks after the goods gate.*Last time.*goods come in from the Creel/.test(await leaf()), await leaf());
+  await js(() => document.querySelector('.ul-log-line[data-id=oakum]').click());
+  ok('somebody only seen gives no request or conversation', /Mother Oakum.*tortoise.*No request yet.*haven’t spoken yet/.test(await leaf()), await leaf());
   await js(() => document.querySelector('.ul-log-line[data-id=heard]').click());
   ok('what has been said is written down', /Buried Mill/.test(await leaf()));
   await tab('Pages');

@@ -3,6 +3,7 @@
  * the clear water, tread after tread, with its rail and somebody's lamps. What is overhead is the Ropewalk's hole (thrums.ropewalk, walk.ts); from
  * up there one looks down on all of this, so nothing may cross the opening. Everything here is the green of deep water but the lamps.
  */
+import { gauge, lastLights } from './soundings';
 import { flat, silhouettes } from './air';
 import { blend } from './dress';
 import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
@@ -152,9 +153,10 @@ function stair(m: Mason, r: ShapeKit) {
     const x = -7.7 + i * STEP,
       y = tread(i),
       deep = 1 - i * 0.085,
-      t = c.shade(blend(PALE, 0x5cdcb4, 0.2 + i * 0.09), deep);
+      t = c.shade(blend(PALE, 0x61c7be, 0.2 + i * 0.07), deep);
     m.box(x, 0, -4.6, STEP, y - 0.5, 15.2, { ...wood, tint: c.shade(0x4c9084, deep), cell: 5 }, 'bwt');
     m.box(x + 0.12, y - 0.5, -4.6, STEP + 0.24, 0.5, 15.6, { ...board, tint: t, cell: 3.4, glow: 0.5 }, 'b');
+    m.box(x + STEP / 2 + 0.17, y - 0.28, -4.6, 0.19, 0.29, 15.34, flat(0xffdf99, 0.95));
     // One on every tread, and a rail post beside it.
     k.light(m, r, x + 1, y, 2.2, { kind: 'post', h: 2.7, size: 2, color: 0xffc46a, power: 4, reach: 10 });
     r.halo(x + 1, y + 1.7, 2.8, 0xffb04c, 5.5, 0.9, 0.1);
@@ -162,7 +164,7 @@ function stair(m: Mason, r: ShapeKit) {
     if (i) r.halo(x + 1, LAKE + 0.25, 2.8 - i * 0.12, 0xffb450, 3.4 - i * 0.2, 0.55 - i * 0.05, 0.12);
   }
   // Two more, further than there are treads to see.
-  for (const [x, y, z, s] of [[16.6, 1.5, 2.2, 1.9], [18.7, 0.5, 2.2, 1.2]] as const) r.halo(x, y, z, 0xffb85c, s, 0.6, 0.1);
+  lastLights(m, r, LAKE);
   const rail = (z: number, tint: number, last: number) => {
     const line = (x: number) => 14.1 - ((x + 9.4) / STEP) * 1.5;
     c.beam(m, [-9.6, line(-9.6), z], [last, line(last), z], 0.5, 0.36, { ...wood, tint });
@@ -232,6 +234,7 @@ function up(m: Mason, r: ShapeKit) {
           const out = side === 'e' && X0 < -10 ? 1.06 : 0.38,
             wet: Coat = { ...stone, solid: false, tint: 0x356d68, cell: 5 },
             oak: Coat = { ...wood, solid: false, tint: 0x497069, glow: 0.12 };
+          gauge(m, X0, y, out, LAKE);
           m.box(X0, 0, out, 1.25, LAKE + 0.38, 1.3, wet, 'b');
           m.box(X0, LAKE + 0.38, out, 0.85, y - LAKE - 0.88, 0.92, oak, 'tb');
           m.box(X0, LAKE + 0.21, out, 1.35, 0.36, 1.42, { ...wet, tint: 0x77a892 });
@@ -255,7 +258,8 @@ export function landing(m: Mason, r: ShapeKit) {
   const s = r.doors['th-17'].at,
     t = r.doors['tr-door'].at,
     latch = r.doors['th-20'].at;
-  r.water(0, LAKE, 0, 38.8, 30.8, LAKE, 0x0c7464, { mirror: 0x4cc4a0, murk: 0, glow: 0.4 });
+  r.water(0, LAKE, 0, 38.8, 30.8, LAKE, 0x104765, { mirror: 0x347688, murk: 0, glow: 0.28 });
+  r.mark('spawn.th-17', s[0], 12.1, 10.63, -2.31);
   k.light(m, r, s[0] - 3.4, 12, s[2] - 1.6, { kind: 'post', power: 2.4 });
   k.light(m, r, t[0] + 1.4, 12, t[2] + 2.8, { kind: 'post', power: 2.4 });
   k.light(m, r, latch[0] + 1.4, latch[1], latch[2] - 2.6, { kind: 'post', power: 2.4 });

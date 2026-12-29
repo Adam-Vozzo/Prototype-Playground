@@ -2,6 +2,7 @@
  * The Bell Pull: a round cupboard one can stand in. From the floor to the roof, shelf over shelf, jars with a sound shut in each, and every one shines a little with what is
  * in it, from amber by the door round through rose and violet and blue to green. In the middle hangs a rope with a tassel. One jar is missing.
  */
+import { soundingJar } from './offcuts';
 import { flat } from './air';
 import { drum, ramp, type Look } from './cloth';
 import { blend } from './dress';
@@ -67,9 +68,18 @@ export function bellpull(m: Mason, r: ShapeKit) {
       const w = 0.36 + rnd() * 0.16,
         h = 1.05 + rnd() * 0.6,
         tint = c.shade(blend(hue(t), 0xfff0d8, rnd() * 0.22), 0.8 + rnd() * 0.24);
-      // Glass, and a stopper.
-      c.turned(m, x, y + 0.24, z, [[0, w * 0.84], [h * 0.2, w], [h * 0.62, w], [h * 0.82, w * 0.6]], 7, { tex: 'plain', tint, solid: false, cell: 99, glow: 0.62 + rnd() * 0.4 }, { caps: false, turn: no });
-      c.turned(m, x, y + 0.24 + h * 0.82, z, [[0, w * 0.68], [h * 0.12, w * 0.68], [h * 0.2, w * 0.4]], 6, { tex: 'plain', tint: 0xf4d8b0, solid: false, cell: 99, glow: 0.2 }, { caps: 'top' });
+      // A flask, a narrow vial or a jam pot. A single reflection
+      // down the shoulder, turned a little away from the centre.
+      const neck = [0.59, 0.33, 0.78][no % 3],
+        shoulder = [0.46, 0.34, 0.69][no % 3],
+        lip = y + 0.24 + h * 0.82;
+      m.clip(x, y + 0.24, z, w * 1.62, h, w * 1.62, 'glass');
+      if (!(i % 3)) m.bar(p(a, q + 0.17, y), p(a, q + 0.17, y + 2.8), 0.12, { ...flat(0x572e42, 0.34), tex: 'plank' }, 6);
+      m.quad(p(a, 9.12, y + 0.23), p(b, 9.12, y + 0.23), p(b, 9.12, y + 2.77), p(a, 9.12, y + 2.77), { ...flat(0x512844, 0.26), double: true });
+      m.bar(p(mid + 0.018, 8.49 - w, y + 0.24 + h * 0.17), p(mid + 0.018, 8.49 - w, y + 0.24 + h * shoulder), 0.028, flat(0xfff4d4, 1.35), 4);
+      c.turned(m, x, lip - 0.044, z, [[0, w * neck], [0.04, w * neck + 0.085], [0.11, w * neck + 0.085], [0.13, w * neck]], 8, flat(0xffcf77, 0.92), { caps: false });
+      c.turned(m, x, y + 0.24, z, [[0, w * 0.84], [h * 0.15, w], [h * shoulder, w], [h * (shoulder + 0.12), w * neck], [h * 0.82, w * neck]], 7, { tex: 'plain', tint, solid: false, cell: 99, glow: 0.62 + rnd() * 0.4 }, { caps: false, turn: no });
+      c.turned(m, x, lip, z, [[0, w * neck], [h * 0.12, w * neck], [h * 0.2, w * neck * 0.88]], 6, { tex: 'plain', tint: 0xf4d8b0, solid: false, cell: 99, glow: 0.2 }, { caps: 'top' });
     }
     for (let i = 0; i < 6; i++) m.lamp(...at(way[1] + ((i + 0.5) / 6) * tau, y + 1, 2.6), hue((i + 0.5) / 6), 5.5, j ? 1.6 : 2.2);
   }
@@ -84,7 +94,8 @@ export function bellpull(m: Mason, r: ShapeKit) {
   m.lamp(0, 4.4, 0, 0xffc88c, 13, 3.4);
   m.lamp(0, 12, 0, 0xffd8a0, 13, 2);
 
-  // A block to put things down on.
+  r.mark('spawn.th-19', d[0], 0.08, -3.81, -0.14);
+  soundingJar(m, r);
   m.box(0, 0, 5, 1.6, 0.9, 1.6, { ...wood, tint: 0xe8a074 }, 'b');
   r.mark('gap', 0, 4.7, 8.6);
   r.mark('notion', 0, 0.9, 5);

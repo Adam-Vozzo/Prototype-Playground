@@ -40,13 +40,23 @@ The plan, places and builders agree on fifteen rooms. The album has 37 arrivals,
 
 **The owner's three places, checked again.** From the foot of the Shaft you can trace one web between the posts now. Its spokes are very straight. At the first jump, two bright flat panels face one another like the insides of a lift. The square lip of the Case-Makers' flue and the Moon Room's blocks have the same problem. The test hero got up the flue and all four climbs of the Shaft. In Lantern Hollow the awkward meeting of glass, rug and cord is still plainest when you walk right up to it.
 
-## Third group, 29 December, for review
+## Fourth group, 29 December, for review
+
+| Room | First sight | What to try |
+| --- | --- | --- |
+| Under the Cup | The broken side of the cup faces the Gully. In the gap a button is waiting on a string. Once somebody has arrived in town, the rim jumps in threes. | Come close enough to see the face, pay the second guard a mushroom, or hook the blue handle. Look for a pocket on the saucer and take the short way back to market. |
+| Dam Tinea | Two pale cuffs, one lower than the other, seen across the purple lining. Grains of down on the fur. | Find where somebody sat by her head. Take the lights out, even your own. Patch and Puffball for waking her either way. |
+| The Ravelled Root | The cords go through wooden beads the size of barrels. A gold stitch holds the green braid to the path. | Go round the torn corner, fall into the dye, see the loose ends under the water, then swim up and take hold of one of the thin threads. |
+| The Hole in the Wood | An embroidery hoop, the last thing keeping the ruined flannel flat. The brass screw is still done up. | The red thread follows the bites towards the Roll. The down caught on the road leads back to First Fold. |
+| The Mushroom Beds | At the division of the paths a case has come apart. The green wool runs across the shallow water. | Follow it to the village. From the other side, coming out of the Market, swing along it and float over the last few rows. |
+
+## Third group, 29 December
 
 | Room | What to look for from the door | What to try |
 | --- | --- | --- |
 | The Tatter Market | The tied skirt has a scalloped braid and a broad ribbon, with a different fall on either side of the knot. | Follow the stitching round the bank. Find the three smaller awnings under the great one and exchange a mushroom for oil, oil for a bulb and the bulb for a pin. |
 | Linkman's Gully | One horn toggle has pulled the loops of the coat down into the light. Below it the long scarf turns towards the pocket. | Follow the red thread, then look beside the last lamp. The last few stitches hold a spark bulb. Try the fold in both directions too. |
-| The Mushroom Beds | Two buckled braces over a stitched bib, with the tallest mushrooms already on the patch beside you. | Take the high button for the Puffball. On the way back from market try the lower ring across the rows, towards the cases. |
+| The Mushroom Beds | Two buckled braces over a stitched bib, with the tallest mushrooms already on the patch beside you. | The high button now carries an empty case. On the way back from market try the lower ring across the rows, towards the cases. |
 | The Moon Room | The cloak has come unfastened. Its silver edge falls away on the left and rises to the Eye. | Climb the slit below the button. Look back for the great pearl clasp. Find the little crescent again on the high pocket by the candle. |
 | Mother's Larder | A fan of pins, glass heads of different colours. The pearls that rolled away lie apart from the thread. | Take the Weight and try the dish, then the Hall plate. Look for the same chipped petal on both. |
 | The Silk Shaft | The first landing has a turned facing. Its edge dips between the corners. | Step through the split in the web under the entrance. Find the green light, take the lower thread and then the other, back to the door. |
@@ -196,7 +206,7 @@ A handkerchief tied up by its corners to carry a cup in.
 
 - **Enter:** White, and the blue border running up to a knot with a lamp in it.
 - **Question:** What is knocking in there?
-- **Steps:** To the ring of blue stitches somebody has sewn round the saucer.
+- **Steps:** Round the saucer to the gap in the rim, where the button and the light show through.
 - **Leave:** By the other corner, where one sees out at the evening.
 
 ## Mother's Larder
@@ -216,7 +226,7 @@ Somebody's fur coat, thrown down with its lining out: violet satin, and her bed.
 - **Enter:** High up, in the fur.
 - **Question:** What is that, down there, in the light?
 - **Steps:** Round the bank, a little lower and a little nearer each time. At the second bend it comes out above her: a wing, asleep.
-- **Turn:** The satin. Every fold of it runs to her.
+- **Turn:** The satin. Every fold of it runs to her. At the last lamp, look down for a little empty hollow beside her face.
 - **Leave:** Past her, or by a darkness one makes oneself.
 
 ## The Hole in the Wood
