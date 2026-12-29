@@ -69,6 +69,16 @@ export function crescent(m: Mason, at: (along: number, up: number) => P) {
   const seam = steps(-1, 1, 1 / 12).map((v) => at(0.46 - 0.78 * Math.sqrt(1 - v * v), 0.89 * v));
   c.tube(m, seam, (t) => 0.04 + 0.27 * Math.sin(t * Math.PI) ** 1.4, c.deco({ tex: 'twist', uv: 0.65, tint: 0xe0edff, glow: 0.67 }), { n: 10 });
 }
+/** What has caught in the nap of the cuffs and comes away with you.
+ * A little cream head split into three lobes, and the last grains on it. */
+export function puffball(m: Mason, [x, y, z]: P, s: number) {
+  const down = c.deco({ tex: 'roving', glow: 0.48 });
+  for (const [u, v, h, w] of [[0, 0, 0.4, 0.46], [-0.31, 0.14, 0.58, 0.29], [0.25, 0.24, 0.33, 0.26]]) {
+    const X = x + u * s, Z = z + v * s;
+    m.lathe(X, y, Z, [[-0.09, 0.12], [h * 0.55, w], [h, w * 0.93], [h + w * 0.6, 0.04]].map(([a, b]) => [a * s, b * s]), 7, { ...down, tint: u ? 0xf1c787 : 0xffedbf });
+    m.bar([X, y + h * s, Z], [X + u * s, y + (h + w) * s, Z], s * 0.052, { ...down, tint: 0xffefe2 }, 4);
+  }
+}
 export type Hole = { u: number; v: number; r: number };
 /** What it is all made of. */
 export const WOOL = 'roving' as const;
@@ -344,7 +354,7 @@ export function doorstep(m: Mason, x: number, y: number, half: number, from: num
 }
 
 /** Cloth drawn together: a flare at its foot, a waist, and out again as wide as `crown` at y1. */
-export function gather(m: Mason, x: number, y0: number, z: number, y1: number, waist: number, o: { crown?: number; tint: (t: number) => number; glow?: (t: number) => number; lobes?: number; lean?: [number, number]; foot?: number; tex?: Coat['tex']; uv?: number; over?: Ground }) {
+export function gather(m: Mason, x: number, y0: number, z: number, y1: number, waist: number, o: { sampled?: boolean; crown?: number; tint: (t: number) => number; glow?: (t: number) => number; lobes?: number; lean?: [number, number]; foot?: number; tex?: Coat['tex']; uv?: number; over?: Ground }) {
   const q = c.chance(m, x, y0, z, 311),
     lobes = o.lobes ?? (waist > 1 ? 9 : 6),
     fine = 3,
@@ -369,6 +379,7 @@ export function gather(m: Mason, x: number, y0: number, z: number, y1: number, w
     wide = o.uv ?? 3,
     round = Math.max(1, Math.round((tau * waist) / wide));
   skin(m, at, Array.from({ length: seg + 1 }, (_, i) => i), ts, wool(0xffffff, { tex: o.tex ?? WOOL }), {
+    sampled: o.sampled,
     feel: 0.02,
     tint: (i, t) => c.shade(o.tint(t), 0.86 + 0.24 * Math.cos((i / fine) * tau)),
     glow: (_, t) => o.glow?.(t) ?? 0,
