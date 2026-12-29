@@ -1,0 +1,504 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1520" width="1560" height="1520" font-family="Segoe UI,Arial,sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<title>Underloom, the Heap to the Harness</title>
+<desc>Numbered opportunities by room. Solid lines join neighbours. Mint arrows point from the release side of an existing latch. A red ring marks a proposed sewn find.</desc>
+<rect x="0" y="0" width="1560" height="1520" rx="0" fill="#10292c"/>
+<text x="36" y="40" font-size="16" font-weight="700" text-anchor="start" fill="#83e4c9" letter-spacing="2">UNDERLOOM     /     RETURN JOURNEYS                                      01   OF   02</text>
+<text x="34" y="99" font-size="46" font-weight="500" text-anchor="start" fill="#fff2d8" font-family="Georgia,serif">From the Heap to the bells</text>
+<circle cx="800" cy="58" r="11" fill="#ffca78" stroke="none" stroke-width="2.5" />
+<text x="821" y="65" font-size="19" font-weight="600" text-anchor="start" fill="#fff2d8" >Side</text>
+<circle cx="911" cy="58" r="11" fill="#83e4c9" stroke="none" stroke-width="2.5" />
+<text x="932" y="65" font-size="19" font-weight="600" text-anchor="start" fill="#fff2d8" >Home</text>
+<circle cx="1026" cy="58" r="11" fill="#fff2d8" stroke="none" stroke-width="2.5" />
+<text x="1047" y="65" font-size="19" font-weight="600" text-anchor="start" fill="#fff2d8" >Way</text>
+<circle cx="1132" cy="58" r="11" fill="none" stroke="#ff847a" stroke-width="2.5" stroke-dasharray="4 4"/>
+<text x="1153" y="65" font-size="19" font-weight="600" text-anchor="start" fill="#fff2d8" >Sewn find</text>
+<path d="M1285 58H1340" fill="none" stroke="#83e4c9" stroke-width="3" />
+<g transform="translate(1314 58) rotate(0)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<text x="1353" y="65" font-size="18" font-weight="600" text-anchor="start" fill="#fff2d8" >Opens this way</text>
+<text x="789" y="99" font-size="18" font-weight="500" text-anchor="start" fill="#b3cfcb" >Small dots are other rooms. Broken lines are drops. Locks and heights are omitted.</text>
+<g transform="translate(30 133)">
+<rect x="0" y="0" width="742" height="438" rx="18" fill="#163538"/>
+<text x="25" y="43" font-size="29" font-weight="600" text-anchor="start" fill="#fff2d8" >The Thrums</text>
+<text x="714" y="42" font-size="18" font-weight="650" text-anchor="end" fill="#83e4c9" letter-spacing="1">01   –   10</text>
+<path d="M25 389H717" fill="none" stroke="#345659" stroke-width="1.5" />
+<text x="26" y="418" font-size="16" font-weight="500" text-anchor="start" fill="#b3cfcb" >Toll Road to town    /    West Fray to Mothwood    /    Landing to Dry Gallery</text>
+<path d="M72 94 L191 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 94 L191 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 94 L310 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 94 L310 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 94 L429 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 94 L429 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M429 94 L548 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M429 94 L548 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M548 94 L667 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M548 94 L667 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L441 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L441 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L596 242" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L596 242" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L191 265" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L191 265" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L72 216" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L72 216" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L471 274" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L471 274" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L449 337" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L449 337" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M441 174 L596 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M441 174 L596 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 265 L191 162" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 265 L191 162" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M449 337 L298 337" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M449 337 L298 337" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M449 337 L608 337" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M449 337 L608 337" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M72 216 L72 308" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 216 L72 308" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 214 L298 337" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L298 337" fill="none" stroke="#658986" stroke-width="2.6" stroke-dasharray="5 6"/>
+<path d="M596 174 L596 242" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M596 174 L596 242" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(596 220.24) rotate(90)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M191 162 L310 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 162 L310 94" fill="none" stroke="#658986" stroke-width="2.6" stroke-dasharray="5 6"/>
+<path d="M310 214 L310 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 214 L310 94" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(310 151.6) rotate(-90)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M298 337 L191 265" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M298 337 L191 265" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(242.36 299.56) rotate(-146.0635005333433)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<circle cx="72" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="72" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >01</text>
+<text x="72" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Heap</text>
+<circle cx="191" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="191" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >07</text>
+<text x="191" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Combings</text>
+<circle cx="310" cy="94" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="310" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >03</text>
+<text x="310" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Stair</text>
+<circle cx="429" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="429" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Knot</text>
+<circle cx="548" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="548" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Slipway</text>
+<circle cx="667" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="667" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >04</text>
+<text x="667" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Toll Road</text>
+<circle cx="310" cy="214" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="310" y="220" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >02</text>
+<text x="310" y="254" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Ropewalk</text>
+<circle cx="441" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="441" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Warrens</text>
+<circle cx="596" cy="242" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="596" y="271" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Fringe</text>
+<circle cx="191" cy="162" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="191" y="168" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >09</text>
+<text x="191" y="202" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Garden</text>
+<circle cx="596" cy="174" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="596" y="180" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >05</text>
+<text x="596" y="214" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Jaw Run</text>
+<circle cx="72" cy="216" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="245" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">West Fray</text>
+<circle cx="471" cy="274" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="471" y="303" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Gallery</text>
+<circle cx="191" cy="265" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="191" y="271" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >06</text>
+<text x="191" y="305" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Weights</text>
+<circle cx="72" cy="308" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="72" y="314" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >08</text>
+<text x="72" y="348" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Bell Pull</text>
+<circle cx="608" cy="337" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="608" y="366" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Runoff</text>
+<circle cx="449" cy="337" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="449" y="366" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Long Drop</text>
+<circle cx="298" cy="337" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="298" y="343" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >10</text>
+<text x="298" y="377" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Landing</text>
+</g>
+<g transform="translate(788 133)">
+<rect x="0" y="0" width="742" height="438" rx="18" fill="#163538"/>
+<text x="25" y="43" font-size="29" font-weight="600" text-anchor="start" fill="#fff2d8" >Selvage</text>
+<text x="714" y="42" font-size="18" font-weight="650" text-anchor="end" fill="#83e4c9" letter-spacing="1">11   –   14</text>
+<path d="M25 389H717" fill="none" stroke="#345659" stroke-width="1.5" />
+<text x="26" y="418" font-size="16" font-weight="500" text-anchor="start" fill="#b3cfcb" >Undercroft to the Ropewalk    /    Mooring to the Harness    /    Cellar to the Roll</text>
+<path d="M370 214 L149 214" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M370 214 L149 214" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M370 214 L590 214" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M370 214 L590 214" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M370 214 L370 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M370 214 L370 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M370 334 L370 214" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M370 334 L370 214" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(370 271.6) rotate(-90)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<circle cx="370" cy="214" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="370" y="220" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >13</text>
+<text x="370" y="254" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Square</text>
+<circle cx="149" cy="214" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<circle cx="149" cy="214" r="22" fill="none" stroke="#ff847a" stroke-width="2.5" stroke-dasharray="5 5"/>
+<text x="149" y="220" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >14</text>
+<text x="149" y="254" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Undercroft</text>
+<circle cx="590" cy="214" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="590" y="243" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Berth</text>
+<circle cx="370" cy="94" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="370" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >11</text>
+<text x="370" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Mooring</text>
+<circle cx="370" cy="334" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="370" y="340" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >12</text>
+<text x="370" y="374" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Cellar</text>
+</g>
+<g transform="translate(30 590)">
+<rect x="0" y="0" width="742" height="438" rx="18" fill="#163538"/>
+<text x="25" y="43" font-size="29" font-weight="600" text-anchor="start" fill="#fff2d8" >Mothwood</text>
+<text x="714" y="42" font-size="18" font-weight="650" text-anchor="end" fill="#83e4c9" letter-spacing="1">15   –   21</text>
+<path d="M25 389H717" fill="none" stroke="#345659" stroke-width="1.5" />
+<text x="26" y="418" font-size="16" font-weight="500" text-anchor="start" fill="#b3cfcb" >Hole to the Roll    /    Root to the Kelp    /    Moon Room to Lantern Hollow</text>
+<path d="M72 174 L191 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 174 L191 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 174 L310 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 174 L310 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 174 L310 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 174 L310 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 174 L429 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 174 L429 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 174 L429 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 174 L429 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M429 174 L548 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M429 174 L548 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M548 174 L548 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M548 174 L548 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M548 174 L667 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M548 174 L667 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 174 L667 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 174 L667 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 174 L191 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 174 L191 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 254 L310 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 254 L310 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 174 L667 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 174 L667 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 254 L584 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 254 L584 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M191 254 L72 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M191 254 L72 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M310 254 L429 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M310 254 L429 254" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(371.88 254) rotate(0)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M548 94 L310 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M548 94 L310 94" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(424.24 94) rotate(180)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M584 334H279Q249 334 249 302V218Q249 174 191 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M584 334H279Q249 334 249 302V218Q249 174 191 174" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(364 334) rotate(180)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<circle cx="72" cy="174" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="72" y="180" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >21</text>
+<text x="72" y="214" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Hem</text>
+<circle cx="191" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="191" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">First Fold</text>
+<circle cx="310" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="310" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Lantern</text>
+<circle cx="429" cy="254" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="429" y="283" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Market</text>
+<circle cx="310" cy="174" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="310" y="180" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >20</text>
+<text x="310" y="214" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Beds</text>
+<circle cx="429" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="429" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Cases</text>
+<circle cx="548" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="548" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Silk Shaft</text>
+<circle cx="667" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="667" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Hall</text>
+<circle cx="191" cy="254" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<circle cx="191" cy="254" r="22" fill="none" stroke="#ff847a" stroke-width="2.5" stroke-dasharray="5 5"/>
+<text x="191" y="260" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >17</text>
+<text x="191" y="294" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Gully</text>
+<circle cx="548" cy="94" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="548" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >15</text>
+<text x="548" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Moon</text>
+<circle cx="667" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="667" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >16</text>
+<text x="667" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Larder</text>
+<circle cx="310" cy="254" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="310" y="260" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >18</text>
+<text x="310" y="294" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Cup</text>
+<circle cx="667" cy="254" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="667" y="260" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >19</text>
+<text x="667" y="294" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Tinea</text>
+<circle cx="72" cy="334" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="363" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Root</text>
+<circle cx="584" cy="334" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="584" y="363" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Hole</text>
+</g>
+<g transform="translate(788 590)">
+<rect x="0" y="0" width="742" height="438" rx="18" fill="#163538"/>
+<text x="25" y="43" font-size="29" font-weight="600" text-anchor="start" fill="#fff2d8" >The Drifts</text>
+<text x="714" y="42" font-size="18" font-weight="650" text-anchor="end" fill="#83e4c9" letter-spacing="1">22   –   29</text>
+<path d="M25 389H717" fill="none" stroke="#345659" stroke-width="1.5" />
+<text x="26" y="418" font-size="16" font-weight="500" text-anchor="start" fill="#b3cfcb" >Belt to Belt Foot    /    Vent to the Dyeworks    /    Lint Gate to the Fringe</text>
+<path d="M72 94 L120 186" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 94 L120 186" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M120 186 L215 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M120 186 L215 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M120 186 L120 264" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M120 186 L120 264" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M120 186 L279 186" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M120 186 L279 186" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M279 186 L279 264" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M279 186 L279 264" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M279 186 L423 190" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M279 186 L423 190" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M423 190 L566 190" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M423 190 L566 190" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M566 190 L667 190" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M566 190 L667 190" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 190 L566 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 190 L566 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M566 94 L441 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M566 94 L441 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M322 94 L215 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M322 94 L215 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M566 94 L667 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M566 94 L667 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M423 190 L447 302" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M423 190 L447 302" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M120 264 L120 344" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M120 264 L120 344" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M322 94 L441 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M322 94 L441 94" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(383.88 94) rotate(0)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M279 264 L120 264" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M279 264 L120 264" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(196.32 264) rotate(180)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<circle cx="72" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Lint Gate</text>
+<circle cx="120" cy="186" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="120" y="192" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >23</text>
+<text x="120" y="226" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">First Field</text>
+<circle cx="215" cy="94" r="19" fill="#fff2d8" stroke="#163538" stroke-width="2.5" />
+<text x="215" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >22</text>
+<text x="215" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Fold</text>
+<circle cx="120" cy="264" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="120" y="293" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Thicket</text>
+<circle cx="279" cy="186" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="279" y="192" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >24</text>
+<text x="279" y="226" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Fleece Walk</text>
+<circle cx="279" cy="264" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="279" y="270" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >25</text>
+<text x="279" y="304" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">White Den</text>
+<circle cx="423" cy="190" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="423" y="219" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Mill</text>
+<circle cx="566" cy="190" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="566" y="219" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Drums</text>
+<circle cx="667" cy="190" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="667" y="219" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Needles</text>
+<circle cx="566" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="566" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >26</text>
+<text x="566" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Picker Hall</text>
+<circle cx="441" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="441" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >29</text>
+<text x="441" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Blow Room</text>
+<circle cx="322" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="322" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Belt</text>
+<circle cx="667" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="667" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >27</text>
+<text x="667" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Sorting Loft</text>
+<circle cx="447" cy="302" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="447" y="331" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Warm Vent</text>
+<circle cx="120" cy="344" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="120" y="350" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >28</text>
+<text x="120" y="384" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">White-Out</text>
+</g>
+<g transform="translate(30 1047)">
+<rect x="0" y="0" width="742" height="438" rx="18" fill="#163538"/>
+<text x="25" y="43" font-size="29" font-weight="600" text-anchor="start" fill="#fff2d8" >The Creel</text>
+<text x="714" y="42" font-size="18" font-weight="650" text-anchor="end" fill="#83e4c9" letter-spacing="1">30   –   38</text>
+<path d="M25 389H717" fill="none" stroke="#345659" stroke-width="1.5" />
+<text x="26" y="418" font-size="16" font-weight="500" text-anchor="start" fill="#b3cfcb" >Hoist to town    /    Rising Room to Stopped Bells    /    High Racks to Counting</text>
+<path d="M72 174 L221 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 174 L221 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M221 174 L370 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M221 174 L370 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M370 94 L370 202" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M370 94 L370 202" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M221 174 L370 202" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M221 174 L370 202" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M221 174 L221 266" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M221 174 L221 266" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M370 202 L506 202" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M370 202 L506 202" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M506 202 L506 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M506 202 L506 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M506 94Q370 26 221 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M506 94Q370 26 221 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M506 94 L667 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M506 94 L667 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 94 L667 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 94 L667 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 174 L667 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 174 L667 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 254 L506 306" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 254 L506 306" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M506 306 L370 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M506 306 L370 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M221 266 L72 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M221 266 L72 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M221 94 L72 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M221 94 L72 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M506 94 L370 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M506 94 L370 94" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(435.28 94) rotate(180)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M72 94 L221 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 94 L221 174" fill="none" stroke="#658986" stroke-width="2.6" stroke-dasharray="5 6"/>
+<circle cx="72" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Belt Foot</text>
+<circle cx="221" cy="174" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="221" y="180" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >34</text>
+<text x="221" y="214" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Low Racks</text>
+<circle cx="370" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="370" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >35</text>
+<text x="370" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Counting</text>
+<circle cx="370" cy="202" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="370" y="208" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >33</text>
+<text x="370" y="242" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Turning</text>
+<circle cx="506" cy="202" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="506" y="231" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Spindles</text>
+<circle cx="221" cy="266" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="221" y="272" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >37</text>
+<text x="221" y="306" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Crab Shelf</text>
+<circle cx="506" cy="94" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="506" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >30</text>
+<text x="506" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">High Racks</text>
+<circle cx="221" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="221" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Wind Gap</text>
+<circle cx="667" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="667" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >36</text>
+<text x="667" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Washing</text>
+<circle cx="667" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="667" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Bridge</text>
+<circle cx="667" cy="254" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="667" y="283" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Dowager</text>
+<circle cx="506" cy="306" r="19" fill="#fff2d8" stroke="#163538" stroke-width="2.5" />
+<text x="506" y="312" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >31</text>
+<text x="506" y="346" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Run</text>
+<circle cx="370" cy="334" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="370" y="340" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >32</text>
+<text x="370" y="374" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Hoist</text>
+<circle cx="72" cy="334" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="363" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Reacher</text>
+<circle cx="72" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="72" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >38</text>
+<text x="72" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Rising Room</text>
+</g>
+<g transform="translate(788 1047)">
+<rect x="0" y="0" width="742" height="438" rx="18" fill="#163538"/>
+<text x="25" y="43" font-size="29" font-weight="600" text-anchor="start" fill="#fff2d8" >The Harness</text>
+<text x="714" y="42" font-size="18" font-weight="650" text-anchor="end" fill="#83e4c9" letter-spacing="1">39   –   46</text>
+<path d="M25 389H717" fill="none" stroke="#345659" stroke-width="1.5" />
+<text x="26" y="418" font-size="16" font-weight="500" text-anchor="start" fill="#b3cfcb" >Mooring Head to town    /    Ringing Lock to the Ear    /    Crown Stair to Eaves</text>
+<path d="M72 174 L223 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 174 L223 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M223 174 L360 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M223 174 L360 174" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M223 174 L223 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M223 174 L223 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M360 174 L334 254" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M360 174 L334 254" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M360 174 L471 226" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M360 174 L471 226" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M334 254 L268 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M334 254 L268 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M223 254 L268 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M223 254 L268 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M268 334 L423 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M268 334 L423 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M423 334 L560 290" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M423 334 L560 290" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M423 334 L667 334" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M423 334 L667 334" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M560 290 L667 210" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M560 290 L667 210" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M667 210 L560 130" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M667 210 L560 130" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M560 130 L346 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M560 130 L346 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M360 174Q360 220 297 220H123Q72 220 72 262" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M360 174Q360 220 297 220H123Q72 220 72 262" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M72 262 L72 336" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M72 262 L72 336" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M346 94 L137 94" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M346 94 L137 94" fill="none" stroke="#658986" stroke-width="2.6" />
+<path d="M560 290 L471 226" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M560 290 L471 226" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(513.72 256.72) rotate(-144.2800456877097)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M560 130 L360 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M560 130 L360 174" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+<g transform="translate(456 152.88) rotate(167.59258147259925)">
+<path d="M-5 -6L2 0L-5 6" fill="none" stroke="#83e4c9" stroke-width="3.6" />
+</g>
+<path d="M137 94 L72 174" fill="none" stroke="#163538" stroke-width="8" />
+<path d="M137 94 L72 174" fill="none" stroke="#658986" stroke-width="2.6" stroke-dasharray="5 6"/>
+<circle cx="72" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Mooring Head</text>
+<circle cx="223" cy="174" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="223" y="203" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Narthex</text>
+<circle cx="360" cy="174" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="360" y="180" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >40</text>
+<text x="360" y="214" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Nave</text>
+<circle cx="223" cy="254" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="223" y="260" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >42</text>
+<text x="223" y="294" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Vergers</text>
+<circle cx="334" cy="254" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="334" y="283" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Choir</text>
+<circle cx="471" cy="226" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<circle cx="471" cy="226" r="22" fill="none" stroke="#ff847a" stroke-width="2.5" stroke-dasharray="5 5"/>
+<text x="471" y="232" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >46</text>
+<text x="471" y="266" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Refectory</text>
+<circle cx="268" cy="334" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="268" y="340" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >41</text>
+<text x="268" y="374" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Bell-Maker</text>
+<circle cx="423" cy="334" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="423" y="363" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Breath</text>
+<circle cx="560" cy="290" r="19" fill="#83e4c9" stroke="#163538" stroke-width="2.5" />
+<text x="560" y="296" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >43</text>
+<text x="560" y="330" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Tuning</text>
+<circle cx="667" cy="210" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="667" y="239" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Penitents</text>
+<circle cx="560" cy="130" r="19" fill="#fff2d8" stroke="#163538" stroke-width="2.5" />
+<text x="560" y="136" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >45</text>
+<text x="560" y="170" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Court</text>
+<circle cx="72" cy="336" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="72" y="342" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >44</text>
+<text x="72" y="376" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Confessional</text>
+<circle cx="667" cy="334" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="667" y="363" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Stopped Bells</text>
+<circle cx="72" cy="262" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="72" y="291" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Window</text>
+<circle cx="346" cy="94" r="7" fill="#163538" stroke="#8eadab" stroke-width="2.5" />
+<text x="346" y="123" font-size="16" font-weight="500" text-anchor="middle" fill="#b3cfcb" stroke="#163538" stroke-width="6" paint-order="stroke">Ringing Lock</text>
+<circle cx="137" cy="94" r="19" fill="#ffca78" stroke="#163538" stroke-width="2.5" />
+<text x="137" y="100" font-size="17" font-weight="750" text-anchor="middle" fill="#10292c" >39</text>
+<text x="137" y="134" font-size="17" font-weight="650" text-anchor="middle" fill="#fff2d8" stroke="#163538" stroke-width="6" paint-order="stroke">Crown Stair</text>
+</g>
+</svg>
