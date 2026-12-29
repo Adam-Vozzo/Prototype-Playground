@@ -1,0 +1,106 @@
+.sk-dialog[data-panel="travel"] {
+  width: min(926px, 97vw, 167dvh);
+  height: min(810px, 95dvh, 164vw);
+  border-color: #474747;
+  overflow: hidden;
+}
+.sk-dialog .sk-panel.sk-travel {
+  height: 100%; box-sizing: border-box; padding: 12px; gap: 3px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  --map-padding: clamp(4px, 1.4vw, 15px);
+}
+.sk-dialog .sk-panel.sk-travel h2 {
+  display: flex; align-items: center; gap: 18px; min-height: 47px;
+  padding: 0 44px 0 var(--map-padding); font-size: clamp(29px, 6.3vw, 42px);
+}
+.sk-travel h2 small {
+  color: #baff29; font-size: 17px; letter-spacing: .08em; text-transform: uppercase;
+}
+.sk-travel-chart {
+  position: relative; isolation: isolate; container-type: size;
+  --map-label: clamp(15px, min(2.7cqw, 4.2cqh), 23px);
+}
+.sk-travel-chart > canvas {
+  display: block; width: 100%; height: 100%;
+  animation: sk-unfold 240ms var(--settle) both;
+}
+.sk-travel .sk-travel-stop {
+  position: absolute; translate: -50% -50%; width: 14.4%; min-height: 40px;
+  display: flex; align-items: center; flex-direction: column;
+  border: 0; background: transparent; padding: 0; line-height: .95;
+  animation: sk-waypoint 230ms calc(45ms + 12ms * var(--order)) var(--settle) backwards;
+}
+.sk-travel-stop canvas {
+  width: clamp(25px, min(11cqw, 11cqh), 70px); margin-bottom: -4px;
+  filter: drop-shadow(0 2px 0 #000); transition: translate .21s var(--settle);
+}
+.sk-travel-stop span {
+  position: relative; display: block; background: #000; pointer-events: auto;
+  color: white; font-size: var(--map-label); padding: 3px 6px 4px;
+  width: max-content; max-width: 18cqw; text-align: center; text-wrap: balance;
+}
+.sk-travel-stop span::after {
+  position: absolute; bottom: 0; left: 0; width: var(--cleared);
+  content: ''; height: 2px; background: var(--zone);
+}
+.sk-travel-stop b { color: var(--zone); font-weight: 400; margin-right: .31em; }
+.sk-travel-stop[aria-current] span { color: var(--zone); }
+.sk-travel .sk-travel-stop:focus-visible { outline: none; }
+.sk-travel .sk-travel-stop:is(:hover, :focus-visible) span {
+  background: var(--zone); color: #000; box-shadow: 0 3px #000;
+}
+.sk-travel-stop:is(:hover, :focus-visible) b { color: inherit; }
+.sk-travel-stop:is(:hover, :focus-visible) canvas { translate: 0 -4px; }
+.sk-travel-pin {
+  pointer-events: none; position: absolute; width: 7px; height: 7px;
+  translate: -50% -50%; rotate: 45deg; background: #fff; box-shadow: 0 0 0 2px #000;
+}
+.sk-travel-player {
+  pointer-events: none; position: absolute; z-index: 2;
+  width: clamp(21px, min(8cqw, 8cqh), 45px); translate: -50% -50%;
+}
+.sk-travel-player canvas {
+  width: 100%; display: block; filter: drop-shadow(0 1px #000);
+  animation: sk-you 1400ms ease-in-out infinite;
+}
+.sk-travel-info, .sk-travel-info span { display: flex; align-items: center; gap: 5px; }
+.sk-travel-info {
+  color: #eee; font-size: clamp(19px, 3.1vw, 27px); min-height: 43px;
+  gap: clamp(10px, 2vw, 22px); padding: 0 var(--map-padding);
+}
+.sk-travel-info strong { color: var(--zone); margin-right: auto; font-weight: 400; }
+.sk-travel-info svg { stroke: #ff8641; }
+.sk-travel-info canvas { width: 24px; height: 24px; }
+.sk-travel-info .sk-fruit { width: 21px; height: 20px; }
+@keyframes sk-waypoint {
+  from { opacity: 0; transform: translateY(6px) scale(.8); }
+  70% { transform: translateY(-3px) scale(1.05); }
+}
+@keyframes sk-you { 45% { translate: 0 -4px; } }
+@media (max-width: 649px), (max-height: 560px) {
+  .sk-dialog .sk-panel.sk-travel { padding: 5px; gap: 1px; }
+  .sk-dialog .sk-panel.sk-travel .sk-close { right: 5px; top: 5px; }
+  .sk-dialog .sk-panel.sk-travel h2 { min-height: 39px; font-size: 30px; gap: 12px; }
+  .sk-travel-info { min-height: 35px; font-size: 19px; }
+  .sk-travel-info span { gap: 3px; }
+  .sk-travel-info canvas { width: 20px; height: 20px; }
+  .sk-travel-info .sk-fruit { width: 17px; height: 16px; }
+  .sk-travel-info svg { width: 14px; }
+  .sk-travel-stop span { padding: 2px 3px 3px; }
+  .sk-travel-stop b { display: none; }
+}
+@container (width < 360px) and (height >= 400px) {
+  .sk-travel-stop:is([data-zone="1"], [data-zone="5"]) { margin-left: 13px; }
+  .sk-travel-stop:is([data-zone="11"], [data-zone="7"]) { margin-left: -13px; }
+}
+@container (width < 360px) and (height < 400px) {
+  .sk-travel-stop span { font-size: 13px; padding-inline: 1px; }
+}
+@media (max-height: 410px) {
+  .sk-dialog[data-panel="travel"] { height: 98dvh; }
+  .sk-dialog .sk-panel.sk-travel { grid-template-rows: minmax(0, 1fr) auto; }
+  .sk-dialog .sk-panel.sk-travel h2 { position: absolute; z-index: 2; top: 2px; left: 8px; font-size: 23px; padding: 0; min-height: 0; }
+  .sk-dialog .sk-panel.sk-travel .sk-close { z-index: 2; top: 0; right: 0; }
+  .sk-travel h2 small { display: none; }
+  .sk-travel-info { min-height: 27px; }
+}

@@ -1,0 +1,54 @@
+.sk-dialog:is([data-panel="reunion"], [data-panel="completion"]) {
+  width: 100%; height: 100dvh; max-height: 100dvh;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.sk-dialog:is([data-panel="reunion"], [data-panel="completion"])::backdrop { background: black; }
+.sk .sk-panel.sk-reunion {
+  min-height: 100%; justify-content: center; align-items: center; gap: 0; text-align: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.sk .sk-reunion .sk-world {
+  padding: 0; font-size: clamp(16px, 4.6vw, 22px); letter-spacing: .1em;
+  margin: 10px 0 6px; color: #ff85cb;
+}
+.sk .sk-reunion[data-revealed] .sk-world { color: var(--tint); }
+.sk .sk-dialog .sk-reunion h2 {
+  padding: 0; font-size: clamp(32px, min(8dvh, 10.5vw), 62px);
+  text-shadow: 0 4px color-mix(in srgb, var(--tint) 42%, black);
+}
+.sk-reunion > canvas { width: min(100%, 860px); max-height: min(60dvh, 100dvh - 210px); object-fit: contain; }
+.sk-reunion:not([data-revealed]) > canvas { cursor: pointer; }
+.sk-reunion[data-revealed] :is(h2, .sk-world) { animation: sk-prize-in 360ms var(--settle) both; }
+.sk-reunion[data-revealed] .sk-btn { animation: sk-arrive 230ms var(--settle) backwards; }
+.sk .sk-reunion .sk-primary:is(:focus-visible, :hover) {
+  color: #000; background: var(--tint); border-color: var(--tint);
+}
+.sk .sk-reunion .sk-btn:focus-visible { outline-color: var(--tint); }
+@media (max-height: 520px) {
+  .sk .sk-reunion .sk-world { font-size: 16px; margin: 4px 0; }
+  .sk .sk-dialog .sk-reunion h2 { font-size: 29px; }
+  .sk-reunion > canvas { max-height: max(100px, 94dvh - 132px); }
+  .sk .sk-reunion p { font-size: 17px; }
+}
+.sk-reunion .sk-keep-all { color: #bbb; background: black; border: 0; font-size: 20px; padding: 8px 18px; }
+.sk-reunion .sk-keep-all:hover { color: var(--tint); }
+.sk-reunion:has(.sk-keep-all) > canvas { max-height: min(53dvh, max(102px, 100dvh - 258px)); }
+@media (max-height: 520px) {
+  .sk-reunion:has(.sk-keep-all) > canvas { max-height: max(92px, 94dvh - 175px); }
+}
+
+.sk .sk-completion .sk-world { color: var(--tint); }
+.sk .sk-dialog .sk-completion h2 { font-size: clamp(30px, min(8dvh, 9.4vw), 62px); }
+.sk .sk-completion p {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  min-height: 42px; text-transform: uppercase; letter-spacing: .08em; font-size: 18px; color: #ccc;
+}
+.sk .sk-completion strong {
+  font: 36px/1 Slingkin, monospace; color: var(--tint); text-transform: none;
+  letter-spacing: .02em; animation: sk-prize-in 320ms var(--settle) both;
+}
+@media (max-height: 520px) {
+  .sk .sk-completion p { min-height: 26px; font-size: 15px; }
+  .sk .sk-completion strong { font-size: 26px; }
+  .sk .sk-completion > canvas { max-height: max(70px, 100dvh - 172px); }
+}
