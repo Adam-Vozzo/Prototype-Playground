@@ -15,8 +15,7 @@ let went = null,
   n = 0,
   finger = 0,
   heard = '',
-  over = 0,
-  most = 0;
+  over = 0;
 g.go = async (...a) => ((went = a), true);
 for (let k = 0; t < 170 && over < 0.6; k++) {
   const f = p.flight;
@@ -42,10 +41,8 @@ for (let k = 0; t < 170 && over < 0.6; k++) {
   last = t;
   if (fresh) await new Promise((r) => setTimeout(r, 550));
   g.draw();
-  most = Math.max(most, g.renderer.info.render.triangles);
   await window.snapshot(String(n).padStart(3, '0'));
   notes.push(`${t.toFixed(1)} picture ${n++} at ${p.pos.toArray().map((v) => v.toFixed(0))}`);
 }
-notes.push('most triangles in a picture: ' + most);
 notes.push(went ? 'ends at ' + went[1] : 'NO END');
 return notes.join('\n');

@@ -1,5 +1,5 @@
 /**
- * The four of the dream, each from where one flies up to it and from close by, and once after it has let go. To see what is drawn, not how it is flown.
+ * The four of the dream, each from where one flies up to it and from close by. To see what is drawn, not how it is flown. Says what they weigh and take to make.
  *
  *   node tools/underloom/shot.mjs --area dream --script tools/underloom/films/four.js --film out/four --size 640x480
  */
@@ -20,4 +20,18 @@ for (const [who, [x, y, z, yaw]] of Object.entries(spots))
     g.draw();
     await window.snapshot(`${who}-${name}`);
   }
-return 'done';
+const { giant } = await import('/src/prototypes/underloom/areas/dream/four.ts'),
+  out = [],
+  count = (o) => {
+    let n = 0;
+    o.traverse((e) => e.isMesh && (n += (e.geometry.index?.count ?? e.geometry.attributes.position.count) / 3));
+    return Math.round(n);
+  },
+  all = count(g.scene);
+for (const who of Object.keys(spots)) {
+  const was = count(g.scene),
+    t = performance.now();
+  await giant(g.mason, who, deck.clone(), 0, async () => {});
+  out.push(`${who}: ${count(g.scene) - was} triangles, ${(performance.now() - t).toFixed(0)} ms`);
+}
+return [`all there is: ${all} triangles`, ...out].join('\n');
