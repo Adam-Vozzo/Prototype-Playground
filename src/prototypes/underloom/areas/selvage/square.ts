@@ -335,6 +335,8 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
       m.hold([0, 0.02, 0.14], [0, 2.5, 0.02], 'pole', { face: [0, 0, 1], first: 0.06, every: 0.254, wide: 0.7 });
     }
   );
+  // While the water is in she is up there with the soup, and it is no place for whoever can't find a ladder in the dark: a crate to jump from, beside it.
+  if (k.out(0, 1, 0)) k.crate(side - 2.15, 0, -1.65, 1.15);
   m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'cloth', double: true, tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
   m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', double: true, tint: 0xd8caa8, solid: false }, 'b');
   // Wood, coal, onions.
