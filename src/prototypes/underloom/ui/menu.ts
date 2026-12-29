@@ -10,6 +10,7 @@ import type { PageKeys } from './shelf';
 import { button, type Desk, type Layer } from './parts';
 import { again } from './saves';
 import { settings } from './settings';
+import { purpose } from './purpose';
 import { wordmark } from './start';
 
 export type Page = 'log' | 'basket' | 'settings' | 'travel' | 'bed';
@@ -18,11 +19,12 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   let open = false,
     page: Page | null = null;
   const list = h('nav', { class: 'ul-menu-list', 'aria-label': 'Menu' }),
+    aim = h('p', { class: 'ul-purpose' }),
     view = h('div', { class: 'ul-menu-page' });
   const el = h(
     'section',
     { class: 'ul-menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' },
-    h('div', { class: 'ul-menu-side' }, h('p', { class: 'ul-menu-name' }, wordmark('is-small')), list),
+    h('div', { class: 'ul-menu-side' }, h('p', { class: 'ul-menu-name' }, wordmark('is-small')), aim, list),
     view,
     h('div', { class: 'ul-menu-here' }),
   );
@@ -36,6 +38,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   }
   function build() {
     tabs.clear();
+    aim.textContent = purpose(game);
     // A new game begins there too, for as long as the fall lasts. That one is written down, and there is nowhere to travel to.
     const practice = game.area.id === 'sampler';
     const tab = (id: Page, label: string, note?: string) => {

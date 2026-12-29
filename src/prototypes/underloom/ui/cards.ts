@@ -1,12 +1,12 @@
 /** What has just been given, and what has just been learned: a picture, a name, one line, and how to use it. Low down, and it never stops you. */
 import { h } from '../../../lib/dom';
-import type { Input } from '../game/input';
-import type { PlanItemKind } from '../game/types';
+import type { Game, PlanItemKind } from '../game/types';
 import { notions } from '../sim/notions';
 import { heads, stitches } from '../world/plan/stitches';
 import { bit } from './bits';
 import { mark } from './map/glyphs';
 import { curl, say } from './parts';
+import { requirement } from './requirements';
 import { headPicture, hung, motif } from './smock';
 
 interface Card {
@@ -14,6 +14,7 @@ interface Card {
   name: string;
   line: string;
   how?: string;
+  early?: boolean;
   picture?: HTMLElement;
   done?: () => void;
 }
@@ -32,7 +33,8 @@ const keysFor: Record<string, string> = {
 };
 const idOf = (list: Record<string, { name: string }>, name: string) => Object.keys(list).find((k) => list[k].name === name);
 
-export function makeCards(host: HTMLElement, input: Input) {
+export function makeCards(host: HTMLElement, game: Game) {
+  const { input } = game;
   const box = h('div', { class: 'ul-got', role: 'status' });
   host.append(box);
   const waiting: Card[] = [];
@@ -43,6 +45,7 @@ export function makeCards(host: HTMLElement, input: Input) {
     // long enough to read twice, unless there is another behind it
     left = (c.kind === 'stitch' ? 3 : 2.2) + Math.min(5, (c.name.length + c.line.length + (c.how?.length ?? 0)) * 0.035);
     box.dataset.kind = c.kind;
+    box.classList.toggle('is-early', !!c.early);
     box.replaceChildren(
       ...(c.picture ? [c.picture] : []),
       h('div', { class: 'ul-got-words' }, h('p', { class: 'ul-got-name' }, c.name), h('p', { class: 'ul-got-line' }, curl(/[.!?]['’]?$/.test(c.line) ? c.line : c.line + '.')), c.how && h('p', { class: 'ul-got-how' }, ...say(c.how, input))),
@@ -62,7 +65,9 @@ export function makeCards(host: HTMLElement, input: Input) {
       const id = item.kind === 'notion' ? idOf(notions, item.name) : item.kind === 'head' ? idOf(heads, item.name) : undefined;
       const picture =
         item.kind === 'notion' && id ? hung(bit(id), 3) : item.kind === 'head' && id ? hung(headPicture(id), 2) : item.kind === 'pin' ? mark('ball', '#e2c9a0', 4, true) : mark('item', '#e6dcc0', 4);
-      add({ ...item, picture });
+      const need = item.kind === 'notion' && id ? requirement(game, id) : null;
+      if (!need?.note) return add({ ...item, picture });
+      add({ ...item, picture, early: need.early, line: need.effect, how: need.early ? item.how ?? need.note : `${need.note} ${item.how ?? ''}` });
     },
     /** Resolves when it has been up long enough to read. */
     stitch: (id: string) =>

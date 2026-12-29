@@ -2,6 +2,7 @@
    come from ui/pix.ts; --px is one painted texel in CSS pixels, always a whole number of screen pixels. */
 .ul {
   --px: 2px;
+  --wide: 1;
   --t: 1; /* every type size is times this: the size of the screen, and what was asked for in the settings */
   --ink: #1c1711;
   --bone: #e6dcc0;
@@ -133,7 +134,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: min(320px, 80vw);
+  max-width: min(calc(320px * var(--wide)), 80vw);
   min-height: 40px;
   padding: 0 10px 0 8px;
   border: 0;
@@ -207,7 +208,7 @@
   position: absolute;
   left: 50%;
   bottom: calc(var(--sb) + 22px);
-  width: min(560px, calc(100% - 24px));
+  width: min(calc(560px * var(--wide)), calc(100% - 24px));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -218,7 +219,7 @@
 /* keep clear of the two instruments */
 @media (min-width: 720px) {
   .ul-notes {
-    width: min(560px, calc(100% - 270 * var(--px)));
+    width: min(calc(560px * var(--wide)), calc(100% - 270 * var(--px)));
   }
 }
 .ul-toasts {
@@ -649,9 +650,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 2px 10px;
-  border: 6px solid transparent;
+  min-height: calc(44px * var(--wide));
+  padding: 2px calc(10px * var(--wide));
+  border: calc(6px * var(--wide)) solid transparent;
   border-image: var(--ul-patch) 6 fill / calc(6 * var(--px)) / 0 stretch;
   image-rendering: pixelated;
   background: none;
@@ -727,7 +728,7 @@
   align-items: baseline;
   width: 100%;
   min-height: 48px;
-  padding: 10px 12px 11px 30px;
+  padding: calc(10px * var(--wide)) 12px calc(11px * var(--wide)) calc(30px * var(--wide));
   border: 0;
   background: none;
   color: var(--bone);
@@ -793,6 +794,20 @@
 .ul-row[aria-disabled='true'] > .ul-row-detail {
   opacity: 0.85; /* it says why */
 }
+.ul .is-early canvas {
+  filter: grayscale(1);
+}
+.ul .is-early :is(.ul-row-label, .ul-row-detail, .ul-got-name, .ul-notion-name, .ul-notion-what, .ul-got-line, .ul-btn-text) {
+  color: #bcb7aa;
+}
+.ul .ul-requires {
+  grid-column: 1 / -1;
+  color: #e0dbd1;
+  font: 700 calc(15px * var(--t))/1.35 var(--plain);
+}
+.ul-notion.is-early {
+  cursor: default;
+}
 @media (hover: hover) {
   .ul-row:hover:not([aria-disabled='true'])::after {
     background: var(--thread);
@@ -834,10 +849,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(560px, 100%);
-  max-height: min(100%, 660px);
+  width: min(calc(560px * var(--wide)), 100%);
+  max-height: min(100%, calc(660px * var(--wide)));
   padding: 6px 8px 8px;
-  border: 14px solid transparent;
+  border: calc(14px * var(--wide)) solid transparent;
   border-image: var(--ul-label) 12 fill / calc(12 * var(--px)) / 0 round;
   image-rendering: pixelated;
   opacity: 0;
@@ -900,7 +915,7 @@
   position: absolute;
   left: 50%;
   bottom: calc(var(--sb) + 8px);
-  width: min(860px, calc(100% - var(--sl) - var(--sr)));
+  width: min(calc(860px * var(--wide)), calc(100% - var(--sl) - var(--sr)));
   display: flex;
   align-items: flex-end;
   transform: translate(-50%, 12px);
@@ -932,9 +947,9 @@
 .ul-talk-label {
   flex: 1;
   min-width: 0;
-  min-height: 172px;
+  min-height: calc(172px * var(--wide));
   display: flex;
-  border: 14px solid transparent;
+  border: calc(14px * var(--wide)) solid transparent;
   border-image: var(--ul-label) 12 fill / calc(12 * var(--px)) / 0 round;
   image-rendering: pixelated;
 }
@@ -1573,6 +1588,20 @@
 .ul-menu:not([data-page='']) .ul-menu-here {
   display: none;
 }
+.ul-purpose {
+  font: 400 calc(19px * var(--t))/1.3 var(--text);
+  text-shadow: 0 1px 0 #0f0c09, 0 0 6px #0f0c09;
+}
+.ul-purpose:empty,
+.ul-menu:not([data-page='']) .ul-purpose {
+  display: none;
+}
+.ul-menu-side .ul-purpose {
+  margin: 0 0 14px 14px;
+}
+.ul-map-head .ul-purpose {
+  margin-top: 6px;
+}
 .ul-menu-place {
   font: 400 calc(40px * var(--t))/1.05 var(--caps);
 }
@@ -1593,7 +1622,7 @@
 .ul-leaf {
   flex: 1;
   min-width: 0;
-  max-width: 860px;
+  max-width: calc(860px * var(--wide));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1823,6 +1852,13 @@
 }
 .ul-got.is-off {
   visibility: hidden;
+}
+.ul-opening canvas {
+  width: min(calc(52 * var(--px)), 32%);
+  image-rendering: pixelated;
+}
+.ul[data-device='touch'] .ul-opening.is-in {
+  pointer-events: auto;
 }
 .ul-got-name {
   font: 400 calc(23px * var(--t))/1.15 var(--text);
@@ -3023,10 +3059,10 @@ button.ul-chip:active {
   position: absolute;
   left: max(calc(40 * var(--px)), var(--sl));
   top: calc(var(--st) + 4px);
-  max-width: min(460px, calc(100% - 150px));
+  max-width: min(calc(550px * var(--wide)), calc(100% - 150px));
 }
 .ul-map-title {
-  font: 400 clamp(30px, 4vw, 46px)/1 var(--caps);
+  font: 400 clamp(30px, 4vw, calc(46px * var(--wide)))/1 var(--caps);
   text-shadow: 0 2px 0 #0f0c09;
 }
 .ul-map-sub {
@@ -3047,14 +3083,14 @@ button.ul-chip:active {
 .ul-map-key {
   position: absolute;
   right: var(--sr);
-  top: calc(var(--st) + 54px);
-  width: min(310px, 34vw);
-  max-height: calc(100% - var(--st) - var(--sb) - 124px);
+  top: calc(var(--st) + 54px * var(--wide));
+  width: min(calc(310px * var(--wide)), 34vw);
+  max-height: calc(100% - var(--st) - var(--sb) - 124px * var(--wide));
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
   padding: 6px 6px 10px;
-  border: 14px solid transparent;
+  border: calc(14px * var(--wide)) solid transparent;
   border-image: var(--ul-label) 12 fill / calc(12 * var(--px)) / 0 round;
   image-rendering: pixelated;
   scrollbar-color: #6f6450 transparent;

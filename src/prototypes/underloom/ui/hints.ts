@@ -267,6 +267,9 @@ export function makeHints(host: HTMLElement, game: Game) {
 
   let sweep = 0;
   return {
+    get fighting() {
+      return bout || hunted > 0;
+    },
     /** Something elsewhere has a thing to say, once ever. Ids that have a lesson here are left to it. */
     show(id: string, text: string, action?: string) {
       if (key.has(id) || taught(id) || now?.id === id || queue.some((q) => q.l.id === id)) return;

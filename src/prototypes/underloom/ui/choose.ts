@@ -3,6 +3,8 @@ import { X } from 'lucide';
 import { h } from '../../../lib/dom';
 import type { ChooseOption, Game } from '../game/types';
 import { hasNews } from '../story/news';
+import { notions } from '../sim/notions';
+import { requirement } from './requirements';
 import { bell } from './bells';
 import { button, type Desk, type Layer } from './parts';
 
@@ -19,12 +21,13 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
     };
     // Talk stays beside the greeting even when the tray scrolls or is sold out.
     const talk = options.find((o) => o.id === ':talk');
-    const rows = options.filter((o) => o !== talk).map((o, i) =>
-      h(
+    const rows = options.filter((o) => o !== talk).map((o, i) => {
+      const need = o.cost && notions[o.id] ? requirement(game, o.id) : null;
+      return h(
         'button',
         {
           type: 'button',
-          class: 'ul-row',
+          class: 'ul-row' + (need?.early ? ' is-early' : ''),
           style: `--i:${Math.min(i, 7)}`,
           'aria-disabled': o.disabled ? 'true' : undefined,
           onclick: () => {
@@ -34,9 +37,10 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
         },
         h('span', { class: 'ul-row-label' }, o.label),
         o.cost && h('span', { class: 'ul-row-cost' }, o.cost),
-        o.detail && h('span', { class: 'ul-row-detail' }, o.detail, ...(o.lines ?? []).map((l) => h('span', { class: 'ul-row-line' }, l))),
-      ),
-    );
+        o.detail && h('span', { class: 'ul-row-detail' }, need ? need.effect + '.' : o.detail, ...(o.lines ?? []).map((l) => h('span', { class: 'ul-row-line' }, l))),
+        need?.note && h('span', { class: 'ul-requires' }, need.note),
+      );
+    });
     const list = h('div', { class: 'ul-rows' }, ...rows);
     const chat = talk && button(talk.label, () => end(talk.id));
     if (chat && hasNews(game, 'threes', game.area.room ?? 'selvage.town')) {

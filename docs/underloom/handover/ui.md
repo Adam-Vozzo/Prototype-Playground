@@ -1,5 +1,11 @@
 # Handover: ui (everything on the glass)
 
+## When a way opens
+Import `changed` from `ui/known` and call it beside the event, before saving. The same id only speaks once.
+`changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'The shuttle is running. Catch it at the Berth in Selvage.' })`
+`picture` takes `shuttle`, `hoist`, `pumps` or `water`. Optional `at` marks a point to visit and `focus` a separate thing to look at, both world [x, y, z].
+The notice waits for peace and the end of a scene. Look round, jump, use or tap to skip. The mark stays until the point or room is reached.
+
 ## What this is
 Map, menus, title, talk, cards, hints, settings, touch buttons, the two instruments. DOM plus small pixel canvases. It stays quiet: empty centre, bone words, saffron = thread you can use, red = about to hurt.
 - `src/prototypes/underloom/ui/ui.ts` puts it together (`makeUi`; `update` each step, `draw` may take the whole picture for the map, `overlay` after each frame). `style.css` has all looks, `--px` = one texel, `--t` = type scale, `parts.ts` the layer stack (`Desk`) and `cap()` key pictures, `pix.ts` the pens.
