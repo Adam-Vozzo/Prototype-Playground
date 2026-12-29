@@ -10,7 +10,7 @@ import type { Loom } from '../game/game';
 import { root } from '../game/bus';
 import { heads, stitches } from '../world/plan/stitches';
 import type { ItemPlan } from '../world/types';
-import { fitNotions, giveNotion, kitOf, notions, room, TEMPER, wear } from './notions';
+import { fitNotions, giveNotion, kitOf, notions, room, TEMPER, wakeNotions, wear } from './notions';
 import { payLint } from './purse';
 import { standing } from './goods/standing';
 
@@ -70,6 +70,7 @@ export function learn(game: Game, id: string, on = true) {
   save.stitches = [...p.stitches];
   const pins = p.pinsMax;
   fitNotions(game);
+  if (on) wakeNotions(game, id);
   // They come with the pocket they were in.
   if (p.pinsMax > pins) p.pins = p.pinsMax;
 }
