@@ -137,8 +137,12 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
             parting = said.parting;
           });
         };
-        if (who === 'threes') void openShop(g, talk);
-        else talk();
+        if (who !== 'threes') return talk();
+        // The talk used to keep the hero safe at the counter. Keep that protection while browsing.
+        g.player.freeze(true);
+        void openShop(g, talk).finally(() => {
+          if (!g.ui.talking) g.player.freeze(false);
+        });
       },
     },
     hit(h, g) {

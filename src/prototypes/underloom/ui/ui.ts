@@ -7,6 +7,7 @@ import type { Loom } from '../game/game';
 import { pages } from '../story/pages';
 import { unpack } from './basket';
 import { makeBench } from './bench';
+import { bell, makeBells } from './bells';
 import { makeCards } from './cards';
 import { choose } from './choose';
 import { fontCss } from './fonts';
@@ -46,6 +47,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   /* ---------- the sheets, back to front ---------- */
   const glass = makeGlass(),
+    bells = makeBells(game, glass),
     hud = makeHud();
   const lensBox = h('div', { class: 'ul-lens-box' }),
     prompt = h('button', { type: 'button', class: 'ul-prompt', tabindex: '-1' }),
@@ -329,11 +331,14 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       // What pressing would do now, and not what it would do if one had what it takes.
       does = e?.interact?.ready?.() !== false ? e?.interact?.label : undefined,
       label = does ?? (e ? (e.carry ? 'Pick up' : 'Use') : '');
-    const key = e ? `${e.id}|${label}|${input.device}` : '';
+    const news = e && bells.waiting.has(e);
+    const key = e ? `${e.id}|${label}|${input.device}|${news}` : '';
     if (key !== asked) {
       asked = key;
       prompt.classList.toggle('is-in', !!key);
-      if (key) prompt.replaceChildren(cap('use', input), h('span', {}, label));
+      if (news) prompt.setAttribute('aria-label', `${label}, something new to say`);
+      else prompt.removeAttribute('aria-label');
+      if (key) prompt.replaceChildren(cap('use', input), h('span', {}, label), ...(news ? [bell()] : []));
     }
     if (!e) return;
     const s = glass.project(at.copy(e.pos).setY(e.pos.y + e.height + 0.12), game.camera);
@@ -451,6 +456,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         else if (id !== 'dream') map.show();
       }
       known.look(dt);
+      bells.update(dt, busy || !!loom.director?.on);
       map.update(dt);
       idle(dt);
       if (top?.pause) game.hitstop(0.03);
@@ -536,6 +542,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (clear) {
         lens.draw(game);
         if (!p.lens) {
+          if (!loom.director?.on && !p.seizedBy) bells.draw(using);
           if (p.lock && !p.lock.gone) {
             const s = glass.focus(p.lock, cam);
             if (s.seen) {

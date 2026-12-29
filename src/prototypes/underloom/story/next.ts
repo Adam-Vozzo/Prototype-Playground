@@ -86,9 +86,11 @@ export const nexts: Next[] = [
   },
 ];
 const key = (x: Next) => `said.${x.who}.next-${x.id}`;
+export const nextUp = (n: Now, who: string, room: string) =>
+  room === 'selvage.town' ? nexts.find((x) => x.who === who && !n.save.flags[key(x)] && x.when(n)) : undefined;
 /** What they have to say about it here, or nothing. From then on it is said. */
 export function next(n: Now, who: string, room: string): TalkLine[] {
-  const x = room === 'selvage.town' ? nexts.find((x) => x.who === who && !n.save.flags[key(x)] && x.when(n)) : undefined;
+  const x = nextUp(n, who, room);
   if (!x) return [];
   n.save.flags[key(x)] = 1;
   return x.lines;

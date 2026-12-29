@@ -2,6 +2,8 @@
 import { X } from 'lucide';
 import { h } from '../../../lib/dom';
 import type { ChooseOption, Game } from '../game/types';
+import { hasNews } from '../story/news';
+import { bell } from './bells';
 import { button, type Desk, type Layer } from './parts';
 
 export function choose(host: HTMLElement, game: Game, desk: Desk, title: string, options: ChooseOption[], note?: string) {
@@ -37,6 +39,10 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
     );
     const list = h('div', { class: 'ul-rows' }, ...rows);
     const chat = talk && button(talk.label, () => end(talk.id));
+    if (chat && hasNews(game, 'threes', game.area.room ?? 'selvage.town')) {
+      chat.prepend(bell());
+      chat.setAttribute('aria-label', 'Talk, something new to say');
+    }
     const el = h(
       'section',
       { class: 'ul-choose' + (talk ? ' is-shop' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
@@ -51,6 +57,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
       back: () => end(null),
       first: () => chat ? rows[0] ?? chat : rows.find((r) => r.getAttribute('aria-disabled') !== 'true') ?? rows[0] ?? el.querySelector('button'),
       key(e) {
+        if (e.code === 'Enter' && e.repeat) return true;
         const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
         if (n && rows[+n[1] - 1]) {
           if (!e.repeat) rows[+n[1] - 1].click();

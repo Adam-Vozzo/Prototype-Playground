@@ -569,7 +569,7 @@ export interface TalkLine {
   who: string;
   text: string;
   /** Choices end the line. */
-  choices?: { label: string; then: () => TalkLine[] | void }[];
+  choices?: { label: string; news?: boolean; then: () => TalkLine[] | void }[];
   act?: string;
   run?: (game: Game) => void;
 }
