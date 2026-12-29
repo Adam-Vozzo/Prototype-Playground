@@ -614,6 +614,10 @@ export class World {
     this.expected = id && this.stands(id) ? id : null;
     this.look_ = 0;
   }
+  /** Could one be there without waiting? The room, and the country round it. */
+  stood(id: string) {
+    return !!this.sites.get(id)?.ready && !this.building;
+  }
   /** A lift is on its way there, or has arrived. */
   ride(to: string | null) {
     this.riding = to;
@@ -874,6 +878,7 @@ function blend(a: Palette, b: Palette, k: number): Palette {
   out.blind = n(a.blind ?? 0, b.blind ?? 0);
   out.clear = n(a.clear ?? 0, b.clear ?? 0);
   out.grade = n(a.grade ?? 1, b.grade ?? 1);
+  out.wan = n(a.wan ?? 0, b.wan ?? 0);
   out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
   const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },
     la = low(a),

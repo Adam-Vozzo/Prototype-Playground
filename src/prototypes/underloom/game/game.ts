@@ -69,6 +69,8 @@ export class Loom implements Game {
   private tremble = 0;
   private wire: T.LineSegments | null = null;
   private moving = false;
+  /** Pictures so far. */
+  private drawn = 0;
   private unpicked = false;
   /** Somebody is working on the game: the testing floor may be gone to. */
   private yard = false;
@@ -150,6 +152,8 @@ export class Loom implements Game {
     this.moving = false;
     this.bus.emit('area', { id: this.area.id });
     if (!this.world) this.sound.area(this.area.ambience);
+    // The first pictures of a scene's next place are the dear ones: they are drawn while it is still dark.
+    if (this.director?.on) for (let i = 0, from = this.drawn; i < 40 && this.drawn < from + 2; i++) await new Promise((r) => setTimeout(r, 8));
     if (!this.director?.on && !opts.quiet) this.ui.title(this.area.title, this.area.subtitle);
   }
   /** 'region.room' or 'region.room:where'. The world stays up if it is there already: this is also how you wake after dying. */
@@ -275,6 +279,7 @@ export class Loom implements Game {
     this.light.near(this.camera.position, { at: air.uLive.value, color: air.uLiveTone.value });
     this.drawWire();
     this.post.render(this);
+    this.drawn++;
     this.ui.overlay?.(this.renderer);
   }
   private drawWire() {
@@ -292,7 +297,9 @@ export class Loom implements Game {
     const p = this.player;
     this.world?.settle();
     if (p) this.save.body = bodyOf(p);
-    store(this.save);
+    // A scene may be showing another place. Whoever closes the tab in the middle of it was not there.
+    const stood = this.director?.stood;
+    store(stood ? { ...this.save, room: stood } : this.save);
   }
   /** Put this game away and open another of the slots, which may be an empty one. Reload after it. */
   leave(slot: number) {
