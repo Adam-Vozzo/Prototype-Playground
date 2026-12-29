@@ -207,7 +207,8 @@ const shapes: Shapes = {
     r.mark('snell', 0, Y, -16, Math.PI);
     r.mark('folded', 1.8, Y, -14, Math.PI);
     r.mark('spawn.fight', 0, Y + 0.05, -31, 0);
-    m.lamp(0, Y + 8, -20, 0xfff2d8, 30, 1);
+    m.lamp(0, Y + 8, -20, 0xffca8d, 22, 4.6);
+    m.lamp(0, Y + 5, -14.8, 0xffe2a5, 11, 2.4);
     // Where the row goes on, once he has let it: `live` weaves it.
     for (let i = 0; i < 6; i++) r.mark('on', -4 - i * 2.9, Y, -17.7);
   },

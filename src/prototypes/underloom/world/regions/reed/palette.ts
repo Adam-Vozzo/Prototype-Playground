@@ -32,8 +32,9 @@ export default {
   },
   reedFell: {
     ...palettes.reed,
-    ambient: 0xa9a4bf, ground: 0x684962, sun: 0xfff0cf, sunPower: 1.47,
-    fog: 0xe5bcac, skyTop: 0x81557e, fogFar: 145, relief: 0.74, clear: 0.92,
+    ambient: 0x929cc3, ground: 0x674357, sun: 0xffd39c, sunPower: 1.52,
+    fog: 0x344477, skyTop: 0x101a45, skyLow: 0x925577, cloud: 0x586da1, far: 0x344471,
+    fogNear: 9, fogFar: 102, relief: 0.68, clear: 0.81, shadow: 0x181536,
     low: { y: -6, color: 0x473460, thickness: 0.7, soften: 36 },
   },
   reedShed: {

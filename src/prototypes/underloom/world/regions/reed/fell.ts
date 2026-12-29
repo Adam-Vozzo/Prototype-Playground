@@ -5,12 +5,31 @@ import { beam, deco, k, tube, type Mason, type P } from './comb';
 
 const night = deco({ tex: 'reedSteel', tint: 0x393048, glow: 0.35 });
 const gold = deco({ tex: 'reedSteel', tint: 0xe6ae71, glow: 0.69 });
-const shades = [0xb94854, 0xdf7158, 0xffbb77, 0xffe5af, 0xb6c0cb, 0x6498b9, 0x515a8c, 0x964971];
+const shades = [0x4f2748, 0x804457, 0xba795d, 0xefbe85, 0xa2a7c7, 0x49779a, 0x343868, 0x573b73];
 const pick = (i: number) => deco({ tex: 'twist', tint: shades[i % shades.length], glow: 0.64, double: true, cell: 5 });
 
 export function firstCloth(m: Mason) {
   k.web(m, 0, 22, -31.7, 9, 7.4, 0x968ba2, 0x87374c);
   k.web(m, 0, 22, -20.5, 5, 15, 0xd7bdad, 0x823451);
+  // The whole shed is the eye of a needle, split down the middle.
+  // The ends bear on the rollers. The sky stays clear between them.
+  for (const s of [-1, 1]) {
+    const edge = (i: number, v: number, d: number): P => {
+      const a = Math.PI * i / 28, w = Math.sin(a);
+      return [s * (7 + Math.sin(2 * a) * 1.8 - 6.5 * (1 - Math.cos(a)) + v * (0.26 + 1.32 * Math.sin(2 * a))),
+        24.08 + 13.88 * w, 13.05 + 4.4 * w + d * (0.48 - 0.29 * w)];
+    };
+    const steel = deco({ ...night, tint: 0x243351, double: true }),
+      shine = deco({ ...gold, tint: 0xcd9660, glow: 0.51, double: true });
+    for (let i = 0; i < 14; i++) {
+      for (const d of [-1, 1]) {
+        m.quad(edge(i, 0, d), edge(i + 1, 0, d), edge(i + 1, 0.12, d), edge(i, 0.12, d), shine);
+        m.quad(edge(i, 0.12, d), edge(i + 1, 0.12, d), edge(i + 1, 1, d), edge(i, 1, d), steel);
+      }
+      for (const v of [0, 1]) m.quad(edge(i, v, -1), edge(i, v, 1), edge(i + 1, v, 1), edge(i + 1, v, -1), v ? steel : shine);
+    }
+    for (const i of [0, 14]) m.quad(edge(i, 0, -1), edge(i, 1, -1), edge(i, 1, 1), edge(i, 0, 1), steel);
+  }
   // Eight picks close up at the shoulders. The same colours come
   // loose at the other end, still in the order the dyer gave them.
   for (const s of [-1, 1]) {
