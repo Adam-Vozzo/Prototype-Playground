@@ -1,12 +1,14 @@
 // From the root, run "node tools/underloom/checks/camera.mjs before" on the
 // reference checkout with these two scripts, then "... after" on the change.
-// Optional --film and --only=walk,reader. Keep out/camera/before.json across runs.
+// Optional --film, --motion (also keep consecutive frames) and --only=walk,reader.
+// Keep out/camera/before.json across runs.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const [, , pass, ...args] = process.argv;
 if (!['before', 'after'].includes(pass)) throw Error('Choose before or after');
-const dir = 'out/camera', film = args.includes('--film'), query = new URLSearchParams({ pass });
+const dir = 'out/camera', film = args.includes('--film') || args.includes('--motion'), query = new URLSearchParams({ pass });
+if (args.includes('--motion')) query.set('motion', '1');
 mkdirSync(dir, { recursive: true });
 if (film) query.set('film', '1');
 for (const arg of args) if (arg.startsWith('--only=')) query.set('only', arg.slice(7));

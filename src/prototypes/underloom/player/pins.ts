@@ -3,7 +3,7 @@ import type { Entity, V3 } from '../game/types';
 import type { Bar, Mover, RayHit } from '../game/solids';
 import { thing } from '../game/registry';
 import { SURFACES } from '../game/surfaces';
-import { applyElement } from '../sim/elements';
+import { applyElement, chemistry } from '../sim/elements';
 import { Skin, worldMaterial } from '../look/materials';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
@@ -30,6 +30,7 @@ export interface Pins {
 type State = 'fly' | 'stuck' | 'flesh' | 'loose' | 'back';
 interface Pin extends Entity {
   state: State;
+  castFrom: V3;
   bar: Bar | null;
   /** It cuts on the way home. */
   sharp?: boolean;
@@ -37,6 +38,7 @@ interface Pin extends Entity {
 }
 
 const LONG = 1.5; // the whole pin
+const GLINT = new T.Color(0xc5faff);
 const heads = [0x4f9c9a, 0xb7577a, 0xe6dcc0, 0x6f8f4a, 0x7a6bb0, 0x3f6fa0];
 
 /** Point at the origin, head at +Z. Cut from few faces; brass, a saffron whipping of thread and a glass bead. */
@@ -146,6 +148,7 @@ export function makePins(
       radius: 0.12,
       height: 0.12,
       state: 'fly',
+      castFrom: start.clone(),
       bar: null,
       skin,
       mass: 2,
@@ -486,6 +489,20 @@ export function makePins(
   }
 
   function draw() {
+    // Look nearly down the shaft when aiming. Catch the light across the
+    // point as well as along it, even on the frame it leaves the hand.
+    for (const pin of out) if (pin.state === 'fly') {
+      const { strokes } = chemistry(g), tip = pin.pos;
+      const span = Math.min(LONG, pin.castFrom.distanceTo(tip));
+      if (span > 0.01) {
+        q.copy(pin.vel).normalize().multiplyScalar(-span).add(tip);
+        strokes.line(tip, q, 0.075, 'streak', 0, GLINT, 0.95, 0.45);
+      }
+      strokes.card(tip, 0.32, 'halo', 0, GLINT, 0.78, 0.75);
+      q.copy(tip).addScaledVector(UP, 0.13);
+      q2.copy(tip).addScaledVector(UP, -0.13);
+      strokes.line(q, q2, 0.055, 'streak', 0, GLINT, 1, 0.6);
+    }
     const show = p.aiming && p.pins > 0 && wait <= 0;
     handMesh.visible = show;
     mark.on = false;

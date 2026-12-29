@@ -16,11 +16,10 @@ const cutPars = /* glsl */ `
 /**
  * The camera only stops for solid things, so loose ones (a lamp, reeds, washing) can end up in front of the lens or of
  * the hero. `unveiled(k)` is true where this pixel of one should give way: near the eye, and in a tube from the eye to
- * just short of the hero. k is how loose it is, 0..1. Coarse dither, so it stays drawn rather than turning to glass.
+ * just short of the hero. k is how loose it is, 0..1.
  */
 const veilPars = /* glsl */ `
   uniform vec3 uHero;
-  float grid2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
   bool unveiled(float k){
     if(k < .02) return false;
     vec3 to = uHero - cameraPosition, q = vWorld - cameraPosition;
@@ -29,9 +28,10 @@ const veilPars = /* glsl */ `
     off.y *= .65; // the hero is taller than wide
     // As wide as the hero with room round them: a slot no wider than their chest shows a bit of coat and no more.
     // A return from a close-up can look across the whole arena.
-    float tube = (1. - smoothstep(.52, 1., length(off))) * (1. - smoothstep(len - .38, len - .04, along)) * step(len, 36.);
+    float tube = (1. - smoothstep(.66, 1.2, length(off))) * (1. - smoothstep(len - .26, len - .02, along)) * step(len, 36.);
     float gone = k * max(tube, 1. - smoothstep(.7, 1.45, length(q)));
-    return gone > grid2(gl_FragCoord.xy * .5) * .25 + grid2(gl_FragCoord.xy) + .03;
+    // Interleaved gradient noise. Each pixel keeps its own threshold through a pan.
+    return gone > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
   }`;
 
 /**
@@ -240,6 +240,8 @@ export class Skin {
           }
           c += mix(uSkyLow, vec3(1.), .5) * smoothstep(.15, .85, edge) * uRim * smoothstep(5., 18., distance(vWorld, cameraPosition));
           c = airy(c);
+          // A little warm bounce on the player's silhouette against dark machinery.
+          if(uThin < 0.) c += uVeilBodies * vec3(.26, .19, .11) * (1. - c) * smoothstep(.24, .90, edge);
           c = mix(c, uMark.rgb * (.4 + .5 * dot(lit, vec3(.33)) + .7 * edge * edge), uMark.a);
           // All or nothing: holds, then is gone.
           c = mix(c, vec3(1., .97, .88), smoothstep(.22, .55, uFlash * (1. - .75 * smoothstep(.4, 1., distance(vWorld, uFlashAt.xyz) / uFlashAt.w))) * ${calm ? '.45' : '1.'});

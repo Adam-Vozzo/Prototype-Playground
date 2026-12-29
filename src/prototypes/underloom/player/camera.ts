@@ -66,7 +66,7 @@ function clearEye(g: Game, from: T.Vector3, along: T.Vector3, far: number) {
 const shift = new T.Matrix4(), local = new T.Vector3(), axis = new T.Vector3(), inverse = new T.Quaternion();
 /** Keep the whole body on screen, including while returning from a scene.
  *  The result is the safe change in boom length, negative when obstructed. */
-export function frameHero(g: Game, fov: number, probe = 0) {
+export function frameHero(g: Game, fov: number, probe = 0, margin = 0.84) {
   const c = g.camera, p = g.player;
   // Work in the final camera basis, including lock, shake and the current
   // aspect ratio. Translate only the excess beyond the safe screen edges.
@@ -77,7 +77,7 @@ export function frameHero(g: Game, fov: number, probe = 0) {
   const tan = Math.tan(fov * Math.PI / 360),
     depth = Math.max(-local.z, 1.55, (p.height * 0.6 + 0.2) / (tan * 0.86), 0.46 / (tan * c.aspect)),
     x = Math.max(0, depth * tan * c.aspect * 0.84 - 0.42),
-    y = Math.max(0, depth * tan * 0.84 - p.height * 0.61 - 0.12);
+    y = Math.max(0, Math.min(depth * tan * margin, depth * tan * 0.84 - p.height * 0.61 - 0.12));
   axis.set(local.x - clamp(local.x, -x, x), local.y - clamp(local.y, -y, y), local.z + depth);
   if (axis.lengthSq() > 1e-9) c.position.add(axis.applyQuaternion(c.quaternion));
 
@@ -702,7 +702,10 @@ export function makeCamera(game: Game): Rigging {
       const wider = WIDER * open * open * (3 - 2 * open);
       const most = 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(ACROSS + fov + wider - c.fov) / 2) / g.camera.aspect)),
         seen = Math.min(fov + wider, most);
-      const free = Math.max(0, boom + frameHero(g, seen, Math.max(0, back - boom)));
+      // Keep a distant runner's chest in the middle third. Ease the restriction
+      // away with the lens when framing a target, a conversation or a duel.
+      const margin = 0.33 + 0.51 * Math.max(near, aim, aloft);
+      const free = Math.max(0, boom + frameHero(g, seen, Math.max(0, back - boom), margin));
       // Short obstructions are covered by the near clip. Draw in gently for
       // a sustained one and hold for the next post before letting out again.
       const wantBoom = Math.min(back, Math.max(2.65, free));

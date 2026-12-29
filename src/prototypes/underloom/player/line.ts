@@ -3,7 +3,7 @@ import type { Entity, V3 } from '../game/types';
 import type { Bar } from '../game/solids';
 import { focusOf } from '../game/registry';
 import { worldMaterial } from '../look/materials';
-import { applyElement } from '../sim/elements';
+import { applyElement, chemistry } from '../sim/elements';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
 import type { Eyes } from './eyes';
@@ -280,6 +280,9 @@ export function makeLine(
     p.vel.y = Math.max(p.vel.y + (jumped ? 6 : v.y > -3 ? 3 : 0.5), jumped ? 9.5 : -30);
     if (jumped) g.bus.emit('jump', { at: p.pos.clone(), kind: 'pole' });
     if (jumped) g.sound.play('jump', p.pos);
+    else g.sound.play('jump-thread', p.pos, { gain: 0.62, pitch: 1.25 });
+    me.hero.spring(0.85);
+    unspool = true;
     g.input.consume('jump');
     parts.moves().refresh();
   }
@@ -475,11 +478,15 @@ export function makeLine(
   mesh.visible = false;
   g.scene.add(mesh);
   const from = new T.Vector3(),
+    last = new T.Vector3(),
+    gold = new T.Color(0xffce69),
     side = new T.Vector3(),
     up2 = new T.Vector3(),
     c = new T.Vector3();
 
+  let unspool = false;
   function draw() {
+    if (mode !== 'back') unspool = false;
     mesh.visible = !!mode;
     if (!mode) return;
     me.hero.hand.getWorldPosition(from);
@@ -504,6 +511,16 @@ export function makeLine(
         .addScaledVector(side, w)
         .addScaledVector(up2, Math.cos(k * 11 - g.time * 43) * wave * 0.6 * env);
       c.y -= sag * 4 * k * (1 - k);
+      // On letting go, run a glint from the palm up the actual slack line.
+      if (unspool) {
+        const crest = 0.06 + since * 3.5, shine = 1 - Math.abs(k - crest) * 4;
+        if (i && shine > 0) {
+          const { strokes } = chemistry(g);
+          strokes.line(last, c, 0.14, 'thread', 0, gold, shine, 0.48);
+          if (i === Math.round(crest * PARTS)) strokes.card(c, 0.56, 'halo', 0, gold, 0.85, 0.8);
+        }
+        last.copy(c);
+      }
       // Never thinner than a pixel and a bit, however far away.
       const r = Math.max(0.011, c.distanceTo(g.camera.position) * 0.0017);
       for (let j = 0; j < 3; j++) {
