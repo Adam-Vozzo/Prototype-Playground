@@ -8,6 +8,33 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 
 **Closed 27 December.** An outside eye went through all sixteen at both water levels (treadles-verdict.md): keep the descent, ten to mend. The twelve mends are done, and said below under *Closing*.
 
+## 29 December, before the second pass
+
+The same doors with the lake up and after both pedals and the Treadler. Also looked back from the route, the upper landings and the bottom in lead soles. Door starts miss the live turn of the camera. A start at a shut face or a one-way drop tests the picture only. Three things to mend in each, worst first.
+
+| Room | First | Second | Third |
+| --- | --- | --- | --- |
+| Dry Gallery | The drop start looks out between a board and a bare grey plane. Check the actual fall. | From inside the tram the roof still hides the hat. | The great lamp at the other door outshines the distant arch. |
+| Windlass | At the lake the top of the drum is cut off. | Coming back from the bell the red rope is off to the side. | The square at the bottom is all one pattern of setts. |
+| Lamp Room | The gallery rail cuts across the lit hook. | The pale places in the soot read like rows of lights against it. | From the latch there is a long strip of bare floor before the bed. |
+| Diving Bell | The water makes a hard horizontal bar across the bell from the lower door. | The landing is a square of paving right up to the rail. | After the ebb the prints look like solid yellow coins. |
+| First Sump | At high water the far steps disappear into the wall. | From the Race the blank silt between the houses and the slipper takes up half the bottom. | Coming down from the bell after the ebb one sees the ball against an empty grey wall. |
+| Crank Hall | From the Chapel the first view is a wall of tiles. | From the east a single red sole hangs flat against the crank. | Coming back from the gardens the tram disappears into grey reflection. |
+| Left Treadle | The high water takes nearly all the colour but blue. | At the hinge the rust track cuts through a carpet of tiny identical squares. | After the ebb the lit edge makes a straight fence across the landing. |
+| Right Treadle | Above the lid the yellow panes still read as flat discs at a distance. | At the top door after the ebb there is little besides tile to aim for. | From the bottom after the ebb the pipe corner is clearer than the stairs beside it. |
+| Eel Race | The gate leaves look like bright square plates from the pool. | From the Hall the first number gets lost behind the swimmer. | The high sides and the channel bed share one grid of tile. |
+| Chapel | Seen from the Hall the tower arch still frames more tile than nave. | At high water the closed seal takes the whole reverse view. | Once open, all the pew lamps make a single level fence. |
+| Tangle Kelp | The high entrance looks straight into a thick root. | The scarf disappears into the same amber as the water. | The small roots against the big one look like lengths of wire. |
+| Pike Pool | The white tiles repeat right up to the lid. | The distant wreck goes pale against the bed. | From the high end the waterline cuts the chalk pike off from the pool. |
+| Last Pedal | At the board the two bright shafts pull the eye apart. | At the bubbles the pink wave covers the hat at close quarters. | From there after the ebb the red seal breaks up against a solid white band. |
+| Low Road | Under water the hat and street are the same green. | Dry, the way in is bare silt ending at the back of a bench. | Number 4 looks like three boards in a square hole, with the flower lost among all the other lights. |
+| Treaders' Climb | At the top the eye hits flat boards. | At the first rest a bare shaft wall fills the view beside the wool. | The floor around the wheel has no trace of how many feet have come here. |
+| Under the Beam | The bright zigzag stands out so far from the pattern that the holes in the fold are lost. | At low water the same way opens on a blank corner of sand. | From the Roll the gold lacing and diamonds compete so strongly it is hard to see the drop. |
+
+**The December pictures, checked again.** No green disc over the stair or bright cut triangles from either end of the lid or on it. The yellow panes have bars and rims, but little depth. The red cloth now has a fold and a needle through it. There is a solid face across its slit in the shape. Two camera starts below the beach saw the underside, so use the sand at +7.2 to judge the sewing. This was a look, not a collision test. There is no shuttle stop in this region on this branch. Neither the reported dead end nor its removal is established here.
+
+**Two streets.** One can swim over the Dry Gallery street and walk it later. The Low Road itself is shut at the Hall until the ebb, and the Lamp Room latch opens from the street side. The high-water views of the Low Road are test starts inside it.
+
 ## The sixteen, in the order I'd do them
 
 | | Room | What is wrong | |
