@@ -179,7 +179,7 @@ const shapes: Shapes = {
     const y = level(r),
       [inn, out] = [r.doors['tr-13'].at, r.doors['tr-14'].at];
     r.floor({ ...slabs, cell: 4 });
-    walling(r, 26, { low: { ...dark, cell: 5 }, high: { ...tile, cell: 5 } });
+    walling(r, 26, { low: { ...dark, tint: 0x556687, cell: 5 }, high: { ...tile, tint: 0x629cac, cell: 5 } });
     piers(m, r, 'nsew', { to: 40, thick: 2.2, out: 0.9 });
     barrel(m, r, 'x', 36, 43.3, { coat: { ...tile, foot: 0, cell: 5 } });
     // From one door to the other, for later, when nobody floats: a ledge round the corner, and from there steps to the floor along the north-east.
@@ -236,9 +236,9 @@ const shapes: Shapes = {
     c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 4, n: 1 });
     // Over her and before her, and not at her face: close by, light like that leaves nothing of it.
     m.lamp(-2, 7, 7, 0xfff0d0, 20, 2.8);
-    m.lamp(-2, 22, 1, 0xffecd0, 24, 4.6);
+    m.lamp(-2, 22, 1, 0xffc68e, 23, 4.8);
     // And on the floor all round her, so that she sits in a pool of it and the walls don't.
-    for (const [x, z] of [[-13, -2], [9, -2], [-9, 9], [5, 9]]) m.lamp(x, 5, z, 0xfff0d0, 15, 3.4);
+    for (const [x, z] of [[-13, -2], [9, -2], [-9, 9], [5, 9]]) m.lamp(x, 5, z, 0xffbb76, 15, 5.3);
     r.mark('day', -2, 39.8, -4);
     // Her chair. It is behind her and over her, black, and leans.
     const wood: Coat = { ...oak, tint: 0x6c4c40, solid: 'wood', cell: 4 },
@@ -267,6 +267,31 @@ const shapes: Shapes = {
     const back = (u: number, h: number): P => [cx + (u * 2 - 1) * (8.3 - h * 0.04), h - Math.sin(u * Math.PI) * -1.8, -16.6 - h * 0.09 - Math.sin(u * Math.PI) * 0.9];
     for (const [h, t] of [[25, 1.5], [20.4, 0.8], [12.6, 0.8]]) for (let i = 0; i < 8; i++) beam(m, back(i / 8, h), back((i + 1) / 8, h), 0.6, t * 1.4, wood);
     for (let i = 1; i < 8; i++) beam(m, back(i / 8, 12.6), back(i / 8, 20.4), 0.5, 0.5, wood);
+    // The carpenter copied the two ends of her tail. The leaves of
+    // beaten copper are let into the crown of the rocking chair.
+    const lip = deco({ ...iron, solid: false, tint: 0xe8b26d, glow: 0.61, cell: 2 });
+    for (const side of [-1, 1]) {
+      const fin = (u: number, t: number): P => {
+        const spread = Math.sin(Math.PI * u), h = 25.06 + 1.8 * Math.cos(u * W) + 3.38 * u ** 4;
+        return [cx + side * (7.2 * u + (0.36 + 0.75 * spread) * t),
+          h + t * (1.45 + 4.3 * Math.sqrt(spread) - 0.55 * u),
+          -19.6 + u * 0.64 + t * (0.55 - 0.42 * Math.sin(u * 14))];
+      };
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18, b = (i + 1) / 18;
+        for (let j = 0; j < 3; j++) {
+          const bottom = j / 3, top = (j + 1) / 3;
+          m.quad(fin(a, bottom), fin(b, bottom), fin(b, top), fin(a, top),
+            deco({ ...iron, solid: false, tint: j === 0 ? 0x354653 : i % 2 ? 0x58b5ac : 0x356a80, glow: 0.72, double: true }));
+        }
+        m.bar(fin(a, 1), fin(b, 1), 0.092, lip, 6);
+        if (i % 3 === 0) m.bar(fin(a, 0), fin(a, 1), 0.054, lip, 5);
+      }
+      m.bar(fin(1, 0), fin(1, 1), 0.095, lip, 6);
+      turned(m, cx + side * 7.15, 27.69, -19, [[0, 1.03], [0.16, 1.14], [0.29, 1.07], [0.49, 1.02]], 12, lip, { caps: false });
+      m.lamp(cx + side * 8, 26, -16.8, 0x62cdd3, 13, 4.5);
+      m.lamp(cx + side * 4, 23.7, -21.32, 0x57e5dc, 17, 7.8);
+    }
     // Where her fluke comes down. It has come down there once a minute for a long time.
     for (const [i, [r0, r1]] of [[2.6, 3.4], [5.2, 6.4], [8.6, 10], [12.4, 14], [16.6, 18.2]].entries()) turned(m, -0.1, 0, 0.4, [[0, r1], [0.02 + i * 0.001, r1], [0.02 + i * 0.001, r0]], 40, deco({ ...slabs, tint: i % 2 ? 0x6c7c78 : 0x52625e, cell: 6 }), { caps: false });
     r.mark('stitch', 0, 0.2, 8);
@@ -277,7 +302,7 @@ const shapes: Shapes = {
       bubbles(m, r, x, 0, z, 7, 2.6);
       r.mark('air', x, 0, z);
     }
-    flood(m, r, y, { color: HUE.foot, clear: 0.85, murk: 0.05, mirror: 0x86a898 });
+    flood(m, r, y, { color: 0x104467, clear: 0.93, murk: 0.033, mirror: 0x558e95 });
   },
 
   /*

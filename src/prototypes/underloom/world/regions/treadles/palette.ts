@@ -24,7 +24,7 @@ const palettes: Record<string, Palette> = {
   /** The chapel: violet over green, as the window has it. */
   treadsChapel: { ...air, fog: 0x4a4666, fogNear: 18, fogFar: 150, far: 0x5c5a78, sun: 0xf0d8b8, sunPower: 1.4, ambient: 0xb4b4cc, ground: 0x7c8468, shadow: 0x1a1a26 },
   /** White floor, clear water: the only bright room down here, and somebody lives in it. */
-  treadsPool: { ...air, fog: 0x386b72, fogNear: 9, fogFar: 113, far: 0x78b3ab, sunPower: 1.48, ambient: 0x8db8b8, ground: 0x587a79, shadow: 0x0e2732 },
+  treadsPool: { ...air, fog: 0x155773, fogNear: 8, fogFar: 105, far: 0x498ca1, sunPower: 1.44, ambient: 0x8bb2c6, ground: 0x506370, shadow: 0x071733 },
   /** Under Mothwood: strong tea, with the day in it behind the roots. */
   treadsKelp: { ...air, fog: 0x41663c, fogNear: 9, fogFar: 76, far: 0xb09c43, skyTop: 0x322917, skyLow: 0xe5be5c, sun: 0xffda91, sunPower: 1.25, ambient: 0x6fa178, ground: 0x324936, shadow: 0x021716 },
   /** In the red shade of the Roll. */
@@ -38,7 +38,7 @@ const palettes: Record<string, Palette> = {
   /** The Right Treadle: a warm room, and over it green glass with a lake on it. */
   treadsRight: { ...air, fog: 0x14443c, fogNear: 16, fogFar: 130, far: 0x3c7c6c, sun: 0xffe2b0, sunPower: 1.1, ambient: 0x8cb4a4, ground: 0x5c7060, shadow: 0x081410, out: open },
   /** The Last Pedal (`foot`): one pool of daylight with somebody very large in it, and round that, clear water going down into blue-green. */
-  treadsFoot: { ...air, fog: 0x1a5660, fogNear: 14, fogFar: 88, far: 0x2c7078, skyTop: 0x123c48, skyLow: 0x68a8a4, sun: 0xfff0d0, sunPower: 1.4, ambient: 0xb0b8b0, ground: 0x64746c, grade: 0.5, shadow: 0x0a1c22, out: open },
+  treadsFoot: { ...air, fog: 0x113961, fogNear: 11, fogFar: 103, far: 0x23526e, skyTop: 0x132949, skyLow: 0x558c9e, sun: 0xffe2bc, sunPower: 1.44, ambient: 0x94abc5, ground: 0x525976, grade: 0.68, shadow: 0x050e22, out: open },
   /** She has lifted her foot: wet floors with the daylight in them, and black where it doesn't reach. */
   treadsDry: { ...air, fog: 0x7c988c, fogNear: 16, fogFar: 170, far: 0xa4bcac, skyTop: 0x5c7c78, skyLow: 0xc8dccc, sun: 0xffe8bc, sunPower: 1.9, ambient: 0x8cacA4, ground: 0x7c8470, shadow: 0x101a18, out: open },
   /** The Low Road, that nobody has seen but dry: the lake lies on its glass roof, so the light is the lake's, and what is by a wall is black. */
