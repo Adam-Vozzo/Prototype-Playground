@@ -203,6 +203,13 @@ export function makeHud(): Hud {
     const cells = Math.max(5, pl.hpMax),
       step = cells > 5 ? Math.floor(80 / cells) : 16;
     for (let i = 0; i < cells; i++) if (i < pl.hpMax) stitch(p, L.cx + 2 + i * step + 2, 18, sewn[i] ?? 0);
+    // Places with nothing sewn in them yet: torn out, down to the holes the needle left and a stub of thread in each.
+    for (let i = pl.hpMax; i < cells; i++)
+      for (const [x, y] of [[0, 0], [11, 0], [0, 11], [11, 11]]) {
+        const at = L.cx + 4 + i * step;
+        p.dot(at + x, 18 + y, ink.void);
+        for (const k of [1, 2]) p.dot(at + x + (x ? -k : k), 18 + y + (y ? -k : k), '#8d8166');
+      }
     for (const f of fallen) p.art(Math.round(f.x), Math.round(f.y), ['.oo..', 'o..o.', '...oo'], { o: ink.bone });
   }
 
@@ -303,11 +310,14 @@ export function makeHud(): Hud {
 
       // ease everything towards the truth
       let busy = tug > 0.02;
+      sewn.length = Math.min(sewn.length, pl.hpMax);
+      const had = sewn.length;
       for (let i = 0; i < pl.hpMax; i++) {
         // while mending, the next stitches go in as you watch
         const sewing = (pl.mending ?? 0) * (game.tuning.combat?.mendHeal ?? 3) - Math.max(0, i - pl.hp);
         const want = Math.max(0, Math.min(1, Math.max(pl.hp - i, pl.mending ? sewing : 0))),
-          was = sewn[i] ?? want;
+          // a place that was not there a moment ago is sewn in front of one's eyes
+          was = sewn[i] ?? (had ? 0 : want);
         sewn[i] = want > was ? Math.min(want, was + dt * (pl.mending ? 6 : 3)) : Math.max(want, was - dt * 5);
         if (sewn[i] !== was) {
           busy = true;
