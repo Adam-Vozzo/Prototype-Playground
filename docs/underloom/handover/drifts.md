@@ -4,8 +4,17 @@
 The Drifts (15 rooms, a mill buried in lint; cold wind until the Carder stops). Plan: `src/prototypes/underloom/world/plan/drifts.ts`.
 Code: `world/regions/drifts/` (`arrival.ts` Lint Gate and First Field, `wheel.ts` the great wheel, `west.ts` the Fold, `east.ts`, `back.ts`, `works.ts`; `mill.ts` and `dress.ts` shared pieces, `moving.ts`, `air.ts`, `palette.ts`, `index.ts`). Walker: `tools/underloom/ways/drifts.js`; check: `tools/underloom/checks/drifts.js` (its parts are at the bottom).
 
-## Where it stands
-All rooms built and furnished. `room.mjs drifts`: nothing wrong.
+## 29 December, first two for review
+
+The placement list and the plan both have fifteen rooms. The [score](../score/drifts.md) records the three worst faults in each, from 39 door views and 51 stations on the routes and above them. These are the pictures before the pass. The Fold and Belt belong to the hatch repair for now. Keep the Field porch and the Carder's floor.
+
+- **Needle Room**. In `works.ts` the roof over the three rails now spans from wall to wall. The last coat on the west side of the first rail belongs at the old pin mark. The shoulders, sleeves, pockets and brass pegs live in `cloakroom.ts`. From the paste shelf the sun picks out that aisle. The pattern pieces on the board are paper, so pins still hit cork. The packing cases behind have battens and labels. Keep the crate tops clear for the drop.
+- **Picker Hall**. In `picker.ts` the two guides carry a comb under the winding barrel. The belts lift it. From above, the fleece comes from a roll between the east windows. The two lamps that hung in mid-air at the east wall are on brackets. `corkPillar` in the Drifts kit now returns the radius at a given height so the wool follows the cork. Leave the hoop and the wool non-solid or the pin won't take. The high sightline from the loft door still depends on where one stands relative to the nearest post.
+- Both room shapes changed. The lead makes the distant views anew. The outside check found one loose piece around (-44.6, 23, -60), by the Mooring drop, outside the Drifts. Do not try to fix that in these rooms.
+- The hero with running and tacking went between all eight pairs of doors in the two rooms. On the south walk in Picker the walker still tries a jump straight onto the stair three times before taking the way round. The coat pin was taken from both doors without a stitch and the quilt from all three with what the plan asks. The region check still finds gaps and overlaps in the Fold and overlaps in the Belt in this checkout.
+
+## Earlier walks
+These were made before the hatch was added.
 
 | Room | Last known | Broken or untested |
 | --- | --- | --- |

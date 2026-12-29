@@ -309,9 +309,17 @@ export function corkPillar(m: Mason, x: number, y: number, z: number, thick: num
     k = Math.max(2, Math.round(h / 2.5)),
     rows = Array.from({ length: k + 1 }, (_, i): [number, number] => [(h * i) / k, R * (0.86 + r() * 0.24)]),
     turn = r() * 6;
-  turned(m, x, y, z, rows, 9, { tex: 'cork', tint: o.tint ?? 0xc4a688, solid: 'cork', cell: 3, foot: 0.3 }, { turn });
-  // Iron round it, where one mat of cork was laid on the next.
-  if (o.hoops) rows.forEach(([up, q], i) => i % 3 === 1 && i < k && turned(m, x, y + up - 0.13, z, [[0, q + 0.02], [0.02, q + 0.07], [0.24, q + 0.07], [0.26, q + 0.02]], 9, { ...iron, tint: 0x5c5866, solid: false, cell: 99 }, { turn, caps: false }));
+  const sides = 16, amber = deco({ tex: 'brass', tint: 0xae8f64 });
+  turned(m, x, y, z, rows, sides, { tex: 'cork', tint: o.tint ?? 0xc4a688, solid: 'cork', cell: 2, foot: 0.3 }, { turn });
+  // One mat to the next, with a folded lip. Nothing stands proud enough to catch a pin.
+  if (o.hoops) rows.forEach(([up, q], i) => {
+    if (i % 3 !== 1 || i >= k) return;
+    turned(m, x, y + up, z, [[-0.18, q + 0.016], [-0.14, q + 0.068], [0.14, q + 0.068], [0.18, q + 0.016]], sides, { ...iron, tint: 0x505062, solid: false, cell: 99 }, { turn, caps: false });
+    for (let j = 0; j < sides; j += 2) {
+      const a = turn + (j + 0.5) * tau / sides;
+      m.bar([x + q * Math.sin(a), y + up, z + q * Math.cos(a)], [x + (q + 0.088) * Math.sin(a), y + up, z + (q + 0.088) * Math.cos(a)], 0.064, amber, 6);
+    }
+  });
   const shelf = (a: number, yy: number) =>
     m.at(x + Math.sin(a) * R, yy, z + Math.cos(a) * R, a, () => {
       m.prism([[-0.9, 0.7], [0.9, 0.7], [1.1, -0.4], [-1.1, -0.4]], -0.3, 0, { tex: 'cork', tint: shade(0xc4a688, 0.8), solid: 'cork', cell: 99 });
@@ -323,7 +331,12 @@ export function corkPillar(m: Mason, x: number, y: number, z: number, thick: num
     // On the way to the first, each round the corner from the next: whoever has only one pin has to stand somewhere.
     if (!i) for (const [turn, up] of o.rest ?? []) shelf(a + turn, up);
   }
-  cap(m, x, y + h, z, thick * 0.8, thick * 0.8, 0.3);
+  // The column runs up into the roof truss. Return the profile so a strand can follow this particular piece of cork.
+  turned(m, x, y + h, z, [[-0.22, R], [0, R + 0.12], [0.32, R + 0.12], [0.48, R * 0.76]], sides, iron, { turn });
+  return (up: number) => {
+    const t = Math.min(k, Math.max(0, (up - y) * k / h)), i = Math.min(k - 1, Math.floor(t));
+    return rows[i][1] + (rows[i + 1][1] - rows[i][1]) * (t - i);
+  };
 }
 export function marker(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 3, o: { lit?: boolean; rag?: number; yaw?: number; foot?: number; bare?: boolean } = {}): P {
   const c = chance(m, x, y, z),

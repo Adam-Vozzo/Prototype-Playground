@@ -6,6 +6,30 @@ See ../bar.md for what the six lines mean, and thrums.md for the model. Coordina
 
 **What each room must not be**: a brick box with lint on the floor and haze at the far end. That is what most of them were. And no two with the same bones: a wall, posts and a door in another colour is the same room again.
 
+## 29 December, before the pass
+
+The plan and the placement list both give fifteen rooms. I looked in from all 39 door sides, then from the walks and high places. Door numbers below omit `dr-`. These are the three things I would mend first in each room, in the pictures **before** the work below.
+
+| Room | First | Second | Third |
+| --- | --- | --- | --- |
+| Lint Gate | From the road, the light in the air nearly wipes out the hero's hat. | From the lift, a green chequerboard of slabs with nothing between the post and the fire. | A white sliver hangs across the far bend of the bore above the bale. |
+| First Field | From the north gallery the ironwork draws several crosses through the hub. | From 2 the straight end of the deck comes out of the drift like a tray. | At 4 the dark underside of the roof on the left ends abruptly in the white bank. Keep the porch view. |
+| Wray's Fold | From 2 the rail cuts the light off at the knees. | The giant bare brick wall on the left wins half that view. | At the wicket, raw plank tips seem to pierce the lining of the house. |
+| Teasel Thicket | From the Field the head is cropped off at the top. | From 16 a bucket and burr hide the gap to take. | From above, the racks merge into a fence of identical teeth. |
+| Fleece Walk | From 5 the horizontal rail runs right across the horizon. | From 6 the eye goes straight into the bare side of the mill. | Among the herd at (-9, 9, -18) a white back filled the camera. |
+| White Den | From 5 a sheer bank hides the whole wake. | Its lip has a sharp notch where it meets the boards. | From the east walk three horizontal bars cut the bins and the wake in strips. |
+| White-Out | The bright white reveal at the door frames the hero like a cut-out. | At the far turn the seated figure and the loot merge. | The near flag folds like a sheet of tin. |
+| Buried Mill | From 14 the pendulum looks like a coin buried in the snow. | The diagonal timber beside it stops in a bare slab of boards. | The view back from the heap goes straight into a post. |
+| Carding Drums | From 7 the dark teeth merge into the ceiling. | From 8 the ends of the loose bands look cut square. | At the warm door a pink pool on the snow is brighter than the route. |
+| Needle Room | From 8 I see a post where I want a coat. | From the paste shelf the rails look stripped and the far wall bare. | From 9 unbroken walls of end grain make the return look blocked. |
+| Picker Hall | The red wool floats clear of the first trunk and cuts across the view at the sill. | From 10 another slab of the same brown cork fills the view. | From 13 the lit floor below disappears behind the rail and a flat brick wall. |
+| Blow Room | The labels on the rolls are identical from the first to the last. | The bare wall beside them has no change in it all the way to the bend. | From 11 the engine is small against the black uprights and the sweep looks like a flat disc. |
+| Roving Belt | From the Creel the loose end curls out of sight. | At the hatch the breach reads as white paper. | The pleats opposite have the same spacing and shadow from top to bottom. |
+| Sorting Loft | At the door the handles form a perfect grid with nothing to break it. | The first red button leads the eye to a dead strip of brick. | Looking down from the last drawer I can count four plain brick walls around the coil. |
+| Warm Vent | At 14 the rail and the white backs obscure the drop. | The line above it ends in a tiny black dash against the steam. | From below the chain is hair-thin against bare red brick. |
+
+**First two to change**. Needle and Picker are neighbours. In both the closest thing on entering from the far side is brown cork. From halfway up, the first loses its coats and the second has six bare posts where a machine should be. Even the Sorting Loft has a shape to remember from above. Keep the Field's red wheel as it is this turn.
+
 ## All fifteen, in the order I would do them
 
 | | Room | What is wrong | Verdict |
@@ -119,18 +143,22 @@ From the vent's door the bob shines under the stair, between two posts.
 
 ### 12. The Needle Room
 **Is**: a cloakroom nobody came back to. **Doors**: dr-8, dr-9 (both on the floor, with the board between them).
-**Big moves**: coats in five colours, in rows, each row under its own lamps; a board of cork 7 m high right across, with the thread pinned from notice to notice up it, and a lamp at the top.
-- **Enter**: thread, notices, coats. **Question**: why does nobody fetch them? **Steps**: along a row; up the board: pin, shelf, pin.
-- **Turn**: the paste shelf half way, with the whole room below. **Rest**: a bench. **Leave**: over the top, by the lamp, and down behind, by the shop's crates.
-*Weak*: from the door the coats are far off.
+Three rails in the old cutting room. The light comes through the top panes. The bottom ones are buried in wool. The iron trusses span the whole floor so that the coats stand out against the windows.
+- **Enter** with the paper patterns on your right and one blue-green coat end-on to the door.
+- **Question**. Why did nobody take a coat home?
+- **Steps**. Follow the worn boards round to the last pocket. Come back to the red thread and climb by pin, paste shelf and pin.
+- **Turn** on the shelf. Three aisles below, boots still paired under the hems, nobody on the benches.
+- **Rest** on the bench nearest the clock. The low sun reaches one aisle.
+- **Leave** over the board. Drop down the packing cases towards the window over the arch. Coming back, a pattern between the cases has red pins all the way up it.
 
 ### 10. The Picker Hall
-**Is**: six trees of cork, 45 m high, in a well of late light. **Doors**: dr-9 (y 0), dr-10 (y 10), dr-13 (y 30).
-**Big moves**: hoops on the pillars, so that one can count how high they are; warm windows south, all the way up; the thread straight ahead to the nearest pillar, twice round it, over one's head to the next, and up that to a lamp. What is left of the first floor sticks out of the east wall in five pieces, and a stair goes up across the south windows to the loft: the long way, a run and a jump at a time.
-- **Enter**: low, in the drift, with the windows behind the trunks. **Question**: how far up? **Steps**: round the pillar with the thread, two rests on it.
-- **The last of it is glass, not cork**: by the way up there is a window as wide as three, and two sills in it, a stretch apart. In the Needle Room one climbs a wall of paper by lamplight; here one stands black against the evening.
-- **Turn**: on the upper sill, when the lamp by the door comes level. **Rest**: the lower. **Leave**: a hum behind the door.
-From the loft's door: a landing with a rail, a lamp at the head of the stair, and the drop.
+The gap under a picker stopped halfway down. Six cork-clad posts, 45 m high. The doors are dr-9 on the floor, dr-10 at 10 m and dr-13 at 30 m.
+- **Enter** under the teeth with the light coming between them. One has snapped and the next has bent.
+- **Question**. What holds it up?
+- **Steps**. Follow the red thread twice round the first post, across to the one by the tall window, then up by the two rests.
+- **Turn** on the gallery at 10 m. Look back across the top of the comb and follow the leather belts up to the barrel.
+- **Rest** on the sill, level with the wool wound round the post.
+- **Leave** by the lamp at the Blow Room door, or jump along the broken floor and take the stair across the south windows. From the loft, see the other end of the fleece feeding down to the barrel.
 
 ### 11. The Blow Room
 **Is**: where it all comes from. **Doors**: dr-10, dr-11 (let go when it is over).
