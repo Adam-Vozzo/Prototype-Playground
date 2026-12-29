@@ -119,7 +119,7 @@ const shapes: Shapes = {
       q = r.doors['tr-12'].at,
       white: Coat = { ...tile, tint: 0xf0f6ee };
     r.floor({ ...silt, tint: 0xe6e8d8, cell: 4 });
-    walling(r, 5.2, { low: { ...stone, tint: 0x77938a, foot: 0.45 }, high: { ...white, foot: 0.18 }, to: 22 });
+    walling(r, 5.2, { low: { ...stone, tint: 0x607998, foot: 0.45 }, high: { ...white, foot: 0.18 }, to: 22 });
     for (const side of ['n', 's', 'e', 'w'] as const) r.wall(side, { ...dark, cell: 5 }, { from: 22 });
     // The bath belonged to the street once. A course of blue wave tiles
     // runs round it below the water stain and the fishing ledge.
@@ -127,6 +127,26 @@ const shapes: Shapes = {
     for (let side = 0; side < 4; side++) m.at(0, 0, 0, side * W, () => {
       m.box(0, 16.6, -23.34, 46.8, 1.62, 0.14, glaze, 'n');
       for (const h of [16.5, 18.22, 19.73]) m.box(0, h, -23.3, 46.8, 0.11, 0.2, deco({ ...stone, tint: 0xd9e4c6 }), 'n');
+      // The tiler made a shoal that swims straight through the piers.
+      // Each dark arch comes down behind the real fish at eye height.
+      const bays = side % 2 ? [-20, -12, -4, 4, 12, 20] : side ? [-14, -6, 2, 10, 18] : [-18, -10, -2, 6, 14];
+      for (const x of bays) {
+        if ((!side && Math.abs(x - q[0]) < 6) || (side === 2 && x === -14)) continue;
+        const at = (u: number, h: number, z = 0): P => [x + u, h, -23.338 + z];
+        const rise = (j: number, r: number, z: number) => at(Math.cos(j * Math.PI / 12) * r, 5 + Math.sin(j * Math.PI / 12) * r, z);
+        m.box(x, 4.79, -23.38, 6.34, 0.21, 0.14, { ...glaze, solid: false }, 'n');
+        for (let j = 0; j < 12; j++) {
+          m.tri(at(0, 5), rise(j, 3.13, 0), rise(j + 1, 3.13, 0), deco({ ...tile, solid: false, tint: 0x183b59, glow: 0.16 }));
+          m.quad(rise(j, 3.13, 0), rise(j, 3.32, 0), rise(j + 1, 3.32, 0), rise(j + 1, 3.13, 0),
+            deco({ ...tile, solid: false, tint: j % 3 ? 0x429d9f : 0x61a5a2, glow: 0.32 }));
+        }
+        for (let j = 0; j < 3; j++) {
+          const face = deco({ tint: j === 1 ? 0x7cb8b9 : 0x41898b, glow: 0.35 }),
+            p = (u: number, v: number) => at(1.5 * (j - 1) + u, 5.87 + Math.sin(x * 0.4 + j) * 0.28 + 0.36 * j + v, 0.031);
+          m.quad(p(-0.46, 0), p(0.12, -0.24), p(0.75, 0.06), p(0, 0.22), face);
+          m.tri(p(-0.74, -0.2), p(-0.42, 0), p(-0.74, 0.23), face);
+        }
+      }
       const crest = (i: number, dy: number): P => [i * 0.48, 17.4 + Math.sin(i * Math.PI / 4) * 0.41 + dy, -23.247];
       for (let i = -48; i < 48; i++) m.quad(crest(i, -0.12), crest(i + 1, -0.12), crest(i + 1, 0.12), crest(i, 0.12), deco({ tint: i % 3 ? 0xa2dcca : 0x69a3ac, glow: 0.26 }));
     });
@@ -287,13 +307,16 @@ const shapes: Shapes = {
     for (const [x, z] of [[-21, 21], [-21, -20], [21, -21]]) light(m, r, x, 0, z, 6, { reach: 20, power: 2.2 });
     m.lamp(0, 25, 0, 0xd0f0e4, 36, 2.2);
     m.lamp(-12, 6, -12, 0x9ffbdf, 12, 3.6);
+    // Honey-coloured sand where the noon light comes to rest. The
+    // cold water behind the teeth stays dark when the mouth opens.
+    for (const [x, z] of [[-7, -3], [0, 6], [7, -1]]) m.lamp(x, 4.1, z, 0xffcb85, 15.3, 3.25);
     r.mark('pike', 0, 3, 0);
     r.mark('tr-patch-pike', 0, 0.3, 0);
     for (const [x, h, z] of [[-10, 8, -2], [12, 9, -12]]) r.mark('eel', x, h, z);
     bubbles(m, r, 11.4, 0, 19.6, 10);
     bubbles(m, r, -19, 0, 0, 10);
     bubbles(m, r, 7, 0, -20, 9);
-    flood(m, r, y, { color: 0x226361, murk: 0.035, clear: 0.88 });
+    flood(m, r, y, { color: 0x085165, murk: 0.03, clear: 0.93 });
   },
 
   /*
