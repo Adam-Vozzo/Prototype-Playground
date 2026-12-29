@@ -137,13 +137,24 @@ export const mixing: Shape = (m, r) => {
     const w = s === 'w' ? 3 : 5,
       kept = low && s !== 'e',
       own: Tone = (x, y, z) => tone(x, Math.min(y, LEVEL - 0.01), z);
-    if (s !== 'e') for (const [x0, x1] of s === 'n' ? [[-27.4, -0.6]] : s === 's' ? [[0.6, 27.4]] : [[-23.4, -9], [-9, 7], [7, 23.4]]) steam(m, r, s, tone, { smooth: !low, x0, x1, y0: 0.02, y1: 4.4, w: 5.4, h: 2.2, on: low ? near : undefined, glow: 0.7 });
+    if (s !== 'e') for (const [x0, x1] of s === 'n' ? [[-27.4, -0.6]] : s === 's' ? [[0.6, 27.4]] : [[-23.4, -9], [-9, 7], [7, 23.4]]) steam(m, r, s, tone, { smooth: !low, x0, x1, y0: 0.02, y1: 4.4, w: 5.4, h: 2.2, on: near, glow: low ? 0.7 : 0.42 });
+    if (!low && s === 'w') steam(m, r, s, tone, { smooth: true, y0: 4.4, y1: LEVEL, w: 5.4, h: 2, on: near, glow: 0.42 });
     if (kept) {
       for (const [x0, x1] of s === 'n' ? [[-27.4, -3.3]] : s === 's' ? [[3.3, 27.4]] : [[-23.4, -9], [-9, 7], [7, 23.4]]) steam(m, r, s, own, { x0, x1, y0: 4.4, y1: LEVEL, w: 5.4, h: 2 });
       if (s !== 'w') steam(m, r, s, tone, { smooth: true, x0: s === 'n' ? -3.3 : -27.4, x1: s === 'n' ? 27.4 : 3.3, y0: 4.4, y1: LEVEL, w, h: 2 });
     }
-    steam(m, r, s, tone, { smooth: true, y0: kept ? LEVEL : 4.4, y1: 31.3, w, h: 2.4 });
+    steam(m, r, s, tone, { smooth: true, y0: kept || s === 'w' ? LEVEL : 4.4, y1: 31.3, w, h: 2.4 });
     far[s] = shapes(m, r, s, 1, 0.03, true);
+  }
+  // The sluice slides in two iron guides, bolted into the tank beyond the timber lining.
+  const plug = r.doors['dy-18'];
+  for (const sign of [-1, 1]) {
+    const z = plug.at[2] + sign * (plug.wide / 2 + 0.56);
+    m.box(-27.21, 0, z, 0.4, LEVEL, 0.33, { ...iron, solid: false }, 'w');
+    for (const h of [0.32, 2.7, LEVEL - 0.42]) {
+      m.box(-27.15, h, z + sign * 0.53, 0.51, 0.23, 1.58, { ...iron, tint: 0x847468, solid: false }, 'w');
+      for (const u of [0, 1.08]) m.bar([-26.91, h + 0.115, z + sign * u], [-26.8, h + 0.115, z + sign * u], 0.085, { ...iron, tint: 0xe0bc83, glow: 0.32, solid: false }, 6);
+    }
   }
   const dim = (s: Side, k: number, top: number) => (u: number, y: number) => {
     const [x, z] = s === 'n' ? [u, -N] : s === 's' ? [-u, S] : s === 'e' ? [E, u] : [-E, -u];
