@@ -5,6 +5,16 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## String Nave and Refectory, 29 December, for review
+
+The [score](../score/harness.md) starts with the three faults seen in each of the sixteen rooms. Only two rooms have changed shape in this pass.
+
+- Come in at ha-2 and turn right under the organ loft. The small bells are under the floor of the gallery. The big one is level with ha-14. The west windows throw three low bars of light each. The pew backs are against the sills to keep the camera out of the gap. The chair still serves 0, 6 and 34 m. Its lower two pulls are near the middle so that somebody arriving from either aisle can call it.
+- From ha-5 look for the one bell that lights a bowl. The near table ends at the collar of one of the Four. Nine places a side here, eleven a side opposite. The bells over the dishes have no clappers. Look from the reading desk and from ha-13 too. The nightcaps are on the outer face of the sleeping stall.
+- In the Confessional stand at (-1.3, 0, -3.9) and look east. The hatch shows Snell in profile. Fourteen attempts with the hero, including jumps and dashes, stayed outside. Eight thousand rays found wood across the front, back, sides and roof, including the bars. Left the booth and the people alone.
+
+The hero walked all twenty door pairs in the Nave and both in the Refectory. Watch the chair from ha-4 to ha-14. On both runs the walker missed the ride three times and took 125 seconds. The thin edges over the second table are linen at 4.6 m. The Nave reaches 58,687 triangles, so count again before adding anything there.
+
 ## The Court and the two windows, 26 December
 
 The Provost fights under the lip of a single bronze bell. Keep the whole circle clear, including the line from the hero's shoulder to the judge. There is room to look up at the clapper from under it. The red pull is still on the wall. A test fight in the Court took 75.3 seconds over three phases.
