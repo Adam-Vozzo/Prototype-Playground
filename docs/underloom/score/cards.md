@@ -171,6 +171,17 @@ The plan has fifteen rooms. From all 37 doorways, including the bottom of the Ch
 | Waste Chute | The green turn on top hides the drop. | At the bottom the white heaps sit in a square of bare masonry. | The return handle is a pin in the dark. |
 | Card Lock (Harness) | On the way back the threshold fills the view. | The two pediments look alike from the carpet. | The horn is lost against the trim of the window. |
 
+## Second look, from the doors, 29 December
+
+Keep the first judgements above for comparison. Look again at 160 pixels across.
+
+- The Ear. The punched line follows the bend of the stair. The holes are deep enough to lose sight of the light as one goes past. From below, look up at the reeds.
+- Canyon and Index. See whether the light reads first, the holes in the floor second. The feet have worn a buff streak in the pasted sheets. On the runner the middle is worn pale and the loose end has turned back. Look from the west gallery for the red stitching.
+- Hall of Holes. The brass hoops pick out the projector on the right. The road is brightest. Turn to the rack for the two cards, then look up at the short road's end.
+- Laced Stair. The wheel has a dark rim against the windows. Count the lamps again from the top. From the landing half way up it is still easy to lose the wheel behind a passing leaf.
+- Blanks. Leave the sheets unpunched. The overlapping whites run through blue shade to the little warm door under a folded sheet.
+- Reading. Count the three rows of listeners, then the one lit eye below the pendant. Keep the brass circle and the floor clear around it.
+
 ## What to change, in order
 
 First views from the doors, 26 December. The first seven lines describe what prompted the arrival and the walk to the Stair.

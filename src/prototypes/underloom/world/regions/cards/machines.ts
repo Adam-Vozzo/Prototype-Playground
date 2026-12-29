@@ -16,7 +16,6 @@ const PI = Math.PI,
 const wood = { tex: 'rack', tint: 0xb89a74, cell: 3 } as const,
   iron = { tex: 'iron', tint: 0x6a6258 } as const,
   brass = { tex: 'brass', tint: 0xd0b27c, cell: 99 } as const,
-  card = { tex: 'punched', tint: 0xf2e2c0, cell: 4 } as const,
   edge = { tex: 'cardedge', tint: 0xf4e4c4, cell: 3 } as const;
 
 /** Towards `to` at no more than `rate` a second. */
@@ -302,8 +301,17 @@ export function light(r: Room) {
       (beam.material as T.Material).dispose();
     });
   }
+  const screen = r.mark('screen');
+  const shadow = r.m.part(() => {
+    const point = (i: number, d: number): [number, number, number] => [Math.cos(i * PI / 20) * d, Math.sin(i * PI / 20) * d, 0];
+    for (let i = 0; i < 40; i++) {
+      r.m.quad(point(i, 0.34), point(i, 1.12), point(i + 1, 1.12), point(i + 1, 0.34), { tex: 'plain', tint: 0x332740, glow: 0.14, solid: false });
+    }
+  });
+  r.m.place(shadow, ...own(r, screen.at), screen.yaw);
   const seat = r.mark('lamp').at;
   r.every(() => {
+    shadow.node.visible = !game.save.taken['ca-spool-holes'];
     const road = lights[names[which]],
       t = game.time - since,
       col = Math.floor(game.time / STEP) % COLS;
@@ -355,21 +363,30 @@ export function paternoster(r: Room) {
     all = 2 * (top - low - 2 * R) + 2 * PI * R;
   const parts = Array.from({ length: n }, () =>
     r.m.part(() => {
-      r.m.box(0, -0.22, 0, size[0], 0.22, size[1], { ...card, glow: 0.45, solid: 'wood' }, '', { ...edge, glow: 0.34 });
+      r.m.box(0, -0.22, 0, size[0], 0.22, size[1], { ...edge, glow: 0.42, solid: 'wood' }, '', { tex: 'pasteboard', tint: 0xffefcb, glow: 0.36 });
       for (const s of [-1, 1]) r.m.bar([0, -0.1, (s * size[1]) / 2], [0, -0.1, s * (size[1] / 2 + 0.4)], 0.1, { ...brass, solid: false }, 6);
     }, true),
   );
   const wheels = [low + R - 0.1, top - R - 0.1].map((y) => {
     const wheel = r.m.part(() => {
-      const ash = { ...brass, glow: 0.8, tint: 0xffb855, solid: false } as const;
+      const ash = { ...brass, glow: 0.52, tint: 0xf9a34c, solid: false } as const;
       for (const z of [-2, 2]) {
         for (let i = 0; i < 10; i++) r.m.bar([0, 0, z], [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R, z], 0.19, ash, 6, 0.094);
         // A lamp at the end of every spoke: it goes round lit, as at a fair.
         for (let i = 0; i < 10; i++) {
           const [x, h] = [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R];
-          r.m.bar([x, h, z + Math.sign(z) * 0.12], [x, h, z + Math.sign(z) * 0.42], 0.34, { tex: 'plain', tint: 0xffe2a4, glow: 1, solid: false }, 8, 0.2);
+          const disc = (d: number): [number, number, number] => [x, h, z + Math.sign(z) * d];
+          r.m.bar(disc(0.04), disc(0.16), 0.51, { ...iron, tint: 0x293046, solid: false }, 16, 0.45);
+          r.m.bar(disc(0.16), disc(0.2), 0.4, ash, 16);
+          r.m.bar([x, h, z + Math.sign(z) * 0.12], [x, h, z + Math.sign(z) * 0.42], 0.34, { tex: 'plain', tint: 0xffe2a4, glow: 1.16, solid: false }, 16, 0.2);
         }
         r.m.bar([0, 0, z - 0.34], [0, 0, z + 0.34], 0.85, { ...brass, glow: 0.32, solid: false }, 12);
+        const face = Math.sign(z);
+        r.m.bar([0, 0, z + face * 0.31], [0, 0, z + face * 0.4], 0.68, { ...iron, solid: false }, 20);
+        for (let j = 0; j < 8; j++) {
+          const a = j * PI / 4, x = 0.46 * Math.cos(a), y = 0.46 * Math.sin(a);
+          r.m.bar([x, y, z + face * 0.39], [x, y, z + face * 0.46], 0.076, ash, 8);
+        }
       }
     });
     return r.m.place(wheel, 0, y, LEAF.z).node;
