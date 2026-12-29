@@ -61,7 +61,7 @@ export const notions: Record<string, Notion> = {
   },
   bobbin: {
     name: 'Fat Bobbin',
-    effect: 'Carry two more thread. With a full spool, the last cut of a combo snares your foe',
+    effect: 'Your spool holds two extra lengths of thread. With a full spool, the last cut in a series snares your foe',
     text: "Beech, wound past the rim with somebody else's thread. It weighs the same when it is empty.",
     worn: 'on the belt',
     price: 32,
@@ -135,7 +135,7 @@ export const notions: Record<string, Notion> = {
   },
   tape: {
     name: 'Yard of Tape',
-    effect: 'Hit with the tip of the Crook for half as much damage again. Up close you hit less hard',
+    effect: 'The tip of the Crook does 50% more damage. Up close you hit less hard',
     text: 'Marked in units that get shorter towards one end. The people who used it were always pleased with their height.',
     worn: 'round the neck',
     price: 58,
@@ -143,7 +143,7 @@ export const notions: Record<string, Notion> = {
   },
   magpie: {
     name: 'Magpie Pin',
-    effect: 'Draw in lint and small things from farther away. A hard hit knocks out extra lint',
+    effect: 'Draw in lint and small things from farther away. A hard hit can knock out extra lint',
     text: 'Tin, one blue wing. It has been stolen so often that it leans toward pockets.',
     worn: 'on the collar',
     price: 44,
@@ -200,7 +200,7 @@ export const notions: Record<string, Notion> = {
   },
   spore: {
     name: 'Puffball',
-    effect: 'When hit, slow nearby creatures. Mend to use it again',
+    effect: 'When you take a hit, nearby creatures slow down. Mend to use it again',
     text: 'The moths plant them along the paths, for guests. Guests are asked to walk slowly.',
     worn: 'on the hip',
     price: 50,

@@ -54,7 +54,7 @@ And a small one. That one is yours.
 
 ## Mothwood
 
-**Ladder Stitch** Hold on to a wall, and jump from one to the next. It gets you up chimneys. With it goes a pin, which Teasel Wray lends. She lives in the Drifts.
+**Ladder Stitch** Hold on to a wall, and jump from one to the next. Climb chimneys this way. Teasel Wray in the Drifts can lend you a pin for a foothold.
 
 ## The Drifts
 
@@ -74,7 +74,7 @@ And a small one. That one is yours.
 
 **Teasel Wray** Go on. Mind your feet and other people’s.
 
-**Tacking** A pin to throw. It sticks in soft things, and holds you. Through a wheel, it stops the stair in the Creel from sinking.
+**Tacking** Throw a pin into a soft wall to make a step. Through a wheel, it stops the stair in the Creel from sinking.
 
 **Teasel Wray** You walk like something that’s coming to eat somebody.
 
@@ -108,7 +108,7 @@ Go back to Selvage. Quillon knows why the loom keeps hitting the town. [⁽²⁾
 
 ## The Harness
 
-**The Bell** Hang under your bell. You fall slowly, and rising air lifts you. Through the arch here the air goes up, to a room that hums.
+**The Bell** Glide under your bell. Rising air lifts you. Through the arch here the air goes up, to a room that hums.
 
 **The Provost** We heard you at the porch.
 
@@ -170,11 +170,11 @@ Go back to Selvage. Quillon knows why the loom keeps hitting the town. [⁽²⁾
 
 **The Reader** Master Murrey is still holding on, down in the Dyeworks. You could ask him to let go. [⁽⁴⁾](story-reading-notes.md#4)
 
-**Unpick** Undo what somebody sewed shut in red. There is a door like that in this room.
+**Unpick** Open doors sewn shut with red thread. There is a door like that in this room.
 
 ## The Dyeworks
 
-**Lampwick** A flame on your hook. It burns webs and melts wax. Past the red vat, the way on is shut with wax.
+**Lampwick** Light the Crook to burn webs and melt wax. Past the red vat, the way on is shut with wax.
 
 **Master Murrey** Don’t stand there. That’s red. I’m the Dyer.
 
@@ -200,7 +200,7 @@ Go back to Selvage. Quillon knows why the loom keeps hitting the town. [⁽²⁾
 
 ## The Treadles
 
-**Plumb** Lead soles, and air in your bell. Walk under water. The drowned street goes on down from here.
+**Plumb** Walk under water with air in your bell and lead in your soles. The drowned street goes on down from here.
 
 She is holding the last pedal down, and she is holding her breath. She shakes her head at you.
 
@@ -304,7 +304,7 @@ The Old Kite hears its lost chick calling.
 
 The Kite lets go. Take its feather in the nest to reach the Reed.
 
-**On the Bias** Turn once in the air, and all your speed goes the way you point. Jump again in the air to reach the Sword-Arm, the way up to the Reed. [⁽⁸⁾](story-reading-notes.md#8)
+**On the Bias** Jump again in the air to turn without losing speed. That puts the Sword-Arm within reach. It leads up to the Reed. [⁽⁸⁾](story-reading-notes.md#8)
 
 ## The Reed
 
