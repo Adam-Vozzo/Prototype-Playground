@@ -9,6 +9,7 @@ import type { Lives, Room } from '../../types';
 import { lintWall } from '../thrums/lintwall';
 import { weather } from './air';
 import { dark } from './mill';
+import { WHEEL } from './wheel';
 import { closing, fanning, handle, herding, lid, roving, sixth, spots, torn, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -69,6 +70,16 @@ const lives: Lives = {
   async field(r) {
     fires(r);
     lay(r, { 'dr-lint-1': 'lint' });
+    // The cloth has jammed. The drive still pulls on it until somebody stops the Carder.
+    const axle = r.p(WHEEL.x, WHEEL.y, WHEEL.z);
+    let strain = 1.1, turn = 0;
+    r.every((dt) => {
+      if (r.game.area.room !== r.id || r.flag('#carder')) return;
+      strain -= dt;
+      if (strain > 0) return;
+      r.game.sound.play('harness.breath-out', axle, { pitch: 0.78 + 0.08 * Math.sin(turn) });
+      strain = 15 + 3 * Math.cos(++turn * 2.4);
+    });
     await animals(r);
   },
   async fold(r) {
