@@ -41,6 +41,8 @@ const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
 const vent = [[21, 9.6, 0], [14, 9.6, 0], (d) => d.find([d.w.here.p(3.4, 17.6, -3.6)], 'the vent')];
 
 export default {
+  // Down from the Crown to the shuttle bell after finding the seventh friend.
+  'harness.moorhead': { 'ha-19>back': [[7, 24, -11.8], [1, 1, -10.4, 'glide'], [-1.2, 1, -9]] },
   'crown.roost': { 'kr-9>kite': [[-14.6, 2, -24], [-14.1, 0, -18.7], [-10.6, 0, -15.4], [-9.4, 0, -11.4], [-4.8, 0, -5.4]] },
   // Against the wind behind the bales, as somebody has to who comes for it from the field.
   'drifts.walk': { 'dr-4>back.sixth': [...lane, sixth], '>back.sixth': [sixth] },

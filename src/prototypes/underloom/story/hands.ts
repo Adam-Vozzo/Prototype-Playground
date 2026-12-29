@@ -65,6 +65,9 @@ export function hand(room: Room, who: Hand, body: () => Entity | null, props: Pr
   const settle = () => {
     const e = body();
     if (!e) return;
+    // Her head sways beyond her seated body. Keep the step beside her hand
+    // within talking range as the marker follows her face.
+    if (who === 'treadler') e.radius = Math.max(e.radius, 8.4);
     const { interact } = talks(room.game, e, who),
       heard = 'heard.' + who,
       use = interact!.use;

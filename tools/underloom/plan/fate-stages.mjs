@@ -106,7 +106,7 @@ const CORNERS = {
   provost: [['harness.stopped'], ['harness.court', 'stopped']],
   treadler: [['treadles.lowroad'], ['treadles.foot', 'lowroad']],
   reader: [['cards.misfile'], ['cards.reading', 'misfile']],
-  '': [['reed.hook']],
+  '': [['reed.hook'], ['harness.moorhead', null, 'back']],
 };
 const held = (c) => (c === 'pim' ? 'pim.down' : c === 'sixth' ? 'sixth.home' : 'forgiven.' + c);
 export function backs() {
