@@ -130,6 +130,12 @@ try {
       to = who === 'threes' ? [w.here.p(6.3, 0, 11.65), w.here.p(6.3, 0, 12.3)] : round;
     expect(await d.find(to, who), 'way to ' + who);
     await d.tap('use');
+    if (who === 'threes') {
+      // The first press shows the goods; the talk is a button on that tray.
+      const talk = () => document.querySelector('.ul-choose.is-in.is-shop .ul-shop-greeting button');
+      expect(await d.until(talk, 3), 'the shop opens');
+      talk().click();
+    }
     expect(await d.until(() => g.ui.talking === e, 3), 'talk to ' + who);
     expect(await d.until(() => !g.ui.talking, 120) && now(g).met(who), 'heard ' + who);
     await d.wait(1);
