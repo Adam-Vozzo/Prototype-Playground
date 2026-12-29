@@ -1,5 +1,6 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
+import { bellAt, greatOrgan } from './organ';
 import { lectern, footwell } from './officeFloor';
 import { guides } from './grille';
 import { TUNE } from './tune';
@@ -130,18 +131,19 @@ const shapes: Shapes = {
   },
 
   penitents(m, r) {
-    base(m, r, { ...boards, tint: 0x726484, cell: 2 });
-    footwell(m,r);
+    base(m, r, { ...boards, tint: 0x663e38, cell: 1.6 });
+    footwell(m, r);
+    greatOrgan(m);
     // A sounding well. The stair, its shadow and one continuous
     // winding line replace the storeys of the house.
     // The first turn is in the felt lining. Above it the shutters have been taken down.
     shell(m, r, {
-      w: [-10, -4, 2].map((at, i) => ({ at, y: 8.6 + 1.52 * i, w: 3.44, h: 16.7, power: 2.9 })),
+      w: [-10, -4, 2].map((at, i) => ({ at, y: 2.8 + 1.52 * i, w: 3.44, h: 16.7, power: 2.9 })),
       s: [-5, 3].map(at => ({ at, y: 22, w: 4.16, h: 18.3, power: 1.65 })),
     }, { rails: [], posts: false, coat: { tex: 'greyfelt', solid: 'stone', tint: 0x201d36, glow: 0.112, cell: 4 } });
     r.mist(0, 0, 0, 25, 49, 33, 0x49354a, 0.0042);
     lid(m, r, { coat: { tint: 0x634447, glow: 0.14 } });
-    r.mark('spawn.ha-11', 0.32, 0.02, 12.82, 1.76);
+    r.mark('spawn.ha-11', 0.32, 0.02, 12.82, 3.13);
     r.mark('spawn.ha-12', -9.43, 16.02, 11.58, 2.67);
     const bronze = deco({ tex: 'bellmetal', tint: 0xffbc60, glow: 0.72 });
     for (const d of Object.values(r.doors)) {
@@ -170,8 +172,7 @@ const shapes: Shapes = {
     // A ring of graduated clappers. From the lower floor they make a single
     // shadow. Along the last flight the sun picks them out one at a time.
     for (let i = 0; i < 13; i++) {
-      const a = i * Math.PI * 2 / 13, x = 5.51 * Math.sin(a), z = 5.51 * Math.cos(a) - 1;
-      const h = 8.23 + i * 1.07, size = 1.26 + i * 0.12;
+      const [x, h, z] = bellAt(i), size = 1.46 + i * 0.102;
       m.bar([x, h, z], [x, 47.43, z], 0.076, bronze, 6);
       k.bell(m, x, h, z, size, { rod: 0.74, solid: false, tint: i % 3 ? 0xbe7443 : 0xffce79 });
       const foot = h - size;

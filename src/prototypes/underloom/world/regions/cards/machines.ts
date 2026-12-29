@@ -441,12 +441,22 @@ export function drive(r: Room) {
   );
   const parts = Array.from({ length: n }, () =>
     r.m.part(() => {
-      r.m.box(0, -0.3, 0, size[0], 0.3, size[1], { ...iron, tint: 0x9a8c78, solid: 'metal' }, '', { tex: 'parquet', tint: 0xc0a47c, solid: 'wood', cell: 3 });
+      const [w, d] = [size[0] / 2, size[1] / 2];
+      // One slab on a fork. A single broad-grained face covers the full travel.
+      r.m.box(0, -0.3, 0, size[0], 0.3, size[1], { ...iron, tint: 0x9a8c78, solid: 'metal' }, 't');
+      r.m.quad([-w, 0, d], [w, 0, d], [w, 0, -d], [-w, 0, -d],
+        { tex: 'washedoak', tint: 0xe6ac68, solid: 'wood', cell: 99, glow: 0.24 });
+      const fork = { ...iron, tint: 0xc98a4b, glow: 0.35, solid: false as const };
+      r.m.bar([0, -0.16, -1.8], [0, -0.87, -1.8], 0.21, fork, 8);
+      for (const s of [-1, 1]) {
+        r.m.bar([0, -0.81, -1.8], [s * (w - 0.16), -0.34, d - 0.15], 0.124, fork, 7);
+        r.m.bar([s * (w - 0.16), -0.34, d - 0.15], [s * (w - 0.16), -0.34, -d], 0.085, fork, 6);
+      }
       for (const s of [-1, 1]) {
         r.m.bar([(s * size[0]) / 2, 0, -size[1] / 2], [(s * size[0]) / 2, 2.6, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
         r.m.bar([(s * size[0]) / 2, 2.6, -size[1] / 2], [0, 3.4, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
       }
-      r.m.bar([0, -0.16, -2.88], [0, -0.16, -1.26], 0.23, { ...iron, solid: false }, 6);
+      r.m.bar([0, -0.21, -2.88], [0, -0.21, -1.26], 0.19, { ...iron, solid: false }, 6);
       // A lamp in each, so that one sees them go by in the dark.
       r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.29], [0.34, 0.29], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffb951, glow: 1, solid: false, cell: 99 });
       r.m.box(0, 3.1, -size[1] / 2, 0.44, 0.08, 0.44, { ...iron, solid: false });
