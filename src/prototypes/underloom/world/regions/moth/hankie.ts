@@ -126,7 +126,7 @@ export const farthing: Shape = (m, r) => {
   m.lamp(0, 40, 26, 0x9cb0f0, 80, 2.4);
   k.nook(m, r, 7.6, ground(7.6, -7.4), -7.4, 'mushrooms', { s: 1.54 });
   for (const [x, z, w] of [[-7.8, -7.6, 0.64], [-7.3, -7.8, 0.55], [-7.5, -7.2, 0.37]])
-    k.mushroom(m, null, x, lies(x, z), z, w, { h: w * 1.35 });
+    k.mushroom(m, null, x, lies(x, z), z, w, { h: w * 1.35, solid: true });
   k.button(m, 8, ground(8, 8.4) + 0.05, 8.4, 1.9, { tint: 0xe8e0d4, tilt: 0.12, thread: BLUE });
   r.mark('cup', 0, 0.12, -2.4);
   r.mark('farthing', 1.53, 0.13, -0.46, 0.92);
