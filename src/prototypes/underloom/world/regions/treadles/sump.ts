@@ -3,6 +3,7 @@
  * six lamps, one to a step, a line from each to the next, and at the bottom, where whoever it was went on in one of them, a slipper.
  */
 import type { ShapeKit } from '../../types';
+import { brokenRail } from './crossings';
 import { ring } from '../../kits/line';
 import { guide, sole, wool } from './town';
 import { breach, LAID } from './breach';
@@ -222,6 +223,7 @@ export function sump(m: Mason, r: ShapeKit) {
   // The way out, at the bottom: a lamp each side, so that from the slipper it is the light place.
   for (const [x, h, z] of [[15.95, 3.6, -5.2], [15.95, 6, 5.3]]) c.lamp(m, r, x, h, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
 
+  brokenRail(m, r);
   r.mark('tr-spool-sump', 14.4, 18.1, -14.6);
   r.mark('eel', 2, 9, 2);
   for (const [x, h, z] of [[0, 19, -4], [-6, 14, 2], [6, 7, -6], [3, 5, 6]]) r.mark('glim', x, h, z);

@@ -1,6 +1,7 @@
 /** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
+import { cheeks, cutwater, stairLight } from './crossings';
 import { sump } from './sump';
 import { gutters, sole } from './oilers';
 import { bench, cradle, festoon, guide, pillarBox, tramcar, wool } from './town';
@@ -244,7 +245,16 @@ const shapes: Shapes = {
     walling(r, 26);
     piers(m, r, 'nsew', { to: 30, thick: 1.8, out: 0.9 });
     r.ceiling({ ...tile, foot: 0 });
-    for (const z of lines(r, 2, 8)) if (z < 20) beam(m, [-19.4, 34.8, z], [19.4, 34.8, z], 1, 1.4, { ...iron, solid: false });
+    for (const z of lines(r, 2, 8)) if (z < 20) {
+      // Recess the last few metres into the vault over the sluice.
+      // Otherwise the return camera comes up inside the beam.
+      const end = Math.abs(z - sluice[2]) < 7 ? 12.6 : 19.4;
+      beam(m, [-19.4, 34.8, z], [end, 34.8, z], 1, 1.4, { ...iron, solid: false });
+      if (end < 19) {
+        m.box(end, 34.28, z, 0.44, 1.14, 1.6, deco(iron), 't');
+        m.box(16, 35.13, z, 6.81, 0.29, 1.38, deco(iron), 'et');
+      }
+    }
     // The two journals are held against the long timber axle which comes through the south wall.
     const casting = deco({ tex: 'plateiron', tint: 0xb2c4bc, glow: 0.18, uv: 3 }),
       liner = deco({ tex: 'plateiron', tint: 0xffce74, glow: 0.47 });
@@ -282,6 +292,17 @@ const shapes: Shapes = {
     m.box(18, 0, -23.8, 2.4, 17.6, 3.2, dark, 'tb');
     const run = steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
     deck(m, 16.65, -20.6 + run, 19.35, sluice[2] - 2.6, sluice[1], 1.1, stone, 'ns');
+    r.mark('spawn.dy-sluice', 17.38, sluice[1] + 0.12, sluice[2] - 0.78, -2.25);
+    stairLight(m, r, 15.07, sluice[1], sluice[2] - 2.13, 33.04);
+    for (const x of [16.72, 19.22]) {
+      const top: P = [x, sluice[1] + 0.91, -20.6 + run];
+      const foot: P = [x, 19.76, -20.56];
+      for (const [a, h, z] of [foot, top]) m.bar([a, h - 1.12, z], [a, h + 0.14, z], 0.12, casting, 7);
+      m.bar(foot, top, 0.1, liner, 8);
+      m.bar(top, [x, top[1], sluice[2] - 2.6], 0.1, liner, 8);
+      m.bar([x, top[1], sluice[2] - 2.6], [x, top[1] - 1, sluice[2] - 2.6], 0.13, casting, 7);
+    }
+    m.lamp(17.1, 22.6, -18.4, 0xffcf85, 9, 3.8);
     // The cart stair rests on raking irons let into the two landings.
     for (const z of [-24.84, -21.56]) beam(m, [5.7, 11.55, z], [17, 18.1, z], 0.44, 0.64, casting);
     for (const x of [16.94, 19.06]) beam(m, [x, 17.9, -20.88], [x, 23.48, sluice[2] - 2.48], 0.42, 0.62, casting);
@@ -438,6 +459,9 @@ const shapes: Shapes = {
     r.mark('chock', 6, Y, -2);
     // Over the lid: the shaft's top and the way to the Beam.
     const q = r.doors['tr-17'].at;
+    r.mark('spawn.tr-17', -20.76, q[1] + 0.1, 16.58, -2.42);
+    stairLight(m, r, -23.94, q[1], 15.96, 34.06);
+    cheeks(m, q[1]);
     deck(m, -25.4, 15.4, -17.8, 19.4, q[1], 1, stone, 'sw');
     light(m, r, -18.6, q[1], 18.6, 3, { reach: 16, power: 3.6 });
     for (const z of [13.1, 15.6, 18.1]) {
@@ -514,6 +538,7 @@ const shapes: Shapes = {
         wide = 11.3 - Math.abs(a),
         mid = a + (s * wide) / 2,
         up = [5, 6.6, 8, 9.8][i];
+      cutwater(m, x, h, z, !i);
       m.at(x, up, mid, W, () => leaf(wide - 0.3, 4.2));
       m.box(x, h, s * 11.1, 0.7, 14 - h, 0.6, { ...stone, solid: false }, 'bt');
       beam(m, [x, 14.6, a - s * 0.6], [x, 14.6, s * 11.3], 0.7, 0.7, { ...iron, cell: 4 });
