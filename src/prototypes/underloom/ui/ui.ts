@@ -23,7 +23,7 @@ import { makeLens } from './lens';
 import { makeMap } from './map/map';
 import { makeMenu, type Page } from './menu';
 import { makePress } from './plate';
-import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
+import { cap, nameOf, padHeld, padNav, steer, stops, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
 import { rehearse } from './rehearse';
 import { makeRinging } from './ringing';
@@ -203,7 +203,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         move(n);
       } else if (e.code === 'Tab') {
         // keep Tab inside the panel that's open
-        const all = [...top.el.querySelectorAll<HTMLElement>('button, a[href], input')].filter((q) => !q.closest('[inert]') && q.getClientRects().length && !(q as HTMLButtonElement).disabled && !(q instanceof HTMLInputElement && q.type === 'radio' && !q.checked));
+        const all = stops(top.el).filter((q) => q.tabIndex >= 0 && !(q instanceof HTMLInputElement && q.type === 'radio' && !q.checked));
         if (!all.length) return;
         const first = all[0],
           last = all[all.length - 1];
@@ -479,6 +479,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       known.look(dt);
       bells.update(dt, busy || !!loom.director?.on);
       map.update(dt);
+      if (menu.open && input.device === 'pad') menu.scroll(dt);
       idle(dt);
       if (top?.pause) game.hitstop(0.03);
       root.dataset.device = input.device;

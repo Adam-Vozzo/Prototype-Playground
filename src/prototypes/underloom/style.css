@@ -707,7 +707,8 @@
   opacity: 0.45;
   cursor: default;
 }
-.ul :focus-visible {
+.ul :focus-visible,
+.ul[data-device='pad'] :is(button, a, summary, input[type='range']):focus {
   outline: 2px dashed var(--focus);
   outline-offset: 2px;
 }
@@ -806,6 +807,19 @@
 }
 .ul-row[aria-disabled='true'] > .ul-row-detail {
   opacity: 0.85; /* it says why */
+}
+.is-shop .ul-row[aria-disabled='true'] > .ul-row-cost,
+.is-shop .ul-row[aria-disabled='true'] > .ul-requires {
+  opacity: 1;
+}
+.ul-short {
+  display: block;
+  text-align: right;
+  color: var(--thread);
+  font-weight: 400;
+}
+.is-shop .ul-row[aria-disabled='true'] > .ul-row-label {
+  opacity: 0.8;
 }
 .ul .is-early canvas {
   filter: grayscale(1);
@@ -989,6 +1003,8 @@
 .ul-talk-foot {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
   justify-content: flex-end;
   min-height: 0;
 }
@@ -1002,6 +1018,12 @@
   border-image: none;
   color: var(--bone-dim);
   min-height: 40px;
+}
+.ul-talk-skip {
+  font-size: calc(16px * var(--t));
+}
+.ul-talk [hidden] {
+  display: none;
 }
 .ul .ul-talk-more:focus-visible {
   outline: none; /* a press anywhere goes on, so its focus is a quiet stitch */
@@ -1230,8 +1252,8 @@
     repeating-linear-gradient(180deg, var(--seam) 0 8px, transparent 8px 13px) 100% 0 / 2px 100% no-repeat;
   --seam: rgb(230 220 192 / 0.35);
 }
-.ul-save-open.is-on::after,
-.ul-save-open:focus-visible::after {
+.ul-saves:not(:focus-within) .ul-save-open.is-on::after,
+.ul-save-open:focus::after {
   --seam: var(--thread);
 }
 .ul-save-open:active {
@@ -1654,6 +1676,22 @@
 }
 .ul-leaf-back {
   display: none;
+}
+.ul-page-keys {
+  margin-left: auto;
+  color: var(--bone-dim);
+  text-shadow: 0 1px 2px #0f0c09;
+  font: 400 calc(16px * var(--t))/1.35 var(--plain);
+}
+.ul:not([data-device='pad']) .ul-page-keys .is-pad,
+.ul[data-device='pad'] .ul-page-keys .is-keys,
+.ul[data-device='touch'] .ul-page-keys {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .ul-page-keys {
+    display: none;
+  }
 }
 .ul-leaf-body {
   flex: 1;
@@ -3155,8 +3193,8 @@ button.ul-chip:active {
 .ul-map-key {
   right: auto;
   left: max(calc(40 * var(--px)), var(--sl));
-  top: calc(var(--st) + 84px);
-  max-height: calc(100% - var(--st) - var(--sb) - 154px);
+  top: var(--key-top);
+  max-height: calc(100% - var(--key-top) - var(--sb) - 70px * var(--wide));
 }
 .ul-map :is(.ul-map-card, .ul-map-key)[hidden] {
   display: none;
@@ -3391,6 +3429,8 @@ button.ul-chip:active {
   }
   .ul-map-key {
     left: max(calc(40 * var(--px)), var(--sl));
+    top: var(--key-top);
+    max-height: calc(100% - var(--key-top) - var(--sb) - 54px);
   }
   .ul-map-name {
     font-size: calc(21px * var(--t));

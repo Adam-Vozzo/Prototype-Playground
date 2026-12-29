@@ -103,7 +103,7 @@ function writing(id: string, place: string, game: Game) {
   return sheet;
 }
 
-const last: { on: Shelf; at: Partial<Record<Shelf, string>> } = { on: 'animals', at: {} };
+const last: { on?: Shelf; at: Partial<Record<Shelf, string>> } = { at: {} };
 
 export function logbook(game: Game, onmap: (region: string) => void, showUnread: (n: number) => void): [string, Node[], PageKeys] {
   const known = knownOf(game),
@@ -136,7 +136,7 @@ export function logbook(game: Game, onmap: (region: string) => void, showUnread:
   const back = button('Index', () => close(), { icon: ArrowLeft, class: 'is-quiet ul-log-back' });
   const book = h('div', { class: 'ul-log' }, tabs.el, index, h('div', { class: 'ul-log-side' }, back, leaf));
   const hoop = makeWeb(game, (s) => pick(s, true));
-  let on: Shelf = last.on,
+  let on: Shelf = last.on ?? (people.length ? 'people' : 'animals'),
     entries: Entry[] = [];
 
   /* ---------- pieces of a page ---------- */
@@ -432,6 +432,9 @@ export function logbook(game: Game, onmap: (region: string) => void, showUnread:
     index.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
   }
 
+  if (!last.on && unread(game)) {
+    on = growth(game).pages.some((id) => pages[id] && !read['page:' + id]) ? 'pages' : 'findings';
+  }
   open(on);
   const watch = new ResizeObserver(() => hoop.fit());
   watch.observe(leaf);
@@ -441,6 +444,18 @@ export function logbook(game: Game, onmap: (region: string) => void, showUnread:
     {
       nav(n) {
         if (tabs.nav(n)) return true;
+        // A long page puts its controls much further away than the neighbouring tabs.
+        if (n === 'right' && index.contains(document.activeElement)) {
+          const control = leaf.querySelector<HTMLElement>('summary, button:not(:disabled)');
+          if (control?.offsetParent) {
+            control.focus();
+            return true;
+          }
+        }
+        if (n === 'left' && on === 'people' && leaf.contains(document.activeElement)) {
+          index.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+          return true;
+        }
         if (on !== 'pages' || !leaf.contains(document.activeElement) || (n !== 'left' && n !== 'right')) return false;
         const control = leaf.querySelector<HTMLButtonElement>(`.ul-ink-turn button:${n === 'left' ? 'first' : 'last'}-child`);
         if (!control || control.disabled) return false;

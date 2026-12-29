@@ -23,6 +23,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
     const talk = options.find((o) => o.id === ':talk');
     const rows = options.filter((o) => o !== talk).map((o, i) => {
       const need = o.cost && notions[o.id] ? requirement(game, o.id) : null;
+      const short = talk && o.disabled && o.cost ? Number.parseInt(o.cost, 10) - game.player.lint : 0;
       return h(
         'button',
         {
@@ -36,7 +37,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
           },
         },
         h('span', { class: 'ul-row-label' }, o.label),
-        o.cost && h('span', { class: 'ul-row-cost' }, o.cost),
+        o.cost && h('span', { class: 'ul-row-cost' }, o.cost, short > 0 && h('span', { class: 'ul-short' }, `Need ${short} more`)),
         o.detail && h('span', { class: 'ul-row-detail' }, need ? need.effect + '.' : o.detail, ...(o.lines ?? []).map((l) => h('span', { class: 'ul-row-line' }, l))),
         need?.note && h('span', { class: 'ul-requires' }, need.note),
       );
