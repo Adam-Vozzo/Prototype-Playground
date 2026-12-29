@@ -55,24 +55,13 @@ const shapes: Shapes = {
       arch(-9 + i * 6, 9, Math.PI);
       if (i < 2) arch(-9 + i * 6, -15, 0);
     }
-    flight(m, 3, 0, -18.6, 3.8, Y, -Math.PI / 2);
-    // The loom's long string (world 69, -39) passes through the stair
-    // at the fourth riser. A raked eye follows the pitch, with felt
-    // between the braid and the two halves of the bronze casting.
-    const boot = deco({ tex: 'bellmetal', tint: 0xad6a35, glow: 0.34 });
-    const ring = (i: number, radius: number, lift: number): P => {
-      const a = i * Math.PI / 7, x = 5 + radius * Math.sin(a);
-      return [x, (x - 3) * Y / (19 * 0.46) + lift, -19 + radius * Math.cos(a)];
-    };
-    for (let i = 0; i < 14; i++) {
-      const band = (a: number, y: number, b: number, h: number, coat = boot) =>
-        m.quad(ring(i, a, y), ring(i + 1, a, y), ring(i + 1, b, h), ring(i, b, h), coat);
-      band(0.79, -0.01, 0.79, 0.39);
-      band(0.79, 0.39, 0.7, 0.48, fillet);
-      band(0.7, 0.48, 0.61, 0.46);
-      band(0.61, 0.46, 0.45, 0.57, deco(k.felt));
-    }
-    flight(m, 19, Y, -5.9, 3.6, 14 - Y, Math.PI, { foot: Y });
+    // The great string stays on its world axis. Carry the stair past it on the garden side.
+    const stone = { ...marble, tint: 0x9a9182, cell: 1 };
+    flight(m, 3, 0, -15.95, 3.8, Y, -Math.PI / 2, { coat: stone });
+    const brass = deco({ tex: 'bellmetal', tint: 0xba7845, glow: 0.31 });
+    turned(m, 5, 0, -19, [[0, 0.92], [0.17, 0.92], [0.31, 0.77], [1.23, 0.74], [1.36, 0.89], [1.5, 0.89]], 16, stone);
+    for (const y of [0.34, 1.14, 1.53]) turned(m, 5, y, -19, [[0, 0.8], [0.1, 0.81], [0.16, 0.64]], 14, brass);
+    flight(m, 19, Y, -5.9, 3.6, 14 - Y, Math.PI, { foot: Y, coat: stone });
     deck(m, 16.6, 4, 21.4, 21.4, 14, { open: 'es', hung: 'w', to: 19 });
     for (const p of [[-16.7, -18.4], [16.6, -18.4], [16.6, 13.4], [-16.7, 13.4]]) r.mark('walk', p[0], 0, p[1]);
     // The garth: felt laid like turf, and the string that everything here hangs from.
@@ -101,30 +90,30 @@ const shapes: Shapes = {
     // at each landing a lamp makes a pool on the next few boards.
     r.mark('spawn.ha-3', -18.4, 0.03, -6.7, 1.88);
     lampHung(m, r, 1.96, 6.12, -18.6, 3.15, { reach: 11, power: 3.5, size: 2 });
-    k.runner(m, [[-17, 0, -18.6], [3, 0, -18.6]], 2.46, { tint: 0xc68424 });
+    k.runner(m, [[-17, 0, -18.6], [3, 0, -15.95]], 2.46, { tint: 0xc68424 });
     r.mark('spawn.ha-7', 19.17, 14.02, 18.7, -2.42);
     for (const [x, y, z] of [[6.8, 5.8, -18.6], [13.6, 9.8, -18.6], [19, 9.9, -6.2], [19, 14, -0.4], [19, 17.2, 5]]) {
       lampHung(m, r, x, 19.25, z, 19.25 - y, { reach: 10.4, power: 2.85, size: 1.6 });
     }
-    for (const [x, h, z, yaw, rise, n] of [[3, 0, -18.6, -Math.PI / 2, Y, 19], [19, Y, -5.9, Math.PI, 14 - Y, 21]]) {
+    for (const [x, h, z, yaw, rise, n] of [[3, 0, -15.95, -Math.PI / 2, Y, 19], [19, Y, -5.9, Math.PI, 14 - Y, 21]]) {
       m.at(x, h, z, yaw, () => {
         for (let i = 0; i < n; i++) {
           const y = rise * (i + 1) / n + 0.017;
           const z = -0.46 * i;
           const stripe = (a: number, b: number) => m.quad([a, y, z], [b, y, z], [b, y, z - 0.26], [a, y, z - 0.26],
-            deco({ tint: 0xffb836, glow: 0.91, double: true }));
-          const split = h ? 0 : Math.sqrt(Math.max(0, 1 - (z + 1.87) ** 2));
-          if (split) {
-            stripe(-1.24 - 0.5 * split, -0.4 - split);
-            stripe(-0.4 + split, 1.24 + 0.3 * split);
-          } else stripe(-1.24, 1.24);
+            deco({ tint: 0xffcd8a, glow: 0.48, double: true }));
+          stripe(0.48, 0.82);
         }
         for (const s of [-1, 1]) {
           const at = (t: number): P => [s * (h ? 1.88 : 1.98), 0.585 + (rise - 0.33) * t / n, -0.46 * t];
-          m.bar(at(0), at(n), 0.105, deco({ tint: 0xffb139, glow: 1 }), 6);
+          m.bar(at(0), at(n), 0.105, deco({ tint: 0xad6a34, glow: 0.19 }), 6);
         }
       });
       m.lamp(x, h + 1.16, z, 0xffbd5c, 8, 1.85);
+    }
+    for (const [y, z] of [[9.9, -6.2], [14, -0.4], [17.2, 5]]) {
+      beam(m, [21.6, y + 1.26, z], [19, y + 1.26, z], 0.18, 0.22, deco(timber));
+      beam(m, [21.6, y + 0.35, z], [19.64, y + 1.26, z], 0.16, 0.14, deco(timber));
     }
     lampHung(m, r, 19, 19.2, 13, 3, { reach: 11, power: 2.4, size: 2 });
     // In the middle of the green, a clump of strings that go right up, and round them bushes, of the same stuff as the grass. They are clipped on Fridays.
@@ -484,11 +473,20 @@ const shapes: Shapes = {
     beam(m, [-9.6, 4.3, -13.1], [-1.4, 4.3, -13.1], 0.24, 0.3, timber);
     for (const x of [-9.8, -1.2]) m.box(x, 0, -13.1, 0.4, 4.6, 0.5, { ...timber, cell: 3 }, 'b');
     for (let i = 0; i < 5; i++) r.mark('five', -8.8 + i * 1.65, 4.2, -13);
+    // The five test pieces have their own narrow bench along the north rail.
+    m.box(-5.52, 0.79, -13.06, 8.29, 0.14, 0.86, char, '', boards);
+    for (const x of [-8.8, -7.15, -5.5, -3.85, -2.2]) {
+      m.box(x, 0, -13.1, 0.22, 0.79, 0.5, char, 'tb');
+      turned(m, x, 0.93, -13, [[0, 0.28], [0.11, 0.31], [0.14, 0.29]], 10, deco({ ...char, tint: 0xea8c32, glow: 0.64 }));
+    }
+    for (const x of [-8.4, -3]) m.lamp(x, 2.46, -12.12, 0xffad47, 6.84, 4.3);
+    m.lamp(5.6, 2.37, -7.46, 0xffbd72, 7, 3.6);
+    r.mark('spawn.ha-7', -9.89, 0.05, -10.62, 1.43);
     // Half a bell, and how one gets at the inside of it.
     k.bell(m, 6.6, 5.1, -4.4, 4.6, { solid: true, tint: 0xb98f5c });
     for (const s of [-1, 1]) m.box(6.6 + s * 1.5, 0, -4.4, 0.5, 0.5, 4.6, { ...timber, cell: 3 }, 'b');
-    beam(m, [2.7, 0.1, -4.4], [4.9, 5.3, -4.4], 0.8, 0.14, { ...timber, cell: 3 });
-    for (let i = 1; i < 8; i++) m.box(2.72 + i * 0.27, 0.1 + i * 0.64, -4.4, 0.24, 0.1, 1, deco(timber));
+    beam(m, [10.5, 0.1, -4.4], [8.3, 5.3, -4.4], 0.8, 0.14, { ...timber, cell: 3 });
+    for (let i = 1; i < 8; i++) m.box(10.48 - i * 0.27, 0.1 + i * 0.64, -4.4, 0.24, 0.1, 1, deco(timber));
     // A mould has been lifted away in two halves. Dust left in the
     // floor joint runs out from under the bronze. The running boards
     // stop at the cut, and the casting rests on the original two chocks.
@@ -634,7 +632,14 @@ const shapes: Shapes = {
     deck(m, -8.4, 6.9, 3.4, 11.4, 22, { open: 's' });
     deck(m, -11.4, -11.4, -4.2, -6.4, 32, { open: 'nw' });
     for (const [x, y, z] of [[-7.6, 22, 11], [2.6, 22, 11]]) beam(m, [x, y - 0.6, 7.2], [x, y - 4, z], 0.3, 0.4, deco(timber));
-    beam(m, [-4.6, 31.4, -6.8], [-4.6, 28, -11.2], 0.3, 0.4, deco(timber));
+    // The north bracket springs from the window jamb, with its heel seated in a shoe.
+    m.box(-4.6, 0, -11.48, 0.58, 31.65, 0.78, { ...pipe, tint: 0x53415a }, 'b');
+    for (const y of [26.88, 27.79, 31.14]) m.box(-4.65, y, -11.39, 0.79, 0.29, 0.886, edge);
+    beam(m, [-4.6, 31.69, -6.8], [-4.6, 27.97, -11.35], 0.34, 0.4, deco(timber));
+    for (const x of [-7.6, 2.6]) {
+      m.box(x, 0, 11.44, 0.55, 21.64, 0.94, pipe, 'b');
+      m.box(x, 17.77, 11.39, 0.68, 0.36, 1.18, edge);
+    }
     r.mark('spawn.ha-8', -2.7, 22.04, 8.54, 3.02);
     r.mark('spawn.ha-9', -8, 32.04, -8.62, 0.74);
     r.mark('pea', -2.7, 0, 4.4);
@@ -660,7 +665,10 @@ const shapes: Shapes = {
     }
     m.box(-2.7, 22.018, 7.09, 6.6, 0.028, 0.24, deco({ tex: 'bellmetal', tint: 0xfedfa0, glow: 0.66 }));
     // The corners of it are pinned with long keys, one above another.
-    for (const [x, z] of [[-11.3, -11.3], [11.3, -11.3], [-11.3, 11.3], [11.3, 11.3]]) for (let y = 0; y < 60; y += 23.6) m.box(x, y, z, 0.9, 23.3, 0.9, { ...timber, solid: false, cell: 6 }, 'tb');
+    for (const [x, z] of [[-11.3, -11.3], [11.3, -11.3], [-11.3, 11.3], [11.3, 11.3]]) for (let y = 0; y < 60; y += 23.6) {
+      m.box(x, y, z, 0.9, 23.3, 0.9, { ...timber, solid: false, cell: 6 }, 'tb');
+      if (y) m.box(x, y - 0.53, z, 1.07, 0.76, 1.07, edge);
+    }
     for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
       const y = 28 + i * 2.6;
       turned(m, s * 4.4, y, -11.55, [[0, 0.01], [0.02, 0.34 - i * 0.02], [0.06, 0.34 - i * 0.02]], 9, deco({ tint: 0x3a2f2c }), { turn: 0 });

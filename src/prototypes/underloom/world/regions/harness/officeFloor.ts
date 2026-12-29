@@ -63,8 +63,15 @@ export function footwell(m: Mason, r: Kit) {
       for (const y of [0.043, 0.086]) tube(m, Array.from({ length: 14 }, (_, i): P => [-0.59 * s + 0.16 * Math.cos(2 * i * Math.PI / 13), y, 0.13 * Math.sin(2 * i * Math.PI / 13)]), 0.031, brass, { n: 5, caps: false });
     });
   }
-  const lace = deco({ tex: 'twist', tint: 0xdd8133, glow: 0.52 });
-  tube(m, [[1.19, 0.04, 12.16], [1.16, 0.17, 12.22], [1.12, 0.038, 12.34], [0.67, 0.038, 12.03], [0.51, 0.039, 11.47], [0.72, 0.042, 11.32], [0.84, 0.041, 11.48], [0.46, 0.036, 11.62], [-0.44, 0.036, 11.24]], 0.035, lace, { n: 6 });
+  // Two turns round the eye and a frayed end. Leave air between the loops.
+  const lace = deco({ tex: 'twist', tint: 0xc79756, glow: 0.24 });
+  const coil = Array.from({ length: 54 }, (_, i): P => {
+    const a = i * 0.25, d = 0.42 - i * 0.0025;
+    return [0.74 + d * Math.cos(a), 0.069 + 0.11 * (i / 53) + 0.032 * Math.cos(a * 2), 11.48 + d * Math.sin(a)];
+  });
+  tube(m, [[1.11, 0.04, 12.21], [1.24, 0.19, 12.17], [1.39, 0.045, 12.13], [1.55, 0.061, 11.62], [1.46, 0.074, 11.32], [1.28, 0.09, 11.22], [1.16, 0.094, 11.31], ...coil,
+  [1.11, 0.21, 11.9], [0.89, 0.14, 12.17], [0.36, 0.054, 12.24], [-0.07, 0.056, 12.11]], 0.051, lace, { n: 7 });
+  for (let i = -2; i <= 2; i++) tube(m, [[-0.06, 0.05, 12.11], [-0.27, 0.035, 12.07 + i * 0.025], [-0.51 + i * 0.035, 0.025, 12.12 + i * 0.06]], 0.017, lace, { n: 4 });
   // The long pull of the winding stair, scored on the boards by the swinging end.
   for (let n = 0; n < 4; n++) {
     const pos = (i: number, d: number): P => [Math.sin(i * 0.098) * d, 0.013 + 0.003 * n, -1 + Math.cos(i * 0.098) * d];
