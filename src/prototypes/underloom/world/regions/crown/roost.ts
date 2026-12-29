@@ -110,13 +110,54 @@ function spars(m: Mason) {
     tips.push(line[8]);
     for (const t of [7, 8]) m.bar(line[t - 1], line[t], w * 0.68, t === 7 ? iron : rope, 8, w * 0.61);
   }
-  for (const i of [0, 1, 3, 4]) {
-    const line = sag(tips[i], tips[i + 1], i === 1 ? 1.8 : 1.1, 12);
+  // One whole mainsail for a bedspread. Both clews snagged high,
+  // the middle tucked down into the wicker under the tail.
+  for (const i of [1, 4]) sailcloth(m, tips[i], i === 1 ? -1 : 1);
+  for (const i of [0, 4]) {
+    const line = sag(tips[i], tips[i + 1], 1.1, 12);
     tube(m, line, 0.076, rope);
-    for (const j of i === 1 ? [1, 5, 8] : [3, 6]) {
+    for (const j of [3, 6]) {
       const hem = (p: P, k: number): P => [p[0] + 0.44, p[1] - k, p[2] - 0.36];
-      k.sail(m, line[j], line[j + 2], hem(line[j], 1.8 + i * 0.3), hem(line[j + 2], 1.7 + j * 0.13), { tint: j === 5 ? 0xb89383 : 0xc2c2b3, belly: 0.32 });
+      k.sail(m, line[j], line[j + 2], hem(line[j], 1.8 + i * 0.3), hem(line[j + 2], 1.7 + j * 0.13), { tint: 0xe6d1a3, belly: 0.32 });
     }
+  }
+}
+
+function sailcloth(m: Mason, tip: P, side: number) {
+  const red: Coat = { tex: 'rag', double: true, uv: 2, cell: 99, solid: false, glow: 0.68 };
+  const a = Math.atan2(tip[0] - NEST[0], tip[2] - NEST[2]);
+  const radius = Math.hypot(tip[0] - NEST[0], tip[2] - NEST[2]);
+  // u runs along the upper hem from the dip to the spar, v down
+  // over a roll of sail and into the twigs. The outer corners flare.
+  function cloth(u: number, v: number): P {
+    const angle = mix(0.59, a, u) + side * 0.34 * u * u * v;
+    const bow = Math.sin(Math.PI * u), belly = Math.sin(Math.PI * v);
+    const lip = mix(high(0.59) + 0.4, tip[1], u) - 1.58 * bow;
+    const d = mix(mix(20.28, radius, u) - 0.65 * bow, 19.55, v);
+    return at(angle, d - belly * (1.28 + 0.32 * Math.cos(10 * Math.PI * u)),
+      mix(lip, high(angle) * (0.36 + 0.12 * Math.cos(8 * Math.PI * u)), v));
+  }
+  const rows = [0, 0.045, 0.074, 0.14, 0.26, 0.42, 0.56, 0.68, 0.75, 0.79, 0.94, 1];
+  const gold = 0xffcf81, wine = 0x83223b;
+  for (let i = 0; i < 40; i++) {
+    const u = i / 40, w = (i + 1) / 40;
+    for (let j = 1; j < rows.length; j++) {
+      const v = rows[j - 1], t = rows[j];
+      const tint = j === 2 || j === 9 ? gold : j === 1 || j === 11 ? wine
+        : shade(i % 8 < 4 ? 0xff3929 : 0xe82b33, 0.65 + 0.35 * Math.sin(i * Math.PI / 8) ** 2);
+      m.quad(cloth(u, v), cloth(w, v), cloth(w, t), cloth(u, t), { ...red, tint },
+        [[u * 6, v * 4], [w * 6, v * 4], [w * 6, t * 4], [u * 6, t * 4]]);
+    }
+  }
+  for (const v of [0, 0.95]) tube(m, Array.from({ length: 41 }, (_, i) => cloth(i / 40, v)), 0.103, rope, { n: 5 });
+  // Reinforced diamonds, each the size of a door.
+  for (const u of [0.27, 0.58, 0.859]) {
+    const seam: P[] = [];
+    for (let k = 0; k <= 16; k++) {
+      const x = Math.abs(8 - k) / 4 - 1;
+      seam.push(cloth(u + x * 0.111, 0.426 + Math.sign(k - 8) * (1 - Math.abs(x)) * 0.257));
+    }
+    tube(m, seam, 0.103, { ...rope, glow: 0.67, tint: gold }, { n: 5, caps: false });
   }
 }
 

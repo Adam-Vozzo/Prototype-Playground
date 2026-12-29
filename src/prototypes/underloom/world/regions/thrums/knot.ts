@@ -123,7 +123,13 @@ function strands(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number;
     }),
     nor = (i: number, j: number): P => new Vector3().subVectors(rows[Math.min(rows.length - 1, i + 1)].at[j], rows[Math.max(0, i - 1)].at[j]).cross(rows[i].across[j]).negate().normalize().toArray() as P,
     coat: Coat = { tex: 'roving', tint, solid: false, cell: 99, glow: o.glow },
-    shades = [0.5, 0.8, 0.98, 1.06, 0.98, 0.8, 0.5].map((k) => c.shade(tint, k)),
+    // The ports wash the middle turns pale. Keep a dark foot under
+    // them and the uppermost course in the shade of the sail.
+    shades = [0.5, 0.8, 0.98, 1.06, 0.98, 0.8, 0.5],
+    lit = rows.map(({ at }) => at.map(({ y }, j) => {
+      const sun = Math.max(0, Math.min(1, (y - 0.28) / 1.6, (9.6 - y) / 3.4));
+      return c.shade(blend(tint, 0xb9ddcc, sun), shades[j % 7]);
+    })),
     out = new Vector3();
   for (let i = 1; i < rows.length; i++) {
     const [a, b] = [rows[i - 1], rows[i]];
@@ -134,7 +140,7 @@ function strands(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number;
       out.copy(a.at[j]).add(a.at[e]).add(b.at[j]).add(b.at[e]).multiplyScalar(0.25).sub(path[i - 1].p).addScaledVector(d.subVectors(path[i].p, path[i - 1].p), -0.5).normalize();
       if (!o.keep(out, path[i].i)) continue;
       const [v0, v1] = [a.long / 3, b.long / 3];
-      m.quad(a.at[j].toArray(), a.at[e].toArray(), b.at[e].toArray(), b.at[j].toArray(), coat, [[u / 6, v0], [w / 6, v0], [w / 6, v1], [u / 6, v1]], { nor: [nor(i - 1, j), nor(i - 1, e), nor(i, e), nor(i, j)], tint: [shades[u], shades[w], shades[w], shades[u]] });
+      m.quad(a.at[j].toArray(), a.at[e].toArray(), b.at[e].toArray(), b.at[j].toArray(), coat, [[u / 6, v0], [w / 6, v0], [w / 6, v1], [u / 6, v1]], { nor: [nor(i - 1, j), nor(i - 1, e), nor(i, e), nor(i, j)], tint: [lit[i - 1][j], lit[i - 1][e], lit[i][e], lit[i][j]] });
     }
   }
 }
@@ -337,7 +343,7 @@ export function coiled(m: Mason, r: ShapeKit) {
     for (let b = 1; b < 5; b++) put([p[0] + tx * Math.sin((b / 5) * Math.PI) * R, p[1] + R * (1 - Math.cos((b / 5) * Math.PI)), p[2] + tz * Math.sin((b / 5) * Math.PI) * R], s, -1);
   }
   strands(m, way, R, LAID, {
-    glow: 0.22,
+    glow: 0.36,
     // The three lowest are what one stands with one's back to.
     fine: (i) => (level[i] < 0 || level[i - 1] < 0 ? 3 : level[i] <= 2 ? 2 : 1),
     keep: (o, i) => {

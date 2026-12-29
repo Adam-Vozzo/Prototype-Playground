@@ -8,6 +8,7 @@ import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import { SUN } from '../../../look/sun';
+import { mists } from '../../../look/air';
 import { seal } from '../../../sim/goods/seals';
 import { china } from '../../../sim/goods/china';
 import type { Lives, Room } from '../../types';
@@ -300,7 +301,27 @@ const rooms: Lives = {
       // On the first visit the boss offers both prizes together. On
       // returning it puts back only the patch, so put back the Puffball too.
       if (r.flag('#tinea')) r.item('mo-notion-spore', r.mark('mo-notion-spore').at);
-      await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' });
+      const before = new Set(mists);
+      const fight = await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' });
+      // Her own dust, not the neighbouring rooms'. The near wing fans
+      // it away from the player. It hangs against the lining behind her.
+      const dust = mists.find((m) => !before.has(m) && m.box.containsPoint(at.at));
+      if (fight && dust) {
+        const bounds = dust.box.clone();
+        r.every(() => {
+          const eye = g.camera.position, centre = fight.at;
+          dust.box.copy(bounds);
+          if (g.world?.here?.id !== r.id) return;
+          const d = Math.max(0.5, Math.hypot(eye.x - centre.x, eye.z - centre.z));
+          for (const axis of ['x', 'z'] as const) {
+            const toward = (eye[axis] - centre[axis]) / d;
+            const edge = toward < 0 ? dust.box.min : dust.box.max;
+            const part = Math.min(1, Math.max(0, (Math.abs(toward) - 0.18) * 2));
+            const lee = centre[axis] - toward * (fight.stage === 'spent' || fight.stage === 'down' ? 2.4 : 0.5);
+            edge[axis] += (lee - edge[axis]) * part;
+          }
+        });
+      }
       return void (await life(r));
     }
     if (r.flag('#tinea')) return after();
