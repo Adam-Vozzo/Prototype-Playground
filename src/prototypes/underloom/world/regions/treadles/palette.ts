@@ -24,9 +24,9 @@ const palettes: Record<string, Palette> = {
   /** The chapel: violet over green, as the window has it. */
   treadsChapel: { ...air, fog: 0x4a4666, fogNear: 18, fogFar: 150, far: 0x5c5a78, sun: 0xf0d8b8, sunPower: 1.4, ambient: 0xb4b4cc, ground: 0x7c8468, shadow: 0x1a1a26 },
   /** White floor, clear water: the only bright room down here, and somebody lives in it. */
-  treadsPool: { ...air, fog: 0x8fbab0, fogNear: 12, fogFar: 120, far: 0x9cc4b8, sunPower: 1.5, ambient: 0xa8ccc4, ground: 0x9ab0a0, shadow: 0x22403c },
+  treadsPool: { ...air, fog: 0x386b72, fogNear: 9, fogFar: 113, far: 0x78b3ab, sunPower: 1.48, ambient: 0x8db8b8, ground: 0x587a79, shadow: 0x0e2732 },
   /** Under Mothwood: strong tea, with the day in it behind the roots. */
-  treadsKelp: { ...air, fog: 0x8c7424, fogNear: 14, fogFar: 90, far: 0xc8a840, skyTop: 0x3c2a10, skyLow: 0xd8b850, sun: 0xffd890, sunPower: 1.1, ambient: 0x9c8450, ground: 0x6c5430, shadow: 0x100804 },
+  treadsKelp: { ...air, fog: 0x63662c, fogNear: 9, fogFar: 76, far: 0xb09c43, skyTop: 0x322917, skyLow: 0xe5be5c, sun: 0xffda91, sunPower: 1.25, ambient: 0x8e9c69, ground: 0x50482b, shadow: 0x09150d },
   /** In the red shade of the Roll. */
   treadsBeam: { ...air, fog: 0x34181a, fogNear: 14, fogFar: 120, far: 0x6c3430, skyTop: 0x1c0e10, skyLow: 0x8c5048, sun: 0xffd0a8, sunPower: 0.9, ambient: 0x9c7c78, ground: 0x64483e, shadow: 0x12080a },
   /** A shaft of planks, brown to the top. */

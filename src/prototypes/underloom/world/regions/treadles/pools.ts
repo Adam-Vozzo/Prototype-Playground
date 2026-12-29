@@ -14,7 +14,7 @@ const shapes: Shapes = {
   kelp(m, r) {
     const y = level(r),
       q = r.doors['mo-root'].at,
-      root: Coat = { tex: 'drownedoak', tint: 0x54442e, solid: 'wood', cell: 4 },
+      root: Coat = { tex: 'drownedoak', tint: 0x493e2b, solid: 'wood', cell: 2.5 },
       grain: Coat = { ...root, tint: 0xc8a468 },
       a = chance(m, 1, 2, 3, 7),
       // Thick where it leaves the wood and where it stands, thin between. A `toe` is spread out on the ground.
@@ -51,10 +51,38 @@ const shapes: Shapes = {
     m.lamp(X, 17.4, Z, 0xffb040, 10, 3);
     m.lamp(X, 13.4, Z, 0xffb040, 13, 9);
     r.halo(X, 15.6, Z, 0xffb850, 4.4, 1.1);
-    // Thin ones, off the crown and off the ceiling. They end where they like.
+    // Where the slender roots fork the flow turns their last leaves
+    // broadside. They get shorter towards the bare tip of each root.
+    const frond = (p: P, length: number, azimuth: number) => {
+      const dx = Math.cos(azimuth), dz = Math.sin(azimuth),
+        stem = (t: number, across = 0, up = 0): P => {
+          const bend = length * (0.26 * t + Math.sin(t * 5) * 0.09);
+          return [p[0] + dx * bend - dz * across, p[1] - length * t + up, p[2] + dz * bend + dx * across];
+        };
+      const twig = Array.from({ length: 12 }, (_, i) => stem(i / 11));
+      tube(m, twig, (t) => 0.125 - 0.105 * t, deco({ ...root, tint: 0x76754c }), { n: 5 });
+      for (let i = 1; i < 10; i++) {
+        const t = i / 11, side = i % 2 ? 1 : -1, w = 0.39 + 0.95 * Math.sin(t * Math.PI),
+          middle = stem(t, w * 0.46 * side, -0.18), blade = [twig[i], stem(t, w * 0.46 * side, 0.22), stem(t, w * side, -0.44), stem(t, w * 0.49 * side, -0.61)];
+        middle[0] += dx * 0.2;
+        middle[2] += dz * 0.2;
+        for (let j = 0; j < 4; j++) m.tri(blade[j], blade[(j + 1) % 4], middle, deco({ tint: [0x507956, 0x94a85c, 0x95a162, 0x62783e][(i + (j < 2 ? 1 : 0)) % 4], double: true, glow: 0.17, cell: 99 }));
+      }
+    };
+    for (const [x, h, z, len, yaw] of [[-6, 12.4, 7.4, 6, 1.4], [1.6, 10.8, 6.2, 4.1, -1.8], [7, 7, 6.6, 4.4, -1.4], [-12.4, 17.6, 7.6, 8, 0.3], [-4.4, 20.4, -8.4, 7, -0.84], [4.4, 26, -9.4, 8, 1.46], [9.6, 20, -7, 7, 1.17], [11, 21.6, -14.6, 9, 1.1], [12.4, 22.6, 5.4, 5.7, 0.14], [16, 11, 3, 6, -2.41]]) {
+      frond([x, h, z], len, yaw);
+      frond([x, h, z], len * 0.7, yaw + 2.73);
+    }
+    // Fine, unbranched strands under the wood.
     for (const [x, h, z, to, far] of [[3, 27, -9, 15, 1.4], [1.4, 26, -8.6, 18, -1.6], [6.6, 24, -8, 13, 1], [-2.4, 22, -8.4, 12, 1.8], [-6, 35.5, -3, 17, 2.4], [5, 35.5, 4, 20, -2.6], [-1, 35.5, 11, 19, 3], [12, 35.5, -6, 21, 1.6], [-9, 35.5, 13, 21, -2]] as const)
       tube(m, spline([[x, h, z], [x + far * 0.2, h - (h - to) * 0.4, z + 0.5], [x + far, h - (h - to) * 0.75, z + 0.2], [x + far * 0.7, to, z - 0.6]], 6), (t) => 0.34 * (1 - t) + 0.05, { ...root, solid: false }, { n: 5 });
-    for (let i = 0; i < 18; i++) m.card(-15.6 + a() * 31, 12 + a() * 6, -15.6 + a() * 24, 2, 18, a() * 3, { tex: 'weed', tint: 0xa87c34, sway: true, cell: 9 });
+    // Tangled weed grows from the floor at the roots' feet.
+    for (const [x, z] of [[14, 1], [-10, -2], [-5, -11], [9, 8], [-14, 9], [15.6, 7.8]]) {
+      for (let i = 0; i < 8; i++) {
+        const h = 1.6 + a() * 4.2;
+        m.card(x + a() * 4 - 2, -0.06, z + a() * 4 - 2, 1.4 + a(), h, a() * 3, { tex: 'weed', tint: i % 2 ? 0x93b35c : 0x5b844e, sway: true, cell: 6 });
+      }
+    }
     // Up to Mothwood by what the Treaders had to saw off to get by.
     shelf(m, r, 'n', q[0] + 1, q[1], 6, 6);
     for (const [x, z, h] of [[-14, -3, 4], [-12, 14.6, 8], [-15, -9.6, 16]]) {
@@ -76,7 +104,10 @@ const shapes: Shapes = {
     m.lamp(3, 3, -14, 0xffe060, 16, 7);
     m.lamp(0, 28, -15, 0xffd080, 18, 4);
     m.lamp(0, 33, 6, 0xc8a868, 24, 0.9);
-    flood(m, r, y, { color: HUE.kelp, holes: [hole] });
+    m.lamp(-8, 18, -11, 0xb0e2ac, 11, 5.3);
+    m.lamp(4, 8, 4, 0x8acc90, 15, 6.4);
+    m.lamp(-4, 10, 10, 0x8acc90, 13, 5.6);
+    flood(m, r, y, { color: HUE.kelp, clear: 0.46, holes: [hole] });
   },
 
   /*
@@ -88,9 +119,32 @@ const shapes: Shapes = {
       q = r.doors['tr-12'].at,
       white: Coat = { ...tile, tint: 0xf0f6ee };
     r.floor({ ...silt, tint: 0xe6e8d8, cell: 4 });
-    walling(r, 22, { low: { ...white, foot: 0.3 }, high: { ...dark, cell: 5 } });
-    piers(m, r, 'nsew', { to: 23, thick: 1.8, out: 0.8, coat: white });
+    walling(r, 5.2, { low: { ...stone, tint: 0x77938a, foot: 0.45 }, high: { ...white, foot: 0.18 }, to: 22 });
+    for (const side of ['n', 's', 'e', 'w'] as const) r.wall(side, { ...dark, cell: 5 }, { from: 22 });
+    // The bath belonged to the street once. A course of blue wave tiles
+    // runs round it below the water stain, stopping at the fishing ledge.
+    const glaze = deco({ ...tile, tint: 0x285f6e, cell: 4 });
+    for (let side = 0; side < 4; side++) m.at(0, 0, 0, side * W, () => {
+      m.box(0, 16.6, -23.34, 46.8, 1.62, 0.14, glaze, 'n');
+      for (const h of [16.5, 18.22, 19.73]) m.box(0, h, -23.3, 46.8, 0.11, 0.2, deco({ ...stone, tint: 0xd9e4c6 }), 'n');
+      const crest = (i: number, dy: number): P => [i * 0.48, 17.4 + Math.sin(i * Math.PI / 4) * 0.41 + dy, -23.247];
+      for (let i = -48; i < 48; i++) m.quad(crest(i, -0.12), crest(i + 1, -0.12), crest(i + 1, 0.12), crest(i, 0.12), deco({ tint: i % 3 ? 0xa2dcca : 0x69a3ac, glow: 0.26 }));
+    });
+    piers(m, r, 'nsew', { to: 23, thick: 1.8, out: 0.8, coat: { ...stone, tint: 0x8bada8, cell: 4 } });
     barrel(m, r, 'x', 22, 27.3, { coat: { ...tile, foot: 0, cell: 5 } });
+    // Three glazed bays on the west, a strip of sky at the top of each.
+    for (const z of [-12, -4, 12]) {
+      const frame = deco({ ...iron, tint: 0x405459 });
+      m.box(-23.29, 12.84, z, 0.23, 3.42, 5.66, frame, 'w');
+      for (let j = -2; j <= 2; j++) {
+        const h = 2.84 - j * j * 0.19;
+        m.box(-23.15, 13.07, z + j * 1.05, 0.08, h, 0.91, deco({ tint: j % 2 ? 0x72c6c5 : 0x95d2cc, glow: 0.87 }), 'w');
+      }
+      m.box(-23.02, 14.1, z, 0.22, 0.13, 5.65, frame);
+      m.box(-23.03, 12.62, z, 0.8, 0.24, 5.98, deco(stone), 'w');
+      r.mark('bays', -22.86, 14.5, z);
+      m.lamp(-20.5, 14.1, z, 0x8df9ec, 17, 6.8);
+    }
     // Up to the way north.
     deck(m, q[0] - 4, -23.4, q[0] + 4, -18.6, q[1], q[1], { ...stone, cell: 4 }, 'nb');
     steps(m, -12.7, 0, -21, 4, q[1], W, { run: 0.5, base: 0 });
@@ -99,6 +153,16 @@ const shapes: Shapes = {
     b.corbel(m, 23.38, 19.6, 15, 6, 2, stone, { yaw: -W });
     b.corbel(m, 17, 19.6, 23.38, 6, 2, stone, { yaw: Math.PI });
     deck(m, 11.6, 15, 14.4, 20, 20.2, 0.8, stone, 'e');
+    // Someone coming from the Kelp reaches the rods first. There is too
+    // much freeboard to get up there in one jump. A submerged tread takes
+    // the foot, the second one just clears the water.
+    deck(m, 14.4, 9.62, 21.6, 10.8, 19.53, 0.67, stone, 's');
+    deck(m, 14.4, 10.8, 21.6, 12, 20.26, 1.36, stone, 's');
+    for (const x of [14.88, 18.06, 21.1]) {
+      beam(m, [x, 18.8, 9.86], [x, 19.85, 12.49], 0.28, 0.33, deco({ ...iron, tint: 0xca9963 }));
+      beam(m, [x, 18.82, 9.86], [x, 18.82, 12.24], 0.28, 0.32, deco(iron));
+      m.box(x, 18.68, 12.2, 0.3, 1.14, 0.34, deco(iron));
+    }
     // The lower stone is the swim step, braced back to two stone knees under the platform.
     const strap = deco({ tex: 'plateiron', tint: 0x9a7950, glow: 0.17, uv: 2.5 });
     for (const z of [15.56, 19.44]) {
@@ -109,6 +173,15 @@ const shapes: Shapes = {
     light(m, r, 15.4, 21, 13, 3.2, { reach: 18, power: 2.4 });
     r.mark('bed', 20.6, 21, 19.6, -W);
     r.mark('ledge', 17, 21, 15.6);
+    // The lead is kept with the rods. The reward for the fish itself stays below.
+    r.mark('tr-notion-lead', 17.45, 21.12, 17.32);
+    const gut = deco({ tex: 'twist', tint: 0xffca7c, glow: 0.3, cell: 99 });
+    for (let i = 0; i < 3; i++) {
+      const coil = Array.from({ length: 19 }, (_, j): P => [17.45 + Math.cos(j * Math.PI / 9) * (0.73 + i * 0.09), 21.04 + i * 0.03, 17.32 + Math.sin(j * Math.PI / 9) * (0.59 + i * 0.09)]);
+      tube(m, coil, 0.043, gut, { n: 5, caps: false });
+    }
+    tube(m, spline([[17.3, 21.08, 16.65], [16.71, 21.04, 16.17], [16.9, 21.04, 15.2], [17.2, 21.13, 13.72]], 10), 0.038, gut, { n: 4 });
+    m.lamp(17.5, 22.7, 17.1, 0xffb255, 7, 2.6);
     // All round the edge, so that the middle is his: things it hasn't been able to eat: two boats, bollards, a tram.
     // Whoever sleeps here has been after him for a while. Three rods over the edge, one of them no longer much of a rod,
     for (const [x, lean, broke] of [[17.2, 0.5, 0], [18.8, -0.3, 1], [20.6, 0.4, 0]] as const) {
@@ -147,7 +220,14 @@ const shapes: Shapes = {
     draw([[8.6, 23.2], [8.75, 23.6], [8.9, 23.2]], 0.05);
     draw([[8.75, 23.6], [8.75, 23.95]], 0.05);
     draw([[8.5, 23.95], [9, 23.95], [8.9, 24.2], [8.6, 24.2], [8.5, 23.95]], 0.05);
-    m.lamp(20.4, 23.6, 14.4, k.hue.lamp, 8, 1.6);
+    // Two attempts drawn on the wall. A wriggling eel, or a pin across his teeth.
+    draw([[9.54, 23.85], [9, 24.04], [8.62, 24.66], [8.12, 24.78], [7.97, 24.47], [7.44, 24.4], [6.85, 24.85]], 0.084);
+    draw([[9.54, 23.85], [9.04, 23.86], [8.54, 24.47], [8.16, 24.52], [8.04, 24.33], [7.44, 24.34], [6.85, 24.85]], 0.065);
+    draw([[10.44, 23.22], [10.12, 24.43]]);
+    draw([[10.12, 24.43], [9.95, 24.54], [10.1, 24.69], [10.25, 24.53], [10.12, 24.43]]);
+    m.lamp(20.4, 23.6, 14.4, k.hue.lamp, 8, 2.2);
+    // From the bottom the underside of the fishing stage is lit too.
+    c.lamp(m, r, 15.4, 19.62, 13.2, { kind: 'hang', drop: 1.65, color: 0xffb058, size: 1.5, reach: 15, power: 4.8 });
     // What stands behind the door at the other end doesn't keep to its own side of it.
     // The same old root across the head of the door and down the face of the stair. The forks start inside it.
     const creep = deco({ tex: 'drownedoak', tint: 0x806447, uv: 2.4 }),
@@ -205,14 +285,15 @@ const shapes: Shapes = {
     }
     for (const [x, z] of [[-21.4, -8], [4, 15], [21.4, 4], [-21.4, 9]]) k.bollard(m, x, 0, z, 1.6);
     for (const [x, z] of [[-21, 21], [-21, -20], [21, -21]]) light(m, r, x, 0, z, 6, { reach: 20, power: 2.2 });
-    m.lamp(0, 25, 0, 0xd0f0e4, 36, 1.6);
+    m.lamp(0, 25, 0, 0xd0f0e4, 36, 2.2);
+    m.lamp(-12, 6, -12, 0x9ffbdf, 12, 3.6);
     r.mark('pike', 0, 3, 0);
     r.mark('tr-patch-pike', 0, 0.3, 0);
     for (const [x, h, z] of [[-10, 8, -2], [12, 9, -12]]) r.mark('eel', x, h, z);
     bubbles(m, r, 11.4, 0, 19.6, 10);
     bubbles(m, r, -19, 0, 0, 10);
     bubbles(m, r, 7, 0, -20, 9);
-    flood(m, r, y, { color: 0x417c76, murk: 0.05, clear: 0.83 });
+    flood(m, r, y, { color: 0x226361, murk: 0.035, clear: 0.88 });
   },
 
   /*
