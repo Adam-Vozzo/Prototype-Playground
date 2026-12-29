@@ -363,7 +363,7 @@ export const hall: Shape = (m, r) => {
   post(m, r, 5.6, 0, -25, { h: 3 });
   post(m, r, 13.2, ground(13.2, 9.4), 9.4, { h: 3, power: 3.2 });
   post(m, r, 5, ground(5, 13.8), 13.8, { h: 2.5, power: 3.4, reach: 12 });
-  scorched(m, 14.2, 15.2, laid(r, ground, { step: 1.9 }), 0.5);
+  scorched(m, 9.8, 14.6, laid(r, ground, { step: 1.9 }), 0.5);
   r.mark('table', 0, 0.02, 23);
   r.mark('mo-page-hall', -4, 0.05, 20.6);
   r.mark('den', -11, ground(-11, 22), 22);
