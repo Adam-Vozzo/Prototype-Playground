@@ -72,7 +72,7 @@ export function breath(r: Room, at: V3, size: [w: number, h: number, d: number],
   // the pressure from either door before committing to the grate.
   const needles = gauges.map(([side, u, y, R]) => {
     const pivot = new T.Group(), east = side === 'e';
-    pivot.position.copy(east ? r.p(10.64, y, u) : r.p(u, y, -10.64));
+    pivot.position.copy(east ? r.p(8.7, y, u) : r.p(u, y, -9.12));
     pivot.rotation.y = east ? -Math.PI / 2 : 0;
     const hand = new T.Mesh(new T.BoxGeometry(R * 0.07, R * 0.94, 0.056).translate(0, R * 0.23, 0), new T.MeshBasicMaterial({ color: 0x702119 }));
     pivot.add(hand);
