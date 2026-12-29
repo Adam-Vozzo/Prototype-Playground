@@ -475,7 +475,17 @@ export function ratchet(r: Room, at: Mark) {
           at2 = (q: number, s: number): P => [0, Math.cos(q) * s, Math.sin(q) * s];
         beam(m, at2(a, R - 0.7), at2(b, R - 0.7), 1.1, 1.4, iron);
         beam(m, at2(a, R - 0.1), at2(a + (tau / N) * 0.75, R + 0.85), 0.9, 0.5, { ...iron, tint: 0xb8a890 });
-        if (i % 5 === 0) beam(m, at2(a, 0), at2(a, R - 1), 0.8, 0.9, { ...loose('blackoak', 0xa89a84, { cell: 4 }) });
+        // The glancing light on the worn iron dies away on the far side of the wheel.
+        const catchLight = 0.13 + 0.33 * Math.max(0, Math.cos(a + 0.72)),
+          lip = loose('plain', 0xc5a984, { glow: catchLight }),
+          edge = (t: number, q: number, x: number, offset = 0): P => [x, q * Math.cos(t) - offset * Math.sin(t), q * Math.sin(t) + offset * Math.cos(t)];
+        beam(m, edge(a, R - 0.24, -0.56), edge(b, R - 0.24, -0.56), 0.064, 0.12, lip);
+        if (i % 5 === 0) {
+          beam(m, at2(a, 0), at2(a, R - 1), 0.8, 0.9, loose('blackoak', 0xd6b796, { cell: 3, glow: catchLight * 0.24 }));
+          beam(m, edge(a, 0, -0.41, -0.36), edge(a, R - 1.4, -0.41, -0.36), 0.05, 0.12, { ...lip, glow: catchLight * 0.72 });
+          for (const q of [R - 0.62, R - 1.06])
+            m.bar(edge(a, q, -0.54), edge(a, q, -0.64), 0.105, lip, 8);
+        }
       }
     }),
     pawl = m.part(() => {
