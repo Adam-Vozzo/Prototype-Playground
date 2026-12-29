@@ -63,6 +63,31 @@ const rooms: Lives = {
   async dryingloft(r) {
     pools(r);
     lay(r, { 'dy-lint-1': 'lint' });
+    const { m } = r, lengths = [-1, 1].map(side => {
+      const curtain = m.part(() => {
+        const edge = (i: number, h: number): [number, number, number] => [0.14 * Math.sin(i * 2.51), h, side * i * 0.24];
+        for (let i = 0; i < 12; i++) {
+          m.quad(edge(i, 0), edge(i + 1, 0), edge(i + 1, -10), edge(i, -10), { tex: 'loomlinen', tint: side > 0 ? 0x21b89e : 0x117c81, double: true, solid: 'cloth' });
+          m.bar(edge(i, -10), edge(i + 1, -10), 0.064, { tex: 'twist', tint: 0xffd278, glow: 0.54, solid: false }, 4);
+        }
+      }, true);
+      m.place(curtain, -8.4, 17.86, -19.9);
+      return { curtain, side, z: curtain.node.position.z };
+    });
+    let draw = r.get('drawn') ? 1 : 0;
+    handle(r, 'dy-draw', [-11.54, 14.18, -21.64], 'Part the bolts', () => {
+      r.set('drawn');
+      r.game.sound.play('line-latch', r.p(-11.54, 14, -21.64));
+    }, () => !r.get('drawn'), 2.45);
+    const part = () => {
+      for (const { curtain, side, z } of lengths) curtain.node.position.z = z + side * draw * 1.55;
+    };
+    part();
+    r.every(dt => {
+      if (!r.get('drawn') || draw === 1) return;
+      draw = Math.min(1, draw + dt * 1.4);
+      part();
+    });
     r.prop('ring', r.mark('ring').at);
     waxDoor(r, 'dy-15');
     r.read('dy-bath', [-9.6, 1, 5], { title: 'Mordant Bath', sort: 'WORKS', tone: 'threat', text: 'Alum, tin, and something from a cow. It is what makes a colour hold on. It would hold on to you too.', facts: ['Smokes: always', 'Over it: a ring'] }, 3);

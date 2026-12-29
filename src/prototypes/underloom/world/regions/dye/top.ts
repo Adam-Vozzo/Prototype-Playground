@@ -433,7 +433,13 @@ const dryingloft: Shape = (m, r) => {
     for (const x of [x0, x1]) m.box(x, y, (z0 + z1) / 2, 0.2, 0.26, z1 - z0, wood, 'ns');
   }
   for (const z of [z0, z1]) for (const [a, b] of [[4.6, 9], [9.2, 13.5]] as const) (beam(m, [x0, a, z], [x1, b, z], 0.14, 0.2, deco(wood)), beam(m, [x1, a, z + 0.02], [x0, b, z + 0.02], 0.14, 0.2, deco(wood)));
-  r.mark('lint', -13.6, 14.05, -20);
+  r.mark('lint', 14.2, 3.08, 20.5);
+  // The two last lengths dry across the end of the green. A cord
+  // led back to the trestle draws them clear of the keeper's bench.
+  m.bar([-8.4, 17.89, -25], [-8.4, 17.89, -15.4], 0.096, deco(wood), 7);
+  m.bar([-8.4, 17.9, -15.6], [-8.4, 30.46, -15.6], 0.052, hem, 5);
+  m.bar([-8.4, 17.9, -21.64], [-11.54, 14.32, -21.64], 0.048, hem, 5);
+  m.bar([-11.54, 14, -21.64], [-11.54, 14.56, -21.64], 0.11, deco(wood), 6);
   // Under three wet ones, three pools; and over one of them something that spits, and over another a wire.
   soak(m, LOFT, [[1, 1, 'red', 2.1], [-2.2, 8.6, 'yellow', 2.5], [4.4, -15.6, 'blue', 2.2]]);
   r.mark('red', 1, 0.02, 1);

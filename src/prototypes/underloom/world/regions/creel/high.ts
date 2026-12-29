@@ -506,7 +506,13 @@ const shapes: Shapes = {
     // One beam, to the west of the seat: from there nothing may stand before the town.
     r.mark('day', -9.6, top + 8, 12.8);
     m.lamp(8.6, top - 6, -3.4, hue.day, 17, 2.6);
-    spot(r, 'cr-lint-gap', 11.6, top + 4.3, 8.6);
+    spot(r, 'cr-lint-gap', 7.3, top + 0.05, 8.6);
+    // A running end to hold, high enough to see all the way across
+    // to the ninth spindle. Clear of Kit's seat and the gap to town.
+    shelf(m, -12.5, top + 4.3, 8, 4.4, 1.82, { yaw: W, brackets: 2 });
+    m.lamp(-11.25, top + 5.65, 9.8, 0xffc073, 5.5, 3.3);
+    for (let i = 0; i < 9; i++) bobbin(m, -12.4, top + 4.3, 6.2 + i * 0.45, 0.96, { tint: i < 8 ? hue.dust : 0xf34523, wide: 0.21 });
+    bobbin(m, 11.6, top + 4.3, 9.8, 0.96, { tint: 0xf34523, wide: 0.29 });
     shelf(m, 11.6, top + 4.3, 8.6, 3, 3, { yaw: -W, brackets: 2 });
     lampOn(m, r, 1.2, 3.6, -13.3, 0, { reach: 11, power: 1.2 });
     lampOn(m, r, 13.3, 4, -3.6, -W, { reach: 10, power: 1.1 });

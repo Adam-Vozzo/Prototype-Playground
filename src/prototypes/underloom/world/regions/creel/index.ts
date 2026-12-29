@@ -167,6 +167,25 @@ const lives: Lives = {
   // Nobody lives here. The height is enough company, and one shouldn't be pecked at while meeting it.
   async windgap(r) {
     furnish(r);
+    // Two tugs. The first is yours.
+    const silk = r.m.part(() => {
+      const end = (i: number): [number, number, number] => [i - 12.4, i * (i - 24) / 88, 0];
+      for (let i = 0; i < 24; i++) r.m.bar(end(i), end(i + 1), 0.044, { tex: 'twist', tint: 0xff7b37, glow: 0.91, solid: false }, 5);
+    });
+    r.m.place(silk, 0, 45.19, 9.8);
+    const pin = r.p(11.6, 44.8, 9.8);
+    let beat = 3;
+    handle(r, 'cr-ninth-pull', pin, 'Tug Hester’s thread', () => {
+      beat = 0;
+      r.game.sound.play('quill.knock', pin, { pitch: 1.28 });
+    }, () => beat >= 3);
+    r.every(dt => {
+      if (beat >= 3) return;
+      beat += dt;
+      if (beat >= 2 && beat - dt < 2) r.game.sound.play('quill.knock', r.p(-12.4, 45.19, 9.8), { pitch: 0.83 });
+      silk.node.scale.y = 1 - 0.96 * Math.max(0, 1 - 4 * Math.abs(beat - 0.25), 1 - 3 * Math.abs(beat - 2.3));
+    });
+    r.read('cr-ninth', pin, { title: 'Rack Nine', text: 'This is Long Hester’s thread. It runs right across to rack nine. Give it one little pull and take your hand away. Wait.' }, 1.8);
     r.show('selvage.town', true);
     await r.life({ perches: spots(r, 'perch') });
   },

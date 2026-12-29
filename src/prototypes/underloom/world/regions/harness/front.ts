@@ -634,9 +634,15 @@ const shapes: Shapes = {
       }
     }
     for (const s of [-1, 1]) beam(m, [12, 30.8, 12], [10.25, 33.5, 11.5 + s * 1.7], 0.48, 0.56, oak);
-    spot(r, 'ha-lint-3', 11.6, 34.1, 11.4);
+    spot(r, 'ha-lint-3', 3.6, 24.1, -11.4);
     deck(m, 1.6, -13.4, 6, -9.8, 40.4, { open: 'n', hung: 's', to: 55.6 });
     r.mark('pim', 4, 40.4, -11.6, -Math.PI / 2);
+    // A belaying pin each side of the lip. The bight can go right
+    // down to the porch, between the two chimneys.
+    for (const x of [3.1, 4.1]) {
+      m.box(x, 40.18, -9.77, 0.14, 0.42, 0.8, brass);
+      m.bar([x, 40.52, -9.42], [x, 40.52, -10], 0.12, brass, 6);
+    }
     for (const p of [[0, 52.4, 6], [0, 65.4, -6], [12, 52.4, 4]]) r.mark('perch', p[0], p[1], p[2]);
     // Where the wind would show, if there were any: strips on every corner that sticks out.
     for (const [i, [x, y, z]] of ([[-12.6, 43, -12.6], [12, 55, 12.6], [-12.6, 62, 12.6], [12.6, 36, 12.6], [0.6, 24.6, 12.6], [-12.6, 16, 12.6], [12.6, 70, -12.6], [-12.6, 76, -12.6]] as P[]).entries()) {
