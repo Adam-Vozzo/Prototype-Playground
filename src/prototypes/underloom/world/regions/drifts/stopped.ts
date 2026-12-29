@@ -5,10 +5,10 @@ import type { Coat, Mason, P } from '../../../areas/mason';
  * It says in the room before what does the most to the one in the next. `y`: how high the lint lies there.
  */
 export function stopped(m: Mason, x: number, y: number, z: number, yaw: number) {
-  const iron: Coat = { tex: 'reediron', tint: 0x5e667c, cell: 99, solid: false },
+  const iron: Coat = { tex: 'iron', tint: 0x5e667c, cell: 99, solid: false },
     dull: Coat = { tex: 'iron', tint: 0x6a6c80, cell: 99, solid: false },
     oak: Coat = { tex: 'plank', tint: 0x94715a, cell: 99, solid: 'wood' },
-    ash: Coat = { tex: 'limewood', tint: 0xd8c4a4, cell: 99, solid: false },
+    ash: Coat = { tex: 'plank', tint: 0xf0dcbc, cell: 99, solid: false },
     lead: Coat = { tex: 'plain', tint: 0xe8602a, cell: 99, solid: false, glow: 0.16 },
     brass: Coat = { tex: 'bellmetal', tint: 0xe0b878, cell: 99, solid: false };
   m.at(x, y, z, yaw, () => {

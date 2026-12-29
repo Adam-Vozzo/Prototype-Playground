@@ -32,7 +32,7 @@ export function offering(m: Mason, x: number, y: number, z: number, high = 2.7) 
     wide = PICTURE[0].length * s,
     flat = (tint: number, glow: number): Coat => ({ tex: 'plain', tint, glow, cell: 99, solid: false }),
     wood: Coat = { tex: 'plank', tint: 0xc09a6c, cell: 99, solid: false };
-  m.box(x, y - 0.1, z + 0.05, wide + 0.2, high + 0.2, 0.1, flat(0x1c3038, 0.12));
+  m.box(x, y - 0.1, z + 0.06, wide + 0.2, high + 0.2, 0.08, flat(0x1c3038, 0.12));
   for (const e of [-1, 1]) {
     m.box(x + e * (wide / 2 + 0.12), y - 0.2, z + 0.09, 0.14, high + 0.4, 0.18, wood);
     m.box(x, e < 0 ? y - 0.22 : y + high + 0.08, z + 0.1, wide + 0.44, 0.14, 0.2, wood);
