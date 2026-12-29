@@ -2,12 +2,12 @@
 import { ink, type Pen } from '../../ui/pix';
 
 /** Steel takes these colours one after another as it is heated and let cool. */
-export const TEMPERS = ['#d8b45a', '#b0703a', '#8a4f72', '#4f6fa6', '#86a9ba'];
+export const TEMPERS = ['#554e45', '#727374', '#405e7a', '#6e91ac', '#c1d6de'];
 export const PINHEADS = ['#eb7955', '#f7ce54', '#86c3d5', '#a2cc84', '#ffe4bd', '#d78eac', '#71c7ad', '#ed9d40'];
 
 const CLOTHS: [string, string, string, 'plain' | 'check' | 'dots' | 'stripe'][] = [
-  ['#8d5a3e', '#a06c4b', '#6f4430', 'check'], ['#7d8f73', '#92a386', '#64755c', 'plain'], ['#c7b48a', '#d6c59e', '#a8956c', 'dots'], ['#5f7a8c', '#7690a1', '#4b6474', 'stripe'],
-  ['#9a7048', '#b18558', '#7b5735', 'plain'], ['#8a5c6a', '#a1717f', '#6d4653', 'dots'], ['#b8a878', '#cabb8d', '#94855a', 'check'], ['#58705f', '#6d8674', '#45594b', 'stripe'],
+  ['#bc3523', '#ea5126', '#802518', 'check'], ['#178d8a', '#46c5b0', '#175658', 'stripe'], ['#c58119', '#ffcf53', '#98511b', 'dots'], ['#326eac', '#65abc3', '#223f71', 'stripe'],
+  ['#438144', '#85b857', '#254f39', 'plain'], ['#b44263', '#eb7284', '#6d243f', 'dots'], ['#38839d', '#71c9d1', '#1e455f', 'check'], ['#cd5528', '#ef8f3e', '#7f2b1f', 'stripe'],
 ];
 
 export function sew(p: Pen, i: number, patches: number, x: number, y: number, w: number, h: number, r: () => number) {
