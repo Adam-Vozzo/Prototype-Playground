@@ -4,6 +4,20 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## Round the other side, 29 December
+
+- The Last Card. Leave the back of the great sheet blank for the second reading. The stairs, front, back, Unpick and the mouth of the ride keep their positions. The ride itself belongs to the Waste Chute.
+- The Storm Door. From the lint throw to the tie at (0, 18.05, 1.6). Walk left to the red patch at x = -2.4 to read it. Aim for the kite to see what was mended. The next pin under the high vent leaves you hanging below the louvres. Keep this check in `perches.js` with `try=roof`.
+- Press, 50. Look from (6.6, 0, −14.1) at the cut-out in the second stamp. The Metronome moved into that cut-out. Follow the pale band to (−1.5, 0, −14.1). From there pin the timber cheek at (−10.55, 13.85, −14.1) and Catch to the inspection walk. Nearer the wall the camera cannot look up far enough. On the way back from the Chain there is a loading notch at x = −5.35 over safe paper. The hammer checks still use the centre of the first foot.
+- Yard, 52. The frame and bed are in `end.ts`. `trimEdge` in `moving.ts` lowers the knife twice a card. It dips first, cuts, then takes over a second to rise. The shadow of the tape goes when the tape does. When the Reader has stopped, the blade stays up. The climb behind the left guide still leads to the tape. The trimmings under ca-7 are visible from the Canyon.
+- Misfiled, 53. The entry and the falling address are on the Index side. Leave the page at (−2.4, 0, −4.4). The wire turns towards the pin above the last of four packets. The rises are 2.04, 1.86, 1.8 and 1.7 m.
+- Chain. The bearing forks over the lower dais. With a single post at the centre the rider coming down caught the post instead of stepping off the link. The thin green binding at 48 m turns towards the Storm Door. The other landings are for the ladders.
+- Copyists. The slippers are beside the second bed on the north side. The player sleeps by the stove. Quillon keeps the window. The page is still within reach of the foot of the last bed.
+
+The sheets away from the worn path in the Canyon, Index and Hall are a shade darker. The Canyon hoist has both call handles close to the boarding points. In the Index the fixed gallery itself masks the glass from the stall. Keep the case on the walkable side of the rail. The glass and the red sewing are both in view round the upper rim.
+
+The walk on 29 December covered 60 ordered pairs. Use the Reader event for the Last Card and Index. Walk the Press, Chain, Yard, Storm Door, Canyon and Hall before the Reader stops. In Misfiled and the Copyists there is only one door each, so walk to the items. For the knife check, take a hit standing at (2, 1.3, -13) and cross again just after the rise.
+
 ## From the Ear to the Reading, 29 December
 
 On the road, use `stockFloor` for pasted sheets. The old punches along the seams belong to the twelve metre repeat in `look/recipes/cards.ts`. Lay `looseCard` over a join, `wear` down the route, and `runner` from the turned end towards the machine. The two cards someone can read at arm's length use `proof` in `hall.ts`. Keep the bright part down inside the holes. The Blanks still has uncut sheets. In the Reading the new card stops at the landing twelve metres up. The Reader keeps its parquet and the same fighting space.

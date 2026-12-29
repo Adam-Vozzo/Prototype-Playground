@@ -182,6 +182,16 @@ Keep the first judgements above for comparison. Look again at 160 pixels across.
 - Blanks. Leave the sheets unpunched. The overlapping whites run through blue shade to the little warm door under a folded sheet.
 - Reading. Count the three rows of listeners, then the one lit eye below the pendant. Keep the brass circle and the floor clear around it.
 
+## The other side of the Library, 29 December
+
+- Last Card. From the Reading look through the gap in the rail at the one cut in the card. The light follows the scissors down to the place where Unpick lies. Walk round to the blank back.
+- Storm Door. The red repair is level with the kite in the glass. Look straight down from the tie at the five pools, then up into the louvres. A pin can get you underneath them.
+- Press. Look from the first safe strip into the hole in the second foot. Each safe strip is pale against iron. The inspection walk has a break above the first one.
+- Yard. Check the knife from both ends of the lean-to. From the blade itself look past the iron guards into the valley. The fresh coils at the lip belong to the machine, the great torn sheets to the wind.
+- Chain. The moving teeth have fixed dark cheeks behind them. The oilers' drawers and the lamps on the ladder landings give a measure of the drop. The last binding turns round to the door.
+- Copyists. The bed on the stove side is kept for a small visitor. From that bed the low lights beside the big ones go alternately out into the dark. From the other end look for the empty hook.
+- Misfiled. Follow the lit corner on the floor back up to the last name on the wire. From there look at the depth of the drawer and the lamp over the book, well below one's feet.
+
 ## What to change, in order
 
 First views from the doors, 26 December. The first seven lines describe what prompted the arrival and the walk to the Stair.
