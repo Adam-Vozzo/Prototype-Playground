@@ -10,6 +10,53 @@ import { holes } from '../waste';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
 import { barred, cased, free, furnish, handle, here, own, spots, trimEdge } from './moving';
 
+/** Rain on the other side of the glass, breath on this one. */
+function silver(r: Room) {
+  const { m, game } = r, pane = r.mark('silver').at, [x, y, z] = pane.clone().sub(r.p(0, 0, 0)).toArray(),
+    black = { tex: 'iron', tint: 0x443544, solid: false } as const,
+    span = m.part(() => {
+      const sag = (u: number) => -0.48 * (1 - u * u);
+      for (let i = 0; i < 14; i++) {
+        const a = i / 7 - 1, b = a + 1 / 7;
+        m.box((a + b) * 0.9, sag(a + 1 / 14), 0, 0.24, 0.09, 0.35, black);
+        for (const h of [0.05, 0.49]) m.bar([a * 1.8, sag(a) + h, 0.14], [b * 1.8, sag(b) + h, 0.14], 0.024, black, 4);
+        if (!(i % 2)) m.bar([a * 1.8, sag(a), 0.14], [a * 1.8, sag(a) + 0.5, 0.14], 0.022, black, 4);
+      }
+    });
+  m.place(span, x, y + 1.14, z + 0.38);
+  const rain = falling('rain', r.p(x - 2, y, z + 0.1), r.p(x + 2, y + 2.48, z + 0.75), { n: 54, wind: [3, -1], color: 0x96c4ff, size: 1.3 });
+  m.group.add(rain.mesh);
+  r.off(() => { rain.mesh.removeFromParent(); rain.dispose(); });
+  let t = 0;
+  r.every(dt => {
+    t += dt;
+    span.node.rotation.x = 0.38 * Math.sin(3.9 * t) + 0.13 * Math.sin(7 * t);
+  });
+  if (r.get('dry')) return;
+  const fog = m.part(() => {
+    const wet = { tex: 'daypane', tint: 0x7198bc, glow: 0.53, solid: false, double: true } as const;
+    m.quad([-2.04, 0, 0], [2.04, 0, 0], [2.04, 2.5, 0], [-2.04, 2.5, 0], wet);
+    for (let i = 0; i < 14; i++) {
+      const u = i * 0.29 - 1.9, v = 0.66 + Math.sin(i * 7) * 0.54;
+      m.bar([u, v, 0.02], [u, v + 0.31 + (i % 3) * 0.39, 0.02], 0.023, { ...wet, tint: 0xdeefff }, 4);
+    }
+  });
+  m.place(fog, x, y, z + 0.84);
+  const sill = r.p(x, y, z + 2.3);
+  const instruction = r.read('storm.glass', sill, { title: 'The Looking Glass', text: 'Dry the glass with Lampwick to see the gangway behind you. The watcher sat here with his back to the rain.' }, 2);
+  r.every(dt => {
+    if (!fog.node.visible) return;
+    if (!r.get('dry')) {
+      if (!game.player.flame || game.player.pos.distanceTo(sill) > 2.3) return;
+      r.set('dry');
+      instruction.gone = true;
+      game.sound.play('hero.wick-light', sill, { pitch: 1.35 });
+    }
+    fog.node.scale.y = Math.max(0.001, fog.node.scale.y - dt * 1.4);
+    if (fog.node.scale.y <= 0.001) fog.node.visible = false;
+  });
+}
+
 const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { nib: spots(r, 'den'), deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), shuttlejaw: spots(r, 'den'), linkman: spots(r, 'den'), snips: [], shears: [] } });
 
 /** Dust from the punches. The bright end of each shaft sits just behind the paper. */
@@ -52,6 +99,7 @@ const lives: Lives = {
 
   async canyon(r) {
     furnish(r);
+    r.read('ca-register', [29.9, 31.38, -15], { title: 'The Short Card', text: 'Look along the back edge of this card to see the Yard door through the holes. The latch is on the far side. Move one foot over and the whole pack winks.' }, 2.1);
     // The arch below can be out of sight for the whole jump to the upper opening.
     r.show('cards.ear', true);
     r.show('cards.chute', true);
@@ -199,6 +247,7 @@ const lives: Lives = {
 
   async stormdoor(r) {
     furnish(r);
+    silver(r);
     r.read('storm.kite', r.mark('kite').at, { title: 'A Patch of Red', sort: 'MENDING', text: 'A piece of kite cloth, sewn round the beam. The window shows how long the tail was before the roof needed mending.' }, 1.65);
     const rain = falling('rain', r.p(-9, 0, 6), r.p(10, 23, 13), { n: 540, wind: [4, -3], color: 0xc4deff, size: 2.1 });
     const spray = splashes(r.p(1.6, 0.08, 11), 4.6, 2.6, { n: 26, color: 0xc4deff });

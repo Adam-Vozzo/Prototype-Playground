@@ -229,6 +229,6 @@ export function loft(m: Mason, r: Kit) {
     for (let j = 0; j < 4; j++) m.bar([x, 2.22 + j * 0.24, 8.84], [x, 2.22 + j * 0.24, 8.65], 0.033, deco(iron), 6);
   }
   // The yellow oilskin. Its pay falls at the wearer's feet.
-  r.mark('kr-lint-1', 6.4, 0.18, 8.17);
+  r.mark('kr-page-eaves', 6.4, 0.18, 8.17);
   r.mark('window', -9.4, 2, 0);
 }

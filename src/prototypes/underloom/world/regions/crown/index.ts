@@ -80,7 +80,7 @@ const lifts = (r: Room, ...at: P3[]): V3[] => at.map((p) => r.p(...p));
 
 const lives: Lives = {
   async eaves(r) {
-    furnish(r, { 'kr-page-eaves': 'page' });
+    furnish(r, { 'kr-lint-1': 'page' });
     weather(r, { wet: [{ at: [7, 4.03, 4.4], w: 13, d: 7 }, { at: [8, 16.73, -17.4], w: 17, d: 2.6 }] });
     await r.breath();
     tail(r);
@@ -99,13 +99,13 @@ const lives: Lives = {
       sort: 'WEATHER',
       text: still(r) ? 'It has stopped. The slates are drying in patches, the high ones first, and nobody has touched them.' : 'Water, in pieces, from above, and nobody is pouring it. The slates have been told about this, and overlap.',
     });
-    r.read('kr-tally', r.mark('tally').at, { title: 'A Slate, by the Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Stay below the copper rod so the lightning hits it first. Five chalk strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat.', facts: ['The rod takes: lightning, if it is taller than you'] });
+    r.read('kr-tally', r.mark('tally').at, { title: 'A Slate, by the Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Stay below the copper rod so the lightning hits it first. Five chalk strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat. “Book in my coat up in the loft.”', facts: ['The rod takes: lightning, if it is taller than you'] });
     await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -19.6], [8, 16.7, -17.4], [3, 4, 3]) });
   },
 
   async loft(r) {
     furnish(r);
-    sewnIn(r, 'kr-lint-1', [6.4, 2.23, 8.76], Math.PI, false);
+    sewnIn(r, 'kr-page-eaves', [6.4, 2.23, 8.76], Math.PI, true);
     names(r);
     r.read('kr-window', r.mark('window').at, { title: 'A Window', text: 'The riggers papered over it, twice, on the side with the view. Somebody has since made a hole the size of one eye.' });
     // Wet through, by a stove.

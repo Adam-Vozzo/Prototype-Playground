@@ -18,14 +18,14 @@ const crown: RegionPlan = {
       name: 'The Eaves', role: 'way', open: true, mins: 4, secs: 16,
       palettes: { '#kite': 'crown.clear' },
       idea: 'You put your head out and there is no more building. There is rain. You have not, strictly, seen rain.',
-      items: [{ id: 'kr-page-eaves', kind: 'page', what: 'eaves' }],
+      items: [{ id: 'kr-lint-1', kind: 'lint', what: 100 }],
       life: { kite: 1, filament: 2 },
     },
     loft: {
       name: 'The Kite Loft', role: 'rest', mins: 6, secs: 10, bed: 'loft',
       idea: 'A riggers\' hut with a stove, four hundred names on the wall, and Pim, who got this far and has found out what they are afraid of.',
       stands: { pim: 'Somewhere he could not get down from.' },
-      items: [{ id: 'kr-lint-1', kind: 'lint', what: 100, needs: 'unpick', how: 'A rigger left a week’s pay sewn into the yellow oilskin.' }],
+      items: [{ id: 'kr-page-eaves', kind: 'page', what: 'eaves', needs: 'unpick', how: 'A rigger tucked the book into the yellow oilskin.' }],
     },
     gutters: {
       name: 'Gutter Run', role: 'test', open: true, mins: 5, secs: 18,

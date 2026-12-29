@@ -449,7 +449,7 @@ Mrs Hooper says thank you. I said I'd put that as well.
 
   /* ---------- the Treadles ---------- */
   lamps: {
-    lead: 'The lamp keeper counts the workers who come back up from the water. His record says all sixty-four came home, but they left their lamps burning below.',
+    lead: 'The lamp keeper counted the workers as they came up from the water. Sixty-four came home. They left their lamps burning below.',
     title: 'Lamp Book',
     by: 'The lamp-man, Treadles',
     text: `Lamp off the hook, treader below. Lamp on the hook, treader home. That is the whole of the system and it has never lost anybody.

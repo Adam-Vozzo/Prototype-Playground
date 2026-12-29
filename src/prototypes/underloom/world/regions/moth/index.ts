@@ -93,6 +93,21 @@ const rooms: Lives = {
   },
   async firstfold(r) {
     lay(r);
+    // One glance on the way up from the sprung button. Leave the view
+    // alone if the player turns, and on every bounce after the first.
+    const { player, input, rigging } = r.game, eye = r.p(-13.2, 12.1, -0.2);
+    let looking = false, left = 0.86;
+    r.every(dt => {
+      if (left <= 0) return;
+      if (!looking && player.pos.distanceTo(eye) < 1.65) looking = true;
+      if (!looking) return;
+      if (input.look.x || input.look.y || player.pos.distanceTo(eye) > 6) return void (left = 0);
+      const angle = -2.11 - rigging.yaw, ease = 1 - Math.exp(-dt * 5);
+      rigging.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * ease;
+      rigging.pitch += (0.88 - rigging.pitch) * ease;
+      left -= dt;
+    });
+    r.read('mo-wicks', eye, { title: 'The Two Low Lights', text: 'Two of the lights below have stalks. Nobody has had to go down the ladder to fill them since the rain.' }, 2.6);
     if (r.flag('#tinea')) {
       // Down where one walks, and round the lamp in the napkin.
       swarm(r, 46, 2, 8.5, { at: r.p(-18, 0, 1), w: 13, d: 11, big: 0.7 });

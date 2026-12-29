@@ -1,4 +1,5 @@
 /** The living half of the Treadles. What stands is in shore, deep, street and pools; what moves by itself is in things. */
+import { china } from '../../../sim/goods/china';
 import { boss, bosses, type BossId } from '../../../bosses';
 import type { Species } from '../../../game/types';
 import { hand, person, rises } from '../../../story';
@@ -61,7 +62,7 @@ const lives: Lives = {
     glance(r, 'tr-2', -1.37, 0.28);
     glance(r, 'tr-16', -1.09, 0.045);
     thud(r, 0.5);
-    r.read('tr-hooks', r.p(-9, 5, -2), { title: 'Sixty-four Hooks', sort: 'NUMBERED', text: r.flag('#treadler') ? 'You counted them again. It is still sixty-four, and they are still all out. But you can hear them moving about down there.' : 'One to a treader. You take your lamp when you go below and put it back when you come up. They are all out.' }, 3);
+    r.read('tr-hooks', r.p(-9, 5, -2), { title: 'Sixty-four Hooks', sort: 'NUMBERED', text: r.flag('#treadler') ? 'All sixty-four lamps are still missing. There is a note on the last hook. “Book aboard the little boat under the Beam.”' : 'All sixty-four lamps are out. You take yours down and hang it up again when you come back. A note says the book is in the boat under the Beam.' }, 3);
     r.read('tr-hook-you', r.mark('hook').at, { title: 'A Small One', sort: 'SIXTY-FIVE', text: 'It is not in the row. It has been put up beside the others, lower down, by somebody guessing your height. It is lit.' }, 0.4);
   },
   async divingbell(r) {
@@ -293,8 +294,14 @@ const lives: Lives = {
     r.read('tr-wheel', r.p(-1, 3, -1.4), { title: 'A Treadwheel', sort: 'YOU WALK, IT GOES UP', text: 'Built by people who had a lake to walk about on the bottom of and wanted, now and then, to see what was at the top of it.' }, 1.4);
   },
   async underbeam(r) {
-    furnish(r, ['tr-lint-2']);
+    furnish(r, ['tr-lint-2', 'tr-page-lamps']);
     sewnIn(r, 'tr-lint-2', [-8.6, 7.96, 5.83], Math.PI, true);
+    china(r, {
+      id: 'supper', form: 'dish', at: [-8.99, 7.73, 7.91], yaw: -Math.PI / 2, wide: 1.43, high: 1.46, both: true,
+      broken: !!r.game.save.taken['tr-page-lamps'],
+      title: 'The Keeper’s Plate', text: 'The lamp keeper hid his book behind this plate. The cover is dry.',
+      open: () => void r.item('tr-page-lamps', r.mark('tr-page-lamps').at),
+    });
     ebb(r);
     // The menders went up the outside with both hands full. Step out on the short boards to take their line.
     for (const [x, y] of [[9.2, 21.5], [4.2, 31.6]]) r.prop('ring', [x, y, 8], { yaw: Math.PI, size: 1.2 });

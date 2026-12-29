@@ -503,6 +503,8 @@ const shapes: Shapes = {
     m.lamp(13.2, 5.7, -8.85, 0x69e6ef, 14, 6);
     m.lamp(5.2, 6.5, -10.5, 0x68bcd6, 11, 4.6);
     payBoat(m, r);
+    // The keeper's plate sits on the aft thwart, clear of the pay packet.
+    r.mark('tr-page-lamps', -8.61, 7.79, 7.91);
     c.ledge(m, -2.4, 0, 2.7, 2.6, 5.6, 2.6, stone, { top: slabs });
     // The scaffold: a floor every four and a half metres and a way up between them at alternate ends.
     const S = 4.9;

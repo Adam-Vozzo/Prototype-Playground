@@ -335,6 +335,31 @@ const lives: Lives = {
   async crownstair(r) {
     furnish(r);
     await person(r, 'pim', r.mark('pim'));
+    const { m } = r, flax = { tex: 'twist', tint: 0xffbc58, glow: 0.56, solid: false } as const;
+    const rope = m.part(() => {
+      for (const x of [-0.39, 0.39]) {
+        m.bar([x, 0, -0.51], [x, 0, 0], 0.054, flax, 6);
+        m.bar([x, 0, 0], [x, -16.32, 0], 0.054, flax, 6);
+      }
+      for (let i = 0; i < 39; i++) m.bar([-0.44, -0.24 - i * 0.42, 0], [0.44, -0.24 - i * 0.42, 0], 0.058, flax, 6);
+    });
+    m.place(rope, 3.6, 40.52, -9.36);
+    const open = () => m.hold([3.6, 24.12, -9.36], [3.6, 41, -9.36], 'pole', { face: [0, 0, 1], wide: 0.78, every: 0.42, first: 0.2 });
+    if (r.get('pim-line')) open();
+    else {
+      const roll = m.part(() => {
+        for (let i = 0; i < 7; i++) m.bar([i * 0.14, 0, 0], [i * 0.14 + 0.13, 0, 0], i % 2 ? 0.28 : 0.32, flax, 9);
+      });
+      m.place(roll, 3.11, 40.72, -9.88);
+      rope.node.visible = false;
+      handle(r, 'pim-line', [3.6, 40.4, -9.98], 'Let down the line', () => {
+        r.set('pim-line');
+        r.game.sound.play('line-latch', roll.node.position);
+        roll.node.visible = false;
+        rope.node.visible = true;
+        open();
+      }, () => !r.get('pim-line'), 1.55);
+    }
     await r.life({ perches: spots(r, 'perch') });
   },
 };

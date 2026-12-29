@@ -17,13 +17,13 @@ const roll: RegionPlan = {
     outer: {
       name: 'The Outside of It', role: 'way', mins: 4, secs: 14, palette: 'rollOuter',
       idea: 'In through a red seam and between two layers. On your left, woven, a crowd at a station. On your right the backs of the same people.',
-      items: [{ id: 'ro-page-outer', kind: 'page', what: 'outer' }],
+      items: [{ id: 'ro-lint-1', kind: 'lint', what: 150 }],
       life: { rubbing: 3 },
     },
     galleries: {
       name: 'Bristletail Galleries', role: 'way', mins: 5, secs: 18, palette: 'rollEaten',
       idea: 'Something silver has been eating history in neat round bites for a very long time, and has opinions about which parts.',
-      items: [{ id: 'ro-lint-1', kind: 'lint', what: 150 }],
+      items: [{ id: 'ro-page-outer', kind: 'page', what: 'outer' }],
       life: { bristletail: 5 },
     },
     rubbings: {

@@ -400,7 +400,7 @@ export default {
     'cr-wind>cr-15': [offSill, walk(11.6, 0, -6.7), 'cr-15'],
     '>cr-page-gap': [offIt, ...drawers, walk(-7, 40.4, 10.8)],
     // From the bobbin beside it, thrown nearly straight up at the top of the jump.
-    '>cr-lint-gap': [offIt, ...drawers, walk(9.5, 41.4, 11.8), fling([11.6, 44.7, 8.6], 0, { steep: 70 }), land(11.4, 44.7, 8.8)],
+    '>rack-nine': [offIt, ...drawers, walk(9.5, 41.4, 11.8), fling([11.6, 44.7, 8.6], 0, { steep: 70 }), land(11.4, 44.7, 8.8)],
     '>cr-wind': [...drawers, ring(4.6, 38.4, 7.7), land(10.8, 32, 8.4), [11.8, 32, 7], 'cr-wind'],
   },
   'creel.threadbridge': {

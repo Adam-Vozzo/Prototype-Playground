@@ -9,8 +9,41 @@ const tape: Coat = { tex: 'felt', tint: 0x76636b, solid: false, cell: 4 };
 
 /** A bundle seen on edge. Its outline is shared by its layers, the top sheet
  * and the tapes. Keep a dark reveal between two courses where the edges curl. */
+/** One punch right through the bound pack. Its axis goes from eye level
+ * on the short card to the Yard latch. Clip the paper in the plane of
+ * each folded face, so the cut edges still follow the lean of the book. */
+function punch(m: Mason, x: number, z: number, yaw: number) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return (a: P, b: P, d: P, e: P, coat: Coat, uv?: [number, number][]) => {
+    const points = [a, b, d, e];
+    const distance = (p: P, i: number) => {
+      const f = (30 - (x + c * p[0] + s * p[2])) / 62.7,
+        u = z + c * p[2] - s * p[0] + 15 + 4.4 * f,
+        v = p[1] - 32.68 + 5.12 * f;
+      return Math.cos(i * tau / 8) * u + Math.sin(i * tau / 8) * v - 1.28;
+    };
+    for (let i = 0; i < 8; i++) if (points.every(p => distance(p, i) >= 0)) return m.quad(a, b, d, e, coat, uv);
+    let inside = points;
+    for (let i = 0; i < 8 && inside.length; i++) {
+      const keep: P[] = [], next: P[] = [];
+      for (let j = 0; j < inside.length; j++) {
+        const p = inside[j], q = inside[(j + 1) % inside.length], h = distance(p, i), k = distance(q, i);
+        (h > 0 ? keep : next).push(p);
+        if ((h > 0) !== (k > 0)) {
+          const cut = p.map((v, n) => v + (q[n] - v) * h / (h - k)) as P;
+          keep.push(cut);
+          next.push(cut);
+        }
+      }
+      if (keep.length > 2) m.poly(keep, coat);
+      inside = next;
+    }
+  };
+}
+
 function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, yaw: number, lean: number, tint: number) {
   const rnd = chance(m, x, 0, z, 22), n = Math.ceil(h / 3.8);
+  const sheet = punch(m, x, z, yaw);
   m.at(x, 0, z, yaw, () => {
     const point = (u: number, v: number, i: number): P => {
       const f = i / n, lift = f * 0.66;
@@ -33,9 +66,9 @@ function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, y
           return a;
         };
       for (let j = -1; j < 1; j += 0.5) {
-        m.quad(p(j, 1, i), p(j + 0.5, 1, i), p(j + 0.5, 1, i + 1), p(j, 1, i + 1), face);
-        m.quad(p(j + 0.5, -1, i), p(j, -1, i), p(j, -1, i + 1), p(j + 0.5, -1, i + 1), face);
-        if (i === n - 1) m.quad(p(j, 1, i + 1), p(j + 0.5, 1, i + 1), p(j + 0.5, -1, i + 1), p(j, -1, i + 1), { ...stock, cell: 6, double: true });
+        sheet(p(j, 1, i), p(j + 0.5, 1, i), p(j + 0.5, 1, i + 1), p(j, 1, i + 1), face);
+        sheet(p(j + 0.5, -1, i), p(j, -1, i), p(j, -1, i + 1), p(j + 0.5, -1, i + 1), face);
+        if (i === n - 1) sheet(p(j, 1, i + 1), p(j + 0.5, 1, i + 1), p(j + 0.5, -1, i + 1), p(j, -1, i + 1), { ...stock, cell: 6, double: true });
       }
       // Folds protrude where the board has slipped under its straps.
       if (i % 3 === 1) {
@@ -46,14 +79,14 @@ function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, y
             return [x, y + 0.08 - u * u * (0.16 + a * 0.38), z + u * (0.48 + a * 0.42) - 0.06];
           };
           const a = j / 6, b = (j + 1) / 6;
-          m.quad(point(a, 0), point(a, 1), point(b, 1), point(b, 0), { ...stock, double: true, solid: false, glow: 0.5 });
+          sheet(point(a, 0), point(a, 1), point(b, 1), point(b, 0), { ...stock, double: true, solid: false, glow: 0.5 });
         }
       }
       for (const s of [-1, 1]) {
-        m.quad(p(s, s, i), p(s, -s, i), p(s, -s, i + 1), p(s, s, i + 1), face);
+        sheet(p(s, s, i), p(s, -s, i), p(s, -s, i + 1), p(s, s, i + 1), face);
         const a = s * 0.61 - 0.043, b = a + 0.086;
-        m.quad(p(a, 1, i, 0.04), p(b, 1, i, 0.04), p(b, 1, i + 1, 0.04), p(a, 1, i + 1, 0.04), tape);
-        if (i === n - 1) m.quad(p(a, 1, n, 0.04), p(b, 1, n, 0.04), p(b, -1, n, 0.04), p(a, -1, n, 0.04), { ...tape, glow: 0.2 });
+        sheet(p(a, 1, i, 0.04), p(b, 1, i, 0.04), p(b, 1, i + 1, 0.04), p(a, 1, i + 1, 0.04), tape);
+        if (i === n - 1) sheet(p(a, 1, n, 0.04), p(b, 1, n, 0.04), p(b, -1, n, 0.04), p(a, -1, n, 0.04), { ...tape, glow: 0.2 });
       }
     }
   });
@@ -62,6 +95,7 @@ function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, y
 /** A folded card, its top corner cut away. Holes grouped in broad staves with
  * clear paper between. On the sunward side the whole page is translucent. */
 function leaf(m: Mason, x: number, z: number, w: number, h: number, yaw: number, lean: number, tint: number, bow = 1) {
+  const sheet = punch(m, x, z, yaw);
   m.at(x, 0, z, yaw, () => {
     const p = (u: number, v: number): P => [u * w / 2 + v * lean, v * (h + u * lean * 0.4 - Math.max(0, u - 0.6) * 5), (Math.sin(v * 3.7) * 0.91 + u * u * 0.5 + v * 1.2) * bow],
       n = Math.ceil(h / 4);
@@ -71,7 +105,7 @@ function leaf(m: Mason, x: number, z: number, w: number, h: number, yaw: number,
         const written = j % 3 !== 1 && l > -1 && l < 0.6,
           uv = written ? 8 : 3.2,
           coat: Coat = { tex: written ? 'punchhole' : 'rag', tint: l === -1 ? 0xb79687 : tint, solid: 'wood', double: true, cell: 4.5, glow: (z > 0 ? 0.26 : 0.09) + a * 0.24 };
-        m.quad(p(l, a), p(r, a), p(r, b), p(l, b), coat, [[l * w / 2 / uv, a * h / uv], [r * w / 2 / uv, a * h / uv], [r * w / 2 / uv, b * h / uv], [l * w / 2 / uv, b * h / uv]]);
+        sheet(p(l, a), p(r, a), p(r, b), p(l, b), coat, [[l * w / 2 / uv, a * h / uv], [r * w / 2 / uv, a * h / uv], [r * w / 2 / uv, b * h / uv], [l * w / 2 / uv, b * h / uv]]);
       }
     }
   });

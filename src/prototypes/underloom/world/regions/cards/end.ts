@@ -703,7 +703,21 @@ const stormdoor: Shapes['stormdoor'] = (m, r) => {
   // Otherwise a hand catches the third card and pulls one inside the stack.
   m.box(-3.2, 0, -13.48, 2.36, 11.02, 0.58, { tex: 'felt', tint: 0x15918a, solid: 'wood' }, 'sb');
   m.box(-3.2, 11.02, -12, 2.36, 0.04, 3.54, c.deco({ tex: 'felt', tint: 0x15918a }), 'b');
-  r.mark('item:ca-lint-2', -3, 11.1, -12);
+  r.mark('item:ca-lint-2', -2.6, 2.52, -4.4);
+  // A silvered pane faces the open door. From the wet stack you can
+  // watch the way across without putting your head out in the storm.
+  m.at(-3.2, 11.26, z0 + 0.18, 0, () => {
+    for (const x of [-2.1, 2.1]) m.box(x, -0.22, 0.33, 0.18, 2.91, 1, strap);
+    for (const h of [-0.22, 2.5]) m.box(0, h, 0.33, 4.02, 0.19, 1, strap, 'ew');
+    for (const h of [-0.03, 2.44]) m.box(0, h, 0.83, 4.2, 0.055, 0.08, gilt);
+    m.quad([-2.04, 0, 0], [2.04, 0, 0], [2.04, 2.53, 0], [-2.04, 2.53, 0], pane);
+    for (const s of [-1, 1]) {
+      m.box(s * 1.82, 0, 0.17, 0.38, 1.23, 0.3, strap);
+      m.box(s * 1.79, 1.22, 0.17, 0.23, 1.26, 0.17, strap);
+      m.box(s * 1.79, 2.07, 0.28, 0.14, 0.21, 0.07, gilt);
+    }
+  });
+  r.mark('silver', -3.2, 11.26, z0 + 0.18);
   for (const [x, z, w, d] of [[1.6, 11, 4.6, 2.6], [-1.6, 8.6, 2.6, 2], [3, 7.4, 2.2, 1.6], [-7, 6, 3, 2.4], [6.4, 12.4, 2.2, 1.6]]) r.water(x, 0.05, z, w, d, 0.05, 0x789bbe, { shallow: true, ragged: 0.6 });
   // Torn corners have washed up against the window wall.
   for (const [x, z, a] of [[-9, 4, -0.48], [-7, 12, 0.64], [5.8, 11, -0.42], [3.2, 3, 0.18]]) scraps(m, x, 0, z, a, 10);

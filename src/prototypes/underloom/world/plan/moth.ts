@@ -24,7 +24,7 @@ const moth: RegionPlan = {
       name: 'First Fold', role: 'test', mins: 5, secs: 18,
       palette: 'mothFold', palettes: { '#tinea': 'mothFoldWings' },
       idea: 'Between two sheets of cloth as high as a cathedral. The floor is a slope whichever way you go. Lights at the bottom: two of them are mushrooms.',
-      items: [{ id: 'mo-lint-1', kind: 'lint', what: 110, needs: 'bias' }],
+      items: [{ id: 'mo-lint-1', kind: 'lint', what: 110 }],
       life: { grub: 3, linkman: 1, moth: 2 },
     },
     lantern: {
