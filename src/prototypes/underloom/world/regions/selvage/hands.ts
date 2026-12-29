@@ -7,6 +7,9 @@ import type { P3, Room, ShapeKit } from '../../types';
 
 paintSelvage();
 
+/** The pictures a lit window can have, by number: a mark holds nothing but numbers. */
+export const PANES = ['lit', 'home', 'reader', 'shop', 'doorlit'];
+
 /**
  * The Kit, and what to call when the shape is done: it writes down what each lamp and leaf is like, three numbers to a mark. In a dream nobody comes
  * to hang them, and an arm with no lamp on it says nothing: there they are part of the walls.
@@ -29,6 +32,15 @@ export function hands(m: Mason, r: ShapeKit): { k: Kit; note(): void } {
     halo(_m, x, y, z, color, size, level, waver) {
       r.halo(x, y, z, color, size, level, waver);
       return halos++;
+    },
+    // What the wash put out (changes.live.ts shows it going, and coming back).
+    doused(_m, x, y, z, color, size, level) {
+      r.mark('doused', x, y, z);
+      says.push(['doused is', [color, size, level]]);
+    },
+    dark(_m, corners, name) {
+      for (const p of corners) r.mark('pane', ...p);
+      says.push(['pane is', [Math.max(0, PANES.indexOf(name)), 0, 0]]);
     },
   });
   return { k, note: () => says.forEach(([name, n]) => r.mark(name, ...n)) };

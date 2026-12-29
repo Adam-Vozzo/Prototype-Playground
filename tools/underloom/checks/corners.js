@@ -37,7 +37,7 @@ const SAY = {
   provost: ['a letter in one of your bells', 'About that letter', 'Elsie is four', 'fetched the neighbours', 'soon enough for Elsie'],
   treadler: ['I found your street', 'About your street', 'All sixty-four', 'still growing'],
   reader: ['not in the index', 'turned corners', 'Cards you never read out', 'You skipped his card', 'if you did it'],
-  pim: ["Why don't you climb down", 'About getting down', 'frightened of the way down', 'I look at my feet', 'Would you?'],
+  pim: ["Why don't you climb down", 'About getting down', 'I look at my feet', 'Left foot. No'],
 };
 let say = [],
   said = [],

@@ -1,5 +1,7 @@
 /** Pim Latchet, steeplejack. Brave out loud, always one ledge past what he can do. He has been up everything, and never once climbed down. */
+import type { TalkLine } from '../../game/types';
 import { ask, speaker, type Exchange, type Mind } from '../../people/talk';
+import type { Now } from '../now';
 import type { Part } from './kind';
 
 const L = speaker('Pim Latchet');
@@ -9,33 +11,29 @@ const racks = 'creel.highracks',
   town = 'selvage.town';
 const at = (m: Mind, r: string) => m.room === r;
 
-/** The way down: he can't do it for himself, and he can't be carried. He can do it for somebody who needs him. */
-const wayDown = (): ReturnType<Exchange['say']> => [
+/** Selvage is under water, and he is still up there: he is the one who could clear the drain. For whoever in town speaks of it, and for the ending. */
+export const wet = (n: Now) => n.is('#treadler') && !n.is('#drained') && !n.flag('pim.down');
+
+/** The way down: he can't be carried, and he won't be laughed at. He wants to be told how it's done. Whatever else one says, he says so again. */
+const wayDown = (m: Mind): TalkLine =>
   ask(
-    L("So that's that. I'm all right. You go on.", 'shake'),
-    ["I'll carry you.", [L("No. That's what everybody did.", 'shake'), L("Then it'd be the same again, only you'd have done it. I'd rather be up here. At least up here's where I got to.", 'sad')]],
-    ["I'm frightened of the way down as well.", [
-      L("You're not.", 'think'),
-      L("You're not, are you? You've been all over the outside of it. I watched you from the window. I had to stop."),
-      ask(L('You never looked down once.'), [
-        "I look at my feet. I don't always know where to put them.",
+    L("I don't want carrying. I want somebody to tell me how it's done, and not laugh.", 'think'),
+    ["I'll carry you.", () => [L("No. That's what everybody did. Then it's you that's been down it, and not me.", 'shake'), wayDown(m)]],
+    ["Just don't look down.", () => [L("I've got to look down. That's where it is.", 'shake'), wayDown(m)]],
+    ["I look at my feet. I don't always know where to put them.", [
+      L("What, YOU don't? You've been all over the outside of it. I watched you from the window. I had to stop.", 'laugh'),
+      ask(L('So what do you do?', 'think'), [
+        'Left foot. No. The other left.',
         [
-          L("You don't look at your FEET.", 'laugh'),
-          L("Who taught you? You want somebody underneath, telling you where the next one goes. You can't go down like that on your own. You'd be off at the first gutter.", 'point'),
-          ask(L('Honestly.'), [
-            'Would you?',
-            [
-              L('Well. Somebody has got to.', 'nod'),
-              L("Hang on. My name's on the wall. I've got to cross it off. Give me that chalk.", 'spit', (g) => void (g.save.flags['pim.down'] = 1)),
-              L("Right. I'll go first, so I can see. Left foot. No. The other left. There. That's one.", 'lean'),
-            ],
-          ]),
+          L("That's it? You just TALK to them?", 'laugh'),
+          L("You'll be off at the first gutter. I'd better go in front.", 'point'),
+          L("Hang on. My name's on the wall. I've got to cross it off. Give me that chalk.", 'spit', (g) => void (g.save.flags['pim.down'] = 1)),
+          L(wet(m.n) ? "Right. Down there, and then down the drain. It's only more of the same. Left foot." : "Right. Left foot. No. The other left. There. That's one.", 'lean'),
         ],
       ]),
     ]],
-    ['All right. Goodbye, Pim.', [L("Bye. Mind the third slate, it isn't one.", 'nod')]],
-  ),
-];
+    ['Another time, Pim.', [L("I'll be here. I'm always here, that's what's the matter.", 'nod')]],
+  );
 const opens: Exchange[] = [
   {
     id: 'racks',
@@ -61,10 +59,10 @@ const opens: Exchange[] = [
     id: 'loft',
     when: (m) => at(m, loft),
     say: (m) => [
-      L("Don't walk about. Please. It sets the floor off.", 'cling'),
-      m.met ? L("I got here. I said I would.", 'nod') : L("Pim Latchet. Steeplejack. I got here by myself. I'm telling you first, there's nobody else in.", 'nod'),
-      L("There's a wall there with four hundred names on. They wrote it going up, and they crossed it off when they came down. I counted. There's thirty-one that aren't crossed.", 'point'),
-      L("I've put mine on. I was that pleased with myself. Then I turned round to go and do the last bit, and I saw where I'd come from.", 'sad'),
+      L(m.met ? "I got here. I said I would. Only now I can't get down." : "Pim Latchet. Steeplejack. I got up here by myself, and now I can't get down.", 'nod'),
+      L("There's four hundred names on that wall. You put yours up when you've got here, and you cross it off when you're down again. Thirty-one aren't crossed off.", 'point'),
+      L("I'd put mine on. I was that pleased with myself. Then I turned round, and I saw where I'd come from.", 'sad'),
+      L("Don't walk about, please. It sets the floor off.", 'cling'),
     ],
   },
   {
@@ -72,7 +70,7 @@ const opens: Exchange[] = [
     when: (m) => at(m, town),
     say: (m) => [
       L("I came DOWN it. Did you see? I came down the whole thing.", 'laugh'),
-      m.n.is('#treadler') ? L("Then there was the drain. It had a hat in it. I said, that's easy, that's at the bottom, and I went and stood in it, and out it came.", 'point') : L("I went up the steps to the fountain, just now, and I came down them again. Twice. Nobody helped."),
+      m.n.is('#treadler') ? L("Then I did the drain. It's straight down, and it's wet all the way, and nobody else sticks. It had a hat in it.", 'point') : L("I went up the steps to the fountain, just now, and I came down them again. Twice. Nobody helped."),
       L("I'm at ground level. You can't fall off it! I've been leaning over the edge of it all morning.", 'lean'),
     ],
   },
@@ -89,8 +87,29 @@ const opens: Exchange[] = [
   { id: 'fell', when: (m) => m.died?.cause === 'fall', say: () => [L("Heard you came off something. How far? No, don't tell me. Tell me. Was it more than twice me?", 'think'), L("You're supposed to say 'I meant to'.", 'nod')] },
 ];
 const asks: Exchange[] = [
-  { id: 'why', ask: "Why don't you climb down?", when: (m) => at(m, loft), say: () => [L("I've never climbed down.", 'shake'), L("Not once. Not off anything. The racks, that was Quillon, with a ladder. The Mooring was my mum. The Harness was a Beadle, he put me under his arm. He was very nice about it. He didn't say a word."), L("I've been up everything there is, and I've been fetched. Nobody comes up here.", 'sad'), ...wayDown()] },
-  { id: 'down', again: true, ask: 'About getting down.', when: (m) => at(m, loft) && m.n.said('pim', 'why') && !m.flag('pim.down'), say: () => [L("I've had a think. It's still there. It hasn't got any shorter.", 'sad'), ...wayDown()] },
+  {
+    id: 'wet',
+    ask: 'Selvage is under water.',
+    when: (m) => at(m, loft) && wet(m.n),
+    say: (m) => [
+      L("I know. I can see it from the window. The drain's stopped, that's what that is.", 'point'),
+      L("It's a hole straight down, and it's wet. You'd float. Anybody else would slide. You want pads.", 'spit'),
+      L("I've got pads. Only it's DOWN. All of it. I've never climbed down anything in my life.", 'sad'),
+      wayDown(m),
+    ],
+  },
+  {
+    id: 'why',
+    ask: "Why don't you climb down?",
+    when: (m) => at(m, loft) && !m.flag('pim.down'),
+    say: (m) => [
+      L("I never have. Not off anything.", 'shake'),
+      L("The racks, that was Quillon, with a ladder. The Mooring was my mum. The Harness was a Beadle, he put me under his arm. He was very nice about it. He didn't say a word."),
+      L("Somebody always fetches me. Nobody comes up here, though. Except you.", 'sad'),
+      wayDown(m),
+    ],
+  },
+  { id: 'down', again: true, ask: 'About getting down.', when: (m) => at(m, loft) && (m.n.said('pim', 'why') || m.n.said('pim', 'wet')) && !m.flag('pim.down'), say: (m) => [L("I've had a think. It's still there. It hasn't got any shorter.", 'sad'), wayDown(m)] },
   { id: 'rain', ask: 'Do you like the rain?', when: (m) => at(m, loft), say: () => [L("Is that what it's called?", 'laugh'), L("I put my hand out of the window and I didn't bring it in again for an hour. I think I'm meant to have it. I think I've been short of it.", 'nod')] },
   { id: 'up', ask: 'How do I get up from here?', when: (m) => at(m, stair), say: () => [L("Wall, wall, wall, and when it blows, wait. It blows up the middle. It'll put you on your back. Then it stops, and you've got about long enough to say your name.", 'point'), L("My name's too short. I've been rushing.")] },
   { id: 'crane', ask: 'How do you hold on like that?', when: (m) => at(m, racks) || at(m, stair), say: () => [L("Pads! Look. Spit on them. Go on, not mine, yours.", 'spit'), L("You haven't got any. Oh. Well, you've got a hook. That's nearly a hand.")] },

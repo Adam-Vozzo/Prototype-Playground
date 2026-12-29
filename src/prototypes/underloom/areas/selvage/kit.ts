@@ -62,6 +62,10 @@ export interface Hooks {
   leaf(m: Mason, x: number, y: number, z: number, open: number, w: number, h: number, color: number, phase: number): void;
   /** Returns its number, for `level`. */
   halo(m: Mason, x: number, y: number, z: number, color: number, size: number, level?: number, waver?: number): number;
+  /** The same for a light the water has put out: the glow that isn't there. Somebody may want to show it going. */
+  doused?(m: Mason, x: number, y: number, z: number, color: number, size: number, level: number): void;
+  /** And for the picture of a lit window, three corners of it: bottom left, bottom right, top left. */
+  dark?(m: Mason, corners: [P, P, P], name: string): void;
 }
 /** What people here handle, sit on or lean on is made for somebody a metre tall. Houses aren't. */
 export const HAND = 0.8;
@@ -141,7 +145,7 @@ export class Kit {
   ) {}
   /** The glow you see in the air round a light. */
   halo(x: number, y: number, z: number, color: number, size: number, level = 0.6, waver?: number) {
-    if (this.out(x, y, z)) return -1;
+    if (this.out(x, y, z)) return this.hooks.doused?.(this.m, x, y, z, color, size, level), -1;
     return this.hooks.halo(this.m, x, y, z, color, size, level, waver);
   }
   /** Is a light here under the tide mark? */
@@ -441,7 +445,10 @@ export class Kit {
   /* ---------- openings, in a face frame ---------- */
   /** A picture from the atlas, flat on the wall. */
   panel(x: number, y: number, w: number, h: number, name: string, out = 0.03, more: Coat = {}) {
-    if (more.glow && this.out(x, y, 0)) [name, more] = [name === 'shelf' ? name : 'dark', { ...more, glow: 0.05 }];
+    if (more.glow && this.out(x, y, 0)) {
+      if (name !== 'shelf' && name !== 'dark') this.hooks.dark?.(this.m, [[x - w / 2, y, out], [x + w / 2, y, out], [x - w / 2, y + h, out]], name);
+      [name, more] = [name === 'shelf' ? name : 'dark', { ...more, glow: 0.05 }];
+    }
     this.m.quad(
       [x - w / 2, y, out], [x + w / 2, y, out], [x + w / 2, y + h, out], [x - w / 2, y + h, out], { ...glass, ...more },
       cell(name)

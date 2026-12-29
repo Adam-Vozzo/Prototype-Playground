@@ -3,6 +3,7 @@ import type { Game } from '../../game/types';
 import { set } from '../../people/talk';
 import type { Stage } from '../director';
 import { now, type Now } from '../now';
+import { wet } from '../voices/pim';
 
 export interface Row {
   role: string;
@@ -24,10 +25,11 @@ export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
   if (!n.is('#farthing')) add('Lost', 'a tin button, last seen going into Mothwood');
   add('Gate, broom', 'Sexton Hob');
   if (n.met('wray')) add('Five Fleeces, and a sixth', 'Teasel Wray', n.flag('sixth.home') ? 'all present' : 'five present');
-  if (n.met('pim')) add('Heights', 'Pim Latchet', !n.flag('pim.down') && 'who is still up there');
+  if (n.met('pim')) add('Heights', 'Pim Latchet', !n.flag('pim.down') && 'who is still up there', n.is('#drained') && 'and depths');
   if (n.met('madder')) add('Brown', 'Madder');
   add('The Hands', 'Master Murrey, colours', 'the Provost, strings', 'the Treadler, pedals', 'the Reader, cards');
   if (n.met('snell')) add('Finishing', 'Mr Snell', n.flag('snell.tea') > 2 && 'also tea');
+  if (wet(n)) add('The drain', 'a hat');
   add('Animals', 'none was asked', n.killed('nib') === 0 ? 'no Nib was eaten' : some(n.killed('nib'), 'one Nib was eaten, and is missed', '# Nibs were eaten, and somebody counted'));
   add(
     'You also',

@@ -1,7 +1,7 @@
 /** The living half of the Treadles. What stands is in shore, deep, street and pools; what moves by itself is in things. */
 import { boss, bosses, type BossId } from '../../../bosses';
 import type { Species } from '../../../game/types';
-import { hand, person } from '../../../story';
+import { hand, person, rises } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tilted, tube, type Coat, type P } from './bed';
 import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, handle, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
@@ -131,6 +131,8 @@ const lives: Lives = {
   async foot(r) {
     furnish(r, ['tr-notion-cushion']);
     ebb(r, 34);
+    // What she let go comes up in Selvage, and one is shown.
+    rises(r);
     sluices(r);
     // The day comes down on her in three strips, from where the top of the water is, and the rest of the floor goes without.
     beams(r, 'day', { long: 41, wide: 7, color: 0xd8f4dc, level: 0.24, lean: [-0.08, -1, 0.02] });
