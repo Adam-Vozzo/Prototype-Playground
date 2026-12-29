@@ -472,20 +472,17 @@ export function combed(m: Mason, r: ShapeKit) {
   });
   for (const [x, y, z, long, tint] of [[10.75, 10.5, 0.85, 2.1, 0xfff0c8], [10.45, 10.7, 0.5, 1.5, 0xf0b898], [11.1, 10.75, 1.1, 1.3, 0xf8dcb0]] as const) tress(m, [x, y, z], long, 0.2, tint, { lean: [Math.sin(x * 9) * 0.2, 0, 0.15], glow: 0.3 });
   for (const z of [0.1, 1.45]) c.tube(m, Array.from({ length: 15 }, (_, i): P => [10.75 + Math.sin((i / 14) * TAU) * 1.22, 11.42 + Math.cos((i / 14) * TAU) * (i > 3 && i < 11 ? 0.62 : 0.47), z + Math.sin((i / 14) * TAU + 1) * 0.06]), 0.055, { tex: 'twist', tint: 0xb0503c, solid: false, cell: 99, glow: 0.3 }, { n: 5, caps: false });
-  // And where the small one lies, wool has caught on the back and hangs down it both ways: it is rope on white, for whoever looks.
+  // A little wool still snagged on the spine below the peg.
   {
     const across: [number, number][] = [[-1.05, -0.7], [-1.04, -0.1], [-0.99, 0.02], [-0.72, 0.16], [-0.36, 0.11], [0, 0.09], [0.36, 0.11], [0.72, 0.16], [0.95, 0.02], [0.98, -0.1], [0.98, -0.6]];
-    const BIGHT = [0.36, 7.4];
     const lies = (u: number, v: number): P => {
       const z = 4.4 + u * 6,
         q = v * (across.length - 1),
         i = Math.min(across.length - 2, Math.floor(q)),
         [x, y] = [c.mix(across[i][0], across[i + 1][0], q - i), c.mix(across[i][1], across[i + 1][1], q - i)],
         thin = Math.min(1, Math.min(u, 1 - u) * 6),
-        // Gathered up under it, to one side, or whoever comes along the comb has it behind their own back all the way.
-        nest = 0.22 * smooth(1, 0.42, Math.hypot(x - BIGHT[0], (z - BIGHT[1]) * 0.9)),
         ragged = i === 0 || i === across.length - 2 ? (0.5 + 0.5 * Math.sin(u * 31)) * 0.9 * Math.abs(q - (across.length - 1) / 2) ** 2 * 0.05 : 0;
-      return [spine + x, 13.2 + (y < 0 ? y : y * thin + nest) + 0.012 + Math.sin(u * 44) * 0.02 * thin - ragged, z];
+      return [spine + x, 13.2 + (y < 0 ? y : y * thin) + 0.012 + Math.sin(u * 44) * 0.02 * thin - ragged, z];
     };
     // Its top carries, a hand's breadth over the horn: what stood on the horn stood in it, and the small one was gone but for its knot.
     for (const top of [true, false])
@@ -501,7 +498,11 @@ export function combed(m: Mason, r: ShapeKit) {
     c.tube(m, [[x, 13.27, 4.74], [x + 0.05, 13.25, 4.46], [x - 0.02, 13.21, z]], (t) => 0.1 - 0.085 * t,
       wool(i % 3 ? 0xdbab8a : 0xbc866d, { solid: false, glow: 0.28, cell: 99 }), { n: 4, caps: false });
   }
-  m.lamp(11.18, 14.7, 7.05, 0xffdfac, 3.8, 1.85);
+  // The end of the peg is over the walk. The small one hangs clear of both the fleece and the hero's head in the approach view.
+  const peg: Coat = { tex: 'plank', tint: 0x72402d, solid: 'wood', cell: 2 };
+  m.box(12.72, 15.96, 7.1, 2.54, 0.16, 0.18, peg);
+  for (const x of [11.52, 11.86, 11.95, 13.15]) m.box(x, 15.93, 7.1, 0.07, 0.22, 0.24, { ...peg, tint: 0xc28b48, solid: false });
+  m.lamp(11.18, 14.7, 7.05, 0xffdfac, 3.8, 1.15);
   // Locks that hang free: from the parting, and drawn through the teeth.
   for (const [x, y, z, long, R, tint, lx, lz] of [
     [-9.6, 22.4, -9, 11, 0.8, 0xfff0dc, -1, -0.6], [-5.2, 23, -14, 9, 0.75, 0xf6dcc0, 0.4, 0], [8.2, 22.6, -13.6, 8.2, 0.8, 0xf2d2cc, 1, 0],
@@ -610,7 +611,7 @@ export function combed(m: Mason, r: ShapeKit) {
   for (const [x, z] of [[-24, 30], [-22, 33]]) m.lamp(x, 74, z, 0xffcf8c, 170, 6.5);
 
   r.mark('lint', -1.6, 11.2, 9.4);
-  r.mark('tangle', spine + 0.36, 13.6, 7.4);
+  r.mark('tangle', spine - 0.2, 13.6, 7.1);
   for (const p of [[-12.6, 0, 5], [-9.2, 0, 1], [-10.6, 0, -2.6], [-12.4, 1.1, -5], [-5.2, 4.9, -5], [0.4, 4.9, -2.8], [5.5, 6.35, -3.4], [9.2, 7.6, -0.9], [10.3, 12.6, -1.3], [10.75, 11.85, 0.6], [spine, 13.2, 4], [spine, 13.2, 14.4], [9.3, 12, 18.6]] as P[]) r.mark('farthing', ...p);
   for (const [x, y, z] of [[-9, 0, 1], [-3, 0, 8], [1, 4.9, -1], [9, 7.6, -7]]) r.mark('nib', x, y, z);
 }

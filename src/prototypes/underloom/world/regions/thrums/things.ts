@@ -199,20 +199,18 @@ export function hank(r: Room, at: P3, by: Entity | null) {
   const { game } = r,
     { flags } = game.save,
     UP = 5.4,
-    WOOL = 0xffe2b4,
-    wool = loose({ tex: 'roving', tint: WOOL, cell: 99, glow: 0.3 }),
+    WOOL = 0xf1ffff,
+    wool = loose({ tex: 'roving', tint: WOOL, cell: 99, glow: 1 }),
     cord = loose({ tex: 'twist', tint: 0xb0503c, cell: 99, glow: 0.3 }),
     part = r.m.part(() => {
       const strand = new T.Color(),
-        deep = new T.Color(0x95543c),
+        deep = new T.Color(0xa0b6cc),
         n = 32;
-      loft(r.m, [[-1.15, 2.1, 0.5], [-0.7, 2.75, 0.82], [0, 2.9, 0.95], [1.1, 2.45, 0.9], [2.2, 1.65, 0.8], [3, 0.95, 0.66], [3.5, 0.62, 0.55], [4, 0.9, 0.66], [5.2, 0.8, 0.62], [11.5, 0.5, 0.45]], wool, {
+      loft(r.m, [[-1.15, 2.1, 0.5], [-0.7, 2.75, 0.82], [0, 2.9, 0.95], [1.1, 2.7, 0.9], [2.2, 2.45, 0.8], [3, 1.35, 0.66], [3.5, 0.62, 0.55], [4, 0.9, 0.66], [5.2, 0.8, 0.62], [11.5, 0.5, 0.45]], wool, {
         p: 2.4, n, soft: true, cap: false, along: true, wob: 0.03,
         look: (t, i) => strand.set(WOOL).lerp(deep, Math.max(0, Math.sin((i / n) * Math.PI * 14 + t * 9)) * Math.min(0.94, t * 2.2)).getHex(),
       });
       for (const y of [3.4, 3.62]) c.tube(r.m, Array.from({ length: 13 }, (_, i): P3 => [Math.sin((i * Math.PI) / 6) * 0.36, y + Math.sin(i) * 0.03, Math.cos((i * Math.PI) / 6) * 0.33]), 0.06, cord, { n: 5 });
-      // The turns by which it is made fast to the comb.
-      for (const z of [-0.5, -0.32]) c.tube(r.m, [[0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.31, 0.5, z + 0.22], [0.84, 1.48, z], [0.3, 1.73, z - 0.04], [-0.75, 1.24, z], [-1.31, 0.5, z + 0.22], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z]], 0.07, cord, { n: 5 });
       r.m.clip(0, 0, 0, 2.6, 4.6, 0.7, 'cloth');
     }, true),
     foot = r.p(...at);
