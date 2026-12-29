@@ -274,10 +274,21 @@ export function kitOf(game: Game): Kit {
 /** How many notions can be worn at once. The Sampler doesn't count. */
 export const room = (game: Game) => (game.player.lent ? 99 : START.room + kitOf(game).pockets);
 
-/** The stitch it still wants before it does anything, by name, or null: "Requires Lampwick". `half` asks after the part of it that waits. */
+const uses: Record<string, string> = {
+  running: 'dashing',
+  tacking: 'throwing pins',
+  bell: 'gliding',
+  toll: 'ringing your bell',
+  wick: 'a flame on the Crook',
+  bias: 'turning in mid-air',
+};
+
+/** Name and use of the missing stitch, or null. `half` asks after just the part that waits. */
 export function lacks(game: Game, id: string, half = false): string | null {
   const want = half ? notions[id]?.half?.needs : notions[id]?.needs;
-  return want && !game.player.lent && !game.player.stitches.has(want) ? (stitches[want]?.name ?? want) : null;
+  if (!want || game.player.lent || game.player.stitches.has(want)) return null;
+  const name = (stitches[want]?.name ?? want).replace(/^The /, 'the ');
+  return uses[want] ? `${name} (${uses[want]})` : name;
 }
 
 /** Bring the hero into line with the save: what is worn, and how much health, thread and how many pins that makes. Safe at any time. */
