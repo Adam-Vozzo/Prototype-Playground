@@ -69,9 +69,9 @@ export function basket(game: Game): [string, Node[], PageKeys] {
   const watch = new ResizeObserver(fit);
 
   function draw() {
-    const g = growth(game);
+    const g = growth(game), pins = game.save.kit!.pins;
     drawSmock(
-      { patches: g.patches, spools: g.spools, temper: g.temper, pockets: g.pockets, pins: g.pinsMax, worn: g.worn.map((id) => notions[id]?.tint ?? 0xb3a686), room: g.room, head: g.crook },
+      { patches: g.patches, spools: g.spools, temper: g.temper, pockets: g.pockets, pins: Math.max(g.pinsMax, pins), worn: g.worn.map((id) => notions[id]?.tint ?? 0xb3a686), room: g.room, head: g.crook },
       canvas,
     );
     const row = (name: string, n: number, of: number, what: string) => h('div', {}, h('dt', {}, name), h('dd', {}, h('b', {}, String(n)), ' of ' + of), h('dd', { class: 'ul-tally-what' }, what));
@@ -80,7 +80,7 @@ export function basket(game: Game): [string, Node[], PageKeys] {
       row('Spools', g.spools, totals.spools, `You hold ${game.player.threadMax} thread`),
       row('Tempers', g.temper, totals.tempers, 'Each one hits harder'),
       row('Pockets', g.pockets, totals.pockets, `Room for ${words[g.room] ?? g.room} notions`),
-      row('Pins', g.pinsMax, totals.pins, g.stitches.includes('tacking') ? 'Long ones, for throwing' : 'Nowhere to carry them yet'),
+      row('Pins', pins, totals.pins, g.stitches.includes('tacking') ? `${upper(words[g.pinsMax] ?? String(g.pinsMax))} to throw` : 'You have yet to learn to throw them'),
     );
   }
 

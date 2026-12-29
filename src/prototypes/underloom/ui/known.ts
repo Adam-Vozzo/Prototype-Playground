@@ -8,6 +8,8 @@ import { focusOf } from '../game/registry';
 import { web } from '../fauna/web';
 import { Atlas } from '../world/atlas';
 import { regions } from '../world/plan';
+import { readNeed } from '../world/need';
+import { stitches } from '../world/plan/stitches';
 import type { DoorPlan, P3, RoomPlan } from '../world/types';
 
 export type PinShape = 'ball' | 'square' | 'bow' | 'cross';
@@ -81,6 +83,22 @@ export function changed(game: Game, change: Change) {
   map.rooms[change.room] ??= 1;
 }
 export const been = (m: MapSave, room: string) => m.rooms[room] === 2;
+
+/** Only describe a way the hero can actually take. A flag alone is not a new skill. */
+export function leftBehind(game: Game, room: string) {
+  const m = knownOf(game);
+  if (!been(m, room)) return [];
+  const found = [];
+  for (const item of atlasOf(game).rooms.get(room)?.plan.items ?? []) {
+    const at = m.items[item.id];
+    if (!at || game.save.taken?.[item.id]) continue;
+    const road = readNeed(item.needs).find((all) =>
+      all.some((id) => stitches[id]) && all.every((id) => stitches[id] ? game.player.stitches.has(id) : game.player.has(id)));
+    const withWhat = road?.filter((id) => stitches[id]).map((id) => stitches[id].name.replace(/^The /, 'the ')).join(' and ');
+    found.push({ at, kind: item.kind, withWhat });
+  }
+  return found;
+}
 
 /** How a door stands, or null if it hasn't been noticed. */
 export function stand(m: MapSave, d: DoorPlan): DoorStand | null {

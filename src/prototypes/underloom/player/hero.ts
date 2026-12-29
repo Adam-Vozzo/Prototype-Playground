@@ -11,6 +11,7 @@ import { fuse } from './hero/fuse';
 import { Gait } from './hero/gait';
 import { body, source } from './hero/model';
 import { Worn } from './hero/notions';
+import { upgrades } from './hero/upgrades';
 import { Lead } from './hero/lead';
 import { CrookHead, unhook } from './hero/crook';
 import { Feather } from './hero/feather';
@@ -51,14 +52,15 @@ export async function makeHero(): Promise<Hero> {
 
   /* one mesh, with the cloth bending between its own joints */
   skin.dress(root);
-  const material = (root.getObjectByName('hat_m') as T.Mesh).material as T.Material;
+  const material = (root.getObjectByName('hat_m') as T.Mesh).material as T.ShaderMaterial;
   const skirt = new Skirt(j.hips);
   const tails = [
     new Ribbon(root, j.tailA.position.clone(), 0.84, 9, 1),
     new Ribbon(root, j.tailB.position.clone(), 0.64, 8, 1.17),
   ];
   const hook = unhook(j);
-  const meshes = fuse(root, { skirt_m: skirt.share, tailA_m: tails[0].share, tailB_m: tails[1].share });
+  const kit = upgrades(j, material);
+  const meshes = fuse(root, { ...kit.shares, skirt_m: skirt.share, tailA_m: tails[0].share, tailB_m: tails[1].share });
   node.add(...meshes);
   for (const t of tails) t.loosen();
   const figure = new Body(node, root, j),
@@ -279,6 +281,7 @@ export async function makeHero(): Promise<Hero> {
     figure.apply(pose, now !== was, seam(now, was), dt);
     was = now;
     worn.update(p.notions);
+    kit.update(g.save?.kit, Math.max(p.pinsMax ?? 0, g.save?.kit?.pins ?? 0));
     lead.update(dt, !!p.deep);
     head.update(p.crook);
     plume.update(dt, !!p.lent || p.stitches.has('bias'), s);
@@ -364,6 +367,7 @@ export async function makeHero(): Promise<Hero> {
       for (const stop of stops) stop();
       shadow?.dispose();
       worn.clear();
+      kit.dispose();
       lead.dispose();
       head.dispose();
       plume.dispose();
