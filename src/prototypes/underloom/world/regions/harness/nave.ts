@@ -22,7 +22,7 @@ const blue = 0x325aca;
 function tuningPins(m: Mason, r: Kit) {
   for (const yaw of [Math.PI, -Math.PI / 2, Math.PI / 2]) {
     m.at(-2, 0, -22, yaw, () => {
-      for (const y of [0.42, 1.34, 34.8, 35.25]) m.box(0, y, 6.13, 11.97, 0.24, 0.27, gilt, 'n');
+      for (const y of [0.42, 1.34, 34.8, 35.25]) m.box(0, y, 6.04, 11.78, 0.24, 0.1, gilt, 'n');
       for (let i = -7; i <= 7; i++) {
         const x = i * 0.78, y = 2.4 + 7 * ((i + 7) / 14) ** 2;
         m.bar([x, y, 5.91], [x, y, 6.54], 0.16, gilt, 5);
@@ -30,6 +30,13 @@ function tuningPins(m: Mason, r: Kit) {
         m.bar([x, y + 0.47, 6.37], [x, y + 0.89, 6.37], 0.081, gilt, 3);
       }
     });
+  }
+  // The paired brass rails finish in the corner stiles. Keep their
+  // bright cut ends out of the aisle. Keep the corner trim flush
+  // with the line of the rails. The great Post takes the collision.
+  for (const x of [-7.97, 3.97]) for (const z of [-27.97, -16.03]) {
+    m.box(x, 0, z, 0.29, 35.8, 0.29, deco({ ...walnut, tint: 0x553139, cell: 4 }), 'b');
+    for (const y of [0, 1.66, 34.55, 35.6]) m.box(x, y, z, 0.32, 0.13, 0.32, deco({ tex: 'bellmetal', tint: 0xc98641, glow: 0.25 }), 'b');
   }
   for (const [x, z] of [[-9.7, -22], [5.7, -22], [-2, -29.7]]) lampHung(m, r, x, 47.4, z, 39.8, { reach: 18, power: 2.8, size: 3.4 });
 }
@@ -254,14 +261,18 @@ const shapes: Shapes = {
     m.clip(-17.2, 0.27, 34, 5.2, h - 0.25, 0.5, 'metal');
     m.clip(-14.6, 0.27, 40.7, 0.5, h - 0.25, 13.4, 'metal');
     const wire = deco({ ...brass, tint: 0x84617e, glow: 0.25 });
-    function screen(x: number, z: number, ferrule: boolean) {
-      m.box(x, 0.21, z, 0.038, h - 0.15, 0.038, wire, 'tb');
-      if (ferrule) m.box(x, 0.26, z, 0.09, 0.38, 0.09, deco(brass), 'b');
+    // The strings are combed aside at eye level for the keeper.
+    // The sill and the continuous climbing face are the same as before.
+    function screen(x: number, z: number, alongZ: boolean, i: number) {
+      const distance = alongZ ? z - 35.68 : x + 17.29;
+      const spread = Math.sign(distance) * 0.67 * Math.max(0, 1 - Math.abs(distance) / 1.69);
+      const at = (height: number, k: number): P => [x + (alongZ ? 0 : spread * k), height, z + (alongZ ? spread * k : 0)];
+      if (!spread) m.box(x, 0.21, z, 0.038, h - 0.15, 0.038, wire, 'tb');
+      else tube(m, [at(0.25, 0), at(1.18, 1), at(2.65, 1), at(5.18, 0.23), at(h + 0.06, 0)], 0.022, wire, { n: 4, caps: false });
+      if (i % 2 === 0) m.bar(at(0.26, 0), at(0.64, 0.42), 0.049, deco(brass), 5);
     }
-    for (let i = 0; i <= 27; i++) {
-      if (i !== 21 && i !== 22) screen(-14.6, 34 + i * 0.48, i % 2 === 0);
-    }
-    for (let i = 1; i <= 10; i++) screen(-14.6 - i * 0.49, 34, i % 2 === 0);
+    for (let i = 0; i <= 27; i++) if (i !== 21 && i !== 22) screen(-14.6, 34 + i * 0.48, true, i);
+    for (let i = 1; i <= 10; i++) screen(-14.6 - i * 0.49, 34, false, i);
     m.lamp(-18, 5, 41, k.hue.lamp, 13, 1.2);
     laced(m, -20.9, 0.4, 33.72, h - 0.6, { yaw: Math.PI });
     laced(m, -21.36, 0.4, 32.8, h - 0.6, { yaw: Math.PI / 2 });

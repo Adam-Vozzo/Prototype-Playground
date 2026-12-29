@@ -2,6 +2,7 @@
 import type { Shapes } from '../../types';
 import { bellAt, greatOrgan } from './organ';
 import { lectern, footwell } from './officeFloor';
+import { soundboards, choirShadow, tribune } from './soundboards';
 import { guides } from './grille';
 import { TUNE } from './tune';
 import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, marble, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, tube, turned, type P } from './office';
@@ -226,8 +227,8 @@ const shapes: Shapes = {
   },
 
   court(m, r) {
-    base(m, r, { ...marble, tint: 0x716b76, glow: 0.055 }, 1.6);
-    r.mist(0, 0, 0, 49, 33, 49, 0x675469, 0.0041);
+    base(m, r, { ...marble, tint: 0x39435c, glow: 0.09 }, 1.6);
+    r.mist(0, 0, 0, 49, 33, 49, 0x26283e, 0.0036);
     shell(
       m,
       r,
@@ -235,7 +236,7 @@ const shapes: Shapes = {
         w: row(r, 'w', { y: 9, w: 2.32, h: 16, power: 0.42 }, { from: -15 }),
         s: [{ at: -16, y: 8.6, w: 2.74, h: 16, power: 0.56 }, ...[-4, 4, 12, 20].map((at) => ({ at, y: 16, w: 3.6, h: 12, power: 0.6 }))],
       },
-      { rails: [1.15, 28], coat: { ...plaster, tint: 0x2e2940, glow: 0.085 } },
+      { rails: [1.15, 28], coat: { ...plaster, tint: 0x151632, glow: 0.12 } },
     );
     lid(m, r, { way: 'x' });
     porches(m, r);
@@ -245,11 +246,12 @@ const shapes: Shapes = {
       for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
         const a = j / 3 - 0.5, b = a + 1 / 3, hi = Math.min(h - 0.94, (i + 1) * 3);
         m.quad(pane(a, i * 3), pane(a, hi), pane(b, hi), pane(b, i * 3),
-          deco({ tint: j === 1 ? 0xc58250 : 0x7b5160, glow: 0.47 + i * 0.09, double: true }));
+          deco({ tint: j === 1 ? 0x6384a9 : 0x374572, glow: 0.38 + i * 0.06, double: true }));
       }
     }
     m.quad([-17.37, 8.6, 23.91], [-14.63, 8.6, 23.91], [-14.63, 23.44, 23.91], [-17.37, 23.44, 23.91],
-      deco({ tint: 0x996445, glow: 0.63, double: true }));
+      deco({ tint: 0x2e4569, glow: 0.38, double: true }));
+    soundboards(m);
     // All the other storeys hang from this one, and this one hangs from the roof, by these.
     // Carry the load out to the wall above eye level. The listener
     // must be visible before the first step through the east door.
@@ -278,7 +280,8 @@ const shapes: Shapes = {
     k.sally(m, 3.4, 31, 21.4, 30);
     r.mark('sally', 3.4, 3, 21.4);
     // Up along the north wall to the door that nobody has gone out by since.
-    flight(m, 5.6, 0, -21.6, 3.4, 18, Math.PI / 2, { pitch: 0.44, foot: 0 });
+    flight(m, 5.6, 0, -21.6, 3.4, 18, Math.PI / 2, { pitch: 0.44 });
+    tribune(m);
     deck(m, -23.4, -23.4, -16.4, -17.6, 18, { open: 'nw', hung: 'es', to: 31 });
     // The copper speaking tube runs down the inside of the west jamb.
     // The little cup at its end is the same shape as the ear through the door.
@@ -333,9 +336,9 @@ const shapes: Shapes = {
         m.bar([0, 0, 0], [0, 2.22, -1.7], 0.09, rim, 6);
       });
     }
-    m.lamp(0, 14.6, 1, 0xffbd66, 18, 4.3);
-    m.lamp(2.17, 4.65, -0.96, 0xffcc80, 8.6, 8.7);
-    m.lamp(-1.48, 3.58, 3.15, 0xffaf54, 7.2, 5.32);
+    m.lamp(0, 14.6, 1, 0xffbd66, 20, 3.35);
+    m.lamp(2.17, 4.65, -0.96, 0xffcc80, 9.6, 5.4);
+    m.lamp(-1.48, 3.58, 3.15, 0xffc884, 8.6, 3.48);
     r.halo(0, 3.64, 1, 0xffcb73, 5.8, 0.22, 0);
     for (const [x, z] of [[-9, -14], [9, -14], [9, 12], [-9, 12]]) r.mark('beadle', x, 0, z);
     // Years of circling the clapper have worn the stone darkest
@@ -349,15 +352,15 @@ const shapes: Shapes = {
         return [Math.sin(a) * d, 0.01, 1 + Math.cos(a) * d];
       };
       const stone = deco({ ...marble, cell: 2.4, glow: 0.12 });
-      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0xe1ad60, glow: 0.31 });
+      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0xb08a63, glow: 0.25 });
       for (let b = 1; b < wear.length - 1; b++) {
-        const worn = [0, 0x987566, 0x593e4e, 0x624351, 0x7f6866][b];
+        const worn = [0, 0x91705d, 0x674e51, 0x544252, 0x3d3a51][b];
         m.quad(at(i, b), at(i, b + 1), at(i + 1, b + 1), at(i + 1, b),
           { ...stone, tint: shade(worn, 1 + 0.035 * Math.sin(i * 1.7 + b)) });
       }
     }
     // The floor is a bell seen from above, let into the stone.
-    const bronze = deco({ tex: 'bellmetal', tint: 0x916e55, cell: 99 }),
+    const bronze = deco({ tex: 'bellmetal', tint: 0xbb8243, glow: 0.32, cell: 99 }),
       flat = (R: number, w: number, n: number) => {
         for (let i = 0; i < n; i++) {
           const at = (j: number, q: number): P => [Math.sin((j / n) * 6.2832) * q, 0.02, 1 + Math.cos((j / n) * 6.2832) * q];
@@ -382,12 +385,14 @@ const shapes: Shapes = {
     for (let i = 0; i < 8; i++) for (const s of [-1, 1])
       turned(m, 20.4 - i * 1.03 + s * 0.95, 0, -17.84 + i * 0.95 + s * 1.03, [[0, 0.15], [0.04, 0.135]], 10, copper, { caps: 'top' });
     // The chapter's seats, along two walls. The chapter was told to go home on the first day, quietly.
-    for (let i = 0; i < 11; i++) k.stall(m, 22.32, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
-    for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 22.32, { yaw: Math.PI, w: 1.9, h: 4.4 });
+    choirShadow(m, () => {
+      for (let i = 0; i < 11; i++) k.stall(m, 22.32, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
+      for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 22.32, { yaw: Math.PI, w: 1.9, h: 4.4 });
+    });
     m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
     for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, cheer(r, Math.round(z + 9), z === 0.5 ? k.hue.plum : 0xb09a78));
     for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, cheer(r, x + 2, k.hue.plum));
-    corona(m, r, 0, 15.48, 1, 8.3, 15.92, { n: 16, reach: 22, power: 0.86 });
+    corona(m, r, 0, 15.48, 1, 8.3, 15.92, { n: 16, reach: 18.5, power: 0.4 });
     // Where the minute is read out, and hasn't been.
     m.box(-19.6, 0, 2, 3, 0.9, 5, { ...timber, cell: 3 }, 'b', { ...k.felt, tint: k.hue.plum });
     m.box(-18.4, 0.9, 2, 0.5, 1.5, 2.6, { ...timber, cell: 3 }, 'b');

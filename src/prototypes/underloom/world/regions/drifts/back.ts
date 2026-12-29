@@ -1,4 +1,5 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
+import { draught } from './draught';
 import type { Shape } from '../../types';
 import {
   after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, flange, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rail, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
@@ -46,7 +47,7 @@ const blowroom: Shape = (m, r) => {
       const q = Math.hypot(x, z);
       return Math.min(Math.max(0.05, ground(x, z)), (q - rim) * 0.16);
     };
-  r.floor({ ...boards, tint: 0x8a7d78 });
+  r.floor({ ...boards, tint: 0x879fbb });
   skirt(m, r);
   land(m, r, (x, z) => lies(x, z) - 0.6 * (1 - smooth(14.8, 15.8, Math.hypot(x, z))), { step: 2.1, hill: lies });
   // The edge of that, round as a plate.
@@ -77,8 +78,8 @@ const blowroom: Shape = (m, r) => {
         m.quad(p(i, q), p(i, q + w), p(i + 1, q + w), p(i + 1, q), { ...boards, tint, solid: false, cell: 99 }, [[0, 0], [0, w / 3], [0.3, w / 3], [0.3, 0]]);
       }
     };
-    worn(5.9, 1.5, 0xc4b4a4, 0.02);
-    for (const q of [6.1, 6.6, 7.1]) worn(q, 0.12, 0x54484c, 0.03);
+    worn(5.9, 1.5, 0x95b3d5, 0.02);
+    for (const q of [6.1, 6.6, 7.1]) worn(q, 0.12, 0x314562, 0.03);
   }
   if (low) {
     // Now that it stands still, the great fan lies on the floor as well, as long as an evening, and the Carder across it.
@@ -97,10 +98,12 @@ const blowroom: Shape = (m, r) => {
       for (let z = -rim; z < rim; z += by) {
         const at: [number, number][] = [[x, z + by], [x + by, z + by], [x + by, z], [x, z]],
           g = at.map(([a, b]) => 1.15 * lit(a, b));
-        if (Math.max(...g) > 0.02) m.quad([at[0][0], 0.045, at[0][1]], [at[1][0], 0.045, at[1][1]], [at[2][0], 0.045, at[2][1]], [at[3][0], 0.045, at[3][1]], { ...boards, tint: 0xffbc74, solid: false, cell: 99 }, at.map(([a, b]) => [a / 3, b / 3]), { glow: g });
+        if (Math.max(...g) > 0.02) m.quad([at[0][0], 0.045, at[0][1]], [at[1][0], 0.045, at[1][1]], [at[2][0], 0.045, at[2][1]], [at[3][0], 0.045, at[3][1]], { ...boards, tint: 0xa4dcf5, solid: false, cell: 99 }, at.map(([a, b]) => [a / 3, b / 3]), { glow: g });
       }
   }
-  r.walls(thick, { reveal: old });
+  draught(m, low);
+  r.mist(0, 0, 0, 48, 32, 48, 0x28528a, 0.004);
+  r.walls({ ...thick, tint: 0x486086 }, { reveal: old });
   r.ceiling(soot, { y: 31 });
   for (const z of [-16, 0, 16]) girder(m, [-23, 30.6, z], [23, 30.6, z], 2, { every: 3.4 });
   columns(m, r, 0, 28.8, { every: 2, r: 0.5, skip: (x, z) => z === 0 || (x === -6 && z > 0) });
@@ -108,7 +111,7 @@ const blowroom: Shape = (m, r) => {
   along(m, r, 'n', () => {
     const [x, y, R] = [FAN.at[0], FAN.at[1], FAN.R],
       disc = (q: number, z: number, coat: Coat) => m.poly(Array.from({ length: 28 }, (_, i): P => [x + Math.sin((-i / 28) * tau) * q, y + Math.cos((-i / 28) * tau) * q, z]), coat);
-    disc(R + 0.1, 0.03, { tint: low ? 0xfff0da : 0xdde6ff, glow: 1, solid: false, cell: 99 });
+    disc(R + 0.1, 0.03, { tint: low ? 0xd7f3ff : 0x95ddff, glow: 1, solid: false, cell: 99 });
     tube(m, c.ring(x, y, 0.3, R + 0.35, { up: true, n: 28 }), 0.62, { ...iron, tint: 0x6a6674 }, { n: 7, caps: false });
     // A deep inlet with the stays fixed to the roof, seen on either side of
     // the Carder's pipe. None of the housing projects into the fight.
@@ -154,32 +157,32 @@ const blowroom: Shape = (m, r) => {
     if (!low) k.cornice(m, [x - 5, y - R + 1.5, 1.8], [x + 5, y - R + 1.5, 1.8], { h: 1.6 });
   });
   // And one to breathe in by, over the way in, with the evening in it.
-  along(m, r, 's', () => fan(m, 0, 19, 4.4, low ? 0xfff0da : 0xffcf94));
+  along(m, r, 's', () => fan(m, 0, 19, 4.4, low ? 0xd3f6ff : 0x7ed2ff));
   for (const [x, z] of [[-22, -8], [22, -8], [22, 10]] as const) tube(m, [[x, 0, z], [x, 22, z], [x * 0.7, 27, z], [x * 0.4, 27, z]], 1.1, { ...iron, tint: 0x8d8996, cell: 3 }, { n: 8 });
-  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: low ? 0.05 : 0.35, lit: 0.9, tint: side === 's' ? 0xffd9a4 : 0xc6d2fa, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(u) < 12) });
+  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: low ? 0.05 : 0.35, lit: 0.9, tint: 0x9ddaef, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(u) < 12) });
   // It has never been told to stop, so it hasn't. Nobody took the rolls away, so it stacked them.
   for (const [x, z, h, yaw] of [[21.6, -9.4, 2.1, 1.57], [21.8, -4.6, 2.2, 1.6], [21.6, 0.4, 2, 1.55], [21.7, -7, 2.1, 1.59], [21.6, -2.2, 2, 1.56], [-7.2, -21.6, 2.1, 0.02], [-2.4, -21.8, 2.2, -0.03], [2.4, -21.6, 2, 0.02], [-4.8, -21.7, 2, 0], [0, -21.7, 2.1, 0.02], [-1.6, -18.9, 1.9, 0.12]] as const) {
     const up = [-7, -2.2].includes(z) || [-4.8, 0].includes(x);
-    k.lapRoll(m, x, (z === -18.9 ? lies(x, z + 1) + 0.03 : lies(x, z) - 0.3) + (up ? 1.9 : 0), z, h, 4.4, { yaw, tint: up ? 0xe6d8c4 : 0xd0c0aa });
+    k.lapRoll(m, x, (z === -18.9 ? lies(x, z + 1) + 0.03 : lies(x, z) - 0.3) + (up ? 1.9 : 0), z, h, 4.4, { yaw, tint: up ? 0xddeeff : 0xb3c6e3 });
   }
   // The latest, right across the way in: two high and two deep, and one goes along behind them as behind a wall.
   for (const [x, y, z, h, yaw] of [[-19.1, 0, 15.5, 2.2, 0.02], [-19, 0, 17.7, 2.2, -0.02], [-19.2, 1.92, 16.6, 2.2, 0.01], [-14.5, 0, 15.6, 2.3, -0.01], [-14.4, 0, 17.8, 2.2, 0.03], [-14.6, 2, 16.7, 2.2, -0.03], [-9.9, 0, 15.8, 2.2, 0.03], [-9.8, 0, 17.9, 2.2, -0.04]] as const)
     m.at(x, (low ? 0.02 : 0.1) + y, z, yaw, () => {
       const ticket = (x < -16) !== !!y;
-      k.lapRoll(m, 0, 0, 0, h, 4.4, { tint: y ? 0xfaf2ea : 0xe4dad0, loose: false, tied: ticket });
+      k.lapRoll(m, 0, 0, 0, h, 4.4, { tint: y ? 0xeef6ff : 0xc4dcef, loose: false, tied: ticket });
       if (ticket) return;
       const q = h / 2;
       for (const u of [-1.75, -1.47, 1.08]) {
         tube(m, Array.from({ length: 17 }, (_, j): P => [u + 0.16 * Math.cos(j * tau / 16), q + (q + 0.04) * Math.cos(j * tau / 16), (q + 0.04) * Math.sin(j * tau / 16)]),
-          0.067, { tex: 'twist', tint: y ? 0xa84d34 : 0x885f46, solid: false }, { n: 5, caps: false });
+          0.067, { tex: 'twist', tint: y ? 0x405479 : 0x323146, solid: false }, { n: 5, caps: false });
       }
     });
   // A single caged loading lamp in the lane behind the rolls.
   m.bar([-14.8, 3.74, 23.36], [-14.8, 3.74, 21.84], 0.08, black, 6);
-  turned(m, -14.8, 2.88, 21.84, [[0, 0.21], [0.72, 0.21]], 10, { tint: 0xffd383, glow: 1, solid: false });
+  turned(m, -14.8, 2.88, 21.84, [[0, 0.21], [0.72, 0.21]], 10, { tint: 0x9fdfff, glow: 1, solid: false });
   turned(m, -14.8, 3.57, 21.84, [[0, 0.48], [0.22, 0.099]], 10, black);
   for (let j = 0; j < 6; j++) m.at(-14.8, 2.83, 21.84, j * tau / 6, () => m.box(0, 0, 0.22, 0.044, 0.8, 0.042, black));
-  m.lamp(-14.8, 3.16, 21.56, 0xffb55d, 13, 4.8);
+  m.lamp(-14.8, 3.16, 21.56, 0x78d7ff, 11, 3.42);
   // Everything red ends here: in under the rollers.
   if (!low) thread(m, [[-23.4, 0.2, 21.2], [-19, 0.24, 20.4], [-14, 0.24, 21.3], [-9, 0.24, 20.4], [-4, 0.22, 20], [-1.6, 0.16, 16.6], [-0.4, 0.08, 12.6], [0.7, 0.08, 9.4], [-0.2, 0.09, 6.2], [0.1, 0.1, 3.4], [0, 0.3, 2.5]], 0.07, 72);
   // It began with the wool. Then it had the plaster, as high as it could reach, and it has started on the brick.
@@ -191,7 +194,7 @@ const blowroom: Shape = (m, r) => {
           e = 0.72 + q() * 0.4;
         return [u + (Math.sin(a) * w * e) / 2, y + h / 2 + (Math.cos(a) * h * e) / 2, 0.04];
       });
-      for (let i = 0; i < flake.length; i++) m.tri([u, y + h / 2, 0.04], flake[(i + 1) % flake.length], flake[i], { tex: 'brick', tint: 0x7e5d58, solid: false, cell: 3 });
+      for (let i = 0; i < flake.length; i++) m.tri([u, y + h / 2, 0.04], flake[(i + 1) % flake.length], flake[i], { tex: 'brick', tint: 0x4d617a, solid: false, cell: 3 });
       // Five teeth to a comb.
       for (let i = 0; i < 4; i++) {
         const [x, v, l, a] = [u + (q() - 0.5) * w * 0.8, y + h * (0.2 + q() * 0.5), 1.6 + q() * 1.4, 0.4 + q() * 0.5];
@@ -200,13 +203,13 @@ const blowroom: Shape = (m, r) => {
     });
   // The wind main starts here, and goes west.
   duct(m, [[-22.9, 24, 21], [-15, 24, 20], [-6, 25.5, 14], [-2, 26, 6]], 1.3);
-  m.lamp(0, 14, -17, low ? 0xffecd0 : 0xccd8ff, 34, 2.6);
-  m.lamp(0, 9, -9, low ? 0xffecd0 : 0xc2d0ff, 18, 1.6);
-  m.lamp(0, 22, 14, 0xffcf98, 22, 1.4);
-  k.light(m, r, -23, 5.6, 18.4, { kind: 'wall', yaw: Math.PI / 2, reach: 11, power: 1.9 });
+  m.lamp(0, 14, -17, low ? 0xc7ebfa : 0x81bdff, 34, 2.6);
+  m.lamp(0, 9, -9, low ? 0xdae9ff : 0x75bcff, 18, 1.6);
+  m.lamp(0, 22, 14, 0xb7dfff, 22, 1.4);
+  k.light(m, r, -23, 5.6, 18.4, { kind: 'wall', color: 0x88ccff, yaw: Math.PI / 2, reach: 11, power: 1.9 });
   // Over the end of the rolls, where one comes round.
-  k.light(m, r, -6.9, 0.2, 15, { kind: 'post', h: 2.6, yaw: 0.6, reach: 12, power: 2.2 });
-  k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
+  k.light(m, r, -6.9, 0.2, 15, { kind: 'post', color: 0x88ccff, h: 2.6, yaw: 0.6, reach: 12, power: 2.2 });
+  k.light(m, r, 17, 5, -22.6, { kind: 'wall', color: 0x88ccff, yaw: 0, reach: 12, power: 1.6 });
   // Its back to the day, its face to whoever comes in.
   r.mark('carder', 0, 0.03, 0, 0);
   // In front of it, clear of its hands. The fight asks for the patch by its own name, and found only the middle of the machine.
