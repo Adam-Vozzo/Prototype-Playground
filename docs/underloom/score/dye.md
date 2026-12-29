@@ -2,7 +2,7 @@
 
 ## Outside eye · 29 December 2026
 
-The red hems above Murrey, the walk round the three colours and the book with a place waiting for white are the pictures I would keep. The works come apart at the waterline and at the backs of the stairs. I tried 41 entrances in fifteen rooms. The white spool stayed behind its wax, so I walked the pages separately. At Tidemark I also tried the high water from the sealed side. The walker asked for a step seven metres under the swimmer. That is an artificial start through a closed plug.
+The red hems above Murrey, the walk round the three colours and the book with a place waiting for white are the pictures I would keep. The works come apart at the waterline and at the backs of the stairs. I tried 41 entrances in fifteen rooms. I could not reach the white spool on the automatic walk. I walked the pages separately. At Tidemark I also tried the high water from the sealed side. The walker asked for a step seven metres under the swimmer. That is an artificial start through a closed plug. With Murrey gone and the plug open I walked through both ways.
 
 Across the two walks I lost the hero briefly under the Undercroft hull, among the Mooring staves and on the drop, behind the Loft sail, at the submerged Mixing plug, by the Woad pump, under the Lift pipe and below the Kermes step. I left those out of the ranking.
 
@@ -150,11 +150,11 @@ Let the red wash out towards the lock. Leave a little run of foam from the gate 
 
 **Outside eye · 29 December 2026 · Change**
 
-Above the water I could see the tops of the houses and wanted to know who lived at the lit door. From the lock I followed the gauge. Climbing beside it I saw straight through the left edge of the stair to two sheets of blue meeting on a diagonal. I only knew where the rail turned because of the black line across the sky.
+Above the water I could see the tops of the houses and wanted to know who lived at the lit door. From the lock I followed the gauge. Climbing beside it I saw straight through the left edge of the stair to two sheets of blue meeting on a diagonal. I only knew where the rail turned because of the black line across the sky. When the water went down the great figure on the blue house came into view and a square of light under the lock led me back to the wheel.
 
 Take the brickwork of the lock higher alongside the stair. Set a lamp in the reveal at the turn, just where the way back to the roofs comes in.
 
-*See dy-18 (12.1, 8.8, 21.3) · swimming (5.9, 9.4, 11.2) · dy-19 (5.3, 0, 34.1) · climbing (-7.1, 8.7, 32.5).*
+*See dy-18 (12.1, 8.8, 21.3) · swimming (5.9, 9.4, 11.2) · dy-19 (5.3, 0, 34.1) · climbing (-7.1, 8.7, 32.5) · drained (5.9, 3.7, 12.2), (5.2, 0, 30.9).*
 
 
 A works where colour was made for everybody else. It gave all of its own away. What is left is pewter stone, wet timber the colour of an old spoon, linen nobody got round to, and steam. In every room there is one thing that still has a colour, and that thing is the lamp.
