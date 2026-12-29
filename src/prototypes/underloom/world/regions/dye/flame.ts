@@ -3,9 +3,9 @@
  * Lift is the chimney over the same fire: white all the way up, and through the grate at its foot, a long way down, there is that flame again.
  */
 import type { Shape } from '../../types';
-import { beam, d, deco, eye, flight, mix, piers, portal, roof, shelf, steamMain, tap, tau, turned, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
+import { beam, d, deco, eye, flight, mix, piers, portal, roof, shelf, steamMain, tap, tau, tube, turned, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 import { blind, paving, pale } from './bones';
-import { chimney, haunch, landing } from './borne';
+import { chimney, haunch, landing, pressure } from './borne';
 import { limb, lumps, skin, smooth, type Dab } from './skin';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 import { boilerWork, liftWork } from './work';
@@ -23,7 +23,7 @@ const [X, Z] = [4, 8],
 /** Soot, and what one flame can do about it. */
 const soot: Tone = (x, y, z) => {
   const l = Math.hypot(x - FIRE[0], (y - FIRE[1]) * 1.15, z - FIRE[2]);
-  return l < 9 ? blend(0xe08a3c, 0x8a4420, smooth(1.5, 9, l)) : blend(0x8a4420, 0x1c1113, smooth(9, 29, l));
+  return l < 9 ? blend(0xffb551, 0xb35835, smooth(1.5, 9, l)) : blend(0xb35835, 0x352237, smooth(9, 30, l));
 };
 const POT: [number, number][] = [[4.7, 0.05], [4.86, 1.4], [5.5, 2.9], [6.8, 4.3], [8.6, 5.4], [10.8, 5.95], [13.4, 5.8], [16, 4.9], [18.2, 3.4], [19.6, 2], [21, 1.35], [24.6, 1.25]];
 
@@ -52,7 +52,7 @@ export const boiler: Shape = (m, r) => {
   r.floor({ ...dark, solid: 'stone' });
   for (const s of ['n', 's', 'e', 'w'] as const) {
     r.wall(s, dark);
-    steam(m, r, s, soot, { y0: 0.02, y1: 27.3, w: 4.4, h: 2.8, glow: 0.7 });
+    steam(m, r, s, soot, { y0: 0.02, y1: 27.3, w: 3, h: 2.6, glow: 0.82, on: { tex: 'leached', solid: false, cell: 99 } });
     // A chapel: long windows, and nobody has ever washed them.
     const far = shapes(m, r, s, 0.7);
     far.band(arcade([-17, -8.6, 0, 8.6, 17], 2, 0, 13.5, 27), (u, y) => {
@@ -61,7 +61,15 @@ export const boiler: Shape = (m, r) => {
     }, 5);
   }
   // Its light on the floor, and where that stops.
-  skin(m, Array.from({ length: 15 }, (_, j) => Array.from({ length: 15 }, (_, i): P => [-17.4 + (i * 34.8) / 14, 0.012, 17.4 - (j * 34.8) / 14])), { ...paving, tex: 'slab', solid: false }, (p) => [blend(soot(...p), 0xffc070, 0.35 * smooth(9, 2, Math.hypot(p[0] - X, p[2] - Z))), 0.55]);
+  // The stoker has pushed the barrow up this aisle every day. The slate
+  // between the two wheel tracks is where the flame is reflected.
+  skin(m, Array.from({ length: 44 }, (_, j) => Array.from({ length: 71 }, (_, i): P => [-17.4 + i * 34.8 / 70, 0.012, 17.4 - j * 34.8 / 43])), { ...paving, tex: 'slab', solid: false }, (p) => {
+    const [x, , z] = p, length = Math.hypot(x - X, z - Z),
+      way = Math.abs(x - 4.3 + 0.11 * z - 0.33 * Math.sin(z / 4)),
+      cart = smooth(0.52, 0, Math.abs(way - 1)) * smooth(4, 1, z),
+      fire = smooth(4.8, 0, way) * smooth(-18, 5, z) * smooth(8, 1, z);
+    return [blend(soot(...p), 0xffce7c, 0.56 * smooth(9, 2, length) + 0.21 * cart + 0.32 * fire), 0.57 + 0.34 * fire];
+  });
   roof(m, r, 20, { coat: { ...dark, solid: false }, paint: (x, y, z) => ({ tint: blend(soot(x, y - 4, z), 0x0c0708, 0.25), glow: 0.6 }) });
   piers(m, r, 20, () => 0, { coat: { ...paving, tex: 'slab', tint: 0x5c3a2c, glow: 0.1 } });
 
@@ -72,11 +80,32 @@ export const boiler: Shape = (m, r) => {
       face = Math.max(0, (n[0] * to[0] + n[1] * to[1] + n[2] * to[2]) / l);
     // From the gallery one is above its middle: what the flame throws against the west wall comes back on its shoulder, and stops where it turns away.
     const rim = Math.max(0, -0.94 * n[0] + 0.34 * n[2]) ** 1.3 * smooth(8.6, 12, p[1]) * smooth(20.6, 17.4, p[1]);
-    return [blend(blend(blend(0x120a0c, 0x40221a, smooth(-0.6, 0.5, -n[1])), 0xd4742e, Math.min(0.85, rim)), 0xffa04a, Math.min(1, face * 1.15 * smooth(13, 3, l))), 0.85];
+    const shine = 0.94 + 0.065 * Math.cos(12 * Math.atan2(p[0] - X, p[2] - Z)) + 0.08 * lumps(...p, 3);
+    return [blend(blend(blend(0x281622, 0x692b1e, smooth(-0.6, 0.5, -n[1])), 0xf78e35, Math.min(0.86, rim)), 0xffb54e, Math.min(1, face * 1.3 * smooth(13, 3, l))), shine];
   };
-  const n = 24,
+  const n = 48,
     ring = (y: number, R: number): P[] => Array.from({ length: n }, (_, i) => [X + Math.sin((i / n) * tau) * R, y, Z + Math.cos((i / n) * tau) * R]);
-  skin(m, POT.map(([y, R]) => ring(y, R)), { tex: 'plain', solid: 'metal', cell: 99 }, belly, { closed: true });
+  skin(m, POT.map(([y, R]) => ring(y, R)), { tex: 'stainedcopper', solid: 'metal', cell: 99 }, belly, { closed: true, uv: (i, j) => [i * 16 / n, POT[j][0] / 2] });
+  // Each gore of copper is turned over the next one, then riveted
+  // through the strap. From the high door one sees the steam dome.
+  const seam = deco({ tex: 'iron', tint: 0x984b25, glow: 0.57 }),
+    brass = deco({ tex: 'stainedcopper', tint: 0xffb659, glow: 0.85 });
+  for (let i = 0; i < n; i++) {
+    const a = tau * i / n, at = (y: number, R: number): P => [X + Math.sin(a) * R, y, Z + Math.cos(a) * R];
+    if (i % 4 === 0) tube(m, POT.slice(1, -1).map(([y, R]) => at(y, R + 0.012)), 0.065, seam, { n: 6 });
+    for (const [y, R] of [[8.6, 5.55], [13.4, 5.96], [18.2, 3.6]]) m.bar(at(y, R), at(y, R + 0.12), 0.105, brass, 7);
+  }
+  for (const y of [20.96, 23.44]) turned(m, X, y, Z, [[0, 1.26], [0.1, 1.62], [0.35, 1.62], [0.45, 1.26]], 28, brass, { caps: false });
+  // Feed the vent from the dome. The round handwheel stands above the
+  // last landing, with its shaft seated in the rising main.
+  tube(m, [[3, 22.2, 8], [-3.5, 22.2, 8], [-4.3, 22.36, 8], [-4.9, 23, 8], [-5, 24, 8], [-5, 27.5, 8]], 0.42, { ...iron, tex: 'stainedcopper', tint: 0xb36742, glow: 0.48 }, { n: 14 });
+  m.bar([-5, 23.4, 8], [-6.65, 23.4, 8], 0.24, brass, 12);
+  const wheel = (i: number): P => [-6.5, 23.4 + 1.47 * Math.sin(i * tau / 30), 8 + 1.47 * Math.cos(i * tau / 30)];
+  for (let i = 0; i < 30; i++) {
+    m.bar(wheel(i), wheel(i + 1), 0.125, brass, 7);
+    if (i % 5 === 0) m.bar([-6.5, 23.4, 8], wheel(i), 0.076, seam, 6);
+  }
+  m.lamp(-5.8, 22.8, 10, 0xff9838, 13, 2.3);
   for (const [y, R] of [[8.6, 5.46], [13.4, 5.86], [18.2, 3.5]] as const) skin(m, [ring(y - 0.2, R), ring(y - 0.12, R + 0.12), ring(y + 0.14, R + 0.12), ring(y + 0.24, R - 0.06)], { tex: 'plain', solid: false, cell: 99 }, (p, k) => [blend(soot(...p), 0xffb466, 0.5 * Math.max(0, 0.3 - k[1]) + (y > 10 ? 0.75 * Math.max(0, -k[0]) * Math.max(0, 0.75 - k[1]) : 0)), 0.8], { closed: true });
   // Four legs, bent under it, and what stands on the floor round them.
   for (let i = 0; i < 4; i++) {
@@ -97,9 +126,11 @@ export const boiler: Shape = (m, r) => {
   }
   flame(m, X, 0.74, Z, 1.05);
   r.mark('wick', X, 0.14, Z - 2.1);
-  m.lamp(X, 1.6, Z, AMBER, 20, 4);
+  m.lamp(X, 1.6, Z, AMBER, 22, 7);
   m.lamp(X - 4, 2.4, Z - 6, AMBER, 16, 1.6);
   r.halo(X, 1.2, Z, 0xffb454, 2.6, 0.55, 0.16);
+  r.halo(X, 1.6, Z, 0xff832c, 6.2, 0.24, 0.13);
+  r.mist(X, 0, Z, 14, 6, 13, 0xff9848, 0.024);
 
   // The stokers' gallery, up beside it to where the hole is: an edge of light on every step, and nothing else of it.
   const deck = { coat: iron, top: { tex: 'grate', tint: 0xd89860, solid: 'metal', cell: 3, glow: 0.3 } as Coat, thick: 0.24, edge: 0xb8642a };
@@ -111,7 +142,18 @@ export const boiler: Shape = (m, r) => {
   shelf(m, [-5.6, 18.4, 17.4], [-5.6, 18.4, 11.7], 2.8, { ...deck, rail: 'r' });
   flight(m, [-7, 18.4, 13], [-13.4, 22, 13], 2.6, { ...deck, rail: 'r' });
   shelf(m, [-15.35, 22, 14.3], [-15.35, 22, 7.8], 3.9, { ...deck, hold: 'l', rail: 'r' });
-  for (const [x, y, z] of [[-14, 9.6, 1], [-13, 16.6, 15], [-12, 24, 11]] as const) m.lamp(x, y, z, 0xffb070, 10, 1.1);
+  for (const [x, y, z] of [[-14, 9.6, 1], [-13, 16.6, 15], [-12, 24, 11]] as const) m.lamp(x, y, z, 0xffb070, 13, 2.2);
+  // The little shade is folded sheet brass, on the right jamb.
+  const [sx, sy, sz] = [-16.89, 22.95, 12.75];
+  m.box(-17.1, sy - 0.48, sz, 0.76, 0.12, 1.14, iron, 'w');
+  turned(m, sx, sy - 0.36, sz, [[0, 0.26], [0.09, 0.22], [0.14, 0.08], [0.47, 0.07]], 12, brass);
+  m.bar([sx, sy + 0.65, sz], [-17.45, sy + 0.65, sz], 0.05, iron, 7);
+  const fold = (k: number, h: number): P => {
+    const a = k * tau / 24, r = (k % 2 ? 0.42 : 0.54) * (1 - h * 0.74);
+    return [sx + Math.sin(a) * r, sy + 0.19 + h * 0.49, sz + Math.cos(a) * r];
+  };
+  for (let i = 0; i < 24; i++) m.quad(fold(i, 0), fold(i + 1, 0), fold(i + 1, 1), fold(i, 1), { ...brass, double: true, tint: i % 2 ? 0x995237 : 0xe7ac66 });
+  r.mark('shade', sx, sy, sz);
   steamMain(m, r, { tex: 'plain', tint: 0x5c3222, glow: 0.4 });
   portal(m, r, 'dy-10', { tint: 0x8a6048 });
   portal(m, r, 'dy-11', { tint: 0x8a6048 });
@@ -125,17 +167,18 @@ export const boiler: Shape = (m, r) => {
 
 /* ---------- The Steam Lift ---------- */
 /** Warm at the foot, and then white, and then more of it. */
-const breath: Tone = (x, y, z) => blend(blend(blend(0x9aaaa6, 0xdfe6e0, smooth(0, 26, y)), 0xfefefa, smooth(20, 50, y) * 0.9 + 0.1 * Math.sin(x * 0.4 + z * 0.5 + y * 0.2)), 0xf0b07c, 0.55 * smooth(9, 0, y));
+const breath: Tone = (x, y, z) => blend(blend(blend(0x554050, 0x739b94, smooth(0, 26, y)), 0xfff5d8, smooth(22, 48, y) * 0.95 + 0.12 * Math.sin(x * 0.4 + z * 0.5 + y * 0.2)), 0xd67838, 0.55 * smooth(9, 0, y));
 const GREEN = 0x1f8f70;
-const patina: Dab = ([x, y, z], n) => [blend(blend(0x06443c, 0x2cb088, 0.5 - 0.42 * n[0] - 0.24 * n[2]), 0xb4ecd0, 0.5 * Math.max(0, lumps(x * 5, y * 0.4, z * 5, 7) - 0.2)), 0.8];
+const patina: Dab = ([x, y, z], n) => [blend(blend(0x16433b, 0x5c9e89, 0.5 - 0.42 * n[0] - 0.24 * n[2]), 0xb4ecd0, 0.5 * Math.max(0, lumps(x * 5, y * 0.4, z * 5, 7) - 0.2)), 0.75];
 
 export const steamlift: Shape = (m, r) => {
   const wall: Coat = { tex: 'plaster', tint: 0xd8dcd6, solid: 'stone', cell: 14, foot: 0, glow: 0.4 },
-    ground: Coat = { ...paving, tint: 0xd8d4cc, glow: 0.2, solid: 'stone' },
+    ground: Coat = { ...paving, tint: 0x92614a, glow: 0.18, cell: 1.6, solid: 'stone' },
     H = 4;
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, wall);
   // Iron hoops, as there are round any chimney. One counts them, and then one can't any more.
   chimney(m, r, breath, { hoop: (i) => 4.9 + i * 6.3 });
+  pressure(m, r);
   /* The floor has a hole in it, the hole has a grate on it, and a long way down it isn't dark. */
   for (const [x0, x1, z0, z1] of [[-12, 12, -12, -H], [-12, 12, H, 12], [-12, -H, -H, H], [H, 12, -H, H]] as const) m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], ground);
   const n = 16,
@@ -152,14 +195,15 @@ export const steamlift: Shape = (m, r) => {
   m.clip(0, -0.1, 0, 2 * H, 0.12, 2 * H, 'grate');
   for (let i = -5; i <= 5; i++) (m.box(i * 0.7, -0.08, 0, 0.09, 0.1, 2 * H, deco({ tex: 'plain', tint: 0x4a5250, cell: 99, glow: 0.3 }), 'bns'), i % 5 || m.box(0, -0.12, i * 0.7, 2 * H, 0.09, 0.09, deco({ tex: 'plain', tint: 0x4a5250, cell: 99, glow: 0.3 }), 'bew'));
   for (const [a, e] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) beam(m, [a[0] * H, 0.04, a[1] * H], [e[0] * H, 0.04, e[1] * H], 0.3, 0.14, deco({ tex: 'iron', tint: 0x5c6a68, cell: 99 }));
-  m.lamp(0, 1, 0, 0xffa860, 13, 2);
+  m.lamp(0, 1, 0, 0xff9c42, 16, 7);
+  r.halo(0, 0.27, 0, AMBER, 7, 0.48, 0.1);
   r.halo(0, -4.4, 0, AMBER, 7, 0.6, 0.15);
 
   // Round the wall, four sides to a turn, with a bite out of every one where a jet has been at it. What bears it: borne.ts.
   const W = 2.7,
     e = 10,
     out = 2.75,
-    way = { coat: { ...pale, tint: 0xb4beb8, glow: 0.3, cell: 3 }, top: { ...pale, tint: 0xfff8ea, glow: 0.45, cell: 3 }, thick: 0.5 };
+    way = { coat: { ...pale, tint: 0x957569, glow: 0.2, cell: 2 }, top: { ...pale, tint: 0xf5d7ae, glow: 0.4, cell: 2 }, thick: 0.5 };
   shelf(m, [6, 2, e], [-11.4, 2, e], W, { ...way, foot: 0 });
   // The first is brick down to the floor, with two arches in it one could keep a barrow under.
   flight(m, [-e, 2, 8.4], [-e, 7, -1.6], W, { ...way, foot: 0, rail: '' });
@@ -187,15 +231,16 @@ export const steamlift: Shape = (m, r) => {
   const [px, pz] = [7.3, 7.3];
   limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'plain', solid: 'metal', cell: 99 }, patina, { n: 10, fine: 2 });
   for (const y of [0, 6.4, 12.8, 19.2, 25.6]) turned(m, px, y, pz, [[0, 0.86], [0.02, 1.06], [0.4, 1.06], [0.42, 0.86]], 10, deco({ tex: 'plain', tint: 0x8fdcb8, glow: 0.7 }), { caps: false });
-  steamMain(m, r, { tex: 'plain', tint: GREEN, glow: 0.7 });
+  steamMain(m, r, { tex: 'plain', tint: GREEN, glow: 0.7 }, 'both');
   for (const y of [9, 19.8]) beam(m, [px, y, pz], [11.4, y, 11.4], 0.2, 0.3, strut);
 
   // The lid of the sky, far up.
   eye(m, r, [-3.5, 3.5, -3.5, 3.5], { y: 55.4, down: 24, power: 1.6 });
   r.ceiling(wall, { y: 55.45 });
   r.mark('breath', 0, 0.4, 0);
-  r.mist(0, 0.2, 0, 16, 9, 16, 0xf4e4d4, 0.015);
-  r.mist(0, 20, 0, 20, 26, 20, 0xffffff, 0.012);
+  r.mist(0, 0.2, 0, 7, 12, 7, 0xffc27c, 0.048);
+  r.mist(0, 9, 0, 9, 26, 9, 0xffe8ca, 0.028);
+  r.mist(0, 20, 0, 20, 26, 20, 0xfff4da, 0.007);
   portal(m, r, 'dy-9', { tint: 0xd8dcd4 });
   portal(m, r, 'dy-10', { tint: 0xd8dcd4 });
   for (const [y, k] of [[14, 1.2], [28, 1.2], [42, 1]] as const) m.lamp(0, y, 0, 0xfff4e8, 19, 1.3 * k);

@@ -3,6 +3,7 @@ import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
 import type { V3 } from '../../../game/types';
 import { hand, person } from '../../../story/index';
+import { Glows } from '../../../look/glow';
 import type { Live, Lives, Room } from '../../types';
 import { holes } from '../waste';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
@@ -105,6 +106,12 @@ const rooms: Lives = {
   },
   async woad(r) {
     lay(r, { 'dy-notion-eyelet': 'eyelet' });
+    if (!r.flag('#pumps')) {
+      // Run-off wets the spare crate. The dry boards overlooking the
+      // contacts are clear of both the spill and the spark.
+      spill(r, r.p(18.4, 0.02, 7.6), 'blue', 1.25);
+      r.prop('crate', [18.4, 0, 7.6], { yaw: 0.37 });
+    }
     pumps(r, r.p(0, 7.6, 0).y, r.flag('#pumps') ? undefined : bolt(r));
     const [one, two] = spots(r, 'contact');
     // They like it by the pump. It is warm there, and every so often one of them finds out why.
@@ -127,6 +134,18 @@ const rooms: Lives = {
   },
   async boiler(r) {
     lay(r, { wick: 'wick' });
+    // One last wick under the folded shade. Its wax is independent of
+    // the door bar. Light it once and it marks the landing on every return.
+    const shade = r.mark('shade').at;
+    wax(r, 'shade', shade.clone().setX(shade.x + 0.49).setY(shade.y - 0.36), Math.PI / 2, 0.94, 0.8, () => {
+      const lamp = Object.assign(r.game.light.lamp(shade, 0xffac54, 10, 2.8), { live: true });
+      const light = new Glows();
+      light.add(shade, 0xffba68, 1.9, 0.9, 0.08);
+      light.show(r.m.group);
+      r.off(() => {
+        r.game.light.lamps = r.game.light.lamps.filter((l) => l !== lamp);
+      });
+    });
     await animals(r);
   },
   async waxworks(r) {
@@ -144,6 +163,9 @@ const rooms: Lives = {
     r.read('dy-pin', r.mark('pin').at, { title: 'A Pin', sort: 'SWATCH', text: 'It has a label and no cloth: "the colour of what is outside". The next page has been left blank, in case.' }, 2.4);
   },
   async redroom(r) {
+    // A sealed jar on the return landing, well away from the arena.
+    // It can be carried through the latch or broken here for its colour.
+    pot(r, 'redroom-jar', r.p(-10.8, 12.25, -20.75), 'red');
     const over = () => r.item('dy-temper-red', r.mark('temper').at);
     if (r.flag('#dyer')) over();
     drains(r);

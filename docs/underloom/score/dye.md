@@ -30,6 +30,17 @@ The plan has fifteen rooms, including Vent Foot. The album in `out/before` has f
 | Sluice Head | From the street one looks straight into the underside of a vault. | The channels are straight grey lines over the red with no wear on their lips. | From the slope the bridge cuts the wheel in two and the fall is only a sliver. |
 | Tidemark Street | Coming up out of the water only the roof tips show. | There is a long stretch of one blue brick on the lock stair. | The fall at the gate has straight sides and a square foot. |
 
+## Looking from the main road, 29 December
+
+The Steam Lift ticks up to the hiss. The needles can be read from opposite doors. At Woad the view that tells one how to start the works is from the dry boards, looking between two white posts. At the Boiler look up on the way round the gallery and down from the latch. In the Red Room the last red in the hems hangs over the drain. After Murrey, the warm light that remains is on the landing above him.
+
+- **55** The shade takes a light and keeps it. The Candle End still belongs to Linkman’s Gully. Giving it twice would spend the same find in two places.
+- **56** A tea chest stands in the leak. Move it wet to the break in the lead. The pin, line, jar and blue coat still have their turn. The Eyelet sits up on a spool, dry underfoot.
+- **57** From Murrey the temper, high latch and a jar for the way home. The Sluice Head seal is separate. The door scrape and the turn to the empty vat belong to the other side of this door, on the Mixing Floor.
+- **58 to 61** Look again in those rooms. Try the landing from the high return in Mixing, the flap over the tide line, the low page in the book and the lip at the Weld Vat with the way back over the Kermes Wall.
+
+Still to carry back to the first pair are the wheel tracks, dye in the joints and a dry place for the mixer’s feet. At the Kermes end of the Loft walk through the linen, lose the green cloth and see it again. Leave the one moving shadow to the fan.
+
 ## Which colour belongs to which room
 
 - **Sluice Head:** madder red, spent: what Murrey spills next door, day in, day out, and the only one of three drains that still runs.

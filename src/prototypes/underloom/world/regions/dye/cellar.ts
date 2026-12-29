@@ -431,7 +431,7 @@ export const MAIN: P[][] = [
 ];
 export const R = 0.9;
 /** The same line with its corners rounded off. */
-function elbows(pts: P[], q: number, shortInlet: boolean): { line: P[]; ends: [P, P][] } {
+function elbows(pts: P[], q: number, shortInlet: boolean | 'both'): { line: P[]; ends: [P, P][] } {
   const line: P[] = [pts[0]],
     ends: [P, P][] = [];
   for (let i = 1; i < pts.length - 1; i++) {
@@ -439,8 +439,8 @@ function elbows(pts: P[], q: number, shortInlet: boolean): { line: P[]; ends: [P
       l0 = dist(a, p),
       l1 = dist(p, e),
       // At the Loft the first bend comes just inside the wall. There is
-      // no preceding bend to share that short straight with.
-      k = Math.min(q, l0 * (shortInlet && i === 1 ? 0.8 : 0.45), l1 * 0.45),
+      // no preceding bend to share that short straight with. In the Lift both ends are short.
+      k = Math.min(q, l0 * (shortInlet && i === 1 ? 0.8 : 0.45), l1 * (shortInlet === 'both' && i === pts.length - 2 ? 0.8 : 0.45)),
       s = mixP(p, a, k / l0),
       t = mixP(p, e, k / l1);
     ends.push([s, a], [t, e]);
@@ -450,7 +450,7 @@ function elbows(pts: P[], q: number, shortInlet: boolean): { line: P[]; ends: [P
   return { line, ends };
 }
 /** Three rings, red over blue over yellow, wherever it comes out of a wall. */
-export function steamMain(m: Mason, r: Kit, own: Partial<Coat> = {}, shortInlet = false) {
+export function steamMain(m: Mason, r: Kit, own: Partial<Coat> = {}, shortInlet: boolean | 'both' = false) {
   const collar = (p: P, to: P, at: number, long: number, k: number, coat: Coat) => {
     const l = dist(p, to);
     if (l > at + long) tube(m, [mixP(p, to, at / l), mixP(p, to, (at + long) / l)], R * k, deco(coat), { n: 12 });

@@ -54,10 +54,10 @@ export const fallen = (): P[][] =>
     const u = k / 14,
       x = mix(-20.9, -11.4, u) + 0.35 * Math.sin(t * 3 + u * 4),
       // Longest in the middle, and torn off crooked.
-      long = 3.3 + 2.1 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06)) + 0.42 * Math.sin(u * 23) + 0.3 * Math.sin(u * 41);
+      long = 4.7 + 2.1 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06)) + 0.42 * Math.sin(u * 23) + 0.3 * Math.sin(u * 41);
     if (t <= 0) return [x, RIM + 0.14 + 0.05 * Math.sin(u * 30), t < 0 ? 9.5 : 11.55];
     const y = RIM + 0.05 - long * t;
-    return [x, y, 11.4 + bulge(y) + 0.26 + 0.13 * Math.sin(u * 30) * Math.min(1, t * 3)];
+    return [x, y, 11.4 + bulge(y) + 0.38 + 0.26 * Math.sin(u * 24) * Math.min(1, t * 3)];
   }));
 
 const lead: Coat = { tex: 'leadsheet', solid: 'metal', cell: 99 },
@@ -84,7 +84,7 @@ export const woad: Shape = (m, r) => {
     q = chance(m, 6, 6, 6, 6),
     pale = low ? 0xf0f2ec : 0xdce8f4,
     shine = low ? 0.6 : 0.62;
-  r.floor({ tex: 'wetcobble', tint: low ? 0xc8d4e0 : 0x84a0c8, solid: 'stone', cell: 3, glow: 0.38 });
+  r.floor({ tex: 'wetcobble', tint: low ? 0xc8d4e0 : 0x748acc, solid: 'stone', cell: 1.4, glow: 0.22 });
   r.ceiling({ ...lead, tint: low ? 0xc8d4dc : 0x2c3c58, cell: 9, glow: 0.3 });
   /* Plates of lead, dark at the top and lighter where the water throws something back. */
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, { ...lead, tint: low ? 0xd4e0e8 : 0x6480ac, cell: 5, glow: low ? 0.5 : 0.35 }, { reveal: { ...lead, tint: 0x8098b4 } });
@@ -98,11 +98,18 @@ export const woad: Shape = (m, r) => {
     lines = HOOKS.map(hang);
   for (const piece of canvas()) skin(m, piece, { tex: 'rag', solid: false, double: true, uv: 3 }, cloth);
   // It got its hem wet before anybody noticed.
-  skin(m, fallen(), { tex: 'rag', solid: false, double: true, uv: 3 }, ([x, y], n) => {
+  const flap = fallen();
+  skin(m, flap, { tex: 'loomlinen', solid: false, double: true, uv: 3 }, ([x, y], n) => {
     const fold = 0.5 + 0.5 * n[0],
-      wet = smooth(5, 3.4, y);
-    return [blend(low ? blend(0xb4c0c8, 0xfff4e0, 0.4 + 0.6 * fold) : blend(0x2c4468, 0x6c98d0, 0.15 + 0.7 * fold), low ? 0x3a86f4 : 0x1c50a0, 0.7 * wet + 0.05 * Math.sin(x * 3)), 0.8];
+      wet = smooth(4.8, 1.6, y + Math.sin(5 * x) * 0.3);
+    return [blend(blend(0x416194, 0xe7edfa, 0.12 + 0.9 * fold), low ? 0x3a86f4 : 0x1359ef, 0.89 * wet), 0.55 + 0.5 * wet];
   });
+  const hem = flap[flap.length - 1];
+  for (let i = 1; i < hem.length; i++) m.bar(hem[i - 1], hem[i], 0.052, deco({ tex: 'plain', tint: 0x94ddff, glow: 0.92 }), 5);
+  for (const i of [2, 4, 5, 10, 11]) {
+    const [x, y, z] = hem[i];
+    m.bar(hem[i], [x + 0.07, y - 0.2 - 0.28 * Math.sin(i) ** 2, z], 0.029, deco({ tint: 0x85caff, glow: 0.8 }), 4);
+  }
   lines.forEach((pts, i) => {
     limb(m, pts, () => 0.13 + (i % 4 === 1 ? 0.1 : 0), black, () => [low ? 0x3c4858 : 0x0e1522, 0.5], { n: 5, fine: 1 });
     // Each on a string of porcelain at its hook, and down the wall from there.
@@ -128,7 +135,7 @@ export const woad: Shape = (m, r) => {
     spilt = (x: number, y: number, z: number) => (low || z < 10 ? 0 : Math.exp(-Math.abs(x + 8.6) / 3.4) * smooth(1.5, RIM, y)),
     wood: Dab = ([x, y, z], n) => [blend(blend(low ? 0x90a0b4 : 0x344c74, low ? 0xf0ece0 : 0x9cc0f0, 0.2 + 0.45 * (y / RIM) + 0.25 * n[2] + (z > 10 ? 0.1 : 0)), 0xc4ecff, 0.85 * spilt(x, y, z)), (low ? 0.75 : 0.7) + 0.25 * spilt(x, y, z)];
   tub(m, r, { in: inner, sides: 'se', rim: RIM, level: LEVEL, dye: 'blue', bare: true, coat: { ...stave, tint: low ? 0xb0bcc4 : 0x587098, cell: 6, glow: 0.3, foot: 0 }, over: { tex: 'plank', tint: low ? 0xfff0dc : 0xc0d8f8, solid: 'wood', cell: 5, glow: 0.55 }, gate: { side: 's', at: -4, w: 4, h: 3.8 } });
-  if (!low) r.water(-6.2, LEVEL, -6.2, 30.4, 30.4, LEVEL, 0x163a66, { murk: 0.96, dye: 'blue', mirror: 0x3f7cc8, glow: 0.42 });
+  if (!low) r.water(-6.2, LEVEL, -6.2, 30.4, 30.4, LEVEL, 0x113fb4, { murk: 0.96, dye: 'blue', mirror: 0x458cff, glow: 0.66 });
   else {
     for (const [y0, y1, t] of [[0.02, LEVEL, 0x3a86f4], [LEVEL, RIM, 0xf0f0e4]] as const) {
       const coat: Coat = { tex: 'roving', tint: t, glow: 0.8, solid: false, cell: 99 },
@@ -156,13 +163,20 @@ export const woad: Shape = (m, r) => {
   for (const [x, z, w] of DRUMS) {
     const R = w * 0.55,
       wet = (y: number) => (low ? (y < LEVEL ? 0x5ca4ff : 0xf0e8d0) : 0x9cb8dc);
-    for (let i = low ? 0 : 3, y = i * 1.95; i < 4; i++, y += 1.95) {
+    for (let i = 0, y = 0; i < 4; i++, y += 1.95) {
       const top = i === 3 ? 7.9 : y + 1.9;
       turned(m, x, y, z, [[0, R], [0.22, R], [0.22, R * 0.6], [top - y - 0.26, R * 0.6], [top - y - 0.26, R], [top - y, R]], 14, { tex: low && y < LEVEL - 2 ? 'roving' : 'plank', tint: wet(y), solid: 'wood', cell: 99, glow: 0.65 }, { cap: { tex: 'plank', tint: i === 3 ? (low ? 0xf4ead0 : 0xc8dcf0) : wet(y), solid: 'wood', cell: 99, glow: 0.55 } });
     }
     turned(m, x, 7.9, z, [[0.004, R * 0.34], [0.014, R * 0.3]], 12, deco({ tint: 0x1c2838, glow: 0.3 }), { caps: 'top' });
   }
-  r.mark('eyelet', -8.6, LEVEL + 0.35, -4.4);
+  // A joiner's dry stand, where the two china caps can be seen together.
+  for (let i = 0; i < 9; i++) {
+    const z = 0.46 + i * 0.58, w = 3.2 + Math.sin(i * 0.38) * 0.73;
+    m.box(21.4 - w / 2, 0, z, w, 0.22, 0.572, { tex: 'plank', tint: i % 3 ? 0xb37e5d : 0xca986b, solid: 'wood', cell: 1.2, glow: 0.38 }, 'be');
+  }
+  turned(m, 20.4, 0.22, 4.46, [[0, 0.65], [0.1, 0.65], [0.14, 0.4], [0.64, 0.4], [0.68, 0.65], [0.77, 0.65]], 20, { tex: 'plank', tint: 0xe2af7d, solid: 'wood', glow: 0.4 });
+  r.mark('eyelet', 20.4, 1.02, 4.46);
+  m.lamp(20, 1.8, 4.5, 0xffc278, 6, 3.6);
 
   /* Up along the south wall, and round. Every other post of the rail is a pot of porcelain. */
   const step = { coat: { ...stave, tint: low ? 0x9cacb8 : 0x506890, cell: 5, glow: 0.25 }, top: { tex: 'plank' as const, tint: low ? 0xfff4dc : 0xd0e4ff, solid: 'wood' as const, cell: 4, glow: 0.6 } };
@@ -204,11 +218,26 @@ export const woad: Shape = (m, r) => {
     turned(m, 14.6, 1.78, z, [[0, 0.16], [0.1, 0.34], [0.34, 0.38], [0.52, 0.2]], 12, { ...copper, tint: 0xf0a070, glow: 0.7, solid: false });
     r.halo(14.6, 2.1, z, on ? 0x7cc0ff : 0x4c6c9c, 0.9, on ? 0.6 : 0.25, 0.3);
   }
+  // A cut braid on the first post. Even in the flash its ends stop
+  // short of the other. The two damp glints are broken in the same place.
+  for (const z of [1.4, 4.6]) {
+    const sign = z < 3 ? 1 : -1;
+    const cap = deco({ tex: 'roving', tint: 0xffb16c, glow: 0.78 });
+    m.bar([14.6, 2.08, z], [14.6, 2.08, z + sign * 0.67], 0.13, cap, 10);
+    if (sign > 0) for (let j = -2; j <= 2; j++) {
+      const x = 14.6 + 0.074 * j;
+      m.bar([14.6, 2.08, z + 0.58], [x, 2.05 + j * 0.085, z + 0.97 + 0.1 * Math.cos(j * 3)], 0.03, cap, 5);
+    }
+    for (let j = 0; j < 9; j++) {
+      const w = 0.84 - j * 0.065;
+      m.box(14.6 + 0.14 * Math.cos(j * 3), 0.006, z + sign * (0.72 + j * 0.074), w, 0.005, 0.058, deco({ tint: blend(0x264888, 0x9aeaff, 0.46 + 0.34 * Math.sin(j * 2)), glow: sign > 0 || live ? 0.8 : 0.34 }), 'bnswe');
+    }
+  }
   // A worn place between them, where people have stood and thought about it.
   m.quad([13.5, 0.015, 4], [15.7, 0.015, 4], [15.7, 0.015, 2], [13.5, 0.015, 2], { tex: 'grate', tint: low ? 0xc8d0d8 : 0x9cb8dc, glow: 0.4, solid: false, cell: 99 });
   const fat = (pts: P[], R: number) => limb(m, pts, () => R, { ...black, solid: 'cloth' }, (_, n) => [blend(low ? 0x1c2430 : 0x0a0f1a, low ? 0x4c5866 : 0x2c4264, 0.5 + 0.5 * n[1]), 0.55], { n: 6, fine: 3 });
   fat([[2, 7.2, -4], [6, 7.9, -1.6], [9.4, 8.6, 0.2], [11.8, 7.6, 1], [12.9, 3.6, 1.2], [13.4, 0.8, 1.3], [14.3, 0.7, 1.4]], 0.24);
-  fat([[14.9, 0.7, 4.6], [16.2, 0.5, 4.2], [17.2, 0.3, 2.6], [17.4, 0.9, 0.6], [17.4, 2, -1.5]], 0.24);
+  fat([[14.9, 0.7, 4.6], [16.4, 0.26, 4.55], [16.9, 0.21, 2.6], [17.4, 0.3, 0.6], [17.4, 2, -1.5]], 0.2);
   // The oldest and thickest of them all, from the ring to the pump.
   fat([[RX + 1.2, RY - 0.2, RZ], [6, 16, -6.2], [12, 13.4, -5], [16, 13, -4.2], [17.4, 12.6, -4]], 0.42);
   // And one to the south, over the rim, down in front of whoever comes in, and on to the porcelain of the stair: what is up there, shown at the door.
@@ -243,7 +272,24 @@ export const woad: Shape = (m, r) => {
 
   const cool = low ? 0xf0f0e4 : 0x9cc4ff;
   m.lamp(RX, 15, RZ, cool, 30, low ? 2.4 : 1.8);
-  m.lamp(14.6, 3.4, 3, low ? 0xf0f0e4 : 0xb4d8ff, 10, 1.8);
+  m.lamp(14.6, 3.4, 3, low ? 0xf0f0e4 : 0x61baff, 12, 5.8);
+  for (const [x, z] of [[-15.8, 13.5], [-4, 12.5], [7, 13.5], [13, 8], [13, -8]]) {
+    m.lamp(x, 1.15, z, low ? 0xffdfb6 : 0x407fff, 11, low ? 1.1 : 5.6);
+    if (!low) r.halo(x, 0.24, z, 0x3977ff, 2.3, 0.21, 0.11);
+  }
+  if (!low) {
+    // The first run down the staves winds past the foot of the stair.
+    // Let a few bright flecks reach the aisle, where the nap drips.
+    const edge = Array.from({ length: 69 }, (_, i) => {
+      const x = -21.3 + i * 0.54, z = 13.4 + 0.54 * Math.sin(x * 1.2) + 0.25 * Math.sin(x * 5);
+      return [[x, 0.012, z + 0.7], [x, 0.012, z], [x, 0.012, 12.2], [x, 0.012, 11.3]] as P[];
+    });
+    skin(m, edge, { tex: 'wetcobble', solid: false }, ([x, , z]) => {
+      const k = smooth(15, 11.9, z) * (0.65 + 0.25 * Math.sin(2.8 * x));
+      return [blend(0x566dad, 0x508cff, k), 0.23 + 0.75 * k];
+    }, { flip: true });
+    for (const [x, z] of [[-8, -4], [4, 2], [-12, 6]]) m.lamp(x, 8.6, z, 0x337dff, 17, 4);
+  }
   m.lamp(-9.4, 7.4, 13.8, cool, 13, 3.4);
   m.lamp(2, 8, 16, cool, 13, 1.4);
   m.lamp(16, 6, -14, cool, 14, 1.4);
