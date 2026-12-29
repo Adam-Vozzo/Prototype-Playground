@@ -5,7 +5,7 @@
 //   --only a,b      just these region files (to look at one before the rest exists); doors out of them are ignored
 //   --proof         the engine's proof region instead of the game
 //   --json          everything as JSON, for the map or a dashboard
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ahead, compile, fewest, locks, passes, search, settle } from './plan/solve.mjs';
@@ -73,6 +73,11 @@ for (const t of w.things) {
   if (t.gives) sources.set(t.gives, [...(sources.get(t.gives) ?? []), w.rooms[t.room]]);
   if (t.kind === 'stitch' && !t.what) faults.push(`Stitch ${t.id} in ${w.rooms[t.room]} needs \`what\``);
   if (t.kind === 'stitch' && listed.size && !listed.has(t.gives)) faults.push(`Stitch ${t.gives} in ${w.rooms[t.room]} is not in stitches.ts`);
+}
+// One of each: a second does nothing. A stall may still sell what somebody has walked past.
+for (const t of w.things.filter((t) => t.kind === 'notion')) {
+  const first = w.things.find((o) => o.kind === 'notion' && o.what === t.what);
+  if (first !== t) faults.push(`The trinket ${t.what} lies twice: ${first.id} in ${w.rooms[first.room]} and ${t.id} in ${w.rooms[t.room]}`);
 }
 for (const r of atlas.rooms.values()) if (typeof r.plan.mins !== 'number') faults.push(`${r.id} has no \`mins\``);
 const where = (term) => [
@@ -299,6 +304,20 @@ say(`  ${beds.length}: ${list(beds.map((b) => b[0]), 30)}`);
 far.sort((a, b) => b.d - a.d);
 for (const x of far.slice(0, 4)) say(`  ${x.id} is ${x.d === Infinity ? 'nowhere near a bed' : `${Math.round(x.d)} s from the bed in ${x.bestBed}`}`);
 
+// Which trinkets lie where one can have them without the stitch they work by. The label says so then (ui/requirements.ts), but a find one can put on is better.
+{
+  const text = readFileSync(join(ROOT, '../sim/notions.ts'), 'utf8'),
+    wants = new Map([...text.matchAll(/^  '?([\w-]+)'?: \{\r?\n([\s\S]*?)^  \},/gm)].flatMap(([, id, body]) => (/^    needs: '(\w+)'/m.test(body) ? [[id, /^    needs: '(\w+)'/m.exec(body)[1]]] : []))),
+    soon = w.things.filter((t) => {
+      const want = t.kind === 'notion' && wants.get(t.what);
+      if (!want || !w.terms.includes(want)) return false;
+      const leave = new Set([w.terms.indexOf(want)]);
+      return search(w, w.start, w.have, (s) => s.home.has(t.room) && passes(t.alts, s.K), { leave });
+    });
+  head('Trinkets');
+  for (const t of soon) say(`  ${t.what} (${t.id}, ${w.rooms[t.room]}) can be found before ${wants.get(t.what)}`);
+  if (!soon.length) say(`  ✓ all ${wants.size} that wait for a stitch lie behind it`);
+}
 if (spaceReport) {
   head('Space');
   if (spaceReport.homeless) say(`  ${spaceReport.homeless} rooms have no \`at\` and \`size\` yet`);

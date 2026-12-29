@@ -121,7 +121,7 @@ const lives: Lives = {
   },
 
   async gutters(r) {
-    furnish(r, { 'kr-notion-copper': 'spike' });
+    furnish(r, { 'kr-lint-gutter': 'spike' });
     weather(r, { copper: true, wet: [{ at: [15.2, 8.43, -3.7], w: 6, d: 6 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     tail(r);
     // What goes down it, and out of its mouth.
@@ -133,7 +133,7 @@ const lives: Lives = {
   },
 
   async walk(r) {
-    furnish(r, { 'kr-notion-vane': 'vane' });
+    furnish(r, { 'kr-lint-walk': 'vane' });
     weather(r, { lee: 34.5, wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
     tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
