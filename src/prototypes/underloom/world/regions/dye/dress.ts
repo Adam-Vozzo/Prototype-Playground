@@ -6,6 +6,7 @@ import type { Coat } from '../../../areas/mason';
 import type { Dye } from '../../kits/dye';
 import { laid } from '../../../look/paint';
 import { blend } from './steam';
+import { skin } from './skin';
 
 const plank: Coat = { tex: 'plank', tint: 0x9a8876, cell: 99 },
   iron: Coat = { tex: 'iron', tint: 0x6a6460, cell: 6, solid: 'metal' };
@@ -163,19 +164,9 @@ export function streetDress(m: Mason, r: ShapeKit, paving: (z: number) => number
 const LINEN = 0xf2ebdc;
 
 /* ---------- somebody's room ---------- */
-/** Madder sweeps, and keeps what the others left, and has tried every colour there is on a strip of cloth and pinned it up by how close it was. */
+/** Madder sweeps, and keeps what the others left. */
 export function prenticeDress(m: Mason, r: ShapeKit) {
   const wood: Coat = { ...plank, tint: 0xa08a74, solid: 'wood' };
-  // A bed off the floor, against the warm pipe's wall, with a curtain, and a box under it.
-  // Along the east wall: the strips. All of them have come out white.
-  m.at(9.36, 0, 5.4, -Math.PI / 2, () => {
-    m.bar([-3.2, 2.7, 0.08], [3.2, 2.7, 0.08], 0.04, { ...wood, solid: false }, 5);
-    for (let i = 0; i < 15; i++) {
-      const x = -3 + i * 0.43;
-      m.quad([x - 0.13, 1.5 + (i % 4) * 0.12, 0.12], [x + 0.13, 1.5 + (i % 4) * 0.12, 0.12], [x + 0.13, 2.7, 0.1], [x - 0.13, 2.7, 0.1], deco({ tex: 'dyed', tint: i === 11 ? 0xf0dcd2 : 0xeee8dc, double: true, cell: 2 }));
-      m.box(x, 2.62, 0.13, 0.05, 0.12, 0.05, deco({ ...plank, tint: DYE3[i % 3] }));
-    }
-  });
   // The table: seven brushes in a jar, a cup, and one stool, and another stool in case.
   for (const [x, z] of [[-2.6, -5.6], [0, -5.7]] as const) c.turned(m, x, 0, z, [[0, 0.24], [0.42, 0.2], [0.44, 0.32], [0.52, 0.32]], 10, { ...wood, cell: 1.4 });
   c.turned(m, -2.4, 0.9, -7.5, [[0, 0.1], [0.24, 0.13]], 8, deco({ tex: 'plaster', tint: 0xd8ccba, cell: 1 }));
@@ -199,12 +190,25 @@ export function prenticeDress(m: Mason, r: ShapeKit) {
     c.turned(m, x, 0.38, z, [[0, 0.34], [0.004, 0]], 12, deco({ tint: d.dyes[dye].liquid, glow: 0.5 }), { caps: false });
     r.mark('drip', x, 0.4, z);
   }
-  // A rug, and an apron drying that has had a much more interesting time than anybody.
-  m.quad([-0.8, 0.022, 3], [3.6, 0.022, 3], [3.6, 0.022, -2.2], [-0.8, 0.022, -2.2], { tex: 'rag', tint: 0xeadcc4, cell: 2, solid: 'cloth', glow: 0.3 });
-  m.quad([-0.5, 0.03, 2.7], [3.3, 0.03, 2.7], [3.3, 0.03, 2.3], [-0.5, 0.03, 2.3], deco({ tex: 'dyed', tint: 0xb0503e, cell: 2 }));
-  m.quad([-0.5, 0.03, -1.5], [3.3, 0.03, -1.5], [3.3, 0.03, -1.9], [-0.5, 0.03, -1.9], deco({ tex: 'dyed', tint: 0x52789e, cell: 2 }));
+  // The rug was washed in the same water as the apron. Only the ends
+  // stayed pale, where the warp has worked out into a fringe.
+  const pile = deco({ tex: 'rag', glow: 0.56 });
+  const rows = Array.from({ length: 37 }, (_, j) => Array.from({ length: 27 }, (_, i): P => {
+    const u = i / 26, v = j / 36;
+    return [-0.95 + 5.33 * u + 0.054 * Math.sin(j * 0.63),
+      0.028 + 0.011 * Math.sin(i * 1.3 + v), 2.88 - 5.54 * v + 0.055 * Math.sin(i * 0.89)];
+  }));
+  const stripe = new Set(rows.filter((_, j) => [2, 5, 31, 34].includes(j)).flat());
+  skin(m, rows, pile, (p) => {
+    const edge = Math.min(1, Math.abs(p[2] - 0.12) / 2.7);
+    return stripe.has(p) ? 0xb36b5f : blend(0xc97c68, 0xffe8c2, edge * edge);
+  });
+  for (const row of [rows[0], rows[36]]) for (const [x, y, z] of row) {
+    const end = Math.sign(z) * (0.16 + 0.078 * Math.sin(x * 3.2));
+    m.bar([x, y, z], [x + 0.046, 0.021, z + end], 0.019, { ...pile, tint: 0xffd7ab }, 5);
+  }
 }
-const DYE3 = [0xb0503e, 0x52789e, 0xbca04e];
+
 
 /* ---------- the loft ---------- */
 /** Where the joints of `plank` are on its sheet, 128 across. Its boards run along z. */

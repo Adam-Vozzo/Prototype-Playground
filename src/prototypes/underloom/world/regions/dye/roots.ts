@@ -7,7 +7,7 @@
  */
 import { bag } from '../../kits/red';
 import type { Shape } from '../../types';
-import { c, chance, deco, drained, eye, flight, portal, shade, shelf, slab, tap, tau, tub, turned, type Coat, type P } from './cellar';
+import { c, chance, deco, drained, eye, flight, portal, shade, shelf, slab, tap, tau, tub, turned, type Mason, type Coat, type P } from './cellar';
 import { hollow, limb, lumps, skin, smooth, type Dab } from './skin';
 import { blend } from './steam';
 
@@ -45,6 +45,47 @@ const daylight =
       k = (0.25 + 0.4 * (0.5 + 0.5 * n[1])) * (0.7 + 0.8 * near);
     return [wet ? blend(0x8c2028, 0xff5238, k + 0.1) : blend(dark, own, k + 0.12), 0.8];
   };
+
+/** The vat is all root. Here, where it splits, the scales of bark open
+ * like a poppy and the red wells up between them. */
+function bloom(m: Mason, dry: boolean) {
+  const husk: Coat = { ...bark, tex: 'plain', solid: false, double: true },
+    red = dry ? 0xad3043 : 0xff062d;
+  // The swollen foot props up the lower petals, and carries a boot too.
+  turned(m, -9.08, 0, -16.69, [[-0.1, 1.48], [0.36, 1.44], [0.92, 1.17], [1.21, 0.85], [1.99, 0.79], [2.84, 0.63]], 13,
+    { ...bark, tint: 0x872134, glow: 0.48 }, { caps: 'top' });
+  m.at(-8.99, 1.76, -16.96, Math.PI + 0.28, () => {
+    // Each scale turns back at its own height. One thin edge catches the light.
+    for (let i = 0; i < 17; i++) {
+      const inner = i >= 10, a = i * (inner ? tau / 7 : tau / 10) + 0.3,
+        length = (inner ? 0.93 : 1.46) * (1 + 0.13 * Math.cos(i * 7.3));
+      const rows = Array.from({ length: 14 }, (_, j) => Array.from({ length: 13 }, (_, k): P => {
+        const t = j / 13, u = k / 6 - 1, crease = Math.sin(5 * u + a + 0.93 * t),
+          h = a + 0.34 * t + (inner ? 0.58 : 0.44) * u * (1 - 0.52 * t ** 6),
+          r = 0.09 + length * t * (1 - 0.18 * u ** 2 + 0.04 * crease),
+          cup = 0.21 * u ** 2 + 0.06 * crease + 0.12 * Math.sin(a * 5);
+        return [r * Math.cos(h), r * Math.sin(h) * 0.94, (inner ? 0.28 : -0.04)
+          + 0.48 * Math.sin(t * 3.28) + t * (0.42 + cup) - 0.39 * t ** 6];
+      }));
+      const lip = new Set(rows[13]);
+      skin(m, rows, husk, (p, n) => {
+        const t = Math.hypot(p[0], p[1]) / length,
+          rim = lip.has(p) ? 1 : smooth(0.77, 1.12, t),
+          base = blend(0x4c0629, red, smooth(0.24, 0.85, t - 0.12 * n[0]));
+        return [shade(blend(base, 0xff9973, rim * 0.55), 0.94 + 0.16 * n[1]), dry ? 0.65 : 1];
+      });
+    }
+    const seed = deco({ tex: 'planished', tint: 0x4b0b21, glow: 0.69 });
+    m.bar([0, 0, -1.45], [0, 0, 0.77], 0.42, seed, 16, 0.29);
+    for (let i = 0; i < 38; i++) {
+      const a = i * 2.4, k = Math.sqrt((i + 1) / 38), r = k * 0.428,
+        end: P = [r * Math.sin(a), r * Math.cos(a), 0.94 - 0.17 * k + 0.063 * Math.cos(i)];
+      m.bar([end[0] * 0.52, end[1] * 0.52, 0.54], end, 0.025, seed, 6);
+      m.bar(end, [end[0] * 1.07, end[1] * 1.07, end[2] + 0.085], 0.067,
+        { ...seed, tint: k > 0.67 ? 0xffd764 : 0xff5216, glow: 1 }, 7, 0.046);
+    }
+  });
+}
 
 export const madder: Shape = (m, r) => {
   const low = drained(r),
@@ -119,22 +160,25 @@ export const madder: Shape = (m, r) => {
     const out = slope(y, x, z) * (x > -4 ? 0.1 : x > -6 ? 0.6 : 1);
     return [x + a * out, y, z + e * out];
   })), earth, bank);
+  bloom(m, low);
   // A half-burnt root has split the face of the bank just inside
   // the door. The live grain leads round the corner to the leak.
-  const char: P[] = [[-3.5, 6.6, -15.22], [-5.8, 4.2, -15.66], [-7.6, 3.1, -16.04],
-    [-10.8, 2.4, -16.25], [-12.6, 2.7, -14.4], [-13.4, 3.24, -10.5], [-12.9, 4.1, -6.2], [-12.4, 4.7, -2.6], [-11.8, 5, 2.2]];
+  const char: P[] = [[-3.5, 6.6, -15.22], [-5.8, 4.2, -15.66], [-7.6, 3.1, -16.32],
+    [-10.8, 2.21, -16.68], [-12.85, 1.67, -14.4], [-13.46, 1.31, -10.5], [-13.22, 1.93, -6.2], [-12.95, 3.35, -2.6], [-11.8, 5, 2.2]];
   limb(m, char, (t, a) => (0.63 - 0.4 * t) * (1 + 0.13 * Math.sin(a * 4 + t * 19)), bark,
-    (_, n) => [blend(0x281922, 0x893c26, Math.abs(n[0]) * 0.4 + 0.42 * (1 - n[1])), 0.66], { n: 13, fine: 4 });
+    (_, n) => [blend(0x280f22, 0xb32434, Math.abs(n[0]) * 0.4 + 0.42 * (1 - n[1])), 0.66], { n: 13, fine: 4 });
   for (let i = 0; i < 3; i++) {
     const path = char.map(([x, y, z], j): P => {
       const t = j / (char.length - 1), radius = 0.66 - 0.4 * t;
       return [x - radius * smooth(2.2, 4, j), y + 0.16 * Math.sin(j * 5 + i * 2), z - radius * smooth(4, 2.2, j)];
     });
-    limb(m, path, t => 0.024 + 0.036 * Math.sin(19 * t + i) ** 2, deco(bark),
-      ([, y]) => [low ? 0x952932 : blend(0xff3b0b, 0xffbc42, Math.sin(y * 4 + i) ** 2), 1], { n: 6, fine: 5 });
+    limb(m, path, t => 0.038 + 0.087 * Math.sin(19 * t + i) ** 2, deco(bark),
+      ([, y]) => [low ? 0x952932 : blend(0xee0126, 0xff8052, Math.sin(y * 4 + i) ** 2), 1], { n: 6, fine: 5 });
   }
   if (!low) {
-    m.lamp(-9.4, 2.7, -16.9, 0xff4611, 8.4, 5.6);
+    m.lamp(-9.4, 1.82, -18.2, 0xff1232, 8.4, 6.6);
+    m.lamp(-14.3, 1.86, -11.81, 0xff1431, 7, 4);
+    r.halo(-9.21, 1.72, -17.92, 0xff5024, 1.3, 0.36, 0.22);
     r.halo(-9, 2.7, -16.6, 0xff511b, 3.4, 0.46, 0.16);
   }
   // Where it weeps: out of the bank, and over to the wax.
@@ -241,7 +285,20 @@ export const madder: Shape = (m, r) => {
   flight(m, [6, 0, -16.45], [19.4, RIM, -16.45], 2.6, { ...step, rail: 'l' });
   shelf(m, [19.4, RIM, -16.45], [21.5, RIM, -16.45], 2.6, step);
   portal(m, r, 'dy-3');
-  portal(m, r, 'dy-12', { lamp: false });
+  portal(m, r, 'dy-12', { lamp: false, tint: 0xffce84 });
+  // Bleached wax left on the jambs even after the curtain has run away.
+  const wax = r.doors['dy-12'];
+  for (const s of [-1, 1]) {
+    const z = wax.at[2] + s * (wax.wide * 0.5 + 0.24);
+    for (let i = 0; i < 7; i++) {
+      const h = 0.48 + 0.86 * Math.sin(i * 7 + s) ** 2;
+      turned(m, -21.23 + 0.12 * Math.cos(i), 0, z + s * i * 0.16,
+        [[0, 0.31], [0.17, 0.28], [0.3, 0.14], [h, 0.062], [h + 0.06, 0.024]], 9,
+        deco({ tex: 'planished', tint: 0xffd286, glow: 0.95 }), { caps: 'top' });
+    }
+    m.lamp(-20.62, 1.42, z, 0xffb647, 4, 5);
+    r.halo(-20.89, 0.74, z, 0xffb137, 1.84, 0.34, 0.15);
+  }
   tap(m, r, -21.3, 0, -14, Math.PI / 2);
   // What spits: ends that have been smouldering since somebody dropped a pipe.
   for (const [x, z] of [[-15, -2], [-15, 12], [2, -16.6], [17.7, -2.6]] as const) {
