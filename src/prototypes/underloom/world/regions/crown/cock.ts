@@ -18,7 +18,7 @@ import { arbor, rope, round, way } from './turns';
 const CORAL = 0xe0523a,
   Q = Math.PI / 180,
   spar: Coat = { tex: 'limewood', tint: 0xd8c09c, solid: 'wood', foot: 0, cell: 5 },
-  boards: Coat = { tex: 'washedoak', tint: 0xfff2dc, solid: 'wood', foot: 0, cell: 3 },
+  boards: Coat = { tex: 'driftOak', tint: 0xe6d5ba, solid: 'wood', foot: 0, cell: 3 },
   shade_: Coat = { ...dark, tint: 0xa89478 },
   knot: Coat = { tex: 'twist', tint: CORAL, solid: false, uv: 0.4, cell: 99 },
   cream: Coat = { tex: 'twist', tint: 0xe8dcc0, solid: false, uv: 0.5, cell: 99 },
@@ -122,7 +122,7 @@ function cradle(m: Mason, line: P[], wide: number[], up: number) {
 /** A top: a piece of a round floor, held out from the mast by knees, with a rope at its edge where nobody has to get past. */
 function top(m: Mason, y: number, from: number, to: number, out: number, up: number, rail: [number, number][] = []) {
   const inner = thick(y) - 0.12,
-    at = round(m, 0, y, 0, inner, out, { from: from * Q, to: to * Q, coat: boards, under: shade_, rim: { ...cloth, tint: 0xf6f0e0 }, ribs: Math.max(3, Math.round((to - from) / 32)), lip: 0.06 }),
+    at = round(m, 0, y, 0, inner, out, { from: from * Q, to: to * Q, n: Math.ceil((to - from) / 9), coat: boards, under: shade_, rim: { ...cloth, tint: 0xf6f0e0 }, ribs: Math.max(3, Math.round((to - from) / 32)), lip: 0.06 }),
     n = Math.max(2, Math.round((to - from) / 45));
   for (let i = 0; i <= n; i++) {
     const a = (from + 6 + ((to - from - 12) * i) / n) * Q;
@@ -178,14 +178,58 @@ function screens(m: Mason, x: number, z: number, y0: number, y1: number, yaw = 0
   });
 }
 
+/** Out under her tail, a bosun's seat for mending the vane. From its starboard
+ * end the sightline to the gate goes between the mast and the top of the Gutters. */
+function watch(m: Mason, r: Kit) {
+  const x = -10.7, z = 11.8;
+  way(m, [[-3.94, 97.03, 5.34], [-5.8, 97, 8.2], [-8.8, 96.94, 10.7], [x, 96.94, z]], [2.24, 1.48, 1.7, 2.1],
+    { coat: boards, under: shade_, rail: 'r', n: 9, tint: CORAL, thick: 0.25 });
+  const edge = round(m, x, 96.98, z, 0, 2.48, { coat: boards, under: shade_, rim: spar, n: 30, ribs: 7, thick: 0.28 });
+  // Keep both shrouds clear of the walk. Their spreader sits under the vane.
+  const yard: P = [-5.94, 101.16, 2.1];
+  m.bar([-0.3, 101.36, 0.4], yard, 0.19, spar, 8, 0.13);
+  m.bar([-0.8, 98.24, 0.5], yard, 0.118, shade_, 7);
+  for (const a of [1.53, 2.58, 3.78, 4.64]) {
+    const p = edge(a, 2.37);
+    if (a < Math.PI) m.bar(yard, p, 0.067, cream, 5);
+    m.bar(edge(a, 2.37, -0.38), edge(a, 2.37, 0.47), 0.1, spar, 7);
+    lashing(m, edge(a, 2.37, 0.08), edge(a, 2.37, 0.45), 0.14);
+  }
+  rope(m, Array.from({ length: 9 }, (_, i) => edge(1.53 + i * 3.11 / 8, 2.37)), CORAL);
+  for (const s of [-1, 1]) {
+    m.bar([-0.55 + s * 0.52, 90, 0.62 + s * 0.52], [x + s, 96.55, z + s], 0.28, spar, 8, 0.19);
+    beam(m, [x - 1.85, 96.57, z + s], [x + 1.85, 96.57, z + s], 0.24, 0.35, shade_);
+  }
+  // A little copy of the compass under the hen.
+  rose(m, x, 97, z, 0.22, 2.15);
+  turned(m, x, 96.96, z, [[0, 0.34], [0.09, 0.34], [0.16, 0.19]], 12, copper);
+  r.mark('look', x + 1.2, 97.1, z + 0.4);
+}
+
+/** Long and short points cut from dark oak and strips of old sail. */
+function rose(m: Mason, x: number, y: number, z: number, inner: number, outer: number) {
+  const at = (a: number, d: number): P => [x + Math.cos(a) * d, y, z + Math.sin(a) * d];
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, d = i % 2 ? outer * 0.72 : outer;
+    const tip = at(a, d), middle = at(a, inner), base = inner + (d - inner) * 0.24;
+    for (const s of [-1, 1]) {
+      const side = at(a + s * 0.15, base);
+      const tint = i === 0 ? s < 0 ? 0xc3432a : 0xff8c56 : s < 0 ? 0x5c5954 : 0xffefcf;
+      m.tri(middle, s > 0 ? side : tip, s > 0 ? tip : side, deco({ ...boards, solid: false, tint }));
+    }
+  }
+  for (const d of [inner, outer]) tube(m, Array.from({ length: 65 }, (_, i) => at(Math.PI * i / 32, d)), 0.038, { ...copper, solid: false }, { n: 5, caps: false });
+}
+
 /** 36 x 116 x 36. */
 export function weathercock(m: Mason, r: Kit) {
+  r.mark('spawn.kr-6', 11.22, 0.08, -14.42, -0.28);
   // The mast: spliced four times, and red where it is.
   turned(m, 0, 0, 0, [[0, 2.3], [36, 2], [97, 1.05]], 12, spar, { caps: false });
   turned(m, 0, 0, 0, [[0, 3], [0.5, 3], [0.8, 2.5]], 12, iron, { caps: false });
   for (const y of [8, 25, 47, 63, 78, 90]) for (let i = 0; i < 4; i++) turned(m, 0, y + i * 0.4, 0, [[0, thick(y) + 0.05], [0.18, thick(y) + 0.15], [0.36, thick(y) + 0.05]], 12, knot, { caps: false });
   // Its foot: from the door along a gangway to a fan of deck.
-  arbor(m, r, 'kr-6', { cloth: 0xf4ecdc, lash: CORAL, wood: { ...spar, tint: 0xc8b494 } });
+  arbor(m, r, 'kr-6', { cloth: 0xf4ecdc, lash: CORAL, wraps: 3, wood: { ...spar, tint: 0xc8b494 } });
   way(m, [[11.3, 0, -17.96], [11.2, 0, -13], [9.4, 0, -7.6]], [5.2, 3.4, 5], { coat: boards, under: shade_, rail: 'lr', tint: CORAL, n: 6, thick: 0.24 });
   round(m, 0, 0.02, 0, 2.9, 11.6, { from: -58 * Q, to: 72 * Q, coat: boards, under: shade_, rim: { ...cloth, tint: 0xf6f0e0 }, ribs: 5, lip: 0.12, n: 14 });
   rope(m, Array.from({ length: 7 }, (_, i): P => [Math.cos((-57 + i * 13) * Q) * 11.4, 0.02, -Math.sin((-57 + i * 13) * Q) * 11.4]), CORAL);
@@ -210,6 +254,11 @@ export function weathercock(m: Mason, r: Kit) {
   }
   hung(m, 70, [[-12.6, 57.6, -10.2], [-12.6, 57.6, -14.2], [0.8, 57.6, -13.6], [-5, 57.6, -10]]);
   // Lower than where one jumps from, by what a turn on the bias doesn't give back: a cloth in a hoop.
+  // One turn of the red line breaks off towards the lower hoop.
+  for (let i = 0; i < 3; i++) {
+    const x = -1.04 + i * 0.39;
+    beam(m, [x, 57.62, -11.5], [x + 0.76, 57.62, -9.42], 0.18, 0.024, deco({ ...boards, solid: false, tint: 0xcc4932 }));
+  }
   hoop(m, 13.2, 43, 9.8, 3.6);
   ring(r, 6.6, 58.6, 8);
   yard(m, [7.4, 59.1, 9], { r: 0.2, sail: [4, 10.4] });
@@ -233,7 +282,8 @@ export function weathercock(m: Mason, r: Kit) {
   m.bar([-3, 91.8, -1], [14.6, 91.8, -6.4], 0.28, spar, 8, 0.16);
   for (const u of [0, 1]) hung(m, 54 + u * 5, [high(u, 0)]);
   // The crow's nest.
-  top(m, 97, 0, 360, 7, 0, [[24, 154], [206, 338]]);
+  top(m, 97, 0, 360, 7, 0, [[24, 154], [206, 218], [249, 338]]);
+  rose(m, 0, 97.018, 0, 1.62, 6.48);
   turned(m, 0, 97, 0, [[0, 1.4], [1.4, 1.1], [3.2, 0.62], [4.1, 0.6]], 10, iron, { caps: false });
   // She turns on a dish with a collar, and her belly is let into it.
   turned(m, -0.3, 101.05, 0, [[0, 0.7], [0.45, 2], [0.62, 2.3], [1.15, 2.3], [1.3, 2.1]], 12, { ...iron, cell: 99 });
@@ -258,7 +308,7 @@ export function weathercock(m: Mason, r: Kit) {
     }
   }
   r.mark('patch', 0, 97.2, 4.4);
-  r.mark('look', 0, 97.1, -5);
+  watch(m, r);
   for (let i = 0; i < 4; i++) m.lamp(0, 14 + i * 26, 6, 0xf0e8dc, 26, 0.7);
   c.lamp(m, r, 2.5, 3.4, 2, { kind: 'wall', color: k.hue.glow, reach: 9, power: 1.3, yaw: -0.7 });
   for (const [y, a] of [[19.4, -34], [55, -98]] as const) c.lamp(m, r, Math.cos(a * Q) * thick(y) * 1.04, y + 2.4, -Math.sin(a * Q) * thick(y) * 1.04, { kind: 'wall', color: k.hue.glow, reach: 9, power: 1.2, yaw: a * Q + Math.PI / 2 });
@@ -358,14 +408,23 @@ function hen(m: Mason, x: number, y: number, z: number) {
   const coat = (tint: number): Coat => ({ ...copper, tint: shade(tint, 1.25), glow: 0.12, cell: 3, solid: 'metal' });
   m.at(x, y, z, 0, () => {
     // Body, neck and head, tail; beak to the east.
-    turned(m, -0.6, 0, 0, [[0, 1.6], [1, 3], [2.6, 3.4], [4, 2.6], [4.9, 0.8]], 10, coat(0xa8ccb8));
-    turned(m, 2.4, 2.6, 0, [[0, 1.9], [2, 1.4], [4, 1.05], [5, 1.15], [5.9, 0.7], [6.2, 0.1]], 8, coat(0xb8d4c0));
+    turned(m, -0.6, 0, 0, [[0, 1.6], [1, 3], [2.6, 3.4], [4, 2.6], [4.9, 0.8]], 22, coat(0xa8ccb8));
+    turned(m, 2.4, 2.6, 0, [[0, 1.9], [2, 1.4], [4, 1.05], [5, 1.15], [5.9, 0.7], [6.2, 0.1]], 16, coat(0xb8d4c0));
     m.quad([3.3, 7.6, 0.4], [3.3, 7.6, -0.4], [4.9, 7.2, 0], [4.9, 7.2, 0], coat(0xd8b060));
     m.quad([3.3, 6.9, -0.4], [3.3, 6.9, 0.4], [4.9, 7.2, 0], [4.9, 7.2, 0], coat(0xd8b060));
-    for (const [cx, h] of [[1.8, 0.9], [2.5, 1.2], [3.1, 0.8]]) m.box(cx, 8.6, 0, 0.7, h, 0.24, coat(0xd86a4c));
+    for (const [cx, h] of [[1.8, 0.9], [2.5, 1.2], [3.1, 0.8]]) turned(m, cx, 8.24 + 0.07 * (cx - 2.5), 0, [[0, 0.36], [h, 0.43], [h + 0.32, 0.3], [h + 0.41, 0.08]], 10, coat(0xdd6642));
     for (const s of [-1, 1]) {
-      m.quad([-3.2, 1.4, s * 2.6], [1.6, 1.2, s * 3.2], [1.2, 3.8, s * 2.7], [-2.8, 4, s * 2], { ...coat(0x98bca8), double: true });
-      m.box(3.1, 7.5, s * 0.92, 0.36, 0.36, 0.2, deco({ tint: 0x20242a }));
+      m.tri([3.3, 6.9, s * 0.4], [3.3, 7.6, s * 0.4], [4.9, 7.2, 0], { ...coat(0xd8b060), double: true });
+      // Overlapping copper feathers, bright where the wind has polished each fold.
+      for (let i = 0; i < 7; i++) {
+        const u = i / 6, a: P = [1.26 - u, 2.2 + u, s * (2.45 + u * 0.18)],
+          p: P = [-0.72 - u, 1.13 + 2.48 * u, s * (3.19 + 0.32 * Math.sin(u * Math.PI))],
+          tip: P = [-3.54 - u * 1.16, 0.97 + 3.24 * u, s * (2.12 + 0.34 * u)];
+        tube(m, [a, p, tip], (t) => 0.09 + Math.sin(Math.PI * (t + 0.12) * 0.88) * 0.37, coat(i % 2 ? 0x86b6a4 : 0xb2d1b4), { n: 9 });
+        m.bar([p[0], p[1], p[2] + s * 0.33], [p[0], p[1], p[2] + s * 0.49], 0.087, coat(0xd5a868), 7);
+      }
+      m.bar([2.89, 7.5, s * 0.79], [2.89, 7.5, s * 1.15], 0.36, coat(0xf3c56e), 12);
+      m.bar([2.89, 7.5, s * 1.14], [2.89, 7.5, s * 1.23], 0.22, deco({ tint: 0x20242a }), 12);
     }
     for (let i = 0; i < 5; i++) beam(m, [-2.8, 2.6, (i - 2) * 0.5], [-5.6 - (2 - Math.abs(i - 2)) * 0.4, 5.4 + (2 - Math.abs(i - 2)) * 0.9, (i - 2) * 1.1], 0.9, 0.18, coat(0x90b8a4));
   });

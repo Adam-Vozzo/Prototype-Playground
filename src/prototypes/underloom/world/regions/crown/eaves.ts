@@ -11,7 +11,7 @@
  *   the gable     its empty windows carry a stair to y 30; there the tear goes through it, and one jumps, with the wind behind one
  */
 import { drape } from '../../kits/line';
-import { b, beam, bears, c, chance, dark, deck, deco, dist, duck, iron, k, knee, lead, mix, mixP, porch, rod, shade, slab, slates, timber, tube, wall, type Coat, type Kit, type Mason, type P } from './roof';
+import { b, beam, bears, c, chance, dark, deck, deco, dist, duck, iron, k, knee, lead, mix, mixP, porch, rod, shade, slab, slates, timber, tube, turned, wall, type Coat, type Kit, type Mason, type P } from './roof';
 import { GREEN, SILL, spill, tie, tongue, wet } from './mouths';
 
 const W = Math.PI / 2,
@@ -53,7 +53,8 @@ function courses(m: Mason, [A, B, C, D]: [P, P, P, P], n: number, runs: (row: nu
         const [u0, u1] = [a + ((e - a) * i) / cells, a + ((e - a) * (i + 1)) / cells],
           uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [(u * wide) / S, (v * high) / S] as [number, number]),
           q = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
-        m.quad(q[0], q[1], q[2], q[3], coat, uv);
+        const moss = 0.97 + 0.065 * Math.sin(2 * j + i * 4.75) - 0.09 * Math.sin(5 * u0 + 2 * v0);
+        m.quad(q[0], q[1], q[2], q[3], { ...coat, tint: shade(coat.tint ?? 0xffffff, moss) }, uv);
         if (o.under !== false) m.quad(in_(q[1]), in_(q[0]), in_(q[3]), in_(q[2]), { ...boards, cell: 99, solid: false }, [uv[1], uv[0], uv[3], uv[2]]);
       }
       if (o.under === false) continue;
@@ -143,6 +144,8 @@ function launder(m: Mason) {
 
 /** 36 x 36 x 44. */
 export function eaves(m: Mason, r: Kit) {
+  r.mark('spawn.kr-stair', 13.3, 0.52, 19.6, Math.PI);
+  r.mark('spawn.kr-1', -10.7, 30.05, -19.62, 1.5);
   gully(m, r);
   leads(m, r);
   page(m);
@@ -151,7 +154,7 @@ export function eaves(m: Mason, r: Kit) {
   k.stackpots(m, 14.8, roofY(-10), -10, 4.4, { deep: 3 });
   r.mark('kite', -4, 24, 4);
   for (const p of [[4, 24, -4], [-12, 20, 8]]) r.mark('den', p[0], p[1], p[2]);
-  
+
 }
 
 const RIDGE = { x: 7.5, y: 9.6 },
@@ -174,6 +177,51 @@ function gully(m: Mason, r: Kit) {
   for (const [z0, z1, w0, w1] of [[12.9, 11.6, 0.14, 0.6], [11.6, 10.4, 0.6, 1], [10.4, 8.52, 1, 1]]) m.quad(lies(14.7 - 2.8 * w0, z0), lies(14.7, z0), lies(14.7, z1), lies(14.7 - 2.8 * w1, z1), sun);
   m.quad([11.9, LEADS + 0.02, 8.5], [14.68, LEADS + 0.02, 8.5], [14.3, LEADS + 0.02, 6.4], [9.6, LEADS + 0.02, 6.4], sun);
   m.quad([9.6, LEADS + 0.02, 6.4], [14.3, LEADS + 0.02, 6.4], [13.6, LEADS + 0.02, 4.4], [5.2, LEADS + 0.02, 4.4], sun);
+  // The ends of the old roof ties come through the slate. One still spans
+  // the gully. The next has rotted through where the water ran along it.
+  for (const [z, h, broken] of [[17.5, 4.85, 0], [12.94, 5.85, 1]]) {
+    const x = 12.25 - 4.75 * (h - down(z)) / (TOP - down(z));
+    const a: P = [x - 0.5, h, z], e: P = [16.5, h - 0.24, z + 0.22];
+    if (broken) {
+      snapped(m, a, [11.98, h - 0.12, z], 0.38, 0.46);
+      snapped(m, e, [14.43, h - 0.31, z + 0.13], 0.38, 0.46);
+    } else beam(m, a, e, 0.38, 0.46, black);
+    for (const [f, t] of [[x + 0.38, 11.96], [15.14, 14.54]]) {
+      beam(m, [t, down(z) + 0.25, z], [f, h - 0.08, z + 0.09], 0.29, 0.34, black);
+      for (const y of [0.26, 0.71]) {
+        const q = mixP([t, down(z) + 0.25, z], [f, h - 0.08, z + 0.09], y);
+        m.box(...q, 0.44, 0.15, 0.39, k.copper);
+        m.bar([q[0], q[1] + 0.07, q[2] + 0.17], [q[0], q[1] + 0.07, q[2] + 0.24], 0.054, bright, 6);
+      }
+    }
+  }
+  // Two folded seams running up the valley. Feet and the water polish the copper.
+  for (const s of [-1, 1]) {
+    const x = 13.3 + s * 1.06;
+    beam(m, [x, 0.04, 21], [x, LEADS + 0.03, 8.5], 0.12, 0.12, k.copper);
+    for (let j = 0; j < 7; j++) {
+      const z = 20.5 - j * 1.92;
+      beam(m, [x - 0.15, down(z) + 0.065, z], [x + 0.15, down(z) + 0.065, z], 0.1, 0.08, bright);
+    }
+  }
+  // A split gutter is still tied to the projecting rafters. Its broken mouth
+  // catches the first bit of sky one sees from the stair.
+  const run = (t: number, v: number): P => [16.65 - 0.75 * t - 0.36 * v, 8.74 - t * 1.6 - 0.24 * Math.sin(Math.PI * v), 21.5 - t * 12.6];
+  for (let i = 0; i < 7; i++) {
+    const t = i / 7;
+    for (let j = 0; j < 4; j++) {
+      const v = j / 4;
+      const a = run(t, v), b = run(t + 1 / 7, v), d = run(t, v + 0.25), e = run(t + 1 / 7, v + 0.25);
+      const lower = ([x, y, z]: P): P => [x, y - 0.06, z];
+      m.quad(a, b, e, d, k.copper);
+      m.quad(lower(b), lower(a), lower(d), lower(e), { ...k.copper, tint: 0x769586 });
+      if (i === 6) m.quad(b, lower(b), lower(e), e, bright);
+    }
+    const [x, y, z] = run(t, 0.5);
+    beam(m, [17.55, y - 0.96, z], [x - 0.2, y, z], 0.17, 0.19, black);
+    beam(m, [17.55, y, z], [x - 0.32, y, z], 0.22, 0.15, black);
+  }
+  for (const v of [0, 1]) m.bar(run(0, v), run(1, v), 0.06, bright, 6);
   // East: up to a verge at the edge of everything.
   for (const [n, z] of [[7.4, 14.6], [14.6, SOUTH]]) courses(m, [[14.35, Math.max(0, down(n)) - 0.05, n], [14.35, Math.max(0, down(z)) - 0.05, z], [17.45, TOP + 0.6, z], [17.45, TOP + 0.6, n]], 8, () => [[0, 1]], { under: false });
   courses(m, [[14.35, LEADS - 0.05, -2], [14.35, LEADS - 0.05, 7.4], [17.45, TOP + 0.6, 7.4], [17.45, TOP + 0.6, -2]], 7, () => [[0, 1]], { under: false, coat: { ...slates, tint: 0xffd296, glow: 0.12 } });
@@ -239,7 +287,8 @@ const [p, q, u, v]: P[] = [[9.4, 7.1, 13.6], [9.4, 7.1, 8.4], [3.2, 6.9, 12.8], 
   // Beside the rod and not in front of the beam: from here one has to see that there are two ways.
   chalk(m, r, 4.3, LEADS, 7.9);
   // The light that lies at the end of the gully.
-  m.lamp(12.9, 6.6, 7, 0xffa23c, 8, 3);
+  m.lamp(12.9, 6.6, 7, 0xffb554, 11, 4.6);
+  m.lamp(13.3, 5.5, 12.5, 0xffc078, 6.5, 1.4);
   m.lamp(9, 7.4, 1.6, 0xffb050, 9, 2);
   c.rubble(m, 10.4, LEADS, 1.6, 1.5, { ...slates, cell: 99 }, { n: 8, big: 0.5 });
 }
@@ -341,7 +390,7 @@ function workrooms(m: Mason, x0: number, x1: number, lit: number[], coat: Coat) 
     m.box(x, y, Z, gap + 0.5, sill - y, 0.86, { ...coat, tint: 0x9aa0a6, cell: 99 }, 'b');
     if (k < 2) {
       const [low, high] = k ? [0xffb45c, 0xc86a34] : [0x46566a, 0x2c3644];
-      m.quad([l - 0.1, sill, Z - 0.16], [r + 0.1, sill, Z - 0.16], [r + 0.1, y + head + 0.1, Z - 0.16], [l - 0.1, y + head + 0.1, Z - 0.16], deco({ glow: k ? 0.8 : 0.3 }), undefined, { tint: [low, low, high, high] });
+      m.quad([l - 0.1, sill, Z - 0.16], [r + 0.1, sill, Z - 0.16], [r + 0.1, y + head + 0.1, Z - 0.16], [l - 0.1, y + head + 0.1, Z - 0.16], { solid: 'stone', double: true, glow: k ? 0.8 : 0.3 }, undefined, { tint: [low, low, high, high] });
     }
     // Its iron, and one bar of that hanging.
     for (const t of [0.33, 0.67]) m.bar([mix(l, r, t), sill, Z - 0.02], [mix(l, r, t) + (k > 1 ? 0.3 : 0), y + head - (k > 1 ? 3 : 0.5), Z - 0.02], 0.06, deco(black), 4);
@@ -372,6 +421,34 @@ function gable(m: Mason, r: Kit) {
   m.quad([X1, under(X1), Z + 1], [X1, under(X1), Z - 1], [X0, LEDGE, Z - 1], [X0, LEDGE, Z + 1], soffit);
   m.quad([X1, under(X1), Z + 1], [X0, LEDGE, Z + 1], [X0, LEDGE + 0.38, Z + 1], [X1, GAP.y + 0.02, Z + 1], { ...stone, cell: 2 });
   m.quad([X0, LEDGE, Z - 1], [X1, under(X1), Z - 1], [X1, GAP.y + 0.02, Z - 1], [X0, LEDGE + 0.38, Z - 1], { ...stone, cell: 3 });
+  // Three broad winders where the walk along the leads turns up the stairs.
+  // They meet the cheek below its fourth step, so one can join from the side.
+  for (const [x, w, z, d, h] of [[14.72, 2.8, -18.27, 1.3, 0.33], [14.48, 2.33, -18.54, 0.76, 0.66], [14.2, 1.94, -18.77, 0.37, 0.99]]) {
+    m.box(x, LEDGE, z, w, h, d, stone, 'bn', { ...stone, tint: 0xdcccb4 });
+  }
+  // Outside the stair the stone has fallen away. A slater's windbreak
+  // is still bolted to the cheek. High at the foot, in tatters at the top.
+  const cheek = (u: number, h: number): P => [X0 - u * 16, under(X0 - u * 16) + h, Z - 1.09];
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8, h = 2.14 - 1.27 * u + Math.cos(i * 2.5) * 0.17;
+    beam(m, cheek(u, -0.22), cheek(u, h), 0.19, 0.22, black);
+    m.bar(cheek(u, h - 0.18), cheek(u, h + 0.02), 0.15, k.copper, 8);
+    if (!i) continue;
+    const p = (i - 1) / 8;
+    beam(m, cheek(p, 0.24), cheek(u, 0.24), 0.23, 0.48, black);
+    beam(m, cheek(p, 0.8), cheek(u, 0.8), 0.15, 0.14, k.copper);
+    const top = Math.floor((h - 0.24) / 0.27);
+    for (let j = 1; j < top; j++) {
+      if (j > 2 && (3 * i + 7 * j) % 8 < 2) continue;
+      const y = 0.33 + 0.27 * j, thick = (i + j) % 2 ? 0.095 : 0.14;
+      beam(m, cheek(p, y), cheek(u, y + 0.04 * Math.sin(i + j)), thick, 0.184, { ...boards, tint: shade(0xb09c7c, 1 + 0.18 * Math.cos(i + j * 2)) });
+    }
+  }
+  // Low brass studs on the other side lead the eye across the break.
+  for (const x of [16.3, 12.93, 8.8, 4.7, 0.7]) {
+    const y = under(x);
+    turned(m, x, y - 0.18, Z + 0.94, [[0, 0.13], [0.94, 0.1], [1.07, 0.16], [1.15, 0.08]], 8, bright);
+  }
   // Windows, each taller than the last, with the storm in them.
   const face = (xe: number, xw: number, y: number) => {
     m.tri([xw, y, Z + 0.5], [xe, y, Z + 0.5], [xw, under(xw), Z + 0.5], stone);
@@ -401,6 +478,10 @@ function gable(m: Mason, r: Kit) {
   for (const y of [LEDGE + 4, LEDGE + 9.4]) m.box(-15.7, y, Z - 0.1, 4, 0.3, 2.8, { ...iron, cell: 99, solid: false });
   deck(m, -17.9, -21.9, GAP.to, -17.6, GAP.y, { bearers: 3 });
   for (const x of [-6.6, -10, -13.2]) knee(m, x, y1, Z + 0.3, 1.8, 2.4);
+  // The split rafter crosses the chimney on its way out through the gable.
+  beam(m, [-17.12, GAP.y - 0.18, Z + 0.35], [-17.12, 32.81, Z + 0.35], 0.46, 0.44, black);
+  beam(m, [-17.12, 30.8, Z + 0.35], [-17.44, 32.53, Z + 2.28], 0.29, 0.32, black);
+  m.box(-17.12, 32.22, Z + 0.35, 0.63, 0.22, 0.88, iron);
   porch(m, r, 'kr-1', { side: 1.4, coat: wall });
   // A rope over the gap, as high as one can reach, and what they tied to it so as to see the wind coming.
   const post = (x: number) => {

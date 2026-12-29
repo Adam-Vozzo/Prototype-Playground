@@ -41,6 +41,22 @@ function handle(r: Room, id: string, at: V3, label: () => string, use: () => voi
     update() {},
   } as unknown as Entity);
 }
+/** As on the jumping plank, lean over only if the player has stopped to look
+ * out. Leave their camera alone from the first touch until they step away. */
+function lookDown(r: Room, x: number, y: number, z: number, yaw: number, pitch: number) {
+  const { player, rigging, input } = r.game, centre = r.p(x, y, z);
+  let paused = 0, own = false;
+  r.every((dt) => {
+    const d = player.pos.distanceTo(centre);
+    if (d > 3.4) own = false;
+    else if (Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4 || player.aiming) own = true;
+    if (d > 1.1 || own || !player.grounded || Math.hypot(player.vel.x, player.vel.z) > 0.4 || Math.cos(rigging.yaw - yaw) < 0.61) {
+      paused = 0;
+      return;
+    }
+    if ((paused += dt) > 0.38 && rigging.pitch < pitch) rigging.pitch += (pitch - rigging.pitch) * Math.min(1, 2.6 * dt);
+  });
+}
 const dist = (a: V3, b: V3) => a.distanceTo(b);
 /** Where a Kite takes whoever has hold of its stick, the best place first: there it waits a moment for them to let go. */
 const lifts = (r: Room, ...at: P3[]): V3[] => at.map((p) => r.p(...p));
@@ -127,6 +143,7 @@ const lives: Lives = {
     gale(r, [3, 52, 0], [30, 22, 30], [6.4, 0, 2.6], { every: 5, low: 0.2 });
     gale(r, [6, 96, 0], [24, 14, 26], [4.6, 0, 0], { every: 7 });
     hen(r);
+    lookDown(r, -8.84, 97, 12.43, 1.22, 1.14);
     r.read('kr-look', r.mark('look').at.clone().setY(r.mark('look').at.y + 1.3), { title: 'Down', text: 'That is everywhere you have been. It looks as if it would fit in a drawer.' });
     r.read('kr-boots', r.p(12.6, 102.2, -1), {
       title: 'Thirty-One Pairs of Boots',
@@ -134,7 +151,7 @@ const lives: Lives = {
       facts: ['Below: the town'],
     });
     const { player: p, save, rigging, input } = r.game,
-      [tip, above] = [r.p(16.4, 101, -1), 0.92];
+      [tip, above] = [r.p(16.4, 101, -1), 1.08];
     // Out at the end of the plank it leans over, as one does. A hand on the camera has it at once, and until one has been back it is not asked again.
     let still = 0,
       own = false;
@@ -158,6 +175,7 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
+    lookDown(r, -20, 1.56, 35.6, 0.2, 1.26);
     await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
   },
 

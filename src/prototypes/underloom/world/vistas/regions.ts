@@ -1406,15 +1406,31 @@ function* crown(b: Brush, of: (id: string) => number) {
           one(() => b.quad([x0, s0 + 1, z1], [x1, s1 + 1, z1], [x1, s1 + 1, z0], [x0, s0 + 1, z0], slate, [[u0, z1 / 6], [u1, z1 / 6], [u1, z0 / 6], [u0, z0 / 6]]));
           one(() => b.quad([x0, s0 + 0.55, z0], [x1, s1 + 0.55, z0], [x1, s1 + 0.55, z1], [x0, s0 + 0.55, z1], under));
         }
-        // Where the roof ends, a board along it.
+        // The last course overhangs the bargeboard in broken lengths. Leave the
+        // Field's boarded cuts flush, where the player can stand against them.
+        const verge = (length: number, at: (t: number, out: number, up: number) => P3) => {
+          timber(at(0, 0, 0.56), at(1, 0, 0.56), 0.44, 1.1);
+          const n = Math.ceil(length / 2.8);
+          for (let k = 0; k < n; k++) {
+            const a = k / n, e = (k + 1) / n, reach = 0.61 + 0.33 * Math.sin(x0 + z0 * 0.7 + k * 4);
+            timber(at(a, reach * 0.42, 1.04), at(e, reach * 0.42, 1.04), reach, 0.24, slate);
+            if (k % 2 === 0) timber(at(a, -0.34, -0.69), at(a, 0.32, 0.76), 0.32, 0.34, shoe);
+          }
+        };
         for (const [z, d] of [[z0, -1], [z1, 1]]) {
-          if (!whole(mid[0], z + d)) timber([x0, s0 + 0.72, z + d * 0.1], [x1, s1 + 0.72, z + d * 0.1], 0.3, 0.9);
+          if (!whole(mid[0], z + d)) {
+            if (z === -147 || z === -110) timber([x0, s0 + 0.72, z + d * 0.1], [x1, s1 + 0.72, z + d * 0.1], 0.3, 0.9);
+            else verge(w, (t, o, h) => [x0 + t * w, s0 + t * (s1 - s0) + h, z + d * o]);
+          }
           if (d < 0 || !whole(mid[0], z + d)) timber([x0, s0, z], [x1, s1, z], 0.7, 1);
         }
         for (const [x, d] of [[x0, -1], [x1, 1]]) {
           const on = whole(x + d * 0.5, mid[1]),
             eaves = x === -90 || x === 60;
-          if (!on) timber([x + d * 0.1, S(x) + 0.72, z0], [x + d * 0.1, S(x) + 0.72, z1], 0.3, 0.9);
+          if (!on) {
+            if (x === T || x === -37) timber([x + d * 0.1, S(x) + 0.72, z0], [x + d * 0.1, S(x) + 0.72, z1], 0.3, 0.9);
+            else verge(z1 - z0, (t, o, h) => [x + d * o, S(x) + h, z0 + (z1 - z0) * t]);
+          }
           if (!eaves && (d < 0 || !on) && (x !== -15 || xs === east)) timber([x, S(x) - 0.95, z0], [x, S(x) - 0.95, z1], 0.8, 0.9);
         }
       }
