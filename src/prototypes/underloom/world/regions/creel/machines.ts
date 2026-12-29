@@ -6,6 +6,7 @@ import type { Mover } from '../../../game/solids';
 import { shaft } from '../../../look/glow';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import { thing } from '../../../game/registry';
+import { changed } from '../../../ui/known';
 import type { Mark, Room } from '../../types';
 import { beam, deco, tilted, tube, turned } from '../../kits/common';
 import { bobbin, hue, RED, turnedWood, wood } from '../../kits/creel';
@@ -411,6 +412,9 @@ export function ropeLadder(r: Room, at: Mark, foot: number, key: string) {
       use: () => {
         r.set(key, 1);
         down(false);
+        changed(r.game, { id: r.id + '.' + key, room: r.id, picture: 'ladder', at: r.p(x, foot, z).toArray(),
+          focus: r.p(x, top - 1, z).toArray(), line: 'The rope ladder is down in the Low Racks.' });
+        r.game.persist();
         e.gone = true;
       },
     },

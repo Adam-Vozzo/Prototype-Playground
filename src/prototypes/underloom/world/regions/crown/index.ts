@@ -6,6 +6,7 @@ import { Cord } from '../../../bosses/bits';
 import { model } from '../../../bosses/clay';
 import { bow } from '../../../bosses/kite-parts';
 import { thing } from '../../../game/registry';
+import { changed } from '../../../ui/known';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { falls, kite, person } from '../../../story';
@@ -231,6 +232,9 @@ function tackle(r: Room) {
     release.gone = true;
     coil.node.visible = false;
     lower();
+    changed(game, { id: 'paidOut', room: r.id, picture: 'ladder', at: r.p(13, 15, -7).toArray(),
+      focus: r.p(13, 40.55, -4.8).toArray(), line: 'The line is down. Catch the rings to climb the King Post.' });
+    game.persist();
     game.sound.play('line-latch', at);
   });
 }
