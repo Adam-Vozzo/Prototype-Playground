@@ -12,6 +12,8 @@ import { water, watersOf } from '../../../look/water';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { deco, DEEP, HUE, iron, k, LEVEL, oak, shade, spline, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
 import { sole } from './town';
+import { bands, skylight } from './skylights';
+import { spillway } from './current';
 import { CRANK, LEFT, RIGHT } from './deep';
 import { BELL } from './shore';
 import { GREEN, STOPS } from './well';
@@ -886,10 +888,12 @@ export function leftPedal(r: Room) {
   m.place(pedal, ...hinge);
   m.place(chock, ...at(HOLD, down));
   pedal.node.rotation.order = chock.node.rotation.order = 'YXZ';
+  const spill = spillway(r);
   let ropes = r.get('ropes'),
     strain = 0,
     pitch = r.flag('#left') ? up : down,
     t = r.flag('#left') ? 99 : -1;
+  spill(t);
   const pose = () => {
     pedal.node.rotation.set(pitch, Math.PI, 0);
     const u = clamp((t - 1.4) / 7),
@@ -945,6 +949,7 @@ export function leftPedal(r: Room) {
     strain = 0;
     const was = t;
     t += dt;
+    spill(t);
     if (was < 1.4 && t >= 1.4) {
       g.sound.play('door.shutter-up', r.p(...at(HOLD, down)), { pitch: 0.4 });
       g.shake(0.5);
@@ -967,7 +972,7 @@ export function leftPedal(r: Room) {
 }
 
 /** A lid with a room of air under it. The weight on it is a tub, mouth down: fill that from below, and it goes up like anything else that is full of air. */
-export function rightPedal(r: Room) {
+export async function rightPedal(r: Room) {
   const { m, game: g } = r,
     { hinge, wide, long, down, up, inside: levels } = RIGHT,
     all = LEVEL.right[r.flag('#treadler') ? 1 : 0],
@@ -979,39 +984,45 @@ export function rightPedal(r: Room) {
       for (const x of [-24.2, -14.55, -4.85, 4.85, 14.55, 24.2]) m.box(x, -1.5, long / 2, 0.6, 0.72, long * 0.98, { ...c, cell: 6, solid: false }, 't');
       // To a hat afloat its underside is one smooth sheet, as low as the ribs: it slides along that and catches on nothing.
       m.clip(0, -1.5, long / 2, wide, 0.7, long, 'metal');
-      for (let i = 0; i < 5; i++)
-        for (let j = 0; j < 3; j++) {
-          const [x, z] = [-19.4 + i * 9.7, 4.6 + j * 9];
-          // A green pane seen from the air pocket. Above, a bevel of
-          // bottle glass catches the lamplight round the four lights.
-          const rim = deco({ ...c, tint: 0xd0a860, cell: 99, solid: false }),
-            lead = deco({ ...c, tint: 0x45554e, cell: 99, solid: false }),
-            light = deco({ tint: 0xffdd82, glow: loose ? 0.4 : 0.9, cell: 99 });
-          turned(m, x, -0.88, z, [[0, 2.33], [0.1, 2.33]], 16, deco({ tint: loose ? 0x4fa090 : 0x74e0c4, glow: loose ? 0.4 : 0.9, cell: 99 }), { caps: 'bottom' });
-          turned(m, x, -1.04, z, [[0.18, 2.26], [0, 2.26], [0, 2.68], [0.28, 2.7]], 16, rim, { caps: false });
-          turned(m, x, 0, z, [[0, 2.66], [0.23, 2.48], [0.23, 2.23], [0.07, 2.14]], 16, rim, { caps: false });
-          turned(m, x, 0.05, z, [[0, 2.2], [0.09, 1.93]], 16, deco({ tint: 0xd49748, glow: loose ? 0.22 : 0.54, cell: 99 }), { caps: 'top', cap: light });
-          m.box(x, -1, z, 4.62, 0.14, 0.145, lead, 't');
-          for (const side of [-1, 1]) m.box(x, -0.99, z + side * 1.16, 0.15, 0.12, 2.19, lead, 't');
-          m.box(x, 0.08, z, 4.62, 0.13, 0.145, lead, 'b');
-          for (const side of [-1, 1]) m.box(x, 0.09, z + side * 1.16, 0.15, 0.1, 2.19, lead, 'b');
-        }
+      // Parallel straps run across the sheet between the rows of glass.
+      for (const z of [9.1, 18.1]) {
+        m.box(-12.4, -0.05, z, 25.2, 0.17, 0.35, deco(c), 'b');
+        m.box(18.4, -0.05, z, 13.2, 0.17, 0.35, deco(c), 'b');
+      }
+      // The tub beds on a solid casting. No glass underneath its foot.
+      turned(m, 6, 0, 14.6, [[0, 4.93], [0.23, 4.83], [0.23, 4.56], [0, 4.49]], 32, deco({ ...c, tint: 0xdeab6b }), { caps: false });
+      for (let i = 0; i < 12; i++) turned(m, 6 + 4.69 * Math.sin(i * tau / 12), 0.22, 14.6 + 4.69 * Math.cos(i * tau / 12), [[0, 0.12], [0.1, 0.1]], 6, deco(c));
       tube(m, [[-wide / 2, -0.4, 0], [wide / 2, -0.4, 0]], 0.8, iron, { n: 8 });
     }, true),
     tub = m.part(() => {
-      turned(m, 0, 0, 0, [[0, 4.4], [0.3, 4.4], [0.34, 4], [4.2, 3.7], [5.4, 2.8], [6, 1]], 18, { ...iron, tint: 0xf0482e, glow: 0.3, solid: 'metal', cell: 3 });
+      turned(m, 0, 0, 0, [[0, 4.4], [0.3, 4.4], [0.34, 4], [4.2, 3.7], [5.4, 2.8], [6, 1]], 32, { ...iron, tint: 0xe45737, glow: 0.26, solid: 'metal', cell: 1.4 });
+      bands(m);
       for (let i = 0; i < 4; i++) m.box(Math.sin((i * tau) / 4) * 3.4, 4.6, Math.cos((i * tau) / 4) * 3.4, 0.8, 0.8, 0.8, deco({ ...stone, cell: 99 }));
     }, true),
     vent = r.mark('vent'),
     seat = own(r, r.mark('chock').at),
     rest: P3 = [16, all - 3.6, 5];
   m.place(lid, ...hinge);
+  // Make a row at a time. Each turns about the same axle as the plate.
+  const rows: T.Group[] = [];
+  for (let j = 0; j < 3; j++) {
+    await r.breath();
+    const row = m.part(() => {
+      for (let i = 0; i < 5; i++) {
+        const x = -19.4 + i * 9.7, z = 4.6 + j * 9;
+        if (Math.hypot(x - seat[0], z + hinge[2] - seat[2]) > 7.7) skylight(m, x, z, loose);
+      }
+    });
+    rows.push(m.place(row, ...hinge).node);
+  }
+  await r.breath();
   const day = loose ? [] : beams(r, 'day', { long: 13, wide: 4, color: 0x7cf0d0, level: 0.34 });
   m.place(tub, ...seat);
   let pitch = loose ? up : down,
     t = loose ? 99 : -1;
   const pose = () => {
     lid.node.rotation.x = pitch;
+    for (const row of rows) row.rotation.x = pitch;
     for (const s of day) s.visible = t < 5;
     const u = soft(clamp((t - 3.2) / 7)),
       tip = soft(clamp((t - 6) / 6)),
@@ -1076,10 +1087,13 @@ export function rightPedal(r: Room) {
 }
 
 /** What keeps the foot's door shut: two iron weights on chains, one a pedal. Each goes up when its pedal does. */
-export function weights(r: Room) {
+export async function weights(r: Room) {
   const { m, game: g } = r,
     flags = ['#left', '#right'];
-  marks(r, 'weight').forEach((q, i) => {
+  // A casting and its fall each make a mesh and the casting also needs a
+  // moving collider. Don't charge both sides to the frame that made the bed.
+  for (const [i, q] of marks(r, 'weight').entries()) {
+    await r.breath();
     const part = m.part(() => {
         const rim = deco({ ...iron, solid: false, tint: 0xb38b62, glow: 0.32 });
         m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0x843c2a, glow: 0.21, solid: 'metal', cell: 2 });
@@ -1094,12 +1108,13 @@ export function weights(r: Room) {
         }
       }, true),
       p = own(r, q.at),
-      x = p[0] + (i ? -1 : 1) * 4.6,
-      chain = m.part(() => {
-        const link = deco({ ...iron, solid: false, glow: 0.33, tint: 0xe6bc84 });
-        m.box(0, -10.42, 0, 0.19, 10.62, 0.2, link, 'tb');
-        for (let n = 0; n < 17; n++) m.box(0, -10.28 + n * 0.61, 0, 0.31, 0.26, 0.28, link);
-      });
+      x = p[0] + (i ? -1 : 1) * 4.6;
+    await r.breath();
+    const chain = m.part(() => {
+      const link = deco({ ...iron, solid: false, glow: 0.33, tint: 0xe6bc84 });
+      m.box(0, -10.42, 0, 0.19, 10.62, 0.2, link, 'tb');
+      for (let n = 0; n < 17; n++) m.box(0, -10.28 + n * 0.61, 0, 0.31, 0.26, 0.28, link);
+    });
     let up = r.flag(flags[i]) ? 1 : 0;
     m.place(part, x, p[1] + up * 9, p[2]);
     m.place(chain, x, 15.91, p[2]);
@@ -1111,7 +1126,7 @@ export function weights(r: Room) {
       part.node.position.copy(r.p(x, p[1] + soft(up) * 9, p[2]));
       chain.node.scale.y = 1 - soft(up) * 9 / 10.42;
     });
-  });
+  }
 }
 
 /* ---------- odds and ends ---------- */

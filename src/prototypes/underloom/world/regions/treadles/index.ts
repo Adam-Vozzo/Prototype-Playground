@@ -6,6 +6,7 @@ import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tilted, tube, turned, type Coat, type P } from './bed';
 import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, handle, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CALLS, CLIMB, DRUM, LINE } from './street';
+import { race } from './current';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -90,7 +91,7 @@ const lives: Lives = {
   },
   async right(r) {
     furnish(r);
-    rightPedal(r);
+    await rightPedal(r);
     // Up, to where the light comes from.
     if (!r.flag('#right')) glance(r, 'tr-7', -0.21, -0.25);
     ebb(r);
@@ -98,6 +99,7 @@ const lives: Lives = {
     await life(r);
   },
   async eelrace(r) {
+    race(r);
     furnish(r);
     streams(r);
     thud(r, () => (r.flag('#treadler') ? 0.3 : 0.7));
@@ -108,9 +110,12 @@ const lives: Lives = {
     // Full: over the sill, down to their lamps and what is red between them. Run out: down the inside of the tower, by the wool.
     if (r.flag('#treadler')) glance(r, 'tr-8', Math.PI, 0.95);
     else glance(r, 'tr-8', 2.5, 0.62);
-    weights(r);
+    await weights(r);
+    await r.breath();
+    beams(r, 'rose', { long: 23, wide: 5.2, lean: [0, -1, 0.66], color: 0xffd3b5, level: 0.32 });
     r.read('tr-pews', r.p(9, 2, 1), { title: 'Pews', sort: 'FOR LARGE KNEES', text: 'Eight lamps to a pew and eight pews. All of them are lit and none of them is anybody. The cushions have dents in.' }, 2);
     await person(r, 'snell', r.mark('snell'));
+    await r.breath();
     await life(r);
   },
   async kelp(r) {
@@ -147,7 +152,7 @@ const lives: Lives = {
     furnish(r);
     ebb(r);
     thud(r, () => (r.flag('#treadler') ? 0.3 : 0.6));
-    beams(r, 'day', { long: 20, wide: 6.4, color: 0xabe8f2, level: 0.26, lean: [0.16, -1, 0.1], up: 5 });
+    beams(r, 'day', { long: 20, wide: 6.4, color: 0x96efda, level: r.flag('#treadler') ? 0.18 : 0.28, lean: [0.16, -1, 0.1], up: 5 });
     // The water held by the eaves still comes off them, a drop at a time.
     if (r.flag('#treadler')) for (const [x, h, z, pause] of [[3.62, 8.5, -8.17, 1.7], [12.42, 8.5, -8.17, 2.4], [-5.4, 6.1, -9.36, 2.1]]) {
       const at = r.p(x, 0.04, z), drop = r.m.part(() => {
