@@ -81,6 +81,31 @@ const lives: Lives = {
     const hoist = r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[-2.3, 0, at[2] + 1.7], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
     // A second handle for whoever comes from the other side of it.
     handle(r, 'hoist-east', [2.3, 0, at[2] + 1.7], 'Call the hoist', () => hoist.go(0), () => hoist.stop !== 0 && !hoist.moving);
+    // The west approach is out of reach of the call post across the shaft.
+    for (const [stop, y] of [[1, 22], [2, 32]]) {
+      handle(r, 'hoist-west-' + stop, [-2.8, y, -19.1], 'Call the hoist', () => hoist.go(stop), () => hoist.stop !== stop && !hoist.moving);
+    }
+    // The address was caught in the sewing. The door remembers whether
+    // it has been cut, even when the gallery is made again.
+    const address = r.m.part(() => {
+      r.m.box(0, -0.013, 0, 1.1, 0.024, 0.64, { tex: 'register', glow: 0.52, tint: 0xffe6c9, solid: false });
+    });
+    r.m.place(address, -23.34, 33.744, -2.17);
+    const open = () => !!r.game.save.doors['ca-16'];
+    let fallen = open() ? 1 : 0;
+    const place = () => {
+      const t = fallen;
+      address.node.position.copy(r.p(-23.34 + 1.03 * t, 32.044 + 1.7 * (1 - t * t), -2.17 + 0.38 * t));
+      address.node.rotation.set(0, Math.PI / 2, (1 - t) * 0.2);
+      address.node.rotateX((1 - t) * Math.PI / 2);
+    };
+    place();
+    r.every(dt => {
+      if (fallen >= 1 || !open()) return;
+      fallen = Math.min(1, fallen + dt * 1.6);
+      place();
+    });
+    r.read('index.address', [-22.72, 33, -2], { title: 'A turned corner', sort: 'ADDRESS', text: 'Tidemark Street. No number. The rest is on the other side of the stitching.' }, 1.65);
     r.read('index.feed', [0, 14.6, 0], { title: 'The Reader', sort: 'EIGHT DRAWERS', text: 'A hole lets a drawer out. Five holes running keep it out for five beats. By the fifth you ought to be on the next one.' }, 4);
     r.read('index.light', [-18, 17, -9], { title: 'The Empty Places', sort: 'DRAWERS REMOVED', text: 'When a thing has happened they take its drawer out. That is where the daylight gets in.' }, 5);
     r.read('index.name', r.mark('name').at, { title: 'Your Drawer', sort: 'MECHANISM', text: 'Your name, in a copyist’s hand, on a small brass plate that has been polished more than the others. The drawer is empty. It is very slightly open, as if somebody had looked, and had been about to look again.' }, 1.4);

@@ -168,27 +168,37 @@ function pianola() {
   return e.relief(0.06).done(ramps.bone);
 }
 
-/** Six metres of the broad maple planks under the machines. The grain
- * runs along the plank and turns round a knot. Stagger the scarf joints. */
-function maple() {
-  const e = new Easel(240, 240, 1748),
-    fine = e.noise(12, 109), wash = e.noise(4, 7),
-    boards = Array.from({ length: 12 }, () => ({
-      cut: Math.floor(e.r() * 240), knot: Math.floor(e.r() * 240),
-      tone: 0.51 + e.r() * 0.14,
-    }));
+/** Old cards laid face down, four courses to twelve metres. Pulled nails,
+ * plugs and the occasional glimpse of wood run along the punched margins. */
+function pasteboard() {
+  const size = 432, e = new Easel(size, size, 1748),
+    fibres = e.noise(110, 127), wash = e.noise(9, 11), board = e.noise(5, 120);
+  const cuts = [0, 103, 232, 324, size], joins = [37, 144, 82, 197];
   e.each((i, x, y) => {
-    const { cut, knot, tone } = boards[Math.floor(y / 20)],
-      a = y % 20, b = (x - cut + 240) % 240,
-      dx = (x - knot + 360) % 240 - 120, dy = a - 10,
-      d = Math.hypot(dx * 0.32, dy), wave = Math.exp(-0.034 * d * d);
-    e.tone[i] = tone + wash[i] * 0.12 + fine[i] * 0.19
-      + 0.028 * Math.sin((a + wash[i] + dy * wave) * 2.1) - wave * 0.23;
-    if (!a || !b) e.tone[i] -= 0.19;
-    if (a === 1 || b === 1) e.tone[i] += 0.05;
-    if ((b === 4 || b === 236) && (a === 4 || a === 16)) e.tone[i] -= 0.31;
+    const row = cuts.findIndex(v => v > y) - 1,
+      t = y - cuts[row], high = cuts[row + 1] - cuts[row],
+      a = (x + joins[row] + Math.floor(t * (row % 2 ? 0.055 : -0.04))) % size,
+      joint = 187 + row * 13, left = a < joint, u = left ? a : a - joint,
+      w = left ? joint : size - joint, id = 2 * row + Number(left),
+      edge = Math.min(t, u), under = Math.min(high - t, w - u),
+      fluff = wash[i] * 0.1 + fibres[i] * 0.12;
+    e.tone[i] = 0.63 + 0.065 * Math.sin(id * 7.8) + fluff;
+    if (edge < 4) e.tone[i] -= (4 - edge) * 0.072;
+    if (under <= 2) e.tone[i] += 0.12;
+    // A pair of fine ruled lines and part of an old tally.
+    if (t === high - 10 || (u === 16 && id % 3)) e.tone[i] -= 0.085;
+    if (t > high - 9 && t < high - 4 && (a + id) % 16 === 0) e.tone[i] -= 0.14;
+    const k = Math.floor((t - 5) / 15);
+    if (t < 6 || t > high - 12 || u > 15 || (k + id * 2) % 7 === 2) return;
+    const d = Math.hypot(u - 8, t - 12 - k * 15) + fibres[i] * 0.4;
+    if (d >= 4.6) return;
+    e.tone[i] = d > 3.6 ? 0.82 : d > 2.8 ? 0.35 : 0.54 + fluff;
+    if (d < 3.2 && (id + k * 3) % 5 < 2) {
+      e.pig[i] = 1;
+      e.tone[i] = 0.37 + 0.21 * board[i];
+    }
   });
-  return e.grime(0.05, 3).done(ramps.wood);
+  return e.done(ramps.bone, ramps.wood);
 }
 /** 3 m. Reading-room floor: narrow boards laid herring-bone, waxed, black at the joints. */
 function parquet() {
@@ -253,7 +263,7 @@ export const cards: Sheets = {
   wax: [1, wax],
   register: [2, register],
   panelled: [2, panelled],
-  maple: [6, maple],
+  pasteboard: [12, pasteboard],
   pianola: [0, pianola],
   parquet: [3, parquet],
   shelved: [3, shelved],
