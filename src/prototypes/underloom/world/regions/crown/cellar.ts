@@ -243,20 +243,19 @@ function demijohn(m: Mason, r: Kit) {
   bolt([[-0.42, 4.77, 0.38], [-0.26, 4.02, 0.2], [-0.02, 3.67, -0.16], [-0.22, 3.36, -0.35], [0.46, 2.86, 0.11], [0.2, 2.68, 0.04], [0, 1.79, 0]], 0.062);
   bolt([[-0.02, 3.67, -0.16], [0.72, 3.38, -0.27], [0.97, 3.02, -0.53], [1.62, 2.55, -0.78]], 0.029);
   bolt([[-0.22, 3.36, -0.35], [-0.83, 3.17, -0.82], [-1.19, 2.71, -0.81]], 0.023);
-  // Nobody walks through it.
-  for (const yaw of [0, Math.PI / 4]) {
-    m.at(x, 0, z, yaw, () => {
-      m.clip(0, LIFT + 0.5, 0, 6.2, 4, 2.7);
-      m.clip(0, LIFT + 0.5, 0, 2.7, 4, 6.2);
-    });
+  // The glass itself is drawn by the live room. A climber slides
+  // down its shoulder and can stand on the turned lip below the cork.
+  for (let i = 0; i < 24; i++) {
+    const a = i * tau / 24, b = (i + 1) * tau / 24;
+    for (let j = 1; j < GLASS.length; j++)
+      m.quad(at(b, j - 1, 0), at(a, j - 1, 0), at(a, j, 0), at(b, j, 0), { solid: 'stone', unseen: true });
   }
-  m.clip(x, LIFT, z, 3, CORK - LIFT, 3);
   // Condensation runs down into a copper gutter. Six straps
   // continue down the legs to the drain let into the flags.
   const copper = deco({ ...k.copper, tint: 0xe68b46, glow: 0.39 });
   const patina = deco({ ...k.copper, tint: 0x4a8899, glow: 0.43 });
-  turned(m, x, 0, z, [[0.018, 3.21], [0.026, 3.07], [0.026, 2.71], [0.018, 2.62]], 36, patina, { caps: false });
-  for (const d of [2.69, 3.12]) tube(m, ring(x, 0.022, z, d, { n: 36 }), 0.029, copper, { n: 4, caps: false });
+  turned(m, x, 0.019, z, [[0.018, 3.21], [0.026, 3.07], [0.026, 2.71], [0.018, 2.62]], 36, patina, { caps: false });
+  for (const d of [2.69, 3.12]) tube(m, ring(x, 0.041, z, d, { n: 36 }), 0.029, copper, { n: 4, caps: false });
   turned(m, x, LIFT, z, [[-0.3, 2.71], [-0.23, 2.79], [-0.07, 2.85], [0.04, 2.85], [0.08, 2.71], [0.04, 2.61]], 32, copper, { caps: false });
   turned(m, x, LIFT, z, [[0.026, 2.66], [0.046, 2.27], [0.074, 1.58], [0.044, 0.3]], 32, patina, { caps: 'top' });
   for (const d of [0.34, 0.69, 1.42])
@@ -340,7 +339,7 @@ export function bottle(m: Mason, x: number, y: number, z: number, s: number, k_:
   const shape = Math.floor(k_ * 23) % 3, shoulder = [0.46, 0.64, 0.72][shape], neck = [0.065, 0.088, 0.15][shape];
   const glass = deco({ tint: shade(tint, out ? 0.47 : 0.86), glow: out ? 0 : 0.29, cell: 99 });
   turned(m, x, y, z, [[0, s * fat * 0.8], [0.09 * s, s * fat], [shoulder * s, s * fat],
-    [(shoulder + 0.14) * s, s * neck], [s * 0.89, s * neck], [0.94 * s, s * (neck + 0.03)]], 8, glass, { caps: false });
+    [(shoulder + 0.14) * s, s * neck], [s * 0.89, s * neck], [0.94 * s, s * (neck + 0.03)]], 8, { ...glass, solid: 'stone' }, { caps: false });
   if (!out) {
     const level = s * (0.14 + (shoulder - 0.22) * ((k_ * 171) % 1));
     turned(m, x, y + level, z, [[0, s * (fat + 0.009)], [s * 0.049, s * (fat + 0.015)]], 8, { ...glass, tint: shade(tint, 1.7), glow: 0.95 }, { caps: false });
@@ -348,5 +347,5 @@ export function bottle(m: Mason, x: number, y: number, z: number, s: number, k_:
     m.bar([x - s * fat * 0.72, y + 0.12 * s, z + dx], [x - s * fat * 0.82, y + shoulder * s, z + dx], 0.016, deco({ tint: 0xbadaff, glow: 0.75 }), 3);
   }
   turned(m, x, y + s * 0.932, z, [[0, s * neck], [s * 0.084, s * (neck + 0.01)]], 6,
-    deco({ tex: 'greyfelt', tint: shape === 2 ? 0xb14a2e : 0xc69760, cell: 99 }), { caps: 'top' });
+    { tex: 'greyfelt', solid: 'wood', tint: shape === 2 ? 0xb14a2e : 0xc69760, cell: 99 }, { caps: 'top' });
 }
