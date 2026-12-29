@@ -272,7 +272,7 @@ const lives: Lives = {
 
   async court(r) {
     furnish(r, 0.091);
-    skylight(r, r.p(-0.96, 15.2, 1.88), 6.84, 15.1, 0.58);
+    skylight(r, r.p(-0.96, 15.2, 1.88), 3.14, 15.1, 0.29);
     lint(r, [-16, 0, -15], [9, 12, 7], 225);
     const cup = r.mark('answer').at;
     let echo = 0, heard = false;
