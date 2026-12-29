@@ -10,6 +10,7 @@ import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, railing, ring, tube, type P } from './kit';
 import { boards as plank, green, iron, portal, skirt, steps, timber as dark } from './bits';
+import { timetable } from './timetable';
 
 /** Out here it is always just after sunset: violet wood, and what is lit is lit by lamps. */
 const boards = { ...plank, tex: 'washedoak', tint: 0xc8b2a8 },
@@ -63,10 +64,10 @@ function waited(m: Mason) {
     worn = (x: number, z: number) => {
       const [u, v] = [(x - cx) / 3, (z - cz) / 2],
         oval = Math.abs(Math.hypot(u, v) - 1) * 2.4 + 0.12 * Math.sin(x * 2.1 + z * 3.3),
-        fire = Math.abs(Math.hypot(x + 10.4, z + 7) - 1.55);
+        fire = Math.abs(Math.hypot(x + 13.8, z + 9.4) - 1.55);
       return Math.min(1, Math.max(soft(0.15, 0.7, oval), 0.72 * soft(0.15, 0.85, off(out, x, z) + 0.14 * Math.sin(z * 1.9 - x)), 0.6 * soft(0.05, 0.75, off(home, x, z)), 0.6 * soft(0.05, 0.6, fire)));
     },
-    soot = (x: number, z: number) => soft(0.35, 1.25, Math.hypot(x + 10.4, z + 7) + 0.1 * Math.sin(Math.atan2(x + 10.4, z + 7) * 3));
+    soot = (x: number, z: number) => soft(0.35, 1.25, Math.hypot(x + 13.8, z + 9.4) + 0.1 * Math.sin(Math.atan2(x + 13.8, z + 9.4) * 3));
   // The sheet the floor is painted with has eight boards to it, and every board has worn at its own pace: soft along the grain, a step at each seam.
   const sheet = laid('washedoak'),
     seams = [0, 17, 35, 55, 72, 90, 109, 126].map((k) => (k / 144) * sheet),
@@ -97,7 +98,7 @@ function waited(m: Mason) {
   rub(MAIN, 14.1, 12.7, 0xac9692, 0);
   rub(BENCH, 4.3, 8.2, 0xa08a88, -0.03);
   // Where it went through there are new boards on, nailed by whoever was waiting, with what there was.
-  for (const [w, wide, tints] of [[0.5, 3, [0x7fa894, 0xe8c088, 0x8a6a78]], [2.75, 2, [0xd8886a, 0xf0dcb8]], [4.35, 4, [0xe8c088, 0x8c94a8, 0xf0dcb8, 0x7fa894]]] as const)
+  for (const [w, wide, tints] of [[0.5, 3, [0x7fa894, 0xe8c088, 0x8a6a78]], [2.75, 2, [0xd8886a, 0xf0dcb8]], [5.54, 4, [0xe8c088, 0x8c94a8, 0xf0dcb8, 0x7fa894]]] as const)
     m.at(cx + Math.sin(w) * 3, 0, cz + Math.cos(w) * 2, w + 0.1, () => tints.forEach((tint, i) => {
       const x = (i - (wide - 1) / 2) * 0.34;
       m.box(x, 0.02, ((i * 7) % 3) * 0.09 - 0.09, 0.31, 0.035, 1.25 + ((i * 5) % 3) * 0.12, { ...boards, tint, solid: false, cell: 9 }, 'b');
@@ -203,9 +204,49 @@ export const berth: Shape = (m, r) => {
   // Hoops over it, as over a covered cart, square to the rails, all the way up to where the light is another colour. No two were put up by the same hand: the
   // first is the sign, the second has the signal on it, one was run into, one went out, one is a joiner's. The shuttle hangs level in its cradle, so on the slope
   // they have to be high enough for its roof (HERE and GONE in shuttle.ts).
-  const runs = r.flag('#treadler'),
+  const runs = timetable((flag) => r.flag(flag)).length > 0,
     lamps = [0xffc27a, 0xffc27a, 0xffc684, 0xffcf98, 0xffdcb4, 0xfbe8d4, 0xf4eeec, 0xf2f4ff],
     hoop = { ...iron, tint: 0x8a7e90, solid: false } as const;
+  // From the foot of the stair it is easy to mistake the rails for another
+  // climb. A carpet turns to the carriage, under the hanging station board.
+  const enamel = deco({ ...iron, tint: green }), brass = deco({ ...iron, tint: 0xffc067, glow: 0.65 }),
+    lit = deco({ tex: 'plain', tint: runs ? 0x8cffbc : 0xff9151, glow: 1.2 });
+  m.at(3.25, 0, 0, 0, () => {
+    for (const x of [-12.3, -8.1]) {
+      hanger(m, [x, 24, -4.58], [x, 4.22, -4.58], { r: 0.04, hold: false });
+      m.bar([x, 4.22, -4.58], [x, 4.52, -4.58], 0.1, brass, 8);
+    }
+    for (const y of [2.75, 4.19]) m.box(-10.2, y, -4.58, 5.06, 0.09, 0.24, brass);
+    for (const x of [-12.65, -7.75]) m.box(x, 2.84, -4.58, 0.1, 1.35, 0.18, enamel);
+    m.box(-7.18, 2.82, -4.58, 1.08, 1.37, 0.1, enamel);
+    for (const k of [-1, 1]) beam(m, [-7.42, 3.51 + k * 0.35, -4.7], [-6.91, 3.51, -4.7], 0.11, 0.1, lit);
+  });
+  m.box(-7.22, 0.015, -6.9, 10.6, 0.018, 1.74, deco({ tex: 'felt', tint: 0x156862, glow: 0.33 }), 'b');
+  for (const s of [-1, 1]) {
+    m.box(-7.22, 0.035, -6.9 + s * 0.76, 10.6, 0.009, 0.04, brass, 'b');
+    for (const x of [-9, -8.4, -4.4, -3.8])
+      beam(m, [x, 0.05, -6.9 + s * 0.38], [x + 0.32, 0.05, -6.9], 0.09, 0.012, brass);
+  }
+  // A pair of sprung buffers and rear lamps mark the terminus. Beyond the
+  // last pier the rails run on through a lit arch and out over the valley.
+  for (const s of [-1, 1]) {
+    const a = x + 0.8 * s;
+    beam(m, [a, 0.03, from - 1.36], [a, 0.74, from], 0.22, 0.24, enamel);
+    m.bar([a, 0.73, from - 0.19], [a, 0.73, from + 0.43], 0.16, brass, 10);
+    m.bar([a, 0.73, from + 0.43], [a, 0.73, from + 0.59], 0.31, enamel, 12);
+    m.bar([a, 0.75, from], [a, 1.35, from], 0.057, enamel, 8);
+    m.lathe(a, 1.3, from, [[0, 0.12], [0.3, 0.14]], 8, lit);
+    r.halo(a, 1.46, from, runs ? 0x91ffd5 : 0xff9864, 1.9, 0.7);
+    const z = 8.5 + s * 2.45;
+    hanger(m, [14.65, 24, z], [14.65, 9.48, z], { r: 0.12, hold: false });
+    m.box(14.65, 9.4, z, 0.53, 6.65, 0.46, enamel);
+    for (const y of [10, 13.4, 15.6]) m.box(14.65, y, z, 0.64, 0.22, 0.6, brass);
+  }
+  m.box(14.65, 9.3, 8.5, 0.6, 0.34, 5.4, enamel);
+  m.box(14.65, 15.9, 8.5, 0.6, 0.42, 5.9, enamel);
+  m.box(14.65, 15.85, 8.5, 0.68, 0.09, 5.35, brass);
+  m.lamp(-2.65, 3.4, -6.9, 0xffca76, 9, 2.3);
+  m.lamp(13.8, 13.2, 8.5, 0xffda93, 11, 3.2);
   for (const [i, z] of [-9.6, -4.3, -1.2, 1.6, 4.4, 7.2, 10, 12.7].entries()) {
     const k = i / 7,
       lean = i < 2 ? 0 : Math.atan(STEEP),

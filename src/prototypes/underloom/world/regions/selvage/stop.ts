@@ -13,6 +13,7 @@ import { green, iron, timber } from './bits';
 import { brass, cabin, cradle, dialFace, handle, pointer } from './car';
 import { recipe, sheet } from '../../../look/paint';
 import { beam, deco, sign, tube } from './kit';
+import { released, timetable } from './timetable';
 
 /** The view out of the car belongs to the room it has reached. Only live stops have one. */
 export const arrivals = new WeakMap<Area, (s: Stage) => number>();
@@ -55,7 +56,7 @@ export function journey(game: Game, to: string, depart: (s: Stage) => number) {
 }
 
 /** The enamel boards use the painted lettering of the parcels in the Larder. */
-function board(name: string) {
+export function board(name: string) {
   const tex = 'shuttle-' + name;
   recipe(tex, () => sheet(256, 72, (c, rand) => {
     c.fillStyle = '#1e423c';
@@ -89,7 +90,14 @@ function board(name: string) {
 /** A call point on the edge of the way, with the carriage alongside. The last four
  * coordinates are the car floor and the heading of its rails. */
 export function shuttleStop(r: Room, at: P3, off: P3, yaw: number, berth: [number, number, number, number]) {
-  if (!r.flag('#treadler')) return;
+  const open = () => timetable(r.flag).some((s) => s.room === r.id);
+  if (!open()) {
+    // This post may already be within sight of the place where a stay comes free.
+    r.off(r.game.bus.on('flag', ({ flag }) => {
+      if (released(flag) && open()) r.game.world?.retire(r.id);
+    }));
+    return;
+  }
   const { game, m } = r,
     base = r.p(...off),
     origin = r.p(berth[0], berth[1], berth[2]),

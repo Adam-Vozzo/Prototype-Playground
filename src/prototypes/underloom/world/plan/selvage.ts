@@ -33,7 +33,7 @@ const selvage: RegionPlan = {
     },
     berth: {
       name: 'The Berth', role: 'way', open: true, palette: 'selvageBelow', mins: 2, secs: 8,
-      idea: 'A platform with a timetable and no trains. When the Treadler lifts her tail the shuttle comes in, on time, eleven generations late.',
+      idea: 'A platform with a timetable and no trains. The first stay starts the shuttle and each of the other three opens another stop.',
     },
     mooring: {
       name: 'The Mooring', role: 'shaft', open: true, palette: 'selvageHigh', mins: 4, secs: 20,

@@ -124,7 +124,7 @@ export const flags: Record<string, string> = {
   '#caught': 'The dropped stitch has been caught. Act two.',
   '#dyer': 'Master Murrey, first of the Hands, has given up a stay.',
   '#provost': 'So has the Provost.',
-  '#treadler': 'So has the Treadler. The water goes down, and the shuttle runs.',
+  '#treadler': 'So has the Treadler. The water goes down.',
   '#reader': 'So has the Reader.',
   '#row': 'With no stays left the loom takes one step. Everything moves along by a row. Act three.',
   '#truth': 'Ravel has read the names in the Roll.',
