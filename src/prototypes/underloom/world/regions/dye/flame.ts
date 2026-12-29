@@ -251,7 +251,7 @@ export const steamlift: Shape = (m, r) => {
 
   // The feed screws round the shoulder, then disappears into the neck.
   const coil = Array.from({ length: 89 }, (_, j): P => {
-    const t = j / 88, a = tau * (0.125 + Math.max(0, t - 0.33) * 1.83),
+    const t = j / 88, a = tau * (0.125 + (Math.sqrt((t - 0.33) ** 2 + 0.004) + t - 0.33) * 0.91),
       R = 10.25 - 2.4 * smooth(0, 0.19, t) - 4.14 * smooth(0.41, 0.87, t);
     return [R * Math.sin(a), 26 + 20 * t, R * Math.cos(a)];
   });
