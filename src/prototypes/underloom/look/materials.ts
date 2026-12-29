@@ -119,7 +119,10 @@ export function worldMaterial(map: T.Texture | null, opts: { double?: boolean; s
         // Eleven generations of the same afternoon: what the sun reaches has faded, and only the shade has kept its colour.
         float sun = smoothstep(uBleach.x, uBleach.y, dot(lit, vec3(.3, .59, .11))) * uBleach.z;
         own = mix(own, vec3(dot(own, vec3(.3, .59, .11))) * vec3(1.06, 1.03, .96) + .035, sun);
-        vec3 c = own * lit;
+        // A lit window is painted white and shines by itself; so does a flame, which has no picture on it.
+        float most = max(lit.r, max(lit.g, lit.b)), least = min(lit.r, min(lit.g, lit.b));
+        float burns = max(step(.9, least) * step(most, 1.12) * smoothstep(.15, .35, own.r - own.b), step(.99, own.b) * step(.85, lit.r) * step(lit.b, lit.r * .8));
+        vec3 c = wan(own * lit, burns * uWanAt.w);
         // Fires started since the walls were painted. Slots fill from the front, so the first empty one ends it.
         for(int i = 0; i < ${LIVE}; i++){
           if(uLive[i].w <= 0.) break;
@@ -238,7 +241,7 @@ export class Skin {
             c = mix(c, vec3(.5, 1.15, .95), (1. - smoothstep(.0, .045, abs(z - .5))) * uCharge);
           }
           c += mix(uSkyLow, vec3(1.), .5) * smoothstep(.15, .85, edge) * uRim * smoothstep(5., 18., distance(vWorld, cameraPosition));
-          c = airy(c);
+          c = airy(wan(c, max(uGlow, .35)));
           c = mix(c, uMark.rgb * (.4 + .5 * dot(lit, vec3(.33)) + .7 * edge * edge), uMark.a);
           // All or nothing: holds, then is gone.
           c = mix(c, vec3(1., .97, .88), smoothstep(.22, .55, uFlash * (1. - .75 * smoothstep(.4, 1., distance(vWorld, uFlashAt.xyz) / uFlashAt.w))) * ${calm ? '.45' : '1.'});

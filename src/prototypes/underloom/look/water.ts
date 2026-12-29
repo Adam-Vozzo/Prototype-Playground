@@ -8,6 +8,8 @@ export interface WaterLook {
   murk?: number;
   /** Froth riding on it. */
   foam?: boolean;
+  /** Water that stands in a street: dark, with what is still lit lying on it in long streaks (`gleams`). 'edge': only its froth, and `uv.x` says how far off, 0..1, the thing is that it froths at. */
+  still?: 'sheet' | 'edge';
   /** Metres a second it runs, x and z. */
   flow?: [number, number];
   /** What it mirrors, where the sky's own colour is wrong for it: under trees, indoors. */
@@ -19,6 +21,9 @@ export interface WaterLook {
   /** It lies on a floor and stops where it likes: the sheet's square edge is eaten away by up to so many metres, and is wet and dark before it ends. */
   ragged?: number;
 }
+
+/** What lies on `still` water in streaks: where it burns, and how brightly. The first empty one ends the list. Whoever lays such water keeps it. */
+export const gleams = { value: Array.from({ length: 14 }, () => new T.Vector4()) };
 
 /**
  * A sheet of water, and the zone that makes it swimmable (returned). `y` is the surface, `depth` goes down.
@@ -63,7 +68,8 @@ export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLoo
         glow: { value: look.glow ?? 0 },
         // Alpha is how much of the sky it replaces: what is left still moves and brightens with the time.
         mirror: { value: new T.Vector4(...new T.Color(look.mirror ?? 0).toArray(), look.mirror === undefined ? 0 : 0.85) },
-        run: { value: new T.Vector4(flow[0], flow[1], look.murk ?? 0.5, look.foam ? 1 : 0) },
+        run: { value: new T.Vector4(flow[0], flow[1], look.murk ?? 0.5, look.still ? (look.still === 'edge' ? 3 : 2) : look.foam ? 1 : 0) },
+        gleams,
       },
       transparent: true,
       depthWrite: false,
@@ -71,8 +77,42 @@ export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLoo
       vertexShader: `varying vec3 vWorld; varying vec2 vOn; void main(){ vOn = uv * 2. - 1.; vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
         uniform vec3 color, lit; uniform float glow; uniform vec4 run, mirror;
-        uniform vec3 edge; varying vec2 vOn;
+        uniform vec3 edge; varying vec2 vOn; uniform vec4 gleams[${gleams.value.length}];
         ${fogPars}
+        /** Soft all over: no texels, nothing with a drawn edge, or a whole square of it looks like a painted sheet. */
+        vec4 froths(vec2 q){
+          // It hugs what stands in the water, and lets go of it and comes back.
+          float off = vOn.x * .5 + .5, torn = airNoise(q * 3.1 + uTime * .1) * .6 + airNoise(q * 8.3 - uTime * .16) * .4;
+          float reach = .2 + .2 * sin(uTime * .8 + airNoise(vWorld.xz * .45) * 12.);
+          float line = smoothstep(.2, .03, off + (torn - .5) * .16), lace = smoothstep(reach + .16, reach - .12, off + (torn - .5) * .9);
+          return vec4(airy(lit * vec3(.6, .68, .68)), max(line * .62, lace * .42) * smoothstep(1., .8, off));
+        }
+        vec4 stands(vec2 q, vec3 v, float d, float wet){
+          float a = airNoise(q * .42 + uTime * .05), b = airNoise(q * vec2(1.5, 1.9) - uTime * vec2(.17, .12)), f = airNoise(q * vec2(4.6, 5.4) + uTime * vec2(.2, -.23));
+          float swell = smoothstep(.3, .7, a * .6 + b * .4), graze = pow(1. - abs(v.y), 3.5);
+          vec3 sky = skyTone(normalize(vec3(v.x, abs(v.y) + .1, v.z) + vec3(b - .5, 0., f - .5) * .16));
+          sky = mix(sky, mirror.rgb, mirror.a);
+          vec3 c = color * max(lit, vec3(glow * 1.3)) * (.6 + .3 * swell);
+          c = mix(c, sky * .8, clamp(graze * .7 + (swell - .5) * .07, 0., .62));
+          // Hair lines where two swells meet.
+          c += sky * smoothstep(.03, 0., abs(a * .55 + b * .45 - .5)) * smoothstep(.45, .8, f) * .12 * smoothstep(34., 8., d);
+          float shine = 0.;
+          vec2 on = normalize(v.xz + 1e-5);
+          for(int i = 0; i < ${gleams.value.length}; i++){
+            if(gleams[i].w <= 0.) break;
+            vec2 to = gleams[i].xz - vWorld.xz;
+            float t = dot(to, on);
+            if(t <= 0.) continue;
+            // Straight towards one's feet, however far it burns; long, and in pieces.
+            float far = t + d, side = dot(to, vec2(-on.y, on.x)) + (b - .5) * (.3 + .05 * far) + (f - .5) * .3, wide = .11 + .02 * far;
+            float rise = -v.y / max(length(v.xz), .05) - (gleams[i].y - vWorld.y) / max(t, .3);
+            shine += gleams[i].w * exp(-side * side / (wide * wide)) * exp(-rise * rise * 9.);
+          }
+          // Broken across by every small wave, more the nearer it is.
+          float cut = airNoise(q * vec2(9., 11.) - uTime * vec2(.5, .4));
+          c += vec3(1., .43, .11) * min(shine, 1.4) * mix(1., smoothstep(.42, .6, cut * .6 + f * .4) * 1.5, smoothstep(26., 6., d) * .85);
+          return vec4(airy(c * mix(.35, 1., wet)), clamp(mix(.42, 1.05, run.z) + graze * .4 + shine * .3, 0., .985) * mix(.5, 1., wet));
+        }
         void main(){
           float wet = 1.;
           if(edge.z > 0.){
@@ -86,6 +126,12 @@ export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLoo
           vec3 to = vWorld - cameraPosition;
           float d = length(to);
           vec3 v = to / d;
+          if(run.w > 1.5){
+            vec2 q = vWorld.xz - run.xy * uTime * .6;
+            if(run.w > 2.5) gl_FragColor = froths(q); else gl_FragColor = stands(q, v, d, wet);
+            #include <colorspace_fragment>
+            return;
+          }
           // Texels near by, smooth far off, like every other surface.
           vec2 p = mix((floor(vWorld.xz * 14.) + .5) / 14., vWorld.xz, smoothstep(9., 22., d));
           vec2 go = p - run.xy * uTime;

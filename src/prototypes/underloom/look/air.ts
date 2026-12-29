@@ -45,6 +45,10 @@ export const air = {
   uGold: { value: 0 },
   /** Sunlight has bleached everything but what stands in the shade. How bright a wall's light is there, and in the full sun; how much it takes. */
   uBleach: { value: new T.Vector3(1, 2, 0) },
+  /** 0..1 the lamps are out and the sun has gone in: walls and people keep half their colour and take on the cold of it. */
+  uWan: { value: 0 },
+  /** How far from where (x and z) it has got; over all of it, unless somebody is showing it come. And how much of it lamps and lit windows are spared. */
+  uWanAt: { value: new T.Vector4(0, 0, 1e5, 1) },
   /** 0..1 the Lens: the world drops to one hue so scannable things stand out. */
   uLens: { value: 0 },
   /** The nearest burning things: position and reach, then colour. */
@@ -71,7 +75,10 @@ export function nearAir(eye: T.Vector3) {
     }
     low.set(m.box.min.x, m.box.min.y, m.box.min.z, m.amount);
     air.uMistHigh.value[i].copy(m.box.max);
-    air.uMistTone.value[i].set(m.color.r, m.color.g, m.color.b);
+    // Smoke with the sun in it, as long as there is one.
+    const gone = air.uWan.value * 0.9,
+      { r, g, b } = air.uFog.value;
+    air.uMistTone.value[i].set(m.color.r + (r - m.color.r) * gone, m.color.g + (g - m.color.g) * gone, m.color.b + (b - m.color.b) * gone);
   }
 }
 /** Start an area's air afresh, before it is built. */
@@ -105,7 +112,10 @@ export function tintAir(p: Palette) {
   const shade = lum(new T.Color(p.ambient)) * 1.02,
     sun = lum(air.uSunGlow.value) * p.sunPower;
   air.uBleach.value.set(shade, shade + sun * 0.62, p.faded ?? 0.42);
+  air.uWan.value = p.wan ?? 0;
+  if (p.wan) air.uSunGlow.value.lerp(cold, p.wan * 0.85);
 }
+const cold = new T.Color(0x8fa6bc);
 const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
 /** `skyTone(v)`: the bare sky in a direction, before clouds. Fog fades to exactly this, so nothing far away has an edge. */
 export const skyPars = /* glsl */ `
@@ -191,7 +201,16 @@ export const fogPars = /* glsl */ `
   uniform vec4 uHaze;
   uniform float uRelief;
   ${skyPars}
+  uniform float uWan; uniform vec4 uWanAt;
   varying vec3 vWorld;
+  /** A lit colour with the warmth gone out of it (see uWan). Spared, 0..1: what burns by itself. Before airy. */
+  vec3 wan(vec3 c, float spared){
+    if(uWan <= 0.) return c;
+    float far = distance(vWorld.xz, uWanAt.xy) + (airNoise(vWorld.xz * .3) - .5) * 5. + vWorld.y * .12;
+    float k = uWan * (1. - spared) * smoothstep(uWanAt.z, uWanAt.z - 4., far);
+    float l = dot(c, vec3(.3, .59, .11));
+    return mix(c, mix(l * vec3(.5, .78, 1.18), c * vec3(.66, .82, 1.02), .36) * .5, k);
+  }
   vec3 airy(vec3 c){
     c *= 1. + uBolt * .9;
     vec3 to = vWorld - cameraPosition;

@@ -22,7 +22,7 @@ export class Glows {
         blending: T.AdditiveBlending,
         vertexShader: /* glsl */ `
           attribute vec4 aAt, aInk; attribute float aWaver;
-          uniform float uTime, uLens; uniform vec2 uFogRange;
+          uniform float uTime, uLens, uWan; uniform vec2 uFogRange; uniform vec4 uWanAt;
           varying vec2 vP; varying vec3 vInk;
           void main(){
             vP = position.xy;
@@ -33,6 +33,8 @@ export class Glows {
             v.xy += position.xy * aAt.w;
             float live = 1. + aWaver * (sin(uTime * 7.3 + id) * sin(uTime * 3.1 + id) - .5 * step(.93, sin(uTime * 1.7 + id * 5.)));
             vInk = aInk.rgb * aInk.a * live * (1. - .7 * uLens) * exp(-d / uFogRange.y * 1.6) * smoothstep(aAt.w * .4, aAt.w * 1.8, d);
+            // Out, where the lamps have gone out (air.ts).
+            vInk *= 1. - uWan * (1. - uWanAt.w) * smoothstep(uWanAt.z, uWanAt.z - 4., distance(aAt.xz, uWanAt.xy));
             gl_Position = projectionMatrix * v;
           }`,
         fragmentShader: /* glsl */ `
