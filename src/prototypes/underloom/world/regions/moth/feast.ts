@@ -89,13 +89,43 @@ function chairs(m: Mason) {
     });
 }
 
+/** The lace mat below the best plate copies its painted flowers. The last one lies under the feet.
+ * Let the warm light run out along the selvage, right up to the empty chair by the door. */
+function landing(m: Mason, r: ShapeKit, floor: (x: number, z: number) => number) {
+  const [x, z] = [-11.9, -24.4],
+    yarn = (tint: number, glow = 0.18) => deco({ tex: 'twist', tint, glow, uv: 0.9 }),
+    rim = (a: number, d: number, y: number): P => [x + Math.cos(a) * d, y, z + Math.sin(a) * d],
+    edge = steps(0, tau, tau / 60),
+    size = (a: number) => 2.15 + 0.17 * Math.cos(a * 10);
+  skin(m, (a, t) => rim(a, size(a) * t, 0.04 + 0.08 * smooth(1, 0.78, t)), edge, [0, 0.51, 0.55, 0.59, 0.76, 0.88, 0.94, 1], { tex: 'herringbone', solid: false }, {
+    uv: (a, t) => [Math.cos(a) * t * 0.84, Math.sin(a) * t * 0.84],
+    tint: (_, t) => t === 0.55 || t === 0.88 ? 0x804e72 : t < 0.59 ? 0xffe4bd : 0xda9086,
+    glow: (_, t) => t < 0.54 ? 0.52 : 0.19,
+  });
+  tube(m, edge.map((a) => rim(a, size(a), 0.05)), 0.06, yarn(0xffdeaf, 0.4), { n: 5, caps: false });
+  for (let i = 0; i < 10; i++) {
+    const a = tau * i / 10;
+    tube(m, [-1, -0.7, 0, 0.7, 1].map((s) => rim(a + 0.17 * Math.sin(s * Math.PI), 1.14 + 0.68 * (1 - s * s), 0.133)), 0.043, yarn(0xffdfa6, 0.5), { n: 5, caps: false, mitre: true });
+  }
+  stitching(m, () => 0.14, [[-12.8, 0, -24.4], [-11, 0, -24.4]], { side: 0, tint: 0xad4a62, every: 1.6, wide: 0.26, hole: PLUM });
+  stitching(m, floor, spline([[-9.35, 0, -24.4], [-5, 0, -23.8], [0, 0, -24], [5.3, 0, -23], [7, 0, -20]], 22), { side: 0, tint: 0xf0ac9c, every: 2, wide: 0.25, glow: 0.23, hole: PLUM });
+  post(m, r, -14.4, floor(-14.4, -24.1), -24.1, { h: 3.8, yaw: Math.PI / 2, reach: 18, power: 6.5 });
+  r.halo(-14, 2.6, -24.1, 0xffb080, 4.2, 0.6, 0.08);
+  // The second lamp catches the edge of the plate. Its cord gives the eye something to follow down the dark wall.
+  k.lanternPost(m, r, -12.2, 21, -26.6, { kind: 'hang', drop: 10.7, reach: 17, power: 4 });
+  r.halo(-12.2, 10.3, -26.6, 0xffc898, 4, 0.55, 0.06);
+}
+
 /** What goes up to the Larder: the gallery where they stood and played, the wax, and two folds that stand near enough together. All of it as it was. */
 function galleries(m: Mason, r: ShapeKit) {
   const wool = (tint: number): Coat => ({ tex: WOOL, tint, solid: 'cloth', uv: 3, cell: 3 }),
     lead = deco({ tex: 'iron', tint: 0x936878, glow: 0.07 }),
-    coat = { coat: { ...wool(0xc89aa8), cell: 2.4 }, under: { ...wool(0x7c5470), cell: 5 } };
+    coat = { coat: { ...wool(0xd4a7b7), tex: 'herringbone' as const, uv: 2.6, cell: 1.8 }, under: { ...wool(0x7c5470), cell: 5 } };
   fell(m, [[-15.4, 14, 20], [-15.4, 14, -21]], 4, coat);
   thread(m, -13.2, 0.3, 14.7, 6, Math.PI / 2, 0xe07898);
+  for (const z of [5.47, 6.53]) tube(m, [[-13.2, 0, z], [-13.2, 14.43, z], [-13.2, 14.63, z], [-13.32, 14.74, z], [-13.47, 14.62, z], [-13.98, 14, z]], 0.066, deco({ tex: 'twist', tint: 0xf4bcac, glow: 0.15 }), { n: 5 });
+  stitching(m, () => 14, [[-14, 14, 6], [-14.6, 14, 4], [-14.6, 14, -14.6], [-13.9, 14, -18.8]], { side: 0, tint: 0xf5bf9c, every: 2.3, glow: 0.3, wide: 0.23 });
+  post(m, r, -16.1, 14, -15.7, { h: 3, reach: 14, power: 4, yaw: Math.PI / 2 });
   // Glazed in front and roofed over: the way in is the casement that stands open at the top, off the end of the folds, and that is no way out.
   // The way out is the hole in its floor, and a dish lies over that (index.ts). Broken, it is a way in as well, for whoever turns on the bias.
   m.box(-7.4, 21, -25.2, 6, 1, 4.4, wool(0x9c6c84));
@@ -103,14 +133,12 @@ function galleries(m: Mason, r: ShapeKit) {
   m.box(-11.9, 21, -26.7, 3, 1, 1.4, wool(0x9c6c84));
   m.box(-11.9, 21, -23.25, 3, 1, 0.5, wool(0x9c6c84));
   // Its edge is hemmed, and a lamp stands under it, on what one lands on: that is the way out, and it goes down.
-  tube(m, [[-13.4, 21.97, -23.5], [-13.4, 21.97, -26], [-10.4, 21.97, -26], [-10.4, 21.97, -23.5], [-13.4, 21.97, -23.5]], () => 0.12, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6 });
+  tube(m, [[-13.4, 21.97, -23.5], [-13.4, 21.97, -26], [-10.4, 21.97, -26], [-10.4, 21.97, -23.5], [-13.4, 21.97, -23.5]], () => 0.12, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6, mitre: true, caps: false });
   stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
   m.lamp(-11.9, 19.6, -24.75, 0xffc090, 9, 2);
   r.mark('plate', -11.9, 22, -24.75);
   k.lanternPost(m, r, -14.6, 21, -23.5, { kind: 'hang', drop: 1.7, reach: 12, power: 3 });
-  k.lanternPost(m, r, -13.4, 0, -25.4, { kind: 'post', h: 3, reach: 14, power: 3.2 });
-  m.lathe(-11.9, 0.01, -24.4, [[0, 1.75], [0.05, 1.8], [0.11, 1.7], [0.13, 0.02]], 16, deco({ tex: WOOL, tint: 0xffd0c0, uv: 2, glow: 0.55 }));
-  for (const e of [-1, 1]) stitching(m, () => 0.15, [[-12.9, 0, -24.4 - e], [-10.9, 0, -24.4 + e]], { side: 0, tint: ROSE, every: 1.2, wide: 0.5, glow: 0.5, hole: 0x2c1a34 });
+  k.lanternPost(m, r, -11.9, 31.2, -25.6, { kind: 'hang', drop: 6.6, reach: 9, power: 3.4 });
   m.box(-10.9, 31.2, -25.2, 13, 0.7, 4.4, wool(0x6c4668));
   // Leaded lights turning the corner, one of them open: that is the way in for whoever comes down from the folds. The rest is solid for the climb.
   const [W, E, SILL] = [-13.7, -9.9, 27.2],
@@ -142,15 +170,29 @@ function galleries(m: Mason, r: ShapeKit) {
   }
   k.lanternPost(m, r, -6.2, 22, -24.4, { kind: 'post', h: 2.8 });
   // Wax has run down this corner for as long as there have been candles. It shines, and nothing holds on it.
-  m.lathe(-16.2, 14, -26.2, [[0, 1.75], [1.4, 1.6], [4, 1.5], [7.1, 1.4]], 9, { tint: 0xf0e8d4, solid: 'glass', cell: 3 }, false);
+  const wax: Coat = { tint: 0xd79d83, solid: 'glass', cell: 2.4 };
+  m.lathe(-16.2, 14, -26.2, [[0, 1.75], [1.4, 1.6], [4, 1.5], [7.1, 1.4]], 16, wax, false);
+  m.lathe(-16.2, 12.3, -26.2, [[0, 0.05], [0.23, 0.6], [0.9, 1.45], [1.7, 1.75]], 16, wax, false);
+  for (const [a, h] of [[-0.45, 2.1], [0.34, 3.4], [0.84, 1.6], [1.28, 2.6]]) {
+    const down = (y: number, radius: number): P => [-16.2 + Math.cos(a) * radius, y, -26.2 + Math.sin(a) * radius];
+    tube(m, [down(16, 1.41), down(14, 1.62), down(14 - h, 1.55), down(13.76 - h, 1.55), down(13.55 - h, 1.55)], (t) => 0.04 + 0.2 * (1 - t) + 0.11 * Math.sin(t * Math.PI * 2) ** 2, deco({ tint: 0xf8c59c, glow: 0.16 }), { n: 8, smooth: true });
+  }
+  // The gallery still has its wedding ribbon. The fold at the end is the only one with a spine of pale piping.
+  tube(m, [[-13.37, 13.88, 19.95], [-13.37, 13.88, 6.6], [-13.37, 13.88, 5.4], [-13.37, 13.88, -17.64]], 0.104, deco({ tex: 'twist', tint: 0xe8a69c, glow: 0.24 }), { n: 6 });
   // A place to come down from: up between two folds at the end of the lower gallery, to the top of the nearer.
   for (const [x, y, h, t] of [[-15.4, 14, 14.2, 1], [-11.8, 0.03, 28.4, 1.6]] as const) {
     m.box(x, y, -19.4, t, h, 3.6, { ...wool(0xa87890), cell: 4 }, 'b', wool(0xd8a8b0));
-    tube(m, [[x, y + h - 0.2, -17.5], [x, y + h - 0.2, -21.3]], () => t * 0.56, { ...wool(0xd8a8b0), solid: false }, { n: 8 });
-    for (const z of [-17.6, -21.2]) tube(m, [[x, y, z], [x, y + h - 0.3, z]], () => t * 0.5, { ...wool(0x9c6c84), solid: false }, { n: 8 });
+    const rib = deco({ tex: 'twist', uv: 0.85, tint: 0xffd6b4, glow: 0.3 });
+    for (const q of [-1, 1]) {
+      const x1 = x + q * t * 0.31;
+      tube(m, [[x1, y, -17.58 + t * 0.39], [x1, y + h - 0.5, -17.58 + t * 0.39], [x1, y + h - 0.16, -17.6 + t * 0.24], [x1, y + h - 0.02, -17.51], [x1, y + h - 0.02, -21.2]], 0.062, rib, { n: 5 });
+    }
+    for (const z of [-17.58, -21.22]) tube(m, [[x, y, z], [x, y + h - 0.04, z]], t * 0.5, { ...wool(0x9c6c84), solid: false }, { n: 12 });
   }
   fell(m, [[-14.8, 14.03, -19.4], [-12.4, 14.03, -19.4]], 3.4, { thick: 0.6, ...coat });
   chimney(m, [-14.9, 14, -19], [-12.6, 14, -19], 14);
+  // Over the open casement the brighter light reaches both faces.
+  m.lamp(-13.75, 25, -18.9, 0xffdead, 15, 2.8);
   k.lanternPost(m, r, -11.8, 28.4, -18.4, { kind: 'post', h: 2.2, cold: true });
 }
 
@@ -163,17 +205,20 @@ export const hall: Shape = (m, r) => {
     late = (z: number) => smooth(-24, 25, z);
   land(m, r, ground, {
     step: 1.9,
-    uv: 3,
+    uv: 3.6,
     dry: true,
-    coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
+    coat: () => ({ tex: 'heather', solid: 'cloth', foot: 0 }),
+    detail: (x, z) => z < -20 || way.at(x, z).off < 4.5 ? 2 : 1,
     soft: (x, z) => {
-      const on = smooth(2.4, 1, way.at(x, z).off),
+      const along = smooth(-20.6, -23.8, z) * smooth(-28, -25, z) * smooth(-16, -10, x) * smooth(8, 4, x),
+        on = Math.max(smooth(2.4, 1, way.at(x, z).off), along),
+        pool = smooth(6, 1, Math.hypot(x - 6, z + 19)),
         lit = smooth(20, 3, Math.hypot(x - 1, z - 22));
-      return { tint: blend(blend(blend(0x5a4070, 0xa87c98, late(z)), 0xecb8bc, on * 0.7), GLOW, lit * 0.6), glow: 0.03 + 0.08 * on + 0.22 * lit };
+      return { tint: blend(blend(blend(0x5a4070, 0xa87c98, late(z)), 0xf0b4ae, on * 0.76), GLOW, lit * 0.6 + pool * 0.83), glow: 0.025 + 0.15 * on + 0.2 * lit + 0.34 * pool };
     },
   });
   r.floor({ tex: 'plain', tint: 0x3c2844, solid: 'cloth', cell: 28 }, { y: -0.1 });
-  stitching(m, laid(r, ground, { step: 1.9 }), way.pts.filter((p) => p[2] > -25 && p[0] < 15.6), { side: 1.5, tint: ROSE, wide: 0.34, every: 2.4, glow: 0.2, hole: 0x2c1a34 });
+  stitching(m, laid(r, ground, { step: 1.9 }), way.pts.filter((p) => p[2] > -25 && p[0] < 15.6), { side: 1.5, tint: ROSE, wide: 0.26, every: 2.4, glow: 0.2, hole: 0x2c1a34 });
 
   /* The sides, plum at the door and rose at the other end. */
   const back: Coat = { tex: 'plain', tint: 0x20122a, solid: 'cloth', cell: 14 },
@@ -217,20 +262,35 @@ export const hall: Shape = (m, r) => {
       hole: Hole[] = [n < 5 ? { u: cx, v: cy, r: 0.5 + 3.9 * t } : { u: 0.2, v: 7, r: 5.8 }],
       top = 12.4 + n * 0.5,
       dye = late(z),
-      keep = (u: number, v: number) => Math.min(...who.map((q, i) => people[q](i % 2 ? at[i] - u : u - at[i], v)), outside(hole, u, v), top - 0.3 + 0.7 * Math.abs(Math.sin(((u - x0) / (x1 - x0)) * Math.PI * 5)) - v),
+      // At the top table the last scraps have gone right to the ground.
+      keep = (u: number, v: number) => Math.min(...who.map((q, i) => people[q]((i % 2 ? at[i] - u : u - at[i]) / (i === near ? 1.22 : 1), v)), outside(hole, u, v), n === 5 ? Math.max(Math.abs(u - 0.2) - 3.7, v - 6) : 9, top - 0.3 + 0.7 * Math.abs(Math.sin(((u - x0) / (x1 - x0)) * Math.PI * 5)) - v),
       wave = (u: number, v: number): P => [u, v, z + (0.3 * Math.sin(u * 0.9 + n) + 0.12 * Math.sin(u * 2.3)) * smooth(0, 5, v) * 0.8 + 0.1 * Math.sin(u * 1.4)],
-      near1 = (u: number, v: number) => smooth(1.1, 0, keep(u, v));
-    eaten(m, steps(x0, x1, 0.5), [...steps(-0.1, 6.4, 0.46), ...steps(6.4, top + 0.4, 1).slice(1)], wave, keep, () => ({ tex: WOOL, solid: 'cloth', cell: 99, double: true }), (u, v) => [u / 3, v / 3], {
+      near1 = (u: number, v: number) => smooth(0.86, 0, keep(u, v));
+    eaten(m, steps(x0, x1, 0.5), [...steps(-0.1, 6.4, 0.46), ...steps(6.4, top + 0.4, 1).slice(1)], wave, keep, () => ({ tex: 'heather', solid: 'cloth', cell: 99, double: true }), (u, v) => [u / 3.6, v / 3.6], {
       // Darker the nearer to the door, so that each stands out against the next; and thin where it has been eaten.
-      tint: (u, v) => blend(blend(blend(0x3e2a58, 0xb87c9c, dye), 0x30204a, 0.5 * smooth(1.5, 0, v) + 0.25 * (0.5 + 0.5 * Math.sin(u * 0.9 + n))), 0xffdcc0, near1(u, v) * (0.25 + 0.6 * dye)),
-      glow: (u, v) => 0.04 + 0.22 * dye + near1(u, v) * (0.1 + 0.5 * dye),
+      tint: (u, v) => blend(blend(blend(0x312244, 0xb87c9c, dye), 0x30204a, 0.5 * smooth(1.5, 0, v) + 0.25 * (0.5 + 0.5 * Math.sin(u * 0.9 + n))), 0xffdcc0, near1(u, v) * (0.53 + 0.34 * dye)),
+      glow: (u, v) => 0.04 + 0.22 * dye + near1(u, v) * (0.26 + 0.29 * dye),
     });
     m.bar([x0 - 0.9, top + 0.3, z], [x1 + 0.9, top + 0.3, z], 0.14, deco({ tex: 'iron', tint: 0xa88890 }), 7);
+    // A folded binding runs over the rod. Five tucks carry the weight of the hanging.
+    for (let i = 0; i < 5; i++) {
+      const x = mix(x0, x1, (i + 0.5) / 5), [,, base] = wave(x, top - 0.1);
+      const binding = deco({ tex: 'twist', tint: 0xd79a94, uv: 0.85, glow: 0.16, double: true });
+      const loop: [number, number][] = [[-0.28, base], [0.24, z + 0.18], [0.42, z + 0.15], [0.5, z], [0.42, z - 0.15], [0.24, z - 0.18], [-0.19, base - 0.03]];
+      for (let j = 1; j < loop.length; j++) {
+        const at = (k: number, side: number): P => [x + 0.17 * side, top + loop[k][0], loop[k][1]];
+        m.quad(at(j - 1, -1), at(j - 1, 1), at(j, 1), at(j, -1), binding);
+      }
+    }
     // Each hangs from two posts of itself, gathered.
     for (const x of [x0 - 0.6, x1 + 0.6]) if (Math.abs(x) < 16) gather(m, x, -0.2, z, 13.4 + n * 0.5, 0.62, { crown: 1, foot: 2, tex: WOOL, uv: 3, lobes: 5, tint: (h) => blend(blend(0x3e2a58, 0xa87090, dye), 0x806090, h), glow: () => 0.03 + 0.14 * dye });
   }
   // The great pole goes through here at the height of a guest, and for once somebody had a use for it.
   strand(m, r, [14.6, 6, -1], [-12.6, 6, -1], 9, [0xffd8b0, 0xf8b0a0, 0xffe8d0]);
+  for (const [x, y] of [[14.6, 30.2], [-12.6, 14.2]]) {
+    m.bar([x, 6, -1], [x > 0 ? x : -14.1, y, -1], 0.056, deco({ tex: 'twist', tint: 0xc3968e }), 5);
+    m.bar([x, 6, -1], [x > 0 ? 17.4 : -17.4, 6.8, -1], 0.06, deco({ tex: 'twist', tint: 0xc3968e }), 5);
+  }
 
   /* Overhead. */
   const rents: Hole[] = [{ u: 6, v: -19, r: 1.6 }, { u: -6, v: -6, r: 1.8 }, { u: 9, v: 4, r: 1.5 }, { u: -8, v: 14, r: 1.7 }],
@@ -243,11 +303,13 @@ export const hall: Shape = (m, r) => {
   // And the evening itself, from where he stood.
   m.lamp(3.6, 7, 22.6, 0xffcca0, 34, 3);
   m.lamp(-1, 9, 6, 0xffb8a8, 22, 1.2);
-  m.lamp(4, 9, -16, 0xc898d8, 20, 1.2);
+  m.lamp(5.4, 6, -17, 0xf0c0b8, 18, 2.3);
+  k.lanternPost(m, r, -5.1, 21, -24, { kind: 'hang', drop: 17.8, reach: 13, power: 3.4 });
   r.halo(3.1, 8, 26.8, 0xffc890, 15, 0.6, 0.05);
   r.mist(0, 0, 4, 32, 7, 44, 0xe8b0b0, 0.006);
 
   galleries(m, r);
+  landing(m, r, laid(r, ground, { step: 1.9 }));
 
   /* The top table: four places, and two chairs at one of them. A chair by the door. Small chairs at the far end. */
   const chair = chairs(m),
@@ -267,7 +329,8 @@ export const hall: Shape = (m, r) => {
   chair(5.4, -26, 0.5);
   for (let i = 0; i < 5; i++) chair(9.6 + i * 1.1, 23.6 + (i % 2) * 0.4, Math.PI + 0.2, 0.55);
   post(m, r, 5.6, 0, -25, { h: 3 });
-  post(m, r, 14, ground(14, 9.4), 9.4, { h: 3 });
+  post(m, r, 13.2, ground(13.2, 9.4), 9.4, { h: 3, power: 3.2 });
+  post(m, r, 5, ground(5, 13.8), 13.8, { h: 2.5, power: 3.4, reach: 12 });
   r.mark('table', 0, 0.02, 23);
   r.mark('mo-page-hall', -4, 0.05, 20.6);
   r.mark('den', -11, ground(-11, 22), 22);
