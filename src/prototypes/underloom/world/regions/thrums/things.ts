@@ -1,5 +1,7 @@
 /** What moves in the Thrums besides animals: a boot with somebody in it, boards that give, cups that tip, cords let go by the Snarl. */
 import * as T from 'three';
+import type { Creature } from '../../../fauna/creature';
+import type { TangleRig } from '../../../fauna/rigs/tangle';
 import type { Entity, V3 } from '../../../game/types';
 import { shaft } from '../../../look/glow';
 import { falling } from '../../../look/weather';
@@ -219,6 +221,8 @@ export function hank(r: Room, at: P3, by: Entity | null) {
     had = false,
     stood = 0;
   const { node, mover } = part,
+    end = (by as Creature | null)?.rig as TangleRig | undefined,
+    draught = new T.Vector3(),
     set = () => {
       const k = Math.max(0, t);
       node.position.y = foot.y + UP * (1 - (1 - k) ** 3 * Math.cos(k * 7));
@@ -233,6 +237,10 @@ export function hank(r: Room, at: P3, by: Entity | null) {
     const { player } = game,
       p = player.pos,
       close = Math.abs(p.x - foot.x) < 2.6 && Math.abs(p.z - foot.z) < 2.6 && Math.abs(p.y - foot.y) < 2.5;
+    // The same draught brushes the loose end out across the white. In the lee of anyone on the fleece it falls still.
+    if (!close && by && !by.gone && end && (by as Creature).act === 'idle') {
+      end.brush(end.points.at(-2)!, draught.set(19 * Math.sin(2.1 * game.time) * dt, 0, 0));
+    }
     had ||= player.seizedBy === by;
     stood += close ? dt : 0;
     if (by && !by.gone && (by.hp ?? 0) >= (by.hpMax ?? 0) && !(had && !player.seizedBy) && !(close && p.z > foot.z + 0.3) && stood < 9) return;
