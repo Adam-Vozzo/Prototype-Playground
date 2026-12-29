@@ -35,7 +35,10 @@ export const mount: MountFn = async (root, { signal }) => {
     raf = requestAnimationFrame(tick);
     const dt = (now - last) / 1000;
     last = now;
-    if (dt > 0 && !document.hidden) game.frame(dt);
+    if (dt > 0 && !document.hidden) {
+      game.watchPicture(dt);
+      game.frame(dt);
+    }
   };
   const cleanup = () => {
     cancelAnimationFrame(raf);

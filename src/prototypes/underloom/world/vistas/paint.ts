@@ -1,4 +1,4 @@
-/** How the far world is drawn: every sheet in one texture, light from the low sun, and the same air as everything near. A dozen draw calls at most: solid in eight pieces, water, threads, lamps. */
+/** How the far world is drawn: every sheet in one texture, light from the low sun, and the same air as everything near. */
 import * as T from 'three';
 import { air, fogPars as anyFog } from '../../look/air';
 import { painted, texture } from '../../look/paint';
@@ -177,6 +177,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       precision highp sampler2DArray;
       varying vec3 vTint, vLit; varying vec2 vUv; varying float vGlow; flat varying float vSheet;
       uniform sampler2DArray uSheets;
+      uniform bool uLight;
       ${fogPars}
       ${wet}
       void main(){
@@ -192,9 +193,9 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         }
         // Far off a wall is one colour. Every brick of it at a hundred metres is what makes a model of a place.
         // But not a number: the one colour of its sheet is the paint's, and every number on the Posts was a lit window from afar.
-        if(abs(vSheet - ${CUT}.) > .5) t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
+        if(!uLight && abs(vSheet - ${CUT}.) > .5) t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
-        float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
+        float worn = uLight ? .5 : airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
         vec3 own = t.rgb * vTint;
         vec3 c = mix(wan(own * (.84 + .32 * worn) * vLit, 0.), own * 1.5, vGlow);
         // A lit window is seen from further off than the wall it is in.
@@ -387,8 +388,9 @@ export function* meshes(b: Drawn, ink: ReturnType<typeof inks>) {
     group.add(o);
     parts.push(g);
   };
-  const loads: T.Mesh[] = [];
-  for (const { index, low, high, ...own } of b.pieces) {
+  const loads: T.Mesh[] = [],
+    sections: ((eye: T.Frustum) => void)[] = [];
+  for (const { index, low, high, bounds, ...own } of b.pieces) {
     yield;
     const g = new T.BufferGeometry(),
       first = new T.BufferGeometry();
@@ -403,7 +405,29 @@ export function* meshes(b: Drawn, ink: ReturnType<typeof inks>) {
     loads.push(new T.Mesh(first, ink.solid));
     g.boundingBox = new T.Box3(new T.Vector3(...low), new T.Vector3(...high));
     g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
-    const o = new T.Mesh(g, ink.solid);
+    // One index buffer, in its original order. Join neighbouring stretches that are in sight.
+    // An extra draw costs more than a few hidden faces, so only split across a substantial gap.
+    const o = new T.Mesh(g, bounds.length ? [ink.solid] : ink.solid);
+    if (bounds.length) {
+      const box = new T.Box3(), step = 512 * 3;
+      g.addGroup(0, index.length);
+      sections.push((eye) => {
+        g.clearGroups();
+        let start = -1, end = 0;
+        for (let i = 0, at = 0; i < bounds.length; i += 6, at += step) {
+          box.min.fromArray(bounds, i);
+          box.max.fromArray(bounds, i + 3);
+          if (!eye.intersectsBox(box)) continue;
+          if (start === -1) start = at;
+          else if (at - end >= step * 6) {
+            g.addGroup(start, end - start);
+            start = at;
+          }
+          end = Math.min(index.length, at + step);
+        }
+        if (start !== -1) g.addGroup(start, end - start);
+      });
+    }
     o.matrixAutoUpdate = false;
     group.add(o);
     parts.push(g, first);
@@ -412,5 +436,5 @@ export function* meshes(b: Drawn, ink: ReturnType<typeof inks>) {
   const water = new Float32Array([-190, LAKE, 420, 190, LAKE, 420, 190, LAKE, -226, -190, LAKE, -226, -420, LAKE, 2400, 420, LAKE, 2400, 420, LAKE, 420, -420, LAKE, 420]);
   put(ink.lake, new Uint32Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), { position: [water, 3, false] }, 0);
   for (const [p, m, order] of [[b.veil, ink.veil, 1], [b.halo, ink.halo, 2]] as const) put(m, p.index, { position: [p.pos, 3, false], way: [p.way, 4, false], tone: [p.tone, 4, true], misc: [p.misc, 4, false] }, order);
-  return { group, parts, loads };
+  return { group, parts, loads, frame: (eye: T.Frustum) => sections.forEach((show) => show(eye)) };
 }

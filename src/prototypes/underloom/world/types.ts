@@ -197,6 +197,8 @@ export type Shape = (m: Mason, r: ShapeKit) => void;
 
 /** The loom, the mill's walls and the outside of every region, at their true places. Made by world/vistas.ts, looked after by stream.ts. */
 export interface Outside {
+  /** Leave out stretches of the hills that cannot enter this picture. */
+  frame?(frustum: T.Frustum): void;
   /** Always in the scene, in world coordinates. Shown while any room that is being drawn can see out. */
   group: T.Object3D;
   /** What it is made of, for the card to take one at a time: all of it together holds up a picture. */

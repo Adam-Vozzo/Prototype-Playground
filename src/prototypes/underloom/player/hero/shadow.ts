@@ -42,11 +42,17 @@ class Pool {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -4,
       vertexShader: /* glsl */ `
-        varying vec2 vP; varying float vK; varying float vFar;
+        varying vec2 vP; varying float vK; varying float vFar; uniform bool uLight; uniform vec3 uHero;
         void main(){
           vP = position.xz;
           vK = length(instanceMatrix[1].xyz); // the flat axis carries the strength
           vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.);
+          // Keep the landing mark even looking down a long drop.
+          if(uLight){
+            float d = distance(instanceMatrix[3].xz, uHero.xz);
+            if(d >= 28.){ gl_Position = vec4(2., 2., 2., 1.); return; }
+            vK *= 1. - smoothstep(16., 28., d);
+          }
           vFar = distance(w.xyz, cameraPosition);
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,

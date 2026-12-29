@@ -782,6 +782,7 @@ export class World {
     if ((this.abroad.blind ?? 0) > 0.97) far = false;
     outside.group.visible = far;
     if (!far) return;
+    outside.frame?.(this.frustum);
     const drawn = [...this.sites.values()].filter((s) => s.group.visible).map((s) => s.id),
       key = here.id + '|' + drawn.sort().join();
     if (key !== this.real) {

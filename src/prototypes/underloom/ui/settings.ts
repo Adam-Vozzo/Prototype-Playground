@@ -6,6 +6,7 @@ import { actions, keyName, keys, pad, padName, type Action, type Stay } from '..
 import { thePad } from '../game/pads';
 import type { Game } from '../game/types';
 import { choice, slider, toggle } from './fields';
+import { AUTO, FULL, LIGHT } from '../look/picture';
 import { button } from './parts';
 import { ringsShown } from './prefs';
 import { makeTabs, type PageKeys } from './shelf';
@@ -281,10 +282,19 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
           keep();
         },
       ),
+      choice('Picture detail', [
+        { value: AUTO, label: 'Automatic' },
+        { value: FULL, label: 'Full' },
+        { value: LIGHT, label: 'Light' },
+      ], s.picture ?? AUTO, (v) => {
+        s.picture = v;
+        loom.fitPicture();
+        keep();
+      }),
+      note('Automatic switches to Light if the picture stutters. Light draws fewer distant details at up to 480 lines.'),
       choice('Picture sharpness', [480, 720, 1080].map((n) => ({ value: n, label: n + ' lines' })), s.pixels, (v) => {
         s.pixels = v;
-        const c = loom.renderer.domElement;
-        loom.resize(c.clientWidth || 2, c.clientHeight || 2);
+        loom.fitPicture();
         keep();
       }),
       note('Fewer lines run faster, and look more like something painted by hand.'),
