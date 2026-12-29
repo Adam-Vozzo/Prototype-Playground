@@ -6,7 +6,7 @@ import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { bolt } from './bolt';
-import { gutters } from './dress';
+import { gutters, mouths, RIBBON, vatLevel } from './dress';
 import { drains } from './drain';
 import { fall } from './fall';
 import { KNUCKLES, LEAK } from './roots';
@@ -67,7 +67,14 @@ const rooms: Lives = {
   async mixing(r) {
     shuttleStop(r, [16.95, 24, -17.97], [18.47, 24, -19.49], 0, [12.68, 25.26, -19.22, Math.PI]);
     if (r.flag('#dyer')) lay(r, { 'dy-notion-salt': 'salt' });
-    else for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
+    else {
+      for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
+      // The mouths of the three launders. Each jet narrows as it falls.
+      for (const [dye, light] of [['red', 0xffb085], ['yellow', 0xffeba0], ['blue', 0x92cdff]] as const) {
+        const [x, bed, z] = mouths[dye], y = bed + 0.12, drop = y - vatLevel + 0.1;
+        fall(r, [0, 0.18, 0.4, 0.7, 1].map(t => [x - 1.2 * Math.sqrt(drop) * t, y - drop * t * t, z]), [[0, 0, 0.57], [0, 0, 0.57], [0, 0, 0.51], [0, 0, 0.46], [0, 0, 0.44]], { color: RIBBON[dye], light, torn: 0.17 });
+      }
+    }
     if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
     await person(r, 'threes', r.mark('stall'));
     await animals(r);
