@@ -2,6 +2,7 @@
  * The Hanging Garden: the inside of a very large teapot, and somebody's teacups hung up in it one over another, planted. The pot is blue, painted in white by hand; the day
  * comes in where the lid is off, and through the spout; the lawn is what was spilt. The lawn is quiet, and the only red in it is poppies: about the foot of the first cup, and some in the last.
  */
+import { label, spreader } from './edging';
 import { flat } from './air';
 import { drum, ramp, steps, type Look } from './cloth';
 import { blend } from './dress';
@@ -199,6 +200,7 @@ export function garden(m: Mason, r: ShapeKit) {
   for (let i = 0; i < 11; i++) {
     const [x, y, z] = cup(i),
       q = 6.2 / Math.hypot(x, z);
+    spreader(m, x, y + knotted(i), z, i);
     if (under(i) < 0) k.cord(m, [x, y + knotted(i), z], [x * q, 28.6, z * q], { r: 0.07, tint: 0xfff0c8 });
     r.mark('cup', x, y, z);
   }
@@ -216,11 +218,14 @@ export function garden(m: Mason, r: ShapeKit) {
       q = 0.9 + (i / 17) * 1.7;
     poppy(m, fx + Math.sin(a) * q, 0, fz + Math.cos(a) * q, 0.4 + rnd() * 0.4, rnd() * 6);
   }
+  label(m);
+  r.mark('spawn.th-14', 2.12, 0.04, 13.25, 2.74);
   const top = cup(10);
-  for (const [dx, dz] of [[0.6, 0.3], [-0.7, -0.4], [0.1, -0.9]]) poppy(m, top[0] + dx, top[1] + 0.4, top[2] + dz, 1.5, dx * 9);
+  // The tall flowers stand clear of the lip. The empty middle still takes a landing.
+  for (const [dx, dz, h] of [[0.6, 0.3, 3.42], [-0.7, -0.4, 3.78], [0.1, -0.9, 3.8], [-0.8, 0.32, 3.53], [0.91, -0.42, 3.19]])
+    poppy(m, top[0] + dx, top[1] + 0.39, top[2] + dz, h, dx * 9);
   r.mark('ring', cup(0)[0], 7.4, cup(0)[2]);
-  r.mark('spool', top[0], top[1] + 0.8, top[2]);
-  r.mark('page', 9, 0, 9);
+  r.mark('page', top[0], top[1] + 0.8, top[2]);
   k.light(m, r, 5.2, 0, 12.6, { kind: 'post', tint: 0xe8f0ff, power: 2.4 });
   marks(r, 'nib', [[-8, 0, 8], [8, 0, -10]]);
   m.lamp(0, 27, 0, 0xfff4d8, 34, 3.4);

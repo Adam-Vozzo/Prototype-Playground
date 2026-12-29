@@ -5,6 +5,7 @@
  */
 import { laid } from '../../../look/paint';
 import { flat, silhouettes } from './air';
+import { shears } from './edging';
 import { blend, dolls } from './dress';
 import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
@@ -94,7 +95,7 @@ function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: n
   onWall(r, m, side, () => {
     m.box(x, y - 0.45, d / 2, w, 0.45, d, board, 'n');
     const [L, R] = [x - w / 2 - 0.05, x + w / 2 + 0.05];
-    c.tube(m, [[L, y - 0.22, 0], [L, y - 0.22, d - 0.2], [L + 0.2, y - 0.22, d], [R - 0.2, y - 0.22, d], [R, y - 0.22, d - 0.2], [R, y - 0.22, 0]], 0.26, { ...gilt, solid: 'wood' }, { n: 6, caps: false });
+    c.tube(m, [[L, y - 0.22, 0], [L, y - 0.22, d - 0.4], [L + 0.4, y - 0.22, d], [R - 0.4, y - 0.22, d], [R, y - 0.22, d - 0.4], [R, y - 0.22, 0]], 0.26, { ...gilt, solid: 'wood' }, { n: 6, caps: false });
     // Its belly: a shell of old plaster, back to the wall, in gores, with a gilt rib up every seam.
     const n = Math.max(4, Math.round(w / 1.3)),
       low = y < 4, // the lowest one comes down to the boards: nobody walks into it
@@ -143,8 +144,8 @@ function sheets(m: Mason) {
   // What one climbs is the rail itself, not its cover. It lies across the floor from wall to wall, as high as two of us, and the beam along the north, three times that.
   for (const [x0, x1, z0, z1, y, top] of [[1.52, 10.48, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
   // Both have their edges planed off under the cloth. It is stretched over that, so it carries out to its hem.
-  m.clip(6, 0.6, 2.9, 8.9, 1.42, 25, 'cloth');
-  m.clip(-11.9, 4.6, -13.1, 23, 1.42, 4.6, 'cloth');
+  m.clip(6, 0.6, 2.9, 8.96, 1.45, 25, 'cloth');
+  m.clip(-11.9, 4.6, -13.1, 23, 1.45, 4.6, 'cloth');
   curtain(m, [[1.95, 0, 15.4], [1.95, 0, -9.6]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[10.05, 0, -9.6], [10.05, 0, 15.4]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[-0.4, 0, -10.95], [-23.4, 0, -10.95]], 0.02, 6.05, { deep: 0.42, tint: (y) => blend(tone(y), 0x5c2848, 0.25) });
@@ -321,7 +322,7 @@ function letDown(m: Mason, r: ShapeKit) {
   } else side(x0, x1);
   // Over the rail, and what there is left of it on the boards behind.
   const n = 6,
-    over: [number, number][] = [[18, -9.76], [18.14, -10.5], [18.12, -11.2], [18.03, -11.7], [18.02, -12.5]];
+    over: [number, number][] = [[18, -9.76], [18.042, -10.5], [18.036, -11.2], [18.03, -11.7], [18.02, -12.5]];
   for (let i = 0; i < n; i++)
     for (let j = 1; j < over.length; j++) {
       const [a, b] = [c.mix(x0, x1, i / n), c.mix(x0, x1, (i + 1) / n)],
@@ -380,6 +381,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   curtain(m, [[-E, 0, w[2] - 2], [-E, 0, w[2] + 2]], 4, 41, {});
   roof(m, r);
   sheets(m);
+  shears(m, r);
 
   // The floor: wine-dark boards, and down the middle what the light has bleached, from the door to the first box.
   const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 64);
@@ -418,8 +420,8 @@ export function gallery(m: Mason, r: ShapeKit) {
   onWall(r, m, 'w', () => {
     const x = -w[2];
     for (const s of [-1, 1]) {
-      m.box(x + s * 1.72, 0, 0.32, 0.84, 4.1, 0.64, { ...board, tint: 0xd89470, solid: false }, 'nb');
-      m.box(x + s * 1.72, 0, 0.36, 0.94, 0.42, 0.72, { ...board, tint: 0x9c5c50, solid: false }, 'nb');
+      m.box(x + s * 1.72, 0, 0.32, 0.84, 4.1, 0.64, { ...board, tint: 0xd89470 }, 'nb');
+      m.box(x + s * 1.72, 0, 0.36, 0.94, 0.42, 0.72, { ...board, tint: 0x9c5c50 }, 'nb');
     }
     m.box(x, 3.5, 0.34, 4.5, 0.7, 0.7, { ...board, tint: 0xd89470, solid: false }, 'n');
     m.box(x, 4.2, 0.36, 4.8, 0.18, 0.84, gilt, 'n');

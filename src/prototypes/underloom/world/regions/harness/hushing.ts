@@ -110,7 +110,7 @@ export async function hushing(r: Room) {
 
   const voices: Voice[] = [
     { at: bell, pitch: SCALE[0], on: () => !held, title: 'A Bell, Humming', text: 'Nobody has struck it. It has been going since the last time somebody did, out of politeness. A hand would stop it.' },
-    { at: string, pitch: SCALE[1], on: () => !pedal.down, title: 'A Long String', text: 'Floor to roof, and humming all the way. The little pedal is worn as smooth as a spoon.' },
+    { at: string, pitch: SCALE[1], on: () => !pedal.down, title: 'A Long String', text: 'Hold the little pedal down to hush the string. It’s worn as smooth as a spoon.' },
     { at: plate, pitch: SCALE[2] * 1.0, on: () => !slab.down, title: 'A Loose Plate', text: 'One slab of the floor sits badly in its bed and buzzes. It stops if somebody stands on it.' },
     { at: q.at.clone().setY(q.at.y + 1), pitch: SCALE[3], on: () => !!him && !him.dead && !him.gone && !turned, title: 'A Beadle, Asleep', text: 'He hums on his back and stops on his side. Everybody in the office knows it, and nobody has written it down.' },
   ];

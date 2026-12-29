@@ -1,5 +1,6 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
+import { lectern, footwell } from './officeFloor';
 import { guides } from './grille';
 import { TUNE } from './tune';
 import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, marble, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, tube, turned, type P } from './office';
@@ -124,12 +125,13 @@ const shapes: Shapes = {
     m.box(-14.3, 0, 0.4, 1.7, 0.7, 8.4, { ...timber, cell: 2 }, 'b');
     for (let i = 0; i < 6; i++) fork(m, -14.3, 0.7, -3 + i * 1.32, 2.9 - i * 0.36, 0, shade(k.hue.bell, 0.9 + (i % 3) * 0.1));
     boots(m, 10.9, 0, -11, 2.6, 1.7, 0x8a7060, 1);
-    k.nook(m, r, 6.6, 0, 12, 'books', { s: 3, yaw: Math.PI });
+    lectern(m, r);
     k.runner(m, [[13.3, 0, 13], [13.3, 0, 9.4]], 2.4);
   },
 
   penitents(m, r) {
     base(m, r, { ...boards, tint: 0x726484, cell: 2 });
+    footwell(m,r);
     // A sounding well. The stair, its shadow and one continuous
     // winding line replace the storeys of the house.
     // The first turn is in the felt lining. Above it the shutters have been taken down.

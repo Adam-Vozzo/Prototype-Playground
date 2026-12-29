@@ -55,11 +55,13 @@ let state = '';
 for (const j of jobs) {
   opts.stitches = j.has.join('+');
   opts.events = j.events;
-  const now = JSON.stringify([j.has, j.events]);
-  // After a fight its room has to be made anew, or it is still on.
-  if (j.anew) await afresh(g, d, j.room, now);
+  const cut = j.room === 'treadles.left' && j.from === 'tr-rope' && j.to === 'tr-rope.2',
+    now = JSON.stringify([j.has, j.events, cut]);
+  if (j.room === 'treadles.left') (g.save.rooms[j.room] ??= {}).ropes = cut ? 1 : 0;
+  // A stitch given by the check does not announce itself as one picked up would.
+  if (j.anew || (j.start && state !== now)) await afresh(g, d, j.room, now);
   state = now;
-  if (!(await d.start(j.room, w.atlas.doors.has(j.from) ? j.from : undefined))) {
+  if (!(await d.start(j.room, w.atlas.doors.has(j.from) ? j.from : j.start))) {
     out.push({ ...j, why: d.failed.at(-1) });
     d.failed.length = 0;
     continue;
@@ -79,17 +81,25 @@ for (const j of jobs) {
       // Rooms that stand by now, lie lower by more than five metres, and are awake.
       lower: [...w.sites.values()].filter((s) => s !== here && s.awake && s.box.min.y < here.box.min.y - 5).map((s) => s.id),
       alive: g.things.all.filter((e) => e.tags.has('creature') && !e.dead && !e.gone).length,
-      met: {}, line: [],
+      met: {}, line: [], points: [], finds: [],
     };
   out.push(r);
   if (!g.save.notions.fate) giveNotion(g, 'fate', 1, true);
   for (let i = 0; i < 20 && g.director?.on; i++) g.director.skip(), await d.frame();
-  if (j.spot) continue;
+  if (j.spot) {
+    console.log('.. ' + out.length + ' ' + j.room + ' ' + j.to);
+    continue;
+  }
   ms = [];
   g.input.press('lens', true);
+  const raised = d.time;
   await d.until(() => g.fate.laid && g.fate.laid.how !== 'leans', 8);
-  let feet = g.fate.laid?.how === 'leans' ? null : g.fate.laid?.feet.slice(0, g.fate.laid.sill ?? undefined).map((v) => v.clone());
+  r.wait = +(d.time - raised).toFixed(2);
+  const laid = g.fate.laid;
+  let feet = laid?.how === 'leans' ? null : laid?.feet.slice(0, laid.sill ?? undefined).map((v) => v.clone());
+  r.end = laid?.end.id ?? laid?.end.door;
   r.how = g.fate.laid?.how ?? 'nothing';
+  r.trouble = here.trouble;
   if (g.fate.course?.doors[0] !== j.to && w.atlas.doors.has(j.to)) r.other = g.fate.course?.doors[0] ?? g.fate.course?.goal.id ?? 'nothing';
   g.input.press('lens', false);
   await d.frame();
@@ -99,6 +109,7 @@ for (const j of jobs) {
     r.straight = true;
   }
   const were = new Map();
+  const found = g.bus.on('pickup', ({ kind, count }) => r.finds.push([r.line.length, kind, count]));
   let t = 0,
     since = 0;
   /** Who is in sight, and what are they about? */
@@ -143,18 +154,24 @@ for (const j of jobs) {
       if (long > 0.05) p.yaw = Math.atan2(b.x - a.x, b.z - a.z);
       await d.frame();
       t += secs / n;
-      if ((since += secs / n) >= 0.25) (since -= 0.25), r.line.push(look() ? 1 : 0);
+      if ((since += secs / n) >= 0.25) {
+        since -= 0.25;
+        r.points.push(d.at.toArray().map((x) => +x.toFixed(1)));
+        r.line.push(look() ? 1 : 0);
+      }
     }
     if (g.director?.on) for (let k = 0; k < 40 && g.director?.on; k++) g.director.skip(), await d.frame();
   }
+  found();
   r.secs = +t.toFixed(1);
   ms.sort((a, b) => a - b);
   r.ms = [ms[ms.length >> 1], ms[Math.floor(ms.length * 0.95)]].map((v) => +v?.toFixed(2));
   r.met = Object.values(r.met);
+  console.log('STEP ' + JSON.stringify({ step: out.length, ...r }));
   d.failed.length = 0;
   // For what a look round would take, and for the next room to be made.
   await d.wait(1);
-  console.log(`.. ${j.room} ${JSON.stringify(r.there)} of ${JSON.stringify(r.want)}, met ${r.met.length}, ${r.secs} s`);
+  console.log(`.. ${out.length} ${j.room} ${JSON.stringify(r.there)} of ${JSON.stringify(r.want)}, met ${r.met.length}, ${r.secs} s, ${r.how} ${r.wait} s${r.other ? ' instead ' + r.other : ''}`);
 }
 w.settle();
 console.log('@@' + JSON.stringify({ rooms: out, fell, things, heads: g.save.heads }));

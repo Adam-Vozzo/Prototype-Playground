@@ -45,7 +45,7 @@ const opens: Exchange[] = [
     id: 'sixth-home',
     when: (m) => !!m.flag('sixth.home'),
     say: () => [
-      W("There's six.", 'hark'),
+      W("All six Fleeces are home.", 'hark'),
       W('I counted them twice, and then I counted them by feet.'),
       W("It walked in at supper and stood by the wall as if it had been there all along. It's got a complaint. It told me. I've waited nine years.", 'comb'),
       ask(W("I'll not say what it was. It was private."), ['Was it bad?', [W("It was draughts.", 'nod')]], ['Quite right.', [W("It was draughts. I can't keep it to myself. Draughts!", 'laugh')]]),
@@ -98,13 +98,13 @@ const asks: Exchange[] = [
   { id: 'wash-ask', again: true, ask: 'How do we get rid of the water?', when: (m) => m.room === town && wet(m.n), say: () => [W("Get that Latchet boy down the drain. He sticks.", 'point'), W("He's up in the Crown, and he'll not be carried. I carry things. I can hear when they mind.", 'hark')] },
   {
     id: 'sixth',
-    ask: 'How many are there?',
+    ask: 'How many Fleeces are there?',
     when: (m) => m.met > 0 && !m.flag('sixth.home'),
     say: (m) => [
       W("Six went up. Five come when they're called. One stands off by itself with its face in the wind, and has done since before I had these hands.", 'hark'),
       W("I don't know its complaint. That's how I know it's bad."),
-      m.n.is('toll') ? W("They'll come to a bell. Not that great thing upstairs. A small one, that doesn't want anything. You've one on your head, I hear.", 'point') : W("They'd come to a bell. A small one, that doesn't want anything. I tied mine up in wool. It brought other things as well.", 'shrug'),
-      W('Up on the Walk, if you pass. Stand where it can hear you, and then be patient.'),
+      m.n.is('toll') ? W("I hear you’ve got a little bell on your head. Just the size it likes.", 'point') : W("The Provost up in the Harness has a little bell. Just the size it likes.", 'shrug'),
+      W('Ring it beside the stray on the Fleece Walk. Give it time to make up its mind.'),
     ],
   },
   {

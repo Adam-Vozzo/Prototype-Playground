@@ -20,6 +20,8 @@ The pairs in `out/crown-third.jpg` are from the game camera, before on the left.
 - From `kr-2`, up the sleeper in 18 seconds via `[15.2,8.4,-3.7] [11.6,22,21.6] [9,28,34.4]`.
 - From `kr-3`, up the other side in 27 seconds via `[-15.2,7.9,-11.4] [-16,14.8,8] [4.7,22,22] [9,28,34.4]`.
 
+The walker now knows both approaches in `tools/underloom/ways/crown.js`. All six ways across the Gutter Run passed, including 18 and 29 seconds up to the hatch. The new side trips are in `checks/late.js`. Start that one in `crown.field` before the Kite goes. At King Post let the line down from the high tie first. Both eyes are within reach from the outside bend of the Loft bridge. At the inner end the line falls short.
+
 **In the Cellar.** Jumping off the ring under the cork used to let the hero pull up through the dome. The vault now has masonry over it. The driver found the page, temper, last bottle and hatch in one trip, then came down again by all 27 points of the winding stair. The ground check still calls 13.3 square metres of the shoulder empty. The live glass and the solid underneath use the same profile, with 40 sides for the glass and 24 for the footing. The static check only sees the inside.
 
 **In the storm.** Thirty seconds under the awning without a hit. At a dead mast there was one in fifteen seconds, then none with a pin in it. On the Gutter copper there were two in six seconds and none on the boards beside it. Both versions of Pim's visit passed. The horizon check still sees slivers beyond the roofs from Gutter Run (0.03%), Lightning Walk and King Post (0.02% each). It also marks narrow plank edges. The far views are being rebuilt separately.

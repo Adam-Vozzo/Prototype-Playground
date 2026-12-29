@@ -49,6 +49,9 @@ const lives: Lives = {
     dusty(r);
     outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
+    r.prop('ring', r.mark('ring').at, { size: 0.8 });
+    lay(r, { 'th-spool-garden': 'reel' });
+    r.read('th-reel', r.mark('ring').at.clone().setY(r.mark('ring').at.y + 0.9), { title: 'A Reel on a Cord', sort: 'PUT BY', text: 'Thread, the kind your own seams are done with. Somebody wound it up and hung it here out of the damp. The bow is tied by very large hands.' }, 0.6);
     const wake = scene(r, 'wake', { who: await farthing(r) });
     // From the first step on, while it is still dark: or one would see them standing there before they lie there.
     let fell = false;
@@ -274,7 +277,7 @@ const lives: Lives = {
     await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
   },
   async garden(r) {
-    lay(r, { 'th-spool-garden': 'spool', 'th-page-garden': 'page' });
+    lay(r, { 'th-page-garden': 'page' });
     rings(r);
     // One from where it's poured, one from where it's filled.
     beam(r, [-13.4, 17, 8.6], [7, -1.6, -6.4], 6, 0xffe8b0, 0.42, 1.25);
@@ -302,6 +305,7 @@ const lives: Lives = {
   },
   async westfray(r) {
     lay(r, { 'th-lint-3': 'lint', 'th-patch-rag': 'patch' });
+    beam(r, [8.2, 4.35, 3.67], [11.72, -1.25, -0.65], 3.3, 0xff9051, 0.37, 0.8);
     motes(r, [-20, -4, -14], [20, 20, 16], 130, 0xe0c4e8);
     // They keep to ways of their own out there, at different heights, and they stop.
     const walk = [[-33, 3.5, 15, 4, 2], [-43, 9, 23, 7, 1.8], [-36, 23, -3, 7, 1.9], [-32, 6, -26, 4, 1.6]] as const,
@@ -328,6 +332,8 @@ const lives: Lives = {
   async gallery(r) {
     bed(r);
     lay(r, { 'th-pin-gallery': 'hoard' });
+    beam(r, [-7.6, 18, 14.2], [2.4, 0.4, -7.2], 5.7, 0xffc681, 0.38, 1.15);
+    motes(r, [-9, 0.54, -8], [5, 14, 12], 160, 0xffcf92);
     rings(r);
     r.read('th-hoard', r.mark('hoard').at.clone().setY(r.mark('hoard').at.y + 0.3), { title: 'A Hoard', sort: 'SORTED BY SHINE', text: 'Eleven spoons, the lid of something, half a pair of spectacles, and a space kept clear for whatever you have in your hand.' }, 0.7);
     await life(r);

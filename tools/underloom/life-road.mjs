@@ -6,37 +6,83 @@
  *   node tools/underloom/life-road.mjs --out out/life/before.json --before   with animals falling below the hero's room, as it was until 4bf3f28a
  *   node tools/underloom/life-road.mjs --report out/life/before.json out/life/after.json      both, as tables for docs/underloom/handover/quiet.md
  *   ... --legs 0:20      only these steps of the road
+ *   ... --gaps out/life/after.json [--marks out/marks.json]      include finds and goals. Marks for things seen moving are zero-based quarter seconds by step (from 1).
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stages } from './plan/fate-stages.mjs';
+import { atlas, stages } from './plan/fate-stages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..'),
   argv = process.argv.slice(2),
   value = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : '');
 if (value('--out')) {
   let fought = false;
+  const regions = new Map();
   const [a, b] = (value('--legs') || '0:999').split(':').map(Number),
     jobs = stages().flatMap((s) => s.legs.map((l) => ({ ...l, goal: s.goal.id }))).map((l) => {
       const anew = fought;
       fought = !!l.spot;
-      return { ...l, anew };
+      if (atlas.doors.has(l.from)) return { ...l, anew };
+      const region = l.room.split('.')[0];
+      if (!regions.has(region)) regions.set(region, JSON.parse(readFileSync(join(root, 'src/prototypes/underloom/fate/walked', region + '.json'), 'utf8')));
+      const ways = regions.get(region)[l.room] ?? {};
+      const came = Object.entries(ways).find(([id]) => id.endsWith('>' + l.from))?.[1];
+      const at = came?.pts.slice(-3) ?? ways[l.from + '>' + l.to]?.pts.slice(0, 3);
+      return { ...l, anew, start: at?.map((n) => n / 10) };
     }).slice(a, b),
     mine = `out/life/jobs-${process.pid}.json`;
   mkdirSync(join(root, 'out/life'), { recursive: true });
   writeFileSync(join(root, mine), JSON.stringify(jobs));
-  const run = spawn(process.execPath, ['tools/underloom/walk-node.mjs', '--room', jobs[0].room, '--script', 'tools/underloom/checks/life-road.js', '--query', `jobs=/${mine}${argv.includes('--before') ? '&before=1' : ''}`], { cwd: root });
-  let said = '';
-  run.stdout.on('data', (s) => ((said += s), process.stdout.write(String(s).split('\n').filter((l) => l.startsWith('..')).map((l) => l + '\n').join(''))));
-  run.stderr.on('data', (s) => (said += s));
+  const run = spawn(process.execPath, ['tools/underloom/walk-node.mjs', '--room', jobs[0].room, '--script', 'tools/underloom/checks/life-road.js', '--query', `blind=1&jobs=/${mine}${argv.includes('--before') ? '&before=1' : ''}`], { cwd: root });
+  const steps = join(root, value('--out') + '.steps');
+  writeFileSync(steps, '');
+  let said = '', tail = '';
+  run.stdout.on('data', (s) => {
+    const lines = (tail + s).split('\n');
+    tail = lines.pop();
+    for (const line of lines) {
+      if (line.startsWith('..')) console.log(line);
+      if (line.startsWith('STEP ')) appendFileSync(steps, line.slice(5) + '\n');
+      else said += line + '\n';
+    }
+  });
+  run.stderr.on('data', (s) => process.stderr.write(s));
   run.on('close', () => {
     const line = said.split('\n').find((l) => l.startsWith('@@'));
     if (!line) return void (console.log('it said nothing: ' + said.slice(-2000)), (process.exitCode = 1));
     writeFileSync(join(root, value('--out')), line.slice(2));
     console.log('written: ' + value('--out'));
   });
+}
+if (value('--gaps')) {
+  const read = (arg) => JSON.parse(readFileSync(value(arg), 'utf8')),
+    { rooms } = read('--gaps'),
+    marks = value('--marks') ? read('--marks') : {},
+    gaps = [];
+  let run;
+  for (const [i, r] of rooms.entries()) {
+    if (r.why) throw new Error(r.room + ' ' + r.why);
+    // The slide has its own speed and a line of buttons all the way down.
+    if (r.spot || r.room === 'cards.chute') {
+      run = null;
+      continue;
+    }
+    const moments = new Set([...(marks[i + 1] ?? []), ...(r.finds ?? []).map(([k]) => k)]);
+    for (const [k, busy] of r.line.entries()) {
+      if (moments.has(k) || busy) run = null;
+      if (busy) continue;
+      if (!run) gaps.push((run = { secs: 0, step: i + 1, at: k / 4, rooms: [] }));
+      run.secs += 0.25;
+      if (run.rooms.at(-1) !== r.room) run.rooms.push(r.room);
+    }
+    if (!atlas.doors.has(r.to)) run = null;
+  }
+  for (const gap of gaps.sort((a, b) => b.secs - a.secs)) {
+    if (gap.secs < 20) break;
+    console.log(`${gap.secs} s from step ${gap.step} + ${gap.at} s   ${gap.rooms.join(' > ')}`);
+  }
 }
 if (argv.includes('--report')) {
   const [b, a] = argv.slice(argv.indexOf('--report') + 1, argv.indexOf('--report') + 3).map((f) => JSON.parse(readFileSync(join(root, f), 'utf8'))),

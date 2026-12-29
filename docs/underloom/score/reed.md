@@ -1,5 +1,7 @@
 # The Reed
 
+*I came in through the doors in play, followed the road with the game camera and checked short runs in motion. The positions below are local metres. I compared the frames at 320 pixels wide with [the gully and shop in Queen’s Domain](https://store.steampowered.com/app/1799840/Queens_Domain/), [the falls and wreck in Metroid Prime](https://www.nintendolife.com/features/opinion-a-short-walk-in-metroid-prime-thats-more-fun-than-most-whole-games) and [the yard in Ringwyrm](https://store.steampowered.com/app/4982940/Ringwyrm/). The walks used damage protection. They judge what is visible and where it leads.*
+
 The last climb, and it goes down. For fifteen hours a thing one could always hear and hardly ever see has been trying to finish a row. Here one is inside it. By the end one is standing on the row, and it is a floor.
 
 **The one step the whole dance is made of:** *wait for it, go.* Every room moves on one stroke, and the stroke gets shorter: 10 seconds, 8.4, 7.2, 6.2, 5.2, then whatever Mr Snell makes of it. In the last room it has stopped.
@@ -58,6 +60,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 ## Rooms
 
 ### Foot of the Arm
+
+**Independent verdict, 29 December 2026** · reed.armfoot · re-arm · (0.3, 0, 14.1)
+
+A pair of short rails stops square in the blank sky under the timber. Coming off the lift I saw the great iron shoe swing past, then a spoked wheel and a very small gold gate between the teeth. I wanted to see where the blow fell. From the gate, and better still on the return, I could see daylight under the shoe and no bed for it to strike. The wreck in Prime has another structure visible between each pair of beams.
+
+**Change.** Carry the rails into a worn iron bed under the swing. Let one low truss cross the gap behind it and show the valley below. Keep the wheel clear against the sky.
+
 - **Enter:** Wind, white, iron underfoot, the arm's shadow.
 - **Question:** Is all of this moving? (All of it. Ten seconds.)
 - **Steps:** Off the arm on the back stroke. Round the elbow. Stop.
@@ -66,6 +75,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 - **Leave:** Through the first gate, between the teeth. Looking back, the arm goes all the way up to where the ship was.
 
 ### The Dents
+
+**Independent verdict, 29 December 2026** · reed.dents · re-1 · (-8.4, 40, -11.7)
+
+The same white stripe and band of blue shine run down every tooth. As I passed, the spaces flashed white in their turn. The bronze arch and its little lamp made me look up for the first landing. Then the hillside came through, then windows far below, then the arm swept past. I wanted to get down inside those bars. In the other direction the rope shows which landing to climb to. The fall in Prime is brightest at the opening. Here the nearer metal wins for most of a fifty-second descent.
+
+**Change.** Dull the faces of the teeth, leaving burnished edges only where the thread rubs. Let the shadow of the arm travel across several teeth at once. Save the clear strip of light for the bay overlooking the windows.
+
 - **Enter:** The teeth from behind, from high up, and one's own next ledge on the other side of them.
 - **Question:** Through that?
 - **Steps:** Through on the open beat, along, and through again: in, two, three, out, two, three. It is the dance from the Roll with the partner made of iron.
@@ -75,6 +91,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 - *Filaments:* first seen going from tooth to tooth ahead of the stroke, so one learns the stroke from them. Then on the ledge one needs. They follow metal; the cord isn't.
 
 ### The Batten
+
+**Independent verdict, 29 December 2026** · reed.batten · re-2 · (-10.1, 28, 10.4)
+
+On the left the rim of the wheel vanishes into the teeth. Every other white edge is as bright as the lamp. I saw a plank wall, a line of rope and the wheels. I waited for the wall to fall and went straight across. The next span offers almost the same picture. Only from the low door did I see the axle and how much was turning above my head. Prime’s wreck shows the working end from the approach.
+
+**Change.** Move the near wheel clear of the teeth and run the axle visibly under the boards. Open a sightline along it to the big bearing before the second drop. Let the bearing cast a shadow across this span.
+
 - **Enter:** The beam the teeth are set in, long, straight, and in four pieces.
 - **Question:** What do the boards do?
 - **Steps:** For half the stroke a board is a wall, for the other half it is a bridge. Run, wait in its lee, run, wait, run.
@@ -84,6 +107,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 - *The Shuttlejaw* is here because it hunts from board to board and goes hungry on the wrong beat: it is seen missing once. *The Kite* hangs in the lee; its string is a quicker way to the bed.
 
 ### The End of the Row
+
+**Independent verdict, 29 December 2026** · reed.rowend · re-3 · (13.5, 20.2, 11)
+
+The first yellow tongue looks like a freestanding block with a stick poking out of it. From above I saw hoop inside hoop, the orange strip and a little moving patch of yellow. I jumped to it. Halfway down, the view through the rings opens onto rows of lit windows. From below I could see the whole run turning overhead. Ringwyrm’s yard makes what carries you across a gap legible sooner.
+
+**Change.** Show a pivot passing through the near end of each folding tongue, tied into the cheeks of the hoop. Turn the loose cloth under the nose and let it sag away from the pivot. Keep the sudden view of windows.
+
 - **Enter:** A landing, and nothing. Seven frames hang in the air, too far apart.
 - **Question:** Who is that?
 - **Steps:** Somebody one helped steps out and holds something out over the drop, for as long as one stroke. Jump, land, jump. They nod. The next one is further round.
@@ -92,6 +122,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 - **Leave:** Over the rings and down. They are still standing there, holding things, in case.
 
 ### The Shed
+
+**Independent verdict, 29 December 2026** · reed.shed · re-4 · (-21.6, 13, 1.5)
+
+On the drop from the high door the camera went under the steps. The hero left the bottom of the picture. First I saw a little town with lit windows in a circle, then a bare field of parallel lines, then red stitches across the door. I went for the town. Only from the other end did I understand the two banks of thread lift round it. From the town the straight run gives the eye very little until the green bell. Beside the gully in Queen’s Domain the floor has swallowed the middle distance.
+
+**Change.** Carry the view outside the hanging treads and keep the landing in shot. Start lifting the two banks earlier, in different places, so they frame the bell and the town in turn. Let the finer threads merge in the distance.
+
 - **Enter:** The heart picture. The sound stops.
 - **Question:** May one speak in here?
 - **Steps:** Walk. That is all. The threads breathe once every five seconds.
@@ -100,6 +137,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 - **Leave:** The red knot. Unpicked, it is the first sound for two minutes.
 
 ### The Fell
+
+**Independent verdict, 29 December 2026** · reed.fell · re-5 · (0, 22, -31.1)
+
+At the turn onto the finished row near (−10.2, 22, −18.8), one sampled frame showed only the border underfoot. Before the fight, the opposed arms and the two fans of colour point straight at the thin figure. I wanted to step out and meet it. The scene took me there. After the victory flag the crossing to re-6 was clear. A black square door stands alone on the cloth with a lamp on its far side. Coming back, the woven banks pull the eye clear across the valley. Prime’s cave mouth makes the far side of the crossing worth more than the frame around it.
+
+**Change.** Keep the camera on the outside of the elbow as it turns towards the hook. Fold the cloth up and back through the frame of the black door so the way appears to feed the hook. Let the lamp pick out that fold.
+
 - **Enter:** A floor one row wide, and a man at the end of it, folding his coat.
 - **Question:** Does it have to be him?
 - **Steps:** His, on the stroke. Every exchange weaves a row and the floor is longer behind him.
@@ -108,6 +152,13 @@ Going back is allowed until the seal, by the cords and the same seven people, an
 - **Leave:** The row goes on to the west by itself, one row to a breath. Over one's shoulder he has put his hat back on.
 
 ### The Last Row
+
+**Independent verdict, 29 December 2026** · reed.hook · re-6 · (-1.1, 0, 9.3)
+
+The gold thread coming off the hook has two hard elbows and a square end just above the pattern. The long curve, the bare hook against the sun and the tools laid down beside the blue made me want to see this one join. At my feet I could follow the tiny linked diamonds and see the town in the turn back. Even at the size of the lamp in the Queen’s Domain shop the bright angular join draws the eye away from the stitching.
+
+**Change.** Lead the loose end out under tension from the binding. Bend it once where it touches the cloth and take it through the first diamond. Give that contact a narrow shadow. Keep the great empty sweep in front of the hook.
+
 - **Enter:** Cloth underfoot, soft, and a horizon that stops.
 - **Question:** What is over the edge?
 - **Steps:** Eleven paces to the edge, uphill, so that it opens all at once.

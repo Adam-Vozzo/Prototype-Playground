@@ -1,42 +1,92 @@
 # Reading the main road
 
-[Read the story in one go](story-as-heard.md). This is one path through the game. Ravel talks to Oakum and Quillon in town, takes Wray’s pin, then visits the Provost, the Reader, Murrey and the Treadler in that order. Ravel takes tea with Mr Snell, walks away from Pim, helps nobody on the way back and holds the last thread. The numbers mark where I would lose my way. The reading skips the optional questions, other possible answers and words written only in the Logbook.
+[Read the story in one go](story-as-heard.md). Ravel takes Quillon’s map on the first visit to town, visits the Provost, the Reader, Murrey and the Treadler in that order, takes tea with Mr Snell, leaves Pim on the ledge and holds the last thread. The numbers in the reading lead to the changes below. [The side road](story-side-road.md) follows the seven people who make it possible to tie the cloth free.
 
-## Where I lost my way
+## The eight gaps, before and after
 
 ### 1
 
-**Leaving Oakum.** I hear “the Creel’s through that trapdoor” before I hear “go to Mothwood first”. The second direction is called after me. If I miss it I’ll go straight to the Creel with a thimble and wonder which wall I missed. Put Mothwood in the sentence about the trapdoor.
+**Oakum’s trapdoor**
+
+Before, I heard “The Creel’s through that trapdoor round the back, by the blue rope: down a bit, and then a long way up.”
+
+Now I hear “Take the trapdoor by the blue rope to Mothwood first. The Case-Makers will teach you to climb walls.”
+
+As I walk away Oakum now names Wray and the pin instead of sending me to Mothwood again.
 
 ### 2
 
-**At the cut thread.** I know I’m holding the tear shut. I don’t know to turn round and see Quillon. Oakum tells me if I find my way back and speak to her. The rings point up. The missing line is “Back in Selvage, Quillon knows why the loom keeps hitting the town.”
+**The cut thread**
+
+Before, I heard “The other end is not torn. Somebody cut it.” Then I was looking at the rings.
+
+Now I also hear “Go back to Selvage. Quillon knows why the loom keeps hitting the town.” This falls away if Quillon’s already told me, moved to the Cards or all four have let go.
 
 ### 3
 
-**Quillon in Selvage.** I get these directions because I took his map earlier. When I met him for the first time after catching the stitch, he gave me a map and let me leave. I would have to start another talk to get the four names. Even on this path all four names and places arrive in one breath. Let him name the four, then give the nearest one a line of their own.
+**Quillon’s four names**
+
+Before, all four came in one breath. If I hadn’t met him before, I got only a map.
+
+Now, if I’m new, “Quillon Tace. Take my map. I know who’s holding up the loom.” Then, on either route through town, I get the following four lines.
+
+> Four people stopped the loom on purpose. That’s why it keeps hitting the same row.
+>
+> The Provost holds the strings up in the Harness. The Reader has the cards, in the white cliff above.
+>
+> Master Murrey, the Dyer, put out the fires in the Dyeworks. The Treadler holds a pedal down under water in the Treadles.
+>
+> Ask them to let go so the loom stops hitting us. The Provost is nearest, up the rings over the roofs.
+
+He leaves out anyone who’s let go and points to the next stop.
 
 ### 4
 
-**The Reader’s last card.** I know why the Reader stopped. I can open a red door. I don’t know I should go down to the Dyeworks unless I remember Quillon’s list or check the map. This is a good spot for the next name if one of the four is still holding on.
+**The Reader’s last card**
+
+Before, I heard “It is on the wall through there. You could turn it over. I never did. Is there anything on the back?”
+
+Now I hear “The last card’s on the wall through there. Turn it over. I never did.”
+
+On this path the Reader adds “Master Murrey is still holding on, down in the Dyeworks. You could ask him to let go.” If the Provost or the Treadler is next, I hear that name instead. If the Reader was last, there’s nobody left to ask.
 
 ### 5
 
-**Murrey’s street.** He says he drowned everyone. I can leave believing him. The blue door and his neighbours’ note are off this path. Even “I never saw them come out” would leave room to wonder. The two flooded streets are easy to mistake for one another.
+**Two flooded streets**
+
+Before, I heard “I drowned my own street.” Later, “There was a street behind me.”
+
+Murrey now says “The blue dye flooded Tidemark Street. I never saw my neighbours come out.”
+
+The Treadler says “The river came up over the Low Road behind me. I couldn’t turn round to see who got out.”
 
 ### 6
 
-**The water rises.** I see my town pay for the last pedal. Where do I go now the loom ought to be moving? On this route nobody says “the Roll” until I’m there. I can find it by following the thread. Oakum’s hint about the sheet only helps if I go home first.
+**The last of the four**
+
+Before, I heard “That’s all four of us let go, then, so it will be wanting to move, listen.”
+
+Now I hear “That’s all four of us let go. Go down to the Roll, under the sheet, and look for your name.”
+
+Whichever of the four lets go last gives this direction in their own words, unless I’ve already found the list.
 
 ### 7
 
-**Pim on the ledge.** I know he can’t get down. Nothing in this exchange says he can clear the drain. I can miss that connection right up to the last hook. This is the place to check again after the new flood conversations land.
+**Pim and the drain · still open**
+
+I came back from the Core while the square was flooded. Oakum spoke first about sewing me together, then about the tilt, then about the drain. I could get there earlier by asking “How do we get rid of the water?” At the loft I heard “I got up here by myself, and now I can’t get down.” I had to pick “Selvage is under water” to hear about the drain.
+
+The missing fact is that Pim can clear the drain if I talk him down. One line in his first greeting while the square is flooded would cover both routes. [The side road](story-side-road.md#the-kite-loft) shows what happens when I do ask.
 
 ### 8
 
-**The Old Kite’s feather.** The Kite scene points me at the Reed. The very next card sends me after a red bow worth a hundred lint. I’d keep that as a reward for looking round and name the way up to the Reed on the card.
+**The feather**
 
-## Ten exchanges before and after
+Before, I heard “Jump again in the air to reach the red bow. It holds a hundred lint.”
+
+Now I hear “Jump again in the air to reach the Sword-Arm, the way up to the Reed.”
+
+## Ten exchanges from the earlier reading
 
 These are short extracts, in the order a player could meet them. The earlier lines are from the version before this pass. Questions off the main road are included here.
 

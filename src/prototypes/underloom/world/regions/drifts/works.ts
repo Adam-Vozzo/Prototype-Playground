@@ -7,6 +7,7 @@ import {
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, boots, cans, clock, desk, dial, mitts, notices, scales, skep } from './dress';
+import { stopped } from './stopped';
 
 const gilt: Coat = { tex: 'iron', tint: 0xffb458, glow: 0.21, solid: false, cell: 99 };
 const sooty: Coat = { ...old, tint: 0x6e6264 },
@@ -639,6 +640,10 @@ const pickerhall: Shape = (m, r) => {
   for (const x of [-8, 0, 8]) m.lamp(x, 11, 11, 0xffb870, 13, 1.7);
   portal(m, r, 'dr-9');
   portal(m, r, 'dr-10');
+  // What a Loom Weight does to one of these: to be seen before one meets the big one.
+  stopped(m, -10.4, Math.max(0.03, ground(-10.4, -11.6)), -11.6, 1.05);
+  m.lamp(-8.4, 3.6, -10.6, 0xffc890, 8, 2.4);
+  r.mark('stopped', -10, 1.6 + Math.max(0.03, ground(-10.4, -11.6)), -11.2);
   r.mark('quilt', -14.3, 12.02, 6);
   for (const [x, z] of [[-10, 8], [11, 12], [2, -12]] as const) r.mark('teasel', x, Math.max(0.03, ground(x, z)), z);
   for (const [x, z] of [[13.6, -13], [-13, -10]] as const) r.mark('den', x, Math.max(0.03, ground(x, z)), z);

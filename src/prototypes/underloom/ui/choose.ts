@@ -5,6 +5,8 @@ import type { ChooseOption, Game } from '../game/types';
 import { hasNews } from '../story/news';
 import { notions } from '../sim/notions';
 import { requirement } from './requirements';
+import { bit } from './bits';
+import { hung } from './smock';
 import { bell } from './bells';
 import { button, type Desk, type Layer } from './parts';
 
@@ -28,7 +30,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
         'button',
         {
           type: 'button',
-          class: 'ul-row' + (need?.early ? ' is-early' : ''),
+          class: 'ul-row' + (need ? ' has-notion' : '') + (need?.early ? ' is-early' : ''),
           style: `--i:${Math.min(i, 7)}`,
           'aria-disabled': o.disabled ? 'true' : undefined,
           onclick: () => {
@@ -36,6 +38,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
             game.sound.play('ui-no');
           },
         },
+        need && hung(bit(o.id), 3, 'ul-tray-picture'),
         h('span', { class: 'ul-row-label' }, o.label),
         o.cost && h('span', { class: 'ul-row-cost' }, o.cost, short > 0 && h('span', { class: 'ul-short' }, `Need ${short} more`)),
         o.detail && h('span', { class: 'ul-row-detail' }, need ? need.effect + '.' : o.detail, ...(o.lines ?? []).map((l) => h('span', { class: 'ul-row-line' }, l))),

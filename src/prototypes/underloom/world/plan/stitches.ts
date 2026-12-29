@@ -29,7 +29,7 @@ export const stitches: Record<string, StitchPlan> = {
   },
   tacking: {
     name: 'Tacking',
-    gives: 'A pin to throw. It sticks in soft things, and holds you.',
+    gives: 'Throw a pin into a soft wall to make a step.',
     leads: 'Through a wheel, it stops the stair in the Creel from sinking.',
     opens: 'Cork and cloth walls, far-off catches, gears that only need something put through them.',
     fight: 'Hurts from a distance, and nails small things down.',
@@ -50,7 +50,7 @@ export const stitches: Record<string, StitchPlan> = {
   ladder: {
     name: 'Ladder Stitch',
     gives: 'Hold on to a wall, and jump from one to the next.',
-    leads: 'It gets you up chimneys. With it goes a pin, which Teasel Wray lends. She lives in the Drifts.',
+    leads: 'Climb chimneys this way. Teasel Wray in the Drifts can lend you a pin for a foothold.',
     opens: 'Shafts, chimneys, and the insides of folds.',
     fight: 'The wall is behind you on purpose now.',
     from: 'moth.casemakers',
@@ -59,7 +59,7 @@ export const stitches: Record<string, StitchPlan> = {
   },
   wick: {
     name: 'Lampwick',
-    gives: 'A flame on your hook. It burns webs and melts wax.',
+    gives: 'Light the Crook to burn webs and melt wax.',
     leads: 'Past the red vat, the way on is shut with wax.',
     opens: 'Webs, wax plugs, cold rooms and dark ones.',
     fight: 'Strikes set light to what burns. Some animals will not come near; others come from miles away.',
@@ -69,7 +69,7 @@ export const stitches: Record<string, StitchPlan> = {
   },
   bell: {
     name: 'The Bell',
-    gives: 'Hang under your bell. You fall slowly, and rising air lifts you.',
+    gives: 'Glide under your bell. Rising air lifts you.',
     leads: 'Through the arch here the air goes up, to a room that hums.',
     opens: 'Long gaps and rising air.',
     fight: 'Time to think, straight up.',
@@ -89,7 +89,7 @@ export const stitches: Record<string, StitchPlan> = {
   },
   plumb: {
     name: 'Plumb',
-    gives: 'Lead soles, and air in your bell. Walk under water.',
+    gives: 'Walk under water with air in your bell and lead in your soles.',
     leads: 'The drowned street goes on down from here.',
     opens: 'All that water you have been looking at the top of.',
     fight: 'What lives down there is at home. So, a little, are you.',
@@ -99,8 +99,8 @@ export const stitches: Record<string, StitchPlan> = {
   },
   bias: {
     name: 'On the Bias',
-    gives: 'Turn once in the air, and all your speed goes the way you point.',
-    leads: 'Jump again in the air to reach the red bow. It holds a hundred lint.',
+    gives: 'Jump again in the air to turn without losing speed.',
+    leads: 'That puts the Sword-Arm within reach. It leads up to the Reed.',
     opens: 'Whatever is too far, too high, and has a long drop in front of it.',
     fight: 'Fall on one thing and arrive at another.',
     from: 'crown.roost',
@@ -109,7 +109,7 @@ export const stitches: Record<string, StitchPlan> = {
   },
   unpick: {
     name: 'Unpick',
-    gives: 'Undo what somebody sewed shut in red.',
+    gives: 'Open doors sewn shut with red thread.',
     leads: 'There is a door like that in this room.',
     opens: 'The places that were sewn shut on purpose.',
     fight: 'Armour is only something somebody made.',
@@ -133,8 +133,8 @@ export const flags: Record<string, string> = {
 };
 /** Heads for the Crook: each changes how striking and plunging work. */
 export const heads: Record<string, { name: string; does: string; room: string }> = {
-  plain: { name: 'Plain Hook', does: 'Three cuts, middling reach.', room: 'thrums.heap' },
-  teasel: { name: 'Teasel Comb', does: 'Quick and short. The fourth cut rakes, and thread comes in twice as fast.', room: 'drifts.sortingloft' },
-  gaff: { name: 'Gaff', does: 'Long and straight. Pokes from out of reach; the plunge goes through armour.', room: 'creel.crabshelf' },
-  weight: { name: 'Loom Weight', does: 'Two slow swings that carry you round. The plunge shakes the floor, and goes through old china.', room: 'moth.larder' },
+  plain: { name: 'Plain Hook', does: 'Swing three times in a row at medium reach.', room: 'thrums.heap' },
+  teasel: { name: 'Teasel Comb', does: 'Make four quick cuts at close range and earn thread twice as fast.', room: 'drifts.sortingloft' },
+  gaff: { name: 'Gaff', does: 'Stab from farther away. Plunge through armour.', room: 'creel.crabshelf' },
+  weight: { name: 'Loom Weight', does: 'Swing twice in slow, wide circles. Plunge to shake the floor and break old china.', room: 'moth.larder' },
 };

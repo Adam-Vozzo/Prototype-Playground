@@ -288,7 +288,7 @@ I asked could he bring me a piece. He said no, not to cut.
 Pin left in. We finish on Friday, and then I shall see it for myself, he says. He says everybody does, on the way past.`,
   },
   tide: {
-    lead: 'Annie left this note for Master Murrey when blue dye flooded their street. Everyone got out, even the cat. She wants him to join them by the shuttle.',
+    lead: 'Annie left this note for Master Murrey on Tidemark Street. All forty-two neighbours got out, counting Mrs Pritchard’s new baby. Nobody is cross.',
     title: 'Pinned to a Blue Door',
     by: 'Annie, No. 9',
     text: `Mr Murrey. The woad came up after supper. It came at a walk, so we walked.
@@ -479,7 +479,7 @@ The door to her is held by both pedals. When both are up it will open by itself,
     room: 'Pews, cushions, 64 lamps burning under water, and a door held shut by the two pedals. No bones.',
   },
   lowroad: {
-    lead: 'The flower show judges gave first prize to the Treadler. Her flowers will die in the flood. The judges told her they would rather have her.',
+    lead: 'The Low Road judges gave the Treadler first prize for her flowers. They saved one under a jam jar at No. 4. They wrote that they’d rather have her.',
     title: 'Low Road Flower Show, Results',
     by: 'The judges',
     text: `One class: the Everlasting, in pots or beds.
@@ -513,7 +513,7 @@ The window sticks. You'll have found that out.`,
     room: 'A window that sticks. Deckles are harmless and blind from the side.',
   },
   misfile: {
-    lead: 'Someone who reads the cards hid this list of names in an unmarked drawer. The writer wants to forget the people whose futures slipped out of the pattern.',
+    lead: 'The Reader hid this list of people whose cards it skipped. The first card said a boy would fall through the ice. He went home instead.',
     title: 'Corners Turned Down',
     by: 'Nobody, it says, twice',
     text: `The boy on the ice.

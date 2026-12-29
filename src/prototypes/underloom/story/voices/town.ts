@@ -130,13 +130,38 @@ const oakum: More = {
 
 /* ------------------------------------------------------------------ Quillon Tace */
 const Q = speaker('Quillon Tace');
-/** The four who are holding the loom, by what each has hold of and where. In the order most people come to them. */
-const four: [string, string][] = [
-  ['#provost', 'The Provost has the strings, up in the Harness'],
-  ['#reader', 'The Reader has the cards, in the white cliff above'],
-  ['#dyer', 'The Dyer, Master Murrey, has the fires, down in the Dyeworks'],
-  ['#treadler', 'The Treadler has the pedals, in the Treadles, under the water'],
-];
+/** Take the map and the news together if the first visit comes after the Creel. */
+export const quillonFour: Exchange = {
+  id: 'four',
+  when: (m) => !at(m, 'cards.reading') && (m.n.is('#caught') || m.n.hands > 0) && m.n.hands < 4,
+  say: (m) => {
+    const lines: TalkLine[] = [];
+    if (!m.n.said('quillon', 'first')) {
+      lines.push(Q('Quillon Tace. Take my map. I know who’s holding up the loom.', 'offer', (g) => {
+        g.save.flags['quillon.map'] = g.save.flags['said.quillon.first'] = 1;
+      }));
+    }
+    lines.push(Q(m.n.hands
+      ? 'I felt the floor move. Four people stopped the loom on purpose. Here’s who’s still holding on.'
+      : 'Four people stopped the loom on purpose. That’s why it keeps hitting the same row.', 'point'));
+    // Two names at a time, in the order of the road. Give the next stop a line to itself.
+    const places = [
+      !m.n.is('#provost') && 'The Provost holds the strings up in the Harness.',
+      !m.n.is('#reader') && 'The Reader has the cards, in the white cliff above.',
+      !m.n.is('#dyer') && 'Master Murrey, the Dyer, put out the fires in the Dyeworks.',
+      !m.n.is('#treadler') && 'The Treadler holds a pedal down under water in the Treadles.',
+    ].filter(Boolean);
+    for (let i = 0; i < places.length; i += 2) lines.push(Q(places.slice(i, i + 2).join(' '), 'think'));
+    const first = !m.n.is('#caught') ? 'First, catch the stitch in the Creel.'
+      : !m.n.is('#provost') ? 'The Provost is nearest, up the rings over the roofs.'
+      : !m.n.is('#reader') ? 'Try the Reader, above the Harness.'
+      : !m.n.is('#dyer') ? 'Try Master Murrey, down in the Dyeworks.'
+      : 'Go down through the Dyeworks to the Treadler.';
+    lines.push(Q(`Ask them to let go so the loom stops hitting us. ${first}`, 'offer',
+      (g) => ((g.save.flags['known.stays'] = 1), (g.save.flags['quillon.sent'] = m.n.hands ? 2 : 1))));
+    return lines;
+  },
+};
 const quillon: More = {
   opens: [
     {
@@ -146,24 +171,6 @@ const quillon: More = {
         Q('I came to see why no thread comes up to the town.', 'nod'),
         Q('There are ten thousand tally marks on this wall, one a day, for thread sent up. Every one of them says none. I could weep.', 'point'),
         Q('It is all still here. And your stitch is at the far end, over the top of the racks.', 'think'),
-      ],
-    },
-    {
-      id: 'four',
-      // Wherever he is, and whichever came first: the stitch caught, or somebody's hand opened.
-      when: (m) => !at(m, 'cards.reading') && (m.n.is('#caught') || m.n.hands > 0) && m.n.hands < 4,
-      say: (m) => [
-        m.n.hands
-          ? Q(`Something let go. I felt it in the floor. Four people have been holding the loom still, you see, on purpose, and you have been to ${['', 'one', 'two', 'three'][m.n.hands]} of them.`, 'point')
-          : Q('I know why the loom is stuck. Four people are holding it still, on purpose.', 'point'),
-        Q('So the loom hits us, on the one row, over and over, like a person at a door who has been told to wait.', 'think'),
-        ...(m.n.hands ? [] : [Q("I don't know why they should. I have put 'spite', in pencil.", 'shrug')]),
-        Q(`${four.filter(([f]) => !m.n.is(f)).map(([, t]) => t).join('. ')}.`),
-        Q(
-          `If all four let go, it would finish, and stop hitting us. Somebody must ask them, and you have legs. ${m.n.is('#caught') && !m.n.is('#provost') ? 'The Harness is nearest, up the rings over the roofs.' : 'I should be so pleased to be wrong.'}`,
-          'offer',
-          (g) => ((g.save.flags['known.stays'] = 1), (g.save.flags['quillon.sent'] = m.n.hands ? 2 : 1)),
-        ),
       ],
     },
     {
@@ -258,11 +265,11 @@ const threes: More = {
       id: 'two',
       when: (m) => two(m),
       say: () => [
-        T1('We are travelling light.', 'nod'),
-        T2("He's gone to ask. The Hem has. He's stood outside that cup since Tuesday."),
+        T1('Farthing’s trapped under a cup beyond Linkman’s Gully.', 'nod'),
+        T2("The Hem’s gone to ask for Farthing back. He’s been there since Tuesday."),
         T1('We do not know anything about a cup.', 'shake'),
         T2('He said they could have him instead. They were very polite about it. They gave him a mushroom.', 'sad'),
-        T1("If you were passing. If you happened to have something a Tatter might want. We're only asking as a business.", 'offer'),
+        T1("Offer the guard a mushroom and lift the cup. We’re only asking as a business.", 'offer'),
       ],
     },
     guise('thrums.ropewalk', () => [T1('Good evening, stranger. We have never met. We are a passing merchant, with a beard.', 'nod'), T3('Which one of us has the beard?'), T1('All of me has the beard.', 'shake')]),

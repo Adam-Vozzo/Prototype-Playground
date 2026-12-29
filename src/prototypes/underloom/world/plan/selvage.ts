@@ -39,7 +39,10 @@ const selvage: RegionPlan = {
     mooring: {
       name: 'The Mooring', role: 'shaft', open: true, palette: 'selvageHigh', mins: 4, secs: 20,
       idea: 'Up the still heddle by its rings, with the town getting small underneath. You climb past the washing, then past the weather.',
-      items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', needs: 'unpick', how: 'In the oilskin letter bag beside the door of the hut on the second landing.' }],
+      items: [
+        { id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' },
+        { id: 'se-notion-weather', kind: 'notion', what: 'weathervane', needs: 'unpick', how: 'In the oilskin bag outside the harbour-master\'s door.' },
+      ],
     },
     cellar: {
       name: 'Oakum\'s Cellar', role: 'story', palette: 'selvageHold', mins: 4, secs: 10,

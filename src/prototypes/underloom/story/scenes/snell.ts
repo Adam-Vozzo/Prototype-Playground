@@ -46,6 +46,8 @@ export const snell: SceneBook = {
         await s.shot(room.p(-8.3, 17, -3.4), way, { fov: 57 });
         await s.wait(0.65);
       }
+      if (!b.n.been('cards') && !b.n.flag('quillon.sent') && b.n.hands < 4)
+        await s.caption('Go back to Selvage. Quillon knows why the loom keeps hitting the town.', 4.5);
     },
   },
   'snell.fell': {

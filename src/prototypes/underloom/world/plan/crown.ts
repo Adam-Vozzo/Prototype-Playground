@@ -25,7 +25,7 @@ const crown: RegionPlan = {
       name: 'The Kite Loft', role: 'rest', mins: 6, secs: 10, bed: 'loft',
       idea: 'A riggers\' hut with a stove, four hundred names on the wall, and Pim, who got this far and has found out what they are afraid of.',
       stands: { pim: 'Somewhere he could not get down from.' },
-      items: [{ id: 'kr-lint-1', kind: 'lint', what: 100 }],
+      items: [{ id: 'kr-lint-1', kind: 'lint', what: 100, needs: 'unpick', how: 'A rigger left a week’s pay sewn into the yellow oilskin.' }],
     },
     gutters: {
       name: 'Gutter Run', role: 'test', open: true, mins: 5, secs: 18,

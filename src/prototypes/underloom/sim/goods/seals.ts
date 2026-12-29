@@ -88,16 +88,16 @@ function hanging(game: Game, kind: 'wax' | 'glass' | 'thread', w: number, h: num
 
 /** What each kind says to somebody who leans on it without the knack: why it won't, and what would. */
 const WANTS = {
-  bell: { stitch: 'toll', say: 'No handle. There is a small bell over it, and it is waiting for a bigger one to answer.' },
-  wax: { stitch: 'wick', say: 'Set hard, a hand thick. It wants a flame held to it, and you have no way to carry one yet.' },
-  glass: { stitch: 'toll', say: 'It hums, and holds. Blows only make it louder. The right note would break it, and you can’t strike one yet.' },
+  bell: { stitch: 'toll', say: 'Ring Small Toll beside the little bell.' },
+  wax: { stitch: 'wick', say: 'Hold Lampwick against the wax to melt it.' },
+  glass: { stitch: 'toll', say: 'Ring Small Toll to break the glass.' },
 } as const;
 
 const cards = {
-  thread: () => card('seal:thread', 'Sewn Shut', 'MECHANISM', 'use', 'Red thread, from this side, by somebody who was not coming back through. The end of it is still loose.', ['Thread that goes in comes out']),
-  bell: () => card('seal:bell', 'A Door With an Ear', 'MECHANISM', 'use', 'No handle, no hole for a key. The little bell over it is cracked across, and hums if you speak. It is waiting to be asked properly.', ['Answers a bell']),
-  wax: () => card('seal:wax', 'Red Wax', 'MECHANISM', 'use', "A hand thick, and full of thumbs. It has been hot once and remembers it.", ['Melts', 'Sets again as soon as it is let alone']),
-  glass: () => card('seal:glass', 'Wired Glass', 'MECHANISM', 'use', 'It hums, just under what you can hear. Put your bell near it and both of them get ideas.', ['Cracks at the right note', 'Blows only make it louder']),
+  thread: () => card('seal:thread', 'Sewn Shut', 'MECHANISM', 'use', 'Pull the loose end with Unpick. Somebody sewed this from the side they meant to stay on.'),
+  bell: () => card('seal:bell', 'A Door With an Ear', 'MECHANISM', 'use', 'Ring Small Toll beside the door. The little bell is cracked across, and hums if you speak.'),
+  wax: () => card('seal:wax', 'Red Wax', 'MECHANISM', 'use', 'Hold Lampwick against the wax to melt it. A hand thick, and full of thumbs.', ['Sets again as soon as it is let alone']),
+  glass: () => card('seal:glass', 'Wired Glass', 'MECHANISM', 'use', 'Ring Small Toll to break the glass. Blows only make it louder.'),
 };
 
 export function seal(game: Game, kind: SealKind, at: V3, opts: SealOptions): Entity {
