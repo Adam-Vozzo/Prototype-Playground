@@ -4,7 +4,7 @@ A works where colour was made for everybody else. It gave all of its own away. W
 
 **The one step the whole dance is made of:** *in, out, rinse.* One goes into a colour, is it for a while, for good or ill, and comes clean again.
 
-**The rule of the eye:** one colour to a room, and it gives light. Steam, stone and timber have no colour of their own, only what that one thing throws at them. The other two dyes may lie about as somebody's spill, no bigger than a table, never two of them in one look. Yellow keeps its distance from the scarf (it leans to lemon and green), lamps are cream, and a room's way out is where the steam is palest.
+**The rule of the eye** is one colour to a room, and it gives light. Steam, stone and timber take their colour from it. The other two dyes may lie about as somebody's spill, no bigger than a table. The Mixing Floor is where one sees all three at once. Yellow keeps its distance from the scarf (it leans to lemon and green), lamps are cream, and a room's way out is where the steam is palest.
 
 **What holds it together:** the steam (`regions/dye/steam.ts`), painted from pale to dark, with more of the works standing in it than anybody has counted; and undyed linen hung up in front of it, with one hem that has been let down too far.
 
@@ -36,7 +36,7 @@ The plan has fifteen rooms, including Vent Foot. The album in `out/before` has f
 - **Tidemark Street:** woad blue, chalk dry, on everything up to one line at the height of the roofs, and nothing blue above it.
 - **The Red Room:** a red dyed over so often that it has gone black, with one drain of live red in the middle of the floor, which lights him from below.
 - **The Wax Room:** none, because no dye gets in: candle cream, with the light coming through it.
-- **The Mixing Floor:** all three, but only as three ribbons as wide as a hand running to one lit drain, plum brown where they meet, and faintly on the stone just below where each is spilt; all the rest is steam.
+- **The Mixing Floor** has one vat in three colours. Each length of linen carries its colour upwards. Only the drain gets all three.
 - **The Madder Vat:** orange red, a lake that is a fire waiting to be told.
 - **The Weld Vat:** brass with weld on it, darker and browner than the scarf; the rings of light round its knob are lemon. Drained, the lid is sea green and only the dish is gold.
 - **The Woad Vat:** deep electric blue, dark until it is shocked, and then for a moment the brightest thing in the region.
@@ -132,16 +132,16 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 ## The Mixing Floor
 
-*A hall of nothing but steam and pale stone, and through it, no wider than a hand, a line of red, a line of yellow and a line of blue.*
+*A winding house above a vat. The water has been let down many times. The cloth has stayed where it was.*
 
-- **Enter:** High up, out of the snow. Under one is a vat as large as a square, in three stripes that lie side by side and won't be one.
+- **Enter** from the snow. Across the arches a length of linen hangs from a drum. Only its hanging end is gold. Go to the rail and see what it has been dipped in.
 - **Question:** Where do they come from?
 - **Steps:** Straight out over the floor on a gallery that ends in a nose. From there each colour stands in an arch of its own, red, yellow, blue; round the nose, and the yellow channel goes back beside one to its door. Then down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
 - **Back from the woad:** One comes out under a gate. Somebody has carried wet cloth from here to the stair for years: the floor is blue where they went, and the cloth hangs beside it, green at first and bluer the further it goes. Over the first step it is as blue as it gets.
 - **Turn:** The rim of the vat: the three of them to the left, the three doors to the right.
 - **Rest:** The stall's bit of wall, by the drain, with a lamp on it; there is a tap.
 - **Leave:** Up a ribbon. Whichever one follows, there is a door at the end of it, and its colour is what is behind it.
-- *After `#dyer`:* the vat is empty and its wall is the picture: blue, yellow, red in blocks as high as a house, a gate in the middle, and at the far end, where it was deepest, an arch nobody had seen.
+- *After `#dyer`* the three falls have stopped. Coming out of the Red Room, follow the strip of clean stone left of the pier. It runs under the gate into the bath. Look up at the hems. The water was up there.
 - *Its floor* remembers: a red, a yellow and a blue stain, each from the door it came out of, as far as the drain.
 - *The drain* is plum. It is the only place where they are allowed to meet.
 
@@ -221,7 +221,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 *A hall full of white sails with nobody to sail it, and one of them, slung right across, is green.*
 
-- **Enter:** Among linen that hangs from further up than one can see. It is bright, and it is quiet, and there is one thing with a colour.
+- **Enter** from the mill between two short lengths of linen. The fan stands against the light. From below, look past Snell's bench towards the daylight for the green end of a long length of cloth.
 - **Question:** Does that hold?
 - **Steps:** From the floor, up the stair to where it is made fast. From the mill, down between two sails to a corner in the air (18 up), and there it is below one, going away into the white; then round the mast, and down to where it starts. Out on to it. It sags to the middle and climbs again.
 - **Turn:** The middle of the cloth, with sails on both sides and the bath under one.
