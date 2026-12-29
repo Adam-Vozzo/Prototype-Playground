@@ -124,6 +124,8 @@ export interface Body {
   struck?(part: string, hit: Hit, soft: number): void;
   /** Metres round a blow that go pale. Without it all of it does. */
   pale?: number;
+  /** A defence peculiar to this fight. True at contact spends the blow. */
+  sheds?(id: string): boolean;
   /** A blow has touched the hero. */
   hits?(id: string): void;
   /** For one with a Voice: the phase that opens with `voice.turn()`, the scene that may end it there. */
@@ -653,6 +655,10 @@ export class Fight {
       b = clamp(this.t / this.dur),
       a = clamp((this.t - dt) / this.dur);
     if (this.touched || p.hp <= 0 || !m.danger.some((d) => touches(d, this.at, this.way, this.aim, { x: p.pos.x, y: p.pos.y, z: p.pos.z, radius: p.radius, height: p.height }, a, b, this.floor))) return;
+    if (this.body.sheds?.(this.id)) {
+      this.touched = true;
+      return;
+    }
     if (m.holds && this.body.grip) {
       if (!p.seize(this.body.core, this.body.grip)) return;
       this.touched = true;

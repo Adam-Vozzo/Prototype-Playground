@@ -55,7 +55,7 @@ const pages: Record<BossId, Page> = {
     sort: 'DYER · ONE OF FOUR HANDS',
     text: 'He has been dyed so often that he has come out black. He stands up to the waist in his last vat, punts it about with a paddle, and would sooner explain the colours to you than do what he is doing.',
     soft: 'the vat, when he leans on his paddle',
-    hint: 'Three pots stand round the floor. The wrong one, knocked into his vat, curdles the lot',
+    hint: 'Knock a pot of a different colour into his vat. Beeswax sheds thrown dye and waves, but steam still burns',
     after: 'He is letting things dry. He says that is most of it, really, and always was.',
   },
   treadler: {
