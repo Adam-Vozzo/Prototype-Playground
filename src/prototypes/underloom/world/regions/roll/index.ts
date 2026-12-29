@@ -13,6 +13,7 @@ import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { street } from './street';
+import { sewnIn } from '../../kits/sewn-in';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
@@ -195,7 +196,7 @@ const rooms: Lives = {
     await life(r);
   },
   async before(r) {
-    lay(r);
+    sewnIn(r, 'ro-page-before', [1.85, 25.29, -23.12], 0, true);
     bed(r);
     r.read('ro-square', r.p(-7.4, 1.6, 4.6), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
     await person(r, 'threes', r.mark('stall'));
