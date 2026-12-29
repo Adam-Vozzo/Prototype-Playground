@@ -173,7 +173,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
           return (made = [
             ...services.map((s) => ({ label: set(typeof s.ask === 'string' ? s.ask : s.ask(m)), then: () => follow(s.say(m)) })),
             ...asks.map((x) => ({ label: set(x.ask!), news: newQuestion(m, who, x), then: () => follow(tell(x)) })),
-            { label: set(bye), then: () => (back ? [v.line(back)] : []) },
+            { label: set(bye), goodbye: true, then: () => (back ? [v.line(back)] : []) },
           ]);
         },
       },

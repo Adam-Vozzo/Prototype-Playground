@@ -72,7 +72,7 @@ const wordFor = (a: Action, input: Input) => (input.device === 'touch' ? touchWo
 /** The key, pad button or touch button for an action, drawn as a cap. */
 export function cap(a: Action, input: Input) {
   const word = wordFor(a, input);
-  return h('kbd', { class: 'ul-cap' + (input.device === 'pad' && word.length === 1 ? ' is-round' : ''), 'data-cap': input.device }, word);
+  return h('kbd', { class: 'ul-cap' + (input.device === 'pad' && word.length === 1 ? ' is-round' : ''), 'data-cap': input.device, 'data-action': a }, word);
 }
 
 /** Words with the right keys set into them, for whatever is in the player's hands: `{jump} again in the air`. */

@@ -13,10 +13,10 @@ interface Folk {
 
 const nothing = 'There’s nothing you need to do for them just now.';
 const drain = 'Pim can climb down the blocked drain because his hands stick to wet walls.';
-const help = 'Go to the Crown and talk Pim through the climb down so he can clear the drain.';
+const help = 'They need you to talk Pim down from the Crown so he can clear the drain.';
 const home = (n: Now) => n.is('#treadler') && !n.is('#drained') && !n.flag('pim.down');
 const favour = (n: Now, who: Hand, page: string, ask: string) =>
-  n.flag('forgiven.' + who) ? nothing : n.flag('refused.' + who) ? 'Go back and finish your conversation if you want to help.' : n.page(page) ? ask : '';
+  n.flag('forgiven.' + who) ? nothing : n.flag('refused.' + who) ? 'They’re still waiting to hear the rest.' : n.page(page) ? ask : '';
 
 export const folk: Record<string, Folk> = {
   oakum: {
@@ -24,9 +24,9 @@ export const folk: Record<string, Folk> = {
     seen: 'A tortoise carries a stove and kettle on her back.',
     line: 'Mother Oakum runs the kitchen in Selvage and feeds the whole town.',
     want: (n) => n.said('oakum', 'truth') || n.said('oakum', 'news.row') ? 'She wants you to sit down and eat before you go on.'
-      : n.said('oakum', 'news.caught') && !n.flag('quillon.sent') ? 'See Quillon in his loft to find out why the loom is stuck.'
-      : n.said('oakum', 'first') && !n.is('#caught') ? 'Climb the Creel and catch the loose stitch before the tear reaches town.'
-      : n.said('oakum', 'news.caught') && !n.is('#row') ? 'Keep hold of the stitch to keep the tear shut.' : nothing,
+      : n.said('oakum', 'news.caught') && !n.flag('quillon.sent') ? 'She wants you to ask Quillon in his loft why the loom is stuck.'
+      : n.said('oakum', 'first') && !n.is('#caught') ? 'She needs you to catch the loose stitch in the Creel before the tear reaches town.'
+      : n.said('oakum', 'news.caught') && !n.is('#row') ? 'She needs you to hold the stitch to keep the tear shut.' : nothing,
     words: {
       first: 'The loom keeps hitting the same row and the cloth is tearing.',
       cut: 'Your thread was cut with a blade.',
@@ -48,9 +48,9 @@ export const folk: Record<string, Folk> = {
     name: 'Quillon Tace',
     seen: 'A stick insect wears several pairs of spectacles.',
     line: 'Quillon keeps a written record of what happens in Selvage.',
-    want: (n) => n.flag('quillon.sent') && n.hands < 4 ? 'Ask the ' + (n.hands ? 'remaining ' : 'four ') + 'people holding the loom still to let go.'
-      : n.said('quillon', 'home') && !n.save.doors['cr-hoist'] ? 'Start the hoist marked Selvage so he can ride home.'
-      : n.said('quillon', 'lens') && !n.flag('quillon.sent') ? 'Copy the maps on the noticeboards and bring your map back to him.' : nothing,
+    want: (n) => n.flag('quillon.sent') && n.hands < 4 ? 'He wants you to ask the ' + (n.hands ? 'remaining ' : 'four ') + 'people holding the loom still to let go.'
+      : n.said('quillon', 'home') && !n.save.doors['cr-hoist'] ? 'He wants you to start the Selvage hoist so he can ride home.'
+      : n.said('quillon', 'lens') && !n.flag('quillon.sent') ? 'He’d like to see your map once you’ve copied the ones on the noticeboards.' : nothing,
     words: {
       first: 'Your map shows the places you’ve seen for yourself.',
       four: 'Four people are holding the loom still on purpose.',
@@ -68,7 +68,7 @@ export const folk: Record<string, Folk> = {
   threes: {
     name: "The Ha'penny Three", seen: 'Several pairs of eyes peer out of a single coat.',
     line: 'The Ha’penny Three share a coat, a shop and a single name.',
-    want: (n) => n.said('threes', 'first') ? 'Bring lint if you want to buy something from their tray.' : nothing,
+    want: (n) => n.said('threes', 'first') ? 'They want lint in exchange for the things on their tray.' : nothing,
     words: {
       first: 'The little things on their tray help you when you wear them.',
       'first-two': 'They still insist there is only one merchant.',
@@ -82,8 +82,8 @@ export const folk: Record<string, Folk> = {
   hob: {
     name: 'Sexton Hob', seen: 'A figure with a mended bell for a head wears a shawl.',
     line: 'Hob used to keep people quiet in the Harness and now looks after the goods gate.',
-    want: (n) => n.flag('hob.comes') && !n.is('#provost') ? 'Go ahead to the Provost’s court and Hob will follow.'
-      : n.said('hob', 'door') && !n.is('#tuned') ? 'Quiet all four sounds in the Tuning Room to open the court.'
+    want: (n) => n.flag('hob.comes') && !n.is('#provost') ? 'He wants you to go ahead of him to the Provost’s court.'
+      : n.said('hob', 'door') && !n.is('#tuned') ? 'He needs you to quiet all four sounds in the Tuning Room to open the court.'
       : n.said('hob', 'news.caught') && !n.is('#provost') ? 'He’d like company on the way back to the Harness.' : nothing,
     words: {
       first: 'He minds the gate where goods come in from the Creel.',
@@ -99,7 +99,7 @@ export const folk: Record<string, Folk> = {
   wray: {
     name: 'Teasel Wray', seen: 'A mole in a wool coat carries two combs.',
     line: 'Teasel Wray combs the woolly creatures called Fleeces in the Drifts.',
-    want: (n) => n.said('wray', 'sixth') && !n.flag('sixth.home') ? 'Ring a small bell on the Walk and wait for the sixth Fleece to come back.' : nothing,
+    want: (n) => n.said('wray', 'sixth') && !n.flag('sixth.home') ? 'She wants you to call the sixth Fleece home with a small bell on the Walk.' : nothing,
     words: {
       first: 'She knows each Fleece by what it complains about.',
       sixth: 'Five of the six Fleeces come when she calls.',
@@ -112,9 +112,8 @@ export const folk: Record<string, Folk> = {
     name: 'Pim Latchet', seen: 'A little tree frog carries a plank on his back.',
     line: 'Pim is a tree frog who climbs towers for a living.',
     want: (n) => n.flag('pim.down') ? nothing
-      : n.said('pim', 'why') || n.said('pim', 'wet') || n.said('pim', 'down') ? 'Talk him down one foot at a time without carrying him.'
-      : n.said('pim', 'loft') ? 'Stand still so the floor won’t shake and ask why he can’t get down.'
-      : n.said('pim', 'racks') && !n.said('pim', 'stair') ? 'Stay off his ledge because it can only hold one.' : nothing,
+      : n.said('pim', 'loft') || n.said('pim', 'why') || n.said('pim', 'wet') || n.said('pim', 'down') ? 'He wants to climb down by himself, with you talking him through it one foot at a time.'
+      : n.said('pim', 'racks') && !n.said('pim', 'stair') ? 'He wants the ledge to himself because it can only hold one.' : nothing,
     words: {
       racks: 'He wants to stand on the very top of the loom.',
       stair: 'Jump from wall to wall to get up the Crown Stair.',
@@ -132,7 +131,7 @@ export const folk: Record<string, Folk> = {
   madder: {
     name: 'Madder', seen: 'A young hare wears an apron spattered with dye.',
     line: 'Madder is a hare learning to dye cloth.',
-    want: (n) => n.said('madder', 'first') && !n.flag('madder.done') ? 'Let Madder compare the colour of your scarf with their fur.' : nothing,
+    want: (n) => n.said('madder', 'first') && !n.flag('madder.done') ? 'Madder wants to compare the colour of your scarf with their fur.' : nothing,
     words: {
       first: 'Madder is named after a red dye.',
       dipped: 'Madder is dyeing the awnings in every colour people asked for.',
@@ -144,8 +143,8 @@ export const folk: Record<string, Folk> = {
   farthing: {
     name: 'Farthing', seen: 'A small creature has a notch in the brim of its hat.',
     line: 'Farthing is the little Nib with a notch in their hat.',
-    want: (n) => n.is('#farthing') ? nothing : n.said('farthing', 'cup') ? 'Get Farthing out from under the cup.'
-      : n.said('farthing', 'first') && !n.is('#arrived') ? 'Follow Farthing up to town.' : nothing,
+    want: (n) => n.is('#farthing') ? nothing : n.said('farthing', 'cup') ? 'Farthing wants you to lift the cup.'
+      : n.said('farthing', 'first') && !n.is('#arrived') ? 'Farthing wants to lead you up to town.' : nothing,
     words: {
       first: 'The list says to bring someone in a bell hat up to town for soup.',
       'other-side': 'The other side of the list says to find a button.',
@@ -160,7 +159,7 @@ export const folk: Record<string, Folk> = {
     line: 'Mr Snell is the tall man in grey who spoke to you about the last row.',
     want: (n) => n.is('#finisher') ? 'He’ll help you decide what to do with the cloth at the last hook.'
       : n.flag('scene.snell.fell') ? 'He wants your permission to finish the cloth.'
-      : n.said('snell', 'still-here') && !n.is('#row') ? 'Go down to the middle of the loom when you’re ready.'
+      : n.said('snell', 'still-here') && !n.is('#row') ? 'He wants you to go down to the middle of the loom when you’re ready.'
       : n.said('snell', 'office') || n.flag('scene.snell.office') ? 'He’s invited you to sit with him in his office.'
       : n.said('snell', 'box') ? 'He asked whether you would finish the cloth or leave it to wear through.' : nothing,
     words: {
@@ -179,37 +178,37 @@ export const folk: Record<string, Folk> = {
     name: 'Master Murrey', seen: 'An enormous badger stirs a vat of dye.',
     line: 'Master Murrey is the dyer who put out the fires to stop the loom.',
     want: (n) => !n.is('#dyer') ? 'He wants you to leave him to his stirring.'
-      : favour(n, 'murrey', 'tide', 'Show him Annie’s note from the blue door.') || 'He’s afraid to hear what happened to his street.',
+      : favour(n, 'murrey', 'tide', 'He wants to know if anyone survived the flood at the blue door.') || 'He’s afraid to hear what happened to his street.',
     words: { before: 'He thinks the blue dye drowned his neighbours.', released: 'The pumps are draining his street and you can walk along it now.', after: 'He still reaches for the paddle out of habit.', note: 'He thought everyone in his street had drowned.', kettle: 'He went home and put the kettle on.' },
   },
   provost: {
     name: 'The Provost', seen: 'A huge bell wears a chain of office.',
     line: 'The Provost guards the strings that move the loom.',
-    want: (n) => !n.is('#provost') ? 'Keep quiet so the Provost can hear if a string moves.'
-      : favour(n, 'provost', 'stopped', 'Read the Provost the letter from Mrs Ott.') || (!n.is('#reader') ? 'Ring the bell at the door behind the Provost to reach the Reader.' : nothing),
+    want: (n) => !n.is('#provost') ? 'The Provost wants silence to hear if a string moves.'
+      : favour(n, 'provost', 'stopped', 'The Provost wants to hear what Mrs Ott wrote.') || (!n.is('#reader') ? 'The Provost wants you to ring the bell at the door to the Reader.' : nothing),
     words: { before: 'The Provost keeps the strings still so the loom can’t move.', released: 'The bells told people when to hide from the loom.', after: 'You can walk normally in the court again.', letter: 'The Provost rang the warning as early as possible.', nicer: 'Hob softened the bell with a sock.', hour: 'The Provost would like an hour of silence.' },
   },
   treadler: {
     name: 'The Treadler', seen: 'An enormous woman sits on a pedal with a hand over her mouth.',
     line: 'The Treadler is the woman who held down the last pedal of the loom.',
     want: (n) => !n.is('#treadler') ? 'She wants you to leave the pedal down.'
-      : favour(n, 'treadler', 'lowroad', 'Tell her about the flower that survived on the Low Road.') || 'She wants to know if the people in her street got out.',
+      : favour(n, 'treadler', 'lowroad', 'She wants to hear about the flower that survived on the Low Road.') || 'She wants to know if the people in her street got out.',
     words: { before: 'She shook her head without taking her hand from her mouth.', released: 'She let the river in to stop the loom from finishing the cloth.', after: 'She’s been swimming since she let go of the pedal.', show: 'She won the flower show twenty-nine times before the flood.', tail: 'She mistook her tail for legs that had gone to sleep.' },
   },
   reader: {
     name: 'The Reader', seen: 'A thin figure has a card in each hand.',
     line: 'The Reader reads out the cards that tell the loom what happens next.',
     want: (n) => !n.is('#reader') ? 'The Reader wants to leave the last card unread.'
-      : favour(n, 'reader', 'misfile', 'Tell the Reader about the cards with folded corners.') || 'Turn over the last card on the wall and look at the back.',
+      : favour(n, 'reader', 'misfile', 'The Reader wants to know what you found on the folded cards.') || 'The Reader wants you to look at the back of the last card on the wall.',
     words: { before: 'The loom will move again if the Reader reads the last card.', released: 'There is no card for you because you aren’t part of the pattern.', after: 'The Reader has to wait to see what you do now.', corners: 'Skipping some cards saved the people named on them.', stay: 'The Reader stopped the loom by hiding the last card.', now: 'For once the Reader doesn’t know what will happen next.' },
   },
 };
 
 const errands: Partial<Record<Speaker, [string, string]>> = {
-  oakum: ['live-nib', 'Bring her a live, unharmed Nib from the Thrums for company.'],
-  quillon: ['three-readings', 'Use the Lens to study three different things for him.'],
-  threes: ['sleep-beat', 'Sleep in the Buried Mill to settle their bet.'],
-  hob: ['one-toll-off', 'Hold his fourth bell still in the net under the east rail.'],
+  oakum: ['live-nib', 'She’d like a live, unharmed Nib from the Thrums for company.'],
+  quillon: ['three-readings', 'He wants you to study three different things with the Lens.'],
+  threes: ['sleep-beat', 'They want you to sleep in the Buried Mill to settle their bet.'],
+  hob: ['one-toll-off', 'He needs you to hold the fourth bell still in the net under the east rail.'],
 };
 
 export const arenas: Record<Hand, string> = { murrey: 'dye.redroom', provost: 'harness.court', treadler: 'treadles.foot', reader: 'cards.reading' };
@@ -273,6 +272,6 @@ export function account(n: Now, who: string) {
   if (home(n) && (said('wash') || said('wash-ask') || said('news.treadler'))) want = help;
   const job = errands[who as Speaker];
   if (job && n.job(job[0]) === 'open') want = job[1];
-  if (job && n.job(job[0]) === 'done') want = 'Go back and collect your reward.';
+  if (job && n.job(job[0]) === 'done') want = 'They have a reward waiting for you.';
   return { line, want, last: last ?? 'You haven’t heard the rest of their story yet.' };
 }
