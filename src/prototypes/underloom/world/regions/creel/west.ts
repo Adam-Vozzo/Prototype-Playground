@@ -9,6 +9,8 @@ import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stu
 import { CAGE, LANDINGS, REELS, THREADS } from './sites';
 import { hem } from './hem';
 import { checking, gallery, laps, shaft } from './run';
+import { bays } from './bays';
+import { lash } from './windward';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const;
@@ -113,6 +115,7 @@ const shapes: Shapes = {
       beam(m, [x, 41.6, 6.4], [x, 26, -11], 0.5, 0.6, { ...post, cell: 6 });
       beam(m, [x, 41.6, -2], [x, 33.4, -11], 0.4, 0.5, { ...post, cell: 6 });
     }
+    r.mark('spawn.cr-9', 14.3, 42.03, -9.45, -0.66);
     // The tower on the loom's own rail, and the two floors the threads go round.
     for (const [x, h] of [[-27.4, 26.7], [-21.2, 26.7], [-33, 21.4]] as const)
       for (const z of [-9, 7]) {
@@ -146,7 +149,7 @@ const shapes: Shapes = {
     // A net somebody slung under the lot, tied to the wall and to the rail. From it a rope goes back up to the tower.
     m.quad([-20, 7, 9], [15, 5.6, 9], [15, 6.6, -10.8], [-20, 8, -10.8], { tex: 'net', tint: 0xd8c29c, solid: 'cloth', cell: 6, double: true });
     for (const z of [-10.8, 9]) tube(m, [[-20.4, z < 0 ? 8 : 7, z], [15.4, z < 0 ? 6.6 : 5.6, z]], 0.09, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }), { n: 5 });
-    for (const x of [-20, -8, 4, 15]) beam(m, [x, 6.4 - (x + 20) * 0.03, 9], [x, 0.6, -11], 0.3, 0.4, { ...post, cell: 6 });
+    for (const x of [-20, -8, 4, 15]) beam(m, [x, 7 - (x + 20) * 0.04, 9], [x, 0.6, -11], 0.3, 0.4, { ...post, cell: 6 });
     tube(m, [[-19.8, 26, -9.6], [-19.8, 8, -9.6]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
     m.box(-20.3, 25.7, -9.6, 1.2, 0.3, 0.4, post);
     lampOn(m, r, 6.6, 45.4, -11.3, 0, { reach: 14, power: 1.2 });
@@ -155,7 +158,9 @@ const shapes: Shapes = {
     r.mark('flypath', -30, 33, 0);
     r.mark('flypath', 26, 14, 0);
     r.mark('perch', 20, 44, 0);
-    racked(m, r, 'n', -35, 35, 0, 40);
+    bays(m, r, 'n', -35, 35, 40);
+    beam(m, [31, 45, -11.4], [31, 45, 6.1], 0.42, 0.44, post);
+    beam(m, [31, 39, -11.4], [31, 45, -5.8], 0.33, 0.34, post);
     skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
     // The way goes over the edge, and so does the cloth: it was one length, and nobody wanted to be the one to cut it.
     hem(m, r.doors['cr-9']);
@@ -197,7 +202,7 @@ const shapes: Shapes = {
       }
     }
     for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)
-      drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: false, double: true, cell: 5, glow: 0.62 }, { wide: z1 - z0, high: long });
+      drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: 'cloth', foot: 0, double: true, cell: 5, glow: 0.5 }, { wide: z1 - z0, high: long });
     // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
     // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red. It stands back in the corner, for
     // what one comes out here to is the valley.
@@ -217,7 +222,7 @@ const shapes: Shapes = {
         along(s * 2, s * 2.19, 0.44, deco({ tex: 'iron', tint: hue.brass }), true);
         // One sleeper under both legs of each trestle. The iron dogs on the outside take the thrust.
         const foot = s * 2.38, oak = { ...wood, tint: 0xa87652, solid: false as const };
-        m.box(0, -2.05, foot, 3.68, 0.24, 0.58, oak, 'b');
+        m.box(0, -2.05, foot, 3.68, 0.24, 0.58, { ...oak, solid: 'wood', foot: 0 }, 'b');
         m.box(0, -1.81, foot, 3.18, 0.045, 0.38, strap, 'b');
         for (const side of [-1, 1]) {
           beam(m, [side * 1.5, -2.05, foot], [0, 0.2, foot], 0.26, 0.32, dark);
@@ -253,6 +258,8 @@ const shapes: Shapes = {
     m.box(-33.42, 26.33, -0.5, 0.16, 0.24, 14.1, deco(dark));
     // It bears, and ends short of the bobbin and the shelf: down by those, and up.
     m.at(-30.7, 26.3, 0.95, W, () => awning(m, -5.55, -2.6, 5.55, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
+    lash(m);
+    for (const y of [22, 27]) runner(m, [[-27.7, 0], [-20.61, 0]], 1.28, 0x367373, y);
     // Its edge hangs down in tongues, no two of one cloth: what one looks out under.
     for (let i = 0; i < 12; i++) {
       const [z, long] = [-6.9 + i * 1.16, 0.9 + ((i * 0.618) % 1) * 0.7];
