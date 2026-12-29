@@ -1,5 +1,6 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
+import { approach, gable, jar, supper } from './gardens';
 import { bench, festoon, pillarBox, rose, wool } from './town';
 import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, sheen, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
@@ -253,21 +254,28 @@ const shapes: Shapes = {
   lowroad(m, r) {
     const y = level(r),
       dry = after(r),
-      roof: Coat = { tex: 'plain', tint: 0x5cac9c, glow: 0.42, solid: 'glass', cell: 99 },
+      roof: Coat = { tex: 'algaetile', tint: 0x6aaea6, glow: dry ? 0.54 : 0.35, solid: 'glass', cell: 4 },
       a = chance(m, 4, 8, 15, 16);
-    r.floor(dry ? { ...silt, tint: 0x9c9c80 } : silt);
+    r.floor({ ...silt, tint: dry ? 0x8e8176 : 0x7a8582, cell: 2 });
     walling(r, 8, { high: { ...brick, tint: 0x84786c } });
     // A shallow vault on the pier grid. Even at the haunch there must be room for the
     // lamp-man and his lantern above the top step. A wall plate takes the thrust over the doors.
     const spring = 17.3;
     piers(m, r, 'ns', { to: spring - 0.52 });
     for (const side of [-1, 1]) m.box(0, spring - 0.52, side * 12.96, 70.8, 0.56, 0.96, stone, 'ew' + (side < 0 ? 'n' : 's'));
-    barrel(m, r, 'x', spring, 19.3, { coat: roof, ribs: 8, n: 10 });
-    g.road(m, [[-22, 0.04, 1.2], [-8, 0.04, 0.6], [10, 0.04, 1.6], [35, 0.04, 1]], 5.4, { coat: setts, kerb: false });
+    barrel(m, r, 'x', spring, 19.3, { coat: roof, ribs: 8, n: 16 });
+    for (const t of [3, 6, 10, 13].map(i => i * Math.PI / 16))
+      m.box(0, spring + 2 * Math.sin(t) - 0.2, 13.45 * Math.cos(t), 70.8, 0.22, 0.17, deco({ tex: 'plateiron', tint: 0x536265, cell: 4 }), 'ew');
+    g.road(m, [[-22, 0.04, 1.2], [-8, 0.04, 0.6], [10, 0.04, 1.6], [35, 0.04, 1]], 5.4, { coat: { ...setts, cell: 1.5 }, kerb: false });
+    approach(m);
+    c.lamp(m, r, -5.56, 2.26, 13.38, { kind: 'wall', yaw: Math.PI, color: 0xffd8aa, size: 1.3, reach: 9, power: 3.8 });
     const out = r.doors['tr-16'].at;
     // Houses on the north side, their gardens in front of them; on the south, walls with gates.
     const fronts: [number, number, number][] = [[-20, 7, 9.6], [-11, 7.4, 10.8], [-1.6, 7, 9.4], [17, 7.6, 11], [26.4, 7, 10]];
-    for (const [x, w, h] of fronts) k.house(m, r, x, -0.16, -9.6, w, h, { deep: 3.8, lit: 0.4, lean: x % 2 ? 0.05 : -0.045, door: x > 0 });
+    for (const [i, [x, w, h]] of fronts.entries()) {
+      const tint = [0xab9c8a, 0x92b0ab, 0xc4b599, 0xb89784, 0xa3b4b2][i];
+      k.house(m, r, x, 0, -9.6, w, h, { deep: 3.8, washed: true, lit: 0.32, bright: 1.6, lean: [0.035, -0.02, 0.048, -0.038, 0.02][i], door: x > 0, coat: { ...(i % 2 ? tile : stone), tint, cell: 1.35, foot: 0.5 } });
+    }
     const bed = (x: number, z: number, w: number, d: number) => {
       m.box(x, 0, z, w, 0.36, d, { tex: 'drownedoak', tint: 0x9c8c70, solid: 'wood', cell: 99 }, 'b', { ...g.earth, tint: 0x8c7c64, cell: 99 });
     };
@@ -289,7 +297,7 @@ const shapes: Shapes = {
         turned(m, 0, -0.02, 0, [[0, w * 0.4], [w * 0.2, w * 0.2]], 5, { ...bloom, tint: shade(bloom.tint ?? 0xffffff, 0.42) }, { caps: 'top' });
       });
     };
-    const dead = (): Coat => ({ tint: shade(0xe0c89c, 0.74 + a() * 0.4), glow: 0.14, solid: false, cell: 99, double: true });
+    const dead = (): Coat => ({ tint: shade(0xd6be9c, 0.65 + a() * 0.38), glow: 0.075, solid: false, cell: 99, double: true });
     for (const [x] of fronts) for (const s of [-1.9, 1.9]) {
       bed(x + s, -6, 3, 2.6);
       for (let i = 0; i < 5; i++) flower(x + s + (i - 2) * 0.62 + a() * 0.2, 0.3, -6.6 + (i % 2) * 1.2, 1.5 + a() * 0.9, 1, dead());
@@ -302,21 +310,21 @@ const shapes: Shapes = {
     }
     // Number 4 has no front any more. On its high shelf there is a jar.
     const H = 8;
-    m.box(H, 0, -13.1, 7.5, 9, 0.4, brick, 'b');
-    for (const s of [-1, 1]) m.box(H + s * 4, 0, -11, 0.5, 9, 4.6, brick, 'b');
-    c.ledge(m, H - 1.6, 1.9, -12.1, 4.2, 0.3, 1.6, oak);
-    c.ledge(m, H + 2, 3.9, -12.1, 3.2, 0.3, 1.6, oak);
-    c.ledge(m, H - 1.2, 6, -12.1, 3.6, 0.3, 1.6, oak);
+    gable(m, H);
+    for (const [x, y, w] of [[H - 1.6, 1.9, 4.2], [H + 2, 3.9, 3.2], [H - 1.2, 6, 3.6]]) {
+      c.ledge(m, x, y, -12.1, w, 0.3, 1.6, oak, { top: { ...oak, tint: 0xd5c39e } });
+      for (const s of [-1, 1]) b.corbel(m, x + s * w * 0.36, y, -12.89, 1.25, 0.28, oak);
+    }
+    supper(m, 10.45, -9.84);
     r.mark('tr-notion-seed', H - 1.2, 6.4, -12);
     // It is alive. It has what is left of a jar round it, and it is what lights the room.
     const orange = 0xff6a18,
       J = H - 0.02;
-    flower(J, 6, -12.3, 1.3, 1, { tint: orange, glow: 1, solid: false, cell: 99, double: true }, 0.62, deco({ tint: 0x6cb050, glow: 0.3, cell: 99 }));
-    for (const [h, s] of [[6.02, 0.52], [7.5, 0.52], [7.95, 0.34]]) tube(m, Array.from({ length: 9 }, (_, i): P => [J + Math.sin((i / 8) * tau) * s, h, -12.15 + Math.cos((i / 8) * tau) * s]), 0.035, deco({ tint: 0xc8f0e0, glow: 0.5, cell: 99 }), { n: 4, caps: false });
-    for (let i = 0; i < 5; i++) m.bar([J + Math.sin(i * 1.257) * 0.52, 6, -12.15 + Math.cos(i * 1.257) * 0.52], [J + Math.sin(i * 1.257) * 0.52, 7.5, -12.15 + Math.cos(i * 1.257) * 0.52], 0.018, deco({ tint: 0xc8f0e0, glow: 0.4, cell: 99 }), 3);
-    m.lamp(H, 7.4, -10.4, 0xff8a38, 13, 4.4);
-    m.lamp(H, 3, -9.4, 0xff8a38, 11, 2);
-    r.halo(J, 7.4, -11.8, orange, 4.6, 0.6);
+    flower(J, 6.33, -12.3, 1.12, 1, { tint: orange, glow: 1.55, solid: false, cell: 99, double: true }, 0.59, deco({ tint: 0x6cb050, glow: 0.3, cell: 99 }));
+    jar(m, J, -12.1);
+    m.lamp(H, 7.88, -10.55, 0xffac60, 11, 7.5);
+    m.lamp(H, 3.8, -8.6, 0xff9952, 11, 3.4);
+    r.halo(J, 7.45, -11.6, orange, 4.6, 0.84);
     // Where the show was.
     for (const z of [3.4, 5]) m.box(26, 0, z + 6, 5, 1, 0.9, oak, 'b');
     r.mark('tr-page-road', 25, 1.2, 9.4);
@@ -325,18 +333,19 @@ const shapes: Shapes = {
     deck(m, -35.4, out[2] - 2.4, -32.32, out[2] + 2.4, out[1], out[1], stone, 'wb');
     light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
     // From the houses to the opposite brickwork. The west span clears the stairs.
-    for (const [x, h] of [[-25, 10.4], [-12, 7.4], [-2, 7], [16, 7.6], [25, 6.8]]) festoon(m, r, [x, h, x === -25 ? -13.45 : -9.4], [x + 3, h + 0.6, 13.45], 7, { sag: 1.6, lamps: 1 });
-    bench(m, -3.4, 0.05, 4.8, Math.PI);
+    for (const [x, h] of [[-25, 10.4], [-12, 7.4], [-2, 7], [16, 7.6], [25, 6.8]]) festoon(m, r, [x, h, x === -25 ? -13.45 : -9.82], [x + 3, h + 0.6, 13.45], 5, { sag: 1.6, lamps: 1 });
+    bench(m, -4.6, 0, 4.8, Math.PI);
     pillarBox(m, 10.8, 0.05, -3.2);
-    for (const [x, z] of [[-26, -2.6], [-6.6, 4.6], [-1.6, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
+    for (const [x, z] of [[-26, -2.6], [-6.6, 4.6], [-1.6, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.2, { reach: 10, power: 1.9, out: x === -1.6 || x === 22 });
     // The lake's own light, through the glass.
-    for (const [x, z] of [[-23, 1], [-7, 3], [8, 0], [21, 2], [31, -2]]) {
-      m.lamp(x, 13, z, 0x8ce8cc, 15, 1.7);
+    for (const [x, z, strength] of [[-21, 2, 3], [3, -4, 9], [23, 0, 2.5]]) {
+      m.lamp(x, 14, z, 0x99e7ee, 18, strength);
       r.mark('day', x, 14, z);
     }
-    if (dry) sheen(r, [[-20, -1, 34.6, 3.2, 0.055]], 0x24423a, 0x3e6e62);
+    m.lamp(4.5, 5, -3, 0xa5e9f0, 13, dry ? 5.8 : 3.8);
+    if (dry) sheen(r, [[-20, -1, 34.6, 3.2, 0.075]], 0x253039, 0x46606a);
     for (const [x, z] of [[-18, 0], [2, 1], [20, 0], [31, -5]]) r.mark('nib', x, 0.1, z);
-    if (!dry) flood(m, r, y);
+    if (!dry) flood(m, r, y, { color: 0x14383d, clear: 0.56, murk: 0.1 });
   },
 
   /*
