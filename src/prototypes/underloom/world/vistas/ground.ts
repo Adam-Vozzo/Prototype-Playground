@@ -39,7 +39,11 @@ function* country(b: Brush) {
     // The last row lies under the cliff, whose foot isn't as straight as this.
     if (j > zs.length) return [xs[i], Math.min(ground(xs[i], foot(xs[i])), rim(xs[i]) - 3), edge(xs[i]) - 24];
     const z = j < zs.length ? zs[j] : foot(xs[i]);
-    return [xs[i], ground(xs[i], Math.max(z, edge(xs[i]) + 1)), z];
+    // Past the last fold the river bed drops below the end of the drawn water.
+    // Let the far banks close across it in the haze, also at the two flanks.
+    const x = xs[i], y = ground(x, Math.max(z, edge(x) + 1)),
+      far = Math.max(Math.abs(x), z);
+    return [x, Math.max(y, -155 + Math.max(0, far - 3000) * 0.11), z];
   }, (_i, _j, [x, y, z]) => {
     if (y < LAKE - 2.5 || covered(x, z, y)) return null;
     if (y < LAKE + 4) return { ...rock(0x9a8f74, 9), ao: 0.9 };
