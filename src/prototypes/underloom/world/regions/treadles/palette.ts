@@ -8,9 +8,9 @@ const palettes: Record<string, Palette> = {
   /** Over the lake, with a door or a window to it: green daylight off the water, black where it doesn't reach. */
   treadsLake: { ...air, fog: 0x34564f, fogNear: 14, fogFar: 150, far: 0x4c746a, sunPower: 1.1, ambient: 0x7fa8a2, ground: 0x47655c, shadow: 0x101c1a, out: open },
   /** The Dry Gallery: one great light at the far end and nothing by the door. What is black stays black, so that the lamps under it show. */
-  treadsGallery: { ...air, fog: 0x1f3d38, fogNear: 16, fogFar: 170, far: 0x4c746a, sunPower: 1.4, ambient: 0x86aca4, ground: 0x3c5a52, shadow: 0x0a1514, out: open },
+  treadsGallery: { ...air, fog: 0x124952, fogNear: 10, fogFar: 111, far: 0x307685, sunPower: 1.4, ambient: 0x74aaba, ground: 0x36536a, shadow: 0x071627, out: open },
   /** The Windlass: a well with the day in the top of it. Bottle green, and the shallowest light under the lake. */
-  treadsWell: { ...air, fog: 0x1d3a28, fogNear: 14, fogFar: 130, far: 0x3c6448, sunPower: 1.2, ambient: 0x8cb098, ground: 0x46604c, shadow: 0x08140c, out: open },
+  treadsWell: { ...air, fog: 0x104044, fogNear: 10, fogFar: 113, far: 0x267168, sunPower: 1.2, ambient: 0x78b8bb, ground: 0x325962, shadow: 0x03141c, out: open },
   /** The halls under water. Black-green, a long way to see, and lit by whoever lived there. */
   treadsDeep: { ...air, fog: 0x28504e, fogNear: 18, fogFar: 200, far: 0x366660, sunPower: 1.2, ambient: 0x8cb8b0, ground: 0x5c7a6c, shadow: 0x0d1817, out: open },
   /** The Diving Bell: ink, and one gold thing hung in it. */
@@ -18,7 +18,7 @@ const palettes: Record<string, Palette> = {
   /** First Sump. Blue light dies in the stairwell before it reaches the little street. */
   treadsNight: { ...air, fog: 0x244654, fogNear: 6, fogFar: 58, far: 0x203841, skyTop: 0x0c1414, skyLow: 0x40524c, sunPower: 0.7, ambient: 0x859899, ground: 0x4e595e, shadow: 0x060c15, grade: 0.48, out: open },
   /** The Lamp Room: soot, and one flame. */
-  treadsSoot: { ...air, fog: 0x2a2015, fogNear: 12, fogFar: 90, far: 0x4a3c28, skyTop: 0x1a140c, skyLow: 0x5c4a32, sun: 0xffe2b0, sunPower: 0.8, ambient: 0x8c8068, ground: 0x5a4c36, shadow: 0x120c07, out: open },
+  treadsSoot: { ...air, fog: 0x133544, fogNear: 8, fogFar: 81, far: 0x234956, skyTop: 0x1a243c, skyLow: 0x436675, sun: 0x96dbe8, sunPower: 0.92, ambient: 0x76a3bd, ground: 0x394b5a, shadow: 0x080b19, out: open },
   /** Small rooms with a lamp and somebody's things in them. */
   treadsLamp: { ...air, fog: 0x40402f, fogNear: 12, fogFar: 90, far: 0x5c5a3e, sun: 0xffe2b0, sunPower: 0.9, ambient: 0x9a9478, ground: 0x6a6048, shadow: 0x1c1912, out: open },
   /** The chapel: violet over green, as the window has it. */
@@ -26,7 +26,7 @@ const palettes: Record<string, Palette> = {
   /** White floor, clear water: the only bright room down here, and somebody lives in it. */
   treadsPool: { ...air, fog: 0x386b72, fogNear: 9, fogFar: 113, far: 0x78b3ab, sunPower: 1.48, ambient: 0x8db8b8, ground: 0x587a79, shadow: 0x0e2732 },
   /** Under Mothwood: strong tea, with the day in it behind the roots. */
-  treadsKelp: { ...air, fog: 0x63662c, fogNear: 9, fogFar: 76, far: 0xb09c43, skyTop: 0x322917, skyLow: 0xe5be5c, sun: 0xffda91, sunPower: 1.25, ambient: 0x8e9c69, ground: 0x50482b, shadow: 0x09150d },
+  treadsKelp: { ...air, fog: 0x41663c, fogNear: 9, fogFar: 76, far: 0xb09c43, skyTop: 0x322917, skyLow: 0xe5be5c, sun: 0xffda91, sunPower: 1.25, ambient: 0x6fa178, ground: 0x324936, shadow: 0x021716 },
   /** In the red shade of the Roll. */
   treadsBeam: { ...air, fog: 0x34181a, fogNear: 14, fogFar: 120, far: 0x6c3430, skyTop: 0x1c0e10, skyLow: 0x8c5048, sun: 0xffd0a8, sunPower: 0.9, ambient: 0x9c7c78, ground: 0x64483e, shadow: 0x12080a },
   /** A shaft of planks, brown to the top. */

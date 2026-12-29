@@ -43,7 +43,7 @@ const lives: Lives = {
   async windlass(r) {
     furnish(r);
     windlass(r);
-    glance(r, 'tr-1', 2.41, -0.22);
+    glance(r, 'tr-1', 2.23, -0.19);
     for (const id of ['tr-2', 'tr-3']) {
       const [x, , z] = r.doors[id].at;
       glance(r, id, Math.atan2(-4 - x, -0.75 - z), -0.16);
@@ -55,6 +55,7 @@ const lives: Lives = {
   },
   async lamproom(r) {
     furnish(r);
+    beams(r, 'port', { long: 15.8, wide: 2.7, color: 0x60dccd, level: 0.2, lean: [-0.26, -0.55, 1] });
     glance(r, 'tr-2', -1.37, 0.28);
     glance(r, 'tr-16', -1.09, 0.045);
     thud(r, 0.5);

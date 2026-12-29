@@ -70,6 +70,20 @@ const shapes: Shapes = {
         c.sign(m, X + 0.076, y - 0.079, z + 0.42, 0.34, 0.18, W, { tex: 'label', tint: 0xaa9072 });
       }
     }
+    // One lamp has to do for the whole room. A copper reflector beaten
+    // out like a scallop shell, the verdigris left on the rolled edge.
+    const flute = (i: number, rad: number, lift: number): P => {
+      const a = i * Math.PI / 16;
+      return [X + lift, 1.77 + rad * Math.cos(a), 6.6 + rad * Math.sin(a)];
+    };
+    for (let i = 0; i < 32; i++) {
+      const even = i % 2 === 0,
+        hi = flute(i, even ? 1.23 : 1.36, even ? 0.15 : 0.24),
+        lo = flute(i + 1, even ? 1.36 : 1.23, even ? 0.24 : 0.15);
+      m.tri([X + 0.02, 1.77, 6.6], hi, lo, deco({ tint: even ? 0xe59742 : 0xad5431, glow: even ? 0.46 : 0.19, double: true }));
+      m.bar(hi, lo, 0.054, deco({ ...iron, tint: 0x38998e, glow: 0.34 }), 6);
+      if (even) m.bar(flute(i, 0.24, 0.053), hi, 0.017, deco({ tint: 0xffda80, glow: 0.58 }), 4);
+    }
     // Yours. It lights the row next to it, and what the row is missing.
     turned(m, -8.9, 1.5, 6.6, [[0, 0.13], [0.07, 0.17], [0.4, 0.17], [0.5, 0.06]], 8, { tint: k.hue.lamp, glow: 1, solid: false });
     turned(m, -8.9, 1.42, 6.6, [[0, 0.2], [0.08, 0.2]], 8, deco({ ...iron, tint: 0xf0cc70, cell: 99 }));
@@ -84,13 +98,13 @@ const shapes: Shapes = {
     }
     m.lamp(-8.42, 1.87, 6.56, 0xffc574, 8, 16);
     m.lamp(-6.4, 2.45, 6.4, 0xf89346, 12, 6.5);
-    m.lamp(4.6, 7.6, 6, k.hue.lamp, 9, 1.6);
+    m.lamp(4.6, 7.6, 6, 0x619eaf, 9, 2.9);
     m.lamp(-7, 3.6, 0.6, k.hue.lamp, 12, 2);
     r.halo(-8.9, 1.76, 6.6, k.hue.lamp, 3.6, 0.85);
     // The oil drips on a little tray beneath the lamp. Someone came in
     // wet from the cold, and left both boots on the mat by the bed.
     turned(m, -8.83, 0, 6.55, [[0, 0.38], [0.12, 0.46], [0.14, 0.41], [0.06, 0.35]], 14, deco({ ...iron, tint: 0xb8804d }));
-    const mat = deco({ tex: 'carpet', tint: 0x61988c, cell: 1.4 });
+    const mat = deco({ tex: 'carpet', tint: 0x2eb6bb, glow: 0.27, cell: 1.4 });
     m.at(3.48, 0, -2.12, -0.055, () => {
       m.box(0, 0, 0, 2.9, 0.034, 7.8, mat, 'b');
       for (const side of [-1, 1]) {
@@ -125,10 +139,12 @@ const shapes: Shapes = {
     // A round window, and the lake standing in it.
     c.tilted(m, -2, 7, -11.38, 0, W, 0, () => {
       turned(m, 0, 0, 0, [[0, 1.9], [0.1, 1.9], [0.12, 1.6]], 16, deco({ ...iron, tint: 0xd0b070 }));
-      turned(m, 0, 0.12, 0, [[0, 1.6], [0.01, 1.6]], 16, deco({ tint: 0x2c6a5c, glow: 0.6 }));
+      turned(m, 0, 0.12, 0, [[0, 1.6], [0.01, 1.6]], 16, deco({ tint: 0x43ccc6, glow: 1.14 }));
       for (const a of [0, W]) m.at(0, 0, 0, a, () => m.box(0, 0.1, 0, 3.4, 0.08, 0.12, deco({ ...iron, tint: 0xd0b070, cell: 99 })));
     });
-    m.lamp(-2, 7, -10, 0x4c9080, 7, 0.7);
+    r.mark('port', -2, 7, -11.04);
+    m.lamp(-2, 7, -10, 0x47e8ee, 15, 7.6);
+    m.lamp(-6, 5.6, -3, 0x5ae3ff, 10.8, 5.4);
   },
 
   /* 28 x 20 x 28. In at the east, y 12; out at the bottom, south, under water. The bell hangs in the middle and is made in `live`. */
