@@ -88,12 +88,12 @@ const cards: RegionPlan = {
       ],
     },
     blanks: {
-      name: 'The Blanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
+      name: 'The Blanks', palette: 'cardsBlanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
       idea: 'White card to the ceiling, never punched. This is what was coming. You can hear your own heart, and it isn\'t on any of them.',
       items: [{ id: 'ca-page-blanks', kind: 'page', what: 'blanks' }],
     },
     reading: {
-      name: 'The Reading', role: 'boss', mins: 3, secs: 10,
+      name: 'The Reading', palette: 'cardsReading', role: 'boss', mins: 3, secs: 10,
       idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
       stands: { quillon: 'Near the way in, out of the fight.' },
       events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'catch|bell|toll', mins: 12 },
