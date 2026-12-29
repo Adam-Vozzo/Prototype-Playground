@@ -23,14 +23,22 @@ const cards: RegionPlan = {
       name: 'Pasteboard Canyon', role: 'way', palette: 'cardsCanyon', mins: 5, secs: 20,
       idea: 'Cards forty metres tall, hung edge-on. From in front, walls; from the side, nothing at all. The same is true of what lives here.',
       items: [{ id: 'ca-lint-1', kind: 'lint', what: 90, needs: 'bias|bell' }],
-      life: { deckle: 2 },
+      life: { deckle: 2, snips: 1, nib: 1 },
+      staged: [
+        { who: 'snips', at: 'snip', does: [{ act: 'fly' }], minds: 7, then: [{ to: 'over', speed: 6, act: 'fly' }] },
+        { who: 'nib', at: 'nibbles', does: [{ act: 'graze' }], minds: 9, then: [{ act: 'alert', at: 'hero', for: 0.24 }, { to: 'under', speed: 6 }, { to: 'shelter', speed: 6 }] },
+      ],
     },
     index: {
-      name: 'The Index', role: 'hub', mins: 6, secs: 18,
+      name: 'The Index', role: 'hub', palette: 'cardsIndex', mins: 6, secs: 18,
       idea: 'A round room of small drawers, millions. Everything is in it under what it will do. The drawer with your name is there, and empty, and very slightly open.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'ca-patch-index', kind: 'patch', needs: 'toll' }],
-      life: { punch: 2 },
+      life: { punch: 2, chorister: 2 },
+      staged: [
+        { who: 'chorister', at: 'alto', does: [{ act: 'idle' }], minds: 2.4 },
+        { who: 'chorister', at: 'bass', does: [{ act: 'idle' }], minds: 2.4 },
+      ],
     },
     copyists: {
       name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',
@@ -80,12 +88,12 @@ const cards: RegionPlan = {
       ],
     },
     blanks: {
-      name: 'The Blanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
+      name: 'The Blanks', palette: 'cardsBlanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
       idea: 'White card to the ceiling, never punched. This is what was coming. You can hear your own heart, and it isn\'t on any of them.',
       items: [{ id: 'ca-page-blanks', kind: 'page', what: 'blanks' }],
     },
     reading: {
-      name: 'The Reading', role: 'boss', mins: 3, secs: 10,
+      name: 'The Reading', palette: 'cardsReading', role: 'boss', mins: 3, secs: 10,
       idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
       stands: { quillon: 'Near the way in, out of the fight.' },
       events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'catch|bell|toll', mins: 12 },
@@ -105,8 +113,8 @@ const cards: RegionPlan = {
       life: { snips: 2 },
     },
     chute: {
-      name: 'The Waste Chute', role: 'way', mins: 3, secs: 12,
-      idea: 'Where the holes went. A slide of white dots, three hundred metres long, out over the Creel. You come out like confetti.',
+      name: 'The Waste Chute', role: 'way', mins: 3, secs: 22,
+      idea: 'Where the holes went. White paper curls past the High Racks and drops into the dye.',
     },
   },
   doors: [
@@ -128,7 +136,8 @@ const cards: RegionPlan = {
     { id: 'ca-15', a: 'chain', b: 'stormdoor', kind: 'shutter' },
     { id: 'ca-16', a: 'index', b: 'misfile', kind: 'seal', needs: 'unpick', looks: 'A stretch of drawers sewn over in red.' },
     { id: 'ca-17', a: 'lastcard', b: 'chute', kind: 'arch', needs: 'unpick', back: '' },
-    { id: 'ca-chute', a: 'chute', b: 'creel.highracks', kind: 'drop', looks: 'A flap in the ceiling that sometimes drops a white dot on your head.' },
+    { id: 'ca-waste', a: 'chute', b: 'dye.ventfoot', kind: 'drop', needs: 'unpick', wide: 7, high: 6 },
+    { id: 'ca-chute', a: 'chute', b: 'creel.highracks', kind: 'drop', wide: 4.8, high: 6, looks: 'A flap in the ceiling that sometimes drops a white dot on your head.' },
   ],
 };
 export default cards;

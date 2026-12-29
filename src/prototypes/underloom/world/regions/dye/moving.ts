@@ -2,11 +2,13 @@
 import * as T from 'three';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
+import { changed } from '../../../ui/known';
 import { applyElement, steam } from '../../../sim/elements';
 import { seal } from '../../../sim/goods/seals';
 import { dyes } from '../../kits/dye';
 import type { P3, Room } from '../../types';
 import { drip, embers, lead, metal, spill } from './soak';
+import { gauges } from './borne';
 
 export const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
 
@@ -66,12 +68,29 @@ export function breath(r: Room, at: V3, size: [w: number, h: number, d: number],
     q = new T.Vector3();
   let t = 5,
     said = false;
+  // Both needles run on the very same clock as the lift. One can read
+  // the pressure from either door before committing to the grate.
+  const needles = gauges.map(([side, u, y, R]) => {
+    const pivot = new T.Group(), east = side === 'e';
+    pivot.position.copy(east ? r.p(10.64, y, u) : r.p(u, y, -10.64));
+    pivot.rotation.y = east ? -Math.PI / 2 : 0;
+    const hand = new T.Mesh(new T.BoxGeometry(R * 0.07, R * 0.94, 0.056).translate(0, R * 0.23, 0), new T.MeshBasicMaterial({ color: 0x702119 }));
+    pivot.add(hand);
+    r.m.group.add(pivot);
+    return hand;
+  });
   r.every((dt) => {
     t -= dt;
     const near = at.distanceToSquared(g.player.pos) < 3600;
+    const pressure = zone.on ? t / 3.4 : 1 - t / 4.6;
+    for (const hand of needles) hand.rotation.z = 2 - 4 * pressure;
     if (t < 0.9 && !said && !zone.on) {
       said = true;
       if (near) g.sound.play('steam', at, { gain: 0.35, pitch: 0.6 });
+      if (near) for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        g.fx.burst('steam', q.copy(at).add(new T.Vector3(2.36 * Math.sin(a), -0.25, 2.36 * Math.cos(a))), { count: 3, speed: 2.5, dir: new T.Vector3(0, 1, 0) });
+      }
     }
     if (zone.on && near && Math.random() < dt * 16) g.fx.burst('steam', q.set(at.x + (Math.random() - 0.5) * size[0], at.y + Math.random() * size[1] * 0.6, at.z + (Math.random() - 0.5) * size[2]), { count: 2, speed: 5, dir: new T.Vector3(0, 1, 0) });
     if (t > 0) return;
@@ -146,6 +165,13 @@ export function pumps(r: Room, water: number, flash: () => void = () => {}) {
       flash();
       applyElement(rod, 'charge', 1, g);
       applyElement(live, 'charge', 1, g);
+      // The chest becomes a solid floor when it settles, so the usual
+      // ray to its centre stops at its own boards. The loose braid can
+      // touch its wet iron strap without going through the chest.
+      for (const e of g.things.near(gap, 1.25)) {
+        if (e.kind !== 'crate' || e.gone || e.carriedBy || !e.matter || e.matter.wet <= 0.3 || e.matter.charge > 0.25) continue;
+        if (e.pos.distanceTo(one) < 2 + e.radius && e.pos.distanceTo(two) < 2 + e.radius) applyElement(e, 'charge', 0.72, g);
+      }
       check = 0.32;
     },
   });
@@ -166,6 +192,8 @@ export function pumps(r: Room, water: number, flash: () => void = () => {}) {
     g.fx.burst('spark', dead.pos.clone().setY(dead.pos.y + 1.6), { count: 18, speed: 4, color: dyes.blue.glow });
     if (over.every((e) => e.tags.has('creature') && e.hp !== 0 && !e.carriedBy) && coughs++ < 40) return cough(0.4);
     cough(1);
+    changed(g, { id: 'pumps', room: 'dye.steamlift', focus: r.p(lamp.at[0] - 0.8, lamp.at[1] + 3.4, lamp.at[2]).toArray(),
+      picture: 'pumps', line: 'The pumps have opened the door to the Steam Lift.' });
     r.done('#pumps');
   });
 }

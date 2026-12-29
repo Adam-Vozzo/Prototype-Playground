@@ -1,5 +1,6 @@
 /** What moves, lives and can be used in the Harness, by room. See "How to build a room" in docs/underloom/engine.md. */
 import * as T from 'three';
+import { falling } from '../../../look/weather';
 import type { Creature } from '../../../fauna/creature';
 import { noteOf } from '../../../fauna/chorister';
 import type { Entity } from '../../../game/types';
@@ -23,6 +24,12 @@ const furnish = (r: Room, sun = 0.2) => {
 };
 const ruled = ['harness.narthex', 'harness.nave', 'harness.vergers', 'harness.choir', 'harness.refectory', 'harness.tuning', 'harness.stopped'];
 
+function lint(r: Room, lo: [number, number, number], hi: [number, number, number], n: number) {
+  const dust = falling('dust', r.p(...lo), r.p(...hi), { color: 0xffdfa1, glow: 0.67, n, size: 1.14, wind: [0.16, -0.12] });
+  r.m.group.add(dust.mesh);
+  r.off(() => dust.dispose());
+}
+
 const lives: Lives = {
   async moorhead(r) {
     shuttleStop(r, [-1.85, 1, -8.94], [-3.57, 1, -8.03], Math.PI / 2, [-3.7, 2.23, -11.54, Math.PI / 2]);
@@ -33,7 +40,8 @@ const lives: Lives = {
   },
 
   async narthex(r) {
-    furnish(r);
+    furnish(r, 0.31);
+    lint(r, [-15, 2, -11], [8, 25, 10], 308);
     marks(r, 'slippers').forEach((q, i) =>
       handle(r, 'slippers-' + i, q.at, () => (slippered(r) ? 'Put your boots back on' : 'Put on a pair of slippers'), () => slippers(r, !slippered(r)), undefined, 3),
     );
@@ -45,7 +53,8 @@ const lives: Lives = {
   },
 
   async nave(r) {
-    furnish(r, 0.115);
+    furnish(r, 0.31);
+    lint(r, [-20, 0, -46], [-5, 9, 31], 640);
     const { x, z0, z1, each, gaps, to } = HARP;
     harp(
       r,
@@ -56,20 +65,31 @@ const lives: Lives = {
       { top: to },
     );
     // The office's own chair, from the floor to the refectory to the court.
-    r.ride({
+    const chair = r.ride({
       id: 'chair',
       at: own(r, r.mark('chair').at),
       size: [3.2, 3.2],
-      stops: [0, 6, 34],
-      speed: 6,
-      calls: [[-3, 0, -38], [-2.6, 6, -42.6], [-2.6, 34, -42.6]],
+      // One shallow step above the paving, so the passenger stands on the moving boards.
+      stops: [0.18, 6, 34],
+      speed: 8, pull: 4,
+      // Call from the blue edge facing the aisle, without walking under a descending chair.
+      calls: [[0.64, 0, -37.35], [-0.35, 6, -42.55], [-2.6, 34, -42.6]],
       names: ['Down to the floor', 'To the refectory', 'Up to the court'],
       build: () => {
         r.m.box(0, -0.3, 0, 3.2, 0.3, 3.2, boards, '', { ...k.felt, tint: 0x325aca, glow: 0.54 });
         for (const a of [-1, 1]) for (const b of [-1, 1]) r.m.bar([a * 1.5, -0.2, b * 1.5], [0, 5, 0], 0.03, { tint: k.hue.string, solid: false }, 4);
         r.m.box(0, 4.9, 0, 0.4, 0.4, 0.4, { tex: 'bellmetal', tint: k.hue.bell, solid: false });
-        for (const s of [-1, 1]) r.m.box(0, 0.9, s * 1.55, 3.2, 0.1, 0.1, { ...k.wood, solid: false });
+        // Leave the west end of the forward rail open to the draught.
+        for (const s of [-1, 1]) r.m.box(s > 0 ? 0.66 : 0, 0.9, s * 1.55, s > 0 ? 1.88 : 3.2, 0.1, 0.1, { ...k.wood, solid: false });
       },
+    });
+    // The approach tread calls an empty chair on the way in. The pulls still work from every stop.
+    r.every(() => {
+      const p = r.game.player;
+      if (r.game.area.room !== r.id || !p.grounded || chair.moving || chair.aboard(p.pos)) return;
+      for (const [i, at] of chair.spots.entries()) {
+        if (i !== chair.stop && Math.abs(p.pos.y - at.y) < 0.3 && at.distanceToSquared(p.pos) < 7 * 7) chair.go(i);
+      }
     });
     await r.breath();
     // Since: the gap in the harp goes up and down like a tide, and one can walk up it to the gallery.
@@ -77,7 +97,9 @@ const lives: Lives = {
       for (const [i, X] of [-2, 3.4, 8.8, 13.8].entries()) hungFloor(r, X, 5 + i * 3.4, 12.75, { w: 3.8, d: 4.4, drop: 4.4, top: 47, path: swing(24, i % 2 ? 0.5 : 0), tint: [0x8a5a78, 0x6f7f9a][i % 2] });
       hungFloor(r, -2, 34, -20, { w: 5, d: 5, drop: 20, top: 47, path: swing(48) });
     });
-    await r.life({ walk: spots(r, 'walk'), perches: spots(r, 'perch'), haunts: spots(r, 'walk') });
+    // The first of the two Heddles starts its round between the bass pipes and the Post.
+    const round = spots(r, 'walk');
+    await r.life({ walk: round.slice(-1).concat(round.slice(0, -1)), perches: spots(r, 'perch'), haunts: round });
     onTheOldest(r);
   },
 
@@ -117,7 +139,15 @@ const lives: Lives = {
   },
 
   async refectory(r) {
-    furnish(r);
+    furnish(r, 0.25);
+    lint(r, [-8, 0.4, -5], [9, 6, 9], 174);
+    const soup = r.p(4.19, 1.18, 2);
+    let next = 0;
+    r.every(dt => {
+      if ((next -= dt) > 0 || r.game.area.room !== r.id) return;
+      next = 0.36 + 0.11 * r.rand();
+      r.game.fx.burst('steam', soup, { count: 1, size: 0.48, speed: 0.31, color: 0x8a786b });
+    });
     await person(r, 'hob', r.mark('hob'));
     r.read('ha-tables', [-4.2, 1.2, 2], { title: 'A Table, Laid', sort: 'FOR FORTY', text: 'Spoons straight, cups upside down against the dust. Nobody has sat. They were waiting for somebody to say the thing one says first, out loud, and then nobody was allowed to.' }, 2.5);
     // Somebody can say it now.
@@ -131,6 +161,27 @@ const lives: Lives = {
 
   async bellmaker(r) {
     furnish(r);
+    // The ticket is nailed down at one end. The free end shows the draught.
+    const { m, game } = r;
+    const paper = m.part(() => {
+      m.box(0, 0, 0.28, 0.39, 0.022, 0.56, { tint: 0xffecc5, glow: 0.82, solid: false });
+      for (let j = 0; j < 3; j++) m.box(0, 0.023, 0.28 + 0.068 * j, 0.26 - j * 0.045, 0.008, 0.023, { tint: 0x633c31, solid: false });
+    }, false);
+    m.place(paper, 0.6, 1.03, 1.19);
+    const dry = r.mark('dry').at;
+    let laid = !!game.save.taken['th-notion-button'] || !!game.save.notions.button, gust = 0;
+    r.every(dt => {
+      if (!laid && game.player.has('bell')) {
+        r.item('th-notion-button', dry);
+        laid = true;
+      }
+      if (game.area.room !== r.id) return;
+      paper.node.rotation.x = -0.34 - 0.24 * Math.sin(game.time * 5) - 0.064 * Math.sin(game.time * 11);
+      if ((gust -= dt) <= 0) {
+        gust = 0.19;
+        game.fx.streaks(r.p(-4.74 + 2.12 * r.rand(), 0.16 + 3.4 * r.rand(), 4 + r.rand()), new T.Vector3(0, 1, 0), 2, 0xffdf96);
+      }
+    });
     r.read('ha-ticket', r.mark('ticket').at.clone().setY(r.mark('ticket').at.y + 0.2), { title: 'A Ticket', sort: 'TO BE CALLED FOR', text: '“One hat, bell, small. Cracked by its owner, who says it was like that. Drilled at both ends and stopped. To be called for.” There is a drawing. It is your hat, with somebody much younger under it.' }, 0.6);
     // The five it was going to deliver. No rule in here: they may be rung, and it may be heard.
     spots(r, 'five').forEach((at, i) => r.prop('bell', at, { drop: 0.8, pitch: 0.12 + i * 0.2, size: 1.15, color: NOTE[i] }));
@@ -138,7 +189,8 @@ const lives: Lives = {
   },
 
   async updraft(r) {
-    furnish(r);
+    furnish(r, 0.47);
+    lint(r, [-9, 16, -7], [7, 40, 7], 270);
     breathing(r);
     r.read('ha-pea', r.mark('pea').at.clone().setY(r.mark('pea').at.y + 0.6), { title: 'The Pea', sort: 'AS IN A WHISTLE', tone: 'use', text: 'Felt, the size of a cartwheel, worn flat on top by people who had nowhere else to sit. It goes up when the building breathes out, as far as the ledge, and waits for you to notice the ledge.' }, 1.2);
     await r.life({ perches: spots(r, 'perch') });
@@ -157,7 +209,18 @@ const lives: Lives = {
   },
 
   async court(r) {
-    furnish(r);
+    furnish(r, 0.32);
+    lint(r, [-16, 0, -15], [9, 12, 7], 225);
+    const cup = r.mark('answer').at;
+    let echo = 0;
+    r.off(r.game.bus.on('toll', ({ at, call }) => {
+      if (!call && r.flag('#provost') && r.game.area.room === r.id && at.distanceTo(cup) < 8) echo = 0.37;
+    }));
+    r.every(dt => {
+      if (echo <= 0 || (echo -= dt) > 0 || r.game.area.room !== r.id) return;
+      r.game.sound.play('bell-high', cup, { pitch: 1.22 });
+      r.game.fx.burst('ring', cup, { size: 2.4, color: 0xffc47a });
+    });
     await person(r, 'hob', r.mark('hob'));
     await r.breath();
     if ((bosses as string[]).includes('provost')) await boss(r, 'provost' as BossId, { item: 'toll', voice: (body) => hand(r, 'provost', body) });

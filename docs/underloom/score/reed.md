@@ -4,11 +4,26 @@ The last climb, and it goes down. For fifteen hours a thing one could always hea
 
 **The one step the whole dance is made of:** *wait for it, go.* Every room moves on one stroke, and the stroke gets shorter: 10 seconds, 8.4, 7.2, 6.2, 5.2, then whatever Mr Snell makes of it. In the last room it has stopped.
 
-**The accent is the gold thread**, and there is nothing else in colour. In the first room it is a hair, far below. It gets nearer in every room. In the last one has it in one's hand.
+**The gold thread** starts as a hair far below. Close to the hero the cords and seams of the comb are bone white so the yellow scarf shows against them. In the last room one has the gold thread in one's hand.
 
 **What holds it together:** the comb, sixty metres high, and what one sees through it. From the front it is a wall, from the side it is a hundred doors. Through it, always at the same place and always larger, the town, with its lamps lit.
 
-## From the fourteen doorways, in walking order
+## From the doors, 29 December, before the pass
+
+Seven Reed rooms, eight connections. The eighth place photographed is the Berth, looking back from the town side of the latch. The door pictures include the return journey after Snell has sat down.
+
+| Place | First fault | Second | Third |
+| --- | --- | --- | --- |
+| Foot of the Arm | From the lift the gold line and black deck look like a road with lane markings. | A big white 360 competes with the oiler's wheel. | Turning back, the plate and the sill have the same square cut and the gap between disappears. |
+| Dents | The first open slit is as black as the rest of the gate. The bound end beside it looks like a loaf on a spool. | A single streaky grey sheet runs across each cradle, with bars of painted light standing proud of it. | From the foot the curtain of threads stops in mid-air against the hills. The next cradle is a dark underside behind a cord. |
+| Batten | The long gold stripe hides where the hinged boards begin. | From below, the dead straight edge of the beam cuts off most of the sky. | A slim cord and a lamp against pale mist are all that distinguish the way up at the low end. |
+| End of the Row | The hoops line up so well that one cannot count the steps or see the people. | The landing is a great bare purple board with no wear at the jumping edge. | On the return the white lamp on its black stick is brighter than anything on the way back up. |
+| Shed | A lit paper sun with a straight shelf of identical houses hangs above the door. A nearby crossbar and the numbered post fight it for the eye. | From the latch one looks over an acre of ruled paper into white air. | From below the hooks are square shelves on wire. From above the first one is a patch of dirty stone. |
+| Fell | Almost the whole first view is a flat tongue with two square shoulders. Snell is at the very top. | The last threads fan off the sides like the teeth of a rake, with little to show their pull. | After the win the way west ends in a dark square with the pale back of the Last Row sticking out behind it. |
+| Last Row | The bend of the river takes the whole foreground and ends in a fine line. | From the door one can see neither the drop nor the picture on the hanging cloth. | From the far corner the shears shrink into the patterned floor while the numbers on the post across the way stay legible. |
+| Berth, the far end of re-7 | The light at the threshold washes out the hat. | The first view looks straight into the rail with the stair out of sight. | Coming back from the bench the clock outshines the stair and the opening above it. |
+
+## Earlier walk, in walking order
 
 | Room | Stop for | Colour and shape | What the doors show today |
 | --- | --- | --- | --- |

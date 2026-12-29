@@ -6,7 +6,7 @@ const blue = { ...k.cast, tint: 0x94afce, glow: 0.51, cell: 4 };
 const enamel = deco({ tex: 'reediron', tint: 0xeee9d2, glow: 0.64 });
 const brass = deco({ tex: 'bellmetal', tint: 0xe8b478, glow: 0.49, double: true });
 const night = deco({ tex: 'blackoak', tint: 0x635167, glow: 0.32 });
-const gold = deco({ tex: 'twist', uv: 0.46, tint: 0xffb30a, glow: 0.87, double: true });
+const inlay = deco({ tex: 'twist', uv: 0.46, tint: 0xe1c7a5, glow: 0.56, double: true });
 
 function rail(m: Mason, a: P, b: P) {
   m.clip((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, Math.abs(a[0] - b[0]) || 0.1, 0.84, Math.abs(a[2] - b[2]) || 0.1, 'metal');
@@ -47,7 +47,7 @@ function gates(m: Mason, r: Kit) {
         for (const y of [0.38, 2.13]) m.box(7.25, y, 0.93, 10.6, 0.26, 0.41, { ...night, solid: 'metal' });
         for (let i = 0; i < 9; i++) {
           const x = 3.25 + i * 1.09, tip = 4 + 10 * (i / 8) ** 1.63;
-          m.box(x, 0, 1.1, 0.44, tip, 0.61, { ...enamel, solid: 'metal' }, 'b');
+          k.blade(m, x, 0, 1.1, tip, 'spare', i);
           m.box(x, tip - 0.62, 1.1, 0.5, 0.26, 0.72, brass);
           m.box(x, 0, 1.1, 0.69, 1.28, 0.69, blue, 'b');
         }
@@ -60,7 +60,27 @@ function gates(m: Mason, r: Kit) {
 /** Where the oiler sits. Haul the awning high enough
  * to look down from the north rail without getting under it. */
 function shelter(m: Mason, r: Kit) {
-  gallery(m, -13, -9, -5, -2, 6.4, { coat: blue });
+  // The oiler's board sticks out between the two front posts. The two
+  // open corners let you see past your boots to the lamps below.
+  gallery(m, -13, -7.18, -5, -2, 6.25, { coat: blue, thick: 0.25, open: 'nsew' });
+  m.clip(-9, 6.25, -4.59, 8, 0.15, 5.18, 'wood');
+  k.treads(m, -13, -5, 6.4, -7.18, -2, -3.495, true);
+  for (const s of [-1, 1]) {
+    const x = -9 + 0.63 * s;
+    beam(m, [x, 5.86, -6.3], [x, 5.86, -9.14], 0.24, 0.28, night);
+    beam(m, [-9 + 3.6 * s, 3.17, -8.6], [x, 5.86, -8.96], 0.19, 0.25, blue);
+    rail(m, [-9 + 3.7 * s, 6.4, -7.04], [-9 + 1.12 * s, 6.4, -7.04]);
+    // The post is just outside the cut-away. The brass returns to it.
+    for (const h of [6.75, 7.21])
+      m.bar([-9 + 3.6 * s, h, -7.04], [-9 + 3.6 * s, h, -8.6], 0.05, brass, 6);
+    m.box(x, 6.399, -8.19, 0.09, 0.035, 2.04, night);
+    for (const z of [-7.38, -8.91]) m.bar([x, 6.42, z], [x, 6.49, z], 0.083, brass, 6);
+  }
+  m.box(-9, 6, -8.19, 2.26, 0.25, 2.02, blue, 's');
+  m.clip(-9, 6.25, -8.19, 2.26, 0.15, 2.02, 'wood');
+  k.treads(m, -10.13, -7.87, 6.4, -9.2, -7.18, -3.495, true);
+  m.box(-9, 6.23, -9.18, 2.31, 0.22, 0.18, blue);
+  m.bar([-10.13, 6.45, -9.15], [-7.87, 6.45, -9.15], 0.044, brass, 8);
   for (const x of [-12.6, -5.4]) {
     for (const z of [-8.6, -2.4]) {
       const h = z < -5 ? 11.84 : 13.04;
@@ -90,11 +110,6 @@ function shelter(m: Mason, r: Kit) {
     turned(m, -11.6, 0, z, [[0, 0.83], [0.24, 0.83], [0.32, 0.52], [h - 0.26, 0.52], [h - 0.25, 0.71], [h, 0.71]], 8, blue, { caps: 'top' });
     turned(m, -11.6, h - 0.21, z, [[0, 0.73], [0.14, 0.73]], 8, brass, { caps: false });
   }
-  // An open bay in the north rail. From this seat Selvage is well
-  // below the level of the footboard, beyond four banks of heddles.
-  rail(m, [-5.2, 6.4, -8.8], [-6.1, 6.4, -8.8]);
-  rail(m, [-11, 6.4, -8.8], [-12.8, 6.4, -8.8]);
-  m.box(-8.55, 6.4, -8.87, 4.9, 0.17, 0.2, blue);
   // The take-up drum under the seat. Its studs catch the lantern.
   const p = (i: number, radius: number, x: number): P =>
     [x, 3.01 + radius * Math.cos(i * tau / 24), -5.5 + radius * Math.sin(i * tau / 24)];
@@ -111,26 +126,19 @@ function shelter(m: Mason, r: Kit) {
 }
 
 export function armfoot(m: Mason, r: Kit) {
+  r.daylight();
   gates(m, r);
   swordarm(m, r, 0);
   r.mark('spawn.re-arm', 11.34, 0.03, -2.58, -1.17);
   r.mark('spawn.re-1', 0.3, 0.03, 13.55, 2.76);
-  const deck = { ...blue, tex: 'washedoak', tint: 0x686882, glow: 0.28, cell: 3 };
-  gallery(m, 8.6, -6, 15.4, 3.4, 0, { open: 'e', coat: deck });
-  gallery(m, -13, -9, 3, 15.4, 0, { open: 's', coat: deck });
+  for (const [a, b, lo, hi] of [[8.6, 15.4, -6, 3.4], [-13, 3, -9, 15.4]]) {
+    const x = (a + b) / 2, z = (lo + hi) / 2;
+    m.clip(x, -0.4, z, b - a, 0.4, hi - lo, 'metal');
+    m.box(x, -0.4, z, b - a, 0.25, hi - lo, deco(blue));
+    k.treads(m, a, b, 0, lo, hi, -3.495, true);
+  }
   k.baulk(m, [-13, 0.42, -9.36], [3, 0.42, -9.36], 0.6, { h: 0.9, bolts: 2, coat: blue });
   k.baulk(m, [2.8, -1.02, 6.4], [9.4, -1.02, 6.4], 1.2, { h: 0.6, coat: blue });
-  // Sun through the spare teeth. Each band of light starts at
-  // a gap and dies on the boards just short of the crossing.
-  for (let i = 0; i < 8; i++) {
-    const x = 0.3 - 3.25 - (i + 0.5) * 1.09, end = 5 - 0.54 * i;
-    for (let j = 0; j < 3; j++) {
-      const ray = (v: number, side: number): P => [x + v * 1.06 + side * (0.27 + v * 0.026), 0.017, 14.45 + (end - 14.45) * v / 3];
-      m.quad(ray(j, -1), ray(j, 1), ray(j + 1, 1), ray(j + 1, -1),
-        deco({ tex: 'suncoin', tint: 0xffdda1, glow: 0.66, double: true }),
-        [[0.39, 0.47 + j * 0.17], [0.61, 0.47 + j * 0.17], [0.61, 0.64 + j * 0.17], [0.39, 0.64 + j * 0.17]]);
-    }
-  }
   m.lamp(-6.3, 4.6, 11.9, 0xffdcac, 12, 2.2);
   // Bolt the boards to the bearers. The straps on either side
   // of the gap end at the actual lips of the sliding iron.
@@ -147,11 +155,12 @@ export function armfoot(m: Mason, r: Kit) {
   for (const x of [3.48, 8.14]) m.box(x, -1.14, 3.82, 0.39, 0.28, 12, blue);
   m.box(5.8, -1.18, -1.87, 6.4, 0.73, 0.48, blue);
   m.box(2.86, -1.18, 6.42, 0.72, 0.86, 1.1, blue);
-  // Four stays meet the fixed axle behind the wheel.
+  // The stays meet the fixed axle behind the wheel.
   tube(m, [[5.1, 14, -1], [15.6, 14, -1]], 2.4, { ...blue, cell: 4 }, { n: 18 });
-  for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -7.65, 13, -2.8]]) {
+  for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -7.65, 13, -2.8], [9.08, -5.66, 13, -2.8]]) {
     m.bar([6.3, y, q], [x, 0.1, z], 0.138, { ...blue, cell: 8 }, 6);
-    turned(m, x, 0, z, [[0, 0.42], [0.2, 0.41], [0.5, 0.22]], 6, brass);
+    turned(m, x, 0, z, [[0, 0.46], [0.1, 0.46], [0.16, 0.33], [0.3, 0.29]], 12, night);
+    turned(m, x, 0.29, z, [[0, 0.33], [0.09, 0.33], [0.21, 0.22]], 12, brass);
   }
   // A worn brass rim. The spokes rock with the sliding plate.
   const rim = (i: number, radius: number, x: number): P => [x, 14 + radius * Math.cos(i * tau / 32), -1 + radius * Math.sin(i * tau / 32)];
@@ -165,16 +174,30 @@ export function armfoot(m: Mason, r: Kit) {
   for (const [x, radius, length, coat] of [[5.14, 1.87, 0.46, brass], [4.7, 1.44, 0.3, night], [4.42, 0.75, 0.38, brass]] as const)
     m.bar([x, 14, -1], [x - length, 14, -1], radius, coat, 12);
   shelter(m, r);
-  // The gold runs across the plate at rest and turns the corner
+  // The inlay runs across the plate at rest and turns the corner
   // on the far side. When the shoe goes, the two ends stay cut.
   const line = (i: number, offset: number): P => {
     const a = i * Math.PI / 24;
     return [2.98 - (2.71 + offset) * Math.sin(a), 0.034, 3.11 - (2.71 + offset) * Math.cos(a)];
   };
-  for (const [lo, hi] of [[-0.154, 0.154], [-0.22, -0.18], [0.18, 0.22]]) {
-    for (let i = 0; i < 12; i++) m.quad(line(i, lo), line(i, hi), line(i + 1, hi), line(i + 1, lo), gold);
-    m.quad(line(12, lo), line(12, hi), [0.27 - hi, 0.034, 15.39], [0.27 - lo, 0.034, 15.39], gold);
-    m.quad([8.62, 0.034, 0.4 - lo], [8.62, 0.034, 0.4 - hi], [15.39, 0.034, -1 - hi], [15.39, 0.034, -1 - lo], gold);
+  for (const [lo, hi] of [[-0.105, -0.052], [0.052, 0.105]]) {
+    for (let i = 0; i < 12; i++) m.quad(line(i, lo), line(i, hi), line(i + 1, hi), line(i + 1, lo), inlay);
+    m.quad(line(12, lo), line(12, hi), [0.27 - hi, 0.034, 15.39], [0.27 - lo, 0.034, 15.39], inlay);
+    m.quad([8.62, 0.034, 0.4 - lo], [8.62, 0.034, 0.4 - hi], [15.39, 0.034, -1 - hi], [15.39, 0.034, -1 - lo], inlay);
+  }
+  // Two handrails beside the rising pins. The low one leads on to
+  // the spare rack, the high one goes back to the oiler's near post.
+  for (const [x, a, b] of [[-12.76, -2.42, 6.16], [15.14, 1.02, 3.23]]) {
+    const n = Math.ceil((b - a) / 3);
+    for (let i = 0; i <= n; i++) {
+      if (!i && x < 0) continue; // the awning post takes this end
+      const z = a + i * (b - a) / n;
+      m.bar([x, 0, z], [x, 2.05, z], 0.091, blue, 7);
+      turned(m, x, 0, z, [[0, 0.21], [0.23, 0.21], [0.35, 0.1]], 8, night);
+      m.bar([x, 1.87, z], [x, 2.11, z], 0.143, brass, 8);
+    }
+    for (const h of [1.14, 1.98])
+      m.bar([x, h, a], [x, h, b], 0.094, blue, 8);
   }
   rail(m, [-12.8, 0, 6], [-12.8, 0, 15]);
   r.mark('plate', 5.8, -0.05, 0.4);

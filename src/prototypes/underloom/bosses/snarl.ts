@@ -350,6 +350,12 @@ async function make(f: Fight): Promise<Body> {
       f.shake(0.35, hit.at);
     },
     next(could) {
+      // First twice each what is seen coming from across the room: an arm from above, an arm along the floor. With three stitches, four new things in a row
+      // are more than anybody can learn. Being taken hold of, and the wild one, come after.
+      if (f.phase === 0 && f.moves < 4) {
+        const plain = could.filter((id) => id === 'slap' || id === 'sweep');
+        if (plain.length) return plain[Math.floor(f.rand() * plain.length)];
+      }
       const { x, z } = f.hero.pos,
         off = Math.abs(turnTo(f.yaw, Math.atan2(x - f.at.x, z - f.at.z)));
       // Somebody at its back has hold of what it is dragging.
@@ -366,8 +372,10 @@ async function make(f: Fight): Promise<Body> {
         if (far > 0) f.at.addScaledVector(v.normalize(), Math.min(far, 2.6 * dt));
         else f.at.lerp(w.copy(home.at).setY(f.at.y), damp(0.25, dt));
         f.within(f.at, 12);
-      }
-      else if (f.phase === 1) {
+        // It begins nothing while somebody is sewing themselves up, and gives whoever is down to their last stitch, and has thread, the time to think of it.
+        const { hp, thread, mending } = f.hero;
+        return !mending && !(hp === 1 && thread >= (game.tuning.combat?.mendCost ?? 6) && f.t < 2.2);
+      } else if (f.phase === 1) {
         // Goes along up there above you.
         v.set(p.x - f.at.x, 0, p.z - f.at.z);
         f.at.addScaledVector(v.normalize(), Math.min(f.apart, 4.4 * dt));
@@ -736,7 +744,7 @@ const plan: BossPlan = {
         slap: { does: 'One arm goes up over its head, creaking, and comes down flat in front. Then it lies there.', tell: 0.85, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 5.9, wide: 1.3, high: 1.2 }], answers: ['beat', 'away'], beat: 0.28, far: 6.2 },
         sweep: { does: 'An arm is drawn back along the floor and goes round at the knees.', tell: 0.85, active: 0.42, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 5.9, from: 118, to: -118, thick: 0.5, low: 0.1, high: 0.85, inner: 1.7 }], answers: ['jump', 'away'], far: 6.2 },
         twist: { does: 'Winds itself up on its cords, and comes undone, both arms out at the height of a hat.', tell: 1, active: 1, recover: 1.4, harm: 1, danger: [{ kind: 'sweep', long: 5.8, from: 0, to: 720, thick: 0.5, low: 0.95, high: 2.2 }], answers: ['duck', 'away'], far: 5.5, weight: 0.8 },
-        clap: { does: 'Both arms open like a gate and shut on where you are. If they have you, they squeeze.', tell: 0.95, sure: 0.32, active: 0.16, recover: 1.3, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 0.95, high: 2 }], answers: ['away'], holds: { every: 1.1, long: 2.6 }, near: 2.2, far: 5.2 },
+        clap: { does: 'Both arms open like a gate and shut on where you are. If they have you, they squeeze.', tell: 0.95, sure: 0.32, active: 0.16, recover: 1.3, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 0.95, high: 2 }], answers: ['away'], holds: { every: 1.3, long: 2.2 }, near: 2.2, far: 5.2 },
       },
     },
     {

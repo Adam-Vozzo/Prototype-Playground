@@ -364,6 +364,8 @@ try {
       else if (off >= 0.8 && b - a > 15 * off && tex === 'twist') fine.push(...list);
       else if (len > 1.5) big.push(...list);
     }
+    // A few cables are kept as they are. A whole warp of them is a surface, and is thinned like one.
+    if (!landmark(id, [0, 0, 0], '') && fine.length > 2500) big.push(...fine.splice(0));
     // Corners in one cell become one, in their middle. The cells grow until it's few enough.
     const limit = most[id] ?? 620;
     let out = [],
@@ -436,6 +438,8 @@ try {
       heaps([...out.map((t) => [...t.v.flatMap((i) => spots[i]), t]), ...few.map((t) => [...t.a, ...t.b, ...t.b, t]), ...panels.map((p) => [...[[p.u0, p.v0], [p.u1, p.v0], [p.u1, p.v1]].flatMap(([u, v]) => [0, 1, 2].map((k) => (k === p.ax ? p.at : k === p.u ? u : v))), p])], 1)
         .slice(1)
         .filter((q) => q.lo[1] > y + (q.list.length < 60 ? 1 : 2.5))
+        // The hen and her nest sit on the mast, which is the loom's and drawn with it.
+        .filter((q) => id !== 'crown.weathercock' || q.hi[1] < y + 85)
         .flatMap((q) => [...q.of]),
     );
     out = out.filter((t) => !lone.has(t));

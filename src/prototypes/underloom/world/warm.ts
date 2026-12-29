@@ -86,6 +86,9 @@ function samples(game: Loom): T.Object3D[] {
   // The one-sided sort of that, which the cloth in the Dyeworks lights up in.
   add(tri(baked), flat({ transparent: true, depthWrite: false, fog: false }));
   out.push(new T.InstancedMesh(tri(baked), flat({}), 1), new T.InstancedMesh(tri(baked), flat(both), 1));
+  const holes = new T.InstancedMesh(tri(baked), flat(both), 1);
+  holes.setColorAt(0, new T.Color());
+  out.push(holes);
   // Whether there are normals to read is part of what gets built, even for a colour that never looks at them.
   add(tri({ position: f(3) }), flat(both));
   out.push(new T.InstancedMesh(tri({ position: f(3) }), flat(both), 1));

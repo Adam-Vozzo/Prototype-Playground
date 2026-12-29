@@ -8,6 +8,7 @@ import { blobShadow } from '../player/hero/shadow';
 import type { Moment } from './acting';
 import { loadFigure, toward } from './figure';
 import { bodies, type Who } from './bodies';
+import { torn } from '../sim/notions';
 import { bark, card, converse } from './lines';
 import { openShop } from '../sim/shop';
 
@@ -127,6 +128,9 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       radius: part.room,
       ready: () => !game.ui.busy && (!part.solid || faced()),
       use(g) {
+        // Whoever comes to her undone is seen to first, and told things afterwards.
+        if (who === 'oakum' && torn(g.save))
+          return void import('../story/scenes/sewn').then((m) => m.sewn(g, e)).then((whole) => whole && !g.signal.aborted && !torn(g.save) && e.interact?.use(g));
         // Browsing mustn't spend a greeting, a story flag or an errand payment.
         const talk = () => {
           const said = converse(g, who);

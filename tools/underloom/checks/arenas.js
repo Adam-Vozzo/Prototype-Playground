@@ -8,7 +8,7 @@
  * can it be reached, does every way on open, and is all of that still so when they come back?
  * --query  kit=late   everything there is to know, and the other Hands gone already (else the least)
  *          lose=0     no dying first           door=th-3  the way in        tries=3   how often the careful hero may try
- *          seed=1     another run of luck
+ *          seed=1     another run of luck   hp=3  this many stitches (the Snarl is met with three)
  *          with=ladder         these stitches instead of the least the plan lets anybody arrive with
  *          budget=80  seconds of real time; --visits 9 goes on with the next boss for as long as there are any
  */
@@ -59,7 +59,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
   p.lent = false;
   p.stitches = new Set((late ? 'running+tacking+ladder+catch+wick+bell+plumb+toll+unpick+bias' : (only ?? kit).replace(/ /g, '+')).split('+').filter(Boolean));
   g.save.stitches = [...p.stitches];
-  p.hpMax = p.hp = late ? 9 : 5;
+  p.hpMax = p.hp = +(q.get('hp') ?? (late ? 9 : 5));
   for (const e of [...events, ...(late ? ['#dyer', '#provost', '#treadler', '#reader', '#row'].filter((e) => e !== plan.flag) : [])]) g.done(e);
   // The nearest bed, as rooms go.
   const beds = [];

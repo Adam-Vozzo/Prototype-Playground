@@ -346,10 +346,12 @@ export function flight(m: Mason, x: number, y: number, z: number, w: number, ris
       m.quad(...((s > 0 ? top : [top[1], top[0], top[3], top[2]]) as [P, P, P, P]), { ...timber, cell: 5 });
       m.quad(...((s > 0 ? [at(i, 0, 0.1), at(e, 0, 0.1), at(e, 0.55, 0.1), at(i, 0.55, 0.1)] : [at(e, 0, 0.1), at(i, 0, 0.1), at(i, 0.55, 0.1), at(e, 0.55, 0.1)]) as [P, P, P, P]), { ...timber, cell: 5 });
       if (o.foot !== undefined) {
-        const f = o.foot - y,
-          X = (s * w) / 2 + s * 0.04,
-          p: P[] = f < -0.1 ? [at(X, f, 0), at(X, f, -run), at(X, rise - lo, -run), at(X, 0, s0), at(X, 0, 0)] : [at(X, f, s0), at(X, f, -run), at(X, rise - lo, -run)];
-        m.poly(s > 0 ? p : p.reverse(), { ...plaster, foot: 0.2 });
+        const f = o.foot - y, X = (s * w) / 2 + s * 0.04;
+        // The raised first tread in the Narthex leaves a re-entrant
+        // corner. Lay the dado and the triangle above it separately.
+        const panel = (p: P[]) => m.poly(s > 0 ? p : p.reverse(), { ...plaster, foot: 0.2 });
+        if (f < -0.1) panel([at(X, f, 0), at(X, f, -run), at(X, 0, -run), at(X, 0, 0)]);
+        panel([at(X, Math.max(f, 0), s0), at(X, Math.max(f, 0), -run), at(X, rise - lo, -run)]);
       }
     }
     if (o.hung !== undefined) for (let i = 1; i * 4 < run; i++) for (const s of [-1, 1]) hanging(m, s * (w / 2 + 0.26), (rise * i * 4) / run + 0.3, -i * 4, o.hung - y, false);

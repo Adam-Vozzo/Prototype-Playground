@@ -1,11 +1,12 @@
 /** The living half of the Treadles. What stands is in shore, deep, street and pools; what moves by itself is in things. */
 import { boss, bosses, type BossId } from '../../../bosses';
 import type { Species } from '../../../game/types';
-import { hand, person } from '../../../story';
+import { hand, person, rises } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { iron, oak, tau, tilted, tube, type Coat, type P } from './bed';
+import { iron, oak, tau, tilted, tube, turned, type Coat, type P } from './bed';
 import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, handle, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CALLS, CLIMB, DRUM, LINE } from './street';
+import { pumps } from './oilers';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -61,6 +62,7 @@ const lives: Lives = {
   async firstsump(r) {
     wet(r);
     streams(r);
+    beams(r, 'grille', { long: 30, wide: 6.8, color: 0x91dfef, level: 0.23, lean: [0.11, -1, -0.09], up: 4 });
     r.read('tr-slipper', r.p(0, 2, 4), { title: 'A Slipper', sort: 'ONE OF A PAIR', text: 'As big as a boat. Somebody came down here in it, and has not needed it since. There is a lamp lit inside.' }, 3);
     await life(r);
   },
@@ -68,7 +70,10 @@ const lives: Lives = {
     wet(r);
     crankshaft(r);
     armLights(r);
+    pumps(r);
     if (!r.flag('#left')) glance(r, 'tr-5', 1.07, 0.18);
+    glance(r, 'tr-6', -1.36, 0.17, () => r.flag('#left') && !r.flag('#right'));
+    glance(r, 'tr-7', 2.75, 0.21, () => r.flag('#right') && !r.flag('#left'));
     paddles(r, 'tr-patch-crank');
     flap(r);
     r.read('tr-shaft', r.p(0, 13, -22), { title: 'The Crankshaft', sort: 'ONE CASTING', text: r.flag('#treadler') ? 'Once a minute, all the way round, with somebody’s bedspread on the third elbow.' : 'It has not turned since the Treaders lived here. There are lamps hung on it at the height people used to be.' }, 3);
@@ -131,6 +136,8 @@ const lives: Lives = {
   async foot(r) {
     furnish(r, ['tr-notion-cushion']);
     ebb(r, 34);
+    // What she let go comes up in Selvage, and one is shown.
+    rises(r);
     sluices(r);
     // The day comes down on her in three strips, from where the top of the water is, and the rest of the floor goes without.
     beams(r, 'day', { long: 41, wide: 7, color: 0xd8f4dc, level: 0.24, lean: [-0.08, -1, 0.02] });
@@ -144,7 +151,25 @@ const lives: Lives = {
     furnish(r);
     ebb(r);
     thud(r, () => (r.flag('#treadler') ? 0.3 : 0.6));
-    beams(r, 'day', { long: 17, wide: 5, color: 0x9cf0d4, level: 0.2, lean: [0.16, -1, 0.1], up: 3.6 });
+    beams(r, 'day', { long: 20, wide: 6.4, color: 0xabe8f2, level: 0.26, lean: [0.16, -1, 0.1], up: 5 });
+    // The water held by the eaves still comes off them, a drop at a time.
+    if (r.flag('#treadler')) for (const [x, h, z, pause] of [[3.62, 8.5, -8.17, 1.7], [12.42, 8.5, -8.17, 2.4], [-5.4, 6.1, -9.36, 2.1]]) {
+      const at = r.p(x, 0.04, z), drop = r.m.part(() => {
+        turned(r.m, 0, 0, 0, [[0, 0.025], [0.04, 0.052], [0.24, 0.005]], 6, { tint: 0x97dce8, glow: 0.54, solid: false });
+      });
+      r.m.place(drop, x, h, z);
+      let t = -pause * 0.5;
+      r.every((dt) => {
+        t += dt;
+        const left = h - 6.5 * t * t;
+        if (t > 0 && left <= 0) {
+          r.game.fx.burst('splash', at, { count: 3, speed: 0.8, size: 0.5 });
+          t = -pause;
+        }
+        drop.node.visible = t > 0;
+        if (t > 0) drop.node.position.y = at.y + left;
+      });
+    }
     // To Number 4, which has a light on.
     glance(r, 'tr-15', 2.74, 0.06);
     r.read('tr-gardens', r.p(-11, 0.8, -6), { title: 'Everlastings', sort: 'DEAD, IN ROWS', text: 'They want a dry summer and got a lake. All along the road, both sides, every garden the same flower. It must have been a competition.' }, 2);

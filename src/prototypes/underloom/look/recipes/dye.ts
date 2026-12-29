@@ -6,6 +6,33 @@ import { lay, plates, rivets, scatter, type Sheets } from './strokes';
 
 const tau = Math.PI * 2;
 
+/** Long lengths have no tie-dye repeat. The raised warp catches light,
+ * with an occasional thicker thread where the spinner joined two ends. */
+function loomlinen() {
+  const e = new Easel(120, 120, 843),
+    thread = e.noise(56, 4), weft = e.noise(5, 51), fluff = e.noise(54);
+  e.each((i, x, y) => {
+    const twill = (x + y) % 4 < 2 ? 1 : -1;
+    e.tone[i] = 0.82 + twill * 0.035 + thread[i] * 0.18 + weft[i] * 0.08 + fluff[i] * 0.08;
+  });
+  return e.level(0.82, 0.064).done(ramps.chalk);
+}
+
+/** Four metres of the same brick as the vats. Lye has taken the glaze
+ * off in patches and rounded the arrises, leaving pale gritty joints. */
+function leached() {
+  const e = new Easel(192, 192, 847),
+    courses = lay(e, Array(16).fill(12), 19, 31, 1.4, 2.4, 1.1),
+    bloom = e.noise(5, 4), pits = e.noise(82), runs = e.noise(22, 3);
+  e.each((i) => {
+    const lip = clamp(courses.d[i] / 3), brick = courses.blocks[courses.id[i]],
+      salts = clamp(0.26 + bloom[i] + runs[i] * 0.36);
+    e.tone[i] = 0.42 + lip * (0.15 + (brick?.tone ?? 0) * 0.14) + salts * 0.18 + pits[i] * 0.1;
+    e.z[i] = (1.4 - salts * 0.9) * lip + pits[i] * 0.27;
+  });
+  return e.relief(0.09, 0.07).level(0.6, 0.09).done(ramps.stone);
+}
+
 /** 2 m. Glazed brick: black-brown, each with a lick of light painted along its top where the glaze is thick. */
 function vatbrick() {
   const e = new Easel(96, 96, 801),
@@ -192,6 +219,8 @@ function swatches() {
 }
 
 export const dye: Sheets = {
+  loomlinen: [3.75, loomlinen],
+  leached: [5, leached],
   vatbrick: [2, vatbrick],
   tidemark: [4, tidemark],
   wetcobble: [3, wetcobble],

@@ -1,7 +1,7 @@
 /** The library's outside shelf. The cards sag between bindings, and at the top
  * whole sheaves have slumped sideways. Only the last few leaves stand up. */
 import { drape, lie, spline, tilted } from '../../kits/line';
-import { beam, chance, deco, iron, oak, pages, paper, shade, tau, type Coat, type Mason, type P } from './hall';
+import { beam, chance, deco, iron, stockFloor, oak, pages, paper, proof, shade, tau, type Coat, type Mason, type P } from './hall';
 
 const PI = Math.PI;
 const stock: Coat = { tex: 'rag', tint: 0xf4f0ec, solid: 'wood', cell: 3 };
@@ -21,7 +21,7 @@ function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, y
       ];
     };
     for (let i = 0; i < n; i++) {
-      const face: Coat = { ...pages, tint: shade(tint, 0.79 + rnd() * 0.28), foot: i ? 0.24 : 0.42, cell: 4.2, glow: 0.16 + 0.16 * (i / n) ** 2 },
+      const face: Coat = { ...pages, tint: shade(tint, 0.79 + rnd() * 0.28), foot: i ? 0.24 : 0.42, cell: 4.2, glow: 0.23 + 0.32 * (i / n) ** 2 },
         p = (u: number, v: number, j: number, offset = 0): P => {
           const a = point(u, v, j);
           a[2] += (0.16 * Math.sin(j * 2) + offset) * v;
@@ -36,6 +36,18 @@ function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, y
         m.quad(p(j, 1, i), p(j + 0.5, 1, i), p(j + 0.5, 1, i + 1), p(j, 1, i + 1), face);
         m.quad(p(j + 0.5, -1, i), p(j, -1, i), p(j, -1, i + 1), p(j + 0.5, -1, i + 1), face);
         if (i === n - 1) m.quad(p(j, 1, i + 1), p(j + 0.5, 1, i + 1), p(j + 0.5, -1, i + 1), p(j, -1, i + 1), { ...stock, cell: 6, double: true });
+      }
+      // Folds protrude where the board has slipped under its straps.
+      if (i % 3 === 1) {
+        const left = -0.56 + 0.22 * Math.sin(i + z);
+        for (let j = 0; j < 6; j++) {
+          const point = (a: number, u: number): P => {
+            const [x, y, z] = p(left + a * 0.72, 1, i);
+            return [x, y + 0.08 - u * u * (0.16 + a * 0.38), z + u * (0.48 + a * 0.42) - 0.06];
+          };
+          const a = j / 6, b = (j + 1) / 6;
+          m.quad(point(a, 0), point(a, 1), point(b, 1), point(b, 0), { ...stock, double: true, solid: false, glow: 0.5 });
+        }
       }
       for (const s of [-1, 1]) {
         m.quad(p(s, s, i), p(s, -s, i), p(s, -s, i + 1), p(s, s, i + 1), face);
@@ -219,6 +231,38 @@ export function burst(m: Mason) {
   }
 }
 
+/** The inspection frame on the first shelf. The chain goes between
+ * two rollers, with the first three rows of the gates held up to the light. */
+export function inspection(m: Mason, rows: string[]) {
+  const brass = deco({ tex: 'brass', tint: 0xf8c57f, glow: 0.54, cell: 99 });
+  const ink = { ...oak, tint: 0x69647a, cell: 1.6 };
+  m.at(-30.78, 32, 9.72, 0, () => {
+    for (const x of [-3.21, 3.21]) {
+      m.box(x, 0, -0.24, 0.32, 10.8, 0.44, ink, 'bt');
+      for (const h of [0.32, 3.36, 7.8]) {
+        m.box(x, h - 0.24, -0.16, 0.41, 0.48, 0.54, brass);
+        m.bar([x, h, 0.11], [x, h, 0.18], 0.136, deco(iron), 12);
+      }
+    }
+    for (const h of [0.32, 3.36, 7.8]) {
+      m.bar([-3.1, h, -0.18], [3.1, h, -0.18], 0.21, brass, 16);
+      for (const x of [-2.88, 2.88]) m.bar([x - 0.125, h, -0.18], [x + 0.125, h, -0.18], 0.26, brass, 16);
+    }
+    // Two repeats across and two down. The lower roller will draw the
+    // next repeat over the last, leaving the pattern in place.
+    const twice = rows.map((line) => line + line);
+    proof(m, [...twice, ...twice], 0.35, 0.79, 2.48, 0.65);
+    for (const x of [-3, 3]) m.box(x, 0.47, -0.1, 0.12, 2.8, 0.12, brass, 'bt');
+    for (const x of [-2.13, 2.13]) for (const y of [0.32, 3.02]) m.box(x, y, -0.11, 0.13, 0.38, 0.17, brass, 'bt');
+    // The idle part of the chain is held off the case by the rollers.
+    for (let j = 0; j < 3; j++) {
+      const h = 3.58 + j * 1.32;
+      m.box(0, h, -0.04, 5.54, 1.28, 0.075, { ...stock, glow: 0.45, solid: false });
+      for (const x of [-2.4, 2.4]) m.box(x, h - 0.06, 0.012, 0.12, 0.22, 0.04, brass, 'n');
+    }
+  });
+}
+
 /** The cross trees take the weight of the rotating cards. The rail over
  * their backs carries the keeper of the hoist and ends at her awning. */
 export function gantry(m: Mason) {
@@ -231,8 +275,13 @@ export function gantry(m: Mason) {
     }
     m.box(x, 38.08, 0, 0.82, 0.94, 38.65, wood);
     m.box(x, 39.02, 9, 0.68, 1.22, 1.75, wood);
+    for (const y of [39.02, 40.05]) m.box(x, y, 9, 0.88, 0.19, 1.94, deco(iron), 'bt');
+    for (const s of [-1, 1]) {
+      beam(m, [x + s * 0.31, 39.22, 9], [x + s * 1.63, 40.26, 9], 0.62, 0.26, deco(wood));
+      m.box(x + s * 0.66, 40.22, 9, 0.18, 0.78, 1.94, deco(iron), 't');
+    }
   }
-  m.box(-0.1, 40.24, 9, 70.5, 0.76, 1.9, wood, 'ew', { tex: 'plank', tint: 0xffd8b2, solid: 'wood', cell: 1.6 });
+  m.box(-0.1, 40.24, 9, 70.5, 0.76, 1.9, wood, 'ew', { ...stockFloor, tint: 0xffe3bc });
   for (const s of [-1, 1]) {
     m.box(0, 41, 9 + s * 0.88, 70.3, 0.048, 0.105, deco({ ...pages, glow: 0.38 }), 'b');
     for (let x = -15; x < 31; x += 3.8) m.box(x, 40.83, 9 + s * 0.93, 0.14, 0.22, 0.08, deco(iron));
@@ -495,12 +544,26 @@ export function bowed(m: Mason, x: number, z: number, yaw: number, o: { span: nu
 
 /** A strip of carpet laid along a line, on whatever floor there is at `y`. */
 export function runner(m: Mason, way: P[], w: number, coat: Coat, trim: Coat) {
-  const pts = spline(way, way.length * 6),
-    side = (i: number, s: number): P => {
-      const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]],
-        l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
-      return [pts[i][0] - ((b[2] - a[2]) / l) * s, pts[i][1], pts[i][2] + ((b[0] - a[0]) / l) * s];
-    };
-  for (let i = 0; i + 1 < pts.length; i++)
-    for (const [p, q, c] of [[-0.5, -0.41, trim], [-0.41, 0.41, coat], [0.41, 0.5, trim]] as const) m.quad(side(i, p * w), side(i, q * w), side(i + 1, q * w), side(i + 1, p * w), { ...c, solid: false, cell: 99 });
+  const pts = spline(way, way.length * 6);
+  const p = (i: number, s: number, fold = 0): P => {
+    const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+      ux = (b[0] - a[0]) / l, uz = (b[2] - a[2]) / l,
+      d = s * w * (1 + 0.045 * Math.sin(2.3 * i + s)) + 0.06 * Math.sin(i * 0.48),
+      t = fold * (0.33 + 0.31 * s),
+      h = Math.abs(s) * (0.008 + 0.015 * Math.sin(i * 1.7 + s)) + (fold <= 1 ? fold * (0.15 - 0.05 * s) : 0.03 + (2 - fold) * 0.12);
+    return [pts[i][0] - uz * d + ux * t, pts[i][1] + h, pts[i][2] + ux * d + uz * t];
+  };
+  for (const [a, b, c] of [[-0.5, -0.46, trim], [-0.46, 0, coat], [0, 0.46, coat], [0.46, 0.5, trim]] as const) {
+    const faded = (i: number, s: number) => !s ? (i % 4 ? 0x55948a : 0x70a394) : c.tint!;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      m.quad(p(i, a), p(i, b), p(i + 1, b), p(i + 1, a), { ...c, solid: false, cell: 99 }, undefined,
+        { tint: [faded(i, a), faded(i, b), faded(i + 1, b), faded(i + 1, a)] });
+    }
+    // A slanting band of pale thread across the turned-back end.
+    for (const [lo, hi, tint, glow] of [[0, 1, 0x29796b, 0.31], [1, 1.68, 0x62ac96, 0.52], [1.68, 1.86, 0xffdb9e, 0.63], [1.86, 2, 0x31695e, 0.36]]) {
+      m.quad(p(0, a, lo), p(0, b, lo), p(0, b, hi), p(0, a, hi),
+        { ...c, tint: c === coat ? tint : c.tint, glow, solid: false, cell: 99 });
+    }
+  }
 }

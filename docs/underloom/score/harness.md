@@ -5,6 +5,29 @@ Coordinates are the room's own (x east, y up, z south). The sun stands low in th
 
 **The thought.** A house with a rule of silence, built round instruments. Everybody in it wants to make a sound and nobody may. So every room asks: *who is listening, and to what?* Vergers see and don't hear; Beadles hear and don't see; strings feel; the Provost has been listening for eleven generations. At the end the rule goes, and the same rooms sing.
 
+## Before the second pass, 29 December
+
+The plan and the atlas both have sixteen rooms. I stood in all 43 entrances, including the two from the Creel. I looked back from the upper walks and stood on the floor below the stalls.
+
+| Place | First fault | Second | Third |
+| --- | --- | --- | --- |
+| Mooring Head | Both low doors open on the end of a step. | The knot and the lettering are above the first look. | From the top, the structure across the valley almost disappears in the cream haze. |
+| Narthex | The rail cuts the hanging boots in half at the porch. | From the Nave the jamb takes up nearly half the view. | From below the lit rope looks more important than the way up. |
+| String Nave | Arrive under a straight row of joists facing the blank wall under the gallery. | Even the sunniest aisle has a grey floor with identical wedges painted on both sides. | The Post and its white figures win against the harp from both high doors. |
+| Refectory | From Tuning the table ends are two thin brown lines on a brown floor. | Ten equal lights compete with the one hot bowl. | The end of the sleeping stall and the empty floor in front of the reader have more room in the picture than Hob. |
+| Choir | The birds get lost in the blue behind their boxes. | From the floor the bowls under the stalls seem to float in the fog. | From the lower door the eye goes straight to a blank wall between the stalls. |
+| Bell-Maker’s | The furnace barely lights the floor. | The lip of the mould is cut off by the door from the Choir. | From the side the bench and the back wall hide the run from large to small. |
+| The Breath | From above, great patches of blue with no bottom. | The lime sleeves look like two lamps hung in space. | At the foot the bare rim of the floor gives little sense of the height to come. |
+| Tuning Room | Four sweets on a bar, brighter than the things they belong to. | From the stair the landing cuts off most of the things that can be hushed. | Coming from the bed one sees the side of a stair and a length of rope first. |
+| Penitents’ Stair | The low door looks back at a door. | The things under the treads look like loose stones. | The top landing hides the descent and nearly all the brass. |
+| Provost’s Court | Too much pale paving before the circle. | The tall windows behind the listener swallow the outline. | From the Lock the landing looks like a dead end against a wall of cords. |
+| Ringing Lock | From the Cards one looks down into the hat. | The ear is out of sight from the Crown. | Two tiny stools are all that break up the floor between the ear and the door. |
+| Crown Stair | The compass draws the eye away from the climb. | From below, several beams run together into one pale stripe. | From the lint shelf the white deck has no visible thickness at the opening. |
+| Vergers’ Walk | The pale floor above looks empty all the way to the last lamp. | Below, the way out is hard to pick out against the arches. | The great straight edge of the felt gives the garden away as a square. |
+| Stopped Bells | One way in looks straight at a pair of windows. | A rope eats the right half of the other. | Across the gallery the wool and the wall are almost the same value. |
+| West Window | The reed dissolves in the sky. | From above, the bare landing takes up most of the view back down. | From the box the verticals pile up into a grille that looks shut. |
+| Confessional | The open side and the shut side read alike from the door. | The brightest light is on the join between them. | The bench gives a worse view through the hatch than the floor does. |
+
 ## In order of first sight from town
 
 Through the porch and across the Nave to the Bell-Maker by the Choir. Rest on the way. Then climb to the Court and out. The last five are turns off that walk. Start work at the Narthex, where the rule first matters. The cords should be brightest where a hand, a shoe or a weight has rubbed them smooth. One strong colour in a room, on something one can use.

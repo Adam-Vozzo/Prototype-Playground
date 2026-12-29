@@ -35,7 +35,8 @@ export function stages(faults = []) {
     }
     if (room !== goal.room) faults.push(`${goal.id}: the doors lead to ${room}`);
     let end = Object.values(goal.at)[0];
-    if (doors.length) leg(end, { [Object.keys(goal.at)[0]]: true });
+    // The feather is in the nest itself. Walk to it, so the way out starts there too.
+    if (doors.length || goal.id === 'bias') leg(end, { [Object.keys(goal.at)[0]]: true });
     for (const more of REST[end] ?? []) {
       at = end;
       leg(more, { thing: true });

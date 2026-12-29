@@ -403,22 +403,22 @@ const needleroom: Shape = (m, r) => {
 const pickerhall: Shape = (m, r) => {
   const low = after(r),
     wave = swell(r),
-    ground: Ground = pressed((x, z) => 1.1 + 0.9 * wave(x, z, 9) + 1.6 * hump(x, z, 10, 12, 22, 14) + 1.4 * hump(x, z, -14, 12, 14, 20), [track([[-5.7, 0, -15.8], [-5.7, 0.2, -12], [-2, 0.9, -7]], 2.6)], 3);
+    // A tongue of combed lint, worn down the middle where the pickers ducked under the teeth.
+    tongue = track([[-5.7, 0, -15.8], [-5.7, 0.2, -12], [-4.4, 0.7, -5], [-4.8, 0.32, 2], [-3.3, 0.18, 7.8], [-2, 0.45, 11.4]], 2.4),
+    ground: Ground = pressed((x, z) => 1.1 + 0.9 * wave(x, z, 9) + 1.6 * hump(x, z, 10, 12, 22, 14) + 1.4 * hump(x, z, -14, 12, 14, 20)
+      + 0.95 * hump(x, z, -7.6, 7, 3.8, 10) + 1.2 * hump(x, z, 2, 8, 4, 12), [tongue], 2.6);
   r.floor({ ...boards, tint: 0x7a6e6c });
   skirt(m, r);
-  const lies = land(m, r, (x, z) => Math.max(0.03, ground(x, z)), { step: 1.9 });
+  const lies = land(m, r, (x, z) => Math.max(0.03, ground(x, z)), { step: 1.12 });
   r.walls(brown, { reveal: old });
   r.ceiling(sooty, { y: 47.3 });
   for (const z of [-10, -2, 6]) girder(m, [-15.4, 46.2, z], [15.4, 46.2, z], 1.4, { every: 2.6 });
   // The mill's columns, lagged with cork so that nothing should strike a spark off them.
   r.daylight();
-  const lagging = new Map<number, (up: number) => number>();
-  for (const [x, z, s, n, tint] of [[-6, -2, 3.2, 5, 0xae8765], [2, 6, 3, 4, 0x89808a], [10, -10, 3, 3, 0xb09678], [7.4, 4.4, 3.2, 5, 0x998073], [-6, 6, 2.6, 3, 0x877680], [2, -10, 2.4, 2, 0x928485]] as const) {
-    const radius = k.corkPillar(m, x, 0, z, s, 45.6, { tint, shelves: n, hoops: true, rest: x === 10 ? [[-0.6, 5.1], [-1.75, 7.2]] : [] });
-    if (z < 0) lagging.set(x, radius);
-    m.box(x, 46.08, z, s * 0.8, 1.22, s * 0.8, dark);
-  }
-  picker(m, lagging.get(10)!);
+  const lagging = k.corkPillar(m, 10, 0, -10, 3, 45.6, { tint: 0xb09678, shelves: 3, hoops: true, rest: [[-0.6, 5.1], [-1.75, 7.2]] });
+  for (const [x, z] of [[-10.8, 9.6], [7.4, 6.4]] as const) k.corkPillar(m, x, 0, z, 3.2, 45.6, { tint: 0x908080, shelves: 3, hoops: true });
+  for (const [x, z] of [[-10.8, 9.6], [7.4, 6.4], [10, -10]] as const) m.box(x, 46.08, z, 2.55, 1.22, 2.55, dark);
+  picker(m, lagging);
   // The high eastern light catches the winding barrel and reaches the broken floor in strips.
   along(m, r, 'e', () => {
     for (const z of [-5.4, 4.6]) for (const y of [14, 25.1, 36]) {
@@ -429,7 +429,8 @@ const pickerhall: Shape = (m, r) => {
   m.lamp(11.8, 27, 3, 0xb5d5ff, 21, 2.3);
   m.lamp(7.2, 30.1, -3, 0xc8daff, 13, 2.3);
   m.lamp(10.4, 15, 2, 0xb5caff, 16, 1.7);
-  m.lamp(-2, 5, 6, 0xffdea4, 15, 2.8);
+  m.lamp(-3, 4, 11, 0xffecc8, 15, 3.9);
+  m.lamp(-5, 6, 3, 0xbdceff, 11, 1.7);
   // The wind main, on its way from the Blow Room.
   duct(m, [[15.5, 34, -13], [-15.5, 34, -13]], 1.3);
   // What is left of three floors, round the walls.
@@ -453,7 +454,7 @@ const pickerhall: Shape = (m, r) => {
       for (const [y, h] of [[3, 7.4], [13.4, 8.2], [24.4, 8.2], [35.4, 8.2]] as const) {
         // Behind the last of these is the loft.
         if (u < -4 && y > 20 && y < 40) continue;
-        pane(m, u, y, 5.6, h, { packed: low ? 0.05 : y < 10 ? 0.62 : y < 20 ? 0.22 : 0.14, lit: 1, tint: y < 10 && !low ? 0xffdcc0 : 0xffc884 });
+        pane(m, u, y < 10 ? 1.1 : y, y < 10 ? 7.23 : 5.6, y < 10 ? 9.4 : h, { packed: low ? 0.05 : y < 10 ? 0.19 : y < 20 ? 0.22 : 0.14, lit: y < 10 ? 1.55 : 1, tint: y < 10 ? 0xffebcd : 0xffc884 });
         for (const s of [-1.4, 0, 1.4]) m.box(u + s, y, 0.1, 0.14, h, 0.12, deco(dark), 'tbn');
       }
   });
@@ -496,16 +497,15 @@ const pickerhall: Shape = (m, r) => {
   // Where it goes from here: round the thickest of them, up to where somebody could step off, and in at the door.
   k.light(m, r, 15.38, 12.64, -9.7, { kind: 'wall', yaw: -Math.PI / 2, reach: 13, power: 2.6 });
   if (!low) {
-    const y = (x: number, z: number) => lies(x, z) + 0.1;
-    // Straight ahead to the nearest, twice round it, and over to the other: that is how it is done here.
-    const wrap = (x: number, z: number, a: number, arc: number, from: number, rise: number, n: number) =>
-      Array.from({ length: n + 1 }, (_, i): P => {
-        const up = from + i * rise / n, r = lagging.get(x)!(up) + 0.048, angle = a + arc * i / n;
-        return [x + r * Math.sin(angle), up, z + r * Math.cos(angle)];
-      });
-    thread(m, [[-5.7, 0.07, -15.6], ...([[-5.5, -13.6], [-5.6, -11.6], [-6, -9.8], [-6.5, -8], [-7.1, -6.2], [-7.6, -4.4]] as const).map(([x, z]): P => [x, y(x, z), z]),
-      ...wrap(-6, -2, 3.8, 2 * tau, 1.7, 4.35, 40), [-1.4, 5.45, -4.6], [2.6, 4.95, -7], [6.4, 4.65, -9.6],
-      ...wrap(10, -10, -Math.PI / 2, -Math.PI / 2, 4.8, 0.8, 6), [7.9, 5.78, -14.6], [9, 5.78, -14.8], [10, 6.8, -14.6], [11, 7.98, -14.7], [12, 7.98, -14.8], [12.5, 9, -14.5], [12.9, 10.07, -14.2], [14.2, 10.07, -13.4], [15.6, 10.07, -12.7]], 0.06, 152);
+    // The wool goes under the open part of the comb, catches a tooth and comes back to the climb.
+    const laid = (pts: P[]) => c.spline(pts, pts.length * 4).map(([x, , z]): P => [x, lies(x, z) + 0.065, z]);
+    const up = Array.from({ length: 31 }, (_, i): P => {
+      const h = 1.58 + 4.02 * i / 30, r = lagging(h) + 0.048, a = mix(-1.22, -tau * 1.25, i / 30);
+      return [10 + r * Math.sin(a), h, -10 + r * Math.cos(a)];
+    });
+    thread(m, [...laid([[-5.7, 0, -15.6], [-5.6, 0, -11.5], [-4.3, 0, -6], [-5.04, 0, -2], [-4.8, 0, 2], [-3.65, 0, 5], [-2.9, 0, 7.4]]),
+      [-2.09, 1.84, 7.64], [-1.93, 1.91, 7.84], ...laid([[-0.6, 0, 7.4], [2, 0, 5], [4.6, 0, 1.4], [5.5, 0, -4], [8, 0, -8]]),
+      ...up, [7.9, 5.78, -14.6], [9, 5.78, -14.8], [10, 6.8, -14.6], [11, 7.98, -14.7], [12, 7.98, -14.8], [12.5, 9, -14.5], [12.9, 10.07, -14.2], [14.2, 10.07, -13.4], [15.6, 10.07, -12.7]], 0.058, 202);
   }
   // By the south windows, in what is left of the day.
   for (const x of [-8, 0, 8]) m.lamp(x, 11, 11, 0xffb870, 13, 1.7);

@@ -5,8 +5,9 @@ import type { Mover } from '../../../game/solids';
 import type { Room } from '../../types';
 import { drape } from '../../kits/line';
 import { FEED, DRAWER, DRAWERS, R as WALL } from './drum';
-import { clamp, free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
+import { free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
 import { cards, COLS, lights, STEP } from './pattern';
+import { upper, drum, elbow, lower } from '../waste';
 import { LEAVES } from './way';
 import { LEAF, LINK, linkAt, loads, LOOP, SIEVE, SPOTS, SQUARE, SQUARES, STAMP } from './works';
 
@@ -15,7 +16,6 @@ const PI = Math.PI,
 const wood = { tex: 'rack', tint: 0xb89a74, cell: 3 } as const,
   iron = { tex: 'iron', tint: 0x6a6258 } as const,
   brass = { tex: 'brass', tint: 0xd0b27c, cell: 99 } as const,
-  card = { tex: 'punched', tint: 0xf2e2c0, cell: 4 } as const,
   edge = { tex: 'cardedge', tint: 0xf4e4c4, cell: 3 } as const;
 
 /** Towards `to` at no more than `rate` a second. */
@@ -32,7 +32,7 @@ export function leaves(r: Room) {
       // A low crawl under a closed leaf, or wait for the punch to let you
       // through. The edge strips and two large fields turn with the card.
       const { w, h } = LEAVES, half = w / 2,
-        face = { tex: 'rag', tint: [0xf5d7b8, 0xcab4ad, 0xf2dfc7][i], solid: false, double: true, glow: 0.08, cell: 4 } as const;
+        face = { tex: 'rag', tint: [0xfff5e3, 0xc6d3f4, 0xfff9ee][i], solid: false, double: true, glow: 0.24, cell: 4 } as const;
       r.m.clip(0, 0, 0, w, h, 0.28, 'wood');
       for (const s of [-1, 1]) {
         r.m.box(s * (half - 0.23), 0, 0, 0.46, h, 0.32, { ...edge, tint: 0xb58367, solid: false });
@@ -42,6 +42,12 @@ export function leaves(r: Room) {
         const u = half - 0.46;
         r.m.quad([-u, a, 0], [u, a, 0], [u, b, 0], [-u, b, 0], punched ? { ...face, tex: 'punchhole', uv: 8.5 } : face);
       }
+      // The joint turns with the leaf. Two cheeks take the load off the card.
+      for (const s of [-1, 1]) {
+        r.m.box(0, h - 1.46, s * 0.16, 1.04, 1.59, 0.08, { ...iron, solid: false });
+        for (const x of [-0.32, 0.32]) r.m.bar([x, h - 1.16, s * 0.2], [x, h - 1.16, s * 0.27], 0.093, { ...brass, solid: false }, 8);
+      }
+      r.m.lathe(0, h + 0.13, 0, [[0, 0.69], [0.14, 0.69], [0.3, 0.42], [0.49, 0.42]], 16, { ...brass, solid: false });
       r.m.bar([0, h, 0], [0, h + 2.86, 0], 0.23, { ...iron, solid: false }, 6);
     }, true);
     let turn = read.on(i) ? 1 : 0;
@@ -72,8 +78,8 @@ function feed(r: Room, read: Reading) {
         for (const [a, b] of [[-2.9, -2.5], [-2.5, 2.5], [2.5, 2.9]]) {
           const binding = a !== -2.5;
           r.m.quad(point(a, 0.01), point(b, 0.01), point(b, 0.99), point(a, 0.99),
-            { tex: binding ? 'plain' : 'punched', tint: binding ? 0xc48949 : 0xffdfa3, glow: binding ? 0.26 : 0.6, solid: false, double: true, cell: 99 },
-            [[0, 0], [0.5, 0], [0.5, 0.22], [0, 0.22]]);
+            { tex: binding ? 'plain' : 'pianola', tint: binding ? 0x845335 : 0xfff2cf, glow: binding ? 0.29 : 0.52, solid: false, double: true, cell: 99 },
+            [[0, 0], [1, 0], [1, 1], [0, 1]]);
         }
       }
     });
@@ -94,9 +100,15 @@ export function drawers(r: Room) {
   DRAWERS.forEach((d, i) => {
     const part = r.m.part(() => {
       r.m.box(0, -h, 0, w, h, long, { ...wood, solid: 'wood' }, '', { tex: 'cardedge', tint: 0xe8d6b2, cell: 2 });
-      r.m.box(0, -h - 0.02, -long / 2 - 0.05, w + 0.2, h + 0.06, 0.14, { tex: 'drawers', tint: 0xe8d4b8, cell: 99, solid: 'wood' });
+      r.m.box(0, -h - 0.02, -long / 2 - 0.05, w + 0.2, h + 0.06, 0.14, { ...wood, tint: 0x845745, glow: 0.32, cell: 99, solid: 'wood' });
       for (let j = 0; j <= i; j++) r.m.box((j - i / 2) * 0.29, -0.27, -long / 2 - 0.134, 0.14, 0.14, 0.03, { tex: 'plain', glow: 1, tint: 0xffdda6, solid: false });
-      r.m.box(0, -h * 0.6, -long / 2 - 0.2, 0.7, 0.14, 0.2, { ...brass, solid: false });
+      const pull = { ...brass, tint: 0xffc776, glow: 0.56, solid: false } as const;
+      for (const s of [-1, 1]) {
+        const x = s * 0.57;
+        r.m.bar([x, -0.56, -long / 2 - 0.12], [x, -0.56, -long / 2 - 0.18], 0.19, pull, 12);
+        r.m.bar([x, -0.56, -long / 2 - 0.18], [x, -0.56, -long / 2 - 0.36], 0.076, pull, 8);
+      }
+      r.m.bar([-0.64, -0.56, -long / 2 - 0.36], [0.64, -0.56, -long / 2 - 0.36], 0.085, pull, 10);
     }, true);
     const shut = WALL + long / 2 + 0.1,
       open = WALL - long / 2 + 0.1;
@@ -289,8 +301,17 @@ export function light(r: Room) {
       (beam.material as T.Material).dispose();
     });
   }
+  const screen = r.mark('screen');
+  const shadow = r.m.part(() => {
+    const point = (i: number, d: number): [number, number, number] => [Math.cos(i * PI / 20) * d, Math.sin(i * PI / 20) * d, 0];
+    for (let i = 0; i < 40; i++) {
+      r.m.quad(point(i, 0.34), point(i, 1.12), point(i + 1, 1.12), point(i + 1, 0.34), { tex: 'plain', tint: 0x332740, glow: 0.14, solid: false });
+    }
+  });
+  r.m.place(shadow, ...own(r, screen.at), screen.yaw);
   const seat = r.mark('lamp').at;
   r.every(() => {
+    shadow.node.visible = !game.save.taken['ca-spool-holes'];
     const road = lights[names[which]],
       t = game.time - since,
       col = Math.floor(game.time / STEP) % COLS;
@@ -342,21 +363,30 @@ export function paternoster(r: Room) {
     all = 2 * (top - low - 2 * R) + 2 * PI * R;
   const parts = Array.from({ length: n }, () =>
     r.m.part(() => {
-      r.m.box(0, -0.22, 0, size[0], 0.22, size[1], { ...card, glow: 0.45, solid: 'wood' }, '', { ...edge, glow: 0.34 });
+      r.m.box(0, -0.22, 0, size[0], 0.22, size[1], { ...edge, glow: 0.42, solid: 'wood' }, '', { tex: 'pasteboard', tint: 0xffefcb, glow: 0.36 });
       for (const s of [-1, 1]) r.m.bar([0, -0.1, (s * size[1]) / 2], [0, -0.1, s * (size[1] / 2 + 0.4)], 0.1, { ...brass, solid: false }, 6);
     }, true),
   );
   const wheels = [low + R - 0.1, top - R - 0.1].map((y) => {
     const wheel = r.m.part(() => {
-      const ash = { ...brass, glow: 0.8, tint: 0xffb855, solid: false } as const;
+      const ash = { ...brass, glow: 0.52, tint: 0xf9a34c, solid: false } as const;
       for (const z of [-2, 2]) {
         for (let i = 0; i < 10; i++) r.m.bar([0, 0, z], [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R, z], 0.19, ash, 6, 0.094);
         // A lamp at the end of every spoke: it goes round lit, as at a fair.
         for (let i = 0; i < 10; i++) {
           const [x, h] = [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R];
-          r.m.bar([x, h, z + Math.sign(z) * 0.12], [x, h, z + Math.sign(z) * 0.42], 0.34, { tex: 'plain', tint: 0xffe2a4, glow: 1, solid: false }, 8, 0.2);
+          const disc = (d: number): [number, number, number] => [x, h, z + Math.sign(z) * d];
+          r.m.bar(disc(0.04), disc(0.16), 0.51, { ...iron, tint: 0x293046, solid: false }, 16, 0.45);
+          r.m.bar(disc(0.16), disc(0.2), 0.4, ash, 16);
+          r.m.bar([x, h, z + Math.sign(z) * 0.12], [x, h, z + Math.sign(z) * 0.42], 0.34, { tex: 'plain', tint: 0xffe2a4, glow: 1.16, solid: false }, 16, 0.2);
         }
         r.m.bar([0, 0, z - 0.34], [0, 0, z + 0.34], 0.85, { ...brass, glow: 0.32, solid: false }, 12);
+        const face = Math.sign(z);
+        r.m.bar([0, 0, z + face * 0.31], [0, 0, z + face * 0.4], 0.68, { ...iron, solid: false }, 20);
+        for (let j = 0; j < 8; j++) {
+          const a = j * PI / 4, x = 0.46 * Math.cos(a), y = 0.46 * Math.sin(a);
+          r.m.bar([x, y, z + face * 0.39], [x, y, z + face * 0.46], 0.076, ash, 8);
+        }
       }
     });
     return r.m.place(wheel, 0, y, LEAF.z).node;
@@ -461,35 +491,72 @@ export function drive(r: Room) {
 
 /* ---------- the Waste Chute ---------- */
 
-/** Tin polished by eleven generations of dots: it takes you along whether you sit down or not. */
+/** The lip catches a running jump as well as a single step. The bucket and the
+ * green walk outside the first turn both lead to the old flap. */
 export function slide(r: Room) {
-  const way = marks(r, 'slide').map((q) => q.at),
-    p = r.game.player,
-    dir = new T.Vector3(),
-    to = new T.Vector3();
-  let speed = 0,
-    dots = 0;
-  r.every((dt) => {
-    if (!here(r)) return;
-    let best = -1,
-      far = 3.2;
-    for (let i = 0; i + 1 < way.length; i++) {
-      // Nearest point of the piece from one mark to the next.
-      dir.copy(way[i + 1]).sub(way[i]);
-      const k = clamp(to.copy(p.pos).sub(way[i]).dot(dir) / dir.lengthSq());
-      const q = to.copy(way[i]).addScaledVector(dir, k).distanceTo(p.pos);
-      if (q < far) (far = q), (best = i);
+  const { game } = r, p = game.player;
+  const cleats = r.m.part(() => {
+    for (let y = 0; y < 50; y += 4)
+      r.m.box(0, y, 0, 16.8, 0.46, 0.66, { ...brass, glow: 0.75, solid: false });
+  });
+  r.every(() => {
+    r.m.place(cleats, -34, 42 + (game.time * 7) % 4, 14.3);
+    if (!here(r) || p.chute || p.hp <= 0) return;
+    const { x, y, z } = p.pos;
+    const lip = x >= 66.85 && x < 76 && y <= 85 && y >= 79 && z >= -131.3 && z <= -126;
+    // Catch a miss above the grating, including a step off the bucket walk.
+    const hole = x >= 64 && x <= 75 && y < 27.92 && y > 22 && z > -125 && z < -113;
+    if (!lip && !hole) return;
+    const at = new T.Vector3(), v = new T.Vector3(), ahead = new T.Vector3();
+    let entry = 0, near = Infinity;
+    // Pick up at the nearest part of this turn, never back at the lip.
+    for (let s = 0; s < upper.getLength(); s += 0.4) {
+      upper.getPointAt(s / upper.getLength(), at);
+      if (at.y < y - 9) break;
+      const far = at.distanceToSquared(p.pos);
+      if (far < near) (entry = s), (near = far);
     }
-    if (best < 0 || !p.grounded || far > 2.4) return void (speed = Math.max(0, speed - dt * 12));
-    dir.copy(way[best + 1]).sub(way[best]).normalize();
-    speed = Math.min(15, Math.max(speed, 3) + dt * 9);
-    // Along it, and a little towards the middle.
-    const k = 1 - Math.exp(-dt * 6);
-    p.vel.x += (dir.x * speed - p.vel.x) * k;
-    p.vel.z += (dir.z * speed - p.vel.z) * k;
-    if ((dots -= dt) < 0) {
-      dots = 0.12;
-      r.game.fx.burst('lint', p.pos, { count: 2, color: 0xfff4dc, speed: 2 });
+    upper.getPointAt(entry / upper.getLength(), at);
+    const start = p.pos.clone().sub(at);
+    let line = upper, s = entry, speed = Math.max(6, Math.min(12, p.vel.length())), lane = 0;
+    p.turn = p.lock = p.attack = null;
+    p.aiming = p.grounded = false;
+    game.sound.play('slide', p.pos, { gain: 0.8 });
+    p.chute = { ahead, step };
+
+    function step(dt: number) {
+      const n = line.getLength(), left = n - s;
+      // Coast into the fork, plunge past the belt, lose the last of the speed on the apron.
+      const want = line === lower ? Math.min(21, 4 + left * 1.35) : line === upper && at.y > 26 ? 13.6 - 3 * soft((38 - at.y) / 10) : 20;
+      speed += (want - speed) * (1 - Math.exp(-dt * 3));
+      s += speed * dt;
+      if (s >= n) {
+        if (line === lower) return false;
+        // A late tray costs a turn of the drum, never a stop against the brick.
+        line = line === elbow ? lower : game.world?.doors.get('ca-waste')?.clear ? elbow : drum;
+        s -= n;
+        game.sound.play('door.drop', p.pos, { gain: 0.42, pitch: line === lower ? 1.2 : 0.7 });
+      }
+      const t = s / line.getLength();
+      line.getPointAt(t, at);
+      line.getTangentAt(t, v);
+      if (t < 0.96) line.getPointAt(Math.min(1, (s + 6) / line.getLength()), ahead).sub(at);
+      else ahead.copy(v);
+      v.setY(0).normalize();
+      lane += (1.3 * (p.wish.x * v.z - p.wish.z * v.x) - lane) * (1 - Math.exp(-dt * 8));
+      at.x += lane * v.z;
+      at.z -= lane * v.x;
+      at.y += 0.07;
+      if (line === upper && s - entry < 7) at.addScaledVector(start, 1 - soft((s - entry) / 7));
+      p.vel.subVectors(at, p.pos).divideScalar(dt);
+      p.pos.copy(at);
+      p.yaw = Math.atan2(v.x, v.z);
+      // Lean well out to the left over the green strip to step off.
+      if (lip && at.y < 28.7 && at.y > 28.12 && at.z > -114.53 && lane > 1) {
+        p.vel.set(-5, 0, 1);
+        return false;
+      }
+      return true;
     }
   });
 }

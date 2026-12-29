@@ -5,6 +5,28 @@
 Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## From Woad to Murrey, 29 December
+
+- Steam Lift. The two needles in `moving.ts` follow the updraught clock. When the needle reaches the last red marks, the middle ring spits steam. The fire under the grating still lies six metres below the room.
+- Woad Vat. The spool on dry boards holds `dy-notion-eyelet`. Stand there for a view across both posts. Before the pumps start, a chest sits in the run-off beside the boards. Take it to the gap while it is wet. Once the chest settles its own boards block a ray to its centre, so the broken lead can touch its strap directly. The usual check still decides what can carry the charge to the far post.
+- Boiler. The little folded shade is beside `dy-11`. Melt its seal with Lampwick and the lamp stays lit on return. The latch is independent. The Candle End is still in Mothwood, where both its plan and its placement live. Moving those together needs the Mothwood hand.
+- Red Room. The loaded drying ring and both wires have the same corners before and after Murrey. Keep them in that order so the room can lose its colour while the hero is in it. The light on the high landing comes up as the drain goes out. There is a jar of madder there for the next fight.
+
+The camera visited nine doors and eighteen stations. The walker made all twelve journeys between doors, retrying one jump in the Lift and two in the Red Room. It reached the Eyelet from Mixing. Putting the wet chest in the gap started the pump. The chest was placed there by the check. Carrying it by hand still wants a play. Lampwick opened the shade. Murrey’s arena check covered loss, retry, victory, the temper, all exits and re-entry. All fourteen scenery meshes took new colours during the live drain.
+
+The four interiors passed the support check. The shared outside view still has one loose plain piece near (-44.8, 22.6, -61.8). The ground check sees five places where feet can sink into decoration, at the two Woad contacts, the balls of woad, the china at the rim and the Boiler flame. It found nothing hovering. Woad has some opposing corner normals on the slack leads, with no area facing the wrong way on average.
+
+## The Mixing Floor and the Drying Loft, 29 December
+
+The first two rooms passed their first look. The plan calls the loft `dye.dryingloft`. The fifteen rooms and forty door views are listed in the [score](../score/dye.md). Vent Foot was photographed only.
+
+- In `rollers.ts` three drums bear the cloth at the far side of the vat, two face the snow shutter and the short one hangs from the vault over the weld. The long hems stay just above the full water level in both states. The three moving falls in `index.ts` and the launders in `mixing.ts` share their ends in `dress.ts`. The floor gutters still wet the same strip of floor.
+- On the way back from Murrey look left of the pier. The dry gate lets blue light through. The scoured path to it is part of the same mesh as the other stains on the cobbles. Keep it there so their surfaces cannot flicker against one another.
+- In `top.ts` the coloured edge belongs to the green bridge itself. The old poles still carry the sails. The fan is easiest to see from the mill and the edge of the Sample Book roof.
+- The two sheets in `look/recipes/dye.ts` are for these rooms. The long lengths use `loomlinen`. In Mixing, `leached` takes the place of glazed brick before baking, including on the stains that follow its joints. It covers four metres to the old sheet's 1.6.
+
+The hero walked all 30 pairs with the vat full, all 42 with it empty and all 12 in the Loft. The climb from Tidemark to the snow shutter took 98 seconds in one run. From the mill the hero got the lint in 9 seconds, and from Murrey's door the salt in 11. The longest shapes cost 52,214 triangles for Mixing and 40,213 for the Loft, both at 16 draws. Both interiors passed the support check. The check of the whole view reports a loose piece at (−44.8, 22.6, −61.8) outside the region.
+
 ## Above the Drying Loft, 27 December
 
 In `top.ts` the Sample Book's eave now carries shutters. Pin the lip just south of the break, pull up and step along to the boards below the fan. The hole in the brickwork **north** of that first post is still a ruin open to the steam. The view across to the fan is best from the pole at z = -3. The two short poles between the banks hold the outer pieces of linen.
@@ -91,7 +113,7 @@ All within a third above the old ones, which was the limit set.
 **Weak, or not done:**
 - From the floor by dy-3 the Madder Vat is mostly its bank of earth: the picture is up on the rim.
 - The Kermes Wall's three built walls are plain.
-- In the Drying Loft the south wall is steam from the middle on, and there one looks at nothing.
+- In the Drying Loft the stair hides most of the green crossing until one leaves the mill door.
 - The upper gallery of the Boiler is still dark, on purpose; rail, edge and shoulder can be told apart.
 - The lake's fire makes two hedges where a knuckle stands in its way. From the far side, 20 m off, it is still small.
 - In Sluice Head the wheel hides half of the red field from the quay; from the door one sees only the hems and the line far off.

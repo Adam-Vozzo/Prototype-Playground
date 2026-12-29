@@ -2,12 +2,23 @@
 
 ## What this is
 The wood off the town and the Thrums, made of a giant's clothes: lamps, moths, Tinea the boss.
-**All fifteen rooms have been remade and judged**, each one piece of clothing in plain cloth with one loud thing in it: read `docs/underloom/score/moth.md` first (idea, order, what is wrong in each room).
+**29 December.** Mothwood is the first country after the town. The plan, places and shapes have fifteen rooms. The [score](../score/moth.md) now records three faults in each from all 37 doorways and from the paths, including the high ones.
 Files: `src/prototypes/underloom/world/regions/moth/` (`hem.ts`, `fold.ts`, `bell.ts` the Lantern, `beds.ts` the Mushroom Beds, `skirt.ts` the Market, `jumper.ts` the Case-Makers, `stocking.ts` the Silk Shaft, `moon.ts` the Moon Room, `feast.ts` the Hall, `scarf.ts` the Gully, `hankie.ts` Under the Cup, `casket.ts` the Larder, `larder.ts` what breaks in it, `fur.ts` Dam Tinea, `flannel.ts` the Hole, `fringe.ts` the Root, `coats.ts`, `low.ts`, `high.ts`, `wood.ts`, `index.ts`, `things.ts`, `palette.ts`), plan `world/plan/moth.ts`,
 walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/checks/mothwood.js` (`checks/moth.js` is the Moth animal, not the region).
 
 ## Where it stands
-**The region is closed.** Walked by somebody else (`docs/underloom/score/moth-verdict.md`): five rooms kept, ten mended since, none redone. Nobody has judged the mends.
+**First pair for review.** Shapes changed in First Fold and the Eaten Hall. The lead rebuilds the distant views. No change to the fight or to the plan.
+- First Fold's high path has a scalloped border. The tape in the valley follows the actual triangles underfoot. Check the napkin from both ends and the hanging edge against the letters from above.
+- In the Hall check both states of the Larder plate. For the open hole set `g.save.rooms['moth.hall'] = { plate: 2 }` before the room loads, or walk `checks/larder.js`. From (-9.9, 22.2, -24.75) look down, then from (-11.9, 0.3, -24.4) look back towards the chair.
+- `checks/mothwood.js` now starts with `hem`. In `part=thread` the hero caught the ledge at 18.6 m, stood at 20 m, then turned and jumped down again because the walker was waiting for a pole grip at 20.4 m. The walker now accepts feet on the lip and carries on to the next point. The grip and the hero are unchanged.
+
+**Walked for this pair.** All twenty ways through First Fold and six through the Hall, both before and after `#tinea`, with `running+ladder+bias+plumb+weight`. Also the pole without stitches, and the plate with the Larder walk. The lamp now shows under the tent from the Gully, though the way still turns off to the right of the picture. From the rim of the broken plate you see the light first. The flower mat comes fully into view on the way down.
+
+**For the next round.** The region check finds two faces of stockinet in the same plane at (-7.8, 12.7, -7.6) in the Case-Makers. Check the lip of the flue when doing that room. The shared far view has one loose piece near (-44.8, 22.6, -61.8). Neither room of the first pair has anything loose in it or in its own view.
+
+## Earlier rounds
+
+Walked by somebody else (`docs/underloom/score/moth-verdict.md`): five rooms kept, ten mended since, none redone. Nobody has judged the mends.
 - **New shape in the Gully, not judged** (plan: `docs/underloom/shapes/moth.md`, "Where the light goes"): from the second bend a hem (`lip`) carries the thread to the Cup, and the light goes down a groove (`cut`) under it to the bones. The groove is about a metre higher in its middle than the plan says, or the bank hides the light from the hem. Check it with `mothwood.js` parts gully, groove, bottom.
 - **The end of the scarf, finished, not judged** (same plan, section 2): mo-10 is 5 x 5; its cloth is drawn aside with `curtain`, its edge rolled and run out over the ground with `rolled`, the sill covered with `doorstep` (all `coats.ts`), and the scarf (`knit.ts`) goes through it and ends in tassels under the tablecloth. The lamp in the napkin hangs near its north mouth, and one side of that mouth is turned back: from the Gully it is what one goes home to.
 - **What lies on the ground lies closer than 14 cm to something solid**, or `areas/mason.ts` takes it for a loose thing and it thins out round the hero: the scarf had a hole in it that followed one all the way down.
@@ -48,7 +59,7 @@ The Larder has only one door; the Root's lower one needs `plumb`.
 - engine's road log earlier listed `mo-pin-market` ("it isn't there"), `mo-notion-eye` and `mo-pocket-cup` as out of reach; ways/moth.js has entries for pin and eye since. Not re-confirmed on the road.
 
 ## What is next
-Nothing here but what the owner finds. The table in the score says what is still weak. Never run: `through.js rooms=moth` with `knows=running` alone or `running+catch`, for the rooms the plan lets you into without the ladder.
+Wait for review of the first pair. The new table at the top of the score is the list for the next pass. Never run: `through.js rooms=moth` with `knows=running` alone or `running+catch`, for the rooms the plan lets you into without the ladder.
 The critic saw two test runs go wrong that passed on fresh starts (a Button Eye run ended in the Lantern, a forced jump to the Beds after the fight stalled). Cause unknown.
 
 ## How to work on it

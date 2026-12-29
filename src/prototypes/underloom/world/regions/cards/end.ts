@@ -3,7 +3,7 @@ import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { drape } from '../../kits/line';
 import { binding, fallen, heap, scraps } from './cliffs';
-import { b, beam, c, chance, climb, deck, deco, glow, hung, iron, k, LAMP, leaf, lines, newel, oak, pages, panel, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
+import { b, beam, c, chance, climb, deck, deco, glow, hung, iron, k, LAMP, leaf, lines, newel, oak, pages, panel, parquet, rail, rock, shade, shell, side, stockFloor, spill, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
 
@@ -133,14 +133,14 @@ const yard: Shapes['yard'] = (m, r) => {
 /* ---------- The Blanks ---------- */
 
 const blanks: Shapes['blanks'] = (m, r) => {
-  const clean: Coat = { tex: 'rag', tint: 0xfff9ed, glow: 0.58, solid: 'wood', cell: 3 },
-    folded = { ...clean, tint: 0xc6d8f4, glow: 0.58 };
+  const clean: Coat = { tex: 'rag', tint: 0xfff9ed, glow: 0.49, solid: 'wood', cell: 3 },
+    folded = { ...clean, tint: 0x99b5da, glow: 0.43 };
   shell(m, r, {
-    floor: { ...folded, tint: 0xd7e4ff, glow: 0.37 }, coat: folded, piers: false, lid: false,
+    floor: { ...folded, tint: 0x94acd1, glow: 0.27 }, coat: folded, piers: false, lid: false,
     south: { wins: [{ at: -10, y: 13, w: 3, h: 11, open: true }, { at: 4, y: 13, w: 3, h: 11, open: true }] },
   });
   r.ceiling(clean);
-  r.mist(0, 0, 0, 38, 28, 30, 0xe2ebff, 0.008);
+  r.mist(0, 0, 0, 38, 28, 30, 0xbdcfef, 0.005);
   r.mark('spawn.ca-11', -13.82, 2.02, -0.7, 1.46);
   r.mark('spawn.ca-12', 14.8, 0.02, 8.3, -1.99);
   // Uncut stock. The edges bow out from the weight on them, but the
@@ -151,10 +151,21 @@ const blanks: Shapes['blanks'] = (m, r) => {
     for (let i = 0; i < n; i++) {
       const v = i / n, y = h * v, dy = h / n, phase = x + 0.84 * i;
       const bow = (h > 10 ? 0.38 : 0.08) * Math.sin(v * PI);
-      const side = { ...pages, tint: i % 4 ? 0xe6edff : 0xfff8f0, glow: 0.5 + 0.36 * v, cell: 99 };
+      const side = { ...pages, tint: i % 4 ? 0xbecbde : 0xf4e8ce, glow: 0.28 + 0.41 * v, cell: 99 };
       m.at(x + bow * Math.sin(phase * 0.33), y, z + bow * Math.cos(phase * 0.46), 0.032 * Math.sin(phase), () => {
         m.box(0, 0, 0, w - 0.02, dy - 0.044, d - 0.02, deco(side), 't');
-        const lip = 0.17 + 0.16 * Math.sin(phase * 4);
+        const lip = 0.22 + 0.2 * Math.sin(phase * 4);
+        if (i % 4 === 2 && w > 3.5) {
+          // Four leaves have slipped forward. The lower edge rolls under
+          // its own weight, leaving a deep blue tuck in the uncut stock.
+          const sign = z > 0 ? -1 : 1;
+          const p = (s: number, u: number): P => [s * (w - 0.43) / 2, dy - 0.062 - (0.17 + 0.095 * s) * u * u, sign * (d / 2 - 0.1 + (0.5 + Math.sin(phase + s) * 0.14) * u)];
+          for (let j = 0; j < 5; j++) {
+            const a = j / 5, b = (j + 1) / 5;
+            m.quad(p(-1, a), p(1, a), p(1, b), p(-1, b), { ...clean, glow: 0.57, cell: 99, double: true, solid: false });
+          }
+          m.box(0, dy - 0.34, sign * (d / 2 - 0.01), w - 0.38, 0.26, 0.052, deco({ ...folded, cell: 99, tint: 0x8892b0, glow: 0.16 }), 'bt');
+        }
         m.box(0, dy - 0.044, 0, w + lip, 0.044, d + lip, deco({ ...folded, cell: 99 }), '', deco({ ...clean, cell: 99 }));
       });
     }
@@ -178,7 +189,7 @@ const blanks: Shapes['blanks'] = (m, r) => {
     [12, 1.4, 6.2, 5, -0.18], [11.6, 1.4, 5.8, 4.9, 0.06],
   ].entries()) {
     // Each with a shadow where it lies on the next, and here and there a corner that has come up on the side one comes from.
-    m.at(x, 0.009 * i, z, a, () => leaf(m, w, d, { ...clean, tint: i % 2 ? 0xe8effe : 0xfffaf0, glow: 0.42 + 0.03 * i }, { yaw: a, wide: 0.24, turn: 0.62 + 0.12 * (i % 3), up: [[0], [3], [], [0], [3], [1], [0], []][i], back: { tex: 'rag', tint: 0xb4c8ec, glow: 0.5 } }));
+    m.at(x, 0.009 * i, z, a, () => leaf(m, w, d, { ...clean, tint: i % 2 ? 0xe8effe : 0xfffaf0, glow: 0.42 + 0.03 * i }, { yaw: a, wide: 0.29, dark: 0x445073, floor: 0x94acd1, turn: 0.75 + 0.12 * (i % 3), up: [[0], [3], [], [0], [3], [1], [0], []][i], back: { tex: 'rag', tint: 0xb4c8ec, glow: 0.5 } }));
   }
   r.mark('bed', 11.6, 0, 1.4, -PI / 2);
   r.mark('item:ca-page-blanks', -3, 9.1, 10.4);
@@ -192,16 +203,44 @@ const blanks: Shapes['blanks'] = (m, r) => {
   // A marker hangs out of the page stack, just above the last jump.
   m.box(-3.6, 5.3, 8.76, 0.46, 3.76, 0.05, { tex: 'felt', tint: 0x11796e, glow: 0.36, solid: false });
   m.box(-3.6, 9.04, 10.2, 0.46, 0.02, 2.88, { tex: 'felt', tint: 0x11796e, glow: 0.36, solid: false });
+  // The last folds of the roll curl around the opening. No punched
+  // holes on this side of the wax. These sheets have yet to be used.
+  for (const [x, y, z, yaw] of [[17.34, 0, 8.3, -PI / 2], [-17.34, 2, -0.7, PI / 2]]) m.at(x, y, z, yaw, () => {
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const lip = (u: number, v: number): P => [s * (1.78 + 0.5 * i + u * 0.5), v * (4.7 + 0.6 * i), 0.08 + 0.4 * Math.sin(u * PI) + 0.39 * (1 - v) ** 2];
+        for (let j = 0; j < 6; j++) {
+          const a = j / 6, b = (j + 1) / 6;
+          m.quad(lip(a, 0), lip(b, 0), lip(b, 1), lip(a, 1), { ...clean, solid: false, tint: j < 3 ? 0xffeed2 : 0x9cabce, double: true });
+        }
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      const ridge = (u: number): P => [u * 3.4, 4.28 + 0.56 * i + 0.6 * u * u, 0.31 + i * 0.15];
+      for (let j = -10; j < 10; j++) {
+        const a = ridge(j / 10), b = ridge((j + 1) / 10);
+        m.quad(a, b, [b[0], b[1] + 0.82, 0], [a[0], a[1] + 0.82, 0], { ...clean, solid: false, double: true, glow: 0.66 - i * 0.14 });
+      }
+    }
+    m.lamp(0, 4.17, 1.12, 0xffedcb, 7, 2.68);
+  });
   // One sheet slips free and folds over the sleeping place.
-  const fold = (s: number, t: number): P => [7.6 + t * 9.78, 7.35 + 4.3 * (t - 0.68) ** 2 + 1.2 * s * t, 1.5 + 3.4 * s];
+  const fold = (s: number, t: number): P => [7.6 + t * 9.78, 5.22 + 4.3 * (t - 0.68) ** 2 + 1.2 * s * t, 1.5 + 3.4 * s];
   for (let i = 0; i < 16; i++) {
     const a = i / 16, b = (i + 1) / 16;
     m.quad(fold(-1, a), fold(1, a), fold(1, b), fold(-1, b), deco({ ...clean, double: true }));
   }
-  m.bar([7.65, 9.33, -1.9], [7.65, 27.4, -1.9], 0.044, deco(folded), 5);
-  m.bar([7.65, 9.33, 4.9], [7.65, 27.4, 4.9], 0.044, deco(folded), 5);
+  m.bar([7.6, 7.2, -1.9], [7.65, 27.4, -1.9], 0.044, deco(folded), 5);
+  m.bar([7.6, 7.2, 4.9], [7.65, 27.4, 4.9], 0.044, deco(folded), 5);
+  // The selvage curls down at the front of the canopy.
+  for (let i = 0; i < 12; i++) {
+    const p = (u: number, v: number): P => [7.6 - 0.34 * Math.sin(v * PI), 7.21 - (0.53 + 0.37 * u * u) * v, 1.5 + u * 3.4];
+    const a = i / 6 - 1, b = a + 1 / 6;
+    for (let j = 0; j < 4; j++) m.quad(p(a, j / 4), p(b, j / 4), p(b, (j + 1) / 4), p(a, (j + 1) / 4), { ...clean, solid: false, double: true, glow: 0.83 - j * 0.12 });
+  }
   for (const [x, y, z, s] of [[-8, 9, 3, 18], [8, 9, 3, 18], [0, 22, 0, 24]]) m.lamp(x, y, z, 0xfffaf0, s, 1.3);
-  c.lamp(m, r, 13.4, 7.1, 0, { kind: 'hang', drop: 3.48, size: 2.4, color: 0xffb66d, reach: 10, power: 3.2 });
+  c.lamp(m, r, 13.4, 5.02, 0, { kind: 'hang', drop: 1.6, size: 2.4, color: 0xffbd77, reach: 13, power: 5.3 });
+  r.halo(12.9, 3.38, 0, 0xffca83, 3.8, 0.41, 0.03);
   m.zone('shelter', 0, 0, 0, r.w - 2, 6, r.d - 2);
 };
 
@@ -220,7 +259,7 @@ const reading: Shapes['reading'] = (m, r) => {
   const x0 = -r.w / 2 + 0.6, z0 = -r.d / 2 + 0.6;
   // Three rows of listeners. Windows are high behind them, well above
   // the fight. Every seat faces the one circle of light.
-  const faded = { ...panel, tint: 0x9d6c72, glow: 0.14, cell: 6 },
+  const faded = { ...panel, tint: 0x5e526f, glow: 0.11, cell: 6 },
     velvet = { ...oak, tint: 0x794747, glow: 0.24, cell: 5 },
     walnut = { ...oak, tint: 0xb87a58, glow: 0.3, cell: 5 },
     bracket = deco({ ...oak, tint: 0xf0ac78, glow: 0.46, cell: 5 }),
@@ -229,9 +268,9 @@ const reading: Shapes['reading'] = (m, r) => {
   shell(m, r, {
     piers: false, coat: faded, floor: { ...parquet, tint: 0xecbdac, glow: 0.25 },
     south: { wins: [-11, 4, 16].map((at) => ({ at, y: 23, w: 4, h: 1.3 })) },
-    west: { coat: { tex: 'shelved', tint: 0xc18d8f, glow: 0.18, solid: 'wood', cell: 6 } },
+    west: { coat: { tex: 'shelved', tint: 0x837b97, glow: 0.16, solid: 'wood', cell: 6 } },
   });
-  r.mist(0, 0, 0, 46, 30, 46, 0x986b77, 0.0038);
+  r.mist(0, 0, 0, 46, 30, 46, 0x8a819c, 0.0029);
   r.mark('spawn.ca-12', -13.22, 12.02, -13.89, 0.96);
   r.mark('spawn.ca-13', 15.3, 0.02, -18, -0.48);
   // The tier boards recede by half a metre per row. Only the edges
@@ -249,11 +288,19 @@ const reading: Shapes['reading'] = (m, r) => {
         const n = Math.floor(length / 1.55);
         for (let i = 0; i < n; i++) {
           const dx = ((i + 0.5) / n - 0.5) * length, a = i * 7.2 + x + row * 4;
-          const h = 3.2 + 0.58 * Math.sin(a), tilt = 0.22 * Math.sin(a * 0.37);
+          const h = 3.2 + 0.77 * Math.sin(a), tilt = 0.22 * Math.sin(a * 0.37);
           m.at(dx, y, depth - 0.52, -dx * 0.027, () => {
             m.quad([-0.66, 0, 0], [0.66, 0, 0], [0.66 + tilt, h, 0.12], [-0.66 + tilt, h, 0.12], {
-              tex: 'punched', tint: i % 3 ? 0xc29183 : 0xe5bf9a, glow: 0.15 + 0.04 * (2 - row), solid: false, cell: 99, double: true,
+              tex: 'punched', tint: i % 3 ? 0xa7a3b5 : 0xd2b7a0, glow: 0.14 + 0.06 * (2 - row), solid: false, cell: 99, double: true,
             });
+            // The cards sit in individual shoes. Corners catch the light
+            // where whole rows have leaned together over the rail.
+            m.box(0, 0.04, 0.018, 1.38, 0.27, 0.29, deco(velvet), 'b');
+            if (i % 3 === row) {
+              m.quad([-0.64 + tilt, h - 0.37, 0.15], [0.63 + tilt, h - 0.37, 0.15], [0.63 + tilt, h, 0.15], [-0.64 + tilt, h, 0.15],
+                deco({ tex: 'rag', tint: 0xffd399, glow: 0.47 }));
+              for (const u of [-0.4, 0, 0.4]) m.bar([u + tilt, h - 0.19, 0.14], [u + tilt, h - 0.19, 0.17], 0.092, deco({ tex: 'plain', glow: 0.83, tint: 0xffdfad }), 10);
+            }
           });
         }
       }
@@ -273,8 +320,22 @@ const reading: Shapes['reading'] = (m, r) => {
       }
     });
   }
+  // A ribbed sounding hood hung high behind the lamp. Its scallops
+  // break the long straight line of the ceiling away from the fight.
+  const trim = deco({ ...velvet, tint: 0x63455c, glow: 0.25, double: true });
+  for (let j = 0; j < 24; j++) {
+    const p = (i: number, ring: number): P => {
+      const a = (j + i / 6) * tau / 24, r = [1, 6, 13, 18][ring];
+      return [Math.sin(a) * r, [26.84, 26.37, 24.86, 22.8][ring] - Math.sin(i * PI / 6) * ring * 0.29, Math.cos(a) * r];
+    };
+    for (let i = 0; i < 6; i++) {
+      for (let k = 0; k < 3; k++) m.quad(p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k), trim);
+      m.bar(p(i, 3), p(i + 1, 3), 0.087, gold, 6);
+    }
+    m.bar(p(0, 3), [p(0, 3)[0], 27.4, p(0, 3)[2]], 0.096, deco(walnut), 6);
+  }
   // In high up, at the back, as one comes late into a reading; and down the side of it.
-  deck(m, x0, z0, -12.4, -13, 12, { wall: 'nw', rail: '' });
+  deck(m, x0, z0, -12.4, -13, 12, { wall: 'nw', rail: '', top: stockFloor });
   rail(m, [-12.5, 12, z0], [-12.5, 12, -15.9]);
   rail(m, [-17.6, 12, -13.1], [-15.7, 12, -13.1]);
   climb(m, [-19.6, 0, 6.4], [-19.6, 12, -13], 3.4);
@@ -298,9 +359,18 @@ const reading: Shapes['reading'] = (m, r) => {
   m.lathe(x, 10.4, z, [[0, 3.52], [0.26, 3.52], [0.52, 3.19], [1.66, 2.48], [2.47, 0.68], [3.1, 0.51]], 24, deco(velvet));
   for (const [y, d] of [[10.37, 3.56], [12.05, 2.52], [13.28, 0.61]]) m.bar([x, y, z], [x, y + 0.12, z], d, gold, 24);
   m.lathe(x, 9.53, z, [[0, 0.44], [0.18, 1.55], [0.5, 2.64], [0.88, 3.18]], 24, { tex: 'plain', tint: WHITE, glow: 1, solid: false });
+  // Read the scale of the lamp from the scalloped fringe of ticket
+  // holes. The rim is well above every head and the arena stays clear.
+  for (let i = 0; i < 48; i++) {
+    const a = i * tau / 48;
+    m.at(x + Math.sin(a) * 3.52, 10.51, z + Math.cos(a) * 3.52, a, () => {
+      m.bar([0, 0, 0.04], [0, 0.72, -0.47], 0.044, gold, 5);
+      m.bar([0, 0, 0], [0, 0, 0.14], 0.091, deco({ tex: 'plain', tint: WHITE, glow: 1.15 }), 10);
+    });
+  }
   r.halo(x, 9.8, z, LAMP, 8, 0.42);
-  m.lamp(x, 8.3, z, 0xffe2c1, 19, 4.2);
-  m.lamp(x, 3.6, z, 0xffebc9, 10, 2.6);
+  m.lamp(x, 8.3, z, 0xffe2c1, 19, 6.2);
+  m.lamp(x, 3.6, z, 0xffebc9, 10, 3.8);
   for (const [dx, dz] of [[9, 9], [-9, -9], [9, -9], [-9, 9]]) m.lamp(x + dx, 7, z + dz, 0xffdbcd, 15, 1.42);
   c.lamp(m, r, 17.6, 3.7, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 9, power: 1.2 });
   c.lamp(m, r, x0 + 0.1, 16, -19.4, { kind: 'wall', yaw: PI / 2, color: LAMP, reach: 10, power: 1.1 });

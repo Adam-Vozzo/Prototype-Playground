@@ -3,10 +3,12 @@ import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
 import type { V3 } from '../../../game/types';
 import { hand, person } from '../../../story/index';
+import { Glows } from '../../../look/glow';
 import type { Live, Lives, Room } from '../../types';
+import { holes } from '../waste';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { bolt } from './bolt';
-import { gutters } from './dress';
+import { gutters, mouths, RIBBON, vatLevel } from './dress';
 import { drains } from './drain';
 import { fall } from './fall';
 import { KNUCKLES, LEAK } from './roots';
@@ -50,9 +52,10 @@ const animals = (r: Room, more: Record<string, V3[]> = {}) => {
 
 const rooms: Lives = {
   async ventfoot(r) {
+    holes(r, true);
     bed(r);
     pools(r, 7, 0.86);
-    snow(r, [0, 0, 0], { wide: 4.7, top: 27, low: 1.6 });
+    snow(r, [0, 0, 39], { wide: 4.7, top: 27, low: 1.6 });
     await animals(r);
   },
   async dryingloft(r) {
@@ -67,7 +70,14 @@ const rooms: Lives = {
   async mixing(r) {
     shuttleStop(r, [16.95, 24, -17.97], [18.47, 24, -19.49], 0, [12.68, 25.26, -19.22, Math.PI]);
     if (r.flag('#dyer')) lay(r, { 'dy-notion-salt': 'salt' });
-    else for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
+    else {
+      for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
+      // The mouths of the three launders. Each jet narrows as it falls.
+      for (const [dye, light] of [['red', 0xffb085], ['yellow', 0xffeba0], ['blue', 0x92cdff]] as const) {
+        const [x, bed, z] = mouths[dye], y = bed + 0.12, drop = y - vatLevel + 0.1;
+        fall(r, [0, 0.18, 0.4, 0.7, 1].map(t => [x - 1.2 * Math.sqrt(drop) * t, y - drop * t * t, z]), [[0, 0, 0.57], [0, 0, 0.57], [0, 0, 0.51], [0, 0, 0.46], [0, 0, 0.44]], { color: RIBBON[dye], light, torn: 0.17 });
+      }
+    }
     if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
     await person(r, 'threes', r.mark('stall'));
     await animals(r);
@@ -96,6 +106,12 @@ const rooms: Lives = {
   },
   async woad(r) {
     lay(r, { 'dy-notion-eyelet': 'eyelet' });
+    if (!r.flag('#pumps')) {
+      // Run-off wets the spare crate. The dry boards overlooking the
+      // contacts are clear of both the spill and the spark.
+      spill(r, r.p(18.4, 0.02, 7.6), 'blue', 1.25);
+      r.prop('crate', [18.4, 0, 7.6], { yaw: 0.37 });
+    }
     pumps(r, r.p(0, 7.6, 0).y, r.flag('#pumps') ? undefined : bolt(r));
     const [one, two] = spots(r, 'contact');
     // They like it by the pump. It is warm there, and every so often one of them finds out why.
@@ -118,6 +134,18 @@ const rooms: Lives = {
   },
   async boiler(r) {
     lay(r, { wick: 'wick' });
+    // One last wick under the folded shade. Its wax is independent of
+    // the door bar. Light it once and it marks the landing on every return.
+    const shade = r.mark('shade').at;
+    wax(r, 'shade', shade.clone().setX(shade.x + 0.49).setY(shade.y - 0.36), Math.PI / 2, 0.94, 0.8, () => {
+      const lamp = Object.assign(r.game.light.lamp(shade, 0xffac54, 10, 2.8), { live: true });
+      const light = new Glows();
+      light.add(shade, 0xffba68, 1.9, 0.9, 0.08);
+      light.show(r.m.group);
+      r.off(() => {
+        r.game.light.lamps = r.game.light.lamps.filter((l) => l !== lamp);
+      });
+    });
     await animals(r);
   },
   async waxworks(r) {
@@ -125,6 +153,7 @@ const rooms: Lives = {
     pools(r);
     // The other sides of two doors, for whoever comes the other way: once it is down it is down on both.
     const cake = r.mark('wax').at;
+    r.read('dy-wax', r.p(8.3, 1.1, 15), { title: 'A waxed apron', sort: 'WAXWORKS', text: 'Red runs off it. Blue runs off it. Where the two have dripped into the same pot, the dye has set like cheese.' }, 3);
     if (r.get('wax:cake')) r.item('dy-notion-wax', cake);
     else wax(r, 'cake', cake.clone().setZ(cake.z - 0.7), Math.PI, 2, 1.7, () => void r.item('dy-notion-wax', cake));
     await animals(r);
@@ -134,6 +163,9 @@ const rooms: Lives = {
     r.read('dy-pin', r.mark('pin').at, { title: 'A Pin', sort: 'SWATCH', text: 'It has a label and no cloth: "the colour of what is outside". The next page has been left blank, in case.' }, 2.4);
   },
   async redroom(r) {
+    // A sealed jar on the return landing, well away from the arena.
+    // It can be carried through the latch or broken here for its colour.
+    pot(r, 'redroom-jar', r.p(-10.8, 12.25, -20.75), 'red');
     const over = () => r.item('dy-temper-red', r.mark('temper').at);
     if (r.flag('#dyer')) over();
     drains(r);

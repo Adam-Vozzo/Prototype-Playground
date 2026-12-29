@@ -23,9 +23,9 @@ const palettes: Record<string, Palette> = {
     fogNear: 16,
     fogFar: 260,
     vista: [60, 3200],
-    low: { y: 0, color: 0xf4ae44, thickness: 0.55, soften: 190 },
+    low: { y: -42, color: 0xe9ad62, thickness: 0.36, soften: 222 },
     clear: 0.9,
-    clearFrom: 300,
+    clearFrom: 215,
     relief: 0.8,
   },
 };

@@ -243,7 +243,7 @@ export function wheel(m: Mason, x: number, y: number, z: number, R: number, o: W
   return rim;
 }
 /** Two logs that lean, one across, lashed, and a cloth against the rain: a doorway for a room that has no walls. */
-export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: number; wood?: Coat; lamp?: boolean; spread?: number } = {}) {
+export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: number; wood?: Coat; lamp?: boolean; spread?: number; wraps?: number } = {}) {
   const q = r.doors[id],
     wood: Coat = { ...(o.wood ?? { ...dark, tint: 0x9a7a66 }), cell: 99 };
   m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
@@ -254,7 +254,14 @@ export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: 
     for (const s of [-1, 1]) {
       m.bar([s * (w + 0.62 * f_), low, 0.34], [s * (w + 0.2), h + 1.1, 0.3], 0.27, wood, 7, 0.17);
       m.bar([s * (w + 1 * f_), low, 1.5], [s * (w + 0.26), h + 0.5, 0.4], 0.14, wood, 5, 0.1);
-      tube(m, [[s * (w + 0.34), h + 0.28, 0.05], [s * (w + 0.34), h + 0.5, 0.62], [s * (w + 0.3), h + 0.62, 0.05], [s * (w + 0.32), h + 0.36, 0.62]], 0.06, deco({ tex: 'twist', tint: o.lash ?? 0xc8402e, uv: 0.4 }), { n: 5 });
+      if (o.wraps) {
+        const turns = o.wraps;
+        const loops = Array.from({ length: 12 * turns + 1 }, (_, i): P => {
+          const a = i * Math.PI / 6;
+          return [s * (w + 0.3 + Math.cos(a) * 0.27), h + 0.22 + i * 0.012, 0.33 + Math.sin(a) * 0.28];
+        });
+        tube(m, loops, 0.072, deco({ tex: 'twist', tint: o.lash ?? 0xc8402e, uv: 0.4 }), { n: 5 });
+      } else tube(m, [[s * (w + 0.34), h + 0.28, 0.05], [s * (w + 0.34), h + 0.5, 0.62], [s * (w + 0.3), h + 0.62, 0.05], [s * (w + 0.32), h + 0.36, 0.62]], 0.06, deco({ tex: 'twist', tint: o.lash ?? 0xc8402e, uv: 0.4 }), { n: 5 });
     }
     m.bar([-w - 1 * f_, h + 0.38, 0.34], [w + 1.1 * f_, h + 0.56, 0.34], 0.19, wood, 7, 0.15);
     // The cloth: over the log and out, held at two corners.

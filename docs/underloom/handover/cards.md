@@ -4,6 +4,27 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## From the Ear to the Reading, 29 December
+
+On the road, use `stockFloor` for pasted sheets. The old punches along the seams belong to the twelve metre repeat in `look/recipes/cards.ts`. Lay `looseCard` over a join, `wear` down the route, and `runner` from the turned end towards the machine. The two cards someone can read at arm's length use `proof` in `hall.ts`. Keep the bright part down inside the holes. The Blanks still has uncut sheets. In the Reading the new card stops at the landing twelve metres up. The Reader keeps its parquet and the same fighting space.
+
+**Why the Index hoist was missed four times.** Leave the car downstairs and start at (−3.8, 32, −18.2) on the way from ca-16 to ca-14. The lever on the east side was 6.66 m away. The walker looks within four metres for one and a hand reaches two. It waited four times before finding another way, 188 seconds in all. There is now a matching post to the west at both 22 and 32 m. Same start and car, 30.77 seconds and no retries. Keep the post in `drum.ts` and its handle in `index.ts` together.
+
+- 48 and 53. On the upper gallery the glass is round the fixed rim from the red sewing. The address caught in it is on the Index side. Opening ca-16 releases it. Come back to see it on the floor. The empty drawer by the stall is still empty.
+- 49. Take the ordinary climb from the well to the high crossing. From its west end look back for two scuffed edges, the top of the casing and the rim. From the rim dash into the Ear. Keep the landing inside the mouth and the drop to the spiral clear.
+- 51. At the rack turn towards the shelf. The shadow on the card hung below it uses the same taken flag as the spool. Take the first square a beat after it comes back and step into the turn on the third. The seven squares lead up to the spool. Reset the rack for the eight to the pier. The ordinary way over the floor and up between the cards still works without changing the pattern.
+- 50, 52 and the inside of 53 belong with the next rooms. Do not move the ca-16 seal or give the address another saved flag.
+
+## The two test cards, 29 December
+
+Coming up from the Ear, look left before climbing. The rollers hold two repeats of the three gates. The holes in the test card and the light underfoot come from the same rows in `pattern.ts`. The card over the bell in the Index works the same way, with eight rows for the drawers. The moving strip above the reader has the tracks lengthways. Keep the brass edges out of the eight tracks.
+
+A Snips leaves the high rail as you come along it. On the bed of the Canyon a Nib runs from the offcuts under a gate. Coming into the Index from that end, follow the dots left to the rail or turn right to the counter. Stand at (19.54, 22.09, 15.6) and use the little bell. Both Choristers answer. Come back one floor down for the drawer with your name on it. The marks are in `way.ts` and `drum.ts`, the four animals in `world/plan/cards.ts`.
+
+The throws in both rooms still land in the same places. The walker got up all eight drawers first try both on the clock and after the Reader stopped. All six ways through the Canyon and thirty through the Index went through. The slow one in the Index was ca-16 to ca-14 at 148 s. The walker missed the hoist four times at the upper landing. No change to the hoist or its calls in this pass.
+
+One count each way with `life-road.mjs`, at 6 m/s as in [Quiet stretches](quiet.md). The longest stretch without anybody at anything in sight from the Ear through the Hall of Holes was 24 s (65 s on 28 December). From Last Card through the Ear it was 30.5 s (71 s then). Use `--legs 48:52` one way and `--legs 51:64` the other, counting only Last Card through the Ear on the return. Check the room names when the road changes. Both birds came into sight on both runs, for barely a second each time. Without a detour to the bell the Index itself is still quiet for about twenty seconds.
+
 ## Over the Laced Stair, 27 December
 
 From the upper doorway pin the west rail, then the short shelf at the head of the west window, then the near edge of the high walk. Catch the second pin promptly before the camera comes round against the wall. The blue-green lights over the walk pick up the colour of the binding below. In `works.ts`, keep the lower wire open to the valley and the upper glass milky. Above the last washline you used to see into the floors overhead.

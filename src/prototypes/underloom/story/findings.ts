@@ -18,6 +18,6 @@ export const findings: Record<string, Finding> = {
   reader: { title: 'A stay: one card', text: 'It was in a frame, and they were one short. It has one hole in it, the shape of a pair of scissors.', when: '#reader' },
   empty: { title: 'An empty drawer', text: 'Everybody in Selvage has a drawer in the Index, and a card in it for tomorrow. Yours has a name on it, and nothing in it, and nothing behind it.', when: '#reader' },
   truth: { title: 'Thrums', text: 'Ends left on the loom when a cloth is cut away. Somebody has been round after every cutting, with a basket, picking up the ends. Somebody had a warm kitchen, and wool, and rather large hands.', when: '#truth' },
-  fifth: { title: 'One more stay', text: 'All four are out, and the loom did not move. It was waiting for whoever had hold of the other end. It was very patient. You let go.', when: '#row' },
+  fifth: { title: 'One more stay', text: 'All four let go and the loom still did not move. You were holding the other end. The loom waited until you let go.', when: '#row' },
   ...Object.fromEntries(Object.entries(knots).map(([who, k]) => ['knot-' + who, { title: 'A knot: ' + k.name, text: k.text, when: k.event }])),
 };

@@ -8,13 +8,14 @@ import { bow } from '../../../bosses/kite-parts';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
-import { kite, person } from '../../../story';
+import { falls, kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
 import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from './storm';
 import { GULLY, LAUNDER } from './eaves';
 import { glassMaterial } from '../moth/glass';
 import { C, GLASS, LIFT } from './cellar';
 import { NEST } from './roost';
+import { homeward } from './homeward';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -40,6 +41,22 @@ function handle(r: Room, id: string, at: V3, label: () => string, use: () => voi
     },
     update() {},
   } as unknown as Entity);
+}
+/** As on the jumping plank, lean over only if the player has stopped to look
+ * out. Leave their camera alone from the first touch until they step away. */
+function lookDown(r: Room, x: number, y: number, z: number, yaw: number, pitch: number) {
+  const { player, rigging, input } = r.game, centre = r.p(x, y, z);
+  let paused = 0, own = false;
+  r.every((dt) => {
+    const d = player.pos.distanceTo(centre);
+    if (d > 3.4) own = false;
+    else if (Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4 || player.aiming) own = true;
+    if (d > 1.1 || own || !player.grounded || Math.hypot(player.vel.x, player.vel.z) > 0.4 || Math.cos(rigging.yaw - yaw) < 0.61) {
+      paused = 0;
+      return;
+    }
+    if ((paused += dt) > 0.38 && rigging.pitch < pitch) rigging.pitch += (pitch - rigging.pitch) * Math.min(1, 2.6 * dt);
+  });
 }
 const dist = (a: V3, b: V3) => a.distanceTo(b);
 /** Where a Kite takes whoever has hold of its stick, the best place first: there it waits a moment for them to let go. */
@@ -83,6 +100,8 @@ const lives: Lives = {
       t = 0;
       if (r.game.time % 60 < 20) fx.burst('lint', p.pos.clone().setY(p.pos.y + 1.4), { count: 1, speed: 0.4, color: 0xe8eef2 });
     });
+    // He says yes, and one sees him do it.
+    falls(r);
     await person(r, 'pim', r.mark('pim'));
   },
 
@@ -127,6 +146,7 @@ const lives: Lives = {
     gale(r, [3, 52, 0], [30, 22, 30], [6.4, 0, 2.6], { every: 5, low: 0.2 });
     gale(r, [6, 96, 0], [24, 14, 26], [4.6, 0, 0], { every: 7 });
     hen(r);
+    lookDown(r, -8.84, 97, 12.43, 1.22, 1.14);
     r.read('kr-look', r.mark('look').at.clone().setY(r.mark('look').at.y + 1.3), { title: 'Down', text: 'That is everywhere you have been. It looks as if it would fit in a drawer.' });
     r.read('kr-boots', r.p(12.6, 102.2, -1), {
       title: 'Thirty-One Pairs of Boots',
@@ -134,7 +154,7 @@ const lives: Lives = {
       facts: ['Below: the town'],
     });
     const { player: p, save, rigging, input } = r.game,
-      [tip, above] = [r.p(16.4, 101, -1), 0.92];
+      [tip, above] = [r.p(16.4, 101, -1), 1.08];
     // Out at the end of the plank it leans over, as one does. A hand on the camera has it at once, and until one has been back it is not asked again.
     let still = 0,
       own = false;
@@ -158,7 +178,9 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
+    lookDown(r, -20, 1.56, 35.6, 0.2, 1.26);
     await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
+    if (!still(r)) await homeward(r);
   },
 
   async roost(r) {
@@ -361,7 +383,7 @@ async function looseBow(r: Room) {
     foot = r.p(NEST[0], 0.07, NEST[2] + 2.5),
     end = foot.clone(),
     cord = new Cord(r.m, { tex: 'twist', tint: 0xf0e4c8 }, 0.032, 5, 4),
-    knot = (await model(r, bow(0xd8402c, 0.91, 3))).node;
+    knot = (await model(r, bow(0xe5442b, 1.4, 3))).node;
   let free = 0;
   knot.visible = cord.node.visible = false;
   r.every((dt) => {
@@ -373,30 +395,27 @@ async function looseBow(r: Room) {
     }
     // Pull the knot loose and the bow goes after its owner, string and all.
     if (r.game.save.taken[id]) free += dt;
+    else if (r.game.player.has('bias') && !r.game.player.learning && r.game.world?.here?.id === r.id)
+      r.game.ui.hint('crown:bow', 'Jump a second time under the red bow.', 'jump');
     if (free > 2.5) {
       knot.visible = cord.node.visible = false;
       return;
     }
     const t = r.game.time * (calm ? 0.6 : 1.8);
     knot.position.copy(at);
-    knot.position.x += 0.08 * Math.sin(t) + 2 * free;
-    knot.position.y += 0.8 + 0.06 * Math.sin(t * 1.3) + 6 * free * free;
-    knot.position.z -= 0.38;
+    // Once free, sail out through the gap above the Sword-Arm.
+    knot.position.x += 0.08 * Math.sin(t) - 9 * free;
+    knot.position.y += 0.8 + 0.06 * Math.sin(t * 1.3) + free + 1.5 * Math.sin(free * 2.5);
+    knot.position.z += 10 * free - 0.38;
     knot.rotation.set(-0.4 + 0.2 * Math.sin(t * 2), 0.36 + 0.34 * Math.cos(t), 0.24 * Math.sin(t));
     end.copy(foot).sub(knot.position).clampLength(0, 4.8).add(knot.position);
     cord.set(end, knot.position, 0.08);
   });
 }
 
-/**
- * The Old Kite has the whole roof to itself until the loom has moved. After that nobody needs the arm from under it, so it lets you walk past,
- * and only minds if you come up to it.
- */
+/** From the steps one sees where the brass key lies before the Kite wakes. */
 async function old(r: Room) {
-  let fight: Awaited<ReturnType<typeof boss>> = null;
-  const near = new T.Box3().setFromCenterAndSize(r.mark('kite').at.clone().setY(r.box.min.y + 6), new T.Vector3(24, 14, 26)),
-    ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
-  fight = await boss(ring, 'kite', { item: 'bias' });
+  const fight = await boss(r, 'kite', { item: 'bias' });
   kite(r, fight);
   // The Kite has its own lightning, and one clock at a time is enough to count. And until it wakes nothing falls on it.
   wallOfRain(r, () => !!fight && fight.stage !== 'asleep' && fight.stage !== 'talks');
@@ -404,6 +423,10 @@ async function old(r: Room) {
   const { player: p } = r.game,
     mid = r.p(...NEST);
   r.every((dt) => {
+    if (fight?.stage === 'asleep' && r.game.world?.here?.id === r.id && !r.get('brass')) {
+      r.set('brass', 1);
+      r.game.ui.toast('Stand by the brass key. Step away before the lightning strikes.');
+    }
     if (!fight?.on || p.grounded) return;
     const [x, z] = [mid.x - p.pos.x, mid.z - p.pos.z],
       d = Math.hypot(x, z);

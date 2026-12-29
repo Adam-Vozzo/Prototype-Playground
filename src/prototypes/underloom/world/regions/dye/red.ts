@@ -10,7 +10,8 @@
  */
 import type { Shape } from '../../types';
 import { bay, colonnade, pale, paving, stone } from './bones';
-import { c, d, deco, drained, flight, floor, piers, portal, rail, roof, shelf, shell, steamMain, tau, type Coat, type P } from './cellar';
+import { c, d, deco, drained, flight, floor, piers, portal, rail, roof, shelf, shell, steamMain, tau, type Coat, type Mason, type P } from './cellar';
+import { skin, smooth } from './skin';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 import { redWork } from './work';
 
@@ -20,15 +21,52 @@ const RED = 0xff3a24;
 const lit: Tone = (x, y, z) => {
   const mid = 1 - Math.min(1, Math.min(Math.abs(x - X), Math.abs(z)) / 22),
     up = y / (13 + 6 * mid * mid);
-  return up < 0.35 ? blend(0xd8452c, 0xa83026, up / 0.35) : up < 0.7 ? blend(0xa83026, 0x5c1e20, (up - 0.35) / 0.35) : blend(0x5c1e20, 0x2a1317, (up - 0.7) / 0.5);
+  return up < 0.35 ? blend(0xef4522, 0xc5302c, up / 0.35) : up < 0.7 ? blend(0xc5302c, 0x882239, (up - 0.35) / 0.35) : blend(0x882239, 0x382036, (up - 0.7) / 0.5);
 };
 /** The same steam by daylight, and as far up as he let it rise the wall has kept the colour. */
 const drainedTone: Tone = (x, y, z) => {
   const mid = 1 - Math.min(1, Math.min(Math.abs(x - X), Math.abs(z)) / 22),
     up = Math.min(1, y / 18),
-    air = blend(blend(0x9aa6a4, 0xccd2ca, 0.35 + mid * 0.65), 0x8d9a9c, up * 0.6);
+    air = blend(blend(0x71636e, 0xdabfa6, 0.2 + mid * 0.74), 0x635970, up * 0.74);
   return y < 3 ? blend(0xc83e3a, air, 0.08) : air;
 };
+/** The circular drying rack over his head. The gaps are as important
+ * as the lengths still on it. He can see the high doors from the drain.
+ * Keep the rows identical when the light goes down. */
+function rack(m: Mason, vault: (x: number, z: number) => number, low: boolean) {
+  const metal: Coat = { tex: 'iron', solid: 'metal', tint: low ? 0x665054 : 0x451d25, cell: 1.4, glow: 0.27 },
+    brass = deco({ tex: 'stainedcopper', tint: low ? 0xcc9368 : 0xff834c, glow: low ? 0.42 : 0.84 }),
+    point = (a: number, y: number, r: number): P => [X + r * Math.sin(a), y, Z + r * Math.cos(a)];
+  const h = 16.8, size = 5.62;
+  for (let i = 0; i < 48; i++) {
+    const a = i * tau / 48, b = (i + 1) * tau / 48;
+    m.bar(point(a, h, size), point(b, h, size), 0.2, metal, 10);
+    m.bar(point(a, h - 0.35, size), point(b, h - 0.35, size), 0.083, brass, 6);
+    if (i % 4) continue;
+    const [x, , z] = point(a, h, size);
+    m.bar([x, h - 0.47, z], [x, h + 0.27, z], 0.16, brass, 8);
+    if (i % 8 === 0) {
+      const top = vault(x, z);
+      m.bar([x, h, z], [x, top + 0.1, z], 0.095, metal, 7);
+      m.bar([x, top - 0.56, z], [x, top, z], 0.26, brass, 8);
+    }
+    if (i === 36 || i === 28) continue;
+    const drop = Math.max(3.1, 5.6 + 2 * Math.sin(a * 3 + 1.6) + 1.4 * Math.cos(a * 5));
+    const rows = [0, 0.12, 0.24, 0.35, 0.5, 1, 1.65, 2.12, 2.46, ...[0.28, 0.58, 0.82, 1].map(k => 2.46 + (drop - 2.46) * k)].map(v =>
+      Array.from({ length: 14 }, (_, j): P => {
+        const u = j / 13, t = 1 - v / drop, fold = Math.sin(u * 16 + a + t) * 0.19;
+        return point(a + 0.045 + u * 0.414, h - drop + v + t * 0.34 * Math.sin(u * 4 + a), size + t * fold - t * t * 0.44);
+      }));
+    const edge = new Set([...rows[1], ...rows[3]]);
+    skin(m, rows, { tex: 'loomlinen', solid: 'cloth', double: true }, (p, n) => {
+      const k = 1 - smooth(0.35, drop, p[1] - h + drop),
+        fold = 0.5 + 0.48 * (Math.cos(a) * n[0] - Math.sin(a) * n[2]),
+        body = low ? blend(0x977872, 0xf3dbb0, fold) : blend(0x280f20, 0x842b3e, fold);
+      return [edge.has(p) ? (low ? 0xe3be90 : 0xff9556) : blend(body, low ? 0xa02d46 : 0xff4023, k * (0.44 + 0.42 * fold)), low ? 0.38 : 0.5 + 0.5 * k];
+    }, { uv: (x, y) => [x * 0.06, rows[y][0][1] / 3] });
+    for (let j = 1; j < rows[0].length; j++) m.bar(rows[0][j - 1], rows[0][j], 0.042, brass, 5);
+  }
+}
 export const redroom: Shape = (m, r) => {
   const low = drained(r),
     tone = low ? drainedTone : lit,
@@ -56,13 +94,27 @@ export const redroom: Shape = (m, r) => {
   // The vaults go up out of the light, and the four piers stand in front of it.
   const vault = roof(m, r, 15.4, { coat: { ...stone, tint: dark(0xaab0aa, 0.7), foot: 0, cell: 4 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), dark(0xb4bab4, 0.8), 0.35), glow: low ? 0.5 : 0.35 }) });
   piers(m, r, 15.4, () => 0, { coat: { ...stone, tint: dark(0xc4c8c2, 0.42), glow: low ? 0.12 : 0.03 } });
+  rack(m, vault, low);
 
   /* In at the top, and down along two walls to a floor with nothing on it. */
-  const o = { coat: { ...stone, tint: dark(0xbcc1ba), cell: 4 }, top: { ...pale, tint: dark(0xc3c6bf, 0.4), cell: 4 } };
-  shelf(m, [-19.8, 18, 2], [-19.8, 18, -4], 3.2, { ...o, hold: 'l', rail: 'r' });
+  const o = { coat: { ...stone, tint: dark(0xbcc1ba), cell: 2 }, top: { ...pale, tint: dark(0xffc594, 0.36), cell: 2, glow: 0.27 }, edge: low ? 0xd3a473 : 0xff673a };
+  shelf(m, [-19.8, 18, 2], [-19.8, 18, -4], 3.2, { ...o, hold: 'l' });
+  // A single taut wire on the two overlooks. Looking across it from
+  // either high door one sees the hems hanging over the drain.
+  const wire = (x: number, y: number, z: number, dx: number, dz: number, n: number) => {
+    const at = (i: number, h: number): P => [x + dx * i / n, y + h, z + dz * i / n];
+    const iron: Coat = { tex: 'iron', tint: 0x664440, solid: 'metal', glow: 0.32 };
+    m.bar(at(0, 0.74), at(n, 0.74), 0.026, iron, 5);
+    for (let i = 0; i <= n; i++) {
+      m.bar(at(i, 0), at(i, 0.78), 0.036, iron, 6);
+      m.bar(at(i, 0.71), at(i, 0.82), 0.061, deco({ tint: o.edge, glow: 0.88 }), 8);
+    }
+  };
+  wire(-18.3, 18, 1.9, 0, -5.8, 2);
   flight(m, [-19.8, 12, -15.4], [-19.8, 18, -4], 3.2, { ...o, rail: 'l' });
   shelf(m, [-19.8, 12, -15.4], [-19.8, 12, -21.4], 3.2, { ...o, rail: '' });
-  shelf(m, [-18.2, 12, -19.8], [-4.4, 12, -19.8], 3.2, { ...o, hold: 'l', rail: 'r' });
+  shelf(m, [-18.2, 12, -19.8], [-4.4, 12, -19.8], 3.2, { ...o, hold: 'l' });
+  wire(-18.2, 12, -18.3, 13.8, 0, 5);
   flight(m, [17.4, 0, -19.8], [-4.4, 12, -19.8], 3.2, { ...o, rail: 'l' });
   // The two ends of the galleries that ended in air.
   rail(m, [-21.3, 18, 1.86], [-18.45, 18, 1.86]);
@@ -88,6 +140,13 @@ export const redroom: Shape = (m, r) => {
       m.quad(on(far_, i), on(far_, i + 1), on(near, i + 1), on(near, i), flat(RED, 1), undefined, low ? { tint: [deep(far_).tint, deep(far_).tint, deep(near).tint, deep(near).tint], glow: [0.3, 0.3, 0.3, 0.3] } : undefined);
     }
   const bar = deco(low ? { tex: 'iron', tint: 0x6a6e70 } : { tex: 'iron', tint: 0x3a1216, glow: 0.4 });
+  for (const radius of [0.85, 2.7, 4.12, 4.74]) {
+    c.turned(m, X, 0.027, Z, [[0, radius + 0.085], [0.02, radius + 0.06], [0.02, radius - 0.06], [0, radius - 0.085]], 48, { ...bar, tint: low ? 0x7d5e49 : 0x6e2a24 }, { caps: false });
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = i * tau / 24;
+    c.turned(m, X + 4.46 * Math.sin(a), 0.02, Z + 4.46 * Math.cos(a), [[0, 0.11], [0.06, 0.09]], 6, deco({ tex: 'stainedcopper', tint: low ? 0x916945 : 0xff9250, glow: 0.65 }));
+  }
   for (let i = -5; i <= 5; i++) m.box(X + i * 0.72, 0.014, Z, 0.11, 0.013, 2 * Math.sqrt(R * R - (i * 0.72) ** 2) - 0.02, bar, 'bns');
   for (const [x, z] of [[-16, 14], [14, 14], [14, -10], [-16, -10]] as const) {
     d.floorGrate(m, r, x, 0, z, 3.4, 3.4, { power: 1.2, color: RED, out: low });
@@ -111,15 +170,22 @@ export const redroom: Shape = (m, r) => {
     m.lamp(12, 6, 10, 0xe6ebe6, 22, 1.4);
     m.lamp(-10, 6, -10, 0xe6ebe6, 22, 1.2);
     m.lamp(15, 7, -13, 0xe6ebe6, 20, 1.6);
-    r.mist(X, 0.2, Z, 30, 7, 30, 0xd8dcd6, 0.03);
+    r.mist(X, 0.2, Z, 30, 4, 30, 0xfadabc, 0.013);
+    m.lamp(-8.7, 13.4, -19.2, 0xffcf81, 16, 4);
   } else {
-    m.lamp(X, 1.6, Z, RED, 24, 5);
-    m.lamp(X, 6, Z, 0xff6a48, 30, 2);
+    m.lamp(X, 1.6, Z, RED, 24, 8);
+    m.lamp(X, 6, Z, 0xff6a48, 30, 3.4);
+    m.lamp(X, 11.5, Z, 0xff3a28, 22, 5);
     // Something to see one's own feet by, up on the galleries.
     m.lamp(-14, 21, -4, 0xff9a78, 13, 1.8);
     m.lamp(-8, 15.4, -15, 0xff9a78, 14, 1.8);
-    r.halo(X, 0.4, Z, RED, 6, 0.2, 0.06);
+    r.halo(X, 0.4, Z, RED, 8, 0.44, 0.06);
     r.mist(X, 0.1, Z, 26, 8, 26, 0xff4a30, 0.012);
   }
   redWork(m, r, vault);
+  m.dye(batch => {
+    if (batch.tex !== 'vatbrick') return;
+    batch.tex = 'leached';
+    for (let i = 0; i < batch.uv.length; i++) batch.uv[i] *= 0.4;
+  });
 };

@@ -335,7 +335,11 @@ const mixed = {
   },
   /** After #kite: the storm has been let go, and it is the same afternoon up here as everywhere. */
   'crown.clear': {
-    ...open(0xccd0cc, 0.3, [80, 1900]),
+    ...open(0xccd0cc, 0.3, [80, 3000]),
+    clear: 0.92,
+    clearFrom: 218,
+    relief: 0.84,
+    low: { y: -54, color: 0x6695a2, thickness: 0.28, soften: 178 },
     fogNear: 24,
     fogFar: 320,
     sunPower: 1.66,

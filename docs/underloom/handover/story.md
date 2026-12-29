@@ -6,6 +6,7 @@ Everybody's lines, the found pages, scripted scenes, opening and endings, errand
 - **What may be asked about a save:** `story/now.ts`. **What stops being true:** `story/truth.ts` (idle lines and barks are held against it).
 - **Lines:** `people/lines.ts` (Oakum, Quillon, the Three, Hob), `story/voices/*` (the rest, and later lines for the town), `story/strangers.ts` (whoever comes far too early or late), `story/bouts.ts` (second fights), `story/gossip.ts`, `story/heard.ts`, `story/rumours.ts`, `story/next.ts` (what the town has noticed of the next place on the main road, stage by stage, and which stages are quiet on purpose).
 - **Scenes:** `story/scenes/*`, run by `director.ts` (`Stage`: shot, frame, caption, wait, travel), drawn by `screen.ts`; `story/last.ts` is the live half of the last six rooms and `kite`.
+- **The water:** `flood` and `pim.drain` in `story/scenes/flood.ts`, begun by `rises(room)` in `treadles.foot` and `falls(room)` in `crown.loft` (`story/tide.ts`). `wet(n)` in `voices/pim.ts` is true for as long as the town is under water and he is still up there: the town, the choice at the end, the ending `hold` and the names go by it. Seen with `film.mjs flood --room treadles.foot`, tried with `checks/flood.js`.
 - `story/pages.ts`, `story/epitaphs.ts`, `story/notes.ts`; `sim/errands.ts` + `commissions.ts`, `sim/shop.ts`. Models and acting in `people/` are not mine.
 
 ## Where it stands (25 December)

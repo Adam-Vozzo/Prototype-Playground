@@ -1,5 +1,6 @@
 /** Ravel's smock, laid out flat and drawn a texel at a time, with everything that has been sewn on it and chalk where there is room for more. */
 import { random } from '../look/paint';
+import { PINHEADS, sew, TEMPERS } from '../player/hero/trims';
 import { ink, pen, type Pen } from './pix';
 
 export const SMOCK = { w: 150, h: 156 };
@@ -49,10 +50,6 @@ function pieceAt(x: number, y: number) {
 const PATCHES: [number, number, number, number][] = [
   [52, 50, 15, 13], [83, 104, 16, 15], [31, 52, 12, 12], [78, 38, 13, 12], [48, 112, 15, 16], [102, 56, 12, 13], [66, 86, 14, 12], [96, 122, 13, 12],
   [55, 27, 11, 10], [35, 124, 13, 11], [84, 66, 13, 13], [22, 66, 11, 11], [66, 124, 14, 12], [47, 72, 12, 11], [110, 68, 11, 11], [66, 64, 12, 11],
-];
-const CLOTHS: [string, string, string, 'plain' | 'check' | 'dots' | 'stripe'][] = [
-  ['#8d5a3e', '#a06c4b', '#6f4430', 'check'], ['#7d8f73', '#92a386', '#64755c', 'plain'], ['#c7b48a', '#d6c59e', '#a8956c', 'dots'], ['#5f7a8c', '#7690a1', '#4b6474', 'stripe'],
-  ['#9a7048', '#b18558', '#7b5735', 'plain'], ['#8a5c6a', '#a1717f', '#6d4653', 'dots'], ['#b8a878', '#cabb8d', '#94855a', 'check'], ['#58705f', '#6d8674', '#45594b', 'stripe'],
 ];
 const chalk = '#8b8672';
 
@@ -108,27 +105,7 @@ export function drawSmock(s: Sewn, canvas?: HTMLCanvasElement) {
       dashes(p, x, y, w, h, chalk);
       return;
     }
-    const [a, b, c, kind] = CLOTHS[i % CLOTHS.length],
-      whole = i < Math.floor(s.patches / 3) * 3;
-    p.box(x + 1, y + 1, w, h, ink.void);
-    p.box(x, y, w, h, a);
-    for (let j = 0; j < h; j++)
-      for (let q = 0; q < w; q++) {
-        const mark = kind === 'check' ? ((q >> 2) + (j >> 2)) % 2 === 0 : kind === 'stripe' ? q % 4 === 0 : kind === 'dots' ? q % 4 === 1 && j % 4 === 1 : false;
-        if (mark) p.dot(x + q, y + j, b);
-        else if (r() < 0.16) p.dot(x + q, y + j, (q + j) % 2 ? b : c);
-      }
-    p.box(x, y + h - 1, w, 1, c);
-    // three together make a stitch of health, and then they are sewn in saffron
-    const thread = whole ? ink.thread : ink.bone;
-    for (let q = 1; q < w - 1; q += 3) {
-      p.box(x + q, y - 1, 1, 3, thread);
-      p.box(x + q, y + h - 2, 1, 3, thread);
-    }
-    for (let j = 2; j < h - 1; j += 3) {
-      p.box(x - 1, y + j, 3, 1, thread);
-      p.box(x + w - 2, y + j, 3, 1, thread);
-    }
+    sew(p, i, s.patches, x, y, w, h, r);
   });
 
   /* pockets, along the hem */
@@ -165,16 +142,30 @@ export function drawSmock(s: Sewn, canvas?: HTMLCanvasElement) {
       p.dot(x + 2, y + 1, ink.void);
     }
   }
-  /* pins, through the left cuff */
-  for (let i = 0; i < 5; i++) {
-    const x = 9 + i * 4,
-      y = 82 + i * 2;
-    if (i < s.pins) {
-      p.line(x + 5, y - 13, x, y, ink.void, 2);
-      p.line(x + 5, y - 13, x, y, '#d8d2bc');
-      p.disc(x + 5, y - 14, 2.2, ink.void);
-      p.disc(x + 5, y - 14, 1.6, ['#c65a4a', '#e2c25a', '#7d9fb2', '#8fae7a', '#c7b48a'][i]);
-    } else for (let k = 0; k < 13; k += 3) p.dot(Math.round(x + (5 * k) / 13), y - k, chalk);
+  /* The scarf laid over the collar, one band at its end for each pocket. */
+  for (let x = 8; x <= 77; x++) {
+    const y = 9 + Math.round(3 * Math.sin(x * 0.12));
+    p.box(x, y, 1, 10, ink.void);
+    p.box(x, y + 1, 1, 8, x % 4 ? ink.thread2 : ink.brass2);
+    p.box(x, y + 2, 1, 5, ink.thread);
+    if (x < 8 + 4 * s.pockets && x % 4 < 2) p.box(x, y + 1, 1, 8, x % 4 ? '#fff0a4' : '#713e27');
+  }
+  for (let y = 14; y < 21; y += 2) p.line(5, y, 8, y - 1, ink.thread);
+  /* Unclip the pincushion from the hat and lay it beside the cuff. */
+  if (s.pins) {
+    for (let i = 0; i < s.pins; i++) {
+      const a = (i - (s.pins - 1) / 2) * 0.24, x = Math.round(17 + Math.sin(a) * 20), y = Math.round(103 - Math.cos(a) * 20);
+      p.line(x, y, 17, 104, ink.void, 2);
+      p.line(x, y, 17, 104, '#d8d2bc');
+      p.disc(x, y, 2.5, ink.void);
+      p.disc(x, y, 1.9, PINHEADS[i]);
+      p.dot(x - 1, y - 1, '#fff8da');
+    }
+    p.disc(17, 104, 8, ink.void);
+    p.disc(17, 104, 7, ink.rust);
+    p.disc(17, 102, 5.5, ink.rust2);
+    p.box(11, 104, 12, 1, ink.brass3);
+    p.box(14, 99, 4, 1, '#db9172');
   }
   /* spools, on a cord from the right hip */
   p.line(100, 96, 128, 104, '#6b5438');
@@ -199,8 +190,6 @@ function dashes(p: Pen, x: number, y: number, w: number, h: number, color: strin
   for (let q = 0; q < w; q++) if (q % 4 < 2) (p.dot(x + q, y, color), p.dot(x + w - 1 - q, y + h - 1, color));
   for (let j = 0; j < h; j++) if (j % 4 < 2) (p.dot(x, y + j, color), p.dot(x + w - 1, y + h - 1 - j, color));
 }
-/** Steel takes these colours one after another as it is heated and let cool. */
-export const TEMPERS = ['#d8b45a', '#b0703a', '#8a4f72', '#4f6fa6', '#86a9ba'];
 
 /** The Crook, standing up, with one of its heads on. */
 export function crook(p: Pen, x: number, top: number, foot: number, temper: number, head: string) {
@@ -220,7 +209,7 @@ export function crook(p: Pen, x: number, top: number, foot: number, temper: numb
       p.box(x - 2, y, 5, 1, '#fff2cf');
     } else for (const q of [-3, 3]) p.box(x + q, y + 1, 1, 2, chalk);
   }
-  const m = { '#': '#d8cfae', o: '#9c9170', '-': '#e9b44c', x: '#b9b4a2', s: '#7d8a90' };
+  const m = { '#': TEMPERS[temper - 1] ?? '#d8cfae', o: '#9c9170', '-': '#e9b44c', x: '#b9b4a2', s: '#7d8a90' };
   const rows = heads[head] ?? heads.plain;
   const g = pen(rows[0].length + 2, rows.length + 2);
   g.art(1, 1, rows, m);

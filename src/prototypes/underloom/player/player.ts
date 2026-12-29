@@ -85,6 +85,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.hp = Math.min(p.hpMax, p.hp + n);
     },
     place(pos, yaw) {
+      p.chute = undefined;
       if (p.seizedBy) combat.free(false);
       me.drop();
       unpick.stop();
@@ -436,6 +437,19 @@ export async function makePlayer(game: Game): Promise<Player> {
     if (p.move === 'dead') {
       if (p.hp > 0) me.to(p.grounded ? 'ground' : 'air');
       else moves.limp(dt);
+    } else if (p.chute) {
+      // Like the bucket, the tray carries the body. Leave the stick and both camera axes live.
+      if (p.move !== 'slide') {
+        line.release();
+        me.drop();
+        moves.fall();
+        me.to('slide');
+      }
+      me.peak = p.pos.y;
+      if (!p.chute.step(dt)) {
+        p.chute = undefined;
+        moves.fall();
+      }
     } else if (p.seizedBy) {
       eyes.update(dt);
       combat.held(dt);

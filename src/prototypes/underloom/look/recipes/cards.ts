@@ -1,4 +1,5 @@
 /** The Card Library: card by the million, seen from the edge, the front, and with the light through it; drawers, desks, wax. */
+import { cards as patterns } from '../../world/regions/cards/pattern';
 import { Easel } from '../easel';
 import { clamp } from '../noise';
 import { ramps } from '../pigments';
@@ -149,6 +150,56 @@ function panelled() {
   });
   return e.relief(0.1).grime(0.12, 3).level(0.44, 0.13).done(ramps.ink, ramps.wood);
 }
+/** One whole leaf in the moving V of the Index. Each drawer has a
+ * track. Feed the bottom of the card into the rollers first. */
+function pianola() {
+  const e = new Easel(200, 92, 1777),
+    fibres = e.noise(75, 26), age = e.noise(6, 3);
+  e.each((i, x, y) => {
+    const col = Math.floor(x / 25), row = Math.floor((91 - y) / 11.5),
+      dx = Math.abs(x - 12 - col * 25), dy = Math.abs(91.5 - y - (row + 0.5) * 11.5);
+    e.tone[i] = 0.68 + fibres[i] * 0.07 + age[i] * 0.17;
+    if (dx === 12 || y < 2 || y > 89) e.tone[i] -= 0.19;
+    if (patterns.index.rows[col][row] === 'x' && dx < 8 && dy < 3.6) {
+      e.tone[i] = dy < 2.8 ? 0.03 : 0.37;
+      e.z[i] = -2;
+    }
+  });
+  return e.relief(0.06).done(ramps.bone);
+}
+
+/** Old cards laid face down, four courses to twelve metres. Pulled nails,
+ * plugs and the occasional glimpse of wood run along the punched margins. */
+function pasteboard() {
+  const size = 432, e = new Easel(size, size, 1748),
+    fibres = e.noise(110, 127), wash = e.noise(9, 11), board = e.noise(5, 120);
+  const cuts = [0, 103, 232, 324, size], joins = [37, 144, 82, 197];
+  e.each((i, x, y) => {
+    const row = cuts.findIndex(v => v > y) - 1,
+      t = y - cuts[row], high = cuts[row + 1] - cuts[row],
+      a = (x + joins[row] + Math.floor(t * (row % 2 ? 0.055 : -0.04))) % size,
+      joint = 187 + row * 13, left = a < joint, u = left ? a : a - joint,
+      w = left ? joint : size - joint, id = 2 * row + Number(left),
+      edge = Math.min(t, u), under = Math.min(high - t, w - u),
+      fluff = wash[i] * 0.1 + fibres[i] * 0.12;
+    e.tone[i] = 0.63 + 0.065 * Math.sin(id * 7.8) + fluff;
+    if (edge < 4) e.tone[i] -= (4 - edge) * 0.072;
+    if (under <= 2) e.tone[i] += 0.12;
+    // A pair of fine ruled lines and part of an old tally.
+    if (t === high - 10 || (u === 16 && id % 3)) e.tone[i] -= 0.085;
+    if (t > high - 9 && t < high - 4 && (a + id) % 16 === 0) e.tone[i] -= 0.14;
+    const k = Math.floor((t - 5) / 15);
+    if (t < 6 || t > high - 12 || u > 15 || (k + id * 2) % 7 === 2) return;
+    const d = Math.hypot(u - 8, t - 12 - k * 15) + fibres[i] * 0.4;
+    if (d >= 4.6) return;
+    e.tone[i] = d > 3.6 ? 0.82 : d > 2.8 ? 0.35 : 0.54 + fluff;
+    if (d < 3.2 && (id + k * 3) % 5 < 2) {
+      e.pig[i] = 1;
+      e.tone[i] = 0.37 + 0.21 * board[i];
+    }
+  });
+  return e.done(ramps.bone, ramps.wood);
+}
 /** 3 m. Reading-room floor: narrow boards laid herring-bone, waxed, black at the joints. */
 function parquet() {
   const e = new Easel(96, 96, 1747),
@@ -212,6 +263,8 @@ export const cards: Sheets = {
   wax: [1, wax],
   register: [2, register],
   panelled: [2, panelled],
+  pasteboard: [12, pasteboard],
+  pianola: [0, pianola],
   parquet: [3, parquet],
   shelved: [3, shelved],
   dotlight: [3, dotlight, true],

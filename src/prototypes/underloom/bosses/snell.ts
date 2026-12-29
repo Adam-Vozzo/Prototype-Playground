@@ -139,23 +139,32 @@ async function make(f: Fight): Promise<Body> {
   core.node.position.set(0, 0, 0);
   core.node.add(he.fig.node);
   core.face = 0.34;
-  core.focus = (o) => sits ? he.fig.bones.head.getWorldPosition(o).setY(o.y - 0.1) : o.copy(pos).setY(f.floor + 1.9);
+  const finish = new T.Vector3();
+  core.duel = finish;
+  // Make room while he crouches. At the top of the leap he is already above his mark.
+  core.tops = (o) => f.stage === 'warn' && f.id === 'needle'
+    ? o.copy(f.aim).setY(f.floor + 5.5)
+    : o.copy(pos).setY(pos.y + 3.25);
+  core.focus = (o) => sits ? he.fig.bones.head.getWorldPosition(o).setY(o.y - 0.1) : o.copy(pos).setY(pos.y + 1.9);
   // For the scene when it is over. He has a stool with him.
   let sits = false, grace = 0;
   Object.assign(core, { play: (act: string) => void (act === 'sit' && (sits = true)) });
 
   // He steps round to face her before he asks her to answer.
   // On a strip only five metres wide he must pass on the inside.
-  let shown = 0;
+  let shown = 0, measured = false;
   const looks = new T.Vector3();
   return {
     core,
     waitsForHero(dt) {
       // Let the ordinary rescue put her back on the last safe stitch.
       // The curtain takes another .35 s to clear after the midpoint.
-      if (f.hero.pos.y < f.floor - 1.5 || (grace > 0 && game.ui.busy)) grace = 1.35;
+      if (f.hero.astray || f.hero.pos.y < f.floor - 1.5 || game.ui.calm || (grace > 0 && (game.ui.busy || game.input.blocked))) grace = 1.35;
       else grace = Math.max(0, grace - dt);
-      if (grace > 0) tape.node.visible = false;
+      if (grace > 0) {
+        shown = 0;
+        tape.node.visible = false;
+      }
       return grace > 0;
     },
     roam(dt) {
@@ -171,17 +180,19 @@ async function make(f: Fight): Promise<Body> {
       const distance = Math.hypot(goal - u, acrossTo - x);
       const stride = Math.min(1, clamp(distance * 1.7, 4.4, 8) * dt / Math.max(0.1, distance));
       place(f.at, mix(u, goal, stride), mix(x, acrossTo, stride));
-      // Give her a moment to see him settle. She can always look
-      // away, so there is an end to his patience.
+      // Give her a moment to see him settle. If she turns away, he must still come back into view.
       const eye = v.copy(f.at).setY(f.floor + 1.4).project(game.camera);
       const ahead = (u - a) * forward + (x - b) * side;
-      const beside = f.t > 1.4 && ahead > -0.5;
+      // At the very end of the row there may be no more cloth in front of her.
+      const beside = f.t > 1.4 && (ahead > -0.5 || game.camera.position.distanceTo(f.at) > 3);
       const seen = eye.z < 1 && Math.abs(eye.x) < 0.46 && Math.abs(eye.y) < 0.68 && (ahead > 0.7 || beside);
       shown = seen ? shown + dt : 0;
-      return shown > 0.16 || f.t > f.now.rest + 3.4;
+      return shown > 0.16;
     },
     warns(id) {
       shown = 0;
+      measured = false;
+      if (id === 'needle') f.aim.copy(f.hero.pos).setY(f.floor);
       from = along(f.at);
       flip = f.rand() < 0.5 ? 1 : -1;
       if (id === 'clean') f.voice?.says('open');
@@ -198,6 +209,11 @@ async function make(f: Fight): Promise<Body> {
       } else game.sound.play('shears.snip', f.at);
     },
     spent(id) {
+      if (f.stage === 'warn' && f.move.beat) {
+        const bill = he.fig.bones.billT.getWorldPosition(v);
+        game.sound.play('shears.snip', bill, { pitch: 0.65 });
+        game.fx.burst('spark', bill, { count: 10, speed: 4, color: 0xffda87 });
+      }
       if (lunge > 0.05 && (id === 'stride' || id === 'point' || id === 'clean')) {
         f.at.x += Math.sin(f.way) * lunge;
         f.at.z += Math.cos(f.way) * lunge;
@@ -251,7 +267,15 @@ async function make(f: Fight): Promise<Body> {
             v.copy(f.hero.pos).sub(f.at).setY(0).normalize();
             f.at.addScaledVector(v, dt * 3.6);
           }
-          Object.assign(want, { pitch: -0.32 * p, bill: 0.9 * p, arms: 0.7 * p });
+          // The instant of stillness before he cuts. The metronome counts him in.
+          const left = dur - t, beat = f.move.beat!;
+          if (!measured && left <= beat + 0.1) {
+            measured = true;
+            if (f.hero.notions.has('metronome')) game.sound.play('notion.tick-hit', pos, { pitch: 1.25 });
+          }
+          const dip = ease(clamp((beat + 0.08 - left) / 0.16));
+          Object.assign(want, { pitch: -0.32 * p + 0.38 * dip, bill: 0.9 * p + 0.22 * dip, arms: 0.7 * p });
+          quick = 16;
         } else if (blow) [quick, want.pitch, want.bill, want.arms, out] = [40, 1.18, 0, 1, 0.9];
         else if (k < 0.72) Object.assign(want, { pitch: 1.22, arms: 0.9 }), (out = 0.9);
       } else if (id === 'stride' && (busy || spent)) {
@@ -295,7 +319,12 @@ async function make(f: Fight): Promise<Body> {
         else if (blow) [quick, want.split, want.drop, want.arms, out] = [40, 1.35, 0.95, 1.4, 11 * ease(k)];
         else if (k < 0.75) Object.assign(want, { split: 1.35, drop: 0.95, arms: 0.6 });
       }
-      if (stage === 'down') Object.assign(want, { drop: 0.5, pitch: 0.2, arms: 0.4 });
+      if (stage === 'down') {
+        // The blades close on the Crook. He finishes the bow, very slowly, on one knee.
+        const stop = ease(clamp(t / 0.38)) * ease(clamp((dur - t) / 0.52));
+        Object.assign(want, { drop: 0.7 * stop, pitch: 0.85 * stop, split: 0.62 * stop, arms: 0.42 * stop });
+        quick = 18;
+      }
       if (stage === 'wakes') he.acts.bow = k < 0.6 ? 1 : 0;
       if (stage === 'turns') {
         // Steps back on to what there wasn't, without looking, and it is there.
@@ -312,7 +341,12 @@ async function make(f: Fight): Promise<Body> {
       way.set(Math.sin(f.way), 0, Math.cos(f.way));
       if (jump) way.copy(f.aim).sub(f.at).setY(0).normalize();
       pos.copy(f.at).addScaledVector(way, lunge).y = f.floor + high;
-      he.shine(dt, f.open ? 1 : 0, busy ? (id === 'clean' ? 1 : 0.7) * (warn ? p : 1) : 0);
+      // The tape is a promise. The picture must already have room for the far end when he sets out.
+      const run = id === 'clean' ? 11 : id === 'point' ? 8 : id === 'stride' ? 7.5 : 0;
+      if (busy && run) finish.copy(f.at).addScaledVector(way, run);
+      else finish.copy(f.hero.pos);
+      const glint = warn && f.move.beat && dur - t < f.move.beat + 0.08;
+      he.shine(dt, f.open || glint ? 1 : 0, busy ? (id === 'clean' ? 1 : 0.7) * (warn ? p : 1) : 0);
       spin = yaw;
       he.step(dt, pos, spin, want, quick, hurt);
       hurt = false;

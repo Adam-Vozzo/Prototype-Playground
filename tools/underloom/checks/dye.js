@@ -21,7 +21,7 @@ const q = new URLSearchParams(location.hash.split('?')[1]),
   log = [];
 const d = await drive({ stitches: q.get('knows') ?? 'running+catch', events: (q.get('events') ?? '').split(',').filter(Boolean) });
 const want = (ok, what) => (ok || failed.push(what), log.push(`${ok ? 'yes' : 'NO '}  ${what}`), ok),
-  at = (x, y, z) => w.here.p(x, y, z),
+  at = (x, y, z) => w.here.p(x, y, z + (w.here.id === 'dye.ventfoot' ? 39 : 0)),
   own = () => p.pos.clone().sub(at(0, 0, 0)).toArray().map((n) => +n.toFixed(1)).join(','),
   /** Where the shapes put them. */
   MARKS = {

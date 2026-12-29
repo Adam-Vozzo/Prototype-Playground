@@ -1,5 +1,6 @@
 /** The String Nave, the Choir beside it, the West Window and the box behind it. */
 import type { Shapes } from '../../types';
+import { belfry, stalls, walnut } from './hours';
 import { laced } from '../../../player/holds';
 import { choirStall, crossing } from './crossing';
 import { NOTE, along, banner, base, boots, cheer, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, marble, onWall, plaster, porches, quilt, rail, ruleStone, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
@@ -24,7 +25,7 @@ function tuningPins(m: Mason, r: Kit) {
       for (let i = -7; i <= 7; i++) {
         const x = i * 0.78, y = 2.4 + 7 * ((i + 7) / 14) ** 2;
         m.bar([x, y, 5.91], [x, y, 6.54], 0.16, gilt, 6);
-        m.bar([x, y, 6.37], [x, 35.4, 6.21], 0.042, deco({ tint: 0xffe6a1, glow: 0.82 }), 4);
+        m.bar([x, y, 6.37], [x, 35.4, 6.21], 0.063, deco({ tint: 0xf6bc7d, glow: 0.36 }), 4);
         m.bar([x, y + 0.47, 6.37], [x, y + 0.89, 6.37], 0.081, gilt, 4);
       }
     });
@@ -36,17 +37,16 @@ function tuningPins(m: Mason, r: Kit) {
  * attached to a roof beam and frames the next one down the hall. */
 function eyes(m: Mason, bays: number[]) {
   for (const z of bays.filter(z => z >= -34 && z <= 37)) {
-    for (const x of [-11.6, 10.6]) {
-      const at = (i: number): P => [x + Math.sin(i * Math.PI / 8) * 3.26, 10.5 + Math.cos(i * Math.PI / 8) * 4.68, z];
-      tube(m, Array.from({ length: 17 }, (_, i) => at(i)), 0.13, gilt, { n: 4, caps: false });
-      for (const i of [0, 2, 14]) {
-        const a = at(i);
-        m.bar(a, [a[0], 47.24, z], 0.045, deco({ tint: 0xffebbb, glow: 0.56 }), 3);
-      }
-      m.bar(at(0), [x, 10.6, z], 0.048, gilt, 4);
-      turned(m, x, 9.4, z, [[0, 0.04], [0.74, 0.41], [1.45, 0.12]], 6, deco({ tint: 0xffedb3, glow: 1 }));
-      if ((z + 2) % 24 === 0) m.lamp(x, 9.55, z, k.hue.lamp, 16, 1.4);
+    const x = 10.6;
+    const at = (i: number): P => [x + Math.sin(i * Math.PI / 8) * 3.26, 10.5 + Math.cos(i * Math.PI / 8) * 4.68, z];
+    tube(m, Array.from({ length: 17 }, (_, i) => at(i)), 0.13, gilt, { n: 4, caps: false });
+    for (const i of [0, 2, 14]) {
+      const a = at(i);
+      m.bar(a, [a[0], 47.24, z], 0.045, deco({ tint: 0xffebbb, glow: 0.56 }), 3);
     }
+    m.bar(at(0), [x, 10.6, z], 0.048, gilt, 4);
+    turned(m, x, 9.4, z, [[0, 0.04], [0.74, 0.41], [1.45, 0.12]], 6, deco({ tint: 0xffedb3, glow: 1 }));
+    if ((z + 2) % 24 === 0) m.lamp(x, 9.55, z, k.hue.lamp, 16, 1.4);
   }
 }
 
@@ -103,29 +103,40 @@ const shapes: Shapes = {
     const bays = lines(r, 2, { edge: 0.8 }),
       edge = r.d / 2 - 0.6;
     let z = -edge;
-    const aisle = { ...marble, tint: 0xb6a9ba, glow: 0.23 };
-    r.mist(0, 0, 0, 46, 50, 98, 0xb09ab2, 0.0042);
-    r.mark('spawn.ha-2', -19.75, 0.04, -42.7, 0.69);
+    const aisle = { ...marble, tint: 0x726783, glow: 0.02 };
+    r.mist(0, 0, 0, 46, 50, 98, 0x8a779c, 0.0058);
+    for (const id of ['start', 'ha-2']) r.mark('spawn.' + id, -18.9, 0.04, -42.24, 0.89);
     for (const b of [...bays, edge + 9]) {
       const to = Math.min(edge, b - 0.45);
-      if (to > z) ground(m, -21.4, z, 21.4, to, 0, aisle, 2.1);
-      if (b < edge) ground(m, -21.4, b - 0.45, 21.4, b + 0.45, 0, { ...aisle, tint: 0x9884a2 });
+      if (to > z) ground(m, -21.4, z, 21.4, to, 0, aisle, 1.38);
+      if (b < edge) ground(m, -21.4, b - 0.45, 21.4, b + 0.45, 0, { ...aisle, tint: 0x433a55 });
       z = b + 0.45;
     }
-    const violet = { ...plaster, tint: 0x79648e, glow: 0.2, cell: 4 };
-    shell(m, r, { w: row(r, 'w', { y: 3, w: 3.8, h: 25 }, { from: -34, to: 28 }), s: row(r, 's', { y: 4, w: 4.2, h: 24, power: 1 }, { from: -13, to: 13 }) }, { rails: [1.15, 30], coat: violet });
+    const violet = { ...plaster, tint: 0x42334f, glow: 0.035, cell: 4 };
+    shell(m, r, { w: row(r, 'w', { y: 1.9, w: 4.75, h: 26, power: 1.45 }, { from: -34, to: 28 }), s: row(r, 's', { y: 4, w: 4.2, h: 24, power: 1 }, { from: -13, to: 13 }) }, { rails: [30], coat: violet, posts: false });
     lid(m, r, { way: 'x' });
     // Arches of timber from wall to wall: what makes a nave of a hall.
     for (const b of bays)
       for (const s of [-1, 1]) {
         const pts: P[] = [[21.2, 27.4, b], [17.8, 34.6, b], [12.4, 40.4, b], [6, 44.4, b], [0, 46.4, b]];
         for (let i = 1; i < pts.length; i++) beam(m, [s * pts[i - 1][0], pts[i - 1][1], b], [s * pts[i][0], pts[i][1], b], 0.6, 0.85 - i * 0.07, deco({ ...timber, cell: 5 }));
-        m.box(s * 21, 26.2, b, 0.9, 1.4, 1, deco(timber));
+        // Each springer sits in a pair of oak corbels built into the wall.
+        m.box(s * 21, 26.2, b, 0.9, 1.4, 1, deco(walnut));
+        for (const t of [-1, 1])
+          beam(m, [s * 21.4, 24.6, b + t * 0.31], [s * 20.72, 26.2, b + t * 0.31], 0.26, 0.3, deco(timber));
       }
     porches(m, r, ['ha-4']);
     crossing(m, r, violet);
+    // The office wrapped the side facing the gallery in felt to quiet the tuning pins.
+    // The other three faces still carry the storey numbers.
+    for (let i = 0; i < 16; i++) {
+      const x = -7.76 + 0.72 * i;
+      m.box(x + 0.36, 1.44, -28.075, 0.72, 33.36, 0.114,
+        deco({ tex: 'greyfelt', tint: i % 2 ? 0x453549 : 0x503948, cell: 4 }), 'stbew');
+    }
     tuningPins(m, r);
     eyes(m, bays);
+    belfry(m, r, bays);
     // The harp: a foot of timber along the floor, a pillar at the end where the long strings are, and the neck they all hang from.
     const { x, z0, z1, each } = HARP,
       spans: [number, number][] = [[z0, HARP.gaps[0][0]], [HARP.gaps[0][1], z1]],
@@ -139,7 +150,7 @@ const shapes: Shapes = {
           const Z = a + 0.4 + ((b - a - 0.8) * i) / n,
             top = neck(Z),
             thick = 0.022 + 0.024 * (top / 37);
-          const wire = deco({ tint: shade(i % 7 ? 0xffedb9 : 0xf5b17e, 0.92 + thread() * 0.15), glow: 0.84 });
+          const wire = deco({ tint: shade(i % 7 ? 0xffdb94 : 0xc88759, 0.7 + thread() * 0.3), glow: 0.52 });
           m.bar([X, 0.4, Z], [X * 0.5 - 1, top, Z], thick * 1.28, wire, 3);
           if (X === -2) continue;
           const h = 2 + 4 * (1 + Math.sin(Z * 0.21)), mid = X - (1 + X / 2) * (h - 0.4) / (top - 0.4);
@@ -160,26 +171,22 @@ const shapes: Shapes = {
     // Felt where an office walks, marble where a visitor does.
     // The quiet walk turns under the windows, joins both doors and
     // meets the blue step of the chair. Butt the seams at each turn.
-    k.runner(m, [[-12, 0, 43], [12.5, 0, 43]], 3);
-    k.runner(m, [[11, 0, -33.84], [11, 0, 41.5]], 3);
-    k.runner(m, [[-10.5, 0, 41.5], [-10.5, 0, -41.2]], 3);
-    k.runner(m, [[-9, 0, -35.34], [12.5, 0, -35.34]], 3);
-    k.runner(m, [[-19, 0, -42.7], [-9, 0, -42.7]], 3);
-    k.runner(m, [[12.5, 0, 16.3], [19, 0, 16.3]], 2.55);
-    // A comb of light on the far side of each runner. The lengths of
-    // the slivers follow the rise of the neck and stop at the wall.
-    for (const s of [-1, 1]) for (const [z, count] of [[-8, 9], [3, 6], [18, 8], [29, 6]]) {
-      const far = s > 0 ? 12.52 : 12.02;
-      m.lamp(s * 14, 1.6, z + 3.1, 0xffcb80, 9.5, 1.28);
-      for (let i = 0; i < count; i++) {
-        const at = z + i * 0.74, len = 6.55 + 2.2 * Math.sin(i * 0.65 + z * 0.42);
-        const point = (t: number, side: number): P =>
-          [s * (far + t * len), 0.012, at + t * len * 0.41 + side * (0.135 - 0.124 * t)];
-        for (let j = 0; j < 3; j++)
-          m.quad(point(j / 3, -1), point(j / 3, 1), point((j + 1) / 3, 1), point((j + 1) / 3, -1),
-            deco({ ...aisle, tint: 0xffdca0, glow: 0.58 - j * 0.11, double: true, cell: 99 }));
+    const runner = (a: P, b: P, width = 3) => {
+      k.runner(m, [a, b], width, { tint: 0x85658a });
+      // The edge is doubled over and sewn down with a narrow stripe of buff wool.
+      const along = a[0] === b[0], d = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      for (const side of [-1, 1]) for (const [inset, w] of [[0.18, 0.086], [0.34, 0.034]]) {
+        const off = side * (width / 2 - inset);
+        m.box((a[0] + b[0]) / 2 + (along ? off : 0), 0.031, (a[2] + b[2]) / 2 + (along ? 0 : off),
+          along ? w : d, 0.012, along ? d : w, deco({ ...k.felt, tint: 0xf0bb8c, cell: 2 }), 'bnsew');
       }
-    }
+    };
+    runner([-12, 0, 43], [12.5, 0, 43]);
+    runner([11, 0, -33.84], [11, 0, 41.5]);
+    runner([-10.5, 0, 41.5], [-10.5, 0, -41.2]);
+    runner([-9, 0, -35.34], [12.5, 0, -35.34]);
+    runner([-19, 0, -42.7], [-9, 0, -42.7]);
+    runner([12.5, 0, 16.3], [19, 0, 16.3], 2.55);
     // A blue binding on the three edges where the chair stops.
     for (const [y, z] of [[0, -38.4], [6, -41.91], [34, -41.91]]) {
       m.box(0, y, z + (y ? -0.78 : 0.78), 4.4, 0.025, 1.56, deco({ ...k.felt, tint: blue, glow: 0.64 }), 'b');
@@ -189,16 +196,33 @@ const shapes: Shapes = {
       m.bar([x, 0, -40.1], [x, 47.4, -40.1], 0.078, gilt, 5);
       lampHung(m, r, x, 47.4, -40.35, 42.52, { reach: 13, power: 2.2, size: 2.35 });
     }
-    lampHung(m, r, -11, 5.71, -43.7, 1.9, { reach: 12, power: 1.8, size: 1.8 });
+    // Beneath the gallery the beadle rings the quarter on the small bells first.
+    for (const [x, drop] of [[-10.8, 2.6], [-4.23, 2.36]]) {
+      const Z = x < -8 ? -45.2 : -43.44;
+      lampHung(m, r, x, 5.71, Z, drop, { reach: 8, power: 2.6, size: 1.57 });
+      for (const s of [-1, 1]) {
+        const length = 0.85 + 0.21 * s;
+        k.bell(m, x, 4.72, Z + s * 0.86, length, { solid: false, rod: 1.01 });
+      }
+    }
     for (const p of [[11, -33], [11, 5], [11, 43], [-10.5, 43], [-10.5, 5], [-10.5, -33]]) r.mark('walk', p[0], 0, p[1]);
     // Under the windows, places to sit and be sorry.
-    for (const b of lines(r, 2, { off: 4 }).filter((b) => b > -33 && b < 31)) k.pew(m, -18.6, 0, b, 4.6, { yaw: Math.PI / 2 });
+    for (const b of lines(r, 2, { off: 4 }).filter((b) => b > -33 && b < 31)) stalls(m, b);
     // North end: a gallery at the height of the refectory, one far up from the court, and between them the strings of a chair.
-    deck(m, -15, -47.4, 21.4, -41.9, 6, { open: 'ne', hung: 's', to: 33.3, each: 6, hold: 0 });
+    deck(m, -12.45, -47.4, -6.23, -44.08, 6, { open: 'ne', hung: 's', to: 33.3, each: 6, hold: 0 });
+    deck(m, -6.23, -47.4, 21.4, -41.9, 6, { open: 'new', hung: 's', to: 33.3, each: 6, hold: 0 });
     flight(m, 3.4, 0, -40, 3.4, 6, -Math.PI / 2);
     deck(m, 11.2, -41.9, 14.8, -38.2, 6, { open: 'n', hung: 's', to: 47, each: 3.6 });
-    deck(m, -12, -47.4, 5, -41.9, 34, { open: 'n', hung: 's', to: 47 });
+    deck(m, -12, -47.4, 5, -41.9, 34, { coat: { ...boards, tint: 0x88686b }, open: 'n', hung: 's', to: 47 });
     r.mark('chair', 0, 0, -40.1);
+    // The underside of the organ loft. Each bracket lands on the chest behind the pipes.
+    for (const x of [-11.93, -7.75, -1.05, 5.65, 12.35, 19.05]) {
+      m.box(x, 0, -46.25, 0.38, 5.32, 0.45, walnut, 'tb');
+      beam(m, [x, 2.05, -46.14], [x, 5.38, x < -6.23 ? -44.35 : -42.17], 0.34, 0.41, walnut);
+      m.box(x, 1.88, -46.25, 0.48, 0.34, 0.54, gilt);
+    }
+    // Air coming off the large pipes catches an open hat just beyond the cut rail.
+    m.zone('updraft', -4.9, 1.8, -37.3, 6.1, 8.9, 4.7, { force: 29 });
     // The organ, which has only been breathing.
     k.pipes(m, 11, 6, -46.5, 9.4, 25);
     ruleStone(m, r, -3.5, 40.4, -47.1, 11);
@@ -206,10 +230,15 @@ const shapes: Shapes = {
     flight(m, 18.9, 6, -41.9, 3.4, 8, Math.PI, { hung: 47 });
     deck(m, 16.4, -31.4, 21.4, 28, 14, { open: 'e', hung: 'w', to: 47, each: 6 });
     flight(m, 18.9, 0, 46, 3.4, 14, 0, { foot: 0 });
-    bays.forEach((b, i) => b > -34 && b < 40 && banner(m, 21.1, 33, b + 4, 3, 13, -Math.PI / 2, cheer(r, i, i % 2 ? 0x9a7896 : 0xc6a88b)));
+    bays.forEach((b, i) => {
+      if (b <= -34 || b >= 40) return;
+      for (const s of [-1, 1]) m.box(21.09, 32.91, b + 4 + s * 1.65, 0.68, 0.18, 0.18, deco(walnut));
+      banner(m, 21.1, 33, b + 4, 3, 13, -Math.PI / 2, cheer(r, i, i % 2 ? 0x9a7896 : 0xc6a88b));
+    });
     k.pew(m, 20.6, 14, -10, 6, { yaw: -Math.PI / 2 });
     k.pew(m, 20.6, 14, 6, 6, { yaw: -Math.PI / 2 });
-    k.nook(m, r, 18.6, 0, -30, 'bells', { s: 3.4 });
+    m.box(18.6, 0, -30, 3.08, 0.21, 2.87, walnut, 'b');
+    k.nook(m, r, 18.6, 0.21, -30, 'bells', { s: 3.4 });
     // See straight through the keeper's grille to the short end of
     // the harp. The wires share a collision face so the keeper can
     // climb from the lacing across the corner without snagging.

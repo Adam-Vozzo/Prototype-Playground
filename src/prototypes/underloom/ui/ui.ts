@@ -9,6 +9,7 @@ import { unpack } from './basket';
 import { makeBench } from './bench';
 import { bell, makeBells } from './bells';
 import { makeCards } from './cards';
+import { makeOpenings } from './openings';
 import { choose } from './choose';
 import { fontCss } from './fonts';
 import { makeFrost } from './frost';
@@ -47,7 +48,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   /* ---------- the sheets, back to front ---------- */
   const glass = makeGlass(),
-    bells = makeBells(game, glass),
+    bells = makeBells(loom),
     hud = makeHud();
   const lensBox = h('div', { class: 'ul-lens-box' }),
     prompt = h('button', { type: 'button', class: 'ul-prompt', tabindex: '-1' }),
@@ -75,7 +76,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   root.append(notes, panels, curtain);
   notes.append(toasts);
   const hints = makeHints(notes, game);
-  const cards = makeCards(notes, input),
+  const cards = makeCards(notes, game),
+    openings = makeOpenings(notes, game),
     seam = makeSeam(root, game),
     frost = makeFrost(lensBox),
     whisper = h('p', { class: 'ul-place', role: 'status' });
@@ -240,12 +242,17 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     const w = root.clientWidth || 2,
       t = root.clientHeight || 2,
       dpr = devicePixelRatio || 1;
-    // whole screen pixels per texel, so nothing painted by hand ever smears
-    const want = Math.max(1, Math.min(3, Math.min(w / 600, t / 340)));
+    // Beyond a wide desktop, grow the page, its lettering and the instruments together.
+    // A short ultrawide still has to fit the page vertically.
+    const wide = Math.max(1, Math.min(w, t * 16 / 9) / 2200);
+    root.style.setProperty('--wide', String(wide));
+    // Whole screen pixels per texel, so nothing painted by hand ever smears.
+    const want = Math.max(1, Math.min(3 * wide, w / 600, t / 340));
     const px = Math.max(1, Math.round(want * dpr)) / dpr;
     root.style.setProperty('--px', px + 'px');
     // type grows with a big screen, more slowly than the screen does, and with what was asked for
-    root.style.setProperty('--t', (Math.max(1, Math.min(w / 1600, t / 900)) ** 0.7 * (game.save?.settings.text ?? 1)).toFixed(3));
+    const type = Math.max(1, Math.min(w / 1600, t / 900) / wide) ** 0.7;
+    root.style.setProperty('--t', (type * wide * (game.save?.settings.text ?? 1)).toFixed(3));
     // a phone's map is drawn a little coarser than its instruments, or the thread is too fine to see
     mapPx = Math.max(px, Math.round(1.5 * dpr) / dpr);
     glass.size(w, t, px);
@@ -423,8 +430,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
     hint: (id, text, action) => hints.show(id, text, action),
     bench: () => bench.show(),
-    view(camera) {
+    view(camera, dt) {
       start.view(camera);
+      openings.view(camera);
+      bells.view(dt, using, ui.busy || !!loom.director?.on || game.player.lens || !!game.player.seizedBy);
     },
 
     update(dt) {
@@ -474,11 +483,12 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.toggle('is-quiet', quiet);
       hud.update(dt, game);
       lens.update(dt, game, !busy);
-      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up);
+      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up || openings.up);
       ringing.update(dt);
       seam.update(dt, busy);
       frost.update(p.cold ?? 0);
       cards.update(dt, busy || !!loom.director?.on);
+      openings.update(dt, quiet || !!loom.director?.on || cards.up || cardLeft > 0 || seam.on || hints.fighting);
       root.classList.toggle('has-seam', seam.on);
       if (placeLeft > 0 && (placeLeft -= dt) <= 0) whisper.classList.remove('is-in');
 
@@ -542,7 +552,6 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (clear) {
         lens.draw(game);
         if (!p.lens) {
-          if (!loom.director?.on && !p.seizedBy) bells.draw(using);
           if (p.lock && !p.lock.gone) {
             const s = glass.focus(p.lock, cam);
             if (s.seen) {
@@ -579,6 +588,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       watch.disconnect();
       input.release();
       known.dispose();
+      bells.dispose();
       press.dispose();
       map.dispose();
       hints.dispose();

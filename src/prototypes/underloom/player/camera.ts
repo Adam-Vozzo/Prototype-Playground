@@ -66,6 +66,7 @@ export function makeCamera(game: Game): Rigging {
     side = 0.35,
     level = 0, // the height it holds while the hero hops
     fall = 0,
+    sliding = 0,
     stood = 0, // the height they last stood at
     lower = false, // looking up no longer: coming down with them
     fov = 60,
@@ -160,7 +161,7 @@ export function makeCamera(game: Game): Rigging {
     let best = 9;
     hulk = null;
     for (const e of g.things.all) {
-      if (e.gone || e.asleep || e === p || e === p.pole?.owner || (p.line?.target === e && p.line.mode === 'swing') || e.radius < HULK || e.height < 1 || !(e.lockable || e.hit)) continue;
+      if (e.gone || e.asleep || e === p || e === p.pole?.owner || (p.line?.target === e && p.line.mode === 'swing') || (e.radius < HULK && !e.duel) || e.height < 1 || !(e.lockable || e.hit)) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius;
       if (d < best && Math.abs(e.pos.y - p.pos.y) < 12) (best = d), (hulk = e);
     }
@@ -233,16 +234,18 @@ export function makeCamera(game: Game): Rigging {
   }
 
   /** Seen from there, how far up or down the hero's boots lie, and the crest of the foe. */
-  function reach(from: T.Vector3) {
+  function reach(from: T.Vector3, feet?: T.Vector3) {
     const p = game.player.pos,
       up = (x: number, y: number, z: number) => Math.atan2(y - from.y, Math.max(0.5, (x - from.x) * Math.sin(r.yaw) + (z - from.z) * Math.cos(r.yaw)));
-    return [up(p.x, Math.min(p.y, at.y), p.z), up(crest.x, crest.y, crest.z)] as const;
+    // He can land nearer the camera than the hero and immediately cut again.
+    const boots = up(p.x, Math.min(p.y, at.y), p.z);
+    return [feet ? Math.min(boots, up(feet.x, feet.y, feet.z)) : boots, up(crest.x, crest.y, crest.z)] as const;
   }
   /** How far back it has to stand, looking down that much, for both of those to go into the picture: no nearer than `back`, no further than `most`. */
-  function spread(pitch: number, back: number, most: number) {
+  function spread(pitch: number, back: number, most: number, feet?: T.Vector3) {
     const all = T.MathUtils.degToRad(game.camera.fov) - 2 * RIM,
       fits = (far: number) => {
-        const [boots, top] = reach(behind(r.yaw, pitch, look).multiplyScalar(far).add(pivot));
+        const [boots, top] = reach(behind(r.yaw, pitch, look).multiplyScalar(far).add(pivot), feet);
         return top - boots < all;
       };
     if (fits(back)) return back;
@@ -296,7 +299,7 @@ export function makeCamera(game: Game): Rigging {
       level = stood = p.pos.y;
       lower = false;
       slack = 1.5;
-      whirl = ahead = open = 0;
+      whirl = ahead = open = sliding = 0;
       along = tight = spent = false;
       boom = (g.tuning as Tuned).camera.back * SIZE;
       home = null;
@@ -351,9 +354,13 @@ export function makeCamera(game: Game): Rigging {
         else focus.lerp(spot, damp(12, dt));
       }
 
-      const towers = !!foe?.tops && !p.seizedBy;
+      // Below the size of a wall, but quick enough to step between the hero and the lens.
+      // Keep the player's steering and aim. Only borrow the framing of a lock.
+      const duel = !foe && !friend && !p.aiming && idle > 0.25 && wary?.duel ? wary : null;
+      const framed = foe ?? duel, feet = framed?.duel ? framed.pos : undefined;
+      const towers = !!framed?.tops && !p.seizedBy;
       if (towers) {
-        foe!.tops!(spot);
+        framed!.tops!(spot);
         // Up with a blade at once, and down again slowly: it is about to go up again.
         if (tower < 0.05) crest.copy(spot);
         else crest.set(crest.x + (spot.x - crest.x) * damp(10, dt), crest.y + (spot.y - crest.y) * damp(spot.y > crest.y ? 10 : 0.8, dt), crest.z + (spot.z - crest.z) * damp(10, dt));
@@ -394,7 +401,21 @@ export function makeCamera(game: Game): Rigging {
       /* turning by itself */
       let back = c.back;
       const dream = !!p.flight?.on && !p.grounded;
-      if (foe) {
+      sliding += ((p.chute ? 1 : 0) - sliding) * damp(7, dt);
+      if (p.chute) {
+        round = null;
+        paired = null;
+        // Read the next bend, including its slope, a little before the hat gets there.
+        // Both axes belong to the hand until it has rested for a whole turn.
+        const run = p.chute.ahead, slope = Math.atan2(-run.y, flat(run));
+        const follow = T.MathUtils.smoothstep(idle, 1.2, 2.1);
+        if (follow) {
+          const by = turnTo(r.yaw, headingOf(run)) * damp(7 * follow, dt);
+          r.yaw += clamp(by, -2.3 * dt, 2.3 * dt);
+          r.pitch += (clamp(slope + 0.29, 0.26, 1.23) - r.pitch) * damp(7 * follow, dt);
+        }
+        back += (4.2 + 1.3 * Math.max(0, slope) - back) * sliding;
+      } else if (foe) {
         const dx = focus.x - p.pos.x,
           dz = focus.z - p.pos.z,
           apart = Math.hypot(dx, dz),
@@ -468,7 +489,7 @@ export function makeCamera(game: Game): Rigging {
       }
 
       /* looking where you are about to land */
-      const dropping = !resting && p.vel.y < -5 && p.move !== 'glide' && p.move !== 'swing';
+      const dropping = !resting && !p.chute && p.vel.y < -5 && p.move !== 'glide' && p.move !== 'swing';
       fall = toward(fall, dropping ? clamp((-p.vel.y - 5) / 21, 0, 1) : 0, dt * (dropping ? 1.6 : 3));
       // On the line it looks up a little instead, toward the next thing to catch.
       hang += ((p.move === 'swing' ? 1 : 0) - hang) * damp(3.5, dt);
@@ -483,7 +504,7 @@ export function makeCamera(game: Game): Rigging {
       if (resting) stood = p.pos.y;
       if (!resting && p.vel.y < 0 && p.pos.y < stood - (hand ? 2.5 : 0.6) && idle > 0.6 && r.pitch < REST - 0.1) lower = true;
       if (idle < 0.6 || foe || friend || p.aiming || r.pitch > REST - 0.03) lower = false;
-      if (lower) r.pitch += (REST - r.pitch) * damp(3.4, dt);
+      if (lower && !p.chute) r.pitch += (REST - r.pitch) * damp(3.4, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
       let pitch = clamp(r.pitch + tip, -1.05, 1.35);
 
@@ -503,7 +524,8 @@ export function makeCamera(game: Game): Rigging {
       // Somebody with a hand on the mouse looks where they like.
       if (!hand) pitch += (Math.min(pitch, 0.1) - pitch) * aloft;
       // Something that towers over them, at arm's length: a few steps further off, until its blades and their boots go in together. It only stands back; which way it looks is still the player's.
-      const enough = towers ? spread(pitch, back, 11 * size) - back : 0;
+      const past = framed?.duel ? Math.min(14, 3.2 + 1.55 * framed.duel.distanceTo(p.pos)) : 0;
+      const enough = towers ? Math.max(past, spread(pitch, back, 11 * size, feet)) - back : 0;
       stand += (enough - stand) * damp(enough > stand ? 5 : 1, dt);
       back += stand;
       back *= (1 + hang * 0.18 + flung * 0.34) * (1 - dread * 0.12);
@@ -528,7 +550,7 @@ export function makeCamera(game: Game): Rigging {
             const free = clearance(g, DUCK, b, back);
             if (free > low + 0.3) (low = free), (bow = b);
           }
-        const want = (roofed && low > 1) || low > over + 0.4 ? 1 : p.move === 'slide' ? 0.55 : 0;
+        const want = p.chute ? 0 : (roofed && low > 1) || low > over + 0.4 ? 1 : p.move === 'slide' ? 0.55 : 0;
         duck += (want - duck) * damp(want > duck ? 16 : 5, dt);
         up += (DUCK - up) * duck;
         pitch += (Math.min(pitch, bow) - pitch) * duck;
@@ -543,8 +565,11 @@ export function makeCamera(game: Game): Rigging {
       g.solids.nudge(pivot.copy(chest), BALL + 0.01);
       reachOut(look.set(at.x, at.y + up + aim * 0.05, at.z));
       reachOut(look.copy(pivot).addScaledVector(right, (side + lead) * (1 - show)));
+      // A turn of the tray can reverse the hero in a second. Follow the seat
+      // or the ordinary running lead puts them out of frame.
+      if (sliding > 0.001) pivot.lerp(spot.copy(p.pos).addScaledVector(UP, 1.03), sliding);
       g.solids.nudge(pivot, BALL + 0.01);
-      snug += ((aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);
+      snug += ((p.chute || aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);
       back *= snug;
       /* something big between the two of them, or round the camera: look over it */
       if (hulk?.gone) hulk = null;
@@ -555,7 +580,7 @@ export function makeCamera(game: Game): Rigging {
         need = clear ?? 0.56;
       }
       // And round, until it is the other side of the hero; unless somebody has a hand on the picture.
-      if (barred && !hand && idle > 0.5 && !foe && loom > 0.2) {
+      if (barred && !p.chute && !hand && idle > 0.5 && !foe && loom > 0.2) {
         const off = turnTo(r.yaw, Math.atan2(p.pos.x - hulk!.pos.x, p.pos.z - hulk!.pos.z));
         r.yaw -= (off < 0 ? -1 : 1) * clamp((2.5 - Math.abs(off)) * 1.5, 0, 1) * (need ? 2.2 : 1.3) * loom * dt;
       }
@@ -590,14 +615,15 @@ export function makeCamera(game: Game): Rigging {
 
       /* what it looks at */
       behind(r.yaw, pitch, gaze).negate();
-      if (dread > 0.01 && !hand) frameBoth(g, 0.5, dread * 0.45, 0);
+      if (sliding > 0.001) tilt(-pitch + 0.125, sliding * clamp(boom / 4, 0, 1));
+      if (dread > 0.01 && (!hand || duel)) frameBoth(g, 0.5, duel ? dread : dread * 0.45, 0);
       if (lock > 0.01 && !(hand && p.seizedBy)) frameBoth(g, 0.5 + 0.5 * (1 - T.MathUtils.smoothstep(boom, 0.8, 2)), lock, 0);
       if (tower > 0.01 && !p.seizedBy) {
         // As little up or down as brings both in, the boots first. But whoever looks up by hand gets to: then it lets go.
-        const [boots, top] = reach(g.camera.position),
+        const [boots, top] = reach(g.camera.position, feet),
           half = T.MathUtils.degToRad(g.camera.fov) / 2 - RIM,
           byHand = T.MathUtils.smoothstep(leans - r.pitch, 0.02, 0.4);
-        tilt(Math.min(Math.max(Math.asin(clamp(gaze.y, -1, 1)), top - half), boots + half), Math.min(tower, lock) * (1 - byHand));
+        tilt(Math.min(Math.max(Math.asin(clamp(gaze.y, -1, 1)), top - half), boots + half), Math.min(tower, duel ? dread : lock) * (duel ? 1 : 1 - byHand));
       }
       if (talk > 0.01) frameBoth(g, 0.62, talk, 0.17);
       if (aloft > 0.01 && hulk) {

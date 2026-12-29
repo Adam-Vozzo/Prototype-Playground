@@ -43,6 +43,8 @@ const STEEP: Record<string, Record<string, number>> = {
 };
 
 export function passable(atlas: Atlas, s: Pick<Standing, 'has' | 'open'>, door: DoorPlan, from: string) {
+  // Earlier saves could open the arm with the Core alone. An open seal stays open.
+  if (door.id === 'kr-10' && s.open(door.id)) return true;
   const need = atlas.need(door, from);
   if (!need?.some((all) => all.every(s.has))) return false;
   return door.kind !== 'latch' || door.from === from || s.open(door.id);
@@ -65,9 +67,11 @@ function roads(atlas: Atlas, s: Standing) {
       if (!atlas.rooms.has(to)) continue;
       // Its own latch is open behind whoever comes through it.
       const back = passable(atlas, { has: s.has, open: (d) => d === door.id || s.open(d) }, door, to),
+        // The chute lands beside the working lift. The side flap to the Racks is still a detour.
+        ride = door.id === 'ca-waste' && s.has('unpick'),
         // Until the moon latch is lifted, show the new climb home from the gift. The Beds remain open.
         home = room === s.room && room === 'moth.casemakers' && door.id === 'mo-5' && s.has('ladder') && !s.open('mo-13') ? 50 : 0,
-        t = secs.get(room)! + home + cross + (door.kind === 'lift' ? RIDE : 0) + (back ? 0 : ONEWAY) + (STEEP[door.id]?.[room] ?? 0);
+        t = secs.get(room)! + home + cross + (door.kind === 'lift' ? RIDE : 0) + (back || ride ? 0 : ONEWAY) + (STEEP[door.id]?.[room] ?? 0);
       if (t >= (secs.get(to) ?? Infinity)) continue;
       secs.set(to, t);
       by.set(to, { from: room, door: door.id });
@@ -92,6 +96,7 @@ export function courses(atlas: Atlas, s: Standing, kept?: string, list?: Goal[])
   let place = 0;
   for (const goal of list ?? goals) {
     if (met(goal.done, s.has) || !met(goal.needs, s.has) || !secs.has(goal.room)) continue;
+    if ((goal.id === 'kite' || goal.id === 'bias') && (s.has('#finisher') || s.open('kr-10') || s.room === 'crown.swordarm' || s.room.startsWith('reed.'))) continue;
     // Whoever has done it must be able to come away again. Not so the last road of all.
     const after = new Set(readNeed(goal.done).flat());
     if (!goal.room.startsWith('reed.') && !leads(atlas, { ...s, room: goal.room, has: (t) => after.has(t) || s.has(t) }, HOME)) continue;

@@ -140,6 +140,8 @@ export interface Entity {
   focus?(out: V3): V3;
   /** The highest of it one has to see coming (a raised blade, a fist), for something that towers: locked on to it, the camera keeps that and the hero's boots both in the picture. */
   tops?(out: V3): V3;
+  /** Where this opponent will finish a lunge. Make room for both figures even without a target lock. */
+  duel?: V3;
 
   /** For the talking portrait: metres from the middle of the face to the edge of the picture. Default from its size. */
   face?: number;
@@ -366,6 +368,8 @@ export interface Player extends Entity {
   breath?: number;
   /** Seconds since the last hop up a bare wall. */
   scrabble?: number;
+  /** While carried by the waste tray. Returns false when the tin runs out. */
+  chute?: { ahead: V3; step(dt: number): boolean };
   /** The opening's flying: player/flight.ts. Off everywhere else. */
   flight?: import('../player/flight').Flight;
   /** Turning in the air: seconds since it went (below 0 while it hangs), which way, and how hard, 0 a hop .. 1. */

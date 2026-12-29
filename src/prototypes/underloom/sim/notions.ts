@@ -1,6 +1,7 @@
 import type { Game, Kit } from '../game/types';
 import type { Loom } from '../game/game';
 import { root } from '../game/bus';
+import { stitches } from '../world/plan/stitches';
 
 export interface Notion {
   name: string;
@@ -12,6 +13,10 @@ export interface Notion {
   worn: string;
   price: number;
   tint: number;
+  /** The stitch (world/plan/stitches.ts) without which it does nothing at all. Until then it can be owned but not worn: `lacks` below. */
+  needs?: string;
+  /** It works at once, but only in part: what it does from the start, what it does later, and the stitch that waits for. */
+  half?: { now: string; later: string; needs: string };
 }
 
 /**
@@ -34,6 +39,7 @@ export const notions: Record<string, Notion> = {
     worn: 'on the chest',
     price: 28,
     tint: 0x8a6a48,
+    needs: 'bell',
   },
   eyelet: {
     name: "Widow's Eyelet",
@@ -42,6 +48,7 @@ export const notions: Record<string, Notion> = {
     worn: 'on the shoulder',
     price: 45,
     tint: 0xc0954e,
+    needs: 'tacking',
   },
   bodkin: {
     name: 'Spare Bodkin',
@@ -50,6 +57,7 @@ export const notions: Record<string, Notion> = {
     worn: 'through the hat',
     price: 40,
     tint: 0xd8d2bc,
+    needs: 'tacking',
   },
   bobbin: {
     name: 'Fat Bobbin',
@@ -74,6 +82,7 @@ export const notions: Record<string, Notion> = {
     worn: 'on the hip',
     price: 34,
     tint: 0xb98a4a,
+    needs: 'running',
   },
   chalk: {
     name: "Tailor's Chalk",
@@ -82,6 +91,7 @@ export const notions: Record<string, Notion> = {
     worn: 'on a string',
     price: 60,
     tint: 0xe9e6da,
+    half: { now: 'Run off an edge and the line you were on holds for a moment', later: 'You can turn twice on the bias', needs: 'bias' },
   },
   pinch: {
     name: 'Pinch of Snuff',
@@ -146,6 +156,7 @@ export const notions: Record<string, Notion> = {
     worn: 'from the hat',
     price: 62,
     tint: 0xc65a4a,
+    needs: 'bell',
   },
   lightningrod: {
     name: 'Copper Finial',
@@ -202,6 +213,7 @@ export const notions: Record<string, Notion> = {
     worn: 'on the brim',
     price: 10,
     tint: 0xe8dcb4,
+    needs: 'wick',
   },
   partner: {
     name: 'Rubbing of a Partner',
@@ -218,6 +230,7 @@ export const notions: Record<string, Notion> = {
     worn: 'on a string',
     price: 52,
     tint: 0xbfc4c8,
+    needs: 'toll',
   },
   sinker: {
     name: 'Eel Sinker',
@@ -234,6 +247,7 @@ export const notions: Record<string, Notion> = {
     worn: 'at the wrist',
     price: 72,
     tint: 0xb2392f,
+    needs: 'tacking',
   },
   seed: {
     name: 'Something Sprouting',
@@ -250,6 +264,11 @@ export const notions: Record<string, Notion> = {
 /** Crook damage by how often it has been tempered. */
 export const TEMPER = [5, 6, 7.5, 9, 11, 13];
 export const START = { hp: 5, thread: 9, pins: 1, room: 3 };
+/** One wakes coming undone, with this much, until Mother Oakum has sewn on the rest (`sewUp` in items.ts). Games from before that are whole. */
+export const TORN = 3;
+/** How many are still to be sewn on. */
+const undone = (save: Game['save']) => (save.flags.torn ? Math.max(0, START.hp - TORN - (save.flags['oakum.sewn'] ?? 0)) : 0);
+export const torn = (save: Game['save']) => undone(save) > 0;
 
 /** The upgrades of this save, made on first asking. */
 export function kitOf(game: Game): Kit {
@@ -260,12 +279,29 @@ export function kitOf(game: Game): Kit {
 /** How many notions can be worn at once. The Sampler doesn't count. */
 export const room = (game: Game) => (game.player.lent ? 99 : START.room + kitOf(game).pockets);
 
+const uses: Record<string, string> = {
+  running: 'dashing',
+  tacking: 'throwing pins',
+  bell: 'gliding',
+  toll: 'ringing your bell',
+  wick: 'a flame on the Crook',
+  bias: 'turning in mid-air',
+};
+
+/** Name and use of the missing stitch, or null. `half` asks after just the part that waits. */
+export function lacks(game: Game, id: string, half = false): string | null {
+  const want = half ? notions[id]?.half?.needs : notions[id]?.needs;
+  if (!want || game.player.lent || game.player.stitches.has(want)) return null;
+  const name = (stitches[want]?.name ?? want).replace(/^The /, 'the ');
+  return uses[want] ? `${name} (${uses[want]})` : name;
+}
+
 /** Bring the hero into line with the save: what is worn, and how much health, thread and how many pins that makes. Safe at any time. */
 export function fitNotions(game: Game) {
   const p = game.player,
     kit = kitOf(game),
     own = game.save.notions;
-  kit.worn = kit.worn.filter((id, i, all) => notions[id] && own[id] > 0 && all.indexOf(id) === i);
+  kit.worn = kit.worn.filter((id, i, all) => notions[id] && own[id] > 0 && all.indexOf(id) === i && !lacks(game, id));
   if (!p.lent) kit.worn.length = Math.min(kit.worn.length, room(game));
   p.notions.clear();
   for (const id of kit.worn) p.notions.set(id, 1);
@@ -276,7 +312,7 @@ export function fitNotions(game: Game) {
   p.pinsMax = pins;
   p.threadMax = START.thread + kit.spools + 2 * n('bobbin');
   p.thread = Math.min(p.thread, p.threadMax);
-  p.hpMax = START.hp + Math.floor(kit.patches / 3);
+  p.hpMax = START.hp - undone(game.save) + Math.floor(kit.patches / 3);
   p.hp = Math.min(p.hp, p.hpMax);
   p.crook = kit.crook;
 }
@@ -284,12 +320,13 @@ export function fitNotions(game: Game) {
 /** Is anything after the hero? Nobody changes their buttons in the middle of that. */
 const hunted = (game: Game) => game.things.near(game.player.pos, 16, 'creature').some((e) => e.target === game.player && (e.menace ?? 0) > 0.25);
 
-/** Put a notion on or take it off. 'full': no pocket left for it. 'fight': not now. */
-export function wear(game: Game, id: string, on: boolean): 'ok' | 'full' | 'fight' {
+/** Put a notion on or take it off. 'full': no pocket left for it. 'fight': not now. 'early': it wants a stitch first (`lacks`). */
+export function wear(game: Game, id: string, on: boolean): 'ok' | 'full' | 'fight' | 'early' {
   game = root(game);
   const kit = kitOf(game),
     had = kit.worn.includes(id);
   if (!notions[id] || !(game.save.notions[id] > 0) || had === on) return 'ok';
+  if (on && lacks(game, id)) return 'early';
   if (hunted(game)) return 'fight';
   if (on && kit.worn.length >= room(game)) return 'full';
   kit.worn = on ? [...kit.worn, id] : kit.worn.filter((w) => w !== id);
@@ -298,6 +335,18 @@ export function wear(game: Game, id: string, on: boolean): 'ok' | 'full' | 'figh
   game.sound.play('ui-ok');
   game.bus.emit('notion', { id, count: on ? 1 : 0 });
   return 'ok';
+}
+
+/** A stitch has been learnt: whatever was only waiting for it goes on, as far as there are pockets. */
+export function wakeNotions(game: Game, stitch: string) {
+  game = root(game);
+  const kit = kitOf(game),
+    waiting = Object.keys(notions).filter((id) => notions[id].needs === stitch && game.save.notions[id] > 0 && !kit.worn.includes(id) && !lacks(game, id)),
+    woken = waiting.slice(0, Math.max(0, room(game) - kit.worn.length));
+  if (!woken.length) return;
+  kit.worn.push(...woken);
+  fitNotions(game);
+  for (const id of woken) game.bus.emit('notion', { id, count: 1 });
 }
 
 /** Add a notion, or take some away with a negative count. It goes straight on if there is a pocket for it. */
@@ -311,7 +360,8 @@ export function giveNotion(game: Game, id: string, n = 1, quiet = false) {
   const count = Math.max(0, (own[id] ?? 0) + n);
   if (count) own[id] = count;
   else delete own[id];
-  const worn = count > 0 && (kit.worn.includes(id) || kit.worn.length < room(game));
+  const early = lacks(game, id),
+    worn = count > 0 && !early && (kit.worn.includes(id) || kit.worn.length < room(game));
   if (worn && !kit.worn.includes(id)) kit.worn.push(id);
   fitNotions(game);
   (game as Loom).persist();
@@ -321,7 +371,7 @@ export function giveNotion(game: Game, id: string, n = 1, quiet = false) {
   game.sound.play('get.notion', at);
   game.fx.burst('notion', at, { count: 18, color: it.tint });
   game.hitstop(0.12);
-  const how = worn ? `Worn ${it.worn}.` : 'Every pocket is taken. Swap something for it in the sewing basket.';
+  const how = early ? `Requires ${early}. It is in the sewing basket until then.` : worn ? `Worn ${it.worn}.` : 'Every pocket is taken. Swap something for it in the sewing basket.';
   if (game.ui.got) return game.ui.got({ kind: 'notion', name: it.name, line: it.effect, how });
   game.ui.title(it.name, it.effect);
   game.ui.toast(worn ? it.text : how, 'good');

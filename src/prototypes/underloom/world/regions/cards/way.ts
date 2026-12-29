@@ -1,8 +1,9 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
+import { chamber, drum as sorter, upper, elbow, tray } from '../waste';
 import { laced } from '../../../player/holds';
-import { along, around, at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, onWall, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type Kit, type Mason, type P } from './hall';
-import { bowed, burst, cliffs, gantry, heap, runner, scraps } from './cliffs';
+import { along, around, at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, looseCard, wear, stockFloor, mix, oak, onWall, pages, panel, paper, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type Kit, type Mason, type P } from './hall';
+import { bowed, burst, cliffs, gantry, heap, inspection, runner, scraps } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -37,8 +38,10 @@ function soundingBoard(m: Mason) {
     // The round case rises through a square plinth. Cap the four corners.
     const p = (a: number, r: number): [number, number] => [r * Math.sin(a), r * Math.cos(a)];
     const inner = open ? 10.3 : R + 0.03;
-    m.prism([p(a, inner), p(a, square(a)), p(b, square(b)), p(b, inner)], 13.55, 14, wood, parquet);
+    m.prism([p(a, inner), p(a, square(a)), p(b, square(b)), p(b, inner)], 13.55, 14, wood, { ...stockFloor, cell: 2.5 });
     if (open) {
+      // The worn landing edge under the two lamps catches the dash.
+      beam(m, at(a, 10.32, 13.875), at(b, 10.32, 13.875), 0.18, 0.18, gilt);
       const pad = (t: number, d: number) => at(t, d, 14.018);
       for (const [r, to] of [[10.3, 10.46], [10.46, 13.2], [13.2, 13.36]]) {
         m.quad(pad(a, to), pad(b, to), pad(b, r), pad(a, r), r === 10.46 ? cloth : gilt);
@@ -128,10 +131,10 @@ const ear: Shapes['ear'] = (m, r) => {
   r.outlook();
   r.daylight();
   const vellum: Coat = { tex: 'rag', tint: 0xffead5, solid: 'wood', cell: 1.4 };
-  shell(m, r, { piers: false, lid: false, to: 14, floor: { ...parquet, cell: 1.2 } });
+  shell(m, r, { piers: false, lid: false, to: 14, sill: stockFloor, floor: { ...stockFloor, cell: 1.2 } });
   casing(m, r, 'n', 13.55);
   casing(m, r, 'e', 13.55);
-  drum(m, 13.35, 0, 47.4, () => ({ ...panel, tint: 0xa09497, cell: 4 }), [mouth, porch(m, r, 'ca-lock', 13.35), porch(m, r, 'ca-1', 13.35, { half: 1.9 })]);
+  drum(m, 13.35, 0, 47.4, () => ({ ...panel, tint: 0x766580, glow: 0.19, cell: 4 }), [mouth, porch(m, r, 'ca-lock', 13.35, { sill: stockFloor }), porch(m, r, 'ca-1', 13.35, { half: 1.9 })]);
   soundingBoard(m);
   const half = 2.1,
     // The way out runs under the outer turn.
@@ -141,7 +144,8 @@ const ear: Shapes['ear'] = (m, r) => {
   // On returning to this door face along the first bend, clear of the shutter.
   r.mark('spawn.ca-lock', -5, 8.1, 10.7, -2.1);
   // The step inside the door: level, and wide enough to stop and wonder.
-  for (let i = 0; i < 4; i++) arc(m, mix(-EAR.a0, 0.16, i / 4), mix(-EAR.a0, 0.16, (i + 1) / 4), 8.53, 13.35, 0.03, 8, pages, vellum);
+  for (let i = 0; i < 4; i++) arc(m, mix(-EAR.a0, 0.16, i / 4), mix(-EAR.a0, 0.16, (i + 1) / 4), 8.53, 13.35, 0.03, 8, pages, stockFloor);
+  looseCard(m, -3.4, 8, 10.34, 0.16, 2.68, 1.94);
   const n = 58;
   for (let i = 0; i < n; i++) {
     const [p, q] = [mix(EAR.a0, EAR.a1, i / n), mix(EAR.a0, EAR.a1, (i + 1) / n)],
@@ -153,7 +157,7 @@ const ear: Shapes['ear'] = (m, r) => {
       const [x, , z] = at(-t, R - 1.72);
       spill(m, x, y, z, R * 0.097, 2.4, -t, { power: 0.57 });
     }
-    if (y > 0.05) arc(m, -q, -p, bend(q) - 0.08, out, tunnel(t) ? y - 0.45 : 0.03, y, { ...pages, tint: shade(k.hue.edge, 0.82 + ((i * 7) % 5) * 0.05), foot: 0.15 }, { ...vellum, tint: shade(0xf4dfc9, 0.9 + 0.09 * Math.cos(i * 1.4)) });
+    if (y > 0.05) arc(m, -q, -p, bend(q) - 0.08, out, tunnel(t) ? y - 0.45 : 0.03, y, { ...pages, tint: shade(k.hue.edge, 0.82 + ((i * 7) % 5) * 0.05), foot: 0.15 }, { ...stockFloor, tint: shade(0xf8e2cc, 0.93 + 0.055 * Math.cos(i * 1.4)), glow: 0.3 });
   }
   // The punched strip winds down the shell at eye level. The holes catch
   // more light on every turn until the whole inside of the horn shines.
@@ -165,10 +169,34 @@ const ear: Shapes['ear'] = (m, r) => {
       base = (t: number) => open ? EAR.y(t) - 0.5 : 0,
       band = (lo: (t: number) => number, hi: (t: number) => number, coat: Coat, off = 0) =>
         m.quad(skin(q, lo(q), off), skin(p, lo(p), off), skin(p, hi(p), off), skin(q, hi(q), off), { ...coat, double: true }),
-      face = { ...vellum, cell: 2, tint: shade(0xdbc1be, 0.94 + 0.06 * Math.cos(Math.floor(i / 3) * 7)), glow: 0.04 + 0.016 * p };
+      face = { ...vellum, cell: 2, tint: shade(0xf5dbba, 0.94 + 0.06 * Math.cos(Math.floor(i / 3) * 7)), glow: 0.22 + 0.018 * p };
     band(base, stripe, face);
-    band(stripe, t => stripe(t) + 1.15, { tex: 'plain', tint: 0xffbc77, glow: 0.38 + 0.1 * p, solid: 'wood' });
-    for (const s of [-1, 1]) band(stripe, t => stripe(t) + 1.15, { tex: 'punchhole', tint: 0x99756c, solid: false, cell: 2, uv: 3.4 - 0.18 * Math.floor(p) }, s * 0.033);
+    // Count the holes in eights as the strip unwinds. The brass lips
+    // carry the next leaf and let the light graze the lower edge.
+    const z = 0.084, cols = Math.max(1, Math.round(bend(p) * 0.36));
+    const point = (u: number, v: number, off = z): P => {
+      const t = mix(q, p, u);
+      return skin(t, stripe(t) + v * 1.15, off);
+    };
+    band(stripe, t => stripe(t) + 1.15, { tex: 'plain', tint: 0xffdba2, glow: 0.86 + 0.035 * p, solid: 'wood' });
+    for (const v of [0, 1]) m.bar(point(0, v), point(1, v), 0.055, deco({ tex: 'brass', tint: 0xffca8a, glow: 0.42 }), 8);
+    const skinCoat = deco({ ...face, tint: i % 6 ? 0xe6b889 : 0xffdda8, glow: 0.32, cell: 99 });
+    for (let j = 0; j < cols; j++) for (let row = 0; row < 3; row++) {
+      const u = (j + 0.5) / cols, v = (row + 0.5) / 3, du = 0.5 / cols, dv = 1 / 6;
+      if (!((0b10110101 >> ((i + j + 3 * row) % 8)) & 1)) {
+        m.quad(point(u - du, v - dv), point(u + du, v - dv), point(u + du, v + dv), point(u - du, v + dv), skinCoat);
+        continue;
+      }
+      const rim = (k: number, square = false, off = z) => {
+        const a = (k + 0.5) * tau / 12, x = Math.cos(a), y = Math.sin(a);
+        return square ? point(u + du * x / Math.max(Math.abs(x), Math.abs(y)), v + dv * y / Math.max(Math.abs(x), Math.abs(y))) :
+          point(u + x * Math.min(du * 0.62, 0.114 / (0.15 * bend(p))), v + y * 0.099, off);
+      };
+      for (let k = 0; k < 12; k++) {
+        m.quad(rim(k, true), rim(k + 1, true), rim(k + 1), rim(k), skinCoat);
+        m.quad(rim(k), rim(k + 1), rim(k + 1, false, -0.04), rim(k, false, -0.04), { ...skinCoat, tint: 0xb57548, glow: k < 6 ? 0.31 : 0.76 });
+      }
+    }
     band(t => stripe(t) + 1.15, crown, face);
     m.bar(skin(p, crown(p)), skin(q, crown(q)), 0.08, deco(oak), 4);
     if (i % 3 === 0) m.bar(skin(p, base(p)), skin(p, crown(p)), 0.065, deco(oak), 5);
@@ -176,6 +204,15 @@ const ear: Shapes['ear'] = (m, r) => {
   // The first few cards in the stack are still tied. One lies loose.
   k.nook(m, r, -0.65, 8, 10.6, 'returns', { yaw: -1.17, s: 1.65 });
   spill(m, -4.5, 8, 8.2, 1.1, 2.6, -0.3, { power: 0.62 });
+  // A rib breaks the long sweep at each of the nine echo beats.
+  for (let i = 0; i < 9; i++) {
+    const a = 0.58 + i * 0.38, top = EAR.y(a);
+    const [x, , z] = at(-a, 13.16);
+    m.at(x, top, z, -a, () => {
+      m.box(0, 0, 0, 0.31, 14 - top, 0.32, deco(oak), 'nbt');
+      for (const y of [0.18, 1.7, 3.84]) m.box(0, y, 0, 0.41, 0.135, 0.39, deco({ tex: 'brass', tint: 0xffc575, glow: 0.47 }));
+    });
+  }
   c.lamp(m, r, -5.44, 10.6, 6.85, { kind: 'wall', yaw: -0.68, color: LAMP, reach: 7, power: 2 });
   // The horn itself: wide as the room at the roof, narrow as a hat over the heart of it.
   const horn: [number, number][] = [[7, 1.5], [9, 1.9], [13, 2.9], [18, 4.4], [24, 6.4], [31, 9], [38, 11.6], [47.3, 13.2]],
@@ -193,7 +230,16 @@ const ear: Shapes['ear'] = (m, r) => {
   // Sound comes down it, and light with it.
   m.poly(Array.from({ length: 24 }, (_, i) => at(-i * bay, 13.4, 47.4)), { tex: 'plain', tint: WHITE, glow: 1.6, double: true, solid: 'glass', cell: 99 });
   m.lamp(0, 40, 0, WHITE, 26, 1.3);
-  m.lamp(0, 5.5, 0, WHITE, 12, 3.2);
+  // Nine reeds of unequal length, hung by their shoulders in the mouth.
+  const brass = deco({ tex: 'brass', tint: 0xffba75, glow: 0.48, cell: 99 });
+  m.lathe(0, 6.78, 0, [[0, 1.82], [0.1, 1.89], [0.24, 1.89], [0.31, 1.58]], 36, brass);
+  for (let i = 0; i < 9; i++) {
+    const [x, , z] = at(i * tau / 9, 1.67), y = 4.2 + 0.22 * ((i * 5) % 9);
+    m.bar([x, y, z], [x, 6.85, z], 0.083, brass, 10);
+    m.lathe(x, y - 0.23, z, [[0, 0.19], [0.06, 0.21], [0.16, 0.12], [0.26, 0.082]], 12, brass);
+    m.bar([x, y - 0.26, z], [x, y - 0.21, z], 0.145, deco({ tex: 'plain', tint: WHITE, glow: 1.08 }), 10);
+  }
+  m.lamp(0, 5.5, 0, WHITE, 14, 5.1);
   r.halo(0, 7.1, 0, WHITE, 3, 0.6, 0.02);
   r.mark('shaft', 0, 7, 0);
   // The heart: a small round floor with something on it that has been listening.
@@ -206,6 +252,14 @@ const ear: Shapes['ear'] = (m, r) => {
     beam(m, [s > 0 ? 6.6 : 3.2, 2.2, z], [13.3, 2.2, z], 0.5, 4.4, pages);
     for (const x of [7.2, 10.6]) m.box(x, 0, z, 0.26, 4.36, 0.56, deco({ tex: 'felt', tint: 0x996967 }), 'bt');
   }
+  wear(m, 8.94, 0, -8.63, PI / 2, 8, 1.4);
+  looseCard(m, 9.2, 0, -7.28, 0.16, 3.1, 1.65);
+  for (const x of [6.9, 9.5, 12.4]) {
+    m.box(x, 3.88, -8.7, 0.23, 0.48, 4.53, deco(oak), 't');
+    for (const s of [-1, 1]) beam(m, [x, 3.93, -8.7 + 1.36 * s], [x, 2.92, -8.7 + 2.34 * s], 0.19, 0.21, brass);
+  }
+  spill(m, 7.34, 0.011, -10.5, 2.9, 3.84, 0.36, { power: 0.76 });
+  m.lamp(6.45, 2.7, -8.82, WHITE, 9, 3.3);
   k.nook(m, r, 7.8, 0, -10.2, 'returns', { yaw: 0, s: 1.2 });
   for (const t of [0.72, 1.9, 3.3, 4.4]) {
     const [x, , z] = at(-t, 13.16);
@@ -236,10 +290,10 @@ const canyon: Shapes['canyon'] = (m, r) => {
     [x0, x1, z0, z1] = [-w / 2 + 0.6, w / 2 - 0.6, -d / 2 + 0.6, d / 2 - 0.6];
   r.outlook();
   r.daylight();
-  r.mist(0, -1, 0, 78, 49, 48, 0xffd7b9, 0.006);
+  r.mist(0, -1, 0, 78, 49, 48, 0xc0cfe3, 0.0034);
   // Floor, with a well in it: the Creel, straight down.
   const well = [21, 29, -9, 3];
-  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xdcd6d4, glow: 0.14, solid: 'wood', cell: 1.8 });
+  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { ...stockFloor, cell: 1.8, glow: 0.25 });
   for (const [p, q] of [[[well[0], well[2]], [well[1], well[2]]], [[well[1], well[3]], [well[0], well[3]]], [[well[0], well[3]], [well[0], well[2]]], [[well[1], well[2]], [well[1], well[3]]]]) {
     // Its sides, and a kerb to lean on.
     m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.55, q[1]], [p[0], 0.55, p[1]], { ...oak, double: true });
@@ -250,9 +304,24 @@ const canyon: Shapes['canyon'] = (m, r) => {
   // One can stand on it anywhere, also with small feet.
   m.clip((well[0] + well[1]) / 2, -0.06, (well[2] + well[3]) / 2, well[1] - well[0], 0.17, well[3] - well[2], 'metal');
   // The roof ends over the door. The library is open to the valley from here on.
-  side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
+  side(m, r, 'w', { sill: stockFloor, shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
   // The casing of the uppermost row, along the back of the west wall.
   // At the last upright there is a break in the rail facing the Ear.
+  // The two places a pin has scuffed on the way to the dash.
+  for (const [x, y, z, yaw] of [[-25.35, 43.28, 11.8, -0.12], [-35.65, 52, 6.26, 0]]) {
+    const narrow = y === 52;
+    looseCard(m, x, y, z, yaw, narrow ? 0.48 : 3.2, narrow ? 1.7 : 2.3, narrow ? 0.2 : 0.51);
+  }
+  // The ends of the sheets have been dragged down the fascia by pins.
+  // From below one sees the torn edge before one can see the top.
+  for (const [x, y, z] of [[-23.55, 43.28, 11.8], [-35.39, 52, 6.26]]) {
+    const fray = (i: number): P => [x + 0.014, y - 0.28 - 0.065 * Math.cos(i * 2.3), z + i * 0.15];
+    const edge = (i: number): P => [x + 0.014, y + 0.005, z + i * 0.15];
+    for (let i = -5; i < 5; i++) {
+      m.quad(edge(i), edge(i + 1), fray(i + 1), fray(i), { ...stockFloor, tint: 0xffe8b4, glow: 0.87, solid: false });
+      if (i % 2) m.bar([x + 0.015, y - 0.15, z + i * 0.135], [x + 0.026, y - 0.15, z + i * 0.135], 0.056, deco({ tex: 'plain', tint: 0x724230 }), 7);
+    }
+  }
   const cap: Coat = { ...oak, tint: 0xb7886b, glow: 0.31 };
   casing(m, r, 'w', 51.52);
   m.box(-35.67, 51.52, 0, 0.56, 0.48, 38.8, cap);
@@ -265,7 +334,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
     }
     for (const h of [52.38, 53.26]) m.box(-35.76, h, (start + end) / 2, 0.26, 0.15, end - start + 0.28, cap);
   }
-  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xd2d2dc, glow: 0.12, cell: 4 } });
+  side(m, r, 'n', { sill: stockFloor, to: 32, piers: false, coat: { ...pages, tint: 0xd2d2dc, glow: 0.12, cell: 4 } });
   for (const s of ['s', 'e'] as const) side(m, r, s, { to: 2.8, piers: false, coat: pages });
   m.box(-29.5, 42.8, 13.8, 11.9, 0.48, 11.15, oak);
   // The outer faces of the library. Keep a dash on top of the stacks
@@ -276,13 +345,34 @@ const canyon: Shapes['canyon'] = (m, r) => {
   cliffs(m);
   gantry(m);
   // Where one comes in from the Ear, thirty-two metres up: a shelf with cards all round it, and the way on is over the top.
-  deck(m, x0, 9.4, -24, z1, 32, { wall: 'w' });
-  deck(m, -24, 14, -17, 16.7, 32);
-  spill(m, -31.4, 32, 10.52, 2.8, 6.4, 0.72);
-  m.lamp(-21, 38, 15.4, WHITE, 10, 3.2);
+  deck(m, x0, 9.4, -24, z1, 32, { wall: 'w', top: { ...stockFloor, tint: 0xd2c5bb, glow: 0.19, cell: 0.7 } });
+  deck(m, -24, 14, -17, 16.7, 32, { top: { ...stockFloor, glow: 0.4 } });
+  r.mark('spawn.ca-1', -34.1, 32.04, 15.3, 1.84);
+  inspection(m, cards.canyon.rows);
+  wear(m, -29.6, 32, 15.3, Math.PI / 2, 10.8, 1.34);
+  looseCard(m, -32.4, 32, 12.12, -0.13, 3.7, 2.42);
+  looseCard(m, -26.8, 32, 16.29, 0.28, 2.2, 1.43);
+  looseCard(m, -20.3, 41, 11.84, -0.12, 4.2, 2.52);
+  wear(m, 5.2, 0, 6.9, Math.PI / 2, 30, 1.6);
+  looseCard(m, 16.8, 0, 5.86, -0.34, 4.8, 2.36);
+  looseCard(m, -8.6, 0, 8.22, 0.22, 3.84, 2.55);
+  m.lamp(-30.8, 34.1, 10.26, WHITE, 9, 4.5);
+  m.lamp(-18.2, 36.2, 15.4, WHITE, 13, 5.2);
   m.lamp(-25.2, 34.7, 15.4, WHITE, 8, 2.1);
-  k.nook(m, r, -27, 32, 10.6, 'returns', { yaw: 0.3, s: 1.4 });
-  k.stack(m, -30.8, 32, 18.3, 4.7, 2.65, 1.62, { yaw: 0.04, n: 5, lean: 0.12 });
+  k.nook(m, r, -26.5, 32, 10.6, 'returns', { yaw: 0.3, s: 1.4 });
+  // Unbound end of the pack. A few sheets have slipped past the strap.
+  k.stack(m, -30.8, 32, 18.35, 4.7, 2.42, 1.65, { yaw: PI, n: 7, lean: -0.12, tint: 0xfffcf4, slip: 0.13 });
+  for (const [i, x] of [-32.13, -29.4].entries()) {
+    const band = { tex: 'felt', tint: i ? 0x547576 : 0x735962, glow: 0.28, solid: false, cell: 1 } as const;
+    m.box(x, 32, 18.22, 0.32, 2.45, 2.14, band, 'b');
+    m.box(x, 33.35, 17.13, 0.42, 0.28, 0.075, deco({ tex: 'brass', tint: 0xffdf93, glow: 0.56 }), 's');
+  }
+  m.at(-30.6, 34.46, 17.62, -0.17, () => {
+    for (let i = 0; i < 4; i++) {
+      const point = (j: number, s: number): P => [s * 0.79, 0.02 - 0.039 * Math.max(0, j - 1) ** 2 * (1 + s * 0.31), 0.52 - 0.42 * j];
+      m.quad(point(i, -1), point(i, 1), point(i + 1, 1), point(i + 1, -1), { ...paper, double: true, glow: 0.53, solid: false });
+    }
+  });
   k.stack(m, -26.24, 32, 17.95, 2.2, 1.1, 1.2, { yaw: -0.32, n: 3 });
   scraps(m, -29.4, 32, 16.9, 0.31, 8);
   // The two bound spines take the wall jumps. Lacing sits outside the
@@ -291,14 +381,19 @@ const canyon: Shapes['canyon'] = (m, r) => {
     const w = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
     if (holes) return hung(m, (ax + bx) / 2, TOP - 0.04, (az + bz) / 2, w, 8.96, yaw, { holes });
     m.at((ax + bx) / 2, 32, (az + bz) / 2, yaw, () => {
-      m.box(0, 0, 0, w, 8.96, 0.3, { tex: 'rag', tint: 0xe0c6ae, solid: 'wood', cell: 1.1 }, 'b', pages);
+      m.box(0, 0, 0, w, 8.96, 0.3, { tex: 'rag', tint: 0xf8f6f1, glow: 0.29, solid: 'wood', cell: 1.1 }, 'b', pages);
       for (const s of [-1, 1]) {
         m.box(s * (w * 0.5 - 0.25), 0, 0, 0.22, 8.96, 0.33, deco(pages), 'tb');
-        for (const y of [0.24, 3.4, 7.7]) m.box(0, y, s * 0.155, w - 0.78, 0.94, 0.016, deco(paper), 'btew');
+        for (const y of [0.24, 3.4, 7.7]) m.box(0, y, s * 0.155, w - 0.78, 0.94, 0.016, deco({ ...paper, glow: 0.28 }), 'btew');
       }
     });
   };
   sheet(x0, 9.4, -24, 9.4, true);
+  // The tie ends on the two uprights, leaving the laced faces clear.
+  for (const z of [13.87, 16.83]) {
+    m.box(-24.09, 32, z, 0.18, 8.97, 0.37, deco({ tex: 'felt', tint: 0x228a80, glow: 0.43 }), 'b');
+    for (const y of [32.22, 34.6, 38.5, 40.72]) m.box(-24.1, y, z, 0.21, 0.12, 0.41, deco({ tex: 'brass', tint: 0xffdb9a, glow: 0.46 }));
+  }
   sheet(-23.9, 9.6, -23.9, 13.6);
   sheet(-24, 13.9, -17, 13.9);
   sheet(-17, 13.9, -17, 16.8, true);
@@ -309,7 +404,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   laced(m, -20.5, 32, 16.8 - 0.16, 8.94, { yaw: PI });
   r.mark('ring', -20.5, 45.6, 15.3);
   // Across the top one can walk: from that corner out along the rail to the hoist.
-  deck(m, -24.2, 9.95, -16.6, 13.7, TOP, { rail: '-', top: { tex: 'plank', tint: 0xbf9d8d, solid: 'wood', cell: 1 } });
+  deck(m, -24.2, 9.95, -16.6, 13.7, TOP, { rail: '-', top: stockFloor });
   r.mark('hoist', 33.2, 0, 6.2);
   c.lamp(m, r, 30.4, 47, 6.2, { kind: 'hang', drop: 3, color: WHITE, power: 2.6, reach: 14, size: 1.7 });
   m.lamp(-15, 46, 9, WHITE, 18, 1.65);
@@ -320,8 +415,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
     spill(m, x - 1.25, 41, 9.64, 1.12, 1.22, PI - 0.44, { power: 0.62 });
   }
   // The yard's back door, and a ladder down from it.
-  deck(m, x0, z0, -28, -14.4, 26, { wall: 'n', rail: 'e' });
-  deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w' });
+  deck(m, x0, z0, -28, -14.4, 26, { wall: 'n', rail: 'e', top: stockFloor });
+  deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w', top: stockFloor });
   k.ladder(m, -33.4, 13, -13.2, 13.6, { yaw: 0, lean: 0.9 });
   k.ladder(m, -30.6, 0, -10.2, 13.6, { yaw: PI / 2, lean: 0.9 });
   burst(m);
@@ -371,7 +466,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   }
   m.box(-31.7, 5.16, -19, 4.74, 0.28, 0.65, oak);
   m.lamp(-27, 5.4, -3.8, 0xffe1b7, 13, 2.8);
-  spill(m, -28.2, 0, -6.9, 3.2, 7.6, PI + 0.37, { power: 0.74 });
+  spill(m, -29.3, 0, -8.8, 2.8, 5.6, PI + 0.37, { power: 0.63 });
   // Draughts through the open leaves carry the offcuts to the shelves.
   for (const [x, z, a, n] of [[-34, -13, -1.3, 14], [-32, -5, 0.6, 13], [-26, -7, -0.47, 9], [-19, 5, 0.32, 12], [-11, 8, 0.2, 9], [2, 4, -0.41, 14], [12, -1, -0.7, 16], [20, 5, -0.32, 14]]) scraps(m, x, 0, z, a, n);
   k.nook(m, r, -34, 0, -6.2, 'returns', { yaw: 1.2 });
@@ -383,8 +478,15 @@ const canyon: Shapes['canyon'] = (m, r) => {
   bowed(m, -25.2, 5, PI / 2 + 0.14, { span: 9.4, high: 5.3, deep: 5.4, card: { ...paper, tint: 0xffe9cc, glow: 0.4, cell: 3 }, lining: { tex: 'felt', tint: 0x1fb9a3, glow: 0.5 } });
   runner(m, [[-11, 0.012, 6.6], [-17.6, 0.012, 6.1], [-24.4, 0.012, 5.6], [-27.8, 0.012, 2.6], [-24.2, 0.012, -1.4], [-23.6, 0.012, -6.4], [-27.4, 0.012, -9.3], [-31.2, 0.012, -13], [-31.7, 0.012, -19.3]], 1.5, { tex: 'felt', tint: 0x1fb9a3, glow: 0.36 }, { tex: 'rag', tint: 0xffe2b6, glow: 0.4 });
   m.lamp(-25.6, 3.4, 5, 0xffd9a0, 11, 2.6);
-  for (const [x, z, long, yaw] of [[-21.4, 7, 5.4, -1.8], [-23.2, -4.4, 4.4, PI - 0.3], [-28.6, -9.4, 4.8, PI + 0.6]]) spill(m, x, 0.03, z, 2.6, long, yaw, { power: 0.85 });
+  for (const [x, z, long, yaw] of [[-21.4, 7, 5.4, -1.8], [-28.6, -9.4, 4.8, PI + 0.6]]) spill(m, x, 0.012, z, 2.6, long, yaw, { power: 0.78 });
   k.nook(m, r, 22, 0, -12, 'returns');
+  r.mark('snip', 2, 42.3, 9.33, -1.4);
+  r.mark('over', 8, 43, 6);
+  r.mark('perch', 5.8, 40.24, 9);
+  r.mark('perch', 29, 46.8, 6.2);
+  r.mark('nibbles', 12, 0.03, 8, -1.67);
+  r.mark('under', 9, 0.03, 5.1);
+  r.mark('shelter', 4, 0.03, 4.4);
   for (const [x, z] of [[-30, -4], [-10, 8], [8, 6], [27, 7]]) r.mark('den', x, 0, z);
   for (const [x, z] of [[-24, -8], [-8, 2], [8, -2], [18, 8]]) r.mark('haunt', x, 0, z);
   for (const y of [8.8, 23]) c.lamp(m, r, -35, y, -6, { kind: 'wall', yaw: PI / 2, reach: 15, power: 2.2, color: LAMP });
@@ -397,29 +499,33 @@ const canyon: Shapes['canyon'] = (m, r) => {
 
 /* ---------- The Waste Chute ---------- */
 
-/** A slide going round and down: from the ledge at the door to the tray over the hole. */
-export const SLIDE = { cx: 1.5, cz: 0, R: 8.4, wide: 3.2, turns: 2.55, a0: -PI / 2 - 0.55, top: 55.2, low: 2.4 };
-export const slideAt = (t: number, off = 0): P => {
-  const s = SLIDE,
-    a = s.a0 + t * s.turns * tau,
-    [x, , z] = at(a, s.R + off);
-  return [x + s.cx, mix(s.top, s.low, t), z + s.cz];
-};
-const chute: Shapes['chute'] = (m, r) => {
-  const x0 = -r.w / 2 + 0.6, { cx, cz } = SLIDE;
+const head: Shapes['chute'] = (m, r) => {
+  const x0 = -r.w / 2 + 0.6, cx = 1.5, cz = 0;
   const tin: Coat = { tex: 'iron', tint: 0xdceaff, glow: 0.74, solid: 'glass', cell: 3 },
     seam = deco({ tex: 'brass', tint: 0xffbe63, glow: 0.82, cell: 99 }),
     shell = { ...rock, cell: 6, tint: 0x737999, glow: 0.21 };
-  r.floor({ ...shell, cell: 3 });
+  // The board on the outside of the bend runs straight on to the Racks.
+  for (const [a, b, z0, z1] of [[-16, 16, -12, 0], [-16, -11, 0, 12], [-2, 16, 0, 12], [-11, -2, 9.5, 12]]) {
+    m.box((a + b) / 2, -0.7, (z0 + z1) / 2, b - a, 0.7, z1 - z0, shell);
+  }
+  for (const x of [-11, -2]) m.bar([x, 0.03, 0], [x, 0.03, 9.5], 0.08, seam, 6);
+  m.box(-5.4, 0.016, 10.32, 19.8, 0.022, 1.28, deco({ tex: 'felt', tint: 0x168778, glow: 0.72 }), 'b');
   side(m, r, 'w', { coat: shell, piers: false, wins: [{ at: 5, y: 62, w: 5, h: 8 }] });
+  // The delivery flap is hinged over the side path down to the Racks.
+  m.bar([-15.2, 6, 6.7], [-15.2, 6, 11.85], 0.2, seam, 8);
+  for (const s of [7.3, 11.1]) m.bar([-15.2, 8.5, s], [-12.2, 5.5, s], 0.05, seam, 5);
+  m.quad([-15.2, 6, 7], [-12.1, 5.5, 7], [-12.1, 5.5, 11.45], [-15.2, 6, 11.45], { ...oak, tint: 0xab3822, glow: 0.7, double: true });
+  m.lamp(-13.8, 3.2, 9, LAMP, 9, 5);
   side(m, r, 'n', { coat: shell, piers: false });
-  side(m, r, 'e', { coat: shell, piers: false, wins: [-5, 3, -5].map((at, i) => ({ at, y: 8 + i * 18, w: 6, h: 12, open: true })) });
+  side(m, r, 'e', { coat: shell, piers: false, wins: [-5, 3, -5].map((at, i) => ({ at, y: 8 + i * 18, w: 6, h: 12 })) });
   side(m, r, 's', { coat: shell, piers: false, wins: [{ at: 6, y: 16, w: 6, h: 12, open: true }, { at: -6, y: 34, w: 6, h: 12, open: true }] });
-  for (const [z, y] of [[-5, 8], [3, 26], [-5, 44]]) m.clip(15.67, y, z, 0.15, 12, 6);
-  for (const [x, y] of [[6, 16], [-6, 34]]) m.clip(x, y, 11.67, 6, 12, 0.15);
+  // A card with the holes still in, across each of the lights in the east.
+  for (const [z, y] of [[-5, 8], [3, 26], [-5, 44]]) {
+    m.box(15.94, y, z, 0.04, 12, 6, deco({ tex: 'punched', glow: 0.95, tint: 0xffebbb }), 'ensbt');
+  }
   r.ceiling(oak);
   r.mist(0, 0, 0, 34, 93, 26, 0x9185aa, 0.008);
-  r.mark('spawn.ca-17', -10.82, 56.02, -6.95, 1.09);
+  r.mark('spawn.ca-17', -13.5, 56.02, -4.7, PI / 2);
   r.mark('spawn.ca-chute', -12.7, 0.02, 9.3, 2.14);
   // The shaft is built in lifts. The crossed stays and the passing
   // joints give a measure of speed on the blind half of each turn.
@@ -438,19 +544,11 @@ const chute: Shapes['chute'] = (m, r) => {
     m.box(14.65, y + 1.92, z, 0.88, 0.17, 0.92, seam);
     r.halo(14.26, y + 1.15, z, LAMP, 3, 0.46);
   }
-  // The ledge inside the door, and the lip of the slide.
-  deck(m, x0, -9, -9.6, -0.4, 56, { wall: 'w', rail: 'n' });
-  deck(m, -9.6, -9, -3.4, -5.4, 56, { rail: 'ne' });
-  // The flared tin mouth meets the two corners of the first tray.
-  // Until here a runner on the boards tells you which side to take.
-  const left = slideAt(0, -1.6), right = slideAt(0, 1.6);
-  right[1] += 0.35;
-  m.quad([-7.4, 56, -5.4], right, left, [-3.8, 56, -5.4], { ...tin, double: true });
-  const band: Coat = { tex: 'felt', tint: 0x168778, glow: 0.52, solid: false };
-  for (const [x, z, w, d] of [[-12.84, -4.7, 5.12, 1.08], [-10.83, -5.93, 1.1, 1.38], [-8.14, -7.19, 6.48, 1.13], [-5.45, -6, 1.1, 1.24]]) {
-    m.box(x, 56.016, z, w, 0.022, d, band, 'b');
-  }
-  for (const x of [-9.3, -8.3, -7.3]) m.box(x, 56.04, -7.19, 0.11, 0.014, 1.06, seam, 'b');
+  // A single length of green from the seam to the rolled lip.
+  deck(m, x0, -9, -9, -0.4, 56, { wall: 'w', rail: 'n' });
+  const band: Coat = { tex: 'felt', tint: 0x168778, glow: 0.62, solid: false };
+  m.box(-12.2, 56.016, -4.7, 6.4, 0.022, 1.36, band, 'b');
+  for (const x of [-10.1, -9.7, -9.3]) m.box(x, 56.04, -4.7, 0.11, 0.014, 1.32, seam, 'b');
   for (const s of [-1, 1]) m.bar([cx + s * 0.32, -0.04, cz], [cx + s * 0.32, 91.45, cz], 0.29, deco(iron), 8);
   m.clip(cx, 0, cz, 1.16, 91.4, 0.56, 'metal');
   // A bucket on a rope, for whoever has to go back up and see to it.
@@ -468,61 +566,129 @@ const chute: Shapes['chute'] = (m, r) => {
   r.halo(-14.62, 4.85, 1.4, LAMP, 2.2, 0.6);
   m.lamp(-13.12, 4.8, 1.4, LAMP, 10, 1.8);
   m.box(-13.4, 62, 1.4, 3.6, 0.5, 0.6, { ...oak, solid: false });
-  const n = 92,
-    half = SLIDE.wide / 2;
-  for (let i = 0; i < n; i++) {
-    const [p, q] = [i / n, (i + 1) / n],
-      [a, z] = [slideAt(p, -half), slideAt(q, -half)],
-      [b1, y1] = [slideAt(p, half), slideAt(q, half)],
-      up = (v: P, k: number): P => [v[0], v[1] + k, v[2]];
-    // Dished, so that it keeps hold of whoever is in it.
-    m.quad(up(b1, 0.35), up(y1, 0.35), z, a, tin);
-    m.quad(up(y1, 1.15), up(b1, 1.15), up(b1, 0.35), up(y1, 0.35), { ...tin, double: true });
-    m.quad(up(a, 0), up(z, 0), up(z, 0.8), up(a, 0.8), { ...tin, double: true });
-    m.quad(up(a, -0.12), up(z, -0.12), up(y1, 0.2), up(b1, 0.2), deco({ ...oak, cell: 3 }));
-    // Fold the two edges over a wire. The light side of the roll follows
-    // the curve all the way down, even in the shadow between windows.
-    for (const s of [-1, 1]) {
-      const h = s > 0 ? 1.15 : 0.8;
-      const top = (t: number, u: number) => up(slideAt(t, s * (half + u)), h);
-      m.quad(top(p, -0.13), top(q, -0.13), top(q, 0.05), top(p, 0.05), { ...seam, double: true });
-    }
-    if (i % 6 === 1) {
-      const y = a[1] - 1.13;
-      beam(m, [cx, y, cz], up(b1, -0.055), 0.29, 0.28, deco(iron));
-      beam(m, [cx, Math.max(0.21, y - 3.8), cz], up(a, -0.34), 0.18, 0.24, deco(iron));
-      m.bar([cx, y - 0.32, cz], [cx, y + 0.32, cz], 0.83, seam, 10);
-      m.bar(up(b1, 0.46), up(b1, 1.19), 0.108, seam, 6);
-    }
+  // Twelve saddles tie the spiral to the king post.
+  for (let i = 1; i <= 12; i++) {
+    const q = upper.getPointAt(i * 0.031), y = q.y - 28.46;
+    beam(m, [cx, y, cz], [q.x - 76, y, q.z + 124], 0.32, 0.3, deco(iron));
+    m.bar([cx, y - 0.32, cz], [cx, y + 0.32, cz], 0.83, seam, 10);
+    m.bar([q.x - 76, y, q.z + 124], [q.x - 76, y + 0.32, q.z + 124], 0.1, deco(iron), 6);
+    // Lamps on the inner rim go by one after the other.
+    const v = upper.getTangentAt(i * 0.031).setY(0).normalize();
+    const x = q.x - 76 - v.z * 1.97, z = q.z + 124 + v.x * 1.97;
+    beam(m, [q.x - 76, y, q.z + 124], [x, y, z], 0.19, 0.16, deco(iron));
+    m.lathe(x, y, z, [[0, 0.09], [1.05, 0.09], [1.14, 0.26]], 8, seam);
+    m.lathe(x, y + 1.14, z, [[0, 0.19], [0.48, 0.15]], 8, deco({ tex: 'plain', tint: WHITE, glow: 1 }));
+    m.lathe(x, y + 1.62, z, [[0, 0.25], [0.13, 0.08]], 8, seam);
+    r.halo(x, y + 1.38, z, LAMP, 2, 0.64);
   }
-  // Eleven generations of holes. They come off the end of the slide, run up against the two far walls and have settled there; what was light has gone on
-  // over the floor. High enough to land in, low enough under the lip to shoot out over.
+  // Eleven generations of holes. Some have settled against the far walls.
+  // The lighter ones follow the hero down to the dyers.
   const soft: Coat = { tex: 'rag', tint: 0xffe9d2, glow: 0.42, solid: 'cloth' },
     great = heap(m, 5, -3.2, 20.8, 16.4, 2.6, soft, { walls: 'ne', rough: 0.24, cell: 0.8 }),
-    small = heap(m, -4.6, 6.6, 8.4, 6.4, 0.85, soft, { rough: 0.35 }),
+    small = heap(m, 4.2, 6.45, 7.5, 5.7, 0.97, soft, { rough: 0.3, cell: 0.55 }),
     rnd = chance(m, 5, 0, -3.2, 61),
-    lies = (x: number, z: number) => Math.max(0.012, x > -5.4 && z < 5 ? great(x, z) : 0, Math.abs(x + 4.6) < 4.2 && Math.abs(z - 6.6) < 3.2 ? small(x, z) : 0);
+    lies = (x: number, z: number) => Math.max(0.012, x > -5.4 && z < 5 ? great(x, z) : 0, Math.abs(x - 4.2) < 3.75 && Math.abs(z - 6.45) < 2.85 ? small(x, z) : 0);
+  const paper: P[] = [];
   for (let i = 0; i < 420; i++) {
     // Thick on the heaps, thin away from them, none in the way of the door and the cage.
     const far = rnd() ** 0.7, a = rnd() * tau,
-      [x, z] = i % 4 ? [5 + Math.sin(a) * far * 14, -3.2 + Math.cos(a) * far * 11.5] : [-4.6 + Math.sin(a) * far * 6.6, 6.6 + Math.cos(a) * far * 4.6],
+      [x, z] = i % 4 ? [5 + Math.sin(a) * far * 14, -3.2 + Math.cos(a) * far * 11.5] : [4.2 + Math.sin(a) * far * 6.6, 6.45 + Math.cos(a) * far * 4.6],
       size = 0.07 + 0.12 * rnd() ** 2;
-    if (Math.abs(x) > 15.1 || Math.abs(z) > 11.1 || Math.hypot(x - cx, z - cz) < 1) continue;
+    if ((x < -1.9 && z > 1.8) || Math.abs(x) > 15.1 || Math.abs(z) > 11.1 || Math.hypot(x - cx, z - cz) < 1) continue;
+    if (paper.some(([a, b, radius]) => (x - a) ** 2 + (z - b) ** 2 < (size + radius) ** 2)) continue;
+    paper.push([x, z, size]);
     m.poly(Array.from({ length: 6 }, (_, j): P => {
       const [u, v] = [x + Math.sin((j / 6) * tau) * size, z + Math.cos((j / 6) * tau) * size];
-      return [u, lies(u, v) + 0.02 + 0.004 * (i % 4), v];
+      return [u, lies(u, v) + 0.02, v];
     }), deco({ tex: 'plain', tint: i % 5 ? WHITE : 0xf1c9a0, glow: 0.8 }));
   }
   m.zone('shelter', -11, 0, 8, 8, 5, 7);
-  for (let i = 0; i <= 24; i++) r.mark('slide', ...slideAt(i / 24));
-  m.lamp(SLIDE.cx, 60, 0, WHITE, 24, 1.2);
-  m.lamp(SLIDE.cx, 32, 0, WHITE, 22, 0.8);
+  m.lamp(cx, 60, 0, WHITE, 24, 1.2);
+  m.lamp(cx, 32, 0, WHITE, 22, 0.8);
   m.lamp(-6, 6, 6, WHITE, 16, 1.2);
   c.lamp(m, r, -13, 60.5, -3, { kind: 'hang', drop: 1.2, color: LAMP, reach: 10, power: 1.3 });
-  for (const t of [0.04, 0.25, 0.46, 0.67, 0.88]) {
-    const [x, y, z] = slideAt(t, 2.52);
-    m.lamp(x, y + 3, z, 0xe1eaff, 14, 2.7);
-  }
+};
+
+const chute: Shapes['chute'] = (m, r) => {
+  r.outlook();
+  r.daylight();
+  chamber(m, r, [-33, 108, -4], [32, 92, 24], head);
+  for (const line of [upper, elbow]) tray(m, r, line);
+  const brick: Coat = { ...rock, cell: 8, tint: 0x665b76, glow: 0.3 };
+  for (const s of ['n', 'e', 's', 'w'] as const) r.wall(s, brick, { to: 108 });
+  r.floor(brick);
+  m.box(16, 108, 0, 66, 0.6, 32, brick);
+  m.box(-33, 108, 12, 32, 0.6, 8, brick);
+  r.mist(0, 0, 0, 98, 108, 32, 0x754360, 0.015);
+  // The ironwork under the tray. A return belt goes up behind the bars.
+  m.at(-109, 80, 120, 0, () => {
+    for (const x of [62, 76, 90, 104, 118, 132, 146, 156]) {
+      for (const z of [-134, -106]) {
+        m.box(x, -80, z, 0.7, 108, 0.72, deco(oak), 'tb');
+        for (let y = -78; y < 27; y += 14) {
+          m.box(x, y, z, 1, 0.64, 1, deco(iron));
+          if (x < 146) beam(m, [x, y, z], [x + 14, y + 14, z], 0.36, 0.32, deco(oak));
+        }
+      }
+    }
+    for (let i = 1; i <= 10; i++) {
+      const q = upper.getPointAt(i / 11);
+      m.lamp(q.x, q.y + 3.8, q.z, i < 5 ? 0xc9eaff : 0xffab67, 18, 2.4);
+      if (q.y < 24) {
+        // A saddle under each bend, hung from the floor above.
+        const v = upper.getTangentAt(i / 11).setY(0).normalize();
+        const pin = (s: number, y: number): P => [q.x + s * v.z, y, q.z - s * v.x];
+        beam(m, pin(-2.5, q.y - 0.54), pin(2.5, q.y - 0.54), 0.22, 0.3, deco(oak));
+        for (const s of [-2.4, 2.4]) m.bar(pin(s, q.y - 0.54), pin(s, 28), 0.075, deco(iron), 6);
+      }
+    }
+    // The return flight of the belt fills the southern grille.
+    for (const x of [64, 86]) m.box(x, -40, -107, 0.7, 58, 0.7, deco(oak));
+    for (const y of [-39, 17]) m.box(75, y, -107, 22, 0.6, 0.64, deco(oak));
+    for (let x = 65; x < 86; x += 1.4) m.bar([x, -39, -107], [x, 17, -107], 0.1, deco(iron), 6);
+    m.box(75, -38, -105.2, 17, 54, 0.58, deco({ ...oak, tint: 0xb44819, glow: 0.6 }));
+    for (const y of [-38, 16]) m.bar([64, y, -105.2], [86, y, -105.2], 1.24, deco(iron), 14);
+    m.lamp(76, -13, -109, 0xffbb55, 22, 4);
+    // A slit in the casing casts a bar of afternoon light across the tin.
+    for (let x = 88; x <= 101; x += 2.6) {
+      m.box(x, -39, -135.24, 2.43, 2.8, 0.12, deco({ tex: 'punched', tint: 0xffdb94, glow: 1.7 }), 'newtb');
+      r.halo(x, -37.6, -134.8, 0xffbf73, 5, 0.45);
+    }
+    m.lamp(94, -39, -122, 0xffc579, 11, 9);
+    // One flat wheel below the through line. A raised return rail here
+    // would go straight through the descending tray.
+    m.lathe(111, -80, -117, [[0, 4], [19.5, 4], [21, 7.5], [22.55, 10.8], [22.67, 10.8]], 32, deco(iron));
+    m.bar([111, -57.4, -117], [111, -51, -117], 4.4, deco(iron), 24);
+    for (const y of [-56.8, -51.45]) m.bar([111, y, -117], [111, y + 0.4, -117], 4.6, deco({ ...iron, tint: 0xffb650, glow: 0.72 }), 24);
+    // A great toothed flange reaches over the tray. Leave the wheel's
+    // outside lane open under it for a second turn while the works load.
+    const gold = deco({ ...iron, tint: 0xffb451, glow: 0.85, cell: 99 });
+    m.lathe(111, -57.2, -117, [[0, 6.35], [4.6, 6.35], [6.4, 4.35], [7.3, 4.35],
+      [7.8, 10.65], [8.9, 10.65], [9.1, 4.35]], 48, deco(iron));
+    for (const y of [-56.7, -53.1, -49.35]) {
+      const radius = y > -50 ? 10.72 : 6.42;
+      m.lathe(111, y, -117, [[0, radius], [0.3, radius]], 48, gold, false);
+    }
+    for (let i = 0; i < 32; i++) {
+      const a = i * tau / 32;
+      m.at(111, 0, -117, a, () => {
+        m.box(0, -49.15, 10.96, 1.08, 1.1, 1.2, deco(oak));
+        m.box(0, -56.25, 6.38, 0.6, 3.05, 0.3, i % 4 ? deco(oak) : gold);
+      });
+    }
+    m.lamp(110, -54, -125, 0xffac53, 13, 4);
+    for (let i = 0; i < 12; i++) {
+      const v = sorter.getPointAt(i / 12);
+      beam(m, [111, -57.27, -117], [v.x, -57.23, v.z], 0.52, 0.22, deco(oak));
+    }
+    for (const t of [0.3, 0.67, 0.9]) {
+      const q = elbow.getPointAt(t);
+      m.bar([q.x, -80, q.z], [q.x, q.y - 0.48, q.z], 0.45, deco(iron), 8);
+      m.bar([q.x, q.y - 0.48, q.z], [q.x, q.y - 0.14, q.z], 0.12, deco(iron), 8);
+    }
+    m.lamp(126, -52, -118, LAMP, 32, 3);
+    m.lamp(141, -71, -113, 0xff7755, 17, 3);
+  });
 };
 
 const way: Shapes = { ear, canyon, chute };

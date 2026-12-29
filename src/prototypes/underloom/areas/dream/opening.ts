@@ -1,15 +1,18 @@
 /**
  * How it starts. Ten seconds of dark and a bell; then a needle to stand on, and under it, in the white, a town nobody has coloured in yet
- * (town.ts). A thread strung with bells goes down its street, under the washing, over the gate and through the eye it is moored by; round in the white,
- * where the great wheel comes out of the mist with the whole town inside it, and in between its spokes; round in the west and home over the toll arch,
- * along the alley, to the square where somebody is waiting: the way one walks in on a good while later, on one's own feet.
- * Half a minute for whoever flies well, and never much over one for anybody. One key does everything (player/flight.ts). The bells play the tune that is
- * everywhere in the valley short of one note, and here it has all of them, until the last one, which hangs at the top of the best jump there is.
+ * (town.ts). Then three things, one after the other, and at each of them there is one place to go and the thread leads to it:
  *
- * What holds it together is the thread, and that somebody has the other end of it. It wants one to come: the next bell calls whoever dawdles, whoever stands
- * about is plucked off their feet, and when it has gone on long enough the tune runs home by itself. Each time the tune comes round the big bell answers, and
- * the white gives up a little more of the town. And it is all there is: who sinks under it, or goes off into the white, is in white, and comes out of the
- * white again over the thread.
+ *   1 Follow the bells: eighteen small ones, down the street, under the washing, over the gate and through the eye it is moored by, round, and back
+ *     between the spokes of the great wheel, which comes out of the mist with the whole town inside it.
+ *   2 The whole town, and the four who hold it (four.ts), who toll by turns. Whoever's bell is reached lets go of it, and there is a hole in the peal.
+ *   3 Quiet. The thread goes down to the square, and there is somebody who has the other end of it. He says that he is sorry, and cuts it.
+ *
+ * About a minute for whoever flies well, and never two for anybody. One key does everything (player/flight.ts). The bells play the tune that is
+ * everywhere in the valley short of one note: twice it is whole, and the third time each of the four has a note of it, and the grey one the fifth.
+ *
+ * The next bell calls whoever dawdles, whoever stands about is plucked off their feet, and when it has gone on long enough the tune runs on by itself. Each
+ * time the tune comes round the big bell answers, and the white gives up a little more of the town. And the town is all there is: who sinks under its deck,
+ * or goes off into the white, is in white at once, and comes out of the white again over the thread.
  */
 import * as T from 'three';
 import type { Area, Game, V3 } from '../../game/types';
@@ -21,17 +24,18 @@ import { air } from '../../look/air';
 import { worldMaterial } from '../../look/materials';
 import { shines } from '../../people/snell-body';
 import { chemistry } from '../../sim/elements';
+import { fitNotions } from '../../sim/notions';
 import { directorOf } from '../../story/scenes';
 import type { Stage } from '../../story/director';
 import { palettes } from '../palettes';
+import { giant, type Giant, type Who } from './four';
 import { along, needle, onNeedle } from './needle';
 import { deck, raise, townShape } from './town';
 
 /**
- * Where the bells hang, from the middle of the town's deck. Six to the tune, and four tunes, so that the last is the last note of it. Down the street and
- * under the washing, between the eaves; out over the square and the gate, up and through the heddle's eye; round, and back between the spokes of the great
- * wheel; out in the west, in over the toll arch, and along the alley to the corner of the square. The last is over the square itself. A 1: it hangs between
- * walls, and one is led right up to it.
+ * Where the bells hang, from the middle of the town's deck. Six to the tune, and three tunes. Down the street and under the washing, between the eaves; out
+ * over the square and the gate, up and through the heddle's eye; round, and back between the spokes of the great wheel, and up to where all of it is to be
+ * seen. Then the four's, at its four corners, and the one in the square. A 1: it hangs between walls, and one is led right up to it.
  */
 const way: [x: number, y: number, z: number, close?: 1][] = [
   [1, 27, 112],
@@ -51,62 +55,77 @@ const way: [x: number, y: number, z: number, close?: 1][] = [
   [-12.4, 25, -78],
   [-12, 23.6, -67],
   [-10.7, 22.4, -49.7, 1],
-  [-25, 20, -29],
-  [-41, 16, -5],
-  [-38, 13, 13],
-  [-22.5, 9, 12.4, 1],
-  [-11, 4, 13.4, 1],
-  [3, 4, 11.5, 1],
-  [4, 18, -4],
+  [-13, 37, -30],
+  [-38, 30, -4],
+  [38, 30, -32],
+  [40, 30, 22],
+  [-34, 29, 44],
+  [3.6, 1.75, -18.75, 1],
 ];
-const BELLS = way.length;
+const BELLS = way.length,
+  /** The small ones, and after them the four's: who has which, which way they look, and where on the gunwale their line is made fast. */
+  SMALL = 18;
+const four: [who: Who, yaw: number, line: [number, number, number]][] = [
+  ['dyer', 1.5, [-22.6, 1, -6]],
+  ['provost', -1.35, [18.4, 1, -30]],
+  ['reader', -1.7, [21.6, 1, 20]],
+  ['treadler', 2.1, [-13.2, 1, 37]],
+];
+/** What is said, once, at the start of each: what one is to do. */
+const SAID = ['Follow the bells.', 'There is the whole town, and four of them are holding it. Go to their bells.', 'They’ve let go. Somebody is waiting for you down in the square.'];
 /** Which of them hangs between the spokes of the great wheel. */
 const WHEEL = 16;
 /** How near one has to come: a bell between the houses wants to be flown at, not over. */
-const wide = (i: number) => (way[i][3] ? 3.4 : 5.5);
+const wide = (i: number) => (i >= SMALL ? 7.5 : way[i][3] ? 3.4 : 5.5);
 /** Semitones under or over the bell as it was cast, tune by tune. */
 const KEYS = [-12, -7, -5, 0];
-/** Where the thread runs on to, past the last bell: up into the white, where something has the other end. */
-const ON = new T.Vector3(70, 130, -40).add(deck);
-/** Where somebody is waiting for it: at the far side of the square, small, for whoever comes round the corner. */
-const HIM = new T.Vector3(3.6, 0.05, -19.5).add(deck);
-/** Where the picture is taken from as the thread goes, and when he speaks. */
-const CORNER = new T.Vector3(2.7, 5.8, 13).add(deck),
-  /** Seen from him: the arch of the north gate stands round his head. */
-  NEAR_HIM = new T.Vector3(0.45, 0.75, 4.6),
+/** Who has the other end of the thread: at the far side of the square, before the gate. */
+const HIM = new T.Vector3(3.6, 0.05, -19.5).add(deck),
+  /** Where one is set down before him, from his feet, and what one has in one's hand of it. */
+  SPOT = new T.Vector3(0.2, 0, 3.5),
+  HAND = new T.Vector3(-0.33, 0.52, -0.1),
+  /** Where the picture is taken from, past one's shoulder: the arch of the north gate stands round his head. And, over his feet, what it looks at. */
+  OVER = new T.Vector3(-1.75, 1.35, 6.6),
+  AT_HIM = new T.Vector3(0.15, 1.75, 0),
   /** Where he looks when he would rather not look. */
-  ASIDE = new T.Vector3(-9, 2.4, 1.2),
-  /** What it looks at, over his feet: the wheel stands above the gate. */
-  AT_HIM = new T.Vector3(0, 2.3, 0);
+  ASIDE = new T.Vector3(-9, 2.4, 1.2);
 /** Seconds without a bell after which the next one calls. */
 const CALL = 4.5,
   /** Seconds of standing quite still, and of standing at all, after which the thread takes one along. */
   QUIET = 8,
   STOOD = 15,
   /** Seconds from the first throw to the last bell, flown well. */
-  WELL = 25,
-  /** Seconds of it altogether, standing about and all: then the bells that are left ring themselves, and there is only the last. */
-  LONG = 48,
-  /** How much harder than any other the last throw goes. */
-  GIFT = 1.25;
-/** Under the town, from its deck: this far down one is in the white in any case. */
-const SUNK = -12;
+  WELL = 19,
+  /** Seconds of it altogether, standing about and all: then the small bells that are left ring themselves. */
+  LONG = 42,
+  /** Seconds after which one of the four lets go though nobody has come, and once it has gone on that long. */
+  TIRED = 13,
+  SPENT = 5,
+  /** From one of the four's bells to the next, as they toll. */
+  PEAL = 1.25,
+  /** How near one comes to him before it is the end, and seconds after which it is that wherever one is. */
+  MET = 6.5,
+  PATIENCE = 24;
+/** Under the town, from its deck: there is nothing there, and so it is white. */
+const UNDER = -2.5,
+  SUNK = -7;
 /** Where there is still anything, from the deck: x, z, x, z. */
-const ALL = [-85, -135, 65, 160] as const;
+const ALL = [-95, -135, 95, 160] as const;
 /** The white: how near it begins and where it is all there is, first and last. */
 const MIST: [near: number, far: number][] = [[10, 135], [palettes.dream.fogNear + 4, palettes.dream.fogFar + 30]];
 /** As far up as the picture looks past somebody standing, radians. */
 const LOW = -0.42;
-/** Over the end of the alley: where one comes in again when there is only the last bell. */
+/** Over the street: where one comes in again when there is only the square to go to. */
 const HOME = new T.Vector3(3.5, 24, 24).add(deck),
-  /** Metres from the last bell within which it may end. */
-  HERE = 34;
+  /** Metres from him outside which one has lost one's way. */
+  HERE = 40;
 /** Seconds the white takes to close, and to open again. */
 const CLOSE = 0.75,
   OPEN = 1.1;
 const UP = new T.Vector3(0, 1, 0);
 const SAFFRON = new T.Color(0xd8922a),
   RUST = new T.Color(0xb1583a),
+  PENCIL = new T.Color(0x7e6f5c),
   TAIL = 44, // pieces of gathered thread, at most
   PIECE = 0.42;
 
@@ -115,6 +134,9 @@ interface Ringer {
   mesh: T.Mesh;
   /** Seconds since it rang, 9 when it hasn't. */
   rung: number;
+  /** Whose it is, and where on the gunwale their line is. */
+  who?: Giant;
+  tied?: V3;
 }
 
 export async function opening(game: Game, m: Mason): Promise<Area> {
@@ -144,13 +166,24 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     geo = bellShape(),
     mat = worldMaterial(null, {}),
     bells: Ringer[] = [];
-  spots.forEach((at, i) => {
+  spots.forEach((at) => {
     const mesh = new T.Mesh(geo, mat);
     mesh.position.copy(at);
-    mesh.scale.setScalar(i === BELLS - 1 ? 2.2 : 1);
     m.group.add(mesh);
     bells.push({ at, mesh, rung: 9 });
   });
+  let since = performance.now();
+  const breath = async () => {
+    if (performance.now() - since < 8) return;
+    await new Promise((r) => setTimeout(r));
+    since = performance.now();
+  };
+  for (const [i, [who, yaw, line]] of four.entries()) {
+    const r = bells[SMALL + i];
+    r.who = await giant(m, who, r.at, yaw, breath);
+    r.tied = new T.Vector3(...line).add(deck);
+    if (game.signal.aborted) break;
+  }
 
   const start = onNeedle(86, 0.05);
   const root = start.clone().add(new T.Vector3(0, 0.05, 0));
@@ -168,11 +201,14 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     lost = -1, // seconds since the white closed, -1 when it is open
     clear = 0, // how much of the town it has given up, 0..1
     final = 0, // seconds since there was only the last bell
+    peal = 0, // seconds until the next of the four tolls
+    turn = 0, // and which of them
+    hush = 0, // how much of the town is in the white again after them, 0..1
+    ended = -1, // seconds since the thread was cut
     answer = 0, // seconds until the big bell answers
     stop = -9, // where the picture comes up against the ground
     tugged = 9, // seconds since the thread was pulled at the other end
     told = 0, // which keys: 1, 2
-    thrown = 0,
     lately = 0, // seconds since the last bell
     called = 0,
     cut = false;
@@ -180,7 +216,20 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
   const closed = new AbortController(),
     screen = game.renderer.domElement.parentElement!;
   useStyles('.ul.is-opening .ul-hud{opacity:0}.ul.is-opening .ul-thumb:not(.ul-thumb-jump,.ul-thumb-menu){display:none}', closed.signal);
+  useStyles(
+    `.ul-dreamt{position:absolute;left:24px;right:24px;bottom:13vh;margin:0;text-align:center;text-wrap:balance;pointer-events:none;color:#4b3b2b;font:400 calc(24px*var(--t))/1.3 var(--text);
+    text-shadow:0 0 2px #fffaf0,0 0 7px #fffaf0,0 0 16px #fffaf0,0 0 28px #fffaf0;opacity:0;transition:opacity 500ms var(--ease-out)}.ul-dreamt.is-in{opacity:1}.ul.is-scene .ul-dreamt,.ul.is-busy .ul-dreamt{opacity:0}`,
+    closed.signal,
+  );
   screen.classList.add('is-opening');
+  const words = h('p', { class: 'ul-dreamt', role: 'status' });
+  game.renderer.domElement.after(words);
+  let said = 0; // seconds it still stands there
+  const say = (i: number) => {
+    words.textContent = SAID[i];
+    words.classList.add('is-in');
+    said = 2.2 + SAID[i].length * 0.055;
+  };
   const dark = h('div', { class: 'ul-fade is-in' });
   game.renderer.domElement.after(dark);
   dark.style.transitionDuration = '0ms';
@@ -191,20 +240,46 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     a = new T.Vector3(),
     b = new T.Vector3(),
     q = new T.Vector3(),
-    rest = new T.Vector3();
+    e = new T.Vector3();
+  /** A piece of line between two places, hanging a little. */
+  function hung(from: V3, to: V3, sag: number, width: number, ink: T.Color, n = 8, alpha = 0.95) {
+    const { strokes } = chemistry(game),
+      at = (o: V3, u: number) => (o.lerpVectors(from, to, u), (o.y -= sag * 4 * u * (1 - u)), o);
+    for (let k = 0; k < n; k++) strokes.line(at(a, k / n), at(b, (k + 1) / n), width, 'thread', 0, ink, alpha, 0);
+  }
+  /** What the four hold it by. Let go of, it falls from the hand down past the gunwale. */
+  function lines() {
+    for (const { who, tied } of bells) {
+      if (!who || !tied || at < 12) continue;
+      const k = who.gone < 0 ? 0 : Math.min(1, who.gone / 2.4);
+      if (k === 1) continue;
+      e.copy(who.line).lerp(q.copy(tied).setY(tied.y - 46), k * k);
+      hung(tied, e, 1.4 + 9 * k * (1 - k), 0.34, PENCIL, 8, 1 - k * k * k);
+    }
+  }
   function draw(dt: number) {
+    lines();
     const { strokes } = chemistry(game),
       p = game.player,
       hand = q.copy(p.pos).setY(p.pos.y + 0.7);
-    // From the hand to the next bell, and from bell to bell, as far as the white lets it be seen.
-    // Once it is cut, what is left of it is drawn away upwards.
-    if (cut) rest.lerp(ON, Math.min(1, dt * 1.5));
-    else rest.copy(bells[BELLS - 1].at);
-    for (let i = cut ? BELLS : at; i < Math.min(BELLS + 1, at + 9); i++) {
-      const from = i === BELLS ? rest : i ? bells[i - 1].at : root,
-        to = bells[i]?.at ?? ON,
-        n = 7,
-        sag = i === BELLS - 1 ? 0 : 1.1,
+    const his = bells[BELLS - 1].at;
+    if (phase === 'snip' || phase === 'over') {
+      // From hand to hand, and then not.
+      hand.copy(p.pos).add(HAND);
+      if (!cut) return hung(hand, his, 0.16, 0.06, SAFFRON);
+      ended += dt;
+      const k = Math.min(1, ended / 0.9),
+        mid = e.lerpVectors(hand, his, 0.62).setY(hand.y - 0.1);
+      hung(his, b.copy(mid).lerp(q.copy(his).setY(his.y - 1.1), k).clone(), 0.15 * k, 0.06, SAFFRON, 6);
+      hand.copy(p.pos).add(HAND);
+      return hung(hand, mid.lerp(b.copy(hand).setY(hand.y - 0.75), k).clone(), 0.12 * k, 0.06, SAFFRON, 6);
+    }
+    // From bell to bell, as far as the white lets it be seen, and past the four's only as far as the next: the place to go to is one place.
+    for (let i = at; i < (at >= SMALL ? at + 1 : Math.min(SMALL + 1, at + 9)); i++) {
+      const from = i ? bells[i - 1].at : root,
+        to = bells[i].at,
+        n = i > SMALL ? 14 : 7,
+        sag = i > SMALL ? 2.4 : 1.1,
         // Somebody at the other end: it runs down the thread to whoever has been standing about.
         pull = i <= at + 1 ? Math.exp(-tugged * 2.4) * 0.9 : 0;
       for (let k = 0; k < n; k++) {
@@ -215,21 +290,19 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
         strokes.line(a, b, i <= at + 1 ? 0.2 : 0.12, 'thread', 0, SAFFRON, 0.95 * Math.min(1, (at + 9 - i) / 4), 0);
       }
     }
-    const want = Math.min(TAIL, Math.round(at * 1.5));
-    if (!cut) while (tail.length < want) tail.push((tail[tail.length - 1] ?? hand).clone());
-    let last = cut ? null : hand;
+    const want = Math.min(TAIL, Math.round(at * 1.8));
+    while (tail.length < want) tail.push((tail[tail.length - 1] ?? hand).clone());
+    let last = hand;
     for (let i = 0; i < tail.length; i++) {
       const t = tail[i];
       // It sinks a little and swims a little, and comes along behind.
-      t.y -= dt * (cut ? 0.9 : 1.4);
+      t.y -= dt * 1.4;
       t.x += Math.sin(i * 0.6 - game.time * 5) * dt * 0.7;
       t.z += Math.cos(i * 0.5 - game.time * 4.2) * dt * 0.7;
-      if (last) {
-        a.copy(t).sub(last);
-        const d = a.length();
-        if (d > PIECE) t.copy(last).addScaledVector(a, PIECE / d);
-        strokes.line(last, t, 0.09, 'thread', 0, i % 7 < 1 ? RUST : SAFFRON, 0.95, 0.12);
-      }
+      a.copy(t).sub(last);
+      const d = a.length();
+      if (d > PIECE) t.copy(last).addScaledVector(a, PIECE / d);
+      strokes.line(last, t, 0.09, 'thread', 0, i % 7 < 1 ? RUST : SAFFRON, 0.95, 0.12);
       last = t;
     }
   }
@@ -237,7 +310,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     const r = bells[i];
     r.rung = lately = called = 0;
     // A tune is round.
-    if (i % 6 === 5 && i < BELLS - 1) answer = 0.55;
+    if (i % 6 === 5) answer = 0.55;
     const note = KEYS[Math.floor(i / 6)] + TUNE[i % 6] - 12;
     game.sound.play('bell-high', r.at, { pitch: 2 ** ((note + 7) / 12), gain: full ? 1 : 0.35 });
     if (!full) return;
@@ -246,11 +319,36 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     game.fx.burst('ring', r.at, { count: 1, size: 1.4 });
   }
 
+  /** One of the four has been reached: the bell goes down into the white, and what it rang is a hole in the peal. */
+  function release(i: number) {
+    const r = bells[i];
+    r.who?.letGo();
+    r.rung = lately = called = 0;
+    game.sound.play('snap', near(r.at), { pitch: 0.42, gain: 0.7 });
+    game.sound.play('hero.gather', null, { gain: 0.5, pitch: 0.8 });
+    game.fx.burst('ring', r.at, { count: 1, size: 3 });
+    game.fx.burst('thread', r.at, { count: 14, color: 0xe9b44c, speed: 4 });
+  }
+  /** Where a thing far off is heard from: its side, and not its distance. */
+  const near = (o: V3) => q.copy(o).sub(game.camera.position).setLength(9).add(game.camera.position);
+  /** They toll by turns, each its own note, and whoever has let go leaves the time there. */
+  function toll(dt: number) {
+    if (at < SMALL || at >= BELLS - 1 || (peal -= dt) > 0) return;
+    peal += PEAL;
+    const k = turn++ % 4,
+      own = order[k];
+    if (own.who!.gone >= 0) return;
+    own.rung = 0;
+    game.sound.play('bell-low', near(own.at), { pitch: 2 ** ((TUNE[k] - 5) / 12), gain: own === bells[at] ? 0.9 : 0.6 });
+    game.fx.burst('ring', own.at, { count: 1, size: own === bells[at] ? 5 : 3.2 });
+  }
+  const order = bells.slice(SMALL, BELLS - 1);
+
   /** How far the white lets one see: `veil` 1, and it is all there is. */
   function mist(veil: number) {
     const [a, b] = MIST,
       k = veil * veil * (3 - 2 * veil);
-    air.uFogRange.value.set((a[0] + (b[0] - a[0]) * clear) * (1 - k), (a[1] + (b[1] - a[1]) * clear) * (1 - k) ** 2 + 2.5 * k);
+    air.uFogRange.value.set((a[0] + (b[0] - a[0]) * clear) * (1 - k), (a[1] + (b[1] - a[1]) * clear) * (1 - 0.34 * hush) * (1 - k) ** 2 + 2.5 * k);
   }
   /** Out at the bottom of it and in at the top: over the thread again, a little before what is next, going its way. In the white nobody sees it done. */
   function again() {
@@ -258,7 +356,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       flight = p.flight!,
       { rigging } = game as Loom;
     let i = Math.min(at, BELLS - 2);
-    while (way[i][3]) i--;
+    while (i < SMALL && way[i][3]) i--;
     const from = at === BELLS - 1 ? HOME.clone() : bells[i].at.clone(),
       to = at === BELLS - 1 ? bells[at].at : bells[i + 1].at,
       dir = to.clone().sub(from).setY(0).normalize();
@@ -307,83 +405,79 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     void s.caption('And a small one. That one is yours.', 1.8);
     await s.wait(1.9);
   }
-  /** Nobody to be seen: she is somewhere up there, and stays there. */
-  function away(s: Stage) {
-    const p = game.player;
-    p.node.visible = false;
-    p.place(HIM.clone().setY(HIM.y + 60), 0);
-    s.every(() => p.vel.set(0, 0, 0));
-    s.finally(() => (p.node.visible = true));
-  }
-  /** The cut, and him. Not a word yet, so no bars either. */
+  /** Set down before him, with the thread between them. He says what he has to, and does it; and then there is nothing left that held any of it up. */
   async function meet(s: Stage) {
     const p = game.player,
+      from = p.pos.clone(),
+      spot = HIM.clone().add(SPOT),
+      yaw = Math.atan2(HIM.x - spot.x, HIM.z - spot.z),
+      face = HIM.clone().add(AT_HIM),
       scale = game.cheats.timescale;
     s.finally(() => (game.cheats.timescale = scale));
-    game.cheats.timescale = 0.16;
-    // From behind her, a little to one side, wherever there is room for it and he can be seen: her going on up without the thread, and stopping, as anything does;
-    const top = p.pos.clone().setY(p.pos.y + 1.5),
-      face = HIM.clone().setY(HIM.y + 2.4),
-      from = CORNER.clone();
-    // (and of those the one with the least before him: no bell, no rope, no edge of a roof)
-    let least = Infinity;
-    for (const turn of [0.3, -0.3, 0.5, -0.5, 0.1, 0.7, -0.7, 0.9, -0.9, 1.1, -1.1]) {
-      const back = q.copy(top).sub(HIM).setY(0).normalize().applyAxisAngle(UP, turn),
-        room = game.solids.sweep(top, back, 8, 0.4);
-      if (room < 5 || !game.solids.sight(b.copy(top).addScaledVector(back, room - 0.4), face)) continue;
-      const line = new T.Line3(b.clone(), face);
-      let before = bells.some((r) => line.closestPointToPoint(r.at, true, a).distanceTo(r.at) < 1.6) ? 3 : 0;
-      for (const [x, y] of [[0, 2.9], [0, 2.3], [0, 1.5], [0, 0.7], [0.5, 1.9], [-0.5, 1.9]]) if (town?.crossed(line.start, a.set(HIM.x + x, HIM.y + y, HIM.z).addScaledVector(back, 0.6))) before++;
-      if (before < least) from.copy(line.start);
-      least = Math.min(least, before);
-      if (!before) break;
-    }
-    await s.shot(from, p, { fov: 54, over: 0.9 });
-    await s.wait(0.7);
-    game.cheats.timescale = 0.4;
-    await s.wait(0.5);
-    // and then what is under her: the square, and who stands at the end of it.
-    await s.shot(from, face, { fov: T.MathUtils.radToDeg(2 * Math.atan(8 / from.distanceTo(face))), over: 1.3, drift: face.clone().sub(from).setLength(0.5) });
-    await s.wait(0.5);
-    dark.style.background = '#f8f4ec';
-    dark.style.transitionDuration = '600ms';
-    dark.classList.add('is-in');
-    await s.wait(0.8);
-    game.cheats.timescale = scale;
-    away(s);
     him.play('fold');
-    await s.shot(HIM.clone().add(NEAR_HIM), HIM.clone().add(AT_HIM), { fov: 48, drift: new T.Vector3(0, 0, -0.06) });
-    dark.classList.remove('is-in');
-    await s.wait(1.7);
-  }
-  async function ask(s: Stage) {
-    away(s);
-    await s.shot(game.camera.position.clone(), HIM.clone().add(AT_HIM), { fov: 48, drift: new T.Vector3(0, 0, -0.06) });
+    const shot = { fov: 46, drift: new T.Vector3(0.02, 0, -0.05) };
+    if (from.distanceTo(spot) > 16) {
+      // Somebody who never came: the white brings them.
+      dark.style.background = '#f8f4ec';
+      dark.style.transitionDuration = '350ms';
+      dark.classList.add('is-in');
+      await s.wait(0.4);
+      p.place(spot, yaw);
+      await s.shot(HIM.clone().add(OVER), face, shot);
+      dark.classList.remove('is-in');
+    } else {
+      void s.shot(HIM.clone().add(OVER), face, { ...shot, over: 1.1 });
+      await s.over(0.75, (k) => {
+        p.pos.lerpVectors(from, spot, k * (2 - k)).y += Math.sin(Math.PI * k) * 0.5;
+        p.vel.set(0, 0, 0);
+        p.yaw = yaw;
+      });
+      p.place(spot, yaw);
+      s.sound('land', spot, { gain: 0.5 });
+    }
+    // His own bell, the fifth note. The sixth nobody hears.
+    s.sound('bell-high', bells[BELLS - 1].at, { pitch: 2 ** ((TUNE[4] - 5) / 12), gain: 0.8 });
+    bells[BELLS - 1].rung = 0;
+    await s.wait(1.5);
     await s.caption('‘I am so sorry.’', 2.3);
-    await s.wait(0.5);
+    await s.wait(0.4);
     await s.caption('‘I am going to cut your thread. Would you mind?’', 3.6);
     // He is too polite to watch himself do it, and looks away: and so one sees, from the side, what he has for a bill.
     him.gaze = HIM.clone().add(ASIDE);
-    await s.wait(1.5);
-    // The stitches go, and with them all that was only drawn.
-    s.sound('snips-snip', HIM);
-    await s.over(2.1, (k) => town?.undo(k));
-    dark.style.background = '';
-    dark.style.transitionDuration = '500ms';
-    dark.classList.add('is-in');
+    await s.wait(1.3);
+    cut = true;
+    ended = 0;
+    s.sound('moment.snip', HIM);
+    game.fx.burst('thread', bells[BELLS - 1].at, { count: 16, color: 0xe9b44c, speed: 2 });
+    game.hitstop(0.14);
     await s.wait(0.8);
+    // The stitches go, and with them all that was only drawn; and at the end what one is standing on.
+    let v = 0;
+    const down = spot.clone();
+    s.every((dt) => {
+      if (!v) return;
+      p.pos.copy(down.setY(down.y - (v += dt * 14) * dt));
+      p.vel.set(0, 0, 0);
+    });
+    dark.style.background = '';
+    dark.style.transitionDuration = '700ms';
+    await s.over(2.3, (k) => {
+      town?.undo(k);
+      if (k > 0.62) v ||= 0.5;
+      if (k > 0.74) dark.classList.add('is-in');
+    });
+    await s.wait(0.5);
   }
   async function finish() {
     phase = 'snip';
     const p = game.player;
-    cut = true;
     p.flight?.end();
-    game.sound.play('moment.snip', p.pos);
     game.sound.layer('wind', 0);
-    game.hitstop(0.14);
-    game.fx.burst('thread', p.pos.clone().setY(p.pos.y + 0.8), { count: 16, color: 0xe9b44c, speed: 3 });
+    // One wakes with less than one will ever have again.
+    game.save.flags.torn = 1;
+    fitNotions(game);
     game.done('#opened');
-    if (await directorOf(game).play(meet, { travels: true, bare: true })) await directorOf(game).play(ask, { travels: true });
+    await directorOf(game).play(meet, { travels: true });
     if (!game.signal.aborted) dark.classList.add('is-in');
     phase = 'over';
     if (!game.signal.aborted) await game.go('world', 'thrums.heap', { quiet: true, seconds: 0.6 });
@@ -403,19 +497,25 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       const p = g.player;
       for (const [i, r] of bells.entries()) {
         r.rung += dt;
-        // The one to fly at is the big one. They shrink again once they have been rung.
-        const size = i === BELLS - 1 ? 2.4 : i === at ? (way[i][3] ? 1.2 : 1.9) : 1;
+        r.who?.update(dt, g.time);
+        const mine = i === BELLS - 1,
+          fell = r.who && r.who.gone >= 0 ? r.who.gone : 0;
+        // The one to fly at is the big one, and the four's are as big as they are. They shrink again once they have been rung. His hangs in his hand.
+        const size = mine ? 0.34 : r.who ? (i === at ? 5 : 4) : i === at ? (way[i][3] ? 1.2 : 1.9) : 1;
         // One that has rung is in nobody's way: it isn't there when the picture goes by it.
-        const room = i < at ? T.MathUtils.smoothstep(g.camera.position.distanceTo(r.at), 1.2, 4.5) : 1;
+        const room = i < at && !r.who ? T.MathUtils.smoothstep(g.camera.position.distanceTo(r.at), 1.2, 4.5) : 1;
         r.mesh.scale.setScalar(Math.max(0.01, r.mesh.scale.x + (size * room - r.mesh.scale.x) * Math.min(1, dt * (room < 1 ? 20 : 7))));
-        const k = Math.exp(-r.rung * 1.5);
-        r.mesh.rotation.set(Math.sin(g.time * 0.9 + r.at.x) * 0.06 + Math.sin(r.rung * 9) * 0.75 * k, 0, Math.cos(g.time * 0.7 + r.at.z) * 0.05 + Math.cos(r.rung * 8) * 0.4 * k);
+        r.mesh.position.y = r.at.y + (r.who ? 1.6 : 0) - 13 * fell * fell;
+        r.mesh.visible = fell < 4 && !(mine && phase === 'fly' && !there);
+        const k = Math.exp(-r.rung * (r.who ? 0.9 : 1.5));
+        r.mesh.rotation.set(Math.sin(g.time * 0.9 + r.at.x) * 0.06 + Math.sin(r.rung * (r.who ? 4.5 : 9)) * (r.who ? 0.4 : 0.75) * k + fell * 0.5, 0, Math.cos(g.time * 0.7 + r.at.z) * 0.05 + Math.cos(r.rung * 8) * (r.who ? 0 : 0.4) * k);
       }
+      if (said > 0 && (said -= dt) <= 0) words.classList.remove('is-in');
       draw(dt);
       if (phase === 'wait' || phase === 'dark' || phase === 'fly') mist(0);
       // He is there when one comes back from behind the wheel. Nobody sees him come.
       a.copy(HIM).sub(g.camera.position);
-      if (phase === 'fly' && at > WHEEL && (a.length() > 75 || lost >= CLOSE || a.normalize().dot(g.camera.getWorldDirection(b)) < 0.35)) there = true;
+      if (phase === 'fly' && (at === BELLS - 1 || (at > WHEEL && a.length() > 75 || lost >= CLOSE || a.normalize().dot(g.camera.getWorldDirection(b)) < 0.35))) there = true;
       // In the dark he is drawn once or twice, so that it needn't be got ready when he is first seen.
       him.node.visible = there || phase !== 'fly';
       if (phase === 'wait') {
@@ -425,7 +525,8 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
         void directorOf(g).play(begin).then(() => {
           if (phase !== 'dark') return;
           phase = 'fly';
-          p.flight?.begin(() => bells[at]?.at ?? null, deck.y - 7, () => !!way[at]?.[3]);
+          p.flight?.begin(() => bells[at]?.at ?? null, deck.y + 2, () => !!way[at]?.[3]);
+          say(0);
         });
       }
       if (phase !== 'fly') return;
@@ -436,6 +537,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       fx.burst = burst;
       game.input.loose = false;
       dark.remove();
+      words.remove();
       closed.abort();
       screen.classList.remove('is-opening');
       game.sound.layer('wind', 0);
@@ -460,29 +562,48 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     /* bells */
     const chest = a.copy(p.pos).setY(p.pos.y + 0.7),
       // Who has fallen behind the tune needn't come as close to any of them,
-      behind = Math.min(9, Math.max(0, (flown / WELL) * (BELLS - 2) - at - 2) * 1.6),
+      behind = at < SMALL ? Math.min(9, Math.max(0, (flown / WELL) * SMALL - at - 2) * 1.6) : 0,
       // and whoever goes round and round one gets it all the same, before it stops being fun.
-      more = behind + 3 * Math.max(0, lately - 1.6);
+      more = behind + 3 * Math.max(0, lately - (at < SMALL ? 1.6 : 6));
     lately = flight.throws ? lately + dt : 0;
-    for (let i = at; i < Math.min(BELLS - 1, at + 4); i++)
-      if (chest.distanceTo(bells[i].at) < wide(i) + (i === at ? more : behind)) {
-        // Any that were passed by go off quietly by themselves, to keep the tune.
-        for (; at < i; at++) ring(at, false);
-        ring(at++, true);
-        break;
-      }
-    // Gone past: the next one is nearer than this one and the way on is that way.
-    if (at < BELLS - 2 && chest.distanceTo(bells[at + 1].at) < chest.distanceTo(bells[at].at) - 4) ring(at++, false);
-    // It has gone on long enough: they run home by themselves, one after the other, all along the thread.
-    if (all > LONG && at < BELLS - 1 && lately > 0.13) ring(at++, true);
+    const was = at;
+    if (at < SMALL) {
+      for (let i = at; i < Math.min(SMALL, at + 4); i++)
+        if (chest.distanceTo(bells[i].at) < wide(i) + (i === at ? more : behind)) {
+          // Any that were passed by go off quietly by themselves, to keep the tune.
+          for (; at < i; at++) ring(at, false);
+          ring(at++, true);
+          break;
+        }
+      // Gone past: the next one is nearer than this one and the way on is that way.
+      if (at < SMALL - 1 && chest.distanceTo(bells[at + 1].at) < chest.distanceTo(bells[at].at) - 4) ring(at++, false);
+      // It has gone on long enough: they run on by themselves, one after the other, all along the thread.
+      if (all > LONG && at < SMALL && lately > 0.13) ring(at++, true);
+    } else if (at < BELLS - 1) {
+      // The four's in whatever order one comes to them.
+      for (let i = at; i < BELLS - 1; i++)
+        if (chest.distanceTo(bells[i].at) < wide(i) + (i === at ? more : 0) || (i === at && lately > (all > LONG + 30 ? SPENT : TIRED))) {
+          [bells[at], bells[i]] = [bells[i], bells[at]];
+          release(at++);
+          break;
+        }
+    }
+    if (was < SMALL && at === SMALL) say(1);
+    if (was < BELLS - 1 && at === BELLS - 1) say(2);
+    toll(dt);
     if (answer > 0 && (answer -= dt) <= 0) g.sound.play('bell-low', null, { gain: 0.7 });
-    clear += (Math.floor(at / 6) / 3 - clear) * Math.min(1, dt * 1.1);
+    clear += ((at > WHEEL ? 1 : Math.floor(at / 6) / 3) - clear) * Math.min(1, dt * 1.1);
+    hush += ((at === BELLS - 1 ? 1 : 0) - hush) * Math.min(1, dt * 0.7);
 
     /* the thread, for whoever does nothing with it */
     still = p.grounded ? still + dt : 0;
     quiet = p.grounded && p.wish.lengthSq() < 0.04 ? quiet + dt : 0;
     called += dt;
-    if (called > CALL) (called = 0), call();
+    if (called > CALL) {
+      called = 0;
+      // The four toll without being asked.
+      if (at < SMALL || at === BELLS - 1) call();
+    }
     if (!(told & 1) && still > 5 && flight.own === 0) {
       told |= 1;
       g.ui.hint('opening-jump', 'Jump', 'jump');
@@ -490,7 +611,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       told |= 2;
       g.ui.hint('opening-hold', 'Hold, and let go', 'jump');
     }
-    if (lost < 0 && (quiet > QUIET || still > STOOD)) {
+    // Down in the square one may as well walk the rest.
+    const afoot = at === BELLS - 1 && p.grounded && p.pos.distanceTo(HIM) < 30;
+    if (lost < 0 && (quiet > QUIET || (still > STOOD && !afoot))) {
       tugged = 0;
       // Under a roof there is no way up but the other one.
       if (g.solids.ray(b.copy(p.pos).setY(p.pos.y + 1.2), UP, 14)) lost = 0;
@@ -502,9 +625,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     const [x, y, z] = [p.pos.x - deck.x, p.pos.y - deck.y, p.pos.z - deck.z],
       far = Math.hypot(p.pos.x - bells[at].at.x, p.pos.z - bells[at].at.z),
       out = x < ALL[0] || z < ALL[1] || x > ALL[2] || z > ALL[3] || y > 75;
-    under = y < -3 || out ? under + dt : 0;
+    under = y < UNDER || out ? under + dt : 0;
     if (at === BELLS - 1) final += dt;
-    if (lost < 0 && (y < SUNK || under > (p.grounded ? 1.2 : 2.6) || (lately > 12 && far > 45) || (final > 0.6 && far > HERE) || (final > 7 && final < 12 && (far > HERE / 2 || p.grounded)))) lost = 0;
+    if (lost < 0 && (y < SUNK || under > (out ? 2 : 0.35) || (at < SMALL && lately > 12 && far > 45) || (final > 9 && final < 15 && far > HERE))) lost = 0;
     if (lost >= 0) {
       const was = lost;
       lost += dt;
@@ -514,13 +637,8 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       else return;
     }
 
-    /* the best one */
-    const due = at >= BELLS - 1 && far < HERE && y > 0;
-    if (due && thrown === 0 && flight.gift === 1) flight.gift = GIFT;
-    if (due && flight.gift === GIFT) thrown = flight.throws + 1;
-    if (due && thrown && flight.throws >= thrown && p.vel.y > 0 && p.vel.y < 17) void finish();
-    // Somebody who would rather stand about than be thrown: it is taken off them all the same.
-    else if (final > 18) void finish();
+    /* and him */
+    if (at === BELLS - 1 && (chest.distanceTo(bells[at].at) < MET || final > PATIENCE)) void finish();
   }
   return area;
 }

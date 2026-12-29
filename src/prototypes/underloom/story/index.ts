@@ -21,6 +21,7 @@ export { kite, last } from './last';
 export { person, type PersonOptions, type Spot, type Standing } from './people';
 export { directorOf, scene, scenes, seen, type Armed, type Props } from './scenes';
 export { canTie, now, type Now } from './now';
+export { falls, rises } from './tide';
 export { guiseIn } from './voices/town';
 export { haunts, helped, stallIn, stay } from './where';
 

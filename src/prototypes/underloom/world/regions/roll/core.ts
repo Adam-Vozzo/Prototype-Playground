@@ -4,7 +4,7 @@
  */
 import * as T from 'three';
 import type { Shape } from '../../types';
-import { axis, c, chance, deco, facing, iron, k, mix, oak, put, shade, spline, tau, tube, type Coat, type P } from './wound';
+import { axis, chance, deco, facing, iron, k, mix, oak, put, shade, spline, tau, tube, type Coat, type P } from './wound';
 
 /** Over the first cloth there is a way out for its thread, and at that hour the light comes straight down it. Where it is, it is seen from his door, past the side of the cloth. */
 export const HOLE = { x: 8.6, z: -9.6, R: 1.7 };
@@ -22,9 +22,9 @@ const PI = Math.PI,
 export const core: Shape = (m, r) => {
   const [cy, cz] = axis(r),
     lim = 15.36,
-    dark: Coat = { ...k.edge, foot: 0, tint: 0x5c4448, cell: 4 },
-    turn = (i: number): Coat => ({ ...k.edge, foot: 0, cell: 4, tint: [0xa88078, 0x74586a, 0xc09880, 0x806070, 0x9c786c][i % 5] });
-  r.floor({ ...oak, tint: 0xb89c88, cell: 4 });
+    dark: Coat = { ...k.edge, foot: 0, tint: 0x403540, cell: 4 },
+    turn = (i: number): Coat => ({ ...k.edge, foot: 0, cell: 4, tint: [0x433440, 0x50404a, 0x4a3842, 0x403342, 0x423740][i % 5] });
+  r.floor({ ...oak, tint: 0x887878, cell: 1.4 });
   r.walls(dark, { reveal: k.edge });
   r.ceiling({ ...dark, cell: 8 });
   // The two ends of the drum. In the middle, about the same axis as the wheel, the end of what it is all wound on: oak, in rings, some years wider than others, with
@@ -32,8 +32,8 @@ export const core: Shape = (m, r) => {
   const doors = Object.values(r.doors),
     TYRE = 19.4,
     years = [9.9, 10.7, 11.1, 12.3, 12.8, 13.3, 14.7, 15.1, 16.4, 17, 17.4, 18.7, TYRE],
-    rings = [...years.slice(1).map((q, i) => ({ q0: years[i], q1: q, out: 0.3 + (i % 2) * 0.05, coat: { tex: 'plain', cell: 5, tint: i % 2 ? 0x8c6844 : 0x4c3428, glow: i % 2 ? 0.05 : 0.02 } as Coat, lit: 0 })), { q0: TYRE, q1: TYRE + 1.1, out: 0.62, coat: { tex: 'plain', tint: 0x6c645e, cell: 3, glow: 0.04 } as Coat, lit: 0xe0c49c }];
-  for (let b = 0, q = TYRE + 1.1; q < 39.4; b++, q += 1.35) rings.push({ q0: q, q1: q + 1.35, out: b % 4 === 2 ? 0.34 : 0.04 + (b % 2) * 0.03, coat: turn(b), lit: b % 4 === 2 ? 0xb89878 : 0 });
+    rings = [...years.slice(1).map((q, i) => ({ q0: years[i], q1: q, out: 0.3 + (i % 2) * 0.05, coat: { ...oak, cell: 5, tint: i % 2 ? 0x50404a : 0x403440 } as Coat, lit: 0 })), { q0: TYRE, q1: TYRE + 1.1, out: 0.62, coat: { tex: 'plain', tint: 0x4c444c, cell: 3 } as Coat, lit: 0x806458 }];
+  for (let b = 0, q = TYRE + 1.1; q < 39.4; b++, q += 1.35) rings.push({ q0: q, q1: q + 1.35, out: b % 4 === 2 ? 0.34 : 0.04 + (b % 2) * 0.03, coat: turn(b), lit: b % 4 === 2 ? 0x685664 : 0 });
   for (const side of [-1, 1]) {
     const x = (o: number) => side * (lim - o),
       way2 = (f: P[]) => (side < 0 ? [...f].reverse() : f) as [P, P, P, P],
@@ -52,7 +52,7 @@ export const core: Shape = (m, r) => {
         if (lit && hy < 27) m.quad(...way2([[x(0), ...f[3]], [x(out), ...f[3]], [x(out), ...f[2]], [x(0), ...f[2]]]), { ...coat, solid: false, tint: lit });
         if (q0 !== TYRE || i % 4) continue;
         const [sy, sz] = [(ly + hy) / 2, (lz + hz) / 2];
-        m.at(x(0.62), sy, sz, (-side * PI) / 2, () => m.poly(Array.from({ length: 7 }, (_, e): P => [Math.cos((e / 7) * tau) * 0.24, Math.sin((e / 7) * tau) * 0.24, 0.05]), deco({ tex: 'plain', tint: 0xf4dcb4, glow: 0.12 })));
+        m.at(x(0.62), sy, sz, (-side * PI) / 2, () => m.poly(Array.from({ length: 7 }, (_, e): P => [Math.cos((e / 7) * tau) * 0.24, Math.sin((e / 7) * tau) * 0.24, 0.05]), deco({ tex: 'plain', tint: 0x907a6c })));
       }
     }
     for (const [a, from, w] of [[1.2, 11, 0.2], [1.72, 12.4, 0.3], [2.1, 11, 0.16], [0.86, 13, 0.18]] as const) {
@@ -83,7 +83,7 @@ export const core: Shape = (m, r) => {
         // Under the hem of the one above.
         if (i) m.quad(p(b, y0, 0), p(a, y0, 0), p(a, y0 - 0.02, 0.55), p(b, y0 - 0.02, 0.55), { ...dark, solid: false, double: true });
       }
-      if (i) tube(m, Array.from({ length: n + 1 }, (_, e) => p(e, y0 + 0.02, 0.58)), 0.07, deco({ ...k.gilt, uv: 0.4, tint: 0xb8a078 }), { n: 4, caps: false });
+      if (i) tube(m, Array.from({ length: n + 1 }, (_, e) => p(e, y0 + 0.02, 0.58)), 0.07, deco({ ...k.gilt, uv: 0.4, tint: 0x604c4c }), { n: 4, caps: false });
     }
   // The way out for the thread, and noon.
   const lid = 27.32,
@@ -136,8 +136,8 @@ export const core: Shape = (m, r) => {
       high = path[i][1] > 0.4 && i < N * 0.75,
       t = i / N,
       // Where it has not yet come right down, it is still thick enough to be stood on.
-      linen: Coat = { ...k.cloth, tint: shade(0xf4e8d4, 0.93 + 0.14 * t), cell: 2, glow: 0.12 + t * 0.06, ...(high || path[i][1] > 0.12 ? {} : { solid: false }) };
-    for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: 0xdcac94 });
+      linen: Coat = { ...k.cloth, tex: 'worsted', tint: shade(0xe0d5dc, 0.69 + 0.42 * t), cell: 1, glow: 0.11 + t * 0.13, ...(high || path[i][1] > 0.12 ? {} : { solid: false }) };
+    for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: shade(0xe4c494, 0.58 + t * 0.43) });
     for (const s of [-1, 1]) {
       const [h0, h1] = [roll(s, i), roll(s, i + 1)];
       if (h0 + h1 < 0.04 || (i && h0 + h1 < 0.1)) continue;
@@ -148,7 +148,7 @@ export const core: Shape = (m, r) => {
             out = Math.cos(q) * far;
           return [c[0] + (o[0] - c[0]) * out, o[1] + 0.24 * h * (1 + Math.sin(q) * far), c[2] + (o[2] - c[2]) * out];
         };
-      for (let e = 0; e < 7; e++) facing(m, [ring(a, h0, e), ring(b, h1, e), ring(b, h1, e + 1), ring(a, h0, e + 1)], ring(h0 > h1 ? a : b, Math.max(h0, h1), e + 0.5, 9), { ...linen, solid: false, tint: i % 2 ? 0xf0dcc0 : 0xe4c8a8 });
+      for (let e = 0; e < 7; e++) facing(m, [ring(a, h0, e), ring(b, h1, e), ring(b, h1, e + 1), ring(a, h0, e + 1)], ring(h0 > h1 ? a : b, Math.max(h0, h1), e + 0.5, 9), { ...linen, solid: false, tint: shade(0xddbf9e, 0.63 + t * 0.36) });
       // What stops one is higher than it looks, all in one piece, and leans out: it has no top to be lifted on to. Beside the door it begins at once.
       if (h0 + h1 > 1 || (s > 0 && i < 2)) {
         const [p, q] = [a(s * (1 - 0.3 / w)), b(s * (1 - 0.3 / w))],
@@ -158,7 +158,7 @@ export const core: Shape = (m, r) => {
       }
     }
     if (!high) continue;
-    m.quad(a(-1, -0.22), a(1, -0.22), b(1, -0.22), b(-1, -0.22), { ...k.cloth, tint: 0x9c8484, cell: 3 });
+    m.quad(a(-1, -0.22), a(1, -0.22), b(1, -0.22), b(-1, -0.22), { ...k.cloth, tint: 0x625664, cell: 3 });
     for (const s of [-1, 1]) m.quad(...((s > 0 ? [a(1, -0.22), a(1), b(1), b(1, -0.22)] : [a(-1), a(-1, -0.22), b(-1, -0.22), b(-1)]) as [P, P, P, P]), { ...k.edge, foot: 0, tint: 0xf0dcc8, cell: 3, double: true });
     // Low down it has its edges on the floor, or one would get under it and be stuck.
     if (path[i][1] < 1.9) for (const s of [-1, 1]) {
@@ -175,17 +175,21 @@ export const core: Shape = (m, r) => {
         m.quad(foot(u1, j + 1), foot(u0, j), p(u0, -0.02), p(u1, -0.02), { ...k.cloth, tint: j % 2 ? 0xc4a898 : 0xa48c80, cell: 3, double: true });
       }
     // It still hangs by its own threads.
-    if (i % 5 === 2 && i > 5)
+    if (i === 15 || i === 26 || i === 37)
       for (const s of [-1, 1]) {
         const p = row[i](s * 0.97, 0.04);
-        m.bar(p, [p[0], over(p[2]) + 0.3, p[2]], 0.022, deco({ tex: 'plain', tint: 0xf0e0c4, glow: 0.18 }), 3);
+        m.bar(p, [p[0], over(p[2]) + 0.3, p[2]], 0.015, deco({ tex: 'plain', tint: 0x917f76 }), 4);
       }
   }
-  // The rest of it, a thread, to where it is held.
-  tube(m, spline([way[way.length - 2][0], way[way.length - 1][0], [HOLE.x - 0.1, HEAP + 0.03, HOLE.z - 0.1], [HOLE.x - 0.25, HEAP + 0.5, HOLE.z - 0.02]], 9), 0.014, deco({ tex: 'plain', tint: 0xe8d4b4, glow: 0.12 }), { n: 4 });
+  // The last strand turns up into the middle of the sampler's lower hem, just below its pivot.
+  const centre = HOLE.x - 0.3, sampler = HEAP + 1.2;
+  tube(m, spline([
+    way[way.length - 2][0], way[way.length - 1][0],
+    [centre + 0.16, HEAP + 0.045, HOLE.z - 0.06],
+    [centre + 0.12, HEAP + 0.37, HOLE.z - 0.04],
+    [centre, sampler - 0.42, HOLE.z], [centre, sampler - 0.26, HOLE.z],
+  ], 16), 0.014, deco({ tex: 'plain', tint: 0xe8d4b4, glow: 0.12 }), { n: 5 });
 
-  // The light on the floor there.
-  m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 5.4, 0.032, HOLE.z - Math.sin((i / 18) * tau) * 5.4]), deco({ ...oak, tint: 0xf4c89c, glow: 0.16, cell: 4 }));
   // What was woven first, folded and laid down: one goes up to it. Brown, or from his door one would see this and not the small white thing over it.
   for (let j = 0; j < 6; j++) {
     const n = 14,
@@ -201,26 +205,15 @@ export const core: Shape = (m, r) => {
   for (let i = 0; i < 40; i++) m.quad(hoop(i, 11.4), hoop(i, 12.1), hoop(i + 1, 12.1), hoop(i + 1, 11.4), deco({ ...iron, tint: 0xb4a494, uv: 2 }));
   // The wheel stands on the axis; only its upper part comes up through the floor.
   r.mark('wheel', 13.4, cy, cz);
-  // Whoever began it sat here.
-  k.nook(m, r, -11, 0, 4.6, 'mender', { yaw: 1.2 });
-  const q = chance(m, 3, 3, 3, 3);
-  for (let i = 0; i < 9; i++) {
-    const [a, l] = [q() * tau, 1.6 + q()],
-      on = (b: number, s: number, y: number): P => [-9 + Math.cos(b) * s, y, 6 + Math.sin(b) * s * 0.8];
-    tube(m, spline([on(a, 1.2, 0.03), on(a, l, 0.04), on(a + 0.7, l * 1.3, 0.03)], 6), 0.03, deco({ tex: 'plain', tint: [0x9c4038, 0x3c4c66, 0x6c7446][i % 3] }), { n: 3, caps: false });
-  }
   // On the cloth, and looking along it.
-  r.mark('spawn.ro-8', -13.4, 15.95, 2.3, PI / 2);
+  r.mark('spawn.ro-8', -12.35, 15.88, 2.26, PI / 2 + 0.03);
   r.mark('spawn.ro-10', -12.2, 0.02, -10.6, 1.48);
-  r.mark('core', HOLE.x - 0.3, HEAP + 1.2, HOLE.z);
+  r.mark('core', centre, sampler, HOLE.z);
   r.mark('loom', HOLE.x - 0.3, 27, HOLE.z);
   put(r, 'ro-page-core', HOLE.x - 3.4, 0, HOLE.z + 3.6);
-  for (const [x, y, z, s] of [[-14, 0, -3.4, 2], [7.4, 0, 12.6, 2.2]] as const) k.candelabra(m, r, x, y, z, s, { reach: 13, power: 1.8 });
-  c.lamp(m, r, -15.2, 19.6, 0.2, { kind: 'wall', yaw: PI / 2, color: 0xffc88c, reach: 12, power: 1.8, size: 1.4 });
-  for (const [y, power, reach] of [[8.4, 1.7, 15], [12.4, 2.6, 21], [20, 2.4, 21]]) m.lamp(HOLE.x, y, HOLE.z, 0xfff0d4, reach, power);
-  // On the wheel, and on the ends of the turns behind one.
-  m.lamp(7.6, 13.4, 5, 0xffd8a8, 16, 2.8);
-  for (const s of [-1, 1]) m.lamp(s * 11, 6.5, 3.4, 0xffcc98, 14, 2.2);
-  m.lamp(9, 4, -8, 0xf0c8a8, 13, 1.2);
-  m.lamp(-11, 8, -5, 0xf0c8a8, 14, 1.4);
+  // A single shaft. Only its reflection reaches the stair and the underside of the wheel.
+  m.lamp(HOLE.x, 5.3, HOLE.z, 0xffe7ba, 8, 4.6);
+  m.lamp(HOLE.x, 12, HOLE.z, 0xffead0, 11, 1.1);
+  m.lamp(8.6, 9, 4.8, 0xcfbec2, 15, 1.15);
+  m.lamp(-11, 5, -7, 0xc8bbce, 17, 1.15);
 };

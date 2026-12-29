@@ -7,6 +7,7 @@ import { notions } from '../sim/notions';
 import { heads, stitches } from '../world/plan/stitches';
 import { bit } from './bits';
 import { say } from './parts';
+import { requirement } from './requirements';
 import { makeTabs, type PageKeys } from './shelf';
 import { drawSmock, headPicture, hung, motif, SMOCK } from './smock';
 
@@ -68,9 +69,9 @@ export function basket(game: Game): [string, Node[], PageKeys] {
   const watch = new ResizeObserver(fit);
 
   function draw() {
-    const g = growth(game);
+    const g = growth(game), pins = game.save.kit!.pins;
     drawSmock(
-      { patches: g.patches, spools: g.spools, temper: g.temper, pockets: g.pockets, pins: g.pinsMax, worn: g.worn.map((id) => notions[id]?.tint ?? 0xb3a686), room: g.room, head: g.crook },
+      { patches: g.patches, spools: g.spools, temper: g.temper, pockets: g.pockets, pins: Math.max(g.pinsMax, pins), worn: g.worn.map((id) => notions[id]?.tint ?? 0xb3a686), room: g.room, head: g.crook },
       canvas,
     );
     const row = (name: string, n: number, of: number, what: string) => h('div', {}, h('dt', {}, name), h('dd', {}, h('b', {}, String(n)), ' of ' + of), h('dd', { class: 'ul-tally-what' }, what));
@@ -79,7 +80,7 @@ export function basket(game: Game): [string, Node[], PageKeys] {
       row('Spools', g.spools, totals.spools, `You hold ${game.player.threadMax} thread`),
       row('Tempers', g.temper, totals.tempers, 'Each one hits harder'),
       row('Pockets', g.pockets, totals.pockets, `Room for ${words[g.room] ?? g.room} notions`),
-      row('Pins', g.pinsMax, totals.pins, g.stitches.includes('tacking') ? 'Long ones, for throwing' : 'Nowhere to carry them yet'),
+      row('Pins', pins, totals.pins, g.stitches.includes('tacking') ? `${upper(words[g.pinsMax] ?? String(g.pinsMax))} to throw` : 'You have yet to learn to throw them'),
     );
   }
 
@@ -122,12 +123,13 @@ export function basket(game: Game): [string, Node[], PageKeys] {
         off = own.filter((id) => !g.worn.includes(id)),
         free = Math.max(0, g.room - g.worn.length);
       const row = (id: string, worn: boolean) => {
-        const n = notions[id];
+        const n = notions[id], need = requirement(game, id);
         return h(
           'button',
           {
             type: 'button',
-            class: 'ul-notion' + (worn ? ' is-worn' : '') + (swap === id ? ' is-next' : ''),
+            class: 'ul-notion' + (worn ? ' is-worn' : '') + (swap === id ? ' is-next' : '') + (need.early ? ' is-early' : ''),
+            'aria-disabled': need.early ? 'true' : undefined,
             'data-id': id,
             'aria-pressed': String(worn),
             onclick: () => change(id, worn),
@@ -137,9 +139,10 @@ export function basket(game: Game): [string, Node[], PageKeys] {
             'span',
             { class: 'ul-notion-words' },
             h('span', { class: 'ul-notion-name' }, n.name),
-            h('span', { class: 'ul-notion-what' }, n.effect + '.'),
+            h('span', { class: 'ul-notion-what' }, need.effect + '.'),
+            need.note && h('span', { class: 'ul-requires' }, need.note),
           ),
-          h('span', { class: 'ul-notion-do' }, worn ? (swap ? 'Swap out' : 'Take off') : swap === id ? 'Leave it' : 'Wear'),
+          !need.early && h('span', { class: 'ul-notion-do' }, worn ? (swap ? 'Swap out' : 'Take off') : swap === id ? 'Leave it' : 'Wear'),
         );
       };
       if (!own.length)
@@ -241,6 +244,11 @@ export function basket(game: Game): [string, Node[], PageKeys] {
       return again(id);
     }
     const did = wear(game, id, !worn);
+    if (did === 'early') {
+      game.sound.play('ui-no');
+      told.textContent = requirement(game, id).note;
+      return;
+    }
     if (did === 'fight') return no();
     if (did === 'full') {
       swap = id;

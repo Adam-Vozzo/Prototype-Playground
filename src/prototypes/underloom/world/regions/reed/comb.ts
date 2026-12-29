@@ -101,7 +101,7 @@ function knot(m: Mason, h: number, shed: boolean) {
           0.62 - 0.09 * u + 0.14 * (1 - i / 8) * (1 - u),
         ];
         const yarn = i === 0 ? tie : flax;
-        tube(m, [at(0), at(0.25), at(0.5), at(0.75), at(1), [s * end, -0.29, 0.27]], i % 4 ? 0.067 : 0.139, yarn, { n: 4, caps: false });
+        tube(m, [at(0), at(0.25), at(0.5), at(0.75), at(1), [s * end + s * 0.11, -0.29, 0.27]], i % 4 ? 0.067 : 0.139, yarn, { n: 6, caps: false });
         if (i % 2 === 0) {
           const roll = (r: number): P => [s * r, -0.81, 0.91];
           m.bar(roll(end - 0.23), roll(end + 0.23), 0.864, i ? iron : tie, 8);

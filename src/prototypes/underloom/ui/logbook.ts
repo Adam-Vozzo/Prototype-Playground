@@ -2,7 +2,7 @@
  * The logbook: animals and who eats whom, things read through the Lens, places, people, pages found and what it all comes to.
  * An index to one side and one page to the other; on a phone, one at a time.
  */
-import { ArrowLeft, Map as MapIcon } from 'lucide';
+import { ArrowLeft, ArrowRight, Map as MapIcon } from 'lucide';
 import { h } from '../../../lib/dom';
 import type { Game, ScanCard, Species } from '../game/types';
 import { breeds } from '../fauna/breeds';
@@ -16,7 +16,8 @@ import { folk } from '../story/folk';
 import { heard } from '../story/heard';
 import { now } from '../story/now';
 import { hasNews } from '../story/news';
-import { pages } from '../story/pages';
+import { pages, stories } from '../story/pages';
+import { drawing } from './drawing';
 import { regions } from '../world/plan';
 import { atlasOf, been, knownOf } from './known';
 import { button, curl, nameOf } from './parts';
@@ -35,6 +36,7 @@ interface Entry {
   tone?: string;
   /** In the index, but there is nothing to read yet. */
   dim?: boolean;
+  missing?: boolean;
   page(): (Node | false | null)[];
 }
 type Group = [string, Entry[]];
@@ -52,21 +54,60 @@ export function unread(game: Game) {
 /** A page has been read somewhere else than here. */
 export const markRead = (game: Game, id: string) => void ((knownOf(game).read ??= {})[id] = 1);
 
-/** One page of somebody's writing, as laid out on paper: a blank line is a paragraph, a single break a line. */
-export function writing(id: string) {
-  const p = pages[id];
-  return h(
-    'article',
-    { class: 'ul-slip is-in is-page is-writing' },
+/** Keep lists, letters and verse intact. A long paragraph turns after three sentences. */
+export function turns(text: string) {
+  const out: string[] = [];
+  const sentences = new Intl.Segmenter('en-GB', { granularity: 'sentence' });
+  const lines: string[] = [];
+  for (const { segment } of sentences.segment(text)) {
+    if (segment.trim()) lines.push(segment);
+    else if (lines.length) lines[lines.length - 1] += segment;
+  }
+  for (let i = 0; i < lines.length;) {
+    let n = Math.min(3, lines.length - i);
+    // Leave the number of a list item with the words that follow it.
+    if (n > 1 && (/^\d+\.$/.test(lines[i + n - 1].trim()) || lines.length - i === 4)) n--;
+    out.push(lines.slice(i, i + n).join('').trim());
+    i += n;
+  }
+  return out;
+}
+
+/** The fact and the drawing come first. Turn the sheet to read the original. */
+function writing(id: string, place: string, game: Game) {
+  const p = pages[id], text = [p.lead, ...turns(p.text)];
+  const words = h('p', { class: 'ul-slip-text', 'aria-live': 'polite' }, curl(p.lead));
+  const count = h('span', { class: 'ul-ink-count' });
+  const prev = button('Back', () => turn(-1), { icon: ArrowLeft, disabled: true });
+  const next = button('Read original', () => turn(1), { icon: ArrowRight });
+  const sheet = h('article', { class: 'ul-slip is-in is-page is-writing' },
+    h('p', { class: 'ul-slip-sort' }, place),
     h('h3', { class: 'ul-slip-title' }, p.title),
-    ...curl(p.text).split(/\n\s*\n/).map((para) => h('p', { class: 'ul-slip-text' }, ...para.split('\n').flatMap((l, i) => (i ? [h('br'), l] : [l])))),
+    drawing(id), words,
     p.by && h('p', { class: 'ul-slip-by' }, p.by),
+    h('div', { class: 'ul-ink-turn' }, prev, count, next),
   );
+  let at = 0;
+  function turn(step: number) {
+    if (!text[at + step]) return;
+    game.sound.play('ui-page');
+    at += step;
+    words.textContent = curl(text[at]);
+    sheet.classList.toggle('is-original', at > 0);
+    count.textContent = at ? at + ' / ' + (text.length - 1) : '';
+    prev.disabled = !at;
+    next.disabled = at === text.length - 1;
+    next.querySelector('.ul-btn-text')!.textContent = at ? 'Next' : 'Read original';
+    if (next.disabled) prev.focus({ preventScroll: true });
+    if (prev.disabled) next.focus({ preventScroll: true });
+    sheet.parentElement!.scrollTop = 0;
+  }
+  return sheet;
 }
 
 const last: { on: Shelf; at: Partial<Record<Shelf, string>> } = { on: 'animals', at: {} };
 
-export function logbook(game: Game, onmap: (region: string) => void): [string, Node[], PageKeys] {
+export function logbook(game: Game, onmap: (region: string) => void, showUnread: (n: number) => void): [string, Node[], PageKeys] {
   const known = knownOf(game),
     read = (known.read ??= {}),
     plates = known.plates ?? {},
@@ -282,10 +323,19 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
       return { none: 'Nobody yet. Somebody will be along.', groups: [['', [...talk, ...list.sort((a, b) => a.name.localeCompare(b.name))]]] };
     },
     pages() {
-      const list = growth(game).pages.filter((id) => pages[id]);
+      const have = growth(game).pages;
+      const groups = stories.filter((s) => s.ids.some((id) => have.includes(id)))
+        .sort((a, b) => Math.max(...b.ids.map((id) => have.indexOf(id))) - Math.max(...a.ids.map((id) => have.indexOf(id))))
+        .map(({ title, ids }): Group => [title, ids.map((id, i): Entry => {
+          if (!have.includes(id)) return { id, name: (i + 1) + '. Missing', missing: true, page: () => [] };
+          return {
+            id, name: (i + 1) + '. ' + pages[id].title, tone: 'page',
+            page: () => [writing(id, `${title} · ${i + 1} of ${ids.length}`, game)],
+          };
+        })]);
       return {
-        none: 'No pages yet. People here wrote things down and then left in a hurry, so they are usually on the floor.',
-        groups: [['', list.reverse().map((id) => ({ id, name: pages[id].title, note: pages[id].by, tone: 'page', page: () => [writing(id)] }))]],
+        none: 'No pages yet. Look for papers people left behind.',
+        groups,
       };
     },
     findings() {
@@ -301,8 +351,10 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
   /* ---------- turning them ---------- */
   function mark() {
     const n = growth(game).pages.filter((id) => pages[id] && !read['page:' + id]).length;
+    const total = unread(game);
     tabs.mark('pages', n);
-    tabs.mark('findings', unread(game) - n);
+    tabs.mark('findings', total - n);
+    showUnread(total);
   }
   function open(id: Shelf) {
     if (id !== on) game.sound.play('ui-tab');
@@ -311,15 +363,16 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
     book.classList.remove('is-open');
     tabs.set(id);
     const { groups, none } = shelves[id]();
-    entries = groups.flatMap(([, list]) => list);
+    entries = groups.flatMap(([, list]) => list.filter((e) => !e.missing));
     book.classList.toggle('is-bare', !entries.length);
     index.replaceChildren(
       ...(entries.length ? [] : [note(none)]),
       ...groups.flatMap(([name, list]) =>
         list.length
           ? [
-              ...(name ? [h('h3', { class: 'ul-log-sort' }, h('span', {}, name), h('span', { class: 'ul-log-count' }, String(list.length)))] : []),
-              ...list.map((e) =>
+              ...(name ? [h('h3', { class: 'ul-log-sort' }, h('span', {}, name), h('span', { class: 'ul-log-count' },
+                id === 'pages' ? list.filter((e) => !e.missing).length + ' / ' + list.length : String(list.length)))] : []),
+              ...list.map((e) => e.missing ? h('p', { class: 'ul-log-missing' }, e.name) :
                 h(
                   'button',
                   {
@@ -342,7 +395,7 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
     );
     index.scrollTop = 0;
     leaf.replaceChildren();
-    const at = entries.find((e) => e.id === last.at[id]) ?? entries[0];
+    const at = entries.find((e) => e.id === last.at[id]) ?? entries.find((e) => fresh(e.id)) ?? entries[0];
     if (at) turn(at.id);
     mark();
   }
@@ -383,7 +436,14 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
     'Logbook',
     [book],
     {
-      nav: tabs.nav,
+      nav(n) {
+        if (tabs.nav(n)) return true;
+        if (on !== 'pages' || !leaf.contains(document.activeElement) || (n !== 'left' && n !== 'right')) return false;
+        const control = leaf.querySelector<HTMLButtonElement>(`.ul-ink-turn button:${n === 'left' ? 'first' : 'last'}-child`);
+        if (!control || control.disabled) return false;
+        control.click();
+        return true;
+      },
       key: tabs.key,
       back() {
         if (!back.offsetParent) return false;

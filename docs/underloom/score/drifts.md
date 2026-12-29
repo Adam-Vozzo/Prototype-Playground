@@ -30,6 +30,13 @@ The plan and the placement list both give fifteen rooms. I looked in from all 39
 
 **First two to change**. Needle and Picker are neighbours. In both the closest thing on entering from the far side is brown cork. From halfway up, the first loses its coats and the second has six bare posts where a machine should be. Even the Sorting Loft has a shape to remember from above. Keep the Field's red wheel as it is this turn.
 
+## 29 December, second look
+
+- **Picker Hall**. From the Needle door, count the teeth against the south windows. Follow the wool to the tooth beside the gap, duck under the lap, then take the cork by the east sill. Look down on the back of the comb from the stair at (-2, 12, 13.6).
+- **Lint Gate**. Come in from the lift and follow the runners past the weighing beam. From the road the bale hangs on the left, the waiting bales stand on the right and the light on the other side of the brick is blue.
+- **First Field**. Stop under the last roof. Sight along the cast spokes to the two glowing panes beyond them. Halfway down the gully, look up at the bearing, then across the ribs the wind has cut on the slope. The groan comes from the axle and stops with the Carder.
+- **Fleece Walk**. From the bins there is a gap in the rail. Look over the lane to the yoke carrying the wind main. From the lane, see the rags streaming straight at you through the twelve bars of the guard.
+
 ## All fifteen, in the order I would do them
 
 | | Room | What is wrong | Verdict |
@@ -66,10 +73,10 @@ Tight, green, low; then a white throat one can touch both sides of; then a last 
 
 ### 2. The First Field
 **Is**: a white sea with a great red wheel half sunk in it. **Doors**: dr-1 (-44, 26, -15.7), dr-2 (39, 0, -44), dr-3 (44, 24, -39.4), dr-4 (44, 0, 28.3). Built 26 December: `arrival.ts`, `wheel.ts`.
-**Big moves**: the last piece of roof over the door, 7 m deep, hung with lint: the frame. From its edge the snow falls 23 m in one slope to the wheel (8, 13.6, -25), 28 m high, the main drum of the engine that made all this. Waves of snow with a long back and a short face, so that each has a bright side and a blue one. North wall high with 13 m windows, south and east low, so that the snow goes on past them. One cabin on stilts with its light on (35, 6.6, 8), for scale.
+**Big moves**: the last piece of roof over the door, 7 m deep, hung with lint: the frame. From its edge the snow falls 23 m in one slope to the wheel (8, 14.84, -23.7), about 32 m across, the main drum of the engine that made all this. Waves of snow with a long back and a short face, so that each has a bright side and a blue one. North wall high with 13 m windows, south and east low, so that the snow goes on past them. One cabin on stilts with its light on (35, 6.6, 8), for scale.
 - **Enter**: two steps out under the roof, and it is all there: slope, wheel, light, the mill's white hill behind.
 - **Question**: what is that, and can one walk through it? One can, between two spokes.
-- **Steps**: either straight down the gully, fast, or round by the flags, slowly, with the wheel turning past one's left shoulder.
+- **Steps**: either straight down the gully, fast, or round by the flags, slowly, with the wheel groaning over one's left shoulder.
 - **Turn**: in the drum (8, 3.2, -25). Look up: the spokes, and the strand going back up to the door.
 - **Rest**: the brazier under the cabin (32.6, 1, 11), or the sleeping Fleeces on the shoulder of the hill (-10, 12, 19).
 - **Leave**: two swept floors with a broom at each: dr-2 behind the buried roof, dr-4 under the mittens. dr-3 one sees from the start and reaches along the north gallery, over three gaps.
@@ -152,10 +159,10 @@ Three rails in the old cutting room. The light comes through the top panes. The 
 - **Leave** over the board. Drop down the packing cases towards the window over the arch. Coming back, a pattern between the cases has red pins all the way up it.
 
 ### 10. The Picker Hall
-The gap under a picker stopped halfway down. Six cork-clad posts, 45 m high. The doors are dr-9 on the floor, dr-10 at 10 m and dr-13 at 30 m.
+The gap under a picker stopped halfway down. Two cork-clad guides and a climbing post, 45 m high. The doors are dr-9 on the floor, dr-10 at 10 m and dr-13 at 30 m.
 - **Enter** under the teeth with the light coming between them. One has snapped and the next has bent.
 - **Question**. What holds it up?
-- **Steps**. Follow the red thread twice round the first post, across to the one by the tall window, then up by the two rests.
+- **Steps**. Follow the red wool under the comb and back to the tall window, then up by the two rests.
 - **Turn** on the gallery at 10 m. Look back across the top of the comb and follow the leather belts up to the barrel.
 - **Rest** on the sill, level with the wool wound round the post.
 - **Leave** by the lamp at the Blow Room door, or jump along the broken floor and take the stair across the south windows. From the loft, see the other end of the fleece feeding down to the barrel.

@@ -10,6 +10,7 @@ import { bay, blind, colonnade, pale, paving, pilaster, seats, stone } from './b
 import { along, b, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
 import { arcade, blend, flat, relief, shapes, steam, type Tone } from './steam';
 import { arches } from './top';
+import { chamber, lower, tray } from '../waste';
 import { ventfootWork } from './work';
 
 const NECK = 5.2;
@@ -26,9 +27,68 @@ const tone: Tone = (x, y, z) => {
   return z < -15 && x < -2.6 && y < 7.3 ? blend(c, 0x4c545c, 0.5) : c;
 };
 export const ventfoot: Shape = (m, r) => {
-  const wall: Coat = { ...stone, tint: 0xc4c8c2, cell: 3 };
-  r.outlook();
   r.daylight();
+  r.outlook();
+  chamber(m, r, [0, 0, 39], [32, 28, 32], hall);
+  tray(m, r, lower);
+  const brick: Coat = { ...stone, tint: 0x803c52, cell: 7, glow: 0.38 };
+  r.wall('n', brick);
+  for (const s of [-1, 1]) {
+    m.box(s * 15.7, 0, -16, 0.6, 72, 78, brick, 'nsbt' + (s === 1 ? 'e' : 'w'));
+    for (let z = -51; z < 23; z += 10) {
+      m.box(s * 14.7, 0, z, 1.5, 72, 1.7, { ...brick, tint: 0x653747 }, 'tb');
+      for (let y = 5; y < 72; y += 15) {
+        const lintel = { ...pale, tint: 0x97746f, cell: 3 };
+        m.box(s * 14, y, z, 1, 1.1, 2, lintel);
+        if (z < 19) m.box(s * 14.9, y + 0.42, z + 5, 1.12, 0.52, 8.1, lintel, 'ns');
+      }
+    }
+  }
+  m.box(0, -0.5, -16, 32, 0.5, 78, brick, 'nsewb');
+  m.box(0, 71.7, -16, 32, 0.3, 78, brick, 'nsewt');
+  m.box(0, 4.6, 22.7, 32, 67.4, 0.6, brick, 'sewt');
+  for (const [l, h] of [[-16, -11.9], [-6.1, 16]]) m.box((l + h) / 2, 0, 22.7, h - l, 4.6, 0.6, brick, 'sewtb');
+  for (let i = 1; i <= 9; i++) {
+    const q = lower.getPointAt(i / 10), y = q.y + 144, z = q.z + 49;
+    // Ties sit under the dish, turned to follow the bends.
+    const v = lower.getTangentAt(i / 10).setY(0).normalize(), x = q.x - 142;
+    const pin = (s: number, h: number): P => [x + s * v.z, h, z - s * v.x];
+    if (y > 1) {
+      m.bar(pin(-2.5, y - 0.42), pin(2.5, y - 0.42), 0.16, { ...pale, solid: false, cell: 4 }, 6);
+      for (const s of [-2.4, 2.4]) m.bar(pin(s, -0.12), pin(s, y - 0.42), 0.18, { ...stone, solid: false, cell: 4 }, 6);
+    }
+    m.lamp(q.x - 142, y + 4, z, i < 4 ? 0xffb664 : 0xff5769, 18, 3);
+  }
+  // Three samples, each fed by a long copper pipe. The same three colours
+  // flash by on the white paper as it takes the last turn.
+  const copper: Coat = { tex: 'stainedcopper', tint: 0xd2866c, glow: 0.36, cell: 3, solid: 'metal' };
+  for (const [x, z, h, dye] of [[-8, -26, 34, 0xffbe4b], [7.5, -4, 21, 0x42bddc], [2.4, 12, 9, 0xff4e6a]]) {
+    m.lathe(x, -0.1, z, [[0, 4.7], [h - 2, 5.4], [h, 5.4], [h, 4.9], [h - 0.6, 4.9]], 32, copper, false);
+    for (const y of [h - 2, h - 0.6]) m.lathe(x, y, z, [[0, 5.52], [0.3, 5.52]], 32, { ...pale, glow: 0.48 }, false);
+    // The liquid dips towards the pipe, with a lip of bubbles round the foot of it.
+    const surface = (i: number, rad: number, y: number): P => {
+      const a = i * tau / 32, radius = rad + Math.sin(3 * a) * Math.min(rad * 0.5, 0.09 * (4.9 - rad));
+      return [x + radius * Math.sin(a), h + y, z + radius * Math.cos(a)];
+    };
+    for (let i = 0; i < 32; i++) {
+      const pool = (a: number, y: number, b: number, low: number, tint: number) =>
+        m.quad(surface(i, a, y), surface(i + 1, a, y), surface(i + 1, b, low), surface(i, b, low), flat(tint, 0.85));
+      pool(4.9, -0.36, 4.4, -0.38, blend(dye, 0x462535, 0.35));
+      pool(4.4, -0.38, 1.56, -0.53, dye);
+      pool(1.56, -0.53, 1.38, -0.44, blend(dye, 0xfff6b5, 0.46));
+      pool(1.38, -0.44, 0.15, -0.72, blend(dye, 0x462535, 0.26));
+    }
+    m.bar([x, h, z], [x, 71.8, z], 0.72, copper, 12);
+    m.bar([x, h - 0.9, z], [x, h + 0.1, z], 0.55, flat(dye), 12);
+    r.halo(x, h + 0.1, z, dye, 10, 0.55);
+    m.lamp(x, h + 1.5, z, dye, 18, 4);
+  }
+  r.mist(0, 0, -16, 32, 72, 78, 0xae4350, 0.009);
+  r.mark('spawn.ca-waste', -9, 0.08, 30, 0);
+};
+
+const hall: Shape = (m, r) => {
+  const wall: Coat = { ...stone, tint: 0xc4c8c2, cell: 3 };
   const cobbles: Coat = { tex: 'wetcobble', tint: 0xa9b0ae, solid: 'stone', foot: 0, cell: 3.4 };
   r.floor(cobbles);
   for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...wall, cell: 9 }, { reveal: paving });
@@ -114,7 +174,10 @@ export const ventfoot: Shape = (m, r) => {
   for (let i = -3; i <= 3; i++) m.box(i, 0.03, 0, 0.14, 0.09, 8, { ...flat(0x6a2a26, 0.4) }, 'nsb');
   for (const z of [-2, 0, 2]) m.box(0, 0.03, z, 8, 0.07, 0.2, { ...flat(0x6a2a26, 0.4) }, 'ewb');
   for (const [x, z, w, e] of [[0, -4.35, 9.4, 0.7], [0, 4.35, 9.4, 0.7], [-4.35, 0, 0.7, 8], [4.35, 0, 0.7, 8]] as const) m.box(x, 0, z, w, 0.16, e, { ...pale, tint: 0xd8c8c2, cell: 2 }, 'b');
-  c.turned(m, 0, 0, 0, [[0.015, 11.2], [0.28, 9.6], [0.32, 8.6], [0.03, 7.1]], 24, { tex: 'lint', tint: 0xf4dcda, solid: 'cloth', cell: 2, glow: 0.2 }, { caps: false });
+  // A bank of damp lint. Its outer lip curls under before meeting the cobbles.
+  c.turned(m, 0, 0, 0, [[0.008, 11.2], [0.08, 11.16], [0.14, 10.99], [0.26, 10.1], [0.32, 9.35],
+    [0.33, 8.8], [0.29, 8.35], [0.08, 7.28], [0.012, 7.1]], 96,
+    { tex: 'lint', tint: 0xf4dcda, solid: 'cloth', cell: 2, glow: 0.2 }, { caps: false });
   m.zone('updraft', 0, 0.3, 0, 7.5, 23, 7.5, { force: 40 });
 
   /* Round the wall and up: three flights, and the arches on the way. */
@@ -130,7 +193,7 @@ export const ventfoot: Shape = (m, r) => {
   flight(m, [-7, 15, 13.8], [6.6, 22, 13.8], 3.1, { ...o, rail: 'l' });
   shelf(m, [6.6, 22, 13.8], [15.4, 22, 13.8], 3.1, { ...o, hold: 'r', rail: 'l' });
   // What the brackets are let into: under the first landing down to the floor, under the last down to the row of arches.
-  seats(m, [-2.6, 7, -13.8], [-15.4, 7, -13.8], 3.1, 'r', 0, tone);
+  for (const x of [-12.5, -5.5]) pilaster(m, x, -15.35, 0, { y0: 0, y1: 6.3, w: 0.8, tone });
   seats(m, [6.6, 22, 13.8], [15.4, 22, 13.8], 3.1, 'r', 14, tone);
   // Two edges nobody had thought of: where a landing goes past the flight that leaves it.
   rail(m, [-2.7, 7, -12.35], [-12.15, 7, -12.35]);
@@ -144,7 +207,12 @@ export const ventfoot: Shape = (m, r) => {
   /* Light: white from above, red from below, and nothing from the sides. */
   m.lamp(0, 24, 0, 0xf0f2fa, 34, 3.4);
   m.lamp(0, 14, 0, 0xf2e6e6, 28, 1.6);
-  m.lamp(0, 2.2, 0, 0xff6a48, 17, 4.6);
+  m.lamp(0, 2.2, 0, 0xff6a48, 12, 1.7);
+  m.lamp(-5.7, 2.6, 13.2, 0xffda77, 15, 7);
+  for (const x of [-7.3, -4.1]) {
+    m.box(x, 0, 15.03, 0.27, 4, 0.26, flat(0xffd376, 1));
+    r.halo(x, 2.7, 14.7, 0xffce5e, 3, 0.6);
+  }
   m.lamp(0, 6.5, 0, 0xff9a86, 22, 1.6);
   r.halo(0, 1, 0, 0xff7a5c, 9, 0.35, 0.08);
   r.mist(0, 0.2, 0, 11, 9, 11, 0xff8a74, 0.055);

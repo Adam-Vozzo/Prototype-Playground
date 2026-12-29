@@ -10,9 +10,10 @@ import { folk } from '../../story/folk';
 import { hasNews } from '../../story/news';
 import { bell, drawBell } from '../bells';
 import type { DoorPlan, P3 } from '../../world/types';
-import { atlasOf, been, hereOf, knownOf, looks, PINS, stand, standing, tell, type DoorStand, type Known, type PinShape } from '../known';
+import { atlasOf, been, hereOf, knownOf, leftBehind, looks, PINS, stand, standing, tell, type DoorStand, type Known, type PinShape } from '../known';
 import { button, type Desk, type Layer, type Nav } from '../parts';
 import { ink, number, pen, type Pen } from '../pix';
+import { purpose } from '../purpose';
 import { FOV, makeChart, type Chart, type Strand, type View } from './chart';
 import { doorArt, mark, pinArt, pinHue, pinWord, put, youAreHere, type Art } from './glyphs';
 import { lay, type Laid } from './lay';
@@ -98,7 +99,8 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     bClose = tool('Close', X, 'M', 'B', () => close());
   bClose.classList.add('ul-map-close');
   const bar = h('div', { class: 'ul-map-bar', role: 'toolbar', 'aria-label': 'Map tools' }, h('div', { class: 'ul-map-pair' }, bPlace, bWorld), bEnds, bPin, bFind, bKey);
-  const head = h('header', { class: 'ul-map-head' }, title, sub);
+  const aim = h('p', { class: 'ul-purpose' });
+  const head = h('header', { class: 'ul-map-head' }, title, aim, sub);
   const el = h('div', { class: 'ul-map', role: 'dialog', 'aria-label': 'Map' }, surface, glyphs, names, tag, head, card, keyCard, bar, bClose);
 
   /* ---------- what is known, turned into what is drawn ---------- */
@@ -214,12 +216,18 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       if (m.rooms[r.id] !== 2) continue;
       const seenAt = (id: string) => m.items[id] ?? spread(r.id, id);
       if (r.plan.bed) marks.push({ at: seenAt(r.plan.bed), art: 'bed', color: '#a9c98f', room: r.id });
-      for (const i of r.plan.items ?? []) if (m.items[i.id] && !game.save.taken?.[i.id]) marks.push({ at: seenAt(i.id), art: 'item', color: '#ddb060', room: r.id });
+      for (const { at, withWhat } of leftBehind(game, r.id)) {
+        marks.push({ at, art: withWhat ? 'reachable' : 'item', color: withWhat ? '#fff4af' : '#ddb060', room: r.id });
+      }
     }
     for (const [who, p] of Object.entries(m.people)) {
       if (laid.spots.has(p.room)) marks.push({ at: p.at, art: 'person', color: BONE, room: p.room, foot: true, news: hasNews(game, who, p.room) });
     }
     for (const p of m.pins) marks.push({ at: p.at, art: pinArt[p.shape], color: pinHue[p.shape], room: p.room, shaft: true, foot: true });
+    for (const c of Object.values(m.changes ?? {})) {
+      const spot = laid.spots.get(c.room);
+      if (spot && !c.visited) marks.push({ at: c.at ?? spot.at, art: 'opening', color: THREAD, room: c.room, shaft: true, foot: true });
+    }
     dirty = true;
 
     /* words */
@@ -364,14 +372,18 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       walked = been(m, id);
     const line = [
       id === here() ? 'You are here.' : walked ? '' : 'On the board, not walked yet.',
+      ...Object.values(m.changes ?? {}).filter((c) => c.room === id && !c.visited).map((c) => c.line),
       walked && r.plan.bed ? 'There is a bed.' : '',
       ...Object.entries(m.people).filter(([, p]) => p.room === id).map(([who, p]) => {
         const name = folk[who]?.name ?? p.name;
         return hasNews(game, who, id) ? `${name} ${who === 'threes' ? 'have' : 'has'} something new to say.` : `Last seen here: ${name}.`;
       }),
     ].filter(Boolean);
-    const left = (r.plan.items ?? []).filter((i) => m.items[i.id] && !game.save.taken?.[i.id]).map((i) => kinds[i.kind]);
-    if (left.length) line.push(`Seen and left: ${left.join(', ')}.`);
+    const items = leftBehind(game, id), left = items.filter((i) => !i.withWhat);
+    for (const { kind, withWhat } of items) {
+      if (withWhat) line.push(`${kinds[kind][0].toUpperCase() + kinds[kind].slice(1)}. You can reach this now with ${withWhat}.`);
+    }
+    if (left.length) line.push(`Seen and left: ${left.map((i) => kinds[i.kind]).join(', ')}.`);
     const doors = r.doors.map((d) => [d, stand(m, d)] as const).filter((x): x is readonly [DoorPlan, DoorStand] => !!x[1]);
     const pinned = m.pins.find((p) => p.room === id);
     card.replaceChildren(
@@ -538,7 +550,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         row('bed', '#a9c98f', 'Bed'),
         row('person', BONE, 'Somebody'),
         h('li', {}, h('span', { class: 'ul-map-key-mark' }, bell()), 'Something new to say'),
+        row('opening', THREAD, 'A new way through', true),
         row('item', '#ddb060', 'Seen and left'),
+        row('reachable', '#fff4af', 'You can reach this now'),
         row('ball', pinHue.ball, 'Your pin', true),
       ),
       h('p', { class: 'ul-map-line' }, 'Saffron thread is the way you came since you last slept. Chalk rooms are ones you have only been told about.'),
@@ -897,6 +911,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     held.clear();
     fingers.clear();
     root.append(el);
+    aim.textContent = purpose(game);
     size();
     for (const k of el.querySelectorAll<HTMLElement>('.ul-map-cap')) {
       const word = game.input.device === 'touch' ? '' : k.dataset[game.input.device === 'pad' ? 'pad' : 'key']!;
@@ -1032,7 +1047,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     // From far off keep just the ways on, new conversations and your own pins.
     const few = world && mpt > 0.7;
     for (const { m, s, l } of order) {
-      if (few && !m.end && !m.stopped && !m.shaft && !m.news) continue;
+      if (few && !m.end && !m.stopped && !m.shaft && !m.news && m.art !== 'reachable') continue;
       if (m.far && (mpt > 0.9 || l < 0.6)) continue;
       const age = now - (born.get(m.room) ?? -9);
       if (age < 0.12) continue;

@@ -130,20 +130,8 @@ export function roost(m: Mason, r: Kit) {
   beam(m, [-20, 1.21, -24.31], [-8, 1.21, -24.31], 0.72, 0.28, { ...stick(0x906a52), solid: 'wood' });
   flight(m, [-14.7, 0, -20], [-14.7, 2, -23.9], 5, { ...stick(0xd4b893), solid: 'wood' }, 'lr');
 
-  // The lining: straw, paler where it is lain on, and what has been fetched to go on it.
-  const N = 72,
-    n = chance(m, 0, 0, 0, 57);
-  for (let i = 0; i < N; i++) {
-    const [a, e] = [(i / N) * tau, ((i + 1) / N) * tau];
-    for (const [d0, d1, tint] of [[2.9, 5, 0xffefc1], [5, 8, 0xffe9b4], [8, 12, 0xf2d397], [12, 16, 0xe8c48e], [16, R0 + 0.3, 0xc19a69]] as const) {
-      const u = Math.round(tau * (d0 + d1) / 6) / N;
-      m.quad(at(a, d0, 0.022), at(a, d1, 0.022), at(e, d1, 0.022), at(e, d0, 0.022),
-        { ...straw, tint: shade(tint, 0.96 + n() * 0.08), solid: false },
-        [[i * u, d0 / 3], [i * u, d1 / 3], [(i + 1) * u, d1 / 3], [(i + 1) * u, d0 / 3]]);
-    }
-  }
-  for (const [a, d, w, l, tex, tint] of [[2.7, 12.6, 4.4, 3.2, 'quilt', 0xd8a890], [1.3, 14.6, 3.6, 4.6, 'awning', 0xc8c0b0], [-0.6, 13.6, 5, 3, 'awning', 0xe0d4c0], [4.4, 14.8, 3, 3, 'quilt', 0xa8b8c8], [0.35, 8.6, 2.6, 3.4, 'quilt', 0xc8b0a0], [3.6, 7.4, 2.8, 2.2, 'awning', 0xe8d0a8]] as const)
-    m.at(...at(a, d, 0), a * 1.7, () => m.quad([-w / 2, 0.034, l / 2], [w / 2, 0.034, l / 2 - 0.4], [w / 2 - 0.3, 0.034, -l / 2], [-w / 2 + 0.2, 0.034, -l / 2 + 0.2], deco({ tex, tint, cell: 3 })));
+  const n = chance(m, 0, 0, 0, 57);
+  lining(m);
   // The arm, and the boss on the end of it. Flush, all of it: somebody has to be able to fight here.
   const steel: Coat = { ...lead, tint: 0xc8c0b4, cell: 3 };
   beam(m, [4, -0.02, 2], [-0.9, -0.02, 27.4], 4.4, 0.12, steel);
@@ -207,5 +195,68 @@ export function roost(m: Mason, r: Kit) {
   k.stackpots(m, 22, 0, -21.6, 5, { pots: 4 });
   k.stackpots(m, -22.4, 0, -18.4, 4.2, { yaw: Math.PI / 2, pots: 2 });
   b.cable(m, [-22.4, 5.6, 6], [-17.4, 2.2, 6.4], { r: 0.05, sag: 0.3, bare: 'ab', hold: false, coat: bears.rope });
-  m.lamp(2, 7, 0, 0xffedce, 19, 1.35);
+  // A warm patch behind the spread wings, with a little reflected light under the bill.
+  m.lamp(8, 5.3, 7, 0xffedc2, 16, 2.65);
+  m.lamp(1, 3.4, -2, 0xffe4ba, 8, 1.65);
+}
+
+/** The nest is worn right down to the rivet. Loose straw drifts into the
+ * lee of the bank. The iron, the trailing string and both gaps stay clear. */
+function lining(m: Mason) {
+  const n = chance(m, 4, 0, 2, 119), count = 72;
+  const rise = (a: number, d: number) => {
+    const track = Math.min(1, Math.max(0, (Math.abs(turnTo(a, -0.19)) * d - 2.4) / 2.2));
+    const drift = 0.56 + 0.23 * Math.sin(5 * a + d * 0.48) + 0.16 * Math.sin(11 * a + d * 1.27);
+    // Tamp the bed in centimetre layers. The centre stays flat against the iron.
+    const depth = track * (1 - gap(a)) * drift * (Math.max(0, d - 5) / 14) ** 2;
+    return 0.02 + Math.round(49 * depth) * 0.01;
+  };
+  const bed = (a: number, d: number, y = 0) => at(a, d, rise(a, d) + y);
+  const rows = [2.94, 4.5, 6, 8, 10, 12.3, 14, 15.7, 17, 18, 18.98];
+  // Uneven, light-catching courses, with the straw running round the hollow.
+  const spoke = (i: number, j: number): [number, number] => {
+    const a = tau * i / count, d = rows[j];
+    return [a, j && j < rows.length - 1 ? d + 0.46 * Math.sin(3 * a + 0.5 * j) + 0.25 * Math.cos(8 * a - j) : d];
+  };
+  const tints = [0xa07c59, 0xc79e6a, 0xeac993, 0xffe8b2, 0xf5da9c, 0xeed6a8, 0xe7c995, 0xd4b17b, 0xc19460, 0x97734d];
+  for (let i = 0; i < count; i++) {
+    for (let j = 0; j < rows.length - 1; j++) {
+      const points = [spoke(i, j), spoke(i, j + 1), spoke(i + 1, j + 1), spoke(i + 1, j)];
+      const u = Math.round(tau * (rows[j] + rows[j + 1]) / 6);
+      m.quad(bed(...points[0]), bed(...points[1]), bed(...points[2]), bed(...points[3]),
+        { ...straw, tint: shade(tints[j], 0.89 + n() * 0.18) }, points.map(([a, d]) => [a * u / tau, d / 3]));
+    }
+  }
+  // Flattened swathes in the middle, longer stalks piled against the weave.
+  for (let i = 0; i < 275; i++) {
+    const a = n() * tau, d = 4 + 14 * Math.sqrt(n());
+    if (gap(a) > 0.3 || Math.abs(turnTo(a, -0.19)) * d < 2.3) continue;
+    const tint = [0xe9c57c, 0x9a7851, 0xffebbb, 0xffdfa1, 0xbb9354][i % 5];
+    for (let j = 0; j < 4; j++) {
+      const b = a + n() * 0.065, r = d + n() * 0.33, l = (0.52 + n() * 1.36) / r;
+      const knee = bed(b + l * 0.58, r + n() * 0.16, 0.03 + n() * (d > 14 ? 0.13 : 0.04));
+      const stalk = deco({ ...straw, cell: 99, solid: false, tint: shade(tint, 0.88 + 0.24 * n()) });
+      m.tri(knee, bed(b, r, 0.01), bed(b + l * 0.58, r + 0.21, 0.035), stalk);
+      m.tri(bed(b + l, r + 0.14, 0.008), knee, bed(b + l * 0.58, r + 0.21, 0.035), stalk);
+    }
+  }
+  // Corners of bedding caught beneath the straw, turning back at the seams.
+  for (const [a, d, w, l, tex, tint] of [[2.7, 13.5, 4.4, 3.2, 'quilt', 0xd69e87], [1.3, 15.3, 3.6, 4.6, 'awning', 0x95a7ac], [-0.6, 14.7, 5, 3, 'awning', 0xe0d4c0], [4.4, 15.8, 3, 3, 'quilt', 0x8199a6], [0.48, 10, 2.6, 3.4, 'quilt', 0xc39476]] as const) {
+    const corner = (u: number, v: number) => bed(a + ((u - 0.5) * w + v) / d, d + (v - 0.5) * l - 0.7 * u,
+      0.065 + 0.056 * Math.sin(12 * u + 5 * v) + 0.16 * u ** 4 * v ** 3);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
+      const u = i / 8, v = j / 5;
+      m.quad(corner(u, v), corner(u, v + 0.2), corner(u + 0.125, v + 0.2), corner(u + 0.125, v), deco({ tex, tint, cell: 3 }),
+        [[u, v], [u, v + 0.2], [u + 0.125, v + 0.2], [u + 0.125, v]]);
+    }
+    tube(m, Array.from({ length: 9 }, (_, j) => corner(j / 8, 1)), 0.053, rope, { n: 5 });
+  }
+  // Brass buttons, still joined by a thread.
+  for (const [a, d, s] of [[-1.96, 12.5, 0.62], [-1.86, 13.4, 0.48], [0.88, 14, 0.86]]) {
+    const [x, y, z] = bed(a, d);
+    turned(m, x, y, z, [[-0.12, s], [0.07, s], [0.13, s * 0.9], [0.06, s * 0.78]], 16, deco({ ...iron, solid: false, tint: 0xffbf6c }), { caps: 'top' });
+    for (const e of [-1, 1]) for (const f of [-1, 1])
+      m.bar([x + e * s * 0.24, y + 0.05, z + f * s * 0.24], [x + e * s * 0.24, y + 0.07, z + f * s * 0.24], s * 0.12, stick(0x463631), 6);
+  }
+  tube(m, [bed(-1.96, 12.5, 0.09), bed(-1.9, 12.85, 0.16), bed(-1.86, 13.4, 0.1)], 0.04, rope);
 }

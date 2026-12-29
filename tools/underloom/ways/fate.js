@@ -40,6 +40,7 @@ const surface = async (d) => (await afloat(d)) && d.until(() => d.at.y >= 32.4, 
 const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
 
 export default {
+  'crown.roost': { 'kr-9>kite': [[-14.6, 2, -24], [-14.1, 0, -18.7], [-10.6, 0, -15.4], [-9.4, 0, -11.4], [-4.8, 0, -5.4]] },
   // Against the wind behind the bales, as somebody has to who comes for it from the field.
   'drifts.walk': { 'dr-4>back.sixth': [...lane, sixth], '>back.sixth': [sixth] },
   // Stay on the stitched road round the coat. Cutting inside it leads to a scramble up a sleeve.

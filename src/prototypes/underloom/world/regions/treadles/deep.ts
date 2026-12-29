@@ -2,6 +2,7 @@
 import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
 import { sump } from './sump';
+import { gutters } from './oilers';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
 import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type Mason, type P } from './bed';
 
@@ -222,6 +223,7 @@ const shapes: Shapes = {
     for (const [x, z] of [[-4, -26], [-4, 26]]) r.mark('thud', x, 0.2, z);
     m.lamp(0, 35, -30, 0xa8d8cc, 30, 0.9);
     m.lamp(0, 35, 20, 0xa8d8cc, 30, 0.9);
+    gutters(m, r);
     flood(m, r, y, { holes, color: HUE.crank, murk: 0.05, mirror: 0x2c5866 });
 
     // Before: an iron flap over the way to the street, held shut by nothing but what the water in here weighs. After, it hangs open.

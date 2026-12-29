@@ -6,6 +6,7 @@ import type { Game, TalkLine } from '../../game/types';
 import { ask, speaker, type Exchange, type Mind, type Service } from '../../people/talk';
 import { twoOf } from '../truth';
 import { stallIn } from '../where';
+import { wet } from './pim';
 
 export interface More {
   opens: Exchange[];
@@ -18,6 +19,9 @@ const at = (m: Mind, r: string) => m.room === r;
 const home = (m: Mind) => m.room === town || !m.room;
 /** Something that happens to the town, remarked on once, there. */
 const news = (id: string, flag: string, say: (m: Mind) => TalkLine[], when?: (m: Mind) => boolean): Exchange => ({ id: 'news.' + id, when: (m) => (flag[0] === '#' ? m.n.is(flag) : !!m.flag(flag)) && home(m) && (!when || when(m)), say });
+
+/** While the town is under water, for as long as anybody cares to ask: what is wrong, and who could put it right. */
+const wash = (say: (m: Mind) => TalkLine[]): Exchange => ({ id: 'wash', again: true, ask: 'How do we get rid of the water?', when: (m) => home(m) && wet(m.n), say });
 
 /* ------------------------------------------------------------------ Mother Oakum */
 const O = speaker('Mother Oakum');
@@ -55,9 +59,21 @@ const oakum: More = {
       O("I've had a place laid for that one since the wet winter. I put it away this morning. I've got it out again now, because I missed it.", 'laugh'),
     ]),
     news('treadler', '#treadler', (m) => [
-      O(m.flag('oakum.lit') ? "I'm dry. I keep checking." : "I'm out.", 'sad'),
-      O("The water came up through the drain and in at my front, as far as the grate. That's twice in my life I've been out."),
-      O("There's boats in the square. Somebody's stove came past me with the dinner in it. The shuttle's running, though. Did you see? On time.", 'point'),
+      ...(m.n.is('#drained')
+        ? [
+            O("The water's gone, and I'm lit. Pim went down the drain by himself. On purpose.", 'laugh'),
+            O("Somebody's stove came past me with the dinner in it. I've not said whose. The shuttle's running, though. Did you see? On time.", 'point'),
+          ]
+        : [
+            O(m.flag('oakum.lit') ? "The water came in, and I'm lit all the same. I keep checking." : "I'm out. The water came in at my front, as far as the grate.", 'sad'),
+            O("I took the soup upstairs with me. It's the wrong way round. I'm meant to be under it.", 'think'),
+          ]),
+      ...(wet(m.n)
+        ? [
+            O("It can't get away, the drain's stopped. Pim Latchet could clear it. Nobody else can hold on to a wet wall.", 'point'),
+            O("He's gone up to the Crown, at the very top, and he won't be able to get down. He never can. He'll want telling how.", 'nod'),
+          ]
+        : []),
       ...(m.flag('oakum.lit') ? [] : [m.n.is('wick') ? O("You've a light on you. I can feel it from here. You needn't.", 'whisper') : O('It aches when it goes out. Somebody will come. Somebody did last time.')]),
     ]),
     news('provost', '#provost', () => [
@@ -92,6 +108,10 @@ const oakum: More = {
     { id: 'count', when: (m) => m.n.killed('nib') >= 8 && home(m), say: (m) => [O(`I've had a count come up from under the floor. ${m.n.killed('nib')} short.`, 'sad'), O("If you're hungry there's soup. It's free. I don't know how to make it more free.", 'offer')] },
   ],
   asks: [
+    wash(() => [
+      O('Somebody has to go down the drain. I would sink. Pim Latchet would stick.', 'think'),
+      O("He's up in the Crown, at the top of the loom, and he can't get down. Don't fetch him. Tell him how it's done.", 'point'),
+    ]),
     { id: 'thread', ask: 'A thread ran across the square after me.', when: (m) => m.n.is('#arrived') && home(m), say: () => [O('Did it. Which way did it go?', 'think'), O("It'll be an end. Ends get about. I wouldn't tread on it.", 'nod')] },
     {
       id: 'too-soon',
@@ -183,6 +203,10 @@ const quillon: More = {
     news('carder', 'wray.down', () => [Q("The wind has stopped. I've had to put weights on nothing, for want of anything to hold down.", 'think'), Q('A Fleece has eaten Thursday the ninth. I have asked for a statement. It was chewing.', 'sad')]),
   ],
   asks: [
+    wash(() => [
+      Q('The drain is stopped, and it is a wet hole straight down. I have a slip for who can climb that. It has one name on it.', 'point'),
+      Q('Pim Latchet. He is up in the Crown. I have a second slip, for how often he has had to be fetched, and that one is full.', 'sad'),
+    ]),
     {
       id: 'tally',
       ask: "What's on that wall?",
@@ -251,12 +275,23 @@ const threes: More = {
     guise('crown.arch', () => [T1('We are a chimney.', 'nod'), T3('There is weather going up the inside of my leg.'), T1('Smoke. Smoke. We have lightning conductors, slightly used, and one careful owner.', 'offer'), T2('He was very careful. He was only stood in the wrong place.')]),
     guise('roll.before', () => [T1('Do not look at us. We are woven.', 'whisper'), T1("We've always been in this picture. Since the ninth cloth. See, there's our tray."), T3('Somebody in here winked at me.'), T1('That is atmosphere.', 'shake')]),
     news('row', '#row', () => [T1('Everything must go! Four degrees off!', 'point'), T2('It rolls off the tray by itself. We just stand at the bottom.'), T3('Are we going too? Has anyone said?'), T1('Business as usual. Until further notice. We are the further notice.', 'sad')]),
-    news('treadler', '#treadler', () => [T1('We are upstairs. The square is a pond. We have gone into boats.', 'nod'), T2("He means we're standing on the counter."), T3("It came up to here. I'm the only one who knows where here is.")]),
+    news('treadler', '#treadler', (m) =>
+      wet(m.n)
+        ? [
+            T1('The square is a pond. The drain is stopped, and we have been down it in person.', 'nod'),
+            T2('We float. We went in as one merchant and came out as three hats.'),
+            T1('Pim Latchet would stick. He sticks to anything. He is stuck up in the Crown now, which shows you.', 'point'),
+          ]
+        : m.n.is('#drained')
+          ? [T1('The square was a pond. We went into boats.', 'nod'), T2('He means we stood on the counter.'), T1('We have a hat in, from the drain. One owner. He has not come forward.', 'offer')]
+          : [T1('We are upstairs. The square is a pond. We have gone into boats.', 'nod'), T2("He means we're standing on the counter.")],
+    ),
     news('dyer', '#dyer', () => [T1('We have been offered stripes. On the coat. At cost.', 'think'), T2('I want stripes.'), T1('There was a vote. We are having one stripe, and it goes round.', 'nod')]),
     news('provost', '#provost', () => [T1("There is singing. We've put the prices up. People are in the mood.", 'whisper'), T3('I know the low part. I have always known the low part.')]),
     news('caught', '#caught', () => [T1('There is bunting! For you! We did the bunting.', 'nod'), T2('It says HAPPY RETURNS. It was in the back.'), T1('It is on the understanding that you do return.', 'point')]),
   ],
   asks: [
+    wash(() => [T1('We tried. We float. It is the air in the coat.', 'shake'), T1('You want Pim Latchet. He is up in the Crown, at the top of the loom, holding on to it.', 'point')]),
     {
       id: 'fourth',
       ask: 'Is there a fourth one of you?',
@@ -304,6 +339,10 @@ const hob: More = {
     news('carder', 'wray.down', () => [H("There's a Fleece asleep across the gate. I've swept round it.", 'nod'), H("It leaned on me. I don't think it noticed I wasn't a wall. It was very nice.")]),
   ],
   asks: [
+    wash(() => [
+      H("I've tried sweeping it. It comes back.", 'sad'),
+      H("It's the drain that's stopped. Pim Latchet could go down it, he holds on to anything. Only he's up in the Crown, and somebody would have to tell him how to get down.", 'point'),
+    ]),
     {
       id: 'come',
       again: true,

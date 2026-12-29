@@ -249,10 +249,10 @@ const done = new WeakSet<object>();
  * Puts every member that passes through this room into it, cut to its box, with collision. The engine calls it after every shape; call
  * it earlier yourself if you want it there while you build. A second call does nothing.
  */
-export function frame(m: Mason, r: ShapeKit): void {
+export function frame(m: Mason, r: ShapeKit, numeralTint = white.tint): void {
   if (done.has(r)) return;
   done.add(r);
-  for (const p of here(r)) solid(m, r.plan.at!, p);
+  for (const p of here(r)) solid(m, r.plan.at!, p, { ...white, tint: numeralTint });
   for (const p of great(r)) long(m, p, r.plan.size!);
 }
 /** A stretch of a great thing. Its bands sit at whole steps along the thing itself, so that they go on next door; one that would stand further out of the room than the thing itself does is left off. */
@@ -284,7 +284,7 @@ function long(m: Mason, { g, a, b, from }: { g: Great; a: P3; b: P3; from: numbe
   for (let k = Math.ceil(from / every) * every - from; k < l; k += every) if (k > 0.5 && k < l - 0.5 && out(at(k)) < g.r) m.bar(at(k - 0.28), at(k + 0.28), r, { tex, tint, solid: false } as Coat, 8);
 }
 /** A member's piece: its outline turned about the way it runs, its straps, and a Post's numbers. */
-function solid(m: Mason, o: P3, p: Piece) {
+function solid(m: Mason, o: P3, p: Piece, numbers: Coat) {
   const whole = memberOf(p.id),
     a = AX[p.along],
     // The two ways across it, and whether (u, v, along) is left-handed: that decides which way round a face is seen from outside.
@@ -409,7 +409,7 @@ function solid(m: Mason, o: P3, p: Piece) {
           const d = +n[i] / 10,
             c = (i - (n.length - 1) / 2) * wide,
             e = wide * 0.46;
-          m.quad([c - e, 0, 0.03], [c + e, 0, 0.03], [c + e, high, 0.03], [c - e, high, 0.03], white, [
+          m.quad([c - e, 0, 0.03], [c + e, 0, 0.03], [c + e, high, 0.03], [c - e, high, 0.03], numbers, [
             [d, 0],
             [d + 0.1, 0],
             [d + 0.1, 1],

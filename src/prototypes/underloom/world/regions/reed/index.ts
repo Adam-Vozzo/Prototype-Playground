@@ -34,18 +34,19 @@ const rings = (r: Room) => {
 /** A plate that goes with the arm: under your feet while the comb stands back, and seven metres on when it has beaten. */
 function plate(r: Room, b: Beat, x: number, y: number, z: number, w: number, d: number, far: number) {
   const part = r.m.part(() => {
-      const gold: Coat = { tex: 'twist', uv: 0.46, tint: 0xffb30a, solid: false, glow: 0.87 };
+      const inlay = { ...k.bone, tint: 0xe1c7a5, glow: 0.56 };
       r.m.box(0, -0.4, 0, w, 0.4, d, { ...cast, tint: 0x899ebc, glow: 0.48 });
       for (const s of [-1, 1]) {
         r.m.box(s * (w / 2 - 0.3), -0.9, 0, 0.4, 0.5, d - 0.2, { ...cast, cell: 5 });
-        r.m.box(0, -0.28, s * (d / 2 - 0.09), w - 0.12, 0.36, 0.21, gold);
-        for (let i = -3; i <= 3; i++) {
-          const x = i * 0.7;
-          r.m.quad([x, 0.022, s * 0.46], [x + 0.2, 0.022, s * 0.46], [x - 0.04, 0.022, s * 1.41], [x - 0.24, 0.022, s * 1.41],
-            { ...gold, double: true });
+        r.m.box(0, -0.28, s * (d / 2 - 0.09), w - 0.12, 0.36, 0.21, { ...cast, tint: 0x47475a, solid: false });
+        r.m.box(0, 0.012, s * 0.078, w, 0.03, 0.053, inlay, 'b');
+        for (let i = -2; i <= 2; i++) {
+          const u = i * 1.16;
+          r.m.box(u, 0.002, s * 1.32, 0.085, 0.034, 1.78, { ...cast, tint: 0x464159, solid: false });
+          for (const at of [0.49, 1.99])
+            r.m.bar([u, 0.019, s * at], [u, 0.072, s * at], 0.085, inlay, 6);
         }
       }
-      r.m.box(0, 0.012, 0, w, 0.03, 0.44, gold, 'b');
     }, true),
     set = moving(r, part, x, y, z);
   // The axle runs east to west. One radian of throw takes up
@@ -96,11 +97,11 @@ function gate(r: Room, b: Beat, z: number, x0: number, x1: number, y: number, h:
     // shutter covers them on the way out and uncovers them together.
     seam = r.m.part(() => {
       for (const s of [-1, 1]) {
-        for (const face of [-1, 1]) r.m.box(s * 0.99, 0, face * 0.7, 0.17, h - 0.25, 0.16, signal);
+        for (const face of [-1, 1]) r.m.box(s * 0.99, 0, face > 0 ? 0.69 : -1.11, 0.082, 2.72, 0.1, k.bone);
       }
     }, false),
     part = r.m.part(() => {
-      for (let i = Math.ceil((x0 + ox) / each); i * each < x1 + ox; i++) r.m.box(i * each - ox, y - 0.4, 0, 0.62, h, 0.3, steel);
+      for (let i = Math.ceil((x0 + ox) / each); i * each < x1 + ox; i++) k.blade(r.m, i * each - ox, y - 0.4, 0, h, 'shutter', i);
       for (const q of [y - 0.75, y + h - 0.4]) r.m.box((x0 + x1) / 2, q, 0, x1 - x0, 0.35, 0.3, cast);
     }, true),
     set = moving(r, part, 0, 0, z),
@@ -125,7 +126,7 @@ function shortWay(r: Room) {
   const m = r.m, foot = r.p(25.6, 0, -5.9);
   const part = m.part(() => {
     m.box(0, -0.26, 0, 1.68, 0.26, 2.02, steel);
-    for (const s of [-1, 1]) m.box(s * 0.57, 0, 0, 0.09, 0.024, 1.94, signal);
+    for (const s of [-1, 1]) m.box(s * 0.57, 0, 0, 0.09, 0.024, 1.94, k.bone);
   }, true);
   const set = moving(r, part, -2.15, 38, -9);
   let open = !!r.get('shortWay');
@@ -324,7 +325,7 @@ const rooms: Lives = {
     const b = stroke(r, 10, { loud: 0.7 }),
       [x, y, z] = local(r, r.mark('plate'));
     plate(r, b, x, y, z, 5.4, 4.6, 7);
-    glance(r, r.p(13, 0, -1), 0.007);
+    glance(r, r.p(13, 0, -1), 0.028, -1.18);
     const seat = r.p(-9, 6.4, -8.25);
     let hand = 0;
     r.every((dt) => {
@@ -332,9 +333,9 @@ const rooms: Lives = {
       if (input.look.x || input.look.y) hand = 1.35;
       else hand = Math.max(0, hand - dt);
       if (hand || !player.grounded || player.pos.distanceToSquared(seat) > 2.3 || Math.cos(rigging.yaw) > -0.5) return;
-      const angle = 2.83 - rigging.yaw, k = 1 - Math.exp(-dt * 3);
+      const angle = 2.65 - rigging.yaw, k = 1 - Math.exp(-dt * 3);
       rigging.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
-      rigging.pitch += (1.19 - rigging.pitch) * k;
+      rigging.pitch += (0.995 - rigging.pitch) * k;
     });
     r.read('re-town', r.p(-9, 8, -8.6), { title: 'The Town', sort: 'ON THE OTHER SIDE OF THE BARS', text: 'Every window in Selvage is lit. Somebody has put a light in yours.' }, 1.6);
     r.read('re-pin', r.p(8.6, 13, 0.6), { title: 'The Elbow', sort: 'ONE PIN', text: 'It has been oiled every day for eleven years, for the sake of one step.' }, 2.4);
@@ -343,8 +344,8 @@ const rooms: Lives = {
     const b = stroke(r, 8.4);
     shortWay(r);
     nextGap(r);
-    glance(r, r.p(-7.71, 40, -13.72), -0.24);
-    glance(r, r.p(27, 0, -6), -0.21);
+    glance(r, r.p(-7.71, 40, -13.72), -0.15, -0.89);
+    glance(r, r.p(27, 0, -6), -0.395, -1.96);
     // One for each time the way goes through the comb. The mark's own turn says how wide.
     for (const q of r.marks('dent')) {
       const [x, y, z] = local(r, q);
@@ -382,7 +383,7 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
-    glance(r, r.p(-22.4, 18, -1.72), 0.56, 2.67);
+    glance(r, r.p(-22.4, 18, -1.72), 0.49, 2.59);
     glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.
     const b = stroke(r, 5.2, { loud: 0 }),
@@ -392,7 +393,7 @@ const rooms: Lives = {
       lamp.at.copy(r.p(0, 6 - u * 3, -22 + u * 44));
       lamp.power = Math.sin(u * Math.PI) * 1.6;
     });
-    r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth.' }, 2.4);
+    r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth. A tailor has pinned up a note. "When he bows, mind the gleam on his waistcoat."' }, 2.4);
   },
   async fell(r) {
     glance(r, r.p(0, 22, -31.1), 0.11);

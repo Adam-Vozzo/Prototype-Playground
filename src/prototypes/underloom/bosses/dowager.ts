@@ -21,7 +21,7 @@ import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type
 const wood = { tex: 'plank', tint: 0xb07a50, cell: 99, solid: false } as const satisfies Coat,
   spool = { tex: 'plank', tint: 0xe0c698, cell: 99, solid: false } as const satisfies Coat,
   yarn = (tint: number) => ({ tex: 'racked', tint, cell: 99, solid: false }) as const satisfies Coat,
-  redThread = { tex: 'twist', tint: 0xd8402c, cell: 99, solid: false } as const satisfies Coat,
+  redThread = { tex: 'twist', tint: 0xff3525, glow: 0.75, cell: 99, solid: false } as const satisfies Coat,
   cord = { tex: 'twist', tint: 0xc9b38a, cell: 99, solid: false } as const satisfies Coat,
   gauze = { tex: 'wool', tint: 0xd9cbb4, cell: 99, solid: false } as const satisfies Coat;
 
@@ -143,6 +143,17 @@ async function make(f: Fight): Promise<Body> {
     [wheel, cleat] = ring.has('dowager.red') ? ring.marks('dowager.red').map((q) => q.at.clone()) : [mid.at.clone().setY(mid.at.y + 20), mid.at.clone().add(new T.Vector3(-14, 2, 0))],
     rise = new Cord(m, redThread, 0.07, 14),
     fall = new Cord(m, redThread, 0.07, 26),
+    // A length paid out from the cleat, looped over the boards where somebody can stand.
+    eye = cleat.clone().lerp(mid.at, 0.29).setY(f.floor + 0.1),
+    tail = new Cord(m, redThread, 0.095, 6),
+    loop = piece(m, () => {
+      const point = (n: number): [number, number, number] => [1.25 * Math.cos(n * Math.PI / 10), 0.04 * Math.sin(n * Math.PI / 5), 1.25 * Math.sin(n * Math.PI / 10)];
+      for (let i = 0; i < 20; i++) m.bar(point(i), point(i + 1), 0.1, redThread, 6);
+      for (const z of [-0.24, 0, 0.24]) m.bar([-1.45, 0.08, z], [-1.04, 0.08, z], 0.13, spool, 7);
+    }),
+    // Her own loose end, long enough to catch with the Gaff.
+    silk = new Cord(m, cord, 0.05, 5),
+    weight = piece(m, () => bobbin(m, 0, -0.44, 0, 0x8547ac)),
     wave = new Wave(m, gauze),
     load = piece(m, () => {
       for (const [x, z, t] of [[0, 0.5, 0xb23a48], [0.5, -0.3, 0xe9b44c], [-0.5, -0.3, 0x4a7f86]]) bobbin(m, x, 0, z, t, 1.5);
@@ -185,6 +196,8 @@ async function make(f: Fight): Promise<Body> {
   game.scene.add(core3, skull);
   const flying = () => f.phase === 1;
   /** Both points in the boards, or off her feet: her head is down here with us, and that is where to strike. */
+  const freeOfHoop = () => cut < 0 || cut > 5.6;
+  const committed = () => high < 1 && (f.stage === 'blow' || (f.stage === 'warn' && f.dur - f.t <= (f.move.sure ?? 0.25)));
   const caught = () => f.stage === 'down' || (f.stage === 'spent' && f.k < 0.8 && /^(snip|snap|cut|stoop)$/.test(f.id));
 
   const core = f.part({
@@ -196,10 +209,10 @@ async function make(f: Fight): Promise<Body> {
     lock: true,
     wall: true,
     pogo: true,
-    soft: () => (f.open ? (caught() ? 0.8 : 1) : 0.34),
+    soft: () => (f.open ? (caught() ? 0.8 : 1) : committed() ? 0.75 : 0.34),
     struck(hit) {
       // A pin through the wing, and there is no more flying for a while.
-      if (hit.kind !== 'pin' || !f.on || high < 1.5 || felled > 0) return;
+      if (hit.kind !== 'pin' || !f.on || !freeOfHoop() || high < 1.5 || felled > 0) return;
       felled = 7;
       game.fx.burst('feather', hit.at, { count: 14, speed: 5 });
       f.down(3.2);
@@ -218,18 +231,39 @@ async function make(f: Fight): Promise<Body> {
   };
   f.part({ name: 'head', on: skull, radius: 0.55, height: 1, pogo: true, live: () => high < 3, soft: (hit) => (caught() ? (hit.kind === 'plunge' ? 2.4 : 1.4) : f.open ? 1 : 0.5) });
 
+  const trailing = () => f.on && high > 2.6 && felled <= 0 && freeOfHoop();
+  f.part({
+    name: 'hem',
+    on: (o) => o.copy(weight.node.position),
+    radius: 0.48,
+    height: 1.2,
+    pogo: false,
+    live: () => trailing() && f.hero.crook === 'gaff',
+    struck(hit) {
+      if (hit.kind !== 'strike' || hit.from !== f.hero || !trailing() || f.hero.crook !== 'gaff') return 'none';
+      felled = 7;
+      game.sound.play('pluck', hit.at, { pitch: 0.52 });
+      game.fx.burst('feather', pos, { count: 16, speed: 6 });
+      f.down(3.8);
+      f.wound(20);
+      return 'hurt';
+    },
+  });
+
   /** Is the red thread in the way of that? From where she stands, so far out. */
-  const snags = (at: V3, way: number, long: number, wide: number) => {
-    const x = cleat.x - at.x,
-      z = cleat.z - at.z,
+  const snags = (at: V3, way: number, long: number, wide: number) => cut < 0 && [eye, cleat].some((end) => {
+    const x = end.x - at.x,
+      z = end.z - at.z,
       on = x * Math.sin(way) + z * Math.cos(way);
-    return cut < 0 && on > -1 && on < long + 1.4 && Math.abs(x * Math.cos(way) - z * Math.sin(way)) < wide;
-  };
+    return on > -1 && on < long + 1.4 && Math.abs(x * Math.cos(way) - z * Math.sin(way)) < wide;
+  });
   const snip = () => {
     cut = 0;
     from.copy(pos);
-    game.sound.play('line-snap', cleat);
-    game.fx.burst('lint', cleat, { count: 16, speed: 6 });
+    game.sound.play('line-snap', eye);
+    game.fx.burst('lint', eye, { count: 20, speed: 6, color: 0xff3820 });
+    game.hitstop(0.08);
+    lunge = 0;
     f.down(5.6);
   };
 
@@ -260,8 +294,13 @@ async function make(f: Fight): Promise<Body> {
       seen: "She has seen the grinder's round book in your pocket. She waits, with her head down.",
       done: "She puts her head in your lap. It weighs what you'd think.",
     },
-    pin: () => (high > 2 && felled <= 0 ? core : null),
+    pin: () => (freeOfHoop() && high > 2 && felled <= 0 ? core : null),
     roam(dt) {
+      // Even a change of phase leaves her under the hoop.
+      if (cut >= 1 && cut < 5.5) {
+        f.down(5.6 - cut);
+        return false;
+      }
       const p = f.hero.pos;
       if (flying() && felled <= 0) {
         // Round and round, inside the threads, no further off than one can look up to.
@@ -293,6 +332,11 @@ async function make(f: Fight): Promise<Body> {
     next(could) {
       // Something that hangs, with somebody on it.
       const p = f.hero.pos;
+      if (cut < 0 && Math.hypot(p.x - eye.x, p.z - eye.z) < 1.5) {
+        if (flying() && could.includes('stoop')) return 'stoop';
+        if (could.includes('snip')) return 'snip';
+        if (could.includes('cut')) return 'cut';
+      }
       if (f.phase === 1 && could.includes('drop') && shelves.some((q) => q.cut < 0 && p.y > q.at.y - 0.4 && Math.hypot(p.x - q.at.x, p.z - q.at.z) < 2.4)) return 'drop';
       // And never up there for longer than two others: down on the boards is where she is fought, whatever one has come with.
       if (f.phase === 1 && aloft >= 2 && could.includes('stoop')) return 'stoop';
@@ -310,7 +354,7 @@ async function make(f: Fight): Promise<Body> {
       if (id === 'stoop') {
         game.fx.burst('dust', f.aim, { count: 20, speed: 5 });
         f.shake(0.45, f.aim);
-        if (snags(f.aim, way, 0.6, 2.2)) snip();
+        if (cut < 0 && [eye, cleat].some((end) => Math.hypot(f.aim.x - end.x, f.aim.z - end.z) < 2.2)) snip();
       } else if (id === 'drop') {
         game.fx.burst('dust', f.aim, { count: 16, speed: 4 });
         f.shake(0.35, f.aim);
@@ -344,7 +388,7 @@ async function make(f: Fight): Promise<Body> {
       let act = 'idle',
         at = k,
         quick = 10,
-        up = flying() && felled <= 0 && stage !== 'down' && !lost ? 5.6 : 0,
+        up = flying() && felled <= 0 && freeOfHoop() && stage !== 'down' && !lost ? 5.6 : 0,
         climb = 2.6,
         out = 0,
         yaw = f.yaw;
@@ -376,7 +420,7 @@ async function make(f: Fight): Promise<Body> {
       } else if (stage === 'waits') {
         act = 'bow';
         want.neck = 0.35;
-      } else if (id === 'stoop' && busy && cut < 0) {
+      } else if (id === 'stoop' && busy) {
         // Over you, and wide, and then narrow.
         const j = clamp((t - (dur - sure)) / sure);
         if (warn && j <= 0) {
@@ -447,7 +491,7 @@ async function make(f: Fight): Promise<Body> {
           out = 8 * ease(k);
         } else if (k < 0.8) [act, want.neck, want.nod] = ['stuck', 0.7, -0.8];
       }
-      if (stuck && id === 'stoop' && cut < 0) {
+      if (stuck && id === 'stoop') {
         up = 0;
         [want.neck, want.nod] = k < 0.8 ? [0.8, -1] : [0, 0];
         act = k < 0.8 ? 'stuck' : 'alert';
@@ -495,13 +539,19 @@ async function make(f: Fight): Promise<Body> {
         }
         const want = f.floor + 0.05,
           j = clamp((cut - 0.25) / 0.75);
-        chandelier.node.position.y = mix(top.y, want, j * j);
+        const bounce = clamp((cut - 1) / 0.55);
+        chandelier.node.position.y = mix(top.y, want, j * j) + 0.78 * Math.sin(bounce * Math.PI);
+        chandelier.node.rotation.y = j * 1.9 + bounce * 0.65;
+        chandelier.node.rotation.z = 0.22 * Math.sin(bounce * Math.PI);
+        if (c0 < 1.55 && cut >= 1.55) game.sound.play('clink', mid.at, { pitch: 0.6 });
         if (c0 < 1 && cut >= 1) {
           f.shake(1);
           game.hitstop(0.12);
           game.fx.burst('dust', mid.at, { count: 30, speed: 7 });
           game.fx.burst('lint', v.copy(mid.at).setY(f.floor + 1.5), { count: 30, speed: 8 });
           game.sound.play('crate-smash', mid.at);
+          game.fx.burst('feather', v, { count: 24, speed: 9, color: 0x563667 });
+          game.fx.burst('ring', mid.at, { size: 6, color: 0xffda87 });
           if (f.on) f.wound(110);
         }
       }
@@ -525,7 +575,19 @@ async function make(f: Fight): Promise<Body> {
 
       /* what hangs, and what doesn't any more */
       chandelier.node.position.set(mid.at.x, cut < 0 ? top.y : chandelier.node.position.y, mid.at.z);
-      if (cut < 0) chandelier.node.rotation.y = 0.12 * Math.sin(time * 0.5);
+      if (cut < 0) chandelier.node.rotation.set(0, 0.12 * Math.sin(time * 0.5), 0);
+      loop.node.visible = tail.node.visible = cut < 0;
+      if (cut < 0) {
+        const taut = warn && (id === 'stoop' ? Math.hypot(f.aim.x - eye.x, f.aim.z - eye.z) < 2.2 :
+          /^(snip|snap|cut)$/.test(id) && snags(f.at, f.way, id === 'cut' ? 9.6 : 4.2, 1.9));
+        loop.node.position.copy(eye).y += taut ? p * 0.34 : 0;
+        tail.set(cleat, w.copy(loop.node.position).add(v.set(-1.25, 0, 0)), taut ? 0 : 0.4);
+      }
+      silk.node.visible = weight.node.visible = trailing();
+      if (weight.node.visible) {
+        weight.node.position.copy(pos).setY(f.floor + 1.6).x += Math.sin(time * 3) * 0.45;
+        silk.set(pos, weight.node.position);
+      }
       v.copy(chandelier.node.position).y += 2.6;
       rise.set(v, wheel);
       if (cut >= 0 && cut < 1.2) fall.set(wheel, w.copy(core3.position), 0.4);
@@ -570,7 +632,9 @@ async function make(f: Fight): Promise<Body> {
     },
     dispose() {
       she.dispose();
-      away(chandelier, load);
+      away(chandelier, load, loop, weight);
+      tail.dispose();
+      silk.dispose();
       wave.dispose();
       rise.dispose();
       fall.dispose();
@@ -604,22 +668,22 @@ const plan: BossPlan = {
     {
       says: 'She wants the end of that scarf, and she wants it cut straight.',
       hp: 170,
-      rest: 0.8,
+      rest: 0.45,
       poise: 80,
       daze: 2.4,
       wears: true,
       moves: {
-        snip: { does: 'Draws her neck back with the blades open, and shuts them where you were. They go into the board.', tell: 0.85, sure: 0.28, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4 },
-        shear: { does: 'Lays her neck out to one side and brings it round at the height of a hat.', tell: 0.95, active: 0.34, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 78, to: -78, thick: 0.6, low: 0.95, high: 2.3 }], answers: ['duck', 'away'], far: 4.4 },
-        buffet: { does: 'Goes in behind her wings, and opens them. What was lying on the boards goes off along them in a ridge.', tell: 0.95, active: 0.7, recover: 1.2, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 1.4, to: 11, thick: 0.45, high: 0.6 }], answers: ['jump'], far: 9 },
+        snip: { does: 'Draws her neck back with the blades open, and shuts them where you were. They go into the board.', tell: 0.85, sure: 0.28, active: 0.14, recover: 3.35, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4 },
+        shear: { does: 'Lays her neck out to one side and brings it round at the height of a hat.', tell: 0.95, active: 0.34, recover: 3.1, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 78, to: -78, thick: 0.6, low: 0.95, high: 2.3 }], answers: ['duck', 'away'], far: 4.4 },
+        buffet: { does: 'Goes in behind her wings, and opens them. What was lying on the boards goes off along them in a ridge.', tell: 0.95, active: 0.7, recover: 3.1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 1.4, to: 11, thick: 0.45, high: 0.6 }], answers: ['jump'], far: 9 },
       },
     },
     {
       says: "She can't do it from down here. She goes up where things hang, and cuts them.",
       hp: 170,
-      rest: 1.1,
+      rest: 0.65,
       moves: {
-        stoop: { does: 'Her shadow gets there, and stays with you, and then she comes down it. The blades go in to the pivot.', tell: 1.35, sure: 0.36, active: 0.16, recover: 2.5, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 2.4 }], answers: ['away'], weight: 1.5 },
+        stoop: { does: 'Her shadow gets there, and stays with you, and then she comes down it. The blades go in to the pivot.', tell: 1.35, sure: 0.36, active: 0.16, recover: 3.1, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 2.4 }], answers: ['away'], weight: 1.5 },
         pass: { does: 'Comes in low along the whole of the round with her blades open.', tell: 1.1, sure: 0.3, active: 1, recover: 0.8, harm: 1, danger: [{ kind: 'lane', long: 20, wide: 2.2, low: 0.92, high: 3.2, grows: true }], answers: ['duck', 'away'], near: 3 },
         drop: { does: 'Saws at a cord above you, and three bobbins come down, or the shelf that you are on.', tell: 1.3, sure: 0.5, active: 0.16, recover: 0.7, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.7, high: 3.2 }], answers: ['away'] },
         gust: { does: 'Stops over the middle and beats down, and the dust goes out along the boards from under her.', tell: 1.1, active: 0.9, recover: 0.7, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0.5, to: 15, thick: 0.45, high: 0.6 }], answers: ['jump'], far: 15, weight: 0.8 },
@@ -628,16 +692,16 @@ const plan: BossPlan = {
     {
       says: 'Her edge has gone and she knows it. She puts another on, there, on the floor, and means to do it once and properly.',
       hp: 250,
-      rest: 0.7,
+      rest: 0.4,
       poise: 95,
       daze: 2.6,
       wears: true,
       moves: {
-        cut: { does: 'Whets both blades on the boards until they are red, and goes straight through whatever is in front of her.', tell: 1.5, sure: 0.35, active: 0.28, recover: 2.2, harm: 2, danger: [{ kind: 'lane', long: 9.6, wide: 1.7, high: 2.6 }], answers: ['away'], near: 2.7, far: 9.6, weight: 1.3 },
+        cut: { does: 'Whets both blades on the boards until they are red, and goes straight through whatever is in front of her.', tell: 1.5, sure: 0.35, active: 0.28, recover: 2.5, harm: 2, danger: [{ kind: 'lane', long: 9.6, wide: 1.7, high: 2.6 }], answers: ['away'], near: 2.7, far: 9.6, weight: 1.3 },
         snip: { does: 'One.', tell: 0.75, sure: 0.26, active: 0.14, recover: 0.5, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4, then: 'snap' },
-        snap: { does: 'And two.', tell: 0.62, sure: 0.26, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4, only: 'then' },
-        shear: { does: 'As before, sooner.', tell: 0.8, active: 0.3, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 78, to: -78, thick: 0.6, low: 0.95, high: 2.3 }], answers: ['duck', 'away'], far: 4.4 },
-        buffet: { does: 'As before, sooner.', tell: 0.8, active: 0.7, recover: 1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 1.4, to: 11, thick: 0.45, high: 0.6 }], answers: ['jump'], far: 9 },
+        snap: { does: 'And two.', tell: 0.62, sure: 0.26, active: 0.14, recover: 2.5, harm: 1, danger: [{ kind: 'lane', long: 4.2, wide: 1.5, high: 2 }], answers: ['away', 'behind'], far: 4.4, only: 'then' },
+        shear: { does: 'As before, sooner.', tell: 0.8, active: 0.3, recover: 2.35, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 78, to: -78, thick: 0.6, low: 0.95, high: 2.3 }], answers: ['duck', 'away'], far: 4.4 },
+        buffet: { does: 'As before, sooner.', tell: 0.8, active: 0.7, recover: 2.35, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 1.4, to: 11, thick: 0.45, high: 0.6 }], answers: ['jump'], far: 9 },
       },
     },
   ],
