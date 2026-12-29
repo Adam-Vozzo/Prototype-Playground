@@ -44,7 +44,7 @@ if (new URLSearchParams(location.hash.split('?')[1]).get('from') !== 'stair') {
   await d.wait(0.8);
   want('the wages are in sight', !!lint());
   const had = g.save.lint ?? 0;
-  await d.go([[1.5, 0, 9.2], [1.5, 0, 11.4], [-0.6, 0, 11.6]]);
+  await d.go([[1.5, 0, 9.2], [1.5, 0, 11.4], [0.58, 0, 11.27]]);
   await d.wait(0.6);
   want('and taken', !lint() && !!g.save.taken['cr-lint-1']);
   done.lint = `${had} -> ${g.save.lint}`;

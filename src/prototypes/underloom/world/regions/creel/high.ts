@@ -91,8 +91,16 @@ const shapes: Shapes = {
     // One pin holds the stair. From a step that holds still there is a jump to the shelf with the patch on it.
     deck(m, 9.8, 5, 13.4, 11.4, 26.6, { open: 'e' });
     for (const q of [5.6, 10.8]) brace(m, [10.1, 26.2, q], [13.2, 21.8, q]);
-    shelf(m, 11.2, 24.2, 3, 3.6, 4.4, { yaw: -W, brackets: 2 });
-    spot(r, 'cr-patch-stair', 12.2, 26.6, 8.4, -W);
+    // A strip of patchwork left to air over the edge. Its selvage is
+    // visible from two turns down the screw, between the red bobbins.
+    shelf(m, 10.8, 24.2, 3, 3.8, 5.2, { yaw: -W, brackets: 2 });
+    const edge = (u: number, v: number): P => [
+      9.69 + Math.max(0, v - 0.75) * 4.6 - Math.sin(u * 11 + v) * 0.055,
+      26.63 - Math.max(0, 0.75 - v) * (2.36 + 0.16 * Math.sin(u * 4)), 5.53 + u * 1.72,
+    ];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++)
+      drape(m, 2, 1, (u, v) => edge((u + i) / 4, (v + j) / 4), deco({ tex: 'cloth', double: true, tint: (i + j) % 2 ? 0x379589 : 0xffd986, glow: 0.24 }), { wide: 0.46, high: 0.62 });
+    spot(r, 'cr-patch-stair', 10.46, 26.6, 6.53, -W);
     lampOn(m, r, 13.3, 29.6, 8.2, -W, { reach: 9, power: 1.2 });
     stack(m, -11.6, 6, 0, 12, 3, { yaw: W, deep: 1.6 });
     // The rack along the north side stands clear of the pay hatch, and what is over it goes across on a beam.
@@ -562,6 +570,20 @@ const shapes: Shapes = {
     ledge(m, 2, 7, -2, 2.6, 0.24, 2.6, wood, { top: boards });
     r.mark('sleeper', 2, 7.24, -2);
     spot(r, 'cr-pin-wash', -2, 7.2, 1.4);
+    // A sleeve, inside out. Two pegs hold it to the middle line beside
+    // the spare pin. The cuff hangs open over the low line of sleeping scissors.
+    const sleeve = (u: number, v: number): P => {
+      const a = u * tau, w = 0.43 + 0.36 * v;
+      return [-3.78 + Math.cos(a) * w - 0.56 * (1 - v), 4.74 + 2.99 * v + 0.1 * Math.sin(3 * a) * (1 - v),
+        1.4 + Math.sin(a) * (0.34 - v * 0.32) + 0.22 * Math.sin(v * 4) * (1 - v)];
+    };
+    for (const [lo, hi, tint] of [[0, 0.09, 0x348982], [0.09, 0.13, 0xf6c875], [0.13, 0.17, 0x348982], [0.17, 1, 0xf6dbaf]]) {
+      drape(m, 12, hi === 1 ? 5 : 1, (u, v) => sleeve(u, lo + v * (hi - lo)), deco({ tex: 'cloth', double: true, tint, glow: 0.16 }), { wide: 3.3, high: (hi - lo) * 3 });
+    }
+    for (const x of [-4.45, -3.13]) {
+      m.box(x, 7.43, 1.4, 0.11, 0.45, 0.17, deco(turnedWood));
+      m.bar([x - 0.07, 7.62, 1.4], [x + 0.07, 7.62, 1.4], 0.065, strap, 7);
+    }
     // Whoever pegged it stood on something, and has left it there.
     bobbin(m, -6.2, 0, -4.3, 1.7, { tint: RED, wide: 0.55 });
     bobbin(m, -4.7, 0, -6, 3.4, { tint: kept(-4.7, 3, -4.9), wide: 0.36 });
@@ -605,7 +627,7 @@ const shapes: Shapes = {
       panels(m, 4, () => m.quad([q[0] * k, 6, q[2] * k], [p[0] * k, 6, p[2] * k], [p[0] * k, 98, p[2] * k], [q[0] * k, 98, q[2] * k], { tex: 'spools', solid: false, cell: 6, glow: 0.24 }));
     }
     // A ledge every storey or so, on a different side each time. Which are ways and which only shelves is for the air to say.
-    for (const [y, x0, z0, x1, z1] of [[20, -11.4, 0.6, -5, 8], [50, -4, 5, 5, 11.4], [34, 5, -4, 11.4, 4], [66, -11.4, -4, -5.4, 4], [80, -4, -11.4, 4, -5.4], [92, 5.4, -4, 11.4, 4]] as const) {
+    for (const [y, x0, z0, x1, z1] of [[20, -11.4, 0.6, -5, 8], [50, -4, 5, 5, 11.4], [34, 5, -4, 11.4, 4], [66, -11.4, -4, -5.4, 4], [80, -6, -11.4, 6, -5.6], [92, 5.4, -4, 11.4, 4]] as const) {
       const wall = x0 < -11 ? 'w' : x1 > 11 ? 'e' : z1 > 11 ? 's' : 'n';
       deck(m, x0, z0, x1, z1, y, { open: wall });
       // A pair of knees under each landing. The wall end is let into

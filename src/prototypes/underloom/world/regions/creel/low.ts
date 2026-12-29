@@ -304,10 +304,15 @@ function hatch(m: Mason, r: ShapeKit, low: Coat, high: Coat) {
   m.box(-1.6, 2.35, 11.25, 2.7, 0.2, 2.5, pale, 'tewns');
   for (const s of [X0 + 0.02, X1 - 0.02]) m.box(s, 0.02, 11.4, 0.16, 0.14, 3.9, deco({ ...wood, foot: 0, tint: 0xf0c890 }), 'b');
   lampHung(m, r, 1.5, H, 11.6, 0.5, { reach: 9, power: 1.2, size: 0.7 });
-  // The thousand that is missing from the abacus, and in the hole of it the last wages.
-  m.at(-1.75, 0.62, 11.35, -0.5, () => bead(m, 0, 0, 0, 0.62, RED));
-  for (const s of [-1, 1]) m.box(-1.75 + s * 0.3, 0.02, 11.35 + s * 0.42, 0.5, 0.16, 0.2, pale, 'b');
-  r.mark('pay', -0.95, 0.1, 11.7);
+  // The red thousand rolled up against the lip of the trough. Its bore
+  // faces into the passage. The wages only come loose when the china breaks.
+  tilted(m, -0.49, 0.75, 11.27, 0, 0, -Math.PI / 2, () => {
+    turned(m, 0, 0, 0, [[-0.69, 0.29], [-0.69, 0.4], [-0.54, 0.57], [-0.23, 0.73], [0, 0.75], [0.23, 0.73], [0.54, 0.57], [0.69, 0.4], [0.69, 0.29]], 16, { ...turnedWood, tint: RED, solid: 'wood', glow: 0.14 }, { caps: false });
+    turned(m, 0, 0, 0, [[-0.69, 0.29], [0.69, 0.29]], 16, deco(darker(wood)), { caps: false, inner: true });
+    turned(m, 0, 0, 0, [[0.58, 0.54], [0.68, 0.43], [0.704, 0.37], [0.704, 0.29]], 16, gilt, { caps: false });
+  });
+  for (const s of [-1, 1]) m.box(-0.58, 0.02, 11.27 + s * 0.58, 0.6, 0.18, 0.25, pale, 'b');
+  r.mark('pay', 0.33, 0.4, 11.27);
 
   /* Its front, in the office: made for the plate, with a lip to stand it on and two hooks to hold it by. */
   for (const s of [-1, 1]) {
@@ -595,7 +600,7 @@ const shapes: Shapes = {
     // Under the gallery it would be night, and that is the side one goes up on.
     for (const z of [-12.5, -24]) m.lamp(-11.6, 5.4, z, 0xffb878, 13, 1.7);
     street(m, -15.46, 9.4, W, 33, 2, 1.8, 1);
-    street(m, 15.4, -5.5, -W, 37, 9, 1.9);
+    street(m, 15.4, -5.5, -W, 37, 9, 1.9, 1);
     street(m, 15.4, 24.5, -W, 21, 9, 1.9, 1);
     // Thread that was being drawn when it stopped: whole hanks of it, slack, from one side of the street to the other and on up to the roof.
     for (const [a, b, sag_, n] of [[[-17.2, 18.6, 20], [14.9, 23, 13], 5.6, 4], [[14.9, 25, 2], [-5.6, 19.2, -3.8], 1.8, 4], [[-5.6, 28, -15.8], [14.9, 21, -13], 5, 4], [[14.9, 24, -22], [6, 27, -28], 3, 3], [[-17.2, 23, 8], [5.6, 29.6, 31.7], 5, 3]] as [P, P, number, number][]) hank(m, a, b, sag_, n);
@@ -613,6 +618,21 @@ const shapes: Shapes = {
     railing(m, [[-5, 14, -2.4], [1.6, 14, -2.4]], { style: 'wood', tint: 0x9a7e58 });
     tie(m, [-17.4, 11, -4], [-6, 11, -4], 0.5);
     deck(m, -11.6, -7.6, -5.2, -0.8, 11.3, { open: 'w' });
+    // The sheave block still hangs under the broken end of the gallery. One
+    // cheek has split away. The soft wood of the other will take a pin.
+    const winding = deco({ tex: 'twist', tint: 0x62d59b, uv: 0.5, glow: 0.38 });
+    m.box(-5.52, 9.14, -2.4, 0.54, 1.86, 1.94, { ...wood, tint: 0xf3c38a }, 't');
+    for (const z of [-3.18, -1.62]) {
+      m.box(-5.5, 9.07, z, 0.64, 2, 0.16, strap, 't');
+      beam(m, [-5.59, 9.32, z], [-7.47, 10.99, z], 0.18, 0.23, deco(wood));
+    }
+    // The slack end lies on the press within sight of the first reel.
+    m.bar([-5.81, 9.75, -2.4], [-6.18, 9.75, -2.4], 0.69, winding, 12);
+    m.bar([-6.18, 9.75, -2.4], [-6.28, 9.75, -2.4], 0.75, deco(turnedWood), 12);
+    for (const y of [9.26, 10.58]) m.bar([-5.24, y, -3.14], [-5.24, y, -1.66], 0.057, winding, 6);
+    tube(m, [[-6, 9.75, -1.73], [-5.05, 4.32, -0.1], [-4.8, 4.27, 0.14], [-3.3, 4.27, 0.38],
+      [-2.67, 4.27, 0.32], [-2.35, 4.27, 0.15], [-2.28, 4.27, -0.14], [-2.52, 4.27, -0.39],
+      [-3.3, 4.27, -0.46], [-3.8, 4.27, 0.1]], 0.061, winding, { n: 5 });
     for (const z of [-7.2, -1.2]) for (const x of [-11, -6.4]) hanger(m, [x, 11, z], [x < -8 ? -11.8 : x, x < -8 ? 13.4 : 19.4, x < -8 ? z : -4 + (z + 4.2) * 0.2], { hold: false });
     bobbin(m, -10.4, 11.3, -5.4, 1.1, { tint: RED, wide: 0.66 });
     // Where it broke off, on both sides, and what of it is lying down there.
@@ -929,7 +949,7 @@ const shapes: Shapes = {
     }
     // What the queue is for: the best shell in the Creel, at the bottom, not quite big enough. A reacher's pole runs along it for a rail.
     r.mark('best', -7.2, 0, -8.6, 0);
-    r.mark('gaff', -1.6, 0.4, -7.2);
+    r.mark('gaff', -5.88, 0, -6.97);
     r.mark('bigger', -12.4, y0 + 0.5, 15);
     for (const [x, z] of QUEUE) r.mark('queue', x, 0, z);
     lampHung(m, r, 0, 23.2, 0, 4, { reach: 19, power: 1.3, size: 1.6 });
