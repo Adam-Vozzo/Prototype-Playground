@@ -75,10 +75,24 @@ export function belfry(m: Mason, r: Kit, bays: number[]) {
         m.bar([a, b, c], [a, 47, c], 0.042, bronze, 4);
       }
     }
-    if (i % 3 === 0) hour(m, r, x, i ? 3.1 : 2.76, z, i ? 2.14 : 1.98, y - 4.52, i ? 3 : 4.4);
+    if (i % 3 === 0) hour(m, r, x, i ? 3.1 : 1.76, z, i ? 2.14 : 1.51, y - 4.52, i ? 3 : 4.4);
   }
   // Only the Court balcony is level with the great bell. Its yoke hangs from the same beam as the first two eyes.
   hour(m, r, -3.6, 29.1, -34, 6.3, 47, 3.7);
+  // From the Court the hour can still be read on the yoke. The minute hand is bent.
+  const face = deco({ tint: 0xffcf73, glow: 0.92, double: true });
+  const clock = (i: number, r: number, d = 0): P =>
+    [-3.6 + r * Math.sin(i * Math.PI / 18), 35.21 + r * Math.cos(i * Math.PI / 18), -34.76 - d];
+  for (let i = 0; i < 36; i++) {
+    m.tri(clock(i, 0), clock(i, 2.15), clock(i + 1, 2.15), face);
+    m.quad(clock(i, 2.11, 0.02), clock(i, 2.34), clock(i + 1, 2.34), clock(i + 1, 2.11, 0.02), { ...polished, double: true });
+    m.quad(clock(i, 2.34), clock(i, 2.34, -0.27), clock(i + 1, 2.34, -0.27), clock(i + 1, 2.34), { ...iron, double: true });
+    if (i % 3 === 0) m.bar(clock(i, 1.62, 0.06), clock(i, 2.04, 0.06), 0.083, iron, 4);
+  }
+  m.bar(clock(0, 0, 0.12), clock(-6, 1.31, 0.12), 0.12, iron, 5);
+  m.bar(clock(0, 0, 0.15), clock(4, 1.36, 0.15), 0.084, iron, 5);
+  m.bar(clock(4, 1.36, 0.15), clock(5, 1.8, 0.21), 0.075, iron, 5);
+  m.lamp(-3.6, 34, -37.4, 0xffaa4b, 9, 3.8);
   // Light scattered off the stone below the three lower panes. The east aisle stays in shadow.
   for (const z of bays.filter(b => b >= -34 && b <= 22)) {
     const t = (1.9 + 5.4) / 0.42;
