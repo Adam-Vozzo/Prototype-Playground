@@ -80,7 +80,7 @@ export function glassMaterial(lights: T.Vector4[] = []) {
 /** A single skin folded out at its foot and gathered into a hollow knob. On the big bell the
  * open arch spans the same sixty degrees as the old collision, with a rolled cut edge. */
 function blown(R: number, h: number, open: boolean) {
-  const n = open ? 54 : 32, pos: number[] = [], lip: number[] = [], index: number[] = [];
+  const n = open ? 108 : 32, pos: number[] = [], lip: number[] = [], index: number[] = [];
   const profile = [
     [0, 1.01], [.008, 1.026], [.024, 1.03], [.043, 1.005], [.24, 1.02],
     [.49, 1], [.61, .968], [.705, .91], [.8, .797], [.875, .668], [.94, .478], [.982, .262],
@@ -90,9 +90,9 @@ function blown(R: number, h: number, open: boolean) {
   const arch: T.Vector3[] = [];
   for (const [j, [y, width]] of profile.entries()) {
     for (let i = 0; i < n; i++) {
-      const a = i * 2 * Math.PI / n, inGap = open && i >= 3 && i < 12;
+      const a = i * 2 * Math.PI / n, inGap = open && i >= 6 && i < 24;
       const start = j * n + i, end = j * n + (i + 1) % n;
-      const u = (i - 7.5) / 4.5;
+      const u = (i - 15) / 9;
       const rise = open && j === lintel && Math.abs(u) <= 1 ? .32 + .17 * Math.sqrt(1 - u * u) : y;
       pos.push(Math.sin(a) * R * width, rise * h, Math.cos(a) * R * width);
       lip.push(j < 3 || j >= 13 ? 1 : 0);
@@ -109,14 +109,14 @@ function blown(R: number, h: number, open: boolean) {
   g.computeVertexNormals();
   if (open) {
     const point = (i: number, j: number) => new T.Vector3().fromArray(pos, (j * n + i) * 3);
-    for (let j = 0; j < lintel; j++) arch.push(point(3, j));
-    for (let i = 3; i <= 12; i++) arch.push(point(i, lintel));
-    for (let j = lintel - 1; j >= 0; j--) arch.push(point(12, j));
-    const edge = new T.TubeGeometry(new T.CatmullRomCurve3(arch), 40, .096, 8);
+    for (let j = 0; j < lintel; j++) arch.push(point(6, j));
+    for (let i = 6; i <= 24; i++) arch.push(point(i, lintel));
+    for (let j = lintel - 1; j >= 0; j--) arch.push(point(24, j));
+    const edge = new T.TubeGeometry(new T.CatmullRomCurve3(arch), 84, .072, 10);
     const offset = lip.length;
     pos.push(...edge.attributes.position.array);
     index.push(...Array.from(edge.index!.array, (i) => i + offset));
-    lip.push(...new Array(edge.attributes.position.count).fill(1));
+    lip.push(...new Array(edge.attributes.position.count).fill(.54));
     g.setAttribute('normal', new T.Float32BufferAttribute([...g.attributes.normal.array, ...edge.attributes.normal.array], 3));
     edge.dispose();
     g.setIndex(index);
@@ -129,7 +129,7 @@ function blown(R: number, h: number, open: boolean) {
 export function glass(r: Room) {
   const show = (geometry: T.BufferGeometry, at: T.Vector3, size: T.Vector3) => {
     const lights = r.game.light.lamps.filter((l) => !l.live).map((l) =>
-      new T.Vector4(l.at.x, l.at.y, l.at.z, Math.min(1, l.power / 3) * Math.max(0, 1 - at.distanceTo(l.at) / (l.radius + size.y)))
+      new T.Vector4(l.at.x, l.at.y, l.at.z, Math.min(r.has('bell') ? 0.52 : 1, l.power / 3) * Math.max(0, 1 - at.distanceTo(l.at) / (l.radius + size.y)))
     ).sort((a, b) => b.w - a.w);
     const mesh = new T.Mesh(geometry, glassMaterial(lights));
     mesh.position.copy(at);

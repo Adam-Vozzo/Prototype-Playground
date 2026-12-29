@@ -4,7 +4,7 @@
  */
 import type { Shape } from '../../types';
 import { blend, drapes, plate, puff, skin, steps } from './coats';
-import { deco, hung, k, land, mix, outdoors, smooth, spline, stripe, swell, thread, track, tube, type Coat, type P } from './wood';
+import { deco, hung, k, land, mix, outdoors, smooth, spline, stripe, swell, tau, thread, track, tube, type Coat, type Mason, type P } from './wood';
 
 const DARK = 0x3c2038,
   PLUM = 0x7c4460,
@@ -15,6 +15,32 @@ const FLAME: P = [-1.7, 3.3, -3.3];
 /** The glass bell: its middle, and how wide. */
 const BELL = { x: 0, z: -1.4, R: 4.4 };
 const Q = 3.2;
+
+/** An old eiderdown cut round to fit the wooden base. A silk sun round the place where one takes off one's boots. */
+function quiltedMat(m: Mason) {
+  const hem = steps(0, tau, tau / 96),
+    row = [0, 0.8, 1.9, 2.4, 2.64, 2.72, 2.81, 3.57, 3.65, 3.81, 3.95],
+    at = (a: number, d: number): P => {
+      const puff = Math.sin(8 * a) ** 2 * smooth(2.7, 3.5, d),
+        radius = d + 0.15 * puff;
+      return [Math.cos(a) * radius, 0.194 + 0.038 * puff - 0.025 * smooth(3.65, 3.95, d), Math.sin(a) * radius];
+    },
+    warm = (tint: number) => deco({ tex: 'twist', uv: 0.6, tint, glow: 0.28 });
+  skin(m, at, hem, row, deco({ tex: 'quilting' }), {
+    uv: (a, d) => [d * Math.cos(a) / 1.9, d * Math.sin(a) / 1.9],
+    tint: (_, d) => d === 2.72 || d === 3.65 ? 0xffdda6 : d < 2.81 ? blend(0x97304a, 0xe38c73, d / 2.8) : d > 3.7 ? 0xdf7258 : 0x952942,
+    glow: (_, d) => d < 2.7 ? 0.31 : 0.18,
+  });
+  tube(m, hem.map((a) => at(a, 3.95)), 0.053, warm(0xffae75), { n: 6, caps: false });
+  for (let i = 0; i < 16; i++) {
+    const a = (i + 0.5) * tau / 16;
+    const loop = steps(0, tau, tau / 12).map((t): P => {
+      const [x, y, z] = at(a + 0.092 * Math.sin(t), 3.19 + 0.32 * Math.cos(t));
+      return [x, y + 0.03, z];
+    });
+    tube(m, loop, 0.043, warm(0xffd08c), { n: 5, caps: false });
+  }
+}
 
 export const lantern: Shape = (m, r) => {
   outdoors(r);
@@ -36,7 +62,7 @@ export const lantern: Shape = (m, r) => {
     uv: Q,
     dry: true,
     coat: (x, z) => (Math.hypot(x - BELL.x, z - BELL.z) < BELL.R - 0.6 ? null : { tex: 'quilting', solid: 'cloth', foot: 0 }),
-    soft: (x, z, y) => ({ tint: blend(silk(x, y, z), 0xf0b49a, 0.75 * quilt(x, z) + smooth(2.2, 0.6, way.at(x, z).off) * 0.3), glow: near(x, y, z) * 0.34 + 0.58 * quilt(x, z) }),
+    soft: (x, z, y) => ({ tint: blend(silk(x, y, z), 0xf0b49a, 0.75 * quilt(x, z) + smooth(2.2, 0.6, way.at(x, z).off) * 0.3), glow: near(x, y, z) * 0.34 + 0.58 * quilt(x, z) + 0.19 * smooth(2.6, 0.25, way.at(x, z).off) }),
   });
 
   /* The gown. */
@@ -60,9 +86,19 @@ export const lantern: Shape = (m, r) => {
     tube(m, spline([-1.55, -0.75, 0, 0.75, 1.55].map((x) => lap(x, 3.9)), 12), () => 0.15, deco({ tex: 'corduroy', tint: PLUM, uv: 1.4 }), { n: 6 });
     for (const y of [5.4, 8, 10.6]) plate(m, lap(0, y), [0, 0, 1], 0.78, { tint: 0xd8a898 });
   });
+  // The last row of quilting opens out round the wooden foot like petals.
+  for (let j = 0; j < 26; j++) {
+    const a = tau * j / 26;
+    if (a < 0.2 || a > 4.3 || (a > 0.53 && a < 1.87)) continue;
+    const points = steps(-1, 1, 0.2).map((t): P => {
+      const d = 4.83 + 0.63 * (1 - t * t), x = Math.sin(a + 0.109 * t) * d, z = BELL.z + Math.cos(a + 0.109 * t) * d;
+      return [x, ground(x, z) + 0.023, z];
+    });
+    tube(m, points, 0.032, deco({ tex: 'twist', uv: 0.5, tint: 0xf7b083, glow: 0.21 }), { n: 5, caps: false });
+  }
   // The cord of it: slung round behind the bell from one side to the other, and one end of it lying by the door.
   const loop: P[] = [[8.3, 8.6, 4.4], [8.6, 6, 0], [7.8, 4.4, -4.6], [4.4, 3.8, -8], [0, 4.6, -8.7], [-3.8, 6.6, -8.5], [-6.8, 9, -7.6]],
-    tail: P[] = [[8.6, 8.8, 4.8], [8.5, 5.4, 5.4], [8.3, 2.6, 5.8], [8.1, ground(8.1, 5.3) + 0.36, 5.3], [7.8, ground(7.8, 3.6) + 0.24, 3.6], [6.6, ground(6.6, 1.4) + 0.24, 1.4], [5.8, ground(5.8, -1) + 0.24, -1]],
+    tail: P[] = [[8.48, 8.07, 4.92], [8.5, 5.4, 5.4], [8.3, 2.6, 5.8], [8.1, ground(8.1, 5.3) + 0.36, 5.3], [7.8, ground(7.8, 3.6) + 0.24, 3.6], [6.6, ground(6.6, 1.4) + 0.24, 1.4], [5.8, ground(5.8, -1) + 0.24, -1]],
     rope = deco({ tex: 'twist', tint: CORD, uv: 0.9, glow: 0.1 });
   tube(m, spline(loop, 26), () => 0.24, rope, { n: 6 });
   // The end that comes down to the floor is as thick as a shin: one steps over it.
@@ -113,16 +149,22 @@ export const lantern: Shape = (m, r) => {
   r.mark('glass-foot', BELL.x, 0.16, BELL.z);
   r.mark('glass-size', BELL.x + R, 6.86, BELL.z);
   m.at(BELL.x, 0, BELL.z, 0, () => {
-    m.lathe(0, 0, 0, [[0, R * 1.12], [0.1, R * 1.1], [0.16, R * 1.05]], 36, { tex: 'blackoak', tint: 0xb89080, solid: 'wood' });
-    // Brass rebate round the foot. The opening has no step.
+    m.lathe(0, 0, 0, [[0, R * 1.12], [0.1, R * 1.1], [0.16, R * 1.05]], 36, { tex: 'blackoak', tint: 0x985c4a, solid: 'wood' });
+    quiltedMat(m);
+    // A brass shoe on each side turns the rolled edge of the glass into the rebate.
     const brass = deco({ tex: 'brass', tint: 0xe2ab73, glow: 0.2 });
-    tube(m, steps(4, 19, 1 / 3).map((i): P => [Math.sin(i * Math.PI / 9) * 4.56, 0.18, Math.cos(i * Math.PI / 9) * 4.56]), 0.074, brass, { n: 6 });
+    const arc = steps(4 * Math.PI / 9, 19 * Math.PI / 9, Math.PI / 48);
+    tube(m, arc.map((a): P => [Math.sin(a) * 4.54, 0.194, Math.cos(a) * 4.54]), 0.085, brass, { n: 8 });
+    for (const a of [arc[0], arc[arc.length - 1]]) {
+      const x = Math.sin(a) * 4.49, z = Math.cos(a) * 4.49;
+      m.lathe(x, 0.14, z, [[0, 0.23], [0.08, 0.23], [0.12, 0.18], [0.25, 0.13], [0.3, 0.16], [0.33, 0.1]], 14, brass);
+    }
     // A ferrule where the sleeping bell's lifting cable passes through the shoulder.
     m.lathe(1.2, 6.37, -1.2, [[0, 0.14], [0.23, 0.2], [0.32, 0.24], [0.38, 0.24], [0.42, 0.13], [0.52, 0.11]], 12, brass);
 
     // Each run swells out of the same skin as the candle, with a round toe and a shallow pool at the wick.
     const wax = { tex: 'plaster', tint: 0xffe6c8, glow: 0.4, solid: 'cloth' } as const;
-    m.at(-1.7, 0.16, -1.9, 0, () => {
+    m.at(-1.7, 0.2, -1.9, 0, () => {
       m.lathe(0, 0, 0, [[0, 0.95], [0.08, 0.8], [0.2, 0.56], [0.45, 0.48], [1.8, 0.44], [2.16, 0.45], [2.26, 0.47], [2.31, 0.38], [2.24, 0.26]], 24, wax);
       for (const [a, length] of [[0.2, 1.3], [0.9, 0.6], [1.9, 0.9], [2.8, 1.5], [3.6, 0.7], [4.4, 1.2], [5.4, 0.8]]) {
         const pts = [0, 0.08, 0.31, 0.72, 0.9, 0.97, 1].map((t): P => {
@@ -136,9 +178,12 @@ export const lantern: Shape = (m, r) => {
     });
   });
   r.mark('bell', 0, 0, -1.4);
-  r.mark('bed', 1.2, 0.18, -2.6, Math.PI / 2);
+  r.mark('bed', 1.2, 0.2, -2.6, 0.23);
+  // Light escapes from under the bell through the open front.
+  m.lamp(1.58, 1.16, -1.35, 0xff9c59, 6.5, 3.1);
+  r.halo(1.54, 0.86, -1.25, 0xffad66, 2.1, 0.36, 0.12);
   m.lamp(-1.7, 3.5, -3.2, 0xffb070, 24, 6.4);
-  m.lamp(6.3, 3.6, 7.6, 0xf0a890, 8, 0.8);
+  m.lamp(6.3, 3.6, 7.6, 0xffb686, 11, 1.55);
   m.lamp(-8, 12.6, -2.6, 0xe0a8b8, 8, 1);
   r.halo(-1.7, 3, -3.3, k.hue.lamp, 4.4, 0.6, 0.5);
 
