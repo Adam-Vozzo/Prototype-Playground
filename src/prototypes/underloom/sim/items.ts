@@ -22,7 +22,9 @@ export const totals = { patches: 16, spools: 6, tempers: 5, pockets: 5, pins: 6 
 /** Patches in a stitch of health. */
 export const PATCHES = 3;
 /** Keys by id. The plan has none yet; whoever adds one names it here. */
-export const keys: Record<string, { name: string; text: string }> = {};
+export const keys: Record<string, { name: string; text: string }> = {
+  'proof-key': { name: 'Vault Key', text: 'Opens the vault once the bell has rung.' },
+};
 
 export const knows = (game: Game, id: string) => !!game.player.lent || game.player.stitches.has(id);
 export function growth(game: Game) {
@@ -141,12 +143,12 @@ function take(game: Game, item: Gift): (() => Promise<void>) | void {
       kit.pins++;
       fitNotions(game);
       shine(0xc99a52);
-      return got('A Long Pin', p.has('tacking') ? `You have ${p.pinsMax} now.` : 'Brass, with a glass head. Nowhere to carry it yet, so it goes up your sleeve.');
+      return got('A Long Pin', p.has('tacking') ? `You can throw ${p.pinsMax} pins now.` : 'One more pin to throw once you learn Tacking. Until then it goes up your sleeve.');
     case 'pocket':
       kit.pockets++;
       fitNotions(game);
       shine(0x7c8f6a);
-      return got('A Pocket', `Room for one more notion: ${Math.min(8, room(game))} now.`);
+      return got('A Pocket', `One more space for notions. You have ${Math.min(8, room(game))} now.`);
     case 'notion':
       return giveNotion(game, String(what));
     case 'head': {
@@ -172,10 +174,10 @@ function take(game: Game, item: Gift): (() => Promise<void>) | void {
           at.copy(p.pos).y += 0.7;
           game.sound.play('get.sewn', at);
           game.fx.burst('thread', at, { count: 24, color: kind === 'temper' ? 0xff8a3a : 0xe9b44c, speed: 3 });
-          if (whole) got('A Stitch of Health', `Three patches. That makes you ${p.hpMax} stitches strong.`);
-          else if (kind === 'patch') got('A Patch', `Good cloth, cut square. ${n % PATCHES} of ${PATCHES} towards a stitch of health.`);
-          else if (kind === 'spool') got('A Spool', `Holds one more thread: ${p.threadMax} now.`, what ? String(what) : undefined);
-          else got('A Temper', 'Hot oil and a cold stone. The Crook hits harder.');
+          if (whole) got('A Stitch of Health', `Three patches give you one more stitch of health. You have ${p.hpMax} now.`);
+          else if (kind === 'patch') got('A Patch', `${n % PATCHES} of ${PATCHES} patches for another stitch of health. Good cloth, cut square.`);
+          else if (kind === 'spool') got('A Spool', `You can carry one more thread. That makes ${p.threadMax}.`, what ? String(what) : undefined);
+          else got('A Temper', 'The Crook hits harder. Hot oil and a cold stone.');
         });
     }
     case 'stitch': {

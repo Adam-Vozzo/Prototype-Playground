@@ -33,7 +33,7 @@ const lives: Lives = {
     marks(r, 'wick').forEach((q, i) => wick(r, q, i));
     follower(r);
     r.read('tr-gallery', r.p(-0.6, 17, 5.6), { title: 'The Landing Stage', sort: 'UP TO THE THRUMS', text: 'Three lamps, one above the other, all the way to the door. Somebody goes round and fills them. The street underneath has not had anybody in it for eleven generations and is lit as well.' }, 1.2);
-    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'The gallery has fallen in. The wall it was pinned to has not. There are two piers near enough together to put a boot on each, and further along, eyes.' }, 1.6);
+    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'Jump between the two piers, then swing from the rings. The gallery fell in. The wall it was pinned to did not.' }, 1.6);
     await person(r, 'threes', r.mark('stall'));
     await life(r);
   },

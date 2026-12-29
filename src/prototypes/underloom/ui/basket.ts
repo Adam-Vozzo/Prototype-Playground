@@ -76,9 +76,9 @@ export function basket(game: Game): [string, Node[], PageKeys] {
     );
     const row = (name: string, n: number, of: number, what: string) => h('div', {}, h('dt', {}, name), h('dd', {}, h('b', {}, String(n)), ' of ' + of), h('dd', { class: 'ul-tally-what' }, what));
     tally.replaceChildren(
-      row('Patches', g.patches, totals.patches, g.patches >= totals.patches - 1 ? 'Every stitch they had in them' : `${upper(words[3 - g.towards])} more for a stitch`),
+      row('Patches', g.patches, totals.patches, g.patches >= totals.patches - 1 ? 'All the extra health patches can give' : `${upper(words[3 - g.towards])} more for a stitch of health`),
       row('Spools', g.spools, totals.spools, `You hold ${game.player.threadMax} thread`),
-      row('Tempers', g.temper, totals.tempers, 'Each one hits harder'),
+      row('Tempers', g.temper, totals.tempers, 'Each makes the Crook hit harder'),
       row('Pockets', g.pockets, totals.pockets, `Room for ${words[g.room] ?? g.room} notions`),
       row('Pins', pins, totals.pins, g.stitches.includes('tacking') ? `${upper(words[g.pinsMax] ?? String(g.pinsMax))} to throw` : 'You have yet to learn to throw them'),
     );
