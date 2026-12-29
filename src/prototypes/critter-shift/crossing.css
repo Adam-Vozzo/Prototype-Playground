@@ -1,0 +1,119 @@
+/* Start the burst at the winning match. The board stays touchable throughout. */
+.cs-victory {
+  position:absolute; inset:0; z-index:6; pointer-events:none; overflow:hidden;
+  border-radius:3cqw; animation:cs-win-fade .2s calc(var(--hold) - .2s) both;
+}
+.cs-victory canvas {
+  position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated;
+}
+.cs-victory::before,.cs-victory::after {
+  content:''; position:absolute; inset:0; opacity:0;
+}
+.cs-victory::before {
+  background:radial-gradient(circle at 50% 42%,#693d87ab,#1a123b9e 66%);
+  animation:cs-win-shade .2s .28s ease-out forwards;
+}
+.cs-victory::after {
+  top:-19%; left:-10%; width:120%; aspect-ratio:1;
+  background:repeating-conic-gradient(#fff19a69 0deg 10deg, transparent 10deg 25deg);
+  mask-image:radial-gradient(#000 12%,transparent 63%);
+  animation:cs-win-rays 2.35s .31s ease-out forwards;
+}
+.cs-win-ring {
+  position:absolute; left:var(--x); top:var(--y); translate:-50% -50%;
+  width:25cqw; aspect-ratio:1; border-radius:50%; border:1.5cqw solid #fff8b8;
+  box-shadow:0 0 3cqw #ffcf42,inset 0 0 3cqw #ffcf42;
+  animation:cs-win-ring .46s .13s ease-out both;
+}
+.cs-winged-star {
+  position:absolute; z-index:1; left:50%; top:41%; translate:-50% -50%;
+  width:53cqw; filter:drop-shadow(0 1cqw #251637b0);
+  animation:cs-medal-rise .6s .2s cubic-bezier(.23,.83,.32,1) both;
+}
+.cs-winged-star svg {display:block; width:100%; overflow:visible;}
+.cs-wing {transform-origin:26px 22px; animation:cs-flutter .33s ease-in-out infinite alternate;}
+.cs-victory > b {
+  position:absolute; z-index:2; top:61%; left:50%; translate:-50% -50%;
+  white-space:nowrap; font:400 13.5cqw/1 var(--pixel); color:#fff2ab;
+  -webkit-text-stroke:1.7cqw #21183b; paint-order:stroke fill;
+  filter:drop-shadow(0 .8cqw #b96043) drop-shadow(0 .9cqw #21183b);
+  animation:cs-clear-pop .34s .43s ease both;
+}
+@keyframes cs-win-ring {
+  from {scale:.5;opacity:0;}
+  28% {opacity:1;}
+  to {scale:2;opacity:0;}
+}
+@keyframes cs-win-shade {to {opacity:1;}}
+@keyframes cs-win-rays {
+  from {scale:.35;rotate:-12deg;}
+  17% {scale:1;opacity:1;}
+  to {scale:1.2;rotate:32deg;opacity:.7;}
+}
+@keyframes cs-medal-rise {
+  from {transform:translate(calc(var(--x) - 50cqw),calc(var(--y) - 41cqw)) scale(0) rotate(-25deg);}
+  56% {transform:translateY(-1.5cqw) scale(1.12) rotate(4deg);}
+  79% {transform:translateY(.8cqw) scale(.95) rotate(-2deg);}
+  to {transform:none;}
+}
+@keyframes cs-flutter {from {rotate:12deg;} to {rotate:-12deg;}}
+@keyframes cs-clear-pop {
+  from {transform:translateY(5cqw) scale(.5); opacity:0;}
+  65% {transform:scale(1.09); opacity:1;}
+  to {transform:none;}
+}
+@keyframes cs-win-fade {to {opacity:0;}}
+
+/* Two faces share each grid square. The next board stays in the actual
+   touch surface, with the old faces and destination ribbon above it. */
+.cs-crossing { isolation:isolate; }
+.cs-outgoing {
+  position:absolute; inset:0; z-index:4; pointer-events:none;
+  display:grid; grid-template:repeat(4,1fr)/repeat(4,1fr); gap:1.7%;
+}
+.cs-old-square {
+  position:relative; border-radius:10%; background:#3b395c;
+  box-shadow:inset 0 3px #201e3966,0 2px #58517b;
+  animation:cs-turn-out .27s var(--turn) ease-in both;
+}
+.cs-crossing .cs-grid > .cs-cell {
+  animation:cs-turn-in .43s calc(.26s + var(--turn)) cubic-bezier(.2,.76,.28,1) both;
+}
+@keyframes cs-turn-out {
+  0% {transform:perspective(42cqw) rotateY(0);}
+  40% {transform:perspective(42cqw) rotateY(-22deg) scale(.92);filter:brightness(1.19);}
+  99% {opacity:1;}
+  100% {transform:perspective(42cqw) rotateY(-90deg) scale(.84);opacity:0;filter:brightness(1.27);}
+}
+@keyframes cs-turn-in {
+  0% {transform:perspective(42cqw) rotateY(90deg) scale(.84);opacity:0;filter:brightness(1.27);}
+  5% {opacity:1;}
+  60% {transform:perspective(42cqw) rotateY(-6deg) scale(1.02);box-shadow:0 0 0 .48cqw var(--destination);}
+  100% {transform:perspective(42cqw) rotateY(0);}
+}
+.cs-road-sign {
+  position:absolute; z-index:5; pointer-events:none; left:50%; top:50%; translate:-50% -50%;
+  display:flex; align-items:center; justify-content:center; gap:2cqw; padding:2.4cqw 4.2cqw;
+  border:.8cqw solid var(--destination); border-radius:3cqw;
+  color:#fffae9; background:#23203f;
+  box-shadow:inset 0 -.9cqw #14102c,0 0 0 .9cqw #15112f,0 1.2cqw 0 .9cqw #15112f,0 2cqw 6cqw #18132796;
+  font:400 8.6cqw/1 var(--pixel); text-shadow:0 .6cqw #120d2d; white-space:nowrap;
+  animation:cs-arrival 1.14s ease both;
+}
+.cs-road-sign svg {width:7cqw; height:7cqw; stroke-width:2.8;}
+.cs-road-sign::before,.cs-road-sign::after {
+  content:''; position:absolute; width:5cqw; aspect-ratio:1; top:-2cqw; right:-2cqw;
+  background:#fff7b7; clip-path:polygon(40% 0,60% 0,60% 25%,75% 25%,75% 40%,100% 40%,100% 60%,75% 60%,75% 75%,60% 75%,60% 100%,40% 100%,40% 75%,25% 75%,25% 60%,0 60%,0 40%,25% 40%,25% 25%,40% 25%);
+  animation:cs-twinkle-sign .76s .13s ease-out both;
+}
+.cs-road-sign::after {top:auto;right:auto;bottom:-1.7cqw;left:-2.5cqw;animation-delay:.18s;}
+@keyframes cs-arrival {
+  0% {opacity:0;transform:translateY(4cqw) scale(.68);}
+  23% {opacity:1;transform:translateY(-1cqw) scale(1.06);}
+  36%,77% {opacity:1;transform:none;}
+  100% {opacity:0;transform:translateY(-4cqw) scale(.85);}
+}
+@keyframes cs-twinkle-sign {
+  0%,100% {scale:0;}
+  40% {scale:1.2;}
+}

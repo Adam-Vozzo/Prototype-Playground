@@ -10,6 +10,7 @@ deployed by `.github/workflows/deploy.yml`.
 
 | Prototype | What it is |
 | --- | --- |
+| 🌱 **[Critter Shift](https://adam-vozzo.github.io/Prototype-Playground/#/critter-shift)** (`#/critter-shift`) | Swipe to match critters and grow 11 species through 12 forms each. Earn stars to travel from Dewdrop Dock to Aurora Peak, or try the journey with a move limit. [Controls and offline play](src/prototypes/critter-shift/README.md) · [Design and research](docs/critter-shift-research.md) |
 | 🌩️ **[Iron Rain](https://adam-vozzo.github.io/Prototype-Playground/#/iron-rain)** (`#/iron-rain`) | Defend the Vesper tidal flats against 13,392 troops in five waves. Upgrade the three hull-mounted laser Gatlings and drag from the side view to the gun deck as they fire. [Controls and design](docs/iron-rain) |
 | 🚇 **[Last Service](https://adam-vozzo.github.io/Prototype-Playground/#/last-service)** (`#/last-service`) | Ride above Bytom before dawn. Find a missing switch operator and decide whose names the last train will carry. [Comparisons](https://adam-vozzo.github.io/Prototype-Playground/last-service-review/) · [Controls and design](docs/last-service) |
 | 🏍️ **[Tollgate](https://adam-vozzo.github.io/Prototype-Playground/#/tollgate)** (`#/tollgate`) | Ride a hover bike through a rainbound border city. Scan three fugitives, retrieve their ID chips and return to Kasa to buy passage out. [Controls and research](docs/tollgate). |
@@ -122,6 +123,7 @@ src/
     ebblight/        pixel ecosystem game: tidal waterworks, food chain, WebGL2 lighting
     kaomoji/         copyable kaomoji library, builder, saved collection, ASCII garden
     soft-cube/       soft cube floating in a room, rocked by the phone's motion
+    critter-shift/    swipe-and-merge puzzle with evolving critters and six stops
     iron-rain/        five-wave siege with a continuous camera and three automatic laser Gatlings
     make-the-cat-dizzy/   library card and local frame for Make Kitty Dizzy!
     four-paws/       four-player dog walks through Hillside Park and two test courses

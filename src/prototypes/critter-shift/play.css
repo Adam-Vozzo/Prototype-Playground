@@ -1,0 +1,170 @@
+/* One play surface. The map stays on the travel screen. */
+.cs-layout {
+  --side:clamp(280px,min(70dvh,68vw,100dvh - 210px),660px);
+  flex:none; position:relative; margin:auto; width:min(var(--side),100%);
+  border:3px solid #8682b0; border-radius:clamp(16px,2.4dvh,25px);
+  padding:clamp(10px,1.7dvh,16px); padding-top:clamp(5px,1.1dvh,12px);
+  box-shadow:inset 0 2px #b3a3e038, inset 0 -4px #12102c99, 0 0 0 4px #14112e,0 6px 0 4px #14112e,0 18px 33px #0f0a283d;
+  background:#24223f; color:#fff8e8; container-type:inline-size;
+}
+.cs-header, .cs-stats, .cs-actions, .cs-controls { display:flex; align-items:center; }
+.cs-header { gap:6px; }
+.cs .cs-tool, .cs .cs-open-map {
+  min-height:44px; display:flex; align-items:center; justify-content:center; flex:none;
+}
+.cs .cs-open-map {
+  color:var(--gold); font:400 clamp(27px,6.8cqw,40px)/1 var(--pixel); margin-right:auto; gap:10px;
+}
+.cs-open-map span { color:#fff8eb; }
+.cs-open-map svg { width:clamp(20px,5cqw,27px); height:auto; stroke-width:2.45; }
+.cs .cs-tool { width:42px; color:#d7d6eb; }
+.cs-tool svg {stroke-width:2.35;}
+.cs-header .cs-moves { font:400 22px/1 var(--pixel); padding:3px 5px; gap:4px; }
+.cs-stats { position:relative; gap:clamp(12px,3.6cqw,24px); margin:0 3px 8px; height:40px; }
+.cs-stats .cs-target { min-width:0; flex:1; gap:clamp(6px,2cqw,12px); }
+.cs-stats .cs-target svg { order:-1; width:clamp(16px,5cqw,22px); }
+.cs-stats .cs-target b { color:var(--gold); font-size:clamp(21px,5.4cqw,29px); }
+.cs-stats .cs-target b span { color:#d3d1ea; }
+.cs-stats .cs-meter { position:relative; height:clamp(11px,3.2cqw,16px); border-radius:10px; padding:2px; }
+.cs-stats .cs-meter div {
+  background:#ffcf66; border-radius:9px; box-shadow:inset 0 2px #ffebb5,inset 0 -2px #e59746;
+  transition:width .28s ease-out .24s;
+}
+.cs-stats .cs-from-save div { transition:none; }
+.cs .cs-effect {
+  min-height:40px; white-space:nowrap; color:#d1cfea; display:flex; align-items:center;
+  gap:5px; font-size:clamp(12px,3.2cqw,16px); font-weight:800;
+}
+.cs .cs-onward {
+  flex:1; display:flex; align-items:center; gap:5px; justify-content:space-between;
+  min-height:40px; font:400 clamp(18px,5.2cqw,27px)/1 var(--pixel); color:var(--gold);
+}
+.cs-onward span { color:var(--mint); margin-left:auto; }
+.cs-stats:has(.cs-onward:not([hidden])) .cs-effect {display:none;}
+.cs-stats .cs-award {
+  position:absolute; right:1%; top:50%; translate:0 -50%;
+  padding:.13em .27em .17em; border-radius:.36em; background:#35263d; z-index:4;
+  font:400 clamp(17px,4.5cqw,23px)/.95 var(--pixel); color:#ffe093;
+  text-shadow:0 1px #16162f; pointer-events:none;
+}
+.cs-stats .cs-big-award {background:#ffe280; color:#462237; text-shadow:none; box-shadow:0 0 0 2px #33204a,0 0 10px #ffca4d70;}
+.cs-stats .cs-long-goal {display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 6px;}
+.cs-stats .cs-long-goal .cs-meter {grid-column:1/-1; height:10px;}
+.cs-stats .cs-long-goal b {font-size:clamp(17px,5.15cqw,26px);}
+.cs-stats .cs-long-goal .cs-award {top:88%;right:5px;}
+@container (min-width:440px) {
+  .cs-stats .cs-long-goal .cs-award {top:32%;right:6px;}
+}
+.cs .cs-board {
+  padding:0; border:0; box-shadow:none; background:none; border-radius:0;
+}
+.cs .cs-grid { gap:1.7%; }
+.cs .cs-cell { background:#3b395c; box-shadow:inset 0 3px #201e3966,0 2px #58517b; }
+
+.cs .cs-actions { gap:clamp(7px,2.4cqw,14px); margin:clamp(8px,2.7cqw,18px) 1px 1px; min-height:54px; }
+.cs-next { display:flex; flex:none; gap:4px; align-items:center; justify-content:center; color:#cecbe4; font-size:14px; padding-right:6px; }
+.cs-next img { width:clamp(34px,8cqw,45px); }
+.cs .cs-learner {
+  display:flex; min-width:0; gap:clamp(5px,2cqw,12px); align-items:center;
+  margin-right:auto; position:relative; min-height:52px; border-radius:7px;
+}
+.cs-avatar { position:relative; width:clamp(44px,12cqw,64px); aspect-ratio:1; flex:none; }
+.cs-avatar img { width:100%; position:absolute; inset:0; }
+.cs-training { display:grid; gap:3px; width:clamp(119px,39cqw,222px); }
+.cs-name { display:flex; gap:6px; align-items:baseline; white-space:nowrap; }
+.cs-name b { color:var(--tone); font:400 clamp(19px,5cqw,27px)/1 var(--pixel); }
+.cs-name > span { font:400 clamp(16px,4cqw,21px)/1 var(--pixel); color:#eeedff; }
+.cs-xp { display:flex; align-items:center; gap:6px; height:18px; }
+.cs-xp small { color:#e0e0f5; white-space:nowrap; font:400 clamp(16px,4.2cqw,21px)/1 var(--pixel); }
+.cs-track { flex:1; display:block; height:9px; border-radius:5px; background:#12112a; overflow:hidden; }
+.cs-track i { background:var(--tone); height:100%; display:block; border-radius:inherit; box-shadow:inset 0 2px #fff5,inset 0 -2px #1a194229; }
+.cs-xp-pop {
+  position:absolute; left:calc(100% + 6px); top:9%; white-space:nowrap; pointer-events:none;
+  font:400 clamp(15px,4.2cqw,21px)/1 var(--pixel); color:var(--tone); text-shadow:0 2px #1a193b;
+}
+.cs-level-spark {
+  position:absolute; left:44%; top:44%; width:12%; aspect-ratio:1; pointer-events:none;
+  background:var(--gold); clip-path:polygon(50% 0,62% 34%,100% 50%,62% 66%,50% 100%,38% 66%,0 50%,38% 34%);
+}
+.cs-level-spark:nth-child(even) {background:var(--tone);}
+.cs-evolving .cs-avatar img:first-child { animation:cs-change .92s ease-out both; }
+.cs .cs-avatar img.cs-before { animation:cs-old-form .5s ease-in both; }
+.cs-bloom { position:absolute; inset:0; border:3px solid var(--tone); border-radius:50%; opacity:0; animation:cs-ring .6s .38s ease-out; }
+.cs-evolving .cs-training { animation:cs-gain .9s ease-out; }
+/* The old and new faces line up through the flash. Let the new ears, wings
+   or tail change the silhouette while the light expands around it. */
+@keyframes cs-change {
+  0%,43% {opacity:0;filter:brightness(4)}
+  49% {opacity:1;filter:brightness(3);translate:0 0}
+  69% {translate:0 -4px;filter:brightness(1.16) drop-shadow(0 0 5px var(--tone))}
+  100% {translate:0 0}
+}
+@keyframes cs-old-form { 58%{filter:brightness(1)} 88%{filter:brightness(3);opacity:1} 100%{opacity:0} }
+@keyframes cs-ring { from{scale:.6;opacity:1} to{scale:1.65;opacity:0} }
+@keyframes cs-gain { 50%{filter:brightness(1.55);translate:2px -2px} }
+.cs-still .cs-before { display:none; }
+.cs-controls { gap:8px; justify-content:center; padding-top:10px; }
+.cs .cs-key { width:44px; height:42px; background:#3b395e; border-radius:10px; display:grid; place-items:center; }
+.cs-key svg { stroke-width:2.6; }
+.cs-layout:has(.cs-controls:not([hidden])) { --side:clamp(270px,min(100dvh - 265px,68vw),640px); }
+@container (max-width:490px) {
+  .cs .cs-tool { min-height:40px; width:40px; }
+}
+@container (max-width:399px) {
+  .cs-next { font-size:12px; padding-right:2px; flex-direction:column; gap:0; }
+  .cs-next span { text-align:center; line-height:1.1; }
+  .cs-header { gap:1px; }
+  .cs-stats { gap:10px; margin:0 0 4px; height:36px; }
+  .cs-header .cs-moves { font-size:17px; }
+  .cs .cs-actions { min-height:52px; }
+  .cs .cs-open-map { font-size:26px; gap:7px; }
+  .cs .cs-learner { min-height:46px; }
+}
+@container (max-width:290px) {
+  .cs .cs-open-map { font-size:23px; }
+  .cs .cs-actions { gap:5px; }
+  .cs .cs-next { padding-right:1px; flex-direction:column; gap:0; font-size:11px; }
+  .cs .cs-next span { width:auto; }
+  .cs .cs-name { gap:4px; }
+  .cs .cs-stats { gap:7px; }
+  .cs .cs-effect { font-size:11px; }
+  .cs .cs-header .cs-moves { gap:1px; padding:0; }
+}
+@media(max-width:810px), (max-aspect-ratio:1/1) {
+  .cs-layout { --side:min(100%,max(272px,100dvh - 212px),604px); }
+  .cs-layout:has(.cs-controls:not([hidden])) { --side:min(100%, max(270px,100dvh - 267px),604px); }
+}
+@media (min-width:560px) and (max-height:550px) {
+  .cs-layout, .cs-layout:has(.cs-controls:not([hidden])) {
+    width:min(100%,calc(100dvh + 305px)); display:grid;
+    grid-template:'board header' auto 'board stats' auto 'board actions' auto 'board keys' auto / minmax(0,1fr) minmax(245px,43%);
+    gap:5px 15px; align-items:center; padding:9px 12px;
+  }
+  .cs-play { width:min(100%,100dvh - 62px); justify-self:center; }
+  .cs-header { grid-area:header; }
+  .cs-header .cs-tool { width:38px; }
+  .cs .cs-stats .cs-long-goal b {font-size:16px;}
+  .cs .cs-stats .cs-target > svg {width:17px;}
+  .cs .cs-stats .cs-zone-rule .cs-bonus-badge {font-size:15px;}
+  .cs .cs-xp-pop {left:auto;right:0;top:0;font-size:16px;}
+  .cs .cs-actions .cs-training {width:auto;flex:1;}
+  .cs .cs-actions .cs-name b {font-size:21px;}
+  .cs .cs-actions .cs-name > span {font-size:17px;}
+  .cs .cs-actions .cs-xp small {font-size:18px;}
+  .cs-stats .cs-long-goal {gap:3px;}
+  .cs .cs-header .cs-open-map { font-size:22px; gap:6px; }
+  .cs-header .cs-moves { font-size:17px; padding:0; }
+  .cs-stats {grid-area:stats;gap:6px;margin:0;}
+  .cs .cs-stats .cs-target b {font-size:19px;}
+  .cs-stats .cs-target {gap:6px;}
+  .cs .cs-effect {font-size:12px;}
+  .cs-actions {grid-area:actions;flex-wrap:wrap;justify-content:center;}
+  .cs .cs-actions .cs-learner {width:100%;justify-content:center;}
+  .cs-controls {grid-area:keys;}
+}
+@media (min-width:560px) and (max-height:350px) {
+  .cs .cs-layout { padding:6px 9px; gap:1px 12px; }
+  .cs .cs-actions { margin:0; gap:5px; }
+  .cs .cs-controls { padding-top:2px; }
+  .cs .cs-avatar { width:42px; }
+}
