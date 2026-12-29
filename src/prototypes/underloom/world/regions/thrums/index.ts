@@ -49,6 +49,9 @@ const lives: Lives = {
     dusty(r);
     outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
+    r.prop('ring', r.mark('ring').at, { size: 0.8 });
+    lay(r, { 'th-spool-garden': 'reel' });
+    r.read('th-reel', r.mark('ring').at.clone().setY(r.mark('ring').at.y + 0.9), { title: 'A Reel on a Cord', sort: 'PUT BY', text: 'Thread, the kind your own seams are done with. Somebody wound it up and hung it here out of the damp. The bow is tied by very large hands.' }, 0.6);
     const wake = scene(r, 'wake', { who: await farthing(r) });
     // From the first step on, while it is still dark: or one would see them standing there before they lie there.
     let fell = false;
@@ -274,7 +277,7 @@ const lives: Lives = {
     await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
   },
   async garden(r) {
-    lay(r, { 'th-spool-garden': 'spool', 'th-page-garden': 'page' });
+    lay(r, { 'th-page-garden': 'page' });
     rings(r);
     // One from where it's poured, one from where it's filled.
     beam(r, [-13.4, 17, 8.6], [7, -1.6, -6.4], 6, 0xffe8b0, 0.42, 1.25);

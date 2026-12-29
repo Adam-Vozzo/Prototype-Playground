@@ -27,7 +27,8 @@ export const oakum: MakeActing = (fig, look) => {
   ]);
   const sews = new Cue(),
     hem = new T.Vector3(),
-    back = new T.Matrix4();
+    back = new T.Matrix4(),
+    piece = [new T.Vector3(), new T.Vector3()];
   const hide = new Spring(70, 11),
     braid = [new Spring(40, 2.6), new Spring(38, 2.4)],
     swing = [new Spring(40, 2.6), new Spring(38, 2.4)],
@@ -147,8 +148,18 @@ export const oakum: MakeActing = (fig, look) => {
         right.keep();
         right.put(world.copy(at).addScaledVector(along, 0.13), fingers.copy(along).negate(), thumb.set(0, 1, 0.3));
         right.mix(sew);
-        const { strokes } = chemistry(g);
-        strokes.line(node.localToWorld(hem), node.localToWorld(at), 0.05, 'thread', 0, GOLD, sew, 0.3);
+        // A thread hangs until it is pulled: what it is longer than the way from the hem to the hand is slack.
+        const { strokes } = chemistry(g),
+          slack = 0.42 * Math.sqrt(Math.max(0, 1 - (far / 0.45) ** 2)) * (0.35 + 0.65 * ease(far / 0.12));
+        for (let i = 0; i <= 10; i++) {
+          const k = i / 10,
+            hangs = 4 * k * (1 - k);
+          piece[i % 2].copy(hem).lerp(at, k);
+          piece[i % 2].y -= slack * 0.55 * hangs;
+          piece[i % 2].z += slack * 0.3 * hangs;
+          node.localToWorld(piece[i % 2]);
+          if (i) strokes.line(piece[(i + 1) % 2], piece[i % 2], 0.016, 'thread', 0, GOLD, sew, 0.15);
+        }
       }
 
       // The poker is a walking stick to somebody who doesn't walk. Jab, jab, consider, jab.

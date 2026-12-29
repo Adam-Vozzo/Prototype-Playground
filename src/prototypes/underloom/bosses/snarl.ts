@@ -27,6 +27,11 @@ const S = 1.3,
   HANG = 2.15,
   HIGH = 6.6,
   LIE = 1.22;
+/**
+ * For whoever only hits: blows that don't go in shake it all the same. So much of that, `need` in damage and forgotten at `fades` a second, and it
+ * lets go of itself for `lies` seconds and hangs open. Aloft it is lower down in `need`, since one seldom gets at it.
+ */
+export const LOOSE = { need: [48, 24, 140], fades: 1.5, lies: [2.1, 2.1, 2.1] };
 const ease = (k: number) => k * k * (3 - 2 * k),
   mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
@@ -104,7 +109,10 @@ async function make(f: Fight): Promise<Body> {
     slack = 0,
     burst = 0,
     pop = 0, // the gold has been struck, and jumps
-    pinch = 0; // the outside has, and is a turn tighter
+    pinch = 0, // the outside has, and is a turn tighter
+    shaken = 0; // by what didn't go in, against LOOSE.need
+  /** The swing that is going through it: when, and what it shakes. It goes through several parts at once, and if one of them gave, it shakes nothing. */
+  const swing = { time: -9, by: 0 };
   const from = new T.Vector3(),
     to = new T.Vector3(),
     fwd = new T.Vector3(),
@@ -304,11 +312,13 @@ async function make(f: Fight): Promise<Body> {
     rope.drag = 2;
     close(a, 0.35 + 0.3 * Math.sin(t * 2), dt);
   }
+  /** 0..1, how near it is to letting go. */
+  const loose = () => clamp(shaken / LOOSE.need[f.phase]);
   function close(a: (typeof arms)[number], open: number, dt: number) {
     a.wince *= Math.exp(-dt * 7);
     // The more it has had, the less it can keep it shut, and it shakes: one sees it coming that it will let go.
     if (f.stage === 'down' || f.stage === 'turns') a.tired = 0;
-    open += a.tired * (0.55 + 0.12 * Math.sin(time * 23));
+    open += Math.max(a.tired, 0.9 * loose()) * (0.55 + 0.12 * Math.sin(time * 23));
     a.open += (open + 0.9 * a.wince - a.open) * damp(a.wince > 0.3 ? 40 : 12, dt);
     a.fingers.forEach(([one, two], n) => {
       const j = Math.sin(time * 6 + n * 1.9) * 0.07;
@@ -325,6 +335,8 @@ async function make(f: Fight): Promise<Body> {
       const gold = part === 'crown' || part === 'heart' || part === 'end',
         a = arms.find((o) => part[0] === o.n.toLowerCase() && part.length === 2),
         big = hit.kind === 'plunge' && soft > 1;
+      if (swing.time !== game.time) Object.assign(swing, { time: game.time, by: hit.damage });
+      if (soft > 0.5 || f.stage === 'down') swing.by = 0;
       w.copy(hit.dir).setY(hit.dir.y + 0.5).normalize();
       if (soft <= 0.5) {
         // Only tighter: a little dust out of the lay of it.
@@ -433,6 +445,15 @@ async function make(f: Fight): Promise<Body> {
     update(dt) {
       rig.skin.light(game.light, v.copy(f.at).setY(f.floor + 2), dt);
       time += dt;
+      shaken = f.on && f.stage !== 'down' ? Math.max(0, shaken - LOOSE.fades * dt) : 0;
+      if (swing.by && game.time !== swing.time) {
+        shaken += swing.by;
+        swing.by = 0;
+        if (f.on && shaken >= LOOSE.need[f.phase]) {
+          game.sound.play('snap', v.copy(f.at).setY(f.floor + 2), { gain: 0.5, pitch: 0.7 });
+          f.down(LOOSE.lies[f.phase]);
+        }
+      }
       const { stage, id, k, phase } = f,
         p = ease(clamp(k * 1.4));
       let H1 = phase === 0 ? HANG : phase === 1 ? HIGH : LIE,
@@ -562,7 +583,7 @@ async function make(f: Fight): Promise<Body> {
       const loosed = stage === 'over' ? 1.5 : stage === 'ends' ? (f.t / f.plan.ends) * 1.5 : 0;
       turns.forEach((c, i) => {
         const e = ease(clamp(loosed - i * 0.07)),
-          b = 1 + 0.018 * Math.sin(time * 1.7 + i) - 0.07 * pinch + f.flinch * 0.05 * (i % 2 ? 1 : -1) + (1 - squash) * 0.3,
+          b = 1 + 0.018 * Math.sin(time * 1.7 + i) + loose() * (0.07 + 0.025 * Math.sin(time * 27 + i * 2)) - 0.07 * pinch + f.flinch * 0.05 * (i % 2 ? 1 : -1) + (1 - squash) * 0.3,
           wide = mix(b, 1, e);
         c.o.position.multiplyScalar(squash);
         c.o.scale.set(wide, mix(squash, 1, e), wide);

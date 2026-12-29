@@ -537,7 +537,7 @@ async function hints() {
       };
       const g = {
         player,
-        input: { device, look: { x: 0, y: 0 }, pressed: () => false },
+        input: { device, locked: true, look: { x: 0, y: 0 }, pressed: () => false },
         bus: { on: (k, f) => ((on[k] ??= []).push(f), () => {}), emit: (k, e) => (on[k] ?? []).forEach((f) => f(e)) },
         save: { flags: {}, commissions: {}, log: {} },
         camera,
