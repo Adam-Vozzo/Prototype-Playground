@@ -37,11 +37,30 @@ export const mooring: Shape = (m, r) => {
   r.outlook();
   const { x: X, z: Z, gap, thick, deep } = STAVE,
     out = gap + thick,
-    stave = { ...iron, uv: 4, cell: 4 };
+    stave = { ...iron, tex: 'reedSteel', tint: 0x495969, uv: 4, cell: 4 };
 
   // The staves: one long flat each, with a seam where the smith stopped for the night.
   for (const s of [-1, 1]) {
     m.box(X + s * (gap + thick / 2), -0.6, Z, thick, HEAD + 0.6, deep, stave, 'tb');
+    // Two rolled edges and the dark face between them, burnished
+    // by the harness. Keep the paint and the hand seam on the flat.
+    const x = X + s * (gap + thick / 2);
+    const lip = deco({ ...stave, tint: 0xb7d2d4, glow: 0.51 });
+    for (const end of [-1, 1]) {
+      const z = Z + end * deep / 2;
+      for (const hand of [-1, 1]) {
+        const u = x + hand * (thick / 2 - 0.064);
+        m.bar([u, 0, z], [u, HEAD, z], 0.072, hand === 1 ? lip : { ...lip, tint: 0x728c98 }, 7);
+      }
+      for (const y of DECKS) {
+        const bracket = deco({ ...steel, tint: 0x324457 });
+        m.box(x, y + 0.05, z + end * 0.045, 1.07, 0.78, 0.1, bracket);
+        for (const k of [-1, 1]) {
+          const u = x + k * 0.35;
+          m.bar([u, y + 0.58, z + end * 0.09], [u, y + 0.58, z + end * 0.19], 0.098, lip, 6);
+        }
+      }
+    }
     for (const y of [29, 46.5, 64.5]) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.1, 0.3, deep + 0.1, { ...iron, tint: 0x98a8b4, cell: 9 });
   }
 
@@ -158,7 +177,34 @@ export const mooring: Shape = (m, r) => {
   // Under the third, the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else. It is quite small.
   r.mist(X, 41.5, Z, 25, 8, 25, 0xfbf6ee, 0.085);
   m.zone('wind', 0, 56, 0, 36, 13, 36, { way: [-3.2, 0, 0.6] });
-  // On the fourth, a bench in the sun, and nobody on it.
+  // The lee of a sail made of old ticking. Two bent outriggers
+  // span the bench. The open end looks west into the valley.
+  const seat = DECKS[4], base = X - 4.4;
+  const canvas = deco({ tex: 'cloth', tint: 0xfbe3c1, glow: 0.61, double: true });
+  const arm = deco({ ...steel, tint: 0x385262 });
+  const path = (t: number, across: number): P => [base + 2.1 - t * 3.18,
+    seat + 3.76 - 0.96 * t - 0.43 * Math.sin(Math.PI * t) - 0.16 * (1 - across ** 2),
+    Z + 1 + across * 1.78];
+  for (const k of [-1, 1]) {
+    tube(m, Array.from({ length: 13 }, (_, i) => path(i / 12, k)), 0.072, arm, { n: 7 });
+    beam(m, [base + 2.1, seat + 1.6, Z + 1 + k * 1.78], path(0.72, k), 0.11, 0.14, arm);
+    m.bar(path(k < 0 ? 0 : 1, -1), path(k < 0 ? 0 : 1, 1), 0.058, arm, 7);
+  }
+  for (let i = 0; i < 11; i++) {
+    const l = i / 5.5 - 1, h = l + 1 / 5.5;
+    const cloth = i % 4 === 1 ? { ...canvas, tint: 0x477b80 } : canvas;
+    for (let j = 0; j < 12; j++) {
+      const a = j / 12, b = (j + 1) / 12;
+      m.quad(path(a, l), path(b, l), path(b, h), path(a, h), cloth);
+    }
+    const hem = (v: number, u: number): P => { const [x, y, z] = path(1, v); return [x - 0.045, y - u, z]; };
+    m.quad(path(1, l), path(1, h), hem(h, 0.18), hem(l, 0.18), cloth);
+    m.tri(hem(l, 0.18), hem(h, 0.18), hem((l + h) / 2, 0.26), cloth);
+  }
+  for (const s of [-1, 1]) {
+    beam(m, [base + 0.27, seat + 0.35, Z + 1 + s * 1.24], [base + 0.37, seat + 1.15, Z + 1 + s * 1.24], 0.1, 0.11, arm);
+    m.box(base + 0.35, seat + 0.81 + s * 0.12, Z + 1, 0.12, 0.21, 3, deco({ ...floor, tint: 0x498584 }));
+  }
   m.box(X - 4.4, DECKS[4] + 0.42, Z + 1, 0.6, 0.1, 3, floor);
   for (const s of [-1.2, 1.2]) m.box(X - 4.4, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(rib), 'tb');
   r.mark('bench', X - 4.4, DECKS[4] + 0.52, Z + 1, -Math.PI / 2);
@@ -285,10 +331,10 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
     m.box(hx + s * (wx - rim / 2), -0.62, hz, rim, sill + 0.6, wz * 2, rib);
     m.box(hx, -0.62, hz + s * (wz - rim / 2), (wx - rim) * 2, sill + 0.6, rim, rib, 'ew');
     // What the sash lies back against when it is open.
-    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.16, sill + 2.25, 0.16, { ...rib, solid: 'wood' }, 'b');
+    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.29, sill + 2.25, 0.29, { ...rib, solid: 'wood' }, 'b');
     beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, sill + 1.3, hz + s * 1.5], 0.13, 0.15, deco(rib));
   }
-  m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.1, { ...rib, solid: 'wood' }, 7);
+  m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.14, { ...rib, solid: 'wood' }, 10);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);
