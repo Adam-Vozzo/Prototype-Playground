@@ -132,6 +132,22 @@ export function swordarm(m: Mason, r: Kit) {
   way(m, [[-0.9, 3.06, -2.6], [-3.4, 2.7, -1.6], [-7, 1.2, -1], [-10.6, 0.03, -1]], 1.4, { n: 9, coat: { ...duck, tint: 0xd8c8b0 }, thick: 0.1 });
   tube(m, [[-0.9, 3.11, -2.6], [-3.4, 2.75, -1.6], [-7, 1.25, -1], [-10.6, 0.08, -1]], 0.068, deco(brass), { n: 6 });
   c.lamp(m, r, -11.45, 0.02, 0.49, { kind: 'post', h: 1.6, color: 0xffb460, power: 1.9, reach: 8 });
+  // The rigger left the same red and buff ticking on both shoes.
+  // The west side is clear of the strings, straight down past the collar.
+  const shoe = (n: number) => deco({ tex: 'awning', tint: n % 2 ? 0xe86237 : 0xffd38a, glow: 0.28, double: true });
+  for (let j = 0; j < 7; j++) {
+    const at = (s: number, u: number, h: number): P => {
+      const z = -17.4 + u * 0.27;
+      return [on(z)[0] - s, back(z) + h, z];
+    };
+    const end = (i: number): P => at(3.1, i, -1.38 - 0.2 * Math.sin(i * 1.6));
+    m.quad(at(1.31, j, 0.087), at(1.31, j + 1, 0.087), at(3.07, j + 1, 0.087), at(3.07, j, 0.087), shoe(j));
+    m.quad(at(3.07, j, 0.087), at(3.07, j + 1, 0.087), end(j + 1), end(j), shoe(j));
+    m.bar(at(1.39, j + 0.5, -0.14), at(1.39, j + 0.5, 0.105), 0.057, brass, 6);
+    const lip = (u: number, y: number): P => [-13.95 + 3.86 * Math.sin(0.37 + u * 0.155), y, -1 - 3.86 * Math.cos(0.37 + u * 0.155)];
+    m.quad(lip(j, 0.047), lip(j + 1, 0.047), lip(j + 1, -0.03), lip(j, -0.03), shoe(j));
+    m.tri(lip(j, 0.047), lip(j + 1, 0.047), [-12.65, 0.047, -2.16], shoe(j));
+  }
   round(m, -13.95, 0.02, -1, 0, 4, { from: -Math.PI / 2, to: Math.PI / 2, n: 8, thick: 0.05, ribs: 0, coat: { ...cast, tint: 0xa4a0a0 }, rim: cast });
   const e = r.doors['re-arm'];
   m.at(e.at[0], e.at[1], e.at[2], e.yaw, () => {
