@@ -1,6 +1,6 @@
 /**
  * The outside of the whole world, at its true place: the land (world/land.ts), the loom, the town on its shuttle, and every region's rooms from without. Built between frames once the
- * first room stands, drawn in eleven calls at most, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the sky over it.
+ * first room stands, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the sky over it.
  */
 import * as T from 'three';
 import type { Game, Palette } from '../game/types';
@@ -22,7 +22,7 @@ export function samples() {
     bytes = (size = 4) => new Uint8Array(3 * size),
     index = () => new Uint32Array(3),
     loose = () => ({ pos: floats(3), way: floats(4), tone: bytes(), misc: bytes(), index: index() }),
-    making = meshes({ pieces: [{ pos: floats(3), uvs: floats(2), nrm: new Int8Array(12), tone: bytes(), misc: bytes(), index: index(), low: [0, 0, 0], high: [0, 0, 0] }], halo: loose(), veil: loose(), ids: [] }, ink);
+    making = meshes({ pieces: [{ pos: floats(3), uvs: floats(2), nrm: new Int8Array(12), tone: bytes(), misc: bytes(), index: index(), low: [0, 0, 0], high: [0, 0, 0], bounds: floats(0) }], halo: loose(), veil: loose(), ids: [] }, ink);
   let step = making.next();
   while (!step.done) step = making.next();
   const { group, parts } = step.value;
@@ -78,10 +78,11 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, b
     ink = ready ?? inks(map, list);
   ink.uniforms.uSheets.value = map;
   yield;
-  const { group, parts, loads } = yield* meshes(drawn, ink),
+  const { group, parts, loads, frame } = yield* meshes(drawn, ink),
     seen = list.image.data as Uint8Array;
   return {
     group,
+    frame,
     loads: [...sheets, ...loads],
     real(rooms, here, glimpsed) {
       seen.fill(0);

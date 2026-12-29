@@ -41,7 +41,8 @@ export function makePost(renderer: T.WebGLRenderer) {
   if (info) card = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
   const soft = /swiftshader|llvmpipe|software/i.test(card);
   const samples = soft ? 0 : matchMedia('(pointer: coarse)').matches ? 2 : 4;
-  const target = new T.WebGLRenderTarget(4, 4, { samples, type: T.HalfFloatType });
+  // All depth tests, including the Lens, happen in the multisample buffer. Only the colour is ever read.
+  const target = new T.WebGLRenderTarget(4, 4, { samples, type: T.HalfFloatType, resolveDepthBuffer: false });
   const small = [0, 1].map(() => new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, depthBuffer: false }));
   const pass = (fragmentShader: string, uniforms: Record<string, T.IUniform>) =>
     new T.ShaderMaterial({ uniforms, vertexShader: flat, fragmentShader, depthTest: false, depthWrite: false });
@@ -150,13 +151,12 @@ export function makePost(renderer: T.WebGLRenderer) {
   };
 
   /** The marked thing again, only where something hides it: flat, faint, woven rather than solid. */
-  const ghosts = new Map<Skin, T.ShaderMaterial>();
+  // Reuse the handful in one view. A map keyed by Skin kept every past room's cast alive.
+  const ghosts: T.ShaderMaterial[] = [];
   const ghostOf = (s: Skin) => {
-    let g = ghosts.get(s);
-    if (!g) {
-      g = ghostMaterial(s.uniforms.uMark);
-      ghosts.set(s, g);
-    }
+    const i = swapped.length;
+    const g = (ghosts[i] ??= ghostMaterial({ value: new T.Vector4() }));
+    g.uniforms.uMark.value.copy(s.uniforms.uMark.value);
     return g;
   };
   const swapped: [T.Mesh, T.Material | T.Material[]][] = [];
@@ -165,8 +165,9 @@ export function makePost(renderer: T.WebGLRenderer) {
       if (!(o instanceof T.Mesh)) return;
       const skin = (o.material as T.Material).userData?.skin as Skin | undefined;
       if (!skin || skin.uniforms.uMark.value.w < 0.02) return;
+      const ghost = ghostOf(skin);
       swapped.push([o, o.material]);
-      o.material = ghostOf(skin);
+      o.material = ghost;
       o.layers.enable(GHOST);
     });
     if (!swapped.length) return;
@@ -288,7 +289,7 @@ export function makePost(renderer: T.WebGLRenderer) {
       deaf?.();
       target.dispose();
       for (const s of small) s.dispose();
-      for (const m of [bright, blur, last, ...ghosts.values()]) m.dispose();
+      for (const m of [bright, blur, last, ...ghosts]) m.dispose();
       quad.geometry.dispose();
     },
   };
