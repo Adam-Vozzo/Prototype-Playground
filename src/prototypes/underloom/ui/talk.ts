@@ -5,7 +5,7 @@ import type { Entity, Game, TalkLine } from '../game/types';
 import { focusOf } from '../game/registry';
 import { air } from '../look/materials';
 import { ink, pen } from './pix';
-import { button, cap, curl, steer, type Desk, type Layer, type Nav } from './parts';
+import { button, curl, steer, type Desk, type Layer, type Nav } from './parts';
 import { still } from './still';
 import { bell } from './bells';
 
@@ -67,7 +67,8 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     had = now;
   }
   const more = button('Go on', () => press(), { class: 'ul-talk-more' });
-  const body = h('div', { class: 'ul-talk-body' }, who, words, choices, h('div', { class: 'ul-talk-foot' }, sum, more));
+  const skip = button('Skip', () => layer.back(), { class: 'ul-talk-more ul-talk-skip' });
+  const body = h('div', { class: 'ul-talk-body' }, who, words, choices, h('div', { class: 'ul-talk-foot' }, sum, skip, more));
   const el = h('section', { class: 'ul-talk', role: 'dialog', 'aria-modal': 'true' }, hole, h('div', { class: 'ul-talk-label' }, body));
 
   let line: TalkLine | null = null,
@@ -186,6 +187,8 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     draw();
     // the last line may have hidden it behind its answers; finished() moves focus on if this one has some too
     more.hidden = false;
+    skip.hidden = true;
+    more.querySelector('.ul-btn-text')!.textContent = 'Go on';
     more.focus({ preventScroll: true });
     if (typed >= l.text.length) finished();
     l.run?.(game);
@@ -202,6 +205,9 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     if (act) act.typing = false;
     const list = line!.choices;
     more.hidden = !!list?.length;
+    skip.hidden = !list?.length && !queue.length;
+    skip.querySelector('.ul-btn-text')!.textContent = list?.length ? 'Leave' : 'Skip';
+    if (!queue.length) more.querySelector('.ul-btn-text')!.textContent = 'Leave';
     if (!list?.length) return;
     choices.hidden = false;
     choices.replaceChildren(
@@ -272,7 +278,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
       }
       if (e.code === 'KeyF' || e.code === 'Space' || e.code === 'Enter') {
         const on = document.activeElement as HTMLElement | null;
-        if (on?.classList.contains('ul-answer')) {
+        if (on === skip || on?.classList.contains('ul-answer')) {
           if (e.code === 'KeyF') on.click();
           return e.code === 'KeyF';
         }
@@ -284,6 +290,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     nav(n: Nav) {
       // Let the desk route B to back(), even while the greeting is still typing.
       if (n === 'back') return false;
+      if (n === 'ok' && document.activeElement === skip) return false;
       if (n === 'ok' && !(document.activeElement as HTMLElement | null)?.classList.contains('ul-answer')) {
         press();
         return true;
@@ -301,6 +308,17 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     if (!(e.target as HTMLElement).closest('button')) press();
   });
 
+  let device = game.input.device;
+  function labelKeys() {
+    device = game.input.device;
+    for (const b of [more, skip]) b.querySelector('.ul-cap')?.remove();
+    if (device === 'touch') return;
+    // Menu buttons stay put even when jump or dash has been rebound.
+    const key = (pad: string, keys: string) => h('kbd', { class: 'ul-cap' + (device === 'pad' ? ' is-round' : '') }, device === 'pad' ? pad : keys);
+    more.prepend(key('A', 'F'));
+    skip.prepend(key('B', 'Esc'));
+  }
+
   return {
     get talking() {
       return speaker;
@@ -317,8 +335,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
       layer3(e, true);
       const name = lines[0].who;
       el.setAttribute('aria-label', 'Talking to ' + name);
-      more.querySelector('.ul-cap')?.remove();
-      if (game.input.device !== 'touch') more.prepend(cap(game.input.device === 'pad' ? 'jump' : 'use', game.input));
+      labelKeys();
       host.append(el);
       desk.open(layer);
       game.player.freeze(true);
@@ -332,6 +349,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     /** `covered`: something else is on top, so hold still. */
     update(dt: number, covered: boolean) {
       waiting = covered;
+      if (line && device !== game.input.device) labelKeys();
       if (!line || covered || typed >= line.text.length) return;
       if ((pause -= dt) > 0) return;
       const was = Math.floor(typed);

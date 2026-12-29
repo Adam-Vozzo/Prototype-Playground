@@ -15,6 +15,7 @@
 import type { TalkLine } from '../game/types';
 import { speaker, type Speaker } from '../people/talk';
 import type { Now } from './now';
+import { remember } from './folk';
 
 const O = speaker('Mother Oakum'),
   Q = speaker('Quillon Tace'),
@@ -93,5 +94,5 @@ export function next(n: Now, who: string, room: string): TalkLine[] {
   const x = nextUp(n, who, room);
   if (!x) return [];
   n.save.flags[key(x)] = 1;
-  return x.lines;
+  return remember(n, who, 'next-' + x.id, x.lines);
 }
