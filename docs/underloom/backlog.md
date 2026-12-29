@@ -1,6 +1,6 @@
 # What to build next, in order
 
-28 December 2026, put in order on the 29th. **A plan, not started: the owner asked for a list first.** Theirs are marked (O). What stands today is in [stock.md](stock.md). Sizes: S small, M a region or a system touched, L several regions.
+28 December 2026, put in order on the 29th. **Under way since 29 December: the owner said go.** Theirs are marked (O). What stands today is in [stock.md](stock.md). Sizes: S small, M a region or a system touched, L several regions.
 
 ## Decided by the owner, 28 and 29 December
 - **Three stitches of health at the start**; Oakum sews on the other two. See "Small, then strong".
@@ -10,7 +10,9 @@
 - **The flood is shown, and the town stays flooded until Pim is fetched.** See "The flood".
 - **The player should feel something**: begin weak, to feel powerful later. This is what the rest of the list serves.
 
-The order below is a proposal. It goes by stages, so that each can be played by itself. Nothing starts before the owner says so.
+- **All rooms get the full pass**: model, texture, light, view, the later regions first. [pass.md](pass.md)
+
+Stages, so that each can be played by itself. They run side by side where they touch different files.
 
 ## 0. Out of the door
 Finished, not live: Mothwood first and Wray's hatch, plain talk as far as the Dyer, shorter fights, crates and jars that no longer vanish. Needs the full release check, once.
@@ -54,7 +56,7 @@ After stage 3, because that moves fast travel, the flood and the Old Kite, and t
 **A new player from the start, here.** The owner knows it all by now.
 
 ## 5. Reasons to look around
-27. (O) **Every ability pays three times**: something to use it on beside where it is found, something left behind in an earlier area, something seen in a later one. L. Table below.
+27. (O) **Opportunities for every ability all over the map**, some required, most not, no quota. L. See below.
 28. (O) **Red stitching with prizes in it, everywhere**: Unpick opens six doors and not one optional find. M.
 29. (O) **Every area ends in a shortcut** that opens from the far side, and says so on the map. M.
 30. **What an ability would open, on the map**: things seen and not taken are marked already; add what they want, once one has it. S.
@@ -69,21 +71,16 @@ After stage 3, because that moves fast travel, the flood and the Old Kite, and t
 
 A second new player at the end.
 
-## Every ability three times
-Proposals. "Have" means it stands already.
+## Abilities, all over the map
+The owner, 29 December, on "once on the spot, once before, once after": "This sounds much to strict and strange, there should be opportunities for different abilities all over the map, some required, some not but a hard rule of 1 before and 1 after feels wrong." So there is no count and no table to fill.
 
-| Ability | At once | Back | Ahead |
-|---|---|---|---|
-| Dash (Thrums) | Have: the lint wall | A lint wall in the Combings, passed before | Have: Drifts, Crown. Add one in Mothwood |
-| Wall climb (Mothwood) | Have: the Silk Shaft | A chimney in the Dripping Stair with a trinket | A chimney in the Dyeworks |
-| Pin (Drifts) | Have: six places | A stopped wheel in the Ropewalk | A wheel in the Cards |
-| Line (Creel) | Have: the hoist and roofs | **The Heap, the first room** | Have: Cards, Crown |
-| Glide (Harness) | Have: the Breath | A leap off the town's roofs | Warm air in the Dyeworks |
-| Ring (Harness) | Have: the Ear | Have: Oakum's cellar. Add glass in Mothwood | Glass under water in the Treadles |
-| Unpick (Cards) | Have: a door. Add a sewn box beside it | Red pockets in the town, the Drifts, the Creel | The Roll |
-| Flame (Dyeworks) | Have: webs and wax | Have: Drifts. Add webs in Mothwood's Silk Shaft | A cold lamp chain in the Roll |
-| Dive (Treadles) | Have: all of it | Have: Dyeworks, Thrums. Add the town's basin | The flooded floor of the Roll |
-| Air turn (Crown) | Have: the mast | Have: seven finds | The Reed holds nothing optional: one there |
+- **A place offers a use because of what it is**: a stopped wheel wants a pin, a warm draught lifts a hat, a sewn pocket has something in it. Never a use put there because one was due.
+- **Several answers to one gap** wherever that is natural, and rooms where two abilities together do more than each.
+- Some uses are the way on; most are a quicker way, a view, a find, a secret, a joke, or a way round a fight.
+- One may see things one can't do yet, and remember them. One may also get somewhere too early by skill.
+- Uneven is right. One region may be thick with one ability and another may never ask for it.
+
+What stands and where it is thin: [shapes/stitch-uses.md](shapes/stitch-uses.md). The map of opportunities: `shapes/opportunities.md`, when it has been drawn.
 
 ## Small, then strong
 One arc for the whole game; every item above is judged by whether it helps it. No new animals, rooms or systems.
@@ -114,9 +111,10 @@ Risk: the Snarl is tuned for five stitches. It has to be made kinder to suit thr
 **Stands already:** the water stays until Pim is down (`#treadler`, `pim.down`, `#drained`); then he stands in the drain, a hat pops out, and the square empties while one watches.
 
 **Missing:**
-- The road goes Treadler, Roll, Core, town, Crown. So one comes home to the water once, on the way up, and Pim sits in the Kite Loft in the Crown, on the main road. Whoever helps him is by then on the way to the ending, and sees the town dry only by turning round. **Proposal: the flood's answer is seen too**: he goes down, a short look at the town, the water leaves, the stoves come on again one by one. Then on with the climb.
+- The road goes Treadler, Roll, Core, town, Crown. So one comes home to the water once, on the way up, and Pim sits in the Kite Loft in the Crown, on the main road. Whoever helps him is by then on the way to the ending, and sees the town dry only by turning round. **Decided (O): the flood's answer is seen too**: he goes down, a short look at the town, the water leaves, the stoves come on again one by one. Then on with the climb.
 - Somebody in the flooded town says plainly: Pim can clear the drain, and he is up in the Crown.
 - Talking him down hangs on asking the right two things and picking the right answer. It should be plain that he can be helped, and how.
+- **How he mends it, and why it had to be him (O).** The basin's drain is a wet shaft straight down, stopped at the bottom. A swimmer floats off it and anybody else slides; only his pads hold on a wet wall. But he had never in his life climbed down anything, and this is nothing but down. So nobody could have done it before you showed him how: he goes down saying your own words to himself, left foot, no, the other left, and what he brings up is a hat. It has to be seen, not told.
 - Leaving him there is allowed. Then the town stays wet to the end, and the ending says so.
 
 ## Weaknesses
