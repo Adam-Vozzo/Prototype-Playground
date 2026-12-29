@@ -68,11 +68,12 @@ export function bellpull(m: Mason, r: ShapeKit) {
       const w = 0.36 + rnd() * 0.16,
         h = 1.05 + rnd() * 0.6,
         tint = c.shade(blend(hue(t), 0xfff0d8, rnd() * 0.22), 0.8 + rnd() * 0.24);
-      // A flask, a crook-necked vial or a jam pot. A single reflection
+      // A flask, a narrow vial or a jam pot. A single reflection
       // down the shoulder, turned a little away from the centre.
       const neck = [0.59, 0.33, 0.78][no % 3],
         shoulder = [0.46, 0.34, 0.69][no % 3],
         lip = y + 0.24 + h * 0.82;
+      m.clip(x, y + 0.24, z, w * 1.62, h, w * 1.62, 'glass');
       if (!(i % 3)) m.bar(p(a, q + 0.17, y), p(a, q + 0.17, y + 2.8), 0.12, { ...flat(0x572e42, 0.34), tex: 'plank' }, 6);
       m.quad(p(a, 9.12, y + 0.23), p(b, 9.12, y + 0.23), p(b, 9.12, y + 2.77), p(a, 9.12, y + 2.77), { ...flat(0x512844, 0.26), double: true });
       m.bar(p(mid + 0.018, 8.49 - w, y + 0.24 + h * 0.17), p(mid + 0.018, 8.49 - w, y + 0.24 + h * shoulder), 0.028, flat(0xfff4d4, 1.35), 4);

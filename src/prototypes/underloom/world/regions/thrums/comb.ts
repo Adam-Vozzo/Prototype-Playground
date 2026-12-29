@@ -487,7 +487,7 @@ export function combed(m: Mason, r: ShapeKit) {
   }
   // Locks that hang free: from the parting, and drawn through the teeth.
   for (const [x, y, z, long, R, tint, lx, lz] of [
-    [-9.6, 22.4, -9, 11, 0.8, 0xfff0dc, -1, -0.6], [-5.2, 23, -14, 9, 0.75, 0xf6dcc0, 0.4, 0], [8.2, 22.6, -13.6, 10, 0.8, 0xf2d2cc, 1, 0],
+    [-9.6, 22.4, -9, 11, 0.8, 0xfff0dc, -1, -0.6], [-5.2, 23, -14, 9, 0.75, 0xf6dcc0, 0.4, 0], [8.2, 22.6, -13.6, 8.2, 0.8, 0xf2d2cc, 1, 0],
     [-9.4, 22.6, 14.8, 8.5, 0.75, 0xffe2b0, -1, 1], [0.5, 22.8, 17.2, 7.5, 0.7, 0xffe6bc, 0, 0.6], [-9.9, 21.8, -1.4, 7.5, 0.6, 0xffecd0, -1.4, 0], [9.9, 22.8, 6.4, 5.4, 0.5, 0xf6dcc0, 1, 0],
   ] as const) tress(m, [x, y, z], long, R, tint, { lean: [lx, 0, lz], glow: 0.36, tie: 0xb98a5c });
 
@@ -568,6 +568,8 @@ export function combed(m: Mason, r: ShapeKit) {
 
   /* Somebody works here. */
   ball(m, -3.4, 0, 12.6, 1.5, 0xd8a49c, [1.6, 0, 9.4]);
+  // The crown of this one stands a hand above the square core.
+  m.clip(-3.4, 2.66, 12.6, 0.46, 0.21, 0.46, 'cloth');
   ball(m, -0.9, 0, 13.8, 0.9, 0xb9b4a0);
   ball(m, -5.6, 0, 13.8, 1, 0xe9d3a8);
   ball(m, 4.9, 4.9, 0.2, 0.55, 0xb7b0bc);

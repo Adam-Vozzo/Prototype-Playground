@@ -95,8 +95,8 @@ export function brokenBeam(m: Mason, r: ShapeKit) {
   m.box(14.32, 9.03, 0.55, 6, 0.33, 0.42, wood);
   // A shallow coil at the lip of the low east door, clear of the opening.
   const x = 15.74, z = 5.09;
-  for (let j = 0; j < 5; j++) c.tube(m, c.ring(x, 0.12 + j * 0.16, z, 0.91 + 0.08 * Math.sin(j), { n: 17 }), 0.097, rope, { n: 6, caps: false });
-  c.tube(m, c.spline([[x + 0.88, 0.75, z], [16.8, 0.86, 4.6], [17, 2.43, 4.5], [16.9, 7.6, 4.48], [15.9, 9.42, 4.4]], 18), 0.09, rope, { n: 6 });
+  for (let j = 0; j < 5; j++) c.tube(m, c.ring(x, 0.09, z, 0.29 + j * 0.18, { n: 17 }), 0.088, rope, { n: 6, caps: false });
+  c.tube(m, c.spline([[x + 1, 0.1, z], [17.34, 0.17, 4.6], [17.45, 2.43, 4.5], [17.39, 7.6, 4.48], [15.9, 9.42, 4.4]], 18), 0.09, rope, { n: 6 });
   m.lamp(15.8, 1.72, 4.29, 0xffb369, 6.6, 3);
   r.mark('spawn.th-8', 14.36, 10.07, 0.34, -1.89);
   r.mark('spawn.th-20', 14.51, 0.09, 2.28, -1.15);
