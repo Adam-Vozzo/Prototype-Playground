@@ -1,5 +1,6 @@
 /** What moves, lives and can be used in the Harness, by room. See "How to build a room" in docs/underloom/engine.md. */
 import * as T from 'three';
+import { falling } from '../../../look/weather';
 import type { Creature } from '../../../fauna/creature';
 import { noteOf } from '../../../fauna/chorister';
 import type { Entity } from '../../../game/types';
@@ -23,6 +24,12 @@ const furnish = (r: Room, sun = 0.2) => {
 };
 const ruled = ['harness.narthex', 'harness.nave', 'harness.vergers', 'harness.choir', 'harness.refectory', 'harness.tuning', 'harness.stopped'];
 
+function lint(r: Room, lo: [number, number, number], hi: [number, number, number], n: number) {
+  const dust = falling('dust', r.p(...lo), r.p(...hi), { color: 0xffdfa1, glow: 0.67, n, size: 1.14, wind: [0.16, -0.12] });
+  r.m.group.add(dust.mesh);
+  r.off(() => dust.dispose());
+}
+
 const lives: Lives = {
   async moorhead(r) {
     shuttleStop(r, [-1.85, 1, -8.94], [-3.57, 1, -8.03], Math.PI / 2, [-3.7, 2.23, -11.54, Math.PI / 2]);
@@ -45,7 +52,8 @@ const lives: Lives = {
   },
 
   async nave(r) {
-    furnish(r, 0.115);
+    furnish(r, 0.31);
+    lint(r, [-20, 0, -46], [-5, 9, 31], 640);
     const { x, z0, z1, each, gaps, to } = HARP;
     harp(
       r,
@@ -62,7 +70,8 @@ const lives: Lives = {
       size: [3.2, 3.2],
       stops: [0, 6, 34],
       speed: 6,
-      calls: [[-3, 0, -38], [-2.6, 6, -42.6], [-2.6, 34, -42.6]],
+      // One pull under the gallery and one on its lip, reached from either aisle.
+      calls: [[0, 0, -42.14], [-0.35, 6, -42.55], [-2.6, 34, -42.6]],
       names: ['Down to the floor', 'To the refectory', 'Up to the court'],
       build: () => {
         r.m.box(0, -0.3, 0, 3.2, 0.3, 3.2, boards, '', { ...k.felt, tint: 0x325aca, glow: 0.54 });
@@ -117,7 +126,15 @@ const lives: Lives = {
   },
 
   async refectory(r) {
-    furnish(r);
+    furnish(r, 0.25);
+    lint(r, [-8, 0.4, -5], [9, 6, 9], 174);
+    const soup = r.p(4.19, 1.18, 2);
+    let next = 0;
+    r.every(dt => {
+      if ((next -= dt) > 0 || r.game.area.room !== r.id) return;
+      next = 0.36 + 0.11 * r.rand();
+      r.game.fx.burst('steam', soup, { count: 1, size: 0.48, speed: 0.31, color: 0x8a786b });
+    });
     await person(r, 'hob', r.mark('hob'));
     r.read('ha-tables', [-4.2, 1.2, 2], { title: 'A Table, Laid', sort: 'FOR FORTY', text: 'Spoons straight, cups upside down against the dust. Nobody has sat. They were waiting for somebody to say the thing one says first, out loud, and then nobody was allowed to.' }, 2.5);
     // Somebody can say it now.

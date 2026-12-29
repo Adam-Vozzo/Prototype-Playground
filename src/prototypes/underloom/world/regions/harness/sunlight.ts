@@ -54,6 +54,18 @@ export function sunlight(r: Room, level = 0.2) {
       // As wide as the window looks from along the beam, and as far as it goes before there is a floor.
       const across = wide * Math.abs(south ? DOWN.x : DOWN.z) + high * 0.16,
         from = q.at.clone().setY(q.at.y + high * 0.62);
+      // Below the tall lights, separate the lower panes. These are the bars that cross a hat.
+      if ((r.id === 'harness.nave' && !south) || (r.id === 'harness.refectory' && south)) {
+        const strips = [0, 1, 2].map(j => {
+          const a = q.at.clone();
+          a.y += Math.min(5, high * 0.46) + 0.4 * j;
+          if (south) a.x += (j - 1) * wide * 0.31;
+          else a.z += (j - 1) * wide * 0.31;
+          return { from: a, long: (a.y - r.box.min.y + 1) / -DOWN.y, across: wide * 0.24, level: level * (j === 1 ? 1 : 0.65) };
+        });
+        strips.push({ from, long: (from.y - r.box.min.y) / -DOWN.y, across: wide * 0.86, level: level * 0.55 });
+        return strips;
+      }
       return [{ from, long: Math.min(60, ((from.y - r.box.min.y + 1) / -DOWN.y) * 1.02), across, level: level * (0.75 + 0.5 * r.rand()) }];
     });
   return bars(r, list);
