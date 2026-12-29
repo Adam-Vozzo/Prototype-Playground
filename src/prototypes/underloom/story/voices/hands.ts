@@ -34,11 +34,11 @@ const murreyNote = (m: Mind) => [
 const murreyAsk = (_m: Mind) =>
   ask(
     M("All this time I've thought I drowned them. I'm sorry.", 'sad'),
-    ["Nobody's cross. It says so.", [M("That's Annie. She always said that when they were.", 'laugh', forgive('murrey')), M('Is there soup there still? What colour is it?', 'nod')]],
+    ["Nobody's cross. It says so.", [M("That's Annie. She always said that when they were.", 'laugh', forgive('murrey')), M('Is there soup by the shuttle still? What colour is it?', 'nod')]],
     ['You could have gone and looked.', [M('I could. It was forty steps.', 'nod', refuse('murrey')), M("You keep that. I'd sooner somebody did.")]],
   );
 const murreyAsks: Exchange[] = [
-  { id: 'note', again: true, ask: 'There was a note on your door.', when: (m) => m.n.page('tide') && !settled(m, 'murrey') && !m.flag('refused.murrey'), say: murreyNote },
+  { id: 'note', again: true, ask: 'Annie left you a note on the blue door.', when: (m) => m.n.page('tide') && !settled(m, 'murrey') && !m.flag('refused.murrey'), say: murreyNote },
   { id: 'again', again: true, ask: 'I came back about the note.', when: (m) => !!m.flag('refused.murrey') && !settled(m, 'murrey'), say: (m) => [M("Forty steps. I've paced it since. Thirty-eight, if you're worried.", 'think'), murreyAsk(m)] },
   {
     id: 'colours',
@@ -125,12 +125,16 @@ const provostAsks: Exchange[] = [
 
 /* ------------------------------------------------------------------ the Treadler */
 export const N = speaker('The Treadler', 'low');
-const treadlerNote = (): ReturnType<Exchange['say']> => [
-  ask(N('My street, I let the river in on it, and I had my back to it, and I never knew who got out.', 'sad'), [
-    'All sixty-four. They came and sat with you first.',
-    [N('That was them? I felt hands going past, a lot of hands, and I thought it was fish.', 'whisper'), treadlerAsk()],
-  ]),
-];
+const treadlerNote = (m: Mind): ReturnType<Exchange['say']> => {
+  if (!m.n.page('lamps')) return [treadlerAsk()];
+  const sat = m.n.page('chapel');
+  return [
+    ask(N('I had my back to the Low Road. Did they get out?', 'sad'), [
+      sat ? 'All sixty-four. They came and sat with you first.' : 'All sixty-four. The lamp keeper counted them twice.',
+      [N(sat ? 'That was them? I felt hands going past, a lot of hands, and I thought it was fish.' : 'All sixty-four. I’m glad he counted twice. I’d have made him do it again.', 'whisper'), treadlerAsk()],
+    ]),
+  ];
+};
 const treadlerAsk = () =>
   ask(
     N('Twenty-nine times I won that flower show, and then I put a river on the beds.', 'sad'),
@@ -138,8 +142,8 @@ const treadlerAsk = () =>
     ['You did. It was their street.', [N('It was, and it was that or everybody, and I would do it again, and it was still their street.', 'nod', refuse('treadler'))]],
   );
 const treadlerAsks: Exchange[] = [
-  { id: 'show', again: true, ask: 'I found your street.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
-  { id: 'again', again: true, ask: 'About your street.', when: (m) => !!m.flag('refused.treadler') && !settled(m, 'treadler'), say: () => [N('They got out, you said, all of them, and I keep coming back to the gardens.', 'think'), treadlerAsk()] },
+  { id: 'show', again: true, ask: 'I found the flower show results on the Low Road.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
+  { id: 'again', again: true, ask: 'About your street.', when: (m) => !!m.flag('refused.treadler') && !settled(m, 'treadler'), say: () => [N('I keep coming back to those gardens.', 'think'), treadlerAsk()] },
   { id: 'stay', ask: 'How did you stop the loom?', say: () => [N("It only goes if somebody treads, so I sat on the pedal, and forty years I'd made it go, and it took one afternoon to stop it, and I'd brought sandwiches.")] },
   { id: 'breath', ask: 'How long have you been down here?', say: (m) => [ask(N('What day is it?', 'think'), ['Friday.', [N("Oh, that's not so bad.", 'laugh')]], [m.n.is('#row') ? "It's later than it was." : "It's a quarter to.", [N("It had only just gone dinner when I started, so it's no time at all.", 'laugh')]])] },
   { id: 'tail', ask: 'You have a tail.', say: () => [N('Have I?'), N('So I have, look at that, and I thought my legs had gone to sleep.', 'laugh')] },
@@ -152,7 +156,7 @@ export const R = speaker('The Reader', 'whisper');
 const readerNote = (): ReturnType<Exchange['say']> => [
   R('There is no room there. I would have read it.', 'think'),
   ask(R('What was in it?'), [
-    'Cards you never read out. The boy who went through the ice.',
+    'The boy on the ice is first on your list.',
     [
       R("I read what is there. If I read it, it happened. I read that he went through the ice. I have the voice for it still.", 'sad'),
       ask(R('It was a Tuesday.'), [
@@ -169,7 +173,7 @@ const readerAsk = () =>
     ['You read plenty of the others.', [R('Yes. I remember those better.', 'nod', refuse('reader')), R('Is it all right if I go on remembering them?')]],
   );
 const readerAsks: Exchange[] = [
-  { id: 'corners', again: true, ask: 'I found a room that is not in the index.', when: (m) => m.n.page('misfile') && !settled(m, 'reader') && !m.flag('refused.reader'), say: readerNote },
+  { id: 'corners', again: true, ask: 'I found your list in the room that’s missing from the index.', when: (m) => m.n.page('misfile') && !settled(m, 'reader') && !m.flag('refused.reader'), say: readerNote },
   { id: 'again', again: true, ask: 'The room with the turned corners.', when: (m) => !!m.flag('refused.reader') && !settled(m, 'reader'), say: () => [R('I went and stood outside it. I counted the drawers through the door. Then I came back. Is that what people do?', 'think'), readerAsk()] },
   {
     id: 'own',

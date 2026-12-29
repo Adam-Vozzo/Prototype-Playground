@@ -192,11 +192,11 @@ export async function outside(s: Stage): Promise<() => void> {
   await s.shot(at(-3, 1.2, 7), at(1.5, 8.5, 0), { fov: 44 });
   s.sound('moment.wind');
   await s.wait(3.2);
-  await s.caption('It is a different day.', 3);
+  await s.caption('For the first time in eleven generations, morning comes to Selvage.', 4.6);
   // To one side, because there are names to come.
   void s.shot(at(9, 3.4, 27), at(innerWidth > innerHeight ? 5 : -1, 6.2, 0), { over: 16, fov: 46, drift: new T.Vector3(0.05, 0.02, 0.12) }).catch(() => {});
   await s.wait(3);
-  await s.caption('Quillon has written it down. It says: weather.', 3.6);
+  await s.caption('Quillon starts a new page. At the top he writes “Weather”.', 4);
   await s.wait(2);
   return away;
 }

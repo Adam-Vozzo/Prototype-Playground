@@ -773,3 +773,11 @@ export function rags(m: Mason, r: Kit, w: Track, y: Ground, o: { every?: number;
     run += l;
   }
 }
+
+/** A raised lip on a hollow casting, looking down its axle towards +z. */
+export function flange(m: Mason, x: number, y: number, z: number, R: number, depth: number, width: number, coat: Coat, n = 40) {
+  c.tilted(m, x, y, z, 0, Math.PI / 2, 0, () => {
+    turned(m, 0, 0, 0, [[0, R], [0, R + width], [depth * 0.82, R + width], [depth, R + width * 0.8], [depth, R], [0, R]],
+      n, { ...coat, cell: 99, solid: false }, { caps: false });
+  });
+}

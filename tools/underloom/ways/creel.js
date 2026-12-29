@@ -75,7 +75,7 @@ const hop = (x, y, z, near = 1.6) => (d) => {
   return towards(d, to, (t) => t > 0.3 && d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { jump: true, most: 4 });
 };
 /** In at the Run's window. The walker starts on the slates beside it: open it as whoever comes this way has, over the coaming, and down. */
-const window = async (d) => {
+export const dropIntoRun = async (d) => {
   const sash = d.g.things.all.find((e) => e.kind === 'window'),
     [under, floor] = [at(d, 4, 59, 6), at(d, 4, 16, 5.6)];
   sash?.interact.use();
@@ -217,11 +217,35 @@ const rise = (y, to) => async (d) => {
   d.still();
   return Math.abs(d.at.y - to[1]) < 1;
 };
+// From the first press, a pin in the wooden cheek of the green block.
+// Take the free end with Catch and jump from it onto the fallen boards.
+async function green(d) {
+  const target = at(d, -5.25, 10.46, -2.4), tilt = d.tilt;
+  d.tilt = -1;
+  try {
+    d.press('aim');
+    for (let i = 0; i < 24; i++) d.aim(target), await d.frame();
+    d.press('aim', false);
+    await d.wait(0.55);
+    const tack = d.g.things.all.find((e) => !e.gone && e.tags.has('pin') && e.bar && e.bar.a.distanceTo(target) < 1);
+    if (!tack) return d.fail('missed the green winding');
+    for (let i = 0; i < 16; i++) d.aim(tack.bar.b), await d.frame();
+    if (!(await d.line(d.own(tack.bar.b).toArray(), { hold: false }))) return false;
+    await d.wait(0.3);
+    if (d.p.move !== 'pole') return d.fail('not hanging by the pin');
+  } finally {
+    d.tilt = tilt;
+  }
+  return hop(-6.3, 11.3, -2.7, 1.9)(d);
+}
 // The Low Racks: three rolling roads, from the floor by the town's hoist to the gallery.
 const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.abs(d.at.z - 24) < 2.6) || walk(2.7, 1.2, 24.6)(d), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 5.2, -5), leap(0, 6.4, -9.8, 3.9), roll(0, 6.1, -29.4, 3.6), walk(0.2, 11.1, -31.3), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [0.6, 14, -5.4]],
   // The six metres that are missing before the door: at a run and a jump, or by the boards that fell and the bobbin on them.
   over = [leap(-12.6, 14, -5.4, 7.3, 'sprint'), (d) => (d.press('dash', false), true), [-13.4, 14, -7.7]],
   under = [[-4.6, 14, -5.4], drop(-8, 11.3, -5.4), walk(-10.4, 12.4, -5.4), walk(-12.8, 14, -5.4), [-13.4, 14, -7.7]],
+  toStair = (d) => d.go(d.p.stitches.has('tacking') && d.p.stitches.has('catch')
+    ? [...roads.slice(0, 3), [-1.6, 4.2, -2.4], green, [-8, 11.3, -4.8], ...under.slice(2)]
+    : [...roads, ...over]),
   lip = [(d) => d.at.x < -3 || d.at.y > 2 || walk(-1, 0, 31)(d), walk(-8, 17, 28.6)],
   // All the way up the Wind Gap by the drawers that are out.
   drawers = [walk(-6.6, 2.2, -11.4), [0.6, 4.3, -11.4], [8, 6.5, -11.4], [0.6, 8.7, -11.4], [-6.6, 10.9, -11.4], [-11.4, 13, -6], [-11.4, 15.2, -1], [-11.4, 17.4, 6], [-11.4, 19.5, 1], [-11.4, 21.7, -6], [-6.6, 23.9, -11.4], [0.6, 26.1, -11.4], [8, 28.2, -11.4], [0.6, 30.4, -11.4], [-6.6, 32.6, -11.4], [-11.4, 34.8, -6], [-10.7, 36.9, 2.3]],
@@ -267,7 +291,7 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
 export default {
   'creel.lowracks': {
     'cr-waiter>cr-2': [...roads, ...under, [-13.6, 14, -20], 'cr-2'],
-    'cr-waiter>cr-3': [...roads, ...over, 'cr-3'],
+    'cr-waiter>cr-3': [toStair, 'cr-3'],
     // Up the inside of the goods chute, over its lip and off.
     'cr-thrums>cr-2': [packers, drop(-6, 0, 24), ...roads, ...over, [-13.6, 14, -20], 'cr-2'],
     'cr-thrums>cr-3': [packers, drop(-6, 0, 24), ...roads, ...under, 'cr-3'],
@@ -278,7 +302,7 @@ export default {
     ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-waiter`, [[-13.6, 14, 2], drop(-10, 0, 8), [-10, 0, 20], 'cr-waiter']])),
     // Off the chimney's landing by its shelf and the gallery, and then down among the bobbins.
     'cr-16>cr-1': [walk(-9, 18, -33), walk(-13.6, 14, -30), 'cr-1'],
-    ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...north, 'cr-3']]])),
+    ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [walk(-8, 0, 20), toStair, 'cr-3']]])),
   },
   // The pay hatch, from either side of its plate.
   'creel.counting': {
@@ -286,14 +310,14 @@ export default {
     'cr-pay>cr-2': [breaks([1.5, 0, 11.2], [1.5, 1, 9.1], 'plate'), [1.5, 0, 10.4], [1.5, 0, 7], 'cr-2'],
     '>cr-lint-1': [
       async (d) => (d.at.z > 9.3 ? breaks([1.5, 0, 11.2], [1.5, 1, 9.1], 'plate')(d) : (await d.find([d.w.here.p(1.5, 0, 5)], 'the hatch')) && (await breaks([1.5, 0, 7.4], [1.5, 1, 9.1], 'plate')(d)) && d.go([[1.5, 0, 9.2]])),
-      [1.5, 0, 11.4], [-0.6, 0, 11.6],
+      [1.5, 0, 11.4], [0.58, 0, 11.27],
     ],
   },
   'creel.turning': {
     'cr-3>cr-5': [...stair, 'cr-5'],
     'cr-pay>cr-5': [[5.5, 0, -8], [8, 0, -2], ...stair, 'cr-5'],
     // Off the stair, with the pin in its wheel, where it passes the lower shelf.
-    '>cr-patch-stair': [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 23.9, 90), hop(10.6, 24.2, 3.4), [12, 24.2, 2.6], leap(12, 26.6, 6.6, 3.2), [12.2, 26.6, 8.4]],
+    '>cr-patch-stair': [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 23.9, 90), hop(10.6, 24.2, 3.4), [12, 24.2, 2.6], leap(12, 26.6, 6.6, 3.2), [10.46, 26.6, 6.53]],
   },
   'creel.spindles': {
     // From the frame up into the web, along it to the tallest spindle, up that, and over to the loft.
@@ -315,7 +339,13 @@ export default {
     // Over the bobbins somebody pegged it from, and a jump for it.
     '>cr-pin-wash': [walk(-4.7, 3.4, -4.9), walk(-2.4, 5.1, -2.2), (d) => towards(d, at(d, -2, 7.2, 1.4), () => d.p.move === 'pole', { jump: true, most: 3 })],
   },
-  'creel.highracks': { 'cr-6>cr-8': [[-19, 28, 14], [-24, 28, 9], drop(-24, 6, 0), 'cr-8'] },
+  'creel.highracks': {
+    'cr-6>cr-8': [[-19, 28, 14], [-24, 28, 9], drop(-24, 6, 0), 'cr-8'],
+    // From the last bobbin land on the rail itself, then step down.
+    ...Object.fromEntries(['cr-7', 'cr-13', 'ca-chute'].map(a => [`${a}>cr-8`, [
+      walk(-18.4, 4.8, -8.6), [-18.1, 4.8, -8.6], leap(-21.4, 6.76, -8.6, 3.35), [-22.8, 6, -8.6], [-30, 6, -9], 'cr-8',
+    ]])),
+  },
   'creel.crabshelf': {
     // On the bias: a long fall beside the iron, and at the bottom of it a turn towards the slot.
     'cr-4>cr-14': [
@@ -354,8 +384,8 @@ export default {
   },
   'creel.run': {
     'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
-    'cr-behind>cr-11': [window, 'cr-11'],
-    'cr-behind>cr-12': [window, walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-11': [dropIntoRun, 'cr-11'],
+    'cr-behind>cr-12': [dropIntoRun, walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
   'creel.flue': {
     '>cr-harness': [rise(52.6, [0.3, 50, 8.6]), 'cr-harness'],

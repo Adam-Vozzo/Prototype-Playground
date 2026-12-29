@@ -20,7 +20,7 @@ function cable(m: Parameters<Shape>[0], x: number, y0: number, y1: number, z: nu
     ys = steps(y0, y1, every);
   for (const e of [0, Math.PI]) {
     const at = (y: number): P => [x + Math.sin((y / (w * 7.6)) * tau + e) * w, y, z + Math.cos((y / (w * 7.6)) * tau + e) * w * 0.4];
-    tube(m, ys.map(at), () => w * 0.86, deco({ tex: 'stockinet', tint: darn && e ? CLIMB : tint((y0 + y1) / 2), uv: 2, glow: darn && e ? 0.32 : 0.03 }), { n: darn ? 8 : 5, caps: false });
+    tube(m, ys.map(at), () => w * 0.86, { tex: 'stockinet', tint: darn && e ? CLIMB : tint((y0 + y1) / 2), uv: 2, glow: darn && e ? 0.32 : 0.03, solid: darn ? 'cloth' : false }, { n: darn ? 8 : 5, caps: false });
   }
 }
 
@@ -111,13 +111,16 @@ export const casemakers: Shape = (m, r) => {
     });
   land(m, r, ground, {
     step: 1.25,
-    uv: 2,
+    uv: 3.1,
     z: [-7.6, 15.45],
     dry: true,
-    coat: () => ({ tex: 'stockinet', solid: 'cloth', foot: 0 }),
+    coat: (x, z) => ({ tex: off(x, z) < 2.9 || z < -3 ? 'corduroy' : 'stockinet', solid: 'cloth', foot: 0 }),
+    detail: (x, z) => Math.hypot(x + 1.4, z + 5.6) < 4.8 ? 3 : 1,
     soft: (x, z, _y, lean) => {
       const on = smooth(2.4, 0.8, off(x, z)),
-        low = smooth(9, 3, Math.hypot(x - 3, z - 1));
+        low = smooth(9, 3, Math.hypot(x - 3, z - 1)),
+        sun = smooth(4.6, 0.48, Math.hypot(x + 1.5, (z + 5.6) * 1.32));
+      if (sun > 0) return { tint: blend(blend(SNOW, 0xffd8b0, low * 0.45), 0xffe5a4, sun), glow: 0.05 + low * 0.1 + sun * 0.62 };
       return { tint: blend(blend(blend(SNOW, SHADE, smooth(0.35, 1.5, lean) * 0.75 + 0.12), 0xffffff, on * 0.4), 0xffd8b0, low * 0.45), glow: 0.05 + low * 0.1 };
     },
   });
@@ -130,7 +133,7 @@ export const casemakers: Shape = (m, r) => {
   m.box(-8, 0, -8.2, 19.4, 18.2, 1.2, body);
   m.box(9.6, 0, -8.2, 15.8, 24.4, 1.2, body);
   for (const [x0, x1, top] of [[-17.6, 1.7, 18.2], [1.7, 17.4, 24.4]] as const) {
-    skin(m, (x, y) => [x, y, -7.58 + 0.3 * (1 - Math.abs(Math.sin(x * 1.05))) * smooth(-0.1, -0.5, darned(x, y)) * smooth(top, top - 1, y)], steps(x0, x1, 0.75), steps(11.2, top, 1.15), { tex: 'stockinet', solid: false }, {
+    skin(m, (x, y) => [x, y, -7.555 + 0.3 * (1 - Math.abs(Math.sin(x * 1.05))) * smooth(-0.1, -0.5, darned(x, y)) * smooth(top, top - 1, y)], steps(x0, x1, 0.75), steps(11.2, top, 1.15), { tex: 'stockinet', solid: false }, {
       feel: 0.05,
       uv: (x, y) => [x / 2, y / 2],
       tint: (x, y) => blend(blend(SHADE, SNOW, 0.5 + 0.5 * (1 - Math.abs(Math.sin(x * 1.05)))), DEEP, smooth(top - 1, top - 6, y) * 0.16),
@@ -141,11 +144,28 @@ export const casemakers: Shape = (m, r) => {
   // Two of its cables stand out of the wall like a chimney somebody has cut open.
   for (const x of [-7.2, -3.6]) {
     const top = x < -5 ? 20.8 : 19.6;
-    m.box(x, 11.4, -6.5, 1.1, top - 11.4, 2.4, body);
-    // Bed the twist in the face of the post so a sleeve cannot swallow the climber.
-    cable(m, x, 11.2, top + 0.12, -5.32, 0.46, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5), true);
-    // (A skin of snow, no deeper than a boot: one climbs out on to it.)
-    m.lathe(x, top - 0.1, -6.4, [[0, 0.9], [0.14, 0.86], [0.25, 0.5], [0.28, 0.05]], 8, deco({ tex: 'stockinet', tint: SNOW, uv: 2 }));
+    // In the mouth of the flue the inner edge is straight and the two long faces are flat.
+    // The same piece of knitting goes round each end and doubles over the lip.
+    const rings = [[11.4, 1], [13.6, 1], [16.6, 1], [18.25, 1], [top - 0.36, 1], [top, 0.91], [top + 0.19, 0.66], [top + 0.28, 0.24], [top + 0.3, 0]],
+      // Each of the two round ends has a stitch at either end of its arc.
+      arc = steps(0, Math.PI, Math.PI / 8),
+      rim = [...arc.map((a) => [a - Math.PI / 2, 0.77, a]), ...arc.map((a) => [a + Math.PI / 2, -0.94, a + Math.PI + 2.85]), [-Math.PI / 2, 0.77, 4 * Math.PI]],
+      turn = (j: number, i: number): P => {
+        const [y, width] = rings[i], [t, d] = rim[j];
+        return [x + 0.55 * Math.sin(t) * width, y, -6.49 + (d + 0.5 * Math.cos(t)) * width];
+      };
+    skin(m, turn, rim.map((_, j) => j), rings.map((_, j) => j), { tex: 'corduroy', solid: 'cloth' }, {
+      sampled: true,
+      uv: (j, i) => [rim[j][2] / (Math.PI * 4 / 3), rings[i][0] / 2.4],
+      tint: (j, i) => blend(0xafa2d2, SNOW, i >= 4 ? 0.94 : 0.36 + 0.18 * Math.cos(6 * rim[j][0])),
+      glow: (_, i) => i >= 4 ? 0.26 : 0.06,
+    });
+    cable(m, x, 11.2, top - 0.24, -5.36, 0.46, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5), true);
+    // A few loops turned over the crown, visible from both landings.
+    for (const s of [-1, 1]) {
+      const edge = x + s * 0.24;
+      tube(m, spline([[edge, top - 0.45, -5.43], [edge, top, -5.41], [edge, top + 0.32, -6.44], [edge, top + 0.07, -7.66], [edge, top - 0.73, -7.94], [edge, top - 1, -7.65]], 18), 0.104, deco({ tex: 'twist', tint: s === 1 ? CLIMB : 0xffdeb1, glow: 0.32 }), { n: 6, caps: false });
+    }
   }
   chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4, true);
   for (const [x, t] of [[-14, 18], [-10.9, 18], [0.4, 18], [5.4, 24.2], [9.4, 24.2], [13.6, 24.2]] as const) cable(m, x, 11, t - 0.6, -7.2, 0.6, (y) => blend(SNOW, SHADE, 0.2 + 0.5 * smooth(15, 11, y)));
@@ -164,12 +184,22 @@ export const casemakers: Shape = (m, r) => {
     }
   skin(m, (a, d) => [DARN.x - Math.cos(a) * DARN.rx * 1.04 * d, DARN.y + Math.sin(a) * DARN.ry * 1.04 * d, -7.52], steps(0, tau, tau / 20), [0.01, 1], { tex: 'plain', solid: false }, { uv: (a, d) => [a, d], tint: () => 0x0c5a44, glow: () => 0.2 });
 
+  // This is the first wall. The grub goes up inside a border of split wool, like the two sides of a buttonhole.
+  for (const s of [-1, 1]) {
+    const side = -5.4 + s * 1.08;
+    tube(m, spline([[side + 0.3 * s, 12, -6], [side, 12.4, -7.23], [side - 0.18 * s, 13.4, -7.29], [side, 15.3, -7.28], [side - 0.25 * s, 17, -7.23], [-5.4 + s * 0.33, 17.86, -7.08]], 20), 0.086, deco({ tex: 'twist', tint: 0x99ffce, glow: 0.52, uv: 0.65 }), { n: 6 });
+  }
   // The wool runs over the rib and bites into the reverse. It shows above the climber's hands.
   for (const x of [-6.05, -5.4, -4.75]) {
     const loop: P[] = [[x, 17, -7.59], [x, 17.22, -7.28], [x, 17.78, -6.96], [x, 18.23, -7.34], [x, 18.26, -8.5], [x, 18.13, -8.84], [x, 17.55, -8.87], [x, 17.35, -8.7]];
     tube(m, spline(loop, 18), 0.12, deco({ tex: 'twist', uv: 0.55, tint: CLIMB, glow: 0.35 }), { n: 6, caps: false });
   }
 
+  // A soft roll over the cut edge. The broad pale stripe turns down on the other side.
+  tube(m, [[-17.6, 17.84, -8.52], [-9.4, 17.83, -8.55], [-5.4, 17.84, -8.58], [1.68, 17.82, -8.54]], 0.385, deco({ tex: 'corduroy', tint: 0xecd6b4, uv: 2.4 }), { n: 12, smooth: true });
+  for (const x of [-7.89, -6.3, -4.5, -2.89]) {
+    tube(m, spline([[x, 17.26, -7.56], [x, 17.8, -6.93], [x, 18.25, -7.38], [x, 18.27, -8.39], [x, 18.08, -8.89], [x, 17.34, -8.98], [x, 16.8, -8.69]], 20), 0.068, deco({ tex: 'twist', tint: 0xffce83, uv: 0.6, glow: 0.34 }), { n: 6, caps: false });
+  }
   /* Behind it: down, fold by fold, or up again. */
   r.floor({ tex: 'stockinet', tint: 0xc0b8d8, solid: 'cloth', cell: 3 }, { y: 0.02 });
   for (let i = 0; i < 10; i++) {
@@ -198,7 +228,7 @@ export const casemakers: Shape = (m, r) => {
   for (const side of ['n', 's', 'e', 'w'] as const)
     drapes(m, r, side, { top: 31.4, ...(side === 'n' ? { swing: 0.1 } : {}), over: (x, z) => (z < -8 ? 0 : ground(x, z)), behind: back, tex: 'stockinet', uv: 2, deep: side === 'n' ? 0.34 : 0.9, every: 1.2, rows: 5, tint: dusk, glow: (_x, y) => 0.03 + 0.16 * smooth(16, 31, y), nibbles: side === 'w' ? [[-4, 24, 0.36], [6, 26.6, 0.24]] : side === 'n' ? [[-7, 27.4, 0.3], [8, 28.6, 0.36]] : [] });
   const trunks: [x: number, z: number, waist: number, crown: number][] = [[-14.6, 13, 1.5, 3]],
-    stars: Hole[] = [{ u: 3, v: 3, r: 2 }, { u: -10, v: 9, r: 1.2 }, { u: 11, v: 8, r: 1.1 }, { u: -7, v: -11, r: 1 }],
+    stars: Hole[] = [{ u: 3, v: 3, r: 2 }, { u: -10, v: 9, r: 1.2 }, { u: 11, v: 8, r: 1.1 }, { u: -7, v: -11, r: 1 }, { u: -1.4, v: -5.6, r: 1.55 }],
     roof = (x: number, z: number) => 31 - trunks.reduce((a, [X, Z, , w]) => a + 2.2 * Math.exp(-(((x - X) ** 2 + (z - Z) ** 2) / (w * w))), 0) - 1.1 * Math.abs(Math.sin(x * 0.27 + 0.4)) + 0.4 * Math.sin(z * 0.4);
   r.ceiling({ tex: 'plain', tint: 0xf4ece4, glow: 1.1, solid: false, cell: 99 }, { y: 34 });
   eaten(m, steps(-17.7, 17.7, 2.2), steps(-15.7, 15.7, 2.2), (x, z) => [x, roof(x, z), z], (x, z) => outside(stars, x, z), () => ({ tex: WOOL, solid: 'cloth', cell: 99 }), (x, z) => [x / 4, z / 4], { tint: () => 0xd0c8e0, glow: () => 0.2 });
@@ -265,6 +295,17 @@ export const casemakers: Shape = (m, r) => {
   glimmer(m, 0, 26, 5, 26, 0.8, 0xf4d8cc);
   m.lamp(-5.4, 15.4, -3.4, 0xc8ffe0, 8, 1.6);
   r.mark('bed', 8.8, 12.05, 0.4, -Math.PI / 2);
+  // A skein unwinding under the gift. Its end goes straight into the first climb.
+  const loop = (a: number, radius: number, rise: number): P => [-1.4 + Math.cos(a) * radius, 12.028 + rise, -5.6 + Math.sin(a) * radius];
+  for (let j = 0; j < 9; j++) {
+    const a = tau * j / 9;
+    tube(m, steps(0, tau, tau / 14).map((t) => loop(a + 0.31 * Math.sin(t), 0.74 + 0.43 * Math.cos(t), 0.018 * Math.cos(t * 2) + 0.035)), 0.053,
+      deco({ tex: 'twist', tint: j % 2 ? 0x48bc90 : 0x97dfae, glow: 0.23, uv: 0.7 }), { n: 6, caps: false });
+  }
+  for (const r0 of [0.35, 0.49]) tube(m, steps(0, tau, tau / 24).map((a) => loop(a, r0, 0.046)), 0.058, deco({ tex: 'twist', tint: 0xffcb72, glow: 0.53 }), { n: 6, caps: false });
+  r.mark('fall', -1.4, 12.22, -5.6);
+  m.lamp(-1.4, 16.4, -5.6, 0xffdc89, 10, 3.8);
+  r.halo(-1.4, 12.59, -5.6, 0xffda79, 3.1, 0.33, 0.11);
   r.mark('ladder', -1.4, 12.05, -5.6);
   r.mark('grub', -5.4, 12, -7.3, 0);
   if (awake(r)) glimmer(m, 0, 18, 2, 22, 1.2, 0xe8efc8);

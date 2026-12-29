@@ -6,7 +6,7 @@ import { shaft } from '../../../look/glow';
 import { falling, steam } from '../../../look/weather';
 import type { Lives, Room } from '../../types';
 import { OUTER, outerWall } from './sheet';
-import { station } from './station';
+import { morning, station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
 import { HOLE } from './core';
 import { SOUP, TRACKS } from './heart';
@@ -246,6 +246,7 @@ const rooms: Lives = {
     lay(r);
     bed(r);
     await last.office(r);
+    morning(r);
     // The morning, as far as his carpet.
     if (!blind) for (const x of [-3, 2.4]) r.m.group.add(shaft(r.p(x, 8, 9.4), r.p(x - 2, 0, 1.6).sub(r.p(x, 8, 9.4)), 11, 3.4, 0xfff0c8, 0.2, 1.3));
     woven(r, byDoors(r));

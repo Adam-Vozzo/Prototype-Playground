@@ -24,7 +24,7 @@ export const core: Shape = (m, r) => {
     lim = 15.36,
     dark: Coat = { ...k.edge, foot: 0, tint: 0x403540, cell: 4 },
     turn = (i: number): Coat => ({ ...k.edge, foot: 0, cell: 4, tint: [0x433440, 0x50404a, 0x4a3842, 0x403342, 0x423740][i % 5] });
-  r.floor({ ...oak, tint: 0x887878, cell: 1.4 });
+  r.floor({ ...oak, tint: 0xb8a09a, cell: 1.4, glow: 0.038 });
   r.walls(dark, { reveal: k.edge });
   r.ceiling({ ...dark, cell: 8 });
   // The two ends of the drum. In the middle, about the same axis as the wheel, the end of what it is all wound on: oak, in rings, some years wider than others, with
@@ -214,6 +214,6 @@ export const core: Shape = (m, r) => {
   // A single shaft. Only its reflection reaches the stair and the underside of the wheel.
   m.lamp(HOLE.x, 5.3, HOLE.z, 0xffe7ba, 8, 4.6);
   m.lamp(HOLE.x, 12, HOLE.z, 0xffead0, 11, 1.1);
-  m.lamp(8.6, 9, 4.8, 0xcfbec2, 15, 1.15);
+  m.lamp(8.6, 9, 4.8, 0xe4c8ba, 16, 1.5);
   m.lamp(-11, 5, -7, 0xc8bbce, 17, 1.15);
 };

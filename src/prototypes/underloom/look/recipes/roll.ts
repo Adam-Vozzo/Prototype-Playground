@@ -196,6 +196,30 @@ function worsted() {
   return e.level(0.64, 0.059).done(ramps.bone);
 }
 
+/** Damask, a little sprig, and the broken chevrons of an older twill.
+ * The nap has worn through in patches. Only where it remains does the old dye show. */
+function oldCloth(kind: number) {
+  const e = new Easel(288, 288, 1930 + kind),
+    warp = e.noise(144, 5), nap = e.noise(18, 21), fade = e.noise(5, 4);
+  e.each((i, x, y) => {
+    const u = (x + (Math.floor(y / 72) % 2) * 36) % 72 - 36, v = y % 72 - 36,
+      d = Math.abs(u) + Math.abs(v) * 0.83,
+      twig = Math.abs(u - Math.sin(v / 9) * 3),
+      leaf = Math.hypot((Math.abs(u) - 9) * 1.2, v % 20 + Math.abs(u) * 0.81 - (v > 0 ? 18 : 0)),
+      motif = kind === 0 ? Math.abs(d - 25) < 1.9 || Math.abs(d - 20) < 1 || d < 6 :
+        kind === 1 ? (twig < 1.5 || leaf < 5) && Math.abs(v) < 24 :
+          (y + Math.abs(x % 48 - 24)) % 24 < 5,
+      kept = clamp(0.58 + fade[i] * 1.5 + nap[i] * 0.66),
+      over = (x + (y >> 1)) % 4 < 2;
+    e.tone[i] = 0.66 + (over ? 0.054 : -0.057) + (y % 2 ? 0.035 : -0.034) + warp[i] * 0.14 + nap[i] * 0.1 + fade[i] * 0.09 + e.r() * 0.06;
+    if (motif) {
+      e.tone[i] -= kept * 0.14;
+      e.pig[i] = kept * 0.34;
+    }
+  });
+  return e.done(ramps.bone, [kind === 0 ? ramps.gilt : ramps.rose]);
+}
+
 // Rolled steel, scuffed down its length by the loads coming off the press.
 function pressPlate() {
   const e = new Easel(192, 192, 1981),
@@ -210,6 +234,9 @@ function pressPlate() {
 export const roll: Sheets = {
   pressPlate: [6, pressPlate],
   worsted: [6, worsted],
+  rollDamask: [9, () => oldCloth(0)],
+  rollSprig: [9, () => oldCloth(1)],
+  rollTwill: [9, () => oldCloth(2)],
   tapestry: [6, () => tapestry()],
   clothback: [6, () => tapestry(true)],
   giltthread: [1, giltthread],

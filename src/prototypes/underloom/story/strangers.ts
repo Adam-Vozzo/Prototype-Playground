@@ -94,9 +94,9 @@ const said: Record<string, Record<string, Two>> = {
   snell: {
     dye: {
       bare: [S("You've come up here with one hook and no coat. I do admire that. I've never gone anywhere without the case.", 'nod')],
-      full: [S("You have been busy. I could hear it when you sat down.", 'nod')],
+      full: [S("You’ve a fine collection of tools. I could hear them when you sat down.", 'nod')],
     },
-    treadles: { full: [S("You've left her until last. I always do as well, and I can't think why. She is much the nicest of them.", 'think')] },
+    treadles: { full: [S("You’ve left the Treadler until last. I always do as well. She is much the nicest of them.", 'think')] },
   },
 };
 /** What they say about it here, or nothing. `heard` marks it as said. */

@@ -4,9 +4,9 @@
  */
 import * as T from 'three';
 import type { Room, Shape } from '../../types';
-import { blend, drapes, eaten, outside, skin, steps, WOOL, type Hole } from './coats';
+import { blend, drapes, eaten, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
 import { CLIMB } from './jumper';
-import { awake, cap, chimney, deco, fell, k, mix, outdoors, shade, smooth, spline, thread, tube, wings, type Coat, type P } from './wood';
+import { awake, cap, chimney, deco, fell, k, mix, outdoors, shade, smooth, spline, tau, thread, tube, wings, type Coat, type P } from './wood';
 
 /** How light the silk is, by how high: ink, slate, dove, pearl. */
 const silk = (y: number) => (y < 34 ? blend(0x2c3c78, 0x6484c4, smooth(0, 34, y)) : y < 62 ? blend(0x6484c4, 0xb4c8e8, smooth(34, 62, y)) : blend(0xb4c8e8, 0xe6eefa, smooth(62, 84, y))),
@@ -14,22 +14,47 @@ const silk = (y: number) => (y < 34 ? blend(0x2c3c78, 0x6484c4, smooth(0, 34, y)
   TOPS = [28, 44, 62, 78];
 
 /** A ladder: what is left when one thread of it has gone. Light, and the rungs across it, running out to nothing at both ends. In a frame whose z looks into the room. */
-function ladder(m: Parameters<Shape>[0], y0: number, y1: number, wide: number, bright = 1.5) {
-  const n = Math.round((y1 - y0) / 1.1),
-    half = (t: number) => (wide / 2) * Math.min(1, 4.4 * t, 4.4 * (1 - t)) ** 0.7,
-    edge = (t: number, s: number) => s * (half(t) + 0.07 * Math.sin(t * 40 + s)),
-    row = (i: number): [number, number] => [i / n, mix(y0, y1, i / n)];
-  for (let i = 0; i < n; i++) {
-    const [[a, A], [b, B]] = [row(i), row(i + 1)],
-      c = [0, 1].map((e) => blend(CLIMB, 0xc8ffe0, 0.4 + 0.45 * smooth(20, 84, e ? B : A)));
-    m.quad([edge(a, -1), A, 0], [edge(a, 1), A, 0], [edge(b, 1), B, 0], [edge(b, -1), B, 0], { tex: WOOL, tint: CLIMB, solid: false, cell: 99 }, undefined, { nor: [0, 1, 2, 3].map(() => [0, 0, 1] as P), tint: [c[0], c[0], c[1], c[1]], glow: [bright, bright, bright, bright] });
+function ladder(m: Parameters<Shape>[0], y0: number, y1: number, wide: number, bright = 1.5, depth = (_x: number) => 0) {
+  // A run in the stocking. Two frayed selvedges are pulling away from each other.
+  // On the inside of the flue leave the original wall between them for the jumper.
+  const n = Math.round((y1 - y0) / 0.74),
+    seed = y0 * 0.88 + wide,
+    half = (t: number) => wide * (0.46 + 0.054 * Math.cos(15 * t + seed)) * Math.min(1, t * 4.2, (1 - t) * 4.8) ** 0.75,
+    edge = (t: number, s: number): P => {
+      const x = s * (0.06 + half(t)) + 0.115 * Math.sin(t * 11 + seed);
+      return [x, mix(y0, y1, t), depth(x) + 0.052 + 0.022 * Math.sin(t * 17 + s + seed)];
+    },
+    yarn = (tint: number, glow: number) => deco({ tex: 'silk', uv: 0.8, tint, glow }),
+    colour = blend(CLIMB, 0xb8ffda, 0.15 + 0.36 * through(y0));
+  for (const s of [-1, 1]) {
+    const path = Array.from({ length: n + 1 }, (_, j) => edge(j / n, s));
+    tube(m, path, (t) => 0.078 + 0.024 * Math.cos(t * 28 + seed), yarn(colour, bright * 0.65), { n: 5, smooth: true });
+    for (let j = 1; j <= n; j++) {
+      const [x, y, z] = path[j], [a, b, c] = path[j - 1],
+        fold = (p: number, v: number): P => {
+          const x = p + s * (0.16 + 0.08 * Math.sin(3 * v));
+          return [x, v, depth(x) - 0.008];
+        };
+      const face: [P, P, P, P] = [[a, b, c], fold(a, b), fold(x, y), [x, y, z]];
+      if (s < 0) face.reverse();
+      m.quad(...face, yarn(blend(silk(y), CLIMB, 0.44), 0.26));
+    }
   }
-  for (let y = y0 + 0.5; y < y1 - 0.3; y += 0.62) {
-    const w = half((y - y0) / (y1 - y0)) + 0.06;
-    m.bar([-w, y + 0.05, 0.075], [w, y - 0.05, 0.075], 0.045, deco({ tex: 'plain', tint: shade(silk(y), 0.7) }), 4);
+  // Some of the cross threads have gone. The knots at either end still hold.
+  for (let j = 1; j < n; j++) {
+    const [x, y, z] = edge(j / n, -1), [u, v, w] = edge((j + 0.3 * Math.sin(j + seed)) / n, 1),
+      broken = j % 7 === 4, sag = 0.05 + 0.07 * (1 + Math.sin(j * 5 + seed)),
+      at = (t: number): P => [mix(x, u, t), mix(y, v, t) - sag * Math.sin(t * Math.PI), mix(z - depth(x), w - depth(u), t) + depth(mix(x, u, t)) + 0.018],
+      cord = yarn(j % 3 === 0 ? 0x96f5bf : colour, bright * 0.54);
+    if (broken) {
+      for (const s of [0, 1]) {
+        const [a, b, c] = at(s ? 0.68 : 0.26);
+        m.bar(at(s), [a, b - 0.17, c], 0.057, cord, 5);
+      }
+    } else {
+      tube(m, [at(0), at(0.44), at(1)], (t) => 0.046 + 0.036 * Math.abs(2 * t - 1), cord, { n: 5, caps: false });
+    }
   }
-  // Its two edges have rolled.
-  for (const s of [-1, 1]) tube(m, steps(0, 1, 0.1).map((t): P => [edge(t, s) + s * 0.04, mix(y0, y1, t), 0.05]), () => 0.09, deco({ tex: 'silk', tint: silk((y0 + y1) / 2), uv: 1 }), { n: 5, caps: false });
 }
 
 /** Half of a fold across and half of it deep: not square, so that there is room to go round it. */
@@ -53,6 +78,21 @@ function balcony(m: Parameters<Shape>[0], y: number) {
     }
     m.quad([x1, y - thick, z1], [x0, y - thick, z0], [x0, y, z0], [x1, y, z1], under);
   }
+  // A turned stocking top. The width of the facing changes as the long
+  // edge pulls down between the two corners. Leave the flue itself bare.
+  const rim = spline([[4.8, y, 2.97], [3.6, y, 2.93], [3.4, y, 3.24], [3.31, y, 5], [3.48, y, 7.08], [3.85, y, 7.38], [6.2, y, 7.42], [8.86, y, 7.28]], 26),
+    hem = (i: number, j: number): P => {
+      const [x, , z] = rim[i], a = rim[Math.max(0, i - 1)], b = rim[Math.min(rim.length - 1, i + 1)],
+        t = Math.atan2(b[2] - a[2], b[0] - a[0]), slack = Math.sin(i * 0.37) ** 2,
+        width = [-0.65 - 0.2 * slack, -0.54 - 0.2 * slack, -0.16, 0.08, 0.24, 0.29, 0.1][j],
+        drop = [-0.014, -0.025, -0.038, -0.012, 0.13, 0.32 + 0.19 * slack, 0.46 + 0.35 * slack][j];
+      return [x - width * Math.sin(t), y - drop, z + width * Math.cos(t)];
+    };
+  skin(m, hem, rim.map((_, i) => i), [0, 1, 2, 3, 4, 5, 6], deco({ tex: 'heather', double: true }), {
+    flip: true, sampled: true, uv: (i, j) => [i / 5, j / 10],
+    tint: (_, j) => [0x293455, 0x364b7e, 0x627da4, 0xc2d8f6, 0x89a5ce, 0x526398, 0x30497a][j], glow: () => 0.14,
+  });
+  for (let i = 0; i + 1 < rim.length; i += 2) m.bar(hem(i, 1), hem(i + 1, 1), 0.035, deco({ tex: 'twist', tint: 0xffe6d7, glow: 0.42 }), 5);
   // Its edge is rolled, as at the top of any stocking.
   tube(m, spline(inn.slice(0, 7).map(([z, x]): P => [x + 0.12, y - 0.42, z]), 14), () => 0.46, deco({ tex: 'silk', tint: blend(silk(y), 0xffffff, 0.35), uv: 1.4, glow: 0.3 * through(y) }), { n: 8 });
 }
@@ -60,12 +100,17 @@ function balcony(m: Parameters<Shape>[0], y: number) {
 /** A quarter turn, `n` times. */
 const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]);
 
+// A split in the web, tucked under the solid entrance shelf. The lower
+// thread faces the wall, so climbing out leaves you looking at the next one.
+const split = { x: -1.5, w: 1.25, z: 9.1 };
 /**
  * One web across the whole shaft, made fast to its sides and to what stands in it. `round`: half its width; `posts`: x, z and half their width and depth.
  * First an orb, thread by thread out from where its maker sat, and one long spiral. Then whatever that leaves open is crossed as it comes, by many others, since.
  */
 function cobweb(round: number, put: (p: P, q: P, thick: number, light: number) => void) {
   const y = 8.6, posts = TOPS.map((_, i): [number, number, number, number] => [...turn(i, 6.2, 5.1), i % 2 ? B : A, i % 2 ? A : B]);
+  const cut: [number, number, number, number] = [split.x, split.z + 2, split.w, 2];
+  posts.push(cut);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647),
     hub = [-0.7, -0.5],
@@ -87,7 +132,7 @@ function cobweb(round: number, put: (p: P, q: P, thick: number, light: number) =
   };
   // Where the light from the top falls it is bright; out by the walls one makes it out just in time.
   const lit = (x: number, z: number) => 0.18 + 0.72 * (1 - smooth(1, 11, Math.hypot(x, z))),
-    low = (d: number, l: number) => y - 0.02 - 0.16 * (1 - Math.min(1, d / l)) ** 2,
+    low = (t: number) => y - 0.075 - 0.047 * Math.sin(Math.PI * t) + 0.055 * t ** 3,
     /** Made fast: the end goes up what it is tied to, and holds on by two or three toes. */
     tie = (x: number, z: number, a: number, up: number) => {
       // A glancing thread stops short of the face. Sink its ends into the
@@ -102,37 +147,67 @@ function cobweb(round: number, put: (p: P, q: P, thick: number, light: number) =
           tz = Math.max(pz - d + 0.08, Math.min(pz + d - 0.08, tz));
         } else if (Math.abs(x) > Math.abs(z)) tx = Math.sign(x) * round;
         else tz = Math.sign(z) * round;
-        strand([x, y - 0.02, z], [tx, y + up * (0.32 + s * 0.15), tz], 0.018, lit(x, z));
+        strand([x, y - 0.02, z], [tx, y + (post === cut ? 0 : up * (0.32 + s * 0.15)), tz], 0.018, lit(x, z));
       }
     };
-  const N = 29,
+  // Several unequal spans share the weight. The long ones belly sideways as well as down.
+  // Lay out each spoke once. All the little cross threads meet the very same straight pieces.
+  const N = 20,
     rays = Array.from({ length: N }, (_, i) => {
-      const a = ((i + (rnd() - 0.5) * 0.7) / N) * Math.PI * 2;
-      return { a, l: far(hub[0], hub[1], a) };
+      const a = ((i + (rnd() - 0.5) * 0.78) / N) * Math.PI * 2,
+        l = far(hub[0], hub[1], a),
+        bow = l * (0.045 + rnd() * 0.065) * Math.sin(a * 3 + 1.3),
+        n = Math.ceil(l / 0.8),
+        points = Array.from({ length: n + 1 }, (_, j): P => {
+          const t = j / n, pull = Math.sin(Math.PI * t) * (bow + 0.075 * Math.sin(13 * t + i));
+          const at = (w: number): P => [hub[0] + Math.sin(a) * l * t + Math.cos(a) * w, low(t), hub[1] + Math.cos(a) * l * t - Math.sin(a) * w];
+          const p = at(pull);
+          return free(p[0], p[2]) ? p : at(0);
+        });
+      return { a, l, n, points };
     }),
     on = (i: number, d: number): P => {
-      const { a, l } = rays[i % N];
-      return [hub[0] + Math.sin(a) * d, low(d, l), hub[1] + Math.cos(a) * d];
+      const { points, l, n } = rays[i % N], f = Math.min(1, d / l) * n, j = Math.min(n - 1, Math.floor(f));
+      return [0, 1, 2].map((k) => mix(points[j][k], points[j + 1][k], f - j)) as P;
     };
-  rays.forEach(({ a, l }, i) => {
-    for (let d = 0; d < l; d += 2.4) strand(on(i, d), on(i, Math.min(l, d + 2.4)), 0.03, lit(...([on(i, d)[0], on(i, d)[2]] as [number, number])));
-    tie(on(i, l)[0], on(i, l)[2], a, 0.25 + rnd() * 0.5);
+  rays.forEach(({ a, points, n }, i) => {
+    for (let j = 1; j <= n; j++) {
+      const p = points[j - 1], q = points[j];
+      strand(p, q, (i % 3 ? 0.021 : 0.03) + 0.012 * (j / n) ** 3, lit(p[0], p[2]) * (0.84 + 0.22 * Math.sin(i + j)));
+    }
+    const [x, , z] = points[n];
+    tie(x, z, a, 0.45 + rnd() * 1.8);
   });
-  // The spiral, wider with every turn. Between two threads it hangs a little inwards; here and there a piece of it has gone.
-  let d = 0.3;
-  for (let n = 0; d < 13; n++) {
-    const i = n % N,
-      next = d + (0.2 + 0.03 * d) / N,
-      [p, q] = [on(i, d + 0.05 * Math.sin(n * 2.1)), on(i + 1, next + 0.05 * Math.sin((n + 1) * 2.1))];
-    if (d < rays[i].l && next < rays[(i + 1) % N].l && rnd() > 0.05 + (d > 5 ? 0.06 : 0)) {
-      const c: P = [mix((p[0] + q[0]) / 2, hub[0], 0.035), (p[1] + q[1]) / 2 - 0.02, mix((p[2] + q[2]) / 2, hub[1], 0.035)];
-      if (d > 2.2) strand(p, c, 0.015, lit(p[0], p[2])), strand(c, q, 0.015, lit(p[0], p[2]));
-      else strand(p, q, 0.015, 1);
+  // The maker missed a sector, doubled back, then stretched the next pass wide to make up for it.
+  // A broken loop tugs on the knot above it. The free end hangs below the rest.
+  let d = 0.32;
+  for (let n = 0; d < 14; n++) {
+    const i = n % N, next = d + (0.25 + 0.047 * d) / N,
+      span = (j: number, r: number) => r * (1 + 0.12 * Math.sin(j * tau / N * 3 + 0.7) + 0.086 * Math.cos(j * tau / N + r)) + 0.064 * Math.sin(j * 2.17),
+      a = span(n, d), b = span(n + 1, next);
+    if (a < rays[i].l && b < rays[(i + 1) % N].l) {
+      const [p, q] = [on(i, a), on(i + 1, b)],
+        torn = (i >= 4 && i < 8 && d > 1.45 && d < 4.35 - Math.abs(i - 6) * 0.75) || (i === 14 && d > 3.6),
+        dust = rnd(), light = lit(p[0], p[2]) * (0.58 + 0.48 * dust),
+        pull = 0.024 + 0.067 * rnd(),
+        c: P = [mix((p[0] + q[0]) / 2, hub[0], pull), (p[1] + q[1]) / 2 - 0.035 - pull * 0.35, mix((p[2] + q[2]) / 2, hub[1], pull)];
+      if (torn || dust < 0.075) {
+        if (dust < 0.37) strand(p, [mix(p[0], c[0], 0.67), p[1] - 0.18 - 0.42 * rnd(), mix(p[2], c[2], 0.67)], 0.016, light);
+      } else {
+        const w = 0.01 + 0.008 * dust;
+        strand(p, c, w, light);
+        strand(c, q, w, light * 0.94);
+      }
+      if (d > 0.78 && (dust > 0.84 || torn && dust < 0.28)) {
+        // A little lint, brightest where it has settled in a twist.
+        const size = 0.037 + 0.036 * rnd();
+        strand([p[0], p[1] - size * 0.7, p[2]], [p[0], p[1] + size, p[2]], size, 0.78 + rnd() * 0.42);
+      }
     }
     d = next;
   }
   // And the rest: from any place still open, the shortest way across, from one thing to another.
-  for (let n = 0; n < 150 && open.size > 24; n++) {
+  for (let n = 0; n < 215 && open.size > 24; n++) {
     const left = [...open.values()],
       [x, z] = left[Math.floor(rnd() * left.length)];
     let best = [0, 0, 99, 0];
@@ -144,7 +219,11 @@ function cobweb(round: number, put: (p: P, q: P, thick: number, light: number) =
     const [a, f, whole, b] = best;
     open.delete(key(x, z));
     if (whole > 12) continue;
-    const at = (t: number): P => [x + Math.sin(a) * mix(-b, f, t), y - 0.03 - whole * 0.012 * Math.sin(t * Math.PI), z + Math.cos(a) * mix(-b, f, t)];
+    const bow = (rnd() - 0.5) * whole * 0.135,
+      at = (t: number): P => {
+        const pull = Math.sin(t * Math.PI);
+        return [x + Math.sin(a) * mix(-b, f, t) + Math.cos(a) * bow * pull, y - 0.02 - whole * 0.012 * pull, z + Math.cos(a) * mix(-b, f, t) - Math.sin(a) * bow * pull];
+      };
     for (let j = 0; j < 3; j++) strand(at(j / 3), at((j + 1) / 3), 0.02, lit(at(j / 3)[0], at(j / 3)[2]) * 0.8);
     tie(at(1)[0], at(1)[2], a, 0.2 + rnd() * 0.9);
     tie(at(0)[0], at(0)[2], a + Math.PI, 0.2 + rnd() * 0.9);
@@ -154,7 +233,7 @@ function cobweb(round: number, put: (p: P, q: P, thick: number, light: number) =
 /** The same spinning as the solid threads, laid down softly. Each pass adds a
  * little silk, so the knots show through even when seen from underneath. */
 function film(round: number) {
-  const n = 256, scale = n / (2 * round), weight = new Float32Array(n * n);
+  const n = 512, scale = n / (2 * round), weight = new Float32Array(n * n);
   cobweb(round, (p, q, thick) => {
     const x = (p[0] + round) * scale, z = (p[2] + round) * scale,
       dx = (q[0] - p[0]) * scale, dz = (q[2] - p[2]) * scale,
@@ -174,7 +253,8 @@ function film(round: number) {
     pixels[4 * i] = 124;
     pixels[4 * i + 1] = 151;
     pixels[4 * i + 2] = 226;
-    pixels[4 * i + 3] = (25 + 58 * weight[i] / (0.11 + weight[i])) * smooth(0, 18, edge);
+    const open = Math.abs(((i % n) + 0.5) / scale - round - split.x) < split.w && (Math.floor(i / n) + 0.5) / scale - round > split.z;
+    pixels[4 * i + 3] = open ? 0 : (24 + 68 * weight[i] / (0.11 + weight[i])) * smooth(0, 18, edge);
   }
   const map = new T.DataTexture(pixels, n, n);
   map.magFilter = T.LinearFilter;
@@ -200,17 +280,36 @@ export function gossamer(r: Room) {
 export const silkshaft: Shape = (m, r) => {
   outdoors(r);
   const back: Coat = { tex: 'plain', tint: 0x0e1630, solid: 'cloth', cell: 12 };
-  for (const side of ['n', 's', 'e', 'w'] as const) drapes(m, r, side, { own: ['mo-8'], top: 86.6, behind: back, tex: WOOL, uv: 4, deep: 0.3, swing: 0.12, every: 0.8, rows: 5.5, tint: (_x, y) => silk(y), glow: (_x, y) => through(y) });
+  for (const side of ['n', 's', 'e', 'w'] as const) drapes(m, r, side, { own: ['mo-8'], top: 86.6, behind: back, tex: WOOL, uv: 4, deep: 0.3, swing: 0.12, drawnIn: 0.45, every: 0.8, rows: 5.5, tint: (_x, y) => silk(y), glow: (_x, y) => through(y) });
   r.floor({ tex: WOOL, tint: 0x3a4c84, solid: 'cloth', cell: 6 }, { y: 0.02 });
 
   /* The way in, a web below it for whoever slips, and the thread back up. */
   const shelf = (y: number) => ({ coat: { tex: 'herringbone' as const, tint: blend(silk(y), 0xffffff, 0.6), solid: 'cloth' as const, uv: 2.6 }, under: { tex: WOOL, tint: silk(y), solid: 'cloth' as const, uv: 4, cell: 6 } });
   fell(m, [[-6, 16, 9.4], [11.2, 16, 9.4]], 4.4, shelf(16));
   fell(m, [[9.9, 16.03, 7.6], [9.9, 16.03, 3]], 2.8, shelf(16));
-  // It goes from wall to wall: there is nothing under it that anybody could want, and no way back up.
-  m.clip(0, 8.4, 0, 24, 0.2, 24, 'web');
+  // The torn end turns along the first shelf, then up the side of the first run.
+  stitching(m, () => 16.035, [[0.24, 16, 10.8], [1.9, 16, 9.45], [5.1, 16, 9.4], [8.9, 16, 9.25], [9.8, 16, 8.6], [9.96, 16, 6.1]], { side: 0, tint: 0x53e4ac, wide: 0.17, every: 1.6, glow: 0.39, hole: 0x162e58 });
+  const { x, w, z } = split;
+  m.clip(0, 8.4, (z - 12) / 2, 24, 0.2, z + 12, 'web');
+  for (const s of [-1, 1]) {
+    const edge = x + s * w;
+    m.clip((edge + 12 * s) / 2, 8.4, (12 + z) / 2, 12 - s * edge, 0.2, 12 - z, 'web');
+  }
+  // Bind the cut to the far wall and light it from below. The feet come off
+  // the ladder on plain cloth, with room to turn in either direction.
+  const edge = deco({ tex: 'twist', tint: 0x92cfde, glow: 0.38, uv: 0.5 });
+  tube(m, [[x - w, 8.52, 11.96], [x - w, 8.52, z], [x + w, 8.52, z], [x + w, 8.52, 11.96]], 0.14, edge, { n: 8, mitre: true });
+  thread(m, x, 0.12, 9.4, z + 0.25, 0, CLIMB);
+  for (const s of [-1, 1]) tube(m, [[x + s * 0.53, 8.52, z], [x + s * 0.53, 8.56, z + 0.27], [x + s * 0.53, 9.4, z + 0.22]], 0.074, edge, { n: 6 });
+  m.lamp(x, 3, z, 0x88ffcf, 19, 3.8);
+  m.lamp(1.4, 11, 6.2, 0x91ffdf, 9, 2.4);
   cobweb(r.w / 2 - 0.25, (p, q, thick, light) => {
-    m.bar(p, q, thick, deco({ tex: 'plain', tint: blend(0x46589c, 0xc4d2f4, light), glow: 0.1 + 0.34 * light }), 3);
+    const silk = deco({ tex: 'plain', tint: blend(0x4a5e98, light > 1.14 ? 0xffdeb0 : 0xb0c5f8, light), glow: 0.065 + 0.39 * light ** 2 });
+    if (p[0] === q[0] && p[2] === q[2]) {
+      // The fibres gather in a spindle round the crossing, fine at both ends.
+      const h = q[1] - p[1];
+      m.lathe(p[0], p[1], p[2], [[0, 0.004], [h * 0.35, thick], [h * 0.72, thick * 0.84], [h, 0.003]], 6, silk, false);
+    } else m.bar(p, q, thick, silk, 3);
   });
   thread(m, 1.4, 8.7, 16.8, 6.95, Math.PI, CLIMB);
 
@@ -250,13 +349,22 @@ export const silkshaft: Shape = (m, r) => {
     face(bx, bz, yaw - Math.PI / 2, () => (side(5.4, 0, foot, top + 3), m.at(0, 0, 0.015, 0, () => ladder(m, foot + 0.2, top + 2.4, 2.6, 1.1))));
     const [qx, qz] = turn(i, 6.2 - A - 0.3, 5.1),
       [vx, vz] = turn(i, 6.4, 5.1 + B + 0.3);
-    face(qx, qz, yaw - Math.PI / 2, () => ladder(m, foot + 1, top - 0.8, 1.5));
-    face(vx, vz, yaw, () => ladder(m, foot + 0.6, top - 1.2, 1.9));
+    // Fit the outside stitches to the actual pleats, including across the valleys.
+    const sewn = (start: number, width: number, shift: number) => (x: number) => {
+      const t = (x + shift) / width, j = Math.floor(t * 4),
+        height = (k: number) => pleat(start + width * (1 + k / 4)) * (1 - (k / 4) ** 6);
+      return mix(height(j), height(j + 1), 4 * t - j) - 0.3;
+    };
+    face(qx, qz, yaw - Math.PI / 2, () => ladder(m, foot + 1, top - 0.8, 1.5, 1.25, sewn(2 * A, B, 0)));
+    face(vx, vz, yaw, () => ladder(m, foot + 0.6, top - 1.2, 1.9, 1.25, sewn(2 * (A + B), A, 0.2)));
     chimney(m, [ax, foot, az], [bx, foot, bz], top - foot);
     const [mx, mz] = turn(i, 10, 5.8);
     for (const y of [foot + 3, top - 2]) m.lamp(mx, y, mz, 0x9cf4cc, 13, 3.2);
     if (i < 3) {
       m.at(0, 0, 0, yaw, () => balcony(m, top));
+      m.at(0, 0, 0, yaw, () => {
+        stitching(m, () => top, [[7.2, top, 5.3], [8.1, top, 1.8], [9.42, top, 0.6], [9.5, top, -6.8], [8.8, top, -9.7], [6.4, top, -10]], { side: 0, tint: 0x2f996f, every: 1.86, wide: 0.14, hole: 0x355776 });
+      });
       // A light on the far hem, just outside the next mouth. The stocking hides the one above.
       const [lx, lz] = turn(i, 9.23, -10.95);
       k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 15, power: 3.5, yaw: yaw + 0.65 });

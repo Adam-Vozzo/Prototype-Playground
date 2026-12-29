@@ -60,17 +60,22 @@ function tomato(m: Mason, x: number, z: number, R: number) {
       };
     skin(m, leaf, [-1, 0, 1], steps(0, 1, 0.2), { tex: WOOL, solid: false, cell: 99, double: true }, { flip: true, feel: 0.02, uv: (u, v) => [u, v * 2], tint: (u) => shade(0x5c9c68, u ? 0.9 : 1.1), glow: () => 0.16 });
   }
-  // The crown.
-  for (let i = 0; i < 15; i++) {
-    const a = (i / 15) * tau + 0.2,
+  // The crown. A clutch of brass dress pins and three coloured glass
+  // heads. Leave clear air above the Weight and on the way back out.
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * tau + 0.14 * Math.sin(i * 2.7),
       v = [0.86, 0.72, 0.8][i % 3],
       p = at(a, v),
       lean = [0.42, 0.95, 0.62][i % 3],
       l = R * [1.7, 1.35, 1.5][i % 3],
       e: P = [p[0] + Math.sin(a) * Math.sin(lean) * l, p[1] + Math.cos(lean) * l, p[2] + Math.cos(a) * Math.sin(lean) * l];
-    if (e[2] < -11) continue;
-    m.bar(p, e, 0.045, deco({ tex: 'iron', tint: 0xe8ecf4, glow: 0.14 }), 5);
-    m.lathe(e[0], e[1] - 0.2, e[2], [[0, 0.05], [0.09, 0.2], [0.24, 0.25], [0.4, 0.16], [0.46, 0.02]], 8, deco({ tint: [0xfffaf0, 0xffe4ec, 0xf0f4ff][i % 3], glow: 0.5 }));
+    if (e[2] > -6.65 && Math.abs(e[0]) < 1.4) continue;
+    if (e[2] < -10.7) {
+      e[2] = -10.63 + 0.14 * Math.sin(a);
+      e[1] += 0.9 + 0.26 * Math.cos(a * 5);
+    }
+    m.bar(p, e, 0.046, deco({ tex: 'iron', tint: 0xe8ba76, glow: 0.29 }), 7);
+    m.lathe(e[0], e[1] - 0.2, e[2], [[0, 0.05], [0.09, 0.2], [0.24, 0.25], [0.4, 0.16], [0.46, 0.02]], 14, deco({ tint: [0xffb65b, 0x52b6bf, 0xec7a78][i % 3], glow: 0.44 }));
   }
 }
 
@@ -85,7 +90,7 @@ export const larder: Shape = (m, r) => {
     coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
     soft: (x, z) => {
       const on = smooth(9, 1, Math.hypot(x * 0.9 - 0.6, (z + 1) * 0.7));
-      return { tint: blend(0xf0a8a8, 0xffe0cc, 0.2 + 0.8 * on), glow: 0.24 + 0.34 * on };
+      return { tint: blend(0x993f5a, 0xffe1ba, 0.19 + 0.81 * on), glow: 0.08 + 0.2 * on };
     },
   });
 
@@ -96,7 +101,7 @@ export const larder: Shape = (m, r) => {
   const lit = (y: number) => smooth(1, RIM, y),
     back: Coat = { tex: 'plain', tint: 0x7c4c5c, solid: 'cloth', cell: 12 };
   for (const e of ['n', 's', 'e', 'w'] as const) {
-    drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 4, rows: Q / 4, tint: (x, y) => blend(SEAM, every2(x, y) ? blend(0xd87888, 0xf0b4a8, 0.3 + 0.5 * lit(y)) : blend(BLUSH, IVORY, 0.55 + 0.45 * lit(y)), smooth(0.1, 0.62, puff(x, y, Q))), glow: (_x, y) => 0.12 + 0.22 * lit(y) });
+    drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 4, rows: Q / 4, tint: (x, y) => blend(SEAM, every2(x, y) ? blend(0xd87888, 0xf0b4a8, 0.3 + 0.5 * lit(y)) : blend(BLUSH, IVORY, 0.55 + 0.45 * lit(y)), smooth(0.1, 0.62, puff(x, y, Q))), glow: (_x, y) => 0.04 + 0.11 * lit(y) });
   }
   tube(m, [[-9.3, RIM, -11.3], [9.3, RIM, -11.3], [9.3, RIM, 11.3], [-9.3, RIM, 11.3], [-9.3, RIM, -11.3]], () => 0.3, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { mitre: true, n: 7, caps: false });
   const day = (y: number) => 1.5 - 0.05 * (y - RIM);
@@ -108,7 +113,12 @@ export const larder: Shape = (m, r) => {
 
   /* The crown, and what lies before it. */
   k.button(m, 0, 0, -6, 4.4, { thick: 0.5 });
+  // The tomato sits in the fluted base of a gilt thimble.
+  m.lathe(0, 0.018, -9, [[0, 1.49], [0.1, 1.56], [0.19, 1.58], [0.23, 1.48], [0.38, 1.57], [0.48, 1.72], [0.55, 1.75], [0.6, 1.62]], 32, { tex: 'iron', tint: 0xffc77c, glow: 0.17, solid: 'metal', uv: 2 });
   tomato(m, 0, -9, 2.2);
+  m.lamp(-1.6, 6, -6.3, 0xffddb6, 12, 3.1);
+  // The last long loop trails out from a seam.
+  tube(m, spline([[-0.04, 3.3, -7.34], [-1.05, 2.1, -7.1], [-1.68, 0.22, -7.34], [-2.22, 0.084, -6.55], [-2.72, 0.076, -5.32], [-1.57, 0.08, -4.08], [0.25, 0.074, -3.33], [1.37, 0.088, -3.85], [0.58, 0.08, -3.54]], 34), 0.047, deco({ tex: 'twist', tint: 0xc62549, glow: 0.18 }), { n: 6 });
   k.lanternPost(m, r, -4.4, 0, -7.4, { kind: 'post', h: 2.6 });
   post(m, r, 5.6, 0, 9.4, { h: 2.8 });
 
@@ -138,14 +148,17 @@ export const larder: Shape = (m, r) => {
       }
     },
   });
-  // Pearls that came off their string, the biggest in the middle still. Three thimbles. The buttons nobody could match.
-  const bead = (i: number): P => [2.4 + Math.sin(-0.5 + i * 0.23) * 4.2, 0.02, 0.8 + Math.cos(-0.5 + i * 0.23) * 3.2];
-  for (let i = 0; i < 11; i++) {
+  // The free pearls have rolled away from the broken end. The rest
+  // still follow the string as it kinks against the glass.
+  const pearls = [[-1.26, 5], [-0.94, 4.46], [0.52, 3.94], [2.85, 5.43], [3.44, 4.71], [3.78, 3.74], [4.38, 2.93], [5.28, 2.6], [6.06, 2.72], [6.75, 2.42], [6.82, 1.74]],
+    bead = (i: number): P => [pearls[i][0], 0.04, pearls[i][1]];
+  tube(m, spline(pearls.slice(3).map(([x, z], i): P => [x, 0.49 - i * 0.033, z]), 32), 0.036, deco({ tex: 'twist', tint: 0xf2d494 }), { n: 5 });
+  for (let i = 0; i < pearls.length; i++) {
     const R = 0.52 - Math.abs(i - 5) * 0.055,
       p = bead(i);
-    skin(m, (a, v) => [p[0] + Math.sin(a) * Math.sin(v) * R, 0.02 + R - Math.cos(v) * R, p[2] + Math.cos(a) * Math.sin(v) * R], steps(0, tau, tau / 14), steps(0.3, Math.PI - 0.01, 0.4), { tint: 0xfff4ea, solid: R > 0.3 ? 'glass' : false, cell: 99 }, { feel: 0.05, tint: (_a, v) => blend(0x94606c, 0xd8aca8, smooth(0.6, 2.7, v)), glow: (_a, v) => 0.02 + 0.1 * smooth(1.6, 2.9, v) });
+    skin(m, (a, v) => [p[0] + Math.sin(a) * Math.sin(v) * R, 0.02 + R - Math.cos(v) * R, p[2] + Math.cos(a) * Math.sin(v) * R], steps(0, tau, tau / 14), steps(0.01, Math.PI - 0.01, 0.3), { tint: 0xfff4ea, solid: 'glass', cell: 99 }, { feel: 0.05, tint: (_a, v) => blend(0x743754, 0xffe4c8, smooth(0.6, 2.7, v)), glow: (a, v) => 0.08 + 0.2 * smooth(1.6, 2.9, v) + 0.64 * Math.exp(-32 * ((a - 5.4) ** 2 + (v - 2.3) ** 2)) });
   }
-  tube(m, spline([bead(10), [6.2, 0.07, 0.4], [4.2, 0.07, -1.2], [5, 0.07, -3.4], [3.6, 0.07, -3]], 14), () => 0.035, deco({ tex: 'twist', tint: 0xf0e0d4 }), { n: 4 });
+  tube(m, spline([[6.82, 0.26, 1.74], [6.2, 0.07, 0.4], [4.2, 0.07, -1.2], [5, 0.07, -3.4], [3.6, 0.07, -3]], 14), () => 0.035, deco({ tex: 'twist', tint: 0xf0e0d4 }), { n: 4 });
   for (const [x, z, s] of [[8.3, 1.9, 0.8], [7.6, 0.8, 0.66], [8.4, 0.1, 0.54]]) m.lathe(x, 1.24, z, [[0, s * 0.62], [s * 0.1, s * 0.66], [s * 0.16, s * 0.58], [s * 1.2, s * 0.44], [s * 1.36, s * 0.24], [s * 1.4, 0.02]], 13, { tint: 0xdfe6f2, solid: 'metal', cell: 99, glow: 0.2 });
   for (const [x, z, s, t] of [[-4.6, -10.2, 2.4, 0xf4dce0], [-6.8, -10.3, 1.8, 0xd8dcf0], [-8.3, -10.3, 1.3, 0xf8ecc8]]) k.button(m, x, s * 0.42, z, s, { tilt: 1.3, yaw: 0, tint: t });
 

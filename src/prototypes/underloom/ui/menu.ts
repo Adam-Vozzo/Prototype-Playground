@@ -3,6 +3,7 @@ import { ArrowLeft, BedSingle } from 'lucide';
 import { h } from '../../../lib/dom';
 import type { Game } from '../game/types';
 import type { Loom } from '../game/game';
+import { axis, thePad } from '../game/pads';
 import { bed, home } from '../sim/rest';
 import { basket } from './basket';
 import { logbook, unread } from './logbook';
@@ -73,7 +74,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     here.replaceChildren(
       h('p', { class: 'ul-menu-place' }, game.area.title),
       h('p', { class: 'ul-menu-sub' }, game.area.subtitle),
-      h('p', { class: 'ul-menu-tally' }, `${p.lint} lint, ${worn} ${worn === 1 ? 'notion' : 'notions'}, ${cards} ${cards === 1 ? 'slip' : 'slips'}`),
+      h('p', { class: 'ul-menu-tally' }, `${p.lint} lint, ${worn} ${worn === 1 ? 'notion' : 'notions'}, ${cards} ${cards === 1 ? 'Logbook entry' : 'Logbook entries'}`),
     );
     list.replaceChildren(...rows);
     rows.forEach((r, i) => r.style.setProperty('--i', String(i)));
@@ -105,12 +106,20 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       h(
         'div',
         { class: 'ul-leaf ul-leaf-' + to },
-        h('header', { class: 'ul-leaf-head' }, button('Back', () => turn(null), { icon: ArrowLeft, class: 'is-quiet ul-leaf-back' }), h('h2', { class: 'ul-h' }, title)),
+        h('header', { class: 'ul-leaf-head' },
+          button('Back', () => turn(null), { icon: ArrowLeft, class: 'is-quiet ul-leaf-back' }), h('h2', { class: 'ul-h' }, title),
+          own && h('p', { class: 'ul-page-keys' },
+            h('span', { class: 'is-pad' }, 'LB / RB change tabs · Right stick scrolls · B goes back'),
+            h('span', { class: 'is-keys' }, '[ ] change tabs · PgUp / PgDn scroll · Esc goes back')),
+        ),
         h('div', { class: 'ul-leaf-body' }, ...body),
       ),
     );
     // On a phone the page replaces the list, so focus follows it there.
-    if (focus && getComputedStyle(view.querySelector('.ul-leaf-back')!).display !== 'none') view.querySelector<HTMLElement>('.ul-leaf-back')!.focus();
+    if (focus) {
+      const back = view.querySelector<HTMLElement>('.ul-leaf-back')!;
+      (back.offsetParent ? back : view.querySelector<HTMLElement>('.ul-tab[aria-selected="true"]'))?.focus();
+    }
   }
 
   /* ---------- pages ---------- */
@@ -177,6 +186,13 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     },
   };
 
+  // Text-only leaves (stitches, the purse, a long letter) have no buttons to steer to.
+  function scrollByPage(step: number) {
+    const leaf = view.querySelector<HTMLElement>('.ul-log-slip, .ul-shelf, .ul-set');
+    if (!leaf || !leaf.offsetParent || leaf.scrollHeight <= leaf.clientHeight) return false;
+    leaf.scrollTop += step * leaf.clientHeight;
+    return true;
+  }
   const layer: Layer = {
     el,
     pause: true,
@@ -186,7 +202,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       else close();
     },
     first: () => list.querySelector<HTMLElement>('.ul-item'),
-    key: (e) => !!keys?.key?.(e),
+    key: (e) => !!keys?.key?.(e) || ((e.code === 'PageUp' || e.code === 'PageDown') && scrollByPage(e.code === 'PageUp' ? -0.8 : 0.8)),
     nav(n) {
       if (keys?.nav?.(n)) return true;
       // Left from a page goes back to the list beside it.
@@ -228,9 +244,14 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       desk.open(layer);
       void el.offsetWidth;
       el.classList.add('is-in');
-      if (at) {
-        turn(at);
-        if (tabs.get(at)?.offsetParent) tabs.get(at)!.focus();
+      if (at) turn(at);
+    },
+    scroll(dt: number) {
+      if (!page || !el.contains(document.activeElement)) return;
+      const pad = thePad();
+      if (pad) {
+        const y = axis(pad, 3);
+        if (y) scrollByPage(y * dt * 1.4);
       }
     },
     close,

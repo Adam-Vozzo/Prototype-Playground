@@ -573,7 +573,7 @@ export interface TalkLine {
   who: string;
   text: string;
   /** Choices end the line. */
-  choices?: { label: string; news?: boolean; then: () => TalkLine[] | void }[];
+  choices?: { label: string; news?: boolean; goodbye?: boolean; then: () => TalkLine[] | void }[];
   act?: string;
   run?: (game: Game) => void;
 }
@@ -739,7 +739,7 @@ export interface Save {
   /** What the map shows. Only ui/known.ts writes it. */
   map?: import('../ui/known').MapSave;
   /** For what people say. Only story/ writes it: how the hero died last, and the last rumour heard. */
-  story?: { died?: { cause: string; by: string; room: string }; rumour?: { id: string; at: number } };
+  story?: { died?: { cause: string; by: string; room: string }; rumour?: { id: string; at: number }; words?: Record<string, string> };
 }
 
 /* ---------- events ---------- */

@@ -295,6 +295,13 @@ export function spill(r: Room, at: V3, dye: Dye | null, R = 1.4): Puddle | null 
   if (!e) return null;
   adopt(r, e, dye, R);
   if (dye === 'red') {
+    // The mark mixes a flat colour over the whole spill, including the
+    // dark edge of the oil. Let the wet grain show through on this bank.
+    if (r.id === 'dye.madder') {
+      const u = e.skin!.uniforms;
+      u.uMark.value.w = 0.19;
+      u.uTint.value.setHex(0xff5c32).multiplyScalar(9);
+    }
     e.traits = { flammable: 5 };
     e.blaze = 0.9;
     let back = 0;

@@ -8,9 +8,10 @@ import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import { SUN } from '../../../look/sun';
+import { seal } from '../../../sim/goods/seals';
 import { china } from '../../../sim/goods/china';
 import type { Lives, Room } from '../../types';
-import { things } from './larder';
+import { SERVICE, things } from './larder';
 import { MOON } from './moon';
 import { glass } from './glass';
 import { gossamer } from './stocking';
@@ -110,7 +111,7 @@ const rooms: Lives = {
   async garden(r) {
     lay(r);
     r.read('mo-beds', r.p(-7.2, 1, -8.4), { title: 'Mushroom Beds', sort: 'KEPT IN ROWS', text: 'Nobody here owns a clock, a word or a fence. Walk between them.' }, 1.4);
-    if (r.has('ring')) r.prop('ring', r.mark('ring').at);
+    for (const at of spots(r, 'ring')) r.prop('ring', at);
     // The crop. What is picked comes up again, and they count.
     const rows = r.marks('row').flatMap((q) => [-1.1, 0, 1.1].map((x) => q.at.clone().setX(q.at.x + x)));
     sow(r.game, rows, r.rand);
@@ -180,11 +181,20 @@ const rooms: Lives = {
     r.read('mo-chair', r.p(5.4, 0.9, -26), { title: 'A Chair by the Door', sort: 'BLACK OAK', text: 'It faces the way you came in. The seat is worn, and the others aren’t.' }, 1);
     // The Larder's front door, seen from inside.
     const lid = local(r, r.mark('plate').at);
-    china(r, { id: 'plate', form: 'lid', at: lid, wide: 3.7, high: 3.25, title: 'Somebody’s Best Plate', text: 'Laid over the hole so that nobody should fall down it. It is cracked right across, and a lamp shows through from underneath, so there is a down to fall. The mends are older than the crack.' });
+    china(r, { id: 'plate', form: 'lid', face: SERVICE, at: lid, wide: 3.7, high: 3.25, title: 'Somebody’s Best Plate', text: 'Laid over the hole so that nobody should fall down it. It is cracked right across, and a lamp shows through from underneath, so there is a down to fall. The mends are older than the crack.' });
     await life(r);
   },
   async gully(r) {
     lay(r);
+    // Unpick a single bulb on the way back to Farthing. It is an ordinary
+    // piece of stock, like the ones Jack gives for oil.
+    if (!r.get('lining')) r.add(seal(r.game, 'thread', r.p(-10.54, 14, -11.96), {
+      wide: 1.8, high: 1.36, solid: false,
+      open() {
+        r.set('lining', 1);
+        r.prop('spark', [-10.54, 14.46, -11.4]);
+      },
+    }));
     // It is still alight when one stands by it, so that from the bottom one sees the two of them: its own, cold, and the warm one over the lip.
     if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at), 3);
     else {

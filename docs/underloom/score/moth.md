@@ -40,6 +40,17 @@ The plan, places and builders agree on fifteen rooms. The album has 37 arrivals,
 
 **The owner's three places, checked again.** From the foot of the Shaft you can trace one web between the posts now. Its spokes are very straight. At the first jump, two bright flat panels face one another like the insides of a lift. The square lip of the Case-Makers' flue and the Moon Room's blocks have the same problem. The test hero got up the flue and all four climbs of the Shaft. In Lantern Hollow the awkward meeting of glass, rug and cord is still plainest when you walk right up to it.
 
+## Third group, 29 December, for review
+
+| Room | What to look for from the door | What to try |
+| --- | --- | --- |
+| The Tatter Market | The tied skirt has a scalloped braid and a broad ribbon, with a different fall on either side of the knot. | Follow the stitching round the bank. Find the three smaller awnings under the great one and exchange a mushroom for oil, oil for a bulb and the bulb for a pin. |
+| Linkman's Gully | One horn toggle has pulled the loops of the coat down into the light. Below it the long scarf turns towards the pocket. | Follow the red thread, then look beside the last lamp. The last few stitches hold a spark bulb. Try the fold in both directions too. |
+| The Mushroom Beds | Two buckled braces over a stitched bib, with the tallest mushrooms already on the patch beside you. | Take the high button for the Puffball. On the way back from market try the lower ring across the rows, towards the cases. |
+| The Moon Room | The cloak has come unfastened. Its silver edge falls away on the left and rises to the Eye. | Climb the slit below the button. Look back for the great pearl clasp. Find the little crescent again on the high pocket by the candle. |
+| Mother's Larder | A fan of pins, glass heads of different colours. The pearls that rolled away lie apart from the thread. | Take the Weight and try the dish, then the Hall plate. Look for the same chipped petal on both. |
+| The Silk Shaft | The first landing has a turned facing. Its edge dips between the corners. | Step through the split in the web under the entrance. Find the green light, take the lower thread and then the other, back to the door. |
+
 ## Phrases
 
 1. **Let in** (hem, first fold, lantern). Invitation, development, rest. From the wardrobe to the valley to the bed under glass.
@@ -72,9 +83,9 @@ Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to
 
 ## The Hem
 
-- **Enter:** By a parted curtain, high up. A pole as thick as a tree, and on it, lower than one's feet, somebody's coats.
+- **Enter:** By a parted curtain, high up. Across the end of the wardrobe a coat big enough to live in, buttoned to the throat. To the left another rail goes away below one's feet.
 - **Question:** Whose size is that? (And then: is that light walking?)
-- **Steps:** Slow along the shelf, a small coat close below on one's left and the big one beyond it. Round the great gather to the Post, its lamp and the mushrooms in the pool of day. Down, slower, through a shaft of sun.
+- **Steps:** Along the shelf, looking down into the pink lining of an open coat. Round the great gather to the Post and the mushrooms in the pool of day. Now one can walk under the coat that was at eye level. Down, slower, through a shaft of sun.
 - **Aside:** At the bend at the bottom, a child's coat with its sleeve on the ground, one button missing (it lies on the way), and somebody knitted looking out of the pocket.
 - **Turn:** West, and there it hangs open: collar, lapels, a row of buttons as big as plates. The way goes in at its front, striped lining on both sides, a lamp where the heart would be, and out by the vent at its back.
 - **Leave:** Towards the pale door. Over the shoulder it is a coat again: half a belt, two buttons, its tails turned back on the lining.
@@ -100,7 +111,7 @@ Inside a quilted dressing gown, buttoned up round one candle.
 - **Enter:** Where a button has been left undone. Dark quilt at one's shoulder, and further in it turns rose.
 - **Question:** Who sleeps in there?
 - **Steps:** Along the cord of the gown, which lies on the ground and points at the opening of the glass.
-- **Rest:** The bed, the candle, wings round it.
+- **Rest:** Between the brass feet onto a quilt cut round to fit the bell. The little bed is open, with a lamp inside it. The candle is on the left. Moths come to it.
 - **Aside:** The breast pocket, with a thread stitched up its front; its top is the ledge of the high door.
 - **Leave:** Back towards the buttons, one above the other over the door.
 
@@ -130,7 +141,7 @@ Somebody's thick white jumper, thrown down, with a village on its lap as if it h
 - **Enter:** At the shoulder, high up. Button roofs below, lit windows, and far across them something green.
 - **Question:** What is climbing there?
 - **Steps:** Down along the sleeve with the green ribbon; at every bend the roofs are nearer, until they are overhead.
-- **Turn:** The square, under the washing line. The green is a darn between two cables, and a grub goes up it, slowly, the way one has to go oneself.
+- **Turn:** The square, under the washing line. A green ball of wool unwinds into a flower in a patch of sun. Take the Ladder Stitch from the middle of the flower. Follow the free end to the darn between two cables. A grub goes up it, slowly, the way one has to go oneself.
 - **Aside:** The slot behind, with folded jumpers one above the other.
 - **Leave:** Up between the cables, as one has just been shown.
 
@@ -141,7 +152,7 @@ The inside of a silk stocking, and it has laddered.
 - **Enter:** Out of the chimney, in ink.
 - **Question:** How does one get up there?
 - **Steps:** Four ladders, green, each beginning where the last one ends; at each the silk is a little paler.
-- **Aside:** The thread, for those who fall or who have been here before.
+- **Aside:** A web stretched from fold to fold. The dust catches the light at the knots. Where the thread has broken there is still a film of silk to catch whoever falls. A loose end leads back up.
 - **Leave:** At the top, in pearl, where a mushroom stands under a lamp.
 
 ## The Moon Room

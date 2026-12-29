@@ -39,3 +39,21 @@ Also: hoist, bare wall at the head (2,98,5, south); crabshelf, the green carpet 
 ## Mended after it
 
 First windgap, threadbridge, run and counting, then beltfoot, crabshelf, highracks, washing, hoist and flue: for the same eye to look at again. From the Wind Gap the outsides of the Turning Stair and the Spindle Wood are put away (`AWAY`, `world/vistas/regions.ts`): they stood before the town. How far a room sees into the country is `clear` in its palette.
+
+## What the next room pass should take on
+
+29 December. From 29 entries to these nine rooms before the work on the short ways, and from the Cards chute afterwards. Leave the ways and the things people came for where they are.
+
+- **High Racks.** From the Wood the post divides the light exactly in half. The Wind Gap has almost the same view. Let one opening show the head of the fallen press against the day and the other the whole depth of the street. At the washing end break up the long, perfectly full green shelves. From the Cards chute the runner ends square on a plank above the drop. What has blown out of the chute and caught on that edge?
+- **The Run.** From the roof the nearest thing is a cut edge of the floor. Give it an end grain and a return under the lip. The slit is bright enough to bleach the sample away. Coming back from the hoist, the lengths of dyed cloth look like walls with the runner disappearing into one.
+- **Hoist Head.** At the Run door a foot of timber hides the first arm. From the bottom every shelf on the far side is the same shade of tan. Look back from the cage and give the tall board seams a change of scale at quay height. Judge the quay by riding in from town with the latch up. A cold start at its door puts you in the pit.
+- **Turning Stair.** Let the round of the screw cut into the ceiling. The unbroken brown corner behind it is as large in the eye as the stair. From the Wood the daylight catches a blank landing and leaves the first step down out of sight.
+- **Low Racks.** From Belt Foot the far light flattens the middle road into the back wall. There is a long stretch of bare grain at the foot of the gallery. From the flue the rack faces repeat all the way up to the eaves. Keep the shafts of light between the uprights.
+- **Counting House.** From the ladder the lamp hangs over the hat, the tall desk leg cuts the pay sign and the round rug looks painted on. Move the light off that axis, look across the open drawers and let the edge of the rug curl where it passes under the chest.
+- **Washing Day.** At the eastern sill the hems make one unbroken wall. From the bridge the uprights are dead straight and the far rack fills the gap where the wind ought to come through. Keep the dip of the lines over the runner.
+- **Vacant Possession.** Coming back, the first view is a blank end of a cupboard. The dark wall beyond it repeats in exact rows. From above the great flat of empty boards to the right gives no sense of the depth of the queue underneath.
+- **Rising Room.** At the foot the streamers read as posts. From the Wind Gap the flue hides behind the near edge of the landing. From the Harness the far shelves read as one painted wall. Break the silhouette with the underside of the next hoop and throw its light down the shaft.
+
+### Underfoot
+
+Five places for the pass to inspect from `ground.mjs`. In Low Racks the foot goes through the broken planks at (−11.1, 13.7, −3.9). In Turning Stair look at the turned wood at (9.6, 0.5, −8.9). In the Run the hem of the great cloth at (3.9, 16, 9.4) keeps the hero from running straight off the edge. Test how close the boots get to it. Two more folds touch the walker at x −10.1, y 16, z −6.6 and 2.6. All five are on pieces left in place.

@@ -6,28 +6,30 @@ export const OUTER = { deck: 14, pile: -24, top: 31.7, hole: { x: 3, y: 23.4, R:
 
 const ease = (t: number) => ((t = Math.max(0, Math.min(1, t))), t * t * (3 - 2 * t)),
   mix = (a: number, b: number, t: number) => a + (b - a) * t;
-/** z of the inner face at (x, y), from the platform up. Straight for as high as somebody stands; both close round the door at the east end. */
+const curl = (t: number) => 1 - Math.sqrt(Math.max(0, 1 - t * t));
+/** The inner faces stand straight to head height and close round the door at the east end. */
 export const outerWall = {
   n(x: number, y: number) {
-    const w = ease((x + 15) / 13),
+    const w = ease((x + 22) / 12),
       over = Math.max(0, (y - 18) / 13.7),
-      z = -11.36 + w * (13.2 * over ** 2.2 + 0.3 * Math.min(1, over * 5) * Math.sin(x * 0.42 + y * 0.25));
+      z = -11.36 + w * (13.2 * curl(over) + 0.3 * Math.min(1, over * 5) * Math.sin(x * 0.42 + y * 0.25));
     return mix(z, Math.max(z, -4.5), ease((x - 21.5) / 9));
   },
   s(x: number, y: number) {
-    const w = ease((x + 26) / 9),
-      over = Math.max(0, (y - 22.5) / 9.2),
-      z = 11.36 - w * (6.4 * over ** 1.8 + 0.25 * Math.min(1, over * 5) * Math.sin(x * 0.36 + 2));
+    const w = ease((x + 28) / 5),
+      over = Math.max(0, (y - 19.8) / 11.9),
+      z = 11.36 - w * (7.9 * curl(over) + 0.25 * Math.min(1, over * 5) * Math.sin(x * 0.36 + 2));
     return mix(z, Math.min(z, 4.9), ease((x - 21.5) / 9));
   },
 };
+export const courses = [13, 16, 18, 19.7, OUTER.hole.y - OUTER.hole.R, OUTER.hole.y, OUTER.hole.y + OUTER.hole.R, 27.2, 28.7, 30.2, 31.05, 31.54, OUTER.top];
 /** The faces it is made of, each as its four corners the way one sees them from inside. */
 export function outerCells(side: 'n' | 's'): [Q, Q, Q, Q][] {
-  const { pile, top, hole } = OUTER,
+  const { pile, hole } = OUTER,
     { x, y, R } = hole,
     n = side === 'n',
-    xs = n ? [pile - 1.4, -21, -18, -15, -12, -9, -6, -2.5, x - R, x + R, 8, 11.5, 15, 18.5, 21.5, 24, 26.5, 29, 31.4] : [pile - 1.4, -20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20, 22, 24, 26.5, 29, 31.4],
-    ys = [13, 16, 18, 19.7, y - R, y + R - 2, y + R, 27.2, 28.7, 30.2, top],
+    xs = n ? [pile - 1.4, -21, -18, -16.5, -15, -12, -8.5, -6, -2.5, x - R, x + R, 7, 11.5, 14.7, 18.5, 22.1, 24, 25.5, 27, 28.5, 30, 31.4] : [pile - 1.4, -20, -16.5, -12, -8.5, -4, 0, 4, 7, 12, 14.7, 20, 22.1, 24, 25.5, 27, 28.5, 30, 31.4],
+    ys = courses,
     out: [Q, Q, Q, Q][] = [];
   for (let i = 1; i < xs.length; i++)
     for (let j = 1; j < ys.length; j++) {

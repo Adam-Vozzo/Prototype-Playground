@@ -298,6 +298,86 @@ export function threadOf(r: Room, a: P, b: P, tint: number, thick = 0.07): Threa
   return t;
 }
 
+/** The ladder over the clerk's door. Two metres of it are enough to get from the
+ * boards by the bed to the side of the landing. The latch already keeps its state. */
+export function clerkLadder(r: Room, above: boolean) {
+  const { m, game } = r, door = r.doors['cr-13'],
+    cord = deco({ tex: 'twist', tint: 0xf0cf8d, uv: 0.5, glow: 0.27 }),
+    rung = deco({ ...turnedWood, tint: 0xe6a55b, glow: 0.14 }),
+    white = deco({ tex: 'cloth', tint: 0xfff9df, glow: 0.48, double: true });
+  if (above) {
+    // The two end cheeks bolt to the head of the jamb. Waste paper
+    // from the Chute has caught between the turns, as it has in the street.
+    const roll = m.part(() => {
+      m.bar([-1.24, 0, 0], [1.24, 0, 0], 0.17, rung, 10);
+      for (const s of [-1, 1]) {
+        m.box(s * 1.06, -0.22, 0.27, 0.16, 0.56, 0.98, deco(wood));
+        m.bar([s * 1.14, 0, 0], [s * 1.23, 0, 0], 0.24, strap, 10);
+        m.bar([s * 0.48, 0, 0], [s * 0.69, 0, 0], 0.43, cord, 12);
+      }
+      for (let i = 0; i < 8; i++) {
+        const y = 0.36 * Math.sin(i * Math.PI / 4), z = 0.36 * Math.cos(i * Math.PI / 4);
+        m.bar([-0.85, y, z], [0.85, y, z], 0.08, rung, 8);
+      }
+      for (const [x, y, end] of [[-0.72, 0, -0.53], [-0.24, 0.26, -0.18], [0.34, -0.24, -0.95]]) {
+        m.quad([x, y, -0.3], [x + 0.22, y, -0.3], [x + 0.19, end, -0.55], [x - 0.1, end + 0.08, -0.62], white);
+      }
+    });
+    m.place(roll, door.at[0], door.high + 0.18, door.at[2] - 1.28);
+    return;
+  }
+  const [x, z] = [2.35, -12.54],
+    ladder = m.part(() => {
+      for (const s of [-0.44, 0.44]) {
+        m.bar([0, -1.91, s], [0, 0.15, s], 0.056, cord, 6);
+        m.bar([0, 0.15, s], [-0.46, 0.15, s], 0.056, cord, 6);
+        m.box(-0.42, -0.06, s, 0.18, 0.32, 0.16, strap);
+      }
+      for (let i = 0; i < 5; i++) m.bar([0, -0.13 - i * 0.42, -0.51], [0, -0.13 - i * 0.42, 0.51], 0.075, rung, 8);
+      // The light in the door falls through the rungs towards the bed.
+      for (let i = 0; i < 5; i++) {
+        const at = (t: number, s: number): P => [t + s * 0.42, -1.977, t * 1.87 - s * 0.25];
+        const t = 0.32 + i * 0.55;
+        m.quad(at(t, -1), at(t + 0.38, -1), at(t + 0.38, 1), at(t, 1), deco({ ...boards, tint: 0xffca81, glow: 0.91 - 0.1 * i }));
+      }
+    });
+  m.place(ladder, x, 2, z);
+  ladder.node.visible = false;
+  const lower = () => {
+    if (ladder.node.visible || !game.save.doors[door.id]) return;
+    ladder.node.visible = true;
+    m.hold([x, 0.1, z], [x, 2.5, z], 'pole', { face: [1, 0, 0], first: 0.09, every: 0.42, wide: 0.88 });
+  };
+  lower();
+  if (!ladder.node.visible) r.every(lower);
+}
+
+/** A cut length of the gold weft. One end still high on the eye, the other
+ * snagged at hand height on the climbing rope below. */
+export function looseEnds(r: Room) {
+  const { m, game } = r,
+    silk = deco({ tex: 'twist', tint: 0xffcd62, glow: 0.44, uv: 0.5 }),
+    fray = deco({ ...silk, tint: 0xffeeb9 }),
+    end = (long: number) => m.part(() => {
+      const a = long * 0.08;
+      tube(m, [[0, 0, 0], [-a, -long * 0.38, a * 0.5], [a * 0.2, -long * 0.82, a], [0, -long, 0]], 0.085, silk, { n: 7 });
+      for (const s of [-1, 1]) {
+        tube(m, [[0, -long, 0], [s * 0.11, -long - 0.16, 0.04], [s * 0.14, -long - 0.5 + s * 0.08, -0.1]], 0.036, fray, { n: 4 });
+      }
+    }),
+    upper = end(6.8), lower = end(1.55);
+  m.place(upper, 9, 26.17, 7.4);
+  m.place(lower, 12.9, 3.6, 7.4);
+  r.every(() => {
+    lower.node.visible = upper.node.visible = r.flag('#caught');
+    if (!upper.node.visible) return;
+    const t = game.time;
+    upper.node.rotation.z = -0.22 + Math.sin(t * 1.6) * 0.13;
+    upper.node.rotation.x = Math.cos(t * 1.34) * 0.065;
+    lower.node.rotation.z = -0.32 + Math.cos(t * 2.3) * 0.14;
+  });
+}
+
 /** Rolled up until somebody kicks it down from above; from then on it hangs there for good. */
 export function ropeLadder(r: Room, at: Mark, foot: number, key: string) {
   const { m } = r,

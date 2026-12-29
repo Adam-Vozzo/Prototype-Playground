@@ -55,7 +55,7 @@ const harness: RegionPlan = {
       name: 'The Refectory', role: 'rest', mins: 6, secs: 10, bed: 'refectory',
       idea: 'Long tables laid for a meal nobody was told to eat. Hob is at the end of one, out of uniform, not having gone any further than this.',
       stands: { hob: 'The end seat of a long table.' },
-      items: [{ id: 'ha-page-refectory', kind: 'page', what: 'refectory' }],
+      items: [{ id: 'ha-page-refectory', kind: 'page', what: 'refectory', needs: 'unpick', how: 'Pull the red stitching out of the napkin laid for the great string.' }],
     },
     bellmaker: {
       palette: 'harnessWarm',

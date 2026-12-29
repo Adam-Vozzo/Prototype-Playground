@@ -51,7 +51,7 @@ export function row(m: Mason, r: Kit, x0: number, x1: number, y: number, h: numb
     const x = i * each - ox;
     if (o.gaps?.some(([a, b]) => x > a && x < b)) continue;
     const short = q() < (o.broken ?? 0.03);
-    k.tooth(m, x, y, z, short ? h * (0.3 + q() * 0.4) : h, { w, d: o.d ?? 1.5, broken: short, tint: shade(k.hue.iron, 0.88 + q() * 0.22) });
+    k.blade(m, x, y - 0.4, z, (short ? h * (0.3 + q() * 0.4) : h) + 0.4, 'batten', i);
   }
 }
 /** x and z from, to; its top. On two baulks the long way. */
@@ -82,7 +82,7 @@ function knot(m: Mason, h: number, shed: boolean) {
   }
   for (const s of [-1, 1]) {
     m.box(s * 3.13, -0.48, 0.51, 3.62, 0.57, 0.88, iron);
-    beam(m, [s * 2.25, h + 0.47, 0.39], [s * 4.52, 0, 0.39], 0.69, 0.46, iron);
+    beam(m, [s * 2.25, h + 0.47, 0.39], [s * 4.52, 0, 0.39], 0.69, 0.46, shed ? iron : { ...iron, solid: 'metal' });
     // Take the red lashing over the head, then back round the
     // roller. Keep the space between the two posts for the seal.
     m.bar([s * 1.72, 0.21, 0.59], [s * 1.72, h + 0.61, 0.59], 0.23, tie, 6);
@@ -108,7 +108,7 @@ function knot(m: Mason, h: number, shed: boolean) {
         }
       }
     } else {
-      m.bar([s * 1.78, h + 0.2, 0.75], [s * 4.38 - 0.3, 0, 0.76], 0.15, { ...flax, tint: 0xffad21, glow: 0.94 }, 5);
+      m.bar([s * 1.78, h + 0.2, 0.75], [s * 4.38 - 0.3, 0, 0.76], 0.15, { ...flax, solid: 'cloth', tint: 0xffad21, glow: 0.94 }, 5);
     }
   }
 }

@@ -38,6 +38,13 @@ function teasel(m: Mason, r: Kit) {
       const [lo, l, h, e] = [at(a, Math.max(0.02, y - 0.5 * s), 0.05), at(a - w, y, 0.05), at(a, Math.min(9.2, y + 0.5 * s), 0.05), at(a + w, y, 0.05)],
         tip = at(a, y, 0.62 + rnd() * 0.25);
       tip[1] += 0.55;
+      // Over the door the dry scales have curled back in the heat.
+      const warm = Math.max(0, Math.cos(a + 0.46)) ** 3 * (1 - smooth(4, 8.5, y));
+      for (const v of [l, e]) {
+        v[0] += (lo[0] - v[0]) * 0.32 * warm;
+        v[2] += (lo[2] - v[2]) * 0.32 * warm;
+      }
+      tip[1] += warm * 0.24;
       const tint = [0xa8806a, 0xbc9478, 0x94705c][Math.floor(rnd() * 3)];
       for (const [p, q] of [[lo, e], [e, h], [h, l], [l, lo]] as const) m.tri(p, q, tip, { ...husk, tint });
     }
@@ -48,6 +55,16 @@ function teasel(m: Mason, r: Kit) {
       a = to + half * 1.04 * -Math.cos(t * Math.PI);
     return at(a, Math.max(0, (high + 0.12) * Math.sin(t * Math.PI) ** 0.42), 0.1);
   }), 0.17, { ...husk, tint: 0x8a6a50, uv: 1.5 }, { n: 6 });
+  // Two bright bindings on the stitched inner edge of each opening.
+  for (const [to, half, high] of HUT.ways) {
+    const rim = (a: number, u: number) => at(to - half * Math.cos(a), (high + 0.08) * Math.sin(a) ** 0.42, u);
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 32, b = (i + 1) * Math.PI / 32;
+      m.quad(rim(a, -0.1), rim(b, -0.1), rim(b, 0.42), rim(a, 0.42), { tex: 'wool', tint: 0x993526, double: true, solid: false, glow: 0.21 });
+      m.bar(rim(a + 0.02, 0.42), rim(b - 0.02, 0.43), 0.041, { tex: 'twist', tint: 0xffc45a, glow: 0.73, solid: false }, 5);
+    }
+  }
+  m.lamp(0.44, 4.9, 1.08, 0xffaf58, 9.4, 4.7);
   // The long ones, from under it, that kept the cattle off.
   for (const a of [-2.3, -1.45, 0.45, 1.2, 3.1]) {
     const b = belly(0.6);
@@ -112,7 +129,10 @@ function count(m: Mason, r: Kit) {
   // The drying line is pegged to the crown of the hoop, above the sight of the wicket.
   const crown: P = [6.59, 5.42, -9.02];
   m.bar(crown, [6.34, 5.42, -8.79], 0.06, ash, 6);
-  mitts(m, at(1.4, 4.72, 0), [6.38, 5.42, -8.83], 5);
+  const peg = at(1.4, 4.72, 0);
+  mitts(m, peg, [6.38, 5.42, -8.83], 3);
+  r.mark('count-mitt', ...peg);
+  m.lamp(2.08, 4.3, -8.35, 0xffc46f, 5.6, 2.8);
 }
 
 /** A sack turned over the loading shelf. The hatch and the boots fit under the left end. */
@@ -162,9 +182,26 @@ const fold: Shape = (m, r) => {
   for (const z of [-4, 4]) girder(m, [-11.4, 10.9, z], [11.4, 10.9, z], 0.8);
   columns(m, r, 0, 10.2, { r: 0.3, skip: (x, z) => x > 0 && z < 0 });
   // The loft you come in by, and down.
-  gallery(m, [-11.35, 6, 9.1], [11.35, 6, 9.1], 4.6, { hold: 'post', rail: 'l', lint: false, open: [[20, 23]] });
+  gallery(m, [-11.35, 6, 9.1], [11.35, 6, 9.1], 4.6, { hold: 'post', rail: 'l', lint: false, open: [[2.1, 7.7], [20, 23]] });
   flight(m, [10.1, 0, -0.8], [10.1, 6, 6.85], 2.2, { rail: 'r' });
+  // A low loading sill leaves a view of the warm house from the door.
+  m.box(-6.45, 6, 6.91, 5.6, 0.17, 0.19, old, 'b');
   teasel(m, r);
+  const cord: Coat = { tex: 'twist', tint: 0xf1bd6d, solid: false, glow: 0.27 };
+  tube(m, [[4, 8.73, 4], [6, 8.02, 4], [8.05, 7.84, 4], [9.83, 7.97, 4], [11.4, 8.44, 4]], 0.034, cord, { n: 5 });
+  r.mark('stair-mitt', 8.05, 7.84, 4);
+  // Drying skins against the cold wall. The bands are the same wool as the pin cushion.
+  for (let i = 0; i < 3; i++) {
+    const z = 0.4 + i * 2.1, h = 5.54 - 0.51 * Math.sin(i * 3.84);
+    m.bar([-11.09, 9.42, z - 1.06], [-11.09, 9.42, z + 1.06], 0.07, old, 8);
+    for (const s of [-1, 1]) m.bar([-11.38, 9.47, z + s * 0.86], [-11.04, 9.47, z + s * 0.86], 0.061, old, 6);
+    for (let j = 0; j < 10; j++) {
+      const side = (t: number, y: number): P => [-11.07 + 0.14 * Math.sin(t * 13) + y * 0.2, 9.44 - y * (h + 0.16 * Math.cos(t * 5)), z + 1.86 * (t - 0.5)];
+      for (const [u, v, tint] of [[0, 0.1, 0xd49250], [0.1, 0.84, [0x944a35, 0x645062, 0x367381][i]], [0.84, 0.88, 0xf4c376], [0.88, 1, 0xb34d29]]) {
+        m.quad(side(j / 10, u), side((j + 1) / 10, u), side((j + 1) / 10, v), side(j / 10, v), { tex: 'wool', tint, glow: 0.16, solid: false, double: true });
+      }
+    }
+  }
   k.stove(m, r, 4.9, 0, -8.1, { yaw: -0.4, pipe: 10, power: 2.4 });
   k.light(m, r, -3.4, 11, 8.6, { drop: 2.4, reach: 10, power: 1.8 });
   // The higher line, in the warm air above the stove. The two ends are pegged

@@ -43,7 +43,28 @@ export const undercroft: Live = (r) => {
   r.read('se-net', [5.2, 2.2, -6], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
 };
 
+/** Clear the top of the doorway and look up the first run.
+ * Any turn of the head leaves the camera in the player's hands. */
+function firstLook(r: Parameters<Live>[0], sill: T.Vector3, yaw: number, pitch: number) {
+  let looking = false;
+  r.onEnter(() => { looking = true; });
+  r.onLeave(() => { looking = false; });
+  r.every((dt) => {
+    if (!looking) return;
+    const { player, input, rigging, director } = r.game;
+    if (player.pos.distanceTo(sill) > 3.6 || input.look.x || input.look.y || player.aiming || director?.on) {
+      looking = false;
+      return;
+    }
+    const k = 1 - Math.exp(-5 * dt), a = yaw - rigging.yaw;
+    rigging.yaw += k * Math.atan2(Math.sin(a), Math.cos(a));
+    rigging.pitch += k * (pitch - rigging.pitch);
+  });
+}
+
 export const berth: Live = async (r) => {
+  firstLook(r, r.p(-12.7, 0, -14.4), 0.49, -0.066);
+  firstLook(r, r.p(0.3, 16, 14.4), -2.29, 0.57);
   const stops = timetable(r.flag);
   r.read('se-timetable', r.mark('timetable').at, {
     title: 'Timetable',
@@ -64,6 +85,8 @@ export const berth: Live = async (r) => {
 
 export const mooring: Live = (r) => {
   const { game } = r;
+  firstLook(r, r.p(14.3, 0, 16.1), -2.54, -0.28);
+  firstLook(r, r.p(13.3, 88, 16.1), -2.4, 0.06);
   washingLift(r, DECKS[DECKS.length - 1]);
   r.item('se-page-mooring', r.mark('page').at);
   // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.

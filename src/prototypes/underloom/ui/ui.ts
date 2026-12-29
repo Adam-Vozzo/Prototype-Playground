@@ -4,6 +4,7 @@ import { h } from '../../../lib/dom';
 import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
+import { begun } from '../game/save';
 import { pages } from '../story/pages';
 import { unpack } from './basket';
 import { makeBench } from './bench';
@@ -16,12 +17,13 @@ import { makeFrost } from './frost';
 import { makeGlass } from './glass';
 import { makeHints } from './hints';
 import { makeHud } from './hud';
-import { knownOf, makeKnown } from './known';
+import { atlasOf, hereOf, knownOf, makeKnown } from './known';
+import { purpose } from './purpose';
 import { makeLens } from './lens';
 import { makeMap } from './map/map';
 import { makeMenu, type Page } from './menu';
 import { makePress } from './plate';
-import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
+import { cap, nameOf, padHeld, padNav, steer, stops, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
 import { rehearse } from './rehearse';
 import { makeRinging } from './ringing';
@@ -42,6 +44,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   const { input } = game,
     loom = game as Loom,
     straight = straightIn();
+  // A different save remounts with ?play. Remember the choice before tidy removes it.
+  let returning = begun(game.save) && (!straight || /[?&]play=/.test(location.hash));
   tidy();
   root.append(h('style', {}, fontCss));
   for (const [k, v] of Object.entries(surfaces())) root.style.setProperty(k, v);
@@ -199,7 +203,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         move(n);
       } else if (e.code === 'Tab') {
         // keep Tab inside the panel that's open
-        const all = [...top.el.querySelectorAll<HTMLElement>('button, a[href], input')].filter((q) => !q.closest('[inert]') && q.getClientRects().length && !(q as HTMLButtonElement).disabled && !(q instanceof HTMLInputElement && q.type === 'radio' && !q.checked));
+        const all = stops(top.el).filter((q) => q.tabIndex >= 0 && !(q instanceof HTMLInputElement && q.type === 'radio' && !q.checked));
         if (!all.length) return;
         const first = all[0],
           last = all[all.length - 1];
@@ -395,9 +399,17 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         rehearsed();
         if (!straight) return start.show();
       }
+      const room = returning && hereOf(game);
+      returning = false;
+      const reminder = room && purpose(game);
+      if (room && reminder) {
+        title = atlasOf(game).rooms.get(room)?.plan.name ?? title;
+        subtitle = reminder;
+      }
       card.replaceChildren(h('span', { class: 'ul-title-thread', 'aria-hidden': 'true' }), h('span', { class: 'ul-title-name' }, title), h('span', { class: 'ul-title-sub' }, subtitle));
       // the first sight of somewhere is worth more room than the tenth; a sentence, on waking, is read rather than looked at
       card.classList.toggle('is-said', title.length > 28);
+      card.classList.toggle('is-returning', !!reminder);
       card.classList.toggle('is-known', titled.has(title) || !!knownOf(game).titled?.[title]);
       titled.add(title);
       if (title.length <= 28) (knownOf(game).titled ??= {})[title] = 1;
@@ -405,7 +417,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       card.classList.remove('is-in');
       void card.offsetWidth;
       card.classList.add('is-in');
-      cardLeft = title.length > 28 ? 5 : 3.6;
+      cardLeft = reminder ? 6 : title.length > 28 ? 5 : 3.6;
       cardFoot = (card.lastElementChild as HTMLElement).getBoundingClientRect().bottom - root.getBoundingClientRect().top;
     },
     talk: (e, lines) => talk.talk(e, lines),
@@ -467,9 +479,15 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       known.look(dt);
       bells.update(dt, busy || !!loom.director?.on);
       map.update(dt);
+      if (menu.open && input.device === 'pad') menu.scroll(dt);
       idle(dt);
       if (top?.pause) game.hitstop(0.03);
-      root.dataset.device = input.device;
+      if (root.dataset.device !== input.device) {
+        root.dataset.device = input.device;
+        for (const key of root.querySelectorAll<HTMLElement>('.ul-cap[data-action]')) {
+          key.replaceWith(cap(key.dataset.action as Action, input));
+        }
+      }
 
       start.update(dt);
       talk.update(dt, top?.el !== undefined && !!talk.talking && !top.el.classList.contains('ul-talk'));

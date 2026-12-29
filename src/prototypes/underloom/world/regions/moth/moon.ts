@@ -3,9 +3,9 @@
  * lies on the floor like a pond. The moths think it is the moon. It is the lamp on Selvage's heddle.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, eaten, gather, once, outside, steps, WOOL, type Hole } from './coats';
+import { blend, crescent, drapes, eaten, gather, once, outside, skin, steps, WOOL, type Hole } from './coats';
 import { CLIMB } from './jumper';
-import { chimney, deco, draped, k, land, mix, outdoors, post, red, smooth, swell, tau, track, tube, type Coat, type P } from './wood';
+import { chimney, deco, draped, k, land, mix, outdoors, post, red, smooth, spline, swell, tau, track, tube, type Coat, type P } from './wood';
 
 /** The hole: how far along the east side, how high its middle, how big. And where what comes in by it lies. */
 export const MOON = { z: -4.4, y: 10.6, r: 6.9 },
@@ -32,11 +32,28 @@ function clasp(m: Parameters<Shape>[0], r: Parameters<Shape>[1]) {
       const [a, b] = [(i / N) * tau, ((i + 1) / N) * tau],
         [[w, o], [W, O]] = [rows[j - 1], rows[j]],
         lit = (v: number) => (j < 4 ? mix(1.15, 0.55, smooth(0.1, 0.8, v / R)) : 0.36),
+        normal = (v: number): P => {
+          const dy = W - w, dr = o - O, l = Math.hypot(dy, dr);
+          return n.map((f, k) => (f * dy + dr * (side[k] * Math.cos(v) + up[k] * Math.sin(v))) / l) as P;
+        },
         c4 = [pearl(a, w), pearl(a, W), pearl(b, W), pearl(b, w)];
-      m.quad(on(a, w, o), on(a, W, O), on(b, W, O), on(b, w, o), { tex: WOOL, solid: false, cell: 99 }, ([[a, w], [a, W], [b, W], [b, w]] as const).map(([v, l]): [number, number] => [(Math.cos(v) * l) / 5, (Math.sin(v) * l) / 5]), { nor: [n, n, n, n], tint: c4, glow: [lit(w), lit(W), lit(W), lit(w)] });
+      m.quad(on(a, w, o), on(a, W, O), on(b, W, O), on(b, w, o), { tex: WOOL, solid: false, cell: 99 }, ([[a, w], [a, W], [b, W], [b, w]] as const).map(([v, l]): [number, number] => [(Math.cos(v) * l) / 5, (Math.sin(v) * l) / 5]), { nor: [normal(a), normal(a), normal(b), normal(b)], tint: c4, glow: [lit(w), lit(W), lit(W), lit(w)] });
     }
   // It is sewn on by two cords, and they go up into the folds.
   for (const s of [-1, 1]) tube(m, [on(Math.PI / 2 + s * 0.5, R * 0.94, 0.5), on(Math.PI / 2 + s * 0.34, R * 1.5, 0.2), on(Math.PI / 2 + s * 0.2, R * 2.6, -0.7)], () => 0.2, deco({ tex: 'twist', tint: 0x7088c0, uv: 1 }), { n: 6 });
+  // A second moon when seen from the latch, until the four holes and
+  // the crossed cord show the scale of the button holding the cloak.
+  for (const s of [-1, 1]) {
+    for (const t of [-1, 1]) {
+      const hole = steps(0, 15, 1).map((i) => {
+        const u = s + 0.45 * Math.cos(i * tau / 16), v = t + 0.45 * Math.sin(i * tau / 16);
+        return on(Math.atan2(v, u), Math.hypot(u, v), 0.34);
+      });
+      m.poly(hole, deco({ tint: INK, double: true }));
+    }
+    const a = Math.atan2(s, 1);
+    tube(m, spline([on(a, 1.43, 0.28), on(a, 1.16, 0.68), on(a, 0, 0.88 + s * 0.18), on(a + Math.PI, 1.16, 0.68), on(a + Math.PI, 1.43, 0.28)], 18), 0.17, deco({ tex: 'twist', tint: 0x5260a2, uv: 0.6 }), { n: 8 });
+  }
   const mid = on(0, 0, 0.6);
   r.halo(mid[0], mid[1], mid[2], 0xe8f4ff, 9, 0.55, 0.05);
   m.lamp(mid[0] + 2.4, mid[1], mid[2] + 1, 0xd0e2ff, 13, 1.6);
@@ -121,6 +138,38 @@ export const moonroom: Shape = (m, r) => {
   r.mark('moonbeam', POND.x, 0, POND.z);
   r.mark('bed', -10.6, ground(-10.6, 8) + 0.05, 8, 2.2);
 
+  // The mark from the pocket again, over the latch home.
+  crescent(m, (u, v) => [17.04 - 0.06 * Math.cos(4 * v), 5.91 + v, 11.3 + u]);
+  // Pale binding on the cut edge of the cloak.
+  for (const s of [-1, 1]) {
+    const edge = steps(0, 1, 1 / 32).map((u): P => {
+      const a = -Math.PI / 2 + Math.PI * u;
+      return [16.88, MOON.y + Math.sin(a) * (MOON.r + 0.28), MOON.z + s * Math.cos(a) * (MOON.r + 0.28)];
+    });
+    tube(m, edge, 0.18, deco({ tex: 'silk', tint: 0xbad0ec, glow: 0.49, uv: 1.2 }), { n: 7 });
+  }
+  for (const [x, z] of [[-15.1, -8], [15.5, 11.5]]) m.lamp(x, 2.4, z, 0xffcca0, 12, 2.6);
+
+  // The loose side of the cloak sweeps round from the clasp. Its silk
+  // lining turns out as it rises to the Eye, leaving both jumping faces clear.
+  const scallop = spline([[-15, 10.5, -3.9], [-13.1, 6.3, -7.8], [-9.4, 3.3, -11.6], [-5, 2.95, -12.1], [-0.3, 4, -12.9], [2.3, 5.1, -12.55], [3.84, 7.4, -12.2], [5.12, 8.5, -12.16]], 44),
+    course = scallop.map((_, i) => i),
+    train = (i: number, t: number): P => {
+      const [x, y, z] = scallop[i], billow = 0.26 * Math.sin(0.82 * i + t) + 0.21 * Math.cos(i * 0.32);
+      return [x - (1 - t) * Math.sin(i * 0.14), mix(Math.min(y - 0.72, mix(5.4, -0.15, smooth(-12.6, -10, x))), y, t), z + billow * (1 - t) - (1 - t) ** 4 * 2.5];
+    };
+  skin(m, train, course, [0, 0.13, 0.31, 0.53, 0.71, 0.77, 0.86, 0.91, 1], { tex: 'herringbone', solid: 'cloth', double: true }, { sampled: true, uv: (i, t) => [i / 4, t * 3], tint: (i, t) => blend(t > 0.75 && t < 0.9 ? 0x95b5e5 : VELVET, INK, 0.27 + 0.26 * Math.sin(i * 0.82 + t)), glow: (_, t) => 0.04 + 0.26 * t });
+  tube(m, scallop, 0.22, deco({ tex: 'twist', tint: RIM, uv: 1.2, glow: 0.38 }), { n: 9 });
+  for (let i = 0; i < course.length - 1; i += 2) m.bar(train(i, 0.81), train(i + 1, 0.81), 0.064, deco({ tex: 'twist', tint: 0xffe6b4, glow: 0.64 }), 5);
+  // Beyond the Eye the same fold lies doubled back against the east wall.
+  const corner = spline([[9.55, 9.52, -12.2], [11.4, 8.75, -11.88], [13.3, 5.88, -10.6], [15.46, 4.48, -8.46], [17.71, 3.52, -5.4]], 20);
+  skin(m, (i, v) => {
+    const [x, y, z] = corner[i];
+    return [x + 0.45 * (1 - v), mix(-0.15, y, v), z + Math.sin(i * 1.4 + v) * 0.26 * (1 - v)];
+  }, corner.map((_, i) => i), [0, 0.3, 0.55, 0.86, 1], { tex: 'herringbone', solid: 'cloth', double: true }, { sampled: true, tint: (i, v) => blend(VELVET, RIM, (0.4 + 0.22 * Math.sin(i * 1.4 + v)) * v), glow: (_, v) => 0.33 * v, uv: (i, v) => [i / 4, v * 3] });
+  tube(m, corner, 0.21, deco({ tex: 'twist', tint: RIM, uv: 1.2, glow: 0.48 }), { n: 9 });
+  m.lamp(-10.2, 4.8, -9.6, 0x96c6ff, 13, 3.4);
+
   // An eye on a button, high up between two folds that stand by themselves; and what the ladder looks like, once more.
   const cloth: Coat = { tex: WOOL, tint: 0x5c70a8, solid: 'cloth', uv: 4, cell: 2.4 };
   for (const [x, w, h] of [[9.5, 2.2, 9.6], [5.3, 1.2, 8.6]] as const) {
@@ -133,10 +182,29 @@ export const moonroom: Shape = (m, r) => {
       tube(m, [[x + s * a, h - 0.095, -16.6], [x + s * a, h - 0.095, -12.2]], 0.105, deco({ tex: 'twist', tint: 0x849ad4, uv: 0.8 }), { n: 6 });
     }
   }
+  // The pale side comes round the toe in a single pleat. When the cloak
+  // lies flat again the two bindings will be one long silver edge.
+  for (const [x, w, h] of [[9.5, 2.2, 9.6], [5.3, 1.2, 8.6]]) {
+    const tip = (u: number, v: number): P => {
+      const a = u * 1.42, width = w * (0.51 + 0.03 * Math.sin(11 * v) + 0.06 * (1 - v));
+      return [x + width * Math.sin(a), h * v - 0.08, -12.17 + width * Math.cos(a) + 0.22 * (1 - v) * Math.cos(a * 3) + 0.04];
+    };
+    const rows = steps(0, 1, 1 / 16);
+    skin(m, tip, steps(-1, 1, 0.1), rows, deco({ tex: 'heather' }), { sampled: true, uv: (u, v) => [u * w / 2, v * 4], tint: (u) => blend(0x48588e, 0xc4d5ff, 0.5 + 0.48 * Math.cos(u * 4)), glow: (_, v) => 0.12 + 0.56 * v });
+    for (const e of [-1, 1]) {
+      const start = rows.map((v) => tip(0.69 * e, v));
+      tube(m, [...start, [x + e * w * 0.44, h - 0.06, -12.08], [x + e * w * 0.44, h - 0.06, -16.55]], 0.112, deco({ tex: 'twist', tint: RIM, glow: 0.31 }), { n: 7 });
+    }
+    tube(m, steps(-1, 1, 0.1).map((u) => tip(u, 1)), 0.15, deco({ tex: 'silk', tint: RIM, glow: 0.29 }), { n: 8 });
+  }
   for (const [x, e] of [[5.92, 1], [8.38, -1]]) {
     const at = (y: number, z: number): P => [x, y, -13.6 + e * z];
-    m.quad(at(0.2, 0.9), at(0.2, -0.9), at(8.2, -0.7), at(8.2, 0.7), { tex: WOOL, tint: CLIMB, glow: 0.7, solid: false, cell: 99 });
-    for (let y = 0.7; y < 8; y += 0.66) m.bar([x + e * 0.05, y, -14.5], [x + e * 0.05, y - 0.1, -12.7], 0.045, deco({ tint: 0x2c3866 }), 4);
+    const edge = (y: number, s: number) => at(y, s * (0.88 + 0.12 * Math.cos(2.3 * y)));
+    for (const s of [-1, 1]) tube(m, steps(0.15, 8.48, 0.26).map((y) => edge(y, s)), 0.082, deco({ tex: 'twist', tint: CLIMB, glow: 0.7 }), { n: 6 });
+    for (let i = 0; i < 12; i++) {
+      const y = 0.6 + i * 0.68;
+      tube(m, [edge(y, -1), [x + e * 0.11, y - 0.13, -13.6], edge(y + 0.12 * Math.cos(i), 1)], 0.064, deco({ tex: 'silk', tint: CLIMB, glow: 0.74 }), { n: 6 });
+    }
   }
   chimney(m, [5.96, 0, -13.4], [8.34, 0, -13.4], 8.6);
   // (Buttons that are solid throw you. This one is only sewn on, and what one stands on is flat.)

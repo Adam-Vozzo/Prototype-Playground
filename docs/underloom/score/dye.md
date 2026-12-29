@@ -41,6 +41,32 @@ The Steam Lift ticks up to the hiss. The needles can be read from opposite doors
 
 Still to carry back to the first pair are the wheel tracks, dye in the joints and a dry place for the mixer’s feet. At the Kermes end of the Loft walk through the linen, lose the green cloth and see it again. Leave the one moving shadow to the fan.
 
+## The last four, 29 December
+
+- **Weld.** The dish has one broad curve. A cooper bent the darker staves in over it and held them with two hoops. Follow a stave round from the door to the bright curl over the slick.
+- **Madder.** The pale part of the bank is dry. The salt round the leak stays behind after a fire. Hampers cut off the long sight down the north passage from the corner where one waits for the curtain.
+- **Steam Lift.** The green is what grows on the feed pipe. Watch where it runs down under the bolts. The white dial should be the first thing one sees.
+- **Boiler.** Follow the warm light from the copper up past the lamp to the places in the vault where the iron rods take the weight.
+- **Kermes Wall.** The baskets carry the red away. The beads are the stair. The last stain is from Weld, behind the patch above the bridge (61).
+- **The ’Prentice’s Room.** Even the main has had the brush over it. There is another room under the linen at the bed, just large enough to keep the heat in.
+- **The Sample Book.** The lower part of a great red page folds out into a shelf. A ring on its own cord leads from the stair. Melt the wax there for the white spool (60). The light on the empty pin comes from the window.
+- **Tidemark Street.** The gate with five round lights is where the water stops. The stair beside it leads to the top of the lock. The dry corner of the post sticks out under a gable above the blue line. Read Annie's page at the blue door, climb the drying shelves and pull out the stitches above it for the patch (59). No. 9 has its box open.
+
+
+## The vats and the race, 29 December
+
+One word for each vat. **Woad is the storm. Madder is embers. Weld is a whirlpool.** Listen at the break in the wire, stand clear of what drops from the black seed heads, let the curve of the dish carry you.
+
+- **Steam Lift.** In the view from Woad the dial used to hang in a white box. Now the rivets run round the shoulder into the pipe which winds up to the throat. Keep the view straight across the steam and the clock the same at both doors.
+- **Boiler.** The green patches on the belly swallowed the fire. Look for little hammer blows in the reflection, burnt copper below, green along a handful of joints. The gallery hangs from the vault.
+- **Woad.** The ragged edge went white all the way across and stayed that way. Loose ends and the passing flash now do the work.
+- **Madder.** The first fire one sees has caught in a root above the bank. A jar can carry it from the patch of cinders to the leak. Snuff stays above the water on the last cut in the long root.
+- **Weld.** A curl of brass carries the line of the spiral in the floor up to the ladle. The folded end of the strap gives a foot room below the Soap.
+- **Wax Room.** The pairs hanging from a wick over the pan tell one what the row of stumps along the stair used to be. A pool of colder wax has begun to set round each column.
+- **Sluice Head.** The tyres catch the light through the wheel. The high ribs go down to the old red line. Once the colour runs out the whole wheel can turn in the clear fall.
+
+**57 and 58.** The scrape belongs to the low door under Madder. The plan puts the ’prentice return at floor level. The cut across on the folded red bolt is from the high walk beside Weld, above the stall. **61** gives Weld its worn step. The stain on the Kermes side, the patch in Tidemark (59) and the low page in the book (60) wait for their own rooms.
+
 ## Which colour belongs to which room
 
 - **Sluice Head:** madder red, spent: what Murrey spills next door, day in, day out, and the only one of three drains that still runs.

@@ -7,7 +7,7 @@ import { hand, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
 import { holes } from '../waste';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
-import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
+import { barred, cased, free, furnish, handle, here, own, spots, trimEdge } from './moving';
 
 const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { nib: spots(r, 'den'), deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), shuttlejaw: spots(r, 'den'), linkman: spots(r, 'den'), snips: [], shears: [] } });
 
@@ -65,7 +65,9 @@ const lives: Lives = {
       [[13, 11, 19], [32, -4, -1], 5.2, 0.34],
     ]);
     const at = own(r, r.mark('hoist').at);
-    r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.4, 0, at[2] - 1.6], [at[0] - 3, 41, at[2] + 3.2]] });
+    // Keep both handles beside the place one boards. From the foot of
+    // the rail the old post was over four metres away across the gap.
+    r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.4, 0, at[2] - 0.7], [at[0] - 1.2, 41, at[2] + 2.9]] });
     await stock(r);
   },
 
@@ -116,6 +118,7 @@ const lives: Lives = {
 
   async copyists(r) {
     furnish(r);
+    r.read('copyists.slippers', r.mark('slippers').at, { title: 'A Matching Pair', sort: 'CLOTHES', text: 'Two left slippers. The right ones are on the other side of the bed. Somebody has sorted them.' }, 1.6);
     r.read('copyists.window', r.mark('window').at, { title: 'The Window That Sticks', sort: 'PLACE', text: 'It is on no card that it sticks. Somebody has tried it with a ruler, a chisel and, by the marks, a shoulder. Beyond it there is a very long way down.' }, 1.6);
     await person(r, 'quillon', r.mark('quillon'));
   },
@@ -143,6 +146,7 @@ const lives: Lives = {
 
   async yard(r) {
     furnish(r);
+    trimEdge(r);
     await stock(r);
   },
 
@@ -193,6 +197,7 @@ const lives: Lives = {
 
   async stormdoor(r) {
     furnish(r);
+    r.read('storm.kite', r.mark('kite').at, { title: 'A Patch of Red', sort: 'MENDING', text: 'A piece of kite cloth, sewn round the beam. The window shows how long the tail was before the roof needed mending.' }, 1.65);
     const rain = falling('rain', r.p(-9, 0, 6), r.p(10, 23, 13), { n: 540, wind: [4, -3], color: 0xc4deff, size: 2.1 });
     const spray = splashes(r.p(1.6, 0.08, 11), 4.6, 2.6, { n: 26, color: 0xc4deff });
     for (const patch of [rain, spray]) {

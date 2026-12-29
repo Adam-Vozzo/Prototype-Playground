@@ -116,7 +116,19 @@ function cradleOak() {
   return e.relief(0.068).grime(0.085, 3).level(0.72, 0.086).done(ramps.wood, ramps.chalk);
 }
 
+/** Four threads over, two under. Reverse at each herringbone.
+ * A little of the uneven dye follows one yarn for the whole pick. */
+function rowTwill() {
+  const e = new Easel(96, 96, 2056), haze = e.noise(4, 7), dye = e.noise(3, 30);
+  e.each((i, x, y) => {
+    const u = x % 24, k = (Math.min(u, 23 - u) + y) % 6;
+    e.tone[i] = 0.81 + 0.055 * haze[i] + 0.035 * dye[i] + (k < 4 ? 0.052 : -0.095) + (y % 2 ? 0.021 : -0.017);
+  });
+  return e.done(['#44343b', '#96828a', '#dacfc5', '#fffdf1'], undefined, 36);
+}
+
 export const reed: Sheets = {
+  rowTwill: [2.4, rowTwill],
   reedSteel: [2.4, reedSteel],
   cradleOak: [3.8, cradleOak],
   reediron: [2, reediron],

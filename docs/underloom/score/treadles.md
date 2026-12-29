@@ -31,7 +31,7 @@ Forty door starts and 39 places along the way, each with the lake up and again a
 | Treaders' Climb | At the top the eye hits flat boards. | At the first rest a bare shaft wall fills the view beside the wool. | The floor around the wheel has no trace of how many feet have come here. |
 | Under the Beam | The bright zigzag stands out so far from the pattern that the holes in the fold are lost. | At low water the same way opens on a blank corner of sand. | From the Roll the gold lacing and diamonds compete so strongly it is hard to see the drop. |
 
-**The December pictures, checked again.** No green disc over the stair or bright cut triangles from either end of the lid or on it. The yellow panes have bars and rims, but little depth. The red cloth now has a fold and a needle through it. There is a solid face across its slit in the shape. Two camera starts below the beach saw the underside, so use the sand at +7.2 to judge the sewing. This was a look, not a collision test. There is no shuttle stop in this region on this branch. Neither the reported dead end nor its removal is established here.
+**The December pictures, checked again.** No green disc over the stair or bright cut triangles from either end of the lid or on it. The yellow panes have bars and rims, but little depth. The red cloth now has a fold and a needle through it. There is a solid face across its slit in the shape. Two camera starts below the beach saw the underside, so use the sand at +7.2 to judge the sewing. This was a look, not a collision test. The reported shuttle dead end was at the Berth, outside this region.
 
 **Two streets.** One can swim over the Dry Gallery street and walk it later. The Low Road itself is shut at the Hall until the ebb, and the Lamp Room latch opens from the street side. The high-water views of the Low Road are test starts inside it.
 
@@ -104,10 +104,13 @@ One phrase, and one thread. It comes off the slipper in the First Sump, goes out
 - *Since*: the tram's arches stop short of the two doors at the ends and it goes on over iron legs, so that one sees through.
 
 **Left Treadle.** **Is**: a red wedge, and on its back, in chalk, by a child two metres tall, a house and who lived there. The water is what the dyers next door have let go of for eleven generations. *Since*: lanterns are strung along both edges of the pedal's under side. From the door one sees a long black thing lit along its rim, and at the end of the line, red.
+- **Turn at the second cut.** The wedge goes one way. Look west as the pedal rises. A shutter lifts over the paired lamps of the Hall door and daylight falls on the stair. Air sweeps across the tread and down to the landing. Another run follows the stair even at the ebb.
 
-**Right Treadle.** **Is**: a waiting room with a lake for a ceiling: fifteen rounds of glass, green from below, lamplit from above. The red pipe says where to go, and where it goes. *Since*: there was a pit behind the door with nothing in it but two brick walls. It has a floor, and the view comes round to the lid, with the lake's light coming down through it on to the stairs.
+**Right Treadle.** **Is**: a waiting room with a lake for a ceiling. The red pipe says where to go, and where it goes. *Since*: there was a pit behind the door with nothing in it but two brick walls. It has a floor, and the view comes round to the lid, with the lake's light coming down through it on to the stairs.
+- **Look back from the Beam.** Fourteen bull's-eyes, each in eight pieces of bottle glass. A bolted seat takes the place of the one under the red tub. Once the tub floats free one can walk the inclined roof and look down to see where it sat. The upper lake is still a single sheet right across the shaft.
 
 **The Chapel.** Its tower has two openings at the top now, so that one comes in over the lamps. Each weight has on it whose it is.
+- **Enter** looking through the tower towards the tall lights over the left bank of pews. At low water the glass is at arm's length, keeping the water in. **Turn** between the pews where the wool goes through the light of the rose. Look up at the two weights and see who is still holding the door shut.
 
 **The Last Pedal** (`foot` in `street.ts`). **Is**: after all that dark, light; and in it, somebody very large in a rocking chair.
 - **Enter**: a board out over the middle, as at a swimming bath, and a pool of daylight below. **Question**: who sits there?
@@ -123,7 +126,8 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 **Low Road** (`street.ts`). **Is**: a street of dead gardens under a glass roof with the lake on it, and one flower that isn't.
 - **Enter**: green shafts down on to the road, lit houses leaning over it, brown flowers in every bed. **Turn**: Number 4, no front to it, and on the highest shelf something orange that lights the bricks.
 - **29 December, to look at**. Come in by the iron flap. The paving turns past the end of the bench, over to the one house where you can see right in. There is still a table set for two. Climb the three shelves, look back across the gardens, then west up to the lamp man's door. From his step the lights on the strings go away down the road. Water comes off the eaves now the street is empty.
-- *Look again*: at the high shelf the wall comes very close when turning to look out. At the far end there is less to draw the eye from the flower to the show benches.
+- **Colour and turn.** Bottle green over the road, amber behind the sashes, red brick only inside Number 4. The last shelf sits out by the gable on two joists. Turn at the seed to look along the street. After the ebb the water is still lying between the setts.
+- *Look again*: at the far end there is less to draw the eye from the flower to the show benches.
 
 **Under the Beam** (`pools.ts`). **Is**: the end of the Roll has come loose and hangs down as far as the sand, and somebody had begun to sew it on again.
 - **Enter**: wine-dark water, and over the beach to the west a red cloth higher than a house, lit from its foot. **Steps**: up the sand to it, the gold stitches, the needle; then the scaffold. **Leave**: gold behind the seam, thirty metres up.
@@ -138,6 +142,7 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 - *Weak still*: close to a trunk, looking up at the east side, it is brown on brown.
 
 **Eel Race** (`deep.ts`). **Is**: a barrage with its gates wound up. Four numbered piers, by turns to the left and right, each with an orange gate and a pale wheel on one side and on the other what has come down since: boards, a door, a wheel. A fifth gate lies where it fell. No tram: that is the Pike's.
+- **Turn** at the split. Flat weed on each shoe points downstream. Bubbles come off the grating, pass under the gates, quicken and bunch together as the drain takes them. Follow them to the Sump or go against them, from pier to pier, to the Pike.
 
 **The Pike Pool's ends.** Over the bed, in chalk and life-size, him; three rods over the edge, one of them no longer much of a rod. At the other end the Kelp's roots come in round the door and down over the steps.
 

@@ -18,6 +18,65 @@ export const free = (r: Room) => r.flag('#reader');
 /** Is the hero in this room? */
 export const here = (r: Room) => r.box.containsPoint(r.game.player.pos);
 
+/** The Yard cuts twice to a card. Its counterweight takes up the slack
+ * before the fall. The light on the bed narrows to a hairline. */
+export function trimEdge(r: Room) {
+  const { game, m } = r;
+  const iron = { tex: 'iron', tint: 0x444555, glow: 0.24, solid: false } as const;
+  const edge = { tex: 'plain', tint: 0xffefce, glow: 1, solid: 'metal', double: true } as const;
+  const blade = m.part(() => {
+    m.box(0, 1.06, 0, 11.84, 1.34, 0.35, { ...iron, solid: 'metal', tint: 0x616981 }, 'b');
+    for (const s of [-1, 1]) {
+      const z = s * 0.175;
+      m.quad([-5.92, 0.38, z], [5.92, 1, z], [5.92, 0.62, 0], [-5.92, 0, 0], edge);
+      m.quad([-5.92, 0.38, z], [5.92, 1, z], [5.92, 1.06, z], [-5.92, 1.06, z], { ...edge, tex: 'iron', tint: 0x878b99, glow: 0.7 });
+      m.box(0, 1.16, z, 11.72, 0.45, 0.042, { tex: 'felt', tint: 0xbe3328, glow: 0.48, solid: false });
+      for (let i = -4; i <= 4; i++) m.bar([1.24 * i, 1.94, z], [1.24 * i, 1.94, 1.45 * z], 0.13, { ...iron, tex: 'brass', tint: 0xffc574, glow: 0.64 }, 8);
+    }
+  }, true);
+  // The two rods telescope into the casting. Never drive the ends up
+  // through the narrow walk carrying the Yard of Tape.
+  const rods = m.part(() => {
+    for (const x of [-4.54, 4.54]) m.bar([x, 0, 0], [x, 1, 0], 0.18, { ...iron, tint: 0xcc9965, glow: 0.6 }, 10);
+  });
+  const shade = m.part(() => {
+    const umber = { tex: 'plain', tint: 0x493146, glow: 0.2, solid: false } as const;
+    m.box(0, 0, 0, 11.76, 0.008, 0.28, umber, 'b');
+    const q = (i: number, d: number): P3 => [Math.sin(i * Math.PI / 12) * d, 0.012, 0.49 + Math.cos(i * Math.PI / 12) * d * 0.64];
+    for (let i = 0; i < 24; i++) m.quad(q(i, 0.23), q(i, 0.66), q(i + 1, 0.66), q(i + 1, 0.23), umber);
+  });
+  const place = (h: number) => {
+    m.place(blade, 2, h, -13);
+    rods.node.scale.y = 4.86 - h;
+    m.place(rods, 2, h + 2.38, -13);
+    m.place(shade, 2, 1.359, -13 + (h - 0.67) * 0.49);
+  };
+  let was = 4.76, caught = false;
+  place(was);
+  r.every(() => {
+    const t = game.time % (STEP * 4);
+    const fall = soft((t - 2.34) / 0.33), lift = soft((t - 3.06) / 1.22);
+    const h = free(r) ? 4.76 : 4.76 - 0.38 * soft((t - 1.62) / 0.52) - 3.71 * fall + 4.09 * lift;
+    const p = game.player, [x, y, z] = own(r, p.pos);
+    const under = Math.abs(z + 13) < 0.53 && Math.abs(x - 2) < 6.05 && y < 4.24;
+    if (here(r) && !caught && under && was > h && h + (x + 4) * 0.052 < y + 1.08 && was + 0.62 > y) {
+      const s = z < -13 ? -1 : 1;
+      caught = true;
+      p.hurt({ kind: 'slam', damage: 1, from: null, at: p.pos.clone().setY(p.pos.y + 1), dir: new T.Vector3(0, 0.3, s).normalize(), knock: 8 } as Parameters<typeof p.hurt>[0], game);
+      p.vel.set(0, 4, s * 8);
+    }
+    if (caught && (!under || h > 4.3)) caught = false;
+    blade.mover!.solid = !caught;
+    if (here(r) && was > 0.7 && h <= 0.7) {
+      game.sound.play('punch.stamp', r.p(2, 1.3, -13), { gain: 0.7, pitch: 0.73 });
+      for (const x of [-2, 0, 2, 4, 6]) game.fx.burst('lint', r.p(x, 1.41, -12.8), { count: 3, speed: 3 });
+    }
+    shade.node.visible = !game.save.taken['ca-notion-tape'];
+    if (was !== h) place(h);
+    was = h;
+  });
+}
+
 /** Now if it has happened, or else in the moment it does. */
 export function once(r: Room, flag: string, then: () => void) {
   if (r.flag(flag)) return then();

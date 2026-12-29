@@ -36,7 +36,7 @@ export const rubbings: Shape = (m, r) => {
         for (let j = 1; j < 4; j++) {
           const z = mix(a[1], b[1], (i + 0.5) / n);
           if (o.gap !== undefined && j < 3 && Math.abs(z - o.gap) < 1.75) continue;
-          facing(m, [at(i, ys[j - 1]), at(i + 1, ys[j - 1]), at(i + 1, ys[j]), at(i, ys[j])], eye, { ...cloth, solid: false, ...(o.glow ? { tex: 'plain', tint: j === 1 ? 0xb03850 : i % 2 ? 0xf05c74 : 0xb43450 } : { tint: j === 1 ? 0xb84c64 : i % 2 ? 0xffa0b0 : 0xe06884 }), glow: o.glow ?? 0.07 });
+          facing(m, [at(i, ys[j - 1]), at(i + 1, ys[j - 1]), at(i + 1, ys[j]), at(i, ys[j])], eye, { ...cloth, solid: false, ...(o.glow ? { tex: 'plain', tint: j === 1 ? 0x541e38 : i % 2 ? 0x843854 : 0x401a36 } : { tex: 'rollDamask', tint: j === 1 ? 0x502240 : i % 2 ? 0x823058 : 0x542442 }), glow: o.glow ?? 0.07 });
         }
       // Bound in gold a foot over the floor and where the tent sits on it.
       tube(m, Array.from({ length: n + 1 }, (_, i): P => ((p) => [p[0] + nx * 0.07, p[1], p[2] + nz * 0.07])(at(i, y1 - 0.02))), 0.1, gold, { n: 5, caps: false });
@@ -120,23 +120,25 @@ export const rubbings: Shape = (m, r) => {
       for (let e = 0; e < n; e++) {
         flame(...on(e, R, 0.08), s);
         // Drops, on threads.
-        if (e % 2) m.lathe(...on(e, R, -0.55), [[0, 0], [0.12, 0.08], [0.34, 0]], 5, deco({ tex: 'plain', tint: 0xffe8cc, glow: 0.4 }), false);
-        else tube(m, spline([on(e, R, 0), on(e, R * 0.6, -0.5), on(e, 0.1, -0.2)], 5), 0.045, gold, { n: 4, caps: false });
+        if (e % 2) {
+          m.bar(on(e), on(e, R, -0.26), 0.018, gold, 4);
+          m.lathe(...on(e, R, -0.55), [[0, 0], [0.12, 0.08], [0.34, 0]], 5, deco({ tex: 'plain', tint: 0xffe8cc, glow: 0.4 }), false);
+        } else tube(m, spline([on(e, R, 0), on(e, R * 0.6, -0.5), on(e, 0.1, -0.2)], 5), 0.045, gold, { n: 4, caps: false });
       }
     };
-  tube(m, [[MID.x, TOP + 0.2, MID.z], [MID.x, 8.7, MID.z]], 0.07, gold, { n: 6 });
-  m.lathe(MID.x, 8.3, MID.z, [[-0.7, 0], [-0.4, 0.22], [0, 0.42], [0.3, 0.2], [0.8, 0.28], [1.2, 0.1], [2.9, 0.12], [3.1, 0]], 9, gold, false);
-  (crown(8.6, 3, 18, 1.35), crown(10.6, 1.7, 10, 1.15));
-  for (let e = 0; e < 6; e++) m.bar([MID.x + Math.sin((e / 6) * tau) * 3, 8.6, MID.z + Math.cos((e / 6) * tau) * 3], [MID.x + Math.sin((e / 6) * tau) * 0.1, 12, MID.z + Math.cos((e / 6) * tau) * 0.1], 0.03, gold, 4);
+  tube(m, [[MID.x, TOP + 0.2, MID.z], [MID.x, 5.2, MID.z]], 0.07, gold, { n: 6 });
+  m.lathe(MID.x, 4.9, MID.z, [[-0.7, 0], [-0.4, 0.22], [0, 0.42], [0.3, 0.2], [0.8, 0.28], [1.2, 0.1], [2.9, 0.12], [3.1, 0]], 9, gold, false);
+  (crown(5.2, 3, 18, 1.5), crown(7.2, 1.7, 12, 1.2));
+  for (let e = 0; e < 6; e++) m.bar([MID.x + Math.sin((e / 6) * tau) * 3, 5.2, MID.z + Math.cos((e / 6) * tau) * 3], [MID.x + Math.sin((e / 6) * tau) * 0.1, 8.5, MID.z + Math.cos((e / 6) * tau) * 0.1], 0.03, gold, 4);
   m.lathe(MID.x, TOP - 0.5, MID.z, [[0, 1.75], [0.5, 1.5], [0.9, 0.6], [1, 0]], 14, { ...cloth, solid: false, tint: 0xa43c58 }, false);
   m.lathe(MID.x, TOP - 0.62, MID.z, [[0, 1.72], [0.16, 1.8], [0.3, 1.7]], 14, gold, false);
-  m.lamp(MID.x, 8, MID.z, 0xffcc94, 30, 3.6);
+  m.lamp(MID.x, 5.8, MID.z, 0xffd698, 23, 4.3);
   m.lamp(MID.x, 13, MID.z, 0xffb890, 15, 2);
   // It reaches the curtains on every side.
-  for (const [x, z] of [[-14, -11], [14, -11], [-14, 7], [14, 7], [0, -17]]) m.lamp(x, 5.6, z, 0xffb4a0, 11, 1.7);
+  for (const [x, z] of [[-14, -11], [14, -11], [-14, 7], [14, 7], [0, -17]]) m.lamp(x, 5.6, z, 0xffc898, 11, 1.25);
   // Footlights, for those who play.
   for (const x of [-9, 9]) m.lamp(x, 2.4, -17, 0xffb898, 12, 3);
-  r.halo(MID.x, 9, MID.z, 0xffcc88, 9, 0.5, 0.06);
+  r.halo(MID.x, 5.8, MID.z, 0xffcc88, 8, 0.68, 0.06);
 
   // On the floor a rose, as wide as the dance: ring in ring of petals, the innermost the darkest.
   const petal = (a: number, w: number, r0: number, r1: number, y: number, tint: number) => {

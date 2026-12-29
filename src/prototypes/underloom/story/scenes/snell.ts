@@ -46,6 +46,8 @@ export const snell: SceneBook = {
         await s.shot(room.p(-8.3, 17, -3.4), way, { fov: 57 });
         await s.wait(0.65);
       }
+      if (!b.n.been('cards') && !b.n.flag('quillon.sent') && b.n.hands < 4)
+        await s.caption('Go back to Selvage. Quillon knows why the loom keeps hitting the town.', 4.5);
     },
   },
   'snell.fell': {
@@ -55,9 +57,9 @@ export const snell: SceneBook = {
       if (!e) return false;
       const act = (a: string, t = 2) => (e as { play?(a: string, s: number): void }).play?.(a, t),
         f = b.game.save.flags,
-        was: TalkLine[] = f['snell.answer.finish'] ? [S("You told me once that you'd have finished it. I've thought of that a good deal.")] : f['snell.answer.leave'] ? [S("You told me once that you'd have left it alone. I've thought of that a good deal.")] : f['snell.answer.unsure'] ? [S("You told me once you didn't know. I've been glad of that. It was company.")] : [];
+        was: TalkLine[] = f['snell.answer.finish'] ? [S('You once told me to finish the cloth. I kept your answer.')] : f['snell.answer.leave'] ? [S('You once asked me to leave the cloth alone. I kept your answer.')] : f['snell.answer.unsure'] ? [S('You said you didn’t know what to do. I was glad of the company.')] : [];
       await s.frame([e, b.game.player], 'whole', { over: 1.2 });
-      await s.say(e, [S('There you are. I made a pot, and then I thought, no. After.', 'nod')]);
+      await s.say(e, [S('The last row is done. I’m here to cut your world off the loom.', 'nod')]);
       // Hat, coat, one glove, the other glove. He isn't hurried by being talked to: 7 s and then 8, whatever is being said.
       let bare = 0;
       act('uncoat', 1);
@@ -71,12 +73,12 @@ export const snell: SceneBook = {
       await s.shot(e.pos.clone().addScaledVector(front, 3.55).add(v(front.z * 1.46, 2.35, -front.x * 1.46)), e.pos.clone().add(v(0, 2.06, 0)), { fov: 41 });
       await s.say(e, [
         ...was,
-        S('I said something to you when we first met, and I did not give you time to answer. I have been sorry about it ever since. I should like to ask you again.', 'fold'),
+        S('Everyone will fall asleep when I cut. Last time I cut a thread under you, I didn’t wait for an answer.', 'fold'),
         ask(
-          S('I am so sorry. Would you mind?', 'bow'),
-          ['Yes. I would.', () => ((no = true), [S('Thank you. That is perfectly clear.', 'nod'), S('Then I would like to do it properly, if you would.', 'bow')])],
-          ['No. Go on.', [S('That is very kind.', 'nod'), S("I think you had better stop me a little, all the same. I shouldn't like it to have been easy. Nor will they.", 'fold')]],
-          ['(Say nothing.)', [S('No. I didn\'t think there was a good answer.', 'sad'), S('Shall we?', 'bow')]],
+          S('May I cut the cloth now?', 'bow'),
+          ['No. I want a say.', () => ((no = true), [S('Then stop me, please. You’ll have the last word if you do.', 'bow')])],
+          ['Yes. Go on.', [S('You’re very kind. But I won’t take a yes from someone who can’t stop me. Try.', 'fold')]],
+          ['(Say nothing.)', [S('I’ll take that as a no. Stop me, and the choice is yours.', 'bow')]],
         ),
       ]);
       if (no) f['snell.minded'] = 1;
@@ -98,11 +100,10 @@ export const snell: SceneBook = {
       await s.frame(e, 'whole', { over: 1 });
       await s.wait(1.4);
       await s.say(e, [
-        S('Thank you.', 'sit'),
-        S("I haven't been stopped before. It's very like sitting down.", 'sit'),
-        S("There's nobody to cut it now but you. I can't tell you which it ought to be. I looked in your file.", 'offer'),
-        S("I'd be glad to help with whichever one. I'd be particularly glad of one of them. I shan't say.", 'sit'),
-        S("Mind the last step. It's only just happened.", 'nod'),
+        S('You’ve stopped me. What happens to this world is up to you.', 'sit'),
+        S('I’ve never been stopped before. It’s very like sitting down.', 'sit'),
+        S('I’ll help if you ask. I shan’t presume to recommend the scissors.', 'offer'),
+        S('At the last hook, take the thread and decide what to do with the cloth.', 'nod'),
       ]);
     },
     after: (_g, b) => b.room.done('#finisher'),

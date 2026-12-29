@@ -3,6 +3,7 @@ import type { Loom } from '../game/game';
 import type { Game, TalkLine } from '../game/types';
 import { now, type Now } from '../story/now';
 import { untrue } from '../story/truth';
+import { remember } from '../story/folk';
 
 export type Who = 'oakum' | 'quillon' | 'threes' | 'hob' | 'wray' | 'pim' | 'madder' | 'snell' | 'farthing';
 /** Everybody with something to say. The Hands bring their own bodies: whoever builds the fight makes them. */
@@ -153,7 +154,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
     idle = still(v.idle, (l) => l);
   const tell = (x: Exchange) => {
     f[key(x)] = 1;
-    return x.say(m);
+    return remember(m.n, who, x.id, x.say(m));
   };
   let turns = 0;
   /** Two or three fresh questions at a time, so the list never becomes a form. Worked out when it is read, not before. */
@@ -172,7 +173,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
           return (made = [
             ...services.map((s) => ({ label: set(typeof s.ask === 'string' ? s.ask : s.ask(m)), then: () => follow(s.say(m)) })),
             ...asks.map((x) => ({ label: set(x.ask!), news: newQuestion(m, who, x), then: () => follow(tell(x)) })),
-            { label: set(bye), then: () => (back ? [v.line(back)] : []) },
+            { label: set(bye), goodbye: true, then: () => (back ? [v.line(back)] : []) },
           ]);
         },
       },
