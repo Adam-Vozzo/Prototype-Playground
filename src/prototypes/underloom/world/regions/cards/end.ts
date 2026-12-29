@@ -453,7 +453,18 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   deck(m, -6.6, 6.6, 1.2, z1, 8, { wall: 's', rail: '', top: { ...stockFloor, tint: 0xac9a9e, glow: 0.18 } });
   rail(m, [-6.6, 8, 6.7], [-4.35, 8, 6.7]);
   // Down one side to the floor, up the other to the drawer.
-  climb(m, [7.6, 0, 9.4], [1.2, 8, 9.4], 3);
+  // Turn at the head, facing the scissors for the whole descent.
+  // Same rise, run and width. Leave the gap beside the card and the way to the curtain.
+  deck(m, 1.2, 6.6, 3.38, z1, 8, { wall: 's', open: 'we', top: stockFloor });
+  deck(m, 3.38, 9.34, 6.38, z1, 8, { wall: 's', open: 'nw', top: stockFloor });
+  climb(m, [4.88, 0, 2.94], [4.88, 8, 9.34], 3);
+  runner(m, [[0.78, 8.024, 7.7], [2.15, 8.024, 8.2], [3.11, 8.024, 9.82], [4.06, 8.024, 10.18], [4.68, 8.024, 9.94], [4.88, 8.024, 9.42]], 0.73,
+    { tex: 'felt', tint: 0x187566, glow: 0.29 }, gilt);
+  for (const side of [-1, 1]) {
+    const x = 4.88 + side * 1.54;
+    m.bar([x, 8.56, 9.34], [x, 0.56, 2.94], 0.046, gilt, 6);
+    for (let i = 0; i <= 4; i++) m.bar([x, i * 2, 2.94 + i * 1.6], [x, i * 2 + 0.57, 2.94 + i * 1.6], 0.059, gilt, 6);
+  }
   climb(m, [x0 + 1.6, 8, 5.4], [x0 + 1.6, 14, -5.8], 2.6, { slim: true });
   deck(m, x0, 5.4, -6.6, z1, 8, { wall: 'we', top: stockFloor });
   deck(m, x0, z0 - 0.05, -3, -5.8, 14, { wall: 'nw', rail: '', top: { ...stockFloor, tint: 0xb5a5aa, glow: 0.16 } });
@@ -560,6 +571,10 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
     const q = s < 0 ? u : 1 - u, tie = 0.55 + 0.45 * Math.abs(Math.cos(Math.min(1, v * 1.35) * PI * 0.62)) ** 1.4;
     return [x1 - 0.3 - 0.1 * Math.sin(u * 19), 0.16 + 5 * v, 5.3 - s * (q * 1.5 * tie - 2.5)];
   }, drawn, { wide: 1.6, high: 5 });
+  // A single weight still draws the curtain.
+  m.bar([x1 - 0.46, 19.4, 7.88], [x1 - 0.46, 4.19, 7.88], 0.052, gilt, 6);
+  m.bar([x1 - 0.46, 5.24, 7.88], [x1 - 0.25, 5.24, 7.88], 0.16, gilt, 10);
+  m.lathe(x1 - 0.46, 3.4, 7.88, [[0, 0.18], [0.09, 0.24], [0.66, 0.21], [0.84, 0.05]], 10, gilt);
   m.bar([x1 - 0.3, 5.24, 2.6], [x1 - 0.3, 5.24, 8], 0.07, gilt, 6);
   heap(m, 8.2, 3.2, 2.4, 2, 0.34, { tex: 'rag', tint: 0xfff2dc, glow: 0.6, solid: 'cloth', double: true }, { walls: 'e', cell: 0.4 });
   c.lamp(m, r, 9.24, 5.9, 5.3, { kind: 'wall', yaw: -PI / 2, color: WHITE, reach: 11, power: 2.6, size: 1.5 });

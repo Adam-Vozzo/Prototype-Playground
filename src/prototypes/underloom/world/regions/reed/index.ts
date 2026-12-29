@@ -217,6 +217,21 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
         r.m.box(0, rise - 0.49, 1.98 * s, 3.16, 0.49, 0.59, cloth);
         r.m.box(0, rise - 0.08, 2.264 * s, 3.18, 0.14, 0.15, k.bone);
       }
+      // The handle meets a turned boss beside the tread. A fork beside
+      // the two hems carries the load without adding a lip to the jump.
+      if (i) {
+        const bronze: Coat = { tex: 'bellmetal', tint: 0xf1bc74, glow: 0.57, solid: false },
+          yoke: Coat = { ...cast, tint: 0x603944, glow: 0.43, solid: false };
+        r.m.bar([-1.97, -0.32, 0], [1.97, -0.32, 0], 0.23, yoke, 9);
+        for (const s of [-1, 1]) {
+          r.m.bar([s * 1.68, -0.32, 0], [s * 2.04, -0.32, 0], 0.41, bronze, 10);
+          r.m.bar([s * 1.9, -0.32, 0], [s * 2.12, -0.32, 0], 0.24, yoke, 8);
+          r.m.bar([s * 1.84, -0.32, 0], [s * 1.84, 0.12, 1.46], 0.115, yoke, 7);
+          r.m.bar([s * 1.84, 0.12, 1.46], [s * 1.43, -0.11, 1.47], 0.13, bronze, 7);
+          r.m.bar([s * 1.84, -0.32, 0], [s * 1.58, -0.26, -1.58], 0.105, yoke, 7);
+          r.m.box(s * 1.18, 0.008, 0, 0.065, 0.012, 3.36, bronze, 'b');
+        }
+      }
       // At the head of the hoops the tread hides its own handle.
       // Split it at the hub and take both arms round the near corners.
       if (!i) {
@@ -239,7 +254,7 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
     }, false),
     forward = new T.Vector3(0, 0, 1), delta = new T.Vector3(),
     // The first handle pins into the outside elbow, clear of the leap.
-    pin = i ? new T.Vector3(0, -0.26, 0) : new T.Vector3(-2.16, 0.14, 1.52).applyAxisAngle(new T.Vector3(0, 1, 0), at.yaw),
+    pin = (i ? new T.Vector3(Math.sign((hx - x) * Math.cos(at.yaw) - (hz - z) * Math.sin(at.yaw)) * 1.84, 0.12, 1.46) : new T.Vector3(-2.16, 0.14, 1.52)).applyAxisAngle(new T.Vector3(0, 1, 0), at.yaw),
     // Behind and under whoever holds it.
     away: [number, number, number] = [x + (hx - x) * 0.62, hy - 1.1, z + (hz - z) * 0.62 - 1.2];
   r.m.place(handle, hx, hy - 0.36, hz);
@@ -386,6 +401,17 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
+    // Lifting the bar at the Berth end pays out the line by the bed.
+    // The other end is within reach from the middle hooks either way.
+    r.prop('ring', [-20.1, 20.4, -0.42], { size: 1.6, drop: 5.78 });
+    let paid = false;
+    const pay = () => {
+      if (paid || !r.game.save.doors['re-7']) return;
+      paid = true;
+      r.prop('ring', [-18.55, 11.42, 9.4], { size: 1.6, drop: 14.76 });
+    };
+    pay();
+    if (!paid) r.every(pay);
     glance(r, r.p(-22.4, 18, -1.72), 0.49, 2.59);
     glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.

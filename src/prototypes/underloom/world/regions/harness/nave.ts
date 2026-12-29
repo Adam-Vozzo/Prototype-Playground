@@ -378,6 +378,15 @@ const shapes: Shapes = {
     flight(m, 2.2, 0, 16, 2.7, 8, Math.PI / 2, { pitch: 0.4, foot: 0 });
     deck(m, -17.4, 14.7, -7, 17.4, 8, { open: 'sw' });
     flight(m, -15.4, 8, 14.7, 3, 8, 0, { pitch: 0.4, hung: top });
+    // Carry the flutes behind the lower stop, far enough back for the rope to clear.
+    for (let i = 0; i < 10; i++) {
+      const x = 2.74 + 0.76 * i, h = 6.21 + 0.45 * i + Math.sin(i * 0.65) * 2.4;
+      turned(m, x, 0, -17.14, [[0, 0.21], [0.7, 0.34], [h, 0.34], [h + 0.14, 0.38]], 9,
+        { tex: 'bellmetal', tint: i % 2 ? 0xd07e49 : 0x72b3bf, glow: 0.47, solid: 'metal' }, { caps: 'top', cap: deco({ tint: 0x283141 }) });
+      m.box(x, 1.53, -16.82, 0.37, 0.54, 0.084, deco({ tint: 0x271a37 }));
+      m.box(x, 1.45, -16.8, 0.41, 0.09, 0.13, gilt);
+    }
+    m.lamp(5.95, 3.4, -15.8, 0xffcd6e, 7.3, 3.8);
     // The bell-ringer's rope: for whoever would rather climb than ask.
     k.sally(m, xBell, 14.5, zBell, 14);
     turned(m, xBell, 0.35, zBell, [[0, 0.05], [0.07, 0.13], [0.18, 0.14], [0.27, 0.06], [0.34, 0.05]], 9, gilt);
@@ -387,7 +396,7 @@ const shapes: Shapes = {
     // Low ones first: a bird finds the end of the row that is its own. Each note has a colour, and a cord of it goes from the seat over to its floor.
     const floors = [[-7.2, 14.6, 2], [0, 11.6, -6.6], [7.5, 15, 2], [14.6, 19.6, -8.6]] as P[],
       of = [0, 0, 1, 1, 2, 3, 3, 4],
-      seats: [number, number, number, number][] = [[-15.6, 16, -4.2, Math.PI / 2], [-15.6, 16, 4.4, Math.PI / 2], [-1.6, 13, 3.9, Math.PI], [1.6, 13, 3.9, Math.PI], [16.3, 17, -3.4, -Math.PI / 2], [16.3, 17, 3.4, -Math.PI / 2], [-9.4, 10, -16.4, 0], [12, 21.6, -16.4, 0]];
+      seats: [number, number, number, number][] = [[-15.6, 16, -4.2, Math.PI / 2], [-16.11, 16, 2.96, Math.PI / 2], [-1.6, 13, 3.9, Math.PI], [1.6, 13, 3.9, Math.PI], [16.3, 17, -3.4, -Math.PI / 2], [16.3, 17, 3.4, -Math.PI / 2], [-9.4, 10, -16.4, 0], [12, 21.6, -16.4, 0]];
     for (const [i, [x, y, z, yaw]] of seats.entries()) {
       m.at(x, y, z, yaw, () => {
         choirStall(m, of[i], sung, i === 0 ? 1 : i === 1 ? -1 : 0);
@@ -547,8 +556,17 @@ const shapes: Shapes = {
       const [x, z] = [-11 + q() * 9 * q() * 2, -11 + q() * 22],
         s = 0.16 + q() * 0.4,
         a = q() * 6,
-        at = (t: number, R: number): P => [x + Math.sin(a + t) * R, 4.03 + q() * 0.02, z + Math.cos(a + t) * R];
-      m.tri(at(0, s), at(2.1 + q(), s * (0.5 + q())), at(4.2 + q(), s), { tint: [0x9fc4c8, 0xe0c070, 0xc88a94, 0xd8e4dc][i % 4], glow: 0.35, solid: false });
+        at = (t: number, R: number): P => [x + Math.sin(a + t) * R, 4.04 + i * 0.0008, z + Math.cos(a + t) * R];
+      const A = at(0, s), B = at(2.1, s * (0.5 + q())), C = at(4.2, s);
+      const tint = [0x2daaa4, 0xd74339, 0x2464ce, 0xe39719][i % 4];
+      const split = (u: number): P => [A[0] + u * (C[0] - A[0]), A[1], A[2] + u * (C[2] - A[2])];
+      const chip = split(0.36);
+      m.tri(A, B, chip, deco({ tint: [0x215691, 0x982554, 0x4cc6bb, 0xb84026][i % 4], glow: 0.56, double: true }));
+      m.tri(chip, B, C, deco({ tint, glow: 0.66, double: true }));
+      m.bar(B, chip, 0.013, deco({ tex: 'iron', tint: 0x33213b }), 4);
+      // A lead edge, with a chip of the silvering still on one face.
+      for (const [from, to] of [[A, B], [B, C], [C, A]]) m.bar(from, to, 0.018, deco({ tex: 'iron', tint: 0x3f2930 }), 5);
+      m.bar([A[0], A[1] + 0.018, A[2]], [B[0], B[1] + 0.018, B[2]], 0.011, deco({ tint: 0xffbf57, glow: 0.83 }), 5);
     }
     // Two rows of seats still face it.
     for (const z of [-3.4, 2.4, 8.2]) for (const x of [-5.4, -1.8]) k.pew(m, x, 4, z, 4.4, { yaw: -Math.PI / 2 });

@@ -6,7 +6,7 @@ import * as T from 'three';
 import type { Room, Shape } from '../../types';
 import { blend, drapes, eaten, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
 import { CLIMB } from './jumper';
-import { awake, cap, chimney, deco, fell, k, mix, outdoors, shade, smooth, spline, tau, thread, tube, wings, type Coat, type P } from './wood';
+import { awake, cap, deco, fell, k, mix, outdoors, shade, smooth, spline, tau, thread, tube, wings, type Coat, type P } from './wood';
 
 /** How light the silk is, by how high: ink, slate, dove, pearl. */
 const silk = (y: number) => (y < 34 ? blend(0x2c3c78, 0x6484c4, smooth(0, 34, y)) : y < 62 ? blend(0x6484c4, 0xb4c8e8, smooth(34, 62, y)) : blend(0xb4c8e8, 0xe6eefa, smooth(62, 84, y))),
@@ -43,7 +43,7 @@ function ladder(m: Parameters<Shape>[0], y0: number, y1: number, wide: number, b
   // Some of the cross threads have gone. The knots at either end still hold.
   for (let j = 1; j < n; j++) {
     const [x, y, z] = edge(j / n, -1), [u, v, w] = edge((j + 0.3 * Math.sin(j + seed)) / n, 1),
-      broken = j % 7 === 4, sag = 0.05 + 0.07 * (1 + Math.sin(j * 5 + seed)),
+      broken = wide < 2 && j % 7 === 4, sag = 0.05 + 0.07 * (1 + Math.sin(j * 5 + seed)),
       at = (t: number): P => [mix(x, u, t), mix(y, v, t) - sag * Math.sin(t * Math.PI), mix(z - depth(x), w - depth(u), t) + depth(mix(x, u, t)) + 0.018],
       cord = yarn(j % 3 === 0 ? 0x96f5bf : colour, bright * 0.54);
     if (broken) {
@@ -52,7 +52,13 @@ function ladder(m: Parameters<Shape>[0], y0: number, y1: number, wide: number, b
         m.bar(at(s), [a, b - 0.17, c], 0.057, cord, 5);
       }
     } else {
-      tube(m, [at(0), at(0.44), at(1)], (t) => 0.046 + 0.036 * Math.abs(2 * t - 1), cord, { n: 5, caps: false });
+      // The old, undyed lacing is wound onto the standing rungs in the flue.
+      const mid = at(0.44);
+      tube(m, [at(0), mid, at(1)], (t) => 0.046 + 0.036 * Math.abs(2 * t - 1), cord, { n: 5, caps: false });
+      if (wide > 2 && (j < 4 || n - j < 4 || j % 5 === 1)) {
+        const wrap = (t: number): P => mid.map((v, i) => mix(v, at(1)[i], t)) as P;
+        m.bar(wrap(0), wrap(0.42), 0.069, yarn(0xd3b890, 0.39), 6);
+      }
     }
   }
 }
@@ -357,7 +363,6 @@ export const silkshaft: Shape = (m, r) => {
     };
     face(qx, qz, yaw - Math.PI / 2, () => ladder(m, foot + 1, top - 0.8, 1.5, 1.25, sewn(2 * A, B, 0)));
     face(vx, vz, yaw, () => ladder(m, foot + 0.6, top - 1.2, 1.9, 1.25, sewn(2 * (A + B), A, 0.2)));
-    chimney(m, [ax, foot, az], [bx, foot, bz], top - foot);
     const [mx, mz] = turn(i, 10, 5.8);
     for (const y of [foot + 3, top - 2]) m.lamp(mx, y, mz, 0x9cf4cc, 13, 3.2);
     if (i < 3) {
@@ -395,6 +400,12 @@ export const silkshaft: Shape = (m, r) => {
   fell(m, [[11.2, 77.98, 3.3], [12, 77.98, 3.3]], 3, { ...shelf(78), thick: 0.82 });
   m.lamp(10.7, 78.85, 3.9, 0x86beff, 9, 3.2);
   fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5, ...shelf(82) });
+  // The last stitch turns along the lip towards the broad lower fold.
+  stitching(m, () => 82, [[-3.98, 82, 8.94], [-2, 82, 8.93], [0.82, 82, 8.94], [0.97, 82, 10.1]],
+    { side: 0, tint: 0x2b997b, wide: 0.25, every: 1.22, glow: 0.39, hole: 0x355776 });
+  const tail = deco({ tex: 'twist', tint: CLIMB, glow: 0.5, uv: 0.64 });
+  tube(m, spline([[0.91, 82.02, 9.83], [1.35, 82.06, 9.67], [1.66, 81.54, 9.7],
+    [1.67, 79.52, 9.5], [2.38, 78.12, 9.25], [4.5, 78.09, 9.14], [6.8, 78, 9.33]], 30), 0.108, tail, { n: 6 });
   // The door hangs from two stocking folds. Each turns under the sill and takes
   // the weight back into the wall, clear of the spring from the mushroom.
   for (const s of [-1, 1]) {

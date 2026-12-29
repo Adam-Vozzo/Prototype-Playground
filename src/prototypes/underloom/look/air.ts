@@ -33,6 +33,8 @@ export const air = {
   uTime: { value: 0 },
   /** The hero's middle. Loose things between it and the camera thin out (see `veil` in materials.ts). */
   uHero: { value: new T.Vector3(0, -1e4, 0) },
+  /** Only the follow camera should cut through a body. Keep faces whole for portraits and scenes. */
+  uVeilBodies: { value: 0 },
   /** The wall of dust a blow throws up (look/fx/blast.ts): where it closes in on, and how far off it still is. */
   uFront: { value: new T.Vector4(0, 0, 0, 1e4) },
   /** How solid that wall is, how thick the air is once it has arrived, and the heading its pattern is centred on. */

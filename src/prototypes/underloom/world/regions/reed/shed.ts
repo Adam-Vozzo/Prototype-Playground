@@ -218,6 +218,15 @@ export function shed(m: Mason, r: Kit) {
   m.box(-24.5, 26.99, 10.48, 0.42, 0.52, 24.96, pearl);
   m.box(0.1, 26.98, 22.96, 49.8, 0.73, 0.74, pearl);
   beam(m, [-20.45, 27.26, -2], [-21, 27.26, 22.96], 0.4, 0.56, pearl);
+  // A lifting eye at each end of the hammock's fall. The hauling part
+  // is on the track side of the hooks, clear of the hooks themselves.
+  for (const [x, z] of [[-18.55, 9.4], [-20.1, -0.42]]) {
+    beam(m, [-24.5, 26.9, z], [x + 0.4, 26.9, z], 0.47, 0.45, gunmetal);
+    beam(m, [-20.7, 27.25, z - 1.24], [x, 26.78, z], 0.22, 0.27, pearl);
+    for (const s of [-1, 1]) m.bar([x, 26.57, z + 0.09 * s], [x, 26.57, z + 0.2 * s], 0.38, bronze, 12);
+    m.bar([x, 26.57, z - 0.09], [x, 26.57, z + 0.09], 0.29, gunmetal, 12);
+    for (let j = 0; j < 3; j++) m.bar([x, 26.21 - 0.095 * j, z], [x, 26.11 - 0.095 * j, z], 0.18 - 0.03 * j, milk, 7);
+  }
   // Two suspenders catch the ends of the landing's bearers.
   for (const [u, v, a] of [[-24.66, 0.11, -24.5], [-24.66, -3.57, -20.95]]) {
     m.bar([u, 17.3, v], [a, 27.25, v], 0.107, { ...gunmetal, solid: 'metal' }, 8);

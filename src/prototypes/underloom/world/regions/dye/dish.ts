@@ -164,13 +164,19 @@ export const weld: Shape = (m, r) => {
   cup(-18.9, 0.7, -16.2, 1.3, 4);
   const tray = low ? 0xb0b490 : 0xffd060;
   m.box(20.6, 0, -15.7, 5.6, 4, 4.6, { ...metal, tint: shade(tray, 0.8), glow: 0.5, cell: 4 }, 'b', { ...metal, tint: tray, glow: 0.6, cell: 4 });
-  // Beaten too: a border, and in it three rows of blows.
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-    const [x, z] = [18.3 + i * 1.28, -17.55 + j * 1.28];
-    m.quad([x, 4.006, z + 1.2], [x + 1.2, 4.006, z + 1.2], [x + 1.2, 4.006, z], [x, 4.006, z], deco({ tint: shade(tray, 0.8 + ((i * 7 + j * 5) % 5) * 0.035), glow: 0.6 }));
+  // The lip of a great tray. Feet have worn the yellow back to the metal in the middle.
+  const copper = low ? 0x496c63 : 0x98562d;
+  for (const z of [-17.86, -13.54]) {
+    m.bar([17.89, 4, z], [23.35, 4, z], 0.14, { ...metal, tint: copper, glow: 0.44, solid: false }, 10);
+    for (let i = 0; i < 6; i++) turned(m, 18.24 + 0.89 * i, 4, z + (z < -16 ? 0.32 : -0.32), [[0, 0.115], [0.05, 0.096], [0.08, 0.045]], 8, deco({ tex: 'iron', tint: copper, glow: 0.5 }), { caps: 'top' });
   }
+  skin(m, Array.from({ length: 13 }, (_, j) => Array.from({ length: 14 }, (_, i): P => [17.84 + 5.54 * i / 13, 4.012, -13.45 - j * 0.375])),
+    { ...metal, solid: false }, ([x, , z]) => {
+      const worn = 1 - smooth(0.28, 1.48, Math.abs(z + 15.7 + 0.34 * Math.sin(x * 1.74)));
+      return [blend(shade(tray, 0.78), copper, worn * (0.64 + 0.13 * Math.sin(z * 8 + x * 3))), 0.44];
+    });
   // And one more to the landing, that the running jump over the slide never needed.
-  limb(m, [[17.92, 3.98, -17.9], [17.92, 3.98, -15.7], [17.92, 3.98, -13.5]], () => 0.16, metal, () => [low ? 0xc8d0b0 : 0xffec9c, 0.7], { n: 6, caps: 'ab' });
+  limb(m, [[17.92, 3.98, -17.9], [17.92, 3.98, -15.7], [17.92, 3.98, -13.5]], () => 0.16, metal, () => [copper, 0.53], { n: 6, caps: 'ab' });
 
   // A ladle as long as a boat hangs over it all, and in its bowl is what somebody left. The hook over there is for a line.
   const spoon = low ? 0x80c4ac : 0xf4b840;

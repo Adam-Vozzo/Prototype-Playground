@@ -72,7 +72,7 @@ const four: [who: Who, yaw: number, line: [number, number, number]][] = [
   ['treadler', 2.1, [-13.2, 1, 37]],
 ];
 /** What is said, once, at the start of each: what one is to do. */
-const SAID = ['Follow the bells.', 'Four giants are holding up the town. Reach their bells.', 'They’ve let go. Somebody is waiting for you down in the square.'];
+const SAID = ['Follow the bells.', 'Four giants hold the town still. Reach their bells.', 'They’ve let go. Somebody’s waiting in the square.'];
 /** Which of them hangs between the spokes of the great wheel. */
 const WHEEL = 16;
 /** How near one has to come: a bell between the houses wants to be flown at, not over. */

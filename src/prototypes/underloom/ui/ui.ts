@@ -6,6 +6,7 @@ import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
 import { begun } from '../game/save';
 import { pages } from '../story/pages';
+import { absent, corners, now, type Corner } from '../story/now';
 import { unpack } from './basket';
 import { makeBench } from './bench';
 import { bell, makeBells } from './bells';
@@ -87,9 +88,19 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     whisper = h('p', { class: 'ul-place', role: 'status' });
   root.append(whisper);
   // A page goes straight into the book, and says so.
+  const giveTo: Record<string, string> = {
+    tide: 'Take Annie’s note to Murrey.',
+    stopped: 'Read Mrs Ott’s letter to the Provost.',
+    lowroad: 'Tell the Treadler a flower survived.',
+    misfile: 'Ask the Reader about the boy on the ice.',
+  };
   const offPage = game.bus.on('item', ({ kind, what }) => {
     const page = kind === 'page' && pages[what];
-    if (page) cards.got({ kind: 'page', name: page.title, line: page.by || 'Somebody wrote this down.', how: 'Read it in the logbook, under Pages.' });
+    if (page) cards.got({
+      kind: 'page', name: page.title,
+      line: giveTo[what] || page.by || 'Somebody wrote this down.',
+      how: giveTo[what] ? 'Logbook · Pages' : 'Read it in the logbook, under Pages.',
+    });
   });
   const ringing = makeRinging(root, game);
   notes.append(grab);
@@ -300,10 +311,34 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     /** Seconds waiting, then seconds up. */
     age: number;
     el?: HTMLElement;
+    friends?: number;
   }
   let news: News | null = null;
   const waiting: News[] = [];
-  function tellNews(dt: number) {
+  // A stitch for each friend. Read the same seven outcomes as the hook,
+  // so loading a save never replays old thanks or needs new save flags.
+  const friends: Record<Corner, string> = {
+    farthing: 'Farthing', sixth: 'Teasel Wray', pim: 'Pim', murrey: 'Master Murrey',
+    reader: 'The Reader', provost: 'The Provost', treadler: 'The Treadler',
+  };
+  let away = absent(now(game)), clearFor = 0;
+  function checkFriends() {
+    if (!away.length) return;
+    const left = absent(now(game));
+    if (left.length === away.length) return;
+    for (const who of away) if (!left.includes(who)) {
+      const text = who === 'sixth' && !game.save.flags['met.wray'] ? 'The stray is heading home.' : friends[who] + ' will help.';
+      waiting.push({ kind: 'friend', text, friends: corners.length - left.length, age: 0 });
+    }
+    away = left;
+  }
+  function tellNews(dt: number, clear: boolean) {
+    // A rescue can cut straight from talk to a scene. Keep the stitch for the first clear view.
+    clearFor = clear ? clearFor + dt : 0;
+    if (news?.friends && news.el) {
+      news.el.hidden = !clear;
+      if (!clear) return;
+    }
     // a passing remark is only worth hearing about now
     for (let i = waiting.length; i--; ) if ((waiting[i].age += dt) > 4 && waiting[i].kind === 'plain') waiting.splice(i, 1);
     if (news) {
@@ -314,11 +349,17 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       drop(news.el!);
       news = null;
     }
+    if (waiting[0]?.friends && clearFor < 0.6) return;
     const next = waiting.shift();
     if (!next) return;
     news = next;
     news.age = 0;
     news.el = h('p', { class: `ul-toast is-${next.kind}` }, next.text);
+    if (next.friends) {
+      const count = next.friends;
+      news.el.append(h('span', { class: 'ul-friends', role: 'img', 'aria-label': `${count} of ${corners.length} friends` },
+        ...corners.map((_, i) => h('i', { class: i < count ? 'is-sewn' : '' }))));
+    }
     toasts.replaceChildren(news.el);
     void news.el.offsetWidth;
     news.el.classList.add('is-in');
@@ -501,6 +542,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       talk.update(dt, top?.el !== undefined && !!talk.talking && !top.el.classList.contains('ul-talk'));
       if ((look -= dt) < 0) {
         look = 0.3;
+        if (!busy && !loom.director?.on) checkFriends();
         near = game.things.all.some((e) => e.lockable && !e.gone && e !== p && e.pos.distanceToSquared(p.pos) < 196);
       }
       touch.update(busy, near);
@@ -562,7 +604,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       }
       lockT = Math.min(1, lockT + dt * 6);
 
-      tellNews(dt);
+      tellNews(dt, !quiet && !loom.director?.on && !cards.up && !openings.up);
       cardLeft -= dt;
       if (cardLeft <= 0) card.classList.remove('is-in');
       unheld = input.device === 'keys' && !input.locked && !input.loose && !busy && !bench.open ? unheld + dt : 0;

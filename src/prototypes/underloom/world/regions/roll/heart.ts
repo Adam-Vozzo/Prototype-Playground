@@ -40,7 +40,7 @@ export const heart: Record<string, Shape> = {
             facing(m, [p(e, y0), p(e + 1, y0), p(e + 1, y1), p(e, y1)], [0, (y0 + y1) / 2, 0], coat);
           }
     }
-    r.floor({ ...k.floor, tint: 0xc87c54, cell: 4 });
+    r.floor({ ...oak, tint: 0xc39d81, cell: 1.5 });
     r.ceiling({ ...oak, tint: 0xf0bc88 });
     // The wrong side of a picture: where a colour stops here and goes on over there, its threads simply went across; and not everybody cuts the ends off.
     const q = chance(m, 5, 5, 5, 104),
@@ -148,14 +148,15 @@ export const heart: Record<string, Shape> = {
     // The wellingtons: they stand in pairs, on paper, and one pair is not very big.
     const boot = (x: number, z: number, s: number, yaw: number, tint: number) =>
       m.at(x, 0, z, yaw, () => {
-        const rubber: Coat = { tex: 'plain', tint, solid: 'cloth', foot: 0, cell: 3 };
+        const rubber: Coat = { tex: 'plain', tint, glow: 0.18, solid: 'cloth', foot: 0, cell: 3 };
+        s *= 0.39;
         m.lathe(0, 0, 0, [[0, 0.2 * s], [0.16 * s, 0.22 * s], [0.5 * s, 0.18 * s], [1.15 * s, 0.25 * s], [1.2 * s, 0.27 * s], [1.21 * s, 0.2 * s], [1 * s, 0]], 8, rubber);
         tube(m, [[0, 0.17 * s, 0], [0, 0.17 * s, 0.3 * s], [0, 0.13 * s, 0.52 * s]], 0.17 * s, rubber, { n: 7 });
         m.box(0, 0.004, 0.16 * s, 0.42 * s, 0.06 * s, 0.86 * s, thread(0x3c2c28, 0));
       });
     side(2, 0, () => {
       m.box(0, 0, 0.8, 3.4, 0.02, 1.4, deco({ tex: 'plain', tint: 0xfff0d8 }), 'b');
-      ([[-1.3, 1, 0x4c7848], [-0.35, 1.1, 0x34506c], [0.6, 0.9, 0x4c7848], [1.35, 0.5, 0xd84830]] as const).forEach(([x, s, tint], i) => (boot(x - 0.24 * s, 0.6, s, 0.1, tint), boot(x + 0.24 * s, 0.64 + (i % 2) * 0.1, s, -0.12, tint)));
+      ([[-1.3, 1, 0x4c7848], [-0.35, 1.1, 0x34506c], [0.6, 0.9, 0x4c7848], [1.35, 0.5, 0xd84830]] as const).forEach(([x, s, tint], i) => (boot(x - 0.115 * s, 0.6, s, 0.1, tint), boot(x + 0.115 * s, 0.64 + (i % 2) * 0.1, s, -0.12, tint)));
     });
     end(2, 0.5, () => {
       m.lathe(0, 0, 0.7, [[0, 0.3], [1, 0.36], [1.04, 0.4], [1.06, 0.3], [0.9, 0]], 9, copper);
@@ -243,11 +244,95 @@ export const heart: Record<string, Shape> = {
     m.lamp(2, 85, -9, 0xffd8a8, 13, 2.2);
     m.lamp(-3, 79, 3, 0xffc890, 15, 1.6);
 
-    // At the very bottom, what has been dropped and wasn't worth going back down for.
-    for (const [x, z, s, yaw, tint] of [[-2.6, -5.4, 1.1, 0.6, 0x4c7848], [3, -8.2, 0.9, 2.2, 0xa83c34]] as const) boot(x, z, s, yaw, tint);
-    for (const [x, z, s, tint] of [[-4.6, 1.4, 0.7, 0xffc04c], [-3.4, 2.6, 0.45, 0x6c98d0]]) m.lathe(x, 0, z, [[0, s * 0.3], [s * 0.3, s * 0.86], [s, s], [s * 1.7, s * 0.86], [s * 2, 0]], 9, { tex: 'felt', tint, solid: 'cloth', foot: 0, cell: 3 });
-    m.lathe(1.2, 0, -3.4, [[0, 0.5], [0.1, 0.62], [0.6, 0.62], [0.66, 0.68], [0.68, 0.56], [0.1, 0]], 12, copper);
-    m.lamp(0, 3, -4, 0xff9c60, 14, 1.6);
+    // A boot room. The rising string is also the head of the cupboards.
+    const oakPanel = { ...wood, tint: 0xd19a71, cell: 1.2 },
+      bead = deco({ ...oak, tint: 0xffcb87, solid: false, cell: 1 }),
+      brass = thread(0xffbc68, 0.27),
+      lamp = (x: number, y: number, z: number, radius: number) => {
+        m.lathe(x, y, z, [[0, .22], [.09, .24], [.17, .16], [.62, .16], [.68, .24], [.83, .05], [.9, 0]], 8, bead);
+        m.lathe(x, y, z, [[.14, .165], [.24, .21], [.52, .21], [.63, .167]], 8, thread(0xffd698, 2.3), false);
+        for (const a of [-1, 1]) for (const b of [-1, 1])
+          m.bar([x + a * .14, y + .08, z + b * .14], [x + a * .14, y + .68, z + b * .14], .019, brass, 5);
+        m.lamp(x - Math.sign(x)*.36, y + .36, z, 0xffbe7c, radius, 4.8);
+        r.halo(x, y + .36, z, 0xffa45a, 1.8, .32, .05);
+      };
+    // Behind the open doors a dark back, and two shelves worn pale on the edge.
+    const soffit = (z: number) => (z + 4) * 5.3 / 11;
+    for (const z of [-3.65, -1.98, -.26, 1.64, 3.4, 5.16, 6.9]) {
+      m.box(5.54, 0, z, .32, soffit(z), .16, oakPanel, 'b');
+      if (z > 0) m.box(5.9, 0, z, .68, soffit(z) - .09, .13, oakPanel, 'b');
+    }
+    for (const [a,b] of [[-4,-.26],[-.26,3.4],[3.4,7]]) {
+      const x = a === -.26 ? 6.22 : 5.68;
+      facing(m, [[x,0,a],[x,0,b],[x,soffit(b),b],[x,soffit(a),a]], [0,1,1], oakPanel);
+    }
+    m.bar([5.44,.05,-4],[5.44,5.35,7],.114,bead,6);
+    m.box(5.54,0,1.55,.37,.14,10.75,oakPanel,'b');
+    for (const z of [.7,2.52]) {
+      for (const y of [.13,.77,1.4]) m.box(5.87,y,z,.78,.08,1.78,oakPanel);
+      for (let j=0;j<2;j++) for (const sign of [-1,1]) {
+        const s = j === 1 && z > 2 ? .62 : 1;
+        m.at(5.98,.21,z + (j-.5)*.78 + sign*.12*s,-PI/2,()=>boot(0,0,s,sign*.11,j ? 0xb44c35 : 0x42807a));
+      }
+      for (let j=0;j<3;j++) {
+        const cloth = deco({tex:'felt',tint:[0xd9ba75,0x57847a,0xe3cfab][j]});
+        m.box(5.87,.85+j*.12,z,.63,.117,1.14-j*.065,cloth);
+      }
+    }
+    for (const z of [4.28,6.04]) for (const sign of [-1,1]) {
+      const t = z + sign*.39;
+      m.box(5.49,.15,t,.18,2.75,.75,oakPanel);
+      for (const y of [.24,1.32,2.71]) m.box(5.38,y,t,.09,.095,.7,bead);
+      for (const side of [-1,1]) m.box(5.394,.25,t+side*.31,.088,2.49,.07,bead);
+      m.bar([5.38,1.21,t-sign*.18],[5.24,1.21,t-sign*.18],.065,brass,8);
+    }
+    // The stair turns the edge of a long woven mat, worn through to the boards at the foot.
+    for (const s of [-1,1]) {
+      m.box(s*9.29,0,0,.16,2.55,24,oakPanel,'b');
+      m.box(0,0,s*13.28,16,2.55,.18,oakPanel,'b');
+      for (const h of [.1,2.43]) {
+        m.box(s*9.18,h,0,.14,.16,24,bead);
+        m.box(0,h,s*13.17,16,.16,.14,bead);
+      }
+      for(let z=-11.6;z<=11.7;z+=1.8) m.box(s*9.19,.22,z,.1,2.24,.12,bead);
+    }
+    const mat = (z: number, y: number, depth: number, tint: number) =>
+      m.quad([-6,y,z],[8.63,y,z],[8.63,y,z-depth],[-6,y,z-depth],deco({tex:'felt',tint,cell:1.2}));
+    mat(-4.06,.015,3.1,0x47665e);
+    for(const z of [-4.25,-6.79]){
+      mat(z,.022,.14,0xf0ce93);
+      mat(z-.19,.022,.055,0xc78851);
+    }
+    for(const [x,z,y] of [[5.41,-4,0],[5.41,6.95,6],[-9.05,5.72,8]]){
+      m.box(x, y, z, .37, 1.22, .37, oakPanel, 'tb');
+      for (const h of [0,1.12]) m.box(x,y+h,z,.49,.1,.49,bead);
+      lamp(x,y+1.22,z,10);
+    }
+    m.bar([5.41,.97,-4],[5.41,6.97,6.95],.072,bead,8);
+    for(let i=1;i<12;i++) {
+      const y = .5*i, z=-4+i*11/12;
+      m.bar([5.41,y-.18,z],[5.41,y+.98,z],.042,bead,6);
+    }
+    lamp(5.79,1.48,.56,5);
+    // The two knees carry the next landing over the corner. Striped tea towels
+    // hang from the pegs where the runner turns up the stair.
+    for (const z of [-11.45, -5.15]) {
+      m.box(8.92,0,z,.54,z < -10 ? 22.2 : 24.8,.52,oakPanel);
+      m.bar([8.9,3.12,z],[6.25,7.1,z],.23,bead,6);
+      m.box(7.4,6.95,z,3.94,.49,.54,oakPanel);
+    }
+    m.box(5.72, 6.93, -9.18, .56, .56, 8.4, oakPanel);
+    m.box(9,1.96,-8.24,.24,.26,5.86,oakPanel);
+    for(const z of [-10.4,-9.55,-8.7,-7.85,-7,-6.15]) {
+      m.bar([8.93,2,z],[8.58,2.12,z],.062,brass,7);
+      if (z === -9.55 || z === -7 || z === -6.15) continue;
+      const hem = (i: number,t: number): P => [8.62 - .065*Math.cos(i*2.2) + t*.14, 2.12 - t*(z < -9 ? 1.08 : 1.45) - .084*Math.abs(i), z + i*(.026 + .093*t)];
+      for(let i=-3;i<3;i++) for(const [a,b] of [[0,.8],[.8,.87],[.87,1]])
+        m.quad(hem(i,a),hem(i+1,a),hem(i+1,b),hem(i,b),deco({tex:'felt',double:true,tint:a===.8?0x873b2a:0xffdeb0,glow:.21}));
+    }
+    m.lamp(7.8,2.8,-6.3,0xffbe7b,6,1.8);
+    m.lamp(4.7,1.1,1.7,0xffcc95,3.4,2.3);
+    m.lamp(4.16,2.3,-1.55,0xffc17a,7,1.6);
     r.mark('spawn.ro-cellar', 3.35, 82.05, -9.4, 0.02);
     r.mark('spawn.ro-9', -8, 8.02, 8.3, PI - 0.64);
     r.mark('spawn.ro-10', 7.3, 6.02, 10.2, -PI / 2 - 0.62);

@@ -40,15 +40,19 @@ export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) 
     m.box(end, 28.06, z - 1.46, 0.13, 0.02, 2.9, lip);
     return;
   }
-  m.bar([b, 27.69, z - 2.81], [b, 27.69, z + 3.32], 0.33, axle, 10);
+  m.bar([b, 27.69, z - 2.93], [b, 27.69, z + 3.32], 0.33, axle, 10);
   for (const s of [-1, 1]) {
-    const cheek = (i: number, r: number): P => [b + Math.cos(i * Math.PI / 10) * r, 27.69 + Math.sin(i * Math.PI / 10) * r, z + 2.68 * s];
+    // The inner rim used to occupy the same plane as the ground faces of the teeth.
+    const hub = z + (s < 0 ? -2.756 : 2.84);
+    const cheek = (i: number, r: number): P => [b + Math.cos(i * Math.PI / 10) * r, 27.69 + Math.sin(i * Math.PI / 10) * r, hub];
     for (let i = 0; i < 20; i++) {
       m.quad(cheek(i, 1.82), cheek(i + 1, 1.82), cheek(i + 1, 2.05), cheek(i, 2.05), lip);
+      const rim = (j: number): P => [cheek(j, 2.05)[0], cheek(j, 2.05)[1], hub + s * 0.14];
+      m.quad(cheek(i, 2.05), cheek(i + 1, 2.05), rim(i + 1), rim(i), { ...axle, double: true });
       if (!(i % 4)) m.bar(cheek(i, 0.29), cheek(i, 1.89), 0.138, red, 5);
     }
-    m.bar([b, 27.69, z + 2.55 * s], [b, 27.69, z + 3.04 * s], 0.61, lip, 9);
-    m.bar([b, 27.69, z + 3 * s], [b, 27.69, z + 3.18 * s], 0.39, red, 8);
+    m.bar([b, 27.69, hub - 0.14 * s], [b, 27.69, hub + 0.16 * s], 0.61, lip, 9);
+    m.bar([b, 27.69, hub + 0.15 * s], [b, 27.69, hub + 0.26 * s], 0.39, red, 8);
   }
   beam(m, [b, 27.9, z - 3.33], [b - 4.5, 21, z - 3.33], 0.68, 0.65, red);
   beam(m, [b - 4.5, 21, z - 3.33], [b - 8, 27.9, z - 3.33], 0.68, 0.65, red);
@@ -154,6 +158,52 @@ export function lower(m: Mason, a: number, b: number, y: number, z: number, dept
     quadrant(m);
   }
   if (y === 14) {
+    // The bed's two bearers project past the washers. A pin in
+    // the broad beech knee will bring you straight up the outside.
+    for (const x of [24.61, 25.89]) {
+      m.box(x, 27.44, -3, 1.23, 0.56, 4, warm, 's');
+      beam(m, [x, 27.48, -4.71], [x, 24.41, 1.33], 0.47, 0.54, red);
+      beam(m, [x, 24.41, 1.33], [x, 27.69, 1.33], 0.54, 0.61, red);
+      m.bar([x, 27.34, -4.33], [x, 28.045, -4.33], 0.2, lip, 8);
+    }
+    m.box(24.32, 22.28, -4.07, 0.78, 5.21, 1.82, { ...warm, tint: 0xd09b67 }, 't');
+    for (const z of [-4.8, -3.34]) {
+      beam(m, [24.36, 22.58, z], [25.89, 27.5, z], 0.29, 0.38, red);
+      for (const h of [22.57, 26.91]) {
+        m.bar([23.87, h, z], [24.43, h, z], 0.208, lip, 9);
+        m.bar([23.81, h, z], [23.96, h, z], 0.112, axle, 6);
+      }
+    }
+    // The foot of the knee is scarfed into the rail. Slip off a low
+    // pin and you come down between its upright and the last washer.
+    m.box(25.38, 12.62, -3.63, 3.19, 0.56, 4.36, warm);
+    m.box(26.55, 13.18, -4.07, 0.66, 14.24, 2.78, warm, 'b');
+    for (const z of [-5.23, -2.88]) {
+      beam(m, [23.61, 13.68, z], [26.5, 12.66, z], 0.32, 0.44, red);
+      for (const h of [13.43, 26.92]) m.bar([26.12, h, z], [26.92, h, z], 0.17, lip, 8);
+    }
+    beam(m, [26.54, 26.7, -4.12], [25.91, 27.62, -4.12], 1.06, 0.42, red);
+    // Pale wear between the top bolts, where all the pins go.
+    for (const h of [26.67, 27.09]) m.box(23.91, h, -4.07, 0.04, 0.054, 1.18, lip);
+    // A roll of spare packing, hung by its two hems. It dips under
+    // the open stretch, low enough for the hat to clear it.
+    const roll = (i: number, side: number): P => {
+      const u = i / 16;
+      return [-6.1 + u * 7.86, 9.61 + 2.82 * u - 1.32 * Math.sin(Math.PI * u), -3.58 + side * 2.46];
+    };
+    for (let i = 0; i < 16; i++) {
+      const p = roll(i, 0), q = roll(i + 1, 0);
+      beam(m, p, q, 4.94, 0.22, { ...warm, tint: i % 4 ? 0x826d64 : 0x986f5b });
+      for (const s of [-1, 1]) m.bar(roll(i, s), roll(i + 1, s), 0.14, red, 6);
+    }
+    for (const i of [0, 16]) {
+      const [x, h] = roll(i, 0);
+      m.bar(roll(i, -1), roll(i, 1), 0.24, axle, 8);
+      for (const s of [-1, 1]) {
+        const z = -3.58 + s * 1.46;
+        m.bar([x, h, z], [x, i ? 13.75 : 10.75, z], 0.15, lip, 7);
+      }
+    }
     for (const x of [-4, 2]) beam(m, [-1.2, 21.45, -3.6], [x, 26.1, 6.8], 0.22, 0.28, red);
     m.bar([-1.2, 20.99, -3.6], [-1.2, 21.59, -3.6], 0.21, lip, 7);
   }

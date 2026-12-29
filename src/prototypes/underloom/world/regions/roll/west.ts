@@ -125,7 +125,24 @@ export const west: Record<string, Shape> = {
     for (const x of pins.slice(0, -1)) {
       const well = x < 6;
       tube(m, [[x, deck - 1.75, -11.8], [x, deck - 1.75, well ? 3.9 : 11.8]], 0.42, { tex: 'reediron', tint: 0xe4e4ee, solid: 'metal', cell: 4 }, { n: 8 });
-      if (well) m.lathe(x, deck - 2.5, 4.1, [[0, 0.3], [0.25, 0.65], [0.75, 0.8], [1.25, 0.65], [1.5, 0.3]], 10, { tint: 0xe8dccc, solid: 'glass', cell: 99 });
+      if (well) {
+        // A lamp in the head of each pin. Seat it back in the beam, out of
+        // the line of the jump. The glass is behind the lip of the socket.
+        const y = deck - 1.75,
+          socket = deco({ tex: 'reediron', tint: 0x82513b, glow: 0.18 }),
+          gilt = deco({ ...k.gilt, solid: false, tint: 0xe7ad66, glow: 0.28 }),
+          lens = deco({ tex: 'plain', tint: 0xffcc82, glow: 1.55 });
+        for (const [a, b, radius, coat] of [
+          [3.37, 3.82, 0.62, socket], [3.66, 3.78, 0.68, gilt], [3.81, 3.98, 0.53, socket],
+          [3.95, 4.06, 0.48, gilt], [4.05, 4.17, 0.39, lens], [4.16, 4.22, 0.32, lens],
+        ] as const) tube(m, [[x, y, a], [x, y, b]], radius, coat, { n: 12 });
+        for (let i = 0; i < 6; i++) {
+          const a = tau * i / 6, dx = 0.53 * Math.cos(a), dy = 0.53 * Math.sin(a);
+          m.bar([x + dx, y + dy, 3.8], [x + dx, y + dy, 3.91], 0.055, gilt, 6);
+        }
+        m.lamp(x, y, 4.55, 0xffbf7f, 6.8, 2.1);
+        r.halo(x, y, 4.24, 0xffad69, 1.3, 0.26, 0.04);
+      }
       if (well && x > -20) for (const z of [-5.2, 2.6]) m.box(x, 0, z, 0.62, deck - 2.1, 0.62, oak, 'tb');
     }
     for (let i = 1; i < pins.length; i++) {

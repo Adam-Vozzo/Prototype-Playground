@@ -143,7 +143,7 @@ export const quillonFour: Exchange = {
     }
     lines.push(Q(m.n.hands
       ? 'I felt the floor move. Four people stopped the loom on purpose. Here’s who’s still holding on.'
-      : 'Four people stopped the loom on purpose. That’s why it keeps hitting the same row.', 'point'));
+      : 'Four giants stopped the loom on purpose. That’s why it hits the same row.', 'point'));
     // Two names at a time, in the order of the road. Give the next stop a line to itself.
     const places = [
       !m.n.is('#provost') && 'The Provost holds the strings up in the Harness.',

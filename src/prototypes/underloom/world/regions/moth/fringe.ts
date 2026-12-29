@@ -163,6 +163,21 @@ export const rootdrop: Shape = (m, r) => {
   }
   r.water(0, y, 0, 30.8, 30.8, y - 0.1, 0x0c4c70, {});
   k.lanternPost(m, r, -13.6, 32, 3, { kind: 'post', h: 3, reach: 18 });
+  // A long loose end has sunk below the other tassels. Down here the
+  // next twist has to be close enough to see through the dye.
+  const plait = spline([[-10.5, 0.1, 2], [-8.3, 0.17, 5], [-6, 0.17, 5.4], [-3, 0.17, 6.1],
+    [0, 0.17, 8.7], [5, 0.17, 9.1], [8.8, 0.17, 12.3], [12, 0.17, 13.7], [13.3, 0.08, 15.85]], 96);
+  for (const side of [-1, 1]) {
+    tube(m, plait.map(([x, h, z], i): P => {
+      const angle = i * Math.PI / 5, cross = side * Math.cos(angle);
+      return [x - 0.09 * cross, h + side * 0.115 * Math.sin(angle), z + 0.14 * cross];
+    }), 0.127, deco({ tex: 'twist', tint: side < 0 ? 0xffc471 : 0x5efddb, glow: 1.34, uv: 0.7 }), { n: 6 });
+  }
+  for (const i of [11, 35, 59, 83]) {
+    const [x, , z] = plait[i];
+    m.lamp(x, 0.8, z, 0x57f5dd, 6, 2.8);
+  }
+
   // Day from above, and the dye throws a little of it back.
   m.lamp(3, 72, 3, 0xdceef0, 46, 2.6);
   m.lamp(-8.5, 37, 5, 0xffdfab, 16, 2.7);

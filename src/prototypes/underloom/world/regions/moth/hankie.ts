@@ -116,6 +116,13 @@ export const farthing: Shape = (m, r) => {
     const seam = (t: number, v: number): P => [side * (11.15 - 0.16 * Math.sin(t * Math.PI)), d.h - 0.08 + (1.17 + v) * Math.sin(Math.PI * t), z + (d.w + v) * Math.cos(Math.PI * t)];
     skin(m, seam, steps(0, 1, 0.05), [0, 0.16, 0.35, 0.54], deco({ tex: WOOL, double: true, glow: 0.26 }), { tint: (_, v) => v === 0.35 ? 0xffefcf : BLUE });
     for (const s of [-1, 1]) tube(m, [0, 0.4, 0.67, 1].map((v): P => [side * (11.15 - 0.12 * Math.sin(Math.PI * v)), v * d.h, z + s * (d.w + 0.19 + 0.21 * (1 - v))]), 0.23, deco({ tex: 'twist', tint: BLUE, glow: 0.14 }), { n: 8 });
+    const thread = deco({ tex: 'twist', tint: BLUE, glow: 0.28 });
+    tube(m, [[side * 11.14, d.h, z - d.w], [side * 11.09, d.h, z], [side * 11.14, d.h, z + d.w]], 0.071, thread, { n: 6 });
+    for (let i = 1; i < 8; i++) {
+      const [x, y, u] = seam(i / 8, 0.06);
+      tube(m, [[side * 11.08, d.h, z], [x - side * 0.06, d.h + 0.62 * (y - d.h), z + 0.46 * (u - z)], [x, y, u]],
+        0.045, thread, { n: 5 });
+    }
     if (side < 0) m.lamp(-10.9, 2.6, z, 0xffad56, 9, 2);
   }
 

@@ -1,4 +1,5 @@
 /** The east lofts, held on the same columns: the store where the teasels seeded, the shed the herd walks through, the bins, and the bay nobody reaches the end of. */
+import { drying } from './drying';
 import type { Shape } from '../../types';
 import {
   after, boards, breach, c, chance, chill, columns, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, lip, mix, old, portal, pressed, rags, ruin, skirt, smooth, swell, tau, track, tube, turned, wall, windows,
@@ -736,9 +737,15 @@ const ermineden: Shape = (m, r) => {
   c.joists(m, [-21, 19, -21.3], [21, 19, -21.3], 42.6, { ...old, tint: 0x6a6064 }, { every: 4, h: 0.5 });
   for (const z of [-10, 6]) girder(m, [-21.4, 18.5, z], [21.4, 18.5, z], 1.1, { every: 3 });
   columns(m, r, ground, 17.4, { every: 2 });
+  drying(m);
   // Bins, with their lids on. Hard ground.
   for (const [x, z, w, d, h, dye] of [[-19.4, 11.6, 3.2, 5, 2.7, 0x8fae62], [-3, 10.6, 5.6, 5, 2.8, 0xe0a63c], [6.6, 13, 6, 5, 3, 0x4c86b4], [15.4, 6, 7, 6, 2.8, 0xd0533c], [6, -2, 6.4, 6, 3.1, 0xa8669e], [-6.4, -4.6, 6, 5.4, 2.8, 0xf0e4c4], [-16, -10, 7, 7, 3, 0x4c9a8c], [13, -11, 6, 6, 2.9, 0x8a5a44]] as const) {
-    c.ledge(m, x, 0, z, w, h, d, bin);
+    c.ledge(m, x, 0, z, w, h, d, { ...bin, tint: 0xaa7146, glow: 0.31 });
+    for (const s of [-1, 1]) for (const t of [-1, 1]) {
+      const a = x + s * (w / 2 - 0.16), b = z + t * (d / 2 - 0.16);
+      m.box(a, 0, b, 0.54, h - 0.12, 0.54, deco({ ...old, tint: 0x713c25 }), 'b');
+      m.box(a, h - 0.46, b, 0.57, 0.11, 0.57, deco({ tint: 0xffb258, glow: 0.45 }));
+    }
     // Its colour, on a board all round: they stand out of the white like boats.
     for (const s of [-1, 1]) {
       m.box(x, h - 0.44, z + s * (d / 2 + 0.03), w + 0.12, 0.36, 0.07, deco({ ...old, tint: dye }), 'b');

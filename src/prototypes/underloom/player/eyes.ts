@@ -4,6 +4,7 @@ import type { Bar } from '../game/solids';
 import { focusOf } from '../game/registry';
 import { SURFACES } from '../game/surfaces';
 import { veil } from '../sim/elements';
+import { pictureEye } from './camera';
 import { clamp, flat, massOf, turnTo, UP, type Me } from './me';
 
 /** Where the hero looks: the aim point, the lock, what the line would take, and how easily they are seen. */
@@ -40,7 +41,7 @@ export function makeEyes(me: Me): Eyes {
   const loose = () => (g.input.device === 'keys' ? 1 : 1.5);
 
   function look() {
-    g.camera.getWorldPosition(eye);
+    pictureEye(g.camera, eye);
     g.camera.getWorldDirection(dir);
     chest.copy(p.pos).addScaledVector(UP, 0.95);
     // Start the ray level with the hero, so walls between them and the camera don't count.
