@@ -6,6 +6,8 @@ import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tilted, tube, turned, type Coat, type P } from './bed';
 import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, handle, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CALLS, CLIMB, DRUM, LINE } from './street';
+import { spoke } from './measures';
+import { sewnIn } from '../../kits/sewn-in';
 import { pumps } from './oilers';
 import { race } from './current';
 import { pickup } from '../../../sim/props';
@@ -85,10 +87,8 @@ const lives: Lives = {
     furnish(r);
     leftPedal(r);
     // Down the line of lanterns, to what is red at the end of it.
-    if (!r.flag('#left')) {
-      glance(r, 'tr-6', 2.47, -0.43);
-      glance(r, 'dy-sluice', -1.66, 0.27);
-    }
+    if (!r.flag('#left')) glance(r, 'tr-6', 2.47, -0.43);
+    glance(r, 'dy-sluice', -2.25, 0.47);
     ebb(r);
     thud(r);
     streams(r);
@@ -99,6 +99,7 @@ const lives: Lives = {
     await rightPedal(r);
     // Up, to where the light comes from.
     if (!r.flag('#right')) glance(r, 'tr-7', -0.21, -0.25);
+    glance(r, 'tr-17', -2.42, 0.94);
     ebb(r);
     thud(r);
     await life(r);
@@ -214,6 +215,7 @@ const lives: Lives = {
       },
     });
     const wheel = m.part(() => {
+      spoke(m, count);
       const point = (x: number, i: number): P => [x, Math.cos(i * tau / count) * 1.73, Math.sin(i * tau / count) * 1.73];
       m.bar([-3.94, 0, 0], [-0.78, 0, 0], 0.16, rim, 8);
       m.bar([-0.8, 0, 0], [-0.73, 0, 0], 0.19, bush, 6);
@@ -224,7 +226,7 @@ const lives: Lives = {
       }
       for (let i = 0; i < count; i++) {
         const [, y, d] = point(0, i);
-        tilted(m, -2.11, y, d, 0, i * tau / count, 0, () => m.box(0, -0.05, 0, 1.38, 0.1, 0.29, i ? tread : bush));
+        tilted(m, -2.11, y, d, 0, i * tau / count, 0, () => m.box(0, -0.05, 0, 1.38, 0.1, 0.29, i ? tread : { ...bush, tint: 0xff5122, glow: 0.82 }));
       }
       // The rope beds in the groove; measure at its centre.
       m.bar([-3.86, 0, 0], [-3.38, 0, 0], DRUM - 0.082, tread, 24);
@@ -275,14 +277,15 @@ const lives: Lives = {
     r.read('tr-wheel', r.p(-1, 3, -1.4), { title: 'A Treadwheel', sort: 'YOU WALK, IT GOES UP', text: 'Built by people who had a lake to walk about on the bottom of and wanted, now and then, to see what was at the top of it.' }, 1.4);
   },
   async underbeam(r) {
-    furnish(r);
+    furnish(r, ['tr-lint-2']);
+    sewnIn(r, 'tr-lint-2', [-8.6, 7.96, 5.83], Math.PI, true);
     ebb(r);
     // The menders went up the outside with both hands full. Step out on the short boards to take their line.
     for (const [x, y] of [[9.2, 21.5], [4.2, 31.6]]) r.prop('ring', [x, y, 8], { yaw: Math.PI, size: 1.2 });
     for (const [x, y] of [[11.2, 8.9], [7.9, 10.4], [4.5, 14.92], [11.2, 17.94], [7.9, 19.44]])
       r.add(pickup(r.game, 'lint', r.p(x, y + 0.2, 6.35), 1, r.id));
     // West, up the beach, to what is red.
-    glance(r, 'tr-17', -1.2, -0.08);
+    glance(r, 'tr-17', -1.31, -0.24);
     // In from the Roll: along the stitches, and down through where they gape.
     glance(r, 'ro-treadles', 0, 0.42);
     r.read('tr-roll', r.p(-2, 18, -8), { title: 'A Wall', sort: 'IT IS CLOTH', text: 'It curves away overhead and does not come back. This is only the outside of it. Everything that was ever woven is on the inside, in order, and heavy.' }, 5);
