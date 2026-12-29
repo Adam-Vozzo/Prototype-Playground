@@ -15,6 +15,7 @@ import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { street } from './street';
+import { sewnIn } from '../../kits/sewn-in';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
@@ -197,7 +198,7 @@ const rooms: Lives = {
     await life(r);
   },
   async before(r) {
-    lay(r);
+    sewnIn(r, 'ro-page-before', [1.85, 25.29, -23.12], 0, true);
     bed(r);
     // The shop bells are still on the street. The first rings as one goes by, then its neighbours answer.
     const bells = [-6, -11, -16].map((z, i) => r.add(bell(r.game, r.p(30.5, 20.4, z), { yaw: -Math.PI / 2, pitch: 0.28 + i * 0.23, size: 1.35 })));

@@ -143,6 +143,16 @@ const bias = (from, off, fall) => async (d) => {
 /** Up in the warm air of the King Post's west bay, for whoever has a hat that opens. */
 export const upTheAir = [air([-13, 1, 0], 41.4, [-12.6, 40, -6])];
 const E = Math.PI / 2;
+// Both doors are 28 m below the hatch. From the Eaves climb the sleeper.
+// From the King Post take the two landings on its other side.
+const hatch = (...stops) => [
+  ...stops.map((a) => (d) => d.find([d.w.here.p(...a)], 'up to the green stair')),
+  (d) => d.find([d.w.here.p(9, 28, 34.4)], 'the top of the green stair'),
+  [5, 28, 34.6],
+  [-3, 28, 34.4],
+  (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')),
+  'kr-7',
+];
 export default {
   'crown.walk': {
     'kr-4>kr-5': [(d) => (d.p.has('catch') ? over([9.4, 26, -40], [8, 32.6, -33], [5, 23.6, -24.6])(d) : d.go([[9.4, 26, -39.8], [4.8, 23.6, -25, 'glide']])), [4, 23.6, -26], [-2.4, 23.6, -27.4], [-3.4, 23.6, -26.8], [-5.8, 25, -30.4], [-5.9, 27.6, -35.4], [-3.6, 30, -39.8], [-1.7, 30, -41.6], 'kr-5'],
@@ -150,7 +160,11 @@ export default {
     'kr-5>kr-4': [[2.6, 30, -41.8], [7.2, 29.1, -41.7], [10, 26, -41.7, 'drop'], 'kr-4'],
     '>kr-notion-vane': [[1.4, 21.6, 5.6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2.5, 23.6, 22.8], [-1.4, 24.4, 25.4], [0.6, 24.6, 34, 'glide'], [1.9, 24.6, 36.2]],
   },
-  'crown.gutters': { '>kr-7': [[5, 28, 34.6], [-3, 28, 34.4], (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')), 'kr-7'] },
+  'crown.gutters': {
+    'kr-2>kr-7': hatch([15.2, 8.4, -3.7], [11.6, 22, 21.6]),
+    'kr-3>kr-7': hatch([-15.2, 7.9, -11.4], [-16, 14.8, 8], [4.7, 22, 22]),
+    '>kr-7': hatch(),
+  },
   'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : d.at.x > -4 ? d.go([[-5, 0, 17]]) : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
     // With a line: a pull, which can set us down on the spar that carries the ring; step off it towards the lead. With a hat: up on the one, and over to the other.
