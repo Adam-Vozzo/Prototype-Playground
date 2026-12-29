@@ -3,6 +3,7 @@
  * and stayed. What is left of all three still goes along the floor side by side and doesn't mix. It is cold and dim where one comes in out of the
  * Long Drop, and warm at the far end, where the wax has come in under the door.
  */
+import { feeders, stream } from './soundings';
 import { frame } from '../../frame';
 import { flat } from './air';
 import { blend } from './dress';
@@ -178,16 +179,9 @@ export function runoff(m: Mason, r: ShapeKit) {
   }
   r.water(3, 0.4, 0, 40, 6.6, 0.4, 0x8c4c6c, { shallow: true, flow: [-0.4, 0], mirror: 0xd08c94 });
   // Three colours on it, side by side, that will not mix; each finds its own way along.
-  for (const [n, z, wide, tint] of [[0, -1.7, 1.1, YELLOW], [1, 0.1, 0.9, BLUE], [2, 1.8, 1, RED]] as const) {
-    const X = (i: number) => c.mix(-16.6, 22.8, i / 22),
-      mid = (x: number) => z + Math.sin(x * 0.42 + n * 2) * 0.5 + Math.sin(x * 0.17 + n) * 0.4,
-      half = (x: number) => wide * (0.5 + 0.24 * Math.sin(x * 0.6 + n * 3));
-    for (let i = 0; i < 22; i++) {
-      const [a, b] = [X(i), X(i + 1)],
-        h = 0.425 + n * 0.006;
-      m.quad([a, h, mid(a) + half(a)], [b, h, mid(b) + half(b)], [b, h, mid(b) - half(b)], [a, h, mid(a) - half(a)], { ...flat(blend(tint, 0xffe0c0, 0.12), 0.5 + warm(a) * 0.3), tex: 'roving' }, [[a / 5, 0], [b / 5, 0], [b / 5, 0.3], [a / 5, 0.3]]);
-    }
-  }
+  for (const [n, z, wide, tint] of [[0, -1.7, 1.1, YELLOW], [1, 0.1, 0.9, BLUE], [2, 1.8, 1, RED]] as const) stream(m, n, z, wide, tint);
+  feeders(m);
+  r.mark('spawn.dy-14', 17.7, 0.04, e.at[2], -Math.PI / 2);
   for (const [x, z] of [[-6, 0], [8, 0]]) k.light(m, r, x, 9.8, z, { drop: 2.2, size: 1.5, power: 3.4, reach: 14 });
   m.lamp(-19.6, 4.6, 0, 0x64e0d0, 17, 5);
   r.halo(-22.6, 3.8, w[2], 0x60e4d0, 11, 0.55, 0.1);
