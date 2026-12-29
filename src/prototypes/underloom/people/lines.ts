@@ -188,7 +188,7 @@ const oakum: Voice = {
       when: (m) => !m.n.is('#caught') && !m.n.is('tacking') && !m.n.is('ladder'),
       say: (m) => [
         O("After that, find Teasel Wray in the Drifts. She’ll lend you a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
-        O(`Take it up the Creel to catch the stitch.${m.n.met('wray') || m.flag('wray.down') ? '' : m.n.is('#carder') ? " Wray used to come up it for her tea. She's not been since that wind got up, and now it's dropped, and I've the lid off, listening." : " Wray used to come up it for her tea. She's not been since the wind got up, and I go on making it."}`, 'sad'),
+        O(`Take the pin up the Creel to catch the stitch.${m.n.met('wray') || m.flag('wray.down') ? '' : m.n.is('#carder') ? " Wray used to come up through that trapdoor for her tea. She's not been since that wind got up, and now it's dropped, and I've the lid off, listening." : " Wray used to come up through that trapdoor for her tea. She's not been since the wind got up, and I go on making it."}`, 'sad'),
       ],
     },
     {

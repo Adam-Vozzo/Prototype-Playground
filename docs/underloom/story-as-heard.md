@@ -26,7 +26,7 @@ And a small one. That one is yours.
 
 **Mother Oakum** That’s you. You’ve a hook. And you’re leftover thread, so you’ll go where we can’t. We’re woven in, and only stretch so far.
 
-**Mother Oakum** Here’s a thimble, for coming. Wear it, and you’ll bounce off whatever you land on. The Creel’s through that trapdoor round the back, by the blue rope: down a bit, and then a long way up.
+**Mother Oakum** Here’s a thimble, for coming. Wear it, and you’ll bounce off whatever you land on. Take the trapdoor by the blue rope to Mothwood first. The Case-Makers will teach you to climb walls. [⁽¹⁾](story-reading-notes.md#1)
 
 **Mother Oakum** What will it be?
 
@@ -36,9 +36,9 @@ And a small one. That one is yours.
 
 **Bent Thimble** Plunges bounce higher and hit harder, more so with every bounce in a row.
 
-**Mother Oakum** You’ll want more than a hook for the Creel. Go to Mothwood first, and learn to go straight up walls. After that, Teasel Wray, in the Drifts, has a pin you can stand on.
+**Mother Oakum** After that, find Teasel Wray in the Drifts. She’ll lend you a pin you can stand on.
 
-**Mother Oakum** That trapdoor’s the way to all three. Wray used to come up it for her tea. She’s not been since the wind got up, and I go on making it. [⁽¹⁾](story-reading-notes.md#1)
+**Mother Oakum** Take the pin up the Creel to catch the stitch. Wray used to come up through that trapdoor for her tea. She’s not been since the wind got up, and I go on making it.
 
 **Quillon Tace** Quillon Tace. I write down what happens here. I have put you down as small, belled, out of breath.
 
@@ -86,19 +86,19 @@ And a small one. That one is yours.
 
 You have caught the stitch. While you hold it, round your wrist, the tear stays shut.
 
-The other end is not torn. Somebody cut it. [⁽²⁾](story-reading-notes.md#2)
+The other end is not torn. Somebody cut it.
+
+Go back to Selvage. Quillon knows why the loom keeps hitting the town. [⁽²⁾](story-reading-notes.md#2)
 
 ## Selvage
 
-**Quillon Tace** I know why the loom is stuck. Four people are holding it still, on purpose.
+**Quillon Tace** Four people stopped the loom on purpose. That’s why it keeps hitting the same row.
 
-**Quillon Tace** So the loom hits us, on the one row, over and over, like a person at a door who has been told to wait.
+**Quillon Tace** The Provost holds the strings up in the Harness. The Reader has the cards, in the white cliff above.
 
-**Quillon Tace** I don’t know why they should. I have put ‘spite’, in pencil.
+**Quillon Tace** Master Murrey, the Dyer, put out the fires in the Dyeworks. The Treadler holds a pedal down under water in the Treadles.
 
-**Quillon Tace** The Provost has the strings, up in the Harness. The Reader has the cards, in the white cliff above. The Dyer, Master Murrey, has the fires, down in the Dyeworks. The Treadler has the pedals, in the Treadles, under the water.
-
-**Quillon Tace** If all four let go, it would finish, and stop hitting us. Somebody must ask them, and you have legs. The Harness is nearest, up the rings over the roofs. [⁽³⁾](story-reading-notes.md#3)
+**Quillon Tace** Ask them to let go so the loom stops hitting us. The Provost is nearest, up the rings over the roofs. [⁽³⁾](story-reading-notes.md#3)
 
 **Quillon Tace** Next item.
 
@@ -166,9 +166,11 @@ The other end is not torn. Somebody cut it. [⁽²⁾](story-reading-notes.md#2)
 
 **The Reader** Here. I took the last card out, and sewed it into a frame, so that the loom could not get to it. You know what is on it. The cloth is cut off, with everybody in it. I didn’t want to be the person who read it out.
 
-**The Reader** It is on the wall through there. You could turn it over. I never did. Is there anything on the back?
+**The Reader** The last card’s on the wall through there. Turn it over. I never did.
 
-**Unpick** Undo what somebody sewed shut in red. There is a door like that in this room. [⁽⁴⁾](story-reading-notes.md#4)
+**The Reader** Master Murrey is still holding on, down in the Dyeworks. You could ask him to let go. [⁽⁴⁾](story-reading-notes.md#4)
+
+**Unpick** Undo what somebody sewed shut in red. There is a door like that in this room.
 
 ## The Dyeworks
 
@@ -176,7 +178,7 @@ The other end is not torn. Somebody cut it. [⁽²⁾](story-reading-notes.md#2)
 
 **Master Murrey** Don’t stand there. That’s red. I’m the Dyer.
 
-**Master Murrey** I let the fires go down, so there’d be no colour, and no more cloth could be woven. And while I was at it the blue got out, and I drowned my own street.
+**Master Murrey** I let the fires die to stop the weaving. The blue dye flooded Tidemark Street. I never saw my neighbours come out. [⁽⁵⁾](story-reading-notes.md#5)
 
 **Master Murrey** Is somebody asking me to stop?
 
@@ -194,7 +196,7 @@ The other end is not torn. Somebody cut it. [⁽²⁾](story-reading-notes.md#2)
 
 **Master Murrey** That’s three let go, and one still holding. It’s a lot to hang on one.
 
-**Master Murrey** My street’s under the blue, and the pumps are taking it down. You can walk along it now, and on down to where the Treadler is. I’ve never dared look. I’d sooner you didn’t tell me. [⁽⁵⁾](story-reading-notes.md#5)
+**Master Murrey** My street’s under the blue, and the pumps are taking it down. You can walk along it now, and on down to where the Treadler is. I’ve never dared look. I’d sooner you didn’t tell me.
 
 ## The Treadles
 
@@ -216,13 +218,13 @@ Then she lifts her tail.
 
 **The Treadler** It’s the same as the others will have told you, a finished cloth is cut off and rolled away with everybody in it, so I let the river in, and sat on the last pedal, and it couldn’t be finished.
 
-**The Treadler** There was a street behind me, and I never could turn round and see if they’d got out.
+**The Treadler** The river came up over the Low Road behind me. I couldn’t turn round to see who got out.
 
 **The Treadler** Here, this is the stay, the red thread I sewed the pedal down with, you have it, I am letting go.
 
-**The Treadler** That’s all four of us let go, then, so it will be wanting to move, listen.
+**The Treadler** That’s all four of us let go. Go down to the Roll, under the sheet, and look for your name. [⁽⁶⁾](story-reading-notes.md#6)
 
-The water had to go somewhere. [⁽⁶⁾](story-reading-notes.md#6)
+The water had to go somewhere.
 
 ## The Roll
 
@@ -302,7 +304,7 @@ The Old Kite hears its lost chick calling.
 
 The Kite lets go. Take its feather in the nest to reach the Reed.
 
-**On the Bias** Turn once in the air, and all your speed goes the way you point. Jump again in the air to reach the red bow. It holds a hundred lint. [⁽⁸⁾](story-reading-notes.md#8)
+**On the Bias** Turn once in the air, and all your speed goes the way you point. Jump again in the air to reach the Sword-Arm, the way up to the Reed. [⁽⁸⁾](story-reading-notes.md#8)
 
 ## The Reed
 
