@@ -3,6 +3,7 @@
  * rails in front of them and the evening behind the rails. The track goes level past the quay and then up, through hoop after hoop, each a little smaller than the
  * last, to where the light is another colour. The stair to the same place keeps to the edge. No trains, until there is one.
  */
+import { bag } from '../../kits/red';
 import { Color } from 'three';
 import type { Mason } from '../../../areas/mason';
 import { laid } from '../../../look/paint';
@@ -363,6 +364,7 @@ export const berth: Shape = (m, r) => {
   m.lamp(clock.x + 0.7, clock.y - 0.6, clock.z - 2, 0xffcf8c, 13, 3);
 
   clutter(m, -14.2, 0, -7.4, 0.5, ['crate', 'crate', 'basket'], {});
+  bag(m, r, 'fare', [-12.9, 0, -7.35], 2.25, 1.83, 1.21, 1.03, 0x47867d);
   lamp(m, r, -14.6, 0, -11.6, { kind: 'post', h: 3, yaw: Math.PI / 2, reach: 12, power: 2.6 });
   r.halo(21, 14.6, 8.5, 0xffedb6, 14, 0.84, 0);
   r.halo(31, 19.4, 8.5, 0xfff6cf, 26, 1, 0);

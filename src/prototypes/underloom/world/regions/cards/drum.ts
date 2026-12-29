@@ -692,7 +692,7 @@ const copyists: Shapes['copyists'] = (m, r) => {
   r.mark('bed', -9.6, 0, 7.6, PI);
   r.mark('quillon', 14.6, 0, 1.4, PI / 2 + 0.4);
   r.mark('window', 16.8, 1.6, 0);
-  r.mark('item:ca-page-copy', 12.5, 1.95, -6.6);
+  r.mark('item:ca-page-copy', 12.5, 1.48, -4.55);
   k.desk(m, r, 15.6, 0, -3.4, { yaw: -PI / 2 });
   climb(m, [10.4, 0, 0], [13, 1.2, 0], 0.01 + 1.6);
   m.box(14.6, 0, 0, 3.2, 1.2, 1.7, pages, 'b', paper);

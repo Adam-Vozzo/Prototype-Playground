@@ -5,6 +5,7 @@
  *
  * 32 x 44 x 28, the cliff all along the east. In at the floor and at 24, both in the west.
  */
+import { bag } from '../../kits/red';
 import { Triangle, Vector3 } from 'three';
 import type { Shape } from '../../types';
 import { beam, boards, c, chance, d, deco, eye, flight, mix, portal, shelf, steamMain, tap, type Coat, type Mason, type P } from './cellar';
@@ -194,7 +195,7 @@ export const kermeswall: Shape = (m, r) => {
   portal(m, r, 'dy-7');
   portal(m, r, 'dy-8');
   tap(m, r, -15.3, 0, -8, Math.PI / 2);
-  r.mark('patch', 11.4, 30.65, -6);
+  bag(m, r, 'patch', [12.03, 30.61, -5.68], -2.14, 1.94, 1.18, 0.98, 0xe7b942);
   r.mark('ring', 8, 30, -3);
   for (const [x, y, z] of LEDGES) r.mark('kermes', x, y, z);
   for (const [x, z] of [[-4, -8], [2, 8], [-9, -2]] as const) r.mark('den', x, 0, z);
