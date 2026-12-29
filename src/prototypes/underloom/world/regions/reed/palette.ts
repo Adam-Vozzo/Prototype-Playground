@@ -14,9 +14,9 @@ export default {
   },
   reedDents: {
     ...palettes.reed,
-    ambient: 0x96b6c9, ground: 0x485875, sun: 0xf2ffff,
-    fog: 0xc3e2ea, skyTop: 0x839bc0, fogFar: 112, relief: 0.77,
-    low: { y: -26, color: 0x8caabc, thickness: 0.75, soften: 60 },
+    ambient: 0xacc6db, ground: 0x535673, sun: 0xffe4b9,
+    fog: 0xc3e2ea, skyTop: 0x839bc0, fogFar: 210, clear: 0.88, relief: 0.71,
+    low: { y: -26, color: 0x8caabc, thickness: 0.46, soften: 90 },
   },
   reedBatten: {
     ...palettes.reed,
@@ -38,8 +38,8 @@ export default {
   },
   reedShed: {
     ...palettes.reed,
-    ambient: 0xc6d3e1, ground: 0x918797, sun: 0xfff9e9, sunPower: 1.26,
-    fog: 0xe8edef, skyTop: 0xe2e8f6, fogNear: 16, fogFar: 65, relief: 0.44,
+    ambient: 0xb5c3dc, ground: 0x776e87, sun: 0xffedc7, sunPower: 1.42,
+    fog: 0xeadace, skyTop: 0x839ec2, fogNear: 20, fogFar: 104, relief: 0.72,
     low: { y: -3, color: 0xece7df, thickness: 0.68, soften: 21 },
   },
   reedChain: {

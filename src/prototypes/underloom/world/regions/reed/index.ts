@@ -96,11 +96,11 @@ function gate(r: Room, b: Beat, z: number, x0: number, x1: number, y: number, h:
     // shutter covers them on the way out and uncovers them together.
     seam = r.m.part(() => {
       for (const s of [-1, 1]) {
-        for (const face of [-1, 1]) r.m.box(s * 0.99, 0, face * 0.7, 0.17, h - 0.25, 0.16, signal);
+        for (const face of [-1, 1]) r.m.box(s * 0.99, 0, face > 0 ? 0.69 : -1.11, 0.12, h - 0.25, 0.14, signal);
       }
     }, false),
     part = r.m.part(() => {
-      for (let i = Math.ceil((x0 + ox) / each); i * each < x1 + ox; i++) r.m.box(i * each - ox, y - 0.4, 0, 0.62, h, 0.3, steel);
+      for (let i = Math.ceil((x0 + ox) / each); i * each < x1 + ox; i++) r.m.box(i * each - ox, y - 0.4, 0, 0.62, h, 0.3, { ...steel, glow: 0.24, tint: 0x90abce });
       for (const q of [y - 0.75, y + h - 0.4]) r.m.box((x0 + x1) / 2, q, 0, x1 - x0, 0.35, 0.3, cast);
     }, true),
     set = moving(r, part, 0, 0, z),
@@ -343,7 +343,7 @@ const rooms: Lives = {
     const b = stroke(r, 8.4);
     shortWay(r);
     nextGap(r);
-    glance(r, r.p(-7.71, 40, -13.72), -0.24);
+    glance(r, r.p(-7.71, 40, -13.72), 0.035, -0.15);
     glance(r, r.p(27, 0, -6), -0.21);
     // One for each time the way goes through the comb. The mark's own turn says how wide.
     for (const q of r.marks('dent')) {
@@ -382,7 +382,7 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
-    glance(r, r.p(-22.4, 18, -1.72), 0.56, 2.67);
+    glance(r, r.p(-22.4, 18, -1.72), 0.49, 2.59);
     glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.
     const b = stroke(r, 5.2, { loud: 0 }),
