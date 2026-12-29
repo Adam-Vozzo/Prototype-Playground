@@ -47,7 +47,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   /* ---------- the sheets, back to front ---------- */
   const glass = makeGlass(),
-    bells = makeBells(game, glass),
+    bells = makeBells(loom),
     hud = makeHud();
   const lensBox = h('div', { class: 'ul-lens-box' }),
     prompt = h('button', { type: 'button', class: 'ul-prompt', tabindex: '-1' }),
@@ -423,8 +423,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
     hint: (id, text, action) => hints.show(id, text, action),
     bench: () => bench.show(),
-    view(camera) {
+    view(camera, dt) {
       start.view(camera);
+      bells.view(dt, using, ui.busy || !!loom.director?.on || game.player.lens || !!game.player.seizedBy);
     },
 
     update(dt) {
@@ -542,7 +543,6 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (clear) {
         lens.draw(game);
         if (!p.lens) {
-          if (!loom.director?.on && !p.seizedBy) bells.draw(using);
           if (p.lock && !p.lock.gone) {
             const s = glass.focus(p.lock, cam);
             if (s.seen) {
@@ -579,6 +579,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       watch.disconnect();
       input.release();
       known.dispose();
+      bells.dispose();
       press.dispose();
       map.dispose();
       hints.dispose();
