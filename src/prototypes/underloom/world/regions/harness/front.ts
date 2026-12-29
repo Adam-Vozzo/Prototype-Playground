@@ -598,6 +598,10 @@ const shapes: Shapes = {
     ascent(m, r, 6, -6, [0, 8, 16, 24], laced, { north: 7.4 });
     deck(m, -13.4, -13.4, 0.46, 0.4, 24, { open: 'nw' });
     ascent(m, r, -6, -6, [24, 28.7, 33.4, 38], laced, { north: 7.4 });
+    // Ease the square corner of the porch. From the east chimney
+    // a shoulder used to catch between the doorpost and the wall.
+    beam(m, [-5.2, 38.41, -12.11], [-7.37, 38.41, -12.57], 0.22, 0.82, timber);
+    beam(m, [-5.2, 38.86, -12.11], [-7.37, 38.86, -12.57], 0.25, 0.09, brass);
     deck(m, 8, 9, 13.4, 13.4, 34, { open: 'es' });
     // The exposed landings span the bays of the tower. Carry each
     // edge on a transom with knees back to the post, clear of the slots.
