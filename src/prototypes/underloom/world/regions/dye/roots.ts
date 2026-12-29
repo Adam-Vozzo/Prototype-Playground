@@ -12,6 +12,7 @@ import { blend } from './steam';
 
 /** Where the plug lets by: x, z of the first of the red pools on the way to the wax. */
 export const LEAK = [-15.4, 2.4] as const;
+export const TRICKLE = [[LEAK[0], LEAK[1], 1.5], [-17, 4.4, 1.4], [-19, 5.4, 1.2], [-20.75, 5.35, 1.1]] as const;
 export const LEVEL = 6.2;
 const RIM = 7,
   TOP = 6.7,
@@ -53,7 +54,27 @@ export const madder: Shape = (m, r) => {
     soil = light(low ? 0xf4bc8c : 0x734052, low ? 0x90604a : 0x241829),
     bank = light(low ? 0xffcc98 : 0xa44536, low ? 0xb07c58 : 0x381a20);
   r.floor({ ...mat, tint: low ? 0xc8906c : 0x643741, glow: 0.34, cell: 1.7 });
+  // Clay ground to powder under the roots. Where the dye sinks in,
+  // a pale crust survives the fire and marks the old edge of the run.
+  const mud: Dab = ([x, , z]) => {
+    const grit = lumps(x, 0, z, 1.8), slope = lumps(x, 0, z, 7),
+      path = smooth(2.4, 0, Math.abs(x + 17.32 + 0.68 * Math.sin(z * 0.72)) + grit * 0.36),
+      ash = smooth(2.85, 0.24, Math.hypot(x + 15, z + 2) + 0.52 * grit),
+      root = smooth(-18, -12, x + slope),
+      rim = Math.min(...TRICKLE.map(([a, b, r]) => Math.hypot(x - a, z - b) / r)) + 0.14 * grit + 0.06 * slope,
+      stain = smooth(1.64, 0.74, rim), salt = smooth(0.18, 0.025, Math.abs(rim - 1.14));
+    let ground = blend(low ? 0x885338 : 0x301e28, low ? 0xecbd8c : 0xb5764b, 0.31 + 0.25 * slope + 0.09 * grit + 0.23 * path + 0.16 * root);
+    ground = blend(ground, 0x241619, ash * 0.9);
+    ground = blend(ground, low ? 0x8b4734 : 0xb42c25, stain * 0.9);
+    return [blend(ground, 0xffb576, salt * (0.36 + grit * 0.22)), 0.53 + 0.18 * stain];
+  };
+  const clay: Coat = { ...mat, tex: 'wetcobble', solid: false };
+  skin(m, Array.from({ length: 125 }, (_, j) => Array.from({ length: 39 }, (_, i): P => [-21.45 + i * 0.34, 0.007, 21.4 - 42.8 * j / 124])), clay, mud);
+  skin(m, Array.from({ length: 16 }, (_, j) => Array.from({ length: 62 }, (_, i): P => [-8.53 + 29.93 * i / 61, 0.007, -14.4 - j * 7 / 15])), clay, mud);
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, { ...earth, tint: 0x5a4038, cell: 14 }, { reveal: { ...earth, tint: 0x9a7460 } });
+  // The last fold at the south wall is narrower than a finger.
+  // Back it with earth above the roots, well clear of the light well.
+  m.box(0, 18, 20, 42.86, 0.32, 3.1, { ...earth, tint: 0x39202a }, 'st');
   const crown = (x: number, z: number) => 13.6 + 1.5 * lumps(x, 0, z, 13) + 2.4 * Math.exp(-((x - 8) ** 2 + (z - 2) ** 2) / 120),
     hole = (x: number, z: number, more = 0) => low && Math.hypot(x - 8, z - 12) < 3.7 + more;
   hollow(m, r, mat, soil, {
@@ -255,7 +276,7 @@ export const madder: Shape = (m, r) => {
     r.mark('sparks', x, x > 10 ? 12 : 6.6, z);
   }
   r.mark('leak', LEAK[0], 0.02, LEAK[1]);
-  for (const [x, z] of [[-16, 15], [-18, -8], [10, -18.6]] as const) r.mark('den', x, 0, z);
+  for (const [x, z] of [[-16, 15], [-18, -8], [17.8, -18.6]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[-14, 8], [-16, -4], [0, -18]] as const) r.mark('haunt', x, 0, z);
   // Root goes in by the basket: cut to length on the bench, and as red inside as this.
   for (const [x, z, k] of [[-19.2, 17.6, 1], [-17.2, 18.8, 0.8], [-5.2, -19.8, 0.8]] as const) {
@@ -264,6 +285,14 @@ export const madder: Shape = (m, r) => {
       const a = q() * tau;
       m.bar([x + Math.sin(a) * 0.2 * k, 0.9 * k, z + Math.cos(a) * 0.2 * k], [x + Math.sin(a) * 0.9 * k, (1.3 + q() * 0.3) * k, z + Math.cos(a) * 0.9 * k], 0.06, deco({ tint: shade(0xc85a48, 0.7 + q() * 0.5), glow: 0.2 }), 4, 0.02);
     }
+  }
+  // A stack of root hampers breaks the long sightline from the
+  // Mordants' den to the dry corner where one waits for the fuse.
+  for (const [x, z, h] of [[-5.7, -18.7, 1.92], [-5.6, -20.1, 1.36], [-5.8, -17.38, 1.54]]) {
+    turned(m, x, 0, z, [[0, 0.59], [0.11, 0.66], [h - 0.12, 0.74], [h, 0.71]], 16,
+      { tex: 'plank', tint: 0xb98154, solid: 'wood', glow: 0.38 }, { caps: 'top' });
+    for (const y of [0.24, h - 0.21]) turned(m, x, y, z, [[0, 0.76], [0.095, 0.76]], 16,
+      deco({ ...bark, tint: 0x75453a, glow: 0.34 }), { caps: false });
   }
   c.rubble(m, -13.6, 0, -11, 1.6, { ...earth, tint: 0x8a6450 }, { n: 7 });
   if (low) {
