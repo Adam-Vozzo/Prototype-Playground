@@ -10,7 +10,7 @@ import { lintWall } from '../thrums/lintwall';
 import { weather } from './air';
 import { dark } from './mill';
 import { WHEEL } from './wheel';
-import { closing, fanning, handle, herding, lid, quilt, roving, sixth, spots, torn, turning } from './moving';
+import { closing, drying, fanning, handle, herding, lid, quilt, roving, sixth, spots, torn, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -85,6 +85,7 @@ const lives: Lives = {
   async fold(r) {
     bed(r);
     lay(r, { 'dr-page-wray': 'page' });
+    drying(r);
     const wray = await person(r, 'wray', r.mark('wray'));
     // The shutter comes loose in sight of the stove as Wray lets go of the pin.
     const wicket = r.p(...r.doors['dr-eye'].at);
@@ -176,7 +177,7 @@ const lives: Lives = {
     fires(r);
     closing(r);
     torn(r);
-    r.item('dr-page-white', r.mark('sitter').at);
+    r.item('dr-page-white', r.mark('mitten').at);
     // The forty-first post's lamp. Once it burns it stays lit, and the white has a warm place in it.
     const lamp = r.mark('lamp').at,
       burn = () => {
