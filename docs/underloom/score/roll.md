@@ -1,5 +1,7 @@
 # The Roll
 
+*I came in through the doors in play, followed the road with the game camera and checked short runs in motion. The positions below are local metres. I compared the frames at 320 pixels wide with [the gully and shop in Queen’s Domain](https://store.steampowered.com/app/1799840/Queens_Domain/), [the falls and wreck in Metroid Prime](https://www.nintendolife.com/features/opinion-a-short-walk-in-metroid-prime-thats-more-fun-than-most-whole-games) and [the yard in Ringwyrm](https://store.steampowered.com/app/4982940/Ringwyrm/). The walks used damage protection. They judge what is visible and where it leads.*
+
 A quiet place that is worse than any fight, until one understands it. Nothing in here wants to hurt anybody. They have been rolled up for a very long time, and somebody has come in who can walk about.
 
 **The one step the whole dance is made of:** *look, turn away, look again.* Each room uses it once more and for something else: to frighten, to win, to climb, to be recognised. After `#truth` it is danced the other way round: they look, and you may turn away.
@@ -61,6 +63,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 ## Rooms
 
 ### The Outside of It
+
+**Independent verdict, 29 December 2026** · roll.outer · ro-1 · (-14, 12.2, 4.8)
+
+On the turn up the stairs from the Galleries a white faceted ball appears right under the hero, level with the beam. On the second pass I could see a row of them under the gallery, all as blank as the first. From Mothwood I followed the nested arches to 140 and the striped stall. I wanted to go down there. From the other two doors the blank back of that great timber takes over. Ringwyrm keeps the tower recognisable from below.
+
+**Change.** Give the ball a metal cap, a hanging wire and light on the landing, or take it out of the stair line. Let the number turn the corner onto the timber facing the lower walk.
+
 - **Enter:** Dark, a slit between two layers of cloth, the red ends of the seam, warm air.
 - **Question:** Where does that light come from? (From where the clock was.)
 - **Steps:** Slow through the slit. Out at the head of a stair, with the whole picture below. Down, along the white line, past them, and one hears steps. Quick look back. Nothing. Slow again.
@@ -69,6 +78,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Along the white line round the Post, up the line past the engine, to the shutter with music behind it; or down the well, to the arches and what was left there, after something silver. Looking back, the whole platform has turned to see one off, and stands still.
 
 ### Bristletail Galleries
+
+**Independent verdict, 29 December 2026** · roll.galleries · ro-treadles · (2.5, 1.6, 6.8)
+
+On both runs the turn out of the tunnel put the camera behind a folded step. I lost the entire hero. The bright hole and the track of little silver marks drew me in, but the stairs are beside the light. At the top the near edge turns paper white and swallows the feet. Prime’s light at the end of a pipe leaves the sides in shadow.
+
+**Change.** Cut the first return back enough for the camera to clear the fold. Turn the light down the first two treads. Give the white edge at the candle a woven underside and a softer value.
+
 - **Enter:** Shelves of cloth in the mist, round black holes in everything, and chewing.
 - **Question:** What makes a hole that neat?
 - **Steps:** From shelf to shelf, each a layer eaten back further than the last; quick, quick, wait for the animal to pass, quick.
@@ -78,6 +94,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - *Bristletail, first:* seen from above, at work, not interested. *Second:* on the shelf one needs; it goes round one if one stands still. *Third:* near the sewn door's threads, where its habits are of use.
 
 ### The Pressing Room
+
+**Independent verdict, 29 December 2026** · roll.presser · ro-4 · (-7, 15.4, 7.6)
+
+On both climbs the centre of the street vanished in broad brown strips between the houses. The two rows of windows kept rolling past on either side. From the Galleries I saw the loose end, then the steam, then the orange cylinder. I went up to see what it was doing to the houses. Watching them buckle and come out flat answers that beautifully. Prime’s wreck makes a cleaner distinction between what carries the path and what interrupts it.
+
+**Change.** Carry the centre of the cloth over the same rollers as its edges. If there is meant to be a break here, turn both cut edges down and show daylight to the lower walk.
+
 - **Enter:** Heat, a groan, daylight for once, and a red roller coming down the ramp towards one.
 - **Question:** How thin is it exactly, where it's thin?
 - **Steps:** The stroke is 3.3 seconds, and it glows for half of that before it comes. Whoever runs without looking is caught one time in three. Under on the lift, wait in the notch, under again, up on the third.
@@ -86,6 +109,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** The town's lights through the slot where the cloth goes out. From there the machine looks patient.
 
 ### The Long Dance
+
+**Independent verdict, 29 December 2026** · roll.rubbings · ro-3 · (0.3, 2, 17.2)
+
+The chandelier hangs exactly over the flower. Walking the ring, figures a thread wide turn to face me. From the far door I could see the height of the gallery and how to get back onto it. I wanted to come close enough to see the stitching on the nearest face, and there it was. At the size of the Queen’s Domain shop the single red figure still separates from the group. The two gold rings held steady on the move.
+
+**Yes.**
+
 - **Enter:** A tent of a room, swagged up to one great candelabra, and two lines of dancers, bending from the band towards one's own door, with a gap in the near end.
 - **Question:** Whose place is that? It is one's own height.
 - **Steps:** Walk in and nothing happens. Look away: a rustle; they have moved up one. The gap moves too. Look away, step, look away, step: a waltz, with one's back.
@@ -95,6 +125,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - *Rubbings, three times:* the ones who stop one (outer), the ones who ask one (here), the ones who live here (the town).
 
 ### Selvage, Before
+
+**Independent verdict, 29 December 2026** · roll.before · ro-3 · (25.7, 20.6, -20.3)
+
+The last high stretch is a dark flat runway against an unbroken navy wall. After the Pressing Room the houses curling into the street, the line of stitches and the moon made me want to climb into the sky. The way back from the upper lamp fulfils that promise. The last approach to the lamp drops the town entirely. Prime keeps the falls framed right up to the exit.
+
+**Change.** Fold the outer strip of houses up behind the last flight and leave a bite out at the lamp. Let the player catch the town through it before the turn.
+
 - **Enter:** The heart picture. The square one knows, in thread, with the lamps on, and a yellow way of stitches round it to the foot of the streets.
 - **Question:** Is she up there as well?
 - **Steps:** Slow through the square: the stall, the Three, the stove, all where they belong. Then up through the streets, each a row of the picture behind the last, and it gets steeper, as pictures do.
@@ -103,6 +140,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Unpick the corners of Oakum's stove. Below, all the windows are the right way up, and in one of them a light is turned down.
 
 ### The Selvedge List
+
+**Independent verdict, 29 December 2026** · roll.names · ro-7 · (19.8, 14, 6.3)
+
+The label with my name on it is the one I wanted to read. I saw it most clearly coming back out of the office. From below, loose tape leads past a coil to enormous white lists. Beyond them an empty band of dark floor runs right to the wall. In the Queen’s Domain shop the letters take their scale from a person.
+
+**Change.** Turn the Ravel slip enough to catch the eye from the top stair. Bring two lengths of paper down into the floor space beyond the stool. Leave a gap the size of the reader at the light.
+
 - **Enter:** Cold, high, dark. Ledges cut down through the layers like a quarry, a list hung at every one, a candle to a list. The first is headed "Ends left over". A white tape comes in under the door, with nobody on it yet, lies in a heap, and goes up. Nobody.
 - **Question:** Left over from what? The first is long. Each is shorter than the last.
 - **Steps:** Up round the terraces, list by list. Ninety names, forty, eleven, three. The steps behind one stop when one stops.
@@ -111,6 +155,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** The door with frosted glass, and somebody's shadow in it, getting up. They stand aside in a line all the way to it.
 
 ### Mr Snell's Office
+
+**Independent verdict, 29 December 2026** · roll.office · ro-7 · (-6.8, 0, -3.6)
+
+The back wall, both sides and the roof are all legible on entry. The chair nearly hides the hero when coming the other way. The files and the big chair point to a tiny black hat. I went round the desk to see who was there. The green rug and the stripes each occupy more of the frame than the desk. The Queen’s Domain shop puts the face in the pool of light.
+
+**Change.** Turn one bank of files round the near corner so it frames the desk. Borrow a stripe of daylight from the window for the face. Pull the loose chair out of the direct line to the other door.
+
 - **Enter:** Daylight on a carpet, a man at a desk, a kettle. The cloth is one fold here, drawn aside at the doors with a cord.
 - **Question:** Is this the one?
 - **Steps:** He gets up. One sits, if one likes. He looks one up. There are ten shelves of files and he goes to the right one.
@@ -119,6 +170,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Through the window, a river under the eaves of a town, woven into the next turn of cloth. He has had this view all along.
 
 ### The Core
+
+**Independent verdict, 29 December 2026** · roll.core · ro-10 · (-4.6, 0, -9.9)
+
+Below the winding strip the back wall is a great black rectangle. The teeth above it look like separate brown bars balanced on each other. From the office the pale vertical thread caught my eye, then the curve took me down. By the time I reached the foot I had lost what the curve was wound round. Prime’s wreck lets you see a rim in the dark.
+
+**Change.** Carry the light of the thread obliquely across a curved inner wall. Show the teeth mortised into the winding drum and give the far door a lit reveal. Leave the strip pale.
+
 - **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end bears away to the right, goes down round the room, and comes up some steps of folded cloth to something the size of a handkerchief. That one has seen from the door, small and white, at the foot of the light.
 - **Question:** Is that all?
 - **Steps:** Down along it, once round. No sound but the wheel. Read it: the alphabet, a house, a mistake.
@@ -127,6 +185,13 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** The latch to the stairs. The beam ticks from now on in every room.
 
 ### The Back Stairs (a passage)
+
+**Independent verdict, 29 December 2026** · roll.stairs · ro-9 · (-3.8, 0, -2.9)
+
+Below the first flight are two enormous boots, a bowl and a crude ball stranded on an empty floor. Both approaches took the walker down here. Then a long flight of identical red treads against identical chevrons, another like it and finally steam. Both climbs took about forty seconds. The paper lantern barely lights the stair, and three gold stripes stop dead under a landing. Ringwyrm’s yard has a whole skyline in less space.
+
+**Change.** Bring the lower flights round a stairwell with a cupboard under it. Put the boots together by its door, at a credible scale. Interrupt the long run with a landing overlooking the Core and let a light from the upper room reach it.
+
 - **Enter:** Carpet, portraits, a very long way up.
 - **Question:** Is that soup?
 - **Steps:** A hundred and four, and a landing for each sort of quiet: the portraits, the pots, the wellingtons, the coats, the preserves, the bells with their tongues tied, a chair with a lamp, a clock that was asked to stop. A paper lantern to each. Then the soup.
