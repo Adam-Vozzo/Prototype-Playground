@@ -234,7 +234,7 @@ function crated(m: Mason, wide: number, high: number) {
       tint = [0xe0b888, 0xcfa474, 0xf0cc9c, 0xb8946c, 0xdcb07c][Math.floor(c() * 5)];
     tilted(m, x, y, out, 0, 0, (c() - 0.5) * 0.035, () => {
       m.box(0, 0.012, 0, long, h - 0.03, 0.06, coat(tint));
-      for (const s of [-1, 1]) for (const q of [0.3, 0.72]) m.box(s * wide * 0.4 - x, h * q, 0.034, 0.035, 0.035, 0.012, deco({ tex: 'iron', tint: 0x7a6250 }));
+      for (const s of [-1, 1]) for (const q of [0.3, 0.72]) m.box(s * wide * 0.4 - x, h * q, 0.034, 0.035, 0.035, 0.012, deco({ tex: 'iron', tint: 0x7a6250 }), 'nwetb');
       // Two of them have had boots on their top edge for years.
       if (i === 3 || i === 8) m.box(long * 0.08, h - 0.075, 0.036, 0.62, 0.07, 0.012, coat(0xe8cfa4));
     });
@@ -746,7 +746,7 @@ const shapes: Shapes = {
       bolt = deco({ tex: 'brass', tint: hue.brass });
     for (const z of [28.83, 35.26]) m.box(-4.29, 0, z, 0.23, 16.97, 0.22, post, 'b');
     for (const [i, y] of [0, 5.75, 11.5].entries()) {
-      const south = i === 1, inner = south ? 32.5 : 31.5, outer = south ? 35.26 : 28.83;
+      const south = i === 1, inner = south ? 32.5 : 31.48, outer = south ? 35.26 : 28.83;
       for (const z of [inner, outer]) {
         m.box(-5.36, y, z, 2.08, 5.75, 0.2, tread, y ? '' : 'b');
         for (const h of [0.13, 2.85, 5.47]) {
