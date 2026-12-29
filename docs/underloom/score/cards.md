@@ -36,7 +36,7 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Last Card** - A brass line curls out of the open drawer at ca-14 and takes you round a dark well to the one pair of scissors shining in the card.
 - **Reading** - Tier on tier of silent cards faces a single lamp above the Reader, with the whole circle of floor left clear.
 - **Misfiled** - The corners of a hundred reprieves turn down towards a desk under a green shade.
-- **Waste Chute** - A silver shaving runs from the drawer to the flap, shedding white dots as it goes.
+- **Waste Chute** - A silver shaving runs from the drawer to the dye vats. The white dots come out in colours.
 
 ## The three pictures
 
@@ -263,7 +263,7 @@ On the outer bend the same block of dark masonry goes by for storeys at a time. 
 Cut a second tall opening in the outside bend that shows the next turn of the chute. Let the waste from the side shelf pile up against the foot of the shaft.
 
 *See ca-17 (-46.5, 164, -8.7) · moving (-22.7, 153.3, -1.9) · moving (-33.3, 108.7, 4.7) · moving (-39.3, 89.7, -9.9) · ca-waste (33, 2.1, 14.1) · ca-chute (-45.7, 108, 5.3).*
-- **Enter**: a ledge and a tin lip. **Question**: how far? **Steps**: one. **Turn**: the flap. **Rest**: none. **Leave**: as confetti, over the Creel. Not a place, a breath: keep it short.
+- **Enter** on the green walk. **Question** — how far do the white dots fall? **Steps** — one, then steer for the brass buttons. **Turn** off for the High Racks at the green strip. **Rest** beside the bucket if you took the turn. **Leave** under the great teeth, on the [long ride down to Vent Foot](../shapes/waste-ride.md).
 
 ### The Storm Door (doesn't know it)
 
