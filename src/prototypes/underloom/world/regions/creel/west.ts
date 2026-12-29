@@ -10,6 +10,7 @@ import { CAGE, LANDINGS, REELS, THREADS } from './sites';
 import { hem } from './hem';
 import { checking, gallery, laps, shaft } from './run';
 import { bays } from './bays';
+import { shaded, train, trodden } from './perch';
 import { lash } from './windward';
 
 const W = Math.PI / 2,
@@ -101,8 +102,8 @@ const shapes: Shapes = {
     for (const x of [-28, -16, -4, 8, 20, 32]) m.box(x, 0, -11.1, 0.8, x === 8 || x === 20 ? 41.7 : 48, 0.7, post, 'ntb');
     for (const y of [4, 16, 28, 40]) m.box(0, y - 0.56, -11.1, 71, 0.5, 0.5, { ...post, cell: 8 }, 'n');
     // Where one comes out: a balcony on two long struts.
-    deck(m, 9, -11.4, 21.8, 7.4, 42, { open: 'n' });
-    deck(m, 6.8, -11.4, 9, -7.35, 42, { open: 'ne' });
+    trodden(m, 9, -11.4, 21.8, 7.4, 42, 'n', [[14.4, -11.4], [13.5, -8], [11.4, -2.7], [10, 0], [9, 0]]);
+    trodden(m, 6.8, -11.4, 9, -7.35, 42, 'ne', [[14.4, -11.4], [13.5, -8]]);
     beam(m, [7.25, 41.4, -7.6], [8, 38.6, -11.1], 0.28, 0.38, post);
     // Enclose the exposed journal in oak. The end of the roller turns inside the brass collar.
     m.box(7.9, 41.22, -7.2, 2.2, 0.77, 0.34, { ...wood, tint: 0x805444 });
@@ -124,8 +125,8 @@ const shapes: Shapes = {
         if (x < -28) beam(m, [x, foot + 0.3, z], [-27.4, 4.4, z], 0.5, 0.5, post);
       }
     for (const z of [-9, 7]) (beam(m, [-27.4, 5, z], [-21.2, 20.6, z], 0.3, 0.36, deco(post)), beam(m, [-21.2, 5, z + 0.12], [-27.4, 20.6, z + 0.12], 0.3, 0.36, deco(post)));
-    deck(m, -28, -11.4, -20.6, 8, 27, { open: 'n' });
-    deck(m, -34, -11.4, -20.6, 8, 22, { open: 'n' });
+    trodden(m, -28, -11.4, -20.6, 8, 27, 'n', [[-20.6, 0], [-25.3, 0], [-26.2, -2.2], [-26.1, -6.8], [-28, -9.4]]);
+    trodden(m, -34, -11.4, -20.6, 8, 22, 'n', [[-20.6, 0], [-27, 0.24], [-32.4, 0.7], [-32.6, -4.6], [-31.7, -8]]);
     shelf(m, -30.6, 24.6, -9.4, 3.4, 3, { brackets: 2 });
     bobbin(m, -30.6, 22, -6.4, 1.3, { tint: RED, wide: 0.6 });
     // The rollers they go round stand out from the floors on arms, so that whoever comes up a thread has room to get off it.
@@ -144,7 +145,7 @@ const shapes: Shapes = {
     // The Perch's doorstep.
     brake(m);
     m.lamp(31.6, 13, 0, 0xffc578, 16, 2.6);
-    deck(m, 30, -7, 35.4, 8, 4, { open: 'e' });
+    trodden(m, 30, -7, 35.4, 8, 4, 'e', [[30, 0], [32, 0.35], [33.6, 2], [35.4, 2.3]]);
     for (const z of [-6, 7]) brace(m, [30.6, 3.6, z], [35.2, 0.2, z]);
     // A net somebody slung under the lot, tied to the wall and to the rail. From it a rope goes back up to the tower.
     m.quad([-20, 7, 9], [15, 5.6, 9], [15, 6.6, -10.8], [-20, 8, -10.8], { tex: 'net', tint: 0xd8c29c, solid: 'cloth', cell: 6, double: true });
@@ -266,7 +267,6 @@ const shapes: Shapes = {
       m.quad([-33.3, 26.4 - long, z + 0.2], [-33.3, 26.4 - long, z + 0.86], [-33.3, 26.4, z + 1.12], [-33.3, 26.4, z], { tex: 'cloth', tint: [0xd8894c, 0x2f9c90, 0xe8c070, 0x7e66b4][(i * 3) % 4], solid: false, double: true, sway: true, cell: 9, glow: 0.4 }, [[0, 1], [0.3, 1], [0.3, 0], [0, 0]]);
     }
     railing(m, [[-33.7, 22, -4.6], [-33.7, 22, 7.7], [-28.2, 22, 7.7]], rail);
-    worn(m, [[-21, 0], [-26, 0.4], [-32.4, -0.6]], 22, 2);
     runner(m, [[-29.6, 1], [-32.8, 0.4]], 1.3, 0x2f7c84, 22);
     stub(m, -33.2, 22, 4.9, 7);
     trolley(m, -30, 22, 6, 1.9, { load: [DYES[5]] });
@@ -340,7 +340,7 @@ const shapes: Shapes = {
         m.quad([x, y, a], [x, y, b], [x + run, y, b], [x + run, y, a], cloth);
       }
     }
-    for (const [x0, z0, x1, z1] of [[-15, -6.2, -6.2, -15], [-6.2, -15, 6.2, -15]]) {
+    for (const [x0, z0, x1, z1] of [[-15, -6.2, -6.2, -15], [-6.2, -15, 6.2, -15], [-6.2, 15, -15, 6.2]]) {
       const dx = (x1 - x0) / 12.44, dz = (z1 - z0) / 12.44,
         swag = (u: number, v: number): P => {
           const arc = Math.sin(u * Math.PI) ** 0.7, out = 0.19 + arc * (0.16 + 0.09 * Math.sin(v * 17 + u * 8));
@@ -355,8 +355,11 @@ const shapes: Shapes = {
     r.mark('dowager.floor', 0, H, 0);
     r.mark('dowager.leave', 13, 26, -13);
     r.mark('bed', -19.4, 0, -17.6, W);
-    stack(m, 0, 0, -20, 40, 7, { deep: 1.2, shelf: 3.2 });
-    stack(m, 0, 0, 20, 40, 2, { deep: 1.2, shelf: 3.2, yaw: Math.PI });
+    shaded(m, () => {
+      stack(m, 0, 0, -20, 40, 7, { deep: 1.2, shelf: 3.2 });
+      stack(m, 0, 0, 20, 40, 2, { deep: 1.2, shelf: 3.2, yaw: Math.PI });
+      racked(m, r, 'w', -21, 21, 8, 28);
+    });
     lampOn(m, r, -21.3, 4.4, -15, W, { reach: 11, power: 1.3 });
     lampOn(m, r, -21.3, 4.4, 13, W, { reach: 11, power: 1.2 });
     lampHung(m, r, -10, 31.4, -8, 6, { reach: 24, power: 1.1, size: 1.4 });
@@ -364,7 +367,7 @@ const shapes: Shapes = {
     lampOn(m, r, 21.3, 5, 0, -W, { reach: 13, power: 1.1 });
     warp(m, r, -18, 18, 30.6, 30.6, { n: 24 });
     // What says whose it is: her calendar, her blunt ones, somebody to try the cloak on, and the ring she has walked in the boards.
-    racked(m, r, 'w', -21, 21, 8, 28);
+    train(m);
     ends(m, 21.36, 1.6, 0, -W, 30, 10);
     for (const [z, s, g] of [[-6, 2.6, 0.1], [-1.4, 3.6, 0.22], [3.6, 2, 0.34]]) scissors(m, -21.4, 4.8, z, W, s, g);
     form(m, -18.4, 0, 16.4, 2.4, 0x9a3c38);
