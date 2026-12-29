@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { Entity, Game } from '../game/types';
 import type { Tuned } from '../game/tuning';
 import { focusOf } from '../game/registry';
+import { air } from '../look/air';
 import { clamp, damp, flat, headingOf, SIZE, STAND, toward, turnTo, UP } from './me';
 
 export interface Rigging {
@@ -41,9 +42,75 @@ const GAP = 4.5, // metres from wall to wall that can be gone up in leaps
   WIDER = 12; // degrees more it sees while they go up there
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
 
+/** The origin of the picture, for aiming even while the physical eye is pressed against a wall. */
+export function pictureEye(c: T.PerspectiveCamera, eye: T.Vector3) {
+  c.getWorldPosition(eye);
+  const m = c.projectionMatrix.elements;
+  if (m[15]) eye.set(-m[12] / m[0], -m[13] / m[5], m[15]).applyMatrix4(c.matrixWorld);
+  return eye;
+}
+
+const sample = new T.Vector3(), centre = new T.Vector3();
+/** Stop at solids and stay out of water the hero isn't in. */
+function clearEye(g: Game, from: T.Vector3, along: T.Vector3, far: number) {
+  const free = g.solids.sweep(from, along, far, BALL);
+  if (along.y >= 0) return free;
+  const pool = g.solids.zone('water', sample.copy(from).addScaledVector(along, free));
+  return pool && from.y > pool.box.max.y + 0.2 ? Math.min(free, (from.y - pool.box.max.y - 0.15) / -along.y) : free;
+}
+
+// The eye stops at the first surface. The framing needn't: slide the film
+// back behind that plane as in a cutaway, with the near clip still just
+// inside the clear ball. This keeps a post from punching the lens forward
+// and a wall behind the climber from turning the hat into the whole view.
+const shift = new T.Matrix4(), local = new T.Vector3(), axis = new T.Vector3(), inverse = new T.Quaternion();
+/** Keep the whole body on screen, including while returning from a scene.
+ *  The result is the safe change in boom length, negative when obstructed. */
+export function frameHero(g: Game, fov: number, probe = 0) {
+  const c = g.camera, p = g.player;
+  // Work in the final camera basis, including lock, shake and the current
+  // aspect ratio. Translate only the excess beyond the safe screen edges.
+  inverse.copy(c.quaternion).invert();
+  centre.copy(p.pos);
+  centre.y += p.height * 0.57;
+  local.subVectors(centre, c.position).applyQuaternion(inverse);
+  const tan = Math.tan(fov * Math.PI / 360),
+    depth = Math.max(-local.z, 1.55, (p.height * 0.6 + 0.2) / (tan * 0.86), 0.46 / (tan * c.aspect)),
+    x = Math.max(0, depth * tan * c.aspect * 0.84 - 0.42),
+    y = Math.max(0, depth * tan * 0.84 - p.height * 0.61 - 0.12);
+  axis.set(local.x - clamp(local.x, -x, x), local.y - clamp(local.y, -y, y), local.z + depth);
+  if (axis.lengthSq() > 1e-9) c.position.add(axis.applyQuaternion(c.quaternion));
+
+  // Sweep once, from the hero rather than the shoulder pivot. A post can
+  // stand in the gap between those lines. Probe out to the full arm so we
+  // know when it is safe to ease back out again.
+  axis.subVectors(c.position, centre);
+  const len = axis.length(), far = len + probe;
+  axis.divideScalar(len);
+  const safe = clearEye(g, centre, axis, far);
+  let setback = 0;
+  if (safe < len - 0.001) {
+    c.position.addScaledVector(axis, safe - len);
+    local.copy(axis).multiplyScalar(safe - len).applyQuaternion(inverse);
+    setback = -local.z;
+  }
+  if (setback > 0 || c.projectionMatrix.elements[15] !== 0 || Math.abs(c.fov - fov) > 0.01) {
+    c.fov = fov;
+    const near = c.near;
+    c.near = Math.max(near, setback - BALL * 0.65);
+    c.updateProjectionMatrix();
+    c.near = near;
+    if (setback > 0) {
+      c.projectionMatrix.multiply(shift.makeTranslation(local.x, local.y, local.z));
+      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    }
+  }
+  return safe - len;
+}
+
 /**
- * Follows from behind. The player's hand always wins: everything automatic waits until they stop turning it.
- * Small hops don't move it, walls pull it in at once and let it out slowly. In a fight or a talk it stands to one
+ * Follows from behind. The mouse owns both angles even when it rests.
+ * Small hops don't move it. Walls stop the eye at once, while the framing eases in. In a fight or a talk it stands to one
  * side and frames both, closer than when you're only walking.
  */
 export function makeCamera(game: Game): Rigging {
@@ -117,7 +184,6 @@ export function makeCamera(game: Game): Rigging {
     loom = 0, // right beside something big: a little further off, or it is all there is to see
     aloft = 0, // it hangs overhead: stand back until it comes down
     sunk = 0, // in the water
-    gone = false, // too near the hero to draw them
     time = 0;
 
   /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
@@ -319,14 +385,14 @@ export function makeCamera(game: Game): Rigging {
         c = sized((g.tuning as Tuned).camera, size),
         i = g.input,
         speed = flat(p.vel),
-        /** Somebody has a hand on the mouse: then the picture never turns unless they turn it, or lock on to something; but see `sidle`. */
-        hand = i.device === 'keys' && i.locked;
+        /** Somebody has a hand on the mouse: then the picture never turns unless they turn it, or explicitly lock on to something. */
+        hand = i.device === 'keys' && (i.locked || i.loose || i.refused || i.look.x !== 0 || i.look.y !== 0);
       time += dt;
 
       /* the player's hand */
       const turned = Math.abs(i.look.x) + Math.abs(i.look.y) > 1e-4;
       idle = turned ? 0 : idle + dt;
-      if (turned || r.yaw !== mine) round = null;
+      if (hand || turned || r.yaw !== mine) round = null;
       if ((turned && offWall > 0.9) || p.aiming) hold = 0;
       const slower = 1 - 0.45 * aim;
       r.yaw -= i.look.x * slower;
@@ -408,7 +474,7 @@ export function makeCamera(game: Game): Rigging {
         // Read the next bend, including its slope, a little before the hat gets there.
         // Both axes belong to the hand until it has rested for a whole turn.
         const run = p.chute.ahead, slope = Math.atan2(-run.y, flat(run));
-        const follow = T.MathUtils.smoothstep(idle, 1.2, 2.1);
+        const follow = hand ? 0 : T.MathUtils.smoothstep(idle, 1.2, 2.1);
         if (follow) {
           const by = turnTo(r.yaw, headingOf(run)) * damp(7 * follow, dt);
           r.yaw += clamp(by, -2.3 * dt, 2.3 * dt);
@@ -459,8 +525,7 @@ export function makeCamera(game: Game): Rigging {
         } else if (home !== null) {
           round = home;
           home = null;
-        } else if (!spent && !along && !p.aiming && !p.grounded && !theirs && idle > (hand ? 0.8 : 0.5) && coming(p)) {
-          // The one time it turns under a hand on the mouse: that lies still, and the hero would be gone behind the lens. A nudge, and it is left alone until they are down.
+        } else if (!spent && !along && !p.aiming && !p.grounded && !hand && !theirs && idle > 0.5 && coming(p)) {
           // They are going up between two walls, and here they come at the one it stands against. It turns to look along between them, once, and stays like that for the whole climb.
           sidle(facing);
           spent = along;
@@ -471,15 +536,15 @@ export function makeCamera(game: Game): Rigging {
           if (homePitch !== undefined) r.pitch += (homePitch - r.pitch) * damp(6, dt);
           if (offWall < 0.9 || along) hold -= by;
           if (Math.abs(left) < 0.03) round = null;
-        } else if (!spent && offWall < 0.9 && !p.aiming && (hand ? idle > 0.8 && !theirs && room(r.yaw, r.pitch, 2.6) < 1.7 * size : idle > 0.5 && room(r.yaw, r.pitch, 2.6) < 2.3)) {
+        } else if (!spent && offWall < 0.9 && !p.aiming && !hand && idle > 0.5 && room(r.yaw, r.pitch, 2.6) < 2.3) {
           // The same for somebody who is on the wall already, with the camera at their back.
           sidle(facade);
           spent = along;
-        } else if (offWall > 0.9 && idle > (dream && hand ? 4 : flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && (dream || !hand)) {
+        } else if (!hand && offWall > 0.9 && idle > (flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming) {
           // Swing round behind a runner, but not when they run at the camera.
           const gap = turnTo(r.yaw, dream ? leading(p) : headingOf(p.vel));
           const pull = Math.abs(gap) > 2.5 && !dream ? 0 : Math.sin(clamp(gap, -Math.PI / 2, Math.PI / 2));
-          r.yaw += pull * Math.min(1, speed / 6) * dt * Math.max(1.05 * clamp(idle - 0.8, 0, 1), flung * 2.4, dream ? (hand ? 0.9 : 1.9) : 0);
+          r.yaw += pull * Math.min(1, speed / 6) * dt * Math.max(1.05 * clamp(idle - 0.8, 0, 1), flung * 2.4, dream ? 1.9 : 0);
           r.pitch += (REST - r.pitch) * damp(0.5, dt);
         } else if (dread > 0.5 && !hand && idle > 0.6 && wary) {
           // Edge round until the hero isn't standing in front of it. Anything already in the open is left alone.
@@ -499,14 +564,13 @@ export function makeCamera(game: Game): Rigging {
       const climb = flung * clamp(p.vel.y / 16, -0.6, 1);
       // Over whoever is lying on the floor.
       lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
-      // They looked up to aim or to see the way, and now they drop, further than from a hop (with a hand on the mouse, a good deal further). If the mouse lies still, down it comes, softly;
-      // whoever moves it has it at once.
+      // Settle from looking up only when there isn't a hand on the mouse.
       if (resting) stood = p.pos.y;
-      if (!resting && p.vel.y < 0 && p.pos.y < stood - (hand ? 2.5 : 0.6) && idle > 0.6 && r.pitch < REST - 0.1) lower = true;
+      if (!resting && p.vel.y < 0 && p.pos.y < stood - 0.6 && idle > 0.6 && r.pitch < REST - 0.1) lower = true;
       if (idle < 0.6 || foe || friend || p.aiming || r.pitch > REST - 0.03) lower = false;
-      if (lower && !p.chute) r.pitch += (REST - r.pitch) * damp(3.4, dt);
+      if (lower && !hand && !p.chute) r.pitch += (REST - r.pitch) * damp(3.4, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
-      let pitch = clamp(r.pitch + tip, -1.05, 1.35);
+      let pitch = clamp(r.pitch + (hand ? 0 : tip), -1.05, 1.35);
 
       /* where it stands */
       back += (c.aimBack - back) * aim;
@@ -553,7 +617,7 @@ export function makeCamera(game: Game): Rigging {
         const want = p.chute ? 0 : (roofed && low > 1) || low > over + 0.4 ? 1 : p.move === 'slide' ? 0.55 : 0;
         duck += (want - duck) * damp(want > duck ? 16 : 5, dt);
         up += (DUCK - up) * duck;
-        pitch += (Math.min(pitch, bow) - pitch) * duck;
+        if (!hand) pitch += (Math.min(pitch, bow) - pitch) * duck;
       }
       // While it turns along between two walls it goes on ahead, as far as the hero stays in the picture: there is no room to turn first.
       if (round === null) {
@@ -575,7 +639,7 @@ export function makeCamera(game: Game): Rigging {
       if (hulk?.gone) hulk = null;
       const barred = !!hulk && !friend && aim < 0.5;
       let need = 0;
-      if (barred && blocked(hulk!, r.yaw, pitch, Math.min(back, room(r.yaw, pitch, back)))) {
+      if (!hand && barred && blocked(hulk!, r.yaw, pitch, Math.min(back, room(r.yaw, pitch, back)))) {
         const clear = OVER.find((o) => !blocked(hulk!, r.yaw, pitch + o, Math.min(back, room(r.yaw, pitch + o, back))));
         need = clear ?? 0.56;
       }
@@ -586,47 +650,25 @@ export function makeCamera(game: Game): Rigging {
       }
       overs = need > over - 0.02 && need ? 0 : overs + dt;
       if (need > over || overs > 0.5) over += (need - over) * damp(need > over ? 9 : 2, dt);
-      pitch = Math.min(1.35, pitch + over);
+      if (!hand) pitch = Math.min(1.35, pitch + over);
       behind(r.yaw + ahead, pitch, dir);
-      let free = g.solids.sweep(pivot, dir, back, BALL);
-      // It stays out of water the hero isn't in.
-      const pool = dir.y < 0 ? g.solids.zone('water', spot.copy(pivot).addScaledVector(dir, free)) : null;
-      if (pool && pivot.y > pool.box.max.y + 0.2) free = Math.min(free, (pivot.y - pool.box.max.y - 0.15) / -dir.y);
-      if (free < boom) {
-        if (free < back - 0.02) {
-          out = 0;
-          boom = free;
-        } else boom += (free - boom) * (dt ? damp(7, dt) : 1);
-      } else {
-        out += dt;
-        if (out > 0.12 - 0.12 * scale) boom += (free - boom) * damp(3.2 + aim * 8 + scale * 7, dt);
-      }
-      // Whatever happens, never inside it.
-      const skin = barred ? through(hulk!, r.yaw, pitch, 0.4) : null;
-      if (skin && skin[0] < boom && skin[1] > boom) boom = skin[0] > 1.6 || g.solids.sweep(pivot, dir, skin[1], BALL) < skin[1] - 0.01 ? Math.max(0.6, skin[0]) : skin[1];
-      // Only while they stand still, since turning the picture turns the way they are walking.
-      const still = p.move === 'ground' && speed < 0.5 && Math.hypot(i.move.x, i.move.y) < 0.1 && !foe && !friend && !p.aiming;
-      cramped = still && !hand && boom < 1.6 && back > 1.8 && idle > 0.6 ? cramped + dt : 0;
-      if (cramped > 0.3) {
-        cramped = 0;
-        turnOut(boom);
-      }
+      if (!dt) boom = back;
       g.camera.position.copy(pivot).addScaledVector(dir, boom);
 
       /* what it looks at */
       behind(r.yaw, pitch, gaze).negate();
-      if (sliding > 0.001) tilt(-pitch + 0.125, sliding * clamp(boom / 4, 0, 1));
-      if (dread > 0.01 && (!hand || duel)) frameBoth(g, 0.5, duel ? dread : dread * 0.45, 0);
-      if (lock > 0.01 && !(hand && p.seizedBy)) frameBoth(g, 0.5 + 0.5 * (1 - T.MathUtils.smoothstep(boom, 0.8, 2)), lock, 0);
-      if (tower > 0.01 && !p.seizedBy) {
+      if (!hand && sliding > 0.001) tilt(-pitch + 0.125, sliding * clamp(boom / 4, 0, 1));
+      if (dread > 0.01 && !hand) frameBoth(g, 0.5, duel ? dread : dread * 0.45, 0);
+      if (lock > 0.01 && (!hand || (p.lock && !p.seizedBy && !turned))) frameBoth(g, 0.5 + 0.5 * (1 - T.MathUtils.smoothstep(boom, 0.8, 2)), lock, 0);
+      if (tower > 0.01 && !p.seizedBy && (!hand || (p.lock && !turned))) {
         // As little up or down as brings both in, the boots first. But whoever looks up by hand gets to: then it lets go.
         const [boots, top] = reach(g.camera.position, feet),
           half = T.MathUtils.degToRad(g.camera.fov) / 2 - RIM,
           byHand = T.MathUtils.smoothstep(leans - r.pitch, 0.02, 0.4);
         tilt(Math.min(Math.max(Math.asin(clamp(gaze.y, -1, 1)), top - half), boots + half), Math.min(tower, duel ? dread : lock) * (duel ? 1 : 1 - byHand));
       }
-      if (talk > 0.01) frameBoth(g, 0.62, talk, 0.17);
-      if (aloft > 0.01 && hulk) {
+      if (talk > 0.01 && (!hand || friend)) frameBoth(g, 0.62, talk, 0.17);
+      if (!hand && aloft > 0.01 && hulk) {
         // Halfway between their boots and the top of it, but never so high that they drop out below.
         const tall = (y: number, to: T.Vector3) => Math.atan2(y - g.camera.position.y, Math.max(1, Math.hypot(to.x - g.camera.position.x, to.z - g.camera.position.z))),
           boots = tall(p.pos.y, p.pos),
@@ -660,17 +702,25 @@ export function makeCamera(game: Game): Rigging {
       const wider = WIDER * open * open * (3 - 2 * open);
       const most = 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(ACROSS + fov + wider - c.fov) / 2) / g.camera.aspect)),
         seen = Math.min(fov + wider, most);
-      if (Math.abs(g.camera.fov - seen) > 0.01) {
-        g.camera.fov = seen;
-        g.camera.updateProjectionMatrix();
+      const free = Math.max(0, boom + frameHero(g, seen, Math.max(0, back - boom)));
+      // Short obstructions are covered by the near clip. Draw in gently for
+      // a sustained one and hold for the next post before letting out again.
+      const wantBoom = Math.min(back, Math.max(2.65, free));
+      if (free < back - 0.02) out = 0;
+      else out += dt;
+      if (!dt || wantBoom < boom || out > 0.24)
+        boom += (wantBoom - boom) * (dt ? damp(wantBoom < boom ? 7 : 3.2 + aim * 8, dt) : 1);
+      // Only while they stand still, since turning the picture turns the way they are walking.
+      const still = p.move === 'ground' && speed < 0.5 && Math.hypot(i.move.x, i.move.y) < 0.1 && !foe && !friend && !p.aiming;
+      cramped = still && !hand && free < 1.6 && back > 1.8 && idle > 0.6 ? cramped + dt : 0;
+      if (cramped > 0.3) {
+        cramped = 0;
+        turnOut(free);
       }
-
-      /* the hero goes when the camera is on top of them, with their back to a wall: all at once, as half of a hat that near is only shards. They thin while nothing can hurt them */
+      air.uVeilBodies.value = g.ui.talking || g.director?.on ? 0 : 1;
       if (p.skin) {
-        const apart = g.camera.position.distanceTo(chest);
-        gone = apart < (gone ? 1.1 : 0.98) * size;
-        // Below nought not even the last dot in four is drawn.
-        p.skin.uniforms.uFade.value = gone ? -1 : (p.mercy ?? 0) > 0 ? 0.76 : 1;
+        p.skin.uniforms.uThin.value = -1; // never cut away the subject
+        p.skin.uniforms.uFade.value = (p.mercy ?? 0) > 0 ? 0.76 : 1;
       }
       g.camera.updateMatrixWorld();
       mine = r.yaw;
@@ -682,6 +732,8 @@ export function makeCamera(game: Game): Rigging {
     let shut = 0,
       near = back;
     for (let n = 0; n < 3; n++) {
+      // It takes two sides to close in. In open country spare the last pair of rays.
+      if (n === 2 && !shut) return 1;
       // A little above the pivot and to each side of it, then back toward the camera.
       spot.copy(n === 0 ? UP : right).multiplyScalar(n === 2 ? -1 : 1);
       if (g.solids.ray(pivot, spot, 1.1)) continue;

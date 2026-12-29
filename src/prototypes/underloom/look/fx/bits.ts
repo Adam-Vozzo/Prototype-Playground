@@ -86,9 +86,9 @@ export class Bits {
           } else {
             float s = sin(aTurn.x), c = cos(aTurn.x);
             p = mat2(c, s, -s, c) * p;
-            // Spray at the lens, especially when swimming out of a low door.
-            if (aTurn.y > .5) p *= smoothstep(.4, 1.4, -(viewMatrix * vec4(aPos.xyz, 1.)).z);
           }
+          // Dust kicked up by boots can fill the lens just as spray can.
+          if (aTurn.w >= 0.) p *= smoothstep(.4, 1.4, -(viewMatrix * vec4(aPos.xyz, 1.)).z);
           vWorld = aPos.xyz + (right * p.x + up * p.y) * aPos.w;
           gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.);
           if(aTurn.w < 0.) gl_Position.z -= .012 * gl_Position.w; // words don't sink into what they came out of
@@ -170,7 +170,7 @@ export class Bits {
       own[j + 10] = s.still ? STILL : PICTURE;
       own[j + 11] = Math.random() * 6.28;
       turn[b] = s.spin ? Math.random() * 6.28 : 0;
-      turn[b + 1] = s.row === 'drop' || s.row === 'wisp' ? 1 : 0;
+      turn[b + 1] = 0;
       turn[b + 2] = 0;
       turn[b + 3] = s.stretch ?? 0;
       this.uv.set(this.rect(s.row, s.still ? (Math.random() * 8) | 0 : 0), b);
