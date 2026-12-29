@@ -45,31 +45,37 @@ export function race(r: Room) {
  * lifts the toe opens the spillway above the door back to Crank Hall. */
 export function spillway(r: Room) {
   const { m, game: g } = r, [, y, z] = r.doors['tr-6'].at,
-    shutter = m.part(() => {
-      for (let i = 0; i < 6; i++) m.box(0, i * 0.88, 0, 0.22, 0.9, 5.36, deco({ ...oak, tint: 0x877157 }));
-      for (const s of [-1, 1]) m.box(0.13, 0, s * 1.9, 0.16, 5.31, 0.3, deco(iron));
+    blind = () => m.part(() => {
+      for (let i = 0; i < 5; i++) m.box(0, i * 0.8, 0, 0.22, 0.8, 5.36, deco({ ...oak, tint: 0x877157 }));
+      for (const s of [-1, 1]) m.box(0.13, 0, s * 1.9, 0.16, 4, 0.3, deco(iron));
       m.box(0.1, -0.05, 0, 0.32, 0.35, 5.42, deco({ ...iron, tint: 0xcca468 }));
     }),
+    shutter = m.place(blind(), -18.57, y + 6, z),
+    upper = m.place(blind(), -18.94, y + 10, z),
     falls = m.part(() => {
       for (const s of [-1, 1]) m.bar([0, 0, s * 1.9], [0, -1, s * 1.9], 0.085, deco(iron), 6);
     }),
-    origin = r.p(-18.94, y + 5.94, z),
+    origin = r.p(-18.57, y + 6, z),
     ray = shaft(r.p(-19.06, y + 8.5, z), new T.Vector3(0.64, -1, -0.32), 16, 5.2, 0x95f4ee, 0.46, 1.5),
+    high = shaft(r.p(-19.06, y + 13.2, z), new T.Vector3(1, -0.2, -0.52), 14, 3.8, 0x86edff, 0.35, 1.3),
     lamp = m.lamp(-17.9, y + 7, z, 0x9ff9f4, 14, 6),
     along = run(r, [[-16.4, 14, -14], [-17.4, 15, -10], [-18, 17, -4], [-19.6, y + 1.35, z]], 27, 3.2, 0.68, true),
     over = run(r, [[-3, 28.6, -10], [-10, 29, -6], [-14.8, 29, -1], [-16.8, 25, z], [-18, 20, z], [-19.6, y + 1.2, z]], 36, 4.2, 0.65, true);
-  m.place(shutter, -18.94, y + 5.94, z);
-  m.place(falls, -18.81, 34.7, z);
+  m.place(falls, -18.44, 34.7, z);
   lamp.live = true;
-  m.group.add(ray);
-  const material = ray.material as T.ShaderMaterial;
-  r.off(() => { ray.geometry.dispose(); material.dispose(); });
+  m.group.add(ray, high);
+  for (const s of [ray, high]) r.off(() => { s.geometry.dispose(); (s.material as T.ShaderMaterial).dispose(); });
   return (seconds: number) => {
-    const open = T.MathUtils.smoothstep(seconds, 2.2, 5.4);
-    shutter.node.position.y = origin.y + open * 5.38;
-    falls.node.scale.y = falls.node.position.y - shutter.node.position.y - 5.24;
+    // The lower leaf catches the upper one halfway up. The last metre
+    // of light must still be visible from the pedal when it stands level.
+    const open = T.MathUtils.smoothstep(seconds, 2.2, 6.2);
+    shutter.node.position.y = origin.y + open * 8;
+    upper.node.position.y = origin.y + Math.max(4, open * 8);
+    falls.node.scale.y = falls.node.position.y - shutter.node.position.y - 3.94;
     ray.visible = open > 0;
-    material.uniforms.size.value.z = open * 0.46;
+    (ray.material as T.ShaderMaterial).uniforms.size.value.z = Math.min(1, open * 2) * 0.46;
+    high.visible = open > 0.75;
+    (high.material as T.ShaderMaterial).uniforms.size.value.z = Math.max(0, open - 0.75) * 1.4;
     lamp.on = open;
     if (!open || !r.box.containsPoint(g.player.pos)) return;
     along(g.time, open);

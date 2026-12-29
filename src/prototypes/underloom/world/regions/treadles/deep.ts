@@ -259,13 +259,13 @@ const shapes: Shapes = {
     // In the same jambs a pair of channels take the spillway shutter.
     // Its runners stay outside the waterway when the counterweight lifts.
     const dz = door[2], sill = door[1] + 6;
-    m.box(-19.33, sill, dz, 0.16, 5.16, 5.14, deco({ tint: 0x90e6e1, glow: 1.24 }), 'wnsbt');
-    for (let i = -3; i <= 3; i++) m.box(-19.19, sill, dz + i * 0.68, 0.16, 5.2, 0.14, casting, 'wbt');
+    m.box(-19.33, sill, dz, 0.16, 8, 5.14, deco({ tint: 0x90e6e1, glow: 0.96 }), 'wnsbt');
+    for (let i = -3; i <= 3; i++) m.box(-19.19, sill, dz + i * 0.68, 0.16, 8, 0.14, casting, 'wbt');
     for (const j of [-1, 1]) {
-      m.box(-19.05, sill - 0.46, dz + j * 2.81, 0.84, 11.42, 0.34, casting, 'w');
-      m.box(-18.67, sill - 0.4, dz + j * 2.68, 0.14, 10.9, 0.18, liner, 'w');
+      m.box(-18.89, sill - 0.46, dz + j * 2.81, 1.14, 12.78, 0.34, casting, 'w');
+      m.box(-18.35, sill - 0.4, dz + j * 2.68, 0.14, 12.42, 0.18, liner, 'w');
     }
-    for (const h of [sill - 0.33, sill + 5.15, sill + 10.77]) m.box(-19.25, h, dz, 0.4, 0.33, 5.32, casting, 'w');
+    for (const h of [sill - 0.33, sill + 3.92, sill + 8, sill + 12]) m.box(-19.25, h, dz, 0.4, 0.33, 5.32, casting, 'w');
     m.bar([-18.75, 34.7, dz - 3.18], [-18.75, 34.7, dz + 3.18], 0.69, casting, 14);
     for (const z of [-8, -5]) c.lamp(m, r, -19.3, 17.6 + 0.46 * (z + 5), z, { kind: 'wall', yaw: W, reach: 6, power: 1.65 });
     deck(m, -19.4, -3, -17.2, 3, door[1], 1.2, stone, 'w');
