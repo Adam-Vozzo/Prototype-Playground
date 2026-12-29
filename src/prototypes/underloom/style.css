@@ -400,6 +400,19 @@
   font: italic 400 clamp(18px, 2.4vw, 24px)/1.3 var(--text);
   text-wrap: balance;
 }
+/* Pale sky or a lamp can be directly behind the reminder on waking. */
+.ul-title.is-returning .ul-title-sub {
+  color: #fff2d6;
+  font: 400 clamp(20px, 2.1vw, 28px)/1.3 var(--text);
+  background: linear-gradient(90deg, transparent, rgb(24 15 9 / 0.8) 6%, rgb(24 15 9 / 0.8) 94%, transparent);
+  padding: 6px 5%;
+  max-width: 100%;
+}
+@media (max-width: 620px) {
+  .ul-title.is-returning .ul-title-sub {
+    padding-inline: 8%;
+  }
+}
 @keyframes ul-drop {
   from {
     transform: scaleY(0);
