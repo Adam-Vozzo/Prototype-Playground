@@ -5,9 +5,20 @@
 Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## From Woad to Murrey, 29 December
+
+- Steam Lift. The two needles in `moving.ts` follow the updraught clock. When the needle reaches the last red marks, the middle ring spits steam. The fire under the grating still lies six metres below the room.
+- Woad Vat. The spool on dry boards holds `dy-notion-eyelet`. Stand there for a view across both posts. Before the pumps start, a chest sits in the run-off beside the boards. Take it to the gap while it is wet. Once the chest settles its own boards block a ray to its centre, so the broken lead can touch its strap directly. The usual check still decides what can carry the charge to the far post.
+- Boiler. The little folded shade is beside `dy-11`. Melt its seal with Lampwick and the lamp stays lit on return. The latch is independent. The Candle End is still in Mothwood, where both its plan and its placement live. Moving those together needs the Mothwood hand.
+- Red Room. The loaded drying ring and both wires have the same corners before and after Murrey. Keep them in that order so the room can lose its colour while the hero is in it. The light on the high landing comes up as the drain goes out. There is a jar of madder there for the next fight.
+
+The camera visited nine doors and eighteen stations. The walker made all twelve journeys between doors, retrying one jump in the Lift and two in the Red Room. It reached the Eyelet from Mixing. Putting the wet chest in the gap started the pump. The chest was placed there by the check. Carrying it by hand still wants a play. Lampwick opened the shade. Murrey’s arena check covered loss, retry, victory, the temper, all exits and re-entry. All fourteen scenery meshes took new colours during the live drain.
+
+The four interiors passed the support check. The shared outside view still has one loose plain piece near (-44.8, 22.6, -61.8). The ground check sees five places where feet can sink into decoration, at the two Woad contacts, the balls of woad, the china at the rim and the Boiler flame. It found nothing hovering. Woad has some opposing corner normals on the slack leads, with no area facing the wrong way on average.
+
 ## The Mixing Floor and the Drying Loft, 29 December
 
-The first pass is up for a look. The plan calls the loft `dye.dryingloft`. The fifteen rooms and forty door views are listed in the [score](../score/dye.md). Vent Foot was photographed only.
+The first two rooms passed their first look. The plan calls the loft `dye.dryingloft`. The fifteen rooms and forty door views are listed in the [score](../score/dye.md). Vent Foot was photographed only.
 
 - In `rollers.ts` three drums bear the cloth at the far side of the vat, two face the snow shutter and the short one hangs from the vault over the weld. The long hems stay just above the full water level in both states. The three moving falls in `index.ts` and the launders in `mixing.ts` share their ends in `dress.ts`. The floor gutters still wet the same strip of floor.
 - On the way back from Murrey look left of the pier. The dry gate lets blue light through. The scoured path to it is part of the same mesh as the other stains on the cobbles. Keep it there so their surfaces cannot flicker against one another.
