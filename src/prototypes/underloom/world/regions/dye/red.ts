@@ -21,7 +21,10 @@ const RED = 0xff3a24;
 const lit: Tone = (x, y, z) => {
   const mid = 1 - Math.min(1, Math.min(Math.abs(x - X), Math.abs(z)) / 22),
     up = y / (13 + 6 * mid * mid);
-  return up < 0.35 ? blend(0xef4522, 0xc5302c, up / 0.35) : up < 0.7 ? blend(0xc5302c, 0x882239, (up - 0.35) / 0.35) : blend(0x882239, 0x382036, (up - 0.7) / 0.5);
+  // The foot of each bay catches the vat. The upper steam takes
+  // the cold light of the vault, behind his black ears and paddle.
+  const wash = Math.min(1, Math.max(0, (up - 0.08) * 2.7));
+  return up < 0.49 ? blend(0xb42e22, 0x3b4666, wash) : blend(0x3b4666, 0x15132c, Math.min(1, (up - 0.49) * 1.7));
 };
 /** The same steam by daylight, and as far up as he let it rise the wall has kept the colour. */
 const drainedTone: Tone = (x, y, z) => {
@@ -77,13 +80,13 @@ export const redroom: Shape = (m, r) => {
   const far = {} as Record<'n' | 's' | 'e' | 'w', ReturnType<typeof shapes>>;
   for (const s of ['n', 's', 'e', 'w'] as const) {
     steam(m, r, s, tone, { y0: 0.02, y1: 3, w: 4.4, h: 1.5, on: { ...stone, solid: false, foot: 0, cell: 99 }, glow: low ? 0.6 : 0.5 });
-    steam(m, r, s, tone, { y0: 3, y1: 23.3, w: 4.4, h: 1.9 });
-    far[s] = shapes(m, r, s);
+    steam(m, r, s, tone, { y0: 3, y1: 23.3, w: 4.4, h: 1.9, smooth: true });
+    far[s] = shapes(m, r, s, 1, 0.03, true);
   }
   // Behind the wall there is another room like this one, and one behind that: he had them all, once.
   const dim = (s: 'n' | 's' | 'e' | 'w', k: number) => (u: number, y: number) => {
     const [x, z] = s === 'n' ? [u, -21] : s === 's' ? [-u, 21] : s === 'e' ? [21, u] : [-21, -u];
-    return blend(tone(x, y, z), low ? 0x5c6a6e : 0x1c0e12, k);
+    return blend(tone(x, y, z), low ? 0x5c6a6e : 0x0c0d20, k);
   };
   for (const s of ['e', 's'] as const) {
     far[s].band(arcade([-20, -14.4, -8.8, -3.2, 2.4, 8, 13.6, 19.2], 0.8, 3, 7.4, 11), dim(s, 0.2), 4);
@@ -173,14 +176,39 @@ export const redroom: Shape = (m, r) => {
     r.mist(X, 0.2, Z, 30, 4, 30, 0xfadabc, 0.013);
     m.lamp(-8.7, 13.4, -19.2, 0xffcf81, 16, 4);
   } else {
-    m.lamp(X, 1.6, Z, RED, 24, 8);
-    m.lamp(X, 6, Z, 0xff6a48, 30, 3.4);
-    m.lamp(X, 11.5, Z, 0xff3a28, 22, 5);
+    m.lamp(X, 1.6, Z, RED, 16, 7.6);
+    m.lamp(X, 6, Z, 0xffa45e, 21, 5.8);
+    m.lamp(X, 11.5, Z, 0xff502d, 19, 5.6);
     // Something to see one's own feet by, up on the galleries.
     m.lamp(-14, 21, -4, 0xff9a78, 13, 1.8);
     m.lamp(-8, 15.4, -15, 0xff9a78, 14, 1.8);
     r.halo(X, 0.4, Z, RED, 8, 0.44, 0.06);
-    r.mist(X, 0.1, Z, 26, 8, 26, 0xff4a30, 0.012);
+    r.mist(X, 0.1, Z, 26, 8, 26, 0xfb5427, 0.006);
+  }
+  // The last length, doubled over the pole to dry. The dip in the
+  // middle still holds the blackest dye. It clears the aprons below.
+  const spindle = deco({ tex: 'iron', tint: low ? 0x625761 : 0x272333, glow: 0.31 }),
+    cap = deco({ tex: 'stainedcopper', tint: low ? 0xac8062 : 0xcb7949, glow: 0.52 });
+  m.bar([20.46, 14.68, -9.7], [20.46, 14.68, 9.7], 0.24, spindle, 10);
+  for (const end of [-1, 1]) {
+    m.bar([20.46, 14.68, end * 9.24], [21.5, 14.68, end * 9.24], 0.31, spindle, 8);
+    m.bar([20.46, 14.68, end * 8.98], [20.46, 14.68, end * 9.45], 0.4, cap, 12);
+  }
+  const cloth = (u: number, v: number): P => {
+    const sag = 1 - u * u, fold = Math.sin(29 * u + v * 2.8) * 0.16;
+    return [20.27 - 0.23 * Math.sin(v * Math.PI) + fold * v,
+      14.77 - 5.9 * sag - v * (3.85 + 0.69 * sag) + 0.13 * Math.cos(24 * u) * v,
+      u * (8.95 - 0.68 * v)];
+  };
+  for (let i = 0; i < 56; i++) {
+    const a = i / 28 - 1, b = (i + 1) / 28 - 1;
+    for (const [from, to, tint, lit] of [[0, 0.2, 0x7b162a, 0.55], [0.2, 0.75, 0xd62623, 0.69], [0.75, 0.79, 0xf67b42, 0.82], [0.79, 0.94, 0x941526, 0.58], [0.94, 1, 0x4f1523, 0.42]]) {
+      const k = 0.13 + (1 - a * a) * to * 0.57 + 0.12 * Math.sin(a * 29 + to * 3);
+      const face = deco({ tex: 'loomlinen', double: true, tint: blend(low ? 0xf1cbad : tint, low ? 0x814c56 : 0x230e24, k), glow: low ? 0.35 : lit, cell: 99 });
+      m.quad(cloth(a, from), cloth(b, from), cloth(b, to), cloth(a, to), face,
+        [[a * 3, from * 1.5], [b * 3, from * 1.5], [b * 3, to * 1.5], [a * 3, to * 1.5]]);
+    }
+    m.bar(cloth(a, 1), cloth(b, 1), 0.045, spindle, 5);
   }
   redWork(m, r, vault);
   m.dye(batch => {
