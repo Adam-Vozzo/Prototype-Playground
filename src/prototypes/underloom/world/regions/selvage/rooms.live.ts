@@ -6,6 +6,7 @@ import * as T from 'three';
 import { deco } from './kit';
 import { iron } from './bits';
 import { DECKS, WINDOW } from './mooring';
+import { washingLift } from './laundry';
 import { rib, steel } from './landing';
 import { knocked, port, queue } from './habits';
 import { shuttle } from './shuttle';
@@ -62,6 +63,7 @@ export const berth: Live = async (r) => {
 
 export const mooring: Live = (r) => {
   const { game } = r;
+  washingLift(r, DECKS[DECKS.length - 1]);
   r.item('se-page-mooring', r.mark('page').at);
   // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.
   knocked(r, [0.7, 0, 1], DECKS.slice(1), [-1.7, 0, -1.6]);

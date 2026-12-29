@@ -10,6 +10,7 @@ import type { Shape } from '../../types';
 import { numerals } from '../../kits/bearers';
 import { beam, deco, lamp, laced, ring, shade, tube, turned, type P } from './kit';
 import { stageEdge, townGate } from './moorgate';
+import { davit } from './laundry';
 import { landed, painted } from './paint';
 import { boards as plank, green, iron as grey, washing } from './bits';
 import { STAVE, bent, boards, bollard, coil, collar, cope, floor, gangway, landing, lantern, nose, perch, rib, sling, steel, toward } from './landing';
@@ -105,6 +106,7 @@ export const mooring: Shape = (m, r) => {
 
   foot(m, r);
   stageEdge(m, r);
+  davit(m, DECKS[DECKS.length - 1]);
 
   // The harbour light, on the head of the heddle: the last thing one climbs to, and from the town the first one sees.
   m.box(X, HEAD, Z, out * 2 + 0.7, 0.45, deep + 0.7, { ...steel, tint: 0x6c7a84 });
