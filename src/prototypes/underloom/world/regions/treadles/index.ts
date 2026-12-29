@@ -30,22 +30,34 @@ const wet = (r: Room, loud = 1) => {
 const lives: Lives = {
   async drygallery(r) {
     wet(r, 0.5);
+    glance(r, 'tr-door', -1.96, 0.21);
+    glance(r, 'tr-1', -0.56, -0.27);
+    beams(r, 'mouth', { long: 39, wide: 10.4, color: 0xaeffdf, level: 0.22, lean: [1, -0.5, 0.09] });
     marks(r, 'wick').forEach((q, i) => wick(r, q, i));
     follower(r);
     r.read('tr-gallery', r.p(-0.6, 17, 5.6), { title: 'The Landing Stage', sort: 'UP TO THE THRUMS', text: 'Three lamps, one above the other, all the way to the door. Somebody goes round and fills them. The street underneath has not had anybody in it for eleven generations and is lit as well.' }, 1.2);
-    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'The gallery has fallen in. The wall it was pinned to has not. There are two piers near enough together to put a boot on each, and further along, eyes.' }, 1.6);
+    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'Jump between the two piers, then swing from the rings. The gallery fell in. The wall it was pinned to did not.' }, 1.6);
     await person(r, 'threes', r.mark('stall'));
     await life(r);
   },
   async windlass(r) {
     furnish(r);
     windlass(r);
+    glance(r, 'tr-1', 2.23, -0.19);
+    for (const id of ['tr-2', 'tr-3']) {
+      const [x, , z] = r.doors[id].at;
+      glance(r, id, Math.atan2(-4 - x, -0.75 - z), -0.16);
+    }
+    beams(r, 'well-eye', { up: 3.4, long: 32, wide: 6.5, lean: [-0.09, -1, 0.04], color: 0xa2f9d1, level: 0.21 });
     thud(r, 0.6);
     r.read('tr-drum', r.p(0, 33, -4), { title: 'The Windlass', sort: 'PUMP HOUSE', text: 'Four people could hold the lake up between them, one to a landing, if none of them wanted to go anywhere.' }, 4);
     await life(r);
   },
   async lamproom(r) {
     furnish(r);
+    beams(r, 'port', { long: 15.8, wide: 2.7, color: 0x60dccd, level: 0.2, lean: [-0.26, -0.55, 1] });
+    glance(r, 'tr-2', -1.37, 0.28);
+    glance(r, 'tr-16', -1.09, 0.045);
     thud(r, 0.5);
     r.read('tr-hooks', r.p(-9, 5, -2), { title: 'Sixty-four Hooks', sort: 'NUMBERED', text: r.flag('#treadler') ? 'You counted them again. It is still sixty-four, and they are still all out. But you can hear them moving about down there.' : 'One to a treader. You take your lamp when you go below and put it back when you come up. They are all out.' }, 3);
     r.read('tr-hook-you', r.mark('hook').at, { title: 'A Small One', sort: 'SIXTY-FIVE', text: 'It is not in the row. It has been put up beside the others, lower down, by somebody guessing your height. It is lit.' }, 0.4);
@@ -117,6 +129,7 @@ const lives: Lives = {
     else glance(r, 'tr-8', 2.5, 0.62);
     await weights(r);
     await r.breath();
+    beams(r, 'glass', { long: r.flag('#treadler') ? 7 : 18, wide: 3.9, lean: [0.17, -1, 0.82], color: 0xffcb82, level: 0.22 });
     beams(r, 'rose', { long: 23, wide: 5.2, lean: [0, -1, 0.66], color: 0xffd3b5, level: 0.32 });
     r.read('tr-pews', r.p(9, 2, 1), { title: 'Pews', sort: 'FOR LARGE KNEES', text: 'Eight lamps to a pew and eight pews. All of them are lit and none of them is anybody. The cushions have dents in.' }, 2);
     r.read('tr-offering', r.mark('offering').at, { title: 'A Painted Slate', sort: 'GIVEN BY THE TREADERS', text: 'The Treadler, with a lamp in her ear, and somebody small on her shoulder ringing a bell at it. Under that it says: SHE CANNOT HEAR US FROM THE FLOOR.' }, 1.5);
@@ -128,8 +141,8 @@ const lives: Lives = {
     furnish(r);
     beams(r, 'day', { long: 32, wide: 4.4, color: 0xffe468, level: 0.75, lean: [0.1, -1, 0.06], up: 2.6 });
     // From below up into the gate; from Mothwood down to the light in its shoulder.
-    glance(r, 'tr-12', Math.PI - 0.1, -0.24);
-    glance(r, 'mo-root', 1.03, 0.14);
+    glance(r, 'tr-12', Math.PI - 0.19, -0.37);
+    glance(r, 'mo-root', 1.09, 0.71);
     r.read('tr-roots', r.p(-6, 9, -8), { title: 'Roots', sort: 'MOSTLY', text: 'Mothwood is standing on the other end of these. Most of them are roots.' }, 2);
     await life(r);
   },
@@ -137,14 +150,18 @@ const lives: Lives = {
     furnish(r, ['tr-patch-pike', 'tr-notion-lead']);
     // He leaves both at once; on coming back `boss` lays only the patch.
     if (r.flag('#pike')) r.item('tr-notion-lead', r.mark('tr-notion-lead').at);
+    beams(r, 'bays', { long: 28, wide: 4.2, color: 0xa3fff3, level: 0.25, lean: [1, -0.54, -0.18] });
+    glance(r, 'tr-11', -2.65, -0.15);
+    glance(r, 'tr-12', 0.36, 0.09);
     r.read('tr-chalk', r.p(22.4, 21, 13.8), { title: 'Him', sort: 'CHALK, LIFE SIZE', text: 'From memory, by somebody who has had time to look. There is one drawn next to him in a hat, up to his gill. The middle rod was the good one.' }, 1.6);
     if ((bosses as string[]).includes('pike')) await boss(r, 'pike' as BossId, { item: 'tr-patch-pike' });
     else if (r.flag('#pike')) r.item('tr-patch-pike', r.mark('tr-patch-pike').at);
     await life(r);
   },
   async foot(r) {
-    furnish(r);
+    furnish(r, ['tr-lint-foot']);
     ebb(r, 34);
+    if (r.flag('#treadler')) r.item('tr-lint-foot', r.mark('tr-lint-foot').at);
     // What she let go comes up in Selvage, and one is shown.
     rises(r);
     sluices(r);

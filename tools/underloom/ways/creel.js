@@ -220,16 +220,41 @@ const rise = (y, to) => async (d) => {
 // From the first press, a pin in the wooden cheek of the green block.
 // Take the free end with Catch and jump from it onto the fallen boards.
 async function green(d) {
-  const target = at(d, -5.25, 10.46, -2.4), tilt = d.tilt;
+  // Throw from inside the coil. At the lip the view hits the limit looking up.
+  const target = at(d, -5.25, 10.34, -2.4), tilt = d.tilt;
   d.tilt = -1;
   try {
-    d.press('aim');
-    for (let i = 0; i < 24; i++) d.aim(target), await d.frame();
-    d.press('aim', false);
-    await d.wait(0.55);
-    const tack = d.g.things.all.find((e) => !e.gone && e.tags.has('pin') && e.bar && e.bar.a.distanceTo(target) < 1);
-    if (!tack) return d.fail('missed the green winding');
-    for (let i = 0; i < 16; i++) d.aim(tack.bar.b), await d.frame();
+    const onCheek = (e) => e && !e.gone && e.tags.has('pin') && e.bar && e.bar.a.distanceTo(target) < 1;
+    let tack;
+    // Snips can take a lodged pin. If the head disappears as we sight it,
+    // call it back with the empty hand and throw once more.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      d.press('aim');
+      for (let i = 0; i < 60; i++) {
+        d.aim(target);
+        await d.frame();
+        if (i >= 23 && d.p.pins && d.p.aiming && d.p.aim.distanceTo(target) < 0.36) break;
+      }
+      d.press('aim', false);
+      await d.wait(0.55);
+      tack = d.g.things.all.findLast(onCheek);
+      if (!tack) return d.fail('missed the green winding');
+      // Coming out of aim the camera can still be turning past the pin.
+      // With two in the wood use whichever the player actually sees.
+      let held = 0;
+      for (let i = 0; i < 60 && held < 5 && onCheek(tack); i++) {
+        d.aim(tack.bar.b);
+        await d.frame();
+        if (onCheek(d.p.reach?.target)) {
+          tack = d.p.reach.target;
+          held++;
+        } else held = 0;
+      }
+      if (!onCheek(tack)) continue;
+      if (!held) return d.fail('the pin on the winding never came into reach');
+      break;
+    }
+    if (!onCheek(tack)) return d.fail('lost the pin twice at the green winding');
     if (!(await d.line(d.own(tack.bar.b).toArray(), { hold: false }))) return false;
     await d.wait(0.3);
     if (d.p.move !== 'pole') return d.fail('not hanging by the pin');
@@ -244,7 +269,7 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
   over = [leap(-12.6, 14, -5.4, 7.3, 'sprint'), (d) => (d.press('dash', false), true), [-13.4, 14, -7.7]],
   under = [[-4.6, 14, -5.4], drop(-8, 11.3, -5.4), walk(-10.4, 12.4, -5.4), walk(-12.8, 14, -5.4), [-13.4, 14, -7.7]],
   toStair = (d) => d.go(d.p.stitches.has('tacking') && d.p.stitches.has('catch')
-    ? [...roads.slice(0, 3), [-1.6, 4.2, -2.4], green, [-8, 11.3, -4.8], ...under.slice(2)]
+    ? [...roads.slice(0, 3), [0.13, 4.2, -2.4], green, [-8, 11.3, -4.8], ...under.slice(2)]
     : [...roads, ...over]),
   lip = [(d) => d.at.x < -3 || d.at.y > 2 || walk(-1, 0, 31)(d), walk(-8, 17, 28.6)],
   // All the way up the Wind Gap by the drawers that are out.

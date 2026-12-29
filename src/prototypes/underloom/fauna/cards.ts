@@ -21,7 +21,41 @@ function habits(s: Species) {
   if (s === 'beadle') facts.push('Objects to: whoever made that noise');
   return facts;
 }
-const advice = (p: Breed) => [...(p.weak ? [`Soft spot: ${p.weak}`] : []), ...(p.answer ? [`Watch for: ${p.answer}`] : [])];
+// Start with what happens to the player. Keep diets, fears and weak spots on the breed.
+const encounter: Record<Species, string> = {
+  nib: 'It runs from danger and warns the others with a squeak.',
+  shuttlejaw: 'It grabs you and carries you back to its den.',
+  snips: 'It cuts the thread you swing from.',
+  heddle: 'You can climb it and ride on its back.',
+  beadle: 'Noise brings it running. Jump over the shock of its slam.',
+  tangle: 'It grabs you when you touch it. Struggle to break free.',
+  fleece: 'It shoves you away from its young.',
+  teasel: 'It curls up and rolls straight at you.',
+  ermine: 'It bursts out of the lint under your feet.',
+  quill: 'It hides in its shell. Turn it over for a clear shot.',
+  spinner: 'Step on her thread and she knows where you are.',
+  shears: 'It drops on you from above. Watch the shadow.',
+  mordant: 'It spits dye at you. Wash it off with clean water.',
+  kermes: 'Throw one to lure Mordants away.',
+  scald: 'It lifts you on its back, then bursts in a cloud of steam.',
+  grub: 'It eats cloth and builds itself a case.',
+  moth: 'It follows your light. Its dust puts you to sleep.',
+  tatter: 'It trades with you and tells the others how you treated it.',
+  linkman: 'It leads you into an ambush. Bring your own light.',
+  verger: 'It attacks when you step into its light.',
+  chorister: 'It goes quiet when you run up to it.',
+  glim: 'Follow the shoal away from danger.',
+  eel: 'It shocks you through the water. Keep still as its tail lights up.',
+  pike: 'It swallows you if you stay in the water.',
+  deckle: 'It hunts you edge on. Wet the paper or set it alight.',
+  punch: 'It stamps you flat. Ride on top or jam it with a pin.',
+  kite: 'Grab the string for a ride up to the roofs.',
+  filament: 'It shocks you. A pin in the ground draws the spark away.',
+  bristletail: 'It eats cloth and shies away from light.',
+  rubbing: 'It moves only when you look away.',
+};
+
+const advice = (p: Breed) => [...(p.weak ? [`Weakness: ${p.weak}`] : []), ...(p.answer ? [`Try this: ${p.answer}`] : [])];
 /** The species page on its own, for plinths and logbooks. */
 export function cardOf(species: Species): ScanCard {
   const p = breeds[species];
@@ -30,8 +64,8 @@ export function cardOf(species: Species): ScanCard {
     title: upper(p.one.replace(/^an? /, '')),
     sort: p.sort,
     tone: p.tone,
-    text: p.text,
-    facts: [...habits(species), ...advice(p)],
+    text: `${encounter[species]} ${p.text}`,
+    facts: [...advice(p), ...habits(species)],
   };
 }
 
@@ -78,18 +112,17 @@ function mood(c: Creature) {
 export function cardFor(c: Creature): ScanCard {
   const p = breeds[c.species],
     who = c.target;
-  const facts = [...habits(c.species), `Mood: ${mood(c)}`];
+  const facts = [...advice(p), ...habits(c.species), `Mood: ${mood(c)}`];
   if (!c.dead) {
     if (who && !who.gone && who !== c.game.player) facts.push(`Minding: ${who.name ?? (who.kind in breeds ? plural(who.kind as Kind) : who.kind)}`);
     facts.push(`You: it ${towardYou(c)}`);
   }
-  facts.push(...advice(p));
   return {
     id: c.species,
     title: `${c.name}, ${p.one}`,
     sort: c.dead ? 'REMAINS' : p.sort,
     tone: p.tone,
-    text: `${p.text} This one is ${c.self.word}. ${c.self.history}`,
+    text: `${encounter[c.species]} ${p.text} This one is ${c.self.word}. ${c.self.history}`,
     facts,
   };
 }

@@ -5,6 +5,7 @@ import { boards, c, dark, k, marks, net, oak, planks, road, type Coat, type Maso
 import { approach, EDGE, lychgate, stirrup } from './approach';
 import { cart, festoon, milestone, outside, perched, thicket, verge } from './dress';
 import { coiled, SIGNAL } from './knot';
+import { hub as flange, scales } from './tollwork';
 import { slip } from './slip';
 
 const trim: Coat = { ...dark, solid: false }, pale: Coat = { ...oak, solid: false };
@@ -55,12 +56,13 @@ function landing(m: Mason, r: ShapeKit) {
   // A rail on both sides, where there is nothing but air. Over it, for whoever wants to see what is down there.
   for (const x of [11, 20.34]) c.railing(m, [[x, 0, -16.7], [x, 0.02, -9.2]], { tint: 0xb8a078, gap: 2.4 });
   const spool = (x: number, y: number, z: number, h: number, w: number, dyed = false) => {
+    flange(m, x, y + h, z, w);
     const hub: Coat = { ...boards, tint: 0xbba283, foot: 0, cell: 99, uv: 2.3 };
-    c.turned(m, x, y, z, [[0, w], [0.2, w], [0.26, w * 0.78], [h - 0.26, w * 0.78], [h - 0.2, w], [h, w]], 16, hub, { caps: 'top', cap: { ...floor, tint: 0xf4d39e, glow: 0.18 } });
+    c.turned(m, x, y, z, [[0, w], [0.2, w], [0.26, w * 0.78], [h - 0.26, w * 0.78], [h - 0.2, w], [h - 0.05, w], [h, w * 0.97]], 16, hub, { caps: 'top', cap: { ...floor, tint: 0xf4d39e, glow: 0.18 } });
     const yarn: Coat = { tex: 'roving', tint: dyed ? SIGNAL : 0xc9b48e, glow: dyed ? 0.38 : 0.06, solid: false, uv: 1.6 };
     c.turned(m, x, y, z, [[0.22, w * 0.81], [0.35, w * 0.92], [h - 0.34, w * 0.95], [h - 0.22, w * 0.84]], 16, yarn, { caps: false });
     if (dyed) {
-      const turns = c.ring(x, y + 0.39, z, w * 0.921, { n: 80, turns: 5, rise: h - 0.78, grow: 0.03 });
+      const turns = c.ring(x, y + 0.39, z, w * 0.921, { n: 54, turns: 5, rise: h - 0.78, grow: 0.03 });
       c.tube(m, turns, 0.039, { ...yarn, tex: 'twist', tint: 0x48b596, glow: 0.29 }, { n: 4 });
     }
     c.turned(m, x, y, z, [[h + 0.016, 0.25], [h + 0.017, 0.21]], 12, trim, { caps: 'top' });
@@ -146,6 +148,7 @@ const shapes: Shapes = {
     r.mist(0, -65, 12, 150, 62, 150, 0x8ea2b4, 0.071);
     r.mist(16, 0, 0, 86, 54, 80, 0xc4cfd4, 0.0016);
     landing(m, r);
+    m.lamp(14.5, 3.78, -14.2, 0xffcf81, 7.3, 2.6);
     // Jambs come forward of the weatherboards. A light left on, to find the way back.
     for (const x of [15.46, 19.14]) m.box(x, 0, -17.39, 0.6, 4.34, 0.56, trim);
     m.box(17.3, 3.64, -17.38, 4.9, 0.62, 0.7, pale);
@@ -231,6 +234,7 @@ const shapes: Shapes = {
     const hut: Coat = { ...boards, tint: 0xa79f80, cell: 2 };
     m.at(23.4, TOP + 0.5, -7, 0, () => {
       m.box(0, 0, -0.2, 3, 2.5, 2, hut, 'b');
+      scales(m);
       // On four sleepers laid in the turf, with its corner posts on the front one's ends.
       for (const [x, z, w, d] of [[0, 0.87, 3.7, 0.42], [0, -1.26, 3.52, 0.3], [-1.61, -0.225, 0.3, 1.74], [1.61, -0.225, 0.3, 1.74]]) m.box(x, -0.2, z, w, w > 1 ? 0.44 : 0.37, d, { ...tar, solid: false }, 'b');
       m.box(0, 0.95, 0.86, 2.3, 0.12, 0.42, { ...oak, tint: 0xb0a883, cell: 1 });
@@ -320,7 +324,7 @@ const shapes: Shapes = {
           const t = i / 4 - 1;
           return [x + w * (along ? t : s) / 2, 1.31 - 0.25 * Math.abs(t), z + d * (along ? s : t) / 2];
         });
-        c.tube(m, edge, 0.31, { tex: 'twist', tint: 0x867755, solid: false }, { n: 7 });
+        c.tube(m, edge, 0.31, { tex: 'twist', tint: 0x867755, solid: false }, { n: 5, caps: false });
       }
     }
     for (const [x, z] of [[8, 1.6], [-6, 1.6], [-9, -9.8]]) {

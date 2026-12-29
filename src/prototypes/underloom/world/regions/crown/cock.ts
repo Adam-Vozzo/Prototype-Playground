@@ -307,7 +307,9 @@ export function weathercock(m: Mason, r: Kit) {
       m.box(x + e, give(x) - 0.01, -1 + s * 0.6, 0.09, 0.08, 0.14, { tint, cell: 99, solid: false }, 'b');
     }
   }
-  r.mark('patch', 0, 97.2, 4.4);
+  // A sailmaker works from the bosun's seat. Keep the clear end
+  // facing the town and leave the jump to the hen's boots alone.
+  r.mark('patch', -10.96, 97.16, 11.03);
   watch(m, r);
   for (let i = 0; i < 4; i++) m.lamp(0, 14 + i * 26, 6, 0xf0e8dc, 26, 0.7);
   c.lamp(m, r, 2.5, 3.4, 2, { kind: 'wall', color: k.hue.glow, reach: 9, power: 1.3, yaw: -0.7 });

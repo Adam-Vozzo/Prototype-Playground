@@ -3,7 +3,7 @@ import { root } from '../game/bus';
 import { now } from '../story/now';
 import { hear } from '../story/rumours';
 import { guiseIn } from '../story/voices/town';
-import { giveNotion, notions } from './notions';
+import { giveNotion, lacks, notions } from './notions';
 import { payLint } from './purse';
 
 /**
@@ -11,10 +11,10 @@ import { payLint } from './purse';
  * something you can't afford, go away, and find it still there and still costing that. Nothing here has to be bought to get on.
  */
 const stock: Record<string, string[]> = {
-  'selvage.town': ['candle', 'button-eye', 'bobbin', 'wax'],
-  'thrums.ropewalk': ['bodkin'],
-  'drifts.vent': ['soap', 'whistle'],
-  'creel.lowracks': ['magpie', 'pinch'],
+  'selvage.town': ['pinch', 'button-eye', 'bobbin', 'wax'],
+  'thrums.ropewalk': ['metronome'],
+  'drifts.vent': ['felt', 'soap'],
+  'creel.lowracks': ['tape', 'magpie'],
   'dye.mixing': ['eyelet'],
   'moth.market': ['tape', 'chalk'],
   'harness.narthex': ['muffle', 'kitetail'],
@@ -23,8 +23,11 @@ const stock: Record<string, string[]> = {
   'crown.arch': ['lightningrod'],
   'roll.before': ['patchwork'],
 };
+/** Kept in the lining until the customer could use it: it is learnt a few rooms further on, and one comes back this way. */
+const later: Record<string, string[]> = { 'harness.narthex': ['kitetail'] };
 /** Whatever is on the tray in this room that the hero hasn't got. */
-export const tray = (game: Game, room = game.area.room ?? 'selvage.town') => (stock[room] ?? stock['selvage.town']).filter((id) => notions[id] && !game.save.notions[id]);
+export const tray = (game: Game, room = game.area.room ?? 'selvage.town') =>
+  (stock[room] ?? stock['selvage.town']).filter((id) => notions[id] && !game.save.notions[id] && !(later[room]?.includes(id) && lacks(game, id)));
 
 /** What the Three say for each, if asked what to buy: a question you might say yes to. */
 const pitch: Record<string, string> = {
@@ -77,7 +80,9 @@ export async function openShop(game: Game, talk?: () => void): Promise<boolean> 
   game = root(game);
   const room = game.area.room ?? 'selvage.town';
   let bought = false,
-    note = talk ? 'Good evening. We sell notions for lint.' : (notes[room] ?? notes['selvage.town']);
+    note = room === 'moth.market' && !game.save.events['#farthing'] && game.save.events['#arrived']
+      ? 'Our Farthing’s missing. Look past Linkman’s Gully.'
+      : talk ? 'Good evening. We sell notions for lint.' : (notes[room] ?? notes['selvage.town']);
   for (;;) {
     const lint = game.player.lint,
       tip = tipPrice(game),

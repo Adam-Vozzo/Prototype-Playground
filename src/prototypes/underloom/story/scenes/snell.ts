@@ -20,8 +20,8 @@ export const snell: SceneBook = {
       if (here) face(hero, at);
       // What has just happened, for whoever has only seen a rope and a ladder; and then who did it, without a word.
       if (here) await s.frame(hero, 'face', { side: 0.65 });
-      await s.caption('You have caught the stitch. While you hold it, round your wrist, the tear stays shut.', 4.4);
-      await s.caption('The other end is not torn. Somebody cut it.', 3);
+      await s.caption('You caught the stitch. The thread round your wrist holds the tear shut.', 4.4);
+      await s.caption('Somebody cut the other end.', 3);
       await s.shot(room.p(-9.5, 17, -0.4), at.clone().add(v(0, -3, 0)), { fov: 48 });
       await s.wait(1.35);
       await s.shot(at.clone().add(v(-6.7, 1.05, 2.6)), at.clone().add(v(0, 1.85, 0)), { fov: 39 });

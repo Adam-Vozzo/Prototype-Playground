@@ -361,6 +361,44 @@ export function field(m: Mason, r: Kit) {
   rod(m, r, RIDGE, hill(RIDGE, -20), -20, 8);
   // Somebody let go of it, once.
   reel(m, 21.8, 24.6, 0.5);
+  // A second, much thinner string goes from the reel to the nest. Its
+  // ring hangs in the slot between the lead and the first course of slate.
+  // From the parent's back the thin one is the side road, the white one
+  // still the way out.
+  const guy: Coat = { ...cord, tint: 0xf6a29e, glow: 0.16 },
+    boom = spline([[23.16, 0.24, 23.4], [23.32, 4.84, 22.4], [23.12, 8.1, 20.7], [20.6, 11.8, 16.8]], 9);
+  m.box(23.16, 0.02, 23.4, 1.04, 0.43, 1.24, iron, 'b');
+  tube(m, boom, t => 0.26 - 0.12 * t, { ...timber, tint: 0xb37859 }, { n: 8 });
+  for (const [x, z] of [[26.6, 24.32], [17.92, 23.58]]) {
+    m.box(x, 0.02, z, 0.46, 0.17, 0.51, iron, 'b');
+    m.bar([x, 0.14, z], boom[6], 0.04, cord, 5);
+  }
+  m.bar([21.56, 1, 24.64], [20.6, 11.8, 16.8], 0.046, guy, 6);
+  m.bar([20.6, 11.78, 16.8], [20.6, 10.95, 16.8], 0.11, deco(iron), 8);
+  ring(r, 20.6, 10.3, 16.8, 0.66);
+  // A slater's sheet to catch what slips out of his hand. Both ends
+  // are nailed under the eaves, clear of the crossing by the parents.
+  const sheet = Array.from({ length: 15 }, (_, j) => {
+    const u = j / 14, bow = Math.sin(Math.PI * u);
+    return Array.from({ length: 9 }, (_, i): P => {
+      const s = (i - 4) / 4;
+      return [19.89 + s * (3.75 - bow * 0.52), -0.15 - bow * (0.42 - s * s * 0.31), 22.67 - u * 10.32];
+    });
+  });
+  scales(m, sheet, { ...silk, tint: 0x88768a, cell: 3 }, { thick: 0.05, under: false });
+  for (const i of [0, 8]) tube(m, sheet.map(row => row[i]), 0.075, guy, { n: 6 });
+  for (const row of [sheet[0], sheet[14]]) {
+    beam(m, row[0], row[8], 0.23, 0.21, deco(timber));
+    for (const [x, y, z] of row) m.bar([x, y, z], [x, 0.054, z], 0.097, deco(iron), 7);
+  }
+  const stringToNest = spline([[20.6, 11.8, 16.8], [21.4, 6.85, 6], [22.2, 6.7, -3],
+    [21.8, 8.22, -12], [20.4, ny + 0.4, -23.7]], 27);
+  tube(m, stringToNest, 0.037, guy, { n: 5 });
+  for (const i of [2, 7, 13, 21]) {
+    const [x, y, z] = stringToNest[i];
+    for (const s of [-1, 1]) m.tri([x, y, z], [x + 0.38 * s, y + 0.08, z + 0.18 * s], [x + s * 0.33, y - 0.31, z + 0.12 * s],
+      { ...silk, tint: s === 1 ? 0xffd6ac : 0xe34e52, glow: 0.23 });
+  }
   // Its end lies where one lands who has come by the ring, and shows the way round the back of the sleeper: past the reel, and out by the door.
   const string: Coat = { ...cord, tint: 0xfff4dc, glow: 0.3 };
   tube(m, spline([[9.25, 0.06, 23.5], [10, 0.09, 23.7], [11.6, 0.09, 24.1], [13.4, 0.09, 23.5], [15.6, 0.09, 24.2], [17.8, 0.09, 24], [19.4, 0.09, 25], [20.4, 0.4, 25.6], [21, 1.05, 25.2]], 22), 0.1, string, { n: 5, caps: false });
@@ -375,6 +413,6 @@ export function field(m: Mason, r: Kit) {
   }
   for (const [x, z, yaw] of [[-25, 5, 0.3], [6, -4, 2.4], [-22, 27, 1], [12, -14, 4]] as const) r.mark('kite', x, z > 14 ? 0.1 : hill(x, z) + 0.1, z, yaw);
   r.mark('chick', 20, ny + 0.65, -25);
-  r.mark('lint', 24.6, hill(24.6, -30) + 0.1, -30);
+  r.mark('lint', 22.56, hill(22.56, -22.6) + 0.1, -22.6);
   c.lamp(m, r, 1.92, 3.5, 18.9, { kind: 'wall', color: k.hue.glow, reach: 10, power: 1.5 });
 }

@@ -94,7 +94,11 @@ const treadles: RegionPlan = {
       name: 'Pike Pool', role: 'fight', mins: 4, secs: 16, bed: 'ledge',
       idea: 'Water so clear you do not see it. Then you see what it is for.',
       events: [{ flag: '#pike', what: 'Optional boss: Old Pike, nine metres, who has never been told no. Feed it an eel and it will let you past; hang a charged pin in its jaw and it will not forget you.', needs: 'plumb', mins: 8 }],
-      items: [{ id: 'tr-patch-pike', kind: 'patch', needs: '#pike' }, { id: 'tr-notion-lead', kind: 'notion', what: 'sinker', needs: '#pike' }],
+      items: [
+        { id: 'tr-patch-pike', kind: 'patch', needs: '#pike' },
+        { id: 'tr-notion-lead', kind: 'notion', what: 'sinker', needs: '#pike' },
+        { id: 'tr-lint-rods', kind: 'lint', what: 45, needs: 'plumb' },
+      ],
       life: { pike: 1, eel: 2 },
     },
     foot: {
@@ -104,6 +108,7 @@ const treadles: RegionPlan = {
       events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She brings her tail down, and the water does the rest. You climb her, with a line, along a pink seam, to be heard. Gives up a stay, finds that she can breathe, and lifts her tail.', needs: 'plumb+#left+#right', mins: 12 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
         { flag: '#treadler-again', what: 'The Treadler dances, and the whole pedal street goes up and down like a keyboard. She calls the steps.', needs: '#reader+#treadler', mins: 9 }],
+      items: [{ id: 'tr-lint-foot', kind: 'lint', what: 90, needs: '#treadler' }],
     },
     lowroad: {
       palette: 'treadsLow',

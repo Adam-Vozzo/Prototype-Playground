@@ -11,6 +11,7 @@ import { blend, picture } from './dress';
 import { loft } from './comb';
 import { steps } from './cloth';
 import { candlestick } from './candle';
+import { bedside, pull } from './rod';
 import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const RED = 0xc4503c,
@@ -848,6 +849,8 @@ export function stairwell(m: Mason, r: ShapeKit) {
   m.lamp(58, 27, 16, 0xffd090, 180, 8);
   m.lamp(22, 14, 1, 0xf4e6c4, 40, 1.7);
 
+  pull(m, r, true);
+  bedside(m, r);
   r.mark('bed', 2.6, 34, -11.6, 0);
   r.mark('page', ...up(88.4, 3, 34));
   r.mark('hide', -10.2, 0, 0);

@@ -246,12 +246,35 @@ export function gutters(m: Mason, r: Kit) {
   tube(m, [[6, 3.62, -28], [3.06, 0.08, -31.28]], 0.076, deco(pale), { n: 6 });
   // Its chin is on a block, and the rest of it lies on the yards.
   m.box(-6.9, 0.02, -29.9, 3.2, 0.5, 1.1, { ...iron, cell: 99 }, 'b');
+  // The chin is one stride short of the porch. A turned copper lip follows
+  // the edge round to its lower jaw. The polished grip is on the return side.
+  const rail: P[] = [[2.8, 0.79, -30.83], [-0.5, 0.87, -30.85], [-3.65, 0.82, -30.89], [-4.82, 0.71, -31.16]];
+  for (const [x, y, z] of rail) {
+    m.bar([x, 0.02, z], [x, y, z], 0.084, deep, 7);
+    m.bar([x, 0.01, z], [x, 0.13, z], 0.19, bright, 7);
+  }
+  for (const h of [0, 0.49]) tube(m, rail.map(([x, y, z]) => [x, y - h, z]), h ? 0.055 : 0.11, h ? green : bright, { n: 8 });
+  beam(m, [-6.03, 0.05, -31.52], [-7.04, 0.86, -29.55], 2.22, 0.18, bright);
+  for (let i = 0; i < 5; i++) {
+    const x = -6.12 - 0.19 * i, z = -31.32 + 0.37 * i, y = 0.25 + 0.15 * i;
+    m.bar([x - 0.86, y, z - 0.44], [x + 0.86, y, z + 0.44], 0.063, { ...pale, solid: false }, 6);
+  }
+  c.lamp(m, r, -4.81, 0, -31.15, { kind: 'post', h: 1.6, color: k.hue.glow, reach: 7, power: 2.2 });
   for (const [x, Y, z, a] of [[-16, 14.8, 8, 0.5], [-14.7, 7.4, -16.1, -0.2]] as const) {
     round(m, x, Y, z, 0, 2.75, { n: 14, coat: boards, under: dark, rim: { ...pale }, ribs: 6, lip: 0.08, straight: true });
     beam(m, [x, Y - 0.5, z], [6, Y - 5, z], 0.3, 0.34, dark);
     tube(m, [[5.6, Y + 9, z], [x + Math.cos(a) * 2.7, Y, z - Math.sin(a) * 2.7]], 0.05, { tex: 'twist', tint: 0xd8c8a0, solid: false, uv: 0.4 }, { n: 4, caps: false });
   }
   for (const [a, e] of [[[6, 10.6, 20], [-3.4, 18.2, 16.8]], [[6, 7, -4], [-13.9, 10.9, -4.2]], [[6, 12.4, 8], [-7, 16.6, 13.6]]] as [P, P][]) beam(m, a, e, 0.3, 0.36, dark);
+  // The high jump in the other direction. Fold the last sheet back over
+  // a round grip, low enough to catch from the edge of the timber stage.
+  beam(m, [-12.95, 15.51, 10.34], [-11.64, 15.97, 11.32], 2.48, 0.18, bright);
+  m.bar([-13.71, 15.58, 11.35], [-12.19, 15.58, 9.33], 0.117, pale, 9);
+  for (const side of [-1, 1]) {
+    const x = -12.95 + side * 0.67, z = 10.34 - side * 0.9;
+    beam(m, [x, 15.46, z], [x + 1.9, 15.68, z + 1.4], 0.18, 0.26, deep);
+    m.bar([x, 15.59, z], [x + 1.44, 16.09, z + 1.08], 0.068, deco(pale), 6);
+  }
   // Its tail goes round the mast it comes from, and up it.
   const tail = Array.from({ length: 25 }, (_, i): P => {
     const t = i / 24,

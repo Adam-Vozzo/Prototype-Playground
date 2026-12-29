@@ -74,17 +74,24 @@ const yard: Shapes['yard'] = (m, r) => {
   m.box(2, 1.301, -13, 11.67, 0.01, 0.4, deco({ ...iron, tint: 0x211e34 }), 'b');
   m.box(2, 1.15, -9.96, 11.94, 0.13, 0.078, steel);
   m.lamp(1, 5, -9, WHITE, 17, 3.1);
+  // A dark cut on one side of each twist and the fresh edge against
+  // the sky on the other. The paper goes gold where it turns under.
+  const shaving = (n: number, edge: (i: number, side: number) => P, angle: (i: number) => number, fixed = 0) => {
+    for (let i = 0; i < n; i++) for (const [a, b] of [[-1, -0.83], [-0.83, 0.82], [0.82, 1]])
+      m.quad(edge(i, a), edge(i, b), edge(i + 1, b), edge(i + 1, a),
+        { tex: 'rag', tint: a === -1 ? 0xe38342 : b === 1 ? 0xfffae1 : 0xffcc80,
+          glow: b === 1 ? 1.65 : 0.98 - 0.31 * Math.cos(angle(i)), solid: false, double: true, sway: i >= fixed, cell: 99 });
+  };
   // Each shaving leaves the bed flat, then winds back on itself.
   // Only the loose ends of the trimmings flutter in the draught.
   for (const [x, w, d, r0] of [[-2.2, 0.44, 2.2, 1.1], [-1, 0.72, 3.4, 1.7], [1, 0.33, 1.7, 0.85], [4.4, 1, 2.4, 1.3], [-3.9, 0.28, 4, 2]]) {
-    const ribbon: Coat = { tex: 'rag', glow: 0.61, tint: 0xffe4bc, double: true, solid: false, sway: true, cell: 99 };
     const cut = (i: number, s: number): P => {
       if (!i) return [x + s * w / 2, 1.34, -13];
       if (i === 1) return [x + s * w / 2, 1.34, -9.95];
       const a = (i - 2) * tau / 18, radius = r0 * (1 - (i - 2) / 36);
       return [x + (s * 0.5 + a * 0.21) * w, 0.04 + r0 - radius * Math.cos(a), -10 + d + radius * Math.sin(a)];
     };
-    for (let i = 0; i < 26; i++) m.quad(cut(i, -1), cut(i, 1), cut(i + 1, 1), cut(i + 1, -1), i < 1 ? { ...ribbon, sway: false } : ribbon);
+    shaving(26, cut, (i) => (i - 2) * tau / 18, 1);
   }
   r.mark('item:ca-notion-tape', 2, 9.1, -13);
   for (const [x, z, w, h, d, yaw] of [[-8.7, -12.7, 4, 2.32, 4, 0.1], [-10.1, -17.35, 3.4, 4.7, 3.4, -0.1], [-5.86, -16.82, 3.6, 7.08, 3.44, 0], [-15.6, 5.4, 3.4, 1.7, 3, 0.4], [15.6, -7.4, 3.2, 2, 3.6, 0.3], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
@@ -117,8 +124,7 @@ const yard: Shapes['yard'] = (m, r) => {
           const a = 2.6 * PI * t, d = radius * (1 - 0.44 * t);
           return [(j - 1.5) * span * 0.51 + u * 0.31 + t * 0.84, 0.36 + radius - d * Math.cos(a), span * 0.44 + d * Math.sin(a) + u * 0.07];
         };
-        for (let i = 0; i < 21; i++) m.quad(curl(i / 21, -1), curl(i / 21, 1), curl((i + 1) / 21, 1), curl((i + 1) / 21, -1),
-          { tex: 'rag', tint: 0xffefcd, glow: 0.47, solid: false, double: true, sway: true, cell: 99 });
+        shaving(21, (i, s) => curl(i / 21, s), (i) => 2.6 * PI * i / 21);
       }
     });
   }
@@ -447,7 +453,18 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   deck(m, -6.6, 6.6, 1.2, z1, 8, { wall: 's', rail: '', top: { ...stockFloor, tint: 0xac9a9e, glow: 0.18 } });
   rail(m, [-6.6, 8, 6.7], [-4.35, 8, 6.7]);
   // Down one side to the floor, up the other to the drawer.
-  climb(m, [7.6, 0, 9.4], [1.2, 8, 9.4], 3);
+  // Turn at the head, facing the scissors for the whole descent.
+  // Same rise, run and width. Leave the gap beside the card and the way to the curtain.
+  deck(m, 1.2, 6.6, 3.38, z1, 8, { wall: 's', open: 'we', top: stockFloor });
+  deck(m, 3.38, 9.34, 6.38, z1, 8, { wall: 's', open: 'nw', top: stockFloor });
+  climb(m, [4.88, 0, 2.94], [4.88, 8, 9.34], 3);
+  runner(m, [[0.78, 8.024, 7.7], [2.15, 8.024, 8.2], [3.11, 8.024, 9.82], [4.06, 8.024, 10.18], [4.68, 8.024, 9.94], [4.88, 8.024, 9.42]], 0.73,
+    { tex: 'felt', tint: 0x187566, glow: 0.29 }, gilt);
+  for (const side of [-1, 1]) {
+    const x = 4.88 + side * 1.54;
+    m.bar([x, 8.56, 9.34], [x, 0.56, 2.94], 0.046, gilt, 6);
+    for (let i = 0; i <= 4; i++) m.bar([x, i * 2, 2.94 + i * 1.6], [x, i * 2 + 0.57, 2.94 + i * 1.6], 0.059, gilt, 6);
+  }
   climb(m, [x0 + 1.6, 8, 5.4], [x0 + 1.6, 14, -5.8], 2.6, { slim: true });
   deck(m, x0, 5.4, -6.6, z1, 8, { wall: 'we', top: stockFloor });
   deck(m, x0, z0 - 0.05, -3, -5.8, 14, { wall: 'nw', rail: '', top: { ...stockFloor, tint: 0xb5a5aa, glow: 0.16 } });
@@ -554,6 +571,10 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
     const q = s < 0 ? u : 1 - u, tie = 0.55 + 0.45 * Math.abs(Math.cos(Math.min(1, v * 1.35) * PI * 0.62)) ** 1.4;
     return [x1 - 0.3 - 0.1 * Math.sin(u * 19), 0.16 + 5 * v, 5.3 - s * (q * 1.5 * tie - 2.5)];
   }, drawn, { wide: 1.6, high: 5 });
+  // A single weight still draws the curtain.
+  m.bar([x1 - 0.46, 19.4, 7.88], [x1 - 0.46, 4.19, 7.88], 0.052, gilt, 6);
+  m.bar([x1 - 0.46, 5.24, 7.88], [x1 - 0.25, 5.24, 7.88], 0.16, gilt, 10);
+  m.lathe(x1 - 0.46, 3.4, 7.88, [[0, 0.18], [0.09, 0.24], [0.66, 0.21], [0.84, 0.05]], 10, gilt);
   m.bar([x1 - 0.3, 5.24, 2.6], [x1 - 0.3, 5.24, 8], 0.07, gilt, 6);
   heap(m, 8.2, 3.2, 2.4, 2, 0.34, { tex: 'rag', tint: 0xfff2dc, glow: 0.6, solid: 'cloth', double: true }, { walls: 'e', cell: 0.4 });
   c.lamp(m, r, 9.24, 5.9, 5.3, { kind: 'wall', yaw: -PI / 2, color: WHITE, reach: 11, power: 2.6, size: 1.5 });

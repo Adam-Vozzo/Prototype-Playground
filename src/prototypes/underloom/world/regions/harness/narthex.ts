@@ -139,7 +139,7 @@ export const narthex: Shapes['narthex'] = (m, r) => {
   const stone = { ...plaster, tint: 0x483451, glow: 0.12, cell: 4 };
   side(m, r, 'w', { coat: stone, wins: row(r, 'w', { y: 2.4, w: 2.7, h: 16.8, power: 0.55 }) });
   side(m, r, 's', { coat: stone, wins: row(r, 's', { y: 2.1, w: 3.56, h: 24.3, power: 0.75 }, { from: -7 }) });
-  side(m, r, 'n', { coat: { ...stone, tint: 0x472c43 }, rails: [] });
+  side(m, r, 'n', { coat: { ...stone, tint: 0x472c43 }, rails: [], wins: [{ at: -12.72, y: 22.74, w: 3, h: 4.1, power: 1.4 }] });
   side(m, r, 'e', { coat: { ...stone, tint: 0x493147 }, rails: [] });
   lid(m, r, { coat: { tint: 0x412841, glow: 0.08 } });
   r.mist(0, 0, 0, 38, 29, 34, 0x8f5d57, 0.0049);
@@ -193,6 +193,17 @@ export const narthex: Shapes['narthex'] = (m, r) => {
   r.mark('spawn.ha-3', 15.1, 2.04, 1.22, -1.95);
   m.box(2.2, Y - 0.45, -7.4, 22.6, 0.6, 0.6, timber);
   for (const x of [-3, 2.2, 7.4]) hanging(m, x, Y + 0.1, -7.4, top);
+  // Two more boots, over the first drop. A strip of afternoon reaches the top key.
+  for (const [x, y, z, size] of [[-7.67, 21.88, -9.87, 5.12], [-5.18, 21.62, -9.52, 5.87]]) {
+    m.bar([x, y + size * 0.78, z], [x, top, z], 0.071, gold, 6);
+    if (!after(r)) leftBehind(m, x, y, z, size, -1.49, x < -6 ? 0xef4440 : 0xce2641);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = -14.37 + i * 0.68;
+    m.quad([x, 22.024, -15.32], [x + 3.4, 22.024, -8.47], [x + 3.91, 22.024, -8.47], [x + 0.51, 22.024, -15.32], deco({ ...ash, tint: 0xfeb251, glow: 0.38, double: true }));
+  }
+  m.lamp(-10.4, 24.27, -11.91, 0xffb462, 8.7, 3.6);
+  m.lamp(-6.3, 22.19, -12.78, 0xffbc55, 7.6, 3.4);
   flight(m, 13.4, 2, -13.4, 3.6, 20, Math.PI / 2, { pitch: 0.4, foot: 0, coat: ash });
   // The strings on the stair run up to the sloping stringer. From
   // the desk they show how to get back up to the slippers.

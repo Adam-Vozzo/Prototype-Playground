@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Cards, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { stitched } from '../../kits/red';
 import type { Material } from 'three';
 import { shaft } from '../../../look/glow';
 import { falling, splashes } from '../../../look/weather';
@@ -117,7 +118,8 @@ const lives: Lives = {
   },
 
   async copyists(r) {
-    furnish(r);
+    furnish(r, { not: ['ca-page-copy'] });
+    stitched(r, 'ca-page-copy', 'item:ca-page-copy', 2.24, 0x8f4554, 'stripe');
     r.read('copyists.slippers', r.mark('slippers').at, { title: 'A Matching Pair', sort: 'CLOTHES', text: 'Two left slippers. The right ones are on the other side of the bed. Somebody has sorted them.' }, 1.6);
     r.read('copyists.window', r.mark('window').at, { title: 'The Window That Sticks', sort: 'PLACE', text: 'It is on no card that it sticks. Somebody has tried it with a ruler, a chisel and, by the marks, a shoulder. Beyond it there is a very long way down.' }, 1.6);
     await person(r, 'quillon', r.mark('quillon'));

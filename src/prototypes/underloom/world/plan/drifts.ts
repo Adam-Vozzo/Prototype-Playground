@@ -66,7 +66,7 @@ const drifts: RegionPlan = {
       name: 'The Buried Mill', role: 'way', mins: 5, secs: 18, bed: 'mill',
       palette: 'driftsWorks',
       idea: 'In through an attic window. The mill is all there underneath, desks and all, with the drift pressed against the glass like a face.',
-      items: [{ id: 'dr-page-mill', kind: 'page', what: 'mill' }],
+      items: [{ id: 'dr-page-mill', kind: 'page', what: 'mill', needs: 'unpick', how: 'In the canvas flap under the lip of the desk on the middle floor.' }],
       life: { nib: 3, teasel: 2 },
     },
     drums: {
@@ -80,7 +80,7 @@ const drifts: RegionPlan = {
       name: 'The Needle Room', role: 'story', mins: 4, secs: 12,
       palette: 'driftsCoats',
       idea: 'Coat hooks, a clock, forty coats. A pin in the pocket of the last one, and a cork board that turns out to be the way on.',
-      items: [{ id: 'dr-pin-coat', kind: 'pin', how: 'In the pocket of the coat on the last hook by the door, which is still waiting for someone.' }],
+      items: [{ id: 'dr-pin-coat', kind: 'pin', needs: 'unpick', how: 'Inside the red stitching on the last coat by the door. It is still waiting for someone.' }],
     },
     pickerhall: {
       name: 'Picker Hall', role: 'test', mins: 5, secs: 18,

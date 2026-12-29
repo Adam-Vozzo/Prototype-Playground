@@ -94,6 +94,16 @@ export const town: Record<string, Shape> = {
       m.lamp(x - 1, y + 2.24, z, 0xffb56a, 7.5, 2.7);
       r.halo(x - 0.3, y + 2.24, z, 0xffcc84, 3.8, 0.32, 0.03);
     }
+    // Brackets above the three shop doors. The one beside the stove is
+    // thirteen stitches to the right of centre on the seven-metre front.
+    const hook = deco({ tex: 'iron', tint: 0x695046 }), stud = deco({ ...yellow(0.36), tint: 0xf6bc70 });
+    for (const z of [-3, -10.4 + 13 * 7 / 64, -18]) {
+      m.box(35.31, 23.43, z, 0.2, 0.96, 0.34, hook, 'e');
+      m.box(34.75, 23.82, z, 1.35, 0.13, 0.15, hook, 'e');
+      c.beam(m, [35.27, 24.27, z], [34.43, 23.9, z], 0.09, 0.09, hook);
+      m.bar([34.09, 23.87, z], [34.09, 24.06, z], 0.12, stud, 6);
+      r.mark('shop', 34.3, 23.82, z);
+    }
     // Their kerbs: big stitches along the edge, over and under.
     for (const [x, z0, z1, y] of [[13, -11, 6.8, 5], [18, -11, 12, 10], [23, -12, 10, 15], [28, -17, 8, 20.4]])
       for (let z = z0 + 0.4; z < z1 - 0.7; z += 1.3) {
@@ -196,7 +206,21 @@ export const town: Record<string, Shape> = {
     r.mark('stall', 7.8, 0, 11.65, -PI / 2);
     r.mark('bed', -30, 0, 15, PI / 2);
     m.zone('shelter', -30, 0, 15, 8, 5, 8);
-    put(r, 'ro-page-before', -3, 0, 16.8);
+    // Her apron hangs by the stove. The loose corner of LOST is in the pocket.
+    const linen = deco({ tex: 'felt', tint: 0xf5cf9c, glow: 0.12 }),
+      tape = deco({ tex: 'felt', tint: 0x6879bb }),
+      fold = (u: number, v: number): P => [1.85 + u * (0.68 - v * 0.22), 24.32 + 1.66 * v + 0.034 * Math.sin(5 * u), -23.09 + 0.055 * Math.cos(8 * u) * (1 - v) - v * 0.12];
+    m.box(1.85, 26.26, -23.39, 1.56, 0.24, 0.32, deco(oak));
+    for (const s of [-1, 1]) {
+      const x = 1.85 + s * 0.56;
+      m.bar([x, 26.27, -23.42], [x, 26.34, -23.09], 0.058, deco(oak), 8);
+      const loop: P = [x, 26.38, -23.19];
+      m.bar(fold(s, 1), loop, 0.047, tape, 6);
+      m.bar(loop, [x, 26.29, -23.32], 0.047, tape, 6);
+    }
+    for (let j = -6; j < 6; j++) for (const [a, b, col] of [[0, 0.06, linen], [0.06, 0.12, tape], [0.12, 0.61, linen], [0.61, 0.67, tape], [0.67, 1, linen]] as const)
+      m.quad(fold(j / 6, a), fold((j + 1) / 6, a), fold((j + 1) / 6, b), fold(j / 6, b), col);
+    put(r, 'ro-page-before', 1.85, 24.48, -22.94);
     k.nook(m, r, -33, 0, 17, 'mender', { yaw: 2.4 });
     k.nook(m, r, 32, 5, 10.4, 'cushions');
     k.nook(m, r, 24.4, 10, 9.6, 'mender', { yaw: 2.8 });

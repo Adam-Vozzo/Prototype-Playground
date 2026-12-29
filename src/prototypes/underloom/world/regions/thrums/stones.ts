@@ -3,6 +3,7 @@
  * the middle and higher the further out, like people on the steps of a theatre; and what they are looking at is a cord with nothing on it, as tight as the rest.
  * Behind them, all along the west, the last of the day. It is blue in here otherwise, and the clay keeps the warmth.
  */
+import { brokenBeam } from './offcuts';
 import { flat, silhouettes } from './air';
 import { blend } from './dress';
 import { hidden, hung, ramp, runCloth, skin, steps, type Look } from './cloth';
@@ -25,8 +26,15 @@ const wood: Coat = { tex: 'plank', tint: 0xf8cfa0, solid: 'wood', cell: 2.4, glo
 
 /** One of them. */
 function stone(m: Mason, x: number, y: number, z: number, s: number, tint: number, turn: number) {
-  m.quad([x - 0.025, y + s * 0.4, z], [x + 0.025, y + s * 0.4, z], [x + 0.025, 26.6, z], [x - 0.025, 26.6, z], { ...flat(0xd8c0c8, 0.36), double: true });
-  m.at(x, y, z, turn, () => c.tube(m, c.ring(0, 0, 0, s * 0.36, { up: true, n: 9 }), s * 0.18, { tex: 'clay', tint, solid: false, cell: 99, glow: 0.24 }, { n: 4, caps: false }));
+  m.quad([x - 0.025, y + s * 0.4, z], [x + 0.025, y + s * 0.4, z], [x + 0.025, 26.6, z], [x - 0.025, 26.6, z], { ...flat(0xa38389, 0.2), double: true });
+  m.at(x, y, z, turn, () => {
+    const clay = { tex: 'clay', tint, solid: false, cell: 99, glow: 0.38 } as const;
+    const point = (a: number): P => [Math.cos(a) * s * 0.36, Math.sin(a) * s * 0.36, 0];
+    c.tube(m, Array.from({ length: 15 }, (_, i) => point(i * Math.PI / 7)), (t) => s * (0.17 + 0.022 * Math.sin(t * 18 + turn)), clay, { n: 6, caps: false });
+    // A loop through the hole, with the polished clay showing beneath it.
+    for (const side of [-1, 1]) m.bar([0, s * 0.2, s * side * 0.165], [0, s * 0.68, 0], 0.033, { ...clay, tex: 'twist', tint: 0xffcd92, glow: 0.56 }, 5);
+    m.bar([-s * 0.09, s * 0.61, 0], [s * 0.09, s * 0.61, 0], 0.058, { ...clay, tint: 0xffb65c, glow: 0.72 }, 6);
+  });
 }
 
 function gathered(m: Mason) {
@@ -140,6 +148,7 @@ export function weights(m: Mason, r: ShapeKit) {
   walls(m, r);
   floor(m, r);
   gathered(m);
+  brokenBeam(m, r);
   // Nobody: a cord from the light down to a hand over the floor, and it doesn't stir.
   m.bar([MID[0], 0.3, MID[1]], [MID[0], 26.7, MID[1]], 0.06, flat(0xfff4d4, 1.25), 5);
   c.tube(m, c.ring(MID[0], 0.42, MID[1], 0.2, { up: true, n: 10 }), 0.045, flat(0xfff4d4, 1.25), { n: 4, caps: false });
@@ -174,6 +183,15 @@ export function weights(m: Mason, r: ShapeKit) {
   // From here to the cork every measure is as it was: a long shelf down from the gallery, what broke off it, and a strip of cork between two folds.
   shelf(m, r, 'n', 4.15, 7.4, 13.1, 4.7, { coat: wood, felt: false });
   m.box(9.45, 8.67, -17.27, 15.9, 0.66, 0.28, { ...oak, solid: 'metal' }, 'e');
+  // The hanging bellies over the timber in the wall. A facing piece
+  // and the pins that hold it catch the light all the way to the fold.
+  const rail: Coat = { ...wood, tint: 0xa37052, solid: false, glow: 0.25 };
+  m.box(9.45, 8.66, -16.96, 15.9, 0.68, 0.4, rail);
+  m.box(9.45, 9.25, -16.75, 15.9, 0.11, 0.15, { ...rail, tint: 0xf4c18b });
+  for (const x of [1.78, 4.85, 8.24, 11.6, 14.9, 17.05]) {
+    m.box(x, 8.59, -16.73, 0.18, 0.8, 0.14, { ...rail, tex: 'iron', tint: 0x553944 });
+    for (const y of [8.73, 9.18]) m.bar([x, y, -16.74], [x, y, -16.6], 0.065, { ...rail, tint: 0xffcf92 }, 7);
+  }
   // Something is missing between them, by the wall.
   shelf(m, r, 'n', -14.73, 9.35, 5.46, 4.85, { coat: wood, felt: false });
   m.box(-11.275, 8.79, -14.15, 1.45, 0.56, 3.2, oak, 'w', wood);

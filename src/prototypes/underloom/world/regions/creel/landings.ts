@@ -21,8 +21,7 @@ export function bufferBeam(m: Mason, y: number, z: number, s: number) {
   });
 }
 
-/** The fallen press has pulled the drying line out after it. One length of
- * yellow lining is still over the line, in the gap facing Spindle Wood. */
+/** The weight of the sail is carried back to the roof trusses. */
 export function fallenLine(m: Mason) {
   // The west truss ends over the stair, carried out on two long knees.
   for (const z of [-8, 16]) beam(m, [-24, 35.6, 4], [-24, 38.66, z], 0.47, 0.56, dark);
@@ -39,16 +38,6 @@ export function fallenLine(m: Mason) {
     m.box(x, 36.16, z, 0.76, 3.78, 0.76, dark, 'tb');
     for (const side of [-1, 1])
       beam(m, [side < 0 ? left : right, left === -24 && z === 4 && side < 0 ? 35.43 : 32.15, z], [x + side * 6, 35.63, z], 0.46, 0.61, dark);
-  }
-  const line = (t: number): P => [-24 + 24 * t, 35.56 - 9.85 * t - 3.98 * Math.sin(t * Math.PI), 4 + 2.15 * t];
-  tube(m, Array.from({ length: 29 }, (_, i) => line(i / 28)), 0.09, deco({ tex: 'twist', tint: 0x513230 }), { n: 6 });
-  for (const [from, width, drop, tint] of [[0.23, 0.19, 7.4, 0x324770], [0.425, 0.12, 5.28, 0xfba545], [0.595, 0.09, 3.24, 0xb74728]]) {
-    for (const [a,b] of [[0,0.09],[0.09,0.13],[0.13,1]]) {
-      drape(m, 14, 7, (u, k) => {
-        const v = a + k * (b - a), d = 1 - v, [x, y, z] = line(from + width * u);
-        return [x + d * d * (1.82 + 0.6 * u), y - drop * d + 0.23 * d * Math.cos(u * 8), z + d * (1.42 + 0.36 * Math.sin(21 * u + 4 * v))];
-      }, { tex: 'cloth', tint: a === 0.09 ? 0xffefbf : tint, glow: 0.34 }, { wide: width * 24, high: drop * (b - a) });
-    }
   }
   // A strip of reject cards taken by the wind, still joined by the red
   // selvage. It lies along the runner and folds over the first drop.

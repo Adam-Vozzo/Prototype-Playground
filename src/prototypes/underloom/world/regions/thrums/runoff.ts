@@ -3,6 +3,7 @@
  * and stayed. What is left of all three still goes along the floor side by side and doesn't mix. It is cold and dim where one comes in out of the
  * Long Drop, and warm at the far end, where the wax has come in under the door.
  */
+import { feeders, stream } from './soundings';
 import { frame } from '../../frame';
 import { flat } from './air';
 import { blend } from './dress';
@@ -178,29 +179,55 @@ export function runoff(m: Mason, r: ShapeKit) {
   }
   r.water(3, 0.4, 0, 40, 6.6, 0.4, 0x8c4c6c, { shallow: true, flow: [-0.4, 0], mirror: 0xd08c94 });
   // Three colours on it, side by side, that will not mix; each finds its own way along.
-  for (const [n, z, wide, tint] of [[0, -1.7, 1.1, YELLOW], [1, 0.1, 0.9, BLUE], [2, 1.8, 1, RED]] as const) {
-    const X = (i: number) => c.mix(-16.6, 22.8, i / 22),
-      mid = (x: number) => z + Math.sin(x * 0.42 + n * 2) * 0.5 + Math.sin(x * 0.17 + n) * 0.4,
-      half = (x: number) => wide * (0.5 + 0.24 * Math.sin(x * 0.6 + n * 3));
-    for (let i = 0; i < 22; i++) {
-      const [a, b] = [X(i), X(i + 1)],
-        h = 0.425 + n * 0.006;
-      m.quad([a, h, mid(a) + half(a)], [b, h, mid(b) + half(b)], [b, h, mid(b) - half(b)], [a, h, mid(a) - half(a)], { ...flat(blend(tint, 0xffe0c0, 0.12), 0.5 + warm(a) * 0.3), tex: 'roving' }, [[a / 5, 0], [b / 5, 0], [b / 5, 0.3], [a / 5, 0.3]]);
-    }
-  }
+  for (const [n, z, wide, tint] of [[0, -1.7, 1.1, YELLOW], [1, 0.1, 0.9, BLUE], [2, 1.8, 1, RED]] as const) stream(m, n, z, wide, tint);
+  feeders(m);
+  r.mark('spawn.dy-14', 17.7, 0.04, e.at[2], -Math.PI / 2);
   for (const [x, z] of [[-6, 0], [8, 0]]) k.light(m, r, x, 9.8, z, { drop: 2.2, size: 1.5, power: 3.4, reach: 14 });
   m.lamp(-19.6, 4.6, 0, 0x64e0d0, 17, 5);
   r.halo(-22.6, 3.8, w[2], 0x60e4d0, 11, 0.55, 0.1);
+  // The door fits inside the old iron flange. Wax has run down over
+  // the rivets and cooled in folds, paler on the last run.
+  const radius = Math.hypot(e.wide / 2, e.high / 2) + 0.39,
+    iron: Coat = { tex: 'iron', tint: 0x653743, glow: 0.13, solid: false, cell: 99 },
+    arc = (a: number, r: number, x: number): P => [x, e.high / 2 + Math.cos(a) * r, e.at[2] + r * Math.sin(a)],
+    sweep = Math.acos(-e.high / (2 * radius));
+  for (const [r0, size, tint] of [[radius, 0.32, 0x663844], [radius + 0.39, 0.12, 0xad6c48], [radius - 0.25, 0.077, 0xffbb62]]) {
+    const angle = Math.acos(-e.high / (2 * r0));
+    c.tube(m, Array.from({ length: 39 }, (_, i) => arc(angle * (i / 19 - 1), r0, X1 - 0.32)), size, { ...iron, tint }, { n: 9 });
+  }
+  for (let i = -7; i <= 7; i++) {
+    const a = sweep * i / 8;
+    m.bar(arc(a, radius, X1 - 0.56), arc(a, radius, X1 - 0.72), 0.105, { ...iron, tint: 0xd19a78 }, 6);
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const z = s * (e.wide / 2 + 0.25 + 0.16 * i), h = 1.46 + 0.68 * Math.cos(4.2 * i + s);
+      c.tube(m, [[23.09, h + 0.96, z], [22.97, h + 0.6, z], [22.79, h, z - 0.11], [22.72, 0.54, z], [22.69, 0.11, z + s * 0.16]], t => 0.09 + t * 0.16, { ...iron, tex: 'plain', glow: 0.31, tint: i % 2 ? 0xf5ae65 : 0xc96b43 }, { n: 8 });
+    }
+  }
   // Wax, which has come under the door and made itself comfortable. It is still warm, and that is the light in here.
-  const wax = (x: number, z: number, y: number, R: number, h: number) => c.turned(m, x, y, z, [[0, R * 1.25], [h * 0.06, R * 1.02], [h * 0.3, R * 0.84], [h * 0.62, R * 0.62], [h * 0.86, R * 0.36], [h, R * 0.08]], 10, { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: 'cloth', cell: 99 }, { caps: false });
+  const wax = (x: number, z: number, y: number, R: number, h: number) => {
+    // The old collision profile, beneath a rounded skin that has slumped
+    // downstream. At each mouth of the mould a different amount ran out.
+    const layers = [[0, R * 1.25], [h * 0.06, R * 1.02], [h * 0.3, R * 0.84], [h * 0.62, R * 0.62], [h * 0.86, R * 0.36], [h, R * 0.08]] as const;
+    c.turned(m, x, y, z, layers.map(([a, b]) => [a, b]), 10, { tex: 'plain', tint: 0xd87a48, solid: 'cloth', cell: 99, glow: 0.32 }, { caps: false });
+    const point = (i: number, j: number): P => {
+      const a = Math.PI * i / 10, [up, r] = layers[j], w = Math.sin(a * 3 + z) + Math.cos(5 * a + x + j * 0.6),
+        size = r * (1.1 + 0.06 * w) + 0.022;
+      return [x + size * Math.cos(a), y + up * (1 + 0.04 * w), z + size * Math.sin(a)];
+    };
+    for (let i = 0; i < 20; i++) for (let j = 1; j < layers.length; j++)
+      m.quad(point(i, j - 1), point(i, j), point(i + 1, j), point(i + 1, j - 1), { tex: 'plain', tint: blend(0xac5030, 0xffcf86, j / 5), double: true, solid: false, cell: 99, glow: 0.32 });
+    m.poly(Array.from({ length: 20 }, (_, i) => point(i, 5)), { tex: 'plain', tint: 0xffd48c, double: true, solid: false, cell: 99, glow: 0.56 });
+  };
   for (const [x, z, y, R, h] of [[22.3, -3.4, 0.7, 1.3, 1.9], [21.2, -5, 0.7, 0.8, 0.9], [22.2, 4.4, 0.7, 1.4, 2.6], [20.4, 5.6, 0.7, 0.6, 0.6], [22.9, -1.7, 0, 0.7, 2.6], [22.9, 2.3, 0, 0.6, 2.2], [19.4, -5.8, 0.7, 0.45, 0.4], [19, 4.2, 0.7, 0.5, 0.35]] as const) wax(x, z, y, R, h);
   // A tongue of it, down off either walk into the stream.
   for (const s of [-1, 1]) {
     const e = s < 0 ? 19.6 : 18.6;
     c.tube(m, c.spline([[22.8, 0.78, s * 4], [e + 1.4, 0.76, s * 3.8], [e, 0.72, s * 3.4], [e - 0.4, 0.42, s * 2.9]], 8), (t) => 0.5 * (1 - t * 0.6), { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: 'cloth', cell: 99 }, { n: 7 });
   }
-  m.lamp(20, 2.6, 0, 0xffa048, 20, 6);
-  r.halo(22.6, 2.2, 0, 0xffa448, 13, 0.7, 0.1);
+  m.lamp(20, 3.6, 0, 0xffa048, 18, 3.1);
+  r.halo(22.6, 2.2, 0, 0xffa448, 10, 0.38, 0.1);
   r.mark('tangle', 6, 0.7, 5);
   r.mark('mordant', -8, 0.7, -5);
   r.mark('page', 14, 0.7, 5);

@@ -4,6 +4,7 @@
  * how deep it is, and let down one after another, and the last of them stands in the water, still lit. Two ways lead out, each in its own light: the
  * Landing's green door, and the drain at the bottom, which is warm.
  */
+import { cage, skeins } from './soundings';
 import { flat, silhouettes } from './air';
 import { runCloth } from './cloth';
 import { blend } from './dress';
@@ -22,7 +23,7 @@ const board: Coat = { tex: 'plank', tint: 0xfff0c4, solid: 'wood', cell: 3, glow
   pale: Coat = { tex: 'twist', tint: 0xf0f0b8, solid: false, cell: 99, glow: 0.4 };
 
 /** How the thread looks, by height. It is the light that goes, not the colour. */
-const TONE: [number, number][] = [[0, 0x247880], [10, 0x2c9488], [22, 0x3cac84], [36, 0x60c484], [52, 0x90d47c], [70, 0xc0e08c], [88, 0xf0f4b4]];
+const TONE: [number, number][] = [[0, 0x122447], [10, 0x193750], [22, 0x165768], [36, 0x398070], [52, 0x81bf79], [70, 0xc0e08c], [88, 0xf0f4b4]];
 const tone = (y: number) => {
   const i = Math.max(1, TONE.findIndex(([h]) => h >= y)),
     [[a, p], [b, q]] = [TONE[i - 1], TONE[i]];
@@ -123,10 +124,10 @@ function wound(m: Mason, r: ShapeKit) {
                 out = c.mix(o0, o1, Math.min(1, Math.max(0, (t - h0) / (h1 - h0))));
               return on(o, out, y + (y > 0.01 && y < 86.9 && !open[i - 1].length ? base(o) - base(p) : 0));
             },
-            t = c.shade(tone((a + b) / 2), [0.62, 1.03, 0.88][u] * k1),
+            t = c.shade(tone((a + b) / 2), [0.48, 1.03, 0.91][u] * k1),
             v = (y: number) => (y - mid) / 2.2,
             s0 = p.s / 3;
-          m.quad(f(a, p), f(a, q), f(b, q), f(b, p), wet ? { tex: 'quaystone', tint: blend(t, 0xc8f0e0, 0.34), solid: false, cell: 99, glow: 0.28 } : { tex: 'roving', tint: t, solid: false, cell: 99, glow: 0.26 + mid * 0.004 }, [[v(a), s0], [v(a), q.s / 3], [v(b), q.s / 3], [v(b), s0]].map(([y, x]): [number, number] => (wet ? [x, y] : [y, x])));
+          m.quad(f(a, p), f(a, q), f(b, q), f(b, p), wet ? { tex: 'quaystone', tint: blend(t, 0x90acde, 0.12), solid: false, cell: 99, glow: 0.28 } : { tex: 'roving', tint: t, solid: false, cell: 99, glow: 0.26 + mid * 0.004 }, [[v(a), s0], [v(a), q.s / 3], [v(b), q.s / 3], [v(b), s0]].map(([y, x]): [number, number] => (wet ? [x, y] : [y, x])));
         }
       }
     }
@@ -150,7 +151,7 @@ function wound(m: Mason, r: ShapeKit) {
       const [p, q] = [line[i - 1], line[i]];
       // Nor through the cloth that hangs between the two folds.
       if (y > 22 && y < 46 && p.nz > 0.9 && (p.x + q.x) / 2 < -8 && (p.x + q.x) / 2 > -11.2) continue;
-      c.tube(m, [on(p, 0.36, y), on(q, 0.36, y)], 0.17, { ...pale, tint: blend(0xf4f4bc, tone(y), y < 40 ? 0.45 : 0.15) }, { n: 5, caps: false });
+      c.tube(m, [on(p, 0.51, y), on(q, 0.51, y)], 0.23, { ...pale, glow: 0.65, tint: blend(0xffdf87, tone(y), y < 40 ? 0.47 : 0.18) }, { n: 5, caps: false });
     }
   return line;
 }
@@ -214,12 +215,14 @@ function string(m: Mason, r: ShapeKit) {
   at.forEach((y, i) => {
     c.turned(m, X, y - 0.5, Z, [[0, 0.12], [0.16, 0.42], [0.72, 0.46], [0.94, 0.24]], 8, { tex: 'plain', tint: 0xffe4a4, glow: 1.2, solid: false }, { caps: 'bottom' });
     c.turned(m, X, y + 0.4, Z, [[0, 0.72], [0.12, 0.62], [0.42, 0.16], [0.6, 0.08]], 8, { tex: 'plain', tint: 0x2c4c44, solid: false, cell: 99, glow: 0.1 }, { caps: 'bottom' });
+    cage(m, X, y, Z);
     m.lamp(X, y, Z, 0xffd890, 21, i > 4 ? 3.6 : 2.4);
     r.halo(X, y, Z, 0xffdc94, i > 4 ? 6.5 : 5, 0.8, 0.05);
   });
   // The last one stands on the bottom, in the water to its waist.
   c.turned(m, X, 0.02, Z, [[0, 0.3], [0.1, 0.42], [0.72, 0.46], [0.94, 0.24]], 8, { tex: 'plain', tint: 0xffe4a4, glow: 1.2, solid: false }, { caps: false });
   c.turned(m, X, 0.92, Z, [[0, 0.72], [0.12, 0.62], [0.42, 0.16], [0.6, 0.08]], 8, { tex: 'plain', tint: 0x2c4c44, solid: false, cell: 99, glow: 0.1 }, { caps: 'bottom' });
+  cage(m, X, 0.52, Z);
   m.clip(X, 0, Z, 1.15, 1.52, 1.15, 'glass');
   m.lamp(X, 1.4, Z, 0xffd890, 13, 4);
   r.halo(X, 0.6, Z, 0xffe09c, 8, 0.7, 0.12);
@@ -229,7 +232,7 @@ function string(m: Mason, r: ShapeKit) {
 function perch(m: Mason, r: ShapeKit, side: Hole['side'], x: number, y: number, w: number, d: number, o: { lamp?: -1 | 1 } = {}) {
   onWall(r, m, side, () => {
     m.box(x, y - 0.42, d / 2, w, 0.42, d, board, 'n');
-    m.box(x, y - 0.5, d + 0.05, w + 0.1, 0.3, 0.16, { ...board, tint: 0xfffce0, solid: false, glow: 0.5 }, 'n');
+    m.box(x, y - 0.5, d + 0.05, w + 0.1, 0.3, 0.16, { ...board, tint: 0xffcd77, solid: false, glow: 0.89 }, 'n');
     // Tied down with what was left of the thread, three turns at a time, and trodden pale in the middle.
     const ties = Math.max(2, Math.round(d / 2.4));
     for (let i = 0; i < ties; i++)
@@ -270,6 +273,15 @@ function spools(m: Mason, r: ShapeKit, z: number) {
         m.poly(ring.slice(1).reverse().map(([a, , b]): P => [a, y + 0.44, b]), { ...board, solid: false, tint: 0xffe0a8, cell: 99, double: true });
       }
     }
+    // The same hanks are visible on the inside. Each one dips under
+    // the centre tie, the first still wet with water from the pipe.
+    for (let i = 0; i < 8; i++) {
+      const y = 0.36 + i * 0.64;
+      c.tube(m, [[z - 1.81, y, 3.26], [z - 1, y - 0.08, 3.29], [z, y - 0.12, 3.34], [z + 1.1, y, 3.27], [z + 1.8, y + 0.08, 3.24]], 0.29,
+        { tex: 'roving', tint: blend(0x244958, 0xedaa63, i / 7), glow: 0.18 + i * 0.042, solid: false, cell: 99 }, { n: 10, caps: false });
+    }
+    for (const dx of [-0.09, 0.09]) c.tube(m, Array.from({ length: 17 }, (_, j): P =>
+      [z + dx + 0.03 * Math.sin(j), j * 0.32, 2.94 + (j % 2 ? 0.01 : 0.12)]), 0.063, { tex: 'twist', tint: 0x783d32, glow: 0.28, solid: false, cell: 99 }, { n: 6 });
     // The rim of the pen: rolled over, fat, and lit from inside.
     const W = 2.7,
       D = 4.1;
@@ -283,6 +295,9 @@ export function longdrop(m: Mason, r: ShapeKit) {
   const line = wound(m, r);
   crown(m, r, line);
   string(m, r);
+  skeins(m);
+  r.mark('spawn.th-11', -5.04, 46.04, -12.35, 0.56);
+  r.mark('spawn.th-17', -5.7, 22.04, -13.85, 0.65);
   const [a, b, p] = ['th-11', 'th-17', 'th-18'].map((id) => r.doors[id].at);
   // One comes out on boards no wider than one needs, and there is the edge, three steps on. To the right a long pair of them goes out over it, for whoever comes swinging back up.
   perch(m, r, 'n', a[0] + 0.52, a[1], 3.8, 3);
@@ -335,7 +350,7 @@ export function longdrop(m: Mason, r: ShapeKit) {
   spools(m, r, p[2]);
   r.mark('spare', p[0], p[1], p[2]);
   // Out of the drain comes the warm of the wax at its other end.
-  m.lamp(p[0] - 1.6, 2, p[2], 0xff9c3c, 13, 6);
+  m.lamp(p[0] - 1.6, 4.4, p[2], 0xffb664, 8, 2.15);
   m.lamp(p[0] - 7.6, 4.4, p[2], 0xff9c3c, 17, 5);
   r.halo(p[0] - 2.6, 6.4, p[2], 0xff9838, 13, 0.6, 0.16);
   // And lies on the water in front of the way in.

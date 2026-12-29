@@ -5,6 +5,7 @@
  *
  * 32 x 44 x 28, the cliff all along the east. In at the floor and at 24, both in the west.
  */
+import { bag } from '../../kits/red';
 import { Triangle, Vector3 } from 'three';
 import type { Shape } from '../../types';
 import { beam, boards, c, chance, d, deco, eye, flight, mix, portal, shelf, steamMain, tap, type Coat, type Mason, type P } from './cellar';
@@ -182,6 +183,12 @@ export const kermeswall: Shape = (m, r) => {
   // The rail gave out there one morning, and they put the sweepings under it and called it a stair.
   shelf(m, [-6.2, 24, 7.3], [-15.4, 24, 7.3], 3, { ...over, rail: 'l' });
   c.turned(m, -8.7, 0, 4.2, [[0, 2.8], [0.5, 2.5], [1.1, 1.6], [1.4, 0.3]], 12, { tex: 'lint', tint: 0xeed4d0, solid: 'cloth', cell: 2, glow: 0.3 });
+  // Card waste dragged down the side of the heap. The red hangs on to the outer curls.
+  for (const [x, y, z, s, tint] of [
+    [-9.1, 0.78, 4.63, 1.38, 0xe3bfb7], [-7.69, 0.53, 4.8, 1.25, 0xefdbca], [-8.55, 1.01, 3.8, 1.04, 0xffe9dd],
+    [-10.13, 0.28, 5.37, 1.03, 0xc98d90], [-9.3, 0.05, 6.01, 1.28, 0xf6caba], [-8.09, 0, 6.33, 0.85, 0xe49194],
+    [-7.19, 0, 6.24, 0.63, 0xf7dad6], [-6.44, 0, 5.68, 0.89, 0xffe3d8], [-10.51, 0, 6.4, 0.48, 0xe6cec4],
+  ]) c.turned(m, x, y, z, [[0, s * 0.78], [0.23 * s, s], [0.53 * s, s * 0.78], [0.68 * s, s * 0.37], [0.71 * s, s * 0.08]], 7, deco({ tex: 'lint', tint, glow: 0.36 }), { caps: 'top' });
   for (const z of [6, 8.6]) {
     // A bow under it, the whole way over, and what it stands on at either end.
     const at = (t: number): P => [mix(-15.2, 13.4, t), 23.2 - 4.6 * (2 * t - 1) ** 2, z];
@@ -194,7 +201,7 @@ export const kermeswall: Shape = (m, r) => {
   portal(m, r, 'dy-7');
   portal(m, r, 'dy-8');
   tap(m, r, -15.3, 0, -8, Math.PI / 2);
-  r.mark('patch', 11.4, 30.65, -6);
+  bag(m, r, 'patch', [12.03, 30.61, -5.68], -2.14, 1.94, 1.18, 0.98, 0xe7b942);
   r.mark('ring', 8, 30, -3);
   for (const [x, y, z] of LEDGES) r.mark('kermes', x, y, z);
   for (const [x, z] of [[-4, -8], [2, 8], [-9, -2]] as const) r.mark('den', x, 0, z);

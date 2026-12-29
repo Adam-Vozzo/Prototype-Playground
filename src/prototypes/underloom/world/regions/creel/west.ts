@@ -1,3 +1,4 @@
+import { blueWarp } from './broadcloth';
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
@@ -11,6 +12,7 @@ import { hem } from './hem';
 import { quay, cutEdge } from './landings';
 import { checking, gallery, laps, shaft } from './run';
 import { bays } from './bays';
+import { shaded, tier, train, trodden } from './perch';
 import { lash } from './windward';
 
 const W = Math.PI / 2,
@@ -102,8 +104,8 @@ const shapes: Shapes = {
     for (const x of [-28, -16, -4, 8, 20, 32]) m.box(x, 0, -11.1, 0.8, x === 8 || x === 20 ? 41.7 : 48, 0.7, post, 'ntb');
     for (const y of [4, 16, 28, 40]) m.box(0, y - 0.56, -11.1, 71, 0.5, 0.5, { ...post, cell: 8 }, 'n');
     // Where one comes out: a balcony on two long struts.
-    deck(m, 9, -11.4, 21.8, 7.4, 42, { open: 'n' });
-    deck(m, 6.8, -11.4, 9, -7.35, 42, { open: 'ne' });
+    trodden(m, 9, -11.4, 21.8, 7.4, 42, 'n', [[14.4, -11.4], [13.5, -8], [11.4, -2.7], [10, 0], [9, 0]]);
+    trodden(m, 6.8, -11.4, 9, -7.35, 42, 'ne', [[14.4, -11.4], [13.5, -8]]);
     beam(m, [7.25, 41.4, -7.6], [8, 38.6, -11.1], 0.28, 0.38, post);
     // Enclose the exposed journal in oak. The end of the roller turns inside the brass collar.
     m.box(7.9, 41.22, -7.2, 2.2, 0.77, 0.34, { ...wood, tint: 0x805444 });
@@ -125,8 +127,8 @@ const shapes: Shapes = {
         if (x < -28) beam(m, [x, foot + 0.3, z], [-27.4, 4.4, z], 0.5, 0.5, post);
       }
     for (const z of [-9, 7]) (beam(m, [-27.4, 5, z], [-21.2, 20.6, z], 0.3, 0.36, deco(post)), beam(m, [-21.2, 5, z + 0.12], [-27.4, 20.6, z + 0.12], 0.3, 0.36, deco(post)));
-    deck(m, -28, -11.4, -20.6, 8, 27, { open: 'n' });
-    deck(m, -34, -11.4, -20.6, 8, 22, { open: 'n' });
+    trodden(m, -28, -11.4, -20.6, 8, 27, 'n', [[-20.6, 0], [-25.3, 0], [-26.2, -2.2], [-26.1, -6.8], [-28, -9.4]]);
+    trodden(m, -34, -11.4, -20.6, 8, 22, 'n', [[-20.6, 0], [-27, 0.24], [-32.4, 0.7], [-32.6, -4.6], [-31.7, -8]]);
     shelf(m, -30.6, 24.6, -9.4, 3.4, 3, { brackets: 2 });
     bobbin(m, -30.6, 22, -6.4, 1.3, { tint: RED, wide: 0.6 });
     // The rollers they go round stand out from the floors on arms, so that whoever comes up a thread has room to get off it.
@@ -145,7 +147,7 @@ const shapes: Shapes = {
     // The Perch's doorstep.
     brake(m);
     m.lamp(31.6, 13, 0, 0xffc578, 16, 2.6);
-    deck(m, 30, -7, 35.4, 8, 4, { open: 'e' });
+    trodden(m, 30, -7, 35.4, 8, 4, 'e', [[30, 0], [32, 0.35], [33.6, 2], [35.4, 2.3]]);
     for (const z of [-6, 7]) brace(m, [30.6, 3.6, z], [35.2, 0.2, z]);
     // A net somebody slung under the lot, tied to the wall and to the rail. From it a rope goes back up to the tower.
     m.quad([-20, 7, 9], [15, 5.6, 9], [15, 6.6, -10.8], [-20, 8, -10.8], { tex: 'net', tint: 0xd8c29c, solid: 'cloth', cell: 6, double: true });
@@ -267,7 +269,6 @@ const shapes: Shapes = {
       m.quad([-33.3, 26.4 - long, z + 0.2], [-33.3, 26.4 - long, z + 0.86], [-33.3, 26.4, z + 1.12], [-33.3, 26.4, z], { tex: 'cloth', tint: [0xd8894c, 0x2f9c90, 0xe8c070, 0x7e66b4][(i * 3) % 4], solid: false, double: true, sway: true, cell: 9, glow: 0.4 }, [[0, 1], [0.3, 1], [0.3, 0], [0, 0]]);
     }
     railing(m, [[-33.7, 22, -4.6], [-33.7, 22, 7.7], [-28.2, 22, 7.7]], rail);
-    worn(m, [[-21, 0], [-26, 0.4], [-32.4, -0.6]], 22, 2);
     runner(m, [[-29.6, 1], [-32.8, 0.4]], 1.3, 0x2f7c84, 22);
     stub(m, -33.2, 22, 4.9, 7);
     trolley(m, -30, 22, 6, 1.9, { load: [DYES[5]] });
@@ -277,10 +278,10 @@ const shapes: Shapes = {
 
   dowager(m, r) {
     doorways(m, r, { long: { 'cr-10': 0 } });
-    r.floor(boards);
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    r.floor({ ...boards, tint: 0x796986 });
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, tint: 0x655c7e, cell: 4 }, { reveal: boards });
     // She has the whole of the south to look at, and the sun to see loose ends by.
-    gapped(m, r, 's', { ...walling, cell: 4 }, -22, 22, 7.6, 28, { planks: 5 });
+    gapped(m, r, 's', { ...walling, tint: 0x655c7e, cell: 4 }, -22, 22, 7.6, 28, { planks: 5 });
     r.outlook();
     r.daylight();
     r.ceiling({ ...darker(walling), cell: 6 });
@@ -330,7 +331,7 @@ const shapes: Shapes = {
     m.box(-16.4, 4.7, -3.4, 0.3, 0.2, 1.2, strap);
     // The last lengths of her good cloth. One turns underfoot to the steps, the
     // other is caught up on brass studs along the lip of the round.
-    const velvet = 0x2c7775, stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
+    const velvet = 0x089b9a, stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
     curvedRunner(m, [[-22, -11.7], [-19.8, -11.7], [-17.1, -10], [-17.5, -7.6], [-19.5, -4], [-20, -1.9], [-19.6, -0.4], [-18.43, 0]], 0, velvet, 1.8, 2.5);
     for (let i = 0; i < steps; i++) {
       const x = -18.43 + run * i, y = (i + 1) * rise + 0.03;
@@ -341,7 +342,7 @@ const shapes: Shapes = {
         m.quad([x, y, a], [x, y, b], [x + run, y, b], [x + run, y, a], cloth);
       }
     }
-    for (const [x0, z0, x1, z1] of [[-15, -6.2, -6.2, -15], [-6.2, -15, 6.2, -15]]) {
+    for (const [x0, z0, x1, z1] of [[-15, -6.2, -6.2, -15], [-6.2, -15, 6.2, -15], [-6.2, 15, -15, 6.2]]) {
       const dx = (x1 - x0) / 12.44, dz = (z1 - z0) / 12.44,
         swag = (u: number, v: number): P => {
           const arc = Math.sin(u * Math.PI) ** 0.7, out = 0.19 + arc * (0.16 + 0.09 * Math.sin(v * 17 + u * 8));
@@ -356,8 +357,11 @@ const shapes: Shapes = {
     r.mark('dowager.floor', 0, H, 0);
     r.mark('dowager.leave', 13, 26, -13);
     r.mark('bed', -19.4, 0, -17.6, W);
-    stack(m, 0, 0, -20, 40, 7, { deep: 1.2, shelf: 3.2 });
-    stack(m, 0, 0, 20, 40, 2, { deep: 1.2, shelf: 3.2, yaw: Math.PI });
+    shaded(m, () => {
+      stack(m, 0, 0, -20, 40, 7, { deep: 1.2, shelf: 3.2 });
+      stack(m, 0, 0, 20, 40, 2, { deep: 1.2, shelf: 3.2, yaw: Math.PI });
+      racked(m, r, 'w', -21, 21, 8, 28);
+    });
     lampOn(m, r, -21.3, 4.4, -15, W, { reach: 11, power: 1.3 });
     lampOn(m, r, -21.3, 4.4, 13, W, { reach: 11, power: 1.2 });
     lampHung(m, r, -10, 31.4, -8, 6, { reach: 24, power: 1.1, size: 1.4 });
@@ -365,7 +369,12 @@ const shapes: Shapes = {
     lampOn(m, r, 21.3, 5, 0, -W, { reach: 13, power: 1.1 });
     warp(m, r, -18, 18, 30.6, 30.6, { n: 24 });
     // What says whose it is: her calendar, her blunt ones, somebody to try the cloak on, and the ring she has walked in the boards.
-    racked(m, r, 'w', -21, 21, 8, 28);
+    tier(m, -20, 7);
+    tier(m, 20, 2);
+    train(m);
+    // Under the chandelier the circle of boards gets the footlights from all four sides.
+    m.lamp(0, 8.5, 0, 0xffcb87, 17, 3.3);
+    for (const x of [-7.2, 7.2]) for (const z of [-7.2, 7.2]) m.lamp(x, 6.4, z, 0xffba7a, 10.6, 2.1);
     ends(m, 21.36, 1.6, 0, -W, 30, 10);
     for (const [z, s, g] of [[-6, 2.6, 0.1], [-1.4, 3.6, 0.22], [3.6, 2, 0.34]]) scissors(m, -21.4, 4.8, z, W, s, g);
     form(m, -18.4, 0, 16.4, 2.4, 0x9a3c38);
@@ -376,7 +385,7 @@ const shapes: Shapes = {
   },
 
   run(m, r) {
-    doorways(m, r, { long: { 'cr-12': 0 } });
+    doorways(m, r, { long: { 'cr-12': 0, 'cr-11': 0 } });
     r.floor(ground);
     r.walls({ ...walling, cell: 5 }, { reveal: boards });
     r.ceiling({ ...darker(walling), cell: 6 });
@@ -401,6 +410,7 @@ const shapes: Shapes = {
     }
     ringArm(m, r, [13.3, 27.6, 7.7], [9, 26.5, 7.4]);
     tube(m, [[12.9, 25.6, 7.4], [12.9, 0.3, 7.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
+    blueWarp(m);
     checking(m);
     cutEdge(m);
     r.mark('run', -11, 15.6, -2);

@@ -421,6 +421,24 @@ const shapes: Shapes = {
       m.bar([x - sleeve[0], h - sleeve[1], z - sleeve[2]], [x + sleeve[0], h + sleeve[1], z + sleeve[2]], 0.37, trim, 8);
     }
     m.lamp(-3.6, 11.4, 4.4, 0xffb458, 7, 3.4);
+    // The pipe is held off the vent tower by a timber horse. There is
+    // room to climb between the broad cheek and the stone, from the
+    // dry floor to the wheel. Keep the enamel showing round the corner.
+    const beech: Coat = { ...oak, tint: 0xc08052, glow: 0.09 };
+    m.box(9.93, 9.6, -4.57, 0.66, 7.29, 3.42, beech, 'b');
+    for (const z of [-6.09, -3.05]) {
+      m.box(10.32, 9.6, z, 0.53, 7.51, 0.39, beech, 'b');
+      beam(m, [10.28, 13.67, z], [11.91, 9.7, z], 0.34, 0.41, beech);
+      m.box(11.8, 9.6, z, 1, 0.29, 0.69, trim, 'b');
+      for (const h of [9.94, 14.1, 16.72]) {
+        m.box(10.07, h - 0.13, z, 1.12, 0.26, 0.46, trim);
+        m.bar([10.56, h, z], [10.73, h, z], 0.091, climbing, 6);
+      }
+    }
+    for (const h of [11.47, 13.53]) {
+      m.bar([7.3, h, -4.55], [9.71, h, -4.55], 0.107, trim, 7);
+      m.bar([7.3, h - 0.11, -4.55], [7.3, h + 0.11, -4.55], 0.32, trim, 8);
+    }
     // Clamped back to the fixed curb. The lid has to lift clear of the pipe.
     for (const [x, h, z] of [[21.6, 13.71, -9.12], [13.2, 14, -8.95]]) {
       m.bar([x - 0.24, h, z], [x + 0.24, h, z], 0.35, trim, 8);
@@ -547,7 +565,7 @@ const shapes: Shapes = {
       if (i % 2) tube(m, Array.from({ length: 11 }, (_, n): P => [w0 - 0.5 + Math.sin((n / 10) * tau) * 0.3, h + 1.6 + Math.cos((n / 10) * tau) * 1.1, z + Math.sin((n / 10) * tau) * 1.1]), 0.1, deco({ ...oak, cell: 99 }), { n: 4, caps: false });
       else c.tilted(m, w0 - 0.6, h + 0.3, z - 0.4, W, 0.2, 0.3, () => m.box(0, 0, 0, 1.5, 2.8, 0.12, deco({ ...oak, tint: 0x6c9c94, cell: 99 })));
     });
-    // Where it comes from: a grating, with something small stuck in the middle of it.
+    // Where it comes from. A broken trace snags on the grating.
     // Close enough set that one could not mistake the intake for a way through.
     m.box(-31.32, 8, -1.2, 0.21, 8.95, 16.3, deco({ tex: 'plateiron', uv: 3, tint: 0x385854, glow: 0.18 }), 'wnstb');
     for (let i = 1; i < 24; i++) if (i % 4) m.bar([-31.1, 8, -9 + i * 0.65], [-31.1, 16.65, -9 + i * 0.65], 0.065, beamIron, 4);
@@ -556,6 +574,9 @@ const shapes: Shapes = {
     for (const z of [-9.46, 7.06]) m.box(-31.05, 8, z, 0.79, 8.96, 0.74, jamb);
     m.box(-31.04, 16.6, -1.2, 0.8, 0.52, 17.7, jamb);
     propped(m, -26.6, 8, -4.2, 1.35);
+    // A fisherman's loop without its lead. The last length streams out towards the piers.
+    const gut = deco({ tex: 'twist', tint: 0xffca7c, glow: 0.34, cell: 99 });
+    tube(m, spline([[-30.94, 11.1, -3.8], [-30.3, 9.6, -3.65], [-29.8, 9.48, -2.8], [-29.22, 10.3, -2], [-28.4, 10.07, -1.6], [-28, 9.74, -1.7], [-28.45, 9.47, -1.88], [-29.22, 10.3, -2], [-27.1, 10.18, -2.4], [-24.7, 10.12, -2.75]], 26), 0.047, gut, { n: 5 });
     light(m, r, 28, 0, 5, 4, { reach: 16, power: 2.4 });
     // Lanterns in a row along the vault, that lean the way the water goes.
     for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11.49], [x + 3, h, 11.5], 6, { sag: 1.2, lamps: 2 });

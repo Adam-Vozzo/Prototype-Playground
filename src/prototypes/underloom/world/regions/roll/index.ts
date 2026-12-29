@@ -15,6 +15,7 @@ import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { street } from './street';
+import { sewnIn } from '../../kits/sewn-in';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
@@ -197,15 +198,15 @@ const rooms: Lives = {
     await life(r);
   },
   async before(r) {
-    lay(r);
+    sewnIn(r, 'ro-page-before', [1.85, 25.29, -23.12], 0, true);
     bed(r);
-    // The shop bells are still on the street. The first rings as one goes by, then its neighbours answer.
-    const bells = [-6, -11, -16].map((z, i) => r.add(bell(r.game, r.p(30.5, 20.4, z), { yaw: -Math.PI / 2, pitch: 0.28 + i * 0.23, size: 1.35 })));
+    // Ring as one draws level with each shop, even on the outside of the kerb.
+    const bells = r.marks('shop').map(({ at }, i) => r.add(bell(r.game, at, { drop: 0.12, yaw: W, pitch: 0.28 + i * 0.23, size: 1.35 })));
     let rung = 0;
     r.every(() => {
       if (rung === bells.length || r.game.area.room !== r.id) return;
-      const next = bells[rung];
-      if (r.game.player.pos.distanceTo(next.pos) < 3.7) {
+      const next = bells[rung], p = r.game.player.pos;
+      if (Math.abs(p.z - next.pos.z) < 2.3 && p.x > next.pos.x - 9 && p.y > next.pos.y - 3.3) {
         next.ring(0.66, null, null);
         rung++;
       }

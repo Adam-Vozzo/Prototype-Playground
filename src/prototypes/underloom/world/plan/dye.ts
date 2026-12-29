@@ -40,14 +40,14 @@ const dye: RegionPlan = {
       name: 'The Madder Vat', role: 'test', mins: 5, secs: 16,
       palette: 'dyeMadder', palettes: { '#dyer': 'dyeMadderLow' },
       idea: 'A red lake that lights if you look at it wrong. Everything you do here is about where the sparks go.',
-      items: [{ id: 'dy-notion-snuff', kind: 'notion', what: 'pinch' }],
+      items: [{ id: 'dy-notion-finial', kind: 'notion', what: 'lightningrod', needs: 'unpick', how: 'In a fireproof bag on the cool side of the last cut.' }],
       life: { mordant: 3, scald: 1 },
     },
     weld: {
       name: 'The Weld Vat', role: 'test', mins: 4, secs: 14,
       palette: 'dyeWeld', palettes: { '#dyer': 'dyeWeldLow' },
       idea: 'Yellow and frictionless. You cross it as a hockey puck; so does everything that wants to eat you.',
-      items: [{ id: 'dy-notion-soap', kind: 'notion', what: 'soap', needs: 'catch' }],
+      items: [{ id: 'dy-lint-weld', kind: 'lint', what: 90, needs: 'catch' }],
       life: { mordant: 3 },
     },
     woad: {
@@ -61,7 +61,7 @@ const dye: RegionPlan = {
       name: 'The Kermes Wall', role: 'den', mins: 4, secs: 14,
       palette: 'dyeKermes',
       idea: 'A cliff of small round animals sitting still. Pop one: food, dye and a smell that brings whatever eats them. The Mordants graze it in shifts.',
-      items: [{ id: 'dy-patch-wall', kind: 'patch' }],
+      items: [{ id: 'dy-patch-wall', kind: 'patch', needs: 'unpick', how: 'In the yellow sample bag at the head of the Kermes Wall.' }],
       life: { kermes: 8, mordant: 2, tangle: 1 },
     },
     prentice: {
@@ -82,7 +82,10 @@ const dye: RegionPlan = {
       name: 'The Boiler', role: 'story', mins: 5, secs: 12,
       palette: 'dyeSoot',
       idea: 'As big as a chapel, and somebody has kept it in for eleven generations at a flame the size of your thumb.',
-      items: [{ id: 'wick', kind: 'stitch', what: 'wick' }],
+      items: [
+        { id: 'wick', kind: 'stitch', what: 'wick' },
+        { id: 'mo-notion-candle', kind: 'notion', what: 'candle', needs: 'wick', how: 'Behind the wax under the little lamp by the bar, a few steps from where one takes the light.' },
+      ],
       life: { scald: 2 },
     },
     waxworks: {

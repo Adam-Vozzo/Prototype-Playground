@@ -26,7 +26,7 @@ const murreyNote = (m: Mind) => [
     [
       M('There were forty-one of us.', 'shake'),
       M('Mrs Pritchard had the baby.', 'nod'),
-      M("They banged on my door that night. I did hear it. I thought: whoever that is can wait till I've done this. And then it was very quiet, and I didn't like to go and look.", 'sad'),
+      M("They banged on my door that night. I did hear it. I thought, they can wait till I’ve finished. Then it went quiet. I couldn’t look.", 'sad'),
       murreyAsk(m),
     ],
   ]),
@@ -82,7 +82,7 @@ const murreyAsks: Exchange[] = [
 /* ------------------------------------------------------------------ the Provost */
 export const P = speaker('The Provost', 'low');
 const provostNote = (): ReturnType<Exchange['say']> => [
-  P('A letter from the town. We have two hundred of those. We never opened one. We thought they would all say: too late.', 'sad'),
+  P('Two hundred letters from town. We never opened one. We thought they’d all say ‘too late’.', 'sad'),
   ask(P('Read it to us. Quietly.'), [
     'Elsie is four. She hears the bell and gets under the table.',
     [
@@ -93,7 +93,7 @@ const provostNote = (): ReturnType<Exchange['say']> => [
 ];
 const provostAsk = () =>
   ask(
-    P('We should have liked to be sooner. We were always as soon as we could be.', 'low'),
+    P('We did try to ring sooner.', 'low'),
     ['You were soon enough for Elsie.', [P('Yes.', 'nod', forgive('provost')), P('What does she want? A nicer note? We shall try for a nicer note.')]],
     ['It did wake everybody.', [P('It did. That is what is wrong with it, and it is also what it is for.', 'nod', refuse('provost')), P('Leave the letter. We will read it again when it is quiet.')]],
   );

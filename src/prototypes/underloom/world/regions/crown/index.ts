@@ -17,6 +17,7 @@ import { C, GLASS, LIFT } from './cellar';
 import { NEST } from './roost';
 import { homeward } from './homeward';
 import { snag } from './snagged';
+import { sewnIn } from '../../kits/sewn-in';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -97,12 +98,13 @@ const lives: Lives = {
       sort: 'WEATHER',
       text: still(r) ? 'It has stopped. The slates are drying in patches, the high ones first, and nobody has touched them.' : 'Water, in pieces, from above, and nobody is pouring it. The slates have been told about this, and overlap.',
     });
-    r.read('kr-tally', r.mark('tally').at, { title: 'A Slate, by the Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat.', facts: ['The rod takes: lightning, if it is taller than you'] });
+    r.read('kr-tally', r.mark('tally').at, { title: 'A Slate, by the Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Stay below the copper rod so the lightning hits it first. Five chalk strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat.', facts: ['The rod takes: lightning, if it is taller than you'] });
     await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -19.6], [8, 16.7, -17.4], [3, 4, 3]) });
   },
 
   async loft(r) {
-    furnish(r, { 'kr-lint-1': 'lint' });
+    furnish(r);
+    sewnIn(r, 'kr-lint-1', [6.4, 2.23, 8.76], Math.PI, false);
     names(r);
     r.read('kr-window', r.mark('window').at, { title: 'A Window', text: 'The riggers papered over it, twice, on the side with the view. Somebody has since made a hole the size of one eye.' });
     // Wet through, by a stove.
@@ -120,7 +122,7 @@ const lives: Lives = {
   },
 
   async gutters(r) {
-    furnish(r, { 'kr-notion-copper': 'spike' });
+    furnish(r, { 'kr-lint-gutter': 'spike' });
     weather(r, { copper: true, wet: [{ at: [15.2, 8.43, -3.7], w: 6, d: 6 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     tail(r);
     // What goes down it, and out of its mouth.
@@ -132,22 +134,23 @@ const lives: Lives = {
   },
 
   async walk(r) {
-    furnish(r, { 'kr-notion-vane': 'vane' });
+    furnish(r, { 'kr-lint-walk': 'vane' });
     weather(r, { lee: 34.5, wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
     tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
     gale(r, [0, 15, 20.8], [26, 18, 25.6], [0, 0, 6.6], { every: 5, low: 0.35 });
     gale(r, [0, 15, -16], [26, 18, 44], [-2.9, 0, 0], { every: 7, low: 0.4 });
-    r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'The ball came off this one, and the lightning has not looked at it since. There are holes in the wood at head height. They are about as wide as a pin.', facts: ['Takes: a pin', 'Then it takes lightning'] });
+    r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'Stick a pin in the mast at head height to draw lightning. The ball came off this one and the lightning hasn’t looked at it since.', facts: ['Takes: a pin', 'Then it takes lightning'] });
     await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [2.47, 24.6, 34.87], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
   },
 
   async arch(r) {
     furnish(r);
+    tackle(r);
     weather(r, { wet: [{ at: [-0.6, 0.02, 15.6], w: 40, d: 11 }, { at: [23, 40, -4.7], w: 4, d: 3.4 }] });
     tail(r);
     r.read('kr-post', [2, 1.6, 2.2], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
-    r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'All the warm air of the mill leaves by this one bay, and takes loose slates with it, and sets them down again quite gently on the tie at the top.', facts: ['Holds up: a hat, open'] });
+    r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'Open the Bell to ride the warm air up. It carries loose slates too, and sets them down quite gently at the top.', facts: ['Holds up: a hat, open'] });
     await person(r, 'threes', r.mark('stall'));
     await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [7.8, 16, -14], [16, 0, 14]) });
   },
@@ -204,6 +207,34 @@ const lives: Lives = {
   },
 };
 export default lives;
+
+/** The lower eye pays out to the height of the Loft. The upper one
+ * lets a hand on the line get over the last lip without touching a stair. */
+function tackle(r: Room) {
+  const { m, game } = r, at = r.p(10.43, 40, -5.64),
+    lower = () => {
+      r.prop('ring', [13, 28.6, -7], { drop: 13.75, size: 1.6 });
+      r.prop('ring', [13, 41.45, -4.8], { drop: 0.9, size: 1.5 });
+    };
+  if (r.get('paidOut')) return lower();
+  const coil = m.part(() => {
+    const rope = { tex: 'twist', tint: 0xffbf49, glow: 0.34, solid: false, uv: 0.4 } as const;
+    for (let i = 0; i < 6; i++) {
+      const eye = (a: number): [number, number, number] => [0.046 * i + Math.sin(a) * 0.082, 0.5 + Math.cos(a) * (0.41 + i * 0.04), 0.21 * Math.sin(a) - i * 0.047];
+      for (let j = 0; j < 12; j++) m.bar(eye(j * Math.PI / 6), eye((j + 1) * Math.PI / 6), 0.046, rope, 5);
+    }
+    m.bar([0.08, 0.86, -0.1], [-0.5, 0.8, -0.18], 0.055, rope, 6);
+    m.bar([-0.5, 0.8, -0.18], [-0.56, 0.23, -0.23], 0.055, rope, 6);
+  });
+  m.place(coil, 10.43, 40, -5.64);
+  const release = handle(r, 'tackle', at, () => 'Let down the line', () => {
+    r.set('paidOut', 1);
+    release.gone = true;
+    coil.node.visible = false;
+    lower();
+    game.sound.play('line-latch', at);
+  });
+}
 
 /** Four hundred names. One writes one's own on the way up and crosses it off coming down. */
 function names(r: Room) {

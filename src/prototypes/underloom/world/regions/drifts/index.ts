@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Drifts, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { stitched } from '../../kits/red';
 import type { BossId } from '../../../bosses/index';
 import { bosses, boss } from '../../../bosses/index';
 import type { Entity } from '../../../game/types';
@@ -56,9 +57,9 @@ const cards: Record<string, Card[]> = {
   mill: [['dr-clock', [6, 14, -21], 'A Clock', 'TEN TO FOUR', 'Every clock in the mill says so. The same man wound all of them, on his way round, and he was late that day as it was.', 1]],
   drums: [['dr-bench', [-11.4, 0.5, 3], 'A Bench', 'FACING A WALL', 'The wall is warm. There are two hollows in the seat, and a ring between them where a pot went.', 1]],
   needleroom: [['dr-forty', [-1, 2, -5], 'Forty Coats', 'STILL OUT', 'They all came to work on a cold morning. They all went home without.', 2]],
-  pickerhall: [['dr-lagging', [9.1, 2.4, -8.8], 'Cork', 'TO THE ROOF', 'Nailed on all round so that nothing should ever strike a spark off the iron. There are small holes in it, in pairs, going up.', 1.4]],
+  pickerhall: [['dr-lagging', [9.1, 2.4, -8.8], 'Cork', 'TO THE ROOF', 'Stick pins in the cork for footholds. The holes go up in pairs.', 1.4]],
   blowroom: [['dr-rolls', [-10, 1.6, 19], 'Rolls', 'NOT COLLECTED', 'It has combed three walls so far, and made them up into rolls. There is a label on each, with the weight. Nobody has asked for them.', 1.6]],
-  belt: [['dr-hub', [-3, 9.8, 4.9], 'The Drive Wheel', 'LOOSE', 'The shaft goes round and the wheel does not. There was something through the hub once, about as thick as a finger.', 1.6]],
+  belt: [['dr-hub', [-3, 9.8, 4.9], 'The Drive Wheel', 'LOOSE', 'Pin the wheel to its shaft to start the belt. The hole in the hub is as thick as a finger.', 1.6]],
   sortingloft: [['dr-shoes', [11, 0.6, 0], 'Shoes', 'ONE OF EACH', 'By size, and dusted. Somebody is quite sure that the others are on their way.', 1.6], ['dr-buttons', [3.3, 0.6, 5.2], 'A Row of Buttons', 'ONE OUT', 'They go down by size, once and a half round. The seventh has been taken, and its place has been dusted since.', 1.6]],
   vent: [['dr-washing', [-8.4, 23.6, 8], 'Washing', "NOBODY'S", 'Small gloves, large gloves, and something for one ear. Whoever sits here has the manners not to notice which is whose.', 1.6]],
 };
@@ -118,7 +119,7 @@ const lives: Lives = {
   },
   async mill(r) {
     bed(r);
-    lay(r, { 'dr-page-mill': 'page' });
+    stitched(r, 'dr-page-mill', 'page', 1.42, 0x487369);
     await animals(r);
   },
   drums(r) {
@@ -126,7 +127,7 @@ const lives: Lives = {
     lay(r, { 'dr-lint-2': 'lint' });
   },
   needleroom(r) {
-    lay(r, { 'dr-pin-coat': 'pin' });
+    stitched(r, 'dr-pin-coat', 'pin', 0.48, 0x394757, 'point');
   },
   async pickerhall(r) {
     quilt(r);

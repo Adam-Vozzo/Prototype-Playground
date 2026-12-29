@@ -6,6 +6,7 @@
 import * as T from 'three';
 import type { Entity, Game, TalkLine, V3 } from '../game/types';
 import { focusOf } from '../game/registry';
+import { frameHero, pictureEye } from '../player/camera';
 import { makeScreen, type Screen } from './screen';
 
 /** Thrown into a script whose place has gone from under it: a death, a gate, the game shut. */
@@ -84,6 +85,7 @@ export class Director {
   }
   /** End whatever is running, without finishing it. */
   stop() {
+    this.back = 0; // the last shot may be in a different room
     const list = this.waits;
     this.waits = [];
     for (const w of list) w.no(Gone);
@@ -119,7 +121,9 @@ export class Director {
       screen.close();
       if (this.shot) {
         this.keep();
-        this.back = still() || !whole ? 0 : 0.9;
+        // A skipped close-up may never have been on screen. Don't fly back
+        // through the subject during the first second of a live fight.
+        this.back = still() || this.skipped || !whole ? 0 : 0.9;
         this.shot = null;
       }
       if (this.held) game.player.freeze(false);
@@ -255,16 +259,22 @@ export class Director {
       }
       camera.fov = this.was.fov + (s.fov - this.was.fov) * k;
     } else if (this.back > 0) {
+      if (this.game.input.look.x || this.game.input.look.y) {
+        this.back = 0;
+        return;
+      }
       // From where the moment left the picture to where the player's own camera has it.
       this.back = Math.max(0, this.back - dt);
       const k = ease(1 - this.back / 0.9);
-      this.from.lerpVectors(this.was.pos, camera.position, k);
-      this.look.copy(camera.getWorldDirection(this.look)).multiplyScalar(6).add(camera.position).lerp(this.was.look, 1 - k);
+      pictureEye(camera, this.from);
+      camera.getWorldDirection(this.look).multiplyScalar(6).add(this.from).lerp(this.was.look, 1 - k);
+      this.from.lerp(this.was.pos, 1 - k);
       camera.fov = this.was.fov + (camera.fov - this.was.fov) * k;
     } else return;
     camera.position.copy(this.from);
     camera.lookAt(this.look);
     camera.updateProjectionMatrix();
+    if (!s) frameHero(this.game, camera.fov);
     camera.updateMatrixWorld();
   }
 }

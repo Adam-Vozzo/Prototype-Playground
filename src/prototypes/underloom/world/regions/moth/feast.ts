@@ -136,6 +136,17 @@ function galleries(m: Mason, r: ShapeKit) {
   // Its edge is hemmed, and a lamp stands under it, on what one lands on: that is the way out, and it goes down.
   tube(m, [[-13.4, 21.97, -23.5], [-13.4, 21.97, -26], [-10.4, 21.97, -26], [-10.4, 21.97, -23.5], [-13.4, 21.97, -23.5]], () => 0.12, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6, mitre: true, caps: false });
   stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
+  // The braid goes round the break and turns down with the lip.
+  for (const x of [-10.1, -13.7]) {
+    const side = x > -12 ? -1 : 1;
+    for (const z of [-23.88, -24.5, -25.12, -25.72]) {
+      tube(m, [[x - 0.23 * side, 21.96, z], [x, 22.08, z], [x + 0.34 * side, 22.13, z + 0.12],
+        [x + 0.36 * side, 21.58, z + 0.18], [x, 21.22, z + 0.18]], 0.074,
+        deco({ tex: 'twist', tint: 0xffbc5b, glow: 0.73 }), { n: 6 });
+    }
+  }
+  stitching(m, () => 22.018, [[-6, 22, -23.56], [-7.3, 22, -23.48], [-9.3, 22, -23.54], [-10.22, 22, -24.22]],
+    { side: 0, tint: 0xffb34f, wide: 0.19, every: 1.32, glow: 0.8, hole: PLUM });
   m.lamp(-11.9, 19.6, -24.75, 0xffc090, 9, 2);
   r.mark('plate', -11.9, 22, -24.75);
   k.lanternPost(m, r, -14.6, 21, -23.5, { kind: 'hang', drop: 1.7, reach: 12, power: 3 });
@@ -248,6 +259,26 @@ export const hall: Shape = (m, r) => {
     glow: (x, y) => 0.1 + 0.55 * sky(x, y) + 0.4 * smooth(1.2, 0, him(x, y)),
   });
   m.at(BRIDE.x, BRIDE.y, BRIDE.z, Math.PI, () => bride(m));
+
+  // A scattering of the bride's rosettes blows through the last gap
+  // and across the turn for the door. Follow them back to their source.
+  const carpet = laid(r, ground, { step: 1.9 }),
+    train = spline([[12.1, 0, 7.9], [9.2, 0, 10.8], [4.1, 0, 11.85], [1, 0, 14.3],
+      [-0.3, 0, 18], [-2.8, 0, 20.3], [-2.6, 0, 25.7]], 31);
+  train.forEach(([u, , v], i) => {
+    const x = u + 0.67 * Math.sin(i * 13.8), z = v + 0.57 * Math.sin(i * 3.6),
+      y = carpet(x, z), whole = i % 3 === 1, size = whole ? 0.54 : 0.29;
+    for (let j = 0; j < (whole ? 5 : 1); j++) {
+      const a = tau * j / 5 + i * 2.5;
+      const petal = (t: number, w: number): P => [x + size * (t * Math.cos(a) - w * Math.sin(a)),
+        y + 0.045 + 0.102 * t, z + size * (t * Math.sin(a) + w * Math.cos(a))];
+      tube(m, [petal(0, 0), petal(0.62, 0.33), petal(1, 0.07), petal(0.73, -0.34), petal(0, 0)], 0.059,
+        deco({ tex: 'twist', tint: whole ? 0xffdcab : 0xff8783, glow: 0.86 }), { n: 5, caps: false });
+    }
+    if (whole) m.lathe(x, y, z, [[0, 0.13], [0.09, 0.104], [0.115, 0.032]], 6, deco({ tint: 0xffca6d, glow: 0.62 }));
+  });
+  m.lamp(7.3, 2.5, 11.6, 0xffc378, 9, 2.6);
+  m.lamp(0.3, 3.6, 17.8, 0xffc486, 12, 3.5);
 
   /* The hangings. */
   for (const [n, [z, x0, x1, who]] of ([[-14, -10, 9, [2, 1, 0]], [-8.5, -6, 14, [0, 3, 1]], [-3, -11, 8, [1, 4, 0]], [3, -5, 14, [2, 0, 1]], [9, -12, 6, [0, 1, 4]], [15.5, -8, 13, [3, 0, 2]]] as const).entries()) {

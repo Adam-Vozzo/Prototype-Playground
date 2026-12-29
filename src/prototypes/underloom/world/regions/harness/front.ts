@@ -1,6 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
 import { tilted } from '../../kits/line';
+import { sheds } from './eaves';
 import { register } from './last';
 import { hour, walnut } from './hours';
 import { narthex } from './narthex';
@@ -20,6 +21,7 @@ const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: 
 const shapes: Shapes = {
   moorhead(m, r) {
     const Y = 1;
+    sheds(m);
     r.mark('spawn.ha-moor', -10.63, 1.04, -12.02, 0.94);
     r.mark('spawn.ha-1', 12.64, 1.04, 4.29, -1.92);
     r.mist(0, 12, 0, 32, 28, 32, 0x70535a, 0.003);
@@ -533,6 +535,16 @@ const shapes: Shapes = {
     }
     tube(m, [[-6, -0.11, 6], [-6, 0.19, 6]], 0.093, wear, { n: 7, caps: false });
     rail(m, [[-7.8, 0, 4], [-7.8, 0, 8]], false);
+    // A return sheave brings the climbing line down into the shaft of light.
+    const wheel = deco({ tex: 'iron', tint: 0x593645, glow: 0.26 });
+    for (const z of [-10.82, -11.21]) m.bar([4.17, 4.32, z], [4.17, 4.32, z + 0.16], 1.37, wheel, 20);
+    m.bar([4.17, 4.32, -10.94], [4.17, 4.32, -10.58], 1.11, wear, 18);
+    m.bar([4.17, 4.32, -13.54], [4.17, 4.32, -10.39], 0.37, wheel, 12);
+    const reeved: P[] = [[2.94, 7.68, -10.92]];
+    for (let i = 0; i <= 12; i++) reeved.push([4.17 - 1.23 * Math.cos(i * Math.PI / 12), 4.32 - 1.23 * Math.sin(i * Math.PI / 12), -10.92]);
+    reeved.push([5.4, 7.84, -10.92]);
+    tube(m, reeved, 0.118, deco({ tex: 'twist', tint: 0xffc362, glow: 0.62 }), { n: 7 });
+    m.lamp(3.8, 4.56, -8.64, 0xff9024, 9.4, 4.2);
     // The same brass wind rose as the one over the exit, seen through
     // the southern timbers on turning back. One long saffron storm tie.
     const brass = deco({ tex: 'bellmetal', tint: 0xffc57c, glow: 0.35, double: true });
@@ -610,7 +622,10 @@ const shapes: Shapes = {
     const oak = deco({ ...timber, tint: 0x977054, glow: 0.22 });
     for (const [x, y, z] of [[6, 8, -12], [6, 16, 0], [6, 24, -12], [-6, 28.7, -12], [-6, 33.4, 0], [-6, 38, -12]]) {
       const h = y - 0.87, dir = z ? 1 : -1;
-      beam(m, [z ? x - 6 : -12, h, z], [z ? x + 6 : 12, h, z], 0.56, 0.65, oak);
+      if (y === 16) {
+        // Run the middle transom back to the sill at the hatch, outside the falling line.
+        beam(m, [0.55, h, -0.62], [12, h, -0.62], 0.46, 0.51, oak);
+      } else beam(m, [z ? x - 6 : -12, h, z], [z ? x + 6 : 12, h, z], 0.56, 0.65, oak);
       m.box(x, h, z + dir * 3.85, 10.57, 0.35, 0.48, oak);
       for (const s of [-1, 1]) {
         const a = x + s * 5.36;

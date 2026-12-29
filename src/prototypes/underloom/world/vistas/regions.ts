@@ -167,9 +167,6 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
     rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
-    { data: at } = b.pos,
-    { data: misc } = b.misc,
-    { data: index } = b.index,
     hill = of(WIDE + '?'),
     /** What was put away, by its number. */
     names = new Map<number, string>();
@@ -186,7 +183,10 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
   // The last stretch is what cutting adds.
   for (const [from, to] of [...spans, [b.index.n, Infinity]])
     for (let i = from; i < Math.min(to, b.index.n); i += 3) {
-      const [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
+      // Splitting a face can grow the brush and replace its backing arrays.
+      // Read the current ones even when revisiting the first half of a cut.
+      const at = b.pos.data, misc = b.misc.data, index = b.index.data,
+        [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
         mine = misc[index[i] * 4],
         x0 = Math.min(at[p], at[q], at[s]),
         x1 = Math.max(at[p], at[q], at[s]),
@@ -233,6 +233,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       if (i % 4500 === 0) yield;
     }
   // What lost a part goes whole.
+  const misc = b.misc.data, index = b.index.data;
   for (const [from, to] of b.things) {
     let met = '';
     for (let i = from; i < to; i++) {
@@ -962,7 +963,33 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     }
     else if (region === 'harness') {
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276, beside: true });
-      lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
+      const rise = lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
+      // Looking down through the Sword-Arm one sees the whole west pitch. Each
+      // pair of lancets shares a rib. The clerestory breaks the ridge against the lint.
+      if (x.id === 'harness.nave' && rise) {
+        const [west, y, north] = [x.lo[0], x.hi[1], x.lo[2]],
+          mid = (west + x.hi[0]) / 2, high = y + rise + 0.22,
+          dark: Mat = { tex: 'verdigris', tint: 0x466064 },
+          brass: Mat = { tex: 'iron', tint: 0xc8a873 };
+        b.beam([mid, high, north - 0.8], [mid, high, x.hi[2] + 0.8], 0.86, 0.74, brass, true);
+        for (const s of [-1, 1]) {
+          const e = mid + s * (mid - west + 0.8);
+          b.beam([e, y - 0.36, north - 0.8], [e, y - 0.36, x.hi[2] + 0.8], 0.72, 0.9, dark, true);
+          for (let z = north + 0.35; z < x.hi[2]; z += 6) b.beam([e, y - 0.2, z], [mid, high, z], 0.48, 0.52, dark, true);
+          for (let z = north + 9; z < x.hi[2]; z += 18) {
+            const cx = mid + s * 14, front = cx + s * 4, h = y + rise * 0.46;
+            b.box(cx - 4, y + 0.22, z - 3, cx + 4, h, z + 3, dark, 'nsewt');
+            b.roof(cx - 4, z - 3, cx + 4, z + 3, h, 2.8, brass, dark, 'x', 0.42);
+            for (const dz of [-1.22, 1.22]) b.pane(front, h - 3.35, z + dz, s * Math.PI / 2, 1.3, 3, { tex: 'lancet', tint: LIT, glow: 0.55 }, undefined, 0.12);
+          }
+        }
+        for (const z of [north + 23, north + 68]) {
+          b.box(mid - 3, high - 2.4, z - 8, mid + 3, high + 3, z + 8, dark, 'nsewt');
+          b.roof(mid - 3, z - 8, mid + 3, z + 8, high + 3, 3, dark, brass, 'z', 0.6);
+          for (const side of [-1, 1]) for (let t=-6; t<=6; t+=3)
+            b.pane(mid + side * 3, high + 0.28, z + t, side * Math.PI / 2, 1.65, 2.2, { tex: 'lancet', tint: LIT, glow: 0.65 }, undefined, 0.1);
+        }
+      }
       // The windows stand on it: a rail right through the panes was the first thing one saw of these houses.
       staves(b, R, x, { tex: 'limewood', tint: x.id === 'harness.cardlock' ? 0x86796a : 0xb39c78 }, 10.5, 1.6);
       cornered(b, R, x, { tex: 'limewood', tint: x.id === 'harness.cardlock' ? 0x86796a : 0xb39c78 });
