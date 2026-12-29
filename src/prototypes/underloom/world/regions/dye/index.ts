@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Dyeworks, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { letter } from '../../kits/letter';
 import { stitched } from '../../kits/red';
 import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
@@ -144,6 +145,12 @@ const rooms: Lives = {
     }
     pumps(r, r.p(0, 7.6, 0).y, r.flag('#pumps') ? undefined : bolt(r));
     const [one, two] = spots(r, 'contact');
+    // Annie's note washes up by the blue lamp when the pumps start.
+    if (!r.flag('#dyer')) {
+      const wash = () => letter(r, 'dy-9', 'dy-page-tide', 'tide', 1.55);
+      if (r.flag('#pumps')) wash();
+      else r.off(r.game.bus.on('flag', ({ flag }) => { if (flag === '#pumps') wash(); }));
+    }
     // They like it by the pump. It is warm there, and every so often one of them finds out why.
     await animals(r, { glim: spots(r, 'glim'), haunt: [one.clone().lerp(two, 0.5)] });
   },

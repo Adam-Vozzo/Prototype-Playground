@@ -46,7 +46,6 @@ const opens: Exchange[] = [
     when: (m) => !!m.flag('sixth.home'),
     say: () => [
       W("All six Fleeces are home.", 'hark'),
-      W('I counted them twice, and then I counted them by feet.'),
       W("It walked in at supper and stood by the wall as if it had been there all along. It's got a complaint. It told me. I've waited nine years.", 'comb'),
       ask(W("I'll not say what it was. It was private."), ['Was it bad?', [W("It was draughts.", 'nod')]], ['Quite right.', [W("It was draughts. I can't keep it to myself. Draughts!", 'laugh')]]),
     ],

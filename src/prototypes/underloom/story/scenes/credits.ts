@@ -8,6 +8,7 @@ import { wet } from '../voices/pim';
 export interface Row {
   role: string;
   names: string[];
+  portrait?: string;
 }
 const some = (n: number, one: string, many: string) => (n === 1 ? one : many.replace('#', String(n)));
 
@@ -93,7 +94,16 @@ export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
       const list = names.filter((x): x is string => !!x);
       if (list.length) out.push({ role: set(role), names: list.map(set) });
     };
-  for (const [who, what] of helpedByYou(n)) add(who, what);
+  // The seven who held the edge get a page each before the rest of the roll.
+  const people: Record<string, string> = {
+    Farthing: 'farthing', 'Teasel Wray': 'wray', 'Master Murrey': 'murrey', 'The Provost': 'provost',
+    'The Treadler': 'treadler', 'The Reader': 'reader',
+  };
+  if (end === 'tie' && n.flag('pim.down')) out.push({ role: 'Pim Latchet', names: [squareAfter(n, end)], portrait: 'pim' });
+  for (const [who, what] of helpedByYou(n)) {
+    add(who, what);
+    if (end === 'tie' && people[who]) out[out.length - 1].portrait = people[who];
+  }
   add('Ravel', 'themself');
   add('The kitchen', 'Mother Oakum');
   add('Everything known, on small slips', 'Quillon Tace');
@@ -124,7 +134,7 @@ export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
 export async function credits(s: Stage, game: Game, end: 'hold' | 'finish' | 'tie') {
   if (s.skipped) return;
   const n = now(game), square = squareAfter(n, end), helped = helpedByYou(n);
-  if (square) await s.caption(square, 5.4);
+  if (square && end !== 'tie') await s.caption(square, 5.4);
   if (!helped.length && !n.flag('pim.down')) {
     await s.caption('Nobody came home with you. Farthing was still under the cup. Wray counted five Fleeces.', 5.4);
   }

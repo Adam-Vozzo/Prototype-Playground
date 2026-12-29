@@ -6,6 +6,7 @@ import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
 import { begun } from '../game/save';
 import { pages } from '../story/pages';
+import { hookRide } from '../fate/back';
 import { absent, corners, now, type Corner } from '../story/now';
 import { unpack } from './basket';
 import { makeBench } from './bench';
@@ -312,6 +313,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     age: number;
     el?: HTMLElement;
     friends?: number;
+    wray?: boolean;
   }
   let news: News | null = null;
   const waiting: News[] = [];
@@ -327,8 +329,14 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     const left = absent(now(game));
     if (left.length === away.length) return;
     for (const who of away) if (!left.includes(who)) {
-      const text = who === 'sixth' && !game.save.flags['met.wray'] ? 'The stray is heading home.' : friends[who] + ' will help.';
-      waiting.push({ kind: 'friend', text, friends: corners.length - left.length, age: 0 });
+      const text = who === 'sixth'
+        ? 'Wray: All six home! I counted them twice, and then I counted them by feet.'
+        : friends[who] + ' will help.';
+      waiting.push({ kind: 'friend', text, wray: who === 'sixth', friends: corners.length - left.length, age: 0 });
+    }
+    if (!left.length && hookRide(now(game))) {
+      game.sound.play('bell-high', game.player.pos);
+      waiting.push({ kind: 'friend', text: 'The Thread: Ring any shuttle bell. All seven will pull you up to the last hook.', friends: corners.length, age: 0 });
     }
     away = left;
   }
@@ -354,6 +362,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     if (!next) return;
     news = next;
     news.age = 0;
+    if (next.wray) game.sound.play('talk-wray', game.player.pos);
     news.el = h('p', { class: `ul-toast is-${next.kind}` }, next.text);
     if (next.friends) {
       const count = next.friends;

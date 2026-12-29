@@ -130,7 +130,7 @@
 .ul-credits {
   position: absolute;
   inset: calc(var(--bar) + env(safe-area-inset-top)) 0 calc(var(--bar) + env(safe-area-inset-bottom)) auto;
-  width: min(100%, 520px);
+  width: min(100%, calc(520px * var(--wide)));
   overflow: hidden;
   background: linear-gradient(90deg, transparent, rgb(15 12 9 / 0.74) 26%);
   opacity: 0;
@@ -158,6 +158,41 @@
   margin: 2px 0 0;
   font: 400 calc(22px * var(--t))/1.3 var(--text);
   text-wrap: balance;
+}
+.ul-credits-roll.is-portrait {
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+}
+.ul-credits .ul-credits-roll.is-portrait > div {
+  position: static;
+  opacity: 1;
+  padding: 0;
+}
+.ul-credits-roll.is-portrait dt {
+  font: 400 calc(30px * var(--t))/1.25 var(--text);
+  margin-bottom: 0.38em;
+}
+.ul-credits-roll.is-portrait .ul-ink-drawing {
+  display: block;
+  width: min(90%, 46vh);
+  height: auto;
+  margin: 0 auto 0.65em;
+  padding: 5%;
+  box-sizing: border-box;
+  background: var(--bone);
+  outline: 1px dashed #80674d;
+  outline-offset: -7px;
+  transform: rotate(-2deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ul-credits-roll.is-portrait > div {
+    animation: ul-remember 0.45s var(--ease-out);
+  }
+}
+@keyframes ul-remember {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 /* One at a time, for whoever would rather nothing moved. */
 .ul-credits.is-still .ul-credits-roll > div {

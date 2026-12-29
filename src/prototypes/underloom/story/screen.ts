@@ -1,6 +1,8 @@
 /** What a scripted moment puts over the picture: the bars, the words in the lower one, a way out in the upper one, and at the end the names. */
 import { h, useStyles } from '../../../lib/dom';
 import type { Game } from '../game/types';
+import { drawing } from '../ui/drawing';
+import type { Row } from './scenes/credits';
 import { cap } from '../ui/parts';
 import css from './screen.css?inline';
 
@@ -13,7 +15,7 @@ export interface Screen {
   close(): void;
   caption(text: string | null): void;
   /** Names going by. Give it the share of the way they have gone, 0 to 1; null takes them away. */
-  credits(rows: { role: string; names: string[] }[]): (k: number | null) => void;
+  credits(rows: Row[]): (k: number | null) => void;
   update(dt: number): void;
 }
 export function makeScreen(game: Game): Screen {
@@ -64,11 +66,14 @@ export function makeScreen(game: Game): Screen {
     },
     credits(rows) {
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
-        list = rows.map((r) => h('div', {}, h('dt', {}, r.role), ...r.names.map((n) => h('dd', {}, n)))),
+        page = (r: Row) => h('div', {}, h('dt', {}, r.portrait && drawing(r.portrait, true), r.role), ...r.names.map((n) => h('dd', {}, n))),
+        portraits = rows.filter((r) => r.portrait).map(page),
+        list = rows.filter((r) => !r.portrait).map(page),
+        share = (2 * portraits.length) / (rows.length + portraits.length),
         roll = h('dl', { class: 'ul-credits-roll' }, ...list),
         box = h('div', { class: 'ul-credits' + (calm ? ' is-still' : '') }, roll);
       el.prepend(box);
-      let off = false;
+      let off = false, shown = -1;
       requestAnimationFrame(() => box.classList.add('is-in'));
       return (k) => {
         if (off) return;
@@ -76,7 +81,24 @@ export function makeScreen(game: Game): Screen {
           off = true;
           box.classList.remove('is-in');
           setTimeout(() => box.remove(), 900);
-        } else if (calm) {
+          return;
+        }
+        if (k < share) {
+          const i = Math.floor(k / share * portraits.length);
+          if (shown !== i) {
+            shown = i;
+            roll.classList.add('is-portrait');
+            roll.replaceChildren(portraits[i]);
+          }
+          return;
+        }
+        if (shown !== -1) {
+          shown = -1;
+          roll.classList.remove('is-portrait');
+          roll.replaceChildren(...list);
+        }
+        k = (k - share) / (1 - share);
+        if (calm) {
           const at = Math.min(list.length - 1, Math.floor(k * list.length));
           list.forEach((e, i) => e.classList.toggle('is-in', i === at));
           roll.style.top = `${(box.clientHeight - list[at].offsetHeight) / 2}px`;

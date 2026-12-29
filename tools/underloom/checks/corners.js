@@ -57,15 +57,21 @@ d.each.push(() => {
 });
 async function talk(e, kind) {
   say = SAY[kind];
-  const r = e.radius + 1.1,
+  const r = kind === 'treadler' ? 7.5 : e.radius + 1.1,
     near = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1].map((a) => e.pos.clone().add({ x: Math.sin(e.yaw + a) * r, y: 0, z: Math.cos(e.yaw + a) * r }));
-  want((await d.find(near, kind, 1)) && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < e.interact.radius + 0.5, `${kind} in ${w.here.id}: walked up to`);
+  const reached = await d.find(near, kind, 1);
+  if (kind === 'treadler') {
+    await d.wait(0.3);
+    list.push('       distance ' + p.pos.distanceTo(e.pos).toFixed(2) + ', offered ' + p.using?.kind);
+    if (!want(reached && p.using === e, 'Treadler in range of the real Talk button')) return;
+  } else want(reached && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < e.interact.radius + 0.5, `${kind} in ${w.here.id}: walked up to`);
   const got = () => !absent(n()).includes(kind);
   off = !!q.get('off') && kind !== 'pim';
   for (let i = 0; i < 4 && !got(); i++) {
     said = [];
     await d.until(() => e.interact?.ready?.() !== false, 20);
-    e.interact.use(g);
+    if (kind === 'treadler') await d.tap('use');
+    else e.interact.use(g);
     await d.wait(0.5);
     await d.until(() => !g.ui.talking && !g.ui.busy, 60);
     list.push(`       said: ${said.join(' / ')}`);
@@ -170,7 +176,20 @@ for (let i = 0; i < 200; i++) {
     await d.start(next, from);
     continue;
   }
-  if (goal.id === 'back') break;
+  if (goal.id === 'back') {
+    if (w.here.id !== 'reed.hook') {
+      const bell = a.laid?.end.thing;
+      if (!want(bell?.kind === 'bell-pull', 'the thread ends at a return bell')) break;
+      bell.interact.use(g);
+      await d.wait(0.5);
+      const go = [...document.querySelectorAll('.ul-choose.is-in .ul-row')].find((el) => el.textContent.includes('To the last hook'));
+      if (!want(go, 'the seven open the direct ride')) break;
+      go.click();
+      await d.until(() => w.here.id === 'reed.hook' && !g.moving, 90);
+      await d.wait(1);
+    }
+    break;
+  }
   const e = a.laid?.end.thing;
   list.push(`       ${w.here.id}: ${how} to ${e?.planned ?? e?.name ?? e?.kind}`);
   if (!want(!!e, `${w.here.id}: something to go to for ${goal.id}`)) break;

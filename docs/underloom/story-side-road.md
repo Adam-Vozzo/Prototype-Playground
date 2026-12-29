@@ -20,11 +20,17 @@ One snag for the flood writer remains on this route. If I’ve never met Pim, th
 
 ## If I haven’t seen the hook
 
-I took the pin and left. Before, I could miss the sheep altogether. Wray now counts five out loud and names the walk before I can say goodbye. The stray looks round and calls. On the first pass I know it’s listening for a bell. After the Provost I get the Small Toll button while I’m close enough to use it.
+Wray counts five out loud and names the walk before I can say goodbye. The stray looks round and calls. I know it’s listening for a bell. When I pick up Small Toll in the Provost’s Court, I hear a Fleece and see the answering bell ring. “Hear that Fleece? Ring Small Toll here. The court carries the sound home.” I ring. Wray counts their feet. If I miss the call I can still go to the Fleece Walk and ring there.
 
 I could shop in Mothwood and never use Talk. The tray now asks me to look for Farthing. The rim knocks in threes with the little kicks. One heave used to look like a failed interaction. The prompt asks for repeated taps. There’s no knocking from an empty cup.
 
 The first time I help, I see a name and one gold cross with six places still bare. A new stitch only goes in when the person counts at the hook. Winning a fight, picking up a letter and hearing the first half of a conversation earn none. I know someone will help me in turn. I don’t yet know what I’ll need them for.
+
+### How many could I have by the hook?
+
+Five if I look around. I can tip the cup in Mothwood. Tuning the bells shakes Mrs Ott’s letter loose by the door to the Court. I can read it to the Provost and ring for Wray on the same visit. Annie’s note washes up by the blue lamp when the pumps start. The flower show results lie on the chapel floor beside the door to the Last Pedal. I can show each paper to the giant next door. If I swim over the results, four. Pim and the Reader still reward going off the road.
+
+In a hurry I can miss all seven. Just trying Small Toll where I get it gives me one. The papers are set to one side. They give me a reason to talk, and the conversation is still up to me. Each paper keeps its original place as well. Taking it once strikes it off in both places.
 
 ## One save, all seven, the knot and the credits
 
@@ -35,7 +41,11 @@ node tools/underloom/shot.mjs --room selvage.town --visits 2 --resume --blind --
 
 The first visit writes a test save at the bed in Selvage after the Provost, with Small Toll, the other five stitches so far and no friends secured. The second opens that save. No reloads from there. The hero goes to the Reader, through the Dyeworks and the two pedals, down to the Roll, up past the Kite and Mr Snell. At the hook the test clicks Go back for them with all seven missing. It checks each change against the same list the hook reads. It has to click Tie it off, see the credits roll and finish back at the hook. It checks the words of each outcome in the ending as well. Look for `failed: "nothing"`, an empty `missing`, `credits: true` and “seven, knot, credits, hook”. The separate `driver` list keeps the walks the pilot missed even when it recovered.
 
-### How far I went
+### Where this run stopped
+
+The new run reached the first hook with no friends and the flower results already in the bag. On the way back the hero used Talk at the Last Pedal without a placement. I stopped the run at the Mooring Head after six friends, with Farthing left and 16 assists recorded. The return ride and credits were checked separately. The complete times below are from the earlier run. The five first-visit encounters above were checked in separate rooms with the relevant abilities and victories set.
+
+### Before the return bell
 
 These are seconds on the walking driver’s clock, rounded at each stop. Travel includes trying a door again, boarding, waiting and riding. Local time includes the approach inside the destination room, talking at machine speed and waiting for the scene. The fight pilot has its own clock. These figures measure retracing ground. They won’t predict a new player’s session length. Room loading and the pilot’s retries can vary from run to run.
 
@@ -53,7 +63,7 @@ These are seconds on the walking driver’s clock, rounded at each stop. Travel 
 
 The seven cost **13:20 travelling and 3:09 at the stops**. Another **4:46** to get back makes **18:06** on the road after saying yes. The driver compared walking with rides at each stop. It picked Murrey before the map’s Pim and later Pim before Farthing. It took the shuttle to the Mixing Floor (10 seconds), the climb and hatch under town, the return bell on the Fringe to reach the Mooring Head via Selvage (27 seconds), the storm door from the Crown into the cards and the lock into the Harness. From the Mooring Head to the Moon Room took 15 seconds with the change, the reverse trip 20.
 
-**The sixth Fleece costs too much.** Nearly three minutes to ring once. Wray’s best line is back at the Fold, off this path. Do this one on the first trip home with Small Toll. The Provost is next, fourteen doorways for a letter that could have fallen out on the first visit. The Treadler is a long walk too, but the flower changes what I think happened on that street. Pim earns the walk. The biggest stretch with nothing new to do is the last climb through the Crown and Reed after friend seven. I’d put a return ride to the hook there first.
+The two worst errands were the Fleece and Mrs Ott’s letter. I could spend nearly three minutes getting to the sheep and still miss Wray’s joke. The longest stretch with nothing new to do was the climb through the Crown and Reed after friend seven.
 
 ### Every aid in the timed run
 
@@ -63,13 +73,13 @@ The seven cost **13:20 travelling and 3:09 at the stops**. Another **4:46** to g
 - I used the default command above for the continuous run. The optional `--query early=1` route has no complete timing here. I checked those encounters individually. I tested the added checks for seven distinct outcomes against both recorded endings.
 - The older `corners.js` test also tried to stand in midair at Annie’s note. I walked from the Mixing Floor entrance down the steps, across the paving, up to the paper and out to the lock in 12 seconds without a placement. Both scripts now use that walk. I’ve kept the original times and the two assists at Tidemark Street in the table and tally above.
 
-### Where I still needed my bearings
+### Following the Thread
 
-I reran `node tools/underloom/shot.mjs --room selvage.town --script tools/underloom/checks/corners.js --blind --hud` with the new stair walk. It picked up Annie’s note on foot, brought all seven back and found Tie it off enabled. **Four assertions still failed.** The Thread only pointed at the exit instead of tracing a route in Crank Hall from `tr-6` to `tr-15` and from `tr-15` to `tr-8`, then in the Drifts from `dr-4` to `dr-1`. The pilot missed talking range at the Last Pedal. The test calls the interaction directly and was able to finish her conversation anyway. These are places to check on foot before calling the route fully guided.
+`node tools/underloom/shot.mjs --room selvage.town --script tools/underloom/checks/corners.js --blind --hud` passed. The Thread now traces both crossings in Crank Hall (`tr-6` to `tr-15` and `tr-15` to `tr-8`), the Drifts (`dr-4` to `dr-1`) and the descent from the Crown hatch to the Mooring Head bell. The test used the actual Talk button beside the Treadler’s hand, took the shuttle from the Mooring Head and found Tie it off enabled at the other end. This check sets the hero down at each entrance. The continuous trip above measures the walking.
 
 ### Who actually comes
 
-On the way up I hear Wray, the merchant, Pim, Madder, Quillon and Oakum at the end of the row. At the knot the camera visits Hob, Wray, the Ha’penny Three with a fourth inside the coat, Pim, Madder, Quillon and Oakum. A thread runs from each to my hand. Then Mr Snell comes round without his gloves. I don’t see a sixth Fleece up there. Wray stands for the flock. I don’t see the giants either. The line about the far edge now names all four so I know whose weight I can feel. Pim gets the first morning. The other six get a line apiece at the head of the credits. Their words are below.
+On the way up I hear Wray, the merchant, Pim, Madder, Quillon and Oakum at the end of the row. At the knot the camera visits Hob, Wray, the Ha’penny Three with a fourth inside the coat, Pim, Madder, Quillon and Oakum. A thread runs from each to my hand. Then Mr Snell comes round without his gloves. I don’t see a sixth Fleece up there. Wray stands for the flock. I don’t see the giants either. The line about the far edge now names all four so I know whose weight I can feel. Pim gets the first morning. All seven get a portrait, their name and what came of helping them, one at a time before the roll. Their words are below.
 
 ### What I checked separately
 
@@ -261,13 +271,11 @@ The changed lines on the seven-missing route went from 364 words to 318, countin
 
 **Beside the stray** Ring Small Toll to call the stray home.
 
-**Three stitches** Teasel Wray will help.
+**Three stitches** Wray: All six home! I counted them twice, and then I counted them by feet.
 
 ### The Fold, after the Fleece Walk
 
 **Teasel Wray** All six Fleeces are home.
-
-**Teasel Wray** I counted them twice, and then I counted them by feet.
 
 **Teasel Wray** It walked in at supper and stood by the wall as if it had been there all along. It’s got a complaint. It told me. I’ve waited nine years.
 
@@ -525,6 +533,12 @@ Nobody had to carry him.
 
 **Mother Oakum** Soup. It isn’t a question.
 
+### If I went back for them
+
+**The Thread** Ring any shuttle bell. All seven will pull you up to the last hook.
+
+**To the last hook** All seven are pulling the shuttle up to the Reed.
+
 ### The last hook
 
 **The last row** One thread holds your world to the loom. What will you do with it?
@@ -563,7 +577,7 @@ For the first time in eleven generations, morning comes to Selvage.
 
 Quillon starts a new page. At the top he writes “Weather”.
 
-Pim cleared the drain. This morning he climbed the tower and came down again by himself.
+**Pim Latchet** Pim cleared the drain. This morning he climbed the tower and came down again by himself.
 
 **Farthing** You lifted the cup. The Three made room in their coat for a fourth.
 

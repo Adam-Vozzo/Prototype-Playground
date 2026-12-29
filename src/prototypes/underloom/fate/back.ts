@@ -3,7 +3,8 @@
  * back for them. From then on the thread leads to whoever is still missing, whoever is nearest first, and each time to the next thing that can be done about
  * it: what was left lying for a Hand before the Hand, the bell before the sheep. When they are all there, to the last row again.
  */
-import { absent, corners, type Corner, type Hand, type Now } from '../story/now';
+import { timetable } from '../world/regions/selvage/timetable';
+import { absent, canTie, corners, type Corner, type Hand, type Now } from '../story/now';
 import { whereIs } from '../story/where';
 import type { Goal } from './goals';
 
@@ -35,11 +36,21 @@ function next(c: Corner, n: Now): Omit<Goal, 'id' | 'done'> {
     }
   }
 }
+// Seven friends pull the car up the final stretch of track. Never skip Mr Snell.
+export const hookRide = (n: Now) => (!!n.flag('end.back') || n.been('reed.hook')) && !n.flag('end.tie') && n.is('#finisher') && canTie(n);
+
 /** Where to go for whoever is missing, or null while nobody has asked for that. Each keeps its id until they are there. */
 export function back(n: Now): Goal[] | null {
-  if (!n.flag('end.back') || n.flag('end.tie')) return null;
+  if ((!n.flag('end.back') && !hookRide(n)) || n.flag('end.tie')) return null;
   const gone = absent(n);
-  if (!gone.length) return [{ id: 'back', room: 'reed.hook', done, at: { thing: 'edge' } }];
+  if (!gone.length) {
+    const hook: Goal = { id: 'back', room: 'reed.hook', done, at: { thing: 'edge' } };
+    // Compare the bells with the walk itself. At the Reed keep the short walk to the thread.
+    const rides = hookRide(n) ? timetable(n.is).map(({ room }): Goal => ({
+      id: 'back', room, done, at: { find: (all) => all.filter((e) => e.kind === 'bell-pull' && !!e.interact) },
+    })) : [];
+    return [hook, ...rides];
+  }
   return gone.map((c) => ({ id: 'back.' + c, done, ...next(c, n) }));
 }
 /** Which of them it went for last, as a number for the save, and back again. */

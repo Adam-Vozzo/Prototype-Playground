@@ -82,6 +82,7 @@ export function makeHints(host: HTMLElement, game: Game) {
   // Only while the Fleece is within earshot. A queued hint can outlive the rescue.
   const stray = (g: Game) => near.stray && !g.save.flags['sixth.home'] && g.area?.room === 'drifts.walk';
   const call = (g: Game, p: Player) => stray(g) && p.has('toll') && !bout && hunted <= 0;
+  const across = (g: Game, p: Player) => g.area?.room === 'harness.court' && !!g.save.events['#provost'] && !g.save.flags['sixth.home'] && p.has('toll') && !p.learning && !bout;
   const listen = (g: Game, p: Player) => stray(g) && !p.has('toll') && !bout && hunted <= 0;
 
   // The order is who goes first when two would do.
@@ -113,6 +114,12 @@ export function makeHints(host: HTMLElement, game: Game) {
       rush: torn,
       fight: true,
       stay: 9,
+    },
+    {
+      id: 'harness:stray',
+      text: 'Hear that Fleece? Ring Small Toll here. The court carries the sound home.',
+      action: 'toll',
+      when: across, rush: across, over: (g, p) => !across(g, p),
     },
     {
       id: 'drifts:stray-bell',
