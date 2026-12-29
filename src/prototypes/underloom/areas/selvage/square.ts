@@ -274,7 +274,8 @@ function redSail(k: Kit, h: number) {
 function kitchen(k: Kit, w: number, d: number, h: number) {
   const { m } = k,
     back = -d / 2 + 0.35;
-  k.light(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
+  // On the walls it is a stove. Whoever stands before it to talk to her would be a white patch in all of that.
+  m.lamp(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4).on = 0.25;
   // Three small lamps under the ceiling, and one light between them.
   k.light(-0.4, h - 1, 0.9, tint.lamp, 9, 1.05);
   // Where she stands. Not while the water is in: then she is up on the shelf.

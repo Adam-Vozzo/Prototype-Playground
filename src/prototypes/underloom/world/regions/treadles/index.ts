@@ -8,6 +8,7 @@ import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish,
 import { CALLS, CLIMB, DRUM, LINE } from './street';
 import { pumps } from './oilers';
 import { race } from './current';
+import { pickup } from '../../../sim/props';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -32,7 +33,7 @@ const lives: Lives = {
     marks(r, 'wick').forEach((q, i) => wick(r, q, i));
     follower(r);
     r.read('tr-gallery', r.p(-0.6, 17, 5.6), { title: 'The Landing Stage', sort: 'UP TO THE THRUMS', text: 'Three lamps, one above the other, all the way to the door. Somebody goes round and fills them. The street underneath has not had anybody in it for eleven generations and is lit as well.' }, 1.2);
-    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'The gallery has fallen in. The wall it was pinned to has not. There are two piers near enough together to put a boot on each, and further along, eyes.' }, 1.6);
+    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'Jump between the two piers, then swing from the rings. The gallery fell in. The wall it was pinned to did not.' }, 1.6);
     await person(r, 'threes', r.mark('stall'));
     await life(r);
   },
@@ -118,6 +119,7 @@ const lives: Lives = {
     await r.breath();
     beams(r, 'rose', { long: 23, wide: 5.2, lean: [0, -1, 0.66], color: 0xffd3b5, level: 0.32 });
     r.read('tr-pews', r.p(9, 2, 1), { title: 'Pews', sort: 'FOR LARGE KNEES', text: 'Eight lamps to a pew and eight pews. All of them are lit and none of them is anybody. The cushions have dents in.' }, 2);
+    r.read('tr-offering', r.mark('offering').at, { title: 'A Painted Slate', sort: 'GIVEN BY THE TREADERS', text: 'The Treadler, with a lamp in her ear, and somebody small on her shoulder ringing a bell at it. Under that it says: SHE CANNOT HEAR US FROM THE FLOOR.' }, 1.5);
     await person(r, 'snell', r.mark('snell'));
     await r.breath();
     await life(r);
@@ -275,6 +277,10 @@ const lives: Lives = {
   async underbeam(r) {
     furnish(r);
     ebb(r);
+    // The menders went up the outside with both hands full. Step out on the short boards to take their line.
+    for (const [x, y] of [[9.2, 21.5], [4.2, 31.6]]) r.prop('ring', [x, y, 8], { yaw: Math.PI, size: 1.2 });
+    for (const [x, y] of [[11.2, 8.9], [7.9, 10.4], [4.5, 14.92], [11.2, 17.94], [7.9, 19.44]])
+      r.add(pickup(r.game, 'lint', r.p(x, y + 0.2, 6.35), 1, r.id));
     // West, up the beach, to what is red.
     glance(r, 'tr-17', -1.2, -0.08);
     // In from the Roll: along the stitches, and down through where they gape.

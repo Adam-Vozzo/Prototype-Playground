@@ -48,8 +48,14 @@ function walk(script, room, work) {
   return JSON.parse(line.slice(2));
 }
 
+// The Kite's string and the foot of the pool both need a walk up to the fight.
+function approach(leg) {
+  const boss = leg.room === 'crown.roost' ? 'kite' : leg.room === 'treadles.foot' ? 'treadler' : null;
+  return leg.spot && boss ? { ...leg, spot: false, to: boss } : leg;
+}
+
 if (argv.includes('--check')) {
-  const legs = [...stages().flatMap((s) => s.legs), ...sides(), ...entries(), ...backs()],
+  const legs = [...stages().flatMap((s) => s.legs), ...sides(), ...entries(), ...backs()].map(approach),
     regions = [...new Set(legs.map((l) => l.room.split('.')[0]))].filter((r) => !where || where.split('.')[0] === r);
   let bad = 0;
   for (const region of regions) {
@@ -79,9 +85,8 @@ const route = opt('route'),
 const doors = opt('doors')?.split(','),
   road = doors ? [...entries(), ...backs()].filter((l) => doors.includes(`${l.room}:${l.from}:${l.to}`)) : argv.includes('--back') ? backs() : stages().slice(0, route ? +route : undefined).flatMap((s) => s.legs);
 for (const leg of argv.includes('--side') ? [...road, ...sides()] : road) {
-  // The sleeping Kite covers the floor at the goal. Walk as far as the end of its string.
-  const l = leg.spot && leg.room === 'crown.roost' ? { ...leg, spot: false, to: 'kite' } : leg;
-  const key = [l.room, l.from, l.to].join();
+  const l = approach(leg),
+    key = [l.room, l.from, l.to].join();
     // Out again by the door one came in by, after a fight behind it: one stands there already.
     if (asked.has(key) || l.spot || l.from === l.to || !inside(l.room) || (only && only !== `${l.from}:${l.to}`)) continue;
     asked.add(key);

@@ -40,7 +40,7 @@ const dye: RegionPlan = {
       name: 'The Madder Vat', role: 'test', mins: 5, secs: 16,
       palette: 'dyeMadder', palettes: { '#dyer': 'dyeMadderLow' },
       idea: 'A red lake that lights if you look at it wrong. Everything you do here is about where the sparks go.',
-      items: [{ id: 'dy-notion-snuff', kind: 'notion', what: 'pinch' }],
+      items: [{ id: 'dy-notion-finial', kind: 'notion', what: 'lightningrod', needs: 'unpick', how: 'In a fireproof bag on the cool side of the last cut.' }],
       life: { mordant: 3, scald: 1 },
     },
     weld: {
@@ -61,7 +61,7 @@ const dye: RegionPlan = {
       name: 'The Kermes Wall', role: 'den', mins: 4, secs: 14,
       palette: 'dyeKermes',
       idea: 'A cliff of small round animals sitting still. Pop one: food, dye and a smell that brings whatever eats them. The Mordants graze it in shifts.',
-      items: [{ id: 'dy-patch-wall', kind: 'patch' }],
+      items: [{ id: 'dy-patch-wall', kind: 'patch', needs: 'unpick', how: 'In the yellow sample bag at the head of the Kermes Wall.' }],
       life: { kermes: 8, mordant: 2, tangle: 1 },
     },
     prentice: {

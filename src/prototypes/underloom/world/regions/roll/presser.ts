@@ -175,6 +175,26 @@ export const presser: Shape = (m, r) => {
     for (const y of [0.24, 0.96, 2.12, 6.28]) m.lathe(6.24, y, z, [[0, y < 0.3 ? 0.48 : 0.31], [0.13, y < 0.3 ? 0.47 : 0.31]], 16, brass);
     tube(m, [[6.24, DRY.top, z - 0.39], [6.24, DRY.top, z + 0.39]], 0.32, copper, { n: 16 });
   }
+  // The dyer's clamp. Two iron straps clasp the rail. Its beech face
+  // takes a pin, and the street doubles back across the top of it.
+  const block: Coat = { tex: 'limewood', tint: 0xe8af77, solid: 'wood', cell: 1.5 },
+    stripe = deco({ tex: 'cloth', tint: 0xa32f29, glow: 0.16 });
+  m.box(6.77, 5.31, -5.6, 0.52, 1.55, 2.78, block, 't');
+  for (const z of [-6.84, -4.36]) {
+    m.box(6.69, 5.26, z, 0.77, 1.6, 0.14, brass, 't');
+    m.bar([7.06, 5.6, z], [7.14, 5.6, z], 0.115, copper, 8);
+    m.bar([5.6, 6.62, z], [6.92, 6.62, z], 0.25, copper, 10);
+  }
+  for (let j = 0; j < 3; j++) {
+    const y = 6.87 + 0.115 * j;
+    m.box(6.17, y, -5.6, 1.72 - j * 0.04, 0.115, 2.94 - j * 0.04, { ...white, solid: 'cloth', tint: j === 1 ? 0xd46948 : 0xffedc6 }, j === 2 ? 'b' : 'tb');
+    tube(m, [[6.99, y + 0.053, -6.98], [6.99, y + 0.053, -4.22]], 0.058, j === 1 ? stripe : deco(white), { n: 6 });
+  }
+  // The roof of the last house is still hanging over the face. Its
+  // checked darn goes with the patch above it.
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++)
+    m.box(7.047, 6.51 + j * 0.18, -5.94 + i * 0.22, 0.03, 0.18, 0.219, (i + j) % 2 ? stripe : deco(white), 'b');
+
   // A curl round the drying rail, with a weighted hem and brass clips.
   tube(m, [[6.24, DRY.top, -7.74], [6.24, DRY.top, 8.94]], 0.22, copper, { n: 16, smooth: true });
   tube(m, DRY.z.map((z, i): P => [DRY.x + DRY.out[i], DRY.y - 0.16, z]), 0.09, { ...white, solid: false, tint: 0xa4563b }, { n: 10 });
@@ -267,6 +287,6 @@ export const presser: Shape = (m, r) => {
   r.mark('nip', -7, 4.9, 0.6, 0);
   r.mark('nip', 1.4, 10.3, 1.4, 0);
   r.mark('nip', -7, 15.6, 6.6, 0);
-  put(r, 'ro-patch-press', -1.6, 0.2, 2);
+  put(r, 'ro-patch-press', 6.72, 7.38, -5.6);
   for (const [x, y, z] of [[8, 0, 16], [9, 0, -6]]) r.mark('bristletail', x, y, z);
 };

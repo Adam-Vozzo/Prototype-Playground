@@ -208,6 +208,20 @@ export const core: Shape = (m, r) => {
   // On the cloth, and looking along it.
   r.mark('spawn.ro-8', -12.35, 15.88, 2.26, PI / 2 + 0.03);
   r.mark('spawn.ro-10', -12.2, 0.02, -10.6, 1.48);
+  // The first bit of home. The very same ends as the rug under Oakum's
+  // stove, in the same order, with the last plait still loose on the boards.
+  const rag = [0xd8c0a0, 0xb08878, 0xe4d2b0, 0x9c8a94, 0xeadcc0],
+    sill = r.doors['ro-10'].at[2],
+    mat = (a: number, d: number): P => [-15.65 + Math.sin(a) * d * 0.81, 0.043, sill + Math.cos(a) * d];
+  for (let i = 0; i < rag.length; i++) for (let j = 0; j < 16; j++) {
+    const a = j * PI / 16, b = (j + 1) * PI / 16, d = 2.1 - i * 0.418;
+    m.quad(mat(a, d), mat(b, d), mat(b, d - 0.414), mat(a, d - 0.414), deco({ tex: 'twist', tint: rag[i], uv: 0.5, glow: 0.18 }),
+      [[j, 0], [j + 1, 0], [j + 1, 1], [j, 1]]);
+  }
+  for (let j = 0; j < 3; j++) tube(m, Array.from({ length: 21 }, (_, i): P => {
+    const a = i * 1.2 + j * tau / 3;
+    return [-14.32 + i * 0.137, 0.073 + 0.027 * Math.sin(a), sill + 1.21 - 0.048 * i + 0.24 * Math.sin(i * 0.35) + 0.07 * Math.cos(a)];
+  }), 0.048, deco({ tex: 'twist', tint: rag[j + 1], glow: 0.22, uv: 0.5 }), { n: 5 });
   r.mark('core', centre, sampler, HOLE.z);
   r.mark('loom', HOLE.x - 0.3, 27, HOLE.z);
   put(r, 'ro-page-core', HOLE.x - 3.4, 0, HOLE.z + 3.6);

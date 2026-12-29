@@ -254,7 +254,7 @@ export class Site {
       this.chunk = makeChunk(g, MeshBVH.deserialize({ version: 1, roots, index, indirectBuffer: null } as unknown as Parameters<typeof MeshBVH.deserialize>[0], g));
       if (this.chunk) this.solids.addChunk(this.chunk);
     }
-    for (const l of shaped.lamps) this.light.lamp(new T.Vector3(...l.at), 0, l.radius, l.power).color.setRGB(...l.color);
+    for (const l of shaped.lamps) Object.assign(this.light.lamp(new T.Vector3(...l.at), 0, l.radius, l.power), { on: l.on }).color.setRGB(...l.color);
     for (const { min, max, ...z } of shaped.zones) this.solids.zones.push({ ...z, box: new T.Box3(new T.Vector3(...min), new T.Vector3(...max)) });
     for (const b of shaped.bars) this.solids.bars.add({ a: new T.Vector3(...b.a), b: new T.Vector3(...b.b), kind: b.kind, owner: null, load: 0, rung: b.rung });
     yield;

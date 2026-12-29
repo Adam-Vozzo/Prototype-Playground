@@ -81,12 +81,26 @@ export const rootdrop: Shape = (m, r) => {
           [p, q] = [pts[i], pts[i + 1]],
           l = Math.hypot(q[0] - p[0], q[2] - p[2]),
           s = t - i,
-          e = a + k2 * w;
+          tug = Math.sin(Math.PI * t) * (0.22 * Math.sin(t * 5) + 0.1 * Math.cos(t * 11)),
+          e = a + k2 * w * (1 - 0.24 * Math.sin(t * 13) ** 2) + tug;
         // To the side where it is open: east of the west one, south of the north one.
         return [mix(p[0], q[0], s) - ((q[2] - p[2]) / l) * e, mix(p[1], q[1], s) + up, mix(p[2], q[2], s) + ((q[0] - p[0]) / l) * e];
       };
-      skin(m, (u, v) => at(v, u), [1, -1], steps(0.02, pts.length - 1.02, 0.1), { tex: WOOL, solid: false, cell: 99, double: true }, { feel: 0.02, uv: (u, v) => [u, v * 8], tint: () => DYE, glow: () => 0.34 });
+      skin(m, (u, v) => at(v, u), [1, -1], steps(0.02, pts.length - 1.02, 0.1), { tex: WOOL, solid: false, cell: 99, double: true }, { feel: 0.02, uv: (u, v) => [u, v * 8], tint: (_, t) => blend(0x194878, DYE, 0.58 + 0.31 * Math.sin(t * 7 + a)), glow: () => 0.26 });
     }
+  // A blanket stitch bites into the folded edge. The long loops make
+  // the turn in the braid easy to follow when you come up out of the dye.
+  for (const [line, side] of [[west, 1], [north, -1]] as const) {
+    for (let i = 0; i < 19; i++) {
+      const f = (i + 0.55) * 2 / 19, j = Math.floor(f), a = line[j], b = line[j + 1],
+        stitch = (t: number, d: number, h: number): P => [
+          mix(a[0], b[0], f - j) + (side === 1 ? d + 0.52 : t),
+          mix(a[1], b[1], f - j) + h, mix(a[2], b[2], f - j) + (side === 1 ? t : d),
+        ],
+        long = 1.41 + 0.11 * Math.sin(2 * i);
+      tube(m, [stitch(0, long, -0.06), stitch(0, long + 0.16, 0.092), stitch(0, 2.12, 0.108), stitch(0.1, 2.36, -0.16), stitch(0.19, 2.26, -0.54), stitch(0.36, 1.88, -0.8)], 0.058, deco({ tex: 'twist', tint: 0xde9b57, glow: 0.3 }), { n: 5 });
+    }
+  }
   const fringe = (p: P, len: number, i: number) => {
     m.lathe(p[0], p[1] - 0.9, p[2], [[0, 0.14], [0.16, 0.42], [0.5, 0.46], [0.8, 0.26]], 8, deco({ tex: 'twist', tint: 0xf0e8e0, uv: 1, glow: 0.12 }));
     for (const s of [-1, 0, 1]) {
@@ -94,8 +108,8 @@ export const rootdrop: Shape = (m, r) => {
       for (let j = 1; j < pts.length; j++) m.bar(pts[j - 1], pts[j], 0.12, deco({ tex: 'twist', tint: dyed((pts[j - 1][1] + pts[j][1]) / 2, y, i), uv: 1, glow: 0.12 + 0.2 * smooth(12, 0, pts[j][1] - y) }), 5);
     }
   };
-  for (let i = 0; i < 9; i++) fringe([-10.45 + 0.12 * Math.sin(i), 31.7, 11.6 - i * 2.3], 7 + 2 * Math.sin(i * 1.7), i);
-  for (let i = 0; i < 8; i++) fringe([-8.4 + i * 2.2, 31.3 - i * 0.12, -11.1], 7.4 + 2 * Math.sin(i * 2.1), i + 20);
+  for (let i = 0; i < 9; i++) fringe([-10.45 + 0.12 * Math.sin(i), 31.7, 11.6 - i * 2.3], 9.7 + 3.8 * Math.sin(i * 1.7), i);
+  for (let i = 0; i < 8; i++) fringe([-8.4 + i * 2.2, 31.3 - i * 0.12, -11.1], 10.2 + 3.6 * Math.sin(i * 2.1), i + 20);
 
   // The torn corner. Both borders turn down with the cut, leaving the jump clear.
   // Tie the ends with the same knots as the long fringe.
@@ -116,7 +130,24 @@ export const rootdrop: Shape = (m, r) => {
 
   /* The fringe: threads as thick as trees, from up where it is day into the water. */
   for (const [x, z, R, top, sx, sz] of [[-6, 2, 1.7, 74, 1.4, -0.6], [5, -5, 2.1, 72, -1, 1.2], [9, 6, 1.6, 74, 0.6, -1.2], [-3, 10, 1.4, 74, -0.8, -1], [2, -2, 1.1, 60, 1, 1]] as const) {
-    tassel(m, x, z, top, low ? 4 : 14, R, y, { sway: [sx * 0.6, sz * 0.6] });
+    const foot = low ? 4 : 14;
+    tassel(m, x, z, top, foot, R, y, { sway: [sx * 0.6, sz * 0.6] });
+    // A wooden bead, with a plait of silk drawn tight round its waist.
+    // The nearest one hangs just opposite the doorway.
+    const high = x === -6 ? 33.6 : 29 + Math.sin(z) * 4,
+      t = (top - high) / (top - foot),
+      X = x + 0.6 * sx * (Math.sin(Math.PI * t) + t * 0.4),
+      Z = z + 0.6 * sz * (Math.sin(Math.PI * t) + t * 0.4),
+      band = (a: number, d: number): P => [X + R * 1.39 * Math.sin(a), high + d * R, Z + R * 1.39 * Math.cos(a)];
+    m.lathe(X, high, Z, [[-1.83, 0.82], [-1.83, 1.32], [-1.69, 1.43], [-1.49, 1.43], [-1.32, 1.33], [-0.68, 1.34], [-0.35, 1.52], [0.19, 1.62], [0.66, 1.55], [0.93, 1.38], [1.12, 1.36], [1.23, 1.43], [1.31, 1.28], [1.31, 0.91]].map(([h, w]) => [h * R, w * R]), 22, deco({ tex: 'plank', tint: x === -6 ? 0xcf7047 : 0x804566, glow: 0.22 }), false);
+    const circle = steps(0, tau, tau / 44);
+    for (const j of [-1, 1]) tube(m, circle.map((a) => band(a, -0.99 + j * 0.17 * Math.sin(a * 7))), 0.116 * R, deco({ tex: 'twist', tint: j === 1 ? 0x69e9da : 0xfcd99d, glow: 0.36 }), { n: 6, caps: false });
+    for (const j of [1.08, -1.56]) tube(m, circle.map((a) => band(a, j)), 0.088 * R, deco({ tex: 'iron', tint: 0xffb55f, glow: 0.29 }), { n: 6, caps: false });
+    // Frayed strands under the water vary in length with the fall of the shawl.
+    for (let i = 0; i < 9; i++) {
+      const a = i * tau / 9;
+      tube(m, [0, 0.3, 0.7, 1].map((v): P => [x + sx * 0.28 + Math.sin(a + v * 0.4) * R * (0.75 + 0.63 * v), foot + 0.8 - v * (3.25 + Math.sin(i + x)), z + sz * 0.28 + Math.cos(a + v * 0.4) * R]), (v) => (0.3 - v * 0.23) * R, deco({ tex: 'twist', tint: i % 2 ? 0x44c4b8 : 0x5685dd, glow: 0.58 }), { n: 5 });
+    }
     m.bar([x, top - 0.6, z], [x * 0.9, 79.6, z * 0.9], 0.34, deco({ tex: 'twist', tint: LINEN, uv: 1.4, glow: 0.2 }), 7);
   }
   // Twisted ones, no thicker than an arm. Whoever falls can climb out by them.
@@ -134,7 +165,10 @@ export const rootdrop: Shape = (m, r) => {
   k.lanternPost(m, r, -13.6, 32, 3, { kind: 'post', h: 3, reach: 18 });
   // Day from above, and the dye throws a little of it back.
   m.lamp(3, 72, 3, 0xdceef0, 46, 2.6);
-  m.lamp(4, 46, 2, 0xc8e0ec, 30, 1.6);
+  m.lamp(-8.5, 37, 5, 0xffdfab, 16, 2.7);
+  m.lamp(12.8, 3, 11.6, 0xffc382, 15, 3.8);
+  m.lamp(9, 6, 7, 0xf3c696, 14, 2.6);
+  m.lamp(2, 6.4, 3, 0x58f5e6, 24, 2.7);
   m.lamp(2, y + 4, 2, 0x50f0e0, 24, 1.8);
   r.mist(0, y, 0, 30, 9, 30, 0x70d8d8, 0.01);
   for (const [x, z] of [[4, 4], [-4, -6], [8, 10], [-8, 8]]) r.mark('glim', x, y - 3, z);

@@ -68,7 +68,7 @@ function cards(r: Room, wet: boolean) {
   const far = r.flag('#caught'),
     wool = r.flag('#carder'),
     home = r.flag('#farthing');
-  r.read('se-post', [-0.9, 2.2, 11.6], { title: 'Fingerpost', sort: 'FIVE ARMS', text: 'A bobbin, three chimneys, a lamp, some hills. The blue one is a line going down through a floor, and somebody has tied the real line to the post beside it. There used to be distances on it. Somebody kept them right for years, and then sawed them off, out of tact.', facts: ['All five are correct', 'None of them is on top'] }, 1.6);
+  r.read('se-post', [-0.9, 2.2, 11.6], { title: 'Fingerpost', sort: 'FIVE ARMS', text: 'The blue rope marks the trapdoor to the roads below town. Four other arms point to a bobbin, three chimneys, a lamp and some hills. There used to be distances on it. Somebody kept them right for years, and then sawed them off, out of tact.', facts: ['All five are correct', 'None of them is on top'] }, 1.6);
   r.read('se-telescope', [-0.3, bridgeY(-0.3) + 1.3, -15.8], far
     ? { title: 'Quillon’s Telescope', sort: 'TIED TO THE RAIL', text: 'Pointed up the cloth, past the Creel. There is a pale line there with one bright stitch at the top of it, and nothing moving.' }
     : { title: 'Quillon’s Telescope', sort: 'TIED TO THE RAIL', text: 'Pointed up the cloth, past the Creel. There’s a ladder in the weave, and at the top of the ladder one loose stitch, climbing. It has gone up a hand’s width since the string was tied.', facts: ['A hook would hold it', 'His arms are for writing'] }, 1.1);

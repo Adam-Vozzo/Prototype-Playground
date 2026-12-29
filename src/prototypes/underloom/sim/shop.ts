@@ -16,7 +16,7 @@ const stock: Record<string, string[]> = {
   'thrums.ropewalk': ['bodkin'],
   'drifts.vent': ['soap', 'whistle'],
   'creel.lowracks': ['magpie', 'pinch'],
-  'dye.mixing': ['eyelet', 'spore'],
+  'dye.mixing': ['eyelet'],
   'moth.market': ['tape', 'chalk'],
   'harness.narthex': ['muffle', 'kitetail'],
   'treadles.drygallery': ['sinker', 'salt'],

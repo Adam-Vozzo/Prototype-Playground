@@ -34,6 +34,8 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     fig = await loadFigure(url, skin, true),
     { node } = fig,
     acting = make(fig, look),
+    // Before anybody has moved: which way its own bone looks when the face looks straight ahead.
+    ahead = (node.updateMatrixWorld(true), new T.Vector3(0, 0, 1).applyQuaternion(node.getWorldQuaternion(new T.Quaternion())).applyQuaternion(acting.face.getWorldQuaternion(new T.Quaternion()).invert())),
     shadow = blobShadow(game.scene);
   if (part.stand) {
     node.scale.setScalar(part.stand[0]);
@@ -44,7 +46,8 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     mid = new T.Vector3(),
     q = new T.Quaternion(),
     eye = new T.Vector3(),
-    there = new T.Vector3();
+    there = new T.Vector3(),
+    seen = new T.Vector3();
   /** How far into each act they are. */
   const w: Record<string, number> = {};
   let doing = '',
@@ -108,6 +111,7 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     height: part.height,
     skin,
     face: acting.half,
+    faces: () => (seen.copy(ahead).applyQuaternion(acting.face.getWorldQuaternion(q)), Math.atan2(seen.x, seen.z)),
     crown: part.crown,
     pogo: part.pogo,
     lockable: false,

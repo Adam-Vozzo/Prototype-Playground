@@ -5,13 +5,14 @@
  *     --query "who=snarl&real=thrums.knot&at=th-3&knows=-&every=4"
  *
  * at: the door they come in by, else the first   knows: stitches, with + between, - for none   every, from: seconds   n, cols: how many stills, how many a row
- * after: stills once it is over (2.5 s apart)   style=careful|masher|idler   fight=0: only what is seen from the door   seed, hp
+ * after: stills once it is over (2.5 s apart)   style=careful|masher|idler   fight=0: only what is seen from the door   seed, hp   crook=weight: the head they have on
  */
 const q = new URLSearchParams(location.hash.split('?')[1]), who = q.get('who'), room = q.get('real'), door = q.get('at'), kit = (q.get('knows') ?? 'running').split(/[+ ]/);
 const { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'), { play } = await import('/src/prototypes/underloom/bosses/bot.ts'), { random } = await import('/src/prototypes/underloom/look/paint.ts');
 const d = await drive({ god: false, budget: 900 }), { p } = d;
 Object.assign(g.save, { events: { '#opened': 1, '#tuned': 1 }, taken: {} });
 p.lent = false; p.stitches = new Set(kit.filter((k) => k !== '-')); p.hpMax = p.hp = +(q.get('hp') ?? 5);
+if (q.get('crook')) g.save.kit = { ...g.save.kit, crooks: [...new Set([...(g.save.kit?.crooks ?? []), q.get('crook')])], crook: (p.crook = q.get('crook')) };
 const N = +(q.get('n') ?? 24), cols = +(q.get('cols') ?? 4), W = 480, H = 270, every = +(q.get('every') ?? 3), from = +(q.get('from') ?? 0);
 const c = document.createElement('canvas'); c.width = W * cols; c.height = H * Math.ceil(N / cols); const x = c.getContext('2d'); let n = 0, t = 0, next = from;
 const snap = (label) => {

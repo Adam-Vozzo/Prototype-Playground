@@ -78,7 +78,7 @@ export const garden: Shape = (m, r) => {
   for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.2, over: ground, lobes: 6, tex: 'corduroy', uv: 2.2, tint: (t) => blend(0x2c5c64, 0x122834, smooth(0.05, 0.7, t)), glow: (t) => 0.06 * smooth(0.2, 0, t) });
 
   // The other end of the trousers. Somebody has pegged the bib up to dry
-  // by its braces. The button on the turned corner carries the Puffball.
+  // by its braces. The turned corner makes a lookout over the furrows.
   const brass = deco({ tex: 'iron', tint: 0xf4b886, glow: 0.42 }),
     cord = deco({ tex: 'corduroy', tint: TEAL, uv: 2.2 }),
     seam = deco({ tex: 'twist', tint: 0xe4bb92, glow: 0.32, uv: 0.6 }),
@@ -124,6 +124,20 @@ export const garden: Shape = (m, r) => {
     tube(m, [pin(-15.6), [x, 1.2, -13], pin(-10.4), [x, 1.2, -7.6], pin(-5)], () => 0.03, deco({ tex: 'twist', tint: 0xe8d0c8, uv: 0.6 }), { n: 4, caps: false });
   }
 
+  // Where the path divides, the green yarn unwinding from a case
+  // has caught on the lamp outside the village, across the shallow water.
+  const road = laid(r, ground, { step: 0.9, x: [-21.6, 21.6] }),
+    yarn = deco({ tex: 'twist', tint: 0x76eac2, glow: 0.48, uv: 0.48 });
+  const curl = steps(0, 1, 0.025).map((t): P => {
+    const x = -4.43 - 13.17 * t, z = -7.8 - 3.4 * Math.sin(t * Math.PI * 0.88) + 0.25 * Math.sin(12 * t) - 0.95 * t;
+    return [x, Math.max(road(x, z), 0.14) + 0.068, z];
+  });
+  tube(m, curl, 0.076, yarn, { n: 6 });
+  const knot = steps(0, 2, 0.0625).map((t): P => [-17.6 - Math.sin(t * 2 * Math.PI) * 0.15, 0.33 + t * 0.14, -10.2 - Math.cos(t * 2 * Math.PI) * 0.15]);
+  m.bar(curl[curl.length - 1], knot[0], 0.06, yarn, 6);
+  tube(m, knot, 0.06, yarn, { n: 6 });
+  k.grubCase(m, r, -4.65, road(-4.65, -7.71) - 0.04, -7.71, 1.24, { yaw: -0.83, lie: true, tint: 0x86bc9c, lit: true });
+
   /* Light from people, at the ways in and out. */
   post(m, r, 17.4, 8.1, 6.2, { h: 3, reach: 20, power: 3.6 });
   post(m, r, -6.4, ground(-6.4, -15.2), -15.2, { h: 3 });
@@ -137,16 +151,16 @@ export const garden: Shape = (m, r) => {
   hung(m, r, 5, 14, 19, roof, (_x, z) => z > -4);
   for (const [x, z, w, tilt] of [[-13, 0.6, 1.8, 0.2], [7.6, 13.8, 1.4, 0.1]]) k.button(m, x, ground(x, z) + 0.05, z, w, { tilt, tint: 0x8aa09c, yaw: x });
 
-  // The spore: up on a button you would have to be pulled to.
+  // A high button you have to be pulled to. An empty husk on the way to its mother.
   k.button(m, -12.6, 11.6, 13.4, 2.8, { thread: red });
   gather(m, -12.6, ground(-12.6, 13.4) - 0.4, 13.6, 11.8, 0.8, { crown: 1.3, foot: 2.2, over: ground, tex: 'corduroy', uv: 2.2, tint: (t) => blend(0x2c5c64, 0x4c8c8c, t) });
-  r.mark('mo-notion-spore', -12.6, 12, 13.4);
+  k.grubCase(m, null, -13.45, 11.86, 13.7, 1.25, { yaw: -0.48 });
   r.mark('ring', -12.6, 15.4, 13.4);
   // The ring hangs by a cord from the shoulder. A smaller case beside
   // the path is visible from the high button and the market road alike.
   tube(m, [[-12.6, 15.8, 13.4], [-12.6, 17.8, 13.4], [-12.6, roof(-12.6, 13.4) + 0.35, 13.4]], 0.063, seam, { n: 6 });
   k.grubCase(m, r, -14.3, ground(-14.3, 2.5) - 0.1, 2.5, 3.3, { lit: true, yaw: 1.28 });
-  for (const [x, z] of [[10.8, -9], [7.2, -14], [-7.2, -7], [-14.4, -8]]) r.mark('row', x, ground(x, z), z);
+  for (const [x, z] of [[10.8, -9], [7.2, -14], [-7.2, -7], [-14.4, -1.9]]) r.mark('row', x, ground(x, z), z);
   // A second eye hangs low enough for somebody leaving the market.
   // From the swing the hat will carry one over the furrows to the cases.
   tube(m, [[-11.8, 8.6, -12.4], [-11.8, 12, -12.4], [-11.8, roof(-11.8, -12.4) + 0.28, -12.4]], 0.066, seam, { n: 6 });

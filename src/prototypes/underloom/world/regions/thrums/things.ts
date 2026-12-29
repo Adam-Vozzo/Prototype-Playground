@@ -9,6 +9,7 @@ import { c, k, type Coat } from './bits';
 import { flame } from './candle';
 import { loft } from './comb';
 import { SIGNAL } from './knot';
+import { lug } from './edging';
 import { knotted, under } from './pot';
 
 /** A mark in the room's own numbers. */
@@ -340,10 +341,17 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
         }),
         over = under(i);
       if (over >= 0) held.push({ by: over, at: new T.Vector3(0, -0.24, 0), thick: 0.07, tint: 0xfff0c8 });
-      return held.map(({ by, at, thick, tint }) => {
+      return held.map(({ by, at, thick, tint }, j) => {
         const b = at.clone().add(foot(by));
         ends.push({ b, by, at });
-        return { a: knot(i), b, thick, tint };
+        // Each leg ends in its own socket. The upper cord alone uses the centre.
+        const a = knot(i);
+        if (by === i) {
+          const [dx, dz] = lug(i, j);
+          a.x += dx;
+          a.z += dz;
+        }
+        return { a, b, thick, tint };
       });
     });
   await r.breath();

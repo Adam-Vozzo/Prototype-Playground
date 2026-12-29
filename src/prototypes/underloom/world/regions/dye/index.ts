@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Dyeworks, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { stitched } from '../../kits/red';
 import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
 import { seal } from '../../../sim/goods/seals';
@@ -78,7 +79,7 @@ const rooms: Lives = {
       // The mouths of the three launders. Each jet narrows as it falls.
       for (const [dye, light] of [['red', 0xffb085], ['yellow', 0xffeba0], ['blue', 0x92cdff]] as const) {
         const [x, bed, z] = mouths[dye], y = bed + 0.12, drop = y - vatLevel + 0.1;
-        fall(r, [0, 0.18, 0.4, 0.7, 1].map(t => [x - 1.2 * Math.sqrt(drop) * t, y - drop * t * t, z]), [[0, 0, 0.57], [0, 0, 0.57], [0, 0, 0.51], [0, 0, 0.46], [0, 0, 0.44]], { color: RIBBON[dye], light, torn: 0.17 });
+        fall(r, [0, 0.18, 0.4, 0.7, 1].map(t => [x - 1.2 * Math.sqrt(drop) * t, y - drop * t * t, z]), [[0, 0, 0.57], [0, 0, 0.57], [0, 0, 0.51], [0, 0, 0.46], [0, 0, 0.44]], { color: RIBBON[dye], light, torn: 0.17, pool: vatLevel });
       }
     }
     if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
@@ -86,7 +87,7 @@ const rooms: Lives = {
     await animals(r);
   },
   async madder(r) {
-    lay(r, { 'dy-notion-snuff': 'snuff' });
+    stitched(r, 'dy-notion-finial', 'firebag', 0.84, 0x9efffd, 'stripe');
     for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
     if (!r.flag('#dyer')) {
       lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, KNUCKLES);
@@ -122,7 +123,7 @@ const rooms: Lives = {
     await animals(r, { glim: spots(r, 'glim'), haunt: [one.clone().lerp(two, 0.5)] });
   },
   async kermeswall(r) {
-    lay(r, { 'dy-patch-wall': 'patch' });
+    stitched(r, 'dy-patch-wall', 'patch', 1.06, 0x876234);
     r.prop('ring', r.mark('ring').at);
     await animals(r, { kermes: spots(r, 'kermes') });
   },
@@ -194,7 +195,7 @@ const rooms: Lives = {
   },
   async tidemark(r) {
     r.read('dy-tags', r.mark('tags').at, { title: 'A Board of Tags', sort: 'NOTICE', text: 'One for everybody in the street, and all of them turned to OUT. Forty-one are brass. The last one is a button, for Mrs Pritchard\'s baby.', facts: ['In: nobody', 'Out: 42'] }, 2.6);
-    if (!r.flag('#dyer')) return void fall(r, [[5.3, 9.95, 28.2], [5.3, 9.9, 29], [5.3, 9.2, 29.6], [5.3, 6.4, 30], [5.3, 0.1, 30.2]], [1.1, 0, 0], { color: 0x3f86e6, light: 0xcfe6ff, glow: 1.1 });
+    if (!r.flag('#dyer')) return void fall(r, [[5.3, 9.95, 28.2], [5.3, 9.9, 29], [5.3, 9.2, 29.6], [5.3, 6.4, 30], [5.3, 0.1, 30.2]], [1.1, 0, 0], { color: 0x336db8, light: 0xb7dafa, glow: 0.81, pool: 0.07 });
     lay(r, { 'dy-page-tide': 'page' });
     if (!r.game.save.taken['dy-patch-tide']) {
       const loose = () => lay(r, { 'dy-patch-tide': 'patch' });
