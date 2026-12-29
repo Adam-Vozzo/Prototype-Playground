@@ -62,17 +62,20 @@ async function make(f: Fight): Promise<Body> {
       if (bait || !ring.box.containsPoint(at) || (source === f.hero && f.hero.crouch && kind === 'step')) return;
       // The sounding floor carries a footfall across the Court. A crash drowns out the next few steps.
       if (at.distanceTo(f.at) > radius * 3 || radius < 1) return;
+      quiet = 0;
       heard.copy(at).y = f.floor;
       f.within(heard, 14);
       if (f.stage === 'warn' && listening() && deaf <= 0 && /^(dash|bell|smash|thud|break)$/.test(kind)) lure();
     }),
     pin = game.bus.on('pin', ({ at, kind }) => {
       if (f.stage !== 'warn' || bait || !listening() || deaf > 0 || (kind !== 'stick' && kind !== 'clink') || !ring.box.containsPoint(at)) return;
+      quiet = 0;
       heard.copy(at).y = f.floor;
       f.within(heard, 14);
       lure();
     });
   let sinks = 0,
+    quiet = 0,
     deaf = 0,
     bait = false,
     cross = false,
@@ -244,6 +247,13 @@ async function make(f: Fight): Promise<Body> {
       time += dt;
       deaf = Math.max(0, deaf - dt);
       if (f.stage === 'wakes') f.within(heard.copy(f.hero.pos).setY(f.floor), 14);
+      // In the silence between notes even a breath carries. Never turn once the lip has left the floor.
+      if (f.on && (quiet += dt) >= 2.4 && !bait && (f.stage === 'roam' || f.stage === 'spent' || (f.stage === 'warn' && listening()))) {
+        quiet = 0;
+        f.within(heard.copy(f.hero.pos).setY(f.floor), 14);
+        game.fx.burst('ring', heard, { size: 0.7, color: 0xffdf8b });
+        game.sound.play('bell-mid', heard, { pitch: 1.7, gain: 0.18 });
+      }
       // It pitches after the loudest note. Leave that spot before it commits and it goes right over.
       if (bait && f.stage === 'warn' && listening() && Math.hypot(heard.x - f.hero.pos.x, heard.z - f.hero.pos.z) > 2.35) topple();
       if (f.stage !== 'warn') bait = false;
@@ -359,7 +369,7 @@ async function make(f: Fight): Promise<Body> {
       bait = cross = false;
       cut = null;
       heard.copy(home.at);
-      deaf = pitch = roll = swing = spin = nod = 0;
+      quiet = deaf = pitch = roll = swing = spin = nod = 0;
       rang = 9;
     },
     dispose() {
@@ -416,11 +426,11 @@ const plan: BossPlan = {
       hp: 155,
       rest: 0.22,
       moves: {
-        roll: { does: 'Lies down on its side and rolls through you, and has to be got up again.', tell: 1.25, sure: 0.35, active: 1, recover: 4.4, harm: 1, danger: [{ kind: 'lane', long: 16, wide: 3.4, high: 3.2, grows: true }], answers: ['away'], near: 2.4, far: 15 },
+        roll: { does: 'Lies down on its side and rolls through you, and has to be got up again.', tell: 1.25, sure: 0.35, active: 1, recover: 2.5, harm: 1, danger: [{ kind: 'lane', long: 16, wide: 3.4, high: 3.2, grows: true }], answers: ['away'], near: 2.4, far: 15 },
         peal: { ...hush, does: 'One.', tell: 0.95, recover: 0.5, then: 'peal2' },
-        peal2: { ...hush, does: 'And another.', tell: 0.8, recover: 4.6, only: 'then' },
-        tongue: { does: 'As before, sooner.', tell: 0.85, active: 0.36, recover: 3.5, harm: 1, danger: [{ kind: 'sweep', long: 4.8, from: 70, to: -70, thick: 0.9, low: 0.92, high: 2.6 }], answers: ['duck', 'away', 'stitch'], far: 4.8 },
-        bow: { does: 'As before, sooner.', tell: 0.85, sure: 0.28, active: 0.16, recover: 3.55, harm: 1, danger: [{ kind: 'lane', long: 5, wide: 2.5, high: 3 }], answers: ['behind', 'away'], far: 5.2 },
+        peal2: { ...hush, does: 'And another.', tell: 0.8, recover: 2.5, only: 'then' },
+        tongue: { does: 'As before, sooner.', tell: 0.85, active: 0.36, recover: 2.5, harm: 1, danger: [{ kind: 'sweep', long: 4.8, from: 70, to: -70, thick: 0.9, low: 0.92, high: 2.6 }], answers: ['duck', 'away', 'stitch'], far: 4.8 },
+        bow: { does: 'As before, sooner.', tell: 0.85, sure: 0.28, active: 0.16, recover: 2.5, harm: 1, danger: [{ kind: 'lane', long: 5, wide: 2.5, high: 3 }], answers: ['behind', 'away'], far: 5.2 },
       },
     },
   ],
