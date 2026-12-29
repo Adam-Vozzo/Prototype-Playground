@@ -23,6 +23,9 @@ export default {
         [`${a}>${b}`, [...first, [12.4, 14, 21.8], [-0.4, 7, 21.8], [0.98, 7, 19], [0.98, 0, 5.4], ...last]]))),
     'dy-1>dy-4': NOSE,
     'dy-4>dy-1': [...NOSE].reverse(),
+    // From the plug, get through the dry gate before turning south.
+    // Otherwise the walker climbs the gallery and tries to jump its rail.
+    'dy-18>dy-16': [foot(1.2, 0, -4), [9, 0, 10], [15.3, 0, 22.4]],
   },
   'dye.dryingloft': Object.fromEntries(['dy-2', 'dy-8', 'dy-15'].map((a) => [`${a}>dr-warm`, [foot(...LOFT[0]), ...LOFT.slice(1)]])),
   'dye.tidemark': {
