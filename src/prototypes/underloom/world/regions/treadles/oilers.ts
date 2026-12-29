@@ -110,7 +110,7 @@ function housings(m: Mason) {
       m.bar([-0.64, 1.18 * s, 0], [0.64, 1.18 * s, 0], 0.123, bronze, 10);
       for (const k of [-1, 1]) m.bar([s * 0.53, k * 1.04, 0.11], [s * 0.53, k * 1.04, 0.16], 0.055, bronze, 6);
     }
-    sole(m, 0, 0, 0.125, 0, 2.16, q.side === 1 ? -1 : 1, plate, true);
+    sole(m, 0, 0, 0.142, 0, 2.16, q.side === 1 ? -1 : 1, plate, true);
   });
 }
 
@@ -160,7 +160,7 @@ export function pumps(r: Room) {
         });
         if (side) {
           const q = faces[side > 0 ? 0 : 1];
-          sole(m, q.x + Math.sin(q.yaw) * 0.14, 3, q.z + Math.cos(q.yaw) * 0.14, q.yaw, 2.16, side === 1 ? -1 : 1, amber, true);
+          sole(m, q.x + Math.sin(q.yaw) * 0.16, 3, q.z + Math.cos(q.yaw) * 0.16, q.yaw, 2.16, side === 1 ? -1 : 1, amber, true);
         } else {
           along(cross.slice(3), (x, z, yaw) => {
             if (x > -17.2) sole(m, x, street(x) + 0.052, z, yaw + Math.PI, 0.84, 1, violet);
