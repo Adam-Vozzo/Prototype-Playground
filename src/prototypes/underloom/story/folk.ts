@@ -39,9 +39,9 @@ export const folk: Record<string, Folk> = {
       farthing: 'Farthing went to look for a button and missed supper.',
       beaten: 'You can hide under a shelf when the loom strikes.',
       wrist: 'You are still holding the thread even when you forget it’s there.',
-      'next-grub': 'A grub climbed the chimney by pushing against both walls.',
+      'next-grub': 'The Case-Makers in Mothwood can teach you to climb walls.',
       'next-vinegar': 'The washing smells of vinegar from the Dyeworks.',
-      'next-sheet': 'There’s a great roll under a sheet at the front of the loom.',
+      'next-sheet': 'The list in the Roll tells you where you came from.',
     },
   },
   quillon: {
@@ -60,7 +60,7 @@ export const folk: Record<string, Folk> = {
       'readings-done': 'He has the three readings you took with the Lens.',
       cut: 'If the loom finishes, everyone goes with the cloth.',
       reading: 'He’s reading aloud to the Reader.',
-      'next-wood': 'Everyone in Mothwood lives upstairs without any stairs.',
+      'next-wood': 'The Case-Makers in Mothwood can teach you to climb walls.',
       'next-pedals': 'The two pedals used to take turns.',
       'next-cliff': 'The cliff that flutters is made of cards.',
     },
@@ -157,20 +157,20 @@ export const folk: Record<string, Folk> = {
   snell: {
     name: 'Mr Snell', seen: 'A tall man in grey wears a hat and gloves.',
     line: 'Mr Snell is the tall man in grey who spoke to you about the last row.',
-    want: (n) => n.is('#finisher') ? 'He’ll help you decide what to do with the cloth at the last hook.'
+    want: (n) => n.is('#finisher') ? 'He wants you to decide what happens to the cloth at the last hook.'
       : n.flag('scene.snell.fell') ? 'He wants your permission to finish the cloth.'
-      : n.said('snell', 'still-here') && !n.is('#row') ? 'He wants you to go down to the middle of the loom when you’re ready.'
+      : (n.said('snell', 'still-here') || (n.said('snell', 'office') && n.hands === 4)) && !n.is('#row') ? 'He wants you to go down to the middle of the loom when you’re ready.'
       : n.said('snell', 'office') || n.flag('scene.snell.office') ? 'He’s invited you to sit with him in his office.'
       : n.said('snell', 'box') ? 'He asked whether you would finish the cloth or leave it to wear through.' : nothing,
     words: {
-      box: 'Everyone has lived through the same evening for eleven generations.',
+      box: 'He cut the stitch hoping the four would let go to catch it.',
       bench: 'Mr Snell found no record of anyone drowning in the dyer’s street.',
-      chapel: 'He kept the Treadler company and filled the lamps for her.',
+      chapel: 'He kept the Treadler company at the Last Pedal.',
       office: 'Your file is empty, so he can’t say what will happen to you.',
       'still-here': 'All four have let go and only you are holding on.',
       cut: 'He cut the stitch hoping the four would let go to catch it.',
       'cut-me': 'He cut your thread without waiting for an answer.',
-      job: 'He finishes things and offered to explain if you asked twice.',
+      job: 'He cuts the cloth off the loom when a world is finished.',
       finish: 'He cuts each finished cloth from the loom so the next one can begin.',
     },
   },
@@ -262,11 +262,11 @@ export function account(n: Now, who: string) {
     }
   }
   if (who === 'snell') {
-    if (said('finish') || n.is('#finisher') || n.flag('scene.snell.fell')) line = 'Mr Snell cuts finished worlds off the loom.';
+    if (said('box') || said('bench') || said('chapel') || n.flag('scene.snell.office') || said('finish') || n.is('#finisher') || n.flag('scene.snell.fell')) line = 'Mr Snell cuts finished worlds off the loom.';
     else if (!said('box')) line = 'Mr Snell is the tall man in grey gloves.';
-    if (n.is('#finisher')) last = 'He put down his scissors and left the choice to you.';
-    else if (n.flag('scene.snell.fell')) last = 'He was sorry he hadn’t given you time to answer before.';
-    else if (n.flag('scene.snell.office') && !said('office')) last = 'He invited you into his office.';
+    if (n.is('#finisher')) last = 'He left the choice to you at the last hook.';
+    else if (n.flag('scene.snell.fell')) last = 'He wants to cut the cloth now, while you still have a chance to stop him.';
+    else if (n.flag('scene.snell.office') && !said('office')) last = 'He cut the stitch, but you caught it before the four could let go.';
   }
   if (who === 'pim' && n.flag('pim.down') && !said('town')) last = n.is('#drained') ? 'He climbed down and pulled a hat out of the drain.' : 'He decided to go first and talk you down too.';
   if (home(n) && (said('wash') || said('wash-ask') || said('news.treadler'))) want = help;

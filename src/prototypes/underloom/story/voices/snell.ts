@@ -27,27 +27,29 @@ const tea = (g: Game) => {
 export const answered = (m: Mind) =>
   m.flag('snell.answer.finish') ? "You told me once that you'd have finished it." : m.flag('snell.answer.leave') ? "You told me once that you'd have left it alone." : m.flag('snell.answer.unsure') ? "You told me once that you didn't know what you'd have done." : null;
 
-/** Where they have met: at the end of a row, and then, perhaps, across a gap. */
-const before = (m: Mind) =>
-  m.flag('scene.snell.hat') ? 'I raised my hat to you at the Creel. You had your hands full.' : 'We have met. You were at the end of a row, and I had the scissors. I have been hoping to apologise at more length.';
+/** Every meeting can be the first. The hat is a reminder only if they saw him. */
+const before = (m: Mind) => m.flag('scene.snell.hat') ? 'We met at the Creel. I raised my hat.' : 'I believe I owe you an apology.';
+const trade = (m: Mind) => m.n.hands || m.n.is('#truth')
+  ? 'Snell, the Finisher. I cut each finished world off the loom.'
+  : 'My name is Snell. My job is to cut each finished world off the loom.';
 const finishing = () => [
-  S('Cloth. When the last row is done it is cut off, and rolled, and put away, and the next one is started. I have done ten.', 'fold'),
-  S('It is one stroke. Nobody feels it. I know that because I asked them. One lady said it was like remembering where she had left something.'),
-  S('Then I sweep up, and wash the floor. Then I generally go for a walk.'),
+  S('I cut the cloth off the loom when the last row is done.', 'fold'),
+  S('Everyone in that world falls asleep. I roll them up together.'),
+  S('The loom starts another world. I sweep the floor. I have done ten.'),
 ];
 const opens: Exchange[] = [
   {
     id: 'box',
     when: (m) => at(m, box),
     say: (m) => [
-      S("Good evening. Do sit. I don't think this is anybody's box, but if it's yours I'll go.", 'nod'),
-      S(`I ought to say who I am, since there's only this gap. ${m.n.said('snell', 'bench') ? "It's Snell. We've had tea." : `Snell. ${before(m)}`}`, 'fold', leaves('box')),
-      S("There's a flask on the ledge, by your left hand. It's tea. I made it properly. Nobody has asked me to, so please don't feel that they did.", 'offer'),
-      S('I had hoped to put a question to you. You are free to say no.'),
+      S(trade(m), 'nod'),
+      S('I cut the stitch to make the four holding the loom let go.', 'fold', leaves('box')),
+      S(m.n.said('snell', 'bench') ? 'Do sit down. I have brought your cup again.' : before(m), 'offer'),
+      S('One row left. Finish it and this world ends. Leave it on the loom and it wears through.'),
       ask(
-        S('Suppose there is a cloth with one row still to do. Everyone in it is well. They have had the same evening for eleven generations. Finish it, and it ends. Leave it, and it wears through. What would you have done?', 'fold'),
-        ['Finished it.', [S("Thank you. People do say that. They generally say it about somebody else's cloth.", 'nod', told('finish')), S("I'll remember that you said it kindly.")]],
-        ['Left it alone.', [S('Yes. So did they. I have a great respect for it.', 'nod', told('leave')), S('I only wish it held.', 'sad')]],
+        S('Would you finish this world, in my place?', 'fold'),
+        ['Yes. Finish it.', [S("Thank you. People do say that. They generally say it about somebody else's cloth.", 'nod', told('finish')), S("I'll remember that you said it kindly.")]],
+        ['No. Leave it alone.', [S('So would the four who stopped the loom.', 'nod', told('leave')), S('I only wish the cloth would hold.', 'sad')]],
         ["I don't know.", [S('No. Nor do I, and I have been asked for longer.', 'nod', told('unsure')), S("It's the best answer I have had from in there. I've had Provosts.")]],
       ),
     ],
@@ -56,12 +58,12 @@ const opens: Exchange[] = [
     id: 'bench',
     when: (m) => at(m, bench),
     say: (m) => [
-      S(m.n.said('snell', 'box') ? "Ah. We've met, through a grille. Do sit down. It's dry, this end." : `Do sit down. It's dry, this end. Snell. ${before(m)}`, 'hat', leaves('bench')),
-      S('I come here to look at cloth that nobody is asking me about.', 'sit'),
-      S(`That red is very good. Master Murrey did it the week his street flooded. ${m.flag('forgiven.murrey') ? "He believed he had drowned them, you know. I told him I'd no record of it. I'm so glad somebody has made him listen." : "He believes he drowned them, you know. I told him I've no record of it. I would have. He said that was just the sort of thing I'd say."}`, 'think'),
+      S(m.n.said('snell', 'box') ? 'Snell again. I still have the scissors. Do sit down.' : trade(m), 'hat', leaves('bench')),
+      S('I cut the stitch so the four holding the loom would let go to catch it.', 'sit'),
+      S(m.flag('forgiven.murrey') ? 'Thank you for telling Master Murrey his neighbours got out of the flood.' : 'Master Murrey thinks he drowned his neighbours. I’ve no record of a drowning. I would have.', 'think'),
       ask(
         S('Will you have some tea? I bring two cups. One lives in hope.', 'offer'),
-        ['Yes, please.', [S("There. It's from a set of twelve. The other eleven are out on loan. I'm told there is a bean in one of them.", 'pour', tea)]],
+        ['Yes, please.', [S('I kept this cup for you. The others are out on loan.', 'pour', tea)]],
         ['No, thank you.', [S("Quite all right. I'll pour it, and it can sit here and be offered.", 'pour')]],
       ),
     ],
@@ -70,30 +72,29 @@ const opens: Exchange[] = [
     id: 'chapel',
     when: (m) => at(m, chapel),
     say: (m) => [
-      ...(m.met ? [] : [S(`Good evening. Snell. ${before(m)}`, 'bow')]),
-      S("Come in under this. It's only an umbrella, but I have explained the position to it.", 'umbrella', leaves('chapel')),
-      S("I came to sit with her. One does. She can't talk, with a hand over her mouth, so I told her about the weather. I had to go and look at some first."),
-      S("They left their lamps on for her when they went. I've been round with the oil.", 'nod'),
-      S("I'm not here to ask her for anything. It would be a poor sort of visit.", 'shake'),
+      S(m.met ? 'I’ve come to sit with the Treadler. She still won’t let go.' : trade(m), 'bow'),
+      S('I cut the stitch to make the four let go. The Treadler still has her foot on the pedal.', 'umbrella', leaves('chapel')),
+      S('She can’t speak with her hand over her mouth, so I tell her about the weather.'),
+      S('I have to go outside and look at some first.', 'nod'),
+      S('You’ll find her at the Last Pedal. I only came to keep her company.', 'shake'),
     ],
   },
   {
     id: 'office',
     when: (m) => at(m, office),
     say: (m) => [
-      S("Please don't get up. No. You haven't sat down. Please do that, and then don't get up.", 'hat', leaves('office')),
-      S("That chair is yours. It has been yours since I ordered two.", 'offer'),
-      ask(S("I've just made it. Would you?", 'offer'), ['Yes, please.', [S('This is the twelfth cup. I kept it back. I had a feeling there would be a visitor, and I was only out by a generation or so.', 'pour', tea)]], ['No, thank you.', [S("Then I'll put the saucer on top, and it will keep. Things do, here.", 'pour')]]),
-      S("Now. I have your file. I read it again this evening. There is nothing in it.", 'think'),
-      S("Four thousand people upstairs, and I can tell you what each of them will have for supper on the last night. You, I haven't the least idea. I can't tell you how restful it is.", 'nod'),
-      ...(m.n.flag('snell.tea') > 1 ? [S('You always say yes to tea. I had put that down in pencil. I have rubbed it out again. It ought to be a surprise.', 'offer')] : []),
+      S('Your file is empty, Ravel. The loom has no instructions for you.', 'hat', leaves('office')),
+      S('I can tell you what four thousand people will have for supper. You might have anything.', 'offer'),
+      ask(S(m.n.flag('snell.tea') > 1 ? 'Tea again? I put you down for yes, in pencil.' : 'May I offer you tea?', 'offer'), ['Yes, please.', [S('I kept the twelfth cup for you.', 'pour', tea)]], ['No, thank you.', [S('I’ll put the saucer on top, in case.', 'pour')]]),
+      S(m.n.hands === 4 ? 'All four have let go. Only the stitch round your wrist is keeping the loom still.' : 'The loom will wait until all four let go. Then it will wait for you.', 'think'),
+      S(m.n.hands === 4 ? 'Open your hand in the Core and the loom will weave the last row.' : 'Ask the others to let go before you take your stitch to the Core.', 'nod'),
     ],
   },
   {
     id: 'still-here',
     again: true,
     when: (m) => at(m, office) && m.n.is('#dyer+#provost+#treadler+#reader'),
-    say: () => [S('All four. Then it is only you.', 'nod'), S("Go down to the middle, when you're ready. Take your time over it. I've a second pot on.", 'offer')],
+    say: () => [S('Only you are holding the loom still now.', 'nod'), S('Let go of the stitch in the Core to finish the last row. Take your time. I’ve a second pot on.', 'offer')],
   },
 ];
 const asks: Exchange[] = [
@@ -102,9 +103,9 @@ const asks: Exchange[] = [
     ask: 'It was you who cut the stitch.',
     when: (m) => m.n.is('#caught') && !at(m, fell),
     say: () => [
-      S('Yes.'),
-      S('One row was wearing through, under everybody, and four people were leaning on it in good faith. I thought that if a stitch went climbing towards the town, they would let go to catch it.', 'fold'),
-      S("They didn't. You did. I hadn't reckoned on anybody.", 'sad'),
+      S('Yes. I cut the stitch that you caught.'),
+      S('I thought the four holding the loom would let go to catch it.', 'fold'),
+      S('They didn’t. You did.', 'sad'),
       S('I am sorry about your wrist.'),
     ],
   },
@@ -113,18 +114,18 @@ const asks: Exchange[] = [
     ask: 'You cut the thread I was on.',
     when: (m) => !m.n.is('#caught') && !at(m, fell),
     say: () => [
-      S('Yes. I did ask. I did not wait to be answered, and that is not the same as asking.', 'sad'),
-      S('There was one stitch that I wanted to come loose. I had not seen that there was anybody on it. One ought to look.', 'fold'),
+      S('Yes. I cut the thread under your feet. I hadn’t seen you there.', 'sad'),
+      S('I wanted the four holding the loom to let go and catch the stitch.', 'fold'),
+      S('I asked your permission and didn’t wait for the answer. I’m sorry.'),
     ],
   },
   {
     id: 'job',
     ask: 'What is it that you do?',
-    // Whoever has met one of the four has heard already. Anybody else has to ask him twice.
     when: (m) => !at(m, fell) && !m.n.hands && !m.n.is('#truth'),
     say: () => [
-      S('I finish things.', 'fold'),
-      ask(S("I'll say more, if you ask me twice. I have found that people would generally rather I didn't, over tea."), ['Then I am asking twice.', finishing], ['Once will do.', [S('Thank you. It is a very nice evening for not talking about it.', 'nod')]]),
+      S('My job is to cut finished cloth off the loom.', 'fold'),
+      ask(S('Would you like to know what becomes of the people? Some prefer to finish their tea first.'), ['Please tell me.', finishing], ['That’s enough.', [S('Thank you. It is a very nice evening for not talking about it.', 'nod')]]),
     ],
   },
   {
@@ -138,23 +139,23 @@ const asks: Exchange[] = [
     ask: 'Do you know what I have been doing?',
     when: (m) => m.n.hands > 0 && m.n.hands < 4 && !at(m, fell),
     say: (m) => [
-      S(`You have taken out ${m.n.hands === 1 ? 'one of the stays' : m.n.hands === 2 ? 'two of the stays' : 'three of the stays'}. ${m.flag('quillon.sent') ? 'You wanted the Beat to stop hurting people. It will.' : "I don't think anybody had told you what it was. I am not sure that anybody had told me about you."}`, 'nod'),
-      S('I ought to thank you, and I find I can\'t do that without first telling you what they were for. They were for stopping me.', 'fold'),
-      S('When the last one is out there will be one more row, and then I am sent for. I thought you should hear it from the person it suits.', 'sad'),
+      S(`You’ve persuaded ${['', 'one', 'two', 'three'][m.n.hands]} of the four to let go of the loom.`, 'nod'),
+      S(m.flag('quillon.sent') ? 'Quillon wants the blows to stop. The four wanted to stop me cutting their world away.' : 'They stopped the loom to keep me from cutting their world away.', 'fold'),
+      S('When the last row is woven, I’ll be there with the scissors. I thought you ought to know.', 'sad'),
     ],
   },
   {
     id: 'tired',
     ask: 'You look tired.',
     when: (m) => at(m, bench, chapel, office),
-    say: () => [S('Yes.', 'nod'), S("Nobody has asked me that since the fourth cloth. It's the standing. I was made to be open or shut, and I have been shut, and waiting, for rather a long time.", 'think'), S('Thank you for noticing. It has done me good.')],
+    say: () => [S('I’ve waited eleven generations to cut this cloth.', 'nod'), S('I was made to open and shut. Waiting was an addition.', 'think'), S('Thank you for noticing.')],
   },
   {
     id: 'glove',
     ask: 'Your glove has been mended.',
     when: (m) => at(m, bench, office),
     say: () => [
-      S("It was cut from the inside. Something in the sweepings took a piece out of it. I'd bent down to see if it was all right.", 'think'),
+      S('Something in the sweepings bit through my glove. I’d bent down to see if it was all right.', 'think'),
       S('I darned it with what was lying about. You may recognise the colours. I have never liked to say so.', 'offer'),
     ],
   },
@@ -162,7 +163,7 @@ const asks: Exchange[] = [
     id: 'black',
     ask: "I'd have thought you'd wear black.",
     when: (m) => at(m, bench, box),
-    say: () => [S('Black would be presuming.', 'shake'), S('People see it at the door and think something sad has happened. Usually I am only early.')],
+    say: () => [S('Black makes people think somebody has died.', 'shake'), S('Usually I am only early.')],
   },
   {
     id: 'mothers',
@@ -178,8 +179,8 @@ const asks: Exchange[] = [
     ask: 'What happens if nobody finishes it?',
     when: (m) => at(m, chapel, office),
     say: () => [
-      S('It goes on for as long as it holds. I should say two winters. There is no winter, but you know what I mean.', 'think'),
-      S("Then it goes at the worn place, by itself. That isn't a cut. That's a tear. I saw one, when I was new. I would rather you didn't.", 'sad'),
+      S('The cloth will tear where the loom keeps hitting the same row.', 'think'),
+      S('A cut puts everyone to sleep. I saw a tear once. I would rather you didn’t.', 'sad'),
     ],
   },
   {
@@ -187,9 +188,9 @@ const asks: Exchange[] = [
     ask: 'What was I?',
     when: (m) => at(m, office) && m.n.is('#truth'),
     say: () => [
-      S('Ends. Nine of them, if I counted properly. You were on my floor when I had cut the last one, over by the wall.', 'nod'),
+      S('You were nine ends of thread left over from the last world.', 'nod'),
       S('I am a careful sweeper. I remember looking at that corner, and deciding it was clean enough.', 'think'),
-      S("She comes in with a basket, after. She has come every time. She thinks I don't see her. She's the size of a house.", 'offer'),
+      S('Mother Oakum came for you with her basket. She thinks I don’t see her. She’s the size of a house.', 'offer'),
     ],
   },
   {
@@ -197,7 +198,7 @@ const asks: Exchange[] = [
     ask: 'What is it like for them, on the roll?',
     when: (m) => at(m, office),
     say: () => [
-      S('They have one evening, the last, and they have each other. They are not unhappy. They do not go on.', 'fold'),
+      S('The people in the Roll are asleep together. They dream their last evening over and over.', 'fold'),
       S("I won't tell you that it's the same as being well. You have walked through it. You would know I was being kind."),
     ],
   },
@@ -206,26 +207,26 @@ const asks: Exchange[] = [
     ask: "Isn't there any other way?",
     when: (m) => at(m, office),
     say: (m) => [
-      S('People have looked. A cloth comes off the loom when it is cut. It is the only way anybody has ever had it off.', 'think'),
-      S('If somebody had hold of every edge of it, all at the same moment, and there was one person who knew the knot, I suppose it might come off whole. I have never had the hands. I have two, and you know what they are.', 'unglove'),
+      S('You could tie the edges together and lift the world off the loom in one piece.', 'think'),
+      S('Someone would have to hold every edge while you tied the knot.', 'unglove'),
       S(
-        m.n.forgiven === 4 ? 'You would want the four who are holding it now, and you would want them to have forgiven themselves. I gather you have been round.' : `You would want the four who are holding it now. They would have to be able to look at each other. At present ${m.n.forgiven ? 'some of them' : 'they'} can't look at a kettle.`,
+        m.n.forgiven === 4 ? 'All four who stopped the loom could bear to help now. You’ve seen to that.' : 'The four who stopped the loom would have to help. Some still blame themselves.',
         'fold',
       ),
-      S("I don't recommend it. I don't know what it would be like. I only think I would have liked to see it.", 'sad'),
+      S('I’ve never tried it. I have only two hands, and you know what they are.', 'sad'),
     ],
   },
   {
     id: 'next',
     ask: 'What comes after this cloth?',
     when: (m) => at(m, office, chapel) && (m.n.been('cards.blanks') || m.n.is('#truth')),
-    say: () => [S('The next one. They are in the Blanks, waiting to come in. I look in on them.', 'nod'), S("They haven't complained. I think they are very small.")],
+    say: () => [S('The loom starts another world.', 'nod'), S('I look in on the new people. They’re very small.')],
   },
   {
     id: 'stop',
     ask: "Couldn't you just not do it?",
     when: (m) => at(m, office) && m.n.said('snell', 'if-not'),
-    say: () => [S("I have been just not doing it for eleven generations. It's the hardest work I have ever had.", 'sad'), S("I'm not complaining. The tea is better.")],
+    say: () => [S('I’ve put off cutting this cloth for eleven generations.', 'sad'), S('It’s the hardest work I’ve ever had. The tea is better.')],
   },
   {
     id: 'umbrella',
