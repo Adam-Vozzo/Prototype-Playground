@@ -15,6 +15,8 @@ interface Card {
   line: string;
   how?: string;
   early?: boolean;
+  /** Seconds it holds back, for whoever has something to look at first. */
+  after?: number;
   picture?: HTMLElement;
   done?: () => void;
 }
@@ -61,7 +63,7 @@ export function makeCards(host: HTMLElement, game: Game) {
     get up() {
       return !!now;
     },
-    got(item: { kind: PlanItemKind; name: string; line: string; how?: string }) {
+    got(item: { kind: PlanItemKind; name: string; line: string; how?: string; after?: number }) {
       const id = item.kind === 'notion' ? idOf(notions, item.name) : item.kind === 'head' ? idOf(heads, item.name) : undefined;
       const picture =
         item.kind === 'notion' && id ? hung(bit(id), 3) : item.kind === 'head' && id ? hung(headPicture(id), 2) : item.kind === 'pin' ? mark('ball', '#e2c9a0', 4, true) : mark('item', '#e6dcc0', 4);
@@ -89,6 +91,7 @@ export function makeCards(host: HTMLElement, game: Game) {
         return;
       }
       if ((left -= dt) > 0) return;
+      if (waiting[0]?.after && (waiting[0].after = Math.max(0, waiting[0].after - dt))) return;
       const c = waiting.shift();
       if (c) show(c);
     },

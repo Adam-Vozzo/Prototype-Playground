@@ -602,7 +602,7 @@ export interface Ui {
   /** Teaching prompt with key glyphs: "Jump", 'jump'. Shows once per id. */
   hint(id: string, text: string, action?: string): void;
   /** The card for something just handed over: what it is, one line, how to use it. */
-  got?(item: { kind: PlanItemKind; name: string; line: string; how?: string }): void;
+  got?(item: { kind: PlanItemKind; name: string; line: string; how?: string; /** Seconds it holds back. */ after?: number }): void;
   /** A stitch learned: its name, what it gives and the right keys. Resolves when the player has read it. */
   stitch?(id: string): Promise<void>;
   /** True while a menu or conversation has the controls. */
