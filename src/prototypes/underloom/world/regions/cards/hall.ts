@@ -246,14 +246,14 @@ export function looseCard(m: Mason, x: number, y: number, z: number, yaw: number
 }
 
 /** Keep the fibres and the joints under the buff stripe worn by feet. */
-export function wear(m: Mason, x: number, y: number, z: number, yaw: number, length: number, width = 1) {
+export function wear(m: Mason, x: number, y: number, z: number, yaw: number, length: number, width = 1, edgeTint = stockFloor.tint!) {
   const n = Math.ceil(length / 1.7);
   const p = (i: number, side: number): P => {
     const t = length * (i / n - 0.5), s = width * side * (1 + 0.12 * Math.sin(i * 2.7 + side)) + 0.12 * Math.sin(i + x);
     return [x + t * Math.sin(yaw) + s * Math.cos(yaw), y + 0.007, z + t * Math.cos(yaw) - s * Math.sin(yaw)];
   };
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-    const a = Math.max(s, 0), b = Math.min(s, 0), buff = 0xdeb180, pale = stockFloor.tint!;
+    const a = Math.max(s, 0), b = Math.min(s, 0), buff = 0xdeb180, pale = edgeTint;
     const colour = (i: number, edge: number) => edge || !i || i === n ? pale : buff;
     m.quad(p(i, a), p(i, b), p(i + 1, b), p(i + 1, a), { ...stockFloor, solid: false, cell: 99 }, undefined,
       { tint: [colour(i, a), colour(i, b), colour(i + 1, b), colour(i + 1, a)] });

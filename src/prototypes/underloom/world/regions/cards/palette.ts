@@ -16,7 +16,7 @@ const palettes: Record<string, Palette> = {
   /** Skylight through the withdrawn drawers. The light inside them stays amber. */
   cardsIndex: light({ fog: 0x98a8bb, ambient: 0xc1d1e2, ground: 0x8995af, shadow: 0x181e36, sun: 0xffefd3, sunPower: 1.9, grade: 0.42 }),
   /** The Press: the colour of something that has been hot all day. */
-  cardsPress: light({ fog: 0x9a5c40, ambient: 0xa88672, ground: 0x7c4c3c, shadow: 0x261014, sunPower: 1.5 }),
+  cardsPress: light({ fog: 0x976362, ambient: 0xaaa0b6, ground: 0x824445, shadow: 0x1c1529, sun: 0xffbe89, sunPower: 1.64, grade: 0.42 }),
   /** The Yard: rose stone in the afternoon, lilac in its shade, so that green is the loudest thing there. */
   cardsYard: light({ fog: 0xf0b8a0, ambient: 0xe8c4c4, ground: 0xc88e84, shadow: 0x3c1c38, sun: 0xffe0bc, sunPower: 2.6, grade: 0.4 }),
   /** The Hall of Holes: night, and one lamp. */
@@ -26,6 +26,10 @@ const palettes: Record<string, Palette> = {
   cardsBlanks: light({ fog: 0xa9bdde, ambient: 0xacbdda, ground: 0x869abb, shadow: 0x36476a, sun: 0xffebc0, sunPower: 2, grade: 0.42 }),
   cardsReading: light({ fog: 0x746481, ambient: 0x9c99bd, ground: 0x786779, shadow: 0x1d1533, sun: 0xffe9ba, sunPower: 1.4, grade: 0.45 }),
   /** The Last Card: violet, and the lamp behind it. */
-  cardsLast: light({ fog: 0x6a5478, ambient: 0x96849e, ground: 0x66547a, shadow: 0x160e20 }),
+  cardsLast: light({ fog: 0x554e79, ambient: 0x979abe, ground: 0x6e6389, shadow: 0x161128, sun: 0xffddb6, grade: 0.46 }),
+  cardsStorm: light({ fog: 0x759aad, ambient: 0x9ebedf, ground: 0x636785, shadow: 0x152435, sun: 0xe3fcff, sunPower: 1.82, grade: 0.38 }),
+  cardsDrive: light({ fog: 0x6682aa, ambient: 0x91a5ca, ground: 0x7d7493, shadow: 0x151c32, sun: 0xffddaf, sunPower: 1.64, grade: 0.46 }),
+  cardsBunks: light({ fog: 0xb98c87, ambient: 0xbda1ac, ground: 0x845260, shadow: 0x301e37, sun: 0xffd7a7, sunPower: 1.45, grade: 0.47 }),
+  cardsLost: light({ fog: 0x70938d, ambient: 0xb6bdbe, ground: 0x836963, shadow: 0x182036, sun: 0xffe6a6, sunPower: 1.54, grade: 0.39 }),
 };
 export default palettes;
