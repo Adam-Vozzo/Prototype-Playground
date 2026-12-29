@@ -1,6 +1,9 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
+import { wheelLight } from './glass';
+import { family, footfall } from './measures';
 import { approach, gable, jar, supper } from './gardens';
+import { offering } from './offering';
 import { bench, festoon, pillarBox, rose, wool } from './town';
 import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
@@ -22,7 +25,9 @@ const KNIT = [
 /** Stops of the treadwheel lift, from the bottom. */
 export const CLIMB = [0, 64, 128, 192];
 export const LINE = -0.4, DRUM = 1.36;
-export const CALLS = [[-3.6, 4.6], [3, -6.4], [-3, -6.4], [6.4, 5.8]];
+// The bottom crank is within reach from the brass walk even if the
+// cage is still at the top when one comes back across the floor.
+export const CALLS = [[-4.63, 1.34], [3, -6.4], [-3, -6.4], [6.4, 5.8]];
 
 const shapes: Shapes = {
   /*
@@ -38,6 +43,16 @@ const shapes: Shapes = {
     walling(r, 15);
     piers(m, r, 'ns', { to: 17 });
     barrel(m, r, 'x', 21.3, 23.4);
+    // Clear of the descending seal, with the aisle and the lamps ahead.
+    r.mark('spawn.tr-13', north[0], 0.38, -8.98, -0.12);
+    for (const side of [-1, 1]) {
+      const x = north[0] + side * 1.97;
+      for (let i = 0; i < 9; i++) {
+        const z = i * 1.79 - 7.6;
+        m.box(x, 0.021, z, 0.33, 0.02, 1.74, deco({ ...iron, tint: 0xecc880, glow: 0.35 }), 'b');
+        m.at(x, 0.046, z + 0.79, Math.PI / 4, () => m.box(0, 0, 0, 0.32, 0.02, 0.32, deco({ tint: k.hue.lamp, glow: 0.84 }), 'b'));
+      }
+    }
     // The tower.
     const t: Coat = { ...stone, tint: 0xb8c4b4 },
       [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4],
@@ -63,19 +78,8 @@ const shapes: Shapes = {
       m.box(q[0], 7.76, -13.01, 5.44, 13.4, 0.81, deco({ ...stone, tint: 0x4b565e }), 'n');
       m.box(q[0], 7.54, -12.93, 5.72, 0.46, 1.03, stone, 'n', slabs);
     }
-    for (let i = -2; i <= 2; i++) {
-      const centre = q[0] + i * 1.02, height = 20.1 - i * i * 0.39, base = dry ? 11 : 8;
-      for (let j = 0; j < 5; j++) {
-        const y0 = base + j * (height - base) / 5, y1 = y0 + (height - base) / 5 - 0.09;
-        const pane = deco({ tint: [0x446175, 0x588e98, 0x9bc9ab, 0xe4be8a, 0x9b8aba][(j + Math.abs(i)) % 5], glow: 0.54 });
-        m.quad([centre - 0.45, y0, glassAt], [centre + 0.45, y0, glassAt], [centre + 0.45, y1, glassAt], [centre - 0.45, y1, glassAt], pane);
-      }
-      const top: P = [centre, height + 0.89, glassAt];
-      const a: P = [centre - 0.45, height, glassAt], b: P = [centre + 0.45, height, glassAt];
-      m.tri(a, b, top, deco({ tint: 0xffda95, glow: 0.87 }));
-      tube(m, [[a[0], base, glassAt], a, top, b, [b[0], base, glassAt]], 0.075, deco(iron), { n: 5 });
-    }
-    m.lamp(q[0], 16, glassAt + 1.4, 0xa1deea, 13, 3.4);
+    wheelLight(m, q[0], glassAt, dry ? 10.84 : 8);
+    r.mark('glass', q[0], 18.24, glassAt + 0.06);
     // The wool, down the tower and up the middle, and under the door.
     wool(m, [[q[0], q[1] + 0.16, 13.9], [q[0] + 0.6, q[1] + 0.16, 11.6], [q[0] - 0.4, q[1] + 0.16, 10.9], [q[0], q[1] - 0.4, 10.1], [q[0] + 0.1, 9, 8.7], [q[0], 0.5, 8.2], [q[0] + 0.3, 0.16, 6.4], [q[0] + 1.4, 0.16, 4.8], [-8, 0.16, 4.2], [-3, 0.16, 4.8], [-0.4, 0.16, 3], [0.7, 0.16, 0], [-0.2, 0.16, -3], [0.5, 0.16, -6.4], [0, 0.46, -8.8], [0.4, 0.46, -11], [0.3, 0.2, -14.2]]);
     for (const s of [-1, 1]) m.lamp(north[0] + s * 3.4, 3.4, -8.4, 0xffd0a0, 11, 3);
@@ -149,6 +153,10 @@ const shapes: Shapes = {
     const u: P = [14.6, 0, 9.2];
     r.mark('snell', u[0], 0, u[2] - 1.4, Math.PI);
     const under: Box = [u[0] - 1.7, 0.9, u[2] - 3.1, u[0] + 1.7, 3.4, u[2] + 0.3];
+    // How one gets heard by her, on the pier beside her door.
+    offering(m, north[0] - 6.4, 1.7, -11, 2.7);
+    m.lamp(north[0] - 6.2, 3.4, -8.9, 0xffe2b0, 7, 2.2);
+    r.mark('offering', north[0] - 6.4, 3, -10.7);
     r.mark('tr-page-chapel', north[0] - 3, 0.5, -9.4);
     bubbles(m, r, -3, 0, -3, 9);
     for (const [x, h, z] of [[-10, 8, -4], [6, 10, -8], [0, 6, 4]]) r.mark('glim', x, h, z);
@@ -327,8 +335,32 @@ const shapes: Shapes = {
       bed(x + s, -6, 3, 2.6);
       for (let i = 0; i < 5; i++) flower(x + s + (i - 2) * 0.62 + a() * 0.2, 0.3, -6.6 + (i % 2) * 1.2, 1.5 + a() * 0.9, 1, dead());
     }
+    // The judges gave everybody else second. Even the empty bed.
+    const deadRibbon = { double: true, solid: false, glow: 0.24, cell: 99 } as const,
+      thread = deco({ tex: 'plateiron', tint: 0xffedb5, glow: 0.72 });
+    const rosette = (x: number, y: number, z: number, first = false) => {
+      const face = first ? 1 : -1,
+        ribbon = { ...deadRibbon, tint: first ? 0xff9d32 : 0x60aaa9 },
+        silk = { ...deadRibbon, tint: first ? 0xffd575 : 0x9acdc1 },
+        ink = deco({ tex: 'plateiron', tint: 0x453347, glow: 0.18 });
+      for (const s of [-1, 1]) {
+        const hem: P = [x + s * 0.26, y - 0.65, z + face * 0.03];
+        for (const e of [-1, 1]) m.tri([x + s * 0.12, y, z], hem, [hem[0] + e * 0.16, y - 0.16, hem[2]], ribbon);
+      }
+      const pleat = (i: number): P => {
+        const a = i * tau / 24, size = i % 2 ? 0.41 : 0.51;
+        return [x + size * Math.sin(a), y + size * Math.cos(a), z + (i % 2 ? 0.05 : 0.13) * face];
+      };
+      for (let i = 0; i < 24; i++) m.tri([x, y, z], pleat(i), pleat(i + 1), i % 2 ? ribbon : silk);
+      m.bar([x, y, z], [x, y, z + 0.14 * face], 0.29, ink, 14);
+      for (const u of first ? [0] : [-0.09, 0.09]) {
+        m.box(x + u, y - 0.16, z + face * 0.155, 0.071, 0.32, 0.04, thread, 'b');
+        for (const s of [-1, 1]) m.box(x + u, y + s * 0.15, z + face * 0.155, 0.14, 0.04, 0.04, thread);
+      }
+    };
     for (const x of [6, 14, 22, 30]) {
       bed(x, 9.4, 4.4, 2);
+      rosette(x - 0.24, 0.92, 6.37);
       if (x !== 22) for (let i = 0; i < 5; i++) flower(x + (i - 2) * 0.86, 0.3, 9 + (i % 2) * 0.7, 2 + a() * 0.8, -1, dead());
       m.box(x + 3.9, 0, 6.6, 3, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
       m.box(x - 0.9, 0, 6.6, 4, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
@@ -343,6 +375,9 @@ const shapes: Shapes = {
     // The last shelf is what is left of the front room. Bring the flower out to
     // the broken edge so there is space behind the hat when looking back out.
     c.ledge(m, H - 1.28, 6, -9.49, 4.05, 0.3, 2.36, oak, { top: { ...oak, tint: 0xd5c39e } });
+    // A bare oak prize board. Pin into it from the pavement.
+    m.box(H - 1.28, 4.87, -8.46, 2.84, 1.15, 0.29, { ...oak, tint: 0xcda371 }, 'b');
+    rosette(H - 1.28, 5.48, -8.28, true);
     for (const x of [H - 3.04, H + 0.46]) {
       beam(m, [x, 5.84, -12.82], [x, 5.84, -8.34], 0.27, 0.32, oak);
       beam(m, [x, 4.69, -12.71], [x, 5.8, -9.14], 0.2, 0.22, oak);
@@ -388,8 +423,9 @@ const shapes: Shapes = {
    * through it, and its cage is bolted there. Two places to get off on the way.
    */
   climb(m, r) {
-    r.floor(slabs);
-    const wall: Coat = { ...oak, tint: 0x98a292, cell: 5 };
+    footfall(m, r, CLIMB[2]);
+    r.floor({ ...slabs, tint: 0x526b78 });
+    const wall: Coat = { ...oak, tint: 0x496a72, cell: 4 };
     walling(r, 20, { low: { ...dark, cell: 5 }, high: wall });
     r.ceiling({ ...oak, cell: 4 });
     // Timbers round it every eight metres, on the works' own grid.
@@ -493,8 +529,8 @@ const shapes: Shapes = {
     KNIT.forEach((picture, i) => {
       const y0 = 2.6 + i * S,
         last = i === KNIT.length - 1,
-        ground = knit(pink[i]),
-        figure = deco({ ...knit(i % 2 ? 0xa83448 : 0xfff0d4, 0.26), cell: 99 });
+        ground = knit(pink[i], 0.27),
+        figure = deco({ ...knit(i % 2 ? 0x772947 : 0xfff0d4, 0.5), cell: 99 });
       for (let j = 0; j < (last ? 4 : 6); j++) {
         const [h0, h1] = [y0 + ROW * j, y0 + ROW * (j + 1)];
         for (const [a, e] of [[-3.2, 0], [0, 3.2]]) m.quad(face(a, h0), face(e, h0), face(e, h1), face(a, h1), ground);
@@ -504,6 +540,7 @@ const shapes: Shapes = {
         const lift = (p: P): P => [p[0] - 0.05, p[1], p[2]];
         m.quad(lift(face(-3.2, y0 + h)), lift(face(3.2, y0 + h)), lift(face(3.2, y0 + h + w)), lift(face(-3.2, y0 + h + w)), { ...figure, tint: t });
       }
+      family(m, face, y0, i);
       const rows = picture.split('|');
       rows.forEach((row, n) => {
         const u = 0.48,

@@ -44,7 +44,7 @@ export const heard: Record<string, string> = {
 
   'dye.mixing': "There's salt on the Mixing Floor, now that it has had time to dry. A whole crust of it, in the shape of a tide.",
   'dye.madder': 'The Madder Vat makes people sneeze. There is a red tin on the far side that will make you sneeze better.',
-  'dye.weld': 'They keep the soap over the Weld Vat, on a hook, where nobody with yellow hands could reach it. They all had yellow hands.',
+  'dye.weld': 'They kept the wages over the Weld Vat, on a hook, where nobody with yellow hands could reach them. They all had yellow hands.',
   'dye.woad': 'The pumps are off at the Woad Vat. You can hear exactly how off they are from the Mixing Floor.',
   'dye.kermeswall': "Kermes taste of iron, I'm told, and they hold on. There's something square behind them, right up at the top of the wall.",
   'dye.prentice': "The 'Prentice's Room has one bed and nineteen aprons. The last apron's been washed.",

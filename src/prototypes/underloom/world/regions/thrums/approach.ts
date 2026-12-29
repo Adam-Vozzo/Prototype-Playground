@@ -5,6 +5,7 @@
  * Everything in the room's own metres: the beam is z -9..1 with its top at y 4, the town's deck at y 10 from x 40 on.
  */
 import { c, dark, k, oak, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { handrail } from './tollwork';
 import { festoon, perched, verge } from './dress';
 
 const trim: Coat = { ...dark, solid: false },
@@ -148,7 +149,10 @@ function stairs(m: Mason, r: ShapeKit) {
       m.quad(...turn([at(x1, climb(x1) - 0.6, 0), at(x0, climb(x0) - 0.6, 0), at(x0, top(x0), 0), at(x1, top(x1), 0)]), wall);
     }
     const on = (x: number): P => [x, top(x), middle(x) + s * (HALF + THICK / 2)];
-    for (const [x0, x1] of [[piers[0][0] + 0.4, 29.3], [30.1, 32.9], [33.7, B]]) coping(m, on(x0), on(x1), THICK);
+    for (const [x0, x1] of [[piers[0][0] + 0.4, 29.3], [30.1, 32.9], [33.7, B]]) {
+      coping(m, on(x0), on(x1), THICK);
+      handrail(m, on(x0), on(x1), s);
+    }
     // Piers in it, set out from the stairs, with the lamps.
     for (const [x, w, h, out, size] of piers) {
       const z = middle(x) + s * (HALF + THICK / 2 + out),

@@ -8,7 +8,7 @@ export const walnut = { ...timber, tint: 0x583841, cell: 3 };
 
 /** The yoke takes the weight on two wires, the third carries the light. */
 export function hour(m: Mason, r: Kit, x: number, lip: number, z: number, h: number, top: number, power: number) {
-  const crown = lip + h, n = h > 2 ? 24 : 16;
+  const crown = lip + h, n = h > 3 ? 24 : 15;
   m.at(x, lip, z, 0, () => {
     const skirt = (rows: [number, number][], coat = bronze, inner = false) =>
       turned(m, 0, 0, 0, rows.map(([y, radius]) => [y * h, radius * h]), n, coat, { inner, caps: false });
@@ -29,7 +29,7 @@ export function hour(m: Mason, r: Kit, x: number, lip: number, z: number, h: num
 
 /** The wind chest carries pipes cut to length. Each foot sits in a hole in the cap. */
 function rank(m: Mason, w: number, high: number, count: number, base: number) {
-  const step = w / count, a = step * 0.445;
+  const step = w / count, a = step * 0.445, sides = a > 0.36 ? 10 : 8;
   m.box(0, 0, 0, w + 0.12, base, 2 * a + 0.18, walnut, 'b');
   m.box(0, base, 0, w + 0.24, 0.13, 2 * a + 0.28, bronze);
   m.box(0, 0.12, 0, w + 0.19, 0.08, 2 * a + 0.22, polished);
@@ -37,9 +37,9 @@ function rank(m: Mason, w: number, high: number, count: number, base: number) {
     const x = (i + 0.5) * step - w / 2,
       h = (high - base) * (0.43 + 0.57 * (1 - Math.abs(x * 2 / w)) ** 1.5),
       foot = Math.min(0.68, h * 0.25);
-    turned(m, x, base + 0.1, 0, [[0, a * 0.32], [foot, a], [h, a]], 10,
+    turned(m, x, base + 0.1, 0, [[0, a * 0.32], [foot, a], [h, a]], sides,
       { ...bronze, tint: [0xdbc8a1, 0xffcf8b, 0xe5b97c, 0xeddbbf][i % 4] }, { caps: 'top', cap: iron });
-    turned(m, x, base + h, 0, [[0, a + 0.006], [0.1, a + 0.018]], 10, polished, { caps: false });
+    turned(m, x, base + h, 0, [[0, a + 0.006], [0.1, a + 0.018]], sides, polished, { caps: false });
     m.box(x, base + foot + 0.19, a, a, a * 0.69, 0.03, iron, 'ntbew');
   }
 }

@@ -38,10 +38,10 @@ export const moth: SceneBook = {
         camera.getWorldDirection(own.look).multiplyScalar(6).add(own.from);
         own.fov = camera.fov;
       });
-      // Looking at the hole it all fell through.
-      await s.shot(eye, up, { fov: 58 });
+      // Looking at the hole it all fell through, and at what somebody has hung up beside it.
+      await s.shot(eye, up, { fov: 46 });
       s.sound('moment.snip', up, { gain: 0.35, pitch: 0.8 });
-      await s.wait(2.3);
+      await s.wait(2.8);
       // Down from there, and something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
       const past = eye.clone().addScaledVector(way, 3).add(v(0, 0.28, 0));
       await s.shot(eye, past, { over: 1.5, fov: 44 });

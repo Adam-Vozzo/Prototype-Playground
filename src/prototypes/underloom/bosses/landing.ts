@@ -21,11 +21,11 @@ const made: Record<string, { stuff: Stuff; odd?: Record<string, Odd>; also?: str
   straw: { stuff: 'wood', odd: { hop: { how: 'slam', when: 0.5 } } },
   // `swing` skims the floor in the middle and comes down at the far end.
   snarl: { stuff: 'rope', odd: { swing: { then: 'slam' }, haul: { then: 'hit' } } },
-  carder: { stuff: 'iron', odd: { lap: { stuff: 'wool' }, burst: { stuff: 'wool' }, bale: { stuff: 'wool', how: 'slam' }, draw: { stuff: 'iron' } }, also: ['boss.carder.jam', 'carder.arm-off'] },
+  carder: { stuff: 'iron', odd: { lap: { stuff: 'wool' }, burst: { stuff: 'wool' }, bale: { stuff: 'wool', how: 'slam' }, draw: { stuff: 'iron' } }, also: ['boss.carder.jam', 'carder.arm-off', 'clink'] },
   dowager: { stuff: 'blade', odd: { buffet: { stuff: 'cloth' }, gust: { stuff: 'cloth' }, pass: { stuff: 'cloth' }, drop: { stuff: 'wood' }, stoop: { how: 'slam' } }, also: ['line-snap', 'crate-smash'] },
   provost: { stuff: 'bronze', odd: { string: null }, also: ['pluck'] },
   murrey: { stuff: 'wet', also: ['splash', 'clink'] },
-  treadler: { stuff: 'slipper', odd: { stones: { stuff: 'stone' }, puff: { stuff: 'water' }, flap: { stuff: 'cloth' }, brush: { stuff: 'cloth' }, shrug: { stuff: 'cloth' } } },
+  treadler: { stuff: 'slipper', odd: { stones: { stuff: 'stone' }, puff: { stuff: 'water' }, flap: { stuff: 'cloth' }, brush: { stuff: 'cloth' }, shrug: { stuff: 'cloth' } }, also: ['bell-low'] },
   reader: { stuff: 'cards', also: ['card-flip'] },
   snell: { stuff: 'blade', also: ['shears.snip', 'reed.swish', 'clink'] },
   tinea: { stuff: 'cloth', also: ['crate-smash'] },

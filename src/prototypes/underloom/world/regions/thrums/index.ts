@@ -8,8 +8,10 @@ import type { Coat } from '../../../areas/mason';
 import type { BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
 import { beneath, broken, china } from '../../../sim/goods/china';
+import { pickup } from '../../../sim/goods/pickup';
 import { cup } from './pot';
 import { oneJaw } from './jaw';
+import { glint } from './den';
 import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CABLE } from './slip';
@@ -24,6 +26,21 @@ const lay = (r: Room, items: Record<string, string>) => {
 const bed = (r: Room) => {
   const b = r.mark('bed');
   r.bed(b.at, { yaw: b.yaw });
+};
+/** A warm light about something that hangs in the dark, for as long as it hangs there. */
+const lit = (r: Room, id: string, at: V3) => {
+  if (r.game.save.taken[id]) return;
+  const about = at.clone().setY(at.y + 0.9),
+    glow = new Glows(),
+    lamp = Object.assign(r.game.light.lamp(about, 0xffb84e, 10, 5), { live: true }),
+    out = () => {
+      glow.mesh.visible = false;
+      r.game.light.lamps = r.game.light.lamps.filter((l) => l !== lamp);
+    };
+  glow.add(about, 0xffb84e, 5.5, 0.8, 0.1);
+  glow.show(r.m.group);
+  r.off(r.game.bus.on('item', (e) => e.id === id && out()));
+  r.off(out);
 };
 const rings = (r: Room) => {
   for (const q of r.marks('ring')) r.prop('ring', q.at);
@@ -49,6 +66,11 @@ const lives: Lives = {
     dusty(r);
     outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
+    r.prop('ring', r.mark('ring').at, { size: 0.8 });
+    lay(r, { 'th-spool-garden': 'reel', 'cr-notion-magpie': 'magpie' });
+    for (const at of spots(r, 'litter')) r.add(pickup(r.game, 'lint', at, 1, r.id));
+    lit(r, 'th-spool-garden', r.mark('reel').at);
+    r.read('th-reel', r.mark('ring').at.clone().setY(r.mark('ring').at.y + 0.9), { title: 'A Reel on a Cord', sort: 'PUT BY', text: 'Thread, the kind your own seams are done with. Somebody wound it up and hung it here out of the damp. The bow is tied by very large hands.' }, 0.6);
     const wake = scene(r, 'wake', { who: await farthing(r) });
     // From the first step on, while it is still dark: or one would see them standing there before they lie there.
     let fell = false;
@@ -70,6 +92,7 @@ const lives: Lives = {
     swing(r, TIED, 0, () => tail(r.m), { each: 5.2, far: 0.13 });
     motes(r, [-12, 0.5, -12], [12, 20, 17], 260, 0xffe8c4);
     beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
+    beam(r, [2.8, 19, -11], [2.8, 4.88, -2.6], 1.36, 0xffecaf, 0.6, 0.86);
     calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
     r.read('th-ribbon', [3, 2.2, 2], { title: 'A Bit of Ribbon', sort: 'TIED TO A HAT PIN', text: 'First they tied a ribbon to it, to find it again in the wool. Then a rope, to get out.' }, 1.4);
@@ -133,7 +156,7 @@ const lives: Lives = {
     // Bow from the lift, broadside from the ways. Both go on the same page.
     for (const z of [0, -5.3, 5.3])
       r.read('th-shuttle', z === 0 ? [6.4, 2.7, 0] : [-6, 1.4, z], { title: 'A Shuttle', sort: 'ON THE STOCKS', text: 'They measured her twice, once before they laid the keel and once the day before the launch. That was the day somebody measured the door.' }, 3.6);
-    lay(r, { 'th-notion-felt': 'notion' });
+    lay(r, { 'dy-notion-soap': 'soap', 'th-lint-wall': 'notion' });
     daylit(r, [2, 15, 4], 0xffd8ac, 60, 1.5);
     motes(r, [-26, 2, -8], [22, 32, 10], 320, 0xffd8a8);
     await r.breath();
@@ -274,7 +297,7 @@ const lives: Lives = {
     await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
   },
   async garden(r) {
-    lay(r, { 'th-spool-garden': 'spool', 'th-page-garden': 'page' });
+    lay(r, { 'th-page-garden': 'page' });
     rings(r);
     // One from where it's poured, one from where it's filled.
     beam(r, [-13.4, 17, 8.6], [7, -1.6, -6.4], 6, 0xffe8b0, 0.42, 1.25);
@@ -297,11 +320,13 @@ const lives: Lives = {
       r.m.bar([-0.16, -2, 0], [0.12, -3.3, 0], 0.07, bone, 6, 0.06);
       for (const [x, y] of [[-0.24, -1.98], [-0.08, -1.94], [0.06, -3.36], [0.2, -3.32]]) r.m.lathe(x, y - 0.1, 0, [[0, 0.03], [0.05, 0.11], [0.15, 0.11], [0.2, 0.03]], 6, bone);
     });
+    glint(r);
     oneJaw(r, r.p(...r.doors['th-12'].at), r.mark('den').at, spots(r, 'walk'));
     await r.life({ dens: { shuttlejaw: [r.mark('den').at], nib: spots(r, 'nib') }, haunts: spots(r, 'walk'), lint: spots(r, 'nib') });
   },
   async westfray(r) {
     lay(r, { 'th-lint-3': 'lint', 'th-patch-rag': 'patch' });
+    beam(r, [8.2, 4.35, 3.67], [11.72, -1.25, -0.65], 3.3, 0xff9051, 0.37, 0.8);
     motes(r, [-20, -4, -14], [20, 20, 16], 130, 0xe0c4e8);
     // They keep to ways of their own out there, at different heights, and they stop.
     const walk = [[-33, 3.5, 15, 4, 2], [-43, 9, 23, 7, 1.8], [-36, 23, -3, 7, 1.9], [-32, 6, -26, 4, 1.6]] as const,
@@ -328,6 +353,8 @@ const lives: Lives = {
   async gallery(r) {
     bed(r);
     lay(r, { 'th-pin-gallery': 'hoard' });
+    beam(r, [-7.6, 18, 14.2], [2.4, 0.4, -7.2], 5.7, 0xffc681, 0.38, 1.15);
+    motes(r, [-9, 0.54, -8], [5, 14, 12], 160, 0xffcf92);
     rings(r);
     r.read('th-hoard', r.mark('hoard').at.clone().setY(r.mark('hoard').at.y + 0.3), { title: 'A Hoard', sort: 'SORTED BY SHINE', text: 'Eleven spoons, the lid of something, half a pair of spectacles, and a space kept clear for whatever you have in your hand.' }, 0.7);
     await life(r);

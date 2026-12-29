@@ -13,6 +13,7 @@ import { breathing, furnish as lay, handle, harp, hungFloor, marks, once, own, p
 import { HARP } from './nave';
 import { NOTE, boards, k } from './office';
 import { skylight, sunlight } from './sunlight';
+import { bellAt } from './organ';
 import { TREADS } from './upper';
 import { shuttleStop } from '../selvage/stop';
 
@@ -260,8 +261,8 @@ const lives: Lives = {
   },
 
   async penitents(r) {
-    furnish(r, 0.43);
-    lint(r, [-10, 6, -12], [9, 27, 11], 282);
+    furnish(r, 0.62);
+    lint(r, [-10, 0.34, -12], [9, 27, 11], 282);
     stair(r);
     await r.life({ walk: spots(r, 'walk'), haunts: spots(r, 'walk') });
   },
@@ -308,6 +309,7 @@ const lives: Lives = {
 
   async confessional(r) {
     furnish(r);
+    lint(r, [-4.1, 0.14, -5.3], [-0.24, 3.5, 2], 46);
     const snell = await person(r, 'snell', r.mark('snell'));
     void snell;
     tollGlass(r, 'box-glass', 'ha-patch-box', 2.1, 1.7, 'A Small Glass Case', 'A patch, folded once, on a cushion that has been folded a great many times. There is no handle, only a small brass cup by the hinge.');
@@ -315,17 +317,19 @@ const lives: Lives = {
 
   async stopped(r) {
     furnish(r);
+    lint(r, [-10, 0.27, -21], [11, 14, 18], 240);
     wool(r);
     await r.life({ perches: spots(r, 'perch'), haunts: spots(r, 'bell') });
   },
 
   gallery(r) {
-    furnish(r);
+    furnish(r, 0.19);
+    lint(r, [-12, 4.4, -9], [10, 22, 9], 225);
     tollGlass(r, 'window-glass', 'ha-temper-window', 2.3, 3, 'The One Pane Left', 'Everybody else’s went. This one has a hum in it, very faint, as if it were trying to remember what it was asked.');
   },
 
   cardlock(r) {
-    furnish(r);
+    furnish(r, 0.14);
   },
 
   async crownstair(r) {
@@ -417,8 +421,7 @@ function stair(r: Room) {
       when = game.time;
       // The last bend brings the hammers into earshot, one above each footfall.
       if (i >= 17 && i % 3 === 2) {
-        const a = Math.floor((i - 17) / 3) * Math.PI * 2 / 13;
-        const where = r.p(5.51 * Math.sin(a), 8.1 + (i - 17) * 0.35, 5.51 * Math.cos(a) - 1);
+        const where = r.p(...bellAt(Math.floor((i - 17) / 3)));
         sound.play(i < 28 ? 'bell-low' : 'bell-high', where, { gain: 0.38 });
         fx.burst('ring', where, { size: 1.48, color: 0xffbc4c });
       }

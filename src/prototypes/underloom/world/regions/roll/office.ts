@@ -46,7 +46,7 @@ export const office: Shape = (m, r) => {
         gap = Math.abs((za + zb) / 2 - door),
         foot = gap < 3.55 ? 3.5 : 0,
         q: [P, P, P, P] = [[xa, foot, za], [xb, foot, zb], [xb, height(zb) + 0.2, zb], [xa, height(za) + 0.2, za]];
-      m.quad(...(s < 0 ? ([q[1], q[0], q[3], q[2]] as typeof q) : q), { ...cream, solid: false, cell: 5, tint: i % 2 ? 0xe6bf93 : 0xffedc4 });
+      m.quad(...(s < 0 ? ([q[1], q[0], q[3], q[2]] as typeof q) : q), { ...cream, solid: false, cell: 5, tint: i % 2 ? 0xd7b792 : 0xe4c7a3 });
       if (foot) {
         m.quad([s * 9.4, foot, za], [s * 9.4, foot, zb], [xb, foot, zb], [xa, foot, za], { ...cream, double: true, solid: gap < 2 ? 'cloth' : false, tint: 0xc8b088 });
         // The woven doorkeepers are in the lining. Draw the last pleat back to the wall beyond each outstretched hand.
@@ -137,8 +137,8 @@ export const office: Shape = (m, r) => {
   chair(4.4, Z, -PI / 2, 1.5, 0.95, 0.8);
   m.clip(5.15, 0.95, Z, 0.2, 0.79, 1.4, 'wood');
   // The visitor's, a little to one side, so that he is the first thing you see.
-  chair(-2.4, -0.9, PI / 2, 1.3, 0.72, 0.94);
-  k.cushion(m, -2.35, 0.78, -0.9, 1, { h: 0.2, tint: 0xfff0d0 });
+  chair(-2, 0.39, PI / 2 + 0.42, 1.3, 0.72, 0.94);
+  k.cushion(m, -1.95, 0.78, 0.39, 1, { h: 0.2, tint: 0xfff0d0 });
   // On it: a lamp nobody needs at this hour, your file, which is open, and tea for two.
   const y = H + 0.16,
     china = plain(0xf4ecdc);
@@ -213,6 +213,25 @@ export const office: Shape = (m, r) => {
   for (const x of [x0 - 0.07, -3.2, 1, x1 + 0.07]) m.box(x, 0, -8.3, 0.14, 4.6, 0.94, { ...wood, cell: 3 }, 'tb');
   m.box(-1.7, 2.3, -7.84, 0.5, 0.2, 0.04, plain(0xfff6dc));
 
+  // The files turn towards the visitor, until the end panel frames the desk.
+  for (const [x, depth, side] of [[-5.73, 1.95, 1], [5.14, 2.42, -1]]) {
+    const z = -7.85 + depth / 2, end = -7.85 + depth;
+    m.box(x - side * 0.39, 0, z, 0.14, 4.64, depth - 0.06, wood);
+    for (let i = 0; i < 5; i++) {
+      const h = 0.235 + i * 1.12;
+      m.box(x, h - 0.12, z, 0.88, 0.12, depth - 0.025, wood);
+      if (i === 4) break;
+      for (let u = -7.65; u < end - 0.21; u += 0.32) {
+        const top = 0.68 + q() * 0.23;
+        m.box(x, h, u, 0.64, top, 0.295, deco({ tex: 'cloth', tint: [0x734c42, 0x6e7750, 0x826252, 0xd7b571][Math.floor(q() * 4)] }));
+        m.box(x + side * 0.33, h + top - 0.32, u, 0.024, 0.21, 0.18, plain(0xd5b68b));
+      }
+    }
+    m.box(x, 0, end, 0.9, 4.74, 0.13, wood);
+    m.box(x, 0.36, end + 0.074, 0.68, 3.98, 0.03, { ...wood, solid: false, tint: 0x926647 });
+    for (const h of [0.16, 4.47]) m.box(x, h, end, 0.95, 0.12, 0.21, wood);
+  }
+  m.lamp(3.45, 2.96, Z + 0.98, 0xffe3ad, 4.1, 3.35);
   r.mark('snell', 4.4, 0.95, Z, -PI / 2);
   r.mark('bed', -6.4, 0, 6.4, PI);
   // By the lamp, and not between him and whoever he gets up for.

@@ -21,6 +21,13 @@ export function checking(m: Mason) {
     for (const y of [16.5, 57.4]) m.box(-10.6, y - 0.6, z, 1.65, 1.2, 0.55, strap);
   }
   for (const s of [-1, 1]) {
+    // Hold each selvage against the roller until it clears a standing
+    // worker's shoulders. Leave the working gap in the middle clear.
+    m.box(-10.47, 16, -2 + s * 6.5, 0.82, 0.74, 8.7, axle, 'b');
+    m.box(-10.1, 16.66, -2 + s * 6.5, 0.22, 0.14, 8.75, brass);
+    for (let i = 0; i < 6; i++) m.bar([-10.12, 16.4, -2 + s * (2.6 + 1.54 * i)], [-10, 16.4, -2 + s * (2.6 + 1.54 * i)], 0.086, brass, 7);
+    m.box(-10.59, 16.68, -2 + s * 6.42, 0.58, 1.88, 8.42, { ...axle, tint: 0x6e3a32 }, 'b');
+    m.box(-10.56, 18.52, -2 + s * 6.42, 0.73, 0.09, 8.48, brass);
     const breadth = (u: number, v: number, lift = 0): P => {
       const y = 16.42 + v * 41,
         bow = Math.sin(Math.PI * v),
@@ -31,15 +38,16 @@ export function checking(m: Mason) {
     drape(m, 28, 18, breadth, { tex: 'cloth', tint: 0xf3ddac, solid: 'cloth', cell: 6, glow: 0.34 }, { wide: 9.45, high: 41 });
     // Two deep blue lengths held back by the inspection hooks. The brass edge goes round the turn with them.
     const wing = (u: number, v: number): P => {
-      const y = 16.28 + 41.12 * v, taut = Math.exp(-(((v - 0.2) / 0.145) ** 2)),
+      const release = Math.max(0, (v - 0.057) / 0.943),
+        y = 16.73 + 40.67 * v, taut = Math.exp(-(((v - 0.2) / 0.145) ** 2)),
         span = 2 + 6.4 * (1 - Math.exp(-(((v - 0.2) / 0.125) ** 2))),
         z = 10.6 - span * (1 - u),
         edge = Math.sin(v * Math.PI),
-        x = -10.38 + (1 - u) * (0.12 + 2.48 * Math.sin(Math.PI * Math.pow(v, 0.64))) + Math.sin(u * 31 + 0.75 * v) * (0.16 + 0.34 * edge) * (1 - taut * 0.65);
+        x = -10.38 + (1 - u) * (0.04 + 2.22 * Math.sin(Math.PI * Math.pow(release, 0.64))) + Math.sin(u * 31 + 0.75 * v) * (0.066 + 0.43 * edge) * (1 - taut * 0.65);
       return [x, y, -2 + s * z];
     };
-    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x384675], [2, 3, 0xf2d992], [3, 30, 0x384675]]) {
-      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x384675 ? 0.18 : 0.42), { wide: (b - a) * 0.26, high: 41 });
+    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x2143b3], [2, 3, 0xf2d992], [3, 30, 0x2143b3]]) {
+      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x2143b3 ? 0.54 : 0.42), { wide: (b - a) * 0.26, high: 41 });
     }
     // Stepped diamonds follow the cloth instead of floating in front of it.
     for (let j = 0; j < 7; j++) {
@@ -50,12 +58,33 @@ export function checking(m: Mason) {
           drape(m, 4, 3, (a, b) => q(h * a * (1 - 0.99 * b), l * 0.99 * b), wool(j % 2 ? 0xc18b61 : 0x63817f), { wide: 1.4, high: 2.4 });
       }
     }
+    // Two binding stripes sewn to the actual folds.
+    for (const [offset, dye] of [[0, 0xa43827], [0.47, 0xeaa243]]) {
+      drape(m, 30, 2, (u,v) => {
+        const [x, y, z] = wing(u, (0.33 + offset + 0.32 * v + 2.84 * u ** 1.94) / 40.67);
+        return [x + 0.037, y, z];
+      }, wool(dye, 0.36), { wide: 9.2, high: 0.32 });
+    }
     const hook = wing(0, 0.2);
     bar(m, [-13.38, hook[1], hook[2]], hook, 0.22);
     tube(m, [hook, [hook[0] + 0.28, hook[1] + 0.1, hook[2]], [-10, hook[1] + 0.3, -2 + s * 10.9]], 0.14, brass, { n: 7 });
   }
-  m.quad([-13.2, 16, 9.6], [-13.2, 16, -13], [-13.2, 58, -13], [-13.2, 58, 9.6], { tint: hue.day, glow: 0.98, solid: 'wood', cell: 6 });
-  for (const h of [19, 31, 44]) m.lamp(-8, h, -2, hue.day, 19, 2.8);
+  // Two cords haul the loose sides clear of the ladder. The ends
+  // lie in the brass hooks on the shoes, never across the rungs.
+  for (const side of [-1, 1]) {
+    const at = (t: number): P => [-9.78 + 0.78 * Math.sin(t * 3.14),
+      16.58 + t * 16, -2 + side * (1.45 + 6.6 * t ** 1.34)];
+    tube(m, Array.from({ length: 24 }, (_, i) => at(i / 23)), 0.094, brass, { n: 7 });
+    for (let i = 0; i < 14; i++) {
+      const [x, y, z] = at(i / 14);
+      m.bar([x, y, z], [x - 0.94, y + 0.25, z + 0.37 * side], 0.046, brass, 5);
+    }
+    const [x, y, z] = at(1);
+    m.bar([x, y, z], [-13.36, y, z], 0.11, brass, 8);
+    m.bar(at(0), [-10.91, 16.5, -2 + side * 1.52], 0.13, brass, 8);
+  }
+  m.quad([-13.2, 16, 9.6], [-13.2, 16, -13], [-13.2, 58, -13], [-13.2, 58, 9.6], { tint: 0xffe7bd, glow: 0.7, solid: 'wood', cell: 6 });
+  for (const h of [19, 31, 44]) m.lamp(-8, h, -2, hue.day, 16, 1.66);
 }
 
 /** The last bolt on the crossbeam ran out of room. Three laps of it lie under the skylight. */
@@ -78,7 +107,11 @@ export function laps(m: Mason) {
   for (const [a, b, tint] of [[0, 55, 0xc06a58], [55, 56, 0xf0d8a0], [56, 57, 0xc06a58], [57, 58, 0xf0d8a0], [58, 60, 0xc06a58]])
     drape(m, 12, b - a, (u, v) => at(u, (a + v * (b - a)) / 60), wool(tint, 0.34), { wide: 3, high: (b - a) / 4 });
   m.clip(3.88, 16, 6.35, 3, 0.32, 4.3, 'cloth');
-  m.lamp(4, 20, 6, 0xffefd5, 9, 4.6);
+  // The folded foot turns vertical here, against the beam. Back it up
+  // with its own cloth face so that a boot cannot vanish into the turn.
+  m.clip(4.03, 16, 9.48, 2.74, 1.09, 0.62, 'cloth');
+  m.clip(3.96, 16, 8.84, 2.96, 0.31, 0.68, 'cloth');
+  m.lamp(4, 20, 6, 0xffefd5, 9, 2.2);
 }
 
 /** The cutter's gallery. Three knees come out from the wall to carry the sill. Behind it the passage turns north to a lit hatch. */
@@ -108,7 +141,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   m.box(11.63, 37.42, -3.84, 3.54, 0.38, 0.28, rail, 'et');
   for (const z of [-12, -10.8, -5.36]) m.box(9.81, 33.27, z, 0.25, 3.05, 0.14, rail);
   for (const x of [11.05, 12.14]) m.box(x, 33.27, -4.23, 0.14, 3.05, 0.2, rail);
-  m.lamp(11.85, 34.35, -5.62, 0xffc176, 6.2, 3.5);
+  m.lamp(11.85, 34.35, -5.62, 0xffc176, 6.2, 2.1);
   for (const s of [-1, 1]) {
     const z = -8 + s * 1.72;
     m.box(9.77, 32, z, 0.76, 5.8, 0.32, post, 'bt');
@@ -118,7 +151,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   curvedRunner(m, [[6.4, -8], [10, -8], [11.6, -8.3], [11.9, -10], [11.9, -13.2]], 32, 0x9f3832, 1.66);
   lit(m, 11.9, 33, -13.24, 0, 0xf0c880, { w: 1.7, h: 2.6, reach: 8 });
   lampOn(m, r, 9.38, 35.7, -5.8, -Math.PI / 2, { reach: 11, power: 2 });
-  m.lamp(11.8, 34.4, -10.2, 0xffb96c, 6.4, 2.5);
+  m.lamp(11.8, 34.4, -10.2, 0xffb96c, 5, 1.25);
   m.lamp(5, 35.4, -7.8, 0xffe3b8, 9, 2.5);
   for (const z of [-11.9, -10]) bar(m, [12.57, 32.91, z], [13.36, 32.28, z], 0.15);
   m.box(12.96, 32.96, -10.9, 0.88, 0.2, 2.6, post);
@@ -216,7 +249,7 @@ export function shaft(m: Mason, r: ShapeKit) {
   }
   bar(m, [6.75, 2.42, 5.86], [12.2, 2.42, 5.86], 0.28);
   for (const [x, y, z, rad, dye] of [[8, 0.7, 4.52, 0.7, 0x405a89], [8, 0.76, 2.95, 0.76, 0xdc984a], [8, 1.93, 3.82, 0.68, 0xad3730], [4.1, 0.77, 3.3, 0.77, 0x3d8280]]) {
-    tube(m, [[x - 1.76, y, z], [x + 1.76, y, z]], rad, wool(dye), { n: 16 });
+    tube(m, [[x - 1.76, y, z], [x + 1.76, y, z]], rad, wool(dye, 0.36), { n: 22 });
     tube(m, [[x - 1.95, y, z], [x + 1.95, y, z]], 0.22, deco(turnedWood), { n: 8 });
     m.clip(x, y - rad, z, 3.5, 2 * rad, 1.72 * rad, 'cloth');
   }
@@ -232,13 +265,24 @@ export function shaft(m: Mason, r: ShapeKit) {
     ...wrap(0.7, 4.52, 0.74, contact, 1.6, 4),
     [8, 0.39, 5.31], [8, 0.2, 5.42], [8, 0.09, 5.59], [8, 0.06, 5.8],
   ];
+  // Stitch bars across the roll where it leaves the cart. The stripes go
+  // round the curve, so the eye can follow the cloth off the load.
+  for (const [i, [x, h, d]] of path.entries()) {
+    if (i % 3 || h < 0.34) continue;
+    for (const side of [-1, 1]) {
+      const sx = x + side * 1.16 - (side > 0 ? Math.min(1.26, h * 0.65) * 0.67 : 0);
+      m.bar([sx - 0.06, h, d], [sx + 0.06, h, d], 0.026, brass, 5);
+    }
+  }
+  m.lamp(9.9, 3.6, 7.1, 0xffc779, 6.7, 2.8);
   const bands = [-1, -0.86, -0.75, 0.75, 0.86, 1];
   let along = 0;
   for (let i = path.length - 1; i > 0; i--) {
     const [, y, z] = path[i], [, h, d] = path[i - 1], before = along - Math.hypot(y - h, z - d) / 3;
     for (let k = 0; k < 5; k++) {
-      const a = 8 + 1.73 * bands[k], b = 8 + 1.73 * bands[k + 1];
-      m.quad([a, h, d], [a, y, z], [b, y, z], [b, h, d], wool(k % 2 ? 0xe8cfa4 : 0xb83326, 0),
+      // One corner turned under. Leave the blue roll and its wooden eye visible.
+      const width = (j: number, height: number) => 8 + 1.73 * bands[j] - Math.max(0, bands[j]) * Math.min(1.26, height * 0.65);
+      m.quad([width(k, h), h, d], [width(k, y), y, z], [width(k + 1, y), y, z], [width(k + 1, h), h, d], wool(k % 2 ? 0xffedbd : 0xa3281c, 0.13),
         [[before, 0], [along, 0], [along, 1], [before, 1]]);
     }
     along = before;

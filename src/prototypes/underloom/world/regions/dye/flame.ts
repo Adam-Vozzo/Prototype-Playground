@@ -145,6 +145,9 @@ export const boiler: Shape = (m, r) => {
 
   // The stokers' gallery, up beside it to where the hole is: an edge of light on every step, and nothing else of it.
   const deck = { coat: iron, top: { tex: 'grate', tint: 0xd89860, solid: 'metal', cell: 3, glow: 0.3 } as Coat, thick: 0.24, edge: 0xb8642a };
+  // The keeper leaves a light on each newel. Let it graze the treads.
+  for (const [y, z] of [[0, -13.48], [7.2, 1.86]])
+    d.light(m, r, -14.56, y - 0.026, z, { kind: 'post', h: 2.18, yaw: -Math.PI / 2, color: 0xffbe74, size: 1.5, reach: 10, power: 6.8 });
   flight(m, [-15.9, 0, -13.5], [-15.9, 7.2, -0.8], 2.7, { ...deck, rail: 'l' });
   shelf(m, [-15.9, 7.2, -0.8], [-15.9, 7.2, 2.1], 2.8, { ...deck, hold: 'r', rail: 'l' });
   flight(m, [-15.9, 7.2, 2.1], [-15.9, 14.2, 14.5], 2.7, { ...deck, rail: 'l' });
@@ -246,6 +249,23 @@ export const steamlift: Shape = (m, r) => {
   haunch(m, r, 'w', [-8.6, 26.8], [-2.6, 30], out);
   landing(m, r, 'w', -2.6, 3, 30, out, [-1.6, 0.3, 2.3]);
   const strut = deco({ tex: 'iron', tint: 0x5c706e, cell: 99, glow: 0.2 });
+
+  // The iron strings take the thin ends of the flights on the same crossbars as the grates.
+  const string = (a: P, b: P, dx: number, dz: number) => {
+    for (const side of [-1, 1]) {
+      const at = ([x, y, z]: P, h: number): P => [x + dx * side, y - h, z + dz * side];
+      beam(m, at(a, 0.27), at(b, 0.27), 0.25, 0.42, strut);
+      for (const p of [a, b]) {
+        const [x, y, z] = at(p, 0.59);
+        m.box(x, y, z, 0.41, 0.56, 0.41, strut);
+        m.bar([x - dx * 0.22, y + 0.34, z - dz * 0.22], [x + dx * 0.22, y + 0.34, z + dz * 0.22], 0.091, deco({ tex: 'iron', tint: 0xe0ac70, glow: 0.48 }), 6);
+      }
+    }
+  };
+  string([-8.6, 7.8, -e], [1.6, 13.4, -e], 0, 1.33);
+  string([e, 14.4, -8.6], [e, 20.4, 2], 1.33, 0);
+  string([6.6, 21.2, e], [-3, 26.8, e], 0, 1.33);
+  string([-e, 26.8, 8.6], [-e, 30, 2.6], 1.33, 0);
 
   /* One green pipe, out of the floor and up beside one all the way. */
   const [px, pz] = [7.3, 7.3];

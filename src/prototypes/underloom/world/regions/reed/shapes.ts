@@ -96,7 +96,9 @@ const shapes: Shapes = {
     returnWarp(m, 35, 55.6, z, -18, true);
     hanks(m, z);
     // Too close to go between, but for the end, where the bed is.
-    row(m, r, -35.4, 23.4, Y + 0.2, 27, { gap: 0.62, w: 0.6, broken: 0 });
+    // Set the tight row on the back edge of its sill. Leave a race
+    // for the brass wheel between the first bend and the rising board.
+    m.at(0, 0, -0.54, 0, () => row(m, r, -35.4, 23.4, Y + 0.2, 27, { gap: 0.62, w: 0.6, broken: 0 }));
     row(m, r, 23.4, 35.4, Y + 0.2, 27, { gap: 1.7, w: 0.6, broken: 0.05, gaps: [[25, 33]] });
     k.baulk(m, [-35.4, 55.4, z], [35.4, 55.4, z], 2.2, { h: 0.8, bolts: 11 });
     // The beam itself, in four lengths, with nothing between but the boards.

@@ -187,7 +187,7 @@ export function makeKnown(game: Game) {
 
   const offs = [
     game.bus.on('flag', ({ flag }) => {
-      if (released(flag)) changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'The shuttle is running. Catch it at the Berth in Selvage.' });
+      if (released(flag)) changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'One giant let go. The shuttle runs from the Berth in Selvage.' });
       // The drain can clear locally or in Pim's scene while the hero is still up in the Crown.
       if (flag === '#drained') changed(game, {
         id: 'drained', room: 'selvage.town', at: atlasOf(game).rooms.get('selvage.town')?.plan.at,

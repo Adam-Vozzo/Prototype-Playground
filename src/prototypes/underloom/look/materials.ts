@@ -28,8 +28,9 @@ const veilPars = /* glsl */ `
     vec3 off = q - to / max(len, .01) * along;
     off.y *= .65; // the hero is taller than wide
     // As wide as the hero with room round them: a slot no wider than their chest shows a bit of coat and no more.
-    float tube = smoothstep(1.05, .6, length(off)) * smoothstep(-.1, .1, along) * smoothstep(len - .45, len - .8, along) * step(len, 14.);
-    float gone = k * max(tube * .97, smoothstep(1.6, .8, length(q)));
+    // A return from a close-up can look across the whole arena.
+    float tube = (1. - smoothstep(.52, 1., length(off))) * (1. - smoothstep(len - .38, len - .04, along)) * step(len, 36.);
+    float gone = k * max(tube, 1. - smoothstep(.7, 1.45, length(q)));
     return gone > grid2(gl_FragCoord.xy * .5) * .25 + grid2(gl_FragCoord.xy) + .03;
   }`;
 
@@ -151,7 +152,7 @@ export class Skin {
     uCharge: { value: 0 },
     uSnare: { value: 0 },
     uFade: { value: 1 },
-    /** 1 for things that may give way when they come between the camera and the hero: props. Never anyone alive. */
+    /** -1 for the hero. Bodies (0) as well as loose props (1) give way along the sightline. */
     uThin: { value: 0 },
     /** A pale rim that grows with distance, so thin or far animals keep their outline in thick air. */
     uRim: { value: 0 },
@@ -180,7 +181,7 @@ export class Skin {
         uniform sampler2D map;
         uniform vec3 uAmbient, uKey, uKeyDir, uTint;
         uniform vec4 uMark, uFlashAt;
-        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift, uThin, uRim, uOneSide;
+        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift, uThin, uRim, uOneSide, uVeilBodies;
         ${fogPars}
         ${veilPars}
         ${cutPars}
@@ -190,7 +191,7 @@ export class Skin {
           vec4 t = texture2D(map, vUv);
           if(holes(t.a) < .5) discard;
           c *= t.rgb;
-          if(unveiled(uThin)) discard;
+          if(uThin >= 0. && unveiled(max(uThin, uVeilBodies))) discard;
           if(uFade < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))) > uFade) discard;
           vec3 n = vN / max(length(vN), .001); // a model without normals still draws
           if(!gl_FrontFacing) n = -n;

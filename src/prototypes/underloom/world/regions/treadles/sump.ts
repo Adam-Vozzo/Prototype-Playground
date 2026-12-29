@@ -3,6 +3,7 @@
  * six lamps, one to a step, a line from each to the next, and at the bottom, where whoever it was went on in one of them, a slipper.
  */
 import type { ShapeKit } from '../../types';
+import { brokenRail } from './crossings';
 import { ring } from '../../kits/line';
 import { guide, sole, wool } from './town';
 import { breach, LAID } from './breach';
@@ -217,11 +218,24 @@ export function sump(m: Mason, r: ShapeKit) {
   m.box(14.4, 23.86, -11.52, 6, 0.39, 0.42, stone, 'e');
   m.box(11.57, 23.87, -14.56, 0.34, 0.37, 5.66, stone, 'ns');
   m.bar([11.57, 24.22, -11.58], [11.57, 26.46, -17.4], 0.088, { tex: 'plateiron', tint: 0xa58c74, solid: false }, 6);
+  // The end of the rail has gone down with the spare spool. A length
+  // of yellow silk goes over its roller. From below it points to air.
+  const gilt = deco({ tex: 'plateiron', tint: 0xffbc64, glow: 0.49 }),
+    silk = deco({ tex: 'twist', tint: 0xffda89, glow: 0.62 });
+  for (const z of [-14.91, -14.29]) {
+    m.bar([11.57, 24.14, z], [11.57, 25.58, z], 0.097, gilt, 7);
+    m.bar([11.57, 25.31, z], [12.33, 25.43, z], 0.095, gilt, 7);
+    m.bar([12.33, 25.43, z - 0.05], [12.33, 25.43, z + 0.05], 0.41, gilt, 12);
+  }
+  m.bar([12.33, 25.43, -14.91], [12.33, 25.43, -14.29], 0.25, silk, 12);
+  tube(m, spline([[11.56, 25.41, -16.12], [11.43, 25.7, -14.81], [12.34, 25.72, -14.6], [12.72, 25.33, -14.6], [13.16, 21.4, -14.6], [14.39, 18.15, -14.6]], 16), 0.063, silk, { n: 6 });
+  if (!after(r)) bubbles(m, r, 12.74, 18, -12.75, 6, 2.14);
   k.weeds(m, [11.4, 24, -11.3], [17.4, 24, -11.3], 5.4);
   c.lamp(m, r, 16.69, 20.2, -14.4, { kind: 'wall', yaw: -W, color: k.hue.lamp, reach: 10, power: 3 });
   // The way out, at the bottom: a lamp each side, so that from the slipper it is the light place.
   for (const [x, h, z] of [[15.95, 3.6, -5.2], [15.95, 6, 5.3]]) c.lamp(m, r, x, h, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
 
+  brokenRail(m, r);
   r.mark('tr-spool-sump', 14.4, 18.1, -14.6);
   r.mark('eel', 2, 9, 2);
   for (const [x, h, z] of [[0, 19, -4], [-6, 14, 2], [6, 7, -6], [3, 5, 6]]) r.mark('glim', x, h, z);

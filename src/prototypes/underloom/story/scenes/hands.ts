@@ -82,7 +82,7 @@ export const hands: SceneBook = {
     M("I let the fires die to stop the weaving. The blue dye flooded Tidemark Street. I never saw my neighbours come out.", 'low'),
     ask(
       M('Is somebody asking me to stop?', 'think'),
-      ['The loom is hurting people. I want it to stop.', [M("It'll stop hitting you if I let go. And then it goes on to the end. That's what's the matter. You've come all this way with a clean face, and nobody's told you.", 'sad')]],
+      ['The loom is hurting people. I want it to stop.', [M("It'll stop hitting you if I let go. Then it'll weave the last row. That's what I'm afraid of.", 'sad')]],
       now(g).hands || now(g).flag('quillon.sent') ? ['You are holding the loom.', [M("I am. By not doing something. It's harder than it looks.", 'sad')]] : ['What are you making?', [M("Nothing. That's what it's for.", 'point')]],
     ),
     M("You'll want it out of me. Everyone wants a thing out. Mind your eyes. It doesn't come out.", 'low'),
@@ -97,7 +97,7 @@ export const hands: SceneBook = {
       M(before(g) === 1 ? "That's two let go, and two still holding. I did think I'd be the first. I was always the first to be sorry." : "That's three let go, and one still holding. It's a lot to hang on one.", 'sad'),
       M(now(g).is('#truth') ? "That's all four of us, then. It ought to start. Mind the jars." : 'That’s all four of us. Look for your name down in the Roll, under the sheet. Mind the jars.', 'sad'),
     ),
-    M(`My street's under the blue, and the pumps are taking it down. You can walk along it now${now(g).is('#treadler') ? '' : ", and on down to where the Treadler is"}. I've never dared look. I'd sooner you didn't tell me.`, 'shake'),
+    M(`The pumps have lowered the blue dye. You can walk down Tidemark Street now${now(g).is('#treadler') ? '' : ", all the way to the Treadler"}. I've never dared look. I'd sooner you didn't tell me.`, 'shake'),
   ]),
   'provost.before': talk('harness.court, coming in. `who`: the Provost.', () => [
     P('We heard you at the porch.', 'low'),
@@ -147,7 +147,7 @@ export const hands: SceneBook = {
     P('There. We are letting go. This is the thread we sewed the strings down with. We are not good at sewing. We have the one arm.', 'offer'),
     P(`${before(g) ? 'You have heard why. A finished cloth is cut off and rolled away, with everybody in it.' : 'When a cloth is finished it is cut off and rolled away, with everybody in it. Four of us stopped the loom, so that this one would never be finished.'} It is wearing through instead.`, 'sad'),
     P('We could not stop the loom hitting you. We could see it begin. So we rang, every time, to tell people to hide. That was all the bells ever were. We have been told they sounded like a threat.', 'low'),
-    ...by(before(g), [P('There are three more like us. They meant it kindly as well.', 'think')], [], [P(now(g).is('#truth') ? 'We think that was the last of the four. It ought to begin again now.' : 'We are the last of the four. Look for your name down in the Roll, under the sheet.', 'think')]),
+    ...by(before(g), [P('Three more to let go. Then who will stop the man with the shears?', 'think')], [], [P(now(g).is('#truth') ? 'We think that was the last of the four. It ought to begin again now.' : 'We are the last of the four. Look for your name down in the Roll, under the sheet.', 'think')]),
     P(`Take this. It is our clapper. ${now(g).is('#reader') ? 'We should like not to have it for a while.' : 'Behind us there is a door with a bell for an ear. Ring at it. The Reader is through there.'}`, 'offer'),
   ]),
   'treadler.before': {
@@ -234,8 +234,11 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
   treadler: {
     stamp: ['(She brings her tail down. You feel it in your teeth.)'],
     seen: ["(She shakes her head. She can't hear you from there.)", '(She waves you off, as you would a wasp.)'],
+    tail: ["(She doesn't feel that. A light runs up the seam to her ear.)"],
+    far: ["(She can't hear a bell from there. The lamp in her ear shook, though.)"],
     half: ['(It tickles. One bubble gets out between her fingers.)'],
-    low: ['(This is her ear. Stay here, and tell her.)'],
+    low: ['(The lamp in her ear is lit. Tell her, or knock, or ring.)'],
+    rung: ['(She heard that. She is holding quite still.)'],
     again: ['(She sees you, and looks sorry, and lifts her tail.)'],
     bout: ['Round, and round, and under, and mind the lamps.'],
     mix: ["That's it, round again."],

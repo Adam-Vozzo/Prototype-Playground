@@ -2,6 +2,8 @@
 import type { Species, V3 } from '../../../game/types';
 import { last, person } from '../../../story';
 import { blind } from '../../../game/blind';
+import { bell } from '../../../sim/goods/hanging';
+import { pickup } from '../../../sim/props';
 import { shaft } from '../../../look/glow';
 import { falling, steam } from '../../../look/weather';
 import type { Lives, Room } from '../../types';
@@ -13,6 +15,7 @@ import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { street } from './street';
+import { sewnIn } from '../../kits/sewn-in';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
@@ -195,8 +198,19 @@ const rooms: Lives = {
     await life(r);
   },
   async before(r) {
-    lay(r);
+    sewnIn(r, 'ro-page-before', [1.85, 25.29, -23.12], 0, true);
     bed(r);
+    // Ring as one draws level with each shop, even on the outside of the kerb.
+    const bells = r.marks('shop').map(({ at }, i) => r.add(bell(r.game, at, { drop: 0.12, yaw: W, pitch: 0.28 + i * 0.23, size: 1.35 })));
+    let rung = 0;
+    r.every(() => {
+      if (rung === bells.length || r.game.area.room !== r.id) return;
+      const next = bells[rung], p = r.game.player.pos;
+      if (Math.abs(p.z - next.pos.z) < 2.3 && p.x > next.pos.x - 9 && p.y > next.pos.y - 3.3) {
+        next.ring(0.66, null, null);
+        rung++;
+      }
+    });
     r.read('ro-square', r.p(-7.4, 1.6, 4.6), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
     await person(r, 'threes', r.mark('stall'));
     await r.breath();
@@ -263,6 +277,7 @@ const rooms: Lives = {
     await life(r);
   },
   async stairs(r) {
+    supper(r);
     r.read('ro-stairs', r.p(0, 9.4, 11), { title: 'The Back Stairs', sort: 'A HUNDRED AND FOUR', text: 'Carpeted, for the quiet. It smells of soup, and the further up the more it smells of it.' }, 1.6);
     if (!blind) {
       r.m.group.add(steam(r.p(...SOUP), { high: 3.4, wide: 0.9, color: 0xfff4e4, n: 12, amount: 0.7 }).mesh);
@@ -281,3 +296,44 @@ const rooms: Lives = {
   },
 };
 export default rooms;
+
+/** Soup goes down the well on a cord. The bun stays on the landing. */
+function supper(r: Room) {
+  const { m, game } = r,
+    pot = m.part(() => {
+      const enamel = { tex: 'plain', tint: 0x73babc, glow: 0.17, solid: false } as const,
+        gold = { ...enamel, tint: 0xffdd95, glow: 0.4 };
+      m.lathe(0, 0, 0, [[0, 0.46], [0.16, 0.72], [0.72, 0.83], [0.8, 0.9], [0.92, 0.9], [0.92, 0.78]], 14, enamel, false);
+      m.lathe(0, 0.85, 0, [[0, 0.8], [0.03, 0.78], [0.03, 0]], 14, { ...gold, tint: 0xff7c24, glow: 0.85 }, false);
+      for (const s of [-1, 1]) m.bar([s * 0.84, 0.69, 0], [0, 1.98, 0], 0.046, gold, 6);
+      m.bar([0.4, 0.5, 0.16], [0.83, 1.42, 0.53], 0.066, gold, 6);
+    }),
+    cord = m.part(() => m.bar([0, 0, 0], [0, 1, 0], 0.036, { tex: 'twist', tint: 0xffdf9c, solid: false }, 5)),
+    base = r.p(0, 0, 0).y;
+  m.place(pot, 1.3, 68, 1.6);
+  m.place(cord, 1.3, 69.98, 1.6);
+  cord.node.scale.y = 1.12;
+  r.add(pickup(game, 'bun', r.p(-6.8, 41, 10.4), 1, r.id));
+  const vapour = !blind && steam(r.p(1.3, 68.86, 1.6), { high: 2.6, wide: 0.86, color: 0xfff0d4, n: 10, amount: 0.8 }).mesh;
+  if (vapour) m.group.add(vapour);
+  let since = -1;
+  r.every((dt) => {
+    if (game.area.room !== r.id || since >= 6.2) return;
+    if (since < 0) {
+      const y = game.player.pos.y - base;
+      if (y < 34 || y > 44) return;
+      game.sound.play('moment.kettle', game.player.pos, { gain: 0.55 });
+      since = 0;
+    }
+    since += dt;
+    const t = Math.min(1, since / 6.2), down = 63 * t * t * (3 - 2 * t);
+    pot.node.position.y = base + 68 - down;
+    cord.node.position.y = pot.node.position.y + 1.98;
+    cord.node.scale.y = 1.12 + down;
+    pot.node.rotation.y = Math.sin(since * 1.7) * 0.6;
+    if (vapour) {
+      vapour.position.y = -down;
+      vapour.material.uniforms.uAt.value.y = pot.node.position.y + 0.86;
+    }
+  });
+}

@@ -5,6 +5,8 @@
  * under here (thrums.landing, 36 m further down), and that is where it is. Above it is honey, below it the green of the deep.
  */
 import { Vector3 } from 'three';
+import { cradle, shoes } from './cradle';
+import { pull } from './rod';
 import { flat, silhouettes } from './air';
 import { runCloth } from './cloth';
 import { blend, festoon } from './dress';
@@ -206,6 +208,7 @@ function road(m: Mason, r: ShapeKit) {
     cable(m, Array.from({ length: n + 1 }, (_, i) => under(a + ((b - a) * i) / n, y)), ROPE, (up) => up < 0.86, { long, lay: 12 });
     lay(a, b, () => y);
     hang((a + b) / 2, y);
+    shoes(m, at, (a + b) / 2, y);
   }
   for (const [a, w] of [[259.5, 1], [266.5, -1], [322, 1], [345, -1], [455, 1], [470, -1], [629.5, 1], [638.5, -1]]) frayed(a, w);
   // Lamps on a line along the inside of it, from post to post: from the floor one can see how far it goes, and where it doesn't.
@@ -225,7 +228,7 @@ function road(m: Mason, r: ShapeKit) {
 /** Hemp, combed and hung up to wait: hank over hank round the whole shaft, three storeys of it, each over the next one's shoulders. */
 function hanks(m: Mason) {
   const rnd = c.chance(m, 5, 5, 5, 5),
-    N = 42,
+    N = 33,
     step = 360 / N,
     one = (a: number, w: number, y0: number, y1: number, q: number, tint: number, tied: boolean) => {
       const H = y1 - y0,
@@ -303,7 +306,7 @@ function hanks(m: Mason) {
         m.bar(at(a, h(end) - 0.12, WALL + 0.3), at(a, h(end) + 0.16, q - 0.5), 0.17, peg, 6);
         // Two turns round it, and what was left over hangs down.
         m.at(...at(a, h(end), q), (a + 90) * DEG, () => {
-          for (const z of [-0.13, 0.13]) c.tube(m, c.ring(0, 0, z, 0.25, { up: true, n: 9 }), 0.13, line, { n: 5, caps: false });
+          for (const z of [-0.13, 0.13]) c.tube(m, c.ring(0, 0, z, 0.25, { up: true, n: 6 }), 0.13, line, { n: 4, caps: false });
           c.tube(m, [[0.24, 0.05, 0.16], [0.29, -0.4, 0.2], [0.25, -0.95, 0.17]], (t) => 0.12 - 0.04 * t, line, { n: 5 });
         });
       }
@@ -653,6 +656,22 @@ function pen(m: Mason, r: ShapeKit) {
     }
     m.box(x, 0, out + lining / 2, w + 2 * lining, h, lining, boards, 'b');
     for (const y of [0, h - 0.26]) m.box(x, y, out - 0.045, w, 0.26, 0.12, { ...boards, solid: false, tint: 0x705046 }, 's');
+    // Seven turns show through the lining, wet below, sunlit at the lip.
+    // Only their inner half is visible. Keep the timber clear of the kicks.
+    for (let i = 0; i < 7; i++) {
+      const y = (i + 0.5) * h / 7, tint = blend(0x477478, 0xeac492, i / 6);
+      for (let j = 0; j < 4; j++) {
+        const p = (s: number, t: number): P => [x + s * 1.81, y + 0.349 * Math.sin(t * Math.PI / 4) + s * 0.047, out - 0.035 - 0.13 * Math.cos(t * Math.PI / 4)];
+        m.quad(p(1, j - 2), p(-1, j - 2), p(-1, j - 1), p(1, j - 1), { tex: 'twist', tint: c.shade(tint, [0.53, 0.82, 1, 0.92][j]), glow: 0.18 + i * 0.045, solid: false, cell: 99 },
+          [[0, j / 4], [3, j / 4], [3, (j + 1) / 4], [0, (j + 1) / 4]]);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const X = x + s * 1.49;
+      m.box(X, 0, out - 0.21, 0.24, h, 0.22, { ...boards, solid: false }, 'tbs');
+      for (let j = 0; j < 4; j++)
+        c.tube(m, [[X, j + 0.42, out - 0.25], [X - s * 0.08, j + 0.61, out - 0.39], [X + s * 0.48, j + 0.87, out - 0.59]], 0.063, { tex: 'twist', tint: 0xe8c598, solid: false, glow: 0.32, cell: 99 }, { n: 4, caps: false });
+    }
     const N = 7;
     for (let i = 0; i < N; i++) {
       const y = ((i + 0.5) * h) / N,
@@ -995,6 +1014,8 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   red(m, r);
   pen(m, r);
   mouths(m, r);
+  cradle(m, r);
+  pull(m, r, false);
 
   /* Light: what comes up out of the hole, on the point of the bob and the underside of everything; the evening; a little from the roof. */
   m.lamp(0, -3, 0, 0x4fe0c8, 21, 4.6);

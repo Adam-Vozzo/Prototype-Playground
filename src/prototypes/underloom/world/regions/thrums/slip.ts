@@ -6,6 +6,7 @@
 import { blend } from './dress';
 import { flat, silhouettes } from './air';
 import { SIGNAL } from './knot';
+import { apron } from './wayside';
 import { baulk, c, k, net, onWall, planks, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const TAU = Math.PI * 2,
@@ -74,14 +75,16 @@ function ship(m: Mason, x: number, y: number, long: number, R: number) {
     const [half, Y, n] = [long * 0.193, y + R * 0.24, 14],
       turns = 0.42,
       full = (u: number) => R * (0.2 + Math.max(0, 1 - Math.abs(u) ** 3) * 0.28) * Math.min(1, (1 - Math.abs(u)) * 9 + 0.35),
-      stops = [-1, -0.985, -0.955, ...Array.from({ length: 57 }, (_, i) => -0.93 + (i * 1.86) / 56), 0.955, 0.985, 1],
+      // Three samples per turn even at the widest part. With fewer than
+      // two the winding appeared to reverse as the cage went over it.
+      stops = [-1, -0.985, -0.955, ...Array.from({ length: 109 }, (_, i) => -0.93 + (i * 1.86) / 108), 0.955, 0.985, 1],
       // It climbs round as it goes along.
       lift = (u: number, a: number) => Math.cos(((u * half) / turns + a / TAU) * TAU),
       pt = (u: number, a: number): P => {
         const q = full(u) * (1 + 0.022 * lift(u, a));
         return [x + u * half, Y + Math.sin(a) * q, Math.cos(a) * q];
       },
-      hue = (u: number, a: number) => c.shade(u > 0.52 && u < 0.74 ? 0xd85038 : blend(0xf4dcb4, 0xe0b488, 0.5 + 0.5 * Math.sin(u * 9 + 1)), lift(u, a) < 0 ? 0.62 : 1),
+      hue = (u: number, a: number) => c.shade(u > 0.52 && u < 0.74 ? 0xcf442b : blend(0xe8c996, 0xc99965, 0.5 + 0.5 * Math.sin(u * 9 + 1)), 0.87 + 0.095 * lift(u, a)),
       out = (u: number, a: number): P => {
         const l = full(Math.min(1, u + 0.01)) - full(Math.max(-1, u - 0.01)),
           q = -l / (0.02 * half),
@@ -94,7 +97,9 @@ function ship(m: Mason, x: number, y: number, long: number, R: number) {
           [a, b] = [(k0 / n) * TAU, ((k0 + 1) / n) * TAU],
           four = [[u, a], [v, a], [v, b], [u, b]] as const;
         const [p0, p1, p2, p3] = four.map(([s, w]) => pt(s, w));
-        m.quad(p0, p1, p2, p3, { tex: 'roving', tint: 0xf4dcb4, solid: 'cloth', cell: 99 }, four.map(([s, w]): [number, number] => [w * 0.8, s * half * 0.5]) as [[number, number], [number, number], [number, number], [number, number]], { nor: four.map(([s, w]) => out(s, w)), tint: four.map(([s, w]) => hue(s, w)) });
+        m.quad(p0, p1, p2, p3, { tex: 'roving', solid: 'cloth', cell: 99 },
+          four.map(([s, w]) => [s * half / 3, w * 5 / TAU]),
+          { nor: four.map(([s, w]) => out(s, w)), tint: four.map(([s, w]) => hue(s, w)) });
       }
     // The spindle's two ends: a collar, a neck, a knob.
     for (const e of [-1, 1]) {
@@ -494,6 +499,7 @@ export function slip(m: Mason, r: ShapeKit) {
   stocks(m, (x, a) => skin((x - SHIP.x) / SHIP.long + 0.5, a));
 
   banks(m);
+  apron(m);
 
   /* On the floor: what they were at when somebody measured the door. */
   for (const [x, z, yaw] of [[12.4, -7.9, 0.08], [10.4, 8.3, -0.12]] as const)
@@ -563,6 +569,8 @@ export function slip(m: Mason, r: ShapeKit) {
   planks(m, -18.4, 26, 7, 7.4, 5, sawn, bed);
   c.beam(m, [-4.75, 26.4, S - W / 2], [-4.75, 26.4, S + W / 2], 0.3, 1.2, { ...tar, tint: 0x8a6660 });
   for (const [x, y] of [[-24, 31.5], [-15, 30.7], [-7.6, 29.8], [0, 29], [10, 27.9], [-12.4, 26]]) trestle(x, y);
+  // And across the end of the long run, or whoever comes down it on soap goes on to the foot of the lift, twenty-eight metres down.
+  c.beam(m, [12.6, 28.7, N - W / 2 - 0.3], [12.6, 28.7, N + W / 2 + 0.3], 0.3, 1.2, { ...tar, tint: 0x8a6660 });
   // Under each gap a net, and a cord to go back up by.
   net(m, -11.3, 26.6, N, 7, 6.4, 1.2, [[-15, 29.8, N - 3], [-7.6, 29, N - 3], [-7.6, 29, N + 3], [-15, 29.8, N + 3]], 0xd0a888);
   net(m, 1, 24, S, 7, 6.4, 1.2, [[-3, 26.64, S - 2], [4, 27.36, S - 2], [4, 27.36, S + 2], [-3, 26.64, S + 2]], 0xd0a888);
@@ -597,6 +605,8 @@ export function slip(m: Mason, r: ShapeKit) {
   r.mark('lintwall', -4.7, 27, S, -Math.PI / 2);
   r.mark('lintwall', -14.8, 26, 7, -Math.PI / 2);
   r.mark('notion', -20, 26, 7);
+  // On the second plank, before the yard one has to get under: from here it is fifteen metres downhill, and one is about to sit down anyway.
+  r.mark('soap', -6.4, 29.78, N);
   for (const p of [[29, 0, -6.7], [26, 0, -2.6]] as P[]) r.mark('farthing', ...p);
 
   /* Lamps, climbing with it, one to a rib. */

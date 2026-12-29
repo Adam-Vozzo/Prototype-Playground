@@ -1,6 +1,87 @@
 # Underloom · The side road
 
-## The Thrums
+## At the hook, with nobody to ring for
+
+I can keep the thread in my hand for ever or let the man cut it. There’s a third choice I can’t press. I thought beating the four giants had settled things with them. It turns out I’ve walked past four pieces of news they’ve been waiting years to hear.
+
+I chose **Go back for them**. I was back in Selvage. The map gave me one job at a time. I could still choose another from the list I’d just read. At the hook I need the whereabouts of the evidence first. Once I’ve picked it up I want the person. The hook now distinguishes those two cases. On the road each of the four scraps names its reader as it goes into the book.
+
+| Who | What I knew to do | How I knew it worked |
+| --- | --- | --- |
+| Farthing | Go past Linkman’s Gully in Mothwood. Tap several times at the lip of the rocking cup. I can manage without paying the guard. | The cup tips right over. Out comes the little creature with a warm tin button. |
+| Wray | Take Small Toll from the Provost’s Court. Ring it close to the lone Fleece on the Fleece Walk. | It turns for home. Wray counts six, then counts their feet. I don’t have to report back. |
+| Murrey | Read the note on the blue door in Tidemark Street. In the Red Room tell him all forty-two got out. | He thought there were forty-one. He works out who the extra one is. |
+| The Treadler | Take the flower show results from the Low Road to the Last Pedal. Tell her about the flower under a jam jar. | She’s afraid of crying on it. It can’t stand the wet. |
+| The Reader | Find the folded cards in Misfiled. In the Reading, tell the Reader what happened to the boy on the ice. | It understands that by skipping his card it let him live. |
+| The Provost | Ring a bell in the Gallery of Stopped Bells. Pick up the letter. In court, read the bit about Elsie fetching the neighbours. | The warning came in time. Now the Provost wants to give it a nicer note. |
+| Pim | Follow the map to the Kite Loft in the Crown. Admit I have to talk to my feet too. | He asks for chalk, crosses his name off and goes first. The obstruction was a hat. |
+
+One snag for the flood writer remains on this route. If I’ve never met Pim, the hook calls him “a climber”. The map calls him Pim. On this trip the first time I learn he can clear the drain is **after** I’ve climbed to him and picked “Selvage is under water”. The wet conversation and the descent both played through. I left his scene and the drain alone.
+
+## If I haven’t seen the hook
+
+I took the pin and left. Before, I could miss the sheep altogether. Wray now counts five out loud and names the walk before I can say goodbye. The stray looks round and calls. On the first pass I know it’s listening for a bell. After the Provost I get the Small Toll button while I’m close enough to use it.
+
+I could shop in Mothwood and never use Talk. The tray now asks me to look for Farthing. The rim knocks in threes with the little kicks. One heave used to look like a failed interaction. The prompt asks for repeated taps. There’s no knocking from an empty cup.
+
+The first time I help, I see a name and one gold cross with six places still bare. A new stitch only goes in when the person counts at the hook. Winning a fight, picking up a letter and hearing the first half of a conversation earn none. I know someone will help me in turn. I don’t yet know what I’ll need them for.
+
+## One save, all seven, the knot and the credits
+
+```powershell
+$env:UNDERLOOM_BROWSERS='3'
+node tools/underloom/shot.mjs --room selvage.town --visits 2 --resume --blind --hud --script tools/underloom/checks/tie.js
+```
+
+The first visit writes a test save at the bed in Selvage after the Provost, with Small Toll, the other five stitches so far and no friends secured. The second opens that save. No reloads from there. The hero goes to the Reader, through the Dyeworks and the two pedals, down to the Roll, up past the Kite and Mr Snell. At the hook the test clicks Go back for them with all seven missing. It checks each change against the same list the hook reads. It has to click Tie it off, see the credits roll and finish back at the hook. It checks the words of each outcome in the ending as well. Look for `failed: "nothing"`, an empty `missing`, `credits: true` and “seven, knot, credits, hook”. The separate `driver` list keeps the walks the pilot missed even when it recovered.
+
+### How far I went
+
+These are seconds on the walking driver’s clock, rounded at each stop. Travel includes trying a door again, boarding, waiting and riding. Local time includes the approach inside the destination room, talking at machine speed and waiting for the scene. The fight pilot has its own clock. These figures measure retracing ground. They won’t predict a new player’s session length. Room loading and the pilot’s retries can vary from run to run.
+
+| From the previous stop, in order | Doors | Travel | Local |
+| --- | ---: | ---: | ---: |
+| Town after the Provost to the first hook | 67 | 20:20 | 4:37 |
+| Town to Tidemark Street and Murrey | 4 | 1:25 | 0:20 |
+| Low Road and the Treadler | 7 | 2:11 | 0:14 |
+| Wray’s sixth Fleece | 7 | 2:46 | 0:34 |
+| Pim | 6 | 1:59 | 1:04 |
+| Misfiled and the Reader | 11 | 1:22 | 0:18 |
+| Stopped Bells and the Provost | 14 | 2:38 | 0:26 |
+| Farthing | 7 | 0:59 | 0:13 |
+| Back to the hook, tie and credits | 18 | 4:46 | 3:02 |
+
+The seven cost **13:20 travelling and 3:09 at the stops**. Another **4:46** to get back makes **18:06** on the road after saying yes. The driver compared walking with rides at each stop. It picked Murrey before the map’s Pim and later Pim before Farthing. It took the shuttle to the Mixing Floor (10 seconds), the climb and hatch under town, the return bell on the Fringe to reach the Mooring Head via Selvage (27 seconds), the storm door from the Crown into the cards and the lock into the Harness. From the Mooring Head to the Moon Room took 15 seconds with the change, the reverse trip 20.
+
+**The sixth Fleece costs too much.** Nearly three minutes to ring once. Wray’s best line is back at the Fold, off this path. Do this one on the first trip home with Small Toll. The Provost is next, fourteen doorways for a letter that could have fallen out on the first visit. The Treadler is a long walk too, but the flower changes what I think happened on that street. Pim earns the walk. The biggest stretch with nothing new to do is the last climb through the Crown and Reed after friend seven. I’d put a return ride to the hook there first.
+
+### Every aid in the timed run
+
+- The fixture sets the past. The pilot knows the map, the right answers and the return bells. Damage protection is on. It steers the real hero, invokes interactions at the destination, clicks the dialogue and lets the scenes run. It doesn’t test finding the right button by hand. No inventory or friendship flags were written by the test after waking.
+- The first attempt stopped at a mooring. On the complete run the driver logged 14 failed movement attempts and **21 assists**. It placed the hero in blue dye and between the contacts, beside a missed mooring and at the right vent. One mooring needed its cut action called directly. The careful fight pilot timed out against Murrey and the Treadler and called their finish routines.
+- It placed the hero on six sills (`dy-12`, `tr-6`, `ro-10`, `re-6`, `dy-19`, `ca-11`). At `dy-12` the hero still clung to the wall, so the driver entered Waxworks at that door in the same game. It placed the last step to Plumb, the Core thread, the hook twice, Annie’s note, the Treadler and the Mooring Head return bell. The log names every intervention. This proves the story can run continuously. The pilot still needs help with movement and fights.
+- I used the default command above for the continuous run. The optional `--query early=1` route has no complete timing here. I checked those encounters individually. I tested the added checks for seven distinct outcomes against both recorded endings.
+- The older `corners.js` test also tried to stand in midair at Annie’s note. I walked from the Mixing Floor entrance down the steps, across the paving, up to the paper and out to the lock in 12 seconds without a placement. Both scripts now use that walk. I’ve kept the original times and the two assists at Tidemark Street in the table and tally above.
+
+### Where I still needed my bearings
+
+I reran `node tools/underloom/shot.mjs --room selvage.town --script tools/underloom/checks/corners.js --blind --hud` with the new stair walk. It picked up Annie’s note on foot, brought all seven back and found Tie it off enabled. **Four assertions still failed.** The Thread only pointed at the exit instead of tracing a route in Crank Hall from `tr-6` to `tr-15` and from `tr-15` to `tr-8`, then in the Drifts from `dr-4` to `dr-1`. The pilot missed talking range at the Last Pedal. The test calls the interaction directly and was able to finish her conversation anyway. These are places to check on foot before calling the route fully guided.
+
+### Who actually comes
+
+On the way up I hear Wray, the merchant, Pim, Madder, Quillon and Oakum at the end of the row. At the knot the camera visits Hob, Wray, the Ha’penny Three with a fourth inside the coat, Pim, Madder, Quillon and Oakum. A thread runs from each to my hand. Then Mr Snell comes round without his gloves. I don’t see a sixth Fleece up there. Wray stands for the flock. I don’t see the giants either. The line about the far edge now names all four so I know whose weight I can feel. Pim gets the first morning. The other six get a line apiece at the head of the credits. Their words are below.
+
+### What I checked separately
+
+The long run started while the changes to the words and the gold stitches were still being made. I replayed the seven encounters before the hook with the finished words. For that check I set the hero down in each room with the abilities and victories needed to meet its occupant, with no promise to go back. I saw all seven names, the four cards and the new ending through the credits. At 1280 × 720 the full list had hidden 41 pixels of the last choice. It now fits without scrolling. On the first replay the letterbox hid Pim’s seventh stitch. On the next it appeared after “Nobody had to carry him”. I tested the stray separately, approaching without Small Toll, stepping away, coming back with it and ringing. Both hints appeared in range and disappeared when I walked off or the animal went home.
+
+The extra visits in the reading below include optional conversations and two extra records about the people on the Low Road. It’s a reading in encounter order, separate from the timed route.
+
+The changed lines on the seven-missing route went from 364 words to 318, counting the tray, the four cards, both stray hints and all seven notices once. This compares the same branch of the hook, with Wray met and Small Toll in hand. The counts omit unchanged words, controls, punctuation on its own and alternate lines for things already done.
+
+## What I heard when I stopped to help on the way
+
+### The Thrums
 
 **Farthing** (A small animal in a hat. It looks from a list to you, as if it had been told somebody larger.)
 
@@ -18,7 +99,7 @@
 
 **Farthing** (It is made clear that this remains to be seen.)
 
-## Selvage
+### Selvage
 
 **The Ha’penny Three** Good evening! We are one merchant.
 
@@ -38,7 +119,9 @@
 
 **The Ha’penny Three** Nobody has gone after any light.
 
-## Mothwood
+### Mothwood
+
+**On the tray** Our Farthing’s missing. Look past Linkman’s Gully.
 
 **The Ha’penny Three** Farthing’s trapped under a cup beyond Linkman’s Gully.
 
@@ -48,7 +131,7 @@
 
 **Third Button Down** He said they could have him instead. They were very polite about it. They gave him a mushroom.
 
-**The Ha’penny Three** Offer the guard a mushroom and lift the cup. We’re only asking as a business. [⁽¹⁾](#1)
+**The Ha’penny Three** Offer the guard a mushroom and lift the cup. We’re only asking as a business.
 
 **The Ha’penny Three** You walked in here, in the dark, with nothing? On purpose?
 
@@ -70,9 +153,13 @@
 
 **Farthing** (It is made clear that this remains to be seen.)
 
+**At the rim** Tap repeatedly to lift the rim.
+
 **Farthing** (Farthing looks at you. They look at the cup. They look as if they had been about to manage it.)
 
 **Farthing** (They hold something up. It is a tin button. It has been held very tightly, for a long time, and has gone warm.)
+
+**One stitch** Farthing will help.
 
 **Third Button Down** Don’t look round. Is that somebody? What’s it got on its head?
 
@@ -80,17 +167,17 @@
 
 **The Ha’penny Three** We are closed for the afternoon. We have family.
 
-## The Drifts
+### The Drifts
 
 **Teasel Wray** Shut the door!
 
 **Teasel Wray** Is that Oakum’s tea I can smell on you? Tell her to keep it in the oven. I’m not leaving this lot in a wind.
 
-**Teasel Wray** Teasel Wray. I comb Fleeces. That’s Bolster you’re leaning on. Bolster has cold feet and wants everybody told.
+**Teasel Wray** Teasel Wray. I comb Fleeces. Five here. My sixth’s still out on the Fleece Walk. That’s Bolster you’re leaning on. Bolster has cold feet and wants everybody told.
 
-**Teasel Wray** You’ve nothing to hold on with. Here. That’s my hat pin. Throw it at something soft and it’ll stay, and you can stand on it.
+**Teasel Wray** Here. My hat pin. Throw it into something soft and stand on it.
 
-**Teasel Wray** Or stop a wheel with it. There’s one in the Creel that makes the stair sink under you. That hatch behind the stove goes straight through to it. It’s a loan.
+**Teasel Wray** Or pin the wheel in the Creel. That’ll stop the stair sinking. Through the hatch behind the stove. It’s a loan.
 
 **Teasel Wray** Say it, then. I can comb and listen.
 
@@ -108,13 +195,13 @@
 
 **Ravel** How many Fleeces are there?
 
-**Teasel Wray** Six went up. Five come when they’re called. One stands off by itself with its face in the wind, and has done since before I had these hands.
+**Teasel Wray** Five come when they’re called. One stands by itself on the Fleece Walk, facing the wind.
 
 **Teasel Wray** I don’t know its complaint. That’s how I know it’s bad.
 
 **Teasel Wray** The Provost up in the Harness has a little bell. Just the size it likes.
 
-**Teasel Wray** Ring it beside the stray on the Fleece Walk. Give it time to make up its mind. [⁽²⁾](#2)
+**Teasel Wray** Ring it beside the stray. Give it time to decide.
 
 **Teasel Wray** And?
 
@@ -122,7 +209,11 @@
 
 **Teasel Wray** Go on. Mind your feet and other people’s.
 
-## The Harness
+**On the Fleece Walk, before finding Small Toll** The stray is listening for a little bell.
+
+### The Harness
+
+**On the card** Read Mrs Ott’s letter to the Provost.
 
 **Found in the Wool of a Bell** Mrs Ott wrote to ask for a gentler warning bell. Her daughter Elsie is four and already knows to get the neighbours under cover when it rings.
 
@@ -136,7 +227,7 @@
 
 **Ravel** I found a letter in one of your bells.
 
-**The Provost** A letter from the town. We have two hundred of those. We never opened one. We thought they would all say: too late.
+**The Provost** Two hundred letters from town. We never opened one. We thought they’d all say ‘too late’.
 
 **The Provost** Read it to us. Quietly.
 
@@ -150,9 +241,9 @@
 
 **The Provost** We rang, and a person of four went over the landing.
 
-**The Provost** We should have liked to be sooner. We were always as soon as we could be.
+**The Provost** We did try to ring sooner.
 
-**Ravel** You were soon enough for Elsie. [⁽³⁾](#3)
+**Ravel** You were soon enough for Elsie.
 
 **The Provost** Yes.
 
@@ -164,7 +255,15 @@
 
 **The Provost** You needn’t.
 
-## The Fold, after the Fleece Walk
+**Two stitches** The Provost will help.
+
+### Back on the Fleece Walk
+
+**Beside the stray** Ring Small Toll to call the stray home.
+
+**Three stitches** Teasel Wray will help.
+
+### The Fold, after the Fleece Walk
 
 **Teasel Wray** All six Fleeces are home.
 
@@ -184,7 +283,9 @@
 
 **Teasel Wray** Go on. Mind your feet and other people’s.
 
-## Misfiled and the Reader
+### Misfiled and the Reader
+
+**On the card** Ask the Reader about the boy on the ice.
 
 **Corners Turned Down** The Reader hid this list of people whose cards it skipped. The first card said a boy would fall through the ice. He went home instead.
 
@@ -196,7 +297,7 @@
 
 **The Reader** What is it?
 
-**Ravel** I found your list in the room that’s missing from the index. [⁽⁴⁾](#4)
+**Ravel** I found your list in the room that’s missing from the index.
 
 **The Reader** There is no room there. I would have read it.
 
@@ -230,7 +331,11 @@
 
 **The Reader** Will you?
 
-## Tidemark Street
+**Four stitches** The Reader will help.
+
+### Tidemark Street
+
+**On the card** Take Annie’s note to Murrey.
 
 **Pinned to a Blue Door** Annie left this note for Master Murrey on Tidemark Street. All forty-two neighbours got out, counting Mrs Pritchard’s new baby. Nobody is cross.
 
@@ -240,7 +345,7 @@
 
 **Master Murrey** Go on. It wants another minute anyway.
 
-**Ravel** Annie left you a note on the blue door. [⁽⁵⁾](#5)
+**Ravel** Annie left you a note on the blue door.
 
 **Master Murrey** On my door? I’ve never dared go and look. What does it say?
 
@@ -252,7 +357,7 @@
 
 **Master Murrey** Mrs Pritchard had the baby.
 
-**Master Murrey** They banged on my door that night. I did hear it. I thought: whoever that is can wait till I’ve done this. And then it was very quiet, and I didn’t like to go and look.
+**Master Murrey** They banged on my door that night. I did hear it. I thought, they can wait till I’ve finished. Then it went quiet. I couldn’t look.
 
 **Master Murrey** All this time I’ve thought I drowned them. I’m sorry.
 
@@ -268,15 +373,19 @@
 
 **Master Murrey** That will be a novelty.
 
-## The Lamp Room
+**Five stitches** Master Murrey will help.
+
+### The Lamp Room
 
 **Lamp Book** The lamp keeper counts the workers who come back up from the water. His record says all sixty-four came home, but they left their lamps burning below.
 
-## The Treaders’ Chapel
+### The Treaders’ Chapel
 
 **Order of Sitting** The workers who press the loom’s pedals wrote down when to leave as the water rises. They want someone to open the door and tell the Treadler she can stop holding the pedal down.
 
-## The Low Road
+### The Low Road
+
+**On the card** Tell the Treadler a flower survived.
 
 **Low Road Flower Show, Results** The Low Road judges gave the Treadler first prize for her flowers. They saved one under a jam jar at No. 4. They wrote that they’d rather have her.
 
@@ -290,7 +399,7 @@
 
 **The Treadler** I had my back to the Low Road. Did they get out?
 
-**Ravel** All sixty-four. They came and sat with you first. [⁽⁶⁾](#6)
+**Ravel** All sixty-four. They came and sat with you first.
 
 **The Treadler** That was them? I felt hands going past, a lot of hands, and I thought it was fish.
 
@@ -308,7 +417,9 @@
 
 **The Treadler** I’ve rested.
 
-## Selvage
+**Six stitches** The Treadler will help.
+
+### Back in Selvage
 
 **Mother Oakum** You went all the way in. You have it on your boots.
 
@@ -332,7 +443,7 @@
 
 **Mother Oakum** Well? The pot can hear you too.
 
-**Ravel** How do we get rid of the water? [⁽⁷⁾](#7)
+**Ravel** How do we get rid of the water?
 
 **Mother Oakum** Somebody has to go down the drain. I would sink. Pim Latchet would stick.
 
@@ -344,7 +455,7 @@
 
 **Mother Oakum** Then take nothing with you, and bring back the plate.
 
-## The Kite Loft
+### The Kite Loft
 
 **Pim Latchet** Pim Latchet. Steeplejack. I got up here by myself, and now I can’t get down.
 
@@ -398,7 +509,23 @@ It was a hat.
 
 Nobody had to carry him.
 
-## The last hook
+**Seven stitches** Pim will help.
+
+### On the way up the Reed
+
+**Teasel Wray** Go round. Not through.
+
+**The Ha’penny Three** One merchant, no waiting!
+
+**Pim Latchet** Watch the plank! Sorry. Watch the plank!
+
+**Madder** Hello. Did I do that bit?
+
+**Quillon Tace** Read anything?
+
+**Mother Oakum** Soup. It isn’t a question.
+
+### The last hook
 
 **The last row** One thread holds your world to the loom. What will you do with it?
 
@@ -410,15 +537,15 @@ Nobody had to carry him.
 
 **Wait** Stay here and decide later.
 
-## Tie it off
+### Tie it off
 
-You ring for everyone to hold the edges while you tie the cloth free.
+You ring. Your friends take the edges.
 
-**Mr Snell** The four who stopped the loom are holding the far edge. I went round.
+**Mr Snell** The four giants have the far edge. I went round.
 
 **Mr Snell** May I hold this corner? I’ve taken my gloves off.
 
-You can feel which is which. One is wet. One hums. One is as heavy as a house. One keeps asking what happens next.
+The Treadler drips. The Provost hums. Murrey pulls like a cart horse. The Reader keeps asking what happens next.
 
 Running, to bring the two sides together.
 
@@ -449,35 +576,3 @@ Pim cleared the drain. This morning he climbed the tower and came down again by 
 **The Treadler** She went back to look for the flower you found under a jam jar.
 
 **The Reader** The Reader learnt that the boy on the ice lived because it skipped his card.
-
-## Where I lost my way
-
-These are the extra conversations and the short Logbook entries for one journey alongside [the main road](story-as-heard.md). Ravel takes the letter back to the Provost, then returns to the Fleece Walk with Small Toll. All seven help at the hook. The numbers lead here from the moments that needed another look.
-
-### 1
-
-**Farthing.** “They went to Mothwood for a button” gave me no name. “We are travelling light” left me to guess who was missing and where. The Hem now names Farthing. At the market I hear “Farthing’s trapped under a cup beyond Linkman’s Gully.” The Three tell me what the guard wants and still insist it’s business.
-
-### 2
-
-**Wray’s sixth Fleece.** “How many are there?” could have been about anything in the room. “How many Fleeces are there?” gets me the name of the person with the little bell. “Up on the Walk, if you pass” is now “Ring it beside the stray on the Fleece Walk. Give it time to make up its mind.” On my way back Wray says all six are home.
-
-### 3
-
-**The Provost.** Mrs Ott’s letter names Elsie and asks for a gentler bell. “You were soon enough for Elsie” answers the Provost’s fear of being too late. I could follow this exchange on the first reading. It remains as it was.
-
-### 4
-
-**The Reader.** I used to arrive with “I found a room that is not in the index.” The question now names the list. The short page tells me why the boy is on it before I have to say he went home.
-
-### 5
-
-**Murrey.** “There was a note on your door” left me trying to remember which note. “Annie left you a note on the blue door” takes me back to Tidemark Street. The short page now counts the baby and says nobody is cross. I need both facts in the next few lines.
-
-### 6
-
-**The Treadler.** “I found your street” used to let me count sixty-four people and say they sat with her, even if I’d only seen the flower show results. Now the results give me the flower under the jar. The Lamp Book gives me the count. The chapel page tells me they sat with her. The flower alone is enough to help.
-
-### 7
-
-**Pim.** This time I asked Oakum about the water and told Pim “Selvage is under water.” That was enough. On [the other route](story-as-heard.md#the-crown) I could walk away without knowing that his feet would stick to the wet wall. The gap in his first greeting remains open.

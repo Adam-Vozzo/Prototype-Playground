@@ -118,7 +118,8 @@ function windlass(m: Mason) {
     m.bar([s * 6.94, AXLE, Z], [s * 7.53, AXLE, Z], 1.29, brass, 14);
     for (const u of [8.82, 10.38]) m.bar([s * (u - 0.16), AXLE, Z], [s * (u + 0.16), AXLE, Z], 1.02, brass, 12);
   }
-  m.lamp(-4, 30.6, 3.2, 0xeab560, 19, 2.1);
+  m.lamp(-4, 30.6, 3.2, 0xeab560, 19, 4.2);
+  m.lamp(4.2, 36.8, -0.6, 0x9cdabc, 15, 3);
   // What carries it: two timbers from wall to wall, bent by it.
   for (const s of [-1, 1]) {
     const sag = (z: number) => AXLE - 1.9 - Math.cos((z / HALF) * W) * 0.9;
@@ -140,6 +141,20 @@ function windlass(m: Mason) {
   // A collar on it wherever the water stops.
   for (const y of STOPS.slice(0, 4)) turned(m, rx, y - 0.3, rz, [[0, 0.36], [0.06, 0.56], [0.5, 0.56], [0.56, 0.36]], 8, deco({ tint: 0xf4e8cc, glow: 0.2, cell: 99 }));
   // And what is on the end of it. It is a plug.
+  // The setts give way to the cut stones of the drain. Water stays
+  // behind its outer lip when the last of the square is dry.
+  const rim = (i: number, d: number, h: number): P => [rx + d * Math.sin(i * Math.PI / 16), h, rz + d * Math.cos(i * Math.PI / 16)];
+  for (let i = 0; i < 32; i++) {
+    const outer = i % 4 ? 4.92 : 5.12, end = i + 0.966,
+      flag = deco({ ...slabs, tint: [0xb4bc9e, 0x92a290, 0x798c82, 0xa8ac9c, 0x778481][i % 5] });
+    m.quad(rim(i, 3.25, 0.05), rim(i, outer, 0.012), rim(end, outer, 0.012), rim(end, 3.25, 0.05), flag);
+    m.quad(rim(i, 3.46, 0.052), rim(i, 3.91, 0.052), rim(i + 1, 3.91, 0.052), rim(i + 1, 3.46, 0.052), deco({ ...iron, tint: 0x516954 }));
+    for (const a of [i, i + 0.5]) {
+      m.quad(rim(a, 3.5, 0.066), rim(a, 3.87, 0.066), rim(a + 0.32, 3.87, 0.066), rim(a + 0.32, 3.5, 0.066), deco({ tint: 0x0b231e }));
+    }
+    if (!(i % 4)) turned(m, ...rim(i + 0.48, 4.36, 0.027), [[0, 0.14], [0.06, 0.1]], 8, brass);
+  }
+  m.lamp(rx - 0.8, 3.9, rz + 0.8, 0xffcc7a, 8, 3.6);
   turned(m, rx, 0, rz, [[0, 3.3], [0.22, 3.3], [0.3, 2.9], [0.06, 2.7]], 16, { ...stone, cell: 99 });
   turned(m, rx, 0.04, rz, [[0, 2.5], [0.24, 2.5], [0.5, 1.7], [1.3, 1.5], [1.5, 0.6]], 14, { ...iron, tint: 0x8c948c, cell: 99 });
   tube(m, Array.from({ length: 11 }, (_, i): P => [rx + Math.sin((i / 10) * 6.283) * 0.6, 2 - Math.cos((i / 10) * 6.283) * 0.6, rz]), 0.13, deco({ ...iron, tint: 0xd0b070, cell: 99 }), { n: 5, caps: false });
@@ -165,6 +180,7 @@ export function well(m: Mason, r: ShapeKit) {
   for (const [x, z, w, d] of [[0, 13.2, 26.8, 0.5], [0, -13.2, 26.8, 0.5], [13.2, 0, 0.5, 26], [-13.2, 0, 0.5, 26]]) m.box(x, RIM - 0.62, z, w, 0.9, d, { ...stone, solid: false }, '');
   dome(m, r);
   windlass(m);
+  r.mark('well-eye', 0, 51, 0);
   // Where the lake stands at each wheel: a pale line all the way round.
   for (const y of STOPS.slice(0, 4)) band(m, y - 0.2, 0.36, deco({ tint: 0x93ad93, glow: 0.08, cell: 6 }));
   band(m, TIDE - 0.2, 0.5, deco({ ...stone, cell: 6 }));

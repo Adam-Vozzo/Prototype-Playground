@@ -228,6 +228,22 @@ export const firstfold: Shape = (m, r) => {
   const red = { side: 0, tint: 0xec929c, wide: 0.26, every: 2.2, glow: 0.35 };
   for (const pts of run) {
     fell(m, pts, 3.6, { coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 2.65 }, under: { tex: 'herringbone', tint: 0x6c76a4, solid: 'cloth', uv: 2.65, cell: 5 } });
+    // Six cut ends, turned under and overcast. Leave the jumping edge at the crease.
+    for (const end of [0, pts.length - 1]) {
+      if ((!end && pts === run[0]) || (end && pts === run[3])) continue;
+      const [x, y, z] = pts[end], [ax, , az] = pts[end ? end - 1 : 1],
+        angle = Math.atan2(az - z, x - ax);
+      m.at(x, y - 0.53, z, angle, () => {
+        const roll = deco({ tex: 'herringbone', tint: 0x949fc9, uv: 2.65, glow: 0.16 });
+        tube(m, [[-0.28, 0, -1.76], [-0.06, 0, -1.41], [0, 0, 0], [-0.06, 0, 1.41], [-0.28, 0, 1.76]], (t) => 0.31 + 0.24 * Math.sin(Math.PI * t) ** 0.36, roll, { n: 10 });
+        for (let i = -3; i <= 3; i++) {
+          const h = i * 0.43, rad = 0.575 - 0.08 * (i / 3) ** 2;
+          tube(m, steps(0, 1, 0.125).map((t): P => [
+            -0.1 * Math.abs(i / 3) + rad * Math.sin(Math.PI * t), rad * Math.cos(Math.PI * t), h + 0.14 * t,
+          ]), 0.049, deco({ tex: 'twist', tint: i ? 0xf2c0af : red.tint, glow: 0.36 }), { n: 5 });
+        }
+      });
+    }
     const seam = track(pts, 1, false);
     const path: P[] = pts === run[3]
       ? [[-31.7, 20, -17.5], [-31.5, 20, -15.6], [-30.4, 20, -15], [-26, 20, -14.7], [-19, 20.5, -15.4]]
@@ -310,7 +326,13 @@ export const firstfold: Shape = (m, r) => {
   post(m, r, -33, ground(-33, 2.2), 2.2, { h: 3.2, reach: 17, power: 3.4 });
   // In the napkin, nearer its far mouth: from the mushrooms one sees it at the end of the tent, and from the split it is what one goes home to.
   const flame = k.lanternPost(m, r, ...ridge, { kind: 'hang', drop: 2.4, reach: 17, power: 5.2 });
-  r.halo(...flame, 0xffb468, 4.4, 0.8, 0.1);
+  r.halo(...flame, 0xffb468, 1.72, 0.46, 0.09);
+  // The hoop of the shade catches the light, even from below the napkin.
+  const [fx, fy, fz] = flame;
+  m.lathe(fx, fy + 0.18, fz, [[0, 0.48], [0.07, 0.5], [0.22, 0.28], [0.29, 0.04]], 12,
+    deco({ tex: 'iron', tint: 0xa95538, glow: 0.13 }));
+  stitching(m, lies, [[-4.4, 0, -14.8], [-5.3, 0, -12.4], [-7.5, 0, -10.9], [-10.5, 0, -8.1], [-14, 0, -5.5]],
+    { side: 0, tint: 0xffc98b, wide: 0.18, every: 1.7, glow: 0.57, free });
   k.lanternPost(m, r, -29.4, 20, -14.3, { kind: 'post', h: 3, reach: 18, power: 4.6 });
   m.lamp(-31.6, 21.5, -16.3, 0xff995d, 9, 4.8);
   m.lamp(33.4, 30, -13.4, 0xe4e0f8, 13, 1.7);

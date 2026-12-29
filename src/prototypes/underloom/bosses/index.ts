@@ -66,7 +66,12 @@ export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): 
   }
   const f = await begin(ring, plan, false);
   f.voice = opts.voice?.(() => f.body.core) ?? null;
-  f.over = prize;
+  f.over = () => {
+    // A Hand can start a conversation here. Keep its Talk prompt and put the battle back under the Lens.
+    f.body.core.scan = () => pageOf(f);
+    remember(ring, plan);
+    prize();
+  };
   // Where it begins, for the Thread of Fate; and nothing from the first word until it is over.
   ring.todo?.(() => (f.stage === 'asleep' ? [{ id, at: middle(ring, id).at, wide: 0.8 }] : f.stage === 'over' ? [] : null));
   return f;
@@ -75,18 +80,33 @@ async function begin(ring: Ring, plan: BossPlan, again: boolean) {
   const f = new Fight(plan, ring, again);
   f.floor = middle(ring, plan.id).at.y;
   await f.make();
-  f.body.core.scan = () => pageOf(f);
+  // A head, wing or wheel can fill the whole view. All the parts share a single reading.
+  const scan = () => pageOf(f);
+  for (const { e } of f.parts) e.scan = scan;
+  f.body.core.scan = scan;
   fights.set(root(ring.game), f);
   return f;
+}
+/** Some of them leave nothing to aim at. Keep the result even for somebody who never raised the Lens. */
+function remember(ring: Ring, plan: BossPlan) {
+  const card = pageAfter(plan, ring.flag(plan.flag + '-settled'));
+  const { id, ...entry } = card;
+  ring.game.save.log[id] = entry;
+  return card;
 }
 /** Long over: what is left of it, and if there is somebody left, they may ask for another. */
 async function stay(ring: Ring, plan: BossPlan, opts: BossOptions) {
   const { game } = ring,
     left = await plan.after(ring, ring.flag(plan.flag + '-settled'));
-  // What is left of it can be read as well. Somebody who talks has a page of their own.
-  for (const e of game.things.all) if ((e === left || e.name?.startsWith(plan.id)) && !e.scan && !e.gone && ring.box.containsPoint(e.pos)) e.scan = () => pageAfter(plan, ring.flag(plan.flag + '-settled'));
-  if (!left) return;
-  if (opts.voice) opts.voice(() => left).settle();
+  if (left && opts.voice) opts.voice(() => left).settle();
+  const card = remember(ring, plan);
+  // The body may have joined the registry during this very step. Snarl and Carder leave only scenery.
+  if (!left) {
+    for (const e of [...game.things.all, ...game.things.waiting])
+      if (e.name?.startsWith(plan.id + '-') && !e.scan && !e.gone && ring.box.containsPoint(e.pos)) e.scan = () => card;
+    return;
+  }
+  left.scan = () => card;
   const bout = plan.again;
   if (!bout || !ring.is(bout.needs)) return;
   let asking = false;

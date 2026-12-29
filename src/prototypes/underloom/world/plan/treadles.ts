@@ -72,7 +72,6 @@ const treadles: RegionPlan = {
       palette: 'treadsDeep',
       name: 'The Eel Race', role: 'way', mins: 4, secs: 14,
       idea: 'A current with somewhere to be. The eels hang in it like washing, facing up, and turn their heads as you go by.',
-      items: [{ id: 'tr-notion-lead', kind: 'notion', what: 'sinker', needs: 'plumb' }],
       life: { eel: 4 },
     },
     chapel: {
@@ -95,7 +94,10 @@ const treadles: RegionPlan = {
       name: 'Pike Pool', role: 'fight', mins: 4, secs: 16, bed: 'ledge',
       idea: 'Water so clear you do not see it. Then you see what it is for.',
       events: [{ flag: '#pike', what: 'Optional boss: Old Pike, nine metres, who has never been told no. Feed it an eel and it will let you past; hang a charged pin in its jaw and it will not forget you.', needs: 'plumb', mins: 8 }],
-      items: [{ id: 'tr-patch-pike', kind: 'patch', needs: '#pike' }],
+      items: [
+        { id: 'tr-patch-pike', kind: 'patch', needs: '#pike' },
+        { id: 'tr-notion-lead', kind: 'notion', what: 'sinker', needs: 'plumb' },
+      ],
       life: { pike: 1, eel: 2 },
     },
     foot: {
@@ -126,7 +128,7 @@ const treadles: RegionPlan = {
       palette: 'treadsBeam',
       name: 'Under the Beam', role: 'vista', mins: 4, secs: 14, bed: 'beam',
       idea: 'A wall that curves. It is cloth, and it goes up out of sight, and it is only the outside of what is on the roll. Sewn shut in red where it meets the floor.',
-      items: [{ id: 'tr-lint-2', kind: 'lint', what: 120, needs: 'plumb' }],
+      items: [{ id: 'tr-lint-2', kind: 'lint', what: 120, needs: 'plumb+unpick', how: 'A pay envelope sewn inside the boat on the beach.' }],
       life: { bristletail: 3 },
     },
   },

@@ -72,7 +72,7 @@ const four: [who: Who, yaw: number, line: [number, number, number]][] = [
   ['treadler', 2.1, [-13.2, 1, 37]],
 ];
 /** What is said, once, at the start of each: what one is to do. */
-const SAID = ['Follow the bells.', 'There is the whole town, and four of them are holding it. Go to their bells.', 'They’ve let go. Somebody is waiting for you down in the square.'];
+const SAID = ['Follow the bells.', 'Four giants hold the town still. Reach their bells.', 'They’ve let go. Somebody’s waiting in the square.'];
 /** Which of them hangs between the spokes of the great wheel. */
 const WHEEL = 16;
 /** How near one has to come: a bell between the houses wants to be flown at, not over. */
@@ -115,6 +115,8 @@ const ALL = [-95, -135, 95, 160] as const;
 const MIST: [near: number, far: number][] = [[10, 135], [palettes.dream.fogNear + 4, palettes.dream.fogFar + 30]];
 /** As far up as the picture looks past somebody standing, radians. */
 const LOW = -0.42;
+/** How far down the first picture looks, radians: over that end of the needle that goes up behind whoever stands on it. From lower down it is a grey wedge across half of it. */
+const OVER_IT = 0.55;
 /** Over the street: where one comes in again when there is only the square to go to. */
 const HOME = new T.Vector3(3.5, 24, 24).add(deck),
   /** Metres from him outside which one has lost one's way. */
@@ -240,7 +242,13 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     a = new T.Vector3(),
     b = new T.Vector3(),
     q = new T.Vector3(),
-    e = new T.Vector3();
+    e = new T.Vector3(),
+    span = new T.Line3();
+  /** A thread is a thread from close by too: no wider than this many metres at a metre from the eye, or it is a plank across the picture. */
+  const fine = (from: V3, to: V3, width: number, most: number) => {
+    const eye = game.camera.position;
+    return Math.min(width, most * span.set(from, to).closestPointToPoint(eye, true, e).distanceTo(eye));
+  };
   /** A piece of line between two places, hanging a little. */
   function hung(from: V3, to: V3, sag: number, width: number, ink: T.Color, n = 8, alpha = 0.95) {
     const { strokes } = chemistry(game),
@@ -287,7 +295,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
           v = (k + 1) / n;
         a.lerpVectors(from, to, u).y -= sag * 4 * u * (1 - u) + (Math.sin(game.time * 1.3 + i + u * 5) * 0.12 + Math.sin(tugged * 21 + u * 9) * pull) * u * (1 - u) * 4;
         b.lerpVectors(from, to, v).y -= sag * 4 * v * (1 - v) + (Math.sin(game.time * 1.3 + i + v * 5) * 0.12 + Math.sin(tugged * 21 + v * 9) * pull) * v * (1 - v) * 4;
-        strokes.line(a, b, i <= at + 1 ? 0.2 : 0.12, 'thread', 0, SAFFRON, 0.95 * Math.min(1, (at + 9 - i) / 4), 0);
+        strokes.line(a, b, fine(a, b, i <= at + 1 ? 0.2 : 0.12, 0.012), 'thread', 0, SAFFRON, 0.95 * Math.min(1, (at + 9 - i) / 4), 0);
       }
     }
     const want = Math.min(TAIL, Math.round(at * 1.8));
@@ -302,7 +310,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       a.copy(t).sub(last);
       const d = a.length();
       if (d > PIECE) t.copy(last).addScaledVector(a, PIECE / d);
-      strokes.line(last, t, 0.09, 'thread', 0, i % 7 < 1 ? RUST : SAFFRON, 0.95, 0.12);
+      strokes.line(last, t, fine(last, t, 0.09, 0.008), 'thread', 0, i % 7 < 1 ? RUST : SAFFRON, 0.95, 0.12);
       last = t;
     }
   }
@@ -403,6 +411,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     // And a small one, quite close. It is on her head.
     s.sound('bell-high', null, { gain: 0.5 });
     void s.caption('And a small one. That one is yours.', 1.8);
+    const { rigging } = game as Loom;
+    rigging.yaw = spawn.yaw;
+    rigging.pitch = OVER_IT;
     await s.wait(1.9);
   }
   /** Set down before him, with the thread between them. He says what he has to, and does it; and then there is nothing left that held any of it up. */

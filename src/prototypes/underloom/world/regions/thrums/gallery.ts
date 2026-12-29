@@ -5,6 +5,7 @@
  */
 import { laid } from '../../../look/paint';
 import { flat, silhouettes } from './air';
+import { shears } from './edging';
 import { blend, dolls } from './dress';
 import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
@@ -94,7 +95,7 @@ function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: n
   onWall(r, m, side, () => {
     m.box(x, y - 0.45, d / 2, w, 0.45, d, board, 'n');
     const [L, R] = [x - w / 2 - 0.05, x + w / 2 + 0.05];
-    c.tube(m, [[L, y - 0.22, 0], [L, y - 0.22, d - 0.2], [L + 0.2, y - 0.22, d], [R - 0.2, y - 0.22, d], [R, y - 0.22, d - 0.2], [R, y - 0.22, 0]], 0.26, { ...gilt, solid: 'wood' }, { n: 6, caps: false });
+    c.tube(m, [[L, y - 0.22, 0], [L, y - 0.22, d - 0.4], [L + 0.4, y - 0.22, d], [R - 0.4, y - 0.22, d], [R, y - 0.22, d - 0.4], [R, y - 0.22, 0]], 0.26, { ...gilt, solid: 'wood' }, { n: 6, caps: false });
     // Its belly: a shell of old plaster, back to the wall, in gores, with a gilt rib up every seam.
     const n = Math.max(4, Math.round(w / 1.3)),
       low = y < 4, // the lowest one comes down to the boards: nobody walks into it
@@ -143,8 +144,8 @@ function sheets(m: Mason) {
   // What one climbs is the rail itself, not its cover. It lies across the floor from wall to wall, as high as two of us, and the beam along the north, three times that.
   for (const [x0, x1, z0, z1, y, top] of [[1.52, 10.48, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
   // Both have their edges planed off under the cloth. It is stretched over that, so it carries out to its hem.
-  m.clip(6, 0.6, 2.9, 8.9, 1.42, 25, 'cloth');
-  m.clip(-11.9, 4.6, -13.1, 23, 1.42, 4.6, 'cloth');
+  m.clip(6, 0.6, 2.9, 8.96, 1.45, 25, 'cloth');
+  m.clip(-11.9, 4.6, -13.1, 23, 1.45, 4.6, 'cloth');
   curtain(m, [[1.95, 0, 15.4], [1.95, 0, -9.6]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[10.05, 0, -9.6], [10.05, 0, 15.4]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[-0.4, 0, -10.95], [-23.4, 0, -10.95]], 0.02, 6.05, { deep: 0.42, tint: (y) => blend(tone(y), 0x5c2848, 0.25) });
@@ -321,7 +322,7 @@ function letDown(m: Mason, r: ShapeKit) {
   } else side(x0, x1);
   // Over the rail, and what there is left of it on the boards behind.
   const n = 6,
-    over: [number, number][] = [[18, -9.76], [18.14, -10.5], [18.12, -11.2], [18.03, -11.7], [18.02, -12.5]];
+    over: [number, number][] = [[18, -9.76], [18.042, -10.5], [18.036, -11.2], [18.03, -11.7], [18.02, -12.5]];
   for (let i = 0; i < n; i++)
     for (let j = 1; j < over.length; j++) {
       const [a, b] = [c.mix(x0, x1, i / n), c.mix(x0, x1, (i + 1) / n)],
@@ -380,6 +381,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   curtain(m, [[-E, 0, w[2] - 2], [-E, 0, w[2] + 2]], 4, 41, {});
   roof(m, r);
   sheets(m);
+  shears(m, r);
 
   // The floor: wine-dark boards, and down the middle what the light has bleached, from the door to the first box.
   const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 64);
@@ -401,7 +403,23 @@ export function gallery(m: Mason, r: ShapeKit) {
     c.tube(m, [[out - s * 0.12, 2.1, z0], [out - s * 0.12, 2.1, z1]], 0.1, gilt, { n: 5 });
     for (let i = 0; i < n; i++) {
       const [a, b] = [c.mix(z0, z1, i / n), c.mix(z0, z1, (i + 1) / n)],
-        dip = (t: number) => 2 - Math.sin(t * Math.PI) * (0.86 + (i % 2) * 0.12);
+        aisle = s < 0 && i === 3,
+        dip = (t: number) => 2 - Math.sin(t * Math.PI) * (aisle ? 0.14 : 0.86 + (i % 2) * 0.12);
+      if (aisle) {
+        // A piece of the runner has gone over the low rail. The footlights
+        // stand either side of the place worn pale by crossing it.
+        const turn: P[] = [[1.32, 0.04, 0.45], [1.32, 0.24, 0.45], [1.35, 1.96, 0.45], [1.47, 2.18, 0.45], [1.83, 2.18, 0.45], [2.38, 2.1, 0.45], [4.18, 2.1, 0.45]];
+        for (let j = 1; j < turn.length; j++) {
+          const [x0, h0, z] = turn[j - 1], [x1, h1] = turn[j];
+          for (const [p, q, tint] of [[-1.12, -0.98, GOLD], [-0.98, 0.98, 0xeab99a], [0.98, 1.12, GOLD]])
+            m.quad([x0, h0, z + p], [x0, h0, z + q], [x1, h1, z + q], [x1, h1, z + p], { ...cloth, double: true, tint, glow: 0.38 });
+        }
+        for (const z of [a, b]) {
+          c.turned(m, 1.19, 0, z, [[0, 0.28], [0.14, 0.22], [0.21, 0.12], [0.32, 0.24]], 10, gilt, { caps: 'top' });
+          c.turned(m, 1.19, 0.31, z, [[0, 0.2], [0.13, 0.19], [0.23, 0.11], [0.26, 0.02]], 10, flat(CREAM, 1.25), { caps: 'top' });
+          m.lamp(0.94, 0.64, z, 0xffbc80, 4.6, 2.8);
+        }
+      }
       for (let j = 0; j < 6; j++) {
         const [t, u] = [j / 6, (j + 1) / 6],
           p = (t: number, y: number, o: number): P => [out + s * o * Math.sin(t * Math.PI), y, c.mix(a, b, t)];
@@ -418,8 +436,8 @@ export function gallery(m: Mason, r: ShapeKit) {
   onWall(r, m, 'w', () => {
     const x = -w[2];
     for (const s of [-1, 1]) {
-      m.box(x + s * 1.72, 0, 0.32, 0.84, 4.1, 0.64, { ...board, tint: 0xd89470, solid: false }, 'nb');
-      m.box(x + s * 1.72, 0, 0.36, 0.94, 0.42, 0.72, { ...board, tint: 0x9c5c50, solid: false }, 'nb');
+      m.box(x + s * 1.72, 0, 0.32, 0.84, 4.1, 0.64, { ...board, tint: 0xd89470 }, 'nb');
+      m.box(x + s * 1.72, 0, 0.36, 0.94, 0.42, 0.72, { ...board, tint: 0x9c5c50 }, 'nb');
     }
     m.box(x, 3.5, 0.34, 4.5, 0.7, 0.7, { ...board, tint: 0xd89470, solid: false }, 'n');
     m.box(x, 4.2, 0.36, 4.8, 0.18, 0.84, gilt, 'n');
@@ -429,12 +447,32 @@ export function gallery(m: Mason, r: ShapeKit) {
   for (const [side, x, y, wide, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) box(m, r, side, x, y, wide, d);
   box(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5, [13.7, 19.9]);
   box(m, r, 'e', 6, 15, 7, 4.6);
-  // The red cloth.
-  fold(m, r, 'e', -8, 0, n[1], { deep: 2.8, tall: 1, tint: RED, tex: 'roving', stitch: false });
+  // The cloth turns back on itself here. Light catches the pile on the folds
+  // polished by boots, but hardly reaches the recess behind them.
+  fold(m, r, 'e', -8, 0, n[1], { deep: 2.8, tall: 1, tint: 0xb84038, tex: 'corduroy', stitch: false });
   onWall(r, m, 'e', () => {
-    m.quad([-9.7, 0, 0.7], [-6.3, 0, 0.7], [-6.3, 41, 0.9], [-9.7, 41, 0.9], { ...cloth, tint: RED, glow: 0.5, cell: 9 });
+    m.quad([-9.7, 0, 0.7], [-6.3, 0, 0.7], [-6.3, 41, 0.9], [-9.7, 41, 0.9], { ...cloth, tint: 0x681e31, glow: 0.11, cell: 2 });
     m.quad([-10.4, n[1] + 2.4, 1.2], [-5.6, n[1] + 2.4, 1.2], [-5.8, 41, 1], [-10.2, 41, 1], { ...cloth, tint: 0xf05038, glow: 0.5, cell: 9 });
   });
+
+  onWall(r, m, 'e', () => {
+    for (const side of [-1, 1]) {
+      const x = -8 + side * 1.95, h = n[1] + (side > 0 ? 2.6 : 0);
+      for (let j = -2; j <= 2; j++) {
+        const angle = j * 0.59;
+        c.tube(m, Array.from({ length: 15 }, (_, i): P => [
+          x + 0.41 * Math.sin(angle), i * h / 14, 2.8 + 0.47 * Math.cos(angle) + 0.04 * Math.sin(i * 1.7 + j),
+        ]), 0.14, { ...cloth, tex: 'corduroy', tint: j === -side ? 0xf58458 : j % 2 ? RED : 0xba3934, glow: 0.22 }, { n: 7 });
+      }
+      for (let i = 0; i < 5; i++) {
+        const y = 0.32 + (i + (side > 0 ? 0.5 : 0)) * 3.9;
+        if (y > h - 0.5) continue;
+        c.tube(m, [[x - side * 0.47, y + 0.18, 2.45], [x - side * 0.51, y, 3.03], [x, y - 0.09, 3.48], [x + side * 0.5, y, 3.03], [x + side * 0.48, y + 0.16, 2.46]], 0.058, { ...gilt, tex: 'twist', tint: 0xe0ad84 }, { n: 6 });
+      }
+    }
+  });
+  m.lamp(19.6, 3.5, -8.7, 0xffb078, 6, 2.9);
+  m.lamp(20.1, 17.6, -8.6, 0xffd4a4, 7, 2.35);
 
   // Rings on their lines, and the rods the audience hangs from.
   for (const p of [[-7, 20, 1], [5, 17.8, 4], [12.6, 23, -7.4], [18, 24, 5]] as P[]) {

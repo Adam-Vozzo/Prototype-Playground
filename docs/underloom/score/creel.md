@@ -57,3 +57,40 @@ First windgap, threadbridge, run and counting, then beltfoot, crabshelf, highrac
 ### Underfoot
 
 Five places for the pass to inspect from `ground.mjs`. In Low Racks the foot goes through the broken planks at (−11.1, 13.7, −3.9). In Turning Stair look at the turned wood at (9.6, 0.5, −8.9). In the Run the hem of the great cloth at (3.9, 16, 9.4) keeps the hero from running straight off the edge. Test how close the boots get to it. Two more folds touch the walker at x −10.1, y 16, z −6.6 and 2.6. All five are on pieces left in place.
+
+## 29 December, first look from all thirty sills
+
+| Room | First | Second | Third |
+| --- | --- | --- | --- |
+| Low Racks | From the lift the red reel appears to be walking on two black feet. | At the gallery break, square plank ends float over the bearer. | From the flue the huge wall of spools flattens the three roads into one. |
+| Turning Stair | From the pay hatch the screw disappears against its own shadow. | A blank corner of even boards straight ahead out of the Wood. | From the patch the dark spindle has no visible end. |
+| The Run | From the roof an abrupt cut through the lip of the grate. | The sample disappears in the slit of day behind it. | From the hoist, red on red where the runner climbs the load. |
+| Hoist Head | The blue curve leads straight into a post in the first picture. | The high shelves repeat the same light bobbins right to the top. | The quay has the same board edges as every little landing. Judge this last on a ride. |
+| High Racks | From the Wood a tree of timber divides the daylight. | The two upper doors look straight into identical strips of sun. | The Cards runner stops a yard before a square cut over nothing. |
+| Counting House | The first drawer looks loose on the floor. | From the pay door a light hangs right over the hat. | From the ladder the desk end cuts off the sign. |
+| Washing Day | From the Racks the red and green sheets have no air under them. | From the bridge the blue rack shuts off the distance. | Looking back from the runner, the side of the purple wall is bare. |
+| Vacant Possession | From the Reacher a blank cupboard back fills the left half. | A seam runs through the middle of the same knots on the rear wall. | From above one cannot see the crabs under the long bare deck. |
+| Rising Room | From the foot of the well the ribbons look like bars. | From the Gap a full landing of brown planks before the first hoop. | From the Harness the shelves and the upright in front have the same value. |
+
+## 29 December, from the waiter to the quay
+
+- **Low Racks.** At the waiter the first red spool sits behind a buffer beam. The wood and the tied iron shoes stay still as it moves away. At the gallery the samples hang over the rail. Look for the loose green end on the first press, the pin cheek above it and the waiting boards behind.
+- **Turning Stair.** Follow the red bobbins out of the dark. A drive belt turns back on itself above the last red runner. Seen from the screw, a circle of warm slots in the top bearing matches the one in the floor.
+- **The Run.** A line of brass holds the two cheeks of the cloth back from the ladder. Up in the booth, check the sample by the window. Down at the hoist the runner comes round the load, exposing the other colours underneath.
+- **Hoist Head.** The timber over the entry bears on a knee to one side. Look up past three short rows of spools to find the first ring. Two lines of brass around a band of blue mark the town's height.
+- **High Racks.** Two posts stop below the drying line, leaving the light from the Wood clear. At Wind Gap there is a view all the way to the far boarding. On the top shelf below the Cards a string of mispunched cards still hangs over the lip.
+
+## 29 December, the eight door pictures
+
+The test for this pass is at the sill, with the camera where play puts it. Compare the old room on the left with the new one on the right. The earlier look at all thirty doors is above. Hoist Head stays as it was.
+
+| Room | What to look for | What to check beyond the picture |
+| --- | --- | --- |
+| Low Racks | Turquoise thread on a beam slung across the street, another length underfoot. | Follow the first reel from the waiter and look for two turns of green thread laid flat on the press. |
+| Turning Stair | Red bobbins cut against a bright wheel, the same divisions round the foot of the screw. | The arm of the wheel passes behind the stair. Climb to the patch and look up. |
+| The Run | The blue warp pulls apart in two fans on either side of the checking slit. | The cloth must leave the rising centre and Snell's gallery clear. |
+| High Racks | A long saffron sail takes the wind above the broken press. | See where the feet go as the hem lifts. The Cards sill still looks out over a lot of plain boarding. |
+| Counting House | The last roll of wages has run off the desk, over the lips of three open drawers and onto the boards. | The last wage behind the china is still there, and the drawer tops still lead to the ledger. |
+| Washing Day | A madder sun divided over three sheets. See it whole from the Racks and break it apart by going round the end. | Watch for the low line before running. The white lengths are still the walls of the lane. |
+| Vacant Possession | One enormous thread of empty shells, the smallest at the bottom, the living queue underneath. | From the Reacher, look for the handles on the back of the press. |
+| Rising Room | Red light under the louvres, then violet at the Harness landing. | Ride the hot air up through the middle of the hoops. |

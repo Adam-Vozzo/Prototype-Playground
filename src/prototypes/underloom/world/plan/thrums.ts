@@ -18,6 +18,10 @@ const thrums: RegionPlan = {
     heap: {
       name: 'The Heap', role: 'story', palette: 'thrumsRag', mins: 4, secs: 10,
       idea: 'You wake under a heap of thread ends in green light, with a bell on your head. A Nib is trying your boot on. The way out is up through yourself.',
+      items: [
+        { id: 'th-spool-garden', kind: 'spool', what: 'It is the same thread you are sewn with.', needs: 'catch', how: 'On a ring hung from the neck of the bag, over the hollow you woke in. It is the first thing you see.' },
+        { id: 'cr-notion-magpie', kind: 'notion', what: 'magpie', how: 'On the way down to the door, with lint lying all about it. Put it on, and all of that gets up and comes to you.' },
+      ],
       life: { nib: 2 },
     },
     combings: {
@@ -41,7 +45,10 @@ const thrums: RegionPlan = {
     slipway: {
       name: 'The Slipway', role: 'test', palette: 'thrumsTar', mins: 4, secs: 12,
       idea: 'Dash over, slide under, burst through, all downhill and all at once, with a lint wall at the end to go out by.',
-      items: [{ id: 'th-notion-felt', kind: 'notion', what: 'felt', how: 'Behind the lint wall nobody is made to look behind.' }],
+      items: [
+        { id: 'dy-notion-soap', kind: 'notion', what: 'soap', how: 'On the run, before the yard one slides under. The rest of the plank is downhill.' },
+        { id: 'th-lint-wall', kind: 'lint', what: 20, how: 'Behind the lint wall nobody is made to look behind.' },
+      ],
     },
     tollroad: {
       name: 'The Toll Road', role: 'vista', open: true, palette: 'thrumsRoad', mins: 4, secs: 18,
@@ -72,8 +79,7 @@ const thrums: RegionPlan = {
       name: 'The Hanging Garden', role: 'secret', palette: 'thrumsCups', mins: 4, secs: 14,
       idea: 'Somebody planted this, on purpose, in teacups on strings. Each cup you stand on tips, and pours into the next.',
       items: [
-        { id: 'th-spool-garden', kind: 'spool', needs: 'catch' },
-        { id: 'th-page-garden', kind: 'page', what: 'garden' },
+        { id: 'th-page-garden', kind: 'page', what: 'garden', needs: 'catch|tacking', how: 'Among the poppies in the highest cup.' },
       ],
       life: { nib: 2, moth: 2 },
     },

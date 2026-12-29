@@ -6,6 +6,9 @@ import { stairwell } from './well';
 import type { Hole } from './dress';
 import { c, k, onWall, type Mason, type P, type ShapeKit } from './bits';
 
+/** Over the hollow, higher than anybody jumps from any edge of it, and beside the hole, where there is something dark behind it. */
+const REEL: P = [-5.7, 12.4, 3.8];
+const LITTER = [[3.4, 0.6], [4.6, 2.6], [2.6, -7], [5.2, -5.8], [8.4, 4.2], [6.2, 4.4], [9.6, -4.4], [3.2, 3.6], [10, 3], [7.6, -5.4], [2, 1.8], [10.4, -2.8]];
 /** Out of the hollow one wakes in and round to the top, the way the boot goes: x, how high, z. */
 const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 3.9, 2.2], [-9, 4.8, -0.6], [-8.6, 5.7, -4.2], [-6.9, 6.3, -7.1], [-3.9, 7.1, -6.4], [-1.4, 8.5, -5.4], [0.4, 9.4, -4.7]],
   /** What stands between that way and the cut, so that one comes upon it: a ridge on the inside of the bend, over a head high. */
@@ -89,9 +92,15 @@ const shapes: Shapes = {
     r.mark('crook', -5.6, 3.3, 1, 0.4);
     r.mark('wake-cam', -1.5, 4.7, 3.4, 2.6);
     r.mark('lookup', -4.2, 27, 1.6);
+    // Hung from the gathers of the bag, so as to be in the first picture there is: a ring, and a reel on it.
+    r.mark('ring', ...REEL);
+    r.mark('reel', REEL[0], REEL[1] - 0.8, REEL[2]);
     r.mark('summit', 0.4, 9.4, -4.7, Math.PI * 0.36);
     for (const [x, z] of [[-9, -1], [-6.7, -6.9], [0.4, -4.7], [4, -2.7], [10.6, 0.3]]) r.mark('farthing', x, heapAt(x, z), z);
     r.mark('nib', 8.6, heapAt(8.6, 4), 4);
+    // Half way down to the door, and lint on the slopes round it: near enough to come when one has the pin, too far to be had in passing.
+    r.mark('magpie', 6.6, heapAt(6.6, -1.2), -1.2);
+    for (const [x, z] of LITTER) r.mark('litter', x, heapAt(x, z) + 0.15, z);
     // Where the boot goes: along the trench to the top, and a little way down towards the door.
     for (const [x, , z] of [...wound, [2.4, 0, -3.9]] as P[]) r.mark('boot', x, heapAt(x, z), z, Math.PI / 2);
   },

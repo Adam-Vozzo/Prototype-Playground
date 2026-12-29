@@ -238,9 +238,13 @@ export default {
     // Up the last hem before the end, off it, and thrown at the hammock on the way down.
     '>th-patch-rag': [(d) => d.find([d.w.here.p(-16.2, 0.1, -3.3)], 'the foot of the hem'), [-17.45, 31.5, -3.1, 'climb'], fling([-17, 13.8, 12], 5), land(-17, 13.8, 12, 1.8)],
   },
+  'thrums.heap': {
+    // From where one woke, straight up.
+    '>th-spool-garden': [[-3.6, 3.3, 2.8], ring(-5.7, 12.4, 3.8)],
+  },
   'thrums.garden': {
     // From cup to cup, each before it tips.
-    '>th-spool-garden': [[3.2, 0, 9.6], ring(3.2, 7.4, 5.8), land(3.2, 3.4, 5.8, 2.4), ...Array.from({ length: 10 }, (_, i) => hop(i + 1))],
+    '>th-page-garden': [[3.2, 0, 9.6], ring(3.2, 7.4, 5.8), land(3.2, 3.4, 5.8, 2.4), ...Array.from({ length: 10 }, (_, i) => hop(i + 1))],
   },
   'thrums.warrens': {
     // On your belly.

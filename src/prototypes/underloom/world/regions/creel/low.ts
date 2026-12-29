@@ -1,3 +1,5 @@
+import { shells, wages } from './piecework';
+import { warpBeam } from './broadcloth';
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import { CHAMFER } from '../../frame';
@@ -8,7 +10,8 @@ import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood
 import { hanger } from '../../kits/bearers';
 import { socket } from '../../kits/joinery';
 import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, offPosts, panels, payBoard, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
+import { lit, litter, skeins, slung, stub, trolley, worn } from './dress';
+import { bufferBeam, onLedger } from './landings';
 import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
 import { bays } from './bays';
@@ -304,7 +307,7 @@ function hatch(m: Mason, r: ShapeKit, low: Coat, high: Coat) {
   m.box(-3.05, 0, 11.25, 0.3, 2.55, 2.5, pale, 'btwns');
   m.box(-1.6, 2.35, 11.25, 2.7, 0.2, 2.5, pale, 'tewns');
   for (const s of [X0 + 0.02, X1 - 0.02]) m.box(s, 0.02, 11.4, 0.16, 0.14, 3.9, deco({ ...wood, foot: 0, tint: 0xf0c890 }), 'b');
-  lampHung(m, r, 1.5, H, 11.6, 0.5, { reach: 9, power: 1.2, size: 0.7 });
+  lampHung(m, r, 2.62, H, 11.05, 0.46, { reach: 9, power: 1.2, size: 0.7 });
   // The red thousand rolled up against the lip of the trough. Its bore
   // faces into the passage. The wages only come loose when the china breaks.
   tilted(m, -0.49, 0.75, 11.27, 0, 0, -Math.PI / 2, () => {
@@ -589,10 +592,11 @@ const shapes: Shapes = {
   },
 
   lowracks(m, r) {
-    bleached(m, 0.85);
-    r.floor({ ...ground, tint: 0xf0b47c, glow: 0.06 });
+    warpBeam(m);
+    bleached(m, 0.54);
+    r.floor({ ...ground, tint: 0xb18f86, glow: 0.03 });
     // Keep the sill lamp to the jamb, clear of the thread coming down beyond it.
-    doorways(m, r, { lampX: { 'cr-thrums': 0.96 } });
+    doorways(m, r, { long: { 'cr-1': 0, 'cr-waiter': 0 }, lampX: { 'cr-thrums': 0.96 } });
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
     const face = { ...walling, cell: 4 };
     for (const s of ['n', 'e'] as const) r.wall(s, face, { reveal: boards });
@@ -617,14 +621,13 @@ const shapes: Shapes = {
       }
     }
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
-    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.9, flat: false });
+    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.12, flat: false });
     // Under the gallery it would be night, and that is the side one goes up on.
     for (const z of [-12.5, -24]) m.lamp(-11.6, 5.4, z, 0xffb878, 13, 1.7);
     street(m, -15.46, 9.4, W, 33, 2, 1.8, 1);
     street(m, 15.4, -5.5, -W, 37, 9, 1.9, 1);
     street(m, 15.4, 24.5, -W, 21, 9, 1.9, 1);
-    // Thread that was being drawn when it stopped: whole hanks of it, slack, from one side of the street to the other and on up to the roof.
-    for (const [a, b, sag_, n] of [[[-17.2, 18.6, 20], [14.9, 23, 13], 5.6, 4], [[14.9, 25, 2], [-5.6, 19.2, -3.8], 1.8, 4], [[-5.6, 28, -15.8], [14.9, 21, -13], 5, 4], [[14.9, 24, -22], [6, 27, -28], 3, 3], [[-17.2, 23, 8], [5.6, 29.6, 31.7], 5, 3]] as [P, P, number, number][]) hank(m, a, b, sag_, n);
+
     // The gallery the two western doors open on.
     deck(m, -17.4, -35.4, -11.4, 3.6, 14, { open: 'wn' });
     // A ledger runs behind all the knees, with struts back to the west wall.
@@ -633,6 +636,7 @@ const shapes: Shapes = {
     for (const z of [-34, -28, -22, -16, -10, -4, 2]) brace(m, [-11.7, 13.6, z], [-15.2, 9.8, z]);
     railing(m, [[-11.6, 14, -29.4], [-11.6, 14, -21.6]], { style: 'wood', tint: 0x9a7e58 });
     railing(m, [[-11.6, 14, -18.4], [-11.6, 14, -6.6]], { style: 'wood', tint: 0x9a7e58 });
+    onLedger(m);
     // Six metres of it are gone, before the door and in full view of it: a dash. Whoever hasn't got it in them comes down three metres lower, on
     // the boards that fell, and gets up again by a bobbin.
     deck(m, -5.5, -6.4, 1.8, -2.2, 14, { open: 'w' });
@@ -642,15 +646,22 @@ const shapes: Shapes = {
     // The sheave block still hangs under the broken end of the gallery. One
     // cheek has split away. The soft wood of the other will take a pin.
     const winding = deco({ tex: 'twist', tint: 0x62d59b, uv: 0.5, glow: 0.38 });
-    m.box(-5.52, 9.14, -2.4, 0.54, 1.86, 1.94, { ...wood, tint: 0xf3c38a }, 't');
-    for (const z of [-3.18, -1.62]) {
+    m.box(-5.52, 9.14, -2.4, 0.54, 1.86, 2.54, { ...wood, tint: 0xf3c38a }, 't');
+    for (const z of [-3.56, -1.24]) {
       m.box(-5.5, 9.07, z, 0.64, 2, 0.16, strap, 't');
       beam(m, [-5.59, 9.32, z], [-7.47, 10.99, z], 0.18, 0.23, deco(wood));
     }
     // The slack end lies on the press within sight of the first reel.
     m.bar([-5.81, 9.75, -2.4], [-6.18, 9.75, -2.4], 0.69, winding, 12);
     m.bar([-6.18, 9.75, -2.4], [-6.28, 9.75, -2.4], 0.75, deco(turnedWood), 12);
-    for (const y of [9.26, 10.58]) m.bar([-5.24, y, -3.14], [-5.24, y, -1.66], 0.057, winding, 6);
+    for (const y of [9.26, 10.58]) m.bar([-5.24, y, -3.5], [-5.24, y, -1.3], 0.057, winding, 6);
+    // A step further back one can see both the pin and the board above it.
+    // The last two turns of the slack lie around that place on the press.
+    tube(m, Array.from({ length: 43 }, (_, i): P => {
+      const a = 0.32 * i, r = 1.14 - 0.009 * i;
+      return [0.13 + r * Math.sin(a), 4.255, -2.4 + r * Math.cos(a)];
+    }), 0.055, winding, { n: 5 });
+    tube(m, [[0.13, 4.255, -1.26], [-0.8, 4.26, -0.44], [-2.35, 4.27, 0.15]], 0.053, winding, { n: 5 });
     tube(m, [[-6, 9.75, -1.73], [-5.05, 4.32, -0.1], [-4.8, 4.27, 0.14], [-3.3, 4.27, 0.38],
       [-2.67, 4.27, 0.32], [-2.35, 4.27, 0.15], [-2.28, 4.27, -0.14], [-2.52, 4.27, -0.39],
       [-3.3, 4.27, -0.46], [-3.8, 4.27, 0.1]], 0.061, winding, { n: 5 });
@@ -660,7 +671,7 @@ const shapes: Shapes = {
     [0.5, 0.18, 0.72, 0.3, 0.1, 0.62, 0.42, 0.24].forEach((k, i) => {
       const z = -6.13 + i * 0.52;
       m.box(-5.5 - k / 2, 13.9, z, k, 0.09, 0.44, { ...boards, solid: false }, '');
-      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, { ...boards, solid: false }, '');
+      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, boards, '');
     });
     for (const [x, z, yaw, long] of [[-7.4, -6.3, 1.2, 2.2], [-8.6, -1.8, 1.9, 1.7], [-6.9, -2.2, 0.5, 1.3]]) m.at(x, 11.31, z, yaw, () => m.box(0, 0, 0, 0.44, 0.09, long, { ...boards, solid: false }, 'b'));
     // First road: on the ground, straight ahead of whoever comes up from the town, where nothing can go wrong. It ends against a
@@ -669,6 +680,7 @@ const shapes: Shapes = {
       rails(m, q.a, q.b, GAUGE);
       for (const [p, k] of [[q.a, -1], [q.b, 1]] as const) {
         const s = Math.sign(q.b[2] - q.a[2]) * k;
+        bufferBeam(m, p[1], p[2], s);
         for (const x of [-1, 1]) buffer(m, p[0] + (x * GAUGE) / 2, p[1], p[2] + s * 0.2, s);
       }
     }
@@ -834,7 +846,7 @@ const shapes: Shapes = {
       const y = 0.42 + i * 3.2;
       m.box(middle, y, 33.575, span, 0.14, 2.84, post);
       if (i < 5) for (const [j, z] of [33.04, 34.35].entries())
-        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 9 });
+        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 7 });
     }
     deck(m, e0 - 0.3, 31.74, end + 0.1, 35.35, 17.25, { open: 'w', joist: false });
     m.at(-2.68, 17.25, 34.5, 0.12, () => {
@@ -849,20 +861,14 @@ const shapes: Shapes = {
     shelf(m, -9.2, 18, -33.4, 4.6, 4, { brackets: 2 });
     // The sun comes in over the low boarding on the south and west, across the whole width of the street.
     day(m, r, 5, 0, 15, 6.4, { from: 31 });
-    day(m, r, 9.6, 0, -9, 7, { from: 43 });
+    day(m, r, 9.6, 0, -9, 5.2, { from: 37 });
+    worn(m, [[-9.7, -34.5], [-10.36, -28], [-9.2, -19], [-8.8, -13], [-9.8, -6.7]], 0.018, 1.54);
     for (const [a, b] of [[[15.4, -23], [15.4, 13]], [[-15.4, 3], [-15.4, -34]], [[15.4, 16], [15.4, 34]], [[-6, 5], [-6, -7]], [[6, -33.2], [6, -27.7]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.42);
     drift(m, [-3, -27.6], [8, -27.6], 0.5);
-    litter(m, 11, 0, 5, 3.4, 9);
-    litter(m, 4, 0, -20, 3, 7);
     // Everybody has always gone round by the east, and it shows.
     worn(m, [[0, 35], [2.6, 29.4], [8, 21], [8, -22], [16.6, -26.7]]);
     worn(m, [[8, -22], [-9.7, -22.6], [-9.7, -35.4]], 0.012);
     worn(m, [[-7.7, 28.2], [2.6, 29.4]], 0.024, 1.8);
-    trolley(m, 13, 0, -21.6, 0.5, { load: [DYES[1], DYES[4], DYES[2]] });
-    trolley(m, -11.6, 0, 18, 2.9, { load: [DYES[3], DYES[2]] });
-    skeins(m, [-6, 7.6, 8.4], [-6, 7.6, 19.6], 8, { long: 2.6 });
-    skeins(m, [6, 7.6, -15.6], [6, 7.6, -4.4], 6, { long: 2.2 });
-    for (const [x, z, y, k] of [[-12, 20, 9.4, 1], [12, 8, 11.6, 4], [-1.4, 20, 13, 5]]) slung(m, x, 19.4, z, y, k === 1 ? RED : DYES[k], k === 3 ? 'basket' : 'bobbin');
     // Down here the crabs.
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
     bobbin(m, -11.4, 0, -2, 3.4, { tint: RED, loose: true });
@@ -885,7 +891,7 @@ const shapes: Shapes = {
     lampHung(m, r, 4.4, 19.3, -11.4, 13.4, { reach: 15, power: 1.9, size: 1.2 });
     lampHung(m, r, 6, 19.3, 32, 2.4, { reach: 15, power: 1.2 });
     lampOn(m, r, 17.3, 4.4, -24, -W, { reach: 10, power: 1.2 });
-    warp(m, r, -14, 14, 29.5, 29.5, { n: 30 });
+
     for (const [x, z] of [[12, -9], [-12, 24], [12, 20], [-11, -13]]) r.mark('den', x, 0, z);
     for (const [x, z] of [[-9, -20], [9, 6], [-9, 6], [2, 20]]) r.mark('haunt', x, 0, z);
     r.mark('ladder', -11.3, 14, -20, W);
@@ -898,7 +904,7 @@ const shapes: Shapes = {
 
   counting(m, r) {
     // The runner at the ladder's door stops at the edge of its landing.
-    doorways(m, r, { long: { 'cr-13': 2.1 } });
+    doorways(m, r, { lampX: { 'cr-pay': 1.03 }, long: { 'cr-13': 2.1 } });
     r.floor(boards);
     // They counted on the walls as well, up from a painted dado, each wall for something else: the colour is what of.
     const dado = (tint: number): Coat => ({ tex: 'plaster', tint, solid: 'wood', foot: 0.4, cell: 3, glow: 0.08 }),
@@ -912,11 +918,13 @@ const shapes: Shapes = {
     hatch(m, r, dado(0x8a6ab8), tally(2.4));
     // The office itself lies as it did before there was a hatch at its south end: two metres further north than the middle of the box.
     m.at(0, 0, -2, 0, () => office(m, r));
+    wages(m);
   },
 
   crabshelf(m, r) {
     // Down from the door to the best shell runs one strip of blue-green cloth, to and fro round a string of all the shells that were grown out of.
-    const cloth = 0x2f8c88;
+    const cloth = 0x24636b;
+    shells(m);
     doorways(m, r, { long: { 'cr-4': 0 } });
     r.floor(ground);
     r.walls({ ...walling, cell: 4 }, { reveal: boards });
@@ -993,11 +1001,9 @@ const shapes: Shapes = {
     day(m, r, -2.6, 0, 7.6, 3.4, { strips: 4, long: 12, seen: false });
     day(m, r, 4.2, 0, 3.4, 2, { strips: 2, long: 9, seen: false });
     day(m, r, 4.6, 0, 11.6, 3, { strips: 3, long: 6, seen: false });
-    litter(m, -3, 0, -1, 3, 8);
     drift(m, [8, 15.6], [-12, 15.6], 0.45);
     street(m, 13.9, 0, -W, 26, 6, 1.4, 1);
     street(m, 3, -15.9, 0, 20, 6, 1.4, 1);
-    warp(m, r, -10, 10, 22.8, 22.8, { n: 16 });
     nook(m, r, 11, 0, 12.5, 'bobbins', { s: 4, yaw: 2.4 });
     quills(m, -11, 0, 12, { n: 8, wide: 4, size: 1 });
     // The Reacher's door stands in a press of sheet iron. The only way in is a slot six metres up, and what faces it is the top of the
@@ -1150,7 +1156,7 @@ const shapes: Shapes = {
     lampHung(m, r, -2.65, 10.57, -3.2, 5.84, { reach: 7, power: 1.88 });
     lampHung(m, r, 5, 11.4, -4, 2, { reach: 12, power: 0.9 });
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
-    spot(r, 'cr-notion-magpie', -1.6, 0, 3.6);
+    spot(r, 'cr-lint-reach', -1.6, 0, 3.6);
     spot(r, 'cr-page-reach', 1.6, 0, -5);
     // One can walk in under the top step. Leave the back open and show the underside of the treads.
     stair(m, 4.2, 0, 5.4, 3.4, 4, 5.6, { ...wood, double: true, cell: 3 });

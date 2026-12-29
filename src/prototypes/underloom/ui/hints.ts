@@ -69,7 +69,7 @@ export function makeHints(host: HTMLElement, game: Game) {
   const did = new Set<string>();
   /** When each was last shown, by `age`. */
   const since = new Map<string, number>();
-  const near = { shelter: false, soft: false, unread: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
+  const near = { stray: false, shelter: false, soft: false, unread: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
   const at = new T.Vector3(),
     way = new T.Vector3(),
     spot = new T.Vector3(),
@@ -78,6 +78,11 @@ export function makeHints(host: HTMLElement, game: Game) {
   const word = (w: string) => h('kbd', { class: 'ul-cap' }, w);
 
   const torn = (g: Game, p: Player) => p.hp > 0 && p.hp <= p.hpMax - 2 && p.thread >= g.tuning.combat.mendCost;
+
+  // Only while the Fleece is within earshot. A queued hint can outlive the rescue.
+  const stray = (g: Game) => near.stray && !g.save.flags['sixth.home'] && g.area?.room === 'drifts.walk';
+  const call = (g: Game, p: Player) => stray(g) && p.has('toll') && !bout && hunted <= 0;
+  const listen = (g: Game, p: Player) => stray(g) && !p.has('toll') && !bout && hunted <= 0;
 
   // The order is who goes first when two would do.
   const lessons: Lesson[] = [
@@ -110,6 +115,17 @@ export function makeHints(host: HTMLElement, game: Game) {
       stay: 9,
     },
     {
+      id: 'drifts:stray-bell',
+      text: 'The stray is listening for a little bell.',
+      when: listen, rush: listen, over: (g, p) => !listen(g, p),
+    },
+    {
+      id: 'drifts:stray',
+      text: 'Ring Small Toll to call the stray home.',
+      action: 'toll',
+      when: call, rush: call, over: (g, p) => !call(g, p),
+    },
+    {
       id: 'move',
       text: 'to walk',
       keys: () => (device() === 'keys' ? ['W', 'A', 'S', 'D'].map(word) : [device() === 'pad' ? word('Left stick') : 'Left thumb, anywhere,']),
@@ -121,7 +137,8 @@ export function makeHints(host: HTMLElement, game: Game) {
       id: 'look',
       text: 'to look round',
       keys: () => [device() === 'keys' ? word('Mouse') : device() === 'pad' ? word('Right stick') : 'Right thumb'],
-      when: () => walked > 2,
+      // Until the mouse has been caught it turns nothing, and the line that says so comes first (ui.ts).
+      when: () => walked > 2 && (device() !== 'keys' || game.input.locked || game.input.loose),
       done: () => look > 1.2,
     },
     { id: 'jump', text: 'Jump. Hold it to go higher', action: 'jump', when: () => walked > 7, done: () => jumps > 1 },
@@ -239,11 +256,12 @@ export function makeHints(host: HTMLElement, game: Game) {
 
   /** What's about that a lesson might be for. */
   function survey(p: Player) {
-    near.shelter = near.unread = near.hit = near.threat = near.prowler = near.bounce = false;
+    near.stray = near.shelter = near.unread = near.hit = near.threat = near.prowler = near.bounce = false;
     for (const e of game.things.all as Beast[]) {
       if (e.gone || e === p || e === p.carrying) continue;
       const d = e.pos.distanceTo(p.pos);
       if (d > 20) continue;
+      if (d <= 8 && 'sixth' in e && e.sixth) near.stray = true;
       const flat = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
       const level = Math.abs(e.pos.y - p.pos.y) < 3;
       if (d < 5 && e.tags.has('shelter')) near.shelter = true;
@@ -270,13 +288,24 @@ export function makeHints(host: HTMLElement, game: Game) {
     get fighting() {
       return bout || hunted > 0;
     },
+    /** Something is being taught this moment. */
+    get up() {
+      return !!now && el.classList.contains('is-in') && !el.classList.contains('is-off');
+    },
+    /** What is up has been up long enough to be read. */
+    get read() {
+      return shownFor > READ;
+    },
     /** Something elsewhere has a thing to say, once ever. Ids that have a lesson here are left to it. */
     show(id: string, text: string, action?: string) {
       if (key.has(id) || taught(id) || now?.id === id || queue.some((q) => q.l.id === id)) return;
       const a = action as Action | undefined;
       queue.push({ l: { id, text, action: a, when: () => true, done: () => !!a && game.input.pressed(a) }, left: STALE });
     },
-    /** `quiet`: a menu, talk or death has the screen. `later`: something small is showing; only what can't wait may speak. */
+    /**
+     * `quiet`: a menu, talk or death has the screen. `later`: something small is showing; only what can't wait may speak. One thing at a time: whatever
+     * had been read by then has had its say, and doesn't come back for the rest of it.
+     */
     update(dt: number, quiet: boolean, later: boolean) {
       const p = game.player;
       el.classList.toggle('is-off', quiet || (later && !now?.rush?.(game, p)));
@@ -306,6 +335,7 @@ export function makeHints(host: HTMLElement, game: Game) {
         sweep = 0.25;
         survey(p);
       }
+      if (later && now && shownFor > READ && Number.isFinite(now.stay ?? 7) && !now.rush?.(game, p)) end(true);
       const held = !!p.seizedBy,
         fighting = held || bout || hunted > 0;
       const pressing = !!now?.rush?.(game, p);

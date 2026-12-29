@@ -278,7 +278,15 @@ function walk(m: Mason, r: ShapeKit) {
   for (const [a, e] of [[[20.6, 26.62, -8.2], [22.6, 26.6, -8]], [[21, 26.3, -7], [21.5, 26.7, -8.3]]] as [P, P][]) beam(m, a, e, 0.09, 0.07, deco({ ...oak, tint: 0xa8b09c }));
   light(m, r, -0.6, Y, 5.6, 3, { reach: 18, power: 2.4 });
   light(m, r, 9, 21.9, 11, 2.6, { reach: 12, power: 1.6 });
-  light(m, r, 26, 28, 0.75, 3.2, { reach: 16, power: 2.4 });
+  light(m, r, 26.48, 28, 0.47, 2.36, { reach: 12, power: 1.7 });
+  // Across the gap the slates are scrubbed light where people have climbed
+  // to the broken corner. Each patch follows the pitch of the actual roof.
+  for (let i = 0; i < 9; i++) {
+    const x = 24.48 - 0.46 * i + 0.17 * Math.sin(i * 3), z = -3.09 - 0.77 * i;
+    const on = (u: number, v: number): P => [x + u, 25.018 - (z + v + 2.6) * 2.4 / 8.8, z + v];
+    m.quad(on(-0.53, 0.37), on(0.54, 0.37), on(0.47, -0.34), on(-0.6, -0.34), deco({ tex: 'slates', tint: i % 3 ? 0xe4dfbf : 0xbbc8bb, glow: 0.18 }));
+  }
+  striped(m, 5, 2, (u, v) => [19.58 + v * 0.04, 26.8 + u * 0.29 - v * 1.05, -9.27 - u * 1.08]);
   k.boat(m, -8.4, level(r) + 0.1, 8.2, 4.4, { yaw: W + 0.1, tint: 0xc8a878 });
   m.small(() => bench(m, -27.6, Y, 10.6, Math.PI));
   // The lake end's own light: a crane for nets, black against whatever is behind it, and a lantern on its hook for whoever is still out.
@@ -424,6 +432,12 @@ function tall(m: Mason, r: ShapeKit) {
   // Inside: a room at last. A shelf under the sill, a stair down, a lamp; and the door to the pumps.
   deck(m, 21.2, -11.4, 29.4, -4.4, 16, 0.6, inner, 'nesw', { ...oak, tint: 0xe0c8a0, cell: 3 });
   deck(m, 21.2, -9.6, 23.4, -4.4, 21.2, 5.2, inner, 'swb', { ...oak, tint: 0xe0c8a0, cell: 3 });
+  // The sill cloth turns in under the pay. Its far edge is frayed.
+  striped(m, 7, 3, (u, v) => [20.46 + v * (2.66 + 0.08 * Math.sin(u * 19)), 21.222 + 0.018 * Math.sin(v * Math.PI), -8.6 + u * 2.3], 0.12);
+  for (let i = 0; i < 19; i++) {
+    const z = -8.56 + i * 0.12;
+    m.bar([23.02, 21.224, z], [23.26 + 0.09 * Math.cos(i * 41), 21.217, z + 0.03], 0.016, deco({ tint: CREAM }), 4);
+  }
   const flight = steps(m, 29.2, 16, -5.3, 1.8, 21.2, -W, { run: 0.4, base: 16, coat: inner });
   // Coming back from the pumps the stair is brick against the same
   // brick. Show the edge of each flag and put the handrail on the wall.
@@ -435,6 +449,15 @@ function tall(m: Mason, r: ShapeKit) {
   m.bar(grip(0), grip(1), 0.077, trim, 7);
   // The walls' inner faces, warm.
   m.quad([29.38, 16, -4.42], [21.2, 16, -4.42], [21.2, 24.7, -4.42], [29.38, 24.7, -4.42], { ...inner, solid: false });
+  // A shallow dresser next to the door. The same lamp oil as the
+  // lamp on the stage, in a row of crocks waiting to be carried down.
+  m.box(23.8, 16, -10.99, 3.54, 0.2, 0.8, oak, 'bn');
+  for (const x of [22.21, 23.78, 25.41]) m.box(x, 16.18, -10.99, 0.16, 0.8, 0.78, oak, 'tbn');
+  m.box(23.8, 16.94, -10.98, 3.54, 0.12, 0.86, oak, 'n');
+  for (const [i, x] of [22.46, 23.04, 24.78].entries()) {
+    c.turned(m, x, 17.06, -10.94, [[0, 0.19], [0.36, 0.24], [0.46, 0.16], [0.53, 0.08], [0.62, 0.09]], 9, deco({ tint: i === 2 ? 0xecaf58 : 0x64a390, glow: 0.14 }));
+    m.clip(x, 17.06, -10.94, 0.38, 0.57, 0.38, 'glass');
+  }
   m.lamp(26, 20.4, -8, k.hue.lamp, 14, 4);
   m.lamp(23, 23.2, -7.4, k.hue.lamp, 7, 3);
   c.lamp(m, r, 24.6, 24.6, -8, { kind: 'hang', drop: 1.6, color: k.hue.lamp });
@@ -456,7 +479,9 @@ export function drygallery(m: Mason, r: ShapeKit) {
   // What water does to a light: the further down, the less of it.
   if (y > 6) r.mist(0, -6, 0, 70, y + 5.6, 34, 0x0b2422, 0.055);
   // The mouth, where the light comes in with the damp.
-  m.lamp(-26, 21, 0, 0xb8dccc, 26, 2.2);
+  r.mark('mouth', -29.24, 21.7, -1.8);
+  m.lamp(-26, 21, 0, 0x8afad8, 26, 3.9);
+  m.lamp(1.8, 11, 1.1, 0x4fb697, 15, 3.4);
   r.mist(-33.5, 13, 0, 15, 20, 40, 0x9cc0b0, 0.01);
 
   r.mark('ring', 14, 24.6, -6.4);
@@ -464,7 +489,7 @@ export function drygallery(m: Mason, r: ShapeKit) {
   r.mark('gap', 9.4, Y, -7.6);
   r.mark('spawn.water', 6, 15, 4, Math.PI);
   r.mark('stall', -27.2, Y, -3, W);
-  r.mark('tr-lint-1', 9, Y + 0.1, -7.4);
+  r.mark('tr-lint-1', 22.16, 21.31, -7.78);
   r.mark('spinner', -20, Y + 3, -10);
   for (const [x, u, z] of [[-17, 9.5, 0], [-8, 7.4, 2.6], [4, 6, -1], [16, 6, 2], [24, 5, 0]]) r.mark('glim', x, u, z);
   r.mark('shadow', 0, 9.4, 0);

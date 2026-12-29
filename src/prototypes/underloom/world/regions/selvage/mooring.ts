@@ -173,6 +173,11 @@ export const mooring: Shape = (m, r) => {
   });
   lamp(m, r, X - out - 1.4, DECKS[2] + 3.1, Z - 0.2, { drop: 0.7, reach: 9, power: 2 });
   r.mark('page', X - out - 1.1, DECKS[2] + 1.3, Z + 0.4);
+  // The post hangs outside so the boatman can leave it without knocking.
+  const hook = X - out - 2.3;
+  for (const s of [-1, 1]) beam(m, [hook, DECKS[2] + 1.94, Z + 1.81], [hook + s * 0.42, DECKS[2] + 1.27, Z + 1.84], 0.042, 0.069, { ...rib, solid: false });
+  m.bar([hook, DECKS[2] + 1.94, Z + 1.7], [hook, DECKS[2] + 1.94, Z + 1.87], 0.06, { ...iron, solid: false }, 7);
+  r.mark('post', hook, DECKS[2] + 1.26, Z + 1.84);
 
   // Under the third, the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else. It is quite small.
   r.mist(X, 41.5, Z, 25, 8, 25, 0xfbf6ee, 0.085);
@@ -335,6 +340,19 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
     beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, sill + 1.3, hz + s * 1.5], 0.13, 0.15, deco(rib));
   }
   m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.14, { ...rib, solid: 'wood' }, 10);
+  // Flash the coaming below the moving sash. The irons continue down the inside of the well.
+  const lip = deco({ tex: 'girder', tint: 0xe0ab62, glow: 0.5 });
+  for (const s of [-1, 1]) {
+    m.box(hx + s * (wx - rim / 2), sill - 0.13, hz, rim + 0.05, 0.12, wz * 2, lip);
+    m.box(hx, sill - 0.13, hz + s * (wz - rim / 2), (wx - rim) * 2, 0.12, rim + 0.05, lip);
+    for (const k of [-1, 1]) {
+      const x = hx + s * (wx - 0.1), z = hz + k * (wz - 0.1);
+      m.box(x, -0.29, z, 0.31, 1.19, 0.31, deco({ tex: 'girder', tint: 0x567064, glow: 0.45 }));
+      for (const y of [0.03, 0.63]) m.box(x, y, z, 0.34, 0.1, 0.34, lip);
+    }
+    m.bar([hx + s * 0.52, sill - 0.14, hz + wz - 0.25], [hx + s * 0.52, -0.61, hz + wz - 0.25], 0.064, lip, 6);
+  }
+  for (let i = 0; i < 4; i++) m.bar([hx - 0.56, 0.61 - i * 0.39, hz + wz - 0.25], [hx + 0.56, 0.61 - i * 0.39, hz + wz - 0.25], 0.059, lip, 7);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);

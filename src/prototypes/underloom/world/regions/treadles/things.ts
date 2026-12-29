@@ -16,6 +16,7 @@ import { bands, skylight } from './skylights';
 import { spillway } from './current';
 import { amber, sole as lampSole } from './oilers';
 import { CRANK, LEFT, RIGHT } from './deep';
+import { ballast } from './ballast';
 import { BELL } from './shore';
 import { GREEN, STOPS } from './well';
 
@@ -441,6 +442,9 @@ export function divingBell(r: Room): Ride {
     burnished = deco({ tex: 'iron', tint: 0xfac673, glow: 0.26, cell: 99 }),
     ride = r.ride({
       id: 'bell',
+      // On a fresh load the player's height still belongs to the last
+      // room when enter runs. Use the actual approach to call the bell.
+      meet: false,
       at: B,
       size: [R * 1.9, R * 1.9],
       stops: [0, down],
@@ -449,6 +453,7 @@ export function divingBell(r: Room): Ride {
       calls: [[B[0] + R + 1.9, B[1], 1], null],
       names: ['Up', 'Down'],
       build() {
+        ballast(m, R);
         // A floor with a round hole in it: that is the way out, at the bottom.
         for (let i = 0; i < n; i++) {
           const [a, e] = [(i / n) * tau, ((i + 1) / n) * tau],
@@ -459,7 +464,7 @@ export function divingBell(r: Room): Ride {
           // Its side, but for a doorway to the east. Above it the brim's band, and the crown.
           const mid = (a + e) / 2,
             east = Math.abs(mid - Math.PI / 2) < 0.34,
-            wall = (s0: number, y0: number, s1: number, y1: number, tint = brass.tint) => m.quad(q(a, s0, y0), q(e, s0, y0), q(e, s1, y1), q(a, s1, y1), { ...brass, tint, double: true });
+            wall = (s0: number, y0: number, s1: number, y1: number, tint = brass.tint) => m.quad(q(a, s0, y0), q(e, s0, y0), q(e, s1, y1), q(a, s1, y1), { ...brass, tex: 'brass', tint: tint === brass.tint ? 0xe3a246 : tint, glow: 0.26, double: true });
           if (!east) wall(R, -0.6, R, 3);
           else wall(R, -0.6, R, 0);
           wall(R, 3, R, 3.7, 0x8a4a3a);
@@ -516,7 +521,10 @@ export function divingBell(r: Room): Ride {
   // The water in the room, but for three columns that fill the bell's own round.
   const [X, D] = [r.plan.size![0] / 2, r.plan.size![2] / 2],
     cols: Box[] = [[B[0] - 3.8, 0, -1.6, B[0] + 3.8, level, 1.6], [B[0] - 3, 0, 1.6, B[0] + 3, level, 3.2], [B[0] - 3, 0, -3.2, B[0] + 3, level, -1.6]];
-  const ink = { color: INK, murk: 0.03, mirror: 0x1c3e50 };
+  r.onEnter((from) => {
+    if (!ride.moving) ride.go(from === 'treadles.firstsump' ? 1 : 0);
+  });
+  const ink = { color: 0x092e31, murk: 0.024, mirror: 0x14544d };
   const under = level > 0.1 ? { rest: pool(r, level, without([-X, 0, -D, X, level, D], cols), [[-X + 0.6, -D + 0.6, X - 0.6, D - 0.6]], ink), mine: pool(r, level, cols, [], ink), eye: pool(r, 0, [], [[B[0] - hole, -hole, B[0] + hole, hole]], ink) } : null;
   let shut = 0;
   r.every((dt) => {
@@ -677,7 +685,7 @@ export function flap(r: Room) {
   let up = open() ? 1 : 0,
     creak = 0;
   part.node.rotation.x = -up * 1.35;
-  const e = r.read('tr-flap', v.copy(at).setY(at.y - 1.6).clone(), { title: 'An Iron Flap', sort: 'HELD BY WATER', tone: 'use', text: 'No lock, no bolt. The hall is full and the street behind it is only nearly full, and that is all that keeps it shut. There are gardens.' }, 1.4);
+  const e = r.read('tr-flap', v.copy(at).setY(at.y - 1.6).clone(), { title: 'An Iron Flap', sort: 'HELD BY WATER', tone: 'use', text: 'The flap opens when the Treadler lets the water down. No lock, no bolt. There are gardens on the other side.' }, 1.4);
   r.add({
     ...thing('lever', new T.Group(), ['interact'], v.copy(at).setY(at.y - 3).clone()),
     radius: 0.4,
@@ -935,7 +943,7 @@ export function leftPedal(r: Room) {
           strain = 1;
           g.sound.play('chain', held[1 - i].at, { pitch: 0.64 });
         }
-      }, { id: 'tr-rope', title: 'A Mooring', text: 'As thick as you are, and tied by somebody who was crying: look at the knot. It goes through easier from one side.' });
+      }, { id: 'tr-rope', title: 'A Mooring', text: 'Cut both ropes to free the left pedal. Somebody was crying when they tied this one. Look at the knot.' });
     });
   }
   let puffs = 0;
@@ -1059,7 +1067,7 @@ export async function rightPedal(r: Room) {
     );
   // To the wheel, not to the pipe it opens.
   r.todo(() => (t < 0 ? [{ id: 'tr-vent', at: vent.at, wide: 0.7, high: 1.4 }] : []));
-  r.read('tr-vent', v.copy(vent.at).add(w.set(0, 1.4, -1.6)).clone(), { title: 'A Vent', sort: 'MECHANISM', tone: 'use', text: 'It goes up through the lid and into the tub that is sitting on it. Somebody has written on the pipe, in pencil: not while anyone is in here.' }, 0.8);
+  r.read('tr-vent', v.copy(vent.at).add(w.set(0, 1.4, -1.6)).clone(), { title: 'A Vent', sort: 'MECHANISM', tone: 'use', text: 'Turn the wheel to fill the tub with air and lift it off the right pedal. Somebody has written on the pipe, in pencil: not while anyone is in here.' }, 0.8);
   let y = levels[0],
     puff = 0;
   r.every((dt) => {

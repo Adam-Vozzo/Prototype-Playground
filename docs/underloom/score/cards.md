@@ -5,6 +5,14 @@ What the clock does is the dance: the Ear and the Canyon **teach** it, the Index
 **don't wait** for it, the Deckles and the storm **don't know** it, the Dormitory hears it through a wall, and in the Blanks it is **silent**. In the Reading it is about you.
 Then it stops, everywhere, and every machine waits for you to begin.
 
+## Outside eye · 29 December 2026
+
+I came round the drum into light, followed a strip of green to the Index and found the scissors lying on the floor in light on the return. Those are the three pictures to keep. Up close the edges of the paper cost the place its scale. Worse, I lost the hero at the catch in the Hall of Holes and saw the floor crawl underfoot on the Chain Drive.
+
+I took one route through each room with the game camera, compared successive frames in motion and stepped in from each other door. I walked in and turned in the two side rooms. All the through walks reached their exits. This was a return with the Provost past and Unpick available at the Last Card. Scenes were skipped.
+
+All three comparisons use the same width as the walking frames. The references are [the landing site in Metroid Prime](https://www.metroidwiki.org/wiki/Tallon_Overworld), [the gully and the stone arch in Queen’s Domain](https://store.steampowered.com/app/1799840/Queens_Domain/) and [the street and cave in Ringwyrm](https://store.steampowered.com/app/4982940/Ringwyrm/). The numbers below are local metres east, up and south. A plus after a door means a step inside it.
+
 ## From the Canyon to the Laced Stair
 
 - **Canyon** — Round a fallen stack at the foot of the shelves, a pool of light picks out the Index door.
@@ -28,7 +36,7 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Last Card** - A brass line curls out of the open drawer at ca-14 and takes you round a dark well to the one pair of scissors shining in the card.
 - **Reading** - Tier on tier of silent cards faces a single lamp above the Reader, with the whole circle of floor left clear.
 - **Misfiled** - The corners of a hundred reprieves turn down towards a desk under a green shade.
-- **Waste Chute** - A silver shaving runs from the drawer to the flap, shedding white dots as it goes.
+- **Waste Chute** - A silver shaving runs from the drawer to the dye vats. The white dots come out in colours.
 
 ## The three pictures
 
@@ -46,6 +54,14 @@ The next four in the order below give the machines two endings. Over the Press t
 ## The rooms
 
 ### The Ear (teaches: it comes back)
+
+**Outside eye · 29 December 2026 · Change**
+
+At the bend the uninterrupted dark panelling goes on for two storeys. The little piles of stock have the same three dark smudges on top. Dots on the floor, their bright source, the curve out of sight. I followed the dots round the drum and found the steps a beat late, on the far side of the stock. The winged door in Queen’s Domain gives the eye a sliver of its threshold through all that light.
+
+Take the nearest pile out of the turn. Let a spill of cards partly unroll up the first step. Sink a dark bay for the stock into the outer wall.
+
+*See ca-lock (-5, 8, 10.7) · moving (-1, 8, 8.7) · moving (1.6, 9.6, 8) · ca-1 (12.1, 0, -8.7).*
 - **Enter**: a wall of card bending away to the left, and a lamp just out of sight behind it.
 - **Question**: who else is walking in here?
 - **Steps**: slow, slow, slow: once round, down eight metres, the wall growing, the horn overhead opening as the way closes.
@@ -54,6 +70,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Leave**: a slot under the turn one came down by. Over the shoulder, the horn, full of light.
 
 ### Pasteboard Canyon (teaches: a hole is for something)
+
+**Outside eye · 29 December 2026 · Change**
+
+From the little wooden lift the wall ends in a dead straight drop into blank beige. The sky behind the high road streaks out in great spokes. Light through paper, dark slit, then the extraordinary road with a second ribbon over it. I went up to see what was between them. On the way back, the green runner and the long bookcase bring me home. The gully in Queen’s Domain gives the drop another ridge to fall past.
+
+Fold the outer sheet away round a roller at the lift. Leave a gap for a distant piece of the valley. Soften the radial streaks behind the top walk.
+
+*See ca-1 (-34.1, 32, 15.3) · moving (-13.4, 41, 9.5) · moving (33.2, 39.4, 6.2) · ca-2+ (-31.7, 0, -15.1) · ca-7+ (-32.7, 26, -15.1).*
 - **Enter**: from the Ear, a shelf shut in by cards, and a slit of sky over the top. From the Index, a floor between cliffs, and a lamp post the size of a toy.
 - **Question**: what is on the other side? Then: what turns them?
 - **Steps**: up the slot (climb or ring), quick; along the rail over nothing, slow; down by the hoist, slow; back along the bottom, gate by gate, on the clock.
@@ -64,6 +88,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - A Snips hovers over the single rail. Rush past it or watch where it goes before risking a line. On the bed a Nib feeds on the scraps and scuttles across the sunlit way when one comes close. Both can leave.
 
 ### The Index (plays)
+
+**Outside eye · 29 December 2026 · Change**
+
+On the descent the drawers look suspended against a flat print of tiny drawers. The front of one is several rows deep. The grid breaks into flecks at the lit edge as I run. Green carpet, bell, the great V of light. I followed the carpet to the rail and wanted to walk up the light. The floor doors gave me very little of this until I turned. Ringwyrm puts the tall roof in the gap between the nearer ones. There is room to do that here with the two arms.
+
+Cut a dark mouth and side runners for each open drawer, at its own scale. Quiet the fine handles behind them. Open the sightline from ca-14 past the little notice to the hinge.
+
+*See ca-2 (19.7, 22, 20.8) · moving (16.9, 22, 15.1) · moving (0.1, 18.1, -16.5) · moving (-7.4, 0, -6.9) · ca-3+ (19.1, 22, -14.7) · ca-14 (21.3, 0, 22.1) · ca-16 (-19.1, 32, -2.3).*
 - **Enter**: the counter bell has two little attendants, standing in the light of the card. Ring it or slip past them to the low rail over the machine.
 - **Question**: do those drawers go all the way up? (And, low down: is that my name?)
 - **Steps**: round the gallery, slow; the hoist or a leap to the floor; then up eight drawers, one a second: quick, quick, quick, quick.
@@ -73,6 +105,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - With the Reader stopped: silence. Strike the card and all eight come out, and stay, for you.
 
 ### The Copyists' Dormitory (hears it through the wall)
+
+**Outside eye · 29 December 2026 · Change**
+
+Looking left I see the same lamp, stool and little cabinet all the way down a dead level row. The nearest dark covers look stretched between four sticks. The silver hood, then the green path all the way to the window. I went straight past the desks before turning back to see what was going on under the hood. The bookseller in Queen’s Domain gives even a small pool of light something specific to pick out.
+
+Pull a chair and an open copy out into the first lamp pool. Fold back one cover to show the bed underneath. Let the nearest loose page lead across to the silver hood.
+
+*See ca-3 (-16.1, 0, 3.3) · moving (-12.5, 0, 3.3) · at the turn (-7.7, 0, 0.9) · back (-7.7, 0, 0.9).*
 - **Enter**: two lines of light under linen. A glove on every ledger.
 - **Question**: who is that at the window?
 - **Steps**: slow. Under the beds as under tables.
@@ -81,6 +121,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Leave**: warm behind, tall in front.
 
 ### The Press (drives)
+
+**Outside eye · 29 December 2026 · Change**
+
+On the stair the same punch marks repeat tread by tread, right up against huge blurred patches of yellow on the pistons. The red jaw, a green rectangle, the glint hanging over it. I waited, then went straight under. Seeing the works that drove it from the way back was a real reward. The bar of light under the press carries the same threat as the lip of the cave in Ringwyrm.
+
+Give the piston rods a long highlight and dark collars. Vary the punched treads in packets and wear the marks away down the middle of the climb.
+
+*See ca-4 (3.1, 0, -23.6) · moving (3, 0.1, -15.7) · moving (7.6, 0, 12.9) · moving (-3.2, 10.1, 20) · ca-6 (4.3, 14, -24.1).*
 - **Enter**: at floor height, six iron ceilings, and the first of them comes down.
 - **Question**: is there an order? The card is on the wall to one's left.
 - **Steps**: go, wait, go, go; then stand still in a hole the size of oneself while the room comes down round it.
@@ -90,6 +138,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - Punches work the edges of the stamps, on the same clock, and get out of the way a step before. They are here so that one can read the card off somebody's feet.
 
 ### Deckle Yard (doesn't know it)
+
+**Outside eye · 29 December 2026 · Change**
+
+The fan at the right looks like a row of fence planks pushed into one another. I can follow the dark block behind them down to the ground. The green cloth and white curls both dissolve into dots as I squeeze between them. The fan wins, then the green and the blade. I expected the loose scraps to take me to that blade. They did, though from ca-7 the same corner looks like the back of the scenery. Ringwyrm gives its street an equally strong diagonal and still lets me see past the roofs.
+
+Show the pivot of the fan and separate the lower corners. Fold the green up clear of the narrow passage. Leave a slot between the beam and the paper for the distant skyline.
+
+*See moving (-9.3, 0, 18.6) · moving (2, 0, 5.2) · moving (5.2, 0, -2.6) · ca-7 (19.1, 0, 17.1).*
 - **Enter**: daylight, and offcuts moving in the wind.
 - **Question**: there isn't any wind, is there?
 - **Steps**: in under the roof, out into the light; round, and round, keeping off their edge.
@@ -99,6 +155,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - Deckles: only two sides. Loud: from the side they are nothing, one blow. Quiet: stand edge-on to them, and they don't see one either.
 
 ### The Chain Drive (doesn't wait)
+
+**Outside eye · 29 December 2026 · Change**
+
+The lift floor flickers. A net of hard black lines breaks into little teeth and retreats towards the near edge as the wheel turns. Edge-on it looks like a square shelf hung by one corner. The track across the floor, the short stair, then the wheel. I climbed on for the ride and had a wonderful moment looking down at the lit desk, a tiny village window in Ringwyrm’s street. Looking back from the top, the wheel rim is the one thing I needed to see.
+
+Give the deck a single top surface and test the rising view again. Carry the outer corners on a visible fork from the bearing. Keep the gap above the desk.
+
+*See ca-10 (-7.5, 0, 9.3) · moving (-7.7, 5.8, -3.7) · moving (-9.9, 25.4, -3.7) · moving (-9.9, 35.4, -3.7) · ca-15 (-17.7, 48, 11.5) · ca-9 (16.2, 0, 9.4).*
 - **Enter**: lamps going by in the dark, up on one side, down on the other.
 - **Question**: where do they go?
 - **Steps**: it goes on one link and stands one step; on; up past where the oilers live, past the card it is all fed from, past a window; off.
@@ -107,6 +171,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Leave**: the deck, and a door that bangs. Down again is the same dance with the lights coming up.
 
 ### The Hall of Holes (plays)
+
+**Outside eye · 29 December 2026 · Change**
+
+Halfway up the last stack the hero vanishes behind enlarged paper grain. Two little black strokes are left where I was looking for a hand. The dark line and the dash of red repeat across the whole face. Black foot, light pouring down, a ring on a hanging card. I wanted to go down through those pools. They led beautifully as far as the climb. Prime keeps the bright centre in view through nearer obstructions. Here the exit is lost at arm’s length.
+
+Recess the last stack and give it a sloping shoulder so the camera can see the catch. Turn a pale corner over the catch and stagger the red marks from bundle to bundle.
+
+*See ca-5 (22.1, 4, -2.2) · moving (18.9, 4, 4.9) · moving (-6.4, 0, 5.1) · moving (-12.7, 5.9, 10.4) · moving (-12.5, 12.1, 10.4) · ca-8 (-11.7, 12, 16.1).*
 - **Enter**: a lamp like a sun, at one's elbow, and white squares on nothing.
 - **Question**: will it hold?
 - **Steps**: a step, a step, a step: the square that is being read goes dark, and it runs along the road behind one, or towards one.
@@ -115,6 +187,14 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Leave**: back over the shoulder the road is a line of writing.
 
 ### The Laced Stair (doesn't wait)
+
+**Outside eye · 29 December 2026 · Change**
+
+From the upper step the hanging pages show exactly the same dark marks over and over. Past the lines and laundry the whole width of the window is pale sky. Lit studs, red spokes, then a glint of the lower track. I wanted the wheel to take me up. The short way turns aside before I see what it carries. The gully in Queen’s Domain makes a similar slot of daylight open on somewhere worth going.
+
+Drop the first moving page into silhouette against the lower glass. Give the pages different punch patterns. Put a distant roof or the next wheel below the washing when seen from ca-10.
+
+*See ca-8 (2.2, 0, -8.9) · moving (6.5, 0, -3.2) · ca-11 (10, 0, 1.3) · ca-10 (1.3, 40, -12.1).*
 - **Enter**: cards going up through the roof one leaf at a time.
 - **Question**: is the next one mine?
 - **Steps**: one jump, then nothing to do for twenty seconds but look out of tall windows.
@@ -123,29 +203,77 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Leave**: a door sealed in red wax.
 
 ### Misfiled (off the clock: nobody falls a card in here)
+
+**Outside eye · 29 December 2026 · Change**
+
+The edge of a sheet becomes a stripe the size of a plank on the stacks at the back. The three freestanding towers have square ends like cut timber. First the pool under the shade, then the paper trail, then the little shine to the right. I walked to the desk and the trail met me exactly. The lamp and its little echo on the desk belong beside the bookseller in Queen’s Domain. The back wall gives the game away.
+
+Break the nearest towers into bound packets with turned corners and thin dark gaps. Let a slipped bundle at the desk end explain the trail. Keep both lights.
+
+*See ca-16 (4.8, 0, 0.2) · moving (0.6, 0, 0.3) · moving (-1.2, 0, 0.5) · back (-2.9, 0, 2.8).*
 - **Enter**: low, warm, wrong: two walls belonging to other rooms. **Question**: why isn't it in the Index?
 - **Steps**: along the wall, card by card. **Turn**: every one has a corner turned down. **Rest**: the desk. **Leave**: out through the cut stitches; the Index looks very large.
 
 ### The Blanks (silent)
+
+**Outside eye · 29 December 2026 · Change**
+
+Stacks of paper turn to long bands of grey plank. The same red flecks march across each band. I can count the faces of the box as soon as I enter. The loose corners, then a bronze door with a lamp like an angler’s lure. I took the path of sheets and enjoyed the little burst of warmth. Coming back, the path flattens against the stacks. The blue pond in Queen’s Domain has a deep dark edge against which every pale stone counts.
+
+Buckle the longest stack outwards over a dark recess. Fan its bottom leaves into the trail. Dress the faces with a few folded wrapper ends that cross the printed stripes.
+
+*See ca-11 (-13.8, 2, -0.7) · moving (-10.1, 3, 2.1) · moving (-9.1, 0.3, 3) · ca-12 (14.8, 0, 8.3).*
 - **Enter**: white, after all that. **Question**: what is that sound? (It is you.)
 - **Steps**: slow, with long looks up; a bed.
 - **Turn**: one notices that no card has fallen.
 - **Rest**: all of it. **Leave**: a white door that opens as one decides to open it. Red behind, white in front.
 
 ### The Reading (it is about you)
+
+**Outside eye · 29 December 2026 · Change**
+
+At the head of the steps a tiled picture of books meets shelves of giant volumes at a right angle. Every red spine repeats directly above the last. From below the empty sweep of floor almost swallows the scarf. Shade, the little figure under it, ranks of books. I went straight down to see who had drawn all that attention. The first picture is as strong as Ringwyrm’s creature against the village. The stairs turn my back on it.
+
+Run the curved shelves round the turn to the stair, with one open bay to break the pattern. Fan the bottom steps towards the light so it stays in view. Draw a little of that pool out towards ca-13.
+
+*See ca-12 (-13.2, 12, -13.9) · moving (-18.1, 12, -12.8) · moving (-12.3, 0, 1.2) · ca-13 (15.3, 0, -18).*
 - **Enter**: high at the back, late, as one comes into a reading. Somebody thin in the light in the middle, who says what one is about to do.
 - **Question**: how do they know? **Steps**: the fight. Never the same thing twice.
 - **Turn**: out of cards. They have to look at one. **Rest**: they are frightened, and then not. **Leave**: a small seal on a small door.
 
 ### The Last Card
+
+**Outside eye · 29 December 2026 · Change**
+
+On the descent the camera looks into a tall bare corner of dark panelling. I can see the hat at the foot of the picture and then just a sliver of it. Scissors, constellation of pinholes, green curtains below. I wanted to get down and look at the other face. Finding the scissors in light on the floor on the way back was exactly the answer. The first frame belongs beside the winged doorway in Queen’s Domain.
+
+Swing the stair round the side of the great card so the lit edge and the hero stay together through the turn. Carry one of the weighted cords down to the curtain rod. Leave the first view alone.
+
+*See ca-13 (-1.2, 8, 7.6) · moving (3.7, 5.2, 8.5) · moving (5.8, 2.8, 9.1) · ca-17 (7.4, 0, 4.9) · ca-14 (-6.8, 14, -8.3).*
 - **Enter**: a landing over a round, dark well, and one thing in it that is lit.
 - **Question**: what is cut in it? **Steps**: down round it, slow, a full look at the front from every height; the stitch; up again, on the other side.
 - **Turn**: from the upper stair, its back. **Rest**: the light on the floor, which one can stand in. **Leave**: the inside of a drawer, a line of light, and one is in the Index, under one's own name. Or, with the new hand, out by the seam.
 
 ### The Waste Chute (laughter)
-- **Enter**: a ledge and a tin lip. **Question**: how far? **Steps**: one. **Turn**: the flap. **Rest**: none. **Leave**: as confetti, over the Creel. Not a place, a breath: keep it short.
+
+**Outside eye · 29 December 2026 · Change**
+
+On the outer bend the same block of dark masonry goes by for storeys at a time. At the foot the vast floor on both sides of the ribbon is empty. The green line stops, the white flecks carry on, a yellow button comes round the bend. I threw myself after it. The high side door flying by and the coil curling back overhead when I looked up from the foot are a pair worth keeping. Prime has a second, softer silhouette behind its twisting branches.
+
+Cut a second tall opening in the outside bend that shows the next turn of the chute. Let the waste from the side shelf pile up against the foot of the shaft.
+
+*See ca-17 (-46.5, 164, -8.7) · moving (-22.7, 153.3, -1.9) · moving (-33.3, 108.7, 4.7) · moving (-39.3, 89.7, -9.9) · ca-waste (33, 2.1, 14.1) · ca-chute (-45.7, 108, 5.3).*
+- **Enter** on the green walk. **Question** — how far do the white dots fall? **Steps** — one, then steer for the brass buttons. **Turn** off for the High Racks at the green strip. **Rest** beside the bucket if you took the turn. **Leave** under the great teeth, on the [long ride down to Vent Foot](../shapes/waste-ride.md).
 
 ### The Storm Door (doesn't know it)
+
+**Outside eye · 29 December 2026 · Change**
+
+The biggest of the dark stacks ends square against a flat wall. The white puddles have hard rims and dark skirts like a row of raised lids. Beyond them the rain covers a rectangular floor with a little door cut in the end. I saw the warm reflection, then the falling rain, then the door. I went to find out where it was coming in. Looking back I found only more stacks. The blue pond in Queen’s Domain lets the reflected light describe the opening above it.
+
+Break the outer bank below one window so I can read the breach from the door. Spread the water in the joints between floor sheets and lose the heavy rims. Lay a streak of window light from there to the sill.
+
+*See ca-15 (8.3, 0, -13.2) · moving (5.3, 0, -10.7) · moving (2, 0, 2) · kr-storm (0.3, 0, 14.1).*
 - **Enter**: wet, grey, loud. **Question**: what is in all this card? **Steps**: round swollen stacks, over puddles. **Turn**: somebody up in the rafters picks a pocket. **Rest**: under the bang of the door, out of the wind. **Leave**: weather, or lamps in the dark.
 
 ## The view before the pass, 29 December

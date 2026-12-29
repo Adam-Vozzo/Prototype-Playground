@@ -5,7 +5,8 @@ import { thing } from '../../../game/registry';
 import { Glows, shaft } from '../../../look/glow';
 import type { Coat } from '../../../areas/mason';
 import * as k from '../../kits/moth';
-import { teacup } from '../../kits/thrums';
+import { skin, steps } from './coats';
+import { spline, tau, tube, type P } from './wood';
 import type { Mark, P3, Room } from '../../types';
 
 /** A mark in the room's own numbers. */
@@ -50,29 +51,56 @@ export function halo(r: Room, at: V3, color: number, size: number, level: number
   };
 }
 
+/** One piece missing from the lip, facing the road. Both sides of the
+ * break are glazed, with the blue pattern cut short above the little face. */
+function brokenCup(m: Room['m'], R: number) {
+  const blue = 0x344e99, milk = 0xeee0cb, gold = 0xca8748,
+    profile = [[3.65, 0.03], [3.64, 1.18], [3.46, 1.68], [2.66, 2.3], [1.22, 2.66], [0.1, 2.83], [0, 2.89], [0, 2.98], [0.07, 3.03], [0.19, 3], [0.26, 2.97], [0.42, 2.95], [1.1, 2.86], [1.23, 2.84], [2.42, 2.59], [3.12, 2.29], [3.63, 1.84], [3.9, 1.38], [4.18, 1.42], [4.24, 1.34], [4.18, 1.23], [4, 1.18], [4, 0.02]],
+    angles = steps(0, tau, tau / 64),
+    point = (a: number, j: number): P => {
+      const [h, w] = profile[j], bite = Math.min(1, Math.max(0, (Math.cos(a - 0.73) - 0.63) * 5));
+      return [w * Math.sin(a), h + bite * (1.06 + 0.11 * Math.sin(a * 9)) * Math.max(0, 1 - h / 2.66), R + w * Math.cos(a)];
+    };
+  skin(m, point, angles, profile.map((_, i) => i), { tex: 'plain', solid: 'glass', double: true }, {
+    sampled: true, uv: (a, j) => [a * 2, j / 5],
+    tint: (_, i) => i < 5 ? 0x796075 : i <= 8 || i === 19 ? gold : [10, 11, 13, 17, 18].includes(i) ? blue : milk,
+    glow: (_, i) => i < 5 ? 0.04 : 0.13,
+  });
+  // A row of painted harebells. The neck of the handle grows out of it.
+  skin(m, (a, j) => {
+    const [x, y, z] = point(a, j);
+    return [x * 1.004, y, R + (z - R) * 1.004];
+  }, angles, [13, 14, 15, 16], { tex: 'china', solid: false, tint: 0xb6c7f1 }, { sampled: true, uv: (a, j) => [4 * a / tau, (j - 13) / 3] });
+  const handle = spline([[2.84, 0.66, R], [4, 0.49, R], [4.65, 1.32, R], [4.36, 2.39, R], [3, 2.9, R], [2.14, 3.06, R]], 26);
+  tube(m, handle, (t) => 0.21 + 0.16 * Math.cos(t * Math.PI) ** 6, { tex: 'plain', solid: 'glass', tint: blue, cell: 99 }, { n: 10 });
+}
+
 /**
  * A cup as big as a hut, upside down. Put your back under the rim and it goes up; let go too soon and it comes down, and the whole
- * wood has heard. A line on its foot does the same from further off. `free` runs once, when it is over on its side.
+ * wood has heard. A line on its handle does the same from further off. `free` runs once, when it is over on its side.
  */
 export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): boolean; free(): void }) {
   const { game: g } = r,
     R = o.w / 2,
-    part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xfffcf4 }), true),
+    part = r.m.part(() => brokenCup(r.m, R), true),
     p = local(r, at);
   // Its hinge is the far side of the rim.
   r.m.place(part, p[0], p[1], p[2] - R);
   let up = o.open ? 1 : 0,
     hand = 0,
+    helped = false,
     free = o.open,
-    rang = 0;
+    rang = 0,
+    beat = 0;
+  const handle = new T.Vector3(4.48, 2.58, 0);
   part.node.rotation.x = -ease(up) * 1.75;
   const e: Entity = {
-      ...thing('cup', new T.Object3D(), ['interact', 'anchor'], at.at.clone().add(new T.Vector3(0, 0, R + 0.3))),
+      ...thing('cup', new T.Object3D(), free ? [] : ['interact', 'anchor'], at.at.clone().add(new T.Vector3(0, 0, R + 0.3))),
       radius: 0.8,
       height: 1.6,
-      interact: { label: 'Get under the rim and lift', radius: 2.4, use: () => void (hand = 1.1) },
-      focus: (out) => out.copy(at.at).add(new T.Vector3(0, o.w * 0.72 + 0.2, 0)),
-      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : o.empty?.() ? 'Two Tatters are guarding it. There is a button under the rim, on a thread, for somebody who buys buttons. Nobody has come for it yet.' : 'Somebody is kicking it from the inside, in time.' }),
+      interact: free ? undefined : { label: 'Tap repeatedly to lift the rim', radius: 2.4, use: () => void (hand = 1.1) },
+      focus: (out) => out.copy(at.at).add(handle),
+      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : o.empty?.() ? 'Two Tatters are guarding it. There is a button under the rim, on a thread, for somebody who buys buttons. Nobody has come for it yet.' : 'Someone’s trapped. Lift the rim several times.' }),
       update(dt) {
         if (free) {
           up = Math.min(1, up + dt / 1.1);
@@ -81,8 +109,8 @@ export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): 
             line = g.player.line?.target === e && (g.player.line.taut ?? 0) > 0.2;
           hand -= dt;
           // One heave lifts it a little; keep on, or it sinks.
-          const heave = (hand > 0 && near) || line;
-          up = Math.max(0, Math.min(1, up + dt * (heave ? 0.24 : -0.5)));
+          const heave = helped || (hand > 0 && near) || line;
+          up = Math.max(0, Math.min(1, up + dt * (line ? 1.48 : heave ? 0.24 : -0.5)));
           if (heave && (rang -= dt) < 0) {
             rang = 0.8;
             g.sound.play('cling', at.at, { gain: 0.5, pitch: 0.7 });
@@ -92,14 +120,24 @@ export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): 
             free = true;
             e.interact = undefined;
             e.tags.delete('interact');
+            e.tags.delete('anchor');
             o.free();
           }
         }
-        part.node.rotation.x = -ease(up) * 1.75;
+        // Farthing kicks in threes. The little rocking of the rim is
+        // independent of the heave, so it can never help to open the cup.
+        const was = beat;
+        beat = (beat + dt) % 3.1;
+        if (!free && up === 0 && !o.empty?.() && beat < 0.99 && (beat < was || Math.floor(was / 0.33) !== Math.floor(beat / 0.33))) {
+          g.sound.play('cling', at.at, { gain: 0.33, pitch: 1.35 });
+        }
+        const kick = !free && !o.empty?.() && beat < 0.99 ? Math.sin((beat % 0.33) / 0.33 * Math.PI) ** 2 : 0;
+        part.node.rotation.x = -ease(up) * 1.75 - (1 - up) * (0.026 + 0.075 * kick);
+        handle.set(4.48, 2.58, R).applyQuaternion(part.node.quaternion).z -= R;
       },
     };
   r.add(e);
-  return e;
+  return { help: () => { helped = true; } };
 }
 
 /** A lamp on a post that can be put out, and lit again. The light and the halo go with it. */

@@ -47,7 +47,6 @@ const moth: RegionPlan = {
       name: 'The Mushroom Beds', role: 'way', mins: 4, secs: 16,
       palette: 'mothField', palettes: { '#tinea': 'mothWings' },
       idea: 'Tatters farming in rows, by the light of the crop. Walk between the rows and they let you. Walk on them.',
-      items: [{ id: 'mo-notion-spore', kind: 'notion', what: 'spore', needs: 'catch' }],
       life: { tatter: 4, grub: 2 },
     },
     casemakers: {
@@ -75,7 +74,7 @@ const moth: RegionPlan = {
       name: 'Linkman\'s Gully', role: 'fight', mins: 5, secs: 18,
       palette: 'mothLoden', palettes: { '#tinea': 'mothWings' },
       idea: 'Nine lights on the path. They are all very civil about which way to go. Bones on the left, a bypass on the right, and one of the lights is a real lamp.',
-      items: [{ id: 'mo-notion-candle', kind: 'notion', what: 'candle' }],
+      items: [{ id: 'th-notion-felt', kind: 'notion', what: 'felt', how: 'Where the light that leads one there lies down. Most things in here go by ear.' }],
       life: { linkman: 3, nib: 2 },
     },
     moonroom: {
@@ -108,7 +107,10 @@ const moth: RegionPlan = {
       palette: 'mothFur', palettes: { '#tinea': 'mothWings' },
       idea: 'Asleep under a quilt of her own children, white, the size of a house. What she does when she wakes depends on what you are holding.',
       events: [{ flag: '#tinea', what: 'Boss you need not fight: Dam Tinea. Put out every light and sit with her till she wakes, or fight her blind in the dust of her own wings.', needs: 'ladder', mins: 10 }],
-      items: [{ id: 'mo-patch-tinea', kind: 'patch', needs: '#tinea' }],
+      items: [
+        { id: 'mo-patch-tinea', kind: 'patch', needs: '#tinea' },
+        { id: 'mo-notion-spore', kind: 'notion', what: 'spore', needs: '#tinea' },
+      ],
       life: { moth: 6 },
     },
     rootdrop: {

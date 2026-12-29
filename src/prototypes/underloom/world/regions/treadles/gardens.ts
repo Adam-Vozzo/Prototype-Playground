@@ -61,11 +61,15 @@ export function supper(m: Mason, x: number, z: number) {
 
 /** The glass survived only in strips. Keep the flower visible between them. */
 export function jar(m: Mason, x: number, z: number) {
-  const glass = deco({ tint: 0xc3f4eb, glow: 0.48 }),
-    profile = [[6.33, 0.53], [6.45, 0.62], [7.65, 0.62], [7.88, 0.54], [8.02, 0.36], [8.22, 0.36]];
-  for (const [h, radius] of [profile[0], profile[1], profile[5]]) tube(m, ring(x, h, z, radius, { n: 24 }), 0.033, glass, { n: 6, caps: false });
-  for (const a of [0.83, 1.32, 2.8, 4.25, 5.14])
-    tube(m, profile.map(([h, radius]): P => [x + radius * Math.sin(a), h, z + radius * Math.cos(a)]), 0.023, glass, { n: 5 });
+  const glass = deco({ tint: 0x447b7a, glow: 0.17, double: true }),
+    glint = deco({ tint: 0xd6ffe7, glow: 0.71 });
+  tube(m, ring(x, 6.37, z, 0.58, { n: 24 }), 0.042, glass, { n: 6, caps: false });
+  for (const [a, w, h, tip] of [[1.19, 0.82, 0.6, 0.43], [2.42, 0.59, 1.14, 0.2], [3.53, 0.64, 0.75, 0.12], [5.54, 0.52, 0.32, 0.61]]) {
+    const p = (u: number, v: number): P => [x + (0.58 + v * tip) * Math.sin(a + u * w), 6.36 + v * h, z + (0.58 + v * tip) * Math.cos(a + u * w)];
+    const pts = [p(0, 0), p(0.14, 0.55), p(0.8, 1), p(1, 0)];
+    m.poly(pts, glass);
+    for (let i = 1; i < pts.length; i++) m.bar(pts[i - 1], pts[i], 0.018, glint, 5);
+  }
 }
 
 /** A walk in from the iron flap. The silt has buried a few flags entirely. */

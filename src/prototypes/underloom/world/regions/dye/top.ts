@@ -396,11 +396,34 @@ const dryingloft: Shape = (m, r) => {
   // The mordant bath, smoking, and behind it the porch of the book room.
   const [bx0, bx1, bz0, bz1] = [-14.4, -5, 5.4, 18.6];
   for (const [x, z, w, e] of [[(bx0 + bx1) / 2 + 0.3, bz0 - 0.3, bx1 - bx0 + 0.6, 0.6], [(bx0 + bx1) / 2 + 0.3, bz1 + 0.3, bx1 - bx0 + 0.6, 0.6], [bx1 + 0.3, (bz0 + bz1) / 2, 0.6, bz1 - bz0], [bx0 - 0.3, (bz0 + bz1) / 2, 0.6, bz1 - bz0]] as const) m.box(x, 0, z, w, 0.8, e, wall, 'b', { ...slab, tint: 0xd8ccba });
+  // The bath has an iron jacket, in short lengths bolted together over the joints.
+  const jacket = deco({ tex: 'iron', tint: 0x475353, glow: 0.32 });
+  for (const s of [-1, 1]) {
+    const z = 12 + s * 7.2, x = -9.7 + s * 5.3;
+    for (const y of [0.09, 0.61]) {
+      m.box(-9.7, y, z, 10.65, 0.15, 0.09, jacket);
+      m.box(x, y, 12, 0.09, 0.15, 14.32, jacket);
+    }
+    for (let j = 0; j <= 6; j++) {
+      const a = -14.86 + j * 1.72, u = 5 + j * 7 / 3;
+      m.box(a, 0, z, 0.18, 0.825, 0.13, jacket);
+      m.box(x, 0, u, 0.13, 0.825, 0.18, jacket);
+      for (const h of [0.16, 0.68]) m.bar([a, h, z], [a, h, z + s * 0.11], 0.059, deco({ tint: 0xcda576, glow: 0.46 }), 6);
+    }
+  }
+  // Wax has been taken through the porch so often it has sealed the end grain red.
+  for (const z of [5.02, 18.98]) {
+    m.box(-14.54, 0, z, 0.24, 5.36, 0.68, { ...wood, solid: false, tint: 0x874538 });
+    for (const h of [0.76, 4.68]) m.box(-14.5, h, z, 0.29, 0.2, 0.74, jacket);
+  }
+  m.box(-14.44, 5.12, 12, 0.24, 0.31, 14.42, { ...wood, solid: false, tint: 0x713d35 });
+  d.light(m, r, -14.42, 3.34, 5.04, { kind: 'wall', yaw: Math.PI / 2, size: 1.6, color: 0xffae67, power: 6, reach: 8 });
   // Alum and tin and something from a cow: it turns over once an hour, by itself.
   skin(m, Array.from({ length: 13 }, (_, j) => Array.from({ length: 11 }, (_, i): P => [mix(bx0, bx1, i / 10), 0.62, mix(bz1, bz0, j / 12)])), { tex: 'plain', solid: false, cell: 99 }, ([x, , z]) => {
     const l = Math.hypot(x + 9.6, z - 12),
       turn = 0.5 + 0.5 * Math.sin(Math.atan2(x + 9.6, z - 12) * 2 + l * 1.5);
-    return [blend(blend(0xb8a27c, 0xfff4d8, turn), 0xfffbee, Math.exp(-l / 2)), 0.8];
+    const edge = smooth(0, 2.1, Math.min(x - bx0, bx1 - x, z - bz0, bz1 - z));
+    return [blend(0x526660, blend(blend(0xb8a27c, 0xfff4d8, turn), 0xfffbee, Math.exp(-l / 2)), edge), 0.24 + edge * 0.32];
   });
   m.zone('hurt', (bx0 + bx1) / 2, 0, (bz0 + bz1) / 2, bx1 - bx0, 0.7, bz1 - bz0, { id: 'bath' });
   for (const z of [bz0 - 0.3, bz1 + 0.3]) m.box(-16, 0, z, 2.8, 5.4, 0.6, wall, 'b');

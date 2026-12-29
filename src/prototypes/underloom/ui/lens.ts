@@ -54,12 +54,19 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     /** The card on the other side of the glass, and how long it has to stay where it is. */
     over = false,
     stay = 0;
+  const marked = new Set<string>();
   const eye = new T.Vector3(),
     at = new T.Vector3(),
     short = new T.Vector3();
+  // Lock-on aims below high fliers to keep the floor in view. The Lens wants the body itself.
+  function aim(e: Entity) {
+    focusOf(e, at);
+    if (e.kind === 'target' && at.y < e.pos.y) at.copy(e.pos).y += e.height / 2;
+    return at;
+  }
   /** Nothing between the eye and `at`. A boss is solid itself, and doesn't stand in its own light. */
-  function open(game: Game, e: Entity, to = at): boolean {
-    if (e.kind === 'target') to.addScaledVector(short.copy(eye).sub(to).normalize(), Math.min(e.radius + 1.4, eye.distanceTo(to) * 0.6));
+  function open(game: Game, { e, card }: Found, to = at): boolean {
+    if (e.kind === 'target' || card.id.startsWith('boss.')) to.addScaledVector(short.copy(eye).sub(to).normalize(), Math.min(e.radius + 1.4, eye.distanceTo(to) * 0.6));
     return game.solids.sight(eye, to);
   }
 
@@ -68,7 +75,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     f.card = card;
     f.sewn = 1;
     const first = !game.save.log[card.id];
-    if (first) {
+    if (first || (card.id.startsWith('door.') && game.save.log[card.id].text !== card.text)) {
       game.save.log[card.id] = { title: card.title, sort: card.sort, text: card.text, tone: card.tone, facts: card.facts };
       (game as Loom).persist?.();
     }
@@ -130,7 +137,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     delete facts.dataset.v;
     setFacts(c.facts);
     const n = Object.keys(game.save.log).length;
-    foot.textContent = first ? `Copied into the logbook, ${n === 1 ? 'the first slip' : `slip ${n}`}.` : 'Already in the logbook.';
+    foot.textContent = first ? `Copied into the Logbook. Entry ${n}.` : 'Already in the Logbook.';
     place(game);
     slip.classList.remove('is-in');
     void slip.offsetWidth; // restart the slide for a new slip
@@ -182,7 +189,13 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
         if ((refresh -= dt) < 0) {
           refresh = 0.3;
           if (shown.e.gone) setFacts(shown.card.facts);
-          else setFacts(shown.e.scan?.().facts);
+          else {
+            const fresh = shown.e.scan?.();
+            if (fresh && fresh.tone !== shown.card.tone && fresh.id.startsWith('boss.')) {
+              shown.card = fresh;
+              show(game, shown, false);
+            } else setFacts(fresh?.facts);
+          }
         }
         if (up && (stay -= dt) < 0) (stay = 0.2), place(game);
         if (!(up && centre === shown) && (linger -= dt) < 0) hide();
@@ -204,7 +217,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
         any = false;
       for (const [e, f] of found) {
         const d = e.pos.distanceTo(p.pos);
-        if (e.gone || d > reach(e) * more * 1.1) {
+        if (!e.scan || e.gone || d > reach(e) * more * 1.1) {
           e.skin?.uniforms.uMark.value.set(0, 0, 0, 0);
           found.delete(e);
           if (centre === f) centre = null;
@@ -212,8 +225,8 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
         }
         if ((f.look -= dt) < 0) {
           f.look = 0.2;
-          focusOf(e, at);
-          f.clear = open(game, e) || open(game, e, at.setY(e.pos.y + e.height * 0.95));
+          aim(e);
+          f.clear = open(game, f) || open(game, f, at.copy(e.pos).setY(e.pos.y + e.height * 0.95));
         }
         f.near += ((f.clear ? 1 : 0) - f.near) * Math.min(1, dt * 10);
         const read = !!game.save.log[f.card.id],
@@ -225,12 +238,13 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
           // the shader works in linear light
           mark.set(((k >> 16) / 255) ** 2.2, (((k >> 8) & 255) / 255) ** 2.2, ((k & 255) / 255) ** 2.2, s);
         }
-        const s = glass.focus(e, cam);
+        const s = glass.project(aim(e), cam);
         if (!s.seen || !f.clear) continue;
         any = true;
         const off = Math.hypot(s.x - glass.w / 2, s.y - glass.h * middle(glass)) / Math.min(glass.w, glass.h),
           half = (Math.max(e.radius * 2, e.height) * s.size * 0.35) / Math.min(glass.w, glass.h);
-        const miss = Math.max(0, off - Math.min(0.12, half));
+        const boss = f.card.id.startsWith('boss.');
+        const miss = Math.max(0, off - (boss ? Math.min(0.35, half + 0.08) : Math.min(0.12, half)));
         if (miss > 0.13) continue;
         const score = miss + d * 0.002 + (read ? 0.05 : 0) - (f === centre ? 0.035 : 0);
         if (score < least) {
@@ -244,11 +258,16 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
       if (empty.textContent !== say) empty.textContent = say;
 
       if (best !== centre) {
+        // A moving limb must not start the same scan over or pop the page open again.
+        if (best && centre && best.card.id.startsWith('boss.') && best.card.id === centre.card.id) {
+          best.sewn = centre.sewn;
+          if (shown === centre) shown = best;
+        }
         centre = best;
         if (centre && centre !== shown && centre.sewn >= 1) show(game, centre, false);
       }
       if (centre && centre.sewn < 1) {
-        const secs = (centre.e.tags.has('creature') || centre.e.tags.has('npc') ? 1.8 : 0.8) / (1 + 0.4 * eyes);
+        const secs = (centre.card.id.startsWith('boss.') ? 0.45 : centre.e.tags.has('creature') || centre.e.tags.has('npc') ? 1.8 : 0.8) / (1 + 0.4 * eyes);
         const was = centre.sewn;
         centre.sewn = Math.min(1, was + dt / secs);
         if (Math.floor(was * 8) !== Math.floor(centre.sewn * 8)) game.sound.play('ui-move', null, { gain: 0.35, pitch: 1 + centre.sewn * 0.6 });
@@ -260,10 +279,16 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
       prepare();
       if (!up) return;
       const cam = game.camera;
+      marked.clear();
+      if (centre) marked.add(centre.card.id);
       for (const f of found.values()) {
         if (f.near < 0.05) continue;
-        const s = glass.focus(f.e, cam);
+        const s = glass.project(aim(f.e), cam);
         if (!s.seen) continue;
+        if (f !== centre && f.card.id.startsWith('boss.')) {
+          if (marked.has(f.card.id)) continue;
+          marked.add(f.card.id);
+        }
         const rh = Math.max(5, Math.min(glass.h * 0.3, f.e.height * 0.56 * s.size)),
           read = !!game.save.log[f.card.id],
           tone = tones[f.card.tone];

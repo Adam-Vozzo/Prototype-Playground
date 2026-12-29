@@ -1,6 +1,7 @@
 /** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
+import { cheeks, cutwater, stairLight } from './crossings';
 import { sump } from './sump';
 import { gutters, sole } from './oilers';
 import { bench, cradle, festoon, guide, pillarBox, tramcar, wool } from './town';
@@ -244,7 +245,16 @@ const shapes: Shapes = {
     walling(r, 26);
     piers(m, r, 'nsew', { to: 30, thick: 1.8, out: 0.9 });
     r.ceiling({ ...tile, foot: 0 });
-    for (const z of lines(r, 2, 8)) if (z < 20) beam(m, [-19.4, 34.8, z], [19.4, 34.8, z], 1, 1.4, { ...iron, solid: false });
+    for (const z of lines(r, 2, 8)) if (z < 20) {
+      // Recess the last few metres into the vault over the sluice.
+      // Otherwise the return camera comes up inside the beam.
+      const end = Math.abs(z - sluice[2]) < 7 ? 12.6 : 19.4;
+      beam(m, [-19.4, 34.8, z], [end, 34.8, z], 1, 1.4, { ...iron, solid: false });
+      if (end < 19) {
+        m.box(end, 34.28, z, 0.44, 1.14, 1.6, deco(iron), 't');
+        m.box(16, 35.13, z, 6.81, 0.29, 1.38, deco(iron), 'et');
+      }
+    }
     // The two journals are held against the long timber axle which comes through the south wall.
     const casting = deco({ tex: 'plateiron', tint: 0xb2c4bc, glow: 0.18, uv: 3 }),
       liner = deco({ tex: 'plateiron', tint: 0xffce74, glow: 0.47 });
@@ -282,6 +292,17 @@ const shapes: Shapes = {
     m.box(18, 0, -23.8, 2.4, 17.6, 3.2, dark, 'tb');
     const run = steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
     deck(m, 16.65, -20.6 + run, 19.35, sluice[2] - 2.6, sluice[1], 1.1, stone, 'ns');
+    r.mark('spawn.dy-sluice', 17.38, sluice[1] + 0.12, sluice[2] - 0.78, -2.25);
+    stairLight(m, r, 15.07, sluice[1], sluice[2] - 2.13, 33.04);
+    for (const x of [16.72, 19.22]) {
+      const top: P = [x, sluice[1] + 0.91, -20.6 + run];
+      const foot: P = [x, 19.76, -20.56];
+      for (const [a, h, z] of [foot, top]) m.bar([a, h - 1.12, z], [a, h + 0.14, z], 0.12, casting, 7);
+      m.bar(foot, top, 0.1, liner, 8);
+      m.bar(top, [x, top[1], sluice[2] - 2.6], 0.1, liner, 8);
+      m.bar([x, top[1], sluice[2] - 2.6], [x, top[1] - 1, sluice[2] - 2.6], 0.13, casting, 7);
+    }
+    m.lamp(17.1, 22.6, -18.4, 0xffcf85, 9, 3.8);
     // The cart stair rests on raking irons let into the two landings.
     for (const z of [-24.84, -21.56]) beam(m, [5.7, 11.55, z], [17, 18.1, z], 0.44, 0.64, casting);
     for (const x of [16.94, 19.06]) beam(m, [x, 17.9, -20.88], [x, 23.48, sluice[2] - 2.48], 0.42, 0.62, casting);
@@ -420,6 +441,24 @@ const shapes: Shapes = {
       m.bar([x - sleeve[0], h - sleeve[1], z - sleeve[2]], [x + sleeve[0], h + sleeve[1], z + sleeve[2]], 0.37, trim, 8);
     }
     m.lamp(-3.6, 11.4, 4.4, 0xffb458, 7, 3.4);
+    // The pipe is held off the vent tower by a timber horse. There is
+    // room to climb between the broad cheek and the stone, from the
+    // dry floor to the wheel. Keep the enamel showing round the corner.
+    const beech: Coat = { ...oak, tint: 0xc08052, glow: 0.09 };
+    m.box(9.93, 9.6, -4.57, 0.66, 7.29, 3.42, beech, 'b');
+    for (const z of [-6.09, -3.05]) {
+      m.box(10.32, 9.6, z, 0.53, 7.51, 0.39, beech, 'b');
+      beam(m, [10.28, 13.67, z], [11.91, 9.7, z], 0.34, 0.41, beech);
+      m.box(11.8, 9.6, z, 1, 0.29, 0.69, trim, 'b');
+      for (const h of [9.94, 14.1, 16.72]) {
+        m.box(10.07, h - 0.13, z, 1.12, 0.26, 0.46, trim);
+        m.bar([10.56, h, z], [10.73, h, z], 0.091, climbing, 6);
+      }
+    }
+    for (const h of [11.47, 13.53]) {
+      m.bar([7.3, h, -4.55], [9.71, h, -4.55], 0.107, trim, 7);
+      m.bar([7.3, h - 0.11, -4.55], [7.3, h + 0.11, -4.55], 0.32, trim, 8);
+    }
     // Clamped back to the fixed curb. The lid has to lift clear of the pipe.
     for (const [x, h, z] of [[21.6, 13.71, -9.12], [13.2, 14, -8.95]]) {
       m.bar([x - 0.24, h, z], [x + 0.24, h, z], 0.35, trim, 8);
@@ -438,6 +477,9 @@ const shapes: Shapes = {
     r.mark('chock', 6, Y, -2);
     // Over the lid: the shaft's top and the way to the Beam.
     const q = r.doors['tr-17'].at;
+    r.mark('spawn.tr-17', -20.76, q[1] + 0.1, 16.58, -2.42);
+    stairLight(m, r, -23.94, q[1], 15.96, 34.06);
+    cheeks(m, q[1]);
     deck(m, -25.4, 15.4, -17.8, 19.4, q[1], 1, stone, 'sw');
     light(m, r, -18.6, q[1], 18.6, 3, { reach: 16, power: 3.6 });
     for (const z of [13.1, 15.6, 18.1]) {
@@ -514,6 +556,7 @@ const shapes: Shapes = {
         wide = 11.3 - Math.abs(a),
         mid = a + (s * wide) / 2,
         up = [5, 6.6, 8, 9.8][i];
+      cutwater(m, x, h, z, !i);
       m.at(x, up, mid, W, () => leaf(wide - 0.3, 4.2));
       m.box(x, h, s * 11.1, 0.7, 14 - h, 0.6, { ...stone, solid: false }, 'bt');
       beam(m, [x, 14.6, a - s * 0.6], [x, 14.6, s * 11.3], 0.7, 0.7, { ...iron, cell: 4 });
@@ -546,7 +589,7 @@ const shapes: Shapes = {
       if (i % 2) tube(m, Array.from({ length: 11 }, (_, n): P => [w0 - 0.5 + Math.sin((n / 10) * tau) * 0.3, h + 1.6 + Math.cos((n / 10) * tau) * 1.1, z + Math.sin((n / 10) * tau) * 1.1]), 0.1, deco({ ...oak, cell: 99 }), { n: 4, caps: false });
       else c.tilted(m, w0 - 0.6, h + 0.3, z - 0.4, W, 0.2, 0.3, () => m.box(0, 0, 0, 1.5, 2.8, 0.12, deco({ ...oak, tint: 0x6c9c94, cell: 99 })));
     });
-    // Where it comes from: a grating, with something small stuck in the middle of it.
+    // Where it comes from. A broken trace snags on the grating.
     // Close enough set that one could not mistake the intake for a way through.
     m.box(-31.32, 8, -1.2, 0.21, 8.95, 16.3, deco({ tex: 'plateiron', uv: 3, tint: 0x385854, glow: 0.18 }), 'wnstb');
     for (let i = 1; i < 24; i++) if (i % 4) m.bar([-31.1, 8, -9 + i * 0.65], [-31.1, 16.65, -9 + i * 0.65], 0.065, beamIron, 4);
@@ -554,7 +597,9 @@ const shapes: Shapes = {
     for (const h of [8.27, 11.1, 14.18, 16.62]) m.box(-31, h - 0.16, -1.2, 0.46, 0.32, 16.08, beamIron);
     for (const z of [-9.46, 7.06]) m.box(-31.05, 8, z, 0.79, 8.96, 0.74, jamb);
     m.box(-31.04, 16.6, -1.2, 0.8, 0.52, 17.7, jamb);
-    r.mark('tr-notion-lead', -28.4, 8.1, -2);
+    // A fisherman's loop without its lead. The last length streams out towards the piers.
+    const gut = deco({ tex: 'twist', tint: 0xffca7c, glow: 0.34, cell: 99 });
+    tube(m, spline([[-30.94, 11.1, -3.8], [-30.3, 9.6, -3.65], [-29.8, 9.48, -2.8], [-29.22, 10.3, -2], [-28.4, 10.07, -1.6], [-28, 9.74, -1.7], [-28.45, 9.47, -1.88], [-29.22, 10.3, -2], [-27.1, 10.18, -2.4], [-24.7, 10.12, -2.75]], 26), 0.047, gut, { n: 5 });
     light(m, r, 28, 0, 5, 4, { reach: 16, power: 2.4 });
     // Lanterns in a row along the vault, that lean the way the water goes.
     for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11.49], [x + 3, h, 11.5], 6, { sag: 1.2, lamps: 2 });

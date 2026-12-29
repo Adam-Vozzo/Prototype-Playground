@@ -38,6 +38,7 @@ const afloat = async (d) => {
 // Float up beside the handrail so the same way can be joined there or on the sill.
 const surface = async (d) => (await afloat(d)) && d.until(() => d.at.y >= 32.4, 8, 'above the tread');
 const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
+const vent = [[21, 9.6, 0], [14, 9.6, 0], (d) => d.find([d.w.here.p(3.4, 17.6, -3.6)], 'the vent')];
 
 export default {
   'crown.roost': { 'kr-9>kite': [[-14.6, 2, -24], [-14.1, 0, -18.7], [-10.6, 0, -15.4], [-9.4, 0, -11.4], [-4.8, 0, -5.4]] },
@@ -72,7 +73,10 @@ export default {
   // Inside the bell still, with the soles just put on.
   'treadles.divingbell': { 'plumb>tr-4': treadles['treadles.divingbell']['tr-3>tr-4'] },
   // By the column of bubbles on the way: straight across takes as long as the air in a hat lasts, and that is no road to show anybody.
-  'treadles.crankhall': { 'tr-7>tr-8': [bubbles, calm('tr-8')], 'tr-8>tr-7': [bubbles, calm('tr-7')] },
+  'treadles.crankhall': {
+    'tr-7>tr-8': [bubbles, calm('tr-8')], 'tr-8>tr-7': [bubbles, calm('tr-7')],
+    'tr-8>tr-6': [bubbles, calm('tr-6')], 'tr-6>tr-8': [bubbles, calm('tr-8')], 'tr-9>tr-8': [bubbles, calm('tr-8')],
+  },
   // Over from the ledge afloat, and down on to the low end of the pedal: that moves, so the walker finds no floor on it.
   'treadles.left': {
     'tr-6>tr-rope.2': [surface, adrift(0, -5), heavy, upTo('tr-rope')],
@@ -84,9 +88,23 @@ export default {
     '>tr-rope.2': [afloat, adrift(0, -5), heavy, upTo('tr-rope')],
     '>tr-6': [afloat, adrift(-18.3, 0.3), heavy, calm('tr-6')],
   },
+  // Down the diving board with the lead on. She wakes when both feet touch the bed.
+  'treadles.foot': {
+    'tr-13>treadler': [heavy, [2.3, 32, 15.6], async (d) => {
+      const water = d.w.here.p(2.3, 0, 9);
+      const down = await d.until(() => {
+        if (d.at.z > 10) d.lean(water, 1, false);
+        else d.still();
+        return d.p.grounded && d.at.y < 1;
+      }, 10, 'the foot of the pool');
+      d.still();
+      return down;
+    }],
+  },
   'treadles.right': {
     // Keep the lead on to the foot of the stair. Afloat, the thread leads into its risers.
-    'tr-7>tr-vent': [heavy, [21, 4, -11.7], [21, 9.6, 0], [14, 9.6, 0], (d) => d.find([d.w.here.p(3.4, 17.6, -3.6)], 'the vent')],
+    'tr-7>tr-vent': [heavy, [21, 4, -11.7], ...vent],
+    'tr-17>tr-vent': [adrift(-21, 13.6), heavy, (d) => d.find([d.w.here.p(21, 4, -11.7)], 'the steps'), ...vent],
   },
   // From the foot of the spindle, and not from the top of it.
   'roll.core': { 'ro-core-thread>ro-10': [calm('ro-10')] },

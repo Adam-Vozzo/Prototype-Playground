@@ -17,13 +17,14 @@ import { face, guest, v } from './parts';
 export function missing(n: Now): string[] {
   // Somebody the hero has walked straight past is a corner with nobody on it, and no name to call.
   const said: Record<Corner, string> = {
-    farthing: 'Find the missing merchant under a cup in Mothwood.',
+    farthing: 'Lift the cup off Farthing in Mothwood.',
     pim: n.met('pim') ? (wet(n) ? 'Talk Pim down from the Crown so he can drain the square.' : 'Talk Pim down from the Crown.') : 'A climber in the Crown needs help getting down.',
-    sixth: n.met('wray') ? 'Call Wray’s sixth Fleece home with Small Toll on the Fleece Walk.' : 'Ring Small Toll on the Fleece Walk to call the stray home.',
-    murrey: 'Show Master Murrey the note from the blue door.',
-    provost: 'Tell the Provost about the letter in the bell.',
-    treadler: 'Tell the Treadler about the flower on the Low Road.',
-    reader: 'Ask the Reader about the cards with folded corners.',
+    sixth: !n.is('toll') ? 'Fetch Small Toll from the Provost’s Court to call the stray.'
+      : n.met('wray') ? 'Call Wray’s sixth Fleece home with Small Toll on the Fleece Walk.' : 'Ring Small Toll on the Fleece Walk to call the stray home.',
+    murrey: n.page('tide') ? 'Show Murrey Annie’s note in the Red Room.' : 'Bring Murrey the note from Tidemark Street.',
+    provost: n.page('stopped') ? 'Read Mrs Ott’s letter to the Provost in court.' : 'Ring a bell in the Gallery of Stopped Bells for the Provost’s letter.',
+    treadler: n.page('lowroad') ? 'Tell the Treadler at the Last Pedal a flower survived.' : 'Show the Treadler the Low Road flower results.',
+    reader: n.page('misfile') ? 'Ask the Reader about the boy on the ice.' : 'Show the Reader the list from Misfiled.',
   };
   return absent(n).map((c) => set(said[c]));
 }
@@ -77,7 +78,7 @@ export const ends: SceneBook = {
           could
             ? { id: 'tie', label: 'Tie it off', detail: 'Everyone holds an edge while you tie the knot. The world comes off whole and life goes on.' }
             : { id: 'none', label: 'Tie it off', detail: 'Save this world without cutting it. You still need help to hold every edge.', lines: missing(n), disabled: true },
-          ...(could ? [] : [{ id: 'back', label: 'Go back for them', detail: 'Return to Selvage. Your map will show who still needs help.' }]),
+          ...(could ? [] : [{ id: 'back', label: 'Go back for them', detail: 'Return to Selvage. Check your map for the next friend.' }]),
           { id: 'stay', label: 'Wait', detail: 'Stay here and decide later.' },
         ],
         'One thread holds your world to the loom. What will you do with it?',
@@ -187,7 +188,7 @@ export const ends: SceneBook = {
         spots = b.room.has('corner') ? b.room.marks('corner') : [];
       await hush(s, 'tie');
       await s.frame(hero, 'whole', { over: 1.2 });
-      await s.caption('You ring for everyone to hold the edges while you tie the cloth free.', 4.4);
+      await s.caption('You ring. Your friends take the edges.', 4.4);
       s.sound('bell-high', hero.pos);
       let i = 0;
       // One thread each, out from the same hand, as they take hold of it.
@@ -228,10 +229,10 @@ export const ends: SceneBook = {
       held.push(tall);
       // From among them: nobody's back is in the way there.
       await s.shot(hero.pos.clone().addScaledVector(out, -5.4).add(v(0, 1.7, 0)), hero.pos.clone().lerp(tall.pos, 0.5).add(v(0, 1.35, 0)), { over: 1, fov: 44 });
-      await s.say(tall, [S('The four who stopped the loom are holding the far edge. I went round.', 'nod'), S('May I hold this corner? I’ve taken my gloves off.', 'offer')]);
+      await s.say(tall, [S('The four giants have the far edge. I went round.', 'nod'), S('May I hold this corner? I’ve taken my gloves off.', 'offer')]);
       // And from outside, over your shoulder, with all of them looking at you.
       await s.shot(hero.pos.clone().addScaledVector(out, 4.6).add(v(0, 3, 0)), mid.clone().addScaledVector(out, 1.2).add(v(0, 0.9, 0)), { fov: 60, drift: out.clone().multiplyScalar(0.28).setY(0.1) });
-      await s.caption('You can feel which is which. One is wet. One hums. One is as heavy as a house. One keeps asking what happens next.', 6);
+      await s.caption('The Treadler drips. The Provost hums. Murrey pulls like a cart horse. The Reader keeps asking what happens next.', 6);
       const steps = ['Running, to bring the two sides together.', 'Tacking, so that they stay.', 'Catch, and don\'t let go.', 'A ladder, up the inside, where it won\'t show.', 'And a double knot, because it is a poor light.'];
       for (const [k, line] of steps.entries()) {
         await s.frame(hero, k % 2 ? 'face' : 'whole', { over: 0.6, side: k % 2 ? 0.7 : -0.7 });

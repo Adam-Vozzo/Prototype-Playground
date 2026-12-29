@@ -9,6 +9,7 @@ import { c, k, type Coat } from './bits';
 import { flame } from './candle';
 import { loft } from './comb';
 import { SIGNAL } from './knot';
+import { lug } from './edging';
 import { knotted, under } from './pot';
 
 /** A mark in the room's own numbers. */
@@ -203,15 +204,15 @@ export function hank(r: Room, at: P3, by: Entity | null) {
     cord = loose({ tex: 'twist', tint: 0xb0503c, cell: 99, glow: 0.3 }),
     part = r.m.part(() => {
       const strand = new T.Color(),
-        deep = new T.Color(0xc07850),
+        deep = new T.Color(0x95543c),
         n = 32;
       loft(r.m, [[-1.15, 2.1, 0.5], [-0.7, 2.75, 0.82], [0, 2.9, 0.95], [1.1, 2.45, 0.9], [2.2, 1.65, 0.8], [3, 0.95, 0.66], [3.5, 0.62, 0.55], [4, 0.9, 0.66], [5.2, 0.8, 0.62], [11.5, 0.5, 0.45]], wool, {
         p: 2.4, n, soft: true, cap: false, along: true, wob: 0.03,
-        look: (t, i) => strand.set(WOOL).lerp(deep, Math.max(0, Math.sin((i / n) * Math.PI * 14 + t * 9)) * 0.85).getHex(),
+        look: (t, i) => strand.set(WOOL).lerp(deep, Math.max(0, Math.sin((i / n) * Math.PI * 14 + t * 9)) * Math.min(0.94, t * 2.2)).getHex(),
       });
       for (const y of [3.4, 3.62]) c.tube(r.m, Array.from({ length: 13 }, (_, i): P3 => [Math.sin((i * Math.PI) / 6) * 0.36, y + Math.sin(i) * 0.03, Math.cos((i * Math.PI) / 6) * 0.33]), 0.06, cord, { n: 5 });
       // The turns by which it is made fast to the comb.
-      for (const z of [-0.5, -0.32]) c.tube(r.m, [[0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.31, 0.5, z + 0.22], [0.75, 1, z], [0, 1.16, z - 0.06], [-0.75, 1, z], [-1.31, 0.5, z + 0.22], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z]], 0.07, cord, { n: 5 });
+      for (const z of [-0.5, -0.32]) c.tube(r.m, [[0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.31, 0.5, z + 0.22], [0.84, 1.48, z], [0.3, 1.73, z - 0.04], [-0.75, 1.24, z], [-1.31, 0.5, z + 0.22], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z]], 0.07, cord, { n: 5 });
       r.m.clip(0, 0, 0, 2.6, 4.6, 0.7, 'cloth');
     }, true),
     foot = r.p(...at);
@@ -340,10 +341,17 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
         }),
         over = under(i);
       if (over >= 0) held.push({ by: over, at: new T.Vector3(0, -0.24, 0), thick: 0.07, tint: 0xfff0c8 });
-      return held.map(({ by, at, thick, tint }) => {
+      return held.map(({ by, at, thick, tint }, j) => {
         const b = at.clone().add(foot(by));
         ends.push({ b, by, at });
-        return { a: knot(i), b, thick, tint };
+        // Each leg ends in its own socket. The upper cord alone uses the centre.
+        const a = knot(i);
+        if (by === i) {
+          const [dx, dz] = lug(i, j);
+          a.x += dx;
+          a.z += dz;
+        }
+        return { a, b, thick, tint };
       });
     });
   await r.breath();

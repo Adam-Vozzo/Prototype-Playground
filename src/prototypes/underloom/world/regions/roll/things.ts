@@ -47,18 +47,27 @@ export function press(r: Room, at: Mark, turn: number, nip: number) {
     // As long as it is dangerous, along the cloth.
     half = (R + 0.4) / Math.abs(onBelt(belt, 1, 0)[2] - onBelt(belt, 0, 0)[2]),
     scorch = m.part(() => {
-      const strip = (a: number, b: number, up: number, tint: number, glow: number) => {
-        const q: P[] = [onBelt(belt, a, -3.1, up), onBelt(belt, a, 3.1, up), onBelt(belt, b, 3.1, up), onBelt(belt, b, -3.1, up)];
-        m.quad(q[0], q[1], q[2], q[3], loose('plain', tint, { glow, double: true }));
+      // The warning is woven into the street. Leave the lane visible between
+      // pairs of hot stitches, all the way through the nip, even when cold.
+      const stitch = (x: number, t: number, width: number, length: number, bend: number, tint: number) => {
+        const at = (u: number, v: number) => onBelt(belt, mid + half * (t + v * length + u * bend), x + u * width, 0.034);
+        m.quad(at(0, 0), at(1, 0), at(1, 1), at(0, 1), loose('worsted', tint, { glow: 0.12, double: true }));
       };
-      strip(mid - half, mid + half, 0.03, 0xff6418, 0.03);
+      for (const side of [-1, 1]) {
+        for (let j = -5; j <= 5; j++)
+          stitch(0.92 * side, j * 0.17 - 0.06, 0.17 * side, 0.12, 0.05, 0xff832a);
+        for (const end of [-1, 1]) {
+          for (let j = 0; j < 8; j++)
+            stitch(side * (0.035 + j * 0.39), 0.96 * end, 0.29 * side, -0.09 * end, -0.1 * end, 0xffc65c);
+          stitch(0, 0.57 * end, side * 0.39, -0.09 * end, 0.16 * end, 0xff8228);
+        }
+      }
       // And upright at both ends of it, where one sees it from down the cloth: two irons on the frame, that go from black to yellow.
       for (const s of [-1, 1]) {
         const [px, py, pz] = onBelt(belt, mid, s * 3.36);
         m.box(px, py - 0.2, pz, 0.22, 2.7, 0.5, loose('plain', 0xff8420, { glow: 0.03 }));
         for (const e of [0.35, 1.2, 2.05]) m.box(px, py + e, pz, 0.3, 0.12, 0.6, loose('plain', 0xffd890, { glow: 0.03 }));
       }
-      for (const s of [-1, 1]) for (const [d, tint] of [[0, 0xffc860], [0.22, 0x5c2414], [0.44, 0xffc860]]) strip(mid + s * half * (1 - d), mid + s * half * (1 - d - 0.16), 0.045, tint, 0.03);
     });
   m.place(part, x, y, z);
   m.place(scorch, 0, 0, 0);
@@ -474,12 +483,21 @@ export function ratchet(r: Room, at: Mark) {
           b = ((i + 1) / N) * tau,
           at2 = (q: number, s: number): P => [0, Math.cos(q) * s, Math.sin(q) * s];
         beam(m, at2(a, R - 0.7), at2(b, R - 0.7), 1.1, 1.4, iron);
-        beam(m, at2(a, R - 0.1), at2(a + (tau / N) * 0.75, R + 0.85), 0.9, 0.5, { ...iron, tint: 0xb8a890 });
+        // A wedge let into the hoop. The steep face takes the pawl and the
+        // long face lifts it. A shiny bevel marks where they rub.
+        const corners = [[a, R - 0.54], [a + (b - a) * 0.61, R + 0.78], [a + (b - a) * 0.79, R + 0.78], [a + (b - a) * 0.84, R - 0.54]],
+          tooth = (j: number, x: number): P => [x, ...at2(corners[j][0], corners[j][1]).slice(1)] as P;
+        for (let j = 0; j < 3; j++) m.quad(tooth(j, -0.47), tooth(j, 0.47), tooth(j + 1, 0.47), tooth(j + 1, -0.47),
+          { ...iron, double: true, tint: j === 1 ? 0xffce8a : 0xb79475, glow: j === 1 ? 0.3 : 0.12 });
+        for (const s of [-0.47, 0.47]) m.quad(tooth(0, s), tooth(1, s), tooth(2, s), tooth(3, s),
+          { ...iron, double: true, tint: 0xbc8e65, glow: 0.13 });
         // The glancing light on the worn iron dies away on the far side of the wheel.
         const catchLight = 0.13 + 0.33 * Math.max(0, Math.cos(a + 0.72)),
           lip = loose('plain', 0xc5a984, { glow: catchLight }),
           edge = (t: number, q: number, x: number, offset = 0): P => [x, q * Math.cos(t) - offset * Math.sin(t), q * Math.sin(t) + offset * Math.cos(t)];
         beam(m, edge(a, R - 0.24, -0.56), edge(b, R - 0.24, -0.56), 0.064, 0.12, lip);
+        beam(m, edge(a, R - 1.16, -0.56), edge(b, R - 1.16, -0.56), 0.08, 0.13, { ...lip, glow: catchLight * 0.6 });
+        m.bar(edge(a, R - 0.72, -0.54), edge(a, R - 0.72, -0.67), 0.12, lip, 7);
         if (i % 5 === 0) {
           beam(m, at2(a, 0), at2(a, R - 1), 0.8, 0.9, loose('blackoak', 0xd6b796, { cell: 3, glow: catchLight * 0.24 }));
           beam(m, edge(a, 0, -0.41, -0.36), edge(a, R - 1.4, -0.41, -0.36), 0.05, 0.12, { ...lip, glow: catchLight * 0.72 });
@@ -490,7 +508,7 @@ export function ratchet(r: Room, at: Mark) {
     }),
     pawl = m.part(() => {
       beam(m, [0, 0, 0], [0, -0.4, 5.2], 0.9, 0.9, iron);
-      tube(m, [[-0.8, 0, 0], [0.8, 0, 0]], 0.6, { ...iron, tint: 0xc8b698 }, { n: 10 });
+      tube(m, [[-0.84, 0, 0], [1.93, 0, 0]], 0.6, { ...iron, tint: 0xc8b698 }, { n: 10 });
     });
   m.place(wheel, x, y, z);
   m.place(pawl, x, 14.6, z - 4.6);

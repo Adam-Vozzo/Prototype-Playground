@@ -227,13 +227,37 @@ function lining(m: Mason) {
     const a = tau * i / count, d = rows[j];
     return [a, j && j < rows.length - 1 ? d + 0.46 * Math.sin(3 * a + 0.5 * j) + 0.25 * Math.cos(8 * a - j) : d];
   };
-  const tints = [0x34232a, 0x533330, 0x956247, 0xc39261, 0xe5c58a, 0xf2dbab, 0xc6975e, 0xd3a86d, 0x8d633e, 0x513224];
+  const tints = [0x34232a, 0x533330, 0x956247, 0xc39261, 0xe5c58a, 0xf2dbab, 0xc6975e, 0xd3a86d, 0x8d633e, 0x513224, 0x38211f];
+  // Use the same colour on both sides of a joint. Lighter tongues of
+  // straw run in towards the bird where its feet have raked the bed.
+  const colour = (a: number, j: number) => shade(tints[j],
+    1 + 0.13 * Math.sin(7 * a + j) + 0.11 * Math.sin(13 * a - j * 0.66));
   for (let i = 0; i < count; i++) {
     for (let j = 0; j < rows.length - 1; j++) {
       const points = [spoke(i, j), spoke(i, j + 1), spoke(i + 1, j + 1), spoke(i + 1, j)];
       const u = Math.round(tau * (rows[j] + rows[j + 1]) / 6);
       m.quad(bed(...points[0]), bed(...points[1]), bed(...points[2]), bed(...points[3]),
-        { ...straw, tint: shade(tints[j], 0.89 + n() * 0.18) }, points.map(([a, d]) => [a * u / tau, d / 3]));
+        { ...straw, tint: 0xffffff }, points.map(([a, d]) => [a * u / tau, d / 3]),
+        { tint: points.map(([a], k) => colour(a, k === 1 || k === 2 ? j + 1 : j)) });
+    }
+  }
+  // Frayed wisps over the seams, heavy at one end, fanning out at the
+  // other. These sit a finger above the bedding and carry no weight.
+  const wisps = chance(m, 4, 0, 2, 183);
+  for (let i = 0; i < 390; i++) {
+    const j = 1 + i % 6, a = tau * wisps(), d = rows[j] + wisps() - 0.5;
+    const length = 0.78 + wisps() * 1.64, sweep = (wisps() - 0.35) * 2;
+    const tint = shade(tints[j + (i % 4 ? 1 : 0)], 0.84 + wisps() * 0.38);
+    for (let k = 0; k < 4; k++) {
+      const b = a + k * 0.12 / d, l = length * (0.56 + wisps() * 0.44);
+      const foot = bed(b, Math.max(3.02, d - 0.56 * l), 0.014 + k * 0.005);
+      const tip = bed(b + (sweep + k * 0.05) / d, d + 0.44 * l, 0.014 + k * 0.005);
+      const dx = tip[0] - foot[0], dz = tip[2] - foot[2];
+      const edge = (w: number): P => [
+        foot[0] + dx * 0.39 + dz * w, foot[1] * 0.61 + tip[1] * 0.39 + 0.06, foot[2] + dz * 0.39 - dx * w,
+      ];
+      m.quad(foot, edge(-0.043), tip, edge(0.052),
+        deco({ ...straw, cell: 99, tint: shade(tint, 0.82 + wisps() * 0.34) }));
     }
   }
   // Torn swathes with their dark cut edges facing the hollow. Only litter:
