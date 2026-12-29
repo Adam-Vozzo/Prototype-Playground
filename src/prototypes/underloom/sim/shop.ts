@@ -77,7 +77,9 @@ export async function openShop(game: Game, talk?: () => void): Promise<boolean> 
   game = root(game);
   const room = game.area.room ?? 'selvage.town';
   let bought = false,
-    note = talk ? 'Good evening. We sell notions for lint.' : (notes[room] ?? notes['selvage.town']);
+    note = room === 'moth.market' && !game.save.events['#farthing'] && game.save.events['#arrived']
+      ? 'Our Farthing’s missing. Look past Linkman’s Gully.'
+      : talk ? 'Good evening. We sell notions for lint.' : (notes[room] ?? notes['selvage.town']);
   for (;;) {
     const lint = game.player.lint,
       tip = tipPrice(game),
