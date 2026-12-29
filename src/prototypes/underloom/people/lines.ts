@@ -17,7 +17,7 @@ import { murrey, provost, reader, treadler } from '../story/voices/hands';
 import { madder } from '../story/voices/madder';
 import { pim } from '../story/voices/pim';
 import { snell } from '../story/voices/snell';
-import { more, type More } from '../story/voices/town';
+import { more, quillonFour, type More } from '../story/voices/town';
 import { wray } from '../story/voices/wray';
 
 export type { Who, Speaker } from './talk';
@@ -84,7 +84,7 @@ const oakum: Voice = {
               O('Somebody with a hook has to climb the Creel, where the bobbins are, and catch that stitch before it gets here.', 'point'),
               O("That's you. You've a hook. And you're leftover thread, so you'll go where we can't. We're woven in, and only stretch so far.", 'nod'),
             ]),
-        O(`Here's a thimble, for coming. Wear it, and you'll bounce off whatever you land on.${m.n.is('#caught') ? '' : " The Creel's through that trapdoor round the back, by the blue rope: down a bit, and then a long way up."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
+        O(`Here's a thimble, for coming. Wear it, and you'll bounce off whatever you land on.${m.n.is('#caught') ? '' : m.n.is('ladder') ? " The Creel’s through the trapdoor by the blue rope." : " Take the trapdoor by the blue rope to Mothwood first. The Case-Makers will teach you to climb walls."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
       ],
     },
     {
@@ -187,8 +187,8 @@ const oakum: Voice = {
       id: 'worry',
       when: (m) => !m.n.is('#caught') && !m.n.is('tacking') && !m.n.is('ladder'),
       say: (m) => [
-        O("You'll want more than a hook for the Creel. Go to Mothwood first, and learn to go straight up walls. After that, Teasel Wray, in the Drifts, has a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
-        O(`That trapdoor's the way to all three.${m.n.met('wray') || m.flag('wray.down') ? '' : m.n.is('#carder') ? " Wray used to come up it for her tea. She's not been since that wind got up, and now it's dropped, and I've the lid off, listening." : " Wray used to come up it for her tea. She's not been since the wind got up, and I go on making it."}`, 'sad'),
+        O("After that, find Teasel Wray in the Drifts. She’ll lend you a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
+        O(`Take it up the Creel to catch the stitch.${m.n.met('wray') || m.flag('wray.down') ? '' : m.n.is('#carder') ? " Wray used to come up it for her tea. She's not been since that wind got up, and now it's dropped, and I've the lid off, listening." : " Wray used to come up it for her tea. She's not been since the wind got up, and I go on making it."}`, 'sad'),
       ],
     },
     {
@@ -371,6 +371,7 @@ const quillon: Voice = {
     ['Somebody has been correcting my spelling at night. In a better hand. I leave them the difficult words.'],
   ],
   opens: [
+    quillonFour,
     {
       id: 'readings-done',
       again: true,
