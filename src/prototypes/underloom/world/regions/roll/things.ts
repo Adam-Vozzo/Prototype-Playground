@@ -208,8 +208,78 @@ const LISTS = [
   LAST = 192,
   SHEET = STRIP * 9 + LAST;
 const inks = ['#5a201c', '#1e2c48', '#3a3814', '#5a201c', '#2c1c38', '#1e2c48', '#5a201c', '#3a3814', '#2c1c38', '#a01c14'];
+/** From the ledges one can still make out the lines, but the individual stitches have run together.
+ * The long ends disappear between successive folds above the pit. Nothing hangs in the aisles. */
+function register(r: Room) {
+  const width = 64, height = 576, count = 9;
+  if (!inBook('oldends'))
+    recipe('oldends', () =>
+      sheet(count * width, height, (c, rand) => {
+        for (let i = 0; i < count; i++) {
+          const x = width * i;
+          c.fillStyle = ['#c9b898', '#9a9490', '#ada9a1', '#bbae9e'][i % 4];
+          c.fillRect(x, 0, width, height);
+          c.fillStyle = '#504456';
+          c.fillRect(x + 4, 0, 2, height);
+          for (let y = 0; y < height; y += 6) c.fillRect(x + 8, y, 2, 3);
+          for (let y = 6; y < height; y += 14) {
+            if (rand() < 0.13) {
+              c.fillRect(x + 13, y, 44, 1);
+              continue;
+            }
+            const end = x + 34 + rand() * 24;
+            for (let u = x + 14; u < end; u += 4) {
+              if (rand() < 0.18) continue;
+              const h = Math.round(rand() * 5) + 3;
+              c.fillRect(u, y - h, 2, h);
+              c.fillRect(u, y - 3, 4, 2);
+            }
+          }
+          c.fillStyle = 'rgba(62,38,42,.14)';
+          for (let y = 0; y < height; y += 3) c.fillRect(x, y, width, 1);
+        }
+      }),
+    );
+  const m = r.m, pages = m.part(() => {
+    const end = (x: number, z: number, yaw: number, l: number, n: number, top: number) => {
+      const phase = n * 3.7, w = 0.65 + 0.14 * Math.sin(phase), steps = Math.ceil(l * 1.4),
+        edge = (i: number, side: number): P => {
+          const t = i / steps, turn = 0.06 + 0.28 * Math.sin(phase + t * 5) * t;
+          return [side * w * Math.cos(turn) + t * 0.18 * Math.sin(phase), top - l * t + side * 0.09 * t * Math.sin(phase), side * w * Math.sin(turn) + 0.22 * Math.sin(t * 7 + phase) + 0.7 * t ** 9];
+        },
+        u = ((n * 7) % count) / count, v = (i: number) => 0.996 - (i / steps) * l / 14;
+      m.at(x, 0, z, yaw, () => {
+        for (let i = 0; i < steps; i++)
+          m.quad(edge(i + 1, -1), edge(i + 1, 1), edge(i, 1), edge(i, -1),
+            loose('oldends', 0xd4d6ff, { double: true, glow: 0.05 + 0.1 * i / steps }),
+            [[u, v(i + 1)], [u + 1 / count, v(i + 1)], [u + 1 / count, v(i)], [u, v(i)]]);
+      });
+    };
+    for (let i = 0; i < 17; i++) {
+      const x = i * 1.87 - 15, wave = Math.sin(i * 2.74);
+      end(x, -7.35, 0, 8.2 + wave * 2.1 - Math.max(0, -x) * 0.28, i, 19.08);
+      if (i < 15) end(x + 0.74, -5.25, 0, 5 + Math.cos(i * 1.37) * 2.3, i + 17, 19.42);
+    }
+    for (let i = 0; i < 6; i++) {
+      end(17.4, i * 1.65 - 5.8, -Math.PI / 2, i < 4 ? 8 + 2.7 * Math.sin(i * 1.72) : 2.2, i + 37, 19.08);
+      end(-17.4, i * 1.65 - 4, Math.PI / 2, 4.3 + 1.1 * Math.sin(i * 2.65), i + 43, 19.08);
+    }
+  });
+  // The old ends wind back into the fold as the people take their places. Leave the ten lists to be read again.
+  m.place(pages, 0, 0, 0);
+  let wound = r.flag('#truth') ? 1 : 0;
+  const lift = () => (pages.node.position.y = r.p(0, 8.6 * T.MathUtils.smoothstep(wound, 0, 1), 0).y);
+  lift();
+  if (!wound) r.every((dt) => {
+    if (!r.flag('#truth') || wound === 1) return;
+    wound = Math.min(1, wound + dt / 3.6);
+    lift();
+  });
+}
+
 /** Ten strips cut from the edges of ten cloths, each worked in its own hand. */
 export function lists(r: Room, at: Mark[]) {
+  register(r);
   if (!inBook('selvedges'))
     recipe('selvedges', () =>
       sheet(SHEET, 256, (c, rand) => {
@@ -293,6 +363,9 @@ export function lists(r: Room, at: Mark[]) {
         // The last hangs lower, clear of the turns that come in over it.
         const [w, h, y0] = i === 9 ? [3.1, 4.13, 0.8] : [2.7, 5.4, 0.5],
           u = (i * STRIP) / SHEET;
+        // Fold the cut end back around the rail, with a little weight in its lower hem.
+        for (const s of [-1, 1]) tube(r.m, [[s * (w / 2 + 0.1), y0 + h + 0.04, -0.5], [s * (w / 2 + 0.1), y0 + h + 0.04, 0.08]], 0.055, loose('plain', 0x977956), { n: 6 });
+        tube(r.m, [[-w / 2, y0, 0.06], [w / 2, y0, 0.06]], 0.035, loose('plain', 0xb7a081), { n: 6 });
         picture(r, 'selvedges', w, h, [u, i === 9 ? 1 : u + STRIP / SHEET], 0, y0, 0.06);
         tube(r.m, [[-w / 2 - 0.2, y0 + h + 0.04, 0.08], [w / 2 + 0.2, y0 + h + 0.04, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
       });
