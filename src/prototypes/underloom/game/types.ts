@@ -368,6 +368,8 @@ export interface Player extends Entity {
   breath?: number;
   /** Seconds since the last hop up a bare wall. */
   scrabble?: number;
+  /** While carried by the waste tray. Returns false when the tin runs out. */
+  chute?: { ahead: V3; step(dt: number): boolean };
   /** The opening's flying: player/flight.ts. Off everywhere else. */
   flight?: import('../player/flight').Flight;
   /** Turning in the air: seconds since it went (below 0 while it hangs), which way, and how hard, 0 a hop .. 1. */

@@ -65,9 +65,11 @@ function roads(atlas: Atlas, s: Standing) {
       if (!atlas.rooms.has(to)) continue;
       // Its own latch is open behind whoever comes through it.
       const back = passable(atlas, { has: s.has, open: (d) => d === door.id || s.open(d) }, door, to),
+        // The chute lands beside the working lift. The side flap to the Racks is still a detour.
+        ride = door.id === 'ca-waste' && s.has('unpick'),
         // Until the moon latch is lifted, show the new climb home from the gift. The Beds remain open.
         home = room === s.room && room === 'moth.casemakers' && door.id === 'mo-5' && s.has('ladder') && !s.open('mo-13') ? 50 : 0,
-        t = secs.get(room)! + home + cross + (door.kind === 'lift' ? RIDE : 0) + (back ? 0 : ONEWAY) + (STEEP[door.id]?.[room] ?? 0);
+        t = secs.get(room)! + home + cross + (door.kind === 'lift' ? RIDE : 0) + (back || ride ? 0 : ONEWAY) + (STEEP[door.id]?.[room] ?? 0);
       if (t >= (secs.get(to) ?? Infinity)) continue;
       secs.set(to, t);
       by.set(to, { from: room, door: door.id });

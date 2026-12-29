@@ -1,14 +1,19 @@
 /** Follow the galleries to their ends. Looking for the nearest floor from above tends to find a rail. */
 const foot = (x, y, z) => (d) => d.find([d.w.here.p(x, y, z)], 'the foot of the stair');
 
+// Vent Foot's old hall stands 39 metres south of the middle of the new room.
+const vent = (...end) => [
+  [7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], ...end,
+].map(([x, y, z]) => [x, y, z + 39]);
+
 // The loft's stair: from the floor by the south wall to where the green cloth starts, round the mast, and to the mill.
 const LOFT = [[14.2, 0, 12.8], [14.2, 3, 20.5], [0.4, 10, 20.8], [-0.2, 10, 23.8], [8.4, 13.4, 23], [4.8, 18, 12.6], [10, 21, 10.8]];
 const NOSE = [[18.4, 24, -17.8], [18.4, 21, -10.8], [18.4, 21, -8.6], [11, 21, -2.6], [12.6, 21, 0.6], [20.8, 18, -3], [25.2, 18, -3.4]];
 export default {
   'dye.ventfoot': {
-    'dy-2>dy-1': [[7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], [-5.7, 0, 14.2]],
+    'dy-2>dy-1': vent([-5.7, 0, 14.2]),
     // The same stair, then round the grate on the cold side. Left to itself it tries to jump the rail.
-    'dy-2>dy-vent': [[7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], [9, 0, -9.6], [-9, 0, -9.6], [-12.4, 0, -1], [-15, 0, -1]],
+    'dy-2>dy-vent': vent([9, 0, -9.6], [-9, 0, -9.6], [-12.4, 0, -1], [-15, 0, -1]),
   },
   'dye.mixing': {
     // Out along the gallery, round its nose and down past the yellow door; then by the landings, the rim and the big stair to everything on the floor.

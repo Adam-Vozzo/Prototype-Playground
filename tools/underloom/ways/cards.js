@@ -212,6 +212,24 @@ const open = (id, sill, mid) => async (d) => {
 };
 const wax = [open('ca-11', [12, 0, 1.3], [14, 1.4, 1.3]), 'ca-11'];
 
+/** Walk straight through the seam. The first green strip is the only turn
+ * to take by hand, and only for the side exit. */
+const waste = (flap) => async (d) => {
+  const { w, p, g } = d, lip = w.here.p(-39, 164, -8.7);
+  const on = await d.until(() => !!p.chute || (d.lean(lip), false), 4, 'the tin lip');
+  d.still();
+  if (!on) return false;
+  if (flap) {
+    await d.until(() => p.pos.y < 31, 15);
+    g.input.virtual.x = -1;
+  }
+  const off = await d.until(() => !p.chute, 50, 'the end of the chute');
+  d.still();
+  if (!off) return false;
+  await d.until(() => p.grounded, 2);
+  return flap ? w.here.id === 'cards.chute' && d.to(-47.6, 108, 5.3) : w.here.id === 'dye.ventfoot';
+};
+
 /** The rest of the way to a door on foot. The driver cuts a door's name off the end of a way, so the name alone does not walk there. */
 const on = (id) => (d) => d.walk(id);
 const downStair = (id) => [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), on(id), id];
@@ -248,6 +266,7 @@ export default {
   },
   // By the loose end of the thread: it hangs at the left foot of the door, and has to be in reach.
   'cards.lastcard': { '>ca-17': [open('ca-17', [9.1, 0, 4.5], [9.8, 0.4, 4]), (d) => d.find([d.w.here.p(8.4, 0, 5.3)], 'ca-17'), 'ca-17'] },
+  'cards.chute': { 'ca-17>ca-waste': [waste(false)], 'ca-17>ca-chute': [waste(true)] },
   'cards.holes': { 'ca-5>ca-8': [(d) => d.find([d.w.here.p(-11.7, 0, 5)], 'the two sheets'), chimney, on('ca-8'), 'ca-8'] },
   'cards.lacestair': {
     'ca-8>ca-10': [...booth, on('ca-10'), 'ca-10'],

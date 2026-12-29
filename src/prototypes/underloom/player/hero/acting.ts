@@ -381,6 +381,13 @@ function slide(s: Scene, o: Pose) {
   o.arms[0].fingers.set(0.7, -0.3, -0.7);
   o.arms[0].elbow.set(0.8, 0.5, -0.8);
   o.staff(-0.3, 0.4, 0.05, -0.32, 0.42, -0.85, 0.05);
+  // Heels down the tin, free arm out to balance on the bends.
+  if (s.p.chute) {
+    o.pitch = Math.atan2(-s.vel.y, Math.max(2, s.vel.z));
+    o.chest.x -= 0.16;
+    o.roll = clamp(-s.push.x * 0.006, -0.19, 0.19);
+    o.arms[0].to(0.61, 0.49 + o.roll, 0, 0);
+  }
 }
 function stagger(s: Scene, o: Pose) {
   const t = s.p.moveTime,

@@ -5,8 +5,9 @@ import type { Mover } from '../../../game/solids';
 import type { Room } from '../../types';
 import { drape } from '../../kits/line';
 import { FEED, DRAWER, DRAWERS, R as WALL } from './drum';
-import { clamp, free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
+import { free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
 import { cards, COLS, lights, STEP } from './pattern';
+import { upper, drum, elbow, lower } from '../waste';
 import { LEAVES } from './way';
 import { LEAF, LINK, linkAt, loads, LOOP, SIEVE, SPOTS, SQUARE, SQUARES, STAMP } from './works';
 
@@ -473,35 +474,72 @@ export function drive(r: Room) {
 
 /* ---------- the Waste Chute ---------- */
 
-/** Tin polished by eleven generations of dots: it takes you along whether you sit down or not. */
+/** The lip catches a running jump as well as a single step. The bucket and the
+ * green walk outside the first turn both lead to the old flap. */
 export function slide(r: Room) {
-  const way = marks(r, 'slide').map((q) => q.at),
-    p = r.game.player,
-    dir = new T.Vector3(),
-    to = new T.Vector3();
-  let speed = 0,
-    dots = 0;
-  r.every((dt) => {
-    if (!here(r)) return;
-    let best = -1,
-      far = 3.2;
-    for (let i = 0; i + 1 < way.length; i++) {
-      // Nearest point of the piece from one mark to the next.
-      dir.copy(way[i + 1]).sub(way[i]);
-      const k = clamp(to.copy(p.pos).sub(way[i]).dot(dir) / dir.lengthSq());
-      const q = to.copy(way[i]).addScaledVector(dir, k).distanceTo(p.pos);
-      if (q < far) (far = q), (best = i);
+  const { game } = r, p = game.player;
+  const cleats = r.m.part(() => {
+    for (let y = 0; y < 50; y += 4)
+      r.m.box(0, y, 0, 16.8, 0.46, 0.66, { ...brass, glow: 0.75, solid: false });
+  });
+  r.every(() => {
+    r.m.place(cleats, -34, 42 + (game.time * 7) % 4, 14.3);
+    if (!here(r) || p.chute || p.hp <= 0) return;
+    const { x, y, z } = p.pos;
+    const lip = x >= 66.85 && x < 76 && y <= 85 && y >= 79 && z >= -131.3 && z <= -126;
+    // Catch a miss above the grating, including a step off the bucket walk.
+    const hole = x >= 64 && x <= 75 && y < 27.92 && y > 22 && z > -125 && z < -113;
+    if (!lip && !hole) return;
+    const at = new T.Vector3(), v = new T.Vector3(), ahead = new T.Vector3();
+    let entry = 0, near = Infinity;
+    // Pick up at the nearest part of this turn, never back at the lip.
+    for (let s = 0; s < upper.getLength(); s += 0.4) {
+      upper.getPointAt(s / upper.getLength(), at);
+      if (at.y < y - 9) break;
+      const far = at.distanceToSquared(p.pos);
+      if (far < near) (entry = s), (near = far);
     }
-    if (best < 0 || !p.grounded || far > 2.4) return void (speed = Math.max(0, speed - dt * 12));
-    dir.copy(way[best + 1]).sub(way[best]).normalize();
-    speed = Math.min(15, Math.max(speed, 3) + dt * 9);
-    // Along it, and a little towards the middle.
-    const k = 1 - Math.exp(-dt * 6);
-    p.vel.x += (dir.x * speed - p.vel.x) * k;
-    p.vel.z += (dir.z * speed - p.vel.z) * k;
-    if ((dots -= dt) < 0) {
-      dots = 0.12;
-      r.game.fx.burst('lint', p.pos, { count: 2, color: 0xfff4dc, speed: 2 });
+    upper.getPointAt(entry / upper.getLength(), at);
+    const start = p.pos.clone().sub(at);
+    let line = upper, s = entry, speed = Math.max(6, Math.min(12, p.vel.length())), lane = 0;
+    p.turn = p.lock = p.attack = null;
+    p.aiming = p.grounded = false;
+    game.sound.play('slide', p.pos, { gain: 0.8 });
+    p.chute = { ahead, step };
+
+    function step(dt: number) {
+      const n = line.getLength(), left = n - s;
+      // Coast into the fork, plunge past the belt, lose the last of the speed on the apron.
+      const want = line === lower ? Math.min(21, 4 + left * 1.35) : line === upper && at.y > 26 ? 13.6 - 3 * soft((38 - at.y) / 10) : 20;
+      speed += (want - speed) * (1 - Math.exp(-dt * 3));
+      s += speed * dt;
+      if (s >= n) {
+        if (line === lower) return false;
+        // A late tray costs a turn of the drum, never a stop against the brick.
+        line = line === elbow ? lower : game.world?.doors.get('ca-waste')?.clear ? elbow : drum;
+        s -= n;
+        game.sound.play('door.drop', p.pos, { gain: 0.42, pitch: line === lower ? 1.2 : 0.7 });
+      }
+      const t = s / line.getLength();
+      line.getPointAt(t, at);
+      line.getTangentAt(t, v);
+      if (t < 0.96) line.getPointAt(Math.min(1, (s + 6) / line.getLength()), ahead).sub(at);
+      else ahead.copy(v);
+      v.setY(0).normalize();
+      lane += (1.3 * (p.wish.x * v.z - p.wish.z * v.x) - lane) * (1 - Math.exp(-dt * 5));
+      at.x += lane * v.z;
+      at.z -= lane * v.x;
+      at.y += 0.07;
+      if (line === upper && s - entry < 7) at.addScaledVector(start, 1 - soft((s - entry) / 7));
+      p.vel.subVectors(at, p.pos).divideScalar(dt);
+      p.pos.copy(at);
+      p.yaw = Math.atan2(v.x, v.z);
+      // Lean well out to the left over the green strip to step off.
+      if (lip && at.y < 28.7 && at.y > 28.12 && at.z > -114.53 && lane > 1) {
+        p.vel.set(-5, 0, 1);
+        return false;
+      }
+      return true;
     }
   });
 }
