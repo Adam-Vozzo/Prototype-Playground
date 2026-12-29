@@ -113,6 +113,20 @@ function stair(m: Mason) {
     const i = Math.max(1, TURNS.findIndex((q) => q[0] >= a));
     return TURNS[i - 1][1] + ((TURNS[i][1] - TURNS[i - 1][1]) * (a - TURNS[i - 1][0])) / (TURNS[i][0] - TURNS[i - 1][0]);
   };
+  // Each flight is tied to an iron stringer. Lamps fixed to it light the
+  // outside curve, so one can trace the winding from the Field and from below.
+  for (const [start, finish] of [[52, 382], [432, 652], [702, 1009]]) {
+    const n = Math.ceil((finish - start) / 9);
+    const rim = Array.from({ length: n + 1 }, (_, j) => {
+      const a = start + (finish - start) * j / n;
+      return at(a, OUT - 0.05, rise(a) - 0.21);
+    });
+    tube(m, rim, 0.127, { ...iron, solid: false }, { n: 6 });
+    for (let j = 0; j < n; j += 4) {
+      const a = start + (finish - start) * j / n;
+      m.bar(at(a, OUT - 0.26, rise(a) - 0.2), at(a, OUT + 0.15, rise(a) - 0.2), 0.105, { ...copper, solid: false }, 7);
+    }
+  }
   // Struts from the tree, and the rope, with a gap where one steps off.
   for (let a = 80; a < 1060; a += 46) if (rise(a) > 2.6) beam(m, at(a, OUT - 0.3, rise(a) - 0.34), at(a, thick(rise(a) - 3) - 0.1, rise(a) - 3), 0.26, 0.32, deco(heart));
   for (const [from, to] of [[62, 384], [430, 654], [700, 1014]]) {
@@ -124,10 +138,42 @@ function stair(m: Mason) {
   }
 }
 
+/** The hot air comes through a cast-iron register. The embers show through
+ * the slits. Where the draught is fastest the iron has gone blue. */
+function register(m: Mason, r: Kit) {
+  const point = (a: number, d: number, y: number): P => [-13 + Math.cos(a) * d, y, -Math.sin(a) * d * 1.35];
+  const loop = (d: number, y: number) => Array.from({ length: 49 }, (_, j) => point(j * Math.PI / 24, d, y));
+  const hot = deco({ tint: 0xffa04c, glow: 0.94 }), grate = { ...iron, solid: false, cell: 99 } as const;
+  for (let i = 0; i < 32; i++) {
+    const a = i * Math.PI / 16, b = a + Math.PI / 16;
+    for (const [d, e] of [[0.41, 1.32], [1.48, 2.12], [2.23, 2.78]]) {
+      const u = a + 0.032, v = b - 0.032;
+      m.quad(point(u, d, 0.127), point(u, e, 0.127), point(v, e, 0.127), point(v, d, 0.127), hot, undefined,
+        { tint: [0xffd487, 0x9a3818, 0xba4824, 0xffda9a] });
+    }
+    beam(m, point(a, 0.26, 0.15), point(a, 2.87, 0.15), 0.09, 0.078, grate);
+    if (!(i % 2)) m.bar(point(a, 2.89, 0.13), point(a, 2.89, 0.26), 0.085, grate, 6);
+  }
+  for (const d of [0.5, 1.41, 2.17, 2.89]) tube(m, loop(d, 0.16), d === 2.89 ? 0.136 : 0.085, { ...grate, tint: d < 2 ? 0x697780 : 0x776258 }, { n: 6, caps: false });
+  turned(m, -13, 0.11, 0, [[0, 0.46], [0.09, 0.45], [0.16, 0.22]], 16, grate, { caps: 'top' });
+  m.lamp(-13, 1.3, 0, 0xff8e43, 11, 2.2);
+  r.halo(-13, 0.55, 0, 0xff9c4c, 5.2, 0.22);
+}
+
 /** 52 x 56 x 44. */
 export function arch(m: Mason, r: Kit) {
+  r.mark('spawn.kr-8', 22.24, 39.99, -3.66, -1.34);
+  r.mark('spawn.kr-6', -18.5, 0.06, 19.36, 2.37);
+  r.mark('spawn.kr-3', 9.3, 6.04, 19.82, -2.74);
+  r.mark('spawn.kr-5', 16.3, 0.04, 19.64, -2.31);
   tree(m);
   stair(m);
+  for (const [a, y] of [[124, 3.87], [273, 10.0], [445, 16.76], [590, 23.25], [764, 28.96], [930, 36.34]]) {
+    const shoe = at(a, OUT - 0.1, y), [x, , z] = at(a, OUT + 0.42, y);
+    beam(m, shoe, [x, y, z], 0.18, 0.23, heart);
+    m.bar([x, y - 0.34, z], [x, y + 0.34, z], 0.11, iron, 6);
+    c.lamp(m, r, x, y - 0.01, z, { drop: 0.52, color: 0xffc37a, power: 1.1, reach: 6, size: 1.12 });
+  }
   // The beam all of it stands on, and the floors that lie on that: a round one, and a straight one along the south with three doors in it.
   beam(m, [-25.9, -0.36, Z], [-9, -0.36, Z], 2, 1.1, { ...bark, tint: 0x9a7058 });
   beam(m, [12.6, -0.36, Z], [25.9, -0.36, Z], 2, 1.1, { ...bark, tint: 0x9a7058 });
@@ -166,8 +212,8 @@ export function arch(m: Mason, r: Kit) {
   way(m, [[4.8, 39.98, 0.8], [11.6, 39.6, 2.2], [18.6, 39.8, -2.4], [25.9, 39.98, -4.7]], [2.6, 2.4, 3.4, 5.4], { coat: steps, rail: 'r', tint: RED, n: 16 });
   way(m, [[-16.4, 39.94, -6], [-8, 39.94, -6.6], [2, 39.94, -9.4], [10.4, 39.94, -6.4], [12, 39.7, 1.6]], [4, 2.6, 2, 2, 2.2], { coat: steps, rail: 'l', n: 22 });
   for (const p of [[-15.8, 40, -7.8], [-15.8, 40, -4.2], [-4, 40, -8.8], [8, 40, -8.8], [19.4, 40, -4], [24.6, 40, -7.2]] as P[]) b.cable(m, [X + Math.sign(p[0] - X) * 1.2, 50.6, Z - 1], p, { r: 0.05, sag: 0.2, bare: 'ab', hold: false, coat: bears.rope });
-  arbor(m, r, 'kr-8', { lash: RED });
-  rod(m, r, 22.6, 39.9, -2, 9);
+  arbor(m, r, 'kr-8', { lash: RED, wraps: 3 });
+  rod(m, r, 23.5, 39.9, -2.8, 9);
   k.nest(m, 24.4, 39.95, -6.7, 1.6);
   // The step up to the Gutters.
   deck(m, 6.6, 18.6, 12, 21.98, 6);
@@ -176,11 +222,10 @@ export function arch(m: Mason, r: Kit) {
     m.bar([x, -0.12, 19], [x, 5.55, 19], 0.2, { ...bark, cell: 99 }, 7);
     beam(m, [x, 3.4, 19], [x + (x < 9 ? 1.7 : -1.7), 5.3, 19], 0.2, 0.22, deco(heart));
   }
-  for (const id of ['kr-3', 'kr-5', 'kr-6']) arbor(m, r, id, { lash: RED });
+  for (const id of ['kr-3', 'kr-5', 'kr-6']) arbor(m, r, id, { lash: RED, wraps: 3 });
   // The air that goes up, out of the mill, through a grating; and all its warmth with it.
   slab(m, -17, -5.4, -9.4, 8.96, 0.1, { ...lead, tint: 0x8a7468 }, { open: 'nesw', thick: 0.2 });
-  for (let i = 0; i < 8; i++) beam(m, [-16.4 + i * 0.86, 0.13, -4.2], [-16.4 + i * 0.86, 0.13, 3.8], 0.3, 0.04, deco({ tint: 0xff9a4a, glow: 0.75 }));
-  m.lamp(-13, 1.6, 0, 0xff9850, 11, 1.6);
+  register(m, r);
   m.zone('updraft', -13, 0.4, 0, 6, 43, 7, { force: 32 });
   r.mark('gust', -13, 0.4, 0);
   // Guys from its head, and what a working floor has lying about.
@@ -232,6 +277,15 @@ function awning(m: Mason, [a, e, f, g]: P[]) {
   const n = 4,
     p = (u: number, v: number): P => [0, 1, 2].map((q) => (a[q] * (1 - u) + g[q] * u) * (1 - v) + (e[q] * (1 - u) + f[q] * u) * v - (q === 1 ? 0.5 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) : 0)) as P;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) m.quad(p(i / n, j / n), p((i + 1) / n, j / n), p((i + 1) / n, (j + 1) / n), p(i / n, (j + 1) / n), { tex: 'awning', tint: 0xe0604a, solid: false, double: true, cell: 99 });
+  for (const v of [0, 1]) {
+    const edge = Array.from({ length: 13 }, (_, i) => p(i / 12, v));
+    tube(m, edge, 0.055, red, { n: 5 });
+    for (let i = 0; i < 6; i++) {
+      const [x, y, z] = edge[2 * i + 1];
+      m.tri(edge[2 * i], edge[2 * i + 2], [x, y - 0.26 - i % 2 * 0.13, z],
+        { tex: 'awning', tint: i % 2 ? 0xc45a3c : 0xffdfa2, double: true, solid: false });
+    }
+  }
   for (const q of [a, e, f, g]) m.bar([q[0], 0, q[2]], [q[0], q[1] + 0.15, q[2]], 0.08, { ...timber, cell: 99 }, 5);
 }
 export { sag };
