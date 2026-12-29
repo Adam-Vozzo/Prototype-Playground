@@ -569,6 +569,8 @@ export function slip(m: Mason, r: ShapeKit) {
   planks(m, -18.4, 26, 7, 7.4, 5, sawn, bed);
   c.beam(m, [-4.75, 26.4, S - W / 2], [-4.75, 26.4, S + W / 2], 0.3, 1.2, { ...tar, tint: 0x8a6660 });
   for (const [x, y] of [[-24, 31.5], [-15, 30.7], [-7.6, 29.8], [0, 29], [10, 27.9], [-12.4, 26]]) trestle(x, y);
+  // And across the end of the long run, or whoever comes down it on soap goes on to the foot of the lift, twenty-eight metres down.
+  c.beam(m, [12.65, 28.7, N - W / 2 - 0.3], [12.65, 28.7, N + W / 2 + 0.3], 0.3, 1.2, { ...tar, tint: 0x8a6660 });
   // Under each gap a net, and a cord to go back up by.
   net(m, -11.3, 26.6, N, 7, 6.4, 1.2, [[-15, 29.8, N - 3], [-7.6, 29, N - 3], [-7.6, 29, N + 3], [-15, 29.8, N + 3]], 0xd0a888);
   net(m, 1, 24, S, 7, 6.4, 1.2, [[-3, 26.64, S - 2], [4, 27.36, S - 2], [4, 27.36, S + 2], [-3, 26.64, S + 2]], 0xd0a888);
