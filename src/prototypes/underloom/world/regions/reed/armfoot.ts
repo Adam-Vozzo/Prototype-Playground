@@ -155,6 +155,17 @@ export function armfoot(m: Mason, r: Kit) {
   for (const x of [3.48, 8.14]) m.box(x, -1.14, 3.82, 0.39, 0.28, 12, blue);
   m.box(5.8, -1.18, -1.87, 6.4, 0.73, 0.48, blue);
   m.box(2.86, -1.18, 6.42, 0.72, 0.86, 1.1, blue);
+  // A dead stop a hand beyond the full throw of the shoe. The crosshead
+  // hangs off the landing and the two runners drop into its brass sockets.
+  k.baulk(m, [2.1, -1.12, 10.25], [9.15, -1.12, 10.25], 1.16, { h: 0.8, coat: blue });
+  for (const x of [3.48, 8.14]) {
+    beam(m, [2.46, -0.37, 11.8], [x, -1.31, 10.24], 0.36, 0.46, blue);
+    m.box(x, -1.17, 10.18, 0.89, 1.07, 0.85, night);
+    m.box(x, -0.76, 9.96, 0.94, 0.14, 0.5, brass);
+    m.bar([x, -0.15, 9.88], [x, -0.15, 10.69], 0.29, brass, 9);
+    m.bar([x, -0.15, 10.67], [x, -0.15, 10.77], 0.15, blue, 6);
+    m.box(x, -1.12, 3.81, 0.14, 0.275, 11.96, brass, 'nsewb');
+  }
   // The stays meet the fixed axle behind the wheel.
   tube(m, [[5.1, 14, -1], [15.6, 14, -1]], 2.4, { ...blue, cell: 4 }, { n: 18 });
   for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -7.65, 13, -2.8], [9.08, -5.66, 13, -2.8]]) {
