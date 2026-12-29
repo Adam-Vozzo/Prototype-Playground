@@ -9,6 +9,7 @@ import type { Lives, Room } from '../../types';
 import { lintWall } from '../thrums/lintwall';
 import { weather } from './air';
 import { dark } from './mill';
+import { WHEEL } from './wheel';
 import { closing, fanning, handle, herding, lid, roving, sixth, spots, torn, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -55,7 +56,7 @@ const cards: Record<string, Card[]> = {
   mill: [['dr-clock', [6, 14, -21], 'A Clock', 'TEN TO FOUR', 'Every clock in the mill says so. The same man wound all of them, on his way round, and he was late that day as it was.', 1]],
   drums: [['dr-bench', [-11.4, 0.5, 3], 'A Bench', 'FACING A WALL', 'The wall is warm. There are two hollows in the seat, and a ring between them where a pot went.', 1]],
   needleroom: [['dr-forty', [-1, 2, -5], 'Forty Coats', 'STILL OUT', 'They all came to work on a cold morning. They all went home without.', 2]],
-  pickerhall: [['dr-lagging', [-6, 2.4, -0.2], 'Cork', 'TO THE ROOF', 'Nailed on all round so that nothing should ever strike a spark off the iron. There are small holes in it, in pairs, going up.', 1.4]],
+  pickerhall: [['dr-lagging', [9.1, 2.4, -8.8], 'Cork', 'TO THE ROOF', 'Nailed on all round so that nothing should ever strike a spark off the iron. There are small holes in it, in pairs, going up.', 1.4]],
   blowroom: [['dr-rolls', [-10, 1.6, 19], 'Rolls', 'NOT COLLECTED', 'It has combed three walls so far, and made them up into rolls. There is a label on each, with the weight. Nobody has asked for them.', 1.6]],
   belt: [['dr-hub', [-3, 9.8, 4.9], 'The Drive Wheel', 'LOOSE', 'The shaft goes round and the wheel does not. There was something through the hub once, about as thick as a finger.', 1.6]],
   sortingloft: [['dr-shoes', [11, 0.6, 0], 'Shoes', 'ONE OF EACH', 'By size, and dusted. Somebody is quite sure that the others are on their way.', 1.6], ['dr-buttons', [3.3, 0.6, 5.2], 'A Row of Buttons', 'ONE OUT', 'They go down by size, once and a half round. The seventh has been taken, and its place has been dusted since.', 1.6]],
@@ -69,6 +70,16 @@ const lives: Lives = {
   async field(r) {
     fires(r);
     lay(r, { 'dr-lint-1': 'lint' });
+    // The cloth has jammed. The drive still pulls on it until somebody stops the Carder.
+    const axle = r.p(WHEEL.x, WHEEL.y, WHEEL.z);
+    let strain = 1.1, turn = 0;
+    r.every((dt) => {
+      if (r.game.area.room !== r.id || r.flag('#carder')) return;
+      strain -= dt;
+      if (strain > 0) return;
+      r.game.sound.play('harness.breath-out', axle, { pitch: 0.78 + 0.08 * Math.sin(turn) });
+      strain = 15 + 3 * Math.cos(++turn * 2.4);
+    });
     await animals(r);
   },
   async fold(r) {
