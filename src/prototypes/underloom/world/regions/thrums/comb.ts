@@ -6,6 +6,7 @@
 import { Matrix4, Vector3 } from 'three';
 import { skin } from './cloth';
 import { ball, blend } from './dress';
+import { tornPatch } from './offcuts';
 import { fleece, smooth, south, tress, west } from './fleece';
 import { cuff, drift, mound } from './meet';
 import { c, k, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
@@ -358,9 +359,10 @@ export function combed(m: Mason, r: ShapeKit) {
     { s: south(out[0]), open: swing([[0, 0], [10.4, 0], [11.8, 4], [17, 4], [21, 0]]) },
   ]);
   sack(m, r);
+  tornPatch(m, r);
   // The floor is a drift of it, trodden flat where people go. Narrow strips: the light comes down between the teeth in bars.
-  const NX = 14,
-    NZ = 118,
+  const NX = 12,
+    NZ = 94,
     [W, D] = [26.8, 38.8],
     lie = (x: number, z: number) => {
       const edge = Math.max(Math.abs(x) / 13.4, Math.abs(z) / 19.4),
@@ -375,7 +377,7 @@ export function combed(m: Mason, r: ShapeKit) {
         p = (x: number, z: number): P => [x, lie(x, z), z],
         uv = (q: P): [number, number] => [(q[2] + Math.sin(q[0] * 0.35) * 2) / 3.4, q[0] / 3.4],
         q = [p(x0, z1), p(x1, z1), p(x1, z0), p(x0, z0)];
-      m.quad(q[0], q[1], q[2], q[3], wool(0xffdca4, { glow: 0.12 }), [uv(q[0]), uv(q[1]), uv(q[2]), uv(q[3])]);
+      m.quad(q[0], q[1], q[2], q[3], wool(0xe4b799, { glow: 0.1 }), [uv(q[0]), uv(q[1]), uv(q[2]), uv(q[3])]);
     }
 
   /* The half that stands. */
@@ -393,6 +395,7 @@ export function combed(m: Mason, r: ShapeKit) {
     const x = -12.4 + i * 1.9;
     if (i < 6) loft(m, [[0.4, 1.74, 2.2, x, -5], [stubs[i] - 0.12, 1.74, 2.2, x, -5], [stubs[i], 1.6, 2.05, x, -5]], horn, { p: 7, n: 16, cap: { ...horn, tint: 0xffd8a0 }, look: (t, j) => cloud(x + Math.floor(j / 4) * 1.3, t * stubs[i], -5 + j * 0.1, (j % 4 === 1 || j % 4 === 2 ? 1.12 : 0.96) * (t === 0 ? 0.7 : t === 1 ? 1.25 : 1)) }), splinters(m, x, stubs[i], -5, i);
     // The last one is what the other half came down on.
+    else if (i === 8) tooth(m, [x, 0.4, -5], [x, 19.5, -5], 1.4, 1.5, horn, 0.26);
     else if (i === 13) tooth(m, [x, 0.4, -5], [x, 23, -5], 1.4, 1.5, horn, 0.52);
     else tooth(m, [x, 0.4, -5], [x + Math.sin(i * 2.1) * 0.25, 19.5 + Math.sin(i) * 0.8, -5], 1.4, 1.5, horn);
   }
@@ -412,7 +415,7 @@ export function combed(m: Mason, r: ShapeKit) {
   // Two lines cut along either side of it, and a stud between them for every tooth: it was somebody's good one.
   for (const s of [-1, 1]) {
     for (const y of [12.52, 12.86]) m.quad([spine + s * 0.856, y - 0.025, s > 0 ? 19.4 : -19.4], [spine + s * 0.856, y - 0.025, s > 0 ? -19.4 : 19.4], [spine + s * 0.856, y + 0.025, s > 0 ? -19.4 : 19.4], [spine + s * 0.856, y + 0.025, s > 0 ? 19.4 : -19.4], { tex: 'plain', tint: 0x6c3424, solid: false, cell: 6 });
-    for (let z = -18.4; z < 19; z += 1.94)
+    for (let z = -18.4; z < 19; z += 3.88)
       for (let j = 0; j < 6; j++) {
         const at = (q: number, R: number, o: number): P => [spine + s * (0.85 + o), 12.69 + Math.sin((q / 6) * TAU) * R, z - s * Math.cos((q / 6) * TAU) * R];
         m.quad(at(j, 0.1, 0.005), at(j + 1, 0.1, 0.005), at(j + 1, 0.05, 0.06), at(j, 0.05, 0.06), { tex: 'plain', tint: 0xe8b860, solid: false, cell: 99, glow: 0.1, double: true });
@@ -577,7 +580,8 @@ export function combed(m: Mason, r: ShapeKit) {
   });
   m.clip(-6.4, 0, 11.9, 0.7, 0.6, 0.7, 'wood');
   c.clutter(m, -7.6, 0, 11, 0.6, ['basket'], { tint: 0xc8a070, n: 1, wide: 0.5 });
-  c.clutter(m, 12, 7.6, -7.6, -1.2, ['basket', 'sack'], { tint: 0xb39460, n: 3 });
+  c.clutter(m, 12, 7.6, -7.6, -1.2, ['basket'], { tint: 0xb39460, n: 2 });
+  c.clutter(m, 2.7, 4.91, -4.42, 0.69, ['sack'], { tint: 0xbc8054, n: 1, wide: 0.36 });
   k.light(m, r, -0.2, 4.9, 0.4, { kind: 'post', yaw: 2.4 });
   k.light(m, r, 7.4, 7.6, 0.4, { kind: 'post', yaw: 2.4 });
   k.light(m, r, -5.4, 0, 11.4, { kind: 'post', yaw: 4 });
