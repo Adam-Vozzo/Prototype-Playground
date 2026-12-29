@@ -72,7 +72,7 @@ export const core: Shape = (m, r) => {
         if ([u, v].some(([, y, z]) => y < 0.12 || Math.abs(z) > 14.7 ||
             doors.some(d => Math.sign(d.at[0]) === side && Math.abs(z - d.at[2]) < d.wide / 2 + 0.58 && y < d.at[1] + d.high + 0.72 && y > d.at[1] - 0.65))) continue;
         const lit = Math.max(0, Math.cos(angle + 0.81)) ** 6,
-          bronze = deco({ ...iron, solid: false, tint: 0xd6a168, glow: 0.065 + 0.25 * lit });
+          bronze: Coat = { ...iron, solid: Math.min(u[1], v[1]) < 1.4 ? 'metal' : false, tint: 0xd6a168, glow: 0.065 + 0.25 * lit };
         m.bar(u, v, 0.082, bronze, 6);
         if (!(j % 5)) m.bar([side * 15.34, u[1], u[2]], [rimX - side * 0.13, u[1], u[2]], 0.18, bronze, 8);
       }
@@ -81,16 +81,16 @@ export const core: Shape = (m, r) => {
   for (const id of ['ro-8', 'ro-10']) {
     const door = r.doors[id];
     m.at(...door.at, door.yaw, () => {
-      const casing = { ...oak, solid: false as const, tint: 0xe8b88e, glow: 0.18 };
-      m.box(0, door.high, 0.84, door.wide + 1.25, 0.38, 1.34, casing);
+      const casing = { ...oak, tint: 0xe8b88e, glow: 0.18 };
+      m.box(0, door.high + 0.014, 0.84, door.wide + 1.25, 0.38, 1.34, casing);
       for (const sign of [-1, 1]) {
-        m.box(sign * (door.wide / 2 + 0.18), 0, 0.66, 0.36, door.high, 1.26, casing);
+        m.box(sign * (door.wide / 2 + 0.2), 0, 0.66, 0.36, door.high + 0.05, 1.26, casing, 'b');
         // A cut across the winding leaves triangular gaps beside the jamb.
         // Line them behind the cut, stopping short of the opening.
-        m.box(sign * (door.wide / 2 + 1.06), 0, 0.74, 2.1, door.high + 0.12, 0.26, { ...dark, solid: false });
+        m.box(sign * (door.wide / 2 + 1.09), 0, 0.74, 2.1, door.high + 0.12, 0.26, { ...dark, solid: false });
         const x = sign * (door.wide / 2 + 0.39);
-        m.box(x, 0, 1.09, 0.34, door.high + 0.22, 0.68, { ...iron, tint: 0xaa7b5b, solid: false });
-        for (const h of [0.14, door.high - 0.22]) m.box(x, h, 1.14, 0.47, 0.18, 0.77, { ...k.gilt, solid: false, glow: 0.24 });
+        m.box(x, 0, 1.09, 0.34, door.high + 0.22, 0.68, { ...iron, tint: 0xaa7b5b, solid: 'metal' }, 'b');
+        for (const h of [0.14, door.high - 0.22]) m.box(x, h, 1.14, 0.47, 0.18, 0.77, { ...k.gilt, solid: 'metal', glow: 0.24 });
       }
       m.lamp(0, door.high - 0.3, 2.4, 0xffbc78, 6.5, 2.4);
     });
