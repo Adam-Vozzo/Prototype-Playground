@@ -19,6 +19,19 @@ const click = (name) => (p) => p.getByRole('button', { name }).first().click({ t
 
 // What it takes to get past a title card to something worth looking at.
 const prepare = {
+  wildstride: async (p) => {
+    // Revisit the same autumn clearing and stop before the pair reach the fence.
+    const time = new Date('2026-12-29T08:00:00Z');
+    await p.clock.install({ time });
+    await p.clock.pauseAt(new Date(time.getTime() + 1000));
+    await p.addInitScript(() => localStorage.setItem('wildstride/stead-v1', JSON.stringify({ seed: 2102985368 })));
+    await p.setViewportSize({ width: 800, height: 500 });
+    await p.reload();
+    const zoom = p.getByRole('button', { name: 'Zoom in', exact: true });
+    await zoom.evaluate((button) => { button.click(); button.click(); });
+    await p.addStyleTag({ content: '.vale > :not(canvas) { visibility: hidden }' });
+    await p.clock.runFor(580);
+  },
   'iron-rain': async (p) => {
     const game = p.frame({ url: /\/iron-rain\/index\.html/ });
     await game.getByRole('button', { name: 'Start wave' }).click();
@@ -46,7 +59,7 @@ const prepare = {
 };
 // Where to open one that has somewhere better to be than its title card.
 const open = { underloom: '?room=selvage.town&door=start' };
-const settle = { 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
+const settle = { wildstride: 0, 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
 
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(dir);
 // Wiki Chat fetches its article live, so follow the machine's proxy if it has one.
