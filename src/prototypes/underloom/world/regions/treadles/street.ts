@@ -1,5 +1,6 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
+import { wheelLight } from './glass';
 import { approach, gable, jar, supper } from './gardens';
 import { bench, festoon, pillarBox, rose, wool } from './town';
 import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
@@ -63,19 +64,8 @@ const shapes: Shapes = {
       m.box(q[0], 7.76, -13.01, 5.44, 13.4, 0.81, deco({ ...stone, tint: 0x4b565e }), 'n');
       m.box(q[0], 7.54, -12.93, 5.72, 0.46, 1.03, stone, 'n', slabs);
     }
-    for (let i = -2; i <= 2; i++) {
-      const centre = q[0] + i * 1.02, height = 20.1 - i * i * 0.39, base = dry ? 11 : 8;
-      for (let j = 0; j < 5; j++) {
-        const y0 = base + j * (height - base) / 5, y1 = y0 + (height - base) / 5 - 0.09;
-        const pane = deco({ tint: [0x446175, 0x588e98, 0x9bc9ab, 0xe4be8a, 0x9b8aba][(j + Math.abs(i)) % 5], glow: 0.54 });
-        m.quad([centre - 0.45, y0, glassAt], [centre + 0.45, y0, glassAt], [centre + 0.45, y1, glassAt], [centre - 0.45, y1, glassAt], pane);
-      }
-      const top: P = [centre, height + 0.89, glassAt];
-      const a: P = [centre - 0.45, height, glassAt], b: P = [centre + 0.45, height, glassAt];
-      m.tri(a, b, top, deco({ tint: 0xffda95, glow: 0.87 }));
-      tube(m, [[a[0], base, glassAt], a, top, b, [b[0], base, glassAt]], 0.075, deco(iron), { n: 5 });
-    }
-    m.lamp(q[0], 16, glassAt + 1.4, 0xa1deea, 13, 3.4);
+    wheelLight(m, q[0], glassAt, dry ? 10.84 : 8);
+    r.mark('glass', q[0], 18.24, glassAt + 0.06);
     // The wool, down the tower and up the middle, and under the door.
     wool(m, [[q[0], q[1] + 0.16, 13.9], [q[0] + 0.6, q[1] + 0.16, 11.6], [q[0] - 0.4, q[1] + 0.16, 10.9], [q[0], q[1] - 0.4, 10.1], [q[0] + 0.1, 9, 8.7], [q[0], 0.5, 8.2], [q[0] + 0.3, 0.16, 6.4], [q[0] + 1.4, 0.16, 4.8], [-8, 0.16, 4.2], [-3, 0.16, 4.8], [-0.4, 0.16, 3], [0.7, 0.16, 0], [-0.2, 0.16, -3], [0.5, 0.16, -6.4], [0, 0.46, -8.8], [0.4, 0.46, -11], [0.3, 0.2, -14.2]]);
     for (const s of [-1, 1]) m.lamp(north[0] + s * 3.4, 3.4, -8.4, 0xffd0a0, 11, 3);
