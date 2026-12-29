@@ -10,6 +10,7 @@ deployed by `.github/workflows/deploy.yml`.
 
 | Prototype | What it is |
 | --- | --- |
+| 🪓 **[Wildstride · Lantern Roads](https://adam-vozzo.github.io/Prototype-Playground/#/wildstride)** (`#/wildstride`) | Guide a ranger and his dog Moss through Birch Vale. Choose a project or let them forage, build a lodge and prepare for winter on their own. [Controls, saves and offline build](src/prototypes/wildstride/README.md). |
 | 🌱 **[Critter Shift](https://adam-vozzo.github.io/Prototype-Playground/#/critter-shift)** (`#/critter-shift`) | Swipe to match critters and grow 11 species through 12 forms each. Earn stars to travel from Dewdrop Dock to Aurora Peak, or try the journey with a move limit. [Controls and offline play](src/prototypes/critter-shift/README.md) · [Design and research](docs/critter-shift-research.md) |
 | 🌩️ **[Iron Rain](https://adam-vozzo.github.io/Prototype-Playground/#/iron-rain)** (`#/iron-rain`) | Defend the Vesper tidal flats against 13,392 troops in five waves. Upgrade the three hull-mounted laser Gatlings and drag from the side view to the gun deck as they fire. [Controls and design](docs/iron-rain) |
 | 🚇 **[Last Service](https://adam-vozzo.github.io/Prototype-Playground/#/last-service)** (`#/last-service`) | Ride above Bytom before dawn. Find a missing switch operator and decide whose names the last train will carry. [Comparisons](https://adam-vozzo.github.io/Prototype-Playground/last-service-review/) · [Controls and design](docs/last-service) |
