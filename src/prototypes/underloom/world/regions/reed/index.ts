@@ -392,7 +392,7 @@ const rooms: Lives = {
       lamp.at.copy(r.p(0, 6 - u * 3, -22 + u * 44));
       lamp.power = Math.sin(u * Math.PI) * 1.6;
     });
-    r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth.' }, 2.4);
+    r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth. A tailor has pinned up a note. "When he bows, mind the gleam on his waistcoat."' }, 2.4);
   },
   async fell(r) {
     glance(r, r.p(0, 22, -31.1), 0.11);

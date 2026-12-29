@@ -132,6 +132,7 @@ const rooms: Lives = {
     pools(r);
     // The other sides of two doors, for whoever comes the other way: once it is down it is down on both.
     const cake = r.mark('wax').at;
+    r.read('dy-wax', r.p(8.3, 1.1, 15), { title: 'A waxed apron', sort: 'WAXWORKS', text: 'Red runs off it. Blue runs off it. Where the two have dripped into the same pot, the dye has set like cheese.' }, 3);
     if (r.get('wax:cake')) r.item('dy-notion-wax', cake);
     else wax(r, 'cake', cake.clone().setZ(cake.z - 0.7), Math.PI, 2, 1.7, () => void r.item('dy-notion-wax', cake));
     await animals(r);

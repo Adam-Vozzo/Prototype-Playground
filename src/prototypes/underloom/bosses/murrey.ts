@@ -241,12 +241,14 @@ async function make(f: Fight): Promise<Body> {
   game.scene.add(mid, ...pots.map((q) => q.halo));
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw))),
     at = (o: V3, on: number, side: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
-  const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true, soft: () => (f.open ? 1 : 0.25), struck: (hit) => void shy(hit) });
+  // Once the paddle clears the rim he cannot parry, even while the dye is still in the air.
+  const bare = () => f.open || f.stage === 'blow' || (f.stage === 'warn' && f.dur - f.t <= (f.move.sure ?? 0.25));
+  const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true, soft: () => (bare() ? 1 : 0.25), struck: (hit) => void shy(hit) });
   /** Which would curdle him, and stands there ready. */
   const wrong = (q: (typeof pots)[number]) => q.i !== colour && q.back <= 0 && q.go.lengthSq() < 0.1;
   /** A blow on the vat goes round it and not in, but it slops, and it shakes the floor: and what he looks to then is what he is afraid of. */
   const shy = (hit: Hit) => {
-    if (!f.on || f.open || fears > 0) return;
+    if (!f.on || bare() || fears > 0) return;
     const near = pots.filter(wrong).sort((a, b) => a.pos.distanceTo(f.hero.pos) - b.pos.distanceTo(f.hero.pos));
     if (!near.length) return;
     fears = 1.1;
@@ -282,10 +284,16 @@ async function make(f: Fight): Promise<Body> {
     game.sound.play('splash', f.at);
     if (pot.i === colour || !f.on) return;
     f.voice?.says('wrong');
-    boil = 3.4;
-    f.down(3.4);
-    f.shake(0.5);
-    f.wound(38);
+    boil = 4.8;
+    sour = 1;
+    eyed = pot.i;
+    game.hitstop(0.11);
+    f.down(boil);
+    f.shake(0.65);
+    game.sound.play('clink', f.at, { pitch: 0.45 });
+    game.fx.burst('splash', v.copy(f.at).setY(f.floor + 3.5), { count: 32, speed: 9, color: COLOURS[pot.i] });
+    game.fx.burst('ring', f.at, { size: 5, color: COLOURS[pot.i] });
+    f.wound(48);
   };
   for (const pot of pots)
     f.part({
@@ -308,11 +316,19 @@ async function make(f: Fight): Promise<Body> {
   return {
     core,
     pale: 1.2,
+    sheds(id) {
+      if ((id !== 'ladle' && id !== 'slop') || !f.hero.notions.has('wax')) return false;
+      const at = v.copy(f.hero.pos).setY(f.hero.pos.y + 0.65);
+      game.fx.burst('splash', at, { count: 14, speed: 5, color: COLOURS[colour] });
+      game.fx.burst('ring', at, { size: 2, color: 0xffdf8b });
+      game.sound.play('splash', at, { pitch: 1.6 });
+      return true;
+    },
     struck(part, hit) {
       if (part !== 'paddle' || hit.kind !== 'plunge') return;
       yank = 1;
       // It takes him off his feet, as far as he has any.
-      if (f.stage === 'spent') f.down(2.6);
+      if (f.stage === 'spent' && f.dur - f.t < 2.6) f.down(2.6);
       game.hitstop(0.12);
       game.fx.burst('dust', v.copy(hit.at).setY(f.floor + 0.1), { count: 12, speed: 4 });
       game.fx.burst('splash', v.copy(f.at).setY(f.floor + 1.5), { count: 20, speed: 6, color: COLOURS[colour] });
@@ -343,6 +359,7 @@ async function make(f: Fight): Promise<Body> {
       } else if (id === 'steam') game.fx.burst('splash', v.copy(f.at).setY(f.floor + 1.4), { count: 40, speed: 10, ...c });
     },
     turns(phase) {
+      boil = 0;
       was = colour;
       colour = phase;
       run = 0;
@@ -365,7 +382,11 @@ async function make(f: Fight): Promise<Body> {
         d.colour(colour, run, was);
         if (r0 < 0.5 && run >= 0.5) f.voice?.says(NAMES[colour]);
       } else if (first) d.colour(colour);
-      boil = Math.max(0, boil - dt);
+      if (boil > 0) {
+        boil = Math.max(0, boil - dt);
+        // The intruding colour takes the whole floor, then slowly separates again.
+        d.colour(eyed, clamp(boil / 2) * 0.78, colour);
+      }
       if (won && ring.flag('#dyer')) d.drain((drained += dt));
       if (stage === 'ends') won ??= { at: f.at.clone(), yaw: f.yaw, colour };
       // Once it has run off it doesn't come back for the last word.
@@ -450,7 +471,7 @@ async function make(f: Fight): Promise<Body> {
         [lean, nod, quick] = [0.12, SAD(time), 3];
       }
       bow += (nod - bow) * damp(9, dt);
-      if (boil > 0 && f.rand() < dt * 30) game.fx.burst('splash', v.copy(f.at).add(w.set((f.rand() - 0.5) * 2, 1.4, (f.rand() - 0.5) * 2)), { count: 2, speed: 3, color: 0x5a3a24 });
+      if (boil > 0 && f.rand() < dt * 30) game.fx.burst('splash', v.copy(f.at).add(w.set((f.rand() - 0.5) * 2, 1.4, (f.rand() - 0.5) * 2)), { count: 2, speed: 3, color: COLOURS[eyed] });
       if (first) hold.copy(grip), tip.copy(end);
       first = false;
       const e = damp(quick, dt);
@@ -462,7 +483,7 @@ async function make(f: Fight): Promise<Body> {
       bend += (lean + 0.35 * yank - bend) * damp(9, dt);
       d.stand(v.copy(f.at).setY(f.floor), f.yaw, rock, bend, hold, tip, bow);
       // Asleep he looks into the vat. Otherwise at whoever is there; wide awake while he lifts it, and hardly at all when he is spent.
-      d.look(dt, stage === 'asleep' ? null : fears > 0.2 && !busy ? w.copy(pots[eyed].pos).setY(f.floor + 0.5) : w.copy(f.hero.pos).setY(f.hero.pos.y + 0.9), fears > 0.2 ? 0 : stage === 'down' ? 0.7 : dead ? 0.65 : spent ? 0.45 : warn ? 0 : idle ? 0.3 : 0.15, f.open ? 2 : f.on ? 1 : 0);
+      d.look(dt, stage === 'asleep' ? null : fears > 0.2 && !busy ? w.copy(pots[eyed].pos).setY(f.floor + 0.5) : w.copy(f.hero.pos).setY(f.hero.pos.y + 0.9), fears > 0.2 ? 0 : stage === 'down' ? 0.7 : dead ? 0.65 : spent ? 0.45 : warn ? 0 : idle ? 0.3 : 0.15, bare() ? 2 : f.on ? 1 : 0);
       const red = id === 'steam' && warn ? p * 0.7 : 0;
       d.vat.skin.uniforms.uHeat.value += (red - d.vat.skin.uniforms.uHeat.value) * damp(8, dt);
       mid.position.copy(f.at).setY(f.floor + 1.5);
@@ -509,7 +530,7 @@ async function make(f: Fight): Promise<Body> {
           game.fx.burst('puff', v, { count: 5, speed: 1.6 });
           game.sound.play('splash', v, { pitch: 1.5, gain: 0.4 });
         }
-        if (drip.t > 2.8) drip.t = -2.6;
+        if (drip.t > 2.8) drip.t = -0.8;
       } else if (!runs) drip.t = -1.2;
       const from = pots[drip.of];
       run1.node.visible = drip.t > 0 && runs && stage !== 'down' && wrong(from);
@@ -530,9 +551,11 @@ async function make(f: Fight): Promise<Body> {
           q.back -= dt;
           o.visible = q.back <= 0;
           if (q.back <= 0) q.pos.copy(q.at), game.fx.burst('dust', q.at, { count: 6, speed: 2 });
-        } else o.visible = stage !== 'asleep' || true;
+        } else o.visible = true;
         const fast = q.go.length();
         if (fast > 0.1) {
+          // A little jet of its own colour leads the eye all the way to the rim.
+          game.fx.streaks(v.copy(q.pos).setY(f.floor + 0.6), w.copy(q.go).normalize().negate(), 1, COLOURS[q.i]);
           q.pos.addScaledVector(q.go, dt);
           q.go.multiplyScalar(Math.exp(-dt * 0.5));
           if (Math.hypot(q.pos.x - f.at.x, q.pos.z - f.at.z) < 2.1) mixes(q);
@@ -590,36 +613,36 @@ const plan: BossPlan = {
     {
       says: 'Red first. It is only madder. It goes on with a paddle.',
       hp: 135,
-      rest: 0.9,
+      rest: 0.35,
       moves: {
-        slap: { ...slap, does: 'The paddle goes right up over his head, and comes down flat.', tell: 1, sure: 0.3, recover: 1.6 },
-        stir: { ...stir, does: 'He stirs the floor instead of the vat, at the ankle.', tell: 1, recover: 1.2 },
-        ladle: { ...ladle, does: 'He throws you a sample.', tell: 1.3, sure: 0.5, recover: 1 },
-        wring: { ...wring, does: 'The paddle goes round at the height of a hat, dripping.', tell: 1.05, recover: 1.2, weight: 0.8 },
+        slap: { ...slap, does: 'The paddle goes right up over his head, and comes down flat.', tell: 1, sure: 0.3, recover: 3.65 },
+        stir: { ...stir, does: 'He stirs the floor instead of the vat, at the ankle.', tell: 1, recover: 3.45 },
+        ladle: { ...ladle, does: 'He throws you a sample.', tell: 1.3, sure: 0.5, recover: 3.6 },
+        wring: { ...wring, does: 'The paddle goes round at the height of a hat, dripping.', tell: 1.05, recover: 3.45, weight: 0.8 },
       },
     },
     {
       says: "Blue goes everywhere. That's the one that got out.",
       hp: 135,
-      rest: 0.8,
+      rest: 0.35,
       moves: {
-        slop: { ...slop, does: 'He rocks the vat until it slops, and a ridge of blue goes out over the floor.', tell: 1.1, recover: 1.2 },
-        wring: { ...wring, does: 'As before, sooner.', tell: 0.95, recover: 1.2 },
-        slap: { ...slap, does: 'As before, sooner.', tell: 0.85, sure: 0.28, recover: 1.5 },
-        ladle: { ...ladle, does: 'Another sample.', tell: 1.15, sure: 0.48, recover: 0.9 },
+        slop: { ...slop, does: 'He rocks the vat until it slops, and a ridge of blue goes out over the floor.', tell: 1.1, recover: 3.2 },
+        wring: { ...wring, does: 'As before, sooner.', tell: 0.95, recover: 3.1 },
+        slap: { ...slap, does: 'As before, sooner.', tell: 0.85, sure: 0.28, recover: 3.25 },
+        ladle: { ...ladle, does: 'Another sample.', tell: 1.15, sure: 0.48, recover: 3.2 },
       },
     },
     {
       says: "Yellow boils. He'd forgotten that he had a white shirt, and he would like it finished now.",
       hp: 160,
-      rest: 0.7,
+      rest: 0.35,
       moves: {
-        steam: { does: 'The vat glows and shakes, and then it is over the side on every side.', tell: 1.7, active: 0.35, recover: 2.2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 5.2, high: 4 }], answers: ['away'], far: 5.4, weight: 1.2 },
+        steam: { does: 'The vat glows and shakes, and then it is over the side on every side.', tell: 1.7, active: 0.35, recover: 2.65, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 5.2, high: 4 }], answers: ['away'], far: 5.4, weight: 1.2 },
         slap: { ...slap, does: 'One side.', tell: 0.85, sure: 0.28, recover: 0.5, then: 'slap2' },
-        slap2: { ...slap, does: 'And the other.', tell: 0.75, sure: 0.28, recover: 1.6, only: 'then' },
-        stir: { ...stir, does: 'As before, sooner.', tell: 0.85, recover: 1.1 },
-        wring: { ...wring, does: 'As before, sooner.', tell: 0.85, recover: 1.1 },
-        slop: { ...slop, does: 'As before, sooner.', tell: 0.95, recover: 1.1 },
+        slap2: { ...slap, does: 'And the other.', tell: 0.75, sure: 0.28, recover: 2.55, only: 'then' },
+        stir: { ...stir, does: 'As before, sooner.', tell: 0.85, recover: 2.45 },
+        wring: { ...wring, does: 'As before, sooner.', tell: 0.85, recover: 2.45 },
+        slop: { ...slop, does: 'As before, sooner.', tell: 0.95, recover: 2.45 },
       },
     },
   ],

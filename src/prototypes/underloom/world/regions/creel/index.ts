@@ -40,7 +40,7 @@ const cards: Record<string, Card[]> = {
   highracks: [['cr-notch', [-10.6, 28.7, 15.8], 'A Notch', 'CUT WITH A GOOD KNIFE', "One on every eleventh upright, at the height of a tall person's elbow. They would have been leaning here, looking at the view, on somebody else's time."]],
   windgap: [['cr-plank', [-7.6, 41.5, 12.6], 'A Missing Plank', 'TEN INCHES BY ALL OF IT', 'The nails are bent outward. It was taken off from in here, by somebody who wanted to see.']],
   washing: [['cr-asleep', [23, 2.1, 5], 'A Line of Snips', 'ASLEEP', 'A slow foot can go under the lot. Wake one and it tells the next, apparently in confidence.', 1.6, [[0, 1.7, 5], [-23, 2.1, 5]]]],
-  threadbridge: [['cr-nine', [9.8, 42.8, 0], 'Nine Threads', 'STILL ON THE BOOKS', 'There were twelve hundred. Something takes one as it goes by, and the Creel, which only ever knew how to do one thing, pays out another.', 1.5, [[9.5, 44.45, 0]]]],
+  threadbridge: [['cr-nine', [9.8, 42.8, 0], 'Nine Threads', 'STILL ON THE BOOKS', 'She cuts a thread each time she passes. The red one in the next room holds up a chandelier. Somebody has left a loop of it on the boards.', 1.5, [[9.5, 44.45, 0]]]],
   run: [['cr-run', [-10.6, 19.3, -2], 'A Run', 'ONE STITCH DROPPED', 'There were fourteen rungs when it was noticed. Every row that comes undone puts in another.', 2]],
   hoist: [['cr-plate', [-3.46, 31.4, -4], 'A Brass Plate', 'GOODS ONLY', 'SELVAGE, 1 FLOOR. Somebody has scratched under it, quite neatly: AND A LONG WAIT.']],
   reacher: [['cr-finger', [-3, 1.4, -1.3], 'A Thread', 'UNDER ONE FINGER', 'There is a groove. It is in the finger, not in the thread.', 1.7]],

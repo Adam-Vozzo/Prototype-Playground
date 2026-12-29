@@ -39,7 +39,7 @@ const pages: Record<BossId, Page> = {
     sort: 'SHEARS · ELDEST',
     text: 'The oldest pair of scissors there is, in mourning for her edge. All the Shears in the Creel are daughters of hers. She was made to cut to length, and nobody has given her a length in eleven generations.',
     soft: 'her head and neck, while her points are stuck in the boards',
-    hint: 'She cuts what hangs. A chandelier hangs by the red thread',
+    hint: 'Stand in the red loop. Dodge as she snips. The chandelier will fall on her. A Gaff can hook her trailing bobbin',
     after: 'She sits with her blades crossed in front of her. It is very quiet without the snipping.',
     let: 'She let you by. She is still looking at the end of your scarf, but she has folded her blades.',
   },
@@ -55,7 +55,7 @@ const pages: Record<BossId, Page> = {
     sort: 'DYER · ONE OF FOUR HANDS',
     text: 'He has been dyed so often that he has come out black. He stands up to the waist in his last vat, punts it about with a paddle, and would sooner explain the colours to you than do what he is doing.',
     soft: 'the vat, when he leans on his paddle',
-    hint: 'Three pots stand round the floor. The wrong one, knocked into his vat, curdles the lot',
+    hint: 'Knock a pot of a different colour into his vat. Beeswax sheds thrown dye and waves, but steam still burns',
     after: 'He is letting things dry. He says that is most of it, really, and always was.',
   },
   treadler: {
@@ -76,7 +76,7 @@ const pages: Record<BossId, Page> = {
     sort: 'FINISHER',
     text: 'Mr Snell, without his hat, his coat and his gloves. You have seen him fold them. What was under them is a pair of scissors that somebody taught to be polite.',
     soft: 'him, when he straightens up after a cut. That is when he shines',
-    hint: 'There is one row to stand on, and it gets longer only that way',
+    hint: 'His waistcoat shines just before he bows. Strike then to stop the cut. The Pocket Metronome gives the cue',
     after: 'He has put himself down, points together.',
   },
   tinea: {
