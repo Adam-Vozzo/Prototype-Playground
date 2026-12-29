@@ -45,11 +45,10 @@ const red = (y: number) => blend(DEEP, ROSE, smooth(3, 27, y));
 const day = (y: number, z: number) => Math.exp(-(((y - 29) / 11) ** 2) - ((z + 4) / 9) ** 2);
 
 function cliff(m: Mason) {
-  const zs = Array.from({ length: 22 }, (_, i) => -13.4 + (i * 26.8) / 21),
+  const zs = Array.from({ length: 43 }, (_, i) => -13.4 + (i * 26.8) / 42),
     tops = ALL.map((q) => q[1]),
     ys = [...new Set([0, 0.8, 23.4, 33, 34.8, 36.6, 38.6, 40.8, 43.4, ...tops.flatMap((y) => [y - 1.15, y - 0.42, y, y + 0.012])])].filter((y) => y >= 0).sort((a, b) => a - b),
-    chalk: Coat = { tex: 'plain', solid: 'stone', cell: 99, foot: 0 },
-    uv = [[0, 0], [0, 0], [0, 0], [0, 0]] as [number, number][];
+    chalk: Coat = { tex: 'plaster', solid: 'stone', cell: 99, foot: 0 };
   const p = (j: number, i: number): P => {
     const y = ys[j],
       z = zs[i],
@@ -74,9 +73,11 @@ function cliff(m: Mason) {
           bed = ((j * 7) % 5) * 0.05 + ((i * 5 + j * 3) % 4) * 0.018 + (tops.some((v) => Math.abs(v - ys[j + 1]) < 0.02) && (i * 3 + j) % 7 ? 0.14 : 0);
         let t = blend(0x946a5c, 0xffe9c6, 0.24 + 0.5 * deep + 0.34 * n[1] + 0.2 * smooth(0, 26, h) - bed - 0.18 * n[2]);
         t = blend(t, 0xfff6dc, day(h, w) * (0.2 + 0.4 * deep) * (1 - bed * 2));
-        return n[1] > 0.8 ? blend(blend(blend(0xf4e2c8, 0xfffaea, day(h, w) * 0.5), 0xa88a78, ((i * 5 + j * 3) % 4) * 0.09 + 0.22 * smooth(11.4, 9.6, x)), red(h), 0.7 * smooth(12.6, 14, x)) : blend(t, red(h), Math.min(1, run * 1.5) * (n[1] < -0.5 ? 0.6 : 1));
+        const gold = smooth(0, 0.9, h - 29) * smooth(35, 31, h) * smooth(3.3, 1.1, Math.abs(w + 6 + 0.45 * Math.sin(h * 2))) * smooth(8, 11, x);
+        if (gold) t = blend(t, 0xffaf17, gold);
+        return n[1] > 0.8 ? blend(blend(blend(0xf4e2c8, 0xfffaea, day(h, w) * 0.5), 0xa88a78, ((i * 5 + j * 3) % 4) * 0.09 + 0.22 * smooth(11.4, 9.6, x)), gold ? 0xffb521 : red(h), Math.max(gold * 0.9, 0.7 * smooth(12.6, 14, x))) : blend(t, red(h), (1 - gold) * Math.min(1, run * 1.5) * (n[1] < -0.5 ? 0.6 : 1));
       }) as [number, number, number, number];
-      m.quad(f[0], f[1], f[2], f[3], chalk, uv, { nor: [n, n, n, n], tint, glow: [0.72, 0.72, 0.72, 0.72] });
+      m.quad(f[0], f[1], f[2], f[3], chalk, undefined, { nor: [n, n, n, n], tint, glow: [0.72, 0.72, 0.72, 0.72] });
     }
 }
 /** One of them: round, shiny, and sat in a crack. Six triangles. */
@@ -114,7 +115,7 @@ function beads(m: Mason) {
   });
 }
 /** The three walls that somebody built: dusk by the foot of the cliff, and white where the window is. */
-const air: Tone = (x, y, z) => blend(blend(0x64444a, 0xa07c78, smooth(0, 17, y)), 0xdcbcac, smooth(12, 44, y) * (0.5 + 0.5 * smooth(12, -8, x)) + 0.1 * Math.sin(z * 0.4 + x * 0.3));
+const air: Tone = (x, y, z) => blend(blend(0x381e2a, 0x735451, smooth(0, 17, y)), 0xdcbcac, smooth(12, 44, y) * (0.5 + 0.5 * smooth(12, -8, x)) + 0.1 * Math.sin(z * 0.4 + x * 0.3));
 
 export const kermeswall: Shape = (m, r) => {
   r.daylight();
@@ -128,13 +129,40 @@ export const kermeswall: Shape = (m, r) => {
   arches(m, r, 'w', 28.4, 29.4, 44, [{ at: 7.4, w: 9, h: 11.6 }], wall);
   r.ceiling({ ...boards, tint: 0xc8b8ac, glow: 0.4, cell: 12 }, { y: T });
   for (const s of ['n', 's', 'w'] as const) {
-    steam(m, r, s, air, { y0: 0.02, y1: s === 'w' ? 28.4 : T, w: 5.2, h: 3.6, glow: 0.85 });
+    steam(m, r, s, air, { y0: 0.02, y1: s === 'w' ? 28.4 : T, w: 2.6, h: 2, smooth: true, glow: 0.49, on: deco({ tex: 'plaster', cell: 99 }) });
     // What it is propped up with on the far side: the same as here.
     shapes(m, r, s, 0.85).band(s === 'w' ? [[-13, 14, 16], [13, 26, 28]] : [[-15, s === 'n' ? 5 : 26, s === 'n' ? 7.4 : 28.4], [15, s === 'n' ? 26 : 5, s === 'n' ? 28.4 : 7.4]], (_x, y) => blend(air(0, y, 0), 0x6a5660, 0.3), 3);
   }
   cliff(m);
   beads(m);
   for (const z of [-12, -4, 4, 12]) beam(m, [-15.4, T - 0.6, z], [14, T - 0.6, z], 0.7, 1.3, { ...wood, tint: 0x9c8880 }, 'ns');
+
+  // Wedges and knees under the lifting beams. The long ropes disappear
+  // into the pulleys rather than ending in the bright part of the shaft.
+  const oak = { ...wood, tint: 0x705453 }, cord = deco({ tex: 'twist', tint: 0xba9068 });
+  for (const z of [-13, 13]) for (const x of [-13, -5, 3.3]) {
+    const post = { ...oak, tint: z > 0 ? 0x745448 : 0x805645 };
+    m.box(x, 0, z, 0.58, 42.9, 0.55, post, 'tb');
+    for (const h of [8, 19, 31, 41]) {
+      beam(m, [x, h - 3.8, z], [x + 3.4, h, z], 0.39, 0.46, oak);
+      m.box(x + 4, h - 0.18, z, 7.96, 0.4, 0.54, oak);
+    }
+  }
+  for (const [x, z, y] of [[-3.7, -4, 16.7], [3.3, -4, 6.3], [4.8, 12, 29.8]]) {
+    const rope = (a: P, b: P) => m.bar(a, b, 0.045, cord, 6);
+    m.bar([x, 42.4, z - 0.32], [x, 42.4, z + 0.32], 0.58, oak, 14);
+    rope([x, 42.4, z], [x, y + 2.13, z]);
+    for (const i of [-1, 1]) rope([x, y + 2.2, z], [x + i * 0.84, y + 0.86, z]);
+    c.turned(m, x, y, z, [[0, 0.52], [0.14, 0.63], [0.83, 0.87], [0.95, 0.86]], 16, { ...oak, tex: 'twist', tint: 0xa87956 },
+      { cap: { ...oak, tint: 0x961c34 }, caps: true });
+    for (const h of [0.12, 0.8]) c.turned(m, x, y + h, z, [[0, 0.66 + h * 0.3], [0.1, 0.67 + h * 0.3]], 16, cord, { caps: false });
+    for (let j = 0; j < 8; j++) {
+      const a = j * 2.4, rad = Math.sqrt(j) * 0.21;
+      c.turned(m, x + Math.sin(a) * rad, y + 0.9 + j * 0.009, z + Math.cos(a) * rad, [[0, 0.21], [0.18, 0.2], [0.28, 0.09]], 8, deco({ tint: j % 3 ? 0xca1739 : 0x8c0c26, glow: 0.65 }), { caps: 'top' });
+    }
+  }
+  m.lamp(10.5, 32.2, -6, 0xffcc59, 7.6, 3.1);
+  for (const [x, y, z] of LEDGES) m.lamp(x - 0.35, y + 0.55, z, 0xff3752, 4.8, 1.6);
 
   /* What holds the hill back: two trees, leant on it by somebody who had two trees. */
   for (const [z, x0, y1] of [[-12.7, -7, 27], [12.75, -3, 24]] as const) {
@@ -144,7 +172,7 @@ export const kermeswall: Shape = (m, r) => {
   }
 
   // Over to the loft's back door, on a truss the whole width of the well.
-  const over = { coat: { ...boards, tint: 0x9c8474, glow: 0.2 }, top: { ...boards, tint: 0xe4ccb0, glow: 0.3 }, thick: 0.4 };
+  const over = { coat: { ...boards, tint: 0x7e6355, glow: 0.26 }, top: { ...boards, tint: 0xe4ccb0, glow: 0.3 }, thick: 0.4 };
   shelf(m, [12.4, 23.4, 0], [12.4, 23.4, 9], 4, over);
   flight(m, [10.4, 23.4, 7.3], [9.2, 24, 7.3], 3, over);
   shelf(m, [9.2, 24, 7.3], [-6.2, 24, 7.3], 3, { ...over, rail: 'lr' });
