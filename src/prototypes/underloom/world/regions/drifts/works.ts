@@ -413,10 +413,40 @@ const drums: Shape = (m, r) => {
   for (const [y, h, w] of [[0.06, 0.05, 2.5], [3.02, 0.05, 2.7]] as const) m.box(-13.36, y, 6, 0.04, h, w, { tint: 0xff6a3a, glow: 1.3, solid: false, cell: 99 });
   r.halo(-12.8, 0.5, 6, 0xff6a42, 2.6, 0.5);
   warmth(m, -11.6, 0, 6, 6);
+  // The mill fire escape. A waxed hitch keeps the line off the floor
+  // until somebody melts it. The upper block hangs from the girder.
+  m.bar([-9.63, 18.67, 6], [-9.63, 10.34, 6], 0.086, dark, 6);
+  m.bar([-9.63, 10.35, 5.72], [-9.63, 10.35, 6.28], 0.36, gilt, 10);
+  m.bar([-9.14, 8, 6], [-9.28, 10.35, 6], 0.067, deco(dark), 6);
+  m.bar([-9.14, 8, 6], [-8.86, 7.94, 6], 0.084, deco(dark), 6);
+  turned(m, -9.97, 0, 6, [[0, 0.36], [0.24, 0.26], [0.9, 0.13], [1.1, 0.28]], 8, dark);
+  turned(m, -9.97, 1.08, 6, [[0, 0.28], [0.27, 0.2], [0.33, 0.053]], 8, deco({ tint: 0xffdf96, glow: 0.51 }));
   // Up under the roof on the far side, where only something thrown would land.
   m.box(12.2, 15.6, -2, 2.4, 0.3, 3, { ...old });
+  // The flared scoop catches the waste even when the drum is stopping.
+  // Two iron ribs take the weight back to the wall.
+  beam(m, [11.75, 14.78, -6.4], [11.75, 15.74, -3.51], 3.2, 0.22, old);
+  for (const x of [10.22, 13.28]) beam(m, [x, 14.98, -6.4], [x, 15.94, -3.51], 0.12, 0.21, gilt);
+  for (const z of [-5.92, -4]) {
+    const h = 14.66 + (z + 6.4) * 0.332;
+    beam(m, [10.45, h, z], [13.39, h - 1.7, z], 0.14, 0.19, deco(dark));
+  }
   for (const z of [-3.2, -0.8]) m.bar([11.2, 15.6, z], [13.3, 14, z], 0.08, dark, 5);
-  r.mark('lint', 12.2, 15.92, -2);
+  r.mark('lint', 7.8, 8.06, -16.6);
+  // The waste belt carries the combings back over the guards. Both ends
+  // turn on shafts let into the east wall, just short of the mill door.
+  for (const z of [0, 18]) {
+    m.bar([10.8, 15.26, z], [13.44, 15.26, z], 0.14, dark, 8);
+    m.bar([11.14, 15.26, z], [13.04, 15.26, z], 0.49, deco(old), 12);
+    for (const x of [11.08, 13.1]) m.bar([x - 0.06, 15.26, z], [x + 0.06, 15.26, z], 0.54, gilt, 12);
+  }
+  m.box(12.09, 14.76, 9, 1.84, 0.08, 18, deco(dark));
+  // The combings slide over the kerb into the mill. A rider who
+  // forgets to spring off slides down with them.
+  beam(m, [12.04, 15.31, 18.42], [12.04, 13.9, 20.86], 2.13, 0.21, old);
+  for (const x of [11.06, 13.02]) beam(m, [x, 15.53, 18.42], [x, 14.12, 20.86], 0.14, 0.24, gilt);
+  for (let i = 0; i < 2; i++) m.box(12.09, 15.66, i ? 17.5 : 0.5, 1.84, 0.1, 1, { ...k.floor, solid: 'cloth' });
+  thread(m, [[12.28, 15.96, -2.7], [12.28, 15.96, -0.52], [12.07, 15.81, 0.5]], 0.063);
 };
 
 /* ---------- The Needle Room ---------- */

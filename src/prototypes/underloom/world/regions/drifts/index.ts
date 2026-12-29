@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Drifts, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { china, egg, turned as pot } from '../../../sim/goods/china';
 import { stitched } from '../../kits/red';
 import type { BossId } from '../../../bosses/index';
 import { bosses, boss } from '../../../bosses/index';
@@ -125,6 +126,37 @@ const lives: Lives = {
   drums(r) {
     turning(r);
     lay(r, { 'dr-lint-2': 'lint' });
+    const { m, game } = r, wax = r.p(-9.97, 1.28, 6),
+      cord = { tex: 'twist', tint: 0xffcf67, glow: 0.64, solid: false } as const,
+      line = m.part(() => {
+        m.bar([0, 0, 0], [0, -9.96, 0], 0.073, cord, 6);
+        for (let i = 1; i < 20; i++) m.bar([0, -0.5 * i, 0], [0, 0.09 - 0.5 * i, 0], 0.126, cord, 6);
+      });
+    m.place(line, -9.98, 10.36, 6);
+    const lower = () => {
+      line.node.visible = true;
+      m.hold([-9.98, 0.4, 6], [-9.98, 10.25, 6], 'pole');
+      r.read('dr-post', wax, { title: 'The Lamp on the Fire Escape', text: game.save.rooms['drifts.whiteout']?.lamp
+        ? 'The last lamp in White-Out is burning. Someone has crossed out the notice asking for a keeper.'
+        : 'Take a light through the Thicket to White-Out. Keep the posts on your left. The keeper left a temper for whoever lights the last lamp.' }, 2);
+    };
+    if (r.get('hitch')) lower();
+    else {
+      line.node.visible = false;
+      const label = r.read('dr-wax', wax, { title: 'The Fire Escape', text: 'Melt the wax with Lampwick to let down the line. The mill hands used it to get to the warm door in a hurry.' }, 1.25);
+      const coil = m.part(() => {
+        m.bar([0, 0.47, 0], [0, 9, 0], 0.028, cord, 5);
+        for (let i = 0; i < 6; i++) m.bar([0, i * 0.083, 0], [0, i * 0.083 + 0.077, 0], 0.27 - i * 0.02, cord, 8);
+      });
+      m.place(coil, -9.97, 1.35, 6);
+      const tie = handle(r, 'dr-hitch', wax, 'Melt the wax on the fire escape', () => {
+        r.set('hitch');
+        tie.gone = label.gone = true;
+        coil.node.visible = false;
+        game.sound.play('line-latch', wax);
+        lower();
+      }, () => !!game.player.flame, 2.35);
+    }
   },
   needleroom(r) {
     stitched(r, 'dr-pin-coat', 'pin', 0.48, 0x394757, 'point');
@@ -151,6 +183,40 @@ const lives: Lives = {
   },
   sortingloft(r) {
     lay(r, { 'head-teasel': 'head', 'dr-page-loft': 'page' });
+    // Noil counted two hundred and twelve left shoes. One went uncounted.
+    const { m } = r;
+    china(r, {
+      id: 'last', form: pot(egg(0.82, 1.94, 0.48), { sectors: 14, cap: 2, rings: [0.24, 0.5, 0.74, 1], keep: 0.8 }),
+      at: [9.35, 0.02, -2.7], title: 'Lost Property', text: 'A shoe rattles inside this china jar. The label says “Check which foot before shelving.”',
+      open: fresh => {
+        const leather = { tex: 'plain', tint: 0xd24c2d, solid: false, glow: 0.38 } as const,
+          shoe = m.part(() => {
+            for (let i = 0; i < 10; i++) {
+              const t = i / 9, w = 0.16 + 0.09 * Math.sin(t * 4) + 0.04 * t, z = 0.42 - t * 0.84;
+              m.bar([-w + 0.07 * t, 0.18, z], [w + 0.07 * t, 0.18, z], 0.15, leather, 8);
+              m.box(0.07 * t, 0, z, 2 * w, 0.085, 0.098, { ...dark, solid: false });
+            }
+            turned(m, 0.06, 0.22, -0.28, [[0, 0.2], [0.45, 0.18], [0.5, 0.235]], 10, leather);
+            for (let i = 0; i < 4; i++) m.bar([-0.13, 0.33, 0.11 - 0.08 * i], [0.18, 0.33, 0.11 - 0.08 * i], 0.02, { tint: 0xffe5bd, solid: false }, 4);
+          });
+        m.place(shoe, 8.78, 0.03, -1.29, -1.92);
+        // It hops out of the broken jar, sole down. On a return it is
+        // already waiting beside the shards.
+        if (fresh) {
+          const end = shoe.node.position.clone();
+          let t = 0;
+          const hop = (dt: number) => {
+            if (t === 1) return;
+            t = Math.min(1, t + dt / 0.77);
+            shoe.node.position.set(end.x + 0.57 * (1 - t), end.y + (1 - t) * (0.53 + 5 * t), end.z - 1.41 * (1 - t));
+            shoe.node.rotation.z = 0.63 * Math.sin(t * 2 * Math.PI);
+          };
+          hop(0);
+          r.every(hop);
+        }
+        r.read('dr-right', [8.78, 0.56, -1.29], { title: 'The Other Shoe', text: 'A right shoe. All two hundred and twelve on the shelves are lefts. There is a slip of paper inside. “Please try them all.”' }, 2.1);
+      },
+    });
   },
   async vent(r) {
     const flap = lid(r, 4.6),

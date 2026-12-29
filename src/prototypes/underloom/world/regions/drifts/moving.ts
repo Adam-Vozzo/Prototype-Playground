@@ -80,6 +80,25 @@ export function quilt(r: Room) {
 /* ---------- drums ---------- */
 /** Slide under the first, stand on the second, and let the third take you over. They stop when the wind does. */
 export function turning(r: Room) {
+  // This return is driven by the line shaft, like the roving belt.
+  const { m } = r, belt = m.part(() => {
+    m.box(0, -0.1, 8.5, 1.84, 0.1, 17, { ...k.floor, solid: 'cloth', tint: 0xdacaba });
+    for (let i = 0; i < 17; i++) {
+      for (const s of [-1, 1]) m.bar([s * 0.65, 0, i + 0.27], [0, 0, i + 0.62], 0.042, { ...old, tint: 0xb05b30, solid: false }, 4);
+    }
+  }, true);
+  m.place(belt, 12.09, 15.76, 0);
+  const start = belt.node.position.z;
+  let lap = 0;
+  r.every(dt => {
+    lap += dt * 5;
+    if (lap >= 1) {
+      lap -= 1;
+      belt.node.position.z -= 1;
+      belt.mover!.tick(dt);
+    }
+    belt.node.position.z = start + lap;
+  });
   if (r.flag('#carder')) return;
   DRUMS.forEach((d, i) => {
     const part = r.m.part(() => card(r.m, i), true);

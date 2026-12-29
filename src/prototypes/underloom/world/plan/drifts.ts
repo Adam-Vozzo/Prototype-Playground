@@ -74,7 +74,7 @@ const drifts: RegionPlan = {
       palette: 'driftsDrums',
       palettes: { '#carder': 'driftsDone' },
       idea: 'Rollers with teeth, still turning. Slide under, wait on top, and ride the last one round.',
-      items: [{ id: 'dr-lint-2', kind: 'lint', what: 90, needs: 'bias' }],
+      items: [{ id: 'dr-lint-2', kind: 'lint', what: 90 }],
     },
     needleroom: {
       name: 'The Needle Room', role: 'story', mins: 4, secs: 12,

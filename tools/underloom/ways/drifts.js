@@ -270,9 +270,9 @@ export default {
   },
   'drifts.drums': {
     // Off the last drum at a sprint, and thrown from the top of the jump.
-    '>dr-lint-2': [
+    '>waste-belt': [
       (d) => (d.g.save.events['#carder'] ? d.go([rest([4.4, 13.6, -9.4])]) : d.go([(d) => d.at.y > 2 || d.go(stair), rest([0.3, 8, 14.6]), ...turning])),
-      fling([12.2, 15.9, -2], 0, { steep: 55, run: 6.4 }),
+      (d) => fling([12.2, 15.9, -2], 0, d.g.save.events['#carder'] ? { steep: 38, run: 7.5 } : { steep: 55, run: 6.4 })(d),
       land(12.2, 15.9, -2, 1.8),
     ],
     'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
