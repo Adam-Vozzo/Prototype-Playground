@@ -228,7 +228,7 @@ const shapes: Shapes = {
 
   court(m, r) {
     base(m, r, { ...marble, tint: 0x39435c, glow: 0.09 }, 1.6);
-    r.mist(0, 0, 0, 49, 33, 49, 0x26283e, 0.0036);
+    r.mist(0, 0, 0, 49, 33, 49, 0x142948, 0.0023);
     shell(
       m,
       r,
@@ -260,10 +260,13 @@ const shapes: Shapes = {
       // fork of a great string on an individual pane of the west lights.
       const face = Math.sign(x), oak = deco({ ...timber, tint: 0x79533e, glow: 0.3 });
       // The west wall's piers stand at -18, -10, -2, 6, 14 and 22.
-      const mid = x < 0 && z < 0 ? -13.2 : z, reach = x < 0 && z > 0 ? 8 : 4.52;
+      // Keep the fork clear of the western soundboard. It bears on
+      // the last two piers beyond the rim.
+      const west = x < 0 && z > 0;
+      const mid = west ? 18 : x < 0 ? -13.2 : z, reach = west ? 4 : 4.52;
       m.box(face * 22.99, 7.18, mid, 0.55, 1.04, 2 * reach + 0.84, oak);
       for (const side of [-1, 1]) {
-        const end: P = [face * 22.54, 7.7, z + side * 2.7];
+        const end: P = [face * 22.54, 7.7, west ? 18.46 + side * 2 : z + side * 2.7];
         m.bar([x, 10.8, z], end, 0.55, deco({ tex: 'twist', tint: 0xb29c84 }), 8);
         m.box(face * 22.73, 6.95, end[2], 0.65, 1.51, 1.52, deco(timber));
         const band = deco({ tex: 'bellmetal', tint: 0xc39552, glow: 0.48 });
@@ -387,7 +390,7 @@ const shapes: Shapes = {
     // The chapter's seats, along two walls. The chapter was told to go home on the first day, quietly.
     choirShadow(m, () => {
       for (let i = 0; i < 11; i++) k.stall(m, 22.32, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
-      for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 22.32, { yaw: Math.PI, w: 1.9, h: 4.4 });
+      for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 22.32, { yaw: Math.PI, w: 1.9, h: 1.9 });
     });
     m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
     for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, cheer(r, Math.round(z + 9), z === 0.5 ? k.hue.plum : 0xb09a78));
