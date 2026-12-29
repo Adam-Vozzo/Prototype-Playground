@@ -216,10 +216,10 @@ export const office: Shape = (m, r) => {
   // The files turn towards the visitor, until the end panel frames the desk.
   for (const [x, depth, side] of [[-5.73, 1.95, 1], [5.14, 2.42, -1]]) {
     const z = -7.85 + depth / 2, end = -7.85 + depth;
-    m.box(x - side * 0.39, 0, z, 0.1, 4.64, depth, wood);
+    m.box(x - side * 0.39, 0, z, 0.14, 4.64, depth - 0.06, wood);
     for (let i = 0; i < 5; i++) {
       const h = 0.235 + i * 1.12;
-      m.box(x, h - 0.12, z, 0.88, 0.12, depth, wood);
+      m.box(x, h - 0.12, z, 0.88, 0.12, depth - 0.025, wood);
       if (i === 4) break;
       for (let u = -7.65; u < end - 0.21; u += 0.32) {
         const top = 0.68 + q() * 0.23;

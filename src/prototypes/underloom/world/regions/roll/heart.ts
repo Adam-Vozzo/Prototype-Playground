@@ -259,15 +259,15 @@ export const heart: Record<string, Shape> = {
     // Behind the open doors a dark back, and two shelves worn pale on the edge.
     const soffit = (z: number) => (z + 4) * 5.3 / 11;
     for (const z of [-3.65, -1.98, -.26, 1.64, 3.4, 5.16, 6.9]) {
-      m.box(5.54, 0, z, .32, soffit(z), .16, oakPanel);
-      if (z > 0) m.box(5.9, 0, z, .68, soffit(z) - .09, .13, oakPanel);
+      m.box(5.54, 0, z, .32, soffit(z), .16, oakPanel, 'b');
+      if (z > 0) m.box(5.9, 0, z, .68, soffit(z) - .09, .13, oakPanel, 'b');
     }
     for (const [a,b] of [[-4,-.26],[-.26,3.4],[3.4,7]]) {
       const x = a === -.26 ? 6.22 : 5.68;
       facing(m, [[x,0,a],[x,0,b],[x,soffit(b),b],[x,soffit(a),a]], [0,1,1], oakPanel);
     }
     m.bar([5.44,.05,-4],[5.44,5.35,7],.114,bead,6);
-    m.box(5.54,0,1.55,.32,.14,10.7,oakPanel);
+    m.box(5.54,0,1.55,.37,.14,10.75,oakPanel,'b');
     for (const z of [.7,2.52]) {
       for (const y of [.13,.77,1.4]) m.box(5.87,y,z,.78,.08,1.78,oakPanel);
       for (let j=0;j<2;j++) for (const sign of [-1,1]) {
@@ -283,13 +283,13 @@ export const heart: Record<string, Shape> = {
       const t = z + sign*.39;
       m.box(5.49,.15,t,.18,2.75,.75,oakPanel);
       for (const y of [.24,1.32,2.71]) m.box(5.38,y,t,.09,.095,.7,bead);
-      for (const side of [-1,1]) m.box(5.38,.24,t+side*.31,.09,2.5,.07,bead);
+      for (const side of [-1,1]) m.box(5.394,.25,t+side*.31,.088,2.49,.07,bead);
       m.bar([5.38,1.21,t-sign*.18],[5.24,1.21,t-sign*.18],.065,brass,8);
     }
     // The stair turns the edge of a long woven mat, worn through to the boards at the foot.
     for (const s of [-1,1]) {
-      m.box(s*9.32,0,0,.16,2.55,24,oakPanel);
-      m.box(0,0,s*13.31,16,2.55,.18,oakPanel);
+      m.box(s*9.29,0,0,.16,2.55,24,oakPanel,'b');
+      m.box(0,0,s*13.28,16,2.55,.18,oakPanel,'b');
       for (const h of [.1,2.43]) {
         m.box(s*9.18,h,0,.14,.16,24,bead);
         m.box(0,h,s*13.17,16,.16,.14,bead);
@@ -304,7 +304,7 @@ export const heart: Record<string, Shape> = {
       mat(z-.19,.022,.055,0xc78851);
     }
     for(const [x,z,y] of [[5.41,-4,0],[5.41,6.95,6],[-9.05,5.72,8]]){
-      m.box(x,y,z,.37,1.22,.37,oakPanel);
+      m.box(x, y, z, .37, 1.22, .37, oakPanel, 'tb');
       for (const h of [0,1.12]) m.box(x,y+h,z,.49,.1,.49,bead);
       lamp(x,y+1.22,z,10);
     }
@@ -321,7 +321,7 @@ export const heart: Record<string, Shape> = {
       m.bar([8.9,3.12,z],[6.25,7.1,z],.23,bead,6);
       m.box(7.4,6.95,z,3.94,.49,.54,oakPanel);
     }
-    m.box(5.72,6.95,-9.18,.56,.54,8.4,oakPanel);
+    m.box(5.72, 6.93, -9.18, .56, .56, 8.4, oakPanel);
     m.box(9,1.96,-8.24,.24,.26,5.86,oakPanel);
     for(const z of [-10.4,-9.55,-8.7,-7.85,-7,-6.15]) {
       m.bar([8.93,2,z],[8.58,2.12,z],.062,brass,7);

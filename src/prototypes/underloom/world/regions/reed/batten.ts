@@ -43,7 +43,7 @@ export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) 
   m.bar([b, 27.69, z - 2.93], [b, 27.69, z + 3.32], 0.33, axle, 10);
   for (const s of [-1, 1]) {
     // The inner rim used to occupy the same plane as the ground faces of the teeth.
-    const hub = z + (s < 0 ? -2.7 : 2.84);
+    const hub = z + (s < 0 ? -2.756 : 2.84);
     const cheek = (i: number, r: number): P => [b + Math.cos(i * Math.PI / 10) * r, 27.69 + Math.sin(i * Math.PI / 10) * r, hub];
     for (let i = 0; i < 20; i++) {
       m.quad(cheek(i, 1.82), cheek(i + 1, 1.82), cheek(i + 1, 2.05), cheek(i, 2.05), lip);
