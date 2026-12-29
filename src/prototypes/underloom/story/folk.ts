@@ -1,61 +1,278 @@
-/** Everybody the hero has met, for the logbook: who they are in a line, and what they want. `said` is added once it is true. */
-import type { Now } from './now';
-import { whereIs } from './where';
+/** The book knows what Ravel has seen or heard, never where somebody is going next. */
+import type { Speaker } from '../people/talk';
+import type { TalkLine } from '../game/types';
+import { hands, type Hand, type Now } from './now';
 
-export interface Folk {
+interface Folk {
   name: string;
+  seen: string;
   line: string;
-  /** The latest thing worth knowing of them. */
-  said?(n: Now): string;
+  want(n: Now): string;
+  words: Record<string, string>;
 }
+
+const nothing = 'There’s nothing you need to do for them just now.';
+const drain = 'Pim can climb down the blocked drain because his hands stick to wet walls.';
+const help = 'Go to the Crown and talk Pim through the climb down so he can clear the drain.';
+const home = (n: Now) => n.is('#treadler') && !n.is('#drained') && !n.flag('pim.down');
+const favour = (n: Now, who: Hand, page: string, ask: string) =>
+  n.flag('forgiven.' + who) ? nothing : n.flag('refused.' + who) ? 'Go back and finish your conversation if you want to help.' : n.page(page) ? ask : '';
+
 export const folk: Record<string, Folk> = {
   oakum: {
     name: 'Mother Oakum',
-    line: 'A kitchen, mostly. Feeds a hundred and thirty-six, by her count.',
-    said: (n) => (n.is('#truth') ? 'Does a double knot, because her hands are not what they were.' : n.flag('oakum.lit') ? 'Went out, and was lit again. Small hands.' : n.is('#treadler') ? 'Has gone out. It aches.' : n.flag('told.wray') && !n.met('wray') ? "Teasel Wray hasn't been down for her tea." : 'Leaves a bowl out. Never says for whom.'),
+    seen: 'A tortoise carries a stove and kettle on her back.',
+    line: 'Mother Oakum runs the kitchen in Selvage and feeds the whole town.',
+    want: (n) => n.said('oakum', 'truth') || n.said('oakum', 'news.row') ? 'She wants you to sit down and eat before you go on.'
+      : n.said('oakum', 'news.caught') && !n.flag('quillon.sent') ? 'See Quillon in his loft to find out why the loom is stuck.'
+      : n.said('oakum', 'first') && !n.is('#caught') ? 'Climb the Creel and catch the loose stitch before the tear reaches town.'
+      : n.said('oakum', 'news.caught') && !n.is('#row') ? 'Keep hold of the stitch to keep the tear shut.' : nothing,
+    words: {
+      first: 'The loom keeps hitting the same row and the cloth is tearing.',
+      cut: 'Your thread was cut with a blade.',
+      crack: 'The soup and the bed are both free.',
+      truth: 'She gathered the loose ends and sewed you back together.',
+      nib: 'She’s calling the Nib you brought her Supper.',
+      'news.caught': 'The crack in the square closed when you caught the stitch.',
+      'news.farthing': 'She served one supper with four spoons.',
+      'news.row': 'Everyone has packed, but nobody has left town.',
+      farthing: 'Farthing went to look for a button and missed supper.',
+      beaten: 'You can hide under a shelf when the loom strikes.',
+      wrist: 'You are still holding the thread even when you forget it’s there.',
+      'next-grub': 'A grub climbed the chimney by pushing against both walls.',
+      'next-vinegar': 'The washing smells of vinegar from the Dyeworks.',
+      'next-sheet': 'There’s a great roll under a sheet at the front of the loom.',
+    },
   },
   quillon: {
     name: 'Quillon Tace',
-    line: 'Keeps the book. Five pairs of spectacles, four hands, one of them free.',
-    said: (n) => ({ 'cards.reading': 'Is reading to somebody, and doing the voices.', 'cards.copyists': 'Has taken the bed by the window, and stopped writing things down.', 'creel.counting': 'Has gone on an expedition. Two hundred metres, and a bun.' }[whereIs(n, 'quillon') ?? ''] ?? (n.flag('quillon.sent') && n.hands > 0 ? 'Sent you to do it. Would like that written down.' : n.is('#caught') || n.hands ? 'Has never been further than the pump, and has worked something out.' : 'Has written to everybody he knows with a hook.')),
+    seen: 'A stick insect wears several pairs of spectacles.',
+    line: 'Quillon keeps a written record of what happens in Selvage.',
+    want: (n) => n.flag('quillon.sent') && n.hands < 4 ? 'Ask the ' + (n.hands ? 'remaining ' : 'four ') + 'people holding the loom still to let go.'
+      : n.said('quillon', 'home') && !n.save.doors['cr-hoist'] ? 'Start the hoist marked Selvage so he can ride home.'
+      : n.said('quillon', 'lens') && !n.flag('quillon.sent') ? 'Copy the maps on the noticeboards and bring your map back to him.' : nothing,
+    words: {
+      first: 'Your map shows the places you’ve seen for yourself.',
+      four: 'Four people are holding the loom still on purpose.',
+      lens: 'Keep the Lens on something until you’ve got more than its name.',
+      truth: 'A thrum is a piece of thread left behind when the cloth is cut away.',
+      home: 'There’s a hoist back to Selvage further up the Creel.',
+      'readings-done': 'He has the three readings you took with the Lens.',
+      cut: 'If the loom finishes, everyone goes with the cloth.',
+      reading: 'He’s reading aloud to the Reader.',
+      'next-wood': 'Everyone in Mothwood lives upstairs without any stairs.',
+      'next-pedals': 'The two pedals used to take turns.',
+      'next-cliff': 'The cliff that flutters is made of cards.',
+    },
   },
   threes: {
-    name: "The Ha'penny Three",
-    line: 'One merchant. They would like that to be clear.',
-    said: (n) => (n.is('#farthing') ? 'Four of them, in one coat. A Penny.' : n.been('moth.market') ? 'One of them has gone to ask about something, and will not say what.' : n.met('farthing') ? 'Have never heard of any Farthing. They say it very loud.' : 'Were four buttons on the coat, once. There is a thread where the last one was.'),
+    name: "The Ha'penny Three", seen: 'Several pairs of eyes peer out of a single coat.',
+    line: 'The Ha’penny Three share a coat, a shop and a single name.',
+    want: (n) => n.said('threes', 'first') ? 'Bring lint if you want to buy something from their tray.' : nothing,
+    words: {
+      first: 'The little things on their tray help you when you wear them.',
+      'first-two': 'They still insist there is only one merchant.',
+      penny: 'Farthing is back in the coat with the others.',
+      four: 'Their new coat is warm, if a little long.',
+      'news.caught': 'They put up bunting to welcome you back.',
+      'news.provost': 'People are singing again and the Three have put their prices up.',
+      slept: 'You settled their bet about sleeping in the mill.',
+    },
   },
   hob: {
-    name: 'Sexton Hob',
-    line: 'A Beadle who stopped. Minds the gate, and two eggs.',
-    said: (n) => (n.is('#provost') ? 'Rings the Toll, with his own arm, as if he were knocking on a door.' : n.flag('hob.comes') ? 'Has gone up to the Court, to say what he should have said.' : whereIs(n, 'hob') === 'harness.refectory' ? 'Followed you up, and got as far as the tables.' : 'Left the Harness in the middle of supper, and never said why.'),
+    name: 'Sexton Hob', seen: 'A figure with a mended bell for a head wears a shawl.',
+    line: 'Hob used to keep people quiet in the Harness and now looks after the goods gate.',
+    want: (n) => n.flag('hob.comes') && !n.is('#provost') ? 'Go ahead to the Provost’s court and Hob will follow.'
+      : n.said('hob', 'door') && !n.is('#tuned') ? 'Quiet all four sounds in the Tuning Room to open the court.'
+      : n.said('hob', 'news.caught') && !n.is('#provost') ? 'He’d like company on the way back to the Harness.' : nothing,
+    words: {
+      first: 'He minds the gate where goods come in from the Creel.',
+      come: 'He walked out during supper without telling anyone why.',
+      door: 'The fourth sound comes from a sleeping Beadle who hums on his back.',
+      wants: 'The Provost rings every warning by hand and needs a rest.',
+      'news.caught': 'He would go back to the Harness if somebody went with him.',
+      court: 'He has taken a turn at ringing the bell.',
+      'next-scissors': 'He hears scissors snipping at the top of the Creel.',
+      'gate-now': 'He left the lever down so everyone could reach it.',
+    },
   },
   wray: {
-    name: 'Teasel Wray',
-    line: 'Combs the Fleeces, and knows each by its complaint. Shouts, on account of the wind.',
-    said: (n) => (n.flag('sixth.home') ? 'Six on the green. Has stopped counting them.' : n.is('#row') ? 'Went back up. One of them never came in.' : n.flag('wray.down') ? 'Is only in Selvage until they have eaten.' : 'Has been on her way down for her tea for nine years.'),
+    name: 'Teasel Wray', seen: 'A mole in a wool coat carries two combs.',
+    line: 'Teasel Wray combs the woolly creatures called Fleeces in the Drifts.',
+    want: (n) => n.said('wray', 'sixth') && !n.flag('sixth.home') ? 'Ring a small bell on the Walk and wait for the sixth Fleece to come back.' : nothing,
+    words: {
+      first: 'She knows each Fleece by what it complains about.',
+      sixth: 'Five of the six Fleeces come when she calls.',
+      'sixth-home': 'All six Fleeces are home again.',
+      'pin-back': 'She lent you a pin to stand on.',
+      carder: 'The wind has stopped in the Drifts.',
+    },
   },
   pim: {
-    name: 'Pim Latchet',
-    line: 'Steeplejack. Has been up everything, and never climbed down any of it.',
-    said: (n) => (n.flag('pim.down') ? 'Came down. He went first, so as to see where your feet went.' : whereIs(n, 'pim') === 'crown.loft' ? 'Is in the loft, with his name on the wall, not crossed off.' : whereIs(n, 'pim') === 'harness.crownstair' ? 'Wants to stand on the top. Of anything, but mostly of this.' : 'Is not stuck. He is having a look at it.'),
+    name: 'Pim Latchet', seen: 'A little tree frog carries a plank on his back.',
+    line: 'Pim is a tree frog who climbs towers for a living.',
+    want: (n) => n.flag('pim.down') ? nothing
+      : n.said('pim', 'why') || n.said('pim', 'wet') || n.said('pim', 'down') ? 'Talk him down one foot at a time without carrying him.'
+      : n.said('pim', 'loft') ? 'Stand still so the floor won’t shake and ask why he can’t get down.'
+      : n.said('pim', 'racks') && !n.said('pim', 'stair') ? 'Stay off his ledge because it can only hold one.' : nothing,
+    words: {
+      racks: 'He wants to stand on the very top of the loom.',
+      stair: 'Jump from wall to wall to get up the Crown Stair.',
+      loft: 'He got to the loft by himself and now he can’t climb down.',
+      wet: drain, why: 'Every time he climbed up, someone else brought him down.',
+      down: 'He wants to learn how to climb down by himself.',
+      town: 'He climbed all the way down by himself.',
+      drain: 'He likes sitting beside the drain to hear it gurgle.',
+      rain: 'He held his hand out in the rain for an hour.',
+      mum: 'His mum knows he’s safe and has put him to work.',
+      up: 'Wait for the wind to stop before you jump.',
+      plank: 'The plank gives him somewhere to sit wherever he climbs.',
+    },
   },
   madder: {
-    name: 'Madder',
-    line: "Went into the vat at nine, and came out like paper. Doesn't say much. Sweeps.",
-    said: (n) => (n.flag('madder.done') ? 'Brown. Behind the ears as well, as of Tuesday.' : n.is('#dyer') ? 'Is doing the awnings, and keeps looking at their own hands.' : 'Would like to be a nice brown.'),
+    name: 'Madder', seen: 'A young hare wears an apron spattered with dye.',
+    line: 'Madder is a hare learning to dye cloth.',
+    want: (n) => n.said('madder', 'first') && !n.flag('madder.done') ? 'Let Madder compare the colour of your scarf with their fur.' : nothing,
+    words: {
+      first: 'Madder is named after a red dye.',
+      dipped: 'Madder is dyeing the awnings in every colour people asked for.',
+      striped: 'Madder tried every colour at once and came out striped.',
+      'next-black': 'There are lamps in the black water below the square.',
+      done: 'Red followed by blue made the brown Madder wanted.',
+    },
   },
   farthing: {
-    name: 'Farthing',
-    line: 'A Nib with a notch in the brim. Goes ahead, stops, looks round, and taps a foot.',
-    said: (n) => (n.is('#farthing') ? 'Home. Has the bottom of the coat, and says it is the best bit.' : n.is('#arrived') ? "Was going to buy a button. Hasn't come back for supper." : 'Was given a list, and you are on it.'),
+    name: 'Farthing', seen: 'A small creature has a notch in the brim of its hat.',
+    line: 'Farthing is the little Nib with a notch in their hat.',
+    want: (n) => n.is('#farthing') ? nothing : n.said('farthing', 'cup') ? 'Get Farthing out from under the cup.'
+      : n.said('farthing', 'first') && !n.is('#arrived') ? 'Follow Farthing up to town.' : nothing,
+    words: {
+      first: 'The list says to bring someone in a bell hat up to town for soup.',
+      'other-side': 'The other side of the list says to find a button.',
+      who: 'Farthing mimed stirring a pot to tell you a cook sent them.',
+      cup: 'Farthing kicked the cup and looked from your boots to the Tatter.',
+      name: 'The label in the hat says to return Farthing to the coat.',
+      where: 'Farthing pointed up towards town.',
+    },
   },
   snell: {
-    name: 'Mr Snell',
-    line: 'Tall. Folds his hands. Always sorry, and always means it.',
-    said: (n) => (n.is('#finisher') ? 'Has put the scissors down. He is not sure what one does with one\'s hands.' : n.is('#truth') ? 'The Finisher. When a cloth is done, he cuts it. He has waited eleven generations for this one, and has never once raised his voice.' : n.said('snell', 'bench') ? 'Knows good cloth. Offers tea.' : 'Cut the thread you were on. Asked first.'),
+    name: 'Mr Snell', seen: 'A tall man in grey wears a hat and gloves.',
+    line: 'Mr Snell is the tall man in grey who spoke to you about the last row.',
+    want: (n) => n.is('#finisher') ? 'He’ll help you decide what to do with the cloth at the last hook.'
+      : n.flag('scene.snell.fell') ? 'He wants your permission to finish the cloth.'
+      : n.said('snell', 'still-here') && !n.is('#row') ? 'Go down to the middle of the loom when you’re ready.'
+      : n.said('snell', 'office') || n.flag('scene.snell.office') ? 'He’s invited you to sit with him in his office.'
+      : n.said('snell', 'box') ? 'He asked whether you would finish the cloth or leave it to wear through.' : nothing,
+    words: {
+      box: 'Everyone has lived through the same evening for eleven generations.',
+      bench: 'Mr Snell found no record of anyone drowning in the dyer’s street.',
+      chapel: 'He kept the Treadler company and filled the lamps for her.',
+      office: 'Your file is empty, so he can’t say what will happen to you.',
+      'still-here': 'All four have let go and only you are holding on.',
+      cut: 'He cut the stitch hoping the four would let go to catch it.',
+      'cut-me': 'He cut your thread without waiting for an answer.',
+      job: 'He finishes things and offered to explain if you asked twice.',
+      finish: 'He cuts each finished cloth from the loom so the next one can begin.',
+    },
   },
-  murrey: { name: 'Master Murrey', line: 'The Dyer. Black, from never throwing a colour away.', said: (n) => (n.flag('forgiven.murrey') ? 'Went in and turned the kettle off. Then he turned it on again.' : 'Will not look at the street.') },
-  provost: { name: 'The Provost', line: 'Keeper of the strings. A bell, with one long arm, and nobody in it.', said: (n) => (n.flag('forgiven.provost') ? 'Has opened a letter. It said thank you, near the bottom.' : 'Has two hundred and eleven letters, and thinks they are all the same one.') },
-  treadler: { name: 'The Treadler', line: 'Keeper of the pedals. The size of a house, and most of it tail.', said: (n) => (n.flag('forgiven.treadler') ? 'Goes round and round, for the pleasure of it.' : n.said('treadler', 'tail') ? 'Keeps looking round at her tail.' : n.is('#treadler') ? 'Thinks her legs have gone to sleep.' : 'Is holding her breath.') },
-  reader: { name: 'The Reader', line: 'Reader of cards. All fingers, and eyes that go from side to side.', said: (n) => (n.flag('forgiven.reader') ? 'Let eleven people off, and a cat, and did not know it had.' : n.is('#reader') ? "Doesn't know what happens next. Says it is very wide." : 'Knows what you had for tea.') },
+  murrey: {
+    name: 'Master Murrey', seen: 'An enormous badger stirs a vat of dye.',
+    line: 'Master Murrey is the dyer who put out the fires to stop the loom.',
+    want: (n) => !n.is('#dyer') ? 'He wants you to leave him to his stirring.'
+      : favour(n, 'murrey', 'tide', 'Show him Annie’s note from the blue door.') || 'He’s afraid to hear what happened to his street.',
+    words: { before: 'He thinks the blue dye drowned his neighbours.', released: 'The pumps are draining his street and you can walk along it now.', after: 'He still reaches for the paddle out of habit.', note: 'He thought everyone in his street had drowned.', kettle: 'He went home and put the kettle on.' },
+  },
+  provost: {
+    name: 'The Provost', seen: 'A huge bell wears a chain of office.',
+    line: 'The Provost guards the strings that move the loom.',
+    want: (n) => !n.is('#provost') ? 'Keep quiet so the Provost can hear if a string moves.'
+      : favour(n, 'provost', 'stopped', 'Read the Provost the letter from Mrs Ott.') || (!n.is('#reader') ? 'Ring the bell at the door behind the Provost to reach the Reader.' : nothing),
+    words: { before: 'The Provost keeps the strings still so the loom can’t move.', released: 'The bells told people when to hide from the loom.', after: 'You can walk normally in the court again.', letter: 'The Provost rang the warning as early as possible.', nicer: 'Hob softened the bell with a sock.', hour: 'The Provost would like an hour of silence.' },
+  },
+  treadler: {
+    name: 'The Treadler', seen: 'An enormous woman sits on a pedal with a hand over her mouth.',
+    line: 'The Treadler is the woman who held down the last pedal of the loom.',
+    want: (n) => !n.is('#treadler') ? 'She wants you to leave the pedal down.'
+      : favour(n, 'treadler', 'lowroad', 'Tell her about the flower that survived on the Low Road.') || 'She wants to know if the people in her street got out.',
+    words: { before: 'She shook her head without taking her hand from her mouth.', released: 'She let the river in to stop the loom from finishing the cloth.', after: 'She’s been swimming since she let go of the pedal.', show: 'She won the flower show twenty-nine times before the flood.', tail: 'She mistook her tail for legs that had gone to sleep.' },
+  },
+  reader: {
+    name: 'The Reader', seen: 'A thin figure has a card in each hand.',
+    line: 'The Reader reads out the cards that tell the loom what happens next.',
+    want: (n) => !n.is('#reader') ? 'The Reader wants to leave the last card unread.'
+      : favour(n, 'reader', 'misfile', 'Tell the Reader about the cards with folded corners.') || 'Turn over the last card on the wall and look at the back.',
+    words: { before: 'The loom will move again if the Reader reads the last card.', released: 'There is no card for you because you aren’t part of the pattern.', after: 'The Reader has to wait to see what you do now.', corners: 'Skipping some cards saved the people named on them.', stay: 'The Reader stopped the loom by hiding the last card.', now: 'For once the Reader doesn’t know what will happen next.' },
+  },
 };
+
+const errands: Partial<Record<Speaker, [string, string]>> = {
+  oakum: ['live-nib', 'Bring her a live, unharmed Nib from the Thrums for company.'],
+  quillon: ['three-readings', 'Use the Lens to study three different things for him.'],
+  threes: ['sleep-beat', 'Sleep in the Buried Mill to settle their bet.'],
+  hob: ['one-toll-off', 'Hold his fourth bell still in the net under the east rail.'],
+};
+
+export const arenas: Record<Hand, string> = { murrey: 'dye.redroom', provost: 'harness.court', treadler: 'treadles.foot', reader: 'cards.reading' };
+export function met(n: Now, who: string) {
+  return !!n.met(who) || !!n.flag('scene.' + who + '.before') || (who in hands && n.is(hands[who as Hand])) ||
+    (who === 'snell' && (n.flag('scene.snell.hat') || n.flag('scene.snell.office') || n.flag('scene.snell.fell') || n.is('#finisher')));
+}
+
+/** Leave idle chatter alone. Record an answer when delivered, never while listing questions. */
+export function remember(n: Now, who: string, topic: string, lines: TalkLine[]) {
+  const tail = lines.at(-1);
+  if (!tail) return lines;
+  const sentence = !tail.choices && !tail.text.startsWith('(') && tail.text.match(/[^.!?]+[.!?]/g)?.at(-1)?.trim();
+  const note = recollection(n, who, topic) ?? (sentence && '“' + sentence + '”');
+  if (!note) return lines;
+  return [...lines.slice(0, -1), {
+    ...tail,
+    run(game) {
+      tail.run?.(game);
+      ((game.save.story ??= {}).words ??= {})[who] = note;
+    },
+  } satisfies TalkLine];
+}
+
+function recollection(n: Now, who: string, topic: string) {
+  if (topic === 'wash' || topic === 'wash-ask') return drain;
+  if (topic === 'news.treadler') return n.is('#drained') ? 'Pim cleared the drain and the water went down.' : 'The square flooded because the drain was blocked.';
+  if (topic === 'first' && who === 'oakum' && n.is('#caught')) return 'She sent for you because a loose stitch was tearing its way towards town.';
+  return folk[who]?.words[topic];
+}
+
+export function account(n: Now, who: string) {
+  const f = folk[who], said = (id: string) => n.said(who, id);
+  const giant = who in hands, done = giant && n.is(hands[who as Hand]);
+  const seen = !n.met(who) && !giant && !(who === 'snell' && (n.flag('scene.snell.office') || n.flag('scene.snell.fell') || n.is('#finisher')));
+  if (seen) return { line: f.seen, want: 'No request yet.', last: who === 'snell' && n.flag('scene.snell.hat') ? 'He raised his hat across the gap in the Creel.' : 'You haven’t spoken yet.' };
+  let line = f.line, want = f.want(n);
+  // Old saves keep the first occurrence of each exchange in insertion order.
+  const prefix = 'said.' + who + '.';
+  let last = n.save.story?.words?.[who];
+  if (!last) {
+    for (const key of Object.keys(n.save.flags).reverse()) {
+      if (key.startsWith(prefix) && n.flag(key) && (last = recollection(n, who, key.slice(prefix.length)))) break;
+    }
+  }
+  if (giant) {
+    last ??= f.words[done ? 'released' : 'before'];
+    if (who === 'treadler' && !done) line = f.seen;
+    if (n.flag('forgiven.' + who) && !said('kettle') && !said('nicer') && !said('up') && !said('own')) {
+      last = { murrey: 'He knows his neighbours got out and wants to know if there’s still soup.', provost: 'The Provost will try a gentler note for Elsie.', treadler: 'She’s glad one flower survived under a jam jar.', reader: 'The Reader let people live by skipping their cards.' }[who as Hand];
+    }
+  }
+  if (who === 'snell') {
+    if (said('finish') || n.is('#finisher') || n.flag('scene.snell.fell')) line = 'Mr Snell cuts finished worlds off the loom.';
+    else if (!said('box')) line = 'Mr Snell is the tall man in grey gloves.';
+    if (n.is('#finisher')) last = 'He put down his scissors and left the choice to you.';
+    else if (n.flag('scene.snell.fell')) last = 'He was sorry he hadn’t given you time to answer before.';
+    else if (n.flag('scene.snell.office') && !said('office')) last = 'He invited you into his office.';
+  }
+  if (who === 'pim' && n.flag('pim.down') && !said('town')) last = n.is('#drained') ? 'He climbed down and pulled a hat out of the drain.' : 'He decided to go first and talk you down too.';
+  if (home(n) && (said('wash') || said('wash-ask') || said('news.treadler'))) want = help;
+  const job = errands[who as Speaker];
+  if (job && n.job(job[0]) === 'open') want = job[1];
+  if (job && n.job(job[0]) === 'done') want = 'Go back and collect your reward.';
+  return { line, want, last: last ?? 'You haven’t heard the rest of their story yet.' };
+}

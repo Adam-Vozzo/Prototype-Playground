@@ -8,19 +8,17 @@ import type { Game, ScanCard, Species } from '../game/types';
 import { breeds } from '../fauna/breeds';
 import { cardOf } from '../fauna/cards';
 import { web, type Bond, type Kind } from '../fauna/web';
-import { card as personCard, voices } from '../people/lines';
-import { commissions, commissionState } from '../sim/commissions';
 import { growth } from '../sim/items';
 import { findings } from '../story/findings';
-import { folk } from '../story/folk';
+import { account, arenas, folk, met } from '../story/folk';
 import { heard } from '../story/heard';
-import { now } from '../story/now';
+import { hands, now, type Hand } from '../story/now';
 import { hasNews } from '../story/news';
 import { pages, stories } from '../story/pages';
 import { drawing } from './drawing';
 import { regions } from '../world/plan';
 import { atlasOf, been, knownOf } from './known';
-import { button, curl, nameOf } from './parts';
+import { button, curl } from './parts';
 import { print } from './plate';
 import { makeTabs, type PageKeys } from './shelf';
 import { hung } from './smock';
@@ -123,7 +121,13 @@ export function logbook(game: Game, onmap: (region: string) => void, showUnread:
     ['findings', 'Findings'],
   ];
   const tabs = makeTabs('Logbook', labels, 'ul-log-leaf', (id) => open(id));
-  const waiting = new Set(Object.entries(known.people).filter(([k, p]) => hasNews(game, k, p.room)).map(([k]) => k));
+  const state = now(game);
+  const people = Object.keys(folk).filter((k) => {
+    if (k in hands) return met(state, k);
+    return known.people[k] || log['person:' + k] || met(state, k);
+  });
+  const lastRoom = (k: string) => known.people[k]?.room ?? arenas[k as Hand];
+  const waiting = new Set(people.filter((k) => lastRoom(k) && (!(k in hands) || state.is(hands[k as Hand])) && hasNews(game, k, lastRoom(k))));
   if (waiting.size) {
     const people = tabs.el.querySelector('.is-people')!;
     people.append(bell());
@@ -280,29 +284,28 @@ export function logbook(game: Game, onmap: (region: string) => void, showUnread:
       return { none: 'Nowhere yet. It fills in as you walk.', groups: [['', list]] };
     },
     people() {
-      const who = new Set([...Object.keys(known.people), ...Object.keys(log).filter(isPerson).map((id) => id.slice(7))].filter((k) => k in voices || log['person:' + k]));
-      const list = [...who].map((k): Entry => {
-        const c = log['person:' + k],
-          at = known.people[k],
-          room = at && atlasOf(game).rooms.get(at.room),
-          jobs = commissions.filter((j) => commissionState(game, j.id) === 'open' && (j.who === at?.name || j.who === c?.title)).map((j) => j.title);
-        const facts = [...(room ? [`Last seen: ${room.plan.name}${room.plan.name === room.region.title ? '' : ', ' + room.region.title}`] : []), ...(jobs.length ? [`Waiting on you for: ${jobs.join(', ')}`] : [])];
-        const live = c && k in voices ? personCard(game, k as keyof typeof voices) : (c as ScanCard | undefined),
-          about = folk[k],
-          latest = about?.said?.(now(game));
+      const list = people.map((k): Entry => {
+        const room = atlasOf(game).rooms.get(lastRoom(k));
+        const { line, want, last } = account(state, k);
+        const title = k === 'snell' && !state.met(k) && !state.flag('told.snell') && !state.flag('scene.snell.office') && !state.flag('scene.snell.fell') && !state.is('#finisher') ? 'The man in grey' : folk[k].name;
+        const scan = log['person:' + k];
         return {
           id: k,
-          name: about?.name ?? live?.title ?? at?.name ?? nameOf(k),
+          name: title,
           tone: 'person',
           note: waiting.has(k) ? 'Something new to say' : undefined,
           page: () => [
-            slip(
-              { title: about?.name ?? live?.title ?? at?.name ?? nameOf(k), sort: live?.sort ?? 'met', tone: 'lore', text: about?.line ?? live?.text ?? 'You have met.' },
-              plate('person:' + k),
-              [...(latest ? [latest] : []), ...facts],
+            h('article', { class: 'ul-slip is-in is-page is-writing' },
+              room && h('p', { class: 'ul-slip-sort' }, 'Last seen · ' + room.plan.name),
+              h('h3', { class: 'ul-slip-title' }, title),
+              plate('person:' + k) ?? drawing(k, true),
+              h('p', { class: 'ul-slip-text' }, line),
+              h('h4', { class: 'ul-slip-sort ul-person-heading' }, 'What they want now'),
+              h('p', { class: 'ul-slip-text' }, want),
+              h('h4', { class: 'ul-slip-sort ul-person-heading' }, 'Last time'),
+              h('p', { class: 'ul-slip-text' }, last),
             ),
-            // What the Lens made of them, if it was held up. It is ruder than the book.
-            !!live && !!about && h('section', { class: 'ul-before' }, h('h4', {}, 'Through the Lens'), h('p', {}, curl(live.text))),
+            !!scan && h('details', { class: 'ul-before' }, h('summary', {}, 'Through the Lens'), h('p', {}, curl(scan.text))),
           ],
         };
       });
@@ -320,7 +323,7 @@ export function logbook(game: Game, onmap: (region: string) => void, showUnread:
             },
           ]
         : [];
-      return { none: 'Nobody yet. Somebody will be along.', groups: [['', [...talk, ...list.sort((a, b) => a.name.localeCompare(b.name))]]] };
+      return { none: 'Nobody yet. Somebody will be along.', groups: [['', [...list.sort((a, b) => a.name.localeCompare(b.name)), ...talk]]] };
     },
     pages() {
       const have = growth(game).pages;

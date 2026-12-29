@@ -2289,6 +2289,14 @@ button.ul-chip:active {
 .ul-web .is-hunter {
   color: #ef8266;
 }
+.ul-person-heading {
+  margin: 0.75em 0 0.18em;
+}
+.ul-before summary {
+  min-height: 40px;
+  padding: 10px;
+  cursor: pointer;
+}
 
 /* the sewing basket: the smock to one side, one shelf at a time to the other */
 .ul-hung {
