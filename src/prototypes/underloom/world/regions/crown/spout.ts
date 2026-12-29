@@ -28,22 +28,23 @@ function back(m: Mason, r: Kit, a: P, e: P, o: { big?: [number, number]; bare?: 
   const w = 2.2;
   r.mark('run.a', ...a, w);
   r.mark('run.b', ...e);
+  // Mark in room coordinates before turning the frame along the slope.
+  // The width travels in yaw and must not take on the slope's rotation.
+  const lo = o.bare ? 0.34 : 1, hi = o.bare ? 0.66 : 1;
+  if (o.bare) {
+    const point = (t: number): P => [mix(a[0], e[0], t), mix(a[1], e[1], t), mix(a[2], e[2], t)];
+    r.mark('bare.a', ...point(lo), w);
+    r.mark('bare.b', ...point(hi));
+  }
   along(m, a, e, (long) => {
-    // Two long dry approaches. The bare copper between them takes less than
-    // one warning to cross at a run. Keep the slide a single unbroken face.
-    const lo = o.bare ? 0.34 : 1, hi = o.bare ? 0.66 : 1;
+    // Keep the slide a single unbroken face.
     m.box(long / 2, -0.16, 0, long, 0.16, w, o.bare ? bright : dark, 'b');
-    if (o.bare) {
-      const point = (t: number): P => [mix(a[0], e[0], t), mix(a[1], e[1], t), mix(a[2], e[2], t)];
-      r.mark('bare.a', ...point(lo), w);
-      r.mark('bare.b', ...point(hi));
-    }
     const shoe = (start: number, end: number) => {
       const n = Math.round((end - start) / 0.57), pitch = (end - start) / n;
       for (let i = 0; i < n; i++) {
         const x = start + pitch * (i + 0.5);
-        m.box(x, 0.004, 0, pitch - 0.013, 0.026, w, { ...timber, solid: false, tint: [0xeec498, 0xdeaf82, 0xffcf98, 0xe8bc96][i % 4] });
-        for (const side of [-0.87, 0.87]) m.bar([x, 0.016, side], [x, 0.028, side], 0.048, { ...iron, solid: false }, 5);
+        m.box(x, -0.012, 0, pitch - 0.013, 0.026, w, { ...timber, solid: false, tint: [0xeec498, 0xdeaf82, 0xffcf98, 0xe8bc96][i % 4] });
+        for (const side of [-0.87, 0.87]) m.bar([x, 0.01, side], [x, 0.028, side], 0.048, { ...iron, solid: false }, 5);
       }
     };
     shoe(0, lo * long);
