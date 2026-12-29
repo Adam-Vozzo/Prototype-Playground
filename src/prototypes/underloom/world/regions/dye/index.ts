@@ -4,6 +4,7 @@ import { boss, bosses } from '../../../bosses/index';
 import type { V3 } from '../../../game/types';
 import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
+import { holes } from '../waste';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { bolt } from './bolt';
 import { gutters } from './dress';
@@ -50,9 +51,10 @@ const animals = (r: Room, more: Record<string, V3[]> = {}) => {
 
 const rooms: Lives = {
   async ventfoot(r) {
+    holes(r, true);
     bed(r);
     pools(r, 7, 0.86);
-    snow(r, [0, 0, 0], { wide: 4.7, top: 27, low: 1.6 });
+    snow(r, [0, 0, 39], { wide: 4.7, top: 27, low: 1.6 });
     await animals(r);
   },
   async dryingloft(r) {

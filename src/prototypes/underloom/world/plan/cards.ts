@@ -105,8 +105,8 @@ const cards: RegionPlan = {
       life: { snips: 2 },
     },
     chute: {
-      name: 'The Waste Chute', role: 'way', mins: 3, secs: 12,
-      idea: 'Where the holes went. A slide of white dots, three hundred metres long, out over the Creel. You come out like confetti.',
+      name: 'The Waste Chute', role: 'way', mins: 3, secs: 22,
+      idea: 'Where the holes went. White paper curls past the High Racks and drops into the dye.',
     },
   },
   doors: [
@@ -128,7 +128,8 @@ const cards: RegionPlan = {
     { id: 'ca-15', a: 'chain', b: 'stormdoor', kind: 'shutter' },
     { id: 'ca-16', a: 'index', b: 'misfile', kind: 'seal', needs: 'unpick', looks: 'A stretch of drawers sewn over in red.' },
     { id: 'ca-17', a: 'lastcard', b: 'chute', kind: 'arch', needs: 'unpick', back: '' },
-    { id: 'ca-chute', a: 'chute', b: 'creel.highracks', kind: 'drop', looks: 'A flap in the ceiling that sometimes drops a white dot on your head.' },
+    { id: 'ca-waste', a: 'chute', b: 'dye.ventfoot', kind: 'drop', needs: 'unpick', wide: 7, high: 6 },
+    { id: 'ca-chute', a: 'chute', b: 'creel.highracks', kind: 'drop', wide: 4.8, high: 6, looks: 'A flap in the ceiling that sometimes drops a white dot on your head.' },
   ],
 };
 export default cards;

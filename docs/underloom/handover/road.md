@@ -1,5 +1,11 @@
 # The road: how far a hero walking by itself gets
 
+## From the Last Card to Woad, 29 December
+
+After Unpick the thread takes four doors to the pumps, down from nineteen. They are `ca-17`, `ca-waste`, `dy-1` and `dy-5`. Counting each return to a room on the thread's whole road, including the starting room on its first visit, gives 15 returns, down from 28. These counts come from the stages in `tools/underloom/plan/fate-stages.mjs`.
+
+Walk straight through the seam and let go at the lip. The tin carries the hero 228 m down to Vent Foot in about 24 seconds. Steer left onto the green strip at the first landing for the old flap to the High Racks. The bucket there still goes up. At the bottom the lit door leads to Mixing and the lift goes back to the Vent. Run `checks/cards.js` with `only=slide` for the hands-off ride.
+
 ## What this is
 
 A test hero plays the whole game on foot, room after room, in the order the plan's typical player would, with exactly what they have by then: `tools/underloom/checks/road.js`, with `drive.js` (hands, feet and looking for a way), `knacks.js` (between walls, up webs, from ring to ring, off an edge with the hat open) and `ways/<region>.js` (ways written down because it can't think of them). Bosses, scenes and errands count as done as soon as it is there: **this proves rooms and doors, not fights, talk or fun.**

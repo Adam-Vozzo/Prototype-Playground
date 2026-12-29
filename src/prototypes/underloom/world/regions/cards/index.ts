@@ -5,6 +5,7 @@ import { falling, splashes } from '../../../look/weather';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { hand, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
+import { holes } from '../waste';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
 import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
 
@@ -183,11 +184,12 @@ const lives: Lives = {
     furnish(r);
     barred(r, 'ca-17', ['thread']);
     slide(r);
-    const dots = falling('dust', r.p(-11, 0, -10), r.p(13, 61, 10), { n: 480, size: 3.1, color: 0xffefcb, wind: [0.52, 0.3] });
+    holes(r);
+    const dots = falling('dust', r.p(-44, 108, -14), r.p(-20, 169, 6), { n: 480, size: 3.1, color: 0xffefcb, wind: [0.52, 0.3] });
     r.m.group.add(dots.mesh);
     r.off(() => { dots.mesh.removeFromParent(); dots.dispose(); });
     const at = own(r, r.mark('hoist').at);
-    r.ride({ id: 'bucket', at, size: [2.2, 2.4], stops: [0, 56], speed: 11, names: ['Down, the slow way', 'Up to the ledge'], calls: [[at[0] + 1.9, 0, at[2] + 1.4], [at[0] + 0.4, 56, at[2] - 2.6]] });
+    r.ride({ id: 'bucket', at, size: [2.2, 2.4], stops: [0, 56], speed: 11, names: ['Down, the slow way', 'Up to the ledge'], calls: [[at[0] + 1.5, at[1], at[2] + 1.4], [at[0] + 0.4, at[1] + 56, at[2] - 2.6]] });
   },
 };
 void free;

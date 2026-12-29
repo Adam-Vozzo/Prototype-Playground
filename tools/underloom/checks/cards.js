@@ -97,12 +97,22 @@ await part('press', async () => {
 });
 await part('slide', async () => {
   await d.start('cards.chute', 'ca-17');
-  const t0 = d.time;
-  await d.to(-5.4, 56, -5.8);
-  let top = 0;
-  await d.until(() => (own(d, p.pos).y > 50 && d.lean(w.here.p(-7, 53, 2), 0.6), (top = Math.max(top, Math.hypot(p.vel.x, p.vel.z))), own(d, p.pos).y < 4), 40);
+  p.stitches.add('unpick');
+  await d.until(() => !!p.chute || (d.lean(w.here.p(-39, 164, -8.7)), false), 4, 'the lip');
   d.still();
-  out.slide = { seconds: +(d.time - t0).toFixed(1), fastest: +top.toFixed(1), at: spot() };
+  const t0 = d.time, hp = p.hp;
+  let top = 0, near = Infinity, wall = Infinity, hat = false;
+  await d.until(() => {
+    top = Math.max(top, p.vel.length());
+    near = Math.min(near, g.camera.position.distanceTo(p.pos));
+    wall = Math.min(wall, g.solids.distance(g.camera.position, 1));
+    if (p.move === 'glide') hat = true;
+    return !p.chute;
+  }, 45, 'the sorting apron');
+  if (wall < 0.12 || near < 2) d.fail('the camera hit the tin');
+  if (hat || p.hp < hp) d.fail('the slide opened the hat or hurt the hero');
+  if (w.here.id !== 'dye.ventfoot' || !await d.until(() => p.grounded, 1)) d.fail('missed Vent Foot');
+  out.slide = { seconds: +(d.time - t0).toFixed(1), fastest: +top.toFixed(1), nearest: +near.toFixed(1), at: spot() };
 });
 await part('chain', async () => {
   await d.start('cards.chain', 'ca-10');
