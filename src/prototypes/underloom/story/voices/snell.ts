@@ -83,11 +83,11 @@ const opens: Exchange[] = [
     id: 'office',
     when: (m) => at(m, office),
     say: (m) => [
-      S('Your file is empty, Ravel. The loom has no instructions for you.', 'hat', leaves('office')),
+      S('The loom has instructions for everyone except you, Ravel.', 'hat', leaves('office')),
       S('I can tell you what four thousand people will have for supper. You might have anything.', 'offer'),
       ask(S(m.n.flag('snell.tea') > 1 ? 'Tea again? I put you down for yes, in pencil.' : 'May I offer you tea?', 'offer'), ['Yes, please.', [S('I kept the twelfth cup for you.', 'pour', tea)]], ['No, thank you.', [S('I’ll put the saucer on top, in case.', 'pour')]]),
       S(m.n.hands === 4 ? 'All four have let go. Only the stitch round your wrist is keeping the loom still.' : 'The loom will wait until all four let go. Then it will wait for you.', 'think'),
-      S(m.n.hands === 4 ? 'Open your hand in the Core and the loom will weave the last row.' : 'Ask the others to let go before you take your stitch to the Core.', 'nod'),
+      S(m.n.hands === 4 ? 'You can finish the last row in the Core. I’ll see to the cups.' : 'Ask the others to let go before you take your stitch to the Core.', 'nod'),
     ],
   },
   {

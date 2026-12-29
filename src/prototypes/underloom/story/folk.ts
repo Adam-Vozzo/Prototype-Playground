@@ -159,8 +159,9 @@ export const folk: Record<string, Folk> = {
     line: 'Mr Snell is the tall man in grey who spoke to you about the last row.',
     want: (n) => n.is('#finisher') ? 'He wants you to decide what happens to the cloth at the last hook.'
       : n.flag('scene.snell.fell') ? 'He wants your permission to finish the cloth.'
-      : (n.said('snell', 'still-here') || (n.said('snell', 'office') && n.hands === 4)) && !n.is('#row') ? 'He wants you to go down to the middle of the loom when you’re ready.'
-      : n.said('snell', 'office') || n.flag('scene.snell.office') ? 'He’s invited you to sit with him in his office.'
+      : n.is('#row') ? 'He wants to cut the finished cloth off the loom.'
+      : n.said('snell', 'still-here') || n.said('snell', 'office') || n.flag('scene.snell.office')
+        ? n.hands === 4 ? 'He wants you to let go of your stitch in the Core so the loom can move.' : 'He wants you to ask the others to let go before you go to the Core.'
       : n.said('snell', 'box') ? 'He asked whether you would finish the cloth or leave it to wear through.' : nothing,
     words: {
       box: 'He cut the stitch hoping the four would let go to catch it.',
