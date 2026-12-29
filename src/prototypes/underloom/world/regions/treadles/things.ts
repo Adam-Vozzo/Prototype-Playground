@@ -556,8 +556,10 @@ export function crankshaft(r: Room) {
     t = s * 0.07,
     far = s * 0.2,
     // Bronze, so that it can be told from what it lies on at any distance: the one great thing down here.
-    bright: Coat = { ...iron, uv: 5, tint: 0xffd890, glow: 0.46, solid: 'metal', cell: 6 },
-    web: Coat = { ...iron, uv: 5, tint: 0xffb060, glow: 0.42, cell: 6 },
+    bright: Coat = { ...iron, tex: 'brass', uv: 2.35, tint: 0xffb467, glow: 0.69, solid: 'metal', cell: 6 },
+    web: Coat = { ...iron, tex: 'plateiron', uv: 4, tint: 0xed813f, glow: 0.76, cell: 6 },
+    lip = deco({ tex: 'plain', tint: 0xffc266, glow: 1.12, cell: 9 }),
+    seal = deco({ tex: 'plateiron', tint: 0x382435, glow: 0.16 }),
     /** One cheek of an elbow, flat, across the shaft at `zz`: round about the throw, and wide on the other side, where the weight is that balances it. */
     cheek = (zz: number) => {
       const pts: [number, number][] = [],
@@ -575,6 +577,8 @@ export function crankshaft(r: Room) {
       const plate = deco({ ...iron, tex: 'plain', tint: 0xe8b468, glow: 0.24, cell: 99 });
       for (const e of [-1, 1]) {
         const disc = (x: number, y: number, rad: number, thick: number) => tilted(m, x, y, zz + e * h, e > 0 ? 0 : Math.PI, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, rad], [thick, rad * 0.86]], 12, plate));
+        // Catch the light on the two raised edges of the casting.
+        tube(m, [...pts, pts[0]].map(([x, y]): P => [x * 0.975, y * 0.975, zz + e * h]), 0.095, lip, { n: 6, caps: false });
         disc(0, far, t * 1.16, 0.12);
         disc(0, 0, t * 1.3, 0.12);
         for (let i = 0; i < 5; i++) disc(-Math.cos((0.14 + i * 0.18) * Math.PI) * r0 * 0.78, -t * 0.7 - Math.sin((0.14 + i * 0.18) * Math.PI) * r0 * 0.78, 0.24, 0.1);
@@ -586,12 +590,24 @@ export function crankshaft(r: Room) {
           e = (o: number, zAt: number): P => [Math.sin(a) * o, Math.cos(a) * o, zAt];
         for (const side of [-1, 1]) {
           tube(m, [[0, 0, zz + side * each], [0, 0, zz + side * s * 0.14]], t, bright, { n: 9 });
+          // The two narrow rings sit clear of the bearing. The oil stripe
+          // runs into the collar, dark against the polished neck.
+          const along = (d: number): P => [0, 0, zz + side * d];
+          m.bar(along(5.19), along(5.71), t * 1.035, seal, 16);
+          for (const d of [5.15, 5.68]) m.bar(along(d), along(d + 0.095), t * 1.05, lip, 16);
           // A web either side of the throw.
           m.at(0, 0, zz + side * s * 0.17, 0, () => tilted(m, 0, 0, 0, 0, 0, -a, () => cheek(0)));
         }
         tube(m, [e(far, zz - s * 0.17), e(far, zz + s * 0.17)], t * 0.9, bright, { n: 9 });
+        // The two black oil seals show where the cross pin turns. A fresh
+        // band of brass on either side is still bright under the water.
+        for (const sign of [-1, 1]) {
+          const at = (d: number) => e(far, zz + sign * d);
+          m.bar(at(2.58), at(3.22), t * 1.1, seal, 20);
+          for (const d of [2.53, 2.86, 3.14]) m.bar(at(d), at(d + 0.1), t * 1.13, lip, 20);
+        }
         // Rings on it, polished.
-        for (const side of [-1, 1]) m.at(0, 0, zz + side * s * 0.31, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, -0.35, 0, [[0, t * 1.12], [0.12, t * 1.24], [0.6, t * 1.24], [0.7, t * 1.12]], 12, deco({ ...bright, tint: 0xffd48c, glow: 0.4 }), { caps: false })));
+        for (const side of [-1, 1]) m.at(0, 0, zz + side * s * 0.31, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, -0.35, 0, [[0, t * 1.12], [0.12, t * 1.24], [0.6, t * 1.24], [0.7, t * 1.12]], 18, lip, { caps: false })));
       });
       tube(m, [[0, 0, z[0] - each - 5], [0, 0, z[0] - each]], t, bright, { n: 9 });
       // Beyond the last bearing, on the same casting. Only the throw spans the gap between the two cheeks.
