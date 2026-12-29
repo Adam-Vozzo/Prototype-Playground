@@ -27,6 +27,31 @@ export function handle(r: Room, id: string, at: V3 | P3, label: string, use: () 
   } as unknown as Entity);
 }
 
+/** The matching mittens on the drying lines. When the page has been taken,
+ * the one above the count swings towards the wool wicket instead. */
+export function drying(r: Room) {
+  for (const [mark, size] of [['stair-mitt', 1], ['count-mitt', 0.76]] as const) {
+    const m = r.m, wool: Coat = { tex: 'wool', tint: 0xee5432, glow: 0.44, solid: false },
+      cream = { ...wool, tint: 0xffdd86 },
+      mitten = m.part(() => {
+        turned(m, 0, -1.01, 0, [[0, 0.055], [0.04, 0.15], [0.16, 0.211], [0.48, 0.195], [0.71, 0.15]], 12, wool);
+        turned(m, 0, -0.32, 0, [[0, 0.19], [0.19, 0.204]], 12, cream);
+        m.bar([0, -0.53, 0], [0.31, -0.71, 0], 0.1, wool, 9, 0.067);
+        m.box(0, -0.19, 0, 0.082, 0.26, 0.072, cream);
+        for (const y of [-0.83, -0.73]) turned(m, 0, y, 0, [[0, 0.216], [0.044, 0.216]], 12, cream, { caps: false });
+      });
+    m.place(mitten, 0, 0, 0).node.position.copy(r.mark(mark).at);
+    mitten.node.scale.set(size, size, size * 0.58);
+    let time = 0, turn = -0.67;
+    r.every((dt) => {
+      time += dt;
+      turn += ((r.game.save.taken['dr-page-wray'] ? 0.92 : -0.67) - turn) * Math.min(1, 2 * dt);
+      mitten.node.rotation.z = turn + 0.2 * Math.sin(2.8 * time + size * 4.5);
+      mitten.node.rotation.y = 0.24 * Math.sin(time * 1.9);
+    });
+  }
+}
+
 /** Pinned by its own folded weight. The loose corner lifts in the draught. */
 export function quilt(r: Room) {
   const item = r.item('dr-notion-quilt', r.mark('quilt').at);
