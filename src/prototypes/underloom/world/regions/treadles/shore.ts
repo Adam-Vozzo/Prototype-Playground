@@ -47,20 +47,21 @@ const shapes: Shapes = {
     beam(m, [6.22, 5.34, 2.78], [6.22, 5.34, 11.41], 0.36, 0.4, frame);
     beam(m, [6.23, 3.68, 3], [6.23, 5.33, 5.13], 0.28, 0.32, frame);
     for (const [x, z] of [[6.2, 3], [3.8, 11]]) m.box(x, 0, z, 0.55, 0.28, 0.55, deco(iron), 'b');
-    c.railing(m, [[3.5, 6, 9], [6, 6, 9], [6, 6, 2.8], [9.2, 6, 2.8]], { style: 'iron', solid: true });
+    c.railing(m, [[3.5, 6, 9], [6, 6, 9], [6, 6, 2.8], [9.2, 6, 2.8]], { style: 'iron', h: 0.71, gap: 2.1, solid: true });
     // Eight by eight, numbered. Where each hung for years the brick behind it is clean.
     const X = -9.33,
-      ghost = deco({ ...brick, tint: 0xf8ce91, glow: 0.17, cell: 99 });
+      clean = [0xaf9076, 0xc4a278, 0x907b68, 0xb59370, 0x9d8068];
     for (let i = 0; i < 8; i++) {
       const y = 1.75 + i * 1.02;
       beam(m, [X, y, -11], [X, y, 5.2], 0.17, 0.3, deco({ ...oak, tint: 0xb8a888 }));
       for (let j = 0; j < 8; j++) {
         const z = -10.2 + j * 2.1,
-          at = (u: number, v: number): P => [X + 0.012, y - 0.16 + v, z - u];
+          ghost = deco({ ...brick, tint: clean[(i * 3 + j * 2 + i * j) % clean.length], glow: 0.045, cell: 99 }),
+          at = (u: number, v: number): P => [X + 0.012, y - 0.16 + v, z - u + Math.sin(i * 7 + j * 3) * v * 0.073];
         for (const [w0, y0, w1, y1] of [[0.25, -0.76, 0.25, -0.67], [0.16, -0.67, 0.2, -0.32], [0.27, -0.32, 0.08, -0.12]]) m.quad(at(-w0, y0), at(w0, y0), at(w1, y1), at(-w1, y1), ghost);
         m.bar([X, y - 0.06, z], [-8.98, y - 0.1, z], 0.035, deco({ ...iron, tint: 0xf0cc70 }), 4);
         m.bar([-8.98, y - 0.1, z], [-8.95, y + 0.1, z], 0.035, deco({ ...iron, tint: 0xf0cc70 }), 4);
-        c.sign(m, X + 0.076, y - 0.079, z + 0.42, 0.34, 0.18, W, { tex: 'label', tint: 0xd4b587 });
+        c.sign(m, X + 0.076, y - 0.079, z + 0.42, 0.34, 0.18, W, { tex: 'label', tint: 0xaa9072 });
       }
     }
     // Yours. It lights the row next to it, and what the row is missing.
@@ -71,10 +72,35 @@ const shapes: Shapes = {
     m.box(-9.34, 2.09, 6.6, 0.16, 0.51, 0.35, frame, 'w');
     tube(m, [[-8.9, 2.1, 6.6], [-8.84, 2.21, 6.6], [-8.9, 2.3, 6.6], [-8.98, 2.25, 6.6], [-8.9, 2.1, 6.6]], 0.026, deco(iron), { n: 5, caps: false });
     // The brick itself takes the pool, fading into the soot.
-    m.lamp(-7.24, 2.45, 6.4, 0xffb45b, 12, 10);
+    for (let j = 0; j < 4; j++) {
+      const a = j * W + 0.6;
+      m.bar([-8.9 + 0.17 * Math.cos(a), 1.49, 6.6 + 0.17 * Math.sin(a)], [-8.9 + 0.17 * Math.cos(a), 2, 6.6 + 0.17 * Math.sin(a)], 0.024, deco(iron), 5);
+    }
+    m.lamp(-8.42, 1.87, 6.56, 0xffc574, 8, 16);
+    m.lamp(-6.4, 2.45, 6.4, 0xf89346, 12, 6.5);
     m.lamp(4.6, 7.6, 6, k.hue.lamp, 9, 1.6);
     m.lamp(-7, 3.6, 0.6, k.hue.lamp, 12, 2);
     r.halo(-8.9, 1.76, 6.6, k.hue.lamp, 3.6, 0.85);
+    // The oil drips on a little tray beneath the lamp. Someone came in
+    // wet from the cold, and left both boots on the mat by the bed.
+    turned(m, -8.83, 0, 6.55, [[0, 0.38], [0.12, 0.46], [0.14, 0.41], [0.06, 0.35]], 14, deco({ ...iron, tint: 0xb8804d }));
+    const mat = deco({ tex: 'carpet', tint: 0x61988c, cell: 1.4 });
+    m.at(3.48, 0, -2.12, -0.055, () => {
+      m.box(0, 0, 0, 2.9, 0.034, 7.8, mat, 'b');
+      for (const side of [-1, 1]) {
+        for (const end of [3.33, 3.56]) m.box(0, 0.034, side * end, 2.9, 0.007, 0.071, deco({ ...mat, tint: 0xe8ca89 }));
+        for (let i = 0; i < 22; i++) {
+          const x = -1.39 + i * 0.131;
+          m.bar([x, 0.024, side * 3.87], [x + Math.sin(i * 9) * 0.052, 0.016, side * (4.02 + 0.079 * Math.cos(i))], 0.02, deco({ tex: 'twist', tint: 0xb9a887 }), 3);
+        }
+      }
+    });
+    for (const side of [-1, 1]) m.at(4.21 + side * 0.22, 0.035, 1.18, -2.68 + side * 0.24, () => {
+      const leather = deco({ ...oak, tint: 0x985838, cell: 99 });
+      turned(m, 0, 0, 0, [[0, 0.17], [0.12, 0.16], [0.19, 0.13], [0.4, 0.17], [0.44, 0.18], [0.44, 0.14], [0.28, 0.1]], 9, leather);
+      turned(m, 0, 0, 0.16, [[0, 0.16], [0.11, 0.16], [0.16, 0.12], [0.18, 0.04]], 9, leather);
+    });
+    m.lamp(4.2, 2.8, 1.5, 0xffbd74, 7, 2.8);
     // His desk, his stove, and the bed by the gallery, from which one looks at the wall.
     m.box(-3, 0, -8, 3, 1, 1.4, oak, 'b');
     m.box(-3, 1, -8.4, 1.4, 0.12, 0.8, deco({ tex: 'register', tint: 0xe6dcc0 }), 'b');
