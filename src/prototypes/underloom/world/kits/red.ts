@@ -9,11 +9,11 @@ import { deco, drape, shade, tube } from './common';
 const cord = deco({ tint: 0xd8342c, glow: 0.95 });
 
 /** A carrier's bag, lined and padded. The front, towards local +z, takes the pocket. */
-export function bag(m: Mason, r: ShapeKit, mark: 'fare' | 'snuff' | 'patch', [x, y, z]: P, yaw: number, w: number, h: number, d: number, tint: number) {
+export function bag(m: Mason, r: ShapeKit, mark: 'fare' | 'firebag' | 'patch', [x, y, z]: P, yaw: number, w: number, h: number, d: number, tint: number) {
   const reach = d / 2 + 0.034;
   r.mark(mark, x + Math.sin(yaw) * reach, y + h - 0.19, z + Math.cos(yaw) * reach, yaw);
   m.at(x, y, z, yaw, () => {
-    const cloth = deco({ tex: 'cloth', tint }),
+    const cloth = deco({ tex: 'cloth', tint, glow: mark === 'firebag' ? 0.95 : 0 }),
       tape = { ...cloth, tint: shade(tint, 0.58) },
       piping = { ...cloth, tint: 0xffdda1, glow: 0.24 };
     m.box(0, 0, 0, w, h, d, { ...cloth, solid: 'cloth' }, 'b');
@@ -34,7 +34,7 @@ export function bag(m: Mason, r: ShapeKit, mark: 'fare' | 'snuff' | 'patch', [x,
         for (const s of [-1, 1]) tube(m, [roll(s * 0.36), roll(s * 0.42)], 0.216, tape, { n: 12 });
         tube(m, [roll(-0.53), roll(0.53)], 0.09, piping, { n: 8 });
       }
-    } else if (mark === 'snuff') {
+    } else if (mark === 'firebag') {
       // The neck of the fire bag is drawn tight twice.
       for (const side of [-1, 1]) {
         const fold = (u: number, v: number): P => [
@@ -61,7 +61,7 @@ export function stitched(r: Room, id: string, mark: string, width: number, tint:
     forward = (x: number, y: number, z: number) => mouth.clone().set(
       mouth.x + x * Math.cos(yaw) + z * Math.sin(yaw), mouth.y + y, mouth.z - x * Math.sin(yaw) + z * Math.cos(yaw)),
     w = width / 2, h = Math.min(0.48, width * 0.53),
-    felt = deco({ tex: 'cloth', tint, double: true, glow: 0.23 }),
+    felt = deco({ tex: 'cloth', tint, double: true, glow: mark === 'firebag' ? 0.87 : 0.23 }),
     rim = { ...felt, tint: 0xf2d399, glow: 0.25 },
     inner = { ...felt, tint: 0x301c2c },
     prize = () => r.item(id, forward(0, -Math.min(0.5, h + 0.05), 0.29)),

@@ -40,7 +40,7 @@ const dye: RegionPlan = {
       name: 'The Madder Vat', role: 'test', mins: 5, secs: 16,
       palette: 'dyeMadder', palettes: { '#dyer': 'dyeMadderLow' },
       idea: 'A red lake that lights if you look at it wrong. Everything you do here is about where the sparks go.',
-      items: [{ id: 'dy-notion-snuff', kind: 'notion', what: 'pinch', needs: 'unpick', how: 'In a fireproof bag on the cool side of the last cut.' }],
+      items: [{ id: 'dy-notion-finial', kind: 'notion', what: 'lightningrod', needs: 'unpick', how: 'In a fireproof bag on the cool side of the last cut.' }],
       life: { mordant: 3, scald: 1 },
     },
     weld: {

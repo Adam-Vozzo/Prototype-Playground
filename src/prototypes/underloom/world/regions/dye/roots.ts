@@ -176,8 +176,8 @@ export const madder: Shape = (m, r) => {
       limb(m, [at(R * 0.4, 6), at(R * 1.05, 5.95), at(s, 4.7), at(s * 1.08, 2), at(s + 1.2, -0.1)].slice(0, low ? 5 : 3), (t) => (0.24 * R + 0.12) * (1 - (low ? 0.55 : 0.3) * t), bark, wood, { n: 6, fine: 2, cut });
     }
   }
-  // The tin sits on the cool side of the last cut, above the red.
-  bag(m, r, 'snuff', [4.68, TOP + 0.01, 8.92], 2.26, 1.45, 0.94, 0.76, 0x487f8b);
+  // A copper point for the Woad Vat. The pale canvas catches the light above the red.
+  bag(m, r, 'firebag', [4.68, TOP + 0.01, 8.92], 2.26, 1.45, 0.94, 0.76, 0x72e6f8);
   for (const [x, z, w] of KNUCKLES) {
     const radius = w * 0.54;
     for (let j = 0; j < 9; j++) {

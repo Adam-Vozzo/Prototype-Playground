@@ -85,7 +85,7 @@ const rooms: Lives = {
     await animals(r);
   },
   async madder(r) {
-    stitched(r, 'dy-notion-snuff', 'snuff', 0.84, 0x46778e, 'stripe');
+    stitched(r, 'dy-notion-finial', 'firebag', 0.84, 0x9efffd, 'stripe');
     for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
     if (!r.flag('#dyer')) {
       lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, KNUCKLES);
