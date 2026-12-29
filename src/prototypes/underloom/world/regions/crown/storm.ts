@@ -48,13 +48,13 @@ export interface Weather {
   /** Which of the six comes next, 1 to 6, and how many seconds are left to it. */
   readonly next: { n: number; left: number };
 }
-export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: boolean; rods?: { tip: P3; near?: number }[]; wet?: { at: P3; w: number; d: number }[] } = {}): Weather | null {
+export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: boolean; copper?: boolean; rods?: { tip: P3; near?: number }[]; wet?: { at: P3; w: number; d: number }[] } = {}): Weather | null {
   if (still(r)) return null;
   const { game } = r,
     hero = game.player,
     [w, h, d] = r.plan.size!;
   if (o.rain ?? true) {
-    const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, d / 2), { thick: 0.34, wind: [2.4, 0.6], color: 0x9aa6b2, size: 2.2 });
+    const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, o.lee ?? d / 2), { thick: 0.34, wind: [2.4, 0.6], color: 0x9aa6b2, size: 2.2 });
     r.m.group.add(rain.mesh);
     r.off(() => rain.dispose());
     // The storm may end next door, with this room standing ready.
@@ -182,7 +182,11 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
       here = r.box.containsPoint(a.copy(hero.pos).setY(hero.pos.y + 0.5)) && hero.hp > 0;
     if (here) {
       /* being told */
-      if (n === SIX && left < TELLS && !game.ui.busy) {
+      // In the lee of the vane one hears only the distant rods. A stroke
+      // already committed out on the boards must still fall where it was aimed.
+      const sheltered = o.lee !== undefined && game.solids.zone('shelter', a.copy(hero.pos).addScaledVector(UP, 0.8));
+      if (sheltered && told && left > SURE) quiet();
+      if (n === SIX && left < TELLS && !game.ui.busy && (!sheltered || told)) {
         if (left > SURE || !told) aim.copy(hero.pos), (aim.y = ground(hero.pos));
         if (!told) {
           told = true;
@@ -223,7 +227,7 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
           if (told) sixth();
         } else if (rods.length) {
           const q = rods[(past - 1) % rods.length];
-          strike(q.tip, q.foot, 0.4);
+          strike(q.tip, q.foot, o.lee !== undefined && !calm ? 0.62 : 0.4);
         } else strike(r.p((past - 3) * 16, h * 0.7, -d), r.p(0, h * 0.7, 0).y, 0.25);
         if (runs.length) underfoot();
       }

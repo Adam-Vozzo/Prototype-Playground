@@ -42,20 +42,33 @@ function handle(r: Room, id: string, at: V3, label: () => string, use: () => voi
     update() {},
   } as unknown as Entity);
 }
-/** As on the jumping plank, lean over only if the player has stopped to look
- * out. Leave their camera alone from the first touch until they step away. */
-function lookDown(r: Room, x: number, y: number, z: number, yaw: number, pitch: number) {
-  const { player, rigging, input } = r.game, centre = r.p(x, y, z);
+/** A long pause to look down. Once a hand takes the camera at a lookout,
+ * leave it alone for the rest of the visit, even after stepping back. */
+function lookDown(r: Room, ...views: [number, number, number, number, number][]) {
+  const { player, rigging, input, ui } = r.game;
+  const seats = views.map(([x, y, z, yaw, pitch]) => ({ centre: r.p(x, y, z), yaw, pitch }));
   let paused = 0, own = false;
   r.every((dt) => {
-    const d = player.pos.distanceTo(centre);
-    if (d > 3.4) own = false;
-    else if (Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4 || player.aiming) own = true;
-    if (d > 1.1 || own || !player.grounded || Math.hypot(player.vel.x, player.vel.z) > 0.4 || Math.cos(rigging.yaw - yaw) < 0.61) {
+    if (own) return;
+    const seat = seats.find(({ centre }) => player.pos.distanceToSquared(centre) < 3.4 ** 2);
+    if (!seat) {
       paused = 0;
       return;
     }
-    if ((paused += dt) > 0.38 && rigging.pitch < pitch) rigging.pitch += (pitch - rigging.pitch) * Math.min(1, 2.6 * dt);
+    if (input.look.x || input.look.y || player.aiming || (paused > 3 && (input.move.x || input.move.y))) {
+      own = true;
+      return;
+    }
+    if (player.pos.distanceToSquared(seat.centre) > 1.1 ** 2 || !player.grounded || player.lock || ui.talking ||
+        input.move.x || input.move.y || Math.hypot(player.vel.x, player.vel.z) > 0.08 || Math.cos(rigging.yaw - seat.yaw) < 0.61) {
+      paused = 0;
+      return;
+    }
+    paused += dt;
+    if (paused > 3 && rigging.pitch < seat.pitch) {
+      const speed = Math.min(0.36, (paused - 3) * 0.48, (seat.pitch - rigging.pitch) * 1.55);
+      rigging.pitch += Math.min(seat.pitch - rigging.pitch, speed * dt);
+    }
   });
 }
 const dist = (a: V3, b: V3) => a.distanceTo(b);
@@ -119,13 +132,13 @@ const lives: Lives = {
 
   async walk(r) {
     furnish(r, { 'kr-notion-vane': 'vane' });
-    weather(r, { wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
+    weather(r, { lee: 34.5, wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
     tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
-    gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
+    gale(r, [0, 15, 20.8], [26, 18, 25.6], [0, 0, 6.6], { every: 5, low: 0.35 });
     gale(r, [0, 15, -16], [26, 18, 44], [-2.9, 0, 0], { every: 7, low: 0.4 });
     r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'The ball came off this one, and the lightning has not looked at it since. There are holes in the wood at head height. They are about as wide as a pin.', facts: ['Takes: a pin', 'Then it takes lightning'] });
-    await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [0, 24.6, 35], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
+    await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [2.47, 24.6, 34.87], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
   },
 
   async arch(r) {
@@ -146,24 +159,14 @@ const lives: Lives = {
     gale(r, [3, 52, 0], [30, 22, 30], [6.4, 0, 2.6], { every: 5, low: 0.2 });
     gale(r, [6, 96, 0], [24, 14, 26], [4.6, 0, 0], { every: 7 });
     hen(r);
-    lookDown(r, -8.84, 97, 12.43, 1.22, 1.14);
+    lookDown(r, [-8.84, 97, 12.43, 1.22, 1.14], [17.35, 102, -1, Math.PI / 2, 1.08]);
     r.read('kr-look', r.mark('look').at.clone().setY(r.mark('look').at.y + 1.3), { title: 'Down', text: 'That is everywhere you have been. It looks as if it would fit in a drawer.' });
     r.read('kr-boots', r.p(12.6, 102.2, -1), {
       title: 'Thirty-One Pairs of Boots',
       text: 'Along a plank that goes nowhere, side by side, toes out. Nobody is in them. In the last pair is a note: IT IS QUICKER. HOLD YOUR HAT OPEN AND THEY PUT THE KETTLE ON WHEN THEY SEE YOU.',
       facts: ['Below: the town'],
     });
-    const { player: p, save, rigging, input } = r.game,
-      [tip, above] = [r.p(16.4, 101, -1), 1.08];
-    // Out at the end of the plank it leans over, as one does. A hand on the camera has it at once, and until one has been back it is not asked again.
-    let still = 0,
-      own = false;
-    r.every((dt) => {
-      if (Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4) (still = 0), (own = true);
-      const out = p.grounded && p.pos.x > tip.x && p.pos.y > tip.y && Math.abs(p.pos.z - tip.z) < 1.2;
-      if (!out) return void ((still = 0), p.pos.x < tip.x - 3 && (own = false));
-      if (!own && (still += dt) > 0.35 && rigging.pitch < above) rigging.pitch += (above - rigging.pitch) * Math.min(1, 1.6 * dt);
-    });
+    const { player: p, save } = r.game;
     r.every(() => void (p.pos.y > r.box.min.y + 96 && r.box.containsPoint(p.pos) && !save.flags['crown:top'] && (save.flags['crown:top'] = 1)));
   },
 
@@ -178,7 +181,7 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
-    lookDown(r, -20, 1.56, 35.6, 0.2, 1.26);
+    lookDown(r, [-20, 1.56, 35.6, 0.2, 1.26]);
     await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
     if (!still(r)) await homeward(r);
   },

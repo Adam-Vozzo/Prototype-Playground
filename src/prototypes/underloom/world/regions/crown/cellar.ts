@@ -38,6 +38,20 @@ export function cellar(m: Mason, r: Kit) {
     m.tri([0, 0.008, 0], on(e, 0.008, 1.05), on(a, 0.008, 1.05), { ...brick, tint: 0x8c84a0, foot: 0 });
   }
 
+  // The mason laid the flags in rings round the receiver. Pale stone wears
+  // through where the cellarer walks, with brass in the two expansion joints.
+  const pave = chance(m, 0, 0, 0, 94);
+  const flag = (a: number, d: number, y: number): P => [Math.cos(a) * RX * d, y, Math.sin(a) * RZ * d];
+  for (let row = 0; row < 8; row++) {
+    const count = 12 + 5 * row;
+    for (let j = 0; j < count; j++) {
+      const a = (j + row * 0.39) * tau / count, e = a + tau / count - 0.004;
+      const y = 0.018 + pave() * 0.006, d = (row + 0.04) / 8, r = (row + 1) / 8;
+      const tint = shade([0x655569, 0x79708a, 0x9a8c8b, 0xc8b2a1, 0xdecbb9, 0xdccbb5, 0xa4919e, 0x857992][row], 0.83 + pave() * 0.31);
+      m.quad(flag(a, d, y), flag(e, d, y), flag(e, r, y), flag(a, r, y), deco({ ...brick, tint, cell: 2 }));
+    }
+  }
+  for (const d of [0.39, 0.735]) tube(m, Array.from({ length: 61 }, (_, j) => flag(j * tau / 60, d, 0.02)), 0.046, deco(k.copper), { n: 5, caps: false });
   // Everything in here is seen from the middle.
   const turnedIn = (a: P, b: P, e: P, d: P, coat: Coat) => m.quad(b, a, d, e, coat);
   // The bins, and piers between them.
@@ -70,6 +84,18 @@ export function cellar(m: Mason, r: Kit) {
     // An edge of paler brick along the arch.
     tube(m, Array.from({ length: S + 1 }, (_, j) => on(at(j), arch(j), -0.02)), 0.11, deco({ ...brick, tint: 0xb8a4b8 }), { n: 4, caps: false });
     if (open) continue;
+    // The back of each bin and the returns used to stop short below the arch.
+    // Carry a second wythe right round behind the pier to close the joints.
+    for (let i = 0; i < 4; i++) {
+      const p = mix(t0, t1, i / 4), q = mix(t0, t1, (i + 1) / 4);
+      m.quad(on(p, -0.02, 1.12), on(q, -0.02, 1.12), on(q, SPRING, 1.12), on(p, SPRING, 1.12), { ...brick, tint: 0x443759, double: true });
+      m.quad(on(p, 0.012), on(q, 0.012), on(q, 0.012, 1.12), on(p, 0.012, 1.12), { ...brick, double: true });
+    }
+    for (const y of [0.08, 3.12, 4.98]) {
+      const p = on(t0, y, -0.07);
+      turned(m, ...p, [[0, 0.42], [0.11, 0.48], [0.19, 0.36]], 8, deco({ ...brick, tint: 0xceafa3 }));
+    }
+    beam(m, on(t0, 0.14, -0.03), on(t0, 5.3, -0.03), 0.54, 0.49, brick);
     turnedIn(on(e, 0, 1.05), on(a, 0, 1.05), on(a, head, 1.05), on(e, head, 1.05), { ...brick, tint: 0x40384e });
     // Three shelves of weather.
     const long = Math.hypot(on(e, 0)[0] - on(a, 0)[0], on(e, 0)[2] - on(a, 0)[2]);
@@ -88,6 +114,8 @@ export function cellar(m: Mason, r: Kit) {
       }
     }
   }
+  // Bright rims round the vault, then a dark well overhead.
+  for (const y of [4.88, 5.34]) tube(m, Array.from({ length: 65 }, (_, j) => on(tau * j / 64, y, -0.1)), 0.07, deco(k.copper), { n: 6, caps: false });
   // The vault: ribs that go up from the piers and meet round a plug of iron.
   const dome = (t: number, u: number): P => {
     const s = Math.cos((u * Math.PI) / 2);
@@ -104,12 +132,23 @@ export function cellar(m: Mason, r: Kit) {
     }
   for (const [t] of bays) tube(m, [0, 0.2, 0.4, 0.6, 0.8, 0.94].map((u) => dome(t, u)), 0.17, deco({ ...brick, tint: 0xa894ac }), { n: 5, caps: false });
 
+  // Close the spandrels all the way up to the course under the roof.
+  // From the last stair a jumping hand could catch the back of the vault.
+  for (let i = 0; i < joints.length; i++) {
+    const a = joints[i], b = joints[(i + 1) % joints.length];
+    const p = on(a, 11.99), q = on(b, 11.99);
+    m.quad(on(b, SPRING), on(a, SPRING), p, q, brick);
+    m.tri([0, 11.99, 0], q, p, brick);
+  }
+
   // The passage from the hatch.
   const [w0, w1] = [on(IN[0], 0), on(IN[1], 0)],
     wall = (p: P, q: P, h: number, coat = brick) => m.quad(p, q, [q[0], h, q[2]], [p[0], h, p[2]], coat);
   const door = r.doors['kr-7'],
     dl = door.at[0] - door.wide / 2;
   wall([w0[0], 0, w0[2]], [dl - 0.5, 0, -9.96], 4.4);
+  // The right jamb falls short of the corner of the passage.
+  wall([dl + door.wide, 0, -9.91], [11.6, 0, -9.91], 4.4);
   wall([11.6, 0, -9.96], [11.6, 0, w1[2]], 4.4);
   wall([11.6, 0, w1[2]], [w1[0], 0, w1[2]], 4.4);
   turnedIn([w0[0], 4.3, w0[2]], [w1[0], 4.3, w1[2]], [11.6, 4.3, -9.96], [dl - 0.5, 4.3, -9.96], { ...brick, tint: 0x5c5068 });
@@ -124,6 +163,8 @@ export function cellar(m: Mason, r: Kit) {
   });
 
   demijohn(m, r);
+  // The cellarer's brass rail carries small pools of light up the spiral.
+  const thread = deco({ ...k.copper, tint: 0xf6b460, cell: 99 });
 
   // Round it and up: boards on posts, and on ropes from the ribs where there is no room for a post.
   const R = 4.4,
@@ -135,7 +176,16 @@ export function cellar(m: Mason, r: Kit) {
       d = u > 0.9 ? mix(R, 2, (u - 0.9) / 0.1) : R;
     path.push([C[0] + Math.cos(a) * d, 0.03 + UP * Math.min(1, u / 0.95), C[2] + Math.sin(a) * d]);
   }
-  const line = way(m, path, [1.5, 1.4, 1.3, 1.3, 1.3, 1.2], { n: 46, coat: { ...duck, tint: 0xe4d0c4 }, rail: 'r', tint: 0xd8b0a0, thick: 0.1 });
+  const line = way(m, path, [1.5, 1.4, 1.3, 1.3, 1.3, 1.2], { n: 46, coat: { ...duck, tint: 0xe9b67d }, rail: 'r', tint: 0xd8b0a0, thick: 0.1 });
+  const edge = line.map(([x, y, z]): P => [x + (x - C[0]) * 0.16, y - 0.076, z + (z - C[2]) * 0.16]);
+  tube(m, edge, 0.109, thread, { n: 8 });
+  for (const i of [2, 11, 20, 29, 38]) {
+    const [x, y, z] = edge[i];
+    m.bar([x, y - 0.44, z], [x, y, z], 0.066, thread, 6);
+    turned(m, x, y - 0.71, z, [[0, 0.09], [0.12, 0.16], [0.34, 0.14], [0.4, 0.08]], 8, deco({ tint: 0xffcc7c, glow: 0.95 }));
+    turned(m, x, y - 0.37, z, [[0, 0.22], [0.14, 0.07]], 8, thread);
+    m.lamp(x, y - 0.54, z, 0xffaf5b, 4.5, 1.3);
+  }
   line.forEach((p, i) => {
     if (i < 4 || i % 4) return;
     const [dx, dz] = [p[0] - C[0], p[2] - C[2]],
@@ -158,7 +208,7 @@ export function cellar(m: Mason, r: Kit) {
   r.mark('temper', -9.3, 1.2, -2.4);
   c.clutter(m, -2.4, 0, -6.2, 0.3, ['crate', 'jar', 'jar', 'crate'], { n: 4 });
   // Light: out of the glass, and one warm one by the way out.
-  for (const [x, y, z, l, h] of [[-7.5, 3, -4, 8, 0x9a90ff], [-7, 3, 5.4, 8, 0x8ab0ff], [6.6, 3, 6, 8, 0xa08cff], [0, 3, -7, 8, 0x90a8ff]] as const) m.lamp(x, y, z, h, l, 1.2);
+  for (const [x, y, z, l, h] of [[-7.5, 3, -4, 9, 0xb0a6ff], [-7, 3, 5.4, 8, 0x8ab0ff], [6.6, 3, 6, 8, 0xa08cff], [0, 3, -7, 8, 0x90a8ff]] as const) m.lamp(x, y, z, h, l, 1.55);
   c.lamp(m, r, 10.9, 3.4, -6.4, { kind: 'wall', yaw: -Math.PI / 2, color: k.hue.glow, reach: 7, power: 1.4 });
   for (const p of [[-6, 6.4, 5], [6.4, 6.4, 3], [-6, 6.8, -4]]) r.mark('den', p[0], p[1], p[2]);
 }
@@ -204,20 +254,19 @@ function demijohn(m: Mason, r: Kit) {
   bolt([[-0.42, 4.77, 0.38], [-0.26, 4.02, 0.2], [-0.02, 3.67, -0.16], [-0.22, 3.36, -0.35], [0.46, 2.86, 0.11], [0.2, 2.68, 0.04], [0, 1.79, 0]], 0.062);
   bolt([[-0.02, 3.67, -0.16], [0.72, 3.38, -0.27], [0.97, 3.02, -0.53], [1.62, 2.55, -0.78]], 0.029);
   bolt([[-0.22, 3.36, -0.35], [-0.83, 3.17, -0.82], [-1.19, 2.71, -0.81]], 0.023);
-  // Nobody walks through it.
-  for (const yaw of [0, Math.PI / 4]) {
-    m.at(x, 0, z, yaw, () => {
-      m.clip(0, LIFT + 0.5, 0, 6.2, 4, 2.7);
-      m.clip(0, LIFT + 0.5, 0, 2.7, 4, 6.2);
-    });
+  // The glass itself is drawn by the live room. A climber slides
+  // down its shoulder and can stand on the turned lip below the cork.
+  for (let i = 0; i < 24; i++) {
+    const a = i * tau / 24, b = (i + 1) * tau / 24;
+    for (let j = 1; j < GLASS.length; j++)
+      m.quad(at(b, j - 1, 0), at(a, j - 1, 0), at(a, j, 0), at(b, j, 0), { solid: 'stone', unseen: true });
   }
-  m.clip(x, LIFT, z, 3, CORK - LIFT, 3);
   // Condensation runs down into a copper gutter. Six straps
   // continue down the legs to the drain let into the flags.
   const copper = deco({ ...k.copper, tint: 0xe68b46, glow: 0.39 });
   const patina = deco({ ...k.copper, tint: 0x4a8899, glow: 0.43 });
-  turned(m, x, 0, z, [[0.018, 3.21], [0.026, 3.07], [0.026, 2.71], [0.018, 2.62]], 36, patina, { caps: false });
-  for (const d of [2.69, 3.12]) tube(m, ring(x, 0.022, z, d, { n: 36 }), 0.029, copper, { n: 4, caps: false });
+  turned(m, x, 0.019, z, [[0.018, 3.21], [0.026, 3.07], [0.026, 2.71], [0.018, 2.62]], 36, patina, { caps: false });
+  for (const d of [2.69, 3.12]) tube(m, ring(x, 0.041, z, d, { n: 36 }), 0.029, copper, { n: 4, caps: false });
   turned(m, x, LIFT, z, [[-0.3, 2.71], [-0.23, 2.79], [-0.07, 2.85], [0.04, 2.85], [0.08, 2.71], [0.04, 2.61]], 32, copper, { caps: false });
   turned(m, x, LIFT, z, [[0.026, 2.66], [0.046, 2.27], [0.074, 1.58], [0.044, 0.3]], 32, patina, { caps: 'top' });
   for (const d of [0.34, 0.69, 1.42])
@@ -228,7 +277,7 @@ function demijohn(m: Mason, r: Kit) {
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * tau + 0.2, foot: P = [x + Math.cos(a) * 2.9, 0, z + Math.sin(a) * 2.9];
     beam(m, foot, [x + Math.cos(a) * 2.6, LIFT - 0.13, z + Math.sin(a) * 2.6], 0.34, 0.34, { ...timber, tint: 0xa08c94, cell: 99 });
-    turned(m, ...foot, [[0.01, 0.32], [0.09, 0.32], [0.2, 0.26]], 8, copper);
+    turned(m, ...foot, [[-0.01, 0.32], [0.09, 0.32], [0.2, 0.26]], 8, copper, { caps: 'top' });
     const strap: P[] = [
       [foot[0], 0.13, foot[2]],
       [x + Math.cos(a) * 2.86, LIFT, z + Math.sin(a) * 2.86],
@@ -263,7 +312,7 @@ function demijohn(m: Mason, r: Kit) {
   // One goes round it, hat and all.
   m.clip(x, CORK, z, 0.72, 1, 0.72);
   r.mark('last', x, CORK, z);
-  m.lamp(x, LIFT + 2, z, 0xa8c4ff, 13, 2.4);
+  m.lamp(x, LIFT + 2, z, 0xa8c4ff, 15, 3.6);
   m.lamp(x, CORK + 1, z, 0xc8a8ff, 10, 2);
   m.lamp(-4, 7.4, 0, 0x8c78ff, 9, 1.1);
   r.halo(x, LIFT + 0.29, z, 0x90dfff, 2.4, 0.54, 0.3);
@@ -296,6 +345,18 @@ export function bottle(m: Mason, x: number, y: number, z: number, s: number, k_:
   const tint = WEATHER[Math.floor(k_ * 97) % WEATHER.length],
     out = k_ < 0.2,
     fat = 0.2 + (Math.floor(k_ * 31) % 3) * 0.04;
-  turned(m, x, y, z, [[0, s * fat], [s * 0.56, s * (fat + 0.02)], [s * 0.74, s * 0.08], [s, s * 0.09]], 6, { tint: shade(tint, out ? 0.55 : 0.82), glow: out ? 0 : 0.42, solid: false }, { caps: false });
-  if (!out) turned(m, x, y + s * 0.1, z, [[0, s * (fat + 0.012)], [s * 0.2, s * (fat + 0.022)]], 6, { tint: shade(tint, 2), glow: 1, solid: false, cell: 99 }, { caps: false });
+  // Apothecary flasks, fat jars and long-necked bottles. The last flash
+  // settles at a different height in each, with a meniscus like a wire.
+  const shape = Math.floor(k_ * 23) % 3, shoulder = [0.46, 0.64, 0.72][shape], neck = [0.065, 0.088, 0.15][shape];
+  const glass = deco({ tint: shade(tint, out ? 0.47 : 0.86), glow: out ? 0 : 0.29, cell: 99 });
+  turned(m, x, y, z, [[0, s * fat * 0.8], [0.09 * s, s * fat], [shoulder * s, s * fat],
+    [(shoulder + 0.14) * s, s * neck], [s * 0.89, s * neck], [0.94 * s, s * (neck + 0.03)]], 8, { ...glass, solid: 'stone' }, { caps: false });
+  if (!out) {
+    const level = s * (0.14 + (shoulder - 0.22) * ((k_ * 171) % 1));
+    turned(m, x, y + level, z, [[0, s * (fat + 0.009)], [s * 0.049, s * (fat + 0.015)]], 8, { ...glass, tint: shade(tint, 1.7), glow: 0.95 }, { caps: false });
+    const dx = Math.sin(k_ * 3) * 0.035;
+    m.bar([x - s * fat * 0.72, y + 0.12 * s, z + dx], [x - s * fat * 0.82, y + shoulder * s, z + dx], 0.016, deco({ tint: 0xbadaff, glow: 0.75 }), 3);
+  }
+  turned(m, x, y + s * 0.932, z, [[0, s * neck], [s * 0.084, s * (neck + 0.01)]], 6,
+    { tex: 'greyfelt', solid: 'wood', tint: shape === 2 ? 0xb14a2e : 0xc69760, cell: 99 }, { caps: 'top' });
 }

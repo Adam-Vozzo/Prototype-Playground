@@ -8,7 +8,7 @@
  *   west     back, wind in the face: half a round stage in the lee of every mast; and up a bent gangway to the Post
  *   south    a path that goes round one mast on the left and the next on the right; a gap; and an iron hoop as tall as a person, with an iron bird on it
  */
-import { b, beam, bears, copper, dark, deco, iron, k, masts, mix, ring, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
+import { b, beam, bears, c, copper, dark, deco, iron, k, masts, mix, ring, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
 import { boards, socket } from '../../kits/joinery';
 import { landing, porch } from './landing';
 import { cloth, hemp, pale, silver, STAVES, under } from './stuff';
@@ -78,6 +78,52 @@ function umbrella(m: Mason) {
   socket(m, mix(a[0], e[0], t), 21.6, mix(a[2], e[2], t), 0.98, { ...timber, tint: 0xa89c8c }, { h: 0.2, out: 0.17 });
 }
 
+/** A patch of the lost umbrella, caught and laced over the last yard.
+ * The hoop stays outside it. The open side faces the return boards. */
+function lee(m: Mason, r: Kit) {
+  const oak = { ...dark, tint: 0x78665e }, canvas = { ...cloth, solid: 'cloth' as const };
+  const clothAt = (u: number, v: number): P => [
+    -2.87 + 3.84 * u, 27.65 + 1.23 * u - Math.sin(u * Math.PI) * (0.54 + 0.2 * Math.cos(v * 12)) - 0.38 * v, 34.55 + v * 4.22,
+  ];
+  for (const u of [0, 1]) {
+    const a = clothAt(u, 0), b = clothAt(u, 1);
+    beam(m, a, b, 0.2, 0.17, oak);
+    for (const v of [0.07, 0.92]) {
+      const head = clothAt(u, v), foot: P = [head[0] + (u ? 0 : 0.57), 24.46, head[2] + (0.5 - v) * 0.7];
+      beam(m, foot, head, 0.16, 0.14, oak);
+      beam(m, [foot[0], 26.4, foot[2]], clothAt(u, 0.47), 0.1, 0.14, oak);
+    }
+  }
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 10; j++) {
+    const u = i / 8, v = j / 10;
+    m.quad(clothAt(u, v), clothAt(u, v + 0.1), clothAt(u + 0.125, v + 0.1), clothAt(u + 0.125, v),
+      { ...canvas, tint: j === 2 || j === 8 ? 0xa1c0cc : j % 3 ? 0x2454a3 : 0x306bb8 });
+  }
+  for (const v of [0, 0.3, 0.8, 1]) tube(m, Array.from({ length: 9 }, (_, i) => clothAt(i / 8, v)), 0.055, hemp, { n: 5 });
+  // The back takes the wind. Leave a gap to see the valley over a seated head.
+  for (let i = 0; i < 7; i++) {
+    const y = 24.7 + i * 0.204;
+    beam(m, [-2.43, y, 38.12], [1.05, y, 38.12], 0.14, 0.193, i % 3 ? oak : under);
+  }
+  for (const x of [-1.98, -0.64]) m.box(x, 24.58, 37.69, 0.19, 0.39, 0.51, oak);
+  m.box(-1.31, 24.96, 37.69, 1.8, 0.12, 0.58, silver);
+  c.lamp(m, r, -2.43, 27.36, 37.95, { drop: 0.56, color: k.hue.glow, reach: 7, power: 1.9 });
+  m.zone('shelter', -0.86, 24.49, 36.54, 3.44, 2.95, 3.84);
+}
+
+/** Five brass nails just short of the split, then the burnt end of the walk. */
+function breakEnd(m: Mason, a: P, b: P, w: number) {
+  const d = Math.hypot(a[0] - b[0], a[2] - b[2]);
+  const at = (u: number, v: number): P => [a[0] + ((b[0] - a[0]) * v - (b[2] - a[2]) * u) / d,
+    a[1] + 0.046 + (b[1] - a[1]) * v / d, a[2] + ((b[2] - a[2]) * v + (b[0] - a[0]) * u) / d];
+  for (let i = -2; i <= 2; i++) {
+    const x = i * w / 5;
+    beam(m, at(x - 0.13, 0.11), at(x + 0.13, 0.11), 0.22, 0.04, deco({ ...pale, tint: i % 2 ? 0x501e19 : 0xe05036 }));
+    const p = at(x, 0.35);
+    m.bar([p[0], p[1] - 0.09, p[2]], p, 0.066, deco({ ...copper, tint: 0xffbd76, glow: 0.18 }), 6);
+  }
+}
+
 /** The spur's end. */
 function vane(m: Mason, r: Kit) {
   wheel(m, 0.4, 24.6, 36.3, 3.7, { mast: 0.46, at: [0, 36], arms: [0, 60, 120, 180, 240, 300].map((a) => a * Q) });
@@ -99,6 +145,13 @@ function vane(m: Mason, r: Kit) {
 /** 28 x 36 x 88. */
 export function walk(m: Mason, r: Kit) {
   masts(m, r);
+  // Diagonal stays at the foot of the seven masts. The landings bite
+  // into the first one, the continuous ridge and its knees take the rest.
+  beam(m, [0, 0.35, -41.9], [0, 0.35, 37.6], 1.55, 0.92, dark);
+  for (let z = -36; z <= 36; z += 12) for (const s of [-1, 1]) {
+    if (z === 36 && s > 0) continue;
+    beam(m, [0, 0.56, z + 4.66 * s], [0, 4.7, z], 0.38, 0.42, dark);
+  }
   umbrella(m);
   porch(m, r, 'kr-5', true);
   // The landings, one over the other. What the lower stands on is in landing.ts.
@@ -106,9 +159,9 @@ export function walk(m: Mason, r: Kit) {
   const half = (d: number) => Math.sqrt(5.2 ** 2 - d ** 2);
   m.at(-1.7, 30, -43.92, 0, () => {
     boards(m, Array.from({ length: 13 }, (_, i) => [-Math.cos((i / 12) * Math.PI) * 5.2, Math.sin((i / 12) * Math.PI) * 5.2]), 0, {
-      coat: silver, planks: STAVES, size: 4.8, under, wide: 0.5, thick: 0.11, gap: 0.022, ragged: 0.08,
+      coat: { ...silver, tint: 0x958b89 }, planks: STAVES, size: 2.95, under, wide: 0.5, thick: 0.11, gap: 0.022, ragged: 0.08,
       darks: [-1, 1].map((s) => ({ at: [s * 2.35, 0.2] as [number, number], to: [s * 2.35, 2.4] as [number, number], r: 0.6, k: 0.5 })),
-      worn: { line: [[0, 0], [0.6, 1.6], [3.4, 2.2]], r: 1, tint: 0xdcdcd4 },
+      worn: { line: [[0, 0], [0.6, 1.6], [3.4, 2.2]], r: 1, tint: 0xdfbd98 },
     });
     for (const d of [0.35, 1.72, 3.92]) beam(m, [-half(d) + 0.2, -0.24, d], [half(d) - 0.2, -0.24, d], 0.24, 0.26, { ...dark, solid: false, cell: 99 });
   });
@@ -129,6 +182,8 @@ export function walk(m: Mason, r: Kit) {
     const g = gang(m, pts, w, { rail: 'l', n: 7, tint: 0xd8d4c8 }),
       { line } = g;
     for (const i of [1, 6]) slung(m, [0.4, line[i][1] + 9 + i / 3, mast], g, i);
+    breakEnd(m, line[7], line[6], 1.8);
+    breakEnd(m, line[0], line[1], 1.8);
     // The last board at each end hangs by one nail.
     for (const [i, s] of [[0, -1], [7, 1]]) beam(m, [line[i][0] - 0.6, line[i][1] - 0.1, line[i][2] + s * 0.2], [line[i][0] + 0.5, line[i][1] - 0.75, line[i][2] + s * 0.55], 0.4, 0.09, { ...pale, solid: false, cell: 99 });
   };
@@ -148,7 +203,9 @@ export function walk(m: Mason, r: Kit) {
   // South: round one, round the other.
   const path = gang(m, [[1.4, 21.56, 6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2, 22.6, 19.6], [-2.5, 23.6, 22.8], [-1.2, 24.5, 25.8]], [2.4, 2, 2.6, 1.8, 1.8, 2.8, 1.4], { rail: 'r', n: 18, tint: 0xd8d4c8 });
   for (const [i, z] of [[5, 12], [8, 12], [12, 24], [15, 24]]) slung(m, [0, path.line[i][1] + 8, z], path, i);
+  breakEnd(m, path.line[18], path.line[17], 1.42);
   vane(m, r);
+  lee(m, r);
   // And home from there, for whoever got over: the wind lets nobody jump back. A line of boards with its end in the air, too high to be a way out.
   const home = gang(m, [[-2.6, 24.56, 34.8], [-6.2, 24.5, 30], [-6.8, 24.3, 21], [-5.4, 24.1, 14], [-1.6, 23.9, 10.6]], [2, 1.5, 1.3, 1.4, 1.7], { rail: 'l', n: 16, tint: 0xd8d4c8 });
   for (const [i, z] of [[4, 24], [8, 24], [11, 12], [15, 12]]) slung(m, [0, home.line[i][1] + 7, z], home, i);

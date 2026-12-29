@@ -32,14 +32,58 @@ const thick = (y: number) => {
   },
   at = (deg: number, r: number, y: number): P => [X + Math.cos(deg * Q) * r, y, Z - Math.sin(deg * Q) * r];
 
+/** Long seams under the iron. The facets turn a little as the tree grew.
+ * One strip for the dark in each furrow, two more for its shoulders. */
+function grain(m: Mason) {
+  const flutes = 24, n = 24;
+  const line = (i: number, j: number, side: number): P => {
+    const y = 51 * j / n, a = i * 360 / flutes;
+    const turn = 2.4 * Math.sin(0.37 * y + a * Q * 3) + 1.8 * Math.cos(0.9 * y + a * Q * 7);
+    const rib = side === 0 ? -0.02 : side === 1 ? 0.075 : 0.1 + 0.055 * Math.cos(a * Q * 11 + y * 0.6);
+    return at(a + turn + [0, 1.6, 9.2][side], thick(y) + rib, y);
+  };
+  for (let i = 0; i < flutes; i++) {
+    for (let j = 0; j < n; j++) {
+      if (j >= 8 && j < 21 && i >= 3 && i < 6) continue; // open seam for the lacing
+      for (let k = 0; k < 3; k++) {
+        const next = (q: number) => k === 2 ? line((i + 1) % flutes, q, 0) : line(i, q, k + 1);
+        const tint = shade([0x51352c, 0xd19a71, 0x845142][k], 0.86 + 0.14 * Math.sin(i * 12.9 + j * 0.37) + 0.12 * Math.cos(i * 8.2));
+        const u = i / 4, v = j / 2;
+        m.quad(line(i, j, k), next(j), next(j + 1), line(i, j + 1, k), deco({ ...bark, tint, cell: 99 }),
+          [[u, v], [u + 0.22, v], [u + 0.22, v + 0.5], [u, v + 0.5]]);
+      }
+    }
+  }
+  // The smith folded both edges over and drove the dogs in in pairs.
+  for (const y of [5.5, 13, 22, 32.6, 43.2, 49]) {
+    const r = thick(y) + 0.16;
+    turned(m, X, y, Z, [[-0.15, r - 0.21], [-0.06, r + 0.12], [0.08, r + 0.12], [0.14, r + 0.04],
+      [0.75, r + 0.04], [0.83, r + 0.1], [0.97, r + 0.1], [1.04, r - 0.21]], 28, deco({ ...iron, tint: 0x6d6766 }), { caps: false });
+    for (let i = 0; i < 18; i++) {
+      const a = i * 20 + y;
+      m.bar(at(a, r - 0.07, y + 0.44), at(a, r + 0.12, y + 0.44), 0.126, deco({ ...copper, tint: 0xffb27a }), 7, 0.085);
+      if (i % 4 === 0) beam(m, at(a, r + 0.05, y - 0.19), at(a, r + 0.05, y + 1.13), 0.27, 0.16, deco(iron));
+    }
+  }
+}
+
 function tree(m: Mason) {
   turned(m, X, 0, Z, ROWS, 16, bark, { caps: false });
-  for (const y of [9, 24.6, 35.4, 46]) turned(m, X, y, Z, [[0, thick(y) + 0.1], [0.7, thick(y) + 0.1]], 16, deco(iron), { caps: false });
+  grain(m);
   turned(m, X, 51, Z, [[0, 3.6], [0.6, 3.6], [1, 2.8], [2, 2.4], [2.6, 0.4]], 10, { ...copper, tint: 0xa8c0b4 });
   // Roots, over the round floor and through it.
   for (const [a, l, w] of [[118, 8.6, 0.95], [168, 7.4, 0.8], [222, 9, 1], [262, 7, 0.7], [312, 8.8, 0.95], [352, 7.2, 0.8]]) {
     const bend = a + (a % 4 ? 9 : -8);
     tube(m, spline([at(a, 2.6, 3.4), at(a, 3.9, 1.7), at((a + bend) / 2, l * 0.66, 0.72), at(bend, l, 0.02)], 6), (t) => w * (1 - 0.72 * t), { ...bark, solid: 'wood' }, { n: 7 });
+    // The lashings were paid out after the split. Their ends run through
+    // the deck alongside the old woody roots, leaving the aisles between.
+    for (const s of [-1, 1]) {
+      const eye = at(bend + s * 3, l + 1.15, 0.34);
+      const strand = spline([at(a + s * 4, 2.99, 5.9), at(a + s * 4, 3.53, 3.72),
+        at(a + s * 5, 4.6, 2.35), at(bend + s * 3, l * 0.87, 1.18), eye], 12);
+      tube(m, strand, 0.2, { ...red, solid: 'cloth', tint: s < 0 ? 0x982e20 : 0xdc6137 }, { n: 7 });
+      turned(m, eye[0], 0.19, eye[2], [[0, 0.43], [0.13, 0.42], [0.25, 0.27]], 10, iron);
+    }
   }
   // Its two limbs, down to the ends of the beam that all of it stands on.
   for (const s of [-1, 1]) {
@@ -113,6 +157,32 @@ function stair(m: Mason) {
     const i = Math.max(1, TURNS.findIndex((q) => q[0] >= a));
     return TURNS[i - 1][1] + ((TURNS[i][1] - TURNS[i - 1][1]) * (a - TURNS[i - 1][0])) / (TURNS[i][0] - TURNS[i - 1][0]);
   };
+  // Hammered in beside the stair. A different hand at every landing:
+  // little brass heads left proud, a strip of a work shirt, a tally of days.
+  for (let i = 0; i < 43; i++) {
+    const a = 73 + i * 22.7 + Math.sin(i * 3.4) * 6, y = rise(a) + 1.48 + 0.23 * Math.sin(i);
+    if (a % 360 > 40 && a % 360 < 95 && y > 17) continue;
+    const r = thick(y) + 0.19;
+    const grain = [0xeab676, 0x84523d, 0xb07348, 0xa38e69][i % 4];
+    const face = (x: number, h: number, d = 0) => at(a + x, r + d, y + h + x * 0.013 * Math.cos(i * 7));
+    beam(m, face(-6, 0), face(6, 0), 0.18, 0.4, deco({ ...steps, tint: grain, cell: 99 }));
+    for (const x of [-4.7, 4.7]) m.bar(face(x, 0, -0.23), face(x, 0, 0.13), 0.045, deco(iron), 6);
+    for (let j = 0; j <= i % 5; j++) m.bar(face(j * 1.2 - 2.5, -0.105, 0.1), face(j * 1.2 - 2.1, 0.12, 0.1), 0.016, deco({ ...heart, tint: 0x44241c }), 4);
+    if (i % 3 === 0) m.quad(face(-5, 0, 0.12), face(-5.6, -0.78, 0.18), face(-2.7, -0.66, 0.2), face(-4, 0, 0.12), deco({ ...red, tint: i % 2 ? RED : 0xcac5a3 }));
+  }
+  // At the landings the scraps lie one over another. Light from the
+  // split catches the twists of wire the climbers used instead of nails.
+  for (const [a, level] of [[404, 16], [681, 26], [1031, 40]]) {
+    for (let i = 0; i < 6; i++) {
+      const h = level + 0.89 + (i % 3) * 0.49 + 0.09 * Math.sin(i * 2.2);
+      const pin = a - 8 + (i >= 3 ? 15 : 0) + Math.cos(a + i * 5) * 2;
+      const point = (u: number, v: number, r = 0) => at(pin + u, thick(h) + 0.22 + r, h + v + u * Math.sin(i * 6.7) * 0.017);
+      beam(m, point(-6.8, 0), point(6.8, 0), 0.16, 0.34, deco({ ...steps, tint: [0xdbb76f, 0x8f3b27, 0xc2b7aa][i % 3], glow: 0.21 }));
+      m.bar(point(0, 0, -0.25), point(0, 0, 0.15), 0.065, deco({ ...copper, tint: 0xfdd492, glow: 0.24 }), 7);
+      for (const x of [-4.6, -3.5, 2.3, 3.4, 4.5].slice(i % 4))
+        m.bar(point(x, -0.11, 0.09), point(x + 0.48, 0.11, 0.09), 0.016, deco(iron), 4);
+    }
+  }
   // Each flight is tied to an iron stringer. Lamps fixed to it light the
   // outside curve, so one can trace the winding from the Field and from below.
   for (const [start, finish] of [[52, 382], [432, 652], [702, 1009]]) {

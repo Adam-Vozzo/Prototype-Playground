@@ -60,7 +60,7 @@ const pane = (m: Mason, X: (y: number) => number, z0: number, z1: number, y0: nu
 
 /** Askew, one wing down on the rafter so that it can be got at, and seen from the door at that end. */
 function kite(m: Mason) {
-  const [top, tip, left, right, mid]: P[] = [[-0.2, 8.7, -2.6], [4, 2.86, -3.2], [-2.5, 4.3, -3.2], [4.6, 8.5, -2.5], [1.2, 6.6, -2.7]],
+  const [top, tip, left, right, mid]: P[] = [[-0.2, 8.7, -2.6], [4, 2.86, -3.2], [-3.2, 5.18, -3.2], [4.6, 8.5, -2.5], [1.2, 7.18, -2.7]],
     // A sail between three corners: `u` along its foot, `v` up to its peak.
     piece = (a: P, b: P, p: P, tint: number, n = 4) => {
       const at = (u: number, v: number): P => [0, 1, 2].map((q) => mix(mix(a[q], b[q], u), p[q], v) + (q === 2 ? 0.75 * Math.sin(u * Math.PI) * Math.sin(Math.min(1, v + 0.12) * Math.PI) : 0)) as P;
@@ -69,8 +69,12 @@ function kite(m: Mason) {
   piece(left, mid, top, 0xffc02c);
   piece(mid, right, top, 0xff9c14);
   piece(mid, right, tip, 0xffb824);
-  // The fourth is only pinned along the top, and hangs down on the rafter.
-  const hang = (u: number, v: number): P => [mix(left[0], mid[0], u) + 0.5 * v * (1 - u), mix(left[1], mid[1], u) - v * (2.5 + 0.9 * u + 0.3 * Math.sin(u * 9)), mix(left[2], mid[2], u) + 0.3 * Math.sin(v * 5 + u * 6) * v];
+  // The fourth is only pinned along the top, and pulled clear to the left of the rafter.
+  const hang = (u: number, v: number): P => [
+    mix(left[0], mid[0], u * 0.68) - (0.55 + 2.32 * u) * v,
+    mix(left[1], mid[1], u * 0.68) - v * (3.3 + 0.9 * u + 0.3 * Math.sin(u * 9)),
+    mix(left[2], mid[2], u * 0.68) + 0.3 * Math.sin(v * 5 + u * 6) * v,
+  ];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) m.quad(hang(i / 4, (j + 1) / 3), hang((i + 1) / 4, (j + 1) / 3), hang((i + 1) / 4, j / 3), hang(i / 4, j / 3), { ...silk, tint: 0xf0a020, glow: 0.7 });
   const spar: Coat = { ...rib, tint: 0xe0b880, solid: false };
   m.bar(tip, [top[0] - 0.06, top[1] + 0.3, top[2]], 0.11, spar, 6);
@@ -87,7 +91,7 @@ function kite(m: Mason) {
     for (const s of [-1, 1]) m.tri([x, y, z + 0.03], [x + s * 0.4, y - 0.2, z + 0.06], [x + s * 0.36, y + 0.22, z + 0.06], { ...silk, tint: i % 2 ? 0xffb020 : 0xfff0cc, glow: 0.7 });
   }
   // The thread it is being sewn with, and a reel of that, which is what one sits at.
-  tube(m, spline([hang(0.5, 1), [-0.9, 1.8, -1.6], [-0.7, 1.1, 0.8], [0.2, 0.9, 2.8]], 9), 0.025, { ...hemp, tint: 0xffc850 }, { n: 3, caps: false });
+  tube(m, spline([hang(0.5, 1), [-2.9, 1.42, -1.6], [-0.7, 1.1, 0.8], [0.2, 0.9, 2.8]], 9), 0.025, { ...hemp, tint: 0xffc850 }, { n: 3, caps: false });
 }
 
 /** Four hundred, in twenty rows, and a line through all of them but thirty-one. Pim's is the one at the end, on a slant. */
@@ -119,6 +123,38 @@ function names(m: Mason) {
 }
 
 /** 20 x 12 x 20. */
+/** The sailmaker works at the low reel. The cuttings end up in the rug,
+ * and the few dry lengths of silk wind back on to the rack by the doors. */
+function sewing(m: Mason, r: Kit) {
+  const skeins = [0xad6440, 0xdfc79d, 0x6b908c, 0xd49657, 0x79637e, 0x809699];
+  const reel = (x: number, y: number, z: number, h: number, w: number, i: number) => {
+    turned(m, x, y, z, [[0, w], [0.07, w], [0.08, w * 0.49], [h - 0.07, w * 0.49], [h - 0.06, w], [h, w]], 12, deco(boards), { caps: 'top' });
+    turned(m, x, y + 0.076, z, [[0, w * 0.82], [h * 0.39, w * 0.91], [h - 0.144, w * 0.74]], 12, { ...hemp, tint: skeins[i % skeins.length] }, { caps: false });
+    m.bar([x, y + h - 0.03, z], [x, y + h + 0.013, z], w * 0.28, deco(iron), 8);
+  };
+  const n = chance(m, -2, 1, 9, 159);
+  for (const x of [-4.8, 1.3]) beam(m, [x, 0, 9.56], [x, 5.3, 9.56], 0.23, 0.18, rib);
+  for (const y of [0.63, 1.86, 3.12, 4.62]) {
+    m.box(-1.75, y - 0.12, 9.35, 6.4, 0.12, 0.62, boards);
+    for (let j = 0; j < 10; j++) {
+      if (n() < 0.25) continue;
+      reel(-4.4 + j * 0.58, y, 9.34, 0.31 + 0.64 * n(), 0.17 + 0.09 * n(), j + Math.floor(y));
+    }
+  }
+  for (const [x, z, i] of [[-0.19, 3.4, 2], [0.9, 4.06, 0], [1.26, 3.16, 3]]) reel(x, 0.88, z, 0.34, 0.128, i);
+  const tail = spline([[0.94, 1, 4.04], [0.6, 0.92, 3.96], [0.18, 0.91, 4.5], [0.1, 0.69, 4.64], [0.32, 0.2, 4.52], [0.72, 0.064, 4.91]], 16);
+  tube(m, tail, 0.024, { ...hemp, tint: 0xc05438 }, { n: 5 });
+  // Pairs of shears, their tips pointing past the edge of the cutting.
+  for (const s of [-1, 1]) {
+    const x = 0.24 + 0.096 * s;
+    tube(m, Array.from({ length: 13 }, (_, j): P => [x + Math.cos(j * Math.PI / 6) * 0.083, 0.903, 3 + 0.103 * Math.sin(j * Math.PI / 6)]), 0.018, deco(iron), { n: 5 });
+    m.bar([x, 0.902, 3.07], [0.24 - s * 0.078, 0.917, 3.52], 0.031, deco({ ...iron, tint: 0xd4c7a7 }), 5, 0.008);
+  }
+  // The lamp is hung from the tie, low enough to light the work.
+  c.lamp(m, r, 0.77, 6.46, 1.75, { drop: 3.7, power: 1.66, reach: 6.2, color: 0xffc27a });
+  c.lamp(m, r, 7, 6.47, 7.6, { drop: 2.7, power: 1.4, reach: 6, color: 0xffc588 });
+}
+
 export function loft(m: Mason, r: Kit) {
   r.floor(boards);
   for (const s of ['n', 's'] as const) r.wall(s, { ...planks, tint: 0x9c7450 }, { reveal: duck });
@@ -143,6 +179,15 @@ export function loft(m: Mason, r: Kit) {
         [a, e, d] = [(i / 14) * 2 * Math.PI, ((i + 1) / 14) * 2 * Math.PI, [3, 2.2, 1.2][q]];
       m.tri(at(0, 0), at(a, d), at(e, d), deco({ tex: 'cloth', tint: [0x6a4a44, 0xb8a890, 0x4c5a60][q], uv: 1.2 }));
     }
+  // A border of kite tails, irregularly pieced and whip-stitched along the edge.
+  const seam = (a: number, d: number, y: number): P => [3.2 + Math.cos(a) * d * 1.15, y, 2 - Math.sin(a) * d];
+  for (let i = 0; i < 40; i++) {
+    const a = i * Math.PI / 20, e = a + Math.PI / 20, y = 0.034;
+    m.quad(seam(a, 2.28, y), seam(a, 2.94, y), seam(e, 2.94, y), seam(e, 2.28, y),
+      deco({ tex: 'cloth', tint: [0xa5412f, 0x66574c, 0xd69a4a, 0x486970, 0x81473c][i % 5], cell: 99 }));
+    m.tri(seam(a, 2.9, y + 0.006), seam(e, 2.9, y + 0.006), seam((a + e) / 2, 2.34, y + 0.006), deco({ tex: 'cloth', tint: 0xc7ac79, cell: 99 }));
+    for (const u of [0, 0.048, 0.097]) m.bar(seam(a + u, 2.82, 0.044), seam(a + u + 0.046, 3.09 + Math.sin(i * 71) * 0.08, 0.028), 0.022, hemp, 4);
+  }
   // What is behind the kite; and one over the work.
   c.lamp(m, r, 1.8, 10.6, -5, { drop: 3.4, color: 0xffc860, reach: 16, power: 3.4 });
   m.lamp(0.4, 4.4, 4.4, 0xffc890, 12, 1.5);
@@ -168,13 +213,20 @@ export function loft(m: Mason, r: Kit) {
   turned(m, 0.4, 0, 3.4, [[0, 1.1], [0.14, 1.1], [0.16, 0.5], [0.7, 0.5], [0.72, 1.25], [0.86, 1.25]], 12, { ...boards, tint: 0xd0a878, cell: 99 });
   for (const [x, z, s] of [[-1.5, 3.1, 0.5], [0.2, 5, 0.46], [2.2, 3.8, 0.5]] as const) turned(m, x, 0, z, [[0, s * 0.62], [0.08, s * 0.62], [0.1, s * 0.4], [s - 0.08, s * 0.4], [s - 0.06, s * 0.66], [s, s * 0.66]], 8, { ...boards, cell: 99 });
   m.quad([-0.5, 0.875, 2.9], [-0.1, 0.875, 4.2], [1.1, 0.875, 3.7], [0.7, 0.875, 2.6], { ...silk, glow: 0.4, double: false });
+  sewing(m, r);
   k.nook(m, r, -7, 0, 6.6, 'rope', { s: 2.6, yaw: W });
   c.clutter(m, 8, 0, 5.2, 0.4, ['bucket', 'crate', 'sack'], { n: 3 });
   // Oilskins, on pegs, still in the shape of whoever they were.
   m.box(6, 3.4, 9.24, 3.4, 0.12, 0.3, { ...rib, solid: false });
   for (let i = 0; i < 4; i++) {
     const x = 4.8 + i * 0.8;
-    m.quad([x - 0.2, 3.36, 9.2], [x + 0.2, 3.36, 9.2], [x + 0.34, 1.8, 8.9], [x - 0.34, 1.8, 8.9], deco({ tex: 'stormcloth', tint: [0x8a9a90, 0x6a7c88, 0x9a8a78, 0x7a8890][i], cell: 99, double: true }));
+    const tint = [0xa9b998, 0x68869d, 0xe39b46, 0xa96c49][i];
+    const oil = deco({ tex: 'stormcloth', tint, cell: 99, double: true });
+    m.bar([x, 3.41, 9.34], [x, 3.49, 8.92], 0.07, deco(iron), 7);
+    const hem = 1.5 + 0.31 * Math.sin(4 * i);
+    turned(m, x, hem, 9.02, [[0, 0.33], [0.6, 0.265], [3.06 - hem, 0.35], [3.38 - hem, 0.13]], 10, oil, { caps: false });
+    for (const s of [-1, 1]) tube(m, [[x, 3.2, 9.02], [x + s * 0.32, 3.02, 8.95], [x + s * 0.28, 2.24, 8.77]], 0.12, oil, { n: 7 });
+    for (let j = 0; j < 4; j++) m.bar([x, 2.22 + j * 0.24, 8.84], [x, 2.22 + j * 0.24, 8.65], 0.033, deco(iron), 6);
   }
   r.mark('lint', 8.4, 0, 7.8);
   r.mark('window', -9.4, 2, 0);
