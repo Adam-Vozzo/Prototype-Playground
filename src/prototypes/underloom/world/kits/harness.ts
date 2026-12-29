@@ -116,7 +116,7 @@ export function vault(m: Mason, x: number, y: number, z: number, w: number, d: n
   }
 }
 /** Hangs from (x,y,z) (its crown); `h` to the lip. */
-export function bell(m: Mason, x: number, y: number, z: number, h: number, o: { mute?: boolean; solid?: boolean; tint?: number; yoke?: number; tilt?: number; rod?: number } = {}) {
+export function bell(m: Mason, x: number, y: number, z: number, h: number, o: { mute?: boolean; solid?: boolean; cover?: boolean; tint?: number; yoke?: number; tilt?: number; rod?: number } = {}) {
   const R = h * 0.5,
     n = h > 2.4 ? 16 : h > 1 ? 12 : 8,
     tint = o.tint ?? hue.bell,
@@ -127,7 +127,7 @@ export function bell(m: Mason, x: number, y: number, z: number, h: number, o: { 
     if (h > 0.3) turned(m, 0, -h, 0, [[0, R], [h * 0.14, R * 0.8], [h * 0.74, R * 0.48]], n, { ...c, solid: false, tint: shade(tint, 0.55) }, { inner: true, caps: false });
     if (h > 0.3) for (const a of [0, 1.05, 2.1]) m.at(0, -h * 0.13, 0, a, () => tube(m, ring(0, 0, 0, h * 0.075, { up: true, n: 8 }), h * 0.022, deco({ ...c, solid: false }), { n: 4, caps: false }));
     if (o.mute) for (let i = 0; i < 7; i++) turned(m, i ? Math.sin(i * 1.05) * R * 0.52 : 0, -h * 1.03 + (i % 3) * 0.018 * h - (i > 3 ? 0.01 * h : 0), i ? Math.cos(i * 1.05) * R * 0.52 : 0, [[0, R * 0.16], [R * 0.12, R * 0.38], [R * 0.4, R * 0.3]], 7, deco({ tex: 'wool', tint: 0xe6dcc8 }));
-    else {
+    else if (!o.cover) {
       m.bar([0, -h * 0.5, 0], [R * 0.05, -h * 0.94, 0], h * 0.022, iron, 4);
       turned(m, R * 0.05, -h * 1.08, 0, [[0, h * 0.02], [h * 0.05, h * 0.07], [h * 0.14, h * 0.06], [h * 0.2, h * 0.02]], 6, iron);
     }
@@ -226,22 +226,35 @@ export function table(m: Mason, x: number, y: number, z: number, long: number, o
   const w = 1.4,
     h = 0.86,
     r = chance(m, x, y, z),
-    linen = { tex: 'greyfelt', tint: 0xcfc8b8 };
+    linen = { tex: 'greyfelt', tint: 0xf8daab, cell: 0.65, glow: 0.14 },
+    oak = { ...wood, tint: 0x81503b, cell: 1.2 },
+    china = deco({ tex: 'plaster', tint: 0xffefdc, glow: 0.25 }),
+    edge = deco({ ...bronze, tint: 0xfbd79a, glow: 0.24 });
   m.at(x, y, z, o.yaw ?? 0, () => {
-    m.box(0, h - 0.1, 0, long, 0.1, w, wood);
+    m.box(0, h - 0.13, 0, long, 0.13, w, oak, '', { ...oak, tint: 0xcb8e59 });
     const n = Math.max(2, Math.round(long / 3) + 1);
-    for (let i = 0; i < n; i++) m.box((i / (n - 1) - 0.5) * (long - 0.9), 0, 0, 0.16, h - 0.1, w * 0.7, { ...wood, cell: 99 }, 'tb');
-    m.quad([-long * 0.48, h + 0.01, w * 0.3], [long * 0.48, h + 0.01, w * 0.3], [long * 0.48, h + 0.01, -w * 0.3], [-long * 0.48, h + 0.01, -w * 0.3], deco(linen));
-    const seats = Math.round((long / 0.95) * (o.laid ?? 1));
-    for (let i = 0; i < seats; i++) for (const s of [-1, 1]) {
-      if (r() < 0.12) continue;
-      const X = ((i + 0.5) / seats - 0.5) * (long - 0.4);
-      turned(m, X, h + 0.02, s * w * 0.3, [[0, 0.08], [0.03, 0.17]], 7, deco({ tex: 'plaster', tint: 0xf2ead6 }));
-      if (r() < 0.7) turned(m, X + 0.24, h + 0.02, s * w * 0.24, [[0, 0.05], [0.08, 0.02], [0.13, 0.055], [0.22, 0.05]], 5, deco({ tex: 'bellmetal', uv: 0.5, tint: hue.bell }));
+    for (let i = 0; i < n; i++) {
+      const X = (i / (n - 1) - 0.5) * (long - 0.9);
+      m.box(X, 0, 0, 0.19, h - 0.13, 0.62, oak, 'tb');
+      m.box(X, 0, 0, 0.22, 0.12, 1.12, oak, 'b');
+      m.box(X, 0.58, 0, 0.21, 0.15, 1.21, oak, 't');
     }
+    const u = long / 2 - 0.14;
+    m.quad([-u, h + 0.01, 0.36], [u, h + 0.01, 0.36], [u, h + 0.01, -0.36], [-u, h + 0.01, -0.36], deco(linen));
+    const seats = o.laid ?? Math.round(long / 1.5);
     for (const s of [-1, 1]) {
-      m.box(0, 0.4, s * (w / 2 + 0.42), long * 0.96, 0.07, 0.34, wood);
-      for (const e of [-0.42, 0, 0.42]) m.box(e * long, 0, s * (w / 2 + 0.42), 0.1, 0.4, 0.28, deco({ ...wood, solid: false }), 'tb');
+      m.box(0, 0.417, s * 1.12, long * 0.96, 0.074, 0.36, oak, '', { ...oak, tint: 0xe8ad76 });
+      m.box(0, 0.29, s * 1.12, long * 0.94, 0.127, 0.13, oak, 't');
+      for (let i = 0; i < n; i++)
+        m.box(((i / (n - 1)) - 0.5) * long * 0.9, 0, s * 1.12, 0.14, 0.42, 0.29, oak, 'tb');
+      // A plate, an upturned cup and an empty spoon loop. The spoons are still on the wall.
+      for (let i = 0; i < seats; i++) {
+        const X = ((i + 0.5) / seats - 0.5) * (long - 1.12) + 0.09 * (r() - 0.5);
+        const Z = s * (0.49 + 0.06 * (r() - 0.5));
+        turned(m, X, h, Z, [[0, 0.09], [0.025, 0.14], [0.058, 0.165], [0.064, 0.148], [0.034, 0.105]], 12, china, { caps: 'top' });
+        turned(m, X + s * 0.32, h, Z, [[0, 0.092], [0.026, 0.096], [0.164, 0.068], [0.184, 0.072]], 10, edge, { caps: 'top' });
+        m.box(X - s * 0.3, h, Z, 0.11, 0.035, 0.048, edge, 'b');
+      }
     }
   });
 }
