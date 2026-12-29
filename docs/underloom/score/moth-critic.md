@@ -11,7 +11,7 @@ At the same width I looked at [Ringwyrm’s street](https://store.steampowered.c
 
 ## Fifteen photographs to send back
 
-In sheet order. Door numbers omit mo-. Positions are local x, y, z in metres. Numbers 3, 4 and 7 are frames during the walk.
+In sheet order. Door numbers omit mo-. Positions are local x, y, z in metres. Numbers 3, 4, 7 and 10 are frames during the walk.
 
 | Plate | Room and entrance | What shows | Smallest repair |
 |---|---|---|---|
@@ -24,7 +24,7 @@ In sheet order. Door numbers omit mo-. Positions are local x, y, z in metres. Nu
 | 7 | First Fold 10   (-4.4, 0.7, -11.1) | A bare glow under the napkin leads into a dark bank. | Show the shade and carry a stitch round the bank. |
 | 8 | Linkman's Gully 10   (10.8, 8.6, -10.4) | The scarf seems to hang on a floating strip. | Pick out the face of the hanging fold below its roll. |
 | 9 | Silk Shaft 8   (-1.7, 82.0, 10.1) | The way back ends in a white rim without a clue. | Bring down a length of the green run to meet the edge. |
-| 10 | Eaten Hall 8   (8.3, 0.0, -26.1) | The bright aisle leads straight past the bride. | Let the flowers at her feet spill into the aisle. |
+| 10 | Eaten Hall 8   (11.9, 0, 6.9) | The bright aisle leads straight past the bride. | Let the flowers at her feet spill into the aisle. |
 | 11 | Tatter Market 4   (9.5, 8.9, 9.3) | The outer road drops away in a sheer, sawn face. | Turn the edge over a hoop and sew it to the skirt. |
 | 12 | Hole in the Wood 15   (5.0, 3.7, 2.0) | The holes burn into one white mass over the little door. | Shade the lips of the holes and save the light for the seam. |
 | 13 | Eaten Hall 14   (-9.7, 22.0, -26.1) | The window pulls the eye past the way down. | Carry a few gold stitches onto the edge of the landing. |
@@ -104,3 +104,13 @@ From 15 the pattern breaks into daylight and I want to see through it. Climb the
 From 16 I see hanging ends above a long fall. How far down do they go? Swim out, dip under, wait for the floor to appear. The view back up through the fringe is extraordinary. Down below I can wait and wait and still have no bearing. From mo-root I get much the same blue until I rise. Let the last plait lie along the bottom all the way to the sill.
 
 **For the camera pass** · Hem west turn, Silk Shaft against the green climb and over its lip, Tinea on the drop, Ravelled Root at the waterline and on the return from mo-root.
+
+## The same walk after the repairs
+
+The two sheets are `out/moth-faults.jpg` and `out/moth-mends.jpg` in the review checkout. The second puts the old picture on the left in each pair. For 10 I used the frame at the turn itself in both sheets. The flower trail is much too far away to judge from the entrance.
+
+I walked down the warm side of the bow to the tables. The green yarn is visible from the Market side of the Beds. At the bottom of the well I can see the next bend in the plait before the last one is lost in the dye. In the Shaft I could read the wrappings on the rungs as I climbed. On the way back out of the Hall the stitches at the lip give me a moment to check before the drop. The bride is still easy to run past. The lower ends of the hanging cloth in the Gully still lose contrast against the bank.
+
+The plan, doors and stitches are as found. I have left the original judgements standing for another pair of eyes.
+
+All 66 directed pairs walked with the late stitches and Tinea's seal open. Six moves took a second attempt or another way round. The static ground survey still finds the 45 pieces of the Shaft's web at 8.6 metres (its silk is drawn at play time) and one place inside the Larder's bell glass.
