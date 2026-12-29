@@ -178,7 +178,7 @@ export const weld: Shape = (m, r) => {
   // And one more to the landing, that the running jump over the slide never needed.
   limb(m, [[17.92, 3.98, -17.9], [17.92, 3.98, -15.7], [17.92, 3.98, -13.5]], () => 0.16, metal, () => [copper, 0.53], { n: 6, caps: 'ab' });
 
-  // A ladle as long as a boat hangs over it all, and in its bowl is what somebody left. The hook over there is for a line.
+  // A ladle as long as a boat hangs over it all, full of what the vat was for. The hook over there is for a line.
   const spoon = low ? 0x80c4ac : 0xf4b840;
   turned(m, 19, 7, 6, [[0, 0.4], [0.24, 1.7], [0.8, 2.5], [1.6, 2.8]], 20, { ...metal, tint: spoon, glow: 0.55 }, { cap: { ...metal, tint: low ? 0xc8b478 : 0xffd250, glow: 0.7 }, caps: 'top' });
   turned(m, 19, 8.6, 6, [[0, 2.8], [0.1, 2.86], [0.1, 2.6], [0.012, 2.56]], 20, { ...metal, tint: shade(spoon, 1.2), glow: 0.6 }, { caps: false });
@@ -198,7 +198,8 @@ export const weld: Shape = (m, r) => {
     const a = i * tau / 12;
     turned(m, 15.4 + Math.sin(a) * 1.17, 7.94, 5.6 + Math.cos(a) * 1.17, [[0, 0.066], [0.05, 0.047]], 6, deco({ tint: 0x754626, glow: 0.48 }));
   }
-  r.mark('soap', 19.8, 8.6, 6);
+  // On the great tray, for whoever came up the pans.
+  r.mark('soap', 21.4, 4.02, -15.7);
   r.mark('ring', 10, 11.6, 2);
   steamMain(m, r, { tex: 'roving', tint: low ? 0x70bca4 : 0xe88428, glow: 0.55 });
   portal(m, r, 'dy-4', { tint: low ? 0xb8b498 : 0xf0c870 });

@@ -11,13 +11,15 @@ import { fuse } from './hero/fuse';
 import { Gait } from './hero/gait';
 import { body, source } from './hero/model';
 import { Worn } from './hero/notions';
-import { upgrades } from './hero/upgrades';
+import { FUSS, LAND, upgrades, type Grown, type Kind } from './hero/upgrades';
 import { Lead } from './hero/lead';
 import { CrookHead, unhook } from './hero/crook';
 import { Feather } from './hero/feather';
 import { clamp, damp, MoveBlend, Pose, smooth, UP, wrap } from './hero/pose';
 import { blobShadow, type Blob } from './hero/shadow';
 import { temper } from '../people/figure';
+import { stitches } from '../world/plan/stitches';
+import { still } from '../ui/still';
 
 export interface Hero {
   node: T.Object3D;
@@ -36,6 +38,17 @@ export interface Hero {
 const SAFFRON = new T.Color(0xffca5c);
 const LINEN = new T.Color(0xffefd1);
 const DOWN = new T.Vector3(0, -1, 0);
+/** Where each kind of find is worn: joint, and how far up it. What the thread winds towards, and where it holds. */
+const PLACE: Record<Kind, [joint: 'crook' | 'hat' | 'chest' | 'hips', up: number]> = {
+  tempers: ['crook', 0.72],
+  patches: ['hips', -0.06],
+  spools: ['hips', 0.05],
+  pockets: ['chest', 0.08],
+  pins: ['hat', 0.14],
+  bell: ['hat', 0.1],
+  toll: ['hat', 0.02],
+  stitches: ['chest', 0.2],
+};
 const a = new T.Vector3(),
   b = new T.Vector3(),
   flow = new T.Vector3(),
@@ -60,7 +73,8 @@ export async function makeHero(): Promise<Hero> {
     new Ribbon(root, j.tailB.position.clone(), 0.64, 8, 1.17),
   ];
   const hook = unhook(j);
-  const kit = upgrades(j, material);
+  const kit = upgrades(j, material, hook);
+  const grown: Grown = { patches: 0, tempers: 0, pockets: 0, spools: 0, pins: 0, stitches: 0, bell: 0, toll: 0 };
   const meshes = fuse(root, { ...kit.shares, skirt_m: skirt.share, tailA_m: tails[0].share, tailB_m: tails[1].share });
   node.add(...meshes);
   for (const t of tails) t.loosen();
@@ -291,7 +305,7 @@ export async function makeHero(): Promise<Hero> {
     figure.apply(pose, now !== was, seam(now, was), dt);
     was = now;
     worn.update(p.notions);
-    kit.update(g.save?.kit, Math.max(p.pinsMax ?? 0, g.save?.kit?.pins ?? 0), p.attack);
+    wind(dt, p, g);
     lead.update(dt, !!p.deep);
     head.update(p.crook);
     plume.update(dt, !!p.lent || p.stitches.has('bias'), s);
@@ -340,6 +354,52 @@ export async function makeHero(): Promise<Hero> {
       }
     }
   }
+  /** What has been found shows. Something new is wound on with a turn on the heel, if they are standing about; the hero is the player's all the while. */
+  function wind(dt: number, p: Player, g: Game) {
+    const own = g.save?.kit;
+    grown.patches = own?.patches ?? 0;
+    grown.tempers = own?.tempers ?? 0;
+    grown.pockets = own?.pockets ?? 0;
+    grown.spools = own?.spools ?? 0;
+    grown.pins = Math.max(p.pinsMax ?? 0, own?.pins ?? 0);
+    grown.stitches = p.lent ? Object.keys(stitches).length : p.stitches.size;
+    grown.bell = +(!!p.lent || p.stitches.has('bell'));
+    grown.toll = +(!!p.lent || p.stitches.has('toll'));
+    const m = kit.update(dt, grown, p.attack, !p.learning && !g.director?.on && !p.seizedBy && p.move !== 'dead');
+    if (!m) return void (turned = 0);
+    const idle = p.move === 'ground' && !p.attack && !p.crouch && !p.carrying && gait.speed < 0.6 && !still.matches;
+    turned += ((idle ? 1 : 0) - turned) * damp(m.t < 0.05 ? 60 : 14, dt);
+    const k = smooth(m.t, 0.08, FUSS - 0.1);
+    node.rotation.y = yaw + k * Math.PI * 2 * turned;
+    node.position.y += Math.sin(k * Math.PI) * 0.09 * turned;
+    const [joint, up] = PLACE[m.kind];
+    j[joint].updateWorldMatrix(true, false);
+    const at = a.set(0, up, 0).applyMatrix4(j[joint].matrixWorld);
+    if (m.landed) {
+      g.sound.play('get.sewn', at, { gain: 0.8, pitch: 1.06 });
+      g.fx.burst('notion', at, { count: 22, color: 0xffca5c, speed: 3.4 });
+      g.fx.burst('ring', at, { size: 0.75, color: 0xffca5c });
+      g.hitstop(0.07);
+      if (!still.matches) g.shake(0.07);
+    } else if (m.t < LAND) {
+      // Twice round, closing in on where it goes.
+      const { strokes } = chemistry(g),
+        n = 14,
+        head = m.t / LAND;
+      for (let i = 0; i <= n; i++) {
+        const q = head - (i / n) * 0.55;
+        if (q < 0) break;
+        const turn = q * Math.PI * 4 + yaw,
+          r = (0.62 - 0.5 * q) * size;
+        b.set(at.x + Math.sin(turn) * r, at.y + (1 - q) * (p.pos.y + 0.1 - at.y), at.z + Math.cos(turn) * r);
+        if (i) strokes.line(from0, b, 0.055 * (1 - i / (n + 1)), 'thread', 0, SAFFRON, 1 - i / (n + 1), 0.35);
+        from0.copy(b);
+      }
+    }
+  }
+  /** How much of the turn on the heel there is to see. */
+  let turned = 0;
+  const from0 = new T.Vector3();
   function loose(dt: number, p: Player, g: Game) {
     air.dt = dt;
     air.girth = 0.172 * size;
@@ -367,8 +427,8 @@ export async function makeHero(): Promise<Hero> {
       b.set(i ? -0.25 : 0.25, -0.1, -1).applyQuaternion(turn);
       b.y = Math.min(b.y, 0.1);
       b.normalize();
-      const bands = g.save?.kit?.pockets ?? 0;
-      t.update(air, a, b, left, i ? 0.34 + bands * 0.085 : 0.48 + bands * 0.16);
+      const { scarf } = kit.out;
+      t.update(air, a, b, left, i ? 0.3 + scarf * 0.8 : 0.4 + scarf * 1.1, 0.92 + scarf * 0.6);
     }
     if (dt > 0) {
       b.subVectors(air.low, lastHips).divideScalar(-dt).clampLength(0, 30).add(air.wind);
@@ -380,7 +440,7 @@ export async function makeHero(): Promise<Hero> {
         path.unshift(path.pop()!.copy(a));
         sample = s.time + 0.016;
       }
-      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size, spring);
+      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size, spring, kit.out.coat);
       if (spring > 0) {
         const { strokes } = chemistry(g);
         // Wind the loose end back in, fading and tapering towards its tip.

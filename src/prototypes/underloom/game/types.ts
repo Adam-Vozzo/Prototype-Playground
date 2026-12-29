@@ -382,8 +382,6 @@ export interface Player extends Entity {
   wind?: V3 | null;
   /** 0 in the open .. 1 out of the wind, behind something. */
   lee?: number;
-  /** Sitting down to sew something in: what, and seconds since. */
-  sewing?: { kind: 'patch' | 'spool' | 'temper'; t: number; done(): void } | null;
   /** A stitch just learned, being shown and then tried. A room can give the lesson something to face. */
   learning?: { id: string; t: number; face?: V3; pitch?: number; done(): void } | null;
   /** On their back on the floor: seconds since they began to get up, below 0 while they only lie there and look. */
@@ -604,7 +602,7 @@ export interface Ui {
   /** Teaching prompt with key glyphs: "Jump", 'jump'. Shows once per id. */
   hint(id: string, text: string, action?: string): void;
   /** The card for something just handed over: what it is, one line, how to use it. */
-  got?(item: { kind: PlanItemKind; name: string; line: string; how?: string }): void;
+  got?(item: { kind: PlanItemKind; name: string; line: string; how?: string; /** Seconds it holds back. */ after?: number }): void;
   /** A stitch learned: its name, what it gives and the right keys. Resolves when the player has read it. */
   stitch?(id: string): Promise<void>;
   /** True while a menu or conversation has the controls. */

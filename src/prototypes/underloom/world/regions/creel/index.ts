@@ -327,7 +327,7 @@ const lives: Lives = {
         r.set('rows', open);
         r.done('#caught');
       }
-      if (!p.grounded || p.hp <= 0 || p.learning || p.sewing || g.director?.on || g.ui.talking || g.input.blocked) {
+      if (!p.grounded || p.hp <= 0 || p.learning || g.director?.on || g.ui.talking || g.input.blocked) {
         settled = 0;
         return;
       }

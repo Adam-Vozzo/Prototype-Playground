@@ -38,6 +38,7 @@ export interface Combat {
 }
 
 const DIVE = 25;
+const SNUFF = 0x4fc3ff;
 
 export function makeCombat(
   me: Me,
@@ -268,7 +269,9 @@ export function makeCombat(
       // It goes off whether there is anybody there or not. Who is there gets the shock as well, below.
       if (me.notion('pinch') && blows % 3 === 0) {
         q.copy(chest).addScaledVector(fwd, me.t.combat.reach * 0.75);
-        g.fx.burst('spark', q, { count: 16, speed: 5, dir: fwd });
+        // In a blue that no other blow has: the swing itself is as pale as lint.
+        g.fx.burst('spark', q, { count: 34, speed: 8, size: 2.1, dir: fwd, color: SNUFF });
+        g.fx.burst('ring', q, { size: 1.1, dir: fwd, color: SNUFF });
         g.sound.play('shock', q, { gain: me.notion('muffle') ? 0.15 : 0.4, pitch: 1.3 });
       }
     }
@@ -315,7 +318,7 @@ export function makeCombat(
       if (!p.grounded && r !== 'parry') p.vel.y = Math.max(p.vel.y, 2.4);
       if (me.notion('pinch') && blows % 3 === 0 && (r === 'hurt' || r === 'dead')) {
         applyElement(e, 'charge', 1, g, p);
-        g.fx.burst('spark', mid, { count: 14, speed: 6 });
+        g.fx.burst('spark', mid, { count: 22, speed: 8, size: 1.8, color: SNUFF });
         g.sound.play('shock', mid);
       }
     }

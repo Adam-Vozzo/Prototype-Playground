@@ -5,6 +5,9 @@ import { ink, type Pen } from '../../ui/pix';
 export const TEMPERS = ['#554e45', '#727374', '#405e7a', '#6e91ac', '#c1d6de'];
 export const PINHEADS = ['#eb7955', '#f7ce54', '#86c3d5', '#a2cc84', '#ffe4bd', '#d78eac', '#71c7ad', '#ed9d40'];
 
+/** What the coat is let down with. The first is the red of everything that is won: bands, strap, ribbon. */
+export const HEM = ['#b32a1c', '#e0a63a', '#2a8d86', '#d9822b'];
+
 const CLOTHS: [string, string, string, 'plain' | 'check' | 'dots' | 'stripe'][] = [
   ['#bc3523', '#ea5126', '#802518', 'check'], ['#178d8a', '#46c5b0', '#175658', 'stripe'], ['#c58119', '#ffcf53', '#98511b', 'dots'], ['#326eac', '#65abc3', '#223f71', 'stripe'],
   ['#438144', '#85b857', '#254f39', 'plain'], ['#b44263', '#eb7284', '#6d243f', 'dots'], ['#38839d', '#71c9d1', '#1e455f', 'check'], ['#cd5528', '#ef8f3e', '#7f2b1f', 'stripe'],

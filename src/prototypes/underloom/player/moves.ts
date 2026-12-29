@@ -1137,7 +1137,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     else if (move === 'swim') swim(dt);
     else if (move === 'sit') {
       p.vel.set(0, 0, 0);
-      if (!me.frozen && !p.sewing) me.to('ground');
+      if (!me.frozen) me.to('ground');
     } else if (p.grounded) ground(dt);
     else aloft(dt);
     if (!p.grounded && p.move !== 'pole') p.sprint = p.sprint && p.move === 'air';

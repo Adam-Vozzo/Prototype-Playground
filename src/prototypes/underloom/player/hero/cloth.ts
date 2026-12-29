@@ -65,7 +65,7 @@ export class Ribbon {
     for (const b of this.bones) b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false;
   }
   /** `knot` is where it is tied, `out` the way it leaves, `left` across the body; all in the world. */
-  update(s: Surroundings, knot: T.Vector3, out: T.Vector3, left: T.Vector3, length: number) {
+  update(s: Surroundings, knot: T.Vector3, out: T.Vector3, left: T.Vector3, length: number, broad = 1) {
     const { at, was, vel, wide, size } = this,
       gap = length * size / (at.length - 1),
       n = at.length,
@@ -129,7 +129,7 @@ export class Ribbon {
       if (across.lengthSq() < 0.02) across.copy(wide[i]).addScaledVector(along, -wide[i].dot(along));
       wide[i].lerp(across.normalize(), damp(14, dt)).addScaledVector(along, -wide[i].dot(along)).normalize();
       thin.crossVectors(wide[i], along);
-      this.bones[i].matrixWorld.copy(m.makeBasis(wide[i], along, thin)).scale(grown.setScalar(size)).setPosition(at[i]);
+      this.bones[i].matrixWorld.copy(m.makeBasis(wide[i], along, thin)).scale(grown.set(size * broad, size, size)).setPosition(at[i]);
     }
   }
 }
@@ -213,8 +213,10 @@ export class Skirt {
     return [[this.panels[i % PANELS].joint, 1 - k], [this.panels[(i + 1) % PANELS].joint, k]];
   };
   /** `legs` point from hip to knee and `flow` is the air going past, both in the hips' space. */
-  update(dt: number, legs: readonly T.Vector3[], flow: T.Vector3, time: number, floor: number, size = 1, spring = 0) {
+  update(dt: number, legs: readonly T.Vector3[], flow: T.Vector3, time: number, floor: number, size = 1, spring = 0, coat = 0) {
     this.hips.getWorldQuaternion(turn);
+    // Let down: from the hip to below the knee.
+    const long = 1 + 0.36 * coat;
     const up = across.copy(UP).applyQuaternion(turn.invert()),
       high = (this.hips.getWorldPosition(held).y - floor) / size;
     for (const p of this.panels) {
@@ -247,12 +249,12 @@ export class Skirt {
       // Spreads on the floor when Ravel sits.
       for (let k = 0; k < 3; k++) {
         const t = REST + p.a;
-        off.copy(p.dir).multiplyScalar(WAIST.r + HEM.long * Math.sin(t)).y = WAIST.y - HEM.long * Math.cos(t);
+        off.copy(p.dir).multiplyScalar(WAIST.r + HEM.long * long * Math.sin(t)).y = WAIST.y - HEM.long * long * Math.cos(t);
         const under = 0.012 - high - off.dot(up);
-        if (under > 0) p.a += Math.min(0.5, under / HEM.long);
+        if (under > 0) p.a += Math.min(0.5, under / (HEM.long * long));
       }
       p.a = Math.min(p.a, 1.9);
-      p.joint.scale.y = 1 + 0.2 * spring;
+      p.joint.scale.y = long + 0.2 * spring;
       p.joint.quaternion.setFromAxisAngle(p.axis, p.a);
     }
   }

@@ -31,7 +31,7 @@ let last: Shelf = 'stitches';
 
 /** Everything in it drawn once, behind the loading screen, so that opening it the first time is no slower than the second. */
 export function unpack() {
-  drawSmock({ patches: 0, spools: 0, temper: 0, pockets: 0, pins: 0, worn: [], room: 0, head: 'plain' });
+  drawSmock({ patches: 0, spools: 0, temper: 0, pockets: 0, pins: 0, stitches: 0, worn: [], room: 0, head: 'plain' });
   for (const id of [null, ...Object.keys(stitches)]) motif(id);
 }
 export function basket(game: Game): [string, Node[], PageKeys] {
@@ -71,7 +71,7 @@ export function basket(game: Game): [string, Node[], PageKeys] {
   function draw() {
     const g = growth(game), pins = game.save.kit!.pins;
     drawSmock(
-      { patches: g.patches, spools: g.spools, temper: g.temper, pockets: g.pockets, pins: Math.max(g.pinsMax, pins), worn: g.worn.map((id) => notions[id]?.tint ?? 0xb3a686), room: g.room, head: g.crook },
+      { patches: g.patches, spools: g.spools, temper: g.temper, pockets: g.pockets, pins: Math.max(g.pinsMax, pins), stitches: g.stitches.length, worn: g.worn.map((id) => notions[id]?.tint ?? 0xb3a686), room: g.room, head: g.crook },
       canvas,
     );
     const row = (name: string, n: number, of: number, what: string) => h('div', {}, h('dt', {}, name), h('dd', {}, h('b', {}, String(n)), ' of ' + of), h('dd', { class: 'ul-tally-what' }, what));

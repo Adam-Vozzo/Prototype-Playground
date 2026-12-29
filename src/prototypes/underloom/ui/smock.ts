@@ -1,6 +1,6 @@
 /** Ravel's smock, laid out flat and drawn a texel at a time, with everything that has been sewn on it and chalk where there is room for more. */
 import { random } from '../look/paint';
-import { PINHEADS, sew, TEMPERS } from '../player/hero/trims';
+import { HEM, PINHEADS, sew, TEMPERS } from '../player/hero/trims';
 import { ink, pen, type Pen } from './pix';
 
 export const SMOCK = { w: 150, h: 156 };
@@ -10,6 +10,7 @@ export interface Sewn {
   temper: number;
   pockets: number;
   pins: number;
+  stitches: number;
   /** Tints of the notions worn, and how many there is room for. */
   worn: number[];
   room: number;
@@ -97,6 +98,11 @@ export function drawSmock(s: Sewn, canvas?: HTMLCanvasElement) {
     p.dot(66, y, ink.ink);
   }
 
+  /* let down with patchwork, a row for every three patches, as on Ravel */
+  const rows = Math.floor(s.patches / 3) * 2;
+  if (rows)
+    for (let y = 132 - rows; y < 134; y++)
+      for (let x = 0; x < 132; x++) if (piece(x, y) === 1 && piece(x - 1, y) && piece(x + 1, y)) p.dot(x, y, y === 133 - rows - 1 && x % 3 === 0 ? ink.bone : HEM[((x >> 3) * 3 + (y > 133 - rows / 2 ? 2 : 1)) % 4]);
   /* patches */
   PATCHES.forEach(([cx, cy, w, h], i) => {
     const x = cx - (w >> 1),
@@ -142,15 +148,17 @@ export function drawSmock(s: Sewn, canvas?: HTMLCanvasElement) {
       p.dot(x + 2, y + 1, ink.void);
     }
   }
-  /* The scarf laid over the collar, one band at its end for each pocket. */
-  for (let x = 8; x <= 77; x++) {
+  /* The scarf laid over the collar: longer for every stitch, and a red band for each. */
+  const end = 38 - s.stitches * 3;
+  for (let x = end; x <= 77; x++) {
     const y = 9 + Math.round(3 * Math.sin(x * 0.12));
     p.box(x, y, 1, 10, ink.void);
     p.box(x, y + 1, 1, 8, x % 4 ? ink.thread2 : ink.brass2);
     p.box(x, y + 2, 1, 5, ink.thread);
-    if (x < 8 + 4 * s.pockets && x % 4 < 2) p.box(x, y + 1, 1, 8, x % 4 ? '#fff0a4' : '#713e27');
+    if (x < end + 2 + 6 * s.stitches && (x - end) % 6 > 1 && (x - end) % 6 < 5) p.box(x, y + 1, 1, 8, HEM[0]);
   }
-  for (let y = 14; y < 21; y += 2) p.line(5, y, 8, y - 1, ink.thread);
+  const low = 9 + Math.round(3 * Math.sin(end * 0.12));
+  for (let y = low + 2; y < low + 9; y += 2) p.line(end - 3, y + 1, end, y, ink.thread);
   /* Unclip the pincushion from the hat and lay it beside the cuff. */
   if (s.pins) {
     for (let i = 0; i < s.pins; i++) {
@@ -217,6 +225,14 @@ export function crook(p: Pen, x: number, top: number, foot: number, temper: numb
   const at = (i: number, j: number) => rows[j]?.[i] !== undefined && rows[j][i] !== '.';
   for (let j = -1; j <= rows.length; j++) for (let i = -1; i <= rows[0].length; i++) if (!at(i, j) && (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1))) g.dot(i + 1, j + 1, ink.void);
   p.c.drawImage(g.canvas, x - 11, top - 4);
+  /* what the fire has added, as on Ravel's own */
+  const y = top + 18, iron = '#9db6c4', gold = '#e8a736';
+  if (temper > 0) p.box(x - 1, y + 4, 3, 9, HEM[0]);
+  if (temper > 1) for (const q of [-1, 1]) p.line(x + q * 2, y + 2, x + q * 5, y - 4, ink.void, 3), p.line(x + q * 2, y + 2, x + q * 5, y - 4, iron);
+  if (temper > 2) p.box(x - 2, y + 2, 5, 2, gold);
+  if (head !== 'plain') return;
+  if (temper > 2) for (const [q, j, a, b] of [[-6, -3, -7, -7], [-1, -2, 1, -6], [2, 2, 6, 0]]) p.line(x + q, top + j, x + a, top + b, iron);
+  if (temper > 4) p.box(x - 5, top + 4, 5, 1, gold), p.box(x - 3, top + 2, 1, 5, gold);
 }
 /** 20 wide; the shaft comes in at the tenth column. */
 const heads: Record<string, string[]> = {

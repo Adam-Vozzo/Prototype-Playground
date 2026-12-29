@@ -399,7 +399,7 @@ export function makeCamera(game: Game): Rigging {
       r.pitch = clamp(r.pitch + i.look.y * slower, -1.05, 1.3);
 
       /* who shares the picture */
-      const busy = !!(p.sewing?.t || p.learning?.t);
+      const busy = !!p.learning?.t;
       show += ((busy ? 1 : 0) - show) * damp(5, dt);
       const friend = g.ui.talking && g.ui.talking !== p ? g.ui.talking : null;
       const foe = friend ? null : (p.seizedBy ?? (p.aiming ? null : (p.lock ?? null)));

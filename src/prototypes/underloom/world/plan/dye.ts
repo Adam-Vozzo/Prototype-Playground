@@ -47,7 +47,7 @@ const dye: RegionPlan = {
       name: 'The Weld Vat', role: 'test', mins: 4, secs: 14,
       palette: 'dyeWeld', palettes: { '#dyer': 'dyeWeldLow' },
       idea: 'Yellow and frictionless. You cross it as a hockey puck; so does everything that wants to eat you.',
-      items: [{ id: 'dy-lint-weld', kind: 'lint', what: 90, needs: 'catch' }],
+      items: [{ id: 'dy-lint-weld', kind: 'lint', what: 90, how: 'On the great tray, at the top of the upturned pans.' }],
       life: { mordant: 3 },
     },
     woad: {

@@ -372,7 +372,7 @@ export function giveNotion(game: Game, id: string, n = 1, quiet = false) {
   game.fx.burst('notion', at, { count: 18, color: it.tint });
   game.hitstop(0.12);
   const how = early ? `Requires ${early}. It is in the sewing basket until then.` : worn ? `Worn ${it.worn}.` : 'Every pocket is taken. Swap something for it in the sewing basket.';
-  if (game.ui.got) return game.ui.got({ kind: 'notion', name: it.name, line: it.effect, how });
+  if (game.ui.got) return game.ui.got({ kind: 'notion', name: it.name, line: it.effect, how, after: worn ? 1.4 : 0 }); // first what it does, then the words for it
   game.ui.title(it.name, it.effect);
   game.ui.toast(worn ? it.text : how, 'good');
 }
