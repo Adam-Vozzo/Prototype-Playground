@@ -58,7 +58,7 @@ export const snell: MakeActing = (fig, look) => {
     tapes = new Spring(30, 2.6),
     pouring = new Cue(),
     folding = new Cue();
-  const slow = { hat: new Ramp(), bow: new Ramp(), sit: new Ramp(), open: new Ramp(), measure: new Ramp(), duck: new Ramp(), umb: new Ramp() };
+  const slow = { hat: new Ramp(), bow: new Ramp(), sit: new Ramp(), open: new Ramp(), measure: new Ramp(), height: new Ramp(), duck: new Ramp(), umb: new Ramp() };
   const at = V(0, 0, 0),
     to = V(0, 0, 0),
     tip = V(0, 0, 0),
@@ -104,6 +104,8 @@ export const snell: MakeActing = (fig, look) => {
     lapel: Pose = [V(0.17, 1.92, 0.2), V(-0.6, 0.55, 0.1), V(-0.2, 0, -1)],
     smooth: Pose = [V(0.17, 1.5, 0.2), V(-0.35, -0.9, 0.05), V(0, 0, -1)],
     measure: Pose = [V(0.36, 1.72, 0.5), V(-0.1, 0.25, 1), V(-1, 0, 0)],
+    hung: Pose = [V(0.36, 1.66, 0.52), V(-0.1, 0.25, 1), V(-1, 0, 0)],
+    mark: Pose = [V(-0.2, 1.24, 0.56), V(-0.9, -0.15, 0.4), V(0, -1, 0)],
     high: Pose = [V(0.3, 2.28, 0.44), V(0.05, 0.1, 1), V(-1, 0, 0)],
     dish: Pose = [V(0.13, 1.4, 0.36), V(-0.35, 0, 0.94), V(0, 1, 0)],
     cloth: Pose = [V(0.1, 1.62, 0.3), V(-0.95, -0.05, 0.3), V(0, 0.1, -1)],
@@ -150,17 +152,18 @@ export const snell: MakeActing = (fig, look) => {
       else if (bareR && gloveT > 0) gloveT = gloveT > OFF[0] + OFF[1] + 1.4 ? 0 : gloveT + dt;
       coatW += ((coatT > 0 ? 1 : 0) - coatW) * toward(dt, 5);
       gloveW += ((gloveT > 0 && gloveT < OFF[0] + OFF[1] ? 1 : 0) - gloveW) * toward(dt, 5);
-      const { hat: raise, bow, sit, open: wideOpen, measure: gauge, duck, umb } = slow,
+      const { hat: raise, bow, sit, open: wideOpen, measure: gauge, height: tall, duck, umb } = slow,
         hatK = raise.step(dt, m.as('hat') > 0.5, 1.5),
         bowK = ease(bow.step(dt, m.as('bow') > 0.5, 1.5)),
         sitK = sit.step(dt, seated, 3, 2.2),
         openK = ease(wideOpen.step(dt, m.as('open') > 0.5, 1.8, 1.2)),
         gaugeK = gauge.step(dt, m.as('measure') > 0.5, 1.8, 1),
+        tallK = tall.step(dt, m.as('height') > 0.5, 2.2, 1),
         umbK = ease(umb.step(dt, look_ === 'umbrella' || m.as('umbrella') > 0.4, 1.2)),
         low = part(sitK, 0.28, 0.92),
         pourT = pouring.step(dt, m.as('pour')),
         pour = ease(m.as('pour')),
-        busy = Math.max(sitK, umbK, pour, gaugeK, gloveW, coatW, openK);
+        busy = Math.max(sitK, umbK, pour, gaugeK, tallK, gloveW, coatW, openK);
       jobs.step(m.talk > 0.5 || busy > 0.1 ? 0 : dt, 1.6);
       if (m.talk > 0.5 || busy > 0.1) jobs.to('still');
       const idle = (1 - m.talk) * (1 - busy);
@@ -198,7 +201,7 @@ export const snell: MakeActing = (fig, look) => {
         sad = m.as('sad'),
         nod = m.as('nod') * Math.sin(t * 3.4),
         laugh = m.as('laugh'),
-        tilt = 0.46 * bowK * (1 - low) + 0.09 * m.as('offer') + 0.05 * m.as('point') + 0.2 * whisper * (1 - low) + 0.05 * hatK + 0.006 * drift(t * 0.5) + 0.02 * brim.x;
+        tilt = 0.46 * bowK * (1 - low) + 0.09 * m.as('offer') + 0.05 * m.as('point') + 0.2 * whisper * (1 - low) + 0.05 * hatK + 0.13 * part(tallK, 0.5, 1) + 0.006 * drift(t * 0.5) + 0.02 * brim.x;
       turn(b.root, tilt);
       const hipY = -0.655 * low - 0.17 * openK,
         stoop = 0.05 + 0.07 * near + 0.1 * whisper + 0.3 * dip + 0.05 * sad + 0.3 * bowK * low;
@@ -212,7 +215,7 @@ export const snell: MakeActing = (fig, look) => {
       /* the head finds you, and stays */
       const away = Math.max(-1.1, Math.min(1.1, m.yaw - stance.yaw)),
         // Doing something exact, he looks at it, except when pouring.
-        work = Math.max(gloveW * (1 - 0.7 * m.saying), coatT > HATLESS && coatT < HATLESS + 2.4 ? 0.8 * coatW : 0, jobs.of('edge') * idle, 0.6 * gaugeK),
+        work = Math.max(gloveW * (1 - 0.7 * m.saying), coatT > HATLESS && coatT < HATLESS + 2.4 ? 0.8 * coatW : 0, jobs.of('edge') * idle, 0.6 * gaugeK, 0.7 * tallK),
         sips = sitK > 0.99 ? (sip += dt) % 12 : (sip = 5),
         sipK = part(sips, 0, 1.6) * (1 - part(sips, 3, 4.6)) * low * (1 - m.saying),
         yaw = (away + 0.05 * drift(t * 0.4, 2) * (1 - m.near)) * (1 - work) * (1 - 0.7 * bowK),
@@ -359,6 +362,12 @@ export const snell: MakeActing = (fig, look) => {
           w = 0.06 + 0.3 * pay;
         measure[0].set(w, 1.74 - 0.02 * Math.sin(t * 0.8), 0.46);
         for (const i of [0, 1]) lay(i, measure, part(gaugeK, 0, 0.35), 0.5);
+      }
+
+      if (tallK > 0) {
+        // Somebody else's height: one hand holds the end up, and the other finds the place.
+        lay(0, hung, part(tallK, 0, 0.35), 0.5);
+        lay(1, mark, part(tallK, 0.55, 1), 0.2);
       }
 
       /* tea */
@@ -539,6 +548,18 @@ export const snell: MakeActing = (fig, look) => {
         b.tapeM.quaternion.setFromUnitVectors(lean.set(1, 0, 0), to.sub(at).normalize());
         spot(b.handL, -0.012, -0.16, 0, to);
         b.tapeM.scale.set(to.distanceTo(at) / 0.6, paid, 1);
+      } else if (tallK > 0.3) {
+        // From the hand straight down to the floor, and turned a little, so that one sees it from the side.
+        const { y } = node.position;
+        strip(['tapeL', 'tapeR', 'tape']);
+        spot(b.handL, -0.012, -0.16, 0, at);
+        b.root.localToWorld(to.copy(at));
+        to.y += (y + 0.02 - to.y) * part(tallK, 0.3, 0.6);
+        b.root.worldToLocal(to);
+        b.tapeM.position.copy(at);
+        b.tapeM.scale.set(Math.max(0.05, to.distanceTo(at)) / 0.6, 1.5, 1);
+        b.tapeM.quaternion.setFromUnitVectors(lean.set(1, 0, 0), to.sub(at).normalize());
+        turn(b.tapeM, -1);
       } else strip(['tapeM']);
 
       /* the stool opens the way he would */

@@ -74,13 +74,13 @@ export const snell: SceneBook = {
       s.sound('moment.hat', e.pos);
       await s.wait(1.8);
       await s.say(e, [S('Good evening. Would you stand quite still for a moment?', 'nod')]);
-      await s.shot(see(1.5, 3.3, 1.5), see(0.55, 0, 1.25), { fov: 44, drift: v(0, 0.015, 0) });
-      act('measure', 30);
+      await s.shot(see(1.7, 3.6, 1.35), see(0.5, 0, 1.26), { fov: 45, drift: v(0, 0.015, 0) });
+      act('height', 30);
       s.sound('cloth', e.pos, { pitch: 1.7, gain: 0.5 });
-      await s.wait(2.4);
+      await s.wait(2.6);
       await s.say(e, [
-        S('When the cloth is done I cut it, and everybody goes on the roll together.', 'measure'),
-        S("You weren't on my list, so I had kept no room for you.", 'measure'),
+        S('When the cloth is done I cut it, and everybody goes on the roll together.', 'height'),
+        S("You weren't on my list, so I had kept no room for you.", 'height'),
       ]);
       act('fold', 3);
       s.sound('cloth', e.pos, { pitch: 1.4, gain: 0.5 });
