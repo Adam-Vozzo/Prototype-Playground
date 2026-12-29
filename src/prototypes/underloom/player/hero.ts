@@ -310,10 +310,10 @@ export async function makeHero(): Promise<Hero> {
     if (s.kick < 0.2) {
       const t = s.kick / 0.2, { strokes } = chemistry(g);
       for (let i = -1; i <= 1; i++) {
-        const d = 0.45 + i * 0.28;
-        a.copy(heel).addScaledVector(away, t * d).y += 0.18 - t * (0.54 - i * 0.4);
-        b.copy(a).addScaledVector(away, d * (1 - t)).y -= (0.52 - i * 0.39) * (1 - t);
-        strokes.line(a, b, i ? 0.085 : 0.13, 'streak', 0, i ? LINEN : SAFFRON, 1 - t * t, 0.35);
+        const d = (0.45 + i * 0.28) * 1.5;
+        a.copy(heel).addScaledVector(away, t * d).y += 0.18 - t * (0.54 - i * 0.4) * 1.5;
+        b.copy(a).addScaledVector(away, d * (1 - t)).y -= (0.52 - i * 0.39) * (1 - t) * 1.5;
+        strokes.line(a, b, (i ? 0.085 : 0.13) * 1.5, 'streak', 0, i ? LINEN : SAFFRON, 1 - t * t, 0.35);
       }
     }
     if (p.move === 'dash') {
