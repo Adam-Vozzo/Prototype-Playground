@@ -12,11 +12,11 @@ import type { Site } from '../world/room';
 import { now as told } from '../story/now';
 import { back, keep, kept } from './back';
 import { courses, type Course } from './choose';
-import { coil, drape, HIGH } from './drape';
+import { coil, drape } from './drape';
 import { goals, type Goal } from './goals';
 import { Strand } from './strand';
 import type { Place } from '../world/types';
-import { chart, lay, lean, regionOf, type Body3, type End, type Laid, type Work } from './way';
+import { chart, lay, regionOf, type Body3, type End, type Laid, type Work } from './way';
 
 export const FATE = 'fate';
 /** Milliseconds a step may take for all of it: while somebody waits for it, and while nobody does. */
@@ -101,7 +101,13 @@ export function startFate(game: Game): (dt: number) => void {
       why: '',
     };
   g.fate = tell;
-  const forget = () => ((fresh = false), (laid = laying = ahead = null));
+  const forget = () => {
+    fresh = up = lost = false;
+    laid = laying = ahead = null;
+    rest = waited = 0;
+    if (now) now.want = 0;
+    now = null;
+  };
   g.bus.on('room', forget);
   for (const what of ['flag', 'item', 'notion'] as const) g.bus.on(what, () => (fresh = false));
 
@@ -117,7 +123,12 @@ export function startFate(game: Game): (dt: number) => void {
     asked = 0;
     // Another goal, or the same by another door.
     const key = course ? site!.id + course.goal.id + (course.doors[0] ?? '') : '';
-    if (key !== dirty) (dirty = key), (laid = laying = ahead = null);
+    if (key !== dirty) {
+      dirty = key;
+      rest = waited = 0;
+      if (now) now.want = 0;
+      now = laid = laying = ahead = null;
+    }
     if (course) for (const d of course.doors.slice(0, 2)) for (const r of [atlas.doors.get(d)!.a, atlas.doors.get(d)!.b]) regionOf(r);
   }
   const names = (gone: Goal[] | null) => gone?.map((o) => o.id + o.room).join() ?? '';
@@ -190,14 +201,6 @@ export function startFate(game: Game): (dt: number) => void {
     laid = l;
     guess = false;
   }
-  /** At once, before anything has been looked for: that way. */
-  function point(to: End) {
-    const l = lean(g, site!, foot(), to);
-    if (!l) return;
-    hang(l.feet.map((f, k) => new T.Vector3(f.x, f.y + HIGH + k * 0.12, f.z)), true);
-    guess = true;
-    g.sound.play('fate.catch', null);
-  }
   /** Can one see where it goes, through the Lens as it is held now? */
   function sought() {
     const cam = g.camera,
@@ -263,6 +266,7 @@ export function startFate(game: Game): (dt: number) => void {
       line = [0, 0.5, 1, 1.5, 2].map((k) => hand.clone().add(new T.Vector3(Math.sin(yaw) * k, k * k * 0.16, Math.cos(yaw) * k)));
     hang(line, true);
     guess = true;
+    g.sound.play('fate.catch', null);
   }
 
   return (dt) => {
@@ -288,7 +292,8 @@ export function startFate(game: Game): (dt: number) => void {
         if (turned()) {
           laid = laying = ahead = null;
           rest = Math.min(rest, 0);
-          if (!place && now) (now.want = 0), (now = null);
+          waited = 0;
+          if (now) (now.want = 0), (now = null);
         }
       }
       const chosen = performance.now();
@@ -303,7 +308,7 @@ export function startFate(game: Game): (dt: number) => void {
         } else {
           const to = end(course!);
           if (ahead && ahead.from.distanceTo(p.pos) < 2.5 && to) show(ahead.laid);
-          else if (to) point(to);
+          else rest = 0;
         }
       }
       // From where one stands, before anybody asks: on a way it has walked that is nothing, but to find one's way back to it takes a while.
@@ -327,11 +332,11 @@ export function startFate(game: Game): (dt: number) => void {
             if (place?.aside && l?.how === 'leans') passed.add(site!.id + place.id);
             ahead = l && { laid: l, from: begun };
             // Whoever has gone on meanwhile is asked again.
-            if (lens && l && begun.distanceTo(p.pos) < 4) l.how === 'leans' && now ? (laid = l) : show(l);
+            if (lens && l && begun.distanceTo(p.pos) < 4) show(l);
           }
           break;
         }
-      // It doesn't know yet: a loose end, feeling about.
+      // Give a walked way its first few frames. A straight guess while it loads can point back through the door.
       if (lens && !laid && !now && !quiet && !theirs() && (waited += dt) > 0.4) feel();
       // Gone another way: it starts again from here.
       if (now && laid && now.pass(hand) > 3.2 && rest < 0 && p.grounded) laid = null;
