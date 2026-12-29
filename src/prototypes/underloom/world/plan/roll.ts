@@ -36,7 +36,7 @@ const roll: RegionPlan = {
       name: 'Selvage, Before', role: 'story', mins: 7, secs: 20, bed: 'before', palette: 'rollTown',
       idea: 'The town. The same square, the same stall, the same stove, in thread, in a cloth cut down long before yours. Somebody in it is wearing your hat.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
-      items: [{ id: 'ro-page-before', kind: 'page', what: 'before' }],
+      items: [{ id: 'ro-page-before', kind: 'page', what: 'before', needs: 'unpick', how: 'In the apron beside the stove. Pull the red thread across the pocket.' }],
       life: { rubbing: 5 },
     },
     names: {
@@ -54,7 +54,7 @@ const roll: RegionPlan = {
     presser: {
       name: 'The Pressing Room', role: 'test', mins: 5, secs: 16, palette: 'rollPress',
       idea: 'Rollers, steam, and a very narrow gap, moving. Everything you have learned about being thin.',
-      items: [{ id: 'ro-patch-press', kind: 'patch' }],
+      items: [{ id: 'ro-patch-press', kind: 'patch', how: 'On the drying rail. Drop from the second street or put a pin in the wooden clamp and Catch it from below.' }],
       life: { bristletail: 2 },
     },
     core: {

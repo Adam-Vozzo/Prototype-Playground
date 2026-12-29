@@ -40,6 +40,10 @@ for (; t < until && !card; t += 1 / 30) {
   g.draw();
   await window.snapshot(String(n++).padStart(2, '0'));
   notes.push(`${t.toFixed(1)} picture ${n - 1}, ${hero.hp}/${hero.hpMax}`);
+  for (const e of n % 6 === 2 ? [hero, her] : []) {
+    const u = e.skin.uniforms, c = (o) => o.value.toArray().map((v) => +v.toFixed(2));
+    notes.push(`  light on ${e.kind}: around ${c(u.uAmbient)} key ${c(u.uKey)} lift ${u.uLift.value.toFixed(2)}`);
+  }
   if (document.querySelector('.is-sewn') && !(n % 4)) {
     const el = document.querySelector('.ul-inst-l'), r = el.getBoundingClientRect(), c = getComputedStyle(el.parentElement);
     notes.push(JSON.stringify([r.x, r.y, r.width, r.height, c.opacity, c.zIndex, el.parentElement.className, [...document.elementsFromPoint(r.x + 20, r.y + 20)].map((e) => e.className)]));

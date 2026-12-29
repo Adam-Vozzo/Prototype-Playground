@@ -7,7 +7,7 @@ import { blend, eaten, laid, once, skin, steps, stitching, WOOL } from './coats'
 import { deco, draped, k, land, mix, outdoors, post, shade, smooth, swell, tau, track, tube, type Coat, type P } from './wood';
 
 const COTTON = 0xfffaf2,
-  DUSK = 0xb0b0dc,
+  DUSK = 0x7476aa,
   BLUE = 0x2058f0;
 /** Half as wide as it is on the ground, how high it stands straight up, how high the knot is, and how much cloth there is from the one to the other. */
 const H = 11.32,
@@ -29,7 +29,7 @@ export const farthing: Shape = (m, r) => {
     uv: 2.6,
     dry: true,
     coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
-    soft: (x, z, _y, lean) => ({ tint: blend(blend(DUSK, COTTON, 0.35 + 0.65 * by(x, z)), DUSK, smooth(0.15, 0.7, lean) * 0.5), glow: 0.17 + 0.16 * by(x, z) }),
+    soft: (x, z, _y, lean) => ({ tint: blend(blend(DUSK, COTTON, 0.18 + 0.58 * by(x, z)), DUSK, smooth(0.15, 0.7, lean) * 0.5), glow: 0.08 + 0.09 * by(x, z) }),
   });
 
   /* The sides of it. Along: metres round it at the foot, from the middle of the north side to the east. Up: metres of cloth. */
@@ -52,12 +52,12 @@ export const farthing: Shape = (m, r) => {
         p = mix(16, 2, smooth(0, 0.55, t)),
         l = (Math.abs(px) ** p + Math.abs(pz) ** p) ** (1 / p),
         free = smooth(3.6, 7, v),
-        w = Math.min(H, wide) - free * 0.34 * (1 - 0.8 * t) * pleat(u) - off,
+        w = Math.min(H, wide) - free * 0.31 * (1 - t) * pleat(u) - off,
         y = v < UP ? v : UP + (KNOT - UP) * (0.62 * t + 0.38 * smooth(0, 1, t));
       return [(px / l) * w, y, (pz / l) * w];
     },
     doors = Object.values(r.doors).map((d) => ({ u: d.face === 'e' ? 2 * H + d.at[2] : 6 * H - d.at[2], w: d.wide / 2 + 0.06, h: d.high + 0.02 })),
-    us = [...new Set([...steps(-H, 7 * H, 1.03).filter((u) => !doors.some((d) => Math.abs(Math.abs(u - d.u) - d.w) < 0.45)), ...doors.flatMap((d) => [d.u - d.w, d.u + d.w])])].sort((p, q) => p - q),
+    us = [...new Set([...steps(-H, 7 * H, 0.73).filter((u) => !doors.some((d) => Math.abs(Math.abs(u - d.u) - d.w) < 0.45)), ...doors.flatMap((d) => [d.u - d.w, d.u + d.w])])].sort((p, q) => p - q),
     vs = [-0.05, 1.5, doors[0].h, UP, ...steps(UP, UP + LONG, 1.05).slice(1)],
     high = (v: number) => blend(blend(DUSK, COTTON, 0.35 + 0.65 * smooth(0, UP + 4, v)), 0xffe0c0, smooth(UP + 4, UP + LONG, v) * 0.6),
     lit = (_u: number, v: number) => 0.26 + 0.4 * smooth(UP - 2, UP + LONG, v),
@@ -65,7 +65,7 @@ export const farthing: Shape = (m, r) => {
   for (const side of ['n', 's', 'e', 'w'] as const) r.wall(side, { tex: 'plain', tint: 0x4a4468, solid: 'cloth', cell: 9 }, { to: UP - 0.6, reveal: { tex: WOOL, tint: BLUE, solid: 'cloth', cell: 3, uv: 2 } });
   eaten(m, us, vs, (u, v) => at(u, v), (u, v) => edge(u) - v, (u, v) => (doors.some((d) => Math.abs(u - d.u) < d.w && v < d.h) ? null : cloth), (u, v) => [u / 2.6, v / 2.6], { tint: (u, v) => shade(high(v), 0.9 + 0.1 * pleat(u) * smooth(3, 7, v)), glow: lit });
   // From outside, where one sees over the edge of one corner to the back of the next: nothing is there but cloth.
-  const line = [...us, us[0] + all],
+  const line = steps(-H, 7 * H, 0.54),
     // Its border: how far in from the edge, square to that and not along the wall.
     band = (from: number, to: number, tint: number, glow: number) => {
       const rows = [from, (from + to) / 2, to];
@@ -76,12 +76,12 @@ export const farthing: Shape = (m, r) => {
           rise = (q[1] - p[1]) / 0.2,
           d = rows[Math.max(0, Math.min(2, Math.round(j)))] * Math.min(3.4, Math.hypot(1, rise / Math.max(0.2, run)));
         return at(u, e - Math.min(d, e - UP + 0.4), 0.17);
-      }, line, [0, 1, 2], { tex: WOOL, solid: false, cell: 99 }, { flip: true, feel: 1, uv: (u, j) => [u / 2, j / 2], tint: () => tint, glow: (u) => glow + 0.2 * smooth(0.4, 0, mid(u)) });
+      }, line, [0, 1, 2], { tex: WOOL, solid: false, cell: 99 }, { flip: true, sampled: true, uv: (u, j) => [u / 2, j / 2], tint: () => tint, glow: (u) => glow + 0.2 * smooth(0.4, 0, mid(u)) });
     };
   band(0.4, 1.9, BLUE, 0.5);
   band(2.3, 2.7, BLUE, 0.46);
   // Rolled and whipped, as good ones are.
-  tube(m, line.map((u) => at(u, edge(u))), 0.13, deco({ tex: 'twist', tint: 0xfff6ea, uv: 0.8, glow: 0.3 }), { n: 5, caps: false });
+  tube(m, line.map((u) => at(u, edge(u))), 0.105, deco({ tex: 'twist', tint: 0xfff6ea, uv: 0.8, glow: 0.3 }), { n: 5, caps: false, mitre: true });
 
   /* The knot, and its four ears. */
   const top = KNOT - 0.1,
@@ -91,27 +91,45 @@ export const farthing: Shape = (m, r) => {
     const A = (i / 4) * tau + 0.6;
     tube(m, [0, 0.4, 0.8, 1].map((t): P => [Math.sin(A) * (0.4 + t * 2.1), top + 0.5 + 1.5 * Math.sin(t * 2.2), Math.cos(A) * (0.4 + t * 2.1)]), (t) => 0.3 + 0.5 * Math.sin(t * 2.6), { ...knot, tint: i % 2 ? BLUE : 0xf4ece4 }, { n: 6 });
   }
-  k.lanternPost(m, r, 0, top - 0.2, 0, { kind: 'hang', drop: 2.2, reach: 22, power: 3.4 });
+  k.lanternPost(m, r, 0, top - 0.2, 0, { kind: 'hang', drop: 2.2, reach: 22, power: 1.15 });
 
   /* The saucer. Somebody has been round and round on it. And round that somebody has sewn, in the same blue, as one puts a ring round a word. */
-  m.lathe(0, 0.02, -2.4, [[0, 3.4], [0.06, 4.1], [0.16, 4.6], [0.2, 4.5], [0.1, 3.9], [0.08, 0.05]], 26, { tint: 0xf4f0e8, solid: 'stone', cell: 99, glow: 0.1 });
+  m.lathe(0, 0.02, -2.4, [[0, 3.4], [0.06, 4.1], [0.16, 4.6], [0.2, 4.5], [0.1, 3.9], [0.08, 0.05]], 26, { tint: 0x9fa8c8, solid: 'stone', cell: 99, glow: 0.1 });
   m.lathe(0, 0.11, -2.4, [[0.03, 4.24], [0.075, 4.36]], 26, { tint: BLUE, solid: false, cell: 99, glow: 0.2 }, false);
   stitching(m, lies, Array.from({ length: 33 }, (_, i): P => [Math.sin((i / 32) * tau) * 5.9, 0, -2.4 + Math.cos((i / 32) * tau) * 5.9]), { side: 0, tint: BLUE, wide: 0.42, every: 1.7, glow: 0.3, hole: 0x5a5480 });
 
-  // And the satin stripe all handkerchiefs have, all the way round.
+  // A button on a thread is the bait. The end goes back to the guard.
+  k.button(m, 0.67, 0.13, 0.66, 0.82, { tilt: 0.08, tint: 0xf6a338, thread: BLUE, solid: false });
+  tube(m, [[0.7, 0.19, 0.8], [1, 0.16, 1.34], [1.6, 0.22, 1.7], [2, 0.17, 2.15], [2.8, 0.04, 2.35], [3.4, 0.03, 1.4]], 0.035, deco({ tex: 'twist', tint: 0xf28a30 }), { n: 5 });
+  m.lamp(1.94, 0.94, 0.21, 0xffb156, 5.6, 1.16);
+
+  // A double border follows the rounded corners of the handkerchief.
   for (const [q, w] of [[8.7, 0.3], [8.15, 0.12]] as const)
-    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]])
-      skin(m, (u, v) => ((x, z): P => [x, lies(x, z) + 0.075, z])(dx * (q + v * w) - dz * u * (q + v * w), dz * (q + v * w) + dx * u * (q + v * w)), steps(-1, 1, 1 / 9), [0, 1], { tex: WOOL, solid: false, cell: 99 }, { feel: 0.02, uv: (u, v) => [u * 4, v * 0.2], tint: () => 0x7c9cf0, glow: () => 0.2 });
+    skin(m, (a, v) => {
+      const u = Math.sin(a), b = Math.cos(a), W = (q + v * w + 0.24 * Math.sin(3 * a) + 0.11 * Math.cos(7 * a)) / (u ** 6 + b ** 6) ** (1 / 6),
+        x = W * u, z = W * b;
+      return [x, lies(x, z) + 0.066, z];
+    }, steps(0, tau, tau / 80), [0, 1], deco({ tex: WOOL, double: true, tint: 0x3659b4, glow: 0.18 }), { uv: (a, v) => [a * 5, v * 0.2] });
+
+  for (const d of doors) {
+    const side = d.u > 4 * H ? -1 : 1, z = side === 1 ? d.u - 2 * H : 6 * H - d.u;
+    const seam = (t: number, v: number): P => [side * (11.15 - 0.16 * Math.sin(t * Math.PI)), d.h - 0.08 + (1.17 + v) * Math.sin(Math.PI * t), z + (d.w + v) * Math.cos(Math.PI * t)];
+    skin(m, seam, steps(0, 1, 0.05), [0, 0.16, 0.35, 0.54], deco({ tex: WOOL, double: true, glow: 0.26 }), { tint: (_, v) => v === 0.35 ? 0xffefcf : BLUE });
+    for (const s of [-1, 1]) tube(m, [0, 0.4, 0.67, 1].map((v): P => [side * (11.15 - 0.12 * Math.sin(Math.PI * v)), v * d.h, z + s * (d.w + 0.19 + 0.21 * (1 - v))]), 0.23, deco({ tex: 'twist', tint: BLUE, glow: 0.14 }), { n: 8 });
+    if (side < 0) m.lamp(-10.9, 2.6, z, 0xffad56, 9, 2);
+  }
 
   post(m, r, 8.4, ground(8.4, -2.6), -2.6, { h: 2.8 });
   post(m, r, -8.6, ground(-8.6, 4.4), 4.4, { h: 2.8 });
   m.lamp(0, 5.4, 4, 0xffd0a0, 12, 1.2);
   // The evening, by the gaps.
   m.lamp(0, 40, 26, 0x9cb0f0, 80, 2.4);
-  for (const [x, z] of [[7.6, -7.4], [-7.8, -7.6]]) k.nook(m, r, x, ground(x, z), z, 'mushrooms', { s: 1.8 });
+  k.nook(m, r, 7.6, ground(7.6, -7.4), -7.4, 'mushrooms', { s: 1.54 });
+  for (const [x, z, w] of [[-7.8, -7.6, 0.64], [-7.3, -7.8, 0.55], [-7.5, -7.2, 0.37]])
+    k.mushroom(m, null, x, lies(x, z), z, w, { h: w * 1.35, solid: true });
   k.button(m, 8, ground(8, 8.4) + 0.05, 8.4, 1.9, { tint: 0xe8e0d4, tilt: 0.12, thread: BLUE });
   r.mark('cup', 0, 0.12, -2.4);
-  r.mark('farthing', 0, 0.05, -2.4, 0);
+  r.mark('farthing', 1.53, 0.13, -0.46, 0.92);
   r.mark('out', 2, 0.05, 3, 0);
   r.mark('guard', 3.4, 0.05, 1.4, 0.6);
   r.mark('guard', -4.6, 0.05, 0, -0.8);

@@ -212,12 +212,44 @@ const shapes: Shapes = {
   },
 
   stopped(m, r) {
-    base(m, r, { ...boards, tint: 0xb4a3b6, cell: 2 });
-    r.mist(0, 0, 0, 29, 25, 53, 0xb291b8, 0.0054);
-    shell(m, r, { w: row(r, 'w', { y: 2.6, w: 3.4, h: 17, power: 1 }, { from: -8 }), e: row(r, 'e', { y: 2.6, w: 2.6, h: 14, power: 0.4 }, { to: 8 }) }, { coat: { ...plaster, tint: 0x705a80, glow: 0.23 } });
+    base(m, r, { ...boards, tint: 0x624152, cell: 2 });
+    r.mist(0, 0, 0, 29, 25, 53, 0x53333c, 0.0029);
+    shell(m, r, { w: row(r, 'w', { y: 2.6, w: 3.4, h: 17, power: 1 }, { from: -8 }), e: row(r, 'e', { y: 2.6, w: 2.6, h: 14, power: 0.4 }, { to: 8 }) }, { coat: { ...plaster, tint: 0x312c46, glow: 0.116 } });
     lid(m, r);
     porches(m, r);
     four(m, r);
+    r.mark('spawn.cr-harness', -1.71, 0.03, -23.1, 0.38);
+    r.mark('spawn.cr-wind', -11.79, 2.03, -19.27, 1.21);
+    r.mark('spawn.ha-10', 11.1, 16.03, 19.32, -2.47);
+    // Where eight bells are lowered for stuffing. Under each, an
+    // impression of its rim is left in the greasy baize.
+    const felt = deco({ tex: 'greyfelt', tint: 0x692337, glow: 0.25, double: true });
+    const worn = deco({ tex: 'wool', tint: 0xf8c77c, glow: 0.47, double: true });
+    for (const z of [-14.5, 1, 10, 19]) {
+      for (const s of [-1, 1]) {
+        const x = s * 3.6;
+        const rim = (i: number, q: number): P => [x + Math.sin(i * Math.PI / 16) * q, 0.022 + (q < 2 && q > 1 ? 0.021 : 0), z + Math.cos(i * Math.PI / 16) * q];
+        for (let i = 0; i < 32; i++) {
+          m.quad(rim(i, 0.32), rim(i, 2.43), rim(i + 1, 2.43), rim(i + 1, 0.32), felt);
+          m.quad(rim(i, 2.43), rim(i, 2.5), rim(i + 1, 2.5), rim(i + 1, 2.43), worn);
+          if (i % 5) m.quad(rim(i, 1.78), rim(i, 1.97), rim(i + 0.87, 1.97), rim(i + 0.87, 1.78), { ...worn, tint: 0xa16546 });
+        }
+      }
+    }
+    // An enormous wool skein on the low beam across the two flights.
+    for (const x of [-10, 9.1]) {
+      const turn = (i: number, n: number): P => {
+        const a = i * Math.PI / 12;
+        return [x + 0.78 * Math.cos(a) + n * 0.127, 5.46 + (1.84 + 0.026 * n) * Math.sin(a), -7.57 + Math.sin(n + 2 * a) * 0.33];
+      };
+      m.bar([x, 7.18, -7.57], [x, 7.98, -7.57], 0.12, deco(timber), 7);
+      m.bar([x - 0.81, 7.18, -7.57], [x + 0.81, 7.18, -7.57], 0.132, deco(timber), 7);
+      for (let n = -3; n <= 3; n++)
+        tube(m, Array.from({ length: 25 }, (_, i) => turn(i, n)), 0.136, deco({ tex: 'wool', tint: n % 2 ? 0xe3ae7e : 0xffdfa6, glow: 0.53 }), { n: 6, caps: false });
+      for (let j = 0; j < 5; j++)
+        m.box(x, 5.54 + j * 0.16, -7.57, 2.58, 0.16, 1.01, deco({ tex: 'greyfelt', tint: j % 4 ? 0x932133 : 0xffac49, glow: 0.4 }));
+      m.lamp(x, 4.46, -8.64, 0xff9e41, 8, 3.2);
+    }
     // From the Creel's window, over nothing.
     deck(m, -13.4, -21.6, -10.5, -17.1, 2, { open: 'w' });
     flight(m, -7.74, 0, -19.3, 3.6, 2, Math.PI / 2);
@@ -236,7 +268,7 @@ const shapes: Shapes = {
     // Every bell that ever rang a floor to move.
     const q = chance(m, 0, 0, 0, 4);
     for (const [x, z, h, y] of [[-3.5, -15, 3.2, 9], [3.5, -14, 2.4, 7.4], [-3, 0, 4.4, 11], [4.4, 2, 2.8, 7], [-4, 9, 3, 7.4], [3.4, 10.6, 4.2, 10.4], [-2.4, 18, 2.6, 6.6], [4, 20, 3.4, 9]]) {
-      k.bell(m, x, y, z, h, { mute: !after(r), solid: true, yoke: h * 1.3, rod: 23 - y, tint: shade(0xa2aec4, 0.85 + q() * 0.3) });
+      k.bell(m, x, y, z, h, { mute: !after(r), solid: true, yoke: h * 1.3, rod: 23 - y, tint: shade(0xf19244, 0.8 + q() * 0.3) });
       // Thick rolls of wool forced into the lip. A length of worsted
       // trails from the one just above the ladder, ready to come out.
       const mouth = y - h;
@@ -257,7 +289,12 @@ const shapes: Shapes = {
         }
       }
       turned(m, x, mouth + h * 0.045, z, [[0, 0.52 * h], [0.055, 0.516 * h]], 16, deco({ tint: 0xffdf9c, glow: 0.78 }), { caps: false });
-      m.lamp(x, mouth - h * 0.34, z, 0xffe9d5, 8, 1.5);
+      for (const s of [-1, 1]) {
+        const X = x + s * h * 0.51;
+        m.bar([X, y, z], [X, 23.6, z], 0.069, socket, 6);
+        m.bar([X, y - 0.33, z], [X, y + 0.27, z], 0.136, socket, 8);
+      }
+      m.lamp(x, mouth - h * 0.34, z, 0xffba64, 8, 3.98);
       r.mark('bell', x, y - h, z);
       // An end of it hangs out, for whoever has the face to pull.
       // Since: it is a rope, with a sally on it.

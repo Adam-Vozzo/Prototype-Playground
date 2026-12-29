@@ -219,7 +219,7 @@ const shapes: Shapes = {
     m.at(...east.at, east.yaw, () => m.clip(0, -0.24, 0.31, east.wide, 0.24, 0.62, 'metal'));
     if (r.flag('#finisher')) porch(m, r, 're-6');
     r.daylight();
-    k.web(m, 1, 0, -1, 28.8, 26, 0x97787d, 0x743454);
+    k.web(m, 1, 0, -1, 28.8, 26, 0xd7bdad, 0x743454);
     // The river on the hanging cloth comes over the lip, turns
     // east and runs on into the narrow strip she just crossed.
     const bank = (i: number, across: number): P => {

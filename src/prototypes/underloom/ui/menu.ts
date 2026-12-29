@@ -1,5 +1,6 @@
 /** Stopped time: resume, map, logbook, sewing basket, settings, travel, the way back to bed, and the way out. */
-import { ArrowLeft, BedSingle } from 'lucide';
+import { ArrowLeft, BedSingle, BookOpen, Footprints, Library, LogOut, Map as MapIcon, Play, Save, Settings, ShoppingBasket } from 'lucide';
+import { icon, type IconNode } from '../../../lib/icon';
 import { h } from '../../../lib/dom';
 import type { Game } from '../game/types';
 import type { Loom } from '../game/game';
@@ -34,8 +35,9 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   /** What the open page does with the controls, if it wants any. */
   let keys: PageKeys | undefined;
 
-  function item(label: string, onpress: () => void, note?: string) {
-    return h('button', { type: 'button', class: 'ul-item', onclick: onpress }, h('span', {}, label), note && h('span', { class: 'ul-item-note' }, note));
+  const pictures: Record<Page, IconNode> = { travel: Footprints, log: BookOpen, basket: ShoppingBasket, settings: Settings, bed: BedSingle };
+  function item(picture: IconNode, label: string, onpress: () => void, note?: string) {
+    return h('button', { type: 'button', class: 'ul-item', onclick: onpress }, icon(picture) as unknown as Node, h('span', {}, label), note && h('span', { class: 'ul-item-note' }, note));
   }
   function build() {
     tabs.clear();
@@ -43,7 +45,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     // A new game begins there too, for as long as the fall lasts. That one is written down, and there is nowhere to travel to.
     const practice = game.area.id === 'sampler';
     const tab = (id: Page, label: string, note?: string) => {
-      const b = item(label, () => turn(id), note);
+      const b = item(pictures[id], label, () => turn(id), note);
       b.setAttribute('aria-expanded', 'false');
       tabs.set(id, b);
       return b;
@@ -51,10 +53,10 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     const news = unread(game),
       cards = Object.keys(game.save.log).length;
     const rows = [
-      item('Resume', close),
+      item(Play, 'Resume', close),
       practice || game.area.id === 'dream'
         ? null
-        : item('Map', () => {
+        : item(MapIcon, 'Map', () => {
             close();
             onmap();
           }),
@@ -63,18 +65,18 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       tab('settings', 'Settings'),
       practice && game.area.stations?.length ? tab('travel', 'Travel') : null,
       bed(game) ? tab('bed', 'Back to your bed') : null,
-      item(practice ? 'Leave' : 'Save and leave', () => {
+      item(practice ? LogOut : Save, practice ? 'Leave' : 'Save and leave', () => {
         (game as Loom).persist();
         again('title');
       }),
-      h('a', { class: 'ul-item', href: '#/' }, h('span', {}, 'Library')),
+      h('a', { class: 'ul-item', href: '#/' }, icon(Library) as unknown as Node, h('span', {}, 'Library')),
     ].filter((r) => r !== null);
     const p = game.player,
       worn = [...p.notions.values()].reduce((a, b) => a + b, 0);
     here.replaceChildren(
       h('p', { class: 'ul-menu-place' }, game.area.title),
       h('p', { class: 'ul-menu-sub' }, game.area.subtitle),
-      h('p', { class: 'ul-menu-tally' }, `${p.lint} lint, ${worn} ${worn === 1 ? 'notion' : 'notions'}, ${cards} ${cards === 1 ? 'slip' : 'slips'}`),
+      h('p', { class: 'ul-menu-tally' }, `${p.lint} lint, ${worn} ${worn === 1 ? 'notion' : 'notions'}, ${cards} ${cards === 1 ? 'Logbook entry' : 'Logbook entries'}`),
     );
     list.replaceChildren(...rows);
     rows.forEach((r, i) => r.style.setProperty('--i', String(i)));

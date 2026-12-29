@@ -52,7 +52,7 @@ Something coming down on a place gets `f.omen(at, r, k)` every step: a soft shad
 
 **`bits.ts`** has what more than one boss is made of: `piece` (a part that moves), `Rope`, `Cord`, `Wave` (a ridge along the floor, for a `ring`), `limb`, `cog`, `pinsIn`, `put`, `point`, `bend`.
 
-**For the ones that aren't simply hit**, on the body: `sleeps()` (true: it sleeps on, whoever comes in), `next(could)` (choose by where the hero is), and for the bots, who otherwise only run up and strike: `pin()` (what a pin would do good in), `stand()` (where to wait), `baits(id)` (a blow best waited for there), `climb()` (where the feet go next).
+**For the ones that aren't simply hit**, on the body: `sleeps()` (true: it sleeps on, whoever comes in), `next(could)` (choose by where the hero is), and for the bots, who otherwise only run up and strike: `pin()` (what a pin would do good in), `stand()` (where to wait), `baits(id)` (a blow best waited for there), `climb()` (where the feet go next), `rings()` (would the Small Toll do something now?).
 
 ## Ending without a kill
 Call `f.settle()` at the moment they come to terms. `f.hear()` is for one who is talked round and not beaten: it plays the story's half-way scene, if there is a voice, and then settles. `lets()` is asked once it is awake: true, and it lets you by. It sets the flag, and `<flag>-settled` as well, which `after` is told. As hard to find as winning, and as good to watch.
@@ -70,7 +70,7 @@ Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws 
 
 ## Is it good?
 What each fight should be as a dance is in [score/bosses.md](score/bosses.md): write yours there before any code. Where they all stand: [handover/bosses.md](handover/bosses.md).
-`node tools/underloom/boss/judge.mjs` judges all the numbers in two seconds, without a browser; `film.js`, `tells.js` and `trace.js` beside it take pictures and count. Then:
+`node tools/underloom/boss/judge.mjs` judges all the numbers in two seconds, without a browser; `film.js`, `tells.js` and `trace.js` beside it take pictures and count; `lens.js` says how often the camera was inside it during a fight, `round.js` looks at it from every place one can stand, and `falls.js` throws somebody off it in every direction and says whether they could be seen all the way down. Then:
 `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=<id>&runs=3&moves=1"`
 - **The judge** plays every answer from every distance, with a hero who takes 0.3 s to notice. It must find nothing wrong.
 - **careful** must win in under 180 s, and 90 to 180 s is the aim. **masher** (runs up and strikes) must lose. **idler** must die, slowly. Then the hero stands in every corner, and it has to come. Then the second bout, won and lost.

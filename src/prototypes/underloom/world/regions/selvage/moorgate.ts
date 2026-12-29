@@ -66,27 +66,22 @@ export function townGate(m: Mason, r: Parameters<Shape>[1]) {
 export function stageEdge(m: Mason, r: Parameters<Shape>[1]) {
   const q = r.doors['ha-moor'],
     [X, Y, Z] = q.at,
-    [lo, hi, high] = [8, 40, 4.02],
-    /** The plaster stands half a metre in from the edge of the room. The frame is close before it as far as this room goes; beyond that it keeps to the edge, for what lies further in is the Mooring Head's. */
-    step = 18.45,
-    F = (x: number) => (x > step ? Z - 0.03 : Z + 0.26),
-    pale: Coat = { ...wood, tint: 0xdcc49c },
-    deep: Coat = { ...wood, tint: 0x9c7a58 },
+    [lo, hi, high] = [8, 17.63, 4.02],
+    pale: Coat = { ...wood, tint: 0xbbab98 },
+    deep: Coat = { ...wood, tint: 0x876658 },
     w = q.wide / 2 + 0.24;
-  // The beam, and out of it the ends of the joists.
-  beam(m, [lo - 0.5, Y - 0.62, Z - 0.1], [step, Y - 0.62, Z - 0.1], 1.36, 1, deep);
-  beam(m, [step, Y - 0.62, Z - 0.35], [hi + 0.5, Y - 0.62, Z - 0.35], 0.86, 1, deep);
-  for (let x = lo + 0.5; x < hi; x += 2.1) m.box(x, Y - 0.86, Z - 0.92, 0.34, 0.42, 0.3, { ...deep, tint: shade(deep.tint!, 0.86 + ((x * 7) % 3) * 0.08) }, 's');
-  // On it the frame: a sole, a stud every four metres and one at each side of the door, a rail along the top that covers the wall's edge.
-  for (const [a, b] of [[lo - 0.14, X - w - 0.24], [X + w + 0.24, step], [step, hi + 0.14]]) m.box((a + b) / 2, Y - 0.12, F(b) - 0.04, b - a, 0.36, 0.3, pale, 'b');
-  for (const [a, b] of [[lo - 0.3, step], [step, hi + 0.3]]) m.box((a + b) / 2, Y + high - 0.02, F(b) - (b > step ? 0.14 : -0.1), b - a, 0.28, 0.44, pale);
-  for (const x of [lo + 0.05, 22.4, 26.8, 31.2, 35.6, hi - 0.05]) m.box(x, Y + 0.24, F(x), 0.36, high - 0.26, 0.24, pale, 'tb');
-  // Where the edge steps back a hand's breadth, one post for both.
-  m.box(step, Y - 0.12, Z + 0.08, 0.44, high + 0.1, 0.9, pale, 'tb');
-  // Its end, so that one sees how thick it is.
-  m.box(lo - 0.06, Y - 0.12, Z + 0.38, 0.2, high + 0.12, 0.42, pale, 'tb');
-  // One brace in each bay, up towards the door.
-  for (const [a, b] of [[lo + 0.3, X - w - 0.3], [X + w + 0.3, step - 0.3], [22.1, step + 0.3], [26.5, 22.7], [30.9, 27.1], [35.3, 31.5], [39.6, 35.9]]) beam(m, [a, Y + 0.3, F(b) + 0.02], [b, Y + high - 0.1, F(b) + 0.02], 0.13, 0.26, { ...pale, tint: 0xc8ae88 });
+  // The next stage has its own edge. Stop this truss on the last stud.
+  beam(m, [lo - 0.29, Y - 0.62, Z - 0.1], [hi + 0.29, Y - 0.62, Z - 0.1], 1.36, 1, deep);
+  for (let x = lo + 0.5; x < hi; x += 2.1)
+    m.box(x, Y - 0.86, Z - 0.92, 0.34, 0.42, 0.3, { ...deep, tint: shade(deep.tint!, 0.86 + ((x * 7) % 3) * 0.08) }, 's');
+  m.box((lo + hi) / 2, Y + high - 0.02, Z + 0.25, hi - lo + 0.54, 0.28, 0.62, pale);
+  for (const s of [-1, 1]) {
+    const end = s < 0 ? lo : hi, post = X + s * (w + 0.24);
+    m.box((end + post) / 2, Y - 0.12, Z + 0.22, Math.abs(end - post), 0.36, 0.34, pale, 'b');
+    m.box(end, Y - 0.12, Z + 0.21, 0.38, high + 0.12, 0.54, pale, 'tb');
+    beam(m, [end - s * 0.18, Y + 0.26, Z + 0.23], [post, Y + high - 0.14, Z + 0.23], 0.14, 0.24, deep);
+    m.box(end, Y + high - 0.19, Z + 0.21, 0.46, 0.21, 0.56, steel);
+  }
   // The door.
   for (const s of [-1, 1]) {
     m.box(X + s * w, Y - 0.12, Z - 0.03, 0.48, high + 0.12, 0.74, { ...pale, solid: 'wood' }, 'tb');

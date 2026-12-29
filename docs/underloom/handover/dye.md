@@ -5,6 +5,21 @@
 Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## Above the blue line, 29 December
+
+- Murrey opens the plug (`dy-18`) and lowers the street. Before that the plug separates six metres of dye from two. The high gate (`dy-19`) is always dry on both sides. On the street side the water stops at the lock under the five round lights. The blue on the paving is a stain. The Treadler empties the lower lock at `dy-sluice`. The main race stays up behind its coping. Keep the two events separate.
+- The lamp marks Annie's page at the blue door. No stitch is needed to get the page. Take the five shelves to the red flap above the flood line. Unpick sets `oilskin` and lets out `dy-patch-tide`. The open box on No. 9 belongs to the letter errand.
+- In the Sample Book swing from the stair to the folded leaf. The walker needs `d.tilt = -1` to look up. Light Lampwick on the leaf to set `wax:sample` and get `dy-spool-white`. Both prizes use the existing item ids. A taken prize keeps its seal from coming back.
+- The yellow stain above the Kermes truss points out where the chalk takes a foot above the bridge. The ’prentice has made a warm space inside a cold one with a linen canopy.
+- The Madder jar did its job both times. The late hit was a Mordant striking from three metres away down the north passage, while the walker waited round the corner. The den is further back and the full root hampers give cover. In the combined check the curtain fell after 16.5 seconds with no health lost. Four seconds in the fire still cost two.
+- At the lower shutter, spray from the swimmer could fill the picture. In `look/fx/bits.ts` wisps and drops dwindle near the camera in every room. The wheel and the water keep their speed.
+
+The camera looked four ways from each of eighteen doors and went back to both sides of three crossings before Murrey, after Murrey and after the Treadler. The walker made all twenty journeys between doors and all sixteen open crossings. It missed a hop in the Lift and the street before finding another way. A surface swim missed the submerged shutter. Use Plumb out in the lock before the current puts you on top of the lintel. Changing the drain flag with the street already loaded once left stale water at the plug. Opening it from the Red Room cleared both sills.
+
+The walker climbed to the Kermes patch, read the page below the oilskin, climbed and opened it, swung to the leaf and melted the wax. Both prizes stayed gone on a return visit. The first cast aimed at the floor and one attempt from a lower step missed. The cast from the top landing worked repeatedly.
+
+The fifteen rooms passed their budgets. The normals check is clear after giving the two halves of the chalk folds equal weight and turning the pipe on a circular arc. The street uses all sixteen draws. No loose parts, bare world, sinking or hovering in the nine rooms. Thin edges include the timber bridge, shelves, upper walks and the folded leaf. The boiler vault is still dim at the far end.
+
 ## The vats and the race, 29 December
 
 - Steam Lift. The riveted shoulder closes round the stair, with a throat above the high landing. Keep the clock faces in front of the green main. The pressure and the length of the ride are unchanged.

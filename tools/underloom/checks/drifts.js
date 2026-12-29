@@ -370,20 +370,41 @@ const parts = {
     const what = [
       ['field', 'dr-4', 'dr-lint-1', ''],
       ['ermineden', 'dr-5', 'dr-notion-bodkin', ''],
-      ['mill', 'dr-6', 'dr-page-mill', ''],
-      ['needleroom', 'dr-8', 'dr-pin-coat', ''],
+      ['mill', 'dr-6', 'dr-page-mill', 'unpick', [12.34, 9, -6.05]],
+      ['needleroom', 'dr-8', 'dr-pin-coat', 'unpick', [-8.76, 0, 2.1]],
       ['sortingloft', 'dr-13', 'dr-page-loft', ''],
       ['sortingloft', 'dr-13', 'head-teasel', 'tacking'],
     ];
-    for (const [room, door_, mark, knows] of what) {
+    for (const [room, door_, mark, knows, seam] of what) {
       if (!(await start(room, door_, knows))) continue;
+      if (seam) {
+        if (!(await travel(seam))) continue;
+        const at = w.here.p(...seam);
+        for (let i = 0; i < 18 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 0.18; i++) {
+          g.rigging.yaw = Math.atan2(at.x - p.pos.x, at.z - p.pos.z);
+          g.input.virtual.y = 0.5;
+          await frame();
+        }
+        g.input.virtual.y = 0;
+        await frame();
+        hold('use');
+        await until(() => g.save.rooms[w.here.id]['unsewn:' + mark], 2, 'the pocket to open');
+        g.input.press('use', false);
+        // New things enter the registry on the next update, after the last pull's pause.
+        await until(() => g.save.taken[mark] || g.things.all.some((e) => e.planned === mark), 0.5, mark);
+      }
+      // Two finds share a loft. One can walk through the second on the way to the first.
+      if (g.save.taken[mark]) {
+        log.push(`${room} ${mark}: taken on the way`);
+        continue;
+      }
       const it = g.things.all.find((e) => e.planned === mark);
       if (!it) {
         failed.push(`${room}: nowhere is there a ${mark}`);
         continue;
       }
       const o = w.here.p(0, 0, 0),
-        ok = await travel([it.pos.x - o.x, it.pos.y - o.y, it.pos.z - o.z]);
+        ok = !!seam || await travel([it.pos.x - o.x, it.pos.y - o.y, it.pos.z - o.z]);
       // Into it, not only up to it.
       for (let i = 0; i < 30 && !g.save.taken[mark]; i++) {
         const [x, z] = [it.pos.x - p.pos.x, it.pos.z - p.pos.z];

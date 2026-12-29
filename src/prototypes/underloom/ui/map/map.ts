@@ -235,7 +235,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const walked = Object.entries(m.rooms).filter(([id, v]) => v === 2 && (world || regionOf(id).id === region)).length,
       left = openEnds(world ? undefined : region).length;
     title.textContent = world ? 'The whole loom' : (t?.title ?? 'Nowhere yet');
-    sub.textContent = `${walked} ${walked === 1 ? 'room' : 'rooms'} walked, ${left} loose ${left === 1 ? 'end' : 'ends'}`;
+    sub.textContent = walked <= 3
+      ? 'Loose ends are ways you’ve seen but haven’t tried. Gold shows your path. Chalk shows places you’ve heard of.'
+      : `${walked} ${walked === 1 ? 'room' : 'rooms'} walked, ${left} loose ${left === 1 ? 'end' : 'ends'}`;
     bPlace.setAttribute('aria-pressed', String(!world));
     bWorld.setAttribute('aria-pressed', String(world));
     bEnds.setAttribute('aria-pressed', String(ends));

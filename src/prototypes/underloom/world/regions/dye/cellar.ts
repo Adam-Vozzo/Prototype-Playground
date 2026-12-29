@@ -431,26 +431,34 @@ export const MAIN: P[][] = [
 ];
 export const R = 0.9;
 /** The same line with its corners rounded off. */
-function elbows(pts: P[], q: number, shortInlet: boolean | 'both'): { line: P[]; ends: [P, P][] } {
+type ShortInlet = boolean | 'both' | 'round';
+function elbows(pts: P[], q: number, shortInlet: ShortInlet): { line: P[]; ends: [P, P][] } {
   const line: P[] = [pts[0]],
     ends: [P, P][] = [];
   for (let i = 1; i < pts.length - 1; i++) {
     const [a, p, e] = [pts[i - 1], pts[i], pts[i + 1]],
       l0 = dist(a, p),
       l1 = dist(p, e),
-      // At the Loft the first bend comes just inside the wall. There is
-      // no preceding bend to share that short straight with. In the Lift both ends are short.
-      k = Math.min(q, l0 * (shortInlet && i === 1 ? 0.8 : 0.45), l1 * (shortInlet === 'both' && i === pts.length - 2 ? 0.8 : 0.45)),
+      // The first bend in the Loft and Kermes comes just inside
+      // the wall. In the Lift both ends are short.
+      k = Math.min(q, l0 * (shortInlet && i === 1 ? 0.8 : 0.45), l1 * ((shortInlet === 'both' || shortInlet === 'round') && i === pts.length - 2 ? 0.8 : 0.45)),
       s = mixP(p, a, k / l0),
       t = mixP(p, e, k / l1);
     ends.push([s, a], [t, e]);
-    for (let j = 0; j <= 4; j++) line.push(mixP(mixP(s, p, j / 4), mixP(p, t, j / 4), j / 4));
+    // At the tight right angle under Kermes a quadratic folds the
+    // pipe back into itself. Keep a constant radius through the turn.
+    if (shortInlet === 'round' && i === 1 && k < q) {
+      for (let j = 0; j <= 4; j++) {
+        const h = j * Math.PI / 8;
+        line.push(p.map((v, u) => v + (s[u] - v) * (1 - Math.sin(h)) + (t[u] - v) * (1 - Math.cos(h))) as P);
+      }
+    } else for (let j = 0; j <= 4; j++) line.push(mixP(mixP(s, p, j / 4), mixP(p, t, j / 4), j / 4));
   }
   line.push(pts[pts.length - 1]);
   return { line, ends };
 }
 /** Three rings, red over blue over yellow, wherever it comes out of a wall. */
-export function steamMain(m: Mason, r: Kit, own: Partial<Coat> = {}, shortInlet: boolean | 'both' = false) {
+export function steamMain(m: Mason, r: Kit, own: Partial<Coat> = {}, shortInlet: ShortInlet = false) {
   const collar = (p: P, to: P, at: number, long: number, k: number, coat: Coat) => {
     const l = dist(p, to);
     if (l > at + long) tube(m, [mixP(p, to, at / l), mixP(p, to, (at + long) / l)], R * k, deco(coat), { n: 12 });

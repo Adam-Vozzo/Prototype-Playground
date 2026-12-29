@@ -9,8 +9,10 @@ import { hanger } from '../../kits/bearers';
 import { socket } from '../../kits/joinery';
 import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, offPosts, panels, payBoard, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
+import { bufferBeam, onLedger } from './landings';
 import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
+import { bays } from './bays';
 
 const W = Math.PI / 2;
 const at = (q: Run, t: number): P => [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t];
@@ -469,7 +471,9 @@ function office(m: Mason, r: ShapeKit) {
 const shapes: Shapes = {
   beltfoot(m, r) {
     doorways(m, r, { long: { 'cr-1': 0 } });
-    r.floor({ ...ground, tint: 0xf0b47c, glow: 0.06 });
+    r.mark('spawn.cr-belt', 12.08, 0.04, -3, -1.19);
+    r.mark('spawn.cr-1', 6.3, 12.04, 15.8, -2.22);
+    r.floor({ ...ground, tint: 0xdaac89, glow: 0.045 });
     r.walls(walling, { reveal: boards });
     r.ceiling(darker(walling));
     uprights(m, r, rows);
@@ -522,10 +526,10 @@ const shapes: Shapes = {
     r.mark('den', 12, 0, 13);
     r.mark('den', 3, 0, 14);
     // The racks begin here, and so does the walk to them. Over the belt it is light, for whoever once picked the bits out of it.
-    racked(m, r, 'n', -13, 13, 0, 20);
-    racked(m, r, 'w', -17, -1, 0, 20);
-    racked(m, r, 'w', 6.2, 17, 0, 20);
-    racked(m, r, 'e', -17, -7, 0, 20);
+    bays(m, r, 'n', -13, 13, 20);
+    bays(m, r, 'w', -16.62, -1, 20, 2.65);
+    bays(m, r, 'w', 6.2, 17, 20);
+    bays(m, r, 'e', -16.62, -7, 20);
     // What the belt shakes off lies where it fell, and against everything it was swept to.
     bank(m, [
       [-2, -17.5, -17, -16.6, -0.03], [1, -17.5, -16.9, -15.9, 0.74], [4.5, -17.5, -16.6, -15.6, 1.25],
@@ -543,12 +547,28 @@ const shapes: Shapes = {
     worn(m, [[-9, 9], [2, 7], [8, 1], [9.4, -6]]);
     // What comes up is weighed, on the first upright one sees.
     scales(m, -1.15, 2);
+    // Warm metal at the balance, then the same colour stitched along the turn between belts.
+    for (const s of [-1, 1]) {
+      const z = 2 + s * Math.cos(0.2) * 4.3, y = 1.05 + s * Math.sin(0.2) * 4.3;
+      turned(m, -1.15, y + 0.26, z, [[0, 1.84], [0.04, 1.89], [0.09, 1.87]], 22, deco({ tex: 'iron', tint: 0xffca7c, glow: 0.45 }), { caps: false });
+    }
+    m.lamp(0.7, 4.8, -1.8, 0xffcf87, 9, 2.3);
+    runner(m, [[-11.6, -11.68], [-11.5, -10.55], [-11, -8.55]], 1.7, 0xa25038, 6.4);
+    curvedRunner(m, [[10.46, -3], [9.2, -3.9], [8.92, -5.7], [9.65, -8.6], [9.4, -12], [8.6, -13.5]], 0, 0x883e34, 1.5);
+    // Each belt sits in a pair of iron cheeks, strapped to the bearers.
+    for (const { a, b } of BELTS) {
+      const alongX = a[2] === b[2];
+      for (const s of [-1, 1]) {
+        const lip = (p: P): P => [p[0] + (alongX ? 0 : s * 1.26), p[1] - 0.03, p[2] + (alongX ? s * 1.26 : 0)];
+        beam(m, lip(a), lip(b), 0.09, 0.16, { ...strap, solid: false, tint: 0xd79456, glow: 0.21 });
+      }
+    }
     lampOn(m, r, -1.52, 11, 2, W, { reach: 13, power: 2 });
     // And over the way out hangs what it was all picked and dyed into: a year of it in five sacks, and somebody's windows behind.
     beam(m, [-13.6, 22.6, 15.7], [13.6, 22.6, 15.7], 0.6, 0.6, { ...post, solid: false });
     for (const [x, y, s, tint] of [[-11.4, 16.2, 1, 0xf08c94], [-6.7, 15.4, 1.05, 0xffbe3c], [1.7, 15.8, 1.05, 0x2cb4a8], [6.6, 17.6, 0.85, 0x88b858], [12, 16, 0.95, 0x9468d8]]) sack(m, x, 22.4, 15.7, y, s, tint);
     for (const [x, k] of [[-9, 1], [-4.2, 3], [3.9, 0]]) lit(m, x, 14.2, 17.4, Math.PI, DYES[k]);
-    racked(m, r, 's', 4.6, 13.2, 0, 11);
+    bays(m, r, 's', 4.6, 13.2, 11);
     slung(m, 7.4, 23.4, -2, 14.5, DYES[3], 'basket');
     slung(m, 4.8, 23.4, 5, 17.5, DYES[1]);
     slung(m, -9.4, 23.4, 9, 16, DYES[4], 'basket');
@@ -563,6 +583,8 @@ const shapes: Shapes = {
     cracks(m, r, 's', -13, 13, 14.6, 21, 8, { power: 0.8 });
     day(m, r, 3.4, 0, -1.6, 3.6, { strips: 4, long: 9, seen: false });
     day(m, r, -6.6, 0, 2.2, 2, { strips: 2, long: 7, seen: false });
+    // The carrier's upright backboard comes to the bar under the handle.
+    m.hand(3.4, 0, -4.6, 1.45, () => m.box(0, 0.65, -1.24, 1.3, 1.02, 0.08, wood, 'b'));
     trolley(m, 3.4, 0, -4.6, 1.45, { load: [DYES[2], DYES[2], DYES[1]] });
     for (const x of [5, -4]) lampHung(m, r, x, 23.4, -12.4, 13.6 - (x < 0 ? 3 : 0), { reach: 12, power: 1.6 });
   },
@@ -596,7 +618,7 @@ const shapes: Shapes = {
       }
     }
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
-    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.9, flat: false });
+    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.34, flat: false });
     // Under the gallery it would be night, and that is the side one goes up on.
     for (const z of [-12.5, -24]) m.lamp(-11.6, 5.4, z, 0xffb878, 13, 1.7);
     street(m, -15.46, 9.4, W, 33, 2, 1.8, 1);
@@ -612,6 +634,7 @@ const shapes: Shapes = {
     for (const z of [-34, -28, -22, -16, -10, -4, 2]) brace(m, [-11.7, 13.6, z], [-15.2, 9.8, z]);
     railing(m, [[-11.6, 14, -29.4], [-11.6, 14, -21.6]], { style: 'wood', tint: 0x9a7e58 });
     railing(m, [[-11.6, 14, -18.4], [-11.6, 14, -6.6]], { style: 'wood', tint: 0x9a7e58 });
+    onLedger(m);
     // Six metres of it are gone, before the door and in full view of it: a dash. Whoever hasn't got it in them comes down three metres lower, on
     // the boards that fell, and gets up again by a bobbin.
     deck(m, -5.5, -6.4, 1.8, -2.2, 14, { open: 'w' });
@@ -639,7 +662,7 @@ const shapes: Shapes = {
     [0.5, 0.18, 0.72, 0.3, 0.1, 0.62, 0.42, 0.24].forEach((k, i) => {
       const z = -6.13 + i * 0.52;
       m.box(-5.5 - k / 2, 13.9, z, k, 0.09, 0.44, { ...boards, solid: false }, '');
-      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, { ...boards, solid: false }, '');
+      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, boards, '');
     });
     for (const [x, z, yaw, long] of [[-7.4, -6.3, 1.2, 2.2], [-8.6, -1.8, 1.9, 1.7], [-6.9, -2.2, 0.5, 1.3]]) m.at(x, 11.31, z, yaw, () => m.box(0, 0, 0, 0.44, 0.09, long, { ...boards, solid: false }, 'b'));
     // First road: on the ground, straight ahead of whoever comes up from the town, where nothing can go wrong. It ends against a
@@ -648,6 +671,7 @@ const shapes: Shapes = {
       rails(m, q.a, q.b, GAUGE);
       for (const [p, k] of [[q.a, -1], [q.b, 1]] as const) {
         const s = Math.sign(q.b[2] - q.a[2]) * k;
+        bufferBeam(m, p[1], p[2], s);
         for (const x of [-1, 1]) buffer(m, p[0] + (x * GAUGE) / 2, p[1], p[2] + s * 0.2, s);
       }
     }
@@ -813,7 +837,7 @@ const shapes: Shapes = {
       const y = 0.42 + i * 3.2;
       m.box(middle, y, 33.575, span, 0.14, 2.84, post);
       if (i < 5) for (const [j, z] of [33.04, 34.35].entries())
-        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 9 });
+        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 7 });
     }
     deck(m, e0 - 0.3, 31.74, end + 0.1, 35.35, 17.25, { open: 'w', joist: false });
     m.at(-2.68, 17.25, 34.5, 0.12, () => {
@@ -828,7 +852,8 @@ const shapes: Shapes = {
     shelf(m, -9.2, 18, -33.4, 4.6, 4, { brackets: 2 });
     // The sun comes in over the low boarding on the south and west, across the whole width of the street.
     day(m, r, 5, 0, 15, 6.4, { from: 31 });
-    day(m, r, 9.6, 0, -9, 7, { from: 43 });
+    day(m, r, 9.6, 0, -9, 5.2, { from: 37 });
+    worn(m, [[-9.7, -34.5], [-10.36, -28], [-9.2, -19], [-8.8, -13], [-9.8, -6.7]], 0.018, 1.54);
     for (const [a, b] of [[[15.4, -23], [15.4, 13]], [[-15.4, 3], [-15.4, -34]], [[15.4, 16], [15.4, 34]], [[-6, 5], [-6, -7]], [[6, -33.2], [6, -27.7]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.42);
     drift(m, [-3, -27.6], [8, -27.6], 0.5);
     litter(m, 11, 0, 5, 3.4, 9);
@@ -864,7 +889,7 @@ const shapes: Shapes = {
     lampHung(m, r, 4.4, 19.3, -11.4, 13.4, { reach: 15, power: 1.9, size: 1.2 });
     lampHung(m, r, 6, 19.3, 32, 2.4, { reach: 15, power: 1.2 });
     lampOn(m, r, 17.3, 4.4, -24, -W, { reach: 10, power: 1.2 });
-    warp(m, r, -14, 14, 29.5, 29.5, { n: 30 });
+    warp(m, r, -14, 14, 29.5, 29.5, { n: 17 });
     for (const [x, z] of [[12, -9], [-12, 24], [12, 20], [-11, -13]]) r.mark('den', x, 0, z);
     for (const [x, z] of [[-9, -20], [9, 6], [-9, 6], [2, 20]]) r.mark('haunt', x, 0, z);
     r.mark('ladder', -11.3, 14, -20, W);
@@ -1039,7 +1064,8 @@ const shapes: Shapes = {
 
   reacher(m, r) {
     doorways(m, r);
-    r.floor(boards);
+    r.mark('spawn.cr-14', 7.75, 4.04, 1.7, -1.91);
+    r.floor({ ...boards, tint: 0xb29485 });
     r.walls(walling, { reveal: boards });
     r.ceiling(darker(walling));
     deck(m, 6, -9.4, 9.4, 9.4, 4, { open: 'nes' });
@@ -1073,13 +1099,15 @@ const shapes: Shapes = {
     });
     r.mark('shine', -4.12, 6.1, 8.66);
     r.mark('chink', -2.1, 7.2, 8.66);
+    m.box(-5.2, 0, 1.2, 4.3, 0.19, 4.3, { ...frame, tint: 0x493837 }, 'b');
     // A chair by a full bobbin, and somebody in it.
-    bobbin(m, -5.2, 0, 1.2, 7.6, { tint: threads[0], wide: 0.3, n: 14, full: 1 });
+    bobbin(m, -5.2, 0, 1.2, 7.6, { tint: 0xceb99b, wide: 0.3, n: 24, full: 1 });
     turned(m, -5.2, 0.5, 1.2, [[0, 0.96], [6.6, 0.96]], 14, { ...turnedWood, solid: false }, { caps: false });
     const oak = { ...wood, tint: 0x7a5434, cell: 99 },
-      coat: Coat = { tex: 'cloth', tint: 0x536969, solid: 'cloth', cell: 99 },
+      coat: Coat = { tex: 'cloth', tint: 0x557578, solid: 'cloth', cell: 99 },
       hand = deco({ tint: 0xcdb692, double: true });
-    m.at(-0.6, 0, -1, -W - 0.12, () => {
+    // He turned the chair to the window. The fingertip still lies under the same thread.
+    m.at(-1.1, 0, -2.57, -1.12, () => {
       // The chair: four metres to the top of its back, and that is what one sees from the door.
       m.box(0, 1.5, 0, 1.7, 0.18, 1.6, oak, '');
       for (const x of [-0.75, 0.75]) for (const z of [-0.7, 0.7]) m.box(x, 0, z, 0.16, z < 0 ? 4.1 : 1.5, 0.16, oak, 'b');
@@ -1122,7 +1150,7 @@ const shapes: Shapes = {
         tube(m, [[u, 2.63, 2.18], [u, 2.54, 2.39], [u, 2.43, 2.32], [u, 2.45, 2.21]], 0.035, hand, { n: 5 });
       }
     });
-    tube(m, [[-5.2, 2.78, -0.7], [-3.53, 2.79, -0.93], [-4.8, 10.57, -3.2]], 0.037, deco({ tint: 0xc4593d }), { n: 5, caps: false });
+    tube(m, [[-5.2, 2.78, -0.7], [-3.53, 2.79, -0.93], [-4.8, 10.57, -3.2]], 0.044, deco({ tint: 0xe85b37, glow: 0.45 }), { n: 5, caps: false });
     lampHung(m, r, -2.65, 10.57, -3.2, 5.84, { reach: 7, power: 1.88 });
     lampHung(m, r, 5, 11.4, -4, 2, { reach: 12, power: 0.9 });
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
@@ -1149,8 +1177,16 @@ const shapes: Shapes = {
         m.box(x + side * 0.18, y + 0.17, z, 0.07, 0.12, 0.12, edge);
       }
     }
-    racked(m, r, 'n', -9, 9, 0, 8);
-    racked(m, r, 'w', -9, 9, 0, 8);
+    bays(m, r, 'n', -9, 9, 8);
+    // Nothing behind his hand but the dark boards. Each turn of the red yarn
+    // leads back to the thread caught on his finger.
+    for (const y of [1.82, 2.27, 2.48, 2.74, 5.42]) {
+      const radius = 2.068 - 0.0235 * Math.abs(3.8 - y);
+      turned(m, -5.2, y, 1.2, [[0, radius], [0.085, radius]], 24, deco({ tex: 'wound', tint: 0xb94330, glow: 0.26 }), { caps: false });
+    }
+    m.lamp(-3.2, 3.35, -1.8, 0xffc681, 4.4, 3.7);
+    m.lamp(-1.2, 4.1, 0.3, 0xffdbad, 4.8, 1.6);
+    runner(m, [[-4.7, -1.6], [-1.4, -2.48], [0.96, -3.6]], 2.55, 0x614d54, 0);
   },
 };
 export default shapes;

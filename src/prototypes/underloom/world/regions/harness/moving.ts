@@ -321,7 +321,7 @@ export function tollGlass(r: Room, id: string, item: string, w: number, h: numbe
     ...thing('glass', new T.Object3D(), [], q.at.clone().setY(q.at.y + h / 2)),
     radius: w / 2,
     height: h / 2,
-    scan: () => ({ id, kind: 'glass', title, sort: 'NO HANDLE', tone: 'lore' as const, text, facts: open ? [] : ['It is listening for something'] }),
+    scan: () => ({ id, kind: 'glass', title, sort: 'NO HANDLE', tone: 'lore' as const, text: open ? text : `Ring Small Toll to break the glass. ${text}` }),
     update() {},
   });
   r.item(item, r.mark('item:' + item).at);

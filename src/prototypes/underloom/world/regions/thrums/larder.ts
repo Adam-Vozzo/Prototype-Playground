@@ -4,6 +4,7 @@
  * left, with the string laid ready. It is about as long as you.
  */
 import { flat } from './air';
+import { cache } from './offcuts';
 import { hidden, hung, ramp, skin, steps, type Look } from './cloth';
 import { blend } from './dress';
 import { cuff, cuffAt, TRACK } from './cuff';
@@ -82,6 +83,7 @@ function hide(m: Mason, r: ShapeKit) {
 /** 28 x 20 x 56. In at the west, z 11, y 0; its den is at the north end; out at the south, y 12. */
 export function jawrun(m: Mason, r: ShapeKit) {
   r.daylight();
+  cache(m, r);
   hide(m, r);
   r.floor({ tex: 'roving', tint: 0xd8b8b0, solid: 'stone', cell: 4, glow: 0.22 });
   // Banks down both sides, higher to the east, and a spine of clods to go round.
@@ -112,8 +114,8 @@ export function jawrun(m: Mason, r: ShapeKit) {
       lit = Math.abs(Math.sin(((Z(v) + X(u) * 0.5 - FIRST) / EACH) * Math.PI)) * smooth(-6, 4, X(u));
     // Trodden dark, and hard at its edge; the banks are what the sun has.
     const way = smooth(2, 1.35, near(X(u), Z(v))) * smooth(1, 0.4, y);
-    return [blend(blend(blend(0xe4c0c8, 0xffdcb8, smooth(0, 1.6, y)), 0xffdc84, lit * 0.6), 0xa4685c, way * 0.9), 0.42 + lit * 0.24 * (1 - way) - way * 0.06];
-  }, { solid: 'cloth' });
+    return [blend(blend(blend(0x937083, 0xd78c60, smooth(0, 1.6, y)), 0xffde8f, lit * 0.73), 0x6d3842, way * 0.9), 0.34 + lit * 0.32 * (1 - way) - way * 0.11];
+  }, { tex: 'rag', solid: 'cloth' });
   // Three toes and a heel, over and over: whoever lives here goes the same way every time.
   for (let i = 1; i < rounds.length; i++) {
     const [[px, pz], [qx, qz]] = [rounds[i - 1], rounds[i]],

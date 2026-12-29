@@ -76,17 +76,22 @@ const west: Palette = {
 const palettes: Record<string, Palette> = {
   creelSun: day,
   /** The Spindle Wood has one side off, over the town: its own light, and the air outside clear as far as the roofs, so that one knows whose they are. */
-  creelWood: { ...day, haze: 0xa87c8e, vista: [70, 560], clear: 1, relief: 0.9, low: { y: -40, color: 0x8c5c74, thickness: 0.36, soften: 90 } },
+  creelWood: { ...day, fog: 0x948c92, ambient: 0xc1c5bf, shadow: 0x1a2630, sunPower: 2.4, haze: 0x9ca4ad, vista: [44, 430], clear: 0.84, relief: 0.66, low: { y: -40, color: 0x8c5c74, thickness: 0.36, soften: 90 } },
   creelLow: low,
   /** The same with walls round it, so with less air in it. */
-  creelFoot: { ...low, fogNear: 26, fogFar: 230 },
+  creelFoot: { ...low, fog: 0x997989, fogNear: 12, fogFar: 118, ground: 0xc09480, ambient: 0xe5d5c8, shadow: 0x291d32, sunPower: 3.1 },
   /** Out on the west face there is a whole country to look at, valley behind valley, and the haze lies in the valleys. */
-  creelWest: west,
+  creelWest: { ...west, ambient: 0xc6c7cd, ground: 0x837382, fog: 0x8586a4, haze: 0x91a2c1, vista: [45, 465], clear: 0.89, relief: 0.55, low: { y: -42, color: 0x817b98, thickness: 0.91, soften: 44 } },
   creelWash: { ...west, ambient: 0xbdb0ca, ground: 0x786482 },
   /** Shut rooms: lamps and boards. */
   creelShade: shade,
+  // The back rows are in evening shade. The light above the boards is her own.
+  creelPerch: {
+    ...shade, fog: 0x46507a, haze: 0x6982ae, fogNear: 23, fogFar: 126, skyTop: 0x545b89, skyLow: 0xffcf9e,
+    ambient: 0x8596cc, ground: 0x515789, shadow: 0x161937, sunPower: 1.35, grade: 0.92, faded: 0,
+  },
   /** At the missing plank: the air of the whole hall, clear as far as the town and thick behind it, so that the one thing one can make out down there is where one lives. */
-  creelGap: { ...shade, fog: 0xc8845c, haze: 0xb98a92, fogNear: 20, fogFar: 190, vista: [90, 700], clear: 0.93, relief: 0.4, ground: 0xac8a90, low: { y: 6, color: 0x4a3250, thickness: 0.78, soften: 74 } },
+  creelGap: { ...shade, fog: 0x816478, haze: 0x71668c, fogNear: 12, fogFar: 152, vista: [85, 430], clear: 1, relief: 0.84, ground: 0x978190, ambient: 0xcac0d2, low: { y: -10, color: 0x383456, thickness: 0.62, soften: 42 } },
   /** The same in a shaft, where the point is how far up it goes, and that one can see it. */
   creelTall: { ...shade, fog: 0xc8845c, fogNear: 20, fogFar: 190, vista: [20, 300], ground: 0xac8a90 },
 };

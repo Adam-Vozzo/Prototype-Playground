@@ -73,7 +73,7 @@ export async function shuttle(r: Room) {
   const name = board('Shuttle'), plate = r.m.part(() => {
     for (const angle of [0, Math.PI]) sign(r.m, 0, 0, 0, 4.8, 1.35, angle, { tex: name, tint: 0xfffbe8, glow: 0.62 });
   });
-  r.m.place(plate, -6.95, 2.84, -4.58, 0);
+  r.m.place(plate, -6.95, 3.26, -4.58, 0);
   if (!stops.length) return;
   await r.breath();
   const { game, m } = r,

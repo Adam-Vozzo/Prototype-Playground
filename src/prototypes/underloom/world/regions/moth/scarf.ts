@@ -93,9 +93,9 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
   // A penny on its edge against the side, a sweet, and half of a ticket.
   { const p = on(last * 0.71, 1.95, 0.72); plate(m, p, [-0.86, 0.42, 0.28], 0.78, { tint: 0xa8764c, holes: false, thick: 0.1, tex: 'iron' }); }
   {
-    const [x, y, z] = on(last * 0.93, -1.7, 0.36),
+    const [x, y, z] = on(last * 0.93, -1.7, 0.21),
       paper = deco({ tex: 'silk', tint: 0xc89a54, uv: 0.8, double: true, glow: 0.06 });
-    tube(m, [-1, -0.62, -0.42, -0.2, 0, 0.2, 0.42, 0.62, 1].map((t): P => [x + t * 0.5, y + 0.04 * Math.sin(t * 9), z + t * 0.62]), (t) => [0.34, 0.24, 0.07, 0.3, 0.36, 0.3, 0.07, 0.24, 0.34][Math.round(t * 8)], paper, { n: 8, caps: false });
+    tube(m, [-1, -0.62, -0.42, -0.2, 0, 0.2, 0.42, 0.62, 1].map((t): P => [x + t * 0.5, y + 0.04 * Math.sin(t * 9), z + t * 0.62]), (t) => [0.21, 0.13, 0.05, 0.16, 0.21, 0.16, 0.05, 0.13, 0.21][Math.round(t * 8)], paper, { n: 8, caps: false });
   }
   {
     const p = (a: number, b: number) => { const q = on(last * 0.5 + a * 1.6 + b * 0.3, 0.75 + b * 0.7 - a * 0.25, 0.1); return [q[0], q[1] + 0.05 * Math.sin(a * 6), q[2]] as P; };
@@ -185,8 +185,18 @@ export const gully: Shape = (m, r) => {
   const horn = deco({ tex: 'buttonhorn', tint: 0xe8d8b8, uv: 1.4, glow: 0.12 }),
     cord = deco({ tex: 'twist', tint: 0xa88c68, uv: 1, glow: 0.05 });
   for (const z of [-24.8, -12.4, 0, 12.4, 24.8]) {
-    const y = high(1) - 0.5;
-    tube(m, spline([[0.2, y, z - 2.6], [0.1, y - 0.16, z], [0.2, y, z + 2.6]], 9), (t) => 0.62 * Math.sin(0.35 + t * 2.44) ** 0.6, horn, { n: 9 });
+    // One fastening hangs almost to hat height. From the door you can
+    // see daylight between the two halves of its loop.
+    const dropped = z === 12.4, y = dropped ? 21.42 : high(1) - 0.5;
+    if (dropped) {
+      const wrap = deco({ tex: 'twist', tint: 0xffcb81, glow: 0.35, uv: 1.2 });
+      for (const s of [-1, 1]) {
+        tube(m, spline([[s * 6.4, high(6.4) - 0.18, z], [s * 5.7, 23.37, z + 0.38], [s * 3.4, 21.42, z + 0.76], [s * 0.92, y - 0.32, z + 0.91], [0.15, y - 0.92, z + 0.75], [-s * 0.87, y - 0.24, z + 0.77]], 27), 0.178, wrap, { n: 9, smooth: true });
+        tube(m, steps(0, 2 * Math.PI, 0.24).map((a): P => [0.15 + 0.46 * s + 0.86 * Math.cos(a), y - 0.1 + 0.86 * Math.sin(a), z + 0.74 * s - 0.48 * Math.cos(a)]), 0.12, wrap, { n: 7, caps: false, mitre: true });
+      }
+      m.lamp(0.2, 21.4, z + 3.8, 0xffce8a, 14, 2.4);
+    }
+    tube(m, spline([[dropped ? -1.7 : 0.2, y + 0.27, z - 2.6], [0.1, y - 0.16, z], [dropped ? 1.86 : 0.2, y + 0.06, z + 2.6]], 16), (t) => (dropped ? 0.86 : 0.62) * Math.sin(0.35 + t * 2.44) ** 0.6, horn, { n: 9 });
     for (const q of [-1, 1]) for (const d of [-0.5, 0.5]) tube(m, spline([[q * 6.4, high(6.4) - 0.1, z + d * 2.2], [q * 3.4, high(3.4) - 0.2, z + d * 1.4], [q * 1, y + 0.3, z + d * 0.9], [-q * 0.5, y + 0.2, z + d * 0.4]], 9), () => 0.17, cord, { n: 5 });
     for (const q of [-1, 1]) m.lathe(q * 6.4, high(6.4) - 0.5, z, [[0, 0.1], [0.12, 1.3], [0.6, 1.4]], 12, deco({ tex: WOOL, tint: 0x8c6c4c, uv: 2 }));
   }
@@ -253,6 +263,8 @@ export const gully: Shape = (m, r) => {
       tint: (_u, v) => blend(blend(LODEN, MOSS, 0.75), DARK, smooth(0.5, 0.75, v) * smooth(1, 0.75, v)),
       glow: (_u, v) => 0.1 * smooth(0.6, 0.4, v),
     });
+    const hem = steps(1.4, long.length - 4.1, 0.55);
+    for (const v of [0.02, 0.47]) tube(m, spline(hem.map((u) => at(u, v)), 38), 0.11, deco({ tex: WOOL, uv: 0.8, tint: 0xc39c72, glow: 0.27 }), { n: 7 });
     // Whipped over the far edge with the same thread, so that whoever stands underneath knows it again.
     for (let i = 0; i < long.length - 5; i++)
       for (const e of [0.2, 0.7])
@@ -295,7 +307,10 @@ export const gully: Shape = (m, r) => {
   }
 
   /* The scarf. */
-  const over = (x: number, y: number): P[] => across.map((w) => [x + 0.06 * Math.sin(w * 3 + y), y, -25.6 + w]),
+  const over = (x: number, y: number): P[] => across.map((w) => {
+      const fall = Math.sin(Math.PI * y / 9.82), lean = 0.34 * Math.sin(y * 0.6 + 2.7) * fall;
+      return [x + Math.sign(x - 5.4) * (0.09 * Math.sin(w * 4 + y * 0.36) + 0.22 * fall), y + 0.18 * w * w * smooth(7, 9.8, y) + 0.14 * Math.sin(w * 2.3) * fall, -25.6 + lean + w * (1 + 0.11 * Math.sin(1.2 * y))];
+    }),
     rows = [
       ...along([[0.3, 20, 32.15] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
       over(4.5, 0.14),
@@ -312,9 +327,44 @@ export const gully: Shape = (m, r) => {
     stripe = (j: number) => (j % 6 > 3 ? CREAM : LOUD);
   knitted(m, rows, stripe, 0.4);
   fringe(m, rows, -1, lies, 1.5);
+  const selvedge = deco({ tex: 'twist', tint: 0xffb798, glow: 0.27, uv: 0.5 });
+  for (const i of [0, across.length - 1]) {
+    const edge = rows.map((row) => row[i]).filter(([x, y, z]) => x > 3 && x < 8 && y < 11 && z < -23);
+    tube(m, edge, (t) => 0.062 + 0.036 * Math.sin(t * Math.PI), selvedge, { n: 7 });
+  }
+  // From the foot of either chimney the next handhold is picked out in
+  // cream thread. Only the ends go into the wall.
+  for (const [x, side] of [[2.85, 1], [4.95, -1], [5.85, 1], [8.45, -1]]) {
+    for (const s of [-1, 1]) {
+      tube(m, steps(0.2, 8.1, 0.4).map((y): P => [x + 0.042 * side, y, -29.3 + s * (0.95 + 0.06 * Math.cos(3 * y))]), 0.063, selvedge, { n: 5 });
+    }
+  }
+  m.lamp(4.1, 4.8, -29.3, 0xb7f4d2, 11, 2.6);
+  m.lamp(7.2, 6.2, -29.3, 0xb7f4d2, 11, 2.2);
   // A thread of it has been pulled out as far as the other door.
   stitching(m, aloft, lip.pts.filter((p) => p[2] < 0.4 && p[0] > -14.4), { side: 0, tint: LOUD, wide: 0.3, every: 2, glow: 0.3, hole: 0x0c1c1a, cloth: blend(LODEN, MOSS, 0.6) });
 
+  // The very end of the lining comes up over the rim, with something
+  // round still in it. It rests against the outside of the lip.
+  const lining = (u: number, v: number): P => {
+    const full = Math.sqrt(Math.max(0, 1 - u ** 2)), belly = full * Math.sin(Math.PI * v);
+    return [-10.54 + u * (1.32 - 0.2 * v), 13.32 + v * (2.14 - 0.32 * u * u), -12.47 + 0.46 * belly + 0.17 * v];
+  };
+  const us = steps(-1, 1, 0.1);
+  skin(m, lining, us, steps(0, 1, 0.1), { tex: 'stockinet', double: true, solid: 'cloth' }, { sampled: true, tint: () => LINING, glow: () => 0.32 });
+  for (const s of [-1, 1]) {
+    const welt = steps(0, 1, 0.08).map((v) => lining(s, v));
+    tube(m, welt, 0.09, selvedge, { n: 6 });
+  }
+  tube(m, us.map((u) => lining(u, 1)), 0.094, selvedge, { n: 7 });
+  // Turn the little bag under itself and sew the back down onto the coat.
+  const backFold = (u: number, t: number): P => {
+    const [x, y, z] = lining(u, 1);
+    return [x, mix(y, 13.25, t), z - Math.sqrt(t) * 0.82 * (1 - u * u) - t * 0.12];
+  };
+  skin(m, backFold, us, [0, 0.04, 0.2, 0.5, 1], { tex: 'stockinet', solid: 'cloth', double: true }, { sampled: true, tint: () => LINING, glow: () => 0.16 });
+  m.lamp(-10.46, 14.8, -11.53, 0xffc077, 6, 1.24);
+  m.lamp(-6.6, 11, -9.4, 0xbaa2ed, 12, 2.35);
   /* A real lamp at every door. */
   post(m, r, 3.2, 20, 24, { h: 3 });
   {

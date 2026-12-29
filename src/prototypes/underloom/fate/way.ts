@@ -93,11 +93,18 @@ function* plain(g: Loom, a: V3, b: V3): Work<V3[] | null> {
 }
 /** Through the water from a to b, with the room a swimmer needs. */
 function afloat(g: Loom, a: V3, b: V3) {
-  if (!g.solids.zone('water', at.copy(b).setY(b.y + 0.6))) return null;
+  if (!g.solids.zone('water', at.copy(b).setY(b.y + 0.55))) return null;
   const far = dir.subVectors(b, a).length();
   if (far < 0.1) return [a.clone()];
   dir.divideScalar(far);
-  side.set(dir.z, 0, -dir.x).multiplyScalar(0.3);
+  side.set(dir.z, 0, -dir.x).normalize().multiplyScalar(0.3);
+  if (!side.lengthSq()) side.set(0.3, 0, 0);
+  // A clear shaft between two pools isn't water. The lead only helps where one can sink.
+  for (let k = 1; k < far; k++) {
+    at.copy(a).addScaledVector(dir, k);
+    at.y += 0.55;
+    if (!g.solids.zone('water', at)) return null;
+  }
   for (const s of [-1, 1]) for (const h of [0.35, 1]) if (g.solids.ray(at.copy(a).addScaledVector(side, s).setY(a.y + h + side.y * s), dir, far)) return null;
   return [a.clone()];
 }
@@ -144,7 +151,11 @@ function* find(g: Loom, site: Site, from: V3, to: V3): Work<V3[] | null> {
   const nav = yield* chart(g, site);
   if (!nav) return null;
   yield;
-  const path = nav.find(from, to, body);
+  // The map is of the bed, not the surface. From a side door sink first, if there is room all the way down.
+  const below = g.player.has('plumb') && g.solids.zone('water', at.copy(from).setY(from.y + 0.55))
+    ? g.solids.ray(from, DOWN, 40)?.point.clone() : null,
+    start = below && from.y - below.y > 2 && afloat(g, from, below) ? below : from,
+    path = nav.find(start, to, body);
   while (path.state === 'waiting') {
     // One place at a time: looking round from one can take milliseconds in a big room.
     nav.tick(0, 1);
@@ -152,6 +163,7 @@ function* find(g: Loom, site: Site, from: V3, to: V3): Work<V3[] | null> {
   }
   if (path.state !== 'ready' || !path.whole) return null;
   const out = [from.clone()];
+  if (start !== from) out.push(start);
   for (const w of path.points) {
     const was = out[out.length - 1];
     // Over the ground as it is, not as the crow flies.
@@ -242,17 +254,20 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
     return yield* done([...lead, ...j.pts.slice(k)], 'walked');
   };
   const tried = new Set<string>(),
-    wet = !!g.solids.zone('water', at.copy(from).setY(from.y + 0.6));
+    wet = !!g.solids.zone('water', at.copy(from).setY(from.y + 0.55));
   for (const j of joints.slice(0, 40)) {
     if (bad.has(j.key) || tried.size > 7 || tried.has(j.key + (j.k >> 1))) continue;
     const near = away(from, j.pts[j.k]);
     let lead: V3[] | null = [from.clone()];
     // On it already, in the air or not.
     if (near > 1.1) {
-      if (near > 12 || (j.foot[j.k] !== 'g' && !(wet && j.foot[j.k] === 'a'))) continue;
+      const point = j.pts[j.k],
+        // In Crank Hall the same door is reached with or without lead. The walked line may be thirty metres straight below.
+        swim = wet && (near <= 12 || (g.player.has('plumb') && Math.hypot(from.x - point.x, from.z - point.z) < 10));
+      if (!swim && (near > 12 || j.foot[j.k] !== 'g')) continue;
       tried.add(j.key + (j.k >> 1));
-      // Where it swims one swims to it.
-      lead = j.foot[j.k] === 'g' ? yield* plain(g, from, j.pts[j.k]) : afloat(g, from, j.pts[j.k]);
+      lead = swim ? afloat(g, from, point) : null;
+      if (!lead && j.foot[j.k] === 'g' && near <= 12) lead = yield* plain(g, from, point);
       if (!lead) continue;
     }
     const laid = yield* join(j, lead, true);
@@ -313,24 +328,29 @@ function* beyond(g: Loom, site: Site, end: Extract<End, { door: string }>, feet:
   const next = g.world!.sites.get(q.to),
     then = end.then;
   yield;
-  // Somebody turned round because of something undone in there is shown what it is, and not only the room.
-  if (q.plan.kind !== 'lift' && next?.ready && then && 'thing' in then) {
-    const inside = out(1.9),
-      way = yield* find(g, next, inside, then.thing.pos);
-    if (way) return void feet.push(...way);
-    feet.push(inside);
-    return void feet.push(inside.clone().lerp(then.thing.pos, Math.min(1, 4 / Math.max(4, inside.distanceTo(then.thing.pos)))));
-  }
-  if (q.plan.kind !== 'lift' && next?.ready && then && 'door' in then) {
-    const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${then.door}`];
-    if (w) {
+  // For the treadles in particular the next thing is often not a door. Follow the swim to the right rope
+  // instead of making the whole of Crank Hall wait for a walking map of the room beyond it.
+  if (q.plan.kind !== 'lift' && next?.ready && then) {
+    const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${'door' in then ? then.door : then.id}`];
+    if (w && met(w.has, (t) => g.player.has(t))) {
+      const { pts, foot } = spread(w, next);
+      if ((yield* misfit(g, pts, foot)) >= 0) return void feet.push(out(2));
       let far = 0;
-      for (const p of spread(w, next).pts) {
+      for (const p of pts) {
         const was = feet[feet.length - 1],
           step = was.distanceTo(p);
         if (far + step > 14) return void feet.push(was.clone().lerp(p, (14 - far) / step));
         far += step;
         feet.push(p);
+      }
+      return;
+    }
+    if ('thing' in then) {
+      const inside = out(1.9);
+      feet.push(inside);
+      if (inside.distanceTo(then.thing.pos) < 12) {
+        const way = yield* plain(g, inside, then.thing.pos);
+        if (way) feet.push(...way);
       }
       return;
     }

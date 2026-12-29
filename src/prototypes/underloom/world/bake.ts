@@ -24,7 +24,7 @@ export interface Shaped {
   meshes: Baked[];
   /** `index` is as the tree has sorted it. */
   solid: (Collider & { roots: ArrayBuffer[] }) | null;
-  lamps: { at: P3; color: P3; radius: number; power: number }[];
+  lamps: { at: P3; color: P3; radius: number; power: number; on: number }[];
   zones: (Omit<Zone, 'box'> & { min: P3; max: P3 })[];
   bars: { a: P3; b: P3; kind: Bar['kind']; rung?: Bar['rung'] }[];
   /** Room space. */
@@ -137,7 +137,7 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     id,
     meshes,
     solid: chunk && { ...col, roots },
-    lamps: light.lamps.map((l) => ({ at: arr(l.at), color: [l.color.r, l.color.g, l.color.b] as P3, radius: l.radius, power: l.power })),
+    lamps: light.lamps.map((l) => ({ at: arr(l.at), color: [l.color.r, l.color.g, l.color.b] as P3, radius: l.radius, power: l.power, on: l.on })),
     zones: solids.zones.map(({ box, ...z }) => ({ ...z, min: arr(box.min), max: arr(box.max) })),
     bars: [...solids.bars].map((b) => ({ a: arr(b.a), b: arr(b.b), kind: b.kind, rung: b.rung })),
     marks: r.marks,

@@ -18,6 +18,7 @@ const thrums: RegionPlan = {
     heap: {
       name: 'The Heap', role: 'story', palette: 'thrumsRag', mins: 4, secs: 10,
       idea: 'You wake under a heap of thread ends in green light, with a bell on your head. A Nib is trying your boot on. The way out is up through yourself.',
+      items: [{ id: 'th-spool-garden', kind: 'spool', what: 'It is the same thread you are sewn with.', needs: 'catch', how: 'On a ring hung from the neck of the bag, over the hollow you woke in. It is the first thing you see.' }],
       life: { nib: 2 },
     },
     combings: {
@@ -72,8 +73,7 @@ const thrums: RegionPlan = {
       name: 'The Hanging Garden', role: 'secret', palette: 'thrumsCups', mins: 4, secs: 14,
       idea: 'Somebody planted this, on purpose, in teacups on strings. Each cup you stand on tips, and pours into the next.',
       items: [
-        { id: 'th-spool-garden', kind: 'spool', needs: 'catch' },
-        { id: 'th-page-garden', kind: 'page', what: 'garden' },
+        { id: 'th-page-garden', kind: 'page', what: 'garden', needs: 'catch|tacking', how: 'Among the poppies in the highest cup.' },
       ],
       life: { nib: 2, moth: 2 },
     },

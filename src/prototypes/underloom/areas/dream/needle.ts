@@ -9,7 +9,9 @@ const TIP = new T.Vector3(5, -32, 66).add(deck),
   EYE = new T.Vector3(-7, 46, 142).add(deck),
   LONG = TIP.distanceTo(EYE),
   SIDES = 10;
-const girth = (t: number) => (t < 34 ? 0.12 + 1.9 * Math.sin(((t / 34) * Math.PI) / 2) : 2.02 + (t - 34) * 0.005);
+/** Of what it was drawn as. It rises behind whoever wakes on it, where the picture is taken from: any thicker and it is a grey wall across the first one. */
+const SLIM = 0.4;
+const girth = (t: number) => SLIM * (t < 34 ? 0.12 + 1.9 * Math.sin(((t / 34) * Math.PI) / 2) : 2.02 + (t - 34) * 0.005);
 /** Its own space: +Y from the point to the eye, +Z leaning up. */
 export const along = EYE.clone().sub(TIP).normalize();
 const across = new T.Vector3(0, 1, 0).cross(along).normalize(),
@@ -46,13 +48,13 @@ export function needle(m: Mason) {
     const prong = (s: number, t: number, gap: number, r: number): P[] =>
       Array.from({ length: 7 }, (_, i): P => {
         const a = (i / 6) * Math.PI;
-        return [s * (gap + Math.sin(a) * (r - gap * 0.62)), t, s * Math.cos(a) * r * 0.86];
+        return [s * SLIM * (gap + Math.sin(a) * (r - gap * 0.62)), t, s * SLIM * Math.cos(a) * r * 0.86];
       });
     const shape: [number, number, number][] = [[neck - 0.5, 0.8, 2.3], [neck + 2.2, 1.1, 2.7], [neck + 6, 1.25, 2.8], [neck + 10, 1.1, 2.6], [neck + 12.6, 0.02, 2.1]];
     for (const s of [-1, 1]) for (let k = 1; k < shape.length; k++) skin(prong(s, ...shape[k - 1]), prong(s, ...shape[k]));
-    m.poly(ring(neck + 12.4, 2.1, 0.86).reverse(), steel);
-    skin(ring(neck + 12.4, 2.1, 0.86), ring(neck + 14.4, 1.7, 0.86));
-    skin(ring(neck + 14.4, 1.7, 0.86), ring(LONG + 1, 0.7, 0.86));
-    m.poly(ring(LONG + 1, 0.7, 0.86), steel);
+    m.poly(ring(neck + 12.4, 2.1 * SLIM, 0.86).reverse(), steel);
+    skin(ring(neck + 12.4, 2.1 * SLIM, 0.86), ring(neck + 14.4, 1.7 * SLIM, 0.86));
+    skin(ring(neck + 14.4, 1.7 * SLIM, 0.86), ring(LONG + 1, 0.7 * SLIM, 0.86));
+    m.poly(ring(LONG + 1, 0.7 * SLIM, 0.86), steel);
   });
 }

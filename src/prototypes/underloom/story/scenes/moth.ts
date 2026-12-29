@@ -38,10 +38,10 @@ export const moth: SceneBook = {
         camera.getWorldDirection(own.look).multiplyScalar(6).add(own.from);
         own.fov = camera.fov;
       });
-      // Looking at the hole it all fell through.
-      await s.shot(eye, up, { fov: 58 });
+      // Looking at the hole it all fell through, and at what somebody has hung up beside it.
+      await s.shot(eye, up, { fov: 46 });
       s.sound('moment.snip', up, { gain: 0.35, pitch: 0.8 });
-      await s.wait(2.3);
+      await s.wait(2.8);
       // Down from there, and something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
       const past = eye.clone().addScaledVector(way, 3).add(v(0, 0.28, 0));
       await s.shot(eye, past, { over: 1.5, fov: 44 });
@@ -160,10 +160,10 @@ export const moth: SceneBook = {
       await s.shot(below(11, 0.5), it, { over: 1, fov: 56 });
       await s.wait(1.6);
       await s.shot(below(8.5, 0.15), it, { over: 1, fov: 50 });
-      await s.caption('It looks at the arm of the reed. It looks at it for the first time.', 3.4);
+      await s.caption('The Old Kite hears its lost chick calling.', 3.4);
       // Not from further off: there are roof timbers there, and they hide it.
       await s.shot(below(11, 0.5), it, { over: 1.4, fov: 62 });
-      await s.caption('It lets go, one foot at a time, and goes to see who that was.', 3.6);
+      await s.caption('The Kite lets go. Take its feather in the nest to reach the Reed.', 3.6);
     },
     after: (_g, b) => b.room.done('#kite'),
   },

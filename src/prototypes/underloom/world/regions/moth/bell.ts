@@ -3,7 +3,7 @@
  * is near, and that is all the light there is. One comes in where a button has been left undone.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, plate, puff, skin, steps } from './coats';
+import { blend, crescent, drapes, plate, puff, skin, steps } from './coats';
 import { deco, hung, k, land, mix, outdoors, smooth, spline, stripe, swell, tau, thread, track, tube, type Coat, type Mason, type P } from './wood';
 
 const DARK = 0x3c2038,
@@ -122,6 +122,10 @@ export const lantern: Shape = (m, r) => {
   };
   const zs = [-6.9, -6.7, -6.3, -5.4, -4, -2.7, -1.4, 0, 0.9, 1.3, 1.5];
   skin(m, pocket, zs, steps(-0.2, 9.3, 1.58), { tex: 'quilting', solid: 'cloth' }, { flip: true, feel: 0.03, uv: (z, y) => [-z / Q, y / Q], tint: (z, y) => blend(silk(-6, y, z), PLUM, 0.35), glow: () => 0.05 });
+  crescent(m, (u, v) => {
+    const [x, y, z] = pocket(-0.83 - u, 7.7 + v);
+    return [x + 0.06, y, z];
+  });
   // Its hem is the way to the high door. It goes round as the pocket does and runs into the wall at both ends: nothing of it
   // hangs out over the air.
   const lip = (z: number) => pocket(z, 9.3)[0],
