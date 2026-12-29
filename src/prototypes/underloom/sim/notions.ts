@@ -95,10 +95,10 @@ export const notions: Record<string, Notion> = {
   },
   pinch: {
     name: 'Pinch of Snuff',
-    effect: 'Every third hit shocks your foe',
+    effect: 'Every third swing throws sparks, and shocks whoever it hits',
     text: 'A red tin with a lid that sticks. It is mostly iron filings, and it makes the Crook sneeze.',
     worn: 'at the collar',
-    price: 48,
+    price: 30,
     tint: 0x7a2f35,
   },
   'button-eye': {

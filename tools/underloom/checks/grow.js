@@ -268,7 +268,8 @@ await part('pin', async () => {
     i.press('jump');
     g.run(0.06);
     i.press('aim');
-    t += 0.06 + until(0.8, () => p.vel.y < -0.5, () => throwAt(-0.15));
+    // At the height of one's own belt. At the feet it goes in where one looks, now that the picture keeps still by a wall, and one only hangs from it.
+    t += 0.06 + until(0.8, () => p.vel.y < -0.5, () => throwAt(0.5));
     i.press('jump', false);
     i.press('aim', false);
     i.virtual.y = 0.4;
