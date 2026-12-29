@@ -22,6 +22,29 @@ Choose a layout and seed before starting or from pause. **City** mixes roof cros
 
 The brief sets the downhill goal, first-person movement, brutalist architecture grounded in the world, sunny outdoor light, procedural courses and minimal presentation. The waterworks, time trial and per-course records are design decisions to evaluate. Keep it to one descent at a time.
 
+### Boosts
+
+Take a high or outside line and land on the green chevrons facing downhill. The plate accelerates you along your approach to 24 m/s (86.4 km/h). The green meter counts down 1.5 seconds. The speed limit eases back to 19 m/s (68.4 km/h) over the final half second. Turning, braking and collisions can cost you speed sooner. A pad fires once per pass. Jumping over it or crossing it sideways gives no boost.
+
+For a first attempt, choose **City 1** and take the left garden. Aim for the inside edge of the roof after the second jump, then turn toward the main path. Other placements reward taking a service roof, getting on top of a wall, landing wide at a viaduct or crossing the outer shoulder between two roof jumps.
+
+### Gravity in Bloom
+
+Spillway's original instrumental album runs for about 31 minutes. The [Descenders soundtrack](https://store.steampowered.com/app/1079460/Descenders_Soundtrack/) suggested liquid drum and bass for the downhill rhythm. The 12 new recordings were generated with Sound. Their stereo mixes were trimmed, level matched and encoded as separate MP3s. The library streams one song at a time. The standalone HTML includes all twelve.
+
+Choose a song and set the music volume in **Course settings** or **Pause**. Set music to zero to keep only the sounds of the city and runner. **Mute** silences both. During a run, press **N** to skip. A retry keeps your place, a pause stops the track, and a new visit picks up with the next song.
+
+| Track | Length | Track | Length |
+| --- | ---: | --- | ---: |
+| 01 · Sun on the Sills | 2:33 | 07 · Shallow End | 2:09 |
+| 02 · Slipstream | 2:32 | 08 · Service Lift | 2:34 |
+| 03 · Ferry Windows | 2:37 | 09 · Salt on the Lens | 2:49 |
+| 04 · Pressure Garden | 2:36 | 10 · Floodgate | 2:27 |
+| 05 · Cut Across | 2:14 | 11 · Daybreak Relay | 2:53 |
+| 06 · Open Circuit | 2:54 | 12 · Water Level | 2:41 |
+
+Run `node scripts/test-spillway-boosts.mjs` for pad contacts. For music, build with `node scripts/build-spillway.mjs`, then run `node scripts/test-spillway-music.mjs` with Playwright available. Pass the library URL ending in `#/spillway` as an argument to also check loading and teardown.
+
 ### Comparing courses
 
 City 1 keeps the original teaching run. The generator chooses a sequence of places and uses separate settings for slope, turns and obstacle density. Reroll looks for a change in each of the first two districts and in the finish. Loading the same seed and layout reproduces a run. The eight opening types include the four below, the apartment roofs (City 6), the atrium (8), the delivery yard (10) and the wall crossing (11).

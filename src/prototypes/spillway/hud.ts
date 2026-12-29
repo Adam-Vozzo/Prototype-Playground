@@ -7,9 +7,11 @@ import {
   ArrowRight,
   Flag,
   Mouse,
+  Music2,
   Pause,
   Play,
   RotateCcw,
+  SkipForward,
   Timer,
   Volume2,
   VolumeX,
@@ -18,6 +20,7 @@ import {
 import { h } from '../../lib/dom';
 import { icon } from '../../lib/icon';
 import { neighbourhood } from './neighbourhood';
+import { songs } from './music';
 import {
   layout,
   layouts,
@@ -78,7 +81,9 @@ export function hud(el: HTMLElement, touch: boolean) {
   const picker = group('picker', group('select', editSeed, roll), record);
   const readout = h('strong', {}, '0');
   const speedBar = group('meter');
-  const velocity = group('speed', readout, h('b', {}, 'km/h'), speedBar);
+  const boost = group('boost', 'Boost');
+  boost.hidden = true;
+  const velocity = group('speed', readout, h('b', {}, 'km/h'), speedBar, boost);
   const remain = h('strong', {}, String(finish));
   const progress = group('progress');
   const rail = group('rail', progress);
@@ -86,6 +91,8 @@ export function hud(el: HTMLElement, touch: boolean) {
   const distance = group('distance', icon(Flag, 19), remain, h('b', {}, 'm'), rail, passed);
   const prompt = group('hint');
   prompt.setAttribute('role', 'status');
+  const playing = group('playing');
+  playing.setAttribute('role', 'status');
   const dot = group('reticle');
   const shade = group('shade');
   const stick = group('stick', h('i'));
@@ -93,7 +100,7 @@ export function hud(el: HTMLElement, touch: boolean) {
   const jump = button('jump', 'Jump'),
     slide = button('slide', 'Slide');
   const mobile = group('touch', stick, slide, jump);
-  const face = group('face', header, dot, velocity, distance, launch, picker, prompt, mobile);
+  const face = group('face', header, dot, velocity, distance, launch, picker, prompt, mobile, playing);
   const resume = button('go', icon(Play, 17), 'Resume');
   const retry = button('retry', icon(Flag, 17), 'Checkpoint');
   retry.setAttribute('aria-label', 'Return to last checkpoint');
@@ -102,6 +109,16 @@ export function hud(el: HTMLElement, touch: boolean) {
     motion = button('secondary'),
     crosshair = button('secondary');
   const shuffle = button('secondary', icon(Shuffle, 16), 'New course');
+  const song = h('select', { 'aria-label': 'Music track' }, ...songs.map(({ label }) => h('option', {}, label)));
+  const nextSong = button('music-next', 'Next', icon(SkipForward, 15));
+  const gain = h('input', { type: 'range', min: 0, max: 100, step: 1, 'aria-label': 'Music volume' });
+  const level = h('span');
+  const music = group('music',
+    group('mix', icon(Music2, 16), 'Music', gain, level),
+    group('album', song, nextSong),
+  );
+  music.setAttribute('role', 'group');
+  music.setAttribute('aria-label', 'Gravity in Bloom');
   const seedInput = h('input', {
     id: 'sw-seed',
     type: 'text',
@@ -164,6 +181,8 @@ export function hud(el: HTMLElement, touch: boolean) {
       {},
       'Jump along a striped wall. Tap jump again to kick or hold it for an assisted kick. Slide to drop off. The lower roof takes two jumps.',
     ),
+    h('p', {}, 'Run across green chevrons on the outer routes for a short speed boost.'),
+    h('p', {}, 'Music · Gravity in Bloom. Set the volume to zero for effects only.' + (touch ? '' : ' Press N during a run to skip a track.')),
   );
   const sheet = group(
     'sheet',
@@ -175,6 +194,7 @@ export function hud(el: HTMLElement, touch: boolean) {
     form,
     group('options', shuffle, sound),
     group('options', crosshair, motion),
+    music,
     group('links', help, library),
   );
   const overlay = group('overlay', sheet);
@@ -236,6 +256,7 @@ export function hud(el: HTMLElement, touch: boolean) {
     (p.finished ? restart : resume).focus({ preventScroll: true });
   }
   function play(ready: boolean) {
+    if (ready) playing.replaceChildren();
     face.hidden = false;
     overlay.hidden = true;
     picker.hidden = launch.hidden = !ready;
@@ -358,7 +379,8 @@ export function hud(el: HTMLElement, touch: boolean) {
     time.textContent = format(p.time);
     readout.textContent = String(Math.round(p.speed * 3.6));
     speedBar.style.setProperty('--rebound', String(p.rebound));
-    speedBar.style.setProperty('--amount', Math.max(0.04, Math.min(1, p.speed / tune.max)) * 100 + '%');
+    boost.hidden = !p.boost;
+    speedBar.style.setProperty('--amount', Math.max(0.04, p.boost || Math.min(1, p.speed / tune.max)) * 100 + '%');
     remain.textContent = String(Math.max(0, Math.ceil(finish - p.d)));
     progress.style.transform = 'scaleX(' + clamp(p.d / finish, 0, 1) + ')';
     if (splitTime) {
@@ -379,6 +401,11 @@ export function hud(el: HTMLElement, touch: boolean) {
     slide,
     jump,
     stick,
+    playing,
+    song,
+    nextSong,
+    gain,
+    level,
     sound,
     motion,
     restart,

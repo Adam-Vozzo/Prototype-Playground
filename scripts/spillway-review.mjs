@@ -11,6 +11,7 @@ import {
   stations,
 } from '../src/prototypes/spillway/course.ts';
 import { neighbourhood } from '../src/prototypes/spillway/neighbourhood.ts';
+import { boostPads } from '../src/prototypes/spillway/boosts.ts';
 
 // Fixed regression poses for reported defects. Coordinates are in game
 // metres relative to the local course, after all generated street offsets.
@@ -89,6 +90,15 @@ export function surveyViews(includeContext = false, targets = {}) {
     const s = track(d);
     return [d, x - center(s, d), pitch, yaw, y - height(s, d)];
   };
+  if (includeContext)
+    for (const [i, pad] of boostPads().entries()) {
+      const { d, x, y, dy, depth } = pad;
+      const key = 'boost-' + pad.route + i;
+      views[key] = pose(d - 4, x, y - dy * 4, -0.31 + Math.atan(dy), 0);
+      views[key + '-seat'] = pose(d + 0.12, x - 0.45, y + dy * 0.12, -1.06, 0.32, -0.72);
+      views[key + '-back'] = pose(d + depth + 1.1, x, y + dy * (depth + 1.1), -0.74 - Math.atan(dy) * 0.5, Math.PI);
+      targets[key] = [[x, y + dy * depth / 2, -d - depth / 2]];
+    }
   for (const [i, run] of bridges.entries()) {
     const landing = terraces.find(
       (t) => t.side === run.side && Math.abs(t.d - run.d - run.depth - run.transfer) < 1e-5,
