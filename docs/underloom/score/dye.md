@@ -1,5 +1,162 @@
 # The Dyeworks
 
+## Outside eye · 29 December 2026
+
+The red hems above Murrey, the walk round the three colours and the book with a place waiting for white are the pictures I would keep. The works come apart at the waterline and at the backs of the stairs. I tried 41 entrances in fifteen rooms. The white spool stayed behind its wax, so I walked the pages separately. At Tidemark I also tried the high water from the sealed side. The walker asked for a step seven metres under the swimmer. That is an artificial start through a closed plug.
+
+Across the two walks I lost the hero briefly under the Undercroft hull, among the Mooring staves and on the drop, behind the Loft sail, at the submerged Mixing plug, by the Woad pump, under the Lift pipe and below the Kermes step. I left those out of the ranking.
+
+Seen at `98b73d96` with the game camera. I sampled the walk from every door, with damage protection and scenes skipped. The driver steers towards a known destination. A hesitation below means I lost the way in the picture, even if the driver kept going. I compared the views at 250 pixels with [the gully in Queen’s Domain](https://store.steampowered.com/app/1799840/Queens_Domain/), [the lanes in Ringwyrm](https://store.steampowered.com/app/4982940/Ringwyrm/) and [the falls in Metroid Prime](https://www.nintendolife.com/features/opinion-a-short-walk-in-metroid-prime-thats-more-fun-than-most-whole-games). Positions are local metres east, up and south.
+
+### Vent Foot · `dye.ventfoot`
+
+**Outside eye · 29 December 2026 · Change**
+
+The heat above the grille catches me from the lift. It takes me right up to the arches. Coming from the Loft I get a long white slit at my left ankle. The wall and the path part company all the way down that side. Lower still the pale door and white disc look like a hole in the brick. The golden jambs across the heat make sense of the room from the chute.
+
+Bed the high walk against the long wall with a continuous course of dark sill stones. Carry the springers down to it. With the main-road helper.
+
+*See dy-vent (-14.1, 0, 38) · dy-1 (-5.7, 0, 53.1) · dy-2 (14.1, 22, 52.3) · moving (-13.7, 15, 46.2) · ca-waste (-9, 0.1, 30).*
+
+### The Drying Loft · `dye.dryingloft`
+
+**Outside eye · 29 December 2026 · Change**
+
+From the mill the turning fan and the green sail promise a great height. The floor takes that away. At the end of the line of drying frames I walked straight past a rectangle of white light with a hard straight edge. I had to come back round it to find the red wax tucked behind it. The rim and the porch wall have almost the same colour.
+
+Bind the mordant bath in dark iron, break the long lip into courses and set one pool of warm light at the far end against the wax. Let the white go muddy at the edge.
+
+*See dr-warm (16.1, 24, 10) · dy-2 (-16.1, 0, -22.7) · dy-8 (16.1, 0, -18.7) · moving (-11.1, 0, 2) · dy-15 (-16.1, 0, 12.3).*
+
+### The Mixing Floor · `dye.mixing`
+
+**Outside eye · 29 December 2026 · Change**
+
+I could follow the red cloth round the upper gallery without thinking. On the floor I wanted to know where all three colours went. I sank to the plug. Under the surface the walls vanish into flat colour and the doorway is standing by itself. The yellow face runs to an absolutely straight corner. In Prime the darkest part of the wreck still has ribs. The narrow blue watercourse gave me the way back to Woad.
+
+Let the courses of the empty tank show through the wet colour too. Give the plug a pair of dark jambs below the high water mark. Keep the route and the level of the dye.
+
+*See dy-1 (18.3, 24, -22.1) · dy-3 (15.3, 14, 22.1) · dy-4 (26.1, 18, -3.7) · dy-5 (22.3, 0, -22.1) · dy-6 (26.1, 0, -14.1) · dy-16 (15.3, 0, 22.1) · moving (-25.8, 0, -7.6) · dy-18 (-26.1, 5.2, -8.7).*
+
+### The Madder Vat · `dye.madder`
+
+**Outside eye · 29 December 2026 · Change**
+
+I met two flared roots jammed into the paving, with straight pale ends sticking out of the stones. I went round them, saw the red jar just short of the red pools and knew what I wanted to try. Returning through the narrow corridor the long bare back of the vat hides the size of the thing that gave the floor its colour.
+
+Let the first rootlets curl over the edges of the stones and disappear into broken joints. Carry a trace of the red leak back up the vat.
+
+*See dy-3 (-8.7, 0, -20.1) · moving (-18.1, 0, -1.3) · dy-12 (-20.1, 0, 4.3).*
+
+### The Weld Vat · `dye.weld`
+
+**Outside eye · 29 December 2026 · Change**
+
+I wanted to slide down it. The spiral and the curl overhead say the same thing at two scales. From the high door the first four metres are a luminous square of butter and the upturned pans look like more butter. The landing is the least convincing part at precisely the place I pause to choose a line.
+
+Give the landing the folded metal edge of the pans, with a narrow worn centre and the rim rolled back over the side facing the liquid.
+
+*See dy-4 (-22.1, 0, 0.3) · moving (4.2, 0.3, -6.7) · dy-7 (22.1, 4, -15.7).*
+
+### The Woad Vat · `dye.woad`
+
+**Outside eye · 29 December 2026 · Change**
+
+The porcelain shows me a way up. At the foot I took the narrow path round the vat. The light disappears for the whole length of the side. From the Pump door I faced a bare wall and both ends of the pipe vanished round the drum. I only found the contacts when I rounded it. The blue of the spill and the white of the insulators belong together.
+
+Bring the pale porcelain round the corner with the lead. Carry a wire from it to the first pair of contacts so that the bend in the road has a reason.
+
+*See dy-5 (-15.7, 0, 20.1) · moving (3.4, 0, 12.8) · dy-9 (20.1, 0, -9.7) · moving (20.3, 0, -5.8).*
+
+### The Steam Lift · `dye.steamlift`
+
+**Outside eye · 29 December 2026 · Change**
+
+The needle and the great face above the steam are a good reason to jump. I tried the slow road up as well. Each flight of pale stone seems to come to a point that rests on a thin grating. Looking up from the turn, I can see right under it to the next pair of cut ends. The clock is gone for much of the climb.
+
+Carry the stairs on iron strings seated in the grating frames, one colour with the dark bands on the chimney. Leave the middle of the shaft open for the leap.
+
+*See dy-9 (-10.1, 30, 0.3) · falling (-2.5, 25.3, 7.9) · dy-10 (0.3, 2, 10.4) · climbing (7.6, 15.2, -8.7).*
+
+### The Boiler · `dye.boiler`
+
+**Outside eye · 29 December 2026 · Change**
+
+The round belly and the fire won the first look. I missed the stair. Its foot, the corner behind it and the great length of wall beside it are almost the same black. Coming back the turn of the valve caught the light, then I dropped into darkness with only a glint on the door to get my bearings.
+
+Put a stoker’s lamp at the bottom rail and a second glint at the change of flight. Let that pick out the tread and the face of the brick.
+
+*See dy-10 (6.3, 0, -16.1) · moving (-15, 0, -14.2), (-15.9, 9, 3.8) · dy-11 (-16.1, 22, 10.3).*
+
+### The Kermes Wall · `dye.kermeswall`
+
+**Outside eye · 29 December 2026 · Change**
+
+The pink crushed into the first step gave me the line of the climb from a long way off. From the bridge I could see the ledges turning away under one another. Dropping to the paving I landed beside a great white half ball with a hard cut across its foot. The feet of the wall are oddly clean for all that chalk.
+
+Give the sweepings an uneven foot, with loose tufts slipping out and a little crushed pink in the wool. Keep a soft landing under the broken rail.
+
+*See dy-7 (-14.1, 0, 10.3) · moving (7.3, 0, 9.9) · dy-8 (-14.1, 24, 7.3) · moving (-8.7, 0, 9.3).*
+
+### The Wax Room · `dye.waxworks`
+
+**Outside eye · 29 December 2026 · Change**
+
+I followed the footprints through the pale wax. Just before the turn the main seems to pass straight through a square chunk of wall and hang clear above a sliced-off stump. Above it the same comb runs right round the room. I found the candles by the steps and followed the rope back to the other high door.
+
+Seat the main in a dark metal collar at the wall. Round the stump under it into a drip with a puddle at the bottom, leaving the gap above it.
+
+*See dy-12 (16.1, 8, 0.3) · dy-13 (16.1, 0, -4.7) · moving (14, 0, 2.9) · dy-14 (-16.1, 14, -3.7).*
+
+### The ’Prentice’s Room · `dye.prentice`
+
+**Outside eye · 29 December 2026 · Change**
+
+The little head under the lamp and the two thin lines of colour on the white floor made me go straight to Madder. I missed the bed. Coming down behind the pipe I saw a curtain as white as the plaster. By the buckets there seem to be two unpainted strips where the wall should be. The brass by the page shows what a little warmth would do.
+
+Turn back the first corner of the linen far enough to let the bed light fall across the boards. Carry the stain at the foot of the wall across the two pale returns by the buckets.
+
+*See dy-6 (-8.1, 6, 0.3) · moving (-5.4, 3, 0.4), (-4.7, 0, 7.6) · dy-11 (8.1, 0, -1.7).*
+
+### The Sample Book · `dye.samplebook`
+
+**Outside eye · 29 December 2026 · Yes**
+
+All the bright little squares look like work somebody had to do one square at a time. The single white hole among them brought me right across the book. Then I turned, saw the red on the door from the far side and wanted to put it in the book too. The shelves are the right scale for the hands that did it. The room goes on being about the white patch even across the grey thumbnail.
+
+*See dy-15 (8.1, 2, 0.3) · moving (1.4, 0, -3.4), (-5.3, 0, 0.8) · back (-7, 0, 2.3).*
+
+### The Red Room · `dye.redroom`
+
+**Outside eye · 29 December 2026 · Change**
+
+There is another town there in the red smoke. From the other high door I could see how much of it would fit down the drain. After the light goes out, on the bend coming from the candles I saw cut points like teeth in the steam, a gap at the corner and a stub of brick hanging underneath the porch. Coming back low, the long red dado ends at a perfectly level line. The stair is clear even across that empty court.
+
+Join the two runs of arches at the turn. Run the support for the porch down behind the stair, with a real springing for the arch below. Keep the court empty for Murrey.
+
+*See dy-13 (-20.1, 18, -0.7) · moving (-19.1, 13, -14) · dy-16 (-8.7, 12, -20.1) · moving (-1, 0, -14.8) · dy-17 (-20.1, 0, -14.7).*
+
+### Sluice Head · `dye.sluicehead`
+
+**Outside eye · 29 December 2026 · Change**
+
+The first turn let me see almost the whole wheel. The light on the hump of the bridge made me want to cross. Coming the other way I could see the end of the wheel from under the gate. I lost the sluice from above. The sheer band of scarlet across the piers shouts louder than anything in the water and gives me no idea which arch I should try.
+
+Let the red wash out towards the lock. Leave a little run of foam from the gate to the first pier and let the iron turn down after it.
+
+*See dy-17 (22.1, 14, 9.3) · moving (7.7, 7, 1.6) · dy-19 (-14.7, 18, -14.1) · moving (-19, 13.7, -10) · dy-sluice (-23.5, 0, 0.3).*
+
+### Tidemark Street · `dye.tidemark`
+
+**Outside eye · 29 December 2026 · Change**
+
+Above the water I could see the tops of the houses and wanted to know who lived at the lit door. From the lock I followed the gauge. Climbing beside it I saw straight through the left edge of the stair to two sheets of blue meeting on a diagonal. I only knew where the rail turned because of the black line across the sky.
+
+Take the brickwork of the lock higher alongside the stair. Set a lamp in the reveal at the turn, just where the way back to the roofs comes in.
+
+*See dy-18 (12.1, 8.8, 21.3) · swimming (5.9, 9.4, 11.2) · dy-19 (5.3, 0, 34.1) · climbing (-7.1, 8.7, 32.5).*
+
+
 A works where colour was made for everybody else. It gave all of its own away. What is left is pewter stone, wet timber the colour of an old spoon, linen nobody got round to, and steam. In every room there is one thing that still has a colour, and that thing is the lamp.
 
 **The one step the whole dance is made of:** *in, out, rinse.* One goes into a colour, is it for a while, for good or ill, and comes clean again.

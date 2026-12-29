@@ -1,5 +1,52 @@
 # Selvage, room by room
 
+## Outside eye · 29 December 2026
+
+The clock, the coloured baskets and the high arm of the Mooring are worth the walk. The worst view comes at the very top of the station stairs. Twelve entrances, four rooms. The square is being worked on separately.
+
+Seen at `98b73d96` with the game camera. I sampled the walk from every door, with damage protection and scenes skipped. The driver steers towards a known destination. A hesitation below means I lost the way in the picture, even if the driver kept going. I compared the views at 250 pixels with [the gully in Queen’s Domain](https://store.steampowered.com/app/1799840/Queens_Domain/), [the lanes in Ringwyrm](https://store.steampowered.com/app/4982940/Ringwyrm/) and [the falls in Metroid Prime](https://www.nintendolife.com/features/opinion-a-short-walk-in-metroid-prime-thats-more-fun-than-most-whole-games). Positions are local metres east, up and south.
+
+### The Berth · `selvage.berth`
+
+**Outside eye · 29 December 2026 · Change**
+
+From town I followed the canopy to the clock. The brazier and the empty bench tell me I have time to spare. Behind the bench I walked beside a blank slab to a fine stair. The last few steps spoiled it. A black triangular cut, strips of floor and half a great number lie one across the other beside the Shed. Past them a row of trees seems to hang in the light. On the way down the clock stands clear against the little roofs. I could always find the town again.
+
+Give the high door a boarded cheek on the stair side, fitted to the sloping brass rail. Frame the view along the hoops. Break up the back of the bench with the uprights and rails that would hold it together.
+
+*See se-berth (-12.7, 0, -14.1) · moving (-12.8, 0, 0.6), (-2.6, 16, 14.7) · re-7 (0.3, 16, 14.1) · moving (-12.8, 4.3, 8.1).*
+
+### The Undercroft · `selvage.undercroft`
+
+**Outside eye · 29 December 2026 · Change**
+
+The reel hangs in daylight. Coming from the bobbin lift I picked out the blue line all the way up the stairs. Coming from the well I could see the two wool wheels at the other end of the swinging bridge. On the logs I spent too long wondering how to get to the last door. Its diagonal stay runs across the leaves like a bar. From inside it I found a boat, the chips and the uncut ends all together. Keep that discovery.
+
+Carry the outer hanger on the far end of the crossbeam beside the Treadles door. Let the timber show what carries the little landing.
+
+*See se-hatch (-22.1, 22, 0.3) · th-hatch (-22.1, 0, -1) · dr-wool (22.1, 0, -1.1) · cr-waiter (-12, 0, 22.1) · moving (18.9, 0, -20.2) · tr-climb (19.3, 0, -22.1).*
+
+### The Mooring · `selvage.mooring`
+
+**Outside eye · 29 December 2026 · Change**
+
+The arm above the first button and the little pink fork on the next made me look up. I could read the climb by flowers, fish, birds and stars, even in the narrow space between the staves. Coming down from the Harness I could see the bench and the town far apart. It goes wrong on the slates. The open sash looks like a packing case with a square cut out and a light in the bottom. I stopped to ask whether it was a real drop.
+
+Give the opening a metal lip with corner plates. Run a short ladder down the inside wall until it disappears below the sill. Leave the handle and the two deliberate jumps alone.
+
+*See se-mooring (14.3, 0, 16.1) · cr-behind (-5.7, -0.3, 10) · moving (3.2, 24.7, -0.8) · ha-moor (13.3, 88, 16.1) · falling (-4, 70.5, -4).*
+
+### Oakum’s Cellar · `selvage.cellar`
+
+**Outside eye · 29 December 2026 · Change**
+
+Through the stone throat the chair comes first, then the entire row of sorted colours. The pale mat and the red end tucked under the far door are enough to draw me across. The other way I followed a broad plait to what looked like seven stones pushed into each other. Up close the ends of three straight strips stick into them. That is the one place where the room asks me to believe in yarn at arm’s length.
+
+Wrap loose turns round the biggest balls, with one trailing out of the heap into the plait. Leave the view across the floor clear.
+
+*See se-stove (0.3, 2, -12.1) · moving (0.2, 0, -4.2) · ro-cellar (-6.7, 0, 12.1) · moving (-5.7, 0, -2.6).*
+
+
 Judged from pictures at 1600x900 by whoever built it last, not by somebody else: `bar.md` wants another pair of eyes before any of this counts. Coordinates are the room's own (x east, y up, z south).
 *Leave*: only a judge should touch it. *Touch*: light, dressing, one more thing. *Remake*: the shape has no idea in it yet. *Judge*: mended, and waiting for somebody else's eyes.
 
