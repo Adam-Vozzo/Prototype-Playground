@@ -1,4 +1,5 @@
 import { damask, draught, rinse } from './piecework';
+import { bow, gale, pull } from './draught';
 import { greatWheel, sail } from './broadcloth';
 /** Scenery of the upper Creel: the Turning Stair, Spindle Wood, the High Racks, the Wind Gap, Washing Day and the Rising Room. */
 import type { Coat, P } from '../../../areas/mason';
@@ -355,7 +356,7 @@ const shapes: Shapes = {
   },
 
   windgap(m, r) {
-    doorways(m, r);
+    doorways(m, r, { long: { 'cr-7': 0, 'cr-15': 0 } });
     r.mark('spawn.cr-7', -1.7, 0.03, -9.3, -1.43);
     r.mark('spawn.cr-15', 11.6, 0.04, -6.7, -1.87);
     r.mark('spawn.cr-wind', 11.85, 32.03, 7.5, -1.24);
@@ -432,7 +433,8 @@ const shapes: Shapes = {
         m.at(side === 'n' ? mid : -13.4, y, side === 'n' ? -13.4 : mid, side === 'n' ? 0 : W, () => {
           const q = m.world(0, 0, 0);
           m.box(0, 0, 0.06, wide - 0.14, h, 0.12, { tex: 'beech', tint: shade(kept(q.x, q.y, q.z), 0.92), solid: 'wood', cell: 6, foot: 0, glow: 0.42 }, 'ntb');
-          m.box(0, h * 0.5, 0.2, 1.3, 0.14, 0.14, brass, 'n');
+          if (i < 5) pull(m, wide, h);
+          else m.box(0, h * 0.5, 0.2, 1.3, 0.14, 0.14, brass, 'n');
           if ((i * 3 + k) % 4 === 0) sign(m, wide * 0.3, h * 0.55, 0.14, 0.9, 0.5, 0, { tex: 'label', tint: 0xf0dcb0 });
         });
       }
@@ -447,6 +449,8 @@ const shapes: Shapes = {
     deck(m, -13.4, 9.6, -9, 10.4, top, { open: 'wes', joist: false });
     // Where one comes up it is a net that goes on from the boards, as over a hold: one stands on it, and the town is under one's shoes.
     lookout(m, top);
+    bow(m, top);
+    gale(m);
     const cord = deco({ tex: 'twist', uv: 0.5, tint: 0xd8b888 });
     for (const [a, b] of [[[-13.4, 13.3], [gone[0], 13.3]], [[gone[0], 13.3], [gone[0], 10.4]]]) beam(m, [a[0], top - 0.2, a[1]], [b[0], top - 0.2, b[1]], 0.22, 0.24, { ...post, foot: 0 });
     for (let i = 0; i < 8; i++) for (const z of [10.42, 13.2]) turned(m, -12.8 + i, top - 0.2, z, [[0, 0.09], [0.26, 0.09]], 5, cord, { caps: false });
@@ -520,12 +524,10 @@ const shapes: Shapes = {
     r.mark('perch', 5, top + 11.4, 13.2);
     r.mark('perch', -3, r.h - 2, -12);
     bays(m, r, 'e', -13, 5, 38, 6);
-    runner(m, [[11.8, -6.7], [5, -6.6], [-3.2, -8.1], [-6.6, -9.8]], 1.24, 0x2f8e83);
     m.lamp(-5.5, 4.6, -9.2, 0xffdb9e, 9, 2.1);
     worn(m, [[-2, -12.4], [-3.4, -8.4], [2, -6], [7.6, -8.6]]);
     drift(m, [13.2, -4.5], [13.2, 6], 0.5);
     drift(m, [6, 13.2], [-12, 13.2], 0.55);
-    litter(m, -4, 0, 3, 3.4, 10);
     // The hanks on the ties go up with one.
     for (const [a, b] of [[[-12.8, 17, 12.6], [13, 24, -2]], [[13, 30, 3], [-9, 38, 12.8]]] as [P, P][]) hank(m, a, b, 4.6, 3);
   },

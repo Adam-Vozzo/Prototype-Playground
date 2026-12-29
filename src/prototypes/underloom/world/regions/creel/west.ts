@@ -1,3 +1,4 @@
+import { payWheel } from './backlight';
 import { blueWarp } from './broadcloth';
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Coat, Mason, P } from '../../../areas/mason';
@@ -97,6 +98,7 @@ function brake(m: Mason) {
 const shapes: Shapes = {
   threadbridge(m, r) {
     bleached(m, 0.4);
+    payWheel(m);
     doorways(m, r, { skip: ['cr-9'] });
     // The west face of the scaffold, seen from outside for once. Only its north wall and the Perch's are ours; the rest is the hall.
     r.wall('n', { ...walling, cell: 5 }, { reveal: boards });
@@ -167,7 +169,6 @@ const shapes: Shapes = {
     skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
     // The way goes over the edge, and so does the cloth: it was one length, and nobody wanted to be the one to cut it.
     hem(m, r.doors['cr-9']);
-    streamer(m, [[9, 42.06, 0], [8.7, 41, 0], [8.5, 39.4, 0.1], [8.3, 37.8, -0.1], [8.4, 36, 0.1]], 1.3, 0x4a3c74, [0, 0, 1], 2, 0.2);
     day(m, r, 16.2, 42, 2.2, 5, { seen: false });
     trolley(m, 18.4, 42, -7.4, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
     drift(m, [19.9, -10.8], [19.9, 1], 0.4, 42);
