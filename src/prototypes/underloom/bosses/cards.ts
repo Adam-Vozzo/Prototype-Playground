@@ -39,7 +39,7 @@ const pages: Record<BossId, Page> = {
     sort: 'SHEARS · ELDEST',
     text: 'The oldest pair of scissors there is, in mourning for her edge. All the Shears in the Creel are daughters of hers. She was made to cut to length, and nobody has given her a length in eleven generations.',
     soft: 'her head and neck, while her points are stuck in the boards',
-    hint: 'She cuts what hangs. A chandelier hangs by the red thread',
+    hint: 'Stand in the red loop. Dodge as she snips. The chandelier will fall on her. A Gaff can hook her trailing bobbin',
     after: 'She sits with her blades crossed in front of her. It is very quiet without the snipping.',
     let: 'She let you by. She is still looking at the end of your scarf, but she has folded her blades.',
   },
