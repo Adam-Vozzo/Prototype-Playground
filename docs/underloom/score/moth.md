@@ -31,12 +31,14 @@ The plan, places and builders agree on fifteen rooms. The album has 37 arrivals,
 | The Silk Shaft | From below, the first climb is a sliver out on the right. | The green zigzag ends abruptly at the sill. | At the top the light flattens the last two landings into one. |
 | The Moon Room | The way out from the Shaft looks like a black cleft. | The green panel sits flat against the base of the trunk like a sign. | At the Eye the pale edges end in square blocks under my feet. |
 | The Eaten Hall | From Dam Tinea the seam runs into a post and a blank floor. | From the Shaft the guests merge into one torn hole. | From the Larder the glass is much clearer than the plate, and the ground below it is lost. |
-| Mother's Larder | Each pearl sits at precisely the same distance from the next. | The china and the pinheads fight for the same white. | From the Weight the pins cut through the picture, right across the doorway. |
+| Mother's Larder | The loose pearls still lie in a perfect arc. | The china and the pinheads fight for the same white. | From the Weight the pins cut through the picture, right across the doorway. |
 | Linkman's Gully | From the Cup there is a black slot under a thin lip. | The upright scarf has a square top and a perfectly straight edge. | At the top of the jump the camera crowds the hat against the loose threads. |
 | Under the Cup | The light takes the whole top off the china. | The blue corner turns at a perfect right angle across soft cloth. | The flat wooden door interrupts an unbroken sheet of white. |
 | Dam Tinea | The high path opens on a row of hanging cages. | At the second bend a tooth of ground hides most of her wings. | From the Hole there is a long, bare stretch of violet between Ravel and her. |
 | The Hole in the Wood | From the Roll the camera looks directly at the floor. | From the bend the bites around the door form very regular rows. | Big black stitch holes are the strongest marks on the pale slope. |
-| The Ravelled Root | The turquoise stripe lies dead straight across the landing. | Looking down from the second ledge, flat ends of tassels hover above the water. | From below the picture is almost solid blue, even where the hero should be. |
+| The Ravelled Root | The turquoise stripe lies dead straight across the landing. | From the second ledge the tassels appear to stop dead at the waterline. | From below the picture is almost solid blue, even where the hero should be. |
+
+**The owner's three places, checked again.** From the foot of the Shaft you can trace one web between the posts now. Its spokes are very straight. At the first jump, two bright flat panels face one another like the insides of a lift. The square lip of the Case-Makers' flue and the Moon Room's blocks have the same problem. The test hero got up the flue and all four climbs of the Shaft. In Lantern Hollow the awkward meeting of glass, rug and cord is still plainest when you walk right up to it.
 
 ## Phrases
 
@@ -46,7 +48,7 @@ The plan, places and builders agree on fifteen rooms. The album has 37 arrivals,
 4. **Asked to stay** (hall, larder, Dam Tinea). State rooms, and nobody in them that isn't eaten out. The height is a darkness one makes oneself.
 5. **Let go** (hole, moon room, ravelled root). Ways out: the sewn door, the round moon, the water.
 
-## Rooms, in the order I would do them
+## The previous round, for comparison
 
 Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to keep, ten to mend, none to redo. All eleven mends are made; what is left is what the builder sees now, and nobody else has looked at the mends.
 
@@ -83,13 +85,13 @@ Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to
 
 The inside of a tablecloth folded in two and hung up: one walks down between its halves, from the day at the edge to the dusk in the crease.
 
-- **Enter:** At the open edge, high up. On the south half, with the sun behind it, marking thread in stitches as big as a door: a B, an E.
+- **Enter:** High in the fold, where a piece of the scalloped edge is still on the line. Below the lamp a length of tape turns downhill. Across the gap the sun catches two great letters in marking thread.
 - **Question:** What does it say?
 - **Steps:** Down in three bends, from one pool of day to the next, each a little smaller. The quick ones go straight on, along the north half, from fold to fold.
 - **Turn:** From the ledge, or by looking back from the second bend: BEST 12. It is somebody's tablecloth.
 - **Rest:** The bottom, where four ways part. One of them goes through a napkin that stands there like a tent, rose inside, with a lamp in its ridge.
 - **Aside:** Lint on a button on the great dark trunk. Fall off the north ledge and turn the fall into a flight (`bias`).
-- **Leave:** By the candle above, or the pale door in the crease.
+- **Leave:** By the candle above, or the pale door in the crease. Coming home the lamp beside the long lacing gives away the short cut. Follow the scallops above it back to the line.
 
 ## Lantern Hollow
 
@@ -163,7 +165,7 @@ A wedding on seven hangings, one behind the other like the wings of a theatre. T
 - **Steps:** Through them: a tall hat, a crinoline, two who would rather be alone. Each cloth is thinner and warmer than the last.
 - **Turn:** The last cloth. She is still there, whole. He is the evening, in the shape of a man.
 - **Rest:** The top table, laid for four, candles lit.
-- **Aside:** The gallery, up a thread, up between two folds, off the top and through its floor (`ladder`, `bias`).
+- **Aside:** Climb the thread and follow the pale stitches along the gallery to two piped folds. Up between them with the Ladder, into the open casement and through to the Larder. On the way out break the plate with the Weight. Its flowers turn up again on the mat at the foot of the drop. Follow the stitches to the empty chair.
 - **Leave:** East, by the lamp.
 
 ## Linkman's Gully
