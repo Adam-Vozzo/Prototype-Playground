@@ -9,6 +9,7 @@ import { unpack } from './basket';
 import { makeBench } from './bench';
 import { bell, makeBells } from './bells';
 import { makeCards } from './cards';
+import { makeOpenings } from './openings';
 import { choose } from './choose';
 import { fontCss } from './fonts';
 import { makeFrost } from './frost';
@@ -76,6 +77,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   notes.append(toasts);
   const hints = makeHints(notes, game);
   const cards = makeCards(notes, input),
+    openings = makeOpenings(notes, game),
     seam = makeSeam(root, game),
     frost = makeFrost(lensBox),
     whisper = h('p', { class: 'ul-place', role: 'status' });
@@ -430,6 +432,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     bench: () => bench.show(),
     view(camera, dt) {
       start.view(camera);
+      openings.view(camera);
       bells.view(dt, using, ui.busy || !!loom.director?.on || game.player.lens || !!game.player.seizedBy);
     },
 
@@ -480,11 +483,12 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.toggle('is-quiet', quiet);
       hud.update(dt, game);
       lens.update(dt, game, !busy);
-      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up);
+      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up || openings.up);
       ringing.update(dt);
       seam.update(dt, busy);
       frost.update(p.cold ?? 0);
       cards.update(dt, busy || !!loom.director?.on);
+      openings.update(dt, quiet || !!loom.director?.on || cards.up || cardLeft > 0 || seam.on || hints.fighting);
       root.classList.toggle('has-seam', seam.on);
       if (placeLeft > 0 && (placeLeft -= dt) <= 0) whisper.classList.remove('is-in');
 

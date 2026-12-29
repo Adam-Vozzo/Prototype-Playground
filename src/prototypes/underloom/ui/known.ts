@@ -17,7 +17,21 @@ export interface MapPin {
   at: P3;
   shape: PinShape;
 }
+export interface Change {
+  id: string;
+  room: string;
+  line: string;
+  picture: 'shuttle' | 'hoist' | 'pumps' | 'water';
+  /** A precise destination within the room, and the thing to look at if near. World coordinates. */
+  at?: P3;
+  focus?: P3;
+}
+export interface Opening extends Change {
+  shown?: boolean;
+  visited?: boolean;
+}
 export interface MapSave {
+  changes?: Record<string, Opening>;
   /** 1 told of by a map board, 2 walked in. */
   rooms: Record<string, 1 | 2>;
   /** 1 seen, 2 came up to it and it would not have you, 3 been through. */
@@ -59,6 +73,12 @@ export function standing(game: Game): P3 | null {
 }
 export function knownOf(game: Game): MapSave {
   return (game.save.map ??= fresh());
+}
+/** Announce once, even when the room is built again. A room we've been to can change too. */
+export function changed(game: Game, change: Change) {
+  const map = knownOf(game), changes = (map.changes ??= {});
+  changes[change.id] ??= { ...change };
+  map.rooms[change.room] ??= 1;
 }
 export const been = (m: MapSave, room: string) => m.rooms[room] === 2;
 
@@ -147,6 +167,9 @@ export function makeKnown(game: Game) {
   }
 
   const offs = [
+    game.bus.on('flag', ({ flag }) => {
+      if (flag === '#treadler') changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'The shuttle is running. Catch it at the Berth in Selvage.' });
+    }),
     game.bus.on('sleep', () => (knownOf(game).trail = [])),
     game.bus.on('area', () => (was = null)),
   ];
@@ -167,6 +190,9 @@ export function makeKnown(game: Game) {
       if (!standing(game)) return;
       const atlas = atlasOf(game),
         p = game.player.pos;
+      if (m.changes) for (const c of Object.values(m.changes)) {
+        if (!c.visited && c.room === room && (!c.at || p.distanceToSquared(at.set(...c.at)) < 16)) c.visited = true;
+      }
       for (const d of atlas.rooms.get(room)?.doors ?? []) {
         if (m.doors[d.id] === 3) continue;
         const s = atlas.sill(d, room);

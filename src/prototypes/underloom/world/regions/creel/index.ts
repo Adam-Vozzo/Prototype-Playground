@@ -1,6 +1,7 @@
 /** What moves, lives and can be used in the Creel, by room. See "How to build a room" in docs/underloom/engine.md. */
 import * as T from 'three';
 import type { Palette } from '../../../game/types';
+import { changed } from '../../../ui/known';
 import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
 import { person, scene, seen } from '../../../story';
@@ -346,6 +347,8 @@ const lives: Lives = {
       const { doors } = r.game.save;
       if (!doors['cr-hoist'] && ride.moving && ride.stop === 0) {
         doors['cr-hoist'] = 1;
+        changed(r.game, { id: 'cr-hoist', room: 'selvage.town', at: r.p(...r.doors['cr-hoist'].at).toArray(),
+          picture: 'hoist', line: 'The hoist now runs from the quay in Selvage to the Creel.' });
         r.game.persist();
         r.game.sound.play('door.latch', r.p(7.4, 62, z), { gain: 0.7 });
       }

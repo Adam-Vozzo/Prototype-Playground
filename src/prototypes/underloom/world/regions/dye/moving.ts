@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
+import { changed } from '../../../ui/known';
 import { applyElement, steam } from '../../../sim/elements';
 import { seal } from '../../../sim/goods/seals';
 import { dyes } from '../../kits/dye';
@@ -166,6 +167,8 @@ export function pumps(r: Room, water: number, flash: () => void = () => {}) {
     g.fx.burst('spark', dead.pos.clone().setY(dead.pos.y + 1.6), { count: 18, speed: 4, color: dyes.blue.glow });
     if (over.every((e) => e.tags.has('creature') && e.hp !== 0 && !e.carriedBy) && coughs++ < 40) return cough(0.4);
     cough(1);
+    changed(g, { id: 'pumps', room: 'dye.steamlift', focus: r.p(lamp.at[0] - 0.8, lamp.at[1] + 3.4, lamp.at[2]).toArray(),
+      picture: 'pumps', line: 'The pumps have opened the door to the Steam Lift.' });
     r.done('#pumps');
   });
 }

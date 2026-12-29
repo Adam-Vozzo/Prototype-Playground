@@ -220,6 +220,10 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       if (laid.spots.has(p.room)) marks.push({ at: p.at, art: 'person', color: BONE, room: p.room, foot: true, news: hasNews(game, who, p.room) });
     }
     for (const p of m.pins) marks.push({ at: p.at, art: pinArt[p.shape], color: pinHue[p.shape], room: p.room, shaft: true, foot: true });
+    for (const c of Object.values(m.changes ?? {})) {
+      const spot = laid.spots.get(c.room);
+      if (spot && !c.visited) marks.push({ at: c.at ?? spot.at, art: 'opening', color: THREAD, room: c.room, shaft: true, foot: true });
+    }
     dirty = true;
 
     /* words */
@@ -364,6 +368,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       walked = been(m, id);
     const line = [
       id === here() ? 'You are here.' : walked ? '' : 'On the board, not walked yet.',
+      ...Object.values(m.changes ?? {}).filter((c) => c.room === id && !c.visited).map((c) => c.line),
       walked && r.plan.bed ? 'There is a bed.' : '',
       ...Object.entries(m.people).filter(([, p]) => p.room === id).map(([who, p]) => {
         const name = folk[who]?.name ?? p.name;
@@ -538,6 +543,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         row('bed', '#a9c98f', 'Bed'),
         row('person', BONE, 'Somebody'),
         h('li', {}, h('span', { class: 'ul-map-key-mark' }, bell()), 'Something new to say'),
+        row('opening', THREAD, 'A new way through', true),
         row('item', '#ddb060', 'Seen and left'),
         row('ball', pinHue.ball, 'Your pin', true),
       ),
