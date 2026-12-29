@@ -27,6 +27,16 @@ const stops = [
   ['reed.shed', 're-4', 're-5', [-21.6, 13, 1.5]],
   ['reed.fell', 're-5', 're-6', [-10.2, 22, -18.8]],
   ['crown.gutters', 'kr-2', 'kr-7', [9.2, 8.9, -10.5]],
+  // Start on the short approach itself. Last two numbers are the direction
+  // of travel and initial vertical speed. Keep both visits to the Mooring.
+  ['selvage.undercroft', 'tr-climb', 'hull', [18.9, 0, -20.2], [-1.45, 0]],
+  ['selvage.mooring', 'se-mooring', 'staves', [3.2, 24.7, -.8], [1.57, 6]],
+  ['selvage.mooring', 'ha-moor', 'drop', [-4, 70.5, -4], [.3, -19]],
+  ['dye.dryingloft', 'dy-15', 'sail', [-11.1, 0, 2], [.22, 0]],
+  ['dye.mixing', 'dy-18', 'plug', [-25.8, 0, -7.6], [-2.35, 0]],
+  ['dye.woad', 'dy-9', 'pump', [20.3, 0, -5.8], [2.95, 0]],
+  ['dye.steamlift', 'dy-9', 'pipe', [-2.5, 25.3, 7.9], [-.85, -6]],
+  ['dye.kermeswall', 'dy-7', 'step', [7.3, 0, 9.9], [1.45, 0]],
 ];
 const roads = [
   ['thrums.combings', 'th-1'], ['selvage.berth', 'se-berth'], ['drifts.field', 'dr-1'],
@@ -101,8 +111,8 @@ const summary = a => {
   a.sort((x, y) => x - y);
   return { n: a.length, meanMs: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(4), p99: a[Math.floor(a.length * .99)], max: a.at(-1) };
 };
-const trip = async ([room, from, to, where], fight) => {
-  const id = fight ? to : room.split('.')[1];
+const trip = async ([room, from, to, where, approach], fight) => {
+  const id = fight || approach ? to : room.split('.')[1];
   if (only && !only.includes(id)) return;
   Object.assign(g.save, JSON.parse(save), { events: { '#opened': 1 }, keys: [], doors: {}, taken: {}, seen: {} });
   g.cheats.god = !fight;
@@ -172,9 +182,23 @@ const trip = async ([room, from, to, where], fight) => {
   } else {
     await d.wait(1.12);
     measure = true;
-    sample();
+    if (!approach) sample();
     d.each.push(sample);
-    if (id === 'walk') {
+    if (approach) {
+      const [x, y, z] = where, [yaw, speed] = approach;
+      const dir = w.here.p(x + Math.sin(yaw), y, z + Math.cos(yaw)).sub(w.here.p(x, y, z));
+      p.place(w.here.p(x, y + (speed < 0 ? 3.2 : .06), z), Math.atan2(dir.x, dir.z));
+      p.vel.y = speed;
+      rigging.reset(g);
+      if (id === 'sail') rigging.pitch = .85;
+      g.input.virtual.y = speed < 0 ? .05 : .62;
+      for (let i = 0; i < 48; i++) {
+        rigging.yaw += .028;
+        if (id === 'staves') d.press('jump', i % 10 < 4);
+        await d.frame();
+      }
+      d.press('jump', false);
+    } else if (id === 'walk') {
       // The herd is still on its round here. Walk across the grain beside the first sheep.
       rigging.yaw = -.24;
       rigging.pitch = .09;
@@ -244,6 +268,7 @@ const trip = async ([room, from, to, where], fight) => {
     middle = Math.max(3, Math.min(count - 4, (!before ? old?.[2] : null) ?? middle));
     row.middle = middle;
     strips[id] = [photos[middle - 3], photos[middle], photos[middle + 3]].filter(Boolean);
+    if (query.has('motion')) strips[id + '-motion'] = photos.slice(Math.max(0, middle - 8), middle + 16);
   }
   console.warn('camera ' + JSON.stringify(row));
   out.push(row);

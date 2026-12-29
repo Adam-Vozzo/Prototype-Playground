@@ -149,7 +149,7 @@ m.bar([p[0], p[1] - 0.15, p[2]], [p[0] - 0.15, p[1] + h, p[2] - 0.5 * h], 0.2 + 
   m.tri([13.5, 0.2, -32.4], [15, 0.2, -32.9], [13.5, 0.2, -33.7], { ...pale, double: true, solid: false });
   // The wing: up from the shoulder to a wrist, and four fingers from there with skin between them.
   const shoulder: P = [11.6, 6.6, -8.6],
-    wrist: P = [8.8, 13.6, -11.4],
+    wrist: P = [7.55, 13.6, -11.4],
     tips: P[] = [[-1.6, 13.4, -15.4], [-0.6, 9, -14.2], [2.6, 6.2, -12.4], [7, 5, -10.4]],
     skin = (a: P, e: P, f: P) => {
       // Between two fingers it hangs in a curve; both sides are seen.
@@ -159,15 +159,16 @@ m.bar([p[0], p[1] - 0.15, p[2]], [p[0] - 0.15, p[1] + h, p[2] - 0.5 * h], 0.2 + 
       for (let i = 0; i < n; i++) m.quad(g(0.75, i / n), g(0.75, (i + 1) / n), g(1, (i + 1) / n), g(1, i / n), { ...green, tint: 0xb8ffe0, double: true, solid: false, cell: 99, glow: 0.3 });
     };
   tube(m, spline([shoulder, [11, 10.4, -9], wrist], 5), (t) => 0.5 - 0.2 * t, { ...green, tint: 0xb8f4dc, solid: false, cell: 99 }, { n: 7 });
-  m.bar(wrist, [9.3, 15.1, -11.8], 0.2, { ...pale, solid: false }, 6, 0.02);
+  m.bar(wrist, [8.05, 15.1, -11.8], 0.2, { ...pale, solid: false }, 6, 0.02);
   tips.forEach((p, i) => {
     tube(m, spline([wrist, [mix(wrist[0], p[0], 0.5), mix(wrist[1], p[1], 0.5) + 1.3 - i * 0.3, mix(wrist[2], p[2], 0.5)], p], 5), (t) => 0.2 - 0.15 * t, { ...pale, solid: false }, { n: 5 });
-    skin(wrist, p, tips[i + 1] ?? [10.6, 6.2, -8.8]);
+    skin(wrist, p, tips[i + 1] ?? [9.8, 5.5, -8.8]);
   });
   // The neck, and the head at the end of it.
   tube(m, spline([[14.4, 5.6, -7], [11.6, 7.6, -7.2], [9, 8.2, -9], [7.9, 6.3, -11.6], [8.4, 3.5, -13.4], [9, 2.7, -16.4]], 13), (t) => 1.7 - 0.7 * t, { ...green, cell: 99, solid: 'metal' }, { n: 10 });
   const nape = spline([[12.6, 8.2, -7.2], [9.6, 9.6, -8.6], [7.6, 8.1, -11.2], [7.9, 5.3, -13]], 7);
-  nape.forEach((p, i) => m.bar([p[0], p[1] - 0.5, p[2]], [p[0] - 0.2, p[1] + 0.55, p[2] + 0.5 - i * 0.06], 0.3, { ...pale, solid: false }, 4, 0.02));
+  // The copper lip is worn nearly flush where the way crosses the neck.
+  nape.forEach((p, i) => m.bar([p[0], p[1] - 0.5, p[2]], [p[0] - 0.2, p[1] + (i > 0 && i < 6 ? 0.1 : 0.55), p[2] + 0.5 - i * 0.06], 0.3, { ...pale, solid: false }, 4, 0.02));
   m.with(new T.Matrix4().makeTranslation(9, 1, -14.6).scale(new T.Vector3(0.62, 0.62, 0.62)), () => head(m, [0, 0.8, 0], [2.4, -0.2, -9.8]));
 }
 /** A disc looking along +z. */
