@@ -1,15 +1,43 @@
 /** The street under the last throw. Each lead sole worked a pump. Let just one up and the water
  * runs through the gratings to the other. Let both up and it runs out to the chapel. */
 import type { Room } from '../../types';
-import { beam, bubbles, HUE, iron, level, turned, type Coat, type Kit, type Mason } from './bed';
-import { sole } from './town';
+import { beam, bubbles, deco, HUE, iron, level, tilted, turned, type Coat, type Kit, type Mason, type P } from './bed';
+
+// The pattern on the cobbler's last. Widths taken at the two edges separately:
+// almost straight down the outside, hollow under the instep. The heel is pegged on.
+const fore = [[-20, -7, 12], [-13, -6, 12], [-6, -9, 13], [8, -20, 16], [19, -23, 15], [29, -23, 12], [39, -21, 7], [45, -17, 1], [48, -13, -5]],
+  heel = [[-49, -4, 8], [-46, -9, 13], [-41, -11, 15], [-27, -11, 15], [-23, -9, 13]];
+export const amber: Coat = { tint: 0xf4a454, glow: 0.52, solid: false };
+export function sole(m: Mason, x: number, y: number, z: number, yaw: number, length: number, side: 1 | -1, coat: Coat, up = false) {
+  const scale = length / 100, skin = deco(coat),
+    welt = deco({ tint: 0x874025, glow: 0.18 });
+  tilted(m, x, y, z, up ? yaw : yaw + Math.PI, up ? Math.PI / 2 : 0, 0, () => {
+    for (const rows of [fore, heel]) {
+      const point = (i: number, edge: number, inset = 0): P => {
+        const [t, a, b] = rows[i];
+        return [scale * ((a + b) * side / 2 + edge * ((b - a) / 2 - inset)), inset ? 0.004 : 0, -scale * t];
+      };
+      for (let i = 1; i < rows.length; i++) {
+        m.quad(point(i - 1, -1), point(i - 1, 1), point(i, 1), point(i, -1), skin);
+        if (!up || coat !== amber) continue;
+        for (const e of [-1, 1]) {
+          // Dark running stitch in the leather. Leave daylight between each pair of holes.
+          const stitch = (t: number, k: number): P => {
+            const a = point(i - 1, e, k), b = point(i, e, k);
+            return [a[0] + (b[0] - a[0]) * t, a[1], a[2] + (b[2] - a[2]) * t];
+          };
+          m.quad(stitch(0.2, 2.4 + e * 0.75), stitch(0.2, 2.4 - e * 0.75), stitch(0.8, 2.4 - e * 0.75), stitch(0.8, 2.4 + e * 0.75), welt);
+        }
+      }
+    }
+  });
+}
 
 type Point = [number, number];
 const cross: Point[] = [[19, 26.3], [11.3, 26.3], [4, 34.3], [-6, 39.5], [-13.6, 41.6], [-17.4, 45.5], [-18.7, 49.4]],
   north: Point[] = [[-6, 37.5], [-6, 16], [-6, -29.5]];
 const bronze: Coat = { ...iron, tint: 0xcc9054, glow: 0.26, solid: false, cell: 99 },
   plate: Coat = { ...iron, tint: 0x5c6f6c, solid: false, cell: 99 },
-  warm: Coat = { tint: 0xffdc8e, glow: 1, solid: false },
   violet: Coat = { tint: 0xe4acff, glow: 1, solid: false };
 
 const street = (x: number) => x > -8.5 && x < 0.5 ? 0.12 : 0;
@@ -82,7 +110,7 @@ function housings(m: Mason) {
       m.bar([-0.64, 1.18 * s, 0], [0.64, 1.18 * s, 0], 0.123, bronze, 10);
       for (const k of [-1, 1]) m.bar([s * 0.53, k * 1.04, 0.11], [s * 0.53, k * 1.04, 0.16], 0.055, bronze, 6);
     }
-    sole(m, 0, 0, 0.125, 0, 2.16, q.side === 1 ? -1 : 1, plate, true);
+    sole(m, 0, 0, 0.142, 0, 2.16, q.side === 1 ? -1 : 1, plate, true);
   });
 }
 
@@ -120,7 +148,7 @@ export function pumps(r: Room) {
     lights = ([1, -1, 0] as const).map(side => {
       const path = side === 0 ? north : cross;
       const lights = m.part(() => {
-        const colour = side ? warm : violet;
+        const colour = side ? amber : violet;
         along(path, (x, z, yaw, _step, i) => {
           const h = street(x);
           m.at(x, h + (side ? x > 13.5 ? 0.01 : 0.052 : 0.085), z, yaw + (side < 0 ? Math.PI : 0), () => {
@@ -132,7 +160,7 @@ export function pumps(r: Room) {
         });
         if (side) {
           const q = faces[side > 0 ? 0 : 1];
-          sole(m, q.x + Math.sin(q.yaw) * 0.14, 3, q.z + Math.cos(q.yaw) * 0.14, q.yaw, 2.16, side === 1 ? -1 : 1, warm, true);
+          sole(m, q.x + Math.sin(q.yaw) * 0.16, 3, q.z + Math.cos(q.yaw) * 0.16, q.yaw, 2.16, side === 1 ? -1 : 1, amber, true);
         } else {
           along(cross.slice(3), (x, z, yaw) => {
             if (x > -17.2) sole(m, x, street(x) + 0.052, z, yaw + Math.PI, 0.84, 1, violet);

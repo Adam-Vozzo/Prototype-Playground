@@ -9,7 +9,8 @@ const parts = {
   /** Down into the Run beside the still heddle, with a bell and without the stitch that is lying there. */
   above: ['running+bell', [], async (d) => {
     if (!(await d.start('creel.run', 'cr-behind'))) return;
-    await d.go([[4, 16, 5, 'drop']]);
+    const { dropIntoRun } = await import('/tools/underloom/ways/creel.js');
+    if (!(await dropIntoRun(d))) return d.fail('did not clear the coaming');
     await d.find([d.w.here.p(-4.2, 16, -2)], 'the stitch');
     await d.go([[-5.6, 16.16, -2]]);
     await d.until(() => d.p.stitches.has('catch'), 4, 'the Catch Stitch');
@@ -39,7 +40,7 @@ const parts = {
     await d.wait(2);
     d.log.push(`it lies ${b.gone ? 'in use' : `${b.pos.distanceTo(d.w.here.p(-7.2, 0, -8.6)).toFixed(1)} m off, at ${b.vel.length().toFixed(1)} m/s, ${b.carriedBy ? 'carried' : 'loose'}`}`);
     await d.until(() => g.things.all.some((e) => e.planned === 'head-gaff' && !e.gone), 25, 'the pole');
-    await d.go([[-1.6, 0, -6], [-1.6, 0.4, -7.2]]);
+    await d.go([[-5.88, 0, -6.97]]);
     await d.wait(1);
     if (!g.save.taken['head-gaff']) d.fail('the gaff is not taken');
   }],

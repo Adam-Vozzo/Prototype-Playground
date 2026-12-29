@@ -14,6 +14,7 @@ import { deco, DEEP, HUE, iron, k, LEVEL, oak, shade, spline, stone, tau, tilted
 import { sole } from './town';
 import { bands, skylight } from './skylights';
 import { spillway } from './current';
+import { amber, sole as lampSole } from './oilers';
 import { CRANK, LEFT, RIGHT } from './deep';
 import { BELL } from './shore';
 import { GREEN, STOPS } from './well';
@@ -718,7 +719,7 @@ export function armLights(r: Room) {
       lamp = m.lamp(x + dx * 2, y - 1, z + dz * 2, k.hue.lamp, 11, 2.4),
       glow = halo(r, r.p(x + dx, y, z + dz), k.hue.lamp, 5, 0.22),
       lit = m.part(() => {
-        sole(m, x + dx * 0.018, y, z + dz * 0.018, q.yaw, 6, side, { tint: 0xffdb9f, glow: 0.72 }, true);
+        lampSole(m, x + dx * 0.018, y, z + dz * 0.018, q.yaw, 6, side, amber, true);
         for (const stud of spots(r, side > 0 ? 'leftLamp' : 'rightLamp')) {
           const [u, h, v] = own(r, stud);
           m.poly(Array.from({ length: 8 }, (_, i): P3 => [u + 0.18 * Math.sin(i * tau / 8), h + 0.004, v + 0.18 * Math.cos(i * tau / 8)]), deco({ tint: 0xffe79e, glow: 1 }));
