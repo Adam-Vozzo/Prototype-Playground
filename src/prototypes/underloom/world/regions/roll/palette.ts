@@ -24,12 +24,12 @@ const palettes: Record<string, Palette> = {
   /** The Back Stairs: supper time, up a chimney, with paper lanterns. */
   rollStairs: { ...shared.roll, fog: 0xffb884, haze: 0xffc898, fogNear: 14, fogFar: 120, skyTop: 0x7c4c34, skyLow: 0xffcc98, far: 0xd8986c, ambient: 0xf8d0a8, ground: 0xc88c60, shadow: 0x2c140c, sun: 0xffe4b8, grade: 0.45, faded: 0.06 },
   /** Selvage, Before: night, indigo, and every lamp lit. */
-  rollTown: { ...shared['roll.out'], fog: 0x34427c, fogNear: 60, fogFar: 1500, skyTop: 0x0c1230, skyLow: 0x4c5c94, cloud: 0x3c4a80, far: 0x34427c, ambient: 0x98a8ec, ground: 0x5c689c, shadow: 0x0a0e24, sun: 0xb4c4ff, sunPower: 0.8, grade: 0.5, faded: 0.04 },
+  rollTown: { ...shared['roll.out'], fog: 0x34427c, fogNear: 22, fogFar: 106, skyTop: 0x0c1230, skyLow: 0x4c5c94, cloud: 0x3c4a80, far: 0x34427c, ambient: 0x98a8ec, ground: 0x5c689c, shadow: 0x0a0e24, sun: 0xb4c4ff, sunPower: 0.8, grade: 0.5, faded: 0.04 },
   /** The Selvedge List: the dead of night, and one candle to a cloth. */
-  rollNames: { ...shared.roll, fog: 0x24263e, fogNear: 16, fogFar: 120, skyTop: 0x0c0c18, skyLow: 0x2c2c48, far: 0x2c2e4a, ambient: 0xa4aede, ground: 0x6468a0, shadow: 0x0c0c1c, sun: 0xc8d0f4, grade: 0.6, faded: 0.1 },
+  rollNames: { ...shared.roll, fog: 0x242842, fogNear: 8, fogFar: 62, skyTop: 0x0c0c18, skyLow: 0x2c2c48, far: 0x2c2e4a, ambient: 0xa4aede, ground: 0x6468a0, shadow: 0x0c0c1c, sun: 0xc8d0f4, grade: 0.6, faded: 0.1 },
   /** Mr Snell's: about ten in the morning. */
-  rollOffice: { ...shared['roll.out'], fog: 0xf0ead0, fogNear: 24, fogFar: 260, ambient: 0xfff0cc, ground: 0xe8d09c, shadow: 0x34301c, sun: 0xfff0cc, sunPower: 2, grade: 0.4, faded: 0.1 },
+  rollOffice: { ...shared['roll.out'], fog: 0xf0ead0, fogNear: 24, fogFar: 260, ambient: 0xffe6bb, ground: 0xdeaf80, shadow: 0x342121, sun: 0xffe6bd, sunPower: 1.6, grade: 0.4, faded: 0.1 },
   /** The Core: noon, straight down, and black oak round it. */
-  rollCore: { ...shared.roll, fog: 0x5c4540, fogNear: 18, fogFar: 150, skyTop: 0x140e10, skyLow: 0x4c3834, far: 0x4c383a, ambient: 0xf0d4c0, ground: 0xb08c74, shadow: 0x140c0e, sun: 0xfff0d4, grade: 0.6, faded: 0.1 },
+  rollCore: { ...shared.roll, fog: 0x251f30, fogNear: 8, fogFar: 66, skyTop: 0x140e10, skyLow: 0x4c3834, far: 0x4c383a, ambient: 0xbbafbe, ground: 0x807088, shadow: 0x0a0913, sun: 0xfff0d4, grade: 0.6, faded: 0.1 },
 };
 export default palettes;

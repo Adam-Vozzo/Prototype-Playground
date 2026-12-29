@@ -42,23 +42,23 @@ const part = (a: Q, b: Q, t: number): Q => [mix(a[0], b[0], t), mix(a[1], b[1], 
 
 export const names: Shape = (m, r) => {
   const of = (i: number): Coat => ({ ...k.edge, foot: 0, tint: ages[Math.min(i, 13)], cell: 4 }),
-    tread = (i: number): Coat => ({ ...k.floor, tint: [0x94a4e4, 0xa8b4ec][i % 2], cell: 3 }),
+    tread = (i: number): Coat => ({ ...k.floor, tex: 'worsted', tint: [0x7883b4, 0x8288b8][i % 2], cell: 1.6 }),
     thread = deco({ ...k.gilt, uv: 0.4 }),
-    tape = deco({ ...k.cloth, tint: 0xf4ecdc, glow: 0.16, double: true }),
+    tape = deco({ ...k.cloth, tex: 'worsted', tint: 0xffedd4, glow: 0.26, double: true }),
     level = (i: number) => (i + 1) * THICK;
-  r.floor({ ...k.floor, tint: 0x7c8cd0, cell: 4 });
+  r.floor({ ...k.floor, tex: 'worsted', tint: 0x4c5072, cell: 1.7 });
   // The walls are the same cloths going on. Every second hem stands out by a foot, all the way round.
   for (let i = 0; i < 14; i++) r.walls(of(i), { from: i * THICK, to: Math.min(r.h, (i + 1) * THICK), reveal: { ...k.edge, foot: 0, tint: 0x8c84a4 } });
   for (const [a, b] of [nw, sw, ne]) for (let i = 0; i < 14; i++) face(m, b, a, i * THICK, Math.min(19.4, (i + 1) * THICK), of(i));
   const hem = (pts: Q[], y: number) => {
     for (let i = 1; i < pts.length; i++) {
-      const [a, b] = [pts[i], pts[i - 1]],
+      const [a, b] = [pts[i - 1], pts[i]],
         n = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / 5)),
         i0 = Math.round(y / THICK);
       for (let j = 0; j < n; j++) {
         const [p, q] = [part(a, b, j / n), part(a, b, (j + 1) / n)],
           bit = (y0: number, y1: number, tint: number, o0: number, o1: number) => face(m, p, q, y + y0, y + y1, { ...of(i0), tint, solid: false }, o0, o1);
-        (bit(-0.5, -0.2, 0x3c3a58, 0, 0.3), bit(-0.2, -0.02, 0xdcd4f0, 0.3, 0.26), bit(-0.02, 0, 0xa098b8, 0.26, 0));
+        (bit(-0.5, -0.2, 0x343450, 0, 0.34), bit(-0.2, -0.02, 0xdcd4f0, 0.34, 0.32), bit(-0.02, 0, 0xa098b8, 0.32, 0));
       }
     }
   };
@@ -140,7 +140,7 @@ export const names: Shape = (m, r) => {
   const all2 = [...heap, ...line];
   for (let i = 1; i < all2.length; i++) {
     const [a, b] = [all2[i - 1], all2[i]];
-    m.quad([a[0], Math.max(0.01, a[1] - 0.55), a[2]], [b[0], Math.max(0.01, b[1] - 0.55), b[2]], b, a, tape);
+    m.quad([a[0], Math.max(0.01, a[1] - 0.55), a[2]], [b[0], Math.max(0.01, b[1] - 0.55), b[2]], b, a, i < heap.length ? { ...tape, glow: 0.11 + 0.1 * Math.sin(i * 0.53) } : tape);
   }
   // The rest of it, with nobody on it yet: in under both the lower doors, and across the floor to the heap.
   for (const [way, n, bend, next] of [
@@ -168,7 +168,8 @@ export const names: Shape = (m, r) => {
       const [a, b] = rows[i - 1], [d, e] = rows[i];
       m.quad(a, d, e, b, { ...tape, solid: false, glow: 0.16 - 0.04 * i });
       const floor = (p: P): P => [p[0], 0.009, p[2]];
-      facing(m, [floor(a), floor(d), floor(e), floor(b)], [x, 1, z], deco({ tex: 'plain', tint: 0x292036 }));
+      // The shadow can fold back over itself where the tape turns sideways.
+      for (const tip of [b, d]) facing(m, [floor(a), floor(tip), floor(e), floor(e)], [x, 1, z], deco({ tex: 'plain', tint: 0x292036 }));
     }
   }
 
@@ -206,19 +207,21 @@ export const names: Shape = (m, r) => {
     m.lathe(px, level(i), pz, [[0, 0.26], [0.06, 0.24], [0.1, 0.09]], 7, deco(k.bears.iron), false);
     m.lathe(px, level(i) + 0.1, pz, [[0, 0.085], [0.62, 0.08], [0.63, 0]], 6, deco({ tint: 0xf0e8dc }), false);
     m.lathe(px, level(i) + 0.73, pz, [[0, 0.02], [0.09, 0.055], [0.26, 0]], 5, deco({ tint: 0xffe0b0, glow: 1 }), false);
-    m.lamp(px + Math.sin(yaw) * 0.6, level(i) + 1.6, pz + Math.cos(yaw) * 0.6, i < 5 ? 0xc8d0f4 : 0xe0d4e4, 8.5, 1.9);
-    r.halo(px, level(i) + 0.88, pz, 0xffd8a8, 0.9, 0.5, 0.12);
+    m.lamp(px + Math.sin(yaw) * 0.6, level(i) + 1.6, pz + Math.cos(yaw) * 0.6, i < 5 ? 0xffddb2 : 0xffcfaa, 7.4, 2.6);
+    r.halo(px, level(i) + 0.88, pz, 0xffd8a8, 1.3, 0.55, 0.12);
   });
   r.mark('list', 17.4, 13.4, 10.95, PI);
   put(r, 'ro-page-names', 17.4, 14, 9.2);
   k.candelabra(m, r, 20.2, 14, 9.9, 2.4, { reach: 15, power: 2.6 });
-  m.lamp(17.2, 16.6, 8.6, 0xffc88c, 9, 3);
+  m.lamp(17.2, 16.6, 8.6, 0xffdca6, 6, 4.8);
   // Oakum's stool.
   const stool: Coat = { ...oak, tint: 0xd8b48c };
   m.lathe(14.3, 14, 9.4, [[0.62, 0.42], [0.74, 0.44], [0.76, 0]], 9, stool);
   for (const a of [0.4, 2.5, 4.6]) m.bar([14.3 + Math.sin(a) * 0.42, 14, 9.4 + Math.cos(a) * 0.42], [14.3 + Math.sin(a) * 0.26, 14.64, 9.4 + Math.cos(a) * 0.26], 0.05, stool, 5);
   // Down in the pit there is only what comes through from the stairs.
   c.lamp(m, r, 15.6, 0, -9.4, { kind: 'post', h: 3, yaw: -0.8, color: 0xffcf98, reach: 12, power: 1.7, size: 1.2 });
-  for (const x of [-9, 9]) m.lamp(x, 11, -1, 0xa4b0e8, 22, 1.5);
+  for (const x of [-9, 9]) m.lamp(x, 11, -1, 0x9fafe0, 19, 1.65);
+  m.lamp(5, 3.4, -0.7, 0xffe5c4, 9, 2.5);
+  r.mark('spawn.ro-7', 19.76, 14.02, 6.34, -1.05);
   r.mark('spawn.ro-6', 1.2, 0.02, 4.2, PI + 0.2);
 };
