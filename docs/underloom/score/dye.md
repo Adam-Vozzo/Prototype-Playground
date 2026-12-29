@@ -8,6 +8,28 @@ A works where colour was made for everybody else. It gave all of its own away. W
 
 **What holds it together:** the steam (`regions/dye/steam.ts`), painted from pale to dark, with more of the works standing in it than anybody has counted; and undyed linen hung up in front of it, with one hem that has been let down too far.
 
+## What the camera found on 29 December
+
+The plan has fifteen rooms, including Vent Foot. The album in `out/before` has forty arrivals, each with two stops and a look back. The high walk and the return after Murrey are separate. These are the three things I would mend first in each room, before changing the two below.
+
+| Room | From the door | On the way | Looking back |
+| --- | --- | --- | --- |
+| Vent Foot | From the Loft the pink disappears behind a straight grey landing. | The snow ends in a hard circle like a rim of icing. | The upper arches look pasted on white. |
+| Mixing Floor | From the snow the only light ahead is an empty arch. | The three colours end at the surface. The swimmers see square grey brick standing in them. | From Murrey's door the pier hides the drain and the way into the empty vat is off to the left in shadow. |
+| Drying Loft | At the mill the fan and sails bleach into one another. | From below one walks between flat screens under the hems of the sails. | The south wall runs out halfway along the landing. |
+| Madder Vat | The bank takes up the whole view from the Mixing Floor. | The bank and the passage are the same speckled earth from toe to lintel. | At the wax door the earth presses the camera down onto the hat and the red leak. |
+| Weld Vat | The white line across the sill is brighter than the dish. | The pale rings have hard edges like steps. | The upper landing looks like four panes of glass and the slope up to it is lost in the gold. |
+| Woad Vat | At the blue door a stave wall hides the lake. | The cobbles repeat all the way round the dark side. | The pale stair is much brighter than the path to either contact between flashes. |
+| Kermes Wall | The right wall at the low door is a single flat face. | The ledges have edges as sharp and straight as cut paper. | Over the bridge a black brace across a bare wall is as strong as the cliff. |
+| 'Prentice's Room | From the Boiler the stair is a triangle of identical brick. | The whitewash is in large square patches. | The two slits across the boards read as holes before they read as dye. |
+| Steam Lift | At the pump door the upper air bleaches the wall to the colour of the stair. | Nothing on the square grate says it will lift one between breaths. | From the high flights the descent is a stack of straight lines without a lit edge. |
+| Boiler | The jamb at the low door is a bright slab beside the flame. | From the far end of the floor the stone and the wall become one dark plane. | The rail at the upper door catches the fire but the pipe disappears into the pot. |
+| Wax Room | At both high doors the hat fills the foreground and the first sight is the floor. | The candle posts vanish against the white rail behind them. | Below the gallery the wax floor is quite smooth right up to each stump. |
+| Sample Book | One looks straight down at the boards and misses most of the page. | The bench and the shelf at the right are hard to tell apart. | At the blank square the white window light is barely stronger than the wall. |
+| Red Room | At the high door the rail cuts right across the pool of red. | The stairs disappear against the dark backing of the arches. | At floor level the red ends in straight strips across the wall beyond Murrey. |
+| Sluice Head | From the street one looks straight into the underside of a vault. | The channels are straight grey lines over the red with no wear on their lips. | From the slope the bridge cuts the wheel in two and the fall is only a sliver. |
+| Tidemark Street | Coming up out of the water only the roof tips show. | There is a long stretch of one blue brick on the lock stair. | The fall at the gate has straight sides and a square foot. |
+
 ## Which colour belongs to which room
 
 - **Sluice Head:** madder red, spent: what Murrey spills next door, day in, day out, and the only one of three drains that still runs.
