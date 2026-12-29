@@ -11,6 +11,7 @@ import type { Coat, Mason, P } from '../areas/mason';
 import { chemistry } from '../sim/elements';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
+import { glow as halo } from '../look/glow';
 import { away, likeness, limb, piece, put, Wave } from './bits';
 import { Mover, type Zone } from '../game/solids';
 import { model as cast, type Clay, type Slow, v3 } from './clay';
@@ -25,8 +26,14 @@ const iron = { tex: 'treadplate', tint: 0x9aa39c, cell: 4 } as const satisfies C
   /** Her ring over the floor: red, as everything is that the weight of her holds down. Pale on pale it could not be told from the floor. */
   warn = { tex: 'twist', tint: 0xe0201c, glow: 0.36, cell: 99, solid: false } as const satisfies Coat;
 const TOP = 4 + STEPS.length,
-  /** Seconds there before she has heard. */
-  LISTEN = 15,
+  /** Seconds there before she has heard, if one only stands and tells her. */
+  LISTEN = 10,
+  /** What a bell rung at her ear is worth of that, what the hat gives with no thread in it, and one knock on the lamp. */
+  RUNG = 0.34,
+  THIN = 0.17,
+  KNOCK = 0.07,
+  /** How near to the lamp a bell has to be rung. */
+  NEAR = 4.6,
   /** How she turns her head to be told: the good ear to you. */
   ASIDE = -0.3;
 /** Ripples: how much further out each is than the last. As that is the same for all of them they can run outwards for ever. */
@@ -78,15 +85,15 @@ async function woman(ring: Ring, at: V3, yaw: number) {
     fan = await model(fluke),
     shoulderFold = await model(drape, true),
     still: ReturnType<Mason['part']>[] = [shoulderFold, await model(mane), await model(fringe), hair];
-  // A shoulder between the lens and the hero should give way just as the
-  // loose weed does. The climb underneath stays solid.
-  for (const q of [head, shoulderFold]) if (q.mover) q.mover.clear = true;
+  // A shoulder between the lens and the hero gives way, as the loose weed does. But the lens itself stays out of it: seen
+  // from in there she was nothing but shards (tools/underloom/boss/round.js).
   for (const q of still) q.skin.uniforms.uThin.value = 1;
   for (const q of [shoulderFold, upper, fore]) {
     q.skin.uniforms.uWet.value = 0.46;
     q.skin.uniforms.uRim.value = 0.12;
   }
-  const edge: typeof still = [];
+  const edge: typeof still = [],
+    coils: typeof still = [];
   for (let step = 0; step < TOP; step++) edge.push(await model((c) => fin(c, step)));
   still.push(...edge);
   for (let k = 0; k < 18; k++) {
@@ -94,6 +101,7 @@ async function woman(ring: Ring, at: V3, yaw: number) {
     skin.skin.uniforms.uWet.value = 0.53;
     skin.skin.uniforms.uRim.value = 0.27;
     skin.skin.uniforms.uLift.value = 1.42;
+    coils.push(skin);
     still.push(skin);
     await breath();
   }
@@ -141,6 +149,7 @@ async function woman(ring: Ring, at: V3, yaw: number) {
       free.updateMatrixWorld(true);
     },
     edge,
+    coils,
     head,
     /** The portrait has its own camera. The hero behind the ear can otherwise
      * cut a hole in it even when the main shot is clear. */
@@ -156,6 +165,12 @@ async function woman(ring: Ring, at: V3, yaw: number) {
     /** The middle of her face. */
     face: (o: V3) => o.set(0, 1.05, 0.9).applyMatrix4(head.node.matrixWorld),
     knuckle,
+    /** The lamp in her ear, 0 out to 1 lit and over it for a moment: nobody is told about it before it is any use to them. */
+    kindle(n: number) {
+      lamp.skin.uniforms.uTint.value.setRGB(0.1 + 1.15 * n, 0.13 + 1.02 * n, 0.15 + 0.85 * n);
+      lamp.node.scale.setScalar(1 + 0.02 * Math.sin(3 * ring.game.time) * n + 0.16 * Math.max(0, n - 1));
+    },
+    lamp: (o: V3) => o.set(1.56, 0.65, 0.11).applyMatrix4(head.node.matrixWorld),
     pose(lift: number, h: V3, turn: number, nod: number, shake: number, reach: number) {
       put(head.node, at, yaw, -1.04, 11.89, -0.87, 0.65 + nod * 0.22, -0.21 + shake * 0.24, -0.21);
       // Her palm is on her mouth until she feels something moving. Keep the heel of
@@ -168,7 +183,6 @@ async function woman(ring: Ring, at: V3, yaw: number) {
         q.node.quaternion.copy(head.node.quaternion);
       }
       const t = ring.game.time;
-      lamp.node.scale.setScalar(1 + 0.02 * Math.sin(3 * t));
       for (let j = 0, i = 0; j < locks.count; j++, i += 3) {
         const sway = clamp((-rest[i] - 1.7) * 0.125);
         locks.setXYZ(
@@ -232,10 +246,14 @@ async function make(f: Fight): Promise<Body> {
     answering = 0,
     noticed = 0,
     cut: typeof f.hero.attack = null,
+    /** How brightly her lamp burns, and what is left of a bell having been rung: at her ear, or where she can't hear it. */
+    kindled = 0,
+    flare = 0,
+    called = 0,
+    knocked = 0,
     first = true,
     told = false,
     exhale = 0,
-    said = 0,
     dur0 = 0;
   // The road follows the crown of the back. Height alone cannot tell a lap from the
   // other side of the crossing, or the top of her chair from a shoulder.
@@ -268,9 +286,82 @@ async function make(f: Fight): Promise<Body> {
       box: new T.Box3().setFromCenterAndSize(q.clone().add(new T.Vector3(0, i < 3 ? 0.3 : 1.12, 0)), new T.Vector3(3.45, i < 3 ? 5.8 : 2.8, 3.45)),
       on: true,
     })),
-    knuckles = new T.Object3D();
+    knuckles = new T.Object3D(),
+    lamp = new T.Object3D(),
+    /** Light on the next place to get to, and round the lamp. */
+    [goal, shine] = [halo(seat.at, 0xff86a0, 3.4, 0), halo(seat.at, 0xffdc94, 4.2, 0)],
+    pearl = new T.Color(0xffb4c4),
+    shade = new T.Color(),
+    /** Seconds each coil still gives way for. */
+    thin = new Map<object, number>(),
+    /** What has been said already. A line that comes back every few seconds is only in the way of whoever is looking for somewhere to stand. */
+    spoken = new Set<string>(),
+    waiting: string[] = [],
+    once = (moment: string) => {
+      if (spoken.has(moment)) return;
+      spoken.add(moment);
+      waiting.push(moment);
+    };
+  let said = -9;
+  /**
+   * The breath that gets out between her fingers once she has been climbed: a string of bubbles from the floor before her up to her lap.
+   * Whoever is thrown off after that goes up with it, and doesn't walk the whole of the tail again.
+   */
+  const breath = of(new T.Vector3(), -3.2, 0, 5.1),
+    lap = of(new T.Vector3(), -1.9, LAP + 1.7, 0.7),
+    puffs: Zone = { kind: 'air', box: new T.Box3().setFromCenterAndSize(breath.clone().setY(seat.at.y + 4.5), new T.Vector3(3, 9.4, 3)), on: false };
+  game.solids.zones.push(puffs);
+  /** Down there again, with the lap already won once? */
+  const thrown = (p: V3) => f.phase > 0 && p.y - seat.at.y < LAP - 1.6 && nearest(p, 0, tail.length) < 38;
+  const lifts = (dt: number) => {
+    puffs.on = f.on && f.phase > 0;
+    if (!puffs.on) return;
+    const p = f.hero,
+      up = p.pos.y - seat.at.y,
+      off = Math.hypot(p.pos.x - breath.x, p.pos.z - breath.z);
+    if (up < LAP + 2 && off < 1.6 && !p.seizedBy) {
+      if (p.grounded) p.launch(v.set(0, 4.5, 0).clone());
+      p.vel.y += (6.8 - p.vel.y) * damp(7, dt);
+      // It keeps them in the middle until they are over her knees: whoever steers for her from below comes up against the underside.
+      if (up < LAP + 1) {
+        p.vel.x += ((breath.x - p.pos.x) * 5 - p.vel.x) * damp(14, dt);
+        p.vel.z += ((breath.z - p.pos.z) * 5 - p.vel.z) * damp(14, dt);
+      }
+    }
+    // At the top of it the water goes in over her knees.
+    if (up > LAP + 1 && up < LAP + 4 && off < 3.4 && !p.grounded) {
+      w.copy(lap).sub(p.pos).setY(0).normalize();
+      p.vel.x += (w.x * 4 - p.vel.x) * damp(5, dt);
+      p.vel.z += (w.z * 4 - p.vel.z) * damp(5, dt);
+    }
+    const { strokes } = chemistry(game);
+    for (let i = 0; i < 22; i++) {
+      const k = (time * 0.42 + i / 22) % 1,
+        a = i * 2.4 + k * 5;
+      w.set(breath.x + Math.sin(a) * (0.25 + 0.5 * k), breath.y + 0.2 + k * 8.6, breath.z + Math.cos(a) * (0.25 + 0.5 * k));
+      strokes.card(w, 0.16 + (i % 4) * 0.13, 'bubble', 0, silver, 0.9 * clamp(5 * (1 - k)), 0.35);
+    }
+  };
+  const light = (g: typeof goal, at: V3, n: number) => {
+    const { aAt, aInk } = g.geometry.attributes as Record<string, T.InstancedBufferAttribute>;
+    aAt.setXYZ(0, at.x, at.y, at.z).needsUpdate = true;
+    aInk.setW(0, n).needsUpdate = true;
+  };
   game.solids.zones.push(...airs);
-  game.scene.add(face, knuckles);
+  game.scene.add(face, knuckles, lamp, goal, shine);
+  /** The thick of her tail and her lap, a point for every quarter of a turn: where nobody has any business being. */
+  const core_ = Array.from({ length: 65 }, (_, i) => {
+    const { origin, r, h } = frame(0.75 + i * 0.25);
+    return { at: of(new T.Vector3(), origin.x, origin.y, origin.z), top: of(new T.Vector3(), origin.x, origin.y + h + 0.12, origin.z), r: 0.62 * Math.min(r, h) };
+  });
+  /** Should anything ever put the hero inside her (a blow, a waking, a corner), she lets them out at the top of where they are. */
+  const letOut = () => {
+    const p = f.hero;
+    if (p.move === 'dead') return;
+    v.copy(p.pos).y += p.height * 0.5;
+    const q = core_.find((o) => o.r > 0.4 && o.at.distanceToSquared(v) < o.r * o.r);
+    if (q) (p.pos.copy(q.top), p.vel.set(0, 0, 0));
+  };
   const stepOf = (y: number) => {
     const h = y - seat.at.y;
     if (h < 1.3) return 0;
@@ -291,9 +382,58 @@ async function make(f: Fight): Promise<Body> {
     // Nothing one does to her with a stick is anything to her.
     soft: () => 0,
     struck() {
-      if (game.time - said > 6 && stepOf(f.hero.pos.y) < TOP) ((said = game.time), f.voice?.says('seen'));
+      if (stepOf(f.hero.pos.y) < TOP) once('seen');
       return 'clink';
     },
+  });
+  /** Something has been heard at her ear, and is worth this much of the telling. Whoever stands there sees it go in. */
+  const hears = (much: number) => {
+    const left = f.hp - f.now.hp * much;
+    if (left > 1) return void f.wound(f.now.hp * much);
+    // That was the last she needed. Not beaten: told.
+    f.yaw = core.yaw = seat.yaw + ASIDE;
+    f.hear();
+  };
+  // Her ear is not armour: a knock on the lamp is something she hears. One knock isn't much.
+  f.part({
+    name: 'lamp',
+    // It hangs before the ear and one stands behind it: the lobe between the two rings as well, so nobody has to step off her shoulder to knock.
+    on: (o) => o.copy(lamp.position).lerp(elbow[2], 0.42).setY(lamp.position.y - 0.1),
+    radius: 1.15,
+    height: 1.7,
+    lock: true,
+    pogo: false,
+    live: () => f.phase === 2 && f.on,
+    soft: () => 1,
+    struck(hit) {
+      if (!f.on || game.time - knocked < 0.2) return 'clink';
+      knocked = game.time;
+      flare = Math.max(flare, 0.5);
+      game.sound.play('bell-low', hit.at, { pitch: 1.9, gain: 0.5 });
+      game.fx.burst('spark', hit.at, { count: 6, speed: 4 });
+      game.hitstop(0.04);
+      hears(KNOCK);
+      return 'hurt';
+    },
+  });
+  // And a bell rung there she hears with all of her. Anywhere else it only shows where she would have.
+  const deaf = game.bus.on('toll', ({ at, radius, call }) => {
+    if (!f.on) return;
+    if (f.phase < 2 || at.distanceTo(lamp.position) > NEAR) {
+      called = 1.8;
+      return once('far');
+    }
+    const full = radius > 6 && !call;
+    flare = full ? 2 : 1;
+    // While she is still listening to the last one, another adds less.
+    hears(full && f.stage !== 'down' ? RUNG : THIN);
+    f.down(full ? 2.6 : 1.4);
+    once('rung');
+    game.hitstop(full ? 0.16 : 0.06);
+    f.shake(full ? 0.55 : 0.2);
+    game.sound.play('bell-low', lamp.position, { pitch: 0.62, gain: full ? 1 : 0.5 });
+    game.fx.burst('ring', lamp.position.clone(), { count: 1, size: full ? 2.4 : 1.2 });
+    game.fx.burst('spark', lamp.position.clone(), { count: full ? 26 : 10, speed: 6, color: 0xffe0a0 });
   });
   // A parry turns the hand away. Only the time spent at her ear counts.
   f.part({
@@ -305,7 +445,7 @@ async function make(f: Fight): Promise<Body> {
     soft: () => 0,
     deflectOnly: true,
   });
-  const listening = () => f.phase === 2 && f.hp <= f.now.hp * 0.2;
+  const listening = () => f.phase === 2 && f.hp <= f.now.hp * 0.3;
   core.skin = she.head.skin;
   core.focus = (o) => (f.stage === 'talks' || f.stage === 'over' ? she.face(o) : o.copy(face.position));
   core.face = 1.7;
@@ -314,13 +454,18 @@ async function make(f: Fight): Promise<Body> {
   return {
     core,
     roam: () => !listening(),
+    rings: () => f.phase === 2 && f.stage !== 'down' && stepOf(f.hero.pos.y) >= TOP && f.hero.pos.distanceTo(lamp.position) < NEAR - 0.8,
     climb(o) {
       const p = f.hero.pos,
         h = p.y - seat.at.y;
+      if (f.phase > 0 && Math.hypot(p.x - breath.x, p.z - breath.z) < 2.4 && h < LAP + 4 && !f.hero.grounded && h > LAP + 1) return o.copy(lap).setY(p.y);
+      if (thrown(p)) return o.copy(breath).setY(p.y);
       if (h < 1.3) {
         // Walk round the board, then take the lowest part of the back within reach.
         return o.copy(road[nearest(p, 0, tail.length, true)]);
       }
+      // At the lamp: knock.
+      if (f.phase === 2 && stepOf(p.y) >= TOP && p.distanceToSquared(elbow[2]) < 0.6) return null;
       const j = nearest(p, 0, road.length);
       if (j >= tail.length - 1 || (h > 7.45 && p.distanceToSquared(elbow[0]) < 6)) {
         const n = stepOf(p.y);
@@ -363,7 +508,7 @@ async function make(f: Fight): Promise<Body> {
     warns(id) {
       // The floor of a blow is whatever the hero is standing on.
       f.floor = id === 'stamp' || id === 'draw' ? seat.at.y : f.hero.pos.y;
-      if (id === 'stamp' || id === 'draw') (of(f.at, 1.9, 0, 8.2), f.voice?.says('stamp'));
+      if (id === 'stamp' || id === 'draw') (of(f.at, 1.9, 0, 8.2), once('stamp'));
       else if (id === 'brush') of(f.at, -1, 0, -1.8);
       else if (id === 'shrug') of(f.at, -1.15, 0, -2.27);
       else if (id === 'flap') f.at.copy(tail[Math.min(nearest(f.hero.pos, 0, tail.length) + 3, tail.length - 1)]);
@@ -382,7 +527,13 @@ async function make(f: Fight): Promise<Body> {
       } else if (id === 'pat') f.shake(0.3, f.aim);
     },
     turns(phase) {
-      f.voice?.says(phase === 1 ? 'half' : 'low');
+      once(phase === 1 ? 'half' : 'low');
+      if (phase === 2) {
+        // Its turn: the lamp in her ear takes light, and one hears that it has.
+        flare = 1.6;
+        game.sound.play('bell-low', lamp.position, { pitch: 1.5, gain: 0.8 });
+        game.fx.burst('spark', lamp.position.clone(), { count: 18, speed: 4, color: 0xffe0a0 });
+      }
       if (f.hero.pos.y < seat.at.y + 1) return;
       // A roll down the front of the coil. The next turn catches you.
       const j = nearest(f.hero.pos, 0, tail.length);
@@ -392,6 +543,8 @@ async function make(f: Fight): Promise<Body> {
     },
     update(dt) {
       time += dt;
+      // One line at a time: what is asked for on top of another waits for it (story/hands.ts lets go of anything sooner).
+      if (waiting.length && game.time - said > 3.7) ((said = game.time), f.voice?.says(waiting.shift()!));
       const { stage, id, k, t, dur } = f,
         warn = stage === 'warn',
         blow = stage === 'blow',
@@ -412,14 +565,71 @@ async function make(f: Fight): Promise<Body> {
           game.sound.play('clink', h?.point ?? p0, { pitch: 0.83, gain: 0.55 });
           rippleFrom = Math.max(0, stepOf(p0.y) - 1);
           answering = 1.32;
+          once('tail');
         }
       }
       answering = Math.max(0, answering - dt);
       noticed = Math.max(0, noticed - dt);
-      const lit = answering > 0 ? rippleFrom + (1.32 - answering) * 3.1 : ((time * 0.85) % (TOP + 2)) - 1;
+      letOut();
+      lifts(dt);
+      // A coil that stands before the hero gives way: whoever had fallen in among them saw nothing but scales. Only then, or it opens under their feet.
+      const eye = game.camera.position,
+        gap = v.copy(p0).setY(p0.y + f.hero.height * 0.6).sub(eye).length(),
+        wall = gap > 0.6 ? game.solids.ray(eye, v.divideScalar(gap), gap - 0.45)?.mover : null,
+        // And back again, a little past the lens: from within a coil nothing is met on the way out, and a lens that has just jumped is seen a step late.
+        back_ = gap > 0.6 ? game.solids.ray(w.copy(eye).addScaledVector(v, gap - 0.45), v.negate(), gap + 0.75)?.mover : null;
+      for (const q of she.coils) {
+        if (q.mover && (q.mover === wall || q.mover === back_)) thin.set(q, 0.4);
+        const left = (thin.get(q) ?? 0) - dt;
+        thin.set(q, left);
+        q.skin.uniforms.uThin.value = left > 0 ? 1 : 0;
+      }
+      called = Math.max(0, called - dt);
+      flare *= Math.exp(-dt * 1.5);
+      // The seam is dark but for the stretch that comes next, and that one beats. Struck, or rung at where she can't hear it, all of it answers, upwards, to her ear.
+      const lit = answering > 0 ? rippleFrom + (1.32 - answering) * 3.1 : called > 0 ? (1.8 - called) * 5 : -9,
+        at = stepOf(p0.y),
+        beat = 0.5 + 0.5 * Math.sin(time * 4.6),
+        turn_ = f.on || stage === 'turns' || stage === 'wakes';
       she.edge.forEach((q, i) => {
-        q.skin.uniforms.uLift.value = 1.17 + Math.max(0, 1 - Math.abs(i - lit)) * (answering > 0 ? 3.6 : 1.45);
+        // 0 behind the climber, 1 what comes next, and between the two what comes after that.
+        const next = turn_ && i === Math.min(at, TOP - 1) && !(f.phase === 2 && at >= TOP),
+          runs = Math.max(0, 1 - Math.abs(i - lit)),
+          own = !turn_ ? 0.8 : next ? 1.15 + 0.75 * beat : i < at ? 0.3 : 0.34,
+          { uLift, uTint } = q.skin.uniforms,
+          n = own + 1.6 * runs,
+          // Where one has been it has gone pale, and is as quiet as the scales.
+          been = turn_ && !next && i < level ? 1 : 0;
+        uLift.value += (1.1 + (next ? 1.2 * beat : 0) + 2 * runs - uLift.value) * damp(12, dt);
+        shade.setRGB(n * (1 - 0.35 * been), n * (1 + 2.6 * been), n * (1 + 1.1 * been));
+        uTint.value.lerp(shade, damp(10, dt));
       });
+      // Beads of light run on ahead of the climber along the seam, and stop where there is something to do.
+      if (f.on || stage === 'turns') {
+        const back_ = f.on && thrown(p0),
+          from = back_ ? 0 : at >= TOP ? road.length - 1 : p0.y - seat.at.y < 1.3 ? 0 : nearest(p0, 0, road.length),
+          to = f.phase === 0 ? tail.length - 1 : road.length - 1,
+          far = Math.min(to, from + (from < tail.length - 12 ? 22 : 14)),
+          { strokes } = chemistry(game);
+        if (far > from)
+          for (let i = 0; i < 9; i++) {
+            const u = (time * 0.42 + i / 9) % 1,
+              j = from + 1 + u * (far - from - 1),
+              a = road[Math.min(road.length - 1, Math.floor(j))],
+              b = road[Math.min(road.length - 1, Math.floor(j) + 1)];
+            if (back_) w.copy(breath).lerp(lap, clamp(u * 4 - 3)).y = mix(seat.at.y + 0.4, lap.y, Math.min(1, u * 1.33));
+            else w.lerpVectors(a, b, j % 1).y += 0.34 + 0.12 * Math.sin(u * 19 + i);
+            strokes.card(w, 1.15, 'halo', 0, pearl, 1.5 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.6, 1);
+          }
+        // From the ear step it is the lamp itself.
+        const next = back_ ? breath : f.phase === 2 && at >= TOP ? null : from < tail.length - 1 ? road[Math.max(3, Math.min(far, from + 9))] : road[Math.min(road.length - 1, from + 1)];
+        light(goal, next ? w.copy(next).setY(next.y + 0.55) : lamp.position, next ? 0.34 + 0.3 * beat : 0);
+      } else light(goal, seat.at, 0);
+      const burns = f.phase === 2 && !dead ? 1 : dead ? 0.8 : 0;
+      kindled += (burns - kindled) * damp(3.2, dt);
+      const glows = kindled * (1 + 0.12 * beat) + flare + (called > 0 ? 0.55 * Math.sin(Math.min(1, called / 1.8) * Math.PI) : 0);
+      she.kindle(glows);
+      light(shine, lamp.position, Math.min(1.5, 0.62 * glows));
 
       /* how far up, which is all that counts */
       const n = stepOf(p0.y),
@@ -450,6 +660,15 @@ async function make(f: Fight): Promise<Body> {
         else if (left < f.hp - 1) f.wound(f.hp - Math.max(1, left));
       }
 
+      // A swing carries one a step forward, and here that would be off her shoulder: the hollow by her ear holds whoever knocks.
+      if (f.on && f.phase === 2 && n >= TOP && (f.hero.attack || game.time - knocked < 0.5)) {
+        const drag = Math.exp(-dt * 12);
+        f.hero.vel.x *= drag;
+        f.hero.vel.z *= drag;
+        w.set(elbow[2].x - p0.x, 0, elbow[2].z - p0.z);
+        const off = w.length();
+        if (off > 0.45) game.solids.move(p0, w.multiplyScalar(Math.min(1, dt * 14) * ((off - 0.45) / off)), f.hero.radius, f.hero.height);
+      }
       const current = 1 - T.MathUtils.smoothstep(Math.hypot(p0.x - seat.at.x, p0.z - seat.at.z), 4, 8);
       if (f.on && f.hero.move === 'swim' && current > 0) {
         // Anything that floats goes where the water goes, and that is not towards her.
@@ -539,7 +758,7 @@ async function make(f: Fight): Promise<Body> {
         }
       }
       // She looks at whatever it is, as well as she can.
-      if (listening()) ts = ASIDE;
+      if (f.phase === 2 && f.on && n >= TOP) ts = ASIDE;
       if (f.on && !ts) ts = clamp(Math.atan2((p0.x - seat.at.x) * c - (p0.z - seat.at.z) * s, Math.max(1, (p0.x - seat.at.x) * s + (p0.z - seat.at.z) * c)) * 0.4, -0.5, 0.5);
       tn += 0.21 * Math.sin((noticed * Math.PI) / 0.76);
       if (first) (palm.copy(v), hand.copy(v));
@@ -561,8 +780,10 @@ async function make(f: Fight): Promise<Body> {
       she.pose(lift, hand, turn, nod, shake, reach);
       if (released) {
         she.swim(loose, dt, game.ui.talking === core);
-        for (const breath of airs) breath.on = false;
+        for (const air of [...airs, puffs]) air.on = false;
       }
+      she.lamp(lamp.position);
+      lamp.updateMatrixWorld();
       she.head.node.getWorldPosition(face.position).y += 1.2;
       face.updateMatrixWorld();
       knuckles.position.copy(she.knuckle);
@@ -599,8 +820,9 @@ async function make(f: Fight): Promise<Body> {
       of(f.at, 1.9, 0, 8.2);
       f.yaw = f.way = seat.yaw;
       for (const q of she.edge) q.skin.uniforms.uTint.value.setScalar(1);
-      level = answering = noticed = exhale = loose = 0;
+      level = answering = noticed = exhale = loose = kindled = flare = called = 0;
       told = false;
+      waiting.length = 0;
       cut = null;
       lift = shake = reach = 0;
       first = true;
@@ -609,9 +831,10 @@ async function make(f: Fight): Promise<Body> {
       she.dispose();
       away(rock, ripple);
       wave.dispose();
-      face.removeFromParent();
-      knuckles.removeFromParent();
-      for (const breath of airs) if (game.solids.zones.includes(breath)) game.solids.zones.splice(game.solids.zones.indexOf(breath), 1);
+      deaf();
+      for (const o of [face, knuckles, lamp, goal, shine]) o.removeFromParent();
+      for (const o of [goal, shine]) (o.geometry.dispose(), (o.material as T.Material).dispose());
+      for (const air of [...airs, puffs]) if (game.solids.zones.includes(air)) game.solids.zones.splice(game.solids.zones.indexOf(air), 1);
     },
   };
 }
@@ -703,8 +926,8 @@ const plan: BossPlan = {
     },
     {
       says: 'You are at her good ear, and it tickles.',
-      hp: 200,
-      rest: 1.4,
+      hp: 120,
+      rest: 2,
       moves: {
         shrug: {
           does: 'Shrugs. It goes from her neck to the end of her shoulder.',
