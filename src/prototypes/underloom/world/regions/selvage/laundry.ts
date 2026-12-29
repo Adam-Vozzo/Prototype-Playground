@@ -1,5 +1,6 @@
 /** A washing skip, run up to the light to dry. The basket has a mouth the width of the two little quays. */
 import type { Coat, Mason } from '../../../areas/mason';
+import { changed } from '../../../ui/known';
 import type { P3, Room } from '../../types';
 import { beam, ring, tube, turned, type P } from './kit';
 import { cope, floor, hawser, rib, steel } from './landing';
@@ -127,6 +128,8 @@ export function washingLift(r: Room, high: number) {
       ride.locked = false;
       tie.node.visible = false;
       r.set('washing');
+      changed(game, { id: 'washing', room: r.id, picture: 'basket', at: r.p(x, 0, z).toArray(),
+        focus: r.p(x, high + 1, z).toArray(), line: 'The washing basket now runs up and down the Mooring.' });
       game.sound.play('door.latch', game.player.pos);
       game.persist();
     }

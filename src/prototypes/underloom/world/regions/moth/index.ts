@@ -15,7 +15,7 @@ import { SERVICE, things } from './larder';
 import { MOON } from './moon';
 import { glass } from './glass';
 import { gossamer } from './stocking';
-import { beam, breath, climber, cup, drips, diver, leader, local, rested, rising, sleeper, snuffer, swarm } from './things';
+import { beam, breath, climber, cup, drips, diver, leader, local, petals, rested, rising, sleeper, snuffer, swarm } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
@@ -190,6 +190,7 @@ const rooms: Lives = {
   },
   async hall(r) {
     lay(r);
+    petals(r);
     const top = r.mark('table').at;
     r.read('mo-guests', r.p(-1.5, 2.6, -14), { title: 'The Guests', sort: 'WOVEN, THEN EATEN', text: 'Everybody is here, in their best. The grubs liked the people and left the room. You may go through.' }, 2.6);
     r.read('mo-table', top.clone().setY(top.y + 1.2), { title: 'Top Table', sort: 'LAID FOR FOUR', text: 'Four places, and two chairs drawn up at one of them.' }, 1.8);

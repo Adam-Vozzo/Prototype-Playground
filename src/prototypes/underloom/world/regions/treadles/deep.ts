@@ -63,8 +63,9 @@ const shapes: Shapes = {
     r.mark('crank', 0, CRANK.y, 0);
     // Lamps under every elbow, for whoever oiled it: from the street the shaft is lit from below, all the way along.
     for (const z of CRANK.z) {
-      m.lamp(-3.4, 5, z, k.hue.lamp, 17, 3.4);
-      m.lamp(4, 3.4, z + 4, 0xffb070, 14, 2.2);
+      m.lamp(-3.4, 5, z, k.hue.lamp, 18, 6.3);
+      m.lamp(4, 3.4, z + 4, 0xffaf65, 16, 4.7);
+      m.lamp(6, 15, z, 0x48c9f3, 20, 5.4);
     }
 
     // The tram.
@@ -225,7 +226,7 @@ const shapes: Shapes = {
     m.lamp(0, 35, -30, 0xa8d8cc, 30, 0.9);
     m.lamp(0, 35, 20, 0xa8d8cc, 30, 0.9);
     gutters(m, r);
-    flood(m, r, y, { holes, color: HUE.crank, murk: 0.05, mirror: 0x2c5866 });
+    flood(m, r, y, { holes, color: HUE.crank, murk: 0.042, mirror: 0x2c5866 });
 
     // Before: an iron flap over the way to the street, held shut by nothing but what the water in here weighs. After, it hangs open.
     const q = r.doors['tr-15'].at;

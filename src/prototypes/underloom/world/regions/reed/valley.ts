@@ -45,13 +45,19 @@ function weave(r: Room) {
     c.fill();
   }
   const sky = c.createLinearGradient(0, 0, 0, height);
-  ['#584767', '#e78f69', '#ffda9a', '#8fb5b2', '#305575', '#463951'].forEach((tone, i) => sky.addColorStop(i / 5, tone));
+  ['#281938', '#e05833', '#ffce61', '#598894', '#253960', '#352745'].forEach((tone, i) => sky.addColorStop(i / 5, tone));
   c.fillStyle = sky;
   c.fillRect(0, 0, width, height);
   const mid = width / 2;
+  for (let j = 0; j < 68; j++) {
+    const x = 38 + (j * 529) % 1450, y = 10 + (j * 97) % 224;
+    const h = 3 + j % 6;
+    stitch(flax, 2, x - h, y, x + h, y);
+    stitch(flax, 2, x, y - h * 1.55, x, y + h * 1.55);
+  }
   for (let i = 0; i < 42; i++) {
     const a = Math.PI * 2 * i / 42, x = Math.sin(a), y = Math.cos(a);
-    stitch('#ffdf9b', 5, mid + x * 126, 240 + y * 126, mid + x * (i % 2 ? 155 : 180), 240 + y * (i % 2 ? 155 : 180));
+    stitch('#ffdf9b', 5, mid + x * 126, 240 + y * 126, mid + x * (i % 2 ? 167 : 209), 240 + y * (i % 2 ? 167 : 209));
   }
   disc(flax, mid, 240, 114);
   disc(sun, mid, 240, 98);
@@ -203,7 +209,7 @@ function weave(r: Room) {
 
 export function valley(r: Room) {
   if (blind) return;
-  const rows = 20, columns = 36;
+  const rows = 36, columns = 58;
   const pos: number[] = [], uv: number[] = [], col: number[] = [], indices: number[] = [];
   for (let j = 0; j <= rows; j++) {
     const f = T.MathUtils.clamp((j - 1) / (rows - 2), 0, 1), t = f ** 1.65;
@@ -216,7 +222,10 @@ export function valley(r: Room) {
       const x = 1 - 14 * t * t + dx * half;
       const ridge = Math.sin(25 * dx + 1.6 * t);
       const y = 0.035 - 26.9 * t + fold * (-3.6 + dx * dx * 8.8 + 0.32 * ridge) - (j === rows ? 1.1 : 0);
-      pos.push(...r.p(x, y, z).toArray());
+      // The hem lies flat on the beam at the bottom. Keep the long folds
+      // uphill of that seat so no timber comes up through the valley.
+      const curl = fold * t * (1.77 * Math.cos(dx * 17) + 0.8 * Math.sin(dx * 28));
+      pos.push(...r.p(x, y + curl, z).toArray());
       uv.push(u, j === rows ? 1 : j ? 0.278 + 0.677 * t ** 0.6 : 0);
       const v = 1.06 + 0.24 * Math.cos(dx * 25 + 1.6 * t) + dx * dx * 0.12;
       col.push(v, v * 0.95, v * 0.89);
@@ -236,6 +245,27 @@ export function valley(r: Room) {
   geo.computeVertexNormals();
   const mat = worldMaterial(texture, { double: true }), cloth = new T.Mesh(geo, mat);
   r.m.group.add(cloth);
+  // The last tension comes up the hanging valley to the hand. Let it
+  // die there, so the cloth is quite still while the choice is open.
+  const colour = geo.getAttribute('color');
+  let pull = -1;
+  r.every((dt) => {
+    if (r.game.world?.here?.id !== r.id) return;
+    if (!r.game.director?.on && pull < 0) return;
+    if (pull > 2.1) {
+      if (!r.game.director?.on) pull = -1;
+      return;
+    }
+    pull = Math.max(0, pull) + dt;
+    for (let j = 0; j <= rows; j++) {
+      const f = j / rows, wave = pull > 2.1 ? 0 : Math.exp(-(((1 - f) * 1.56 - pull) ** 2) * 38);
+      for (let i = 0; i <= columns; i++) {
+        const p = j * (columns + 1) + i, k = wave * (0.21 + 0.65 * Math.exp(-((i / columns - 0.5) ** 2) * 66));
+        colour.setXYZ(p, col[3 * p] * (1 + k), col[3 * p + 1] * (1 + 0.56 * k), col[3 * p + 2] * (1 + 0.2 * k));
+      }
+    }
+    colour.needsUpdate = true;
+  });
   r.off(() => {
     cloth.removeFromParent();
     geo.dispose();

@@ -12,7 +12,8 @@ import { ring as hoop } from '../../kits/line';
 import { STAVES } from './stuff';
 import { scales, spline } from './turns';
 
-const ROSE = 0xe17c92,
+export const TIES: P[] = [[1.6, 5.4, 19.2], [2.4, 8.8, 22.8]];
+const ROSE = 0xd65156,
   silk: Coat = { tex: 'rag', tint: ROSE, solid: 'cloth', cell: 99, uv: 2 },
   cane: Coat = { tex: 'limewood', tint: 0xf4d8b4, solid: false, cell: 99 },
   cord: Coat = { tex: 'twist', tint: 0xfff0e0, solid: false, uv: 0.4, cell: 99 },
@@ -116,6 +117,20 @@ function loaf(m: Mason, x: number, z: number, dir: number, tint: number) {
     const [p, q] = [at(1, A[j]), at(1, A[j + 1])];
     face([p[0] - dir * 0.7, 0.02, p[2]], p, q, [q[0] - dir * 0.7, 0.02, q[2]], { ...silk, tint: shade(tint, 0.8), glow: 0.2, double: true });
   }
+  // The wing ends turn down in front. Bind the seam right under the
+  // beak, where the other sleeper sees it across the broken roof.
+  for (const side of [-1, 1]) {
+    const seam = (u: number, v: number): P => {
+      const [a, y, b] = at(1, side * u);
+      return [a + dir * (0.055 - 0.7 * v), mix(y, 0.02, v), b];
+    };
+    for (const v of [0.09, 0.81]) tube(m, Array.from({ length: 13 }, (_, i) => seam(i / 12, v)),
+      0.054, deco({ tex: 'twist', tint: 0xffd494, glow: 0.33 }), { n: 6 });
+    for (const u of [0.57, 0.72, 0.86]) {
+      tube(m, [seam(u, 0.08), seam(u - 0.17, 0.48), seam(u - 0.28, 0.88)], 0.048,
+        deco({ tex: 'twist', tint: 0xf59d77, glow: 0.32 }), { n: 5 });
+    }
+  }
   // A nose, that has slipped over the edge as noses do.
   const n0 = at(1, 0);
   for (const s of [-1, 1]) {
@@ -132,6 +147,13 @@ function loaf(m: Mason, x: number, z: number, dir: number, tint: number) {
   for (const s of [-1, 1]) {
     run((t) => at(0.06 + t * 0.9, s * (0.34 + 0.16 * Math.sin(t * Math.PI)), 0.05), 8, 0.09, cane);
     run((t) => at(0.06 + t * 0.44, s * (0.36 + 0.5 * t), 0.05), 6, 0.09, cane);
+    // Quilted vanes on a folded wing. A flight of them leads
+    // up the back and lets the plain high end catch the light.
+    for (let i = 0; i < 5; i++) {
+      const base = 0.13 + i * 0.088;
+      run((u) => at(base + 0.135 * u + 0.024 * Math.sin(u * Math.PI), s * (0.045 + 0.35 * u), 0.052),
+        6, 0.032, deco({ tex: 'twist', tint: 0xffbf91, glow: 0.32 }));
+    }
     // Asleep: on each cheek an eye that is shut, as long as whoever walks past is tall.
     const eye = (t: number): P => at(0.6 + 0.2 * t, s * (0.66 + 0.1 * Math.sin(t * Math.PI)), 0.1);
     run(eye, 6, 0.09, deco({ tint: 0x4a2030 }));
@@ -303,7 +325,7 @@ export function field(m: Mason, r: Kit) {
       const z = mix(foot(x), -35.9, j / 38);
       return [x, j ? Math.max(0.04, hill(x, z)) : -0.018, z];
     }));
-  scales(m, rows, { ...slates, tint: 0xd4e0ff, cell: 4 }, { thick: 0.26, under: false, edge: { ...slates, tint: 0x7c8598 } });
+  scales(m, rows, { ...slates, tint: 0x9daecf, cell: 4 }, { thick: 0.26, under: false, edge: { ...slates, tint: 0x7c8598 } });
   k.ridge(m, [RIDGE, hill(RIDGE, -35) + 0.2, -35.6], [RIDGE, hill(RIDGE, -13) + 0.2, -13], 0.8, { finials: false });
   // The shelf, whole in the west; then the break; then what is left of it before the Roost's door.
   slab(m, -28, 10.4, 1, 36, 0, lead, { open: 'nsw' });
@@ -314,9 +336,12 @@ export function field(m: Mason, r: Kit) {
   verge(m);
   drop(m);
   walk(m);
+  // A patch of warmth on each side of the crossing.
+  m.lamp(-4.3, 4.2, 24.5, 0xffc38a, 10, 2.4);
+  m.lamp(12.6, 4.6, 27.4, 0xffd5a6, 12, 3.2);
   // Two at the break. What each lies on is the edge.
   loaf(m, -1.4, 24.6, 1, ROSE);
-  loaf(m, 11.7, 28.4, -1, 0xe49daa);
+  loaf(m, 11.7, 28.4, -1, 0xc35458);
   tailed(m, [[-7.9, 0.1, 24.6], [-9.6, 0.08, 26.6], [-6.4, 0.08, 29.6], [-2, 0.08, 29.4], [0.8, 0.1, 30.2], [5, 0.06, 31.2], [9.4, 0.1, 32], [12.6, 0.08, 33.2], [18.4, 0.08, 33], [19.8, 0.08, 29.8], [18.2, 0.1, 28.4]], 5, 1.7);
   // The rest of them, on the hill, all with their noses down it.
   const lie = (x: number, z: number, yaw: number, q: number, tint: number, tail: [number, number][]) => sleeper(m, x, z, yaw, q, hill, { tint, tail: tail.map(([a, e]): P => [a, hill(a, e) + 0.1, e]) });
@@ -328,8 +353,14 @@ export function field(m: Mason, r: Kit) {
 
   // For whoever has a line: a ring over the break, on a bent spar.
   ring(r, 5, 8.6, 27);
-  const spar = spline([[2.4, 0.2, 17.6], [1.6, 5.4, 19.2], [2.4, 8.8, 22.8], [5, 9.4, 27]], 9);
+  const spar = spline([[2.4, 0.2, 17.6], ...TIES, [5, 9.4, 27]], 9);
   tube(m, spar, (t) => 0.36 - 0.2 * t, { ...timber, cell: 99 }, { n: 7 });
+  // Wind pulls the two loose ends of each binding out towards the landing.
+  for (const i of [3, 6]) {
+    const end = (s: number) => c.mixP(spar[i], spar[i + Math.sign(s)], Math.abs(s));
+    tube(m, [end(-0.29), spar[i], end(0.29)], 0.43 - i * 0.021, { ...silk, solid: false, glow: 0.35 }, { n: 9 });
+    for (const s of [-1, 1]) m.bar(end(0.14 * s), end(0.22 * s), 0.45 - i * 0.021, cord, 9);
+  }
   for (const z of [16.6, 17.85]) {
     beam(m, [-2, 0.07, z], [3.32, 0.07, z], 0.4, 0.32, timber);
     m.box(0.3, 0, z, 0.28, 0.32, 0.55, iron);

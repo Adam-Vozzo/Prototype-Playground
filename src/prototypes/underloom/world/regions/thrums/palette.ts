@@ -33,7 +33,7 @@ const palettes: Record<string, Palette> = {
   /** One great window in a papered house, large and still: what it reaches is cream, and the shade is rose. */
   thrumsStone: room(0xdaa468, 0xa68688, 0xd2b09c, 0x342838, { fogNear: 15, fogFar: 150, vista: [11, 110], haze: 0xe0b48c, out: undefined, skyTop: 0xecc484, skyLow: 0xf8cc88, grade: 0.32, faded: 0.05 }),
   /** Hemp at the end of the day: one port open, gold on the boards under it, plum wherever that doesn't reach. */
-  thrumsRope: room(0xc07a54, 0x946c70, 0xc89c84, 0x2c1c34, { fogNear: 18, fogFar: 190, vista: [18, 190], haze: 0xdc9c70, out: undefined, skyTop: 0xd89c78, skyLow: 0xf0b27c, grade: 0.32, faded: 0.05 }),
+  thrumsRope: room(0x596079, 0x735e6b, 0xb6a5a0, 0x1d1931, { fogNear: 16, fogFar: 150, vista: [18, 190], haze: 0x858196, out: undefined, skyTop: 0xd89c78, skyLow: 0xf0b27c, grade: 0.32, faded: 0.05 }),
   /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
   thrumsTar: room(0xd8945c, 0x8a7084, 0xc4a094, 0x2a1c2c, { fogNear: 18, fogFar: 260, vista: [20, 340], haze: 0xe0a070, out: undefined, skyTop: 0xd4a488, skyLow: 0xf8c888, grade: 0.32, faded: 0.05 }),
 /** Hemp with the evening at its back: honey above, plum where that doesn't reach, and under the floor the green of deep water. */

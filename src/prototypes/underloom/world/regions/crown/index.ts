@@ -6,6 +6,7 @@ import { Cord } from '../../../bosses/bits';
 import { model } from '../../../bosses/clay';
 import { bow } from '../../../bosses/kite-parts';
 import { thing } from '../../../game/registry';
+import { changed } from '../../../ui/known';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { falls, kite, person } from '../../../story';
@@ -14,6 +15,7 @@ import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from 
 import { GULLY, LAUNDER } from './eaves';
 import { glassMaterial } from '../moth/glass';
 import { C, GLASS, LIFT } from './cellar';
+import { TIES } from './field';
 import { NEST } from './roost';
 import { homeward } from './homeward';
 import { sewnIn } from '../../kits/sewn-in';
@@ -184,6 +186,31 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
+    // The loose ends caught on the arched spar lift towards the next
+    // sleeper. Each starts on a lashing, above head height.
+    const { game } = r, { strokes } = chemistry(game),
+      tails = TIES.map((p) => r.p(...p)),
+      colours = [new T.Color(0xe34336), new T.Color(0xffb790)],
+      from = new T.Vector3(), to = new T.Vector3();
+    r.every(() => {
+      if (game.world?.here?.id !== r.id) return;
+      const time = game.time * (calm ? 1.2 : 3);
+      tails.forEach((at, i) => {
+        const gust = still(r) ? 0.12 : 0.66 + 0.29 * Math.sin(time - i);
+        for (const sign of [-1, 1]) {
+          from.copy(at);
+          for (let j = 1; j <= 8; j++) {
+            const u = j / 8, wave = time * 2.4 - u * 8 + i + sign * 0.4;
+            to.copy(at);
+            to.x += u * gust * (4.4 + sign * 0.65);
+            to.y += u * (2.7 * gust - 2.72 + 0.28 * Math.sin(wave));
+            to.z += u * (0.93 + 0.34 * sign + 0.29 * Math.cos(wave));
+            strokes.line(from, to, 0.39 - 0.15 * u, 'thread', 0, colours[sign < 0 ? 0 : 1], 1, 0);
+            from.copy(to);
+          }
+        }
+      });
+    });
     lookDown(r, [-20, 1.56, 35.6, 0.2, 1.26]);
     await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
     if (!still(r)) await homeward(r);
@@ -231,6 +258,9 @@ function tackle(r: Room) {
     release.gone = true;
     coil.node.visible = false;
     lower();
+    changed(game, { id: 'paidOut', room: r.id, picture: 'ladder', at: r.p(13, 15, -7).toArray(),
+      focus: r.p(13, 40.55, -4.8).toArray(), line: 'The line is down. Catch the rings to climb the King Post.' });
+    game.persist();
     game.sound.play('line-latch', at);
   });
 }
@@ -451,6 +481,24 @@ async function looseBow(r: Room) {
 async function old(r: Room) {
   const fight = await boss(r, 'kite', { item: 'bias' });
   kite(r, fight);
+  // A warm reflection follows the brass itself, never the aim of the
+  // next strike. Let the white warning have the whole picture.
+  if (fight) {
+    const { light } = r.game,
+      shine = Object.assign(light.lamp(r.p(...NEST), 0xffb545, 4.4, 2.3), { live: true, on: 0 });
+    r.off(() => {
+      const i = light.lamps.indexOf(shine);
+      if (i >= 0) light.lamps.splice(i, 1);
+    });
+    r.every(() => {
+      shine.on = 0;
+      if (r.game.world?.here?.id !== r.id || !fight.on) return;
+      if (fight.body.stand?.(shine.at)) {
+        shine.at.y += 0.88;
+        shine.on = fight.stage === 'warn' || fight.stage === 'blow' ? 0.15 : 1;
+      }
+    });
+  }
   // The Kite has its own lightning, and one clock at a time is enough to count. And until it wakes nothing falls on it.
   wallOfRain(r, () => !!fight && fight.stage !== 'asleep' && fight.stage !== 'talks');
   // While they are at it the wind goes round and inwards, and whoever is thrown at the rim comes down on the straw and not behind it.

@@ -35,7 +35,7 @@ export function checking(m: Mason) {
         x = -10.95 + fold * (0.32 + 1.1 * bow + (0.13 + bow * 0.22) * Math.sin(u * 24 + v * 4));
       return [x + lift, y, -2 + s * (1.15 + 9.45 * u + fold * 0.42 * Math.sin(v * 6))];
     };
-    drape(m, 28, 18, breadth, { tex: 'cloth', tint: 0xf3ddac, solid: 'cloth', cell: 6, glow: 0.34 }, { wide: 9.45, high: 41 });
+    drape(m, 28, 18, breadth, { tex: 'cloth', tint: 0xe4c499, solid: 'cloth', cell: 6, glow: 0.23 }, { wide: 9.45, high: 41 });
     // Two deep blue lengths held back by the inspection hooks. The brass edge goes round the turn with them.
     const wing = (u: number, v: number): P => {
       const release = Math.max(0, (v - 0.057) / 0.943),
@@ -46,11 +46,49 @@ export function checking(m: Mason) {
         x = -10.38 + (1 - u) * (0.04 + 2.22 * Math.sin(Math.PI * Math.pow(release, 0.64))) + Math.sin(u * 31 + 0.75 * v) * (0.066 + 0.43 * edge) * (1 - taut * 0.65);
       return [x, y, -2 + s * z];
     };
-    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x2143b3], [2, 3, 0xf2d992], [3, 30, 0x2143b3]]) {
-      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x2143b3 ? 0.54 : 0.42), { wide: (b - a) * 0.26, high: 41 });
+    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x232e7c], [2, 3, 0xf2d992], [3, 30, 0x232e7c]]) {
+      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x232e7c ? 0.33 : 0.42), { wide: (b - a) * 0.26, high: 41 });
     }
-    // Stepped diamonds follow the cloth instead of floating in front of it.
-    for (let j = 0; j < 7; j++) {
+    // The cloth on the frame is a picture of the town. The loose course
+    // has gone right through the bridge. Stitch to the folds, on both banks.
+    const patch = (l: number, w: number, foot: number, h: number, tint: number, depth: number, peak = 0) => {
+      const point = (a: number, b: number) =>
+        breadth((l + a * w) / 9.45, (foot + b * (h + peak * (1 - Math.abs(2 * a - 1)))) / 41, depth);
+      drape(m, Math.max(2, 2 * Math.ceil(w * 1.8)), Math.max(1, Math.ceil(h)), point,
+        wool(tint, tint === 0xffd25a ? 1.05 : 0.45), { wide: w, high: h });
+    };
+    const ridge = (a: number, j: number) => j === 3 ? 0.4 :
+      9.8 - 2.22 * j + 0.54 * Math.cos(a * 15 + j + s) + 0.27 * Math.sin(a * 26);
+    for (let j = 0; j < 3; j++) drape(m, 30, j === 2 ? 5 : 2, (a, b) =>
+      breadth(a * 0.74, (ridge(a, j + 1) * (1 - b) + ridge(a, j) * b) / 41, 0.092),
+      wool([0x8d6581, 0x4d4876, 0x213563][j], 0.39), { wide: 7, high: j === 2 ? 5 : 2.22 });
+    for (let j = 0; j < 6; j++) {
+      const l = 0.06 + j * 0.89, h = j === (s > 0 ? 3 : 1) ? 3.84 : 1.26 + 0.4 * Math.cos(j * 3 + s) + j * 0.23,
+        step = 2.54 + 0.34 * j, face = [0xe89e5c, 0xc15e39, 0xf3c18c][j % 3];
+      patch(l, 0.875, 2.41, step - 2.38, 0x683244, 0.171);
+      patch(l, 0.84, step, h, face, 0.208, 0.53);
+      patch(l - 0.04, 0.92, step + h, 0.17, 0x752440, 0.295, h > 3 ? 1.36 : 0.65);
+      for (const x of [l + 0.13, l + 0.51]) for (let y = h - 0.48; y > 0.13; y -= 0.59) {
+        patch(x, 0.21, step + y, 0.32, 0x2a214f, 0.273);
+        if ((j + Math.floor(y * 2)) % 3) patch(x + 0.026, 0.15, step + y + 0.04, 0.23, 0xffd25a, 0.313);
+      }
+    }
+    for (let j = 0; j < 3; j++) patch(0.01, 2.35, 1.94 + j * 0.17, 0.09, j ? 0x6dbcc2 : 0xffd25a, 0.19);
+    // Torn edges turn back and catch the light. Leave the rows visible
+    // between them, including the one that is coming undone now.
+    const hem = (t: number, d: number): P => {
+      const curl = Math.sin(t * Math.PI), tip = 0.19 * Math.cos(t * 32 + s) + 0.09 * Math.sin(t * 76);
+      return [-10.91 + 0.38 * d + 0.14 * d * Math.sin(t * 17), 16.52 + 6.28 * t,
+        -2 + s * (1.19 - d * (0.12 + curl * (0.29 + tip)))];
+    };
+    drape(m, 3, 41, hem, wool(0x612441, 0.53), { wide: 0.5, high: 6.3 });
+    tube(m, Array.from({ length: 42 }, (_, j) => hem(j / 41, 1)), 0.029, wool(0xffcf68, 0.9), { n: 5 });
+    for (let j = 1; j < 29; j++) {
+      const [x, y, z] = hem(j / 30, 0.97), long = 0.06 + 0.13 * (1 + Math.sin(j * 13 + s));
+      m.bar([x, y, z], [x + 0.063, y - long * 0.52, z - long * s], 0.014, wool(j % 3 ? 0x823245 : 0xf5b53a, 0.63), 4);
+    }
+    // Stepped diamonds above the town.
+    for (let j = 2; j < 7; j++) {
       const v = (j + 0.55) / 7;
       for (const u of [0.24, 0.58]) {
         const q = (i: number, k: number) => breadth(u + i * 0.084, v + k * 0.032, 0.045);
@@ -83,7 +121,12 @@ export function checking(m: Mason) {
     m.bar([x, y, z], [-13.36, y, z], 0.11, brass, 8);
     m.bar(at(0), [-10.91, 16.5, -2 + side * 1.52], 0.13, brass, 8);
   }
-  m.quad([-13.2, 16, 9.6], [-13.2, 16, -13], [-13.2, 58, -13], [-13.2, 58, 9.6], { tint: 0xffe7bd, glow: 0.7, solid: 'wood', cell: 6 });
+  m.quad([-13.2, 16, 9.6], [-13.2, 16, -13], [-13.2, 58, -13], [-13.2, 58, 9.6], { tint: 0xffb354, glow: 0.96, solid: 'wood', cell: 6 });
+  // The thread that has run goes round the roller and into the eye in
+  // the floor. There is no corresponding length on the cutter's side.
+  const tail = deco({ tex: 'twist', tint: 0xffaf24, glow: 0.92, uv: 0.4 });
+  tube(m, spline([[-10.85, 19.42, -3.17], [-10.6, 17.81, -3.08], [-10.22, 16.72, -2.85],
+    [-9.76, 16.09, -2.61], [-8.46, 16.079, -1.66], [-7.05, 16.075, -1.67], [-6.12, 16.15, -2.25], [-5.6, 16.21, -2]], 36), 0.067, tail, { n: 6 });
   for (const h of [19, 31, 44]) m.lamp(-8, h, -2, hue.day, 16, 1.66);
 }
 
@@ -157,6 +200,15 @@ export function gallery(m: Mason, r: ShapeKit) {
   m.box(12.96, 32.96, -10.9, 0.88, 0.2, 2.6, post);
   tube(m, [[12.7, 33.19, -10], [12.8, 33.2, -10.7], [12.62, 33.19, -11.4]], 0.065, wool(0xffc346, 0.82), { n: 6 });
   r.mark('cut', 12.61, 33.06, -10.7);
+  // A cutter's guide over the last post, and the thread running over
+  // its brass roller. The severed end swings clear of the boards.
+  const silk = wool(0xffbf42, 0.96);
+  m.bar([6, 32, -6.27], [6, 34.15, -6.27], 0.087, deco(post), 8);
+  for (const h of [32.53, 32.76, 34.02]) m.bar([6, h, -6.27], [6, h + 0.08, -6.27], 0.128, brass, 9);
+  m.bar([6, 34.12, -6.26], [6, 34.12, -6.69], 0.076, brass, 9);
+  m.bar([6, 34.12, -6.44], [6, 34.12, -6.64], 0.168, brass, 14);
+  tube(m, spline([[8.6, 32.04, -6.62], [7.55, 32.08, -6.54], [6.22, 34.07, -6.54],
+    [6.14, 34.29, -6.54], [5.98, 34.34, -6.54], [5.82, 34.25, -6.54], [5.78, 34.1, -6.54]], 30), 0.049, silk, { n: 7 });
   r.mark('snell', 6.65, 32, -8, -Math.PI / 2);
   r.mark('snell-way', 11.85, 32, -8);
   r.mark('snell-turn', 11.85, 32, -11.5);

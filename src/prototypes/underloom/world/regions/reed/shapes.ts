@@ -221,7 +221,7 @@ const shapes: Shapes = {
     m.at(...east.at, east.yaw, () => m.clip(0, -0.24, 0.31, east.wide, 0.24, 0.62, 'metal'));
     if (r.flag('#finisher')) porch(m, r, 're-6');
     r.daylight();
-    k.web(m, 1, 0, -1, 28.8, 26, 0xd7bdad, 0x743454);
+    k.web(m, 1, 0, -1, 28.8, 26, 0x374364, 0x7b354b);
     // The river on the hanging cloth comes over the lip, turns
     // east and runs on into the narrow strip she just crossed.
     const bank = (i: number, across: number): P => {
@@ -230,18 +230,39 @@ const shapes: Shapes = {
     };
     const banks = [-1.22, -1.16, -0.47, -0.12, 0.12, 0.47, 1.16, 1.22];
     for (let i = 0; i < 16; i++) {
-      [0xe3b464, 0x40476d, 0x8e3857, 0xffb534, 0x8e3857, 0x40476d, 0xe3b464].forEach((tint, j) => {
+      [0xde9442, 0x212138, 0x88223c, 0xffc042, 0x88223c, 0x212138, 0xde9442].forEach((tint, j) => {
         const a = banks[j], b = banks[j + 1];
         m.quad(bank(i, a), bank(i + 1, a), bank(i + 1, b), bank(i, b),
           deco({ tex: 'rowTwill', tint, double: true, glow: j === 3 ? 0.82 : 0.4 }),
           [[a, i * 2], [a, i * 2 + 2], [b, i * 2 + 2], [b, i * 2]]);
       });
     }
+    // The last unworked ground bears the same little barley ears as the
+    // hills on the hanging side. They turn with the river, right to its mouth.
+    const pick = deco({ tex: 'twist', tint: 0xe7a65b, glow: 0.59, uv: 0.35 });
+    for (const s of [-1, 1]) {
+      for (let i = 0.45; i < 15.9; i += 0.5) {
+        const h = (t: number, d: number): P => {
+          const [x, , z] = bank(t, s * d);
+          return [x, 0.051, z];
+        };
+        const a = h(i - 0.21, 0.79), b = h(i, 1.02), c = h(i + 0.21, 0.79), d = h(i, 0.56);
+        m.quad(a, b, c, d, { ...pick, double: true, tint: 0x956040 });
+        for (const k of [-1, 1]) m.bar(h(i, 1.21), h(i + k * 0.25, 0.79), 0.021, pick, 4);
+        if (i < 0.8 || i > 15.5) continue;
+        const height = 0.61 + 0.69 * Math.cos(i * Math.PI / 8) ** 2;
+        for (const j of [-1, 1]) {
+          const p = h(i, 1.22), q = h(i + j * 0.21, 1.33), tip = h(i + j * 0.21, 1.22 + height * 0.61);
+          m.quad(p, q, tip, h(i, 1.22 + height), { ...pick, double: true, tint: j > 0 ? 0x666386 : 0x545277 });
+        }
+      }
+    }
     // Its loose edge, to the south, and one thread that isn't tied to anything.
     // The first pick is level with the shears. The rest hangs over the beam.
     const braid = deco({ tex: 'twist', tint: 0xffb534, glow: 0.62 });
     for (const z of [7.71, 7.91]) m.bar([-13.39, 0.04, z], [15.39, 0.04, z], 0.086, braid, 6);
     hook(m);
+    r.halo(1.84, 1.72, 11.45, 0xffb641, 3.6, 0.58, 0.11);
     r.mark('edge', 1, 1.1, 10.4, Math.PI);
     shears(m);
     r.mark('shears', -4.4, 0.3, 6.6, 1.15);

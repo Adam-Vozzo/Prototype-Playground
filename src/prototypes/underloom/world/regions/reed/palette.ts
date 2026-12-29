@@ -26,8 +26,8 @@ export default {
   },
   reedValley: {
     ...palettes.reed,
-    ambient: 0xc7acaa, ground: 0x75546a, sun: 0xffdc95,
-    fog: 0xf8c6a0, skyTop: 0x916691, fogFar: 190, clear: 0.82, faded: 0.08,
+    ambient: 0xa6a7ce, ground: 0x55507a, sun: 0xffd080,
+    fog: 0xe4a382, skyTop: 0x695286, fogFar: 222, clear: 0.82, faded: 0.08,
     low: { y: -40, color: 0xb8787a, thickness: 0.42, soften: 28 },
   },
   reedFell: {

@@ -596,7 +596,8 @@ const pickerhall: Shape = (m, r) => {
   along(m, r, 'n', () => {
     pane(m, 9.9, 2.4, 5, 11.4, { packed: low ? 0.05 : 0.2, lit: 1, tint: low ? 0xfff0dc : 0xd4dcff });
     for (const s of [-1.25, 0, 1.25]) m.box(9.9 + s, 2.4, 0.1, 0.14, 11.4, 0.12, deco(dark), 'tbn');
-    for (const [x0, x1, y] of [[7.2, 9.3, 5.7], [10.8, 12.6, 7.9]] as const) m.box((x0 + x1) / 2, y - 0.3, 0.55, x1 - x0, 0.3, 1.1, { ...brown, tint: 0xb8a294 });
+    // The upper sill tucks under the gallery. Leave the climber headroom at its end.
+    for (const [x0, x1, y] of [[7.2, 9.3, 5.7], [10.8, 12.6, 7.76]] as const) m.box((x0 + x1) / 2, y - 0.3, 0.55, x1 - x0, 0.3, 1.1, { ...brown, tint: 0xb8a294 });
   });
   m.lamp(9.9, 7, -14, low ? 0xfff0dc : 0xd4dcff, 11, 1.8);
   along(m, r, 's', () => {
@@ -621,7 +622,9 @@ const pickerhall: Shape = (m, r) => {
     });
   }
   for (const [y, from, to] of [[12, 13.4, 7.18], [12, 4.82, -15.4], [23, 13.4, -15.4]]) c.brokenEdge(m, [-13.19, y - 0.015, from], [-13.19, y - 0.015, to], { ...boards, tint: 0x9a8c86 }, { reach: 1.1 });
-  gallery(m, [14, 10, -15.2], [14, 10, -9.4], 2.74, { hold: 'left', rail: '' });
+  // Thin stone return at the window, before the first deep iron girder.
+  m.box(14, 9.86, -14.775, 2.74, 0.14, 0.85, { ...brown, tint: 0xb8a294 });
+  gallery(m, [14, 10, -14.35], [14, 10, -9.4], 2.74, { hold: 'left', rail: '' });
   // Up there it has been cut back to a landing, with a rail: straight ahead one looks down on all of it, and the stair is to the left.
   storey(m, 9.8, 11.5, 11.7, 15.4, 30, { joists: false });
   storey(m, 11.5, 14.8, 13.2, 15.4, 30, { joists: false });

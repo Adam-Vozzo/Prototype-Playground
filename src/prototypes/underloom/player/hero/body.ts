@@ -303,7 +303,8 @@ export class Body {
     const soft = Math.max(half, 0.04);
     hat.position.copy(this.hatAt.step(p, moved, soft, dt));
     hat.quaternion.copy(this.hatTurn.step(q, moved, soft, dt));
-    hat.scale.setScalar(hat.scale.x + ((off ? 1.3 : 1) - hat.scale.x) * damp(18, dt));
+    // Catch a mouthful of air on opening, then settle under the load.
+    hat.scale.setScalar(off && moved ? 1.48 : hat.scale.x + ((off ? 1.3 : 1) - hat.scale.x) * damp(18, dt));
   }
 }
 const mm = new T.Matrix4();

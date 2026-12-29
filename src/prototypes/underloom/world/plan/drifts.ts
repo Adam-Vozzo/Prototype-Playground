@@ -141,7 +141,7 @@ const drifts: RegionPlan = {
     { id: 'dr-8', a: 'drums', b: 'needleroom', kind: 'shutter' },
     { id: 'dr-9', a: 'needleroom', b: 'pickerhall', kind: 'arch', needs: 'tacking', back: '', looks: 'A cork wall.' },
     { id: 'dr-10', a: 'pickerhall', b: 'blowroom', kind: 'shutter', needs: 'tacking' },
-    { id: 'dr-11', a: 'blowroom', b: 'belt', kind: 'latch', from: 'belt', back: '#carder', looks: 'The wind holds the bar down.' },
+    { id: 'dr-11', a: 'blowroom', b: 'belt', kind: 'shutter', needs: '#carder', looks: 'The wind holds the bar down.' },
     { id: 'dr-eye', a: 'belt', b: 'fold', kind: 'seal', needs: 'tacking', stays: 15, looks: 'A wool wicket. A pin in the sack would make a step.' },
     { id: 'dr-12', a: 'belt', b: 'fold', kind: 'seal', needs: '#carder', looks: 'A coal hatch behind Wray\'s stove, painted shut against the wind. She will open it when there is none.' },
     { id: 'dr-13', a: 'pickerhall', b: 'sortingloft', kind: 'arch', needs: 'tacking+running' },

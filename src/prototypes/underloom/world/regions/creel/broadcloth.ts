@@ -91,8 +91,17 @@ export function warpBeam(m: Mason) {
     tube(m, points, 0.066, deco({ tex:'twist', tint: i % 4 ? blue : flax, glow: 0.49 }), { n: 4, caps: false });
   }
   beam(m, [-8, 13.73, -4], [0, 13.73, -4], 0.24, 0.26, night);
-  bars(m, -10, 0, -30, 8.8, 7, 1.47, 0xfbbc79);
-  web(m, -9.65, 0, -35.77, 3.32, 18.57, 0x137f86);
+  // A short cut left at the beam, with a loose selvedge drawn sideways
+  // across the boards. Keep the whole sill bare.
+  bars(m, -9.72, 0, -32.7, 8.2, 8, 1.65, 0xfbbc79);
+  web(m, -10.24, 0, -23.36, 3.32, 6.16, 0x137f86);
+  for (const s of [-1, 1]) {
+    const loose = Array.from({ length: 45 }, (_, i): P => {
+      const u = i / 44;
+      return [-10.24 + s * (1.43 + 0.32 * Math.sin(21 * u)) + 2.17 * Math.sin(5 * u), 0.09, -23.34 - (s < 0 ? 5 : 6.3) * u];
+    });
+    tube(m, loose, 0.055, dye(blue), { n: 5 });
+  }
   bars(m, 1.1, 0, 23, 10, 5, 1.8, 0xeaa765);
   web(m, 0, 0, 26.8, 3.78, 8.92, 0x137f86);
   stock(m, -15.24, 0, -28, Math.PI / 2, 5, 3, 1.32, blue);
@@ -143,7 +152,6 @@ export function greatWheel(m: Mason) {
     }
   }
   bars(m, 9.7, 0, -4.1, 6.5, 8, 1.33, 0xffc078);
-  web(m, 13.88, 0, 0.24, 2.37, 6.42, 0x9b2631, -Math.PI / 2);
   stock(m, 13.27, 0, 7.85, -Math.PI / 2, 6, 3, 1.27, 0xaa4942);
   stock(m, 13.27, 0, -7.96, -Math.PI / 2, 5, 3, 1.42, 0xaa4942);
   m.lamp(-8.7, 5.3, 1.3, 0xffbd6b, 16, 5.7);
@@ -191,7 +199,6 @@ export function sail(m: Mason) {
     drape(m, 54, b - a > 0.25 ? 12 : 3, shape, dye(c, 0.6), { wide: 22, high: 8 * (b - a) });
   }
   bars(m, -11, 28, 15.11, 5.25, 2, 0.72, 0xffb05a);
-  web(m, -12.07, 28, 14.54, 4.1, 2.79, 0xba521e);
   stock(m, -27.9, 6, -14.86, 0, 7, 3, 1.66, 0xd98848);
   stock(m, 19.63, 0, 14.4, Math.PI, 3, 4, 1.12, 0x994a35);
   m.lamp(-13, 29.6, 10.7, 0xffb051, 13, 5.8);
