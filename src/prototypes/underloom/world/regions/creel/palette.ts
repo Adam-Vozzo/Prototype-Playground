@@ -85,6 +85,11 @@ const palettes: Record<string, Palette> = {
   creelWash: { ...west, ambient: 0xbdb0ca, ground: 0x786482 },
   /** Shut rooms: lamps and boards. */
   creelShade: shade,
+  // The back rows are in evening shade. The light above the boards is her own.
+  creelPerch: {
+    ...shade, fog: 0x46507a, haze: 0x6982ae, fogNear: 23, fogFar: 126, skyTop: 0x545b89, skyLow: 0xffcf9e,
+    ambient: 0x8596cc, ground: 0x515789, shadow: 0x161937, sunPower: 1.35, grade: 0.92, faded: 0,
+  },
   /** At the missing plank: the air of the whole hall, clear as far as the town and thick behind it, so that the one thing one can make out down there is where one lives. */
   creelGap: { ...shade, fog: 0x816478, haze: 0x71668c, fogNear: 12, fogFar: 152, vista: [85, 430], clear: 1, relief: 0.84, ground: 0x978190, ambient: 0xcac0d2, low: { y: -10, color: 0x383456, thickness: 0.62, soften: 42 } },
   /** The same in a shaft, where the point is how far up it goes, and that one can see it. */

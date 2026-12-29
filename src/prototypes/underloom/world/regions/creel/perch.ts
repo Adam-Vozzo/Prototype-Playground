@@ -50,32 +50,64 @@ export function shaded(m: Mason, build: () => void) {
   m.quad = quad;
 }
 
-/** Her train hangs spread over the rail, pleated at the neck and scalloped
- * where the good wool ends. The eye of each feather is a loop of gold braid. */
-export function train(m: Mason) {
-  const gold = deco({ tex: 'twist', tint: 0xffce80, glow: 0.55 }),
-    oak = deco({ tex: 'beech', tint: 0x935f44 }),
-    rod = 27.2;
-  tube(m, [[20.44, rod, -7], [20.44, rod, 7]], 0.26, oak, { n: 10 });
-  for (const z of [-6.7, 6.7]) tube(m, [[20.1, rod, z], [21.55, rod, z]], 0.35, gold, { n: 8 });
-  for (let i = -6; i <= 6; i++) {
-    const point = (u: number, v: number): P => {
-      const t = (i + u - 0.5) / 6.5, fold = Math.sin(Math.PI * u);
-      return [20.5 - 0.27 * (1 - v) - (0.52 + v * 0.8) * fold - 0.24 * Math.sin(v * Math.PI),
-        rod - v * (19 - 5.6 * t * t + 1.04 * fold), t * (6.2 + v * 11.6)];
-    };
-    drape(m, 10, 24, point, { tex: 'cloth', tint: i % 2 ? 0x1c6669 : 0x255166, glow: 0.2 }, { wide: 2.4, high: 17 });
-    const braid = (a: number, b: number, n: number, radius: number) =>
-      tube(m, Array.from({ length: n + 1 }, (_, j) => point(j / n, a + b * Math.sin(Math.PI * j / n))), radius, gold, { n: 5 });
-    braid(1, 0, 10, 0.1);
-    braid(0.94, -0.02, 10, 0.038);
-    for (const k of [1, 0.52]) {
-      const eye = Array.from({ length: 25 }, (_, j): P => {
-        const a = j * Math.PI / 12, v = Math.cos(a), [x, y, z] = point(0.5 + 0.32 * k * Math.sin(a) * (1 + 0.26 * v), 0.82 + k * 0.1 * v);
-        return [x - 0.036, y, z];
-      });
-      tube(m, eye, k * 0.065, k === 1 ? gold : deco({ tex: 'twist', tint: 0x77d6bf, glow: 0.55 }), { n: 5, caps: false });
+// Reels lying end-on in the actual recesses, well behind the lip of the rack.
+// A bare pigeonhole beside them gives the eye a measure of the depth.
+export function tier(m: Mason, z: number, rows: number) {
+  const rand = chance(m, 0, 0, z, 43),
+    pin = deco({ tex: 'beech', tint: 0xb19264 }),
+    yarn = [0x42637a, 0x6c6579, 0x606787, 0x328481, 0x946467, 0x317c85];
+  m.at(0, 0, z, z < 0 ? 0 : Math.PI, () => {
+    for (let i = 0; i < 10; i++) for (let j = 0; j < rows; j++) {
+      const x = -18 + 4 * i, y = 0.123 + 3.2 * j;
+      if (rand() < 0.22) continue;
+      const pair = rand() < 0.54;
+      for (const k of pair ? [-1, 1] : [0]) {
+        const r = pair ? 0.67 + rand() * 0.18 : 1.08 + rand() * 0.24,
+          centre = x + (pair ? k * 0.9 : rand() - 0.5),
+          at = (d: number): P => [centre, y + r, d],
+          front = -0.12 - rand() * 0.37,
+          cloth = deco({ tex: 'wound', tint: yarn[Math.floor(rand() * yarn.length)], glow: 0.16 });
+        tube(m, [at(-1.13), at(front)], r, cloth, { n: 10 });
+        tube(m, [at(front - 0.02), at(front + 0.08)], r * 0.31, pin, { n: 8 });
+        tube(m, [at(front + 0.08), at(front + 0.09)], r * 0.15, deco({ tint: 0x21192b }), { n: 6 });
+      }
+      if (rand() < 0.43) m.box(x + 0.84, y - 0.17, 0.12, 0.56, 0.29, 0.035, pin, 'n');
     }
+  });
+}
+
+/** The train is pinned open like a great fan above her perch. Each pleat
+ * ends in a scallop and an eye. The gold cord runs on the ridges of the folds. */
+export function train(m: Mason) {
+  const gold = deco({ tex: 'twist', tint: 0xffc76b, glow: 0.94 }),
+    silk = deco({ tex: 'twist', tint: 0x80ffeb, glow: 0.73 }),
+    dark = deco({ tex: 'cloth', tint: 0x142544, double: true }),
+    brass = deco({ tex: 'brass', tint: 0xffbc5e, glow: 0.42 });
+  for (let i = -6; i <= 6; i++) {
+    const point = (u: number, v: number, lift = 0): P => {
+      const t = (i + u - 0.5) / 6.5, a = t * 1.39,
+        fold = Math.sin(Math.PI * u), r = 2.3 + v * (15.05 + 1.42 * fold),
+        x = 20.76 - fold * (0.28 + v * 0.72) - 0.49 * Math.sin(Math.PI * v);
+      return [x - lift, 4.7 + r * Math.cos(a) * 1.16, r * Math.sin(a)];
+    };
+    drape(m, 12, 20, point, { tex: 'cloth', tint: i % 2 ? 0x02a6ac : 0x008492, glow: 0.48 }, { wide: 2.6, high: 18 });
+    for (const v of [0.96, 1])
+      tube(m, Array.from({ length: 13 }, (_, j) => point(j / 12, v, 0.04)), v === 1 ? 0.116 : 0.04, gold, { n: 5 });
+    tube(m, Array.from({ length: 15 }, (_, j) => point(0.5, 0.68 * j / 14, 0.05)), 0.054, silk, { n: 5 });
+    const eye = (a: number, k: number): P => {
+      const v = Math.cos(a);
+      return point(0.5 + 0.37 * k * Math.sin(a) * (1 + 0.26 * v), 0.793 + 0.115 * k * v, 0.06);
+    };
+    for (const k of [1, 0.59]) {
+      const loop = Array.from({ length: 25 }, (_, j) => eye(j * Math.PI / 12, k));
+      tube(m, loop, k === 1 ? 0.088 : 0.073, k === 1 ? gold : silk, { n: 5, caps: false });
+    }
+    drape(m, 12, 3, (u, v) => eye(u * Math.PI * 2, 0.58 * v), dark, { wide: 4, high: 0.9 });
+    const [x, y, z] = point(0.5, 1);
+    tube(m, [[x - 0.14, y, z], [21.55, y, z]], 0.135, brass, { n: 8 });
   }
-  m.lamp(17.5, 16.4, -2, 0xffde99, 14, 2.1);
+  // A brass rosette holds the whole train to the back wall.
+  tube(m, [[19.97, 5.55, 0], [21.55, 5.55, 0]], 1.93, brass, { n: 20 });
+  tube(m, [[19.68, 5.55, 0], [19.98, 5.55, 0]], 1.57, dark, { n: 20 });
+  m.lamp(17.6, 15.2, 0, 0x6cfff3, 13, 1.6);
 }

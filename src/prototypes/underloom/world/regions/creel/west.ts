@@ -11,7 +11,7 @@ import { hem } from './hem';
 import { quay, cutEdge } from './landings';
 import { checking, gallery, laps, shaft } from './run';
 import { bays } from './bays';
-import { shaded, train, trodden } from './perch';
+import { shaded, tier, train, trodden } from './perch';
 import { lash } from './windward';
 
 const W = Math.PI / 2,
@@ -277,10 +277,10 @@ const shapes: Shapes = {
 
   dowager(m, r) {
     doorways(m, r, { long: { 'cr-10': 0 } });
-    r.floor(boards);
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    r.floor({ ...boards, tint: 0x796986 });
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, tint: 0x655c7e, cell: 4 }, { reveal: boards });
     // She has the whole of the south to look at, and the sun to see loose ends by.
-    gapped(m, r, 's', { ...walling, cell: 4 }, -22, 22, 7.6, 28, { planks: 5 });
+    gapped(m, r, 's', { ...walling, tint: 0x655c7e, cell: 4 }, -22, 22, 7.6, 28, { planks: 5 });
     r.outlook();
     r.daylight();
     r.ceiling({ ...darker(walling), cell: 6 });
@@ -330,7 +330,7 @@ const shapes: Shapes = {
     m.box(-16.4, 4.7, -3.4, 0.3, 0.2, 1.2, strap);
     // The last lengths of her good cloth. One turns underfoot to the steps, the
     // other is caught up on brass studs along the lip of the round.
-    const velvet = 0x2c7775, stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
+    const velvet = 0x089b9a, stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
     curvedRunner(m, [[-22, -11.7], [-19.8, -11.7], [-17.1, -10], [-17.5, -7.6], [-19.5, -4], [-20, -1.9], [-19.6, -0.4], [-18.43, 0]], 0, velvet, 1.8, 2.5);
     for (let i = 0; i < steps; i++) {
       const x = -18.43 + run * i, y = (i + 1) * rise + 0.03;
@@ -368,7 +368,12 @@ const shapes: Shapes = {
     lampOn(m, r, 21.3, 5, 0, -W, { reach: 13, power: 1.1 });
     warp(m, r, -18, 18, 30.6, 30.6, { n: 24 });
     // What says whose it is: her calendar, her blunt ones, somebody to try the cloak on, and the ring she has walked in the boards.
+    tier(m, -20, 7);
+    tier(m, 20, 2);
     train(m);
+    // Under the chandelier the circle of boards gets the footlights from all four sides.
+    m.lamp(0, 8.5, 0, 0xffcb87, 17, 3.3);
+    for (const x of [-7.2, 7.2]) for (const z of [-7.2, 7.2]) m.lamp(x, 6.4, z, 0xffba7a, 10.6, 2.1);
     ends(m, 21.36, 1.6, 0, -W, 30, 10);
     for (const [z, s, g] of [[-6, 2.6, 0.1], [-1.4, 3.6, 0.22], [3.6, 2, 0.34]]) scissors(m, -21.4, 4.8, z, W, s, g);
     form(m, -18.4, 0, 16.4, 2.4, 0x9a3c38);
