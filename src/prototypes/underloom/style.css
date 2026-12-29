@@ -3297,7 +3297,7 @@ button.ul-chip:active {
 .ul-map-door-to {
   font: 400 calc(18px * var(--t))/1.2 var(--text);
 }
-.ul-map-door.is-loose .ul-map-door-to {
+.ul-map-door:is(.is-loose, .is-ready) .ul-map-door-to {
   color: var(--thread);
 }
 .ul-map-door-how {
