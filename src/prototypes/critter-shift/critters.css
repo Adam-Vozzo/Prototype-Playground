@@ -1,0 +1,123 @@
+/* Critters. The roster is a stable touch target when the selection changes. */
+.cs .cs-dialog[open]:has(.cs-roster) {
+  width:min(94vw,458px); padding:clamp(12px,2dvh,19px); max-height:94dvh;
+  gap:clamp(10px,1.8dvh,17px);
+}
+.cs .cs-roster {
+  gap:10px; grid-template:repeat(3,1fr)/repeat(8,minmax(0,1fr));
+  --portrait:clamp(31px,min(15vw,7.1dvh),62px);
+}
+.cs .cs-roster .cs-card {
+  grid-column:span 2; padding:4px 0; gap:2px; text-align:center; container-type:inline-size;
+  box-shadow:inset 0 2px #ffffff38,inset 0 -3px #1e193429;
+}
+/* Center the last three critters under the two full rows. */
+.cs .cs-roster .cs-card:nth-child(9) {grid-column:2/span 2;}
+.cs .cs-roster .cs-card[aria-pressed=true] {
+  box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--gold),inset 0 3px #fff7;
+}
+.cs .cs-roster .cs-card b {
+  font-size:min(31cqw,21px); line-height:.83; text-shadow:0 1px 0 #ffffffa1;
+}
+.cs .cs-roster .cs-card img { width:var(--portrait); max-width:81%;}
+.cs .cs-roster .cs-card:has(.cs-hidden) {justify-content:flex-start;}
+.cs .cs-roster .cs-card:has(.cs-hidden) b {text-shadow:none;}
+.cs-card-xp { font:400 min(24cqw,18px)/.93 var(--pixel); white-space:nowrap;}
+.cs-hidden + .cs-card-xp { margin-top:auto; margin-bottom:2px;}
+.cs-card-track { width:84%; border-radius:6px; background:#242344; padding:1.5px; height:9px;}
+.cs-card-track i {
+  display:block; height:100%; border-radius:5px; background:#44edb1; box-shadow:inset 0 1px #c6ffdb;
+  transform-origin:left; animation:cs-show-xp .45s ease-out;
+}
+@keyframes cs-show-xp { from {transform:scaleX(0);} }
+.cs-growth {
+  container-type:inline-size; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0;
+  gap:var(--vgap); --vgap:clamp(6px,1.1dvh,11px); --size:clamp(46px,10dvh,98px);
+}
+.cs-species,.cs-form b,.cs-form strong {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.cs-species {gap:9px;}
+.cs .cs-species h3 {color:var(--mint); font-size:clamp(25px,8cqw,32px); margin-right:0;}
+.cs-species b {font:400 clamp(19px,5.8cqw,24px)/1 var(--pixel);}
+.cs-species span {margin-left:auto; font:400 clamp(19px,6.6cqw,26px)/1 var(--pixel); color:var(--gold);}
+.cs-history {
+  display:flex; align-items:center; min-width:0; padding:5px;
+  background:#1d1b39; border-radius:13px; box-shadow:inset 0 2px #171632;
+}
+.cs .cs-browse {
+  display:grid; place-items:center; flex:0 0 clamp(28px,9cqw,38px); height:58px;
+  color:var(--mint); border-radius:9px; background:#38355b;
+}
+.cs-browse svg {stroke-width:3.4;}
+.cs .cs-browse:disabled {background:none; opacity:.42;}
+.cs-forms {
+  flex:1; display:flex; min-width:0; overflow-x:auto; overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory; scrollbar-width:none; text-align:center;
+}
+.cs-forms::-webkit-scrollbar {display:none;}
+.cs-browse + .cs-forms {cursor:grab;}
+.cs-forms.cs-dragging {scroll-snap-type:none; cursor:grabbing;}
+.cs-forms:focus-visible {outline:2px solid var(--gold); outline-offset:-2px; border-radius:11px;}
+.cs .cs-form {
+  display:grid; place-items:center; align-content:center; gap:3px; border:2px solid transparent;
+  /* Keep the roster still when switching from a short history to a full one. */
+  grid-template-rows:clamp(17px,2.6dvh,22px) var(--size) clamp(20px,3.4dvh,28px);
+  flex:1 0 calc(100% / 3); min-width:0; container-type:inline-size; scroll-snap-align:start;
+  padding:5px 1px; position:relative; border-radius:11px;
+}
+.cs .cs-form[aria-current] {background:#203746; border-color:var(--mint);}
+.cs-form b {font:400 clamp(17px,21cqw,23px)/.9 var(--pixel); color:var(--subtle); gap:3px; white-space:nowrap;}
+.cs-form[aria-current] b {color:var(--mint);}
+.cs-form strong {font:400 clamp(17px,22cqw,28px)/1 var(--pixel); color:var(--gold); gap:3px;}
+.cs-form strong.cs-many-stars {font-size:min(17cqw,23px); gap:1px;}
+.cs-form strong svg {fill:currentColor; width:.7em; height:.7em; flex:none;}
+.cs-form img {width:min(94cqw,var(--size)); height:var(--size); filter:drop-shadow(0 2px #14102e);}
+@media (max-height:850px) {
+  .cs .cs-dialog[open]:has(.cs-roster) {padding:12px 14px; gap:11px;}
+  .cs .cs-roster {--portrait:clamp(28px,6.6dvh,53px);}
+  .cs .cs-roster .cs-card {gap:1px; padding:3px 0;}
+  .cs .cs-roster .cs-card b {font-size:min(30cqw,18px);}
+  .cs-card-xp {font-size:min(23cqw,16px);}
+  .cs-card-track {height:7px; padding:1px;}
+  .cs-growth {--vgap:7px; --size:clamp(50px,10.2dvh,86px);}
+}
+@media (max-height:689px) and (max-width:559px) {
+  .cs .cs-dialog[open]:has(.cs-roster) {gap:9px; padding:8px 11px; max-height:96dvh;}
+  .cs .cs-roster {--portrait:6.1dvh; gap:8px;}
+  .cs .cs-roster .cs-card {padding:2px 0;}
+  .cs .cs-roster .cs-card[aria-pressed=true] {box-shadow:0 0 0 1.5px var(--ink),0 0 0 4px var(--gold);}
+  .cs-species b,.cs-species span {font-size:19px;}
+  .cs .cs-species h3 {font-size:24px;}
+  .cs-growth {--vgap:5px; --size:10dvh;}
+  .cs .cs-form {gap:2px;padding:3px 1px;}
+  .cs-form b {font-size:17px;}
+  .cs-form strong {font-size:min(23cqw,21px);}
+}
+@media (min-width:560px) and (max-height:600px) {
+  .cs .cs-dialog[open]:has(.cs-roster) {
+    width:min(94vw,830px); display:grid; grid-template-columns:42% minmax(0,1fr);
+    align-items:center; gap:10px 20px; padding:12px 15px;
+  }
+  .cs-dialog:has(.cs-roster) .cs-modal-title {grid-column:1/-1;}
+  .cs .cs-roster {--portrait:min(9dvh,46px);}
+  .cs-growth {grid-row:2; grid-column:2; --size:min(21dvh,96px);}
+}
+@media (min-width:560px) and (max-height:425px) {
+  .cs .cs-dialog[open]:has(.cs-roster) {gap:7px 16px; padding:7px 12px 10px; max-height:96dvh;}
+  .cs .cs-roster {--portrait:8.5dvh; gap:8px;}
+  .cs .cs-roster .cs-card {padding:2px 0;}
+  .cs .cs-form {gap:1px; padding:3px 0;}
+  .cs-form strong {font-size:min(23cqw,21px);}
+  .cs-form b {font-size:17px;}
+  .cs-growth {--vgap:5px; --size:22dvh;}
+  .cs-species b,.cs-species span {font-size:20px;}
+  .cs .cs-species h3 {font-size:25px;}
+}
+@media (max-height:544px) and (max-width:559px) {
+  .cs .cs-roster {--portrait:5.6dvh; gap:7px;}
+  .cs .cs-roster .cs-card b,.cs-card-xp {font-size:14px;}
+  .cs .cs-roster .cs-card {gap:0;}
+  .cs-card-track {height:6px;}
+  .cs .cs-dialog[open]:has(.cs-roster) {gap:7px;}
+}

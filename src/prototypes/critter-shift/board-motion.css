@@ -1,0 +1,111 @@
+/* The face moves independently of its number. These individual transform
+   properties compose with the short directional transform on each swipe. */
+.cs .cs-grid .cs-tile img {
+  transform-origin:50% 77%;
+  animation:cs-breathe 3.1s var(--cs-beat) ease-in-out infinite;
+}
+.cs .cs-grid .cs-tile img:is([data-form="2"],[data-form="32"]) {
+  animation-name:cs-hiccup;
+  animation-duration:3.9s;
+}
+.cs .cs-grid .cs-tile img:is([data-form="4"],[data-form="16"],[data-form="512"],[data-form="1024"]) {
+  animation-name:cs-hover;
+  animation-duration:2.7s;
+  animation-timing-function:steps(2,end);
+}
+.cs .cs-grid .cs-tile img:is([data-form="8"],[data-form="256"]) {
+  animation-name:cs-listen;
+  animation-duration:4.3s;
+}
+.cs.cs-rest .cs-grid .cs-tile img { animation-play-state:paused; }
+/* Hold at native scale between gestures. Fins, leaves and eyes still play
+   their own frames while faces stay sharp on small screens. */
+@keyframes cs-breathe {
+  19%,69% {scale:1; translate:0 0;}
+  42% {scale:1 1.04; translate:0 -1%;}
+  57% {scale:1.02 .98;}
+}
+@keyframes cs-hiccup {
+  43%,70% {scale:1; translate:0 0;}
+  51%,62% {scale:1.04 .93;}
+  56% {scale:.98 1.04; translate:0 -6%;}
+}
+@keyframes cs-hover {
+  12%,88% {translate:0 0;}
+  31%,69% {translate:0 -2px;}
+  45%,55% {translate:0 -4px;}
+}
+@keyframes cs-listen {
+  41%,72% {rotate:0deg; scale:1;}
+  47%,57% {rotate:-5deg; scale:1.02 .98;}
+  64% {rotate:2deg;}
+}
+
+/* Pixel leaves, two rising bubbles or a pair of glints. All three fade
+   inside half a second and never cover the face or the tile's value. */
+.cs-grid :is(.cs-sprout,.cs-splash,.cs-combined)::before,
+.cs-grid :is(.cs-sprout,.cs-splash,.cs-combined)::after {
+  content:'';
+  position:absolute; opacity:0; left:16%; top:44%; width:15%; aspect-ratio:1;
+  --side:-1;
+  animation:cs-scatter .37s .21s ease-out;
+}
+.cs-grid :is(.cs-sprout,.cs-splash,.cs-combined)::after {
+  left:auto; right:16%; --side:1;
+  animation-delay:.24s;
+}
+.cs-sprout::before,.cs-sprout::after {
+  background:linear-gradient(45deg,#368d40 50%,#c5fa4e 51%);
+  clip-path:polygon(0 0,64% 0,64% 18%,83% 18%,83% 39%,100% 39%,100% 100%,39% 100%,39% 83%,18% 83%,18% 64%,0 64%);
+}
+.cs-splash::before,.cs-splash::after {
+  border-radius:50%; background:radial-gradient(circle at 33% 29%,white 18%,#a8f8ff 22%,#57c7ff 64%);
+  box-shadow:0 0 0 .3cqw #3576b6,inset 0 -.26cqw #e0fffc;
+}
+.cs-combined::before,.cs-combined::after {
+  background:#fffabe;
+  clip-path:polygon(38% 0,62% 0,62% 27%,73% 27%,73% 38%,100% 38%,100% 62%,73% 62%,73% 73%,62% 73%,62% 100%,38% 100%,38% 73%,27% 73%,27% 62%,0 62%,0 38%,27% 38%,27% 27%,38% 27%);
+}
+@keyframes cs-scatter {
+  0% {transform:scale(.25);}
+  18% {opacity:1;}
+  58% {transform:translate(calc(115% * var(--side)),-184%) rotate(calc(36deg * var(--side))) scale(1.08); opacity:1;}
+  100% {transform:translate(calc(148% * var(--side)),-228%) rotate(calc(97deg * var(--side))) scale(.45);}
+}
+
+.cs-star-stream {
+  position:absolute; width:0; height:0; z-index:7; pointer-events:none;
+}
+.cs-star-stream > * {position:absolute; translate:-50% -50%;}
+.cs-star-stream svg {
+  color:#8c5028; fill:#ffdf65; stroke-width:1.65;
+  filter:drop-shadow(0 0 3px #fff5b0);
+}
+.cs-star-stream i {width:6px; height:6px; background:#fff4ae; box-shadow:0 0 5px #ffde76;}
+.cs-star-stream i + i {width:3px; height:3px;}
+.cs-star-stream .cs-comet {stroke:#924524; fill:#ffcb46; filter:drop-shadow(0 0 2px #fff8cf);}
+.cs-star-stream .cs-comet:nth-child(3n) {stroke:#4262a6; fill:#8aefff;}
+.cs-star-stream .cs-comet:nth-child(3n+2) {stroke:#9b4e7f; fill:#ffaacb;}
+.cs-rest .cs-star-stream,.cs-still .cs-star-stream {display:none;}
+
+.cs-grid .cs-tile.cs-awaken::before {
+  content:''; position:absolute; inset:0; width:auto; aspect-ratio:auto; opacity:0;
+  clip-path:none; border-radius:50%; box-shadow:none;
+  background:repeating-conic-gradient(#fff4a3 0deg 13deg, transparent 14deg 36deg);
+  mask-image:radial-gradient(#000 42%,transparent 70%);
+  animation:cs-rays .76s .15s ease-out;
+}
+.cs .cs-grid .cs-tile.cs-awaken img {animation:cs-reveal .75s .13s ease-in-out;}
+@keyframes cs-rays {
+  0% {scale:.28; rotate:-22deg;}
+  40% {opacity:1;}
+  100% {scale:1.45; rotate:32deg;}
+}
+@keyframes cs-reveal {
+  24% {filter:brightness(1.6);}
+  52% {translate:0 -5%; filter:drop-shadow(0 0 5px #fffdb4);}
+  90% {translate:0 0;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-star-stream {display:none;}
+}
