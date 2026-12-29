@@ -7,6 +7,7 @@ import { air } from '../look/materials';
 import { ink, pen } from './pix';
 import { button, cap, curl, steer, type Desk, type Layer, type Nav } from './parts';
 import { still } from './still';
+import { bell } from './bells';
 
 const FACE = 68; // locket opening, texels
 const RIM = 7;
@@ -207,9 +208,10 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
       ...list.map((c, i) =>
         h(
           'button',
-          { type: 'button', class: 'ul-answer', style: `--i:${i}`, onclick: () => answer(i) },
+          { type: 'button', class: 'ul-answer', style: `--i:${i}`, 'aria-label': c.news ? `New: ${c.label}` : undefined, onclick: () => answer(i) },
           h('span', { class: 'ul-answer-n', 'aria-hidden': 'true' }, String(i + 1)),
           h('span', {}, c.label),
+          c.news && bell(),
         ),
       ),
     );
@@ -280,6 +282,8 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
       return false;
     },
     nav(n: Nav) {
+      // Let the desk route B to back(), even while the greeting is still typing.
+      if (n === 'back') return false;
       if (n === 'ok' && !(document.activeElement as HTMLElement | null)?.classList.contains('ul-answer')) {
         press();
         return true;

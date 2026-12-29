@@ -92,7 +92,7 @@ export function after(g: Game, f: () => void) {
 }
 const bump = (g: Game, key: string) => (g.save.flags[key] = (g.save.flags[key] ?? 0) + 1);
 
-function recall(game: Game, who: Speaker): Mind {
+export function recall(game: Game, who: Speaker): Mind {
   const p = game.player,
     f = game.save.flags,
     held = p.carrying;
@@ -116,6 +116,19 @@ function recall(game: Game, who: Speaker): Mind {
   };
 }
 
+/** The bell and the talk must agree on which exchange comes first and which questions fit. */
+export const due = (m: Mind, who: Speaker, x: Exchange) => (x.again || !m.n.said(who, x.id)) && (!x.when || x.when(m));
+export function offered(m: Mind, who: Speaker, v: Voice) {
+  const services = v.services.filter((s) => !s.when || s.when(m));
+  return { services, asks: v.asks.filter((x) => due(m, who, x)).slice(0, 4 - services.length) };
+}
+
+/** Only questions that can change someone's story, once even if they can be asked again. */
+const questionsWithNews: Partial<Record<Speaker, string>> = {
+  hob: 'come', wray: 'sixth', pim: 'why', murrey: 'note', provost: 'letter', treadler: 'show', reader: 'corners',
+};
+export const newQuestion = (m: Mind, who: Speaker, x: Exchange) => questionsWithNews[who] === x.id && !m.n.said(who, x.id);
+
 /** Everything a conversation needs, built for this moment. Call `after` when it closes. */
 export interface Extras {
   /** What else they say to somebody who has come early, or late (story/strangers.ts). */
@@ -129,7 +142,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
   const m = recall(game, who),
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;
-  const due = (x: Exchange) => (x.again || !f[key(x)]) && (!x.when || x.when(m));
+  const ready = (x: Exchange) => due(m, who, x);
   /** Those of these that are still so. */
   const still = <X>(list: X[], text: (x: X) => string[], label = false) => {
     const so = list.filter((x) => !text(x).some((t) => untrue(t, m.n, { who, room: m.room, label })));
@@ -145,11 +158,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
   let turns = 0;
   /** Two or three fresh questions at a time, so the list never becomes a form. Worked out when it is read, not before. */
   function questions(): TalkLine[] {
-    const offered = () => {
-      const services = v.services.filter((s) => !s.when || s.when(m));
-      return { services, asks: v.asks.filter(due).slice(0, 4 - services.length) };
-    };
-    const first = offered();
+    const first = offered(m, who, v);
     if (!first.services.length && !first.asks.length) return [];
     const [bye, back] = leave[(m.met + turns) % leave.length];
     let made: TalkLine['choices'];
@@ -159,10 +168,10 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
         get choices() {
           if (made) return made;
           Object.assign(m, recall(game, who), { met: m.met, later: m.later });
-          const { services, asks } = offered();
+          const { services, asks } = offered(m, who, v);
           return (made = [
             ...services.map((s) => ({ label: set(typeof s.ask === 'string' ? s.ask : s.ask(m)), then: () => follow(s.say(m)) })),
-            ...asks.map((x) => ({ label: set(x.ask!), then: () => follow(tell(x)) })),
+            ...asks.map((x) => ({ label: set(x.ask!), news: newQuestion(m, who, x), then: () => follow(tell(x)) })),
             { label: set(bye), then: () => (back ? [v.line(back)] : []) },
           ]);
         },
@@ -185,7 +194,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
     return [...l.slice(0, at), ...more, ...l.slice(at)];
   };
   let full = false;
-  const open = v.opens.find(due),
+  const open = v.opens.find(ready),
     ahead = open ? [] : (extras.next?.(m.n, who, m.room) ?? []),
     news = open || ahead.length ? null : (extras.rumour?.(game) ?? null),
     lines = follow(ahead.length ? ahead : news ? [v.line(news)] : open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
@@ -204,7 +213,7 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
     /** What they call after you. Said by whoever asks for it: from then on it has been. */
     parting() {
       Object.assign(m, recall(game, who), { met: m.met, later: null });
-      const x = v.asides?.find(due);
+      const x = v.asides?.find(ready);
       return x ? tell(x) : full || ahead.length ? [] : (extras.next?.(m.n, who, m.room) ?? []);
     },
   };

@@ -183,7 +183,9 @@ export function makeKnown(game: Game) {
       for (const e of game.things.all as (Entity & { planned?: string })[]) {
         if (e.gone || e.asleep) continue;
         if (e.tags.has('npc')) {
-          if (e.pos.distanceTo(p) < 7) note(m, e, room);
+          // Somebody seen across the square belongs in the book too. Never reveal them through a wall.
+          const far = e.pos.distanceTo(p);
+          if (far < 7 || (far < SEE && e.interact && inView(focusOf(e, at)) && clear(at, e.radius))) note(m, e, room);
           continue;
         }
         if (e.tags.has('creature') && e.kind in web && !m.animals?.[e.kind] && e.pos.distanceTo(p) < 16 && inView(focusOf(e, at)) && clear(at, 1)) (m.animals ??= {})[e.kind] = 1;
