@@ -37,7 +37,7 @@ export const bright: Coat = { tex: 'brightthread', tint: hue.thread, solid: fals
 export const bears: Bearer = { wood, iron: cast, rope: { tex: 'twist', tint: 0xd8d0c0, solid: false } };
 
 /** Foot middle at (x,y,z), its flat sides facing along z. Rounded edges, so that it catches one line of light. */
-export function tooth(m: Mason, x: number, y: number, z: number, h: number, o: { yaw?: number; w?: number; d?: number; bend?: number; broken?: boolean; tint?: number } = {}) {
+export function tooth(m: Mason, x: number, y: number, z: number, h: number, o: { yaw?: number; w?: number; d?: number; bend?: number; broken?: boolean; polished?: boolean; tint?: number } = {}) {
   const w = o.w ?? 0.3,
     d = o.d ?? 1.2,
     n = Math.max(1, Math.round(h / 7)),
@@ -53,7 +53,7 @@ export function tooth(m: Mason, x: number, y: number, z: number, h: number, o: {
       for (let k = 0; k < 6; k++) {
         const [a, b] = [ledge[k], ledge[(k + 1) % 6]],
           l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
-        m.quad([a[0] + x0, y0, a[1]], [b[0] + x0, y0, b[1]], [b[0] + x1, y1, b[1]], [a[0] + x1, y1, a[1]], c, [[u, y0 / 2], [u + l, y0 / 2], [u + l, y1 / 2], [u, y1 / 2]]);
+        m.quad([a[0] + x0, y0, a[1]], [b[0] + x0, y0, b[1]], [b[0] + x1, y1, b[1]], [a[0] + x1, y1, a[1]], o.polished ? { ...c, glow: [0.53, 0.24, 0.18, 0.48, 0.25, 0.15][k] } : c, [[u, y0 / 2], [u + l, y0 / 2], [u + l, y1 / 2], [u, y1 / 2]]);
         u += l;
       }
     }

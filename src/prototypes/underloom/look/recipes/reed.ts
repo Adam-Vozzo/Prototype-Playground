@@ -90,7 +90,21 @@ function batten() {
   return e.relief(0.07).grime(0.1, 3).level(0.58, 0.11).done(ramps.wood);
 }
 
+/** Eight replaceable strips of oak in the iron shoes. Sixteen pixels
+ * of heartwood inside the two checked edges. Grain runs along V. */
+function cradleOak() {
+  const e = new Easel(144, 144, 2041);
+  boards(e, Array(8).fill(18), true, 0.52, 0.24);
+  const polish = e.noise(13, 3);
+  e.each((i, x) => {
+    e.tone[i] += polish[i] * 0.13;
+    e.pig[i] = x % 18 < 2 ? 0 : 0.24;
+  });
+  return e.relief(0.068).grime(0.085, 3).level(0.67, 0.102).done(ramps.wood, ramps.chalk);
+}
+
 export const reed: Sheets = {
+  cradleOak: [3.8, cradleOak],
   reediron: [2, reediron],
   reedcast: [4, reedcast],
   brightthread: [1, brightthread],
