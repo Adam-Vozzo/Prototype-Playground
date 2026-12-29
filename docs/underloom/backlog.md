@@ -1,51 +1,73 @@
 # What to build next, in order
 
-28 December 2026. **A plan, not started: the owner asked for a list first.** Theirs are marked (O). What stands today is in [stock.md](stock.md). Sizes: S small, M a region or a system touched, L several regions.
+28 December 2026, put in order on the 29th. **A plan, not started: the owner asked for a list first.** Theirs are marked (O). What stands today is in [stock.md](stock.md). Sizes: S small, M a region or a system touched, L several regions.
 
-## Decided by the owner, 28 December, night
-- **The Old Kite is on the main road** (12). **Fast travel starts after the first of the four** (15). Both move up into part 1.
+## Decided by the owner, 28 and 29 December
+- **Three stitches of health at the start**; Oakum sews on the other two. See "Small, then strong".
+- **The Old Kite is on the main road. Fast travel starts after the first of the four.**
+- **Every boss has a weakness**: a weak spot, an item, or a way of fighting that works especially well. **The Carder is easier, and weak to the Loom Weight.** See "Weaknesses".
 - **Nothing is found long before it can be used**, or it says what it needs. See "Trinkets".
-- **The Carder is easier, and weak to the Loom Weight. Every boss has a weakness**: a weak spot, an item, or a way of fighting that works especially well. See "Weaknesses".
-- **The player should feel something**: begin weak, to feel powerful later. See "Small, then strong". This is what the rest of the list serves.
+- **The flood is shown, and the town stays flooded until Pim is fetched.** See "The flood".
+- **The player should feel something**: begin weak, to feel powerful later. This is what the rest of the list serves.
 
-## 1. First: a player would notice these most
-1. (O) **Plain talk to the end**: Snell, Roll, Core, last row, endings, hints; then one reading of the whole road, start to end, by somebody new. L. [plain.md](plain.md) steps 4 to 6.
-2. (O) **Every ability pays three times**: something to use it on beside where it is found, something left behind in an earlier area, something seen in a later one. L. Table below.
-3. **The Treadler readable**: the next place to hit shown, the ear lamp dark until its turn, the camera out of her. M.
-4. **The drop from the Cards to the Dyeworks.** M. `shapes/card-road.md` on `main-road-cards`.
-5. (O) **"Something has changed" moments**: fast travel, hoist, pumps, water down. A short look at it and one plain line, a mark on the map. Today nothing on screen says the shuttle runs. S.
+The order below is a proposal. It goes by stages, so that each can be played by itself. Nothing starts before the owner says so.
+
+## 0. Out of the door
+Finished, not live: Mothwood first and Wray's hatch, plain talk as far as the Dyer, shorter fights, crates and jars that no longer vanish. Needs the full release check, once.
+
+## 1. The first hour: small, cared for, able
+1. (O) **Three stitches, then Oakum.** The Snarl made kinder to suit. M. A draft is on the branch `three-stitches`.
+2. (O) **The dream in three beats**: follow the bells; see the whole town and the four who hold it, one bell each, fall silent; the grey figure says sorry and cuts. One clear aim on each beat. M.
+3. (O) **A secret in the first room**: seen on waking, on a ring too high up. The Catch Stitch gets it. The Heap holds nothing today. S.
+4. **One tip at a time in the first minutes.** S.
+5. (O) **Shop in one press**: goods first, chat as a second choice. Today a greeting, a question, "Show me the tray" and another line come first. S.
 6. (O) **A mark over whoever has something new to say**, and on the map. None today. S.
-7. (O) **Shop in one press**: goods first, chat as a second choice. Today a greeting, a question, "Show me the tray" and another line come first. S.
-8. **Something happening on the empty stretches**: Cards, Crank Hall to the Roll, Core to town, Mooring. M.
-9. **Less waiting in fights**: Reader, Provost, Murrey. M.
+7. (O) **Trinkets moved to where they can be used**, or "Requires ..." on the label. S.
+8. **Three showy trinkets in the first hour**, in the places that frees. There are 28, most of them late or beside the road. S.
 
-## 2. Next: these make it a richer game
-10. (O) **The dream in three beats**: follow the bells; see the whole town and the four who hold it, one bell each, fall silent; the grey figure says sorry and cuts. One clear aim on each beat. M.
-11. (O) **A secret in the first room**: seen on waking, on a ring too high up. The Catch Stitch gets it. The Heap holds nothing today. S.
-12. **The Old Kite on the main road.** Last ability before the ending, and a fight where there is none between the Treadler and Snell. S to M. Owner asked, not answered.
-13. **Red stitching with prizes in it, everywhere**: Unpick opens six doors and not one optional find. M.
-14. (O) **Every area ends in a shortcut** that opens from the far side, and says so on the map. M.
-15. **Fast travel sooner**: it comes after the last of the four. Two or three stops after the first of them. M. Changes the story a little.
-16. **Prizes for the optional bosses**: Carder, Tinea and Pike each leave a health patch. Give each a trinket that changes how one plays, out of those there are. S.
-17. **Three showy trinkets in the first hour.** There are 28, most of them late or beside the road. S.
-18. **Mr Snell once more on the main road** between the Creel and the Treadles: his bench or the Confessional are both beside it. S.
-19. **"What am I doing, and why"**: one plain line on the pause page and the map. S.
-20. **One tip at a time in the first minutes.** S.
-21. (O) **Lore that adds up**: first line plain, pages of one story numbered together in the Logbook. M.
+## 2. The fights
+9. (O) **A weakness for every boss**, hinted at in the room before. L.
+10. (O) **The Carder easier**: jammed by the Loom Weight, less health, last part shorter. M.
+11. **The Treadler readable**: the next place to hit shown, the ear lamp dark until its turn, the camera out of her. M.
+12. **Less waiting**: Reader, Provost, Murrey. M.
+13. **Prizes for the optional bosses**: Carder, Tinea and Pike each leave a health patch. Give each a trinket that changes how one plays, out of those there are. S.
+14. **Pike shorter**; Tinea gone over. M.
+
+## 3. The main road
+15. **The drop from the Cards to the Dyeworks.** M. `shapes/card-road.md` on `main-road-cards`. Rooms walked again: 28 to about 15.
+16. (O) **Fast travel sooner**: two or three stops after the first of the four. M. Changes the story a little.
+17. (O) **The Old Kite on the main road.** Last ability before the ending, and a fight where there is none between the Treadler and Snell. S to M.
+18. (O) **"Something has changed" moments**: fast travel, hoist, pumps, water down. A short look at it and one plain line, a mark on the map. Today nothing on screen says the shuttle runs. S.
+19. (O) **The flood seen, and Pim's answer to it.** M.
+20. **Something happening on the empty stretches**: Cards, Crank Hall to the Roll, Core to town, Mooring. M.
+21. **Mr Snell once more on the main road** between the Creel and the Treadles: his bench or the Confessional are both beside it. S.
 22. **The town shows what you did**, close to where one walks in, after each of the four. S to M.
 
-## 3. Later: polish
-23. **Upgrades one can see** on the hook, the scarf and the hat. M.
-24. **What an ability would open, on the map**: things seen and not taken are marked already; add what they want, once one has it. S.
-25. **Small prizes for skilled shortcuts.** S.
-26. **Pike shorter**; Tinea and the Old Kite gone over. M.
-27. **Endings that name who you helped.** M.
-28. **The thread shows the way everywhere** instead of leaning (Crank Hall first). S.
-29. **Small faults of the picture**: the list in the handover pages. M.
-30. **Sound, by ear**, with a person. M.
-31. **An ordinary computer**: measured, then a lighter setting if needed. M.
+## 4. The story, once the road stands still
+After stage 3, because that moves fast travel, the flood and the Old Kite, and the talk has to say so.
 
-A new player from the start: after part 1, and again after part 2.
+23. (O) **Plain talk to the end**: Snell, Roll, Core, last row, endings, hints; then one reading of the whole road, start to end, by somebody new. L. [plain.md](plain.md) steps 4 to 6.
+24. **"What am I doing, and why"**: one plain line on the pause page and the map. S.
+25. (O) **Lore that adds up**: first line plain, pages of one story numbered together in the Logbook. M.
+26. **Endings that name who you helped.** M.
+
+**A new player from the start, here.** The owner knows it all by now.
+
+## 5. Reasons to look around
+27. (O) **Every ability pays three times**: something to use it on beside where it is found, something left behind in an earlier area, something seen in a later one. L. Table below.
+28. (O) **Red stitching with prizes in it, everywhere**: Unpick opens six doors and not one optional find. M.
+29. (O) **Every area ends in a shortcut** that opens from the far side, and says so on the map. M.
+30. **What an ability would open, on the map**: things seen and not taken are marked already; add what they want, once one has it. S.
+31. **Small prizes for skilled shortcuts.** S.
+
+## 6. Polish
+32. **Upgrades one can see** on the hook, the scarf and the hat. M.
+33. **The thread shows the way everywhere** instead of leaning (Crank Hall first). S.
+34. **Small faults of the picture**: the list in the handover pages. M.
+35. **Sound, by ear**, with a person. M.
+36. **An ordinary computer**: measured, then a lighter setting if needed. M.
+
+A second new player at the end.
 
 ## Every ability three times
 Proposals. "Have" means it stands already.
@@ -82,9 +104,20 @@ One arc for the whole game; every item above is judged by whether it helps it. N
 
 **Three stitches at the start: decided** ("there's only like 2 enemies between the start and oakum").
 
-**The flood, seen (O).** "We probably need a cutscene for when the town floods." Today the square is simply under water when one next comes home after the Treadler, and nothing has said so. Under 30 s, skippable: she lets go, the pedal comes up, the water she held runs off; up the pipes; in town the basin boils over, water goes over the square, the stoves go out one after another, Oakum carries the soup upstairs, a boat lifts off; back to the hero, small, beside her. No line longer than a breath, and one that says it: the water had to go somewhere. Whoever comes home hears that Pim can clear the drain.
-
 Risk: the Snarl is tuned for five stitches. It has to be made kinder to suit three, and tried by somebody new.
+
+## The flood
+(O) "We probably need a cutscene for when the town floods." "keep it flooded until you fetch pim."
+
+**The scene.** Today the square is simply under water when one next comes home after the Treadler, and nothing has said so. Under 30 s, skippable: she lets go, the pedal comes up, the water she held runs off; up the pipes; in town the basin boils over, water goes over the square, the stoves go out one after another, Oakum carries the soup upstairs, a boat lifts off; back to the hero, small, beside her. No line longer than a breath, and one that says it: the water had to go somewhere.
+
+**Stands already:** the water stays until Pim is down (`#treadler`, `pim.down`, `#drained`); then he stands in the drain, a hat pops out, and the square empties while one watches.
+
+**Missing:**
+- The road goes Treadler, Roll, Core, town, Crown. So one comes home to the water once, on the way up, and Pim sits in the Kite Loft in the Crown, on the main road. Whoever helps him is by then on the way to the ending, and sees the town dry only by turning round. **Proposal: the flood's answer is seen too**: he goes down, a short look at the town, the water leaves, the stoves come on again one by one. Then on with the climb.
+- Somebody in the flooded town says plainly: Pim can clear the drain, and he is up in the Crown.
+- Talking him down hangs on asking the right two things and picking the right answer. It should be plain that he can be helped, and how.
+- Leaving him there is allowed. Then the town stays wet to the end, and the ending says so.
 
 ## Weaknesses
 Today no boss minds which head is on the Crook. "Have" stands already. Each is hinted at in the room before, and the Lens says it plainly.
