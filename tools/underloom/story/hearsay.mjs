@@ -34,8 +34,10 @@ for (let i = 0; i < arg('n', 30); i++) {
     const g = Object.assign(make(s, room), { world: { atlas } });
     g.player.has = (t) => (t.startsWith('#') ? !!s.events[t] : s.stitches.includes(t) || s.keys.includes(t));
     asked++;
-    const c = talked(g),
-      r = hear(g);
+    const c = talked(g);
+    if (!c.length && hear(g, { peek: true })) wrong.add('The shop offered to sell an old lead.');
+    const r = hear(g);
+    if (r && !(c.length ? c : talked(g, true)).some(({ id }) => id === r.id)) wrong.add('No lead here: ' + r.id);
     if (!r) (none++, (dry[Math.round(x.clock / 3600)] = (dry[Math.round(x.clock / 3600)] ?? 0) + 1));
     else {
       by[r.id] = (by[r.id] ?? 0) + 1;
@@ -49,4 +51,4 @@ console.log(`Asked ${asked} times; ${none} times nobody knew anything${none ? ' 
 for (const w of wrong) console.log("Not so: " + w);
 if (silent.length) console.log('About nowhere: ' + silent.join(', '));
 await close();
-process.exit(silent.length || wrong.size ? 1 : 0);
+process.exit(silent.length || wrong.size || none ? 1 : 0);
