@@ -20,7 +20,9 @@ export function picker(m: Mason, radius: (up: number) => number) {
     }
     k.roller(m, 0, -0.42, 1.73, 1.38, 3.49, { stand: false, axle: true });
   });
-  k.belt(m, c.spline([[14.76, 30.65, -0.5], [13.65, 30.73, -0.5], [12.91, 30.38, -0.5], [10.1, 27.35, -0.56], [7.21, 25.33, -0.69], [4.54, 24.58, -0.62], [2.76, 24.39, -0.02], [2.28, 24.31, 1.36]], 28), 2.94, { rollers: false });
+  // Both edges have to turn the corner. A tighter bend than half the fleece's width doubles the inside edge back on itself.
+  const lap = c.spline([[14.76, 30.65, -0.5], [13.65, 30.73, -0.5], [12.91, 30.38, -0.54], [10.1, 27.35, -1.04], [7.21, 25.33, -1.37], [4.8, 24.58, -0.91], [3.16, 24.42, 0.24], [2.02, 24.25, 1.96]], 28);
+  k.belt(m, lap, 2.94, { rollers: false });
 
   // Where the picker scraped the side of the exit post, wool caught on the binding and came off in turns.
   // Keep the tacking surface and the two climbing rests clear beneath.
