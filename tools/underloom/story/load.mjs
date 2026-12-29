@@ -30,7 +30,7 @@ export function make(save, room = 'selvage.town', { reads, body = {}, arms = nul
   const node = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => t[k] ?? (k === 'then' ? undefined : /^(length|distanceTo)(Sq|uared)?$/.test(String(k)) ? () => 1 : () => node) }); // any point: every method gives the point back
   const player = {
     hp: 5, hpMax: 5, lint: save.lint, pos: node, yaw: 0, cold: 0, thread: 6, threadMax: 6, pins: 3, pinsMax: 3,
-    notions: new Map(Object.entries(save.notions)), carrying: arms, node: { visible: true }, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,
+    notions: new Map(Object.entries(save.notions)), stitches: new Set(save.stitches ?? []), carrying: arms, node: { visible: true }, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,
   };
   const quiet = () => {};
   return {
