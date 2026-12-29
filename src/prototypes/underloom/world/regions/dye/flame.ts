@@ -57,7 +57,7 @@ export const boiler: Shape = (m, r) => {
     const far = shapes(m, r, s, 0.7);
     far.band(arcade([-17, -8.6, 0, 8.6, 17], 2, 0, 13.5, 27), (u, y) => {
       const [x, z] = s === 'n' ? [u, -17.4] : s === 's' ? [-u, 17.4] : s === 'e' ? [17.4, u] : [-17.4, -u];
-      return blend(soot(x, y, z), 0x0c0708, 0.5);
+      return blend(soot(x, y, z), 0x0c0708, 0.5 - 0.44 * smooth(14, 23, y));
     }, 5);
   }
   // Its light on the floor, and where that stops.
@@ -70,7 +70,7 @@ export const boiler: Shape = (m, r) => {
       fire = smooth(4.8, 0, way) * smooth(-18, 5, z) * smooth(8, 1, z);
     return [blend(soot(...p), 0xffce7c, 0.56 * smooth(9, 2, length) + 0.21 * cart + 0.32 * fire), 0.57 + 0.34 * fire];
   });
-  const vault = roof(m, r, 20, { coat: { ...dark, solid: false }, paint: (x, y, z) => ({ tint: blend(soot(x, y - 4, z), 0xffaf71, 0.36 * smooth(17, 2, Math.hypot(x + 11, z - 10))), glow: 0.76 }) });
+  const vault = roof(m, r, 20, { coat: { ...dark, solid: false }, paint: (x, y, z) => ({ tint: blend(soot(x, y - 4, z), 0xffaf71, 0.16 + 0.52 * smooth(25, 2, Math.hypot(x + 10, z - 7))), glow: 0.86 }) });
   piers(m, r, 20, () => 0, { coat: { ...paving, tex: 'slab', tint: 0x5c3a2c, glow: 0.1 } });
 
   /* The pot. What one sees of it is its belly, from underneath. */
@@ -155,7 +155,8 @@ export const boiler: Shape = (m, r) => {
   shelf(m, [-15.35, 22, 14.3], [-15.35, 22, 7.8], 3.9, { ...deck, hold: 'l', rail: 'r' });
   for (const [x, y, z] of [[-14, 9.6, 1], [-13, 16.6, 15], [-12, 24, 11]] as const) m.lamp(x, y, z, 0xffb070, 13, 2.2);
   // The gallery is slung from iron shoes let into the vault.
-  m.lamp(-11.6, 23.8, 10.4, 0xffb571, 13, 2.4);
+  m.lamp(-10.4, 25.1, 6, 0xffbd83, 20, 4.3);
+  m.lamp(-14, 21.1, 0, 0xea8e50, 18, 3.8);
   for (const [x, z, y] of [[-13.52, 8.2, 22], [-13.52, 11.52, 22], [-4.36, 16.8, 18.4], [-6.78, 12.1, 18.4]]) {
     const top = vault(x, z);
     m.bar([x, y - 0.19, z], [x, top, z], 0.07, iron, 8);
@@ -184,8 +185,12 @@ export const boiler: Shape = (m, r) => {
 };
 
 /* ---------- The Steam Lift ---------- */
-const GREEN = 0x1f8f70;
-const patina: Dab = ([x, y, z], n) => [blend(blend(0x16433b, 0x5c9e89, 0.5 - 0.42 * n[0] - 0.24 * n[2]), 0xb4ecd0, 0.5 * Math.max(0, lumps(x * 5, y * 0.4, z * 5, 7) - 0.2)), 0.75];
+const GREEN = 0x426256;
+const patina: Dab = ([x, y, z], n) => {
+  const streak = lumps(x * 4, y * 0.52, z * 4, 2.6),
+    rubbed = smooth(-0.23, 0.42, streak - 0.28 * n[0] + 0.13 * Math.sin(y * 1.25));
+  return [blend(blend(0x382722, 0xae6840, 0.52 - 0.31 * n[2]), blend(0x233d38, 0x609381, 0.55 - 0.31 * n[0]), rubbed), 0.52];
+};
 
 export const steamlift: Shape = (m, r) => {
   const wall: Coat = { tex: 'plaster', tint: 0x333239, solid: 'stone', cell: 14, foot: 0, glow: 0.2 },
@@ -244,9 +249,17 @@ export const steamlift: Shape = (m, r) => {
 
   /* One green pipe, out of the floor and up beside one all the way. */
   const [px, pz] = [7.3, 7.3];
-  limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'plain', solid: 'metal', cell: 99 }, patina, { n: 10, fine: 2 });
-  for (const y of [0, 6.4, 12.8, 19.2, 25.6]) turned(m, px, y, pz, [[0, 0.86], [0.02, 1.06], [0.4, 1.06], [0.42, 0.86]], 10, deco({ tex: 'plain', tint: 0x8fdcb8, glow: 0.7 }), { caps: false });
-  steamMain(m, r, { tex: 'plain', tint: GREEN, glow: 0.7 }, 'both');
+  limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'planished', solid: 'metal', cell: 99 }, patina, { n: 16, fine: 5 });
+  const flange = deco({ tex: 'planished', tint: 0x975b35, glow: 0.42 });
+  for (const y of [0, 6.4, 12.8, 19.2, 25.6]) {
+    turned(m, px, y, pz, [[0, 0.82], [0.06, 1.09], [0.19, 1.09], [0.22, 1], [0.26, 1.09], [0.4, 1.09], [0.46, 0.82]], 18, flange, { caps: false });
+    for (let j = 0; j < 10; j++) {
+      const a = tau * j / 10, x = px + 0.96 * Math.sin(a), z = pz + 0.96 * Math.cos(a);
+      m.bar([x, y + 0.01, z], [x, y + 0.46, z], 0.078, strut, 6);
+      if (y && j % 4 === 1) m.bar([x, y + 0.14, z], [px + 0.837 * Math.sin(a), y - 1.64 - j * 0.23, pz + 0.837 * Math.cos(a)], 0.053, { ...flange, tint: 0x457b61 }, 6, 0.012);
+    }
+  }
+  steamMain(m, r, { tex: 'planished', tint: GREEN, glow: 0.39 }, 'both');
   for (const y of [9, 19.8]) beam(m, [px, y, pz], [11.4, y, 11.4], 0.2, 0.3, strut);
 
   // The feed screws round the shoulder, then disappears into the neck.
@@ -258,7 +271,15 @@ export const steamlift: Shape = (m, r) => {
   limb(m, coil, () => 0.48, { tex: 'planished', solid: 'metal' }, patina, { n: 14, fine: 1 });
   for (let i = 1; i < 88; i += 7) {
     const [x, y, z] = coil[i];
-    m.bar(coil[i], coil[i + 1], 0.58, deco({ tex: 'planished', tint: 0xcea16b, glow: 0.65 }), 12);
+    const [dx, dy, dz] = coil[i + 1].map((p, k) => p - coil[i][k]);
+    const len = Math.hypot(dx, dy, dz), h = Math.hypot(dx, dz);
+    const at = (v: number, u = 0, w = 0): P => [x + dx * v / len + dz * u / h - dx * dy * w / (h * len),
+      y + dy * v / len + h * w / len, z + dz * v / len - dx * u / h - dz * dy * w / (h * len)];
+    for (const k of [-1, 1]) m.bar(at(k * 0.012), at(k * 0.113), 0.644, flange, 16);
+    for (let j = 0; j < 8; j++) {
+      const a = j * tau / 8, u = 0.557 * Math.cos(a), w = 0.557 * Math.sin(a);
+      m.bar(at(-0.151, u, w), at(0.151, u, w), 0.053, strut, 6);
+    }
     if (i > 34) m.bar([x, y, z], [x * 1.44, y, z * 1.44], 0.11, strut, 7);
   }
   m.bar(coil[88], [coil[88][0] * 1.5, 46, coil[88][2] * 1.5], 0.48, { tex: 'iron', tint: GREEN, solid: 'metal' }, 12);

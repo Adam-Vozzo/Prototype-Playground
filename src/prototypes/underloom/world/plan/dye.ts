@@ -122,7 +122,7 @@ const dye: RegionPlan = {
       palette: 'dyeStreet',
       idea: 'The dyers\' own street, drowned in woad and now drained: doors, beds, a kettle on, everything the same blue to the same height.',
       items: [
-        { id: 'dy-patch-tide', kind: 'patch', needs: '#dyer' },
+        { id: 'dy-patch-tide', kind: 'patch', needs: '#dyer+unpick' },
         { id: 'dy-page-tide', kind: 'page', what: 'tide', needs: '#dyer' },
       ],
       life: { mordant: 2 },
