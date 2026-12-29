@@ -19,6 +19,7 @@ export function bolt(r: Room) {
   line([[2, 7.4, -4], [6, 8.2, -1.6], [9.4, 8.95, 0.2], [12, 7.7, 1], [13.2, 3.6, 1.2], [13.6, 1.1, 1.3], [14.5, 2, 1.4]], 0.06);
   // Over the rim and down, for whoever is standing at the door and wondering.
   line(OVER.map(([x, y, z], k): P3 => [x + (k % 2 ? 0.2 : -0.2), y + 0.24, z]), 0.07);
+  line([[14.6, 2.09, 1.5], [14.6, 2.1, 2.16], [14.5, 2, 2.4], [14.66, 2.18, 2.66], [14.6, 2.1, 2.86]], 0.055);
   // The tent itself goes white: over one, and where a piece of it hangs down in front of the door.
   const white = new T.MeshBasicMaterial({ color: 0xd4eaff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     at: number[] = [];
