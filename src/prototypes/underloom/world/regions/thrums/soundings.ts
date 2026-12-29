@@ -94,7 +94,6 @@ export function skeins(m: Mason) {
     c.tube(m, c.ring(5, 0.156, 2, radius, { n: 28 }), 0.021, flat(0xffca76, 0.78), { n: 4, caps: false });
 }
 
-
 /** At high water only the ripples are left. The eighth and ninth lamps
  * have gone round the corner, to the foot of the east wall. */
 export function lastLights(m: Mason, r: ShapeKit, lake: number) {
@@ -146,4 +145,3 @@ export function gauge(m: Mason, x: number, y: number, z: number, lake: number) {
   m.box(x, lake + 0.56, z, 1.34, 0.11, 1.44, brass);
   if (y - lake > 6.5) c.beam(m, [x, lake + 1.02, z + 0.22], [x + (x > 0 ? -2 : 2), y - 1.54, z], 0.28, 0.26, wood);
 }
-

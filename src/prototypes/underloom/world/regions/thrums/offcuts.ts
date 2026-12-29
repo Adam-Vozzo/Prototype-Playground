@@ -67,7 +67,6 @@ export function cache(m: Mason, r: ShapeKit) {
   m.lamp(-8, 2, 9.8, 0xffcc97, 9, 2.6);
 }
 
-
 /** One broken length above the ramp. The pale ends show through the dark
  * rows of weights. The unladen end of the lift rope has been put aside. */
 export function brokenBeam(m: Mason, r: ShapeKit) {
@@ -102,7 +101,6 @@ export function brokenBeam(m: Mason, r: ShapeKit) {
   r.mark('spawn.th-20', 14.51, 0.09, 2.28, -1.15);
 }
 
-
 /** A rolled lip with a cork behind it. Looking through the split in the
  * thimble one can put a pin right in that cork. */
 export function soundingJar(m: Mason, r: ShapeKit) {
@@ -129,4 +127,3 @@ export function soundingJar(m: Mason, r: ShapeKit) {
   m.poly(mouth(8.98, 1.13).slice(0, -1), { tex: 'plank', tint: 0xe1975c, solid: 'wood', cell: 99, double: true, glow: 0.46 });
   m.lamp(0, 2.6, 5.8, 0xffbf68, 5, 3.4);
 }
-
