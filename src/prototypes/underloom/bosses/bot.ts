@@ -1,6 +1,8 @@
 /**
- * Three heroes for trying a boss with, all on the real controls: 'careful' takes 0.3 s to notice a warning and then does what works,
- * hits it when it is open and mends when it can; 'masher' runs up and strikes; 'idler' stands there. For tools/underloom/checks/bosses.js.
+ * Four heroes for trying a boss with, all on the real controls: 'careful' takes 0.3 s to notice a warning and then does what works,
+ * hits it when it is open and mends when it can; 'middling' is the same person on an ordinary evening: plain blows and only in the plain
+ * openings, a little after it opened, and every third blow they don't get out of the way of; 'masher' runs up and strikes; 'idler' stands
+ * there. For tools/underloom/checks/bosses.js and boss/pace.js.
  */
 import { Vector3 } from 'three';
 import type { Loom } from '../game/game';
@@ -8,7 +10,7 @@ import type { Hit } from '../game/types';
 import { middle, turnTo, type Fight, type PartOptions } from './fight';
 import { survives, type Moment, type Plan } from './moves';
 
-export type Style = 'careful' | 'masher' | 'idler';
+export type Style = 'careful' | 'middling' | 'masher' | 'idler';
 export interface Result {
   style: Style;
   won: boolean;
@@ -21,6 +23,10 @@ export interface Result {
   phases: number[];
   /** Seconds in which there was something soft to hit. */
   open: number;
+  /** And in which there was nothing within a jump that a blow goes into by half or more: the drag. */
+  shut: number;
+  /** How often each move came, phase by phase: '2.rake' 3. */
+  asked: Record<string, number>;
   mended: number;
   downs: number;
 }
@@ -32,9 +38,11 @@ const ROUND = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
 
 export async function play(g: Loom & { run(s: number, each?: () => void): void }, f: Fight, style: Style, most = 300, each?: () => void, film?: () => Promise<void>): Promise<Result> {
   const { input, player: p, rigging } = g,
-    out: Result = { style, won: false, how: 'time ran out', seconds: 0, lost: 0, by: {}, phases: [], open: 0, mended: 0, downs: 0 },
+    out: Result = { style, won: false, how: 'time ran out', seconds: 0, lost: 0, by: {}, phases: [], open: 0, shut: 0, asked: {}, mended: 0, downs: 0 },
     v = input.virtual;
+  const plain = style === 'middling';
   let hp = p.hp,
+    counted = 0,
     plan: Plan | null = null,
     of = '',
     line: number | null = null,
@@ -80,14 +88,14 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
   const target = () => {
     let best: { o: PartOptions; e: Fight['parts'][0]['e']; how: 'strike' | 'plunge'; worth: number; d: number } | null = null;
     for (const { e, o } of f.parts) {
-      if (!e.hit) continue;
+      if (!e.hit || (plain && (!f.open || o.name.startsWith('pot')))) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius,
         ask = (kind: Hit['kind']) => (o.soft ? o.soft({ kind, damage: 5, from: p, at: e.pos, dir: e.pos, knock: 1 }) : f.open ? 1 : 0.34);
       const low = e.pos.y - f.floor,
         top = low + e.height;
       const tries: ['strike' | 'plunge', boolean][] = [
         ['strike', low < 2],
-        ['plunge', o.pogo !== false && top < 2.6],
+        ['plunge', !plain && o.pogo !== false && top < 2.6],
       ];
       for (const [how, can] of tries) {
         if (!can) continue;
@@ -97,6 +105,14 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     }
     return best;
   };
+  /** Would a blow go into anything just now that one can get at from where one stands? */
+  const gives = () =>
+    f.parts.some(({ e, o }) => {
+      if (!e.hit || o.name.startsWith('pot')) return false;
+      const ask = (kind: Hit['kind']) => (o.soft ? o.soft({ kind, damage: 5, from: p, at: e.pos, dir: e.pos, knock: 1 }) : f.open ? 1 : 0.34),
+        low = e.pos.y - Math.max(f.floor, p.grounded ? p.pos.y : f.floor);
+      return (low < 2 && ask('strike') >= 0.5) || (o.pogo !== false && low + e.height < 2.2 && ask('plunge') >= 0.5);
+    });
   /** To get to the far side of it one goes round it, not through it. Null: nothing is in the way. */
   const round = (to: { x: number; z: number }, near: number) => {
     const a = Math.atan2(p.pos.x - f.at.x, p.pos.z - f.at.z),
@@ -130,7 +146,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     }
     if (b.d > 1.1) go(to);
     else go(to, 0.12);
-    if (b.d < 1.7) tap(style === 'masher' ? 0.12 : 0.18);
+    if (b.d < 1.7) tap(style === 'masher' ? 0.12 : plain ? 0.3 : 0.18);
     else v.down.delete('strike');
   };
   /**
@@ -192,7 +208,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       p.lock = null;
       aimed = 0;
       v.down.clear();
-      if (since < 0.3) return void (v.x = v.y = 0);
+      if (since < 0.3 || (plain && f.moves % 3 === 0)) return void (v.x = v.y = 0);
       if (f.stage === 'warn' && f.dur - f.t > (f.move.sure ?? 0.25) && f.body.baits?.(f.id)) {
         // It wants to come here. Let it make up its mind.
         const spot = f.body.stand?.(place);
@@ -255,7 +271,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       return;
     }
     v.down.delete('aim');
-    if (f.open || (target()?.worth ?? 0) > 0.6) return attack();
+    if (plain && f.open && f.t < 0.3) return stop();
+    if (f.open || (!plain && (target()?.worth ?? 0) > 0.6)) return attack();
     // Between moves: stay near enough to come in.
     v.down.clear();
     const to = Math.atan2(f.at.x - p.pos.x, f.at.z - p.pos.z),
@@ -279,6 +296,12 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
   const step = () => {
     out.seconds += f.on || f.stage === 'turns' ? 1 / 60 : 0;
     if (f.open) out.open += 1 / 60;
+    if ((f.on || f.stage === 'turns') && !(f.on && gives())) out.shut += 1 / 60;
+    if (f.on && f.moves !== counted) {
+      counted = f.moves;
+      const key = `${f.phase + 1}.${f.id}`;
+      out.asked[key] = (out.asked[key] ?? 0) + 1;
+    }
     if (f.stage !== was) {
       if (f.stage === 'down') out.downs++;
       was = f.stage;
@@ -314,7 +337,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
         if (Math.hypot(one.pos.x - p.pos.x, one.pos.z - p.pos.z) < one.radius + 1.6) tap(0.4);
       } else if (Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
       else v.x = v.y = 0;
-    } else if (style === 'careful') careful();
+    } else if (style === 'careful' || plain) careful();
     else if (style === 'masher') {
       if (p.seizedBy) tap(0.12);
       else {
@@ -360,6 +383,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
   else if (died) out.how = `died to ${seen}`;
   out.seconds = +out.seconds.toFixed(1);
   out.open = +out.open.toFixed(1);
+  out.shut = +out.shut.toFixed(1);
   out.phases = out.phases.map((n) => +n.toFixed(1));
   return out;
 }

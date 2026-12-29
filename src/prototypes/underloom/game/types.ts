@@ -379,7 +379,7 @@ export interface Player extends Entity {
   /** Sitting down to sew something in: what, and seconds since. */
   sewing?: { kind: 'patch' | 'spool' | 'temper'; t: number; done(): void } | null;
   /** A stitch just learned, being shown and then tried. A room can give the lesson something to face. */
-  learning?: { id: string; t: number; face?: V3; done(): void } | null;
+  learning?: { id: string; t: number; face?: V3; pitch?: number; done(): void } | null;
   /** On their back on the floor: seconds since they began to get up, below 0 while they only lie there and look. */
   lain?: number | null;
   /** Lay the hero down where they stand, eyes open; false: up again, which takes a second and a half. They get up by themselves once nobody holds them. */
@@ -569,7 +569,7 @@ export interface TalkLine {
   who: string;
   text: string;
   /** Choices end the line. */
-  choices?: { label: string; then: () => TalkLine[] | void }[];
+  choices?: { label: string; news?: boolean; then: () => TalkLine[] | void }[];
   act?: string;
   run?: (game: Game) => void;
 }

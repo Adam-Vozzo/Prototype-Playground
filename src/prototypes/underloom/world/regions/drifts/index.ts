@@ -75,6 +75,15 @@ const lives: Lives = {
     bed(r);
     lay(r, { 'dr-page-wray': 'page' });
     const wray = await person(r, 'wray', r.mark('wray'));
+    // The shutter comes loose in sight of the stove as Wray lets go of the pin.
+    const wicket = r.p(...r.doors['dr-eye'].at);
+    wicket.y += 0.8;
+    r.every(() => {
+      const p = r.game.player;
+      if (r.game.area.room !== r.id || p.learning?.id !== 'tacking') return;
+      p.learning.face = wicket;
+      p.learning.pitch = -0.27;
+    });
     scene(r, 'wray.hatch', { on: 'enter', who: wray });
     await animals(r);
   },

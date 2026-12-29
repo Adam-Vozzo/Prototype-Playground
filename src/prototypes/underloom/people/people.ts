@@ -9,6 +9,7 @@ import type { Moment } from './acting';
 import { loadFigure, toward } from './figure';
 import { bodies, type Who } from './bodies';
 import { bark, card, converse } from './lines';
+import { openShop } from '../sim/shop';
 
 export type { Who } from './bodies';
 
@@ -122,16 +123,25 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     },
     scan: () => card(game, who),
     interact: {
-      label: `Talk to ${who === 'threes' ? 'the Ha’penny Three' : part.name}`,
+      label: who === 'threes' ? 'Shop with the Ha’penny Three' : `Talk to ${part.name}`,
       radius: part.room,
       ready: () => !game.ui.busy && (!part.solid || faced()),
       use(g) {
-        const said = converse(g, who);
-        parting = null;
-        void g.ui.talk(e, said.lines).then(() => {
-          if (g.signal.aborted) return;
-          said.after();
-          parting = said.parting;
+        // Browsing mustn't spend a greeting, a story flag or an errand payment.
+        const talk = () => {
+          const said = converse(g, who);
+          parting = null;
+          void g.ui.talk(e, said.lines).then(() => {
+            if (g.signal.aborted) return;
+            said.after();
+            parting = said.parting;
+          });
+        };
+        if (who !== 'threes') return talk();
+        // The talk used to keep the hero safe at the counter. Keep that protection while browsing.
+        g.player.freeze(true);
+        void openShop(g, talk).finally(() => {
+          if (!g.ui.talking) g.player.freeze(false);
         });
       },
     },

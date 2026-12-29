@@ -1,7 +1,7 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
+  after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rail, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, cans, clod, mitts, sheet, skep } from './dress';
@@ -250,10 +250,43 @@ const belt: Shape = (m, r) => {
   // At its head it was split into ropes, and they went out over the sill, one for every wheel in the Creel.
   for (let i = 0; i < 6; i++) {
     const z = -2.7 + i * 1.15;
-    tube(m, c.spline([[-22.6, 13.95, z], [-24.4, 14.14, z + 0.3 * Math.sin(i * 2)], [-26.6, 14.12, z + 0.5 * Math.sin(i * 3.1)], [-28.4, 14.2, z * 0.9], [-29.2, 15.1, z * 0.85], [-29.5, 15.3, z * 0.85]], 14), 0.15, deco({ tex: 'roving', tint: 0xf6f0ea, uv: 1 }), { n: 5 });
+    tube(m, c.spline([[-22.6, 13.95, z], [-24.4, 14.14, z + 0.3 * Math.sin(i * 2)], [-26.6, 14.12, z + 0.5 * Math.sin(i * 3.1)], [-28.4, 14.2, z * 0.9], [-29.2, 15.1, z * 0.85], [-29.56, 15.3, z * 0.85], [-30, 15.3, z * 0.85]], 14), 0.15, deco({ tex: 'roving', tint: 0xf6f0ea, uv: 1 }), { n: 5 });
   }
+  // A comb on the sill. The six ropes pass through its teeth and vanish into the light.
+  for (let i = 0; i <= 6; i++) {
+    const z = (-3.275 + i * 1.15) * 0.85;
+    m.box(-29.24, 13.82, z, 0.28, 1.93, 0.14, deco(old));
+  }
+  m.box(-29.24, 15.7, 0.15, 0.32, 0.19, 6.12, deco(old));
   gallery(m, [-29.3, 14, 0.3], [-23.2, 14, 0.3], 9, { hold: 'post', floor: ground, rail: '' });
   gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.34, { hold: 'post', floor: ground, rail: 'lr' });
+  // One frame for both stages. The carrier's chute is beside the older walk, clear of its headroom.
+  const oak: Coat = { ...old, tint: 0x945e40, foot: 0 };
+  m.box(-24.83, 18.22, 10.81, 7.14, 0.28, 2.38, oak);
+  for (const x of [-28.22, -25.22, -21.42]) {
+    const y = x < -25 ? 14 : ground(x, 9.87) - 0.5;
+    m.box(x, y, 9.87, 0.25, 18.01 - y, 0.26, dark);
+    m.box(x, 17.92, 10.78, 0.3, 0.32, 2.4, dark);
+    beam(m, [x, 16.9, 9.87], [x, 17.95, 11.31], 0.19, 0.22, dark);
+  }
+  // A guard catches the first stride through the wicket and turns it onto the slide.
+  rail(m, [-28.23, 18.5, 9.72], [-25.15, 18.5, 9.72]);
+  rail(m, [-21.43, 18.5, 9.72], [-21.43, 18.5, 11.45]);
+  // A crosshead seated on the roller deck at one end and a pair of uprights at the other.
+  m.box(-23.16, 13.69, 4.65, 3.88, 0.3, 1.04, oak);
+  for (const x of [-24.93, -21.42]) {
+    const y = ground(x, 4.8) - 0.55;
+    m.box(x, y, 4.8, 0.26, 13.73 - y, 0.26, dark);
+    beam(m, [x, 13.85, 4.55], [x, 18.31, 9.84], 0.22, 0.38, dark);
+  }
+  // Its edges stop short of the uprights' outer faces.
+  beam(m, [-23.21, 13.91, 4.56], [-23.21, 18.37, 9.76], 3.62, 0.24, oak);
+  for (const x of [-24.94, -23.42, -21.46]) beam(m, [x, 14.06, 4.45], [x, 18.52, 9.65], 0.11, 0.23, dark);
+  for (let i = 1; i < 14; i++) {
+    const t = i / 14;
+    m.box(-24.18, 13.96 + 4.46 * t, 4.46 + 5.2 * t, 1.44, 0.17, 0.15, { ...boards, tint: 0xe5bb82, solid: false });
+  }
+  for (const x of [-23.02, -22.43, -21.86]) beam(m, [x, 14, 4.48], [x, 18.46, 9.68], 0.56, 0.04, deco({ ...boards, tint: 0xd09865 }));
   // And with the lint out of the air there is an evening behind it.
   if (low) for (const x of [-27.6, -25.9]) dusk(m, [x, 4.9], [x + 0.5, 11], 1.3, 14);
   // What it carried, and where it was put on.
@@ -290,7 +323,12 @@ const belt: Shape = (m, r) => {
   beam(m, [hx + 1.4, 0.1, hz + 1.3], [hx, hy, hz + 1.1], 0.4, 0.5, { ...old });
   tube(m, [[hx, hy, hz + 0.5], [hx, hy, 11.4]], 0.16, dark, { n: 7 });
   r.mark('hub', hx, hy - 1.3, hz - 1.4);
-  k.light(m, r, -26.7, 20, 8, { drop: 2, reach: 14, power: 1.8 });
+  k.light(m, r, -26.7, 18.2, 10.4, { drop: 0.55, reach: 10, power: 1.8 });
+  portal(m, r, 'dr-eye', { lamp: false });
+  // Seen through the hoop over the stove as soon as the shutter goes up.
+  beam(m, [-26.4, 22.16, 11.5], [-26.4, 22.16, 9.16], 0.16, 0.22, dark);
+  beam(m, [-26.4, 22.16, 9.53], [-26.4, 23.4, 11.5], 0.13, 0.16, dark);
+  k.light(m, r, -26.4, 22.08, 9.6, { kind: 'hang', drop: 1.06, color: 0xffe0a0, power: 3, reach: 8 });
   k.light(m, r, 22, 10, -6, { drop: 3, reach: 14, power: 1.7 });
   m.lamp(14, 14, 0, day, 26, 1.3);
   for (const d of ['dr-11', 'dr-12', 'cr-belt']) portal(m, r, d, { lamp: d === 'cr-belt' });

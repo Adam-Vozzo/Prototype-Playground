@@ -2,7 +2,7 @@
 import { Easel } from '../easel';
 import { clamp } from '../noise';
 import { ramps } from '../pigments';
-import type { Sheets } from './strokes';
+import { plates, rivets, type Sheets } from './strokes';
 
 const tau = Math.PI * 2;
 type Draw = (x: number, y: number) => number;
@@ -182,7 +182,34 @@ function finished() {
   return e.grime(0.1, 3).level(0.56, 0.12).done(ramps.bone, [ramps.rose, ramps.gilt]);
 }
 
+/** Brushed wool, worn down to the diagonal of the twill. Keep the long runs quiet. */
+function worsted() {
+  const e = new Easel(192, 192, 1969),
+    warp = e.noise(96, 5),
+    nap = e.noise(17, 23),
+    worn = e.noise(6, 4);
+  e.each((i, x, y) => {
+    const over = (x + y + Math.floor(x / 2)) % 4 < 2;
+    e.tone[i] = (over ? 0.04 : -0.04) + warp[i] * 0.14 + nap[i] * 0.12 + worn[i] * 0.12 + e.r() * 0.07;
+  });
+  for (let j = 0; j < 85; j++) e.walk(e.r() * 192, e.r() * 192, 1.5, 2 + e.r() * 9, 0.15, (i) => (e.tone[i] += 0.09));
+  return e.level(0.64, 0.059).done(ramps.bone);
+}
+
+// Rolled steel, scuffed down its length by the loads coming off the press.
+function pressPlate() {
+  const e = new Easel(192, 192, 1981),
+    drag = e.noise(61, 3),
+    scale = e.noise(13);
+  e.each((i) => (e.tone[i] = 0.48 + drag[i] * 0.1 + scale[i] * 0.14 + e.r() * 0.07));
+  plates(e, 96, 48, 2);
+  rivets(e, 96, 48, 24, 0.12);
+  return e.relief(0.05).level(0.5, 0.057).done(ramps.metal);
+}
+
 export const roll: Sheets = {
+  pressPlate: [6, pressPlate],
+  worsted: [6, worsted],
   tapestry: [6, () => tapestry()],
   clothback: [6, () => tapestry(true)],
   giltthread: [1, giltthread],

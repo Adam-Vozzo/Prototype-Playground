@@ -20,31 +20,21 @@ const settled = (m: Mind, h: Hand) => !!m.flag('forgiven.' + h);
 /* ------------------------------------------------------------------ Master Murrey */
 export const M = speaker('Master Murrey', 'low');
 const murreyNote = (m: Mind) => [
-  M('That is my door. That is the paper Annie keeps for the milk.', 'think'),
-  M("'It came at a walk, so we walked.'"),
-  M('Read me the number again.'),
-  ask(M('How many out?', 'whisper'), [
-    'Forty-two.',
+  M("On my door? I've never dared go and look. What does it say?", 'think'),
+  ask(M('How many got out?', 'whisper'), [
+    'All of them. Forty-two.',
     [
       M('There were forty-one of us.', 'shake'),
-      M('She had the baby.', 'nod'),
-      M("What colour's the cat?"),
-      ask(M('Go on. It matters. It is a fast blue or it is not.', 'point'), [
-        'Blue to the elbow.',
-        [
-          M("That'll be there for good, then. That's good woad, that."),
-          M("They banged on the door. I'd the stirring on. I did hear it. I thought: whoever that is can wait till I've done this. And then it was very quiet, and I didn't like to go and look.", 'sad'),
-          M("All this time I've not liked to go and look."),
-          murreyAsk(m),
-        ],
-      ]),
+      M('Mrs Pritchard had the baby.', 'nod'),
+      M("They banged on my door that night. I did hear it. I thought: whoever that is can wait till I've done this. And then it was very quiet, and I didn't like to go and look.", 'sad'),
+      murreyAsk(m),
     ],
   ]),
 ];
 const murreyAsk = (_m: Mind) =>
   ask(
-    M("I'm sorry.", 'sad'),
-    ["Nobody's cross.", [M('No. She says that. She always said that when they were.', 'laugh', forgive('murrey')), M('Is there soup there still? Is it any good? What colour is it?', 'nod')]],
+    M("All this time I've thought I drowned them. I'm sorry.", 'sad'),
+    ["Nobody's cross. It says so.", [M("That's Annie. She always said that when they were.", 'laugh', forgive('murrey')), M('Is there soup there still? What colour is it?', 'nod')]],
     ['You could have gone and looked.', [M('I could. It was forty steps.', 'nod', refuse('murrey')), M("You keep that. I'd sooner somebody did.")]],
   );
 const murreyAsks: Exchange[] = [
@@ -57,7 +47,7 @@ const murreyAsks: Exchange[] = [
   },
   {
     id: 'stay',
-    ask: 'What was the stay for?',
+    ask: 'How did you stop the loom?',
     say: () => [
       M('To make a colour you want fire. Let the fire down, no colour. No colour, no last row. No last row, nobody comes with the shears.', 'point'),
       M("I'd two spoons of alum in my hand when I thought of it. I put them back in the jar. That was all it was. Anybody could have done it. That was what frightened me."),
@@ -92,24 +82,19 @@ const murreyAsks: Exchange[] = [
 /* ------------------------------------------------------------------ the Provost */
 export const P = speaker('The Provost', 'low');
 const provostNote = (): ReturnType<Exchange['say']> => [
-  P('Paper rustles.', 'think'),
-  P('Read it to us. Quietly.'),
-  P("'You have woken our Elsie eleven times.' Yes. We are sorry about Elsie. Go on.", 'sad'),
-  P("'She takes the dog.'"),
-  P("'She went over the landing first, and fetched the Hoopers.'"),
-  ask(P('The Hoopers are ninety. They were in bed. We rang, and a person of four went over the landing.', 'think'), [
-    "There's a bit about the note.",
+  P('A letter from the town. We have two hundred of those. We never opened one. We thought they would all say: too late.', 'sad'),
+  ask(P('Read it to us. Quietly.'), [
+    'Elsie is four. She hears the bell and gets under the table.',
     [
-      P("'Could it be a nicer note.'"),
-      P('We never opened them. We thought we knew what they said. We thought they would all be the same letter, and that it would be: too late.', 'sad'),
-      provostAsk(),
+      P('We are sorry about Elsie. Go on.', 'low'),
+      ask(P('Is there more?', 'whisper'), ['Last week she fetched the neighbours first. They are ninety.', [P('We rang, and a person of four went over the landing.', 'think'), provostAsk()]]),
     ],
   ]),
 ];
 const provostAsk = () =>
   ask(
     P('We should have liked to be sooner. We were always as soon as we could be.', 'low'),
-    ['You were soon enough for Elsie.', [P('Yes.', 'nod', forgive('provost')), P('We shall try for a nicer note.')]],
+    ['You were soon enough for Elsie.', [P('Yes.', 'nod', forgive('provost')), P('What does she want? A nicer note? We shall try for a nicer note.')]],
     ['It did wake everybody.', [P('It did. That is what is wrong with it, and it is also what it is for.', 'nod', refuse('provost')), P('Leave the letter. We will read it again when it is quiet.')]],
   );
 const provostAsks: Exchange[] = [
@@ -119,15 +104,14 @@ const provostAsks: Exchange[] = [
     id: 'toll',
     ask: 'Why do you ring the Toll?',
     say: () => [
-      P('The reed comes down. We cannot stop it. We can see it start to move, a little before it moves.', 'low'),
-      P('So we ring. People have about as long as it takes to find a shoe.'),
+      P('The loom hits the town, and we cannot stop it. We can see it start to move, a little before it moves. So we ring, and people have as long as it takes to find a shoe.', 'low'),
       P('It was all we could do. We have done it every time. We do not know if it was any good. Nobody has written.', 'sad'),
     ],
   },
   {
     id: 'stay',
-    ask: 'Why forbid the strings?',
-    say: () => [P('Every string lifts a thread. No string, no row. No row, no last one.', 'low'), P('It meant no singing. There were four hundred in the choir. We told them it was for a week.', 'sad'), P('They were very good about it. We could hear them being good about it.')],
+    ask: 'How did you stop the loom?',
+    say: () => [P('Every string lifts a thread. If no string moves, there is no next row, and so there is no last one.', 'low'), P('It meant no singing. There were four hundred in the choir. We told them it was for a week.', 'sad'), P('They were very good about it. We could hear them being good about it.')],
   },
   {
     id: 'hob',
@@ -166,23 +150,14 @@ const treadlerAsks: Exchange[] = [
 /* ------------------------------------------------------------------ the Reader */
 export const R = speaker('The Reader', 'whisper');
 const readerNote = (): ReturnType<Exchange['say']> => [
-  R('You say you found a room.', 'think'),
-  R('There is no room there. I would have read it.'),
-  ask(R('You say'), [
-    'The corners were turned down.',
+  R('There is no room there. I would have read it.', 'think'),
+  ask(R('What was in it?'), [
+    'Cards you never read out. The boy who went through the ice.',
     [
-      R('What corners?', 'think'),
-      R("I read what is there. I have only ever read what is there. If I read it, it happened. The boy went through the ice. I read it out. I have the voice for it still.", 'sad'),
-      ask(R('It was a Tuesday. I read it out.'), [
-        "His card's in the drawer. You skipped it.",
-        [
-          R('I skipped it.'),
-          R('So he', 'think'),
-          ask(R('So he what?'), [
-            "He went home. He's in the kitchen in Selvage, for all I know.",
-            [R('Eleven persons. The bandstand. Hooper, both.', 'whisper'), R('The cat.', 'whisper'), R('Did I do that?'), readerAsk()],
-          ]),
-        ],
+      R("I read what is there. If I read it, it happened. I read that he went through the ice. I have the voice for it still.", 'sad'),
+      ask(R('It was a Tuesday.'), [
+        'You skipped his card. He went home.',
+        [R('I skipped it.'), R('And eleven persons at the bandstand. And the Hoopers. And the cat.', 'whisper'), R('I let them off? I did that?'), readerAsk()],
       ]),
     ],
   ]),
@@ -202,7 +177,7 @@ const readerAsks: Exchange[] = [
     when: (m) => settled(m, 'reader'),
     say: () => [R('Yes. I expect there is.', 'think'), ask(R('Do you want me to know what it says?'), ['Do you want to?', [R('No.', 'nod'), R('No! Is that what it feels like? It feels like a window.', 'laugh')]], ['It might be nice.', [R('It might. I think I will let it be nice in the drawer.', 'nod')]])],
   },
-  { id: 'stay', ask: 'What did you do, to stop it?', say: () => [R('There is a card with one hole in it. You have seen it. It is in a frame.', 'low'), R('I had read every one before it. I picked that one up, and I said the set was incomplete, and I sat down.', 'think'), R("It was the only thing I have ever said that I didn't read first.")] },
+  { id: 'stay', ask: 'How did you stop the loom?', say: () => [R('I read out every card but the last. I picked that one up, and I said the set was incomplete, and I sat down.', 'think'), R("It was the only thing I have ever said that I didn't read first.")] },
   { id: 'now', ask: 'What do I do next?', say: () => [R("I don't know.", 'think'), R("I don't know! Do it, and I'll look.", 'laugh')] },
   {
     id: 'quillon',

@@ -129,11 +129,16 @@ const lives: Lives = {
     furnish(r, { quiet: true });
     barred(r, 'ca-11', ['glass', 'wax']);
     const at = r.mark('heart').at;
-    let t = 0;
+    let t = 0, read = false;
     r.every((dt) => {
       if (!here(r) || (t -= dt) > 0) return;
       t = 1.05;
       r.game.sound.play('heart', r.game.player.pos, { gain: 0.35 });
+      if (!read && !free(r) && r.game.player.pos.distanceTo(at) < 5) {
+        read = true;
+        r.game.sound.play('card-flip', at);
+        r.game.ui?.toast('The Reader has a card for every head of the Crook. None for changing it.');
+      }
     });
     r.read('blanks.white', at, { title: 'The Next Cloth', sort: 'PLACE', text: 'White card, stacked to the ceiling, with not one hole in it. This is what was coming. Nobody can be read out loud from any of it.' }, 1.6);
   },

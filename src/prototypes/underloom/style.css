@@ -118,6 +118,14 @@
 }
 
 /* ---------- prompt on a thing ---------- */
+.ul .ul-news {
+  flex: none;
+  align-self: center;
+  color: #ffdc87;
+  width: calc(19px * var(--t));
+  height: calc(19px * var(--t));
+  filter: drop-shadow(0 1px 1px #160f09);
+}
 .ul-prompt {
   position: absolute;
   left: 0;
@@ -805,13 +813,17 @@
   animation: ul-fade var(--dur-3) var(--ease-out);
 }
 @media (min-width: 900px) {
-  .ul-veil.is-last-row {
+  .ul-veil.is-last-row,
+  .ul-veil:has(.ul-choose.is-shop) {
     justify-items: end;
     padding-right: max(var(--sr), 4vw);
     background: linear-gradient(90deg, transparent 33%, rgb(15 12 9 / 0.36));
   }
   .ul-veil.is-last-row .ul-choose {
     width: min(560px, 40vw);
+  }
+  .ul-veil .ul-choose.is-shop {
+    width: min(calc(560px * var(--t)), 42vw);
   }
 }
 .ul-veil.is-out {
@@ -845,6 +857,29 @@
 }
 .ul-choose > .ul-note {
   padding: 0 12px 4px;
+}
+.ul-choose.is-shop {
+  width: min(calc(560px * var(--t)), 100%);
+  max-height: min(100%, calc(660px * var(--t)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ul-choose.is-shop .ul-rows {
+  min-height: min(100%, 88px);
+}
+.ul-choose.is-shop .ul-h,
+.ul-choose.is-shop .ul-row-label {
+  overflow-wrap: anywhere;
+}
+.ul-shop-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px 4px 12px;
+}
+.ul-shop-greeting .ul-btn {
+  flex: none;
 }
 .ul-choose .ul-rows {
   min-height: 0;
@@ -2229,6 +2264,14 @@ button.ul-chip:active {
 .ul-tab.is-smock {
   display: none;
 }
+.ul-tab.is-people:has(.ul-news) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ul-tab.is-people .ul-tab-new:empty {
+  display: none;
+}
 .ul-tab::after {
   content: '';
   position: absolute;
@@ -3222,6 +3265,21 @@ button.ul-chip:active {
   }
   .ul-map-region {
     font-size: calc(17px * var(--t));
+  }
+}
+@media (max-width: 379px) {
+  .ul-map-bar .ul-map-tool {
+    min-width: 0;
+    white-space: normal;
+    padding-inline: 1px;
+  }
+  .ul-map-bar .ul-map-tool .icon {
+    display: none;
+  }
+}
+@media (max-width: 719px) {
+  .ul:has(.ul-choose.is-shop.is-in) .ul-toast.is-plain {
+    visibility: hidden;
   }
 }
 @media (max-height: 520px) and (min-width: 720px) {

@@ -40,7 +40,7 @@ export const stitches: Record<string, StitchPlan> = {
   catch: {
     name: 'Catch Stitch',
     gives: 'Throw your thread at a ring, and swing on it or fly to it.',
-    leads: 'Rings go from the roofs of the town up to the Harness.',
+    leads: 'There are rings over the roofs of the town, and they go a long way up.',
     opens: 'Anchor rings, everywhere. You have been walking under them since you woke up.',
     fight: 'You arrive before you are expected.',
     from: 'creel.run',
@@ -50,7 +50,7 @@ export const stitches: Record<string, StitchPlan> = {
   ladder: {
     name: 'Ladder Stitch',
     gives: 'Hold on to a wall, and jump from one to the next.',
-    leads: 'In the Creel, a chimney goes up beside the stair that sinks.',
+    leads: 'It gets you up chimneys. With it goes a pin, which Teasel Wray lends. She lives in the Drifts.',
     opens: 'Shafts, chimneys, and the insides of folds.',
     fight: 'The wall is behind you on purpose now.',
     from: 'moth.casemakers',
@@ -60,7 +60,7 @@ export const stitches: Record<string, StitchPlan> = {
   wick: {
     name: 'Lampwick',
     gives: 'A flame on your hook. It burns webs and melts wax.',
-    leads: 'There is wax across the way to the Red Room, in the Dyeworks.',
+    leads: 'Past the red vat, the way on is shut with wax.',
     opens: 'Webs, wax plugs, cold rooms and dark ones.',
     fight: 'Strikes set light to what burns. Some animals will not come near; others come from miles away.',
     from: 'dye.boiler',
@@ -70,7 +70,7 @@ export const stitches: Record<string, StitchPlan> = {
   bell: {
     name: 'The Bell',
     gives: 'Hang under your bell. You fall slowly, and rising air lifts you.',
-    leads: 'The air here goes up to the Tuning Room.',
+    leads: 'Through the arch here the air goes up, to a room that hums.',
     opens: 'Long gaps and rising air.',
     fight: 'Time to think, straight up.',
     from: 'harness.bellmaker',
@@ -80,7 +80,7 @@ export const stitches: Record<string, StitchPlan> = {
   toll: {
     name: 'Small Toll',
     gives: 'Ring your own bell. Glass breaks, and Beadles stand aside.',
-    leads: 'So does the door to the Cards, at the top of the Harness.',
+    leads: 'So does a door near here, with a bell for an ear.',
     opens: 'Glass, bell-locks, and Beadles, who stand aside for the office if not for you.',
     fight: 'A ring of sound that stops whatever is in mid-leap.',
     from: 'harness.court',
@@ -100,7 +100,7 @@ export const stitches: Record<string, StitchPlan> = {
   bias: {
     name: 'On the Bias',
     gives: 'Turn once in the air, and all your speed goes the way you point.',
-    leads: 'It will reach the top of the Crown.',
+    leads: 'There is a mast on this roof that nothing else will reach.',
     opens: 'Whatever is too far, too high, and has a long drop in front of it.',
     fight: 'Fall on one thing and arrive at another.',
     from: 'crown.roost',
@@ -110,7 +110,7 @@ export const stitches: Record<string, StitchPlan> = {
   unpick: {
     name: 'Unpick',
     gives: 'Undo what somebody sewed shut in red.',
-    leads: 'There is a door like that on the way to the Reed.',
+    leads: 'There is a door like that in this room.',
     opens: 'The places that were sewn shut on purpose.',
     fight: 'Armour is only something somebody made.',
     from: 'cards.lastcard',

@@ -63,6 +63,8 @@ export function pickup(game: Game, what: string, at: V3, count = 1, placed: bool
     flag = '';
   if (!placed) e.vel.set((Math.random() - 0.5) * 3.4, 3.4 + Math.random() * 1.6, (Math.random() - 0.5) * 3.4);
   const mid = new T.Vector3();
+  // The hero's room may lie well above the one this was set down in, which is made while they are still next door.
+  const low = at.y - 30;
   e.update = (dt) => {
     if (placed && !flag) {
       flag = `got:${typeof placed === 'string' ? placed : game.area.id}:${what}:${at.toArray().map((v) => Math.round(v * 2)).join(',')}`;
@@ -97,7 +99,7 @@ export function pickup(game: Game, what: string, at: V3, count = 1, placed: bool
           e.vel.set(0, 0, 0);
         }
       }
-      if (e.pos.y < game.area.floor - 4) e.gone = true;
+      if (e.pos.y < Math.min(game.area.floor - 4, low)) e.gone = true;
     }
     const bob = down ? Math.sin(t * 2.2) * 0.05 + 0.24 : 0.2;
     node.position.set(e.pos.x, e.pos.y + bob, e.pos.z);

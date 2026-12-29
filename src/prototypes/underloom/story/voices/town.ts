@@ -70,11 +70,10 @@ const oakum: More = {
       O("That child has ears down to the floor and not one word to say for themselves. I've put them next to the warm side.", 'nod'),
       m.n.page('tide') ? O("Forty-two in off Tidemark Street, wasn't it? They still ask after him. He never came for his soup.", 'sad') : O("There's people in this town still wipe their feet blue. They ask after him. He never came for his soup.", 'sad'),
     ]),
-    news('caught', '#caught', () => [
-      O("That crack in the square has shut. It's got a stitch in it. I know whose stitch that is.", 'nod'),
-      O("I've stood a chair on it. Not because I don't trust it."),
-      O('What have you got round your wrist? Does it pull?', 'think'),
-      O('Eat with the other hand for a bit, then.', 'offer'),
+    news('caught', '#caught', (m) => [
+      O("You caught it. The crack in the square has shut. I've stood a chair on it. Not because I don't trust it.", 'nod'),
+      O("That's the stitch, round your wrist. It's been cut. Keep hold, and the tear stays shut.", 'think'),
+      O(`Eat with the other hand.${m.n.said('quillon', 'four') ? '' : " See Quillon, up in his loft. He knows why the loom's stuck."}`, 'offer'),
     ]),
     news('carder', 'wray.down', (m) => [
       O("The wind's stopped, over that way. The washing looks as if it's waiting to be told.", 'think'),
@@ -111,11 +110,12 @@ const oakum: More = {
 
 /* ------------------------------------------------------------------ Quillon Tace */
 const Q = speaker('Quillon Tace');
-const placeOf: [string, string][] = [
-  ['#provost', "the strings. That's the Harness, that you can hear"],
-  ['#dyer', "the colours. That's the Dyeworks, that you can smell"],
-  ['#treadler', "the pedals. That's the Treadles, under the water, where the lamps are"],
-  ['#reader', "the cards. That's the Cards, up where the cliff flutters, and they'll know you're coming"],
+/** The four who are holding the loom, by what each has hold of and where. In the order most people come to them. */
+const four: [string, string][] = [
+  ['#provost', 'The Provost has the strings, up in the Harness'],
+  ['#reader', 'The Reader has the cards, in the white cliff above'],
+  ['#dyer', 'The Dyer, Master Murrey, has the fires, down in the Dyeworks'],
+  ['#treadler', 'The Treadler has the pedals, in the Treadles, under the water'],
 ];
 const quillon: More = {
   opens: [
@@ -123,10 +123,9 @@ const quillon: More = {
       id: 'counting',
       when: (m) => at(m, 'creel.counting'),
       say: () => [
-        Q('You find me two hundred metres from my own front door. I have been gone since breakfast.', 'nod'),
-        Q('I brought provisions. I have eaten the provisions. It was a bun.'),
-        Q('There are ten thousand tally marks on this wall and every one of them says none. It is the most carefully kept record of nothing I have ever seen. I could weep.', 'point'),
-        Q("One of these people went up to see. The thread is all there, he says. A day's worth. Nobody sent for it.", 'think'),
+        Q('I came to see why no thread comes up to the town.', 'nod'),
+        Q('There are ten thousand tally marks on this wall, one a day, for thread sent up. Every one of them says none. I could weep.', 'point'),
+        Q('It is all still here. And your stitch is at the far end, over the top of the racks.', 'think'),
       ],
     },
     {
@@ -134,20 +133,31 @@ const quillon: More = {
       // Wherever he is, and whichever came first: the stitch caught, or somebody's hand opened.
       when: (m) => !at(m, 'cards.reading') && (m.n.is('#caught') || m.n.hands > 0) && m.n.hands < 4,
       say: (m) => [
-        m.n.is('#caught') ? Q("I have worked something out, and I dislike it. Sit down. Not there, that's February.", 'point') : Q('Something let go. I felt it in the floor. I have it down as a quarter to. Where WERE you?', 'point'),
-        Q('The loom is not broken. It is being held. It comes down on the one row, over and over, like a person at a door who has been told to wait.', 'think'),
-        Q(`It is held in ${['four places', 'four places, and you have been to one', 'four places, and you have been to two', 'four places, and there is one left'][m.n.hands]}. ${placeOf.filter(([f]) => !m.n.is(f)).map(([, t]) => t[0].toUpperCase() + t.slice(1)).join('. ')}.`),
-        Q("Let those go, and it would finish its stroke, and stop hitting us. It's in ink. I should be so pleased to be wrong.", 'sad', (g) => ((g.save.flags['known.stays'] = 1), (g.save.flags['quillon.sent'] = m.n.hands ? 2 : 1))),
+        m.n.hands
+          ? Q(`Something let go. I felt it in the floor. Four people have been holding the loom still, you see, on purpose, and you have been to ${['', 'one', 'two', 'three'][m.n.hands]} of them.`, 'point')
+          : Q('I know why the loom is stuck. Four people are holding it still, on purpose.', 'point'),
+        Q('So the loom hits us, on the one row, over and over, like a person at a door who has been told to wait.', 'think'),
+        ...(m.n.hands ? [] : [Q("I don't know why they should. I have put 'spite', in pencil.", 'shrug')]),
+        Q(`${four.filter(([f]) => !m.n.is(f)).map(([, t]) => t).join('. ')}.`),
+        Q(
+          `If all four let go, it would finish, and stop hitting us. Somebody must ask them, and you have legs. ${m.n.is('#caught') && !m.n.is('#provost') ? 'The Harness is nearest, up the rings over the roofs.' : 'I should be so pleased to be wrong.'}`,
+          'offer',
+          (g) => ((g.save.flags['known.stays'] = 1), (g.save.flags['quillon.sent'] = m.n.hands ? 2 : 1)),
+        ),
       ],
     },
     {
       id: 'cut',
       when: (m) => !!m.flag('quillon.sent') && m.n.hands > (m.flag('quillon.sent') === 2 ? 1 : 0) && !m.n.is('#row') && m.n.said('quillon', 'four'),
       say: (m) => [
-        Q('I hear that a finished cloth is cut.', 'think'),
-        Q("I had that. I had it on a slip. I've had it since I was a boy. It was under Recipes."),
-        Q(`I sent you to do ${m.flag('quillon.sent') === 2 ? 'the rest of ' : ''}this. I should like it written down that I sent you, and I should like you to be the one who writes it, because I find I keep putting it on small slips.`, 'sad'),
-        ask(Q('Would you?', 'offer'), ['We can write it together.', [Q("There's a hand free. There. You have very bad writing. Thank you.", 'nod')]], ["I'd have gone anyway.", [Q("Would you? Yes. I'll put that. In your column.", 'nod')]]),
+        Q('I know now why they did it. A finished cloth is cut off and rolled away, with everybody in it. I had that on a slip. It was under Recipes.', 'think'),
+        Q('If they hold on, the row wears through, and we tear. If they let go, we are finished, and cut. I should like there to be a third thing.', 'sad'),
+        Q('There is no last row until all four let go. But you are not woven in, so you could go up to it then, and look.', 'point'),
+        ask(
+          Q('I sent you to do this. I should like that written down, and by you. Would you?', 'offer'),
+          ['We can write it together.', [Q(`You have very bad writing. Thank you.${m.n.hands < 4 ? ' Now, the others.' : ''}`, 'nod')]],
+          ["I'd have gone anyway.", [Q(`Would you? I'll put that. In your column.${m.n.hands < 4 ? ' Now, the others.' : ''}`, 'nod')]],
+        ),
       ],
     },
     {
@@ -271,9 +281,11 @@ const hob: More = {
       id: 'refectory',
       when: (m) => at(m, ref),
       say: (m) => [
-        ...(m.met ? [H("I thought I'd walk up. The Provost's only through there. I've not been, since.", 'think')] : [H('Evening. Hob. I mind a gate, down in the town. I used to be a Beadle, for the Provost, and I thought I would walk up. I have not been, since.', 'think')]),
-        H("I got as far as the tables. It's laid, look. Four hundred. It was going cold when I left.", 'sad'),
-        H("I'm all right here. I've the end seat. Nobody ever takes the end seat."),
+        m.met
+          ? H("I thought I'd walk up behind you. The Provost's through there. It's the one holding the strings still. I used to work for it. I've not been, since.", 'think')
+          : H("Evening. Hob. I mind a gate, down in the town. The Provost's through there. It's the one holding the strings still. I used to work for it. I've not been, since.", 'think'),
+        H("It's laid for four hundred, look. It was going cold when I left.", 'sad'),
+        ...(m.n.is('#provost') ? [] : [m.n.is('#tuned') ? H("The door's open. I heard it go. I'd come in with you, if you asked me.", 'nod') : H("There's a chord holding that door shut. There are four things humming it, in the Tuning Room, up where the air rises. Hush them, and it opens.", 'point')]),
         H("There's a bed behind the hatch. The kitchen won't mind. The kitchen went home."),
       ],
     },
@@ -288,7 +300,7 @@ const hob: More = {
       ],
     },
     // Before he has ever gone; he follows whoever has been.
-    news('caught', '#caught', () => [H('That comb we are tied to goes up to the Harness. I used to be up there. You can hear where I would have been standing.', 'point'), H("I'd go up with somebody as far as the porch. I'd just want to do the step first. I've been doing this step for a while.", 'sad')], (m) => !m.n.is('#provost')),
+    news('caught', '#caught', (m) => [H(`You caught that stitch. Thank you.${m.n.said('quillon', 'four') ? '' : " Quillon wants you, up in his loft. He knows why the loom's stuck."}`, 'nod'), H("I used to be up there, in the Harness. I'd go back, with somebody. I'd just want to sweep this step first.", 'sad')], (m) => !m.n.is('#provost')),
     news('carder', 'wray.down', () => [H("There's a Fleece asleep across the gate. I've swept round it.", 'nod'), H("It leaned on me. I don't think it noticed I wasn't a wall. It was very nice.")]),
   ],
   asks: [

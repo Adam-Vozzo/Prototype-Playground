@@ -161,7 +161,7 @@ const rooms: Lives = {
     await r.breath();
     pressed(r);
     if (!blind) {
-      for (const [x, y, z, high, wide] of [[11, 6, 3, 12, 4], [-11.8, 0.4, 6, 14, 5], [5.8, 0.4, -14, 14, 5]]) r.m.group.add(steam(r.p(x, y, z), { high, wide, color: 0xfff6ee, n: 20, amount: 0.7 }).mesh);
+      for (const [x, y, z, high, wide] of [[11, 6, 3, 7, 2], [-11.8, 0.4, 6, 9, 3], [5.8, 0.4, -14, 5, 2]]) r.m.group.add(steam(r.p(x, y, z), { high, wide, color: 0xfff6ee, n: 16, amount: 0.4 }).mesh);
       const from = r.p(-3, 19, 23);
       r.m.group.add(shaft(from, r.p(7, 0, -6).sub(from), 36, 7, 0xfff0dc, 0.22, 1.5));
     }

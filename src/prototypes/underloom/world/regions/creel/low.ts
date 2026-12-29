@@ -192,6 +192,19 @@ function redline(m: Mason) {
       tube(m, draw, i === 0 ? 0.046 : 0.094, { ...red, tint: i % 2 ? 0xc5240d : RED }, { n: 5, smooth: true, caps: false });
     }
   }
+  // The other end of the floor bobbin runs back towards the belt. The draw goes slack
+  // between the blue post and the next one, low enough to see from the north door.
+  const north: P[] = [[-8.86, 5.2, -28], [-8, 5.7, -16], [-10.94, 2.13, -2.48]];
+  for (const [x, y, z] of north.slice(0, 2)) {
+    beam(m, [-6.1, y + 0.25, z], [x - 0.18, y + 0.25, z], 0.22, 0.22, deco(post));
+    beam(m, [-6.3, y + 1.44, z], [x + 0.23, y + 0.35, z], 0.14, 0.16, deco(strap));
+    m.bar([x, y, z - 0.28], [x, y, z + 0.28], 0.23, deco({ tex: 'brass', tint: hue.brass }), 9);
+  }
+  for (let i = -1; i <= 1; i++) {
+    const [a, b, end] = north.map(([x, y, z]): P => [x + 0.22, y + i * 0.065, z]);
+    const yarn: Coat = { ...red, tint: i ? RED : 0xff6a30, glow: 0.43 };
+    tube(m, [...sag(a, b, 2.65 - i * 0.2, 22), ...sag(b, end, 1.16 + i * 0.19, 22).slice(1)], 0.074, yarn, { n: 6, smooth: true, caps: false });
+  }
   // An arm with an eye in it wherever it touches a post.
   for (const [x, y, z] of eye.slice(1)) {
     const s = Math.sign(x);
@@ -221,7 +234,7 @@ function crated(m: Mason, wide: number, high: number) {
       tint = [0xe0b888, 0xcfa474, 0xf0cc9c, 0xb8946c, 0xdcb07c][Math.floor(c() * 5)];
     tilted(m, x, y, out, 0, 0, (c() - 0.5) * 0.035, () => {
       m.box(0, 0.012, 0, long, h - 0.03, 0.06, coat(tint));
-      for (const s of [-1, 1]) for (const q of [0.3, 0.72]) m.box(s * wide * 0.4 - x, h * q, 0.034, 0.035, 0.035, 0.012, deco({ tex: 'iron', tint: 0x7a6250 }));
+      for (const s of [-1, 1]) for (const q of [0.3, 0.72]) m.box(s * wide * 0.4 - x, h * q, 0.034, 0.035, 0.035, 0.012, deco({ tex: 'iron', tint: 0x7a6250 }), 'nwetb');
       // Two of them have had boots on their top edge for years.
       if (i === 3 || i === 8) m.box(long * 0.08, h - 0.075, 0.036, 0.62, 0.07, 0.012, coat(0xe8cfa4));
     });
@@ -733,7 +746,7 @@ const shapes: Shapes = {
       bolt = deco({ tex: 'brass', tint: hue.brass });
     for (const z of [28.83, 35.26]) m.box(-4.29, 0, z, 0.23, 16.97, 0.22, post, 'b');
     for (const [i, y] of [0, 5.75, 11.5].entries()) {
-      const south = i === 1, inner = south ? 32.5 : 31.5, outer = south ? 35.26 : 28.83;
+      const south = i === 1, inner = south ? 32.5 : 31.48, outer = south ? 35.26 : 28.83;
       for (const z of [inner, outer]) {
         m.box(-5.36, y, z, 2.08, 5.75, 0.2, tread, y ? '' : 'b');
         for (const h of [0.13, 2.85, 5.47]) {

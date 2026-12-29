@@ -15,6 +15,7 @@ import { findings } from '../story/findings';
 import { folk } from '../story/folk';
 import { heard } from '../story/heard';
 import { now } from '../story/now';
+import { hasNews } from '../story/news';
 import { pages } from '../story/pages';
 import { regions } from '../world/plan';
 import { atlasOf, been, knownOf } from './known';
@@ -23,6 +24,7 @@ import { print } from './plate';
 import { makeTabs, type PageKeys } from './shelf';
 import { hung } from './smock';
 import { makeWeb } from './web';
+import { bell } from './bells';
 
 type Shelf = 'animals' | 'things' | 'places' | 'people' | 'pages' | 'findings';
 interface Entry {
@@ -80,6 +82,12 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
     ['findings', 'Findings'],
   ];
   const tabs = makeTabs('Logbook', labels, 'ul-log-leaf', (id) => open(id));
+  const waiting = new Set(Object.entries(known.people).filter(([k, p]) => hasNews(game, k, p.room)).map(([k]) => k));
+  if (waiting.size) {
+    const people = tabs.el.querySelector('.is-people')!;
+    people.append(bell());
+    people.setAttribute('aria-label', 'People, new conversations available');
+  }
   const back = button('Index', () => close(), { icon: ArrowLeft, class: 'is-quiet ul-log-back' });
   const book = h('div', { class: 'ul-log' }, tabs.el, index, h('div', { class: 'ul-log-side' }, back, leaf));
   const hoop = makeWeb(game, (s) => pick(s, true));
@@ -245,6 +253,7 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
           id: k,
           name: about?.name ?? live?.title ?? at?.name ?? nameOf(k),
           tone: 'person',
+          note: waiting.has(k) ? 'Something new to say' : undefined,
           page: () => [
             slip(
               { title: about?.name ?? live?.title ?? at?.name ?? nameOf(k), sort: live?.sort ?? 'met', tone: 'lore', text: about?.line ?? live?.text ?? 'You have met.' },
@@ -323,6 +332,7 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
                     onfocus: () => id === 'animals' && hoop.show(e.id),
                   },
                   h('span', { class: 'ul-log-name' }, e.name, e.note && h('small', {}, e.note)),
+                  id === 'people' && waiting.has(e.id) && bell(),
                   !e.dim && fresh(e.id) && h('span', { class: 'ul-log-new' }, 'new'),
                 ),
               ),

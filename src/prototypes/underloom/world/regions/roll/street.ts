@@ -11,7 +11,7 @@ type Section = [x: number, foot: number, ridge: number, back: number, height: nu
 
 // Along the last deck, pairs of points on the two red edges. The folds at the turns are mitres.
 const deck = [
-  [-10.2, -2, -3.8, -2], [-9.2, -6.55, -4.8, -2.35],
+  [-10.2, -2, -3.8, -2], [-9.2, -6.55, -3.65, -2.35],
   [-3.1, -6.55, -3.1, -2.35], [6.9, -6.55, 6.9, -2.35],
   [12.5, -6.55, 7.7, -2.35], [12.5, 0, 7.7, 0],
   [12.5, 1.98, 7.7, 6.62], [12.7, 1.98, 12.7, 6.62], [14, 1.98, 14, 6.62],

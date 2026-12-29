@@ -8,6 +8,7 @@
  */
 const part = new URLSearchParams(location.hash.split('?')[1]).get('part')?.[0] ?? '1';
 const at = (p) => import('/src/prototypes/underloom/' + p + '.ts');
+const { hasNews } = await at('story/news');
 const hero = g.player,
   { flags } = g.save,
   out = [];
@@ -33,6 +34,13 @@ async function talk(k, want = []) {
   g.run(0.1);
   e.interact.use(g);
   await tick(20);
+  if (k === 'threes') {
+    const shop = $('.ul-choose.is-in.is-shop');
+    check('the first press shows goods without starting the talk', shop?.querySelector('.ul-row-cost') && !g.ui.talking && !flags['met.threes']);
+    check('the bell waits on Talk', shop?.querySelector('.ul-shop-greeting .ul-news'));
+    shop?.querySelector('.ul-shop-greeting button')?.click();
+    await tick(20);
+  }
   for (let i = 0; i < 240 && g.ui.talking; i++) {
     const text = $('.ul-hear')?.textContent ?? '';
     if (text && said.at(-1) !== text) said.push(text);
@@ -48,6 +56,12 @@ async function talk(k, want = []) {
     g.run(1 / 60);
   }
   check(`${k}: the talk closes`, !g.ui.talking);
+  if (k === 'threes') {
+    check('hearing the Three puts the bell out', !hasNews(g, k, g.area.room));
+    g.save.commissions['sleep-beat'] = 'done';
+    check('an errand ready to pay lights it without paying', hasNews(g, k, g.area.room) && !flags['said.threes.slept']);
+    delete g.save.commissions['sleep-beat'];
+  }
   return said;
 }
 const who = ['oakum', 'quillon', 'threes', 'hob'];
@@ -91,7 +105,7 @@ if (part === '1') {
   hero.lint = 400;
   const trade = openShop(g);
   await tick(60);
-  const goods = [...document.querySelectorAll('[role=dialog] button:not([disabled])')];
+  const goods = [...document.querySelectorAll('.ul-choose.is-in .ul-row:not([aria-disabled="true"])')];
   check('the tray has things on it', goods.length > 1);
   goods[0]?.click();
   await tick(60);

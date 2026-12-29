@@ -5,7 +5,7 @@ import { bench, boots, clock, mitts, skep } from './dress';
 
 /* ---------- The Teasel ---------- */
 /** The head of a teasel as tall as a house, brought in off the top floor on a cart and stood on its cut end. She has had the middle out of it. */
-const HUT = { x: 3.4, z: -5.4, ways: [[-0.34, 0.37, 3.5], [2.42, 0.29, 3]] } as const;
+const HUT = { x: 3.4, z: -5.4, ways: [[-0.34, 0.37, 3.5], [2.42, 0.35, 5.3]] } as const;
 /** How far out it goes at that height. */
 const belly = (y: number) => 5.15 * Math.sqrt(Math.max(0, 1 - ((y - 3.4) / 6.1) ** 2)) * (1 - 0.1 * smooth(5, 9, y));
 function teasel(m: Mason, r: Kit) {
@@ -42,7 +42,7 @@ function teasel(m: Mason, r: Kit) {
       for (const [p, q] of [[lo, e], [e, h], [h, l], [l, lo]] as const) m.tri(p, q, tip, { ...husk, tint });
     }
   }
-  // Two ways in, each with a hoop round it.
+  // The high hoop at the back frames the wool wicket from the hearth.
   for (const [to, half, high] of HUT.ways) tube(m, Array.from({ length: 11 }, (_, i): P => {
     const t = i / 10,
       a = to + half * 1.04 * -Math.cos(t * Math.PI);
@@ -109,8 +109,46 @@ function count(m: Mason, r: Kit) {
   });
   bench(m, at(-1.25, 0, 0.78), at(1.25, 0, 0.78));
   r.mark('page', ...at(0, 3.51, 0.56));
-  m.bar([7.98, 3.6, -8.01], [7.7, 3.6, -7.84], 0.06, ash, 6);
-  mitts(m, at(1.4, 4.72, 0), [7.85, 3.6, -7.93], 7);
+  // The drying line is pegged to the crown of the hoop, above the sight of the wicket.
+  const crown: P = [6.59, 5.42, -9.02];
+  m.bar(crown, [6.34, 5.42, -8.79], 0.06, ash, 6);
+  mitts(m, at(1.4, 4.72, 0), [6.38, 5.42, -8.83], 5);
+}
+
+/** A sack turned over the loading shelf. The hatch and the boots fit under the left end. */
+function wicket(m: Mason, r: Kit) {
+  const ash: Coat = { ...old, tint: 0x734432 };
+  const wool: Coat = { tex: 'wool', solid: 'cloth', tint: 0x40879c, glow: 0.36 };
+  const cord: Coat = { tex: 'twist', tint: 0xf7ca79, glow: 0.58, solid: false };
+  // The shelf stops at the face of the brick: run on into it, it is a ledge behind the wall with nothing over it.
+  m.box(9.48, 4.24, -10.63, 3.74, 0.26, 1.54, ash);
+  for (const x of [7.82, 10.92]) {
+    m.box(x, 3.94, -10.605, 0.24, 0.31, 1.59, ash);
+    m.bar([x, 3.5, -11.58], [x, 4, -10.06], 0.14, ash, 6);
+  }
+  // The same binding as the count inside. The turned end is the only soft face.
+  m.box(10.42, 1.34, -9.72, 1.52, 3.14, 0.24, wool);
+  m.box(10.42, 4.49, -10.36, 1.52, 0.035, 1.28, { ...wool, solid: false });
+  m.bar([9.66, 4.38, -9.74], [11.18, 4.38, -9.74], 0.16, { ...wool, solid: false }, 9);
+  for (const x of [9.77, 11.07]) {
+    m.box(x, 1.24, -9.59, 0.13, 3.18, 0.04, { ...wool, tint: 0xb84128, solid: false });
+    for (let i = 0; i < 13; i++) m.bar([x, 1.32 + i * 0.24, -9.55], [x, 1.45 + i * 0.24, -9.55], 0.023, cord, 5);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = i * tau / 12;
+    m.bar([10.34 + Math.sin(a) * 0.09, 3 + Math.cos(a) * 0.09, -9.58], [10.34 + Math.sin(a) * 0.23, 3 + Math.cos(a) * 0.23, -9.58], 0.034, cord, 6);
+  }
+  m.box(10.23, 0, -8.63, 1.98, 1.22, 2.4, ash);
+  m.box(10.23, 1.22, -8.63, 2.04, 0.12, 2.46, boards);
+  for (const x of [9.49, 10.97]) m.box(x, 0, -7.41, 0.15, 1.22, 0.1, { ...old, solid: false });
+  // From the stove the wicket is above the door of the teasel. A lock caught on the box shows below it.
+  // A return down the side of the box carries the whipping and its sample.
+  m.box(9.72, 1.34, -10.03, 0.14, 3.14, 0.38, { ...wool, solid: false });
+  m.bar([9.73, 2.14, -10.05], [9.27, 2.14, -10.05], 0.052, ash, 6);
+  tube(m, [[9.37, 1.89, -10.08], [9.37, 2.17, -10.12], [9.37, 2.21, -9.99], [9.37, 1.9, -10.02]], 0.026, cord, { n: 5 });
+  turned(m, 9.37, 1.38, -10.05, [[0, 0.05], [0.15, 0.17], [0.36, 0.18], [0.55, 0.09], [0.59, 0.04]], 8, { ...wool, tint: 0xffe2a4, solid: false });
+  m.lamp(9.05, 2.9, -9.13, 0xffcb84, 5, 2.3);
+  k.light(m, r, 10.98, 7.4, -11.23, { kind: 'wall', reach: 8, power: 2.5 });
 }
 
 /* ---------- Wray's Fold ---------- */
@@ -138,9 +176,11 @@ const fold: Shape = (m, r) => {
   k.light(m, r, 11.38, 8.1, 7, { kind: 'wall', yaw: -Math.PI / 2, reach: 13, power: 4.8, size: 1.4 });
   portal(m, r, 'dr-2', { lamp: false });
   portal(m, r, 'dr-12', { lamp: false });
+  portal(m, r, 'dr-eye', { lamp: false });
+  wicket(m, r);
   // Everything she needs is within reach of the stove; everything the Fleeces need is on the floor.
   boots(m, [8.4, 0, -10.6], [9.6, 0, -10.6], 1);
-  k.hooks(m, [11.3, 2.9, -10.6], [11.3, 2.9, -6.6], { each: 1.1, coats: 0.6 });
+  k.hooks(m, [11.3, 2.9, -7.24], [11.3, 2.9, -6.6], { each: 1.1, coats: 0.6 });
   // Where she combs them: by the wall between the two, and off the way from the loft to her door, which one runs with one's eyes on the light.
   k.hackle(m, -10.6, 0, -1.3, 2, 1.5, { yaw: Math.PI / 2, rows: 1, fluff: 4 });
   count(m, r);

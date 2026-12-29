@@ -181,6 +181,8 @@ async function make(f: Fight): Promise<Body> {
     { m } = ring,
     home = middle(ring, 'reader'),
     b = await reader(ring),
+    // Once out of their hands, the same six cards flutter down round the hem.
+    loose = b.arms.map(() => ({ at: new T.Vector3(), yaw: 0, tilt: 0 })),
     wave = new Wave(m, card),
     // What it deals: a fan held out at arm's length, a fence of them, a row that stands up, and the whole pack at once.
     fan = piece(m, () => {
@@ -211,7 +213,7 @@ async function make(f: Fight): Promise<Body> {
       game.bus.on('hit', ({ hit }) => hit.from === f.hero && f.stage === 'roam' && (last = 'strike')),
       game.bus.on('toll', ({ at, radius, call }) => {
         // Hands over its ears, and it has only the six.
-        if (call || !f.on || deaf > 0 || at.distanceTo(f.at) > radius) return;
+        if (call || !f.on || f.stage === 'down' || deaf > 0 || at.distanceTo(f.at) > radius) return;
         deaf = 14;
         f.voice?.says('toll');
         drop(1);
@@ -223,6 +225,10 @@ async function make(f: Fight): Promise<Body> {
     did: Did = 'nothing',
     touched = false,
     cards = HANDS,
+    read = f.hero.crook,
+    surprised = false,
+    spilled = 0,
+    missed = 0,
     deaf = 0,
     bend = 0.12,
     sway = 0,
@@ -240,11 +246,17 @@ async function make(f: Fight): Promise<Body> {
     for (; n > 0 && cards > 0; n--) {
       cards--;
       game.fx.burst('lint', hands[cards], { count: 10, speed: 4 });
-      game.sound.play('card-flip', hands[cards]);
+      if (n === 1 || !cards) game.sound.play('card-flip', hands[cards], { pitch: 0.92 + 0.04 * cards });
     }
   };
   // As wide as it looks, or the picture is taken from inside the gown.
-  const core = f.part({ name: 'gown', on: mid, radius: 1.1, height: 3.5, lock: true, wall: 0.8, pogo: true, shade: 1.3 });
+  const gives = () => f.open || f.stage === 'blow' || (f.stage === 'warn' && f.dur - f.t <= (f.move.sure ?? 0.25));
+  const core = f.part({
+    name: 'gown', on: mid, radius: 1.1, height: 3.5, lock: true, wall: 0.8, pogo: true, shade: 1.3,
+    // Once the hands are committed the gown is bare. The deal still comes.
+    soft: () => f.stage === 'down' ? 1.5 : gives() ? 1 : 0.34,
+  });
+  for (const part of b.all) part.skin.uniforms.uThin.value = 1;
   core.skin = b.body.skin;
   // In a talk one looks it in the face; in the fight, at where to hit it.
   core.focus = (o) => (f.stage === 'talks' ? b.face(o) : o.copy(mid.position).setY(f.floor + 2.4));
@@ -256,6 +268,7 @@ async function make(f: Fight): Promise<Body> {
 
   return {
     core,
+    pale: 1.4,
     // Not half way down the stair. It has all the time there is.
     sleeps: () => f.apart > LINE || f.hero.pos.y > f.floor + 1,
     roam(dt) {
@@ -286,6 +299,7 @@ async function make(f: Fight): Promise<Body> {
       return fit.length ? fit[Math.floor(f.rand() * fit.length)] : null;
     },
     warns(id) {
+      read = f.hero.crook;
       did = 'nothing';
       touched = false;
       start.copy(f.hero.pos);
@@ -314,12 +328,14 @@ async function make(f: Fight): Promise<Body> {
       if (!touched && did !== 'nothing' && f.phase < 2) {
         drop(1);
         // A blow that has another behind it lands both: the next chapter doesn't know the second.
-        f.wound(f.move.then ? Math.min(9, f.hp - 1) : 9);
+        missed = f.move.then ? Math.max(0, Math.min(9, f.hp - 1)) : 9;
         if (f.rand() < 0.4) f.voice?.says('wrong');
       }
       last = did;
     },
     turns(phase) {
+      surprised = false;
+      spilled = 0;
       f.voice?.says(phase === 1 ? 'half' : 'low');
       drop(9);
       cards = phase === 2 ? 1 : HANDS;
@@ -327,6 +343,35 @@ async function make(f: Fight): Promise<Body> {
     },
     update(dt) {
       time += dt;
+      // Finish the deal first. Otherwise the automatic recovery replaces the change of phase.
+      if (missed) {
+        f.wound(missed);
+        missed = 0;
+      }
+      // The basket pauses play. Read the fitted head on return, once per hand of cards.
+      if (f.stage === 'warn' && !surprised && cards && read !== f.hero.crook) {
+        surprised = true;
+        spilled = cards;
+        for (let i = 0; i < spilled; i++) {
+          const node = b.arms[i].card.node;
+          loose[i].at.copy(node.position);
+          loose[i].yaw = node.rotation.y;
+          loose[i].tilt = node.rotation.z;
+        }
+        drop(cards);
+        last = 'nothing';
+        f.voice?.says('wrong');
+        f.down(4.6);
+        game.hitstop(0.09);
+        game.fx.burst('spark', b.lens.node.position, { count: 12, speed: 5 });
+        f.wound(18);
+      }
+      if (spilled && f.stage !== 'down') {
+        spilled = 0;
+        cards = f.phase === 2 ? 1 : HANDS;
+      }
+      const light = b.body.skin.uniforms.uLift;
+      light.value += ((gives() ? 2.35 : 1.12) - light.value) * damp(14, dt);
       // It has been watching since the door.
       if (f.stage === 'asleep' || f.stage === 'talks') f.yaw += clamp(turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)), -1.6 * dt, 1.6 * dt);
       core.yaw = f.yaw;
@@ -382,7 +427,9 @@ async function make(f: Fight): Promise<Body> {
           if (i < 2) [side, up, on] = i ? cover : [1.25, 3.7, 0.2];
           else [[side, up, on], back, aim] = [warn ? [s * mix(1, 2.2, p), 3 - r * 0.6, 0.5] : [s * (spent ? 0.8 : 0.27), 3 - r * 0.8, 1.3], [s, 0, 0], warn ? 0 : 1.6];
         }
+        else if (spilled && t < 0.4) [side, up, on] = [s * (1.4 + r * 0.5), 4.8 - r * 1.28, 0.7];
         else if (stage === 'down') [side, up, on, tip] = [s * (0.7 + 0.3 * Math.sin(time * 7 + i)), 0.35 + 0.25 * Math.sin(time * 9 + i * 2), 1.1 + 0.4 * Math.cos(time * 5 + i), 0];
+        else if (spent) [side, up, on, tip] = [s * (1.4 + r * 0.33), 2.85 - r * 0.95, -0.5, -s * 0.75];
         else if (deaf > 11.5) [side, up, on] = [s * 0.42, 3.5, 0.1];
         else if (dead) [side, up, on] = [s * 0.5, 1.7 - r * 0.2, 0.5];
         else if (f.phase === 2 && i > 0) [side, up, on] = r === 0 && stage !== 'talks' ? cover : [s * (0.9 + 0.1 * r), 2.2 - r * 0.4, 0.7 + 0.1 * Math.sin(time * 6 + i)];
@@ -397,6 +444,7 @@ async function make(f: Fight): Promise<Body> {
       if (id === 'grasp' && blow) bn = 0.5;
       if (id === 'flail') bn = warn && busy ? -0.15 : busy ? 0.35 : 0.12;
       if (stage === 'down') [bn, nd, quick] = [0.62, 0.5, 9];
+      if (spilled && t < 0.4) [bn, nd, quick] = [-0.2, 0.05, 14];
       if (stage === 'turns') [sw, lk] = [0.14 * Math.sin(time * 9) * (1 - k), 0.6 * Math.sin(time * 6) * (1 - k)];
       if (dead) [bn, nd] = [0.3, stage === 'over' ? 0.1 : 0.35];
       if (f.phase === 2 && !busy && !dead) lk = 0.5 * Math.sin(time * 0.9);
@@ -408,6 +456,15 @@ async function make(f: Fight): Promise<Body> {
       look += (lk - look) * d;
       step += dt;
       b.stand(v.copy(f.at).setY(f.floor), f.yaw, bend, sway, nod, look, hands, dead ? 1 : cards, tips, backs, aims);
+      for (let i = 0; i < spilled; i++) {
+        const { node } = b.arms[i].card, { at, yaw, tilt } = loose[i],
+          s = i % 2 ? -1 : 1, fall = clamp(t / (1.15 - i * 0.065)), back = ease(clamp((t - dur + 0.65) / 0.65));
+        node.visible = true;
+        node.position.copy(at).addScaledVector(left, s * (1 + i * 0.23) * ease(fall)).addScaledVector(fwd, fall * (1.8 - i * 0.5));
+        node.position.y = mix(at.y, f.floor + 0.045, fall * fall) + 0.7 * Math.sin(Math.PI * fall);
+        node.position.lerp(hands[i], back);
+        node.rotation.set(mix(0.1, Math.PI / 2, fall * (1 - back)), yaw + s * fall * 2 * (1 - back), tilt * (1 - fall) * (1 - back), 'YXZ');
+      }
       // It has its eye on you, except when it can't bear to.
       const lid = id === 'flail' && busy ? 1 : stage === 'turns' ? 0.5 + 0.5 * Math.sin(time * 14) : dead ? 0.35 : stage === 'asleep' ? -0.2 : stage === 'down' || warn ? -0.16 : f.phase === 2 ? 0.25 : 0;
       shut += (Math.max(lid, blink(time), f.flinch * 0.7) - shut) * damp(26, dt);
@@ -451,6 +508,8 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       cards = HANDS;
+      surprised = false;
+      spilled = missed = 0;
       last = 'nothing';
       deaf = 0;
       first = true;
@@ -476,45 +535,44 @@ const plan: BossPlan = {
   wants: 'It has read what you are going to do, and it is frightened of there being anything it has not read.',
   // Any one of a line, a bell of your own, or a skirt that opens. None of them can be needed.
   owns: ['catch'],
-  eager: ['low', 'fan', 'fence', 'pack'],
   wakes: 2.4,
-  turns: 2,
+  turns: 1.25,
   ends: 3,
   palette: 'cards',
   phases: [
     {
       says: 'It reads out what you did last, and deals the thing that would have caught it.',
       hp: 150,
-      rest: 0.9,
+      rest: 0.33,
       moves: {
-        low: { ...low, does: 'You jump. (A ring of cards goes out along the floor.)', tell: 1.05, recover: 1.5 },
-        fan: { ...fan, does: 'You stay on your feet. (A fan as long as the room goes round at the height of a hat.)', tell: 1.15, recover: 1.5 },
-        pack: { ...pack, does: 'You stop there. (The whole pack comes down on it.)', tell: 1.2, sure: 0.42, recover: 1.4 },
-        fence: { ...fence, does: 'You keep away from it. (A fence of them comes round, and the only place without any is at its feet.)', tell: 1.5, recover: 1.5 },
+        low: { ...low, does: 'You jump. (A ring of cards goes out along the floor.)', tell: 1.05, recover: 2.65 },
+        fan: { ...fan, does: 'You stay on your feet. (A fan as long as the room goes round at the height of a hat.)', tell: 1.15, recover: 2.6 },
+        pack: { ...pack, does: 'You stop there. (The whole pack comes down on it.)', tell: 1.2, sure: 0.42, recover: 2.5 },
+        fence: { ...fence, does: 'You keep away from it. (A fence of them comes round, and the only place without any is at its feet.)', tell: 1.5, recover: 2.8 },
       },
     },
     {
       says: "It isn't going as it says, so it reads faster, and two at a time.",
       hp: 160,
-      rest: 0.7,
+      rest: 0.25,
       moves: {
-        low: { ...low, does: 'You jump.', tell: 0.9, recover: 1.4 },
+        low: { ...low, does: 'You jump.', tell: 0.9, recover: 2.6 },
         fan: { ...fan, does: 'You duck, and then you jump.', tell: 1, recover: 0.5, then: 'low2' },
-        low2: { ...low, does: 'And then you jump.', tell: 0.85, recover: 1.6, only: 'then' },
-        row: { ...row, does: 'You come straight at it. (They stand up out of the floor, one after another.)', tell: 1.1, sure: 0.35, recover: 1.5 },
-        pack: { ...pack, does: 'You stop there.', tell: 1.05, sure: 0.4, recover: 1.3 },
-        fence: { ...fence, does: 'You keep away from it.', tell: 1.35, recover: 1.5 },
+        low2: { ...low, does: 'And then you jump.', tell: 0.85, recover: 3.3, only: 'then' },
+        row: { ...row, does: 'You come straight at it. (They stand up out of the floor, one after another.)', tell: 1.1, sure: 0.35, recover: 2.5 },
+        pack: { ...pack, does: 'You stop there.', tell: 1.05, sure: 0.4, recover: 2.45 },
+        fence: { ...fence, does: 'You keep away from it.', tell: 1.35, recover: 2.8 },
       },
     },
     {
       says: 'It has one card left and will not read it. It has to look at you, and all it has is hands.',
       hp: 170,
-      rest: 1,
+      rest: 0.3,
       moves: {
-        flail: { does: 'All six come down round it, with its eyes shut.', tell: 0.95, active: 0.2, recover: 1.9, harm: 1, danger: [{ kind: 'disc', on: 'it', r: 3.2, high: 2.6 }], answers: ['away'], far: 3.4 },
-        grasp: { does: 'Puts them all back, and reaches.', tell: 0.95, sure: 0.3, active: 0.2, recover: 1.9, harm: 1, danger: [{ kind: 'lane', long: 5.2, wide: 1.8, high: 2.4 }], answers: ['away', 'behind'], far: 5.4 },
-        clap: { ...low, does: 'Claps, so as not to have to hear itself.', tell: 0.95, recover: 1.5 },
-        fan: { ...fan, does: 'Holds the last one out at arm\'s length, and turns away from it.', tell: 1, recover: 1.7 },
+        flail: { does: 'All six come down round it, with its eyes shut.', tell: 0.95, active: 0.2, recover: 2.8, harm: 1, danger: [{ kind: 'disc', on: 'it', r: 3.2, high: 2.6 }], answers: ['away'], far: 3.4 },
+        grasp: { does: 'Puts them all back, and reaches.', tell: 0.95, sure: 0.3, active: 0.2, recover: 2.8, harm: 1, danger: [{ kind: 'lane', long: 5.2, wide: 1.8, high: 2.4 }], answers: ['away', 'behind'], far: 5.4 },
+        clap: { ...low, does: 'Claps, so as not to have to hear itself.', tell: 0.95, recover: 2.65 },
+        fan: { ...fan, does: 'Holds the last one out at arm\'s length, and turns away from it.', tell: 1, recover: 2.65 },
       },
     },
   ],

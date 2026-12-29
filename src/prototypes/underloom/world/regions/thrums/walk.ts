@@ -769,6 +769,28 @@ function mouths(m: Mason, r: ShapeKit) {
       row = (t: number): [P, P] => [[x + 1.7 + Math.sin(t * 5 + dz) * 0.22, 39.4 - t * long, z + dz - (wide / 2) * (1 - t * 0.3)], [x + 1.7 + Math.sin(t * 5 + dz + 0.7) * 0.22, 39.4 - t * long - (t === 1 ? 0.7 : 0), z + dz + (wide / 2) * (1 - t * 0.2)]];
     for (let i = 0; i < 4; i++) m.quad(row((i + 1) / 4)[1], row((i + 1) / 4)[0], row(i / 4)[0], row(i / 4)[1], { tex: 'roving', tint: c.shade(tint, i % 2 ? 1 : 0.92), glow: 0.2, solid: false, cell: 99, double: true });
   }
+  // Two sorts of yarn hung to dry from the crossbar above each shipping bay.
+  // Another of the same green hangs over the foot of the road.
+  const skeins = (x: number, y: number, z: number, end: number, wool: boolean) => {
+    const step = Math.sign(x);
+    for (const q of [z - 1.58, z + 1.58]) {
+      const wall = step * Math.sqrt((WALL + 0.1) ** 2 - q * q);
+      m.bar([wall, y, q], [x, y, q], 0.13, peg, 6);
+      m.bar([wall, y + 1.4, q], [x + step * 0.6, y, q], 0.075, peg, 6);
+    }
+    m.bar([x, y, z - 1.75], [x, y, z + 1.75], 0.13, peg, 7);
+    for (let i = -2; i <= 2; i++) {
+      const dz = z + i * 0.57, bottom = end + Math.abs(i + 0.3) * 0.32 + (i % 2) * 0.18;
+      const p = (a: number, h: number, u = 0): P => [x + a, h, dz + u];
+      const tint = wool ? [0xfff2ce, 0xf4d8b6, 0xfffcf1] : [0x4ab69c, 0x72f2c0, 0x197f7d];
+      c.tube(m, [p(-0.26, y - 0.33), p(-0.19, y + 0.16), p(0.18, y + 0.16), p(0.25, y - 0.3),
+        p(0.28, bottom + 0.45, i * 0.1), p(0, bottom, i * 0.11), p(-0.26, bottom + 0.45, i * 0.1), p(-0.26, y - 0.33)],
+        0.24, { tex: 'roving', tint: tint[(i + 3) % 3], glow: wool ? 0.74 : 0.66, solid: false, cell: 2 }, { n: 6, caps: false });
+    }
+  };
+  skeins(-14.6, 5.6, 10.9, 2.6, false);
+  skeins(-18.7, 39, -7.8, 35.55, false);
+  skeins(18.9, 46.8, 6.8, 43.88, true);
   // The Drifts: white, and it has been blowing in.
   let_in(m, GAPS.fringe, { ...dim, tint: 0xd8c8bc }, { ...dim, tint: 0xc0b0a4 });
   const f = D('th-7');

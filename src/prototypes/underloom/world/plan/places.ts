@@ -201,6 +201,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'dr-9': { at: [236.3, -90, 22], face: 's' },
     'dr-10': { at: [258, -80, 25.3], face: 'e' },
     'dr-11': { at: [258, -78, 8.3], face: 'w' },
+    'dr-eye': { at: [201.3, -59.5, 20], face: 's' },
     'dr-12': { at: [201.3, -64, 20], face: 's' },
     'dr-13': { at: [254.3, -60, 54], face: 's' },
     'dr-14': { at: [230, -84, 89.3], face: 'e' },

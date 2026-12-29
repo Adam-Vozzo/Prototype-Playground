@@ -1,5 +1,25 @@
 # The Crown: the score
 
+## 29 December, before building
+
+The plan holds ten rooms. The eleventh here is the approach in the Harness. The album covers all 29 doorways on these eleven maps, in the rain. Numbers below refer to the 39 views in `out/before/heights.jpg`, counted from 1. These are the three worst things I saw in each, in order.
+
+| Place | First | Second | Third |
+| --- | --- | --- | --- |
+| Crown Stair (Harness, 39) | The top landing fills the whole view back. | At the bottom the rope ends in a wide empty floor with no clue to where the other end goes. | The flat yellow chevrons outshine the wheel in the light. |
+| Eaves (19–21) | A dark square floats beside the tall stair with lit dots above it. | From the leads the gable hides the scale of the tear. | The climb faces a long repeat of the same patch of slate. |
+| Kite Loft (22–23) | From beside the bed the post hides the ladder. | The wall opposite the stove is one repeated sheet of timber. | The lint is a white dot at the end of an empty aisle. |
+| Gutter Run (24–25) | The first stair reads as a dark ladder ending against the sky. | From the Cellar side the thin boards end square against space. | From above the boards and cable cut across the green beast's neck. Keep its head. |
+| Lightning Walk (26–27) | Coming round the Post landing the camera gets wedged against the masonry. | The pale upper deck has no visible grain. | From there the first mast hides most of the umbrella behind it. |
+| King Post (28–29) | From the Field the copper rod and its landing hide the stair's winding. | A beam masks Ravel at the inside turn from the storm door. | The grating at the foot is a set of equally bright orange bars. |
+| Storm Cellar (30–31) | Looking back through the shelves the camera escapes the vault into grey. | From the cork the floor and staircase run into one dark mass. | The small bottles look like flat cut-outs with identical white labels. |
+| Slate Field (1–9) | The hill ends against boards one can go through. I found no stop half a metre above the walk along the north, east or upper west edge, or behind the reel. | From the Post identical brickwork frames a flat, repeating sheet of lead. The break is invisible. | Every sleeper shouts pink. From the ridge even the little nest sinks into the tiles. |
+| Roost (10–18) | From the Field a crossed stick obscures the bird and the open road runs past it. | The bank looks like a cut loaf with the ladder buried in it. Sticks hang clear of it. | Outside it, bare slate ends beside a flat gold shelf in mid-air. The high landing has no visible support at its ends. |
+| Sword-Arm (32–34) | Looking back at the nest, both roofs still read as cut sheets in rain. | The bed fills the view from the shelf. | From the Reed lift, a grid of ties competes with the one gangway one can walk. |
+| Weathercock (35–38) | From the plank the square ends of the works are clearer than the town. | Pale round decks have the smoothness of paper. | The turn down to the hoop is lost among the stays. |
+
+The distant Kite already lies down and breathes. Its tail shows much better from the west sleeper than from the door. The bow above the iron already asks for On the Bias. The first sight of the bird and what it sits on still needs work. The roof beyond the Field and the town below the plank belong to the valley scenery.
+
 See ../bar.md. A draft of 25 December: `architect` has not read it. It says what the rooms should do, not what they do; the biggest gaps are marked, and ../handover/crown.md says what stands.
 
 The dance is the storm. **The gust** pushes: the Eaves teach it, the Walk trusts it on the way out and is turned on by it on the way back, the Weathercock needs it. **The iron** keeps time: five strokes for the
@@ -93,7 +113,7 @@ Every room now has a way in of its own: the Roost a bower of sticks, the Sword-A
 - **Leave**: the tail begins on the other side of a low wall.
 
 ### The Roost (still, then all of it)
-- **Enter**: no wind. No rain on this roof: it falls in a ring round it (not built: it rains here now). Two eyes.
+- **Enter**: no wind. Rain falls round the nest until the Kite wakes. Two eyes.
 - **Question**: is that a roof?
 - **Steps**: nearer, slower than one has gone all day.
 - **Turn**: it stands up, and the ring closes.

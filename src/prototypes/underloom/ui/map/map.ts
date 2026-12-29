@@ -6,6 +6,9 @@ import * as T from 'three';
 import { ArrowLeft, Globe, House, KeySquare, LocateFixed, Pin, Spool, X } from 'lucide';
 import { h } from '../../../../lib/dom';
 import type { Game } from '../../game/types';
+import { folk } from '../../story/folk';
+import { hasNews } from '../../story/news';
+import { bell, drawBell } from '../bells';
 import type { DoorPlan, P3 } from '../../world/types';
 import { atlasOf, been, hereOf, knownOf, looks, PINS, stand, standing, tell, type DoorStand, type Known, type PinShape } from '../known';
 import { button, type Desk, type Layer, type Nav } from '../parts';
@@ -40,6 +43,7 @@ interface Mark {
   foot?: boolean;
   end?: boolean;
   stopped?: boolean;
+  news?: boolean;
 }
 
 export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known, texel: () => number) {
@@ -212,7 +216,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       if (r.plan.bed) marks.push({ at: seenAt(r.plan.bed), art: 'bed', color: '#a9c98f', room: r.id });
       for (const i of r.plan.items ?? []) if (m.items[i.id] && !game.save.taken?.[i.id]) marks.push({ at: seenAt(i.id), art: 'item', color: '#ddb060', room: r.id });
     }
-    for (const p of Object.values(m.people)) if (laid.spots.has(p.room)) marks.push({ at: p.at, art: 'person', color: BONE, room: p.room, foot: true });
+    for (const [who, p] of Object.entries(m.people)) {
+      if (laid.spots.has(p.room)) marks.push({ at: p.at, art: 'person', color: BONE, room: p.room, foot: true, news: hasNews(game, who, p.room) });
+    }
     for (const p of m.pins) marks.push({ at: p.at, art: pinArt[p.shape], color: pinHue[p.shape], room: p.room, shaft: true, foot: true });
     dirty = true;
 
@@ -359,7 +365,10 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const line = [
       id === here() ? 'You are here.' : walked ? '' : 'On the board, not walked yet.',
       walked && r.plan.bed ? 'There is a bed.' : '',
-      ...Object.values(m.people).filter((p) => p.room === id).map((p) => `${p.name} is here.`),
+      ...Object.entries(m.people).filter(([, p]) => p.room === id).map(([who, p]) => {
+        const name = folk[who]?.name ?? p.name;
+        return hasNews(game, who, id) ? `${name} ${who === 'threes' ? 'have' : 'has'} something new to say.` : `Last seen here: ${name}.`;
+      }),
     ].filter(Boolean);
     const left = (r.plan.items ?? []).filter((i) => m.items[i.id] && !game.save.taken?.[i.id]).map((i) => kinds[i.kind]);
     if (left.length) line.push(`Seen and left: ${left.join(', ')}.`);
@@ -528,6 +537,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         row('cross', CHALK, 'It stopped you'),
         row('bed', '#a9c98f', 'Bed'),
         row('person', BONE, 'Somebody'),
+        h('li', {}, h('span', { class: 'ul-map-key-mark' }, bell()), 'Something new to say'),
         row('item', '#ddb060', 'Seen and left'),
         row('ball', pinHue.ball, 'Your pin', true),
       ),
@@ -1019,10 +1029,10 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const at = (m: Mark) => C.project(m.at);
     const order = marks.map((m) => ({ m, s: { ...at(m) }, l: lit.get(m.room) ?? 0 })).filter((e) => e.l > 0.2 && e.s.depth > 0);
     order.sort((a, b) => b.s.depth - a.s.depth);
-    // from far off only the ways on and your own pins are worth the room
+    // From far off keep just the ways on, new conversations and your own pins.
     const few = world && mpt > 0.7;
     for (const { m, s, l } of order) {
-      if (few && !m.end && !m.stopped && !m.shaft) continue;
+      if (few && !m.end && !m.stopped && !m.shaft && !m.news) continue;
       if (m.far && (mpt > 0.9 || l < 0.6)) continue;
       const age = now - (born.get(m.room) ?? -9);
       if (age < 0.12) continue;
@@ -1036,6 +1046,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         // seen and never tried: a thread hangs out of it. Tried and shut: crossed off.
         put(p, m.end ? 'end' : 'cross', m.end ? THREAD : '#d8c9a4', s.x + 5, s.y + (ends && !still.matches ? Math.round(Math.sin(now * 5) * 1) : 0) + 5);
       } else put(p, m.art, m.color, s.x, s.y, m.foot ? 'foot' : 'mid', m.shaft);
+      if (m.news) drawBell(p.c, s.x, s.y - 11, 12);
     }
     p.c.globalAlpha = 1;
     if (world) {
@@ -1078,7 +1089,13 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       const half = tag.offsetWidth / 2 + 8,
         W = root.clientWidth;
       const x = Math.max(half, Math.min(W - half, q.x * texel())),
-        y = Math.max(head.offsetTop + head.offsetHeight + 26, q.y * texel() - 6);
+        top = head.offsetTop + head.offsetHeight + 26;
+      let y = Math.max(top, q.y * texel() - 6);
+      for (const { m, s } of order) {
+        if (!m.news || Math.abs(s.x * texel() - x) > half) continue;
+        const above = (s.y - 25) * texel();
+        if (above < y && (s.y - 10) * texel() > y - tag.offsetHeight) y = Math.max(top, above);
+      }
       tag.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
       tag.classList.toggle('is-in', C.project(r.at).depth > 0);
     } else tag.classList.remove('is-in');
