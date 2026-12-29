@@ -176,4 +176,3 @@ export function returnBelt(m: Mason) {
   m.lamp(3.75, 4.1, 9.8, 0xffb44d, 10, 3.2);
   m.lamp(5.4, 3.1, 3.4, 0xffc467, 7.6, 4.1);
 }
-
