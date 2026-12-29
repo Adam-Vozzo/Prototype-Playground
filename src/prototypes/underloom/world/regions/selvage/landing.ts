@@ -12,9 +12,9 @@ export const STAVE = { x: 3, z: 1, gap: 1.2, thick: 1.1, deep: 7 };
 const out = STAVE.gap + STAVE.thick,
   half = STAVE.deep / 2;
 
-export const floor: Coat = { tex: 'washedoak', tint: 0xc6b496, solid: 'wood', cell: 3 },
+export const floor: Coat = { tex: 'washedoak', tint: 0xaea292, solid: 'wood', cell: 3 },
   rib: Coat = { tex: 'washedoak', tint: 0x8a6448, solid: 'wood', cell: 6 },
-  cope: Coat = { tex: 'washedoak', tint: 0x74523c, solid: 'wood', cell: 4 },
+  cope: Coat = { tex: 'washedoak', tint: 0x574650, solid: 'wood', cell: 4 },
   steel: Coat = { tex: 'reediron', tint: 0x7c8a94, solid: 'metal', cell: 6 },
   hawser: Coat = { tex: 'twist', tint: 0xe8d8b6, solid: false, cell: 6 };
 
@@ -60,11 +60,28 @@ export function boards(m: Mason, o: Landing) {
     for (let i = 0; i < many; i++) {
       const [z0, z1] = [cuts[k] + ((cuts[k + 1] - cuts[k]) * i) / many, cuts[k] + ((cuts[k + 1] - cuts[k]) * (i + 1)) / many],
         [a, b] = [span(z0), span(z1)],
-        c = { ...floor, tint: shade(o.tint ?? floor.tint!, 0.97 + ((i * 7 + k * 3) % 5) * 0.012) },
+        c = { ...floor, tint: shade(o.tint ?? floor.tint!, 0.91 + ((i * 7 + k * 3 + y) % 11) * 0.018) },
         cut = on && k === 1,
         // Either side of the staves, or right across.
         lay = (l0: number, l1: number, r0: number, r1: number) => {
-          m.quad([l1, y, z1], [r1, y, z1], [r0, y, z0], [l0, y, z0], c);
+          // The annual rings follow a plank right through the cut-out.
+          const u = ((i * 3 + k) % 8 * 18 + 1.5) / 144;
+          const v = (i * 0.683 + k * 0.264) % 1;
+          const surface = (f: number, h: number): P => [l0 * (1 - f) + r0 * f + ((l1 - l0) * (1 - f) + (r1 - r0) * f) * h, y, z0 + (z1 - z0) * h];
+          const mark = (f: number, h: number) => {
+            const [a, , b] = surface(f, h);
+            const wear = Math.exp(-(((Math.hypot(a - x, b - z) - r * 0.71) / 1.35) ** 2));
+            return shade(c.tint, (0.88 + 0.23 * wear) * (h === 0 ? 0.56 : 1));
+          };
+          const n = Math.max(1, Math.ceil(Math.max(r1 - l1, r0 - l0) / 1.45));
+          for (let j = 0; j < n; j++) {
+            const a = j / n, b = (j + 1) / n;
+            for (const [e, g] of [[0, 0.035], [0.035, 1]]) {
+              const uv = (f: number, h: number): [number, number] => [u + h * 15 / 144, v + surface(f, h)[0] / 4.8];
+              m.quad(surface(a, g), surface(b, g), surface(b, e), surface(a, e), { ...c, cell: 99 },
+                [uv(a, g), uv(b, g), uv(b, e), uv(a, e)], { tint: [mark(a, g), mark(b, g), mark(b, e), mark(a, e)] });
+            }
+          }
           m.quad([l0, y - 0.2, z0], [r0, y - 0.2, z0], [r1, y - 0.2, z1], [l1, y - 0.2, z1], { ...rib, tint: shade(0xa88462, 0.9 + ((i * 5) % 4) * 0.05) });
         };
       if (cut) lay(a[0], b[0], STAVE.x - out, STAVE.x - out), lay(STAVE.x + out, STAVE.x + out, a[1], b[1]);
@@ -160,7 +177,22 @@ export function gangway(m: Mason, y: number, r: number, half: number, to: [x: nu
       o: Q = [(p[0] + u[0]) / 2, (p[1] + u[1]) / 2],
       local = ([x, z]: Q, h = 0): P => [(x - o[0]) * Math.cos(w) - (z - o[1]) * Math.sin(w), h, (x - o[0]) * Math.sin(w) + (z - o[1]) * Math.cos(w)];
     m.at(o[0], y, o[1], w, () => {
-      m.quad(local(p), local(q), local(u), local(v), { ...floor, tint: shade(floor.tint!, 0.94 + ((i * 7) % 5) * 0.03) });
+      const a = ((i * 3) % 8 * 18 + 1.5) / 144, b = a + 15 / 144, d = Math.sin(i * 7.3);
+      const tone = shade(0xbba99b, 0.89 + 0.17 * Math.abs(d));
+      // The planks are shadowed at both ends by the coping. Sample
+      // the middle of the way too, where the nails have worn bright.
+      for (let j = 0; j < 4; j++) {
+        const l = j / 2 - 1, h = l + 0.5;
+        const uv = (s: number, t: number): [number, number] => [s, d + 0.43 * (t + 1)];
+        const stain = (t: number) => shade(tone, 1.05 - 0.26 * Math.abs(t));
+        m.quad(local(side(l, t1)), local(side(h, t1)), local(side(h, t0)), local(side(l, t0)),
+          { ...floor, tint: tone, cell: 99 }, [uv(a, l), uv(a, h), uv(b, h), uv(b, l)],
+          { tint: [stain(l), stain(h), stain(h), stain(l)] });
+      }
+      for (const j of [-1, 1]) {
+        const [x, z] = side(j * 0.8, (t0 + t1) / 2);
+        m.bar(local([x, z]), local([x, z], 0.018), 0.044, deco(steel), 5);
+      }
       m.quad(local(v, -0.2), local(u, -0.2), local(q, -0.2), local(p, -0.2), { ...rib, tint: 0xa88462 });
     });
   }
@@ -224,5 +256,5 @@ export function coil(m: Mason, x: number, y: number, z: number, r = 0.85, turn =
       k = i < 15 ? r * (0.62 + (0.38 * i) / 15) : i < 36 ? r * (1 - ((i - 15) % 12) * 0.014) : r * (1 - (i - 36) * 0.055);
     pts.push([x + Math.sin(a) * k, y + 0.1 + (i < 15 ? 0 : Math.min(3, (i - 15) / 9) * 0.17), z + Math.cos(a) * k]);
   }
-  tube(m, pts, 0.1, hawser, { n: 5, caps: true });
+  tube(m, pts, 0.1, { ...hawser, solid: 'cloth' }, { n: 5, caps: true });
 }

@@ -82,7 +82,7 @@ function knot(m: Mason, h: number, shed: boolean) {
   }
   for (const s of [-1, 1]) {
     m.box(s * 3.13, -0.48, 0.51, 3.62, 0.57, 0.88, iron);
-    beam(m, [s * 2.25, h + 0.47, 0.39], [s * 4.52, 0, 0.39], 0.69, 0.46, iron);
+    beam(m, [s * 2.25, h + 0.47, 0.39], [s * 4.52, 0, 0.39], 0.69, 0.46, shed ? iron : { ...iron, solid: 'metal' });
     // Take the red lashing over the head, then back round the
     // roller. Keep the space between the two posts for the seal.
     m.bar([s * 1.72, 0.21, 0.59], [s * 1.72, h + 0.61, 0.59], 0.23, tie, 6);
@@ -108,7 +108,7 @@ function knot(m: Mason, h: number, shed: boolean) {
         }
       }
     } else {
-      m.bar([s * 1.78, h + 0.2, 0.75], [s * 4.38 - 0.3, 0, 0.76], 0.15, { ...flax, tint: 0xffad21, glow: 0.94 }, 5);
+      m.bar([s * 1.78, h + 0.2, 0.75], [s * 4.38 - 0.3, 0, 0.76], 0.15, { ...flax, solid: 'cloth', tint: 0xffad21, glow: 0.94 }, 5);
     }
   }
 }

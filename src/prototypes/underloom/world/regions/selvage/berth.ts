@@ -10,6 +10,7 @@ import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, railing, ring, tube, type P } from './kit';
 import { boards as plank, green, iron, portal, skirt, steps, timber as dark } from './bits';
+import { canopy, handrails, lastPier } from './platform';
 import { timetable } from './timetable';
 
 /** Out here it is always just after sunset: violet wood, and what is lit is lit by lamps. */
@@ -140,11 +141,13 @@ export const berth: Shape = (m, r) => {
 
   // The quay. Along the track a white line, for people to stand behind.
   // It ends where the track leaves the ground. The end with the bench was laid later, and the other way.
-  joistFloor(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { b: frame, top: { ...boards, tint: 0xac9692 }, lip: false });
+  joistFloor(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { b: frame, top: { ...boards, tint: 0x958382 }, lip: false });
   skirt(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { coat, skip: 'n' });
-  joistFloor(m, BENCH.x, -0.03, BENCH.z, 4.3, 8.2, { yaw: BENCH.yaw, b: frame, top: { ...boards, tint: 0xa08a88 }, lip: false, over: 0.03 });
+  joistFloor(m, BENCH.x, -0.03, BENCH.z, 4.3, 8.2, { yaw: BENCH.yaw, b: frame, top: { ...boards, tint: 0x897778 }, lip: false, over: 0.03 });
   skirt(m, BENCH.x, 0, BENCH.z + 0.1, 8.3, 4.2, { coat, skip: 'n' });
   waited(m);
+  canopy(m);
+  lastPier(m);
   joistFloor(m, -13.38, 0, 2.55, 3.9, 2.9, { b: frame, top: boards });
   skirt(m, -13.38, 0, 2.55, 3.9, 2.9, { coat, skip: 'n', h: 0.66 });
   m.box(-2.3, 0, -9.55, 0.24, 0.012, 12.6, deco({ tex: 'plaster', tint: 0xf4ead2, cell: 3 }), 'b');
@@ -211,17 +214,14 @@ export const berth: Shape = (m, r) => {
   // climb. A carpet turns to the carriage, under the hanging station board.
   const enamel = deco({ ...iron, tint: green }), brass = deco({ ...iron, tint: 0xffc067, glow: 0.65 }),
     lit = deco({ tex: 'plain', tint: runs ? 0x8cffbc : 0xff9151, glow: 1.2 });
-  m.at(3.25, 0, 0, 0, () => {
-    for (const x of [-12.3, -8.1]) {
-      hanger(m, [x, 24, -4.58], [x, 4.22, -4.58], { r: 0.04, hold: false });
-      m.bar([x, 4.22, -4.58], [x, 4.52, -4.58], 0.1, brass, 8);
-    }
+  m.at(3.25, 0.42, 0, 0, () => {
+    for (const x of [-12.3, -8.1]) m.bar([x, 4.22, -4.58], [x, 4.52, -4.58], 0.1, brass, 8);
     for (const y of [2.75, 4.19]) m.box(-10.2, y, -4.58, 5.06, 0.09, 0.24, brass);
     for (const x of [-12.65, -7.75]) m.box(x, 2.84, -4.58, 0.1, 1.35, 0.18, enamel);
     m.box(-7.18, 2.82, -4.58, 1.08, 1.37, 0.1, enamel);
     for (const k of [-1, 1]) beam(m, [-7.42, 3.51 + k * 0.35, -4.7], [-6.91, 3.51, -4.7], 0.11, 0.1, lit);
   });
-  m.box(-7.22, 0.015, -6.9, 10.6, 0.018, 1.74, deco({ tex: 'felt', tint: 0x156862, glow: 0.33 }), 'b');
+  m.box(-7.22, 0.015, -6.9, 10.6, 0.018, 1.74, deco({ tex: 'felt', tint: 0x1d605d, glow: 0.33 }), 'b');
   for (const s of [-1, 1]) {
     m.box(-7.22, 0.035, -6.9 + s * 0.76, 10.6, 0.009, 0.04, brass, 'b');
     for (const x of [-9, -8.4, -4.4, -3.8])
@@ -307,7 +307,8 @@ export const berth: Shape = (m, r) => {
   });
 
   // The stair for people with shopping: along the edge, round the corner, and along the other one.
-  const stair = { coat: boards, frame: timber };
+  handrails(m);
+  const stair = { coat: { ...boards, tint: 0xc1b39e }, frame: { ...timber, tint: 0x34605e } };
   steps(m, -13.6, 0, 3.4, Math.PI, 2, 8, 9.6, stair);
   joistFloor(m, -13.5, 8, 14.2, 2.8, 2.6, { b: frame, top: boards });
   skirt(m, -13.5, 8, 14.2, 2.8, 2.6, { coat, skip: 'n' });
