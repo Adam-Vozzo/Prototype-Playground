@@ -118,7 +118,7 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
   }
   function strike(tip: V3, foot: number, power: number) {
     const far = hero.pos.distanceTo(tip);
-    seen.push({ from: tip.clone().add(new T.Vector3(noise(was, 1) * 9, 46, noise(was, 2) * 9)), to: tip.clone(), foot, t: 0, wide: 0.7 + far * 0.012, seed: was });
+    seen.push({ from: tip.clone().add(new T.Vector3(noise(was, 1) * 9, 46, noise(was, 2) * 9)), to: tip.clone(), foot, t: 0, wide: 0.125 + Math.min(far, 80) * 0.003, seed: was });
     if (seen.length > 3) seen.shift();
     flash = 0;
     bright = power * Math.max(0.35, 1 - far / 90);
@@ -198,7 +198,7 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
           to = other?.tip ?? b.copy(aim).setY(aim.y + 1.6);
         hum?.level(k);
         // Who it is going to be: a thread of light, from the cloud down.
-        strokes.line(c.copy(to).setY(to.y + 34), to, 0.05 + 0.1 * k, 'thread', 0, warn, 0.2 + 0.6 * k, 1);
+        strokes.line(c.copy(to).setY(to.y + 34), to, 0.05 + 0.1 * k, 'thread', 0, warn, 0.2 + 0.6 * k, 0.94);
         strokes.card(to, 0.7 + k * 1.1, 'halo', 0, warn, 0.25 + 0.45 * k, 1);
         if (!other) ringed(strokes, aim, HURTS, 0.25 + 0.65 * k);
         if (!calm && Math.random() < dt * 18 * k) game.fx.burst('spark', a.copy(hero.pos).setY(hero.pos.y + 1.5), { count: 1, speed: 1.5 });
@@ -235,21 +235,27 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
     }
     /* what is seen of it */
     for (const s of seen) {
-      if ((s.t += dt) > 0.3) continue;
-      const fade = 1 - s.t / 0.3,
-        frame = calm ? 0 : Math.floor(s.t * 24);
-      let last = a.copy(s.from);
-      for (let i = 1; i <= 12; i++) {
-        const k = i / 12,
-          bend = 2.6 * Math.sin(k * Math.PI);
-        b.lerpVectors(s.from, s.to, k);
-        b.x += noise(i, s.seed + frame) * bend;
-        b.z += noise(i + 40, s.seed + frame) * bend;
-        strokes.line(last, b, s.wide * (1.5 - k * 0.5), 'arc', i + frame, ink, fade, 0.9);
-        last = a.copy(b);
-      }
-      if (s.foot < s.to.y - 1) strokes.line(s.to, c.copy(s.to).setY(s.foot), s.wide * 0.4, 'arc', frame, hot, fade * 0.8, 0.9);
-      strokes.card(s.to, 5 + s.wide * 3, 'halo', 0, ink, 0.5 * fade, 1);
+      if ((s.t += dt) > 0.24) continue;
+      // Fix the path for the life of the flash. A fine white thread runs
+      // inside a much softer blue one, through the very same bends.
+      const fade = Math.min(1, (0.24 - s.t) / 0.17);
+      const fork = (from: V3, to: V3, n: number, width: number, spread: number) => {
+        a.copy(from);
+        for (let i = 1; i <= n; i++) {
+          const k = i / n, bend = Math.sin(k * Math.PI) ** 0.68 * spread;
+          b.lerpVectors(from, to, k);
+          b.x += noise(i, s.seed) * bend;
+          b.z += noise(i + 40, s.seed) * bend;
+          // Pure additive strokes are square cards. Keep the long
+          // axis of the stroke between the two ends of the line.
+          strokes.line(a, b, width * 6, 'halo', 0, hot, fade * 0.48, 0.96);
+          strokes.line(a, b, width, 'thread', 0, ink, fade, 0.96);
+          a.copy(b);
+        }
+      };
+      fork(s.from, s.to, 39, s.wide, 1.55);
+      if (s.foot < s.to.y - 1) fork(s.to, c.copy(s.to).setY(s.foot), 9, s.wide * 0.72, 0.18);
+      strokes.card(s.to, 2.4 + s.wide * 6, 'halo', 0, ink, 0.6 * fade, 1);
     }
     // One flash for a stroke, never two; and for whoever would rather not, only the sixth, as a slow faint swell.
     if (here || flash < 1) {
