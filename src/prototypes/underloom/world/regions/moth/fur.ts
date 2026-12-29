@@ -41,6 +41,21 @@ function fur(m: Mason, y: Ground, spots: [x: number, z: number, long: number][],
 const HAIR: Coat = { tex: WOOL, solid: false, cell: 99, double: true },
   HAIRS: [number, number][] = [[0, 0], [0.1, 0], [0.1, 0.3], [0, 0.3]];
 
+/** An eye from her wing, stitched into silk. Draw in cloth coordinates
+ * so both the gold thread and the pupil follow the folds. */
+function eyespot(m: Mason, at: (x: number, y: number) => P) {
+  const turns = steps(0, tau, tau / 36),
+    widths = [0.008, 0.34, 0.4, 0.68, 0.79, 0.83, 0.98, 1.08],
+    hues = [0xffd5a5, 0x271638, 0x493565, 0xdd9158, 0xf1c390, 0x9a5270, 0x311941, 0x956b9a];
+  skin(m, (a, j) => {
+    const r = widths[j], bow = Math.cos(a) * r;
+    return at(bow * 1.16 - 0.12 * (1 - r), Math.sin(a) * r * (0.96 - 0.22 * Math.abs(bow)) + 0.24 * bow);
+  }, turns, widths.map((_, j) => j), c.deco({ tex: 'plain', double: true }), {
+    sampled: true,
+    tint: (_, j) => hues[j], glow: (_, j) => j === 4 || !j ? 0.86 : 0.42,
+  });
+}
+
 export const tinea: Shape = (m, r) => {
   outdoors(r);
   const down = track([[-24.4, 18, -7.7], [-18.6, 17.8, -9.4], [-15, 15, -17], [-4, 11, -20], [-0.4, 9.5, -14.4], [7, 7, -19.6], [16.6, 3, -16], [17, 0.6, -8.4], [12, 0, -3]], 3),
@@ -116,7 +131,7 @@ export const tinea: Shape = (m, r) => {
   /* The sides: fur on the north and the west, and on the other two the lining, drawn up in folds as high as one can see. */
   const back: Coat = { tex: 'plain', tint: 0x160e1a, solid: 'cloth', cell: 12 },
     furry = (_x: number, y: number) => blend(blend(PIT, SABLE, smooth(0, 16, y)), 0x8c7090, smooth(14, 30, y)),
-    silken = (_x: number, y: number) => blend(blend(0x6c30c8, INNER, smooth(2, 15, y)), 0x6a5488, smooth(14, 30, y));
+    silken = (_x: number, y: number) => blend(blend(0x432077, 0x231747, smooth(2, 15, y)), 0x6a5488, smooth(14, 30, y));
   for (const side of ['n', 'w'] as const) drapes(m, r, side, { top: 30, over: ground, behind: back, tex: WOOL, uv: 3, deep: 1.1, every: 1.3, rows: 4.4, tint: furry, glow: (_x, y) => 0.02 + 0.14 * smooth(14, 30, y), nibbles: side === 'n' ? [[-8, 23, 0.4], [5, 25, 0.3], [6.4, 24.2, 0.2]] : [[8, 26, 0.36]] });
   for (const side of ['s', 'e'] as const) drapes(m, r, side, { top: 30, over: ground, behind: back, tex: WOOL, uv: 4, deep: 1.2, every: 1.3, rows: 4.4, tint: silken, glow: (_x, y) => 0.05 + 0.16 * smooth(9, 0, y) + 0.12 * smooth(14, 30, y), nibbles: side === 's' ? [[-9, 24, 0.36], [11, 26, 0.3]] : [] });
   const trunks: [x: number, z: number, waist: number, crown: number][] = [[-19.6, 14, 1.9, 4], [20, -20, 1.8, 3.6], [-20.4, -19.4, 1.7, 3.4], [21, 3, 1.4, 2.6], [-12, 20.6, 1.6, 2.9], [6, 21, 1.5, 2.6]],
@@ -125,7 +140,7 @@ export const tinea: Shape = (m, r) => {
   r.ceiling({ tex: 'plain', tint: 0xe8dcf4, glow: 1.2, solid: false, cell: 99 }, { y: 31.6 });
   const halo = (x: number, z: number) => smooth(12, 4.4, from(x, z));
   eaten(m, steps(-23.7, 23.7, 2.4), steps(-23.7, 23.7, 2.4), (x, z) => [x, roof(x, z), z], (x, z) => outside(open, x, z), () => ({ tex: WOOL, solid: 'cloth', cell: 99 }), (x, z) => [x / 4, z / 4], { tint: (x, z) => blend(0x54405c, 0xe0ccf0, halo(x, z)), glow: (x, z) => 0.06 + 0.5 * halo(x, z) });
-  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { sampled: true, crown, foot: 2.2, over: ground, lobes: 7, tex: WOOL, uv: 3, tint: (t) => blend(x > -13 && z > 0 ? 0x4a2494 : 0x46323c, 0x745c7c, t), glow: (t) => 0.03 + 0.06 * t });
+  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { sampled: true, crown, foot: 2.2, over: ground, lobes: 7, tex: WOOL, uv: 3, tint: (t) => blend(x > -13 && z > 0 ? 0x321858 : 0x302038, 0x604578, t), glow: (t) => 0.03 + 0.06 * t });
 
   /* The great sleeves trail from the roof. One cuff has slipped further
    * down the wall. A turned band of pale fur goes round each dark mouth. */
@@ -140,9 +155,16 @@ export const tinea: Shape = (m, r) => {
       circle = steps(0, tau, tau / 48);
     skin(m, sleeve, circle, [0, 0.25, 0.55, 0.73, 0.77, 0.79, 0.82, 0.91, 1], { ...HAIR, tex: 'herringbone' }, {
       flip: true, uv: (a, t) => [a * 1.9, t * 5],
-      tint: (a, t) => t > 0.8 ? blend(0xa17a88, 0xecd0b5, 0.64 + 0.3 * Math.sin(13 * a)) : t === 0.77 ? 0xfbc582 : blend(0x3e235b, 0x762f76, t),
-      glow: (_, t) => t > 0.74 ? 0.32 : 0.15,
+      tint: (a, t) => t > 0.8 ? blend(0xa17a88, 0xecd0b5, 0.64 + 0.3 * Math.sin(13 * a)) : t === 0.77 ? 0xfbc582 : blend(0x402459, 0x9540a8, t),
+      glow: (_, t) => t > 0.74 ? 0.32 : 0.42,
     });
+    eyespot(m, (u, v) => sleeve(tau * 0.75 + hand * 0.49 * u, 0.49 - 0.16 * v, 0.48));
+    // The long veins go all the way back into the shoulder.
+    for (const s of [-1, 1]) {
+      const thread = steps(0, 1, 0.045).map((t) =>
+        sleeve(tau * 0.75 + s * (0.18 + 0.53 * Math.sin(t * 2.6)), 0.75 * t, 0.28));
+      c.tube(m, thread, 0.068, c.deco({ tex: 'twist', tint: 0xd497ad, glow: 0.43 }), { n: 5 });
+    }
     for (const t of [0.82, 1]) c.tube(m, circle.map((a) => sleeve(a, t)), t === 1 ? 0.48 : 0.24, c.deco({ tex: WOOL, tint: 0xffdfbc, glow: 0.29 }), { n: 7, caps: false });
     const mouth = (a: number, t: number): P => {
       const [x, y, z] = sleeve(a, 1);
@@ -173,6 +195,26 @@ export const tinea: Shape = (m, r) => {
   }
   c.tube(m, around.map((a) => hollow(a, 1)), 0.052, c.deco({ tex: 'twist', tint: 0xffe8b0, glow: 0.64 }), { n: 5, caps: false });
   for (const [x, z, s] of [[9.53, 7.86, 0.34], [9.38, 8.12, 0.19], [9.62, 8.35, 0.12], [9.56, 8.76, 0.11]]) puffball(m, [x, 0.02, z], s);
+
+  // Scallops of the same silk drop down the far lining, below the
+  // sleeves. The long hems lie behind the standing lamps.
+  for (const hand of [-1, 1]) {
+    const hem = (u: number) => 7.1 + 2.3 * Math.cos(3.1 * u) + 0.42 * Math.cos(19 * u),
+      border = (u: number, y: number, lift = 0): P => [1 + hand * (0.3 + 16.1 * u), y,
+        22.1 + 0.38 * Math.cos(18 * u + y * 0.12) + 0.18 * Math.cos(32 * u) - lift],
+      run = steps(0, 1, 0.025);
+    skin(m, (u, t) => border(u, mix(hem(u), 29.15, t)), run, [0, 0.025, 0.045, 0.17, 0.34, 0.6, 0.85, 1],
+      c.deco({ tex: 'herringbone', double: true }), {
+        uv: (u, t) => [u * 7, t * 9], glow: (_, t) => t < 0.04 ? 0.36 : 0.17,
+        tint: (u, t) => t < 0.04 ? 0xb07194 : blend(0x371951, 0x70339c, 0.5 + 0.42 * Math.cos(18 * u)),
+      });
+    eyespot(m, (u, v) => border(0.58 + u * 0.159, 11.45 + v * 2.34, 0.19));
+    for (let i = 1; i < 10; i++) {
+      const u = i / 10;
+      c.tube(m, [border(u, hem(u) + 0.15), border(u, hem(u) - 0.3), border(u, hem(u) - 0.81)],
+        (t) => t < 0.49 ? 0.06 : 0.13, c.deco({ tex: 'twist', tint: 0xb5849e, glow: 0.27 }), { n: 5 });
+    }
+  }
 
   /* Her children, on the great pole and under the roof. */
   for (const [i, [x, long]] of ([[-15, 4], [-10.4, 6.6], [-3, 3.4], [2.6, 7.4], [9, 4.6], [15, 6]] as const).entries()) k.cocoon(m, i % 2 ? r : null, x, 23.8, -21 + 0.4 * Math.sin(i * 2), awake(r) ? 0.9 : 1.6 + (i % 3) * 0.5, { thread: long + 0.6, lit: i % 2 === 1 });

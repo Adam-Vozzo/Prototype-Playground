@@ -18,7 +18,7 @@ export const SIGNAL = 0x27ae9f;
 const CREAM = 0xf6e6c4,
   HEMP = 0xf8c488,
   /** Laid up round the walls it stands in its own shade: it is what the ring is seen against. */
-  LAID = 0xd09a80,
+  LAID = 0x284a68,
   timber: Coat = { tex: 'plank', tint: 0x8c6864, solid: 'wood', cell: 2, glow: 0.1 },
   gloom: Coat = { ...timber, tint: 0x5a4450 };
 
@@ -187,6 +187,36 @@ function lain(each: number): Step[] {
   return out;
 }
 
+/** The same dyed canvas as the pennant, drawn over all the turns of
+ * the hawser. The eyes of the two splices pass through each other. */
+function whipping(m: Mason, courses: number) {
+  const h = courses * 2 * R,
+    cloth = c.deco({ tex: 'rag', uv: 1.7, double: true, glow: 0.24 }),
+    at = (u: number, y: number, lift = 0): P => [
+      u * (0.97 + 0.12 * Math.cos(y * TAU / h)) + 0.1 * Math.sin(y),
+      y, 1 - 0.065 * Math.cos(y * TAU / (2 * R)) + lift,
+    ],
+    line = [-1, -0.9, -0.81, 0.81, 0.9, 1],
+    levels = [0.03, ...Array.from({ length: courses * 2 }, (_, i) => R * (i + 1)), h + 0.12];
+  for (let j = 1; j < line.length; j++) {
+    const u = line[j - 1], v = line[j],
+      tint = [0x0c4050, 0xb7d9bc, SIGNAL, 0xb7d9bc, 0x0c4050][j - 1];
+    for (let i = 1; i < levels.length; i++) {
+      const a = levels[i - 1], b = levels[i];
+      m.quad(at(u, a), at(v, a), at(v, b), at(u, b), { ...cloth, tint });
+    }
+    m.quad(at(u, h + 0.12), at(v, h + 0.12), [v, h - 0.14, -0.3], [u, h - 0.14, -0.3], { ...cloth, tint });
+    m.quad(at(v, 0.03), at(u, 0.03), [u, 0.06, 0], [v, 0.06, 0], { ...cloth, tint });
+  }
+  for (const s of [-1, 1]) {
+    const loop = Array.from({ length: 17 }, (_, i) => {
+      const a = TAU * i / 16;
+      return at(0.61 * Math.sin(a), h - 2.72 + s * (0.78 - 0.93 * Math.cos(a)), 0.14 + s * 0.08 * Math.sin(2 * a));
+    });
+    c.tube(m, loop, 0.083, c.deco({ tex: 'twist', tint: s > 0 ? 0xbde2cc : 0x70b7ad, glow: 0.36 }), { n: 5, caps: false });
+  }
+}
+
 /** The room itself. 44 x 24 x 44. */
 export function coiled(m: Mason, r: ShapeKit) {
   const out = r.doors['th-4'].at,
@@ -200,7 +230,7 @@ export function coiled(m: Mason, r: ShapeKit) {
   const haze = (x: number, y: number, z: number): number => {
     const up = Math.min(1, Math.max(0, (y - 7) / 14)),
       sun = Math.exp(-((Math.hypot((x - 11) * 0.7, (y - 9) * 1.25, (z + 19) * 0.55) / 9.5) ** 2));
-    return blend(up < 0.5 ? blend(0xe09a70, 0x9a6270, up * 2) : blend(0x9a6270, 0x3c2646, up * 2 - 1), 0xffc474, sun * 0.9);
+    return blend(up < 0.5 ? blend(0x5d687e, 0x48536c, up * 2) : blend(0x48536c, 0x26213e, up * 2 - 1), 0xffc474, sun * 0.85);
   };
   const port = { x0: 3.6, x1: 13, y0: 11.8, y1: 20.6 },
     hidden: Coat = { ...flat(0x33262f, 0.6), solid: 'cloth' },
@@ -307,7 +337,7 @@ export function coiled(m: Mason, r: ShapeKit) {
     for (let b = 1; b < 5; b++) put([p[0] + tx * Math.sin((b / 5) * Math.PI) * R, p[1] + R * (1 - Math.cos((b / 5) * Math.PI)), p[2] + tz * Math.sin((b / 5) * Math.PI) * R], s, -1);
   }
   strands(m, way, R, LAID, {
-    glow: 0.16,
+    glow: 0.22,
     // The three lowest are what one stands with one's back to.
     fine: (i) => (level[i] < 0 || level[i - 1] < 0 ? 3 : level[i] <= 2 ? 2 : 1),
     keep: (o, i) => {
@@ -320,6 +350,12 @@ export function coiled(m: Mason, r: ShapeKit) {
     },
   });
   cut(m, way[0], way[1], R, c.shade(LAID, 1.2));
+  // Bind the straight runs, clear of the corners and both loose ends.
+  for (const [x, z, yaw, courses] of [[-LINE, 4, TAU / 4, 6], [-LINE, -9, TAU / 4, 6],
+    [-9, -LINE, 0, 6], [8, -LINE, 0, 5], [LINE, -8, -TAU / 4, 5],
+    [LINE, 8, -TAU / 4, 5], [6, LINE, TAU / 2, 5]]) {
+    m.at(x, 0, z, yaw, () => whipping(m, courses));
+  }
   // Up from the last course, over the beam, through the hall and out.
   const top = way[way.length - 1],
     BEAM: P = [8.8, 19.6, -17.4],
@@ -454,7 +490,7 @@ export function coiled(m: Mason, r: ShapeKit) {
       const [u0, u1, v0, v1] = [(i / N) * 2 - 1, ((i + 1) / N) * 2 - 1, (j / N) * 2 - 1, ((j + 1) / N) * 2 - 1],
         // What the port throws up into it.
         near = Math.exp(-((Math.hypot(u0 + 0.35, (v0 - 0.95) * 0.9) / 0.75) ** 2)),
-        tint = blend(blend(0x54404e, 0x5e4856, (i % 3) / 2), 0xb0806e, near * 0.8);
+        tint = blend(blend(0x293045, 0x363f56, (i % 3) / 2), 0x946668, near * 0.74);
       m.quad(sail(u0, v1), sail(u1, v1), sail(u1, v0), sail(u0, v0), { tex: 'rag', tint, glow: 0.45, double: true, solid: false, cell: 99 });
     }
   for (const [u, v, x, z] of [[-1, -1, -19.6, -19.6], [1, -1, 19.6, -19.6], [1, 1, 19.6, 12], [-1, 1, -19.6, 12]]) {
@@ -530,9 +566,9 @@ export function coiled(m: Mason, r: ShapeKit) {
   c.clutter(m, -7.4, 0, 21.2, 0.1, ['basket', 'sack'], { tint: 0xb39480, n: 3, wide: 1.6 });
 
   /* The day, through the port and down on to the ring; what comes back up from there; and a little from nowhere, so that no corner is a hole. */
-  for (const [x, y, z] of [[-34, 48, 72], [-32, 50, 74]]) m.lamp(x, y, z, 0xffc88a, 190, 24);
-  m.lamp(7, 3, -6, 0xffa468, 34, 3.4);
-  m.lamp(-6, 13, 8, 0xd8949c, 34, 2);
+  for (const [x, y, z] of [[-34, 48, 72], [-32, 50, 74]]) m.lamp(x, y, z, 0xffd497, 190, 20);
+  m.lamp(5, 4.8, -5, 0xffb873, 23, 4.4);
+  m.lamp(-6, 13, 8, 0x99bfe2, 28, 2.2);
   m.lamp(-13, 9, 13, 0xe09c84, 18, 1.6);
 
   r.mark('snarl', 4, 0, -4, Math.atan2(-22.7, 26));

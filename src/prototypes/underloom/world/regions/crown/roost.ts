@@ -50,7 +50,7 @@ function bower(m: Mason, r: Kit, id: string, tint: number, bare = 0) {
  * carries the feet. Keep the weave tight to it, especially by the two openings. */
 function basket(m: Mason) {
   const n = chance(m, 0, 0, 0, 451),
-    colours = [0x6b4734, 0xac7f55, 0x483429, 0x856243, 0x392a25],
+    colours = [0x594752, 0x90776a, 0x473746, 0x665867, 0x30293a],
     count = 58, step = tau / count;
   for (let i = 0; i < count; i++) {
     const a = step * i, h = high(a);
@@ -82,6 +82,20 @@ function basket(m: Mason) {
       if (y < 0.5) continue;
       const p = at(u, 20.9, y - 0.35);
       m.card(...p, 1.9, 1.1, u + n() - 0.5, { tex: 'nesting', tint: 0xffdfa6 });
+    }
+  }
+  // Two wet withies twisted together, disappearing into the bank at each gap.
+  for (const side of [-1, 1]) {
+    const pts: P[] = [];
+    for (let i = 0; i <= 216; i++) {
+      const a = tau * i / 216, h = high(a);
+      if (h > 0.65) {
+        pts.push(at(a, 20.52 + side * 0.15 * Math.sin(27 * a), h - 0.17 + side * 0.15 * Math.cos(27 * a)));
+      }
+      if (h <= 0.65 || i === 216) {
+        if (pts.length > 1) tube(m, pts, 0.16, { ...stick(side > 0 ? 0x9c99a4 : 0x594a55), glow: 0.12 }, { n: 5 });
+        pts.length = 0;
+      }
     }
   }
 }
@@ -152,7 +166,7 @@ export function roost(m: Mason, r: Kit) {
     const top = 20.9,
       row = (x: number, hh: number): P[] => [at(x, R0, -0.05), at(x, R0 + 0.75, hh * 0.64 - 0.05), at(x, top, hh - 0.05), at(x, R1 - 0.2, hh * 0.6 - 0.05), at(x, R1 + 0.3, -0.05)],
       [p, q] = [row(a, h), row(e, g)];
-    p.slice(1).forEach((_, j) => m.quad(q[j], p[j], p[j + 1], q[j + 1], { ...straw, tint: [0x97744f, 0x543924, 0x362724, 0x4a3226][j], solid: 'wood' }));
+    p.slice(1).forEach((_, j) => m.quad(q[j], p[j], p[j + 1], q[j + 1], { ...straw, tint: [0x685462, 0x3b344a, 0x30293a, 0x493643][j], solid: 'wood' }));
   }
   // Split ends projecting above the skyline. Each one starts in the weave.
   const split = chance(m, 0, 0, 0, 769);
@@ -204,8 +218,9 @@ export function roost(m: Mason, r: Kit) {
   k.stackpots(m, 22, 0, -21.6, 5, { pots: 4 });
   k.stackpots(m, -22.4, 0, -18.4, 4.2, { yaw: Math.PI / 2, pots: 2 });
   b.cable(m, [-22.4, 5.6, 6], [-17.4, 2.2, 6.4], { r: 0.05, sag: 0.3, bare: 'ab', hold: false, coat: bears.rope });
+  for (const a of [0.4, 1.9, 3.1, 5]) m.lamp(...at(a, 17, 5.5), 0xaacfff, 10, 2.25);
   // A warm patch behind the spread wings, with a little reflected light under the bill.
-  m.lamp(8, 5.3, 7, 0xffedc2, 16, 2.65);
+  m.lamp(8, 5.3, 7, 0xffedc2, 15, 2.9);
   m.lamp(1, 3.4, -2, 0xffe4ba, 8, 1.65);
 }
 
