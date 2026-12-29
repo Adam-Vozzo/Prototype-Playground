@@ -60,14 +60,15 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Turn**: the wall in front of one goes a quarter round and isn't there. The card on the west wall says when.
 - **Rest**: the grate of the well, looking down between the bars.
 - **Leave**: at the foot of the west wall, the Index. Look back from the door and watch the leaves turn like pages.
-- Deckle, the first one: hanging among the cards edge-on, so that one has walked past it before it folds. It is here so that one learns to look at things from the side.
+- At the first shelf, two repeats of the three gates are held between rollers. Read the same holes on the floor.
+- A Snips hovers over the single rail. Rush past it or watch where it goes before risking a line. On the bed a Nib feeds on the scraps and scuttles across the sunlit way when one comes close. Both can leave.
 
 ### The Index (plays)
-- **Enter**: a strip of teal takes one past a cabinet to a low rail, and over it one sees the whole height of the place.
+- **Enter**: the counter bell has two little attendants, standing in the light of the card. Ring it or slip past them to the low rail over the machine.
 - **Question**: do those drawers go all the way up? (And, low down: is that my name?)
 - **Steps**: round the gallery, slow; the hoist or a leap to the floor; then up eight drawers, one a second: quick, quick, quick, quick.
 - **Turn**: the seventh drawer, when the first ones start going in under one's feet.
-- **Rest**: the reader's step, under the ribbon, with the Three's stall on the south side; the empty drawer with one's name on it.
+- **Rest**: the reader's step under the ribbon. Follow the dots across the floor. The Three sometimes set up on the south side. One storey below the counter find the open drawer with one's own name on it.
 - **Leave**: five doors on four levels, each lit in its own height. Over the shoulder: the drawers, still climbing, for nobody.
 - With the Reader stopped: silence. Strike the card and all eight come out, and stay, for you.
 
@@ -194,4 +195,4 @@ First views from the doors, 26 December. The first seven lines describe what pro
 
 ## What isn't true yet
 
-Deckles and Punches have no legs yet, so three Turns above are only written. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up; until then a Shuttlejaw feeds on them and a Shears stands over it.
+Deckles and Punches have no legs yet. The Press has no Punches to warn one. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up. Until then a Shuttlejaw feeds on them and a Shears stands over it.
