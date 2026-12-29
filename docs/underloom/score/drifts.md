@@ -6,6 +6,30 @@ See ../bar.md for what the six lines mean, and thrums.md for the model. Coordina
 
 **What each room must not be**: a brick box with lint on the floor and haze at the far end. That is what most of them were. And no two with the same bones: a wall, posts and a door in another colour is the same room again.
 
+## 29 December, before the pass
+
+The plan and the placement list both give fifteen rooms. I looked in from all 39 door sides, then from the walks and high places. Door numbers below omit `dr-`. These are the three things I would mend first in each room, in the pictures **before** the work below.
+
+| Room | First | Second | Third |
+| --- | --- | --- | --- |
+| Lint Gate | From the road, the light in the air nearly wipes out the hero's hat. | From the lift, a green chequerboard of slabs with nothing between the post and the fire. | A white sliver hangs across the far bend of the bore above the bale. |
+| First Field | From the north gallery the ironwork draws several crosses through the hub. | From 2 the straight end of the deck comes out of the drift like a tray. | At 4 the dark underside of the roof on the left ends abruptly in the white bank. Keep the porch view. |
+| Wray's Fold | From 2 the rail cuts the light off at the knees. | The giant bare brick wall on the left wins half that view. | At the wicket, raw plank tips seem to pierce the lining of the house. |
+| Teasel Thicket | From the Field the head is cropped off at the top. | From 16 a bucket and burr hide the gap to take. | From above, the racks merge into a fence of identical teeth. |
+| Fleece Walk | From 5 the horizontal rail runs right across the horizon. | From 6 the eye goes straight into the bare side of the mill. | Among the herd at (-9, 9, -18) a white back filled the camera. |
+| White Den | From 5 a sheer bank hides the whole wake. | Its lip has a sharp notch where it meets the boards. | From the east walk three horizontal bars cut the bins and the wake in strips. |
+| White-Out | The bright white reveal at the door frames the hero like a cut-out. | At the far turn the seated figure and the loot merge. | The near flag folds like a sheet of tin. |
+| Buried Mill | From 14 the pendulum looks like a coin buried in the snow. | The diagonal timber beside it stops in a bare slab of boards. | The view back from the heap goes straight into a post. |
+| Carding Drums | From 7 the dark teeth merge into the ceiling. | From 8 the ends of the loose bands look cut square. | At the warm door a pink pool on the snow is brighter than the route. |
+| Needle Room | From 8 I see a post where I want a coat. | From the paste shelf the rails look stripped and the far wall bare. | From 9 unbroken walls of end grain make the return look blocked. |
+| Picker Hall | The red wool floats clear of the first trunk and cuts across the view at the sill. | From 10 another slab of the same brown cork fills the view. | From 13 the lit floor below disappears behind the rail and a flat brick wall. |
+| Blow Room | The labels on the rolls are identical from the first to the last. | The bare wall beside them has no change in it all the way to the bend. | From 11 the engine is small against the black uprights and the sweep looks like a flat disc. |
+| Roving Belt | From the Creel the loose end curls out of sight. | At the hatch the breach reads as white paper. | The pleats opposite have the same spacing and shadow from top to bottom. |
+| Sorting Loft | At the door the handles form a perfect grid with nothing to break it. | The first red button leads the eye to a dead strip of brick. | Looking down from the last drawer I can count four plain brick walls around the coil. |
+| Warm Vent | At 14 the rail and the white backs obscure the drop. | The line above it ends in a tiny black dash against the steam. | From below the chain is hair-thin against bare red brick. |
+
+**First two to change**. Needle and Picker are neighbours. In both the closest thing on entering from the far side is brown cork. From halfway up, the first loses its coats and the second has six bare posts where a machine should be. Even the Sorting Loft has a shape to remember from above. Keep the Field's red wheel as it is this turn.
+
 ## All fifteen, in the order I would do them
 
 | | Room | What is wrong | Verdict |
