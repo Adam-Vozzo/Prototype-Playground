@@ -6,13 +6,16 @@
  *   'sit'      by her head
  *   'lamp' x4  the lights somebody brought. This file puts the lamps there; the room leaves the places free
  * She sleeps until somebody hits her. Put every light out, your own as well, and keep still by her head, and there is no fight.
- * The same will end one: in the dark she can only find what moves. A lamp that you stand beside is a lamp she flies into.
+ * The same will end one: in the dark she can only find what moves. A lamp that you stand beside is a lamp she flies into, and so is a candle that
+ * somebody has stood there for her (the Candle End). Whichever she is about to hit flares up as she comes. One room before, in the Eaten Hall, lies
+ * a lamp she has been into already, with the whole of her printed round it in white.
  */
 import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { mists, type Mist } from '../look/air';
+import { chemistry } from '../sim/elements';
 import { scene } from '../story/scenes';
 import { snuffer } from '../world/regions/moth/things';
 import type { Room } from '../world/types';
@@ -111,6 +114,9 @@ async function make(f: Fight): Promise<Body> {
     roused = false,
     /** Seconds that nothing has moved in the dark. */
     calm = 0,
+    /** How many lights there were a moment ago, and how long ago she let her breath go because there was one less. */
+    were = lamps.length,
+    sigh = 9,
     heat = 0,
     thick = 0,
     wasHigh = 0,
@@ -118,14 +124,17 @@ async function make(f: Fight): Promise<Body> {
     crashed: Entity | null = null;
   mists.push(air);
   game.scene.add(...Object.values(spots));
-  const lit = () => lamps.filter((l) => l.lit),
+  const amber = new T.Color(0xffc070),
+    /** The lamps that are burning, and whatever candle somebody has stood on the floor. */
+    lit = (): Entity[] => [...lamps.filter((l) => l.lit), ...game.things.all.filter((e) => e.kind === 'candle' && !e.gone && e.pos.distanceTo(home.at) < 17)],
+    top = (l: Entity) => l.pos.y + (l.kind === 'candle' ? 0.3 : 2.75),
     dark = () => !lit().length && !(f.hero as { flame?: boolean }).flame,
     idle = () => f.hero.vel.length() < 0.4,
     flying = () => f.phase === 1,
     /** What there is to be seen in her eyes: the flames of the lamps, the nearest first, or else the hero's own. */
-    flames = lamps.map(() => new T.Vector3()),
+    flames = Array.from({ length: lamps.length + 3 }, () => new T.Vector3()),
     seen = (p: V3) => {
-      const all = lit().sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)).map((l, i) => flames[i].copy(l.pos).setY(l.pos.y + 2.6));
+      const all = lit().sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)).slice(0, flames.length).map((l, i) => flames[i].copy(l.pos).setY(top(l)));
       return all.length || dark() ? all : [w.copy(f.hero.pos).setY(f.hero.pos.y + 1)];
     },
     /** The lamp that stands nearest to a place, if it is as near as that. */
@@ -149,7 +158,7 @@ async function make(f: Fight): Promise<Body> {
   });
   core.skin = she.skin;
   core.focus = (o) => o.copy(spots.body.position).setY(Math.min(spots.body.position.y, f.floor + 4.5));
-  f.part({ name: 'head', on: spots.head, radius: 0.95, height: 1.7, wall: 0.9, pogo: true, live: () => high < 2, soft: () => (f.open ? 1 : 0.45), struck: () => ((calm = 0), f.stage === 'asleep' ? ((roused = true), 'hurt') : undefined) });
+  f.part({ name: 'head', on: spots.head, radius: 0.95, height: 1.7, wall: 0.9, pogo: true, live: () => high < 2, soft: () => (f.open ? 1 : (f.stage === 'warn' && f.t > f.dur * 0.7) || f.stage === 'blow' ? 0.25 : 0.6), struck: () => ((calm = 0), f.stage === 'asleep' ? ((roused = true), 'hurt') : undefined) });
   f.part({ name: 'tail', on: spots.tail, radius: 1.2, height: 2, wall: 1.2, pogo: true, live: () => high < 2, struck: () => ((calm = 0), f.stage === 'asleep' ? ((roused = true), 'hurt') : undefined) });
 
   /** She has woken by herself, in the dark, with company. */
@@ -158,6 +167,15 @@ async function make(f: Fight): Promise<Body> {
     if ('plan' in ring) void scene(ring as unknown as Room, 'tinea.wakes', { who: { entity: core, settle: async () => core } }).play();
   };
 
+  /** Goes up as she comes for it: that one, and not you. */
+  const flares = (l: Entity, k: number, dt: number) => {
+    const { strokes } = chemistry(game);
+    v.copy(l.pos).setY(top(l));
+    strokes.card(v, 1.6 + 3.4 * k + 0.25 * Math.sin(time * 31), 'halo', 0, amber, 0.35 + 0.6 * k, 1);
+    if (f.rand() < dt * 26 * k) game.fx.burst('spark', v, { count: 1, speed: 2.5 });
+  };
+  /** Both wings, forward and down over whoever sits by her head. */
+  const over = (j: number): Partial<Pose> => ({ liftL: mix(-0.3, 0.42, j), liftR: mix(-0.3, 0.42, j), backL: mix(0.75, -0.5, j), backR: mix(0.75, -0.5, j), bend: mix(-0.06, -0.5, j), nod: mix(0.12, 0.3, j), comb: mix(-0.5, 0.35, j) });
   /** On her face, with everything behind her still up in the air as it was when she came down: so there is room under it for whoever comes to strike. */
   const stuck = (j: number): Partial<Pose> => ({ liftL: 1.22 + 0.1 * j * Math.sin(time * 9), liftR: 1.22 - 0.1 * j * Math.sin(time * 9 + 1), backL: 0.25, backR: 0.25, bend: 0.16 + 0.05 * Math.sin(time * 6), nod: 0.4, comb: 0.5 });
 
@@ -202,7 +220,11 @@ async function make(f: Fight): Promise<Body> {
       f.at.z += Math.cos(f.yaw) * go * dt;
       f.within(f.at, ROUND);
     },
-    next: (could) => (dark() && could.includes('feel') ? 'feel' : null),
+    next(could) {
+      if (dark() && could.includes('feel')) return 'feel';
+      // In the air she begins with it, and never leaves it out for more than one: it is what brings her down.
+      return could.includes('dive') && f.id !== 'dive' ? 'dive' : null;
+    },
     warns(id) {
       from.copy(pos);
       wasHigh = high;
@@ -221,8 +243,10 @@ async function make(f: Fight): Promise<Body> {
         f.at.set(f.aim.x, f.at.y, f.aim.z);
         if (crashed) {
           // Straight into it. That is one light less, which is what she wanted.
-          (crashed as Entity & { interact: { use(): void } }).interact.use();
-          game.fx.burst('spark', v.copy(crashed.pos).setY(f.floor + 2.6), { count: 24, speed: 7 });
+          game.fx.burst('spark', v.copy(crashed.pos).setY(top(crashed)), { count: 40, speed: 9 });
+          game.hitstop(0.14);
+          if (crashed.kind === 'candle') crashed.gone = true;
+          else crashed.interact?.use(game);
           game.sound.play('crate-smash', crashed.pos);
           f.shake(0.9);
         }
@@ -254,8 +278,28 @@ async function make(f: Fight): Promise<Body> {
         up = flying() && !done && stage !== 'down' && stage !== 'asleep' ? 5.6 : 0,
         climb = 2.2,
         flap = 0;
-      if (crashed && spent && id === 'dive') (crashed = null), f.down(4.4), f.wound(34);
+      if (crashed && spent && id === 'dive') (crashed = null), f.down(5), f.wound(50);
       if (busy && id !== 'dive') f.yaw += turnTo(f.yaw, f.way) * damp(6, dt);
+
+      // One light less. She lets her breath go, and everything she holds up sinks a little.
+      const burn = lit().length;
+      if (burn < were && (stage === 'asleep' || stage === 'roam')) {
+        sigh = 0;
+        f.say('settle', 0.8 + 0.07 * (lamps.length - burn));
+        game.fx.burst('lint', v.copy(pos).setY(f.floor + 2.4), { count: 14, speed: 1.2 });
+      }
+      were = burn;
+      sigh += dt;
+      if (stage === 'asleep') {
+        const j = ease(clamp(calm / 5.5)),
+          s = Math.sin(Math.PI * clamp(sigh / 2.6));
+        Object.assign(want, over(j));
+        want.nod = (want.nod ?? 0) + 0.16 * s;
+        want.comb = (want.comb ?? 0) + 0.5 * s;
+        want.up = LIES - 0.1 * s;
+        quick = 2.2;
+        if (j > 0.05 && f.rand() < dt * 9 * j) game.fx.burst('lint', v.copy(f.hero.pos).add(w.set((f.rand() - 0.5) * 3, 2.6, (f.rand() - 0.5) * 3)), { count: 1, speed: 0.25 });
+      }
 
       if (stage === 'wakes') {
         // It takes some time to reach the far end.
@@ -330,6 +374,11 @@ async function make(f: Fight): Promise<Body> {
         Object.assign(want, stuck(j), { roll: 0.12 * j });
       }
       // Beats itself free, over the head of whoever was striking.
+      if (stage === 'turns' && flying()) {
+        // Up, and the first thing she sees from there is the nearest lamp.
+        const l = by(pos, 99);
+        if (l) flares(l, 0.6 * Math.sin(Math.PI * k), dt);
+      }
       if (stage === 'turns') Object.assign(want, { liftL: 1.2 + 0.26 * Math.sin(time * 26), liftR: 1.2 + 0.26 * Math.sin(time * 26 + 0.4), backL: 0.3, backR: 0.3, pitch: 0.3, nod: -0.3 }), (quick = 20), (climb = 1.6);
       if (flying() && stage === 'roam') flap = dark() ? 0.6 : 1;
       if (flap) {
@@ -338,6 +387,7 @@ async function make(f: Fight): Promise<Body> {
         Object.assign(want, { liftL: 0.2 + 0.65 * s * flap, liftR: 0.2 + 0.65 * s * flap, bend: 0.4 * Math.sin(beat - 0.9) * flap, backL: 0.1, backR: 0.1, pitch: 0.12, comb: -0.2 });
         quick = 18;
       }
+      if (stage === 'roam' && calm > 0.6 && !flying()) Object.assign(want, over(ease(clamp((calm - 0.6) / 2.6)))), (quick = 2.6);
       if (done) {
         // Over her head with both of them.
         climb = 3;
@@ -369,7 +419,9 @@ async function make(f: Fight): Promise<Body> {
       }
 
       /* the dust that comes off her. Over the place where she is about to be, her wings keep it away */
-      const falls = busy && id === 'dive';
+      const falls = busy && id === 'dive',
+        lamp = falls && warn ? by(f.aim, 3.4) : null;
+      if (lamp) flares(lamp, ease(k), dt);
       if (falls) under.set(v.copy(f.aim).setY(f.floor), mix(1.5, 2.6, ease(clamp(k * 1.7 + (blow ? 1 : 0)))), blow ? 1 : Math.max(0.02, k));
       else under.hide();
       const wantThick = done || stage === 'asleep' || stage === 'lost' ? 0 : f.phase === 1 ? (falls ? 0.03 : 0.075) : f.phase === 2 ? 0.035 : 0;
@@ -385,6 +437,7 @@ async function make(f: Fight): Promise<Body> {
       f.yaw = f.way = home.yaw;
       high = lunge = heat = calm = 0;
       roused = false;
+      were = lamps.length;
       crashed = null;
       for (const l of lamps) if (!l.lit) (l as Entity).interact?.use(game);
     },
@@ -419,8 +472,8 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'She was asleep, and somebody has hit her.',
-      hp: 215,
-      rest: 1,
+      hp: 200,
+      rest: 0.8,
       moves: {
         beat: { ...beat, does: 'Puts both wings up as far as they go, and claps them on the floor. What was lying on it goes out in a ridge.', tell: 1.1, recover: 1.6 },
         fan: { ...fan, does: 'Draws one wing back, and brings it all the way round, flat, at the height of a hat.', tell: 1.15, recover: 1.5 },
@@ -430,18 +483,18 @@ const plan: BossPlan = {
     },
     {
       says: 'Nobody can see anything for dust, herself among them. She goes for what is lit.',
-      hp: 215,
-      rest: 1.2,
+      hp: 180,
+      rest: 0.7,
       moves: {
-        dive: { does: 'Her shadow comes to where you are, and then she does. If there is a lamp beside you, she gets the lamp.', tell: 1.6, sure: 0.62, active: 0.18, recover: 2.6, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 2.5, high: 2.6 }], answers: ['away'], weight: 1.7 },
+        dive: { does: 'Her shadow comes to where you are, and then she does. If there is a lamp beside you, or a candle, she gets that.', tell: 1.6, sure: 0.62, active: 0.18, recover: 2.8, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 2.5, high: 2.6 }], answers: ['away'], weight: 2.4 },
         pass: { does: 'Comes over low, from one side of the round to the other, with everything spread.', tell: 1.3, sure: 0.3, active: 1.1, recover: 0.7, harm: 1, danger: [{ kind: 'lane', long: 24, wide: 11, low: 0.95, high: 3.4, grows: true }], answers: ['duck'], near: 4 },
         gust: { does: 'Stops over the middle and beats down once, with both.', tell: 1.2, active: 0.95, recover: 0.8, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0.5, to: 16, thick: 0.5, high: 0.6 }], answers: ['jump'], far: 16, weight: 0.8 },
       },
     },
     {
       says: 'She is too tired to fly and too cross to stop. She would like to lie down, and you are where.',
-      hp: 250,
-      rest: 0.8,
+      hp: 220,
+      rest: 0.7,
       moves: {
         flop: { does: 'Gets up on her tail, as wide as a barn, red underneath, and falls flat on her face.', tell: 1.7, sure: 0.4, active: 0.24, recover: 2.6, harm: 2, danger: [{ kind: 'lane', long: 8, wide: 5, high: 4 }], answers: ['away', 'behind'], far: 8, weight: 1.3 },
         beat: { ...beat, does: 'Claps,', tell: 0.9, recover: 0.5, then: 'beat2' },

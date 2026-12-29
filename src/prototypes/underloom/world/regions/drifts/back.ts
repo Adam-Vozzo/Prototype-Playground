@@ -214,6 +214,7 @@ const blowroom: Shape = (m, r) => {
   r.mark('carder', 0, 0.03, 0, 0);
   // In front of it, clear of its hands. The fight asks for the patch by its own name, and found only the middle of the machine.
   for (const name of ['patch', 'dr-patch-blow']) r.mark(name, 0, 0.05, 6.8);
+  r.mark('tr-notion-cushion', 2.1, 0.05, 7.6);
   portal(m, r, 'dr-10', { lamp: false });
   portal(m, r, 'dr-11', { lamp: false });
 };

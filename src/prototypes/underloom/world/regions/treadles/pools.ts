@@ -194,8 +194,8 @@ const shapes: Shapes = {
     light(m, r, 15.4, 21, 13, 3.2, { reach: 18, power: 2.4 });
     r.mark('bed', 20.6, 21, 19.6, -W);
     r.mark('ledge', 17, 21, 15.6);
-    // The lead is kept with the rods. The reward for the fish itself stays below.
-    r.mark('tr-notion-lead', 17.45, 21.12, 17.32);
+    // Bait money, kept with the rods. The lead itself went down with him, and is his to give back.
+    r.mark('tr-lint-rods', 17.45, 21.12, 17.32);
     const gut = deco({ tex: 'twist', tint: 0xffca7c, glow: 0.3, cell: 99 });
     for (let i = 0; i < 3; i++) {
       const coil = Array.from({ length: 19 }, (_, j): P => [17.45 + Math.cos(j * Math.PI / 9) * (0.73 + i * 0.09), 21.04 + i * 0.03, 17.32 + Math.sin(j * Math.PI / 9) * (0.59 + i * 0.09)]);
@@ -313,6 +313,7 @@ const shapes: Shapes = {
     for (const [x, z] of [[-7, -3], [0, 6], [7, -1]]) m.lamp(x, 4.1, z, 0xffcb85, 15.3, 3.25);
     r.mark('pike', 0, 3, 0);
     r.mark('tr-patch-pike', 0, 0.3, 0);
+    r.mark('tr-notion-lead', 2.2, 0.3, 1.2);
     for (const [x, h, z] of [[-10, 8, -2], [12, 9, -12]]) r.mark('eel', x, h, z);
     bubbles(m, r, 11.4, 0, 19.6, 10);
     bubbles(m, r, -19, 0, 0, 10);

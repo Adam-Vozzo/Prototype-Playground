@@ -4,6 +4,7 @@
  *   node tools/underloom/shot.mjs --room thrums.knot --script tools/underloom/boss/film.js --hud --size 1920x1620 --lines 405 --out snarl.png \
  *     --query "who=snarl&real=thrums.knot&at=th-3&knows=-&every=4"
  *
+ * when=warn:snap:0.5,down::0.3   only these: the first time that stage of that move (or of any) is so far through, and then it stops
  * at: the door they come in by, else the first   knows: stitches, with + between, - for none   every, from: seconds   n, cols: how many stills, how many a row
  * after: stills once it is over (2.5 s apart)   style=careful|masher|idler   fight=0: only what is seen from the door   seed, hp   crook=weight: the head they have on
  */
@@ -33,7 +34,17 @@ if (q.get('fight') !== '0') {
   if (f.above) { await d.wait(1); const at = f.ring.mark([who, who + '.floor'].find((m) => f.ring.has(m))).at; await d.find([[7, 0], [-7, 0], [0, 7]].map(([a, b]) => at.clone().add(new T.Vector3(a, 0, b))), 'floor'); }
   // This one turns over in its sleep until somebody has come round the rolls.
   if (who === 'carder') { await d.wait(6); await d.find([f.ring.mark(who).at.clone().add(new T.Vector3(0, 0, 12.5))], 'edge'); }
-  const r = await play(g, f, q.get('style') ?? 'careful', 240, () => { t += 1 / 60; if (t >= next) { next += every; snap(`${t.toFixed(0)} s  ${f.phase + 1} ${f.stage} ${f.id ?? ''} ${f.k.toFixed(1)}`); } });
+  const moments = (q.get('when') ?? '').split(',').filter(Boolean).map((s) => s.split(':')), all = moments.length, DONE = 'every moment taken';
+  const r = await play(g, f, q.get('style') ?? 'careful', 240, () => {
+    t += 1 / 60;
+    if (all) {
+      const i = moments.findIndex(([s, id, k]) => f.stage === s && (!id || f.id === id) && f.k >= +k);
+      if (i >= 0) moments.splice(i, 1), snap(`${f.phase + 1} ${f.stage} ${f.id ?? ''} ${f.k.toFixed(2)}`);
+      if (!moments.length) throw new Error(DONE);
+      return;
+    }
+    if (t >= next) { next += every; snap(`${t.toFixed(0)} s  ${f.phase + 1} ${f.stage} ${f.id ?? ''} ${f.k.toFixed(1)}`); }
+  }).catch((e) => { if (e.message !== DONE) throw e; return { how: DONE, seconds: t.toFixed(0), lost: 0 }; });
   out.push(`${r.how} ${r.seconds} s, lost ${r.lost}`);
   for (let i = 0; i < +(q.get('after') ?? 3); i++) { g.run(2.5); await new Promise((o) => setTimeout(o, 60)); snap(`after ${(i + 1) * 2.5} s`); }
 }

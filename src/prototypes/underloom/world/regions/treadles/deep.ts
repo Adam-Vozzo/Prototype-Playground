@@ -2,6 +2,7 @@
 import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
 import { cheeks, cutwater, stairLight } from './crossings';
+import { propped } from './jaw';
 import { sump } from './sump';
 import { gutters, sole } from './oilers';
 import { bench, cradle, festoon, guide, pillarBox, tramcar, wool } from './town';
@@ -598,6 +599,7 @@ const shapes: Shapes = {
     for (const h of [8.27, 11.1, 14.18, 16.62]) m.box(-31, h - 0.16, -1.2, 0.46, 0.32, 16.08, beamIron);
     for (const z of [-9.46, 7.06]) m.box(-31.05, 8, z, 0.79, 8.96, 0.74, jamb);
     m.box(-31.04, 16.6, -1.2, 0.8, 0.52, 17.7, jamb);
+    propped(m, -26.6, 8, -4.2, 1.35);
     // A fisherman's loop without its lead. The last length streams out towards the piers.
     const gut = deco({ tex: 'twist', tint: 0xffca7c, glow: 0.34, cell: 99 });
     tube(m, spline([[-30.94, 11.1, -3.8], [-30.3, 9.6, -3.65], [-29.8, 9.48, -2.8], [-29.22, 10.3, -2], [-28.4, 10.07, -1.6], [-28, 9.74, -1.7], [-28.45, 9.47, -1.88], [-29.22, 10.3, -2], [-27.1, 10.18, -2.4], [-24.7, 10.12, -2.75]], 26), 0.047, gut, { n: 5 });

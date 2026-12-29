@@ -19,9 +19,9 @@ const stock: Record<string, string[]> = {
   'dye.mixing': ['eyelet'],
   'moth.market': ['tape', 'chalk'],
   'harness.narthex': ['muffle', 'kitetail'],
-  'treadles.drygallery': ['sinker', 'salt'],
+  'treadles.drygallery': ['salt'],
   'cards.index': ['metronome', 'weathervane'],
-  'crown.arch': ['lightningrod', 'cushion'],
+  'crown.arch': ['lightningrod'],
   'roll.before': ['patchwork'],
 };
 /** Kept in the lining until the customer could use it: it is learnt a few rooms further on, and one comes back this way. */

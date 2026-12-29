@@ -152,7 +152,9 @@ const lives: Lives = {
     await life(r);
   },
   async pikepool(r) {
-    furnish(r, ['tr-patch-pike']);
+    furnish(r, ['tr-patch-pike', 'tr-notion-lead']);
+    // He leaves both at once; on coming back `boss` lays only the patch.
+    if (r.flag('#pike')) r.item('tr-notion-lead', r.mark('tr-notion-lead').at);
     beams(r, 'bays', { long: 28, wide: 4.2, color: 0xa3fff3, level: 0.25, lean: [1, -0.54, -0.18] });
     glance(r, 'tr-11', -2.65, -0.15);
     glance(r, 'tr-12', 0.36, 0.09);
@@ -162,8 +164,9 @@ const lives: Lives = {
     await life(r);
   },
   async foot(r) {
-    furnish(r, ['tr-notion-cushion']);
+    furnish(r, ['tr-lint-foot']);
     ebb(r, 34);
+    if (r.flag('#treadler')) r.item('tr-lint-foot', r.mark('tr-lint-foot').at);
     // What she let go comes up in Selvage, and one is shown.
     rises(r);
     sluices(r);
@@ -172,7 +175,6 @@ const lives: Lives = {
     beams(r, 'day', { long: 40, wide: 4, color: 0xffe2aa, level: 0.16, lean: [0.21, -1, 0.18] });
     // In at the door one's head would be right in front of her chair: a little to the west, and the two stand side by side.
     glance(r, 'tr-13', Math.PI + 0.42, 0.2);
-    if (r.flag('#treadler')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);
     if ((bosses as string[]).includes('treadler')) await boss(r, 'treadler' as BossId, { voice: (body) => hand(r, 'treadler', body) });
   },
   async lowroad(r) {

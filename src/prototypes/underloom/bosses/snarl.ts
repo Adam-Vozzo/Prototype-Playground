@@ -110,6 +110,8 @@ async function make(f: Fight): Promise<Body> {
     burst = 0,
     pop = 0, // the gold has been struck, and jumps
     pinch = 0, // the outside has, and is a turn tighter
+    /** Its hands have shut on somebody who kept still, and so on nothing: it has no other way of knowing where anybody is. */
+    missed = false,
     shaken = 0; // by what didn't go in, against LOOSE.need
   /** The swing that is going through it: when, and what it shakes. It goes through several parts at once, and if one of them gave, it shakes nothing. */
   const swing = { time: -9, by: 0 };
@@ -211,7 +213,8 @@ async function make(f: Fight): Promise<Body> {
         rope.along(R, C, H, 170);
         open = 1.1;
       } else {
-        H.copy(f.aim).addScaledVector(left, s * 0.55).y = f.floor + 0.95;
+        // Nothing there that moves: they meet over the hat of whoever it was, and feel about.
+        H.copy(f.aim).addScaledVector(left, s * (missed ? 0.3 : 0.55)).y = f.floor + (missed ? 2.75 : 0.95);
         at(C, 1.2, s * 1.9, 1.7);
         rope.along(R, C, H, 1500);
         open = 0.4;
@@ -415,8 +418,10 @@ async function make(f: Fight): Promise<Body> {
         if (v.lengthSq() < 1) v.set(Math.sin(f.yaw), 0, Math.cos(f.yaw));
       }
     },
+    sheds: (id) => id === 'clap' && missed,
     lands(id) {
       from.copy(f.at);
+      missed = id === 'clap' && f.hero.grounded && f.hero.vel.length() < 0.5 && Math.hypot(f.hero.pos.x - f.aim.x, f.hero.pos.z - f.aim.z) < 1.4;
       const heavy = id === 'drop' || id === 'pound' || id === 'bulge';
       if (id === 'drop') {
         f.at.copy(f.aim);
@@ -443,6 +448,7 @@ async function make(f: Fight): Promise<Body> {
       if (id === 'clap') grip.position.copy(f.aim).y = f.floor + 0.5;
     },
     update(dt) {
+      if (missed && f.stage === 'spent') (missed = false), f.down(2.4);
       rig.skin.light(game.light, v.copy(f.at).setY(f.floor + 2), dt);
       time += dt;
       shaken = f.on && f.stage !== 'down' ? Math.max(0, shaken - LOOSE.fades * dt) : 0;
@@ -765,7 +771,7 @@ const plan: BossPlan = {
         slap: { does: 'One arm goes up over its head, creaking, and comes down flat in front. Then it lies there.', tell: 0.85, active: 0.14, recover: 1.7, harm: 1, danger: [{ kind: 'lane', long: 5.9, wide: 1.3, high: 1.2 }], answers: ['beat', 'away'], beat: 0.28, far: 6.2 },
         sweep: { does: 'An arm is drawn back along the floor and goes round at the knees.', tell: 0.85, active: 0.42, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 5.9, from: 118, to: -118, thick: 0.5, low: 0.1, high: 0.85, inner: 1.7 }], answers: ['jump', 'away'], far: 6.2 },
         twist: { does: 'Winds itself up on its cords, and comes undone, both arms out at the height of a hat.', tell: 1, active: 1, recover: 1.4, harm: 1, danger: [{ kind: 'sweep', long: 5.8, from: 0, to: 720, thick: 0.5, low: 0.95, high: 2.2 }], answers: ['duck', 'away'], far: 5.5, weight: 0.8 },
-        clap: { does: 'Both arms open like a gate and shut on where you are. If they have you, they squeeze.', tell: 0.95, sure: 0.32, active: 0.16, recover: 1.3, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 0.95, high: 2 }], answers: ['away'], holds: { every: 1.3, long: 2.2 }, near: 2.2, far: 5.2 },
+        clap: { does: 'Both arms open like a gate and shut on where you are. If they have you, they squeeze. They only feel what moves.', tell: 0.95, sure: 0.32, active: 0.16, recover: 1.3, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 0.95, high: 2 }], answers: ['away'], holds: { every: 1.3, long: 2.2 }, near: 2.2, far: 5.2 },
       },
     },
     {

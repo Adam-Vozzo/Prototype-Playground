@@ -18,6 +18,7 @@ import { C, GLASS, LIFT } from './cellar';
 import { TIES } from './field';
 import { NEST } from './roost';
 import { homeward } from './homeward';
+import { snag } from './snagged';
 import { sewnIn } from '../../kits/sewn-in';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
@@ -183,7 +184,7 @@ const lives: Lives = {
 
   async field(r) {
     furnish(r, { 'kr-lint-2': 'lint' });
-    weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
+    snag(r, weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] }));
     tail(r);
     chick(r);
     // The loose ends caught on the arched spar lift towards the next

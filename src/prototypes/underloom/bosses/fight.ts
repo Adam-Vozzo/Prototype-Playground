@@ -746,13 +746,14 @@ export class Fight {
       game.fx.burst('spark', hit.at, { dir: hit.dir.clone().negate(), count: 16, speed: 7 });
       if (!o.deflectOnly) this.react(e, hit, 1, o.name);
       this.body.spent?.(this.id);
-      this.down(2.2);
+      this.down(m.daze ?? 2.2);
       // It takes nerve to stand there: worth three blows.
       if (!o.deflectOnly) this.wound(hit.damage * 3);
       return 'hurt';
     }
     // Too soon, and that was the chance: otherwise swinging without looking would beat everything back.
-    if (this.stage === 'warn' && hit.kind === 'strike') this.spoiled = true;
+    // (A swing that was already on its way when the warning began isn't that.)
+    if (this.stage === 'warn' && hit.kind === 'strike' && this.t > 0.35) this.spoiled = true;
     const soft = o.soft ? o.soft(hit) : this.open ? 1 : 0.34;
     if (soft <= 0) {
       this.say('armour');

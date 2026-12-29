@@ -9,6 +9,7 @@
 import { b, beam, bears, c, chance, deco, flight, iron, k, lead, mix, ring, rod, shade, slab, slates, timber, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
 import { boards } from '../../kits/joinery';
 import { ring as hoop } from '../../kits/line';
+import { snagged } from './snagged';
 import { STAVES } from './stuff';
 import { scales, spline } from './turns';
 
@@ -433,6 +434,7 @@ export function field(m: Mason, r: Kit) {
   const string: Coat = { ...cord, tint: 0xfff4dc, glow: 0.3 };
   tube(m, spline([[9.25, 0.06, 23.5], [10, 0.09, 23.7], [11.6, 0.09, 24.1], [13.4, 0.09, 23.5], [15.6, 0.09, 24.2], [17.8, 0.09, 24], [19.4, 0.09, 25], [20.4, 0.4, 25.6], [21, 1.05, 25.2]], 22), 0.1, string, { n: 5, caps: false });
   tube(m, spline([[21.2, 0.9, 25.4], [20.3, 0.12, 26.8], [20.9, 0.09, 29], [19.9, 0.09, 31.2], [17.4, 0.09, 32.7], [15.7, 0.09, 34.4], [15.2, 0.09, 35.9]], 16), 0.1, string, { n: 5, caps: false });
+  snagged(m, r);
   // Slates it has shed, along the foot of the hill.
   const q = chance(m, 0, 0, 14, 61);
   for (let i = 0; i < 12; i++) {

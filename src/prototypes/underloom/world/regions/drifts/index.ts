@@ -168,6 +168,8 @@ const lives: Lives = {
   },
   async blowroom(r) {
     fanning(r);
+    // It leaves both at once; on coming back `boss` lays only the patch.
+    if (r.flag('#carder')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);
     if ((bosses as string[]).includes('carder')) return void (await boss(r, 'carder' as BossId, { item: 'dr-patch-blow' }));
     if (r.flag('#carder')) lay(r, { 'dr-patch-blow': 'patch' });
     // Until the Carder itself stands here: its stop, which wants a pin through it.
