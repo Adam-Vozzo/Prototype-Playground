@@ -63,6 +63,12 @@ export function skin(m: Mason, at: (u: number, v: number) => P, us: number[], vs
       m.quad(q[0].p, q[1].p, q[2].p, q[3].p, { cell: 99, ...paint }, q.map((e) => e.uv), { nor, tint: q.map((e) => e.t), glow: q.map((e) => e.g) });
     }
 }
+/** The same small crescent picked out in pearl silk on either side of the
+ * high way home. Its tips go into the quilting. */
+export function crescent(m: Mason, at: (along: number, up: number) => P) {
+  const seam = steps(-1, 1, 1 / 12).map((v) => at(0.46 - 0.78 * Math.sqrt(1 - v * v), 0.89 * v));
+  c.tube(m, seam, (t) => 0.04 + 0.27 * Math.sin(t * Math.PI) ** 1.4, c.deco({ tex: 'twist', uv: 0.65, tint: 0xe0edff, glow: 0.67 }), { n: 10 });
+}
 export type Hole = { u: number; v: number; r: number };
 /** What it is all made of. */
 export const WOOL = 'roving' as const;
@@ -155,6 +161,8 @@ export interface Drapes {
   own?: string[];
   /** How far it swings in and out under its folds: half a metre, unless something has to fit in front of it. */
   swing?: number;
+  /** Draw in the folds near the foot so there is no space for a body behind them. */
+  drawnIn?: number;
 }
 /** How far a quilt stands out at a point of it: 0 where its seams cross. */
 export const puff = (x: number, y: number, wide: number) => {
@@ -191,7 +199,8 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
         R = o.round ?? 0,
         bend = (v: number) => R * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, Math.min(1, v / R + 1)) ** 2)));
       if (o.quilt) return f * (deep * fold(x, y) + Math.min(R * 0.3, bend(Math.abs(x) - half + 0.6)) + bend(y - o.top)) + 0.06;
-      return f * (deep * (0.45 + 0.55 * low) * fold(x, y) + (o.swing ?? 0.5) * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
+      const pull = o.drawnIn === undefined ? 1 : mix(o.drawnIn, 1, smooth(10, 16, y));
+      return f * pull * (deep * (0.45 + 0.55 * low) * fold(x, y) + (o.swing ?? 0.5) * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
     },
     xs = [...new Set([...steps(-half, half, o.every ?? 0.62).filter((x) => !doors.some((d) => Math.abs(Math.abs(x - d.x) - d.w) < 0.3)), ...doors.flatMap((d) => [d.x - d.w, d.x + d.w])])].sort((a, b) => a - b),
     ys = [...new Set([...steps(-0.2, o.top, o.rows ?? 4).filter((y) => !doors.some((d) => Math.abs(y - d.y) < 0.8 || Math.abs(y - d.y - d.h) < 0.8)), ...doors.flatMap((d) => [d.y, d.y + d.h])])].filter((y) => y >= -0.2 && y <= o.top).sort((a, b) => a - b),

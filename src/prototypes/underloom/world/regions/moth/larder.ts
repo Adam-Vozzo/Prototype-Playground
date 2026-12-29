@@ -8,10 +8,29 @@ import type { Creature } from '../../../fauna/creature';
 import { ready } from '../../../fauna/fauna';
 import { thing } from '../../../game/registry';
 import type { Entity } from '../../../game/types';
-import { recipe, sheet } from '../../../look/paint';
+import { recipe, sheet, texture } from '../../../look/paint';
 import { china, egg, turned } from '../../../sim/goods/china';
 import { pickup } from '../../../sim/goods/pickup';
 import type { P3, Room } from '../../types';
+
+// The same chip in the transfer on every one of Mother's twelve.
+export const SERVICE = 'mo:service';
+recipe(SERVICE, () => sheet(384, 384, (c) => {
+  c.drawImage(texture('china:face').image as HTMLCanvasElement, 0, 0);
+  c.translate(192 - 112 / Math.SQRT2, 192 - 112 / Math.SQRT2);
+  c.fillStyle = '#e6dfd0';
+  c.strokeStyle = '#274a9c';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(13, -8);
+  c.lineTo(17, -0.5);
+  c.lineTo(12, 3);
+  c.lineTo(17, 8);
+  c.stroke();
+  c.lineTo(31, 9);
+  c.lineTo(31, -9);
+  c.fill();
+}));
 
 const LABELS = ['NOT YET', 'NOT YET EITHER', 'OH, VERY WELL'];
 for (const [i, s] of LABELS.entries())
@@ -196,6 +215,8 @@ export function things(r: Room) {
   china(r, {
     id: 'dish',
     form: 'dish',
+    both: true,
+    face: SERVICE,
     at: [x, y, z],
     wide: 3.2,
     high: 3.35,

@@ -40,6 +40,17 @@ The plan, places and builders agree on fifteen rooms. The album has 37 arrivals,
 
 **The owner's three places, checked again.** From the foot of the Shaft you can trace one web between the posts now. Its spokes are very straight. At the first jump, two bright flat panels face one another like the insides of a lift. The square lip of the Case-Makers' flue and the Moon Room's blocks have the same problem. The test hero got up the flue and all four climbs of the Shaft. In Lantern Hollow the awkward meeting of glass, rug and cord is still plainest when you walk right up to it.
 
+## Third group, 29 December, for review
+
+| Room | What to look for from the door | What to try |
+| --- | --- | --- |
+| The Tatter Market | The tied skirt has a scalloped braid and a broad ribbon, with a different fall on either side of the knot. | Follow the stitching round the bank. Find the three smaller awnings under the great one and exchange a mushroom for oil, oil for a bulb and the bulb for a pin. |
+| Linkman's Gully | One horn toggle has pulled the loops of the coat down into the light. Below it the long scarf turns towards the pocket. | Follow the red thread, then look beside the last lamp. The last few stitches hold a spark bulb. Try the fold in both directions too. |
+| The Mushroom Beds | Two buckled braces over a stitched bib, with the tallest mushrooms already on the patch beside you. | Take the high button for the Puffball. On the way back from market try the lower ring across the rows, towards the cases. |
+| The Moon Room | The cloak has come unfastened. Its silver edge falls away on the left and rises to the Eye. | Climb the slit below the button. Look back for the great pearl clasp. Find the little crescent again on the high pocket by the candle. |
+| Mother's Larder | A fan of pins, glass heads of different colours. The pearls that rolled away lie apart from the thread. | Take the Weight and try the dish, then the Hall plate. Look for the same chipped petal on both. |
+| The Silk Shaft | The first landing has a turned facing. Its edge dips between the corners. | Step through the split in the web under the entrance. Find the green light, take the lower thread and then the other, back to the door. |
+
 ## Phrases
 
 1. **Let in** (hem, first fold, lantern). Invitation, development, rest. From the wardrobe to the valley to the bed under glass.

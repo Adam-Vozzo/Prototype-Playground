@@ -40,6 +40,8 @@ export interface ChinaOptions {
   over?(x: number, z: number): number;
   /** It shows its flowers on both sides. A lid does anyway: one stands under it as well. */
   both?: boolean;
+  /** A particular service can carry its own maker's mark. */
+  face?: string;
   /** Blows of the Weight it takes. Default 2; a lid always goes at one. */
   blows?: number;
   /** What shines out through the cracks. 0 for nothing. */
@@ -142,7 +144,7 @@ export function china(r: Room, o: ChinaOptions): China {
     node = new T.Group(),
     blows = lid ? 1 : (o.blows ?? 2),
     light = o.light ?? 0xffb860;
-  const body = new T.Mesh(parts.mesh, skin.material(texture(form.tex))),
+  const body = new T.Mesh(parts.mesh, skin.material(texture(o.face ?? form.tex))),
     cracks = new T.Mesh(parts.cracks, skin.material(null, { glow: 1 }));
   parts.cracks.setDrawRange(0, parts.few);
   node.add(body, cracks);
