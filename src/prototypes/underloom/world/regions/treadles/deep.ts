@@ -2,8 +2,8 @@
 import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
 import { sump } from './sump';
-import { gutters } from './oilers';
-import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
+import { gutters, sole } from './oilers';
+import { bench, cradle, festoon, guide, pillarBox, tramcar, wool } from './town';
 import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, spline, steps, stone, tile, tube, turned, walling, type Box, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2,
