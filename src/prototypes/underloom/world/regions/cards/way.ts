@@ -293,7 +293,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   r.mist(0, -1, 0, 78, 49, 48, 0xc0cfe3, 0.0034);
   // Floor, with a well in it: the Creel, straight down.
   const well = [21, 29, -9, 3];
-  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { ...stockFloor, cell: 1.8, glow: 0.25 });
+  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { ...stockFloor, tint: 0xb7b2ae, cell: 1.8, glow: 0.17 });
   for (const [p, q] of [[[well[0], well[2]], [well[1], well[2]]], [[well[1], well[3]], [well[0], well[3]]], [[well[0], well[3]], [well[0], well[2]]], [[well[1], well[2]], [well[1], well[3]]]]) {
     // Its sides, and a kerb to lean on.
     m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.55, q[1]], [p[0], 0.55, p[1]], { ...oak, double: true });
@@ -345,15 +345,15 @@ const canyon: Shapes['canyon'] = (m, r) => {
   cliffs(m);
   gantry(m);
   // Where one comes in from the Ear, thirty-two metres up: a shelf with cards all round it, and the way on is over the top.
-  deck(m, x0, 9.4, -24, z1, 32, { wall: 'w', top: { ...stockFloor, tint: 0xd2c5bb, glow: 0.19, cell: 0.7 } });
-  deck(m, -24, 14, -17, 16.7, 32, { top: { ...stockFloor, glow: 0.4 } });
+  deck(m, x0, 9.4, -24, z1, 32, { wall: 'w', top: { ...stockFloor, tint: 0xb7a99d, glow: 0.16, cell: 0.7 } });
+  deck(m, -24, 14, -17, 16.7, 32, { top: { ...stockFloor, tint: 0xc4b8a8, glow: 0.22 } });
   r.mark('spawn.ca-1', -34.1, 32.04, 15.3, 1.84);
   inspection(m, cards.canyon.rows);
-  wear(m, -29.6, 32, 15.3, Math.PI / 2, 10.8, 1.34);
+  wear(m, -29.6, 32, 15.3, Math.PI / 2, 10.8, 1.34, 0xb7a99d);
   looseCard(m, -32.4, 32, 12.12, -0.13, 3.7, 2.42);
   looseCard(m, -26.8, 32, 16.29, 0.28, 2.2, 1.43);
   looseCard(m, -20.3, 41, 11.84, -0.12, 4.2, 2.52);
-  wear(m, 5.2, 0, 6.9, Math.PI / 2, 30, 1.6);
+  wear(m, 5.2, 0, 6.9, Math.PI / 2, 30, 1.6, 0xb7b2ae);
   looseCard(m, 16.8, 0, 5.86, -0.34, 4.8, 2.36);
   looseCard(m, -8.6, 0, 8.22, 0.22, 3.84, 2.55);
   m.lamp(-30.8, 34.1, 10.26, WHITE, 9, 4.5);
@@ -404,7 +404,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   laced(m, -20.5, 32, 16.8 - 0.16, 8.94, { yaw: PI });
   r.mark('ring', -20.5, 45.6, 15.3);
   // Across the top one can walk: from that corner out along the rail to the hoist.
-  deck(m, -24.2, 9.95, -16.6, 13.7, TOP, { rail: '-', top: stockFloor });
+  deck(m, -24.2, 9.95, -16.6, 13.7, TOP, { rail: '-', top: { ...stockFloor, tint: 0xc1b9b4, glow: 0.17 } });
   r.mark('hoist', 33.2, 0, 6.2);
   c.lamp(m, r, 30.4, 47, 6.2, { kind: 'hang', drop: 3, color: WHITE, power: 2.6, reach: 14, size: 1.7 });
   m.lamp(-15, 46, 9, WHITE, 18, 1.65);
@@ -414,9 +414,18 @@ const canyon: Shapes['canyon'] = (m, r) => {
     c.lamp(m, r, x, 41, 9.86, { kind: 'post', h: 2.15, yaw: 0.15, color: WHITE, reach: 6, power: 1 });
     spill(m, x - 1.25, 41, 9.64, 1.12, 1.22, PI - 0.44, { power: 0.62 });
   }
+  // What the knife has pushed through under the closed back door.
+  for (const [x, length, turn] of [[-32.3, 1.62, 0.22], [-33.1, 1.1, -0.28], [-32.84, 1.91, -0.08]]) {
+    m.at(x, 26.026 + 0.012 * turn, -19.39, turn, () => {
+      const strip = { tex: 'rag', double: true, solid: false, glow: 0.53, tint: 0xffe0a7 } as const;
+      m.box(0, 0, length / 2, 0.23, 0.01, length, deco({ ...strip, double: false }), 'b');
+      const tip = (j: number, u: number): P => [u, 0.01 + 0.16 * (1 - Math.cos(j * 0.52)), length + 0.16 * Math.sin(j * 0.52)];
+      for (let j = 0; j < 9; j++) m.quad(tip(j, -0.115), tip(j, 0.115), tip(j + 1, 0.115), tip(j + 1, -0.115), strip);
+    });
+  }
   // The yard's back door, and a ladder down from it.
-  deck(m, x0, z0, -28, -14.4, 26, { wall: 'n', rail: 'e', top: stockFloor });
-  deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w', top: stockFloor });
+  deck(m, x0, z0, -28, -14.4, 26, { wall: 'n', rail: 'e', top: { ...stockFloor, tint: 0xc1b9b4, glow: 0.17 } });
+  deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w', top: { ...stockFloor, tint: 0xc1b9b4, glow: 0.17 } });
   k.ladder(m, -33.4, 13, -13.2, 13.6, { yaw: 0, lean: 0.9 });
   k.ladder(m, -30.6, 0, -10.2, 13.6, { yaw: PI / 2, lean: 0.9 });
   burst(m);
