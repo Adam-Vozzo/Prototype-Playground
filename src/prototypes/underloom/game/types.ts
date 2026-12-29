@@ -145,6 +145,8 @@ export interface Entity {
 
   /** For the talking portrait: metres from the middle of the face to the edge of the picture. Default from its size. */
   face?: number;
+  /** Which way the face looks, for one that turns its head: the portrait is taken from there. Default: the way they stand. */
+  faces?(): number;
   /** How much higher than the face `focus` lies, for somebody with a tall head: the camera wants all of it in, the portrait only the face. */
   crown?: number;
 

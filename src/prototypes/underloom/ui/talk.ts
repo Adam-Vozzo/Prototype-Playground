@@ -136,7 +136,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     at.y -= e.crown ?? 0;
     const half = e.face ?? Math.max(0.3, Math.min(0.85, e.radius * 0.95));
     const d = (half * 1.12) / Math.tan((eye.fov * Math.PI) / 360),
-      yaw = e.yaw + 0.42;
+      yaw = (e.faces?.() ?? e.yaw) + 0.42;
     eye.position.set(at.x + Math.sin(yaw) * d, at.y + half * 0.25, at.z + Math.cos(yaw) * d);
     eye.lookAt(at);
     eye.updateMatrixWorld();
