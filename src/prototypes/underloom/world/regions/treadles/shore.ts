@@ -1,4 +1,5 @@
 /** Scenery at the edge of the lake: the Dry Gallery (gallery.ts), the Windlass (well.ts), the Lamp Room and the Diving Bell. */
+import { guides } from './ballast';
 import type { Shapes } from '../../types';
 import { drygallery } from './gallery';
 import { well } from './well';
@@ -108,8 +109,9 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 14, coat: { ...dark, tint: 0x8496a4, foot: 0.2 } });
     barrel(m, r, 'x', 14, 19.3, { ribs: 8, coat: night });
     const [bx, by] = BELL.at;
+    guides(m, r);
     // The side you come in by, and a tongue of it out to the bell's own door.
-    deck(m, 6, -9.4, 13.4, 3.1, by, 0.8, stone, 'e');
+    deck(m, 6, -9.4, 13.4, 3.1, by, 0.8, { ...stone, tint: 0x687783 }, 'e');
     deck(m, bx + BELL.r + 0.3, -1.3, 6, 1.3, by, 0.5, oak, 'e', { ...oak, tint: 0xd0d6c4 });
     for (const [x, z] of [[7, -8.4], [7, 2]]) m.box(x, 0, z, 1.2, by - 0.8, 1.2, stone, 'tb');
     c.railing(m, [[6.1, by, -9.2], [6.1, by, -1.6]], { style: 'iron', solid: true });
