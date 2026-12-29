@@ -2,6 +2,7 @@
  * World metres. The open joint is level for four metres on either side of the brick. */
 import { CatmullRomCurve3, CircleGeometry, Color, DoubleSide, InstancedMesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
 import type { Coat, Mason, P } from '../../areas/mason';
+import { payLint } from '../../sim/purse';
 import type { Room, Shape, ShapeKit } from '../types';
 
 const bend = (...points: P[]) => {
@@ -33,6 +34,65 @@ export const drum = bend(...Array.from({ length: 24 }, (_, i): P => {
 }));
 drum.closed = true;
 
+// Brass buttons caught in the paper. Leave a long, clear approach to the
+// green walk. The tightest line is along the far rim past the return belt.
+function buttons(r: Room, dye: boolean) {
+  const row = (line: CatmullRomCurve3, marks: number[][]) => marks.map(([t, lane, heap]) => {
+    const at = line.getPointAt(t), dir = line.getTangentAt(t), side = new Vector3(dir.z, 0, -dir.x).normalize();
+    at.addScaledVector(side, lane);
+    const up = dir.clone().cross(side).normalize();
+    return { at, side, up, dir, heap };
+  });
+  const all = dye ? row(lower, [[0.14, -1], [0.26, 0], [0.38, 1, 1], [0.56, -1], [0.69, -1.25, 1], [0.8, 0]]) : [
+    ...row(upper, [[0.05, 0, 1], [0.12, 1], [0.19, 1, 1], [0.27, -1], [0.34, -1, 1],
+      [0.58, -1], [0.65, 0, 1], [0.73, 1.25], [0.8, 1.25, 1], [0.91, -1]]),
+    ...row(elbow, [[0.24, -1, 1], [0.67, 1]]),
+  ];
+  const brass = new Color(0xffab25), edge = new Color(0xfff19a), hole = new Color(0x572539), white = new Color(0xfff7df);
+  const { game } = r, bit = new Object3D(), normal = new Vector3();
+  let taken = r.get('buttons');
+  return (mesh: InstancedMesh, n: number) => {
+    const hero = game.player;
+    for (let j = 0; j < all.length; j++) {
+      if (taken & (1 << j)) continue;
+      const { at, side, up, dir, heap } = all[j], far = at.distanceToSquared(hero.pos);
+      if (far > 37 ** 2) continue;
+      if (hero.chute && far < 0.81 ** 2) {
+        r.set('buttons', taken |= 1 << j);
+        payLint(game, 1);
+        game.bus.emit('pickup', { kind: 'lint', at: at.clone(), count: 1 });
+        game.sound.play('pickup-lint', at, { pitch: 0.9 + 0.08 * (j % 5), gain: 0.75 });
+        game.fx.burst('lint', at, { count: heap ? 28 : 6, dir, speed: heap ? 12 : 5, color: heap ? 0xfff5d8 : 0xffbc42 });
+        continue;
+      }
+      const disc = (radius: number, colour: Color) => {
+        bit.scale.setScalar(radius);
+        bit.updateMatrix();
+        mesh.setMatrixAt(n, bit.matrix);
+        mesh.setColorAt(n++, colour);
+      };
+      if (heap) for (let i = 0; i < 30; i++) {
+        const u = i / 30, a = i * 2.4;
+        bit.position.copy(at).addScaledVector(side, Math.cos(a) * u * 0.57).addScaledVector(dir, Math.sin(a) * u * 0.74).addScaledVector(up, 0.09 + (1 - u) * 0.39);
+        bit.rotation.set(a, i, 0);
+        disc(0.18, i % 4 ? white : edge);
+      }
+      normal.copy(up).addScaledVector(dir, -1.4).normalize();
+      bit.position.copy(at).addScaledVector(up, (heap ? 0.86 : 0.62) + 0.07 * Math.sin(game.time * 5 + j));
+      bit.lookAt(normal.add(bit.position));
+      disc(0.36, edge);
+      bit.translateZ(0.012);
+      disc(0.3, brass);
+      for (const a of [-0.085, 0.085]) for (const b of [-0.085, 0.085]) {
+        bit.translateX(a).translateY(b).translateZ(0.012);
+        disc(0.054, hole);
+        bit.translateX(-a).translateY(-b).translateZ(-0.012);
+      }
+    }
+    return n;
+  };
+}
+
 /** The holes get there first. A shallow stream skims the tin, the lighter
  * ones tumble overhead. Both rooms see the same dots at the join. */
 export function holes(r: Room, dye = false) {
@@ -44,7 +104,7 @@ export function holes(r: Room, dye = false) {
   // Interpolate a half-metre table. No spline searches or allocations per dot.
   const road = Array.from({ length: Math.ceil(end * 2) + 2 }, (_, i) => sample(i / 2));
   const count = 820, geo = new CircleGeometry(1, 9), mat = new MeshBasicMaterial({ side: DoubleSide }),
-    dots = new InstancedMesh(geo, mat, count), bit = new Object3D(), v = new Vector3(),
+    finds = buttons(r, dye), dots = new InstancedMesh(geo, mat, count + 12 * 36), bit = new Object3D(), v = new Vector3(),
     paper = new Color(0xfff5d9), colours = [0xff5052, 0xffab37, 0x64dfff, 0xf94c89].map(c => new Color(c)), tint = new Color();
   dots.count = 0;
   dots.setColorAt(0, paper);
@@ -77,7 +137,7 @@ export function holes(r: Room, dye = false) {
       dots.setMatrixAt(n, bit.matrix);
       dots.setColorAt(n++, tint.copy(paper).lerp(colours[i % 4], Math.max(0, Math.min(1, (s - join - 63 + i % 9) / 9))));
     }
-    dots.count = n;
+    dots.count = finds(dots, n);
     dots.instanceMatrix.needsUpdate = true;
     if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
   });
@@ -119,7 +179,8 @@ export function tray(m: Mason, r: ShapeKit, line: CatmullRomCurve3) {
       m.quad(a(s, h), a(t, k), b(t, k), b(s, h), coat,
         [[left, (i - 1) * v], [right, (i - 1) * v], [right, i * v], [left, i * v]]);
     };
-    strip(1.38, 0, -1.38, 0, tin);
+    const light = line === upper && Math.abs(b(0, 0)[0] + x - 94) < 0.8;
+    strip(1.38, 0, -1.38, 0, light ? { ...tin, tint: 0xffdfa8, glow: 1.3 } : tin);
     for (const s of [-1, 1]) {
       if (s < 0) strip(-1.38, 0, -1.75, 0.34, tin);
       else strip(1.75, 0.34, 1.38, 0, tin);
