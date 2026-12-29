@@ -10,6 +10,7 @@
  *          lose=0     no dying first           door=th-3  the way in        tries=3   how often the careful hero may try
  *          seed=1     another run of luck
  *          with=ladder         these stitches instead of the least the plan lets anybody arrive with
+ *          hp=3   how much they can take (5; late 9)   style=middling   who fights the second time: careful, middling, masher   crook=weight   what is on the Crook
  *          budget=80  seconds of real time; --visits 9 goes on with the next boss for as long as there are any
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
@@ -37,6 +38,7 @@ const { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'),
   { random } = await import('/src/prototypes/underloom/look/paint.ts'),
   late = q.get('kit') === 'late',
   only = q.get('with'),
+  style = q.get('style') ?? 'careful',
   out = [];
 const d = await drive({ god: false, budget: 200 }),
   { w, p } = d,
@@ -59,7 +61,8 @@ for (; so.i < names.length && !d.late(); so.i++) {
   p.lent = false;
   p.stitches = new Set((late ? 'running+tacking+ladder+catch+wick+bell+plumb+toll+unpick+bias' : (only ?? kit).replace(/ /g, '+')).split('+').filter(Boolean));
   g.save.stitches = [...p.stitches];
-  p.hpMax = p.hp = late ? 9 : 5;
+  p.hpMax = p.hp = +(q.get('hp') ?? (late ? 9 : 5));
+  if (q.get('crook')) g.save.kit = { ...g.save.kit, crooks: [...new Set([...(g.save.kit?.crooks ?? []), q.get('crook')])], crook: (p.crook = q.get('crook')) };
   for (const e of [...events, ...(late ? ['#dyer', '#provost', '#treadler', '#reader', '#row'].filter((e) => e !== plan.flag) : [])]) g.done(e);
   // The nearest bed, as rooms go.
   const beds = [];
@@ -146,8 +149,8 @@ for (; so.i < names.length && !d.late(); so.i++) {
   let r = null;
   for (let t = 0; t < +(q.get('tries') ?? 3); t++) {
     f.rand = random(t * 77 + 9 + +(q.get('seed') ?? 0));
-    r = await play(g, f, 'careful', 420); // the scenes round a Hand's fight count as well
-    say(r.won || t < 2, `careful: ${tale(r)}${r.won || r.how.startsWith('died') ? '' : ` at ${spot()}, ${p.move}, the boss ${f.stage} ${f.id}`}`);
+    r = await play(g, f, style, 420); // the scenes round a Hand's fight count as well
+    say(r.won || t < 2, `${style}: ${tale(r)}${r.won || r.how.startsWith('died') ? '' : ` at ${spot()}, ${p.move}, the boss ${f.stage} ${f.id}`}`);
     if (r.won || !r.how.startsWith('died')) break;
     await d.until(() => p.hp > 0 && w.here?.id === bed && !g.moving, 30);
     if (!(await d.start(room, inn))) break;

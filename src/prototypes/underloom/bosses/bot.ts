@@ -258,6 +258,12 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       if (aimed > 0) return;
     } else if (aimed > 0) aimed = 0;
     if (aimed < 0) aimed = Math.min(0, aimed + 1 / 60);
+    if (!plain && p.has('toll') && p.grounded && f.body.rings?.()) {
+      stop();
+      if (Math.floor(out.seconds * 60) % 20 === 0) v.down.add('toll');
+      return;
+    }
+    v.down.delete('toll');
     const step = f.body.climb?.(place);
     if (step) {
       // Up to the foot of it, and up.
