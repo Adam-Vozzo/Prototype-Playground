@@ -1,8 +1,9 @@
-/** Mr Snell: across the gap, and at the Fell. The three meetings between are only conversations. */
+/** Mr Snell: across the gap, with his tape at Vent Foot, and at the Fell. The other meetings are only conversations. */
 import type { TalkLine } from '../../game/types';
 import { ask } from '../../people/talk';
 import type { SceneBook } from '../scenes';
 import { S } from '../voices/snell';
+import { tape } from '../where';
 import { face, guest, v, walk } from './parts';
 
 export const snell: SceneBook = {
@@ -49,6 +50,52 @@ export const snell: SceneBook = {
       if (!b.n.been('cards') && !b.n.flag('quillon.sent') && b.n.hands < 4)
         await s.caption('Go back to Selvage. Quillon knows why the loom keeps hitting the town.', 4.5);
     },
+  },
+  'snell.measure': {
+    needs: 'dye.ventfoot, on the way to the Dyer. `who`: Mr Snell, where he waits. Marks: snell, and snell-hero where one is measured.',
+    when: tape,
+    async run(s, b) {
+      const e = b.who;
+      if (!e) return false;
+      const { player: hero } = b.game,
+        act = (a: string, t = 2) => (e as { play?(a: string, s: number): void }).play?.(a, t),
+        spot = b.at('snell-hero');
+      // However it ends, nobody is there when one looks round.
+      s.finally(() => (e.gone = true));
+      e.interact = undefined;
+      hero.place(spot, Math.atan2(e.pos.x - spot.x, e.pos.z - spot.z));
+      face(e, spot);
+      const front = v(Math.sin(e.yaw), 0, Math.cos(e.yaw)),
+        side = v(front.z, 0, -front.x),
+        see = (f: number, w: number, y: number) => e.pos.clone().addScaledVector(front, f).addScaledVector(side, w).add(v(0, y, 0));
+      // Him first, all the way up; then the two of them, which is mostly him.
+      await s.shot(see(3.4, 1.7, 0.7), see(0, 0, 1.7), { fov: 44 });
+      act('hat', 2.6);
+      s.sound('moment.hat', e.pos);
+      await s.wait(1.8);
+      await s.say(e, [S('Good evening. Would you stand quite still for a moment?', 'nod')]);
+      await s.shot(see(1.5, 3.3, 1.5), see(0.55, 0, 1.25), { fov: 44, drift: v(0, 0.015, 0) });
+      act('measure', 30);
+      s.sound('cloth', e.pos, { pitch: 1.7, gain: 0.5 });
+      await s.wait(2.4);
+      await s.say(e, [
+        S('When the cloth is done I cut it, and everybody goes on the roll together.', 'measure'),
+        S("You weren't on my list, so I had kept no room for you.", 'measure'),
+      ]);
+      act('fold', 3);
+      s.sound('cloth', e.pos, { pitch: 1.4, gain: 0.5 });
+      await s.shot(see(2.5, -1.2, 1.9), see(0, 0, 2.05), { fov: 38 });
+      await s.wait(1.2);
+      await s.say(e, [
+        S('Now I have. I put you next to Mother Oakum.', 'offer'),
+        S('The Dyer is through the lit door. Do be kind. He has had no visitors since his flood.', 'point'),
+      ]);
+      // The hero, who has just been told where they will lie.
+      await s.frame(hero, 'face', { side: 0.65 });
+      e.gone = true;
+      await s.wait(1.5);
+    },
+    after: (g) => void (g.save.flags['met.snell'] = (g.save.flags['met.snell'] ?? 0) + 1),
   },
   'snell.fell': {
     needs: "reed.fell, before the fight. `who`: Mr Snell. He puts his things down where he stands; mark 'folded' if there's a better place.",

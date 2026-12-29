@@ -222,6 +222,9 @@ const hall: Shape = (m, r) => {
   portal(m, r, 'dy-2', { tint: 0xe4dfd0 });
   tap(m, r, 15.3, 0, -7, -Math.PI / 2);
   r.mark('bed', 11.6, 0.02, 6, -Math.PI / 2);
+  // Beside the way from the tin to the lit door.
+  r.mark('snell', -10.9, 0.02, 1.6, Math.PI * 0.75);
+  r.mark('snell-hero', -9.9, 0.02, 0.6);
   r.mark('yellow', -13.4, 0.02, 3.6);
   r.mark('red', -8.4, 0.02, 10.4);
   r.mark('blue', 11, 0.02, -8.4);

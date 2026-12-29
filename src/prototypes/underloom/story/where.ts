@@ -15,6 +15,8 @@ export interface Stay {
 }
 const town = 'selvage.town';
 const madderLook = (n: Now) => (n.flag('madder.done') ? '3' : n.hands >= 2 ? '2' : n.is('#dyer') ? '1' : undefined);
+/** He measures whoever holds the stitch, on their way to the Dyer: scenes/snell.ts. */
+export const tape = (n: Now) => n.is('#caught') && !n.is('#dyer') && !n.is('#truth') && !n.flag('scene.snell.measure');
 const some = (n: Now, ...rooms: string[]) => rooms.some((r) => n.been(r));
 
 export const stays: Record<Who, Stay[]> = {
@@ -49,6 +51,7 @@ export const stays: Record<Who, Stay[]> = {
     { room: 'reed.fell', when: (n) => n.is('#row') && some(n, 'reed.fell') && !n.is('#finisher'), why: 'Where he was always going to be.' },
     { room: 'roll.office', when: (n) => n.is('#truth') && !n.is('#row'), look: 'tea', why: 'He gets up when you come in.' },
     { room: 'treadles.chapel', when: (n) => !n.is('#treadler') && !n.flag('snell.chapel'), look: 'umbrella', why: 'Keeping the water off the last pew. He did not like to come empty-handed.' },
+    { room: 'dye.ventfoot', when: (n) => tape(n), why: 'On the main road, where the tin comes down. He had a tape with him, and you were the one he had not done.' },
     { room: 'dye.dryingloft', when: (n) => !n.is('#truth') && !n.flag('snell.bench'), look: 'tea', why: 'Looking at good cloth.' },
     { room: 'harness.confessional', when: (n) => !n.is('#truth') && !n.flag('snell.box'), why: 'The other half of the box was empty.' },
   ],

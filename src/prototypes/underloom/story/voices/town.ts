@@ -173,6 +173,11 @@ const quillon: More = {
         Q('It is all still here. And your stitch is at the far end, over the top of the racks.', 'think'),
       ],
     },
+    news('treadler', '#treadler', () => [
+      Q('The square is under water because the drain has stopped.', 'point'),
+      Q('Pim Latchet could climb down and clear it. He is up in the Crown.', 'think'),
+      Q('He wants telling how to get down from there. I had written it out for him. It got wet.', 'sad'),
+    ], (m) => wet(m.n)),
     {
       id: 'cut',
       when: (m) => !!m.flag('quillon.sent') && m.n.hands > (m.flag('quillon.sent') === 2 ? 1 : 0) && !m.n.is('#row') && m.n.said('quillon', 'four'),
@@ -212,7 +217,7 @@ const quillon: More = {
   asks: [
     wash(() => [
       Q('The drain is stopped, and it is a wet hole straight down. I have a slip for who can climb that. It has one name on it.', 'point'),
-      Q('Pim Latchet. He is up in the Crown. I have a second slip, for how often he has had to be fetched, and that one is full.', 'sad'),
+      Q('Pim Latchet. He is up in the Crown. I have a second slip, for how often he has been fetched, and that one is full.', 'sad'),
     ]),
     {
       id: 'tally',

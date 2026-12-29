@@ -112,6 +112,7 @@ export const folk: Record<string, Folk> = {
     name: 'Pim Latchet', seen: 'A little tree frog carries a plank on his back.',
     line: 'Pim is a tree frog who climbs towers for a living.',
     want: (n) => n.flag('pim.down') ? nothing
+      : n.said('pim', 'flooded') ? 'He could clear the drain in Selvage, if you talk him down from the Crown one foot at a time.'
       : n.said('pim', 'loft') || n.said('pim', 'why') || n.said('pim', 'wet') || n.said('pim', 'down') ? 'He wants to climb down by himself, with you talking him through it one foot at a time.'
       : n.said('pim', 'racks') && !n.said('pim', 'stair') ? 'He wants the ledge to himself because it can only hold one.' : nothing,
     words: {
@@ -263,11 +264,12 @@ export function account(n: Now, who: string) {
     }
   }
   if (who === 'snell') {
-    if (said('box') || said('bench') || said('chapel') || n.flag('scene.snell.office') || said('finish') || n.is('#finisher') || n.flag('scene.snell.fell')) line = 'Mr Snell cuts finished worlds off the loom.';
+    if (said('box') || said('bench') || said('chapel') || n.flag('scene.snell.measure') || n.flag('scene.snell.office') || said('finish') || n.is('#finisher') || n.flag('scene.snell.fell')) line = 'Mr Snell cuts finished worlds off the loom.';
     else if (!said('box')) line = 'Mr Snell is the tall man in grey gloves.';
     if (n.is('#finisher')) last = 'He left the choice to you at the last hook.';
     else if (n.flag('scene.snell.fell')) last = 'He wants to cut the cloth now, while you still have a chance to stop him.';
     else if (n.flag('scene.snell.office') && !said('office')) last = 'He cut the stitch, but you caught it before the four could let go.';
+    else if (n.flag('scene.snell.measure') && !said('box') && !said('bench') && !said('chapel') && !said('office')) last = 'He measured you, and kept you a place on the roll beside Mother Oakum.';
   }
   if (who === 'pim' && n.flag('pim.down') && !said('town')) last = n.is('#drained') ? 'He climbed down and pulled a hat out of the drain.' : 'He decided to go first and talk you down too.';
   if (home(n) && (said('wash') || said('wash-ask') || said('news.treadler'))) want = help;

@@ -1,7 +1,7 @@
 /**
  * Mr Snell, the Finisher. He is courteous, exact and tired; he never lies, never says "must", and offers you tea because he would like you
- * to have some. He is right, and so are the people who stopped him. Six meetings: across the gap (no words), the box, the bench, the
- * umbrella, his office, and the Fell. After each of the middle three he has gone when you look round.
+ * to have some. He is right, and so are the people who stopped him. Seven meetings: across the gap (no words), the tape
+ * (scenes/snell.ts), the box, the bench, the umbrella, his office, and the Fell. After each of the middle four he has gone when you look round.
  */
 import type { Game } from '../../game/types';
 import { ask, speaker, type Exchange, type Mind } from '../../people/talk';
@@ -28,7 +28,8 @@ export const answered = (m: Mind) =>
   m.flag('snell.answer.finish') ? "You told me once that you'd have finished it." : m.flag('snell.answer.leave') ? "You told me once that you'd have left it alone." : m.flag('snell.answer.unsure') ? "You told me once that you didn't know what you'd have done." : null;
 
 /** Every meeting can be the first. The hat is a reminder only if they saw him. */
-const before = (m: Mind) => m.flag('scene.snell.hat') ? 'We met at the Creel. I raised my hat.' : 'I believe I owe you an apology.';
+const measured = (m: Mind) => !!m.flag('scene.snell.measure');
+const before = (m: Mind) => measured(m) ? 'We met at Vent Foot. I measured you.' : m.flag('scene.snell.hat') ? 'We met at the Creel. I raised my hat.' : 'I believe I owe you an apology.';
 const trade = (m: Mind) => m.n.hands || m.n.is('#truth')
   ? 'Snell, the Finisher. I cut each finished world off the loom.'
   : 'My name is Snell. My job is to cut each finished world off the loom.';
@@ -58,7 +59,7 @@ const opens: Exchange[] = [
     id: 'bench',
     when: (m) => at(m, bench),
     say: (m) => [
-      S(m.n.said('snell', 'box') ? 'Snell again. I still have the scissors. Do sit down.' : trade(m), 'hat', leaves('bench')),
+      S(m.n.said('snell', 'box') || measured(m) ? 'Snell again. I still have the scissors. Do sit down.' : trade(m), 'hat', leaves('bench')),
       S('I cut the stitch so the four holding the loom would let go to catch it.', 'sit'),
       S(m.flag('forgiven.murrey') ? 'Thank you for telling Master Murrey his neighbours got out of the flood.' : 'Master Murrey thinks he drowned his neighbours. I’ve no record of a drowning. I would have.', 'think'),
       ask(

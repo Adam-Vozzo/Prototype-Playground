@@ -2,6 +2,7 @@ import type { Game } from '../game/types';
 import { root } from '../game/bus';
 import { now } from '../story/now';
 import { hear } from '../story/rumours';
+import { wet } from '../story/voices/pim';
 import { guiseIn } from '../story/voices/town';
 import { giveNotion, notions } from './notions';
 import { payLint } from './purse';
@@ -77,7 +78,7 @@ export async function openShop(game: Game, talk?: () => void): Promise<boolean> 
   game = root(game);
   const room = game.area.room ?? 'selvage.town';
   let bought = false,
-    note = talk ? 'Good evening. We sell notions for lint.' : (notes[room] ?? notes['selvage.town']);
+    note = talk ? (room === 'selvage.town' && wet(now(game)) ? 'Pim Latchet could clear the drain. He is up in the Crown. We have notions, for lint.' : 'Good evening. We sell notions for lint.') : (notes[room] ?? notes['selvage.town']);
   for (;;) {
     const lint = game.player.lint,
       tip = tipPrice(game),
