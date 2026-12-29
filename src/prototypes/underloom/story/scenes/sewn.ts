@@ -7,6 +7,7 @@ import * as T from 'three';
 import { useStyles } from '../../../../lib/dom';
 import { root } from '../../game/bus';
 import type { Game } from '../../game/types';
+import type { Skin } from '../../look/materials';
 import { PULL } from '../../people/oakum';
 import type { Person } from '../../people/people';
 import { chemistry } from '../../sim/elements';
@@ -23,6 +24,9 @@ const HERE = new T.Vector3(-0.88, 0, 1.0),
   NEAR = new T.Vector3(-0.75, 1.15, 3.15),
   /** The side she sews at: by the pot, and to the front. */
   SIDE = new T.Vector3(0.8, 0, 0.6);
+/** As much light as a face, and as an apron, can take before it is a white patch: they stand between a stove and a lamp, and this is as near as one gets to oneself. */
+const FACE = 1.3,
+  APRON = 0.85;
 /** Pulls of the thread to a stitch. */
 const PULLS = 3;
 
@@ -37,9 +41,11 @@ export async function sewn(game: Game, her: Person): Promise<boolean> {
   const whole = await directorOf(game).play(async (s) => {
     const at = (p: T.Vector3) => p.clone().applyAxisAngle(new T.Vector3(0, 1, 0), her.yaw).add(her.pos);
     her.interact = undefined;
+    const lit = ([[hero.skin, FACE], [her.skin, APRON]] as [Skin | undefined, number][]).flatMap(([skin, most]) => (skin ? [[skin, most, skin.uniforms.uLift.value] as const] : []));
     s.finally(() => {
       her.interact = talk;
       her.play('');
+      lit.forEach(([skin, , was]) => (skin.uniforms.uLift.value = was));
       off.abort();
       screen.classList.remove('is-sewn');
     });
@@ -63,20 +69,21 @@ export async function sewn(game: Game, her: Person): Promise<boolean> {
     s.every((dt, t) => {
       const { strokes } = chemistry(game);
       tug *= Math.exp(-dt * 7);
+      for (const [{ uniforms: u }, most, was] of lit) u.uLift.value = Math.min(was, most / Math.max(0.01, u.uAmbient.value.r + u.uKey.value.r));
       hero.pos.copy(feet).addScaledVector(a.subVectors(her.pos, feet).setY(0).normalize(), 0.07 * tug);
       // What hangs out of them, until it has been taken up.
       if (done < 2)
         for (let i = 0; i < 5; i++) {
           side(a, 0.56 - i * 0.11, 0.05 * Math.sin(t * 1.7 + i));
           side(b, 0.56 - (i + 1) * 0.11, 0.05 * Math.sin(t * 1.7 + i + 1));
-          strokes.line(a, b, 0.045, 'thread', 0, GOLD, done ? 0.6 : 0.95, 0.15);
+          strokes.line(a, b, 0.016, 'thread', 0, GOLD, done ? 0.6 : 0.95, 0.1);
         }
       for (let i = 0; i < done; i++)
         for (const k of [-1, 1]) {
           side(a, 0.4 + i * 0.15, -0.06 * k);
           side(b, 0.51 + i * 0.15, 0.06 * k);
-          strokes.line(a, b, 0.07, 'thread', 0, DARK, 0.6, 0);
-          strokes.line(a, b, 0.04, 'thread', 0, GOLD, 1, 0.35);
+          strokes.line(a, b, 0.04, 'thread', 0, DARK, 0.6, 0);
+          strokes.line(a, b, 0.022, 'thread', 0, GOLD, 1, 0.1);
         }
     });
     await s.shot(at(TWO), at(new T.Vector3(-0.35, 0.95, 0.7)), { fov: 40, drift: at(NEAR).sub(at(TWO)).multiplyScalar(0.02) });
