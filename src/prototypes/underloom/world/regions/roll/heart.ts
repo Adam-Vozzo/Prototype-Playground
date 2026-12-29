@@ -21,8 +21,7 @@ export const heart: Record<string, Shape> = {
    * at the east, y 6; twice round the well, over the girt, and out into Oakum's cellar, y 82.
    */
   stairs(m, r) {
-    const back = (y: number, s = 1): Coat => ({ tex: 'clothback', tint: hue(y / 84, s), glow: 0.16, solid: 'cloth', foot: 0, cell: 5 }),
-      bare = (y: number): Coat => ({ tex: 'plain', tint: hue(y / 84), glow: 0.1, solid: 'cloth', foot: 0, cell: 5 }),
+    const back = (y: number): Coat => ({ tex: 'rollTwill', tint: hue(y / 84, 0.86), glow: 0.07, solid: 'cloth', foot: 0, cell: 5 }),
       gold = deco({ ...k.gilt, uv: 0.4 }),
       copper: Coat = { tex: 'plain', tint: 0xe08850, solid: 'metal', foot: 0, cell: 3 },
       wood: Coat = { ...oak, tint: 0xf0bc88, cell: 3 },
@@ -32,7 +31,7 @@ export const heart: Record<string, Shape> = {
       R = 1.6;
     for (let i = 0; i < 10; i++) {
       const [y0, y1] = [i * COURSE, Math.min(88, (i + 1) * COURSE)],
-        coat = i % 2 ? bare(y0 + 4) : back(y0 + 4);
+        coat = back(y0 + 4);
       r.walls(coat, { from: y0, to: y1, reveal: { ...k.edge, tint: hue(y0 / 84) } });
       for (const sx of [-1, 1])
         for (const sz of [-1, 1])
@@ -46,9 +45,9 @@ export const heart: Record<string, Shape> = {
     // The wrong side of a picture: where a colour stops here and goes on over there, its threads simply went across; and not everybody cuts the ends off.
     const q = chance(m, 5, 5, 5, 104),
       dyes = [0xe85c48, 0x6c98d0, 0x98b860, 0xfff0c8, 0xc070a0, 0xffc04c];
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; i < 18; i++) {
       const side = i % 4,
-        y = 3 + (i / 56) * 78 + q() * 3,
+        y = 3 + (i / 18) * 78 + q() * 3,
         long = 2 + q() * 3.6,
         u = (q() - 0.5) * (side < 2 ? 15 : 7) - long / 2,
         fall = (q() - 0.5) * 2.6,
@@ -60,11 +59,11 @@ export const heart: Record<string, Shape> = {
         };
       for (let n = 0; n < 4; n++) {
         const [d, sag] = [n * 0.17, 0.12 + q() * 0.3];
-        band([[u + q() * 0.3, y - d, 0.03 + n * 0.03], [u + long * 0.33, y + fall * 0.33 - d - sag, 0.1 + n * 0.03], [u + long * 0.67, y + fall * 0.67 - d - sag, 0.1 + n * 0.03], [u + long - q() * 0.3, y + fall - d, 0.03 + n * 0.03]], 0.045);
+        band([[u + q() * 0.3, y - d, -0.04], [u + long * 0.33, y + fall * 0.33 - d - sag, 0.1 + n * 0.03], [u + long * 0.67, y + fall * 0.67 - d - sag, 0.1 + n * 0.03], [u + long, y + fall - d, -0.04]], 0.045);
       }
       if (i % 3) continue;
       const [e, h, w] = [u + long, y + fall - 0.5, 0.9 + q() * 1.7];
-      m.quad(on(e - 0.02, h - w, 0.19), on(e + 0.06, h - w, 0.19), on(e + 0.05, h, 0.04), on(e - 0.03, h, 0.04), yarn);
+      m.quad(on(e - 0.02, h - w, 0.19), on(e + 0.06, h - w, 0.19), on(e + 0.05, h, -0.04), on(e - 0.03, h, -0.04), yarn);
     }
 
     // What the people in the wall walk on: a hem, stitched down.
@@ -77,17 +76,17 @@ export const heart: Record<string, Shape> = {
       for (const [a, b] of [[-11.7, gap[0]], [gap[1], 11.7]]) {
         if (b - a < 0.5) continue;
         run(a, b, -0.5, -0.02, 0.016, deco({ tex: 'felt', tint: hue(y / 84, 0.5), glow: 0.04, cell: 4 }));
-        run(a, b, -0.06, 0.02, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.24 }));
+        run(a, b, -0.06, 0.02, 0.022, deco({ tex: 'plain', tint: 0xd9b080, glow: 0.12 }));
       }
-      for (let z = -11.3; z < 11; z += 2.8) if (z + 1.5 < gap[0] || z > gap[1]) run(z, z + 1.5, -0.32, -0.23, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.12 }));
+      for (let z = -11.3; z < 11; z += 2.8) if (z + 1.5 < gap[0] || z > gap[1]) run(z, z + 1.5, -0.32, -0.23, 0.022, deco({ tex: 'plain', tint: 0xe4be92, glow: 0.09 }));
     }
 
     const W = 4,
       X = 7.4,
       Z = 11.4,
       [ix, iz] = [9.4 - W, 13.4 - W],
-      step: { coat: Coat } = { coat: { tint: 0xffd0a0, glow: 0.06 } },
-      lay = (tint: number): Coat => ({ ...k.floor, tint, glow: 0.12, solid: 'cloth', foot: 0, cell: 4 }),
+      step = { coat: { tint: 0xffdaaf, glow: 0.19 }, runner: { tex: 'felt', tint: 0xe78f64, glow: 0.26 }, rods: false },
+      lay = (tint: number): Coat => ({ ...k.cloth, tint, glow: 0.09, solid: 'cloth', foot: 0, cell: 4 }),
       rail = { style: 'wood' as const, tint: 0xc08458, gap: 3 },
       corner = (x: number, z: number, y: number) => slab(m, x < 0 ? -9.4 : ix, z < 0 ? -13.4 : iz, x < 0 ? -ix : 9.4, z < 0 ? -iz : 13.4, y, 0.8, { open: (x < 0 ? 'w' : 'e') + (z < 0 ? 'n' : 's'), top: lay(hue(y / 84 + 0.12)), side: { tint: hue(y / 84) } });
     // At the bottom: both ways in, and up to them from the floor of the well.
@@ -112,6 +111,7 @@ export const heart: Record<string, Shape> = {
       // And beside the long ones, who was here before: they go up with you.
       if (along && y > 20 && y < 70) for (const t of [0.34, 0.66]) k.portrait(m, Math.sign(x) * 9.36, mix(from[1], y, t) + 1.7 + t * 0.5, mix(from[2], to[1], t), 1.1 + t * 0.4, (landings.length * 5 + Math.round(t * 9)) % 12, { yaw: (-Math.sign(x) * PI) / 2 });
       corner(x, z, y);
+      m.lamp(x * 0.83, y + 1.72, z * 0.89, 0xffcf8c, 7, 1.55);
       landings.push([x, z, y]);
       // From this corner on along the next side.
       at = along ? [-Math.sign(x) * -ix, z] : [x, Math.sign(z) * iz];
@@ -222,7 +222,7 @@ export const heart: Record<string, Shape> = {
     m.poly(Array.from({ length: 12 }, (_, e): P => [sx + Math.cos((e / 12) * tau) * 0.46, 79.5, sz - Math.sin((e / 12) * tau) * 0.46]), thread(0xff9c40, 0.5));
     m.bar([sx + 0.1, 79.4, sz], [sx + 0.6, sy + 0.2, sz - 0.3], 0.035, deco({ ...k.gilt, uv: 0.4 }), 5);
     m.at(sx - 0.7, 78.94, sz + 0.5, 0.4, () => (m.lathe(0, 0, 0, [[0, 0.1], [0.04, 0.12], [0.16, 0.26]], 9, thread(0xfff0dc, 0.1), false), m.poly(Array.from({ length: 9 }, (_, e): P => [Math.cos((e / 9) * tau) * 0.22, 0.12, -Math.sin((e / 9) * tau) * 0.22]), thread(0xff9c40, 0.4))));
-    m.lamp(sx, 80.6, sz - 0.4, 0xffc070, 12, 1.9);
+    m.lamp(sx, 80.6, sz - 0.4, 0xffc070, 10, 2.6);
     r.halo(sx, 79.7, sz, 0xffb868, 2.6, 0.5, 0.08);
 
     // Down the middle, on one cord from a joist, a paper lantern to every landing.
@@ -231,13 +231,13 @@ export const heart: Record<string, Shape> = {
     m.bar([lx, 71.1, lz], [lx, 9.6, lz], 0.05, gold, 5);
     for (let i = 0; i < 7; i++) {
       const ly = 9 + i * 9.4,
-        big = 1.25 - i * 0.05,
-        rows: [number, number][] = [[-0.95, 0.2], [-0.72, 0.62], [-0.3, 0.96], [0, 1.04], [0.3, 0.96], [0.72, 0.62], [0.95, 0.2]].map(([h, w]) => [h * big, w * big]);
-      m.lathe(lx, ly, lz, rows, 10, { tex: 'plain', tint: i % 2 ? 0xffc078 : 0xffa060, glow: 0.66, solid: 'cloth', foot: 0, cell: 99 }, false);
-      for (const [h, w] of [rows[1], rows[3], rows[5]]) m.lathe(lx, ly + h - 0.03, lz, [[0, w], [0.03, w + 0.035], [0.06, w]], 10, thread(0xb85c34), false);
+        big = i % 2 ? 0.68 : 0.9,
+        rows: [number, number][] = [[-0.95, 0.2], [-0.72, 0.62], [-0.3, 0.96], [0, 1.04], [0.3, 0.96], [0.72, 0.62], [0.95, 0.2]].map(([h, w]) => [h * big, w * big * (i % 2 ? 0.82 : 1)]);
+      m.lathe(lx, ly, lz, rows, 10, { ...k.cloth, tint: i % 2 ? 0xffdf9c : 0xffc878, glow: 1.8, solid: 'cloth', foot: 0, cell: 99 }, false);
+      for (const [h, w] of rows.slice(1, -1)) m.lathe(lx, ly + h - 0.03, lz, [[0, w], [0.03, w + 0.035], [0.06, w]], 10, thread(0xb85c34), false);
       for (const [h, w] of [rows[0], rows[6]]) m.lathe(lx, ly + h - 0.06, lz, [[0, w], [0.01, w + 0.06], [0.12, w + 0.06], [0.13, 0]], 8, deco(wood));
       k.tassel(m, lx, ly - 0.95 * big, lz, 0.9);
-      m.lamp(lx, ly, lz, 0xffb878, 20, 4.2);
+      m.lamp(lx, ly, lz, 0xffc592, 18, 4.6);
       r.halo(lx, ly, lz, 0xffb068, 5, 0.42, 0.05);
     }
     m.lamp(2, 85, -9, 0xffd8a8, 13, 2.2);
@@ -248,8 +248,8 @@ export const heart: Record<string, Shape> = {
     for (const [x, z, s, tint] of [[-4.6, 1.4, 0.7, 0xffc04c], [-3.4, 2.6, 0.45, 0x6c98d0]]) m.lathe(x, 0, z, [[0, s * 0.3], [s * 0.3, s * 0.86], [s, s], [s * 1.7, s * 0.86], [s * 2, 0]], 9, { tex: 'felt', tint, solid: 'cloth', foot: 0, cell: 3 });
     m.lathe(1.2, 0, -3.4, [[0, 0.5], [0.1, 0.62], [0.6, 0.62], [0.66, 0.68], [0.68, 0.56], [0.1, 0]], 12, copper);
     m.lamp(0, 3, -4, 0xff9c60, 14, 1.6);
-    r.mark('spawn.ro-cellar', 4.9, 82.05, -11.4, -0.28);
-    r.mark('spawn.ro-9', -8, 8.02, 8.3, PI / 2 + 0.24);
+    r.mark('spawn.ro-cellar', 3.35, 82.05, -9.4, 0.02);
+    r.mark('spawn.ro-9', -8, 8.02, 8.3, PI - 0.64);
     r.mark('spawn.ro-10', 7.3, 6.02, 10.2, -PI / 2 - 0.62);
   },
 };

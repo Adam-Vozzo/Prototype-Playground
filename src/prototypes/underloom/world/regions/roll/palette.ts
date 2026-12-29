@@ -18,11 +18,11 @@ const palettes: Record<string, Palette> = {
   /** The Bristletail Galleries: before dawn, moss and silver, and the first light at the far end of a hole. */
   rollEaten: { ...shared.roll, fog: 0x47616d, haze: 0x58747a, fogNear: 9, fogFar: 83, skyTop: 0x1c2822, skyLow: 0x8ca490, far: 0x6c8070, ambient: 0xa1bbca, ground: 0x667885, shadow: 0x0e1812, sun: 0xe4f4dc, grade: 0.55, faded: 0.08 },
   /** The Long Dance: nine in the evening under one great light. */
-  rollDance: { ...shared.roll, fog: 0x5c2838, fogNear: 22, fogFar: 170, skyTop: 0x240c14, skyLow: 0x7c3444, far: 0x6c2c3c, ambient: 0xf0b0a8, ground: 0xb85c68, shadow: 0x200a12, sun: 0xffd49c, grade: 0.6, faded: 0.04 },
+  rollDance: { ...shared.roll, fog: 0x301c38, fogNear: 12, fogFar: 116, skyTop: 0x240c14, skyLow: 0x7c3444, far: 0x6c2c3c, ambient: 0xc0aec8, ground: 0x845c72, shadow: 0x170e22, sun: 0xffd49c, grade: 0.6, faded: 0.04 },
   /** The Pressing Room: three in the afternoon, white steam and rust. */
   rollPress: { ...shared['roll.out'], fog: 0xf0dccf, fogNear: 20, fogFar: 190, ambient: 0xabb9cc, ground: 0x867474, shadow: 0x211925, sun: 0xfff0dc, sunPower: 2, grade: 0.5, faded: 0.06 },
   /** The Back Stairs: supper time, up a chimney, with paper lanterns. */
-  rollStairs: { ...shared.roll, fog: 0xffb884, haze: 0xffc898, fogNear: 14, fogFar: 120, skyTop: 0x7c4c34, skyLow: 0xffcc98, far: 0xd8986c, ambient: 0xf8d0a8, ground: 0xc88c60, shadow: 0x2c140c, sun: 0xffe4b8, grade: 0.45, faded: 0.06 },
+  rollStairs: { ...shared.roll, fog: 0x936258, haze: 0xd0a486, fogNear: 8, fogFar: 84, skyTop: 0x7c4c34, skyLow: 0xffcc98, far: 0xd8986c, ambient: 0xd6beb0, ground: 0xab8670, shadow: 0x241824, sun: 0xffe4b8, grade: 0.45, faded: 0.06 },
   /** Selvage, Before: night, indigo, and every lamp lit. */
   rollTown: { ...shared['roll.out'], fog: 0x34427c, fogNear: 22, fogFar: 106, skyTop: 0x0c1230, skyLow: 0x4c5c94, cloud: 0x3c4a80, far: 0x34427c, ambient: 0x98a8ec, ground: 0x5c689c, shadow: 0x0a0e24, sun: 0xb4c4ff, sunPower: 0.8, grade: 0.5, faded: 0.04 },
   /** The Selvedge List: the dead of night, and one candle to a cloth. */

@@ -116,7 +116,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Steps:** He gets up. One sits, if one likes. He looks one up. There are ten shelves of files and he goes to the right one.
 - **Turn:** The file is empty and he is delighted.
 - **Rest:** The other chair. The tea is real.
-- **Leave:** Through the window hangs the edge of the Reed, from below, like the keel of a ship. He has had this view all along.
+- **Leave:** Through the window, a river under the eaves of a town, woven into the next turn of cloth. He has had this view all along.
 
 ### The Core
 - **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end bears away to the right, goes down round the room, and comes up some steps of folded cloth to something the size of a handkerchief. That one has seen from the door, small and white, at the foot of the light.

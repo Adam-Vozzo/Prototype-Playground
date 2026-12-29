@@ -5,6 +5,17 @@ Nine rooms inside the finished cloth, the last stretch before the end. The score
 All in `src/prototypes/underloom/world/regions/roll/`: `wound.ts` (building kit: lining, beam, slab, flight, drape, bite), `west.ts` (outer) / `town.ts` (before) / `heart.ts` (stairs) / `names.ts` / `office.ts` / `core.ts` / `dance.ts` (rubbings) / `galleries.ts` / `presser.ts` (shapes, run in a worker), `index.ts` (what lives in each room), `woven.ts` (the woven people), `sheet.ts` and `station.ts` (the outer room's two walls as functions, and the picture on them), `palette.ts` (airs), `things.ts` (press, dance, lists, first cloth, wheel). Plan: `world/plan/roll.ts`. Check: `tools/underloom/checks/roll.js`. Hints for the walker: `tools/underloom/ways/roll.js`.
 
 ## Where it stands
+**29 December, the last three and the four corrections for review.** The Outside, the Long Dance, the Back Stairs and the Galleries have new geometry. The press and the Core have lighter floors. The light on the wheel is part of the moving wheel. The Office has a new view through the existing glass and more morning light on the boards. Include all seven when making the distant views again.
+
+- The station picture and the wall behind it must turn together. Both take their corners from `outerCells` in `sheet.ts`. The clock eats a hole in both. The extra turns above the platform follow those same curves and pull in towards the stair.
+- In the dance the candles and their drops hang lower. The rose, the two lines of dancers, the marks and the distances are unchanged. The Back Stairs keep the same rise, width and landings. The runner there is plain felt, with light at the corners.
+- The old cloth in the Galleries is three remnants of colour over the weave. The jagged tops of the high sheets and the seams beneath them rise towards the walls. In the press the floor stays light enough to see the hem of the coat away from the moving street.
+- Snell sees a town woven into the next layer. When you return after `#row` the picture has advanced. The glint on the spokes in the Core turns through one tooth with the iron.
+
+**Checks on the seven.** All 26 door walks passed, including a second run of the six on the Outside after thickening the turn. All nine people moved unseen. The dance took five turns. The press took one stitch. The first room check caught overlapping edges in the station and Galleries. Both were fixed. All nine rooms now pass, and the seven changed rooms passed support, bare ground, footing and face checks. The old loose piece outside is gone. Thin hems still register in the Galleries, press and Core.
+
+**Where to look twice.** From the slit the nearer turn hides part of the moon and the number on the Post is still large. The stairs are quieter but the climb from the Core to the cellar is still 26 seconds, and the walker took 42 seconds from the List after a fall. The timbers at the top frame the soup and obscure it from one side.
+
 **29 December, the four story rooms for review.** The square, the List, the Office and the Core have all changed shape. The lead makes their views from outside again after merging. The marks for the story, the people in the walls and the ten readable lists are in their old places.
 
 - In `town.ts` a chain stitch goes from the dance to the first stair. From the stove one sees the other roofs sewn into the sky. Keep the first seven metres clear behind the pump. The houses and the child in the hat go there.
@@ -13,8 +24,6 @@ All in `src/prototypes/underloom/world/regions/roll/`: `wound.ts` (building kit:
 - The light in the Core falls where the first cloth hangs. The wheel and the long end of the cloth keep their old line. The loose sewing and candle stands on the oak below have gone. The last strand rises to the bottom of the sampler and the thread above follows its moving corner.
 
 **Checks on the four.** The hero walked all sixteen ways between doors. Tried the last list with the page read, then the release by the sampler. Both flags were set. The corners to watch are the far side of the Core below the walk, which is very dark, and the pale view through the Office window. The full support check still finds a loose piece outside the Roll at world (-44.8, 22.6, -61.8). All four interiors passed.
-
-**Held over from the first pair.** Give the sides of the great sheets different remnants of woven patterns and carry the curve onto the walls. Lift the light on the floor of the press a little, away from the moving lengths.
 
 **29 December, first pair for review.** The plan and the live registry have nine rooms and 23 entrances. The three faults of each, before work began, are on the score page. Only the Galleries and Pressing Room have been revisited this time. Both changed shape. Regenerate their distant views with the rest of the world after integration.
 
