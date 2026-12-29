@@ -13,7 +13,7 @@ export function apron(m: Mason) {
     const t = i / 11, z = -7.36 + t * 6.19, x = 30.06 - 4.03 * t;
     const w = 1.71 + 0.19 * Math.sin(i * 2.8);
     const p = (u: number, v: number): P => [x + u * w - v * 0.31, 0.024 + 0.004 * Math.sin(i), z + v * 0.535];
-    m.quad(p(-1, 0), p(-1, 1), p(1, 1), p(1, 0), { ...timber, tint: [0xc58e63, 0xc19a76, 0xd6a872][i % 3] },
+    m.quad(p(-1, 0), p(-1, 1), p(1, 1), p(1, 0), { ...timber, tint: [0xa98e7a, 0xb39782, 0xac8770][i % 3] },
       [[0, 0], [0.19, 0], [0.19, 1.22], [0, 1.22]]);
     for (const s of [-1, 1]) {
       const [u, y, v] = p(s * 0.84, 0.5);
@@ -38,6 +38,22 @@ export function apron(m: Mason) {
     m.bar([31.84, 5.49 - j * 0.14, z], [31.12, 5.49 - j * 0.14, z], 0.1, brass, 6);
   }
   m.lamp(29.1, 3.42, -3.8, 0xffbc78, 8, 2.25);
+  // The old wheel that drew the cradle up. The sun shines through
+  // the spokes just before the player goes over the ship's side.
+  const west = (a: number, r: number, x = -30.97): P => [x, 23.2 + Math.cos(a) * r, 0.86 + Math.sin(a) * r];
+  for (const radius of [2.85, 3.14]) {
+    const rim = Array.from({ length: 33 }, (_, j) => west(Math.PI * j / 16, radius));
+    c.tube(m, rim, 0.16, radius < 3 ? timber : tar, { n: 6, caps: false });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI * i / 4 + 0.15;
+    m.bar(west(a, 0.37), west(a, 2.89), 0.17, timber, 6, 0.092);
+    m.bar(west(a, 2.6), west(a, 2.74), 0.18, brass, 6);
+  }
+  m.bar(west(0, 0, -31.97), west(0, 0, -30.62), 0.63, tar, 12, 0.53);
+  m.bar(west(0, 0, -30.64), west(0, 0, -30.43), 0.38, brass, 10, 0.26);
+  for (const s of [-1, 1]) m.bar(west(s * Math.PI / 2, 3), [-30.97, 6.4, 0.86 + 3 * s], 0.09,
+    { ...timber, tex: 'twist', tint: 0xc28a55 }, 6);
   // The launch marks are cut into the sill behind the keel. Light
   // through the boards shows the depth of the shed from the cage.
   for (const x of [-24, -13, -2, 9, 20]) {

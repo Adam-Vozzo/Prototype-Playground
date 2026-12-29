@@ -5,7 +5,7 @@ import { boards, c, dark, k, marks, net, oak, planks, road, type Coat, type Maso
 import { approach, EDGE, lychgate, stirrup } from './approach';
 import { cart, festoon, milestone, outside, perched, thicket, verge } from './dress';
 import { coiled, SIGNAL } from './knot';
-import { hub as flange } from './tollwork';
+import { hub as flange, scales } from './tollwork';
 import { slip } from './slip';
 
 const trim: Coat = { ...dark, solid: false }, pale: Coat = { ...oak, solid: false };
@@ -234,6 +234,7 @@ const shapes: Shapes = {
     const hut: Coat = { ...boards, tint: 0xa79f80, cell: 2 };
     m.at(23.4, TOP + 0.5, -7, 0, () => {
       m.box(0, 0, -0.2, 3, 2.5, 2, hut, 'b');
+      scales(m);
       // On four sleepers laid in the turf, with its corner posts on the front one's ends.
       for (const [x, z, w, d] of [[0, 0.87, 3.7, 0.42], [0, -1.26, 3.52, 0.3], [-1.61, -0.225, 0.3, 1.74], [1.61, -0.225, 0.3, 1.74]]) m.box(x, -0.2, z, w, w > 1 ? 0.44 : 0.37, d, { ...tar, solid: false }, 'b');
       m.box(0, 0.95, 0.86, 2.3, 0.12, 0.42, { ...oak, tint: 0xb0a883, cell: 1 });

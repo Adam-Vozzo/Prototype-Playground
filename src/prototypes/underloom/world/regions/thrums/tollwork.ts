@@ -36,3 +36,25 @@ export function handrail(m: Mason, a: P, b: P, sign: number) {
   }
   m.bar(at(0, 0.62, -0.08), at(1, 0.62, -0.08), 0.095, { ...oak, tint: 0x85432a }, 8);
 }
+
+/** The little balance under the gable has been put up for the night.
+ * One of the weights is still in it. */
+export function scales(m: Mason) {
+  const x = 2.17;
+  m.bar([1.36, 3.16, 0], [2.36, 3.16, 0], 0.094, oak, 6);
+  m.bar([1.38, 2.35, 0], [1.98, 3.16, 0], 0.062, brass, 5);
+  m.bar([x, 3.16, 0], [x, 2.65, 0], 0.034, cord, 5);
+  m.bar([x, 2.79, -0.85], [x, 2.51, 0.85], 0.068, brass, 6);
+  m.bar([x - 0.11, 2.65, 0], [x + 0.11, 2.65, 0], 0.15, brass, 10, 0.11);
+  for (const s of [-1, 1]) {
+    const z = 0.81 * s, y = 1.78 - 0.14 * s;
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      m.bar([x, y + 0.87, z], [x + Math.cos(a) * 0.39, y + 0.21, z + Math.sin(a) * 0.39], 0.021, cord, 4);
+    }
+    c.turned(m, x, y, z, [[0, 0.13], [0.07, 0.32], [0.19, 0.41], [0.23, 0.43], [0.23, 0.38], [0.07, 0.14]],
+      12, { ...brass, tint: 0xe6b45a, glow: 0.42 }, { caps: true });
+    if (s > 0) c.turned(m, x, y + 0.07, z, [[0, 0.18], [0.24, 0.12], [0.29, 0.06], [0.35, 0.11], [0.42, 0.06]],
+      8, { ...brass, tint: 0x458079 });
+  }
+}
