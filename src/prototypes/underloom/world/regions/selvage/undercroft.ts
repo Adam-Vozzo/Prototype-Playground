@@ -271,8 +271,10 @@ export const undercroft: Shape = (m, r) => {
   // The third pair hangs from the wool lift's own timber (woollift.ts), beside the way to its door and not before it.
   for (const z of [-20, -9, wool.z + wool.side]) {
     const own = z < 0;
-    if (own) m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
-    for (const [top, low] of [[10.4, across(z) - 3.7], [17.8, across(z) + 3.7]]) {
+    // At the Treadles door the beam overhangs the raft. Take the load outside the jamb.
+    const door = z === -20;
+    if (own) m.box(door ? 15.55 : 14, 3.56, z, door ? 12.5 : 9.4, 0.46, 0.62, oak);
+    for (const [top, low] of [[10.4, across(z) - 3.7], door ? [21.3, 21.16] : [17.8, across(z) + 3.7]]) {
       hanger(m, [top, own ? 3.8 : 3.5, z], [low, 0, z], { r: 0.09, clamp: 0.61, hold: false });
       m.box(low, -0.03, z, 0.62, 0.3, 0.56, { ...shoe, solid: 'metal' }, 'b');
       m.box(top, own ? 3.28 : 3.0, z, 0.62, own ? 0.34 : 0.3, 0.59, shoe);

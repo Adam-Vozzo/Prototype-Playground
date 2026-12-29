@@ -335,6 +335,19 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
     beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, sill + 1.3, hz + s * 1.5], 0.13, 0.15, deco(rib));
   }
   m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.14, { ...rib, solid: 'wood' }, 10);
+  // Flash the coaming below the moving sash. The irons continue down the inside of the well.
+  const lip = deco({ tex: 'girder', tint: 0xe0ab62, glow: 0.5 });
+  for (const s of [-1, 1]) {
+    m.box(hx + s * (wx - rim / 2), sill - 0.13, hz, rim + 0.05, 0.12, wz * 2, lip);
+    m.box(hx, sill - 0.13, hz + s * (wz - rim / 2), (wx - rim) * 2, 0.12, rim + 0.05, lip);
+    for (const k of [-1, 1]) {
+      const x = hx + s * (wx - 0.1), z = hz + k * (wz - 0.1);
+      m.box(x, -0.29, z, 0.31, 1.19, 0.31, deco({ tex: 'girder', tint: 0x567064, glow: 0.45 }));
+      for (const y of [0.03, 0.63]) m.box(x, y, z, 0.34, 0.1, 0.34, lip);
+    }
+    m.bar([hx + s * 0.52, sill - 0.14, hz - wz + 0.25], [hx + s * 0.52, -0.61, hz - wz + 0.25], 0.064, lip, 6);
+  }
+  for (let i = 0; i < 4; i++) m.bar([hx - 0.56, 0.61 - i * 0.39, hz - wz + 0.25], [hx + 0.56, 0.61 - i * 0.39, hz - wz + 0.25], 0.059, lip, 7);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);
