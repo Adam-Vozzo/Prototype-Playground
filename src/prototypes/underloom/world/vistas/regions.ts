@@ -202,6 +202,8 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
         if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
+        // A post that stands on this room's roof, with its foot a hand deep in it, stays: whatever it carries would hang in the air.
+        if (mine && hi[1] - y0 < 0.25 && y1 - hi[1] > 1) continue;
         // The roof of a room below, which is this one's floor, goes too. A beam under it stays, and so do that room's walls: they end where this one begins, and are one piece from top to bottom.
         if (!meets(at, p, q, s, mine && y1 - y0 < 0.5 ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
         // Nothing is drawn of a triangle whose corners are one.

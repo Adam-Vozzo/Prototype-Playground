@@ -364,6 +364,8 @@ try {
       else if (off >= 0.8 && b - a > 15 * off && tex === 'twist') fine.push(...list);
       else if (len > 1.5) big.push(...list);
     }
+    // A few cables are kept as they are. A whole warp of them is a surface, and is thinned like one.
+    if (!landmark(id, [0, 0, 0], '') && fine.length > 2500) big.push(...fine.splice(0));
     // Corners in one cell become one, in their middle. The cells grow until it's few enough.
     const limit = most[id] ?? 620;
     let out = [],
