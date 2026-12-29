@@ -2,6 +2,8 @@
  * The Reed: an iron comb as big as a cathedral's front, standing on two sword arms, with the glare coming through between its teeth.
  * Iron, light, and one bright thread; nothing else. What bears a floor here: baulks (cast rails), sword arms, the batten.
  *
+ *   blade       4-63 m tall                 steel dent, sliding shutter or spare on its rack
+ *   treads      between two straps          sun through the working comb on grey oak
  *   tooth       3-60 m tall                 one flat iron tooth, worn bright where the threads went
  *   teeth       any line                    a row of them, `gap` apart, with `miss` for the ones that are gone; a wall you see through
  *   baulk       any line, 0.6-3 m thick     cast rail the teeth stand in, bolted; to walk along
@@ -16,7 +18,7 @@
  *   hook        2-8 m                       the reed-hook somebody left hanging
  *   nook        2-5 m                       a cluster to scatter: 'oiler', 'ends', 'gauge'
  *
- * Coats: `floor` (cast), `iron`, `wood` (batten), `warp`, `net`, `cloth`, `bright`; `bears` for bearers.ts. Textures: reediron reedcast
+ * Coats: `floor` (cast), `iron`, `wood` (batten), `warp`, `net`, `cloth`, `bright`; `bears` for bearers.ts. Textures: reedSteel cradleOak reediron reedcast
  * brightthread warpfloor warpnet fell batten. See them: tools/underloom/kit-sheet.mjs reed pieces
  */
 import { beam, chance, deco, decal, dist, ring, sag, shade, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
@@ -35,6 +37,119 @@ export const net: Coat = { tex: 'warpnet', tint: hue.warp, solid: false, glow: 0
 export const cloth: Coat = { tex: 'fell', tint: hue.warp, solid: 'cloth', foot: 0 };
 export const bright: Coat = { tex: 'brightthread', tint: hue.thread, solid: false, glow: 0.3 };
 export const bears: Bearer = { wood, iron: cast, rope: { tex: 'twist', tint: 0xd8d0c0, solid: false } };
+
+/** A drawn blade, seen end on at the gates, broadside along the row.
+ * Each half of the section has a cutting edge, a ground bevel, a dark
+ * hollow and the flat that takes the oil. The edge bows with the pull.
+ * The narrow pale belts are at the working heights of the warp. */
+export function blade(m: Mason, x: number, y: number, z: number, h: number,
+  kind: 'dent' | 'shutter' | 'spare', index: number) {
+  const shutter = kind === 'shutter', spare = kind === 'spare';
+  const w = shutter ? 0.31 : 0.174, d = shutter ? 0.15 : spare ? 0.31 : 0.7;
+  const age = Math.sin(1.89 * index), coat: Coat = { tex: 'reedSteel', solid: shutter ? false : 'metal', cell: 99 };
+  // Only the arris is ground back on a sliding blade. Keep its moving
+  // contact flat, so a climber cannot snag on one of the bevels.
+  if (shutter) m.clip(x, y, z, 2 * w, h, 2 * d, 'metal');
+  const half = [[-0.4, 1], [0.05, 1], [1, 0.84], [1, 0.66], [0.81, 0.47], [0.96, -0.72]];
+  const section = half.concat(half.map(([a, b]) => [-a, -b]));
+  const levels = [0, 0.48, h];
+  if (!spare) {
+    for (let i = 0; 2 + i * 5.6 < h; i++) {
+      const groove = 2 + i * 5.6 + 0.19 * Math.sin(index * 0.34 + i);
+      for (const t of [groove - 0.44, groove, groove + 0.42]) if (t < h) levels.push(t);
+    }
+  } else levels.push(h * 0.46);
+  levels.sort((a, b) => a - b);
+  const point = (i: number, t: number): P => {
+    const [a, b] = section[i % section.length];
+    const bend = Math.sin(Math.PI * t / h);
+    return [x + a * w + (shutter ? 0 : (0.065 + 0.023 * age) * bend), y + t,
+      z + b * d + (shutter ? 0 : spare ? 0.23 * bend : 0.32 * Math.sin(t * Math.PI * 2 / h))];
+  };
+  const blue = [0xfffbeb, 0x597d9f, 0xb2cbdc, 0x344359, 0x1f293d, 0x48647d];
+  const worn = [0xfffffa, 0xdce9f4, 0xf5fbff, 0x8295ac, 0x586a81, 0x9dbdd8];
+  for (let j = 1; j < levels.length; j++) {
+    const a = levels[j - 1], b = levels[j];
+    for (let i = 0; i < section.length; i++) {
+      const k = i % half.length;
+      const tint = (n: number) => {
+        if (!k) return blue[0];
+        if (!n || (!spare && n === 1)) return k === 2 ? 0xb39078 : 0x754339;
+        const bright = !spare && n < levels.length - 1 && n % 3 === 0;
+        return shade((bright ? worn : blue)[k], 0.95 + 0.12 * age + 0.11 * Math.cos(levels[n] * 0.41));
+      };
+      const l = dist(point(i, a), point(i + 1, a)) / 2.4;
+      const v = a / 2.4 + age, u = b / 2.4 + age;
+      m.quad(point(i, a), point(i + 1, a), point(i + 1, b), point(i, b),
+        { ...coat, glow: k ? 0.44 : 1 }, [[0, v], [l, v], [l, u], [0, u]],
+        { tint: [tint(j - 1), tint(j - 1), tint(j), tint(j)] });
+    }
+  }
+  // The hollow makes the tip concave. Fan from the middle of the cut.
+  if (spare || shutter) {
+    for (let i = 0; i < section.length; i++)
+      m.tri([x, y + h, z], point(i, h), point(i + 1, h), coat);
+  }
+}
+
+export const bone: Coat = { tex: 'twist', uv: 0.46, tint: 0xf5f3ea, glow: 0.83, solid: false };
+
+/** Oak packing on a cast shoe. Cut each plank along the rays coming
+ * through the comb. Both sides of a shadow use the same grain and wear.
+ * s is the position where a ray crosses the row of teeth. */
+export function treads(m: Mason, a: number, b: number, y: number, lo: number, hi: number,
+  gap: number, rack = false) {
+  const count = Math.round((b - a) / 0.43), width = (b - a) / count;
+  const pitch = rack ? 1.09 : 2.1, slope = rack ? 0.37 : 0.64, source = rack ? 14.3 : -9;
+  const coat = deco({ tex: 'cradleOak', tint: 0x4b4144, cell: 99 });
+  const sat = (n: number) => Math.max(0, Math.min(n, 1));
+  const mid = (lo + hi) / 2;
+  for (let i = 0; i < count; i++) {
+    const l = a + i * width + 0.008, r = l + width - 0.016;
+    const fresh = (i + Math.floor(y)) % 13 === 4;
+    const age = fresh ? 1.075 : 0.92 + 0.105 * Math.sin(i * 13.6 + y);
+    const u = (i * 5 % 8) * 18 + 1.5, v = Math.sin(14.3 * i);
+    const end = hi - 0.014 * (1 + v), start = lo + 0.018 * (1 - v);
+    m.box((l + r) / 2, y - 0.15, (end + start) / 2, r - l, 0.15, end - start, coat, 'bt');
+    const cuts = [l + slope * (start - source), r + slope * (start - source),
+      l + slope * (end - source), r + slope * (end - source)];
+    const from = cuts[0], to = cuts[3];
+    for (let j = Math.ceil((from - gap) / pitch - 0.5); j <= (to - gap) / pitch + 0.5; j++) {
+      for (const ds of [-0.5, -0.22, -0.16, 0.16, 0.22]) {
+        const s = gap + (j + ds) * pitch;
+        if (s > from && s < to) cuts.push(s);
+      }
+    }
+    cuts.sort((p, q) => p - q);
+    const corner = (s: number, right: boolean): P => {
+      const x = right ? Math.min(r, s - slope * (start - source)) : Math.max(l, s - slope * (end - source));
+      return [x, y, source + (s - x) / slope];
+    };
+    const stain = ([x, , z]: P) => {
+      const s = (x + slope * (z - source) - gap) / pitch;
+      const slit = Math.round(s);
+      const ray = sat((0.22 - Math.abs(s - slit)) / 0.06);
+      const path = rack ? Math.min(Math.abs(x - 0.3), Math.abs(z - 0.4)) :
+        Math.min(Math.abs(z - mid), Math.abs(x - gap));
+      const wear = sat(1 - path / 1.69);
+      const oil = 0.58 + 0.42 * sat(Math.min(z - start, end - z) / 0.81);
+      const fall = rack ? (slit <= 0 && slit >= -7 ? sat((z + 0.2) / 11) : 0) :
+        sat(1.2 - Math.abs(z - source) / 12) * (slit ? 0.72 + 0.12 * Math.cos(2.5 * slit + y) : 1);
+      const sun = ray * fall;
+      const colour = (base: number, bright: number) => Math.min(255,
+        Math.round((base + wear * 37 + bright * sun) * oil * age));
+      return (colour(fresh ? 133 : 122, 146) << 16) | (colour(125, 100) << 8) | colour(137, 47);
+    };
+    for (let j = 1; j < cuts.length; j++) {
+      const p = cuts[j - 1], q = cuts[j];
+      if (q - p < 0.00001) continue;
+      const points: [P, P, P, P] = [corner(q, false), corner(q, true), corner(p, true), corner(p, false)];
+      m.quad(...points, { ...coat, glow: 0.43 },
+        points.map(([x, , z]) => [(u + 15 * (x - l) / (r - l)) / 144, z / 3.8 + v]),
+        { tint: points.map(stain) });
+    }
+  }
+}
 
 /** Foot middle at (x,y,z), its flat sides facing along z. Rounded edges, so that it catches one line of light. */
 export function tooth(m: Mason, x: number, y: number, z: number, h: number, o: { yaw?: number; w?: number; d?: number; bend?: number; broken?: boolean; tint?: number } = {}) {
@@ -143,11 +258,11 @@ export function shed(m: Mason, a: P, b: P, w: number, o: { lift?: number; floor?
     }
   });
 }
-export function thread(m: Mason, a: P, b: P, o: { r?: number; sag?: number; hold?: 'cable' | 'pole' | false; walk?: boolean } = {}) {
+export function thread(m: Mason, a: P, b: P, o: { r?: number; sag?: number; hold?: 'cable' | 'pole' | false; walk?: boolean; coat?: Coat } = {}) {
   const r = o.r ?? 0.07,
     steep = Math.abs(a[1] - b[1]) > Math.hypot(a[0] - b[0], a[2] - b[2]),
     hold = o.hold ?? (steep ? 'pole' : 'cable');
-  tube(m, sag(a, b, o.sag ?? dist(a, b) * 0.02, 8), r, { ...bright, solid: o.walk ? 'cloth' : false }, { n: r > 0.2 ? 10 : 6, hold: hold || undefined });
+  tube(m, sag(a, b, o.sag ?? dist(a, b) * 0.02, 8), r, { ...(o.coat ?? bright), solid: o.walk ? 'cloth' : false }, { n: r > 0.2 ? 10 : 6, hold: hold || undefined });
 }
 export function guide(m: Mason, x: number, y: number, z: number, s: number, o: { yaw?: number; foot?: number } = {}) {
   m.at(x, y, z, o.yaw ?? 0, () => {

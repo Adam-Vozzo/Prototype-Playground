@@ -1,8 +1,8 @@
 /** Scenery of the region, by room. Runs in the worker. What they are all part of is in comb.ts; what moves, on which stroke, in stroke.ts. */
 import type { Shapes } from '../../types';
 import { bower, hanks, hinge, lower } from './batten';
-import { blades, catchCord, ice, keepsake, returnWarp, shoe } from './dents';
-import { shed } from './shed';
+import { blades, catchCord, cradle, throat, ice, keepsake, returnWarp, shoe } from './dents';
+import { shed, hookStep } from './shed';
 import { armfoot } from './armfoot';
 import { hoop, plum, weights, yoke } from './rowend';
 import { beam, c, deco, gallery, k, mixP, plane, porch, row, shade, stay, swordarm, tube, type P } from './comb';
@@ -20,8 +20,8 @@ const shapes: Shapes = {
     r.mark('spawn.re-1', -7.71, 40.03, -13.72, 0.08);
     r.mark('spawn.re-2', 25.64, 0.03, -5.92, -1.57);
     for (const id of ['re-1', 're-2']) porch(m, r, id);
+    r.daylight();
     const z = plane(r),
-      N = z - 1,
       S = z + 1;
     blades(m, r.plan.at![0], z);
     returnWarp(m, 29, 63, z, 16);
@@ -33,10 +33,21 @@ const shapes: Shapes = {
     // In: a landing hung from the doorway's own sill. Then west, and back east under it, a storey lower each time one goes through.
     const steps: [number, number, number, 1 | -1][] = [[-13, -2, 40, -1], [-13, 2, 38, 1], [-24, -10, 33, -1], [-28, -17, 27.6, 1], [-19.6, -7, 22, -1], [-9, 8, 16.6, 1], [5.8, 14, 11.2, -1], [11, 18.4, 5.6, 1]];
     steps.forEach(([x0, x1, y, side], i) => {
-      gallery(m, x0, side > 0 ? S : i ? N - 5 : -17.4, x1, side > 0 ? S + 5 : N, y, { open: 'nsew', coat: ice });
+      const next = steps[i + 1];
+      const centre = next ? (Math.max(x0, next[0]) + Math.min(x1, next[1])) / 2 : x1 - 0.8;
+      const ox = r.plan.at![0], slit = (Math.floor((centre + ox) / 2.1) + 0.5) * 2.1 - ox;
+      cradle(m, x0, x1, y, z, side, !i, slit);
+      if (next) throat(m, slit, y, z, side);
       shoe(m, x0, x1, y, z, side);
-      // Clamped to the teeth, back and front.
-      for (const x of [x0 + 0.8, x1 - 0.8]) beam(m, [x, y - 0.7, z + side * 5.4], [x, y - 3.4, z + side * 0.7], 0.3, 0.4, { ...k.cast, cell: 5 });
+      // Land the foot of each brace on the nearest blade. At the
+      // top, the longer entrance boards need the bearing further out.
+      for (const x of [x0 + 0.8, x1 - 0.8]) {
+        const tooth = Math.round((x + ox) / 2.1) * 2.1 - ox;
+        const at = z + side * 0.57;
+        beam(m, [x, y - 0.59, z + side * (i ? 5.26 : 7.6)], [tooth, y - 3.4, at], 0.3, 0.4, { ...k.cast, cell: 5 });
+        m.box(tooth, y - 3.62, at, 0.57, 0.47, 0.88, deco(k.cast));
+        m.bar([tooth, y - 3.39, at], [tooth, y - 3.39, at + side * 0.52], 0.14, deco(ice), 7);
+      }
       m.box((x0 + x1) / 2, y - 0.9, z + side * 1.46, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
       const bulb = i % 2 ? x0 + 0.48 : x1 - 0.48;
       const stem = { ...k.cast, solid: false } as const;
@@ -57,15 +68,15 @@ const shapes: Shapes = {
       // The second would come up under the landing, so it stands beside that.
       const px = i === 2 ? -14 : hi - 0.8;
       catchCord(m, px, up + 3.4, z, -on * 2.2);
-      k.thread(m, [px, y + 0.1, z - on * 2.2], [px, up + 3.4, z - on * 2.2], { r: 0.09, sag: 0 });
+      k.thread(m, [px, y + 0.1, z - on * 2.2], [px, up + 3.4, z - on * 2.2], { coat: k.bone, r: 0.09, sag: 0 });
     });
-    gallery(m, 21, S, 29.4, S + 6, 0, { open: 'e', coat: ice });
+    cradle(m, 21, 29.4, 0, z, 1, false, 22);
     catchCord(m, 19.9, 9, z, 3.4);
     lamp(m, r, 22, 0, S + 5.4, 2.2);
-    k.thread(m, [19.9, 0.1, z + 3.4], [19.9, 9, z + 3.4], { r: 0.09, sag: 0 });
+    k.thread(m, [19.9, 0.1, z + 3.4], [19.9, 9, z + 3.4], { coat: k.bone, r: 0.09, sag: 0 });
     for (const [x, y, zz] of [[-20, 36, 0], [-14, 26, 2], [4, 20, 4]]) r.mark('filament', x, y, zz);
     m.zone('shelter', -2, 17, S + 2.5, 13, 3, 5);
-    m.zone('shelter', -8, 35, N - 2.5, 11, 3, 6);
+    m.zone('shelter', -8, 35, z - 3.5, 11, 3, 6);
   },
 
   /**
@@ -161,27 +172,18 @@ const shapes: Shapes = {
     r.mark('spawn.re-4', -22.4, 18.03, -1.72, 2.67);
     r.mark('spawn.re-5', -5.7, 0.03, 17.5, Math.PI);
     shed(m, r);
-    const zs = [-23.4, -16, -8, 0, 8, 16, 23.4],
-      W = 25.4;
-    for (let i = 1; i < zs.length; i++) {
-      const [a, b] = [zs[i - 1], zs[i]];
-      m.quad([-W, 0, b], [W, 0, b], [W, 0, a], [-W, 0, a], { ...k.warp, cell: 4, tint: 0xf0f7ff, glow: 0.46 }, [[0, b / 2], [W, b / 2], [W, a / 2], [0, a / 2]]);
-      m.quad([-W, -0.35, a], [W, -0.35, a], [W, -0.35, b], [-W, -0.35, b], { ...k.warp, cell: 6 }, [[0, a / 2], [W, a / 2], [W, b / 2], [0, b / 2]]);
-    }
     // Down towards the bed. Keep the stems on the outside of the turn
     // so the jump between two hooks and the drop to the cloth stay clear.
     for (let i = 0; i < 9; i++) {
       const [x, y, z] = [-22.8 + (i % 2) * 2.2, 16.2 - i * 1.8, 3 + i * 1.9];
-      // The inner hooks catch more of the light off the silk.
-      m.box(x, y - 0.4, z, 3, 0.4, 2.2, { ...k.cast, cell: 4 }, '',
-        { ...k.cast, tint: 0xffe5be, glow: i % 2 ? 0.41 : 0.21, cell: 4 });
+      hookStep(m, x, y, z);
       tube(m, [[x - 1.3, y, z], [x - 1.3, 27, z], [x - 1.42, 27.25, z], [-24.5, 27.25, z]],
         0.08, { ...k.iron, solid: 'metal', cell: 9 }, { n: 6 });
     }
     // Somebody slung a hammock between two of the threads.
     r.mark('bed', -17, 0, 16, Math.PI / 2);
     c.lamp(m, r, -18, 0, 19, { kind: 'post', h: 2.6, color: 0xffd8a0, reach: 14, power: 2 });
-    m.lamp(6, 9, 4, 0xfff4e0, 34, 1.2);
+
     m.zone('shelter', 0, 0, 0, 50, 3, 46);
   },
 
