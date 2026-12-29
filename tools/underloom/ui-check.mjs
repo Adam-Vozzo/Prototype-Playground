@@ -214,6 +214,15 @@ async function map() {
   await step(40);
   ok('a name takes you to its place', (await title()) === 'The Thrums', await title());
   await key('KeyL', 40);
+  const finds = await lines('.ul-map-card .ul-map-door');
+  ok('L includes the spool now in reach even when every door has been used', finds.some((s) => /Catch Stitch.*spool/.test(s)), finds);
+  await key('KeyL');
+  await js(() => {
+    const { a, m } = window.K;
+    for (const r of a.rooms.values()) if (r.region.id === 'thrums')
+      for (const i of r.plan.items ?? []) if (m.items[i.id]) window.__loom.save.taken[i.id] = 1;
+  });
+  await key('KeyL', 40);
   ok('L says so when there are no loose ends', /Loose ends/.test(await name()) && !(await lines('.ul-map-card .ul-map-door')).length);
   await key('Escape');
   await key('KeyV', 40);

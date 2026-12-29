@@ -73,9 +73,13 @@ const door = w.doors.get('dr-11');
 delete g.save.events['#carder'];
 check('no early exit before the Carder', !!door.barred('drifts.blowroom') && !!door.barred('drifts.belt'));
 g.done('#carder');
+// On a warm load the neighbouring room can be ready before the region title has gone.
+// Notices wait their turn behind it. Time the glance from the first frame it appears.
+await d.until(() => !!find('.ul-opening.is-in'), 6, 'the Belt notice');
 await d.wait(0.85);
 check('the wind has dropped on both sides', !door.barred('drifts.blowroom') && !door.barred('drifts.belt'));
 check('one line on the screen', /Roving Belt/.test(find('.ul-opening.is-in')?.innerText));
+check('the player keeps control during the glance', !g.input.blocked && !g.director?.on);
 await photo('04-belt');
 window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ' }));
 check('an unbound key skips it', !find('.ul-opening.is-in') && m.changes?.['dr-11']?.shown);
