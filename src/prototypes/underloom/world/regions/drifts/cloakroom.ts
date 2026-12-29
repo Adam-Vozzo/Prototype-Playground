@@ -21,7 +21,9 @@ function greatcoat(m: Mason, tint: number, h: number, left: boolean) {
     const end = side * 0.355, y = -0.68 * h;
     tube(m, [[side * 0.18, -0.24, 0], [side * 0.31, -0.32, 0], [side * 0.35, y + 0.23, 0.04], [end, y, 0.09]], (t) => 0.116 - t * 0.036, wool, { n: 7 });
     m.bar([end, y + 0.075, 0.075], [end, y - 0.01, 0.092], 0.087, binding, 7);
-    m.quad([0, -0.44, 0.157], [side * 0.18, -0.2, 0.119], [side * 0.098, -0.075, 0.031], [0, -0.16, 0.14], { ...collar, double: true });
+    const lapel: [P, P, P, P] = [[0, -0.44, 0.157], [side * 0.18, -0.2, 0.119], [side * 0.098, -0.075, 0.031], [0, -0.16, 0.14]];
+    if (side < 0) lapel.reverse();
+    m.quad(...lapel, { ...collar, double: true });
   }
   beam(m, [0, -0.42, 0.141], [0, -h + 0.08, 0.173], 0.036, 0.022, binding);
   for (let i = 0; i < 3; i++) m.bar([0, -0.46 - i * 0.15, 0.128], [0, -0.46 - i * 0.15, 0.185], 0.027, brass, 6);

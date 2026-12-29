@@ -1,6 +1,7 @@
 /** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
 import type { Shape } from '../../types';
 import { cloakroom, packingCase } from './cloakroom';
+import { picker } from './picker';
 import {
   after, along, beam, boards, c, chance, columns, dark, deco, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, mix, mixP, old, pane, portal, pressed, rail, shade, skirt, smooth, dusk, sunlit, swell, tau, thread, track, trail, tube, turned, warmth, windows, wound,
   type Coat, type Ground, type Mason, type P,
@@ -379,8 +380,9 @@ const needleroom: Shape = (m, r) => {
       for (const s of [-1, 1]) {
         const paper = deco({ tex: 'plain', tint: s < 0 ? 0xeaddbe : 0xd6c19a });
         const hem = (dx: number, up: number): P => [s * dx, up, 0.021 + 0.008 * dx];
-        m.quad(hem(0.06, 0), hem(0.81, 0.06), hem(0.56, 1.25), hem(0.06, 1.25), { ...paper, double: true });
-        m.quad(hem(0.06, 1.25), hem(0.56, 1.25), hem(0.72, 2.16), hem(0.06, 2.37), { ...paper, double: true });
+        const panel = (a: P, b: P, c: P, d: P) => s > 0 ? m.quad(a, b, c, d, paper) : m.quad(b, a, d, c, paper);
+        panel(hem(0.06, 0), hem(0.81, 0.06), hem(0.56, 1.25), hem(0.06, 1.25));
+        panel(hem(0.06, 1.25), hem(0.56, 1.25), hem(0.72, 2.16), hem(0.06, 2.37));
         for (let j = 0; j < 7; j++) m.box(s * (0.47 - j * 0.025), 0.12 + j * 0.145, 0.033, 0.023, 0.077, 0.006, deco({ tint: 0x80685c }));
         m.bar([s * 0.39, 2.14, 0], [s * 0.39, 2.14, 0.08], 0.045, deco({ tex: 'brass', tint: 0xac8544 }), 7);
       }
@@ -409,7 +411,25 @@ const pickerhall: Shape = (m, r) => {
   r.ceiling(sooty, { y: 47.3 });
   for (const z of [-10, -2, 6]) girder(m, [-15.4, 46.2, z], [15.4, 46.2, z], 1.4, { every: 2.6 });
   // The mill's columns, lagged with cork so that nothing should strike a spark off them.
-  for (const [x, z, s, n] of [[-6, -2, 3.2, 5], [2, 6, 3, 4], [10, -10, 3, 3], [7.4, 4.4, 3.2, 5], [-6, 6, 2.6, 3], [2, -10, 2.4, 2]] as const) k.corkPillar(m, x, 0, z, s, 45.6, { shelves: n, hoops: true, rest: x === 10 && z < 0 ? [[-0.6, 5.1], [-1.75, 7.2]] : [] });
+  r.daylight();
+  const lagging = new Map<number, (up: number) => number>();
+  for (const [x, z, s, n, tint] of [[-6, -2, 3.2, 5, 0xae8765], [2, 6, 3, 4, 0x89808a], [10, -10, 3, 3, 0xb09678], [7.4, 4.4, 3.2, 5, 0x998073], [-6, 6, 2.6, 3, 0x877680], [2, -10, 2.4, 2, 0x928485]] as const) {
+    const radius = k.corkPillar(m, x, 0, z, s, 45.6, { tint, shelves: n, hoops: true, rest: x === 10 ? [[-0.6, 5.1], [-1.75, 7.2]] : [] });
+    if (z < 0) lagging.set(x, radius);
+    m.box(x, 46.08, z, s * 0.8, 1.22, s * 0.8, dark);
+  }
+  picker(m, lagging.get(10)!);
+  // The high eastern light catches the winding barrel and reaches the broken floor in strips.
+  along(m, r, 'e', () => {
+    for (const z of [-5.4, 4.6]) for (const y of [14, 25.1, 36]) {
+      pane(m, z, y, 7.1, 8.2, { packed: y < 16 ? 0.63 : 0.18, tint: 0xb1c8f5, lit: y < 16 ? 0.66 : 0.92 });
+      for (const d of [-1.8, 0, 1.8]) m.box(z + d, y, 0.11, 0.12, 8.2, 0.12, { ...dark, solid: false }, 'tbn');
+    }
+  });
+  m.lamp(11.8, 27, 3, 0xb5d5ff, 21, 2.3);
+  m.lamp(7.2, 30.1, -3, 0xc8daff, 13, 2.3);
+  m.lamp(10.4, 15, 2, 0xb5caff, 16, 1.7);
+  m.lamp(-2, 5, 6, 0xffdea4, 15, 2.8);
   // The wind main, on its way from the Blow Room.
   duct(m, [[15.5, 34, -13], [-15.5, 34, -13]], 1.3);
   // What is left of three floors, round the walls.
@@ -447,7 +467,7 @@ const pickerhall: Shape = (m, r) => {
   storey(m, 11.5, 14.8, 13.2, 15.4, 30, { joists: false });
   rail(m, [11.6, 30, 13.3], [14.8, 30, 13.3]);
   k.light(m, r, 10.1, 30, 11.95, { kind: 'post', h: 1.7, yaw: 0.6, reach: 9, power: 2 });
-  k.light(m, r, 14, 22.3, -8, { drop: 0.6, size: 1.4, reach: 10, power: 2 });
+  k.light(m, r, 15.38, 21.7, -10.5, { kind: 'wall', yaw: -Math.PI / 2, size: 1.4, reach: 10, power: 2 });
   // What the first floor has left along the east wall, still lying on the ends of its beams: a run and a jump from each to the next, round to the south side.
   for (const [z0, z1, y, x0] of [[-7.4, -5.7, 11, 13.2], [-3.9, -2.2, 12, 13], [1, 2.7, 12, 13.3], [5.9, 7.6, 12, 13], [10.8, 13.4, 12, 13.2]] as const) {
     m.box((x0 + 15.4) / 2, y - 0.2, (z0 + z1) / 2, 15.4 - x0, 0.2, z1 - z0, { ...sooty, cell: 2.6 }, 'e', { ...boards, tint: 0xa8988e });
@@ -474,12 +494,18 @@ const pickerhall: Shape = (m, r) => {
   }
   for (const [y, tint, by] of [[7, 0x9aa6e0, 1.2], [18, 0xffd2a0, 1.5], [30, 0xffd2a0, 1.5], [42, 0xffd2a0, 1.2]] as const) m.lamp(0, y, 3, tint, 24, by);
   // Where it goes from here: round the thickest of them, up to where somebody could step off, and in at the door.
-  k.light(m, r, 13.9, 14.6, -9.6, { drop: 1.6, reach: 13, power: 2.6 });
+  k.light(m, r, 15.38, 12.64, -9.7, { kind: 'wall', yaw: -Math.PI / 2, reach: 13, power: 2.6 });
   if (!low) {
     const y = (x: number, z: number) => lies(x, z) + 0.1;
     // Straight ahead to the nearest, twice round it, and over to the other: that is how it is done here.
-    const turns = (x: number, z: number, q: number, from: number, n: number, lo: number, up: number) => Array.from({ length: n * 8 + 1 }, (_, i): P => [x + Math.sin(from + (i / 8) * tau) * q, lo + (i / (n * 8)) * up, z + Math.cos(from + (i / 8) * tau) * q]);
-    thread(m, [[-5.7, 0.07, -15.6], ...([[-5.5, -13.6], [-5.6, -11.6], [-6, -9.8], [-6.5, -8], [-7.1, -6.2], [-7.6, -4.4]] as const).map(([x, z]): P => [x, y(x, z), z]), ...turns(-6, -2, 1.86, 3.8, 2, 1.7, 4.4), [-1.4, 5.7, -4.6], [2.6, 5.1, -7], [6.4, 4.7, -9.6], ...Array.from({ length: 5 }, (_, i): P => [10 + Math.sin(-Math.PI / 2 - (i / 4) * Math.PI * 0.5) * 1.74, 4.8 + i * 0.2, -10 + Math.cos(-Math.PI / 2 - (i / 4) * Math.PI * 0.5) * 1.74]), [7.9, 5.78, -14.6], [9, 5.78, -14.8], [10, 6.8, -14.6], [11, 7.98, -14.7], [12, 7.98, -14.8], [12.5, 9, -14.5], [12.9, 10.07, -14.2], [14.2, 10.07, -13.4], [15.6, 10.07, -12.7]], 0.06, 96);
+    const wrap = (x: number, z: number, a: number, arc: number, from: number, rise: number, n: number) =>
+      Array.from({ length: n + 1 }, (_, i): P => {
+        const up = from + i * rise / n, r = lagging.get(x)!(up) + 0.048, angle = a + arc * i / n;
+        return [x + r * Math.sin(angle), up, z + r * Math.cos(angle)];
+      });
+    thread(m, [[-5.7, 0.07, -15.6], ...([[-5.5, -13.6], [-5.6, -11.6], [-6, -9.8], [-6.5, -8], [-7.1, -6.2], [-7.6, -4.4]] as const).map(([x, z]): P => [x, y(x, z), z]),
+      ...wrap(-6, -2, 3.8, 2 * tau, 1.7, 4.35, 40), [-1.4, 5.45, -4.6], [2.6, 4.95, -7], [6.4, 4.65, -9.6],
+      ...wrap(10, -10, -Math.PI / 2, -Math.PI / 2, 4.8, 0.8, 6), [7.9, 5.78, -14.6], [9, 5.78, -14.8], [10, 6.8, -14.6], [11, 7.98, -14.7], [12, 7.98, -14.8], [12.5, 9, -14.5], [12.9, 10.07, -14.2], [14.2, 10.07, -13.4], [15.6, 10.07, -12.7]], 0.06, 152);
   }
   // By the south windows, in what is left of the day.
   for (const x of [-8, 0, 8]) m.lamp(x, 11, 11, 0xffb870, 13, 1.7);
