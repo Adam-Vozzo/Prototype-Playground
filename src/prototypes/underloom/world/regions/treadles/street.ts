@@ -1,5 +1,6 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
+import { offering } from './offering';
 import { bench, festoon, pillarBox, rose, wool } from './town';
 import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, sheen, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
@@ -123,6 +124,10 @@ const shapes: Shapes = {
     const u: P = [14.6, 0, 9.2];
     r.mark('snell', u[0], 0, u[2] - 1.4, Math.PI);
     const under: Box = [u[0] - 1.7, 0.9, u[2] - 3.1, u[0] + 1.7, 3.4, u[2] + 0.3];
+    // How one gets heard by her, on the pier beside her door.
+    offering(m, north[0] - 6.4, 1.7, -11, 2.7);
+    m.lamp(north[0] - 6.2, 3.4, -8.9, 0xffe2b0, 7, 2.2);
+    r.mark('offering', north[0] - 6.4, 3, -10.7);
     r.mark('tr-page-chapel', north[0] - 3, 0.5, -9.4);
     bubbles(m, r, -3, 0, -3, 9);
     for (const [x, h, z] of [[-10, 8, -4], [6, 10, -8], [0, 6, 4]]) r.mark('glim', x, h, z);
