@@ -4,17 +4,19 @@
  *
  *   node tools/underloom/doors.mjs [folder] [runs]      folder: another state of the game to compare with (git archive REV src tools index.html package.json ... | tar -x -C out/old). '.' is this one
  *   node tools/underloom/doors.mjs . 5 --first          served before everybody else on the machine: what is still long then is ours
+ *   node tools/underloom/doors.mjs . 1 --chute          the cold ride from the Last Card. Add --map to time the walker finding its own way to the seam.
  *
  * Page and card are pairs: ms by the clock, ms of work. One line a run also goes to out/doors.jsonl. Compare turn and turn about, never one after the other.
  */
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-const [which = '.', runs = 1, tag = ''] = process.argv.slice(2).filter((a) => a !== '--first'), first = process.argv.includes('--first'), tree = resolve(which),
+const chute = process.argv.includes('--chute'), map = process.argv.includes('--map');
+const [which = '.', runs = 1, tag = chute ? (map ? 'walker' : 'ride') : ''] = process.argv.slice(2).filter((a) => !a.startsWith('--')), first = process.argv.includes('--first'), tree = resolve(which),
   from = (f) => import(pathToFileURL(`${tree}/tools/underloom/${f}`).href),
   { launch, server } = await from('browser.mjs'), { bundle, rewrite, serve } = await from('bundle.mjs'), { take, drop } = await from('queue.mjs');
-const script = `
+const script = chute ? `const chart = ${map};\n` + readFileSync(`${tree}/tools/underloom/checks/cold-chute.js`, 'utf8') : `
 const rooms = ['thrums.combings', 'thrums.stair', 'thrums.knot', 'thrums.slipway', 'thrums.tollroad', 'selvage.town'], doors = ['th-2', 'th-3', 'th-4', 'th-5', 'th-gate'], times = [];
 let last = 0, worst = 0, on = '';
 const d = await drive({ draw: true, manual: true, god: false, stitches: 'running', events: ['snarl'], budget: 240, async afterFrame() {
@@ -47,10 +49,10 @@ for (let k = 0; k < +runs; k++) {
   await take(false);
   const browser = await launch({});
   try {
-    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } }), page = await context.newPage();
+    const context = await browser.newContext({ viewport: chute ? { width: 960, height: 540 } : { width: 1920, height: 1080 } }), page = await context.newPage();
     await serve(context, base, () => dir);
     page.on('pageerror', (e) => console.error('PAGE', e.message));
-    await page.goto(`${base}#/underloom?debug=1&halt=1&pixels=1080&room=thrums.heap`, { timeout: 120000 });
+    await page.goto(`${base}#/underloom?debug=1&halt=1&pixels=${chute ? '540&room=cards.reading' : '1080&room=thrums.heap'}`, { timeout: 120000 });
     await page.waitForFunction(() => window.__loom, null, { timeout: 120000 });
     await page.waitForFunction(() => window.__loom.area, null, { timeout: 120000 }).catch(() => {});
     const cdp = await browser.newBrowserCDPSession(), kin = (await cdp.send('SystemInfo.getProcessInfo')).processInfo;
@@ -87,10 +89,20 @@ for (let k = 0; k < +runs; k++) {
       if (cpu > (work[at]?.[0] ?? 0)) work[at] = [cpu, ...marks.filter((m) => !m.name.startsWith('F:') && m.from < f.to && m.to > f.from).map((m) => `${m.name} ${ms(m.to - m.from)}`).slice(0, 6)];
     }
     const line = { which, first, work, tag, at: new Date().toISOString().slice(11, 19), busy, secs: Math.round((Date.now() - t0) / 1000), failed: out.failed, times: Object.fromEntries(out.times), n: frames.length, long, slow: out.slow.map((s) => `${s.room}: ${s.step} ${s.ms}`) };
+    if (chute) {
+      const task = top.sort((a, b) => b.tdur - a.tdur)[0];
+      Object.assign(line, { ride: out.ride, task: ms(task?.tdur ?? 0),
+        during: marks.filter((m) => task && task.ts < m.to && task.ts + task.dur > m.from && !m.name.startsWith('F:')).map((m) => m.name + ' ' + ms(m.to - m.from)) });
+      console.log(tag, JSON.stringify(line.ride), 'longest task', line.task, 'ms', line.during.slice(0, 6));
+      if (out.failed !== 'nothing' || !frames.length || !line.task) process.exitCode = 1;
+    }
     appendFileSync('out/doors.jsonl', JSON.stringify(line) + '\n');
     console.log(which, line.at, `load ${busy}%`, JSON.stringify(line.times), 'most work ' + JSON.stringify(Object.fromEntries(Object.entries(work).map(([k, v]) => [k, v[0]]))), out.failed === 'nothing' ? '' : out.failed);
     for (const l of long.filter((l) => !l.at.startsWith('wait') || l.ms > 50)) console.log('   ', JSON.stringify(l).slice(0, 700));
-  } catch (e) { console.log(which, 'broke:', e.message.slice(0, 300)); }
+  } catch (e) {
+    console.log(which, 'broke:', e.message.slice(0, 300));
+    process.exitCode = 1;
+  }
   await browser.close(); drop();
 }
-process.exit(0);
+process.exit(process.exitCode ?? 0);

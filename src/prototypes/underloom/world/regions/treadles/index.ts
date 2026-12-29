@@ -8,6 +8,7 @@ import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish,
 import { CALLS, CLIMB, DRUM, LINE } from './street';
 import { pumps } from './oilers';
 import { race } from './current';
+import { pickup } from '../../../sim/props';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -275,6 +276,10 @@ const lives: Lives = {
   async underbeam(r) {
     furnish(r);
     ebb(r);
+    // The menders went up the outside with both hands full. Step out on the short boards to take their line.
+    for (const [x, y] of [[9.2, 21.5], [4.2, 31.6]]) r.prop('ring', [x, y, 8], { yaw: Math.PI, size: 1.2 });
+    for (const [x, y] of [[11.2, 8.9], [7.9, 10.4], [4.5, 14.92], [11.2, 17.94], [7.9, 19.44]])
+      r.add(pickup(r.game, 'lint', r.p(x, y + 0.2, 6.35), 1, r.id));
     // West, up the beach, to what is red.
     glance(r, 'tr-17', -1.2, -0.08);
     // In from the Roll: along the stitches, and down through where they gape.
