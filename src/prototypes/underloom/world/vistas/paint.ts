@@ -177,6 +177,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       precision highp sampler2DArray;
       varying vec3 vTint, vLit; varying vec2 vUv; varying float vGlow; flat varying float vSheet;
       uniform sampler2DArray uSheets;
+      uniform bool uLight;
       ${fogPars}
       ${wet}
       void main(){
@@ -192,9 +193,9 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         }
         // Far off a wall is one colour. Every brick of it at a hundred metres is what makes a model of a place.
         // But not a number: the one colour of its sheet is the paint's, and every number on the Posts was a lit window from afar.
-        if(abs(vSheet - ${CUT}.) > .5) t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
+        if(!uLight && abs(vSheet - ${CUT}.) > .5) t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
-        float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
+        float worn = uLight ? .5 : airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
         vec3 own = t.rgb * vTint;
         vec3 c = mix(own * (.84 + .32 * worn) * vLit, own * 1.5, vGlow);
         // A lit window is seen from further off than the wall it is in.

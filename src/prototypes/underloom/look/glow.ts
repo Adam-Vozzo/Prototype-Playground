@@ -104,11 +104,14 @@ export function shaft(at: V3, dir: V3, length: number, width: number, color: num
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
       vertexShader: /* glsl */ `
-        uniform vec3 from, along, size; varying vec3 p; varying float side;
+        uniform vec3 from, along, size; uniform bool uLight; varying vec3 p; varying float side;
         void main(){
+          float near_ = distance(cameraPosition, from + .5 * along) - .5 * length(along);
+          if(uLight && near_ >= 38.){ gl_Position = vec4(2., 2., 2., 1.); return; }
           vec3 mid = from + along * position.y, out_ = normalize(cross(along, cameraPosition - mid));
           // Looking straight down it there is nothing to see.
           side = 1. - pow(abs(dot(normalize(along), normalize(cameraPosition - mid))), 6.);
+          if(uLight) side *= 1. - smoothstep(22., 38., near_);
           float wide = mix(size.x, size.y, position.y);
           p = vec3(position.x, position.y, wide);
           gl_Position = projectionMatrix * viewMatrix * vec4(mid + out_ * position.x * wide, 1.);

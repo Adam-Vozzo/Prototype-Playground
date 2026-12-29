@@ -222,7 +222,14 @@ export function makePost(renderer: T.WebGLRenderer) {
 
   return {
     /** Lines of vertical resolution to draw at. */
-    size(w: number, h: number, lines: number) {
+    size(w: number, h: number, lines: number, light = false) {
+      air.uLight.value = light;
+      const count = light ? 0 : samples;
+      if (count !== target.samples) {
+        target.dispose();
+        target.samples = count;
+      }
+      if (light) lines = Math.min(480, lines);
       const k = Math.min(1, lines / h),
         tw = Math.max(2, Math.round(w * k)),
         th = Math.max(2, Math.round(h * k));

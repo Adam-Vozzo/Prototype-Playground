@@ -11,6 +11,8 @@ wish?.addEventListener('change', (e) => (calm = e.matches));
 
 /** An area change or the Lens recolours everything at once through these. */
 export const air = {
+  /** The lighter picture, never read by play. */
+  uLight: { value: false },
   uFog: { value: new T.Color(0x8fac88) },
   /** Sky overhead. */
   uFogHigh: { value: new T.Color(0x4f7464) },

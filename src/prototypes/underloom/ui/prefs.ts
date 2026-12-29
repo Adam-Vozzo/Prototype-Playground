@@ -2,6 +2,8 @@
 import type { Binds } from '../game/input';
 
 export interface Prefs {
+  /** Automatic, Full or Light (look/picture.ts). */
+  picture?: number;
   /** Type size, 1 .. 1.4. */
   text?: number;
   /** How much of the camera's shaking to keep, 0 .. 1. `shake` off is none. */

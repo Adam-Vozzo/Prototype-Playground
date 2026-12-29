@@ -11,6 +11,7 @@ import { Light } from '../look/light';
 import { air, setAir } from '../look/materials';
 import { makeSky } from '../look/sky';
 import { makePost, type Post } from '../look/post';
+import { Picture } from '../look/picture';
 import { makeFx } from '../look/fx';
 import { disposeTextures } from '../look/paint';
 import { Mason } from '../areas/mason';
@@ -67,6 +68,8 @@ export class Loom implements Game {
   sky = makeSky();
   private stop = 0;
   private tremble = 0;
+  private remainder = 0;
+  private picture = new Picture();
   private wire: T.LineSegments | null = null;
   private moving = false;
   private unpicked = false;
@@ -221,9 +224,23 @@ export class Loom implements Game {
   }
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
-    this.post.size(w, h, this.save.settings.pixels);
+    this.fitPicture();
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  fitPicture() {
+    const { width, height } = this.renderer.domElement, { picture, pixels } = this.save.settings;
+    this.post.size(width, height, pixels, this.picture.light(picture));
+  }
+
+  /** Only behind the curtain, on the idle title, or in a clear stride. Never at a standstill looking round. */
+  watchPicture(dt: number) {
+    const p = this.player;
+    if (this.save.settings.picture || this.moving || this.director?.on || p.lens || p.aiming || p.lock || p.attack || p.seizedBy || this.ui.talking) return;
+    if (this.ui.busy && !this.ui.calm) return;
+    const stride = p.move === 'ground' && p.grounded && p.wish.lengthSq() > 0.2 && this.camera.position.distanceToSquared(p.pos) > 9;
+    if (this.picture.watch(dt, this.ui.calm || stride)) this.fitPicture();
   }
 
   /** One simulation step. */
@@ -258,9 +275,11 @@ export class Loom implements Game {
     air.uLens.value += ((this.player.lens ? 1 : 0) - air.uLens.value) * (1 - Math.exp(-dt * 12));
   }
   frame(elapsed: number) {
-    const dt = Math.min(elapsed, 0.1);
-    const n = Math.max(1, Math.ceil(dt / STEP - 0.2));
-    for (let i = 0; i < n; i++) this.step(dt / n, i === 0);
+    // The very same ticks at 30, 60 and 144 Hz. Leave partial ticks (and unpolled input) for the next picture.
+    this.remainder += Math.min(elapsed, 0.1);
+    const n = Math.floor((this.remainder + 1e-9) / STEP);
+    this.remainder -= n * STEP;
+    for (let i = 0; i < n; i++) this.step(STEP, i === 0);
     this.world?.work();
     if (this.drawing) this.draw();
     if (!this.moving) this.warming?.update();
