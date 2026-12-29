@@ -15,6 +15,7 @@ import { GULLY, LAUNDER } from './eaves';
 import { glassMaterial } from '../moth/glass';
 import { C, GLASS, LIFT } from './cellar';
 import { NEST } from './roost';
+import { homeward } from './homeward';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -179,6 +180,7 @@ const lives: Lives = {
     chick(r);
     lookDown(r, -20, 1.56, 35.6, 0.2, 1.26);
     await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
+    if (!still(r)) await homeward(r);
   },
 
   async roost(r) {
@@ -381,7 +383,7 @@ async function looseBow(r: Room) {
     foot = r.p(NEST[0], 0.07, NEST[2] + 2.5),
     end = foot.clone(),
     cord = new Cord(r.m, { tex: 'twist', tint: 0xf0e4c8 }, 0.032, 5, 4),
-    knot = (await model(r, bow(0xd8402c, 0.91, 3))).node;
+    knot = (await model(r, bow(0xe5442b, 1.4, 3))).node;
   let free = 0;
   knot.visible = cord.node.visible = false;
   r.every((dt) => {
@@ -393,30 +395,27 @@ async function looseBow(r: Room) {
     }
     // Pull the knot loose and the bow goes after its owner, string and all.
     if (r.game.save.taken[id]) free += dt;
+    else if (r.game.player.has('bias') && !r.game.player.learning && r.game.world?.here?.id === r.id)
+      r.game.ui.hint('crown:bow', 'Jump a second time under the red bow.', 'jump');
     if (free > 2.5) {
       knot.visible = cord.node.visible = false;
       return;
     }
     const t = r.game.time * (calm ? 0.6 : 1.8);
     knot.position.copy(at);
-    knot.position.x += 0.08 * Math.sin(t) + 2 * free;
-    knot.position.y += 0.8 + 0.06 * Math.sin(t * 1.3) + 6 * free * free;
-    knot.position.z -= 0.38;
+    // Once free, sail out through the gap above the Sword-Arm.
+    knot.position.x += 0.08 * Math.sin(t) - 9 * free;
+    knot.position.y += 0.8 + 0.06 * Math.sin(t * 1.3) + free + 1.5 * Math.sin(free * 2.5);
+    knot.position.z += 10 * free - 0.38;
     knot.rotation.set(-0.4 + 0.2 * Math.sin(t * 2), 0.36 + 0.34 * Math.cos(t), 0.24 * Math.sin(t));
     end.copy(foot).sub(knot.position).clampLength(0, 4.8).add(knot.position);
     cord.set(end, knot.position, 0.08);
   });
 }
 
-/**
- * The Old Kite has the whole roof to itself until the loom has moved. After that nobody needs the arm from under it, so it lets you walk past,
- * and only minds if you come up to it.
- */
+/** From the steps one sees where the brass key lies before the Kite wakes. */
 async function old(r: Room) {
-  let fight: Awaited<ReturnType<typeof boss>> = null;
-  const near = new T.Box3().setFromCenterAndSize(r.mark('kite').at.clone().setY(r.box.min.y + 6), new T.Vector3(24, 14, 26)),
-    ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
-  fight = await boss(ring, 'kite', { item: 'bias' });
+  const fight = await boss(r, 'kite', { item: 'bias' });
   kite(r, fight);
   // The Kite has its own lightning, and one clock at a time is enough to count. And until it wakes nothing falls on it.
   wallOfRain(r, () => !!fight && fight.stage !== 'asleep' && fight.stage !== 'talks');
@@ -424,6 +423,10 @@ async function old(r: Room) {
   const { player: p } = r.game,
     mid = r.p(...NEST);
   r.every((dt) => {
+    if (fight?.stage === 'asleep' && r.game.world?.here?.id === r.id && !r.get('brass')) {
+      r.set('brass', 1);
+      r.game.ui.toast('Stand by the brass key. Step away before the lightning strikes.');
+    }
     if (!fight?.on || p.grounded) return;
     const [x, z] = [mid.x - p.pos.x, mid.z - p.pos.z],
       d = Math.hypot(x, z);

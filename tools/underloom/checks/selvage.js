@@ -75,11 +75,10 @@ const parts = {
     if (d.at.y < 5) d.fail(`the net has not caught anybody: ${d.at.y.toFixed(1)}`);
   }],
   /**
-   * She lifts her tail, one walks home, and from the town one goes out to the Berth: the shuttle comes in, one gets on, and it goes somewhere.
-   * It has to begin down there. A Berth that is standing when it happens stays as it was until nobody can see it, and nobody can be in the town just then.
+   * The Provost gives up the first stay. From the town one goes out to the Berth and takes the shuttle.
    */
-  shuttle: ['running', ['#arrived', '#treadler'], async (d) => {
-    if (!(await d.start('treadles.foot'))) return;
+  shuttle: ['running', ['#arrived', '#provost'], async (d) => {
+    if (!(await d.start('harness.court'))) return;
     if (!(await d.start('selvage.town', 'se-berth'))) return;
     if (!(await d.through(['selvage.berth']))) return;
     const car = () => d.g.things.all.find((e) => e.kind === 'shuttle');
@@ -91,6 +90,16 @@ const parts = {
     await d.wait(0.5);
     const lever = d.g.things.all.find((e) => e.kind === 'lever' && /^Go to/.test(e.interact?.label ?? ''));
     if (!lever?.interact.ready(d.g)) return d.fail('nothing to pull in the cabin');
+    if (!d.g.save.map?.changes?.shuttle) d.fail('no notice when the first stay came free');
+    if (!d.g.save.events['#reader'] && !d.g.save.events['#dyer'] && !d.g.save.events['#treadler']) {
+      const dial = d.g.things.all.find((e) => e.kind === 'lever' && /^Turn the dial/.test(e.interact?.label ?? ''));
+      const first = lever.interact.label;
+      dial.interact.use(d.g);
+      const second = lever.interact.label;
+      dial.interact.use(d.g);
+      if (first !== lever.interact.label || ![first, second].some((l) => l.endsWith('Fringe')) ||
+          ![first, second].some((l) => l.endsWith('Mooring Head'))) d.fail('wrong first two stops: ' + [first, second]);
+    }
     lever.interact.use(d.g);
     await d.until(() => d.w.here.id !== 'selvage.berth', 150, 'the shuttle to get somewhere');
     d.log.push(`got off at ${d.w.here.id}`);
@@ -113,7 +122,7 @@ const parts = {
     d.log.push('down by fifteen leaps');
   }],
   /** Out to every one of its stops, and back from each by the bell on the post: by foot, and with the button. */
-  back: ['running', ['#arrived', '#treadler'], async (d) => {
+  back: ['running', ['#arrived', '#provost', '#reader', '#dyer', '#treadler'], async (d) => {
     if (!(await d.start('treadles.foot'))) return;
     if (!(await d.start('selvage.berth', 'se-berth'))) return;
     const car = () => d.g.things.all.find((e) => e.kind === 'shuttle'),

@@ -174,7 +174,10 @@ const hall: Shape = (m, r) => {
   for (let i = -3; i <= 3; i++) m.box(i, 0.03, 0, 0.14, 0.09, 8, { ...flat(0x6a2a26, 0.4) }, 'nsb');
   for (const z of [-2, 0, 2]) m.box(0, 0.03, z, 8, 0.07, 0.2, { ...flat(0x6a2a26, 0.4) }, 'ewb');
   for (const [x, z, w, e] of [[0, -4.35, 9.4, 0.7], [0, 4.35, 9.4, 0.7], [-4.35, 0, 0.7, 8], [4.35, 0, 0.7, 8]] as const) m.box(x, 0, z, w, 0.16, e, { ...pale, tint: 0xd8c8c2, cell: 2 }, 'b');
-  c.turned(m, 0, 0, 0, [[0.015, 11.2], [0.28, 9.6], [0.32, 8.6], [0.03, 7.1]], 24, { tex: 'lint', tint: 0xf4dcda, solid: 'cloth', cell: 2, glow: 0.2 }, { caps: false });
+  // A bank of damp lint. Its outer lip curls under before meeting the cobbles.
+  c.turned(m, 0, 0, 0, [[0.008, 11.2], [0.08, 11.16], [0.14, 10.99], [0.26, 10.1], [0.32, 9.35],
+    [0.33, 8.8], [0.29, 8.35], [0.08, 7.28], [0.012, 7.1]], 96,
+    { tex: 'lint', tint: 0xf4dcda, solid: 'cloth', cell: 2, glow: 0.2 }, { caps: false });
   m.zone('updraft', 0, 0.3, 0, 7.5, 23, 7.5, { force: 40 });
 
   /* Round the wall and up: three flights, and the arches on the way. */

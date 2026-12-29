@@ -543,7 +543,7 @@ export function slide(r: Room) {
       if (t < 0.96) line.getPointAt(Math.min(1, (s + 6) / line.getLength()), ahead).sub(at);
       else ahead.copy(v);
       v.setY(0).normalize();
-      lane += (1.3 * (p.wish.x * v.z - p.wish.z * v.x) - lane) * (1 - Math.exp(-dt * 5));
+      lane += (1.3 * (p.wish.x * v.z - p.wish.z * v.x) - lane) * (1 - Math.exp(-dt * 8));
       at.x += lane * v.z;
       at.z -= lane * v.x;
       at.y += 0.07;

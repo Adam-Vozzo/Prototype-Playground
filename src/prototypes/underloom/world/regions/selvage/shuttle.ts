@@ -1,5 +1,5 @@
 /**
- * The shuttle (docs/underloom/world.md §6). After `#treadler` it comes in at the Berth, on time. You step aboard, turn the dial to one of its
+ * The shuttle (docs/underloom/world.md §6). After the first stay it comes in at the Berth, on time. You step aboard, turn the dial to one of its
  * stops, push the handle, and go up the track into the light with the valley in the windows.
  *
  * A room where it stops puts up its post (./stop.ts), and one gets off beside it. Ringing there brings one back to the Berth.
@@ -9,19 +9,13 @@ import type { P } from '../../../areas/mason';
 import { thing } from '../../../game/registry';
 import type { Entity } from '../../../game/types';
 import type { Room } from '../../types';
-import { beam, deco } from './kit';
-import { arrivals, journey } from './stop';
+import { beam, deco, sign } from './kit';
+import { arrivals, board, journey } from './stop';
 import { railAt, STEEP, TRACK } from './berth';
 import { iron, timber } from './bits';
 import { brass, cabin, cradle, dialFace, handle, pointer } from './car';
+import { timetable } from './timetable';
 
-export const stops: { room: string; name: string }[] = [
-  { room: 'thrums.fringe', name: 'the Fringe' },
-  { room: 'creel.counting', name: 'the Counting House' },
-  { room: 'dye.mixing', name: 'the Mixing Floor' },
-  { room: 'moth.moonroom', name: 'the Moon Room' },
-  { room: 'harness.moorhead', name: 'the Mooring Head' },
-];
 /** Where it stands at the stage, and where it is gone from sight. */
 const HERE = -6.9,
   GONE = 17.2,
@@ -58,7 +52,7 @@ function straight(r: Room) {
   });
   m.place(span, 0, 0, 0, end.yaw);
   const spans = [span.node];
-  for (let i = 1; i < 5; i++) {
+  for (let i = 1; i < 12; i++) {
     const copy = span.node.clone();
     m.group.add(copy);
     spans.push(copy);
@@ -74,7 +68,13 @@ function straight(r: Room) {
 /** Everything about it at the Berth. */
 export async function shuttle(r: Room) {
   const spin = straight(r);
-  if (!r.flag('#treadler')) return;
+  const stops = timetable(r.flag);
+  // The same enamel as the bells at the other end, facing the walk from town.
+  const name = board('Shuttle'), plate = r.m.part(() => {
+    for (const angle of [0, Math.PI]) sign(r.m, 0, 0, 0, 4.8, 1.35, angle, { tex: name, tint: 0xfffbe8, glow: 0.62 });
+  });
+  r.m.place(plate, -6.95, 2.84, -4.58, 0);
+  if (!stops.length) return;
   await r.breath();
   const { game, m } = r,
     body = m.part(() => cabin(m), true),

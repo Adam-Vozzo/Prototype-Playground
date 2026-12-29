@@ -10,6 +10,7 @@ import { washingLift } from './laundry';
 import { rib, steel } from './landing';
 import { knocked, port, queue } from './habits';
 import { shuttle } from './shuttle';
+import { timetable } from './timetable';
 import { furled, shutForWind } from './woollift';
 
 export const undercroft: Live = (r) => {
@@ -43,18 +44,18 @@ export const undercroft: Live = (r) => {
 };
 
 export const berth: Live = async (r) => {
+  const stops = timetable(r.flag);
   r.read('se-timetable', r.mark('timetable').at, {
     title: 'Timetable',
-    sort: 'IN FORCE',
-    text: r.flag('#treadler')
-      ? 'Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. Under it, in fresh chalk: “On time.” Somebody has underlined it twice and then sat down.'
-      : 'Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. The next one is due at ten past. It has been eight minutes past for eleven generations.',
-    facts: ['Please have your button ready'],
+    sort: stops.length ? 'RUNNING' : 'WAITING',
+    text: 'The first stay starts the shuttle and each of the other three opens another stop. ' +
+      (stops.length ? 'Turn the dial on board, then pull the handle.' : 'It has been eight minutes past for eleven generations.'),
+    facts: stops.length ? stops.map((s) => s.name) : ['The four Hands hold the stays'],
   }, 1.2);
   r.read('se-bench', r.mark('bench').at, { title: 'Bench', sort: 'WAITING', text: 'Worn in five places. Whoever sat in the middle one was a good deal smaller than the rest, and swung their feet.' }, 1);
   r.prop('bell', [-4, 0, -14.4], { pitch: 0.7, yaw: 0 });
   r.prop('crate', [-14.2, 0, -5.6], { yaw: 0.4 });
-  r.prop('brazier', [-10.4, 0, -7]);
+  r.prop('brazier', [-13.8, 0, -9.4]);
   await r.breath();
   queue(r, [-11.4, 0, -2.4]);
   await r.breath();

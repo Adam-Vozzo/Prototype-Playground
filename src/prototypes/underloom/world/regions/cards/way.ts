@@ -649,11 +649,34 @@ const chute: Shapes['chute'] = (m, r) => {
     m.box(75, -38, -105.2, 17, 54, 0.58, deco({ ...oak, tint: 0xb44819, glow: 0.6 }));
     for (const y of [-38, 16]) m.bar([64, y, -105.2], [86, y, -105.2], 1.24, deco(iron), 14);
     m.lamp(76, -13, -109, 0xffbb55, 22, 4);
+    // A slit in the casing casts a bar of afternoon light across the tin.
+    for (let x = 88; x <= 101; x += 2.6) {
+      m.box(x, -39, -135.24, 2.43, 2.8, 0.12, deco({ tex: 'punched', tint: 0xffdb94, glow: 1.7 }), 'newtb');
+      r.halo(x, -37.6, -134.8, 0xffbf73, 5, 0.45);
+    }
+    m.lamp(94, -39, -122, 0xffc579, 11, 9);
     // One flat wheel below the through line. A raised return rail here
     // would go straight through the descending tray.
     m.lathe(111, -80, -117, [[0, 4], [19.5, 4], [21, 7.5], [22.55, 10.8], [22.67, 10.8]], 32, deco(iron));
     m.bar([111, -57.4, -117], [111, -51, -117], 4.4, deco(iron), 24);
     for (const y of [-56.8, -51.45]) m.bar([111, y, -117], [111, y + 0.4, -117], 4.6, deco({ ...iron, tint: 0xffb650, glow: 0.72 }), 24);
+    // A great toothed flange reaches over the tray. Leave the wheel's
+    // outside lane open under it for a second turn while the works load.
+    const gold = deco({ ...iron, tint: 0xffb451, glow: 0.85, cell: 99 });
+    m.lathe(111, -57.2, -117, [[0, 6.35], [4.6, 6.35], [6.4, 4.35], [7.3, 4.35],
+      [7.8, 10.65], [8.9, 10.65], [9.1, 4.35]], 48, deco(iron));
+    for (const y of [-56.7, -53.1, -49.35]) {
+      const radius = y > -50 ? 10.72 : 6.42;
+      m.lathe(111, y, -117, [[0, radius], [0.3, radius]], 48, gold, false);
+    }
+    for (let i = 0; i < 32; i++) {
+      const a = i * tau / 32;
+      m.at(111, 0, -117, a, () => {
+        m.box(0, -49.15, 10.96, 1.08, 1.1, 1.2, deco(oak));
+        m.box(0, -56.25, 6.38, 0.6, 3.05, 0.3, i % 4 ? deco(oak) : gold);
+      });
+    }
+    m.lamp(110, -54, -125, 0xffac53, 13, 4);
     for (let i = 0; i < 12; i++) {
       const v = sorter.getPointAt(i / 12);
       beam(m, [111, -57.27, -117], [v.x, -57.23, v.z], 0.52, 0.22, deco(oak));
