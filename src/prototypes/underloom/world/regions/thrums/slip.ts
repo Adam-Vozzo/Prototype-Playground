@@ -515,7 +515,9 @@ export function slip(m: Mason, r: ShapeKit) {
     }
   c.stain(m, -2, 0.02, 7.6, 3.6, 0x8a3a30, 0.4);
   c.clutter(m, 0.4, 0, 7.4, 0.3, ['bucket'], { tint: 0xe0482f, n: 4, wide: 2.4 });
-  c.clutter(m, 14, 0, -9.6, 0.2, ['reel', 'basket'], { tint: 0xc89c80, n: 6, wide: 4 });
+  // Lidded line baskets alongside the loose coils. Their rims and lids carry at the height of the weave.
+  for (const [x, z, h, radius] of [[12.5, -9.85, 0.48, 0.53], [13.65, -9.55, 0.63, 0.58], [15, -9.8, 0.45, 0.64]])
+    c.turned(m, x, 0, z, [[0, radius * 0.86], [h - 0.12, radius], [h - 0.08, radius + 0.035], [h, radius]], 10, { tex: 'twist', tint: 0xc89c80, solid: 'cloth' }, { caps: 'top' });
   c.clutter(m, 24, 0, 9.2, 3, ['basket', 'reel'], { tint: 0xc89c80, n: 5, wide: 3.4 });
   for (const [x, z, s] of [[-28, 8, 3], [18, 8.4, 2.6], [15.6, 9.4, 1.8], [-28.4, -8.4, 2.4]]) k.coil(m, x, 0, z, s, { tint: HEMP, high: 4 });
 

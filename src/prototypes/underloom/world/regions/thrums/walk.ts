@@ -129,7 +129,7 @@ function cable(m: Mason, line: Section[], tint: number, keep: (up: number, y: nu
 const under = (a: number, y = turnY(a)): Section => {
   const t = Math.min(1, Math.max(0, y / 2.4)),
     B = c.mix(0.3, 0.95, t);
-  return { at: at(a, y - c.mix(0.12, B + 0.2, t)), A: c.mix(2.5, 2.75, t), B };
+  return { at: at(a, y - c.mix(0.12, B + 0.2, t)), A: c.mix(2.5, 2.3, t), B };
 };
 
 /** The road: boards on the rope, and what bears it. */
@@ -173,8 +173,8 @@ function road(m: Mason, r: ShapeKit) {
       if (top < 1.2) return;
       const foot = at(a, top - 0.95, WALL + 0.2),
         head = at(a, top - 0.28, R - 3.1);
-      m.bar(foot, head, 0.46, peg, 6, 0.36);
-      m.bar(c.mixP(foot, head, 0.95), c.mixP(foot, head, 1.03), 0.52, { ...peg, tint: 0x86685e }, 6, 0.58);
+      m.bar(foot, head, 0.46, { ...peg, solid: 'wood' }, 6, 0.36);
+      m.bar(c.mixP(foot, head, 0.95), c.mixP(foot, head, 1.03), 0.52, { ...peg, tint: 0x86685e, solid: 'wood' }, 6, 0.58);
     },
     /** Where it has parted: three strands, each gone thin, and they hang. */
     frayed = (a: number, way: number, y = turnY(a)) => {
@@ -420,22 +420,22 @@ function patch(m: Mason, ends: P[]) {
     hemp: Coat = { ...tarred, tint: HEMP, glow: 0.2 },
     brass: Coat = { tex: 'plain', tint: 0xd8a45c, solid: false, cell: 99, glow: 0.16 },
     square = (half: number, cut: number, h: number): P[] => [[-half + cut, -half], [half - cut, -half], [half, -half + cut], [half, half - cut], [half - cut, half], [-half + cut, half], [-half, half - cut], [-half, -half + cut], [-half + cut, -half]].map(([x, z]) => on(PATCH + x, z, h));
-  c.tube(m, square(FRAME, 0.42, 0.04), 0.13, hemp, { n: 6, caps: false });
+  c.tube(m, square(FRAME, 0.42, -0.015), 0.13, hemp, { n: 6, caps: false });
   c.tube(m, square(FRAME + 0.16, 0.5, -0.07), 0.1, tarred, { n: 5, caps: false });
   // The mesh's cut ends are knotted on to it, and the tails hang down.
   for (const [i, [x, y, z]] of ends.entries()) {
     const dx = Math.max(-FRAME, Math.min(FRAME, x - PATCH)),
       dz = Math.max(-FRAME, Math.min(FRAME, z));
-    m.box(PATCH + dx, y - 0.12, dz, 0.36, 0.32, 0.36, hemp);
+    m.box(PATCH + dx, y - 0.12, dz, 0.36, 0.22, 0.36, hemp);
     c.tube(m, [[PATCH + dx, y - 0.1, dz], [PATCH + dx * 1.04, y - 0.5, dz * 1.04 + 0.05], [PATCH + dx * 1.02, y - 0.8 - (i % 3) * 0.25, dz * 1.02 - 0.06]], (t) => 0.06 * (1 - t * 0.6), hemp, { n: 3 });
   }
   for (const s of [-1, 1])
     for (const [x, a] of [[FRAME - 0.2, 21], [0.2 - FRAME, 66]] as const) {
       // Four lines to the lip, each with a turn round it.
       const from = on(PATCH + x, s * (FRAME - 0.2), 0.08),
-        to = low(s * -a, 0.16, HOLE + 0.1);
+        to = low(s * -a, 0.04, HOLE + 0.1);
       c.tube(m, [from, c.mixP(from, to, 0.5).map((v, k) => (k === 1 ? v - 0.06 : v)) as P, to], 0.085, tarred, { n: 5 });
-      m.box(from[0], from[1] - 0.12, from[2], 0.42, 0.34, 0.42, tarred);
+      m.box(from[0], from[1] - 0.3, from[2], 0.42, 0.28, 0.42, tarred);
       m.at(to[0], to[1], to[2], (s * -a * Math.PI) / 180, () => m.box(0, -0.28, 0, 0.56, 0.5, 0.36, tarred));
     }
   // Two hooks over each side of it, on a lashing.
@@ -447,8 +447,8 @@ function patch(m: Mason, ends: P[]) {
           [X, Z] = [PATCH + x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)];
         return on(X, Z, h);
       };
-      c.tube(m, [p(FRAME + 0.16, 0.06), p(FRAME - 0.06, 0.27), p(FRAME - 0.3, 0.27), p(FRAME - 0.42, 0.19)], 0.055, brass, { n: 5 });
-      m.at(...p(FRAME + 0.06, -0.06), (-k * Math.PI) / 2, () => m.box(0, 0, 0, 0.46, 0.27, 0.3, tarred));
+      c.tube(m, [p(FRAME + 0.16, 0), p(FRAME - 0.06, 0.08), p(FRAME - 0.3, 0.08), p(FRAME - 0.42, 0.04)], 0.055, brass, { n: 5 });
+      m.at(...p(FRAME + 0.06, -0.06), (-k * Math.PI) / 2, () => m.box(0, 0, 0, 0.46, 0.18, 0.3, tarred));
     }
   // Nobody ever bought a new one: a little way round, somebody has darned it.
   const red: Coat = { tex: 'roving', tint: RED, solid: false, cell: 99, glow: 0.14 };
@@ -531,21 +531,20 @@ function ground(m: Mason) {
   patch(m, ends);
   // A finger and a half out.
   c.tube(m, sunk(c.ring(0.12, -0.06, 0.06, 1.15, { n: 18 })), 0.13, { tex: 'plain', tint: 0xe8b860, solid: false, cell: 99, glow: 0.25 }, { n: 6, caps: false });
-  // It bears: to a foot, a stair of steps nobody can feel.
-  for (let i = 0; i < 20; i++) {
-    const x = c.mix(-HOLE, HOLE, (i + 0.5) / 20),
-      half = Math.sqrt(HOLE * HOLE - Math.min(Math.abs(x) - 0.4, HOLE - 0.5) ** 2) + 0.25,
-      [a, b] = [x - 0.49, x + 0.49],
-      [p, q] = [Math.max(a, PATCH - WIDE), Math.min(b, PATCH + WIDE)],
-      bear = (x0: number, x1: number, z0: number, z1: number) => x1 - x0 > 0.01 && m.clip((x0 + x1) / 2, dish(x, 0) - 0.5, (z0 + z1) / 2, x1 - x0, 0.47, z1 - z0, 'cloth');
-    if (q <= p) {
-      bear(a, b, -half, half);
-      continue;
-    }
-    // Round the platter, and not under it.
-    for (const s of [-1, 1]) bear(a, b, s < 0 ? -half : WIDE, s < 0 ? -WIDE : half);
-    bear(a, p, -WIDE, WIDE);
-    bear(q, b, -WIDE, WIDE);
+  // The close mesh between the heavy stays carries a foot. Cut both on the very same edge round the breakable dish.
+  const mesh: Coat = { tex: 'net', tint: 0xe5bd88, solid: 'cloth', cell: 99, double: true, glow: 0.15 },
+    bear = (a: number, b: number, z0: number, z1: number, z2: number, z3: number) => {
+      const v: P[] = [[a, z0], [a, z1], [b, z2], [b, z3]].map(([x, z]) => [x, dish(x, z) - 0.06, z]);
+      m.quad(v[0], v[1], v[2], v[3], mesh, v.map(([x, , z]) => [x / 3, z / 3]));
+    },
+    cuts = [...Array.from({ length: 21 }, (_, i) => HOLE * Math.cos((i / 20) * Math.PI)), PATCH - WIDE, PATCH + WIDE].sort((a, b) => a - b);
+  for (let i = 1; i < cuts.length; i++) {
+    const a = cuts[i - 1], b = cuts[i],
+      l = Math.sqrt(HOLE ** 2 - a ** 2), h = Math.sqrt(HOLE ** 2 - b ** 2);
+    if (a >= PATCH - WIDE && b <= PATCH + WIDE) {
+      bear(a, b, -l, -WIDE, -WIDE, -h);
+      bear(a, b, WIDE, l, h, WIDE);
+    } else bear(a, b, -l, l, h, -h);
   }
 }
 
@@ -834,7 +833,7 @@ function bolt(m: Mason, x: number, y0: number, y1: number, deep: number, tint: n
       const [a, b] = [out(w0, z0, y), out(w1, z1, y + h)];
       for (let i = 1; i < a.length; i++) m.quad(a[i - 1], a[i], b[i], b[i - 1], { ...coat, tint: c.shade(coat.tint ?? 0xffffff, [0, 0.98, 1.02, 1.07, 1.1, 1.05, 0.99, 0.95][i]) });
     },
-    cloth = (k0: number): Coat => ({ tex: 'corduroy', tint: c.shade(tint, k0), solid: false, cell: 2.5, glow: 0.05 }),
+    cloth = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(tint, k0), solid: false, cell: 2.5, glow: 0.05 }),
     tape: Coat = { tex: 'roving', tint: 0xc4a88c, solid: false, cell: 1.2 };
   m.clip(x, y0, deep / 2 + 0.1, 0.9 * scale, y1 - y0, deep + 0.2, 'cloth');
   // The board, its shoe, and three turns that have slipped.
