@@ -258,6 +258,7 @@ function stair(r: Room) {
     },
     { sound, fx, game } = { sound: r.game.sound, fx: r.game.fx, game: r.game };
   let last = -1,
+    reply = -1,
     when = 0,
     run = 0,
     wave = -1;
@@ -269,6 +270,7 @@ function stair(r: Room) {
     ring: (at) => {
       const i = tread(at);
       if (i < 0 || i === last) return;
+      if (last < 0 && !r.flag('#provost')) reply = i;
       run = Math.abs(i - last) <= 2 && game.time - when < 1.5 ? run + 1 : 1;
       last = i;
       when = game.time;
@@ -283,6 +285,13 @@ function stair(r: Room) {
   });
   // Then the stair plays it back.
   r.every((dt) => {
+    if (reply >= 0 && (last !== reply || game.time - when > 0.65)) {
+      const at = r.p(...TREADS[reply].at);
+      reply = -1;
+      sound.play('bell-low', at);
+      fx.burst('ring', at, { size: 2.4, color: 0xffdf8b });
+      game.ui?.toast('The Provost answers your footstep. Right where you made it.');
+    }
     if (wave < 0) return;
     const was = Math.floor(wave);
     wave += dt / 0.21;

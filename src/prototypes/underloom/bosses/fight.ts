@@ -112,6 +112,8 @@ export interface Body {
   waitsForHero?(dt: number): boolean;
   /** Between moves: move `f.at` to where it wants to be. False: not ready for the next one yet. */
   roam?(dt: number): boolean | void;
+  /** Track a sound during the warning, until the same point of commitment as sight. */
+  listen?(dt: number): void;
   /** Which of these next? Nothing: the fight chooses. */
   next?(could: string[]): string | null | undefined;
   /** A move begins its warning, lands, and has landed (or was beaten back). */
@@ -601,6 +603,7 @@ export class Fight {
   }
   /** Turn after the hero, no faster than it can. */
   private follow(dt: number) {
+    if (this.stage === 'warn' && this.body.listen) return this.body.listen(dt);
     const { pos } = this.hero;
     this.aim.set(pos.x, this.floor, pos.z);
     this.way += clamp(turnTo(this.way, Math.atan2(pos.x - this.at.x, pos.z - this.at.z)), -this.turn * dt, this.turn * dt);
