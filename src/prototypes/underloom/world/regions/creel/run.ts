@@ -46,8 +46,8 @@ export function checking(m: Mason) {
         x = -10.38 + (1 - u) * (0.04 + 2.22 * Math.sin(Math.PI * Math.pow(release, 0.64))) + Math.sin(u * 31 + 0.75 * v) * (0.066 + 0.43 * edge) * (1 - taut * 0.65);
       return [x, y, -2 + s * z];
     };
-    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x384675], [2, 3, 0xf2d992], [3, 30, 0x384675]]) {
-      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x384675 ? 0.18 : 0.42), { wide: (b - a) * 0.26, high: 41 });
+    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x2143b3], [2, 3, 0xf2d992], [3, 30, 0x2143b3]]) {
+      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x2143b3 ? 0.54 : 0.42), { wide: (b - a) * 0.26, high: 41 });
     }
     // Stepped diamonds follow the cloth instead of floating in front of it.
     for (let j = 0; j < 7; j++) {
