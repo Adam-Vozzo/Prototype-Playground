@@ -6,7 +6,7 @@
  *   south    a shelf of lead from door to door, and a break in it, 8 m wide
  *   break    one asleep at each edge, rolled up, a back 2.6 high to walk up and leap from (with a hat that opens); they have tied their tails together
  */
-import { b, beam, bears, c, chance, deco, iron, k, lead, mix, ring, rod, shade, slab, slates, timber, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
+import { b, beam, bears, c, chance, deco, flight, iron, k, lead, mix, ring, rod, shade, slab, slates, timber, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
 import { boards } from '../../kits/joinery';
 import { ring as hoop } from '../../kits/line';
 import { STAVES } from './stuff';
@@ -223,10 +223,32 @@ function verge(m: Mason) {
   for (const x of [-27.6, 27.6]) side([-35.55, -29, -22, -15, -8, -0.3, ...(x > 0 ? [6, 12.3] : [])].map((z) => [x, z]));
   side([[27.6, 22.75], [27.6, 29], [27.6, 35.55]]);
   // On the low side a slater can sit astride the last timber and see the whole drop.
-  for (const [a, e] of [[-28, 1], [9.2, 12.9], [17.8, 27.6]]) {
+  for (const [a, e] of [[-28, -21.6], [-18.4, 1], [9.2, 12.9], [17.8, 27.6]]) {
     beam(m, [a, 0.28, 35.65], [e, 0.28, 35.65], 0.58, 0.58, board);
     beam(m, [a, 0.58, 35.65], [e, 0.58, 35.65], 0.63, 0.08, k.copper);
     for (let x = a + 0.36; x < e; x += 3.4) m.box(x, 0, 35.65, 0.16, 0.67, 0.68, iron);
+  }
+}
+
+/** An open step for lowering a load by the last truss. At its nose there is a
+ * clear shaft past the Gutters down to the mill wheel. Keep the middle bare. */
+function drop(m: Mason) {
+  const oak: Coat = { ...timber, tex: 'driftOak', tint: 0xc2ac90 };
+  flight(m, [-20, 0, 28], [-20, 1.56, 32], 2.42, oak);
+  for (const s of [-1, 1]) {
+    const x = -20 + s * 1.04;
+    beam(m, [x, 1.16, 31.8], [x, 1.16, 35.98], 0.36, 0.52, timber);
+    beam(m, [x, 0.06, 32.1], [x, 0.98, 35.2], 0.26, 0.32, timber);
+    m.box(x, 0, 32.24, 0.4, 2.34, 0.4, timber, 'b');
+    m.box(x, 2.22, 32.24, 0.48, 0.2, 0.47, k.copper);
+    for (let i = 0; i < 3; i++) m.box(x, 1.72 + i * 0.12, 32.24, 0.48, 0.11, 0.48, cord);
+    beam(m, [x, 1.96, 32.24], [-20 + s * 1.64, 0.48, 35.52], 0.17, 0.22, timber);
+  }
+  for (let i = 0; i < 8; i++) {
+    const w = 2.68 - 0.06 * i + Math.sin(i * 2) * 0.09;
+    const z = 32.25 + i * 0.49;
+    m.box(-20, 1.39, z, w, 0.17, 0.48, { ...oak, tint: i === 7 ? 0xe6c898 : shade(0xbfaa8c, 1 + 0.1 * Math.sin(i * 5)) });
+    for (const e of [-1, 1]) m.bar([-20 + e * 0.94, 1.54, z], [-20 + e * 0.94, 1.58, z], 0.06, deco(iron), 6);
   }
 }
 
@@ -290,6 +312,7 @@ export function field(m: Mason, r: Kit) {
   // The last boards under the slope show through wherever the bottom course slipped.
   slab(m, 1, 10.4, 28, 12.6, -0.02, timber, { lip: false });
   verge(m);
+  drop(m);
   walk(m);
   // Two at the break. What each lies on is the edge.
   loaf(m, -1.4, 24.6, 1, ROSE);
