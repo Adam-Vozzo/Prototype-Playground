@@ -228,7 +228,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       return;
     }
     const time = f.stage === 'roam' ? f.now.rest - f.t + 0.45 : f.dur - f.t;
-    if (p.hp <= p.hpMax - 3 && p.thread >= 6 && p.grounded && ((p.mending ?? 0) > 0 || time > 1.2 || (f.stage === 'roam' && f.apart > 5))) {
+    if (p.hp <= Math.max(1, p.hpMax - 3) && p.hp < p.hpMax && p.thread >= 6 && p.grounded && ((p.mending ?? 0) > 0 || time > 1.2 || (f.stage === 'roam' && f.apart > 5))) {
       stop();
       v.down.add('mend');
       return;

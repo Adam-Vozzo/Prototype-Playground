@@ -1,11 +1,16 @@
 import * as T from 'three';
-import { Arm, drift, Rota, stand, turn, type MakeActing } from './acting';
+import { chemistry } from '../sim/elements';
+import { Arm, Cue, drift, Rota, stand, turn, type MakeActing } from './acting';
 import { ease, pulse, Spring, toward } from './figure';
 
 const POT = new T.Vector3(-0.04, 0, 1.22);
 /** The stove door, just in front of it, and which way a poker comes out of it. */
 const DOOR = new T.Vector3(0.93, 0.7, 0.2),
   OUT = new T.Vector3(0.62, 0.16, 0.77).normalize();
+
+/** Seconds from one pull of the thread to the next, when she sews somebody up (story/scenes/sewn.ts). */
+export const PULL = 0.62;
+const GOLD = new T.Color(0xe9b44c);
 
 /** Mother Oakum: stirs, pokes the stove she is, dozes when nobody is by, and pulls her head in when things clang. Look 'bowl': a second one is out. */
 export const oakum: MakeActing = (fig, look) => {
@@ -20,6 +25,9 @@ export const oakum: MakeActing = (fig, look) => {
     ['stir', 9],
     ['rest', 8],
   ]);
+  const sews = new Cue(),
+    hem = new T.Vector3(),
+    back = new T.Matrix4();
   const hide = new Spring(70, 11),
     braid = [new Spring(40, 2.6), new Spring(38, 2.4)],
     swing = [new Spring(40, 2.6), new Spring(38, 2.4)],
@@ -55,7 +63,8 @@ export const oakum: MakeActing = (fig, look) => {
       if (m.talk > 0.5) jobs.to('stir');
       const poke = jobs.of('poke') * busy,
         up = Math.max(m.as('point'), m.as('offer'), m.as('shrug')),
-        stir = Math.min(1, jobs.of('stir') + jobs.of('poke') * 0.4) * (1 - 0.4 * m.talk) * (1 - up);
+        sew = m.as('sew'),
+        stir = Math.min(1, jobs.of('stir') + jobs.of('poke') * 0.4) * (1 - 0.4 * m.talk) * (1 - up) * (1 - sew);
 
       // Dozing: only when left alone, and only between jobs.
       doze += ((jobs.now === 'rest' && m.near < 0.1 ? 1 : 0) - doze) * toward(dt, m.near > 0.1 ? 7 : 0.6);
@@ -67,7 +76,7 @@ export const oakum: MakeActing = (fig, look) => {
       const inn = Math.max(0, Math.min(1.05, hide.step(dt, tucked)));
 
       const breath = Math.sin(t * 1.25);
-      turn(b.chest, 0.03 + 0.012 * breath + 0.05 * poke + 0.08 * m.talk + 0.05 * m.as('offer'), 0.1 * poke + m.yaw * 0.08 * m.talk, -0.16 * poke + 0.012 * drift(t));
+      turn(b.chest, 0.03 + 0.012 * breath + 0.05 * poke + 0.08 * m.talk + 0.05 * m.as('offer') + 0.16 * sew, 0.1 * poke + m.yaw * (0.08 * m.talk + 0.2 * sew), -0.16 * poke + 0.012 * drift(t));
       b.chest.scale.setScalar(1 + 0.008 * breath);
       b.chest.position.y += 0.006 * breath;
 
@@ -123,6 +132,24 @@ export const oakum: MakeActing = (fig, look) => {
       thumb.set(0.35, 1, 0.1).lerp(world.set(-1, 0.25, 0.1), Math.max(m.as('offer'), m.as('shrug')));
       right.put(at, fingers, thumb);
       right.mix(1 - Math.min(1, stir * 1.8));
+      // The hand that had the ladle has a needle in it: in at the side of whoever stands there, and the thread drawn out long.
+      const s = sews.step(dt, sew);
+      if (sew > 0.02) {
+        const { pos } = g.player,
+          u = (s / PULL) % 1,
+          far = 0.05 + 0.4 * (ease(u / 0.4) - ease((u - 0.62) / 0.38));
+        hem.set(pos.x, pos.y + 0.52, pos.z).applyMatrix4(back.copy(node.matrixWorld).invert());
+        // In at the side of theirs that is by the pot, and out of it over the pot and up.
+        hem.x += 0.17;
+        hem.z += 0.1;
+        along.set(0.62, 0.76, 0.1).normalize();
+        at.copy(hem).addScaledVector(along, far);
+        right.keep();
+        right.put(world.copy(at).addScaledVector(along, 0.13), fingers.copy(along).negate(), thumb.set(0, 1, 0.3));
+        right.mix(sew);
+        const { strokes } = chemistry(g);
+        strokes.line(node.localToWorld(hem), node.localToWorld(at), 0.05, 'thread', 0, GOLD, sew, 0.3);
+      }
 
       // The poker is a walking stick to somebody who doesn't walk. Jab, jab, consider, jab.
       const p = jobs.now === 'poke' ? jobs.t : 0;

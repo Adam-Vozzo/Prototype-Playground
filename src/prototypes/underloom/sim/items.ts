@@ -10,7 +10,7 @@ import type { Loom } from '../game/game';
 import { root } from '../game/bus';
 import { heads, stitches } from '../world/plan/stitches';
 import type { ItemPlan } from '../world/types';
-import { fitNotions, giveNotion, kitOf, notions, room, TEMPER, wakeNotions, wear } from './notions';
+import { fitNotions, giveNotion, kitOf, notions, room, TEMPER, torn, wakeNotions, wear } from './notions';
 import { payLint } from './purse';
 import { standing } from './goods/standing';
 
@@ -75,6 +75,19 @@ export function learn(game: Game, id: string, on = true) {
   if (p.pinsMax > pins) p.pins = p.pinsMax;
 }
 
+/** One of Mother Oakum's two stitches: a place more, and it fills. After the second the hero is whole. story/scenes/sewn.ts is the moment. */
+export function sewUp(game: Game) {
+  game = root(game);
+  const { player: p, save } = game;
+  if (!torn(save)) return;
+  save.flags['oakum.sewn'] = (save.flags['oakum.sewn'] ?? 0) + 1;
+  fitNotions(game);
+  p.heal(torn(save) ? 1 : p.hpMax);
+  (game as Loom).persist();
+  const at = p.pos.clone().setY(p.pos.y + 0.7);
+  game.sound.play('get.sewn', at, { pitch: torn(save) ? 0.9 : 1.12 });
+  game.fx.burst('thread', at, { count: 16, color: 0xe9b44c, speed: 2.4 });
+}
 const queue = new WeakMap<Game, Promise<void>>();
 /**
  * It is yours, and saved, at once. Resolves when the fuss is over: straight away for small things, after the sewing for a patch, a
