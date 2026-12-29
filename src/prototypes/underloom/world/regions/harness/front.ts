@@ -1,6 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
 import { tilted } from '../../kits/line';
+import { register } from './last';
 import { hour, walnut } from './hours';
 import { narthex } from './narthex';
 import { laced } from '../../../player/holds';
@@ -391,11 +392,12 @@ const shapes: Shapes = {
   },
 
   cardlock(m, r) {
-    base(m, r, { ...boards, tint: 0x815e50, cell: 1.6 });
+    base(m, r, { ...boards, tint: 0x543541, cell: 1.6 });
     shell(m, r, { w: row(r, 'w', { y: 1.4, w: 3.6, h: 10, power: 0.36 }), e: [{ at: -4, y: 1.4, w: 3.6, h: 10, power: 0.4 }] },
-      { coat: { ...plaster, tint: 0x463638, glow: 0.18 } });
+      { coat: { ...plaster, tint: 0x2f2636, glow: 0.092 } });
     lid(m, r);
     porches(m, r, ['ca-lock']);
+    register(m, r);
     // A door with no handle, and a bell for an ear.
     porch(m, r, 'ca-lock', { mat: 3 });
     k.bell(m, -2.4, 4.6, -11, 1.1, { solid: false, rod: 1 });
@@ -436,7 +438,7 @@ const shapes: Shapes = {
       m.bar([x, y, z], [x, y, -11.47], 0.15, deco(timber), 5);
       m.lamp(x, y - 0.42, z + 0.3, 0xff9247, 8, 2.24);
     }
-    k.runner(m, [[1.3, 0, -8.4], [1.3, 0, 8.2]], 2.35, { tint: 0xa0553b });
+    k.runner(m, [[1.3, 0, -8.4], [1.3, 0, 8.2]], 2.35, { tint: 0xac3935 });
     k.runner(m, [[2.475, 0, -7.4], [7.3, 0, -7.4]], 1.97, { tint: 0xa0553b });
     // Nobody is to make a noise at the ear by accident.
     quilt(m, -7, 11, -11.7, 5, furl(r, 6.6), 0, undefined, 1);
