@@ -43,9 +43,9 @@ export const bears: Bearer = { wood, iron: cast, rope: { tex: 'twist', tint: 0xd
  * hollow and the flat that takes the oil. The edge bows with the pull.
  * The narrow pale belts are at the working heights of the warp. */
 export function blade(m: Mason, x: number, y: number, z: number, h: number,
-  kind: 'dent' | 'shutter' | 'spare', index: number) {
+  kind: 'dent' | 'shutter' | 'spare' | 'batten', index: number) {
   const shutter = kind === 'shutter', spare = kind === 'spare';
-  const w = shutter ? 0.31 : 0.174, d = shutter ? 0.15 : spare ? 0.31 : 0.7;
+  const w = shutter ? 0.31 : kind === 'batten' ? 0.29 : 0.174, d = shutter ? 0.15 : spare ? 0.31 : 0.7;
   const age = Math.sin(1.89 * index), coat: Coat = { tex: 'reedSteel', solid: shutter ? false : 'metal', cell: 99 };
   // Only the arris is ground back on a sliding blade. Keep its moving
   // contact flat, so a climber cannot snag on one of the bevels.
@@ -151,6 +151,69 @@ export function treads(m: Mason, a: number, b: number, y: number, lo: number, hi
   }
 }
 
+/** Grey oak on the back of a bearer. Each loose-laid piece has a dark
+ * end under the binding and a band worn pale where people pass. */
+export function packing(m: Mason, a: number, b: number, top: number, z: number, width: number, quiet = false) {
+  const n = Math.round((b - a) / 0.425), pitch = (b - a) / n;
+  const board = deco({ tex: 'cradleOak', tint: 0x564954, cell: 99 });
+  for (let i = 0; i < n; i++) {
+    const l = a + pitch * i + 0.008, r = l + pitch - 0.016;
+    const u = ((i * 3) % 8 * 18 + 1.5) / 144, v = Math.cos(i * 4.71 + top);
+    const tone = 0.93 + Math.sin(i * 3.97 + z) * 0.085;
+    const colours = quiet ? [0x594759, 0x897185, 0xc6a99e] : [0x514556, 0x9c9297, 0xdac5af];
+    const stops = [-0.5, -0.41, -0.12, 0.12, 0.41, 0.5];
+    m.box((l + r) / 2, top - 0.14, z, r - l, 0.14, width, board, 'tb');
+    for (let j = 1; j < stops.length; j++) {
+      const p = z + stops[j - 1] * width, q = z + stops[j] * width;
+      const start = shade(colours[Math.min(j - 1, 6 - j)], tone), end = shade(colours[Math.min(j, 5 - j)], tone);
+      m.quad([l, top, q], [r, top, q], [r, top, p], [l, top, p], { ...board, glow: quiet ? 0.38 : 0.34 },
+        [[u, v + q / 3.8], [u + 15 / 144, v + q / 3.8], [u + 15 / 144, v + p / 3.8], [u, v + p / 3.8]],
+        { tint: [end, end, start, start] });
+    }
+  }
+}
+
+/** The first pressed twill. A paired guard of dark and cream picks
+ * keeps the coloured edge from unravelling. Along the middle the nap
+ * catches the light across the whole width at once. */
+export function web(m: Mason, x: number, y: number, z: number, w: number, d: number, ink: number, edge: number) {
+  const textile: Coat = { tex: 'rowTwill', tint: ink, cell: 3, solid: false, glow: 0.43 };
+  m.clip(x, y - 0.35, z, w, 0.35, d, 'cloth');
+  m.box(x, y - 0.35, z, w, 0.35, d, { ...textile, tint: shade(ink, 0.62) }, 't');
+  const a = z - d / 2, b = z + d / 2;
+  const half = w / 2, rim = Math.min(0.82, half * 0.32);
+  const stops = [0, 0.07, 0.22, 0.285, 0.7, 0.79, 0.93, 1];
+  const colours = [0x382641, 0xcf9869, 0xffead0, edge, 0xffddbe, 0x44314d, edge];
+  for (const s of [-1, 1]) {
+    const side = x + half * s;
+    for (let j = 0; j < colours.length; j++) {
+      const l = side - s * rim * stops[j], r = side - s * rim * stops[j + 1];
+      const p = Math.min(l, r), q = Math.max(l, r);
+      m.quad([p, y, b], [q, y, b], [q, y, a], [p, y, a], { ...textile, tint: colours[j] });
+    }
+    // Round the ply back under the cloth.
+    for (let j = 0; j < 6; j++) {
+      const at = (t: number, v: number): P => [side + s * Math.sin(t * Math.PI / 6) * 0.13, y - 0.17 * (1 - Math.cos(t * Math.PI / 6)), v];
+      m.quad(at(j, a), at(j, b), at(j + 1, b), at(j + 1, a), { ...textile, double: true, tint: j % 3 ? edge : 0x573149 });
+    }
+    const count = Math.round(d / (rim * 0.85));
+    for (let j = 0; j < count; j++) {
+      const at = a + (j + 0.5) * d / count, u = side - s * rim * 0.495;
+      const q = rim * 0.14, h = d / count * 0.32;
+      m.quad([u - q, y + 0.012, at], [u, y + 0.012, at + h], [u + q, y + 0.012, at], [u, y + 0.012, at - h],
+        { ...textile, tint: j % 4 ? 0xffddbb : 0x563556, glow: 0.65 });
+    }
+  }
+  const n = Math.ceil(d / 1.45);
+  for (let i = 0; i < n; i++) {
+    const l = x - half + rim, r = x + half - rim;
+    const p = a + d * i / n, q = a + d * (i + 1) / n;
+    const tint = (j: number) => shade(ink, 0.98 + Math.sin(j * 2.1) * 0.036);
+    m.quad([l, y, q], [r, y, q], [r, y, p], [l, y, p], textile, undefined,
+      { tint: [tint(i + 1), tint(i + 1), tint(i), tint(i)] });
+  }
+}
+
 /** Foot middle at (x,y,z), its flat sides facing along z. Rounded edges, so that it catches one line of light. */
 export function tooth(m: Mason, x: number, y: number, z: number, h: number, o: { yaw?: number; w?: number; d?: number; bend?: number; broken?: boolean; tint?: number } = {}) {
   const w = o.w ?? 0.3,
@@ -226,7 +289,9 @@ export function batten(m: Mason, a: P, b: P, w = 2, o: { h?: number; cap?: boole
     h = o.h ?? w * 0.7,
     n = Math.max(1, Math.round(long / 6));
   m.at(a[0], a[1], a[2], Math.atan2(-(b[2] - a[2]), b[0] - a[0]), () => tilted(m, 0, 0, 0, 0, 0, Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), () => {
-    m.box(long / 2, -h, -w * 0.06, long, h, w * 0.88, { ...wood, cell: 4 }, 's');
+    m.box(long / 2, -h, -w * 0.06, long, h - 0.14, w * 0.88, { ...wood, tint: 0x8e6c68, cell: 4 }, 's');
+    m.clip(long / 2, -0.14, -w * 0.06, long, 0.14, w * 0.88, 'wood');
+    packing(m, 0, long, 0, -w * 0.06, w * 0.88);
     // Quarter-round.
     const row = Array.from({ length: 5 }, (_, i): [number, number] => [-h * 0.5 + Math.cos((i / 4) * Math.PI) * h * 0.5, w * 0.38 + Math.sin((i / 4) * Math.PI) * w * 0.16]);
     for (let k = 0; k < n; k++) for (let i = 1; i < 5; i++) {

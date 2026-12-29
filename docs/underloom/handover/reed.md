@@ -4,9 +4,18 @@
 Seven rooms inside the comb that beats up the last row: the last climb of the game (it goes down), the last fight, and the room the endings are chosen in. The score, which is the plan for all of it: `docs/underloom/score/reed.md`. Its neighbour: `roll.md` here.
 In `src/prototypes/underloom/world/regions/reed/`: `comb.ts` (sword arm, rows of teeth, galleries, porches, stays), `shapes.ts` (the rooms, run in a worker), `stroke.ts` (the one clock), `index.ts` (what moves). Plan: `world/plan/reed.ts`. Check: `tools/underloom/checks/reed.js`. Hints for the walker: `tools/underloom/ways/reed.js`. The people and the last fight are the story's: `story/last.ts`, `story/scenes/end.ts`, `bosses/snell.ts`.
 
+## From the Batten to the last thread, 29 December
+
+These four rooms need new far likenesses after merging. The blued steel in the long view is separate. It lives in `function* reed` in `world/vistas/loom.ts`. The darker flat and its thin lit edge pass to the working model together, at the original room boundaries.
+
+- **Batten**. Stand at re-3 to see the bearing and the nine ribs of the quadrant which take the beam. The three moving lids and the fixed lengths share the same packing. The sightline between two bronze posts on the lower return is at (-14, 11, -6).
+- **End of the Row**. Each hoop has as many pale stitches on its valance as its place in the chain. The felt and oak cover one solid deck. Keep the seven points in `shapes.ts` together with `help` and `step`. A last half hoop frames the view down to town at (29, 0, -4).
+- **Fell**. The ground under Snell is the same size. Coloured warp rises over the outside rollers. The two arms above the rollers are stayed back to the drum underneath. At re-5 the still-tied seal can lift the camera. Once it has opened the normal view along the row is clear. Look out through the opening between the rollers, or turn on the new row for the lights of the valley. The six lengths after the fight use the same cloth as the standing row. The laying times and the marks have stayed in place.
+- **Hook**. Follow the narrow river round to the draw-in hook. The thread comes off the crook and is held at the original mark (1, 1.1, 10.4). The loose thread, spring shears and both bows are modelled in `hook.ts`. The valley still opens over the hem at the old lip. Keep the ending camera and its sightline down to the cloth.
+
 ## At the oiler's seat and the foot of the comb, 29 December
 
-Seven Reed rooms, eight connections. The extra view in the score is from the Berth through re-7. The first pair for review was the Dents and Shed. This time the shapes to renew in the distance are **reed.armfoot** and **reed.dents**. Leave that to the lead.
+Seven Reed rooms, eight connections. The extra view in the score is from the Berth through re-7. The first pair for review was the Dents and Shed. The first three rooms have their new far likenesses.
 
 - **Armfoot**. Climb the four pin heads and walk between the little rails to the end of the oiler's board at (-9, 6.4, -8.25). The iron forks underneath go back to the drum stands. Turn north and give the camera a moment to look down into Selvage. A hand on the camera takes it back. The two pale lines across the shoe meet their ends on the fixed decks when the ten-second stroke comes home.
 - **Dents**. From re-1 look along the blade edges. From re-2 look up at the worn bands above the nearest cord. The upper elbows have gone. The teeth run into the two baulks except for the one bound off at the landing. The seven arches still take their centres from the same world spacing as the shutters. Bone seams mark a gap while it is open. Keep the call to `nextGap` beside `gate`. The Batten uses the other branch of `returnWarp`.
@@ -28,7 +37,7 @@ It can be played from the arm to all three endings (the story's author ran each 
 | batten | 7.2 | three hinges, a shell for the bed and a low return under the beam | the Kite’s string as a way |
 | rowend | 6.2 | seven hoops and seven steps, held longer by a friend | an empty place still keeps its keeper’s colour |
 | shed | 5.2, silent | a lit town in the eye between the silks, bed, the way home | the view from the high hook is oblique |
-| fell | Snell's | the fight, then the row weaves itself west | the two added strips have a finer edge than the first |
+| fell | Snell's | the fight, then the row weaves itself west | the six lengths of the new row are visible only after the fight |
 | hook | none | a woven valley, shears, nine corners, all endings | only the central cloth is visible from a single spot |
 
 ## The last row

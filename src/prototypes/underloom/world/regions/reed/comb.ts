@@ -51,7 +51,7 @@ export function row(m: Mason, r: Kit, x0: number, x1: number, y: number, h: numb
     const x = i * each - ox;
     if (o.gaps?.some(([a, b]) => x > a && x < b)) continue;
     const short = q() < (o.broken ?? 0.03);
-    k.tooth(m, x, y, z, short ? h * (0.3 + q() * 0.4) : h, { w, d: o.d ?? 1.5, broken: short, tint: shade(k.hue.iron, 0.88 + q() * 0.22) });
+    k.blade(m, x, y - 0.4, z, (short ? h * (0.3 + q() * 0.4) : h) + 0.4, 'batten', i);
   }
 }
 /** x and z from, to; its top. On two baulks the long way. */

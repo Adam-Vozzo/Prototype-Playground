@@ -2,9 +2,9 @@
  * the foot of the return stair one sees the backs of their knees. */
 import { beam, deco, gallery, k, tube, type Mason, type P } from './comb';
 
-const warm = { ...k.wood, uv: 2.35, tint: 0xffc59c, glow: 0.36, cell: 4 };
-const red = deco({ tex: 'blackoak', tint: 0xc96d53, glow: 0.56 });
-const lip = deco({ tex: 'bellmetal', tint: 0xffe4ad, glow: 0.64, double: true });
+const warm = { ...k.wood, uv: 2.35, tint: 0x977a73, glow: 0.36, cell: 4 };
+const red = deco({ tex: 'blackoak', tint: 0x964d42, glow: 0.56 });
+const lip = deco({ tex: 'bellmetal', tint: 0xe5b890, glow: 0.64, double: true });
 const axle = deco({ tex: 'reedcast', tint: 0x553443, glow: 0.38 });
 
 /** On the outside of the beam, hanks of warp loop back below
@@ -29,7 +29,7 @@ export function hanks(m: Mason, z: number) {
  * is the same width as the one that rises and falls. */
 export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) {
   const end = last ? 28.6 : b;
-  m.box((a + end) / 2, 28.058, z, end - a, 0.029, 0.39, deco({ tex: 'twist', tint: 0xffb30a, uv: 0.46, glow: 0.92 }));
+  for (const s of [-1, 1]) m.box((a + end) / 2, 28.05, z + 0.19 * s, end - a, 0.018, 0.058, { ...k.bone, glow: 0.54 });
   for (const x of [a + 0.33, b - 0.33]) {
     for (const s of [-1, 1]) {
       m.box(x, 27.89, z + s * 1.64, 0.69, 0.174, 2.56, red);
@@ -37,7 +37,7 @@ export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) 
     }
   }
   if (last) {
-    m.box(end, 28.06, z - 1.46, 0.4, 0.02, 2.9, lip);
+    m.box(end, 28.06, z - 1.46, 0.13, 0.02, 2.9, lip);
     return;
   }
   m.bar([b, 27.69, z - 2.81], [b, 27.69, z + 3.32], 0.33, axle, 10);
@@ -78,10 +78,62 @@ export function bower(m: Mason) {
   beam(m, [24.6, 27.57, -0.74], [24.6, 24.96, 7], 0.61, 0.67, red);
 }
 
+/** The great cast quadrant of the sword arm. The ribs end in shoes
+ * under the batten. The low bearing lies in the foot of the frame. */
+function quadrant(m: Mason) {
+  const dark = deco({ tex: 'reedcast', tint: 0x464056, glow: 0.36, double: true, cell: 5 });
+  const bronze = { ...dark, tex: 'bellmetal', tint: 0xf6bc83, glow: 0.49 };
+  const p = (j: number, r: number, z: number): P => {
+    const t = (j - 20) * 0.049;
+    return [4 + Math.sin(t) * r, 4.2 + Math.cos(t) * r, z];
+  };
+  for (let j = 0; j < 40; j++) {
+    for (const [a, b, z, depth, coat] of [
+      [17.72, 18.08, 4.12, 3.95, bronze], [18.08, 20.36, 4, 4, dark],
+      [20.36, 20.78, 3.95, 4.13, bronze], [20.78, 20.78, 4.13, 5.53, axle],
+      [20.78, 17.72, 5.53, 5.53, dark], [17.72, 17.72, 5.53, 4.12, dark],
+    ] as const) m.quad(p(j, a, z), p(j + 1, a, z), p(j + 1, b, depth), p(j, b, depth), { ...coat, double: true });
+    const h = j % 5 ? 19.02 : 18.47;
+    m.bar(p(j, h, 3.97), p(j, 19.64, 3.97), 0.065, lip, 4);
+  }
+  for (let j = 0; j <= 40; j += 5) {
+    const [x, y] = p(j, 19.21, 5.24);
+    beam(m, p(j, 3.8, 5.24), [x, y, 5.24], 1.42, 1.5, axle);
+    beam(m, p(j, 3.72, 4.45), p(j, 19.39, 4.45), 0.23, 0.86, red);
+    beam(m, [x, y, 5.24], [x, 25.79, 6.9], 1.32, 1.21, axle);
+    for (const r of [18.5, 20]) m.bar(p(j, r, 4.08), p(j, r, 3.74), 0.22, bronze, 8);
+    m.box(x, 24.39, 6.81, 2.02, 1.12, 2.35, axle);
+  }
+  for (const [r, a, b, coat] of [
+    [4.13, 6.08, 4.21, axle], [3.91, 4.24, 3.74, bronze], [3.55, 3.75, 3.56, axle],
+    [2.64, 3.56, 3.33, red], [2.01, 3.34, 3.09, bronze], [1.44, 3.14, 2.6, axle],
+  ] as const) m.bar([4, 4.2, a], [4, 4.2, b], r, coat, 32);
+  for (let j = 0; j < 12; j++) {
+    const a = j * Math.PI / 6;
+    const at = (r: number, z: number): P => [4 + Math.sin(a) * r, 4.2 + Math.cos(a) * r, z];
+    m.bar(at(3.12, 3.61), at(3.12, 3.29), 0.19, bronze, 6);
+  }
+  m.bar([4, 4.2, 2.61], [4, 4.2, 2.38], 0.86, bronze, 8);
+}
+
+/** View down between two bronze spindles on the return rail. */
+function overlook(m: Mason, x: number, y: number, z: number) {
+  for (const s of [-1, 1]) {
+    const u = x + 2.26 * s;
+    m.bar([u, y, z], [u, y + 2.4, z], 0.117, axle, 9);
+    for (const h of [0, 1.86, 2.31]) m.bar([u, y + h, z], [u, y + h + 0.14, z], 0.179, lip, 8);
+    m.bar([u, y + 2.01, z], [u, y + 2.32, z], 0.132, k.bone, 10);
+    m.bar([u, y + 0.97, z], [u + s * 1.42, y + 0.03, z], 0.08, red, 6);
+  }
+}
+
 /** Broad pieces of the same wood on the return. The iron bars
  * carry the ring from the heel of the beam. */
 export function lower(m: Mason, a: number, b: number, y: number, z: number, depth: number) {
-  gallery(m, a, z, b, z + depth, y, { coat: warm, open: y === 0 ? 'nw' : y === 11 ? 'w' : '' });
+  gallery(m, a, z, b, z + depth, y - 0.14, { coat: warm, thick: 0.26, open: 'nsew' });
+  m.clip((a + b) / 2, y - 0.14, z + depth / 2, b - a, 0.14, depth, 'wood');
+  k.packing(m, a, b, y, z + depth / 2, depth);
+  if (y === 11) overlook(m, -14, y, z + 0.32);
   for (const x of [a + 0.25, (a + b) / 2, b - 0.25]) {
     m.box(x, y - 0.45, z + depth / 2, 0.43, 0.5, depth + 0.22, red);
     for (const s of [-1, 1]) m.box(x, y + 0.06, z + depth / 2 + s * (depth / 2 - 0.37), 0.3, 0.054, 0.5, lip);
@@ -91,7 +143,7 @@ export function lower(m: Mason, a: number, b: number, y: number, z: number, dept
   if (!y) {
     // Where the solid beam gives way to the three moving lengths
     // there is still a bottom chord. It picks up the sword arm.
-    m.box(0, 0.19, 7.4, 71.89, 2.76, 3.8, { ...warm, tint: 0xb46f53, cell: 6 });
+    m.box(0, 0.19, 7.4, 71.89, 2.76, 3.8, { ...warm, tint: 0x865a53, cell: 6 });
     for (const h of [0.36, 2.34]) m.box(0, h, 7.4, 71.8, 0.54, 4.14, axle);
     for (let j = 0; j < 6; j++) {
       const x = -35.2 + j * 11.68;
@@ -99,9 +151,7 @@ export function lower(m: Mason, a: number, b: number, y: number, z: number, dept
       m.bar([x + 5.84, 1.71, 6], [x + 5.84, 1.71, 5.02], 0.77, lip, 8);
       m.bar([x + 5.84, 1.71, 5.05], [x + 5.84, 1.71, 4.77], 0.44, red, 6);
     }
-    m.bar([4, 4.2, 7], [4, 4.2, 3.81], 2.42, axle, 16);
-    m.bar([4, 4.2, 3.85], [4, 4.2, 3.12], 1.95, lip, 16);
-    m.bar([4, 4.2, 3.15], [4, 4.2, 2.66], 1.36, red, 8);
+    quadrant(m);
   }
   if (y === 14) {
     for (const x of [-4, 2]) beam(m, [-1.2, 21.45, -3.6], [x, 26.1, 6.8], 0.22, 0.28, red);

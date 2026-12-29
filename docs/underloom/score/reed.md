@@ -37,11 +37,11 @@ Seven Reed rooms, eight connections. The eighth place photographed is the Berth,
 
 ## At the second gate
 
-The oiler’s drum shows between the stays as the lift opens. Gold joins across the sliding shoe. In the Dents the same thread picks out the open slit in the ice-blue teeth. A snapped blade is bound down beside a spool. On the Batten, gold turns upright with each of the three bridges. The bed sits in a shell of bent beech. Seven violet hoops follow, one beyond another, with a short gold edge on the step each friend holds out. Where a friend is missing the step still comes, and goes sooner.
+The oiler’s drum shows between the stays as the lift opens. Two pale lines meet across the sliding shoe. In the Dents a white seam opens between the blued blades. A snapped blade is bound down beside a spool. On the Batten the painted lines rise with the three bridges. From below one sees the cast ribs fan out from the bearing. The bed sits in a shell of bent beech. Seven hoops follow, each with one stitch more on its canopy and a bone edge on the step each friend holds out. Where a friend is missing the step still comes, and goes sooner.
 
 ## At the last gate
 
-Above the first crossing the teeth turn outwards. Light hangs under each cradle. The Batten has loose hanks beyond the outer edge. Oakum stands nearer the side of the seventh hoop. The two white sheets meet at a little lit town above the way home. At the Fell the warp draws into the strip under Snell’s feet. The gold thread crosses the hem onto the last four metres of walking ground. Look down with it to find the town again and the places you saw on the way there.
+Above the first crossing a line of light runs to the crown of each tooth. Light hangs under each cradle. The Batten has loose hanks beyond the outer edge. Oakum stands nearer the side of the seventh hoop. The two white sheets meet at a little lit town above the way home. At the Fell the warp draws into the strip under Snell’s feet. The gold thread crosses the hem onto the last four metres of walking ground. Its loose end hangs in the crook of a steel hook. Look down with it to find the town again and the places you saw on the way there.
 
 ## Phrases
 

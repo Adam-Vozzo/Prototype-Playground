@@ -20,8 +20,8 @@ export default {
   },
   reedBatten: {
     ...palettes.reed,
-    ambient: 0xccac9d, ground: 0x785362, sun: 0xffe3ae,
-    fog: 0xecd1b2, skyTop: 0xb4929a, fogFar: 135, clear: 0.65,
+    ambient: 0xb8a6ae, ground: 0x693e42, sun: 0xffce93,
+    fog: 0xf4cead, skyTop: 0x956d83, fogFar: 135, clear: 0.97, relief: 0.83,
     low: { y: -32, color: 0xcf8b72, thickness: 0.64, soften: 74 },
   },
   reedValley: {
@@ -33,8 +33,8 @@ export default {
   reedFell: {
     ...palettes.reed,
     ambient: 0xa9a4bf, ground: 0x684962, sun: 0xfff0cf, sunPower: 1.47,
-    fog: 0xe5bcac, skyTop: 0x81557e, fogFar: 115, relief: 0.64,
-    low: { y: 16, color: 0x392e5c, thickness: 0.94, soften: 15 },
+    fog: 0xe5bcac, skyTop: 0x81557e, fogFar: 145, relief: 0.74, clear: 0.92,
+    low: { y: -6, color: 0x473460, thickness: 0.7, soften: 36 },
   },
   reedShed: {
     ...palettes.reed,
@@ -44,8 +44,8 @@ export default {
   },
   reedChain: {
     ...palettes.reed,
-    ambient: 0xb4a4cf, ground: 0x694c74, sun: 0xffeee4,
-    fog: 0xc1adc6, skyTop: 0x827da1, fogFar: 128, relief: 0.66,
+    ambient: 0x9992aa, ground: 0x543a59, sun: 0xffe5d3, sunPower: 1.24,
+    fog: 0xad99ae, skyTop: 0x736084, fogFar: 110, relief: 0.84, clear: 0.94,
     low: { y: -38, color: 0x896990, thickness: 0.72, soften: 82 },
   },
 } satisfies Record<string, Palette>;
