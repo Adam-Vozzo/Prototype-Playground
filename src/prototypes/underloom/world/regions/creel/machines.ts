@@ -365,10 +365,18 @@ export function looseEnds(r: Room) {
         tube(m, [[0, -long, 0], [s * 0.11, -long - 0.16, 0.04], [s * 0.14, -long - 0.5 + s * 0.08, -0.1]], 0.036, fray, { n: 4 });
       }
     }),
-    upper = end(6.8), lower = end(1.55);
+    upper = end(6.8), lower = end(1.55),
+    cut = m.part(() => {
+      const silk = deco({ tex: 'twist', tint: 0xffb62e, glow: 0.92, uv: 0.6 });
+      tube(m, [[0, 0, 0], [0, -0.44, 0.04], [0.04, -0.88, 0.08], [0.04, -1.29, 0.06]], 0.053, silk, { n: 8 });
+      m.bar([0.04, -1.28, 0.06], [0.04, -1.32, 0.06], 0.054, fray, 8);
+    });
+  m.place(cut, 5.78, 34.1, -6.54);
   m.place(upper, 9, 26.17, 7.4);
   m.place(lower, 12.9, 3.6, 7.4);
   r.every(() => {
+    cut.node.rotation.x = -0.16 + 0.12 * Math.sin(game.time * 1.68);
+    cut.node.rotation.z = -0.23 + 0.12 * Math.cos(game.time * 1.35);
     lower.node.visible = upper.node.visible = r.flag('#caught');
     if (!upper.node.visible) return;
     const t = game.time;
