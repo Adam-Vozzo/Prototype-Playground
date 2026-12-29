@@ -91,7 +91,7 @@ const pages: Record<BossId, Page> = {
     sort: 'WEATHER',
     text: 'It calls lightning down on you. Somebody flew it once, on a good day, and went in to tea.',
     soft: 'the knot in the middle of it, when it is down on the slates',
-    hint: 'Lead the lightning to brass. With the Bosun’s Thimble, hold Small Toll for the high note.',
+    hint: 'Draw lightning to the brass key. With the Bosun’s Thimble, hold Small Toll for the high note.',
     after: 'It is folded over what it was sitting on, and the sky has gone back to being weather.',
     let: 'The small one is under its wing. It has been told everything, by the sound of it, and is being told again.',
   },

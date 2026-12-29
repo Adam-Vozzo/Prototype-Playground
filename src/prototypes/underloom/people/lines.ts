@@ -79,12 +79,12 @@ const oakum: Voice = {
         ...(m.n.is('#caught')
           ? [O("I'm Oakum. I sent for you, about a loose stitch that was tearing its way up here, and I see you've got it round your wrist already.", 'offer')]
           : [
-              O("I'm Oakum. I sent for you. A stitch has come loose, and it's climbing towards this town, and everything tears behind it.", 'point'),
-              O("It's all cloth. The hills, the town, me. It's on a loom, and the loom is stuck, and hits the one row over and over till it wears through.", 'think'),
-              O('Somebody with a hook has to climb the Creel, where the bobbins are, and catch that stitch before it gets here.', 'point'),
-              O("That's you. You've a hook. And you're leftover thread, so you'll go where we can't. We're woven in, and only stretch so far.", 'nod'),
+              O("I'm Oakum. I sent for you. A loose stitch is climbing towards town, tearing the cloth behind it.", 'point'),
+              O("We're all cloth. The hills, the town, me. The loom's stuck. It hits the same row till it wears through.", 'think'),
+              O('Climb the Creel, where the bobbins are. Catch that stitch on your hook before it gets here.', 'point'),
+              O("You're leftover thread. You can go where we can't. We're woven in, and only stretch so far.", 'nod'),
             ]),
-        O(`Here's a thimble, for coming. Wear it, and you'll bounce off whatever you land on.${m.n.is('#caught') ? '' : m.n.is('ladder') ? " The Creel’s through the trapdoor by the blue rope." : " Take the trapdoor by the blue rope to Mothwood first. The Case-Makers will teach you to climb walls."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
+        O(`Keep my thimble. Wear it to bounce higher when you plunge.${m.n.is('#caught') ? '' : m.n.is('ladder') ? " The Creel’s through the trapdoor by the blue rope." : " Take the trapdoor by the blue rope to Mothwood first. The Case-Makers will teach you to climb walls."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
       ],
     },
     {
@@ -398,7 +398,7 @@ const quillon: Voice = {
       id: 'first',
       say: (m) => [
         Q('Quillon Tace. I write down what happens here. I have put you down as small, belled, out of breath.', 'nod'),
-        Q(`Take this map. It is a model of the loom, that is, of everywhere. ${inTown(m) ? 'Selvage, here, is' : 'Selvage, where I live, is'} the bit with the light in. I have left off everything I only heard about.`, 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
+        Q(`Take this map of the loom. That’s everywhere. ${inTown(m) ? 'Selvage, here, is' : 'Selvage, where I live, is'} the bit with the light in. I have left off everything I only heard about.`, 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
       ],
     },
     {
@@ -455,7 +455,7 @@ const quillon: Voice = {
       // His worry. Whoever has Wray's pin already hears about the wood instead (story/next.ts).
       id: 'worry',
       when: (m) => inTown(m) && !wood(m.n) && !m.n.is('#caught'),
-      say: () => [Q('There is a stitch loose, at the far end of the Creel, and the cloth tears behind it. I have written to everybody I know with a hook.', 'sad')],
+      say: () => [Q('The loose stitch is at the far end of the Creel. I wrote to everybody I know with a hook.', 'sad')],
     },
   ],
   asks: [
