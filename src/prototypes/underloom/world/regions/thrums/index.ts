@@ -5,7 +5,7 @@ import type { V3 } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
-import type { BufferAttribute } from 'three';
+import { Vector3, type BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
 import { beneath, broken, china } from '../../../sim/goods/china';
 import { pickup } from '../../../sim/goods/pickup';
@@ -101,7 +101,7 @@ const lives: Lives = {
     await life(r);
     // The Snarl in little: has the hero by the sleeve, and can be talked out of it. Shorter than this it doesn't reach round them, and nobody sees what has them.
     const t = r.mark('tangle').at;
-    const small = r.flag('#snarl') ? null : await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight' });
+    const small = r.flag('#snarl') ? null : await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight', up: new Vector3(0, -1, 0) });
     // It has made itself fast across the way: whoever wants to go on has met one, and struck it, before they come to the big one.
     hank(r, [12.1, 13.2, 8.35], small);
   },
