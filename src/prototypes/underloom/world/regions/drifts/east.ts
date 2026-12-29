@@ -418,6 +418,16 @@ const walk: Shape = (m, r) => {
     const at = (t: number): P => [CUT.a[0] + t * CX, CUT.up - 0.15, CUT.a[1] + t * CZ];
     beam(m, at(0.52), at(-2.1), CUT.half * 2 - 0.1, 0.3, { ...old, tint: 0xb09c8c, foot: 0 });
     const corner = (t: number, s: number): P => [CUT.a[0] + t * CX - s * CZ, CUT.up + 0.02, CUT.a[1] + t * CZ + s * CX];
+    // Where the boards have come out of the snow again, one sooty boot pointing down.
+    const print = (from: number, to: number, a: number, b: number) => {
+      const toe = (t: number, s: number) => corner(-0.86 + t, 0.36 + s + t * 0.23);
+      m.quad(toe(from, -a), toe(from, a), toe(to, b), toe(to, -b), { tex: 'plank', tint: 0x342826, solid: false });
+    };
+    print(-0.26, -0.21, 0.063, 0.107);
+    print(-0.21, -0.1, 0.107, 0.105);
+    print(-0.042, 0.06, 0.092, 0.126);
+    print(0.076, 0.18, 0.127, 0.12);
+    print(0.196, 0.254, 0.114, 0.067);
     lodged(m, corner(-2.05, -2.5), corner(-2.05, 2.5), 0.75, 0.3);
     lodged(m, corner(-2.3, -1.95), corner(1.6, -1.95), 0.7, 0.34);
     lodged(m, corner(-2.3, 1.95), corner(-0.9, 1.95), 0.7, 0.34);

@@ -10,7 +10,7 @@ import { lintWall } from '../thrums/lintwall';
 import { weather } from './air';
 import { dark } from './mill';
 import { WHEEL } from './wheel';
-import { closing, fanning, handle, herding, lid, roving, sixth, spots, torn, turning } from './moving';
+import { closing, fanning, handle, herding, lid, quilt, roving, sixth, spots, torn, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -128,7 +128,7 @@ const lives: Lives = {
     lay(r, { 'dr-pin-coat': 'pin' });
   },
   async pickerhall(r) {
-    lay(r, { 'dr-notion-quilt': 'quilt' });
+    quilt(r);
     await animals(r);
   },
   async blowroom(r) {

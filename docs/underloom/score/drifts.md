@@ -37,6 +37,18 @@ The plan and the placement list both give fifteen rooms. I looked in from all 39
 - **First Field**. Stop under the last roof. Sight along the cast spokes to the two glowing panes beyond them. Halfway down the gully, look up at the bearing, then across the ribs the wind has cut on the slope. The groan comes from the axle and stops with the Carder.
 - **Fleece Walk**. From the bins there is a gap in the rail. Look over the lane to the yoke carrying the wind main. From the lane, see the rags streaming straight at you through the twelve bars of the guard.
 
+## 29 December, the road through the works
+
+| Room | From the door | On the way | Looking back |
+| --- | --- | --- | --- |
+| Buried Mill | Ten to four, the cracked dial still luminous above the drifts. | Look through the broken floor for the spindle that carried the pendulum. | The bob catches the light under the stair. Even the dark throat at the far end has two pairs of brass eyes. |
+| Carding Drums | A low ceiling and a wall of little hooks revolving towards you. | Slide under black iron. Get on white fleece. Wait for a wooden slat to lift you. | The three different skins are easiest to see from the gallery. The floor by the warm shutter is still a little empty. |
+| Roving Belt | The lamp by the fallen can shows which way the last strand went. | Five lights climb the edge of the fleece. The hanging skirts swing away from the window. | From the top the wheel over the sill is edge on, and the six strands it took are underfoot. |
+| Warm Vent | A copper hood above the iron lip. Light falls on the hanks and comes back red out of the floor. | Go round by the sleepers or drop through the lid. | At the foot of the chain the room seems very tall. The hood is open all the way to the sky. |
+| Blow Room | One lamp behind the latest delivery. There is just room to pass. | Round the end into a space where the machine has been left to work on its own. | Look past the pipe to the blades behind it. The fan casing ends above the sill where the rolls have been put down. |
+
+The Field wheel has its brightest edge high on the south side. The mill casts the far side into shade. On the Walk there is one black print where the snow used to cover the stair. In Picker Hall look west from beneath the comb for the loose corner of the quilt.
+
 ## All fifteen, in the order I would do them
 
 | | Room | What is wrong | Verdict |

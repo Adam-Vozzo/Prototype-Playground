@@ -1,13 +1,15 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rail, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
+  after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, flange, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rail, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, cans, clod, mitts, sheet, skep } from './dress';
 import * as c from '../../kits/common';
 import * as dye from '../../kits/dye';
 
+const copper: Coat = { tex: 'iron', tint: 0xffa14c, glow: 0.22, solid: false, cell: 99 },
+  black: Coat = { ...dark, tint: 0x36303b, solid: false, cell: 99 };
 const thick: Coat = { tex: 'rime', tint: 0x8c828c, solid: 'stone', foot: 0.3 },
   soot: Coat = { ...old, tint: 0x6e6264 };
 
@@ -20,8 +22,16 @@ export function vanes(m: Mason) {
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * tau,
       at = (q: number, e: number, z: number): P => [Math.sin(a) * q + Math.cos(a) * e, Math.cos(a) * q - Math.sin(a) * e, z];
-    m.quad(at(0.7, -0.5, -0.22), at(0.7, 0.5, 0.22), at(FAN.R - 0.5, 1.8, 0.45), at(FAN.R - 0.5, -1.5, -0.45), c0);
-    m.bar(at(0.4, 0, 0), at(FAN.R - 0.7, 0.1, 0), 0.12, deco(dark), 5, 0.07);
+    // A blade is four overlapping leaves. The leading edge is rolled back on
+    // itself, and the narrow strip of bare copper turns in and out of the day.
+    const edge = (t: number, side: number) => at(0.72 + t * 7.91, 1.08 * t * t + side * (0.4 + 1.64 * t), side * (0.21 + 0.31 * t));
+    for (let j = 0; j < 4; j++) {
+      const u = j / 4, v = (j + 1) / 4;
+      m.quad(edge(u, -1), edge(u, 1), edge(v, 1), edge(v, -1), { ...c0, tint: j % 2 ? 0x3a3040 : 0x503e43 });
+      m.bar(edge(u, 1), edge(v, 1), 0.105, copper, 6);
+      m.bar(edge(v, -1), edge(v, 1), 0.068, { ...iron, solid: false }, 5);
+      m.bar(edge(u, 0), edge(v, 0), 0.18 - u * 0.08, black, 6);
+    }
   }
   c.tilted(m, 0, 0, -0.5, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 1.15], [0.7, 1.05], [1, 0.5]], 12, { ...iron, tint: 0x565260, solid: false }));
 }
@@ -100,6 +110,34 @@ const blowroom: Shape = (m, r) => {
       disc = (q: number, z: number, coat: Coat) => m.poly(Array.from({ length: 28 }, (_, i): P => [x + Math.sin((-i / 28) * tau) * q, y + Math.cos((-i / 28) * tau) * q, z]), coat);
     disc(R + 0.1, 0.03, { tint: low ? 0xfff0da : 0xdde6ff, glow: 1, solid: false, cell: 99 });
     tube(m, c.ring(x, y, 0.3, R + 0.35, { up: true, n: 28 }), 0.62, { ...iron, tint: 0x6a6674 }, { n: 7, caps: false });
+    // A deep inlet with the stays fixed to the roof, seen on either side of
+    // the Carder's pipe. None of the housing projects into the fight.
+    // The split casing stops on either side of the loading sill. The bottom
+    // part of the original hoop is where somebody can get up on it.
+    const profile = [[9.27, 0.12], [9.27, 2.02], [9.48, 2.02], [9.57, 2.17], [9.93, 2.17], [10.29, 1.87], [10.29, 0.81], [11.04, 0.81], [11.04, 0.11]];
+    const on = (i: number, j: number): P => {
+      const [q, z] = profile[j];
+      return [q * Math.sin(i * tau / 64), y + q * Math.cos(i * tau / 64), z];
+    };
+    for (let i = -24; i < 24; i++) {
+      for (let j = 0; j < profile.length - 1; j++) {
+        m.quad(on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j + 1), j === 2 || j === 3 ? copper : j === 6 ? { ...iron, solid: false } : black);
+      }
+    }
+    for (const i of [-24, 24]) for (let j = 1; j < profile.length - 1; j++) {
+      m.tri(on(i, 0), on(i, j), on(i, j + 1), { ...black, double: true });
+    }
+    for (let i = -12; i < 12; i++) {
+      const a = tau * (i + 0.5) / 32;
+      m.bar([9.68 * Math.sin(a), y + 9.68 * Math.cos(a), 2.04], [9.68 * Math.sin(a), y + 9.68 * Math.cos(a), 2.28], 0.16, black, 6);
+    }
+    for (const s of [-1, 1]) {
+      const shoe: P = [s * 8.08, y + 6.31, 1.66];
+      beam(m, shoe, [s * 16, 29.8, 3.4], 0.67, 0.8, black);
+      beam(m, [s * 10.4, y, 0.74], [s * 16, 29.8, 3.4], 0.42, 0.54, black);
+      m.bar(shoe, [s * 8.08, y + 6.31, 2.52], 0.66, copper, 8);
+      tube(m, c.spline([[s * 16, 29.8, 3.4], [s * 15.66, 18.8, 3.24], [s * 13.6, y, 2.8], [s * 10.1, y, 1.35]], 18), 0.32, { ...iron, solid: false }, { n: 8 });
+    }
     // The guard: four bars one way and two the other.
     for (const [u, tilt] of [[-0.62, 0], [-0.22, 0], [0.22, 0], [0.62, 0], [-0.4, 1], [0.4, 1]] as const) {
       const half = Math.sqrt(1 - u * u) * R,
@@ -126,18 +164,34 @@ const blowroom: Shape = (m, r) => {
   }
   // The latest, right across the way in: two high and two deep, and one goes along behind them as behind a wall.
   for (const [x, y, z, h, yaw] of [[-19.1, 0, 15.5, 2.2, 0.02], [-19, 0, 17.7, 2.2, -0.02], [-19.2, 1.92, 16.6, 2.2, 0.01], [-14.5, 0, 15.6, 2.3, -0.01], [-14.4, 0, 17.8, 2.2, 0.03], [-14.6, 2, 16.7, 2.2, -0.03], [-9.9, 0, 15.8, 2.2, 0.03], [-9.8, 0, 17.9, 2.2, -0.04]] as const)
-    k.lapRoll(m, x, (low ? 0.02 : 0.1) + y, z, h, 4.4, { yaw, tint: y ? 0xfaf2ea : 0xe4dad0, loose: false, tied: true });
+    m.at(x, (low ? 0.02 : 0.1) + y, z, yaw, () => {
+      const ticket = (x < -16) !== !!y;
+      k.lapRoll(m, 0, 0, 0, h, 4.4, { tint: y ? 0xfaf2ea : 0xe4dad0, loose: false, tied: ticket });
+      if (ticket) return;
+      const q = h / 2;
+      for (const u of [-1.75, -1.47, 1.08]) {
+        tube(m, Array.from({ length: 17 }, (_, j): P => [u + 0.16 * Math.cos(j * tau / 16), q + (q + 0.04) * Math.cos(j * tau / 16), (q + 0.04) * Math.sin(j * tau / 16)]),
+          0.067, { tex: 'twist', tint: y ? 0xa84d34 : 0x885f46, solid: false }, { n: 5, caps: false });
+      }
+    });
+  // A single caged loading lamp in the lane behind the rolls.
+  m.bar([-14.8, 3.74, 23.36], [-14.8, 3.74, 21.84], 0.08, black, 6);
+  turned(m, -14.8, 2.88, 21.84, [[0, 0.21], [0.72, 0.21]], 10, { tint: 0xffd383, glow: 1, solid: false });
+  turned(m, -14.8, 3.57, 21.84, [[0, 0.48], [0.22, 0.099]], 10, black);
+  for (let j = 0; j < 6; j++) m.at(-14.8, 2.83, 21.84, j * tau / 6, () => m.box(0, 0, 0.22, 0.044, 0.8, 0.042, black));
+  m.lamp(-14.8, 3.16, 21.56, 0xffb55d, 13, 4.8);
   // Everything red ends here: in under the rollers.
   if (!low) thread(m, [[-23.4, 0.2, 21.2], [-19, 0.24, 20.4], [-14, 0.24, 21.3], [-9, 0.24, 20.4], [-4, 0.22, 20], [-1.6, 0.16, 16.6], [-0.4, 0.08, 12.6], [0.7, 0.08, 9.4], [-0.2, 0.09, 6.2], [0.1, 0.1, 3.4], [0, 0.3, 2.5]], 0.07, 72);
   // It began with the wool. Then it had the plaster, as high as it could reach, and it has started on the brick.
   for (const [side, u, y, w, h] of [['w', 2, 3.6, 7, 5.6], ['w', -12, 3.2, 8, 6.8], ['s', -9, 3.4, 9, 5.4], ['s', 9, 3.8, 7, 7], ['e', 10, 3.4, 8, 6.2], ['n', 14, 3.6, 7, 6]] as const)
     along(m, r, side, () => {
       const q = chance(m, u, y, w);
-      m.poly(Array.from({ length: 13 }, (_, i): P => {
+      const flake = Array.from({ length: 13 }, (_, i): P => {
         const a = (i / 13) * tau,
           e = 0.72 + q() * 0.4;
         return [u + (Math.sin(a) * w * e) / 2, y + h / 2 + (Math.cos(a) * h * e) / 2, 0.04];
-      }), { tex: 'brick', tint: 0x7e5d58, solid: false, cell: 3 });
+      });
+      for (let i = 0; i < flake.length; i++) m.tri([u, y + h / 2, 0.04], flake[(i + 1) % flake.length], flake[i], { tex: 'brick', tint: 0x7e5d58, solid: false, cell: 3 });
       // Five teeth to a comb.
       for (let i = 0; i < 4; i++) {
         const [x, v, l, a] = [u + (q() - 0.5) * w * 0.8, y + h * (0.2 + q() * 0.5), 1.6 + q() * 1.4, 0.4 + q() * 0.5];
@@ -198,13 +252,16 @@ const belt: Shape = (m, r) => {
       at = (i: number, t: number): P => {
         const lo = hem(i),
           // Deep folds, that run together a little towards the rail.
-          deep = 0.55 * Math.sin(i * 1.72 + 1.3 * Math.sin(i * 0.31)) * (0.55 + 0.45 * (1 - t));
-        return [X(i) + 0.12 * Math.sin(i * 0.9), mix(lo, 37, t), Z - s * (0.35 + deep + (t === 0 && lo < 5 ? 0.9 : 0))];
+          fold = Math.sin(i * 0.29 + s * 2 + t * 3.4),
+          deep = 0.58 * Math.sin(i * 1.72 + 1.3 * Math.sin(i * 0.31) + fold) * (1 - 0.34 * t),
+          sweep = (1 - t) * Math.sin(3.5 * t + s) * Math.sin(i * 0.21);
+        return [X(i) + 1.54 * sweep, mix(lo, 37, t), Z - s * (0.62 + deep + fold * 0.43 + (lo < 5 ? 1.46 * (1 - smooth(0, 0.18, t)) : 0))];
       },
-      rows = [0, 0.08, 0.5, 1],
+      rows = [0, 0.037, 0.11, 0.24, 0.42, 0.71, 1],
       ink = (i: number, t: number) => {
-        const f = (1 + Math.sin(i * 1.72 + 1.3 * Math.sin(i * 0.31))) / 2;
-        return shade([0x9a9cd0, 0xf4f0fa][f > 0.5 ? 1 : 0], (0.8 + 0.2 * f) * (0.82 + 0.18 * t));
+        const f = (1 + Math.sin(i * 1.72 + 1.3 * Math.sin(i * 0.31) + Math.sin(i * 0.29 + s * 2 + t * 3.4))) / 2,
+          blue = 0.5 + 0.5 * Math.sin(0.29 * i + s * 2 + t * 3.4);
+        return shade(blue < 0.38 ? 0xa3abd3 : 0xfff2de, (0.58 + 0.42 * f) * (0.66 + 0.34 * blue));
       };
     for (let i = 0; i < n; i++)
       for (let j = 1; j < rows.length; j++) {
@@ -215,7 +272,7 @@ const belt: Shape = (m, r) => {
       }
     for (const [x0, x1] of s < 0 ? [[-29.4, 1.6], [17.4, 29.4]] : [[-19.8, 29.4]]) m.bar([x0, 37, Z - s * 0.4], [x1, 37, Z - s * 0.4], 0.12, dark, 6);
   }
-  // Where it all went, once: a breach in the west wall as high as a church, with nothing behind it but day.
+  // The last take-up wheel, over the breach where the six strands leave the mill.
   along(m, r, 'w', () => {
     const [y0, y1, w] = [14.6, 30, 7.4],
       rim = Array.from({ length: 19 }, (_, i): [number, number] => {
@@ -225,7 +282,34 @@ const belt: Shape = (m, r) => {
         return [Math.cos(a) * w * e * (1 + 0.12 * Math.sin(a * 3)), mix(y0, y1, Math.sin(a) ** 0.6 * e * 0.96)];
       }),
       edge = [...rim.slice(1, -1), [-w * 0.94, y0], [0, y0 - 0.7], [w * 0.94, y0]] as [number, number][];
-    m.poly(edge.map(([x, y]): P => [x, y, 0.04]), { tint: day, glow: 1, solid: false, cell: 99 });
+    for (let i = 0; i < edge.length; i++) {
+      m.tri([0, 21, 0.04], [...edge[i], 0.04], [...edge[(i + 1) % edge.length], 0.04], { tint: day, glow: 1, solid: false, cell: 99 });
+    }
+    // The axle stands out from the wall. Eight tapering spokes, a grooved rim
+    // and the broken driving band hanging off one side of it.
+    const cy = 21.7, radius = 5.04;
+    for (const side of [-1, 1]) {
+      const u = 6.8 * side;
+      m.box(u, 15, 0.48, 0.41, 14, 0.89, black);
+      beam(m, [u, 17.4, 0.62], [0, cy, 1.1], 0.28, 0.44, black);
+      beam(m, [u, 27.1, 0.62], [0, cy, 1.1], 0.28, 0.44, black);
+    }
+    m.bar([0, cy, 0.1], [0, cy, 3.34], 0.58, black, 12);
+    flange(m, 0, cy, 1.35, radius - 0.51, 1.04, 0.52, black);
+    for (const z of [1.3, 2.33]) flange(m, 0, cy, z, radius - 0.19, 0.18, 0.34, copper);
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.21) * tau / 8;
+      m.bar([0, cy, 1.92], [Math.sin(a) * 4.73, cy + Math.cos(a) * 4.73, 1.92], 0.36, black, 6, 0.15);
+    }
+    flange(m, 0, cy, 1.41, 0.48, 1.33, 0.64, black, 18);
+    flange(m, 0, cy, 2.71, 0.53, 0.19, 0.42, copper, 18);
+    const band: P[] = [[-5.04, 16.9, 1.9], [-5.04, cy, 1.9]];
+    for (let i = 1; i <= 20; i++) band.push([-5.07 * Math.cos(i * Math.PI / 20), cy + 5.07 * Math.sin(i * Math.PI / 20), 1.91]);
+    band.push([5.32, 19.54, 1.89], [5.64, 17.03, 1.96], [6.61, 16.36, 1.4], [7.06, 16.92, 0.76]);
+    for (let i = 1; i < band.length; i++) {
+      const a = band[i - 1], b = band[i], edge = ([x, y, z]: P): P => [x, y, z + 0.37];
+      m.quad(a, b, edge(b), edge(a), { ...old, solid: false, double: true });
+    }
     // The bricks at its edge, black against it.
     for (let i = 0; i < edge.length; i++) {
       const [a, b] = [edge[i], edge[(i + 1) % edge.length]];
@@ -238,6 +322,20 @@ const belt: Shape = (m, r) => {
   k.belt(m, road, 7);
   // The frame it runs in.
   for (const q of [-1, 1]) beam(m, [RUN.a[0], up(RUN.a[0]) - 0.4, 0.3 + q * 3.62], [RUN.b[0], up(RUN.b[0]) - 0.4, 0.3 + q * 3.62], 0.14, 0.66, { ...old, tint: 0x8d7f78 });
+  // Cast shoes and oil lamps bracket the rising fleece. Keep the handholds clear.
+  for (const x of [20, 10, 0, -10, -20]) {
+    for (const s of [-1, 1]) m.at(x, up(x), 0.3 + s * 4.22, 0, () => {
+      m.box(0, -0.83, 0, 0.68, 1.12, 0.33, black);
+      m.bar([0, -0.31, 0], [0, -0.31, -s * 0.8], 0.2, black, 8);
+      m.bar([0, -0.3, -s * 0.12], [0, -0.3, -s * 0.24], 0.12, copper, 6);
+      m.box(0, 0.29, 0, 0.59, 0.08, 0.35, copper);
+    });
+    const z = 0.3 + (x % 20 ? 4.22 : -4.22);
+    m.bar([x, up(x) + 0.3, z], [x, up(x) + 1.6, z], 0.071, black, 6);
+    turned(m, x, up(x) + 1.38, z, [[0, 0.19], [0.38, 0.21]], 8, { tint: 0xffcb73, glow: 1, solid: false });
+    turned(m, x, up(x) + 1.75, z, [[0, 0.33], [0.17, 0.09]], 8, black);
+    m.lamp(x, up(x) + 1.58, z, 0xffaf54, 10, 2.7);
+  }
   // And the board along its edge, that one takes hold of.
   for (const q of [-1, 1]) beam(m, [RUN.a[0], up(RUN.a[0]) - 0.04, 0.3 + q * 3.86], [RUN.b[0], up(RUN.b[0]) - 0.04, 0.3 + q * 3.86], 0.62, 0.1, { ...old, tint: 0xa08f84, foot: 0 });
   for (const [x, y] of [16, 4, -10, -20].map((q) => [q, up(q)] as const)) {
@@ -292,7 +390,7 @@ const belt: Shape = (m, r) => {
   // What it carried, and where it was put on.
   cans(m, [[26.6, 0.05, -5.4], [25.4, 0.05, -5.9], [27.6, 0.05, -6.3], [26.4, 0.05, -7]]);
   // Whoever came up from the Creel went to look for the end of the road, along under it, and has left a lamp on the way.
-  k.light(m, r, 3.4, lies(3.4, -8), -8, { kind: 'post', h: 2.6, yaw: 0.4, reach: 12, power: 2.2 });
+  k.light(m, r, -6.98, lies(-6.98, -4.57), -4.57, { kind: 'post', h: 2.2, yaw: 2.9, reach: 9, power: 3.1 });
   // A can as high as a door, on its side, and what was coiled up in it.
   c.tilted(m, -3.2, lies(-4.6, -3.8) + 1.1, -3, -0.75, 0, Math.PI / 2 + 0.06, () => {
     turned(m, 0, 0, 0, [[0, 1.2], [0.1, 1.28], [0.2, 1.2], [1.7, 1.2], [1.75, 1.26], [1.85, 1.2], [3.3, 1.2], [3.4, 1.3], [3.3, 1.12]], 14, { ...iron, tint: 0xc08a70 }, { caps: false });
@@ -301,15 +399,16 @@ const belt: Shape = (m, r) => {
   // Three ends of it, let fall in loops, and the last of each has gone under.
   for (let i = 0; i < 3; i++) {
     const mouth: P = [-5.5, lies(-5.5, -5.3) + 0.7 + i * 0.22, -5.4 + i * 0.12],
-      loops = Array.from({ length: 34 }, (_, j): P => {
-        const t = j / 33,
-          a = t * tau * 2.4 + i * 1.9,
-          x = mix(-6.1, -11.2, t) + Math.cos(a) * (0.5 + 0.35 * i) * Math.min(1, t * 5),
+      loops = Array.from({ length: 55 }, (_, j): P => {
+        const t = j / 54,
+          a = t * tau * 2.12 + i * 1.9,
+          x = mix(-6.1, -11.2, t) + Math.cos(a) * (0.88 + 0.21 * i) * Math.min(1, t * 5),
           z = mix(-6, -6.7 - i * 0.5, t) + Math.sin(a) * (0.6 + 0.25 * i) * Math.min(1, t * 5);
         return [x, lies(x, z) + 0.03 + 0.02 * i + 0.03 * Math.sin(a) - 0.4 * smooth(0.93, 1, t), z];
       });
     // Low enough on the floor to be stepped over.
-    tube(m, [mouth, c.mixP(mouth, loops[1], 0.45), ...loops.slice(1)], 0.08, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
+    // The few inches still pinched in the mouth are much thinner than the coils.
+    tube(m, [mouth, c.mixP(mouth, loops[2], 0.68), ...loops.slice(2)], (t) => 0.027 + 0.041 * smooth(0.05, 0.16, t), deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
   }
   // The longest of them somebody has picked up by its end, and drawn after them to the foot of the road. They stood their lamp there.
   tube(m, c.spline(([[-6.4, -6.2], [-6.8, -7.4], [-5.4, -8], [-3, -7.5], [-0.4, -7.2], [2.4, -6.6], [5, -7], [8, -6.4], [11, -6.6], [14, -5.9], [16.6, -5.2], [18.4, -4.2], [19, -3.4]] as const).map(([x, z]): P => [x, lies(x, z) + 0.07, z]), 60), 0.11, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
@@ -385,7 +484,7 @@ const vent: Shape = (m, r) => {
       q = lip(b, R),
       u = out(a),
       v = out(b);
-    // The stone it lies on, as far as anybody sees any.
+    // Keep the stone continuous even where the snow covers it.
     const ring = [lip(a, R), lip(a, 6.6), lip(a, 9.6), out(a)],
       next = [q, lip(b, 6.6), lip(b, 9.6), v];
     for (let j = 0; j < 3; j++) {
@@ -393,7 +492,7 @@ const vent: Shape = (m, r) => {
       let seen = !j;
       for (let g = 0; g <= 6 && !seen; g++) for (const w of [0, 0.5, 1]) if (into(mix(e[0], ring[j + 1][0], g / 6) * (1 - w) + mix(next[j][0], f[0], g / 6) * w, mix(e[2], ring[j + 1][2], g / 6) * (1 - w) + mix(next[j][2], f[2], g / 6) * w) < 0.5) seen = true;
       // In small pieces, or a corner that lies under the lint pulls its shadow half across what doesn't.
-      if (seen) m.quad(...([e, ring[j + 1], f, next[j]].map((p): P => [p[0], Y, p[2]]) as [P, P, P, P]), { tex: 'slab', tint: 0xa08078, solid: 'stone', cell: 0.7 }, [e, ring[j + 1], f, next[j]].map((p): [number, number] => [p[0] / 3, -p[2] / 3]));
+      m.quad(...([e, ring[j + 1], f, next[j]].map((p): P => [p[0], Y, p[2]]) as [P, P, P, P]), { tex: 'slab', tint: 0xa08078, solid: 'stone', cell: seen ? 0.7 : 3 }, [e, ring[j + 1], f, next[j]].map((p): [number, number] => [p[0] / 3, -p[2] / 3]));
     }
     // Its throat, and the vault that carries the floor.
     m.quad([q[0], Y - 3, q[2]], [p[0], Y - 3, p[2]], [p[0], Y, p[2]], [q[0], Y, q[2]], { ...red, cell: 2 });
@@ -429,9 +528,10 @@ const vent: Shape = (m, r) => {
   for (const s of [-1, 1]) {
     girder(m, [-13.3, Y + 15.4, s * 8.6], [13.3, Y + 15.4, s * 8.6], 1.2, { every: 2.4 });
     // Yarn, dyed down there and dried up here, on poles between the columns. The near ends have gone the colour of the lint.
-    dye.hanks(m, [s * 8.6, Y + 7.4, -8], [s * 8.6, Y + 7.4, 8], { long: 2.6, each: 0.78, dyes: s < 0 ? ['red', 'yellow'] : ['yellow', 'blue'] });
+    const rail = Y + (s < 0 ? 6.3 : 5.4);
+    dye.hanks(m, [s * 8.6, rail, -8.5], [s * 8.6, rail, 8.5], { long: s < 0 ? 3.1 : 2.92, each: 0.72, dyes: s < 0 ? ['red', 'yellow'] : ['yellow', 'blue', 'red'] });
   }
-  dye.hanks(m, [8, Y + 9.6, -8.6], [-8, Y + 9.6, -8.6], { long: 2.4, each: 0.8, dyes: ['blue', 'red', 'yellow'] });
+  dye.hanks(m, [8.5, Y + 6.5, -8.6], [-8.5, Y + 6.5, -8.6], { long: 2.4, each: 0.8, dyes: ['blue', 'red', 'yellow'] });
   // A kerb and a rail round the hole, for as far as people leant on it.
   for (let i = 0; i < 14; i++) {
     const a = ((i + 2.6) / 20) * tau,
@@ -448,9 +548,26 @@ const vent: Shape = (m, r) => {
   // Three arms across the hole, high up, and a chain down the middle of it.
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * tau + 0.3;
-    beam(m, [Math.sin(a) * 13.4, Y + 11, Math.cos(a) * 13.4], [0, Y + 9, 0], 0.4, 0.6, { ...old });
+    const [x, , z] = out(a);
+    beam(m, [x, Y + 11, z], [0, Y + 9, 0], 0.4, 0.6, { ...old });
   }
-  tube(m, [[0, Y + 9, 0], [0, Y + 5.2, 0]], 0.09, dark, { n: 5 });
+  // The copper hood gathers steam for the drying room. Leave the bell open to
+  // the sky and the release ring visible below it even when the shutters drop.
+  const hood: [number, number][] = [[3.54, 4.92], [3.83, 4.91], [3.97, 4.52], [4.18, 4.51], [4.81, 3.35], [6.98, 2.43], [8.21, 2.24], [8.25, 2.51], [8.59, 2.51], [8.66, 2.22], [11.4, 2.22]];
+  turned(m, 0, Y, 0, hood, 48, { tex: 'stainedcopper', tint: 0xd57c46, solid: false, double: true }, { caps: false });
+  for (let i = 0; i < 12; i++) {
+    const a = i * tau / 12;
+    tube(m, hood.slice(0, 7).map(([h, q]): P => [Math.sin(a) * q, Y + h, Math.cos(a) * q]), 0.096, black, { n: 6 });
+    m.bar([2.26 * Math.sin(a), Y + 8.6, 2.26 * Math.cos(a)], [4.49 * Math.sin(a), Y + 3.97, 4.49 * Math.cos(a)], 0.046, copper, 6);
+  }
+  for (const [h, q, w] of [[3.52, 4.91, 0.17], [3.91, 4.79, 0.085], [8.36, 2.53, 0.114], [11.4, 2.23, 0.14], [0.11, 4.61, 0.072]]) {
+    tube(m, c.ring(0, Y + h, 0, q, { n: 48 }), w, copper, { n: 6, caps: false });
+  }
+  turned(m, 0, Y + 3.54, 0, [[0, 4.86], [0.26, 4.85], [0.37, 4.49]], 48, { tint: 0xff923d, glow: 0.95, solid: false }, { caps: false, inner: true });
+  for (let j = 0; j < 13; j++) m.at(0, Y + 5.28 + j * 0.3, 0, j % 2 ? 0.31 : 1.88, () => {
+    tube(m, Array.from({ length: 11 }, (_, i): P => [Math.sin(i * tau / 10) * 0.119, Math.cos(i * tau / 10) * 0.222, 0]), 0.042, j % 3 === 0 ? copper : black, { n: 5, caps: false });
+  });
+  m.lamp(2.8, Y + 3.4, -0.8, 0xffaf60, 12, 2.8);
   // Where the lid hangs, and the breath under it: enough to lift somebody small, not enough to hold them.
   r.mark('lid', 0, Y, 0);
   m.zone('updraft', 0, 0.4, 0, 9, Y - 0.6, 9, { force: 74 });
@@ -478,6 +595,15 @@ const vent: Shape = (m, r) => {
     }
   }
   dye.floorGrate(m, r, 0, 0.02, 0, 7, 7, { power: 1.8 });
+  // White heat along the joints of the grate, beneath the pull chain.
+  for (let i = 0; i < 4; i++) m.at(0, 0, 0, i * tau / 4, () => {
+    m.box(0, 0.032, 3.54, 7.28, 0.116, 0.2, black);
+    for (let j = -4; j <= 4; j++) {
+      m.box(j * 0.74, 0.149, 3.54, 0.59, 0.022, 0.08, { tint: 0xff7e36, glow: 1, solid: false });
+      m.box(j * 0.74, 0.122, 3.71, 0.13, 0.1, 0.31, copper);
+    }
+  });
+  m.lamp(-0.55, 1.65, 0.36, 0xff6d2e, 10, 3.7);
   dye.duckboards(m, [[-11.2, 0, -1], [-7.6, 0, -0.8], [-4, 0, 0]], 1.8, { h: 0.22 });
   dye.kettle(m, r, 10.2, 0, 1.6, 3.4, { yaw: -Math.PI / 2 });
   dye.pipe(m, [[10.2, 4.5, 1.6], [10.2, 9, 1.6], [13.4, 9.6, 1.6]], 0.3);

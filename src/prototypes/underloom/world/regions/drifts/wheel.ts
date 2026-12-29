@@ -2,7 +2,7 @@
  * What made the hills: the main drum of the great carding engine, on its axle still, a third of it under. Red wool was on it when it stopped.
  * One goes through it, between two spokes.
  */
-import { beam, c, chance, dark, deco, iron, k, mix, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
+import { beam, c, chance, dark, deco, iron, k, mix, old, shade, tau, tube, turned, type Coat, type Mason, type P } from './mill';
 
 /** The one loud colour out here. The rags along the ways are torn from it. */
 export const RED = 0xd8492e;
@@ -24,15 +24,23 @@ export function wheel(m: Mason) {
     { inner: IN, rim: RIM } = WHEEL,
     bronze: Coat = { tex: 'iron', tint: 0xd4a06b, solid: false, cell: 99 },
     H = 4.6,
-    shell: Coat = { ...old, tint: 0x6e6064, foot: 0, cell: 5 },
-    cast: Coat = { ...dark, tint: 0x5f5a68, cell: 4 },
+    shell: Coat = { ...old, tint: 0x443849, foot: 0, cell: 5 },
+    cast: Coat = { ...dark, tint: 0x342e3a, cell: 4 },
     rnd = chance(m, WHEEL.x, 3, WHEEL.z),
     // Wound by hand at the end, and it has slipped: fatter on the south, hanging at the foot, and torn away up on the north side.
     thick = (i: number) => {
       const a = (i / N) * tau;
       return 2.32 + 0.39 * Math.sin(a + 0.4) + 0.18 * Math.sin(a * 5 + 1) + 0.1 * Math.sin(a * 11);
     },
+    // The south-west opening lights the loose outer turns. Across the far cheek the
+    // same fleece is in the shadow of the mill. Carry that transition over each fold.
+    woolLight = (i: number, x: number, height: number) => {
+      const a = i * tau / N, sun = Math.max(0, Math.cos(a - 0.91)) ** 3.6,
+        lit = (0.29 + 1.04 * sun) * (1 - 0.35 * (x / H + 1)) * (0.72 + height * 0.33);
+      return shade(0xff4523, lit);
+    },
     torn = (i: number) => (i + N) % N >= N - 14 && (i + N) % N < N - 6;
+  m.lamp(-1.2, 23.4, -9.4, 0xffd9a0, 14.8, 2.5);
   c.tilted(m, WHEEL.x, WHEEL.y, WHEEL.z, WHEEL.yaw, 0, WHEEL.lean, () => {
     // Nothing of it reaches down through the mill's floor.
     const low = -WHEEL.y + 0.5,
@@ -72,7 +80,8 @@ export function wheel(m: Mason) {
         const [x0, k0] = rows[s - 1], [x1, k1] = rows[s],
           next = v + Math.hypot(x1 - x0, (k1 - k0) * 2.32) / 2.4;
         m.quad(p(x0, j, RIM + b * k0), p(x1, j, RIM + b * k1), p(x1, i, RIM + a * k1), p(x0, i, RIM + a * k0),
-          { ...redWool, cell: 99 }, [[u1, v], [u1, next], [u0, next], [u0, v]]);
+          { ...redWool, tint: 0xffffff, cell: 99 }, [[u1, v], [u1, next], [u0, next], [u0, v]],
+          { tint: [woolLight(j, x0, k0), woolLight(j, x1, k1), woolLight(i, x1, k1), woolLight(i, x0, k0)] });
         v = next;
       }
     }
@@ -102,7 +111,7 @@ export function wheel(m: Mason) {
             return [s * (H - 0.1), Math.max(low, r * Math.cos(a)), r * Math.sin(a)];
           };
         if (at(0.9)[1] <= low) continue;
-        tube(m, [0, 0.13, 0.28, 0.44, 0.6, 0.76, 0.91, 1].map(at), (t) => 0.8 - 0.45 * Math.sin(t * Math.PI) ** 0.7, { ...iron, tint: 0x746575, solid: 'metal' }, { n: 8, caps: false });
+        tube(m, [0, 0.13, 0.28, 0.44, 0.6, 0.76, 0.91, 1].map(at), (t) => 0.8 - 0.45 * Math.sin(t * Math.PI) ** 0.7, { ...iron, tint: 0x221e2b, solid: 'metal' }, { n: 8, caps: false });
       }
     // A cast boss at each end of the axle. The bearing rests on a saddle over the truss.
     c.tilted(m, 0, 0, 0, 0, 0, -Math.PI / 2, () => {
