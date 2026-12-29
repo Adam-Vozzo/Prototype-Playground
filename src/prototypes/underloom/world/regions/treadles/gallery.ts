@@ -456,6 +456,7 @@ function tall(m: Mason, r: ShapeKit) {
   m.box(23.8, 16.94, -10.98, 3.54, 0.12, 0.86, oak, 'n');
   for (const [i, x] of [22.46, 23.04, 24.78].entries()) {
     c.turned(m, x, 17.06, -10.94, [[0, 0.19], [0.36, 0.24], [0.46, 0.16], [0.53, 0.08], [0.62, 0.09]], 9, deco({ tint: i === 2 ? 0xecaf58 : 0x64a390, glow: 0.14 }));
+    m.clip(x, 17.06, -10.94, 0.38, 0.57, 0.38, 'glass');
   }
   m.lamp(26, 20.4, -8, k.hue.lamp, 14, 4);
   m.lamp(23, 23.2, -7.4, k.hue.lamp, 7, 3);

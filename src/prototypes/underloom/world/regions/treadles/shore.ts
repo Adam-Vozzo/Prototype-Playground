@@ -47,7 +47,13 @@ const shapes: Shapes = {
     beam(m, [6.22, 5.34, 2.78], [6.22, 5.34, 11.41], 0.36, 0.4, frame);
     beam(m, [6.23, 3.68, 3], [6.23, 5.33, 5.13], 0.28, 0.32, frame);
     for (const [x, z] of [[6.2, 3], [3.8, 11]]) m.box(x, 0, z, 0.55, 0.28, 0.55, deco(iron), 'b');
-    c.railing(m, [[3.5, 6, 9], [6, 6, 9], [6, 6, 2.8], [9.2, 6, 2.8]], { style: 'iron', h: 0.71, gap: 2.1, solid: true });
+    // One long handrail over the opening where they hoisted the lamps.
+    // Looking down from the sill, the small lamp falls between the uprights.
+    c.railing(m, [[3.5, 6, 9], [6, 6, 9], [6, 6, 8.58]], { style: 'iron' });
+    c.railing(m, [[6, 6, 5.52], [6, 6, 2.8], [9.2, 6, 2.8]], { style: 'iron' });
+    m.bar([6, 6.76, 5.52], [6, 6.76, 8.58], 0.047, deco(iron), 7);
+    m.box(6, 6, 7.05, 0.13, 0.08, 3.06, deco(iron), 'b');
+    m.clip(6, 6, 7.05, 0.1, 0.76, 3.06, 'metal');
     // Eight by eight, numbered. Where each hung for years the brick behind it is clean.
     const X = -9.33,
       clean = [0xaf9076, 0xc4a278, 0x907b68, 0xb59370, 0x9d8068];

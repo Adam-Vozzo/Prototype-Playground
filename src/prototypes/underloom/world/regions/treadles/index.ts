@@ -42,7 +42,7 @@ const lives: Lives = {
   async windlass(r) {
     furnish(r);
     windlass(r);
-    glance(r, 'tr-1', 2.66, -0.36);
+    glance(r, 'tr-1', 2.41, -0.22);
     for (const id of ['tr-2', 'tr-3']) {
       const [x, , z] = r.doors[id].at;
       glance(r, id, Math.atan2(-4 - x, -0.75 - z), -0.16);
@@ -54,7 +54,7 @@ const lives: Lives = {
   },
   async lamproom(r) {
     furnish(r);
-    glance(r, 'tr-2', -1.69, 0.245);
+    glance(r, 'tr-2', -1.37, 0.28);
     glance(r, 'tr-16', -1.09, 0.045);
     thud(r, 0.5);
     r.read('tr-hooks', r.p(-9, 5, -2), { title: 'Sixty-four Hooks', sort: 'NUMBERED', text: r.flag('#treadler') ? 'You counted them again. It is still sixty-four, and they are still all out. But you can hear them moving about down there.' : 'One to a treader. You take your lamp when you go below and put it back when you come up. They are all out.' }, 3);
@@ -139,7 +139,7 @@ const lives: Lives = {
     beams(r, 'day', { long: 32, wide: 4.4, color: 0xffe468, level: 0.75, lean: [0.1, -1, 0.06], up: 2.6 });
     // From below up into the gate; from Mothwood down to the light in its shoulder.
     glance(r, 'tr-12', Math.PI - 0.19, -0.37);
-    glance(r, 'mo-root', 0.61, 0.36);
+    glance(r, 'mo-root', 1.09, 0.71);
     r.read('tr-roots', r.p(-6, 9, -8), { title: 'Roots', sort: 'MOSTLY', text: 'Mothwood is standing on the other end of these. Most of them are roots.' }, 2);
     await life(r);
   },

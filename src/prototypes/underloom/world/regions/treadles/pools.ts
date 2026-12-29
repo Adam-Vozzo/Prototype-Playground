@@ -77,7 +77,7 @@ const shapes: Shapes = {
     for (const [x, h, z, to, far] of [[3, 27, -9, 15, 1.4], [1.4, 26, -8.6, 18, -1.6], [6.6, 24, -8, 13, 1], [-2.4, 22, -8.4, 12, 1.8], [-6, 35.5, -3, 17, 2.4], [5, 35.5, 4, 20, -2.6], [-1, 35.5, 11, 19, 3], [12, 35.5, -6, 21, 1.6], [-9, 35.5, 13, 21, -2]] as const)
       tube(m, spline([[x, h, z], [x + far * 0.2, h - (h - to) * 0.4, z + 0.5], [x + far, h - (h - to) * 0.75, z + 0.2], [x + far * 0.7, to, z - 0.6]], 6), (t) => 0.34 * (1 - t) + 0.05, { ...root, solid: false }, { n: 5 });
     // Tangled weed grows from the floor at the roots' feet.
-    for (const [x, z] of [[14, 1], [-10, -2], [-5, -11], [9, 8], [-14, 9], [15.6, 7.8]]) {
+    for (const [x, z] of [[14, 1], [-10, -2], [-5, -11], [11.42, 7.04], [-14, 9], [15.6, 7.8]]) {
       for (let i = 0; i < 8; i++) {
         const h = 1.6 + a() * 4.2;
         m.card(x + a() * 4 - 2, -0.06, z + a() * 4 - 2, 1.4 + a(), h, a() * 3, { tex: 'weed', tint: i % 2 ? 0x93b35c : 0x5b844e, sway: true, cell: 6 });
@@ -122,7 +122,7 @@ const shapes: Shapes = {
     walling(r, 5.2, { low: { ...stone, tint: 0x77938a, foot: 0.45 }, high: { ...white, foot: 0.18 }, to: 22 });
     for (const side of ['n', 's', 'e', 'w'] as const) r.wall(side, { ...dark, cell: 5 }, { from: 22 });
     // The bath belonged to the street once. A course of blue wave tiles
-    // runs round it below the water stain, stopping at the fishing ledge.
+    // runs round it below the water stain and the fishing ledge.
     const glaze = deco({ ...tile, tint: 0x285f6e, cell: 4 });
     for (let side = 0; side < 4; side++) m.at(0, 0, 0, side * W, () => {
       m.box(0, 16.6, -23.34, 46.8, 1.62, 0.14, glaze, 'n');
@@ -160,7 +160,7 @@ const shapes: Shapes = {
     deck(m, 14.4, 10.8, 21.6, 12, 20.26, 1.36, stone, 's');
     for (const x of [14.88, 18.06, 21.1]) {
       beam(m, [x, 18.8, 9.86], [x, 19.85, 12.49], 0.28, 0.33, deco({ ...iron, tint: 0xca9963 }));
-      beam(m, [x, 18.82, 9.86], [x, 18.82, 12.24], 0.28, 0.32, deco(iron));
+      beam(m, [x, 18.82, 9.86], [x, 18.82, 12.24], 0.22, 0.32, deco(iron));
       m.box(x, 18.68, 12.2, 0.3, 1.14, 0.34, deco(iron));
     }
     // The lower stone is the swim step, braced back to two stone knees under the platform.
