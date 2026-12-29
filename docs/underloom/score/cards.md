@@ -147,6 +147,29 @@ The next four in the order below give the machines two endings. Over the Press t
 ### The Storm Door (doesn't know it)
 - **Enter**: wet, grey, loud. **Question**: what is in all this card? **Steps**: round swollen stacks, over puddles. **Turn**: somebody up in the rafters picks a pocket. **Rest**: under the bang of the door, out of the wind. **Leave**: weather, or lamps in the dark.
 
+## The view before the pass, 29 December
+
+The plan has fifteen rooms. From all 37 doorways, including the bottom of the Chute, then the shelves and high crossings. The sixteenth view is from the Card Lock on the Harness side. Last Card and Chute are observations for the person building the way down.
+
+| Room | First fault | Second | Third |
+| --- | --- | --- | --- |
+| Ear | Coming back, the foot of the horn is lost behind a dead square of panelling. | The punched strip looks pasted on the bend. | The last turns land on bare brown tiles with no light to lead under the stair. |
+| Canyon | Bright pinpricks on busy dark bricks, with a grey screen where their light should come from. | The first packet has one straight cut face right up to the climb. | From the floor the gates and their bindings run together, with nothing alive between the rail and the green arch. |
+| Index | The two entries one above the other show the same dark cupboard and strip of carpet. | From below, the middle of the room is a continuation of the drawer wallpaper. | A whole brown floor between the desks, with no trace of what the machine does and nobody to ask. |
+| Copyists | Every lamp has the same pool of light. | Quillon is a thin line against a white window with no view. | The high bare end wall swallows the return door. |
+| Press | The white flash on the floor eats the edge of the safe place. | On the gallery the rods look sawn off at the lid. | The far turn to the wired door is a dark expanse of little tiles. |
+| Yard | A flat plaza before the blade. | The cuttings look like stone humps from the return door. | The thickness of the great falling packets disappears against their straight backing wall. |
+| Chain | From the Press the brass line is more legible than the machine. | The ladder ends against a blank blue wall. | On top there is a long bare landing between the wheel and the shutter. |
+| Holes | At the door the projector cuts off the first part of the road. | In the pit the shaft of light and the nearer stack hide the way back up. | From above the shelves repeat to the corners with no change of depth. |
+| Laced Stair | The near spoke lamps merge into the window. | At the top the leaf seen end on looks like a wall. | A square dark shelf with a white rim takes up most of the return view. |
+| Misfiled | From above, brickwork before paper. | The lampshade is brighter than everything it lights. | The wall of turned corners is out of sight on the way to the page. |
+| Blanks | The sheets on the way in look like slabs let into stone. | No shadow under the slipping edges. | The far door sits alone in an unbroken pale wall. |
+| Reading | Beneath the gallery the ring is a hairline on a patterned floor. | The wall behind the stair is a single repeating sheet. | The Reader disappears against the card audience as soon as one steps down. |
+| Last Card | The stair still cuts across the edge of the great card. | Looking down from the drawer, the carpet ends abruptly at the first step. | Little separates the dark of the landing from the dark beyond it. |
+| Storm Door | The dry part is empty all the way to the first stack. | Puddles stop like pale pieces of card. | Through the rain the shutter has the same weight as a shelf end. |
+| Waste Chute | The green turn on top hides the drop. | At the bottom the white heaps sit in a square of bare masonry. | The return handle is a pin in the dark. |
+| Card Lock (Harness) | On the way back the threshold fills the view. | The two pediments look alike from the carpet. | The horn is lost against the trim of the window. |
+
 ## What to change, in order
 
 First views from the doors, 26 December. The first seven lines describe what prompted the arrival and the walk to the Stair.
