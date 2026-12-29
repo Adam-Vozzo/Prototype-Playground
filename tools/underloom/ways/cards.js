@@ -238,7 +238,7 @@ export default {
   'cards.canyon': {
     // Take the long glide before riding down. From the Index or Yard,
     // follow the sunlit edge to the hoist first.
-    '>ca-lint-1': [
+    '>short-card': [
       (d) => d.at.y > 30 ? outOfSlot(d) : d.go(along(bed)),
       (d) => d.find([d.w.here.p(30.4, 41, 9)], 'the end of the rail'),
       [30, 31, -15, 'jump sprint glide'],
@@ -256,7 +256,7 @@ export default {
   },
   'cards.stormdoor': {
     // Between the tallest stack and the wall behind it.
-    '>ca-lint-2': [[1, 0, -14.5], (d) => d.reach(d.w.here.p(-3.2, 0, -14.5), '', null, { near: 0.16 }), walls([-3.2, 0, -14.5], 0, 11, [-3, 11, -12]), [-3, 11, -12]],
+    '>silver': [[1, 0, -14.5], (d) => d.reach(d.w.here.p(-3.2, 0, -14.5), '', null, { near: 0.16 }), walls([-3.2, 0, -14.5], 0, 11, [-3, 11, -12]), [-3, 11, -12]],
     'ca-15>kr-storm': [(d) => d.at.y > 5 ? d.to(1, 0, -8, 'drop') : true, [2, 0, -8], [2, 0, 3], [0.3, 0, 14]],
   },
   'cards.blanks': {

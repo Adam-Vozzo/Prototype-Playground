@@ -432,7 +432,10 @@ const canyon: Shapes['canyon'] = (m, r) => {
   // One card short of all the others, with nothing leading to it.
   m.box(30, 0, -15, 6, 31, 1.6, { ...pages, tint: 0xffe3ca }, 'b', paper);
   m.lamp(30, 34.6, -14.1, WHITE, 11, 2.4);
-  r.mark('item:ca-lint-1', 30, 31, -15);
+  r.mark('item:ca-lint-1', -27, 32.08, 13.2);
+  // The two brass stops the operator brought into line with the latch.
+  for (const s of [-1, 1]) m.bar([27.3, 31, -15.2 + s * 0.46], [27.3, 31.49, -15.2 + s * 0.46], 0.056, deco({ tex: 'iron', tint: 0xffc944, glow: 0.76 }), 6);
+  m.lamp(-32.7, 28, -18.7, 0xffc558, 6, 3);
   // The sun, in dots, as it comes between them.
   for (const x of [-6, 2, 10, 18]) spill(m, x + 1.6, 0, 12.4 - ((x + 6) % 3), 3.6, 11, PI - 0.5, { power: 0.8 });
   spill(m, 30, 0, 3, 3.4, 7, PI - 0.5, { power: 0.8 });

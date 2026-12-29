@@ -22,7 +22,7 @@ const cards: RegionPlan = {
     canyon: {
       name: 'Pasteboard Canyon', role: 'way', palette: 'cardsCanyon', mins: 5, secs: 20,
       idea: 'Cards forty metres tall, hung edge-on. From in front, walls; from the side, nothing at all. The same is true of what lives here.',
-      items: [{ id: 'ca-lint-1', kind: 'lint', what: 90, needs: 'bias|bell' }],
+      items: [{ id: 'ca-lint-1', kind: 'lint', what: 90 }],
       life: { deckle: 2, snips: 1, nib: 1 },
       staged: [
         { who: 'snips', at: 'snip', does: [{ act: 'fly' }], minds: 7, then: [{ to: 'over', speed: 6, act: 'fly' }] },
