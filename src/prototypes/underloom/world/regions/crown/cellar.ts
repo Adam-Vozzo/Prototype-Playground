@@ -32,6 +32,8 @@ const brick: Coat = { tex: 'ruinbrick', tint: 0x9a88ac, cell: 3, solid: 'stone' 
 export function cellar(m: Mason, r: Kit) {
   const n = chance(m, 0, 0, 0, 5),
     on = (t: number, y: number, out = 0): P => [Math.cos(t) * (RX + out), y, Math.sin(t) * (RZ + out)];
+  // The roof continues over the backs of the bins, beyond the spring of the vault.
+  r.ceiling({ ...brick, tint: 0x372844, cell: 6 });
   // The floor: a ring of flags, darker to the wall, and boards under the glass.
   for (let i = 0; i < 24; i++) {
     const [a, e] = [(i / 24) * tau, ((i + 1) / 24) * tau];
@@ -102,11 +104,11 @@ export function cellar(m: Mason, r: Kit) {
     for (const y of [0.24, 1.66, 3]) {
       turnedIn(on(e, y, -0.03), on(a, y, -0.03), on(a, y, 1), on(e, y, 1), deco({ ...timber, tint: 0x9c90a0 }));
       turnedIn(on(e, y - 0.12, -0.03), on(a, y - 0.12, -0.03), on(a, y, -0.03), on(e, y, -0.03), deco({ ...timber, tint: 0xd8c4c0 }));
-      const each = y > 2.5 ? 0.62 : 0.5,
+      const each = y > 2.5 ? 0.69 : 0.72,
         num = Math.floor(long / each);
       for (let i = 0; i < num; i++) {
         if (n() < 0.14) continue;
-        const t = mix(a, e, (i + 0.5 + (n() - 0.5) * 0.3) / num),
+        const t = mix(a, e, (i + 0.5 + (n() - 0.5) * 0.1) / num),
           s = (y > 2.5 ? 0.62 : 0.78) + n() * 0.42;
         if (y > 2.5 && (i < 1 || i > num - 2)) continue;
         const p = on(t, y, 0.34 + n() * 0.24);
@@ -344,18 +346,31 @@ const WEATHER = [0x5c94ff, 0x5c60f0, 0xf0b850, 0x9450e8, 0x4cc8e0];
 export function bottle(m: Mason, x: number, y: number, z: number, s: number, k_: number) {
   const tint = WEATHER[Math.floor(k_ * 97) % WEATHER.length],
     out = k_ < 0.2,
-    fat = 0.2 + (Math.floor(k_ * 31) % 3) * 0.04;
+    fat = 0.18 + (Math.floor(k_ * 31) % 3) * 0.036;
   // Apothecary flasks, fat jars and long-necked bottles. The last flash
   // settles at a different height in each, with a meniscus like a wire.
   const shape = Math.floor(k_ * 23) % 3, shoulder = [0.46, 0.64, 0.72][shape], neck = [0.065, 0.088, 0.15][shape];
   const glass = deco({ tint: shade(tint, out ? 0.47 : 0.86), glow: out ? 0 : 0.29, cell: 99 });
-  turned(m, x, y, z, [[0, s * fat * 0.8], [0.09 * s, s * fat], [shoulder * s, s * fat],
-    [(shoulder + 0.14) * s, s * neck], [s * 0.89, s * neck], [0.94 * s, s * (neck + 0.03)]], 8, { ...glass, solid: 'stone' }, { caps: false });
+  // Carry the globe's reflection round the body, fading into the glass at
+  // the foot and shoulder. The glass reads in silhouette even without a flash.
+  const body = [[0, fat * 0.8, 0.38], [0.09, fat, 0.88], [shoulder - 0.06, fat, 1], [shoulder, fat, 0.52]],
+    aim = Math.atan2(C[0] - x, C[2] - z),
+    on = (i: number, j: number): P => [x + s * body[j][1] * Math.sin(i * tau / 10), y + s * body[j][0], z + s * body[j][1] * Math.cos(i * tau / 10)],
+    hue = (i: number, j: number) => shade(tint, body[j][2] * (0.35 + 0.74 * Math.max(0, Math.cos(i * tau / 10 - aim + 0.75)) ** 2));
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) {
+    m.quad(on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j + 1), { ...glass, tint: 0xffffff, solid: 'stone' }, undefined,
+      { tint: [hue(i, j), hue(i + 1, j), hue(i + 1, j + 1), hue(i, j + 1)] });
+  }
+  turned(m, x, y, z, [[shoulder * s, s * fat], [(shoulder + 0.14) * s, s * neck], [s * 0.89, s * neck], [0.94 * s, s * (neck + 0.03)]], 10, { ...glass, solid: 'stone', tint: shade(tint, out ? 0.32 : 0.58), glow: 0.09 }, { caps: false });
   if (!out) {
     const level = s * (0.14 + (shoulder - 0.22) * ((k_ * 171) % 1));
-    turned(m, x, y + level, z, [[0, s * (fat + 0.009)], [s * 0.049, s * (fat + 0.015)]], 8, { ...glass, tint: shade(tint, 1.7), glow: 0.95 }, { caps: false });
-    const dx = Math.sin(k_ * 3) * 0.035;
-    m.bar([x - s * fat * 0.72, y + 0.12 * s, z + dx], [x - s * fat * 0.82, y + shoulder * s, z + dx], 0.016, deco({ tint: 0xbadaff, glow: 0.75 }), 3);
+    turned(m, x, y + level, z, [[0, s * (fat + 0.009)], [s * (0.011 + k_ * 0.018), s * (fat + 0.011)]], 10, { ...glass, tint: shade(tint, 1.32), glow: 0.53 }, { caps: false });
+    // Only a sliver of the globe shows in the curved face.
+    const a = Math.atan2(C[2] - z, C[0] - x) + 0.4,
+      glint = (h: number, b: number): P => [x + s * fat * Math.cos(a + b), y + h * s, z + s * fat * Math.sin(a + b)],
+      silver = deco({ tint: 0xdef5ff, glow: 0.79 });
+    m.bar(glint(shoulder - 0.12, 0), glint(shoulder - 0.02, 0.065), 0.021 * s, silver, 4);
+    m.bar(glint(shoulder - 0.19, 0), glint(shoulder - 0.165, 0), 0.012 * s, silver, 4);
   }
   turned(m, x, y + s * 0.932, z, [[0, s * neck], [s * 0.084, s * (neck + 0.01)]], 6,
     { tex: 'greyfelt', solid: 'wood', tint: shape === 2 ? 0xb14a2e : 0xc69760, cell: 99 }, { caps: 'top' });
