@@ -218,8 +218,8 @@ function* threads(b: Brush, shed: number, oiler: number) {
 function* reed(b: Brush, of: (id: string) => number) {
   const [x0, x1] = comb.x,
     z = comb.z,
-    iron: Mat = { tex: 'girder', tint: 0xb9bbb8, uv: 4 },
-    wood: Mat = { tex: 'limewood', tint: 0xb09a78 };
+    iron: Mat = { tex: 'girder', tint: 0x667a8e, uv: 4 },
+    wood: Mat = { tex: 'limewood', tint: 0x928586 };
   // A solid batten across the lifting bridges and a second set of
   // teeth in the open gaps would both look impassable. Hand these
   // two bays over to their working parts when either room is built.
@@ -248,12 +248,20 @@ function* reed(b: Brush, of: (id: string) => number) {
   b.box(x0 - 1, comb.teeth[1], z - 4.5, x1 + 1, comb.teeth[1] + 1.6, z + 4.5, iron);
   for (const [a, c, room] of bays) {
     b.room = room;
-    for (const [p, tint] of [[z - 1, 0xc4c8c6], [z + 1.5, 0x9ea3a2]]) {
+    for (const [p, tint] of [[z - 1, 0x314960], [z + 1.5, 0x23354f]]) {
       const top = room === batten ? 112 : comb.teeth[1];
-      b.threads([a, comb.teeth[0], p], [c, comb.teeth[0], p], [c, top, p], [a, top, p], 2, 0.62, tint, 1);
+      // A narrow bevel on the sunward edge of the dark flat. Both
+      // runs are filtered by the same veil at a distance and both
+      // give way to the working blade when its room comes in.
+      const blades = (lo: number, hi: number) => {
+        b.threads([a, lo, p], [c, lo, p], [c, hi, p], [a, hi, p], 2, 0.71, tint, 1);
+        const u = a - 0.26, v = c - 0.26;
+        b.threads([u, lo, p], [v, lo, p], [v, hi, p], [u, hi, p], 2, 0.135, 0xc4dcea, 0.91);
+      };
+      blades(comb.teeth[0], top);
       if (top < comb.teeth[1]) {
         b.room = 0;
-        b.threads([a, top, p], [c, top, p], [c, comb.teeth[1], p], [a, comb.teeth[1], p], 2, 0.62, tint, 1);
+        blades(top, comb.teeth[1]);
         b.room = room;
       }
     }
@@ -269,12 +277,12 @@ function* reed(b: Brush, of: (id: string) => number) {
   b.box(x0 - 3, 52, z - 9, x0 + 6, 55.4, z + 9, strap);
   for (const dz of [-8, 8]) {
     b.box(x0 - 3, 55.4, z + dz - 1, x0 + 6, 68, z + dz + 1, strap);
-    b.beam([-92, dz < 0 ? 53 : 26, 88], [x0 + 1.5, 53.6, z + dz], 4, 4, oak, true);
+    b.beam([-92, dz < 0 ? 53 : 26, 88], [x0 + 1.5, 53.6, z + dz], 4, 4, wood, true);
   }
-  b.beam([x0 + 1.5, 53.6, z - 8], [x0 + 1.5, 53.6, z + 8], 4, 4, oak, true);
+  b.beam([x0 + 1.5, 53.6, z - 8], [x0 + 1.5, 53.6, z + 8], 4, 4, wood, true);
   for (const arm of arms)
     for (let i = 1; i < arm.length; i++) {
-      b.beam(arm[i - 1], arm[i], 5.6, 2.8, { ...oak, tint: 0x9a8a76 }, true, [0, 0.2, 1]);
+      b.beam(arm[i - 1], arm[i], 5.6, 2.8, { ...oak, tint: 0x897e7a }, true, [0, 0.2, 1]);
       b.beam(lerp(arm[i - 1], arm[i], 0.5), lerp(arm[i - 1], arm[i], 0.54), 6.2, 3.4, strap, true, [0, 0.2, 1]);
     }
   yield;
