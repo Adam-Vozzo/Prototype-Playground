@@ -5,7 +5,18 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
-## From the mooring to the eaves, 29 December, for review
+## The last offices, 29 December, for review
+
+Read the first impressions in ../score/harness-last.md. The offices share the same rolled brass lip at the two glass cases. From either approach listen for Small Toll. The small case has a folded cushion. His door has a bolt. The draw cord hangs on the other side.
+
+- In the Confessional, stand at (-1.3, 0, -3.9) and look east. The uprights are at the two cheeks of the opening, leaving the beak clear. Snell's mark, seat and words are unchanged. The opening runs from 1.72 to 2.86 m and is 1.2 m wide. The solid grille fills it. The plate and boards behind the right curtain are solid too. The hero tried the door in three places, the side, the grille, the bench and the roof, with and without a jump. None of the 14 attempts got inside. A grid of 8,000 short rays found no gap in the four sides and the roof. Small Toll opened both cases on the first ring.
+- In Stopped Bells the bell mouths have left their marks in the floor. Two skeins still hang under the first landing. Five strips of punched paper lead to the trumpet in the Ringing Lock. At the West Window, coloured crescents follow the iron bars. The blue fan is over the one pane that opens. The sally hangs from a pin on a timber bracket. The cleaner left a pail on the stage below.
+- At the foot of the Penitents' Stair, a clapper on a short piece of lashing. At the foot of the Tuning stair, the lectern with an open book and four bound volumes in two low piles beside it. Each pile takes a foot. The book rests on two turned supports.
+- The Nave measures 56,859 triangles with 3,141 to spare. The high ranks, pins and little bells take fewer sides. The great bell and its clock are as before.
+
+The hero walked all 42 directed pairs. The box has one way in and out. In Stopped Bells the low doors were two seconds apart and the climb took nine or ten seconds. The Penitents' Stair took seven up, three down. Tuning took five to nine seconds with a second try at one hop on the way out of the kitchen lift. The longest trip across the Nave was 29 seconds.
+
+## From the mooring to the eaves, 29 December, approved
 
 - At Mooring Head look up the rope from the timber at (9, 24, -11.2). The scarf blows down from the left of the brass lip. The light and the end of the saffron tie come through the opening. Follow it back down from the Crown Stair (39). The keeper cut a little copper hen for the west side of the last landing. The big one is on the mast to the west, well above the landing.
 - From ha-2 watch the Heddle combing the air beside the Post. Call the chair, ride to the first stop, jump left from the open end and open the Bell. The hero landed on its moving back after 8.23 seconds from the door, took the patch and rode another 1.55 m in two seconds. From the high landing look for the clock on the yoke. The Nave is close to the limit at 59,669 triangles before the judgement.
