@@ -32,7 +32,7 @@ const treadles: RegionPlan = {
       palette: 'treadsSoot',
       name: 'The Lamp Room', role: 'rest', mins: 5, secs: 10, bed: 'lamproom',
       idea: 'A wall of numbered hooks. A lamp gone from a hook is a treader gone below. All the hooks are empty but yours.',
-      items: [{ id: 'tr-page-lamps', kind: 'page', what: 'lamps' }],
+      items: [{ id: 'tr-lint-2', kind: 'lint', what: 120 }],
     },
     divingbell: {
       palette: 'treadsBell', palettes: { '#treadler': 'treadsDry' },
@@ -128,7 +128,7 @@ const treadles: RegionPlan = {
       palette: 'treadsBeam',
       name: 'Under the Beam', role: 'vista', mins: 4, secs: 14, bed: 'beam',
       idea: 'A wall that curves. It is cloth, and it goes up out of sight, and it is only the outside of what is on the roll. Sewn shut in red where it meets the floor.',
-      items: [{ id: 'tr-lint-2', kind: 'lint', what: 120, needs: 'plumb' }],
+      items: [{ id: 'tr-page-lamps', kind: 'page', what: 'lamps', needs: 'plumb+weight', how: 'Break the blue plate in the boat above the water.' }],
       life: { bristletail: 3 },
     },
   },

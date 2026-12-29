@@ -143,7 +143,7 @@ async function unsew(room, id, at, reward) {
     expect(!closed() && took(id) && (g.save.lint ?? 0) === purse + reward, 'wrong contents of ' + id);
   });
 }
-await unsew('crown.loft', 'kr-lint-1', [6.4, 0.15, 7.72], 100);
+await unsew('crown.loft', 'kr-page-eaves', [6.4, 0.15, 7.72], 0);
 await unsew('roll.before', 'ro-page-before', [1.86, 24.08, -22.68], 0);
 
 const paid = g.save.lint;

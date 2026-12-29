@@ -297,7 +297,7 @@ export const west: Record<string, Shape> = {
 
     // The crowd, on the platform of the picture. `row` is where they stand; `yaw` looks into the room.
     for (let i = 0; i < 9; i++) r.mark('crowd', -3 + i * 1.9 + (i % 3) * 0.5, deck, -11.1, 0);
-    put(r, 'ro-page-outer', 5.4, deck, -0.6);
+    put(r, 'ro-lint-1', 5.4, deck, -0.6);
     for (const [x, y, z] of [[-14, deck, -2], [26, deck, 0], [4, 0, -4]]) r.mark('rubbing', x, y, z);
     m.zone('shelter', 0, 0, -4, 60, 11, 14);
   },

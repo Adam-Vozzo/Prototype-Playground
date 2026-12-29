@@ -381,7 +381,26 @@ export const galleries: Shape = (m, r) => {
   k.cushion(m, -27, 14, 10.8, 1.4, { yaw: 0.5, tint: 0xf0c890 });
   for (const [x, yy, z, reach, power] of [[-15, 5, 2, 15, 1.3], [-3, 6, 3.4, 11, 1.5], [4, 6, 2.4, 11, 1.7], [10, 6, 1.6, 10, 2], [-16, 19.6, -8, 16, 1.4], [2, 19.6, -8, 16, 1.4], [24, 13, 6, 15, 1.4], [-12, 9.6, -10.6, 7, 1.2]]) m.lamp(x, yy, z, 0xbadce4, reach, power * 0.78);
 
-  put(r, 'ro-lint-1', 27, 16, -12);
+  // The hem has been let down over Snell's docket. A bite through both
+  // sides, just where one would put one's face to read the small print.
+  const velvet = deco({ ...k.floor, tint: 0x953f43, double: true, cell: 2 }),
+    braid = deco({ ...k.gilt, tint: 0xffce86, glow: 0.47 }),
+    hemAt = (u: number, v: number): P => [27 + u, 17.02 + v, -11.54 + 0.08 * Math.sin(u * 7) - v * 0.04],
+    edge = (i: number, bite: boolean): P => {
+      const a = i * tau / 24, x = Math.cos(a), y = Math.sin(a),
+        d = bite ? 0.59 + 0.045 * Math.sin(i * 7 * tau / 24) : 1 / Math.max(Math.abs(x) / 1.48, y / 2.24, -y / 0.94);
+      return hemAt(x * d, y * d);
+    };
+  for (const s of [-1, 1]) m.bar([27 + s * 1.41, 19.26, -13.45], [27 + s * 1.41, 19.26, -11.44], 0.064, braid, 6);
+  m.bar([25.36, 19.26, -11.6], [28.64, 19.26, -11.6], 0.069, braid, 8);
+  for (let i = 0; i < 24; i++) {
+    const a = edge(i, true), b = edge(i + 1, true);
+    m.quad(a, edge(i, false), edge(i + 1, false), b, velvet);
+    m.bar(a, b, 0.029, braid, 4);
+    if (i % 3 === 1) m.bar(a, [a[0] + 0.04, a[1] - 0.15, a[2] + 0.04], 0.013, braid, 4);
+  }
+  for (let i = -12; i <= 12; i++) m.bar(hemAt(i * 0.12, -0.94), hemAt(i * 0.12, -1.01), 0.024, braid, 4);
+  put(r, 'ro-page-outer', 27, 16, -12);
   for (const entry of ['start', 'ro-treadles']) r.mark('spawn.' + entry, -15.1, 0.02, 6.3, 1.76);
   r.mark('spawn.ro-1', -24.4, 16.02, -11.7, PI / 2 - 0.06);
   r.mark('spawn.ro-4', -26.8, 14.02, 2.3, PI / 2 + 0.03);

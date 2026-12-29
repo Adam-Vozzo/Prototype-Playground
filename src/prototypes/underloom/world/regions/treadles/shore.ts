@@ -134,7 +134,7 @@ const shapes: Shapes = {
     m.lamp(1.4, 1, -8.2, 0xff8a40, 11, 3.6);
     // Beside the gallery and not under it: it hangs by a line from the roof, which would go through the boards.
     r.mark('bed', 4.3, 0, 3.4, -W);
-    r.mark('tr-page-lamps', -3.2, 1.2, -7.9);
+    r.mark('tr-lint-2', -3.2, 1.2, -7.9);
     r.mark('hook', -8.9, 1.7, 6.6);
     // A round window, and the lake standing in it.
     c.tilted(m, -2, 7, -11.38, 0, W, 0, () => {

@@ -530,7 +530,11 @@ const shapes: Shapes = {
     bench(m, -9.4, 7.2, 12.4, Math.PI);
     festoon(m, r, [-1, 13.6, 1.1], [-22.8, 12, 9], 9, { sag: 2, lamps: 2 });
     r.mark('bed', -14, 7.2, 9.6, Math.PI);
-    r.mark('tr-lint-2', -20, 7.3, -8.8);
+    // The keeper hauled his punt clear of the high water and wedged the
+    // plate upright between the thwarts. The book stayed dry under it.
+    k.boat(m, -19.8, 7.52, -8.8, 5.6, { yaw: Math.PI / 2, tint: 0x65918c });
+    r.mark('tr-page-lamps', -19.8, 7.47, -8.8);
+    m.lamp(-19.8, 10, -8, 0xffce80, 6.5, 2.4);
     for (const [x, h, z] of [[-6, shore(-6, -4) + 0.1, -4], [4, 7.5, 2.6], [-16, 7.3, 2]]) r.mark('den', x, h, z);
     m.lamp(-14, 13, 8, 0xe0a890, 20, 0.8);
     flood(m, r, y, { color: HUE.beam, murk: 0.12, mirror: 0x5a2622 });

@@ -116,6 +116,7 @@ const N = Math.PI,
 const rooms: Lives = {
   async outer(r) {
     lay(r);
+    r.read('ro-slip', r.p(5.4, OUTER.deck + 0.9, -0.6), { title: 'A Pin and a Corner of Paper', text: 'Mr Snell has taken his docket into the Galleries. You can still read the last line on the cloth underneath. He pressed quite hard over the word “sneezed”.' }, 1.6);
     r.read('ro-crowd', r.p(4, 15.4, -10.8), { title: 'A Crowd at a Station', sort: 'WOVEN, ON BOTH SIDES', text: 'They are all looking up the line. Whatever was due is late. They look very like people who were all standing somewhere else a moment ago.' }, 2);
     r.read('ro-backs', r.p(18, 15.4, 10.8), { title: 'The Same Crowd', sort: 'FROM BEHIND', text: 'The backs of the same people. From here you can see how each of them is fastened off, and that nobody has skimped.' }, 2);
     await r.breath();
