@@ -61,7 +61,10 @@ const harness: RegionPlan = {
       palette: 'harnessWarm',
       name: 'The Bell-Maker\'s', role: 'story', mins: 5, secs: 12,
       idea: 'Moulds, a bench, sand still warm-coloured, and a ticket with a drawing of your hat.',
-      items: [{ id: 'bell', kind: 'stitch', what: 'bell' }],
+      items: [
+        { id: 'bell', kind: 'stitch', what: 'bell' },
+        { id: 'th-notion-button', kind: 'notion', what: 'button', needs: 'bell', how: 'Open the Bell over the brass grate and drift onto the drying rack.' },
+      ],
     },
     updraft: {
       palette: 'harnessUnder', palettes: { '#provost': 'harnessHall' },

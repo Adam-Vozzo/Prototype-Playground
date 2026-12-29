@@ -8,6 +8,8 @@ const SIDES = ['L', 'R'] as const;
 /**
  * Pim Latchet: knees over his ears and one hand on the wall, wherever he is. If there is no wall he puts his hand on it all the
  * same. One eye on you, one on the drop. `stuck`: sat on his plank with his eyes shut. `happy`: sat on the ground, feet in the water.
+ * `climb`: flat against the wall he faces, and as he is moved down it hands and feet stay where they were put until it is their turn.
+ * Acts for that: `left` and `right`, a foot let down to see whether there is anything.
  */
 export const pim: MakeActing = (fig, look) => {
   const { node, bones: b } = fig;
@@ -38,6 +40,7 @@ export const pim: MakeActing = (fig, look) => {
     face = V(0, 0, 0);
   let sat = look === 'stuck' || look === 'happy',
     wet = look === 'happy',
+    climbs = look === 'climb',
     solid = 0,
     found = false,
     feel = 0,
@@ -66,6 +69,57 @@ export const pim: MakeActing = (fig, look) => {
     floor: Pose = [V(0.56, 0.05, 0.02), V(0.3, -0.08, 0.95), V(0, -1, 0)],
     prop: Pose = [V(0.44, 0.05, -0.42), V(0.5, -0.08, -0.85), V(0, -1, 0)];
 
+  /** Going down a wall. How far he has gone is the only clock it has: standing still, he holds still. */
+  const STEP = 0.62;
+  const pad: Pose = [V(0, 0, 0), V(0.22, 1, 0.06), V(0, 0, 1)];
+  let planted = 0;
+  function climbing({ time: t, game: g, saying, as }: Parameters<ReturnType<MakeActing>['update']>[0]) {
+    const gone = -node.position.y / STEP,
+      // Left hand and right foot together, then the other two. A pad is held for three quarters of the way.
+      limb = (half: number) => {
+        const u = (((gone + half) % 1) + 1) % 1,
+          back = Math.max(0, u - 0.75) / 0.25;
+        return { up: u < 0.75 ? (u / 0.75 - 0.5) * STEP * 0.75 : (0.5 - ease(back)) * STEP * 0.75, off: Math.sin(back * Math.PI) * 0.13 };
+      },
+      breath = Math.sin(t * 5.2),
+      count = Math.floor(gone * 2);
+    if (count !== planted) {
+      planted = count;
+      g.sound.play('step-cloth', node.position, { gain: 0.4, pitch: 0.7 + 0.1 * (count % 3) });
+    }
+    b.hips.position.y += 0.3 + 0.02 * breath;
+    b.hips.position.z += 0.06;
+    b.hips.position.x += 0.05 * Math.sin(gone * 2 * Math.PI);
+    turn(b.hips, 0.1, 0, 0.09 * Math.sin(gone * 2 * Math.PI));
+    turn(b.chest, 0.02, 0, -0.1 * Math.sin(gone * 2 * Math.PI));
+    b.chest.scale.setScalar(1 + 0.02 * breath);
+    // Down past his own elbow, on the side the foot is being tried.
+    const side = as('left') - as('right');
+    headY += (0.95 * side + 0.25 * Math.sin(t * 0.9) - headY) * 0.12;
+    turn(b.head, 0.3 + 0.18 * Math.abs(side) + 0.05 * breath * saying, headY, 0.1 * side);
+    turn(b.jaw, saying * (0.14 + 0.2 * Math.abs(Math.sin(t * 9.4))));
+    b.throat.scale.set(1.12 + 0.2 * breath, 1.05, 1.15 + 0.2 * breath);
+    for (const [i, k] of SIDES.entries()) {
+      const s = i ? -1 : 1,
+        arm = limb(i ? 0.5 : 0),
+        leg = limb(i ? 0 : 0.5),
+        tries = as(i ? 'right' : 'left');
+      pad[0].set(0.44, 1.32 + arm.up, 0.5 - arm.off);
+      hand(i, pad, 1);
+      // Knees right out to the side, as one is made for it.
+      at.set(s * (0.42 + 0.04 * tries * Math.sin(t * 7)), 0.42 + leg.up - 0.3 * tries + 0.05 * tries * Math.sin(t * 9), 0.45 - leg.off - 0.1 * tries);
+      knee.set(s, 0.25, 0.1);
+      const q = reach(b.root, b['thigh' + k], b['shin' + k], 0.6, 0.66, at, knee, thigh);
+      b['foot' + k].quaternion.copy(q).invert();
+      turn(b['foot' + k], -1.25, s * 0.5, 0);
+      b['wrap' + k].scale.setScalar(k === sore ? 1 : 0.001);
+      turn(b['eye' + k], 0.35, -s * 0.2 + 0.3 * side);
+      turn(b['lid' + k], -0.6);
+    }
+    turn(b.plank, 0, 0, 0.12 * Math.sin(gone * 2 * Math.PI));
+    b.knot.scale.setScalar(0.001);
+  }
+
   /** Anything solid within reach of his left hand? */
   function grope(m: Parameters<ReturnType<MakeActing>['update']>[0]) {
     b.root.localToWorld(at.set(0.1, 0.95, 0.1));
@@ -88,8 +142,10 @@ export const pim: MakeActing = (fig, look) => {
     wear(l) {
       sat = l === 'stuck' || l === 'happy';
       wet = l === 'happy';
+      climbs = l === 'climb';
     },
     update(m) {
+      if (climbs) return climbing(m);
       const { dt, time: t, game: g } = m,
         alone = 1 - m.talk,
         up = sat ? 0 : 1,

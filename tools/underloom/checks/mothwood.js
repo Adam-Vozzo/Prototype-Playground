@@ -1,7 +1,7 @@
 /**
  * The real hero, with real input, through Mothwood with nothing but the dash, then with what the wood gives. Same driver as thrums.js.
  *
- *   node tools/underloom/shot.mjs --room moth.hem --script tools/underloom/checks/mothwood.js --query part=first
+ *   node tools/underloom/shot.mjs --room moth.hem --script tools/underloom/checks/mothwood.js --query part=hem
  *
  * Parts are listed at the bottom. `failed` should say 'nothing'. A route is a list of points in the room's own space; the hero steers for each in
  * turn and jumps when something stands in the way or the ground stops, as somebody would who had never been here. Extra words: 'sprint', 'climb' (up
@@ -57,6 +57,8 @@ async function to(x, y, z, how = '', next = null) {
     const on = p.grounded || p.move === 'pole';
     if (w.here.id !== room) break;
     if (!climb && far < 0.8 && Math.abs(p.pos.y - at.y) < 0.9 && p.grounded) break;
+    // The last stitches can pull us over the lip automatically. Don't turn round and chase the pole back down.
+    if (climb && p.grounded && far < 1.6 && Math.abs(p.pos.y - at.y) < 0.5) break;
     if (climb && p.pos.y > at.y - 0.25 && p.move === 'pole') {
       // Off it, towards what comes next.
       if (next) {
@@ -255,7 +257,7 @@ const parts = {
   valley: () => run('firstfold', 'mo-1', [...valley, 'mo-3']),
   back: () => run('firstfold', 'mo-3', [...[...valley].reverse(), 'mo-1']),
   gullyway: () => run('firstfold', 'mo-3', [[-24, 1.2, 3], [-17, 1, -5], [-9, 0.3, -11.6], 'mo-10']),
-  thread: () => run('firstfold', [-26, 3, -8], [[-27.4, 20.4, -12.9, 'climb'], [-27.4, 20, -15.6]]),
+  thread: () => run('firstfold', [-26, 3, -8], [[-27.4, 20, -12.9, 'climb'], [-27.4, 20, -15.6]]),
   market: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], 'mo-4'])) && (await go([[0.2, 8, 11.6], [-6.4, 6.2, 9.4], [-11.2, 4, 7], [-10.8, 2.2, 3.4], [-6.6, 0.4, 0.4], [-2.6, 0, -2.6], [2, 0, -2]])),
   cases: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], [-12, 0, -12.6], 'mo-5'])) && (await go(cases)),
   casesback: () => run('casemakers', [0, 12, 0], [...[...cases].reverse(), 'mo-5']),
@@ -349,7 +351,7 @@ const parts = {
     await until(() => p.has('#tinea'), 40, 'Tinea to wake');
   },
 };
-const part = q.get('part') ?? 'first';
+const part = q.get('part') ?? 'hem';
 const t0 = performance.now();
 for (const name of part.split(',')) {
   const n = failed.length;

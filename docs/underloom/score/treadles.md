@@ -8,6 +8,33 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 
 **Closed 27 December.** An outside eye went through all sixteen at both water levels (treadles-verdict.md): keep the descent, ten to mend. The twelve mends are done, and said below under *Closing*.
 
+## 29 December, before the second pass
+
+Forty door starts and 39 places along the way, each with the lake up and again after both pedals and the Treadler. Looked back from the upper landings and from the bottom in lead soles. Door starts miss the live turn of the camera. A start at a shut face or a one-way drop tests the picture only. Three things to mend in each, worst first.
+
+| Room | First | Second | Third |
+| --- | --- | --- | --- |
+| Dry Gallery | The drop start looks out between a board and a bare grey plane. Check the actual fall. | From inside the tram the roof still hides the hat. | The great lamp at the other door outshines the distant arch. |
+| Windlass | At the lake the top of the drum is cut off. | Coming back from the bell the red rope is off to the side. | The square at the bottom is all one pattern of setts. |
+| Lamp Room | The gallery rail cuts across the lit hook. | The pale places in the soot read like rows of lights against it. | From the latch there is a long strip of bare floor before the bed. |
+| Diving Bell | The water makes a hard horizontal bar across the bell from the lower door. | The landing is a square of paving right up to the rail. | After the ebb the prints look like solid yellow coins. |
+| First Sump | At high water the far steps disappear into the wall. | From the Race the blank silt between the houses and the slipper takes up half the bottom. | Coming down from the bell after the ebb one sees the ball against an empty grey wall. |
+| Crank Hall | From the Chapel the first view is a wall of tiles. | From the east a single red sole hangs flat against the crank. | Coming back from the gardens the tram disappears into grey reflection. |
+| Left Treadle | The high water takes nearly all the colour but blue. | At the hinge the rust track cuts through a carpet of tiny identical squares. | After the ebb the lit edge makes a straight fence across the landing. |
+| Right Treadle | Above the lid the yellow panes still read as flat discs at a distance. | At the top door after the ebb there is little besides tile to aim for. | From the bottom after the ebb the pipe corner is clearer than the stairs beside it. |
+| Eel Race | The gate leaves look like bright square plates from the pool. | From the Hall the first number gets lost behind the swimmer. | The high sides and the channel bed share one grid of tile. |
+| Chapel | Seen from the Hall the tower arch still frames more tile than nave. | At high water the closed seal takes the whole reverse view. | Once open, all the pew lamps make a single level fence. |
+| Tangle Kelp | The high entrance looks straight into a thick root. | The scarf disappears into the same amber as the water. | The small roots against the big one look like lengths of wire. |
+| Pike Pool | The white tiles repeat right up to the lid. | The distant wreck goes pale against the bed. | From the high end the waterline cuts the chalk pike off from the pool. |
+| Last Pedal | At the board the two bright shafts pull the eye apart. | At the bubbles the pink wave covers the hat at close quarters. | From the Climb after the ebb the red seal breaks up against a solid white band. |
+| Low Road | Under water the hat and street are the same green. | Dry, the way in is bare silt ending at the back of a bench. | Number 4 looks like three boards in a square hole, with the flower lost among all the other lights. |
+| Treaders' Climb | At the top the eye hits flat boards. | At the first rest a bare shaft wall fills the view beside the wool. | The floor around the wheel has no trace of how many feet have come here. |
+| Under the Beam | The bright zigzag stands out so far from the pattern that the holes in the fold are lost. | At low water the same way opens on a blank corner of sand. | From the Roll the gold lacing and diamonds compete so strongly it is hard to see the drop. |
+
+**The December pictures, checked again.** No green disc over the stair or bright cut triangles from either end of the lid or on it. The yellow panes have bars and rims, but little depth. The red cloth now has a fold and a needle through it. There is a solid face across its slit in the shape. Two camera starts below the beach saw the underside, so use the sand at +7.2 to judge the sewing. This was a look, not a collision test. There is no shuttle stop in this region on this branch. Neither the reported dead end nor its removal is established here.
+
+**Two streets.** One can swim over the Dry Gallery street and walk it later. The Low Road itself is shut at the Hall until the ebb, and the Lamp Room latch opens from the street side. The high-water views of the Low Road are test starts inside it.
+
 ## The sixteen, in the order I'd do them
 
 | | Room | What is wrong | |
@@ -60,6 +87,8 @@ One phrase, and each has its own depth of light: day in the top of a bottle; soo
 **Diving Bell** (`shore.ts`, `things.ts`). **Is**: your hat, eight metres tall, gold in ink. Eight lit windows, and a ring of light under it that one swims up to; a brass ring on the floor where it comes down. *Weak still*: under water the far walls are plain, and the lower door is lit by nothing but the lamp beside it.
 
 **First Sump** (`sump.ts`). **Is**: a stair for somebody whose foot is as long as a tram, going down into the dark, and at the bottom a slipper.
+- **29 December, to look at**. One glazed well shines down through the centre of the stair. The three high grilles opposite the door measure the fall against the light of the houses at the bottom. Follow the corks down round the outside or the pink wool straight through the light. From the heel one can see where the paving went under the silt.
+- *Look again*: from the west lamp the near edge shows up well, but the last two steps are hard to tell apart through the water.
 - **Steps**: a lamp to a step and a line with corks from each to the next. **Turn**: over the edge of the first step, straight down (2.4, 24, -10.4).
 - From the door itself: a ball of pink wool, and a strand of it that goes over the edge. It is the slipper's bobble, coming undone.
 - **Leave**: the last step went diagonally, and down through the mill's wall. A breach eight metres across, in a wall four metres thick, and the wool goes out over the sill. One arrives at the slipper and thinks this is the bottom; then, past the lamp in the breach, there is a street under it, and a crank's elbow lit from below. **What carries it**: the wall itself. There was a ring of wedge stones in it, two deep, as over anything heavy in the works; what fell out is only the filling under that. Either side the wall's own courses end in broken bond, each at a joint or in the middle of a stone, and go on like that through the thickness. The filling still hangs under the ring on the side that stood, and in either room two of the ring's own front stones are gone. In the Hall a corner of three courses and one wedge lie in the silt, under the bite they took out of the step's kerb. The half of the step that still stands is bedded against the southern one, with the bubbles and the dead lamp on it.
@@ -93,7 +122,8 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 
 **Low Road** (`street.ts`). **Is**: a street of dead gardens under a glass roof with the lake on it, and one flower that isn't.
 - **Enter**: green shafts down on to the road, lit houses leaning over it, brown flowers in every bed. **Turn**: Number 4, no front to it, and on the highest shelf something orange that lights the bricks.
-- *Weak still*: just inside the Crank Hall's door there is bare silt for ten metres before the road.
+- **29 December, to look at**. Come in by the iron flap. The paving turns past the end of the bench, over to the one house where you can see right in. There is still a table set for two. Climb the three shelves, look back across the gardens, then west up to the lamp man's door. From his step the lights on the strings go away down the road. Water comes off the eaves now the street is empty.
+- *Look again*: at the high shelf the wall comes very close when turning to look out. At the far end there is less to draw the eye from the flower to the show benches.
 
 **Under the Beam** (`pools.ts`). **Is**: the end of the Roll has come loose and hangs down as far as the sand, and somebody had begun to sew it on again.
 - **Enter**: wine-dark water, and over the beach to the west a red cloth higher than a house, lit from its foot. **Steps**: up the sand to it, the gold stitches, the needle; then the scaffold. **Leave**: gold behind the seam, thirty metres up.

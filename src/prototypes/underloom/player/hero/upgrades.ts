@@ -1,20 +1,21 @@
 /** Ravel's own copy of the cloth, and the little pieces fixed to the hat, belt and Crook.
  * Everything goes through fuse with the original model, including the moving tails. */
 import * as T from 'three';
-import type { Kit } from '../../game/types';
+import type { Kit, Player } from '../../game/types';
 import { random } from '../../look/noise';
 import { pen } from '../../ui/pix';
+import { Dangle } from './cloth';
 import type { Share } from './fuse';
 import type { Joints } from './model';
 import { PINHEADS, sew, TEMPERS } from './trims';
 
-// On Ravel's 256 square sheet (tools/underloom/Ravel/palette.json). Both panels wrap at
-// the spine. Leave the front fastenings and the old rust patch on the back intact.
+// On Ravel's 256 square sheet (tools/underloom/Ravel/palette.json). The first
+// and last columns of each sleeve meet on the back of the arm.
 const repairs = [
-  [6, 67, 13, 13], [105, 104, 13, 14], [35, 99, 13, 13], [91, 64, 12, 11],
-  [6, 118, 11, 6], [72, 74, 11, 12], [87, 108, 13, 13], [34, 65, 12, 11],
-  [110, 94, 11, 7], [24, 105, 8, 11], [62, 105, 12, 11], [95, 78, 12, 9],
-  [34, 115, 12, 10], [21, 80, 13, 8], [51, 116, 8, 9], [119, 112, 7, 12],
+  [193, 33, 18, 12, 165], [8, 106, 18, 17], [203, 33, 20, 12, 211], [101, 104, 18, 19],
+  [69, 72, 15, 15], [32, 100, 17, 17], [84, 104, 14, 16], [25, 66, 14, 14],
+  [172, 33, 19, 12, 165], [103, 94, 19, 8], [224, 32, 17, 13, 211], [7, 95, 18, 9],
+  [53, 110, 21, 14], [91, 65, 18, 18], [4, 66, 17, 18], [52, 95, 15, 12],
 ];
 
 export function upgrades(j: Joints, material: T.ShaderMaterial) {
@@ -27,41 +28,52 @@ export function upgrades(j: Joints, material: T.ShaderMaterial) {
   cloth.minFilter = original.minFilter;
   material.uniforms.map.value = cloth;
 
-  // Give the Crook two spare strips so tempering it leaves the brass elsewhere alone.
-  function metal(name: string, x: number, y: number, w: number) {
-    const uv = (j.crook.getObjectByName(name) as T.Mesh).geometry.getAttribute('uv');
+  // Move just these parts to unused cloth. The two sleeves start out sharing
+  // the same swatch and the Crook shares its brass with the fittings.
+  function move(joint: T.Object3D, name: string, x: number, y: number, w: number, h: number, toX: number, toY: number) {
+    const uv = (joint.getObjectByName(name) as T.Mesh).geometry.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) {
       const u = uv.getX(i) * 256, v = uv.getY(i) * 256;
-      if (u >= x && u < x + w && v >= 210 && v < 220) uv.setXY(i, (u - x + 165) / 256, (v - 210 + y) / 256);
+      if (u >= x && u < x + w && v >= y && v < y + h) uv.setXY(i, (u - x + toX) / 256, (v - y + toY) / 256);
     }
   }
-  metal('crook_m', 130, 3, 72);
-  metal('hook_m', 203, 17, 24);
+  move(j.crook, 'crook_m', 130, 210, 72, 10, 165, 3);
+  move(j.crook, 'hook_m', 203, 210, 24, 10, 165, 17);
+  move(j.armL, 'armL_m', 62, 164, 40, 24, 165, 29);
+  move(j.armR, 'armR_m', 62, 164, 40, 24, 211, 29);
 
   function paint(patches: number, tempers: number, pockets: number) {
     sheet.clear();
     c.drawImage(original.image, 0, 0);
-    c.drawImage(original.image, 130, 210, 72, 10, 165, 3, 72, 10);
-    c.drawImage(original.image, 203, 210, 24, 10, 165, 17, 24, 10);
-    if (tempers) {
-      c.globalAlpha = 0.74;
-      for (const [y, w] of [[3, 72], [17, 24]]) {
-        sheet.box(165, y, w, 10, TEMPERS[tempers - 1]);
-        sheet.box(165, y + 3, w, 1, '#fff4d6');
-        sheet.box(165, y + 8, w, 2, '#46362c');
-      }
-      c.globalAlpha = 1;
+    for (const x of [165, 211]) c.drawImage(original.image, 62, 164, 40, 24, x, 29, 40, 24);
+    for (const [y, w] of [[3, 72], [17, 24]]) {
+      sheet.box(165, y, w, 10, TEMPERS[tempers - 1] ?? '#76442a');
+      sheet.box(165, y + 8, w, 2, tempers ? '#364150' : '#45291b');
+      sheet.box(165, y + 3, w, 1, tempers ? '#a8b9c5' : '#aa6e3d');
+      if (!tempers) for (let x = 165; x < 165 + w; x += 13) sheet.box(x, y + 6, 8, 1, '#5d341e');
     }
     const r = random(77);
-    repairs.forEach(([x, y, w, h], i) => {
-      if (i < patches) sew(sheet, i, patches, x, y, w, h, r);
+    repairs.forEach(([x, y, w, h, sleeve], i) => {
+      if (i >= patches) return;
+      if (!sleeve) return sew(sheet, i, patches, x, y, w, h, r);
+      c.save();
+      c.beginPath();
+      c.rect(sleeve, 29, 40, 24);
+      c.clip();
+      for (const dx of [-40, 0, 40]) sew(sheet, i, patches, x + dx, y, w, h, r);
+      c.restore();
     });
+    // Keep the weave at noon, including the knot over the shoulder.
+    c.globalCompositeOperation = 'multiply';
+    sheet.box(49, 129, 144, 32, '#c4ac98');
+    sheet.box(148, 164, 108, 18, '#b3a28e');
+    c.globalCompositeOperation = 'source-over';
     // A new pocket leaves a binding of the same width on both scarf ends.
     for (let i = 0; i < pockets; i++) {
-      const x = 241 - i * 6;
-      sheet.box(x, 165, 4, 16, '#713e27');
-      sheet.box(x, 165, 2, 16, '#fff0a4');
-      for (let y = 166; y < 181; y += 4) sheet.box(x + 1, y, 2, 2, '#ae502f');
+      const x = 240 - i * 7;
+      sheet.box(x, 164, 6, 18, '#602e23');
+      sheet.box(x + 1, 164, 3, 18, '#d3ac64');
+      for (let y = 165; y < 181; y += 4) sheet.box(x + 3, y, 2, 2, '#ab3e1e');
     }
     cloth.needsUpdate = true;
   }
@@ -89,6 +101,8 @@ export function upgrades(j: Joints, material: T.ShaderMaterial) {
     return m;
   }
   const rings = TEMPERS.map((colour, i) => fit(j.crook, new T.CylinderGeometry(0.021, 0.021, 0.027, 6), colour, 0, 0.565 - i * 0.038, 0));
+  const gleam = fit(j.crook, new T.OctahedronGeometry(1).scale(0.029, 0.095, 0.029), '#ffffff', 0, 0, 0);
+  detail(gleam, new T.OctahedronGeometry(1).scale(0.065, 0.012, 0.065), '#dcf7ff', 0);
   const cushion = fit(j.hat, new T.IcosahedronGeometry(0.065).scale(0.77, 0.74, 1), '#a43f31', 0.126, 0.132, -0.056);
   detail(cushion, new T.CylinderGeometry(0.059, 0.059, 0.009, 8, 1, true).scale(0.78, 1, 1), '#df993c', -0.005);
   const pins = PINHEADS.map((colour, i) => {
@@ -98,21 +112,31 @@ export function upgrades(j: Joints, material: T.ShaderMaterial) {
     detail(shaft, new T.OctahedronGeometry(0.015), colour, 0.05);
     return shaft;
   });
-  // Bobbins threaded on a cord from the tool pouch. Turn the row round the hip.
+  // Two loops on the belt, a short cord and a longer one on each side.
+  const cords: Dangle[] = [];
   const bobbins = Array.from({ length: 6 }, (_, i) => {
-    const angle = 0.31 + (i % 3) * 0.35, row = Math.floor(i / 3), radius = 0.167 + row * 0.019;
-    const reel = fit(j.hips, new T.CylinderGeometry(0.023, 0.023, 0.041, 6, 1, true), '#d9902f', -radius * Math.sin(angle), 0.054 - row * 0.06, -radius * Math.cos(angle));
-    reel.rotation.set(0.14, angle, -0.12);
-    for (const end of [-1, 1]) detail(reel, new T.CylinderGeometry(0.028, 0.028, 0.009, 6), '#864623', end * 0.023);
-    detail(reel, new T.CylinderGeometry(0.006, 0.006, 0.088, 4, 1, true), '#784027', 0.035, 0.024).rotation.x = 0.8;
+    const side = i % 2 ? -1 : 1, row = i >> 1, length = [0.14, 0.209, 0.235][row];
+    const pivot = new T.Group();
+    j.hips.add(pivot);
+    pivot.position.set(side * 0.096, 0.083, -0.076);
+    pivot.rotation.set(0.5, 0, side * [1.27, 0.74, 1.23][row]);
+    cords.push(new Dangle(pivot, length, 230, 11, 0.42));
+    const reel = fit(pivot, new T.CylinderGeometry(0.034, 0.034, 0.053, 6, 1, true), ['#d9902f', '#239b97', '#c04320'][row], 0, -length, 0);
+    for (const end of [-1, 1]) detail(reel, new T.CylinderGeometry(0.043, 0.043, 0.012, 6), '#693420', end * 0.032);
+    detail(reel, new T.CylinderGeometry(0.007, 0.007, length, 4, 1, true), '#a96a30', length / 2);
     return reel;
   });
 
   let lastPatch = -1, lastTemper = -1, lastPin = -1, lastSpool = -1, lastPocket = -1;
   return {
     shares,
-    update(kit: Kit | undefined, count: number) {
+    cords,
+    update(kit: Kit | undefined, count: number, attack: Player['attack']) {
       const { patches = 0, tempers = 0, pockets = 0, spools = 0 } = kit ?? {};
+      // A single catch of light runs up the polished shaft just as a blow lands.
+      const t = tempers === TEMPERS.length && attack && attack.kind !== 'throw' ? attack.t / (attack.hitAt + 0.08) : 0;
+      gleam.scale.setScalar(t > 0 && t < 1 ? Math.sin(Math.PI * t) : 0);
+      gleam.position.y = 0.13 + 0.54 * t;
       if (patches !== lastPatch || tempers !== lastTemper || pockets !== lastPocket) paint(patches, tempers, pockets);
       if (lastTemper !== tempers) rings.forEach((m, i) => m.scale.setScalar(+(i < tempers)));
       if (lastPin !== count) {

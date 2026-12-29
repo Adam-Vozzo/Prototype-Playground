@@ -1,6 +1,7 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { around, beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, leaf, maple, mix, oak, pages, panel, paper, parquet, porch, proof, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
+import { around, beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, leaf, looseCard, stockFloor, mix, oak, pages, panel, paper, parquet, porch, proof, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
+import { runner } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -175,7 +176,7 @@ function lain(m: Mason, y: number, from: number, to: number) {
     for (let j = 0; j < 3; j++) {
       const [near, off] = [far[j], far[j + 1]], [g0, g1] = [j, j + 1].map((q) => power * (1 - q / 3) ** 1.4),
         tone = [g1, g0, g0, g1].map((g) => (g > 0 ? 0xffdcae : 0xdcc8ac));
-      m.quad(at(a, off, y + 0.014), at(a, near, y + 0.014), at(z, near, y + 0.014), at(z, off, y + 0.014), { ...maple, solid: false, cell: 99 }, undefined, { tint: tone, glow: [g1, g0, g0, g1] });
+      m.quad(at(a, off, y + 0.014), at(a, near, y + 0.014), at(z, near, y + 0.014), at(z, off, y + 0.014), { ...stockFloor, solid: false, cell: 99 }, undefined, { tint: tone, glow: [g1, g0, g0, g1] });
     }
   }
 }
@@ -281,7 +282,7 @@ function filing(m: Mason, upper: boolean) {
     for (const h of [0.18, 3.97]) m.box(s * 2.19, h, -0.54, 0.27, 0.15, 0.89, brass, 'n');
   }
   if (upper) {
-    m.box(0, 0.89, -0.23, 3.38, 3.09, 0.26, oakBlue, 'n');
+    for (const h of [0.8, 3.96]) m.box(0, h, -0.21, 3.33, 0.09, 0.39, brass, 'n');
     proof(m, cards.index.rows, 0.36, 1, 1.57, -0.99, 0.053);
     // The birds stand out against the baize behind the service bell.
     m.box(0, 0.8, -0.08, 3.84, 0.21, 0.16, deco({ tex: 'felt', tint: 0x1a4f56 }), 'nb');
@@ -298,32 +299,30 @@ function filing(m: Mason, upper: boolean) {
     }
   }
   m.box(0, 0, -0.02, 4.06, 0.68, 0.68, back, 'nb');
-  m.box(0, 0.68, -0.01, 4.26, 0.12, 0.98, oakBlue, 'n', { ...maple, glow: 0.41 });
+  m.box(0, 0.68, -0.01, 4.26, 0.12, 0.98, oakBlue, 'n', { ...stockFloor, glow: 0.41 });
   m.box(0, 0.7, 0.488, 4.26, 0.044, 0.03, brass, 'n');
 }
 
 const index: Shapes['index'] = (m, r) => {
-  r.floor({ ...maple, cell: 2.5, glow: 0.23 });
+  r.floor({ ...stockFloor, cell: 2.5, glow: 0.23 });
   r.mist(0, -1, 0, 54, 49, 54, 0xbfc7dc, 0.0032);
   // The short angled passage opens onto the whole reader.
   r.mark('spawn.ca-2', 19.7, 22.03, 20.8, -2.34);
   r.mark('spawn.ca-16', -19.1, 32.03, -2.3, 1.77);
-  const plain = { piers: false, sill: maple, coat: { ...panel, glow: 0.16, cell: 6 } };
+  const plain = { piers: false, sill: stockFloor, coat: { ...panel, glow: 0.16, cell: 6 } };
   for (const s of 'nsew') side(m, r, s as 'n', s === 's' ? { ...plain, wins: [{ at: 0, y: 24, w: 4.4, h: 6.4 }, { at: 0, y: 34, w: 4.4, h: 4.2 }] } : plain);
   // The corner with two doors in it, one over the other.
   const nook: Gap[] = [];
   for (const [y, high] of [[0, 4.4], [RING.one, 4.4]]) {
     const [p, q, e] = [13.2, 17.6, 23.4];
     nook.push({ a0: Math.atan2(p, q), a1: Math.atan2(q, p), y0: y, y1: y + high });
-    if (y) for (const f of [[[p, q], [p, e], [q, e], [q, p]], [[q, p], [q, e], [e, e], [e, p]]]) m.quad(...(f.map(([x, z]) => [x, y + 0.004, z]) as [P, P, P, P]), { ...maple, cell: 0.8 });
+    if (y) for (const f of [[[p, q], [p, e], [q, e], [q, p]], [[q, p], [q, e], [e, e], [e, p]]]) m.quad(...(f.map(([x, z]) => [x, y + 0.004, z]) as [P, P, P, P]), { ...stockFloor, cell: 1.2 });
     for (const f of [[[p, q], [q, p], [q, e], [p, e]], [[q, p], [e, p], [e, e], [q, e]]]) m.quad(...(f.map(([x, z]) => [x, y + high, z]) as [P, P, P, P]), { ...oak, foot: 0 });
     m.quad([p, y, e], [p, y, q], [p, y + high, q], [p, y + high, e], panel);
     m.quad([q, y, p], [e, y, p], [e, y + high, p], [q, y + high, p], panel);
-    m.at(17, y, 17, 0.78, () => {
-      for (const x of [-0.72, 0, 0.72]) {
-        m.box(x, 0.025, 0, x ? 0.12 : 1.2, 0.018, 9.36, { tex: 'felt', tint: x === 0 ? 0x167d77 : 0xdfb387, glow: 0.34, solid: false }, 'b');
-      }
-    });
+    runner(m, [[20.2, y + 0.026, 20.25], [18.3, y + 0.026, 18.4], [16.4, y + 0.026, 16.32], [13.7, y + 0.026, 13.66]], 1.48,
+      { tex: 'felt', tint: 0x167d77, glow: 0.34 }, { tex: 'felt', tint: 0xe9c89e, glow: 0.42 });
+    looseCard(m, 15.7, y + 0.002, 19.85, 0.24, 2.66, 1.49);
     m.at(20.58, y, 14.42, 0, () => filing(m, y > 0));
     k.stack(m, 14.14, y, 21.4, 1.55, 1.65, 2.1, { n: 4, lean: 0.16, tint: 0xffddb3 });
     c.lamp(m, r, 19.3, y + 4.4, 16.2, { kind: 'hang', drop: 1.05, color: WHITE, reach: 10, power: y ? 4.4 : 4.6 });
@@ -333,10 +332,10 @@ const index: Shapes['index'] = (m, r) => {
   r.mark('bass', 21.03, 22.81, 14.58, -0.57);
   for (const x of [19.16, 20.33, 21.03]) r.mark('perch', x, 22.81, 14.58);
   // Out over the Harness, south: one window over the other.
-  for (const [y, high] of [[23.6, 7.3], [33.6, 5]]) nook.push(porch(m, r, { face: 's', at: [0, y, 24] }, R, { half: 2.7, high, sill: maple }));
+  for (const [y, high] of [[23.6, 7.3], [33.6, 5]]) nook.push(porch(m, r, { face: 's', at: [0, y, 24] }, R, { half: 2.7, high, sill: stockFloor }));
   const lining = { ...panel, tint: 0x949eb6, glow: 0.28, cell: 1.6 };
   const up = porch(m, r, 'ca-4', R, { y: RING.two, high: 5.4, floor: false }),
-    gaps = [...nook, porch(m, r, 'ca-3', R, { sill: maple, coat: lining }), up, porch(m, r, 'ca-5', R, { half: 1.8, coat: lining }), porch(m, r, 'ca-16', R, { half: 1.7, sill: maple, coat: lining })];
+    gaps = [...nook, porch(m, r, 'ca-3', R, { sill: stockFloor, coat: lining }), up, porch(m, r, 'ca-5', R, { half: 1.8, coat: lining }), porch(m, r, 'ca-16', R, { half: 1.7, sill: stockFloor, coat: lining })];
   climb(m, [-10.7, RING.two, 19.3], [-10.7, RING.two + 2, 22.2], 3.7);
   m.box(-10.7, RING.two, 22.8, 3.7, 2, 1.2, pages, '', paper);
   // Millions of drawers. The tile is exactly a panel wide.
@@ -365,7 +364,7 @@ const index: Shapes['index'] = (m, r) => {
   }
   // Two galleries. The first has a piece out of it, over the last of the great drawers.
   const last = DRAWERS[7].a;
-  ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { top: { ...maple, cell: 2 }, open: [[38 * deg + tau, 51 * deg + tau], [PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
+  ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { top: { ...stockFloor, cell: 2.5 }, open: [[38 * deg + tau, 51 * deg + tau], [PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
   // The low brass rail gives a clear view over the feed rollers.
   const span = tau - 10 * deg, bay = span / Math.round(span / 0.26);
   for (let i = 0; i < 10; i++) {
@@ -375,7 +374,7 @@ const index: Shapes['index'] = (m, r) => {
     if (i === 9) m.bar(at(b, 18.55, 22), at(b, 18.55, 22.73), 0.048, trim, 5);
     m.bar(at(a, 18.55, 22.72), at(b, 18.55, 22.72), 0.07, trim, 5);
   }
-  ringDeck(m, 0, tau, RING.r0, R, RING.two, { top: { ...maple, cell: 2 }, open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
+  ringDeck(m, 0, tau, RING.r0, R, RING.two, { top: { ...stockFloor, cell: 2.5 }, open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
   ringStair(m, 104 * deg, 52 * deg, 15.4, 18.35, RING.one, RING.two);
   // Seen from below first. Two bent oak strings carry the paper treads.
   // A brass shoe under each string sits on the four suspended bearers.
@@ -386,7 +385,7 @@ const index: Shapes['index'] = (m, r) => {
   for (let i = 0; i < 16; i++) {
     const strip = (r0: number, h0: number, r1: number, h1: number, coat: Coat) =>
       m.quad(soffit(i, r0, h0), soffit(i + 1, r0, h0), soffit(i + 1, r1, h1), soffit(i, r1, h1), coat);
-    strip(15.66, 0.62, 18.05, 0.62, { ...string, tex: 'maple', tint: 0xe5ac71 });
+    strip(15.66, 0.62, 18.05, 0.62, { ...string, tex: 'pasteboard', tint: 0xe5ac71 });
     for (const r of [15.66, 18.05]) {
       for (const s of [-0.17, 0.17]) strip(r + s, 0.2, r + s, 0.91, string);
       strip(r - 0.17, 0.91, r + 0.17, 0.91, brass);
@@ -463,6 +462,11 @@ const index: Shapes['index'] = (m, r) => {
   m.bar([2.3, 1.05, -14.8], [2.3, 1.35, -14.5], 0.05, deco(iron), 5);
   m.box(2.3, 1.32, -14.46, 0.16, 0.16, 0.16, { tex: 'plain', tint: k.hue.wax, solid: false, cell: 99 });
   for (const s of [-1, 1]) m.box(s * 1.9, 0, -17.9, 0.26, 39.3, 0.26, { ...oak, cell: 6 }, 'tb');
+  for (const y of [22, 32]) {
+    m.box(-2.8, y, -19.1, 0.17, 0.96, 0.17, deco(oak), 'b');
+    m.bar([-2.8, y + 0.8, -19.1], [-2.48, y + 0.8, -19.1], 0.056, deco(iron), 6);
+    m.box(-2.44, y + 0.72, -19.1, 0.11, 0.18, 0.11, deco({ tex: 'plain', tint: k.hue.wax, glow: 0.42 }));
+  }
   // The track under the catalogue. Eight divisions for each feeding of
   // the machine. Its inner edge is polished by the feet of the copyists.
   for (let i = 0; i < 64; i++) {
@@ -531,7 +535,7 @@ const index: Shapes['index'] = (m, r) => {
     m.lamp(3.8, y + 2.4, 20.3, WHITE, 16, 4.6);
     for (let i = 0; i < 8; i++) {
       const x = -2.2 + i * 0.55, pane = (u: number, d: number): P => [x + u + 0.94 * d, y + 0.016, 23.7 - d];
-      m.quad(pane(0.04, 3.15), pane(0.51, 3.15), pane(0.51, 5.2), pane(0.04, 5.2), { ...maple, solid: false, tint: WHITE }, undefined, { glow: [1.5, 1.5, 0.48, 0.48] });
+      m.quad(pane(0.04, 3.15), pane(0.51, 3.15), pane(0.51, 5.2), pane(0.04, 5.2), { ...stockFloor, solid: false, tint: WHITE }, undefined, { glow: [1.5, 1.5, 0.48, 0.48] });
     }
   }
   board(m, r, cards.index, ...(at(222 * deg, 13, 0.7) as P), 222 * deg + PI, 5.2, { h: 4.4 });
@@ -547,14 +551,26 @@ const index: Shapes['index'] = (m, r) => {
   // The stall's place, under the gallery on the south side.
   r.mark('stall', ...at(2 * deg, 19.4, 0), PI);
   // A case with no handle on the upper gallery, and the drawer that is very slightly open.
-  const [gx, , gz] = at(150 * deg, 20.7);
-  m.at(gx, RING.two, gz, 150 * deg + PI, () => {
+  const [gx, , gz] = at(300 * deg, 20.7);
+  m.at(gx, RING.two, gz, 300 * deg + PI, () => {
+    // A projecting cornice marks the glass from the stall below.
+    m.box(0, 2.82, -0.13, 2.93, 0.16, 2.06, deco({ tex: 'brass', tint: 0xfbc17a, glow: 0.61 }), 'b');
+    m.box(0, 0.93, -1.11, 2.24, 1.68, 0.08, deco({ tex: 'felt', tint: 0x135f60, glow: 0.42 }), 'n');
+    m.lamp(0, 2.36, 0.19, WHITE, 6.5, 2.5);
     m.box(0, 0, -0.5, 2.6, 0.9, 1.3, oak, 'b');
     for (const s of [-1, 1]) m.box(s * 1.2, 0.9, -0.5, 0.2, 1.7, 1.28, oak, 'bt');
     m.box(0, 2.6, -0.5, 2.6, 0.2, 1.3, oak);
     r.mark('glass', 0, 0.9, 0.1);
     r.mark('item:ca-patch-index', 0, 0.95, -0.5);
   });
+  // Bound in red along the return rim. The seal itself belongs to the door.
+  for (const s of [-1, 1]) {
+    const binding = deco({ tex: 'felt', tint: 0xcf5537, glow: 0.45, cell: 2 });
+    const z = -1.7 + s * 1.82;
+    m.box(-21.78, 32, z, 0.45, 4.18, 0.28, binding, 'b');
+    for (const h of [0.24, 2.08, 3.92]) m.box(-21.72, 32 + h, z, 0.47, 0.1, 0.34, deco({ tex: 'brass', tint: 0xffda9c, glow: 0.64 }));
+  }
+  m.lamp(-20.35, 34.8, -1.7, 0xffb473, 7, 2.8);
   r.mark('name', 20.58, 1.9, 15.12);
   for (const [a, y] of [[130, 3.4], [102, 25.2]]) {
     const [x, , z] = at(a * deg, R - 0.02);

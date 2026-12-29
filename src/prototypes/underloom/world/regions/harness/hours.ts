@@ -85,7 +85,14 @@ export function belfry(m: Mason, r: Kit, bays: number[]) {
     m.lamp(-21.3 + t * 0.62, 1.55, z + 4 - t * 0.66, 0xffcf84, 6.1, 4.4);
   }
   // The short ranks sit beneath the gallery, the tall ones between the windows.
-  for (const x of [-17.8, -11.1, -4.4, 2.3, 9, 15.7])
+  // The great bass pipes stand forward of the organ case. Leave the
+  // first bay open overhead as far as the turn into the sun.
+  m.at(-16.91, 0, -46.72, 0, () => rank(m, 8.5, 27.8, 9, 0.6));
+  m.at(-14.6, 0, -44.91, 0, () => rank(m, 3.86, 29, 4, 0.58));
+  m.at(-13.39, 0, -40.35, Math.PI, () => rank(m, 1.61, 19, 2, 0.58));
+  m.lamp(-14.23, 3.9, -42.14, 0xffbf6d, 8, 3.2);
+  m.at(-9.97, 0, -46.72, 0, () => rank(m, 4.6, 5.12, 7, 0.6));
+  for (const x of [-4.4, 2.3, 9, 15.7])
     m.at(x, 0, -46.72, 0, () => rank(m, 6.32, 5.12, 9, 0.6));
   for (const z of bays.filter(b => b >= -34 && b <= 30)) {
     // Recess the chest against the pier, clear of the view back past the last pew.

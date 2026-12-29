@@ -4,6 +4,17 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## From the Ear to the Reading, 29 December
+
+On the road, use `stockFloor` for pasted sheets. The old punches along the seams belong to the twelve metre repeat in `look/recipes/cards.ts`. Lay `looseCard` over a join, `wear` down the route, and `runner` from the turned end towards the machine. The two cards someone can read at arm's length use `proof` in `hall.ts`. Keep the bright part down inside the holes. The Blanks still has uncut sheets. In the Reading the new card stops at the landing twelve metres up. The Reader keeps its parquet and the same fighting space.
+
+**Why the Index hoist was missed four times.** Leave the car downstairs and start at (−3.8, 32, −18.2) on the way from ca-16 to ca-14. The lever on the east side was 6.66 m away. The walker looks within four metres for one and a hand reaches two. It waited four times before finding another way, 188 seconds in all. There is now a matching post to the west at both 22 and 32 m. Same start and car, 30.77 seconds and no retries. Keep the post in `drum.ts` and its handle in `index.ts` together.
+
+- 48 and 53. On the upper gallery the glass is round the fixed rim from the red sewing. The address caught in it is on the Index side. Opening ca-16 releases it. Come back to see it on the floor. The empty drawer by the stall is still empty.
+- 49. Take the ordinary climb from the well to the high crossing. From its west end look back for two scuffed edges, the top of the casing and the rim. From the rim dash into the Ear. Keep the landing inside the mouth and the drop to the spiral clear.
+- 51. At the rack turn towards the shelf. The shadow on the card hung below it uses the same taken flag as the spool. Take the first square a beat after it comes back and step into the turn on the third. The seven squares lead up to the spool. Reset the rack for the eight to the pier. The ordinary way over the floor and up between the cards still works without changing the pattern.
+- 50, 52 and the inside of 53 belong with the next rooms. Do not move the ca-16 seal or give the address another saved flag.
+
 ## The two test cards, 29 December
 
 Coming up from the Ear, look left before climbing. The rollers hold two repeats of the three gates. The holes in the test card and the light underfoot come from the same rows in `pattern.ts`. The card over the bell in the Index works the same way, with eight rows for the drawers. The moving strip above the reader has the tracks lengthways. Keep the brass edges out of the eight tracks.

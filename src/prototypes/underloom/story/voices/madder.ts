@@ -1,6 +1,7 @@
 /** Madder, the last apprentice. Fell in the wrong vat at nine and has no colour at all. Would like to be any; becomes all of them, badly; settles on one. */
 import { ask, speaker, type Exchange, type Mind } from '../../people/talk';
 import type { Part } from './kind';
+import { wet } from './pim';
 
 const D = speaker('Madder');
 const room = 'dye.prentice',
@@ -17,6 +18,15 @@ const opens: Exchange[] = [
       ...(at(m, room) && m.n.been('cards.chute') ? [D("Those dots on you are the bits they punch out of the cards. They come down white, and we try the dye on them.", 'point')] : []),
       D("Can I hold my hand next to your scarf? No. Nothing. I only like to check.", 'match'),
       ...(at(m, room) && !m.n.is('#dyer') ? [D(`Master Murrey's the Dyer. He's past the red vat, behind the wax, and he won't stop stirring. ${m.n.is('wick') ? "You could melt the wax. You've a light." : "You'd want a flame for the wax. There's one in the boiler."}`, 'point')] : []),
+    ],
+  },
+  {
+    id: 'wash',
+    when: (m) => at(m, town) && wet(m.n) && !m.n.is('#row'),
+    say: () => [
+      D("It won't run off. The drain's stopped. It wasn't me, I looked in my apron.", 'think'),
+      D("Pim Latchet could go down it. It's all wet, and he's the only one whose hands hold.", 'nod'),
+      D("He's up in the Crown, at the top, and he can't get down. Nobody's ever told him how. They just go and get him.", 'point'),
     ],
   },
   {
@@ -59,6 +69,7 @@ const opens: Exchange[] = [
   { id: 'burnt', when: (m) => m.died?.cause === 'burn' && at(m, room), say: () => [D("That's the red. It's all right till something sparks. If you've got red on you, don't have a light on you as well.", 'point'), D('Stand under that drip. Count ten. There, see? You come off lovely.')] },
 ];
 const asks: Exchange[] = [
+  { id: 'wash-ask', again: true, ask: 'How do we get rid of the water?', when: (m) => at(m, town) && wet(m.n), say: () => [D("Pim Latchet. He'd hold on, in the drain. He's up in the Crown.", 'point'), D("I've been mopping. I know. I like to.", 'mop')] },
   {
     id: 'rinse',
     ask: 'What do the colours do?',

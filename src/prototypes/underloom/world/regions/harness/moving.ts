@@ -355,11 +355,59 @@ export function breathing(r: Room) {
       // What it is in a whistle, here in felt: flat on top for a big enough whistler.
       const n = 14,
         ringOf = (q: number, h: number): P3[] => Array.from({ length: n }, (_, i) => [Math.sin((i / n) * Math.PI * 2) * q, h, Math.cos((i / n) * Math.PI * 2) * q]);
-      m.poly(ringOf(R - 0.15, 0), { ...k.felt, tint: 0xc5f140, glow: 0.72, cell: 3 });
+      m.poly(ringOf(R - 0.15, 0), { ...k.felt, tint: 0xedac32, glow: 0.72, cell: 3 });
       const rows = [ringOf(R - 0.15, 0), ringOf(R, -0.14), ringOf(R * 0.94, -0.42), ringOf(R * 0.7, -0.54)];
-      for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) m.quad(rows[j][i], rows[j][(i + 1) % n], rows[j - 1][(i + 1) % n], rows[j - 1][i], { ...k.felt, tint: 0x92c445, glow: 0.78, cell: 3 });
+      for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) m.quad(rows[j][i], rows[j][(i + 1) % n], rows[j - 1][(i + 1) % n], rows[j - 1][i], { ...k.felt, tint: 0xd0792d, glow: 0.78, cell: 3 });
       m.poly(ringOf(R * 0.7, -0.54).reverse(), { ...k.felt, tint: 0x7c3b4a, cell: 3 });
     }, true);
+  // The ventilator in the high window coasts when the pipe draws in,
+  // then the brass vanes catch and run backwards with the next breath.
+  const vanes = m.part(() => {
+    const bronze = deco({ tex: 'bellmetal', tint: 0xee9444, glow: 0.46, double: true });
+    for (let j = 0; j < 12; j++) {
+      const point = (d: number, a: number, z: number): P3 => {
+        const t = j * Math.PI / 6 + a;
+        return [Math.sin(t) * d, Math.cos(t) * d, z];
+      };
+      const edge = (i: number, side: number) => point(0.39 + i * 0.652, 0.061 * i + side * (0.09 + 0.26 * Math.sin(i * 0.39)), 0.24 * side);
+      for (let i = 0; i < 6; i++) {
+        m.quad(edge(i, 0), edge(i + 1, 0), edge(i + 1, 1), edge(i, 1), {
+          ...bronze, tint: i === 5 ? 0xffcd74 : j % 2 ? 0xce6532 : 0xa44b36,
+        });
+        m.bar(edge(i, 0), edge(i + 1, 0), 0.036, bronze, 4);
+      }
+    }
+    m.bar([0, 0, -0.32], [0, 0, 0.42], 0.56, bronze, 20);
+    m.bar([0, 0, 0.42], [0, 0, 0.53], 0.25, deco({ tint: 0xffdb8c, glow: 1 }), 16);
+  }, false);
+  m.place(vanes, 0, 24.7, -11.01);
+  // A narrow leak at the launch edge will hold a hat up even on the
+  // intake. The great six-second breath still carries it across the room.
+  m.zone('updraft', -2.7, 19, 5.09, 4.4, 9, 3.79, { force: 27 });
+  // A handful of thistledown from the felt. Each seed turns independently
+  // on its own stem. One moving mesh for the whole corkscrew of seeds.
+  const seeds = Array.from({ length: 54 }, (_, i) => ({
+    angle: i * 2.4, ring: 1 + 4.9 * r.rand(), height: i * 1.05, size: 0.22 + r.rand() * 0.55,
+  }));
+  const down = m.part(() => {
+    seeds.forEach(({ size }, i) => {
+      const tuft = deco({ tint: i % 7 ? 0xffefcf : 0xffac47, glow: 1, double: true });
+      const p = (x: number, y: number, z: number): P3 => [i + size * x, size * y, size * z];
+      m.tri(p(0, -0.6, 0), p(0.052, 0, 0), p(-0.041, 0, 0), tuft);
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3;
+        m.tri(p(0, 0, 0), p(Math.sin(a) * 0.41, 0.24, Math.cos(a) * 0.41),
+          p(Math.sin(a + 0.74) * 0.29, 0.13, Math.cos(a + 0.74) * 0.29), tuft);
+      }
+    });
+  }, false);
+  const tufts: { at: T.BufferAttribute; of: Float32Array }[] = [];
+  down.node.traverse(o => {
+    const at = (o as T.Mesh).geometry?.getAttribute('position') as T.BufferAttribute | undefined;
+    if (at) tufts.push({ at, of: Float32Array.from(at.array) });
+    o.frustumCulled = false;
+  });
+  m.place(down, 0, 0, 0);
   // The leather between the ribs bulges into the shaft as the
   // air goes up. Keep the fixed seam on the brass through the cycle.
   const folds = m.part(() => {
@@ -373,7 +421,7 @@ export function breathing(r: Room) {
       };
       for (let i = 0; i < 8; i++) for (const t of [0, 0.5])
         m.quad(at(i, t), at(i + 1, t), at(i + 1, t + 0.5), at(i, t + 0.5),
-          deco({ tex: 'greyfelt', tint: t ? 0x54849a : 0x234961, glow: 0.43, double: true, uv: 4 }));
+          deco({ tex: 'greyfelt', tint: t ? 0x47828c : 0x243650, glow: 0.26, double: true, uv: 4 }));
     }
   }, false);
   const skin: { at: T.BufferAttribute; of: Float32Array }[] = [];
@@ -387,7 +435,7 @@ export function breathing(r: Room) {
   const pegs = marks(r, 'strip').map((q) => ({ at: q.at, long: 3.4 + r.rand() * 3, late: r.rand() * 0.8, k: -1, wag: r.rand() * 6 })),
     strips = m.part(() => {
       pegs.forEach((_, i) => {
-        const tint = i >= pegs.length - 2 ? 0xc0f23f : 0xffe8af;
+        const tint = i >= pegs.length - 2 ? 0xffa23f : 0xffdb9c;
         for (let j = 0; j < 6; j++) m.quad([i, -j - 1, -0.17], [i, -j - 1, 0.17], [i, -j, 0.17], [i, -j, -0.17], deco({ tex: 'greyfelt', tint, glow: 0.68, uv: 1, double: true }));
       });
     }, false),
@@ -399,6 +447,20 @@ export function breathing(r: Room) {
   });
   const flutter = (dt: number, out: boolean) => {
     const pulse = Math.sin(game.time * Math.PI / OUT);
+    vanes.node.rotation.z -= dt * pulse * 0.94;
+    for (const q of seeds) {
+      q.height = (q.height + dt * (out ? 5.4 + 3 * pulse : -1.56) + 58) % 58;
+      q.angle += dt * (0.41 + 0.34 * pulse);
+    }
+    for (const { at, of } of tufts) {
+      for (let j = 0; j < at.count; j++) {
+        const i = Math.round(of[3 * j]), q = seeds[i], a = q.angle;
+        const x = of[3 * j] - i, z = of[3 * j + 2];
+        const radius = q.ring + 0.36 * Math.sin(a * 3);
+        at.setXYZ(j, Math.sin(a) * radius + x, q.height + 0.7 + of[3 * j + 1] + x * Math.sin(7 * a), Math.cos(a) * radius + z);
+      }
+      at.needsUpdate = true;
+    }
     for (const { at, of } of skin) {
       for (let i = 0; i < at.count; i++) {
         const a = of[i * 3], b = of[i * 3 + 2];

@@ -7,6 +7,7 @@ import { set } from '../../people/talk';
 import { absent, canTie, now, type Corner, type Now } from '../now';
 import type { SceneBook } from '../scenes';
 import type { Stage } from '../director';
+import { wet } from '../voices/pim';
 import { S } from '../voices/snell';
 import { helped } from '../where';
 import { credits } from './credits';
@@ -17,7 +18,7 @@ export function missing(n: Now): string[] {
   // Somebody the hero has walked straight past is a corner with nobody on it, and no name to call.
   const said: Record<Corner, string> = {
     farthing: 'The Three are one short.',
-    pim: n.met('pim') ? 'Pim is still up on a ledge.' : 'There is somebody up on a ledge who has never been asked down.',
+    pim: n.met('pim') ? (wet(n) ? 'Pim is still up on a ledge, and the square is still under water.' : 'Pim is still up on a ledge.') : 'There is somebody up on a ledge who has never been asked down.',
     sixth: n.met('wray') ? 'Wray has gone back up for the sixth.' : 'There is a woman with paddles, in all that white, who has never been told.',
     murrey: 'Master Murrey is looking at his feet.',
     provost: 'The Provost is listening for something else.',
@@ -117,7 +118,7 @@ export const ends: SceneBook = {
       await s.wait(1.4);
       await s.shot(at.clone().add(v(12, 1, 17)), at.clone().add(v(0, -5, 0)), { over: 9, fov: 50 });
       await s.caption("It is a quarter to.", 3);
-      await s.caption('The bunting stays where it points. The soup is a hundred and ninety years old. Nobody has a birthday.', 5.4);
+      await s.caption(`${wet(now(game)) ? 'The water stays where it is.' : 'The bunting stays where it points.'} The soup is a hundred and ninety years old. Nobody has a birthday.`, 5.4);
       await s.caption('Somebody has put a bowl out, underneath. It is there every night, and it is always still full.', 5.4);
       await s.wait(1);
       drift(s, at.clone().add(v(20, 9, 34)), at.clone().add(v(0, -3, 0)), 60);

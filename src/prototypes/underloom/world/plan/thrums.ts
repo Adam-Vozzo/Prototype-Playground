@@ -120,7 +120,6 @@ const thrums: RegionPlan = {
     longdrop: {
       name: 'The Long Drop', role: 'shaft', palette: 'thrumsDrop', mins: 5, secs: 24,
       idea: 'Straight down, with rings, and the light going from green to black. There is a thud from underneath about once a minute. It is not the Beat.',
-      items: [{ id: 'th-notion-button', kind: 'notion', what: 'button', needs: 'ladder|bell+catch', how: 'In a niche halfway, on the side you can\'t see on the way down.' }],
       life: { snips: 2, tangle: 2 },
     },
     landing: {

@@ -65,9 +65,9 @@ export class Ribbon {
     for (const b of this.bones) b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false;
   }
   /** `knot` is where it is tied, `out` the way it leaves, `left` across the body; all in the world. */
-  update(s: Surroundings, knot: T.Vector3, out: T.Vector3, left: T.Vector3) {
+  update(s: Surroundings, knot: T.Vector3, out: T.Vector3, left: T.Vector3, length: number) {
     const { at, was, vel, wide, size } = this,
-      gap = this.gap * size,
+      gap = length * size / (at.length - 1),
       n = at.length,
       dt = Math.min(s.dt, 1 / 30);
     if (this.fresh) {
@@ -87,6 +87,11 @@ export class Ribbon {
         // Air drags it, and makes it ripple from knot to tip the faster it goes.
         v.addScaledVector(off, Math.min(1, dt * (2.4 + 1.6 * tip)));
         v.y -= 8.5 * dt;
+        // The long end sweeps out to one side rather than bunching up under the boots.
+        if (length > 0.85) {
+          v.addScaledVector(left, (length - 0.85) * (14 + 3 * rush) * tip * dt);
+          v.y += Math.min(10, rush * 1.35) * tip * dt;
+        }
         const ripple = Math.sin(s.time * (9 + rush * 0.9) * this.beat - i * 1.05) * (0.35 + rush) * 2.1 * tip * dt;
         v.addScaledVector(wide[i], ripple).addScaledVector(thin.crossVectors(wide[i], off).normalize(), ripple * 1.2);
         p.addScaledVector(v, dt);

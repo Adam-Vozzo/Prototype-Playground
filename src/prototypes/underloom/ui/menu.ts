@@ -80,15 +80,17 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   }
 
   let alone = false;
+  function showUnread(news: number) {
+    const note = tabs.get('log')?.querySelector('.ul-item-note');
+    if (note) note.textContent = news ? `${news} new` : '';
+  }
   function turn(to: Page | null, focus = true) {
     if (!to && alone && page) return close();
     const from = page;
     page = to;
     el.dataset.page = to ?? '';
     for (const [id, b] of tabs) b.setAttribute('aria-expanded', String(id === to));
-    const news = unread(game),
-      was = tabs.get('log')?.querySelector('.ul-item-note');
-    if (was) was.textContent = news ? `${news} new` : '';
+    showUnread(unread(game));
     keys?.close?.();
     keys = undefined;
     if (!to) {
@@ -117,7 +119,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       logbook(game, (region) => {
         close();
         onmap(region);
-      }),
+      }, showUnread),
     basket: () => basket(game),
     settings: () => settings(game, refit),
     bed() {
