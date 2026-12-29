@@ -120,8 +120,10 @@ await part('pim', async () => {
     if (!want(!!pim, 'pim: in the loft')) continue;
     g.player.place(g.world.here.p(3, 0.2, -4), 2.6);
     pim.interact.use(g);
-    const heard = await talking([wet ? 'Selvage is under water' : "Why don't you climb", 'I look at my feet', 'Left foot'], 60);
+    const heard = await talking([wet ? "I'll talk you down" : "Why don't you climb", 'I look at my feet', 'Left foot'], 60);
     list.push(wet ? '     --- Pim, the town wet' : '     --- Pim, the town dry', ...heard.map((x) => '     ' + x));
+    want(!wet || /clear the drain/.test(heard[0] ?? ''), 'pim: says first of all that he could clear the drain');
+    want(!wet || /talk you down/.test(heard.find((x) => x.startsWith('>')) ?? ''), 'pim: and that is the first thing one can say');
     want(!!F['pim.down'], 'pim: he says yes');
     if (wet) want((await until(() => d.on, 3)) && (d.skip(), await until(() => !d.on && !g.moving && !!E['#drained'], 40)), 'pim: and it is played there and then');
     else { await run(1.5); want(!d.on && !E['#drained'], 'pim: and nothing is played, there is nothing to drain'); }
@@ -147,6 +149,10 @@ await part('town', async () => {
       }
       if (round === 1) want(near(e), `${name}: one can stand by them (${off(e).toFixed(1)} of ${e.interact.radius.toFixed(1)} m)`);
       e.interact.use(g);
+      // The Three open their shop. What they say over it counts as well, and the rest is behind Talk.
+      const shop = name === 'threes' && (await until(() => document.querySelector('.ul-choose.is-shop'), 3)) ? plain(document.querySelector('.ul-shop-greeting p')) : '';
+      if (name === 'threes') want(/Pim/.test(shop) && /Crown/.test(shop), `threes, ${round}: over the tray (${shop})`);
+      [...document.querySelectorAll('.ul-shop-greeting button')].at(-1)?.click();
       const heard = await talking(round === 1 ? [] : ['get rid of the water'], 40);
       list.push(`     --- ${name}, ${round}`, ...heard.map((x) => '     ' + x));
       want(heard.some((x) => /Pim|Latchet/.test(x)) && heard.some((x) => /Crown/.test(x)), `${name}, ${round}: Pim, and where he is`);
