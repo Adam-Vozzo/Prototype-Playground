@@ -111,6 +111,32 @@ function gablestone() {
   for (let n = 0; n < 15; n++) e.drip(r() * 96, r() * 96, 24 + r() * 60, 2 + r() * 4, -0.17, 0.5);
   return e.relief(0.09).grime(0.12, 4, 3).level(0.56, 0.13).done(ramps.stone, ramps.slate);
 }
+/** The slaters' duckboards, eight to the sheet. Rain has lifted the summer grain. */
+function driftOak() {
+  const e = new Easel(144, 144, 1858), wet = e.noise(13, 4);
+  boards(e, Array(8).fill(18), true, 0.66, 0.32);
+  e.each((i) => {
+    e.pig[i] = clamp(0.32 + wet[i]);
+    e.tone[i] -= 0.25 * wet[i];
+  });
+  return e.relief(0.08).grime(0.09, 4, 3).level(0.68, 0.1).done(ramps.wood, ramps.chalk);
+}
+
+/** Three metres of crushed straw, combed along U. Lay the long fibres round the bowl. */
+function bentStraw() {
+  const e = new Easel(120, 120, 1865, 0.43), { r } = e;
+  for (let i = 0; i < 640; i++) {
+    const x = r() * 120, y = r() * 120, l = 6 + r() * 37, dy = (r() - 0.5) * l * 0.8,
+      knee = dy * 0.5 + r() * 4 - 2, tone = 0.44 + r() * 0.34;
+    for (const d of [-1, 0]) {
+      const k = d ? tone * 0.64 : tone;
+      e.line(x, y + d, x + l / 2, y + d + knee, 0.65, k);
+      e.line(x + l / 2, y + d + knee, x + l, y + d + dy, 0.58, k);
+    }
+  }
+  return e.grime(0.07, 4).level(0.64, 0.1).done(ramps.wool);
+}
+
 /** Fitted cutout, 1 by 1 m: a sheaf of straw and wool from the big nest, lying across itself. */
 function nesting() {
   const e = new Easel(64, 64, 1867).clear(),
@@ -133,5 +159,7 @@ export const crown: Sheets = {
   leadsheet: [2, leadsheet],
   stormcloth: [3, stormcloth],
   gablestone: [3, gablestone],
+  driftOak: [4, driftOak],
+  bentStraw: [3, bentStraw],
   nesting: [0, nesting, true],
 };
