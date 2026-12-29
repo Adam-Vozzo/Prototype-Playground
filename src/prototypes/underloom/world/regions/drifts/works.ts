@@ -500,7 +500,7 @@ const pickerhall: Shape = (m, r) => {
     // The wool goes under the open part of the comb, catches a tooth and comes back to the climb.
     const laid = (pts: P[]) => c.spline(pts, pts.length * 4).map(([x, , z]): P => [x, lies(x, z) + 0.065, z]);
     const up = Array.from({ length: 31 }, (_, i): P => {
-      const h = 1.58 + 4.02 * i / 30, r = lagging(h) + 0.048, a = -1.22 + (tau * 1.5 + 1.22) * i / 30;
+      const h = 1.58 + 4.02 * i / 30, r = lagging(h) + 0.048, a = mix(-1.22, -tau * 1.25, i / 30);
       return [10 + r * Math.sin(a), h, -10 + r * Math.cos(a)];
     });
     thread(m, [...laid([[-5.7, 0, -15.6], [-5.6, 0, -11.5], [-4.3, 0, -6], [-5.04, 0, -2], [-4.8, 0, 2], [-3.65, 0, 5], [-2.9, 0, 7.4]]),
