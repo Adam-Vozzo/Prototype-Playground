@@ -9,7 +9,7 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import { shaft } from '../../../look/glow';
 import { beam, deco, turned } from '../../kits/common';
 import { china } from '../../../sim/goods/china';
-import { hue, RED } from '../../kits/creel';
+import { bobbin, hue, RED } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, LATE, NEST, REELS, ROADS, THREADS, WEB, WHEEL } from './sites';
@@ -307,6 +307,36 @@ const lives: Lives = {
   hoist(r) {
     furnish(r);
     outdoors(r);
+    // The cage is still at the head. Something much smaller comes down on its own thread.
+    if (!r.get('head')) {
+      const { m, game } = r,
+        base = r.p(0, 0, 0).y,
+        roll = m.part(() => bobbin(m, 0, -0.71, 0, 2.15, { tint: RED, lie: true, wide: 0.33, solid: false })),
+        line = m.part(() => m.bar([0, 0, 0], [0, 1, 0], 0.037, deco({ tex: 'twist', tint: RED, glow: 0.32 }), 5));
+      m.place(roll, 0.6, 72, 0.2);
+      m.place(line, 0.6, 72, 0.81);
+      line.node.scale.y = 34;
+      let age = -1;
+      r.every((dt) => {
+        if (age > 5 || game.area.room !== r.id) return;
+        if (age < 0) {
+          const y = game.player.pos.y - base;
+          if (y < 56 || y > 66) return;
+          game.sound.play('heddle-string', roll.node.position, { pitch: 0.67 });
+          age = 0;
+        }
+        age += dt;
+        const t = age - 1.24,
+          down = t < 0 ? 12.9 * (age / 1.24) ** 2 : 12.9 - Math.abs(Math.sin(t * 5)) * 3.5 * Math.exp(-1.8 * t);
+        line.node.position.y = roll.node.position.y = base + 72 - down;
+        line.node.scale.y = 34 + down;
+        roll.node.rotation.x = -down / 0.61;
+        if (t >= 0 && t < dt) {
+          game.sound.play('beat', roll.node.position, { pitch: 0.74 });
+          game.fx.burst('lint', roll.node.position, { color: RED, count: 16, speed: 3 });
+        }
+      });
+    }
     const { x, z, size, stops } = CAGE,
       side = z + size / 2 + 1;
     // Whoever comes in from the town steps on to it. A latch lifted by a leap from the landing, and it had never been called: then it has been now.

@@ -4,7 +4,8 @@ import { thing } from '../../../game/registry';
 import type { Entity } from '../../../game/types';
 import * as T from 'three';
 import { deco } from './kit';
-import { iron } from './bits';
+import { pickup } from '../../../sim/props';
+import { iron, washing } from './bits';
 import { DECKS, WINDOW } from './mooring';
 import { washingLift } from './laundry';
 import { rib, steel } from './landing';
@@ -65,6 +66,23 @@ export const berth: Live = async (r) => {
 export const mooring: Live = (r) => {
   const { game } = r;
   washingLift(r, DECKS[DECKS.length - 1]);
+  // Someone has tied their washing across the second landing. A gust off the boards lifts it clear.
+  const shirts = r.m.part(() => washing(r.m, [-1.2, 0, 0], [1.2, 0, 0], [0xe84f34, 0xffedd4, 0x3aada6], 1.85)),
+    yard = r.p(3, DECKS[2], 1);
+  r.m.place(shirts, 3, DECKS[2] + 2.35, 4.38);
+  let gust = 0;
+  r.every((dt) => {
+    if (game.area.room !== r.id) return;
+    const near = yard.distanceTo(game.player.pos) < 3.6;
+    if (near && !gust) {
+      game.sound.play('beat', shirts.node.position, { pitch: 1.65, gain: 0.45 });
+      game.fx.burst('lint', shirts.node.position, { count: 10, color: 0xfff4d8, speed: 2.5 });
+    }
+    gust = Math.min(1, Math.max(0, gust + (near ? 2.4 : -0.65) * dt));
+    shirts.node.rotation.x = -gust * (1.64 + Math.sin(game.time * 8) * 0.2) - 0.11 * Math.sin(game.time * 2);
+  });
+  // West round the stave there is a page.
+  for (const x of [2.4, 0.7, -0.8]) r.add(pickup(game, 'lint', r.p(x, DECKS[2] + 0.2, 4.9), 1, r.id));
   r.item('se-page-mooring', r.mark('page').at);
   // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.
   knocked(r, [0.7, 0, 1], DECKS.slice(1), [-1.7, 0, -1.6]);
