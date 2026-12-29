@@ -26,6 +26,9 @@ export default {
   },
   'dye.dryingloft': Object.fromEntries(['dy-2', 'dy-8', 'dy-15'].map((a) => [`${a}>dr-warm`, [foot(...LOFT[0]), ...LOFT.slice(1)]])),
   'dye.tidemark': {
+    // Annie's note hangs on the door. Stand on the paving, then step up to the paper.
+    'dy-18>dy-page-tide': [[5.9, 8, 21.3], [5.9, 2, 9.6], [1, 2, 10.1], [-3, 2, 16.4], [-6.9, 2, 16.4]],
+    'dy-page-tide>dy-19': [[-3, 2, 16.4], [2.6, 2, 16.4], [2.6, 0, 25.4], [5.3, 0, 26.4], [5.3, 0, 34.2]],
     // Down the stair in front of No. 4, and back under it to the lock.
     'dy-18>dy-19': [[5.9, 8, 21.3], [5.9, 2, 9.6], [2.6, 2, 9.6], [2.6, 0, 25.4], [5.3, 0, 26.4], [5.3, 0, 34.2]],
   },

@@ -10,8 +10,8 @@ const fold = 'drifts.fold',
 
 /** The long pin out of her own hat. */
 const pin = (m: Mind) => [
-  W("You've nothing to hold on with. Here. That's my hat pin. Throw it at something soft and it'll stay, and you can stand on it.", 'comb'),
-  W(`Or stop a wheel with it. There's one in the Creel that makes the stair sink under you.${m.room === fold ? " That hatch behind the stove goes straight through to it." : ''} It's a loan.`, 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
+  W("Here. My hat pin. Throw it into something soft and stand on it.", 'comb'),
+  W(`Or pin the wheel in the Creel. That’ll stop the stair sinking.${m.room === fold ? " Through the hatch behind the stove." : ''} It's a loan.`, 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
 ];
 const opens: Exchange[] = [
   {
@@ -19,7 +19,7 @@ const opens: Exchange[] = [
     say: (m) => [
       m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door!", 'hark'),
       ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Is that Oakum's tea I can smell on you? I couldn't smell a thing up here, before.", 'hark') : W("Is that Oakum's tea I can smell on you? Tell her to keep it in the oven. I'm not leaving this lot in a wind.", 'comb')] : []),
-      W("Teasel Wray. I comb Fleeces. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
+      W(m.flag('sixth.home') ? "Teasel Wray. All six Fleeces home, thanks to you." : "Teasel Wray. I comb Fleeces. Five here. My sixth’s still out on the Fleece Walk. That’s Bolster you’re leaning on. Bolster has cold feet and wants everybody told."),
       ...(m.n.is('tacking') ? [] : pin(m)),
     ],
   },
@@ -101,10 +101,10 @@ const asks: Exchange[] = [
     ask: 'How many Fleeces are there?',
     when: (m) => m.met > 0 && !m.flag('sixth.home'),
     say: (m) => [
-      W("Six went up. Five come when they're called. One stands off by itself with its face in the wind, and has done since before I had these hands.", 'hark'),
+      W("Five come when they're called. One stands by itself on the Fleece Walk, facing the wind.", 'hark'),
       W("I don't know its complaint. That's how I know it's bad."),
       m.n.is('toll') ? W("I hear you’ve got a little bell on your head. Just the size it likes.", 'point') : W("The Provost up in the Harness has a little bell. Just the size it likes.", 'shrug'),
-      W('Ring it beside the stray on the Fleece Walk. Give it time to make up its mind.'),
+      W('Ring it beside the stray. Give it time to decide.'),
     ],
   },
   {
