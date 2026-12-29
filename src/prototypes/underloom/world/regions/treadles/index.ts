@@ -6,6 +6,7 @@ import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tilted, tube, turned, type Coat, type P } from './bed';
 import { armLights, beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, handle, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CALLS, CLIMB, DRUM, LINE } from './street';
+import { pumps } from './oilers';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -69,7 +70,10 @@ const lives: Lives = {
     wet(r);
     crankshaft(r);
     armLights(r);
+    pumps(r);
     if (!r.flag('#left')) glance(r, 'tr-5', 1.07, 0.18);
+    glance(r, 'tr-6', -1.36, 0.17, () => r.flag('#left') && !r.flag('#right'));
+    glance(r, 'tr-7', 2.75, 0.21, () => r.flag('#right') && !r.flag('#left'));
     paddles(r, 'tr-patch-crank');
     flap(r);
     r.read('tr-shaft', r.p(0, 13, -22), { title: 'The Crankshaft', sort: 'ONE CASTING', text: r.flag('#treadler') ? 'Once a minute, all the way round, with somebody’s bedspread on the third elbow.' : 'It has not turned since the Treaders lived here. There are lamps hung on it at the height people used to be.' }, 3);

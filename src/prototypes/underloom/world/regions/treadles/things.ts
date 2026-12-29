@@ -70,11 +70,11 @@ export function halo(r: Room, at: V3, color: number, size: number, level: number
 }
 
 /** Whoever comes in at `door` finds the picture coming round to what the room is about. A hand on the camera has the say, and so has having gone on. */
-export function glance(r: Room, door: string, yaw: number, pitch: number) {
+export function glance(r: Room, door: string, yaw: number, pitch: number, ready = () => true) {
   const at = r.p(...r.doors[door].at),
     { rigging: c, input, player: p } = r.game;
   let left = 0;
-  r.onEnter(() => void (left = p.pos.distanceTo(at) < 5 ? 2.4 : 0));
+  r.onEnter(() => void (left = ready() && p.pos.distanceTo(at) < 5 ? 2.4 : 0));
   r.every((dt) => {
     if (left <= 0) return;
     if (input.look.x || input.look.y || p.pos.distanceTo(at) > 9) return void (left = 0);
