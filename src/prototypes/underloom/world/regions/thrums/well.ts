@@ -623,7 +623,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
   r.outlook();
   r.daylight();
   const { x: X, half: H, foot, spring } = PANE,
-    h = new Hollow(m, r, { wall: { tex: 'paper', solid: 'stone' }, floor: { ...tread, tint: 0xb09890, uv: 3.8 }, roof: { tex: 'plain', tint: SHADE, glow: 0.45, solid: false } });
+    h = new Hollow(m, r, { wall: { tex: 'paper', solid: 'stone' }, floor: { ...tread, tint: 0xb09890, uv: 3.8 }, roof: { tex: 'plain', tint: SHADE, glow: 0.45, solid: 'stone' } });
   /* The hall. Coved, so that there is no line where the wall ends and the shade begins. */
   h.space({
     line: WALL,
@@ -632,6 +632,9 @@ export function stairwell(m: Mason, r: ShapeKit) {
     roof: 39.3,
     look: (p, n) => (n[1] > 0.9 ? [0xb09890, 0] : n[1] < -0.95 ? [SHADE, 0.45] : p[1] > 37.7 ? [blend(0xa07c68, SHADE, Math.min(1, (p[1] - 37.6) / 1.7)), 0.45] : papered(p[1])),
   });
+  // Back the cove with plaster down to the spring of the arch. From
+  // the top of the newel the near edge of the picture cuts into it.
+  m.box(0, 37.6, 0, 2 * R, 2.34, 2 * R, { tex: 'plain', tint: SHADE, glow: 0.45, double: true, solid: false, cell: 99 }, 'b');
   /* The window, as deep as the wall is thick, with a sill to sit on. */
   const tall = spring + H - foot,
     round = Array.from({ length: 17 }, (_, i): P2 => [-Math.cos((i / 16) * Math.PI), (spring - foot + Math.sin((i / 16) * Math.PI) * H) / tall]);
@@ -724,7 +727,15 @@ export function stairwell(m: Mason, r: ShapeKit) {
   post(-0.6, 0.05, 0, 5.4, 0.9);
   post(61.7, 0.3, 25.5, 29.8, 0.62, sunlit);
   const [px, , pz] = half(r, 'th-3').at(POST);
-  newel(m, px, top.y, top.y + 4.4, pz, 0.62, sunlit);
+  // No room for the usual ball under the plaster. A turned cap just over
+  // the two turns of the washing line, broad enough for the laundress to sit on.
+  c.turned(m, px, top.y, pz, [[0, 0.5], [0.25, 0.53], [0.41, 0.36], [2.21, 0.33], [2.37, 0.5], [3.32, 0.5], [3.39, 0.82], [3.5, 0.86], [3.58, 0.78]], 16, sunlit);
+  // A spare spring peg, one jaw over the rim.
+  m.at(px - 0.46, top.y + 3.58, pz + 0.24, -0.42, () => {
+    for (const y of [0, 0.065]) m.box(0, y, 0, 0.107, 0.058, 0.69, c.deco({ tex: 'plank', tint: 0xffbb69, glow: 0.21 }));
+    m.bar([-0.08, 0.062, -0.03], [0.08, 0.062, -0.03], 0.064, c.deco({ tex: 'plain', tint: RED }), 8);
+  });
+  r.mark('peg', px - 0.46, top.y + 3.7, pz + 0.24);
   // Where a tread is gone somebody has laid a board, from the one below it on to the edge of the one above.
   const gap = FLIGHTS[1];
   c.beam(m, up(gap.t + 1.45 * RUN, 2.6, gap.y + 2 * RISE + 0.06), up(gap.t + 3 * RUN + 0.35, 2.6, gap.y + 4 * RISE + 0.1), 1.6, 0.24, { ...tread, tint: 0xd8b48c, cell: 1.5 });
