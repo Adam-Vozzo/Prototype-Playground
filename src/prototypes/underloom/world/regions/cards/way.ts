@@ -508,6 +508,35 @@ const canyon: Shapes['canyon'] = (m, r) => {
 
 /* ---------- The Waste Chute ---------- */
 
+/** Discarded cards go back up the wall, laced at either end. The weight
+ * pulls the lower roller tight. Only the middle of a leaf can buckle. */
+function takeUp(m: Mason, at: number, bottom: number, count: number) {
+  const step = 3.8, height = count * step;
+  const edge = deco({ ...oak, cell: 99, tint: 0x523530 }),
+    pin = deco({ ...iron, cell: 99, tint: 0xffbd78, glow: 0.45 });
+  m.at(at, bottom, 0, 0, () => {
+    for (const y of [0, height]) {
+      m.bar([-3.4, y, 0.6], [3.4, y, 0.6], 0.54, edge, 16);
+      for (const s of [-1, 1]) {
+        m.box(s * 3.33, y - 0.64, 0.42, 0.46, 1.28, 0.9, edge, 'n');
+        m.bar([s * 3.33, y, 0.85], [s * 3.33, y, 1.03], 0.32, pin, 10);
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      const y = i * step, bow = 0.24 * Math.sin(2.36 * i);
+      const page = deco({ tex: 'punched', tint: [0xb69c86, 0xd4bda1, 0x9c9190][i % 3], glow: 0.35 });
+      for (const s of [-1, 1]) {
+        const l = Math.min(s * 2.94, 0), h = l + 2.94;
+        const leaf = (x: number, dy: number): P => [x, y + dy, x ? 1.14 : 1.14 + bow];
+        m.quad(leaf(l, 0.1), leaf(h, 0.1), leaf(h, 3.7), leaf(l, 3.7), page);
+        m.box(s * 2.94, y + 0.1, 1.09, 0.12, 3.6, 0.2, edge);
+        for (const dy of [0.08, 3.72]) beam(m, leaf(l, dy), leaf(h, dy), 0.11, 0.14, edge);
+        for (const x of [1.96, 2.42]) m.bar([s * x, y - 0.24, 1.23], [s * x, y + 0.24, 1.23], 0.07, pin, 5);
+      }
+    }
+  });
+}
+
 const head: Shapes['chute'] = (m, r) => {
   const x0 = -r.w / 2 + 0.6, cx = 1.5, cz = 0;
   const tin: Coat = { tex: 'iron', tint: 0xdceaff, glow: 0.74, solid: 'glass', cell: 3 },
@@ -527,7 +556,28 @@ const head: Shapes['chute'] = (m, r) => {
   m.lamp(-13.8, 3.2, 9, LAMP, 9, 5);
   side(m, r, 'n', { coat: shell, piers: false });
   side(m, r, 'e', { coat: shell, piers: false, wins: [-5, 3, -5].map((at, i) => ({ at, y: 8 + i * 18, w: 6, h: 12 })) });
-  side(m, r, 's', { coat: shell, piers: false, wins: [{ at: 6, y: 16, w: 6, h: 12, open: true }, { at: -6, y: 34, w: 6, h: 12, open: true }] });
+  side(m, r, 's', { coat: shell, piers: false, wins: [
+    { at: 6, y: 16, w: 6, h: 12, open: true }, { at: -6, y: 34, w: 6, h: 12, open: true },
+    { at: 6.6, y: 31, w: 8.4, h: 25, open: true },
+  ] });
+  onWall(m, r, 's', () => {
+    takeUp(m, -0.2, 9, 13);
+    // A louvred sill hides the underside of the neighbouring gallery.
+    for (const y of [31, 43.5]) {
+      m.box(-6.6, y, 0.24, 8.95, 0.38, 0.54, deco(oak));
+      beam(m, [-10.78, y + 12.5, 0.18], [-2.45, y + 0.22, 0.18], 0.32, 0.29, deco(oak));
+    }
+    for (const x of [-10.62, -7.76, -5.04, -2.56]) m.box(x, 30.8, -0.12, 0.29, 25.4, 0.38, deco(iron));
+    for (let j = 0; j < 15; j++) {
+      const y = 31 + j * 1.58;
+      m.box(-6.6, y + 0.23, -0.37, 8.46, 0.12, 0.5, deco(oak), 'ew');
+      if (j < 7) m.box(-6.6, y + 0.35, -0.51, 8.46, 1.48, 0.09, deco({ tex: 'punched', tint: 0xf8dfb5, glow: 0.72 }), 'newtb');
+    }
+  });
+  onWall(m, r, 'w', () => takeUp(m, 6.5, 5, 12));
+  onWall(m, r, 'e', () => takeUp(m, 6.97, 39, 7));
+  m.lamp(7, 39, 10, 0xffedbc, 19, 5.8);
+  r.halo(8, 37, 10.8, 0xffdd93, 10, 0.35);
   // A card with the holes still in, across each of the lights in the east.
   for (const [z, y] of [[-5, 8], [3, 26], [-5, 44]]) {
     m.box(15.94, y, z, 0.04, 12, 6, deco({ tex: 'punched', glow: 0.95, tint: 0xffebbb }), 'ensbt');
@@ -547,7 +597,7 @@ const head: Shapes['chute'] = (m, r) => {
       beam(m, [x, y + 0.52, -10.94], [x + 10, y + 10, -10.94], 0.27, 0.19, deco(frame));
       beam(m, [x, y + 10, -10.71], [x + 10, y + 0.52, -10.71], 0.27, 0.19, deco(frame));
     }
-    const z = i % 2 ? 8.86 : -8.55;
+    const z = i < 4 && i % 2 ? 8.86 : -8.55;
     m.box(14.87, y, z, 1.15, 0.44, 1.38, frame, 'e');
     m.box(14.65, y + 0.44, z, 0.6, 1.48, 0.65, deco({ tex: 'plain', tint: WHITE, glow: 0.97 }), 'b');
     m.box(14.65, y + 1.92, z, 0.88, 0.17, 0.92, seam);
@@ -573,7 +623,17 @@ const head: Shapes['chute'] = (m, r) => {
   m.bar([-15.45, 4.85, 1.4], [-14.76, 4.85, 1.4], 0.43, seam, 10);
   m.bar([-14.76, 4.85, 1.4], [-14.67, 4.85, 1.4], 0.24, deco({ tex: 'plain', tint: WHITE, glow: 1 }), 8);
   r.halo(-14.62, 4.85, 1.4, LAMP, 2.2, 0.6);
-  m.lamp(-13.12, 4.8, 1.4, LAMP, 10, 1.8);
+  m.lamp(-13.12, 4.8, 1.4, LAMP, 10, 3.7);
+  // A brass mouth to the pit. The green binding turns up to the call handle.
+  for (const x of [-11, -2]) {
+    const s = x === -11 ? -1 : 1;
+    m.box(x + 0.22 * s, -0.9, 4.75, 0.61, 0.91, 9.55, deco({ ...iron, tint: 0x836b62 }), 'ns');
+    for (let j = 0; j < 9; j++) m.box(x + 0.24 * s, 0.013, j + 0.75, 0.27, 0.012, 0.45, seam);
+  }
+  m.box(-11.98, 0.01, 6.26, 1.04, 0.014, 6.82, band, 'b');
+  for (const x of [-12.54, -11.42]) m.box(x, 0.01, 6.26, 0.08, 0.016, 6.82, seam, 'b');
+  m.box(-12.83, 0.01, 1.6, 3.42, 0.018, 3.08, deco(oak), 'b');
+  c.lamp(m, r, -15.3, 2.5, 3.9, { kind: 'wall', yaw: PI / 2, color: LAMP, reach: 7, power: 2.6 });
   m.box(-13.4, 62, 1.4, 3.6, 0.5, 0.6, { ...oak, solid: false });
   // Twelve saddles tie the spiral to the king post.
   for (let i = 1; i <= 12; i++) {
@@ -628,7 +688,7 @@ const chute: Shapes['chute'] = (m, r) => {
   r.floor(brick);
   m.box(16, 108, 0, 66, 0.6, 32, brick);
   m.box(-33, 108, 12, 32, 0.6, 8, brick);
-  r.mist(0, 0, 0, 98, 108, 32, 0x754360, 0.015);
+  r.mist(0, 0, 0, 98, 108, 32, 0x583b56, 0.011);
   // The ironwork under the tray. A return belt goes up behind the bars.
   m.at(-109, 80, 120, 0, () => {
     for (const x of [62, 76, 90, 104, 118, 132, 146, 156]) {
@@ -690,11 +750,40 @@ const chute: Shapes['chute'] = (m, r) => {
       const v = sorter.getPointAt(i / 12);
       beam(m, [111, -57.27, -117], [v.x, -57.23, v.z], 0.52, 0.22, deco(oak));
     }
-    for (const t of [0.3, 0.67, 0.9]) {
-      const q = elbow.getPointAt(t);
-      m.bar([q.x, -80, q.z], [q.x, q.y - 0.48, q.z], 0.45, deco(iron), 8);
-      m.bar([q.x, q.y - 0.48, q.z], [q.x, q.y - 0.14, q.z], 0.12, deco(iron), 8);
+    // The descending end rests on trestles. See the next one through
+    // the first, and the punched stock in the light beyond the last.
+    const strut = deco({ ...oak, cell: 5, tint: 0x9e785c, glow: 0.36 });
+    for (const t of [0.24, 0.43, 0.63, 0.87]) {
+      const q = elbow.getPointAt(t), v = elbow.getTangentAt(t), h = q.y - 0.64;
+      m.at(q.x, 0, q.z, Math.atan2(-v.z, v.x), () => {
+        m.box(0, h - 0.6, 0, 0.54, 0.6, 7.4, strut);
+        for (const s of [-1, 1]) {
+          m.bar([0, h, s], [0, q.y - 0.12, s], 0.14, deco(iron), 6);
+          m.box(0, -80, s * 3.2, 0.64, h + 79.52, 0.68, strut, 'tb');
+          if (h > -76) beam(m, [0, h - 3, s * 3.2], [0, h - 0.45, s * 0.73], 0.38, 0.31, strut);
+          m.bar([0, h - 1.2, s * 3.2], [0, h - 0.72, s * 3.2], 0.56, gold, 8);
+        }
+      });
     }
+    const glow = deco({ tex: 'punched', tint: 0xffc481, glow: 1.25, cell: 6 });
+    for (const z of [-129, -117]) {
+      m.box(157.23, -78, z, 0.18, 28, 10.5, glow, 'ensbt');
+      for (const y of [-78, -72, -65, -58, -50])
+        m.box(156.8, y, z, 0.88, 0.77, 11.6, strut, 'e');
+      for (const dz of [-5.4, -1.6, 1.6, 5.4])
+        m.box(156.4, -80, z + dz, 0.55, 31, 0.46, strut, 'b');
+    }
+    // The bell mouth at the joint belongs to this side of the wall.
+    m.arch(142, -80, -105.14, 10.6, 9.4, 7.4, 8.3, 1.2, strut, 12);
+    for (const x of [137.84, 146.16]) {
+      m.box(x, -80, -105.8, 0.86, 6.9, 0.4, deco(iron), 'b');
+      for (const y of [-78.1, -74.8]) {
+        m.box(x, y, -106.05, 0.98, 0.32, 0.36, gold);
+        m.box(x, y + 0.32, -106.05, 0.56, 0.92, 0.32, glow);
+        r.halo(x, y + 0.77, -106.27, 0xffb567, 3, 0.58);
+      }
+    }
+    m.lamp(152, -70, -121, 0xffbc69, 24, 6);
     m.lamp(126, -52, -118, LAMP, 32, 3);
     m.lamp(141, -71, -113, 0xff7755, 17, 3);
   });

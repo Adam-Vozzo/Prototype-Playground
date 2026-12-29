@@ -28,7 +28,7 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Last Card** - A brass line curls out of the open drawer at ca-14 and takes you round a dark well to the one pair of scissors shining in the card.
 - **Reading** - Tier on tier of silent cards faces a single lamp above the Reader, with the whole circle of floor left clear.
 - **Misfiled** - The corners of a hundred reprieves turn down towards a desk under a green shade.
-- **Waste Chute** - A silver shaving runs from the drawer to the flap, shedding white dots as it goes.
+- **Waste Chute** - A silver shaving runs from the drawer to the dye vats. The white dots come out in colours.
 
 ## The three pictures
 
@@ -143,7 +143,7 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Turn**: from the upper stair, its back. **Rest**: the light on the floor, which one can stand in. **Leave**: the inside of a drawer, a line of light, and one is in the Index, under one's own name. Or, with the new hand, out by the seam.
 
 ### The Waste Chute (laughter)
-- **Enter**: a ledge and a tin lip. **Question**: how far? **Steps**: one. **Turn**: the flap. **Rest**: none. **Leave**: as confetti, over the Creel. Not a place, a breath: keep it short.
+- **Enter** on the green walk. **Question** — how far do the white dots fall? **Steps** — one, then steer for the brass buttons. **Turn** off for the High Racks at the green strip. **Rest** beside the bucket if you took the turn. **Leave** under the great teeth, on the [long ride down to Vent Foot](../shapes/waste-ride.md).
 
 ### The Storm Door (doesn't know it)
 - **Enter**: wet, grey, loud. **Question**: what is in all this card? **Steps**: round swollen stacks, over puddles. **Turn**: somebody up in the rafters picks a pocket. **Rest**: under the bang of the door, out of the wind. **Leave**: weather, or lamps in the dark.
