@@ -60,4 +60,14 @@ Frame keys are on this checkout under `out/`, as on the ranked sheet. Positions 
 | 12 | Knot Hall | old/12 | -10.0, 0.0, 13.8 | Three white discs burn through the foot of the green cord. Shade and bind the cut strands so the cord wins. |
 | 13 | Hanging Garden | thwalk/193 | 2.1, 0.0, 13.3 | The cup floats over a featureless green floor. Lay one great sunken saucer in the grass under the cup. |
 | 14 | Snips’ Gallery | thwalk/205 | -7.3, 0.4, -3.0 | The aisle ends at a wall of identical scallops. Lift the valance at the crossing and spill footlight across it. |
-| 15 | West Fray | thwalk/164 | 0.1, -0.0, 7.1 | A brown cliff cuts the pink road off under a plank wall. Carry the cloth into a deep, belled porch at the far end. |
+| 15 | West Fray | thwalk/164 | 0.1, 0.0, 7.1 | A brown cliff cuts the pink road off under a plank wall. Carry the cloth into a deep, belled porch at the far end. |
+
+## Back through the doors
+
+Fourteen repairs in eleven rooms. Rank 12 stays with the boss pass. The Heap stays as it was. The two sheets in this checkout are `out/Thrums-15.jpg` and `out/Thrums-after.jpg`.
+
+I crossed from the Pipe to the Long Drop and from the Drop to the Ropewalk without a reset. Both looks up happened. Both still ended against a flat wall. In the Ropewalk I tried narrow slits between coils. They looked like luminous bars, so the light now falls on the upper turns themselves.
+
+Four places needed a larger change of shape. At the Landing it is the arcade the jumping boards follow. At the Runoff it is the bolted mouth of the pipe, at the Garden the saucer the hanging cup has left behind and at West Fray the cloth hood under which the bell sounds. The other changes are local joins, light and edges.
+
+The hero walked all 105 directed pairs in the eleven changed rooms, including 64 in the Ropewalk, with the moves for return visits. The separate waking, boot chase, slide and crouch checks passed. The ground survey still finds discrepancies at the Ropewalk net and rope road and beside a coil in the Slipway. The four walks into corners were a test of the old fall, not a survey of every foothold.

@@ -656,6 +656,22 @@ function pen(m: Mason, r: ShapeKit) {
     }
     m.box(x, 0, out + lining / 2, w + 2 * lining, h, lining, boards, 'b');
     for (const y of [0, h - 0.26]) m.box(x, y, out - 0.045, w, 0.26, 0.12, { ...boards, solid: false, tint: 0x705046 }, 's');
+    // Seven turns show through the lining, wet below, sunlit at the lip.
+    // Only their inner half is visible. Keep the timber clear of the kicks.
+    for (let i = 0; i < 7; i++) {
+      const y = (i + 0.5) * h / 7, tint = blend(0x477478, 0xeac492, i / 6);
+      for (let j = 0; j < 4; j++) {
+        const p = (s: number, t: number): P => [x + s * 1.81, y + 0.349 * Math.sin(t * Math.PI / 4) + s * 0.047, out - 0.035 - 0.13 * Math.cos(t * Math.PI / 4)];
+        m.quad(p(1, j - 2), p(-1, j - 2), p(-1, j - 1), p(1, j - 1), { tex: 'twist', tint: c.shade(tint, [0.53, 0.82, 1, 0.92][j]), glow: 0.18 + i * 0.045, solid: false, cell: 99 },
+          [[0, j / 4], [3, j / 4], [3, (j + 1) / 4], [0, (j + 1) / 4]]);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const X = x + s * 1.49;
+      m.box(X, 0, out - 0.21, 0.24, h, 0.22, { ...boards, solid: false }, 'tbs');
+      for (let j = 0; j < 4; j++)
+        c.tube(m, [[X, j + 0.42, out - 0.25], [X - s * 0.08, j + 0.61, out - 0.39], [X + s * 0.48, j + 0.87, out - 0.59]], 0.063, { tex: 'twist', tint: 0xe8c598, solid: false, glow: 0.32, cell: 99 }, { n: 4, caps: false });
+    }
     const N = 7;
     for (let i = 0; i < N; i++) {
       const y = ((i + 0.5) * h) / N,

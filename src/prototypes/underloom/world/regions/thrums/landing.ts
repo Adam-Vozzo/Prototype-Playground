@@ -44,7 +44,7 @@ const STEP = 3.4,
 function walls(m: Mason, r: ShapeKit) {
   const hidden: Coat = { ...flat(0x174844, 0.4), solid: 'stone' };
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, hidden, { reveal: { ...stone, tint: 0xa8d0c0 } });
-  // The far sides are only light and water in the air. The two one stands beside are laid in stone, as high as the light is.
+  // At water level, haze. Above it the walk comes right up against the masonry.
   const rows = [0, 5, LAKE - 0.2, 15, 19.5, 24, 32];
   for (const side of ['n', 'e', 's', 'w'] as const) {
     const L = side === 'n' || side === 's' ? W : D,
@@ -54,7 +54,7 @@ function walls(m: Mason, r: ShapeKit) {
       panel(m, r, side, -L, L, rows[i - 1], rows[i], (x, y) => {
         const [px, pz] = place(x),
           t = air(px, y, pz);
-        return near && y > LAKE ? { tex: 'plaster', tint: blend(t, 0xc0f8d4, 0.4), glow: 0.5, solid: false, cell: 99, uv: 4 } : flat(t, 0.86);
+        return y > LAKE ? { tex: near ? 'plaster' : 'quaystone', tint: blend(t, 0xc0f8d4, near ? 0.4 : 0.18), glow: near ? 0.5 : 0.38, solid: false, cell: 99, uv: 4 } : flat(t, 0.86);
       }, { w: near && i > 2 ? 5 : 4 });
   }
   // Two corners are rounded off: from over the water there is no box.
@@ -63,24 +63,42 @@ function walls(m: Mason, r: ShapeKit) {
       for (let i = 0; i < 6; i++) {
         const p = (n: number, y: number): P => [cx + Math.cos(((a0 + n * 15) * Math.PI) / 180) * q, y, cz - Math.sin(((a0 + n * 15) * Math.PI) / 180) * q],
           [a, b] = [p(i, 0), p(i + 1, 0)];
-        m.quad(p(i + 1, rows[j - 1]), p(i, rows[j - 1]), p(i, rows[j]), p(i + 1, rows[j]), { ...flat(air((a[0] + b[0]) / 2, (rows[j - 1] + rows[j]) / 2, (a[2] + b[2]) / 2), 0.86), solid: 'stone' });
+        m.quad(p(i + 1, rows[j - 1]), p(i, rows[j - 1]), p(i, rows[j]), p(i + 1, rows[j]), { ...stone, tint: air((a[0] + b[0]) / 2, (rows[j - 1] + rows[j]) / 2, (a[2] + b[2]) / 2), glow: 0.46, cell: 99 });
       }
-  // It goes on: arch behind arch, the way a cistern is built, and other people's lamps a long way in.
-  const far = silhouettes(m, r, 0.92, 0.09),
-    arch = (side: 'n' | 'e', x: number, w: number, spring: number, tint: number, out: number, lo = LAKE - 0.3) => {
-      const n = 12;
-      far.band(side, [...Array.from({ length: n + 1 }, (_, i): [number, number, number] => [x - Math.cos((i / n) * Math.PI) * w, spring + Math.sin((i / n) * Math.PI) * w * 0.9, 33])], tint);
-      for (const s of [-1, 1]) far.band(side, [[x + s * w, lo, 33], [x + s * (w + out), lo, 33]].sort((a, b) => a[0] - b[0]) as [number, number, number][], tint);
-    };
-  arch('n', X - 0.6, 3, 15.4, 0x84e4bc, 1.4);
-  arch('n', X - 5.4, 1.2, 15, 0x84e4bc, 0.9);
-  arch('n', X - 0.2, 6.2, 17, 0x5cc8a4, 2.2);
-  arch('e', -3.4, 3.4, 15.8, 0x5cc8a4, 1.4);
-  arch('e', -3, 6, 16.6, 0x3ca488, 3);
+  const far = silhouettes(m, r, 0.92, 0.09);
   // The near ones are blind: a shallow arch, and nothing in it but damp.
   for (const [side, x, w, tint] of [['s', 2.6, 3.4, 0x2c9478], ['s', 12, 3.4, 0x237c68], ['w', -7.6, 3.4, 0x268470], ['s', -16, 2, 0x237c68], ['w', 12.4, 1.8, 0x2c9478]] as const)
     far.band(side, Array.from({ length: 13 }, (_, i): [number, number, number] => [x - Math.cos((i / 12) * Math.PI) * w, 12.02, 15.6 + Math.sin((i / 12) * Math.PI) * w * 0.9]), tint);
-  arch('n', -9.4, 1.9, 16.4, 0x48ac90, 1.2);
+  // The courses return around the blind arches beside the climb. The
+  // knees of the quay are down in the water, black up to the tide mark.
+  for (const [side, centres, spring] of [['e', [-5.1, 1.6, 8.3], 17.2], ['n', [-9, -2.3, 4.4], 24.6]] as const)
+    onWall(r, m, side, () => {
+      const rim: Coat = { ...stone, solid: false, cell: 99, tint: 0x7cb0a4, glow: 0.28 };
+      for (const x of centres) {
+        const at = (i: number, radius: number, z: number): P => [x + radius * Math.cos(i * Math.PI / 17), spring + radius * Math.sin(i * Math.PI / 17), z];
+        // Recesses backing the arches stop at the spring of the next one.
+        for (let i = 0; i < 17; i++) {
+          const a0 = at(i, 2.8, 0.074), a1 = at(i + 1, 2.8, 0.074);
+          m.quad([a0[0], LAKE - 0.1, a0[2]], a0, a1, [a1[0], LAKE - 0.1, a1[2]],
+            { ...rim, double: true, tint: 0x29545c, glow: 0.26, uv: 3.4 });
+          const o = 0.31 + (i === 8 ? 0.12 : i % 3 * 0.028), b = i + 0.986,
+            block = { ...rim, double: true, tint: c.shade(0x84b8ac, 0.84 + (i * 7 % 5) * 0.065) };
+          m.quad(at(i, 2.76, o), at(i, 3.34, o), at(b, 3.34, o), at(b, 2.76, o), block);
+          for (const radius of [2.76, 3.34]) m.quad(at(i, radius, 0), at(i, radius, o), at(b, radius, o), at(b, radius, 0), block);
+        }
+        for (const s of [-1, 1]) {
+          const u = x + s * 3.05;
+          m.box(u, LAKE - 0.5, 0.14, 0.56, spring - LAKE + 0.5, 0.32, rim);
+          for (let y = spring - 0.25; y > LAKE; y -= 1.24)
+            m.box(u, y, 0.16, 0.59, 0.09, 0.35, { ...rim, tint: 0x38685c });
+          m.box(u, spring - 0.26, 0.18, 0.63, 0.25, 0.46, { ...rim, tint: 0xd2d6b0 });
+        }
+        for (let i = 0; i < 7; i++) {
+          const a = x + 1.6 * Math.sin(i * 5.8), y = spring + 2.61 - (a - x) ** 2 * 0.19;
+          m.quad([a, y, 0.15], [a + 0.12, y, 0.15], [a + 0.065, y - 0.61 - (i * 5 % 7) * 0.28, 0.15], [a, y, 0.15], { ...rim, tint: 0x305753, double: true });
+        }
+      }
+    });
 }
 
 /** Overhead: a tent of old sacking on ropes, drawn up to the light; the throat; the net in it; and what hangs over the net. */
