@@ -76,7 +76,7 @@ export function createSound(signal: AbortSignal) {
     // Output may be unavailable, including when a device has exhausted its contexts.
   }
   const silent = () => {};
-  return { update: silent, event: silent, setActive: silent, setMuted: silent, setFalls: silent };
+  return { ctx: undefined, update: silent, event: silent, setActive: silent, setMuted: silent, setFalls: silent };
 }
 
 function coast(ctx: AudioContext) {
@@ -302,6 +302,12 @@ function coast(ctx: AudioContext) {
     const weight = unit(strength);
     const pitch = vary();
     switch (name) {
+      case 'boost':
+        // The plate engages once, then air sweeps out to either side.
+        burst(215, 80, 0.2, 0.82, 0, 0, 0.006);
+        burst(180, 1280 * pitch, 0.51, 0.38, -0.52, 0.018, 0.08);
+        burst(340, 1810 * pitch, 0.65, 0.25, 0.52, 0.042, 0.11);
+        break;
       case 'mantle':
         burst(340, 145, 0.14, 0.53, -0.3, 0, 0.008);
         burst(430, 190, 0.13, 0.36, 0.34, 0.047, 0.008);
@@ -352,6 +358,7 @@ function coast(ctx: AudioContext) {
   }
 
   return {
+    ctx,
     update,
     event,
     setFalls(points: readonly Fall[]) {

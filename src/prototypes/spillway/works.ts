@@ -23,6 +23,7 @@ import { fenestration } from './fenestration';
 import { headhouse } from './headhouse';
 import { beacons } from './beacons';
 import { apron } from './apron';
+import { treads } from './treads';
 import { halls } from './arcades';
 import * as T from 'three';
 import { casting, orange, pale, randomSource, steel } from './casting';
@@ -810,7 +811,11 @@ export function waterworks(
   viaduct(forms, plants, solids);
   concourses(forms, plants, solids);
   orchard(forms, plants, solids);
+  const updatePads = treads(forms, scene);
   forms.build();
   plants.build();
-  return update;
+  return (time: number, d: number) => {
+    update(time, d);
+    updatePads(time);
+  };
 }

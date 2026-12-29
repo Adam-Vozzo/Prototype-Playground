@@ -5,6 +5,7 @@ import type { MountFn } from '../../types';
 import { Runner, idle, step, clamp, type Action } from './runner';
 import { createView } from './view';
 import { createSound } from './sound';
+import { songs, soundtrack } from './music';
 import { hud } from './hud';
 import { generate, nextCourse, seed, layout, layoutFor, type Layout } from './course';
 import css from './style.css?inline';
@@ -46,6 +47,8 @@ export const mount: MountFn = (root, { signal, slug }) => {
   const scores = new Map<string, number>();
   const bestForSeed = () => scores.get(bestKey()) ?? Math.max(0, Number(read(bestKey())) || 0);
   let audio: ReturnType<typeof createSound> | undefined;
+  let music: ReturnType<typeof soundtrack> | undefined;
+  let songTimer = 0;
   let running = false,
     paused = false,
     muted = false,
@@ -68,6 +71,22 @@ export const mount: MountFn = (root, { signal, slug }) => {
     noteTime = seconds;
   };
   const options = { signal };
+  const savedSong = Number(read('song'));
+  ui.song.selectedIndex = Number.isInteger(savedSong) && songs[savedSong] ? savedSong : 0;
+  ui.gain.value = read('music') ?? '50';
+  function showGain() {
+    const value = ui.gain.valueAsNumber;
+    ui.level.textContent = value ? value + '%' : 'Off';
+    ui.gain.setAttribute('aria-valuetext', ui.level.textContent);
+  }
+  showGain();
+  ui.gain.oninput = () => {
+    showGain();
+    save('music', ui.gain.value);
+  };
+  ui.nextSong.onclick = () => {
+    ui.song.selectedIndex = (ui.song.selectedIndex + 1) % songs.length;
+  };
   const playSound = () => {
     if (!audio) {
       audio = createSound(signal);
@@ -75,6 +94,22 @@ export const mount: MountFn = (root, { signal, slug }) => {
     }
     audio.setActive(true);
     audio.setMuted(muted);
+    if (!muted && ui.gain.valueAsNumber && audio.ctx) {
+      try {
+        music ??= soundtrack(audio.ctx, signal, (index) => {
+          ui.song.selectedIndex = index;
+          // A new visit starts on the following song. Retries carry on in place.
+          save('song', (index + 1) % songs.length);
+          ui.playing.textContent = songs[index].label;
+          clearTimeout(songTimer);
+          songTimer = window.setTimeout(() => ui.playing.replaceChildren(), 2800);
+        }, () => message('Music unavailable'));
+        music.resume(ui.song.selectedIndex, ui.gain.valueAsNumber);
+      } catch {
+        // A disabled media decoder shouldn't interrupt a run or its sound effects.
+        message('Music unavailable');
+      }
+    }
   };
   const locked = () => document.pointerLockElement === canvas;
   function unlock() {
@@ -116,6 +151,7 @@ export const mount: MountFn = (root, { signal, slug }) => {
     clear();
     paused = true;
     unlock();
+    music?.pause();
     audio?.setActive(false);
     ui.menu(player, best, false, !running);
   }
@@ -137,6 +173,7 @@ export const mount: MountFn = (root, { signal, slug }) => {
     if (pending) return;
     clear();
     unlock();
+    music?.pause();
     audio?.setActive(false);
     setBusy(button, true);
     ui.loading.textContent = 'Building course';
@@ -183,6 +220,7 @@ export const mount: MountFn = (root, { signal, slug }) => {
       }
       clear();
       unlock();
+      music?.pause();
       ui.menu(player, best, pb, false);
     }
   }
@@ -362,6 +400,10 @@ export const mount: MountFn = (root, { signal, slug }) => {
         return;
       }
       if (player.finished || paused) return;
+      if (running && e.code === 'KeyN' && !e.repeat) {
+        music?.next();
+        return;
+      }
       if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
       if (e.code === 'KeyR' && !e.repeat) {
         player.reset(e.shiftKey);
@@ -450,6 +492,7 @@ export const mount: MountFn = (root, { signal, slug }) => {
   }
   frame = requestAnimationFrame(update);
   return () => {
+    clearTimeout(songTimer);
     cancelAnimationFrame(frame);
     resize.disconnect();
     unlock();

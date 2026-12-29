@@ -231,6 +231,7 @@ if (builder) {
     '-stairs',
     '-gantry',
     '-speed',
+    '-boosts',
     '-baths',
     '-quay',
     '-yards',

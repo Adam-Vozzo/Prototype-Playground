@@ -295,6 +295,21 @@
   );
   mask: repeating-linear-gradient(90deg, #000 0 6.5px, transparent 6.5px 9px);
 }
+.sw-boost {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  padding: 3px 8px;
+  background: #74ffac;
+  color: #092c24;
+  text-shadow: none;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: skew(-10deg);
+}
+.sw-speed:has(.sw-boost:not([hidden])) .sw-meter {
+  background: linear-gradient(90deg, #74ffac var(--amount), #092c2499 var(--amount));
+}
 .sw-distance {
   right: var(--right);
   gap: 6px;
@@ -431,6 +446,78 @@
   gap: 8px;
   font-size: 14px;
   min-height: 44px;
+}
+.sw-music {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  border-top: 1px solid #ffffff36;
+  padding-top: 2px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sw-mix,
+.sw-album {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sw-mix input {
+  flex: 1;
+  min-width: 0;
+  margin: 0 2px;
+  height: 40px;
+  accent-color: #ff7849;
+  cursor: pointer;
+}
+.sw-mix span {
+  min-width: 4ch;
+  text-align: right;
+}
+.sw-album select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  font: 600 16px Arial, sans-serif;
+  padding: 0 6px;
+  color: #fff;
+  background: #0d181b;
+  border: 1px solid #ffffff70;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.sw-album .sw-music-next {
+  flex: 0 0 80px;
+}
+@media (max-width: 355px) {
+  .sw-album .sw-music-next {
+    flex-basis: 55px;
+  }
+  .sw-music-next svg {
+    display: none;
+  }
+}
+.sw-playing:not(:empty) {
+  position: absolute;
+  top: calc(var(--top) + 48px);
+  left: var(--left);
+  background: #102025c9;
+  border-left: 3px solid var(--hot);
+  border-radius: 0 4px 4px 0;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+@media (max-height: 480px) and (pointer: coarse) {
+  .sw-playing:not(:empty) {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .sw-album select:hover {
+    border-color: #ff936f;
+  }
+  .sw-mix input:hover {
+    accent-color: #ff936f;
+  }
 }
 .sw-links {
   justify-content: space-between;

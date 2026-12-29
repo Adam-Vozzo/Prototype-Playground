@@ -1,4 +1,5 @@
 import { center, finish, hasIntake, gates, height, track, walls } from './course.ts';
+import { boostPads } from './boosts.ts';
 import {
   body,
   ceiling,
@@ -17,6 +18,8 @@ export const step = 1 / 120;
 export const tune = {
   run: 7.2,
   max: 19,
+  boostMax: 24,
+  boostDuration: 1.5,
   slideCatch: 14,
   gravity: 24,
   takeoff: 8.4,
@@ -33,7 +36,7 @@ export const tune = {
   reach: 1.52,
   radius: body.radius,
 };
-export type Action = 'jump' | 'kick' | 'mantle' | 'land' | 'fall' | 'gate' | 'finish';
+export type Action = 'jump' | 'kick' | 'mantle' | 'land' | 'fall' | 'gate' | 'finish' | 'boost';
 export interface Input {
   forward: number;
   right: number;
@@ -52,6 +55,7 @@ export const idle = (): Input => ({ forward: 0, right: 0, jump: false, held: fal
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const ease = (v: number, goal: number, k: number) => v + (goal - v) * (1 - Math.exp(-k * step));
 const smooth = (t: number) => t * t * (3 - 2 * t);
+const boostTicks = Math.round(tune.boostDuration / step);
 // Compare on the simulation grid, even late in a run when accumulated
 // fractional seconds can move a tap exactly on the edge by one tick.
 const onBeat = (delta: number) => Math.abs(delta) < tune.reboundWindow + step / 2;
@@ -86,6 +90,9 @@ export class Runner {
   private climb?: Climb;
   private retry?: Pick<Runner, 'x' | 'd' | 'y' | 'groundGrade' | 'yaw'>;
   private world: CollisionWorld;
+  private pads = boostPads();
+  private boostedThrough = 0;
+  private remaining = 0;
   gate = 0;
   time = 0;
   falls = 0;
@@ -102,6 +109,38 @@ export class Runner {
   }
   get rebound() {
     return Math.max(0, 1 - (this.time - this.lastRebound) / 0.24);
+  }
+  get boost() {
+    return this.remaining / boostTicks;
+  }
+  private get limit() {
+    return tune.max + (tune.boostMax - tune.max) * smooth(Math.min(1, this.boost * 3));
+  }
+  private boostContact(emit: Emit) {
+    if (this.remaining || this.vd < 2.8 || this.vd < this.speed * 0.72) return;
+    for (const pad of this.pads) {
+      if (pad.d > this.d) break;
+      if (pad.d <= this.boostedThrough || this.d > pad.d + pad.depth || Math.abs(this.x - pad.x) > pad.width / 2)
+        continue;
+      if (Math.abs(this.y - pad.y - pad.dy * (this.d - pad.d)) > 0.025) continue;
+      // One impulse along the line the runner chose. A turn, brake or
+      // collision can spend it immediately. Never force the camera or steer.
+      const ratio = tune.boostMax / this.speed;
+      this.vx *= ratio;
+      this.vd *= ratio;
+      this.remaining = boostTicks;
+      this.boostedThrough = pad.d;
+      emit('boost');
+      break;
+    }
+  }
+  private capSpeed() {
+    const speed = this.speed;
+    if (speed > this.limit) {
+      const ratio = this.limit / speed;
+      this.vx *= ratio;
+      this.vd *= ratio;
+    }
   }
   get mantling() {
     return !!this.climb;
@@ -140,6 +179,8 @@ export class Runner {
     this.airTime = this.wallTime = this.falling = this.vx = this.vd = this.vy = this.queued = this.coyote = 0;
     this.lastSlide = this.lastTap = this.touchdown = this.lastRebound = -1;
     this.skid = 0;
+    this.remaining = 0;
+    this.boostedThrough = this.d;
     this.eyeLimit = 1.68;
     this.climb = undefined;
   }
@@ -155,7 +196,7 @@ export class Runner {
       const drag = Math.max(0, this.skid - 0.86) * Math.max(0, before - 3.6) * 2.4;
       const gain = ((-this.groundGrade * this.vd) / before) * 22 - 1.1 - drag;
       const impulse = this.time - this.lastSlide > 0.8 ? 1.15 : 0;
-      const speed = Math.min(tune.max, before + gain * step + impulse);
+      const speed = Math.min(this.limit, before + gain * step + impulse);
       this.lastSlide = this.time;
       if (wx || wd) {
         this.vx = ease(this.vx, wx * speed, tune.slideTurn);
@@ -168,7 +209,7 @@ export class Runner {
       const steer = alignment < 0 ? 21 : tune.steering;
       // Keep the first footfall light. A fresh jump just after contact
       // should carry as much speed as one buffered just before impact.
-      const speed = Math.max(run, onBeat(this.time - this.touchdown) ? before : before - 0.85);
+      const speed = Math.max(run, this.remaining || onBeat(this.time - this.touchdown) ? before : before - 0.85);
       this.vx = ease(this.vx, wx * speed, steer);
       this.vd = ease(this.vd, wd * speed, steer);
       if (!wx && !wd && this.speed < 0.03) this.vx = this.vd = 0;
@@ -183,6 +224,18 @@ export class Runner {
         const turn = 1 + (before / this.speed - 1) * smooth((alignment - 0.5) * 2);
         this.vx *= turn;
         this.vd *= turn;
+      }
+    }
+    // A controlled carve can hold overspeed, even where the high route
+    // curves away immediately. A sharp reversal still applies full brakes.
+    if (this.remaining && before > tune.max && !this.sliding) {
+      const after = this.speed;
+      const direction = (wx * this.vx + wd * this.vd) / before;
+      const carry = smooth(clamp((direction - 0.4) / 0.52, 0, 1));
+      if (carry > 0 && after < before) {
+        const gain = 1 + (before / after - 1) * carry;
+        this.vx *= gain;
+        this.vd *= gain;
       }
     }
   }
@@ -212,6 +265,7 @@ export class Runner {
       this.climb = undefined;
       this.vx = c.vx;
       this.vd = c.vd;
+      this.capSpeed();
       this.grounded = true;
       this.kicked = false;
       this.airTime = this.wallTime = 0;
@@ -255,7 +309,7 @@ export class Runner {
       // A deliberate kick can be aimed across the alley. The assisted
       // kick stays parallel to the wall and clears the ordinary crossing.
       const out = 5.65 + (this.queued ? Math.max(0, wx * nx + wd * nd) * 7 : 0);
-      const limit = Math.sqrt(tune.max ** 2 - out ** 2);
+      const limit = Math.sqrt(this.limit ** 2 - out ** 2);
       const push = Math.sign(along) * clamp(Math.abs(along) + 0.85, 11.5, limit);
       this.vx = nx * out - nd * push;
       this.vd = nd * out + nx * push;
@@ -271,6 +325,12 @@ export class Runner {
     if (this.finished) return;
     if (keys.jump || keys.forward || keys.right) this.started = true;
     if (this.started) this.time += step;
+    // Ease back to the regular ceiling over the last half second, even
+    // in mid-flight. Only the simulation clock spends this time.
+    if (this.remaining) {
+      --this.remaining;
+      this.capSpeed();
+    }
     if (keys.jump) this.lastTap = this.time;
     if (this.falling > 0) {
       this.falling -= step;
@@ -311,7 +371,7 @@ export class Runner {
         speed > 4.2 &&
         wx * this.vx + wd * this.vd > speed * 0.5
       ) {
-        const ratio = Math.min(tune.max, speed + (low ? 3.1 : 2.2)) / speed;
+        const ratio = Math.min(this.limit, speed + (low ? 3.1 : 2.2)) / speed;
         this.vx *= ratio;
         this.vd *= ratio;
         this.lastRebound = this.time;
@@ -345,7 +405,7 @@ export class Runner {
           this.vd > 2
         ) {
           this.vx = -w.side * 4.6;
-          this.vd = Math.min(this.vd, Math.sqrt(tune.max ** 2 - this.vx ** 2));
+          this.vd = Math.min(this.vd, Math.sqrt(this.limit ** 2 - this.vx ** 2));
           break;
         }
       }
@@ -419,10 +479,13 @@ export class Runner {
     this.eyeLimit = Math.min(1.68, ceiling(boxes, this.x, this.d, this.y) - this.y - 0.15);
 
     if (this.y < fallLimit) {
+      this.remaining = 0;
+      this.capSpeed();
       ++this.falls;
       this.falling = 0.28;
       emit('fall');
     } else if (this.grounded && support) {
+      this.boostContact(emit);
       while (this.d >= gates[this.gate + 1]) {
         if (support.roof === road) {
           this.retry = undefined;

@@ -131,7 +131,7 @@ export function createView(canvas: HTMLCanvasElement) {
     if (p.grounded && !p.sliding && speed > 0.6)
       phase += dt * Math.PI * Math.min(speed / 1.55, 2 + 3.2 * Math.min(1, speed / 26));
     else phase = 0;
-    speedZoom = damp(speedZoom, clamp((speed - 4) * 0.79, 0, 8), 5);
+    speedZoom = damp(speedZoom, clamp((speed - 4) * 0.79, 0, 8) + 3 * p.boost, 5);
     eye = Math.min(p.eyeLimit, damp(eye, p.tucked ? 0.72 : p.mantling ? 1.38 : 1.62, p.tucked ? 26 : 13));
     bank = damp(
       bank,
