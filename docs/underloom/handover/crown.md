@@ -1,11 +1,25 @@
 # Handover: the Crown
 
 ## What this is
-The top of the loom and what is left of the mill's roof: ten rooms, the only weather in the game, the Old Kite, and the leap into the town. Everything in it is walkable, all ten rooms have been judged, and the eleven mends of the outside eye ([score/crown-verdict.md](../score/crown-verdict.md)) are done. The region is closed: whoever comes back here comes for one of the points at the bottom.
+The top of the loom and what is left of the mill's roof. Ten rooms, the only weather in the game, the Old Kite, and the leap into the town. The [previous verdict](../score/crown-verdict.md) predates the pass below.
+
+## 29 December, first two rooms for review
+
+The [survey](../score/crown.md) covers the ten rooms and the Crown Stair in the Harness. In this checkout `out/before/` holds all 29 door views and 39 stops on the way, including the high ones. In `out/crown-comparison.jpg` the left column is before. The door pictures use the new starting marks on the right. The stops along the way use the same camera on both sides. Walking across a threshold still leaves the camera in the player's hands.
+
+- **Slate Field.** Follow the worn boards out of the chimney gate to the first folded wing. The wheel carries the ring over the break. The other kites have faded into the wet slate. The little one has a raised nest. The boarded cuts at the top and sides have solid faces and copper caps. At the south edge there is a low sill with the drop in full view. It can be jumped.
+- **Roost.** From the lip of the nest one sees the sleeping Kite between the ribs. Stakes and woven branches hold the straw. The ladder leans on the bank and the high landing stands on posts. The sleeping bird, the storm, the fight and the bow above the iron were already there.
+- **Walks.** With the Kite gone the hero reached the other door from both ends of both rooms. In the Field the bell took 18 and 19 seconds, the catch 10 each way.
+- **Old Kite.** The careful bot won in 74 seconds with four stitches left. Both exits worked and the Kite stayed gone. The arena check failed on `kr-lint-bow`. The general pickup in `drive.js` jumps only once. The Crown's own check (`part=bias`) missed with one jump as intended, learned On the Bias and took the combing with two.
+- **Edges.** At 1 m intervals along the Field's boarded cuts, east landing and the west stretch of the south sill, all 168 rays at 0.48 m above the walk hit something solid within 2 m. This checks walking into the edge. It leaves open what a climber can do with the pin.
+- **Checks.** All ten rooms within budget. The Field has 22,633 triangles and 15 draws, the Roost 37,290 and 16. Ground, bare faces, normals, types and plan passed. `loose.mjs` passed both rooms but failed on a square metre of shared scenery at world (−44.8, 22.6, −61.8).
+- **Still open.** Beyond the boarded cuts the rafters are scenery. From the high places the distant roofs and the town still have square ends. The lead needs to remake the distant models for `crown.field` and `crown.roost`. The other eight rooms await review of these two.
+
+## Files
 Paths under `src/prototypes/underloom/world/regions/crown/`: `cellar.ts`, `roost.ts`, `swordarm.ts`, `walk.ts` (the Lightning Walk), `landing.ts` (its landing at the Eaves, from the ridge beam up), `stuff.ts` (the umbrella's cloth, pale boards, hemp), `loft.ts` (the Kite Loft), `field.ts` (the Slate Field), `eaves.ts` (the Eaves), `post.ts` (the King Post), `spout.ts` (Gutter Run), `cock.ts` (the Weathercock), `turns.ts` (bent ways, round floors, a rope to hold, a doorway of logs, scaled sheets: for whoever wants a room without squares), `hole.ts` and `high.ts` (only the lists of rooms), `roof.ts` (masts, decks, porches, rods: shared), `storm.ts` (the clock, the gusts, live copper, the Kite's tail),
 `index.ts` (what lives and happens), `palette.ts` (storm light). Also `world/plan/crown.ts`, `tools/underloom/checks/crown.js`, `tools/underloom/ways/crown.js`, and the score, [score/crown.md](../score/crown.md): the ideas are there, the three pictures first.
 
-## Where it stands
+## Where it stood on 27 December
 **All ten build and are inside their budgets** (`room.mjs crown`: nothing wrong).
 **The mill's roof** over and round it is framed, from the plate on the walls to the ridge (`crown()` in `world/vistas/regions.ts`): ties, queen posts, trimmers with iron shoes, rafters, boards at every edge, a floor and posts under the Field and the Roost. Nothing of it enters a room. What a new piece rests on is asked there first.
 **The Field's break** (8.2 m) could not be crossed with the bell alone, in either direction: a jump and a glide from the level come in 1.1 m too low. ("Held by a screen" in the check's report was only the curtain after the fall.) Since 27 December one leaps from the back of a sleeper, 2.6 m up, on either side, and it is walked both ways with bell and with catch.

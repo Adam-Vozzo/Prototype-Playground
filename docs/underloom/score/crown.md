@@ -113,7 +113,7 @@ Every room now has a way in of its own: the Roost a bower of sticks, the Sword-A
 - **Leave**: the tail begins on the other side of a low wall.
 
 ### The Roost (still, then all of it)
-- **Enter**: no wind. No rain on this roof: it falls in a ring round it (not built: it rains here now). Two eyes.
+- **Enter**: no wind. Rain falls round the nest until the Kite wakes. Two eyes.
 - **Question**: is that a roof?
 - **Steps**: nearer, slower than one has gone all day.
 - **Turn**: it stands up, and the ring closes.
