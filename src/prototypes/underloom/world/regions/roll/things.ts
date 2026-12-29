@@ -40,7 +40,7 @@ export function press(r: Room, at: Mark, turn: number, nip: number) {
       for (const e of [-2.2, 0, 2.2]) tube(m, [[e - 0.06, R, 0], [e + 0.06, R, 0]], R + 0.03, { tex: 'plain', tint: 0xffd8a0, solid: false, cell: 99 }, { n: 16, caps: false });
       for (const s of [-1, 1]) {
         tube(m, [[s * 3.3, R, 0], [s * 3.62, R, 0]], R * 1.12, { tex: 'plateiron', tint: 0x7c4030, solid: 'metal', cell: 2 }, { n: 16 });
-        m.box(s * 3.72, R, 0, 0.24, 6.5, 0.4, { tex: 'plateiron', tint: 0x9c5038, solid: 'metal', cell: 3 });
+        m.box(s * 3.72, R, 0, 0.24, nip === 2 ? 3.6 : 6.5, 0.4, { tex: 'plateiron', tint: 0x9c5038, solid: 'metal', cell: 3 });
       }
     }, true),
     { belt, t: mid } = NIPS[nip],

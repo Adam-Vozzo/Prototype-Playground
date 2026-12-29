@@ -8,7 +8,21 @@ A quiet place that is worse than any fight, until one understands it. Nothing in
 
 **What holds it together:** the beam. Black oak, seventeen metres through, strapped with iron every twelve. One hears it before one sees it (it ticks), walks past it in the ballroom, lives beside it in the town, and stands at the end of it in the Core.
 
-**Closed, December 2026:** the ten mends of `roll-verdict.md` are done. Where the text under *Rooms* and a mend disagreed, the text was changed.
+## 29 December, before the second pass
+
+There are nine rooms on the plan and 23 ways in. These are the three things that hurt each one most, seen from the doors and on the way through. The door pictures are after the truth, so the people are already up.
+
+| Room | First | Second | Third |
+| --- | --- | --- | --- |
+| The Outside of It | The post blanks out the view across the platform from the east. | The train goes round a sharp corner like a sheet of card. | From the stair the little waiting people are lost against the dark blue carriage. |
+| Bristletail Galleries | At the wet seam the hat and rows of dark green blots fill the picture. | From the first climb the holes are cut in square pieces of carpet standing on end. | From the shelf the far wall is flat with a few scratches on it, right over the jump. |
+| The Pressing Room | From the shutter the way starts abruptly in the middle of a chequered floor. | Steam hides where the machine meets the floor and the hanging street seems to float. | From above the three lengths are lost against a box of rusty plates. |
+| The Long Dance | From the station the near pair cover the gap in the set. | The same red fur runs over the floor and up the curtain. | The tent light is cut off above the picture and casts scarcely a pool at the dancers’ feet. |
+| Selvage, Before | From the dance the washing hides the streets. | The big stitches look like painted road markings across a flat square. | From the stove one sees a bare blue corner and the tops of a few roofs. |
+| The Selvedge List | From the stairs the tape runs out of sight under a black shelf. | From the office the bright loose page beats the last list. | Looking back down, the people appear pinned in mid-air where their seats disappear into the wall. |
+| Mr Snell’s Office | The back of the chair gets between Snell and his visitor. | The window leaves hard white rectangles across the floor with no trace of the grain beneath. | At the desk the edge is one thick, stretched band of wood. |
+| The Core | One step from the office the near hem hides the first cloth. | The rings behind it look like bands of flat paint. | The bare floor lets one drop straight to the stairs and miss the whole descent. |
+| The Back Stairs | One sees the same steep flight and the same paper ball for much of the climb. | The short ends of thread seem to float against bare orange walls. | On the last flight the rails are so thick that only the steam gives the soup away. |
 
 ## Room by room: what for, what colour, what shape, what is wrong
 
