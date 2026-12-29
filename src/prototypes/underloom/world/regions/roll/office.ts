@@ -1,10 +1,10 @@
 /** Mr Snell's Office: where the winding was careless a fold was left, open to the south, and the morning comes into it. */
-import type { Shape } from '../../types';
+import type { Shape, Room } from '../../types';
 import { c, chance, deco, k, oak, put, shade, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
-  GREEN = 0x83ab71,
-  LEAF = 0x9cbc7c,
+  GREEN = 0x427966,
+  LEAF = 0x147452,
   /** The fold, cut across: up the back over the files, over his head, down to the top of the window. z, y. */
   fold: [z: number, y: number][] = [[-9.2, 0], [-9.36, 2.2], [-9.1, 4.4], [-8.2, 6.5], [-6.2, 8.3], [-3, 9.6], [1, 10.5], [5, 10.7], [8, 10.2], [9.36, 9.3]];
 
@@ -143,14 +143,18 @@ export const office: Shape = (m, r) => {
   const y = H + 0.16,
     china = plain(0xf4ecdc);
   m.lathe(1.9, y, -4.5, [[0, 0.24], [0.05, 0.22], [0.1, 0.05], [0.7, 0.04]], 8, brass, false);
-  m.lathe(1.9, y + 0.62, -4.5, [[0, 0.44], [0.08, 0.42], [0.36, 0.14], [0.38, 0]], 10, plain(LEAF, 0.45));
-  m.lamp(1.7, y + 0.5, -4.3, 0xffe2aa, 6.6, 2.85);
-  m.at(1.6, y + 0.03, -2.5, 0.12, () => {
-    for (const s of [-1, 1]) {
-      m.box(0, 0, s * 0.42, 1.1, 0.03, 0.8, plain(0xc89c64), 'b');
-      m.quad([-0.5, 0.05, s * 0.42 + 0.36], [0.5, 0.05, s * 0.42 + 0.36], [0.5, 0.05, s * 0.42 - 0.36], [-0.5, 0.05, s * 0.42 - 0.36], plain(0xfffaf0, 0.12));
-    }
-  });
+  m.lathe(1.9, y + 0.62, -4.5, [[0, 0.44], [0.08, 0.42], [0.36, 0.14], [0.38, 0]], 10, plain(LEAF, 0.34));
+  m.lamp(1.7, y + 0.5, -4.3, 0xffd484, 5.1, 1.64);
+  // A green glass shade with its rolled lip. The light stops at the blotter.
+  for (const [h, width] of [[0.63, 0.454], [0.69, 0.441], [0.98, 0.156]])
+    m.lathe(1.9, y + h, -4.5, [[0, width], [0.029, width]], 18, plain(0xd79942, 0.34), false);
+  m.lathe(1.9, y + 0.56, -4.5, [[0, 0.19], [0.06, 0.37]], 14, plain(0xffda78, 0.96), false);
+  // The clockwork book rest, turned towards his caller.
+  for (const z of [-3.16, -2.14]) {
+    m.box(1.7, y + 0.019, z, 1.28, 0.055, 0.11, deco(wood));
+    m.bar([1.49, y + 0.075, z], [2.36, y + 0.075, z], 0.045, brass, 7);
+    m.bar([1.26, y + 0.075, z], [1.26, y + 0.17, z], 0.059, brass, 8);
+  }
   for (const [x, z] of [[0.6, -1.2], [2.2, -1.7]]) {
     m.lathe(x, y, z, [[0, 0.1], [0.02, 0.24], [0.04, 0.24]], 9, china, false);
     m.lathe(x, y + 0.04, z, [[0, 0.08], [0.1, 0.16], [0.2, 0.18]], 9, { ...china, double: true }, false);
@@ -231,7 +235,13 @@ export const office: Shape = (m, r) => {
     m.box(x, 0.36, end + 0.074, 0.68, 3.98, 0.03, { ...wood, solid: false, tint: 0x926647 });
     for (const h of [0.16, 4.47]) m.box(x, h, end, 0.95, 0.12, 0.21, wood);
   }
-  m.lamp(3.45, 2.96, Z + 0.98, 0xffe3ad, 4.1, 3.35);
+  // Inlaid rules carried across the whole index, brass pulls at even intervals.
+  for (let j = 0; j < 4; j++) {
+    const y = 0.215 + j * 1.12;
+    m.box(mid, y - 0.05, -7.845, x1 - x0, 0.023, 0.026, plain(0xd4a464, 0.36));
+    for (let x = x0 + 0.48; x < x1; x += 1.12) m.box(x, y - 0.078, -7.827, 0.22, 0.067, 0.036, brass);
+  }
+  m.lamp(3.45, 2.96, Z + 0.98, 0xffe3ad, 4.6, 2.15);
   r.mark('snell', 4.4, 0.95, Z, -PI / 2);
   r.mark('bed', -6.4, 0, 6.4, PI);
   // By the lamp, and not between him and whoever he gets up for.
@@ -244,3 +254,36 @@ export const office: Shape = (m, r) => {
   r.mark('spawn.ro-7', -6.8, 0.02, -3.6, PI / 2 - 0.14);
   m.zone('shelter', 0, 0, 0, 19, 11, 19);
 };
+
+/** The covers lift into reading position when he addresses the visitor.
+ * Everyone else's papers are secured with tape. Only the fasteners remain here. */
+export function file(r: Room) {
+  const { m } = r, brass: Coat = deco({ tint: 0xa66b25, glow: 0.34 }),
+    board = deco({ tex: 'cloth', tint: 0x83282a, glow: 0.23 }),
+    blank = deco({ tint: 0xe5dfcd, glow: 0.56 }),
+    folder = m.part(() => {
+      m.bar([0, 0, -0.86], [0, 0, 0.86], 0.049, brass, 8);
+      for (const s of [-1, 1]) {
+        const z = 0.424 * s;
+        m.box(0.53, 0, z, 1.07, 0.053, 0.832, board);
+        m.box(0.541, 0.054, z, 0.928, 0.012, 0.708, blank);
+        m.box(0.53, 0.056, s * 0.046, 1.036, 0.022, 0.054, board);
+        for (const a of [0.21, 0.85]) {
+          m.bar([a, 0.06, s * 0.125], [a, 0.083, s * 0.125], 0.047, brass, 10);
+          m.bar([a, 0.083, s * 0.125], [a, 0.102, s * 0.22], 0.016, brass, 5);
+        }
+      }
+      m.box(1.072, 0.01, -0.54, 0.159, 0.03, 0.39, board);
+      m.box(1.11, 0.042, -0.54, 0.057, 0.009, 0.31, blank);
+      tube(m, spline([[0.21, 0.085, 0.12], [0.15, 0.087, 0.02], [0.23, 0.089, -0.08],
+        [0.36, 0.091, -0.04], [0.28, 0.087, 0.022], [0.04, 0.08, 0.01], [-0.13, 0.04, 0.02]], 15),
+        0.022, deco({ tint: 0xb32020, glow: 0.35 }), { n: 5 });
+    });
+  m.place(folder, 1.25, 1.826, -2.65);
+  folder.skin.uniforms.uLift.value = 0.52;
+  let open = r.game.save.flags['scene.snell.office'] || r.flag('#row') ? 1 : 0;
+  r.every((dt) => {
+    if (r.game.world?.here?.id === r.id && (r.game.ui.talking || r.game.save.flags['scene.snell.office'])) open = Math.min(1, open + dt * 0.86);
+    folder.node.rotation.z = 0.11 + 0.96 * open * open * (3 - 2 * open);
+  });
+}

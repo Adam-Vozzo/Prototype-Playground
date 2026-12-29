@@ -2,7 +2,7 @@
  * the crook, just at hand height. The shears still lie beside it. */
 import { deco, k, tau, tube, type Mason, type P } from './comb';
 
-const blue = deco({ tex: 'reedSteel', tint: 0x26344e, glow: 0.37 });
+const blue = deco({ tex: 'reedSteel', tint: 0x151836, glow: 0.38 });
 const pale = { ...blue, tint: 0xffeed6, glow: 0.87 };
 const brass = { ...blue, tint: 0xd99050, glow: 0.62 };
 const sun = deco({ tex: 'twist', tint: 0xffbb42, glow: 0.94, uv: 0.47 });
@@ -16,7 +16,7 @@ export function hook(m: Mason) {
     const a = -1.1 + i / 24 * (1.1 + Math.PI / 2);
     return at(1.37 * Math.sin(a), 2.94 - 1.45 * Math.cos(a), offset);
   };
-  for (const [offset, radius, coat] of [[0, 0.214, blue], [0.18, 0.044, pale], [-0.18, 0.044, brass]] as const) {
+  for (const [offset, radius, coat] of [[0, 0.258, blue], [0.218, 0.051, pale], [-0.218, 0.06, brass]] as const) {
     const points = Array.from({ length: 25 }, (_, i) => arc(i, offset));
     points.push(at(1.37, 6.8, offset), at(1.37, 9.3, offset));
     tube(m, points, radius, coat, { n: 10 });
@@ -29,7 +29,17 @@ export function hook(m: Mason) {
   const eye = Array.from({ length: 29 }, (_, j) => at(1.37 + 0.7 * Math.sin(j * tau / 28), 10.24 - 1.03 * Math.cos(j * tau / 28)));
   tube(m, eye, 0.174, blue, { n: 10 });
   for (const s of [-1, 1]) m.bar(at(1.37, 11.21), at(1.37 + s * 3.8, 31.98), 0.094, k.bone, 7);
-  m.bar(at(0, 1.69), [3.5, 31.96, 14.34], 0.096, sun, 8);
+  // The one bright ply runs over the crook and up to the beam.
+  // A second colour in its twist makes the turn visible against day.
+  m.bar(at(0, 1.69), [3.5, 31.96, 14.34], 0.127, sun, 9);
+  for (let i = 0; i < 2; i++) tube(m, Array.from({ length: 401 }, (_, j): P => {
+    const t = j / 400, a = 40 * tau * t + i * Math.PI;
+    return [1.85 + t * 1.65 + 0.116 * Math.cos(a), 1.69 + t * 30.27, 11.44 + t * 2.9 + 0.116 * Math.sin(a)];
+  }), 0.033, i ? { ...sun, tint: 0xffec8b } : { ...knot, tint: 0xc3611d }, { n: 5, caps: false });
+  for (const h of [3.34, 6.36]) {
+    for (const u of [-1, 1]) m.bar(at(1.37, h + u * 0.12), at(1.37, h + u * 0.12 + 0.066), 0.321, brass, 12);
+    m.bar(at(1.37, h - 0.06), at(1.37, h + 0.12), 0.32, knot, 12);
+  }
   for (let j = -2; j <= 2; j++) {
     const wrap: P[] = [];
     for (let i = 0; i <= 16; i++) {
@@ -39,7 +49,16 @@ export function hook(m: Mason) {
     tube(m, wrap, 0.056, sun, { n: 6 });
   }
   tube(m, [at(0, 1.69), [1.65, 1.33, 11.26], [1, 1.1, 10.4], [0.68, 0.63, 10.38], [0.32, 0.15, 11], [0, 0.085, 11.97]], 0.067, sun, { n: 8 });
-  m.lamp(1, 1.7, 10.4, 0xffac52, 5.4, 1.9);
+  // A bight of loose red lies on the hem between the shears and
+  // the end in the hook. Two turns, still waiting to be drawn tight.
+  const tie: P[] = [[-3.45, 0.19, 6.68], [-3.04, 0.094, 7.18], [-2.65, 0.2, 7.82]];
+  for (let i = 0; i <= 54; i++) {
+    const t = i * tau / 54;
+    tie.push([-1.7 - 0.99 * Math.cos(t), 0.107 + 0.068 * Math.cos(t), 9.13 + 0.54 * Math.sin(t * 2)]);
+  }
+  tie.push([-2.35, 0.147, 9.86], [-1.47, 0.118, 10.25], [-0.34, 0.11, 10.22], [0.54, 0.41, 10.49]);
+  tube(m, tie, 0.061, { ...knot, tint: 0xe64623 }, { n: 7 });
+  m.lamp(1, 1.7, 10.4, 0xffac52, 6.8, 3.7);
 }
 
 /** A pair of sprung shears, the flat ground on each blade catching
