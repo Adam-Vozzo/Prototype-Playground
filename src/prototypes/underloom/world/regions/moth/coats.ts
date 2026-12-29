@@ -451,7 +451,7 @@ function pipe(m: Mason, pts: P[], r: (t: number) => number, n: number, paint: Co
     },
     wide = o.uv ?? 3,
     round = Math.max(1, Math.round((tau * r(0.5)) / wide));
-  skin(m, at, steps(0, 1, 1 / n), steps(0, 1, 1 / N), paint, { flip: o.inside, feel: 0.02, tint: o.tint && ((_, t) => o.tint!(t)), uv: (u, t) => [u * round, (t * long) / wide] });
+  skin(m, at, steps(0, 1, 1 / n), steps(0, 1, 1 / N), paint, { flip: o.inside, sampled: true, tint: o.tint && ((_, t) => o.tint!(t)), uv: (u, t) => [u * round, (t * long) / wide] });
 }
 /** Somebody's who was small: knitted, with button eyes, and long looked for. It looks out along +z. */
 function toy(m: Mason, s: number) {
@@ -552,17 +552,17 @@ export function coat(m: Mason, x: number, y0: number, z: number, y1: number, o: 
     // Its tails buttoned back either side of the vent, so that one sees what it is lined with.
     if ((o.vent ?? 0) > 1) {
       const tail = (t: number) => (1.7 * k * (1 - Math.max(0, t) / slit)) / round(1, 0);
-      skin(m, (u, t) => at(s, 1 - (1 - u) * tail(t), t, 0.12 + 0.1 * Math.sin(u * 3)), [0, 0.5, 1], [0, slit * 0.4, slit * 0.75, slit * 0.97].map((t) => t + 0.004), { ...o.lining, solid: false, cell: 99 }, { flip: s < 0, feel: 0.02, uv: (u, t) => [u * 0.6, (t * H) / 3] });
+      skin(m, (u, t) => at(s, 1 - (1 - u) * tail(t), t, 0.12 + 0.1 * Math.sin(u * 3)), [0, 0.5, 1], [0, slit * 0.4, slit * 0.75, slit * 0.97].map((t) => t + 0.004), { ...o.lining, solid: false, cell: 99 }, { flip: s < 0, sampled: true, uv: (u, t) => [u * 0.6, (t * H) / 3] });
       plate(m, at(s, 1 - tail(0.04) * 0.9, 0.05, 0.2), out(s, 1 - tail(0.04) * 0.9, 0.05), 0.26 * k, { holes: false });
     }
 
     // The front turned back over the chest, cut to a point, and the collar over it.
     const from = shutUp ? 0.62 : 0.52,
       lap = along([[from, 0.02], [mix(from, 0.88, 0.5), 0.8 * k], [0.88, 1.5 * k]]);
-    skin(m, (u, t) => at(s, (u * lap(t)) / round(1, t), t, 0.1 + 0.16 * Math.sin(u * 2.6)), [0, 0.5, 1], [from, mix(from, 0.88, 0.35), mix(from, 0.88, 0.7), 0.88], cloth(trim, { solid: false }), { flip: s < 0, feel: 0.02, uv: (u, t) => [(u * lap(t)) / size, (t * H) / size] });
+    skin(m, (u, t) => at(s, (u * lap(t)) / round(1, t), t, 0.1 + 0.16 * Math.sin(u * 2.6)), [0, 0.5, 1], [from, mix(from, 0.88, 0.35), mix(from, 0.88, 0.7), 0.88], cloth(trim, { solid: false }), { flip: s < 0, sampled: true, uv: (u, t) => [(u * lap(t)) / size, (t * H) / size] });
     if (o.lining.tex === 'paper') skin(m, (u, t) => at(s, (lap(t) * 1.02 + u) / round(1, t), t, 0.08), [0, 0.12], [mix(from, 0.88, 0.2), mix(from, 0.88, 0.6), 0.88], { ...o.lining, solid: false, cell: 99 }, { flip: s < 0, uv: (u, t) => [u, t * 4] });
     const wing = along([[0.885, 1.35 * k], [0.93, 1.5 * k], [1.02, 1.1 * k], [1.08, 0.9 * k]]);
-    skin(m, (u, t) => at(s, mix(0.02, wing(t) / round(1, Math.min(t, 0.98)), u), t, 0.2 + 0.1 * u), [0, 0.5, 1], [0.885, 0.94, 1.01, 1.075], cloth(c.shade(trim, 0.82), { solid: false }), { flip: s < 0, feel: 0.02, uv: (u, t) => [(u * 1.4) / size, (t * H) / size] });
+    skin(m, (u, t) => at(s, mix(0.02, wing(t) / round(1, Math.min(t, 0.98)), u), t, 0.2 + 0.1 * u), [0, 0.5, 1], [0.885, 0.94, 1.01, 1.075], cloth(c.shade(trim, 0.82), { solid: false }), { flip: s < 0, sampled: true, uv: (u, t) => [(u * 1.4) / size, (t * H) / size] });
 
     // Sleeves, set in at the shoulder. One has been pulled down as far as it goes.
     const sh = y0 + H,
@@ -572,8 +572,8 @@ export function coat(m: Mason, x: number, y0: number, z: number, y1: number, o: 
       thick = (t: number) => k * mix(0.8, 0.66, smooth(0.1, 0.8, t)) * Math.min(1, 0.45 + t * 5) * (1 + (mine ? 0.07 : 0.035) * Math.sin(t * (mine ? 44 : 26))),
       end = pts.length - 1,
       cuff = [c.mixP(pts[end], pts[end - 1], 0.95), c.mixP(pts[end], pts[end - 1], 0.45), pts[end]];
-    pipe(m, pts, thick, 9, cloth(c.shade(o.tint, 0.96), { solid: false }), { uv: size, tint: (t) => c.shade(o.tint, mix(1.06, 0.84, t)) });
-    pipe(m, cuff, () => 0.78 * k, 9, cloth(trim, { solid: false }), { uv: size });
+    pipe(m, pts, thick, 9, cloth(c.shade(o.tint, 0.96), { solid: mine ? 'cloth' : false }), { uv: size, tint: (t) => c.shade(o.tint, mix(1.06, 0.84, t)) });
+    pipe(m, cuff, () => 0.78 * k, 9, cloth(trim, { solid: mine ? 'cloth' : false }), { uv: size });
     // One can see up it.
     pipe(m, [cuff[2], cuff[1], cuff[0]], (t) => k * mix(0.77, 0.4, t), 9, { ...o.lining, solid: false, cell: 99 }, { inside: true });
     {

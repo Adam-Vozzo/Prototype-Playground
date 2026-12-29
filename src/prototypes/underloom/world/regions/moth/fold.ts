@@ -130,10 +130,12 @@ export const firstfold: Shape = (m, r) => {
     uv: 3.4,
     dry: true,
     coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
-    detail: (x, z) => pool(x, z) > 0.01 ? 2 : 1,
+    detail: (x, z) => pool(x, z) > 0.01 || Math.hypot(x + 27, z + 12) < 4 ? 2 : 1,
     soft: (x, z, y, lean) => {
       const on = smooth(2.9, 0.6, off(x, z)),
-        p = pool(x, z) * smooth(1.5, 0.7, lean);
+        p = pool(x, z) * smooth(1.5, 0.7, lean),
+        lit = smooth(4.3, 0.4, Math.hypot(x + 27.5, (z + 12.4) * 0.9));
+      if (lit > 0) return { tint: blend(up ? 0x908fc6 : 0x686b98, 0xffc18b, lit), glow: 0.06 + 0.45 * lit };
       // The further down, the less day.
       return { tint: blend(blend(blend(blend(DEEP, LINEN, 0.23 + (0.32 * y) / 26), DEEP, smooth(0.4, 1.6, lean) * 0.55), WORN, on * 0.8), DAY, p * 0.85), ...(up ? { tint: blend(blend(blend(0x5c5c98, 0xc8c0e4, 0.3 + (0.3 * y) / 26 + on * 0.3), 0x443c78, smooth(0.5, 1.8, lean) * 0.5), GOLD, smooth(0, 0.7, p) * 0.9) } : {}), glow: p * (up ? 0.75 : 0.4) + (up ? 0.04 + 0.09 * on : 0.085 * on) };
     },
@@ -254,7 +256,18 @@ export const firstfold: Shape = (m, r) => {
   for (const x of [-27.93, -26.87]) {
     tube(m, [[x, foot - 0.1, -13.4], [x, 19.6, -13.4], [x, 20.55, -13.4], [x, 20.64, -13.55], [x, 20.05, -14.25], [x, 19.93, -14.43]], 0.063, deco({ tex: 'twist', tint: 0xedaf98, uv: 0.8, glow: 0.18 }), { n: 5 });
   }
-  thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
+  thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0, 0xe86752);
+  // A light for the foot, another under the high hem. Both low enough to see from below.
+  const toe = post(m, r, -29, lies(-29, -12.9), -12.9, { h: 2.7, yaw: 1.1, reach: 10, power: 5.2 });
+  r.halo(...toe, 0xffaf64, 2.8, 0.7, 0.12);
+  m.bar([-29.5, 19.8, -14.35], [-29.5, 19.8, -12.94], 0.068, deco({ tex: 'twist', tint: 0xffac6c }), 6);
+  const highLight = k.lanternPost(m, r, -29.5, 19.8, -12.97, { kind: 'hang', drop: 2.6, reach: 13, power: 5.8 });
+  r.halo(...highLight, 0xffac5c, 4.8, 0.88, 0.15);
+  // A little of the rose lining of the Hollow has caught under the turn. Its loose corner points to the bed.
+  const flap = (u: number, v: number): P => [-29.99 + u * 1.68 + v * 0.44, 19.97 - (1 - v) * (1.2 + 2.55 * (1 - u) ** 2), -13.55 + 0.23 * (1 - v) * Math.sin(7 * u + 3 * v) - v ** 8 * 0.62];
+  skin(m, flap, steps(0, 1, 0.1), steps(0, 1, 0.125), deco({ tex: 'twist', double: true }), {
+    uv: (u, v) => [u * 0.75, flap(u, v)[1] / 2.6], tint: (u, v) => v < 0.1 || u < 0.08 || u > 0.92 ? 0xffcd86 : 0xbc4949, glow: () => 0.34,
+  });
 
   // Under the second jump the cloth has been drawn aside, five metres of it, and something quite different comes out from there.
   const REST = 15;
@@ -298,7 +311,8 @@ export const firstfold: Shape = (m, r) => {
   // In the napkin, nearer its far mouth: from the mushrooms one sees it at the end of the tent, and from the split it is what one goes home to.
   const flame = k.lanternPost(m, r, ...ridge, { kind: 'hang', drop: 2.4, reach: 17, power: 5.2 });
   r.halo(...flame, 0xffb468, 4.4, 0.8, 0.1);
-  k.lanternPost(m, r, -29.4, 20, -14.3, { kind: 'post', h: 3, reach: 18, power: 2.8 });
+  k.lanternPost(m, r, -29.4, 20, -14.3, { kind: 'post', h: 3, reach: 18, power: 4.6 });
+  m.lamp(-31.6, 21.5, -16.3, 0xff995d, 9, 4.8);
   m.lamp(33.4, 30, -13.4, 0xe4e0f8, 13, 1.7);
   m.lamp(-33.6, 3.6, -1, 0xf2e2e6, 12, 1.4);
   r.mist(-14, 0, 0, 44, 6, 34, up ? 0xc0a8d0 : 0x6c74b4, up ? 0.004 : 0.007);

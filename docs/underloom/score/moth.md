@@ -72,9 +72,9 @@ Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to
 
 ## The Hem
 
-- **Enter:** By a parted curtain, high up. A pole as thick as a tree, and on it, lower than one's feet, somebody's coats.
+- **Enter:** By a parted curtain, high up. Across the end of the wardrobe a coat big enough to live in, buttoned to the throat. To the left another rail goes away below one's feet.
 - **Question:** Whose size is that? (And then: is that light walking?)
-- **Steps:** Slow along the shelf, a small coat close below on one's left and the big one beyond it. Round the great gather to the Post, its lamp and the mushrooms in the pool of day. Down, slower, through a shaft of sun.
+- **Steps:** Along the shelf, looking down into the pink lining of an open coat. Round the great gather to the Post and the mushrooms in the pool of day. Now one can walk under the coat that was at eye level. Down, slower, through a shaft of sun.
 - **Aside:** At the bend at the bottom, a child's coat with its sleeve on the ground, one button missing (it lies on the way), and somebody knitted looking out of the pocket.
 - **Turn:** West, and there it hangs open: collar, lapels, a row of buttons as big as plates. The way goes in at its front, striped lining on both sides, a lamp where the heart would be, and out by the vent at its back.
 - **Leave:** Towards the pale door. Over the shoulder it is a coat again: half a belt, two buttons, its tails turned back on the lining.
@@ -100,7 +100,7 @@ Inside a quilted dressing gown, buttoned up round one candle.
 - **Enter:** Where a button has been left undone. Dark quilt at one's shoulder, and further in it turns rose.
 - **Question:** Who sleeps in there?
 - **Steps:** Along the cord of the gown, which lies on the ground and points at the opening of the glass.
-- **Rest:** The bed, the candle, wings round it.
+- **Rest:** Between the brass feet onto a quilt cut round to fit the bell. The little bed is open, with a lamp inside it. The candle is on the left. Moths come to it.
 - **Aside:** The breast pocket, with a thread stitched up its front; its top is the ledge of the high door.
 - **Leave:** Back towards the buttons, one above the other over the door.
 
@@ -130,7 +130,7 @@ Somebody's thick white jumper, thrown down, with a village on its lap as if it h
 - **Enter:** At the shoulder, high up. Button roofs below, lit windows, and far across them something green.
 - **Question:** What is climbing there?
 - **Steps:** Down along the sleeve with the green ribbon; at every bend the roofs are nearer, until they are overhead.
-- **Turn:** The square, under the washing line. The green is a darn between two cables, and a grub goes up it, slowly, the way one has to go oneself.
+- **Turn:** The square, under the washing line. A green ball of wool unwinds into a flower in a patch of sun. Take the Ladder Stitch from the middle of the flower. Follow the free end to the darn between two cables. A grub goes up it, slowly, the way one has to go oneself.
 - **Aside:** The slot behind, with folded jumpers one above the other.
 - **Leave:** Up between the cables, as one has just been shown.
 
@@ -141,7 +141,7 @@ The inside of a silk stocking, and it has laddered.
 - **Enter:** Out of the chimney, in ink.
 - **Question:** How does one get up there?
 - **Steps:** Four ladders, green, each beginning where the last one ends; at each the silk is a little paler.
-- **Aside:** The thread, for those who fall or who have been here before.
+- **Aside:** A web stretched from fold to fold. The dust catches the light at the knots. Where the thread has broken there is still a film of silk to catch whoever falls. A loose end leads back up.
 - **Leave:** At the top, in pearl, where a mushroom stands under a lamp.
 
 ## The Moon Room

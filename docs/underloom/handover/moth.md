@@ -7,14 +7,25 @@ Files: `src/prototypes/underloom/world/regions/moth/` (`hem.ts`, `fold.ts`, `bel
 walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/checks/mothwood.js` (`checks/moth.js` is the Moth animal, not the region).
 
 ## Where it stands
-**First pair for review.** Shapes changed in First Fold and the Eaten Hall. The lead rebuilds the distant views. No change to the fight or to the plan.
+**Second group for review.** Shapes changed in the Hem, First Fold, Lantern Hollow, the Case-Makers and the Silk Shaft. The lead rebuilds the distant views. No change to the fight, the plan or what anyone learns.
+- Look in from the wardrobe door before turning. The high rail runs across the room and the low one runs away on the left. The sleeves lying on the ground carry feet now.
+- First Fold has a light on the ground beside the climbing thread. Another lamp hangs against the loose lining at the top, and the door into the Hollow now spills warm light.
+- The bed under the glass faces the opening. Walk in by the cord. From sleep Ravel steps out at (1.77, 0.16, -0.17), on the round quilt. The brass shoes are at the ends of the rolled edge of the glass.
+- The first stitch here is Ladder. Catch belongs to the Creel. With Running alone the walker took Ladder, clung, caught the lip and went out into the Shaft in 25 seconds. The two ribs have straight inside faces where one jumps and curl over on the other side.
+- In the Shaft the same spinning makes the threads and the thin film underneath. Each crossing takes its height and bend from the pieces of spoke that carry it. The four flues have torn threads and a green seam leading from one to the next.
+
+**Walked for the second group.** All 32 ways through the five rooms, both before and after `#tinea`. From the Shaft back to the village the walker missed the hop at (-10.7, 17.2, -11.9) once in each run and found another way up. Outbound it got up the flue at the first go. Also walked `checks/mothwood.js` parts `hem,lantern,thread,cases,casesback,climb,shaft,backdoor`. In the Shaft the four climbs are 12, 16, 18 and 16 metres.
+
+**Where to check the silk.** `ground.mjs` reports 49 hovering patches, all on the Shaft's web at 8.6 m. It sees the clip and the individual strands. The film between them is drawn by `gossamer` in the living half at 8.55 m. I stood Ravel on all 49 reported points with the game camera. Feet were on the ground within 2 cm of 8.6 m at every point. Look from (0.4, 16.2, 7.35) over the lip, then from (-9.1, 8.7, 0.6) towards the middle of the web.
+
+**First pair, approved.** First Fold and the Eaten Hall.
 - First Fold's high path has a scalloped border. The tape in the valley follows the actual triangles underfoot. Check the napkin from both ends and the hanging edge against the letters from above.
 - In the Hall check both states of the Larder plate. For the open hole set `g.save.rooms['moth.hall'] = { plate: 2 }` before the room loads, or walk `checks/larder.js`. From (-9.9, 22.2, -24.75) look down, then from (-11.9, 0.3, -24.4) look back towards the chair.
 - `checks/mothwood.js` now starts with `hem`. In `part=thread` the hero caught the ledge at 18.6 m, stood at 20 m, then turned and jumped down again because the walker was waiting for a pole grip at 20.4 m. The walker now accepts feet on the lip and carries on to the next point. The grip and the hero are unchanged.
 
 **Walked for this pair.** All twenty ways through First Fold and six through the Hall, both before and after `#tinea`, with `running+ladder+bias+plumb+weight`. Also the pole without stitches, and the plate with the Larder walk. The lamp now shows under the tent from the Gully, though the way still turns off to the right of the picture. From the rim of the broken plate you see the light first. The flower mat comes fully into view on the way down.
 
-**For the next round.** The region check finds two faces of stockinet in the same plane at (-7.8, 12.7, -7.6) in the Case-Makers. Check the lip of the flue when doing that room. The shared far view has one loose piece near (-44.8, 22.6, -61.8). Neither room of the first pair has anything loose in it or in its own view.
+**Since the first pair.** The stockinet in the Case-Makers no longer flickers at (-7.8, 12.7, -7.6). The lead mended the loose piece in the distant view.
 
 ## Earlier rounds
 
@@ -59,7 +70,7 @@ The Larder has only one door; the Root's lower one needs `plumb`.
 - engine's road log earlier listed `mo-pin-market` ("it isn't there"), `mo-notion-eye` and `mo-pocket-cup` as out of reach; ways/moth.js has entries for pin and eye since. Not re-confirmed on the road.
 
 ## What is next
-Wait for review of the first pair. The new table at the top of the score is the list for the next pass. Never run: `through.js rooms=moth` with `knows=running` alone or `running+catch`, for the rooms the plan lets you into without the ladder.
+Wait for review of the second group. The new table at the top of the score is the list for the next pass. Never run: `through.js rooms=moth` with `knows=running` alone or `running+catch`, for the rooms the plan lets you into without the ladder.
 The critic saw two test runs go wrong that passed on fresh starts (a Button Eye run ended in the Lantern, a forced jump to the Beds after the fight stalled). Cause unknown.
 
 ## How to work on it

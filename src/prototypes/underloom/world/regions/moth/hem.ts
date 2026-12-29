@@ -114,7 +114,7 @@ export function coats(m: Mason, r: ShapeKit) {
   r.wall('s', day(PEARL, 1.5), { thick: 0.06 });
   r.ceiling(day(0xe8e4fa, 1.3), { y: 27.9 });
   // Over all of it, drawn up between the trunks.
-  const trunks: [x: number, z: number, waist: number, crown: number][] = [[0.3, -3.4, 1.15, 5.6], [8.6, -10.4, 0.8, 3], [-13, 2.4, 0.85, 2.6], [12.2, 7.4, 0.7, 2.8]],
+  const trunks: [x: number, z: number, waist: number, crown: number][] = [[0.5, -4.65, 0.88, 4.3], [8.6, -10.4, 0.8, 3], [-13, 2.4, 0.85, 2.6], [10.6, 11.8, 0.7, 2.1]],
     roof = (x: number, z: number) => 26.6 - trunks.reduce((a, [X, Z, , w]) => a + 2 * Math.exp(-(((x - X) ** 2 + (z - Z) ** 2) / (w * w))), 0) + 0.45 * Math.sin(x * 0.9 + z * 0.4) * Math.sin(z * 0.7 - x * 0.2);
   eaten(
     m,
@@ -130,6 +130,17 @@ export function coats(m: Mason, r: ShapeKit) {
   for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.4, z, roof(x, z) + 0.3, waist, { crown, foot: 2.3, over: ground, tex: 'chalkstripe', uv: 2.6, tint: (t) => blend(0x4a4270, DUSK, smooth(0.15, 1, t)), glow: (t) => 0.3 * smooth(0.6, 1, t) });
 
   /* The coats. */
+  // A second rail across the end of the wardrobe, high enough to clear the path under the sleeves.
+  // At the door it is at eye level. From below you can see the soles of the cuffs.
+  const rail = { tex: 'blackoak', tint: 0x956850, uv: 2.1, solid: 'wood' } as const;
+  m.bar([-6.4, 20.8, -13.62], [-6.4, 20.8, 13.62], 0.42, rail, 14);
+  for (const z of [-12.65, 11.9]) {
+    m.bar([-6.4, 20.8, z - 0.28], [-6.4, 20.8, z + 0.28], 0.54, { ...rail, tint: 0x694856 }, 14);
+    m.bar([-6.4, 21.24, z], [-6.4, roof(-6.4, z) + 0.1, z], 0.13, { ...rail, tex: 'twist' }, 8);
+  }
+  coat(m, -6.4, 9.4, 0.45, 20.8, { yaw: 1.49, size: 1.17, open: 0.32, sway: 0.2, tint: 0x5e698e, trim: 0xc1aec0, tex: 'chalkstripe', uv: 2.8, lining: quiet, pocket: 1, nibbles: 2, thin: (t) => 0.18 + 0.25 * t });
+  coat(m, -6.4, 13.8, -7.35, 20.8, { yaw: 1.95, size: 0.68, open: 0.5, sway: -0.2, tint: 0x936778, trim: 0xe8aea4, tex: 'corduroy', uv: 2.3, lining: quiet, nibbles: 1 });
+  m.lamp(-1.8, 16, 1.2, 0xffdcc1, 14, 4.7);
   const loud = -4;
   // The one to go through: herringbone, and that lining.
   coat(m, loud, 0.62, POLE.z, POLE.y, { yaw: Math.PI / 2, tint: 0x46467e, trim: 0x8484b8, tex: 'herringbone', uv: 2.4, lining, over: ground, vent: 1.15, belt: 0.5, sway: 0.3, thin: (t, a) => 0.3 * smooth(0.5, 1, a) * smooth(0.95, 0.5, t), nibbles: 3, drag: { s: 1, to: [loud - 0.3, ground(loud - 0.3, 5), 5] } });
