@@ -137,7 +137,18 @@ export const names: Shape = (m, r) => {
       q = 0.5 + i * 0.05 + Math.sin(i * 1.7) * 0.18;
     return [5.4 + Math.sin(a) * q, 0.6 + Math.sin(i * 0.9) * 0.14, 0.2 + Math.cos(a) * q];
   });
-  const all2 = [...heap, ...line];
+  const all2 = [...heap, ...line],
+    selvedge = deco({ tex: 'twist', tint: 0xb42b24, glow: 0.53, uv: 0.28 });
+  // The same stitch holds the little heap together and runs up each step.
+  tube(m, all2, 0.034, selvedge, { n: 5, caps: false });
+  // Wound on a spool, with the last few turns slipping off its foot.
+  m.lathe(5.4, 0, 0.2, [[0, 0.3], [0.1, 0.41], [1.48, 0.41], [1.52, 0.52], [1.6, 0.52], [1.62, 0.1], [1.54, 0.1]], 16, { ...oak, tint: 0x996346, solid: 'wood' });
+  m.lathe(5.4, 0.12, 0.2, [[0, 0.47], [1.27, 0.47]], 16, deco({ ...tape, glow: 0.3 }), false);
+  tube(m, Array.from({ length: 65 }, (_, i): P => {
+    const a = i * tau / 16;
+    return [5.4 + 0.48 * Math.sin(a), 0.23 + i * 0.017, 0.2 + 0.48 * Math.cos(a)];
+  }), 0.032, selvedge, { n: 4 });
+  m.lamp(3.6, 2.9, -0.2, 0xffbd6a, 7.4, 3.1);
   for (let i = 1; i < all2.length; i++) {
     const [a, b] = [all2[i - 1], all2[i]];
     m.quad([a[0], Math.max(0.01, a[1] - 0.55), a[2]], [b[0], Math.max(0.01, b[1] - 0.55), b[2]], b, a, i < heap.length ? { ...tape, glow: 0.11 + 0.1 * Math.sin(i * 0.53) } : tape);
@@ -154,6 +165,7 @@ export const names: Shape = (m, r) => {
         return [rest[i][0] - ((b[2] - a[2]) / l) * w, 0.03 + Math.max(0, Math.sin(i * 0.9 + w * 2)) * 0.05, rest[i][2] + ((b[0] - a[0]) / l) * w];
       };
     for (let i = 1; i < rest.length; i++) m.quad(side(i - 1, 0.29), side(i, 0.29), side(i, -0.29), side(i - 1, -0.29), { ...tape, solid: false });
+    tube(m, rest.map((_, i) => side(i, 0.222)), 0.024, selvedge, { n: 5 });
     // One edge stays down. Lift the other, then lay the tape flat against the standing turn of the coil.
     const [x, h, z] = heap[bend], [u, high, v] = heap[next], sign = Math.sign(u - x),
       outer = side(rest.length - 1, 0.29 * sign), inner = side(rest.length - 1, -0.29 * sign),
@@ -208,7 +220,12 @@ export const names: Shape = (m, r) => {
     m.lathe(px, level(i) + 0.1, pz, [[0, 0.085], [0.62, 0.08], [0.63, 0]], 6, deco({ tint: 0xf0e8dc }), false);
     m.lathe(px, level(i) + 0.73, pz, [[0, 0.02], [0.09, 0.055], [0.26, 0]], 5, deco({ tint: 0xffe0b0, glow: 1 }), false);
     m.lamp(px + Math.sin(yaw) * 0.6, level(i) + 1.6, pz + Math.cos(yaw) * 0.6, i < 5 ? 0xffddb2 : 0xffcfaa, 7.4, 2.6);
-    r.halo(px, level(i) + 0.88, pz, 0xffd8a8, 1.3, 0.55, 0.12);
+    r.halo(px, level(i) + 0.88, pz, 0xffb54a, 2.32, 0.83, 0.16);
+    m.lathe(px, level(i) + 0.11, pz, [[0, 0.13], [0.03, 0.27], [0.07, 0.34], [0.1, 0.346]], 12, deco({ ...k.gilt, tint: 0xdf993e, glow: 0.37, double: true }), false);
+    for (let j = 0; j < 3; j++) {
+      const a = i + j * 2.6, drop = 0.08 + ((j * 53 + i * 91) % 37) / 100;
+      m.bar([px + 0.08 * Math.sin(a), level(i) + 0.71, pz + 0.08 * Math.cos(a)], [px + 0.085 * Math.sin(a), level(i) + 0.69 - drop, pz + 0.085 * Math.cos(a)], 0.023, deco({ tint: 0xffdfac, glow: 0.32 }), 5);
+    }
   });
   r.mark('list', 17.4, 13.4, 10.95, PI);
   put(r, 'ro-page-names', 17.4, 14, 9.2);

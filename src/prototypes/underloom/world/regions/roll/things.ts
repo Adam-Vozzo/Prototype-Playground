@@ -329,10 +329,30 @@ export function lists(r: Room, at: Mark[]) {
           c.textAlign = 'center';
           const [head, ...rest] = text;
           if (i === 9) {
+            // Oakum's sampler. The last row is still on the needle.
+            for (let y = 6; y < 256; y += 12) for (const col of [x + 3, x + wide - 12]) {
+              c.fillStyle = '#682533';
+              c.fillRect(col, y, 10, 4);
+              c.fillRect(col + 3, y - 3, 4, 10);
+              c.fillStyle = '#f2b553';
+              c.fillRect(col + 3, y, 4, 4);
+            }
+            for (let j = 0; j < 9; j++) {
+              const u = l + j * 17 + 10, h = j === 4 ? 19 : 9;
+              c.fillStyle = j % 2 ? '#bd7130' : '#762333';
+              for (let n = -h; n <= h; n += 2) {
+                const dx = Math.round((h - Math.abs(n)) * 0.65);
+                c.fillRect(u - dx, 226 + n, 2 * dx + 2, 2);
+              }
+            }
+            c.fillStyle = '#45283c';
             line('ENDS', 38, 34, 0.02);
             line('LEFT OVER', 68, fit(['LEFT OVER'], 34), 0.02);
+            c.fillStyle = '#995729';
             run(80);
+            c.fillStyle = '#45283c';
             line(head, 112, 21, 0.02);
+            c.fillStyle = '#af1715';
             line(rest[0], 180, fit(rest, 60), 0.08);
             run(196);
             return;
@@ -375,12 +395,46 @@ export function lists(r: Room, at: Mark[]) {
         // Fold the cut end back around the rail, with a little weight in its lower hem.
         for (const s of [-1, 1]) tube(r.m, [[s * (w / 2 + 0.1), y0 + h + 0.04, -0.5], [s * (w / 2 + 0.1), y0 + h + 0.04, 0.08]], 0.055, loose('plain', 0x977956), { n: 6 });
         tube(r.m, [[-w / 2, y0, 0.06], [w / 2, y0, 0.06]], 0.035, loose('plain', 0xb7a081), { n: 6 });
-        picture(r, 'selvedges', w, h, [u, i === 9 ? 1 : u + STRIP / SHEET], 0, y0, 0.06);
+        // The paper-thin edge pulls in slightly under the weight of the bar.
+        const nx = i === 9 ? 28 : 14, ny = 9,
+          point = (a: number, b: number): P => {
+            const fold = Math.sin(Math.PI * b);
+            return [(a - 0.5) * (w - 0.085 * fold), y0 + b * h - 0.037 * fold * Math.sin(a * 8),
+              0.06 + fold * (0.11 + 0.052 * Math.cos(18 * a + i + b) + 0.045 * Math.sin(24 * a - b))];
+          },
+          end = i === 9 ? 1 : u + STRIP / SHEET;
+        for (let j = 0; j < ny; j++) for (let k = 0; k < nx; k++) {
+          const a = k / nx, b = j / ny, c = (k + 1) / nx, d = (j + 1) / ny,
+            l = u + (end - u) * a, h = u + (end - u) * c;
+          r.m.quad(point(a, b), point(c, b), point(c, d), point(a, d),
+            loose('selvedges', i === 9 ? 0xffeed0 : 0xe8e2f0, { double: true, glow: i === 9 ? 0.46 : 0.08 }),
+            [[l, b], [h, b], [h, d], [l, d]]);
+        }
+        for (let j = 1; j < 24; j++) {
+          const [x, , z] = point(j / 24, 0), dy = 0.09 + 0.076 * Math.sin(j * 3.72 + i) + (j % 3 === 0 ? 0.11 : 0);
+          r.m.bar([x, y0, z], [x + Math.sin(i + j) * 0.03, y0 - dy, z + 0.04], 0.022, loose('twist', j % 3 ? 0xdac599 : 0x97262a, { glow: 0.38 }), 4);
+        }
         tube(r.m, [[-w / 2 - 0.2, y0 + h + 0.04, 0.08], [w / 2 + 0.2, y0 + h + 0.04, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
       });
     });
   });
   r.m.place(part, 0, 0, 0);
+  // One end of the underline hasn't been sewn down. Let it come free
+  // as the name comes into the light, on the side nearest Oakum's seat.
+  const last = at[9], silk = loose('twist', 0xe22d21, { uv: 0.26, glow: 0.67 }),
+    end = r.m.part(() => {
+      tube(r.m, [[0, 0, 0], [0.28, -0.04, 0.05], [0.46, -0.21, 0.08], [0.44, -0.43, 0.16],
+        [0.35, -0.6, 0.21], [0.46, -0.87, 0.24], [0.79, -1.16, 0.41], [1.09, -1.25, 0.62]], 0.027, silk, { n: 6 });
+    });
+  const [x, y, z] = local(r, last);
+  r.m.place(end, x - 1.25, y + 1.75, z - 0.24, last.yaw);
+  let time = r.flag('#truth') ? 30 : 0;
+  r.every((dt) => {
+    if (r.flag('#truth')) time = 30;
+    else if (r.game.director?.on && r.game.player.pos.distanceTo(last.at) < 7) time += dt;
+    const pull = Math.max(0, time - 5.2);
+    end.node.rotation.z = Math.exp(-pull * 1.4) * Math.cos(pull * 5.2) * 0.46;
+  });
 }
 
 /* ---------- the first cloth, and what holds everything up ---------- */
@@ -445,7 +499,14 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     [, top] = local(r, up),
     S = 0.95,
     cloth = r.m.part(() => picture(r, 'firstcloth', S, S, [0, 1], 0, -S)),
-    thread = r.m.part(() => tube(r.m, [[0, 0, 0], [0, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
+    thread = r.m.part(() => {
+      // A length of the gold from the Run, with a pale silk laid round it.
+      const length = top - y - S * 0.7;
+      tube(r.m, [[0, 0, 0], [0, length, 0]], 0.078, loose('plain', 0xffb225, { glow: 1 }), { n: 9 });
+      tube(r.m, Array.from({ length: 257 }, (_, i): P => [
+        0.072 * Math.cos(i * tau / 8), length * i / 256, 0.072 * Math.sin(i * tau / 8),
+      ]), 0.021, loose('plain', 0xfff5b0, { glow: 1 }), { n: 4, caps: false });
+    });
   r.m.place(cloth, x, y + S * 0.7, z);
   r.m.place(thread, x, y + S * 0.7, z);
   r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.3);
@@ -461,11 +522,13 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     // One corner is held, so it hangs from that one, and turns.
     cloth.node.rotation.set(0, face + Math.sin(t * 0.31) * 0.2, Math.sin(t * 0.9) * 0.03);
     if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);
+    cloth.node.rotation.z += Math.sin(gone * tau) * Math.sin(gone * Math.PI) * 0.42;
     // Follow the moving corner at the foot of the thread. The other end stays in the light.
     corner.set(S / 2, 0, 0).applyQuaternion(cloth.node.quaternion);
     thread.node.position.copy(cloth.node.position).add(corner);
-    thread.node.visible = gone < 1;
     thread.node.position.y += gone * gone * 30;
+    thread.node.scale.y = Math.max(0.001, 1 - gone * gone * 30 / (top - y - S * 0.7));
+    thread.node.visible = thread.node.scale.y > 0.002;
   });
 }
 
@@ -478,6 +541,26 @@ export function ratchet(r: Room, at: Mark) {
     iron = loose('reediron', 0x9a8c7c, { cell: 4 }),
     // Only a third of it is ever above the floor.
     wheel = m.part(() => {
+      // Deep, iron-bound heartwood behind the spokes. The whole end grain
+      // goes round with the tooth. Only this arc can rise above the floor.
+      const oak = loose('blackoak', 0xb28263, { cell: 3, glow: 0.14 }),
+        steel = loose('reediron', 0x475168, { glow: 0.18 }),
+        gold = loose('plain', 0xdb9d58, { glow: 0.36 }),
+        end = (a: number, radius: number, depth: number): P => [depth, Math.cos(a) * radius, Math.sin(a) * radius];
+      for (let j = -38; j < 16; j++) {
+        const a = j * tau / 160, b = (j + 1) * tau / 160;
+        for (const [lo, hi, depth, coat] of [
+          [9.8, 14.2, 0.68, oak], [14.2, 14.95, 0.54, steel],
+          [14.95, 18.4, 0.68, oak], [18.4, 19.45, 0.54, steel], [19.45, R - 0.8, 0.68, oak],
+        ] as const) {
+          m.quad(end(a, lo, depth), end(b, lo, depth), end(b, hi, depth), end(a, hi, depth), coat);
+          if (coat === steel) {
+            for (const q of [lo, hi]) beam(m, end(a, q, depth), end(b, q, depth), 0.18, 0.082, gold);
+            if (!(j % 2)) m.bar(end(a, (lo + hi) / 2, 0.59), end(a, (lo + hi) / 2, 0.35), 0.11, gold, 7);
+          }
+        }
+        if (j % 2 === 0) beam(m, end(a, 10, 0.66), end(a, R - 1.4, 0.66), 0.08, 0.09, steel);
+      }
       for (let i = 0; i < N; i++) {
         const a = (i / N) * tau,
           b = ((i + 1) / N) * tau,
@@ -498,7 +581,11 @@ export function ratchet(r: Room, at: Mark) {
         beam(m, edge(a, R - 0.24, -0.56), edge(b, R - 0.24, -0.56), 0.064, 0.12, lip);
         beam(m, edge(a, R - 1.16, -0.56), edge(b, R - 1.16, -0.56), 0.08, 0.13, { ...lip, glow: catchLight * 0.6 });
         m.bar(edge(a, R - 0.72, -0.54), edge(a, R - 0.72, -0.67), 0.12, lip, 7);
-        if (i % 5 === 0) {
+        if (i % 4 === 0) {
+          for (const q of [14.55, 18.93]) {
+            beam(m, edge(a, q, -0.47, -0.71), edge(a, q, -0.47, 0.71), 0.28, 0.82, steel);
+            m.bar(edge(a, q, -0.54), edge(a, q, -0.79), 0.23, gold, 8);
+          }
           beam(m, at2(a, 0), at2(a, R - 1), 0.8, 0.9, loose('blackoak', 0xd6b796, { cell: 3, glow: catchLight * 0.24 }));
           beam(m, edge(a, 0, -0.41, -0.36), edge(a, R - 1.4, -0.41, -0.36), 0.05, 0.12, { ...lip, glow: catchLight * 0.72 });
           for (const q of [R - 0.62, R - 1.06])
@@ -507,17 +594,43 @@ export function ratchet(r: Room, at: Mark) {
       }
     }),
     pawl = m.part(() => {
-      beam(m, [0, 0, 0], [0, -0.4, 5.2], 0.9, 0.9, iron);
+      beam(m, [0, 0, 0], [0, -0.84, 5.2], 0.9, 0.9, iron);
+      beam(m, [0, -0.7, 4.72], [0, -1.52, 4.38], 0.89, 0.75, iron);
+      for (const s of [-1, 1]) beam(m, [0.45 * s, 0, 0], [0.45 * s, -0.83, 5.04], 0.1, 0.24, loose('plain', 0xb78951, { glow: 0.36 }));
+      m.bar([-0.81, 0, 0], [-1.06, 0, 0], 0.34, loose('reediron', 0x604342), 8);
       tube(m, [[-0.84, 0, 0], [1.93, 0, 0]], 0.6, { ...iron, tint: 0xc8b698 }, { n: 10 });
     });
   m.place(wheel, x, y, z);
   m.place(pawl, x, 14.6, z - 4.6);
+  // Tension travels from the wheel to the door. The light goes out
+  // between the folds as each length of warp settles back in place.
+  const warp = Array.from({ length: 6 }, (_, i) => {
+    const section = m.part(() => {
+      for (let j = -4; j <= 4; j++) {
+        if (i === 1 && j > -2) continue;
+        const x = j * 0.43, bend = Math.abs(j) * 0.07;
+        const thread = loose('twist', j ? 0x95735b : 0xeeb35e, { uv: 0.6 });
+        tube(m, [[x, 0, -14.43], [x, 16, -14.24], [x, 19.6, -12.2], [x, 21.5, -8.4],
+          [x, 23.3, -3.4], [x, 24.6 - bend, 3.5], [x, 25 - bend, 9.7], [x, 24.2, 14.26], [x, 0, 14.48]],
+          j % 4 ? 0.032 : 0.067, thread, { n: 5, caps: false });
+      }
+    });
+    m.place(section, 11.94 - i * 4.68, 0, 0);
+    return section;
+  });
   let turn = r.flag('#row') ? 1 : 0;
   const set = () => {
     // It creeps, sticks, and then goes all at once.
     const u = turn < 0.55 ? turn * 0.12 : 0.066 + 0.934 * Math.min(1, ((turn - 0.55) / 0.2) ** 2);
     wheel.node.rotation.x = u * (tau / N);
     pawl.node.rotation.x = -Math.sin(Math.min(1, u) * Math.PI) * 0.22;
+    const strike = (turn - 0.75) * 4.5;
+    wheel.skin.uniforms.uLift.value = 1.04 + 1.5 * Math.exp(-Math.abs(strike) * 5);
+    warp.forEach((section, i) => {
+      const t = strike - i * 0.105;
+      section.node.scale.z = 1 - (t <= 0 ? 0 : Math.sin(t * 25) * Math.exp(-t * 8) * 0.032);
+      section.skin.uniforms.uLift.value = 0.68 + 4.4 * Math.exp(-Math.abs(t) * 12);
+    });
   };
   set();
   r.every((dt) => {
@@ -531,7 +644,11 @@ export function ratchet(r: Room, at: Mark) {
       g.sound.play('beat', null, { gain: 1, pitch: 0.4 });
       g.sound.play('bell-low', null, { gain: 0.9, pitch: 0.5 });
       g.shake(1);
-      for (let i = 0; i < 6; i++) g.fx.burst('dust', r.p(Math.sin(i * 2.1) * 10, 24, Math.cos(i * 2.1) * 10), { count: 12, speed: 1.5, color: 0xe8d8b8 });
+      // Dust packed under the pawl, then shaken loose all along the rim.
+      for (let i = 0; i < 7; i++) {
+        const a = -0.67 + 0.14 * i;
+        g.fx.burst('dust', r.p(x - 0.94, y + R * Math.cos(a), z + R * Math.sin(a)), { count: 11, speed: 1.8, color: 0xf3cd8b });
+      }
     }
   });
 }
