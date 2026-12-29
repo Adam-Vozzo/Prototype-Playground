@@ -194,6 +194,7 @@ export const market: Shape = (m, r) => {
   }
 
   // The Three's stall: three metres of flat floor against the west side.
+  m.lamp(-7.8, 2.7, -7.5, 0xffb266, 9.4, 1.85);
   r.mark('stall', -8.6, 0, -8, Math.PI / 2 + 0.4);
   r.mark('farthing-in', 3.6, 0, -9.4, 0.2);
   r.mark('trader', -5.9, 0, -12, 0.3);

@@ -238,7 +238,7 @@ const rooms: Lives = {
     const c = cup(r, at, {
       w: 6,
       open: out,
-      // Whoever comes here before the Drifts comes before Farthing does: it is a trap still, and nobody has been let out of it.
+      // Before the visit to town the trap is still empty.
       empty: () => !who?.entity,
       free() {
         for (const t of guards) post(t, null);
@@ -256,7 +256,7 @@ const rooms: Lives = {
           gives: ware('bobbin', 'five minutes of not looking'),
           done() {
             for (const t of guards) post(t, null);
-            c.interact?.use(g);
+            c.help();
           },
         },
       ]);
@@ -278,9 +278,12 @@ const rooms: Lives = {
     const after = () => {
       if (laid) return;
       laid = true;
-      r.item('mo-patch-tinea', r.mark('mo-patch-tinea').at);
+      lay(r);
     };
     if ((bosses as string[]).includes('tinea')) {
+      // On the first visit the boss offers both prizes together. On
+      // returning it puts back only the patch, so put back the Puffball too.
+      if (r.flag('#tinea')) r.item('mo-notion-spore', r.mark('mo-notion-spore').at);
       await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' });
       return void (await life(r));
     }
