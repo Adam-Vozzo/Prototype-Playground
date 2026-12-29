@@ -167,9 +167,6 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
     rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
-    { data: at } = b.pos,
-    { data: misc } = b.misc,
-    { data: index } = b.index,
     hill = of(WIDE + '?'),
     /** What was put away, by its number. */
     names = new Map<number, string>();
@@ -186,7 +183,10 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
   // The last stretch is what cutting adds.
   for (const [from, to] of [...spans, [b.index.n, Infinity]])
     for (let i = from; i < Math.min(to, b.index.n); i += 3) {
-      const [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
+      // Splitting a face can grow the brush and replace its backing arrays.
+      // Read the current ones even when revisiting the first half of a cut.
+      const at = b.pos.data, misc = b.misc.data, index = b.index.data,
+        [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
         mine = misc[index[i] * 4],
         x0 = Math.min(at[p], at[q], at[s]),
         x1 = Math.max(at[p], at[q], at[s]),
@@ -233,6 +233,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       if (i % 4500 === 0) yield;
     }
   // What lost a part goes whole.
+  const misc = b.misc.data, index = b.index.data;
   for (const [from, to] of b.things) {
     let met = '';
     for (let i = from; i < to; i++) {
