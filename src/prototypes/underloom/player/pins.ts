@@ -493,15 +493,15 @@ export function makePins(
     // point as well as along it, even on the frame it leaves the hand.
     for (const pin of out) if (pin.state === 'fly') {
       const { strokes } = chemistry(g), tip = pin.pos;
-      const span = Math.min(LONG, pin.castFrom.distanceTo(tip));
+      const span = Math.min(LONG * 1.5, pin.castFrom.distanceTo(tip));
       if (span > 0.01) {
         q.copy(pin.vel).normalize().multiplyScalar(-span).add(tip);
-        strokes.line(tip, q, 0.075, 'streak', 0, GLINT, 0.95, 0.45);
+        strokes.line(tip, q, 0.1125, 'streak', 0, GLINT, 0.95, 0.45);
       }
-      strokes.card(tip, 0.32, 'halo', 0, GLINT, 0.78, 0.75);
-      q.copy(tip).addScaledVector(UP, 0.13);
-      q2.copy(tip).addScaledVector(UP, -0.13);
-      strokes.line(q, q2, 0.055, 'streak', 0, GLINT, 1, 0.6);
+      strokes.card(tip, 0.48, 'halo', 0, GLINT, 0.78, 0.75);
+      q.copy(tip).addScaledVector(UP, 0.195);
+      q2.copy(tip).addScaledVector(UP, -0.195);
+      strokes.line(q, q2, 0.0825, 'streak', 0, GLINT, 1, 0.6);
     }
     const show = p.aiming && p.pins > 0 && wait <= 0;
     handMesh.visible = show;
