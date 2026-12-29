@@ -2,6 +2,8 @@
 
 You are taking over a game that is half made. It was built from 24 to 26 December by about twenty agents in a cloud container; now it moves to a desktop, a new lead and a small team. This page is the way in. It assumes you remember nothing.
 
+**Newest first: [night-29-december.md](night-29-december.md), where everything stopped and what to do before anything new.**
+
 **Underloom** is a third-person 3D metroidvania and immersive sim in the browser: you are Ravel, small, hatted with a bell, in a river valley under one stopped afternoon, where an enormous loom stands and has fallen quiet. `src/prototypes/underloom/`, in a library of prototypes whose rules are in [CLAUDE.md](../../CLAUDE.md).
 
 ## Read, in this order (forty minutes)
