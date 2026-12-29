@@ -174,7 +174,7 @@ function take(game: Game, item: Gift): (() => Promise<void>) | void {
           game.fx.burst('thread', at, { count: 24, color: kind === 'temper' ? 0xff8a3a : 0xe9b44c, speed: 3 });
           if (whole) got('A Stitch of Health', `Three patches. That makes you ${p.hpMax} stitches strong.`);
           else if (kind === 'patch') got('A Patch', `Good cloth, cut square. ${n % PATCHES} of ${PATCHES} towards a stitch of health.`);
-          else if (kind === 'spool') got('A Spool', `Holds one more thread: ${p.threadMax} now.`);
+          else if (kind === 'spool') got('A Spool', `Holds one more thread: ${p.threadMax} now.`, what ? String(what) : undefined);
           else got('A Temper', 'Hot oil and a cold stone. The Crook hits harder.');
         });
     }

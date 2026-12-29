@@ -219,8 +219,7 @@ export function garden(m: Mason, r: ShapeKit) {
   const top = cup(10);
   for (const [dx, dz] of [[0.6, 0.3], [-0.7, -0.4], [0.1, -0.9]]) poppy(m, top[0] + dx, top[1] + 0.4, top[2] + dz, 1.5, dx * 9);
   r.mark('ring', cup(0)[0], 7.4, cup(0)[2]);
-  r.mark('spool', top[0], top[1] + 0.8, top[2]);
-  r.mark('page', 9, 0, 9);
+  r.mark('page', top[0], top[1] + 0.8, top[2]);
   k.light(m, r, 5.2, 0, 12.6, { kind: 'post', tint: 0xe8f0ff, power: 2.4 });
   marks(r, 'nib', [[-8, 0, 8], [8, 0, -10]]);
   m.lamp(0, 27, 0, 0xfff4d8, 34, 3.4);
