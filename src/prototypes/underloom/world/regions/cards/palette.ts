@@ -12,7 +12,9 @@ const palettes: Record<string, Palette> = {
   /** The Ear: inside a shell. Apricot where the day comes down it, plum in the turns. */
   cardsEar: light({ fog: 0xb98a80, ambient: 0xb09a98, ground: 0x8c6a6c, shadow: 0x2a1a2c, sun: 0xffe0c0, sunPower: 1.5 }),
   /** The Canyon: a cold bright morning between white cliffs. */
-  cardsCanyon: light({ fog: 0xb4c4d4, ambient: 0xb6c4d6, ground: 0x8492a8, shadow: 0x18243c, sun: 0xffe6bc, sunPower: 2.1, grade: 0.5 }),
+  cardsCanyon: light({ fog: 0xb7cbe8, ambient: 0xc7d5f1, ground: 0x909fbc, shadow: 0x18243c, sun: 0xffe6bc, sunPower: 2.1, grade: 0.5 }),
+  /** Skylight through the withdrawn drawers. The light inside them stays amber. */
+  cardsIndex: light({ fog: 0x98a8bb, ambient: 0xc1d1e2, ground: 0x8995af, shadow: 0x181e36, sun: 0xffefd3, sunPower: 1.9, grade: 0.42 }),
   /** The Press: the colour of something that has been hot all day. */
   cardsPress: light({ fog: 0x9a5c40, ambient: 0xa88672, ground: 0x7c4c3c, shadow: 0x261014, sunPower: 1.5 }),
   /** The Yard: rose stone in the afternoon, lilac in its shade, so that green is the loudest thing there. */

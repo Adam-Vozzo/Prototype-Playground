@@ -32,7 +32,7 @@ export function leaves(r: Room) {
       // A low crawl under a closed leaf, or wait for the punch to let you
       // through. The edge strips and two large fields turn with the card.
       const { w, h } = LEAVES, half = w / 2,
-        face = { tex: 'rag', tint: [0xf5d7b8, 0xcab4ad, 0xf2dfc7][i], solid: false, double: true, glow: 0.08, cell: 4 } as const;
+        face = { tex: 'rag', tint: [0xfff5e3, 0xc6d3f4, 0xfff9ee][i], solid: false, double: true, glow: 0.24, cell: 4 } as const;
       r.m.clip(0, 0, 0, w, h, 0.28, 'wood');
       for (const s of [-1, 1]) {
         r.m.box(s * (half - 0.23), 0, 0, 0.46, h, 0.32, { ...edge, tint: 0xb58367, solid: false });
@@ -42,6 +42,12 @@ export function leaves(r: Room) {
         const u = half - 0.46;
         r.m.quad([-u, a, 0], [u, a, 0], [u, b, 0], [-u, b, 0], punched ? { ...face, tex: 'punchhole', uv: 8.5 } : face);
       }
+      // The joint turns with the leaf. Two cheeks take the load off the card.
+      for (const s of [-1, 1]) {
+        r.m.box(0, h - 1.46, s * 0.16, 1.04, 1.59, 0.08, { ...iron, solid: false });
+        for (const x of [-0.32, 0.32]) r.m.bar([x, h - 1.16, s * 0.2], [x, h - 1.16, s * 0.27], 0.093, { ...brass, solid: false }, 8);
+      }
+      r.m.lathe(0, h + 0.13, 0, [[0, 0.69], [0.14, 0.69], [0.3, 0.42], [0.49, 0.42]], 16, { ...brass, solid: false });
       r.m.bar([0, h, 0], [0, h + 2.86, 0], 0.23, { ...iron, solid: false }, 6);
     }, true);
     let turn = read.on(i) ? 1 : 0;
@@ -72,8 +78,8 @@ function feed(r: Room, read: Reading) {
         for (const [a, b] of [[-2.9, -2.5], [-2.5, 2.5], [2.5, 2.9]]) {
           const binding = a !== -2.5;
           r.m.quad(point(a, 0.01), point(b, 0.01), point(b, 0.99), point(a, 0.99),
-            { tex: binding ? 'plain' : 'punched', tint: binding ? 0xc48949 : 0xffdfa3, glow: binding ? 0.26 : 0.6, solid: false, double: true, cell: 99 },
-            [[0, 0], [0.5, 0], [0.5, 0.22], [0, 0.22]]);
+            { tex: binding ? 'plain' : 'pianola', tint: binding ? 0x845335 : 0xfff2cf, glow: binding ? 0.29 : 0.52, solid: false, double: true, cell: 99 },
+            [[0, 0], [1, 0], [1, 1], [0, 1]]);
         }
       }
     });
@@ -94,9 +100,15 @@ export function drawers(r: Room) {
   DRAWERS.forEach((d, i) => {
     const part = r.m.part(() => {
       r.m.box(0, -h, 0, w, h, long, { ...wood, solid: 'wood' }, '', { tex: 'cardedge', tint: 0xe8d6b2, cell: 2 });
-      r.m.box(0, -h - 0.02, -long / 2 - 0.05, w + 0.2, h + 0.06, 0.14, { tex: 'drawers', tint: 0xe8d4b8, cell: 99, solid: 'wood' });
+      r.m.box(0, -h - 0.02, -long / 2 - 0.05, w + 0.2, h + 0.06, 0.14, { ...wood, tint: 0x845745, glow: 0.32, cell: 99, solid: 'wood' });
       for (let j = 0; j <= i; j++) r.m.box((j - i / 2) * 0.29, -0.27, -long / 2 - 0.134, 0.14, 0.14, 0.03, { tex: 'plain', glow: 1, tint: 0xffdda6, solid: false });
-      r.m.box(0, -h * 0.6, -long / 2 - 0.2, 0.7, 0.14, 0.2, { ...brass, solid: false });
+      const pull = { ...brass, tint: 0xffc776, glow: 0.56, solid: false } as const;
+      for (const s of [-1, 1]) {
+        const x = s * 0.57;
+        r.m.bar([x, -0.56, -long / 2 - 0.12], [x, -0.56, -long / 2 - 0.18], 0.19, pull, 12);
+        r.m.bar([x, -0.56, -long / 2 - 0.18], [x, -0.56, -long / 2 - 0.36], 0.076, pull, 8);
+      }
+      r.m.bar([-0.64, -0.56, -long / 2 - 0.36], [0.64, -0.56, -long / 2 - 0.36], 0.085, pull, 10);
     }, true);
     const shut = WALL + long / 2 + 0.1,
       open = WALL - long / 2 + 0.1;

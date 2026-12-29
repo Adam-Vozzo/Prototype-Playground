@@ -28,6 +28,7 @@ export const after = (r: Kit) => r.flag('#reader');
 
 export const oak: Coat = { ...k.bears.wood, cell: 5 };
 export const iron: Coat = { tex: 'iron', tint: k.hue.iron, solid: 'metal', cell: 5 };
+export const maple: Coat = { tex: 'maple', tint: 0xd9e2f1, glow: 0.19, cell: 1.2, solid: 'wood' };
 export const parquet: Coat = { ...k.floor, cell: 2.5 };
 export const panel: Coat = { ...k.wall, cell: 3.5 };
 /** What the gallery is cut into. */
@@ -93,6 +94,7 @@ export interface Window {
 }
 export interface SideOptions {
   coat?: Coat;
+  sill?: Coat;
   from?: number;
   to?: number;
   wins?: Window[];
@@ -130,7 +132,7 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
       m.quad([q.x0, lo, 0], [q.x0, lo, -t], [q.x0, hi, -t], [q.x0, hi, 0], trim);
       m.quad([q.x1, lo, -t], [q.x1, lo, 0], [q.x1, hi, 0], [q.x1, hi, -t], trim);
       if (q.y1 <= y1 + 1e-4) m.quad([q.x0, q.y1, -t], [q.x1, q.y1, -t], [q.x1, q.y1, 0], [q.x0, q.y1, 0], trim);
-      m.quad([q.x0, s, 0], [q.x1, s, 0], [q.x1, s, -t], [q.x0, s, -t], door ? { ...parquet, foot: 0 } : trim);
+      m.quad([q.x0, s, 0], [q.x1, s, 0], [q.x1, s, -t], [q.x0, s, -t], door ? { ...(o.sill ?? parquet), foot: 0 } : trim);
       if (door && q.y0 > 0.4) m.quad([q.x0, q.y0 - 0.3, 0.004], [q.x1, q.y0 - 0.3, 0.004], [q.x1, s, 0.004], [q.x0, s, 0.004], deco(trim));
     }
     for (const q of wins) {
@@ -296,11 +298,11 @@ export function arc(m: Mason, a: number, z: number, r0: number, r1: number, y0: 
   m.prism([p(at(a, r0)), p(at(a, r1)), p(at(z, r1)), p(at(z, r0))], y0, y1, coat, top);
 }
 /** A gallery round the inside of a drum, between angles. */
-export function ringDeck(m: Mason, a: number, z: number, r0: number, r1: number, y: number, o: { rail?: boolean; thick?: number; open?: [number, number][] } = {}) {
+export function ringDeck(m: Mason, a: number, z: number, r0: number, r1: number, y: number, o: { rail?: boolean; thick?: number; top?: Coat; open?: [number, number][] } = {}) {
   const n = Math.max(1, Math.round((z - a) / 0.26));
   for (let i = 0; i < n; i++) {
     const [p, q] = [mix(a, z, i / n), mix(a, z, (i + 1) / n)];
-    arc(m, p, q, r0, r1, y - (o.thick ?? 0.5), y, { ...oak, foot: 0, cell: 3 }, parquet);
+    arc(m, p, q, r0, r1, y - (o.thick ?? 0.5), y, { ...oak, foot: 0, cell: 3 }, o.top ?? parquet);
     if ((o.rail ?? true) && !o.open?.some(([u, v]) => u < q && v > p)) rail(m, at(p, r0 + 0.1, y), at(q, r0 + 0.1, y));
     if (i % 2 === 0) beam(m, at(p, r1 - 0.05, y - 2.4), at(p, r0 + 0.4, y - 0.55), 0.2, 0.26, deco(oak));
   }
@@ -336,7 +338,7 @@ export function drum(m: Mason, R: number, y0: number, y1: number, coat: (a: numb
     });
 }
 /** From a round wall to a door in the square one behind it: floor, sides and a lid. Says where the round one has to be left open. */
-export function porch(m: Mason, r: Kit, door: string | { face: Side; at: P }, R: number, o: { half?: number; high?: number; floor?: boolean; coat?: Coat; y?: number } = {}): Gap {
+export function porch(m: Mason, r: Kit, door: string | { face: Side; at: P }, R: number, o: { half?: number; high?: number; floor?: boolean; coat?: Coat; sill?: Coat; y?: number } = {}): Gap {
   const q = typeof door === 'string' ? r.doors[door] : door,
     ns = q.face === 'n' || q.face === 's',
     s = q.face === 's' || q.face === 'e' ? 1 : -1,
@@ -355,7 +357,7 @@ export function porch(m: Mason, r: Kit, door: string | { face: Side; at: P }, R:
   face(pt(lo, end, y), pt(lo, from(lo), y), pt(lo, from(lo), y + high), pt(lo, end, y + high), coat);
   face(pt(hi, from(hi), y), pt(hi, end, y), pt(hi, end, y + high), pt(hi, from(hi), y + high), coat);
   face(pt(lo, end, y + high), pt(lo, from(lo), y + high), pt(hi, from(hi), y + high), pt(hi, end, y + high), { ...oak, foot: 0 });
-  if (o.floor !== false && y > 0.05) face(pt(lo, from(lo), y - 0.012), pt(lo, end, y - 0.012), pt(hi, end, y - 0.012), pt(hi, from(hi), y - 0.012), parquet);
+  if (o.floor !== false && y > 0.05) face(pt(lo, from(lo), y - 0.012), pt(lo, end, y - 0.012), pt(hi, end, y - 0.012), pt(hi, from(hi), y - 0.012), o.sill ?? parquet);
   const [a, b] = [pt(lo, from(lo), 0), pt(hi, from(hi), 0)].map((p) => Math.atan2(p[0], p[2]));
   let [a0, a1] = a < b ? [a, b] : [b, a];
   if (a1 - a0 > Math.PI) [a0, a1] = [a1, a0 + tau];
@@ -399,6 +401,44 @@ export function hung(m: Mason, x: number, y: number, z: number, w: number, h: nu
     for (const s of [-1, 1]) m.box(s * (w / 2 - 0.06), 0, 0, 0.12, h, t + 0.06, deco(pages), 'tb');
     for (const q of [0.01, h - 0.17]) m.box(0, q, 0, w - 0.03, 0.16, t + 0.08, deco(pages));
   });
+}
+/** The copyists test a length of chain against the light before threading it.
+ * A brass throat around each punch. The holes and their light on the maple
+ * are laid out from the same card. Local +z is towards the reader. */
+export function proof(m: Mason, rows: string[], step: number, bottom: number, run: number, skew: number, floor = 0.026) {
+  const brass: Coat = { tex: 'brass', tint: 0xe5b375, glow: 0.45, solid: false, cell: 99 };
+  const light: Coat = { tex: 'plain', tint: 0xfff2cb, glow: 1.35, solid: false, cell: 99 };
+  const face: Coat = { tex: 'rag', tint: 0xa4aabe, glow: 0.2, solid: false, cell: 99 };
+  const w = rows[0].length * step, h = rows.length * step;
+  for (const s of [-1, 1]) {
+    m.box(s * (w / 2 + 0.072), bottom - 0.1, -0.06, 0.144, h + 0.2, 0.18, brass);
+    m.box(0, bottom + (s < 0 ? -0.09 : h), -0.04, w, 0.09, 0.15, brass, 'ew');
+  }
+  const n = step < 0.4 ? 8 : 12;
+  rows.forEach((row, j) => [...row].forEach((ch, i) => {
+    const x = (i + 0.5) * step - w / 2, y = bottom + h - (j + 0.5) * step, d = step / 2;
+    if (ch !== 'x') {
+      m.quad([x - d, y - d, 0], [x + d, y - d, 0], [x + d, y + d, 0], [x - d, y + d, 0], face);
+      return;
+    }
+    const rim: P[] = [], sun: P[] = [];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n + 0.125) * tau, u = Math.cos(a), v = Math.sin(a), r = step * 0.32;
+      rim.push([x + u * r, y + v * r, -0.073]);
+      sun.push([x + skew * y + u * r * 0.93, floor, y * run - v * r * run * 0.88]);
+    }
+    m.poly(rim, light);
+    m.poly(sun, { ...light, glow: 1.14 - (rows.length - j) * 0.064 });
+    const edge = (k: number, square: boolean): P => {
+      const [a, b] = rim[k], f = square ? step * 0.5 / Math.max(Math.abs(a - x), Math.abs(b - y)) : 1;
+      return [x + (a - x) * f, y + (b - y) * f, 0];
+    };
+    for (let k = 0; k < n; k++) {
+      const q = (k + 1) % n;
+      m.quad(edge(k, true), edge(q, true), edge(q, false), edge(k, false), face);
+      m.quad(edge(k, false), edge(q, false), rim[q], rim[k], brass);
+    }
+  }));
 }
 /** Lamps in the way they hang everywhere here: white glass, on a brass arm or a cord. */
 export const glow = (m: Mason, r: Kit, x: number, y: number, z: number, reach = 12, power = 1, color = LAMP) => {
