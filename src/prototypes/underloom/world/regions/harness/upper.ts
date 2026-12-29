@@ -183,8 +183,8 @@ const shapes: Shapes = {
   },
 
   court(m, r) {
-    base(m, r, { ...marble, tint: 0xe5d8c9, glow: 0.15 }, 1.8);
-    r.mist(0, 0, 0, 49, 33, 49, 0x879395, 0.0038);
+    base(m, r, { ...marble, tint: 0x716b76, glow: 0.055 }, 1.6);
+    r.mist(0, 0, 0, 49, 33, 49, 0x675469, 0.0041);
     shell(
       m,
       r,
@@ -192,7 +192,7 @@ const shapes: Shapes = {
         w: row(r, 'w', { y: 3, w: 4, h: 24, power: 1 }, { from: -15 }),
         s: [{ at: -16, y: 3, w: 4, h: 24, power: 1 }, ...[-4, 4, 12, 20].map((at) => ({ at, y: 16, w: 3.6, h: 12, power: 0.6 }))],
       },
-      { rails: [1.15, 28], coat: { ...plaster, tint: 0x475860, glow: 0.24 } },
+      { rails: [1.15, 28], coat: { ...plaster, tint: 0x2e2940, glow: 0.085 } },
     );
     lid(m, r, { way: 'x' });
     porches(m, r);
@@ -216,7 +216,8 @@ const shapes: Shapes = {
         m.bar([face * 22.69, 7.7, pin], [face * 22.46, 7.7, pin], 0.14, oak, 6);
       }
     }
-    r.mark('spawn.ha-12', 21.5, 0.03, -18.7, -0.84);
+    r.mark('spawn.ha-12', 20.26, 0.03, -17.72, -0.83);
+    r.mark('spawn.ha-15', -20.84, 18.03, -20.3, 0.85);
     r.mark('provost', 0, 0, 1, 0);
     r.mark('stitch', 0, 0.1, 6);
     r.mark('hob', 11.4, 0, 20.4, Math.PI);
@@ -225,9 +226,23 @@ const shapes: Shapes = {
     // Up along the north wall to the door that nobody has gone out by since.
     flight(m, 5.6, 0, -21.6, 3.4, 18, Math.PI / 2, { pitch: 0.44, foot: 0 });
     deck(m, -23.4, -23.4, -16.4, -17.6, 18, { open: 'nw', hung: 'es', to: 31 });
+    // The copper speaking tube runs down the inside of the west jamb.
+    // The little cup at its end is the same shape as the ear through the door.
+    const copper = deco({ tex: 'bellmetal', tint: 0xff9f58, glow: 0.49, cell: 2.8 });
+    const horn: P[] = [[-23.5, 23.85, -20.7], [-22.91, 23.85, -20.7], [-22.91, 23.85, -19],
+      [-22.91, 23.61, -18.55], [-22.91, 23.22, -18.38], [-22.91, 20.84, -18.38]];
+    tube(m, horn, 0.19, copper, { n: 12 });
+    for (const h of [21.18, 22.86]) {
+      m.box(-23.19, h, -18.38, 0.55, 0.15, 0.52, deco(timber), 'w');
+      turned(m, -22.91, h, -18.38, [[0, 0.237], [0.16, 0.237]], 12, copper, { caps: false });
+    }
+    k.bell(m, -22.91, 20.91, -18.38, 1.15, { tint: 0xf09753, solid: false });
+    r.mark('answer', -22.91, 19.78, -18.38);
+    m.lamp(-22.22, 20.2, -18.65, 0xffb45c, 5, 3.6);
+    k.runner(m, [[-16.55, 18, -20.7], [-22.97, 18, -20.7]], 2.56, { tint: 0x753448 });
     // One inverted cup over the whole Court. The boss takes the
     // bottom eight metres, and nothing hangs in that air.
-    const metal = deco({ tex: 'bellmetal', tint: 0xb88d68, glow: 0.27, double: true, uv: 3.6 });
+    const metal = deco({ tex: 'bellmetal', tint: 0xe59050, glow: 0.33, double: true, uv: 3.6 });
     const rim = deco({ tint: 0xffdc90, glow: 0.9, double: true });
     turned(m, 0, 15.6, 1, [[0, 8.4], [0.52, 8.6], [1.18, 7.36], [4.4, 5.35], [9.7, 4.64], [11, 3.58], [11.9, 1.7], [12.7, 0.64]], 32, metal, { caps: false });
     for (const [y, radius] of [[15.65, 8.58], [16.6, 7.82], [20, 5.45], [25.3, 4.74]])
@@ -239,10 +254,21 @@ const shapes: Shapes = {
       m.bar(point(8.3, 15.83), point(14.8, 30.8), 0.06, rim, 4);
       m.bar(point(14.8, 30.8), point(15.8, 31.5), 0.16, metal, 6);
     }
+    // The flutes on the casting turn in under its lip. From the gallery
+    // they catch the sun, from the floor the listener stands in their ring.
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16;
+      const at = (q: number, y: number): P => [q * Math.sin(a), y, 1 + q * Math.cos(a)];
+      tube(m, [at(8.34, 15.59), at(8.62, 16.12), at(7.4, 16.78), at(5.42, 20), at(4.7, 25.3), at(3.68, 26.6), at(1.72, 27.54)], 0.081, copper, { n: 5, caps: false });
+      const n = i % 4 ? 0.57 : 1.44;
+      m.bar(at(8.29, 15.54), at(8.29, 15.54 - n), 0.069, rim, 5);
+      const [x, y, z] = at(8.29, 15.54 - n);
+      turned(m, x, y - 0.29, z, [[0, 0.04], [0.18, 0.17], [0.38, 0.06]], 8, rim);
+    }
     // The one red pull stays clear of the fighting circle.
     turned(m, 3.4, 1.65, 21.4, [[0, 0.12], [0.46, 0.32], [4.1, 0.22], [4.4, 0.13]], 10, deco({ tint: 0xf1293b, glow: 0.87 }));
     m.lamp(3.4, 3.1, 20.4, 0xff9d83, 7, 1.35);
-    m.lamp(0, 14.6, 1, 0xffdc99, 25, 2.2);
+    m.lamp(0, 14.6, 1, 0xffbd66, 22, 3.9);
     for (const [x, z] of [[-9, -14], [9, -14], [9, 12], [-9, 12]]) r.mark('beadle', x, 0, z);
     // Years of circling the clapper have worn the stone darkest
     // under the swinging lip. Let the wear thin out unevenly.
@@ -255,9 +281,9 @@ const shapes: Shapes = {
         return [Math.sin(a) * d, 0.01, 1 + Math.cos(a) * d];
       };
       const stone = deco({ ...marble, cell: 2.4, glow: 0.12 });
-      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0x948483 });
+      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0xbba191 });
       for (let b = 1; b < wear.length - 1; b++) {
-        const worn = [0, 0x887a79, 0x6b6066, 0x8e7971, 0xbfac9e][b];
+        const worn = [0, 0x987566, 0x593e4e, 0x624351, 0x7f6866][b];
         m.quad(at(i, b), at(i, b + 1), at(i + 1, b + 1), at(i + 1, b),
           { ...stone, tint: shade(worn, 1 + 0.035 * Math.sin(i * 1.7 + b)) });
       }
@@ -278,9 +304,18 @@ const shapes: Shapes = {
         [s, c] = [Math.sin(a), Math.cos(a)];
       m.quad([s * 14.3 - c * 0.08, 0.021, 1 + c * 14.3 + s * 0.08], [s * 14.3 + c * 0.08, 0.021, 1 + c * 14.3 - s * 0.08], [s * 6.1 + c * 0.08, 0.021, 1 + c * 6.1 - s * 0.08], [s * 6.1 - c * 0.08, 0.021, 1 + c * 6.1 + s * 0.08], bronze);
     }
+    // A ring of hour marks and a line of brass studs lead in from the stair.
+    for (let i = 0; i < 60; i++) {
+      const a = i * Math.PI / 30, major = i % 5 === 0;
+      m.at(Math.sin(a) * 15.88, 0.018, 1 + Math.cos(a) * 15.88, a, () => {
+        m.box(0, 0, 0, major ? 0.43 : 0.16, 0.025, major ? 1.25 : 0.45, major ? copper : bronze, 'b');
+      });
+    }
+    for (let i = 0; i < 8; i++) for (const s of [-1, 1])
+      turned(m, 20.4 - i * 1.03 + s * 0.95, 0, -17.84 + i * 0.95 + s * 1.03, [[0, 0.15], [0.04, 0.135]], 10, copper, { caps: 'top' });
     // The chapter's seats, along two walls. The chapter was told to go home on the first day, quietly.
-    for (let i = 0; i < 11; i++) k.stall(m, 23.2, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
-    for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 23.2, { yaw: Math.PI, w: 1.9, h: 4.4 });
+    for (let i = 0; i < 11; i++) k.stall(m, 22.32, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
+    for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 22.32, { yaw: Math.PI, w: 1.9, h: 4.4 });
     m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
     for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, cheer(r, Math.round(z + 9), z === 0.5 ? k.hue.plum : 0xb09a78));
     for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, cheer(r, x + 2, k.hue.plum));

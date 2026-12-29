@@ -3,7 +3,7 @@ import type { Shapes } from '../../types';
 import { after, base, beam, bindMat, boards, boots, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Coat, type Kit, type Mason, type P } from './office';
 
 const Y = 22, top = 27.4;
-const ash = { ...boards, tint: 0xc0b7c1, glow: 0.22 };
+const ash = { ...boards, tint: 0x81605d, glow: 0.09 };
 const silk = deco({ tint: 0xffe7bb, glow: 0.65 });
 const gold = deco({ ...plate, tint: 0xffda8f, glow: 0.58, cell: 99 });
 const berry = 0xe53864;
@@ -76,7 +76,7 @@ function muffler(m: Mason, r: Kit, id: string) {
       m.bar([tie[0], tie[1] - 0.66, 0.87], [tie[0], tie[1] - 0.9, 0.87], 0.057, gold, 6, 0.13);
     }
     bindMat(m, q.wide, 2.3);
-    k.runner(m, [[0, 0, 0], [0, 0, 2.3]], q.wide, { tint: high ? 0x9e92ae : 0x62516f });
+    k.runner(m, [[0, 0, 0], [0, 0, 2.3]], q.wide, { tint: high ? 0x9e92ae : 0x803758 });
     lampHung(m, r, 0, rod, 0.54, rod - h - 0.55, { reach: high ? 14 : 9, power: high ? 3.5 : 1.6, size: 1.5 });
   }));
 }
@@ -128,21 +128,21 @@ function slippers(m: Mason, r: Kit) {
   r.mark('slippers', -16, Y, 5.4);
   r.mark('slippers', -13, Y, 14);
   r.mark('stall', -12.6, Y, -12.6, Math.PI / 4);
-  k.runner(m, [[-15.18, Y + 0.002, -3.7], [-11, Y, -3.7]], 2.4, { tint: 0x62516f });
+  k.runner(m, [[-15.18, Y + 0.002, -3.7], [-11, Y, -3.7]], 2.4, { tint: 0x803758 });
   k.runner(m, [[-11.1, Y + 0.004, -4.9], [-11.1, Y + 0.004, 13.8]], 2.4, { tint: 0x62516f });
   k.runner(m, [[-17.05, Y + 0.012, 5.4], [-12.3, Y + 0.012, 5.4]], 4.85, { tint: berry });
   k.runner(m, [[-13, Y + 0.012, 15.05], [-13, Y + 0.012, 13.8]], 6.52, { tint: berry });
 }
 
 export const narthex: Shapes['narthex'] = (m, r) => {
-  base(m, r, { ...k.floor, tint: 0x828099, glow: 0.21 });
-  const stone = { ...plaster, tint: 0x8381ae, glow: 0.26, cell: 4 };
+  base(m, r, { ...k.floor, tint: 0x675063, glow: 0.08 });
+  const stone = { ...plaster, tint: 0x483451, glow: 0.12, cell: 4 };
   side(m, r, 'w', { coat: stone, wins: row(r, 'w', { y: 2.4, w: 2.7, h: 16.8, power: 0.55 }) });
   side(m, r, 's', { coat: stone, wins: row(r, 's', { y: 2.1, w: 3.56, h: 24.3, power: 0.75 }, { from: -7 }) });
-  side(m, r, 'n', { coat: { ...stone, tint: 0x6f709c }, rails: [] });
-  side(m, r, 'e', { coat: { ...stone, tint: 0x787296 }, rails: [] });
-  lid(m, r, { coat: { tint: 0x8883a7, glow: 0.28 } });
-  r.mist(0, 0, 0, 38, 29, 34, 0x7479a6, 0.008);
+  side(m, r, 'n', { coat: { ...stone, tint: 0x472c43 }, rails: [] });
+  side(m, r, 'e', { coat: { ...stone, tint: 0x493147 }, rails: [] });
+  lid(m, r, { coat: { tint: 0x412841, glow: 0.08 } });
+  r.mist(0, 0, 0, 38, 29, 34, 0x8f5d57, 0.0049);
   for (const id of ['ha-1', 'ha-2', 'ha-3']) muffler(m, r, id);
   four(m, r);
   deck(m, -17.4, -15.4, -9, 2, Y, { open: 'nws', hung: 'e', to: top, coat: ash });
@@ -151,8 +151,46 @@ export const narthex: Shapes['narthex'] = (m, r) => {
   crossing(m);
   laces(m, r);
   slippers(m, r);
-  rail(m, [[-9.1, Y, 1.4], [-9.1, Y, -6.6]]);
-  r.mark('spawn.ha-1', -15.44, 22.02, -3.7, 1.04);
+  // A cord to lean on, low enough to look over at the last boots in.
+  rail(m, [[-9.1, Y, 1.4], [-9.1, Y, -1.94]]);
+  rail(m, [[-9.1, Y, -5.23], [-9.1, Y, -6.6]]);
+  m.bar([-9.1, Y + 0.62, -5.23], [-9.1, Y + 0.62, -1.94], 0.078, silk, 7);
+  // Behind the slipper counter the largest pair hangs from crossed laces.
+  // The half-empty rows follow it down into the well.
+  for (const x of [-7.4, -4.6]) {
+    const z = x < -6 ? -2.95 : -1.84;
+    const size = x < -6 ? 4.91 : 4.08;
+    const y = 26.94 - 0.79 * size;
+    m.bar([x, 27.38, z], [x, 26.91, z], 0.088, gold, 6);
+    if (!after(r)) leftBehind(m, x, y, z, size, -1.28, x < -6 ? 0xda6742 : 0x95394c);
+    m.lamp(x - 1.7, y + 1.09, z + 0.15, 0xffbe72, 6.8, 3.7);
+  }
+  // Gilded eyelets along the walk, a pair of laces in the rafters.
+  const dark = deco({ ...timber, tint: 0x452636 });
+  for (const x of [-7.8, -2.43, 2.94, 8.31, 13.25]) {
+    for (const s of [-1, 1]) {
+      const z = 8.3 + s * 3.72;
+      const at = (i: number): P => [x, 26.2 + Math.sin(i * tau / 12) * 0.34, z + Math.cos(i * tau / 12) * 0.34];
+      tube(m, Array.from({ length: 13 }, (_, i) => at(i)), 0.077, gold, { n: 6, caps: false });
+      m.bar([x, 26.52, z], [x, top, z], 0.095, dark, 7);
+      if (x < 12) {
+        const lace = Array.from({ length: 13 }, (_, i): P => {
+          const u = i / 12;
+          return [x + u * Math.min(5.37, 13.25 - x), 26 - (0.56 + s * 0.12) * Math.sin(Math.PI * u), z - 7.44 * s * u];
+        });
+        tube(m, lace, 0.099, deco({ tex: 'twist', tint: 0xff9663, glow: 0.66 }), { n: 6 });
+      }
+    }
+  }
+  // A keeper can hang all the keys from the turned ends.
+  for (let i = 0; i < 9; i++) {
+    const x = -7.2 + 2.4 * i, z = 4.22;
+    m.bar([x, Y - 0.65, z], [x, Y - 2.6 - 0.67 * (i % 3), z], 0.087, gold, 7);
+    turned(m, x, Y - 3.38 - 0.67 * (i % 3), z, [[0, 0.13], [0.16, 0.36], [0.45, 0.25], [0.9, 0.13]], 9, gold);
+  }
+  r.mark('spawn.ha-1', -14.85, 22.02, -3.7, 1.1);
+  r.mark('spawn.ha-2', 15.03, 22.02, 10.74, -1.94);
+  r.mark('spawn.ha-3', 15.1, 2.04, 1.22, -1.95);
   m.box(2.2, Y - 0.45, -7.4, 22.6, 0.6, 0.6, timber);
   for (const x of [-3, 2.2, 7.4]) hanging(m, x, Y + 0.1, -7.4, top);
   flight(m, 13.4, 2, -13.4, 3.6, 20, Math.PI / 2, { pitch: 0.4, foot: 0, coat: ash });
@@ -222,7 +260,7 @@ export const narthex: Shapes['narthex'] = (m, r) => {
   lampHung(m, r, -11.9, 21.7, -3, 18.5, { reach: 12, power: 3, size: 2 });
   for (const p of [[-4, 0, 10], [-13, 0, 10], [-13, 0, -9], [3, 0, -8]]) r.mark('low', p[0], p[1], p[2]);
   for (const p of [[-12, Y, 6], [-4, Y, 9], [9, Y, 9], [-4, Y, 9]]) r.mark('walk', p[0], p[1], p[2]);
-  lampHung(m, r, -5.8, top, -2.24, 3.34, { reach: 14, power: 2.8, size: 2.1 });
+  lampHung(m, r, -6.28, top, -2.07, 3.34, { reach: 10, power: 4.3, size: 1.44 });
   lampHung(m, r, 8.6, top, 0.42, 11.4, { reach: 16, power: 2.5, size: 2.4 });
   lampHung(m, r, 0.1, 21.72, 6, 16.72, { reach: 16, power: 2.5, size: 2.4 });
   for (const x of [-5.325, 10.725]) lampHung(m, r, x, top, 8.3, 2.13, { reach: 10, power: 2.75, size: 2 });
