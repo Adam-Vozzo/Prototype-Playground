@@ -54,6 +54,7 @@ const toneOf = (clear: boolean): Tone => (x, y, z) => {
 export function greatWheel(m: Mason, stain: number) {
   const { R, wide } = WHEEL,
     n = 24,
+    band: Coat = { tex: 'iron', tint: 0xd68854, glow: 0.63, solid: 'metal', cell: 99 },
     wet: Coat = { ...timber, tint: blend(timber.tint!, stain, 0.55) },
     p = (a: number, q: number, z: number): P => [Math.sin(a) * q, Math.cos(a) * q, z];
   for (let i = 0; i < n; i++) {
@@ -62,6 +63,14 @@ export function greatWheel(m: Mason, stain: number) {
     for (const s of [-1, 1]) {
       const z = (s * wide) / 2;
       beam(m, p(a, R * 0.93, z), p(e, R * 0.93, z), 0.3, 0.62, low ? wet : timber);
+      // Two brass tyres and the through bolts stand proud of the oak.
+      const face = z + s * 0.32;
+      beam(m, p(a, R * 0.93, face), p(e, R * 0.93, face), 0.14, 0.08, band);
+      m.bar(p(a, R * 0.93, face), p(a, R * 0.93, face + s * 0.087), 0.102, band, 7);
+      if (i % 3 === 0) {
+        m.bar(p(a, 1.25, z * 0.7), p(a, 1.25, face), 0.14, band, 8);
+        beam(m, p(a, 1.24, z * 0.72), p(a + tau / 8, 1.24, z * 0.72), 0.25, 0.12, band);
+      }
       if (i % 2 === 0) beam(m, p(a, R * 0.7, z), p(a + tau / 12, R * 0.7, z), 0.2, 0.3, deco(timber));
       if (i % 3 === 0) beam(m, p(a, 0.4, z * 0.7), p(a, R * 0.92, z), 0.34, 0.42, { ...timber, solid: false });
     }
@@ -69,6 +78,10 @@ export function greatWheel(m: Mason, stain: number) {
     if (i === 5 || i === 16) continue;
     const t = i === 9 ? 0.5 : 0.12;
     m.quad(p(a, R * 0.8, -wide / 2), p(a, R * 0.8, wide / 2), p(a + t, R * 1.03, wide / 2), p(a + t, R * 1.03, -wide / 2), { ...(low ? wet : timber), double: true });
+  }
+  for (const s of [-1, 1]) {
+    m.bar([0, 0, s * 1.6], [0, 0, s * 1.69], 0.72, band, 24);
+    m.bar([0, 0, s * 1.69], [0, 0, s * 1.86], 0.37, deco(iron), 10);
   }
   m.bar([0, 0, -wide * 0.62], [0, 0, wide * 0.62], 0.85, timber, 10);
   for (const s of [-1, 1]) m.bar([0, 0, s * wide * 0.62], [0, 0, s * wide * 0.7], 0.95, deco(iron), 10);
@@ -374,6 +387,39 @@ export const sluicehead: Shape = (m, r) => {
   portal(m, r, 'dy-19', { tint: 0xe4dfd0, lamp: 14 });
   portal(m, r, 'dy-sluice', { tint: 0x9aa09d, lamp: 12 });
 
+  // The hoist for the old sluice. From the landing in Tidemark
+  // the weight and the pulley stand out against the steam. Three
+  // iron teeth still trail the colours the gate used to hold back.
+  const winch = { ...iron, tint: 0xd48543, glow: 0.68 };
+  const centre: P = [-14.7, 18.2, -7.1];
+  for (const x of [-16.3, -13.1]) {
+    m.bar([x, 18.2, -7.1], [x, over(-7.1), -7.1], 0.13, iron, 9);
+    m.bar([x, 18.2, -7.1], centre, 0.17, iron, 9);
+    m.bar([x, 18.2, -7.1], [x, 10.8, -7.1], 0.092, iron, 8);
+  }
+  m.bar([-14.7, 18.2, -7.8], [-14.7, 18.2, -6.4], 0.43, winch, 16);
+  for (let i = 0; i < 40; i++) {
+    const dot = (j: number, z: number): P => [-14.7 + Math.sin(j * tau / 40) * 1.58, 18.2 + Math.cos(j * tau / 40) * 1.58, z];
+    for (const z of [-7.39, -6.81]) m.bar(dot(i, z), dot(i + 1, z), 0.135, winch, 7);
+    if (i % 5 === 0) m.bar(centre, dot(i, -7.1), 0.105, iron, 8);
+  }
+  m.box(-14.7, 10.6, -7.1, 4.35, 0.42, 0.72, timber);
+  for (const [i, tint] of [0xe44a31, 0xe8ab32, 0x4675ad].entries()) {
+    const x = -16.1 + i * 1.4, height = 3.3 - i * 0.42;
+    m.box(x, 10.6 - height, -7.1, 1.18, height, 0.34, timber, 't');
+    m.box(x, 10.6 - height, -7.1, 1.21, 0.78, 0.38, { ...iron, tint, glow: 0.6 }, 't');
+  }
+  m.lamp(-14.6, 18.1, -8.6, 0xffbe80, 9.4, 3.2);
+  // The cage of the race. Three bent ribs throw the height of the
+  // flying stair into relief. The old flood line catches on their feet.
+  for (const [x, top] of [[-9, 19.9], [-2.7, 19.8], [3.8, 19.6]]) {
+    const rib: P[] = [[x, LEVEL - 0.4, 13.5], [x, 10.1, 13.5], [x, 14, 11.2],
+      [x, top - 1.6, 7], [x, top, 1], [x, top, -4], [x, top - 1.2, -11.5], [x, top - 2.6, -15.4]];
+    tube(m, rib, 0.28, { ...iron, tint: 0x664744, glow: 0.34, solid: 'metal' }, { n: 10 });
+    for (const y of [MARK, 9.6]) turned(m, x, y, 13.5, [[0, 0.33], [0.06, 0.48], [0.38, 0.48], [0.46, 0.32]], 14,
+      { ...iron, tint: y === MARK ? 0xbd412e : 0xa77d5c, glow: 0.44 });
+    m.bar([x, LEVEL - 0.6, 13.5], [x, 8.6, 15.4], 0.45, { ...stone, tint: 0x853b37 }, 10);
+  }
   /* Three mouths. Out of the big one it still comes; the other two have been shut, and somebody has leant on them. */
   along(m, r, 'e', () => {
     mouth(m, FALL, MOUTH, 3.8, { ...stone, tint: 0x9a9e9a }, 18);
@@ -426,7 +472,7 @@ export const sluicehead: Shape = (m, r) => {
         beam(m, [f, BALK - 1.1, z], [f - Math.sign(f) * 1.2, BALK + 0.05, z], 0.3, 0.34, deco(timber));
       }
       // The bearing stands on a chair of its own, so that the balk can lie low and leave the fall alone.
-      for (const f of [-1, 1]) beam(m, [f * 1.15, BALK + 0.62, z], [f * 0.32, y - 0.3, z], 0.34, 0.4, { ...timber, solid: false });
+      for (const f of [-1, 1]) beam(m, [f * 1.15, BALK + 0.62, z], [f * 0.32, y - 0.3, z], 0.34, 0.4, timber);
       // Wide enough to stand on: on the way from the balk to the axle it is the step in between.
       m.box(0, y - 0.62, z, 1.7, 0.3, 0.9, iron);
       m.bar([0, y, z - 0.45], [0, y, z + 0.45], 0.42, { ...iron, tint: 0x747a7c }, 9);
@@ -435,8 +481,8 @@ export const sluicehead: Shape = (m, r) => {
   r.mark('wheel', 11.4, QUAY + 1.6, -0.4);
 
   /* Water. */
-  const look = clear ? { murk: 0.35, mirror: 0x9db8b0 } : { murk: 0.86, dye: 'red' as const, mirror: 0xc43c22, glow: 0.5 },
-    color = clear ? 0x3f6e6a : 0xb8301c;
+  const look = clear ? { murk: 0.35, mirror: 0x9db8b0 } : { murk: 0.86, dye: 'red' as const, mirror: 0x952725, glow: 0.34 },
+    color = clear ? 0x3f6e6a : 0x892628;
   // The cart road is a lock. At the foot it widens to let the cart swing round to the
   // shutter. When the Left Treadle empties it takes the lock too, down to the paving.
   // The two coping stones run out where the road itself has risen above the race.
@@ -467,9 +513,12 @@ export const sluicehead: Shape = (m, r) => {
   m.lamp(17, 6.4, FALL, glow, 17, clear ? 1.2 : 3.4);
   m.lamp(2, 6.6, -4, glow, 17, clear ? 0.8 : 1.6);
   m.lamp(-10, 6.6, -2, glow, 18, clear ? 0.6 : 1);
-  r.halo(20.6, 9.5, FALL, glow, 17, 0.3, 0.04);
-  m.lamp(-12, 19, -8, 0xeef0e4, 40, 5);
-  m.lamp(8, 17, 2, 0xc8d4d0, 36, 3);
+  r.halo(20.6, 9.5, FALL, glow, 15, 0.48, 0.04);
+  m.lamp(10, 10.8, -4.7, glow, 14, clear ? 1.8 : 4.6);
+  r.mist(17, LEVEL - 0.13, FALL - 1.35, 12, 5, 9, clear ? 0xb2e8dc : 0xff683d, 0.042);
+  r.mist(-6, LEVEL - 0.2, 1, 20, 1.9, 23, clear ? 0x8cc8ca : 0xd43b22, 0.018);
+  m.lamp(-12, 19, -8, 0xc2d2d4, 32, 2.5);
+  m.lamp(8, 17, 2, 0xc8d4d0, 30, 1.3);
   m.lamp(9, 12, 10, 0xe6e4d8, 22, 1.8);
   m.lamp(-14, 4, 3, 0x7fa8a4, 14, 0.8);
   d.light(m, r, 4.9, QUAY, -0.4, { kind: 'post', yaw: 0.8, reach: 12, power: 2 });
@@ -491,6 +540,12 @@ export const sluicehead: Shape = (m, r) => {
       drape(m, 4, 1, (u, v) => cloth(l - 1.1 * v - (v ? 0 : 0.1 * Math.sin(u * 14)), u), { ...rag, tint: clear ? 0xf04a34 : 0xd07058, glow: clear ? 0.75 : 0.55 }, { wide: w, high: 1.1 });
     }
   }
+  // Lye has taken the glaze off every brick as far as the spray.
+  m.dye(batch => {
+    if (batch.tex !== 'vatbrick') return;
+    batch.tex = 'leached';
+    for (let i = 0; i < batch.uv.length; i++) batch.uv[i] *= 0.4;
+  });
   wares(m);
   tap(m, r, 8, QUAY, 15.4, Math.PI);
 
