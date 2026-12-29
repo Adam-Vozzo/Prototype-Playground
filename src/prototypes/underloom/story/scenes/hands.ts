@@ -234,8 +234,11 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
   treadler: {
     stamp: ['(She brings her tail down. You feel it in your teeth.)'],
     seen: ["(She shakes her head. She can't hear you from there.)", '(She waves you off, as you would a wasp.)'],
+    tail: ["(She doesn't feel that. A light runs up the seam to her ear.)"],
+    far: ["(She can't hear a bell from there. The lamp in her ear shook, though.)"],
     half: ['(It tickles. One bubble gets out between her fingers.)'],
-    low: ['(This is her ear. Stay here, and tell her.)'],
+    low: ['(The lamp in her ear is lit. Tell her, or knock, or ring.)'],
+    rung: ['(She heard that. She is holding quite still.)'],
     again: ['(She sees you, and looks sorry, and lifts her tail.)'],
     bout: ['Round, and round, and under, and mind the lamps.'],
     mix: ["That's it, round again."],

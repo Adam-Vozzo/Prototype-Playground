@@ -149,6 +149,8 @@ export interface Body {
   baits?(id: string): boolean;
   /** For one that is climbed: where the feet go next, from where the hero is. Also for the bots. */
   climb?(out: V3): V3 | null;
+  /** Would ringing the hat do something here and now? For the bots again. */
+  rings?(): boolean;
   /** Where the hero hangs when a move takes hold of them. */
   grip?: T.Object3D;
   /** Back to how it was before anybody came. */

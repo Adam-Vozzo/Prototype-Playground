@@ -119,6 +119,7 @@ const lives: Lives = {
     await r.breath();
     beams(r, 'rose', { long: 23, wide: 5.2, lean: [0, -1, 0.66], color: 0xffd3b5, level: 0.32 });
     r.read('tr-pews', r.p(9, 2, 1), { title: 'Pews', sort: 'FOR LARGE KNEES', text: 'Eight lamps to a pew and eight pews. All of them are lit and none of them is anybody. The cushions have dents in.' }, 2);
+    r.read('tr-offering', r.mark('offering').at, { title: 'A Painted Slate', sort: 'GIVEN BY THE TREADERS', text: 'The Treadler, with a lamp in her ear, and somebody small on her shoulder ringing a bell at it. Under that it says: SHE CANNOT HEAR US FROM THE FLOOR.' }, 1.5);
     await person(r, 'snell', r.mark('snell'));
     await r.breath();
     await life(r);

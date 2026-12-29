@@ -130,6 +130,7 @@ const lives: Lives = {
   },
   async pickerhall(r) {
     quilt(r);
+    r.read('dr-stopped', r.mark('stopped').at, { title: 'A Small Carder', sort: 'STOPPED BY HAND', text: 'Somebody has swung a Loom Weight into the red wheel. The arm that hung on it lies where it fell. There is a bigger one of these next door, and that has not been stopped.' }, 1.6);
     await animals(r);
   },
   async blowroom(r) {

@@ -31,7 +31,7 @@ const pages: Record<BossId, Page> = {
   carder: {
     sort: 'ENGINE',
     text: 'A combing engine on a turntable. It was built to pull wool straight, and it has never been told that it is finished. Two hands with wire in the palms, and a lung for whatever won’t come near.',
-    soft: 'the wheels painted with red lead, one to each arm, and one at the back',
+    soft: 'the wheels painted with red lead, one to each arm, and one at the back. A pin stops one for a while. One swing of the Loom Weight staves it in, and its arm drops',
     hint: 'It turns slowly. You don’t',
     after: 'Stopped. There is a tuft of clean wool still in one hand, combed as straight as anything ever was.',
   },
@@ -61,8 +61,8 @@ const pages: Record<BossId, Page> = {
   treadler: {
     sort: 'TREADLER · ONE OF FOUR HANDS',
     text: 'She holds the last pedal down, so that the loom cannot go, and she is holding her breath. She has been down here so long that she has a tail, and nobody has told her.',
-    soft: 'her good ear, at the top of her',
-    hint: 'Climb the pink seam: tail, lap, arm, ear. Keep to the lead soles, or the water has you',
+    soft: 'her good ear, at the top of her. No blow hurts her. She has to hear you',
+    hint: 'Climb where the seam is lit: tail, lap, arm, ear. Then stay by the lamp, knock on it, or best of all ring your hat',
     after: 'She has let go of the pedal and gone for a swim. She keeps looking round to see what is following her.',
   },
   reader: {
