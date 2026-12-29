@@ -1,5 +1,6 @@
 /** Selvage, small enough to fit in the eye of the shuttle.
  * The lintel carries the roofs. Nothing crosses the door home. */
+import { frame } from '../../frame';
 import { beam, deco, k, tube, type Mason, type Kit, type P } from './comb';
 
 const milk = deco({ tex: 'twist', tint: 0xfffffc, glow: 0.92, double: true });
@@ -208,6 +209,8 @@ export function shed(m: Mason, r: Kit) {
   windows(m, x, high);
   race(m, x, high);
   standards(m, x, high);
+  // Worn paint on the post beside the lit clock.
+  frame(m, r, 0x847874);
   // The old north bar is bare. Hang the hooks outside the western
   // shoulder of the warp, between the two cross members.
   m.box(-20.37, 26.98, -12.37, 3.1, 0.61, 21.39, pearl);
