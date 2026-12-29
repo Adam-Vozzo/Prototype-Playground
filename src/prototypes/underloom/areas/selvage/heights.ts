@@ -469,7 +469,7 @@ function button(k: Kit, x: number, y: number, z: number, i: number, back: number
   ring(0.6, 0.05, 0.75, 0.04, 0xfff0cc);
   const hole = 0.17,
     thread: Coat = { tex: 'rope', tint: [0xc06a4c, 0x5f9c8c, 0x8a6a9a][i % 3], solid: false, cell: 9 };
-  for (const a of [-1, 1]) for (const b of [-1, 1]) m.poly(Array.from({ length: 8 }, (_, j): P => [x + a * hole + Math.sin((j / 8) * tau) * 0.1, y + 0.012, z + b * hole + Math.cos((j / 8) * tau) * 0.1]), { ...flat, tint: 0x2c221a });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) m.poly(Array.from({ length: 6 }, (_, j): P => [x + a * hole + Math.sin((j / 6) * tau) * 0.1, y + 0.012, z + b * hole + Math.cos((j / 6) * tau) * 0.1]), { ...flat, tint: 0x2c221a });
   for (const a of [-1, 1]) i % 2
     ? m.bar([x + a * hole, y + 0.02, z - hole], [x + a * hole, y + 0.02, z + hole], 0.05, thread, 3)
     : m.bar([x - hole, y + 0.02 + (a > 0 ? 0.02 : 0), z - a * hole], [x + hole, y + 0.02 + (a > 0 ? 0.02 : 0), z + a * hole], 0.05, thread, 3);

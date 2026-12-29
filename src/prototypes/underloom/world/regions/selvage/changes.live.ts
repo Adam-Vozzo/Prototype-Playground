@@ -18,6 +18,7 @@ import type { Room } from '../../types';
 import { tube } from '../../kits/common';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
 import { PANES, told } from './hands';
+import { homecoming } from './homecoming.live';
 import palettes from './palette';
 import { ropeway } from './quay.live';
 
@@ -45,6 +46,7 @@ export async function goings(r: Room, k: Kit, folk: Record<string, Standing>): P
   if (wet) steps.push(await wash(r, k, folk));
   steps.push(ropeway(r, k));
   if (r.flag('#provost')) steps.push(await choir(r));
+  if (!wet) steps.push(...(await homecoming(r)));
   if (r.flag('#carder') && !wet) await fleeces(r);
   let lean = 0;
   const row = r.flag('#row');
