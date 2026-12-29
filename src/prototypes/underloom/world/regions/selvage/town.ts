@@ -53,7 +53,8 @@ export const town: Shape = (m, r) => {
 
   // Where people stand. While the wash is in, that's upstairs, on whatever was nearest.
   const stand = (who: string, dry: P3, up = dry, yaw = 0, look = yaw) => r.mark(who, ...(wet ? up : dry), wet ? look : yaw);
-  stand('oakum', [13.4, 0.05, 0.6], undefined, -Math.PI / 2);
+  // She has taken the soup up to the shelf she sleeps on.
+  stand('oakum', [13.4, 0.05, 0.6], [14.3, 2.38, 4.95], -Math.PI / 2);
   stand('threes', [7.83, 0.4, 11.65], [9.5, 3.42, 10.9], -Math.PI / 2);
   stand('quillon', [-11.4, TOP + 0.05, -19.6], undefined, -0.25);
   stand('hob', [6.6, 0, -27.3], [-15.4, TOP + 0.05, -8.4], -0.35, 1.2);

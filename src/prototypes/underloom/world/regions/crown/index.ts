@@ -8,7 +8,7 @@ import { bow } from '../../../bosses/kite-parts';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
-import { kite, person } from '../../../story';
+import { falls, kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
 import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from './storm';
 import { GULLY, LAUNDER } from './eaves';
@@ -83,6 +83,8 @@ const lives: Lives = {
       t = 0;
       if (r.game.time % 60 < 20) fx.burst('lint', p.pos.clone().setY(p.pos.y + 1.4), { count: 1, speed: 0.4, color: 0xe8eef2 });
     });
+    // He says yes, and one sees him do it.
+    falls(r);
     await person(r, 'pim', r.mark('pim'));
   },
 
