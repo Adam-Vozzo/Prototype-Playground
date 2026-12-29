@@ -6,6 +6,7 @@ import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
 import { person, scene, seen } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
+import { knot } from './cops';
 import { shaft } from '../../../look/glow';
 import { beam, deco, turned } from '../../kits/common';
 import { china } from '../../../sim/goods/china';
@@ -147,7 +148,7 @@ const lives: Lives = {
   async spindles(r) {
     furnish(r);
     // Until she is here to spin them herself, the lines are ordinary ones.
-    if (!made('spinner')) for (const [a, b] of WEB) threadOf(r, a, b, 0xf2ead8, 0.045);
+    if (!made('spinner')) for (const [a, b] of WEB) threadOf(r, knot(a, b), knot(b, a), 0xffefba, 0.068);
     await r.life({ dens: { spinner: spots(r, 'spinner'), nib: spots(r, 'den') }, perches: spots(r, 'web'), haunts: spots(r, 'larder') });
   },
   async crabshelf(r) {
@@ -164,6 +165,7 @@ const lives: Lives = {
   // Nobody lives here. The height is enough company, and one shouldn't be pecked at while meeting it.
   async windgap(r) {
     furnish(r);
+    r.show('selvage.town', true);
     await r.life({ perches: spots(r, 'perch') });
   },
   async washing(r) {
@@ -189,6 +191,7 @@ const lives: Lives = {
   },
   threadbridge(r) {
     furnish(r);
+    r.show('creel.run', true);
     const nine = Array.from({ length: THREADS.n }, (_, i) => {
       const z = (i - (THREADS.n - 1) / 2) * THREADS.apart;
       return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], REELS[i]));
