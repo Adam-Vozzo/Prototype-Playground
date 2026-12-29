@@ -76,7 +76,7 @@ const pages: Record<BossId, Page> = {
     sort: 'FINISHER',
     text: 'Mr Snell, without his hat, his coat and his gloves. You have seen him fold them. What was under them is a pair of scissors that somebody taught to be polite.',
     soft: 'him, when he straightens up after a cut. That is when he shines',
-    hint: 'There is one row to stand on, and it gets longer only that way',
+    hint: 'His waistcoat shines just before he bows. Strike then to stop the cut. The Pocket Metronome gives the cue',
     after: 'He has put himself down, points together.',
   },
   tinea: {
