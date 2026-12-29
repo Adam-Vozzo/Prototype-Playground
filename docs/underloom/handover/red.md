@@ -5,14 +5,14 @@ The Last Card teaches Unpick. The loose end here is the same scarlet as the thre
 | Room | Look for | Prize | Plan |
 | --- | --- | --- | --- |
 | The Berth | Valise by the lamp beyond the timetable | 88 lint for the eight past eight | `se-lint-fare` |
-| The Mooring | Letter bag to the left of the hut door, on the second landing | Harbour-master's log | `se-page-mooring` |
+| The Mooring | Letter bag to the left of the hut door, on the second landing | Tin Weathercock | `se-notion-weather` |
 | The Buried Mill | Canvas under the edge of the desk on the middle floor | Mill page | `dr-page-mill` |
 | The Needle Room | Pocket of the last coat beside the worn track | Pin | `dr-pin-coat` |
 | The Copyists' Dormitory | Hem of the blanket on the last bed by the window | Copyists' page | `ca-page-copy` |
-| The Madder Vat | Gathered fire bag on the cool stump | Pinch of Snuff | `dy-notion-snuff` |
+| The Madder Vat | Gathered fire bag on the cool stump | Copper Finial | `dy-notion-finial` |
 | The Kermes Wall | Yellow sample bag on the high shelf | Patch | `dy-patch-wall` |
 
-The fare is the one new pile of lint. Six things already lying in those rooms are inside the stitching now. Their names in the save and the totals for pins, patches and pages stand.
+The log is still out in the open inside the hut. The red seam is in the letter bag outside. Do not put the log in it or change the lifting washing or the lint on the way round. The Tin Weathercock goes on the shoulder and changes what the wind does. The Copper Finial goes on the hat and catches shocks in Woad. Both notions can also be found elsewhere. The Snuff is free to move to a shop. The totals for pins, patches and pages stand.
 
 ## How it keeps
 
@@ -22,4 +22,4 @@ The last pull writes `unsewn:<item id>` in the room notes and puts out the plan 
 
 ## On the way to the Perch
 
-`world/regions/creel/perch.ts` lays the stain on each plank of the five pieces of deck. The edges are the seams of the plank sheet. The old solid top under them and every ledge, thread and roller are still there. The Perch has a pleated train on a rod behind her rail, and one more length of velvet against the side of the round. The hanging cloth has no collision. Her marks, the floor and all the fight code stand.
+`world/regions/creel/perch.ts` lays the stain on each plank of the five pieces of deck. The edges are the seams of the plank sheet. The old solid top under them and every ledge, thread and roller are still there. The Perch has a pleated train pinned open like a fan behind her rail, and one more length of velvet against the side of the round. The hanging cloth and the reels in the recesses have no collision. The room alone takes the creelPerch palette. Her marks, the floor and all the fight code stand.

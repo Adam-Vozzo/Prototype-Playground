@@ -20,7 +20,7 @@ Seven small things, one end of scarlet thread. The first look had seven cream fr
 
 On all seven the hero tried the fastening before learning Unpick. Nothing opened or came loose. Holding it after learning took 45 frames at 30 Hz each time. Each gave up its find. The fare took the purse from 35 to 123. After a reload both the taken thing and the open seam were there in the save, seven times.
 
-The red is hardest to see in the Madder Vat. Look against the blue of the bag. On the Kermes Wall the first look is from the lower lip and the next from the shelf above it.
+The first blue bag still went red in the light off the Madder Vat. It is pale turquoise now. On the Kermes Wall the first look is from the lower lip and the next from the shelf above it.
 
 ## The two big rooms
 
@@ -43,10 +43,16 @@ Room budgets across the story follow. The folded fronts and their loose ends bel
 | Madder | 42,008 | 15 |
 | Kermes | 19,272 | 15 |
 | Thread Bridge | 36,462 | 16 |
-| Perch | 30,360 | 14 |
+| Perch | 42,682 | 14 |
 
 The ground check first found 38 cm of the rolls on the sample bag above the solid cloth. Their curved tops now hold a foot. The second check found no sinking or hovering. No bare views or loose pieces. The thin edges include the safety net at the crossing and the rings of the Mooring. The normals check still picks up small folds of the old runners and the lint at the crossing.
 
 The Drifts item walk first looked for the two prizes during the pause after the pull. It now waits for them and also recognises the Teasel head picked up on the way to the page in the Loft. The next walk found everything. From the Bridge the careful fighter beat the Dowager in 73 seconds and went through to the Run. The idle fighter timed out unhurt, so the check did not see a death and a waking.
 
 The hero walked all 22 directed ways across the checks. The Dormitory has only one door. The drop into the Run only goes down. The Madder test melted the wax and the hero crossed in both directions. Running the high corkboard throw in the same session after that flame test repeatedly missed, even with the Needle Room first in the list. The hero had a pin and threw it. Running the Needle Room check separately passed both ways, including when launched in Madder. No changes to the cork, the throwing code or the route through it.
+
+## Second look at the Perch and the two bags
+
+The first train hardly showed against the boards. The presses looked painted on and there was one brown light over the whole floor. Her train now opens like a turquoise fan behind her rail. The reels lie back in the presses. The boards get the warm light under the chandelier, with blue shade beyond. In the photographed fight the careful hero won in 61.2 seconds across three phases.
+
+The harbour-master's log and the seam have their own marks, 1.87 metres apart with the wall between. The washing lifts to the east. The hero went through the door and took the log without Unpick. With Unpick, three pulls brought out the Tin Weathercock. At Madder the pale bag gave up the Copper Finial. Both went straight on. Reloading kept the page and both notions, with both seams open. All eight directed walks passed in these three rooms, including both drops to the Run.
