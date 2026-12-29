@@ -30,7 +30,7 @@ The owner played it all and was bored by "bossfights that dragged on". Measured 
 | Kite | 70 s | not measured | 71 s | not measured | 43 % | |
 
 What was done: `choose()` asks nothing a third time while something in reach has been asked less than twice; what is asked a third time all the same leaves it open half as long again. The roll that sent an opponent straight on into another move, oftener with every Hand gone (`eager`), is taken out: it cost Murrey as third Hand 35 to 45 s, all of it time in which he is shut. (`eager` is still allowed on a plan so that the Treadler's file compiles; nothing reads it.) A blow beaten back counts as three, and puts it down for 2.2 s instead of 1.7. Murrey and the Carder have less health. No harm to the hero was added.
-**Not done:** the share shut has hardly moved for the Provost, the Reader and Murrey, because waits and openings are as they were; nobody has cut `rest` or lengthened `recover` yet. Pike, Tinea and Kite only have the shared changes. The way back after a death was timed for the Snarl alone. Why one middling run against the Dowager stalled before the change isn't known; it hasn't happened since, in two runs.
+**Not done:** the share shut has hardly moved for the Provost, the Reader and Murrey, because waits and openings are as they were; nobody has cut `rest` or lengthened `recover` yet. Pike, Tinea and Kite: see 29 December below. The way back after a death was timed for the Snarl alone. Why one middling run against the Dowager stalled before the change isn't known; it hasn't happened since, in two runs.
 
 ## The Treadler and the Carder, 29 December
 **Rule for all of them:** a weakness one can find by looking: hinted at in the room before, said plainly by the Lens (`cards.ts`), and a triumph when used. It never replaces playing well.
@@ -43,6 +43,32 @@ Measured with `checks/arenas.js` in the real rooms:
 | Careful, 3 | 129 s | 66 to 72 s | 52 s | 34 s |
 | Middling, 5 | lost three of three | 76 to 91 s in three runs, two of them after one death | 144 s | 91 s |
 **Not certain:** in the last part strands of her floating hair still pass the lens now and then (`boss/lens.js`); they are dithered and the hero was never hidden. Thrown off her 80 times (`boss/falls.js`), the hero had something of hers before them 373 times and it gave way in all but two, for a tenth of a second. Nobody who doesn't know the answer has tried either fight.
+
+## Pike, Tinea and the Old Kite, 29 December
+Same rule: a weakness one can find by looking, shown in the room before, said plainly by the Lens (`weak` in `cards.ts`), and a triumph when used.
+**Old Pike.** Its mouth is dull inside while it is too soon and blazes just before it shuts. Struck then, it chokes and rolls belly up for 3.4 s (4.4 s after the gulp), all of it soft (`daze` on a move). Its flanks give half a blow between moves, nothing much while it is winding up. Less health, longer openings.
+**Dam Tinea.** The lamp or candle she is about to hit flares. Candles count as lamps. She goes for one first when she takes off, and lies there for 5 s. The peaceful ending is as it was, with more to it: a breath out for every light put out, and a wing over whoever sits by her head.
+**The Old Kite.** As it wakes the storm strikes the key and light runs up the string. The key hums before each stroke, with a ring round it for whoever stands there. The first move is always the lightning, and after a flight nobody can reach comes one that ends on the ground.
+Measured with `boss/pace.js` in Node, seed 9, 40 stitches; *shut* is the share of the time in which nothing gives. A person takes about twice as long.
+
+| | Careful before | after | Middling before | after | Masher before | after | Shut, careful / middling, before | after |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pike | 71 s | 29 s | 188 s | 99 s | 44 s | 23 s | 53 / 49 % | 33 / 28 % |
+| Tinea | 32 s | 28 s | 82 s | 61 s | 25 s | 21 s | 58 / 62 % | 31 / 31 % |
+| Old Kite | 40 s | 27 s | 71 s | 59 s | 69 s | 41 s | 53 / 41 % | 31 / 30 % |
+
+With five stitches, middling, `checks/arenas.js`, after: Pike won at the second try (88 s, before its tail was put back into parts two and three; not tried again since), Tinea at the first (71 s), the Kite at the first (55 s). The Snarl with three: at the first (70 s).
+**Hints in the room before** (seen from the game's own camera; none has words):
+| Boss | Weakness | Hint |
+| --- | --- | --- |
+| Snarl | grabs only what moves; still, its hands shut on nothing and it is open for 2.4 s | Thrums stair: a one-armed knot snatches at a swinging button, never at a still one (`thrums/clutch.ts`) |
+| Pike | the red roof of its mouth | Eel Race: a young pike's skull, a hatpin through a red palate (`treadles/jaw.ts`) |
+| Tinea | flies into what is lit | Eaten Hall: her print in white dust round a bent lamp (`moth/scorched.ts`) |
+| Old Kite | lightning up the string from the key | Slate Field: a small kite whose key the storm strikes every 15 s (`crown/snagged.ts`) |
+| Carder, Treadler | the Loom Weight; a bell at her ear | the stopped engine in the Picker Hall; the slate in the chapel |
+| Dowager, Provost, Murrey, Reader, Snell | the loop under the chandelier; a noise where one isn't; another colour in the vat; changing Crook heads; a blow as the waistcoat shines | from the helper who has them. All are told in words (a card, a toast or a note), so "without a sign that says so" isn't met there. Their fights weren't touched or measured again |
+**Trinkets:** the Tomato Pincushion with the Carder (was in the Last Pedal), the Eel Sinker with Pike (was with the rods), the Puffball with Tinea (there already). Where the first two lay there is lint now (`tr-lint-foot`, `tr-lint-rods`).
+**Weak still:** Pike's snap is hard to answer by the book: it often begins four to five metres off, and in the water the hero doesn't always get to the mouth in time (the careful script managed about one in three; the gulp, which pulls, works every time). Circling nearer (`far` in `roam`, 5.2 m) would be the first thing to try. Whoever only bashes still beats Pike and Tinea in about 22 s with forty stitches, losing five to seven: with five they mostly die. Tinea's peaceful ending was done by script (`boss/peace.js`: settled, nobody hurt). The same script did **not** manage Pike's eel (it found none in the room) or the Kite's chick (it slept on): whether that is the script or the fights isn't known. Nobody who doesn't know the answers has played any of them.
 
 ## Where it stands
 **Every fight can be begun, lost, tried again and won, sets its flag, leaves its prize and opens the way on. None is good enough yet** against [bar.md](../bar.md): they stand, they don't dance. Nobody has ever played one by hand; everything below is a scripted hero in the real room (`checks/arenas.js`, 25 December).
