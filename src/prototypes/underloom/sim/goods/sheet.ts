@@ -595,24 +595,37 @@ function layout() {
 }
 layout();
 
-export function goodsSheet(): T.CanvasTexture {
-  if (map) return map;
+function* paint(): Generator<void, void> {
   const el = document.createElement('canvas');
-  map = sheet(SIZE, SIZE, (c) => {
-    (Object.keys(tiles) as TileName[]).forEach((k, i) => {
-      const [w, h, draw] = tiles[k],
-        { x, y } = rects[k];
-      el.width = w;
-      el.height = h;
-      const ink = el.getContext('2d', { willReadFrequently: true })!;
-      (draw as Painter)(ink, w, h, random(100 + i * 7));
-      // A border of its own edge pixels, so neighbours don't bleed in at a distance.
-      for (const [dx, dy] of [[-PAD, 0], [PAD, 0], [0, -PAD], [0, PAD]]) c.drawImage(el, x + dx, y + dy);
-      c.clearRect(x, y, w, h);
-      c.drawImage(el, x, y);
-    });
-  });
-  map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
-  map.anisotropy = 1;
-  return map;
+  let c = null as Ink | null;
+  const made = sheet(SIZE, SIZE, (ink) => (c = ink));
+  made.wrapS = made.wrapT = T.ClampToEdgeWrapping;
+  made.anisotropy = 1;
+  // Without anybody to see it (game/blind.ts) nothing is painted.
+  for (const [i, k] of (Object.keys(tiles) as TileName[]).entries()) {
+    if (!c) break;
+    const [w, h, draw] = tiles[k],
+      { x, y } = rects[k];
+    el.width = w;
+    el.height = h;
+    const ink = el.getContext('2d', { willReadFrequently: true })!;
+    (draw as Painter)(ink, w, h, random(100 + i * 7));
+    // A border of its own edge pixels, so neighbours don't bleed in at a distance.
+    for (const [dx, dy] of [[-PAD, 0], [PAD, 0], [0, -PAD], [0, PAD]]) c.drawImage(el, x + dx, y + dy);
+    c.clearRect(x, y, w, h);
+    c.drawImage(el, x, y);
+    yield;
+  }
+  made.needsUpdate = true;
+  map = made;
+}
+let painting: Generator<void, void> | null = null;
+/** One more tile of it. False once all of them are there. The whole sheet at once is a tenth of a second: a room asks for it in pieces, before anything stands in it. */
+export function paintGoods(): boolean {
+  if (map) return false;
+  return !(painting ??= paint()).next().done;
+}
+export function goodsSheet(): T.CanvasTexture {
+  while (paintGoods());
+  return map!;
 }

@@ -115,3 +115,25 @@ From under the arch one sees the first bend, and each time one large thing is th
 - **The way on.** For somebody new the trapdoor in the yard is the only way out. Three things say so and none of them gives an order: Oakum lies listening for it to bang, because Teasel Wray hasn't come up for her tea, and Hob sweeps as far as it and doesn't like how clean it is; the winch's blue rope runs from the finger post over the roofs, in coils on the gallery's hooks, to the winch; and the post has a fifth arm, the blue one, with what is below on it.
 - **The flood.** Knee-deep; deep green close by, and with the sky on it further off; froth along every wall, step and post, breathing with it. In it four boats, three barrels, two tubs of washing, two doors with somebody's lamp still lit on them, and the candles from the shrine. When it goes down they lie where they are.
 - **Dead corners.** Where the camera couldn't get behind anybody there is firewood now: between the two tall houses, and in the oven's house: flour and logs along its walls, ash in the mouth, sacks under its windows outside, so that one stands in the middle of the room or not at all; at the foot of the mooring a hawser lies round both staves. Porches are too steep to stand on.
+
+## The town as a whole: a list that has only been begun (29 December)
+
+Not a judgement yet. It comes from twelve pictures of the dry town with everything done, taken on foot for another job, and from reading the code. The round from every way in (quay, hoist, hatch, falling from the Peak, Oakum's door, the terrace, and from afar) was written and has not been run. Nothing below is mended. Roughly worst first:
+
+1. From the gate one comes in past a pier, a buttress and a porch, with a boat and a heap of bales across the way. The bobbin, the one great thing in the square, isn't in the picture at all.
+2. In the narrow place after the gate the camera sits behind the rose house's door and the boat fills the foot of the picture.
+3. From the foot of the station stairs a dark green slope covers the right half of the picture, and the street isn't what one looks at.
+4. The setts are one picture from the oven to the lace gate, and a third to a half of every view. No drain, no worn track that leads, no patch, no puddle of lamplight one could name.
+5. Everything beyond the square goes to the same pale lilac: roofs, tall houses, wheel, far country. No single outline stands against the sky.
+6. From the terrace and the stairs the two gate towers are plain blocks with next to no windows on the sides one sees.
+7. Many loud things at once: a green bobbin, blue thread, red flags, striped awnings, coloured washing, purple and green bands on the walls. Red was to be the only loud line.
+8. Three or four strings of small flags cross every view up the street, so that Oakum's red line is one among many.
+9. Hardly any difference between the sunny side and the shade in the street: the floor is the same mauve on both.
+10. From the lace gate the first thirty metres are empty floor with nothing to come upon, and the brick pier on the right is a bare face.
+11. The house front by the station fills the picture with one large window at arm's length; the hero is cut off at the foot of it.
+12. Scaffold poles in the street stand between the camera and the square.
+13. The kerb ends in the middle of the floor where the alley meets the square.
+14. The broken bridge reads as black strokes against the sky from the gate's side.
+15. The boats are chequered so evenly that they look like a missing texture.
+
+**Where the triangles are** (59,934 of 60,000 at the worst stage, and 4,000 should be free). By what makes them: the far houses on the rim 3,400, of which 1,080 are sills and lintels one sees from a street away; ropes and tubes 1,620; stairs in `ways.ts` 1,520; the deck's strips and rail 1,900; the eight buttons 880; inside Quillon's 1,010; the fountain 970. The sills and lintels of the rim could be painted into the window's picture; the buttons could do with fewer sides.

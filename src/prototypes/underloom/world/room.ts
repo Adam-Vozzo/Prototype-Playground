@@ -29,6 +29,7 @@ import { random } from '../look/noise';
 import { prop, type PropKind, type PropOptions } from '../sim/props';
 import { furnish } from '../sim/rest';
 import { itemEntity } from '../sim/items';
+import { paintGoods } from '../sim/goods/sheet';
 import type { PlacedRoom } from './atlas';
 import { hull } from './hull';
 import type { Shaped } from './bake';
@@ -307,6 +308,10 @@ export class Site {
       } catch (e) {
         this.fail('live', e);
       }
+    if (this.gone) return;
+    // The first room with anything in it would otherwise paint the sheet they are all dressed from in one go.
+    this.step = 'goods';
+    while (paintGoods()) yield;
     if (this.gone) return;
     const room = this.room(marks);
     this.step = 'live';
