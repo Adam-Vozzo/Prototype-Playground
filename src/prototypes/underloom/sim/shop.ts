@@ -12,7 +12,7 @@ import { payLint } from './purse';
  */
 const stock: Record<string, string[]> = {
   'selvage.town': ['candle', 'button-eye', 'bobbin', 'wax'],
-  'thrums.ropewalk': ['button', 'bodkin'],
+  'thrums.ropewalk': ['bodkin'],
   'drifts.vent': ['soap', 'whistle'],
   'creel.lowracks': ['magpie', 'pinch'],
   'dye.mixing': ['eyelet', 'spore'],

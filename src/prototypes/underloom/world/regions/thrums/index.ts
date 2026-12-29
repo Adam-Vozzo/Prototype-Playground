@@ -370,7 +370,6 @@ const lives: Lives = {
   async longdrop(r) {
     // From the drain as well: past the rungs, up to the lamps and the day.
     glance(r, 'th-18');
-    lay(r, { 'th-notion-button': 'notion' });
     rings(r);
     thud(r, 58, [0, 0.4, 0]);
     // The day comes down as far as the Landing's door, and no further.
