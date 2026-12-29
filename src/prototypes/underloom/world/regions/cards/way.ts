@@ -311,6 +311,16 @@ const canyon: Shapes['canyon'] = (m, r) => {
     const narrow = y === 52;
     looseCard(m, x, y, z, yaw, narrow ? 0.48 : 3.2, narrow ? 1.7 : 2.3, narrow ? 0.2 : 0.51);
   }
+  // The ends of the sheets have been dragged down the fascia by pins.
+  // From below one sees the torn edge before one can see the top.
+  for (const [x, y, z] of [[-23.55, 43.28, 11.8], [-35.39, 52, 6.26]]) {
+    const fray = (i: number): P => [x + 0.014, y - 0.28 - 0.065 * Math.cos(i * 2.3), z + i * 0.15];
+    const edge = (i: number): P => [x + 0.014, y + 0.005, z + i * 0.15];
+    for (let i = -5; i < 5; i++) {
+      m.quad(edge(i), edge(i + 1), fray(i + 1), fray(i), { ...stockFloor, tint: 0xffe8b4, glow: 0.87, solid: false });
+      if (i % 2) m.bar([x + 0.015, y - 0.15, z + i * 0.135], [x + 0.026, y - 0.15, z + i * 0.135], 0.056, deco({ tex: 'plain', tint: 0x724230 }), 7);
+    }
+  }
   const cap: Coat = { ...oak, tint: 0xb7886b, glow: 0.31 };
   casing(m, r, 'w', 51.52);
   m.box(-35.67, 51.52, 0, 0.56, 0.48, 38.8, cap);
