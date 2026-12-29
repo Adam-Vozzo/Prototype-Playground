@@ -345,9 +345,9 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
       m.box(x, -0.29, z, 0.31, 1.19, 0.31, deco({ tex: 'girder', tint: 0x567064, glow: 0.45 }));
       for (const y of [0.03, 0.63]) m.box(x, y, z, 0.34, 0.1, 0.34, lip);
     }
-    m.bar([hx + s * 0.52, sill - 0.14, hz - wz + 0.25], [hx + s * 0.52, -0.61, hz - wz + 0.25], 0.064, lip, 6);
+    m.bar([hx + s * 0.52, sill - 0.14, hz + wz - 0.25], [hx + s * 0.52, -0.61, hz + wz - 0.25], 0.064, lip, 6);
   }
-  for (let i = 0; i < 4; i++) m.bar([hx - 0.56, 0.61 - i * 0.39, hz - wz + 0.25], [hx + 0.56, 0.61 - i * 0.39, hz - wz + 0.25], 0.059, lip, 7);
+  for (let i = 0; i < 4; i++) m.bar([hx - 0.56, 0.61 - i * 0.39, hz + wz - 0.25], [hx + 0.56, 0.61 - i * 0.39, hz + wz - 0.25], 0.059, lip, 7);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);

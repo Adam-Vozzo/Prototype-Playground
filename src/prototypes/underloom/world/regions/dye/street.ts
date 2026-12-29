@@ -290,8 +290,8 @@ const tidemark: Shape = (m, r) => {
   gap.band(roofs([-12, -9, -5.2, -1, 2.6, 5], 4, 9.2, 2.6), dim(-13, 0.24), 3);
   end.band(roofs([-13.4, -8, -3, 2.4, 8, 13.4], 12, 17.4, 3.6), dim(0, 0.07), 3);
   const back = shapes(m, r, 's');
-  back.band(arcade([-12.6, -6.4, 0, 6.4, 12.6], 1, TIDE, 12, 17), dim(0, 0.12), 3);
-  back.band(arcade([-9.6, 3, 13.4], 1.7, TIDE, 13, 22), dim(0, 0.24), 3);
+  back.band(arcade([-12.6, -6.4, 0, 6.4, 12.6], 1, coping, 13, 17), dim(0, 0.12), 3);
+  back.band(arcade([-9.6, 3, 13.4], 1.7, coping, 14, 22), dim(0, 0.24), 3);
   end.band(arcade([-11, 11], 1.6, 12, 12, 20), dim(0, 0.12), 3);
 
   /* The paving, in flats and flights, from house to house. */
@@ -348,7 +348,7 @@ const tidemark: Shape = (m, r) => {
   lock(m, dryNow);
   flight(m, [3.6, 0, 33.7], [-10.2, TIDE + 0.7, 33.7], 3.2, { foot: 0, rail: 'r', coat: { ...stone, tint: blue(stone.tint!, 0.3) }, top: pale });
   shelf(m, [-11.8, TIDE + 0.7, 35.4], [-11.8, TIDE + 0.7, LOCK + 0.8], 3.2, { foot: 0, coat: stone, top: pale });
-  m.box(-7.42, coping - 0.14, 35.28, 11.78, 0.19, 0.18, { ...pale, solid: false }, 's');
+  m.box(0, coping - 0.14, 35.28, 26.68, 0.19, 0.18, { ...pale, solid: false }, 's');
   d.light(m, r, -12.54, 12.69, 35.36, { kind: 'wall', yaw: Math.PI, size: 1.5, reach: 7, power: 4.2 });
   rail(m, [-10.32, TIDE + 0.7, 31.95], [-10.32, TIDE + 0.7, LOCK + 0.95]);
 
