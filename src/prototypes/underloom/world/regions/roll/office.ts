@@ -96,7 +96,7 @@ export const office: Shape = (m, r) => {
   for (const x of [-3.75, -1.25, 1.25, 3.75]) {
     for (const [z0, z1] of [[1.2, 3.55], [3.78, 6.3], [6.56, 8.85]]) {
       const corner = (u: number, z: number): P => [x + u + (z - 8.85) * 0.26, 0.014, z];
-      m.quad(corner(-1.15, z1), corner(1.15, z1), corner(1.15, z0), corner(-1.15, z0), deco({ ...oak, tint: 0xffebb2, cell: 1, glow: 0.65 }));
+      m.quad(corner(-1.15, z1), corner(1.15, z1), corner(1.15, z0), corner(-1.15, z0), deco({ ...oak, tint: 0xffefc5, cell: 1, glow: 1.4 }));
     }
   }
 
