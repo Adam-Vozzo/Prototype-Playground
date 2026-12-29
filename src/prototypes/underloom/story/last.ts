@@ -144,6 +144,8 @@ export const last = {
   },
   /** Marks 'edge', 'shears', 'hook-cam', and nine 'corner'. */
   hook(r: Room) {
+    // The friends bring the shuttle to the gold stripe just shy of the loose end.
+    r.game.area.spawns.shuttle = { pos: r.p(1, 0.06, 7.75), yaw: 0 };
     hold(r, 'edge', r.mark('edge').at, 'Choose what happens to the cloth', () => ending(r), () => r.flag('#finisher'));
   },
 };

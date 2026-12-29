@@ -57,6 +57,10 @@ export function purpose(game: Game): string {
   } else if (!n.hands && !n.said('quillon', 'four') && !n.been('cards') && !n.been(goal.room.split('.')[0])) {
     return 'Ask Quillon in Selvage why the loom keeps hitting the town.';
   }
+  if (goal.id === 'back' && goal.room !== 'reed.hook') {
+    const stop = atlas.rooms.get(goal.room)!.plan.name.replace(/^The /, 'the ');
+    return `Ring the shuttle bell at ${stop}. Your friends will pull you up to the last hook.`;
+  }
   if (goal.id.startsWith('back.')) {
     const where = atlas.rooms.get(goal.room)!.plan.name.replace(/^The /, 'the ');
     const help: Record<string, string> = {

@@ -1,4 +1,5 @@
 /** The living half of the Treadles. What stands is in shore, deep, street and pools; what moves by itself is in things. */
+import { letter } from '../../kits/letter';
 import { boss, bosses, type BossId } from '../../../bosses';
 import type { Species } from '../../../game/types';
 import { hand, person, rises } from '../../../story';
@@ -128,6 +129,8 @@ const lives: Lives = {
     if (r.flag('#treadler')) glance(r, 'tr-8', Math.PI, 0.95);
     else glance(r, 'tr-8', 2.5, 0.62);
     await weights(r);
+    // The judges left the results outside her door in the chapel.
+    if (!r.flag('#treadler')) letter(r, 'tr-13', 'tr-page-road', 'lowroad', -1.55);
     await r.breath();
     beams(r, 'glass', { long: r.flag('#treadler') ? 7 : 18, wide: 3.9, lean: [0.17, -1, 0.82], color: 0xffcb82, level: 0.22 });
     beams(r, 'rose', { long: 23, wide: 5.2, lean: [0, -1, 0.66], color: 0xffd3b5, level: 0.32 });

@@ -5,6 +5,8 @@
 import * as T from 'three';
 import { Mason, type Coat, type P } from '../../../areas/mason';
 import { thing } from '../../../game/registry';
+import { hookRide } from '../../../fate/back';
+import { now } from '../../../story/now';
 import { directorOf } from '../../../story/scenes';
 import type { Stage } from '../../../story/director';
 import type { Area, Entity, Game } from '../../../game/types';
@@ -255,11 +257,16 @@ export function shuttleStop(r: Room, at: P3, off: P3, yaw: number, berth: [numbe
     radius: 0.4,
     height: 1.52,
     interact: {
-      label: 'Ring for the shuttle to the Berth',
+      get label() { return hookRide(now(game)) ? 'Ring for the shuttle to the last hook or the Berth' : 'Ring for the shuttle to the Berth'; },
       radius: 2.95,
       ready: () => !rung,
-      use: () => {
-        journey(game, 'selvage.berth', (s) => {
+      use: async () => {
+        const to = hookRide(now(game)) ? await game.ui.choose('The shuttle', [
+          { id: 'reed.hook', label: 'To the last hook', detail: 'All seven are pulling the shuttle up to the Reed.' },
+          { id: 'selvage.berth', label: 'To the Berth', detail: 'Go home to Selvage.' },
+        ]) : 'selvage.berth';
+        if (!to || rung) return;
+        journey(game, to, (s) => {
           rung = 1;
           const distance = train ? 4.5 * rolling * rolling : 5.9;
           train ??= visit();

@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Harness, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { letter } from '../../kits/letter';
 import * as T from 'three';
 import { thing } from '../../../game/registry';
 import { falling } from '../../../look/weather';
@@ -257,6 +258,8 @@ const lives: Lives = {
     furnish(r);
     lint(r, [-13, 0.2, -10], [10, 11, 10], 143);
     await hushing(r);
+    // The last vibration shakes Mrs Ott’s letter loose from the wool.
+    if (!r.flag('#provost')) once(r, '#tuned', () => letter(r, 'ha-11', 'ha-page-stopped', 'stopped', 1.55));
     await r.life({ counts: { chorister: 2 }, perches: spots(r, 'perch') });
   },
 
@@ -272,11 +275,24 @@ const lives: Lives = {
     skylight(r, r.p(-0.96, 15.2, 1.88), 6.84, 15.1, 0.58);
     lint(r, [-16, 0, -15], [9, 12, 7], 225);
     const cup = r.mark('answer').at;
-    let echo = 0;
+    let echo = 0, heard = false;
     r.off(r.game.bus.on('toll', ({ at, call }) => {
-      if (!call && r.flag('#provost') && r.game.area.room === r.id && at.distanceTo(cup) < 8) echo = 0.37;
+      if (call || !r.flag('#provost') || r.game.area.room !== r.id) return;
+      if (at.distanceTo(cup) < 8) echo = 0.37;
+      // The Court carries warnings all the way to the Drifts. The sixth can hear this one too.
+      if (!r.game.save.flags['sixth.home'] && r.game.player.has('toll')) {
+        echo = 0.37;
+        r.game.save.flags['sixth.home'] = 1;
+        r.game.sound.play('fleece.rise', cup);
+        r.game.persist();
+      }
     }));
     r.every(dt => {
+      if (!heard && r.flag('#provost') && r.game.area.room === r.id && !r.game.save.flags['sixth.home'] && r.game.player.has('toll') && !r.game.player.learning && !r.game.director?.on) {
+        heard = true;
+        r.game.sound.play('fleece.idle', cup);
+        r.game.fx.burst('ring', cup, { size: 2.4, color: 0xffc47a });
+      }
       if (echo <= 0 || (echo -= dt) > 0 || r.game.area.room !== r.id) return;
       r.game.sound.play('bell-high', cup, { pitch: 1.22 });
       r.game.fx.burst('ring', cup, { size: 2.4, color: 0xffc47a });
