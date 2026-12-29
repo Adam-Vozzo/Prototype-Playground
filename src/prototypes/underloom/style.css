@@ -794,6 +794,20 @@
 .ul-row[aria-disabled='true'] > .ul-row-detail {
   opacity: 0.85; /* it says why */
 }
+.ul .is-early canvas {
+  filter: grayscale(1);
+}
+.ul .is-early :is(.ul-row-label, .ul-row-detail, .ul-got-name, .ul-notion-name, .ul-notion-what, .ul-got-line, .ul-btn-text) {
+  color: #bcb7aa;
+}
+.ul .ul-requires {
+  grid-column: 1 / -1;
+  color: #e0dbd1;
+  font: 700 calc(15px * var(--t))/1.35 var(--plain);
+}
+.ul-notion.is-early {
+  cursor: default;
+}
 @media (hover: hover) {
   .ul-row:hover:not([aria-disabled='true'])::after {
     background: var(--thread);

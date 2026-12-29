@@ -76,7 +76,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   root.append(notes, panels, curtain);
   notes.append(toasts);
   const hints = makeHints(notes, game);
-  const cards = makeCards(notes, input),
+  const cards = makeCards(notes, game),
     openings = makeOpenings(notes, game),
     seam = makeSeam(root, game),
     frost = makeFrost(lensBox),

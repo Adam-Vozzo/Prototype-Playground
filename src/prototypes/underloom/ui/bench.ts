@@ -10,6 +10,7 @@ import { makeTuning } from '../game/tuning';
 import { giveNotion, notions } from '../sim/notions';
 import { slider, toggle } from './fields';
 import { button, clean } from './parts';
+import { requirement } from './requirements';
 
 const names: Partial<Record<Species, string>> = { nib: 'Nib', shuttlejaw: 'Shuttlejaw', snips: 'Snips', heddle: 'Heddle', beadle: 'Beadle' };
 const groups: Record<string, string> = {
@@ -213,8 +214,11 @@ export function makeBench(host: HTMLElement, game: Game, changed: (open: boolean
         section(
           'Notions',
           'notions',
-          h('p', { class: 'ul-note' }, 'Each press pins on one more.'),
-          h('div', { class: 'ul-bench-row' }, ...Object.entries(notions).map(([id, n]) => button(n.name, () => giveNotion(game, id)))),
+          h('p', { class: 'ul-note' }, 'Each press adds one to the sewing basket.'),
+          h('div', { class: 'ul-bench-row' }, ...Object.entries(notions).map(([id, n]) => {
+            const need = requirement(game, id);
+            return button(n.name, () => giveNotion(game, id), { note: need.note, class: need.early ? 'is-early' : '' });
+          })),
         ),
         ...sections,
         h(
