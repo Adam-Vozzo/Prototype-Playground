@@ -93,7 +93,7 @@ export const moonroom: Shape = (m, r) => {
   r.wall('e', back, { to: r.doors['mo-13'].at[1] + r.doors['mo-13'].high + 0.02 });
   // (Seen from inside, along the east side runs from north to south.)
   drapes(m, r, 'e', {
-    top: 27,
+    own: ['mo-13'], top: 27,
     over: ground,
     tex: WOOL,
     uv: 4,
@@ -106,6 +106,20 @@ export const moonroom: Shape = (m, r) => {
     tint: (x, y) => blend(dark(x, y), RIM, smooth(1.42, 1.02, around(x, y)) ** 2 * 0.85),
     glow: (x, y) => 0.02 + 0.5 * smooth(1.42, 1.02, around(x, y)) ** 2,
   });
+  // Fold both sides of the opening into one continuous dark roll.
+  const shutter = r.doors['mo-13'], h = shutter.high, w = shutter.wide / 2, z = shutter.at[2];
+  const turn = (v: number): P[] => {
+    const edge = w + 0.29 + v;
+    return [[17.48, -0.16, z - edge - 0.32], [17.32, h * 0.49, z - edge],
+      [17.34, h + 0.17, z - edge], [17.38, h + 0.66 + v, z - w * 0.65],
+      [17.36, h + 0.48 + v, z], [17.36, h + 0.66 + v, z + w * 0.65],
+      [17.34, h + 0.17, z + edge], [17.32, h * 0.49, z + edge], [17.46, -0.16, z + edge + 0.31]];
+  };
+  for (const v of [0, 0.42]) {
+    tube(m, spline(turn(v), 34), 0.27, deco({ tex: WOOL, tint: v ? 0x28345a : 0x536790, glow: 0.12 }), { n: 8 });
+  }
+  tube(m, spline(turn(0.22), 34).map(([x, y, u]): P => [x - 0.21, y, u]), 0.052,
+    deco({ tex: 'twist', tint: RIM, glow: 0.36 }), { n: 5 });
   // What is left of the edge: loose ends all round it, bright against the dark.
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * tau + Math.sin(i * 3) * 0.06,

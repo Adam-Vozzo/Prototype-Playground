@@ -4,7 +4,7 @@
  */
 import type { Shape } from '../../types';
 import { blend, drapes, eaten, gather, laid, once, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
-import { deco, draped, hung, k, land, mix, outdoors, post, red, smooth, swell, track, tube, type Coat, type P } from './wood';
+import { deco, draped, hung, k, land, mix, outdoors, post, red, smooth, spline, swell, track, tube, type Coat, type P } from './wood';
 
 const RIB = 3.6,
   TEAL = 0x3e8084,
@@ -127,12 +127,21 @@ export const garden: Shape = (m, r) => {
   // Where the path divides, the green yarn unwinding from a case
   // has caught on the lamp outside the village, across the shallow water.
   const road = laid(r, ground, { step: 0.9, x: [-21.6, 21.6] }),
-    yarn = deco({ tex: 'twist', tint: 0x76eac2, glow: 0.48, uv: 0.48 });
+    yarn = deco({ tex: 'twist', tint: 0x82f5cc, glow: 0.96, uv: 0.48 });
   const curl = steps(0, 1, 0.025).map((t): P => {
     const x = -4.43 - 13.17 * t, z = -7.8 - 3.4 * Math.sin(t * Math.PI * 0.88) + 0.25 * Math.sin(12 * t) - 0.95 * t;
     return [x, Math.max(road(x, z), 0.14) + 0.068, z];
   });
-  tube(m, curl, 0.076, yarn, { n: 6 });
+  tube(m, curl, 0.106, yarn, { n: 6 });
+  // A bight has been taken round the post nearest the Market. The
+  // caught end points across the furrows even from the doorway.
+  const loop = steps(0, 1, 0.04).map((t): P => [-6.4 + 0.17 * Math.cos(4 * Math.PI * t), 1.49 + t * 0.34, -15.2 + 0.17 * Math.sin(4 * Math.PI * t)]);
+  const strand = (x: number, z: number): P => [x, Math.max(road(x, z), 0.14) + 0.08, z];
+  const loose = spline([strand(-3.43, -14.32), strand(-3.12, -14.4), strand(-2.93, -14.04),
+    strand(-3.82, -13.83), strand(-4.8, -14.02), strand(-5.72, -14.84), [-6.07, 0.93, -15.15], loop[0]], 28);
+  const taut = spline([loop[loop.length - 1], [-6.29, 1.82, -15], [-6.61, 1.41, -14.56],
+    strand(-8, -13.55), strand(-9.8, -12.94), curl[21]], 22);
+  tube(m, [...loose, ...loop.slice(1), ...taut.slice(1)], 0.084, yarn, { n: 6 });
   const knot = steps(0, 2, 0.0625).map((t): P => [-17.6 - Math.sin(t * 2 * Math.PI) * 0.15, 0.33 + t * 0.14, -10.2 - Math.cos(t * 2 * Math.PI) * 0.15]);
   m.bar(curl[curl.length - 1], knot[0], 0.06, yarn, 6);
   tube(m, knot, 0.06, yarn, { n: 6 });
@@ -141,7 +150,10 @@ export const garden: Shape = (m, r) => {
   /* Light from people, at the ways in and out. */
   post(m, r, 17.4, 8.1, 6.2, { h: 3, reach: 20, power: 3.6 });
   post(m, r, -6.4, ground(-6.4, -15.2), -15.2, { h: 3 });
-  post(m, r, -17.6, ground(-17.6, -10.2), -10.2, { h: 3 });
+  post(m, r, -17.6, ground(-17.6, -10.2), -10.2, { h: 4.8, reach: 19, power: 4.2 });
+  // The same green reflected in the wet furrows and on the back of the door.
+  m.lamp(-18.6, 2.8, -12.6, 0x79ffcb, 12, 4.6);
+  m.lamp(-4.65, road(-4.65, -7.71) + 1.2, -7.71, 0x72ffc4, 10, 4.1);
   post(m, r, 0.2, ground(0.2, 14.8), 14.8, { h: 3, reach: 18, power: 3 });
   for (const h of [stars[0], stars[2]]) {
     for (const d of [-0.6, 0.6]) m.lamp(h.u + d, 66, h.v, 0xbfe4ec, 150, 2);

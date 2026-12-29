@@ -33,8 +33,12 @@ const covered = (x: number, z: number, y: number) => (x < -106 && x > -304 && z 
 
 /** The banks, the valley's floor to the south, and the bare country north of the cliff. */
 function* country(b: Brush) {
-  const xs = [-4200, -3000, -2100, -1500, -1100, -840, -680, -560, -480, -420, -375, -345, -318, -300, -256, -212, -176, -150, -130, -112, -96, -76, -56, -36, -16, 4, 24, 44, 64, 84, 100, 126, 160, 190, 215, 240, 262, 284, 306, 326, 350, 385, 430, 490, 570, 690, 860, 1150, 1600, 2300, 3200, 4200],
-    zs = [4200, 3000, 2300, 1800, 1400, 1100, 880, 720, 600, 500, 420, 355, 305, 265, 232, 206, 186, 160, 130, 100, 70, 40, 10, -20, -50, -80, -110, -140, -165, -188];
+  // From the King Post the shallow view along the southern fields
+  // reaches beyond the shoulders of the valley before it meets grass.
+  const xs = [-5100, -4200, -3000, -2100, -1500, -1100, -840, -680, -560, -480, -420, -375, -345, -318, -300, -256, -212, -176, -150, -130, -112, -96, -76, -56, -36, -16, 4, 24, 44, 64, 84, 100, 126, 160, 190, 215, 240, 262, 284, 306, 326, 350, 385, 430, 490, 570, 690, 860, 1150, 1600, 2300, 3200, 4200, 5100],
+    // Give the last eastward bend a row of its own. With one span
+    // from 3000 to 4200 the channel cuts straight through this bank.
+    zs = [4200, 3250, 3000, 2300, 1800, 1400, 1100, 880, 720, 600, 500, 420, 355, 305, 265, 232, 206, 186, 160, 130, 100, 70, 40, 10, -20, -50, -80, -110, -140, -165, -188];
   b.net(xs.length, zs.length + 2, (i, j) => {
     // The last row lies under the cliff, whose foot isn't as straight as this.
     if (j > zs.length) return [xs[i], Math.min(ground(xs[i], foot(xs[i])), rim(xs[i]) - 3), edge(xs[i]) - 24];
@@ -291,14 +295,18 @@ function* linen(b: Brush) {
       if (j === 4) return grass(mix(0x9aa468, 0x8aa04e, moss), 10);
       return { tex: 'folded', tint: mix(c, 0x8aa056, moss * 0.4), uv: 8, ao: j === 1 ? 0.55 : j === 3 ? 1 : 0.85 };
     });
+    // The front of the seventh fold is cut away inside the Mushroom Beds.
+    // Plant behind that cut, so the tree stays with its patch of ground.
+    const plant = (x: number, z: number, h: number) =>
+      tree(b, x, y + rise, n === 6 && z >= 11.5 && z < 18 ? z + 7 : z, h);
     // Trees made of the same stuff, on every fold that has light.
     if (n > 1)
       for (let i = 0; i < zs.length - 1; i++) {
         if (b.rand() > 0.3 + 0.24 * swell(line[i], zs[i], 34, 7) + n * 0.016) continue;
         const z = zs[i] - b.rand() * 15,
           x = (line[i] + next[i]) / 2 - 1;
-        tree(b, x, y + rise, z, b.pick(7, 13) + n * 0.25);
-        if (b.rand() < 0.5) tree(b, x - 1, y + rise, z + b.pick(4, 7), b.pick(5, 9) + n * 0.2);
+        plant(x, z, b.pick(7, 13) + n * 0.25);
+        if (b.rand() < 0.5) plant(x - 1, z + b.pick(4, 7), b.pick(5, 9) + n * 0.2);
       }
     yield;
   }
