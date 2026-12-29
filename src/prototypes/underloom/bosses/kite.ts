@@ -4,7 +4,9 @@
  *
  * Arena: open slates, level, 18 m from middle to edge, nothing over it for 26 m. The arm it sits on lies flush with them.
  *   'kite'   where it sits, its head the way it faces
- * The lightning goes for the hero, unless the hero is standing by a better thing: the key, and then it goes up the string. When the Kite sits
+ * The lightning goes for the hero, unless the hero is standing by a better thing: the key, and then it goes up the string and brings the Kite down.
+ * It shows that once itself, as it wakes: the storm takes the key, and the light runs up the string. (In the Slate Field, one room before, it does the
+ * same to a small kite that is caught on the boards.) With the Copper Finial on the hat, whoever is struck sends it back up. When the Kite sits
  * down at last, the best thing to be standing on is the Kite. Its chick can end this: once `save.flags['kite:chick']` is set (somebody has
  * heard it in the Slate Field), a Small Toll near the Old Kite is all it was waiting for.
  */
@@ -14,6 +16,7 @@ import type { Joint } from '../fauna/rigs/kit';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { air, calm } from '../look/air';
+import { chemistry } from '../sim/elements';
 import { away, Cord, piece, Rope, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { model, paint, type Clay, type Slow } from './clay';
@@ -34,7 +37,9 @@ const LIES = 1.75,
   /** Between moves: how far in front of whoever fights it. A kite nobody is looking at is no kite. */
   AHEAD = 12.5,
   /** It sleeps on until somebody is this near its middle. */
-  HEARS = 15;
+  HEARS = 15,
+  /** This near the key the lightning would sooner have the key. */
+  NEAR = 2.9;
 const SIDES = [1, -1] as const,
   DOWN = new T.Vector3(0, -1, 0);
 
@@ -270,6 +275,8 @@ async function make(f: Fight): Promise<Body> {
     called = false,
     hinted = false,
     lit = false,
+    /** Has it shown, this time, what the key is for? */
+    shown = false,
     flapped = true,
     /** Has it been off the slates yet, since it last lay down to sleep? */
     risen = false,
@@ -282,14 +289,34 @@ async function make(f: Fight): Promise<Body> {
     looks = () => (game.camera.getWorldDirection(w), Math.atan2(w.x, w.z)),
     /** How high the tent of it is, so far from its middle. */
     tentAt = (r: number) => (LIES - 0.05) * clamp((TENT - r) / (TENT - 1.15)),
-    struckIt = () => {
+    /** The way the light takes to it: from the key, or from the hat of whoever sent it back. */
+    up_ = { from: new T.Vector3(), t: 9 },
+    struckIt = (at: V3) => {
       // Up the string, or straight in at the knot. Its own lightning.
+      up_.from.copy(at);
+      up_.t = 0;
       game.fx.burst('spark', v.copy(pos).setY(pos.y + LIES), { count: 40, speed: 11 });
       f.shake(1);
-      game.hitstop(0.12);
-      f.wound(50);
+      game.hitstop(0.14);
+      f.wound(60);
       f.down(sits() ? 4 : 5.4);
-    };
+    },
+    /** Light on the string, `k` 0..1 how much, from the key as far up as `far`. */
+    runs = (k: number, far: number) => {
+      const { strokes } = chemistry(game),
+        step = Math.floor(time * 22);
+      w.copy(up_.from);
+      for (let i = 1; i <= 9; i++) {
+        const u = (i / 9) * far;
+        v.copy(up_.from).lerp(pos, u);
+        v.y -= Math.sin(Math.PI * u) * 0.5;
+        v.x += Math.sin(i * 4.1 + step * 2.3) * 0.22;
+        v.z += Math.cos(i * 3.3 + step * 1.7) * 0.22;
+        strokes.line(w, v, 0.16 + 0.34 * k, 'arc', i + step, white, 0.35 + 0.65 * k, 1);
+        w.copy(v);
+      }
+    },
+    white = new T.Color(0xe6f4ff);
   const core = f.part({ name: 'body', on: spots.core, radius: 1.5, height: 1.5, lock: true, pogo: true, shade: 3.4 });
   core.skin = it.skin;
   core.focus = (o) => o.copy(spots.core.position).setY(Math.min(spots.core.position.y, base + 5));
@@ -313,6 +340,13 @@ async function make(f: Fight): Promise<Body> {
     /** By the key, for the bots; and there they wait for the lightning to make up its mind. */
     stand: (o) => (sits() ? null : o.copy(keyAt).setY(base)),
     sleeps: () => f.stage === 'asleep' && Math.hypot(f.hero.pos.x - home.at.x, f.hero.pos.z - home.at.z) > HEARS,
+    /** Brass on the roof, copper on the hat: it goes in at the tip and back where it came from. */
+    sheds(id) {
+      if (!/^bolt/.test(id) || !f.hero.notions.has('lightningrod')) return false;
+      f.hero.thread = f.hero.threadMax;
+      struckIt(v.copy(f.hero.pos).setY(f.hero.pos.y + 1.9).clone());
+      return true;
+    },
     baits: (id) => /^bolt/.test(id) && !sits() && f.stage === 'warn',
     roam(dt) {
       if (sits()) {
@@ -336,7 +370,12 @@ async function make(f: Fight): Promise<Body> {
       return high > FLIES - 2.2 && (Math.abs(off) < 0.6 || f.t > f.now.rest + 3.4);
     },
     next(could) {
-      if (!sits()) return null;
+      if (!sits()) {
+        // The key first, before anything else has muddled what it is for. And never two flights running that leave it out of everybody's reach.
+        if (!f.moves && could.includes('bolt')) return 'bolt';
+        const low = could.filter((id) => id === 'bolt' || id === 'stoop');
+        return /^(pass|trail|swing)$/.test(f.id) && low.length ? low[Math.floor(f.rand() * low.length)] : null;
+      }
       const fit = could.filter((id) => (aboard() ? id !== 'lash' : id !== 'shrug' && id !== 'clap') && id !== f.id);
       return fit.length ? fit[Math.floor(f.rand() * fit.length)] : null;
     },
@@ -355,7 +394,7 @@ async function make(f: Fight): Promise<Body> {
         game.sound.play('thunder', f.aim);
         f.shake(0.6, f.aim);
         game.fx.burst('spark', v.copy(f.aim).setY(base + 0.3), { count: 22, speed: 8 });
-        if (sits() ? Math.hypot(f.aim.x - pos.x, f.aim.z - pos.z) < TENT - 0.6 : Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < 2.7) struckIt();
+        if (sits() ? Math.hypot(f.aim.x - pos.x, f.aim.z - pos.z) < TENT - 0.6 : Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < NEAR) struckIt(sits() ? v.copy(f.aim).setY(pos.y + 4).clone() : keyAt);
       } else if (id === 'stoop') f.shake(0.6, f.aim), game.fx.burst('dust', f.aim, { count: 22, speed: 7 });
       else if (id === 'clap') f.shake(0.5), game.fx.burst('lint', v.copy(pos).setY(pos.y + 3), { count: 16, speed: 7 });
       else if (id === 'peck') game.fx.burst('dust', v.copy(f.aim).setY(f.floor), { count: 8, speed: 3 });
@@ -396,6 +435,17 @@ async function make(f: Fight): Promise<Body> {
       else if (stage === 'wakes') {
         // Called, it looks for whoever that was.
         if (called) f.yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)) * damp(2.4, dt);
+        // The storm goes up with it, and takes the best road there is. Nobody is hurt by that but the Kite, and it only shakes itself.
+        if (dur > 1.5 && k > 0.62 && !shown) {
+          shown = true;
+          flash = 0;
+          bolts.forEach((b) => b.node.position.copy(keyAt).setY(base));
+          game.sound.play('thunder', keyAt, { gain: 0.7 });
+          game.fx.burst('spark', v.copy(keyAt).setY(base + 0.4), { count: 30, speed: 8 });
+          up_.from.copy(keyAt);
+          up_.t = 0;
+        }
+        if (shown) want.roll = 0.3 * Math.sin(time * 24) * Math.max(0, 1 - up_.t * 1.4);
         // Its head goes round first, all the way, to see who has the string.
         if (k < 0.35) (up = 0), Object.assign(want, { nod: -0.2, look: Math.sin(k * 17) * 0.8 });
         else (glide = true), (climb = 2.6);
@@ -516,6 +566,8 @@ async function make(f: Fight): Promise<Body> {
 
       /* lightning */
       flash += dt;
+      up_.t += dt;
+      if (up_.t < 0.55) runs(1 - up_.t / 0.55, clamp(up_.t * 7));
       const on = flash < (calm ? 0.35 : 0.2);
       bolts[0].node.visible = on && (calm || flash < 0.09);
       bolts[1].node.visible = on && !calm && flash >= 0.09;
@@ -528,7 +580,19 @@ async function make(f: Fight): Promise<Body> {
           r = d.kind === 'disc' ? d.r : 2;
         hot.set(v.copy(f.aim).setY(f.floor + 0.02), r * mix(1.7, 1, p), 0.1 + 0.12 * k);
         if (f.rand() < dt * mix(10, 46, k)) game.fx.burst('spark', v.copy(f.hero.pos).setY(f.hero.pos.y + 1.4 + f.rand() * 0.5), { count: 1, speed: 2.4 });
-        if (!sits() && Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < 2.7 && f.rand() < dt * 40) game.fx.burst('spark', v.copy(keyAt).setY(base + 0.4), { count: 2, speed: 3 });
+        if (!sits()) {
+          // The key hums as the Crook does, and shines, wherever one stands. Beside it the light is on the string already, and the ring lies round the key.
+          const has = Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < NEAR,
+            { strokes } = chemistry(game);
+          v.copy(keyAt).setY(base + 0.35);
+          strokes.card(v, (has ? 3.4 : 2) * (0.7 + 0.5 * p) + 0.2 * Math.sin(time * 27), 'halo', 0, white, (has ? 0.95 : 0.6) * (0.4 + 0.6 * p), 1);
+          if (has) {
+            hot.set(v.copy(keyAt).setY(f.floor + 0.02), NEAR * mix(1.3, 1, p), 0.1 + 0.12 * k);
+            up_.from.copy(keyAt);
+            runs(0.3 * p, 0.25 + 0.6 * k);
+          }
+          if (f.rand() < dt * (has ? 40 : 12)) game.fx.burst('spark', v.copy(keyAt).setY(base + 0.4), { count: 2, speed: 3 });
+        }
       } else if (id === 'stoop' && busy) {
         // The same ring says the same thing: out of it by the time it has closed. It closes on the very blow, round a shadow that is black on straw and on steel.
         const d = f.move.danger[0],
@@ -557,7 +621,8 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       high = out = 0;
-      risen = called = false;
+      risen = called = shown = false;
+      up_.t = 9;
       lies = 1;
       keyAt.set(home.at.x + Math.sin(home.yaw + 0.6) * 7.5, base, home.at.z + Math.cos(home.yaw + 0.6) * 7.5);
       key.node.rotation.set(0, home.yaw + 0.6 + Math.PI, 0);
@@ -597,31 +662,31 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'Somebody has come near the egg. It goes up, and the storm goes with it.',
-      hp: 260,
-      rest: 1.1,
+      hp: 265,
+      rest: 0.8,
       moves: {
-        bolt: { ...bolt, does: 'The Crook begins to hum, and the hair on your hat stands up. Then it strikes: you, or a better thing if you are beside one.', tell: 1.6, sure: 0.56, recover: 0.7, weight: 1.6 },
-        stoop: { ...stoop, does: 'Its shadow finds you, and it comes down on it, feet first. They go through the slates.', tell: 1.5, sure: 0.52, recover: 2.3 },
+        bolt: { ...bolt, does: 'The Crook hums, and so does the key. Then it strikes: you, or the key if you are beside it, and that brings the Kite down.', tell: 1.6, sure: 0.56, recover: 0.7, weight: 1.6 },
+        stoop: { ...stoop, does: 'Its shadow finds you, and it comes down on it, feet first. They go through the slates.', tell: 1.5, sure: 0.52, recover: 3.1 },
         pass: { ...pass, does: 'Comes over flat, from one side of the roof to the other.', tell: 1.25, recover: 0.7 },
         trail: { does: 'Comes over higher, and all of its tail comes along the slates behind it.', tell: 1.2, sure: 0.3, active: 1.1, recover: 0.7, harm: 1, danger: [{ kind: 'lane', long: 26, wide: 3, high: 0.8, grows: true }], answers: ['jump', 'away'], near: 3 },
       },
     },
     {
       says: 'It has remembered that there is something on the end of the string.',
-      hp: 270,
-      rest: 1,
+      hp: 265,
+      rest: 0.7,
       moves: {
         swing: { does: 'Hangs there, and swings the key round on the end of its string, twice, at the height of a shin.', tell: 1.4, active: 1.5, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 180, to: -360, thick: 1.2, high: 0.9, inner: 5.4 }], answers: ['jump', 'close'], near: 4.6, far: 7.6, weight: 1.4 },
         bolt: { ...bolt, does: 'One,', tell: 1.3, sure: 0.52, recover: 0.5, then: 'bolt2', weight: 1.5 },
         bolt2: { ...bolt, does: 'and one where you went.', tell: 0.95, sure: 0.52, recover: 0.8, only: 'then' },
-        stoop: { ...stoop, does: 'As before, sooner.', tell: 1.25, sure: 0.5, recover: 2.1 },
+        stoop: { ...stoop, does: 'As before, sooner.', tell: 1.25, sure: 0.5, recover: 2.9 },
         pass: { ...pass, does: 'As before, sooner.', tell: 1.05, recover: 0.6 },
       },
     },
     {
       says: 'It sits down on what it was sitting on, and it will not be moved. All right: get on.',
-      hp: 300,
-      rest: 1,
+      hp: 370,
+      rest: 0.8,
       moves: {
         lash: { does: 'Brings its tail right round over the slates, bows and all.', tell: 1.15, active: 0.9, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 11, from: 120, to: -240, thick: 0.7, high: 0.8, inner: 4.4 }], answers: ['jump', 'close'], far: 11 },
         shrug: { does: 'Shivers, and a ridge goes out from the knot to the hem.', tell: 1, active: 0.6, recover: 1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0, to: 5.4, thick: 0.4, high: 0.6 }], answers: ['jump'], far: 5.4 },

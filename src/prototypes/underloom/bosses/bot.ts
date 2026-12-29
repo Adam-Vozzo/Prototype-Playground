@@ -217,6 +217,21 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
         else v.x = v.y = 0;
         return;
       }
+      if (!plain && f.stage === 'warn' && f.move.beat && f.move.daze) {
+        // One that lies there for longer than usual when it is beaten back: worth standing in front of, and waiting for the moment.
+        const c = f.body.core.pos,
+          d = Math.hypot(c.x - p.pos.x, c.z - p.pos.z) - f.body.core.radius,
+          to = Math.atan2(c.x - p.pos.x, c.z - p.pos.z),
+          now = f.dur - f.t < f.move.beat * 0.7;
+        plan = null;
+        if (d < 2 || !now) {
+          if (d > 0.9) go(to);
+          else go(to, 0.12);
+          if (now) tap(0.18);
+          else v.down.delete('strike');
+          return;
+        }
+      }
       if (Math.round(since * 60) % 3 === 0 || !plan) plan = answer();
       if (!plan) return attack();
       if (plan.run === null || plan.run === 'in') v.x = v.y = 0;

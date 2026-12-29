@@ -44,6 +44,8 @@ export interface Move {
   weight?: number;
   /** Struck in the last so many seconds of the warning, and not before, it is thrown back and staggers. */
   beat?: number;
+  /** Seconds it lies there after that. 2.2 if left out. */
+  daze?: number;
   /** What follows straight on, with a warning of its own. */
   then?: string;
   /** Never chosen, only followed on to. */

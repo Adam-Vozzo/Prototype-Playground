@@ -3,8 +3,10 @@
  *
  * Arena: the bottom of a pool, level, 40 x 22 m at the least, under 10 m of water, with two or three places where air comes up.
  *   'pike'   the middle of the bottom (any height: the floor is found under it)
- * It goes for what is in front of its mouth, so that is where to hit it: a blow on the palate as the jaws are about to shut chokes it, a pin in
- * there props them, and a pin with a charge on it more than that. An eel, brought to it, is all it ever wanted. Leave `pike` out of the
+ * One thing to know about it: it opens its mouth before it bites, black inside, and an instant before the jaws shut the roof of it goes red. A blow
+ * then chokes it, and it rolls over on its back, all of it soft, for as long as it takes to cough. A pin in there does the same at any time, and one
+ * with a charge on it more than that. Between times its flanks take half a blow, so nobody has to stand about; its head is bone. (The same thing on a
+ * small scale lies in the Eel Race, one room before: a skull with a hatpin in it.) An eel, brought to it, is all it ever wanted. Leave `pike` out of the
  * room's own `life`; this is him. Floating is no way out of it: it comes up for whatever does. Nobody has to fight him: he only turns to look at
  * whoever goes round by the edge, more than 12 m from the middle, and the doors stay open for anybody who has had enough.
  */
@@ -24,7 +26,11 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 /** How high it carries its head. */
 const LOW = 1.05,
   /** Nearer the middle than this, and it wants to know what you taste of. */
-  KEEP = 12;
+  KEEP = 12,
+  /** Seconds before the jaws shut that the palate goes red: a breath sooner than a blow counts, for eyes and hands take that long. */
+  RED = 0.62,
+  /** What its flanks take of a blow while it is about its business. */
+  FLANK = 0.55;
 
 /** The bottom, under its mark. */
 const bottom = (r: Ring) => {
@@ -51,6 +57,8 @@ async function make(f: Fight): Promise<Body> {
     y = LOW,
     /** Red to the gills. */
     red = 0,
+    /** Is its palate showing? */
+    lit = false,
     thick = 0,
     /** Seconds that its jaws are still propped. */
     propped = 0,
@@ -79,6 +87,10 @@ async function make(f: Fight): Promise<Body> {
     },
     travel = () => (f.id === 'rush' || f.id === 'rush2' ? 26 : 15);
 
+  /** On its back, coughing. */
+  const choked = () => f.stage === 'down',
+    /** All of it gives while it lies there; and its side always a little, but not while it has made up its mind and is as hard as a plank. */
+    flank = () => (choked() ? 1.25 : f.open ? 0.8 : f.stage === 'warn' || f.stage === 'blow' ? 0.25 : FLANK);
   const core = f.part({
     name: 'head',
     on: spots.head,
@@ -88,7 +100,7 @@ async function make(f: Fight): Promise<Body> {
     wall: 0.6,
     shade: 0.8,
     // Bone, all of it, but for the palate.
-    soft: () => (f.open ? 1 : he.now.open > 0.5 ? 0.8 : 0),
+    soft: () => (choked() ? 1.25 : f.open ? 1 : he.now.open > 0.5 ? 0.8 : 0),
     struck(hit) {
       // Into the mouth with it, while there is one.
       if (hit.kind !== 'pin' || !f.on || he.now.open < 0.45 || propped > 0) return;
@@ -102,8 +114,8 @@ async function make(f: Fight): Promise<Body> {
   });
   core.skin = he.upper.skin;
   core.focus = (o) => o.copy(spots.head.position);
-  f.part({ name: 'body', on: spots.body, radius: 0.85, height: 1.7, wall: 0.8, pogo: true, soft: () => (f.open ? 0.8 : 0.15) });
-  f.part({ name: 'tail', on: spots.tail, radius: 0.7, height: 1.4, pogo: true, soft: () => (f.open ? 0.8 : 0.15) });
+  f.part({ name: 'body', on: spots.body, radius: 0.85, height: 1.7, wall: 0.8, pogo: true, soft: flank });
+  f.part({ name: 'tail', on: spots.tail, radius: 0.7, height: 1.4, pogo: true, soft: flank });
   /** An eel, near enough. */
   const eel = () => game.things.all.find((e) => e.kind === 'eel' && !e.gone && e.pos.distanceTo(spots.head.position) < 3) ?? null;
 
@@ -115,7 +127,8 @@ async function make(f: Fight): Promise<Body> {
     pin: () => (he.now.open > 0.6 && f.stage === 'warn' ? core : null),
     roam(dt) {
       const p = f.hero.pos,
-        far = f.phase === 1 ? 13 : 6.5,
+        // Never so far off that there is nothing to do but look at it.
+        far = f.phase === 1 ? 7.5 : 5.2,
         a = Math.atan2(f.at.x - p.x, f.at.z - p.z) + round * (f.phase === 1 ? 0.7 : 0.75) * dt * 1.4;
       inside(v.set(p.x + Math.sin(a) * far, 0, p.z + Math.cos(a) * far)).sub(f.at).setY(0);
       const d = v.length(),
@@ -130,6 +143,8 @@ async function make(f: Fight): Promise<Body> {
     },
     next(could) {
       if (f.hero.move === 'swim' && f.hero.pos.y > base + 3) return 'rise';
+      // What it is about, before anything else: the mouth.
+      if (f.phase === 0 && f.moves < 1) return could.includes('snap') ? 'snap' : null;
       const fit = could.filter((id) => !(propped > 0 && (id === 'snap' || id === 'gulp')));
       return fit.length < could.length && fit.length ? fit[Math.floor(f.rand() * fit.length)] : null;
     },
@@ -249,7 +264,13 @@ async function make(f: Fight): Promise<Body> {
         y = high;
       } else if (id === 'rise' && spent) (high = k < 0.6 ? top - 1.2 : LOW), (pitch = k < 0.6 ? 0.9 : 0), Object.assign(want, { roll: 0.2 * Math.sin(time * 7) * (1 - k), beat: 9 });
       if (propped > 0) want.open = 0.95 + 0.1 * Math.sin(time * 20);
-      if (stage === 'down') Object.assign(want, { roll: 0.7 * Math.sin(clamp(k * 1.2) * Math.PI), sway: 0.3, beat: 9, open: 0.7 }), (high = 0.85);
+      if (stage === 'down') {
+        // Belly up, and everything it breathed in on its way out again. It comes round in the last quarter, and one can see it coming round.
+        const over = ease(clamp(k * 5)) * (1 - ease(clamp((k - 0.78) / 0.22)));
+        Object.assign(want, { roll: 2.75 * over + 0.12 * Math.sin(time * 5), sway: 0.55 * (1 - k) + 0.1, beat: 11 * (1 - k) + 2, open: 0.75 + 0.3 * Math.max(0, Math.sin(time * 9)) * (1 - k) });
+        high = mix(LOW, 1.35, over);
+        if (f.rand() < dt * 46 * (1 - k)) game.fx.burst('splash', v.set(0, 0, 1.2).applyMatrix4(he.head.matrixWorld), { count: 2, speed: 3 });
+      }
       if (stage === 'turns') Object.assign(want, { beat: 12 }), inside(f.at.set(f.at.x + Math.sin(f.yaw) * 7 * dt, f.at.y, f.at.z + Math.cos(f.yaw) * 7 * dt), 3), (f.yaw = yaw += round * 1.6 * dt);
       if (done) {
         // Thinks about it, and goes to see if there is anything on the other side of the pool.
@@ -262,7 +283,12 @@ async function make(f: Fight): Promise<Body> {
       y += (high - y) * damp(id === 'drop' && busy ? 60 : 3.4, dt);
       lunge = blow ? out : lunge + (out - lunge) * damp(9, dt);
       pos.set(f.at.x + Math.sin(f.way) * lunge, base + y, f.at.z + Math.cos(f.way) * lunge);
-      red += ((id === 'gulp' && busy ? 0.7 : 0) - red) * damp(6, dt);
+      // Black in there while it is too soon, and red when it is time.
+      const bites = warn && (id === 'snap' || id === 'gulp'),
+        now = bites && dur - t < RED;
+      if (now && !lit) game.fx.burst('splash', v.set(0, 0.1, 1.1).applyMatrix4(he.head.matrixWorld), { count: 10, speed: 2.5 });
+      lit = now;
+      red += ((now ? 1.5 : bites ? -0.86 : stage === 'down' ? 0.5 : 0) - red) * damp(now ? 26 : 8, dt);
       want.red = red;
       he.step(dt, pos, yaw, pitch, Object.assign(want, { floor: base, hid: clamp(thick / 0.09), tells: warn ? 0.35 + 0.65 * ease(k) : blow ? 1 : 0, off: game.camera.position.distanceTo(pos), unseen: !inView() }), quick);
       spots.head.position.set(0, 0, 0.7).applyMatrix4(he.head.matrixWorld);
@@ -270,7 +296,7 @@ async function make(f: Fight): Promise<Body> {
       spots.tail.position.copy(he.P[7]);
       for (const o of Object.values(spots)) o.updateMatrixWorld();
       // Further off than it was, and you can't say where.
-      const far = f.on && f.phase === 1 ? 0.11 : f.on && f.phase === 2 ? 0.04 : 0;
+      const far = f.on && f.phase === 1 ? 0.06 : f.on && f.phase === 2 ? 0.03 : 0;
       thick += (far - thick) * damp(0.8, dt);
       murk.amount = thick;
       if (f.on && /^rush/.test(id) && warn && f.rand() < dt * 30) game.fx.burst('splash', v.copy(pos).add(w.set((f.rand() - 0.5) * 2, 0.6, (f.rand() - 0.5) * 2)), { count: 1, speed: 1 });
@@ -292,7 +318,7 @@ async function make(f: Fight): Promise<Body> {
   };
 }
 
-const snap = { active: 0.14, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 4.6, wide: 1.7, high: 2.6 }], answers: ['beat' as const, 'away' as const], beat: 0.28, pulls: 1.2, far: 5.2 },
+const snap = { active: 0.14, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 4.6, wide: 1.7, high: 2.6 }], answers: ['beat' as const, 'away' as const], beat: 0.5, daze: 3.4, pulls: 1.2, far: 5.6 },
   tail = { active: 0.4, harm: 1 as const, danger: [{ kind: 'sweep' as const, long: 7.4, from: 60, to: -70, thick: 1, high: 1.5 }], answers: ['jump' as const], far: 7.4 },
   rush = { active: 0.8, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 26, wide: 1.7, high: 2.2, grows: true }], answers: ['away' as const, 'jump' as const], near: 4, far: 26 };
 /** Only for whoever floats: `next` sees to it, and nobody else is offered it. */
@@ -313,38 +339,36 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'It isn\'t cross. It is having lunch.',
-      hp: 140,
-      rest: 1.2,
+      hp: 110,
+      rest: 0.9,
       moves: {
         rise,
-        snap: { ...snap, does: 'Hangs in front of you with its mouth open and the water going in, and shuts it. Hit it on the palate as it does.', tell: 1.2, sure: 0.5, recover: 1.9 },
+        snap: { ...snap, does: 'Hangs in front of you with its mouth open, black inside. Then the roof of it goes red, and it shuts. Hit the red.', tell: 1.35, sure: 0.5, recover: 1.9 },
         pass: { ...rush, does: 'Goes past, quite close, to see if any of you comes off.', tell: 1.3, sure: 0.62, active: 0.55, recover: 1.7, danger: [{ kind: 'lane', long: 15, wide: 1.6, high: 2.2, grows: true }], far: 15 },
         tail: { ...tail, does: 'Turns its back on you. There is seven metres of that, and it comes round along the floor.', tell: 1.2, recover: 1.6 },
       },
     },
     {
       says: 'It has been hit on the nose. It goes off to where you can\'t see it, and comes back from somewhere else.',
-      hp: 150,
-      rest: 1.4,
+      hp: 105,
+      rest: 0.9,
       moves: {
         rise,
         rush: { ...rush, does: 'Everything in the water stops, and one stream of bubbles doesn\'t. Out of the murk, all the way through.', tell: 1.5, sure: 0.66, recover: 2, weight: 1.6 },
         drop: { does: 'Goes up instead, and its shadow stays, and then it comes down it nose first.', tell: 1.6, sure: 0.72, active: 0.16, recover: 2.2, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 3 }], answers: ['away'] },
-        snap: { ...snap, does: 'As before, sooner.', tell: 1.05, sure: 0.48, recover: 1.7 },
-        tail: { ...tail, does: 'As before, sooner.', tell: 1.05, recover: 1.4 },
+        snap: { ...snap, does: 'Its mouth again, a little sooner. Wait for the red.', tell: 1.2, sure: 0.48, recover: 1.8, weight: 1.4 },
       },
     },
     {
       says: 'It will drink the pool to get you, if that is how it has to be done.',
-      hp: 170,
-      rest: 1,
+      hp: 125,
+      rest: 0.8,
       moves: {
         rise,
-        gulp: { does: 'Opens as far as it goes, red to the gills, and everything that isn\'t tiled comes towards it.', tell: 2.2, sure: 0.6, active: 0.18, recover: 2.6, harm: 2, danger: [{ kind: 'lane', long: 5.4, wide: 2, high: 3.4 }], answers: ['away', 'beat', 'stitch'], beat: 0.3, pulls: 2, far: 9, weight: 1.4 },
+        gulp: { does: 'Opens as far as it goes, and everything that isn\'t tiled comes towards it. Red to the gills, just before it shuts.', tell: 2.2, sure: 0.6, active: 0.18, recover: 2.6, harm: 2, danger: [{ kind: 'lane', long: 5.4, wide: 2, high: 3.4 }], answers: ['away', 'beat', 'stitch'], beat: 0.5, daze: 4.4, pulls: 2, far: 9, weight: 1.4 },
         rush: { ...rush, does: 'Through,', tell: 1.2, sure: 0.62, active: 0.7, recover: 0.6, then: 'rush2' },
         rush2: { ...rush, does: 'and back again.', tell: 1.15, sure: 0.62, active: 0.7, recover: 1.8, only: 'then' },
-        snap: { ...snap, does: 'As before, sooner.', tell: 0.95, sure: 0.46, recover: 1.5 },
-        tail: { ...tail, does: 'As before, sooner.', tell: 0.95, recover: 1.3 },
+        snap: { ...snap, does: 'Its mouth, and not for long. Wait for the red.', tell: 1.1, sure: 0.46, recover: 1.7 },
       },
     },
   ],

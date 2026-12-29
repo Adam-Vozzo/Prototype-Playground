@@ -746,7 +746,7 @@ export class Fight {
       game.fx.burst('spark', hit.at, { dir: hit.dir.clone().negate(), count: 16, speed: 7 });
       if (!o.deflectOnly) this.react(e, hit, 1, o.name);
       this.body.spent?.(this.id);
-      this.down(2.2);
+      this.down(m.daze ?? 2.2);
       // It takes nerve to stand there: worth three blows.
       if (!o.deflectOnly) this.wound(hit.damage * 3);
       return 'hurt';
