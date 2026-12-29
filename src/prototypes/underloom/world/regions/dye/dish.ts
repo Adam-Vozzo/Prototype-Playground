@@ -36,7 +36,9 @@ export const weld: Shape = (m, r) => {
         // Under the lip it is still the dish.
         dish = y < LIP + 0.01;
       if (low) return dish ? [blend(0xa87420, 0xf0b840, 0.15 + 0.5 * s + y * 0.07), 0.85] : [blend(blend(0x4c9484, 0xa4dcc0, 0.2 + 0.5 * s + 0.3 * (1 - up)), 0xfffae0, near * 0.7), 0.85];
-      return [blend(blend(0x3e2620, 0xb4741c, 0.12 + 0.3 * s + 0.25 * (1 - up) + (dish ? 0.18 : 0)), 0xfff0a0, near * 0.8), 0.9];
+      const a = Math.atan2(x, z);
+      const board = 0.12 * Math.sin(21 * a) + 0.06 * Math.cos(36 * a) + 0.04 * Math.sin(8 * a + y * 0.6);
+      return [blend(blend(0x39221b, 0xc18242, 0.19 + 0.26 * s + board + 0.2 * (1 - up) + (dish ? 0.12 : 0)), 0xffe6a0, near * 0.74), 0.83];
     },
     /** Turned on a wheel: band by band, and across all of them two long wedges of light, no two bands quite agreeing where. */
     pan: Dab = ([x, y, z]) => {
@@ -59,21 +61,35 @@ export const weld: Shape = (m, r) => {
   r.ceiling({ ...plate, cell: 16 });
   /* The lid sits on the dish: the one leans out as it goes up and the other in, and where they meet there is a lip all the way round. */
   const crown = (x: number, z: number) => 15.4 - 3.6 * (far(x, z) / 27) ** 2,
-    rows = hollow(m, r, metal, lid, {
-      round: [9, 1.4, 14, 12],
-      each: 2.6,
-      ys: [0, 2.2, 4.4, LIP],
+    rows = hollow(m, r, { ...metal, tex: 'stave' }, lid, {
+      round: [9, 1.4, 13, 12],
+      each: 1.12,
+      ys: [0, 1.1, 2.2, 3.3, 4.4, 5.5, LIP],
       off: (x, y, z) => (z < -11 ? 0.4 : x < -14 ? 1 : 2.6) * Math.max(0, 1 - y / LIP) ** 1.8,
       crown,
-      rings: 7,
+      rings: 14,
       bend: 0.42,
       open: (x, z) => far(x, z) < KR + 2.4,
-      beaten: 0.11,
     }),
     lip = rows.find((row) => Math.abs(row[0][1] - LIP) < 0.01)!,
     way = r.doors['dy-7'].at,
     gap = lip.findIndex((p) => p[0] > 22 && p[2] > way[2] + 2);
   limb(m, [...lip.slice(gap), ...lip.slice(0, gap).filter((p) => !(p[0] > 20.5 && Math.abs(p[2] - way[2]) < 2.2))].map(([x, y, z]): P => [x * 0.997, y, z * 0.997]), () => 0.26, { ...metal, solid: false }, () => [low ? 0xf4ffe0 : 0xb46c18, 0.64], { n: 6, fine: 1 });
+  // The cooper bent narrow staves up over the dome. The darker ribs
+  // stop on the two hoops, clear of the doorways under the lip.
+  const start = rows.indexOf(lip), ribs = rows.slice(start).filter(row => far(row[0][0], row[0][2]) > KR + 1);
+  const nail: Coat = deco({ tex: 'planished', tint: low ? 0x996f45 : 0xc8843a, glow: 0.55 });
+  for (let i = 0; i < lip.length; i += 4) {
+    const seam = ribs.map(row => row[i]).filter(([x,,z]) => far(x, z) > KR + 1.5);
+    for (let j = 1; j < seam.length; j++) {
+      m.bar(seam[j-1], seam[j], 0.094, { ...nail, tint: low ? 0x416457 : 0x60351c }, 7);
+      if (j === 1 || j === 5) {
+        const [x, y, z] = seam[j];
+        m.bar([x, y, z], [x * 0.993, y - 0.12, z * 0.993], 0.12, nail, 8);
+      }
+    }
+  }
+  for (const j of [1, 5]) ribs[j].forEach((p, i, row) => m.bar(p, row[(i + 1) % row.length], j === 1 ? 0.14 : 0.09, nail, 8));
   // One seam, from the dish to the knob, where the sheet was joined: a strap over it, and a rivet to every blow.
   const at = rows[0].reduce((best, p, i) => (Math.hypot(p[0] - 23, p[2] - 3) < Math.hypot(rows[0][best][0] - 23, rows[0][best][2] - 3) ? i : best), 0),
     line = rows.filter((row) => far(row[at][0], row[at][2]) > KR + 1.2).map((row): P => {
