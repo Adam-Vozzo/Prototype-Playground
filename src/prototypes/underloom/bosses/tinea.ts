@@ -158,7 +158,7 @@ async function make(f: Fight): Promise<Body> {
   });
   core.skin = she.skin;
   core.focus = (o) => o.copy(spots.body.position).setY(Math.min(spots.body.position.y, f.floor + 4.5));
-  f.part({ name: 'head', on: spots.head, radius: 0.95, height: 1.7, wall: 0.9, pogo: true, live: () => high < 2, soft: () => (f.open ? 1 : (f.stage === 'warn' && f.t > f.dur * 0.55) || f.stage === 'blow' ? 0.25 : 0.6), struck: () => ((calm = 0), f.stage === 'asleep' ? ((roused = true), 'hurt') : undefined) });
+  f.part({ name: 'head', on: spots.head, radius: 0.95, height: 1.7, wall: 0.9, pogo: true, live: () => high < 2, soft: () => (f.open ? 1 : (f.stage === 'warn' && f.t > f.dur * 0.7) || f.stage === 'blow' ? 0.25 : 0.6), struck: () => ((calm = 0), f.stage === 'asleep' ? ((roused = true), 'hurt') : undefined) });
   f.part({ name: 'tail', on: spots.tail, radius: 1.2, height: 2, wall: 1.2, pogo: true, live: () => high < 2, struck: () => ((calm = 0), f.stage === 'asleep' ? ((roused = true), 'hurt') : undefined) });
 
   /** She has woken by herself, in the dark, with company. */

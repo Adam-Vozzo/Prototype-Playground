@@ -299,7 +299,7 @@ async function make(f: Fight): Promise<Body> {
       f.shake(1);
       game.hitstop(0.14);
       f.wound(60);
-      f.down(sits() ? 4 : 5.4);
+      f.down(sits() ? 4 : 6);
     },
     /** Light on the string, `k` 0..1 how much, from the key as far up as `far`. */
     runs = (k: number, far: number) => {
@@ -663,10 +663,10 @@ const plan: BossPlan = {
     {
       says: 'Somebody has come near the egg. It goes up, and the storm goes with it.',
       hp: 265,
-      rest: 0.8,
+      rest: 0.6,
       moves: {
         bolt: { ...bolt, does: 'The Crook hums, and so does the key. Then it strikes: you, or the key if you are beside it, and that brings the Kite down.', tell: 1.6, sure: 0.56, recover: 0.7, weight: 1.6 },
-        stoop: { ...stoop, does: 'Its shadow finds you, and it comes down on it, feet first. They go through the slates.', tell: 1.5, sure: 0.52, recover: 3.1 },
+        stoop: { ...stoop, does: 'Its shadow finds you, and it comes down on it, feet first. They go through the slates.', tell: 1.5, sure: 0.52, recover: 3.4 },
         pass: { ...pass, does: 'Comes over flat, from one side of the roof to the other.', tell: 1.25, recover: 0.7 },
         trail: { does: 'Comes over higher, and all of its tail comes along the slates behind it.', tell: 1.2, sure: 0.3, active: 1.1, recover: 0.7, harm: 1, danger: [{ kind: 'lane', long: 26, wide: 3, high: 0.8, grows: true }], answers: ['jump', 'away'], near: 3 },
       },
@@ -674,12 +674,12 @@ const plan: BossPlan = {
     {
       says: 'It has remembered that there is something on the end of the string.',
       hp: 265,
-      rest: 0.7,
+      rest: 0.5,
       moves: {
         swing: { does: 'Hangs there, and swings the key round on the end of its string, twice, at the height of a shin.', tell: 1.4, active: 1.5, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 180, to: -360, thick: 1.2, high: 0.9, inner: 5.4 }], answers: ['jump', 'close'], near: 4.6, far: 7.6, weight: 1.4 },
         bolt: { ...bolt, does: 'One,', tell: 1.3, sure: 0.52, recover: 0.5, then: 'bolt2', weight: 1.5 },
         bolt2: { ...bolt, does: 'and one where you went.', tell: 0.95, sure: 0.52, recover: 0.8, only: 'then' },
-        stoop: { ...stoop, does: 'As before, sooner.', tell: 1.25, sure: 0.5, recover: 2.9 },
+        stoop: { ...stoop, does: 'As before, sooner.', tell: 1.25, sure: 0.5, recover: 3.2 },
         pass: { ...pass, does: 'As before, sooner.', tell: 1.05, recover: 0.6 },
       },
     },

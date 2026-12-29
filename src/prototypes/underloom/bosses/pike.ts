@@ -343,9 +343,9 @@ const plan: BossPlan = {
       rest: 0.9,
       moves: {
         rise,
-        snap: { ...snap, does: 'Hangs in front of you with its mouth open, black inside. Then the roof of it goes red, and it shuts. Hit the red.', tell: 1.35, sure: 0.5, recover: 1.9 },
-        pass: { ...rush, does: 'Goes past, quite close, to see if any of you comes off.', tell: 1.3, sure: 0.62, active: 0.55, recover: 1.7, danger: [{ kind: 'lane', long: 15, wide: 1.6, high: 2.2, grows: true }], far: 15 },
-        tail: { ...tail, does: 'Turns its back on you. There is seven metres of that, and it comes round along the floor.', tell: 1.2, recover: 1.6 },
+        snap: { ...snap, does: 'Hangs in front of you with its mouth open, black inside. Then the roof of it goes red, and it shuts. Hit the red.', tell: 1.35, sure: 0.5, recover: 2.3 },
+        pass: { ...rush, does: 'Goes past, quite close, to see if any of you comes off.', tell: 1.3, sure: 0.62, active: 0.55, recover: 2.1, danger: [{ kind: 'lane', long: 15, wide: 1.6, high: 2.2, grows: true }], far: 15 },
+        tail: { ...tail, does: 'Turns its back on you. There is seven metres of that, and it comes round along the floor.', tell: 1.2, recover: 1.9 },
       },
     },
     {
@@ -354,9 +354,9 @@ const plan: BossPlan = {
       rest: 0.9,
       moves: {
         rise,
-        rush: { ...rush, does: 'Everything in the water stops, and one stream of bubbles doesn\'t. Out of the murk, all the way through.', tell: 1.5, sure: 0.66, recover: 2, weight: 1.6 },
-        drop: { does: 'Goes up instead, and its shadow stays, and then it comes down it nose first.', tell: 1.6, sure: 0.72, active: 0.16, recover: 2.2, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 3 }], answers: ['away'] },
-        snap: { ...snap, does: 'Its mouth again, a little sooner. Wait for the red.', tell: 1.2, sure: 0.48, recover: 1.8, weight: 1.4 },
+        rush: { ...rush, does: 'Everything in the water stops, and one stream of bubbles doesn\'t. Out of the murk, all the way through.', tell: 1.5, sure: 0.66, recover: 2.4, weight: 1.6 },
+        drop: { does: 'Goes up instead, and its shadow stays, and then it comes down it nose first.', tell: 1.6, sure: 0.72, active: 0.16, recover: 2.6, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 3 }], answers: ['away'] },
+        snap: { ...snap, does: 'Its mouth again, a little sooner. Wait for the red.', tell: 1.2, sure: 0.48, recover: 2.2, weight: 1.4 },
       },
     },
     {
@@ -365,10 +365,10 @@ const plan: BossPlan = {
       rest: 0.8,
       moves: {
         rise,
-        gulp: { does: 'Opens as far as it goes, and everything that isn\'t tiled comes towards it. Red to the gills, just before it shuts.', tell: 2.2, sure: 0.6, active: 0.18, recover: 2.6, harm: 2, danger: [{ kind: 'lane', long: 5.4, wide: 2, high: 3.4 }], answers: ['away', 'beat', 'stitch'], beat: 0.5, daze: 4.4, pulls: 2, far: 9, weight: 1.4 },
+        gulp: { does: 'Opens as far as it goes, and everything that isn\'t tiled comes towards it. Red to the gills, just before it shuts.', tell: 2.2, sure: 0.6, active: 0.18, recover: 3, harm: 2, danger: [{ kind: 'lane', long: 5.4, wide: 2, high: 3.4 }], answers: ['away', 'beat', 'stitch'], beat: 0.5, daze: 4.4, pulls: 2, far: 9, weight: 1.4 },
         rush: { ...rush, does: 'Through,', tell: 1.2, sure: 0.62, active: 0.7, recover: 0.6, then: 'rush2' },
-        rush2: { ...rush, does: 'and back again.', tell: 1.15, sure: 0.62, active: 0.7, recover: 1.8, only: 'then' },
-        snap: { ...snap, does: 'Its mouth, and not for long. Wait for the red.', tell: 1.1, sure: 0.46, recover: 1.7 },
+        rush2: { ...rush, does: 'and back again.', tell: 1.15, sure: 0.62, active: 0.7, recover: 2.4, only: 'then' },
+        snap: { ...snap, does: 'Its mouth, and not for long. Wait for the red.', tell: 1.1, sure: 0.46, recover: 2.1 },
       },
     },
   ],

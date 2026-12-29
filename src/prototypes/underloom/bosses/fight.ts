@@ -752,7 +752,8 @@ export class Fight {
       return 'hurt';
     }
     // Too soon, and that was the chance: otherwise swinging without looking would beat everything back.
-    if (this.stage === 'warn' && hit.kind === 'strike') this.spoiled = true;
+    // (A swing that was already on its way when the warning began isn't that.)
+    if (this.stage === 'warn' && hit.kind === 'strike' && this.t > 0.35) this.spoiled = true;
     const soft = o.soft ? o.soft(hit) : this.open ? 1 : 0.34;
     if (soft <= 0) {
       this.say('armour');
