@@ -242,9 +242,10 @@ export class Skin {
             c = mix(c, vec3(.5, 1.15, .95), (1. - smoothstep(.0, .045, abs(z - .5))) * uCharge);
           }
           c += mix(uSkyLow, vec3(1.), .5) * smoothstep(.15, .85, edge) * uRim * smoothstep(5., 18., distance(vWorld, cameraPosition));
-          c = airy(wan(c, max(uGlow, .35)));
+          // Where the light has gone cold the one we follow keeps their own colours, or they would be one dark thing on dark water.
+          c = airy(wan(c, uThin < 0. ? .85 : max(uGlow, .35)));
           // A little warm bounce on the player's silhouette against dark machinery.
-          if(uThin < 0.) c += uVeilBodies * vec3(.26, .19, .11) * (1. - c) * smoothstep(.24, .90, edge);
+          if(uThin < 0.) c += (uVeilBodies * vec3(.26, .19, .11) + uWan * smoothstep(uWanAt.z, uWanAt.z - 4., distance(vWorld.xz, uWanAt.xy)) * vec3(.42, .27, .11)) * (1. - c) * smoothstep(.24, .90, edge);
           c = mix(c, uMark.rgb * (.4 + .5 * dot(lit, vec3(.33)) + .7 * edge * edge), uMark.a);
           // All or nothing: holds, then is gone.
           c = mix(c, vec3(1., .97, .88), smoothstep(.22, .55, uFlash * (1. - .75 * smoothstep(.4, 1., distance(vWorld, uFlashAt.xyz) / uFlashAt.w))) * ${calm ? '.45' : '1.'});

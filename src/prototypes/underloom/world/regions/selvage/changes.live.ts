@@ -277,6 +277,7 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
   await r.breath();
   const lamps = stoves(r),
     shine = streaks(r, [...lamps.burn, ...flames]);
+  const by = near(r, flames);
   await r.breath();
   const first = spring(r, look, deep, lit),
     under = shaft(r),
@@ -324,6 +325,7 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
     // It breathes: a hand's breadth up every wall and down again.
     if (level >= 1) mesh.position.y = edge.position.y = Math.sin(t * 0.9) * 0.018;
     drift(dt, level, swims);
+    by(dt);
     if (level > 0) shine(dt);
     // A boat lies on its side until there is enough under it.
     const up = smooth(0.3, 0.85, level);
@@ -371,6 +373,27 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
 interface Burn {
   at: T.Vector3;
   level(): number;
+}
+/**
+ * What the nearest of the candles and lamps afloat throws on whoever wades past it, and on the walls there: one light for all of them, or it would take every
+ * place the shader has. It goes out at one and comes up at the next.
+ */
+function near(r: Room, flames: Burn[]): (dt: number) => void {
+  const l = r.m.lamp(0, 0, 0, tint.lamp, 7.5, 1.5);
+  l.live = true;
+  l.on = 0;
+  let by: Burn | null = null;
+  return (dt) => {
+    const me = r.game.player.pos,
+      off = (q: Burn) => (q.level() > 0 ? q.at.distanceToSquared(me) : 1e9);
+    let best = by;
+    // Not to and fro between two that are as near as each other.
+    for (const q of flames) if (!best || off(q) < off(best) * (best === by ? 0.7 : 1)) best = q;
+    const want = best === by && by ? Math.min(1, by.level() * 1.7) : 0;
+    l.on += (want - l.on) * Math.min(1, dt * 5);
+    if (best !== by && l.on < 0.05) by = best;
+    if (by) l.at.copy(by.at).y += 0.55;
+  };
 }
 /** The streaks of what burns, on the water before it (`gleams`): the few that count from where one is looking, and none that has a house before it. */
 function streaks(r: Room, burn: Burn[]): (dt: number) => void {
@@ -666,7 +689,8 @@ function floating(k: Kit): { drift(dt: number, level: number, on: boolean): void
       },
     ];
   // Which, where, and how far round it has turned. On the ways one takes: in from the gate, over the square, up the street and down to the green.
-  const all = [[0, -10.4, 14, 0.4], [3, -6, 11.6, 0], [2, 1.6, 10.4, 0.9], [3, -3.4, 2.6, 1], [1, 5.6, 3.4, 0], [3, 2.6, -8.6, 2], [0, 0.6, -13.4, 2], [2, 4.6, -20, 2.4], [1, 3.6, 17.4, 0], [3, 3.2, 23.6, 0.5], [0, 0.4, 31, 1.2]].map(([kind, x, z, yaw], i) => {
+  const all = [[0, -10.4, 14, 0.4], [3, -6, 11.6, 0], [2, 1.6, 10.4, 0.9], [3, -3.4, 2.6, 1], [1, 5.6, 3.4, 0], [3, 2.6, -8.6, 2], [0, 0.6, -13.4, 2], [2, 4.6, -20, 2.4], [1, 3.6, 17.4, 0], [3, 3.2, 23.6, 0.5], [0, 0.4, 31, 1.2],
+    [3, -13.6, 12.4, 0.7], [3, 2.6, 15.6, 1.9], [3, 1, 20, 2.6], [3, 6.6, -3.2, 0.3], [2, 2.2, -14.6, 0.6], [3, 2.6, -25, 1.4], [2, 6.4, 27, 0.2]].map(([kind, x, z, yaw], i) => {
     const node = m.place(m.part(kinds[kind], false), x, FLOOD, z, yaw).node;
     return { node, i, at: node.position.clone(), yaw: node.rotation.y, rest: [0.39, 0.18, 0.12, 0.1][kind], kind };
   });
@@ -674,7 +698,7 @@ function floating(k: Kit): { drift(dt: number, level: number, on: boolean): void
   let t = 0,
     shown = true;
   return {
-    flames: all.filter((q) => q.kind > 1).map(({ node, kind }) => ({ at: node.position, level: () => (shown ? (kind === 2 ? 0.55 : 0.35) : 0) })),
+    flames: all.filter((q) => q.kind > 1).map(({ node, kind }) => ({ at: node.position, level: () => (shown ? (kind === 2 ? 0.8 : 0.55) : 0) })),
     drift(dt, level, on) {
     if (on !== shown) for (const { node } of all) node.visible = shown = on;
     if (!level) return;
