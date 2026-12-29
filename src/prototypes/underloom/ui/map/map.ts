@@ -13,6 +13,7 @@ import type { DoorPlan, P3 } from '../../world/types';
 import { atlasOf, been, hereOf, knownOf, looks, PINS, stand, standing, tell, type DoorStand, type Known, type PinShape } from '../known';
 import { button, type Desk, type Layer, type Nav } from '../parts';
 import { ink, number, pen, type Pen } from '../pix';
+import { purpose } from '../purpose';
 import { FOV, makeChart, type Chart, type Strand, type View } from './chart';
 import { doorArt, mark, pinArt, pinHue, pinWord, put, youAreHere, type Art } from './glyphs';
 import { lay, type Laid } from './lay';
@@ -98,7 +99,8 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     bClose = tool('Close', X, 'M', 'B', () => close());
   bClose.classList.add('ul-map-close');
   const bar = h('div', { class: 'ul-map-bar', role: 'toolbar', 'aria-label': 'Map tools' }, h('div', { class: 'ul-map-pair' }, bPlace, bWorld), bEnds, bPin, bFind, bKey);
-  const head = h('header', { class: 'ul-map-head' }, title, sub);
+  const aim = h('p', { class: 'ul-purpose' });
+  const head = h('header', { class: 'ul-map-head' }, title, aim, sub);
   const el = h('div', { class: 'ul-map', role: 'dialog', 'aria-label': 'Map' }, surface, glyphs, names, tag, head, card, keyCard, bar, bClose);
 
   /* ---------- what is known, turned into what is drawn ---------- */
@@ -903,6 +905,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     held.clear();
     fingers.clear();
     root.append(el);
+    aim.textContent = purpose(game);
     size();
     for (const k of el.querySelectorAll<HTMLElement>('.ul-map-cap')) {
       const word = game.input.device === 'touch' ? '' : k.dataset[game.input.device === 'pad' ? 'pad' : 'key']!;
