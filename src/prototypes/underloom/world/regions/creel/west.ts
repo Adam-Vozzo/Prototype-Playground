@@ -8,6 +8,7 @@ import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, rac
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
 import { CAGE, LANDINGS, REELS, THREADS } from './sites';
 import { hem } from './hem';
+import { quay, cutEdge } from './landings';
 import { checking, gallery, laps, shaft } from './run';
 import { bays } from './bays';
 import { lash } from './windward';
@@ -401,6 +402,7 @@ const shapes: Shapes = {
     ringArm(m, r, [13.3, 27.6, 7.7], [9, 26.5, 7.4]);
     tube(m, [[12.9, 25.6, 7.4], [12.9, 0.3, 7.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
     checking(m);
+    cutEdge(m);
     r.mark('run', -11, 15.6, -2);
     r.mark('run', -11, 57, -2);
     // A low eye at the foot of the break. A high pedestal drives the returning camera sideways into the wall.
@@ -429,7 +431,7 @@ const shapes: Shapes = {
       const end = wide / 2 + 0.26;
       tube(m, [[x, y - 1.36, z - end], [x, y - 1.36, z + end]], 0.16, { ...wood, tint: 0xd49961, solid: false }, { n: 8 });
       for (const s of [-1, 1]) m.box(x, y - 1.56, z + s * (end - 0.12), 0.39, 1.32, 0.17, strap, 't');
-      drape(m, 6, 6, (u, v) => [x + Math.sin(u * 7 + z) * 0.41 * (1 - v), foot + v * (y - 1.36 - foot), z + (u - 0.5) * wide], { tex: 'cloth', tint, solid: false, double: true, cell: 6, glow: 0.12 }, { wide, high: y - foot });
+      drape(m, 14, 9, (u, v) => [x + Math.sin(u * 15 + z + v) * 0.52 * (1 - v), foot + v * (y - 1.36 - foot) + (1 - v) * (0.58 * Math.cos(u * 7) + 1.46 * u), z + (u - 0.5) * wide * (0.75 + 0.25 * v)], { tex: 'cloth', tint, solid: false, double: true, cell: 6, glow: 0.12 }, { wide, high: y - foot });
     }
     lampHung(m, r, 3.4, y - 0.7, 0.4, 7.2, { reach: 15, power: 1.7, size: 1.3 });
     lampHung(m, r, -6.4, y - 0.7, 1.2, 8.4, { reach: 14, power: 1.5, size: 1.3 });
@@ -534,8 +536,13 @@ const shapes: Shapes = {
     deck(m, -7.4, -7.4, cx - hole, 7.4, lo, { open: 'nws', joist: false });
     deck(m, cx - hole, -7.4, 7.4, cz - hole, lo, { open: 'nw', joist: false });
     deck(m, cx - hole, cz + hole, 7.4, 7.4, lo, { open: 'sw', joist: false });
-    m.box(-4, lo, -4, 0.8, r.h - lo, 0.8, post, 'tb');
-    shoe(m, -4, lo, -4, 0.8);
+    // Carry the upper guide over the entry on a knee, clear of the first arm.
+    m.box(-4, lo + 6.4, -4, 0.8, r.h - lo - 6.4, 0.8, post, 'tb');
+    m.box(-6.69, lo, -4, 0.8, 6.4, 0.8, post, 'tb');
+    shoe(m, -6.69, lo, -4, 0.8);
+    beam(m, [-7.3, lo + 6, -4], [-3.43, lo + 6, -4], 0.93, 0.83, post);
+    beam(m, [-6.69, lo + 3.2, -4], [-4.22, lo + 5.76, -4], 0.42, 0.52, deco(post));
+    quay(m);
     r.outlook();
     // East: boards up to the town's roofs, then bands of nothing with bands of boards between. That side is what one rides down for.
     const e = 7.4;
@@ -625,7 +632,8 @@ const shapes: Shapes = {
     curvedRunner(m, [[-3.7, -7.97], [-3.7, -7.18], [-2.46, -5.6], [-2.14, -3.8], [-1.58, -1.6], [0.4, 0], [2.18, cz], [cx - hole - 0.16, cz]], lo, 0x344c80, 1.3, 1.6, 'first');
     trolley(m, -0.6, lo, 5, 1.3, { load: [DYES[0], DYES[3], DYES[1]] });
     clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
-    racked(m, r, 's', -7, 7, lo, 38, 2.6);
+    racked(m, r, 's', -7, -1.8, lo, 38, 2.6);
+    racked(m, r, 's', 2.5, 7, lo, 38, 3.6);
     // On the boards it runs past somebody has painted every metre, and a longer line at every fifth, so that one can see how fast it is going.
     for (let y = lo + 1; y < 58; y++) {
       const five = (y - lo) % 5 === 0;
