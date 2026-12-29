@@ -3,6 +3,7 @@
  * blows away towards the white. Under it, out through it and back, and up, goes the last road, a braid of five cords, with a lamp at every bend.
  * Everything is pale and moves the same way; only the bindings are red.
  */
+import { flags } from './hemwork';
 import { blend } from './dress';
 import { c, k, marks, way, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
@@ -230,6 +231,7 @@ function eye(m: Mason, r: ShapeKit) {
 export function fringe(m: Mason, r: ShapeKit) {
   cloth(m);
   eye(m, r);
+  flags(m, r, fringeRoad);
   braid(m, r, fringeRoad, 4.6, { lamps: 6 });
   braid(m, r, SIDE, 3.6, { bands: 6 });
   hung(m);

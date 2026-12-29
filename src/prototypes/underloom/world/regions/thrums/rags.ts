@@ -2,6 +2,7 @@
  * West Fray: the cloth ends in rags. They hang from four cables like washing nobody came back for, rose where one comes in and then plum and then a blue one can hardly see; the way goes
  * out between them from lamp to lamp, and after the third there isn't another. Past that there are lights all the same, and they are walking about.
  */
+import { fray } from './edging';
 import { frame } from '../../frame';
 import { flat } from './air';
 import { hung as drape, ramp, skin, steps } from './cloth';
@@ -124,9 +125,10 @@ export function westfray(m: Mason, r: ShapeKit) {
           }
       }
     };
+  fray(m, r);
   // In from the shaft, on to the Bell Pull, and off towards the lights, as far as it goes.
-  way([[e[0] - 0.1, 0, e[2]], [16, 0, 0.4], [10, 0, 0.8]], 5, 0xffd8b0, { h: 0.5, hung, every: 2, bands: 4 });
-  way([[10, 0, 0.8], [4, 0, 1.6], [-2, 0, 2]], 5, 0xf4ccc0, { h: 0.5, hung, every: 2, bands: 4 });
+  way([[e[0] - 0.1, 0, e[2]], [16, 0, 0.4], [10, 0, 0.8]], 5, 0xd87c64, { h: 0.5, hung, every: 2, bands: 4 });
+  way([[10, 0, 0.8], [4, 0, 1.6], [-2, 0, 2]], 5, 0xca7888, { h: 0.5, hung, every: 2, bands: 4 });
   way([[s[0], -0.02, s[2] - 0.1], [s[0], -0.02, 14], [s[0] - 0.2, -0.02, 8], [-2, -0.02, 3.6]], 4.4, 0xe8c0c8, { h: 0.45, hung, every: 2, bands: 4 });
   way([[-4, -0.04, 2], [-7.2, -0.04, 0], [-8.6, -0.04, -1.2]], 4, 0xb48cbc, { h: 0.5, bands: 3 });
   way([[w[0] + 0.1, 0, w[2]], [-18.4, 0, w[2]]], 4.4, 0xb4c8ff, { h: 0.45, bands: 3, top: { tex: 'roving', tint: 0xb4d0ff, glow: 0.56, solid: 'cloth' } });
@@ -199,7 +201,7 @@ export function westfray(m: Mason, r: ShapeKit) {
   // Three lamps, each less than the one before.
   for (const [x, z, size, power] of [[19, 3.4, 1.4, 3], [0.6, -0.2, 1.1, 2.4], [-8.4, 0.9, 0.8, 1.6]]) k.light(m, r, x, 0, z, { kind: 'post', size, color: LAMP, power, reach: 13, tint: 0x4c4058 });
   r.halo(19, 2.4, 3.4, LAMP, 6, 0.5, 0.06);
-  m.lamp(14, 12, 2, 0xffc0a0, 30, 1.7);
+  m.lamp(14, 12, 2, 0xffb168, 24, 1.39);
   m.lamp(-12, 9, -4, 0x6c74d0, 26, 1.6);
   // And after them, those that belong to nobody on this side: they walk about (index.ts).
 }

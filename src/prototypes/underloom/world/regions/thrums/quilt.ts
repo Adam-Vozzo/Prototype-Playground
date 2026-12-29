@@ -3,6 +3,7 @@
  * somebody wanted one and a lamp behind it no bigger than a bead. Overhead and all about is the same quilt from inside, with the day coming through. One door is bound in red: it is
  * a bit too big for a Nib.
  */
+import { line } from './hemwork';
 import { flat, silhouettes } from './air';
 import { hidden, hung, ramp, steps, type Look } from './cloth';
 import { blend } from './dress';
@@ -20,7 +21,10 @@ export function warrenAt(x: number, z: number) {
   for (const [a, b, q, h] of [[-9, -9, 6, 3.2], [-3, 2, 5, 2.4], [-12, 3, 4.4, 1.7], [0, 14, 5, 2.1], [1, -13.4, 6, 4.2]]) y = Math.max(y, h * smooth(q, q * 0.25, Math.hypot(x - a, z - b)));
   // The bank up to the shelf by the north side of the Post.
   // ... and south of the shelf it goes on up against the Post, where the quilt lies on it.
-  y = Math.max(y, 8 * smooth(-4.4, 8.6, x) * Math.max(smooth(4.6, 1.4, z), z < 4.6 ? smooth(6.2, 9, x) : 0) * smooth(-13.4, -9, z));
+  // The middle fold is trodden out into a gentler approach. Keep the den
+  // and the return against the Post at their original heights.
+  const toe = 4.6 + 3.4 * smooth(-4, 0, x) * smooth(8.6, 3, x);
+  y = Math.max(y, 8 * smooth(-4.4, 8.6, x) * Math.max(smooth(toe, 1.4, z), z < 4.6 ? smooth(6.2, 9, x) : 0) * smooth(-13.4, -9, z));
   return Math.max(0.02, y);
 }
 const PATCH = [0xffcc48, 0xa8d458, 0xff9c84, 0xffecac, 0x78cca0, 0xffb048, 0xc4e86c, 0x9cc0ff, 0xffb888],
@@ -146,7 +150,8 @@ function home(m: Mason, r: ShapeKit, x: number, y: number, z: number, s: number,
 
 /** 36 x 20 x 36. In at the west, y 0; out at the east, y 8. */
 export function warrens(m: Mason, r: ShapeKit) {
-  frame(m, r);
+  frame(m, r, 0x856558);
+  line(m, r, warrenAt);
   r.daylight();
   tent(m, r);
   ground(m);
@@ -183,8 +188,8 @@ export function warrens(m: Mason, r: ShapeKit) {
   k.light(m, r, -15, 0, 11, { kind: 'post', tint: 0x8c6c5c });
   k.light(m, r, 14.2, 8, -7.4, { kind: 'post', tint: 0x8c6c5c });
   for (const [x, z] of [[-12.4, 11.6], [-6.4, 8.8], [1.6, 7], [-6.4, -1.8]] as const) k.light(m, r, x, warrenAt(x, z), z, { kind: 'post', h: 1.1, size: 0.6, tint: 0x8c6c5c, color: 0xffb050, power: 2.6, reach: 8 });
-  m.lamp(-4, 16, 0, 0xfff0c8, 28, 3);
-  m.lamp(2, 11, 13, 0xffe8b4, 22, 3);
+  m.lamp(-4, 16, 0, 0xffe4bd, 28, 1.74);
+  m.lamp(2, 11, 13, 0xffe8b4, 22, 2.25);
   m.lamp(6.8, 1.2, -14, 0xff9050, 6, 2.4);
   for (const p of [[-15.4, 14.3], [-8, 11], [-6, 1], [0, -4], [5, -4], [9.4, -2.2]] as [number, number][]) r.mark('farthing', p[0], p[0] > 8 ? 8.2 : warrenAt(...p), p[1]);
   // The last they show is the lip: from there one sees who lives next door.
