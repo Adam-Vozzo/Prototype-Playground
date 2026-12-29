@@ -533,11 +533,14 @@ const shapes: Shapes = {
     // East: boards up to the town's roofs, then bands of nothing with bands of boards between. That side is what one rides down for.
     const e = 7.4;
     r.wall('e', face, { from: lo - 1.4, to: 71, reveal: post });
-    const bands: [number, number][] = [[79, 81], [89, 91], [99, r.h - 0.6]];
+    // The last light reaches over the cage roof so that from the last
+    // ring one can already see out through its open side.
+    const head = stops[2] + 4.4;
+    const bands: [number, number][] = [[79, 81], [89, 91], [head, r.h - 0.6]];
     for (const [y0, y1] of bands) m.quad([e, y0, 7.4], [e, y0, -7.4], [e, y1, -7.4], [e, y1, 7.4], { ...face, double: true });
-    for (const z of [-7.2, -2.6, 3.2, 7.2]) m.box(e, 71, z, 0.36, 28, 0.36, post, 'tb');
+    for (const z of [-7.2, -2.6, 3.2, 7.2]) m.box(e, 71, z, 0.36, head - 71, 0.36, post, 'tb');
     // A cargo net in every opening, made fast to the posts: there are roofs under it, and goods fall. A mesh as wide as one is long, so that the town is all there to be seen, and that one stays in is too.
-    for (const [y0, y1] of [[71, 79], [81, 89], [91, 99]]) for (const [z0, z1] of [[-7.2, -2.6], [-2.6, 3.2], [3.2, 7.2]]) {
+    for (const [y0, y1] of [[71, 79], [81, 89], [91, head]]) for (const [z0, z1] of [[-7.2, -2.6], [-2.6, 3.2], [3.2, 7.2]]) {
       const cord = deco({ tex: 'twist', tint: 0xc8a878, uv: 0.5 }),
         [w, h] = [z1 - z0, y1 - y0],
         mesh = 1.9,
@@ -578,6 +581,21 @@ const shapes: Shapes = {
     clutter(m, 5.6, 58, 4.3, 0.2, ['crate', 'jar'], { tint: 0xb8905c, wide: 1.6, n: 3 });
     // A red thread that somebody has let run: up the shaft, over the edge, and away across the quay.
     tube(m, [[gx + 0.3, 40, 2.9], [gx + 0.36, 57.4, 2.9], [gx + 0.4, 58.14, 2.98], [gx + 0.9, 58.06, 3.2], [5.6, 58.05, 2.7], [6.6, 58.05, 3], [8.1, 58.07, 3.3]], 0.05, deco({ tex: 'twist', tint: RED, uv: 0.5 }), { n: 4 });
+    // The bell pull. A sheave by each stopping place, clear of the cage.
+    const pull = deco({ tex: 'twist', tint: 0xf8cb78, glow: 0.24, uv: 0.5 });
+    for (const z of [-2.26, -1.8]) m.bar([cx + 1.42, lo + 0.64, z], [cx + 1.42, 101.7, z], 0.055, pull, 6);
+    // No wall at the quay. Put the bearing on a little standard, and
+    // the one above it on the jamb of the high light.
+    m.box(e - 0.2, 58, -2.03, 0.19, 1.7, 0.25, deco(post), 'b');
+    m.box(e - 0.2, 58, -2.03, 0.34, 0.17, 0.51, strap, 'b');
+    beam(m, [e, 101.7, -2.6], [e, 101.7, -2.02], 0.22, 0.29, deco(post));
+    for (const y of [lo + 0.64, 59.6, 101.7]) {
+      const x = cx + 1.42;
+      beam(m, [e, y, -2.03], [x - 0.22, y, -2.03], 0.16, 0.16, strap);
+      m.bar([x - 0.12, y, -2.03], [x + 0.12, y, -2.03], 0.23, pull, 14);
+      for (const s of [-1, 1]) m.bar([x + s * 0.11, y, -2.03], [x + s * 0.16, y, -2.03], 0.31, deco(turnedWood), 14);
+      m.bar([x - 0.2, y, -2.03], [x - 0.16, y, -2.03], 0.09, strap, 8);
+    }
     // What the cage runs on, and what lets it down.
     for (const x of [cx - 1.1, cx + 1.1]) m.box(x, lo - 1.4, cz - hole - 0.12, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
     for (const z of [cz - 1.2, cz + 1.2]) tie(m, [-7.4, 105.4, z], [7.32, 105.4, z], 0.7);

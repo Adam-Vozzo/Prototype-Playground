@@ -10,7 +10,7 @@ import { shaft } from '../../../look/glow';
 import { beam, deco, turned } from '../../kits/common';
 import { china } from '../../../sim/goods/china';
 import { hue, RED } from '../../kits/creel';
-import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
+import { cage, clerkLadder, conveyor, furnish, looseEnds, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, LATE, NEST, REELS, ROADS, THREADS, WEB, WHEEL } from './sites';
 import selvage from '../selvage/palette';
@@ -73,7 +73,7 @@ function outdoors(r: Room) {
       up = game.player.pos.y - base;
     since = id === 'selvage.town' ? since + dt : 0;
     // Down from the roofs, and gone again as soon as the boards under the quay are overhead.
-    if (id === r.id) lay(world.doors.get('cr-hoist')?.ajar ? T.MathUtils.smoothstep(up, 47, 53) * (1 - T.MathUtils.smoothstep(up, 66, 78)) : 0);
+    if (id === r.id) lay(world.doors.get('cr-hoist')?.ajar ? T.MathUtils.smoothstep(up, 47, 53) : T.MathUtils.smoothstep(up, 74, 87));
     // In town that air is there of itself, as soon as it has turned.
     else if (id === 'selvage.town') lay(since < 1.3 && on ? 1 : 0);
   });
@@ -119,6 +119,7 @@ const lives: Lives = {
     await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
+    clerkLadder(r, false);
     shuttleStop(r, [4.01, 0, 4.24], [5.9, 0, 3.29], -Math.PI / 2, [5.9, 1.23, 6.42, -Math.PI / 2]);
     furnish(r);
     bedAt(r);
@@ -156,6 +157,7 @@ const lives: Lives = {
     await r.life({ haunts: spots(r, 'queue') });
   },
   async highracks(r) {
+    clerkLadder(r, true);
     furnish(r);
     bedAt(r);
     await person(r, 'pim', r.mark('pim'));
@@ -235,6 +237,7 @@ const lives: Lives = {
   },
   async run(r) {
     furnish(r);
+    looseEnds(r);
     // What day there is up at the window comes straight down through the dust, on to the cloth.
     const down = shaft(r.p(4, 59.2, 6), new T.Vector3(0, -1, 0), 43, 2.7, hue.day, 0.4, 1.35);
     r.game.scene.add(down);
@@ -321,7 +324,7 @@ const lives: Lives = {
         size: [size, size],
         // It has stood at the top since before anyone. One has to climb to it once; after that it comes when it's wanted.
         stops: [0, stops[1] - stops[2], stops[0] - stops[2]],
-        speed: 3.4,
+        speed: 6.2,
         calls: [[x - 2.2, stops[2], side], null, [x - size / 2 - 0.9, stops[0], z + 1.4]],
         names: ['Up to the head', 'Selvage, 1 Floor', 'Down to the Run'],
         get meet() {
@@ -364,7 +367,7 @@ const lives: Lives = {
       if (!ride.moving) said = 0;
       else if (ride.goal === 1 && ride.stop === 0 && r.game.player.pos.y - floor < [88, 70, -1][said]) r.game.sound.play(['bell.selvage', 'moment.kettle'][said++], r.p(said > 1 ? 14 : 44, 52, 8));
       // The town is drawn only while somebody can look at it through the gaps.
-      const want = r.game.player.pos.y - floor > 58 && (ride.moving || shown) && r.game.player.pos.y - floor < 92;
+      const want = r.game.area.room === r.id && r.game.player.pos.y - floor > 58 && (ride.moving || shown || r.game.player.pos.y - floor > 70);
       if (want !== shown) r.show('selvage.town', (shown = want));
     });
   },
