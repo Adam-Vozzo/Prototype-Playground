@@ -72,6 +72,7 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - The hero comes in red from the pool; the tap is left of the slope, before the sparks. Walked with the scripted hero, all six pairs of doors, before and after `#dyer`.
 - `regions/dye/bones.ts` what the remade rooms are built of: `stone`, `paving`, `pale`, `timber`, `iron`; `barrel` (a vault over a whole room), `colonnade` (slim arches along a gallery; `dusk` in a dark room, or the shapes behind them come out blue), `blind` (arches laid on a big wall; in a frame turned to the west wall its u is minus z).
 - `vent.ts`, `red.ts`, `mixing.ts` a room each; the street is in `street.ts`; `snow.ts` the flakes. Palettes `dyeVent`, `dyeRed` (then `dyeSluice` after `#dyer`), `dyeMixing`, `dyeStreet`.
+- In Vent Foot the marks `snell` and `snell-hero` have to stay clear and beside the way from the tin to the lit door: Mr Snell measures the hero there (`story/scenes/snell.ts`).
 - `cellar.ts`: `roof`, `piers`, `shell`, `launder`, `tub` take a `coat`. A vault needs its wall's half piers (`shell({ spring, half })`) or its feet hang in the air. `roof` gives back its height at a point: hang things from that.
 - Mist is a box with edges one can see. Put two or three weak ones inside each other.
 - A spill smaller than about 0.86 of its first size no longer covers the scripted hero in Vent Foot, and "blue makes a wire of her" fails (`checks/dye.js`, `part=soak`).

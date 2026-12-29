@@ -59,7 +59,9 @@ function outdoors(r: Room) {
   const { game } = r,
     world = game.world!,
     base = r.p(0, 0, 0).y,
-    air = { ...selvage.selvageSun, ...selvage.selvageSun.out },
+    // The town as it is: under water, until somebody has cleared the drain.
+    light = r.flag('#treadler') && !r.flag('#drained') ? selvage.selvageWash : selvage.selvageSun,
+    air = { ...light, ...light.out },
     [fogNear, fogFar] = air.vista ?? [24, 442],
     // As world/stream.ts tunes it for the town itself. That hair of `blind` is so that the country behind the roofs is seen through it too.
     town: Palette = { ...air, hazy: 1, fogNear, fogFar, low: { color: -1, thickness: 0.75, soften: 26, ...air.low, y: base + CAGE.stops[1] + (air.low?.y ?? -7) }, blind: 0.01 };

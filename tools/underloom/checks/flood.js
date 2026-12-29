@@ -3,10 +3,10 @@
  * be seen, able to walk, the flags right. That the Treadler's own ending leads into the first and Pim's own words into the second. And the town in between:
  * who says what there, and whether Oakum can be got at on her shelf.
  *
- *   node tools/underloom/shot.mjs --room treadles.foot --script tools/underloom/checks/flood.js [--query "part=skip,fight,pim,town,shelf"]
+ *   node tools/underloom/shot.mjs --room treadles.foot --script tools/underloom/checks/flood.js [--query "part=skip,fight,pim,dry,town,shelf"]
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
-  parts = (q.get('part') ?? 'skip,fight,pim,town,shelf').split(/[, +]/),
+  parts = (q.get('part') ?? 'skip,fight,pim,dry,town,shelf').split(/[, +]/),
   { directorOf } = await import('/src/prototypes/underloom/story/scenes.ts'),
   { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'),
   { tideOf } = await import('/src/prototypes/underloom/story/tide.ts'),
@@ -120,12 +120,27 @@ await part('pim', async () => {
     if (!want(!!pim, 'pim: in the loft')) continue;
     g.player.place(g.world.here.p(3, 0.2, -4), 2.6);
     pim.interact.use(g);
-    const heard = await talking([wet ? 'Selvage is under water' : "Why don't you climb", 'I look at my feet', 'Left foot'], 60);
+    const heard = await talking([wet ? "I'll talk you down" : "Why don't you climb", 'I look at my feet', 'Left foot'], 60);
     list.push(wet ? '     --- Pim, the town wet' : '     --- Pim, the town dry', ...heard.map((x) => '     ' + x));
+    want(!wet || /clear the drain/.test(heard[0] ?? ''), 'pim: says first of all that he could clear the drain');
+    want(!wet || /talk you down/.test(heard.find((x) => x.startsWith('>')) ?? ''), 'pim: and that is the first thing one can say');
     want(!!F['pim.down'], 'pim: he says yes');
     if (wet) want((await until(() => d.on, 3)) && (d.skip(), await until(() => !d.on && !g.moving && !!E['#drained'], 40)), 'pim: and it is played there and then');
     else { await run(1.5); want(!d.on && !E['#drained'], 'pim: and nothing is played, there is nothing to drain'); }
   }
+});
+await part('dry', async () => {
+  await fresh(true);
+  F['pim.down'] = F['oakum.lit'] = F['scene.pim.drain'] = 1;
+  flag('#drained', true);
+  await anew('selvage.town');
+  await until(() => g.things.all.some((e) => e.name === 'pim' && !e.gone && e.interact), 12);
+  const pim = g.things.all.find((e) => e.name === 'pim' && !e.gone && e.interact);
+  if (!want(!!pim, 'dry: Pim is in town')) return;
+  const heard = [];
+  for (let i = 0; i < 4; i++) { F['met.pim'] = 2 + i; pim.interact.use(g); heard.push(...(await talking(['Does your mum', 'What is the plank'], 30))); await run(0.5); }
+  list.push('     --- Pim, on the ground', ...heard.map((x) => '     ' + x));
+  want(!heard.some((x) => /hanging on\.|this arm/.test(x)), 'dry: he is not hanging on to anything');
 });
 await part('town', async () => {
   await fresh(true);
@@ -134,6 +149,16 @@ await part('town', async () => {
   for (const w of ['oakum', 'threes', 'wray', 'madder', 'quillon', 'hob']) for (const x of ['first', 'arrival', 'hello']) F[`said.${w}.${x}`] = 1;
   for (const w of ['oakum', 'threes', 'wray', 'madder']) F['met.' + w] = 2;
   await go('selvage.town');
+  // Walking through, before one has talked to anybody.
+  delete F['told.drain'];
+  await anew('selvage.town');
+  const said = [], toast = g.ui.toast;
+  g.ui.toast = (t, ...x) => (said.push(String(t)), toast.call(g.ui, t, ...x));
+  g.player.place(g.world.here.p(2, 0.2, 20), 3.1);
+  await until(() => said.some((x) => /Pim/.test(x)), 12);
+  g.ui.toast = toast;
+  list.push(...said.map((x) => '     called: ' + x));
+  want(said.some((x) => /drain/.test(x) && /Pim Latchet/.test(x)), 'town: somebody calls out about the drain and Pim');
   for (const name of ['oakum', 'threes', 'wray', 'madder', 'quillon', 'hob']) {
     const e = g.things.all.find((x) => x.name === name && !x.gone && x.interact);
     if (!e) { list.push(`     ${name} is not in town`); continue; }
@@ -147,6 +172,10 @@ await part('town', async () => {
       }
       if (round === 1) want(near(e), `${name}: one can stand by them (${off(e).toFixed(1)} of ${e.interact.radius.toFixed(1)} m)`);
       e.interact.use(g);
+      // The Three open their shop. What they say over it counts as well, and the rest is behind Talk.
+      const shop = name === 'threes' && (await until(() => document.querySelector('.ul-choose.is-shop'), 3)) ? plain(document.querySelector('.ul-shop-greeting p')) : '';
+      if (name === 'threes') want(/Pim/.test(shop) && /Crown/.test(shop), `threes, ${round}: over the tray (${shop})`);
+      [...document.querySelectorAll('.ul-shop-greeting button')].at(-1)?.click();
       const heard = await talking(round === 1 ? [] : ['get rid of the water'], 40);
       list.push(`     --- ${name}, ${round}`, ...heard.map((x) => '     ' + x));
       want(heard.some((x) => /Pim|Latchet/.test(x)) && heard.some((x) => /Crown/.test(x)), `${name}, ${round}: Pim, and where he is`);

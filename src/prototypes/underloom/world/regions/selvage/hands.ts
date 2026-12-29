@@ -31,6 +31,8 @@ export function hands(m: Mason, r: ShapeKit): { k: Kit; note(): void } {
     },
     halo(_m, x, y, z, color, size, level, waver) {
       r.halo(x, y, z, color, size, level, waver);
+      // What still burns over the wash lies on it in streaks.
+      if (k.drowned > -Infinity) r.mark('burns', x, y, z);
       return halos++;
     },
     // What the wash put out (changes.live.ts shows it going, and coming back).

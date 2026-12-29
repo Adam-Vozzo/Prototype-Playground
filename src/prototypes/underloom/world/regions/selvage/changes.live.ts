@@ -7,17 +7,24 @@ import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
 import { half } from '../../../areas/selvage/hull';
 import { tint, type Kit } from '../../../areas/selvage/kit';
 import type { Coat, P } from '../../../areas/mason';
-import { waterSheet, type WaterLook } from '../../../look/water';
+import { air } from '../../../look/air';
+import { gleams, waterSheet, type WaterLook } from '../../../look/water';
+import { steam } from '../../../look/weather';
 import { directorOf, now, person, type Standing } from '../../../story';
+import { wet as stuck } from '../../../story/voices/pim';
 import { keepTide, type Tide } from '../../../story/tide';
 import { cell } from '../../../areas/selvage/paint';
 import { Glows } from '../../../look/glow';
 import type { Room } from '../../types';
+import type { Person } from '../../../people/people';
 import { tube } from '../../kits/common';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
 import { PANES, told } from './hands';
+import { homecoming } from './homecoming.live';
+import palettes from './palette';
 import { ropeway } from './quay.live';
 
+const NAMES = { threes: 'The Ha’penny Three', quillon: 'Quillon Tace', hob: 'Sexton Hob', oakum: 'Mother Oakum' };
 /** How far she hangs out of true at the end, and which way. */
 const LEAN = (4 * Math.PI) / 180;
 
@@ -42,6 +49,7 @@ export async function goings(r: Room, k: Kit, folk: Record<string, Standing>): P
   if (wet) steps.push(await wash(r, k, folk));
   steps.push(ropeway(r, k));
   if (r.flag('#provost')) steps.push(await choir(r));
+  if (!wet) steps.push(...(await homecoming(r)));
   if (r.flag('#carder') && !wet) await fleeces(r);
   let lean = 0;
   const row = r.flag('#row');
@@ -243,9 +251,9 @@ function flatSheet(verts: number[], index?: number[]) {
 async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(dt: number) => void> {
   const { game, m } = r;
   // The sheet itself, cut to the shape of the deck. It isn't deep enough to swim in, and it's cold.
-  // Deep green under one's nose, and further off the sky lying on it: greener and paler than anything one can stand on here.
-  const look = { shallow: true, murk: 0.66, flow: [0.34, 0.2] as [number, number], mirror: 0x94b8b0, glow: 0.1 },
-    deep = 0x1a4c50;
+  // Dark, and what is still lit lies on it; froth only where it meets something (`froth`).
+  const look: WaterLook = { shallow: true, murk: 0.7, flow: [0.34, 0.2], still: 'sheet' },
+    deep = 0x0d4152;
   // As light as it is out in the open, not as in the one spot in the middle that `water` would have asked.
   const lit = new T.Color(0.8, 0.82, 0.8),
     zs = [46, 43, 38, 32, 25, 16, 0, -16, -25, -32, -38, -43, -46],
@@ -259,19 +267,16 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
   mesh.name = 'water';
   m.group.add(mesh);
   mesh.frustumCulled = false;
-  // Froth in bits as wide as an arm, and right against whatever it is a pale line that is always there.
-  const edge = await froth(r),
-    edges = [edge(0.4, 0.012, deep, look, lit)];
+  const edge = await froth(r, look, lit);
   await r.breath();
-  edges.push(edge(0.12, 0.02, 0xcfd6c4, { ...look, murk: 1, mirror: 0xf2ead8 }, lit));
-  await r.breath();
-  const drift = floating(k);
+  const { drift, flames } = floating(k);
   await r.breath();
   const pools = [[-20, 22, 20], [0, 22, 20], [20, 20, 20], [36, 13, 12], [-36, 13, 12]].map(([z, w, d]) => m.zone('water', 0, 0, z, w * 2, FLOOD, d, { color: 0x49645c }));
   const afloat = boats.map(([x, z, yaw]) => m.place(m.part(() => boat(k), true), x, 0.32, z, yaw).node),
     base = afloat.map((n) => n.position.y);
   await r.breath();
-  const lamps = stoves(r);
+  const lamps = stoves(r),
+    shine = streaks(r, [...lamps.burn, ...flames]);
   await r.breath();
   const first = spring(r, look, deep, lit),
     under = shaft(r),
@@ -280,7 +285,9 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
   first.basin(1);
   let fire = warm();
   lamps.stove(fire);
-  let level = 1,
+  lamps.shelf(1);
+  let calls = !!game.save.flags['told.drain'],
+    level = 1,
     pull = 0,
     swims = true;
   const drain = r.p(DRAIN[0], 0.1, DRAIN[2]),
@@ -294,7 +301,8 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
     surface.needsUpdate = true;
     mesh.visible = level > 0;
     mesh.position.y = 0;
-    for (const e of edges) (e.position.y = FLOOD * (level - 1)), (e.visible = level > 0.03);
+    edge.position.y = FLOOD * (level - 1);
+    edge.visible = level > 0.03;
     for (const z of pools) (z.box.max.y = floor + FLOOD * level), (z.on = level > 0.15);
   };
   const tide: Tide = keepTide(r, {
@@ -303,8 +311,10 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
     water: stand,
     ...first,
     adrift: (on) => (swims = on),
-    lights: lamps.lights,
+    lights: (k) => lamps.lights(k, tide.held ? 0 : 1),
     stove: lamps.stove,
+    shelf: lamps.shelf,
+    ...clouds(r),
     drain,
     folk,
     shaft: under,
@@ -312,8 +322,9 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
   return (dt) => {
     const t = game.time;
     // It breathes: a hand's breadth up every wall and down again.
-    if (level >= 1) for (const e of [mesh, ...edges]) e.position.y = Math.sin(t * 0.9) * 0.018;
+    if (level >= 1) mesh.position.y = edge.position.y = Math.sin(t * 0.9) * 0.018;
     drift(dt, level, swims);
+    if (level > 0) shine(dt);
     // A boat lies on its side until there is enough under it.
     const up = smooth(0.3, 0.85, level);
     afloat.forEach((n, i) => {
@@ -323,6 +334,17 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
     });
     if (!tide.held && fire !== warm()) lamps.stove((fire = warm()));
     if (level <= 0 || tide.held || directorOf(game).on) return;
+    // The first time one wades through here, whoever stands nearest calls out what is wrong, and who could put it right.
+    if (!calls && !game.ui.busy && game.player.pos.distanceTo(drain) < 17) {
+      calls = true;
+      const by = (['threes', 'quillon', 'hob', 'oakum'] as const).flatMap((who) => (folk[who]?.entity ? [{ who, e: folk[who].entity as Person }] : [])).sort((a, b) => a.e.pos.distanceTo(game.player.pos) - b.e.pos.distanceTo(game.player.pos))[0];
+      if (by && stuck(now(game))) {
+        game.save.flags['told.drain'] = 1;
+        game.ui.toast(`${NAMES[by.who]}: It’s the drain that’s stopped. Pim Latchet could clear it, but he’s stuck up in the Crown.`);
+        game.sound.play('talk-' + by.who, by.e.pos, { gain: 0.8 });
+        by.e.play('point', 2.4);
+      }
+    }
     // Whoever talked him down before there was a scene of it, or while the square was still dry: he stands in it, and out comes a hat. It starts
     // once you are there to see: in the square, not already under the gate.
     if (!pull && folk.pim.entity && game.player.pos.distanceTo(drain) < 15) {
@@ -336,7 +358,7 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
     stand(1 - Math.max(0, pull - 1) / 14);
     // The lights come on again behind it as it goes, and hers when it has gone.
     first.basin(level);
-    lamps.lights(1 - smooth(0.05, 0.45, level));
+    lamps.lights(1 - smooth(0.05, 0.45, level), 1);
     if (Math.random() < dt * 5) game.fx.burst('splash', drain, { count: 2, speed: 1.4 });
     if (level > 0) return;
     lamps.stove(1);
@@ -345,8 +367,56 @@ async function wash(r: Room, k: Kit, folk: Record<string, Standing>): Promise<(d
   };
 }
 
-/** Every light the wash put out (`doused` and `pane`, hands.ts), hung there after all, and dark: they go out before one's eyes, and they come on again. */
-function stoves(r: Room): { lights(k: number): void; stove(k: number): void } {
+/** A light that can lie on the water: where, and how strongly it burns now. */
+interface Burn {
+  at: T.Vector3;
+  level(): number;
+}
+/** The streaks of what burns, on the water before it (`gleams`): the few that count from where one is looking, and none that has a house before it. */
+function streaks(r: Room, burn: Burn[]): (dt: number) => void {
+  const { game } = r,
+    slots = gleams.value,
+    now = burn.map((b) => ({ b, want: 0, is: 0 })),
+    dir = new T.Vector3();
+  let due = 0;
+  const none = () => slots.forEach((s) => (s.w = 0));
+  r.onLeave(none);
+  r.off(none);
+  return (dt) => {
+    const eye = game.camera.position;
+    if ((due -= dt) <= 0) {
+      due = 0.2;
+      for (const n of now) n.want = Math.max(0, 1 - n.b.at.distanceTo(eye) / 42);
+      const best = now.filter((n) => n.want > 0 && n.b.level() > 0.02).sort((a, b) => b.want - a.want);
+      best.forEach((n, i) => {
+        // The last few places are kept for those on their way out.
+        if (i >= slots.length - 3) return (n.want = 0);
+        const far = dir.copy(n.b.at).sub(eye).length();
+        if (game.solids.ray(eye, dir.divideScalar(far), far - 0.35)) n.want = 0;
+        else n.want = Math.min(1, n.want * 2.2);
+      });
+    }
+    const on: T.Vector4[] = [];
+    for (const n of now) {
+      n.is += (n.want - n.is) * Math.min(1, dt * 5);
+      const w = n.is * n.b.level();
+      if (w > 0.02 && on.length < slots.length) on.push(slots[on.length].set(n.b.at.x, n.b.at.y, n.b.at.z, w));
+    }
+    if (on.length < slots.length) slots[on.length].w = 0;
+  };
+}
+/** Steam that is a cloud and not a handful of cards, for the two places a scene looks at: the basin filling, and the stove going out. */
+function clouds(r: Room): Pick<Tide, 'cloud'> {
+  const all = { basin: steam(r.p(0, 0.6, 0), { high: 3, wide: 2.6, amount: 0, rate: 0.3, color: 0xb9c4c8 }), stove: steam(r.p(12.7, 0.7, 0.8), { high: 3.4, wide: 2.2, amount: 0, rate: 0.42, color: 0xd6d6d2 }) };
+  for (const c of Object.values(all)) c.level(0), r.m.group.add(c.mesh);
+  return { cloud: (which, k) => all[which].level(k) };
+}
+
+/**
+ * Every light the wash put out (`doused` and `pane`, hands.ts), hung there after all, and dark: they go out before one's eyes, and they come on again.
+ * With them goes the warmth of the light (`selvageWash`, look/air.ts): outwards from the basin, street by street.
+ */
+function stoves(r: Room): { lights(k: number, spared: number): void; stove(k: number): void; shelf(k: number): void; burn: Burn[] } {
   const { m } = r,
     o = r.p(0, 0, 0),
     basin = r.p(0, 0, 0),
@@ -356,7 +426,6 @@ function stoves(r: Room): { lights(k: number): void; stove(k: number): void } {
     glows = new Glows(),
     is = told(r, 'doused is'),
     halos = (r.has('doused') ? r.marks('doused') : []).map(({ at }, i) => ({ at, far: far(at), hers: hers(at), size: is[i][1], full: is[i][2], n: glows.add(at, Math.round(is[i][0]), is[i][1], 0) }));
-  if (halos.length) glows.show(m.group);
   const corners = r.has('pane') ? r.marks('pane').map((q) => q.at) : [],
     kinds = told(r, 'pane is'),
     // The nearest last, as they are drawn from the first up to however many are lit.
@@ -384,8 +453,10 @@ function stoves(r: Room): { lights(k: number): void; stove(k: number): void } {
       };
     },
     windows = sheet(panes),
-    // Her two, on either side of the door.
-    door = sheet([-3.9, 3.9].map((q) => ({ kind: q < 0 ? 'home' : 'shop', c: [[q - 0.8, 1.05], [q + 0.8, 1.05], [q - 0.8, 2.4]].map(([x, y]) => r.p(12.2 - 4.12, y, 0.6 + x)) }))),
+    // Her two, on either side of the door. The one on the right has the shelf behind it.
+    [door, right] = [-3.9, 3.9].map((q) => sheet([{ kind: q < 0 ? 'home' : 'shop', c: [[q - 0.8, 1.05], [q + 0.8, 1.05], [q - 0.8, 2.4]].map(([x, y]) => r.p(12.2 - 4.12, y, 0.6 + x)) }])),
+    front = r.p(7.86, 1.8, 4.5),
+    glim = glows.add(front, 0xffa24e, 3.4, 0),
     // What any of it throws on the stones: the walls of a drowned town were built without.
     throws = ([[-4.9, 2.6, 6.4], [6.3, 2.6, -6.9], [-1.2, 2.6, -10], [-0.9, 3.4, 11.6], [8.6, 2.2, 11.6]] as P[]).map((p) => {
       const l = m.lamp(...p, tint.lamp, 10, 1.7);
@@ -393,24 +464,68 @@ function stoves(r: Room): { lights(k: number): void; stove(k: number): void } {
       l.on = 0;
       return { l, far: far(l.at) };
     }),
-    hearth = [m.lamp(12, 1.3, 0.8, 0xff8a3c, 9, 2.6), m.lamp(6.6, 1.7, 0.6, 0xff9d4c, 7, 1.7)];
-  for (const l of hearth) (l.live = true), (l.on = 0);
-  const order = halos.filter((h) => !h.hers).sort((a, b) => b.far - a.far),
-    reach = Math.max(1, ...order.map((h) => h.far));
+    hearth = [m.lamp(12, 1.3, 0.8, 0xff8a3c, 9, 2.6), m.lamp(6.6, 1.7, 0.6, 0xff9d4c, 7, 1.7)],
+    candle = [m.lamp(13, 3.3, 4.2, 0xffa24e, 7, 2.2), m.lamp(6.9, 1.7, 4.5, 0xff9d4c, 5, 1.5)];
+  for (const l of [...hearth, ...candle]) (l.live = true), (l.on = 0);
+  glows.show(m.group);
+  // These know for themselves when they are out.
+  glows.mesh.material.uniforms.uWan = { value: 0 };
+  const { wan: _, ...lit } = palettes.selvageSun,
+    // Only the colours: how far one sees is for the town to say (world/stream.ts, `tuned`).
+    day = { fog: lit.fog, haze: lit.haze, skyTop: lit.skyTop, skyLow: lit.skyLow, cloud: lit.cloud, shadow: lit.shadow, wan: 1 },
+    rest = () => air.uWanAt.value.set(basin.x, basin.z, 1e5, 1),
+    level = new Map(halos.map((h) => [h, 0])),
+    out = { stove: 0, shelf: 0, spared: 1, front: 1e5 };
+  let here = true;
+  const leave = () => {
+    if (!here) return;
+    here = false;
+    rest();
+    r.game.world?.veil(day, 0);
+  };
+  r.onEnter(() => (here = true));
+  r.onLeave(leave);
+  r.off(leave);
   return {
-    lights(k_) {
-      windows(k_);
-      // Those nearest the basin go first and come back last; nobody's goes in no time at all.
-      order.forEach((h, i) => glows.level(h.n, h.full * Math.min(1, Math.max(0, k_ * (order.length + 2) - i))));
-      for (const q of throws) q.l.on = smooth(1 - q.far / reach - 0.12, 1 - q.far / reach + 0.02, k_);
+    burn: [
+      ...halos.map((h) => ({ at: h.at, level: () => (h.hers ? 0.6 * out.stove : level.get(h)!) })),
+      ...(r.has('burns') ? r.marks('burns').map(({ at }) => ({ at, level: () => (out.spared || far(at) > out.front ? 0.8 : 0) })) : []),
+      { at: front, level: () => 1.3 * Math.max(out.shelf, out.stove) },
+    ],
+    lights(k_, spared) {
+      // How far it has got: slowly at first, and then away over the country. Those nearest the basin go first and come back last.
+      const edge = (out.front = k_ <= 0 ? 1e5 : (REACH * (1 - k_)) / (0.1 + 0.9 * k_));
+      out.spared = spared;
+      windows(panes.filter((q) => q.far > edge - 1).length / Math.max(1, panes.length));
+      for (const h of halos) {
+        if (h.hers) continue;
+        const on = smooth(edge - 2, edge + 1, h.far);
+        level.set(h, on);
+        glows.level(h.n, h.full * on);
+      }
+      for (const q of throws) q.l.on = smooth(edge - 2, edge + 2, q.far);
+      if (!here) return;
+      air.uWanAt.value.set(basin.x, basin.z, edge, spared);
+      r.game.world?.veil(day, k_);
     },
     stove(k_) {
+      out.stove = k_;
       door(k_ > 0.4 ? 1 : 0);
+      right(Math.max(k_, out.shelf) > 0.4 ? 1 : 0);
       for (const h of halos) if (h.hers) glows.level(h.n, h.full * k_ * 1.3);
       for (const l of hearth) l.on = k_;
     },
+    shelf(k_) {
+      out.shelf = k_;
+      right(Math.max(k_, out.stove) > 0.4 ? 1 : 0);
+      glows.level(glim, 0.5 * k_);
+      for (const l of candle) l.on = k_;
+    },
   };
 }
+
+/** Metres from the basin to the last house that shows its lights in the square. */
+const REACH = 38;
 
 /** Where it comes up: the basin filling, and the first thin sheet of it over the stones. The same paint as the wash. */
 function spring(r: Room, look: WaterLook, deep: number, lit: T.Color): Pick<Tide, 'basin' | 'spill'> {
@@ -418,8 +533,8 @@ function spring(r: Room, look: WaterLook, deep: number, lit: T.Color): Pick<Tide
     n = 8,
     ring: number[] = [0, 0, 0];
   for (let i = 0; i < n; i++) ring.push(Math.sin(((i + 0.5) / n) * 2 * Math.PI) * 2.84, 0, Math.cos(((i + 0.5) / n) * 2 * Math.PI) * 2.84);
-  const pot = waterSheet(flatSheet(ring, Array.from({ length: n }, (_, i) => [0, i + 1, ((i + 1) % n) + 1]).flat()), new T.Color(deep), { ...look, foam: true, flow: [0.9, 0.6] }, lit),
-    thin = waterSheet(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.Color(deep), { ...look, murk: 0.8, foam: true, ragged: 1.7, flow: [0.7, 0.5] }, lit, [2, 2]),
+  const pot = waterSheet(flatSheet(ring, Array.from({ length: n }, (_, i) => [0, i + 1, ((i + 1) % n) + 1]).flat()), new T.Color(deep), { ...look, flow: [0.9, 0.6] }, lit),
+    thin = waterSheet(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.Color(deep), { ...look, murk: 0.8, ragged: 1.7, flow: [0.7, 0.5] }, lit, [2, 2]),
     edge = (thin.material as T.ShaderMaterial).uniforms.edge.value as T.Vector3;
   thin.frustumCulled = false;
   thin.position.copy(r.p(0, 0.085, 0));
@@ -481,21 +596,46 @@ function shaft(r: Room): Tide['shaft'] {
     m.lathe(0, 0, 0, [[0.02, 0.3], [0.3, 0.27], [0.42, 0.2], [0.38, 0.02]], 12, felt, false);
     m.lathe(0, 0, 0, [[0.04, 0.308], [0.13, 0.298]], 12, { ...flat, tint: 0xd8c49c, glow: 0.7 }, false);
   });
+  // What he sees by: a jar with a candle in it, on a loop. Down there one wouldn't find him otherwise.
+  const jar = m.part(() => {
+    m.lathe(0, -0.3, 0, [[0, 0.09], [0.02, 0.12], [0.2, 0.12], [0.24, 0.08]], 8, { ...flat, tint: 0xffd08a }, false);
+    m.lathe(0, -0.07, 0, [[0, 0.1], [0.05, 0.1], [0.06, 0.01]], 8, { ...flat, tint: 0x5a4a34 }, false);
+    m.bar([0, 0, 0], [0, 0.3, 0], 0.012, { ...flat, tint: 0x8a7650 }, 3);
+  });
+  m.place(jar, ...o);
   m.place(tube, ...o);
   m.place(hat, o[0], o[1] + 0.05, o[2]);
   const day = m.lamp(o[0], o[1] + deep - 1, o[2], 0xcdeee0, 14, 1.4),
     pool = m.zone('water', o[0], o[1] - 0.5, o[2], wide * 2 + 1, deep + 0.6, wide * 2 + 1, { color: 0x3f7a6e, clear: 0.35 });
   day.live = true;
+  const candle = m.lamp(o[0], o[1] + deep, o[2], 0xffb45e, 3.4, 3.4),
+    ring = new Glows();
+  candle.live = true;
+  ring.add(candle.at, 0xffa850, 3, 0.62);
+  ring.show(m.group);
+  // In the shaft the light is as it always was.
+  ring.mesh.material.uniforms.uWan = { value: 0 };
   const show = (on: boolean) => {
     tube.node.visible = hat.node.visible = pool.on = on;
     day.on = on ? 1 : 0;
-  };
+    if (!on) lamp(null);
+  },
+    lamp = (at: T.Vector3 | null) => {
+      jar.node.visible = ring.mesh.visible = !!at;
+      candle.on = at ? 1 : 0;
+      if (!at) return;
+      jar.node.position.copy(at);
+      candle.at.copy(at).setY(at.y - 0.2);
+      const spot = ring.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute;
+      spot.setXYZ(0, candle.at.x, candle.at.y, candle.at.z);
+      spot.needsUpdate = true;
+    };
   show(false);
-  return { show, deep, wide, at: (x, y, z) => r.p(o[0] + x, o[1] + y, o[2] + z), hat: hat.node };
+  return { show, lamp, deep, wide, at: (x, y, z) => r.p(o[0] + x, o[1] + y, o[2] + z), hat: hat.node };
 }
 
 /** What came out of the houses with it and is in no hurry: a barrel, a tub, a door with somebody's lamp still lit on it, and the candles from the shrine. */
-function floating(k: Kit): (dt: number, level: number, on: boolean) => void {
+function floating(k: Kit): { drift(dt: number, level: number, on: boolean): void; flames: Burn[] } {
   const { m } = k,
     wood: Coat = { tex: 'plank', tint: 0xa8825c, solid: false, cell: 9 },
     lit: Coat = { tex: 'plain', tint: 0xffd08a, glow: 1, solid: false },
@@ -528,12 +668,14 @@ function floating(k: Kit): (dt: number, level: number, on: boolean) => void {
   // Which, where, and how far round it has turned. On the ways one takes: in from the gate, over the square, up the street and down to the green.
   const all = [[0, -10.4, 14, 0.4], [3, -6, 11.6, 0], [2, 1.6, 10.4, 0.9], [3, -3.4, 2.6, 1], [1, 5.6, 3.4, 0], [3, 2.6, -8.6, 2], [0, 0.6, -13.4, 2], [2, 4.6, -20, 2.4], [1, 3.6, 17.4, 0], [3, 3.2, 23.6, 0.5], [0, 0.4, 31, 1.2]].map(([kind, x, z, yaw], i) => {
     const node = m.place(m.part(kinds[kind], false), x, FLOOD, z, yaw).node;
-    return { node, i, at: node.position.clone(), yaw: node.rotation.y, rest: [0.39, 0.18, 0.12, 0.1][kind] };
+    return { node, i, at: node.position.clone(), yaw: node.rotation.y, rest: [0.39, 0.18, 0.12, 0.1][kind], kind };
   });
   // Its own clock runs down with the water: what has run aground lies still.
   let t = 0,
     shown = true;
-  return (dt, level, on) => {
+  return {
+    flames: all.filter((q) => q.kind > 1).map(({ node, kind }) => ({ at: node.position, level: () => (shown ? (kind === 2 ? 0.55 : 0.35) : 0) })),
+    drift(dt, level, on) {
     if (on !== shown) for (const { node } of all) node.visible = shown = on;
     if (!level) return;
     t += dt * level;
@@ -541,34 +683,39 @@ function floating(k: Kit): (dt: number, level: number, on: boolean) => void {
       node.position.set(at.x + Math.sin(t * 0.13 + i * 2) * 0.35, at.y - (1 - level) * (FLOOD - rest) + Math.sin(t * 1.2 + i * 1.9) * 0.03 * level, at.z + Math.cos(t * 0.11 + i) * 0.35);
       node.rotation.set(Math.sin(t * 0.9 + i) * 0.05 * level, yaw + Math.sin(t * 0.07 + i) * 0.7, Math.sin(t * 1.05 + i * 1.3) * 0.05 * level);
     }
+    },
   };
 }
 
 /**
- * Where it meets a wall, a step or the leg of a lamp it froths, and the froth goes along with it. The same sheet once more, a finger higher, and only
- * within an arm's length of something that stands out of it: there is no seam, as it is the same paint with the foam in it.
+ * Where it meets a wall, a step or the leg of a lamp it froths, and the froth goes along with it. A strip a finger higher than the sheet, as wide as an arm,
+ * that knows at each of its corners how far off the thing is.
  */
-async function froth(r: Room): Promise<(far: number, up: number, color: number, look: WaterLook, lit: T.Color) => T.Mesh> {
+async function froth(r: Room, look: WaterLook, lit: T.Color): Promise<T.Mesh> {
   const { solids } = r.game,
     step = 0.3,
     [w, d] = [Math.ceil(44 / step), Math.ceil(92 / step)],
     near = new Float32Array((w + 1) * (d + 1)),
     p = new T.Vector3(),
-    o = r.p(0, FLOOD, 0),
+    o = r.p(0, FLOOD + 0.012, 0),
     [ex, ez] = [r.p(1, 0, 0).sub(r.p(0, 0, 0)), r.p(0, 0, 1).sub(r.p(0, 0, 0))],
-    far = 0.45;
-  // The floor is half a metre down, so nearer than that is something standing up.
+    far = 0.45,
+    // Asked a little over the surface: a hearthstone or a rug that lies under it is no shore. Nor is the table one looks under.
+    asked = o.y + 0.2,
+    up = new T.Vector3(0, 1, 0);
   // The whole town takes 0.17 s, so a row at a time.
   for (let j = 0; j <= d; j++) {
     for (let i = 0; i <= w; i++) {
       const [x, z] = [i * step - 22, j * step - 46];
-      near[j * (w + 1) + i] = Math.abs(x) > half(z) ? 9 : solids.distance(p.set(o.x + ex.x * x + ez.x * z, o.y, o.z + ex.z * x + ez.z * z), far);
+      const n = j * (w + 1) + i;
+      near[n] = Math.abs(x) > half(z) ? 9 : solids.distance(p.set(o.x + ex.x * x + ez.x * z, asked, o.z + ex.z * x + ez.z * z), far);
+      if (near[n] < far && solids.ray(p, up, 0.5)) near[n] = far;
     }
     await r.breath();
   }
-  return (far, up, color, look, lit) => {
-    const verts: number[] = [],
-      put = (x: number, z: number) => verts.push(o.x + ex.x * x + ez.x * z, o.y + up, o.z + ex.z * x + ez.z * z);
+  const verts: number[] = [],
+    off: number[] = [],
+    put = ([x, z, q]: number[]) => (verts.push(o.x + ex.x * x + ez.x * z, o.y, o.z + ex.z * x + ez.z * z), off.push(q / far, 0));
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
       const at = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([a, b]) => [a * step - 22, b * step - 46, near[b * (w + 1) + a]]);
       if (at.every((q) => q[2] >= far) || at.some((q) => q[2] > 1)) continue;
@@ -579,20 +726,18 @@ async function froth(r: Room): Promise<(far: number, up: number, color: number, 
         if (q[2] < far) cut.push(q);
         if (q[2] < far !== s[2] < far) {
           const k = (far - q[2]) / (s[2] - q[2]);
-          cut.push([q[0] + (s[0] - q[0]) * k, q[1] + (s[1] - q[1]) * k]);
+          cut.push([q[0] + (s[0] - q[0]) * k, q[1] + (s[1] - q[1]) * k, far]);
         }
       });
-      for (let n = 1; n + 1 < cut.length; n++) for (const q of [cut[0], cut[n], cut[n + 1]]) put(q[0], q[1]);
+      for (let n = 1; n + 1 < cut.length; n++) for (const q of [cut[0], cut[n], cut[n + 1]]) put(q);
     }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
-    geo.setAttribute('normal', new T.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const mesh = waterSheet(geo, new T.Color(color), { ...look, foam: true }, lit);
-    mesh.renderOrder = 3;
-    mesh.frustumCulled = false;
-    r.m.group.add(mesh);
-    return mesh;
-  };
+  const geo = flatSheet(verts);
+  geo.setAttribute('uv', new T.Float32BufferAttribute(off, 2));
+  const mesh = waterSheet(geo, new T.Color(), { ...look, still: 'edge' }, lit);
+  mesh.renderOrder = 3;
+  mesh.frustumCulled = false;
+  r.m.group.add(mesh);
+  return mesh;
 }
 
 /* ------------------------------------------------------------------ 5: singing from above */

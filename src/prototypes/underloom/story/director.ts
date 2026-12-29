@@ -4,6 +4,7 @@
  * Rules (docs/underloom/world.md): under forty seconds, never for something the room could show, and the same outcome skipped or watched.
  */
 import * as T from 'three';
+import type { Loom } from '../game/game';
 import type { Entity, Game, TalkLine, V3 } from '../game/types';
 import { focusOf } from '../game/registry';
 import { frameHero, pictureEye } from '../player/camera';
@@ -72,6 +73,8 @@ export class Director {
   private skipped = false;
   private held = false;
   private travels = false;
+  /** While it goes from place to place: the room the hero is in, wherever the picture is. That is the one to save. */
+  stood: string | null = null;
   private ends: (() => void)[] = [];
   private quit: (() => void) | null = null;
   /** Which run this is, so that a script that was cut off can't start waiting again in somebody else's. */
@@ -100,6 +103,7 @@ export class Director {
     this.skipped = false;
     this.held = !opts.free;
     this.travels = !!opts.travels;
+    this.stood = opts.travels ? game.save.room : null;
     const screen = (this.screen ??= makeScreen(game));
     screen.open(!opts.bare, () => this.skip());
     if (this.held) game.player.freeze(true);
@@ -128,6 +132,7 @@ export class Director {
       }
       if (this.held) game.player.freeze(false);
       this.on = this.held = this.travels = false;
+      this.stood = null;
     }
     return whole;
   }
@@ -206,6 +211,9 @@ export class Director {
         await s.wait(0.9);
       },
       async travel(room, seconds, first) {
+        // Better a little longer in this picture than in the dark. Nor does it wait in the dark for what is behind arches: one looks where the picture looks.
+        const { world } = game as Loom;
+        if (world) await until(() => world.stood(room.split(':')[0]), 5);
         const off = game.bus.on('area', () => {
           off();
           d.shot = null;
@@ -213,7 +221,7 @@ export class Director {
           first();
         });
         d.ends.push(off);
-        await game.go('world', room, { quiet: true, seconds: d.skipped ? 0.5 : seconds });
+        await game.go('world', room, { quiet: true, patience: 200, seconds: d.skipped ? 0.3 : seconds });
         if (run !== d.run) throw Gone;
       },
       finally: (f) => void d.ends.push(f),

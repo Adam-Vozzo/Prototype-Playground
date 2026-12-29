@@ -42,6 +42,8 @@ export const rules: Rule[] = [
   { says: /round the fountain|by the fountain/i, if: (n) => !n.is('#treadler') || !!n.flag('pim.down'), why: 'the square is under water' },
   { says: /outside the gate|gate's behind me|swept here|hear the town from here|floor has a lodger/i, if: (_n, s) => s.room === town, why: 'he is not at his gate' },
   { says: /three (more|others) (of us|like us|are) /i, if: (n) => n.hands === 0, why: 'it is not the first' },
+  { says: /hanging on\.$|only resting this arm|^see that drop|on one hand here|quite a long way/i, if: (_n, s) => s.room !== town || s.who !== 'pim', why: 'Pim is down on the ground' },
+  { says: /sitting down here|only just got down/i, if: (_n, s) => s.room === town || s.who !== 'pim', why: 'Pim is still up there' },
   { says: /\bhen\b/i, if: (n) => n.been('crown.weathercock'), why: 'gives away what is at the top' },
   { says: /\bthrum\b|made you\b|you made me/i, if: (n) => n.is('#truth'), why: 'gives away who made them' },
   { says: /forty-one of us|^all of them\. forty-two\.?$|forty-two in off/i, if: (n) => n.page('tide'), why: 'gives away that the street got out' },

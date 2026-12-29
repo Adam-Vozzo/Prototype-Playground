@@ -2,6 +2,7 @@
 // A frame every two seconds; ?close=1 every half second. ?only=flood or drain for one of them.
 const q = new URLSearchParams(location.hash.split('?')[1] ?? ''), every = q.get('close') ? 0.5 : 2, only = q.get('only') ?? '', cols = q.get('close') ? 8 : 5;
 for (const f of ['#arrived', '#caught', '#provost', '#dyer', '#reader', '#left', '#right']) E[f] = 1;
+for (const id of ['se-notion-first', 'se-lint-basin', 'se-lint-post']) g.save.taken[id] = 1;
 F['wray.down'] = 1; F['met.pim'] = 2; g.player.lent = true;
 // The town is put up while they are still talking. Here nobody talks.
 const ahead = async () => { g.world.expect('selvage.town'); g.run(0.1); await settle(20000); };

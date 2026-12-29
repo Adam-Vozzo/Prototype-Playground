@@ -55,9 +55,21 @@ const opens: Exchange[] = [
       L("There's stuff coming down. Feel that. It's on my face. What is it? It's marvellous."),
     ],
   },
+  // Whoever comes up here while the town is under water hears first of all that he is the one who could do something about it.
+  {
+    id: 'flooded',
+    when: (m) => at(m, loft) && wet(m.n),
+    say: () => [
+      L("I could clear the drain in Selvage. I just need somebody to talk me down from here.", 'point'),
+      L("You can see it from the window, all that water. It's only a hole that wants somebody who sticks.", 'spit'),
+      L("I've been up everything there is. I've never once climbed down.", 'sad'),
+      L("That's my name on the wall. You cross it off when you're down again.", 'point'),
+      L("Don't walk about, please. It sets the floor off.", 'cling'),
+    ],
+  },
   {
     id: 'loft',
-    when: (m) => at(m, loft),
+    when: (m) => at(m, loft) && !m.n.said('pim', 'flooded'),
     say: (m) => [
       L(m.met ? "I got here. I said I would. Only now I can't get down." : "Pim Latchet. Steeplejack. I got up here by myself, and now I can't get down.", 'nod'),
       L("There's four hundred names on that wall. You put yours up when you've got here, and you cross it off when you're down again. Thirty-one aren't crossed off.", 'point'),
@@ -89,15 +101,15 @@ const opens: Exchange[] = [
 const asks: Exchange[] = [
   {
     id: 'wet',
-    ask: 'Selvage is under water.',
+    ask: "I'll talk you down.",
     when: (m) => at(m, loft) && wet(m.n),
     say: (m) => [
-      L("I know. I can see it from the window. The drain's stopped, that's what that is.", 'point'),
-      L("It's a hole straight down, and it's wet. You'd float. Anybody else would slide. You want pads.", 'spit'),
-      L("I've got pads. Only it's DOWN. All of it. I've never climbed down anything in my life.", 'sad'),
+      L("Would you? The drain goes straight down, and it's wet. You'd float. Anybody else would slide.", 'spit'),
+      L("I've got pads. Only it's DOWN. All of it.", 'sad'),
       wayDown(m),
     ],
   },
+  { id: 'down', again: true, ask: 'About getting down.', when: (m) => at(m, loft) && (m.n.said('pim', 'why') || m.n.said('pim', 'wet')) && !m.flag('pim.down'), say: (m) => [L("I've had a think. It's still there. It hasn't got any shorter.", 'sad'), wayDown(m)] },
   {
     id: 'why',
     ask: "Why don't you climb down?",
@@ -109,7 +121,6 @@ const asks: Exchange[] = [
       wayDown(m),
     ],
   },
-  { id: 'down', again: true, ask: 'About getting down.', when: (m) => at(m, loft) && (m.n.said('pim', 'why') || m.n.said('pim', 'wet')) && !m.flag('pim.down'), say: (m) => [L("I've had a think. It's still there. It hasn't got any shorter.", 'sad'), wayDown(m)] },
   { id: 'rain', ask: 'Do you like the rain?', when: (m) => at(m, loft), say: () => [L("Is that what it's called?", 'laugh'), L("I put my hand out of the window and I didn't bring it in again for an hour. I think I'm meant to have it. I think I've been short of it.", 'nod')] },
   { id: 'up', ask: 'How do I get up from here?', when: (m) => at(m, stair), say: () => [L("Wall, wall, wall, and when it blows, wait. It blows up the middle. It'll put you on your back. Then it stops, and you've got about long enough to say your name.", 'point'), L("My name's too short. I've been rushing.")] },
   { id: 'crane', ask: 'How do you hold on like that?', when: (m) => at(m, racks) || at(m, stair), say: () => [L("Pads! Look. Spit on them. Go on, not mine, yours.", 'spit'), L("You haven't got any. Oh. Well, you've got a hook. That's nearly a hand.")] },
@@ -120,25 +131,25 @@ const asks: Exchange[] = [
 export const pim: Part = {
   voice: {
     line: L,
-    prompts: ['What?', "Go on, I'm not doing anything. I'm hanging on.", 'You can ask me anything about heights.'],
+    prompts: ['What?', "Go on, I'm not doing anything. I'm hanging on.", "Go on. I'm only sitting down here. It's flat. I keep checking.", 'You can ask me anything about heights.'],
     leave: [
       ['Mind how you go, Pim.', "I always do. It's the ground wants to mind."],
       ['See you, Pim.', 'See you up there! Or, you know. About.'],
     ],
-    idle: [["I'm only resting this arm. The other one's resting too."], ['See that drop? I spat down it. I counted to nine and then I got bored. I got worried.'], ["You can have a go of my goggles. There's only the one glass. It's enough."]],
+    idle: [['No, sit where you like. I like sitting down here. You can put a thing down and it stays there.'], ["I'm only resting this arm. The other one's resting too."], ['See that drop? I spat down it. I counted to nine and then I got bored. I got worried.'], ["You can have a go of my goggles. There's only the one glass. It's enough."]],
     opens,
     asks,
     services: [],
   },
   barks: {
     pass: ['All right?', "Watch the plank! Sorry. Watch the plank!", 'Did you see where I was just then?'],
-    struck: ["Oi! I'm on one hand here!", "Don't! It's a long way! It's quite a long way!"],
+    struck: ["Oi! I'm on one hand here!", "Don't! It's a long way! It's quite a long way!", "Oi! I've only just got down!"],
     trodden: ['You can use my head, everybody does.', 'Up you go!'],
   },
   card: (n) => ({
     title: 'Pim Latchet',
     sort: 'STEEPLEJACK',
     text: 'A young tree frog gone grey with other people\'s dust, all knees, with a plank across his back so that there is always somewhere to sit. One eye is on you. The other is on the drop. One hand has hold of the wall, and has had for some time, and it has gone white.',
-    facts: ['Climbed: everything', n.flag('pim.down') ? 'Climbed down: one thing' : 'Climbed down: nothing, yet', n.flag('pim.down') ? 'Name on the wall: crossed off' : n.said('pim', 'loft') ? 'Name on the wall: not crossed off' : 'Bandaged foot: this one'],
+    facts: ['Climbed: everything', n.flag('pim.down') ? 'Climbed down: one thing' : 'Climbed down: nothing, yet', n.flag('pim.down') ? 'Name on the wall: crossed off' : n.said('pim', 'loft') || n.said('pim', 'flooded') ? 'Name on the wall: not crossed off' : 'Bandaged foot: this one'],
   }),
 };

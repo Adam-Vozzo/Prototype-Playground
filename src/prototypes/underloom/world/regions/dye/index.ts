@@ -4,7 +4,7 @@ import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
 import { seal } from '../../../sim/goods/seals';
 import type { V3 } from '../../../game/types';
-import { hand, person } from '../../../story/index';
+import { hand, person, scene } from '../../../story/index';
 import { Glows } from '../../../look/glow';
 import type { Live, Lives, Room } from '../../types';
 import { holes } from '../waste';
@@ -58,6 +58,8 @@ const rooms: Lives = {
     bed(r);
     pools(r, 7, 0.86);
     snow(r, [0, 0, 39], { wide: 4.7, top: 27, low: 1.6 });
+    const tall = await person(r, 'snell', r.mark('snell'));
+    scene(r, 'snell.measure', { who: tall, at: { here: r.mark('snell-hero') }, on: 3.6 });
     await animals(r);
   },
   async dryingloft(r) {

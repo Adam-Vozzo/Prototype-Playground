@@ -1,25 +1,39 @@
 import { palettes as shared } from '../../../areas/palettes';
 import type { Palette } from '../../../game/types';
 
+const day = {
+  fog: 0xccb4cc,
+  fogNear: 12,
+  fogFar: 170,
+  haze: 0xa4acd0,
+  skyTop: 0x8f9ccc,
+  skyLow: 0xfcd2a0,
+  sun: 0xffc070,
+  sunPower: 3.4,
+  ambient: 0xd2d8f2,
+  ground: 0xd0aaa2,
+  shadow: 0x342e4c,
+  grade: 0.5,
+  faded: 0.04,
+};
 /** The town's own air. The shared `selvage` is how it looks from other places, and what it's like below decks. */
 const palettes: Record<string, Palette> = {
   /** Out on deck, at the end of a warm day: gold where the sun gets in between the houses, blue-violet where it doesn't, and what stands far off goes to lilac. The
    * fog is of the cool side on purpose: the picture gathers whatever is close to its hue (look/post.ts), and with a warm one every wall and roof became one brown. */
-  selvageSun: {
+  selvageSun: { ...shared.selvage, ...day },
+  /** The same evening with the square under water: the light the walls were painted in is the same, but the sun has gone in and it lies on them blue and grey. */
+  selvageWash: {
     ...shared.selvage,
-    fog: 0xccb4cc,
-    fogNear: 12,
+    ...day,
+    fog: 0x556b88,
     fogFar: 170,
-    haze: 0xa4acd0,
-    skyTop: 0x8f9ccc,
-    skyLow: 0xfcd2a0,
-    sun: 0xffc070,
-    sunPower: 3.4,
-    ambient: 0xd2d8f2,
-    ground: 0xd0aaa2,
-    shadow: 0x342e4c,
-    grade: 0.5,
-    faded: 0.04,
+    haze: 0x465c7c,
+    skyTop: 0x2c3e5e,
+    skyLow: 0x71869e,
+    cloud: 0x566a84,
+    shadow: 0x1f2a3c,
+    grade: 0.25,
+    wan: 1,
   },
   /** Out on the platform, just after sunset: violet, with the last of the warm along the bottom of the sky, and the lamps already lit. */
   selvageBelow: {

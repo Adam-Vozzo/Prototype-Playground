@@ -40,10 +40,10 @@ Finished, not live: Mothwood first and Wray's hatch, plain talk as far as the Dy
 16. (O) **Fast travel sooner**: two or three stops after the first of the four. M. Changes the story a little.
 17. (O) **The Old Kite on the main road.** Last ability before the ending, and a fight where there is none between the Treadler and Snell. S to M.
 18. (O) **"Something has changed" moments**: fast travel, hoist, pumps, water down. A short look at it and one plain line, a mark on the map. Today nothing on screen says the shuttle runs. S.
-19. (O) **The flood seen, and Pim's answer to it.** M.
+19. (O) **The flood seen, and Pim's answer to it.** M. Done.
 20. **Something happening on the empty stretches**: Cards, Crank Hall to the Roll, Core to town, Mooring. M.
-21. **Mr Snell once more on the main road** between the Creel and the Treadles: his bench or the Confessional are both beside it. S.
-22. **The town shows what you did**, close to where one walks in, after each of the four. S to M.
+21. **Mr Snell once more on the main road** between the Creel and the Treadles: his bench or the Confessional are both beside it. S. Done: at Vent Foot, with his tape.
+22. **The town shows what you did**, close to where one walks in, after each of the four. S to M. Done: where the street comes in from the oven.
 
 ## 4. The story, once the road stands still
 After stage 3, because that moves fast travel, the flood and the Old Kite, and the talk has to say so.

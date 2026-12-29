@@ -15,7 +15,7 @@ const selvage: RegionPlan = {
   box: { min: [-90, -30, -90], max: [90, 60, 90] },
   rooms: {
     town: {
-      name: 'Selvage', role: 'hub', open: true, palette: 'selvageSun', mins: 9, secs: 25, bed: 'oakum',
+      name: 'Selvage', role: 'hub', open: true, palette: 'selvageSun', palettes: { '#treadler': 'selvageWash', '#drained': 'selvageSun' }, mins: 9, secs: 25, bed: 'oakum',
       idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. Within two minutes one person asks one thing of you, about themselves, and points at where it is; you can go at once, and the rest is for whoever stays. It changes eight times.',
       items: [
         { id: 'se-lint-basin', kind: 'lint', what: 6, how: 'On the boards by the basin, a few steps off the way in.' },

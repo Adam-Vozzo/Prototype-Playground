@@ -18,7 +18,7 @@ export function missing(n: Now): string[] {
   // Somebody the hero has walked straight past is a corner with nobody on it, and no name to call.
   const said: Record<Corner, string> = {
     farthing: 'Lift the cup off Farthing in Mothwood.',
-    pim: n.met('pim') ? (wet(n) ? 'Talk Pim down from the Crown so he can drain the square.' : 'Talk Pim down from the Crown.') : 'A climber in the Crown needs help getting down.',
+    pim: n.met('pim') ? (wet(n) ? 'Talk Pim down from the Crown so he can drain the square.' : 'Talk Pim down from the Crown.') : wet(n) ? 'Help Pim, the climber in the Crown, down to clear the drain in Selvage.' : 'A climber in the Crown needs help getting down.',
     sixth: !n.is('toll') ? 'Fetch Small Toll from the Provost’s Court to call the stray.'
       : n.met('wray') ? 'Call Wray’s sixth Fleece home with Small Toll on the Fleece Walk.' : 'Ring Small Toll on the Fleece Walk to call the stray home.',
     murrey: n.page('tide') ? 'Show Murrey Annie’s note in the Red Room.' : 'Bring Murrey the note from Tidemark Street.',

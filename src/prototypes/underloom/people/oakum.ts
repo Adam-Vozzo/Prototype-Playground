@@ -193,7 +193,10 @@ export const oakum: MakeActing = (fig, look) => {
       b.lid.position.y += hop;
       turn(b.lid, hop * 2, 0, hop * 3 * Math.sin(t * 3));
       turn(b.kettle, 0.02 * boil * Math.sin(t * 31), 0, 0.02 * boil * Math.sin(t * 27));
-      if (m.game.player.pos.distanceToSquared(node.position) < 900) {
+      // The water has been in: nothing on her boils, and nothing smokes.
+      const { events, flags } = g.save;
+      if (events['#treadler'] && !events['#drained'] && !flags['oakum.lit']) turn(b.kettle, 0, 0, 0);
+      else if (m.game.player.pos.distanceToSquared(node.position) < 900) {
         if ((steam -= dt * (0.5 + 2.2 * boil)) < 0) {
           steam = 0.55;
           if (two && Math.random() < 0.4) g.fx.steam(b.bowl2.localToWorld(world.set(0, 0.08, 0)), along.set(0.1, 1, 0), 0.25);

@@ -278,7 +278,8 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
   m.lamp(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4).on = 0.25;
   // Three small lamps under the ceiling, and one light between them.
   k.light(-0.4, h - 1, 0.9, tint.lamp, 9, 1.05);
-  m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
+  // Where she stands. Not while the water is in: then she is up on the shelf.
+  if (!k.out(0, 1, 0)) m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
   k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, power: 0.4, lone: false });
   k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, power: 0.45, lone: false });
   k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, power: 0.4, lone: false });
@@ -335,6 +336,8 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
       m.hold([0, 0.02, 0.14], [0, 2.5, 0.02], 'pole', { face: [0, 0, 1], first: 0.06, every: 0.254, wide: 0.7 });
     }
   );
+  // While the water is in she is up there with the soup, and it is no place for whoever can't find a ladder in the dark: a crate to jump from, beside it.
+  if (k.out(0, 1, 0)) k.crate(side - 2.15, 0, -1.65, 1.15);
   m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'cloth', double: true, tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
   m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', double: true, tint: 0xd8caa8, solid: false }, 'b');
   // Wood, coal, onions.

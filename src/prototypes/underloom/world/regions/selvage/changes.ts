@@ -18,6 +18,12 @@ export const CRACK: [number, number][] = [[-4.1, 5.6], [-3.2, 6.5], [-2.7, 6.3],
 /** Where the boats came to rest: x, z and which way they point. */
 export const boats: [number, number, number][] = [[-7.6, 7.4, 0.5], [7.3, -3.2, 2.2], [2.6, 19.6, 1.3], [-13.6, 13.6, -0.3]];
 
+/** Where the street comes in from the oven and the station: what each of the four has given back stands here (homecoming.live.ts). */
+export const WOODPILE: P = [-1.4, 1.66, 25.6];
+export const EASEL: P = [9.3, 28.6, -0.95];
+export const TUB: [number, number] = [6.1, 28.6];
+export const SEESAW: [number, number] = [-0.2, 29.6];
+
 const plain: Coat = { ...trim, cell: 9 },
   iron: Coat = { tex: 'iron', tint: tint.iron, solid: false, cell: 9 },
   wool: Coat = { tex: 'cloth', double: true, tint: 0xf0e8d6, solid: false, cell: 9 };
@@ -44,8 +50,36 @@ export function changes(k: Kit, r: ShapeKit, wet: boolean) {
   if (r.flag('#dyer')) sails(k);
   if (r.flag('#provost')) nest(k);
   if (r.flag('#treadler') && !wet) for (const [x, z, yaw] of boats) m.at(x, 0.3, z, yaw, () => m.with(tip(0.3), () => boat(k)));
+  if (!wet) homecoming(k, r);
   if (r.flag('#row')) packed(k);
   bend(k, r.flag('#carder') && !wet, r.flag('#dyer'), r.flag('#row'));
+}
+
+/** What stands still of it: an easel with a card, a tub, and the log under a plank. */
+function homecoming(k: Kit, r: ShapeKit) {
+  const { m } = k,
+    wood: Coat = { ...plain, tint: 0xa98058 };
+  if (r.flag('#reader'))
+    m.at(EASEL[0], 0, EASEL[1], EASEL[2], () => {
+      for (const s of [-1, 1]) k.beam([s * 0.62, 0, 0.1], [s * 0.5, 1.5, -0.24], 0.07, 0.07, wood, 'b');
+      k.beam([0, 0, -0.75], [0, 1.36, -0.24], 0.07, 0.07, wood, 'b');
+      k.beam([-0.74, 0.46, 0.05], [0.74, 0.46, 0.05], 0.08, 0.06, wood);
+      const up = (x: number, y: number, out = 0): P => [x, 0.5 + y, 0.05 - y * 0.2 + out];
+      m.quad(up(-0.78, 0), up(0.78, 0), up(0.78, 0.84), up(-0.78, 0.84), { tex: 'cloth', double: true, tint: 0xf6e8c6, solid: 'cloth', glow: 0.25, cell: 9 });
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) if ((i * 5 + j * 3) % 4) {
+        const [x, y] = [-0.62 + i * 0.235, 0.14 + j * 0.24];
+        m.quad(up(x, y, 0.02), up(x + 0.1, y, 0.02), up(x + 0.1, y + 0.15, 0.02), up(x, y + 0.15, 0.02), { ...iron, tint: 0x3a2c26 });
+      }
+    });
+  if (r.flag('#dyer')) {
+    const [x, z] = TUB,
+      dye = 0xf08a34;
+    m.lathe(x, 0, z, [[0, 0.6], [0.52, 0.72], [0.54, 0.64], [0.42, 0.62]], 9, { ...wood, solid: 'wood', tint: 0x8a6a50 }, false);
+    m.poly(Array.from({ length: 9 }, (_, i): P => [x + Math.sin((i / 9) * 2 * Math.PI) * 0.63, 0.43, z + Math.cos((i / 9) * 2 * Math.PI) * 0.63]), { ...wool, tint: dye, glow: 0.5 });
+    // What has been in it already, over the side to drip.
+    m.quad([x - 0.7, 0.12, z + 0.3], [x - 0.7, 0.1, z - 0.28], [x - 0.6, 0.56, z - 0.26], [x - 0.6, 0.56, z + 0.28], { ...wool, tint: dye });
+  }
+  if (r.flag('#treadler')) m.bar([SEESAW[0] - 0.26, 0.14, SEESAW[1]], [SEESAW[0] + 0.26, 0.14, SEESAW[1]], 0.14, { ...wood, solid: 'wood' }, 6);
 }
 
 /** Lean over sideways by this much. */

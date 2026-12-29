@@ -196,7 +196,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
         float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
         vec3 own = t.rgb * vTint;
-        vec3 c = mix(own * (.84 + .32 * worn) * vLit, own * 1.5, vGlow);
+        vec3 c = mix(wan(own * (.84 + .32 * worn) * vLit, 0.), own * 1.5, vGlow);
         // A lit window is seen from further off than the wall it is in.
         gl_FragColor = vec4(mix(airy(c), c, vGlow * .45), 1.);
         #include <colorspace_fragment>

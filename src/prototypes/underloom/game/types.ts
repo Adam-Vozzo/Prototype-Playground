@@ -466,6 +466,8 @@ export interface Palette {
   outside?: boolean;
   /** How much the sunlight has bleached what it falls on, 0..1. Left out: 0.42. */
   faded?: number;
+  /** 0..1 the lamps are out and the sun has gone in (look/air.ts, uWan). Not asked when walls are baked: they are as they were, in another light. Left out: 0. */
+  wan?: number;
   /** What is different in a room one can see out of: for places dark inside, the daylight beyond the window. */
   out?: Partial<Palette>;
   /** Fog, near and far, for a room one can see out of. Left out: twice and 2.6 times as far as indoors, 330 m at least. */
@@ -676,7 +678,7 @@ export interface Game {
   /** 'world': `spawn` is a room, and where in it: 'thrums.stair', 'thrums.stair:bed', 'thrums.stair:th-3' (a door), 'selvage.town:gate'. */
   go(area: AreaId, spawn?: string, opts?: { /** No card with the place's name. */ quiet?: boolean; /** Milliseconds to wait for what is seen through its arches. */ patience?: number; seconds?: number }): Promise<boolean>;
   /** Scripted moments (story/director.ts): has the camera after everybody else. While `on`, no area card shows. */
-  director?: { view(camera: import('three').PerspectiveCamera, dt: number): void; step(dt: number): void; readonly on: boolean };
+  director?: { view(camera: import('three').PerspectiveCamera, dt: number): void; step(dt: number): void; readonly on: boolean; readonly stood: string | null };
   /** Something has happened for good: '#snarl'. Doors, people and rooms hear of it on the bus as 'flag'. */
   done(flag: string): void;
   /** Freeze the simulation briefly for impact. */
