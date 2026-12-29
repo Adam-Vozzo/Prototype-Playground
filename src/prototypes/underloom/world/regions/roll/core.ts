@@ -23,7 +23,7 @@ export const core: Shape = (m, r) => {
   const [cy, cz] = axis(r),
     lim = 15.36,
     dark: Coat = { ...k.edge, foot: 0, tint: 0x403540, cell: 4 },
-    turn = (i: number): Coat => ({ ...k.edge, foot: 0, cell: 4, tint: [0x433440, 0x50404a, 0x4a3842, 0x403342, 0x423740][i % 5] });
+    turn = (i: number): Coat => ({ ...k.edge, foot: 0, cell: 4, tint: [0x715963, 0x867066, 0x654557, 0x624957, 0x5b4554][i % 5] });
   r.floor({ ...oak, tint: 0xb8a09a, cell: 1.4, glow: 0.038 });
   r.walls(dark, { reveal: k.edge });
   r.ceiling({ ...dark, cell: 8 });
@@ -32,7 +32,7 @@ export const core: Shape = (m, r) => {
   const doors = Object.values(r.doors),
     TYRE = 19.4,
     years = [9.9, 10.7, 11.1, 12.3, 12.8, 13.3, 14.7, 15.1, 16.4, 17, 17.4, 18.7, TYRE],
-    rings = [...years.slice(1).map((q, i) => ({ q0: years[i], q1: q, out: 0.3 + (i % 2) * 0.05, coat: { ...oak, cell: 5, tint: i % 2 ? 0x50404a : 0x403440 } as Coat, lit: 0 })), { q0: TYRE, q1: TYRE + 1.1, out: 0.62, coat: { tex: 'plain', tint: 0x4c444c, cell: 3 } as Coat, lit: 0x806458 }];
+    rings = [...years.slice(1).map((q, i) => ({ q0: years[i], q1: q, out: 0.3 + (i % 2) * 0.05, coat: { ...oak, cell: 5, tint: i % 2 ? 0xc69162 : 0x9d6c52, glow: 0.09 } as Coat, lit: 0 })), { q0: TYRE, q1: TYRE + 1.1, out: 0.62, coat: { tex: 'plain', tint: 0x817a75, cell: 1.5 } as Coat, lit: 0x806458 }];
   for (let b = 0, q = TYRE + 1.1; q < 39.4; b++, q += 1.35) rings.push({ q0: q, q1: q + 1.35, out: b % 4 === 2 ? 0.34 : 0.04 + (b % 2) * 0.03, coat: turn(b), lit: b % 4 === 2 ? 0x685664 : 0 });
   for (const side of [-1, 1]) {
     const x = (o: number) => side * (lim - o),
@@ -60,6 +60,40 @@ export const core: Shape = (m, r) => {
       if (tip[0] <= 0.2 || Math.abs(tip[1]) > lim - 0.1) continue;
       facing(m, [e, l, tip, tip].map(([y, z]): P => [x(0.37), y, z]) as [P, P, P, P], [0, 14, 0], deco({ tex: 'plain', tint: 0x20120e }));
     }
+  }
+  // The ends were bound with hoops. The peg heads catch the spill of
+  // daylight from the thread, then disappear into the shadow of the beam.
+  for (const side of [-1, 1]) {
+    const rimX = side * (lim - 0.72);
+    for (const radius of [13.4, 19.6, 20.3, 25, 30.4]) {
+      const on = (a: number, h: number): P => [rimX, cy + h * Math.cos(a), cz + h * Math.sin(a)];
+      for (let j = -48; j < 35; j++) {
+        const angle = j * PI / 112, u = on(angle, radius), v = on(angle + PI / 112, radius);
+        if ([u, v].some(([, y, z]) => y < 0.12 || Math.abs(z) > 14.7 ||
+            doors.some(d => Math.sign(d.at[0]) === side && Math.abs(z - d.at[2]) < d.wide / 2 + 0.58 && y < d.at[1] + d.high + 0.72 && y > d.at[1] - 0.65))) continue;
+        const lit = Math.max(0, Math.cos(angle + 0.81)) ** 6,
+          bronze: Coat = { ...iron, solid: Math.min(u[1], v[1]) < 1.4 ? 'metal' : false, tint: 0xd6a168, glow: 0.065 + 0.25 * lit };
+        m.bar(u, v, 0.082, bronze, 6);
+        if (!(j % 5)) m.bar([side * 15.34, u[1], u[2]], [rimX - side * 0.13, u[1], u[2]], 0.18, bronze, 8);
+      }
+    }
+  }
+  for (const id of ['ro-8', 'ro-10']) {
+    const door = r.doors[id];
+    m.at(...door.at, door.yaw, () => {
+      const casing = { ...oak, tint: 0xe8b88e, glow: 0.18 };
+      m.box(0, door.high + 0.014, 0.84, door.wide + 1.25, 0.38, 1.34, casing);
+      for (const sign of [-1, 1]) {
+        m.box(sign * (door.wide / 2 + 0.2), 0, 0.66, 0.36, door.high + 0.05, 1.26, casing, 'b');
+        // A cut across the winding leaves triangular gaps beside the jamb.
+        // Line them behind the cut, stopping short of the opening.
+        m.box(sign * (door.wide / 2 + 1.09), 0, 0.74, 2.1, door.high + 0.12, 0.26, { ...dark, solid: false });
+        const x = sign * (door.wide / 2 + 0.39);
+        m.box(x, 0, 1.09, 0.34, door.high + 0.22, 0.68, { ...iron, tint: 0xaa7b5b, solid: 'metal' }, 'b');
+        for (const h of [0.14, door.high - 0.22]) m.box(x, h, 1.14, 0.47, 0.18, 0.77, { ...k.gilt, solid: 'metal', glow: 0.24 });
+      }
+      m.lamp(0, door.high - 0.3, 2.4, 0xffbc78, 6.5, 2.4);
+    });
   }
   // The turn one is inside of: up the north side, over, and down the south.
   const R = 36,
@@ -227,7 +261,11 @@ export const core: Shape = (m, r) => {
   put(r, 'ro-page-core', HOLE.x - 3.4, 0, HOLE.z + 3.6);
   // A single shaft. Only its reflection reaches the stair and the underside of the wheel.
   m.lamp(HOLE.x, 5.3, HOLE.z, 0xffe7ba, 8, 4.6);
-  m.lamp(HOLE.x, 12, HOLE.z, 0xffead0, 11, 1.1);
+  m.lamp(HOLE.x, 12, HOLE.z, 0xffead0, 13, 2.3);
+  m.lamp(11.2, 7.6, -6.4, 0xffce91, 17, 4.4);
+  m.lamp(12, 15.3, 3, 0xffe5bf, 14, 2.25);
+  m.lamp(-12.35, 7.6, -3.4, 0xfab375, 14, 2.65);
+  m.lamp(-5, 2.6, -12.8, 0xe1b380, 10, 1.5);
   m.lamp(8.6, 9, 4.8, 0xe4c8ba, 16, 1.5);
   m.lamp(-11, 5, -7, 0xc8bbce, 17, 1.15);
 };

@@ -25,6 +25,7 @@ export function* land(b: Brush): Generator<void> {
   yield* walkers(b);
   // Last, so that a field more or less moves nothing else.
   yield* fields(b);
+  yield* shoulder(b);
 }
 
 /** Where the works or the folds cover the ground anyway. */
@@ -38,14 +39,21 @@ function* country(b: Brush) {
     // The last row lies under the cliff, whose foot isn't as straight as this.
     if (j > zs.length) return [xs[i], Math.min(ground(xs[i], foot(xs[i])), rim(xs[i]) - 3), edge(xs[i]) - 24];
     const z = j < zs.length ? zs[j] : foot(xs[i]);
-    return [xs[i], ground(xs[i], Math.max(z, edge(xs[i]) + 1)), z];
+    // Past the last fold the river bed drops below the end of the drawn water.
+    // Let the far banks close across it in the haze, also at the two flanks.
+    const x = xs[i], y = ground(x, Math.max(z, edge(x) + 1)),
+      far = Math.max(Math.abs(x), z);
+    return [x, Math.max(y, -155 + Math.max(0, far - 3000) * 0.11), z];
   }, (_i, _j, [x, y, z]) => {
     if (y < LAKE - 2.5 || covered(x, z, y)) return null;
     if (y < LAKE + 4) return { ...rock(0x9a8f74, 9), ao: 0.9 };
     const far = Math.hypot(x, z),
       k = (swell(x, z, 60, 3) + 1) / 2;
     // The east bank under the mill is under its lint as well; the west is woods and rough grass.
-    if (x > 200 && z < 210 && far < 760) return { tex: 'lint', tint: mix(0xf4f1f4, 0xc4c2a4, Math.min(1, Math.max(0, (far - 420) / 330) + k * 0.16)), uv: 14 };
+    if (x > 200 && z < 290 && far < 760) {
+      const drift = Math.max(0, Math.min(1, (x - 275) / 170 + Math.max(0, z - 108) / 145 + (k - 0.4) * 0.75));
+      return { tex: 'lint', tint: mix(0xe2d9cb, mix(0x778759, 0xb4a668, k), drift), uv: 14 };
+    }
     return grass(mix(mix(0x93a852, 0xb8a85e, k), 0x9db27c, Math.min(1, far / 2600)), far > 700 ? 40 : 14);
   });
   yield;
@@ -57,6 +65,51 @@ function* country(b: Brush) {
       z = edge(x) - back[j];
     return [x, j ? ground(x, z) : rim(x), z];
   }, (_i, j, [x, , z]) => (j < 3 ? grass(mix(0xb7ab80, 0xd8ccaa, j / 3), 14) : canvas(mix(0xddd0b0, 0xeae2cc, (swell(x, z, 330) + 1) / 2), 60)));
+  yield;
+}
+
+/** The cultivated shoulder above the cliff. Rows follow the lip round each
+ * spur. Leave the brick face of the north wall clear, even at its broken ends. */
+function* shoulder(b: Brush) {
+  const fields = [0xc2aa61, 0x98a667, 0x889855, 0xb79359, 0xc6b877, 0x7e975d],
+    hedge: Mat = { tex: 'mossfelt', tint: 0x576f46 },
+    // Height lost below the shoulder, distance inland, and how far the ribs stand proud.
+    rows = [[230, 1, 0], [154, 0, 0.8], [91, 0, 1], [62, 5, 0.92], [53, 9, 0.94],
+      [41, 13, 0.78], [23, 19, 0.72], [13, 29, 0.66], [6, 45, 0.58], [0, 67, 0.45],
+      [0, 96, 0.28], [0, 136, 0.2], [0, 187, 0.12], [0, 254, 0], [0, 350, 0], [0, 480, 0]],
+    n = 111,
+    at = (i: number, j: number): P3 => {
+      const [drop, inland, front] = rows[j],
+        u = i * 13 - 727,
+        x = u + 9 * swell(u, inland, 37, 2) + 18 * swell(u, inland, 95),
+        taper = Math.min(1, Math.max(0, (690 - Math.abs(x)) / 160)),
+        clear = Math.min(1, Math.max(0, x < 0 ? (-x - 62) / 38 : (x - 151) / 48)),
+        spur = 0.5 + 0.5 * swell(x, inland, 29, 8),
+        nose = clear * (11 + 68 * spur * spur),
+        z = edge(x) + nose * front - inland + 5 * swell(u, inland, 54, 1),
+        y = rim(x) + taper * (24 + 26 * swell(x, z, 81) + 9 * swell(x, z, 29, 3) + 16 * spur - drop * (0.9 + 0.17 * swell(x, z, 21)))
+          - (1 - taper) * 100 - (j === 15 ? 100 : 0);
+      return [x, y, z];
+    };
+  b.net(n, rows.length, at, (i, j, [x, , z]) => {
+    const fold = swell(x, z, 30, 5);
+    if (j < 5) return rock(mix(0x786654, 0xab946b, 0.48 + fold * 0.42), 20);
+    const field = fields[(Math.floor(i / 4 + j / 10) * 7 + Math.floor(j / 2) * 5) % fields.length];
+    return grass(mix(0x7a8854, field, j < 7 ? 0.26 : 0.77 + 0.19 * fold), 24);
+  });
+  yield;
+  for (let i = 10; i < n - 9; i += 4) {
+    const j = 7 + i % 5;
+    for (let h = 0; h < 3; h++) {
+      const p = at(i + h, j), q = at(i + h + 1, j);
+      b.beam(p, q, 2.6, 3, hedge);
+      if ((i + h) % 3) {
+        const [x, y, z] = p, height = 7 + (i * 5 + h * 7) % 10;
+        b.tube([x, y - 1, z], [x, y + height * 0.5, z], 0.55, 0.38, 4, oak);
+        b.lathe(x, z, [[y + height * 0.26, 1], [y + height * 0.47, height * 0.33], [y + height * 0.73, height * 0.29], [y + height, 0.4]], 5, hedge, i, 0.87);
+      }
+    }
+  }
   yield;
 }
 
@@ -194,7 +247,8 @@ function* hills(b: Brush) {
         q = Math.cos(g) * d.r * (0.35 + 0.65 * full[i]),
         px = x + nx * q,
         pz = z + nz * q;
-      return [px, ground(px, pz) - 3 + Math.sin(g) * d.h * full[i] * (1 + 0.035 * swell(px, pz, d.r * 0.9, n)), pz];
+      const crest = low ? 0.92 + 0.38 * swell(px, pz, d.r * 0.8, n) : 1 + 0.035 * swell(px, pz, d.r * 0.9, n);
+      return [px, ground(px, pz) - 3 + Math.sin(g) ** (low ? 1.72 : 1) * d.h * full[i] * crest, pz];
     }, (i, j) => {
       const end = !low && (i < 5 || i > run.length - 5),
         stripe = end ? (i % 2 ? 0.5 : 0.18) : i === 5 || i === run.length - 5 ? 0.6 : ((i * 3 + n) % 4) / 14 + 0.1,

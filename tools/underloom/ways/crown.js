@@ -160,11 +160,18 @@ export default {
     'kr-5>kr-4': [[2.6, 30, -41.8], [7.2, 29.1, -41.7], [10, 26, -41.7, 'drop'], 'kr-4'],
     '>kr-notion-vane': [[1.4, 21.6, 5.6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2.5, 23.6, 22.8], [-1.4, 24.4, 25.4], [0.6, 24.6, 34, 'glide'], [1.9, 24.6, 36.2]],
   },
-  'crown.gutters': {
-    'kr-2>kr-7': hatch([15.2, 8.4, -3.7], [11.6, 22, 21.6]),
-    'kr-3>kr-7': hatch([-15.2, 7.9, -11.4], [-16, 14.8, 8], [4.7, 22, 22]),
-    '>kr-7': hatch(),
-  },
+  'crown.gutters': { '>kr-7': [async (d) => {
+    // The hatch is high above both porches. From the Walk, go back up the three troughs.
+    // Jump from the far edge of the high wooden stage to the turned lip, clear of its ribs.
+    const climb = async (x, y, z) => d.at.y >= y - 0.55 || d.find([d.w.here.p(x, y, z)], 'the back to the hatch');
+    if (d.at.x < 3) {
+      if (d.at.y < 1 && !(await d.go([[-6.1, 0, -32.2], [-7.2, 1, -29.2], [-12.5, 6.7, -20.85], [-14.7, 7.4, -16.1, 'jump']]))) return false;
+      if (!(await climb(-15.2, 7.9, -11.4)) || !(await climb(-16, 14.8, 8))) return false;
+      if (d.at.y < 15.4 && !(await d.go([[-14.63, 14.8, 9], [-11.88, 16, 11.14, 'jump'], [1.9, 21.5, 21.4]]))) return false;
+      if (!(await climb(4.7, 22, 22))) return false;
+    } else if (!(await climb(15.2, 8.4, -3.7)) || !(await climb(11.6, 22, 21.6))) return false;
+    return climb(9, 28, 34.4);
+  }, [5, 28, 34.6], [-3, 28, 34.4], (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')), 'kr-7'] },
   'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : d.at.x > -4 ? d.go([[-5, 0, 17]]) : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
     // With a line: a pull, which can set us down on the spar that carries the ring; step off it towards the lead. With a hat: up on the one, and over to the other.
