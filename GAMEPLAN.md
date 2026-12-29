@@ -9,6 +9,7 @@ and the consequence.
 | --- | --- | --- |
 | [1. An idea](#1-plan-the-experience) | Pick the experience, the loop and the riskiest assumption. | A [one-page plan](docs/game-design/plan.md) and a test that could change your mind. |
 | [2. A first build](#2-build-the-first-playable) | Make one situation playable, readable and easy to retry. | A route, controls, a repeatable starting state and a short capture. |
+| [Building a model](#before-modelling-a-player-facing-object) | Choose a reference, plan the joints and inspect the first installed example. | The least forgiving angle, the fix and the same view after correction. |
 | [3. A game that runs](#3-watch-someone-play) | Watch someone try, then change one cause of a problem. | What happened, what you changed and what still needs testing. |
 | [4. A promising game](#4-expand-with-purpose) | Try a variation, then make a representative section to final quality. | A decision to extend, revise, cut or finish. |
 | [Another agent is taking over](#5-hand-off-to-an-agent) | Give them a player problem, limits and a way to judge the result. | A [brief they can run](#prompts-to-copy) and one current record of decisions. |
@@ -153,6 +154,130 @@ light and materials behave while allowing room layouts to change. Its
 [round log](docs/ecosystem-world/ROUNDS.md) records a creature head that
 disappeared despite passing measured checks. Save one approved frame and say
 what it fixes and what may vary. See [art direction and clarity](docs/game-design/research.md#art-direction-and-clarity).
+
+### Before modelling a player-facing object
+
+The builder owns the first quality decision. Do this **before writing mesh
+code**, including for background objects a player can reach by a shortcut.
+
+1. Trace the approach in both directions. List the distinct objects and the
+   joints between them, including what a player sees after turning around.
+   Assign one builder responsibility for the whole junction, even when
+   separate files or people supply its parts. Pick a real built example
+   and the closest view the player can get. Identify
+   who uses it, what moves and what stays fixed. Name one detail in the
+   reference that would change the silhouette or depth at that distance.
+2. Check the existing kit for a suitable assembly. Extend it for a different
+   size, mounting or orientation. A new location alone does not justify a
+   simplified copy. Record the decision in the game plan or next to the
+   shared construction code.
+3. Lay out a section through the object at human scale. Give the support,
+   working parts and clearance actual dimensions. Locate the contacts at
+   both ends. Work outward from the supporting structure. On a door, place
+   the opening, jambs, threshold and hinge axis first. Reserve the swing and
+   the latch position. Fit the glass within the leaf, then carry the hand
+   grip back to solid material on either side. Paint cannot provide depth.
+4. Match materials to construction. One continuous pour shares a finish.
+   A change needs a physical reason such as a repair, drainage, exposure,
+   gasket or different stock. Give visible wear a cause. Omit details
+   whose use or attachment you cannot explain.
+5. Define a camera and a fit check for each distinct assembly. Build one
+   instance in context. At native resolution, move past the joint, look
+   along its edge, under it and back from its far end. Hide route colours
+   and ask whether the construction still explains the shape. Solve gaps, collisions,
+   scaling and mismatched finishes **before** repeating it. If the kit
+   cannot fit the shortest or mirrored placement, change that placement
+   or omit the object. Keep unfinished stand-ins out of ordinary play.
+
+Record the weakest view, what changed and the result from that same camera.
+For procedural work, put fit checks in the builder or its placement tests.
+Include a test that fails when the required part or camera goes missing.
+If the camera misses its subject, fix the camera before accepting the model.
+An independent review should look for mistakes the builder missed.
+
+### Check the views a player can reach
+
+Play the route, then stop and look around. Get as close as the controls allow.
+Look up, over edges, behind obstacles and back along the route. Inspect stills
+at full size and move slowly past each join. Some faults only flicker in motion.
+
+**Reject models that only work as symbols.** Pick a photograph of a built
+example and compare it at the same scale and angle as the nearest player
+view. Before repeating the asset, inspect one complete assembly in its
+actual surroundings. Hide route paint and ornaments or inspect a neutral
+material pass. What supports it, what moves, and what would a person touch?
+Follow a cable around its drum to the anchor. Check hinge clearance, the lip
+of a basin, the feet of a chair and the thickness of its seat. If the shape
+only makes sense because a familiar mark is stuck on it, rebuild the
+assembly or cut it. Keep intentional wayfinding legible.
+
+**Review the joint as a design decision.** Carry a beam to its bearing,
+a downpipe to its outlet and an arch into its pier. Trace the load down from
+the roof. Sizes, returns, recesses and materials should explain how the parts
+meet. Two meshes touching can still look wrong. Inspect the result from
+below and from both sides in hard sun and shade. Give an empty facade real
+depth, access and usable space behind the windows. Ask why the plants,
+wear and repairs are there. A clock, coloured ribs or extra bolts cannot
+resolve a missing room or an unsupported slab.
+
+**Walk every passage both ways.** Inventory reachable entrances, dead ends,
+bridges and side routes from the generated layout. At each end look back,
+then approach the wall and look along it. A different door, mounting or
+reverse face deserves its own views even when another version on the same
+route passed. Include both handednesses and the shortest landing. Derive
+camera positions from the current placement and fail the capture run when a
+required endpoint is missing. Check the intended subject actually fills the
+frame and is unobscured. Re-aim and repeat any miss. Inspect the player’s
+point of contact and follow how a force would reach the structure. A bar
+needs a grip, clearance and anchored ends. A line on glass fails this test.
+
+**Record coverage before calling the art reviewed.** For each repeated
+family, capture an approach, a close view and its least flattering reverse,
+edge or underside. Give a reviewer an unmarked route and have them turn
+away from the objective and find a problem the chosen cameras missed.
+Compare the worst instance to the reference. Record its seed, camera,
+fault, fix and matched recheck. Check a second placement and the most
+constrained generated instance. Add the failed pose to the next run and
+automate the cause when measurable, such as minimum room depth, supported
+spans, edge clearance or curve resolution. If it cannot fit, choose a
+different layout or omit it. Track visual findings separately from test
+results. Screenshots awaiting inspection are still unreviewed.
+
+| Where to look | What to check |
+| --- | --- |
+| Along a rail or pipe | Round profiles stay smooth in silhouette and highlight. Posts and bends fit the rail. Trace both ends to a cap, outlet or connection. Find the brackets that hold it up. |
+| At a window or doorway | Follow the sill, jambs and lintel around a single opening. Look obliquely along the wall. Check the depth of the reveal, glass response and the view behind the pane. Make sure a column never slices through a frame. |
+| Under a fixture or moving prop | Find the socket, bracket or cable that carries its weight. Match each pool of light to a source. Walk under the lamp and check nearby beams for bright spots. Watch fabric turn or fold through a full cycle and check both faces against the sky. |
+| Across a join | Pan past an arch meeting a column. Watch for overlapping faces that flicker (z-fighting), gaps, floating trim and markings that split or change shade halfway across. |
+| Against a wall, then along it | Check for blurry grain, stretched textures and diagonal bands on plain paint. In physically based rendering, compare surface normals, roughness and reflections on concrete, paint and metal in sun and shade. |
+| Over a ledge | Follow the building down to its foundations. Look for unsupported spans, blank pillars, missing contact shadows and unlit undersides. |
+| Across the horizon | Turn away from the main path. Look for repeated façades, rooflines and props. Check that foreground, middle distance and skyline read as separate layers from the side and from above. |
+| Entering and leaving shelter | Compare the same material in direct light, under an overhang and beside a wall. Check for crushed shadows, flat light, clipped highlights, unexplained glow and moving shadow boundaries. Can you read the route in all three views? |
+| At ground level | Check that turf follows the slope without hovering. Look straight down for repeated plant grids, bare strips and leaves cutting through planter rims. Look up through the canopy. Can you pick out branches and gaps between leaves, or does the crown become a solid, spiky mass? |
+| Above water and at its edge | Check moving reflections, highlights, shadows and the waterline around supports. Follow a fall from its source, then view it side-on. Look for depth, streams breaking apart and spray or foam where they land. |
+
+**Play the same spots.** Try landing on a side roof, brushing a rail, crossing
+a terrain seam and standing up under a low ceiling. Do solid surfaces support
+or stop you where they appear to? Check the camera for clipping. Compare a
+cautious approach with a fast one. Can you see the next move in time to steer
+or brake? Compare the displayed speed with distance covered in a timed run.
+Hold and repeat a slide. Listen for grating loops, abrupt cuts and
+sounds that continue after contact ends.
+
+For generated layouts, repeat across several seeds, including the sharpest
+turn and its mirror. Trace the inside and outside of the bend. Inspect the
+underside from the next building. Test the join at both ends and wherever
+either edge changes direction. Try cutting across, turning back, climbing
+onto the higher route and retrying there. A prompt for a different route
+can make a valid shortcut look like a mistake.
+
+**Compare another pass.** Match a reference at player height, then pick the
+weakest view of the build. Name the visible difference, change one thing
+and capture the same view again. Keep the change only if it improves the
+problem without hiding a landing or a control cue. Save the seed, viewpoint
+and inputs for a fault. Retest it in motion and on a fresh layout. Repeat
+with the next weakest view. Include a side route and a close-up in the
+record alongside the opening view.
 
 ### Tune the action in the hand
 
@@ -341,6 +466,9 @@ Keep old rejected ideas with a one-line reason so they don't return by accident.
 
 Assign one person or agent to integrate and play the result. For parallel work,
 agree on the same starting state, event names, units and file ownership first.
+Include [the construction steps](#before-modelling-a-player-facing-object)
+and the game's existing kit in each art or environment assignment. Ask the
+builder to point out what carries the load and how the player approaches it.
 Have an independent reviewer try the ordinary route before reading the
 builder's explanation. A review should identify a moment, its consequence and
 a way to reproduce it. Resolve disagreements against the player's goal and
@@ -359,11 +487,25 @@ scope cuts and the observation that would change your recommendation.
 Identify assumptions separately from owner decisions.
 ```
 
+**Build or extend an environment asset**
+
+```text
+Read the game's plan and GAMEPLAN.md §2, including the construction steps.
+Own [site] through its connections to [adjacent work]. List both approaches,
+distinct assemblies, reference, closest camera and kit part to extend.
+Describe the section, moving clearance and fastenings before modelling.
+Build one in place. Inspect both ends at full size and move past the joint.
+Fix the weakest view and repeat it before generating more instances.
+Return that comparison, the least forgiving placement, contact or clearance
+checks and any unresolved issues. Identify the shared construction code.
+```
+
 **Build the first playable**
 
 ```text
 Read [plan]. Build only [situation] to answer [question] on [device].
 Preserve [constraints]. Defer [cuts]. Make the attempt repeatable.
+Apply the construction steps in §2 before modelling reachable scenery.
 Show the input, consequence, miss and retry. Compare against [reference].
 Run the repo checks. Return the route, controls, test setup, captures,
 what you verified and the first question for a new player.
@@ -398,5 +540,8 @@ Start at [route] with [device/input] and try [neutral task] before reading
 the proposed solution. Describe the first point of uncertainty, the busiest
 moment and the recovery. Then compare with [plan and reference]. Give the
 most important issue, its repro, supporting evidence and a counterexample.
+Inspect one recurring prop at arm’s length, one joint from below and one
+building edge-on. Trace each to its support. Include an unplanned camera
+angle and the weakest repeated instance with coordinates for a recheck.
 Say what the change improved, what got worse and what only a player can judge.
 ```

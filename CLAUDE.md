@@ -4,6 +4,8 @@
 - For game planning, prototyping and iteration, use [GAMEPLAN.md](GAMEPLAN.md).
   Start from the game's own plan and handover if present. Record what changed in play,
   what you verified and what still needs a human playtest.
+  For environment models, follow [the builder steps](GAMEPLAN.md#before-modelling-a-player-facing-object)
+  before modelling and check one installed example before repeating it.
 - New prototype = `npm run new <slug>`; never import a prototype's `index.ts` from shared code
   (that would pull it into the main bundle). Only `meta.ts` is eager, and it must stay import-free
   apart from types.
