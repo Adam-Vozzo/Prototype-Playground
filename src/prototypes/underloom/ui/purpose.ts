@@ -26,7 +26,9 @@ const lines: Record<string, string> = {
   treadler: 'Ask the Treadler to let go so the loom can move.',
   truth: 'Read the list of names in the Roll to find yours.',
   row: 'Let go of the stitch in the Core so the loom can move.',
-  finisher: 'Reach Mr Snell at the Reed to settle the last row.',
+  kite: 'Find the Old Kite at the Roost in the Crown to free the way to the Reed.',
+  bias: 'Take the feather at the Roost to jump again in the air.',
+  finisher: 'Stop Mr Snell at the Reed before he cuts the cloth off the loom.',
   end: 'Go to the last hook to decide what becomes of the cloth.',
   back: 'Return to the last hook to tie the cloth together.',
 };
@@ -46,6 +48,18 @@ export function purpose(game: Game): string {
     courses(atlas, { room, has: (term) => p.has(term), open: (door) => !!game.save.doors[door] }, undefined, back(n) ?? undefined)[0];
   if (!course) return '';
   const { goal } = course;
-  if (goal.id.startsWith('back.')) return `Go to ${atlas.rooms.get(goal.room)!.plan.name} to bring everyone home.`;
+  if (goal.id.startsWith('back.')) {
+    const where = atlas.rooms.get(goal.room)!.plan.name;
+    const help: Record<string, string> = {
+      farthing: 'lift the cup and free the missing merchant',
+      pim: 'talk the climber down one step at a time',
+      sixth: n.is('toll') ? 'ring Small Toll and call the stray Fleece home' : 'get Small Toll to call the stray Fleece home',
+      murrey: n.page('tide') ? 'show Master Murrey the note from the blue door' : 'find the note that will put Master Murrey’s mind at rest',
+      provost: n.page('stopped') ? 'tell the Provost about the letter in the bell' : 'ring a bell to find a letter for the Provost',
+      treadler: n.page('lowroad') ? 'tell the Treadler about the flower' : 'find the page about the Treadler’s flower',
+      reader: n.page('misfile') ? 'ask the Reader about the folded cards' : 'find out why the Reader folded the cards',
+    };
+    return `Go to ${where} to ${help[goal.id.slice(5)]}.`;
+  }
   return lines[goal.id] ?? '';
 }

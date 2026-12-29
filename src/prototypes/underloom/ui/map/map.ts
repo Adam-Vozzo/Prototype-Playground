@@ -235,7 +235,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const walked = Object.entries(m.rooms).filter(([id, v]) => v === 2 && (world || regionOf(id).id === region)).length,
       left = openEnds(world ? undefined : region).length;
     title.textContent = world ? 'The whole loom' : (t?.title ?? 'Nowhere yet');
-    sub.textContent = `${walked} ${walked === 1 ? 'room' : 'rooms'} walked, ${left} loose ${left === 1 ? 'end' : 'ends'}`;
+    sub.textContent = walked <= 3
+      ? 'Loose ends are ways you’ve seen but haven’t tried. Gold shows your path. Chalk shows places you’ve heard of.'
+      : `${walked} ${walked === 1 ? 'room' : 'rooms'} walked, ${left} loose ${left === 1 ? 'end' : 'ends'}`;
     bPlace.setAttribute('aria-pressed', String(!world));
     bWorld.setAttribute('aria-pressed', String(world));
     bEnds.setAttribute('aria-pressed', String(ends));
@@ -523,7 +525,10 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     legend = on;
     keyCard.hidden = !on;
     bKey.setAttribute('aria-pressed', String(on));
-    if (on) fillKey();
+    if (on) {
+      fillKey();
+      keyCard.scrollTop = 0;
+    }
     game.sound.play('ui-tab', null, { gain: 0.6 });
   }
   function fillKey() {
@@ -801,7 +806,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const gp = thePad();
     if (!gp) return;
     const [lx, ly, rx, ry] = [0, 1, 2, 3].map((i) => axis(gp, i));
-    if (rx || ry) turn(rx * dt * 2.4, ry * dt * 1.6);
+    if (legend) {
+      if (ry) keyCard.scrollTop += ry * dt * 520;
+    } else if (rx || ry) turn(rx * dt * 2.4, ry * dt * 1.6);
     if (lx || ly) slide(-lx * dt * 260, -ly * dt * 260);
     const near = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);
     if (Math.abs(near) > 0.08) zoom(Math.exp(-near * dt * 1.6));
@@ -831,6 +838,12 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       else close();
     },
     nav(n: Nav) {
+      if (legend && (n === 'up' || n === 'down')) {
+        keyCard.scrollTop += n === 'up' ? -80 : 80;
+        return true;
+      }
+      // B does what the Close label says even after a mouse click on a tool.
+      if (n === 'back' && (legend || ends || bar.contains(document.activeElement) || document.activeElement === bClose)) return false;
       if (n === 'prev' || n === 'next') {
         toRegion(n === 'prev' ? -1 : 1);
         return true;
@@ -889,6 +902,16 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     chart!.pace(seconds * 0.4);
   }
   const born = new Map<string, number>();
+  let device = game.input.device;
+  function labelKeys() {
+    device = game.input.device;
+    for (const k of el.querySelectorAll<HTMLElement>('.ul-map-cap')) {
+      const word = device === 'touch' ? '' : k.dataset[device === 'pad' ? 'pad' : 'key']!;
+      k.textContent = word;
+      k.hidden = !word;
+    }
+    if (legend) fillKey();
+  }
   function show(opts: { board?: string; region?: string } = {}) {
     if (open) return;
     build();
@@ -913,11 +936,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     root.append(el);
     aim.textContent = purpose(game);
     size();
-    for (const k of el.querySelectorAll<HTMLElement>('.ul-map-cap')) {
-      const word = game.input.device === 'touch' ? '' : k.dataset[game.input.device === 'pad' ? 'pad' : 'key']!;
-      k.textContent = word;
-      k.hidden = !word;
-    }
+    labelKeys();
     refresh();
     describe();
     fitPin();
@@ -979,11 +998,15 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     margins();
   });
   watch.observe(root);
+  // A long purpose wraps. Keep Marks below the last line at every text size.
+  const fitKey = new ResizeObserver(() => el.style.setProperty('--key-top', head.offsetTop + head.offsetHeight + 8 + 'px'));
+  fitKey.observe(head);
 
   /* ---------- every step, every picture ---------- */
   function update(dt: number) {
     now += dt;
     if (!open) return;
+    if (device !== game.input.device) labelKeys();
     padHands(dt);
     const on = (a: string, b = '') => (held.has(a) || held.has(b) ? 1 : 0);
     const q = on('KeyE') - on('KeyQ'),
@@ -1245,6 +1268,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     state: () => ({ world, region, chosen, ends, legend, dist: goal.dist, yaw: goal.yaw, marks: marks.length }),
     dispose() {
       watch.disconnect();
+      fitKey.disconnect();
       clearTimeout(saying);
       chart?.dispose();
       el.remove();

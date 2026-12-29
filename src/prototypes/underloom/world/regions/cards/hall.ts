@@ -28,7 +28,7 @@ export const after = (r: Kit) => r.flag('#reader');
 
 export const oak: Coat = { ...k.bears.wood, cell: 5 };
 export const iron: Coat = { tex: 'iron', tint: k.hue.iron, solid: 'metal', cell: 5 };
-export const maple: Coat = { tex: 'maple', tint: 0xd9e2f1, glow: 0.19, cell: 1.2, solid: 'wood' };
+export const stockFloor: Coat = { tex: 'pasteboard', tint: 0xe1dacf, glow: 0.24, cell: 1.2, solid: 'wood' };
 export const parquet: Coat = { ...k.floor, cell: 2.5 };
 export const panel: Coat = { ...k.wall, cell: 3.5 };
 /** What the gallery is cut into. */
@@ -188,7 +188,7 @@ export interface ShellOptions extends SideOptions {
 }
 export function shell(m: Mason, r: Kit, o: ShellOptions = {}) {
   if (o.floor !== false) r.floor(o.floor ?? parquet);
-  for (const [f, own] of [['n', o.north], ['s', o.south], ['e', o.east], ['w', o.west]] as const) side(m, r, f, { coat: o.coat, from: o.from, to: o.to, piers: o.piers, shelves: o.shelves, ...own });
+  for (const [f, own] of [['n', o.north], ['s', o.south], ['e', o.east], ['w', o.west]] as const) side(m, r, f, { coat: o.coat, from: o.from, to: o.to, piers: o.piers, sill: o.sill, shelves: o.shelves, ...own });
   if (o.lid !== false && !r.plan.open) lid(m, r);
 }
 export function lid(m: Mason, r: Kit, y = r.h - 0.6) {
@@ -225,10 +225,41 @@ export function leaf(m: Mason, w: number, d: number, coat: Coat, o: { up?: numbe
     m.quad(u, v, over(1, 0.003), over(1, 0.003), { ...shade, tint: dark, glow: g * 0.5 });
     // Bent over, not creased: it goes up first and then in.
     const tip = over(0.78, s * 0.24);
-    m.quad(u, v, tip, tip, { ...(o.back ?? face), solid: false, cell: 99, double: true });
+    m.quad(u, v, tip, tip, { ...(o.back ?? face), solid: false, cell: 99, double: o.back?.double ?? true });
   }
   m.poly(pts, face);
 }
+/** Sheets pasted across a worn way. The old holes along the margin
+ * have been stopped up with pulp. One corner comes away from the paste. */
+export function looseCard(m: Mason, x: number, y: number, z: number, yaw: number, w: number, d: number, turn = 0.52) {
+  m.at(x, y, z, yaw, () => {
+    leaf(m, w, d, { ...stockFloor, tint: 0xfff0d1, glow: 0.36 }, {
+      up: [0], turn, y: 0.013, wide: 0.12, yaw, dark: 0x715144, floor: 0xcab596,
+      back: { tex: 'plain', tint: 0xfbd09c, glow: 0.55, double: false },
+    });
+    for (let i = 0; i < Math.floor(d / 0.42) - 1; i++) {
+      const u = w / 2 - 0.21, v = -d / 2 + 0.36 + 0.42 * i;
+      m.poly(Array.from({ length: 8 }, (_, j): P => [u + Math.sin(j * tau / 8) * 0.094, 0.018, v + Math.cos(j * tau / 8) * 0.094]),
+        { tex: 'plain', tint: i % 3 ? 0xcba880 : 0x815742, glow: 0.24, solid: false, cell: 99 });
+    }
+  });
+}
+
+/** Keep the fibres and the joints under the buff stripe worn by feet. */
+export function wear(m: Mason, x: number, y: number, z: number, yaw: number, length: number, width = 1, edgeTint = stockFloor.tint!) {
+  const n = Math.ceil(length / 1.7);
+  const p = (i: number, side: number): P => {
+    const t = length * (i / n - 0.5), s = width * side * (1 + 0.12 * Math.sin(i * 2.7 + side)) + 0.12 * Math.sin(i + x);
+    return [x + t * Math.sin(yaw) + s * Math.cos(yaw), y + 0.007, z + t * Math.cos(yaw) - s * Math.sin(yaw)];
+  };
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+    const a = Math.max(s, 0), b = Math.min(s, 0), buff = 0xdeb180, pale = edgeTint;
+    const colour = (i: number, edge: number) => edge || !i || i === n ? pale : buff;
+    m.quad(p(i, a), p(i, b), p(i + 1, b), p(i + 1, a), { ...stockFloor, solid: false, cell: 99 }, undefined,
+      { tint: [colour(i, a), colour(i, b), colour(i + 1, b), colour(i + 1, a)] });
+  }
+}
+
 /** `open`: sides where the boards go on into another deck, with no pale edge. */
 export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y: number, o: { rail?: string; wall?: string; open?: string; thick?: number; top?: Coat } = {}) {
   const [x, z, w, d, t] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, o.thick ?? 0.5];
@@ -402,41 +433,59 @@ export function hung(m: Mason, x: number, y: number, z: number, w: number, h: nu
     for (const q of [0.01, h - 0.17]) m.box(0, q, 0, w - 0.03, 0.16, t + 0.08, deco(pages));
   });
 }
-/** The copyists test a length of chain against the light before threading it.
- * A brass throat around each punch. The holes and their light on the maple
- * are laid out from the same card. Local +z is towards the reader. */
+/** Hold one leaf by four brass spring clips. Its free edge bows towards
+ * the reader. The same punch cuts the paper and lights the floor. */
 export function proof(m: Mason, rows: string[], step: number, bottom: number, run: number, skew: number, floor = 0.026) {
-  const brass: Coat = { tex: 'brass', tint: 0xe5b375, glow: 0.45, solid: false, cell: 99 };
-  const light: Coat = { tex: 'plain', tint: 0xfff2cb, glow: 1.35, solid: false, cell: 99 };
-  const face: Coat = { tex: 'rag', tint: 0xa4aabe, glow: 0.2, solid: false, cell: 99 };
-  const w = rows[0].length * step, h = rows.length * step;
+  const clip: Coat = { tex: 'brass', tint: 0xffbf63, glow: 0.54, solid: false, cell: 99 };
+  const light: Coat = { tex: 'plain', tint: 0xffefbb, glow: 1.3, solid: false, cell: 99 };
+  const face: Coat = { tex: 'rag', tint: 0xffe4ad, glow: 0.31, solid: false, cell: 99 };
+  const w = rows[0].length * step, h = rows.length * step, margin = 0.135, depth = 0.071;
+  const sheet = (x: number, y: number, z = 0): P => [x, y, z + 0.056 * Math.sin((x / w + 0.5) * Math.PI) + 0.081 * (1 - (y - bottom) / h) ** 2];
+  const lip = { ...face, tint: 0xbb7544 };
   for (const s of [-1, 1]) {
-    m.box(s * (w / 2 + 0.072), bottom - 0.1, -0.06, 0.144, h + 0.2, 0.18, brass);
-    m.box(0, bottom + (s < 0 ? -0.09 : h), -0.04, w, 0.09, 0.15, brass, 'ew');
+    const a = s * w / 2, b = a + s * margin;
+    const l = Math.min(a, b), r = Math.max(a, b);
+    m.quad(sheet(l, bottom), sheet(r, bottom), sheet(r, bottom + h), sheet(l, bottom + h), face);
+    const outer = s > 0 ? 0 : -depth, inner = -depth - outer;
+    m.quad(sheet(b, bottom, outer), sheet(b, bottom, inner), sheet(b, bottom + h, inner), sheet(b, bottom + h, outer), lip);
+    const lo = s < 0 ? bottom - margin : bottom + h;
+    for (let i = 0; i < 8; i++) {
+      const l = (i / 8 - 0.5) * (w + margin * 2), r = l + (w + 2 * margin) / 8;
+      m.quad(sheet(l, lo), sheet(r, lo), sheet(r, lo + margin), sheet(l, lo + margin), face);
+      const edge = s < 0 ? lo : lo + margin;
+      m.quad(sheet(l, edge, outer), sheet(r, edge, outer), sheet(r, edge, inner), sheet(l, edge, inner), lip);
+    }
+    for (const x of [-w * 0.38, w * 0.38]) {
+      const y = s < 0 ? bottom - 0.24 : bottom + h - 0.06;
+      m.box(x, y, 0.074, 0.18, 0.3, 0.17, clip);
+      m.box(x, s < 0 ? y : y + 0.215, -0.1, 0.18, 0.085, 0.29, clip);
+      m.bar([x - 0.138, y + 0.15, 0.17], [x + 0.138, y + 0.15, 0.17], 0.047, clip, 8);
+    }
   }
   const n = step < 0.4 ? 8 : 12;
   rows.forEach((row, j) => [...row].forEach((ch, i) => {
     const x = (i + 0.5) * step - w / 2, y = bottom + h - (j + 0.5) * step, d = step / 2;
     if (ch !== 'x') {
-      m.quad([x - d, y - d, 0], [x + d, y - d, 0], [x + d, y + d, 0], [x - d, y + d, 0], face);
+      m.quad(sheet(x - d, y - d), sheet(x + d, y - d), sheet(x + d, y + d), sheet(x - d, y + d), face);
       return;
     }
     const rim: P[] = [], sun: P[] = [];
     for (let k = 0; k < n; k++) {
       const a = (k / n + 0.125) * tau, u = Math.cos(a), v = Math.sin(a), r = step * 0.32;
-      rim.push([x + u * r, y + v * r, -0.073]);
+      rim.push(sheet(x + u * r, y + v * r, -depth));
       sun.push([x + skew * y + u * r * 0.93, floor, y * run - v * r * run * 0.88]);
     }
-    m.poly(rim, light);
-    m.poly(sun, { ...light, glow: 1.14 - (rows.length - j) * 0.064 });
+    m.poly(rim, { ...light, glow: 1.24 - j * 0.035 });
+    m.poly(sun, { ...light, glow: 1.18 - (rows.length - j) * 0.06 });
     const edge = (k: number, square: boolean): P => {
       const [a, b] = rim[k], f = square ? step * 0.5 / Math.max(Math.abs(a - x), Math.abs(b - y)) : 1;
-      return [x + (a - x) * f, y + (b - y) * f, 0];
+      return sheet(x + (a - x) * f, y + (b - y) * f);
     };
     for (let k = 0; k < n; k++) {
       const q = (k + 1) % n;
       m.quad(edge(k, true), edge(q, true), edge(q, false), edge(k, false), face);
-      m.quad(edge(k, false), edge(q, false), rim[q], rim[k], brass);
+      const graze = 0.49 - 0.34 * Math.sin(tau * (k + 1.5) / n);
+      m.quad(edge(k, false), edge(q, false), rim[q], rim[k], { ...lip, glow: graze });
     }
   }));
 }

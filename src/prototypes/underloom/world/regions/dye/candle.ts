@@ -47,8 +47,8 @@ const free: Dab = ([x, y, z], n) => {
 
 export const waxworks: Shape = (m, r) => {
   const q = chance(m, 3, 1, 3, 1),
-    wax: Coat = { tex: 'plain', solid: 'stone', cell: 99 },
-    flow: Coat = { tex: 'plain', solid: 'stone', cell: 99 };
+    wax: Coat = { tex: 'planished', solid: 'stone', cell: 99 },
+    flow: Coat = { tex: 'runwax', solid: 'stone', cell: 99 };
   r.floor({ tex: 'roving', tint: 0xf0b48c, solid: 'stone', cell: 3, glow: 0.5 });
   // It is nothing but what has dripped: pool over pool, each with a pale edge, and light in the middle.
   skin(m, Array.from({ length: 24 }, (_, j) => Array.from({ length: 24 }, (_, i): P => [-17.4 + (i * 34.8) / 23, 0.012, 17.4 - (j * 34.8) / 23])), { tex: 'plain', solid: false, cell: 99 }, ([x, , z]) => {
@@ -66,12 +66,22 @@ export const waxworks: Shape = (m, r) => {
     round: [5, 1.4, 2.4, 5],
     each: 1.18,
     ys: [0, 0.8, 2.4, 4.2, 5.6, 7, 8.4, 9.8, 11.4, 13.6, 16.6],
-    off: (x, y, z) => fold(x, y, z) * 0.55 + 0.62 * smooth(-0.5, 0.5, y - hem(x, z)) + 0.9 * Math.max(0, 1 - y / 1.6) ** 2 * (x > 14 ? 0.3 : 1),
+    off: (x, y, z) => fold(x, y, z) * 0.55 + 0.62 * smooth(-0.5, 0.5, y - hem(x, z)) + 0.4 * Math.max(0, 1 - y / 1.6) ** 2 * (x > 14 ? 0.3 : 1),
     crown,
     rings: 6,
     bend: 0.45,
     open: (x, z) => Math.hypot(x - WX, z - WZ) < WR - 0.5,
   });
+  // Melted stumps have left pools nested in one another. Follow
+  // their scalloped edges from the cold bed to the dipping pan.
+  for (const [x, z, R] of [[-9.6, -9.4, 3.6], [-10.6, 10.4, 4.2], [7.4, -7.6, 3.5], [8.6, 1.2, 2.8], [-1, 8, 4.9]]) {
+    const rim = (t: number, h: number) => Array.from({ length: 48 }, (_, i): P => {
+      const a = tau * i / 48, r = t * (R + 0.3 * Math.cos(a * 4 + x) + 0.15 * Math.sin(a * 7 + z));
+      return [x + r * Math.sin(a), h, z + r * Math.cos(a)];
+    });
+    skin(m, [rim(1, 0.02), rim(0.976, 0.084), rim(0.85, 0.054), rim(0.77, 0.086), rim(0.74, 0.11), rim(0.25, 0.12)],
+      { tex: 'planished', solid: 'stone' }, ([, h]) => [blend(0xb46839, 0xffdc9e, smooth(0.04, 0.1, h)), 0.64], { closed: true });
+  }
   // Its lip, all drips, and the day over it.
   turned(m, WX, 21.4, WZ, [[0, WR + 0.5], [2, WR + 0.1]], 24, { ...flow, tint: 0xfffaec, glow: 0.95 }, { inner: true, caps: false });
   eye(m, r, [WX - 4.4, WX + 4.4, WZ - 4.4, WZ + 4.4], { down: 21, power: 2, bars: false, color: 0xfff4e0 });
@@ -94,6 +104,9 @@ export const waxworks: Shape = (m, r) => {
       return R * flare * (1 + 0.14 * Math.sin(k * 5 + t * 3) + 0.07 * Math.sin(k * 9 - t * 5));
     }, wax, free, { n: 15, fine: 1, caps: o.to ? 'b' : '' });
   };
+  // A thick buttress where the low west fold meets the floor.
+  turned(m, -15.4, 0, 9.6, [[0, 2.12], [0.18, 2.16], [0.94, 1.83], [1.36, 1.48], [1.6, 0.95], [1.7, 0.24]], 24,
+    { ...flow, tint: 0xd68753, glow: 0.54 }, { caps: 'top' });
   column(-9.6, -9.4, 1.5, { lean: [0.9, 0.5] });
   column(-10.6, 10.4, 1.7, { lean: [-0.6, 0.8] });
   column(7.4, -7.6, 1.15, { lean: [-0.7, 0.4] });
@@ -124,22 +137,45 @@ export const waxworks: Shape = (m, r) => {
   }
   r.halo(pan[0], 3.2, pan[2], 0xffc878, 4, 0.18, 0.05);
 
+  // The last dip is still on the crown over the pan. Pairs of
+  // candles hang from a common wick, some scarcely thicker than it.
+  const bronze = deco({ tex: 'iron', tint: 0x9d582b, glow: 0.5 });
+  const crownAt = (a: number, y: number, rad = 3.5): P => [-1 + Math.sin(a) * rad, y, 8 + Math.cos(a) * rad];
+  for (let i = 0; i < 36; i++) {
+    const a = i * tau / 36, b = (i + 1) * tau / 36;
+    m.bar(crownAt(a, 11.6), crownAt(b, 11.6), 0.144, bronze, 8);
+    if (i % 9 === 0) {
+      const [x, , z] = crownAt(a, 11.6);
+      m.bar([x, 11.6, z], [x, crown(x, z) + 0.14, z], 0.059, bronze, 7);
+    }
+    if (i % 2 || i === 8 || i === 10) continue;
+    const start = 10.6 - Math.cos(7 * a) * 0.36;
+    for (const sign of [-1, 1]) {
+      const p = crownAt(a + sign * 0.052, start);
+      const height = 2.2 + Math.sin(3 * a + sign) * 1.22 + 2.8 * Math.cos(a) ** 2;
+      m.bar(crownAt(a, 11.67), p, 0.034, bronze, 6);
+      turned(m, p[0], start - height, p[2], [[0, 0.07], [0.16, 0.17], [height * 0.88, 0.14], [height, 0.05]], 10,
+        { ...flow, tint: i % 3 ? 0xffca77 : 0xffe7b6, glow: 0.85, solid: false });
+    }
+  }
+  m.lamp(-1, 5, 8, 0xff8816, 15, 6.4);
+  r.halo(-1, 3.6, 8, 0xff9825, 8, 0.58, 0.06);
   // Candles, where people have stood them: on the steps, by the bed, along the pan. Nobody has ever run out.
   const candle = (x: number, y: number, z: number, h: number, on: boolean) => {
-    turned(m, x, y - 0.01, z, [[0, 0.2], [0.05, 0.13], [0.1, 0.075], [h, 0.07]], 7, deco({ tint: 0xfff4dc, glow: 0.75 }));
+    turned(m, x, y - 0.01, z, [[0, 0.2], [0.05, 0.13], [0.1, 0.075], [h, 0.07]], 7, deco({ tex: 'runwax', tint: on ? 0xffb04e : 0xb27554, glow: 0.68 }));
     if (!on) return;
     turned(m, x, y + h, z, [[0.02, 0.012], [0.09, 0.045], [0.24, 0.006]], 6, deco({ tint: 0xffd070, glow: 1 }), { caps: false });
-    r.halo(x, y + h + 0.12, z, 0xffb858, 0.5, 0.5, 0.25);
+    r.halo(x, y + h + 0.12, z, 0xffb858, 1.72, 0.88, 0.25);
   };
 
   /* The way up: laid in stone once, and dripped on ever since. A step is dark at its foot and pale along its edge, so that one can count them. */
   const EDGE = 0xfff0cc,
     CREASE = 0xb4623c,
-    tread: Coat = { ...wax, tint: 0xffffff },
+    tread: Coat = { ...wax, tint: 0xc48955 },
     /** Over the ground from a to e: right is +x, on is -z. */
     along = (a: P, e: P, build: (run: number, rise: number) => void) => m.at(a[0], a[1], a[2], Math.atan2(a[0] - e[0], a[2] - e[2]), () => build(Math.hypot(e[0] - a[0], e[2] - a[2]), e[1] - a[1])),
     level = (a: P, e: P) => {
-      shelf(m, a, e, 3.2, { coat: { ...flow, tint: 0xd88c64, glow: 0.55 }, top: { ...wax, tint: 0xeeb488, glow: 0.8 } });
+      shelf(m, a, e, 3.2, { coat: { ...flow, tint: 0xd88c64, glow: 0.55 }, top: { ...wax, tint: 0xc37645, glow: 0.62 } });
       along(a, e, (run) => {
         const n = Math.max(2, Math.round(run / 1.4)),
           at = (i: number, k: number): P => [-1.6 + k * 0.8, 0.008, (-run * i) / n],
@@ -147,7 +183,7 @@ export const waxworks: Shape = (m, r) => {
           c = ([x, , z]: P) => blend(0xc87c50, EDGE, Math.max(0, Math.min(1, 0.72 - Math.abs(x) * 0.3 + 0.42 * lumps(a[0] + x * 2, 0, a[2] + z * 2, 3))));
         for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) {
           const q: [P, P, P, P] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)];
-          m.quad(...q, { ...tread, solid: false }, undefined, { tint: q.map(c) as [number, number, number, number], glow: [0.8, 0.8, 0.8, 0.8] });
+          m.quad(...q, { ...tread, solid: false }, undefined, { tint: q.map(c) as [number, number, number, number], glow: [0.57, 0.57, 0.57, 0.57] });
         }
       });
     },
@@ -181,6 +217,19 @@ export const waxworks: Shape = (m, r) => {
   steps([6, 11, -15.8], [0, 14, -15.8]);
   level([0, 14, -15.8], [-17.4, 14, -15.8]);
   level([-15.8, 14, -14.2], [-15.8, 14, -1.4]);
+  // A taper set down on each landing has melted into a puddle.
+  // Three curls cool on the boards below the wick.
+  for (const [x, y, z, side] of [[14.46, 8, -0.62, 1], [-14.46, 14, -3.74, -1]]) {
+    const at = (a: number, w: number, h: number): P => [x + side * Math.cos(a) * w, y + h, z + (0.7 + 0.22 * Math.sin(3 * a)) * Math.sin(a) * w];
+    for (const rad of [1.46, 1.03, 0.63]) {
+      const band = (k: number, h: number) => Array.from({ length: 25 }, (_, i) => at((i / 24 - 0.5) * 3.18, rad * k, h));
+      skin(m, [band(1, 0.018), band(0.96, 0.084), band(0.8, 0.036), band(0.67, 0.022)],
+        { tex: 'planished', solid: false }, ([, height]) => [blend(0xb67537, 0xffde8b, smooth(y, y + 0.08, height)), 0.76], { flip: side > 0 });
+    }
+    candle(x, y, z, 0.47, true);
+    candle(x + side * 0.2, y, z - 0.27, 0.26, false);
+    m.lamp(x, y + 0.72, z, 0xffa13b, 4.6, 2.8);
+  }
   // What has run off its edge has set under it, thick, down and back to the wall: that is what holds it up by now.
   const edge: [P, P][] = [[[14.2, 8, 3.6], [14.2, 8, -2.6]], [[14.2, 8, -2.6], [14.2, 11, -8.6]], [[14.2, 11, -8.6], [14.2, 11, -14.2]], [[14.2, 11, -14.2], [6, 11, -14.2]], [[6, 11, -14.2], [0, 14, -14.2]], [[0, 14, -14.2], [-14.2, 14, -14.2]], [[-14.2, 14, -14.2], [-14.2, 14, -1.4]]];
   for (const [a, b] of edge) {
@@ -213,7 +262,7 @@ export const waxworks: Shape = (m, r) => {
         const [u, v, w] = last;
         for (const h of [0.34, 0.6]) {
           const low: P = [(x + u) / 2, (y + v) / 2 + h - 0.09, (z + w) / 2];
-          m.bar([u, v + h, w], low, 0.022, deco({ tex: 'twist', tint: 0xd89868, glow: 0.4 }), 4);
+          m.bar([u, v + h, w], low, 0.022, deco({ tex: 'twist', tint: 0x602515, glow: 0.34 }), 4);
           m.bar(low, [x, y + h, z], 0.022, deco({ tex: 'twist', tint: 0xd89868, glow: 0.4 }), 4);
         }
         m.clip((x + u) / 2, Math.min(y, v), (z + w) / 2, Math.abs(x - u) + 0.1, 0.85 + Math.abs(y - v), Math.abs(z - w) + 0.1, 'stone');

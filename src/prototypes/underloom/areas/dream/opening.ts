@@ -439,9 +439,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     s.sound('bell-high', bells[BELLS - 1].at, { pitch: 2 ** ((TUNE[4] - 5) / 12), gain: 0.8 });
     bells[BELLS - 1].rung = 0;
     await s.wait(1.5);
-    await s.caption('‘I am so sorry.’', 2.3);
+    await s.caption('‘I’ll cut your thread.’', 2.3);
     await s.wait(0.4);
-    await s.caption('‘I am going to cut your thread. Would you mind?’', 3.6);
+    await s.caption('‘I am so sorry. Would you mind?’', 3.6);
     // He is too polite to watch himself do it, and looks away: and so one sees, from the side, what he has for a bill.
     him.gaze = HIM.clone().add(ASIDE);
     await s.wait(1.3);

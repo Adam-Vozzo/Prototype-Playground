@@ -14,7 +14,6 @@ import { valley } from './valley';
 import { silks } from './rowend';
 import { ease, LET, local, moving, SHY, stroke, type Beat } from './stroke';
 
-const signal: Coat = { tex: 'twist', uv: 0.46, tint: 0xffb30a, solid: false, glow: 0.92, cell: 10 };
 const cast: Coat = { ...k.cast, cell: 4 },
   steel: Coat = { ...k.iron, cell: 4 };
 const bed = (r: Room) => {
@@ -174,10 +173,12 @@ function nextGap(r: Room) {
 function board(r: Room, b: Beat, x: number, y: number, z: number, long: number, wide: number, turn: number) {
   const part = r.m.part(() => {
       const m = r.m;
-      m.box(long / 2, -0.34, 0, long - 0.1, 0.34, wide, { ...k.wood, tint: 0xffb082, glow: 0.43, cell: 4 });
-      m.box(long / 2, 0.015, 0, long - 0.09, 0.035, 0.39, signal);
+      m.box(long / 2, -0.34, 0, long - 0.1, 0.2, wide, { ...cast, tint: 0x583844 });
+      m.clip(long / 2, -0.14, 0, long - 0.1, 0.14, wide, 'wood');
+      k.packing(m, 0.05, long - 0.05, 0, 0, wide);
+      for (const s of [-1, 1]) m.box(long / 2, 0.021, s * 0.19, long - 0.09, 0.024, 0.058, k.bone);
       const band: Coat = { tex: 'blackoak', tint: 0x984333, glow: 0.63, cell: 10, solid: false };
-      const pin: Coat = { tex: 'bellmetal', tint: 0xffe0b9, glow: 0.76, cell: 10, solid: false };
+      const pin: Coat = { tex: 'bellmetal', tint: 0xc9ab8f, glow: 0.76, cell: 10, solid: false };
       for (const side of [-1, 1]) {
         m.box(long / 2, -0.45, side * 2.33, long - 0.15, 0.56, 0.38, band);
         for (const x of [0.45, 2.5, 4.7, 6.9, 8.9]) {
@@ -188,7 +189,7 @@ function board(r: Room, b: Beat, x: number, y: number, z: number, long: number, 
         }
       }
       for (const s of [-1, 1]) r.m.box(long / 2, -0.62, s * (wide / 2 - 0.5), long - 0.5, 0.28, 0.4, cast);
-      r.m.box(long - 0.2, 0, 0, 0.14, 0.1, wide - 0.4, { tex: 'plain', tint: 0xf4c878, solid: false, cell: 99, glow: 0.4 });
+      r.m.box(long - 0.2, 0, 0, 0.14, 0.1, wide - 0.4, { tex: 'plain', tint: 0xc6aa89, solid: false, cell: 99, glow: 0.4 });
     }, true),
     q = new T.Quaternion(),
     axis = new T.Vector3(0, 0, 1);
@@ -207,14 +208,14 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
     who = r.marks('help')[i],
     [x, y, z] = local(r, at),
     [hx, hy, hz] = local(r, who),
-    cloth = { ...k.wood, tint: silks[i], glow: 0.59, cell: 4 },
+    cloth = { ...k.cloth, tint: silks[i], glow: 0.48, cell: 4 },
     part = r.m.part(() => {
       r.m.box(0, -0.24, 0, 3.2, 0.24, 3.4, cloth);
       // On the steep return the two lips make a shallow stair.
       for (const s of [-1, 1]) {
         const rise = i >= 4 ? -s * 0.39 : 0;
         r.m.box(0, rise - 0.49, 1.98 * s, 3.16, 0.49, 0.59, cloth);
-        r.m.box(0, rise - 0.08, 2.264 * s, 3.18, 0.14, 0.15, signal);
+        r.m.box(0, rise - 0.08, 2.264 * s, 3.18, 0.14, 0.15, k.bone);
       }
       // At the head of the hoops the tread hides its own handle.
       // Split it at the hub and take both arms round the near corners.
@@ -261,8 +262,7 @@ function onward(r: Room) {
     parts = at.map(([x, y, z], i) => {
       const part = r.m.part(() => {
         if (i === at.length - 1) r.m.at(-x, -y, -z, 0, () => porch(r.m, r, 're-6'));
-        r.m.box(0, -0.35, 0, 2.92, 0.35, 3.2, { ...k.cloth, tint: 0xe9e0cc, cell: 4 });
-        for (const s of [-1, 1]) r.m.box(0, -0.06, s * 1.6, 2.92, 0.14, 0.14, { tex: 'twist', tint: 0xe9b44c, solid: false, cell: 9 });
+        r.m.at(0, 0, 0, Math.PI / 2, () => k.web(r.m, 0, 0, 0, 3.2, 2.92, 0xb9a0a0, 0x753b61));
       }, true);
       return { set: moving(r, part, x, -60, z), node: part.node, x, y, z };
     });
@@ -300,7 +300,7 @@ function onward(r: Room) {
 
 /** Give the wheel or high ring the first glance. As soon as
  * the player looks about, leave the camera entirely to them. */
-function glance(r: Room, sill: V3, pitch: number, yaw?: number) {
+function glance(r: Room, sill: V3, pitch: number | (() => number), yaw?: number) {
   let released = true;
   r.onEnter(() => { released = false; });
   r.onLeave(() => { released = true; });
@@ -312,7 +312,8 @@ function glance(r: Room, sill: V3, pitch: number, yaw?: number) {
       return;
     }
     const k = 1 - Math.exp(-dt * 5);
-    rigging.pitch += (pitch - rigging.pitch) * k;
+    const aim = typeof pitch === 'number' ? pitch : pitch();
+    rigging.pitch += (aim - rigging.pitch) * k;
     if (yaw !== undefined) {
       const angle = yaw - rigging.yaw;
       rigging.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
@@ -357,7 +358,8 @@ const rooms: Lives = {
   },
   async batten(r) {
     const b = stroke(r, 7.2);
-    glance(r, r.p(-33, 0, -16.6), -0.21);
+    glance(r, r.p(-33, 0, -16.6), -0.27, 0.91);
+    glance(r, r.p(-31.6, 28, 10.09), -0.043, 1.53);
     bed(r);
     rings(r);
     for (const [i, q] of r.marks('board').entries()) {
@@ -369,7 +371,8 @@ const rooms: Lives = {
   },
   async rowend(r) {
     const b = stroke(r, 6.2);
-    glance(r, r.p(33, 0, 0), -0.23);
+    glance(r, r.p(33, 0, 0), -0.25, -1.94);
+    glance(r, r.p(31.65, 18, 12.2), 0.06, -1.69);
     rings(r);
     r.marks('step').forEach((_, i) => step(r, b, i, () => !!helped[i]?.when(now(r.game))));
     await last.rowend(r);
@@ -396,12 +399,16 @@ const rooms: Lives = {
     r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth. A tailor has pinned up a note. "When he bows, mind the gleam on his waistcoat."' }, 2.4);
   },
   async fell(r) {
-    glance(r, r.p(0, 22, -31.1), 0.11);
+    // In a fresh room the knot behind the hero still lifts the
+    // camera over itself. Once unpicked it leaves a clear sightline.
+    const door = r.p(0, 22, -31.1);
+    glance(r, door, () => r.game.save.doors['re-5'] ? 0.053 :
+      0.053 - 0.46 * (1 - T.MathUtils.smoothstep(r.game.player.pos.z - door.z, 0, 2.2)), 0);
     onward(r);
     await last.fell(r);
   },
   async hook(r) {
-    glance(r, r.p(13.8, 0, 0.3), 0.27, -0.86);
+    glance(r, r.p(13.8, 0, 0.3), 0.065, -1.03);
     valley(r);
     await last.hook(r);
   },

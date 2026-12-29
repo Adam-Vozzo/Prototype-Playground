@@ -1,6 +1,7 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { around, beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, leaf, maple, mix, oak, pages, panel, paper, parquet, porch, proof, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
+import { around, beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, leaf, looseCard, stockFloor, mix, oak, pages, panel, paper, porch, proof, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
+import { runner } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -175,7 +176,7 @@ function lain(m: Mason, y: number, from: number, to: number) {
     for (let j = 0; j < 3; j++) {
       const [near, off] = [far[j], far[j + 1]], [g0, g1] = [j, j + 1].map((q) => power * (1 - q / 3) ** 1.4),
         tone = [g1, g0, g0, g1].map((g) => (g > 0 ? 0xffdcae : 0xdcc8ac));
-      m.quad(at(a, off, y + 0.014), at(a, near, y + 0.014), at(z, near, y + 0.014), at(z, off, y + 0.014), { ...maple, solid: false, cell: 99 }, undefined, { tint: tone, glow: [g1, g0, g0, g1] });
+      m.quad(at(a, off, y + 0.014), at(a, near, y + 0.014), at(z, near, y + 0.014), at(z, off, y + 0.014), { ...stockFloor, solid: false, cell: 99 }, undefined, { tint: tone, glow: [g1, g0, g0, g1] });
     }
   }
 }
@@ -281,7 +282,7 @@ function filing(m: Mason, upper: boolean) {
     for (const h of [0.18, 3.97]) m.box(s * 2.19, h, -0.54, 0.27, 0.15, 0.89, brass, 'n');
   }
   if (upper) {
-    m.box(0, 0.89, -0.23, 3.38, 3.09, 0.26, oakBlue, 'n');
+    for (const h of [0.8, 3.96]) m.box(0, h, -0.21, 3.33, 0.09, 0.39, brass, 'n');
     proof(m, cards.index.rows, 0.36, 1, 1.57, -0.99, 0.053);
     // The birds stand out against the baize behind the service bell.
     m.box(0, 0.8, -0.08, 3.84, 0.21, 0.16, deco({ tex: 'felt', tint: 0x1a4f56 }), 'nb');
@@ -298,32 +299,30 @@ function filing(m: Mason, upper: boolean) {
     }
   }
   m.box(0, 0, -0.02, 4.06, 0.68, 0.68, back, 'nb');
-  m.box(0, 0.68, -0.01, 4.26, 0.12, 0.98, oakBlue, 'n', { ...maple, glow: 0.41 });
+  m.box(0, 0.68, -0.01, 4.26, 0.12, 0.98, oakBlue, 'n', { ...stockFloor, glow: 0.41 });
   m.box(0, 0.7, 0.488, 4.26, 0.044, 0.03, brass, 'n');
 }
 
 const index: Shapes['index'] = (m, r) => {
-  r.floor({ ...maple, cell: 2.5, glow: 0.23 });
+  r.floor({ ...stockFloor, cell: 2.5, tint: 0xb1a8a1, glow: 0.16 });
   r.mist(0, -1, 0, 54, 49, 54, 0xbfc7dc, 0.0032);
   // The short angled passage opens onto the whole reader.
   r.mark('spawn.ca-2', 19.7, 22.03, 20.8, -2.34);
   r.mark('spawn.ca-16', -19.1, 32.03, -2.3, 1.77);
-  const plain = { piers: false, sill: maple, coat: { ...panel, glow: 0.16, cell: 6 } };
+  const plain = { piers: false, sill: stockFloor, coat: { ...panel, glow: 0.16, cell: 6 } };
   for (const s of 'nsew') side(m, r, s as 'n', s === 's' ? { ...plain, wins: [{ at: 0, y: 24, w: 4.4, h: 6.4 }, { at: 0, y: 34, w: 4.4, h: 4.2 }] } : plain);
   // The corner with two doors in it, one over the other.
   const nook: Gap[] = [];
   for (const [y, high] of [[0, 4.4], [RING.one, 4.4]]) {
     const [p, q, e] = [13.2, 17.6, 23.4];
     nook.push({ a0: Math.atan2(p, q), a1: Math.atan2(q, p), y0: y, y1: y + high });
-    if (y) for (const f of [[[p, q], [p, e], [q, e], [q, p]], [[q, p], [q, e], [e, e], [e, p]]]) m.quad(...(f.map(([x, z]) => [x, y + 0.004, z]) as [P, P, P, P]), { ...maple, cell: 0.8 });
+    if (y) for (const f of [[[p, q], [p, e], [q, e], [q, p]], [[q, p], [q, e], [e, e], [e, p]]]) m.quad(...(f.map(([x, z]) => [x, y + 0.004, z]) as [P, P, P, P]), { ...stockFloor, cell: 1.2, tint: 0xbfb5ac, glow: 0.18 });
     for (const f of [[[p, q], [q, p], [q, e], [p, e]], [[q, p], [e, p], [e, e], [q, e]]]) m.quad(...(f.map(([x, z]) => [x, y + high, z]) as [P, P, P, P]), { ...oak, foot: 0 });
     m.quad([p, y, e], [p, y, q], [p, y + high, q], [p, y + high, e], panel);
     m.quad([q, y, p], [e, y, p], [e, y + high, p], [q, y + high, p], panel);
-    m.at(17, y, 17, 0.78, () => {
-      for (const x of [-0.72, 0, 0.72]) {
-        m.box(x, 0.025, 0, x ? 0.12 : 1.2, 0.018, 9.36, { tex: 'felt', tint: x === 0 ? 0x167d77 : 0xdfb387, glow: 0.34, solid: false }, 'b');
-      }
-    });
+    runner(m, [[20.2, y + 0.026, 20.25], [18.3, y + 0.026, 18.4], [16.4, y + 0.026, 16.32], [13.7, y + 0.026, 13.66]], 1.48,
+      { tex: 'felt', tint: 0x167d77, glow: 0.34 }, { tex: 'felt', tint: 0xe9c89e, glow: 0.42 });
+    looseCard(m, 15.7, y + 0.002, 19.85, 0.24, 2.66, 1.49);
     m.at(20.58, y, 14.42, 0, () => filing(m, y > 0));
     k.stack(m, 14.14, y, 21.4, 1.55, 1.65, 2.1, { n: 4, lean: 0.16, tint: 0xffddb3 });
     c.lamp(m, r, 19.3, y + 4.4, 16.2, { kind: 'hang', drop: 1.05, color: WHITE, reach: 10, power: y ? 4.4 : 4.6 });
@@ -333,10 +332,10 @@ const index: Shapes['index'] = (m, r) => {
   r.mark('bass', 21.03, 22.81, 14.58, -0.57);
   for (const x of [19.16, 20.33, 21.03]) r.mark('perch', x, 22.81, 14.58);
   // Out over the Harness, south: one window over the other.
-  for (const [y, high] of [[23.6, 7.3], [33.6, 5]]) nook.push(porch(m, r, { face: 's', at: [0, y, 24] }, R, { half: 2.7, high, sill: maple }));
+  for (const [y, high] of [[23.6, 7.3], [33.6, 5]]) nook.push(porch(m, r, { face: 's', at: [0, y, 24] }, R, { half: 2.7, high, sill: stockFloor }));
   const lining = { ...panel, tint: 0x949eb6, glow: 0.28, cell: 1.6 };
   const up = porch(m, r, 'ca-4', R, { y: RING.two, high: 5.4, floor: false }),
-    gaps = [...nook, porch(m, r, 'ca-3', R, { sill: maple, coat: lining }), up, porch(m, r, 'ca-5', R, { half: 1.8, coat: lining }), porch(m, r, 'ca-16', R, { half: 1.7, sill: maple, coat: lining })];
+    gaps = [...nook, porch(m, r, 'ca-3', R, { sill: stockFloor, coat: lining }), up, porch(m, r, 'ca-5', R, { half: 1.8, coat: lining }), porch(m, r, 'ca-16', R, { half: 1.7, sill: stockFloor, coat: lining })];
   climb(m, [-10.7, RING.two, 19.3], [-10.7, RING.two + 2, 22.2], 3.7);
   m.box(-10.7, RING.two, 22.8, 3.7, 2, 1.2, pages, '', paper);
   // Millions of drawers. The tile is exactly a panel wide.
@@ -365,7 +364,7 @@ const index: Shapes['index'] = (m, r) => {
   }
   // Two galleries. The first has a piece out of it, over the last of the great drawers.
   const last = DRAWERS[7].a;
-  ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { top: { ...maple, cell: 2 }, open: [[38 * deg + tau, 51 * deg + tau], [PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
+  ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { top: { ...stockFloor, cell: 2.5, tint: 0xbdb3ae, glow: 0.17 }, open: [[38 * deg + tau, 51 * deg + tau], [PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
   // The low brass rail gives a clear view over the feed rollers.
   const span = tau - 10 * deg, bay = span / Math.round(span / 0.26);
   for (let i = 0; i < 10; i++) {
@@ -375,7 +374,7 @@ const index: Shapes['index'] = (m, r) => {
     if (i === 9) m.bar(at(b, 18.55, 22), at(b, 18.55, 22.73), 0.048, trim, 5);
     m.bar(at(a, 18.55, 22.72), at(b, 18.55, 22.72), 0.07, trim, 5);
   }
-  ringDeck(m, 0, tau, RING.r0, R, RING.two, { top: { ...maple, cell: 2 }, open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
+  ringDeck(m, 0, tau, RING.r0, R, RING.two, { top: { ...stockFloor, cell: 2.5, tint: 0xbdb3ae, glow: 0.17 }, open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
   ringStair(m, 104 * deg, 52 * deg, 15.4, 18.35, RING.one, RING.two);
   // Seen from below first. Two bent oak strings carry the paper treads.
   // A brass shoe under each string sits on the four suspended bearers.
@@ -386,7 +385,7 @@ const index: Shapes['index'] = (m, r) => {
   for (let i = 0; i < 16; i++) {
     const strip = (r0: number, h0: number, r1: number, h1: number, coat: Coat) =>
       m.quad(soffit(i, r0, h0), soffit(i + 1, r0, h0), soffit(i + 1, r1, h1), soffit(i, r1, h1), coat);
-    strip(15.66, 0.62, 18.05, 0.62, { ...string, tex: 'maple', tint: 0xe5ac71 });
+    strip(15.66, 0.62, 18.05, 0.62, { ...string, tex: 'pasteboard', tint: 0xe5ac71 });
     for (const r of [15.66, 18.05]) {
       for (const s of [-0.17, 0.17]) strip(r + s, 0.2, r + s, 0.91, string);
       strip(r - 0.17, 0.91, r + 0.17, 0.91, brass);
@@ -463,6 +462,11 @@ const index: Shapes['index'] = (m, r) => {
   m.bar([2.3, 1.05, -14.8], [2.3, 1.35, -14.5], 0.05, deco(iron), 5);
   m.box(2.3, 1.32, -14.46, 0.16, 0.16, 0.16, { tex: 'plain', tint: k.hue.wax, solid: false, cell: 99 });
   for (const s of [-1, 1]) m.box(s * 1.9, 0, -17.9, 0.26, 39.3, 0.26, { ...oak, cell: 6 }, 'tb');
+  for (const y of [22, 32]) {
+    m.box(-2.8, y, -19.1, 0.17, 0.96, 0.17, deco(oak), 'b');
+    m.bar([-2.8, y + 0.8, -19.1], [-2.48, y + 0.8, -19.1], 0.056, deco(iron), 6);
+    m.box(-2.44, y + 0.72, -19.1, 0.11, 0.18, 0.11, deco({ tex: 'plain', tint: k.hue.wax, glow: 0.42 }));
+  }
   // The track under the catalogue. Eight divisions for each feeding of
   // the machine. Its inner edge is polished by the feet of the copyists.
   for (let i = 0; i < 64; i++) {
@@ -531,7 +535,7 @@ const index: Shapes['index'] = (m, r) => {
     m.lamp(3.8, y + 2.4, 20.3, WHITE, 16, 4.6);
     for (let i = 0; i < 8; i++) {
       const x = -2.2 + i * 0.55, pane = (u: number, d: number): P => [x + u + 0.94 * d, y + 0.016, 23.7 - d];
-      m.quad(pane(0.04, 3.15), pane(0.51, 3.15), pane(0.51, 5.2), pane(0.04, 5.2), { ...maple, solid: false, tint: WHITE }, undefined, { glow: [1.5, 1.5, 0.48, 0.48] });
+      m.quad(pane(0.04, 3.15), pane(0.51, 3.15), pane(0.51, 5.2), pane(0.04, 5.2), { ...stockFloor, solid: false, tint: WHITE }, undefined, { glow: [1.5, 1.5, 0.48, 0.48] });
     }
   }
   board(m, r, cards.index, ...(at(222 * deg, 13, 0.7) as P), 222 * deg + PI, 5.2, { h: 4.4 });
@@ -547,14 +551,26 @@ const index: Shapes['index'] = (m, r) => {
   // The stall's place, under the gallery on the south side.
   r.mark('stall', ...at(2 * deg, 19.4, 0), PI);
   // A case with no handle on the upper gallery, and the drawer that is very slightly open.
-  const [gx, , gz] = at(150 * deg, 20.7);
-  m.at(gx, RING.two, gz, 150 * deg + PI, () => {
+  const [gx, , gz] = at(300 * deg, 20.7);
+  m.at(gx, RING.two, gz, 300 * deg + PI, () => {
+    // A projecting cornice marks the glass from the stall below.
+    m.box(0, 2.82, -0.13, 2.93, 0.16, 2.06, deco({ tex: 'brass', tint: 0xfbc17a, glow: 0.61 }), 'b');
+    m.box(0, 0.93, -1.11, 2.24, 1.68, 0.08, deco({ tex: 'felt', tint: 0x135f60, glow: 0.42 }), 'n');
+    m.lamp(0, 2.36, 0.19, WHITE, 6.5, 2.5);
     m.box(0, 0, -0.5, 2.6, 0.9, 1.3, oak, 'b');
     for (const s of [-1, 1]) m.box(s * 1.2, 0.9, -0.5, 0.2, 1.7, 1.28, oak, 'bt');
     m.box(0, 2.6, -0.5, 2.6, 0.2, 1.3, oak);
     r.mark('glass', 0, 0.9, 0.1);
     r.mark('item:ca-patch-index', 0, 0.95, -0.5);
   });
+  // Bound in red along the return rim. The seal itself belongs to the door.
+  for (const s of [-1, 1]) {
+    const binding = deco({ tex: 'felt', tint: 0xcf5537, glow: 0.45, cell: 2 });
+    const z = -1.7 + s * 1.82;
+    m.box(-21.78, 32, z, 0.45, 4.18, 0.28, binding, 'b');
+    for (const h of [0.24, 2.08, 3.92]) m.box(-21.72, 32 + h, z, 0.47, 0.1, 0.34, deco({ tex: 'brass', tint: 0xffda9c, glow: 0.64 }));
+  }
+  m.lamp(-20.35, 34.8, -1.7, 0xffb473, 7, 2.8);
   r.mark('name', 20.58, 1.9, 15.12);
   for (const [a, y] of [[130, 3.4], [102, 25.2]]) {
     const [x, , z] = at(a * deg, R - 0.02);
@@ -568,25 +584,46 @@ const index: Shapes['index'] = (m, r) => {
 /* ---------- The Copyists' Dormitory ---------- */
 
 const copyists: Shapes['copyists'] = (m, r) => {
-  const chalk = { ...rock, tint: 0xddbaa0, glow: 0.14 };
-  shell(m, r, { lid: false, piers: false, floor: { ...parquet, tint: 0xf3c798, glow: 0.13 }, north: { coat: chalk }, south: { coat: chalk }, east: { coat: chalk, wins: [{ at: 0, y: 1.6, w: 7, h: 6.4, open: true }] } });
-  r.mist(0, -1, 0, 40, 13, 32, 0xffc692, 0.007);
+  const chalk = { ...rock, tint: 0x954f45, glow: 0.17 };
+  shell(m, r, { lid: false, piers: false, floor: { ...stockFloor, tint: 0xb68e77, glow: 0.18 }, north: { coat: chalk }, south: { coat: chalk }, east: { coat: chalk, wins: [{ at: 0, y: 1.6, w: 7, h: 6.4, open: true }] } });
+  r.mist(0, -1, 0, 40, 13, 32, 0xf3ae7c, 0.0032);
   // Shallow vault of stretched linen above the beds.
   const roof = (x: number, j: number): P => [x, 4.2 + 4.5 * Math.sin(j * PI / 10), 11.4 * (j / 5 - 1)];
   for (let j = 0; j < 10; j++) {
     m.quad(roof(-17.4, j), roof(17.4, j), roof(17.4, j + 1), roof(-17.4, j + 1), { tex: 'felt', tint: 0xffdcb9, glow: 0.18, solid: 'cloth', double: true, cell: 4 });
     for (const x of [-14, -8.5, -2.5, 3.5, 9.5, 15.5]) beam(m, roof(x, j), roof(x, j + 1), 0.22, 0.27, deco(oak), 'ns');
   }
+  for (const s of [-1, 1]) m.box(0, 4, s * 11.16, 34.8, 0.42, 0.52, oak);
+  runner(m, [[-15.7, 0.028, 2.8], [-12.5, 0.028, 1.1], [-9.4, 0.028, 0], [-4, 0.028, -0.24], [5, 0.028, 0.14], [10.46, 0.028, 0]], 3.24,
+    { tex: 'felt', tint: 0x20796f, glow: 0.4 }, { tex: 'felt', tint: 0xf9bb77, glow: 0.53 });
+  // A valance on each rib. Bundles of blankets have been stuffed
+  // between the hoops, making small, warm rooms down either side.
+  const fabric = { tex: 'felt', tint: 0xa35244, glow: 0.26, double: true, solid: false, cell: 99 } as const;
   for (const s of [-1, 1]) {
-    m.box(0, 4, s * 11.16, 34.8, 0.42, 0.52, oak);
-    m.box(-1.5, 0.02, s * 2.4, 28, 0.026, 0.21, { tex: 'felt', tint: 0xf4bf82, glow: 0.25, solid: false }, 'b');
+    const z = s * 4.26;
+    m.bar([-17.4, 4.86, z], [17.4, 4.86, z], 0.067, deco(iron), 7);
+    for (let j = 0; j < 5; j++) {
+      const x = -11.5 + j * 6;
+      for (let i = 0; i < 18; i++) {
+        const p = (u: number, v: number): P => [x + 6 * (u - 0.5), 4.84 - v * (1.29 + 0.31 * Math.cos(6 * PI * u) + 0.04 * j), z + s * 0.14 * Math.sin(8 * PI * u)];
+        for (const [a, b, tint] of [[0, 0.89, j % 2 ? 0x853f47 : 0xa25148], [0.89, 1, 0xfbc876]])
+          m.quad(p(i / 18, a), p((i + 1) / 18, a), p((i + 1) / 18, b), p(i / 18, b), { ...fabric, glow: a > 0 ? 0.75 : 0.48, tint });
+      }
+      m.bar([x + 3, 4.86, z], [x + 3, 7.82, z], 0.052, deco(oak), 6);
+      if (j && j < 4) {
+        // Linen drawn aside between neighbouring bunks.
+        const curtain = (u: number, v: number): P => [x - 3 + 0.13 * Math.sin(24 * u) + 0.18 * v, 0.47 + 3.76 * v, s * (10.93 - u * (5.75 - 1.76 * Math.sin(v * PI)))];
+        m.bar([x - 3, 4.23, s * 11.16], [x - 3, 4.23, s * 5.18], 0.058, deco(oak), 6);
+        for (let i = 0; i < 20; i++) for (let k = 0; k < 5; k++) m.quad(curtain(i / 20, k / 5), curtain((i + 1) / 20, k / 5),
+          curtain((i + 1) / 20, (k + 1) / 5), curtain(i / 20, (k + 1) / 5), { ...fabric, tint: i % 5 ? 0xdc9d6d : 0xeecca1, glow: 0.18 });
+      }
+    }
   }
-  m.box(-1.5, 0.008, 0, 28, 0.018, 4.6, { tex: 'felt', tint: 0xb3695f, glow: 0.21, solid: false, cell: 2 }, 'b');
   m.clip(17.52, 1.6, 0, 0.18, 6.4, 7);
   for (const z of [-2.4, 0, 2.4]) m.box(17.38, 1.6, z, 0.22, 6.4, 0.14, oak, 'bt');
   m.box(17.38, 6.2, 0, 0.24, 0.12, 7, oak);
-  m.lamp(14, 4, 0, WHITE, 13, 3.2);
-  r.halo(16.8, 4.7, 0, WHITE, 6.2, 0.45);
+  m.lamp(14, 4, 0, WHITE, 10, 1.81);
+  r.halo(16.8, 4.7, 0, WHITE, 4.6, 0.23);
   // Beds for people three times your size: a floor of its own at the height of a mattress, and room to live underneath.
   const bunk = (x: number, z: number, s: number, tint = 0xffe2bd) =>
     m.at(x, 0, z, s > 0 ? PI : 0, () => {
@@ -595,10 +632,15 @@ const copyists: Shapes['copyists'] = (m, r) => {
       m.box(0, 1.6, -2.7, 2.6, 1.1, 0.14, deco(oak));
       m.box(0, 1.3, 0.1, 2.8, 0.34, 5.2, { tex: 'felt', tint, solid: 'cloth', cell: 3 }, 'b');
       m.box(0, 1.64, -1.8, 1.9, 0.26, 0.9, { tex: 'felt', tint: 0xf2ead8, solid: 'cloth', cell: 99 }, 'b');
-      // Thrown back to the left, all of them.
-      m.box(-0.7, 1.64, 1.5, 1.7, 0.2, 1.7, { tex: 'felt', tint: 0xba7168, glow: 0.26, solid: 'cloth', cell: 99 }, 'b');
+      const quilt = { ...fabric, glow: 0.48, tint: x < 0 ? 0x577b76 : s > 0 ? 0xc86e52 : 0x8f4554 };
+      m.box(0, 1.64, 1.14, 2.84, 0.15, 3.16, { ...quilt, double: false, solid: 'cloth' }, 'b');
+      for (let i = 0; i < 12; i++) {
+        const edge = (u: number, v: number): P => [(u - 0.5) * 2.84, 1.79 - v * (0.87 + 0.16 * Math.sin(u * 7 + x)), 2.72 + 0.13 * Math.sin(v * PI) + 0.04 * Math.sin(19 * u) * v];
+        for (const [a, b] of [[0, 0.46], [0.46, 0.7], [0.7, 0.78], [0.78, 1]]) m.quad(edge(i / 12, a), edge((i + 1) / 12, a), edge((i + 1) / 12, b), edge(i / 12, b), a === 0.7 ? { ...quilt, tint: 0xffdea3 } : quilt);
+      }
+      m.bar([-1.41, 1.82, -0.35], [1.41, 1.82, -0.35], 0.15, { ...quilt, double: false }, 10);
     });
-  for (const [i, x] of [-11.5, -5.5, 0.5, 6.5, 12.5].entries()) for (const s of [-1, 1]) if (!(i === 0 && s > 0)) bunk(x, s * 8.2, s);
+  for (const [i, x] of [-11.5, -5.5, 0.5, 6.5, 12.5].entries()) for (const s of [-1, 1]) if (!(i === 0 && s > 0)) bunk(x, s * 7.43, s);
   // Ten gowns on ten hooks, the same length to the finger. An eleventh hook.
   const z1 = r.d / 2 - 0.6;
   m.box(1.4, 3.3, z1 - 0.1, 27, 0.24, 0.2, deco(oak), 's');
@@ -625,14 +667,27 @@ const copyists: Shapes['copyists'] = (m, r) => {
       m.bar([a, 0.94, z], [a + 0.018 * u, 0.94, z + s * (0.24 - 0.022 * u * u)], 0.022, glove, 3);
     }
     m.bar([x + 0.44, 0.88, z], [x + 0.44, 1.64, z], 0.04, deco(iron), 5);
-    m.lathe(x + 0.44, 1.46, z, [[0, 0.34], [0.34, 0.16]], 8, { tex: 'plain', tint: 0xffc989, glow: 1, solid: false });
-    m.lamp(x + 0.24, 1.42, z - s * 0.24, 0xffcd88, 7.6, 3.4);
-    r.halo(x + 0.38, 1.48, z, LAMP, 2.5, 0.8, 0.05);
+    const awake = (x < 0) !== (s < 0);
+    m.lathe(x + 0.44, 1.46, z, [[0, 0.34], [0.34, 0.16]], 8, { tex: 'plain', tint: awake ? 0xffc989 : 0xd5957d, glow: awake ? 1 : 0.33, solid: false });
+    m.lamp(x + 0.24, 1.91, z - s * 0.46, 0xffac57, awake ? 8.5 : 4.2, awake ? 6.9 : 1.2);
+    if (awake) r.halo(x + 0.38, 1.48, z, LAMP, 2.5, 0.8, 0.05);
   }
   // Somebody's stove, still in, and your place beside it.
   c.pillar(m, -13, 0, 9.4, 1.4, 2.2, iron, { n: 8 });
   m.bar([-13, 2.24, 9.4], [-13, 6.5, 9.4], 0.24, deco(iron), 7);
-  m.lamp(-12.2, 1.4, 7.8, 0xffb060, 10, 1.8);
+  for (const y of [0.31, 1.78, 2.19]) m.lathe(-13, y, 9.4, [[0, 0.74], [0.11, 0.79]], 16, deco({ ...iron, tint: 0xffb475, glow: 0.39 }));
+  for (let j = -2; j <= 2; j++) {
+    const x = -13 + j * 0.18;
+    m.box(x, 0.76, 8.68 + j * j * 0.021, 0.093, 0.71, 0.11, deco({ tex: 'plain', tint: 0xffae54, glow: 1.23 }));
+  }
+  m.lamp(-12.2, 1.4, 7.8, 0xff9943, 11, 4.2);
+  // Two left slippers at the foot, two right ones beside the head.
+  for (const [x, z, side] of [[-6.1, -4.04, -1], [-5.55, -3.8, -1], [-3.65, -8.22, 1], [-3.16, -8.1, 1]]) m.at(x, 0.01, z, (x + 6) % 0.8, () => {
+    m.box(0, 0, 0, 0.36, 0.12, 0.76, deco({ ...oak, tint: 0x512e3a }), 'b');
+    m.box(0, 0.12, -0.13, 0.38, 0.14, 0.47, { ...fabric, double: false });
+    m.box(side * 0.17, 0.23, -0.13, 0.12, 0.07, 0.18, deco({ tex: 'brass', tint: LAMP, glow: 0.68 }));
+  });
+  r.mark('slippers', -5.87, 0.32, -4);
   r.halo(-12.5, 1, 8.5, 0xffb060, 1.4, 0.6, 0.2);
   r.mark('bed', -9.6, 0, 7.6, PI);
   r.mark('quillon', 14.6, 0, 1.4, PI / 2 + 0.4);
@@ -650,11 +705,11 @@ const copyists: Shapes['copyists'] = (m, r) => {
 const misfile: Shapes['misfile'] = (m, r) => {
   // Two walls that belong to other rooms, and what was left between them.
   shell(m, r, {
-    floor: { ...parquet, tint: 0xe2b795, glow: 0.22 }, coat: { ...panel, tint: 0xbba18b, glow: 0.26 },
+    sill: stockFloor, floor: { ...stockFloor, tint: 0xae8770, glow: 0.18 }, coat: { ...panel, tint: 0x6a4449, glow: 0.21 },
     north: { coat: { ...rock, tint: 0xf1bd9d, glow: 0.3 } }, west: { coat: { ...iron, tint: 0x967c6c, glow: 0.26 } }, piers: false,
   });
-  r.mist(0, 0, 0, 22, 13, 22, 0xffc698, 0.004);
-  r.mark('spawn.ca-16', 6.62, 0.02, 0.35, -1.16);
+  r.mist(0, 0, 0, 22, 13, 22, 0xbda490, 0.0024);
+  r.mark('spawn.ca-16', 4.81, 0.02, 0.18, -1.54);
   for (const [x, z, h, w] of [[-7.4, -7.4, 8, 3], [-3.6, -8, 5.6, 3], [0.4, -8, 8.4, 3], [4.6, -8, 4.2, 3], [-8, -3, 6, 2.4]]) {
     k.stack(m, x, 0, z, w, h, 2.4, { slip: 0.37, lean: 0.056, tint: 0xffdbab });
   }
@@ -677,10 +732,23 @@ const misfile: Shapes['misfile'] = (m, r) => {
   }
   for (const [x, z, h, a] of [[2.1, 5.5, 2.04, 0.14], [-1.04, 6.53, 3.9, -0.18], [-4.3, 5.85, 5.7, 0.14], [-7.6, 6, 7.4, 0]]) {
     k.stack(m, x, 0, z, 2.73, h, 2.88, { yaw: a, n: 4, slip: 0.19, tint: 0xffdda9 });
+    looseCard(m, x + 0.07, h, z, a + 0.05, 2.18, 2.32, 0.44);
+    m.box(x, h - 0.68, z - 1.51, 0.72, 0.46, 0.08, deco({ tex: 'register', tint: 0xffe3b2, glow: 0.71 }));
   }
   // The last batch is still on the wire. The loose corners have lifted
   // off the paper, showing the gold inside the fold.
-  const wire = (t: number): P => [t * 18.82 - 9.41, 8.95 - 2.8 * Math.sin(t * PI), 2.1 + 0.59 * Math.sin(t * PI)];
+  // The drawer has a rebated top, runners on both long sides, and
+  // a turned-up lining. The green baize ends where the pin stands.
+  for (const s of [-1, 1]) {
+    m.box(0, 10.12, s * 8.96, 18.86, 0.7, 0.87, oak, s > 0 ? 's' : 'n');
+    for (const y of [0.28, 9.84]) {
+      m.box(0, y, s * 9.04, 18.78, 0.17, 0.43, { ...pin, solid: 'metal' });
+      for (let j = -4; j <= 4; j++) m.bar([2 * j, y + 0.08, s * 8.85], [2 * j, y + 0.08, s * 8.74], 0.082, deco(iron), 6);
+    }
+    m.box(s * 9.02, 10.12, 0, 0.75, 0.68, 17.04, oak);
+    for (const z of [-8.29, 8.29]) m.box(s * 9, 0, z, 0.76, 10.12, 0.48, oak, 'bt');
+  }
+  const wire = (t: number): P => [t * 18.82 - 9.41, 8.95 - 2.8 * Math.sin(t * PI), 2.08 + 3.71 * (1 - t) ** 3];
   tube(m, Array.from({ length: 17 }, (_, i) => wire(i / 16)), 0.033, pin, { n: 4 });
   for (let i = 1; i < 16; i++) {
     const [x, y, z] = wire(i / 16);
@@ -703,12 +771,16 @@ const misfile: Shapes['misfile'] = (m, r) => {
   // The lamp hangs directly above the open register.
   k.desk(m, r, -3.2, 0, 0.86, { yaw: 1.48, lit: false });
   m.bar([-3.2, 4, 0.86], [-3.2, 11.42, 0.86], 0.04, pin, 5);
-  m.lathe(-3.2, 3.36, 0.86, [[0, 1.26], [0.14, 1.27], [0.64, 0.69], [0.82, 0.22]], 16, deco({ tex: 'felt', tint: 0x43955d, glow: 0.74 }));
+  m.lathe(-3.2, 3.36, 0.86, [[0, 1.26], [0.14, 1.27], [0.64, 0.69], [0.82, 0.22]], 16, deco({ tex: 'felt', tint: 0x266655, glow: 0.35 }));
   m.bar([-3.2, 3.32, 0.86], [-3.2, 3.41, 0.86], 1.29, pin, 16);
-  m.bar([-3.2, 3.26, 0.86], [-3.2, 3.32, 0.86], 1.18, deco({ tex: 'plain', tint: LAMP, glow: 1 }), 16);
+  m.bar([-3.2, 3.26, 0.86], [-3.2, 3.32, 0.86], 1.18, deco({ tex: 'plain', tint: LAMP, glow: 0.69 }), 16);
   r.halo(-3.2, 3.2, 0.86, LAMP, 3, 0.5);
   m.lamp(-3.2, 2.65, 0.86, LAMP, 10, 3.3);
   m.lamp(3, 5, 6.8, LAMP, 12, 2.4);
+  m.lamp(-7.4, 8.82, 5.62, 0xffe09b, 7.8, 4.22);
+  r.halo(-7.6, 8.2, 6, LAMP, 2.4, 0.33);
+  m.lamp(-2.4, 1.8, -4.4, LAMP, 6, 3.8);
+  looseCard(m, -2.4, 0, -4.4, 0.31, 1.83, 1.25);
   r.mark('drawer', -3.6, 0, -6);
   m.zone('shelter', 0, 0, 0, r.w - 2, 8, r.d - 2);
   r.mark('item:ca-page-misfile', -2.4, 0, -4.4);

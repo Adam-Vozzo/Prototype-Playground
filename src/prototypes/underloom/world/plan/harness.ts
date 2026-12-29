@@ -55,13 +55,16 @@ const harness: RegionPlan = {
       name: 'The Refectory', role: 'rest', mins: 6, secs: 10, bed: 'refectory',
       idea: 'Long tables laid for a meal nobody was told to eat. Hob is at the end of one, out of uniform, not having gone any further than this.',
       stands: { hob: 'The end seat of a long table.' },
-      items: [{ id: 'ha-page-refectory', kind: 'page', what: 'refectory' }],
+      items: [{ id: 'ha-page-refectory', kind: 'page', what: 'refectory', needs: 'unpick', how: 'Pull the red stitching out of the napkin laid for the great string.' }],
     },
     bellmaker: {
       palette: 'harnessWarm',
       name: 'The Bell-Maker\'s', role: 'story', mins: 5, secs: 12,
       idea: 'Moulds, a bench, sand still warm-coloured, and a ticket with a drawing of your hat.',
-      items: [{ id: 'bell', kind: 'stitch', what: 'bell' }],
+      items: [
+        { id: 'bell', kind: 'stitch', what: 'bell' },
+        { id: 'th-notion-button', kind: 'notion', what: 'button', needs: 'bell', how: 'Open the Bell over the brass grate and drift onto the drying rack.' },
+      ],
     },
     updraft: {
       palette: 'harnessUnder', palettes: { '#provost': 'harnessHall' },

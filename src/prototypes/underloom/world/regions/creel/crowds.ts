@@ -137,6 +137,13 @@ export function queue(r: Room) {
         shoe = deco({ tex: 'iron', tint: 0x98693c, double: true });
       // Stop before the bend. The smallest shells come round the end of the rail.
       r.m.bar([-6.6, 0, 0], [6.6, 0, 0], 0.09, ash, 8);
+      // This rail was a Reacher's gaff. The largest shell has kept the point
+      // bright. When the rail goes down it leaves the socket on the runner.
+      const steel = deco({ tex: 'iron', tint: 0xc8f0ef, glow: 0.47 }),
+        brass = deco({ tex: 'brass', tint: 0xffbf52, glow: 0.3 });
+      r.m.bar([-6.9, 0, 0], [-6.49, 0, 0], 0.135, brass, 10);
+      tube(r.m, [[-6.86, 0, 0], [-7.43, 0.04, 0], [-7.98, 0.22, 0]], t => 0.091 - t * 0.084, steel, { n: 8 });
+      tube(r.m, [[-7.06, 0, 0], [-6.93, -0.23, 0], [-6.81, -0.29, 0], [-6.58, -0.24, 0], [-6.46, -0.12, 0]], t => 0.065 - t * 0.059, steel, { n: 7 });
       for (const x of [-6.4, -2.15, 2.15, 6.4]) {
         turned(r.m, x, -1.35, 0, [[0, 0.29], [0.12, 0.29], [0.24, 0.15], [1.15, 0.09], [1.31, 0.16]], 8, ash);
         r.m.bar([x - 0.12, 0, 0], [x + 0.12, 0, 0], 0.14, shoe, 8);
@@ -424,14 +431,25 @@ const e = new T.Euler();
 /** Feathers in rising air, round and up and in again at the bottom. */
 export function feathers(r: Room, x: number, z: number, wide: number, high: number, count = 26) {
   const all = many(r, count, () => {
-      for (const s of [-1, 1]) r.m.tri([0, 0, -0.3], [0, 0, 0.3], [s * 0.09, 0.02, -0.02], deco({ tint: 0xf4ead4, double: true }));
+      const shaft = deco({ tint: 0xc79458, double: true });
+      r.m.tri([-0.013, 0.01, -0.37], [0.013, 0.01, -0.37], [0, 0.01, 0.24], shaft);
+      for (const s of [-1, 1]) {
+        const silk = deco({ tint: s < 0 ? 0xf4ead4 : 0xe4c591, double: true });
+        r.m.tri([0, 0, -0.24], [s * 0.098, 0.025, -0.09], [0, 0, 0.02], silk);
+        r.m.quad([0, 0, 0.02], [s * 0.09, 0.024, -0.045], [s * 0.072, 0.02, 0.15], [0.032, 0.05, 0.32], silk);
+      }
     }),
     fs = Array.from({ length: count }, () => ({ y: r.rand() * high, a: r.rand() * tau, d: 0.3 + r.rand() * 0.7, v: 2.5 + r.rand() * 2.5 }));
   r.every((dt) => {
     fs.forEach((f, i) => {
       f.y = (f.y + f.v * dt) % high;
       f.a += (dt * 1.4) / f.d;
-      v.copy(r.p(x + Math.sin(f.a) * f.d * wide, f.y, z + Math.cos(f.a) * f.d * wide));
+      // A few feathers curl out of the draught at the high shelf. They
+      // hesitate beside the Kite Tail, then lift away from it again.
+      if (i < 3) {
+        const a = r.game.time * 0.94 + i * tau / 3, near = (1 - Math.cos(a)) / 2;
+        v.copy(r.p(x + 1.3 * Math.sin(a), 81.06 + 0.86 * Math.sin(a) * (1 - near), z - 3.9 - 4.1 * near));
+      } else v.copy(r.p(x + Math.sin(f.a) * f.d * wide, f.y, z + Math.cos(f.a) * f.d * wide));
       turn.setFromEuler(e.set(Math.sin(f.y * 0.7) * 0.8, f.a + 1.5, Math.sin(f.y * 1.3 + i) * 0.7));
       all.put(i, mat.compose(v, turn, scale.setScalar(1.3)));
     });

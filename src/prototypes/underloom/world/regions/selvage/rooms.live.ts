@@ -6,9 +6,11 @@ import * as T from 'three';
 import { deco } from './kit';
 import { iron } from './bits';
 import { DECKS, WINDOW } from './mooring';
+import { washingLift } from './laundry';
 import { rib, steel } from './landing';
 import { knocked, port, queue } from './habits';
 import { shuttle } from './shuttle';
+import { timetable } from './timetable';
 import { furled, shutForWind } from './woollift';
 
 export const undercroft: Live = (r) => {
@@ -41,19 +43,40 @@ export const undercroft: Live = (r) => {
   r.read('se-net', [5.2, 2.2, -6], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
 };
 
+/** Clear the top of the doorway and look up the first run.
+ * Any turn of the head leaves the camera in the player's hands. */
+function firstLook(r: Parameters<Live>[0], sill: T.Vector3, yaw: number, pitch: number) {
+  let looking = false;
+  r.onEnter(() => { looking = true; });
+  r.onLeave(() => { looking = false; });
+  r.every((dt) => {
+    if (!looking) return;
+    const { player, input, rigging, director } = r.game;
+    if (player.pos.distanceTo(sill) > 3.6 || input.look.x || input.look.y || player.aiming || director?.on) {
+      looking = false;
+      return;
+    }
+    const k = 1 - Math.exp(-5 * dt), a = yaw - rigging.yaw;
+    rigging.yaw += k * Math.atan2(Math.sin(a), Math.cos(a));
+    rigging.pitch += k * (pitch - rigging.pitch);
+  });
+}
+
 export const berth: Live = async (r) => {
+  firstLook(r, r.p(-12.7, 0, -14.4), 0.49, -0.066);
+  firstLook(r, r.p(0.3, 16, 14.4), -2.29, 0.57);
+  const stops = timetable(r.flag);
   r.read('se-timetable', r.mark('timetable').at, {
     title: 'Timetable',
-    sort: 'IN FORCE',
-    text: r.flag('#treadler')
-      ? 'Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. Under it, in fresh chalk: “On time.” Somebody has underlined it twice and then sat down.'
-      : 'Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. The next one is due at ten past. It has been eight minutes past for eleven generations.',
-    facts: ['Please have your button ready'],
+    sort: stops.length ? 'RUNNING' : 'WAITING',
+    text: 'The first stay starts the shuttle and each of the other three opens another stop. ' +
+      (stops.length ? 'Turn the dial on board, then pull the handle.' : 'It has been eight minutes past for eleven generations.'),
+    facts: stops.length ? stops.map((s) => s.name) : ['The four Hands hold the stays'],
   }, 1.2);
   r.read('se-bench', r.mark('bench').at, { title: 'Bench', sort: 'WAITING', text: 'Worn in five places. Whoever sat in the middle one was a good deal smaller than the rest, and swung their feet.' }, 1);
   r.prop('bell', [-4, 0, -14.4], { pitch: 0.7, yaw: 0 });
   r.prop('crate', [-14.2, 0, -5.6], { yaw: 0.4 });
-  r.prop('brazier', [-10.4, 0, -7]);
+  r.prop('brazier', [-13.8, 0, -9.4]);
   await r.breath();
   queue(r, [-11.4, 0, -2.4]);
   await r.breath();
@@ -62,6 +85,9 @@ export const berth: Live = async (r) => {
 
 export const mooring: Live = (r) => {
   const { game } = r;
+  firstLook(r, r.p(14.3, 0, 16.1), -2.54, -0.28);
+  firstLook(r, r.p(13.3, 88, 16.1), -2.4, 0.06);
+  washingLift(r, DECKS[DECKS.length - 1]);
   r.item('se-page-mooring', r.mark('page').at);
   // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.
   knocked(r, [0.7, 0, 1], DECKS.slice(1), [-1.7, 0, -1.6]);

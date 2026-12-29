@@ -24,14 +24,67 @@ export function doorWall(k: Kit, q: Doorway, w: number, h: number, coat: Coat, i
   });
 }
 
-/** An open wooden stair from `a` (its foot) `n` treads along z, with a rail on each side. */
+
+/** One strip of bent brass over each of the three ways out.
+ * The station's shuttle, the Mooring's pink eye, the blue hatch rope.
+ * Cut from the same boards and iron as the town itself. */
+function port(k: Kit, q: Doorway, kind: 'ring' | 'car' | 'hatch') {
+  const { m } = k, ring = kind === 'ring', hatch = kind === 'hatch',
+    paint: Coat = { tex: 'plank', tint: ring ? 0x38596b : hatch ? 0x355172 : 0x23574f, solid: false, glow: 0.25, cell: 9 },
+    brass = { ...paint, tex: 'iron', tint: 0xf4bf72, glow: 0.56 },
+    light = { ...brass, tint: ring ? 0xee4984 : 0xffeacc, glow: 0.83 };
+  m.at(...q.at, yaws[q.face], () => {
+    const h = q.high, w = q.wide / 2;
+    for (const s of [-1, 1]) {
+      const x = s * (w + 0.14);
+      m.box(x, 0, -0.658, 0.27, h, 0.118, paint, 'bts');
+      for (const y of [0.21, h - 0.36]) m.box(x, y, -0.72, 0.3, 0.08, 0.061, brass, 's');
+    }
+    m.box(0, h, -0.667, 2 * w + 0.85, 0.154, 0.14, brass, 's');
+    if (hatch) return;
+    const crown = (i: number, d: number, y: number): P =>
+      [(i - 8) * 0.25, h + 0.15 + y * Math.sin(Math.PI * i / 16), d];
+    for (let i = 0; i < 16; i++) {
+      m.quad(crown(i + 1, -0.68, 0), crown(i, -0.68, 0), crown(i, -0.68, 0.79), crown(i + 1, -0.68, 0.79), paint);
+      m.quad(crown(i + 1, -0.69, 0.79), crown(i, -0.69, 0.79), crown(i, -0.69, 0.87), crown(i + 1, -0.69, 0.87), brass);
+    }
+    const face = (i: number, r: number): P => [(ring ? 0.32 : 1.04) * r * Math.cos(i * Math.PI / 8), h + 0.54 + 0.3 * r * Math.sin(i * Math.PI / 8), -0.716];
+    for (let i = 0; i < 16; i++) m.quad(face(i, 0.67), face(i + 1, 0.67), face(i + 1, 1), face(i, 1), light);
+    if (!ring) m.box(0, h + 0.46, -0.72, 0.86, 0.16, 0.05, { ...brass, tint: 0xd9513c }, 's');
+    const end = ring ? -3.56 : -10.49, u = ring ? 0 : -0.46;
+    for (const s of [-1, 1]) {
+      const a = s * 0.82 + u;
+      m.quad([a - 0.075, 0.015, -0.71], [a + 0.075, 0.015, -0.71], [a + 0.075, 0.015, end], [a - 0.075, 0.015, end], brass);
+    }
+    m.quad([u - 0.75, 0.015, -0.71], [u + 0.75, 0.015, -0.71], [u + 0.75, 0.015, end], [u - 0.75, 0.015, end], paint);
+    for (const s of [-1, 1]) for (const y of [-1.25, -1.64]) {
+      const a = Math.min(s, 0), b = Math.max(s, 0);
+      const p = (x: number, v: number): P => [u + 0.43 * x, 0.025, y - Math.abs(x) * 0.26 - v];
+      m.quad(p(a, 0), p(b, 0), p(b, 0.13), p(a, 0.13), light);
+    }
+  });
+}
+
+/** A boarded station stair from `a` (its foot) `n` treads along z, with a rail on each side. */
 function flight(k: Kit, x: number, y: number, z: number, way: 1 | -1, n: number, rise: number, run: number, w: number) {
   const { m } = k,
     top = y + n * rise,
     end = z + way * n * run;
-  for (let i = 0; i < n; i++) m.box(x, y + (i + 1) * rise - 0.135, z + way * (i + 0.5) * run, w, 0.12, run + 0.1, { ...board, tint: i % 3 ? tint.board : 0x9a8062, cell: 9 });
+  // Closed against the wind. Keep the nosing of every tread, with
+  // one long soffit below and the ends let into the two stringers.
+  const p = (s: number, i: number, h: number): P =>
+    [x + way * s * (w - 0.12) / 2, y + rise * i + h - 0.015, z + way * (i * run - 0.05)];
+  const frame = { ...board, tint: 0x3e665f, cell: 9 };
+  for (let i = 0; i < n; i++) {
+    m.quad(p(1, i, 0), p(-1, i, 0), p(-1, i, rise), p(1, i, rise), frame);
+    m.quad(p(-1, i + 1, 0), p(1, i + 1, 0), p(1, i, rise), p(-1, i, rise),
+      { ...board, tint: i % 3 ? 0xb19776 : 0xc3a887, cell: 9 });
+  }
+  m.quad(p(-1, 0, -0.14), p(1, 0, -0.14), p(1, n, -0.14), p(-1, n, -0.14), frame);
+  m.quad(p(-1, n, -0.14), p(1, n, -0.14), p(1, n, 0), p(-1, n, 0), frame);
+  m.quad(p(1, 0, -0.14), p(-1, 0, -0.14), p(-1, 0, 0), p(1, 0, 0), frame);
   for (const s of [-1, 1]) {
-    k.beam([x + (s * w) / 2, y + 0.02, z], [x + (s * w) / 2, top - 0.1, end], 0.12, 0.34, trim, 'tb');
+    k.beam([x + (s * w) / 2, y + 0.09, z - way * 0.05], [x + (s * w) / 2, top + 0.09, end - way * 0.05], 0.12, 0.48, trim);
     k.rail([[x + (s * w) / 2, y + rise, z + way * 0.2], [x + (s * w) / 2, top, end]], 0.95);
   }
 }
@@ -67,7 +120,8 @@ export function station(k: Kit, r: ShapeKit) {
   for (const s of [-1, 1]) k.beam([20.6 + s * 0.6, H - 7.5, 37.5], [20.6 + s * 1.8, H - 0.3, 46.4], 0.26, 0.3, oak);
   k.beam([20.8, H, 37.4], [20.8, H + 5, 37.4], 0.26, 0.26, oak);
   for (const s of [-1, 1]) m.bar([20.8, H + 4.8, 37.4], [20.6 + s * 2.1, H, 46.6], 0.06, { tex: 'iron', tint: tint.iron, solid: false, cell: 9 }, 4);
-  doorWall(k, q, 4.8, 4.2, { ...board, tint: 0x7d6a50 }, undefined, -0.3);
+  port(k, q, 'car');
+  doorWall(k, q, 4.8, 4.2, { ...board, tint: 0x7d6a50 }, { ...board, tint: 0x62867e }, -0.3);
   k.lantern(20.6, H + 4.4, 38, { drop: 0.4, radius: 9, power: 1.2 });
   k.lantern(19.2, H + 3.6, 46.9, { drop: 0.3, radius: 7, power: 1 });
   k.lantern(13.9, lift + 3, 37.4, { drop: 0.3, radius: 8, power: 1 });
@@ -233,6 +287,7 @@ export function hatch(k: Kit, r: ShapeKit) {
     z = q.at[2],
     x0 = half(z) - 0.4;
   m.box((x0 + 24) / 2, -0.31, z, 24 - x0, 0.3, 4.4, board);
+  port(k, q, 'hatch');
   doorWall(k, q, 4.4, 3.6, { ...board, tint: 0x7a6450 });
   for (const s of [-1, 1]) {
     k.beam([22, 0, z + s * 2.1], [22, 3.3, z + s * 2.1], 0.2, 0.2, oak);
@@ -306,7 +361,8 @@ export function mooring(k: Kit, r: ShapeKit) {
     q = r.doors['se-mooring'],
     [x, y] = q.at,
     bone: Coat = { tex: 'sv-wash', tint: 0xbcae96, uv: 5, cell: 3, solid: 'metal' };
-  doorWall(k, q, 4.6, 4, { tex: 'plank', tint: 0x8a7458, solid: 'wood' });
+  port(k, q, 'ring');
+  doorWall(k, q, 4.6, 4, { ...board, tint: 0x93806d }, { ...board, tint: 0x78909c });
   k.deck(x, y, -45.9, 4.6, 3.6);
   k.rail([[x - 2.2, y, -47.2], [x - 2.2, y, -44.2]], 0.9, 'rope');
   k.rail([[x + 2.2, y, -47.2], [x + 2.2, y, -45.4]], 0.9, 'rope');
@@ -354,7 +410,8 @@ export function mooring(k: Kit, r: ShapeKit) {
     k.beam([nest - 2.4, deck - 0.32, z], [nest + 2.4, deck - 0.32, z], 0.24, 0.26);
     for (const s of [-1, 1]) {
       const foot: P = [nest + s * 2.22, deck - 0.32, z];
-      k.cord(foot, [nest + s * 1.3, 48, z + 1.2], 0, 0.085, rope);
+      // These four are taut. Only the lines to the eye need a curve.
+      m.bar(foot, [nest + s * 1.3, 48, z + 1.2], 0.085, rope, 4);
       k.cord(foot, [wx, 43, wz], 1.2, 0.055, rope);
     }
   }

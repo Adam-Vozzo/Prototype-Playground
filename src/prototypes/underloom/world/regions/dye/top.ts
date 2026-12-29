@@ -497,7 +497,41 @@ const samplebook: Shape = (m, r) => {
     m.quad(p(-1, 1, 0), p(1, 1, 1), p(1, -1, 2), p(-1, -1, 3), deco({ double: loose >= 0, tint: none ? 0xffffff : t < 0.4 ? blend(shade(hues[k], 0.42), hues[k], t / 0.4) : blend(hues[k], 0xf6ecdc, ((t - 0.4) / 0.6) * 0.86), glow: none ? 0.95 : 0.5 }));
   }
   m.box(-2, 0, -4.6, 5, 1, 1.6, { ...boards, cell: 99 }, 'b');
-  r.mark('spool', -3, 1.05, -4.6);
+  // A leaf an armful thick. The lower half curls out to take a
+  // pair of feet, just beyond the swing from the top step.
+  const rail = deco({ tex: 'iron', tint: 0xdbaa62, glow: 0.5 }), red = 0xae3b2a;
+  for (const x of [-5.36, -1.24]) {
+    m.bar([x, 3.03, -5.38], [x, 14.8, -4], 0.063, rail, 8);
+    m.bar([x, 2.94, -8], [x, 14.8, -8], 0.066, rail, 8);
+  }
+  for (let i = 0; i < 4; i++) {
+    const cloth: Coat = { tex: 'rag', tint: [0x672841, 0x33798a, 0xe39839, 0xe7ca93][i], solid: 'cloth', glow: 0.5 };
+    m.box(-3.3, 2.61 + i * 0.12, -6.52, 4.24, 0.12, 3.4 - i * 0.1, cloth, i ? 'b' : '');
+    m.bar([-5.42, 2.67 + i * 0.12, -4.82 - i * 0.05], [-1.18, 2.67 + i * 0.12, -4.82 - i * 0.05], 0.069, cloth, 10);
+  }
+  const folio = { tex: 'rag', tint: 0xe5c896, solid: 'cloth' as const, glow: 0.57, cell: 2 };
+  m.box(-3.3, 3.09, -8, 4.24, 6.8, 0.19, folio, 'b');
+  m.box(-3.3, 3.09, -7.88, 3.7, 6.3, 0.09, { ...folio, tint: red }, 'b');
+  for (const x of [-4.38, -2.22]) {
+    m.box(x, 3.09, -7.48, 0.19, 1.72, 0.95, folio, 'b');
+    m.bar([x, 8.92, -8.14], [x, 8.92, -7.65], 0.13, rail, 12);
+  }
+  m.box(-3.3, 4.81, -7.43, 2.38, 0.16, 1.12, folio);
+  r.mark('sampleSeal', -3.3, 3.09, -6.96);
+  r.mark('spool', -3.3, 3.14, -7.4);
+  r.mark('ring', 0.72, 7.38, -3.44);
+  m.bar([0.72, 7.53, -3.44], [0.72, 14.68, -4], 0.042, rail, 7);
+  m.lamp(-3.1, 4.6, -5.9, 0xffb557, 7, 3.7);
+  // The other leaves open out in a fan above the wall of swatches.
+  for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const x = -7.4 + 2.95 * i, z = side * 11.25, h = 8.9 + 1.4 * Math.cos(i * 1.41 + side);
+    const face = (t: number, u: number): P => [x + u, h + (14.6 - h) * t + 0.14 * u, z - side * ((1 - t) ** 2 * 1.2 + 0.13 * Math.cos(u * 6 + t))];
+    skin(m, Array.from({ length: 9 }, (_, j) => Array.from({ length: 15 }, (_, k) => face(j / 8, (k - 7) * 0.18))),
+      { tex: 'rag', solid: false, double: true }, ([, y], n) => [blend(hues[(i + (side > 0 ? 4 : 0)) % 10], 0xffdb99, 0.14 + n[0] * 0.12 + (y < h + 0.35 ? 0.53 : 0)), 0.6]);
+    m.bar([x, 14.2, z], [x, 14.2, side * 11.48], 0.11, rail, 8);
+  }
+  m.bar([-9.16, 3.21, 1.96], [-9.16, 3.21, 4.7], 0.068, rail, 8);
+  m.lamp(-8.6, 3.74, 3.4, 0xffe0a7, 6.4, 3.4);
   r.mark('page', -0.6, 1.05, -4.6);
   // What is missing has a label too. The pin holds only the paper.
   m.at(-9.4, 2.4, 3.4, Math.PI / 2, () => {
@@ -515,7 +549,7 @@ const samplebook: Shape = (m, r) => {
   r.mark('pin', -9.1, 2.4, 3.4, Math.PI / 2);
   portal(m, r, 'dy-15');
   d.light(m, r, 2, 8, 3, { drop: 2.4, reach: 15, power: 2 });
-  m.lamp(-6, 6, 0, 0xffe2ba, 14, 1.2);
+  m.lamp(-6, 6, 0, 0xffe2ba, 14, 1.9);
   bookWork(m, r);
 };
 

@@ -80,8 +80,8 @@ export function returnWarp(m: Mason, span: number, top: number, z: number, far: 
     }
   }
   for (const s of [-1, 1]) {
-    beam(m, [s * span, top, z], [s * span, top - 11, far], 0.42, 0.44, slate);
-    if (amber) beam(m, [s * span, 27.4, z], [s * span, top - 11, far], 0.42, 0.44, slate);
+    beam(m, [s * span, top, z], [s * span, top - 11, far], 0.42, 0.44, amber ? { ...slate, solid: 'metal' } : slate);
+    if (amber) beam(m, [s * span, 27.4, z], [s * span, top - 11, far], 0.42, 0.44, { ...slate, solid: 'metal' });
   }
   for (let i = -4; i <= 4; i++) {
     const x = span * i / 4.8;

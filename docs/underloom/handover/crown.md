@@ -3,7 +3,28 @@
 ## What this is
 The top of the loom and what is left of the mill's roof. Ten rooms, the only weather in the game, the Old Kite, and the leap into the town. The [previous verdict](../score/crown-verdict.md) predates the pass below.
 
-## 29 December, the Eaves, the King Post and the Weathercock for review
+## 29 December, third walk for review
+
+The pairs in `out/crown-third.jpg` are from the game camera, before on the left. All the entrances are in `out/three-before` and `out/three-after`. Each also has a sheet from 42 places on the way. The scene in the Loft and the growing hero came in between the two walks.
+
+- **At the edges.** The step in the Field, the bosun's seat and the jumping plank wait for three continuous seconds on the ground, looking out, with no steering or camera input. The pitch eases down at most 0.36 radians a second. The slightest look input reaching the game within 3.4 metres, or aiming there, hands the camera back immediately. Moving the hero once the lean has started does too. There is no restart while that room remains loaded, even at the other lookout on the Weathercock. The test sent a horizontal look of 0.000001 on the step and a vertical one of −0.0024 on the plank. Pitch stayed fixed for four more seconds and stayed at rest for five after placing the hero back at the edge.
+- **King Post.** A fluted trunk, iron hoops folded over at both edges, pairs of rope roots pinned to the deck, each tread within reach of a tally or a scrap of an old shirt. The split remains open. **Roost.** Torn sheaves lie over one another in the banks. The centre is dark with use. The rim has broken ends above the weave. No change to the fighting surface, the bird, its entrance or its place.
+- **Gutter Run.** The sleeper has a green comb up the stair. There are copper shoes at the break before the bottle hatch. The last landing is braced off the mast beside the jaw.
+- **Lightning Walk.** Five brass nails and a scorched end before the gaps. The active rods cast more light in their existing flashes. Reduced motion keeps the old lighting. The last gust ends at the jump's far lip. Beside the iron bird a salvaged strip of the umbrella covers a bench. The dry patch is out of the wind and the warning hum stops there. A strike already aimed outside it still falls.
+- **Storm Cellar.** A second skin of brick behind the bottle bins, stone flags in rings, brass round the stair and little lights hung from it. The flasks differ in neck, stopper and how much lightning is still in them. The great bottle now carries the hero on the curve of its glass all the way to the cork.
+- **Sword-Arm.** Darker strings, a narrow walk of worn boards leading to the lift, brass on the collars and a canopy over the high bed.
+- **Kite Loft.** Made last, after taking in Pim's scene. His place, ladder, window, bed and the doors stayed put. Cloth left on the reel, shears, a border of kite tails, oilskins with sleeves, reels between the doors and a light above the work.
+
+**Walking to the hatch.** Of the 44 ways between pairs of doors, 42 passed the usual test. The directions for `>kr-7` start on top of the Gutter Run, 28 metres above both entrances. Trying the first point directly from either door dropped the hero into Lightning Walk. The same driver with running, bell, catch, ladder, toll and bias made it across the ring to the hatch in both directions of approach. Give it these stops with `d.find` before calling `d.walk('kr-7', start)`.
+
+- From `kr-2`, up the sleeper in 18 seconds via `[15.2,8.4,-3.7] [11.6,22,21.6] [9,28,34.4]`.
+- From `kr-3`, up the other side in 27 seconds via `[-15.2,7.9,-11.4] [-16,14.8,8] [4.7,22,22] [9,28,34.4]`.
+
+**In the Cellar.** Jumping off the ring under the cork used to let the hero pull up through the dome. The vault now has masonry over it. The driver found the page, temper, last bottle and hatch in one trip, then came down again by all 27 points of the winding stair. The ground check still calls 13.3 square metres of the shoulder empty. The live glass and the solid underneath use the same profile, with 40 sides for the glass and 24 for the footing. The static check only sees the inside.
+
+**In the storm.** Thirty seconds under the awning without a hit. At a dead mast there was one in fifteen seconds, then none with a pin in it. On the Gutter copper there were two in six seconds and none on the boards beside it. Both versions of Pim's visit passed. The horizon check still sees slivers beyond the roofs from Gutter Run (0.03%), Lightning Walk and King Post (0.02% each). It also marks narrow plank edges. The far views are being rebuilt separately.
+
+## 29 December, the Eaves, the King Post and the Weathercock as kept
 
 The lead kept the Field and Roost and asked for height, a hollow in the nest, better roof ends and a test with pins. In `out/crown-second.jpg` the earlier pictures are on the left. The first three rooms use the original door album and `out/second-before/heights.jpg`. The Field and Roost on the left already include the first pass.
 

@@ -10,6 +10,7 @@ import type { Shape } from '../../types';
 import { numerals } from '../../kits/bearers';
 import { beam, deco, lamp, laced, ring, shade, tube, turned, type P } from './kit';
 import { stageEdge, townGate } from './moorgate';
+import { davit, trimQuay } from './laundry';
 import { landed, painted } from './paint';
 import { boards as plank, green, iron as grey, washing } from './bits';
 import { STAVE, bent, boards, bollard, coil, collar, cope, floor, gangway, landing, lantern, nose, perch, rib, sling, steel, toward } from './landing';
@@ -36,11 +37,30 @@ export const mooring: Shape = (m, r) => {
   r.outlook();
   const { x: X, z: Z, gap, thick, deep } = STAVE,
     out = gap + thick,
-    stave = { ...iron, uv: 4, cell: 4 };
+    stave = { ...iron, tex: 'reedSteel', tint: 0x495969, uv: 4, cell: 4 };
 
   // The staves: one long flat each, with a seam where the smith stopped for the night.
   for (const s of [-1, 1]) {
     m.box(X + s * (gap + thick / 2), -0.6, Z, thick, HEAD + 0.6, deep, stave, 'tb');
+    // Two rolled edges and the dark face between them, burnished
+    // by the harness. Keep the paint and the hand seam on the flat.
+    const x = X + s * (gap + thick / 2);
+    const lip = deco({ ...stave, tint: 0xb7d2d4, glow: 0.51 });
+    for (const end of [-1, 1]) {
+      const z = Z + end * deep / 2;
+      for (const hand of [-1, 1]) {
+        const u = x + hand * (thick / 2 - 0.064);
+        m.bar([u, 0, z], [u, HEAD, z], 0.072, hand === 1 ? lip : { ...lip, tint: 0x728c98 }, 7);
+      }
+      for (const y of DECKS) {
+        const bracket = deco({ ...steel, tint: 0x324457 });
+        m.box(x, y + 0.05, z + end * 0.045, 1.07, 0.78, 0.1, bracket);
+        for (const k of [-1, 1]) {
+          const u = x + k * 0.35;
+          m.bar([u, y + 0.58, z + end * 0.09], [u, y + 0.58, z + end * 0.19], 0.098, lip, 6);
+        }
+      }
+    }
     for (const y of [29, 46.5, 64.5]) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.1, 0.3, deep + 0.1, { ...iron, tint: 0x98a8b4, cell: 9 });
   }
 
@@ -52,7 +72,7 @@ export const mooring: Shape = (m, r) => {
         to: [number, number, number] = [q[0], q[2] - 0.05, 1.6],
         [lx, lz] = nose(R, 0, 0.12);
       landing(m, { y, r: R, ...(top ? { mouths: [[toward(to[0], to[1]), 2.1]] } : {}) });
-      if (top) sling(m, y, to, gangway(m, y, R, 2.1, to), 3.5, HEAD - 0.4, { own: true });
+      if (top) sling(m, y, to, trimQuay(m, gangway(m, y, R, 2.1, to)), 3.5, HEAD - 0.4, { own: true });
       m.box(X, y - 0.2, Z - (h * deep) / 4, gap * 2, 0.2, deep / 2, floor);
       m.box(X, y - 0.5, Z - h * 0.14, gap * 2 - 0.02, 0.47, 0.26, rib);
       // Which one it is, as on a stair.
@@ -105,6 +125,7 @@ export const mooring: Shape = (m, r) => {
 
   foot(m, r);
   stageEdge(m, r);
+  davit(m, DECKS[DECKS.length - 1]);
 
   // The harbour light, on the head of the heddle: the last thing one climbs to, and from the town the first one sees.
   m.box(X, HEAD, Z, out * 2 + 0.7, 0.45, deep + 0.7, { ...steel, tint: 0x6c7a84 });
@@ -156,7 +177,34 @@ export const mooring: Shape = (m, r) => {
   // Under the third, the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else. It is quite small.
   r.mist(X, 41.5, Z, 25, 8, 25, 0xfbf6ee, 0.085);
   m.zone('wind', 0, 56, 0, 36, 13, 36, { way: [-3.2, 0, 0.6] });
-  // On the fourth, a bench in the sun, and nobody on it.
+  // The lee of a sail made of old ticking. Two bent outriggers
+  // span the bench. The open end looks west into the valley.
+  const seat = DECKS[4], base = X - 4.4;
+  const canvas = deco({ tex: 'cloth', tint: 0xfbe3c1, glow: 0.61, double: true });
+  const arm = deco({ ...steel, tint: 0x385262 });
+  const path = (t: number, across: number): P => [base + 2.1 - t * 3.18,
+    seat + 3.76 - 0.96 * t - 0.43 * Math.sin(Math.PI * t) - 0.16 * (1 - across ** 2),
+    Z + 1 + across * 1.78];
+  for (const k of [-1, 1]) {
+    tube(m, Array.from({ length: 13 }, (_, i) => path(i / 12, k)), 0.072, arm, { n: 7 });
+    beam(m, [base + 2.1, seat + 1.6, Z + 1 + k * 1.78], path(0.72, k), 0.11, 0.14, arm);
+    m.bar(path(k < 0 ? 0 : 1, -1), path(k < 0 ? 0 : 1, 1), 0.058, arm, 7);
+  }
+  for (let i = 0; i < 11; i++) {
+    const l = i / 5.5 - 1, h = l + 1 / 5.5;
+    const cloth = i % 4 === 1 ? { ...canvas, tint: 0x477b80 } : canvas;
+    for (let j = 0; j < 12; j++) {
+      const a = j / 12, b = (j + 1) / 12;
+      m.quad(path(a, l), path(b, l), path(b, h), path(a, h), cloth);
+    }
+    const hem = (v: number, u: number): P => { const [x, y, z] = path(1, v); return [x - 0.045, y - u, z]; };
+    m.quad(path(1, l), path(1, h), hem(h, 0.18), hem(l, 0.18), cloth);
+    m.tri(hem(l, 0.18), hem(h, 0.18), hem((l + h) / 2, 0.26), cloth);
+  }
+  for (const s of [-1, 1]) {
+    beam(m, [base + 0.27, seat + 0.35, Z + 1 + s * 1.24], [base + 0.37, seat + 1.15, Z + 1 + s * 1.24], 0.1, 0.11, arm);
+    m.box(base + 0.35, seat + 0.81 + s * 0.12, Z + 1, 0.12, 0.21, 3, deco({ ...floor, tint: 0x498584 }));
+  }
   m.box(X - 4.4, DECKS[4] + 0.42, Z + 1, 0.6, 0.1, 3, floor);
   for (const s of [-1.2, 1.2]) m.box(X - 4.4, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(rib), 'tb');
   r.mark('bench', X - 4.4, DECKS[4] + 0.52, Z + 1, -Math.PI / 2);
@@ -192,16 +240,22 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
   m.box(X, -0.2, Z, gap * 2, 0.2, deep, floor);
   collar(m, 0.34, 0.68, 0.2);
   townGate(m, r);
-  sling(m, 0, to, gangway(m, 0, BIG, mouth, to, 2.9), 4.9, 13.85, { r: 0.2 });
+  sling(m, 0, to, trimQuay(m, gangway(m, 0, BIG, mouth, to, 2.9)), 4.9, 13.85, { r: 0.2 });
   // The town's own two ropes come in at the gate through an iron eye, low along the gangway's edge, and are made fast on either side of its mouth. What is left of each lies beside it.
   for (const s of [-1, 1]) {
     const [bx, bz] = on(way + s * 0.36, BIG - 1.5),
       eye: P = [q[0] + s * 2.02, 0.34, q[2] - 0.7];
     bollard(m, bx, 0, bz);
-    tube(m, Array.from({ length: 8 }, (_, i): P => {
-      const t = i / 7;
-      return [eye[0] + (bx + s * 0.3 - eye[0]) * t, eye[1] + (0.6 - eye[1]) * t - 0.7 * t * (1 - t), eye[2] + (bz - eye[2]) * t];
-    }), 0.075, { ...line, solid: false, tint: 0xe8d8b6 }, { n: 6, caps: true });
+    // The west rope is taken down through two brass fairleads and under the loading bay.
+    const onRope = (t: number, h = eye[1] + (0.6 - eye[1]) * t - 0.7 * t * (1 - t)): P =>
+      [eye[0] + (bx + s * 0.3 - eye[0]) * t, h, eye[2] + (bz - eye[2]) * t];
+    if (s < 0) for (const t of [0.45, 0.82]) {
+      const [x, , z] = onRope(t);
+      m.bar([x, -0.24, z], [x, 0.19, z], 0.16, { ...steel, tint: 0xc09858, solid: false }, 10);
+    }
+    const course = s > 0 ? Array.from({ length: 8 }, (_, i) => onRope(i / 7)) :
+      [eye, onRope(0.21), onRope(0.42, 0.25), onRope(0.45, 0.15), onRope(0.46, -0.32), onRope(0.81, -0.32), onRope(0.82, 0.15), onRope(0.85, 0.26), onRope(1)];
+    tube(m, course, 0.075, { ...line, solid: false, tint: 0xe8d8b6 }, { n: 6, caps: true });
     m.box(eye[0], 0, eye[2] - 0.02, 0.5, 0.56, 0.2, { ...steel, cell: 9 }, 'b');
     coil(m, ...((([x, z]) => [x, 0, z]) (on(way + s * 0.6, BIG - 1.7)) as [number, number, number]), 0.9, way + s);
   }
@@ -277,10 +331,10 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
     m.box(hx + s * (wx - rim / 2), -0.62, hz, rim, sill + 0.6, wz * 2, rib);
     m.box(hx, -0.62, hz + s * (wz - rim / 2), (wx - rim) * 2, sill + 0.6, rim, rib, 'ew');
     // What the sash lies back against when it is open.
-    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.16, sill + 2.25, 0.16, { ...rib, solid: 'wood' }, 'b');
+    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.29, sill + 2.25, 0.29, { ...rib, solid: 'wood' }, 'b');
     beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, sill + 1.3, hz + s * 1.5], 0.13, 0.15, deco(rib));
   }
-  m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.1, { ...rib, solid: 'wood' }, 7);
+  m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.14, { ...rib, solid: 'wood' }, 10);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);

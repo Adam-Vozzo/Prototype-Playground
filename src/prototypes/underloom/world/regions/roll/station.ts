@@ -11,6 +11,65 @@ import type { Room } from '../../types';
 import { onWall } from './woven';
 import { OUTER, outerCells, outerWall } from './sheet';
 
+/** The next turn passes Snell's window. In morning light you can see the whole town in its weave.
+ * The loom is still. Coming back after it has moved, the cloth has gone on by one tooth. */
+export function morning(r: Room) {
+  if (blind) return;
+  const name = 'snellsview';
+  if (!known(name)) recipe(name, () => sheet(448, 416, (c, rand) => {
+    const fill = (colour: string, x: number, y: number, w: number, h: number) => {
+      c.fillStyle = colour;
+      c.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+    };
+    // The Downs in the first light, and the river coming out from under the houses.
+    for (let y = 0; y < 416; y++) {
+      const red = 163 + Math.min(91, y / 2.3);
+      fill('rgb(' + red + ', ' + (red * 0.46 + 113) + ', ' + (232 - y * 0.24) + ')', 0, y, 448, 1);
+      const h = Math.sqrt(Math.max(0, 28 ** 2 - (y - 119) ** 2));
+      if (h > 0) fill('#fff9d9', 166 - h, y, h * 2, 1);
+    }
+    for (let j = 0; j < 4; j++) {
+      for (let x = 0; x < 448; x += 2) {
+        const hill = 161 + j * 28 + 24 * Math.sin(x * 0.022 + j * 1.7) + Math.cos(x * 0.048 + j) * 6;
+        fill(['#c0bec3', '#a0aeba', '#82979b', '#668080'][j], x, hill, 2, 295);
+      }
+    }
+    for (let y = 230; y < 416; y++) {
+      const x = 231 + 38 * Math.sin(y * 0.042), w = 3 + (y - 230) * 0.27;
+      fill('#d8cba0', x - w, y, 2 * w, 1);
+      fill('#fcf2d2', x - w + rand() * w, y, rand() * w, 1);
+    }
+    // Windows in the valley are still lit. Some of the roofs have their chimneys on the wrong side.
+    for (let j = 0; j < 6; j++) {
+      for (let x = 0; x < 448; ) {
+        const y = 223 + 29 * j + 14 * Math.sin(x * 0.021 + j * 0.56), w = 17 + 12 * rand() + j * 4, h = w * (0.6 + rand() * 0.48);
+        if (Math.abs(x + w / 2 - 231 - 38 * Math.sin(y * 0.042)) > w / 2 + Math.max(0, y - 230) * 0.28) {
+          const roof = ['#665469', '#925e50', '#485973', '#86594f'][Math.floor(rand() * 4)];
+          fill(['#dda679', '#f0d7aa', '#bb8980', '#94a2aa'][Math.floor(rand() * 4)], x, y - h, w, h);
+          fill(roof, x + (rand() > 0.5 ? 0.16 : 0.72) * w, y - h - w * 0.6, w * 0.12, w * 0.62);
+          for (let t = 0; t < w * 0.46; t += 2) fill(roof, x + t - 2, y - h - t, w - 2 * t + 4, 2);
+          for (let q = x + 3; q < x + w - 5; q += 9) {
+            fill('#5c5360', q, y - h + 4, 6, 8);
+            if (rand() > 0.33) fill('#fff0b0', q + 1, y - h + 5, 4, 6);
+          }
+        }
+        x += w + rand() * 4;
+      }
+    }
+    for (let x = 0; x < 448; x += 4) fill('rgba(255,235,190,0.15)', x, 0, 1, 416);
+    woven(c, rand);
+  }));
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], nor: number[] = [];
+  const v = r.flag('#row') ? 0.12 : 0.025;
+  for (const [u, t] of [[1, 0], [0, 0], [0, 1], [0, 1], [1, 1], [1, 0]]) {
+    const p = r.p(10.4 * u - 5.2, 0.72 + 8.47 * t, 9.91);
+    pos.push(p.x, p.y, p.z);
+    uv.push(1 - u, v + t * 0.85);
+    col.push(1.16, 1.08, 0.92);
+    nor.push(0, 0, -1);
+  }
+  lay(r, name, pos, uv, col, nor);
+}
 /** Metres it is long and high, stitches to a metre, texels to a stitch. Its left end is at x WEST. */
 const LONG = 56,
   HIGH = 18,
@@ -58,8 +117,8 @@ const paint = () =>
       b(x, y, 0.12, 0.12, '#f4e2b0');
       if (big) (b(x - 0.18, y, 0.5, 0.06, '#f4e2b0'), b(x + 0.02, y - 0.18, 0.06, 0.5, '#f4e2b0'));
     }
-    disc(-9, 15.2, 1.1, '#f2e6c4');
-    disc(-8.5, 15.5, 1, sky[7]);
+    disc(-11.8, 14.85, 1.28, '#f2e6c4');
+    disc(-11.25, 15.2, 1.13, sky[7]);
     // Up the line: hills, poles, and a signal nobody has pulled.
     for (let x = 22; x < 32; x += 1 / S) (b(x, 0, 1 / S, 3.4 + Math.sin(x * 0.7) * 0.9, '#5c7090'), b(x, 0, 1 / S, 1.8 + Math.sin(x * 0.5 + 2) * 0.6, '#3e5070'));
     for (const x of [24.6, 27.6, 30.4]) (b(x, 0, 0.14, 6, line), b(x - 0.6, 5.2, 1.4, 0.12, line));
@@ -218,7 +277,7 @@ export function station(r: Room) {
         r.game.light.at(p.addScaledVector(n, 0.5), tone, key, dir);
         const k = Math.max(0.35, dir.dot(n)),
           // From behind one sees the wrong side of every thread.
-          [g, u] = side === 'n' ? [1.2, 1.25] : [0.95, 1.1];
+          [g, u] = side === 'n' ? [1.48, 1.54] : [0.86, 1.03];
         col.push((tone.r + key.r * k) * g, (tone.g + key.g * k) * g, (tone.b + key.b * k) * u);
       },
       three = (a: V, b: V, c: V) => {

@@ -82,12 +82,14 @@ export const last = {
     piece.scan = () => ({
       ...plain(),
       text: r.flag('#row')
-        ? 'No bigger than a handkerchief. The thread has gone from it, up through the roof, and the hole where it was is a very small one.'
-        : 'No bigger than a handkerchief. One thread goes up out of the corner of it, through the roof, and does not go slack. It is the same thread as the one round your wrist, and it was put there by a child.',
-      facts: r.flag('#row') ? ['Stays: out', 'Pulled: once'] : [`Stays still in: ${4 - n().hands + (r.flag('#caught') ? 1 : 0)}`, r.flag('#caught') ? 'One of them: you' : 'Your end: not caught'],
+        ? 'You let go and the loom wove the last row. A pinhole marks the place where your thread went through the cloth.'
+        : r.flag('#caught')
+          ? 'The thread round your wrist starts here. A child stitched it into the corner of this cloth, no bigger than a handkerchief.'
+          : 'A child stitched one thread into the corner of this cloth. It runs up through the roof, pulled tight.',
+      facts: r.flag('#row') ? ['The loom has woven the last row.'] : [`People still holding the loom: ${4 - n().hands + (r.flag('#caught') ? 1 : 0)}`, r.flag('#caught') ? 'You are holding the stitch.' : 'The loose stitch is still in the Creel.'],
     });
     if (r.flag('#row')) return;
-    const e = hold(r, 'thread', at, 'Open your hand', async () => (await let_go.play()) && (e.gone = true), ready);
+    const e = hold(r, 'thread', at, 'Let go of the stitch', async () => (await let_go.play()) && (e.gone = true), ready);
   },
   /** Seven marks 'help', beside the steps they hold out: Hob, Wray, the Three, Pim, Madder, Quillon, Oakum. Whoever wasn't helped isn't there. */
   async rowend(r: Room) {
@@ -142,7 +144,7 @@ export const last = {
   },
   /** Marks 'edge', 'shears', 'hook-cam', and nine 'corner'. */
   hook(r: Room) {
-    hold(r, 'edge', r.mark('edge').at, 'Take hold of it', () => ending(r), () => r.flag('#finisher'));
+    hold(r, 'edge', r.mark('edge').at, 'Choose what happens to the cloth', () => ending(r), () => r.flag('#finisher'));
   },
 };
 

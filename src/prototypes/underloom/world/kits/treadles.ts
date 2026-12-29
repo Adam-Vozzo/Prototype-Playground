@@ -155,15 +155,15 @@ export function quay(m: Mason, a: P, b: P, deep: number, o: { thick?: number; wa
   });
 }
 /** The light in a window `w` wide and `h` high: four panes in front of its painted sash, so that it still shines through ten metres of water. */
-export function panes(m: Mason, x: number, y: number, z: number, w: number, h: number, glow = 1) {
+export function panes(m: Mason, x: number, y: number, z: number, w: number, h: number, glow = 1, tint = 0xffcf78) {
   for (const a of [-1, 1]) for (const b of [0, 1]) {
     const px = x + a * w * 0.17,
       py = y + h * (0.13 + b * 0.38);
-    m.quad([px - w * 0.14, py, z], [px + w * 0.14, py, z], [px + w * 0.14, py + h * 0.33, z], [px - w * 0.14, py + h * 0.33, z], deco({ tint: 0xffcf78, glow }));
+    m.quad([px - w * 0.14, py, z], [px + w * 0.14, py, z], [px + w * 0.14, py + h * 0.33, z], [px - w * 0.14, py + h * 0.33, z], deco({ tint, glow }));
   }
 }
 /** One front, facing +z, standing at y; `deep` metres of house behind it. */
-export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; lit?: number; deep?: number; lean?: number; coat?: Coat; door?: boolean; bright?: number } = {}) {
+export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; lit?: number; deep?: number; lean?: number; coat?: Coat; door?: boolean; bright?: number; washed?: boolean; lamp?: number } = {}) {
   const c = chance(m, x, y, z, 127),
     deep = o.deep ?? 5,
     coat = o.coat ?? pick(c, [tile, { ...floor, foot: 0.3 }, { ...tile, tint: 0xd8d0b8 }] as Coat[]),
@@ -178,6 +178,18 @@ export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, 
     m.quad([-w / 2 - 0.3, body - 0.26, -deep], [-w / 2 - 0.3, body - 0.26, 0.3], [0, h, 0.3], [0, h, -deep], slate);
     const trim = deco({ ...oak, tint: 0x8a988e });
     for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.34), body - 0.3, 0.32], [0, h + 0.06, 0.32], 0.1, 0.26, trim);
+    if (o.washed) {
+      // Silt collects on the exposed storey beams and the little window sills.
+      const wood = deco({ tex: 'drownedoak', tint: 0x796456 }), salt = deco({ tex: 'shoresilt', tint: 0xc2b8a1 });
+      for (const s of [-1, 1]) {
+        m.box(s * (w / 2 - 0.13), 0, 0.06, 0.22, body, 0.21, wood, 'nb');
+        beam(m, [s * (w / 2 - 0.27), body - 0.07, 0.12], [s * w * 0.14, h - roof * 0.32, 0.12], 0.22, 0.24, wood);
+        beam(m, [s * (w / 2 + 0.3), body - 0.29, 0.28], [s * (w / 2 + 0.3), body - 0.29, -deep], 0.16, 0.22, wood);
+      }
+      for (const v of [2.47, body - 0.25]) m.box(0, v, 0.11, w, 0.19, 0.3, wood, 'n', salt);
+      m.box(0, body - 0.06, 0.09, 0.2, roof, 0.19, wood, 'nb');
+      for (const s of [-1, 1]) weeds(m, [s * w * 0.32, body - 0.17, 0.26], [s * w * 0.51, body - 0.17, 0.26], 1.05 + 0.4 * s);
+    }
     const floors = Math.max(1, Math.floor(body / 2.7)),
       across = Math.max(1, Math.floor(w / 2)),
       doorAt = Math.floor(c() * across);
@@ -191,15 +203,20 @@ export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, 
           continue;
         }
         const on = c() < (o.lit ?? 0.35);
-        sign(m, px, py, 0.03, 0.9, 1.3, 0, { tex: 'window', tint: on ? hue.lamp : 0x5a7a74, glow: on ? 0.95 : 0.08, cell: 99 });
-        if (on && o.bright) panes(m, px, py, 0.08, 0.9, 1.3, 1);
-        m.box(px, py - 0.12, 0.1, 1.15, 0.12, 0.2, trim, 'bn');
+        sign(m, px, py, 0.03, 0.9, 1.3, 0, { tex: 'window', tint: on ? o.lamp ?? hue.lamp : 0x5a7a74, glow: on ? 0.95 : 0.08, cell: 99 });
+        if (on && o.bright) panes(m, px, py, 0.08, 0.9, 1.3, o.lamp ? 1.4 : 1, o.lamp);
+        m.box(px, py - 0.12, 0.1, 1.15, 0.12, 0.2, trim, 'bn', o.washed ? deco({ tex: 'shoresilt', tint: 0xd5c6a2 }) : trim);
+        if (o.washed) {
+          const frame = deco({ tex: 'drownedoak', tint: 0x78604d });
+          for (const s of [-1, 1]) m.box(px + s * 0.49, py, 0.07, 0.1, 1.3, 0.16, frame, 'nbt');
+          m.box(px, py + 1.3, 0.09, 1.14, 0.11, 0.2, frame, 'n');
+        }
         if (on) {
-          m.lamp(px, py + 0.5, 1.4, hue.lamp, 7, o.bright ?? 1);
-          r?.halo?.(px, py + 0.6, 0.4, hue.lamp, 1.8, 0.35, 0.05);
+          m.lamp(px, py + 0.5, 1.4, o.lamp ?? hue.lamp, 7, o.bright ?? 1);
+          r?.halo?.(px, py + 0.6, 0.4, o.lamp ?? hue.lamp, 1.8, 0.35, 0.05);
         }
       }
-    for (let i = 0; i < 3; i++) if (c() < 0.7) sign(m, (c() - 0.5) * w * 0.9, body - 1.9, 0.16 + i * 0.03, 1, 1.8, 0, { tex: 'weed', tint: hue.weed, double: true });
+    for (let i = 0; i < 3; i++) if (c() < 0.7) sign(m, (c() - 0.5) * w * 0.9, body - 1.9, (o.washed ? 0.27 : 0.16) + i * 0.03, 1, 1.8, 0, { tex: 'weed', tint: hue.weed, double: true });
   });
 }
 export function streetlamp(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 4, o: { yaw?: number; reach?: number; power?: number; out?: boolean; lean?: number } = {}) {

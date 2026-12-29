@@ -281,7 +281,7 @@ export async function makeHero(): Promise<Hero> {
     figure.apply(pose, now !== was, seam(now, was), dt);
     was = now;
     worn.update(p.notions);
-    kit.update(g.save?.kit, Math.max(p.pinsMax ?? 0, g.save?.kit?.pins ?? 0));
+    kit.update(g.save?.kit, Math.max(p.pinsMax ?? 0, g.save?.kit?.pins ?? 0), p.attack);
     lead.update(dt, !!p.deep);
     head.update(p.crook);
     plume.update(dt, !!p.lent || p.stitches.has('bias'), s);
@@ -312,6 +312,7 @@ export async function makeHero(): Promise<Hero> {
       if (hit) air.floor = hit.point.y;
     }
     for (const d of dangles) d.update(air);
+    for (const cord of kit.cords) cord.update(air);
     j.neck.getWorldQuaternion(turn);
     left.set(1, 0, 0).applyQuaternion(turn);
     for (const [i, t] of tails.entries()) {
@@ -319,7 +320,8 @@ export async function makeHero(): Promise<Hero> {
       b.set(i ? -0.25 : 0.25, -0.1, -1).applyQuaternion(turn);
       b.y = Math.min(b.y, 0.1);
       b.normalize();
-      t.update(air, a, b, left);
+      const bands = g.save?.kit?.pockets ?? 0;
+      t.update(air, a, b, left, i ? 0.34 + bands * 0.085 : 0.48 + bands * 0.16);
     }
     if (dt > 0) {
       b.subVectors(air.low, lastHips).divideScalar(-dt).clampLength(0, 30).add(air.wind);

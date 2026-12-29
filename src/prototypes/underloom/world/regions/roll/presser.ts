@@ -55,7 +55,7 @@ export const presser: Shape = (m, r) => {
     r.wall(s, { tex: 'plain', tint: 0x75838c, solid: 'metal', foot: 0.3, cell: 4 }, { reveal: rust(0xffc0a0), thick: 0.6, to: 3.4 });
     r.wall(s, { ...rust(0x6b707f), tex: 'pressPlate' }, { reveal: rust(0xffc0a0), thick: 0.6, from: 3.4 });
   }
-  r.floor({ ...tread, tint: 0x777d89, cell: 1.8 });
+  r.floor({ ...tread, tint: 0x9398a3, cell: 1.8, glow: 0.046 });
   r.ceiling({ ...tread, tint: 0x595567 });
   // Behind the press the lining is still wound over the oak spindle.
   turns(m, 13.42, -23.42, -6, 7.6, 23.5, [0x746364, 0x594958, 0x9c8276, 0x77606a, 0x957268, 0x6d6067]);

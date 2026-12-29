@@ -50,11 +50,11 @@ export const canvas = (): P[][][] => {
 const bulge = (y: number) => 0.05 + 0.95 * Math.sin(Math.PI * Math.min(1, 0.12 + (0.88 * y) / RIM));
 /** And where one of them went: it hangs over the rim, down the staves, in front of whoever comes in from the street of vats. */
 export const fallen = (): P[][] =>
-  [-1, 0, 0.12, 0.3, 0.52, 0.76, 1].map((t) => Array.from({ length: 15 }, (_, k): P => {
-    const u = k / 14,
+  [-1, 0, 0.12, 0.3, 0.52, 0.76, 1].map((t) => Array.from({ length: 49 }, (_, k): P => {
+    const u = k / 48,
       x = mix(-20.9, -11.4, u) + 0.35 * Math.sin(t * 3 + u * 4),
       // Longest in the middle, and torn off crooked.
-      long = 4.7 + 2.1 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06)) + 0.42 * Math.sin(u * 23) + 0.3 * Math.sin(u * 41);
+      long = 4.7 + 2.1 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06)) + 0.42 * Math.sin(u * 23) + 0.22 * Math.sin(u * 41) + 0.14 * Math.sin(k * 2.2) + (k % 11 === 2 ? 0.31 : 0);
     if (t <= 0) return [x, RIM + 0.14 + 0.05 * Math.sin(u * 30), t < 0 ? 9.5 : 11.55];
     const y = RIM + 0.05 - long * t;
     return [x, y, 11.4 + bulge(y) + 0.38 + 0.26 * Math.sin(u * 24) * Math.min(1, t * 3)];
@@ -102,13 +102,13 @@ export const woad: Shape = (m, r) => {
   skin(m, flap, { tex: 'loomlinen', solid: false, double: true, uv: 3 }, ([x, y], n) => {
     const fold = 0.5 + 0.5 * n[0],
       wet = smooth(4.8, 1.6, y + Math.sin(5 * x) * 0.3);
-    return [blend(blend(0x416194, 0xe7edfa, 0.12 + 0.9 * fold), low ? 0x3a86f4 : 0x1359ef, 0.89 * wet), 0.55 + 0.5 * wet];
+    return [blend(blend(0x416194, 0xe7edfa, 0.12 + 0.9 * fold), low ? 0x3a86f4 : 0x1359ef, 0.89 * wet), 0.44 + wet * (0.32 + 0.21 * Math.sin(x * 2.3))];
   });
   const hem = flap[flap.length - 1];
-  for (let i = 1; i < hem.length; i++) m.bar(hem[i - 1], hem[i], 0.052, deco({ tex: 'plain', tint: 0x94ddff, glow: 0.92 }), 5);
-  for (const i of [2, 4, 5, 10, 11]) {
-    const [x, y, z] = hem[i];
-    m.bar(hem[i], [x + 0.07, y - 0.2 - 0.28 * Math.sin(i) ** 2, z], 0.029, deco({ tint: 0x85caff, glow: 0.8 }), 4);
+  for (let i = 1; i < hem.length; i++) {
+    if (i % 7 > 3) continue;
+    const [x, y, z] = hem[i], a = Math.sin(i * 16);
+    m.bar(hem[i], [x + a * 0.08, y - 0.08 - 0.41 * a ** 2, z - 0.04], 0.016 + 0.01 * a, deco({ tint: i % 3 ? 0x344474 : 0x7294d8, glow: 0.43 + 0.25 * a }), 4);
   }
   lines.forEach((pts, i) => {
     limb(m, pts, () => 0.13 + (i % 4 === 1 ? 0.1 : 0), black, () => [low ? 0x3c4858 : 0x0e1522, 0.5], { n: 5, fine: 1 });
@@ -215,7 +215,7 @@ export const woad: Shape = (m, r) => {
     // A shock leaves it from the middle and wants a clear way out, and a thrown line one to its cap: solid only below and above that.
     m.clip(14.6, 0.18, z, 0.76, 0.57, 0.76, 'stone');
     m.clip(14.6, 1.22, z, 0.6, 0.28, 0.6, 'stone');
-    turned(m, 14.6, 1.78, z, [[0, 0.16], [0.1, 0.34], [0.34, 0.38], [0.52, 0.2]], 12, { ...copper, tint: 0xf0a070, glow: 0.7, solid: false });
+    turned(m, 14.6, 1.78, z, [[0, 0.16], [0.1, 0.34], [0.34, 0.38], [0.52, 0.2]], 12, { ...copper, tint: 0xf0a070, glow: 0.7, solid: 'metal' });
     r.halo(14.6, 2.1, z, on ? 0x7cc0ff : 0x4c6c9c, 0.9, on ? 0.6 : 0.25, 0.3);
   }
   // A cut braid on the first post. Even in the flash its ends stop
@@ -242,7 +242,7 @@ export const woad: Shape = (m, r) => {
   fat([[RX + 1.2, RY - 0.2, RZ], [6, 16, -6.2], [12, 13.4, -5], [16, 13, -4.2], [17.4, 12.6, -4]], 0.42);
   // And one to the south, over the rim, down in front of whoever comes in, and on to the porcelain of the stair: what is up there, shown at the door.
   limb(m, OVER, () => 0.2, { ...black, solid: false }, (_, n) => [blend(low ? 0x1c2430 : 0x0a0f1a, low ? 0x4c5866 : 0x3c5c8c, 0.5 + 0.5 * n[1]), 0.6], { n: 5, fine: 2, caps: 'b' });
-  ribs(m, -8.6, RIM, 11, 1.7, 0.75, 3, pale, 0.78, true, 9, false);
+  ribs(m, -8.6, RIM, 11, 1.7, 0.75, 3, pale, 0.78, true, 9, true);
   ribs(m, -8.8, 5.1, 13.3, 1.9, 0.62, 3, pale, 0.78, false, 9, false);
   r.halo(-8.6, RIM + 1, 11.2, low ? 0xfff4dc : 0x8cc8ff, 2.6, low ? 0.2 : 0.5, 0.3);
   // Slack ones, that have given up and gone in.
@@ -263,7 +263,7 @@ export const woad: Shape = (m, r) => {
     const row = i < 8 ? 0 : i < 12 ? 1 : 2,
       n = [8, 4, 2][row],
       k = i - [0, 8, 12][row];
-    turned(m, 19.6 + (k % 2) * 0.62 + row * 0.1, row * 0.46, 13.8 + Math.floor(k / 2) * 0.62 + row * 0.3, [[0, 0.1], [0.12, 0.28], [0.3, 0.31], [0.5, 0.2], [0.56, 0.06]], 7, deco({ tex: 'thrum', tint: shade(low ? 0x7c98a0 : 0x4c7498, 0.8 + q() * 0.4), glow: 0.3 }));
+    turned(m, 19.6 + (k % 2) * 0.62 + row * 0.1, row * 0.46, 13.8 + Math.floor(k / 2) * 0.62 + row * 0.3, [[0, 0.1], [0.12, 0.28], [0.3, 0.31], [0.5, 0.2], [0.56, 0.06]], 9, { tex: 'thrum', tint: shade(low ? 0x7c98a0 : 0x4c7498, 0.8 + q() * 0.4), glow: 0.3, solid: 'cloth' });
     void n;
   }
   for (const [x, z] of [[16, 12], [-2, 14], [17, -16]] as const) r.mark('den', x, 0, z);

@@ -37,6 +37,29 @@ The plan and the placement list both give fifteen rooms. I looked in from all 39
 - **First Field**. Stop under the last roof. Sight along the cast spokes to the two glowing panes beyond them. Halfway down the gully, look up at the bearing, then across the ribs the wind has cut on the slope. The groan comes from the axle and stops with the Carder.
 - **Fleece Walk**. From the bins there is a gap in the rail. Look over the lane to the yoke carrying the wind main. From the lane, see the rags streaming straight at you through the twelve bars of the guard.
 
+## 29 December, the road through the works
+
+| Room | From the door | On the way | Looking back |
+| --- | --- | --- | --- |
+| Buried Mill | Ten to four, the cracked dial still luminous above the drifts. | Look through the broken floor for the spindle that carried the pendulum. | The bob catches the light under the stair. Even the dark throat at the far end has two pairs of brass eyes. |
+| Carding Drums | A low ceiling and a wall of little hooks revolving towards you. | Slide under black iron. Get on white fleece. Wait for a wooden slat to lift you. | The three different skins are easiest to see from the gallery. The floor by the warm shutter is still a little empty. |
+| Roving Belt | The lamp by the fallen can shows which way the last strand went. | Five lights climb the edge of the fleece. The hanging skirts swing away from the window. | From the top the wheel over the sill is edge on, and the six strands it took are underfoot. |
+| Warm Vent | A copper hood above the iron lip. Light falls on the hanks and comes back red out of the floor. | Go round by the sleepers or drop through the lid. | At the foot of the chain the room seems very tall. The hood is open all the way to the sky. |
+| Blow Room | One lamp behind the latest delivery. There is just room to pass. | Round the end into a space where the machine has been left to work on its own. | Look past the pipe to the blades behind it. The fan casing ends above the sill where the rolls have been put down. |
+
+The Field wheel has its brightest edge high on the south side. The mill casts the far side into shade. On the Walk there is one black print where the snow used to cover the stair. In Picker Hall look west from beneath the comb for the loose corner of the quilt.
+
+## 29 December, the side rooms
+
+| Room | From the door | On the way | Looking back |
+| --- | --- | --- | --- |
+| Wray's Fold | Look over the low sill for the warm edge of the house. | The red mitten swings left towards the count. When the page goes it swings right. | The matching hand hangs by the hoop. The coal hatch is still its own way out. |
+| Teasel Thicket | The big head has taken two turns of the wheel's red wool. | Whole fleeces have caught on some of the combs. | Green wool leads back to the Den. The baskets stand clear of the gap into the comb store. |
+| White Den | The first bend in the wake is visible over the sill. | Two cuts in green paint, a tool roll and a strand rising to the high door. | Look over the kerb halfway up the east wall for the way the animal came. |
+| Sorting Loft | A cross of heavy cord in the eyes of the great button. | Snips under the pulls show what went in each drawer. Follow the brass edge in. | The tiniest buttons would almost balance on the little scales. The page and the comb are together on the table. |
+| White-Out | The rags blow back the way you came. | The next set of prints starts in soot, fades under falling lint, then starts again. | The sitter has only one mitten. Under the lamp is the other, with the page in it. |
+| Carding Drums | The loading rails run across the deck. | Lint swept clear of the two tracks has piled up at one end. | The rake lies where the last hand left it. |
+
 ## All fifteen, in the order I would do them
 
 | | Room | What is wrong | Verdict |

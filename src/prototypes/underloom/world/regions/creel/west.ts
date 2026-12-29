@@ -9,6 +9,8 @@ import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stu
 import { CAGE, LANDINGS, REELS, THREADS } from './sites';
 import { hem } from './hem';
 import { checking, gallery, laps, shaft } from './run';
+import { bays } from './bays';
+import { lash } from './windward';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const;
@@ -113,6 +115,7 @@ const shapes: Shapes = {
       beam(m, [x, 41.6, 6.4], [x, 26, -11], 0.5, 0.6, { ...post, cell: 6 });
       beam(m, [x, 41.6, -2], [x, 33.4, -11], 0.4, 0.5, { ...post, cell: 6 });
     }
+    r.mark('spawn.cr-9', 14.3, 42.03, -9.45, -0.66);
     // The tower on the loom's own rail, and the two floors the threads go round.
     for (const [x, h] of [[-27.4, 26.7], [-21.2, 26.7], [-33, 21.4]] as const)
       for (const z of [-9, 7]) {
@@ -146,7 +149,7 @@ const shapes: Shapes = {
     // A net somebody slung under the lot, tied to the wall and to the rail. From it a rope goes back up to the tower.
     m.quad([-20, 7, 9], [15, 5.6, 9], [15, 6.6, -10.8], [-20, 8, -10.8], { tex: 'net', tint: 0xd8c29c, solid: 'cloth', cell: 6, double: true });
     for (const z of [-10.8, 9]) tube(m, [[-20.4, z < 0 ? 8 : 7, z], [15.4, z < 0 ? 6.6 : 5.6, z]], 0.09, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }), { n: 5 });
-    for (const x of [-20, -8, 4, 15]) beam(m, [x, 6.4 - (x + 20) * 0.03, 9], [x, 0.6, -11], 0.3, 0.4, { ...post, cell: 6 });
+    for (const x of [-20, -8, 4, 15]) beam(m, [x, 7 - (x + 20) * 0.04, 9], [x, 0.6, -11], 0.3, 0.4, { ...post, cell: 6 });
     tube(m, [[-19.8, 26, -9.6], [-19.8, 8, -9.6]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
     m.box(-20.3, 25.7, -9.6, 1.2, 0.3, 0.4, post);
     lampOn(m, r, 6.6, 45.4, -11.3, 0, { reach: 14, power: 1.2 });
@@ -155,7 +158,9 @@ const shapes: Shapes = {
     r.mark('flypath', -30, 33, 0);
     r.mark('flypath', 26, 14, 0);
     r.mark('perch', 20, 44, 0);
-    racked(m, r, 'n', -35, 35, 0, 40);
+    bays(m, r, 'n', -35, 35, 40);
+    beam(m, [31, 45, -11.4], [31, 45, 6.1], 0.42, 0.44, post);
+    beam(m, [31, 39, -11.4], [31, 45, -5.8], 0.33, 0.34, post);
     skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
     // The way goes over the edge, and so does the cloth: it was one length, and nobody wanted to be the one to cut it.
     hem(m, r.doors['cr-9']);
@@ -197,7 +202,7 @@ const shapes: Shapes = {
       }
     }
     for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)
-      drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: false, double: true, cell: 5, glow: 0.62 }, { wide: z1 - z0, high: long });
+      drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: 'cloth', foot: 0, double: true, cell: 5, glow: 0.5 }, { wide: z1 - z0, high: long });
     // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
     // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red. It stands back in the corner, for
     // what one comes out here to is the valley.
@@ -217,7 +222,7 @@ const shapes: Shapes = {
         along(s * 2, s * 2.19, 0.44, deco({ tex: 'iron', tint: hue.brass }), true);
         // One sleeper under both legs of each trestle. The iron dogs on the outside take the thrust.
         const foot = s * 2.38, oak = { ...wood, tint: 0xa87652, solid: false as const };
-        m.box(0, -2.05, foot, 3.68, 0.24, 0.58, oak, 'b');
+        m.box(0, -2.05, foot, 3.68, 0.24, 0.58, { ...oak, solid: 'wood', foot: 0 }, 'b');
         m.box(0, -1.81, foot, 3.18, 0.045, 0.38, strap, 'b');
         for (const side of [-1, 1]) {
           beam(m, [side * 1.5, -2.05, foot], [0, 0.2, foot], 0.26, 0.32, dark);
@@ -253,6 +258,8 @@ const shapes: Shapes = {
     m.box(-33.42, 26.33, -0.5, 0.16, 0.24, 14.1, deco(dark));
     // It bears, and ends short of the bobbin and the shelf: down by those, and up.
     m.at(-30.7, 26.3, 0.95, W, () => awning(m, -5.55, -2.6, 5.55, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
+    lash(m);
+    for (const y of [22, 27]) runner(m, [[-27.7, 0], [-20.61, 0]], 1.28, 0x367373, y);
     // Its edge hangs down in tongues, no two of one cloth: what one looks out under.
     for (let i = 0; i < 12; i++) {
       const [z, long] = [-6.9 + i * 1.16, 0.9 + ((i * 0.618) % 1) * 0.7];
@@ -533,11 +540,14 @@ const shapes: Shapes = {
     // East: boards up to the town's roofs, then bands of nothing with bands of boards between. That side is what one rides down for.
     const e = 7.4;
     r.wall('e', face, { from: lo - 1.4, to: 71, reveal: post });
-    const bands: [number, number][] = [[79, 81], [89, 91], [99, r.h - 0.6]];
+    // The last light reaches over the cage roof so that from the last
+    // ring one can already see out through its open side.
+    const head = stops[2] + 4.4;
+    const bands: [number, number][] = [[79, 81], [89, 91], [head, r.h - 0.6]];
     for (const [y0, y1] of bands) m.quad([e, y0, 7.4], [e, y0, -7.4], [e, y1, -7.4], [e, y1, 7.4], { ...face, double: true });
-    for (const z of [-7.2, -2.6, 3.2, 7.2]) m.box(e, 71, z, 0.36, 28, 0.36, post, 'tb');
+    for (const z of [-7.2, -2.6, 3.2, 7.2]) m.box(e, 71, z, 0.36, head - 71, 0.36, post, 'tb');
     // A cargo net in every opening, made fast to the posts: there are roofs under it, and goods fall. A mesh as wide as one is long, so that the town is all there to be seen, and that one stays in is too.
-    for (const [y0, y1] of [[71, 79], [81, 89], [91, 99]]) for (const [z0, z1] of [[-7.2, -2.6], [-2.6, 3.2], [3.2, 7.2]]) {
+    for (const [y0, y1] of [[71, 79], [81, 89], [91, head]]) for (const [z0, z1] of [[-7.2, -2.6], [-2.6, 3.2], [3.2, 7.2]]) {
       const cord = deco({ tex: 'twist', tint: 0xc8a878, uv: 0.5 }),
         [w, h] = [z1 - z0, y1 - y0],
         mesh = 1.9,
@@ -578,6 +588,21 @@ const shapes: Shapes = {
     clutter(m, 5.6, 58, 4.3, 0.2, ['crate', 'jar'], { tint: 0xb8905c, wide: 1.6, n: 3 });
     // A red thread that somebody has let run: up the shaft, over the edge, and away across the quay.
     tube(m, [[gx + 0.3, 40, 2.9], [gx + 0.36, 57.4, 2.9], [gx + 0.4, 58.14, 2.98], [gx + 0.9, 58.06, 3.2], [5.6, 58.05, 2.7], [6.6, 58.05, 3], [8.1, 58.07, 3.3]], 0.05, deco({ tex: 'twist', tint: RED, uv: 0.5 }), { n: 4 });
+    // The bell pull. A sheave by each stopping place, clear of the cage.
+    const pull = deco({ tex: 'twist', tint: 0xf8cb78, glow: 0.24, uv: 0.5 });
+    for (const z of [-2.26, -1.8]) m.bar([cx + 1.42, lo + 0.64, z], [cx + 1.42, 101.7, z], 0.055, pull, 6);
+    // No wall at the quay. Put the bearing on a little standard, and
+    // the one above it on the jamb of the high light.
+    m.box(e - 0.2, 58, -2.03, 0.19, 1.7, 0.25, deco(post), 'b');
+    m.box(e - 0.2, 58, -2.03, 0.34, 0.17, 0.51, strap, 'b');
+    beam(m, [e, 101.7, -2.6], [e, 101.7, -2.02], 0.22, 0.29, deco(post));
+    for (const y of [lo + 0.64, 59.6, 101.7]) {
+      const x = cx + 1.42;
+      beam(m, [e, y, -2.03], [x - 0.22, y, -2.03], 0.16, 0.16, strap);
+      m.bar([x - 0.12, y, -2.03], [x + 0.12, y, -2.03], 0.23, pull, 14);
+      for (const s of [-1, 1]) m.bar([x + s * 0.11, y, -2.03], [x + s * 0.16, y, -2.03], 0.31, deco(turnedWood), 14);
+      m.bar([x - 0.2, y, -2.03], [x - 0.16, y, -2.03], 0.09, strap, 8);
+    }
     // What the cage runs on, and what lets it down.
     for (const x of [cx - 1.1, cx + 1.1]) m.box(x, lo - 1.4, cz - hole - 0.12, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
     for (const z of [cz - 1.2, cz + 1.2]) tie(m, [-7.4, 105.4, z], [7.32, 105.4, z], 0.7);

@@ -235,12 +235,38 @@ function lock(m: Mason, dryNow: boolean) {
   });
 }
 
+/** The dyers put the post above the reach of the water. The front
+ * step, two drying shelves and the lintel form a stair up the gable. */
+function oilskin(m: Mason, r: Parameters<Shape>[1]) {
+  const wood = { ...timber, tint: 0x34588c, glow: 0.59 }, brim = { ...pale, tint: 0x7297c4, glow: 0.66 };
+  const box = { ...timber, tint: 0x98422e, glow: 0.59 };
+  for (const [z, y, edge, width] of [[13.4, 3.62, -5.5, 2.1], [10.7, 5.32, -5.62, 2.18], [13.1, 7, -5, 2.15], [15.85, 8.68, -5.45, 2.28], [18.85, 10.32, -3.78, 3.06]]) {
+    const west = y < 5 ? -8.25 : -7.7;
+    m.box((edge + west) / 2, y - 0.32, z, edge - west, 0.32, width, wood, 'w', y < TIDE ? brim : { ...pale, tint: 0xf2d398, glow: 0.71 });
+    for (const k of [-1, 1]) {
+      const at = z + k * width * 0.33;
+      beam(m, [west, y - 1.23, at], [edge - 0.2, y - 0.3, at], 0.16, 0.18, wood);
+    }
+  }
+  // The strip of dry cloth sticks out at the corner. The patch itself
+  // only comes loose when the red stitches have been pulled.
+  for (const z of [17.86, 19.84]) m.box(-6.39, 10.32, z, 1.22, 1.72, 0.18, box, 'b');
+  m.box(-6.95, 10.32, 18.85, 0.18, 1.72, 1.83, box, 'b');
+  m.box(-6.36, 12.04, 18.85, 1.54, 0.18, 2.42, box);
+  m.box(-5.87, 12.22, 18.26, 0.86, 0.07, 0.6, { ...box, tint: 0xffd680, glow: 0.85 }, 'b');
+  r.mark('patch', -6.33, 10.41, 18.85);
+  r.mark('seam', -5.79, 10.32, 18.85);
+  r.mark('page', -7.78, 3.22, 16.4);
+  m.lamp(-5, 11.74, 18.85, 0xffad52, 7.2, 3.7);
+  m.lamp(-6.6, 3.9, 16.4, 0xffd082, 5.6, 2.6);
+}
+
 const tidemark: Shape = (m, r) => {
   const dryNow = drained(r),
     tone = toneOf(),
     blue = (own: number, k = 0.8) => blend(own, WOAD, k),
-    street: Coat = { ...flags, tint: blue(flags.tint!, 0.86), glow: 0.8, cell: 2.5 },
-    treads: Coat = { ...pale, tint: blue(pale.tint!, 0.86), glow: 0.95 };
+    street: Coat = { ...flags, tint: blue(flags.tint!, dryNow ? 0.48 : 0.86), glow: 0.8, cell: 2.5 },
+    treads: Coat = { ...pale, tint: blue(pale.tint!, dryNow ? 0.55 : 0.86), glow: 0.95 };
   r.floor(street);
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, { ...stone, tint: blue(stone.tint!, 0.5), cell: 6 }, { reveal: { ...pale, tint: s === 's' ? pale.tint : blue(pale.tint!, 0.5) } });
   r.ceiling({ ...flat(0x9aa6a6, 0.6), solid: 'stone' });
@@ -289,13 +315,25 @@ const tidemark: Shape = (m, r) => {
   for (const [x, k] of [[-8.2, 1], [-7.86, 0.8]] as const) turned(m, x, 10.75, -2.6, [[0, 0.12 * k], [0.2 * k, 0.13 * k], [0.3 * k, 0.07 * k], [0.36 * k, 0.09 * k]], 8, deco({ tint: 0xe4e6e0, glow: 0.2 }));
   nine(m);
   r.mark('nine', 0, 7.6, -29.8, 0);
-  m.box(-3.6, 7.6, -33.4, 2.2, 0.85, 1.2, { tex: 'plank', tint: 0xa89c8c, solid: 'wood', cell: 99 }, 'b');
-  r.mark('page', -3.6, 8.5, -33.4);
+  // No. 9. A brass numeral, and the lid of the post box left up.
+  const brass = deco({ ...iron, tint: 0xffcf7a, glow: 0.82 });
+  const numeral = (i: number): P => [0.43 * Math.sin(i * Math.PI / 9), 12.28 + 0.45 * Math.cos(i * Math.PI / 9), -29.59];
+  for (let j = 0; j < 18; j++) m.bar(numeral(j), numeral(j + 1), 0.085, brass, 8);
+  m.bar(numeral(4), [0.28, 11.55, -29.59], 0.085, brass, 8);
+  m.bar([0.28, 11.55, -29.59], [-0.16, 11.19, -29.59], 0.085, brass, 8);
+  for (const k of [-1, 1]) m.bar([k * 0.43, 12.28, -29.84], [k * 0.43, 12.28, -29.54], 0.046, brass, 8);
+  const tin = { ...iron, tint: 0x244b8e, glow: 0.57 };
+  m.box(-1.86, 8.49, -29.54, 0.94, 0.08, 0.52, tin);
+  m.box(-1.86, 8.57, -29.31, 0.94, 0.51, 0.06, tin, 'b');
+  for (const x of [-2.27, -1.45]) m.box(x, 8.57, -29.56, 0.08, 0.51, 0.44, tin, 'b');
+  m.box(-1.86, 9.1, -29.71, 1.02, 0.55, 0.085, tin);
+  m.lamp(0, 11.6, -27.9, 0xffb457, 8, 3.5);
+  oilskin(m, r);
   r.mark('kettle', 4, 8.5, -34);
   m.box(4, 7.6, -34.2, 1.6, 0.9, 1.2, { ...iron }, 'b');
   m.lamp(1, 10.4, -32.6, 0xffc27a, 10, 2.2);
   m.lamp(0, 12, -28, 0xffdca4, 12, 1.2);
-  r.mark('patch', -10.6, paving(6) + 0.05, 10.4);
+
 
   /* The way in from the bottom of the vat: an alley a storey up, and stairs down the front of No. 4. */
   const work: Coat = { ...stone, tint: blue(stone.tint!, 0.84), glow: 1 };
@@ -310,6 +348,24 @@ const tidemark: Shape = (m, r) => {
   shelf(m, [-11.8, TIDE + 0.7, 35.4], [-11.8, TIDE + 0.7, LOCK + 0.8], 3.2, { foot: 0, coat: stone, top: pale });
   rail(m, [-10.32, TIDE + 0.7, 31.95], [-10.32, TIDE + 0.7, LOCK + 0.95]);
 
+  // The dry side of the lock belongs to the high landing in Sluice
+  // Head. The tide gauge, scoured channel and worn steps stay put
+  // when the street empties. The far end of the gate opens on air.
+  for (const x of [3.11, 7.49]) {
+    m.box(x, 0, 28.39, 0.35, 10.54, 0.38, { ...iron, tint: 0x4a594f }, 'b');
+    for (let i = 0; i <= 19; i++) m.box(x, 0.5 + i * 0.5, 28.6, i % 2 ? 0.47 : 0.23, 0.067, 0.06,
+      deco({ ...iron, tint: i === 19 ? 0xffc762 : 0xd6d3b3, glow: 0.69 }));
+  }
+  for (let n = 0; n < 13; n++) {
+    const p = (i: number): P => [5.3 + Math.cos(i * Math.PI / 13) * 2.16, 3.65 + 2.12 * Math.sin(i * Math.PI / 13), 28.39];
+    m.bar(p(n), p(n + 1), 0.23, { ...pale, tint: 0x7491a6 }, 8);
+  }
+  m.lamp(5.3, 4.5, 31, dryNow ? 0xffc080 : 0x87bdff, 10, 2.8);
+  // Board ends pale where the last load of kettles came out.
+  for (let i = 0; i < 7; i++) {
+    const x = 4.96 + i * 1.21;
+    m.box(x, 8.006, 21.3, 1.18, 0.027, 3.46, deco({ ...timber, tint: i % 3 ? 0x647894 : 0x788da0, glow: 0.66 }), 'b');
+  }
   /* Water, and light. */
   if (!dryNow) {
     r.water(0, TIDE, (LOCK - 0.8 - 35.4) / 2, 26.8, LOCK - 0.8 + 35.4, TIDE, 0x3a78cc, { murk: 0.6, dye: 'blue', mirror: 0x5c9cf4, glow: 0.45 });

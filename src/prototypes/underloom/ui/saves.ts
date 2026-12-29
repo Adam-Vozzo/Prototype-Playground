@@ -48,13 +48,31 @@ const day = (when: number) => {
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(when).setHours(0, 0, 0, 0)) / 864e5);
   return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? `${days} days ago` : new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
-/** No picture yet: bare cloth, or only the basting where one will go. */
+/** A loose thread for an empty slot, a wound bobbin until the first picture. */
 function blank(empty: boolean) {
   const p = pen(VIEW.w, VIEW.h);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) p.dot(x, y, empty ? ((x + y) % 2 ? '#1d1813' : '#221c16') : (x + y) % 2 ? '#4a3f30' : '#3f3528');
   if (empty) {
     for (let i = 6; i < p.w - 8; i += 5) for (const y of [6, p.h - 7]) p.box(i, y, 3, 1, '#6f6450');
     for (let j = 6; j < p.h - 8; j += 5) for (const x of [6, p.w - 7]) p.box(x, j, 1, 3, '#6f6450');
+    p.line(38, 46, 65, 19, '#938466');
+    p.disc(66, 18, 3, '#938466', 1.5);
+    p.line(66, 18, 78, 24, '#ab7234');
+    p.line(78, 24, 83, 21, '#ab7234');
+  } else {
+    const gold = '#efb94c', wood = '#b58554', dark = '#2b2018';
+    p.line(24, 48, 33, 44, gold);
+    p.line(33, 44, 42, 47, gold);
+    p.line(42, 47, 55, 40, gold);
+    p.box(43, 20, 26, 24, dark);
+    for (let y = 22; y < 43; y += 2) {
+      p.line(44, y, 67, y - 2, '#bf7432', 2);
+      p.line(46, y, 61, y - 1, gold);
+      p.box(49, y, 4, 1, '#ffe297');
+    }
+    for (const y of [15, 43]) p.plate(39, y, 34, 6, wood, '#e5c38b', dark);
+    p.line(62, 37, 80, 15, '#fff0c2');
+    p.disc(81, 14, 3, '#fff0c2', 1.5);
   }
   return p.canvas;
 }

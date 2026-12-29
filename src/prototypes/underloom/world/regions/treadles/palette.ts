@@ -15,8 +15,8 @@ const palettes: Record<string, Palette> = {
   treadsDeep: { ...air, fog: 0x28504e, fogNear: 18, fogFar: 200, far: 0x366660, sunPower: 1.2, ambient: 0x8cb8b0, ground: 0x5c7a6c, shadow: 0x0d1817, out: open },
   /** The Diving Bell: ink, and one gold thing hung in it. */
   treadsBell: { ...air, fog: 0x17303f, fogNear: 14, fogFar: 110, far: 0x3a5c70, skyTop: 0x14222e, skyLow: 0x6f8ea0, sunPower: 1.1, ambient: 0x7c9cb0, ground: 0x46586a, shadow: 0x070f18, out: open },
-  /** First Sump: as far down as the day has never been. What is not by a lamp is not there. */
-  treadsNight: { ...air, fog: 0x0f1c1c, fogNear: 16, fogFar: 120, far: 0x1c2c2a, skyTop: 0x0c1414, skyLow: 0x40524c, sunPower: 0.7, ambient: 0x688880, ground: 0x46584e, shadow: 0x040a0a, out: open },
+  /** First Sump. Blue light dies in the stairwell before it reaches the little street. */
+  treadsNight: { ...air, fog: 0x244654, fogNear: 6, fogFar: 58, far: 0x203841, skyTop: 0x0c1414, skyLow: 0x40524c, sunPower: 0.7, ambient: 0x859899, ground: 0x4e595e, shadow: 0x060c15, grade: 0.48, out: open },
   /** The Lamp Room: soot, and one flame. */
   treadsSoot: { ...air, fog: 0x2a2015, fogNear: 12, fogFar: 90, far: 0x4a3c28, skyTop: 0x1a140c, skyLow: 0x5c4a32, sun: 0xffe2b0, sunPower: 0.8, ambient: 0x8c8068, ground: 0x5a4c36, shadow: 0x120c07, out: open },
   /** Small rooms with a lamp and somebody's things in them. */
@@ -42,6 +42,6 @@ const palettes: Record<string, Palette> = {
   /** She has lifted her foot: wet floors with the daylight in them, and black where it doesn't reach. */
   treadsDry: { ...air, fog: 0x7c988c, fogNear: 16, fogFar: 170, far: 0xa4bcac, skyTop: 0x5c7c78, skyLow: 0xc8dccc, sun: 0xffe8bc, sunPower: 1.9, ambient: 0x8cacA4, ground: 0x7c8470, shadow: 0x101a18, out: open },
   /** The Low Road, that nobody has seen but dry: the lake lies on its glass roof, so the light is the lake's, and what is by a wall is black. */
-  treadsLow: { ...air, fog: 0x1c4440, fogNear: 14, fogFar: 125, far: 0x4c8c80, skyTop: 0x1c3c38, skyLow: 0x8cc4b0, sun: 0xd4f0d0, sunPower: 1.3, ambient: 0x7cb0a4, ground: 0x4c6458, shadow: 0x081412, out: open },
+  treadsLow: { ...air, fog: 0x12514e, fogNear: 14, fogFar: 101, far: 0x22605b, skyTop: 0x123638, skyLow: 0x79bcac, sun: 0xc8f4d4, sunPower: 1.3, ambient: 0x76ae9f, ground: 0x426456, shadow: 0x031817, grade: 0.92, out: open },
 };
 export default palettes;

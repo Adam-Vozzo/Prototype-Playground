@@ -5,15 +5,61 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
-## String Nave and Refectory, 29 December, for review
+## From the mooring to the eaves, 29 December, for review
+
+- At Mooring Head look up the rope from the timber at (9, 24, -11.2). The scarf blows down from the left of the brass lip. The light and the end of the saffron tie come through the opening. Follow it back down from the Crown Stair (39). The keeper cut a little copper hen for the west side of the last landing. The big one is on the mast to the west, well above the landing.
+- From ha-2 watch the Heddle combing the air beside the Post. Call the chair, ride to the first stop, jump left from the open end and open the Bell. The hero landed on its moving back after 8.23 seconds from the door, took the patch and rode another 1.55 m in two seconds. From the high landing look for the clock on the yoke. The Nave is close to the limit at 59,669 triangles before the judgement.
+- From the Nave the far pair of stalls in the Choir share a fan of copper feathers. From below, the bronze straps meet at the bells under the nests.
+- In Tuning, bring the four weights down. Watch the light run up the stair to the other fork when the grille rises. The kitchen lift (43) has matching brass combs at both ends. Its counterweight hangs at the foot of the low flight. The spoon beside the one uncovered bowl stops trembling when ha-13 opens.
+- The Refectory page (46) is folded up inside the napkin at the foot of the string, at (-10.52, 1.06, 2.18). Hold Unpick on the red thread. The room keeps `unsewn` so the paper can be left for later. It still has the same name in the save.
+- The Penitents have the same forty keys. Through the second bend watch the clappers come level and listen for the answer higher up the well. Look back from the Court door. A brass reflector throws light from the hour bell onto the judge. Nothing new stands inside the fighting circle.
+
+The hero walked 50 door pairs with running, Bell, Catch, Ladder, Toll and Unpick after tuning and judgement. Times are game seconds from the door to the next sill. The walker missed a hop on the way down to town and one at the low flight in Tuning, then found a way past each.
+
+| From | To | Seconds |
+| --- | --- | --- |
+| Town / Narthex | Mooring hatch | 15 / 13 |
+| Choir | Court by the Nave chair | 20 |
+| Nave | Bell-Maker’s via the Choir | 9 |
+| Bell-Maker’s | Nave via the Choir | 11 |
+| Nave | Kitchen hatch across the Refectory | 3 |
+| Breath / kitchen lift | High door of Tuning | 5 / 9 |
+| Penitents’ Stair | Up / down | 7 / 3 |
+| Stair | Ringing Lock by the Court stair | 8 |
+| Ringing Lock / mooring hatch | Crown eaves | 10 / 20 |
+| Crown eaves | Mooring hatch | 7 |
+
+From the Narthex door by the roof hatch and through to the Ringing Lock took 27 seconds with Ladder and Bell, 24 with Catch and Bell, 28 with Catch and Ladder. From the eaves door back through the eye into the Narthex took 13.
+
+Going on to the eaves, the Ladder and Bell run failed repeatedly at the east jamb. The hero came off the chimney on a diagonal and tried to climb the post at (-6.59, 38, -13.16). Taking a step to (-8.7, 38, -11.7) first worked. A short timber cheek now eases that corner. The same direct run got into the eaves in 13 seconds. Catch and Bell and Catch and Ladder took 11 each.
+
+The separate check for Tuning used the existing four-voice test, which sets the crates down for the hero. After the four fell quiet the hero got from the bunk to the high door in 7.17 seconds. Going from the Breath door in Tuning through the kitchen hatch and out into the Nave took 9 seconds. In the Refectory the hero began beside the table on the floor, held Unpick and collected the page in four seconds.
+
+## From the boot counter to the Court, 29 December, approved
+
+- Narthex. Look above the low cord from Mooring Head. The last two pairs are the first to be taken home when the rule ends. The laces cross above the sounding plates.
+- String Nave (40). Stand in ha-2, then look back at the Post from the Refectory and the Court. A felt sleeve covers the numbered face behind the pins. The west end of the chair rail is open to the draught. The patch is still on the Heddle.
+- The walker from the Choir waited at (1.9, 0, -36.4). The floor pull behind the chair was almost six metres away. The pull is on the blue edge now and the empty chair meets a passenger on foot at any landing. The second fault showed up on returning from the Narthex. The passenger stood on stone level with the felt, the chair went up alone and the safety stop kept it from coming down. Keep its lowest stop one step (0.18 m) above the stone. From ha-4 to ha-14 took 20 seconds, down from 125. From ha-4 to ha-5 took 13 seconds, down from 59.
+- Vergers’ Walk (42). Follow the bare end of the green baize under the first flight to the Muffle. The lamp patrol and the stair are as before.
+- Bell-Maker’s (41). The Long Drop and Ropewalk no longer give the Moth Button. Its old name in the save is `th-notion-button`. It appears once you know the Bell, unless you already own it. Open the hat over the brass grate at (-3.68, 0, 4.22) and float back to the rack above the bench.
+- The Breath. The strip of air just off the lip at ha-8 still lifts on the intake. The full shaft still has a six-second turn each way. The pea still comes up to the lower ledge. Aim for the pair of lights over the amber hem above it, across the shaft.
+- Court (45). After the judgement, give a Small Toll beside the cup inside ha-15. The lock itself is through there. No change to the judgement, latch or seal.
+
+With the Bell, Catch, Ladder, Toll and running, after tuning and judgement, the hero walked all 46 pairs of doors in these six rooms. Separately, starting without the Bell, the hero found the Button absent, took the Bell, rose to 5.18 m over the grate and took the Button. The hero also fetched the Muffle and heard one answer by the cup. No landing on the moving Heddle was tested.
+
+Leave 39 for the Crown Stair, 44 for the Confessional, and 43 and 46 together for the two ends of the hatch. The cup here does not test the window or Snell’s grille.
+
+At this point the Nave reached 59,301 triangles. The six interiors were clear of loose pieces. The square metre of plain material at (-44.8, 22.6, -61.8) has since been mended upstream and the world check is clear.
+
+## String Nave and Refectory, first pass, 29 December
 
 The [score](../score/harness.md) starts with the three faults seen in each of the sixteen rooms. Only two rooms have changed shape in this pass.
 
-- Come in at ha-2 and turn right under the organ loft. The small bells are under the floor of the gallery. The big one is level with ha-14. The west windows throw three low bars of light each. The pew backs are against the sills to keep the camera out of the gap. The chair still serves 0, 6 and 34 m. Its lower two pulls are near the middle so that somebody arriving from either aisle can call it.
+- Come in at ha-2 and turn right under the organ loft. The small bells are under the floor of the gallery. The big one is level with ha-14. The west windows throw three low bars of light each. The pew backs are against the sills to keep the camera out of the gap.
 - From ha-5 look for the one bell that lights a bowl. The near table ends at the collar of one of the Four. Nine places a side here, eleven a side opposite. The bells over the dishes have no clappers. Look from the reading desk and from ha-13 too. The nightcaps are on the outer face of the sleeping stall.
 - In the Confessional stand at (-1.3, 0, -3.9) and look east. The hatch shows Snell in profile. Fourteen attempts with the hero, including jumps and dashes, stayed outside. Eight thousand rays found wood across the front, back, sides and roof, including the bars. Left the booth and the people alone.
 
-The hero walked all twenty door pairs in the Nave and both in the Refectory. Watch the chair from ha-4 to ha-14. On both runs the walker missed the ride three times and took 125 seconds. The thin edges over the second table are linen at 4.6 m. The Nave reaches 58,687 triangles, so count again before adding anything there.
+The hero walked all twenty door pairs in the Nave and both in the Refectory. The slow chair on the first pass is dealt with above. The thin edges over the second table are linen at 4.6 m. Count again before adding anything to the Nave.
 
 ## The Court and the two windows, 26 December
 

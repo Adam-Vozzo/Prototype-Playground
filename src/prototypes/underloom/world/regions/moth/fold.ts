@@ -16,7 +16,7 @@ const LINEN = 0x8c96be,
   GOLD = 0xffe0a0,
   LOUD = 0xf0466e;
 /** Where the day is to lie: on the way, one after another, down to the bottom. [x, z, size] */
-const SPOTS: [number, number, number][] = [[20.6, -5, 1.9], [4.8, 8.6, 1.7], [-5, -1.4, 1.5], [-9.4, 8, 1.3]],
+const SPOTS: [number, number, number][] = [[20.6, -5, 2.6], [4.8, 8.6, 1.7], [-5, -1.4, 1.5], [-9.4, 8, 1.8], [-17.2, 2.3, 1.7]],
   /** Where her children got out: low down, so that afterwards there is day in the crease as well. */
   OUT: [number, number, number][] = [[-18.4, 8.6, 1.8], [-13.6, -3.6, 1.6], [-6, 5, 1.2]];
 /** The sun, one step of it. */
@@ -32,13 +32,15 @@ function napkin(m: Mason, ground: Ground, a: [number, number], b: [number, numbe
       const w = Math.abs(u),
         // Past its foot it lies on the ground a little.
         far = half * w * (1 + 0.1 * Math.sin(v * 5 + u * 2)) + 0.42 * smooth(0.45, 0.95, w) * Math.sin(v * 9 + Math.sin(v * 4 + u) * 1.3 + (u > 0 ? 0 : 2)),
-        // To the north one side of it has been turned back a little: whoever comes home by there is to see the lamp.
-        s = v * (l / 2) * (1.24 - 0.3 * w - (u < 0 ? 0.56 * smooth(-0.6, 1, v) * smooth(0.06, 0.34, w) : 0)),
+        // The ridge droops and turns towards the scarf. The near corners have been spread apart to let people through.
+        turn = smooth(-0.08, 1, v),
+        s = v * (l / 2) * (1.19 - 0.23 * w),
         up = Math.max(0, 1 - w / 0.88),
-        rise = high * up ** 1.3 * (1 + 0.1 * v * v) - 0.35 * Math.exp(-((w / 0.1) ** 2)),
-        [x, z] = [cx + dx * s - dz * far * Math.sign(u), cz + dz * s + dx * far * Math.sign(u)],
+        rise = (high - 3.2 * turn) * up ** 1.3 * (1 + 0.1 * v * v) - 0.35 * Math.exp(-((w / 0.1) ** 2)),
+        x = mix(cx + dx * s - dz * far * Math.sign(u), b[0] + 1.7 + u * 4.6, turn),
+        z = mix(cz + dz * s + dx * far * Math.sign(u), b[1] + 1.75 + u * 3.55 - w * 0.45, turn),
         // Its foot lies down softly on whatever is there, and only the very hem goes under.
-        y = mix(ground(x, z), ground(cx + dx * s, cz + dz * s), up * smooth(0.95, 0.5, w)) + rise + 0.16 * smooth(1, 0.8, w) - 0.4 * smooth(0.9, 1, w) + 0.16 * Math.sin(v * 7 + w * 3) * up * (1 - up);
+        y = mix(ground(x, z), ground(cx + dx * s, cz + dz * s), up * smooth(0.95, 0.5, w)) + rise + 0.16 * smooth(1, 0.8, w) - 0.36 * smooth(0.87, 1, w) + 0.16 * Math.sin(v * 7 + w * 3) * up * (1 - up);
       return [x, y, z];
     },
     lining = (u: number, v: number): P => { const [p, n] = [at(u, v), facing(at, u, v, 0.02, true)]; return [p[0] - n[0] * 0.09, p[1] - n[1] * 0.09, p[2] - n[2] * 0.09]; },
@@ -48,13 +50,47 @@ function napkin(m: Mason, ground: Ground, a: [number, number], b: [number, numbe
     cloth: Coat = { tex: 'herringbone', solid: 'cloth', cell: 99 },
     lit = (u: number, v: number) => Math.exp(-((Math.abs(u) - 0.2) ** 2) / 0.24 - (v - 0.25) ** 2 * 0.5);
   // The lamp shows through it from outside; from inside it is a lampshade.
-  skin(m, at, us, vs, cloth, { feel: 0.02, uv, flip: true, tint: (u, v) => blend(0xb88aa0, 0xffc4a0, lit(u, v)), glow: (u, v) => 0.1 + 0.42 * lit(u, v) });
-  skin(m, lining, us, vs, { ...cloth, solid: false }, { feel: 0.02, uv, tint: (u, v) => blend(0xc86a6a, 0xffb888, lit(u, v)), glow: (u, v) => 0.16 + 0.6 * lit(u, v) });
-  // Its edge, hemmed in red, both ends.
+  skin(m, at, us, vs, cloth, { feel: 0.02, uv, sampled: true, flip: true, tint: (u, v) => blend(0xb88aa0, 0xffc4a0, lit(u, v)), glow: (u, v) => 0.1 + 0.42 * lit(u, v) });
+  skin(m, lining, us, vs, { ...cloth, solid: false }, { sampled: true, uv, tint: (u, v) => blend(0xc86a6a, 0xffb888, lit(u, v)), glow: (u, v) => 0.16 + 0.6 * lit(u, v) });
+  // Two drawn threads in the hem, with the darker one turned towards the light inside.
+  for (const v of [-1, 1]) for (const d of [0.81, 0.87]) {
+    const line = us.map((u): P => {
+      const p = at(u, v * d), n = facing(at, u, v * d, 0.02, true);
+      return [p[0] + n[0] * 0.024, p[1] + n[1] * 0.024, p[2] + n[2] * 0.024];
+    });
+    tube(m, line, d < 0.84 ? 0.044 : 0.083, deco({ tex: 'twist', tint: d < 0.84 ? 0xffddbc : 0x913854, uv: 0.8, glow: 0.23 }), { n: 5 });
+  }
+  // Its two edges.
   for (const v of [-1, 1]) {
     const edge = us.map((u) => at(u, v * 0.995));
     tube(m, edge, 0.12, deco({ tex: 'twist', tint: 0xf4d8c4, uv: 0.8, glow: 0.15 }), { n: 4, caps: false });
   }
+  return at(0, 1);
+}
+
+/** A deep scalloped border, pulled taut at the ends. Each scallop has a sprig of three open stitches.
+ * The high road is the very edge of the linen. From underneath one can follow it back to the climbing thread. */
+function picot(m: Mason, a: P, b: P, n: number, drop: number) {
+  const span = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    at = (u: number, v: number): P => {
+      const t = u / n, wave = Math.sin(t * Math.PI), scallop = Math.sin(u * Math.PI) ** 2,
+        sag = drop * (0.28 + 0.72 * wave) + (0.35 + 0.6 * wave) * scallop,
+        bow = wave * (0.17 * Math.sin(u * 4.8) + v * 0.08) * (1 - v);
+      return [mix(a[0], b[0], t) - (b[2] - a[2]) * bow / span, mix(a[1], b[1], t) - sag * (1 - v), mix(a[2], b[2], t) + (b[0] - a[0]) * bow / span];
+    },
+    edge = steps(0, n, 0.1),
+    yarn = (tint: number) => deco({ tex: 'twist', uv: 0.75, tint, glow: 0.22 });
+  skin(m, at, edge, [0, 0.09, 0.18, 0.24, 0.55, 1], { tex: 'twist', solid: 'cloth', double: true }, {
+    uv: (u, v) => [u * span / n / 2.6, at(u, v)[1] / 2.6],
+    tint: (u, v) => shade(v < 0.1 ? 0xe2c3c2 : v === 0.18 ? 0x965170 : blend(0xb5abd4, 0x565686, v), 0.9 + 0.1 * Math.cos(u * 4.8)),
+    glow: (_, v) => 0.08 + 0.22 * (1 - v),
+  });
+  tube(m, edge.map((u) => at(u, 0)), 0.082, yarn(0xfce2ce), { n: 5 });
+  for (let i = 0; i < n; i++) for (const s of [-1, 0, 1]) {
+    const x = i + 0.5;
+    tube(m, [at(x, 0.28), at(x + 0.12 * s - 0.06, 0.405), at(x + 0.2 * s, s ? 0.49 : 0.63), at(x + 0.12 * s + 0.06, 0.405), at(x, 0.28)], 0.049, yarn(0xffdbc8), { n: 4, caps: false, mitre: true });
+  }
+  return at;
 }
 
 export const firstfold: Shape = (m, r) => {
@@ -91,21 +127,24 @@ export const firstfold: Shape = (m, r) => {
     pool = (x: number, z: number) => pools.reduce((v, p) => Math.max(v, smooth(p.R * 1.7, p.R * 0.5, Math.hypot(x - p.x, z - p.z))), 0);
   land(m, r, ground, {
     step: 1.6,
-    uv: 1.7,
+    uv: 3.4,
     dry: true,
-    coat: () => ({ tex: 'herringbone', solid: 'cloth', foot: 0 }),
+    coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
+    detail: (x, z) => pool(x, z) > 0.01 || Math.hypot(x + 27, z + 12) < 4 ? 2 : 1,
     soft: (x, z, y, lean) => {
-      const on = smooth(3.4, 0.8, off(x, z)),
-        p = pool(x, z) * smooth(1.5, 0.7, lean);
+      const on = smooth(2.9, 0.6, off(x, z)),
+        p = pool(x, z) * smooth(1.5, 0.7, lean),
+        lit = smooth(4.3, 0.4, Math.hypot(x + 27.5, (z + 12.4) * 0.9));
+      if (lit > 0) return { tint: blend(up ? 0x908fc6 : 0x686b98, 0xffc18b, lit), glow: 0.06 + 0.45 * lit };
       // The further down, the less day.
-      return { tint: blend(blend(blend(blend(DEEP, LINEN, 0.45 + (0.4 * y) / 26), DEEP, smooth(0.4, 1.6, lean) * 0.55), WORN, on * 0.62), DAY, p * 0.85), ...(up ? { tint: blend(blend(blend(0x5c5c98, 0xc8c0e4, 0.3 + (0.3 * y) / 26 + on * 0.3), 0x443c78, smooth(0.5, 1.8, lean) * 0.5), GOLD, smooth(0, 0.7, p) * 0.9) } : {}), glow: p * (up ? 0.75 : 0.4) + (up ? 0.04 + 0.05 * on : 0) };
+      return { tint: blend(blend(blend(blend(DEEP, LINEN, 0.23 + (0.32 * y) / 26), DEEP, smooth(0.4, 1.6, lean) * 0.55), WORN, on * 0.8), DAY, p * 0.85), ...(up ? { tint: blend(blend(blend(0x5c5c98, 0xc8c0e4, 0.3 + (0.3 * y) / 26 + on * 0.3), 0x443c78, smooth(0.5, 1.8, lean) * 0.5), GOLD, smooth(0, 0.7, p) * 0.9) } : {}), glow: p * (up ? 0.75 : 0.4) + (up ? 0.04 + 0.09 * on : 0.085 * on) };
     },
   });
   // The same thread as in the Hem goes on, and where it goes there is a way.
   const free = (x: number, z: number) => Math.abs(x) < 34.6 && Math.abs(z) < 16.6;
   const lies = laid(r, ground, { step: 1.6 });
   // (At the north door it goes on over the sill.)
-  doorstep(m, -3.7, 0, 2.5, -17, -18, lies, { tex: 'herringbone' }, { uv: 1.7, tint: (x) => blend(blend(DEEP, LINEN, 0.45), WORN, 0.62 * smooth(3.4, 0.8, Math.abs(x + 3.7))) });
+  doorstep(m, -3.7, 0, 2.5, -17, -18, lies, { tex: 'herringbone' }, { uv: 2.65, tint: (x) => blend(blend(DEEP, LINEN, 0.45), WORN, 0.62 * smooth(3.4, 0.8, Math.abs(x + 3.7))) });
   // Down the inner side of the way, but round the outside of the bend half way: there it goes by in front of whoever comes down to it.
   const seam = main.pts.map((p, i): P => {
     const [a, b] = [main.pts[Math.max(0, i - 1)], main.pts[Math.min(n, i + 1)]],
@@ -113,9 +152,30 @@ export const firstfold: Shape = (m, r) => {
       w = mix(1.5, -2.1, smooth(7.4, 3.6, Math.hypot(p[0] - 3.4, p[2] + 0.4)));
     return [p[0] + ((b[2] - a[2]) / l) * w, p[1], p[2] - ((b[0] - a[0]) / l) * w];
   });
-  stitching(m, lies, seam, { side: 0, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free, cloth: blend(DEEP, LINEN, 0.72) });
+  // The marking thread runs along a narrow tape. It wears pale between the stitches.
+  const tape = (pts: P[], side: number) => {
+    const fine = track(pts, 1).pts;
+    let along = 0;
+    const rows = fine.map(([x, , z], i) => {
+      const a = fine[Math.max(0, i - 1)], b = fine[Math.min(i + 1, fine.length - 1)],
+        dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz) || 1;
+      along += Math.hypot(x - a[0], z - a[2]);
+      return { x, z, dx: dx / len, dz: dz / len, along };
+    });
+    const face = (u: number, v: number): P => {
+      const q = rows[v], w = u * 0.51 + side, x = q.x + w * q.dz, z = q.z - w * q.dx;
+      return [x, lies(x, z) + 0.026 - 0.012 * u * u, z];
+    };
+    skin(m, face, [-1, -0.83, -0.72, 0, 0.72, 0.83, 1], rows.map((_, i) => i), deco({ tex: 'herringbone' }), {
+      sampled: true, flip: true, uv: (u, v) => [u / 5.2, rows[v].along / 2.6],
+      tint: (u) => Math.abs(u) === 0.83 ? 0x865976 : blend(0xe6c6b6, 0x9f8eb0, Math.abs(u)), glow: () => 0.11,
+    });
+  };
+  tape(seam.map(([x, y, z]) => [Math.min(35.6, Math.max(-35.6, x)), y, z]), 0);
+  tape(north.pts.filter(([x, , z]) => free(x, z)), 1.3);
+  stitching(m, lies, seam, { side: 0, tint: 0xca7686, wide: 0.26, loose: [13, 40, 71], every: 2.4, free, cloth: blend(DEEP, LINEN, 0.72) });
   // (Lit, so that whoever comes in by the north sees where the next one is; and up on the ledge, for whoever comes out of the Hollow.)
-  stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42, cloth: blend(DEEP, LINEN, 0.72) });
+  stitching(m, lies, north.pts, { side: 1.3, tint: 0xf48888, wide: 0.28, every: 2.4, free, glow: 0.29, cloth: blend(DEEP, LINEN, 0.72) });
 
   /* The two halves of it, and the ends. */
   const back: Coat = { tex: 'plain', tint: 0x2a2c48, solid: 'cloth', cell: 40 },
@@ -128,7 +188,7 @@ export const firstfold: Shape = (m, r) => {
     },
     high = (_: number, y: number) => (up ? blend(0x54549c, 0xffdcc4, smooth(1, 40, y) ** 1.1) : blend(0x343a6c, 0xc4c8ea, smooth(3, 44, y) ** 1.2)),
     more = up ? 0.12 : 0,
-    half = { tex: WOOL, uv: 4, top: 47, over: ground, behind: back } as const;
+    half = { tex: WOOL, uv: 3.3, top: 47, over: ground, behind: back } as const;
   drapes(m, r, 'n', { ...half, own: ['mo-10'], tint: high, glow: (_, y) => 0.04 + more + 0.3 * smooth(12, 44, y), deep: 1.5, every: 1.9, rows: 6.6, nibbles: [[-24, 31, 0.4], [-22.6, 33, 0.24], [-9, 36, 0.45], [6, 30.6, 0.36], [7.2, 32, 0.2], [21, 34, 0.4], [14, 12, 0.3]] });
   const holes: Hole[] = [...pools.map((p) => p.hole), { u: -16, v: 38, r: 1.7 }, { u: 25, v: 35, r: 1.5 }],
     day = (tint: number, glow: number): Coat => ({ tex: 'plain', tint, glow, solid: false, cell: 99 });
@@ -149,14 +209,14 @@ export const firstfold: Shape = (m, r) => {
   });
   for (const side of ['e', 'w'] as const) drapes(m, r, side, { ...half, tint: high, glow: (_, y) => 0.04 + more + 0.26 * smooth(14, 44, y), deep: 1.2, every: 1.9, rows: 6.6 });
   // Where the two edges of it come together overhead, they don't quite.
-  const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-32.9, 14, 1.2, 2.5], [-34.5, -8, 1.1, 2.8], [8, -9, 1.4, 6]],
+  const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-32.9, 13.6, 1.2, 2.4], [-33.5, -8, 1.1, 2], [8, -9, 1.4, 6]],
     rent: Hole[] = [-29, -21, -13.4, -4, 4, 12.6, 21, 29].map((u, i) => ({ u, v: -2 + 2.4 * Math.sin(i * 2.1), r: 2.6 + (i % 3) * 0.7 })),
     roof = (x: number, z: number) => 41 + 5.4 * Math.exp(-((z + 2) ** 2) / 60) - trunks.reduce((a, [X, Z, , w]) => a + 2.4 * Math.exp(-(((x - X) ** 2 + (z - Z) ** 2) / (w * w))), 0) + 0.6 * Math.sin(x * 0.5 + z * 0.3);
   r.ceiling(day(0xdce2f6, 1.3), { y: 47.9 });
   const shine = (x: number, z: number) => 0.14 + 0.5 * Math.exp(-((z + 2) ** 2) / 50) + 0.2 * smooth(20, 0, Math.hypot(x + 8, z - 17));
   eaten(m, steps(-35.7, 35.7, 3), steps(-17.7, 17.7, 2.9), (x, z) => [x, roof(x, z), z], (x, z) => outside(rent, x, z), () => ({ tex: WOOL, solid: 'cloth', cell: 99 }), (x, z) => [x / 4, z / 4], { tint: (x, z) => blend(up ? 0x9c8cc4 : 0x6e78b8, up ? 0xfff0d8 : 0xd8d8ec, shine(x, z)), glow: (x, z) => shine(x, z) * 0.75 });
   // The ones near the bottom are nearly black there: what is lit beyond them is seen past them.
-  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.1, over: ground, lobes: 6, tex: WOOL, uv: 4, tint: (t) => (up ? blend(x < 0 ? 0x40407c : 0x545494, 0xf4d0c0, smooth(0.1, 1, t)) : blend(x < 0 ? 0x23264e : 0x3e4478, 0x9ca4d4, smooth(x < 0 ? 0.2 : 0.05, 1, t))), glow: (t) => more * 0.6 + 0.3 * smooth(0.6, 1, t) });
+  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.1, over: ground, lobes: 6, tex: WOOL, uv: 3.3, tint: (t) => (up ? blend(x < 0 ? 0x40407c : 0x545494, 0xf4d0c0, smooth(0.1, 1, t)) : blend(x < 0 ? 0x23264e : 0x3e4478, 0x9ca4d4, smooth(x < 0 ? 0.2 : 0.05, 1, t))), glow: (t) => more * 0.6 + 0.3 * smooth(0.6, 1, t) });
 
   // Whose it is.
   marking(m, r, face, 'BEST 12', -20.5, 31.4, 1, LOUD, 0.5);
@@ -164,22 +224,50 @@ export const firstfold: Shape = (m, r) => {
   // Along the north half, one fold after another, to the candle. You see it all from the door.
   const run: P[][] = [[[24.5, 26, -15.4], [19, 25.3, -15.6], [13, 24.6, -15.4]], [[10.2, 24, -15.6], [4, 23.4, -15.4], [-1.6, 22.8, -15.6]], [[-4.6, 22.2, -15.5], [-10, 21.6, -15.4], [-15, 21, -15.6]], [[-18, 20.6, -15.5], [-25, 20, -15.4], [-28.5, 20, -15.6], [-31.7, 20, -14.8], [-35.2, 20, -15.6]]];
   // A double turn of the cloth under the high door. The outer lip looks down the valley.
-  fell(m, [[-31.7, 19.98, -15.7], [-31.7, 19.98, -18]], 3.5, { thick: 0.8, coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 1.7 } });
-  const red = { side: 0, tint: LOUD, every: 2.2, glow: 0.42 };
+  fell(m, [[-31.7, 19.98, -15.7], [-31.7, 19.98, -18]], 3.5, { thick: 0.8, coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 2.65 } });
+  const red = { side: 0, tint: 0xec929c, wide: 0.26, every: 2.2, glow: 0.35 };
   for (const pts of run) {
-    fell(m, pts, 3.6, { coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 1.7 }, under: { tex: 'herringbone', tint: 0x6c76a4, solid: 'cloth', uv: 1.7, cell: 5 } });
+    fell(m, pts, 3.6, { coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 2.65 }, under: { tex: 'herringbone', tint: 0x6c76a4, solid: 'cloth', uv: 2.65, cell: 5 } });
     const seam = track(pts, 1, false);
     const path: P[] = pts === run[3]
-      ? [[-31.7, 20, -17.5], [-31.7, 20, -14.7], [-30.4, 20, -14.2], [-26, 20, -14.7], [-19, 20.5, -15.4]]
+      ? [[-31.7, 20, -17.5], [-31.5, 20, -15.6], [-30.4, 20, -15], [-26, 20, -14.7], [-19, 20.5, -15.4]]
       : pts;
     stitching(m, (x, z) => seam.at(x, z).y, path, red);
   }
   for (const x of [17, 1.7, -11, -30]) {
     const y = ground(x, -15.6) - 0.5;
-    gather(m, x, y, -15.8, (x > 10 ? 25 : x > -2 ? 23 : x > -16 ? 21.6 : 20) - 0.9, 0.95, { crown: 1.9, foot: 2, over: ground, tex: WOOL, uv: 4, tint: (t) => blend(0x3e4478, 0x7c84b8, t) });
+    gather(m, x, y, -15.8, (x > 10 ? 25 : x > -2 ? 23 : x > -16 ? 21.6 : 20) - 0.9, 0.95, { crown: 1.9, foot: 2, over: ground, tex: WOOL, uv: 3.3, tint: (t) => blend(0x3e4478, 0x7c84b8, t) });
   }
-  // And from the bottom, up the thread.
-  thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
+  for (const [i, pts] of run.entries()) {
+    const [x, y, z] = pts[0], [X, Y, Z] = pts[i === 3 ? 2 : pts.length - 1];
+    const edge = picot(m, [X, Y - 0.5, Z + 1.82], [x, y - 0.5, z + 1.82], i === 2 ? 3 : 4, [3.8, 5.6, 4.4, 3.3][i]);
+    if (i === 1 || i === 3) {
+      const [lx, ly, lz] = edge(i === 1 ? 2.5 : 1.5, 0);
+      k.lanternPost(m, r, lx, ly, lz, { kind: 'hang', drop: ly - (i === 1 ? 14.6 : 5), power: 3.8, reach: 15 });
+    }
+  }
+  // The first length still hangs from the line, high enough to walk beneath at the turn.
+  const ends: [P, P] = [[23.5, 35, -17.45], [13, 34, 1]];
+  m.bar(...ends, 0.16, deco({ tex: 'twist', tint: 0x987da0 }), 7);
+  const lace = picot(m, ...ends, 6, 4.2);
+  k.lanternPost(m, r, ...lace(1.5, 0), { kind: 'hang', drop: 2.85, power: 3.6, reach: 14 });
+  // And from the bottom, up the thread. Each end of the lacing turns over the edge of the linen.
+  const foot = lies(-27.4, -13.35);
+  for (const x of [-27.93, -26.87]) {
+    tube(m, [[x, foot - 0.1, -13.4], [x, 19.6, -13.4], [x, 20.55, -13.4], [x, 20.64, -13.55], [x, 20.05, -14.25], [x, 19.93, -14.43]], 0.063, deco({ tex: 'twist', tint: 0xedaf98, uv: 0.8, glow: 0.18 }), { n: 5 });
+  }
+  thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0, 0xe86752);
+  // A light for the foot, another under the high hem. Both low enough to see from below.
+  const toe = post(m, r, -29, lies(-29, -12.9), -12.9, { h: 2.7, yaw: 1.1, reach: 10, power: 5.2 });
+  r.halo(...toe, 0xffaf64, 2.8, 0.7, 0.12);
+  m.bar([-29.5, 19.8, -14.35], [-29.5, 19.8, -12.94], 0.068, deco({ tex: 'twist', tint: 0xffac6c }), 6);
+  const highLight = k.lanternPost(m, r, -29.5, 19.8, -12.97, { kind: 'hang', drop: 2.6, reach: 13, power: 5.8 });
+  r.halo(...highLight, 0xffac5c, 4.8, 0.88, 0.15);
+  // A little of the rose lining of the Hollow has caught under the turn. Its loose corner points to the bed.
+  const flap = (u: number, v: number): P => [-29.99 + u * 1.68 + v * 0.44, 19.97 - (1 - v) * (1.2 + 2.55 * (1 - u) ** 2), -13.55 + 0.23 * (1 - v) * Math.sin(7 * u + 3 * v) - v ** 8 * 0.62];
+  skin(m, flap, steps(0, 1, 0.1), steps(0, 1, 0.125), deco({ tex: 'twist', double: true }), {
+    uv: (u, v) => [u * 0.75, flap(u, v)[1] / 2.6], tint: (u, v) => v < 0.1 || u < 0.08 || u > 0.92 ? 0xffcd86 : 0xbc4949, glow: () => 0.34,
+  });
 
   // Under the second jump the cloth has been drawn aside, five metres of it, and something quite different comes out from there.
   const REST = 15;
@@ -207,7 +295,7 @@ export const firstfold: Shape = (m, r) => {
   }
 
   // Somebody's napkin, folded once and stood over the way north. There is a lamp in it, and it is the only warm thing as big as a house.
-  napkin(m, lies, [-12.6, -8.5], [-7, -12.9], 3.7, 7.6);
+  const ridge = napkin(m, lies, [-12.6, -8.5], [-7, -12.9], 3.9, 7.6);
 
   /* Light. */
   for (const p of pools) r.mark('ray', p.x, p.y, p.z);
@@ -221,9 +309,10 @@ export const firstfold: Shape = (m, r) => {
   post(m, r, -20.4, ground(-20.4, 12.6), 12.6, { h: 3.2, reach: 18, power: 3.6 });
   post(m, r, -33, ground(-33, 2.2), 2.2, { h: 3.2, reach: 17, power: 3.4 });
   // In the napkin, nearer its far mouth: from the mushrooms one sees it at the end of the tent, and from the split it is what one goes home to.
-  k.lanternPost(m, r, -7.44, ground(-7.44, -12.55) + 7.5, -12.55, { kind: 'hang', drop: 3.8, reach: 21, power: 4 });
-  r.halo(-7.44, ground(-7.44, -12.55) + 3.5, -12.55, 0xffb468, 4.4, 0.8, 0.1);
-  k.lanternPost(m, r, -29.4, 20, -16.6, { kind: 'post', h: 3, reach: 18, power: 2.8 });
+  const flame = k.lanternPost(m, r, ...ridge, { kind: 'hang', drop: 2.4, reach: 17, power: 5.2 });
+  r.halo(...flame, 0xffb468, 4.4, 0.8, 0.1);
+  k.lanternPost(m, r, -29.4, 20, -14.3, { kind: 'post', h: 3, reach: 18, power: 4.6 });
+  m.lamp(-31.6, 21.5, -16.3, 0xff995d, 9, 4.8);
   m.lamp(33.4, 30, -13.4, 0xe4e0f8, 13, 1.7);
   m.lamp(-33.6, 3.6, -1, 0xf2e2e6, 12, 1.4);
   r.mist(-14, 0, 0, 44, 6, 34, up ? 0xc0a8d0 : 0x6c74b4, up ? 0.004 : 0.007);
@@ -239,7 +328,7 @@ export const firstfold: Shape = (m, r) => {
 
   /* What has been left. */
   for (const [x, z, w, tilt] of [[-16, 6.4, 2, 0.16], [29.4, 0.4, 1.7, 0.2]]) k.button(m, x, ground(x, z) + 0.06, z, w, { tilt, tint: 0xb8b0a4, yaw: x });
-  for (const [x, z, w] of [[-20.6, -9.6, 0.9], [-19.6, -10.2, 0.6], [25.6, -9.4, 0.6]]) mothball(m, x, ground(x, z), z, w);
+  for (const [x, z, w] of [[-20.6, -9.6, 0.9], [-19.6, -10.2, 0.6], [25.6, -9.4, 0.78]]) mothball(m, x, ground(x, z), z, w);
   hung(m, r, 3, 28, 38, roof, (_x, z) => z > -9);
   // Somebody's lint, on a button sewn to a trunk, higher than anybody jumps and too far from the ledge. Fall off that, and turn it into a flight.
   k.button(m, -13.2, 11.6, -0.2, 3, { thread: 0xd8486c });

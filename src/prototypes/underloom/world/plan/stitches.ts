@@ -100,7 +100,7 @@ export const stitches: Record<string, StitchPlan> = {
   bias: {
     name: 'On the Bias',
     gives: 'Turn once in the air, and all your speed goes the way you point.',
-    leads: 'There is a mast on this roof that nothing else will reach.',
+    leads: 'Jump again in the air to reach the Sword-Arm, the way up to the Reed.',
     opens: 'Whatever is too far, too high, and has a long drop in front of it.',
     fight: 'Fall on one thing and arrive at another.',
     from: 'crown.roost',
@@ -124,7 +124,7 @@ export const flags: Record<string, string> = {
   '#caught': 'The dropped stitch has been caught. Act two.',
   '#dyer': 'Master Murrey, first of the Hands, has given up a stay.',
   '#provost': 'So has the Provost.',
-  '#treadler': 'So has the Treadler. The water goes down, and the shuttle runs.',
+  '#treadler': 'So has the Treadler. The water goes down.',
   '#reader': 'So has the Reader.',
   '#row': 'With no stays left the loom takes one step. Everything moves along by a row. Act three.',
   '#truth': 'Ravel has read the names in the Roll.',

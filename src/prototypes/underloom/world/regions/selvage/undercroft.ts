@@ -67,9 +67,9 @@ function wheel(m: Parameters<Shape>[0], x: number, y: number, z: number, r: numb
 /** A turn of rope round the rail, which is square, and 8 m to a side: it lies on it flat, and bites at the corners. */
 function bind(m: Parameters<Shape>[0], z: number, r: number) {
   // On top, where one walks, it has bitten in until what is left of it is a thing to step over.
-  const [q, c, top] = [4 + r * 0.8, 3.7, 4 - r * 0.35];
+  const [q, c, top] = [4 + r * 0.8, 3.48, 4 - r * 0.35];
   tube(m, [[-c, top], [c, top], [q, c], [q, -c], [c, -q], [-c, -q], [-q, -c], [-q, c], [-c, top]].map(([x, y]): P => [14 + x, 8 + y, z]), r, { ...hawser, solid: false }, { n: 7, caps: false });
-  m.clip(14, 12, z, c * 2 + 0.3, r * 0.52, r * 1.7, 'cloth');
+  m.clip(14, 12, z, 7.7, r * 0.52, r * 1.7, 'cloth');
 }
 /** Boards on two stringers from a to b, hanging a little; with `rope`, a hand-rope on either side. */
 function gang(m: Parameters<Shape>[0], a: P, b: P, w: number, o: { drop?: number; rope?: boolean } = {}) {

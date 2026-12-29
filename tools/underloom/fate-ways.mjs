@@ -78,7 +78,9 @@ const route = opt('route'),
   asked = new Set();
 const doors = opt('doors')?.split(','),
   road = doors ? [...entries(), ...backs()].filter((l) => doors.includes(`${l.room}:${l.from}:${l.to}`)) : argv.includes('--back') ? backs() : stages().slice(0, route ? +route : undefined).flatMap((s) => s.legs);
-for (const l of argv.includes('--side') ? [...road, ...sides()] : road) {
+for (const leg of argv.includes('--side') ? [...road, ...sides()] : road) {
+  // The sleeping Kite covers the floor at the goal. Walk as far as the end of its string.
+  const l = leg.spot && leg.room === 'crown.roost' ? { ...leg, spot: false, to: 'kite' } : leg;
   const key = [l.room, l.from, l.to].join();
     // Out again by the door one came in by, after a fight behind it: one stands there already.
     if (asked.has(key) || l.spot || l.from === l.to || !inside(l.room) || (only && only !== `${l.from}:${l.to}`)) continue;

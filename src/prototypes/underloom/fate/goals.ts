@@ -50,6 +50,8 @@ export const goals: Goal[] = [
   // Then only the road to the end is left.
   { id: 'truth', room: 'roll.names', done: '#truth', at: { item: 'ro-page-names' } },
   { id: 'row', room: 'roll.core', done: '#row', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', at: { thing: 'ro-core-thread' } },
+  { id: 'kite', room: 'crown.roost', done: '#kite', needs: '#row+bell|#row+catch', at: { spot: 'boss' } },
+  { id: 'bias', room: 'crown.roost', done: 'bias', needs: '#row+#kite', at: { item: 'bias' } },
   { id: 'finisher', room: 'reed.fell', done: '#finisher', needs: 'running+catch+unpick', at: { spot: 'boss' } },
   { id: 'end', room: 'reed.hook', done: '#end', needs: '#finisher', at: { thing: 'edge' } },
 ];

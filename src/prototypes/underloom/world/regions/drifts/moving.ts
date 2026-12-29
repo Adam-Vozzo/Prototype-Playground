@@ -6,11 +6,11 @@ import { thing } from '../../../game/registry';
 import { mist } from '../../../look/mist';
 import type { P3, Room } from '../../types';
 import { drape } from '../../kits/line';
-import { beam, c, dark, k, old, tube, turned, wound, type Coat } from './mill';
+import { beam, c, dark, k, old, tube, turned, type Coat } from './mill';
 import { FAN, RUN, vanes } from './back';
 import { HOME } from './east';
 import palettes from './palette';
-import { DRUMS, paddles } from './works';
+import { card, DRUMS } from './works';
 
 export const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
 
@@ -27,18 +27,62 @@ export function handle(r: Room, id: string, at: V3 | P3, label: string, use: () 
   } as unknown as Entity);
 }
 
+/** The matching mittens on the drying lines. When the page has been taken,
+ * the one above the count swings towards the wool wicket instead. */
+export function drying(r: Room) {
+  for (const [mark, size] of [['stair-mitt', 1], ['count-mitt', 0.76]] as const) {
+    const m = r.m, wool: Coat = { tex: 'wool', tint: 0xee5432, glow: 0.44, solid: false },
+      cream = { ...wool, tint: 0xffdd86 },
+      mitten = m.part(() => {
+        turned(m, 0, -1.01, 0, [[0, 0.055], [0.04, 0.15], [0.16, 0.211], [0.48, 0.195], [0.71, 0.15]], 12, wool);
+        turned(m, 0, -0.32, 0, [[0, 0.19], [0.19, 0.204]], 12, cream);
+        m.bar([0, -0.53, 0], [0.31, -0.71, 0], 0.1, wool, 9, 0.067);
+        m.box(0, -0.19, 0, 0.082, 0.26, 0.072, cream);
+        for (const y of [-0.83, -0.73]) turned(m, 0, y, 0, [[0, 0.216], [0.044, 0.216]], 12, cream, { caps: false });
+      });
+    m.place(mitten, 0, 0, 0).node.position.copy(r.mark(mark).at);
+    mitten.node.scale.set(size, size, size * 0.58);
+    let time = 0, turn = -0.67;
+    r.every((dt) => {
+      time += dt;
+      turn += ((r.game.save.taken['dr-page-wray'] ? 0.92 : -0.67) - turn) * Math.min(1, 2 * dt);
+      mitten.node.rotation.z = turn + 0.2 * Math.sin(2.8 * time + size * 4.5);
+      mitten.node.rotation.y = 0.24 * Math.sin(time * 1.9);
+    });
+  }
+}
+
+/** Pinned by its own folded weight. The loose corner lifts in the draught. */
+export function quilt(r: Room) {
+  const item = r.item('dr-notion-quilt', r.mark('quilt').at);
+  if (!item) return;
+  const m = r.m, cloth: Coat = { tex: 'quilt', tint: 0xf85b2b, glow: 0.38, solid: false },
+    fold = m.part(() => {
+      m.box(-0.61, -0.046, 0, 1.32, 0.12, 2.12, cloth, 'b');
+    }),
+    end = m.part(() => {
+      for (const [a, b, tint] of [[0, 0.68, 0xeb4825], [0.68, 0.77, 0xffde85], [0.77, 0.94, 0xae2621], [0.94, 1, 0xffba53]]) {
+        drape(m, 16, 4, (u, v) => {
+          const t = a + (b - a) * v;
+          return [t * (0.28 + 0.17 * Math.sin(15 * u + 3 * t)), -t * (2.56 - 1.3 * Math.abs(u - 0.62)), (u - 0.5) * (2.1 - 0.54 * t) + t * 0.28];
+        }, { ...cloth, tint }, { wide: 2, high: 2.36 * (b - a) });
+      }
+    });
+  for (const part of [fold, end]) m.place(part, -13.15, 12.05, 6);
+  let time = 0;
+  r.every((dt) => {
+    time += dt;
+    fold.node.visible = end.node.visible = !item.gone;
+    end.node.rotation.z = 0.16 + 0.11 * Math.sin(time * 3.6) + 0.067 * Math.cos(time * 5.8);
+  });
+}
+
 /* ---------- drums ---------- */
 /** Slide under the first, stand on the second, and let the third take you over. They stop when the wind does. */
 export function turning(r: Room) {
   if (r.flag('#carder')) return;
   DRUMS.forEach((d, i) => {
-    const part = r.m.part(() => {
-      // The first is all teeth. By the second there is a fleece on it, white all the way round.
-      k.roller(r.m, 0, 0, 0, d.R * 2, 16.4, { stand: false, wool: i > 0 });
-      // Red, and round and round: one can see from the door which way each of them takes one.
-      wound(r.m, d.R, 13, 3 - i * 0.5);
-      if (i === 2) paddles(r.m, d.R);
-    }, true);
+    const part = r.m.part(() => card(r.m, i), true);
     r.m.place(part, 0, d.y, d.z);
     // The second rolls against you, the third with you.
     const w = [0.55, 0.42, -0.36][i];
@@ -227,8 +271,10 @@ export function herding(r: Room) {
       for (let i = herd.length; i--; ) if (herd[i].gone || herd[i].dead) herd.splice(i, 1);
     }
     if (front < 0) {
-      // They don't set off alone if there is anybody to take along.
-      const near = r.game.world?.here?.id === r.id && player.pos.distanceTo(fold[0]) < 15;
+      // The Field wakes the Walk long before the hero reaches the gate.
+      // Finish a round already on the road, but wait here for company.
+      if (r.game.world?.here?.id !== r.id) return;
+      const near = player.pos.distanceTo(fold[0]) < 15;
       wait -= dt * (near ? 8 : 1);
       if (wait < 0 && herd.length) {
         // Whoever stands nearest the lane goes first, or it couldn't get past the others.

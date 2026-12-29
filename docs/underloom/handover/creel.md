@@ -28,13 +28,16 @@ What makes the look, and where it is:
 | Room | Goes | Worth knowing |
 | --- | --- | --- |
 | counting | every pair with the Weight, cr-2 and cr-13 without | the pay hatch in the south wall, `cr-pay`: `hatch()` in low.ts, its plate in index.ts, its other end in high.ts. The office itself is `office()`, drawn 2 m north of the room's middle (`m.at(0, 0, -2, ...)`), so what `live` puts in it is 2 m north as well. `cr-lint-1` lies behind the plate; the shelf it had in the Low Racks is gone |
-| lowracks | every pair | a red bobbin to step on before each rolling road; the chute goes with catch alone and with ladder alone |
+| lowracks | every pair | A red bobbin before each rolling road. The chute goes with Catch alone and with Ladder alone. From the first press, Tacking and Catch together reach the fallen boards by the cheek of the green block (`green` in the walker). The nest stays on the press. |
 | turning | every pair, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up from well back: the step is 2.4 m. With ladder alone cr-5 is the top of the fold, and one kicks off its right side to the landing |
 | spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
 | windgap | every pair, and cr-page-gap | cr-lint-gap hung 8.4 m over the gallery, more than a throw by bias gives; now 4.3 m, by a throw off the bobbin at (9.5, 41.4, 11.8), and still out of reach of a jump |
 | washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line. `sleepers()`: footsteps wake only those within a third of their loudness, so walking is safe; each woken one wakes its neighbours, and a flock is a noise (`flutter`) |
-| highracks | every pair | the plank over the fallen rack stands in the gusts; its line is solid on the side they blow to |
-| crabshelf, reacher | the bias fall goes, both things in the Reacher's room | head-gaff only exists once the queue has moved: not tried |
+| highracks | every pair | The plank over the fallen rack stands in the gusts. Its line is solid on the side they blow to. `clerkLadder` in machines.ts takes its state from the latch of `cr-13`. The bottom rungs come down on the bed side of the landing in the Counting House. For Washing Day jump from the last bobbin onto the rail itself and step down. |
+| run | both ways and down from the roof | Leave Snell his whole lesson. The two ends of the cut thread in `looseEnds` appear at `#caught`. From a miss, take the pole beside the short end up past the lip, then jump back. |
+| hoist | both ways | The high light reaches past the roof of the cage. Show the town while someone can see it from the last arm, even before the ride. At 6.2 m/s the cage took 10.2 s from the head to the quay and 8.2 s from there to the Run. |
+| flue | every pair and the Kite Tail | Three feathers turn in the lee at 80 m. The shelf catches a glide 5.4 m off centre. Drop back into the air for the door to the Harness. |
+| crabshelf, reacher | the Bias fall goes, both things in the Reacher's room, and the Gaff | `head-gaff` only exists once the queue has moved. The hook at the head of the rail falls by the runner. Walked with `part=queue,reacher` in checks/creel.js. |
 | the rest | every pair | |
 
 ## How to work on it

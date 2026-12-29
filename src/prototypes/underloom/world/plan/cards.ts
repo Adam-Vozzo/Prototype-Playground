@@ -41,7 +41,7 @@ const cards: RegionPlan = {
       ],
     },
     copyists: {
-      name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',
+      palette: 'cardsBunks', name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',
       idea: 'Identical beds, identically unmade. Quillon has taken the one by the window and has stopped writing things down, because it already is.',
       stands: { quillon: 'By the window.' },
       items: [{ id: 'ca-page-copy', kind: 'page', what: 'copyists' }],
@@ -75,12 +75,12 @@ const cards: RegionPlan = {
       ],
     },
     chain: {
-      name: 'The Chain Drive', role: 'way', mins: 4, secs: 16,
+      palette: 'cardsDrive', name: 'The Chain Drive', role: 'way', mins: 4, secs: 16,
       idea: 'What turns the cards: a chain with links you can stand in, going round a wheel you cannot see the top of.',
       life: { punch: 2, snips: 2 },
     },
     misfile: {
-      name: 'Misfiled', role: 'secret', mins: 4, secs: 12,
+      palette: 'cardsLost', name: 'Misfiled', role: 'secret', mins: 4, secs: 12,
       idea: 'A room that is not in the index. In it, everyone who was let off: cards with a corner turned down, by somebody who was sorry.',
       items: [
         { id: 'ca-pin-misfile', kind: 'pin', needs: '#reader' },
@@ -88,12 +88,12 @@ const cards: RegionPlan = {
       ],
     },
     blanks: {
-      name: 'The Blanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
+      name: 'The Blanks', palette: 'cardsBlanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
       idea: 'White card to the ceiling, never punched. This is what was coming. You can hear your own heart, and it isn\'t on any of them.',
       items: [{ id: 'ca-page-blanks', kind: 'page', what: 'blanks' }],
     },
     reading: {
-      name: 'The Reading', role: 'boss', mins: 3, secs: 10,
+      name: 'The Reading', palette: 'cardsReading', role: 'boss', mins: 3, secs: 10,
       idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
       stands: { quillon: 'Near the way in, out of the fight.' },
       events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'catch|bell|toll', mins: 12 },
@@ -107,7 +107,7 @@ const cards: RegionPlan = {
       items: [{ id: 'unpick', kind: 'stitch', what: 'unpick', needs: '#reader' }],
     },
     stormdoor: {
-      name: 'The Storm Door', role: 'way', mins: 3, secs: 12,
+      palette: 'cardsStorm', name: 'The Storm Door', role: 'way', mins: 3, secs: 12,
       idea: 'Cards swollen with damp and a door that bangs. On the other side of it there is, of all things, weather.',
       items: [{ id: 'ca-lint-2', kind: 'lint', what: 110 }],
       life: { snips: 2 },

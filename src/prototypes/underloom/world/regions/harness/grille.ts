@@ -66,6 +66,20 @@ export function grille(r: Room, open: boolean) {
         for (const s of [-1, 1]) m.bar([x, 2.55, 0], [x + s * 0.5, 3, 0], 0.047, brass, 5);
       }
     }, true);
+  // As the bar comes up, light climbs each flight of the organ case.
+  // Keep the brass on the treads once the gate has opened.
+  const lights = Array.from({ length: 6 }, (_, j) => {
+    const edge = deco({ tint: 0xffc34d, glow: 1 });
+    const strip = m.part(() => {
+      for (let i = j * 7; i < Math.min(39, j * 7 + 7); i++) {
+        const h = 14 * (i + 1) / 39;
+        m.box(0, h + 0.014, -0.46 * i - 0.17, 1.77, 0.025, 0.284, edge, 'b');
+        m.box(-1.96, h + 0.41, -0.46 * i, 0.11, 0.25, 0.34, edge);
+      }
+      if (j === 5) for (let i = 0; i < 8; i++) m.box(-i, 14.019, -11.98, 0.78, 0.02, 1.43, edge, 'b');
+    }, false);
+    return m.place(strip, stair, 0, 8).node;
+  });
   let release = open ? 1 : 0;
   m.place(gate, stair, lift * release, sill);
   const pairs = marks(r, 'bob').map(({ at }, i) => {
@@ -82,6 +96,7 @@ export function grille(r: Room, open: boolean) {
     if (done) release = Math.min(1, release + dt * 0.84);
     const travel = lift * release * release * (3 - 2 * release);
     gate.node.position.y = foot.y + travel;
+    lights.forEach((node, i) => { node.visible = release > 0.11 + i * 0.15; });
     pairs.forEach((a, i) => {
       a.up += ((sounding[i] ? 1 : 0) - a.up) * (1 - Math.exp(-dt * 8));
       a.bob.position.y = a.at.y - 0.64 * (1 - a.up);

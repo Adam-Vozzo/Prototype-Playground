@@ -8,6 +8,17 @@ import { beam, drape } from '../../kits/line';
 import { bearing, cart, clod, fallen, fringe, hooves, lodged, rubbed, skep, skin, sprouts, swept, tatters, tram } from './dress';
 import { redWool } from './wheel';
 
+/** The loose green wool from the bin, over the rail and through the latch. */
+function skein(m: Mason, knots: P[], width: number) {
+  const path = c.spline(knots, knots.length * 5) as P[];
+  const thickness = (t: number) => width * (0.37 + 0.63 * smooth(3.24, 5, path[Math.round(t * (path.length - 1))][1]));
+  tube(m, path, thickness, deco({ tex: 'twist', tint: 0x269e88, glow: 0.18 }), { n: 6 });
+  tube(m, path.map(([x, y, z], i): P => {
+    const a = i * 0.86, slack = Math.sin(i * Math.PI / (path.length - 1)) * smooth(3.24, 4, y);
+    return [x + Math.cos(a) * width, y - width * slack * (2 + Math.sin(a)), z + width * Math.sin(a)];
+  }), (t) => thickness(t) * 0.46, deco({ tex: 'twist', tint: 0x124e4c }), { n: 4 });
+}
+
 /* ---------- Teasel Thicket ---------- */
 /** A teasel that got to the light: a bent stem with a head of hooks on it, and leaves lower down. */
 export function teasel(m: Mason, x: number, y: number, z: number, h: number, s: number, lean = 0) {
@@ -36,7 +47,7 @@ function giant(m: Mason, x: number, y: number, z: number) {
   const rnd = chance(m, x, 7, z),
     wood: Coat = { tex: 'twist', tint: 0x8a744f, uv: 1.1 },
     thorn = deco({ tex: 'plank', tint: 0x6e5236 }),
-    H = 4.9,
+    H = 3.34,
     pts = c.spline([[x, Math.max(0.03, y - 0.6), z], [x + 0.5, y + H * 0.36, z + 0.2], [x + 0.3, y + H * 0.7, z + 0.3], [x - 0.5, y + H, z + 0.1]], 8) as P[];
   tube(m, pts, (t) => mix(0.42, 0.27, t), { ...wood, solid: 'wood' }, { n: 8, caps: false });
   for (let i = 0; i < 46; i++) {
@@ -59,7 +70,7 @@ function giant(m: Mason, x: number, y: number, z: number) {
     }
     turned(m, q[0], q[1] + 0.1, q[2], [[0, 0.3], [0.22, 0.75], [0.4, 0.1]], 8, deco(k.floor));
   }
-  c.tilted(m, ...pts[8], 0.4, 0.1, 0.14, () => {
+  c.tilted(m, ...pts[8], 0.4, 0.14, 0.26, () => {
     const at = (h: number) => 2.3 * Math.sin(Math.min(1, 0.1 + h * 0.92) * Math.PI) ** 0.62;
     turned(m, 0, -0.1, 0, Array.from({ length: 9 }, (_, i): [number, number] => [(i / 8) * 6.4, i === 8 ? 0.25 : at(i / 8)]), 14, { tex: 'wool', tint: 0xcf8544, solid: 'cork', cell: 3 });
     // Hooks in rows that run up round it, as on any teasel.
@@ -79,7 +90,13 @@ function giant(m: Mason, x: number, y: number, z: number) {
         [s, q] = [Math.sin(a), Math.cos(a)];
       tube(m, c.spline([[s * 0.3, -0.15, q * 0.3], [s * 2, -0.5, q * 2], [s * 3.3, 0.9 * l, q * 3.3], [s * 3.4, 3.1 * l, q * 3.4], [s * 2.9, 4.8 * l, q * 2.9]], 9) as P[], (t) => mix(0.12, 0.02, t), deco({ tex: 'plank', tint: 0x7d6440 }), { n: 5, caps: false });
     }
-    k.cap(m, -0.2, 5.75, 0, 2, 1.9, 0.45);
+    // A strip wound twice round the hooks.
+    drape(m, 48, 3, (u, v) => {
+      const a = 1.2 - u * tau * 1.84, h = 0.18 + u * 0.46 + v * 0.085 + 0.045 * Math.cos(a * 2),
+        radius = at(h) + 0.18 + 0.12 * Math.sin(a * 5 + v);
+      return [radius * Math.sin(a), h * 6.3, radius * Math.cos(a)];
+    }, { ...redWool, solid: false, sway: false }, { wide: 25, high: 0.55 });
+    k.cap(m, -0.2, 5.48, 0, 3.15, 3, 0.88);
   });
   // Red wool, off the wheel in the field next door. It got this far, and it still wants to go on.
   const top: P = [pts[8][0], pts[8][1], pts[8][2]],
@@ -131,9 +148,17 @@ function rack(m: Mason, x0: number, x1: number, z: number, y: number, h: number,
       }
       c.tilted(m, x, b + 0.02, z + 0.26, 0, (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.05, () => m.box(0, 0, 0, w - 0.32, each - 0.07, 0.24, deco({ ...old, tint: [0x9a8a7c, 0x857870, 0xa8968a, 0x776a68][Math.floor(rnd() * 4)], cell: 99 }), 'n'));
     }
-    k.hackle(m, x, top, z + 0.08, w - 0.34, 2 + 0.2 * Math.sin(i * 1.7), { rows: 2, fluff: 0 });
+    k.hackle(m, x, top, z + 0.08, w - 0.34, 1.87 + 0.66 * Math.sin(i * 2.3 + x0), { rows: 2, fluff: 0 });
     // Wool they have caught, in tufts, along the foot of the teeth.
     k.soft(m, x + (rnd() - 0.5) * 0.8, z + 0.1, 1.5 + rnd() * 1.2, 1.1, 4, 3, (u, v) => top + 0.42 + 0.5 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - v * v * 0.8), { ...k.floor, solid: false });
+    if ((i + Math.round(x1)) % 3 === 0) {
+      // A whole fleece caught here. The teeth show through where it has begun to split.
+      drape(m, 12, 5, (u, v) => {
+        const fold = 0.09 * Math.sin(26 * u + v), fall = 1 - v;
+        return [x + (u - 0.5) * (w - 0.22) + fold, top + 1.53 - 0.32 * Math.cos(11 * u)
+          - fall * (1.48 + 1.06 * Math.sin(Math.PI * u) + 0.46 * Math.sin(16 * u)), z + 0.06 + 0.72 * Math.sin(fall * 2.2) + fold];
+      }, { tex: 'cloth', sway: false, tint: 0xe8dfd7 }, { wide: w, high: 2.4 });
+    }
     // And what wasn't wool: a scarf, half a hat, one glove.
     if (rnd() < 0.45) {
       const tint = [0x5f7688, 0x7a8f5a, 0x8a5a86, 0xb08a58][Math.floor(rnd() * 4)],
@@ -169,7 +194,8 @@ const thicket: Shape = (m, r) => {
   columns(m, r, (x, z) => lies(x, z) - 0.4, (x, z) => (standing(x + 2, z) || standing(x + 2, z - 4) ? roof - 1.2 : ground(x, z) + 5 + 2 * Math.sin(x + z * 2)), { every: 2, skip: (x, z) => z > 8 && x < 14, broken: (x, z) => !(standing(x + 2, z) || standing(x + 2, z - 4)) });
   // The racks: gigs of wire combs, for raising a nap.
   for (const [x0, x1, z, y, h] of [[-21, -8, 7, 0.2, 3.6], [-7, 10.5, 7, 0.4, 3.6], [-11.5, 4, -3, 3.4, 3.2], [5, 21, -3, 3, 3.6], [-21, -6, -13, 5.4, 3.4], [-5, 9.5, -13, 6.4, 3.4]] as const) rack(m, x0, x1, z, y, h, lies);
-  giant(m, 10.4, lies(10.4, 9), 9);
+  giant(m, 10.4, lies(10.4, 8.65), 8.65);
+  skein(m, [[12.3, 3.5, 21.85], [13.4, 3.24, 19.6], [14.4, 3.05, 17], [13.72, 3.84, 12.6], [10.8, 4.6, 8.9], [9.2, 4.08, 7.1], [7.8, 4.4, 6.9], [6.5, 3.3, 7.65], [5.98, 2.26, 7.68]], 0.09);
   for (const [x, z, h, s] of [[-19, 9.5, 6, 1.7], [-3, 19.5, 5, 1.5], [3, 9.4, 7.5, 2.1], [-13, 20, 4, 1.2], [20, -1, 6.4, 1.9], [1, 4.4, 5.5, 1.7], [-12, 4.6, 4.6, 1.5], [-20, 2, 7, 2.2], [-1, -5, 5, 1.6], [9, -5.2, 6, 1.9], [-20, -11, 6, 1.8], [-12, -17, 7, 2.4], [-3, -19.6, 5, 1.8], [5, -16, 6, 2], [20.4, -9, 4.6, 1.5], [11, -20.4, 4.4, 1.4]] as const) teasel(m, x, ground(x, z), z, h, s);
   for (const [x, z, s] of [[-6, 18.2, 2.4], [8, 17, 1.4], [12, 2, 1.8], [-1, -11.2, 1.3], [-16, -18, 3], [2, -19, 2.2]] as const) k.burr(m, x, ground(x, z) - 0.2, z, s, { solid: true });
   rags(m, r, way, ground, { every: 11, from: 4, lit: (i) => i % 3 === 0 });
@@ -197,8 +223,8 @@ const thicket: Shape = (m, r) => {
   });
   k.light(m, r, 16.9, Q + 3.1, 17.4, { kind: 'wall', yaw: -Math.PI / 2, reach: 8, size: 0.8 });
   // Combs came out of here in baskets, once a week.
-  skep(m, 13.6, ground(13.6, 17.6), 17.6, 0.4, false);
-  skep(m, 15, ground(15, 19.8), 19.8, 1.1);
+  skep(m, 15.84, ground(15.84, 16.14), 16.14, 0.4, false);
+  skep(m, 15.16, ground(15.16, 20.92), 20.92, 1.1);
   r.mark('lintwall', 17.1, Q, 19.4, Math.PI / 2);
   r.mark('patch', 19.9, Q + 0.05, 19.4);
   if (!low) chill(m, r, 0.35);
@@ -418,6 +444,16 @@ const walk: Shape = (m, r) => {
     const at = (t: number): P => [CUT.a[0] + t * CX, CUT.up - 0.15, CUT.a[1] + t * CZ];
     beam(m, at(0.52), at(-2.1), CUT.half * 2 - 0.1, 0.3, { ...old, tint: 0xb09c8c, foot: 0 });
     const corner = (t: number, s: number): P => [CUT.a[0] + t * CX - s * CZ, CUT.up + 0.02, CUT.a[1] + t * CZ + s * CX];
+    // Where the boards have come out of the snow again, one sooty boot pointing down.
+    const print = (from: number, to: number, a: number, b: number) => {
+      const toe = (t: number, s: number) => corner(-0.86 + t, 0.36 + s + t * 0.23);
+      m.quad(toe(from, -a), toe(from, a), toe(to, b), toe(to, -b), { tex: 'plank', tint: 0x342826, solid: false });
+    };
+    print(-0.26, -0.21, 0.063, 0.107);
+    print(-0.21, -0.1, 0.107, 0.105);
+    print(-0.042, 0.06, 0.092, 0.126);
+    print(0.076, 0.18, 0.127, 0.12);
+    print(0.196, 0.254, 0.114, 0.067);
     lodged(m, corner(-2.05, -2.5), corner(-2.05, 2.5), 0.75, 0.3);
     lodged(m, corner(-2.3, -1.95), corner(1.6, -1.95), 0.7, 0.34);
     lodged(m, corner(-2.3, 1.95), corner(-0.9, 1.95), 0.7, 0.34);
@@ -637,7 +673,7 @@ function wake(m: Mason, top: Ground) {
   for (let i = 0; i < n; i++)
     for (let j = 1; j < across.length; j++) {
       const [e, f] = [across[j - 1], across[j]];
-      m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, { nor: [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)], tint: [f, e, e, f].map((q) => (Math.abs(q) > 1.5 ? 0x9298c8 : Math.abs(q) > 0.9 ? 0xc8c8ea : 0xffffff)) });
+      m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, { nor: [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)], tint: [f, e, e, f].map((q) => (Math.abs(q) > 1.5 ? 0x737fa4 : Math.abs(q) > 0.9 ? 0x9da6c6 : q < 0 ? 0xdbe6ff : 0xffffff)) });
     }
   // What rolled off its back: a few together, then none for a while, and each lies on whatever is under it, the lint or the foot of the back.
   const on: Ground = (x, z) => {
@@ -674,9 +710,8 @@ const ermineden: Shape = (m, r) => {
     ground: Ground = (x, z) =>
       low
         ? 0.05 + 0.5 * hump(x, z, 18, 18, 14, 14) + 0.4 * hump(x, z, -20, -4, 10, 20)
-        : // It has come in over the sill and piled up before the first bin, as high as its lid. One goes round it, or up it, and only then sees the floor.
-          // And inside the door there are bare boards, as far as a door swings.
-          mix(mix(lint(x, z), 0.3 + 2.1 * Math.max(0, Math.min(1, (17 - z) / 21)) ** 0.8, (1 - smooth(4.4, 9.4, Math.abs(x + 15.4))) * smooth(-7, 1, z)) + 2.3 * hump(x, z, -17.4, 15, 13, 6.4), -0.14, (1 - smooth(3.2, 6, Math.abs(x + 15.6))) * smooth(15.4, 17.6, z));
+        : // The first turn of the wake is visible from the bare boards at the sill.
+          mix(mix(lint(x, z), 0.16 + 2.12 * smooth(18, -4, z), (1 - smooth(4.4, 10, Math.abs(x + 15.4))) * smooth(-7, 1, z)), -0.14, (1 - smooth(3.2, 6, Math.abs(x + 15.6))) * smooth(15.4, 17.6, z));
   r.floor({ ...boards, tint: 0x8b807c });
   skirt(m, r);
   const lies = land(m, r, ground, { step: 1.9 });
@@ -713,6 +748,16 @@ const ermineden: Shape = (m, r) => {
   // A rag on a pole at each, dyed as the wool in it was. They are how you say where you are in here.
   for (const [x, z, h, rag] of [[-18.4, 13.4, 2.7, 0x7a8f5a], [-5.4, 12.8, 2.8, 0xc99a3c], [9.2, 15, 3, 0x3f6a8c], [18.4, 8.6, 2.8, 0xb4503c], [8.8, -4.6, 3.1, 0x8a5a86], [-9, -2.4, 2.8, 0xd8cdb4], [-19, -13, 3, 0x4c7a72], [15.6, -13.6, 2.9, 0x6a4a3a]] as const)
     k.marker(m, r, x, h, z, 2.6, { rag, yaw: x * 0.4, foot: 0.42 });
+  // The skein has run off the reel and caught high on the flag.
+  skein(m, [[-14, 3.08, -8.8], [-13.7, 3.12, -7.7], [-15, 3.1, -7.45], [-15.6, 3.12, -8.44],
+    [-14.1, 3.12, -8.9], [-14.32, 3.13, -7.8], [-16.85, 3.14, -8.1], [-18.95, 4.1, -10],
+    [-19, 5.26, -13], [-17.8, 5.42, -14.6], [-15.25, 7.1, -16], [-13.9, 10.6, -18.05],
+    [-13.4, 14.9, -19], [-12.9, 16.6, -20.35], [-11.7, 17.5, -21.86]], 0.13);
+  // Two pin scars through the paint on the bin end.
+  for (const x of [-14.65, -14.24]) {
+    m.bar([x, 2.48, -6.425], [x + 0.09, 2.95, -6.425], 0.058, deco({ tint: 0x3c3235 }), 5, 0.015);
+    m.bar([x + 0.05, 2.48, -6.41], [x + 0.12, 2.92, -6.41], 0.027, deco({ tint: 0xffcd81 }), 4, 0.008);
+  }
   // One lid was never put back, and one bin was never emptied.
   c.tilted(m, 13, 2.9, -14.1, 0, -1.15, 0, () => m.box(0, 0, 0, 5.4, 0.16, 2.6, { ...old, tint: 0x9a8a80 }));
   k.lapRoll(m, 4.6, 3.1, -3.6, 1.3, 2.4, { yaw: 0.5 });
@@ -727,14 +772,17 @@ const ermineden: Shape = (m, r) => {
   // Out by the wall, up to where the light is.
   // It goes down to the boards. While the lint lies one gets on at the ninth step.
   flight(m, low ? [19.9, 0, 9.6] : [19.9, 2.4, 6.4], [19.9, 8.4, -1.6], 2, { rail: 'l' });
-  gallery(m, [19.9, 8.4, -1.5], [19.9, 8.4, -21.2], 2.6, { hold: 'right', rail: 'l', gaps: [[7, 10]], open: [[17, 21]] });
+  gallery(m, [19.9, 8.4, -1.5], [19.9, 8.4, -21.2], 2.6, { hold: 'right', rail: 'l', gaps: [[7, 10]], open: [[2, 5.6], [17, 21]] });
+  m.box(18.68, 8.4, -5.3, 0.16, 0.14, 3.6, old, 'b');
   flight(m, [18.4, 8.4, -20.1], [10.6, 14, -20.1], 2.2, { rail: 'l' });
   gallery(m, [10.7, 14, -20.1], [-14.4, 14, -20.1], 2.4, { hold: 'right', rail: 'l', gaps: [[8, 11.2]], open: [[20.6, 24]] });
   // Before the door the rail has gone, but for a kerb. Down there one sees where something has swum.
   m.box(-11.6, 14, -18.98, 3.5, 0.16, 0.2, { ...old, tint: 0x6a5c5c }, 'b');
   if (!low) m.zone('trigger', 0, 0, 0, 42, top, 42, { id: 'lint' });
   // Somebody's tool roll, on the lid of the furthest bin.
-  r.mark('bodkin', -16, 3.02, -10);
+  m.box(-16, 3, -10, 1.64, 0.04, 1.08, deco({ tex: 'cloth', tint: 0x8a5236 }), 'b');
+  m.bar([-16.7, 3.13, -10.5], [-16.7, 3.13, -9.5], 0.16, deco({ tex: 'cloth', tint: 0x754126 }), 9);
+  r.mark('bodkin', -16, 3.04, -10);
   if (!low) chill(m, r, 0.3);
   r.mark('brazier', -20, ground(-20, 5.6), 5.6);
   for (const [x, z] of [[17, -17], [-19, 0], [1, 5]] as const) r.mark('den', x, ground(x, z), z);
@@ -797,19 +845,61 @@ function sitter(m: Mason, x: number, y: number, z: number, yaw: number) {
     turned(m, 0.52, 0.06, 0.4, [[0, 0.07], [0.05, 0.05], [0.055, 0.01]], 7, deco({ tint: 0xeadfb8 }));
   });
 }
+/** A smoking wick held in the lee of each post and the short, uneven
+ * steps to the next shelter. All the rags blow home, across the prints. */
+function crossing(m: Mason, top: Ground, head: P, i: number) {
+  const [x, , z] = posts[i], [a, , b] = posts[i + 1] ?? [x - 0.17, 0, z + 2],
+    angle = Math.atan2(a - x, b - z), dx = Math.sin(angle), dz = Math.cos(angle),
+    rnd = chance(m, x, i, z);
+  if (i !== 6) {
+    const length = (1.24 + 0.38 * rnd()) * (1 - 0.4 * smooth(28, 40, i)),
+      height = 0.52 - 0.23 * smooth(28, 40, i);
+    drape(m, 9, 4, (u, v) => {
+      const l = u * (length - 0.31 * (1 - Math.abs(v * 2 - 1))),
+        billow = u * 0.21 * Math.sin(l * 6.2 + v * 1.7 + i);
+      return [head[0] + HOME[0] * l + 0.8 * billow,
+        head[1] - 0.08 - (1 - v) * height - 0.24 * u + 0.09 * Math.sin(l * 7 + i),
+        head[2] + HOME[1] * l + 0.6 * billow];
+    }, { tex: 'cloth', tint: 0xc73419, sway: false }, { wide: length, high: height });
+  }
+  const ash = deco({ tint: 0x302634 });
+  m.bar([x, top(x, z) + 0.19, z], [x + HOME[0] * 0.046, top(x, z) + 0.71, z + HOME[1] * 0.046], 0.112, ash, 6, 0.05);
+  // A heel, then the broader toe. Set each corner on the actual facets.
+  const stain = (u: number, v: number, w: number, h: number, tint: number) => {
+    m.poly(Array.from({ length: 7 }, (_, j): P => {
+      const t = j * tau / 7, along = h * Math.cos(t), across = w * Math.sin(t),
+        px = u + along * dx + across * dz, pz = v + along * dz - across * dx;
+      return [px, top(px, pz) + 0.016, pz];
+    }), { tint, solid: false, cell: 99, double: true });
+  };
+  for (let j = 0; j < 9; j++) {
+    const u = 0.49 + rnd() * 0.57, v = (rnd() - 0.5) * 0.4;
+    stain(x + HOME[0] * u + HOME[1] * v, z + HOME[1] * u - HOME[0] * v, 0.04 * rnd() + 0.023, 0.06, 0x514654);
+  }
+  const steps = i === 40 ? 3 : 5;
+  for (let j = 0; j < steps; j++) {
+    const t = (j + 1) / (steps + 1), sway = 0.28 * Math.sin(t * Math.PI) + (j % 2 ? 0.115 : -0.115),
+      px = mix(x, a, t) + sway * dz, pz = mix(z, b, t) - sway * dx,
+      tint = j < 2 ? 0x62596a : 0x928ba1;
+    stain(px, pz, 0.102, 0.125, tint);
+    stain(px - dx * 0.178, pz - dz * 0.178, 0.074, 0.061, tint);
+  }
+}
+
 const whiteout: Shape = (m, r) => {
   const wave = swell(r),
     lane = (x: number, z: number) => (1 - smooth(2.4, 6, Math.abs(x + 17.7))) * smooth(15, 21, z),
     // No walls that one would see: the white only gets steeper, until there is no going on.
     ground: Ground = (x, z) => mix(0.55 + 0.35 * wave(x, z, 8) + 2.5 * smooth(18, 23.8, Math.max(Math.abs(x), Math.abs(z))) ** 1.6, 0.05, lane(x, z)),
-    top = (land(m, r, ground, { step: 1.9, coat: () => white }), ground);
+    top = land(m, r, ground, { step: 1.9, coat: () => white });
   r.floor({ ...boards, tint: 0x857a78 });
   for (const s of ['n', 'e', 's', 'w'] as const) ruin(m, r, s, { top: () => 7.6, rough: 0.3, piers: 0, coat: { ...white, solid: 'stone' } });
   posts.forEach(([x, , z], i) => {
     // They have been going under for forty years, and the last ones have had most of it.
     const h = i < 16 ? 2.5 : mix(2.5, 1.25, smooth(16, 40, i));
     // The seventh has nearly lost its own: that one is made in `live`, for it goes while you look (moving.ts).
-    const head = k.marker(m, r, x, top(x, z), z, h, { yaw: Math.atan2(-HOME[1], HOME[0]), rag: 0xb83a26, lit: i === 0, bare: i === 6 });
+    const head = k.marker(m, r, x, top(x, z), z, h, { yaw: Math.atan2(-HOME[1], HOME[0]), rag: 0xb83a26, lit: i === 0, bare: true });
+    crossing(m, top, head, i);
     if (i === 6) r.mark('torn', ...head);
     if (i === 0) r.mark('caught', ...head);
     r.mark('post', x, top(x, z), z);
@@ -847,7 +937,21 @@ const whiteout: Shape = (m, r) => {
   for (const [h, w] of [[2.86, 0.26], [3.5, 0.34]] as const) turned(m, ex, ey + h, ez, [[0, w], [0.07, w * 0.8], [0.12, 0.05]], 6, dark);
   for (let i = 0; i < 6; i++) m.bar([ex + 0.2 * Math.sin((i * tau) / 6), ey + 2.9, ez + 0.2 * Math.cos((i * tau) / 6)], [ex + 0.26 * Math.sin((i * tau) / 6), ey + 3.52, ez + 0.26 * Math.cos((i * tau) / 6)], 0.018, dark, 3);
   turned(m, ex, ey + 3.6, ez, [[0, 0.24], [0.1, 0.18], [0.16, 0.04]], 8, deco(white));
+  // A wire bail and a hood against the wind. Leave the centre clear for the flame.
+  tube(m, c.spline([[-0.2, 3.56], [-0.3, 3.97], [0, 4.22], [0.3, 3.97], [0.2, 3.56]].map(([u, v]): P => [ex + u * 0.72, ey + v, ez + u * 0.69]), 14) as P[], 0.033, dark, { n: 5 });
+  turned(m, ex, ey + 3.4, ez, [[0, 0.31], [0.06, 0.47], [0.13, 0.46], [0.24, 0.2]], 12, dark);
+  turned(m, ex, ey + 3.52, ez, [[0, 0.43], [0.07, 0.31], [0.17, 0.09]], 12, deco(white));
+  turned(m, ex, ey + 2.95, ez, [[0, 0.1], [0.07, 0.06], [0.17, 0.03]], 8, dark);
   r.mark('lamp', ex, ey, ez);
+  // The other hand. The letter is tucked inside the open cuff.
+  const mx = ex - 1.1, mz = ez - 0.2, my = top(mx, mz),
+    wool = deco({ tex: 'cloth', tint: 0xb73828 });
+  c.tilted(m, mx, my, mz, 0.6, -0.96, 0, () => {
+    turned(m, 0, -0.12, 0, [[0, 0.08], [0.13, 0.23], [0.43, 0.21], [0.54, 0.16], [0.59, 0.22], [0.72, 0.22], [0.72, 0.17], [0.55, 0.16]], 12, wool, { caps: false });
+    m.bar([0.12, 0.28, 0], [0.34, 0.12, 0], 0.11, wool, 8, 0.072);
+    turned(m, 0, 0.48, 0, [[0, 0.224], [0.046, 0.224]], 12, deco({ tint: 0xffd38c }), { caps: false });
+  });
+  r.mark('mitten', mx - 0.22, my + 0.35, mz - 0.3);
   for (const [x, z] of [[14, 14], [-14, -13]] as const) r.mark('den', x, top(x, z), z);
   r.mark('brazier', -21, top(-21, 19.6), 19.6);
   portal(m, r, 'dr-15');

@@ -360,7 +360,17 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
     'Settings',
     [h('div', { class: 'ul-setbox' }, tabs.el, leaf)],
     {
-      nav: (n) => !!ask || performance.now() < deaf || tabs.nav(n),
+      nav(n) {
+        if (ask || performance.now() < deaf || tabs.nav(n)) return true;
+        if (n === 'down' && last === 'controls' && tabs.el.contains(document.activeElement)) {
+          const bind = leaf.querySelector<HTMLElement>(input.device === 'pad' ? '[data-ask$="-pad"]' : '[data-ask$="-key"]');
+          if (bind) {
+            bind.focus();
+            return true;
+          }
+        }
+        return false;
+      },
       key(e) {
         if (!ask) return tabs.key(e);
         if (e.repeat) return true;

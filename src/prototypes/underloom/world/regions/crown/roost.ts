@@ -50,7 +50,7 @@ function bower(m: Mason, r: Kit, id: string, tint: number, bare = 0) {
  * carries the feet. Keep the weave tight to it, especially by the two openings. */
 function basket(m: Mason) {
   const n = chance(m, 0, 0, 0, 451),
-    colours = [0xc09f73, 0xebcea0, 0x93785a, 0xdcb37e, 0x90664d],
+    colours = [0x6b4734, 0xac7f55, 0x483429, 0x856243, 0x392a25],
     count = 58, step = tau / count;
   for (let i = 0; i < count; i++) {
     const a = step * i, h = high(a);
@@ -152,7 +152,16 @@ export function roost(m: Mason, r: Kit) {
     const top = 20.9,
       row = (x: number, hh: number): P[] => [at(x, R0, -0.05), at(x, R0 + 0.75, hh * 0.64 - 0.05), at(x, top, hh - 0.05), at(x, R1 - 0.2, hh * 0.6 - 0.05), at(x, R1 + 0.3, -0.05)],
       [p, q] = [row(a, h), row(e, g)];
-    p.slice(1).forEach((_, j) => m.quad(q[j], p[j], p[j + 1], q[j + 1], { ...straw, tint: [0xe0c484, 0xb89a68, 0x8c7458, 0x6c5c50][j], solid: 'wood' }));
+    p.slice(1).forEach((_, j) => m.quad(q[j], p[j], p[j + 1], q[j + 1], { ...straw, tint: [0x97744f, 0x543924, 0x362724, 0x4a3226][j], solid: 'wood' }));
+  }
+  // Split ends projecting above the skyline. Each one starts in the weave.
+  const split = chance(m, 0, 0, 0, 769);
+  for (let j = 0; j < 122; j++) {
+    const a = j * tau / 122, h = high(a);
+    if (h < 1) continue;
+    const side = j % 3 ? 1 : -1;
+    m.bar(at(a, 20.85, h - 0.64), at(a + side * (0.09 + split() * 0.14), 20.95 + split() * 0.44, h + 0.3 + split() ** 3 * 1.65),
+      0.09 + split() * 0.1, stick(j % 3 ? 0x483127 : 0x705036), 5, 0.024);
   }
   basket(m);
   spars(m);
@@ -218,13 +227,35 @@ function lining(m: Mason) {
     const a = tau * i / count, d = rows[j];
     return [a, j && j < rows.length - 1 ? d + 0.46 * Math.sin(3 * a + 0.5 * j) + 0.25 * Math.cos(8 * a - j) : d];
   };
-  const tints = [0xa07c59, 0xc79e6a, 0xeac993, 0xffe8b2, 0xf5da9c, 0xeed6a8, 0xe7c995, 0xd4b17b, 0xc19460, 0x97734d];
+  const tints = [0x34232a, 0x533330, 0x956247, 0xc39261, 0xe5c58a, 0xf2dbab, 0xc6975e, 0xd3a86d, 0x8d633e, 0x513224];
   for (let i = 0; i < count; i++) {
     for (let j = 0; j < rows.length - 1; j++) {
       const points = [spoke(i, j), spoke(i, j + 1), spoke(i + 1, j + 1), spoke(i + 1, j)];
       const u = Math.round(tau * (rows[j] + rows[j + 1]) / 6);
       m.quad(bed(...points[0]), bed(...points[1]), bed(...points[2]), bed(...points[3]),
         { ...straw, tint: shade(tints[j], 0.89 + n() * 0.18) }, points.map(([a, d]) => [a * u / tau, d / 3]));
+    }
+  }
+  // Torn swathes with their dark cut edges facing the hollow. Only litter:
+  // the ground and the track across the iron have exactly their old shape.
+  const litter = chance(m, 0, 0, 0, 768);
+  for (let i = 0; i < 142; i++) {
+    const a = tau * litter(), d = 8.6 + litter() * 9.45, length = (2.2 + litter() * 3.6) / d;
+    if (gap(a + length / 2) > 0 || Math.abs(turnTo(a + length / 2, -0.19)) * d < 4.4) continue;
+    const wide = 0.48 + litter() * 0.85, deep = (d - 6) * (0.012 + litter() * 0.019);
+    const tuft = (u: number, side: number) => bed(a + length * u, d + side * wide + 0.42 * Math.sin(a * 10 + 3 * u),
+      0.018 + deep * Math.sin(Math.PI * u) * (side ? 0.16 : 1));
+    const coat = deco({ ...straw, tint: [0xffe1a2, 0xdcad70, 0xd1af7a, 0xb9915a][i % 4], cell: 99 });
+    for (let j = 0; j < 5; j++) {
+      const u = j / 5, v = (j + 1) / 5;
+      const p = tuft(u, 0), q = tuft(v, 0);
+      m.quad(p, tuft(u, 1), tuft(v, 1), q, coat, [[u, 0], [u, 0.5], [v, 0.5], [v, 0]]);
+      m.quad(p, q, [q[0], q[1] - deep, q[2]], [p[0], p[1] - deep, p[2]], { ...coat, tint: 0x492f26 });
+    }
+    for (let j = 0; j < 12; j++) {
+      const u = 0.2 + litter() * 0.63;
+      const p = tuft(u, 0), q = tuft(u + 0.05, 0), end = bed(a + (u + litter() * 0.32) * length, d - 0.25 - litter() * 0.65, 0.04);
+      m.tri(p, q, end, { ...coat, tint: j % 3 ? 0xf0cb89 : 0x8b5834 });
     }
   }
   // Flattened swathes in the middle, longer stalks piled against the weave.

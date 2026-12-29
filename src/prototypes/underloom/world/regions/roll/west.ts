@@ -4,7 +4,7 @@ import type { Shape } from '../../types';
 import { spline } from '../../kits/line';
 import { CHAMFER, POST, SOUTH, WEST } from '../../frame';
 import { c, chance, deco, flight, iron, k, mix, oak, put, shade, slab, tau, tube, type Coat, type P } from './wound';
-import { OUTER, outerCells, outerWall } from './sheet';
+import { OUTER, courses, outerCells, outerWall } from './sheet';
 
 const PI = Math.PI;
 
@@ -30,8 +30,28 @@ export const west: Record<string, Shape> = {
     // The two layers, from the platform up. The one on the left breaks like a wave; between its crest and the other there is a yard of sky.
     for (const [side, coat] of [['n', night], ['s', dim]] as const) {
       const z = outerWall[side];
-      for (const cell of outerCells(side)) m.quad(...(cell.map(([x, y]): P => [x, y, z(x, y)]) as [P, P, P, P]), coat);
-      const hem = Array.from({ length: 20 }, (_, i): P => ((x) => [x, top, z(x, top)])(mix(pile, 31.2, i / 19)));
+      for (const cell of outerCells(side)) m.quad(...(cell.map(([x, y]): P => [x, y, z(x, y)]) as [P, P, P, P]), { ...coat, cell: 99 });
+      // The pillars in the picture go on round the bend as raised cords, turning out of sight over the platform.
+      for (const x of [-16.5, -8.5, 7, 14.7, 22.1]) {
+        const line = (dx: number): P[] => courses.slice(2).map((y) => [x + dx, y - 0.12 * (y - 18) / (top - 18), z(x, y) + (side === 'n' ? 0.1 : -0.1)]);
+        tube(m, line(0), 0.23, deco({ ...k.cloth, tint: 0x4e415a }), { n: 7 });
+        for (const dx of [-0.18, 0.18]) tube(m, line(dx), 0.084, deco({ ...k.gilt, glow: 0.21, uv: 0.6 }), { n: 5 });
+      }
+      // The picture is only the last turn. At the cut above the stair you see
+      // the ends of several older lengths following it up and round.
+      for (const x of [-8.5, 7]) {
+        const north = side === 'n', ledge = north ? 18 : 19.8, sign = north ? 1 : -1;
+        for (const [i, tint] of [0xb9a48b, 0x657891, 0xe0b875, 0x384868, 0xbcc2b4].entries()) {
+          const edge: P[] = [], width = 0.25 + 0.044 * Math.sin(i * 1.7);
+          for (let j = 0; j <= 26; j++) {
+            const a = j * PI / 52, y = ledge + (top - ledge) * Math.sin(a),
+              rise = 0.62 + 0.38 * Math.min(1, (y - ledge) / 7), turn = 0.29 + (i + 0.6) * 0.39 * rise;
+            edge.push([x + Math.sin(i * 2 + a * 4) * 0.05, y - Math.sin(a) * turn + i * 0.065, z(x, y) + sign * Math.cos(a) * turn]);
+          }
+          tube(m, edge, width, deco({ ...k.cloth, tint, glow: i === 2 ? 0.23 : 0.09, solid: false }), { n: 8 });
+        }
+      }
+      const hem = Array.from({ length: 40 }, (_, i): P => ((x) => [x, top, z(x, top)])(mix(pile, 31.2, i / 39)));
       tube(m, hem, 0.16, deco({ ...k.gilt, uv: 0.4 }), { n: 6, caps: false });
     }
     // Where the station's clock was. It is particular about clocks. One sees out by it, and doesn't get out.
@@ -87,9 +107,9 @@ export const west: Record<string, Shape> = {
     }
     // One steps out on to the end of a fold, and there it goes down.
     slab(m, -31.4, -11.2, -21.5, -4.9, 26, 1.2, { open: 'nw', top: stage });
-    r.mark('spawn.ro-moth', -22.6, 26.02, slit.z, PI / 2 + 0.06);
+    r.mark('spawn.ro-moth', -21.95, 26.02, slit.z, PI / 2 + 0.14);
     r.mark('spawn.ro-1', 27.2, 0.02, 7.7, -PI / 2 + 0.04);
-    r.mark('spawn.ro-2', 27, deck + 0.02, -1.4, Math.atan2(-9, -6.2));
+    r.mark('spawn.ro-2', 27, deck + 0.02, -1.4, -PI / 2 - 0.57);
     flight(m, [-3.5, deck, -7.7], [-21.5, 26, -7.7], 4.2, { carpet: 2.2 });
     for (const [x, y] of [[-22.1, 24.8], [-15.4, 21.1], [-9.2, 17]] as const) {
       for (const z of [-10.5, -4.9]) m.box(x, deck, z, 0.46, y - deck, 0.46, oak, 'tb');

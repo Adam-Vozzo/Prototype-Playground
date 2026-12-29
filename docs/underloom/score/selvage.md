@@ -24,6 +24,24 @@ Judged from pictures at 1600x900 by whoever built it last, not by somebody else:
 - **Rest.** The well's rim, between two lamps.
 - **Leave.** Under the cloth, where the line comes home: the bucket. The other ways are over the bridge, under the beam, past the boat somebody is making.
 
+## Through the doors before the pass, 29 December
+
+I looked in from both town bridges, the hatch and the other ends of the journeys. The wool lift is the east end of the Undercroft. The five doors of that room give five different distances from which to pick it out.
+
+| Place | First fault | Second | Third |
+| --- | --- | --- | --- |
+| Mooring | From the lower gate the eye meets the edge of the deck. The height of the climb and the first handhold are out of sight. | The iron looks like streaky white wood. The tan boards and rim merge into one flat disc. | From the high bench there is a slice of blue air where the valley ought to be. |
+| Berth | The big board almost covers the track from the entrance. The clock floats by one corner of it. | The white boards, bare bench and black sticks around the quay give little sense of shelter or of the weight of the roof. | From the high return the stairs look like a ladder against a grey numbered post. Little picks out the curve to the town. |
+| Wool lift | From the reel the door is a dark grille under a white blot. All that shows which lift it is hangs to one side. | The landing boards look like pale cardboard laid on the logs. The sacks have the same square corners. | From the side two dark triangles hang below the shed and the light beyond washes out its far supports. |
+| Town approaches | From the high ledge the plain plank frame cuts off the head of the Mooring. | Nothing on the last long boards to the station says which way the car comes in. | Turning home, the two high bridges meet the same brown plank edges and rail. Neither carries the town sign back to the street. |
+
+### Looking again
+
+- **Mooring.** Stand in the town door and let go of the camera. The yellow scarf should show against the iron, and the first ring against the arm above it. On the fifth landing the bench has a striped windbreak. Look down as far as the numbered post, then turn towards the roofs. The clear patch between the bench and the coping is small.
+- **Berth.** Come in from town under seven ribs of bent iron. The sign hangs from the last one. The clock should be clear to its right and the line of the track to its left. Look down from the Shed door for the same roof again. Coming back, three gables on the green gate mean home.
+- **Wool lift.** Cross the reel towards the logs. The two wheels should show first, then the horn on the sheep above the way in. Look round the left side of the dock for the difference between raw wool in the net and the same wool rammed into the sewn sacks.
+- **Town.** At the three ways out look for brass inlaid in the green boards to the station, a pink eye over the way up and blue paint under the winch. Coming home the turn of the stairs is the same. The wind can no longer come up between the treads.
+
 ## The Mooring
 
 - **Enter.** On a small button by the door. Straight ahead two iron staves go up out of sight, and what is threaded on them gets smaller and smaller.

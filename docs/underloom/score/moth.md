@@ -16,6 +16,41 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 
 **What it is built of** (`world/regions/moth/coats.ts`): `drapes` for sides, `gather` for trunks, `eaten` for anything with real holes, `coat`, `plate`, `nibble`, `laid` (the ground just as `land` draws it: whatever lies on it must ask this one), `stitching` (a ribbon sewn along a way: even stitches, each going into a hole at both ends; only where the way needs it). Weaves: `herringbone`, `chalkstripe`, `corduroy`, `heather`, `stockinet` (plain knitting), and `roving` for what is thin and far.
 
+## From every door, 29 December, before the pass
+
+The plan, places and builders agree on fifteen rooms. The album has 37 arrivals, including the far sides of the latches and seals. I also stopped at 53 places on the paths and high ways. These are the three things I would mend first in each room.
+
+| Room | At the door | Further in | Looking back or down |
+| --- | --- | --- | --- |
+| The Hem | The rod on the left and the dark fold on the right hide almost all of the coats. | At the second bend the middle of the bank comes to a sharp ridge beside the seam. | The way back between the tails is clearer than the way up the bank. |
+| First Fold | Coming out of Lantern Hollow the thread runs straight over the edge in front of me. | The same sharp herringbone covers the path and the wild bank. | The scarf points straight at the napkin's turned back flank. Its lamp looks pinned to the outside. |
+| Lantern Hollow | The bell's glass has a bright square cut at the foot of the arch. | The back of the bed fills the camera from a step away. | From the high door the edge hides the bed and the candle. |
+| The Mushroom Beds | From the Fold the crop is a sliver on the right. | The water cuts the raised beds into sharp points. | Above the crops, a wide unbroken bank hides the turn home. |
+| The Tatter Market | From the Cup the bow is visible now, but the slope under it goes black. | The great red bow has square edges and a dead straight tail. | Looking out of the skirt I see a steep bank and the end of a thread. |
+| The Case-Makers | Coming up from the Shaft one sees flat knitting end to end. | Every bank has the same large repeat as the wall. | At the lip of the climb the green cord cuts across the view of the steps down. |
+| The Silk Shaft | From below, the first climb is a sliver out on the right. | The green zigzag ends abruptly at the sill. | At the top the light flattens the last two landings into one. |
+| The Moon Room | The way out from the Shaft looks like a black cleft. | The green panel sits flat against the base of the trunk like a sign. | At the Eye the pale edges end in square blocks under my feet. |
+| The Eaten Hall | From Dam Tinea the seam runs into a post and a blank floor. | From the Shaft the guests merge into one torn hole. | From the Larder the glass is much clearer than the plate, and the ground below it is lost. |
+| Mother's Larder | The loose pearls still lie in a perfect arc. | The china and the pinheads fight for the same white. | From the Weight the pins cut through the picture, right across the doorway. |
+| Linkman's Gully | From the Cup there is a black slot under a thin lip. | The upright scarf has a square top and a perfectly straight edge. | At the top of the jump the camera crowds the hat against the loose threads. |
+| Under the Cup | The light takes the whole top off the china. | The blue corner turns at a perfect right angle across soft cloth. | The flat wooden door interrupts an unbroken sheet of white. |
+| Dam Tinea | The high path opens on a row of hanging cages. | At the second bend a tooth of ground hides most of her wings. | From the Hole there is a long, bare stretch of violet between Ravel and her. |
+| The Hole in the Wood | From the Roll the camera looks directly at the floor. | From the bend the bites around the door form very regular rows. | Big black stitch holes are the strongest marks on the pale slope. |
+| The Ravelled Root | The turquoise stripe lies dead straight across the landing. | From the second ledge the tassels appear to stop dead at the waterline. | From below the picture is almost solid blue, even where the hero should be. |
+
+**The owner's three places, checked again.** From the foot of the Shaft you can trace one web between the posts now. Its spokes are very straight. At the first jump, two bright flat panels face one another like the insides of a lift. The square lip of the Case-Makers' flue and the Moon Room's blocks have the same problem. The test hero got up the flue and all four climbs of the Shaft. In Lantern Hollow the awkward meeting of glass, rug and cord is still plainest when you walk right up to it.
+
+## Third group, 29 December, for review
+
+| Room | What to look for from the door | What to try |
+| --- | --- | --- |
+| The Tatter Market | The tied skirt has a scalloped braid and a broad ribbon, with a different fall on either side of the knot. | Follow the stitching round the bank. Find the three smaller awnings under the great one and exchange a mushroom for oil, oil for a bulb and the bulb for a pin. |
+| Linkman's Gully | One horn toggle has pulled the loops of the coat down into the light. Below it the long scarf turns towards the pocket. | Follow the red thread, then look beside the last lamp. The last few stitches hold a spark bulb. Try the fold in both directions too. |
+| The Mushroom Beds | Two buckled braces over a stitched bib, with the tallest mushrooms already on the patch beside you. | Take the high button for the Puffball. On the way back from market try the lower ring across the rows, towards the cases. |
+| The Moon Room | The cloak has come unfastened. Its silver edge falls away on the left and rises to the Eye. | Climb the slit below the button. Look back for the great pearl clasp. Find the little crescent again on the high pocket by the candle. |
+| Mother's Larder | A fan of pins, glass heads of different colours. The pearls that rolled away lie apart from the thread. | Take the Weight and try the dish, then the Hall plate. Look for the same chipped petal on both. |
+| The Silk Shaft | The first landing has a turned facing. Its edge dips between the corners. | Step through the split in the web under the entrance. Find the green light, take the lower thread and then the other, back to the door. |
+
 ## Phrases
 
 1. **Let in** (hem, first fold, lantern). Invitation, development, rest. From the wardrobe to the valley to the bed under glass.
@@ -24,7 +59,7 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 4. **Asked to stay** (hall, larder, Dam Tinea). State rooms, and nobody in them that isn't eaten out. The height is a darkness one makes oneself.
 5. **Let go** (hole, moon room, ravelled root). Ways out: the sewn door, the round moon, the water.
 
-## Rooms, in the order I would do them
+## The previous round, for comparison
 
 Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to keep, ten to mend, none to redo. All eleven mends are made; what is left is what the builder sees now, and nobody else has looked at the mends.
 
@@ -48,9 +83,9 @@ Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to
 
 ## The Hem
 
-- **Enter:** By a parted curtain, high up. A pole as thick as a tree, and on it, lower than one's feet, somebody's coats.
+- **Enter:** By a parted curtain, high up. Across the end of the wardrobe a coat big enough to live in, buttoned to the throat. To the left another rail goes away below one's feet.
 - **Question:** Whose size is that? (And then: is that light walking?)
-- **Steps:** Slow along the shelf, a small coat close below on one's left and the big one beyond it. Round the great gather to the Post, its lamp and the mushrooms in the pool of day. Down, slower, through a shaft of sun.
+- **Steps:** Along the shelf, looking down into the pink lining of an open coat. Round the great gather to the Post and the mushrooms in the pool of day. Now one can walk under the coat that was at eye level. Down, slower, through a shaft of sun.
 - **Aside:** At the bend at the bottom, a child's coat with its sleeve on the ground, one button missing (it lies on the way), and somebody knitted looking out of the pocket.
 - **Turn:** West, and there it hangs open: collar, lapels, a row of buttons as big as plates. The way goes in at its front, striped lining on both sides, a lamp where the heart would be, and out by the vent at its back.
 - **Leave:** Towards the pale door. Over the shoulder it is a coat again: half a belt, two buttons, its tails turned back on the lining.
@@ -61,13 +96,13 @@ Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to
 
 The inside of a tablecloth folded in two and hung up: one walks down between its halves, from the day at the edge to the dusk in the crease.
 
-- **Enter:** At the open edge, high up. On the south half, with the sun behind it, marking thread in stitches as big as a door: a B, an E.
+- **Enter:** High in the fold, where a piece of the scalloped edge is still on the line. Below the lamp a length of tape turns downhill. Across the gap the sun catches two great letters in marking thread.
 - **Question:** What does it say?
 - **Steps:** Down in three bends, from one pool of day to the next, each a little smaller. The quick ones go straight on, along the north half, from fold to fold.
 - **Turn:** From the ledge, or by looking back from the second bend: BEST 12. It is somebody's tablecloth.
 - **Rest:** The bottom, where four ways part. One of them goes through a napkin that stands there like a tent, rose inside, with a lamp in its ridge.
 - **Aside:** Lint on a button on the great dark trunk. Fall off the north ledge and turn the fall into a flight (`bias`).
-- **Leave:** By the candle above, or the pale door in the crease.
+- **Leave:** By the candle above, or the pale door in the crease. Coming home the lamp beside the long lacing gives away the short cut. Follow the scallops above it back to the line.
 
 ## Lantern Hollow
 
@@ -76,7 +111,7 @@ Inside a quilted dressing gown, buttoned up round one candle.
 - **Enter:** Where a button has been left undone. Dark quilt at one's shoulder, and further in it turns rose.
 - **Question:** Who sleeps in there?
 - **Steps:** Along the cord of the gown, which lies on the ground and points at the opening of the glass.
-- **Rest:** The bed, the candle, wings round it.
+- **Rest:** Between the brass feet onto a quilt cut round to fit the bell. The little bed is open, with a lamp inside it. The candle is on the left. Moths come to it.
 - **Aside:** The breast pocket, with a thread stitched up its front; its top is the ledge of the high door.
 - **Leave:** Back towards the buttons, one above the other over the door.
 
@@ -106,7 +141,7 @@ Somebody's thick white jumper, thrown down, with a village on its lap as if it h
 - **Enter:** At the shoulder, high up. Button roofs below, lit windows, and far across them something green.
 - **Question:** What is climbing there?
 - **Steps:** Down along the sleeve with the green ribbon; at every bend the roofs are nearer, until they are overhead.
-- **Turn:** The square, under the washing line. The green is a darn between two cables, and a grub goes up it, slowly, the way one has to go oneself.
+- **Turn:** The square, under the washing line. A green ball of wool unwinds into a flower in a patch of sun. Take the Ladder Stitch from the middle of the flower. Follow the free end to the darn between two cables. A grub goes up it, slowly, the way one has to go oneself.
 - **Aside:** The slot behind, with folded jumpers one above the other.
 - **Leave:** Up between the cables, as one has just been shown.
 
@@ -117,7 +152,7 @@ The inside of a silk stocking, and it has laddered.
 - **Enter:** Out of the chimney, in ink.
 - **Question:** How does one get up there?
 - **Steps:** Four ladders, green, each beginning where the last one ends; at each the silk is a little paler.
-- **Aside:** The thread, for those who fall or who have been here before.
+- **Aside:** A web stretched from fold to fold. The dust catches the light at the knots. Where the thread has broken there is still a film of silk to catch whoever falls. A loose end leads back up.
 - **Leave:** At the top, in pearl, where a mushroom stands under a lamp.
 
 ## The Moon Room
@@ -141,7 +176,7 @@ A wedding on seven hangings, one behind the other like the wings of a theatre. T
 - **Steps:** Through them: a tall hat, a crinoline, two who would rather be alone. Each cloth is thinner and warmer than the last.
 - **Turn:** The last cloth. She is still there, whole. He is the evening, in the shape of a man.
 - **Rest:** The top table, laid for four, candles lit.
-- **Aside:** The gallery, up a thread, up between two folds, off the top and through its floor (`ladder`, `bias`).
+- **Aside:** Climb the thread and follow the pale stitches along the gallery to two piped folds. Up between them with the Ladder, into the open casement and through to the Larder. On the way out break the plate with the Weight. Its flowers turn up again on the mat at the foot of the drop. Follow the stitches to the empty chair.
 - **Leave:** East, by the lamp.
 
 ## Linkman's Gully

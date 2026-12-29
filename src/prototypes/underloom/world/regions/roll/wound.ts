@@ -139,7 +139,7 @@ export function slab(m: Mason, x0: number, z0: number, x1: number, z1: number, t
 }
 
 /** From a to b, the middles of its foot and its head, with a carpet and gilt rods. */
-export function flight(m: Mason, a: P, b: P, w: number, o: { carpet?: number; step?: number; coat?: Coat; deep?: number; rods?: boolean } = {}) {
+export function flight(m: Mason, a: P, b: P, w: number, o: { carpet?: number; step?: number; coat?: Coat; deep?: number; rods?: boolean; runner?: Coat } = {}) {
   const run = Math.hypot(b[0] - a[0], b[2] - a[2]),
     rise = b[1] - a[1],
     n = Math.max(1, Math.round(rise / (o.step ?? 0.34))),
@@ -148,7 +148,7 @@ export function flight(m: Mason, a: P, b: P, w: number, o: { carpet?: number; st
     W = w / 2,
     deep = o.deep ?? 0.7,
     wood: Coat = { ...oak, tint: 0xc8a884, cell: 4, ...(o.coat ?? {}) },
-    pile = deco({ tex: 'staircarpet', tint: k.hue.velvet, cell: 3 });
+    pile = deco({ tex: 'staircarpet', tint: k.hue.velvet, cell: 3, ...o.runner });
   m.at(a[0], a[1], a[2], Math.atan2(b[0] - a[0], b[2] - a[2]), () => {
     for (let i = 0; i < n; i++) {
       const [y0, y1, z0, z1] = [h * i, h * (i + 1), d * i, d * (i + 1)],

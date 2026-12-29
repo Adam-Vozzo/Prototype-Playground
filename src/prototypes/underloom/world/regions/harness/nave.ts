@@ -105,7 +105,7 @@ const shapes: Shapes = {
     let z = -edge;
     const aisle = { ...marble, tint: 0x726783, glow: 0.02 };
     r.mist(0, 0, 0, 46, 50, 98, 0x8a779c, 0.0058);
-    r.mark('spawn.ha-2', -19.75, 0.04, -42.7, 0.69);
+    for (const id of ['start', 'ha-2']) r.mark('spawn.' + id, -19.62, 0.04, -43.85, 0.81);
     for (const b of [...bays, edge + 9]) {
       const to = Math.min(edge, b - 0.45);
       if (to > z) ground(m, -21.4, z, 21.4, to, 0, aisle, 1.38);
@@ -127,6 +127,13 @@ const shapes: Shapes = {
       }
     porches(m, r, ['ha-4']);
     crossing(m, r, violet);
+    // The office wrapped the side facing the gallery in felt to quiet the tuning pins.
+    // The other three faces still carry the storey numbers.
+    for (let i = 0; i < 16; i++) {
+      const x = -7.76 + 0.72 * i;
+      m.box(x + 0.36, 1.44, -28.075, 0.72, 33.36, 0.114,
+        deco({ tex: 'greyfelt', tint: i % 2 ? 0x453549 : 0x503948, cell: 4 }), 'stbew');
+    }
     tuningPins(m, r);
     eyes(m, bays);
     belfry(m, r, bays);
@@ -191,27 +198,31 @@ const shapes: Shapes = {
     }
     // Beneath the gallery the beadle rings the quarter on the small bells first.
     for (const [x, drop] of [[-10.8, 2.6], [-4.23, 2.36]]) {
-      lampHung(m, r, x, 5.71, -43.44, drop, { reach: 8, power: 2.6, size: 1.57 });
+      const Z = x < -8 ? -45.2 : -43.44;
+      lampHung(m, r, x, 5.71, Z, drop, { reach: 8, power: 2.6, size: 1.57 });
       for (const s of [-1, 1]) {
         const length = 0.85 + 0.21 * s;
-        k.bell(m, x, 4.72, -43.44 + s * 0.99, length, { solid: false, rod: 1.01 });
+        k.bell(m, x, 4.72, Z + s * 0.86, length, { solid: false, rod: 1.01 });
       }
     }
-    for (const p of [[11, -33], [11, 5], [11, 43], [-10.5, 43], [-10.5, 5], [-10.5, -33]]) r.mark('walk', p[0], 0, p[1]);
+    for (const p of [[11, -33], [11, 5], [11, 43], [-10.5, 43], [-10.5, 5], [-9.9, -29.2]]) r.mark('walk', p[0], 0, p[1]);
     // Under the windows, places to sit and be sorry.
     for (const b of lines(r, 2, { off: 4 }).filter((b) => b > -33 && b < 31)) stalls(m, b);
     // North end: a gallery at the height of the refectory, one far up from the court, and between them the strings of a chair.
-    deck(m, -15, -47.4, 21.4, -41.9, 6, { open: 'ne', hung: 's', to: 33.3, each: 6, hold: 0 });
+    deck(m, -12.45, -47.4, -6.23, -44.08, 6, { open: 'ne', hung: 's', to: 33.3, each: 6, hold: 0 });
+    deck(m, -6.23, -47.4, 21.4, -41.9, 6, { open: 'new', hung: 's', to: 33.3, each: 6, hold: 0 });
     flight(m, 3.4, 0, -40, 3.4, 6, -Math.PI / 2);
     deck(m, 11.2, -41.9, 14.8, -38.2, 6, { open: 'n', hung: 's', to: 47, each: 3.6 });
     deck(m, -12, -47.4, 5, -41.9, 34, { coat: { ...boards, tint: 0x88686b }, open: 'n', hung: 's', to: 47 });
     r.mark('chair', 0, 0, -40.1);
     // The underside of the organ loft. Each bracket lands on the chest behind the pipes.
-    for (const x of [-14.45, -7.75, -1.05, 5.65, 12.35, 19.05]) {
+    for (const x of [-11.93, -7.75, -1.05, 5.65, 12.35, 19.05]) {
       m.box(x, 0, -46.25, 0.38, 5.32, 0.45, walnut, 'tb');
-      beam(m, [x, 2.05, -46.14], [x, 5.38, -42.17], 0.34, 0.41, walnut);
+      beam(m, [x, 2.05, -46.14], [x, 5.38, x < -6.23 ? -44.35 : -42.17], 0.34, 0.41, walnut);
       m.box(x, 1.88, -46.25, 0.48, 0.34, 0.54, gilt);
     }
+    // Air coming off the large pipes catches an open hat just beyond the cut rail.
+    m.zone('updraft', -4.9, 1.8, -37.3, 6.1, 8.9, 4.7, { force: 29 });
     // The organ, which has only been breathing.
     k.pipes(m, 11, 6, -46.5, 9.4, 25);
     ruleStone(m, r, -3.5, 40.4, -47.1, 11);
@@ -273,14 +284,14 @@ const shapes: Shapes = {
     // The first two stalls carry the tune. After the Court all
     // the feathers catch the gold and every stall can answer.
     const sung = r.flag('#provost');
-    const sky = { ...boards, tint: 0x7899aa, glow: 0.38, cell: 5 };
-    shell(m, r, {}, { rails: [], posts: false, coat: sky });
+    const sky = { ...boards, tint: 0x203849, glow: 0.14, cell: 5 };
+    shell(m, r, { s: [-11, 0, 11].map(at => ({ at, y: 9.7, w: 3.74, h: 16.3, power: 1.8 })) }, { rails: [], posts: false, coat: sky });
     lid(m, r, { coat: { tint: 0xbfd2df, glow: 0.3 } });
-    r.mist(0, 0, 0, 38, 30, 38, 0xa7c4e3, 0.0058);
+    r.mist(0, 0, 0, 38, 30, 38, 0x3f576a, 0.0031);
     r.mark('spawn.ha-4', -15.05, 16.02, 0.3, 1.19);
     for (const s of ['s', 'e', 'w'] as const) onWall(m, r, s, () => {
       for (let i = -7; i <= 7; i++) {
-        if (s === 'w' && Math.abs(i) < 3) continue;
+        if ((s === 'w' && Math.abs(i) < 3) || (s === 's' && (Math.abs(i) < 2 || Math.abs(Math.abs(i) - 5) <= 1))) continue;
         const x = i * 2.27, toe = 3 + 10 * (Math.abs(i) / 7) ** 1.8;
         // Draw the wall flutes in behind the two stalls on the east shelf.
         const relief = s === 'e' && Math.abs(i) <= 3 ? 0.13 : 1;
@@ -290,7 +301,7 @@ const shapes: Shapes = {
         ];
         for (const sign of [-1, 1]) for (let j = 0; j < 5; j++)
           m.quad(feather(j / 5, 0), feather(j / 5, sign), feather((j + 1) / 5, sign), feather((j + 1) / 5, 0),
-            deco({ tex: 'greyfelt', tint: sign < 0 ? 0xbad8de : 0x729baa, glow: 0.47, double: true }));
+            deco({ tex: 'greyfelt', tint: sign < 0 ? 0x517583 : 0x294863, glow: 0.27, double: true }));
         m.bar(feather(0, 0), feather(1, 0), sung ? 0.14 : 0.07, deco({ tint: sung ? 0xffbb32 : 0xffecbf, glow: sung ? 1 : 0.74 }), 4);
         if (sung) {
           for (let j = 0; j < 5; j++) m.bar(feather(j / 5, -1), feather((j + 1) / 5, -1), 0.082, gilt, 4);
@@ -299,6 +310,23 @@ const shapes: Shapes = {
       }
     });
     crossing(m, r, sky);
+    // A single enormous open fan behind the two highest voices. Each
+    // quill is mortised into the rail and has two folded vanes of silk.
+    m.box(17.03, 17, 0, 0.45, 0.41, 5.32, deco(walnut));
+    for (let j = -9; j <= 9; j++) {
+      const a = j * 0.145, h = 8.48 + 0.84 * Math.cos(j * 1.82);
+      const quill = (t: number, s: number): P => {
+        const w = 0.64 * s * Math.sin(Math.PI * t * 0.92) * Math.sqrt(t);
+        return [17.02 - 0.16 * Math.sin(t * Math.PI) + 0.19 * Math.abs(w), 17.2 + h * t * Math.cos(a) - w * Math.sin(a), j * 0.27 + h * t * Math.sin(a) + w * Math.cos(a)];
+      };
+      for (let i = 0; i < 9; i++) {
+        const u = i / 9, v = (i + 1) / 9;
+        m.bar(quill(u, 0), quill(v, 0), 0.046, gilt, 4);
+        for (const s of [-1, 1]) m.quad(quill(u, 0), quill(u, s), quill(v, s), quill(v, 0),
+          deco({ tex: 'greyfelt', tint: i >= 7 ? 0xffac46 : s > 0 ? 0xb23326 : 0xef6924, double: true, glow: 0.65 }));
+      }
+    }
+    m.lamp(14.5, 21.32, 0, 0xffaa55, 10, 4.1);
     for (const d of Object.values(r.doors)) if (d.id !== 'ha-4') m.at(...d.at, d.yaw, () => {
       const a = Array.from({ length: 15 }, (_, j): P => [Math.cos(j * Math.PI / 14) * (d.wide / 2 + 0.22), d.high + Math.sin(j * Math.PI / 14), 0.83]);
       const light = { ...gilt, tint: 0xffecaf, glow: 1.48 };
@@ -307,7 +335,7 @@ const shapes: Shapes = {
       m.lamp(0, d.high, 1.5, 0xffecb7, 9, 2.7);
     });
     const top = 27.38;
-    const chalk = { ...boards, tint: 0xd5e8f6, glow: 0.27 };
+    const chalk = { ...boards, tint: 0x976a45, glow: 0.14 };
     // A sweep of yellow beneath the first two birds ends between
     // the suspending cords, on the lip of the first crossing.
     m.box(-12.92, 16.004, 0, 1.76, 0.024, 9.84, deco({ tex: 'greyfelt', tint: 0xe1a128, glow: 0.68 }), 'b');
@@ -335,6 +363,16 @@ const shapes: Shapes = {
       }
       turned(m, x, y - 2.69, z, [[0, 0.04], [0.24, 0.51], [0.35, 0.59]], 8, gilt);
     }
+    // The brass bands carry on under the nests, meeting at the finial.
+    for (const [x, y, z, w, d] of [[-14.7, 16, 0, 5.4, 11], [0, 13, 2, 5.2, 5.2], [14.9, 17, 0, 5, 12], [-4.5, 10, -14.9, 13, 5], [14.1, 21.6, -14.3, 6.6, 6.2]]) {
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6;
+        const arc = Array.from({ length: 8 }, (_, i): P => [x + 0.5 * w * Math.cos(i * 0.22) * Math.sin(a), y - 0.14 - 2.4 * Math.sin(i * 0.22), z + 0.5 * d * Math.cos(i * 0.22) * Math.cos(a)]);
+        tube(m, arc, 0.066, gilt, { n: 4, caps: false });
+      }
+      k.bell(m, x, y - 2.61, z, 1.43, { solid: false, rod: 0.27 });
+      m.lamp(x, y - 4.52, z, 0xff932a, 7, 2.8);
+    }
     // Whoever falls walks up again, and past the sheet music.
     flight(m, 2.2, 0, 16, 2.7, 8, Math.PI / 2, { pitch: 0.4, foot: 0 });
     deck(m, -17.4, 14.7, -7, 17.4, 8, { open: 'sw' });
@@ -354,7 +392,7 @@ const shapes: Shapes = {
         choirStall(m, of[i], sung, i === 0 ? 1 : i === 1 ? -1 : 0);
         m.bar([0, 3.42, -0.37], [0, 26.96 - y, -0.37], 0.04, gilt, 4);
       });
-      m.lamp(x + Math.sin(yaw), y + 2.7, z + Math.cos(yaw), 0xffebbb, 6, 0.84);
+      m.lamp(x + Math.sin(yaw), y + 2.7, z + Math.cos(yaw), 0xffebbb, 6, 2.95);
       const back: P = [x - Math.sin(yaw) * 0.95, y + 3.5, z - Math.cos(yaw) * 0.95],
         over = floors[Math.min(3, of[i])],
         cord = deco({ tint: NOTE[of[i]], glow: 0.28 });

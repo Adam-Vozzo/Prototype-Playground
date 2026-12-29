@@ -23,9 +23,9 @@ export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
 
 const shapes: Shapes = {
   tuning(m, r) {
-    base(m, r, { ...marble, tint: 0x969698, glow: 0.18 });
-    r.mist(0, 0, 0, 33, 25, 33, 0x95a8bf, 0.006);
-    shell(m, r, { s: row(r, 's', { y: 4, w: 3.4, h: 15, power: 1 }, { from: -8, to: 6 }), w: [{ at: -8, y: 4, w: 3.4, h: 15, power: 1 }] }, { rails: [1.15], coat: { ...plaster, tint: 0x687586, glow: 0.17 } });
+    base(m, r, { ...marble, tint: 0x685d62, glow: 0.052 });
+    r.mist(0, 0, 0, 33, 25, 33, 0x494054, 0.003);
+    shell(m, r, { s: row(r, 's', { y: 4, w: 3.4, h: 15, power: 1 }, { from: -8, to: 6 }), w: [{ at: -8, y: 4, w: 3.4, h: 15, power: 1 }] }, { rails: [1.15], coat: { ...plaster, tint: 0x243741, glow: 0.078 } });
     lid(m, r);
     porches(m, r);
     four(m, r);
@@ -57,7 +57,31 @@ const shapes: Shapes = {
       tube(m, [[x0, 0.45, -13.5], [x0, 0.45, -11.66]], radius, deco({ ...k.felt, tint: 0x987456 }), { n: 12, smooth: true });
     }
     r.mark('sleeper', 7.4, 0.4, -12.6, Math.PI / 2);
-    r.mark('spawn.ha-9', 13.05, 0.03, 13.38, -2.69);
+    r.mark('spawn.ha-9', 12.41, 0.03, 12.62, -2.05);
+    r.mark('spawn.ha-11', 5.34, 14.04, -12.96, 0.12);
+    r.mark('spawn.ha-13', -13.72, 2.04, 7.32, 2.04);
+    // The little kitchen lift wears the same brass comb at both mouths.
+    const brass = deco({ tex: 'bellmetal', tint: 0xf59d42, glow: 0.64 });
+    for (const s of [-1, 1]) m.box(-15.19, 2, 7.3 + 2.05 * s, 0.42, 4.77, 0.27, brass, 'b');
+    m.box(-15.2, 6.73, 7.3, 0.53, 0.32, 4.63, timber);
+    for (let i = -5; i <= 5; i++) m.box(-15.18, 7.05, 7.3 + i * 0.34, 0.28, 1.18, 0.096, brass, 'tb');
+    m.box(-15.2, 8.19, 7.3, 0.57, 0.21, 4.62, timber);
+    // A counterweight hangs to the left of the grille, roped to a drum.
+    m.bar([-14.84, 0.41, 4.38], [-14.84, 23.48, 4.38], 0.086, brass, 6);
+    m.bar([-15.31, 7.42, 4.38], [-14.61, 7.42, 4.38], 0.62, brass, 14);
+    turned(m, -14.84, 2.9, 4.38, [[0, 0.18], [0.46, 0.44], [2.01, 0.44], [2.38, 0.13]], 12, brass);
+    lampHung(m, r, -14, 23.4, 7.3, 16.1, { reach: 7, power: 2.6 });
+    // The tall fork over the stair and its twin over the high door.
+    for (const [x, y, z] of [[13.38, 8.46, 10.5], [5.32, 18.52, -14.25]]) {
+      fork(m, x, y, z, 4.36, 0, 0xffb647);
+      m.lamp(x, y + 1.14, z + 0.33, 0xffbd43, 7, 3.5);
+    }
+    // A graduated rank against the dark side of the stair.
+    for (let i = 0; i < 17; i++) {
+      const x = 11.41, z = 6.96 - i * 0.94, h = 0.87 + i * 0.706;
+      turned(m, x, 0, z, [[0, 0.27], [0.26, 0.31], [0.34, 0.22], [h, 0.22], [h + 0.07, 0.31], [h + 0.23, 0.31]], 8, brass);
+      m.bar([x, h + 0.15, z], [11.79, h + 0.15, z], 0.11, brass, 6);
+    }
     guides(m, r);
     r.mark('bed', -4.6, 0, 13, Math.PI);
     // A low quilt above the bed, lit from inside. The only still
@@ -108,10 +132,15 @@ const shapes: Shapes = {
     base(m, r, { ...boards, tint: 0x726484, cell: 2 });
     // A sounding well. The stair, its shadow and one continuous
     // winding line replace the storeys of the house.
-    shell(m, r, {}, { rails: [], posts: false, coat: { tex: 'greyfelt', solid: 'stone', tint: 0x49345c, glow: 0.36, cell: 4 } });
-    r.mist(0, 0, 0, 25, 49, 33, 0x9275a3, 0.0046);
-    lid(m, r, { coat: { tint: 0xc4b2d5, glow: 0.62 } });
-    r.mark('spawn.ha-11', -0.7, 0.02, 13.4, 1.18);
+    // The first turn is in the felt lining. Above it the shutters have been taken down.
+    shell(m, r, {
+      w: [-10, -4, 2].map((at, i) => ({ at, y: 8.6 + 1.52 * i, w: 3.44, h: 16.7, power: 2.9 })),
+      s: [-5, 3].map(at => ({ at, y: 22, w: 4.16, h: 18.3, power: 1.65 })),
+    }, { rails: [], posts: false, coat: { tex: 'greyfelt', solid: 'stone', tint: 0x201d36, glow: 0.112, cell: 4 } });
+    r.mist(0, 0, 0, 25, 49, 33, 0x49354a, 0.0042);
+    lid(m, r, { coat: { tint: 0x634447, glow: 0.14 } });
+    r.mark('spawn.ha-11', 0.32, 0.02, 12.82, 1.76);
+    r.mark('spawn.ha-12', -9.43, 16.02, 11.58, 2.67);
     const bronze = deco({ tex: 'bellmetal', tint: 0xffbc60, glow: 0.72 });
     for (const d of Object.values(r.doors)) {
       m.at(...d.at, d.yaw, () => {
@@ -126,7 +155,7 @@ const shapes: Shapes = {
         const d = 1 / (x ** 8 + z ** 8) ** (1 / 8);
         course.push([11.29 * x * d, 4.8 + i * 5.8 + j / 48 * 5.8, 15.28 * z * d]);
       }
-      tube(m, course, 0.092, deco({ tex: 'twist', tint: i % 2 ? 0xb48aa8 : 0x91618c, glow: 0.41 }), { n: 4, caps: false });
+      tube(m, course, 0.092, deco({ tex: 'twist', tint: i % 2 ? 0x9c6640 : 0x745035, glow: 0.29 }), { n: 4, caps: false });
     }
     // Lower the flue into the floor. The first brass key is just to
     // the right of the door. The air still runs all the way up.
@@ -136,6 +165,17 @@ const shapes: Shapes = {
     for (const radius of [0.57, 3.76]) tube(m, Array.from({ length: 33 }, (_, i) => point(i, radius)), 0.08, bronze, { n: 4, caps: false });
     m.lamp(0, 1.6, -1, 0xffc276, 10, 2.36);
     m.zone('updraft', 0, 0, -1, 6.4, 40.6, 6.4, { force: 30 });
+    // A ring of graduated clappers. From the lower floor they make a single
+    // shadow. Along the last flight the sun picks them out one at a time.
+    for (let i = 0; i < 13; i++) {
+      const a = i * Math.PI * 2 / 13, x = 5.51 * Math.sin(a), z = 5.51 * Math.cos(a) - 1;
+      const h = 8.23 + i * 1.07, size = 1.26 + i * 0.12;
+      m.bar([x, h, z], [x, 47.43, z], 0.076, bronze, 6);
+      k.bell(m, x, h, z, size, { rod: 0.74, solid: false, tint: i % 3 ? 0xbe7443 : 0xffce79 });
+      const foot = h - size;
+      turned(m, x, foot - 0.64, z, [[0, 0.02], [0.33, 0.22], [0.52, 0.086], [0.88, 0.047]], 9, bronze);
+      m.lamp(x, foot - 0.25, z, 0xff9645, 5, i % 2 ? 1.44 : 2.1);
+    }
     TREADS.forEach(({ at: [x, y, z], way }, i) => {
       const long = 1.86,
         wide = 3.7,
@@ -158,7 +198,7 @@ const shapes: Shapes = {
       if (i % 2) hanging(m, ix, y + 0.1, iz, 47, false);
       else m.bar([ix, y - 0.08, iz], [ix, 47.4, iz], 0.033, deco({ tint: 0xffe9c2, glow: 0.67 }), 3);
       const h = Math.min(y - 0.24, 0.42 + (i % 7) * 0.245);
-      turned(m, ix, y - h - 0.22, iz, [[0, 0.026], [0.14, 0.16], [h, 0.081]], 5, deco({ tex: 'bellmetal', tint: 0xe6aff0, glow: 0.54 }), { caps: false });
+      turned(m, ix, y - h - 0.22, iz, [[0, 0.026], [0.14, 0.16], [h, 0.081]], 5, deco({ tex: 'bellmetal', tint: 0xc47843, glow: 0.44 }), { caps: false });
       if (i % 6 === 1) m.lamp(ix, y + 0.88, iz, 0xffbb55, 8.4, 1.85);
     });
     deck(m, -11.4, 9.3, -7.4, 15.4, 16, { open: 'ws', hung: 'e', to: 47, each: 3 });
@@ -183,19 +223,30 @@ const shapes: Shapes = {
   },
 
   court(m, r) {
-    base(m, r, { ...marble, tint: 0xe5d8c9, glow: 0.15 }, 1.8);
-    r.mist(0, 0, 0, 49, 33, 49, 0x879395, 0.0038);
+    base(m, r, { ...marble, tint: 0x716b76, glow: 0.055 }, 1.6);
+    r.mist(0, 0, 0, 49, 33, 49, 0x675469, 0.0041);
     shell(
       m,
       r,
       {
-        w: row(r, 'w', { y: 3, w: 4, h: 24, power: 1 }, { from: -15 }),
-        s: [{ at: -16, y: 3, w: 4, h: 24, power: 1 }, ...[-4, 4, 12, 20].map((at) => ({ at, y: 16, w: 3.6, h: 12, power: 0.6 }))],
+        w: row(r, 'w', { y: 9, w: 2.32, h: 16, power: 0.42 }, { from: -15 }),
+        s: [{ at: -16, y: 8.6, w: 2.74, h: 16, power: 0.56 }, ...[-4, 4, 12, 20].map((at) => ({ at, y: 16, w: 3.6, h: 12, power: 0.6 }))],
       },
-      { rails: [1.15, 28], coat: { ...plaster, tint: 0x475860, glow: 0.24 } },
+      { rails: [1.15, 28], coat: { ...plaster, tint: 0x2e2940, glow: 0.085 } },
     );
     lid(m, r, { way: 'x' });
     porches(m, r);
+    // The lower panes are smoked amber. Daylight comes in above the judge.
+    for (const { at, y, h, w } of row(r, 'w', { y: 9, w: 2.32, h: 16 }, { from: -15 })) {
+      const pane = (u: number, v: number): P => [-23.91, y + v, at + u * w];
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+        const a = j / 3 - 0.5, b = a + 1 / 3, hi = Math.min(h - 0.94, (i + 1) * 3);
+        m.quad(pane(a, i * 3), pane(a, hi), pane(b, hi), pane(b, i * 3),
+          deco({ tint: j === 1 ? 0xc58250 : 0x7b5160, glow: 0.47 + i * 0.09, double: true }));
+      }
+    }
+    m.quad([-17.37, 8.6, 23.91], [-14.63, 8.6, 23.91], [-14.63, 23.44, 23.91], [-17.37, 23.44, 23.91],
+      deco({ tint: 0x996445, glow: 0.63, double: true }));
     // All the other storeys hang from this one, and this one hangs from the roof, by these.
     // Carry the load out to the wall above eye level. The listener
     // must be visible before the first step through the east door.
@@ -216,7 +267,8 @@ const shapes: Shapes = {
         m.bar([face * 22.69, 7.7, pin], [face * 22.46, 7.7, pin], 0.14, oak, 6);
       }
     }
-    r.mark('spawn.ha-12', 21.5, 0.03, -18.7, -0.84);
+    r.mark('spawn.ha-12', 20.26, 0.03, -17.72, -0.83);
+    r.mark('spawn.ha-15', -20.84, 18.03, -20.3, 0.85);
     r.mark('provost', 0, 0, 1, 0);
     r.mark('stitch', 0, 0.1, 6);
     r.mark('hob', 11.4, 0, 20.4, Math.PI);
@@ -225,9 +277,23 @@ const shapes: Shapes = {
     // Up along the north wall to the door that nobody has gone out by since.
     flight(m, 5.6, 0, -21.6, 3.4, 18, Math.PI / 2, { pitch: 0.44, foot: 0 });
     deck(m, -23.4, -23.4, -16.4, -17.6, 18, { open: 'nw', hung: 'es', to: 31 });
+    // The copper speaking tube runs down the inside of the west jamb.
+    // The little cup at its end is the same shape as the ear through the door.
+    const copper = deco({ tex: 'bellmetal', tint: 0xff9f58, glow: 0.49, cell: 2.8 });
+    const horn: P[] = [[-23.5, 23.85, -20.7], [-22.91, 23.85, -20.7], [-22.91, 23.85, -19],
+      [-22.91, 23.61, -18.55], [-22.91, 23.22, -18.38], [-22.91, 20.84, -18.38]];
+    tube(m, horn, 0.19, copper, { n: 12 });
+    for (const h of [21.18, 22.86]) {
+      m.box(-23.19, h, -18.38, 0.55, 0.15, 0.52, deco(timber), 'w');
+      turned(m, -22.91, h, -18.38, [[0, 0.237], [0.16, 0.237]], 12, copper, { caps: false });
+    }
+    k.bell(m, -22.91, 20.91, -18.38, 1.15, { tint: 0xf09753, solid: false });
+    r.mark('answer', -22.91, 19.78, -18.38);
+    m.lamp(-22.22, 20.2, -18.65, 0xffb45c, 5, 3.6);
+    k.runner(m, [[-16.55, 18, -20.7], [-22.97, 18, -20.7]], 2.56, { tint: 0x753448 });
     // One inverted cup over the whole Court. The boss takes the
     // bottom eight metres, and nothing hangs in that air.
-    const metal = deco({ tex: 'bellmetal', tint: 0xb88d68, glow: 0.27, double: true, uv: 3.6 });
+    const metal = deco({ tex: 'bellmetal', tint: 0xe59050, glow: 0.33, double: true, uv: 3.6 });
     const rim = deco({ tint: 0xffdc90, glow: 0.9, double: true });
     turned(m, 0, 15.6, 1, [[0, 8.4], [0.52, 8.6], [1.18, 7.36], [4.4, 5.35], [9.7, 4.64], [11, 3.58], [11.9, 1.7], [12.7, 0.64]], 32, metal, { caps: false });
     for (const [y, radius] of [[15.65, 8.58], [16.6, 7.82], [20, 5.45], [25.3, 4.74]])
@@ -239,10 +305,35 @@ const shapes: Shapes = {
       m.bar(point(8.3, 15.83), point(14.8, 30.8), 0.06, rim, 4);
       m.bar(point(14.8, 30.8), point(15.8, 31.5), 0.16, metal, 6);
     }
+    // The flutes on the casting turn in under its lip. From the gallery
+    // they catch the sun, from the floor the listener stands in their ring.
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16;
+      const at = (q: number, y: number): P => [q * Math.sin(a), y, 1 + q * Math.cos(a)];
+      tube(m, [at(8.34, 15.59), at(8.62, 16.12), at(7.4, 16.78), at(5.42, 20), at(4.7, 25.3), at(3.68, 26.6), at(1.72, 27.54)], 0.081, copper, { n: 5, caps: false });
+      const n = i % 4 ? 0.57 : 1.44;
+      m.bar(at(8.29, 15.54), at(8.29, 15.54 - n), 0.069, rim, 5);
+      const [x, y, z] = at(8.29, 15.54 - n);
+      turned(m, x, y - 0.29, z, [[0, 0.04], [0.18, 0.17], [0.38, 0.06]], 8, rim);
+    }
     // The one red pull stays clear of the fighting circle.
     turned(m, 3.4, 1.65, 21.4, [[0, 0.12], [0.46, 0.32], [4.1, 0.22], [4.4, 0.13]], 10, deco({ tint: 0xf1293b, glow: 0.87 }));
     m.lamp(3.4, 3.1, 20.4, 0xff9d83, 7, 1.35);
-    m.lamp(0, 14.6, 1, 0xffdc99, 25, 2.2);
+    // The tribunal sits directly beneath the mouth of the bell. Its
+    // reflector lights the listener without a post in the fighting circle.
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      m.at(Math.sin(a) * 4.72, 14.24, 1 + Math.cos(a) * 4.72, a, () => {
+        const light = deco({ tint: 0xffdf93, double: true, glow: 1 });
+        m.quad([-0.79, 0, 0], [0.79, 0, 0], [0.55, 2.22, -1.7], [-0.55, 2.22, -1.7], light);
+        m.bar([0, -0.21, 0], [0, 1.53, 3.56], 0.1, copper, 6);
+        m.bar([0, 0, 0], [0, 2.22, -1.7], 0.09, rim, 6);
+      });
+    }
+    m.lamp(0, 14.6, 1, 0xffbd66, 18, 4.3);
+    m.lamp(2.17, 4.65, -0.96, 0xffcc80, 8.6, 8.7);
+    m.lamp(-1.48, 3.58, 3.15, 0xffaf54, 7.2, 5.32);
+    r.halo(0, 3.64, 1, 0xffcb73, 5.8, 0.22, 0);
     for (const [x, z] of [[-9, -14], [9, -14], [9, 12], [-9, 12]]) r.mark('beadle', x, 0, z);
     // Years of circling the clapper have worn the stone darkest
     // under the swinging lip. Let the wear thin out unevenly.
@@ -255,9 +346,9 @@ const shapes: Shapes = {
         return [Math.sin(a) * d, 0.01, 1 + Math.cos(a) * d];
       };
       const stone = deco({ ...marble, cell: 2.4, glow: 0.12 });
-      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0x948483 });
+      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0xe1ad60, glow: 0.31 });
       for (let b = 1; b < wear.length - 1; b++) {
-        const worn = [0, 0x887a79, 0x6b6066, 0x8e7971, 0xbfac9e][b];
+        const worn = [0, 0x987566, 0x593e4e, 0x624351, 0x7f6866][b];
         m.quad(at(i, b), at(i, b + 1), at(i + 1, b + 1), at(i + 1, b),
           { ...stone, tint: shade(worn, 1 + 0.035 * Math.sin(i * 1.7 + b)) });
       }
@@ -278,9 +369,18 @@ const shapes: Shapes = {
         [s, c] = [Math.sin(a), Math.cos(a)];
       m.quad([s * 14.3 - c * 0.08, 0.021, 1 + c * 14.3 + s * 0.08], [s * 14.3 + c * 0.08, 0.021, 1 + c * 14.3 - s * 0.08], [s * 6.1 + c * 0.08, 0.021, 1 + c * 6.1 - s * 0.08], [s * 6.1 - c * 0.08, 0.021, 1 + c * 6.1 + s * 0.08], bronze);
     }
+    // A ring of hour marks and a line of brass studs lead in from the stair.
+    for (let i = 0; i < 60; i++) {
+      const a = i * Math.PI / 30, major = i % 5 === 0;
+      m.at(Math.sin(a) * 15.88, 0.018, 1 + Math.cos(a) * 15.88, a, () => {
+        m.box(0, 0, 0, major ? 0.43 : 0.16, 0.025, major ? 1.25 : 0.45, major ? copper : bronze, 'b');
+      });
+    }
+    for (let i = 0; i < 8; i++) for (const s of [-1, 1])
+      turned(m, 20.4 - i * 1.03 + s * 0.95, 0, -17.84 + i * 0.95 + s * 1.03, [[0, 0.15], [0.04, 0.135]], 10, copper, { caps: 'top' });
     // The chapter's seats, along two walls. The chapter was told to go home on the first day, quietly.
-    for (let i = 0; i < 11; i++) k.stall(m, 23.2, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
-    for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 23.2, { yaw: Math.PI, w: 1.9, h: 4.4 });
+    for (let i = 0; i < 11; i++) k.stall(m, 22.32, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
+    for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 22.32, { yaw: Math.PI, w: 1.9, h: 4.4 });
     m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
     for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, cheer(r, Math.round(z + 9), z === 0.5 ? k.hue.plum : 0xb09a78));
     for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, cheer(r, x + 2, k.hue.plum));
