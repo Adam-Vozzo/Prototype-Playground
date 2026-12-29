@@ -98,7 +98,7 @@ export const notions: Record<string, Notion> = {
     effect: 'Every third strike sparks',
     text: 'A red tin with a lid that sticks. It is mostly iron filings, and it makes the Crook sneeze.',
     worn: 'at the collar',
-    price: 48,
+    price: 30,
     tint: 0x7a2f35,
   },
   'button-eye': {

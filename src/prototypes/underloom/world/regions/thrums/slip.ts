@@ -597,6 +597,8 @@ export function slip(m: Mason, r: ShapeKit) {
   r.mark('lintwall', -4.7, 27, S, -Math.PI / 2);
   r.mark('lintwall', -14.8, 26, 7, -Math.PI / 2);
   r.mark('notion', -20, 26, 7);
+  // In the middle of the first plank, past the corner: from here on it is all downhill.
+  r.mark('soap', -22.6, 31.5, N);
   for (const p of [[29, 0, -6.7], [26, 0, -2.6]] as P[]) r.mark('farthing', ...p);
 
   /* Lamps, climbing with it, one to a rib. */

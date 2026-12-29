@@ -1150,7 +1150,7 @@ const shapes: Shapes = {
     lampHung(m, r, -2.65, 10.57, -3.2, 5.84, { reach: 7, power: 1.88 });
     lampHung(m, r, 5, 11.4, -4, 2, { reach: 12, power: 0.9 });
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
-    spot(r, 'cr-notion-magpie', -1.6, 0, 3.6);
+    spot(r, 'cr-lint-reach', -1.6, 0, 3.6);
     spot(r, 'cr-page-reach', 1.6, 0, -5);
     // One can walk in under the top step. Leave the back open and show the underside of the treads.
     stair(m, 4.2, 0, 5.4, 3.4, 4, 5.6, { ...wood, double: true, cell: 3 });

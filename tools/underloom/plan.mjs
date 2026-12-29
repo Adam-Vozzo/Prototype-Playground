@@ -5,7 +5,7 @@
 //   --only a,b      just these region files (to look at one before the rest exists); doors out of them are ignored
 //   --proof         the engine's proof region instead of the game
 //   --json          everything as JSON, for the map or a dashboard
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ahead, compile, fewest, locks, passes, search, settle } from './plan/solve.mjs';
@@ -299,6 +299,20 @@ say(`  ${beds.length}: ${list(beds.map((b) => b[0]), 30)}`);
 far.sort((a, b) => b.d - a.d);
 for (const x of far.slice(0, 4)) say(`  ${x.id} is ${x.d === Infinity ? 'nowhere near a bed' : `${Math.round(x.d)} s from the bed in ${x.bestBed}`}`);
 
+// Which trinkets lie where one can have them without the stitch they work by. The label says so then (ui/requirements.ts), but a find one can put on is better.
+{
+  const text = readFileSync(join(ROOT, '../sim/notions.ts'), 'utf8'),
+    wants = new Map([...text.matchAll(/^  '?([\w-]+)'?: \{\r?\n([\s\S]*?)^  \},/gm)].flatMap(([, id, body]) => (/^    needs: '(\w+)'/m.test(body) ? [[id, /^    needs: '(\w+)'/m.exec(body)[1]]] : []))),
+    soon = w.things.filter((t) => {
+      const want = t.kind === 'notion' && wants.get(t.what);
+      if (!want || !w.terms.includes(want)) return false;
+      const leave = new Set([w.terms.indexOf(want)]);
+      return search(w, w.start, w.have, (s) => s.home.has(t.room) && passes(t.alts, s.K), { leave });
+    });
+  head('Trinkets');
+  for (const t of soon) say(`  ${t.what} (${t.id}, ${w.rooms[t.room]}) can be found before ${wants.get(t.what)}`);
+  if (!soon.length) say(`  ✓ all ${wants.size} that wait for a stitch lie behind it`);
+}
 if (spaceReport) {
   head('Space');
   if (spaceReport.homeless) say(`  ${spaceReport.homeless} rooms have no \`at\` and \`size\` yet`);

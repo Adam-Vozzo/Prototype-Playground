@@ -75,7 +75,7 @@ const moth: RegionPlan = {
       name: 'Linkman\'s Gully', role: 'fight', mins: 5, secs: 18,
       palette: 'mothLoden', palettes: { '#tinea': 'mothWings' },
       idea: 'Nine lights on the path. They are all very civil about which way to go. Bones on the left, a bypass on the right, and one of the lights is a real lamp.',
-      items: [{ id: 'mo-notion-candle', kind: 'notion', what: 'candle' }],
+      items: [{ id: 'th-notion-felt', kind: 'notion', what: 'felt', how: 'Where the light that leads one there lies down. Most things in here go by ear.' }],
       life: { linkman: 3, nib: 2 },
     },
     moonroom: {

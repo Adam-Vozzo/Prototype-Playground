@@ -47,7 +47,7 @@ const dye: RegionPlan = {
       name: 'The Weld Vat', role: 'test', mins: 4, secs: 14,
       palette: 'dyeWeld', palettes: { '#dyer': 'dyeWeldLow' },
       idea: 'Yellow and frictionless. You cross it as a hockey puck; so does everything that wants to eat you.',
-      items: [{ id: 'dy-notion-soap', kind: 'notion', what: 'soap', needs: 'catch' }],
+      items: [{ id: 'dy-lint-weld', kind: 'lint', what: 90, needs: 'catch' }],
       life: { mordant: 3 },
     },
     woad: {
@@ -82,7 +82,10 @@ const dye: RegionPlan = {
       name: 'The Boiler', role: 'story', mins: 5, secs: 12,
       palette: 'dyeSoot',
       idea: 'As big as a chapel, and somebody has kept it in for eleven generations at a flame the size of your thumb.',
-      items: [{ id: 'wick', kind: 'stitch', what: 'wick' }],
+      items: [
+        { id: 'wick', kind: 'stitch', what: 'wick' },
+        { id: 'mo-notion-candle', kind: 'notion', what: 'candle', needs: 'wick', how: 'Behind the wax under the little lamp by the bar, a few steps from where one takes the light.' },
+      ],
       life: { scald: 2 },
     },
     waxworks: {

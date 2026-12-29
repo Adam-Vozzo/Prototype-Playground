@@ -404,7 +404,7 @@ export const gully: Shape = (m, r) => {
     r.mark('rest', x, ground(x, z) + 0.55, z);
     for (const [a, b, s, yaw] of [[-11.6, -21.6, 0.5, 1], [-12.6, -23.2, 0.42, 3.4], [-9.4, -21.4, 0.36, 5]]) wings(m, a, ground(a, b) + 0.38, b, s, { yaw, open: 0.6 });
   }
-  r.mark('mo-notion-candle', -12.2, ground(-12.2, -24.6), -24.6);
+  r.mark('th-notion-felt', -12.2, ground(-12.2, -24.6), -24.6);
   r.mark('den', -11.6, ground(-11.6, -22), -22);
   r.mark('den', 13, ground(13, 14), 14);
   r.mark('den', -9, ground(-9, 13), 13);

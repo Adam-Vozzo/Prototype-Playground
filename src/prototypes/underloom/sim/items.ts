@@ -147,8 +147,15 @@ function take(game: Game, item: Gift): (() => Promise<void>) | void {
       fitNotions(game);
       shine(0x7c8f6a);
       return got('A Pocket', `Room for one more notion: ${Math.min(8, room(game))} now.`);
-    case 'notion':
-      return giveNotion(game, String(what));
+    case 'notion': {
+      const it = notions[what];
+      if (!it || !game.save.notions[what]) return giveNotion(game, String(what));
+      // Bought before it was found, or the other way about. One is all anybody can wear.
+      const n = Math.round(it.price / 2);
+      payLint(game, n);
+      shine(it.tint);
+      return got(it.name, 'You have one already, and a second does nothing more.', `Swapped for ${n} lint.`);
+    }
     case 'head': {
       const id = String(what);
       if (!kit.crooks.includes(id)) kit.crooks.push(id);
