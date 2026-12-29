@@ -49,16 +49,55 @@ export const canvas = (): P[][][] => {
 /** How far the barrel's staves stand out at a height, by its middle. */
 const bulge = (y: number) => 0.05 + 0.95 * Math.sin(Math.PI * Math.min(1, 0.12 + (0.88 * y) / RIM));
 /** And where one of them went: it hangs over the rim, down the staves, in front of whoever comes in from the street of vats. */
+const nap = (x: number, y: number) =>
+  12.03 + bulge(y) + (0.26 * Math.sin(x * 2.1 + y * 0.32) + 0.085 * Math.sin(x * 4.7 - y * 0.6)) * smooth(RIM, 5.7, y);
 export const fallen = (): P[][] =>
-  [-1, 0, 0.12, 0.3, 0.52, 0.76, 1].map((t) => Array.from({ length: 49 }, (_, k): P => {
-    const u = k / 48,
-      x = mix(-20.9, -11.4, u) + 0.35 * Math.sin(t * 3 + u * 4),
-      // Longest in the middle, and torn off crooked.
-      long = 4.7 + 2.1 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06)) + 0.42 * Math.sin(u * 23) + 0.22 * Math.sin(u * 41) + 0.14 * Math.sin(k * 2.2) + (k % 11 === 2 ? 0.31 : 0);
-    if (t <= 0) return [x, RIM + 0.14 + 0.05 * Math.sin(u * 30), t < 0 ? 9.5 : 11.55];
+  [-1, 0, 0.08, 0.18, ...Array.from({ length: 20 }, (_, i) => 0.24 + i * 0.04)].map(t => Array.from({ length: 97 }, (_, k): P => {
+    const u = k / 96, x = mix(-20.9, -8.94, u) + 0.34 * Math.sin(t * 3 + u * 4),
+      torn = 0.16 * Math.sin(u * 38) + 0.08 * Math.sin(k * 2.2) + (k % 11 === 2 ? 0.17 : 0),
+      long = 5.05 + 2.52 * Math.sin(Math.PI * u) ** 0.6 + 0.22 * Math.sin(u * 17) + torn;
+    if (t <= 0) return [x, RIM + 0.14 + 0.05 * Math.sin(u * 30), t < 0 ? 9.5 : 12.05];
     const y = RIM + 0.05 - long * t;
-    return [x, y, 11.4 + bulge(y) + 0.38 + 0.26 * Math.sin(u * 24) * Math.min(1, t * 3)];
+    return [x, y, nap(x, y)];
   }));
+
+/** The resist on the canopy. The current carries a single silver fish
+ * round the barrel towards the pump. The marks turn with the folds. */
+function silver(m: Mason) {
+  const mark = deco({ tex: 'loomlinen', double: true, uv: 3 });
+  const stroke = (n: number, trace: (t: number, s: number) => [number, number], tint: number, layer = 0) => {
+    const rows = [-1, 0, 1].map(s => Array.from({ length: n + 1 }, (_, i): P => {
+      const [a, b] = trace(i / n, s), x = a - 0.74, y = b - 0.12;
+      return [x, y, nap(x, y) + 0.043 + 0.014 * layer];
+    }));
+    skin(m, rows, mark, (_, n) => [shade(tint, 0.89 + 0.17 * n[0]), 1]);
+  };
+  // Each fork of the tail is drawn out into the long lines of water.
+  for (let i = 0; i < 4; i++) {
+    const k = i / 3;
+    stroke(58, (t, s) => [-19.6 + 5.98 * t, 2.7 + (k * 2.3 - 0.42) * (1 - t)
+      + 0.56 * Math.cos(t * 5.2 + k) + s * (0.065 + 0.13 * Math.sin(t * 3.14) ** 3)], i === 3 ? 0xbbfaff : 0x429dff);
+  }
+  const back = (t: number) => 2.5 - 0.56 * Math.sin(4.7 * t);
+  for (const k of [-1, 1]) {
+    stroke(28, (t, s) => [-16.2 - 2.15 * t, back(0) + t * (0.25 + k * 1) + (s + k) * 0.29 * Math.sin(3.14 * t)], 0xe4ffff, 1);
+    stroke(16, (t, s) => [-13.25 - t * 1.46, 2.38 + t * (k * 1.14 - 0.12) + s * 0.23 * Math.sin(t * 3.14)], 0x75caff, 1);
+  }
+  stroke(58, (t, s) => [-16.42 + 5.16 * t, back(t) + s * (0.084 + 1.1 * t) * Math.sqrt(1 - t ** 12)], 0xfff4cb, 2);
+  stroke(40, (t, s) => [-15.96 + 3.15 * t, 2.34 - 0.25 * Math.sin(4 * t) + s * 0.16 * Math.sin(3.14 * t)], 0x5898ee, 3);
+  // The sliver behind the gill and two courses of scales were tied off
+  // separately. Keep the glint on the eye even in the darkest pleat.
+  stroke(18, (t, s) => [-12.37 - 0.36 * Math.sin(t * 3.14) + 0.054 * s, 2.26 + 1.21 * t], 0x246bd4, 4);
+  for (const k of [0, 1]) for (let i = 0; i < 4; i++) {
+    const t = 0.42 + i * 0.069 + 0.032 * k;
+    stroke(10, (u, s) => [-16.42 + 5.16 * t - 0.121 * Math.sin(3.14 * u) + s * 0.03,
+      back(t) + (k ? 0.32 : -0.32) + (u - 0.5) * 0.32], 0x307bd4, 4);
+  }
+  stroke(10, (t, s) => [-11.96 + 0.066 * Math.cos(t * Math.PI), 3.23 + s * 0.064 * Math.sin(t * Math.PI)], 0xffffeb, 5);
+  for (const [x, y, r, colour] of [[-12, 3.17, 0.203, 0x172968], [-10.78, 3.47, 0.115, 0xfffcd9], [-10.48, 3.98, 0.18, 0x80ebff]]) {
+    stroke(12, (t, s) => [x + r * Math.cos(t * Math.PI), y + s * r * Math.sin(t * Math.PI)], colour, 3);
+  }
+}
 
 const lead: Coat = { tex: 'leadsheet', solid: 'metal', cell: 99 },
   black: Coat = { tex: 'plain', tint: 0x10141c, solid: false, cell: 99, glow: 0.35 };
@@ -100,13 +139,14 @@ export const woad: Shape = (m, r) => {
   // It got its hem wet before anybody noticed.
   const flap = fallen();
   skin(m, flap, { tex: 'loomlinen', solid: false, double: true, uv: 3 }, ([x, y], n) => {
-    const fold = 0.5 + 0.5 * n[0],
-      wet = smooth(4.8, 1.6, y + Math.sin(5 * x) * 0.3);
-    return [blend(blend(0x416194, 0xe7edfa, 0.12 + 0.9 * fold), low ? 0x3a86f4 : 0x1359ef, 0.89 * wet), 0.44 + wet * (0.32 + 0.21 * Math.sin(x * 2.3))];
+    const wet = smooth(6.1, 2.7, y + Math.sin(4 * x) * 0.3),
+      wash = blend(0x0b29ab, 0x0858ff, 0.65 - 0.52 * Math.cos(y * 3 + 1.6 * Math.sin(0.88 * x)));
+    return [shade(blend(low ? 0xb0d2ff : 0x122461, wash, wet), 0.91 - 0.32 * n[0]), 0.8 + wet * 0.2];
   });
+  silver(m);
   const hem = flap[flap.length - 1];
   for (let i = 1; i < hem.length; i++) {
-    if (i % 7 > 3) continue;
+    if (i % 7 > 3 || hem[i][1] < 0.55) continue;
     const [x, y, z] = hem[i], a = Math.sin(i * 16);
     m.bar(hem[i], [x + a * 0.08, y - 0.08 - 0.41 * a ** 2, z - 0.04], 0.016 + 0.01 * a, deco({ tint: i % 3 ? 0x344474 : 0x7294d8, glow: 0.43 + 0.25 * a }), 4);
   }
@@ -199,8 +239,8 @@ export const woad: Shape = (m, r) => {
   /* The pump, and two posts that don't meet. */
   const [px, pz] = [17.4, -4],
     copper: Coat = { tex: 'roving', solid: 'metal', cell: 99 };
-  turned(m, px, 0, pz, [[0, 2.7], [0.4, 2.7], [0.6, 2.35], [2.8, 2.45], [3.1, 2.7], [3.4, 2.7]], 20, { ...lead, tint: low ? 0xccd8e0 : 0x88a8d0, glow: 0.45 });
-  turned(m, px, 3.4, pz, [[0, 2.1], [1.4, 2.3], [2.6, 1.7], [3.6, 0.7], [4.4, 0.5], [9.4, 0.5]], 18, { ...copper, tint: low ? 0xe09060 : 0xa86444, glow: 0.45 });
+  turned(m, px, 0, pz, [[0, 2.7], [0.4, 2.7], [0.6, 2.35], [2.8, 2.45], [3.1, 2.7], [3.4, 2.7]], 20, { ...lead, tint: low ? 0x89d4c6 : 0x24ad91, glow: 0.81 });
+  turned(m, px, 3.4, pz, [[0, 2.1], [1.4, 2.3], [2.6, 1.7], [3.6, 0.7], [4.4, 0.5], [9.4, 0.5]], 18, { ...copper, tint: low ? 0x5dba98 : 0x188578, glow: 0.45 });
   for (const y of [1.2, 2.2]) turned(m, px, y, pz, [[0, 2.48], [0.16, 2.52]], 20, deco({ ...copper, tint: low ? 0xffb880 : 0xc88860, glow: 0.45 }), { caps: false });
   // From the Lift the pump hides both contacts. The feed goes the long way round it.
   const pins: P[] = [[13.12, 2.96, -10], [13.12, 2.96, -6.8], [13.12, 2.96, -3.6], [13.12, 2.96, -0.5]];
@@ -298,10 +338,11 @@ export const woad: Shape = (m, r) => {
     });
     skin(m, edge, { tex: 'wetcobble', solid: false }, ([x, , z]) => {
       const k = smooth(15, 11.9, z) * (0.65 + 0.25 * Math.sin(2.8 * x));
-      return [blend(0x566dad, 0x508cff, k), 0.23 + 0.75 * k];
+      return [blend(0x2943c8, 0x338eff, k), 0.23 + 0.75 * k];
     }, { flip: true });
     for (const [x, z] of [[-8, -4], [4, 2], [-12, 6]]) m.lamp(x, 8.6, z, 0x337dff, 17, 4);
   }
+  m.lamp(-13.6, 2.42, 14, 0x1464ff, 9, 9);
   m.lamp(-9.4, 7.4, 13.8, cool, 13, 3.4);
   m.lamp(2, 8, 16, cool, 13, 1.4);
   m.lamp(16, 6, -14, cool, 14, 1.4);
