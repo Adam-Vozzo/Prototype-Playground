@@ -277,6 +277,13 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   /* ---------- words that come and go ---------- */
   /** Places named since the page was opened: coming back to one, its card is small. */
   const titled = new Set<string>();
+  /** The room whose name is still to be said, and seconds until nobody wants to know. */
+  let named = '',
+    nameFor = 0,
+    /** Seconds the prompt on a thing, the line about full hands, and the one about the mouse have been up. */
+    hangs = 0,
+    holds = 0,
+    asks = 0;
   let placeLeft = 0,
     cardLeft = 0,
     /** Where the title card ends, px from the top: prompts stay below it while it's up. */
@@ -379,11 +386,12 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
     /** The name of a room, for a moment. Nothing at all while something bigger is being said. */
     place(name) {
-      placeLeft = 0;
+      placeLeft = nameFor = 0;
+      whisper.classList.remove('is-in');
       if (first || cardLeft > 0 || seam.on || game.area?.title === name) return;
-      whisper.textContent = name;
-      whisper.classList.add('is-in');
-      placeLeft = 2.6;
+      // It waits its turn, and by then one may be elsewhere.
+      named = name;
+      nameFor = 5;
     },
     got: (item) => cards.got(item),
     stitch: (id) => cards.stitch(id),
@@ -483,7 +491,23 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.toggle('is-quiet', quiet);
       hud.update(dt, game);
       lens.update(dt, game, !busy);
-      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up || openings.up);
+      // One thing at a time. What is under one's hand goes before what might be learnt, for as long as it takes to read; then the lesson has its turn.
+      hangs = asked ? hangs + dt : 0;
+      holds = carried ? holds + dt : 0;
+      const spoken = !!news || (hangs > 0 && hangs < 5) || (holds > 0 && holds < 7);
+      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up || openings.up || spoken || placeLeft > 0 || (asks > 0 && asks < 5) || (nameFor > 0 && hints.read));
+      if (placeLeft > 0 && spoken) {
+        // Hardly begun, it is said again afterwards.
+        if (placeLeft > 1.4) nameFor = 5;
+        placeLeft = 0;
+        whisper.classList.remove('is-in');
+      }
+      if (nameFor > 0 && !quiet && (nameFor -= dt) > 0 && !spoken && !hints.up && cardLeft <= 0) {
+        nameFor = 0;
+        whisper.textContent = named;
+        whisper.classList.add('is-in');
+        placeLeft = 2.6;
+      }
       ringing.update(dt);
       seam.update(dt, busy);
       frost.update(p.cold ?? 0);
@@ -525,7 +549,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (cardLeft <= 0) card.classList.remove('is-in');
       unheld = input.device === 'keys' && !input.locked && !input.loose && !busy && !bench.open ? unheld + dt : 0;
       // It stays until they have it: without the mouse there is no looking round.
-      grab.classList.toggle('is-in', unheld > (input.refused ? 0.2 : 1.5));
+      const ask = unheld > (input.refused ? 0.2 : 1.5) && !hints.up && !asked && !carried && !news && placeLeft <= 0;
+      asks = unheld ? asks + (ask ? dt : 0) : 0;
+      grab.classList.toggle('is-in', ask);
     },
 
     draw: (renderer) => map.draw(renderer),

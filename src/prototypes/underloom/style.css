@@ -309,7 +309,7 @@
   opacity: 0.9;
   transform: none;
 }
-.ul-hint.is-in ~ .ul-grab {
+.ul-hint.is-in:not(.is-off) ~ .ul-grab {
   display: none;
 }
 .ul.is-busy .ul-notes > :not(.ul-toasts),

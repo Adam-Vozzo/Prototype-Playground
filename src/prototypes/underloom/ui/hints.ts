@@ -121,7 +121,8 @@ export function makeHints(host: HTMLElement, game: Game) {
       id: 'look',
       text: 'to look round',
       keys: () => [device() === 'keys' ? word('Mouse') : device() === 'pad' ? word('Right stick') : 'Right thumb'],
-      when: () => walked > 2,
+      // Until the mouse has been caught it turns nothing, and the line that says so comes first (ui.ts).
+      when: () => walked > 2 && (device() !== 'keys' || game.input.locked || game.input.loose),
       done: () => look > 1.2,
     },
     { id: 'jump', text: 'Jump. Hold it to go higher', action: 'jump', when: () => walked > 7, done: () => jumps > 1 },
@@ -270,13 +271,24 @@ export function makeHints(host: HTMLElement, game: Game) {
     get fighting() {
       return bout || hunted > 0;
     },
+    /** Something is being taught this moment. */
+    get up() {
+      return !!now && el.classList.contains('is-in') && !el.classList.contains('is-off');
+    },
+    /** What is up has been up long enough to be read. */
+    get read() {
+      return shownFor > READ;
+    },
     /** Something elsewhere has a thing to say, once ever. Ids that have a lesson here are left to it. */
     show(id: string, text: string, action?: string) {
       if (key.has(id) || taught(id) || now?.id === id || queue.some((q) => q.l.id === id)) return;
       const a = action as Action | undefined;
       queue.push({ l: { id, text, action: a, when: () => true, done: () => !!a && game.input.pressed(a) }, left: STALE });
     },
-    /** `quiet`: a menu, talk or death has the screen. `later`: something small is showing; only what can't wait may speak. */
+    /**
+     * `quiet`: a menu, talk or death has the screen. `later`: something small is showing; only what can't wait may speak. One thing at a time: whatever
+     * had been read by then has had its say, and doesn't come back for the rest of it.
+     */
     update(dt: number, quiet: boolean, later: boolean) {
       const p = game.player;
       el.classList.toggle('is-off', quiet || (later && !now?.rush?.(game, p)));
@@ -306,6 +318,7 @@ export function makeHints(host: HTMLElement, game: Game) {
         sweep = 0.25;
         survey(p);
       }
+      if (later && now && shownFor > READ && Number.isFinite(now.stay ?? 7) && !now.rush?.(game, p)) end(true);
       const held = !!p.seizedBy,
         fighting = held || bout || hunted > 0;
       const pressing = !!now?.rush?.(game, p);
