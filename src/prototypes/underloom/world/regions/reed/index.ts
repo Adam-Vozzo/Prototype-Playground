@@ -386,6 +386,17 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
+    // Lifting the bar at the Berth end pays out the line by the bed.
+    // The other end is within reach from the middle hooks either way.
+    r.prop('ring', [-20.1, 20.4, -0.42], { size: 1.6, drop: 5.78 });
+    let paid = false;
+    const pay = () => {
+      if (paid || !r.game.save.doors['re-7']) return;
+      paid = true;
+      r.prop('ring', [-18.55, 11.42, 9.4], { size: 1.6, drop: 14.76 });
+    };
+    pay();
+    if (!paid) r.every(pay);
     glance(r, r.p(-22.4, 18, -1.72), 0.49, 2.59);
     glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.

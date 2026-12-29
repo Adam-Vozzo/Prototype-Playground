@@ -1,6 +1,6 @@
 /**
  * The Sword-Arm: one line. The roof ends in the doorway, and all there is after that is the arm the whole reed hangs from, going down into the valley, and a gangway
- * no wider than a bed that hangs from it by strings, like the bottom of a harp. Nothing is under either of them.
+ * no wider than a bed that hangs from it by strings, like the bottom of a harp.
  *
  *   north     what is left of the roof (4 up), and the two legs that carry the pivot, astride the door
  *   middle    the gangway, sixty metres of it, bending in under the arm; a branch goes down west to where the arm comes for you (`re-arm`)
@@ -8,7 +8,7 @@
  *   the arm   and back up it, on foot, to a bed and a lamp on a shelf at its side: the last thing on the roof
  */
 import { b, beam, bears, c, chance, deco, dist, duck, iron, k, lead, mixP, shade, slates, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
-import { round, spline, way } from './turns';
+import { round, scales, spline, way } from './turns';
 import { ring } from '../../kits/line';
 
 const oak: Coat = { tex: 'blackoak', tint: 0xb4a894, solid: 'wood', foot: 0, cell: 4 },
@@ -132,6 +132,23 @@ export function swordarm(m: Mason, r: Kit) {
   way(m, [[-0.9, 3.06, -2.6], [-3.4, 2.7, -1.6], [-7, 1.2, -1], [-10.6, 0.03, -1]], 1.4, { n: 9, coat: { ...duck, tint: 0xd8c8b0 }, thick: 0.1 });
   tube(m, [[-0.9, 3.11, -2.6], [-3.4, 2.75, -1.6], [-7, 1.25, -1], [-10.6, 0.08, -1]], 0.068, deco(brass), { n: 6 });
   c.lamp(m, r, -11.45, 0.02, 0.49, { kind: 'post', h: 1.6, color: 0xffb460, power: 1.9, reach: 8 });
+  // An old sail bent to the lip of the lift. Miss the turn under the
+  // collar and you slide down into the belly, with the lamp ahead.
+  const sail = Array.from({ length: 19 }, (_, j) => {
+    const u = j / 18, bow = Math.sin(Math.PI * u);
+    return Array.from({ length: 9 }, (_, i): P => {
+      const s = (i - 4) / 4;
+      return [-11.88 + s * (1.84 + 1.15 * u + 0.34 * bow), 0.14 + 2.84 * u ** 3 + 0.61 * s * s * bow, -3.39 - 15.71 * u];
+    });
+  });
+  const canvas: Coat = { tex: 'awning', tint: 0x8993a7, solid: 'cloth', cell: 3, uv: 2 };
+  scales(m, sail, canvas, { thick: 0.067, under: canvas });
+  for (const i of [0, 8]) {
+    tube(m, sail.map(row => row[i]), 0.093, pale, { n: 6 });
+    m.bar(sail[18][i], on(-19.1), 0.077, pale, 6);
+    m.bar(sail[0][i], [-12 + (i - 4) * 0.32, -0.04, -2.7], 0.095, pale, 6);
+  }
+  beam(m, sail[18][0], sail[18][8], 0.28, 0.25, deco(oak));
   // The rigger left the same red and buff ticking on both shoes.
   // The west side is clear of the strings, straight down past the collar.
   const shoe = (n: number) => deco({ tex: 'awning', tint: n % 2 ? 0xe86237 : 0xffd38a, glow: 0.28, double: true });

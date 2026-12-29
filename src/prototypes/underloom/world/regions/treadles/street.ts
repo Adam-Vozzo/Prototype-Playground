@@ -322,8 +322,32 @@ const shapes: Shapes = {
       bed(x + s, -6, 3, 2.6);
       for (let i = 0; i < 5; i++) flower(x + s + (i - 2) * 0.62 + a() * 0.2, 0.3, -6.6 + (i % 2) * 1.2, 1.5 + a() * 0.9, 1, dead());
     }
+    // The judges gave everybody else second. Even the empty bed.
+    const deadRibbon = { double: true, solid: false, glow: 0.24, cell: 99 } as const,
+      thread = deco({ tex: 'plateiron', tint: 0xffedb5, glow: 0.72 });
+    const rosette = (x: number, y: number, z: number, first = false) => {
+      const face = first ? 1 : -1,
+        ribbon = { ...deadRibbon, tint: first ? 0xff9d32 : 0x60aaa9 },
+        silk = { ...deadRibbon, tint: first ? 0xffd575 : 0x9acdc1 },
+        ink = deco({ tex: 'plateiron', tint: 0x453347, glow: 0.18 });
+      for (const s of [-1, 1]) {
+        const hem: P = [x + s * 0.26, y - 0.65, z + face * 0.03];
+        for (const e of [-1, 1]) m.tri([x + s * 0.12, y, z], hem, [hem[0] + e * 0.16, y - 0.16, hem[2]], ribbon);
+      }
+      const pleat = (i: number): P => {
+        const a = i * tau / 24, size = i % 2 ? 0.41 : 0.51;
+        return [x + size * Math.sin(a), y + size * Math.cos(a), z + (i % 2 ? 0.05 : 0.13) * face];
+      };
+      for (let i = 0; i < 24; i++) m.tri([x, y, z], pleat(i), pleat(i + 1), i % 2 ? ribbon : silk);
+      m.bar([x, y, z], [x, y, z + 0.14 * face], 0.29, ink, 14);
+      for (const u of first ? [0] : [-0.09, 0.09]) {
+        m.box(x + u, y - 0.16, z + face * 0.155, 0.071, 0.32, 0.04, thread, 'b');
+        for (const s of [-1, 1]) m.box(x + u, y + s * 0.15, z + face * 0.155, 0.14, 0.04, 0.04, thread);
+      }
+    };
     for (const x of [6, 14, 22, 30]) {
       bed(x, 9.4, 4.4, 2);
+      rosette(x - 0.24, 0.92, 6.37);
       if (x !== 22) for (let i = 0; i < 5; i++) flower(x + (i - 2) * 0.86, 0.3, 9 + (i % 2) * 0.7, 2 + a() * 0.8, -1, dead());
       m.box(x + 3.9, 0, 6.6, 3, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
       m.box(x - 0.9, 0, 6.6, 4, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
@@ -338,6 +362,9 @@ const shapes: Shapes = {
     // The last shelf is what is left of the front room. Bring the flower out to
     // the broken edge so there is space behind the hat when looking back out.
     c.ledge(m, H - 1.28, 6, -9.49, 4.05, 0.3, 2.36, oak, { top: { ...oak, tint: 0xd5c39e } });
+    // A bare oak prize board. Pin into it from the pavement.
+    m.box(H - 1.28, 4.87, -8.46, 2.84, 1.15, 0.29, { ...oak, tint: 0xcda371 }, 'b');
+    rosette(H - 1.28, 5.48, -8.28, true);
     for (const x of [H - 3.04, H + 0.46]) {
       beam(m, [x, 5.84, -12.82], [x, 5.84, -8.34], 0.27, 0.32, oak);
       beam(m, [x, 4.69, -12.71], [x, 5.8, -9.14], 0.2, 0.22, oak);

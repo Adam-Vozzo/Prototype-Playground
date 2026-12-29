@@ -1,5 +1,7 @@
 # When you come back
 
+On the finished map, see [what brings me back](last-uses.md) for the last good use of each stitch and the ten prizes I’d trade.
+
 **Wake me up under a full spool.** I can see the hole I fell through. Hours later I can catch the brass eye, stand in the sack’s mouth and see the whole of my first great climb. It’s one jump down.
 
 **Start with three journeys.** From Quillon the [guide](../../../tools/underloom/plan/fate-stages.mjs) makes 119 visits to 91 rooms. Twelve of the 28 returns come between the Last Card and the pumps. Give me [the fall](card-road.md) first. In Crank Hall, let freeing either pedal shorten the swim to the other (62). On the Mooring, let down the washing line from the fifth deck (11). The square earns its four visits. Crank Hall doesn’t yet. The Ringing Lock, Fringe and Lint Gate have nothing fresh to show. Let me run through.
@@ -178,15 +180,15 @@ Numbers are addresses. The strongest ideas come first in each region. Lines foll
 
 **62 · Crank Hall** `crankhall` · Side, shape. You already see the tram high overhead through water and a line of lamps under the elbows. Hang two short iron service walks from the bearings, leading to the existing air cups. Show each folded end against its lit sole. As each pedal comes free, lower its end on the return side, using `#left` and `#right` independently. In Plumb, go straight across under the axle towards the other foot or chapel. Stay outside the swept iron. After the water falls, slide the tram line to the Low Road. From the tram, watch the patch go round on the wheel across the street. Keep the street usable in either order.
 
-**63 · Right Treadle** `right` · Way to the Treadler, shelf. The red pipe outlines the air trapped beneath the lid. Follow it down in Plumb, use the vent and float the chock out. Leave the upper stair reflected in the glass on the first descent. On the later trip to Under the Beam, climb a pair of exposed timber cheeks with Ladder from the first dry tread to the stair head. A late visitor can still take the whole stair.
+**63 · Right Treadle** `right` · Way to the Treadler, shelf. The red pipe turns left at the benches and follows the steps to the wheel. In the dry room kick straight up between the timber carrying the pipe and the tower with Ladder. Miss and you are back beside the pipe. The upper stair after the water drops is only three treads. Leave it alone.
 
-**64 · First Sump** `firstsump` · Side, shelf. From the bottom of the Diving Bell the same stair goes on into water. Turn the brass end of its broken handrail towards the bubbles. With Plumb, follow the rail behind the break for the existing spool, breathe in the rising bubbles and rejoin from the other side. Keep both mouths of that detour below the lower waterline or leave a dry step out. Don’t make anyone retrace it on one breath.
+**64 · First Sump** `firstsump` · Side, prop. From the first turn of the stair, follow the yellow thread running off the broken handrail. Put on Plumb to reach the spool, breathe at the foot of its thread and follow the pink line on down. At low water the shelf itself has come up for air.
 
-**65 · Low Road** `lowroad` · Home, prop. The pressure flap already falls clear when the water drops. Through the missing front of number four a flower lights the room. Turn one broken jar shard towards the tram. Climb the three oak shelves by hand or pin the top one. Take Something Sprouting. Back in the shallows of Crank Hall, get wet. Watch a stitch grow back in eight seconds. Raise `tr-16` from this end into the Lamp Room. A lit hook visible from the wrong side promises the nearest dry bed.
+**65 · Low Road** `lowroad` · Home, prop. Read the judges’ results. Every bed has second prize, even the empty one. Across the tram line the winner still glows at number four. Take the shelves or pin the oak prize board, Catch the pin and kick up to Something Sprouting. Get wet in Crank Hall and wait eight seconds for a stitch back. Lift the bar at `tr-16` for the dry bed.
 
 **66 · Dry Gallery** `drygallery` · Side, shelf. Above the broken walk the edge of a slate roof aims at a window. Catch or Ladder takes the ordinary climb. Leave an interruption in the railing for the drop, dash through the window and tuck the 70 lint into the lee of its sill. Keep the landing reachable from the stair too. The point is to be out at the Windlass while the lamp below is still in sight.
 
-**67 · Eel Race** `eelrace` · Side, prop. Four piers already alternate across the stream. Let a loose line pull straight in the open and sag behind the first pier, with a tear-shaped hollow where the lead used to sit. Walk the lee in Plumb to Pike. Come back wearing the Sinker and take the open side, or use the one-way drain `tr-10` to the Sump. Keep some drift even with the lead.
+**67 · Eel Race** `eelrace` · Side, prop. Follow the numbers along the piers in Plumb. On the intake two leads still hang in their nets. The middle net hangs empty above the Eel Sinker. Put it on to walk in the current on the way back or leave by the drain to the Sump. The weed and the bubbles already show how hard the water is running.
 
 **68 · Pike Pool** `pikepool` · Side, prop. From the lamp over the dry ledge see Pike turn towards anything that comes near its mouth. Bring an eel or time a pin into the gape. A charged pin with the Eyelet is better still. Keep the patch for either answer. Move the Sinker here from 67. Put it by the bed and let the return against the Race be its demonstration. Never put the only helpful weight beyond a compulsory current.
 
@@ -214,17 +216,17 @@ Numbers are addresses. The strongest ideas come first in each region. Lines foll
 
 **78 · Kite Loft** `loft` · Side, prop. Keep Pim and the stove in the first view. Turn back from the papered window. A red thread has been pulled tight across the pocket of the yellow oilskin by the door. Unpick the rigger’s pay. The 100 lint lands at the wearer’s feet. Write your name before you climb. Cross it off after the climb for another 31.
 
-**79 · Slate Field** `field` · Way to the Kite, prop. The thick white string at the reel goes round the sleeper to the Roost. A thinner one with little bows goes uphill to the chick. Catch the second ring over the gap in the roof and open the Bell. Follow the bows to the lint beside the nest. Stand still long enough to hear the note. Come back by the same ring. With Bosun’s Thimble (08), hold Small Toll to sing the note to the parent. Only the first crossing is on the way to the Roost.
+**79 · Slate Field** `field` · Way to the Kite, prop. The thick white string at the reel goes round the sleeper to the Roost. A thinner one with little bows goes uphill to the chick. Catch the second ring over the slaters’ sheet and open the Bell. Miss it and come down on the sheet. Stand by the nest and listen. With Bosun’s Thimble (08), hold Small Toll to sing the note to the parent. Only the first crossing is on the way to the Roost.
 
-**80 · Sword-Arm** `swordarm` · Side, prop. The lift already has its lamp. The same ticking marks the western edge of the oak beside the high bed and the iron shoe by the lift. Fall clear of the strings, turn on the Bias towards the lamp and open the Bell. The worn gangway stays and the lift still waits for the Row.
+**80 · Sword-Arm** `swordarm` · Side, shelf. The same ticking marks the western edge beside the high bed and the iron shoe by the lift. Fall clear of the strings, turn on the Bias towards the lamp and open the Bell. Miss the turn and walk down the sail. The narrow gangway stays and the lift still waits for the Row.
 
 ## The Reed
 
-**81 · The Shed** `shed` · Home, prop. From the Berth the track goes uphill into nothing. Here it runs between the warp sheets. Show the same station lamp beyond the hooks. Unbar `re-7` from this side for a last visit home and the direct return to the hammock. On the way to the Fell the sewn knot at `re-5` still needs Unpick. Leave the two exits in the same view, no loose reward between them.
+**81 · The Shed** `shed` · Home, prop. The track already frames the light of home. Unbar `re-7` at the Berth end and a second ring comes down above the bed. Take both in a single climb with Catch to get back to the people on the frames. The hooks still work. To reach the Fell, Unpick the red knot at `re-5`.
 
-**82 · The Batten** `batten` · Side, shelf. The first pass over the folding boards gives a glimpse of the lower rail. From the bed side the lamp on the far piece is below you. Carry the line of washers one bolt further, high over the near lip. Tack up its timber backing. Drop, turn across on the Bias and open the Bell. Land just short of the jaw and see the town in slices. A miss comes down on the near rail. Leave the ring under the beam for a straight crossing with Catch.
+**82 · The Batten** `batten` · Side, shelf. The bed timbers stick out past the washers. Pin the worn band between the top bolts, Catch the pin and jump up. A low throw drops you at the foot of the brace. Coming down, walk off its end, turn on the Bias and open the Bell. Spare packing hangs below the gap. The eye still takes a line either way.
 
-**83 · End of the Row** `rowend` · Way across the last gap, prop. Seven frames already have places for the people you helped. Let a little light pass through the empty eighth space to the two rings beyond. Take the help that is there. Catch the rings from the last frame. Keep the cork face for Tacking and the opposed faces for Ladder at `re-4`. The Bell can bring you in from the Batten. On its own it won’t open the way to the Shed. Give the player time to turn and count who came.
+**83 · End of the Row** `rowend` · Way across the last gap, already there. Seven frames stand ready for the people you helped. The arch and the last pair of rings have the sky behind them. Take whatever help you earned. Catch across. A light in the empty space would look like an eighth arrival. Leave it empty and give me time to turn and count.
 
 ## What’s left to give
 

@@ -420,6 +420,24 @@ const shapes: Shapes = {
       m.bar([x - sleeve[0], h - sleeve[1], z - sleeve[2]], [x + sleeve[0], h + sleeve[1], z + sleeve[2]], 0.37, trim, 8);
     }
     m.lamp(-3.6, 11.4, 4.4, 0xffb458, 7, 3.4);
+    // The pipe is held off the vent tower by a timber horse. There is
+    // room to climb between the broad cheek and the stone, from the
+    // dry floor to the wheel. Keep the enamel showing round the corner.
+    const beech: Coat = { ...oak, tint: 0xc08052, glow: 0.09 };
+    m.box(9.93, 9.6, -4.57, 0.66, 7.29, 3.42, beech, 'b');
+    for (const z of [-6.09, -3.05]) {
+      m.box(10.32, 9.6, z, 0.53, 7.51, 0.39, beech, 'b');
+      beam(m, [10.28, 13.67, z], [11.91, 9.7, z], 0.34, 0.41, beech);
+      m.box(11.8, 9.6, z, 1, 0.29, 0.69, trim, 'b');
+      for (const h of [9.94, 14.1, 16.72]) {
+        m.box(10.07, h - 0.13, z, 1.12, 0.26, 0.46, trim);
+        m.bar([10.56, h, z], [10.73, h, z], 0.091, climbing, 6);
+      }
+    }
+    for (const h of [11.47, 13.53]) {
+      m.bar([7.3, h, -4.55], [9.71, h, -4.55], 0.107, trim, 7);
+      m.bar([7.3, h - 0.11, -4.55], [7.3, h + 0.11, -4.55], 0.32, trim, 8);
+    }
     // Clamped back to the fixed curb. The lid has to lift clear of the pipe.
     for (const [x, h, z] of [[21.6, 13.71, -9.12], [13.2, 14, -8.95]]) {
       m.bar([x - 0.24, h, z], [x + 0.24, h, z], 0.35, trim, 8);
