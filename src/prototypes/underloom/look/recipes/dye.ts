@@ -218,7 +218,20 @@ function swatches() {
   return e.done(ramps.stone, [ramps.madder, ramps.woad, ramps.weld]);
 }
 
+/** Small overlapping blows on the Boiler. Keep oxide out of the sheet.
+ * The seams and drips have their own colour on the pot. */
+function planished() {
+  const e = new Easel(128, 128, 957),
+    dents = e.noise(19, 17), grain = e.noise(59), scorch = e.noise(4, 6);
+  e.each((i, x, y) => {
+    const side = (x + 2) % 128 + (y + 1) % 128 * 128;
+    e.tone[i] = 0.84 + (dents[i] - dents[side]) * 0.36 + grain[i] * 0.06 + scorch[i] * 0.08;
+  });
+  return e.level(0.84, 0.066).done(ramps.chalk);
+}
+
 export const dye: Sheets = {
+  planished: [3, planished],
   loomlinen: [3.75, loomlinen],
   leached: [5, leached],
   vatbrick: [2, vatbrick],

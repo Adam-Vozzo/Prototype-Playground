@@ -7,7 +7,7 @@
  */
 import type { Shape } from '../../types';
 import { bay, blind, colonnade, iron, pale, pilaster, seats, stone } from './bones';
-import { b, d, deck as floorOf, drained, eye, flight, floor, guard as guardOf, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Q, type Side } from './cellar';
+import { b, beam, d, deck as floorOf, drained, eye, flight, floor, guard as guardOf, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Q, type Side } from './cellar';
 import { gutters, mixingDress, mouths, PLUM, RIBBON, vatLevel as LEVEL } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
 import { rollers } from './rollers';
@@ -67,6 +67,18 @@ function stained(m: Mason, low: boolean) {
       }
       const q = low ? 1 - Math.hypot(x - 14, z - 2) / (6 + rough(z, x)) : 0;
       if (q > 0) (tint = blend(tint, PLUM, Math.min(1, 0.25 + q * 1.6))), (most = 1);
+      // The latch opens towards the stall. Its iron foot rubbed a
+      // quarter circle clean long before the last flood.
+      if (x > 13.66 && z < 23.38) {
+        const radius = Math.hypot(x - 13.66, z - 23.38);
+        if (radius < 4.72) {
+          const worn = 1 - smooth(0.18, 0.64, Math.abs(radius - 3.28));
+          const edge = 1 - smooth(3.55, 4.72, radius);
+          tint = blend(blend(tint, 0x782833, edge * 0.8), 0xffd18c, worn);
+          scoured = Math.max(scoured, worn * 0.84);
+          most = Math.max(most, edge);
+        }
+      }
       return [blend(tint, 0xffdda5, scoured * 0.76), most, scoured];
     };
   for (let x = -4; x < 27.3; x += S)
@@ -314,6 +326,26 @@ export const mixing: Shape = (m, r) => {
   m.box(26.58, 27.93, -19.4, 1.7, 0.68, 5, { ...pale, solid: false, cell: 4 }, 'e');
 
   stained(m, low);
+  m.lamp(15.9, 1.2, 21.4, 0xffbf6a, 5.6, 3.6);
+  // Reach across the angle between the high walks on a folded bolt.
+  // From the stair beside Weld one lands on it and steps down to
+  // Madder, above the people at the stall. Keep the iron below the cloth.
+  for (const z of [12.6, 15.4]) {
+    m.bar([27.4, 13.16, z], [17.98, 13.16, z], 0.21, iron, 12);
+    beam(m, [27.4, 7.4, z], [19.3, 13.15, z], 0.31, 0.36, iron);
+    for (const x of [18.24, 21.62, 24.32]) m.bar([x, 13.16, z], [x + 0.21, 13.16, z], 0.32, { ...iron, tint: 0xb57b4a }, 12);
+  }
+  for (let i = 0; i < 4; i++) {
+    const height = 13.43 + i * 0.29;
+    const cloth: Coat = { tex: 'dyed', uv: 3.75, double: true, solid: 'cloth', tint: i === 3 ? 0xdc4935 : 0xa6382b, glow: 0.62, cell: 1.6 };
+    m.box(19.98, height, 14, 4.1, 0.29, 4.38 - 0.12 * i, cloth);
+    for (const x of [17.93, 22.03]) m.bar([x, height + 0.145, 11.81 + 0.06 * i], [x, height + 0.145, 16.19 - 0.06 * i], 0.145, cloth, 9);
+  }
+  for (let i = 0; i < 14; i++) {
+    const end = (k: number, top: boolean): P => [17.88 + 0.14 * Math.cos(k * 1.46), top ? 14.51 : 11.1 + 0.44 * Math.cos(k * 0.55), 12.43 + k * 0.22];
+    m.quad(end(i, true), end(i, false), end(i + 1, false), end(i + 1, true), { tex: 'dyed', uv: 3.75, tint: 0xd4412f, glow: 0.56, solid: false, double: true });
+  }
+  m.lamp(19, 16.2, 14, 0xff8868, 8, 2);
   steamMain(m, r);
   for (const [id, dye] of [['dy-3', 'red'], ['dy-4', 'yellow'], ['dy-5', 'blue']] as const) portal(m, r, id, { dye });
   for (const id of ['dy-1', 'dy-6', 'dy-16', 'dy-18']) portal(m, r, id, { lamp: id !== 'dy-18', tint: 0xc8c8c0 });

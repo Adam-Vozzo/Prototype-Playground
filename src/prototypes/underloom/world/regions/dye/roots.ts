@@ -20,8 +20,8 @@ const RIM = 7,
 export const KNUCKLES: [number, number, number][] = [[1, -8, 3.4], [6, -8, 4.4], [11, -4, 2.8], [15.6, 1, 3.2], [10.6, 4.4, 2.6], [6, 8, 5.4]];
 /** Fibres along it, and what is left of the ground once a plant like this has been through it: more thread than earth. */
 const bark: Coat = { tex: 'skein', solid: 'wood', cell: 99, uv: 2.1 },
-  mat: Coat = { tex: 'thrum', solid: 'stone', cell: 99 },
-  earth: Coat = { tex: 'bankearth', solid: 'stone', cell: 99 };
+  mat: Coat = { tex: 'planished', solid: 'stone', cell: 99 },
+  earth: Coat = { tex: 'planished', solid: 'stone', cell: 99 };
 
 /** Red from below, and less of it the higher one looks. Outside the vat its wall is in the way, and there is only what comes back off the roof. */
 const lakelight =
@@ -32,7 +32,7 @@ const lakelight =
       high = Math.exp(-Math.max(0, y - LEVEL) / 9),
       under = 0.5 - 0.5 * n[1],
       lit = shade * high * (0.1 + 0.9 * under ** 1.4);
-    return [blend(blend(dark, own, out > 0 ? 0.6 + 0.4 * n[1] : 0.2 + 0.5 * under), 0xff6430, lit), 0.8];
+    return [blend(blend(dark, own, out > 0 ? 0.6 + 0.4 * n[1] : 0.2 + 0.5 * under), 0xff4718, Math.min(1, lit * 1.76)), 0.82];
   };
 /** By day: as far up as it stood, everything is the one red. */
 const daylight =
@@ -50,9 +50,9 @@ export const madder: Shape = (m, r) => {
     cut = low ? LEVEL : undefined,
     q = chance(m, 4, 4, 4, 4),
     wood = light(low ? 0xffc890 : 0xe09a68, low ? 0x9a6448 : 0x5a302c),
-    soil = light(low ? 0xf4bc8c : 0xb87858, low ? 0x90604a : 0x4c2828),
-    bank = light(low ? 0xffcc98 : 0xe8a07c, low ? 0xb07c58 : 0x7c4a3c);
-  r.floor({ ...mat, tint: low ? 0xc8906c : 0xa86c54, glow: 0.45, cell: 3 });
+    soil = light(low ? 0xf4bc8c : 0x734052, low ? 0x90604a : 0x241829),
+    bank = light(low ? 0xffcc98 : 0xa44536, low ? 0xb07c58 : 0x381a20);
+  r.floor({ ...mat, tint: low ? 0xc8906c : 0x643741, glow: 0.34, cell: 1.7 });
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, { ...earth, tint: 0x5a4038, cell: 14 }, { reveal: { ...earth, tint: 0x9a7460 } });
   const crown = (x: number, z: number) => 13.6 + 1.5 * lumps(x, 0, z, 13) + 2.4 * Math.exp(-((x - 8) ** 2 + (z - 2) ** 2) / 120),
     hole = (x: number, z: number, more = 0) => low && Math.hypot(x - 8, z - 12) < 3.7 + more;
@@ -97,12 +97,30 @@ export const madder: Shape = (m, r) => {
     const out = slope(y, x, z) * (x > -4 ? 0.1 : x > -6 ? 0.6 : 1);
     return [x + a * out, y, z + e * out];
   })), earth, bank);
+  // A half-burnt root has split the face of the bank just inside
+  // the door. The live grain leads round the corner to the leak.
+  const char: P[] = [[-3.5, 6.6, -15.22], [-5.8, 4.2, -15.66], [-7.6, 3.1, -16.04],
+    [-10.8, 2.4, -16.25], [-12.6, 2.7, -14.4], [-13.4, 3.24, -10.5], [-12.9, 4.1, -6.2], [-12.4, 4.7, -2.6], [-11.8, 5, 2.2]];
+  limb(m, char, (t, a) => (0.63 - 0.4 * t) * (1 + 0.13 * Math.sin(a * 4 + t * 19)), bark,
+    (_, n) => [blend(0x281922, 0x893c26, Math.abs(n[0]) * 0.4 + 0.42 * (1 - n[1])), 0.66], { n: 13, fine: 4 });
+  for (let i = 0; i < 3; i++) {
+    const path = char.map(([x, y, z], j): P => {
+      const t = j / (char.length - 1), radius = 0.66 - 0.4 * t;
+      return [x - radius * smooth(2.2, 4, j), y + 0.16 * Math.sin(j * 5 + i * 2), z - radius * smooth(4, 2.2, j)];
+    });
+    limb(m, path, t => 0.024 + 0.036 * Math.sin(19 * t + i) ** 2, deco(bark),
+      ([, y]) => [low ? 0x952932 : blend(0xff3b0b, 0xffbc42, Math.sin(y * 4 + i) ** 2), 1], { n: 6, fine: 5 });
+  }
+  if (!low) {
+    m.lamp(-9.4, 2.7, -16.9, 0xff4611, 8.4, 5.6);
+    r.halo(-9, 2.7, -16.6, 0xff511b, 3.4, 0.46, 0.16);
+  }
   // Where it weeps: out of the bank, and over to the wax.
   if (!low) {
     const at = (y: number, w: number): P => [-11.35 - slope(y, -11.35, 4) - 0.12 - 0.1 * (y > 4 ? 0 : 1), y, 4 + w],
       red: Coat = { tint: 0xff5236, glow: 0.9, solid: false, cell: 99, double: true };
     for (const [y0, y1, w0, w1] of [[0.02, 0.8, 0.8, 0.42], [0.8, 2, 0.42, 0.24], [2, 3.6, 0.24, 0.14], [3.6, 4.6, 0.14, 0.02]]) m.quad(at(y0, -w0), at(y0, w0), at(y1, w1), at(y1, -w1), red);
-    m.lamp(-14, 1.6, 4, 0xff5a38, 8, 1.6);
+    m.lamp(-14, 1.6, 4, 0xff3216, 10, 6);
   }
 
   // Thread by thread it has found its way through the bank as well: red all along the way from the one door to the other.
@@ -136,7 +154,19 @@ export const madder: Shape = (m, r) => {
       limb(m, [at(R * 0.4, 6), at(R * 1.05, 5.95), at(s, 4.7), at(s * 1.08, 2), at(s + 1.2, -0.1)].slice(0, low ? 5 : 3), (t) => (0.24 * R + 0.12) * (1 - (low ? 0.55 : 0.3) * t), bark, wood, { n: 6, fine: 2, cut });
     }
   }
-  r.mark('snuff', 6, TOP + 0.05, 10);
+  // The tin sits on the cool side of the last cut, above the red.
+  r.mark('snuff', 4.74, TOP + 0.05, 8.8);
+  for (const [x, z, w] of KNUCKLES) {
+    const radius = w * 0.54;
+    for (let j = 0; j < 9; j++) {
+      const a = tau * j / 9 + x, foot = (k: number, y: number): P => [x + radius * Math.sin(a) * k, y, z + radius * Math.cos(a) * k];
+      m.bar(foot(1.015, LEVEL - 0.06), foot(1.041, TOP - 0.24), 0.052, deco({ tint: low ? 0xa33520 : 0xff751a, glow: 0.97 }), 5, 0.016);
+    }
+    if (!low) {
+      m.lamp(x, LEVEL + 0.28, z, 0xff390e, 9, 4);
+      r.halo(x, LEVEL + 0.22, z, 0xff421c, radius * 2.8, 0.4, 0.08);
+    }
+  }
   // Those that only came to drink.
   const drinks: [P[], number, number][] = [
     [[[-2.5, 17, 20], [-2.6, 11, 17.6], [-4.6, 6, 15.6], [-5.6, 2.4, 14.4], [-7.4, -0.4, 13]], 2.9, 1.3],
@@ -196,7 +226,32 @@ export const madder: Shape = (m, r) => {
     const y = x > 10 ? 12 : TOP - 0.1,
       up = crown(x, z) + 0.4;
     limb(m, [[x + 0.6, up, z + 0.4], [x - 0.3, (up + y) / 2 + 0.5, z - 0.2], [x, y + 0.12, z]], (t) => 0.26 * (1.2 - t), { ...bark, solid: false }, (p, n) => (p[1] < y + 0.9 ? [0xffa040, 1] : wood(p, n, true)), { n: 6, fine: 3, caps: 'b' });
-    r.halo(x, y, z, 0xff9a48, 0.7, 0.6, 0.3);
+    // A split seed head, charcoal outside, an ember caught in the
+    // fingers. The sparks fall from the lowest point of the split.
+    const R = x > 10 ? 0.58 : 0.96, height = Math.min(3.4, up - y);
+    turned(m, x, y, z, [[0.04, 0.04], [0.46, 0.43 * R], [height * 0.44, 0.56 * R], [height * 0.74, 0.1]], 18,
+      deco({ tex: 'planished', tint: 0xff8028, glow: 1 }));
+    for (let i = 0; i < 11; i++) {
+      const a = i * tau / 11, toe = 0.11 + 0.28 * Math.sin(7 * a) ** 2;
+      const pts = [0, 0.16, 0.42, 0.72, 1].map((t): P => {
+        const width = R * (0.12 + 0.78 * Math.sin(t * 3.1) + (1 - t) * toe);
+        return [x + width * Math.sin(a + t), y + toe + t * (height - toe), z + width * Math.cos(a + t)];
+      });
+      limb(m, pts, t => R * (0.044 + 0.17 * Math.sin(t * 2.7)), deco(bark),
+        ([, h]) => [blend(0xff5012, 0x341521, smooth(y, y + 1.35, h)), 0.86], { n: 7, fine: 2, caps: 'ab' });
+    }
+    m.lamp(x, y - 0.4, z, 0xff461b, 10.4, 5);
+    r.halo(x, y + 0.6, z, 0xff6a17, 3.4, 0.65, 0.18);
+    if (x < 10) {
+      // A burnt patch directly under each shower. A few glowing cinders
+      // lie in the joint that leads to the spill.
+      for (let j = 0; j < 36; j++) {
+        const t = j / 36, a = j * 2.4, w = 0.04 + 0.11 * (1 - t);
+        const dx = x + Math.cos(a) * t * 1.24, dz = z + Math.sin(a) * t * 1.3;
+        turned(m, dx, 0.01, dz, [[0, w], [w * 0.49, w * 0.78]], 6, deco({ tint: j % 4 ? 0x35161a : 0xff7d26, glow: 0.92 }), { caps: 'top' });
+      }
+      m.lamp(x, 0.6, z, 0xff4818, 6.6, 4);
+    }
     r.mark('sparks', x, x > 10 ? 12 : 6.6, z);
   }
   r.mark('leak', LEAK[0], 0.02, LEAK[1]);
@@ -220,7 +275,7 @@ export const madder: Shape = (m, r) => {
   } else {
     m.lamp(6, 9.4, 4, 0xff7048, 26, 1.8);
     m.lamp(-6, 9.4, 4, 0xff7048, 18, 1.4);
-    r.mist(6, LEVEL - 0.2, 5, 28, 2.6, 30, 0xff8a60, 0.03);
+    r.mist(6, LEVEL - 0.2, 5, 28, 2.6, 30, 0xff6a30, 0.023);
   }
   m.lamp(0, 4.4, -18.4, 0xffa078, 11, 2);
   m.lamp(-9, 5, -18.6, 0xffb48c, 13, 2.2);

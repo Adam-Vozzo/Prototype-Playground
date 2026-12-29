@@ -41,6 +41,20 @@ The Steam Lift ticks up to the hiss. The needles can be read from opposite doors
 
 Still to carry back to the first pair are the wheel tracks, dye in the joints and a dry place for the mixer’s feet. At the Kermes end of the Loft walk through the linen, lose the green cloth and see it again. Leave the one moving shadow to the fan.
 
+## The vats and the race, 29 December
+
+One word for each vat. **Woad is the storm. Madder is embers. Weld is a whirlpool.** Listen at the break in the wire, stand clear of what drops from the black seed heads, let the curve of the dish carry you.
+
+- **Steam Lift.** In the view from Woad the dial used to hang in a white box. Now the rivets run round the shoulder into the pipe which winds up to the throat. Keep the view straight across the steam and the clock the same at both doors.
+- **Boiler.** The green patches on the belly swallowed the fire. Look for little hammer blows in the reflection, burnt copper below, green along a handful of joints. The gallery hangs from the vault.
+- **Woad.** The ragged edge went white all the way across and stayed that way. Loose ends and the passing flash now do the work.
+- **Madder.** The first fire one sees has caught in a root above the bank. A jar can carry it from the patch of cinders to the leak. Snuff stays above the water on the last cut in the long root.
+- **Weld.** A curl of brass carries the line of the spiral in the floor up to the ladle. The folded end of the strap gives a foot room below the Soap.
+- **Wax Room.** The pairs hanging from a wick over the pan tell one what the row of stumps along the stair used to be. A pool of colder wax has begun to set round each column.
+- **Sluice Head.** The tyres catch the light through the wheel. The high ribs go down to the old red line. Once the colour runs out the whole wheel can turn in the clear fall.
+
+**57 and 58.** The scrape belongs to the low door under Madder. The plan puts the ’prentice return at floor level. The cut across on the folded red bolt is from the high walk beside Weld, above the stall. **61** gives Weld its worn step. The stain on the Kermes side, the patch in Tidemark (59) and the low page in the book (60) wait for their own rooms.
+
 ## Which colour belongs to which room
 
 - **Sluice Head:** madder red, spent: what Murrey spills next door, day in, day out, and the only one of three drains that still runs.
