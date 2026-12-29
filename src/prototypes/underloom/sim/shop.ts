@@ -73,11 +73,11 @@ const notes: Record<string, string> = {
 const tipPrice = (game: Game) => [20, 20, 35, 35, 50][now(game).hands];
 
 /** Resolves true if anything was bought. */
-export async function openShop(game: Game): Promise<boolean> {
+export async function openShop(game: Game, talk?: () => void): Promise<boolean> {
   game = root(game);
   const room = game.area.room ?? 'selvage.town';
   let bought = false,
-    note = notes[room] ?? notes['selvage.town'];
+    note = talk ? 'Good evening. We sell notions for lint.' : (notes[room] ?? notes['selvage.town']);
   for (;;) {
     const lint = game.player.lint,
       tip = tipPrice(game),
@@ -88,10 +88,15 @@ export async function openShop(game: Game): Promise<boolean> {
       [
         ...wares.map((id) => ({ id, label: notions[id].name, detail: notions[id].effect + '.', cost: `${notions[id].price} lint`, disabled: notions[id].price > lint })),
         ...(tips ? [{ id: ':tip', label: 'Something we heard', detail: 'About a place. It’s true, or somebody said it.', cost: `${tip} lint`, disabled: tip > lint }] : []),
+        ...(talk ? [{ id: ':talk', label: 'Talk' }] : []),
       ],
-      `You have ${lint} lint. ${note}`,
+      `${note} You have ${lint} lint.`,
     );
     if (!id) return bought;
+    if (id === ':talk') {
+      talk?.();
+      return bought;
+    }
     const cost = id === ':tip' ? tip : notions[id].price;
     if (!payLint(game, -cost)) {
       game.sound.play('ui-no');

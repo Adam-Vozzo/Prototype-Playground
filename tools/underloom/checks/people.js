@@ -33,6 +33,12 @@ async function talk(k, want = []) {
   g.run(0.1);
   e.interact.use(g);
   await tick(20);
+  if (k === 'threes') {
+    const shop = $('.ul-choose.is-in.is-shop');
+    check('the first press shows goods without starting the talk', shop?.querySelector('.ul-row-cost') && !g.ui.talking && !flags['met.threes']);
+    shop?.querySelector('.ul-shop-greeting button')?.click();
+    await tick(20);
+  }
   for (let i = 0; i < 240 && g.ui.talking; i++) {
     const text = $('.ul-hear')?.textContent ?? '';
     if (text && said.at(-1) !== text) said.push(text);
@@ -91,7 +97,7 @@ if (part === '1') {
   hero.lint = 400;
   const trade = openShop(g);
   await tick(60);
-  const goods = [...document.querySelectorAll('[role=dialog] button:not([disabled])')];
+  const goods = [...document.querySelectorAll('.ul-choose.is-in .ul-row:not([aria-disabled="true"])')];
   check('the tray has things on it', goods.length > 1);
   goods[0]?.click();
   await tick(60);

@@ -15,7 +15,9 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
       desk.close(layer);
       resolve(id);
     };
-    const rows = options.map((o, i) =>
+    // Talk stays beside the greeting even when the tray scrolls or is sold out.
+    const talk = options.find((o) => o.id === ':talk');
+    const rows = options.filter((o) => o !== talk).map((o, i) =>
       h(
         'button',
         {
@@ -34,17 +36,20 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
       ),
     );
     const list = h('div', { class: 'ul-rows' }, ...rows);
+    const chat = talk && button(talk.label, () => end(talk.id));
     const el = h(
       'section',
-      { class: 'ul-choose', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+      { class: 'ul-choose' + (talk ? ' is-shop' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'ul-choose-head' }, h('h2', { class: 'ul-h' }, title), button('Close', () => end(null), { icon: X, class: 'is-quiet' })),
-      note && h('p', { class: 'ul-note' }, note),
-      options.length ? list : h('p', { class: 'ul-note' }, 'Nothing here today.'),
+      chat
+        ? h('div', { class: 'ul-shop-greeting' }, h('p', { class: 'ul-note' }, note), chat)
+        : note && h('p', { class: 'ul-note' }, note),
+      rows.length ? list : h('p', { class: 'ul-note' }, 'Nothing here today.'),
     );
     const layer: Layer = {
       el,
       back: () => end(null),
-      first: () => rows.find((r) => r.getAttribute('aria-disabled') !== 'true') ?? rows[0] ?? el.querySelector('button'),
+      first: () => chat ? rows[0] ?? chat : rows.find((r) => r.getAttribute('aria-disabled') !== 'true') ?? rows[0] ?? el.querySelector('button'),
       key(e) {
         const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
         if (n && rows[+n[1] - 1]) {

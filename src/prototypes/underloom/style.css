@@ -846,6 +846,29 @@
 .ul-choose > .ul-note {
   padding: 0 12px 4px;
 }
+.ul-choose.is-shop {
+  width: min(calc(560px * var(--t)), 100%);
+  max-height: min(100%, calc(660px * var(--t)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ul-choose.is-shop .ul-rows {
+  min-height: min(100%, 88px);
+}
+.ul-choose.is-shop .ul-h,
+.ul-choose.is-shop .ul-row-label {
+  overflow-wrap: anywhere;
+}
+.ul-shop-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px 4px 12px;
+}
+.ul-shop-greeting .ul-btn {
+  flex: none;
+}
 .ul-choose .ul-rows {
   min-height: 0;
   overflow-y: auto;
