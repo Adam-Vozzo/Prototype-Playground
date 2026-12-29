@@ -32,12 +32,12 @@ const lit = (r: Room, id: string, at: V3) => {
   if (r.game.save.taken[id]) return;
   const about = at.clone().setY(at.y + 0.9),
     glow = new Glows(),
-    lamp = Object.assign(r.game.light.lamp(about, 0xffb84e, 7, 2.2), { live: true }),
+    lamp = Object.assign(r.game.light.lamp(about, 0xffb84e, 10, 5), { live: true }),
     out = () => {
       glow.mesh.visible = false;
       r.game.light.lamps = r.game.light.lamps.filter((l) => l !== lamp);
     };
-  glow.add(about, 0xffb84e, 3.4, 0.5, 0.1);
+  glow.add(about, 0xffb84e, 5.5, 0.8, 0.1);
   glow.show(r.m.group);
   r.off(r.game.bus.on('item', (e) => e.id === id && out()));
   r.off(out);

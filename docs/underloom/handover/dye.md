@@ -160,7 +160,7 @@ I did not run anything here except `room.mjs dye` (nothing wrong). What follows 
 Ways walked, door to door (`checks/through.js`):
 - go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.
 - don't: redroom (nothing; "tried six times to get to dy-16"), waxworks (nothing), samplebook (nothing), madder (nothing), kermeswall other pairs ("tried six times to get to dy-7").
-- the whole-game walk (13:00): kermeswall dy-7>dy-8 "nothing called 'latch' in reach"; mixing dy-1>dy-5 gave up; finds not reached: dy-notion-soap (weld), dy-patch-wall (kermes wall), dy-lint-1 (drying loft).
+- the whole-game walk (13:00): kermeswall dy-7>dy-8 "nothing called 'latch' in reach"; mixing dy-1>dy-5 gave up; finds not reached: dy-lint-weld (weld), dy-patch-wall (kermes wall), dy-lint-1 (drying loft).
 Dye rules (`checks/dye.js`):
 - pass: red shows, dries, catches, burns off; blue conducts, never dries, tap takes it off; yellow is slick and taps off; pumps start for a blue hero.
 - mended since: the wax curtains (dy-12, dy-15, the shelf in the Waxworks) were never added to the world, so nothing could melt them. dy-12 and dy-15 now melt in three seconds and let one through (`checks/stitches.js`, `only=wax12,wax15`); the shelf hasn't been tried.

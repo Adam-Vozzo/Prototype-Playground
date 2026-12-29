@@ -74,6 +74,11 @@ for (const t of w.things) {
   if (t.kind === 'stitch' && !t.what) faults.push(`Stitch ${t.id} in ${w.rooms[t.room]} needs \`what\``);
   if (t.kind === 'stitch' && listed.size && !listed.has(t.gives)) faults.push(`Stitch ${t.gives} in ${w.rooms[t.room]} is not in stitches.ts`);
 }
+// One of each: a second does nothing. A stall may still sell what somebody has walked past.
+for (const t of w.things.filter((t) => t.kind === 'notion')) {
+  const first = w.things.find((o) => o.kind === 'notion' && o.what === t.what);
+  if (first !== t) faults.push(`The trinket ${t.what} lies twice: ${first.id} in ${w.rooms[first.room]} and ${t.id} in ${w.rooms[t.room]}`);
+}
 for (const r of atlas.rooms.values()) if (typeof r.plan.mins !== 'number') faults.push(`${r.id} has no \`mins\``);
 const where = (term) => [
   ...[...atlas.doors.values()].filter((d) => [...termsOf(d.needs), ...termsOf(d.back)].includes(term)).map((d) => 'door ' + d.id),

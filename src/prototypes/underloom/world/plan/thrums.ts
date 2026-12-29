@@ -46,7 +46,7 @@ const thrums: RegionPlan = {
       name: 'The Slipway', role: 'test', palette: 'thrumsTar', mins: 4, secs: 12,
       idea: 'Dash over, slide under, burst through, all downhill and all at once, with a lint wall at the end to go out by.',
       items: [
-        { id: 'dy-notion-soap', kind: 'notion', what: 'soap', how: 'At the head of the run. The rest of it is downhill.' },
+        { id: 'dy-notion-soap', kind: 'notion', what: 'soap', how: 'On the run, before the yard one slides under. The rest of the plank is downhill.' },
         { id: 'th-lint-wall', kind: 'lint', what: 20, how: 'Behind the lint wall nobody is made to look behind.' },
       ],
     },
