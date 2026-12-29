@@ -5,6 +5,23 @@
 Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## The vats and the race, 29 December
+
+- Steam Lift. The riveted shoulder closes round the stair, with a throat above the high landing. Keep the clock faces in front of the green main. The pressure and the length of the ride are unchanged.
+- Boiler. The hammered copper uses `planished`. The blackening belongs at the hot end. The green follows seams and rivets. The hanging rods and a little light under the vault pick out the upper walk.
+- Woad. The lightning catches the frayed threads separately. The two contacts, the china and the balls of woad now carry a foot. In the Boiler the flame sits on the wick.
+- Madder. From the Mixing door a split, black root points to the first sparks. A jar stands handy on the bank. Keep the little red run clear to the curtain. The tin of Snuff is on the cool side of the last root.
+- Weld. The polished curl in the pan winds up to the brass strip in the lid. The worn step below the ring is part of the turned end of the riveted strap.
+- Wax Room. Candles hang in pairs under the light. The cooled lips of the drips round the feet of the columns can take a foot. The cake still needs Lampwick.
+- Sluice Head. The new tyres and axle give the wheel its weight. Look up from the high stair to see the hoist over the way to Tidemark. Come back after Murrey to see the water run clear.
+- Mixing Floor. The arc in the cobbles gives away the low latch under Madder. The folded red cloth takes the corner between the stair from Weld and the Madder walk. The ’prentice door is down on the floor.
+
+The camera took four pictures from each of nineteen doors and visited forty-one more places, then nine with the drains open. The real hero made all 64 journeys between doors in the eight rooms. The walk sometimes needed another jump in Mixing, the Lift and Wax. The Bell took the corner in two glides on the first try. The walker collected Snuff and Soap. The Wax was missing until Lampwick melted the seal, then the walker collected it.
+
+The pumps, both kinds of jar and the burning lake worked. In a run with everything else the jar opened the wax curtain but the hero lost two health away from it. In the separate curtain check the jar opened it in 8.2 seconds at no cost. Standing in the burning spill for four seconds cost two. The earlier loss is unexplained.
+
+The ground check found no sinking or hovering in the eight rooms. Nothing hung loose inside or out and no bare world showed. The region check caught six faces under the iron shoes of the sluice teeth. The room passed after the hidden timber faces came out. Mixing uses all sixteen draws. Watch the thin edges of the metal walks, the folds on the Weld lid and the wax drips. The normals check still finds 1.54 square metres on the lid and 0.25 on the wax facing against the light, and a few sharp corners on the Woad leads. At water level the spray can briefly fill the view in the sluice.
+
 ## From Woad to Murrey, 29 December
 
 - Steam Lift. The two needles in `moving.ts` follow the updraught clock. When the needle reaches the last red marks, the middle ring spits steam. The fire under the grating still lies six metres below the room.
