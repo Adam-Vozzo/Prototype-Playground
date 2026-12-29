@@ -137,7 +137,7 @@ const lives: Lives = {
     gale(r, [0, 15, 20.8], [26, 18, 25.6], [0, 0, 6.6], { every: 5, low: 0.35 });
     gale(r, [0, 15, -16], [26, 18, 44], [-2.9, 0, 0], { every: 7, low: 0.4 });
     r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'The ball came off this one, and the lightning has not looked at it since. There are holes in the wood at head height. They are about as wide as a pin.', facts: ['Takes: a pin', 'Then it takes lightning'] });
-    await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [0, 24.6, 35], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
+    await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [2.47, 24.6, 34.87], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
   },
 
   async arch(r) {

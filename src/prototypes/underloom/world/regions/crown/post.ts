@@ -170,6 +170,19 @@ function stair(m: Mason) {
     for (let j = 0; j <= i % 5; j++) m.bar(face(j * 1.2 - 2.5, -0.105, 0.1), face(j * 1.2 - 2.1, 0.12, 0.1), 0.016, deco({ ...heart, tint: 0x44241c }), 4);
     if (i % 3 === 0) m.quad(face(-5, 0, 0.12), face(-5.6, -0.78, 0.18), face(-2.7, -0.66, 0.2), face(-4, 0, 0.12), deco({ ...red, tint: i % 2 ? RED : 0xcac5a3 }));
   }
+  // At the landings the scraps lie one over another. Light from the
+  // split catches the twists of wire the climbers used instead of nails.
+  for (const [a, level] of [[404, 16], [681, 26], [1031, 40]]) {
+    for (let i = 0; i < 6; i++) {
+      const h = level + 0.89 + (i % 3) * 0.49 + 0.09 * Math.sin(i * 2.2);
+      const pin = a - 8 + (i >= 3 ? 15 : 0) + Math.cos(a + i * 5) * 2;
+      const point = (u: number, v: number, r = 0) => at(pin + u, thick(h) + 0.22 + r, h + v + u * Math.sin(i * 6.7) * 0.017);
+      beam(m, point(-6.8, 0), point(6.8, 0), 0.16, 0.34, deco({ ...steps, tint: [0xdbb76f, 0x8f3b27, 0xc2b7aa][i % 3], glow: 0.21 }));
+      m.bar(point(0, 0, -0.25), point(0, 0, 0.15), 0.065, deco({ ...copper, tint: 0xfdd492, glow: 0.24 }), 7);
+      for (const x of [-4.6, -3.5, 2.3, 3.4, 4.5].slice(i % 4))
+        m.bar(point(x, -0.11, 0.09), point(x + 0.48, 0.11, 0.09), 0.016, deco(iron), 4);
+    }
+  }
   // Each flight is tied to an iron stringer. Lamps fixed to it light the
   // outside curve, so one can trace the winding from the Field and from below.
   for (const [start, finish] of [[52, 382], [432, 652], [702, 1009]]) {

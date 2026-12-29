@@ -97,8 +97,8 @@ function head(m: Mason, a: P, e: P) {
         m.box(0, -0.4, 0.31, 0.13, 0.8, 0.04, deco({ tint: 0x2a1a10 }));
       });
       m.lamp(long - 1.8, 3.1, s * 3.3, 0xffb84a, 7, 1.3);
-      tube(m, spline([[long - 0.7, 3.2, s * 1.9], [long - 1.9, 3.98, s * 2.42], [long - 3.2, 3.95, s * 2.8], [long - 4.4, 3.2, s * 3]], 6), (t) => 0.3 * Math.sin(Math.PI * (0.12 + t * 0.8)), { ...pale, solid: false }, { n: 6 });
-      tube(m, spline([[long - 3.4, 3.9, s * 1.5], [long - 5, 5.1, s * 2], [long - 6.8, 5.7, s * 1.9], [long - 8.4, 5.5, s * 1.3]], 7), (t) => 0.38 * (1 - t) + 0.03, { ...pale, solid: false, tint: 0xf2f0d8 }, { n: 7 });
+      tube(m, spline([[long - 0.7, 3.2, s * 1.9], [long - 1.9, 3.98, s * 2.42], [long - 3.2, 3.95, s * 2.8], [long - 4.4, 3.2, s * 3]], 6), (t) => 0.3 * Math.sin(Math.PI * (0.12 + t * 0.8)), { ...pale, solid: 'metal' }, { n: 6 });
+      tube(m, spline([[long - 3.4, 3.9, s * 1.5], [long - 5, 5.1, s * 2], [long - 6.8, 5.7, s * 1.9], [long - 8.4, 5.5, s * 1.3]], 7), (t) => 0.38 * (1 - t) + 0.03, { ...pale, solid: 'metal', tint: 0xf2f0d8 }, { n: 7 });
       m.bar([long + 1.2, 3.1, s * 0.62], [long + 1.9, 3.5, s * 0.68], 0.3, { ...pale, solid: false }, 7, 0.2);
       m.bar([long + 1.86, 3.48, s * 0.68], [long + 1.93, 3.52, s * 0.69], 0.12, deco({ tint: 0x1c2a26 }), 6);
       // An ear like a fin.
@@ -239,11 +239,11 @@ export function gutters(m: Mason, r: Kit) {
   back(m, r, [-15.8, 14.4, 3.2], [-15.2, 7.9, -11.4], { big: [0.85, 0.95] });
   back(m, r, [-12.8, 7, -20.4], [-7, 0.9, -29.6], { big: [0.9, 0.9], skip: [0.4, 5.6] });
   head(m, [-12.8, 7, -20.4], [-7, 0.9, -29.6]);
-  // A yoke to the nearest yard carries the weight of the jaw. The last
-  // rungs of the open mouth and the yard used to miss one another entirely.
-  beam(m, [-8.8, 0.14, -30.9], [6, 2.4, -28], 0.54, 0.61, timber);
-  beam(m, [-8.6, 0.23, -30.9], [6, 6.6, -28], 0.26, 0.31, dark);
-  tube(m, [[6, 7.2, -28], [-8.4, 0.53, -31.1]], 0.094, deco(pale), { n: 6 });
+  // The end of the landing is let into the next mast. The shoe carries
+  // the deck from below and leaves the beast's open mouth clear.
+  beam(m, [1.8, -0.16, -32.48], [6, 0.42, -28], 0.54, 0.46, timber);
+  beam(m, [3.1, 0.04, -31.4], [6, 3.4, -28], 0.23, 0.28, dark);
+  tube(m, [[6, 3.62, -28], [3.06, 0.08, -31.28]], 0.076, deco(pale), { n: 6 });
   // Its chin is on a block, and the rest of it lies on the yards.
   m.box(-6.9, 0.02, -29.9, 3.2, 0.5, 1.1, { ...iron, cell: 99 }, 'b');
   for (const [x, Y, z, a] of [[-16, 14.8, 8, 0.5], [-14.7, 7.4, -16.1, -0.2]] as const) {
