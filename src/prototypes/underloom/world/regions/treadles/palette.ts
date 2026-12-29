@@ -42,6 +42,6 @@ const palettes: Record<string, Palette> = {
   /** She has lifted her foot: wet floors with the daylight in them, and black where it doesn't reach. */
   treadsDry: { ...air, fog: 0x7c988c, fogNear: 16, fogFar: 170, far: 0xa4bcac, skyTop: 0x5c7c78, skyLow: 0xc8dccc, sun: 0xffe8bc, sunPower: 1.9, ambient: 0x8cacA4, ground: 0x7c8470, shadow: 0x101a18, out: open },
   /** The Low Road, that nobody has seen but dry: the lake lies on its glass roof, so the light is the lake's, and what is by a wall is black. */
-  treadsLow: { ...air, fog: 0x36575f, fogNear: 7, fogFar: 70, far: 0x405c60, skyTop: 0x1c3c38, skyLow: 0x8cc4b0, sun: 0xd4f0d0, sunPower: 1.3, ambient: 0x84969c, ground: 0x575955, shadow: 0x080f17, grade: 0.45, out: open },
+  treadsLow: { ...air, fog: 0x12514e, fogNear: 14, fogFar: 101, far: 0x22605b, skyTop: 0x123638, skyLow: 0x79bcac, sun: 0xc8f4d4, sunPower: 1.3, ambient: 0x76ae9f, ground: 0x426456, shadow: 0x031817, grade: 0.92, out: open },
 };
 export default palettes;

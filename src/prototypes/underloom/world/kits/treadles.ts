@@ -155,15 +155,15 @@ export function quay(m: Mason, a: P, b: P, deep: number, o: { thick?: number; wa
   });
 }
 /** The light in a window `w` wide and `h` high: four panes in front of its painted sash, so that it still shines through ten metres of water. */
-export function panes(m: Mason, x: number, y: number, z: number, w: number, h: number, glow = 1) {
+export function panes(m: Mason, x: number, y: number, z: number, w: number, h: number, glow = 1, tint = 0xffcf78) {
   for (const a of [-1, 1]) for (const b of [0, 1]) {
     const px = x + a * w * 0.17,
       py = y + h * (0.13 + b * 0.38);
-    m.quad([px - w * 0.14, py, z], [px + w * 0.14, py, z], [px + w * 0.14, py + h * 0.33, z], [px - w * 0.14, py + h * 0.33, z], deco({ tint: 0xffcf78, glow }));
+    m.quad([px - w * 0.14, py, z], [px + w * 0.14, py, z], [px + w * 0.14, py + h * 0.33, z], [px - w * 0.14, py + h * 0.33, z], deco({ tint, glow }));
   }
 }
 /** One front, facing +z, standing at y; `deep` metres of house behind it. */
-export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; lit?: number; deep?: number; lean?: number; coat?: Coat; door?: boolean; bright?: number; washed?: boolean } = {}) {
+export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; lit?: number; deep?: number; lean?: number; coat?: Coat; door?: boolean; bright?: number; washed?: boolean; lamp?: number } = {}) {
   const c = chance(m, x, y, z, 127),
     deep = o.deep ?? 5,
     coat = o.coat ?? pick(c, [tile, { ...floor, foot: 0.3 }, { ...tile, tint: 0xd8d0b8 }] as Coat[]),
@@ -203,8 +203,8 @@ export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, 
           continue;
         }
         const on = c() < (o.lit ?? 0.35);
-        sign(m, px, py, 0.03, 0.9, 1.3, 0, { tex: 'window', tint: on ? hue.lamp : 0x5a7a74, glow: on ? 0.95 : 0.08, cell: 99 });
-        if (on && o.bright) panes(m, px, py, 0.08, 0.9, 1.3, 1);
+        sign(m, px, py, 0.03, 0.9, 1.3, 0, { tex: 'window', tint: on ? o.lamp ?? hue.lamp : 0x5a7a74, glow: on ? 0.95 : 0.08, cell: 99 });
+        if (on && o.bright) panes(m, px, py, 0.08, 0.9, 1.3, o.lamp ? 1.4 : 1, o.lamp);
         m.box(px, py - 0.12, 0.1, 1.15, 0.12, 0.2, trim, 'bn', o.washed ? deco({ tex: 'shoresilt', tint: 0xd5c6a2 }) : trim);
         if (o.washed) {
           const frame = deco({ tex: 'drownedoak', tint: 0x78604d });
@@ -212,8 +212,8 @@ export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, 
           m.box(px, py + 1.3, 0.09, 1.14, 0.11, 0.2, frame, 'n');
         }
         if (on) {
-          m.lamp(px, py + 0.5, 1.4, hue.lamp, 7, o.bright ?? 1);
-          r?.halo?.(px, py + 0.6, 0.4, hue.lamp, 1.8, 0.35, 0.05);
+          m.lamp(px, py + 0.5, 1.4, o.lamp ?? hue.lamp, 7, o.bright ?? 1);
+          r?.halo?.(px, py + 0.6, 0.4, o.lamp ?? hue.lamp, 1.8, 0.35, 0.05);
         }
       }
     for (let i = 0; i < 3; i++) if (c() < 0.7) sign(m, (c() - 0.5) * w * 0.9, body - 1.9, (o.washed ? 0.27 : 0.16) + i * 0.03, 1, 1.8, 0, { tex: 'weed', tint: hue.weed, double: true });
