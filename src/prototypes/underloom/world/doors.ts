@@ -17,8 +17,8 @@ import type { Skin } from '../look/materials';
 import { laid } from '../look/paint';
 import { HIGH, WIDE, yawOf, type Face } from './atlas';
 import { Fall } from './fall';
-import { met } from './need';
-import { stitches } from './plan/stitches';
+import { met, readNeed } from './need';
+import { heads, stitches } from './plan/stitches';
 import type { Site } from './room';
 import type { World } from './stream';
 import type { DoorPlan } from './types';
@@ -263,6 +263,18 @@ class Shutter {
 export type Bar = 'latched' | 'sealed' | 'locked' | 'held' | null;
 
 /** Seals that somebody has to open, by pulling the thread, ringing or melting them. The others give when what holds them has happened. */
+// Only the Lens and a hand on the shutter give the answer. The map keeps its visual clue.
+const releases: Record<string, string> = {
+  '#arrived': 'reach Selvage', '#carder': 'stop the Carder', '#dowager': 'get past the Dowager',
+  '#dyer': 'free the fire from Master Murrey', '#finisher': 'stop Mr Snell', '#kite': 'get past the Old Kite',
+  '#left': 'cut both ropes on the Left Treadle', '#right': 'open the vent on the Right Treadle',
+  '#provost': 'free the Provost’s strings', '#pumps': 'start the pumps at the Woad Vat',
+  '#reader': 'get the last card from the Reader', '#row': 'let go of the stitch in the Core',
+  '#snarl': 'untie the Snarl', '#tinea': 'get past Tinea', '#treadler': 'free the Last Pedal',
+  '#tuned': 'hush all four voices in the Tuning Room', '#proof-bell': 'ring the bell',
+  'proof-key': 'bring the Vault Key', bias: 'take the feather from the nest', tacking: 'use a pin from Tacking',
+  unpick: 'pull the red thread with Unpick', toll: 'ring Small Toll', wick: 'melt the wax with Lampwick',
+};
 const hands = ['unpick', 'toll', 'wick'];
 export const byHand = (d: DoorPlan) => d.kind === 'seal' && hands.some((id) => String(d.needs ?? '').includes(id));
 /** A drop that comes out somewhere else altogether. */
@@ -394,11 +406,22 @@ export class Door {
     this.game.save.doors[this.id] = 1;
     this.game.persist();
   }
+  private instruction(room: string) {
+    const bar = this.barred(room), d = this.plan;
+    if (!bar) return 'Step up to the door to open it.';
+    if (bar === 'held') return 'Finish the fight first.';
+    if (bar === 'latched') return room === d.from ? 'Walk up to the lever to lift the latch.' : 'Lift the latch from the other side.';
+    const need = room === d.a || bar === 'sealed' ? d.needs : d.back ?? d.needs;
+    const ways = readNeed(need).map((all) => all.filter((term) => !this.game.player.has(term)));
+    if (ways.some((all) => !all.length)) return 'Step up to the door to open it.';
+    // The Reed is a return route, never a reason to send a new arrival past the very door that is shut.
+    if (d.id === 'kr-10') ways.splice(1);
+    const line = ways.map((all) => all.map((term) => releases[term] ?? 'bring ' + (stitches[term]?.name ?? heads[term]?.name ?? 'the key')).join(' and ')).join(' or ');
+    return line ? line[0].toUpperCase() + line.slice(1) + '.' : 'There is no way through from this side.';
+  }
   private refuse(room: string) {
-    const bar = this.barred(room),
-      { looks } = this.plan;
     this.game.sound.play('clink', this.shutters[0].mid, { gain: 0.5, pitch: 0.8 });
-    this.game.ui.toast(bar === 'latched' ? 'Latched, from the other side.' : (bar !== 'held' && looks) || (bar === 'held' ? 'Not while that is going on.' : bar === 'sealed' ? 'Somebody has sewn it shut.' : 'It gives a little, and then it doesn’t.'));
+    this.game.ui.toast(this.instruction(room));
   }
   /** What hangs beside it on one room's side: the lever of a latch, or something to try. Belongs to the room. */
   fit(site: Site) {
@@ -410,6 +433,11 @@ export class Door {
       into = end.frame === s.frame ? -1 : 1,
       put = (x: number, y: number, z: number) => new T.Vector3(x, y, z * into).applyMatrix4(s.frame);
     if (this.dead) return;
+    const door = this;
+    const scan = () => ({
+      id: 'door.' + plan.id + '.' + site.id, sort: 'DOOR', title: plan.kind === 'latch' ? 'Latch' : 'Shutter',
+      tone: 'use' as const, text: this.instruction(site.id),
+    });
     const add = (e: Entity) => {
       e.planned = plan.id;
       this.world.owner.set(e, site);
@@ -442,7 +470,9 @@ export class Door {
         radius: 0.3,
         height: 1.4,
         skin: lever.skin,
+        scan,
         update(dt) {
+          if (game.save.doors[plan.id]) this.scan = undefined;
           down += ((game.save.doors[plan.id] ? 1 : 0) - down) * (1 - Math.exp(-dt * 9));
           lever.node.position.copy(at).y += up;
           lever.node.rotation.x = down * 1.9;
@@ -456,7 +486,9 @@ export class Door {
         radius: 0.2,
         height: 1.4,
         interact: { label: 'Try the shutter', radius: 1.8, ready: () => s.shut && !this.seal?.t && !!this.barred(site.id) && !(byHand(plan) && game.player.has(String(plan.needs))), use: () => this.refuse(site.id) },
-        update() {},
+        update: function () {
+          this.scan = s.shut && !byHand(plan) && game.area.room === site.id && door.barred(site.id) ? scan : undefined;
+        },
       });
   }
 
