@@ -32,7 +32,7 @@ const cards: Record<string, Card[]> = {
     ['cr-chute', [-7.1, 0.7, 29], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.', 2, [[-7.1, 0.7, 28.2]]],
   ],
   counting: [['cr-desk', [0.1, 0.8, 2.4], 'The Counting Desk', 'THREE DRAWERS', 'The bottom one was for green, the middle one for yellow and the top one for red. All three are for getting up now.', 1.4]],
-  turning: [['cr-wheel', [WHEEL.x + 0.55, 0.2, WHEEL.z], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.', WHEEL.r]],
+  turning: [['cr-wheel', [WHEEL.x + 0.55, 0.2, WHEEL.z], 'The Drive Wheel', 'ONE HOLE', 'Pin the wheel to stop the stair sinking. The hole in the rim is a thumb wide and bright with scratches.', WHEEL.r]],
   spindles: [['cr-collar', [13.1, 1.28, 10.9], 'A Collar', 'A REACHER’S REST', 'A Reacher could sit here and put both feet up. They fitted one wherever a hand had to change threads.', 1.3]],
   crabshelf: [
     ['cr-queue', [3, 0, -8.5], 'A Queue', 'IN ORDER OF SIZE', 'Each has taken the measurements of the house immediately ahead. Only the first needs a new one.', 2.2],
