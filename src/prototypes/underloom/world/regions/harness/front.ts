@@ -1,5 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
+import { tilted } from '../../kits/line';
+import { hour, walnut } from './hours';
 import { narthex } from './narthex';
 import { laced } from '../../../player/holds';
 import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, under, type Coat, type Kit, type Mason, type P } from './office';
@@ -195,48 +197,76 @@ const shapes: Shapes = {
   narthex,
 
   refectory(m, r) {
-    base(m, r, { ...boards, cell: 1.6, tint: 0xb28f80, glow: 0.23 });
-    shell(m, r, { w: row(r, 'w', { y: 2.4, w: 3.2, h: 11, power: 0.9 }), n: row(r, 'n', { y: 4, w: 2.6, h: 8, power: 0.5 }) },
-      { coat: { ...plaster, tint: 0xd7a379, glow: 0.21 } });
-    lid(m, r, { coat: { tint: 0xad7160 } });
-    r.mist(0, 0, 0, 37, 17, 25, 0xe6b384, 0.0036);
+    base(m, r, { ...boards, tint: 0x8d5851 }, 0.73);
+    shell(m, r, {
+      w: row(r, 'w', { y: 1.6, w: 4.8, h: 11, power: 1.6 }),
+      n: row(r, 'n', { y: 4, w: 2.6, h: 8, power: 0.32 }),
+      s: [{ at: -5.15, y: 5.86, w: 6.2, h: 8.9, power: 3.1 }],
+    }, { coat: { ...plaster, tint: 0x985446, glow: 0.06 }, posts: false });
+    lid(m, r, { coat: { tint: 0x683341 } });
+    r.mist(0, 0, 0, 37, 17, 25, 0x985353, 0.004);
     r.mark('spawn.ha-5', 6.3, 0.02, 9.35, -2.44);
     porches(m, r);
     four(m, r);
-    // Two tables, laid. One of the Four goes up through the first, and has been set a place.
-    k.table(m, -4.2, 0, 2, 18);
-    k.table(m, -2, 0, -5.4, 20);
+    // Old panels from a wind chest, cut down to line the walls.
+    for (const face of ['n', 'w', 's', 'e'] as const) onWall(m, r, face, () => {
+      const end = face === 'w' || face === 'e' ? 11.38 : 17.38;
+      const spans = face === 's' ? [[-end, -8.4], [-4.2, end]] : face === 'e' ? [[-end, -4.8], [-0.6, end]] : [[-end, end]];
+      for (const [a, b] of spans) {
+        const n = Math.ceil((b - a) / 1.45), step = (b - a) / n;
+        for (let j = 0; j < n; j++) {
+          const x = a + step * (j + 0.5);
+          m.box(x, 0, 0.042, step - 0.02, 1.36, 0.082, { ...walnut, tint: j % 3 ? 0x59333a : 0x683c3c }, 'bn');
+          m.box(x, 0.15, 0.088, step - 0.22, 1.04, 0.048, deco({ ...walnut, tint: 0x77423a }), 'n');
+        }
+        m.box((a + b) / 2, 1.31, 0.105, b - a, 0.12, 0.22, deco({ ...timber, tint: 0xc17a48 }));
+      }
+    });
+    // The ribs land on the posts below the roof beams.
+    for (const x of [-16, -8, 0, 8, 16]) {
+      for (const s of [-1, 1]) {
+        m.box(x, 0, s * 11.02, 0.56, 7.5, 0.6, walnut, 'b');
+        m.box(x, 6.86, s * 11.02, 0.72, 0.32, 0.72, deco({ tex: 'bellmetal', tint: 0xf3b05d }));
+        const rib: P[] = [[x, 7.2, s * 11], [x, 9.8, s * 10.2], [x, 11.4, s * 8.2], [x, 13.4, s * 5.2], [x, 14.6, 0]];
+        for (let i = 1; i < rib.length; i++) beam(m, rib[i - 1], rib[i], 0.5, 0.62, walnut);
+      }
+    }
+    // The first table butts against a brass collar on one of the Four.
+    turned(m, -12, 0.53, 2, [[0, 0.87], [0.09, 1.1], [0.31, 1.1], [0.42, 0.87]], 20,
+      { tex: 'bellmetal', tint: 0xffc27a, solid: 'metal' }, { caps: false });
+    k.table(m, -3.05, 0, 2, 15.7, { laid: 9 });
+    k.table(m, -2, 0, -5.4, 20, { laid: 11 });
     // Dishes under covers. The covers are bells, with their tongues out.
     const q = chance(m, 0, 0, 0, 31);
-    for (const [x0, z, n] of [[-11, 2, 6], [-9.8, -5.4, 7]]) for (let i = 0; i < n; i++) {
-      const s = 0.42 + q() * 0.3;
-      const [X, Z, tint] = [x0 + i * 2.5 + q() * 0.6, z + (q() - 0.5) * 0.14, shade(k.hue.bell, 0.85 + q() * 0.3)];
+    for (const [x0, z, n] of [[-9.8, 2, 6], [-9.8, -5.4, 7]]) for (let i = 0; i < n; i++) {
+      const s = 0.46 + q() * 0.15;
+      const [X, Z, tint] = [x0 + i * 2.45 + q() * 0.46, z + (q() - 0.5) * 0.05, shade(k.hue.bell, 0.85 + q() * 0.3)];
       if (i === 3) continue;
-      if (!after(r)) k.bell(m, X, 0.9 + s, Z, s, { solid: false, tint });
+      if (!after(r)) k.bell(m, X, 0.87 + s, Z, s, { solid: false, cover: true, tint });
       else {
         // It was pie. It has kept.
-        turned(m, X, 0.92, Z, [[0, s * 0.5], [0.1, s * 0.6], [0.14, s * 0.56], [0.2, s * 0.3], [0.22, 0.02]], 9, deco({ tex: 'plaster', tint: 0xd99a4e }));
+        turned(m, X, 0.87, Z, [[0, s * 0.5], [0.1, s * 0.6], [0.14, s * 0.56], [0.2, s * 0.3], [0.22, 0.02]], 9, deco({ tex: 'plaster', tint: 0xd99a4e }));
         m.lamp(X, 1.6, Z, 0xffc070, 2.4, 0.25);
       }
     }
     // Every board is laid, but only the bowl beside Hob is uncovered.
     // The cloth hangs over his end and folds back on itself.
-    const linen = deco({ tex: 'greyfelt', tint: 0xe63349, double: true, glow: 0.76 });
+    const linen = deco({ tex: 'greyfelt', tint: 0xd8173e, double: true, glow: 0.54 });
     for (let i = 0; i < 10; i++) {
       const fold = (a: number, b: number): P => [4.85 + 0.035 * Math.cos(a * 2) + b * 0.04, 0.89 - b * (0.71 + 0.1 * Math.cos(a)), 1.48 + a * 0.108];
       m.quad([3.6, 0.895, 1.48 + i * 0.108], [3.6, 0.895, 1.48 + (i + 1) * 0.108], fold(i + 1, 0), fold(i, 0), linen);
       m.quad(fold(i, 0), fold(i + 1, 0), fold(i + 1, 1), fold(i, 1), linen);
     }
     turned(m, 4.19, 0.9, 2, [[0, 0.16], [0.05, 0.22], [0.23, 0.33], [0.27, 0.36]], 14, deco({ tex: 'plaster', tint: 0xffefe2, glow: 0.77 }),
-      { cap: deco({ tint: 0xd67236, glow: 0.6 }) });
-    for (const [x, z, length] of [[-4.2, 2, 18], [-2, -5.4, 20]]) {
+      { cap: { tint: 0xd67236, glow: 0.6, solid: 'stone' }, caps: 'top' });
+    for (const [x, z, length] of [[-3.05, 2, 15.7], [-2, -5.4, 20]]) {
       // Over the long tables, warm linen sags between the lamp cords.
       const point = (u: number, side: number): P =>
-        [x + u * length, 5.94 + side * 0.64 - 1.17 * Math.abs(Math.sin(4 * Math.PI * u)) - 0.26 * Math.cos(side * Math.PI), z + side * 1.74];
+        [x + u * length, 5.75 + side * 0.47 - 1.17 * Math.abs(Math.sin(4 * Math.PI * u)) - 0.26 * Math.cos(side * Math.PI), z + side * 1.74];
       for (let j = 0; j < 40; j++) for (let k = 0; k < 6; k++) {
         const u = j / 40 - 0.5, a = k / 3 - 1;
         m.quad(point(u, a), point(u + 0.025, a), point(u + 0.025, a + 1 / 3), point(u, a + 1 / 3),
-          deco({ tex: 'felt', tint: j % 10 ? 0xffebc4 : 0xdfb58d, glow: 0.49, double: true }),
+          deco({ tex: 'felt', tint: j % 10 ? 0xf7c590 : 0x9f5436, glow: 0.21, double: true }),
           [[j / 6, k / 6], [(j + 1) / 6, k / 6], [(j + 1) / 6, (k + 1) / 6], [j / 6, (k + 1) / 6]]);
       }
       for (const s of [-1, 1]) {
@@ -246,7 +276,8 @@ const shapes: Shapes = {
       for (let i = -2; i <= 2; i++) {
         const X = x + i * length / 4;
         for (const s of [-1, 1]) m.bar(point(i / 4, s), [X, 15.4, z + 1.74 * s], 0.027, deco({ tint: 0xffe6bc }), 4);
-        lampHung(m, r, X, 15.4, z, 12.34, { reach: 7.4, power: 1.84, size: 1.5 });
+        if (i === 2 && z === 2) hour(m, r, 4.19, 3.04, z, 1.82, 15.4, 4.15);
+        else lampHung(m, r, X, 15.4, z, 12.57 + Math.cos(i * 4) * 0.26, { reach: 5.8, power: 1.28, size: 1.24 });
       }
     }
     // Somebody used to read aloud from here while the others ate.
@@ -257,32 +288,55 @@ const shapes: Shapes = {
       m.quad(a, b, [b[0], 3.7, b[2]], [a[0], 3.7, a[2]], { ...timber, double: true, cell: 2 });
     }
     beam(m, [14, 0.2, 9.2], [14, 2.6, 7.8], 1, 0.16, timber);
-    m.quad([12.7, 3.6, 6.9], [12.7, 3.6, 5.9], [13.2, 4, 5.9], [13.2, 4, 6.9], { ...timber, double: true, solid: false });
-    sheet(m, 12.95, 3.83, 6.4, Math.PI / 2, 0.9);
-    turned(m, 14, 6.3, 6.4, [[0, 1.9], [0.2, 1.95], [0.9, 0.7], [1.6, 0.1]], 8, { ...timber, cell: 3 }, { turn: Math.PI / 8 });
-    m.box(15.4, 2.7, 6.4, 0.3, 3.7, 1.6, { ...timber, cell: 3 }, 'b');
-    m.box(16.8, 6.4, 6.4, 2.4, 0.3, 0.4, deco(timber));
+    // The reader can see the page over the rail. The two boards of the book sit on the sloping desk.
+    tilted(m, 12.95, 3.77, 6.4, Math.PI / 2, -0.49, 0, () => {
+      m.box(0, -0.105, 0, 1.32, 0.1, 0.83, walnut);
+      m.box(0, -0.01, 0.38, 1.31, 0.08, 0.072, deco({ tex: 'bellmetal', tint: 0xce9c68 }));
+      for (const s of [-1, 1]) {
+        m.box(s * 0.29, 0, 0, 0.576, 0.047, 0.68, deco({ ...k.felt, tint: 0xd8ae76 }));
+        sheet(m, s * 0.29, 0.033, 0, 0, 0.81);
+      }
+    });
+    turned(m, 14, 6.3, 6.4, [[0, 1.9], [0.2, 1.95], [0.9, 0.7], [1.6, 0.1]], 16, { ...walnut, cell: 3 }, { turn: Math.PI / 8 });
+    turned(m, 14, 6.42, 6.4, [[0, 1.96], [0.09, 1.965]], 16, deco({ tex: 'bellmetal', tint: 0xecbb77 }), { caps: false });
+    m.box(15.4, 2.7, 6.4, 0.3, 3.7, 1.6, walnut, 'b');
+    m.box(16.48, 6.4, 6.4, 1.84, 0.3, 0.4, deco(walnut));
+    lampHung(m, r, 13.16, 6.3, 6.4, 1.37, { reach: 5.2, power: 1.65 });
     // The hatch: an oven that is kept warm because nobody has said not to.
-    m.box(-15.2, 0, 10.2, 4.4, 5.6, 3, { ...plaster, cell: 3 }, 'b');
-    m.box(-15.2, 5.6, 10.6, 2, 10, 2, { ...plaster, cell: 4 }, 'b');
+    m.box(-15.2, 0, 10.2, 4.4, 5.6, 3, { ...plaster, tint: 0x9c5940, cell: 1.2 }, 'b');
+    m.box(-15.2, 5.6, 10.6, 2, 10, 2, { ...plaster, tint: 0x744038, cell: 4 }, 'b');
     m.at(-15.2, 0.9, 8.68, Math.PI, () => {
       m.poly([[-0.9, 0, 0], [0.9, 0, 0], [0.9, 1, 0], [0.5, 1.6, 0], [-0.5, 1.6, 0], [-0.9, 1, 0]], { tint: 0xf08a3c, glow: 0.85, solid: false });
       for (const e of [-1, 1]) m.box(e * 1.05, -0.2, 0.05, 0.3, 1.4, 0.3, deco({ tex: 'iron', tint: 0x6a5c50 }));
       m.box(0, 1.6, 0.05, 1.8, 0.24, 0.34, deco({ tex: 'iron', tint: 0x6a5c50 }));
       m.box(0, -0.3, 0.3, 2.6, 0.2, 0.7, { ...timber, cell: 9 });
     });
-    m.lamp(-15.2, 1.6, 7.2, 0xffa050, 8, 1.3);
+    m.lamp(-15.2, 1.6, 7.2, 0xff7926, 9, 4.8);
     // Every spoon in the place, each in its sock.
-    m.box(-8.4, 5.4, 11.3, 9, 0.24, 0.4, timber);
+    m.box(-8.4, 5.4, 11.11, 9, 0.24, 0.52, walnut);
     for (let i = 0; i < 17; i++) {
       const X = -12.5 + i * 0.51,
         L = 0.7 + q() * 0.5;
       m.bar([X, 5.4, 11], [X, 5.4 - L, 11], 0.03, deco({ tex: 'bellmetal', tint: k.hue.bell }), 4);
       turned(m, X, 5.4 - L - 0.36, 11, [[0, 0.05], [0.1, 0.15], [0.3, 0.13], [0.4, 0.05]], 6, deco({ tex: 'greyfelt', tint: i % 5 ? k.hue.felt : k.hue.plum }));
     }
-    for (const [i, x] of [-11.4, -9.6, -7.6].entries()) k.bell(m, x, 1.2 + 0.9 + i * 0.14, 10.8, 0.9 + i * 0.14, { mute: false, solid: false, tint: 0xb98f5c });
-    k.runner(m, [[6.3, 0, 9.4], [6.3, 0, -1.7]], 2);
-    k.runner(m, [[5.3, 0, -2.7], [15.4, 0, -2.7]], 2);
+    for (const [i, x] of [-11.4, -9.6, -7.6].entries()) k.bell(m, x, 1.2 + 0.9 + i * 0.14, 10.8, 0.9 + i * 0.14, { cover: true, solid: true, tint: 0xb98f5c });
+    k.runner(m, [[6.3, 0, 9], [6.3, 0, -1.7]], 2, { tint: 0xa45252 });
+    k.runner(m, [[5.3, 0, -2.7], [15, 0, -2.7]], 2, { tint: 0xa45252 });
+    // A shelf of nightcaps on the back of the sleeping stall, slots worn bright where hands take them down.
+    for (const h of [1.12, 2.37, 3.62]) {
+      m.box(10.34, h, -8.71, 0.64, 0.16, 5.23, walnut);
+      m.box(10.015, h + 0.035, -8.71, 0.064, 0.09, 5.26, deco({ ...timber, tint: 0xc99668 }));
+      for (let i = 0; i < 7; i++) {
+        if (h === 1.12 && i > 1 && i < 6) continue;
+        const z = -10.9 + i * 0.72;
+        const cap = deco({ tex: 'greyfelt', tint: [0x725070, 0xcc9e74, 0x998593][(i + Math.floor(h)) % 3] });
+        turned(m, 10.36, h + 0.16, z, [[0, 0.29], [0.14, 0.3], [0.17, 0.25], [0.27, 0.235], [0.43 + q() * 0.15, 0.05]], 10, cap, { caps: 'top' });
+      }
+    }
+    for (const s of [-1, 1]) m.box(10.37, 0, -8.71 + s * 2.61, 0.66, 4.4, 0.14, walnut, 'b');
+    m.box(10.44, 4.4, -8.71, 1.06, 0.2, 5.51, walnut);
+    k.sconce(m, r, 10.64, 1.96, -8.35, -Math.PI / 2, { power: 2.4, reach: 5 });
     // Where it is allowed to lie down: a rail with felt on it all round.
     tube(m, [[10.8, 4.6, -6], [14.4, 4.6, -5.8], [17.6, 4.6, -6]], 0.06, deco({ tex: 'bellmetal', tint: k.hue.bell }), { n: 5 });
     for (let i = 0; i < 4; i++) m.quad([15.4 + i * 0.5, 0.3, -6 + (i % 2) * 0.22], [15.9 + i * 0.5, 0.3, -6 + ((i + 1) % 2) * 0.22], [15.9 + i * 0.5, 4.6, -6 + ((i + 1) % 2) * 0.1], [15.4 + i * 0.5, 4.6, -6 + (i % 2) * 0.1], deco({ tex: 'greyfelt', tint: k.hue.plum, double: true, uv: 2 }));
@@ -291,7 +345,7 @@ const shapes: Shapes = {
     r.mark('hob', 5.4, 0, 2.6, -Math.PI / 2);
     spot(r, 'ha-page-refectory', 3.6, 0.95, -5.4);
     r.mark('bed', 14.4, 0, -9.4, 0);
-    m.box(10.8, 0, -8.8, 0.3, 4.4, 5.6, { ...timber, cell: 2 }, 'b');
+    m.box(10.8, 0, -8.8, 0.3, 4.4, 5.6, { ...walnut, cell: 2 }, 'b');
     lampHung(m, r, 14.2, 15.4, -8.6, 11, { reach: 9, power: 1.3 });
     m.box(-9, 0, 10.6, 10, 1.2, 1.4, { ...timber, cell: 2 }, 'b');
     lampHung(m, r, -4, 15.4, -2, 9.6, { reach: 13, power: 1.1, size: 1.6 });
