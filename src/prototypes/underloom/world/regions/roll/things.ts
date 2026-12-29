@@ -436,13 +436,13 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     [, top] = local(r, up),
     S = 0.95,
     cloth = r.m.part(() => picture(r, 'firstcloth', S, S, [0, 1], 0, -S)),
-    thread = r.m.part(() => tube(r.m, [[S / 2, 0, 0], [S / 2, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
+    thread = r.m.part(() => tube(r.m, [[0, 0, 0], [0, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
   r.m.place(cloth, x, y + S * 0.7, z);
   r.m.place(thread, x, y + S * 0.7, z);
   r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.3);
   // Its face to the way one comes down, and to the door up there.
   const face = -1;
-  thread.node.rotation.y = face;
+  const corner = new T.Vector3(S / 2, 0, 0);
   let t = 0,
     gone = r.flag('#row') ? 1 : 0;
   r.every((dt) => {
@@ -452,8 +452,11 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     // One corner is held, so it hangs from that one, and turns.
     cloth.node.rotation.set(0, face + Math.sin(t * 0.31) * 0.2, Math.sin(t * 0.9) * 0.03);
     if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);
+    // Follow the moving corner at the foot of the thread. The other end stays in the light.
+    corner.set(S / 2, 0, 0).applyQuaternion(cloth.node.quaternion);
+    thread.node.position.copy(cloth.node.position).add(corner);
     thread.node.visible = gone < 1;
-    thread.node.position.y = r.p(0, y + S * 0.7 + gone * gone * 30, 0).y;
+    thread.node.position.y += gone * gone * 30;
   });
 }
 
