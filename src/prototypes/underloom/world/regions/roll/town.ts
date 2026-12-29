@@ -2,11 +2,11 @@
 import type { Shape } from '../../types';
 import { rim } from '../../hollow';
 import { street as printedStreet } from './street';
-import { beam, c, chance, deco, flight, k, lining, oak, put, slab, spline, tau, tube, type Coat, type P } from './wound';
+import { beam, c, chance, deco, facing, flight, k, lining, oak, put, slab, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
   indigo = (tint: number): Coat => ({ tex: 'felt', tint, solid: 'cloth', foot: 0, cell: 5 }),
-  setts: Coat = { tex: 'felt', tint: 0x8490d0, solid: 'cloth', foot: 0, cell: 4 },
+  setts: Coat = { tex: 'worsted', tint: 0x646da0, solid: 'cloth', foot: 0, cell: 2 },
   /** The pump, on the other side of the square. */
   PUMP: [x: number, z: number] = [-8, 3.4];
 
@@ -18,15 +18,15 @@ export const town: Record<string, Shape> = {
   before(m, r) {
     r.daylight();
     const yellow = (glow = 0.7) => deco({ tex: 'plain', tint: 0xffd878, glow }),
-      pale = deco({ tex: 'plain', tint: 0xa8b0dc, glow: 0.03 }),
+      pale = deco({ tex: 'plain', tint: 0x8898d4, glow: 0.03 }),
       worn = deco({ tex: 'plain', tint: 0xc4a878, glow: 0.03 });
-    r.walls(indigo(0x5460a0), { reveal: k.edge });
+    r.walls(indigo(0x343e78), { reveal: k.edge });
     r.floor(setts);
     rim(m, r, 'ro-5', indigo(0x5460a0));
     printedStreet(false, m);
     r.ceiling(indigo(0x303c74));
     beam(m, r);
-    const sky = lining(m, r, 's', 42.5, indigo(0x4c5a9c), { holes: [{ x0: -24, x1: -13, y0: 2, y1: 12 }] });
+    const sky = lining(m, r, 's', 42.5, indigo(0x354883), { holes: [{ x0: -24, x1: -13, y0: 2, y1: 12 }] });
 
     // The sky: stars in cross-stitch, a moon, and where two widths of it meet, a seam all the way over.
     const q = chance(m, 7, 7, 7, 400),
@@ -55,12 +55,45 @@ export const town: Record<string, Shape> = {
     m.lamp(mx - 2, my - 3, sky(my) - 6, 0xc4d0ff, 26, 2);
     r.halo(mx, my, sky(my) - 0.6, 0xfff0c8, 7, 0.4, 0.01);
 
+    // The rest of the town is sewn into the sky. At the stove it fills in the valley below the moon.
+    const night = chance(m, 2, 12, 7, 96);
+    for (let row = 0; row < 3; row++) {
+      const depth = 0.16 + row * 0.14;
+      for (let x = -34.8; x < 33; ) {
+        const w = 1.75 + night() * 2.6, next = Math.min(x + w, 35.1),
+          base = x < 9.6 ? 6.9 : 0,
+          h = 11 + 3.3 * Math.sin(x * 0.107 - 0.2) + night() * 3.5 - row * 2.7,
+          ridge = x + w * (0.36 + 0.28 * night()),
+          pitch = 0.65 + night() * 1.7,
+          cloth = deco({ tex: 'felt', tint: [0x777eb8, 0x464f84, 0x202a54][row] }),
+          at = (u: number, y: number, d = 0): P => [u, y, sky(y) - (depth + d) * Math.min(1, 0.04 + y / 3.4)],
+          panel = (l: number, b: number, r: number, t: number, d: number, coat: Coat) =>
+            facing(m, [at(l, b, d), at(r, b, d), at(r, t, d), at(l, t, d)], [x, h, 0], coat);
+        if ((next < -24 || x > -13) && w + x < 35.1 && h > base + 0.5) {
+          for (let b = base; b < h; b += 1.65) panel(x, b, next, Math.min(h, b + 1.65), 0, cloth);
+          facing(m, [at(x, h), at(next, h), at(ridge, h + pitch), at(ridge, h + pitch)], [x, h, 0], cloth);
+          panel(x + 0.4, h, x + 0.72, h + pitch + 0.3, -0.02, cloth);
+          for (const end of [x, next])
+            tube(m, [at(end, h, 0.04), at(ridge, h + pitch, 0.04)], 0.05, pale, { n: 4 });
+          for (let y = h - 1.22; y > base + 0.3; y -= 1.55)
+            for (let u = x + 0.35; u < next - 0.61; u += 0.91)
+              if (night() < 0.55) panel(u, y, u + 0.36, y + 0.6, 0.035, { ...yellow(0.32 + night() * 0.6), tint: night() > 0.48 ? 0xffce82 : 0xffe2b8 });
+        }
+        x = next + 0.08;
+      }
+    }
+
     // Rows of the picture, each a street behind the last, and each a little more in the light.
     const street = (i: number) => ({ hem: false, top: { ...setts, tint: [0x7884c8, 0x8490d4, 0x949ede, 0xa8b0e8][i] }, side: { ...indigo([0x4c5894, 0x5864a0, 0x6470ac, 0x707cb8][i]) } });
     slab(m, 13, -11, 35.4, 14, 5, 5, { open: 'e', ...street(0) });
     slab(m, 18, -11, 35.4, 12, 10, 5, { open: 'eb', ...street(1) });
     slab(m, 23, -12, 35.4, 10, 15, 5, { open: 'eb', ...street(2) });
     slab(m, 28, -23, 35.4, 8, 20.4, 5.4, { open: 'enb', ...street(3) });
+    // At the two ends of the climb the windows spill onto the step below them.
+    for (const [x, y, z] of [[13, 0, -8], [13, 0, 2.8], [18, 5, 9.4], [23, 10, -9], [28, 15, 5.4], [35, 20.4, -3]]) {
+      m.lamp(x - 1, y + 2.24, z, 0xffb56a, 7.5, 2.7);
+      r.halo(x - 0.3, y + 2.24, z, 0xffcc84, 3.8, 0.32, 0.03);
+    }
     // Their kerbs: big stitches along the edge, over and under.
     for (const [x, z0, z1, y] of [[13, -11, 6.8, 5], [18, -11, 12, 10], [23, -12, 10, 15], [28, -17, 8, 20.4]])
       for (let z = z0 + 0.4; z < z1 - 0.7; z += 1.3) {
@@ -100,7 +133,16 @@ export const town: Record<string, Shape> = {
     // From the dance it bends off under the beam at once, round the outside of the square, to the foot of the stairs.
     const up = spline([[-7.8, 0, -21], [-7.4, 0, -18.2], [-4.4, 0, -13.4], [1, 0, -7.6], [4.2, 0, -2], [5.3, 0, 3.4], [5.6, 0, 6.6]], 36).map((p): [number, number] => [p[0], p[2]]);
     const [px, pz] = PUMP;
-    for (let i = 0; i < 6; i++) {
+    // A loop pulled up in the middle, with both ends going down into the square.
+    const stitch = (a: P, b: P, w: number, coat: Coat) => {
+      const [dx, dz] = [b[0] - a[0], b[2] - a[2]], l = Math.hypot(dx, dz);
+      const loop = (e: number): P => {
+        const v = e * PI / 4, t = 0.5 - 0.5 * Math.cos(v), side = w * Math.sin(v) * (0.72 + t * 0.35);
+        return [a[0] + dx * t - dz / l * side, 0.02 + w * Math.sin(v) ** 2 * 0.34, a[2] + dz * t + dx / l * side];
+      };
+      tube(m, Array.from({ length: 9 }, (_, i) => loop(i)), w * 0.31, coat, { n: 4, caps: false });
+    };
+    for (let i = 0; i < 5; i++) {
       const R = 2.5 + i * 1.75,
         n = Math.round(R * 4.4);
       for (let e = 0; e < n; e++) {
@@ -108,7 +150,7 @@ export const town: Record<string, Shape> = {
         // Not into that way.
         const [ex, , ez] = at(e + 0.5, R);
         if (up.some(([x, z]) => Math.hypot(x - ex, z - ez) < 2.5)) continue;
-        m.quad(at(e + 0.12, R), at(e + 0.12, R + 0.42), at(e + 0.78, R + 0.42), at(e + 0.78, R), (e * 7 + i * 3) % 11 ? pale : worn);
+        stitch(at(e, R), at(e + 1, R), 0.115, (e * 7 + i * 3) % 11 ? pale : worn);
       }
     }
     const toBed: [number, number][] = [[-20.8, 7.55], [-23.45, 9.95], [-27.4, 12.6]];
@@ -126,7 +168,7 @@ export const town: Record<string, Shape> = {
             if (on + f + 0.7 > l && j === way.length - 1) continue;
             // Leave the inner line out where the folded hem turns towards the lamp.
             if (way === toBed && s > 0 && at(f, 0.42)[2] < 8.9) continue;
-            m.quad(at(f, 0.42), at(f + 0.7, 0.42), at(f + 0.7, -0.42), at(f, -0.42), way === up && !s ? { ...yellow(0.16), tint: 0xf0cc84 } : pale);
+            stitch(at(f, 0), at(f + 1.05, 0), s ? 0.11 : 0.18, way === up && !s ? { ...yellow(0.42), tint: 0xffce79 } : pale);
           }
         on -= l;
       }
@@ -138,6 +180,8 @@ export const town: Record<string, Shape> = {
     tube(m, [[px, 2.1, pz], [px - 0.5, 2.2, pz], [px - 0.86, 1.7, pz], [px - 0.9, 1.1, pz]], 0.055, { ...lead, tint: 0xffd890 }, { n: 6 });
     m.box(px + 1, 0.41, pz, 0.9, 0.5, 1.5, { ...lead, tint: 0x8c98c8 }, 'b');
     m.quad([px + 0.63, 0.92, pz + 0.66], [px + 1.37, 0.92, pz + 0.66], [px + 1.37, 0.92, pz - 0.66], [px + 0.63, 0.92, pz - 0.66], deco({ tex: 'plain', tint: 0x3c5cb0, glow: 0.2 }));
+
+    m.lamp(px + 0.6, 3.6, pz, 0xffcc88, 10, 3.6);
 
     // Lamps, all of them lit, and under each its light, worked in yellow.
     for (const [x, y, z, yaw, h] of [[-17.4, 0, -6, 0.4, 4], [-22, 0, 11, 2.4, 4], [7.6, 0, -3.4, -1.2, 4], [1.4, 0, 14.4, 3.6, 4], [-30, 0, -9.4, 0.7, 4], [15.2, 5, 12.4, -1.8, 3], [20.6, 10, -9.6, -1.2, 3], [25.6, 15, 8.4, -1.8, 3], [30.6, 20.4, -8, -1.4, 3], [0.6, 24, -18.4, -0.8, 2.6]] as const) {
@@ -157,7 +201,7 @@ export const town: Record<string, Shape> = {
     k.nook(m, r, 32, 5, 10.4, 'cushions');
     k.nook(m, r, 24.4, 10, 9.6, 'mender', { yaw: 2.8 });
     // Washing, over to the first street, and low along the bend of the way: it is Monday.
-    for (const [x0, z0, x1, z1, y, n] of [[5.4, -10.4, 12.8, -5.4, 7.2, 5], [-15.4, -12.4, -3, -5, 3.7, 7]] as const) {
+    for (const [x0, z0, x1, z1, y, n] of [[7.6, -12.2, 12.8, -8.4, 6.4, 4], [-21.4, -11.8, -12.7, -7.8, 5, 6]] as const) {
       const line = (t: number): P => [x0 + (x1 - x0) * t, y - Math.sin(t * PI) * 0.7, z0 + (z1 - z0) * t];
       tube(m, Array.from({ length: 9 }, (_, i) => line(i / 8)), 0.035, pale, { n: 4, caps: false });
       for (const e of [0, 1]) m.bar([line(e)[0], 0, line(e)[2]], [line(e)[0], y + 0.3, line(e)[2]], 0.09, { ...oak, tint: 0x9098c8 }, 6);
@@ -169,7 +213,8 @@ export const town: Record<string, Shape> = {
       }
     }
     // From her door one looks back over all of it.
-    r.mark('spawn.ro-6', 3.4, 24.02, -18.7, -0.62);
+    r.mark('spawn.ro-3', -7.7, 0.02, -18.6, 0.58);
+    r.mark('spawn.ro-6', 3.4, 24.02, -18.7, 0.35);
     for (const [x, y, z] of [[-20, 0, 4], [-8, 0, 10], [2, 0, 0], [22, 10, 8], [30, 20.4, 2]]) r.mark('rubbing', x, y, z);
   },
 };
