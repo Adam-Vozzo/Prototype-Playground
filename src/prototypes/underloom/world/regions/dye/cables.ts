@@ -202,6 +202,18 @@ export const woad: Shape = (m, r) => {
   turned(m, px, 0, pz, [[0, 2.7], [0.4, 2.7], [0.6, 2.35], [2.8, 2.45], [3.1, 2.7], [3.4, 2.7]], 20, { ...lead, tint: low ? 0xccd8e0 : 0x88a8d0, glow: 0.45 });
   turned(m, px, 3.4, pz, [[0, 2.1], [1.4, 2.3], [2.6, 1.7], [3.6, 0.7], [4.4, 0.5], [9.4, 0.5]], 18, { ...copper, tint: low ? 0xe09060 : 0xa86444, glow: 0.45 });
   for (const y of [1.2, 2.2]) turned(m, px, y, pz, [[0, 2.48], [0.16, 2.52]], 20, deco({ ...copper, tint: low ? 0xffb880 : 0xc88860, glow: 0.45 }), { caps: false });
+  // From the Lift the pump hides both contacts. The feed goes the long way round it.
+  const pins: P[] = [[13.12, 2.96, -10], [13.12, 2.96, -6.8], [13.12, 2.96, -3.6], [13.12, 2.96, -0.5]];
+  const feed = deco({ tex: 'roving', tint: 0xc58248, glow: 0.57 });
+  for (const [x, y, z] of pins) {
+    m.bar([12.08, y - 0.86, z], [x + 0.12, y - 0.86, z], 0.115, feed, 8);
+    ribs(m, x, y - 0.87, z, 0.87, 0.34, 3, pale, 0.92, true, 10, false);
+  }
+  const line: P[] = [[12.06, 3.52, -10.3], ...pins, [14.6, 1.88, 1.4]];
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]];
+    limb(m, [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.26, (a[2] + b[2]) / 2], b], () => 0.058, feed, () => [0xe6a161, 0.65], { n: 5, fine: 2 });
+  }
   // Its eye: black until it runs.
   m.at(px - 2.42, 1.7, pz, -Math.PI / 2, () => {
     turned(m, 0, 0, 0, [[0, 0]], 3, black);

@@ -307,6 +307,23 @@ export const berth: Shape = (m, r) => {
     for (const [f, t, tint] of [[0.1, 1.2, 0xfff0d0], [1.2, 1.5, 0x5a4a62], [1.5, 1.75, 0xfff0d0]] as const) for (const s of [-1, 1]) m.quad(...((s > 0 ? [to(f, -0.17), to(t, -0.2), to(t, 0.2), to(f, 0.17)] : [to(t, -0.2), to(f, -0.17), to(f, 0.17), to(t, 0.2)]).map(([u, v]): P => [u, v, s * 0.17]) as [P, P, P, P]), { tex: 'plain', tint, glow: 0.3, solid: false, cell: 9 });
   });
 
+  // A boarded windbreak on the uphill side of the Shed door. The lower rail follows the rise of the stair.
+  const shed = r.doors['re-7'], end = shed.at[0] - shed.wide / 2 - 1.18;
+  const facing = deco({ ...boards, solid: false, tint: 0x426765 }), edging = deco({ ...timber, solid: false, tint: 0x354649 });
+  const sill = (x: number) => 15.6 + Math.min(0, (x + 2.6) * 8 / 9.6);
+  // A continuous lining behind the planks, down to the stair string at the far end.
+  m.quad([end, 15.5, 15.94], [end - 4.32, sill(end - 4.32) - 0.17, 15.94],
+    [end - 4.32, 16 + shed.high + 0.54, 15.94], [end, 16 + shed.high + 0.54, 15.94], facing);
+  for (let j = 0; j < 9; j++) {
+    const x = end - (j + 0.5) * 0.48, y = sill(x);
+    m.box(x, y, 15.77 + (j % 2) * 0.014, 0.484, 16 + shed.high + 0.54 - y, 0.22, { ...facing, tint: j % 3 ? 0x426765 : 0x4c7370 }, j === 0 ? 'w' : j === 8 ? 'e' : 'ew');
+  }
+  for (const x of [end - 4.21, end - 2.17, end - 0.09]) {
+    m.box(x, sill(x) - 0.04, 15.63, 0.22, 16 + shed.high + 0.57 - sill(x), 0.28, edging);
+    m.box(x, 16 + shed.high + 0.22, 15.63, 0.25, 0.12, 0.31, deco({ ...iron, solid: false, tint: 0xd5a45d, glow: 0.4 }));
+  }
+  m.box(end - 2.16, 16 + shed.high + 0.52, 15.73, 4.38, 0.18, 0.42, edging);
+  for (const h of [0.28, 1.43]) beam(m, [end - 4.25, sill(end - 4.25) + h, 15.56], [end, 15.6 + h, 15.56], 0.16, 0.18, edging);
   // The stair for people with shopping: along the edge, round the corner, and along the other one.
   handrails(m);
   const stair = { coat: { ...boards, tint: 0xc1b39e }, frame: { ...timber, tint: 0x34605e } };
