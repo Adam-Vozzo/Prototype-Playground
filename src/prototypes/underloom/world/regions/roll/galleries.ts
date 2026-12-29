@@ -16,7 +16,8 @@ const PI = Math.PI,
  */
 export const galleries: Shape = (m, r) => {
   // Forty layers were not forty of the same cloth.
-  const side = (i: number): Coat => ({ tex: 'worsted', solid: 'cloth', foot: 0.25, cell: 4, tint: layer[((i % 5) + 5) % 5], glow: 0.035 }),
+  const weaves = ['rollDamask', 'rollSprig', 'worsted', 'rollTwill', 'rollSprig'] as const,
+    side = (i: number): Coat => ({ tex: weaves[((i % 5) + 5) % 5], solid: 'cloth', foot: 0.25, cell: 4, tint: layer[((i % 5) + 5) % 5], glow: 0.035 }),
     top = moss(0xc0d4a4),
     silver = (glow = 0.12): Coat => deco({ tex: 'plain', tint: 0xb4c8b8, glow });
   // The room is a hole itself: its walls are the next layers out, one over the other, and what ate the rest has been along the top of each.
@@ -24,6 +25,27 @@ export const galleries: Shape = (m, r) => {
   for (let j = 0; j < 5; j++) r.walls({ ...side(j), foot: j ? 0 : 0.34, tint: [0x63777a, 0x526663, 0x677a7d, 0x647475, 0x475963][j] },
     { from: laps[j], to: laps[j + 1], reveal: { ...k.edge, tint: 0x9cc0ac } });
   turns(m, 29.42, 13.42, -13.42, 11.4, 25.8, [0x678587, 0xa0b4a0, 0x728f90, 0xb0bfa8, 0x6d8b94, 0x576f78, 0x889b94]);
+  // Where the roll is cut, the same laps turn up at both sides of the well.
+  // Keep the bottom courses behind the people in the wall and leave the seam to the press open.
+  for (const s of [-1, 1]) {
+    const levels = s > 0 ? [11.4, 13.1, 15, 16.2, 18.8, 21, 22.5, 25.1] : [18.5, 20.1, 22.6, 24, 26];
+    const on = (z: number, y: number, o: number): P => {
+      const radius = 44 - y;
+      const rise = radius - Math.sqrt(radius ** 2 - (z - 2) ** 2);
+      return [s * (29.41 - o), y + rise * Math.min(1, (27.8 - y) / 9), z];
+    };
+    for (let j = 1; j < levels.length; j++) {
+      const edge: P[] = [], tint = layer[(j + 1) % 5];
+      for (let i = 0; i <= 24; i++) {
+        const at = (u: number, v: number, d = 0): P => on(mix(-13.39, 13.39, u / 24), mix(levels[j - 1], levels[j], v), 0.04 + (1 - v) * 0.19 + d);
+        edge.push(at(i, 0));
+        if (!i) continue;
+        facing(m, [at(i - 1, 0), at(i, 0), at(i, 1), at(i - 1, 1)], [0, 15, 0], { ...side(j), solid: false, tint });
+        facing(m, [at(i - 1, 0, -0.24), at(i, 0, -0.24), at(i, 0), at(i - 1, 0)], [0, 0, 0], deco({ tex: 'rolledge', tint: 0x495c60 }));
+      }
+      tube(m, edge, 0.065, deco({ tex: 'worsted', tint: 0xb7c9b8, glow: 0.11 }), { n: 5, caps: false });
+    }
+  }
   r.floor(moss(0x728a86));
   r.ceiling({ ...k.edge, foot: 0, tint: 0x5c6c5c, cell: 8 });
 
@@ -77,13 +99,28 @@ export const galleries: Shape = (m, r) => {
     if (o.crest === undefined) return;
     const c = chance(m, h.u, h.y, deep, 40 + salt),
       cuts = Math.max(3, Math.round((u1 - u0) / 1.3)),
-      high = Array.from({ length: cuts + 1 }, (_, i) => o.crest! * (0.25 + 0.55 * Math.abs(Math.sin(i * 1.27 + salt)) + c() * 0.35));
+      high = Array.from({ length: cuts + 1 }, (_, i) => o.crest! * (0.25 + 0.55 * Math.abs(Math.sin(i * 1.27 + salt)) + c() * 0.35) + (u1 - u0 > 12 ? 0.018 * (mix(u0, u1, i / cuts) - 2) ** 2 : 0));
     for (let i = 0; i < cuts; i++) {
       const [a, b] = [mix(u0, u1, i / cuts), mix(u0, u1, (i + 1) / cuts)],
         [ya, yb] = [y1 + high[i], y1 + high[i + 1]];
       facing(m, [to(a, y1, 0), to(b, y1, 0), to(b, yb, 0), to(a, ya, 0)], front, side(salt));
       facing(m, [to(a, y1, deep), to(b, y1, deep), to(b, yb, deep), to(a, ya, deep)], back, side(salt + last + 1));
       facing(m, [to(a, ya, 0), to(b, yb, 0), to(b, yb, deep), to(a, ya, deep)], to((a + b) / 2, y1 + 40, deep / 2), { ...top, tint: 0xd4e0c4 });
+    }
+    // Above the high bites the ribs of the roll are still whole. A turned welt
+    // lies on either face, level with the bottom of the frayed edge at the centre.
+    if (u1 - u0 > 12) {
+      for (const [o, sign] of [[0, -1], [deep, 1]]) {
+        const stitch: P[] = [];
+        for (let j = 0; j <= cuts; j++) {
+          const u = mix(u0, u1, j / cuts), y = y1 + 0.018 * (u - 2) ** 2;
+          stitch.push(to(u, y, o + sign * 0.03));
+          if (!j) continue;
+          const [a, b] = [stitch[j - 1], stitch[j]];
+          facing(m, [a, b, to(u, y + 0.4, o + sign * 0.03), to(mix(u0, u1, (j - 1) / cuts), a[1] + 0.4, o + sign * 0.03)], sign > 0 ? back : front, deco({ tex: 'rollTwill', tint: 0x9cae95, glow: 0.06 }));
+        }
+        tube(m, stitch, 0.066, deco({ tex: 'worsted', tint: 0xbbccaa, glow: 0.16 }), { n: 6, caps: false });
+      }
     }
     for (const [i, u] of [[0, u0], [cuts, u1]]) if (o.ends?.includes(u)) facing(m, [to(u, y1, 0), to(u, y1, deep), to(u, y1 + high[i], deep), to(u, y1 + high[i], 0)], to(u + (u === u0 ? -9 : 9), y1, 0), side(salt + 2));
   };
@@ -143,7 +180,7 @@ export const galleries: Shape = (m, r) => {
         q = Array.from({ length: 7 }, (_, i): [number, number, number] => [(c() - 0.5) * 0.3 * w - w / 2 + i * 0.03 * w, (c() - 0.5) * 0.3 * w + w / 2 - i * 0.05 * w, 0.12 + Math.sin(i * 1.1) * 0.16]);
       for (let i = 1; i < 7; i++) {
         const [a, b, ya, yb] = [q[i - 1], q[i], -((i - 1) / 6) * h, -(i / 6) * h];
-        m.quad([b[0], yb - (i === 6 ? c() * 0.8 : 0), b[2]], [b[1], yb, b[2]], [a[1], ya, a[2]], [a[0], ya, a[2]], { ...side(i0), solid: false, double: true, cell: 99 });
+        m.quad([b[0], yb - (i === 6 ? c() * 0.8 : 0), b[2]], [b[1], yb, b[2]], [a[1], ya, a[2]], [a[0], ya, a[2]], { ...side(i0), tex: 'worsted', solid: false, double: true, cell: 99 });
       }
     });
   const bare = { hem: false, top, side: { ...k.edge, tint: 0x9cac94, foot: 0 } };
