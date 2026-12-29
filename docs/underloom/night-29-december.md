@@ -7,7 +7,9 @@ The owner: "good progress, start winding down agents for the night". Fifteen hel
 2. Then publish it, and only then take up the branches below.
 
 ## Merged on the evening of the 29th, not in the version before it
-Places for the story, ways home and the map's marks, how movement feels, ten trades for old tools, the flood seen and Pim's answer, Mr Snell at Vent Foot, the town showing what one did, eight boss rooms, the Dyeworks in five colours, the Court, the first enemy staged, the mends for the Creel, the lighter setting, what Ravel has found showing on Ravel, two climbs for the skilled.
+Places for the story, ways home and the map's marks, how movement feels, ten trades for old tools, the flood seen and Pim's answer, Mr Snell at Vent Foot, the town showing what one did, eight boss rooms, the Dyeworks in five colours, the Court, the first enemy staged, the mends for the Creel, the lighter setting, what Ravel has found showing on Ravel, two climbs for the skilled, Pike, Tinea and the Old Kite shorter and with their weaknesses seen.
+
+Live since that evening: pull request 158, which ends before all of these. The rooms of all twelve regions were looked over once on the state with everything in it, and nothing was wrong with them; the rest of the check wasn't run.
 
 ## Half done, on branches, not checked, not to be merged as they are
 | Branch | At | What it is | Missing |
@@ -26,6 +28,9 @@ Places for the story, ways home and the map's marks, how movement feels, ten tra
 - The climbs in [handover/perches.md](handover/perches.md), the window in the Treadles among them.
 
 ## Known faults
+- The peaceful endings of the Pike and the Old Kite: `tools/underloom/boss/peace.js` doesn't bring them about, neither now nor before the fights were shortened. Find out whether it is the script or the game.
+- The Pike's snap often starts too far off to be answered. Hitting without a pause is still the quickest way through him and Tinea.
+- The weaknesses of the Dowager, the Provost, Murrey, the Reader and Snell are only told by the Lens; those fights weren't measured again.
 - About half a second of black before the town in Pim's scene.
 - The kettle's steam in the dry ending is made of blocks.
 - A dotted patch in the Run: how the cloth is drawn, not found yet.
