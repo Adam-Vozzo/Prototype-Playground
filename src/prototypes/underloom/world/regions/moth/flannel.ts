@@ -106,7 +106,7 @@ export const hole: Shape = (m, r) => {
   // Its screw and both brass jaws are up by the left shoulder.
   const rim = (a: number, s: number, lift = 0): P => {
     const R = 7.83 + s;
-    return [12.43 - lift + 0.34 * Math.cos(a) + 1.92 * smooth(1.89, 2.07, a), 7.56 + R * Math.cos(a), 3.18 + R * Math.sin(a)];
+    return [12.43 - lift + 0.34 * Math.cos(a) + (1.2 + lift) * smooth(1.89, 2.07, a), 7.56 + R * Math.cos(a), 3.18 + R * Math.sin(a)];
   };
   const hoop = steps(-2.53, 2.07, 0.063),
     cross = [[-0.47, -1.13], [-0.43, 0.19], [-0.37, 0.3], [-0.24, 0.32], [-0.16, 0.31], [0.22, 0.32], [0.31, 0.29], [0.38, 0.16], [0.4, -1.18]];

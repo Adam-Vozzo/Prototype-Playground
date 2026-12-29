@@ -169,7 +169,7 @@ export const tinea: Shape = (m, r) => {
   });
   for (let j = 0; j < 8; j++) {
     const a = j * tau / 8;
-    c.tube(m, [hollow(a - 0.11, 0.88), hollow(a, 0.53), hollow(a + 0.11, 0.88)], 0.032, c.deco({ tex: 'twist', tint: 0xf9e5c1, glow: 0.55 }), { n: 5 });
+    c.tube(m, [hollow(a - 0.11, 0.88), hollow(a, 0.53), hollow(a + 0.11, 0.88)], 0.032, c.deco({ tex: 'twist', tint: 0xf9e5c1, glow: 0.55 }), { n: 5, mitre: true });
   }
   c.tube(m, around.map((a) => hollow(a, 1)), 0.052, c.deco({ tex: 'twist', tint: 0xffe8b0, glow: 0.64 }), { n: 5, caps: false });
   for (const [x, z, s] of [[9.53, 7.86, 0.34], [9.38, 8.12, 0.19], [9.62, 8.35, 0.12], [9.56, 8.76, 0.11]]) puffball(m, [x, 0.02, z], s);
