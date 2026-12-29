@@ -5,12 +5,10 @@ import { chemistry } from '../sim/elements';
 import { itemMesh } from '../sim/goods/standing';
 import { Skin } from '../look/materials';
 import type { Frame } from '../sim/strokes';
-import { needle } from './hero/acting';
 import { clamp, DOWN, UP, type Me } from './me';
 
 /**
- * The two fusses made over what is found. A patch, a spool or a temper is sat down with and sewn in: three seconds, any button ends it.
- * A stitch is held up to the light, and then a small figure of gold thread stands in the air in front of Ravel and does the thing, over
+ * The fuss made over a stitch. (Everything else that is found is wound on in passing: player/hero.ts, `wind`.) It is held up to the light, and then a small figure of gold thread stands in the air in front of Ravel and does the thing, over
  * and over, until the player has done it too. Nothing is explained that can be shown.
  */
 export interface Lesson {
@@ -21,8 +19,7 @@ export interface Lesson {
   draw(dt: number): void;
   dispose(): void;
 }
-export const SEW = 3,
-  HOLD = 2.5;
+const HOLD = 2.5;
 
 const teach: Record<string, { text: string; action: string }> = {
   running: { text: 'Dash. Once in the air as well', action: 'dash' },
@@ -63,8 +60,8 @@ export function makeLesson(me: Me): Lesson {
     if (p.move === 'dead' || p.seizedBy || waited > 5 || p.move === 'swim' || p.deep || hunted()) return -1;
     return p.grounded && (p.move === 'ground' || p.move === 'dash' || p.move === 'slide') && waited > 0.12 ? 1 : 0;
   }
-  function hold(kind: 'patch' | 'spool' | 'temper' | 'stitch') {
-    prop = itemMesh(kind, '', skin);
+  function hold() {
+    prop = itemMesh('stitch', '', skin);
     prop.scale.setScalar(0.01);
     g.scene.add(prop);
     me.drop();
@@ -76,34 +73,16 @@ export function makeLesson(me: Me): Lesson {
     prop?.removeFromParent();
     prop = null;
     waited = 0;
-    if (p.move === 'sit') me.to('ground');
   }
 
   function update(dt: number) {
-    const s = p.sewing,
-      l = p.learning;
-    if (s) {
-      if (!s.t) {
-        const ok = leisure(dt);
-        if (!ok) return;
-        if (ok > 0) hold(s.kind);
-        s.t = 1e-3;
-        if (ok < 0) s.t = SEW;
-      } else {
-        s.t += dt;
-        me.to('sit');
-      }
-      if (s.t < SEW && !(s.t > 0.35 && (enough() || p.hp <= 0 || me.stun > 0))) return;
-      let_go();
-      p.sewing = null;
-      return s.done();
-    }
+    const l = p.learning;
     if (l) {
       if (!l.t) {
         const ok = leisure(dt);
         if (!ok) return;
         if (ok > 0) {
-          hold('stitch');
+          hold();
           l.t = 1e-3;
         } else l.t = HOLD;
         const it = stitches[l.id];
@@ -184,31 +163,10 @@ export function makeLesson(me: Me): Lesson {
 
   function draw(dt: number) {
     if (!prop) return;
-    const s = p.sewing,
-      l = p.learning,
+    const l = p.learning,
       { strokes } = chemistry(g),
       near = (x: number, y: number, z: number, out: V3) => out.set(x, y, z).applyAxisAngle(UP, p.yaw).add(p.pos);
     skin.light(g.light, near(0, 1, 0.3, q), dt);
-    if (s) {
-      const k = Math.min(1, s.t / 0.3) * (1 - clamp((s.t - SEW + 0.25) / 0.25, 0, 1));
-      near(0.09, 0.45, 0.33, prop.position);
-      prop.rotation.set(-0.7, p.yaw + 0.3, 0.1);
-      prop.scale.setScalar(Math.max(0.01, 0.5 * k));
-      needle(s.kind, s.t, to);
-      near(to.x, to.y, to.z, to);
-      if (s.kind !== 'temper') strokes.line(prop.position, to, 0.045, 'thread', 0, gold, 0.95 * k, 0.4);
-      // Once a pull, once a turn, or every blow.
-      const n = Math.floor(s.t * (s.kind === 'temper' ? 1.5 : 1.9) + (s.kind === 'temper' ? 0.42 : 0));
-      if (n > beat) {
-        beat = n;
-        if (s.kind === 'temper') {
-          g.sound.play('clink', prop.position, { pitch: 1.1 + 0.1 * n });
-          g.fx.burst('spark', prop.position, { count: 12, speed: 4, color: 0xffa040 });
-          g.shake(0.12);
-        } else g.sound.play('mend-start', prop.position, { gain: 0.5, pitch: 1 + 0.09 * n });
-      }
-      return;
-    }
     if (!l) return;
     const up = T.MathUtils.smoothstep(l.t, 0.25, 0.8),
       away = T.MathUtils.smoothstep(l.t, 1.95, 2.35);
@@ -239,7 +197,7 @@ export function makeLesson(me: Me): Lesson {
   }
   return {
     update,
-    busy: () => !!((p.sewing && p.sewing.t > 0) || (p.learning && p.learning.t > 0)),
+    busy: () => !!(p.learning && p.learning.t > 0),
     draw,
     dispose() {
       for (const s of stops) s();

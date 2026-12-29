@@ -47,7 +47,6 @@ export function cue(s: Scene): string {
   if (p.seizedBy) base = 'seized';
   else if (p.move === 'pole') base = 'pole-' + (p.pole?.stance ?? 'stand');
   else if (p.learning && p.learning.t > 0) base = 'learn';
-  else if (p.move === 'sit' && p.sewing) base = 'sew';
   else if (p.move === 'ground' && p.lain != null) base = p.lain < 0 ? 'lie' : p.lain < SAT ? 'situp' : 'getup';
   else if (p.move === 'ground') base = p.crouch ? 'crouch' : (p.mending ?? 0) > 0 ? 'mend' : 'ground';
   else if (p.move === 'air') base = p.turn ? (p.turn.t < 0 ? 'coil' : 'flung') : s.kick < 0.42 ? 'kick' : 'air';
@@ -324,44 +323,6 @@ function receive(s: Scene, o: Pose, t: number) {
     h.palm.set(-h.side * 0.6, lerp(1, 0.5, high), -0.2);
     h.fingers.set(h.side * 0.25 * high, 1, 0.3);
   }
-}
-/** Where the working hand is, `t` seconds into sewing something in: long pulls, round and round, or three blows. Node space. */
-export function needle(kind: string, t: number, out: T.Vector3) {
-  if (kind === 'spool') {
-    const n = t * 1.9 * 2 * PI;
-    return out.set(-0.05 + 0.1 * sin(n), 0.47 + 0.1 * cos(n), 0.33);
-  }
-  if (kind === 'temper') {
-    // Slow up, quick down, a small bounce.
-    const n = (t * 1.5 + 0.42) % 1,
-      k = n < 0.12 ? 0.25 * sin((n / 0.12) * PI) : n < 0.8 ? smooth(n, 0.12, 0.8) : 1 - ((n - 0.8) / 0.2) ** 2;
-    return out.set(-0.03 - 0.12 * k, 0.5 + 0.42 * k, 0.32 - 0.16 * k);
-  }
-  const pull = 0.5 - 0.5 * cos(t * 1.9 * 2 * PI);
-  return out.set(0.03 - 0.3 * pull, 0.45 + 0.27 * pull, 0.29 + 0.04 * pull);
-}
-/** Cross-legged with it in the lap. */
-function sew(o: Pose, kind: string, t: number) {
-  const done = smooth(t, 2.7, 2.95);
-  o.chest.set(0.42 - 0.3 * done, 0.12, 0);
-  o.neck.set(0.24 - 0.2 * done, 0.05, 0);
-  o.head.set(0.36 - 0.5 * done, 0.05, 0.08);
-  o.look = 0;
-  o.lids = done;
-  o.sling();
-  const [L, R] = o.arms;
-  L.to(0.17, 0.4, 0.23, 0.6);
-  L.elbow.set(1, -0.1, -0.5);
-  L.palm.set(-0.8, 0.5, 0);
-  L.fingers.set(-0.3, -0.1, 1);
-  needle(kind, t, a);
-  R.to(a.x, a.y, a.z, 0.9);
-  R.elbow.set(-1, 0.1, -0.4);
-  R.palm.set(0.5, -0.6, -0.3);
-  R.fingers.set(0.6, -0.4, 0.6);
-  o.chest.y += a.x * 0.35;
-  o.head.y -= a.x * 0.2;
-  if (kind === 'temper') o.chest.x += 0.25 * (0.9 - a.y);
 }
 function slide(s: Scene, o: Pose) {
   const t = s.p.moveTime,
@@ -859,7 +820,6 @@ function sit(s: Scene, o: Pose) {
   stand(s, o, 1, 0.075, 0.27, 0, 1.25);
   o.legs[0].knee.set(1, 0.12, 0.35);
   o.legs[1].knee.set(-1, 0.12, 0.35);
-  if (s.p.sewing) return sew(o, s.p.sewing.kind, s.p.sewing.t);
   o.arms[0].to(0.19, 0.215 - 0.01 * sleep, 0.17, 0.35);
   o.arms[0].palm.set(0, -1, 0);
   o.arms[0].fingers.set(-0.5, -0.3, 0.8);

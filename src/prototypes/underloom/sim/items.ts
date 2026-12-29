@@ -92,8 +92,8 @@ export function sewUp(game: Game) {
 }
 const queue = new WeakMap<Game, Promise<void>>();
 /**
- * It is yours, and saved, at once. Resolves when the fuss is over: straight away for small things, after the sewing for a patch, a
- * spool or a temper, after the lesson for a stitch. Two in a row take turns.
+ * It is yours, and saved, at once. Resolves when the fuss is over: straight away for most things, after the lesson for a stitch. Two in a row
+ * take turns.
  */
 export function give(game: Game, item: Gift): Promise<void> {
   game = root(game);
@@ -173,19 +173,15 @@ function take(game: Game, item: Gift): (() => Promise<void>) | void {
       else kit.tempers = Math.min(TEMPER.length - 1, kit.tempers + 1);
       const n = kit.patches,
         whole = kind === 'patch' && n % PATCHES === 0;
-      return () =>
-        sew(game, kind, () => {
-          fitNotions(game);
-          if (whole) p.heal(p.hpMax);
-          if (kind === 'spool') p.thread = p.threadMax;
-          at.copy(p.pos).y += 0.7;
-          game.sound.play('get.sewn', at);
-          game.fx.burst('thread', at, { count: 24, color: kind === 'temper' ? 0xff8a3a : 0xe9b44c, speed: 3 });
-          if (whole) got('A Stitch of Health', `Three patches give you one more stitch of health. You have ${p.hpMax} now.`);
-          else if (kind === 'patch') got('A Patch', `${n % PATCHES} of ${PATCHES} patches for another stitch of health. Good cloth, cut square.`);
-          else if (kind === 'spool') got('A Spool', `You can carry one more thread. That makes ${p.threadMax}.`, what ? String(what) : undefined);
-          else got('A Temper', 'The Crook hits harder. Hot oil and a cold stone.');
-        });
+      fitNotions(game);
+      if (whole) p.heal(p.hpMax);
+      if (kind === 'spool') p.thread = p.threadMax;
+      // Wound on in passing, and it shows: player/hero.ts.
+      game.sound.play('get.' + kind, at);
+      if (whole) return got('A Stitch of Health', `Three patches give you one more stitch of health. You have ${p.hpMax} now.`);
+      if (kind === 'patch') return got('A Patch', `${n % PATCHES} of ${PATCHES} patches for another stitch of health. Good cloth, cut square.`);
+      if (kind === 'spool') return got('A Spool', `You can carry one more thread. That makes ${p.threadMax}.`, what ? String(what) : undefined);
+      return got('A Temper', 'The Crook hits harder. Hot oil and a cold stone.');
     }
     case 'stitch': {
       const id = String(what);
@@ -198,21 +194,6 @@ function take(game: Game, item: Gift): (() => Promise<void>) | void {
     }
   }
 }
-/** Sit down and sew it in: three seconds, or until a button says enough. player/lesson.ts runs it. */
-const sew = (game: Game, kind: 'patch' | 'spool' | 'temper', then: () => void) =>
-  new Promise<void>((done) => {
-    const p = game.player;
-    game.sound.play('get.' + kind, p.pos);
-    p.sewing = {
-      kind,
-      t: 0,
-      done() {
-        then();
-        done();
-      },
-    };
-  });
-
 /** The thing itself, for a room to add. Walking into it takes it. */
 export function itemEntity(game: Game, item: ItemPlan, at: V3): Entity {
   const e = standing(game, item, at, () => void give(game, item));
