@@ -286,7 +286,9 @@ export const steamlift: Shape = (m, r) => {
   const coil = Array.from({ length: 89 }, (_, j): P => {
     const t = j / 88, a = tau * (0.125 + (Math.sqrt((t - 0.33) ** 2 + 0.004) + t - 0.33) * 0.91),
       R = 10.25 - 2.4 * smooth(0, 0.19, t) - 4.14 * smooth(0.41, 0.87, t);
-    return [R * Math.sin(a), 26 + 20 * t, R * Math.cos(a)];
+    // Take the first bend high enough to clear the crown of the dial.
+    const rise = 2.45 * smooth(0.23, 0.4, t) * smooth(0.83, 0.43, t);
+    return [R * Math.sin(a), 26 + 20 * t + rise, R * Math.cos(a)];
   });
   limb(m, coil, () => 0.48, { tex: 'planished', solid: 'metal' }, patina, { n: 14, fine: 1 });
   for (let i = 1; i < 88; i += 7) {
@@ -308,10 +310,11 @@ export const steamlift: Shape = (m, r) => {
   r.ceiling(wall, { y: 55.45 });
   r.mark('breath', 0, 0.4, 0);
   r.mist(0, 0.2, 0, 7, 12, 7, 0xffc27c, 0.048);
-  r.mist(0, 9, 0, 9, 26, 9, 0xffe8ca, 0.028);
-  r.mist(0, 20, 0, 11, 26, 11, 0xffdc9a, 0.016);
+  r.mist(0, 9, 0, 9, 26, 9, 0x42e6b7, 0.022);
+  r.mist(0, 20, 0, 11, 26, 11, 0x70ffda, 0.013);
   portal(m, r, 'dy-9', { tint: 0xd8dcd4 });
-  portal(m, r, 'dy-10', { tint: 0xd8dcd4 });
+  portal(m, r, 'dy-10', { tint: 0xf3ba76 });
+  m.lamp(0.5, 3.4, 9.4, 0xff732a, 10, 6);
   for (const [y, k] of [[14, 0.36], [28, 0.42], [42, 2.5]] as const) m.lamp(0, y, 0, 0xfff4e8, 19, 1.3 * k);
   for (const [x, z] of [[5.6, 3], [-5.8, 3], [3, -5.8]] as const) r.mark('den', x, 0, z);
   for (const [x, y, z] of [[0, 8, 0], [2, 18, 2], [-2, 27, -1]] as const) r.mark('haunt', x, y, z);

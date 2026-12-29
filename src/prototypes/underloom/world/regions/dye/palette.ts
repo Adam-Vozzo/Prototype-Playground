@@ -43,7 +43,7 @@ const palettes: Record<string, Palette> = {
   /** A hall full of steam by daylight, over a drain that every colour goes down. */
   dyeMixing: {
     ...air,
-    fog: 0x986972,
+    fog: 0x714a87,
     fogNear: 19,
     fogFar: 180,
     skyTop: 0x98a4a4,
@@ -52,7 +52,7 @@ const palettes: Record<string, Palette> = {
     far: 0xb4bcb8,
     sun: 0xf4ecda,
     sunPower: 1.4,
-    ambient: 0x898297,
+    ambient: 0x9276b3,
     ground: 0x885766,
     shadow: 0x32223a,
     accent: 0xa83a5e,
@@ -273,10 +273,10 @@ const palettes: Record<string, Palette> = {
     grade: 0.32,
     faded: 0,
   },
-  /** White breath in a white chimney. */
+  /** Copper vapour above the furnace. */
   dyeLift: {
     ...air,
-    fog: 0xffdeb1,
+    fog: 0x2f9684,
     fogNear: 18,
     fogFar: 138,
     skyTop: 0xccd8d4,
@@ -285,8 +285,8 @@ const palettes: Record<string, Palette> = {
     far: 0xdce4de,
     sun: 0xfff8ec,
     sunPower: 1.4,
-    ambient: 0x9dabb0,
-    ground: 0xba7554,
+    ambient: 0x68afac,
+    ground: 0xb87549,
     shadow: 0x2c3a3c,
     accent: 0x2f9a7c,
     grade: 0.32,
@@ -304,8 +304,8 @@ const palettes: Record<string, Palette> = {
     far: 0xe4d8c8,
     sun: 0xfff0d8,
     sunPower: 1.3,
-    ambient: 0xc0b8b0,
-    ground: 0xb8a898,
+    ambient: 0xb79b9f,
+    ground: 0xd2907c,
     shadow: 0x3a3034,
     accent: 0xb23a2c,
     grade: 0.32,

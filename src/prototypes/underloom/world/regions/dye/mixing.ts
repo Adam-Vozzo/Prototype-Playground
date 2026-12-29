@@ -11,7 +11,7 @@ import { b, beam, d, deck as floorOf, drained, eye, flight, floor, guard as guar
 import { gutters, mixingDress, mouths, PLUM, RIBBON, vatLevel as LEVEL } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
 import { rollers } from './rollers';
-import { smooth } from './skin';
+import { skin, smooth } from './skin';
 
 const RIM = 7,
   /** How high the nose of the gallery is. Three metres under the shutter: from higher up its own stones hide the vat. */
@@ -117,7 +117,7 @@ export const mixing: Shape = (m, r) => {
   const tone: Tone = (x, y, z) => {
     const side = Math.min(1, Math.min(Math.abs(x) / 27.4, Math.abs(z) / 23.4)),
       up = Math.min(1, Math.max(0, y / 31)),
-      air = blend(blend(low ? 0xb4a5a0 : 0xaa7970, 0x674956, side ** 3 * 0.85), 0x392d42, smooth(0.24, 1, up)),
+      air = blend(blend(low ? 0xb4a5a0 : 0xaa7970, 0x674956, side ** 3 * 0.85), 0x351c52, smooth(0.24, 1, up)),
       vat = smooth(0, -19, x) * (1 - smooth(LEVEL, 24, y)) * (low ? 0.12 : 0.82);
     // Where the dye stood it has stayed, as far as steam lets stone keep anything.
     if (low && x < -3 && y < LEVEL) return blend(over(z), 0x67505b, 0.36);
@@ -167,7 +167,7 @@ export const mixing: Shape = (m, r) => {
     far[s].band(feet(s, arcade([...wide], 2.3, 4.4, 15, 25.4)), dim(s, 0.3, 25.2), 2.6);
   }
 
-  const vault = roof(m, r, 22, { holes: [[-14, -6, -5, 5]], coat: { ...stone, foot: 0, cell: 4.5 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), 0xb78169, 0.57), glow: 0.22 }) });
+  const vault = roof(m, r, 22, { holes: [[-14, -6, -5, 5]], coat: { ...stone, foot: 0, cell: 4.5 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), 0xa97ca6, 0.45), glow: 0.22 }) });
   eye(m, r, [-14, -6, -5, 5], { power: 2.4, color: 0xf6f2e6 });
   piers(m, r, 22, (x) => (x > -6 && x < 0 ? RIM : 0), { coat: { ...stone, tint: 0x9a7064, glow: 0.09, cell: 2.2 } });
   rollers(m, low, vault);
@@ -209,6 +209,17 @@ export const mixing: Shape = (m, r) => {
     guard = (y: number, ...pts: Q[]) => guardOf(m, pts.map(([x, z]): P => [x, y, z]), { ...iron, tint: 0x6a6460, cell: 6 }),
     leg = (x: number, z: number, top: number, yaw = 0) => m.at(x, 0, z, yaw, () => d.pier(m, 0, 0, 0, 1.5, top, { coat: { ...stone, tint: 0xb0b6b0, glow: 0.15, cell: 3.6 } }));
   deck(24, [[14.3, -23.4], [16.6, -23.4], [16.6, -20.2], [14.3, -20.2]], [[16.6, -23.4], [20.2, -23.4], [20.2, -20.2], [16.6, -20.2]], [[20.2, -23.4], [22.6, -23.4], [22.6, -20.2], [20.2, -20.2]], [[16.6, -20.2], [20.2, -20.2], [20.2, -17.6], [16.6, -17.6]]);
+  // The damp end of a swatch. Keep it on the stone, clear of the treads.
+  for (const [z0, z1, y] of [[-23.39, -17.61, 24], [-11.19, -7.62, NOSE]]) {
+    const selvedge = [-1, -0.92, -0.83, -0.76, 0, 0.76, 0.83, 0.92, 1];
+    const rows = Array.from({ length: 16 }, (_, j) => selvedge.map((s): P => {
+      const z = z0 + (z1 - z0) * j / 15;
+      return [18.4 + 0.76 * s + 0.23 * Math.sin(z + 1), y + 0.022 + 0.014 * Math.cos(z * 3 + s), z];
+    }));
+    const gold = new Set(rows.flatMap(row => [row[2], row[6]]));
+    skin(m, rows, { tex: 'dyed', double: true, solid: false }, p =>
+      [gold.has(p) ? 0xffcc97 : blend(0x542081, 0x2750c6, smooth(-22, -10, p[2])), 0.83], { flip: true });
+  }
   flight(m, [18.4, NOSE, -11.2], [18.4, 24, -17.6], 3.6, { ...o, rail: 'lr' });
   deck(NOSE, [[16.6, -11.2], [20.2, -11.2], [20.2, -7.6], [16.6, -7.6]], [[16.6, -7.6], [20.2, -7.6], [12.5, -0.9], [10.4, -5.1]], [[10.4, -5.1], [12.5, -0.9], [13.8, 1.8], [11.4, 1.7], [7, -2.1], [6.4, -3.2], [6.8, -4.2]]);
   flight(m, [20.6, 18, -2.9], [13.2, NOSE, 0.4], 3.2, { ...o, rail: 'lr' });

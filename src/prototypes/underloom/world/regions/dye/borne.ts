@@ -102,18 +102,21 @@ export function vessel(m: Mason) {
   skin(m, ys.map(y => Array.from({ length: n }, (_, i) => at(i, y))), metal, ([x, y, z], normal) => {
     const shaft = smooth(25, 53, y), fire = smooth(10, 0, y),
       sheen = Math.max(0, -normal[0] * 0.56 + normal[2] * 0.83) ** 5,
-      blue = blend(0x263039, 0x66878b, 0.15 + 0.7 * sheen + 0.12 * Math.cos(Math.atan2(x, z) * 16));
-    return [blend(blend(blue, 0xae5936, fire * 0.62), 0xffdd9e, shaft), 0.62 + shaft * 0.36];
+      a = Math.atan2(x, z),
+      drip = Math.sin(13 * a + 0.07 * y) * Math.sin(6 * a) * 4.5,
+      stain = smooth(14, 29, y + drip) + 0.4 * Math.cos(16 * a),
+      green = blend(0x0c2031, 0x19ac84, 0.18 + 0.36 * sheen + 0.36 * stain);
+    return [blend(blend(green, 0xd97336, fire * 0.84), 0xffdd9e, shaft ** 2), 0.78 + shaft * 0.22];
   }, { flip: true, closed: true, skip: hole, uv: (i, j) => [i / 3, j / 3] });
   const strap = deco({ tex: 'iron', tint: 0x615656, glow: 0.54 }),
     stud = deco({ tex: 'planished', tint: 0xfeb775, glow: 0.73 });
   for (const y of [3, 8, 14, 20, 25, 34, 38, 43, 50]) for (let i = 0; i < n; i++) {
     if (hole(i, y)) continue;
     m.bar(at(i, y, 0.065), at(i + 1, y, 0.065), 0.18, strap, 6);
-    if (!(i % 2)) m.bar(at(i, y, 0.18), at(i, y, 0.32), 0.11, stud, 6);
+    if (!(i % 2)) m.bar(at(i, y, 0.18), at(i, y, 0.32), 0.11, stud, 4);
   }
   for (let i = 0; i < n; i += 8) for (let y = 0; y < 43; y++) {
-    if (!hole(i, y)) m.bar(at(i, y), at(i, y + 1), 0.073, strap, 5);
+    if (!hole(i, y)) m.bar(at(i, y), at(i, y + 1), 0.073, strap, 4);
   }
 }
 
@@ -123,16 +126,42 @@ export const gauges = [['e', 0, 29.9, 3.95], ['n', 3.6, 6.1, 2.03]] as const;
 export function pressure(m: Mason, r: ShapeKit) {
   const iron: Coat = { tex: 'iron', tint: 0x50342c, cell: 1.4, solid: 'metal', glow: 0.18 },
     brass = deco({ ...iron, tint: 0xffad54, glow: 0.72 }),
-    pipe = { ...iron, tint: 0x268879, glow: 0.42 };
+    pipe = { ...iron, tint: 0x12b584, glow: 0.77 };
   for (const [side, u, y, R] of gauges) along(m, r, side, () => m.at(0, 0, side === 'e' ? 1.94 : 1.52, 0, () => {
     const dot = (a: number, k: number, z: number): P => [u + Math.sin(a) * R * k, y + Math.cos(a) * R * k, z];
     m.bar([u, y, -1.95], [u, y, 0.56], R, pipe, 48);
     m.bar([u, y, 0.52], [u, y, 0.65], R * 0.91, iron, 48);
-    m.bar([u, y, 0.63], [u, y, 0.67], R * 0.82, deco({ tex: 'plain', tint: 0xffdea4, glow: 0.94 }), 48);
+    m.bar([u, y, 0.63], [u, y, 0.67], R * 0.82, deco({ tex: 'plain', tint: 0xffefbb, glow: 0.96 }), 48);
     for (let i = 0; i < 48; i++) {
       const a = i * tau / 48;
       m.bar(dot(a, 0.89, 0.65), dot(a + tau / 48, 0.89, 0.65), R * 0.039, brass, 6);
       if (i % 4 === 0) m.bar(dot(a, 0.96, 0.54), dot(a, 0.96, 0.62), 0.032 * R, brass, 6);
+    }
+    // The brass fan is enamelled like the tail of a peacock. A single
+    // pale eye catches the light at the crown of each feather.
+    const enamel = deco({ tex: 'plain', double: true });
+    for (let i = 0; i < 16; i++) {
+      const a = i * tau / 16, reach = 0.42 + Math.cos(2 * a) * 0.1 + (i % 2 ? 0 : 0.21);
+      const quill = (t: number, s: number) => dot(a + 0.191 * s * (1 - t ** 6) + 0.115 * t,
+        0.975 + reach * t, 0.19 + 0.21 * (1 - Math.abs(s)) - 0.35 * t);
+      const rows = [0, 0.36, 0.58, 0.82, 0.94, 1].map(t =>
+        [-1, -0.8, -0.52, 0, 0.52, 0.8, 1].map(s => quill(t, s)));
+      const eye = rows[2][3];
+      skin(m, rows, enamel, p => {
+        if (p === eye) return [0xffdc77, 1];
+        const n = Math.hypot(p[0] - u, p[1] - y) / R;
+        return [blend(0x026459, 0x26ffc2, (n - 1) * 1.46 + 0.5 * p[2]), 0.98];
+      });
+      for (const s of [-1, 1]) for (let j = 1; j < rows.length; j++) {
+        const k = s < 0 ? 0 : 6;
+        m.bar(rows[j - 1][k], rows[j][k], R * 0.009, brass, 4);
+      }
+    }
+    // Leave the sweep of the hand clear against ivory.
+    for (let i = 0; i < 96; i++) {
+      const a = i * tau / 96, b = a + tau / 96,
+        tip = (t: number) => dot(t, 0.44 + 0.074 * Math.cos(t * 12), 0.678);
+      m.quad(dot(a, 0.11, 0.678), dot(b, 0.11, 0.678), tip(b), tip(a), deco({ tint: i % 8 < 4 ? 0x17c28a : 0x099278, glow: 1 }));
     }
     for (let j = -12; j <= 12; j++) {
       const a = j * 0.18;
@@ -143,8 +172,9 @@ export function pressure(m: Mason, r: ShapeKit) {
     m.bar([u, y, 0.31], [exit, y, 0.31], 0.28, pipe, 12);
     for (let i = u + R + 0.3; i < exit; i += 1.8) m.bar([i, y, 0.31], [i + 0.15, y, 0.31], 0.35, brass, 12);
     if (side === 'e') m.bar([exit, y, 0.31], [7.3, 25.8, 2.16], 0.28, pipe, 12);
-    m.lamp(u, y, 1.2, 0xffbc6c, R * 2.3, 3);
+    m.lamp(u, y, 1.2, 0x1effb6, R * 2.3, 6);
   }));
+  r.halo(8.98, 30, 0, 0x26ffd4, 11, 0.19, 0.23);
   // The fire below the mesh draws the rising current in three rings.
   for (const R of [1.28, 2.36, 3.48]) {
     turned(m, 0, 0.014, 0, [[0, R + 0.1], [0.054, R + 0.05], [0.054, R - 0.05], [0, R - 0.1]], 48, brass, { caps: false });
