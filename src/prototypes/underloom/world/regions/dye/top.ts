@@ -31,15 +31,19 @@ export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: numb
 }
 
 /* ---------- The Drying Loft ---------- */
-const LOFT: Coat = { ...boards, tint: 0xf6e2c0, cell: 4, glow: 0.3 };
+const LOFT: Coat = { ...boards, tint: 0xdba880, cell: 1.8, glow: 0.12 };
 /** Linen with the day behind it: cream on a crest, the blue of milk in a fold, and wet along its hem. */
-const LINEN: [number, number] = [0xb09a78, 0xffeec8];
+const LINEN: [number, number] = [0x88636a, 0xffe5ba];
+const bolt: Coat = { tex: 'loomlinen', solid: 'cloth', cell: 99, double: true };
+const hem: Coat = { tex: 'twist', tint: 0xffdc9b, solid: false, glow: 0.45, cell: 99 };
 /** A sail: hung from a pole at `y`, with the wind from the broken side in it. x, z: the middle of its pole. `tied`: drawn to that end of its pole, -1 or 1, with a cord round it, like a curtain. */
 function sail(m: Mason, x: number, y: number, z: number, w: number, long: number, belly: number, tied = 0) {
-  const [nu, nv] = tied ? [14, 9] : [8, 7],
-    rows = Array.from({ length: nv + 1 }, (_, j) =>
+  const nu = tied ? 24 : 18,
+    edge = [0, 0.11, 0.28, 0.39, 0.61, 1.2, 2.3, 3.4],
+    heights = [...edge, ...Array.from({ length: 10 }, (_, j) => mix(3.4, long, (j + 1) / 10))],
+    rows = heights.map((h) =>
       Array.from({ length: nu + 1 }, (_, i): P => {
-        const [u, v] = [i / nu - 0.5, 1 - j / nv],
+        const [u, v] = [i / nu - 0.5, 1 - h / long],
           full = Math.sin(Math.min(1, v * 1.12) * 2.6) * belly;
         if (tied) {
           const drawn = smooth(0, 0.45, v),
@@ -49,10 +53,21 @@ function sail(m: Mason, x: number, y: number, z: number, w: number, long: number
         return [x + u * w * (1 - 0.1 * v) + full * 0.35, y - v * long + 0.35 * Math.cos(u * 5 + x) * v, z - full * (1 - 2.4 * u * u) + Math.sin(u * 19 + x) * 0.24 * (0.3 + v)];
       }),
     );
-  skin(m, rows, { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([a, h], n) => {
-    const v = (y - h) / long;
-    return [blend(LINEN[0], LINEN[1], 0.52 + 0.55 * n[0] * -1 + 0.3 * Math.sin(((a - x) / w) * 19 + x + 1.2) - 0.25 * smooth(0.86, 1, v) + 0.1 * smooth(0.6, 0, v)), 0.8];
-  });
+  const dip = blend(0x317577, 0xb46651, 0.5 + 0.5 * Math.cos(x + z));
+  skin(m, rows, bolt, ([a, h], n) => {
+    const v = (y - h) / long,
+      up = h - y + long - 0.35 * Math.cos(((a - x - belly * 0.18) / (w * 0.9)) * 5 + x),
+      daylight = smooth(14, -12, x) * (1 - smooth(14, 30, h)),
+      cloth = blend(LINEN[0], LINEN[1], 0.36 - n[0] * 0.63 + daylight * 0.55 + v * 0.1),
+      wet = 1 - smooth(0.55, 3.7, up + 0.28 * Math.sin(a * 3 + z));
+    return [blend(cloth, dip, wet * (up > 0.18 && up < 0.36 ? 0.12 : 0.72)), 0.27 + 0.54 * daylight];
+  }, { uv: (i, j) => [w * i / nu / 3, heights[j] / 3] });
+  for (let i = 1; i <= nu; i++) m.bar(rows[0][i - 1], rows[0][i], 0.042, hem, 5);
+  // A pair of iron clips takes the strain.
+  for (const s of [-1, 1]) {
+    const a = x + s * w * 0.39;
+    m.bar([a - 0.11, y + 0.1, z], [a + 0.11, y + 0.1, z], 0.18, deco({ tex: 'iron', tint: 0xb4825e }), 9);
+  }
 }
 /** Where the green one goes: from the stair to the high shelf in the far corner. */
 const FROM: P = [-0.3, 10, 19],
@@ -69,12 +84,17 @@ const green = (m: Mason) => {
         a = Math.sign(k) * Math.min(1.72, Math.abs(k) * 0.86) * (1 + (e ? 0.06 : 0)) * (s < 0 ? 0.8 : 1);
       return [FROM[0] + ux * s - uz * a, mix(FROM[1], TO[1], q) + 0.035 - 2.7 * Math.sin(q * Math.PI) - 0.1 * (1 - (a / 1.7) ** 2) * Math.sin(q * Math.PI) - (q > 0 && q < 1 ? e : e * 0.02), FROM[2] + uz * s + ux * a];
     };
-  skin(m, Array.from({ length: n + 1 }, (_, j) => [-2.5, -2, -1, 0, 1, 2, 2.5].map((k) => at(j ? ((j - 1) / (n - 1)) * (l + 2.5) : -1.15 + 0.15 * Math.sin(k * 4), k))), { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([x, , z], nor) => {
+  const across = [-2.5, -2, -1.91, -1.78, -1.68, -1, 0, 1, 1.68, 1.78, 1.91, 2, 2.5],
+    along = (j: number) => j ? ((j - 1) / (n - 1)) * (l + 2.5) : -1.15,
+    cloth = Array.from({ length: n + 1 }, (_, j) => across.map((k) => at(along(j) + (j ? 0 : 0.15 * Math.sin(k * 4)), k)));
+  skin(m, cloth, bolt, ([x, , z], nor) => {
     const t = ((x - FROM[0]) * ux + (z - FROM[2]) * uz) / l,
       side = Math.abs((x - FROM[0]) * -uz + (z - FROM[2]) * ux) / 1.8;
     // Yellow vat first, blue vat after; it shows at which end somebody held it.
-    return [blend(blend(0x6fae3c, 0x0f8a62, smooth(0.05, 0.55, t)), 0x087068, 0.6 * smooth(0.6, 1.05, t) + 0.3 * smooth(0.75, 1, side) + 0.25 * (1 - Math.abs(nor[1])) + 0.1 * Math.sin(t * 42)), 0.8];
-  });
+    const colour = blend(blend(0x91be47, 0x00af79, smooth(0.05, 0.55, t)), 0x005758, 0.6 * smooth(0.6, 1.05, t) + 0.3 * smooth(0.75, 1, side) + 0.25 * (1 - Math.abs(nor[1])) + 0.1 * Math.sin(t * 42));
+    return [blend(colour, 0xffe8af, side > 0.83 && side < 0.9 ? 0.85 : 0), 0.68];
+  }, { uv: (i, j) => [across[i] * 0.86 / 3, along(j) / 3] });
+  for (const i of [1, across.length - 2]) for (let j = 1; j <= n; j++) m.bar(cloth[j - 1][i], cloth[j][i], 0.044, hem, 6);
   // How it is made fast: over a round timber between two posts, which stand on the floor and carry the landing too, and nailed down behind under a batten.
   m.at(FROM[0], FROM[1], FROM[2], Math.atan2(-dx, -dz), () => {
     m.bar([-2.1, -0.18, 0.02], [2.1, -0.18, 0.02], 0.18, { ...boards, tint: 0xc8b08a, cell: 99, glow: 0.3 }, 10);
@@ -107,19 +127,20 @@ const tail = (m: Mason) => {
         return [x + 0.06 + wind + 0.26 * Math.sin(u * 17 + v * 2) * (0.25 + v), top - v * (12.2 + 0.5 * Math.sin(u * 4 + 1)), z + u * w * (1 - 0.24 * Math.sin(v * 2.4)) + 0.5 * v * v];
       }),
     );
-  skin(m, rows, { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([, y, a], n) => {
+  skin(m, rows, bolt, ([, y, a], n) => {
     const v = (top - y) / 12;
     // Its end has been in the yellow for longer than in the blue.
     return [blend(blend(blend(0x005a68, 0x008c50, smooth(0, 0.4, v)), 0x62ac18, smooth(0.45, 1, v)), 0x063c40, 0.45 * Math.abs(n[2]) + 0.12 * Math.sin(a * 6)), 0.85];
-  });
+  }, { uv: (i, j) => [i * w / 24, -j * 0.46] });
+  for (let i = 1; i <= 8; i++) m.bar(rows[10][i - 1], rows[10][i], 0.048, hem, 6);
   // It has been dripping since before anybody can remember.
   soak(m, LOFT, [[x + 0.4, z + 0.5, 0x6fd07c, 2.3]]);
 };
 /** What the air is like in there: milk, and over by the broken wall the sun in it. */
-const milk: Tone = (x, y, z) => blend(blend(0x9c9484, 0xd0c8b0, smooth(0, 22, y)), 0xfaecca, 0.75 * smooth(16, -18, x) + 0.25 * smooth(8, 34, y) + 0.05 * Math.sin(z * 0.5));
+const milk: Tone = (x, y, z) => blend(blend(0x764d4c, 0x47374b, smooth(0, 28, y)), 0xffce94, smooth(14, -18, x) * (1 - 0.62 * smooth(15, 34, y)) + 0.05 * Math.sin(z * 0.5));
 
-/** Where the boards stop on the two walls beside the mill's, and how much of the steam lies on them: more the higher, more the further from it, little round the door. */
-const END = 0.4,
+/** How much of the steam lies on the boards. More the higher, little round the door. */
+const END = -17.4,
   away: Tone = (x, y, z) => Math.min(1, Math.max(0.12 + 0.62 * smooth(5, 30, y), 0.95 * (z < -20 ? 0.78 * smooth(17, -17, x) : smooth(15, END, x))) - 0.34 * smooth(11, 3, Math.hypot(y - 25, z - 10)));
 
 /** How high the corner of the upper way is. */
@@ -129,9 +150,9 @@ const TIP = 18,
 /** A shutter bank above the Sample Book. The sill is where you stand to oil
  * the fan. Beyond the first post the leaves are gone with the broken wall. */
 function vents(m: Mason, wood: Coat) {
-  const oak = { ...wood, tint: 0xc09570, glow: 0.44, cell: 3 };
-  const ash = { ...boards, tint: 0xe8d0a4, glow: 0.66, cell: 4 };
-  const metal: Coat = { tex: 'iron', tint: 0x82664a, solid: 'metal', cell: 99, glow: 0.46 };
+  const oak = { ...wood, tint: 0x814933, glow: 0.21, cell: 3 };
+  const ash = { ...boards, tint: 0xbd7953, glow: 0.27, cell: 4 };
+  const metal: Coat = { tex: 'iron', tint: 0x513d38, solid: 'metal', cell: 99, glow: 0.19 };
   const bays = [0, 10, 17, 24];
   for (const z of bays) {
     m.box(-17.69, 14.04, z, 0.5, 20.96, 0.54, oak, 'bt');
@@ -142,27 +163,36 @@ function vents(m: Mason, wood: Coat) {
     for (const y of [14.04, 23.98, 34.34]) m.box(-17.74, y, z, 0.4, 0.46, b - a, oak, 'ns');
     // Each board slopes down and out. The air and the sun come through together.
     for (let j = 0; j < 20; j++) {
+      // The fan takes the place of the lower shutter in the first bay.
+      if (i === 1 && j >= 1 && j <= 9) continue;
       const y = 14.56 + j * 1.015;
       beam(m, [-17.93, y, z], [-17.62, y + 0.61, z], b - a - 0.46, 0.12, ash, 'ew');
     }
     for (const t of [a + 0.58, b - 0.58]) m.box(-17.54, 14.4, t, 0.16, 20.1, 0.17, oak, 'bt');
   }
   // An iron hoop, four stays behind it, and six pitched vanes on the spindle.
+  // A spindle seat across the daylight and a grille outside the moving parts.
+  beam(m, [-17.45, 14.45, 5], [-17.45, 24.18, 5], 0.32, 0.34, oak);
+  for (let i = -6; i <= 6; i++) if (i) {
+    const z = 5 + i * 0.72;
+    m.bar([-17.84, 14.44, z], [-17.84, 24.15, z], 0.042, metal, 5);
+  }
   const at = (a: number, r: number, x: number): P => [x, 19.96 + Math.sin(a) * r, 5 + Math.cos(a) * r];
   const step = Math.PI / 16;
   for (let i = 0; i < 32; i++)
-    m.bar(at(i * step, 3.81, -16.79), at((i + 1) * step, 3.81, -16.79), 0.12, metal, 6);
+    m.bar(at(i * step, 3.81, -16.79), at((i + 1) * step, 3.81, -16.79), 0.17, metal, 8);
   for (const s of [-1, 1]) {
-    beam(m, [-17.37, 14.42, 5 + s * 4.85], [-17.37, 24.18, 5 - s * 4.85], 0.3, 0.32, oak);
-    for (const y of [17.36, 22.56])
-      beam(m, [-17.4, y, 5 + s * 2.8], [-16.78, y, 5 + s * 2.8], 0.19, 0.19, metal);
+    for (const y of [17.36, 22.56]) {
+      beam(m, [-17.62, y, 5 + s * 4.85], [-16.78, y, 5 + s * 2.8], 0.22, 0.24, metal);
+    }
   }
   m.bar([-17.6, 19.96, 5], [-16.36, 19.96, 5], 0.38, metal, 12);
   m.bar([-16.86, 19.96, 5], [-16.48, 19.96, 5], 0.71, oak, 12);
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3 + 0.17;
     m.bar(at(a, 0.53, -16.75), at(a, 3.46, -16.75), 0.08, metal, 5);
-    m.quad(at(a, 0.8, -16.75), at(a, 3.45, -16.75), at(a + 0.48, 3.32, -17.11), at(a + 0.38, 0.97, -17.02), { ...ash, tint: 0x9ca99a, glow: 0.42, double: true });
+    m.quad(at(a, 0.8, -16.75), at(a, 3.45, -16.75), at(a + 0.54, 3.32, -17.11), at(a + 0.38, 0.97, -17.02), { ...ash, tint: 0x27474a, glow: 0.14, double: true });
+    m.bar(at(a, 3.45, -16.75), at(a + 0.54, 3.32, -17.11), 0.066, metal, 6);
   }
   // The boards run the length of the first bay, under the fan.
   m.box(-16.12, 13.74, 5.81, 1.47, 0.3, 6.42, wood, 'w', ash);
@@ -179,21 +209,19 @@ const dryingloft: Shape = (m, r) => {
   const wall: Coat = { tex: 'roving', solid: 'stone', tint: 0xf0d2a4, foot: 0.3, cell: 6, glow: 0.35 },
     wood: Coat = { ...d.bears.wood, tint: 0xb49c84, cell: 4, glow: 0.12 };
   r.floor(LOFT);
-  /* Three walls stand, and one of them is near enough to be one: the mill's own, boards on posts, with the door high up in it. It turns the one corner by a bay and
-   * then goes into the steam, and goes along behind the bench to where one comes in at the foot of the vent, paler and paler. What is over there has no shape at all, or it would only be a grey pane that one takes for a house. */
+  // The mill's boarding wraps round three sides. The light comes through the fourth.
   for (const s of ['n', 's', 'e'] as const) {
     r.wall(s, { ...wall, tex: 'plaster', cell: 14 });
-    if (s === 's') steam(m, r, s, milk, { y0: 0.02, y1: 35, w: 6.4, h: 4.4, glow: 0.85, smooth: true, x0: -END });
-    steam(m, r, s, (x, y, z) => blend(0xe2caa2, milk(x, y, z), away(x, y, z)), { y0: 0.02, y1: 35, w: 3.2, h: 3.2, glow: (x, y, z) => 0.42 + 0.43 * away(x, y, z), on: { tex: 'plank' }, smooth: true, x1: s === 's' ? -END : undefined });
+    steam(m, r, s, (x, y, z) => blend(blend(0x875550, 0xcb926c, smooth(0, 5, y)), milk(x, y, z), away(x, y, z)), { y0: 0.02, y1: 35, w: 2.6, h: 2.2, glow: (x, y, z) => 0.12 + 0.32 * away(x, y, z), on: { tex: 'plank' }, smooth: true });
   }
   // Its posts, from the floor to the roof, and three rails from one to the next.
-  const old = (x: number, y: number, z: number): Coat => ({ ...wood, tint: blend(0xb49c80, milk(x, y, z), 0.8 * away(x, y, z)), glow: 0.2 + 0.5 * away(x, y, z) });
+  const old = (x: number, y: number, z: number): Coat => ({ ...wood, tint: blend(0x956049, milk(x, y, z), 0.54 * away(x, y, z)), glow: 0.1 + 0.25 * away(x, y, z) });
   const up = (x: number, z: number, w: number, e: number, skip: string) => {
     for (let y = 0; y < 35; y += 7) m.box(x, y, z, w, 7, e, old(x, y + 3.5, z), 'bt' + skip);
   };
   const EAST = [-25.1, -15.6, -9.8, 0, 8.3, 11.96, 18.4, 25.1];
   for (const z of EAST) if (z !== 8.3 && z !== 11.96) up(17.1, z, 0.6, 0.8, 'e');
-  const SIDES = [[-1, 16.8, 8.7, END, -8.4, -17.4], [1, 16.8, 8.7, END]];
+  const SIDES = [[-1, 16.8, 8.7, 0.4, -8.4, END], [1, 16.8, 8.7, 0.4, -8.4, END]];
   for (const [s, , ...at] of SIDES) for (const x of at) if (x > -17) up(x, s * 25.1, 0.8, 0.6, s < 0 ? 'n' : 's');
   for (const y of [8.7, 17.6, 30]) {
     for (let i = 1; i < EAST.length; i++) m.box(17.2, y, (EAST[i - 1] + EAST[i]) / 2, 0.4, 0.5, EAST[i] - EAST[i - 1], old(17, y, (EAST[i - 1] + EAST[i]) / 2), 'ens');
@@ -286,15 +314,18 @@ const dryingloft: Shape = (m, r) => {
   }
   // What hangs there. All of it was going to be a colour by Friday.
   for (const [x, z, w, long, belly, tied] of [
-    [5.4, -21, 6, 25.6, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 25.2, 2], [8.4, -3, 7, 26, 1.8, 1], [-14.4, -10, 4.4, 20, 1.2], [12.6, 1, 5, 17, 1.2],
-    [14, -7, 5, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [-6.2, 23, 5.4, 15.4, 1.5],
+    // Short trials either side of the stair. From the mill one is level
+    // with their dipped ends, with the fan between them.
+    [10.6, 15, 5.7, 8.6, 1.2], [9.4, 5, 6.4, 10.7, 0.7],
+    [5.4, -21, 6, 25.6, 1.6], [11, -13, 6, 26.8, 1.4], [2, -13, 5.4, 26.3, 2], [8.4, -3, 7, 26.8, 1.8, 1], [-14.4, -10, 4.4, 20, 1.2], [12.6, 1, 5, 17, 1.2],
+    [14, -7, 5, 24, 2], [-13, -3, 5, 26, 1.4], [-11.6, 1, 5.5, 26.5, 1.8], [-11, 15, 6.4, 24, 1.5], [-6.2, 23, 5.4, 19.4, 1.5],
   ] as const) sail(m, x, 30.4, z, w, long, belly, tied);
   green(m);
   tail(m);
   // From the warm door down, all of it timber.
-  const way = { coat: { ...boards, tint: 0xa8947e }, top: { ...boards, tint: 0xfff0cc, glow: 0.4 }, thick: 0.42 };
-  const ash: Coat = { tex: 'plank', solid: 'wood', tint: 0xfff0cc, cell: 4, glow: 0.5 },
-    timber: Coat = { ...wood, tint: 0xb8a284, glow: 0.3 },
+  const way = { coat: { ...boards, tint: 0x905948 }, top: { ...boards, tint: 0xf4bf89, glow: 0.23 }, thick: 0.42 };
+  const ash: Coat = { tex: 'plank', solid: 'wood', tint: 0xe7a972, cell: 4, glow: 0.27 },
+    timber: Coat = { ...wood, tint: 0xac7557, glow: 0.22 },
     band = deco({ tex: 'iron', tint: 0x6a6058 });
   /* Out of the mill and down between two sails to a corner in the air. It points along the green one, to where that goes up into the white, and from it the stair
    * folds back to where the green one starts. Six metres under the door: from any higher its own boards hide the cloth. */
@@ -375,8 +406,10 @@ const dryingloft: Shape = (m, r) => {
   for (const z of [bz0 - 0.3, bz1 + 0.3]) m.box(-16, 0, z, 2.8, 5.4, 0.6, wall, 'b');
   m.box(-16, 5.4, 12, 3, 0.5, 14.4, wood);
   r.mark('ring', -9.6, 6.6, 12);
-  m.lamp(-9.6, 3, 12, 0xffd9a4, 11, 1);
-  steamMain(m, r, { tex: 'roving', tint: 0xc0a690, glow: 0.3 });
+  m.lamp(-9.6, 2.4, 12, 0xffbf71, 15, 4);
+  r.mist(-9.6, 0.62, 12, 9, 4, 12.8, 0xffd595, 0.045);
+  r.halo(-9.6, 1.1, 12, 0xffce87, 7, 0.28, 0.12);
+  steamMain(m, r, { tex: 'roving', tint: 0xc0a690, glow: 0.3 }, true);
   for (const id of ['dy-2', 'dy-8', 'dr-warm']) portal(m, r, id);
   portal(m, r, 'dy-15', { lamp: 8 });
   tap(m, r, 17.3, 0, -8, -Math.PI / 2);
@@ -411,8 +444,12 @@ const dryingloft: Shape = (m, r) => {
   for (const [x, z] of [[8, 9], [-11, -8], [10, -19]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[2, -8], [-6, -16], [6, 0]] as const) r.mark('haunt', x, 0, z);
   loftDress(m, r);
-  m.lamp(-6, 20, -4, 0xffe6c0, 32, 0.9);
-  d.light(m, r, 6, 7, -18, { drop: 2, reach: 14 });
+  // From the break in the wall, across the cloth, to the foot of the stair.
+  m.lamp(-14, 13, -6, 0xffdf9a, 31, 5);
+  m.lamp(-11, 5, -12, 0xffd190, 19, 3.2);
+  d.light(m, r, 6.4, 3.12, -20.95, { drop: 1.1, reach: 12, power: 3.4 });
+  d.light(m, r, 12.6, 3, 19.4, { kind: 'post', h: 2, reach: 12, power: 3.2 });
+  d.light(m, r, 1.7, 11.06, 18.56, { kind: 'wall', reach: 9, power: 2.8 });
 };
 
 /* ---------- The Sample Book ---------- */
