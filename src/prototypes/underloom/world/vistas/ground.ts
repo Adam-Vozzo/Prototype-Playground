@@ -243,7 +243,9 @@ function* linen(b: Brush) {
         if (b.rand() > 0.3 + 0.24 * swell(line[i], zs[i], 34, 7) + n * 0.016) continue;
         const z = zs[i] - b.rand() * 15,
           x = (line[i] + next[i]) / 2 - 1;
-        tree(b, x, y + rise, z, b.pick(7, 13) + n * 0.25);
+        // Beside the Beds the cut takes the middle of this fold away. The north end still has turf.
+        const planting = n === 6 && i === 12 ? zs[i + 1] - 1.5 : z;
+        tree(b, x, y + rise, planting, b.pick(7, 13) + n * 0.25);
         if (b.rand() < 0.5) tree(b, x - 1, y + rise, z + b.pick(4, 7), b.pick(5, 9) + n * 0.2);
       }
     yield;
