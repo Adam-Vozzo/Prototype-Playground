@@ -9,6 +9,7 @@ import { hanger } from '../../kits/bearers';
 import { socket } from '../../kits/joinery';
 import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, offPosts, panels, payBoard, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
+import { bufferBeam, onLedger } from './landings';
 import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
 
@@ -596,7 +597,7 @@ const shapes: Shapes = {
       }
     }
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
-    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.9, flat: false });
+    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.34, flat: false });
     // Under the gallery it would be night, and that is the side one goes up on.
     for (const z of [-12.5, -24]) m.lamp(-11.6, 5.4, z, 0xffb878, 13, 1.7);
     street(m, -15.46, 9.4, W, 33, 2, 1.8, 1);
@@ -612,6 +613,7 @@ const shapes: Shapes = {
     for (const z of [-34, -28, -22, -16, -10, -4, 2]) brace(m, [-11.7, 13.6, z], [-15.2, 9.8, z]);
     railing(m, [[-11.6, 14, -29.4], [-11.6, 14, -21.6]], { style: 'wood', tint: 0x9a7e58 });
     railing(m, [[-11.6, 14, -18.4], [-11.6, 14, -6.6]], { style: 'wood', tint: 0x9a7e58 });
+    onLedger(m);
     // Six metres of it are gone, before the door and in full view of it: a dash. Whoever hasn't got it in them comes down three metres lower, on
     // the boards that fell, and gets up again by a bobbin.
     deck(m, -5.5, -6.4, 1.8, -2.2, 14, { open: 'w' });
@@ -639,7 +641,7 @@ const shapes: Shapes = {
     [0.5, 0.18, 0.72, 0.3, 0.1, 0.62, 0.42, 0.24].forEach((k, i) => {
       const z = -6.13 + i * 0.52;
       m.box(-5.5 - k / 2, 13.9, z, k, 0.09, 0.44, { ...boards, solid: false }, '');
-      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, { ...boards, solid: false }, '');
+      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, boards, '');
     });
     for (const [x, z, yaw, long] of [[-7.4, -6.3, 1.2, 2.2], [-8.6, -1.8, 1.9, 1.7], [-6.9, -2.2, 0.5, 1.3]]) m.at(x, 11.31, z, yaw, () => m.box(0, 0, 0, 0.44, 0.09, long, { ...boards, solid: false }, 'b'));
     // First road: on the ground, straight ahead of whoever comes up from the town, where nothing can go wrong. It ends against a
@@ -648,6 +650,7 @@ const shapes: Shapes = {
       rails(m, q.a, q.b, GAUGE);
       for (const [p, k] of [[q.a, -1], [q.b, 1]] as const) {
         const s = Math.sign(q.b[2] - q.a[2]) * k;
+        bufferBeam(m, p[1], p[2], s);
         for (const x of [-1, 1]) buffer(m, p[0] + (x * GAUGE) / 2, p[1], p[2] + s * 0.2, s);
       }
     }
@@ -813,7 +816,7 @@ const shapes: Shapes = {
       const y = 0.42 + i * 3.2;
       m.box(middle, y, 33.575, span, 0.14, 2.84, post);
       if (i < 5) for (const [j, z] of [33.04, 34.35].entries())
-        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 9 });
+        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 7 });
     }
     deck(m, e0 - 0.3, 31.74, end + 0.1, 35.35, 17.25, { open: 'w', joist: false });
     m.at(-2.68, 17.25, 34.5, 0.12, () => {
@@ -828,7 +831,8 @@ const shapes: Shapes = {
     shelf(m, -9.2, 18, -33.4, 4.6, 4, { brackets: 2 });
     // The sun comes in over the low boarding on the south and west, across the whole width of the street.
     day(m, r, 5, 0, 15, 6.4, { from: 31 });
-    day(m, r, 9.6, 0, -9, 7, { from: 43 });
+    day(m, r, 9.6, 0, -9, 5.2, { from: 37 });
+    worn(m, [[-9.7, -34.5], [-10.36, -28], [-9.2, -19], [-8.8, -13], [-9.8, -6.7]], 0.018, 1.54);
     for (const [a, b] of [[[15.4, -23], [15.4, 13]], [[-15.4, 3], [-15.4, -34]], [[15.4, 16], [15.4, 34]], [[-6, 5], [-6, -7]], [[6, -33.2], [6, -27.7]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.42);
     drift(m, [-3, -27.6], [8, -27.6], 0.5);
     litter(m, 11, 0, 5, 3.4, 9);
@@ -864,7 +868,7 @@ const shapes: Shapes = {
     lampHung(m, r, 4.4, 19.3, -11.4, 13.4, { reach: 15, power: 1.9, size: 1.2 });
     lampHung(m, r, 6, 19.3, 32, 2.4, { reach: 15, power: 1.2 });
     lampOn(m, r, 17.3, 4.4, -24, -W, { reach: 10, power: 1.2 });
-    warp(m, r, -14, 14, 29.5, 29.5, { n: 30 });
+    warp(m, r, -14, 14, 29.5, 29.5, { n: 17 });
     for (const [x, z] of [[12, -9], [-12, 24], [12, 20], [-11, -13]]) r.mark('den', x, 0, z);
     for (const [x, z] of [[-9, -20], [9, 6], [-9, 6], [2, 20]]) r.mark('haunt', x, 0, z);
     r.mark('ladder', -11.3, 14, -20, W);
