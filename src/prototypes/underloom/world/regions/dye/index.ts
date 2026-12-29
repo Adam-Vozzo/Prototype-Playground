@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Dyeworks, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { stitched } from '../../kits/red';
 import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
 import { seal } from '../../../sim/goods/seals';
@@ -84,7 +85,7 @@ const rooms: Lives = {
     await animals(r);
   },
   async madder(r) {
-    lay(r, { 'dy-notion-snuff': 'snuff' });
+    stitched(r, 'dy-notion-snuff', 'snuff', 0.84, 0x46778e, 'stripe');
     for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
     if (!r.flag('#dyer')) {
       lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, KNUCKLES);
@@ -120,7 +121,7 @@ const rooms: Lives = {
     await animals(r, { glim: spots(r, 'glim'), haunt: [one.clone().lerp(two, 0.5)] });
   },
   async kermeswall(r) {
-    lay(r, { 'dy-patch-wall': 'patch' });
+    stitched(r, 'dy-patch-wall', 'patch', 1.06, 0x876234);
     r.prop('ring', r.mark('ring').at);
     await animals(r, { kermes: spots(r, 'kermes') });
   },

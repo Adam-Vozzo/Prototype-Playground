@@ -210,7 +210,7 @@ const mill: Shape = (m, r) => {
   bench(m, [-16.6, 0, 15.2], [-12.8, 0, 14.9]);
   // What the card made, waiting for the belt to come back for it.
   cans(m, [[2.2, 0.05, -19.4], [3.4, 0.05, -18.8], [2.6, 0.05, -17.8], [4.6, 0.05, -20], [-9.6, 0.05, -19.8], [-10.6, 0.05, -18.7]], {});
-  r.mark('page', 12.6, B + 0.84, -8);
+  r.mark('page', 12.66, B + 0.78, -7.32, 0.1);
   for (const [x, y, z] of [[15.6, B, -17], [-15.8, 0, -8], [14.6, A, 18]] as const) r.mark('den', x, y, z);
   for (const [x, z] of [[-9, 6], [11, 7]] as const) r.mark('teasel', x, heap(x, z), z);
   for (const [x, z] of [[-10, 14], [4, 16], [-13, -2]] as const) r.mark('haunt', x, heap(x, z), z);
@@ -515,7 +515,7 @@ const needleroom: Shape = (m, r) => {
   trail(m, track([[-11, 0, 7.3], [-9, 0, 6.8], [-8.6, 0, 3], [-8.4, 0, 1.6]], 1.6), () => 0, [-11.2, 11, -15, 9]);
   portal(m, r, 'dr-8', { lamp: false });
   portal(m, r, 'dr-9', { lamp: false });
-  r.mark('pin', -7.6, 1.05, 2.4, -Math.PI / 2);
+  r.mark('pin', -7.56, 1.17, 2.36, -Math.PI / 2);
 };
 
 /* ---------- Picker Hall ---------- */

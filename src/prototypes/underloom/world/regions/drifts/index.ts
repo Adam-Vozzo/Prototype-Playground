@@ -1,4 +1,5 @@
 /** What moves, lives and can be used in the Drifts, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { stitched } from '../../kits/red';
 import type { BossId } from '../../../bosses/index';
 import { bosses, boss } from '../../../bosses/index';
 import type { Entity } from '../../../game/types';
@@ -118,7 +119,7 @@ const lives: Lives = {
   },
   async mill(r) {
     bed(r);
-    lay(r, { 'dr-page-mill': 'page' });
+    stitched(r, 'dr-page-mill', 'page', 1.42, 0x487369);
     await animals(r);
   },
   drums(r) {
@@ -126,7 +127,7 @@ const lives: Lives = {
     lay(r, { 'dr-lint-2': 'lint' });
   },
   needleroom(r) {
-    lay(r, { 'dr-pin-coat': 'pin' });
+    stitched(r, 'dr-pin-coat', 'pin', 0.48, 0x394757, 'point');
   },
   async pickerhall(r) {
     quilt(r);

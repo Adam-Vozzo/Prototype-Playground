@@ -1,4 +1,5 @@
 /** What lives, reads and gives in the four rooms round the town. */
+import { stitched } from '../../kits/red';
 import type { Live } from '../../types';
 import { thing } from '../../../game/registry';
 import type { Entity } from '../../../game/types';
@@ -65,6 +66,7 @@ function firstLook(r: Parameters<Live>[0], sill: T.Vector3, yaw: number, pitch: 
 export const berth: Live = async (r) => {
   firstLook(r, r.p(-12.7, 0, -14.4), 0.49, -0.066);
   firstLook(r, r.p(0.3, 16, 14.4), -2.29, 0.57);
+  stitched(r, 'se-lint-fare', 'fare', 1.04, 0x3f504d);
   const stops = timetable(r.flag);
   r.read('se-timetable', r.mark('timetable').at, {
     title: 'Timetable',
@@ -88,7 +90,7 @@ export const mooring: Live = (r) => {
   firstLook(r, r.p(14.3, 0, 16.1), -2.54, -0.28);
   firstLook(r, r.p(13.3, 88, 16.1), -2.4, 0.06);
   washingLift(r, DECKS[DECKS.length - 1]);
-  r.item('se-page-mooring', r.mark('page').at);
+  stitched(r, 'se-page-mooring', 'page', 0.99, 0xbf7a37, 'point');
   // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.
   knocked(r, [0.7, 0, 1], DECKS.slice(1), [-1.7, 0, -1.6]);
   for (const q of r.marks('ring')) r.prop('ring', q.at);

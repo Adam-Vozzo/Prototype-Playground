@@ -5,6 +5,7 @@
  *
  * 44 x 24 x 44. Rim at 7, the lake at 6.2, knuckles at 6.7 whether there is a lake or not.
  */
+import { bag } from '../../kits/red';
 import type { Shape } from '../../types';
 import { c, chance, deco, drained, eye, flight, portal, shade, shelf, slab, tap, tau, tub, turned, type Coat, type P } from './cellar';
 import { hollow, limb, lumps, skin, smooth, type Dab } from './skin';
@@ -176,7 +177,7 @@ export const madder: Shape = (m, r) => {
     }
   }
   // The tin sits on the cool side of the last cut, above the red.
-  r.mark('snuff', 4.74, TOP + 0.05, 8.8);
+  bag(m, r, 'snuff', [4.68, TOP + 0.01, 8.92], 2.26, 1.45, 0.94, 0.76, 0x487f8b);
   for (const [x, z, w] of KNUCKLES) {
     const radius = w * 0.54;
     for (let j = 0; j < 9; j++) {

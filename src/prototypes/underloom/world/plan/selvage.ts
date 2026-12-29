@@ -34,11 +34,12 @@ const selvage: RegionPlan = {
     berth: {
       name: 'The Berth', role: 'way', open: true, palette: 'selvageBelow', mins: 2, secs: 8,
       idea: 'A platform with a timetable and no trains. The first stay starts the shuttle and each of the other three opens another stop.',
+      items: [{ id: 'se-lint-fare', kind: 'lint', what: 88, needs: 'unpick', how: 'In the luggage by the lamp. A return fare for the eight past eight.' }],
     },
     mooring: {
       name: 'The Mooring', role: 'shaft', open: true, palette: 'selvageHigh', mins: 4, secs: 20,
       idea: 'Up the still heddle by its rings, with the town getting small underneath. You climb past the washing, then past the weather.',
-      items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' }],
+      items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', needs: 'unpick', how: 'In the oilskin letter bag beside the door of the hut on the second landing.' }],
     },
     cellar: {
       name: 'Oakum\'s Cellar', role: 'story', palette: 'selvageHold', mins: 4, secs: 10,
