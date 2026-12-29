@@ -1,6 +1,6 @@
 /**
  * What people have heard. After twenty minutes in which nothing new has turned up, whoever the hero passes or talks to next mentions
- * somewhere that still has something in it: a sight or a smell, never a way in, and never "go there". Each is said once. The Three
+ * somewhere that still has something in it: a sight or a smell, never a way in, and never "go there". New ones come first. The Three
  * sell them too.
  */
 import type { Game } from '../game/types';
@@ -56,13 +56,13 @@ export function listen(game: Game) {
 }
 
 /** Every place that could be mentioned now, nearest first, with how much there is to say for it. */
-export function talked(game: Game): { id: string; worth: number }[] {
+export function talked(game: Game, repeat = false): { id: string; worth: number }[] {
   const { save, world, player, area } = game;
   if (!world) return [];
   const n = now(game),
     has = (t: string) => player.has(t),
     out: { id: string; worth: number }[] = [],
-    offered = (id: string) => !!heard[id] && !save.flags['heard:' + id] && (!only[id] || n.is(only[id])) && (!until[id] || !n.is(until[id]));
+    offered = (id: string) => !!heard[id] && (repeat || !save.flags['heard:' + id]) && (!only[id] || n.is(only[id])) && (!until[id] || !n.is(until[id]));
   for (const id of within(game, area.room ?? save.room)) {
     const region = id.split('.')[0],
       plan = world.atlas.rooms.get(id)?.plan;
@@ -78,11 +78,14 @@ export function talked(game: Game): { id: string; worth: number }[] {
   }
   return out;
 }
-/** Something heard, and from then on said. `peek`: only whether there is anything. */
+/** Something heard, and from then on said. `peek`: only whether there is anything new. */
 export function hear(game: Game, { peek = false, rnd = Math.random }: { peek?: boolean; rnd?: () => number } = {}): Rumour | null {
   game = root(game);
   // One of the nearest dozen: people talk about what is round the corner.
-  const near = talked(game).slice(0, 12),
+  const fresh = talked(game);
+  // Once the new stories run out a friend can remind you of an overlooked lead.
+  // A seller must never charge twice. Only the shop asks for a preview.
+  const near = (fresh.length || peek ? fresh : talked(game, true)).slice(0, 12),
     all = near.reduce((a, o) => a + o.worth, 0);
   if (!near.length) return null;
   let r = rnd() * all;
