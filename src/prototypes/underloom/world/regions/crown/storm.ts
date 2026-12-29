@@ -3,7 +3,7 @@
  * is up here. The sixth looks for something taller first: a live mast or a rod close by, a pin left standing, or a roof. A second and a half before,
  * the Crook hums, a thread of light says who it is going to be, and a ring on the ground says where; half a second before, it has made up its mind.
  *
- *   weather(r, { rain, clock, copper })   `clock: false`: only rain. `copper`: gutters between the marks 'run.a' and 'run.b' are live at every stroke
+ *   weather(r, { rain, clock, copper })   `clock: false`: only rain. `copper`: gutters between the marks 'bare.a' and 'bare.b' are live at every stroke
  *   gale(r, at, size, way, o)      a wind that comes and goes, so that one can wait for it and lean
  */
 import * as T from 'three';
@@ -87,7 +87,7 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
     else rods.push({ tip, foot: 148, near: COVER });
   }
   rods.sort((p, q) => p.tip.z - q.tip.z);
-  const runs = o.copper ? marks(r, 'run.a').map((q, i) => ({ a: q.at.clone(), b: marks(r, 'run.b')[i].at.clone(), wide: q.yaw })) : [];
+  const runs = o.copper ? marks(r, 'bare.a').map((q, i) => ({ a: q.at.clone(), b: marks(r, 'bare.b')[i].at.clone(), wide: q.yaw })) : [];
 
   /** A stroke being drawn. */
   const seen: { from: V3; to: V3; foot: number; t: number; wide: number; seed: number }[] = [];
@@ -96,7 +96,7 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
     was = -1,
     hum: { stop(): void; level(k: number): void } | null | undefined = null,
     told = false;
-  const aim = new T.Vector3();
+  const aim = new T.Vector3(), aimAcross = new T.Vector3();
   const now = { n: 1, left: EACH };
 
   /** What it would rather have than you: the tallest thing within reach that is taller than your hat. */
@@ -187,7 +187,7 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
       const sheltered = o.lee !== undefined && game.solids.zone('shelter', a.copy(hero.pos).addScaledVector(UP, 0.8));
       if (sheltered && told && left > SURE) quiet();
       if (n === SIX && left < TELLS && !game.ui.busy && (!sheltered || told)) {
-        if (left > SURE || !told) aim.copy(hero.pos), (aim.y = ground(hero.pos));
+        if (left > (o.copper ? 1.1 : SURE) || !told) aim.copy(hero.pos), (aim.y = ground(hero.pos));
         if (!told) {
           told = true;
           hum = game.sound.loop?.('beat.drone', () => hero.pos, { level: 0 });
@@ -204,17 +204,18 @@ export function weather(r: Room, o: { rain?: boolean; lee?: number; clock?: bool
         if (!calm && Math.random() < dt * 18 * k) game.fx.burst('spark', a.copy(hero.pos).setY(hero.pos.y + 1.5), { count: 1, speed: 1.5 });
       } else if (told && n === SIX && left >= TELLS) quiet();
       /* the copper filling up */
-      if (runs.length && left < 0.8) {
-        const k = 1 - left / 0.8;
-        for (const q of runs)
-          for (let i = 0; i < 5; i++) {
-            const t = (i + 0.5 + 0.5 * noise(i, Math.floor(game.time * 14))) / 5,
-              s = i % 2 ? 1 : -1;
-            b.subVectors(q.b, q.a);
-            c.set(-b.z, 0, b.x).normalize().multiplyScalar((s * q.wide) / 2);
-            a.copy(q.a).addScaledVector(b, t).add(c).y += 0.36;
-            strokes.line(a, c.copy(a).addScaledVector(b, 0.07), 0.12 + 0.14 * k, 'arc', Math.floor(game.time * 20) + i, hot, 0.3 + 0.7 * k, 0.8);
+      if (runs.length && left < 1.2) {
+        const k = 1 - left / 1.2;
+        for (const q of runs) {
+          b.subVectors(q.b, q.a);
+          c.set(-b.z, 0, b.x).normalize().multiplyScalar(q.wide / 2);
+          // A ladder of sparks across the bare metal, right to the ends of the shoes.
+          for (let i = 0; i <= 6; i++) {
+            a.copy(q.a).addScaledVector(b, i / 6).sub(c).y += 0.12;
+            const end = aimAcross.copy(a).addScaledVector(c, 2);
+            strokes.line(a, end, 0.16 + 0.19 * k, 'arc', Math.floor(game.time * 14) + i, hot, 0.45 + 0.55 * k, 0.88);
           }
+        }
       }
     } else if (told) quiet();
     /* the stroke */

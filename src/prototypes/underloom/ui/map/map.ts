@@ -10,7 +10,7 @@ import { folk } from '../../story/folk';
 import { hasNews } from '../../story/news';
 import { bell, drawBell } from '../bells';
 import type { DoorPlan, P3 } from '../../world/types';
-import { atlasOf, been, hereOf, knownOf, leftBehind, looks, PINS, stand, standing, tell, type DoorStand, type Known, type PinShape } from '../known';
+import { atlasOf, been, doorSide, hereOf, knownOf, leftBehind, looks, PINS, stand, standing, tell, type DoorStand, type Known, type PinShape } from '../known';
 import { button, type Desk, type Layer, type Nav } from '../parts';
 import { ink, number, pen, type Pen } from '../pix';
 import { purpose } from '../purpose';
@@ -123,18 +123,34 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const s = atlas().sill(d, room);
     return s ? sides[s.face] : 'Somewhere';
   }
-  /** Doors nobody has been through, from the side they were seen. */
+  /** The pumps announce the Steam Lift in its own room. Don't pin both sides of that door. */
+  function announced(d: DoorPlan) {
+    const changes = knownOf(game).changes, c = changes?.[d.id === 'dy-9' ? 'pumps' : d.id];
+    return c && !c.visited;
+  }
+  /** A single list behind the count, the lit rooms and the slip. Fresh news goes first. */
   function openEnds(only?: string) {
     const m = knownOf(game),
-      out: { d: DoorPlan; room: string; how: DoorStand }[] = [];
+      out: ({ room: string; line: string } | { room: string; d: DoorPlan; how: DoorStand })[] = [],
+      inPlace = (room: string) => laid.spots.has(room) && (!only || regionOf(room).id === only);
+    for (const c of Object.values(m.changes ?? {})) {
+      if (!c.visited && inPlace(c.room)) out.push({ room: c.room, line: c.line });
+    }
+    for (const room of Object.keys(m.rooms)) {
+      if (!inPlace(room)) continue;
+      for (const { kind, withWhat } of leftBehind(game, room)) {
+        if (withWhat) out.push({ room, line: 'Use ' + withWhat + ' to reach ' + kinds[kind] + '.' });
+      }
+    }
     for (const d of atlas().doors.values()) {
-      const how = laid.ends.has(d.id) ? stand(m, d) : null;
+      const how = laid.ends.has(d.id) ? stand(game, d) : null;
       if (!how || how === 'been') continue;
-      const room = been(m, d.a) ? d.a : d.b;
-      if (only && regionOf(room).id !== only) continue;
+      const room = doorSide(m, d);
+      if (!inPlace(room) || announced(d)) continue;
       out.push({ d, room, how });
     }
-    return out;
+    const later = (e: (typeof out)[number]) => Number('how' in e && e.how !== 'ready');
+    return out.sort((a, b) => later(a) - later(b));
   }
 
   function build() {
@@ -203,21 +219,20 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     /* marks */
     marks = [];
     for (const d of a.doors.values()) {
-      const how = laid.ends.has(d.id) ? stand(m, d) : null;
+      const how = laid.ends.has(d.id) ? stand(game, d) : null;
       if (!how) continue;
-      const seen = [d.a, d.b].filter((r) => been(m, r));
-      for (const room of seen.slice(0, 1)) {
-        const at = up(sill(d, room), 1.4);
-        if (how === 'been') marks.push({ at, art: 'dot', color: DIM, room, far: true });
-        else marks.push({ at, art: doorArt[d.kind], color: how === 'loose' ? BONE : CHALK, room, end: how === 'loose', stopped: how === 'stopped' });
-      }
+      const room = doorSide(m, d), at = up(sill(d, room), 1.4);
+      if (how === 'been') marks.push({ at, art: 'dot', color: DIM, room, far: true });
+      else if (announced(d)) continue;
+      else if (how === 'ready') marks.push({ at, art: 'opening', color: THREAD, room, shaft: true, foot: true });
+      else marks.push({ at, art: doorArt[d.kind], color: how === 'loose' ? BONE : CHALK, room, end: how === 'loose', stopped: how === 'stopped' });
     }
     for (const r of a.rooms.values()) {
       if (m.rooms[r.id] !== 2) continue;
       const seenAt = (id: string) => m.items[id] ?? spread(r.id, id);
       if (r.plan.bed) marks.push({ at: seenAt(r.plan.bed), art: 'bed', color: '#a9c98f', room: r.id });
       for (const { at, withWhat } of leftBehind(game, r.id)) {
-        marks.push({ at, art: withWhat ? 'reachable' : 'item', color: withWhat ? '#fff4af' : '#ddb060', room: r.id });
+        marks.push({ at, art: withWhat ? 'opening' : 'item', color: withWhat ? THREAD : '#ddb060', room: r.id, shaft: !!withWhat, foot: !!withWhat });
       }
     }
     for (const [who, p] of Object.entries(m.people)) {
@@ -236,7 +251,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       left = openEnds(world ? undefined : region).length;
     title.textContent = world ? 'The whole loom' : (t?.title ?? 'Nowhere yet');
     sub.textContent = walked <= 3
-      ? 'Loose ends are ways you’ve seen but haven’t tried. Gold shows your path. Chalk shows places you’ve heard of.'
+      ? 'Loose ends show new ways through and things within reach. Gold shows your path. Chalk shows places you’ve heard of.'
       : `${walked} ${walked === 1 ? 'room' : 'rooms'} walked, ${left} loose ${left === 1 ? 'end' : 'ends'}`;
     bPlace.setAttribute('aria-pressed', String(!world));
     bWorld.setAttribute('aria-pressed', String(world));
@@ -338,16 +353,28 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
   }
 
   /* ---------- the slip about a room ---------- */
+  function openingRow(room: string, line: string) {
+    const b = h('button', { type: 'button', class: 'ul-map-door is-loose' }, mark('opening', THREAD),
+      h('span', { class: 'ul-map-door-to' }, nameOf(room)), h('span', { class: 'ul-map-door-how' }, line));
+    b.addEventListener('click', () => {
+      choose(room, true);
+      game.sound.play('ui-ok', null, { gain: 0.5 });
+    });
+    return b;
+  }
   function doorRow(d: DoorPlan, room: string, how: DoorStand, withRoom = false) {
     const to = atlas().across(d, room),
       there = shown(to) && how === 'been';
-    const what = withRoom ? nameOf(room) : there ? nameOf(to) : how === 'stopped' ? 'It stopped you' : 'Not tried yet';
+    const ready = how === 'ready', change = knownOf(game).changes?.[d.id];
+    const news = change?.door && !change.visited && change.room === room ? change.line : '';
+    const what = withRoom ? nameOf(room) : there ? nameOf(to) : news ? side(d, room) : ready ? 'Open to you now' : how === 'stopped' ? 'It stopped you' : 'Not tried yet';
+    const clue = !there ? looks(game, d, room, how) : d.kind === 'latch' ? 'Short way open.' : d.kind === 'lift' ? 'Lift.' : '';
     const b = h(
       'button',
       { type: 'button', class: 'ul-map-door is-' + how, 'data-door': d.id },
-      mark(doorArt[d.kind], how === 'been' ? DIM : how === 'loose' ? THREAD : CHALK),
+      mark(ready ? 'opening' : doorArt[d.kind], how === 'been' ? DIM : how === 'stopped' ? CHALK : THREAD),
       h('span', { class: 'ul-map-door-to' }, what),
-      h('span', { class: 'ul-map-door-how' }, `${side(d, room)}. ${withRoom || !there ? looks(d, how) : d.kind === 'arch' || d.kind === 'shutter' ? '' : looks(d, how)}`),
+      h('span', { class: 'ul-map-door-how' }, news || `${side(d, room)}. ${clue}`),
     );
     b.addEventListener('click', () => {
       choose(withRoom ? room : there ? to : room, true);
@@ -361,8 +388,8 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       const all = openEnds(world ? undefined : region);
       card.replaceChildren(
         h('h3', { class: 'ul-map-name' }, 'Loose ends'),
-        h('p', { class: 'ul-map-line' }, all.length ? 'Ways on that you have seen and not taken.' : 'None that you have seen. Every door here has been tried.'),
-        h('div', { class: 'ul-map-doors' }, ...all.map((e) => doorRow(e.d, e.room, e.how, true))),
+        h('p', { class: 'ul-map-line' }, all.length ? 'New ways and finds in reach come first.' : 'Nothing left here that you’ve seen.'),
+        h('div', { class: 'ul-map-doors' }, ...all.map((e) => 'line' in e ? openingRow(e.room, e.line) : doorRow(e.d, e.room, e.how, true))),
       );
       card.hidden = false;
       return;
@@ -374,19 +401,20 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       walked = been(m, id);
     const line = [
       id === here() ? 'You are here.' : walked ? '' : 'On the board, not walked yet.',
-      ...Object.values(m.changes ?? {}).filter((c) => c.room === id && !c.visited).map((c) => c.line),
+      ...Object.values(m.changes ?? {}).filter((c) => c.room === id && !c.visited && !(c.door && m.doors[c.door])).map((c) => c.line),
       walked && r.plan.bed ? 'There is a bed.' : '',
       ...Object.entries(m.people).filter(([, p]) => p.room === id).map(([who, p]) => {
         const name = folk[who]?.name ?? p.name;
         return hasNews(game, who, id) ? `${name} ${who === 'threes' ? 'have' : 'has'} something new to say.` : `Last seen here: ${name}.`;
       }),
     ].filter(Boolean);
-    const items = leftBehind(game, id), left = items.filter((i) => !i.withWhat);
-    for (const { kind, withWhat } of items) {
-      if (withWhat) line.push(`${kinds[kind][0].toUpperCase() + kinds[kind].slice(1)}. You can reach this now with ${withWhat}.`);
+    const items = leftBehind(game, id), left = items.filter((i) => !i.withWhat && !i.wants);
+    for (const { kind, withWhat, wants } of items) {
+      if (withWhat) line.push('Use ' + withWhat + ' to reach ' + kinds[kind] + '.');
+      else if (wants) line.push('You need ' + wants + ' to reach ' + kinds[kind] + '.');
     }
     if (left.length) line.push(`Seen and left: ${left.map((i) => kinds[i.kind]).join(', ')}.`);
-    const doors = r.doors.map((d) => [d, stand(m, d)] as const).filter((x): x is readonly [DoorPlan, DoorStand] => !!x[1]);
+    const doors = r.doors.map((d) => [d, stand(game, d, id)] as const).filter((x): x is readonly [DoorPlan, DoorStand] => !!x[1]);
     const pinned = m.pins.find((p) => p.room === id);
     card.replaceChildren(
       ...([
@@ -555,9 +583,8 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         row('bed', '#a9c98f', 'Bed'),
         row('person', BONE, 'Somebody'),
         h('li', {}, h('span', { class: 'ul-map-key-mark' }, bell()), 'Something new to say'),
-        row('opening', THREAD, 'A new way through', true),
+        row('opening', THREAD, 'A new way or a find in reach', true),
         row('item', '#ddb060', 'Seen and left'),
-        row('reachable', '#fff4af', 'You can reach this now'),
         row('ball', pinHue.ball, 'Your pin', true),
       ),
       h('p', { class: 'ul-map-line' }, 'Saffron thread is the way you came since you last slept. Chalk rooms are ones you have only been told about.'),
@@ -1070,7 +1097,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     // From far off keep just the ways on, new conversations and your own pins.
     const few = world && mpt > 0.7;
     for (const { m, s, l } of order) {
-      if (few && !m.end && !m.stopped && !m.shaft && !m.news && m.art !== 'reachable') continue;
+      if (few && !m.end && !m.stopped && !m.shaft && !m.news) continue;
       if (m.far && (mpt > 0.9 || l < 0.6)) continue;
       const age = now - (born.get(m.room) ?? -9);
       if (age < 0.12) continue;
@@ -1236,11 +1263,11 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     const k = (renderer.domElement.height / (root.clientHeight || 1)) * px;
     chart.render(renderer, now, { x: box.x * k, y: box.y * k, w: w * k, h: t * k }, true);
     for (const d of atlas().rooms.get(id)!.doors) {
-      const how = stand(m, d);
+      const how = stand(game, d, id);
       if (!how) continue;
       const q = chart.project(up(sill(d, id), 1));
       if (q.x < 3 || q.y < 3 || q.x > w - 3 || q.y > t - 3) continue;
-      put(p, how === 'been' ? 'dot' : how === 'loose' ? 'end' : 'cross', how === 'loose' ? THREAD : BONE, ox + q.x, oy + q.y);
+      put(p, how === 'ready' ? 'opening' : how === 'been' ? 'dot' : how === 'loose' ? 'end' : 'cross', how === 'loose' || how === 'ready' ? THREAD : BONE, ox + q.x, oy + q.y);
     }
     for (const n of m.pins) {
       if (n.room !== id) continue;

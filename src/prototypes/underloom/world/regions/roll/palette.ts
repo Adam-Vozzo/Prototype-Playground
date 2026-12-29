@@ -30,6 +30,6 @@ const palettes: Record<string, Palette> = {
   /** Mr Snell's: about ten in the morning. */
   rollOffice: { ...shared['roll.out'], fog: 0xf0ead0, fogNear: 24, fogFar: 260, ambient: 0xffe6bb, ground: 0xdeaf80, shadow: 0x342121, sun: 0xffe6bd, sunPower: 1.6, grade: 0.4, faded: 0.1 },
   /** The Core: noon, straight down, and black oak round it. */
-  rollCore: { ...shared.roll, fog: 0x251f30, fogNear: 8, fogFar: 66, skyTop: 0x140e10, skyLow: 0x4c3834, far: 0x4c383a, ambient: 0xbbafbe, ground: 0x807088, shadow: 0x0a0913, sun: 0xfff0d4, grade: 0.6, faded: 0.1 },
+  rollCore: { ...shared.roll, fog: 0x15142b, fogNear: 9, fogFar: 71, skyTop: 0x140e10, skyLow: 0x4c3834, far: 0x4c383a, ambient: 0x9198c3, ground: 0x5f618b, shadow: 0x0a0913, sun: 0xffe7bf, grade: 0.52, faded: 0.055 },
 };
 export default palettes;

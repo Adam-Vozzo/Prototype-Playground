@@ -8,7 +8,7 @@ import { person, scene, seen } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { knot } from './cops';
 import { shaft } from '../../../look/glow';
-import { beam, deco, turned } from '../../kits/common';
+import { beam, deco, tube, turned } from '../../kits/common';
 import { china } from '../../../sim/goods/china';
 import { bobbin, hue, RED } from '../../kits/creel';
 import { cage, clerkLadder, conveyor, furnish, looseEnds, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
@@ -256,13 +256,18 @@ const lives: Lives = {
     const rows = 82,
       step = 0.5,
       whole = many(r, rows, () => r.m.box(0, 0, 0, 0.12, step, 2.4, deco({ tex: 'cloth', tint: 0xe2d4b4 }))),
-      rungs = many(r, rows, () => r.m.bar([0, 0.25, -1.2], [0, 0.25, 1.2], 0.05, deco({ tex: 'twist', uv: 0.5, tint: 0xe9b44c }), 4)),
+      rungs = many(r, rows, () => tube(r.m, [[0, 0.25, -1.2], [0.08, 0, -0.6], [0.14, -0.11, 0],
+        [0.1, 0, 0.6], [0, 0.25, 1.2]], 0.034, deco({ tex: 'twist', uv: 0.5, tint: 0x9a4825 }), { n: 4, caps: false })),
       m4 = new T.Matrix4(),
       o = r.mark('run').at,
       put = (i: number, open: boolean) => {
         m4.makeTranslation(o.x + 0.1, o.y + i * step, o.z);
-        if (open) whole.hide(i), rungs.put(i, m4);
-        else whole.put(i, m4), rungs.hide(i);
+        if (open) {
+          whole.hide(i);
+          m4.elements[5] = 0.7 + 0.52 * Math.sin(i * 2.13);
+          m4.elements[9] = 0.047 * Math.sin(i * 3.08);
+          rungs.put(i, m4);
+        } else whole.put(i, m4), rungs.hide(i);
       },
       held = () => r.flag('#caught');
     let open = held() ? r.get('rows') || 60 : 14,

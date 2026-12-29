@@ -7,10 +7,11 @@ import type { Entity, Game } from '../game/types';
 import { focusOf } from '../game/registry';
 import { web } from '../fauna/web';
 import { Atlas } from '../world/atlas';
+import { doorWords } from '../world/door-words';
 import { regions } from '../world/plan';
 import { readNeed } from '../world/need';
-import { stitches } from '../world/plan/stitches';
-import { released } from '../world/regions/selvage/timetable';
+import { heads, stitches } from '../world/plan/stitches';
+import { released, timetable } from '../world/regions/selvage/timetable';
 import type { DoorPlan, P3, RoomPlan } from '../world/types';
 
 export type PinShape = 'ball' | 'square' | 'bow' | 'cross';
@@ -24,7 +25,9 @@ export interface Change {
   id: string;
   room: string;
   line: string;
-  picture: 'shuttle' | 'hoist' | 'pumps' | 'water';
+  picture: 'shuttle' | 'hoist' | 'pumps' | 'water' | 'gate' | 'ladder' | 'basket';
+  /** A door stays marked until the first crossing, even if the hero is standing on the sill. */
+  door?: string;
   /** A precise destination within the room, and the thing to look at if near. World coordinates. */
   at?: P3;
   focus?: P3;
@@ -39,6 +42,8 @@ export interface MapSave {
   rooms: Record<string, 1 | 2>;
   /** 1 seen, 2 came up to it and it would not have you, 3 been through. */
   doors: Record<string, 1 | 2 | 3>;
+  /** Which side of a way we couldn't take we saw. Drops and latches differ by side. */
+  barred?: Record<string, string>;
   /** Planned things seen, and where: items, beds. */
   items: Record<string, P3>;
   /** Who, by kind: the room they were last in and where. */
@@ -55,6 +60,7 @@ export interface MapSave {
 }
 export type DoorStand =
   | 'been' // you have been through it
+  | 'ready' // a way you couldn't take has opened
   | 'loose' // seen, and nobody has tried it yet: a loose end
   | 'stopped'; // you stood in front of it and could not go on
 
@@ -85,6 +91,21 @@ export function changed(game: Game, change: Change) {
 }
 export const been = (m: MapSave, room: string) => m.rooms[room] === 2;
 
+/** Lifted at the door itself. The goods hoist can also lift its latch on the way down. */
+export function shortcut(game: Game, d: DoorPlan, point: T.Vector3) {
+  const room = d.from!, m = knownOf(game);
+  m.doors[d.id] ??= 1;
+  const atlas = atlasOf(game), to = atlas.rooms.get(atlas.across(d, room))!.plan.name.replace(/^The /, 'the ');
+  changed(game, {
+    id: d.id, room, door: d.id, at: point.toArray(), picture: d.id === 'cr-13' ? 'ladder' : 'gate',
+    line: d.id === 'cr-13' ? 'The ladder is down to the Counting House.' : 'The short way to ' + to + ' is open.',
+  });
+}
+
+const owns = (game: Game, id: string) => stitches[id] ? game.player.stitches.has(id) : game.player.has(id);
+const tool = (id: string) => (stitches[id] ?? heads[id])?.name.replace(/^The /, 'the ');
+const tools = (all: string[]) => all.map(tool).filter(Boolean).join(' and ');
+
 /** Only describe a way the hero can actually take. A flag alone is not a new skill. */
 export function leftBehind(game: Game, room: string) {
   const m = knownOf(game);
@@ -93,33 +114,56 @@ export function leftBehind(game: Game, room: string) {
   for (const item of atlasOf(game).rooms.get(room)?.plan.items ?? []) {
     const at = m.items[item.id];
     if (!at || game.save.taken?.[item.id]) continue;
-    const road = readNeed(item.needs).find((all) =>
-      all.some((id) => stitches[id]) && all.every((id) => stitches[id] ? game.player.stitches.has(id) : game.player.has(id)));
-    const withWhat = road?.filter((id) => stitches[id]).map((id) => stitches[id].name.replace(/^The /, 'the ')).join(' and ');
-    found.push({ at, kind: item.kind, withWhat });
+    const ways = readNeed(item.needs), road = ways.find((all) => all.every((id) => owns(game, id)));
+    const withWhat = road && tools(road);
+    const wants = !road && ways.filter((all) => all.every((id) => tool(id) || owns(game, id))).map(tools).join(' or ');
+    found.push({ at, kind: item.kind, withWhat, wants });
   }
   return found;
 }
 
+/** Earlier maps kept only the fact that a door was shut. */
+export function doorSide(m: MapSave, d: DoorPlan) {
+  return m.barred?.[d.id] ?? (been(m, d.a) ? d.a : d.b);
+}
+function passable(game: Game, d: DoorPlan, room: string) {
+  if (game.save.doors?.[d.id]) return true;
+  if (d.kind === 'latch' && room !== d.from) return false;
+  return !!atlasOf(game).need(d, room)?.some((all) => all.every((id) => owns(game, id)));
+}
 /** How a door stands, or null if it hasn't been noticed. */
-export function stand(m: MapSave, d: DoorPlan): DoorStand | null {
+export function stand(game: Game, d: DoorPlan, room?: string): DoorStand | null {
+  const m = knownOf(game);
   const v = m.doors[d.id];
   if (!v) return null;
   // the foot of a drop is no way on
-  if (d.kind === 'drop' && v !== 3 && !been(m, d.a)) return null;
+  if (d.kind === 'drop' && d.back === undefined && v !== 3 && !been(m, d.a)) return null;
   if (v === 3) return 'been';
-  // walked in from the other side, or round: nothing is left to find out about it
-  if (v === 2) return 'stopped';
+  if (m.changes?.[d.id] && !m.changes[d.id].visited) return 'ready';
+  if (v === 2 || m.barred?.[d.id]) {
+    if (passable(game, d, room ?? doorSide(m, d))) return 'ready';
+    return v === 2 ? 'stopped' : 'loose';
+  }
   return been(m, d.a) && been(m, d.b) ? 'been' : 'loose';
 }
-/** What a door looks like from the side you saw it. Never what would open it. */
-export function looks(d: DoorPlan, how: DoorStand): string {
+/** From the side we saw. Never suggest an ability until all the other requirements are met. */
+export function looks(game: Game, d: DoorPlan, room: string, how: DoorStand): string {
+  if (how !== 'been') {
+    const ways = atlasOf(game).need(d, room);
+    if (!ways) return 'No way up from here.';
+    if (game.save.doors?.[d.id]) return 'The way through is open.';
+    if (d.kind === 'latch' && d.from !== room) return 'Lift the latch from the other side.';
+    const way = ways.find((all) => all.every((id) => owns(game, id)));
+    if (!way) return doorWords(d, ways, (id) => owns(game, id));
+    if (how === 'ready') return tools(way) ? 'Use ' + tools(way) + ' here.' : 'The way through is open.';
+    if (d.kind === 'latch') return 'Lift the latch here.';
+  }
   if (d.looks) return d.looks;
   if (d.kind === 'arch') return 'An open archway.';
   if (d.kind === 'shutter') return 'A shutter of split reed.';
   if (d.kind === 'lift') return 'A lift on two cords.';
   if (d.kind === 'drop') return 'A drop, and no way back up it.';
-  if (d.kind === 'latch') return how === 'stopped' ? 'Latched on the other side.' : 'A latch, lifted.';
+  if (d.kind === 'latch') return 'A latch, lifted.';
   return how === 'been' ? 'It was shut fast once.' : 'Shut fast.';
 }
 
@@ -173,12 +217,20 @@ export function makeKnown(game: Game) {
     const from = was;
     was = room;
     if (!from || from === room) return;
-    const door = atlas.rooms.get(from)?.doors.find((d) => atlas.across(d, from) === room);
+    // Wray's wicket and the coal hatch join the same two rooms.
+    const between = atlas.rooms.get(from)?.doors.filter((d) => atlas.across(d, from) === room);
+    const door = between?.sort((a, b) => {
+      const distance = (d: DoorPlan) => game.player.pos.distanceToSquared(at.set(...atlas.sill(d, room)!.at));
+      return distance(a) - distance(b);
+    })[0];
     if (!door) {
       m.trail = []; // carried off, or woke up somewhere else
       return;
     }
     m.doors[door.id] = 3;
+    const notice = m.changes?.[door.id];
+    if (notice?.door) notice.visited = true;
+    if (m.barred) delete m.barred[door.id];
     // back the way you came winds the thread in again
     if (m.trail.at(-1) === door.id) m.trail.pop();
     else m.trail.push(door.id);
@@ -186,8 +238,23 @@ export function makeKnown(game: Game) {
   }
 
   const offs = [
+    game.bus.on('room', ({ id, from }) => {
+      if (from) {
+        was = from;
+        enter(id);
+      }
+    }),
     game.bus.on('flag', ({ flag }) => {
-      if (released(flag)) changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'One giant let go. The shuttle runs from the Berth in Selvage.' });
+      if (released(flag)) {
+        const stops = timetable((f) => !!game.save.events[f]), stop = stops.find((s) => s.hand === flag);
+        if (stops.length === 2) changed(game, { id: 'shuttle', room: 'selvage.berth', picture: 'shuttle', line: 'The shuttle now runs from the Berth in Selvage.' });
+        else if (stop) changed(game, { id: 'shuttle.' + flag, room: stop.room, picture: 'shuttle', line: 'The shuttle now stops at ' + stop.name + '.' });
+      }
+      if (flag === '#carder') {
+        const room = 'drifts.blowroom', door = 'dr-11', a = atlasOf(game);
+        const d = a.doors.get(door), at = d && a.sill(d, room)?.at;
+        if (at) changed(game, { id: door, room, door, at, focus: [at[0], at[1] + 1.6, at[2]], picture: 'gate', line: 'The wind has dropped. The door to the Roving Belt is open.' });
+      }
       // The drain can clear locally or in Pim's scene while the hero is still up in the Crown.
       if (flag === '#drained') changed(game, {
         id: 'drained', room: 'selvage.town', at: atlasOf(game).rooms.get('selvage.town')?.plan.at,
@@ -215,10 +282,11 @@ export function makeKnown(game: Game) {
       const atlas = atlasOf(game),
         p = game.player.pos;
       if (m.changes && !game.director?.on) for (const c of Object.values(m.changes)) {
-        if (!c.visited && c.room === room && (!c.at || p.distanceToSquared(at.set(...c.at)) < 16)) c.visited = true;
+        if (!c.visited && !c.door && c.room === room && (!c.at || p.distanceToSquared(at.set(...c.at)) < 16)) c.visited = true;
       }
       for (const d of atlas.rooms.get(room)?.doors ?? []) {
         if (m.doors[d.id] === 3) continue;
+        if (d.kind === 'drop' && d.back === undefined && room === d.b) continue;
         const s = atlas.sill(d, room);
         if (!s) continue;
         at.set(...s.at).y += 1.4;
@@ -226,9 +294,13 @@ export function makeKnown(game: Game) {
         if (far > SEE || (m.doors[d.id] === 2 && far > TRY)) continue;
         if (!m.doors[d.id] && inView(at) && clear(at, 1.2)) {
           m.doors[d.id] = 1;
+          if (!passable(game, d, room)) (m.barred ??= {})[d.id] = room;
           news.add(d.id);
         }
-        if (m.doors[d.id] === 1 && far < TRY && !passable(d, room)) m.doors[d.id] = 2;
+        if (m.doors[d.id] === 1 && far < TRY && !passable(game, d, room)) {
+          m.doors[d.id] = 2;
+          (m.barred ??= {})[d.id] = room;
+        }
       }
       for (const e of game.things.all as (Entity & { planned?: string })[]) {
         if (e.gone || e.asleep) continue;
@@ -247,12 +319,6 @@ export function makeKnown(game: Game) {
     dispose: () => offs.forEach((f) => f()),
   };
 
-  function passable(d: DoorPlan, room: string) {
-    if (d.kind === 'latch') return !!game.save.doors?.[d.id] || d.from === room;
-    if (d.kind === 'seal' && game.save.doors?.[d.id]) return true;
-    const need = room === d.a ? d.needs : d.kind === 'drop' ? 'never' : (d.back ?? d.needs);
-    return !need || game.player.has(need);
-  }
   function note(m: MapSave, e: Entity, room: string) {
     const name = e.name ?? e.scan?.().title ?? e.kind;
     m.people[e.kind] = { room, at: [e.pos.x, e.pos.y, e.pos.z], name };
