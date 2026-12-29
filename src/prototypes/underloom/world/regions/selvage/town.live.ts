@@ -131,10 +131,12 @@ export const town: Live = async (r) => {
     puff -= dt;
     if (puff < 0) {
       puff = 0.12;
-      const at = Math.random() < 0.5 ? spout : flues[Math.floor(Math.random() * flues.length)];
+      // Nothing boils in a kitchen the water has been in.
+      const cold = r.flag('#treadler') && !r.flag('#drained') && !game.save.flags['oakum.lit'],
+        at = !cold && Math.random() < 0.5 ? spout : flues[Math.floor(Math.random() * flues.length)];
       if (at.distanceToSquared(game.camera.position) < 48 * 48) game.fx.steam(smoke.copy(at), up, at === spout ? 2.2 : 1.1);
       // The steam goes on up to where it carries one, wider and wider, and past the spool that lies on it.
-      for (let i = 0; i < 2 && ride.distanceToSquared(game.camera.position) < 48 * 48; i++) {
+      for (let i = 0; i < 2 && !cold && ride.distanceToSquared(game.camera.position) < 48 * 48; i++) {
         const h = Math.random(),
           off = () => (Math.random() - 0.5) * (0.5 + h);
         smoke.copy(spout).lerp(ride, h);

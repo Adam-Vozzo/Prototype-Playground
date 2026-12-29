@@ -1,11 +1,12 @@
 /**
  * Two short scenes that answer each other. `flood`: the Treadler lets go, and what she held back comes up in Selvage. `pim.drain`: Pim goes down the drain
- * after the hat that stops it. The same three pictures in both, the square, the boat, Oakum's kitchen, once going and once coming back.
+ * after the hat that stops it. The square loses its lights in the one, from the basin outwards, down to a candle in Oakum's window; the other begins with that
+ * candle and gives them back.
  * What they do to the town they do through story/tide.ts, and put back; what lasts is in `after`, seen or skipped.
  */
 import * as T from 'three';
 import type { Loom } from '../../game/game';
-import type { Entity, V3 } from '../../game/types';
+import type { Entity, Game, V3 } from '../../game/types';
 import type { Person } from '../../people/people';
 import { focusOf } from '../../game/registry';
 import { chemistry } from '../../sim/elements';
@@ -60,6 +61,10 @@ function bubbles(s: Stage, from: () => V3, rate: () => number, high: number, fas
     }
   });
 }
+/** The way back is in one's hand before it is wanted, or it would be dark for as long as it takes to put up. */
+const expect = (game: Game, room: string) => (game as Loom).world?.expect(room);
+/** Water thrown up: thin streaks of it, no puffs. */
+const spray = (s: Stage, at: V3, dir: V3, n: number) => s.skipped || s.game.fx.streaks(at, dir, n, 0x9db8c0);
 const now = (p: { entity: Entity | null } | undefined) => (p?.entity ?? null) as Person | null;
 /** Somebody of the town, moved about for the film: where they stood is where they'll stand. */
 function lend(s: Stage, e: Person | null) {
@@ -78,7 +83,7 @@ function lend(s: Stage, e: Person | null) {
 }
 
 /** The three pictures. Each from where the water and what it does can be seen in one look. */
-const square = (s: Stage, t: Tide, drift: V3) => s.shot(t.p(-9.6, 8.2, 15.4), t.p(3.4, 0.6, -1.6), { fov: 58, drift });
+const square = (s: Stage, t: Tide, drift: V3) => s.shot(t.p(-6.4, 8.6, 15.6), t.p(4, 0.6, -1.2), { fov: 58, drift });
 const boatside = (s: Stage, t: Tide) => s.shot(t.p(-5.1, 0.95, 10.9), t.p(-7.5, 0.5, 7.4), { fov: 42, drift: v(-0.05, 0.04, -0.08) });
 /** Where that boat lies. */
 const BOAT = [-7.6, 7.4] as const;
@@ -122,24 +127,26 @@ export const flood: SceneBook = {
       if (s.skipped) return;
       let t: Tide | null = null,
         oakum: Person | null = null;
-      await s.travel(town, 0.7, () => {
+      await s.travel(town, 0.35, () => {
         hero.hide();
         t = tideOf(game);
         if (!t) return;
         const tide = t;
         tide.held = true;
-        s.finally(() => (tide.water(1), tide.basin(1), tide.spill(0), tide.adrift(true), tide.lights(0), tide.stove(game.save.flags['oakum.lit'] ? 1 : 0), (tide.held = false)));
+        s.finally(() => ((tide.held = false), tide.water(1), tide.basin(1), tide.spill(0), tide.adrift(true), tide.lights(0), tide.stove(game.save.flags['oakum.lit'] ? 1 : 0), tide.shelf(1), tide.cloud('basin', 0), tide.cloud('stove', 0)));
         tide.water(0);
         tide.basin(0.05);
         tide.adrift(false);
         tide.lights(1);
         tide.stove(1);
+        tide.shelf(0);
         oakum = lend(s, now(tide.folk.oakum));
         oakum?.pos.copy(hearth(tide));
         void s.shot(tide.p(5.4, 2.5, 5.2), tide.p(0, 0.95, 0), { fov: 46, drift: v(-0.12, 0.05, -0.12) });
       });
+      expect(game, 'treadles.foot');
       if (t) await over(s, t, oakum);
-      await s.travel('treadles.foot', 0.7, () => {
+      await s.travel('treadles.foot', 0.35, () => {
         hero.back();
         beside(s, seat);
         // And again once she has moved: where her face is she knows only then. It is still dark.
@@ -174,20 +181,22 @@ export const flood: SceneBook = {
       if (s.skipped) return;
       let t: Tide | null = null,
         threes: Person | null = null;
-      await s.travel(town, 0.7, () => {
+      await s.travel(town, 0.35, () => {
         hero.hide();
         t = tideOf(game);
         if (!t) return;
         const tide = t;
         tide.held = true;
+        tide.lights(0);
         s.finally(() => ((tide.held = false), tide.shaft.show(false)));
         tide.shaft.show(true);
         threes = lend(s, now(tide.folk.threes));
         threes?.pos.copy(tide.shaft.at(0.1, 9.4, 0));
         void inside(s, tide, 4.3);
       });
+      expect(game, 'crown.loft');
       if (t) await down(s, t, threes);
-      await s.travel('crown.loft', 0.7, hero.back);
+      await s.travel('crown.loft', 0.35, hero.back);
       await s.wait(0.5);
     },
     after(g) {
@@ -199,17 +208,16 @@ export const flood: SceneBook = {
 
 /** Up out of the basin, across the square, in at her door, and under the boat. */
 async function over(s: Stage, t: Tide, oakum: Person | null) {
-  const { game } = s,
-    basin = t.p(0, 1, 0);
+  const basin = t.p(0, 1, 0);
   s.sound('water.up', basin);
   await s.over(2.7, (k) => {
     t.basin(smooth(0, 0.62, k));
     t.spill(k < 0.6 ? 0 : mix(3.2, 6.5, (k - 0.6) / 0.4));
+    t.cloud('basin', 0.5 * smooth(0.1, 0.5, k));
     if (s.skipped || Math.random() > 0.1 + k * 0.7) return;
     const a = Math.random() * 6.28,
       r = k < 0.6 ? Math.random() * 2.6 : 3.1;
-    game.fx.burst('splash', t.p(Math.sin(a) * r, 0.5 + 0.5 * k, Math.cos(a) * r), { count: 2 + Math.round(k * 3), speed: 1 + 2.4 * k });
-    if (Math.random() < 0.14) game.fx.steam(t.p(Math.sin(a) * r, 1, Math.cos(a) * r), v(0, 1, 0), 0.7 + k * 0.4);
+    spray(s, t.p(Math.sin(a) * r, 0.5 + 0.5 * k, Math.cos(a) * r), v(Math.sin(a) * 0.3, 1, Math.cos(a) * 0.3), 1 + Math.round(k * 2));
   });
   // The stones are gone from the middle outwards, and the lights with them.
   void square(s, t, v(0.12, 0.1, 0));
@@ -218,7 +226,8 @@ async function over(s: Stage, t: Tide, oakum: Person | null) {
   await s.over(4.6, (k) => {
     t.spill(mix(6, 30, k));
     t.water(smooth(0.5, 1, k) * 0.45);
-    t.lights(1 - smooth(0.12, 0.95, k));
+    t.lights(1 - 0.96 * smooth(0.06, 1, k));
+    t.cloud('basin', 0.5 * (1 - smooth(0, 0.4, k)));
     if (!s.skipped && out > 0 && k > 1 - out / 6) {
       out--;
       s.sound('steam', t.p(out * 3 - 8, 1.5, 6 - out * 4), { gain: 0.5, pitch: 0.8 + out * 0.08 });
@@ -233,11 +242,12 @@ async function over(s: Stage, t: Tide, oakum: Person | null) {
       { yaw } = oakum;
     void kitchen(s, t);
     s.sound('steam', from);
-    let hiss = 0;
     await s.over(4.6, (k) => {
       t.water(mix(0.45, 0.8, k));
       t.stove(1 - smooth(0.08, 0.2, k) * 0.75 - smooth(0.2, 0.32, k) * 0.25);
-      if (!s.skipped && k > 0.08 && k < 0.36 && (hiss = (hiss + 1) % 5) === 0) game.fx.steam(from.clone().add(v(-0.7, 0.8, 0.2)), v(0, 1, 0), 2.2);
+      t.cloud('stove', smooth(0.07, 0.14, k) * (1 - smooth(0.3, 0.6, k)));
+      // Up there she lights a candle. It is all the light there is.
+      t.shelf(smooth(0.9, 0.94, k));
       const walk = smooth(0.26, 0.5, k),
         climb = smooth(0.5, 0.92, k),
         // A step at a time, and each with all of her in it.
@@ -249,26 +259,26 @@ async function over(s: Stage, t: Tide, oakum: Person | null) {
       oakum.yaw = yaw;
     });
   }
-  t.adrift(true);
-  t.water(0.2);
-  void boatside(s, t);
+  t.lights(0);
+  t.shelf(1);
+  // The square again, from where it was seen going under.
+  void square(s, t, v(0.1, -0.06, -0.1));
   s.sound('step-wood', t.p(BOAT[0], 0.4, BOAT[1]), { gain: 0.8, pitch: 0.5 });
-  await s.over(2.8, (k) => t.water(mix(0.2, 1, smooth(0, 0.85, k))));
+  await s.over(3.4, (k) => t.water(mix(0.8, 1, smooth(0, 0.7, k))));
 }
 
 /** In the shaft, from so high up in it, up past whoever comes down it, to the day. */
 const inside = (s: Stage, { shaft: q }: Tide, y: number) => s.shot(q.at(-1.0, y, 0.5), q.at(0.42, y + 3.6, -0.05), { fov: 62, drift: v(0.015, 0.03, 0) });
 
 async function down(s: Stage, t: Tide, threes: Person | null) {
-  const { game } = s,
-    { shaft: q, drain, folk } = t,
+  const { shaft: q, drain, folk } = t,
     { hat } = q,
     lies = hat.position.clone();
   // He is at home in the town from the moment he said yes; only nobody has looked yet.
   await folk.pim.settle();
   const pim = lend(s, now(folk.pim)),
     oakum = lend(s, now(folk.oakum));
-  s.finally(() => (hat.position.copy(lies), (hat.rotation.z = 0)));
+  s.finally(() => (hat.position.copy(lies), (hat.rotation.z = 0), q.lamp(null)));
   if (!pim) return;
   pim.node.visible = false;
   s.every(() => pim.node.visible || (pim.pos.y = q.at(0, 9.6, 0).y));
@@ -301,6 +311,9 @@ async function down(s: Stage, t: Tide, threes: Person | null) {
   pim.yaw = Math.PI / 2;
   pim.gaze = null;
   pim.node.visible = true;
+  // Between him and the wall, so that he stands dark and whole before what it shines on.
+  let jar = true;
+  s.every((_, t) => jar && q.lamp(pim.pos.clone().add(v(0.26 + 0.03 * Math.sin(t * 2.1), 1.05, 0.34 + 0.05 * Math.sin(t * 1.4)))));
   const wall = (y: number) => q.at(q.wide - 0.56, y, 0);
   pim.pos.copy(wall(8.2));
   // From beside him, and what there is under him.
@@ -340,6 +353,7 @@ async function down(s: Stage, t: Tide, threes: Person | null) {
   air = 0;
 
   /* the same three pictures, the other way round */
+  jar = false;
   q.show(false);
   hat.visible = !s.skipped;
   pim.wear('happy');
@@ -356,7 +370,7 @@ async function down(s: Stage, t: Tide, threes: Person | null) {
   face(pim, t.p(1.6, 0, 11.8));
   void s.shot(t.p(1.7, 1.25, 12), t.p(4.3, 1.05, 8.4), { fov: 50, drift: v(0.04, 0, -0.04) });
   s.sound('water.down', drain);
-  if (!s.skipped) game.fx.burst('splash', drain.clone().setY(drain.y + 0.5), { count: 24, speed: 5 });
+  spray(s, drain.clone().setY(drain.y + 0.5), v(0, 1, 0), 16);
   const shows = s.caption('It was a hat.', 2.1);
   await s.over(2.1, (k) => {
     const fly = Math.min(1, k * 1.45);
@@ -368,8 +382,8 @@ async function down(s: Stage, t: Tide, threes: Person | null) {
     hat.position.y = drain.y + 0.46 * (1 - smooth(0.05, 0.75, k)) - 0.04;
     t.water(1 - smooth(0.02, 0.8, k));
     t.basin(1 - smooth(0.2, 0.9, k));
-    t.lights(smooth(0.3, 1, k));
-    if (!s.skipped && k < 0.8 && Math.random() < 0.2) game.fx.burst('splash', drain, { count: 2, speed: 1.6 });
+    t.lights(smooth(0.22, 0.97, k));
+    if (k < 0.8 && Math.random() < 0.2) spray(s, drain, v(0, 1, 0), 1);
   });
   await shows;
   t.water(0.55);

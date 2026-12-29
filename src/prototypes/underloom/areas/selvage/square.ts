@@ -277,7 +277,8 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
   k.light(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
   // Three small lamps under the ceiling, and one light between them.
   k.light(-0.4, h - 1, 0.9, tint.lamp, 9, 1.05);
-  m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
+  // Where she stands. Not while the water is in: then she is up on the shelf.
+  if (!k.out(0, 1, 0)) m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
   k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, power: 0.4, lone: false });
   k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, power: 0.45, lone: false });
   k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, power: 0.4, lone: false });

@@ -23,15 +23,19 @@ export interface Tide {
   spill(far: number): void;
   /** What swims about in it: barrels, a door. */
   adrift(on: boolean): void;
-  /** Every light it put out but one, the furthest first: 0 none, 1 all. */
+  /** Every light it puts out, and the warmth of the light itself, from the basin outwards: 1 all as it was, 0 none. */
   lights(k: number): void;
   /** Oakum's. */
   stove(k: number): void;
+  /** The candle on the shelf she sleeps on, and the window it stands behind. */
+  shelf(k: number): void;
+  /** Steam, 0 none. */
+  cloud(which: 'basin' | 'stove', k: number): void;
   drain: V3;
   /** Who is in town, by name. */
   folk: Record<string, Standing>;
   /** The shaft under the drain, cut out of the ground and hung up where a picture can be taken in it. `at`: from its bottom, in the middle. */
-  shaft: { show(on: boolean): void; at(x: number, y: number, z: number): V3; deep: number; wide: number; hat: { position: V3; rotation: { x: number; y: number; z: number }; visible: boolean } };
+  shaft: { show(on: boolean): void; /** Pim's jar with the candle in it. */ lamp(at: V3 | null): void; at(x: number, y: number, z: number): V3; deep: number; wide: number; hat: { position: V3; rotation: { x: number; y: number; z: number }; visible: boolean } };
 }
 const tides = new WeakMap<object, Tide>();
 export const tideOf = (g: Game) => tides.get(root(g)) ?? null;
