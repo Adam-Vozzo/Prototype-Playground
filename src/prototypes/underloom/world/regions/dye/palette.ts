@@ -81,7 +81,7 @@ const palettes: Record<string, Palette> = {
   /** Under the ground, by the light of a red lake. */
   dyeMadder: {
     ...air,
-    fog: 0xa84c30,
+    fog: 0x86282a,
     fogNear: 14,
     fogFar: 130,
     skyTop: 0x3a1c1c,
@@ -90,7 +90,7 @@ const palettes: Record<string, Palette> = {
     far: 0xa84c30,
     sun: 0xffd8c0,
     sunPower: 1.3,
-    ambient: 0x9a7062,
+    ambient: 0x78505a,
     ground: 0xc05a40,
     shadow: 0x241214,
     accent: 0xff5a34,
@@ -119,7 +119,7 @@ const palettes: Record<string, Palette> = {
   /** Inside a yellow dish: the light has been round it a few times. */
   dyeWeld: {
     ...air,
-    fog: 0xf0bc3c,
+    fog: 0xdca053,
     fogNear: 32,
     fogFar: 240,
     skyTop: 0xc89428,
@@ -128,7 +128,7 @@ const palettes: Record<string, Palette> = {
     far: 0xf0bc3c,
     sun: 0xfff0c0,
     sunPower: 1.5,
-    ambient: 0xc8a868,
+    ambient: 0x987b59,
     ground: 0xd8a838,
     shadow: 0x4a3414,
     accent: 0xffc830,
@@ -195,7 +195,7 @@ const palettes: Record<string, Palette> = {
   /** The inside of a candle, with something alight behind the wall. */
   dyeWax: {
     ...air,
-    fog: 0xffd8a4,
+    fog: 0xd68e5e,
     fogNear: 24,
     fogFar: 190,
     skyTop: 0xe8c8a0,
@@ -204,8 +204,8 @@ const palettes: Record<string, Palette> = {
     far: 0xffd8a4,
     sun: 0xfff4e4,
     sunPower: 1.5,
-    ambient: 0xd8bca4,
-    ground: 0xe0b088,
+    ambient: 0xa07a65,
+    ground: 0xa9583d,
     shadow: 0x4a2c24,
     accent: 0xffa84c,
     grade: 0.32,

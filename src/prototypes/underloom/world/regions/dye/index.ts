@@ -91,6 +91,7 @@ const rooms: Lives = {
       // joins them, and then one only has to stand somewhere else. It keeps to one side of the doorway, so that whoever has a flame of their own
       // can hold it to the curtain with dry feet.
       const [x, z] = LEAK;
+      pot(r, 'madder-fuse', r.p(-17.25, 0.32, -2.4), 'red');
       for (const [X, Z, R] of [[x, z, 1.5], [-17, 4.4, 1.4], [-19, 5.4, 1.2], [-20.75, 5.35, 1.1]] as const) spill(r, r.p(X, 0.02, Z), 'red', R);
       r.read('dy-fuse', [x, 0.6, z], { title: 'A Red Trickle', sort: 'WORKS', text: 'It has found its own way from the old plug to the wax. NO SPARKS, somebody has chalked beside it. And under that, in another hand: they fall two paces up. Mind where you put a jar down.', facts: ['Red: goes up from a spark', 'Wax: gives way to a fire', 'Stand: elsewhere'] }, 2);
     }
