@@ -23,14 +23,22 @@ const cards: RegionPlan = {
       name: 'Pasteboard Canyon', role: 'way', palette: 'cardsCanyon', mins: 5, secs: 20,
       idea: 'Cards forty metres tall, hung edge-on. From in front, walls; from the side, nothing at all. The same is true of what lives here.',
       items: [{ id: 'ca-lint-1', kind: 'lint', what: 90, needs: 'bias|bell' }],
-      life: { deckle: 2 },
+      life: { deckle: 2, snips: 1, nib: 1 },
+      staged: [
+        { who: 'snips', at: 'snip', does: [{ act: 'fly' }], minds: 7, then: [{ to: 'over', speed: 6, act: 'fly' }] },
+        { who: 'nib', at: 'nibbles', does: [{ act: 'graze' }], minds: 9, then: [{ act: 'alert', at: 'hero', for: 0.24 }, { to: 'under', speed: 6 }, { to: 'shelter', speed: 6 }] },
+      ],
     },
     index: {
-      name: 'The Index', role: 'hub', mins: 6, secs: 18,
+      name: 'The Index', role: 'hub', palette: 'cardsIndex', mins: 6, secs: 18,
       idea: 'A round room of small drawers, millions. Everything is in it under what it will do. The drawer with your name is there, and empty, and very slightly open.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'ca-patch-index', kind: 'patch', needs: 'toll' }],
-      life: { punch: 2 },
+      life: { punch: 2, chorister: 2 },
+      staged: [
+        { who: 'chorister', at: 'alto', does: [{ act: 'idle' }], minds: 2.4 },
+        { who: 'chorister', at: 'bass', does: [{ act: 'idle' }], minds: 2.4 },
+      ],
     },
     copyists: {
       name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',

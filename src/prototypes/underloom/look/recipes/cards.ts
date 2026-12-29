@@ -1,4 +1,5 @@
 /** The Card Library: card by the million, seen from the edge, the front, and with the light through it; drawers, desks, wax. */
+import { cards as patterns } from '../../world/regions/cards/pattern';
 import { Easel } from '../easel';
 import { clamp } from '../noise';
 import { ramps } from '../pigments';
@@ -149,6 +150,46 @@ function panelled() {
   });
   return e.relief(0.1).grime(0.12, 3).level(0.44, 0.13).done(ramps.ink, ramps.wood);
 }
+/** One whole leaf in the moving V of the Index. Each drawer has a
+ * track. Feed the bottom of the card into the rollers first. */
+function pianola() {
+  const e = new Easel(200, 92, 1777),
+    fibres = e.noise(75, 26), age = e.noise(6, 3);
+  e.each((i, x, y) => {
+    const col = Math.floor(x / 25), row = Math.floor((91 - y) / 11.5),
+      dx = Math.abs(x - 12 - col * 25), dy = Math.abs(91.5 - y - (row + 0.5) * 11.5);
+    e.tone[i] = 0.68 + fibres[i] * 0.07 + age[i] * 0.17;
+    if (dx === 12 || y < 2 || y > 89) e.tone[i] -= 0.19;
+    if (patterns.index.rows[col][row] === 'x' && dx < 8 && dy < 3.6) {
+      e.tone[i] = dy < 2.8 ? 0.03 : 0.37;
+      e.z[i] = -2;
+    }
+  });
+  return e.relief(0.06).done(ramps.bone);
+}
+
+/** Six metres of the broad maple planks under the machines. The grain
+ * runs along the plank and turns round a knot. Stagger the scarf joints. */
+function maple() {
+  const e = new Easel(240, 240, 1748),
+    fine = e.noise(12, 109), wash = e.noise(4, 7),
+    boards = Array.from({ length: 12 }, () => ({
+      cut: Math.floor(e.r() * 240), knot: Math.floor(e.r() * 240),
+      tone: 0.51 + e.r() * 0.14,
+    }));
+  e.each((i, x, y) => {
+    const { cut, knot, tone } = boards[Math.floor(y / 20)],
+      a = y % 20, b = (x - cut + 240) % 240,
+      dx = (x - knot + 360) % 240 - 120, dy = a - 10,
+      d = Math.hypot(dx * 0.32, dy), wave = Math.exp(-0.034 * d * d);
+    e.tone[i] = tone + wash[i] * 0.12 + fine[i] * 0.19
+      + 0.028 * Math.sin((a + wash[i] + dy * wave) * 2.1) - wave * 0.23;
+    if (!a || !b) e.tone[i] -= 0.19;
+    if (a === 1 || b === 1) e.tone[i] += 0.05;
+    if ((b === 4 || b === 236) && (a === 4 || a === 16)) e.tone[i] -= 0.31;
+  });
+  return e.grime(0.05, 3).done(ramps.wood);
+}
 /** 3 m. Reading-room floor: narrow boards laid herring-bone, waxed, black at the joints. */
 function parquet() {
   const e = new Easel(96, 96, 1747),
@@ -212,6 +253,8 @@ export const cards: Sheets = {
   wax: [1, wax],
   register: [2, register],
   panelled: [2, panelled],
+  maple: [6, maple],
+  pianola: [0, pianola],
   parquet: [3, parquet],
   shelved: [3, shelved],
   dotlight: [3, dotlight, true],

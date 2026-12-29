@@ -8,7 +8,7 @@ import type { Lives, P3, Room } from '../../types';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
 import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
 
-const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), shuttlejaw: spots(r, 'den'), linkman: spots(r, 'den'), snips: [], shears: [] } });
+const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { nib: spots(r, 'den'), deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), shuttlejaw: spots(r, 'den'), linkman: spots(r, 'den'), snips: [], shears: [] } });
 
 /** Dust from the punches. The bright end of each shaft sits just behind the paper. */
 function paperDust(r: Room, lo: P3, hi: P3, beams: [P3, P3, number, number][]) {
@@ -52,10 +52,12 @@ const lives: Lives = {
     furnish(r);
     // The arch below can be out of sight for the whole jump to the upper opening.
     r.show('cards.ear', true);
+    r.show('cards.chute', true);
     leaves(r);
     // On the landing behind the Yard's door: a fire to get one's breath back by. What lives in the Yard won't come near it.
     r.prop('brazier', own(r, r.mark('fire').at));
     paperDust(r, [-22, 0, -12], [33, 50, 17], [
+      [[-30.78, 34, 9.72], [-29.5, 32, 14.68], 1.55, 0.22],
       [[-13, 52, 19], [19, 28, -14], 4, 0.24],
       [[9, 52, 19], [36, 26, -16], 6, 0.38],
       [[-8, 10, 19], [11, -4, -1], 3.6, 0.32],
@@ -69,6 +71,11 @@ const lives: Lives = {
   async index(r) {
     furnish(r, { not: ['ca-patch-index'] });
     drawers(r);
+    r.prop('bell', r.mark('call').at, { pitch: 0.78, size: 0.78, color: 0xb38a4e });
+    paperDust(r, [-20, 0, -15], [20, 37, 19], [
+      [[-21, 6, 4.5], [-10, 0, 8], 1.7, 0.26],
+      [[-20, 11, -6], [-5, 0, -1], 2.2, 0.22],
+    ]);
     cased(r, 'case', 'ca-patch-index', 2.2, 1.7);
     const at = own(r, r.mark('hoist').at);
     const hoist = r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[-2.3, 0, at[2] + 1.7], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
