@@ -10,6 +10,7 @@ import { heads, stitches } from '../../world/plan/stitches';
 import { notionMesh } from '../../player/hero/notions';
 import { Skin } from '../../look/materials';
 import { chemistry } from '../elements';
+import { keys } from '../items';
 import { notions } from '../notions';
 import { card, dress, goods } from './base';
 import { shape, type Carve, type Finish } from './carve';
@@ -172,23 +173,23 @@ function read(item: ItemPlan): ScanCard {
     case 'stitch':
       return card(id, stitches[what]?.name ?? 'A Stitch', 'STITCH', 'use', stitches[what]?.gives ?? '', [stitches[what]?.opens ?? '']);
     case 'patch':
-      return card(id, 'Patch', 'TO SEW IN', 'alive', 'Nine small squares with a border. Somebody took more trouble over the corners than corners need.', ['Three make a stitch of health']);
+      return card(id, 'Patch', 'TO SEW IN', 'alive', 'Three patches give you another stitch of health. Somebody took more trouble over the corners than corners need.');
     case 'spool':
-      return card(id, 'Spool', 'TO SEW IN', 'alive', 'Wound by hand, evenly, by a person who was thinking of something else.', ['Holds one more thread']);
+      return card(id, 'Spool', 'TO SEW IN', 'alive', 'Carry one more thread. Wound by hand, evenly, by a person who was thinking of something else.');
     case 'temper':
-      return card(id, 'Temper', 'TO SEW IN', 'use', 'A bend of iron still at the heat it left the fire with, which was a long time ago.', ['The Crook hits harder']);
+      return card(id, 'Temper', 'TO SEW IN', 'use', 'Makes the Crook hit harder. The iron is still hot from the fire.');
     case 'pocket':
-      return card(id, 'Pocket', 'TO SEW IN', 'use', 'It was cut out of a coat with the button still done up. There is nothing in it. There is room for something in it.', ['One more notion worn at a time']);
+      return card(id, 'Pocket', 'TO SEW IN', 'use', 'Gives you one more space for notions. Cut out of a coat with the button still done up.');
     case 'pin':
-      return card(id, 'Long Pin', 'TOOL', 'use', 'Brass, a head of blue glass. One of a set of seven, if the cloth it left behind is to be believed.', ['One more pin to throw']);
+      return card(id, 'Long Pin', 'TOOL', 'use', 'Carry one more throwing pin. Brass, with a head of blue glass.');
     case 'key':
-      return card(id, 'Key', 'TOOL', 'use', 'Teeth on one side only, and worn on the other.');
+      return card(id, keys[what]?.name ?? 'Key', 'TOOL', 'use', keys[what]?.text ?? 'Teeth on one side only, and worn on the other.');
     case 'head':
       return card(id, heads[what]?.name ?? 'Crook Head', 'FOR THE CROOK', 'use', heads[what]?.does ?? '', ['Fits your Crook']);
     case 'page':
       return card(id, 'Loose Page', 'WRITING', 'lore', 'Folded once and left where somebody would tread on it.');
     case 'notion':
-      return card(id, notions[what]?.name ?? 'Notion', 'NOTION', 'use', notions[what]?.text ?? '', notions[what] ? [notions[what].effect] : []);
+      return card(id, notions[what]?.name ?? 'Notion', 'NOTION', 'use', notions[what] ? `${notions[what].effect}. ${notions[what].text}` : '');
     case 'lint':
       return card('lint-heap', 'Combed Lint', 'MONEY', 'use', 'A whole combing, tied in a knot nobody has used for forty years. It was for something.', [`Worth: ${item.what ?? 1}`]);
   }
