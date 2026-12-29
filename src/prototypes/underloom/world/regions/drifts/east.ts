@@ -472,24 +472,40 @@ const walk: Shape = (m, r) => {
   }
   // The wind main comes out of the mill's attic and along the top of them, and turns round into a horn. A branch goes off to the field.
   duct(m, c.spline([[-2, 10, -39.4], [-2, 10, 0], [-2, 10, 24], [-3.4, 10, 32], [-7.4, 10, 36], [-10.6, 10, 34.6], [-11, 10, 31]], 16) as P[], 1.3);
+  // Strapped to a yoke, clear of the herd. From the high gallery one can see behind the bell.
+  const copper: Coat = { ...iron, tint: 0xd19b67, solid: false };
+  for (const x of [-16, -6]) {
+    const y = ground(x, 28.94) - 0.51;
+    m.box(x, y, 28.94, 0.42, 15.62 - y, 0.56, iron);
+    m.box(x, y, 28.94, 0.81, 1.29, 0.94, iron, 'b');
+    beam(m, [x, 12.91, 28.94], [mix(x, -11, 0.52), 15.04, 28.94], 0.31, 0.39, iron);
+    beam(m, [mix(x, -11, 0.58), 15.1, 28.94], [mix(x, -11, 0.58), 11.46, 28.49], 0.33, 0.17, copper);
+  }
+  girder(m, [-16.38, 15.82, 28.94], [-5.62, 15.82, 28.94], 0.92);
+  lodged(m, [-16.36, 15.84, 28.94], [-5.62, 15.84, 28.94], 0.53, 0.39);
   c.tilted(m, -11, 10, 31, Math.PI, Math.PI / 2, 0, () => {
-    turned(m, 0, 0, 0, [[0, 1.35], [1.2, 1.6], [2.4, 2.3], [3.2, 3.3], [3.4, 3.5]], 14, { ...iron, tint: 0x9a94a0, cell: 2 }, { caps: false });
-    turned(m, 0, 0, 0, [[0.2, 1.2], [1.2, 1.5], [2.4, 2.2], [3.2, 3.2], [3.4, 3.5]], 14, { tex: 'iron', tint: 0x4a4654, solid: false, cell: 2 }, { caps: false, inner: true });
-    // A bright lip to it, a guard across, and rags tied to that. They stand straight out: that is how hard it blows.
-    turned(m, 0, 3.3, 0, [[0, 3.42], [0.12, 3.66], [0.26, 3.6], [0.3, 3.4]], 14, deco({ ...iron, tint: 0xc9c2cc }), { caps: false });
-    for (let i = 0; i < 4; i++) {
-      const [s, q] = [Math.sin((i * Math.PI) / 4), Math.cos((i * Math.PI) / 4)];
-      m.bar([-s * 3.4, 3.3, -q * 3.4], [s * 3.4, 3.3, q * 3.4], 0.07, deco(iron), 4, 0.07);
+    const ribs: [number, number][] = [[-0.12, 1.34], [0.68, 1.4], [1.76, 1.83], [2.46, 2.44], [3, 3.31], [3.26, 3.98], [3.32, 4.12]];
+    turned(m, 0, 0, 0, ribs, 36, { ...iron, tint: 0x9a94a0, cell: 2 }, { caps: false });
+    turned(m, 0, 0, 0, ribs.map(([y, r]) => [y + 0.09, r - 0.12]), 36, { ...iron, tint: 0x746779, cell: 2 }, { caps: false, inner: true });
+    turned(m, 0, 3.26, 0, [[0, 3.92], [0.06, 4.16], [0.21, 4.24], [0.36, 4.15], [0.38, 3.97], [0.16, 3.86]], 40, copper, { caps: false });
+    turned(m, 0, 3.17, 0, [[0, 2.01], [0.16, 2.06], [0.21, 1.89], [0, 1.88]], 32, copper, { caps: false });
+    turned(m, 0, 3.01, 0, [[0, 0.56], [0.4, 0.56], [0.52, 0.38]], 16, iron);
+    for (let i = 0; i < 12; i++) {
+      const a = i * tau / 12, s = Math.sin(a), q = Math.cos(a);
+      m.bar([s * 0.47, 3.26, q * 0.47], [s * 4, 3.33, q * 4], 0.099, deco(iron), 7, 0.069);
+      m.bar([s * 4.06, 3.6, q * 4.06], [s * 4.06, 3.75, q * 4.06], 0.11, deco(iron), 7);
+      tube(m, ribs.map(([y, r]) => [s * r, y, q * r]), 0.07, copper, { n: 5, caps: false });
     }
+    // Every rag begins on a bar. A few have frayed into two long tails.
     if (!low)
-      for (let i = 0; i < 7; i++) {
-        const a = i * 2.2 + 0.4,
-          R = 1 + ((i * 1.7) % 2.1),
-          long = 2.6 + ((i * 1.3) % 2),
-          at = (t: number, e: number): P => [Math.sin(a) * R * (1 + 0.3 * t) + e * 0.24 * (1 - 0.4 * t), 3.35 + long * t, Math.cos(a) * R * (1 + 0.3 * t) + 0.22 * Math.sin(t * 8 + i) * t];
-        for (let j = 0; j < 6; j++) m.quad(at(j / 6, -1), at(j / 6, 1), at((j + 1) / 6, 1), at((j + 1) / 6, -1), { ...redWool, double: true, solid: false, cell: 99 });
+      for (const i of [1, 2, 4, 5, 7, 9, 10]) {
+        const a = i * tau / 12, R = i % 3 === 1 ? 2.77 : 1.54, long = 2.84 + ((i * 1.3) % 2),
+          at = (t: number, e: number): P => [Math.sin(a) * R * (1 + 0.33 * t) + e * 0.26 * (1 - 0.43 * t), 3.25 + long * t, Math.cos(a) * R * (1 + 0.29 * t) + 0.29 * Math.sin(t * 8 + i) * t];
+        for (let j = 0; j < 9; j++) m.quad(at(j / 9, -1), at(j / 9, 1), at((j + 1) / 9, 1), at((j + 1) / 9, -1), { ...redWool, double: true, solid: false, cell: 99 });
+        if (i % 2) tube(m, [at(0.73, 0.8), at(1, 1), at(1.26, 1.7)], (t) => 0.07 - 0.06 * t, { ...redWool, solid: false }, { n: 5 });
       }
   });
+  m.lamp(-10.5, 11.4, 23.4, 0xffdcac, 14, 4.1);
   duct(m, [[-2, 10.6, -14], [-2, 16, -14], [-4, 17, -14], [-17.4, 17, -14]], 1);
   lineShaft(m, [-1.8, 20, -38], [-1.8, 20, -29.4], { every: 8.6, roof: 23.6, to: [null, [-1.8, 11.5, -28]] });
   // What it hangs from: out of the mill's end wall and under the trusses.
@@ -504,9 +520,16 @@ const walk: Shape = (m, r) => {
   ruin(m, r, 'e', { top: (z) => mix(21.8, 11, smooth(-14, 26, z)) + 0.9 * Math.sin(z / 3), hole: { y: 7.2, w: 3.4, h: 7.5, skip: (z) => z < 0 }, wool: 0.4 });
   ruin(m, r, 's', { top: (x) => 8.6 + 1.6 * Math.sin(x / 3), hole: { y: 5.4, w: 4, h: 6 }, wool: 0.45 });
   glazing(m, r, { y: roof, rise: 3.4, bones: standing, missing: (x, z) => z > -28 || Math.sin(x * 2 + z) > 0 });
-  columns(m, r, ground, (x, z) => (standing(x, z - 3) ? roof - 1.2 : x > 0 ? 14.6 + 2 * Math.sin(z) : ground(x, z) + 6 + 3 * Math.sin(z * 1.3)), { every: 2, r: 0.42, skip: (x, z) => x < -8 && z > -30 && z < -16, broken: (x, z) => !standing(x, z - 3) });
+  columns(m, r, ground, (x, z) => (standing(x, z - 3) ? roof - 1.2 : x > 0 ? 14.6 + 2 * Math.sin(z) : ground(x, z) + 6 + 3 * Math.sin(z * 1.3)), { every: 2, r: 0.42, skip: (x, z) => x < -8 && ((z > -30 && z < -16) || z > 0), broken: (x, z) => !standing(x, z - 3) });
   // The mill's old end wall, and its attic window, which is a door now.
   k.roof(m, 2.3, 3.6, -37.9, 8, 3, 2.6, { ends: false });
+  // Where the snow is worn away under the attic eave, its stout corbels and bent iron straps show.
+  for (const x of [-0.85, 5.45]) {
+    m.box(x, 0, -38.84, 0.36, 3.58, 0.57, old);
+    beam(m, [x, 2.03, -38.76], [x, 3.54, -36.66], 0.22, 0.29, old);
+    for (const y of [0.47, 2.33]) m.box(x, y, -38.84, 0.41, 0.21, 0.63, iron);
+    lodged(m, [x - 0.8, 0, -38.23], [x + 0.87, 0, -38.23], 1.18, 0.47);
+  }
   // Along the east wall, up to the bins.
   // From the mill's window one comes to it from below and from the side, so there is a step up there too, and the rail is open.
   const foot = Math.max(low ? 0.4 : 1, ground(15.9, 24) + 0.2),
@@ -517,7 +540,8 @@ const walk: Shape = (m, r) => {
     if (deckAt(16.6) - up - g > 0.5) k.bale(m, x, g, z, 1.9, deckAt(16.6) - up - g, 2.6, { yaw: 1.5 + 0.1 * x, ties: 2 });
   }
   gallery(m, [15.9, 18, -33.8], [15.9, 18, -39.3], 2.8, { hold: 'left', rail: '' });
-  gallery(m, [14.6, 18, -37.8], [10, 18, -37.8], 3, { hold: 'right', rail: 'l' });
+  gallery(m, [14.6, 18, -37.8], [10, 18, -37.8], 3, { hold: 'right', rail: 'l', open: [[0.89, 4.7]] });
+  lodged(m, [13.68, 18, -36.44], [10.18, 18, -36.44], 0.43, 0.48);
   // It blows across these boards and in at the door, and lies on both sides of the sill.
   if (!low) {
     k.dune(m, 11.6, 18, -38.7, 4, 1.9, 0.34, { yaw: 0.15 });
@@ -541,13 +565,14 @@ const walk: Shape = (m, r) => {
     sprouts(m, [[12, -10, 9], [6, -16, 7], [10.4, 3, 9], [6.8, -30, 6], [-9, 24, 8], [-12.4, 8, 6], [-9.6, -6, 6], [3, 30, 6]], ground);
   }
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
-  for (const [x, z, yaw] of [[-14.8, -32, 0], [-8.8, -25.8, 0.3], [-12.6, -28.4, 0.5], [-7.6, -29.4, -0.2], [-15.4, -27.2, 0.4], [-11, -31.4, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  for (const [x, z, yaw] of [[-14.2, -30.67, 0], [-8.3, -27.4, 0.3], [-12.6, -28.4, 0.5], [-7.6, -31.6, -0.2], [-15.4, -27.5, 0.4], [-11, -31.4, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
   // Things to stand behind, off the back of the last cart as it went: down the wall side, a short run apart.
   for (let i = 0; i < BALES; i++) {
     const z = -16.6 + i * 5,
-      h = 2.5 + 0.12 * Math.sin(i * 5),
+      h = 2.5 + 0.3 * Math.sin(i * 5),
       y = Math.min(ground(-15, z), ground(-13.7, z)) - 0.25;
     k.bale(m, -15, y, z, 2.9, h, 1.8, { yaw: 0.14 * Math.sin(i * 1.7) });
+    if (i % 3 !== 1) lodged(m, [-16.35, y + h, z + 0.44], [-13.63, y + h, z + 0.23], 1.04, 0.46 + 0.21 * Math.sin(i), { solid: true });
     if (i % 2 === 0) k.marker(m, r, -14.4, y + h - 0.1, z, 2.4, { lit: i === 4, yaw: Math.PI });
   }
   if (!low) {
@@ -565,7 +590,7 @@ const walk: Shape = (m, r) => {
   m.lamp(8.2, ground(8.2, -31.2) + 3, -31.2, 0xffb050, 15, 1.4);
   r.halo(8.2, ground(8.2, -31.2) + 2.3, -31.2, 0xff9038, 2.6, 0.3, 0.12);
   // Where the lane and the boards come up against the packed sides there is never a corner.
-  for (const [a, b] of [[-39, nw - 0.8], [sw + 0.8, S]]) lodged(m, [west, 0, b], [west, 0, a], 1.5, 0.9, { lean: -1, every: 0.9, on: ground });
+  for (const [a, b] of [[-39, nw - 0.8], [sw + 0.8, S]]) lodged(m, [west, 0, b], [west, 0, a], 1.5, 0.9, { lean: -1, every: 0.9, on: ground, solid: true });
   for (const [a, b] of [[-39, ne - 0.7], [se + 0.7, S]])
     for (let i = 0, n = 3; i < n; i++) {
       const [p, q] = [mix(a, b, i / n) - (i ? 0.4 : 0), mix(a, b, (i + 1) / n)];
