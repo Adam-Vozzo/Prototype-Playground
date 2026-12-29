@@ -228,7 +228,7 @@ function road(m: Mason, r: ShapeKit) {
 /** Hemp, combed and hung up to wait: hank over hank round the whole shaft, three storeys of it, each over the next one's shoulders. */
 function hanks(m: Mason) {
   const rnd = c.chance(m, 5, 5, 5, 5),
-    N = 36,
+    N = 33,
     step = 360 / N,
     one = (a: number, w: number, y0: number, y1: number, q: number, tint: number, tied: boolean) => {
       const H = y1 - y0,
@@ -306,7 +306,7 @@ function hanks(m: Mason) {
         m.bar(at(a, h(end) - 0.12, WALL + 0.3), at(a, h(end) + 0.16, q - 0.5), 0.17, peg, 6);
         // Two turns round it, and what was left over hangs down.
         m.at(...at(a, h(end), q), (a + 90) * DEG, () => {
-          for (const z of [-0.13, 0.13]) c.tube(m, c.ring(0, 0, z, 0.25, { up: true, n: 7 }), 0.13, line, { n: 4, caps: false });
+          for (const z of [-0.13, 0.13]) c.tube(m, c.ring(0, 0, z, 0.25, { up: true, n: 6 }), 0.13, line, { n: 4, caps: false });
           c.tube(m, [[0.24, 0.05, 0.16], [0.29, -0.4, 0.2], [0.25, -0.95, 0.17]], (t) => 0.12 - 0.04 * t, line, { n: 5 });
         });
       }

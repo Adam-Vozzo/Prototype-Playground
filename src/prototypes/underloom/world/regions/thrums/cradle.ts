@@ -69,6 +69,20 @@ export function cradle(m: Mason, r: ShapeKit) {
 export function shoes(m: Mason, at: (a: number, y: number, q: number) => P, a: number, y: number) {
   for (const s of [-1, 1]) {
     const p = (u: number, h: number, d: number) => at(a + s * u, y + h, d);
+    // Three plies, each opening at the end. The short loose fibres
+    // trail below the tread where nobody can mistake them for footholds.
+    for (let j = -1; j <= 1; j++) {
+      const r = 18.8 + j * 1.18, h = -0.77 + 0.12 * j * j;
+      const line: Coat = { ...binding, tex: 'roving', tint: j ? 0xc38e5e : 0x956142, glow: 0.08 };
+      const spike = 3.6 + 0.17 * Math.sin(j + a);
+      m.bar(p(2.7, h, r), p(spike, h - 0.05, r + 0.13), 0.67, line, 6, 0.56);
+      for (const t of [-1, 1]) {
+        const q = r + t * 0.19;
+        const drop = 0.68 + 0.4 * Math.cos(6 * a + j * 4 + t);
+        c.tube(m, [p(spike - 0.39, h + 0.15, q), p(spike + 0.59, h - drop, q - s * 0.31)], u => 0.15 - 0.13 * u,
+          { ...line, tint: t < 0 ? 0xecbd7f : 0xac7950 }, { n: 3, caps: false });
+      }
+    }
     c.beam(m, p(2.45, -1.85, 15.68), p(2.45, -2.36, 23), 0.39, 0.46, c.deco(wood));
     c.beam(m, p(2.45, -1.98, 17), p(2.45, -4.94, 23.12), 0.29, 0.33, c.deco(wood));
     for (let j = 0; j < 2; j++) {
