@@ -1,7 +1,7 @@
 /**
  * Gutter Run: the rain's own way off the roof. Somebody made it as a beast, of green copper: its tail goes round the mast at the top, its back is three long
  * troughs between ribs, laid from yard to yard, and at the bottom it lies with its chin on the boards and its mouth open. One comes out of that, sitting.
- * What is bright in it is the channel, which is worn, and live when the masts are struck. The round stages in between are wood, and aren't.
+ * Oak shoes line the channel except for a worn patch in the middle, live when the masts are struck.
  *
  *   east     up: over the back of another, that sleeps; a round stage at its shoulder (8.4); a gangway that swings out and in again; the top (22)
  *   west     down: the back. (2,21.5,21.5) to (-11.8,16,11.2), a stage, to (-15.2,7.9,-11.4), a stage, to (-7,0.9,-29.6)
@@ -24,12 +24,30 @@ function along(m: Mason, a: P, e: P, build: (long: number) => void) {
   m.at(a[0], a[1], a[2], Math.atan2(-(e[2] - a[2]), e[0] - a[0]), () => tilted(m, 0, 0, 0, 0, 0, Math.atan2(e[1] - a[1], flat), () => build(Math.hypot(flat, e[1] - a[1]))));
 }
 /** A length of its back: the channel one slides in, a wing to each side of it, a rib under both every two metres, and a spine at the end of every rib. */
-function back(m: Mason, r: Kit, a: P, e: P, o: { big?: [number, number]; skip?: [number, number] } = {}) {
+function back(m: Mason, r: Kit, a: P, e: P, o: { big?: [number, number]; bare?: boolean; skip?: [number, number] } = {}) {
   const w = 2.2;
   r.mark('run.a', ...a, w);
   r.mark('run.b', ...e);
   along(m, a, e, (long) => {
-    m.box(long / 2, -0.16, 0, long, 0.16, w, bright, 'b');
+    // Two long dry approaches. The bare copper between them takes less than
+    // one warning to cross at a run. Keep the slide a single unbroken face.
+    const lo = o.bare ? 0.34 : 1, hi = o.bare ? 0.66 : 1;
+    m.box(long / 2, -0.16, 0, long, 0.16, w, o.bare ? bright : dark, 'b');
+    if (o.bare) {
+      const point = (t: number): P => [mix(a[0], e[0], t), mix(a[1], e[1], t), mix(a[2], e[2], t)];
+      r.mark('bare.a', ...point(lo), w);
+      r.mark('bare.b', ...point(hi));
+    }
+    const shoe = (start: number, end: number) => {
+      const n = Math.round((end - start) / 0.57), pitch = (end - start) / n;
+      for (let i = 0; i < n; i++) {
+        const x = start + pitch * (i + 0.5);
+        m.box(x, 0.004, 0, pitch - 0.013, 0.026, w, { ...timber, solid: false, tint: [0xeec498, 0xdeaf82, 0xffcf98, 0xe8bc96][i % 4] });
+        for (const side of [-0.87, 0.87]) m.bar([x, 0.016, side], [x, 0.028, side], 0.048, { ...iron, solid: false }, 5);
+      }
+    };
+    shoe(0, lo * long);
+    if (o.bare) shoe(hi * long, long);
     m.quad([0, -0.17, -w / 2], [long, -0.17, -w / 2], [long, -0.17, w / 2], [0, -0.17, w / 2], deep);
     const [b0, b1] = o.big ?? [0.8, 0.8],
       [s0, s1] = o.skip ?? [0.5, 0.5],
@@ -236,7 +254,7 @@ export function gutters(m: Mason, r: Kit) {
 
   // Down.
   back(m, r, [2, 21.5, 21.5], [-11.8, 16, 11.2], { big: [0.5, 0.85] });
-  back(m, r, [-15.8, 14.4, 3.2], [-15.2, 7.9, -11.4], { big: [0.85, 0.95] });
+  back(m, r, [-15.8, 14.4, 3.2], [-15.2, 7.9, -11.4], { bare: true, big: [0.85, 0.95] });
   back(m, r, [-12.8, 7, -20.4], [-7, 0.9, -29.6], { big: [0.9, 0.9], skip: [0.4, 5.6] });
   head(m, [-12.8, 7, -20.4], [-7, 0.9, -29.6]);
   // The end of the landing is let into the next mast. The shoe carries
