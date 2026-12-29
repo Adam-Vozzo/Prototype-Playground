@@ -502,7 +502,9 @@ export function binding(m: Mason, x: number, w: number, z0: number, z1: number, 
     span = (t: number) => half + (wide / 2 - half) * Math.min(1, t * 1.9) ** 0.7,
     sail = (u: number, t: number): P => {
       const c = line(t), s = u * 2 - 1, pull = Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.5);
-      return [c[0] + s * span(t), c[1] + pull * (0.34 * s * s + 0.07 * Math.sin(u * 19)), c[2]];
+      // Draw the creases flat where the binding goes over the beam.
+      const lift = pull * Math.min(1, (1 - t) * 5);
+      return [c[0] + s * span(t), c[1] + lift * (0.34 * s * s + 0.07 * Math.sin(u * 19)), c[2]];
     };
   drape(m, 10, 16, sail, holds, { wide: 4, high: 14 });
   // Over the beam, and what was left of it hanging down behind.
