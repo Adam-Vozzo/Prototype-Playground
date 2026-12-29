@@ -1,3 +1,4 @@
+import { blueWarp } from './broadcloth';
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
@@ -376,7 +377,7 @@ const shapes: Shapes = {
   },
 
   run(m, r) {
-    doorways(m, r, { long: { 'cr-12': 0 } });
+    doorways(m, r, { long: { 'cr-12': 0, 'cr-11': 0 } });
     r.floor(ground);
     r.walls({ ...walling, cell: 5 }, { reveal: boards });
     r.ceiling({ ...darker(walling), cell: 6 });
@@ -401,6 +402,7 @@ const shapes: Shapes = {
     }
     ringArm(m, r, [13.3, 27.6, 7.7], [9, 26.5, 7.4]);
     tube(m, [[12.9, 25.6, 7.4], [12.9, 0.3, 7.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
+    blueWarp(m);
     checking(m);
     cutEdge(m);
     r.mark('run', -11, 15.6, -2);
