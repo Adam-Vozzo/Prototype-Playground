@@ -19,6 +19,18 @@ const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: 
 const shapes: Shapes = {
   moorhead(m, r) {
     const Y = 1;
+    r.mark('spawn.ha-moor', -10.63, 1.04, -12.02, 0.94);
+    r.mark('spawn.ha-1', 12.64, 1.04, 4.29, -1.92);
+    r.mist(0, 12, 0, 32, 28, 32, 0x70535a, 0.003);
+    // A red towline comes off the bitt, takes a turn round the eye
+    // and leads a traveller from the town to the padded door.
+    const tow = deco({ tex: 'twist', tint: 0xf05426, glow: 0.71 });
+    const path: P[] = [[-12.68, 1.68, -14.4], [-12.6, 1.09, -12.4], [-11.8, 1.09, -10.6], [-10, 1.09, -8.8], [-7.25, 1.09, -7.36], [-2, 1.09, -7.02], [0.25, 1.09, -5.8], [0.94, 1.09, -4.6], [1.78, 1.09, 1], [2.92, 1.09, 3.7], [4.4, 1.09, 4.96], [9.9, 1.09, 5.3], [11.3, 1.09, 6.2], [11.56, 1.14, 8.21], [11.58, 2.36, 9.6]];
+    tube(m, path, 0.097, tow, { n: 8 });
+    for (let i = 3; i < 13; i += 2) {
+      const [x, y, z] = path[i];
+      turned(m, x, y - 0.082, z, [[0, 0.24], [0.14, 0.22], [0.19, 0.13]], 10, deco({ tex: 'bellmetal', tint: 0xfabf56 }));
+    }
     // The stage, round the eye of the still heddle: through it, a very long way down, is home.
     deck(m, -15.4, -15.4, -12.6, -12.6, Y, { open: 'ns' });
     deck(m, -8.8, -15.4, 15.4, -12.6, Y, { open: 'nse' });
@@ -147,10 +159,24 @@ const shapes: Shapes = {
     m.lamp(8, 17.6, -8, k.hue.day, 9, 1.5);
     m.lamp(8, 11.4, -8, k.hue.day, 9, 0.8);
     r.halo(8, 23.6, -8, k.hue.day, 7, 0.34, 0);
-    r.mark('hatch', 8, 25.4, -8);
+    // A deep, open brass throat with the bright edge on the *inside*.
+    // The scarf comes down one corner. Nothing is laid across the mouth.
+    const hatch = r.doors['ha-19'];
+    const rimOf = (i: number, grow: number, y: number): P => {
+      const a = i * Math.PI / 16, u = Math.sin(a), v = Math.cos(a), d = (u ** 8 + v ** 8) ** (-1 / 8);
+      return [8 + u * (hatch.wide / 2 + grow) * d, y, -8 + v * (hatch.high / 2 + grow) * d];
+    };
+    for (let j = 0; j < 32; j++) {
+      const edge = deco({ tex: 'bellmetal', tint: j % 4 ? 0xffb325 : 0xffe89c, glow: 0.89, double: true });
+      m.quad(rimOf(j, 0.02, 27.62), rimOf(j + 1, 0.02, 27.62), rimOf(j + 1, 0.24, 27.39), rimOf(j, 0.24, 27.39), edge);
+      m.quad(rimOf(j, 0.24, 27.39), rimOf(j + 1, 0.24, 27.39), rimOf(j + 1, 0.35, 27.51), rimOf(j, 0.35, 27.51), { ...edge, tint: 0xf28b12 });
+    }
+    r.mark('hatch', 8, 27.6, -8);
+    r.mark('tie', 8 - hatch.wide / 2 + 0.17, 27.98, -8);
+    m.lamp(7.8, 26.92, -8.37, 0xffb849, 8.4, 4.3);
     // A direct start at the hatch belongs on the timber below it.
     // At the sill height one stands on the floor of the room above.
-    r.mark('spawn.ha-19', 9, 24.03, -11.2, -0.3);
+    r.mark('spawn.ha-19', 10.68, 24.03, -11.85, -0.58);
     spot(r, 'ha-lint-1', -12.4, Y + 0.05, 8.4);
     for (const p of [[-11, 14.3, -14.4], [4, 14.3, -14.4]]) r.mark('perch', p[0], p[1], p[2]);
     m.lamp(-10, 5, -8, k.hue.day, 12, 0.4);
@@ -167,7 +193,7 @@ const shapes: Shapes = {
     boots(m, 12.4, Y, 7.6, 1.5, 0.8, 0x9a8078);
     // A tarpaulin over the bollards. Its high seam is hauled up to
     // the tower and the low scallops are tied to the mooring posts.
-    const canvas = deco({ tex: 'greyfelt', tint: 0x52617c, glow: 0.31, double: true });
+    const canvas = deco({ tex: 'greyfelt', tint: 0x263956, glow: 0.18, double: true });
     const stay = deco({ tex: 'twist', tint: 0xe7b982, glow: 0.49 });
     const bays = [-14.4, -8, 0, 7, 9.6];
     for (const z of bays) {
@@ -343,7 +369,19 @@ const shapes: Shapes = {
     banner(m, 17.7, 13.6, 3, 2.4, 7, -Math.PI / 2, cheer(r, 1, k.hue.plum));
     banner(m, 17.7, 13.6, -8.6, 2.4, 5.4, -Math.PI / 2, cheer(r, 3, 0xb09a78));
     r.mark('hob', 5.4, 0, 2.6, -Math.PI / 2);
-    spot(r, 'ha-page-refectory', 3.6, 0.95, -5.4);
+    // One place for the great string. The paper is sewn between four folds.
+    for (let i = 0; i < 4; i++)
+      m.box(-10.54 + i * 0.013, 0.881 + i * 0.039, 2.03, 0.65, 0.04, 0.73 - 0.04 * i,
+        deco({ tex: 'greyfelt', tint: i % 2 ? 0xffe6b5 : 0xedbf91, glow: 0.58 }), 'b');
+    r.mark('napkin', -10.52, 1.06, 2.18);
+    m.lamp(-10.45, 1.95, 2.29, 0xffcd72, 3.2, 2.8);
+    // The brass edging on the dumb waiter matches the one at the other end.
+    const brass = deco({ tex: 'bellmetal', tint: 0xebac54, glow: 0.61 });
+    for (const s of [-1, 1]) m.box(17.23, 0, -2.7 + 2.05 * s, 0.43, 4.8, 0.25, brass, 'b');
+    m.box(17.25, 4.73, -2.7, 0.54, 0.32, 4.63, walnut);
+    for (let i = -5; i <= 5; i++) m.box(17.18, 5.05, -2.7 + i * 0.34, 0.28, 1.18, 0.096, brass, 'tb');
+    m.box(17.25, 6.19, -2.7, 0.57, 0.21, 4.62, walnut);
+    lampHung(m, r, 16.72, 15.4, -2.7, 9.73, { reach: 5, power: 1.9 });
     r.mark('bed', 14.4, 0, -9.4, 0);
     m.box(10.8, 0, -8.8, 0.3, 4.4, 5.6, { ...walnut, cell: 2 }, 'b');
     lampHung(m, r, 14.2, 15.4, -8.6, 11, { reach: 9, power: 1.3 });
@@ -432,7 +470,10 @@ const shapes: Shapes = {
     r.outlook();
     r.daylight();
     r.floor({ ...boards, tint: 0x625766, cell: 2 });
-    r.mist(0, 34, 0, 30, 80, 30, 0x8b9aac, 0.003);
+    r.mist(0, 34, 0, 30, 80, 30, 0x61768b, 0.0021);
+    r.mark('spawn.ha-19', -3.64, 0.03, 6.36, 2.59);
+    r.mark('spawn.ha-18', 8.88, 24.03, -11.02, -1.07);
+    r.mark('spawn.kr-stair', -8.12, 38.03, -10.64, -1.19);
     const xs = [-12, 0, 12];
     tower(m, xs, xs, 0, 79.8, { skip: (x, z) => !x && !z, ties: [12, 44, 56, 68, 78] });
     // Boards where there still are boards: the north side whole, and of the others what the wind has left.
@@ -447,6 +488,8 @@ const shapes: Shapes = {
             if (q() < 0.45) continue;
             const y = 3 + i * 8.6 + q() * 2;
             const h = 2.6 + q() * 3.6;
+            // From the upper turn the hen is high to the west, through the missing boards.
+            if ((s === 'w' && y < 54 && y + h > 36) || (s === 's' && y < 8)) continue;
             const coat = { ...boards, tint: shade(0x554a60, 0.8 + q() * 0.3), cell: 6 };
             // On the posts, whose faces are 0.9 in from the wall's line.
             m.box(u, y, 0.82, 13, h, 0.16, coat);
@@ -506,7 +549,37 @@ const shapes: Shapes = {
     rose(9.3, 28.6, -12.68, 1.17);
     m.bar([9.3, 28.6, -13.46], [9.3, 28.6, -12.27], 0.22, brass, 8);
     beam(m, [0, 27.8, 11.5], [12, 27.8, 11.5], 0.18, 0.22, deco(timber));
-    rose(4.5, 27.8, 11.26, 3.92);
+    rose(4.5, 27.8, 11.26, 1.93);
+    // The tower keeper has cut the silhouette on the mast out of a
+    // piece of copper for the little vane on the last turn.
+    const hen = deco({ tex: 'bellmetal', tint: 0xef7626, glow: 0.72, double: true });
+    m.at(-11.48, 38, -10.28, Math.PI / 2, () => {
+      m.bar([0, 0, 0], [0, 2.34, 0], 0.096, brass, 8);
+      turned(m, 0, 0, 0, [[0, 0.32], [0.24, 0.25], [0.46, 0.13]], 12, brass);
+      const skin = (p: P[], depth = 0) => {
+        for (const v of p) v[2] = depth;
+        for (let i = 1; i < p.length - 1; i++) m.tri(p[0], p[i], p[i + 1], hen);
+      };
+      skin([[0, 2.67, 0], [-1.32, 3.52, 0], [-0.6, 2.98, 0], [0.11, 3.08, 0], [0.52, 3.44, 0], [0.91, 3.22, 0], [0.89, 2.56, 0], [0.44, 2.22, 0], [-0.22, 2.21, 0], [-0.77, 2.49, 0], [-1.28, 2.93, 0]]);
+      skin([[0.44, 3.17, 0], [0.4, 3.62, 0], [0.56, 3.74, 0], [0.96, 3.65, 0], [1.07, 3.38, 0], [0.94, 3.15, 0]], 0.031);
+      for (let i = 0; i < 3; i++) skin([[0.48 + i * 0.15, 3.62, 0], [0.51 + i * 0.15, 3.92, 0], [0.73 + i * 0.15, 3.68, 0]], 0.047 + i * 0.014);
+      m.tri([1, 3.56, 0], [1.36, 3.42, 0], [0.99, 3.36, 0], brass);
+      m.bar([0.79, 3.48, -0.06], [0.79, 3.48, 0.06], 0.06, deco(under), 8);
+      for (let j = 0; j < 4; j++) m.bar([-0.48, 2.89, 0.02], [0.38 - j * 0.1, 2.73 - j * 0.12, 0.02], 0.028, brass, 4);
+    });
+    // One continuous saffron tie is nailed flat at each turn, ending down the eye.
+    const route: P[] = [[-6 - hole.wide / 2 + 0.17, 0, 6], [-6 - hole.wide / 2 - 0.29, 0.11, 6], [-8.23, 0.079, 6], [-8.48, 0.059, 3], [-7.64, 0.053, 1.26], [-5.86, 0.044, 0.85], [3.8, 0.041, 0.89], [6.33, 0.036, -1.15], [9.07, 0.037, -3.11]];
+    for (let i = 1; i < route.length; i++) {
+      const corner = (j: number, s: number): P => {
+        const [x, y, z] = route[j], [a, , b] = route[Math.max(0, j - 1)], [c, , d] = route[Math.min(j + 1, route.length - 1)];
+        const w = s * 0.23 / Math.hypot(c - a, d - b);
+        return [x - w * (d - b), y, z + w * (c - a)];
+      };
+      m.quad(corner(i - 1, 1), corner(i, 1), corner(i, -1), corner(i - 1, -1), tie);
+      const [x, y, z] = route[i];
+      turned(m, x, y, z, [[0, 0.108], [0.063, 0.093]], 8, brass);
+    }
+    m.lamp(-6, 2.29, 6, 0xffbe48, 7.1, 3.9);
     for (const s of [-1, 1]) {
       // Wind the silk off the spindle, over the front of the lintel
       // and into the shoes. The east post leaves less room on that side.
