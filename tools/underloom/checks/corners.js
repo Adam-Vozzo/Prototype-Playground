@@ -32,13 +32,7 @@ const want = (ok, what) => (list.push(`${ok ? 'ok  ' : 'NOT '} ${what}`), ok || 
 const n = () => now(g);
 
 /* What to say, if it is on offer; else what leaves. */
-const SAY = {
-  murrey: ['note on your door', 'about the note', 'Forty-two', "Nobody's cross"],
-  provost: ['a letter in one of your bells', 'About that letter', 'Elsie is four', 'fetched the neighbours', 'soon enough for Elsie'],
-  treadler: ['I found your street', 'About your street', 'All sixty-four', 'still growing'],
-  reader: ['not in the index', 'turned corners', 'Cards you never read out', 'You skipped his card', 'if you did it'],
-  pim: ["Why don't you climb down", 'About getting down', 'I look at my feet', 'Left foot. No'],
-};
+const { answers: SAY } = await import('/tools/underloom/ways/answers.js');
 let say = [],
   said = [],
   off = false,
@@ -79,7 +73,8 @@ async function talk(e, kind) {
   want(got(), `${kind} will hold a corner`);
 }
 async function pick(e, id) {
-  await d.find([e.pos.clone()], id, 1);
+  if (id === 'dy-page-tide' && from === 'dy-18') await d.go((await import('/tools/underloom/ways/dye.js')).default[w.here.id][from + '>' + id]);
+  else await d.find([e.pos.clone()], id, 1);
   for (let i = 0; i < 30 && !e.gone; i++) d.lean(e.pos, 0.5), await d.wait(0.1);
   d.still();
   await d.wait(1);

@@ -18,7 +18,9 @@ import { laid } from '../look/paint';
 import { HIGH, WIDE, yawOf, type Face } from './atlas';
 import { Fall } from './fall';
 import { met, readNeed } from './need';
-import { heads, stitches } from './plan/stitches';
+import { shortcut } from '../ui/known';
+import { doorWords } from './door-words';
+import { stitches } from './plan/stitches';
 import type { Site } from './room';
 import type { World } from './stream';
 import type { DoorPlan } from './types';
@@ -263,18 +265,6 @@ class Shutter {
 export type Bar = 'latched' | 'sealed' | 'locked' | 'held' | null;
 
 /** Seals that somebody has to open, by pulling the thread, ringing or melting them. The others give when what holds them has happened. */
-// Only the Lens and a hand on the shutter give the answer. The map keeps its visual clue.
-const releases: Record<string, string> = {
-  '#arrived': 'reach Selvage', '#carder': 'stop the Carder', '#dowager': 'get past the Dowager',
-  '#dyer': 'free the fire from Master Murrey', '#finisher': 'stop Mr Snell', '#kite': 'get past the Old Kite',
-  '#left': 'cut both ropes on the Left Treadle', '#right': 'open the vent on the Right Treadle',
-  '#provost': 'free the Provost’s strings', '#pumps': 'start the pumps at the Woad Vat',
-  '#reader': 'get the last card from the Reader', '#row': 'let go of the stitch in the Core',
-  '#snarl': 'untie the Snarl', '#tinea': 'get past Tinea', '#treadler': 'free the Last Pedal',
-  '#tuned': 'hush all four voices in the Tuning Room', '#proof-bell': 'ring the bell',
-  'proof-key': 'bring the Vault Key', bias: 'take the feather from the nest', tacking: 'use a pin from Tacking',
-  unpick: 'pull the red thread with Unpick', toll: 'ring Small Toll', wick: 'melt the wax with Lampwick',
-};
 const hands = ['unpick', 'toll', 'wick'];
 export const byHand = (d: DoorPlan) => d.kind === 'seal' && hands.some((id) => String(d.needs ?? '').includes(id));
 /** A drop that comes out somewhere else altogether. */
@@ -404,6 +394,7 @@ export class Door {
   private unlatch() {
     if (this.game.save.doors[this.id]) return;
     this.game.save.doors[this.id] = 1;
+    if (this.plan.kind === 'latch') shortcut(this.game, this.plan, this.shutters[0].mid);
     this.game.persist();
   }
   private instruction(room: string) {
@@ -412,12 +403,7 @@ export class Door {
     if (bar === 'held') return 'Finish the fight first.';
     if (bar === 'latched') return room === d.from ? 'Walk up to the lever to lift the latch.' : 'Lift the latch from the other side.';
     const need = room === d.a || bar === 'sealed' ? d.needs : d.back ?? d.needs;
-    const ways = readNeed(need).map((all) => all.filter((term) => !this.game.player.has(term)));
-    if (ways.some((all) => !all.length)) return 'Step up to the door to open it.';
-    // The Reed is a return route, never a reason to send a new arrival past the very door that is shut.
-    if (d.id === 'kr-10') ways.splice(1);
-    const line = ways.map((all) => all.map((term) => releases[term] ?? 'bring ' + (stitches[term]?.name ?? heads[term]?.name ?? 'the key')).join(' and ')).join(' or ');
-    return line ? line[0].toUpperCase() + line.slice(1) + '.' : 'There is no way through from this side.';
+    return doorWords(d, readNeed(need), (term) => this.game.player.has(term));
   }
   private refuse(room: string) {
     this.game.sound.play('clink', this.shutters[0].mid, { gain: 0.5, pitch: 0.8 });

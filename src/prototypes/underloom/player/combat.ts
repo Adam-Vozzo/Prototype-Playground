@@ -265,6 +265,12 @@ export function makeCombat(
         me.peak = p.pos.y;
       }
       if (a.kind === 'slash3') scratch();
+      // It goes off whether there is anybody there or not. Who is there gets the shock as well, below.
+      if (me.notion('pinch') && blows % 3 === 0) {
+        q.copy(chest).addScaledVector(fwd, me.t.combat.reach * 0.75);
+        g.fx.burst('spark', q, { count: 16, speed: 5, dir: fwd });
+        g.sound.play('shock', q, { gain: me.notion('muffle') ? 0.15 : 0.4, pitch: 1.3 });
+      }
     }
     if (a.t < s.hitAt || a.t > s.hitAt + s.active) return;
     if (s.rakes && a.t - s.hitAt > ((raked + 1) * s.active) / s.rakes) {

@@ -24,7 +24,7 @@ export const core: Shape = (m, r) => {
     lim = 15.36,
     dark: Coat = { ...k.edge, foot: 0, tint: 0x403540, cell: 4 },
     turn = (i: number): Coat => ({ ...k.edge, foot: 0, cell: 4, tint: [0x715963, 0x867066, 0x654557, 0x624957, 0x5b4554][i % 5] });
-  r.floor({ ...oak, tint: 0xb8a09a, cell: 1.4, glow: 0.038 });
+  r.floor({ ...oak, tint: 0x8c7990, cell: 1.4, glow: 0.044 });
   r.walls(dark, { reveal: k.edge });
   r.ceiling({ ...dark, cell: 8 });
   // The two ends of the drum. In the middle, about the same axis as the wheel, the end of what it is all wound on: oak, in rings, some years wider than others, with
@@ -134,6 +134,18 @@ export const core: Shape = (m, r) => {
   }
   m.poly(Array.from({ length: 12 }, (_, i): P => [HOLE.x + Math.cos((i / 12) * tau) * 1.2, lid - 0.02, HOLE.z + Math.sin((i / 12) * tau) * 1.2]), deco({ tex: 'plain', tint: 0xfff8e8, glow: 1 }));
 
+  // The light wells up inside a bronze eye, with a deep blue lip.
+  // Leave a dark interval round the gold for the eye to follow from below.
+  for (const [radius, h, gauge, tint] of [
+    [1.48, 20.72, 0.14, 0xc6914c], [1.63, 21.05, 0.18, 0x57425c], [1.72, 21.44, 0.11, 0xb27e53],
+  ]) tube(m, Array.from({ length: 41 }, (_, i): P => [
+    HOLE.x + radius * Math.sin(i * tau / 40), h, HOLE.z + radius * Math.cos(i * tau / 40),
+  ]), gauge, deco({ ...iron, tint, glow: 0.32 }), { n: 7, caps: false });
+  for (let i = 0; i < 12; i++) {
+    const eye = (radius: number, h: number): P => [HOLE.x + Math.sin(i * tau / 12) * radius, h, HOLE.z + Math.cos(i * tau / 12) * radius];
+    m.bar(eye(1.48, 20.72), eye(1.72, 21.44), 0.072, deco({ ...iron, tint: 0xc48247, glow: 0.24 }), 6);
+    m.bar(eye(1.72, 21.44), eye(1.92, 23.12), 0.081, deco({ ...iron, tint: 0x795445 }), 6);
+  }
   // The loose end.
   const N = 72,
     path = spline(way.map((q) => q[0]), N),
@@ -170,8 +182,8 @@ export const core: Shape = (m, r) => {
       high = path[i][1] > 0.4 && i < N * 0.75,
       t = i / N,
       // Where it has not yet come right down, it is still thick enough to be stood on.
-      linen: Coat = { ...k.cloth, tex: 'worsted', tint: shade(0xe0d5dc, 0.69 + 0.42 * t), cell: 1, glow: 0.11 + t * 0.13, ...(high || path[i][1] > 0.12 ? {} : { solid: false }) };
-    for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: shade(0xe4c494, 0.58 + t * 0.43) });
+      linen: Coat = { ...k.cloth, tex: 'worsted', tint: shade(0x9b9ec6, 0.68 + 0.6 * t), cell: 1, glow: 0.11 + t * 0.13, ...(high || path[i][1] > 0.12 ? {} : { solid: false }) };
+    for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: shade(0xd29b61, 0.53 + t * 0.47) });
     for (const s of [-1, 1]) {
       const [h0, h1] = [roll(s, i), roll(s, i + 1)];
       if (h0 + h1 < 0.04 || (i && h0 + h1 < 0.1)) continue;
@@ -260,12 +272,12 @@ export const core: Shape = (m, r) => {
   r.mark('loom', HOLE.x - 0.3, 27, HOLE.z);
   put(r, 'ro-page-core', HOLE.x - 3.4, 0, HOLE.z + 3.6);
   // A single shaft. Only its reflection reaches the stair and the underside of the wheel.
-  m.lamp(HOLE.x, 5.3, HOLE.z, 0xffe7ba, 8, 4.6);
-  m.lamp(HOLE.x, 12, HOLE.z, 0xffead0, 13, 2.3);
+  m.lamp(HOLE.x, 5.3, HOLE.z, 0xffc75b, 9, 4.8);
+  m.lamp(HOLE.x, 12, HOLE.z, 0xfaa130, 11, 2.36);
   m.lamp(11.2, 7.6, -6.4, 0xffce91, 17, 4.4);
-  m.lamp(12, 15.3, 3, 0xffe5bf, 14, 2.25);
-  m.lamp(-12.35, 7.6, -3.4, 0xfab375, 14, 2.65);
+  m.lamp(12, 15.3, 3, 0x91a5db, 14, 2.25);
+  m.lamp(-12.35, 7.6, -3.4, 0x777dba, 14, 2.25);
   m.lamp(-5, 2.6, -12.8, 0xe1b380, 10, 1.5);
-  m.lamp(8.6, 9, 4.8, 0xe4c8ba, 16, 1.5);
+  m.lamp(8.6, 9, 4.8, 0x969fca, 16, 1.5);
   m.lamp(-11, 5, -7, 0xc8bbce, 17, 1.15);
 };

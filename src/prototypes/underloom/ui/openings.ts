@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { h } from '../../../lib/dom';
 import type { Game } from '../game/types';
+import { actions } from '../game/input';
 import { knownOf, type Opening } from './known';
 import { ink, pen } from './pix';
 import { still } from './still';
@@ -24,6 +25,22 @@ function picture(which: Opening['picture']) {
     for (let x = 15; x < 38; x += 6) box(x, 14, 4, 5, bone);
     for (let i = 0; i < 9; i++) box(3 + i * 2, 18 + i, 46 - i * 4, 1, i < 2 ? brass3 : brass);
     box(15, 22, 22, 1, thread);
+  } else if (which === 'gate') {
+    for (const x of [10, 37]) box(x, 4, 5, 26, brass);
+    for (let y = 2; y < 13; y += 4) box(9, y, 34, 3, brass3);
+    box(7, 29, 38, 2, brass3);
+    line(17, 27, 35, 16, thread, 2);
+    line(35, 16, 35, 22, thread, 2);
+    line(35, 16, 29, 16, thread, 2);
+  } else if (which === 'ladder') {
+    for (const x of [17, 34]) line(x, 31, x + 3, 0, brass, 2);
+    for (let i = 0; i < 6; i++) box(18 + Math.round(i / 2), 27 - 5 * i, 17, 2, brass3);
+  } else if (which === 'basket') {
+    for (const x of [10, 41]) line(x, 14, 26, 0, brass3, 2);
+    box(16, 10, 13, 4, bone);
+    box(27, 8, 6, 6, thread);
+    for (let y = 0; y < 6; y++) box(8 + y, 14 + y * 2, 36 - y * 2, 2, y % 2 ? brass : brass3);
+    box(12, 26, 28, 2, brass3);
   } else if (which === 'hoist') {
     for (const x of [11, 39]) box(x, 0, 2, 32, brass);
     for (const x of [15, 35]) line(x, 12, 25, 5, brass3, 2);
@@ -76,7 +93,10 @@ export function makeOpenings(host: HTMLElement, game: Game) {
     if (now) now.shown = true;
     close();
   }
-  box.onclick = skip;
+  // Observe the press, including unbound keys. The player's action still gets it.
+  for (const event of ['keydown', 'pointerdown']) addEventListener(event, () => {
+    if (now) skip();
+  }, { capture: true, signal: game.signal });
   return {
     get up() { return !!now; },
     update(dt: number, hold: boolean) {
@@ -85,14 +105,14 @@ export function makeOpenings(host: HTMLElement, game: Game) {
       const next = now ?? (changes && Object.values(changes).find((c) => !c.shown));
       if (!next) return;
       const { player: p, input, camera } = game;
-      if (now && (input.look.x || input.look.y || input.pressed('jump') || input.pressed('use') || input.pressed('map'))) return skip();
+      if (now && (input.look.x || input.look.y || actions.some((a) => input.pressed(a)))) return skip();
       if (hold || p.attack || p.aiming || p.lock || p.seizedBy || p.learning || p.lens ||
           game.things.all.some((e) => !e.gone && !e.asleep && e.target === p && (e.menace ?? 0) > 0.25)) {
-        return now && age >= 1.65 ? skip() : close();
+        return now ? skip() : close();
       }
       if (now) {
         age += dt;
-        if (age >= 4) skip();
+        if (age >= 3.6) skip();
         return;
       }
       if (!p.grounded || input.look.x || input.look.y) return;

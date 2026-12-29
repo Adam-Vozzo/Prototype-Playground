@@ -24,7 +24,7 @@ export const after = (r: Kit) => r.flag('#treadler');
 /** Room space, metres above its floor: before, after. */
 export const LEVEL: Record<string, [number, number]> = {
   drygallery: [15, 4],
-  divingbell: [8.4, 0],
+  divingbell: [5.4, 0],
   firstsump: [29.4, 18],
   crankhall: [30.6, 19.6],
   left: [33.4, 22.6],
@@ -35,7 +35,7 @@ export const LEVEL: Record<string, [number, number]> = {
   eelrace: [18.4, 18.4],
   pikepool: [20, 20],
   kelp: [32, 32],
-  underbeam: [5, 0],
+  underbeam: [4.4, 0],
 };
 export const level = (r: Kit) => LEVEL[r.id.split('.')[1]][after(r) ? 1 : 0];
 

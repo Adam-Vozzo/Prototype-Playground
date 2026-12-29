@@ -47,6 +47,9 @@ function painted(m: Mason, on: (a: number, y: number, off?: number) => P) {
         [nx, ny] = [(-(y1 - y0) / l) * w, ((x1 - x0) / l) * w],
         mid = (t: number, s: number) => p(c.mix(x0, x1, t) + nx * s, c.mix(y0, y1, t) + ny * s),
         coat = { ...paint(), tint };
+      // Paint stops on the china, including at the splayed mouth of a door.
+      const a0 = a - x0 / ((RX + RZ) / 2), a1 = a - x1 / ((RX + RZ) / 2);
+      if (y + Math.min(y0, y1) < 4.6 && ways.some(([lo, hi]) => Math.max(a0, a1) > lo - 0.08 && Math.min(a0, a1) < hi + 0.08)) return;
       m.quad(mid(0, 0), mid(0.35, -0.5), mid(0.35, 0.5), mid(0, 0), coat);
       m.quad(mid(0.35, -0.5), mid(0.72, -0.46), mid(0.72, 0.46), mid(0.35, 0.5), coat);
       m.quad(mid(0.72, -0.46), mid(1, 0), mid(1, 0), mid(0.72, 0.46), coat);
@@ -72,7 +75,7 @@ function painted(m: Mason, on: (a: number, y: number, off?: number) => P) {
       }
     };
   for (const [a, y, R] of [[1.9, 8.6, 3], [2.75, 5.6, 2.1], [0.55, 9.4, 2.7], [-0.66, 6.4, 2.2], [4, 6.4, 2.6], [5, 9.6, 2.2]]) aster(a, y, R);
-  for (const [a, y, way, high] of [[1.62, 1, 1, 7], [2.35, 1.4, -1, 10], [0.92, 1.2, -1, 8.4], [0.24, 1, 1, 5], [-0.3, 1, -1, 9], [4.36, 1, 1, 9], [3.46, 1, -1, 9.6], [5.5, 1.2, 1, 9]]) spray(a, y, way, high);
+  for (const [a, y, way, high] of [[1.62, 1, 1, 7], [2.35, 1.4, -1, 10], [0.92, 1.2, -1, 8.4], [0.06, 1, 1, 5], [-0.3, 1, -1, 9], [4.36, 1, 1, 9], [3.46, 1, -1, 9.6], [5.5, 1.2, 1, 9]]) spray(a, y, way, high);
   // And one that whoever had the brush was proud of: it flies round half the pot, and its tail goes round the rest.
   {
     const [A, Y] = [1.42, 15.6],
@@ -213,6 +216,23 @@ export function garden(m: Mason, r: ShapeKit) {
   }
   // All of them stand about the first cup, thickest at its foot: from the door that is the one red thing, and one goes there.
   const [fx, , fz] = cup(0);
+  // The first cup has left its saucer behind. The middle has filled
+  // with turf and the gilt rim is almost level with the grass.
+  const lip = (i: number, q: number, h: number): P => {
+    const a = Math.PI * i / 32;
+    return [fx + q * Math.cos(a), h + 0.032 * Math.cos(a + 0.7), fz + q * Math.sin(a)];
+  };
+  const bands = [[2.45, -0.008, 0x83996c], [2.77, 0.041, 0xd4d1a6], [3.04, 0.069, 0x44669e], [3.13, 0.087, 0xf9eac8], [3.34, 0.12, 0x426398], [3.42, 0.13, 0xe9af59], [3.49, 0.117, 0xbfc7a3], [3.62, -0.05, 0x777954]];
+  for (let i = 0; i < 64; i++) {
+    for (let j = 1; j < bands.length; j++) {
+      const [a, y] = bands[j - 1], [b, h, tint] = bands[j];
+      m.quad(lip(i, a, y), lip(i + 1, a, y), lip(i + 1, b, h), lip(i, b, h), { ...china, tint, cell: 99 });
+    }
+    if (i % 2) {
+      const mid = lip(i, 3.23, 0.136);
+      m.quad(lip(i - 0.4, 3.23, 0.14), lip(i, 3.315, 0.158), lip(i + 0.4, 3.23, 0.14), lip(i, 3.14, mid[1] - 0.022), { ...china, double: true, cell: 99 });
+    }
+  }
   for (let i = 0; i < 17; i++) {
     const a = i * 2.4 + rnd() * 0.5,
       q = 0.9 + (i / 17) * 1.7;

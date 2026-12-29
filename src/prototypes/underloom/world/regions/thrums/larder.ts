@@ -198,6 +198,17 @@ export function jawrun(m: Mason, r: ShapeKit) {
         };
       // The lip: one long bone to a side, a little thicker at its ends, and only where there is a side.
       if ([-0.4, 0, 0.4].some((u) => free(u * across, 0.1))) c.tube(m, [-0.5, -0.4, 0, 0.4, 0.5].map((u) => at(u * (across + 0.24), 0, y - 0.17)), (t) => 0.19 + 0.09 * Math.abs(t * 2 - 1) ** 3, { ...bone, glow: 0.46 }, { n: 7 });
+      // The hide hangs in scallops between the long teeth. A narrow
+      // running seam takes it over the lip and back through the hide.
+      const hide: Coat = { tex: 'roving', tint: n % 2 ? 0xa45e50 : 0x804454, glow: 0.29, double: true, solid: false, cell: 99 };
+      const count = Math.round(across * 3);
+      for (let i = 0; i < count; i++) {
+        const u = (i / count - 0.5) * across, b = u + across / count;
+        if (!free((u + b) / 2, 0.61)) continue;
+        const down = (v: number) => at(v, 0.07, y - 0.51 - 0.36 * Math.abs(Math.sin(v * 1.5 + n)));
+        m.quad(at(u, 0.16, y - 0.19), at(b, 0.16, y - 0.19), down(b), down(u), hide);
+        if (i % 2) c.tube(m, [at(u, -0.24, y + 0.024), at(u + 0.1, 0.04, y + 0.07), at(u + 0.16, 0.24, y - 0.12), at(u + 0.17, 0.12, y - 0.43)], 0.042, { ...hide, tex: 'twist', tint: 0x773538 }, { n: 4 });
+      }
       const many = Math.max(2, Math.round(across / 1.7));
       for (let i = 0; i <= many; i++) {
         const u = (i / many - 0.5) * (across - 0.5);
@@ -205,7 +216,7 @@ export function jawrun(m: Mason, r: ShapeKit) {
         const [px, , pz] = at(u, 0.4, 0),
           low = foot(px, pz),
           h = y - low;
-        c.tube(m, [[0.02, -0.1], [0.1, 0.3], [0.13, 0.62], [0.24, 0.84], [0.16, 0.985]].map(([o, k]) => at(u, o * Math.min(1.5, 0.7 + h * 0.12), low + h * k - 0.1)), (t) => 0.21 - 0.09 * Math.sin(t * Math.PI), { ...bone, tint: c.shade(bone.tint!, 0.88 + ((i + n) % 3) * 0.05) }, { n: 6 });
+        c.tube(m, [[0.04, 0], [0.12, 0.24], [0.33, 0.58], [0.46, 0.77], [0.41, 0.9], [0.13, 1]].map(([o, k]) => at(u, o * Math.min(1.2, 0.56 + h * 0.09) * (px > 12 || pz > 26 ? 0.28 : 1), low + h * k - 0.1)), (t) => 0.22 - 0.11 * Math.sin(t * Math.PI), { ...bone, tint: c.shade(bone.tint!, 0.88 + ((i + n) % 3) * 0.05) }, { n: 6 });
         // What is too long for the rail leans here, between two of them, where one comes from.
         if (nz < 0 && h > 4 && i < many && free(u + 0.8, 1.2)) {
           const l = low + h * (0.5 + ((i * 5 + n) % 4) * 0.07);

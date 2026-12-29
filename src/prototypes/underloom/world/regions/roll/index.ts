@@ -13,6 +13,7 @@ import { dance, firstCloth, lists, press, ratchet } from './things';
 import { HOLE } from './core';
 import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
+import { file } from './office';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { street } from './street';
 import { sewnIn } from '../../kits/sewn-in';
@@ -259,6 +260,7 @@ const rooms: Lives = {
   async office(r) {
     lay(r);
     bed(r);
+    file(r);
     await last.office(r);
     morning(r);
     // The morning, as far as his carpet.
@@ -271,7 +273,7 @@ const rooms: Lives = {
     ratchet(r, r.mark('wheel'));
     firstCloth(r, r.mark('core'), r.mark('loom'));
     await last.core(r);
-    if (!blind) r.m.group.add(shaft(r.p(HOLE.x, 27, HOLE.z), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 2.6, 0xfff2d8, 0.6, 1.9));
+    if (!blind) r.m.group.add(shaft(r.p(HOLE.x, 27, HOLE.z), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 1.18, 0xffc257, 0.49, 2.1));
     woven(r, byDoors(r));
     late(r);
     await life(r);

@@ -244,6 +244,37 @@
   opacity: 1;
   transform: none;
 }
+.ul-toast.is-friend {
+  background: var(--ink, #251a17);
+  color: var(--bone, #fff0cf);
+  padding: 5px 17px 9px;
+  border: 1px solid var(--thread);
+}
+.ul-friends {
+  display: flex;
+  justify-content: center;
+  gap: 0.48em;
+  margin-top: 0.2em;
+}
+.ul-friends i {
+  position: relative;
+  width: 0.53em;
+  height: 0.53em;
+  color: var(--thread);
+}
+.ul-friends i::before,
+.ul-friends i.is-sewn::after {
+  content: '';
+  position: absolute;
+  top: 40%;
+  left: -10%;
+  width: 120%;
+  height: 2px;
+  background: currentColor;
+}
+.ul-friends i:not(.is-sewn)::before { opacity: 0.38; }
+.ul-friends i.is-sewn::before { transform: rotate(45deg); }
+.ul-friends i.is-sewn::after { transform: rotate(-45deg); }
 .ul-toast.is-good::before,
 .ul-toast.is-bad::before {
   content: '';
@@ -876,7 +907,11 @@
     background: linear-gradient(90deg, transparent 33%, rgb(15 12 9 / 0.36));
   }
   .ul-veil.is-last-row .ul-choose {
-    width: min(560px, 40vw);
+    width: min(calc(560px * var(--wide)), 44vw);
+  }
+  /* Keep Wait and its explanation in sight with all seven errands at 720p. */
+  .is-last-row .ul-rows:has(.ul-row-line) .ul-row {
+    padding-block: calc(5px * var(--wide));
   }
   .ul-veil .ul-choose.is-shop {
     width: min(calc(560px * var(--t)), 42vw);
@@ -3262,7 +3297,7 @@ button.ul-chip:active {
 .ul-map-door-to {
   font: 400 calc(18px * var(--t))/1.2 var(--text);
 }
-.ul-map-door.is-loose .ul-map-door-to {
+.ul-map-door:is(.is-loose, .is-ready) .ul-map-door-to {
   color: var(--thread);
 }
 .ul-map-door-how {

@@ -68,6 +68,19 @@ function neighbours(m: Mason, r: ShapeKit) {
       }
     const hoop: Coat = { tex: 'plain', tint: 0xe09868, solid: false, cell: 99, glow: 0.22 };
     for (const y of [-1.2, 6.9, 13]) c.tube(m, steps(-8.5, 12.5, 14).map((x): P => [x, y, 0.2 + 0.5 * (1 - ((x - 2) / 10.5) ** 2)]), 0.2, hoop, { n: 6 });
+    // The ends of the selvedge turn up under the little sounding hood.
+    // Its sides hang clear of the walk, as far down as the bottom hoop.
+    for (const s of [-1, 1]) {
+      const u = d.x + s * (d.w / 2 + 0.54);
+      c.beam(m, [u, d.y + d.h + 0.34, 0.3], [u, d.y + d.h + 0.34, 2.45], 0.26, 0.22, hoop);
+      c.beam(m, [u, d.y + d.h - 0.76, 0.32], [u, d.y + d.h + 0.28, 1.98], 0.16, 0.18, hoop);
+      for (let i = 0; i < 8; i++) {
+        const z = 0.32 + i * 0.27, a = d.y + d.h + 0.43;
+        c.tube(m, [[u, -1.2, z], [u + s * 0.35, 0, z], [u + s * 0.29, a - 1.4, z], [u, a, z], [d.x, a + 0.72, z]], 0.175,
+          { tex: 'roving', tint: i % 2 ? 0xc76f77 : 0xf2a99b, solid: false, glow: 0.24, cell: 99 }, { n: 7, caps: false });
+      }
+      c.tube(m, [[u, -1.2, 2.38], [u + s * 0.35, 0, 2.38], [u + s * 0.29, d.h - 0.97, 2.38], [u, d.h + 0.43, 2.38], [d.x, d.h + 1.15, 2.38]], 0.19, hoop, { n: 7, caps: false });
+    }
     // The bell has a string on it, and the string has been painted red so that it's seen.
     c.tube(m, [[d.x - d.w / 2 - 0.3, d.y - 0.1, 0.34], [d.x - d.w / 2 - 0.3, d.y + d.h + 0.3, 0.3], [d.x, d.y + d.h + 0.75, 0.3], [d.x + d.w / 2 + 0.3, d.y + d.h + 0.3, 0.3], [d.x + d.w / 2 + 0.3, d.y - 0.1, 0.34]], 0.2, hoop, { n: 6 });
   });
@@ -198,6 +211,7 @@ export function westfray(m: Mason, r: ShapeKit) {
   r.mark('lint', -8, 0.1, -1);
   for (const p of [[16, 14, -4], [5, 12, -6]] as P[]) r.mark('perch', ...p);
   neighbours(m, r);
+  m.lamp(s[0], s[1] + 2.8, s[2] - 2.3, 0xffbf78, 7, 3.6);
   // Three lamps, each less than the one before.
   for (const [x, z, size, power] of [[19, 3.4, 1.4, 3], [0.6, -0.2, 1.1, 2.4], [-8.4, 0.9, 0.8, 1.6]]) k.light(m, r, x, 0, z, { kind: 'post', size, color: LAMP, power, reach: 13, tint: 0x4c4058 });
   r.halo(19, 2.4, 3.4, LAMP, 6, 0.5, 0.06);

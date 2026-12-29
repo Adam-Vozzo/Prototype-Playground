@@ -128,7 +128,7 @@ const treadles: RegionPlan = {
       palette: 'treadsBeam',
       name: 'Under the Beam', role: 'vista', mins: 4, secs: 14, bed: 'beam',
       idea: 'A wall that curves. It is cloth, and it goes up out of sight, and it is only the outside of what is on the roll. Sewn shut in red where it meets the floor.',
-      items: [{ id: 'tr-lint-2', kind: 'lint', what: 120, needs: 'plumb' }],
+      items: [{ id: 'tr-lint-2', kind: 'lint', what: 120, needs: 'plumb+unpick', how: 'A pay envelope sewn inside the boat on the beach.' }],
       life: { bristletail: 3 },
     },
   },

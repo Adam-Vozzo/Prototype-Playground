@@ -50,7 +50,7 @@ const parts = {
     if (!(await d.through(['cr-14']))) return;
     await d.go([[-1.6, 0, 3.6], [1.6, 0, -5]]);
     await d.wait(0.5);
-    for (const id of ['cr-notion-magpie', 'cr-page-reach']) if (!d.g.save.taken[id]) d.fail(`${id} is not taken`);
+    for (const id of ['cr-lint-reach', 'cr-page-reach']) if (!d.g.save.taken[id]) d.fail(`${id} is not taken`);
     await d.through(['cr-14', 'cr-4']);
   }],
   /** Up the flue on nothing but warm air. */

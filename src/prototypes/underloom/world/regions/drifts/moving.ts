@@ -305,12 +305,26 @@ export async function sixth(r: Room) {
   c.sixth = true;
   const gate = r.doors['dr-4'],
     home = r.p(gate.at[0] + 1.6, gate.at[1], gate.at[2]);
-  let going = 0;
+  // Call after the missing flock. Turn to a passer-by once, just as a Fleece
+  // waiting for its last lamb does. The return bell only reaches nine metres.
+  let going = 0, call = 0, asked = false;
   c.behaviours.push({
     name: 'facing the wind',
     want: () => 0.8,
     run(dt) {
       if (!going) {
+        const hero = r.game.player;
+        if (!asked && r.game.area.room === r.id && hero.pos.distanceToSquared(c.pos) < 8 * 8) {
+          asked = true;
+          call = 2.2;
+          c.say('fleece.idle', 18, 'call');
+        }
+        if (call > 0) {
+          call -= dt;
+          c.watch(hero.pos, 0.4);
+          c.doing = 'calling for the flock';
+          return c.play('call', 2.2);
+        }
         c.doing = 'facing the wind';
         if (c.pos.distanceTo(post.at) > 3 && c.go(post.at, 1.3, 1.5, 'walk') === 'going') return;
         c.yaw += Math.atan2(Math.sin(post.yaw - c.yaw), Math.cos(post.yaw - c.yaw)) * Math.min(1, dt);

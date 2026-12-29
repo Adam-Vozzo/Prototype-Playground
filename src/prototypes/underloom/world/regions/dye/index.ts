@@ -102,7 +102,7 @@ const rooms: Lives = {
     await animals(r);
   },
   async weld(r) {
-    lay(r, { 'dy-notion-soap': 'soap' });
+    lay(r, { 'dy-lint-weld': 'soap' });
     r.prop('ring', r.mark('ring').at);
     if (!r.flag('#dyer')) bathe(r, [-18, 23.4, -14, 19.4], 5.2, 'yellow');
     await animals(r);
@@ -145,6 +145,8 @@ const rooms: Lives = {
       const light = new Glows();
       light.add(shade, 0xffba68, 1.9, 0.9, 0.08);
       light.show(r.m.group);
+      // What was keeping the wick company. Whoever can do this can use it.
+      r.item('mo-notion-candle', shade.clone().add({ x: 1.05, y: -0.95, z: 0 }));
       r.off(() => {
         r.game.light.lamps = r.game.light.lamps.filter((l) => l !== lamp);
       });

@@ -412,6 +412,12 @@ export function combed(m: Mason, r: ShapeKit) {
       u = v;
     });
   }
+  // The last tooth broke short. A saddle on the porch takes its weight.
+  m.box(10.52, 11.86, 13.08, 1.5, 0.27, 0.94, { ...horn, tex: 'plank', tint: 0x916044, solid: false });
+  for (const x of [9.92, 10.92]) {
+    c.beam(m, [x, 11.92, 14.35], [x, 12.21, 12.89], 0.22, 0.16, { ...horn, tex: 'plank', solid: false });
+    m.bar([x, 11.98, 14.09], [x, 12.08, 14.09], 0.065, { tex: 'iron', solid: false, cell: 99 }, 7);
+  }
   // Two lines cut along either side of it, and a stud between them for every tooth: it was somebody's good one.
   for (const s of [-1, 1]) {
     for (const y of [12.52, 12.86]) m.quad([spine + s * 0.856, y - 0.025, s > 0 ? 19.4 : -19.4], [spine + s * 0.856, y - 0.025, s > 0 ? -19.4 : 19.4], [spine + s * 0.856, y + 0.025, s > 0 ? -19.4 : 19.4], [spine + s * 0.856, y + 0.025, s > 0 ? 19.4 : -19.4], { tex: 'plain', tint: 0x6c3424, solid: false, cell: 6 });
@@ -483,8 +489,19 @@ export function combed(m: Mason, r: ShapeKit) {
     };
     // Its top carries, a hand's breadth over the horn: what stood on the horn stood in it, and the small one was gone but for its knot.
     for (const top of [true, false])
-      skin(m, 22, across.length - 1, lies, (u, v) => [blend(0xffecc8, 0xe89c80, (0.5 + 0.5 * Math.sin(u * 44 + v * 3)) * 0.35), 0.34], { tex: 'roving', solid: top && 'cloth' }, (_, v) => top === (v > 0.3 && v < 0.7));
+      skin(m, 22, across.length - 1, lies, (u, v) => {
+        const pale = smooth(0.33, 0.09, Math.hypot(u - 0.51, (v - 0.58) * 0.76)),
+          lock = 0.5 + 0.5 * Math.sin(u * 44 + v * 3);
+        return [blend(blend(0xd4a280, 0x945246, lock * 0.36), 0xfff8e4, pale), 0.22 + pale * 0.48];
+      }, { tex: 'roving', solid: top && 'cloth' }, (_, v) => top === (v > 0.3 && v < 0.7));
   }
+  // The roll has pulled a combful of loose ends off the near edge.
+  for (let i = 0; i < 13; i++) {
+    const x = spine - 0.92 + i * 0.15, z = 4.05 - 0.19 * Math.cos(i * 2.5);
+    c.tube(m, [[x, 13.27, 4.74], [x + 0.05, 13.25, 4.46], [x - 0.02, 13.21, z]], (t) => 0.1 - 0.085 * t,
+      wool(i % 3 ? 0xdbab8a : 0xbc866d, { solid: false, glow: 0.28, cell: 99 }), { n: 4, caps: false });
+  }
+  m.lamp(11.18, 14.7, 7.05, 0xffdfac, 3.8, 1.85);
   // Locks that hang free: from the parting, and drawn through the teeth.
   for (const [x, y, z, long, R, tint, lx, lz] of [
     [-9.6, 22.4, -9, 11, 0.8, 0xfff0dc, -1, -0.6], [-5.2, 23, -14, 9, 0.75, 0xf6dcc0, 0.4, 0], [8.2, 22.6, -13.6, 8.2, 0.8, 0xf2d2cc, 1, 0],
