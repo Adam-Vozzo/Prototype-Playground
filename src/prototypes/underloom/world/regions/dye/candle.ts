@@ -115,6 +115,9 @@ export const waxworks: Shape = (m, r) => {
   // Stubs that were on their way up, and the ends that were on their way down to them.
   for (const [x, z, R, h, d] of [[-12.6, -1.6, 0.8, 1.9, 12], [6.6, -13, 0.7, 2.6, 13], [12.2, 3.4, 0.55, 1.4, 14.4], [-6.4, 13.6, 0.7, 1.7, 11.4], [-4.8, -12.2, 0.9, 1.2, 16]] as const) {
     column(x, z, R, { to: h });
+    const cooled = { ...flow, tint: 0xffc78e, glow: 0.58, solid: false as const };
+    turned(m, x, h - R * 0.34, z, [[0, R * 0.37], [R * 0.3, R * 0.41], [R * 0.48, R * 0.31], [R * 0.59, R * 0.07]], 10, cooled, { caps: 'top' });
+    for (const k of [-1, 1]) turned(m, x + 0.82 * k * R, 0, z + R * 0.52, [[0, R], [0.07, R * 0.84], [0.13, R * 0.5]], 9, cooled, { caps: 'top' });
     limb(m, [[x, crown(x, z) + 0.6, z], [x + 0.1, mix(crown(x, z), d, 0.5), z], [x, d, z]], (t) => (t > 0.97 ? 0.03 : R * (1.1 - 0.8 * t)), { ...wax, solid: false }, free, { n: 8, fine: 3 });
   }
 
@@ -124,6 +127,12 @@ export const waxworks: Shape = (m, r) => {
   // the side of the pan, below the wax, with a bolted union at the joint.
   const feed = { tex: 'roving', tint: 0xb96a42, glow: 0.42 };
   tube(m, [[4.18, 3, 8], [3.85, 3, 8], [3.5, 2.8, 8], [3.15, 2.26, 8], [2.58, 2.15, 8]], (t) => 0.92 - 0.52 * t, deco(feed), { n: 12, caps: false });
+  // A bolted sleeve where the main disappears into the wax stair.
+  for (const x of [13.76, 14]) m.bar([x, 3, 8], [x + 0.21, 3, 8], 1.21, deco({ tex: 'iron', tint: 0x764e38, glow: 0.37 }), 16);
+  for (let j = 0; j < 10; j++) {
+    const y = 3 + 1.06 * Math.sin(j * tau / 10), z = 8 + 1.06 * Math.cos(j * tau / 10);
+    m.bar([13.65, y, z], [14.1, y, z], 0.085, deco({ ...feed, tint: 0xffcb85 }), 6);
+  }
   for (const x of [4.04, 4.26]) m.bar([x, 3, 8], [x + 0.18, 3, 8], 1.08, deco({ ...feed, tint: 0x8e4d34 }), 12);
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) * tau) / 8, y = 3 + Math.sin(a), z = 8 + Math.cos(a);
