@@ -28,9 +28,8 @@ export function davit(m: Mason, high: number) {
   // Step out after the basket has gone and there is still a way back to the handle.
   for (const v of [13.34, 16.62]) {
     const end = v < 14 ? 8.6 : 11.8;
-    m.box((end + 1.6) / 2, -1.14, v, end - 1.6, 0.42, 0.32, rib);
+    m.box((end + 1.92) / 2, -1.14, v, end - 1.92, 0.42, 0.32, rib);
     m.box(end - 0.38, -0.74, v, 0.74, 0.56, 0.32, cope);
-    m.box(1.84, -0.74, v, 0.26, 0.32, 0.32, cope);
   }
   m.box(4.85, -0.74, 14.94, 5.74, 0.16, 4.04, { ...steel, tint: 0x8a9a9b });
   for (let i = 0; i < 8; i++) m.box(4.85, -0.58, 13.12 + i * 0.52, 5.7, 0.045, 0.08, iron, 'b');
