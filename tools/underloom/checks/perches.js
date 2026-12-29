@@ -16,7 +16,7 @@ const examples = {
   'dye.dryingloft': [[-11.39, 0, -5.38], [-16.85, 13.89, 1.02], [-17, 14.04, 1.02]],
   'cards.index': [[12.21, 32.01, 9.42], [-4.23, 38.91, 10.22], [-4.59, 39.08, 10.22]],
   'cards.canyon': [[-32.19, 43.28, 11.82], [-34.99, 51.85, 6.6], [-34.99, 52, 5.82]],
-  'thrums.stair': [[10.61, 34.01, -12.18], [8.61, 39.4, -5.78], [8.61, 39.55, -5.38]],
+  'thrums.stair': [[10.61, 34.04, -12.18], [8.6, 37.43, -6.18], [8.6, 37.58, -5.4]],
 };
 const test = q.get('try') ?? w.here.id;
 const [from, hit, at] = q.has('from') ? ['from', 'hit', 'at'].map(k => q.get(k).split(',').map(Number)) : examples[test];
@@ -35,7 +35,7 @@ async function climb(hit, at) {
   }
   d.press('aim', false);
   // On the narrow west rail the camera swings away from the wall as soon as aim is released.
-  if (test === 'cards.lacestair') await d.until(() => p.reach?.kind === 'pin' && p.reach.at.distanceTo(target) < 1.5, 0.9);
+  if (test === 'cards.lacestair' || test === 'thrums.stair') await d.until(() => p.reach?.kind === 'pin' && p.reach.at.distanceTo(target) < 1.5, 0.9);
   else await d.wait(0.63);
   const stuck = g.things.all.find(o => o.bar?.kind === 'pin' && !o.gone && o.bar.a.distanceTo(target) < 0.45)?.bar;
   if (!stuck || p.reach?.kind !== 'pin') throw Error('Missed the pin or out of reach');

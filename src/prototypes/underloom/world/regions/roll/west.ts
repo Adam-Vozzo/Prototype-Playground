@@ -54,6 +54,18 @@ export const west: Record<string, Shape> = {
       const hem = Array.from({ length: 40 }, (_, i): P => ((x) => [x, top, z(x, top)])(mix(pile, 31.2, i / 39)));
       tube(m, hem, 0.16, deco({ ...k.gilt, uv: 0.4 }), { n: 6, caps: false });
     }
+    // The last fold comes back over the pile. Two courses of stitches,
+    // alternating high and low, admit slanting light but overlap from
+    // directly below. Otherwise a raised hand gets through to the roof.
+    const selvedge: Coat = { ...plain, tint: 0xa494b8, cell: 3 };
+    m.box(-26.15, top - 0.53, 0, 10.6, 0.53, 22.76, selvedge);
+    for (let i = 0; i <= 200; i++) {
+      const x = mix(-20.98, 31.4, i / 200),
+        y = top - (i % 2 ? 0.374 : 0.018),
+        a: P = [x, y, outerWall.n(x, y) - 0.34],
+        b: P = [x, y, outerWall.s(x, y) + 0.34];
+      m.bar(a, b, 0.147, { ...selvedge, tex: 'twist', tint: i % 2 ? 0xb9acc8 : 0xffe0ae, glow: i % 2 ? 0.06 : 0.68, cell: 99 }, 8);
+    }
     // Where the station's clock was. It is particular about clocks. One sees out by it, and doesn't get out.
     const { x: hx, y: hy, R: hr } = OUTER.hole;
     m.poly(Array.from({ length: 14 }, (_, i): P => [hx + Math.cos((i / 14) * tau) * hr * 1.5, hy + Math.sin((i / 14) * tau) * hr * 1.5, outerWall.n(hx, hy) - 0.9]), deco({ tex: 'plain', tint: 0xf2f6ff, glow: 1 }));

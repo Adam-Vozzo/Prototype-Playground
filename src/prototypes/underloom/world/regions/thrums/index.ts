@@ -127,6 +127,7 @@ const lives: Lives = {
     burning(r, r.mark('flame').at);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
+    r.read('th-peg', r.mark('peg').at, { title: 'A Spare Peg', text: 'Someone has left a clothes peg on the post. There are teeth marks at both ends.' }, 1.35);
     r.read('th-stair', r.p(10.2, 0.9, 5), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
     await farthing(r);
     await life(r);
