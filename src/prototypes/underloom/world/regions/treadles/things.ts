@@ -442,6 +442,9 @@ export function divingBell(r: Room): Ride {
     burnished = deco({ tex: 'iron', tint: 0xfac673, glow: 0.26, cell: 99 }),
     ride = r.ride({
       id: 'bell',
+      // On a fresh load the player's height still belongs to the last
+      // room when enter runs. Use the actual approach to call the bell.
+      meet: false,
       at: B,
       size: [R * 1.9, R * 1.9],
       stops: [0, down],
@@ -518,6 +521,9 @@ export function divingBell(r: Room): Ride {
   // The water in the room, but for three columns that fill the bell's own round.
   const [X, D] = [r.plan.size![0] / 2, r.plan.size![2] / 2],
     cols: Box[] = [[B[0] - 3.8, 0, -1.6, B[0] + 3.8, level, 1.6], [B[0] - 3, 0, 1.6, B[0] + 3, level, 3.2], [B[0] - 3, 0, -3.2, B[0] + 3, level, -1.6]];
+  r.onEnter((from) => {
+    if (!ride.moving) ride.go(from === 'treadles.firstsump' ? 1 : 0);
+  });
   const ink = { color: 0x092e31, murk: 0.024, mirror: 0x14544d };
   const under = level > 0.1 ? { rest: pool(r, level, without([-X, 0, -D, X, level, D], cols), [[-X + 0.6, -D + 0.6, X - 0.6, D - 0.6]], ink), mine: pool(r, level, cols, [], ink), eye: pool(r, 0, [], [[B[0] - hole, -hole, B[0] + hole, hole]], ink) } : null;
   let shut = 0;
