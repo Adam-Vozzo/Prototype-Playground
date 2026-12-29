@@ -208,6 +208,7 @@ const shapes: Shapes = {
     m.lamp(0, 25, 0, 0xd0f0e4, 36, 1.6);
     r.mark('pike', 0, 3, 0);
     r.mark('tr-patch-pike', 0, 0.3, 0);
+    r.mark('tr-notion-lead', 2.2, 0.3, 1.2);
     for (const [x, h, z] of [[-10, 8, -2], [12, 9, -12]]) r.mark('eel', x, h, z);
     bubbles(m, r, 11.4, 0, 19.6, 10);
     bubbles(m, r, -19, 0, 0, 10);

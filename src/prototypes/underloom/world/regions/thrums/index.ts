@@ -13,6 +13,7 @@ import { oneJaw } from './jaw';
 import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CABLE } from './slip';
+import { clutch } from './clutch';
 import { CLOCK, netted } from './well';
 import { ahead, beam, boards, boot, burning, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
@@ -104,6 +105,7 @@ const lives: Lives = {
     for (const q of [pane, caught]) q.node.visible = false;
     await r.breath();
     pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
+    clutch(r);
     burning(r, r.mark('flame').at);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);

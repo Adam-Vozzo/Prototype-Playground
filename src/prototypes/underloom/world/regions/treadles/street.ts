@@ -268,7 +268,6 @@ const shapes: Shapes = {
     for (const [i, [r0, r1]] of [[2.6, 3.4], [5.2, 6.4], [8.6, 10], [12.4, 14], [16.6, 18.2]].entries()) turned(m, -0.1, 0, 0.4, [[0, r1], [0.02 + i * 0.001, r1], [0.02 + i * 0.001, r0]], 40, deco({ ...slabs, tint: i % 2 ? 0x6c7c78 : 0x52625e, cell: 6 }), { caps: false });
     r.mark('stitch', 0, 0.2, 8);
     m.box(-0.1, 0, 0, 6.8, 0.35, 6.6, { tex: 'treadplate', tint: 0x9aa39c, cell: 4 }, 'b');
-    r.mark('tr-notion-cushion', 1.9, 0.65, 1.7);
     r.mark('spawn.arena', inn[0], inn[1], 20, Math.PI);
     for (const [x, z] of [[-17, 10], [17, 10], [-17, -12], [16, -12]]) {
       bubbles(m, r, x, 0, z, 7, 2.6);

@@ -16,6 +16,7 @@ import { glassMaterial } from '../moth/glass';
 import { C, GLASS, LIFT } from './cellar';
 import { NEST } from './roost';
 import { homeward } from './homeward';
+import { snag } from './snagged';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -178,7 +179,7 @@ const lives: Lives = {
 
   async field(r) {
     furnish(r, { 'kr-lint-2': 'lint' });
-    weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
+    snag(r, weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] }));
     tail(r);
     chick(r);
     lookDown(r, [-20, 1.56, 35.6, 0.2, 1.26]);

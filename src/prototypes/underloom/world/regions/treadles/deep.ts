@@ -1,6 +1,7 @@
 /** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
+import { propped } from './jaw';
 import { sump } from './sump';
 import { gutters, sole } from './oilers';
 import { bench, cradle, festoon, guide, pillarBox, tramcar, wool } from './town';
@@ -554,7 +555,7 @@ const shapes: Shapes = {
     for (const h of [8.27, 11.1, 14.18, 16.62]) m.box(-31, h - 0.16, -1.2, 0.46, 0.32, 16.08, beamIron);
     for (const z of [-9.46, 7.06]) m.box(-31.05, 8, z, 0.79, 8.96, 0.74, jamb);
     m.box(-31.04, 16.6, -1.2, 0.8, 0.52, 17.7, jamb);
-    r.mark('tr-notion-lead', -28.4, 8.1, -2);
+    propped(m, -26.6, 8, -4.2, 1.35);
     light(m, r, 28, 0, 5, 4, { reach: 16, power: 2.4 });
     // Lanterns in a row along the vault, that lean the way the water goes.
     for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11.49], [x + 3, h, 11.5], 6, { sag: 1.2, lamps: 2 });

@@ -18,9 +18,9 @@ const stock: Record<string, string[]> = {
   'dye.mixing': ['eyelet'],
   'moth.market': ['tape', 'chalk'],
   'harness.narthex': ['muffle', 'kitetail'],
-  'treadles.drygallery': ['sinker', 'salt'],
+  'treadles.drygallery': ['salt'],
   'cards.index': ['metronome', 'weathervane'],
-  'crown.arch': ['lightningrod', 'cushion'],
+  'crown.arch': ['lightningrod'],
   'roll.before': ['patchwork'],
 };
 /** Whatever is on the tray in this room that the hero hasn't got. */

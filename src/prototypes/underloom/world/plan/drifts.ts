@@ -95,7 +95,7 @@ const drifts: RegionPlan = {
       palettes: { '#carder': 'driftsDone' },
       idea: 'Where the lint comes from. It is still being made, at a tremendous rate, out of the room\'s own walls.',
       events: [{ flag: '#carder', what: 'Boss: the Carder, a combing engine that thinks you are tangled. Pins through its gears stop one arm at a time. When it stops, the wind stops, all over the Drifts.', needs: 'tacking', mins: 9 }],
-      items: [{ id: 'dr-patch-blow', kind: 'patch', needs: '#carder' }],
+      items: [{ id: 'dr-patch-blow', kind: 'patch', needs: '#carder' }, { id: 'tr-notion-cushion', kind: 'notion', what: 'cushion', needs: '#carder' }],
     },
     belt: {
       name: 'The Roving Belt', role: 'way', mins: 3, secs: 12,
