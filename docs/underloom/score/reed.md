@@ -4,7 +4,7 @@ The last climb, and it goes down. For fifteen hours a thing one could always hea
 
 **The one step the whole dance is made of:** *wait for it, go.* Every room moves on one stroke, and the stroke gets shorter: 10 seconds, 8.4, 7.2, 6.2, 5.2, then whatever Mr Snell makes of it. In the last room it has stopped.
 
-**The accent is the gold thread**, and there is nothing else in colour. In the first room it is a hair, far below. It gets nearer in every room. In the last one has it in one's hand.
+**The gold thread** starts as a hair far below. Close to the hero the cords and seams of the comb are bone white so the yellow scarf shows against them. In the last room one has the gold thread in one's hand.
 
 **What holds it together:** the comb, sixty metres high, and what one sees through it. From the front it is a wall, from the side it is a hundred doors. Through it, always at the same place and always larger, the town, with its lamps lit.
 
