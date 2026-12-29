@@ -5,6 +5,7 @@
  *
  * 32 x 44 x 28, the cliff all along the east. In at the floor and at 24, both in the west.
  */
+import { Triangle, Vector3 } from 'three';
 import type { Shape } from '../../types';
 import { beam, boards, c, chance, d, deco, eye, flight, mix, portal, shelf, steamMain, tap, type Coat, type Mason, type P } from './cellar';
 import { lumps, smooth } from './skin';
@@ -59,10 +60,12 @@ function cliff(m: Mason) {
   for (let j = 0; j < ys.length - 1; j++)
     for (let i = 0; i < zs.length - 1; i++) {
       const f: P[] = [p(j, i), p(j, i + 1), p(j + 1, i + 1), p(j + 1, i)],
-        [a, b] = [[0, 1, 2].map((k) => f[2][k] - f[0][k]), [0, 1, 2].map((k) => f[3][k] - f[1][k])],
-        v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-        l = Math.hypot(...v) || 1,
-        n = v.map((q) => q / l) as P;
+        // On the ends of the ledges a narrow triangle can fold almost
+        // back against its neighbour. Give each side of the fold equal say.
+        [a, b, c, d] = f.map((q) => new Vector3(...q)),
+        first = Triangle.getNormal(a, b, c, new Vector3()),
+        last = Triangle.getNormal(a, c, d, new Vector3()),
+        n = first.add(last).normalize().toArray() as P;
       const tint = f.map(([x, h, w]) => {
         const deep = smooth(0.2, 2.4, BACK - x),
           // Under each lip it has run, for as long as there has been a cliff.
@@ -187,7 +190,7 @@ export const kermeswall: Shape = (m, r) => {
       if (i % 2) m.bar(at(i / 8), [at(i / 8)[0], 23.6, z], 0.07, deco(wood), 4);
     }
   }
-  steamMain(m, r, { tex: 'roving', tint: 0xb8786a, glow: 0.35 });
+  steamMain(m, r, { tex: 'roving', tint: 0xb8786a, glow: 0.35 }, 'round');
   portal(m, r, 'dy-7');
   portal(m, r, 'dy-8');
   tap(m, r, -15.3, 0, -8, Math.PI / 2);
