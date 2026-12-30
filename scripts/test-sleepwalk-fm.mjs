@@ -1,0 +1,184 @@
+// node --test scripts/test-sleepwalk-fm.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dreams } from '../src/prototypes/sleepwalk-fm/dreams.ts';
+import { Orbit, radius, normalAt } from '../src/prototypes/sleepwalk-fm/orbit.ts';
+import { Vector3 } from 'three';
+import { Fold } from '../src/prototypes/sleepwalk-fm/fold.ts';
+import { Flock } from '../src/prototypes/sleepwalk-fm/flock.ts';
+
+const dt = 1 / 60;
+function play(game, frames, x = 0, z = 0, call = false, fling = false) {
+  for (let i = 0; i < frames; i++) game.step(dt, x, z, call, fling);
+}
+
+function checkCounts(game) {
+  assert.equal(game.fuzzies.length, 300);
+  assert.equal(game.following, game.fuzzies.filter((f) => f.state === 'following').length);
+  assert.equal(game.tuned, game.fuzzies.filter((f) => f.state === 'tuned').length);
+  assert.equal(game.stolen, game.fuzzies.filter((f) => f.stolen).length);
+  for (const f of [game.player, ...game.fuzzies]) {
+    if (game.width) assert.ok(Math.abs(f.x) <= game.width + 0.001 && Math.abs(f.z) <= 27.001);
+    else assert.ok(Math.hypot(f.x, f.z) <= 27.001);
+    assert.ok(Number.isFinite(f.vx + f.vz));
+  }
+}
+
+test('the whistle expands, the crowd warns before scattering, and the edge holds', () => {
+  const game = new Flock(0);
+  assert.equal(game.following, 12);
+  play(game, 10, 0, 0, true);
+  assert.ok(game.radius > 1 && game.radius < 7);
+  play(game, 410, 0, 0, true);
+  assert.equal(game.radius, 7);
+  assert.ok(game.following > 45 && game.panic < 1.6);
+  assert.ok(game.fuzzies.some((f) => f.state === 'following' && f.y > 0.1));
+  const before = game.following;
+  play(game, 65, 0, 0, true);
+  assert.ok(game.following < 0.75 * before && game.panic > 8);
+  play(game, 480, -1, 1);
+  assert.ok(Math.hypot(game.player.x, game.player.z) >= 25);
+  checkCounts(game);
+});
+
+test('a single out-of-range toss arcs forward and calls the nearest strays back', () => {
+  const game = new Flock(0);
+  play(game, 1, 0, 0, false, true);
+  const flier = game.fuzzies.find((f) => f.state === 'flying');
+  assert.ok(flier);
+  play(game, 23);
+  assert.ok(flier.y > 3);
+  play(game, 36);
+  assert.equal(game.thrown, 1);
+  assert.equal(game.tuned, 0);
+  assert.equal(flier.state, 'following');
+  assert.ok(game.recruited > 1 && Math.abs(game.echo.z - 2) < 0.01);
+  checkCounts(game);
+});
+
+test('an airborne fuzzy tracks the TV even after the player runs away', () => {
+  const game = new Flock(1);
+  play(game, 80, 0, -1, true);
+  assert.ok(game.inRange);
+  play(game, 1, 0, 0, false, true);
+  const flier = game.fuzzies.find((f) => f.state === 'flying');
+  for (let i = 0; i < 60 && !game.tuned; i++) play(game, 1, -1, 1);
+  assert.ok(!game.inRange);
+  assert.equal(game.tuned, 1);
+  assert.equal(flier.y, 3.5);
+  assert.ok(Math.hypot(flier.x - game.tv.x, flier.z - game.tv.z) < 0.001);
+});
+
+for (const dream of dreams.keys()) {
+  test(`dream ${dream + 1} can be completed through movement and the two actions alone`, () => {
+    const game = new Flock(dream);
+    let thefts = 0,
+      reclaimed = 0;
+    const losses = new Set();
+    for (let i = 0; i < 165 * 60 && !game.won; i++) {
+      // Circle for a fresh group, then chase the screen. Re-whistle every two seconds.
+      const angle = game.time * 0.52;
+      const target =
+        game.orbit ||
+        game.following > 18 ||
+        (game.inRange && game.following > 0) ||
+        game.tuned + game.following >= game.goal
+          ? game.tv
+          : { x: Math.min(game.width ?? 15, 15) * Math.sin(angle), z: 16 * Math.cos(angle) - 1 };
+      const dx = target.x - game.player.x,
+        dz = target.z - game.player.z;
+      const moving = Math.hypot(dx, dz) > 0.3;
+      game.step(dt, moving ? dx : 0, moving ? dz : 0, game.time % 2 > 0.05, game.inRange);
+      if (i % 60 === 0) {
+        checkCounts(game);
+        thefts = Math.max(thefts, game.stolen);
+        for (const f of game.fuzzies) {
+          if (f.stolen) losses.add(f);
+          if (losses.has(f) && f.state === 'following') {
+            losses.delete(f);
+            reclaimed++;
+          }
+        }
+      }
+    }
+    assert.ok(game.won);
+    assert.equal(game.tuned, dreams[dream].goal);
+    assert.equal(
+      game.fuzzies.some((f) => f.flight),
+      false,
+    );
+    if (dream === 2) assert.ok(thefts > 15 && reclaimed > 10);
+    assert.equal(game.station, (dreams[dream].stations?.length ?? 1) - 1);
+    checkCounts(game);
+  });
+}
+
+test('all five sheets turn past vertical and keep a right-handed walking frame', () => {
+  for (let d = 3; d < dreams.length; d++) {
+    if (!dreams[d].width) continue;
+    const game = new Flock(d),
+      fold = new Fold(d);
+    for (const radius of [0, 7, 10]) {
+      game.radius = radius;
+      fold.update(game, 2, 2, false);
+      let minUp = 1;
+      for (let x = -game.width; x <= game.width; x += 2)
+        for (let z = -27; z <= 27; z += 2) {
+          const basis = fold.frame(x, z);
+          assert.ok(Math.abs(basis.determinant() - 1) < 1e-6);
+          minUp = Math.min(minUp, basis.elements[5]);
+        }
+      assert.ok(minUp < -0.45, 'overhang on dream ' + (d + 1));
+    }
+  }
+});
+test('the filing office reacts to the first side the captain chooses', () => {
+  for (const side of [-1, 1]) {
+    const game = new Flock(3);
+    play(game, 45, side, 0);
+    game.tuned = 28;
+    play(game, 110);
+    assert.equal(game.side, side);
+    assert.equal(game.tv.x, -22 * side);
+    assert.equal(game.changing, false);
+  }
+});
+
+test('Peach Orbit can cross both poles and return to the starting patch without a seam', () => {
+  for (const angle of [0, 1.1, Math.PI / 2]) {
+    const globe = new Orbit(),
+      sample = { x: 3, z: -5 };
+    const home = normalAt(sample.x, sample.z, new Vector3());
+    const step = (2 * Math.PI * radius) / 400;
+    for (let i = 0; i < 400; i++) {
+      globe.travel(step * Math.sin(angle), -step * Math.cos(angle));
+      globe.carry(sample);
+      const fixed = normalAt(sample.x, sample.z, new Vector3()).applyQuaternion(globe.orientation);
+      assert.ok(fixed.distanceTo(home) < 1e-7);
+      if (i === 199) assert.ok(new Vector3(0, 1, 0).applyQuaternion(globe.orientation).y < -0.999);
+    }
+    assert.ok(Math.hypot(sample.x - 3, sample.z + 5) < 1e-7);
+  }
+});
+test('an actual walk around Peach Orbit keeps the herd and throws on the sphere', () => {
+  const g = new Flock(7),
+    fold = new Fold(7);
+  let bottom = false,
+    returned = false;
+  for (let tick = 0; tick < 460; tick++) {
+    g.step(dt, 1, 0, true, tick % 115 === 0);
+    fold.update(g, g.time, dt, false);
+    const cameraUp = fold.frame(0, 0).elements[5];
+    if (cameraUp < -0.99) bottom = true;
+    if (bottom && cameraUp > 0.99) returned = true;
+    for (const f of g.fuzzies.slice(0, 12)) {
+      const basis = fold.frame(f.x, f.z);
+      const position = new Vector3().setFromMatrixPosition(basis);
+      const up = new Vector3().setFromMatrixColumn(basis, 1);
+      assert.ok(Math.abs(position.length() - radius) < 1e-6);
+      assert.ok(Math.abs(position.dot(up) - radius) < 1e-6);
+    }
+  }
+  assert.ok(returned);
+  assert.ok(g.thrown > 0 && g.recruited > 35);
+});
