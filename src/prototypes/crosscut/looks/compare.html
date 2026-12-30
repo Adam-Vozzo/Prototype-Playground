@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crosscut · Play either court</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #0b111a; color: #f4f5f8; font: 16px/1.45 system-ui, sans-serif }
+  main { max-width: 1800px; margin: auto; padding: 7vh 4vw }
+  h1 { font-size: clamp(28px, 4vw, 56px); letter-spacing: -.04em; margin: 0 }
+  p { color: #b9c8dc; margin: 8px 0 28px }
+  section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2vw }
+  a { display: block; color: inherit; text-decoration: none }
+  img { width: 100%; display: block; border-radius: 10px; margin-bottom: 12px }
+  a:hover img, a:focus-visible img { outline: 2px solid #55eee0; outline-offset: 2px }
+  a strong { font-size: 20px }
+  a span { color: #6ff4dc; float: right; font-weight: 650; line-height: 30px }
+  footer { margin-top: 36px; color: #b9c8dc }
+  @media (max-width: 840px) { section { grid-template-columns: auto; gap: 22px } }
+</style>
+<main>
+  <h1>Crosscut</h1>
+  <p>Play the same duel in either court. Both have the new spells and seven tracks.</p>
+  <section aria-label="Playable courts">
+    <a href="../pixel/index.html?at=fight&amp;seed=7">
+      <img src="pixel.png" alt="A teal duellist sidesteps a bright wave in a lamp-lit stone court.">
+      <strong>Pixel art</strong><span>Play ↗</span>
+    </a>
+    <a href="../three/index.html?at=fight&amp;seed=7">
+      <img src="three.png" alt="A red wave crosses a blue court between flights of golden stairs.">
+      <strong>3D perspective</strong><span>Play ↗</span>
+    </a>
+  </section>
+  <footer>Right-click to run or attack. Hold S to stop. Space retries. Press Esc to pause, skip a track or adjust the music.</footer>
+</main>
+</html>

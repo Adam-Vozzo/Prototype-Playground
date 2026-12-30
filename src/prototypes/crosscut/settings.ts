@@ -1,0 +1,50 @@
+﻿import type { Setting } from './tuning/tuning.js';
+
+function slider(tab: string, heading: string, id: string, label: string, unit: string,
+  initial: number, min: number, max: number, step: number, ...find: string[]): Setting {
+  return { tab, heading, id, label, unit, default: initial, min, max, step, find };
+}
+
+// Both rivals and the player read the same movement, attack and defence values.
+export const settings: Setting[] = [
+  slider('Arena', 'Fog of war', 'vision.radius', 'Vision radius', 'u', 980, 360, 2400, 20, 'sight', 'fog', 'distance'),
+  slider('Arena', 'Camera', 'camera.zoom', 'Starting zoom', '%', 1, 0.45, 1.25, 0.05, 'size', 'scale'),
+  slider('Movement', 'Run', 'run.speed', 'Run speed', 'u/s', 460, 180, 920, 10, 'walk', 'move'),
+  slider('Movement', 'Run', 'run.resume', 'Held move delay after S', 's', 0.05, 0.01, 0.2, 0.01, 'stop', 'repeat', 'right-click'),
+  slider('Movement', 'Run', 'run.turn', 'Turn rate', 'rad/30 ms', 3, 0.1, 6, 0.1, 'rotate', 'facing'),
+  slider('Movement', 'Run', 'run.tolerance', 'Facing tolerance', '°', 11.5, 0, 35, 0.5, 'turn'),
+  slider('Movement', 'Blink', 'blink.cast', 'Blink cast', 's', 0.12, 0, 0.4, 0.01, 'cast point', 'windup'),
+  slider('Movement', 'Blink', 'blink.range', 'Blink distance', 'u', 700, 250, 1400, 10, 'dash', 'teleport'),
+  slider('Movement', 'Blink', 'blink.cooldown', 'Blink recharge', 's', 4, 0.5, 8, 0.1, 'cooldown'),
+  slider('Movement', 'Blink', 'blink.buffer', 'Follow-up buffer', 's', 0.13, 0, 0.25, 0.01, 'queue', 'input'),
+  slider('Defence', 'Guard', 'guard.time', 'Guard duration', 's', 0.7, 0.15, 1.3, 0.05, 'shield', 'block'),
+  slider('Defence', 'Guard', 'guard.cooldown', 'Guard recharge', 's', 2, 0.6, 5, 0.1, 'cooldown'),
+  slider('Defence', 'Stone', 'stone.time', 'Stone duration', 's', 6, 0.5, 12, 0.1, 'invulnerability'),
+  slider('Defence', 'Stone', 'stone.cooldown', 'Stone recharge', 's', 12, 2, 24, 0.1, 'cooldown'),
+  slider('Attacks', 'Melee', 'melee.reach', 'Melee reach', 'u', 94, 86, 220, 1, 'sword', 'swing'),
+  slider('Attacks', 'Melee', 'melee.blinkClick', 'Right-click after Blink', 's', 0.16, 0, 0.3, 0.01, 'sword', 'camera', 'target'),
+  slider('Attacks', 'Melee', 'melee.point', 'Base attack point', 's', 0.30, 0.05, 0.6, 0.01, 'windup', 'swing'),
+  slider('Attacks', 'Melee', 'melee.interval', 'Base interval', 's', 1.33, 0.6, 2.4, 0.01, 'swing'),
+  slider('Attacks', 'Melee', 'melee.speed', 'Attack speed', '', 110, 50, 220, 1, 'swing'),
+  slider('Attacks', 'Wave', 'wave.cast', 'Wave cast', 's', 0.15, 0, 0.5, 0.01, 'cast point', 'windup'),
+  slider('Attacks', 'Wave', 'wave.cooldown', 'Wave recharge', 's', 2, 0.4, 5, 0.1, 'cooldown'),
+  slider('Attacks', 'Wave', 'wave.radius', 'Wave radius', 'u', 120, 30, 180, 5, 'width'),
+  slider('Attacks', 'Wave', 'wave.range', 'Wave reach', 'u', 1201, 400, 2400, 1, 'distance'),
+  slider('Attacks', 'Wave', 'wave.speed', 'Wave speed', 'u/s', 1901, 600, 3200, 1),
+  slider('Attacks', 'After a blink', 'boost.window', 'Boost window', 's', 0.5, 0.1, 1.5, 0.05, 'wave', 'blink'),
+  slider('Attacks', 'After a blink', 'boost.range', 'Boosted reach', 'u', 1500, 400, 2800, 10, 'wave'),
+  slider('Attacks', 'After a blink', 'boost.speed', 'Boosted speed', 'u/s', 2370, 600, 3800, 10, 'wave'),
+  slider('Attacks', 'Dagger', 'dagger.cast', 'Dagger cast', 's', 0.2, 0, 0.5, 0.01, 'blade', 'cast point'),
+  slider('Attacks', 'Dagger', 'dagger.cooldown', 'Dagger recharge', 's', 5, 0.6, 8, 0.1, 'blade', 'cooldown'),
+  slider('Attacks', 'Dagger', 'dagger.range', 'Targeting distance', 'u', 1200, 400, 2200, 10, 'dagger', 'range'),
+  slider('Attacks', 'Dagger', 'dagger.speed', 'Dagger speed', 'u/s', 1200, 400, 2000, 50, 'blade'),
+  slider('Rivals', 'Hunter', 'hunter.start', 'First attack', 's', 0.48, 0.05, 3, 0.01, 'opening'),
+  slider('Rivals', 'Hunter', 'hunter.react', 'Reaction delay', 's', 0.30, 0.08, 0.65, 0.01, 'guard', 'dodge'),
+  slider('Rivals', 'Warden', 'warden.start', 'First attack', 's', 1.16, 0.05, 3, 0.01, 'opening'),
+  slider('Rivals', 'Warden', 'warden.react', 'Reaction delay', 's', 0.22, 0.08, 0.65, 0.01, 'guard', 'dodge'),
+  slider('Rivals', 'Both rivals', 'bot.pause', 'Attack spacing', 's', 0.85, 0.15, 2, 0.05, 'wait'),
+  slider('Rivals', 'Both rivals', 'bot.stone', 'Time in Stone', 's', 1.15, 0.35, 6, 0.05, 'duration'),
+  { tab: 'Impact', heading: 'Feedback', id: 'fx.enabled', label: 'Effects and sound', default: true },
+  slider('Impact', 'Feedback', 'fx.volume', 'Sound level', '%', 0.45, 0, 1, 0.01, 'volume', 'master'),
+  slider('Impact', 'Feedback', 'music.volume', 'Music level', '%', 0.26, 0, 1, 0.01, 'track', 'volume'),
+];
