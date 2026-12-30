@@ -1,0 +1,76 @@
+{
+  "game": "Sleepwalk FM",
+  "cover": "pictures/orbit.jpg",
+  "stage": "slice",
+  "runsOn": "Browser with WebGL 2",
+  "playable": {
+    "how": "Esc opens Choose dream. Try 04 for the first fold or 08 for the planet. WASD moves, Space whistles and F flings.",
+    "file": "../../sleepwalk-fm.local/Sleepwalk-FM.html",
+    "build": "2026-12-31-b",
+    "minutes": 7
+  },
+  "making": [],
+  "inbox": [
+    {
+      "id": "folded-cameras",
+      "title": "The cassette flips over",
+      "kind": "play",
+      "priority": "optional",
+      "ask": "Can you still track the herd when the tape twists?",
+      "default": "the camera following the local ground",
+      "picture": "pictures/tape.jpg",
+      "note": "Pause, pick Choose dream, then 06 Fast Forward.",
+      "minutes": 1,
+      "added": "2026-12-31T00:10"
+    }
+  ],
+  "pictures": [
+    "pictures/orbit.jpg",
+    "pictures/tide.jpg",
+    "pictures/carbon.jpg",
+    "pictures/catnap.jpg",
+    "pictures/tape.jpg",
+    "pictures/dead-air.jpg",
+    "pictures/lawn.jpg",
+    "pictures/air.jpg",
+    "pictures/static.jpg"
+  ],
+  "history": [
+    {
+      "date": "2026-12-31T00:11:19",
+      "item": "first-dream",
+      "title": "The lawn is listening",
+      "kind": "play",
+      "ask": "How long should the TV keep its secret?",
+      "answer": "a hint after 20 seconds without a hit",
+      "words": "",
+      "by": "default",
+      "change": "",
+      "picture": "pictures/lawn.jpg"
+    }
+  ],
+  "measured": {
+    "date": "2026-12-31",
+    "build": "2026-12-31-a",
+    "flags": [
+      {
+        "what": "Main actions",
+        "now": 3,
+        "max": 3,
+        "where": "Move, whistle, fling"
+      },
+      {
+        "what": "Counters",
+        "now": 2,
+        "max": 2,
+        "where": "Top left"
+      },
+      {
+        "what": "Simultaneous lines of dialogue",
+        "now": 1,
+        "max": 1,
+        "where": "All nine dreams"
+      }
+    ]
+  }
+}

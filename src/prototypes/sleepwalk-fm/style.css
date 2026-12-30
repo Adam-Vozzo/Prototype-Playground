@@ -1,0 +1,421 @@
+@font-face {
+  font-family: Somno;
+  src: url('./title.woff2') format('woff2');
+  font-display: swap;
+}
+.host:has([data-prototype='sleepwalk-fm']) .host-bar {
+  display: none;
+}
+.sfm {
+  --ink: #201039;
+  --cream: #fff8d5;
+  --green: #dcff4b;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--ink);
+  font:
+    400 20px/1 Somno,
+    system-ui,
+    sans-serif;
+  color: var(--cream);
+  user-select: none;
+  touch-action: none;
+  container-type: inline-size;
+}
+.sfm * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.sfm button,
+.sfm a {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.sfm canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+.sfm canvas:active {
+  cursor: grabbing;
+}
+.sfm .heads,
+.sfm .tools,
+.sfm .keys,
+.sfm .line,
+.sfm .dream,
+.sfm .touch {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.sfm .heads,
+.sfm .tools {
+  top: max(22px, env(safe-area-inset-top));
+  gap: 18px;
+}
+.sfm .heads {
+  left: 2.5%;
+  gap: 25px;
+}
+.sfm .tools {
+  right: 2.5%;
+  gap: 10px;
+}
+.sfm .count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(28px, 3.2vw, 45px);
+  letter-spacing: -0.035em;
+}
+.sfm .count svg {
+  width: 1.27em;
+  height: 1.27em;
+  filter: drop-shadow(0 3px var(--ink));
+  overflow: visible;
+  transform: rotate(-8deg);
+}
+.sfm .count span,
+.sfm .keys label,
+.sfm .dream,
+.sfm .line,
+.sfm .brand {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.16em var(--ink);
+  text-shadow: 0 0.12em var(--ink);
+}
+.sfm .count small {
+  font-size: 0.64em;
+  letter-spacing: 0.01em;
+  margin-left: 0.12em;
+}
+.sfm .count.live {
+  color: var(--green);
+}
+.sfm .dream {
+  top: 29px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(19px, 2vw, 30px);
+  letter-spacing: 0.04em;
+  gap: 0.34em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sfm .dream i {
+  font-style: normal;
+  color: #ffea60;
+  font-size: 0.76em;
+}
+.sfm .button {
+  border: 3px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 3px var(--ink);
+  width: 45px;
+  height: 45px;
+  pointer-events: auto;
+  padding: 0;
+}
+.sfm .button svg {
+  stroke-width: 2.7;
+}
+@media (hover: hover) {
+  .sfm button:hover,
+  .sfm a:hover {
+    background: var(--green);
+    transform: translateY(-2px);
+  }
+}
+.sfm button:active,
+.sfm a:active,
+.sfm .pressed {
+  transform: translateY(3px);
+  box-shadow: none;
+  background: var(--green);
+}
+.sfm .keys {
+  bottom: max(24px, env(safe-area-inset-bottom));
+  justify-content: center;
+  left: 0;
+  right: 0;
+  gap: 24px;
+}
+.sfm .keys label {
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.01em;
+}
+.sfm kbd {
+  font:
+    400 16px/1 Somno,
+    sans-serif;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 7px;
+  box-shadow: 0 3px var(--ink);
+  min-width: 29px;
+  text-align: center;
+  padding: 5px 7px;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.sfm .keys .down kbd {
+  background: var(--green);
+  transform: translateY(2px);
+  box-shadow: 0 1px var(--ink);
+}
+.sfm .line {
+  bottom: 13%;
+  font-size: clamp(20px, 2vw, 30px);
+  left: 6%;
+  right: 6%;
+  text-align: center;
+  justify-content: center;
+  text-wrap: balance;
+  color: var(--cream);
+  letter-spacing: 0.018em;
+  line-height: 1.2;
+}
+.sfm .line.alarm {
+  color: #ffde54;
+  transform: rotate(-2deg);
+}
+.sfm .bearing {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 3px var(--ink));
+  transform: translate(-50%, -50%);
+  width: 45px;
+  height: 45px;
+}
+.sfm .bearing svg {
+  width: 100%;
+}
+.sfm .bearing i {
+  position: absolute;
+  inset: -8px;
+  display: flex;
+  justify-content: center;
+}
+.sfm .bearing i:after {
+  content: '';
+  border: solid transparent;
+  border-width: 0 8px 11px;
+  border-bottom-color: var(--green);
+  height: 0;
+}
+.sfm .screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1d0035a6;
+  backdrop-filter: blur(5px);
+  text-align: center;
+  overflow: auto;
+}
+.sfm .panel {
+  display: grid;
+  justify-items: stretch;
+  gap: 13px;
+  width: min(340px, 86vw);
+  padding: 28px 0;
+}
+.sfm .brand {
+  font-size: clamp(36px, 7vmin, 59px);
+  color: var(--green);
+  letter-spacing: -0.036em;
+  transform: rotate(-4deg);
+  margin: 0 0 12px;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.sfm .brand em {
+  font-style: normal;
+  color: #ff64a4;
+}
+.sfm .panel p {
+  margin: 0 auto 10px;
+  line-height: 1.32;
+  font-size: 19px;
+  max-width: 300px;
+  text-wrap: balance;
+}
+.sfm .panel button,
+.sfm .panel a {
+  color: var(--ink);
+  height: 46px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 0 4px var(--ink);
+  gap: 8px;
+}
+.sfm .panel button:first-of-type,
+.sfm .panel button:hover,
+.sfm .panel a:hover {
+  background: var(--green);
+}
+.sfm .touch {
+  display: none;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 5%;
+  right: 5%;
+  justify-content: space-between;
+}
+.sfm .stick {
+  position: relative;
+  pointer-events: auto;
+  touch-action: none;
+  width: 112px;
+  height: 112px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #20103942;
+  box-shadow: 0 0 0 2px #fff4ba8c inset;
+}
+.sfm .stick div {
+  position: absolute;
+  left: calc(50% - 23px);
+  top: calc(50% - 23px);
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 4px var(--ink);
+}
+.sfm .touch .button {
+  height: 71px;
+  width: 71px;
+  font-size: 17px;
+}
+.sfm .pad {
+  display: flex;
+  gap: 12px;
+}
+.sfm .pad .button:first-child {
+  margin-top: 27px;
+  background: #e8ff67;
+}
+.sfm [hidden] {
+  display: none !important;
+}
+@container (max-width:800px) {
+  .sfm .heads,
+  .sfm .tools {
+    top: max(12px, env(safe-area-inset-top));
+    gap: 9px;
+  }
+  .sfm .dream {
+    font-size: 18px;
+    top: 21px;
+  }
+  .sfm .keys {
+    gap: 13px;
+    bottom: 17px;
+  }
+  .sfm .keys label {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .sfm kbd {
+    font-size: 14px;
+    padding: 4px;
+  }
+  .sfm .line {
+    bottom: 16%;
+  }
+  .sfm .count {
+    font-size: 26px;
+  }
+  .sfm .button {
+    width: 40px;
+    height: 40px;
+  }
+}
+@container (max-width:580px) {
+  .sfm .dream {
+    top: 66px;
+  }
+  .sfm .keys {
+    flex-wrap: wrap;
+    padding: 0 15px;
+  }
+  .sfm .count svg {
+    width: 1.2em;
+  }
+  .sfm .count {
+    gap: 3px;
+  }
+}
+@media (pointer: coarse) {
+  .sfm .touch {
+    display: flex;
+  }
+  .sfm .keys {
+    display: none;
+  }
+  .sfm .line {
+    bottom: calc(120px + 4%);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .sfm .line {
+    bottom: 5%;
+    left: 24%;
+    right: 24%;
+  }
+  .sfm .touch {
+    bottom: 15px;
+  }
+}
+.sfm .dial button:last-child {
+  grid-column: 1/-1;
+}
+.sfm .dial {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.sfm .dial button {
+  font-size: 16px;
+  line-height: 1.1;
+  padding: 1px 7px;
+}
+.sfm .panel .dial button[aria-current='false'] {
+  background: #fff1d1;
+}
+.sfm .panel .dial button[aria-current='true'],
+.sfm .panel .dial button:hover {
+  background: #ff91ba;
+}
+.sfm .screen,
+.sfm .panel,
+.sfm .dial {
+  touch-action: pan-y;
+}
+.sfm .panel:has(.dial:not([hidden])) p {
+  display: none;
+}
+.sfm .panel:has(.dial:not([hidden])) {
+  gap: 10px;
+}

@@ -19,6 +19,7 @@ const click = (name) => (p) => p.getByRole('button', { name }).first().click({ t
 
 // What it takes to get past a title card to something worth looking at.
 const prepare = {
+  'sleepwalk-fm': (p) => p.addStyleTag({ content: '.sfm > :not(canvas) { visibility: hidden }' }),
   wildstride: async (p) => {
     // Revisit the same autumn clearing and stop before the pair reach the fence.
     const time = new Date('2026-12-29T08:00:00Z');
@@ -59,7 +60,7 @@ const prepare = {
 };
 // Where to open one that has somewhere better to be than its title card.
 const open = { underloom: '?room=selvage.town&door=start' };
-const settle = { wildstride: 0, 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
+const settle = { 'sleepwalk-fm': 0, wildstride: 0, 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
 
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(dir);
 // Wiki Chat fetches its article live, so follow the machine's proxy if it has one.

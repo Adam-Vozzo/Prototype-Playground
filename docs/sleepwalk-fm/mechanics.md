@@ -1,0 +1,33 @@
+# Sleepwalk FM
+
+Open `#/sleepwalk-fm` in Prototype Playground. The portable edition is a single file. Build it from the project root with `node scripts/build-sleepwalk-fm.mjs`, then open `sleepwalk-fm.local/Sleepwalk-FM.html`. It needs a browser with WebGL 2.
+
+## Hands
+
+Walk with WASD or the arrow keys. Hold Space to call. The whistle starts with a chirp and keeps trilling until you let go. Hold F to throw. Turn with Q and E or drag the view. On touchscreens, use the left stick and the two right buttons. Escape or pause gives you a restart and a reduced motion setting.
+
+## What the TV wants
+
+Each dream starts with 300 creatures and twelve followers. A gold diamond means a creature heard you. They orbit, get distracted and run off. A synchronous jump warns of a mass escape. Release and whistle again after it passes.
+
+In the first garden the whistle reaches seven units, or just three while you throw. A throw beyond the TV's reach sends a creature ahead to call on your behalf. Inside thirteen units the TV counter turns lime and each fling tunes another creature into the broadcast.
+
+1. In the garden the TV stays put. Tune 32.
+2. In the aquarium it walks. Chase it with 95.
+3. In the city a second raincoat takes followers. Look for purple halos. Restart the whistle to steal them back. Tune 155.
+4. Carbon Copy curls up both edges of a sheet of stationery. Your first sideways movement determines which side gets the second counter. Tune 28 at each of three counters.
+5. High Tide turns a swimming pool up the wall. Shots hang longer in the air. Chase the receiver to three stations of 35 each.
+6. Fast Forward puts the cassette on a full twist. Yellow lanes increase your speed. Tune 36 at each of three stops.
+7. Catnap Canyon turns inwards when you whistle. Some creatures are asleep. The long whistle reaches ten units here. Wake and send three groups of 32.
+8. Peach Orbit puts the herd on a spherical orchard. Run in any direction to get back to your starting patch. Follow the broadcast around a great circle in three groups of 36.
+9. Dead Air curls into a tube as you transmit. The double returns. Four groups of 36 end the broadcast.
+
+From dream four, tune within nine walking units, or seven on the planet. The yellow lights show the path along the surface when you are out of range. A group finishes before the TV moves again. Misses during a move still call strays.
+
+Pause and select **Choose dream** to jump to any dream. A direct link like `#/sleepwalk-fm?dream=8` also works. For the offline file, use `?dream=8` after the filename.
+
+## Checks
+
+Run `node --test scripts/test-sleepwalk-fm.mjs` for the flock, boundaries, throwing, theft and all nine wins, terrain normals, full planetary laps and the filing room choice. Run `npm run build` for the site. With the dev server, `?dream=3&tune=1#/sleepwalk-fm` jumps to the city and enables the tuning panel. Use the key above Tab to show it.
+
+The simulation takes fixed 60 Hz steps. It uses one-unit bins to separate neighbours. Rendering batches repeated bodies and scenery with Three.js. The asset folder contains an original Sound instrumental, Lilita One from Fontsource with its licence, and the Studio development tuning panel. Visuals and responsive radio effects are generated in code.
