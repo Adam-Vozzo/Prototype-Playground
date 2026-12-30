@@ -19,6 +19,23 @@ const click = (name) => (p) => p.getByRole('button', { name }).first().click({ t
 
 // What it takes to get past a title card to something worth looking at.
 const prepare = {
+  crosscut: async (p) => {
+    // Sidestep the first wave, keeping both duellists and the live edge in shot.
+    await p.clock.install({ time: new Date(0) });
+    await p.clock.pauseAt(new Date(1000));
+    await p.reload();
+    await p.locator('.cc-field[data-phase=ready]').waitFor();
+    const advance = async (ms) => {
+      for (; ms > 0; ms -= 80) await p.clock.fastForward(Math.min(80, ms));
+    };
+    await advance(80);
+    await p.mouse.click(400, 64, { button: 'right' });
+    await advance(1350);
+    await p.mouse.click(400, 74, { button: 'right' });
+    await advance(550);
+    await p.mouse.click(220, 268, { button: 'right' });
+    await advance(350);
+  },
   'sleepwalk-fm': (p) => p.addStyleTag({ content: '.sfm > :not(canvas) { visibility: hidden }' }),
   wildstride: async (p) => {
     // Revisit the same autumn clearing and stop before the pair reach the fence.
@@ -60,7 +77,7 @@ const prepare = {
 };
 // Where to open one that has somewhere better to be than its title card.
 const open = { underloom: '?room=selvage.town&door=start' };
-const settle = { 'sleepwalk-fm': 0, wildstride: 0, 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
+const settle = { crosscut: 0, 'sleepwalk-fm': 0, wildstride: 0, 'iron-rain': 0, 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
 
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(dir);
 // Wiki Chat fetches its article live, so follow the machine's proxy if it has one.
