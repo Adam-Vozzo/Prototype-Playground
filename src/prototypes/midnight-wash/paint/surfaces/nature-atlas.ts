@@ -186,7 +186,7 @@ function paintSunflower(e: Easel, i: number): void {
   const r = e.cell(i).rng;
   for (let k = 0; k < 4; k++) {
     const x = -0.6 + k * 0.4 + r.range(-0.08, 0.08), top = r.range(0.1, 0.6);
-    e.stroke(x * 0.9, -1, x, top, 0.05, 0.022, 0.014, 0.4);
+    e.stroke(x * 0.9, -1, x, top, 0.05, 0.04, 0.028, 0.4); if (k === 0) for (let q = 0; q < 26; q++) e.dab(r.range(-0.72, 0.72), r.range(-1, -0.55), 0.4, 0.09, 1.57 + r.range(-0.8, 0.8), r.range(0.16, 0.4));
     for (let q = 0; q < 6; q++) { const y = -0.85 + (q * (top + 0.75)) / 6, s = q % 2 ? 1 : -1; e.dab(x + s * 0.13, y, 0.3, 0.11, s > 0 ? -0.35 : Math.PI + 0.35, 0.3 + q * 0.04 + r.range(-0.06, 0.12)); }
     for (let q = 0; q < 17; q++) { const a = (q / 17) * Math.PI * 2; e.dab(x + Math.cos(a) * 0.15, top + Math.sin(a) * 0.14, 0.17, 0.034, a, 0.66 + Math.sin(a) * 0.16 + r.range(-0.08, 0.1), 1); }
     e.blob(x, top, 0.095, 0.09, 0.1, 1); e.blob(x - 0.015, top + 0.02, 0.05, 0.045, 0.22, 1);

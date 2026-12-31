@@ -52,7 +52,7 @@ export const dressInner: Dresser = function* (ctx) {
   }
   for (const m of marks) if (m.s >= from && m.s < to) {
     yield; const half = leg.at(m.s).half, t = site.lot(m.s, m.side * (half + 4), m.side);
-    if (m.what === 'rail') { railway(site, m.s, r); continue; }
+    if (m.what === 'rail') { yield* railway(site, m.s, r); continue; }
     const [out, rad] = ROOM[m.what]; if (!site.clear(t, out, 0, rad * 0.8)) continue;
     if (m.what === 'pagoda') { pagoda(t, out, 0); for (let k = 0; k < 7; k++) { yield; const a = -1.9 + k * 0.62, d = 15.5; trees(t, out + Math.cos(a) * d, Math.sin(a) * d, r.range(16, 21), r); } }
     else if (m.what === 'tower') latticeTower(t, out, 0);

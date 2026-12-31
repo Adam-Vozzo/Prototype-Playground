@@ -78,7 +78,7 @@ void surfRoad(int k, inout Surf s) {
   else if (k == 24) { float S = vUv2.x; s.color *= 0.78 + 0.4 * fbm(vec2(S * 0.25, vUv2.y * 6.0)); s.color = mix(s.color, s.color * vec3(0.8, 0.55, 0.4), smoothstep(0.62, 0.85, vnoise(vec2(S * 0.6, vUv2.y * 5.0))) * 0.6);
     if (vInfo.y > 0.5) { // a round post: lit across the middle, a thin line of shine, turning cool and dark towards the edges, one more than the other
       vec3 eye = normalize(cameraPosition - vWorld); float x = dot(s.n, normalize(cross(vec3(0.0, 1.0, 0.0), eye) + 1e-4));
-      s.color *= mix(vec3(0.14, 0.15, 0.34), vec3(0.62), smoothstep(-0.55, 0.1, x) * (1.0 - 0.8 * smoothstep(0.45, 0.85, x)));
+      s.color *= mix(vec3(0.24, 0.25, 0.42), vec3(0.66), smoothstep(-0.55, 0.1, x) * (1.0 - 0.8 * smoothstep(0.45, 0.85, x)));
       s.color *= 1.0 + 1.9 * (1.0 - smoothstep(0.05, 0.16, abs(x - 0.28))) * (1.0 - smoothstep(20.0, 60.0, vDist));
     }
   }
@@ -111,6 +111,9 @@ void surfRoad(int k, inout Surf s) {
     float r = length(vec2(mod(S + 4.0, 8.0) - 4.0, t - 0.0) * vec2(0.5, 0.42)); s.glow = vec3(0.5, 0.78, 0.36) * exp(-r * r * 0.55) * vInfo.x * 1.4 * (0.7 + 0.6 * fbm(vec2(S, t) * 0.6));
   }
   else if (k == 31) { s.color *= 0.7 + 0.6 * fbm(vRoad.xy * vec2(0.3, 0.9)); }
+  else if (k == 34) { // a street lamp's glass: seed is its turn to go out at dawn, the same as its glow's
+    float on = 1.0 - smoothstep(0.0, 0.03, uLampsOut - 0.03 - 0.94 * vInfo.y); s.glow *= on; s.color = mix(vec3(0.5, 0.54, 0.56), s.color, on); s.drift = 0.3;
+  }
   else if (k == 32) { s.glow = vTint * vInfo.x; }
   else if (k == 33) { s.glow = s.color * vInfo.x * 2.4 * step(fract(uTime * 1.1 + vInfo.y), 0.55); }
 }

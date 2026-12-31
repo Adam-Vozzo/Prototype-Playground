@@ -30,7 +30,7 @@ export class Ground {
   private rows = new Map<number, Row>();
   /** The side the other branch of a fork is on, or 0. A wooded shoulder rises between the two; if the other is a town on legs, it falls away behind to the streets. */
   readonly split: -1 | 0 | 1 = 0; readonly town: boolean = false;
-  constructor(readonly leg: Leg, from: number, to: number, private profile: Profile, private pads: Pad[] = [], reach = 320) {
+  constructor(readonly leg: Leg, from: number, to: number, private profile: Profile, private pads: Pad[] = [], reach = 320, /** Top of a retaining wall at s on one side: whatever the slope behind does, its edge sits on the coping. */ private brow: { side: -1 | 1; top: (s: number) => number } | null = null) {
     if (leg.twin && from < SPLIT) { this.split = leg.offset < 0 ? 1 : -1; this.town = !wild(leg.twin); }
     // Where one leg runs into the next they're the same road, a lane or two over: near the join they mustn't push each other's ground back.
     const add = (l: Leg, a: number, b: number, own = (_: number): boolean => true): void => { for (let s = Math.max(0, Math.ceil(a / 8) * 8); s <= Math.min(l.length, b); s += 8) { const f = l.at(s); if (own(s)) this.q.push(f.x, f.z); if (s % 16 === 0) this.low.push(f.x, f.z, f.y); } };
@@ -84,6 +84,7 @@ export class Ground {
       h += (tall * smooth(1, c, out) - (this.town ? (TOWN + tall) * smooth(c * 1.1, lim, out) : 0) - h) * (1 - smooth(SPLIT - 110, SPLIT, s));
     }
     for (const a of this.pads) if (a.side === side) { const q = Math.hypot(s - a.s, out - a.out); if (q < a.r + a.soft) h += (a.h - h) * (1 - smooth(a.r, a.r + a.soft, q)); }
+    if (this.brow && side === this.brow.side && out < 3.4) h += (this.brow.top(s) - r.bank * side * out + 0.17 * (out - 0.5) - (y - edge) - h) * (1 - smooth(1.75, 3.4, out));
     p[0] = x; p[1] = y + h; p[2] = z;
     return p[1] - r.y;
   }

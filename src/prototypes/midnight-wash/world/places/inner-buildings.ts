@@ -187,17 +187,17 @@ export function latticeTower(t: Lot, o: number, e: number): void {
 }
 
 /** A railway over the road, with a late train on it. */
-export function railway(site: Site, s: number, r: Rng): void {
+export function* railway(site: Site, s: number, r: Rng): Generator<void, void> {
   const t = site.lot(s, 0, 1), y = 10.6, W = 4.4, half = site.leg.at(s).half, R = 150, seed = r.next();
   t.use({ color: [0.34, 0.36, 0.42], kind: K.WALL, seed });
   // Girder over the road, concrete either side.
   t.box(-R, R, -W, W, y - 1.1, y, 'nftb'); t.box(-R, R, -W - 0.2, -W, y - 0.2, y + 1, 'nft').box(-R, R, W, W + 0.2, y - 0.2, y + 1, 'nft');
   const span = half + 5; t.use({ color: [0.16, 0.34, 0.33], kind: K.WALL, seed: 0.8 }).box(-span, span, -W - 0.5, -W - 0.1, y - 2, y + 1.3, 'nftb').box(-span, span, W + 0.1, W + 0.5, y - 2, y + 1.3, 'nftb');
   t.use({ color: [0.2, 0.4, 0.38], kind: K.WALL, seed: 0.8 }); for (let o = -span; o <= span + 0.1; o += span / 5) t.box(o - 0.12, o + 0.12, -W - 0.62, -W - 0.5, y - 1.95, y + 1.25, 'nro');
-  for (let k = 0; k * 19 < R; k++) for (const side of [-1, 1]) { const o = side * (span + k * 19); if (!site.clear(t, o, 0, 1.6)) continue; t.use({ color: PALE, kind: K.WALL, seed }).box(o - 0.9, o + 0.9, -W + 0.6, W - 0.6, t.ground, y - 1.1, 'nrfo'); }
+  yield; for (let k = 0; k * 19 < R; k++) for (const side of [-1, 1]) { const o = side * (span + k * 19); if (!site.clear(t, o, 0, 1.6)) continue; t.use({ color: PALE, kind: K.WALL, seed }).box(o - 0.9, o + 0.9, -W + 0.6, W - 0.6, t.ground, y - 1.1, 'nrfo'); }
   t.use({ color: STEEL, kind: K.METAL }); for (let o = -R + 12; o < R; o += 27) { t.bar([o, -W + 0.2, y], [o, -W + 0.2, y + 6.4], 0.22).bar([o, W - 0.2, y], [o, W - 0.2, y + 6.4], 0.22).bar([o, -W, y + 6], [o, W, y + 6], 0.18); }
   t.bar([-R, -1.6, y + 5.3], [R, -1.6, y + 5.3], 0.07).bar([-R, 1.8, y + 5.3], [R, 1.8, y + 5.3], 0.07);
-  const line: Rgb = r.pick([[0.86, 0.3, 0.1], [0.1, 0.42, 0.3], [0.86, 0.6, 0.1], [0.12, 0.4, 0.62]] as Rgb[]), n = 6, at = -58 + r.range(-30, 24); // seldom centred
+  yield; const line: Rgb = r.pick([[0.86, 0.3, 0.1], [0.1, 0.42, 0.3], [0.86, 0.6, 0.1], [0.12, 0.4, 0.62]] as Rgb[]), n = 6, at = -58 + r.range(-30, 24); // seldom centred
   for (let i = 0; i < n; i++) { const a = at + i * 20.2, b = a + 19.6; t.use({ color: line, kind: K.TRAIN, seed: ((seed * 7 + i * 0.31) % 1) }).sides(a, b, -3, -0.2, y + 0.9, y + 3.9, 'nfro', [2, 4, 1]); t.use({ color: [0.42, 0.44, 0.48], kind: K.METAL }).flat(a, b, -3, -0.2, y + 3.9).box(a + 5, b - 5, -2.4, -0.8, y + 3.9, y + 4.5); t.use({ color: DARK }).box(a + 0.6, b - 0.6, -2.8, -0.4, y + 0.1, y + 0.9, 'nf'); }
   for (let i = 0; i < n; i += 2) t.light(at + i * 20.2 + 10, -3.4, y + 2.6, [0.16, 0.13, 0.08], 9);
 }

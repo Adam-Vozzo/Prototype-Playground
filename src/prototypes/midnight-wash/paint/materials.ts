@@ -104,14 +104,14 @@ vec3 lampLight(vec3 road, vec3 up) { // in the mouth of a tunnel, some of each
   if (uTunnel > 0.01) l += uTunnel * lampRow(road, up, 14.0, 5.2, 1.0, 1e9);
   return uLamp * l * uElectric * uLampOn;
 }
-vec3 beam(vec3 wp, vec3 n) {
+/** Your headlights: strongest a few car lengths out, thinning to nothing at the sides and beyond. wet (about -0.5–0.5): the paint's own unevenness, which breaks the edges. */
+vec3 beam(vec3 wp, vec3 n, float wet) {
   vec3 to = wp - uBeamAt; float flat_ = max(length(uBeamDir.xz), 0.01); vec2 fw = uBeamDir.xz / flat_;
   float f = dot(to.xz, fw), d = dot(to.xz, vec2(-fw.y, fw.x)); if (f < 0.0 || uBeam < 0.01) return vec3(0.0);
   float high = clamp(uBeam - 1.0, 0.0, 1.0), rise = to.y - (uBeamDir.y / flat_ + 0.055) * f; // metres above the lamps
-  float rag = sin(f * 0.23 + sin(d * 0.9 + 1.0) * 1.2) * 0.6 + sin(f * 0.71 + sin(f * 0.19) * 2.0 + d * 0.9) * 0.16 + sin(d * 3.1 - f * 0.31) * 0.14;
-  float side = 1.0 - smoothstep(0.5, 1.0, abs(d) / (1.9 + f * mix(0.3, 0.36, high)) + rag * 0.13);
-  float reach = smoothstep(0.0, 3.0, f) * exp(-f * mix(0.03, 0.012, high)), cut_ = mix(mix(0.12 * exp(-max(0.0, rise) * 0.6), 1.0, 1.0 - smoothstep(-0.05, 0.75, rise + rag * 0.12)), exp(-max(0.0, rise) * 0.16), high);
-  return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(3.5, 4.4, high) * uElectric;
+  float off = abs(d) / (2.0 + f * mix(0.27, 0.33, high)) * (1.0 + 0.9 * wet), side = exp(-1.5 * off * off);
+  float reach = smoothstep(mix(4.0, 3.0, high), 21.0, f * (1.0 + 0.5 * wet)) * exp(-f * mix(0.03, 0.016, high)), cut_ = mix(mix(0.12 * exp(-max(0.0, rise) * 0.6), 1.0, 1.0 - smoothstep(-0.05, 0.75, rise + wet * 0.3)), exp(-max(0.0, rise) * 0.2 * (1.0 + wet)), high);
+  return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(7.0, 9.0, high) * uElectric;
 }
 vec3 hazed(vec3 c, float dist) { return mix(c, uHaze, 1.0 - exp(-dist * uHazeDensity)); }
 `;
@@ -181,11 +181,12 @@ void main() {
   float key = smoothstep(0.0, 0.2, dot(n, uKeyDir) + (pig.g - 0.5) * 0.3) * (1.0 - uTunnel * step(abs(vRoad.y), uHalf + 1.0));
   vec3 light = amb * mix(vec3(0.86, 0.92, 1.12), vec3(1.0), key) + uKey * key, warm = vec3(0.0);
   if (near) warm += lampLight(vRoad, n);
-  warm += beam(vWorld, n) / (1.0 + 1.3 * warm.r); // your own light counts for most where there's no other
   float w = max(warm.r, max(warm.g, warm.b));
   if (w > 0.002) warm *= mix(1.0, layered(w, (pig.r - 0.5) * 0.9) / w, tar ? 0.0 : 0.6);
   // A lamp's wash stops: past its pool the night's own blue comes back, instead of a thin tan over everything.
   float lampt = mix(1.0, smoothstep(0.1, 0.55, w * (0.8 + 0.4 * pig.g)), uElectric); warm *= 0.12 + 0.88 * lampt;
+  // Your own light counts for most where there's no other. It has no such edge: it thins out through the wash it lies in.
+  vec3 own = beam(vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
   // Orange over ultramarine makes mud. A painter lets one win, with a rosy violet where they meet.
   float win = smoothstep(tar ? 0.5 : 0.42, tar ? 0.76 : 0.85, w / (w + 0.6 * max(amb.r, max(amb.g, amb.b)) + 1e-3)) * lampt;
   light = light * mix(1.0, 0.42, win) + warm * mix(vec3(0.5, 0.34, 0.62), vec3(1.0), win);
@@ -302,7 +303,7 @@ void main() {
   vec3 n = normalize(vN) * flip, nl = normalize(vNL) * flip, vl = normalize(vVL), r = reflect(-vl, nl);
   int part = int(vKind + 0.5); float siren = step(1.5, vState.x), brake = vState.x - 2.0 * siren, /* 2 more when the siren's on */ on = step(0.5, vState.y), high = step(1.5, vState.y);
   float pulse = step(fract(uTime * 1.45), 0.52), left = (vState.z < -0.5 || vState.z > 1.5 ? 1.0 : 0.0) * pulse, right = (vState.z > 0.5 ? 1.0 : 0.0) * pulse;
-  vec3 lamp = lampLight(vRoad, vec3(0.0, 1.0, 0.0)), beamed = beam(vWorld, n) * smoothstep(-0.15, 0.25, -dot(n, normalize(vWorld - uBeamAt))) * smoothstep(0.7, 2.2, dot(vWorld - uBeamAt, uBeamDir)); // headlamps behind a car don't light its nose, nor your own bumper
+  vec3 lamp = lampLight(vRoad, vec3(0.0, 1.0, 0.0)), beamed = beam(vWorld, n, 0.0) * smoothstep(-0.15, 0.25, -dot(n, normalize(vWorld - uBeamAt))) * smoothstep(0.7, 2.2, dot(vWorld - uBeamAt, uBeamDir)); // headlamps behind a car don't light its nose, nor your own bumper
   float graze = 1.0 - max(0.0, dot(nl, vl)), blob = lampBlob(r) * uElectric;
   // Three flat tones: turned to the sky, upright, tucked under.
   float up = nl.y + 0.22 * dot(n, uKeyDir);

@@ -94,7 +94,7 @@ export function crane(site: Site, t: Lot, o: number, e: number, r: Rng): void {
 
 /** Sheds: long roofs, big stencilled numbers, a lit dock and one door open. */
 /** `art`: something painted across its gable end, long ago. */
-export function shed(site: Site, at: At, half: number, r: Rng, art: SignArt | null = null): void {
+export function* shed(site: Site, at: At, half: number, r: Rng, art: SignArt | null = null): Generator<void, void> {
   const l = half * 2 - 9, w = 34, t = at(0, r.range(5, 12)); if (!site.free(t.s, t.d, t.side, w, l)) return;
   const g = t.ground + DRY, H = art ? 20.5 : r.range(13, 19), rise = 4.5, c: Rgb = r.pick([[0.42, 0.48, 0.46], [0.5, 0.36, 0.28], [0.36, 0.4, 0.5], [0.52, 0.48, 0.38]] as Rgb[]), z0 = -l / 2, z1 = l / 2, L = t.side > 0, m = t.m;
   t.use({ color: c, kind: K.CORRUGATED, seed: r.next() }).sides(0, w, z0, z1, g, g + H, 'nrfo'); for (const z of [z0, z1]) m.quad(t.at(0, z, g + H), t.at(w, z, g + H), t.at(w / 2, z, g + H + rise), t.at(w / 2, z, g + H + rise));
@@ -103,7 +103,7 @@ export function shed(site: Site, at: At, half: number, r: Rng, art: SignArt | nu
   if (art) { t.sign(art, 'n', w * 0.46, z0 - 0.06, g + H - 10.4, 21, 0.2); for (const o of [4, 15.6, 27]) { t.use({ color: STEEL, kind: K.METAL }).bar([o, z0, g + H + 0.3], [o, z0 - 2, g + H + 0.7], 0.14).use({ color: [1, 0.86, 0.6], glow: 1 }).box(o - 0.5, o + 0.5, z0 - 2.2, z0 - 1.8, g + H + 0.45, g + H + 0.7, 'nrfob'); t.light(o, z0 - 1.8, g + H - 1, [0.4, 0.26, 0.12], 5, 0); } }
   else t.sign(num, 'n', w * 0.5, z0 - 0.06, g + H - 8.6, 8.4, 0.16);
   t.sign(num, 'r', -0.08, z0 + 8, g + H - 7.6, 6.6, 0.16).sign(let2, 'r', -0.08, z1 - 9, g + H - 7.6, 6.6, 0.16);
-  // High windows, some with a light left on; the dock; floodlights under the eaves.
+  yield; // High windows, some with a light left on; the dock; floodlights under the eaves.
   t.use({ color: c, kind: K.WINDOWS, seed: r.next(), glow: 0.35 }).wall(L ? [-0.05, z1 - 16] : [-0.05, z0 + 16], L ? [-0.05, z0 + 16] : [-0.05, z1 - 16], g + H - 5, g + H - 2.6, [0, 0, Math.round((l - 32) / 2.2), 1]);
   t.use({ color: shade(c, 0.6), kind: K.METAL }).box(-4.4, 0, z0 + 4, z1 - 4, g + 5.4, g + 5.8, 'nrftb').use({ color: [1, 0.74, 0.4], glow: 0.62 }).wall(L ? [-0.07, 6] : [-0.07, -2], L ? [-0.07, -2] : [-0.07, 6], g, g + 5);
   for (let e = z0 + 8; e < z1 - 4; e += 13) { t.use({ color: [1, 0.86, 0.6], glow: 1 }).box(-0.9, -0.2, e - 0.4, e + 0.4, g + H - 1.6, g + H - 1.2, 'nrfob'); t.light(-0.9, e, g + H - 1.5, [0.95, 0.6, 0.28], 1.8).light(-2, e, g + 4, [0.18, 0.1, 0.04], 8, 0); }

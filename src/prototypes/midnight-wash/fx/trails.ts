@@ -42,8 +42,8 @@ export class Trails {
     const m = layer('trails', true, /* glsl */ `
 precision highp float; in vec4 aU; in vec4 aP; out vec4 vU; out vec4 vP; out float vNear; uniform float uHazeDensity;
 ${BEYOND}
-void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; // It begins on the lamp itself; an arm's length on, it hangs behind the car like the rest of the wet.
-  if (aU.w < 0.5) gl_Position.z = mix(gl_Position.z - 0.004 * gl_Position.w / max(gl_Position.w, 1.0), beyond(position, aP.w, gl_Position), aU.w * 2.5); }`, /* glsl */ `
+void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; // It begins on the lamp itself, clear of the bumper below; an arm's length on, it hangs behind the car like the rest of the wet.
+  if (aU.w < 0.5) { float z = min(v.z + 0.45, -0.2); gl_Position.z = mix(-(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w, beyond(position, aP.w, gl_Position), aU.w * 2.5); } }`, /* glsl */ `
 precision highp float; in vec4 vU; in vec4 vP; in float vNear; uniform float uElectric, uWet;
 ${NOISE}${PAINT_OUT}
 void main() {
@@ -100,7 +100,7 @@ void main() {
         // Pressed at the lamp, swelling, lifted at the end.
         const late = Math.max(0, age - 0.4), swell = Math.min(1, 0.38 + age * 4) * (1 - late * Math.sqrt(late) * 1.6), near = Math.min(1, Math.sqrt(ex * ex + ey * ey + ez * ez) / 5);
         const w = (layer ? 0.34 : width) * (0.3 + 0.7 * Math.min(1, pw)) * Math.max(0.04, swell) * (layer ? 1 : near);
-        const off = live ? 0 : clamp((p.run - V[o + 5]! - 0.1) / 0.35, 0, 1), hang = layer ? 1 : off * off * (3 - 2 * off) * 0.4, M = this.more, A = this.pos, B = this.info;
+        const off = live ? 0 : clamp((p.run - V[o + 5]! - 0.06) / 0.2, 0, 1), hang = layer ? 1 : off * off * (3 - 2 * off) * 0.4, M = this.more, A = this.pos, B = this.info;
         for (let e = -1; e <= 1; e += 2) {
           const q = this.nv++, a = q * 3, b = q * 4;
           A[a] = x + Z[3]! * w * e; A[a + 1] = y + Z[4]! * w * e; A[a + 2] = z + Z[5]! * w * e;

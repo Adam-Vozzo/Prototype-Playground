@@ -64,6 +64,9 @@ export class Game {
     // Bosses don't take "maybe": get near one and it starts.
     const r = sim.rival, c = sim.car;
     if (r?.waiting && sim.leg.spec.kind === 'boss' && c.s > 900 && Math.abs(Sim.along(r) - Sim.along(c)) < 65) input = { ...input, flash: true };
+    // Whoever you last raced clears off before the next one turns up. Left alone they'd idle along just ahead of a slow driver, and the boss would never come.
+    const old = sim.foe, now = c.leg.spec.rival;
+    if (old && now && old.skill.id !== now && (old.mood === 'gone' || old.mood === 'done') && c.s > 60) { const gap = Sim.along(old.car) - Sim.along(c); if (gap > 130 || gap < -45) sim.foe = null; else if (old.mood === 'gone') old.car.s += 14 * dt; }
     if (run.ended && !sim.over) input = run.ended.how === 'dawn' ? input : { ...COAST, steer: input.steer, throttle: 0.3 };
     sim.advance(t, input);
     for (let i = 0; i < sim.events.length; i++) run.handle(sim, sim.events[i]!);

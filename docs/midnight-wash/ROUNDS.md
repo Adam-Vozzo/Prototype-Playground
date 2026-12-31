@@ -28,3 +28,8 @@ Lesson: test at frame rates other than the harness's own.
 **Driving, back first.** Cars are drawn at their exact display time, so every refresh rate from 60 to 240 Hz moves them within 2% of their speed (`test-motion.mjs`). Forks: 192/192 went the way they
 meant to; the road is one-way around each split (orange line, then white). Still open: the five cars turn in alike (`test-handling.mjs` fails on purpose until `run/save.ts` separates them);
 novices escape about one patrol in four in the city and on the coast; slide smoke swamps portrait phones. No person and no real fast screen has tested any of it.
+
+**Sky, paint and nature, back next.** Night now holds until about 04:00, then a staged blue hour (lemon seam, rose low cloud, lilac, pastel by about 04:42) with lamps going out in ones and twos.
+The road is brushed in long washes, blue between lamps; staircase reflections are gone and wet flashing fell from 681 to 68 pixels a frame in the pass, 611 to 171 in the city (builder's count).
+Forks into the pass start level, so no hill swallows the city (`test-ground.mjs`, 144/144). Compared as strips, before and after; kept. Sent back: hard edge on the high beam, glow round the car's roofline,
+bare shoulder at the fork, lamp lenses that stay lit at dawn.

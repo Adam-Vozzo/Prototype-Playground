@@ -25,10 +25,10 @@ const rail = (o: number, h: number, r: number): Profile => [[o - r, h - r], [o -
 /** Width of the Bayshore line's other side, from its median to its far wall. */
 export const FAR = { at: 0.75, wide: 13.7 };
 
-/** Everything standing along one side of the road between two changes of scenery. */
-export function edge(c: ChunkCtx, list: Cut[], side: -1 | 1): void {
+/** Everything standing along one side of the road between two changes of scenery. Every yield is a place where the rest may wait for the next frame. */
+export function* edge(c: ChunkCtx, list: Cut[], side: -1 | 1): Generator<void, void> {
   const { leg, solid: m } = c, a = list[0]!.s, b = list[list.length - 1]!.s, mid = (a + b) / 2, place = leg.spec.place, wall = walled(leg, mid, side);
-  const every = (gap: number, f: (q: Cut) => void): void => { for (let i = Math.ceil(a / gap - 1e-6); i * gap < b - 0.01; i++) f(cut(leg, i * gap)); };
+  const every = function* (gap: number, f: (q: Cut) => void, rest = 14): Generator<void, void> { let n = 0; for (let i = Math.ceil(a / gap - 1e-6); i * gap < b - 0.01; i++) { if (++n % rest === 0) yield; f(cut(leg, i * gap)); } };
   const D = (q: Cut, out: number): number => side * (q.half + out);
   /** Little reflectors that light up in your beams. */
   const eye = (q: Cut, out: number, h: number, brush: Brush, size = 0.09): void => { post(m, q, D(q, out), h, size, size, 0.03, brush, -0.05); };
@@ -37,33 +37,33 @@ export function edge(c: ChunkCtx, list: Cut[], side: -1 | 1): void {
     if (across) sweep(m, list, side, MEDIAN, PAINT.concrete);
     else if (place === 'bayshore') {
       sweep(m, list, side, KERB, PAINT.concrete);
-      if (!wall) { sweep(m, list, side, rail(0.24, 0.72, 0.05), PAINT.steel); sweep(m, list, side, rail(0.24, 1.06, 0.06), PAINT.steel); every(2.5, (q) => post(m, q, D(q, 0.27), 0.4, 0.09, 0.66, 0.12, PAINT.steel)); }
-    } else { sweep(m, list, side, PARAPET, PAINT.concrete); if (!wall) { sweep(m, list, side, rail(0.2, 1.3, 0.035), PAINT.steel); every(4, (q) => post(m, q, D(q, 0.2), 1.05, 0.05, 0.25, 0.05, PAINT.steel)); } }
+      if (!wall) { sweep(m, list, side, rail(0.24, 0.72, 0.05), PAINT.steel); sweep(m, list, side, rail(0.24, 1.06, 0.06), PAINT.steel); yield* every(2.5, (q) => post(m, q, D(q, 0.27), 0.4, 0.09, 0.66, 0.12, PAINT.steel)); }
+    } else { sweep(m, list, side, PARAPET, PAINT.concrete); if (!wall) { sweep(m, list, side, rail(0.2, 1.3, 0.035), PAINT.steel); yield* every(4, (q) => post(m, q, D(q, 0.2), 1.05, 0.05, 0.25, 0.05, PAINT.steel)); } }
     if (wall) {
       const P = wall === 'low' ? LOW : SCREEN, end = P[P.length - 1]![1]; sweep(m, list, side, P, { ...PAINT.wall, seed: wall === 'low' ? 1 : 0 });
       for (const h of wall === 'low' ? [] : [3.4]) sweep(m, list, side, rail(0.14, h, 0.05), PAINT.steel);
       if (!walled(leg, a - 1, side)) cap(m, list[0]!, side, [[0.2, 0.4], [0.2, end], [0.34, end], [0.34, 0.4]], PAINT.dark);
       if (!walled(leg, b + 1, side)) cap(m, list[list.length - 1]!, side, [[0.2, 0.4], [0.2, end], [0.34, end], [0.34, 0.4]], PAINT.dark);
     }
-    every(20, (q) => { eye(q, -0.02, 0.24, side < 0 ? PAINT.bright : PAINT.amber, 0.11); c.glows.add(put(q, D(q, -0.05), 0.3), side < 0 ? [0.75, 0.75, 0.68] : [0.9, 0.45, 0.08], 0.11, -1); });
-    if (across) farSide(c, list);
+    yield* every(20, (q) => { eye(q, -0.02, 0.24, side < 0 ? PAINT.bright : PAINT.amber, 0.11); c.glows.add(put(q, D(q, -0.05), 0.3), side < 0 ? [0.75, 0.75, 0.68] : [0.9, 0.45, 0.08], 0.11, -1); });
+    if (across) { yield; farSide(c, list); }
   } else if (place === 'touge') {
     if (side === hillSide(leg)) {
       sweep(m, list, side, (q) => { const h = wallHeight(leg, q.s); return [[0, 0], [0.02 + h * 0.06, h], [0.55 + h * 0.06, h + 0.02], [1.3, h + 0.1]]; }, PAINT.stone);
     } else {
-      sweep(m, list, side, BEAM, PAINT.white); every(4, (q) => post(m, q, D(q, 0.15), -0.1, 0.11, 0.9, 0.11, PAINT.white));
+      sweep(m, list, side, BEAM, PAINT.white); yield* every(4, (q) => post(m, q, D(q, 0.15), -0.1, 0.11, 0.9, 0.11, PAINT.white));
       sweep(m, list, side, [[-0.02, 0.005], [0.7, 0.04], [1.3, -0.12], [2.2, -1.4], [3.4, -4]], PAINT.grass);
     }
-    every(12, (q) => { const h = side === hillSide(leg) ? 0.62 : 0.8; eye(q, 0, h, side < 0 ? PAINT.amber : PAINT.red, 0.1); c.glows.add(put(q, D(q, -0.03), h + 0.05), side < 0 ? [1, 0.5, 0.08] : [1, 0.14, 0.06], 0.12, -1); });
+    yield* every(12, (q) => { const h = side === hillSide(leg) ? 0.62 : 0.8; eye(q, 0, h, side < 0 ? PAINT.amber : PAINT.red, 0.1); c.glows.add(put(q, D(q, -0.03), h + 0.05), side < 0 ? [1, 0.5, 0.08] : [1, 0.14, 0.06], 0.12, -1); });
   } else if (side === seaSide(leg)) {
-    sweep(m, list, side, SEAWALL, PAINT.limewash);
-    every(16, (q) => { eye(q, -0.02, 0.4, PAINT.amber, 0.1); c.glows.add(put(q, D(q, -0.05), 0.45), [1, 0.55, 0.12], 0.12, -1); });
-    every(3.4, (q) => blocks(m, q, side));
+    sweep(m, list, side, SEAWALL, PAINT.limewash); yield;
+    yield* every(16, (q) => { eye(q, -0.02, 0.4, PAINT.amber, 0.1); c.glows.add(put(q, D(q, -0.05), 0.45), [1, 0.55, 0.12], 0.12, -1); });
+    yield* every(3.4, (q) => blocks(m, q, side), 8);
   } else {
-    for (const h of [0.34, 0.57, 0.8]) sweep(m, list, side, rail(0.08, h, 0.035), PAINT.white);
-    every(3, (q) => post(m, q, D(q, 0.14), -0.05, 0.08, 0.92, 0.08, PAINT.white));
+    for (const h of [0.34, 0.57, 0.8]) { sweep(m, list, side, rail(0.08, h, 0.035), PAINT.white); yield; }
+    yield* every(3, (q) => post(m, q, D(q, 0.14), -0.05, 0.08, 0.92, 0.08, PAINT.white));
     sweep(m, list, side, [[-0.02, 0.005], [0.8, 0.04], [1.3, 0.02], [2.4, -0.35]], PAINT.grass);
-    every(16, (q) => c.glows.add(put(q, D(q, 0), 0.62), [0.8, 0.8, 0.7], 0.11, -1));
+    yield* every(16, (q) => c.glows.add(put(q, D(q, 0), 0.62), [0.8, 0.8, 0.7], 0.11, -1));
   }
 }
 

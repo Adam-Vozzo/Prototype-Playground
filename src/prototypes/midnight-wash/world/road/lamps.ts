@@ -25,7 +25,7 @@ export function lamps(c: ChunkCtx): void {
     const q = cut(leg, s);
     for (const side of L.both ? [-1, 1] as const : [-1] as const) {
       const at = q.half - L.d - 1.4, h = L.h, D = (o: number): number => side * (q.half + o), head: Vec = [side * at, h, 0];
-      const lens = (d: number): void => { m.near(s, 99, h).use({ color: [1, 0.82, 0.55], glow: 1 }); const [x, y, z] = put(q, d, h - 0.03); m.box(x, y, z, q.heading, 0.78, 0.06, 0.26, { top: false, bottom: true }); };
+      const lens = (d: number): void => { m.near(s, 99, h).use({ color: [1, 0.82, 0.55], glow: 1, kind: K.LENS, seed: lampTurn(i) }); const [x, y, z] = put(q, d, h - 0.03); m.box(x, y, z, q.heading, 0.78, 0.06, 0.26, { top: false, bottom: true }); };
       const head2 = (d: number): void => { post(m, q, d, h + 0.02, 0.95, 0.16, 0.34, POLE); lens(d); };
       if (place === 'bayshore') {
         // Tall, tapered, bowing over the lanes.
@@ -44,7 +44,7 @@ export function lamps(c: ChunkCtx): void {
       }
       if (place === 'touge' || place === 'coast') { // a round shade
         const r = place === 'touge' ? 0.3 : 0.24; tube(m, q, [[head[0], h + 0.3, 0], [head[0], h, 0]], 0.05, r, place === 'touge' ? OLD : CREAM, 7);
-        m.near(s, 99, h).use({ color: [1, 0.85, 0.6], glow: 1 }); const [x, y, z] = put(q, head[0], h - 0.1); m.box(x, y, z, q.heading, r, 0.14, r, { top: false, bottom: true });
+        m.near(s, 99, h).use({ color: [1, 0.85, 0.6], glow: 1, kind: K.LENS, seed: lampTurn(i) }); const [x, y, z] = put(q, head[0], h - 0.1); m.box(x, y, z, q.heading, r, 0.14, r, { top: false, bottom: true });
       } else head2(head[0]);
       glows.add(put(q, head[0], h - 0.05), lit, place === 'bayshore' ? 1.9 : 1.55, 2 + lampTurn(i));
     }

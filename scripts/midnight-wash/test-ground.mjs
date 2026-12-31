@@ -1,6 +1,7 @@
 // Does one branch of a fork stand in the other's ground? Builds every pairing of places without a browser and looks for:
 //   buried   the other branch's buildings (or trees) more than 1.5 m under this one's hillside, or its hillside over their road
 //            (flat streets on the ground far below may run on underneath: nobody sees those)
+//   walls    a slope that doesn't meet the top of its retaining wall (over 0.3 m off), at any height of wall; or things sticking out through its face
 //   on road  anything between 0.5 and 5.5 m over the lanes of either branch
 // node scripts/midnight-wash/test-ground.mjs [seeds=3] [reach=400]
 import { rolldown } from 'rolldown';
@@ -18,18 +19,18 @@ globalThis.Path2D ??= class { moveTo() {} lineTo() {} closePath() {} rect() {} a
 globalThis.OffscreenCanvas ??= class { getContext() { return ctx; } };
 
 const dir = mkdtempSync(join(tmpdir(), 'mw-ground-')), entry = join(dir, 'entry.ts'), from = (names, f) => `export { ${names} } from ${JSON.stringify(join(src, f))};`;
-writeFileSync(entry, [from('Leg, follow, forkHalf', 'core/leg'), from('Rng', 'core/rng'), from('Mesher, Glows, K', 'paint/mesher'), from('PLACES', 'world/places/index'), from('legSpec', 'run/run')].join('\n') + `\nexport { Vector3 } from 'three';`);
+writeFileSync(entry, [from('Leg, follow, forkHalf', 'core/leg'), from('Rng', 'core/rng'), from('Mesher, Glows, K', 'paint/mesher'), from('PLACES', 'world/places/index'), from('legSpec', 'run/run'), from('wallHeight, hillSide', 'world/road/layout')].join('\n') + `\nexport { Vector3 } from 'three';`);
 const bundle = await rolldown({ input: entry, logLevel: 'silent', moduleTypes: { '.css': 'text', '.bin': 'empty', '.woff2': 'empty' }, resolve: { modules: [fileURLToPath(new URL('../../node_modules', import.meta.url)), 'node_modules'] } });
 const file = join(dir, 'ground.mjs'); await bundle.write({ file, format: 'esm', codeSplitting: false });
-const { Leg, follow, forkHalf, Rng, Mesher, Glows, K, PLACES, legSpec, Vector3 } = await import(pathToFileURL(file).href);
+const { Leg, follow, forkHalf, Rng, Mesher, Glows, K, PLACES, legSpec, wallHeight, hillSide, Vector3 } = await import(pathToFileURL(file).href);
 
 const SEEDS = +(process.argv[2] ?? 3), REACH = +(process.argv[3] ?? 400), P = ['bayshore', 'inner', 'touge', 'coast'], CELL = 6;
 const LAND = new Set([K.SOIL, K.FIELD]), FLAT = new Set([K.SOIL, K.FIELD, K.ROCK, K.BRINE, K.SEA, K.YARD, K.CONCRETE, K.ASPHALT, K.WIRE]);
 const name = Object.fromEntries(Object.entries(K).map(([n, k]) => [k, n]));
 
-function dress(leg) {
+function dress(leg, reach = REACH) {
   const tris = [], o = new Vector3(0, 0, 0);
-  for (let a = 0; a < REACH; a += 160) {
+  for (let a = 0; a < reach; a += 160) {
     const c = { leg, from: a, to: Math.min(leg.length, a + 160), twin: leg.offset < 0 ? 1 : -1, rng: new Rng(leg.spec.seed).fork(`chunk${a}`), solid: new Mesher(o), glows: new Glows(o) }, g = PLACES[leg.spec.place](c); if (g) while (!g.next().done);
     const b = c.solid.build(), p = b.getAttribute('position').array, u = b.getAttribute('uv').array, t = b.getAttribute('aTint').array; tris.push({ p, u, t, n: p.length / 9 });
   }
@@ -77,4 +78,20 @@ for (const parent of P) for (const l of P) for (const r of P) if (l !== r) for (
   }
   if (found.size) { bad++; console.log(`${parent} -> ${l} | ${r}, seed ${seed}`); for (const [k, e] of found) console.log(`   ${k}: ${e.n}, s ${e.s0}-${e.s1}, by ${e.by.toFixed(1)} m`); }
 }
-console.log(`${runs - bad} of ${runs} forks clean`); process.exitCode = bad ? 1 : 0;
+console.log(`${runs - bad} of ${runs} forks clean`);
+
+// The pass's retaining walls, whole legs, by height of wall.
+const bins = [0, 0, 0, 0, 0], off = [0, 0, 0, 0, 0], through = new Map();
+for (let seed = 1; seed <= SEEDS * 2; seed++) {
+  const leg = new Leg(legSpec('wall', seed * 37 + 1, 'touge', 'cruise', 150), { x: 0, y: 0, z: 0, heading: 0 }), side = hillSide(leg), tris = dress(leg, leg.length), land = surface(tris), F = [];
+  for (let s = 0; s < leg.length; s++) { const f = leg.at(s); F.push([f.x, f.y, f.z, f.half, Math.cos(f.heading), Math.sin(f.heading), s, f.bank]); }
+  for (const [x, y, z, half, c, n, s, bank] of F) {
+    if (s < 20 || s > leg.length - 20 || leg.inTunnel(s)) continue; const h = wallHeight(leg, s), b = Math.min(4, Math.floor(h));
+    for (const o of [0.75, 1.25]) { const d = side * (half + o), e = land(x + c * d, z + n * d) - (y - bank * d + h + 0.05); bins[b]++; if (Math.abs(e) > 0.3) off[b]++; }
+  }
+  tris.forEach(({ p, t, n }, i) => { for (let k = 0; k < n * 3; k++) { const kind = t[k * 4 + 3]; if (kind === K.CARD || LAND.has(kind)) continue; const x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2];
+    for (const q of F.slice(i * 160, i * 160 + 161)) { const dx = x - q[0], dz = z - q[2]; if (Math.abs(dx * q[5] - dz * q[4]) > 0.6) continue; const o = (dx * q[4] + dz * q[5]) * side - q[3], h = wallHeight(leg, q[6]), up = y - q[1] + q[7] * side * (q[3] + o); if (o > -3 && o < h * 0.06 && up > -0.3 && up < h) { const w = `seed ${seed}: ${name[kind]} at ${q[6]}`; through.set(w, (through.get(w) ?? 0) + 1); } break; } } });
+}
+const poor = off.some((v) => v > 0) || through.size > 0;
+console.log(`walls, slope off its top: ${bins.map((v, i) => `${i}-${i + 1} m ${off[i]}/${v}`).join(', ')}; through a wall: ${through.size ? [...through].slice(0, 12).map(([w, v]) => `${w} (${v})`).join(', ') : 'nothing'}`);
+process.exitCode = bad || poor ? 1 : 0;

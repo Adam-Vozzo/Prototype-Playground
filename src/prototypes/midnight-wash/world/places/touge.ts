@@ -5,7 +5,7 @@ import { LEAF } from '../../paint/surfaces/nature-atlas';
 import type { ChunkCtx, Dresser } from '../chunk';
 import { hillSide, verge, wallHeight } from '../road/layout';
 import { Ground, SPLIT, layGround, lay, type Pad, type Profile } from './touge-ground';
-import { DETAILS, detail, type Detail } from './touge-details';
+import { DETAILS, detail, gore, type Detail } from './touge-details';
 import { FOAM, GREEN, HYDRANGEA, PLUME, above, broad, card, limb, root, stand, sugi, thicket, tone } from './touge-plants';
 import { STONE, TIMBER, VERMILION, block, boulder, face, house, jizo, lantern, put, torii, type Spot } from './touge-props';
 
@@ -32,12 +32,13 @@ export function planOf(leg: Leg): Plan {
   const order = r.shuffle<Sight>(['stream', 'shrine', 'tea', 'jizo']), small = r.shuffle<Sight>([...DETAILS]);
   let i = 0;
   for (let s = r.range(170, 260); s < leg.length - 330; s += r.range(170, 270)) {
-    let at = s, low = 1e9; for (let q = s - 45; q <= s + 45; q += 5) { const w = wallHeight(leg, q) + Math.abs(leg.at(q).curv) * 30; if (w < low) { low = w; at = q; } }
+    let at = s, low = 1e9; for (let q = s - 60; q <= s + 60; q += 5) { const w = wallHeight(leg, q) + Math.abs(leg.at(q).curv) * 30; if (w < low) { low = w; at = q; } }
     if (leg.spec.tunnels.some(([x, y]) => at > x - 50 && at < y + 50)) continue;
+    if (wallHeight(leg, at) > 2.1) { s -= 90; continue; } // nobody builds a stair on top of a cliff: try again a little further on
     const kind = i % 2 ? small[(i++ >> 1) % 3]! : order[(i++ >> 1) % 4]!, wall = wallHeight(leg, at);
     if (kind === 'stream') { p.pads.push({ s: at, side: hill, out: 5.2, r: 4.4, h: wall - 0.35, soft: 4 }); p.sights.push({ kind, s: at, out: 5.2, h: wall + 0.15, room: 9 }); }
     else if (kind === 'tea') { p.pads.push({ s: at, side: hill, out: 8.6, r: 9, h: wall + 0.5, soft: 7 }); p.sights.push({ kind, s: at, out: 9.4, h: wall + 0.5, room: 13 }); }
-    else if (kind !== 'shrine' && kind !== 'jizo') { p.pads.push({ s: at, side: hill, out: 2.2, r: 3.2, h: wall, soft: 3 }); p.sights.push({ kind, s: at, out: 2, h: wall, room: 4.6 }); }
+    else if (kind !== 'shrine' && kind !== 'jizo') { p.pads.push({ s: at, side: hill, out: 3, r: 3.2, h: wall + 0.1, soft: 3 }); p.sights.push({ kind, s: at, out: 2.9, h: wall + 0.1, room: 4.6 }); }
     else p.sights.push({ kind, s: at, out: 1.4, h: wall, room: kind === 'shrine' ? 5 : 3.5 });
   }
   plans.set(leg, p);
@@ -61,7 +62,7 @@ function profileOf(leg: Leg, hill: -1 | 1): Profile {
 export const dressTouge: Dresser = function* (c: ChunkCtx) {
   // Built in small bites so a frame never waits: count roughly what has been drawn, and pause when it's enough.
   let work = 0; const due = (n: number): boolean => { work += n; if (work < 70) return false; work = 0; return true; };
-  const { leg, from, to, rng, solid: m, glows } = c, plan = planOf(leg), g = new Ground(leg, from, to, profileOf(leg, plan.hill), plan.pads);
+  const { leg, from, to, rng, solid: m, glows } = c, plan = planOf(leg), g = new Ground(leg, from, to, profileOf(leg, plan.hill), plan.pads, 320, { side: plan.hill, top: (s) => (leg.inTunnel(s) ? 0 : wallHeight(leg, s)) });
   const start = (s: number, side: -1 | 1): number => (leg.inTunnel(s) ? 3 : side === plan.hill ? 0.5 : 0.3);
   const wood_ = (s: number): Plan['woods'][number] => plan.woods.find((w) => s < w.to) ?? plan.woods[plan.woods.length - 1]!;
   /** What grows at s on one side: cedars all along the shoulder between two branches. */
@@ -125,6 +126,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
     for (let s = from; s < to; s += 2.2) { const out = r.range(4, 26); if (due(1)) yield; if (spot(s, side, out, 0.6, 0.9) === null) continue; const k = r.range(0.9, 1.8), pick = r.next(); stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.9 * k, r.pick(pick < 0.4 ? LEAF.FERN : pick < 0.8 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.4 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.1); }
   }
 
+  if (g.split) yield* gore(m, g, rng.fork('gore'), from, to, g.split);
   if (g.split && !wedge(g.split)) yield* thicket(m, g, rng.fork('split'), from, to, g.split, GREEN.sugi, spot, p);
   // ── Things to remember.
   for (const q of sights) if (q.s >= from && q.s < to) {

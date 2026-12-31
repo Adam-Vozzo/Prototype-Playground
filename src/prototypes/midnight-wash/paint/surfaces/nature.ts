@@ -43,7 +43,8 @@ void natMist(inout Surf s) {
 void natCard(inout Surf s) {
   vec4 t = texture(tLeaves, vUv2);
   float r = (t.r - (1.0 - t.g) * 0.33) / max(t.g, 0.05), second = smoothstep(0.35, 0.65, t.b / max(t.g, 0.05));
-  s.alpha = step(mix(0.5, mix(0.3, 0.45, second), smoothstep(15.0, 110.0, vDist)), t.g);
+  float cut = mix(0.5, mix(0.3, 0.45, second), smoothstep(15.0, 110.0, vDist)); if (vInfo.x > 0.62 && vInfo.x < 0.87) cut *= mix(1.0, 0.5, smoothstep(18.0, 70.0, vDist) * (1.0 - second)); // sunflowers: a stem never thins to a row of dots
+  s.alpha = step(cut, t.g);
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), back = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   s.n = normalize(vN * 0.95 + right * vLocal.x * 0.6 + vec3(0.0, vLocal.y * 0.6, 0.0) + back * 0.3);
   float v = r * 0.94 + 0.03 + dot(s.n, normalize(uKeyDir + vec3(0.0, 0.5, 0.0))) * 0.13;
@@ -89,7 +90,9 @@ void natBrine(inout Surf s) {
   c = mix(c, deep * vec3(0.55, 0.62, 0.75), smoothstep(0.1, 0.16, -tilt) * (1.0 - far));
   // The moon's road: dabs of light, thick under the moon and scattered at the sides.
   vec3 h = normalize(eye + uKeyDir); float path = pow(max(0.0, 1.0 - length(h.xz) * 0.9), 5.0);
-  c += (uKey * 1.5 + 0.12) * smoothstep(0.62, 0.7, b.r * 0.5 + a.g * 0.5 + path * 0.42) * smoothstep(0.02, 0.4, path);
+  // Never more than half covered, or the dabs run together into a white pool; and no brighter than the light that makes them.
+  float lit = smoothstep(0.03, 0.16, dot(uKey, vec3(0.3, 0.5, 0.2)));
+  c += (uKey * 1.4 + 0.1 * lit) * smoothstep(0.62, 0.7, b.r * 0.5 + a.g * 0.5 + min(path * 0.42, 0.15)) * smoothstep(0.02, 0.4, path);
   // Swell coming in and breaking, line after line.
   float wander = texture(tPaint, vec2(vUv2.x * 0.012, shore * 0.01)).g, phase = shore / 15.0 + uTime * 0.09 + wander * 2.6, crest = fract(phase), near = smoothstep(46.0, 6.0, shore);
   float lace = texture(tPaint, vec2(vUv2.x * 0.11, shore * 0.07 + uTime * 0.012)).r;

@@ -8,7 +8,7 @@ import { verge } from '../road/layout';
 import { RAIL_H, railOut, seaLevel, shoreOf, type Shore, type Use } from './coast-shore';
 import { Ground, layGround, lay, type Profile } from './touge-ground';
 import { GREEN, HYDRANGEA, PLUME, SUN, above, broad, card, limb, root, stand, thicket, tone } from './touge-plants';
-import { detail } from './touge-details';
+import { detail, gore } from './touge-details';
 import { INK, STONE, TIMBER, VERMILION, WARM, block, boulder, face, house, lantern, put, torii, type Spot } from './touge-props';
 
 export { shoreOf as planOf };
@@ -173,6 +173,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   }
 
   yield;
+  if (g.split === land) yield* gore(m, g, rng.fork('gore'), from, to, land);
   if (g.split === land && !wedge(land)) yield* thicket(m, g, rng.fork('split'), from, to, land, GREEN.pine, spot, p);
   for (const q of near) if (q.s >= from && q.s < to && !wedge(land)) { yield; detail(q.what, m, glows, rng.fork('detail'), frame(q.s, land, 2.5)); }
   // ── Along the water.

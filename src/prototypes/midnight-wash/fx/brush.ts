@@ -48,7 +48,7 @@ void shine(vec3 c, float a) { oColor = vec4(c * a, a * 0.85); oGuide = vec4(0.0)
 /** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–29 lie flat on the road, 30+ are strokes on the picture itself. */
 export const S = {
   PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6, PETAL: 7, HALO: 8,
-  SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, ROOST: 14, SWISH: 15, DRIP: 16,
+  SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, SWISH: 15, DRIP: 16,
   RING: 20, SHEET: 21,
   SPEED: 30, STREAK: 31, BLOT: 33,
 } as const;
@@ -87,7 +87,7 @@ void main() {
   }
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
   // Dust from a knock stays where it is; so does smoke squeezed against a wall.
-  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.ROOST}.0 || kind == ${S.SHEET}.0; // a wide sheet would sink into a banked road
+  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.SHEET}.0; // a wide sheet would sink into a banked road
   if (ours) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
   else if (kind < 0.5) { float z = min(v.z + size, -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // whole, not sliced by the wall
   if (vAlpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -168,13 +168,6 @@ void main() {
     float a = (0.42 * smoothstep(0.12, 0.12 + soft, w) + 0.36 * smoothstep(0.5, 0.5 + soft, w)) * smoothstep(1.0, 0.7, r);
     a = vAlpha * a * (1.0 - smoothstep(0.45, 1.0, t)); if (a < 0.01) discard;
     lay(mix(vShade, vLit, smoothstep(0.4, 0.6, n * 0.6 + q.y * 0.3 + 0.25) * 0.75), a, 0.0);
-  } else if (k == ${S.ROOST}) {
-    float y = q.y * 0.5 + 0.5, bend = q.x - (y - 1.0) * y * 0.8, w = 0.12 + 0.5 * y * (1.35 - y);
-    float cut = vnoise(vec2(q.x * 7.0 + seed * 30.0, y * 3.2 - fr * 1.4)), d = abs(bend) / w;
-    if (d > 1.0 + (cut - 0.5) * 0.5 || y > 0.72 + cut * 0.4) discard;
-    float a = vAlpha * step(0.34 + y * 0.18, cut + 0.24 * (1.0 - y)) * smoothstep(0.0, 0.06, y);
-    if (a < 0.01) discard;
-    lay(mix(vShade, vLit, step(0.45, cut)), a, 0.0);
   } else if (k == ${S.DROP}) {
     // A bead of water: dark rim, one light.
     float r = length(q); if (r > 0.95) discard;

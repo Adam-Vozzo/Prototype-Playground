@@ -63,12 +63,12 @@ function room(site: Site, t: Lot, no: number, r: Rng): void {
   const art = site.signs.room[no]!, w = 13.5, l = 13, y0 = 0.7, y1 = 9.4, wall = r.pick([WALLS[2]!, WALLS[3]!, WALLS[5]!, WALLS[1]!]), z = -l / 2, W = 9, h = W / art.ratio, o = 5.4, lit = shade(art.light, 1);
   t.use({ color: wall, kind: K.WALL, seed: r.next() * 0.2 + 0.4 }).sides(0, w, -l / 2, l / 2, t.ground, y1, 'nfo'); t.use({ color: wall, kind: K.WINDOWS, seed: r.next(), glow: 0.05 }).sides(0, w, -l / 2, l / 2, t.ground, y1, 'r', [4, 4, 7]);
   t.use({ color: shade(wall, 0.7), kind: K.WALL }).flat(0, w, -l / 2, l / 2, y1).box(-0.2, w + 0.2, -l / 2 - 0.2, l / 2 + 0.2, y1, y1 + 0.5);
-  t.sign(art, 'n', o, z - 0.06, y0 + 1.1, W, 0.92, r.next() * 0.9);
+  t.sign(art, 'n', o, z - 0.06, y0 + 1.1, W, 0.66, r.next() * 0.9);
   // Frame, sill, an awning over it, and what the light does outside.
   t.use({ color: shade(wall, 0.5), kind: K.METAL }).box(o - W / 2 - 0.2, o + W / 2 + 0.2, z - 0.55, z, y0 + 0.86, y0 + 1.1, 'nrotb').box(o - W / 2 - 0.2, o - W / 2, z - 0.2, z, y0 + 1.1, y0 + 1.1 + h, 'nro').box(o + W / 2, o + W / 2 + 0.2, z - 0.2, z, y0 + 1.1, y0 + 1.1 + h, 'nro');
   t.use({ color: r.pick([[0.62, 0.2, 0.14], [0.16, 0.36, 0.34], [0.7, 0.5, 0.2]] as Rgb[]), kind: K.CORRUGATED, glow: 0.1 }).box(o - W / 2 - 0.4, o + W / 2 + 0.4, z - 1.1, z, y0 + 1.3 + h, y0 + 1.5 + h, 'nrotb');
   for (let i = 0; i < 4; i++) if (r.chance(0.75)) pot(t, o - 2.8 + i * 1.8, z - 0.34, y0 + 1.1, r);
-  t.light(o, z - 1.6, y0 + 3.2, shade(lit, 0.07), 9).light(0.4, z - 3, 0.6, shade(lit, 0.1), 9, 1); tank(t, w * 0.6, 2, y1 + 0.3, r);
+  t.light(o, z - 1.6, y0 + 3.2, shade(lit, 0.022), 10).light(0.4, z - 3, 0.6, shade(lit, 0.1), 9, 1); tank(t, w * 0.6, 2, y1 + 0.3, r);
   const ivy = site.signs.mural[r.chance(0.5) ? 0 : 3]!; cel(t, { ...ivy, uv: [ivy.uv[0], ivy.uv[3], ivy.uv[2], ivy.uv[1]] }, 'n', w - 1.9, z - 0.05, y1 - 5.6, 3.6, 0.1);
 }
 

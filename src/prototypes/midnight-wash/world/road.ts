@@ -17,17 +17,18 @@ const STYLE = { bayshore: 0, inner: 0.1, touge: 0.2, coast: 0.3 } as const;
 
 /**
  * Tarmac, barriers, lamps, tunnels, signs, forks: everything the road brings with it, as separate jobs so a slow machine can spread them over frames.
- * What's inside a tunnel goes to `inside`, which is drawn with tunnel lighting.
+ * The long ones are generators, which stop to rest at every yield. What's inside a tunnel goes to `inside`, which is drawn with tunnel lighting.
  */
-export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void)[] {
+export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void | Generator<void, void>)[] {
   const { leg, from, to } = c, place = leg.spec.place, high = place === 'bayshore' || place === 'inner';
   const at = [from, ...[...breaks(leg), ...changes(leg)].filter((s) => s > from + 0.5 && s < to - 0.5).sort((a, b) => a - b), to];
   const parts = at.slice(1).flatMap((b, i) => (b - at[i]! > 0.01 ? [{ a: at[i]!, b, mid: (at[i]! + b) / 2, list: cuts(leg, at[i]!, b, STEP[place]) }] : []));
   return [
-    () => {
+    function* () {
       for (const p of parts) {
         const m = leg.inTunnel(p.mid) ? inside : c.solid;
         for (let i = 0; i + 1 < p.list.length; i++) {
+          if (i % 10 === 9) yield;
           const q = p.list[i]!, r = p.list[i + 1]!, mid = (q.s + r.s) / 2;
           const curvy = leg.spec.twoWay && [-45, 0, 45].some((o) => Math.abs(leg.at(mid + o).curv) > 1 / 260);
           const A = strips(leg, q.s, q.half, mid, curvy), B = strips(leg, r.s, r.half, mid, curvy);
@@ -39,14 +40,14 @@ export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void)[] {
         }
       }
     },
-    () => {
+    function* () {
       for (const p of parts) {
-        if (leg.inTunnel(p.mid)) { bore(c, inside, p.list); mound(c, p.list); continue; }
-        edge(c, p.list, -1); edge(c, p.list, 1); if (high) deck(c, p.list);
+        yield; if (leg.inTunnel(p.mid)) { bore(c, inside, p.list); yield; mound(c, p.list); continue; }
+        yield* edge(c, p.list, -1); yield; yield* edge(c, p.list, 1); yield; if (high) deck(c, p.list);
       }
-      for (const [a, b] of leg.spec.tunnels) { if (a >= from && a < to) portal(c, a, 1); if (b > from && b <= to) portal(c, b, -1); }
+      yield; for (const [a, b] of leg.spec.tunnels) { if (a >= from && a < to) portal(c, a, 1); if (b > from && b <= to) portal(c, b, -1); }
     },
-    () => { lamps(c); ramps(c); furniture(c); },
+    () => lamps(c), () => ramps(c), () => furniture(c),
     () => {
       if (leg.next.length > 1 && to >= leg.length) nose(c);
       if (from === 0) { if (leg.from) join(c); else for (const side of [-1, 1]) { const q = cut(leg, 0); post(c.solid, q, side * (q.half + 0.4), 0, 0.8, 1.2, 0.6, PAINT.concrete); } }

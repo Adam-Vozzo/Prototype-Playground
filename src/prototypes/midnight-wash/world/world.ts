@@ -111,7 +111,7 @@ export class World {
     const ctx: ChunkCtx = { leg, from, to, twin, rng: new Rng(leg.spec.seed).fork(`chunk${from}`), solid: new Mesher(origin), glows: new Glows(origin) }, inside = new Mesher(origin);
     const job: Job = { key, ctx, origin, inside, fresh, steps: [] };
     const more = (g: Generator<void, void>): void => { if (!g.next().done) job.steps.unshift(() => more(g)); };
-    job.steps = [...roadJobs(ctx, inside), () => { const g = PLACES[leg.spec.place](ctx); if (g) more(g); }, () => this.finish(job)];
+    job.steps = [...roadJobs(ctx, inside).map((f) => () => { const g = f(); if (g) more(g); }), () => { const g = PLACES[leg.spec.place](ctx); if (g) more(g); }, () => this.finish(job)];
     return job;
   }
 

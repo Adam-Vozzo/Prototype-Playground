@@ -44,8 +44,9 @@ export class Fx {
 
   /** A point given in the car's own space (x right, y up, z back), as road space. */
   private on(c: CarState, x: number, y: number, z: number): Point {
-    const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw), p = this.p;
-    p.s = c.s - z * cos - x * sin; p.d = c.d - z * sin + x * cos; p.h = y; return p;
+    // Metres on the outside of a bend are longer than metres of road, and a car is straight where the road isn't.
+    const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw), p = this.p, curv = c.leg.at(c.s, this.f).curv, along = -z * cos - x * sin, across = -z * sin + x * cos;
+    p.s = c.s + along / Math.max(0.4, 1 - (c.d + across) * curv); p.d = c.d + across - 0.5 * curv * along * along; p.h = y; return p;
   }
   /** How many to throw this frame for a steady `rate` a second. `slot` keeps the change. */
   private due(slot: number, rate: number, dt: number): number { const n = (this.debt[slot] = this.debt[slot]! + rate * dt); const w = Math.floor(n); this.debt[slot] = n - w; return Math.min(w, 6); }
@@ -187,7 +188,6 @@ export class Fx {
     for (let j = 0; j < 2; j++) {
       const k = j ? sim.rival : c, m = j ? rival : you; if (!k || !m) continue; const I = W * smooth(14, 46, k.speed);
       for (let n = this.due(24 + j, 34 * I * (1 + k.slide), dt); n > 0; n--) { const t = m.points.tyres[2 + (++this.turn & 1)] ?? m.points.tyres[0]!, p = this.on(k, t.x, 0.1, t.z + (j ? 0.3 : 0.9)); this.mist(k.leg, p.s, p.d, k.vs, k.vd * 0.6 + Math.sign(t.x) * (0.5 + k.slide * 2), j ? 1.2 : 1.05, (j ? 0.95 : 0.9) * (0.6 + 0.4 * rain), size); if (this.turn % 3 === 0) this.drop(p, k, k.vd + Math.sign(t.x) * R() * 2.5, 1 + R() * 2.2, 0.035, true); }
-      if (rain > 0.5 && I > 0.3) for (let i = 2; i < 4; i++) { const t = m.points.tyres[i]; if (!t) continue; const p = this.on(k, t.x, 0.05, t.z + 0.2), up = 0.75 + 0.4 * I; this.solid.draw(S.ROOST, k.leg, p.s, p.d, 0.04, 0.34, -2.1 * I, Math.sign(t.x) * 0.35, up, 0.92, 0.98, 1.08, 0.55 * (rain - 0.3), i * 0.37 + j * 0.11, 0); }
     }
     for (let i = 0; i < sim.traffic.length; i++) {
       const t = sim.traffic[i]!, gap = t.leg === c.leg ? t.s - c.s : 200; if (gap < -14 || gap > 120) continue;
@@ -236,7 +236,7 @@ export class Fx {
   /** How brightly a car's tail lamps paint. Nothing on a straight: it's a slide, a hard bend or a boost that draws. */
   private want(k: CarState): number { return clamp(k.slide * 0.95 + (k.boosting ? 0.7 : 0) + smooth(7, 15, Math.abs(k.ay)) * 0.5, 0, 1) * smooth(6, 16, k.speed); }
   private tail(i: number, k: CarState, m: CarModel, j: number, power: number, warm: number, hold: number, life: number, eye: THREE.Vector3, dt: number): void {
-    const t = m.points.tail[j ? m.points.tail.length - 1 : 0]; if (!t) return; const p = this.on(k, t.x + Math.sign(t.x) * 0.07, t.y, t.z + 0.04);
+    const t = m.points.tail[j ? m.points.tail.length - 1 : 0]; if (!t) return; const p = this.on(k, t.x + Math.sign(t.x) * 0.02, t.y, t.z + 0.04);
     // Paint leaves along the car's own back, then bends to follow the road: that's what draws the curve in a slide.
     // When the car slips the other way than its tail points, or barely grips a wet road, that bend would double back as a hook: ease it out.
     const back = -Math.sin(k.yaw), agree = smooth(-2.5, 0.5, -k.vd * Math.sign(back)) * 0.6 * (1 - 0.6 * k.leg.spec.weather.wet);

@@ -92,7 +92,7 @@ if (!isMainThread) {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
   const carsToo = args.includes('--cars'), CAR = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei'];
-  if (carsToo) for (const car of CAR) for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i });
+  if (carsToo) { for (const car of CAR) for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i }); }
   else if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id).filter((id) => !only.length || only.includes(id))]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
   else for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
   const t0 = Date.now();

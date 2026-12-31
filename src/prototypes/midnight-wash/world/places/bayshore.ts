@@ -40,7 +40,7 @@ export const dressBayshore: Dresser = function* (ctx) {
       const deep = what === 'refinery' ? 210 : what === 'pines' ? 60 : 150, before = s0 > 0 && DRY.has(shoreAt(leg, s0 - 1, side)), after = s1 < leg.length && DRY.has(shoreAt(leg, s1 + 1, side)); // at a join the quay always gets its end wall
       if (!land(site, side, s0, s1, deep, !before, !after)) continue;
       const lot = (e: number, d: number): ReturnType<Site['lot']> => site.lot(mid + e, side * (leg.at(mid + e).half + near + d), side), half = (s1 - s0) / 2;
-      yield; if (what === 'boxes') yield* containers(site, lot, half, r); else if (what === 'sheds') shed(site, lot, half, r, painted(leg, s0, side) ? site.signs.mural[painted(leg, s0, side) === 1 ? 8 : 9]! : null); else if (what === 'refinery') yield* refinery(site, lot, half, r); else if (what === 'holders') gasHolders(site, lot, half, s0 % ZONE < 160, r); else yield* pines(site, lot, half, what === 'park' ? 0.55 : 1, r); yield;
+      yield; if (what === 'boxes') yield* containers(site, lot, half, r); else if (what === 'sheds') yield* shed(site, lot, half, r, painted(leg, s0, side) ? site.signs.mural[painted(leg, s0, side) === 1 ? 8 : 9]! : null); else if (what === 'refinery') yield* refinery(site, lot, half, r); else if (what === 'holders') gasHolders(site, lot, half, s0 % ZONE < 160, r); else yield* pines(site, lot, half, what === 'park' ? 0.55 : 1, r); yield;
       if (what === 'boxes' && s0 % 160 === 0) crane(site, lot(r.range(8, 30), side < 0 ? 118 : 100), 0, 0, r);
       if (what === 'park' && Math.floor(s0 / 80) % 4 === 2) ferrisWheel(site, lot(0, 74), 0, 0, r);
       masts(lot, what, r); yield;
