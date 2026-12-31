@@ -3,12 +3,32 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dreams } from '../src/prototypes/sleepwalk-fm/dreams.ts';
 import { Orbit, radius, normalAt } from '../src/prototypes/sleepwalk-fm/orbit.ts';
-import { Box3, Group, Vector3 } from 'three';
+import { Box3, Group, Raycaster, Vector3 } from 'three';
 import { velvet, trio } from '../src/prototypes/sleepwalk-fm/captains.ts';
 import { Fold } from '../src/prototypes/sleepwalk-fm/fold.ts';
 import { Flock } from '../src/prototypes/sleepwalk-fm/flock.ts';
 
 const dt = 1 / 60;
+test('the patterned mantle covers both profiles from shoulder to hem while walking', () => {
+  const stage = new Group();
+  const game = new Flock(0);
+  game.player.x = game.player.z = game.player.angle = game.player.vx = 0;
+  game.player.vz = 4.6;
+  const draw = velvet(stage);
+  for (let i = 0; i < 30; i += 3) {
+    draw(game, i * dt, dt * 3, false, false);
+    stage.updateMatrixWorld();
+    for (const side of [-1, 1]) {
+      const panel = stage.getObjectByName(side < 0 ? 'Left wing' : 'Right wing');
+      for (const height of [0.62, 0.88, 1.13]) {
+        const ray = new Raycaster(new Vector3(2 * side, height, 0), new Vector3(-side, 0, 0));
+        const hit = ray.intersectObject(panel)[0];
+        assert.ok(hit && side * hit.point.x > 0.46, panel.name + ' has a gap at ' + height);
+      }
+    }
+  }
+});
+
 test('Velvet opens both wing eyes while calling and folds them on release', () => {
   const stage = new Group();
   const game = new Flock(0);
