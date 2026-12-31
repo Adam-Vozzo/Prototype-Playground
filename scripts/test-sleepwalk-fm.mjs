@@ -3,11 +3,55 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dreams } from '../src/prototypes/sleepwalk-fm/dreams.ts';
 import { Orbit, radius, normalAt } from '../src/prototypes/sleepwalk-fm/orbit.ts';
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
+import { velvet, trio } from '../src/prototypes/sleepwalk-fm/captains.ts';
 import { Fold } from '../src/prototypes/sleepwalk-fm/fold.ts';
 import { Flock } from '../src/prototypes/sleepwalk-fm/flock.ts';
 
 const dt = 1 / 60;
+test('Velvet opens both wing eyes while calling and folds them on release', () => {
+  const stage = new Group();
+  const game = new Flock(0);
+  const pose = velvet(stage);
+  const wings = ['Left wing', 'Right wing'].map(name => stage.getObjectByName(name));
+  const span = () => wings.map(wing => wing.localToWorld(new Vector3(0.6, -0.8, 0)));
+  for (const reduced of [false, true]) {
+    pose(game, 0, dt, false, reduced);
+    const [left, right] = span();
+    for (let i = 0; i < 30; i++) pose(game, i * dt, dt, true, reduced);
+    const [a, b] = span();
+    assert.ok(a.distanceTo(b) > left.distanceTo(right) + 0.4);
+    for (const wing of wings) assert.ok(wing.material.uniforms.openEye.value > 0.99);
+    for (let i = 0; i < 30; i++) pose(game, i * dt, dt, false, reduced);
+    for (const wing of wings) assert.ok(wing.material.uniforms.openEye.value < 0.01);
+  }
+});
+
+test('Trio follows the shade in both dreams and peeks out on a theft', () => {
+  for (const dream of [2, 8]) {
+    const stage = new Group();
+    const game = new Flock(dream);
+    const pose = trio(stage);
+    const coat = stage.getObjectByName('Trio');
+    const lookout = stage.getObjectByName('Lookout');
+    pose(game, 0, dt, false);
+    const resting = lookout.position.y;
+    for (let i = 0; i < 300 && !game.stolen; i++) game.step(dt, 0, 0, false, false);
+    assert.ok(game.stolen > 0);
+    // Hold the idle clock still to isolate the response to a theft.
+    pose(game, 0, dt, false);
+    assert.ok(lookout.position.y > resting + 0.05);
+    for (let i = 0; i < 120; i++) {
+      game.step(dt, 0, -1, true, true);
+      pose(game, game.time, dt, true);
+      assert.equal(coat.position.x, game.rival.x);
+      assert.equal(coat.position.z, game.rival.z);
+      coat.updateMatrixWorld();
+      coat.traverse(node => assert.ok(node.matrixWorld.elements.every(Number.isFinite)));
+    }
+  }
+});
+
 function play(game, frames, x = 0, z = 0, call = false, fling = false) {
   for (let i = 0; i < frames; i++) game.step(dt, x, z, call, fling);
 }

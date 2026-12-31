@@ -4,9 +4,9 @@
   "stage": "slice",
   "runsOn": "Browser with WebGL 2",
   "playable": {
-    "how": "Esc opens Choose dream. Try 04 for the first fold or 08 for the planet. WASD moves, Space whistles and F flings.",
+    "how": "Esc opens Choose dream. Try 04 for the first fold or 08 for the planet. Try 03 for Velvet and Trio. WASD moves, Space whistles and F flings.",
     "file": "../../sleepwalk-fm.local/Sleepwalk-FM.html",
-    "build": "2026-12-31-b",
+    "build": "2026-12-31-c",
     "minutes": 7
   },
   "making": [],

@@ -241,7 +241,7 @@ export class Flock {
     }
     const r = this.rival;
     if (r) {
-      // The double lunges through the crowd and retreats with its catch.
+      // Trio lunges through the crowd and retreats with its catch.
       const reach = 5 + 4.5 * Math.cos(t * 1.3);
       const x = p.x + Math.cos(t * 0.68) * reach - r.x;
       const z = p.z + Math.sin(t * 0.68) * reach - r.z;
@@ -325,7 +325,7 @@ export class Flock {
     } else if (a.scatter <= 0) {
       const heard = d <= this.radius;
       const answer = echo && distance(a, echo) < 3.5;
-      // A fresh wave wrests back strays even from under the double's nose.
+      // A fresh wave wrests back strays even from under Trio's nose.
       // Holding a note maintains the procession but won't repel another raid.
       const wave = heard && d > lastRadius;
       if (r && distance(a, r) < 3 && a.loyalty < 8 && !wave && !answer) {

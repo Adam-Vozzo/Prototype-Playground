@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { crowd, captain } from './actors';
+import { crowd } from './actors';
+import { trio, velvet } from './captains';
 import { television } from './broadcast';
 import { dreams } from './dreams';
 import { Fold } from './fold';
@@ -96,7 +97,7 @@ export function display(canvas: HTMLCanvasElement) {
     };
     const tvBase = support(),
       heroBase = support(),
-      twinBase = support();
+      shadeBase = support();
     const translate = new T.Matrix4(),
       basis = new T.Matrix4(),
       rotation = new T.Quaternion();
@@ -107,8 +108,8 @@ export function display(canvas: HTMLCanvasElement) {
     }
     const tv = television(tvBase),
       swarm = crowd(world),
-      hero = captain(heroBase);
-    const twin = dream === 2 || dream === 8 ? captain(twinBase, true) : null;
+      hero = velvet(heroBase);
+    const shade = dream === 2 || dream === 8 ? trio(shadeBase) : null;
     const pulses = [0, 1, 2, 3].map((i) =>
       mesh(
         world,
@@ -150,7 +151,6 @@ export function display(canvas: HTMLCanvasElement) {
       game: Flock,
       yaw: number,
       call: boolean,
-      fling: boolean,
       t: number,
       dt: number,
       cut: number,
@@ -200,10 +200,10 @@ export function display(canvas: HTMLCanvasElement) {
       drawSheet?.(game, camera, dt);
       mount(heroBase, p.x, p.z);
       mount(tvBase, game.tv.x, game.tv.z);
-      if (game.rival) mount(twinBase, game.rival.x, game.rival.z);
-      hero(p.x, p.z, p.angle, Math.hypot(p.vx, p.vz), t, call, fling && game.following > 0);
+      if (game.rival) mount(shadeBase, game.rival.x, game.rival.z);
+      hero(game, t, dt, call, calm);
       const r = game.rival;
-      if (twin && r) twin(r.x, r.z, Math.atan2(r.vx, r.vz), Math.hypot(r.vx, r.vz), t, true, false);
+      shade?.(game, t, dt, calm);
       if (rivalWave && r) {
         const phase = (game.time * 1.4) % 1;
         rivalWave.position.set(r.x, 0.048, r.z);
