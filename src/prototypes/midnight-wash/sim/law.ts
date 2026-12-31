@@ -1,3 +1,4 @@
+import { fractions } from '../core/fractions';
 import { Rng, clamp, lerp, smooth } from '../core/rng';
 import type { Leg } from '../core/leg';
 import type { CarState, PlaceId } from '../core/types';
@@ -32,7 +33,7 @@ export class Law {
   /** They've had their word with you tonight; or you've only just shaken them. */
   private calm = 0;
   private readonly mods = neutral();
-  constructor(private rng: Rng) {}
+  constructor(private rng: Rng) { fractions(this); }
 
   begin(sim: Sim, leg: Leg): void {
     const on = leg.spec.kind === 'patrol';
@@ -44,7 +45,7 @@ export class Law {
 
   private near(sim: Sim): number {
     let best = 1e9; const here = along(sim.car);
-    for (const t of sim.cars.list) if (t.kind === 'police' && linked(t.leg, sim.car.leg)) best = Math.min(best, Math.abs(along(t) - here));
+    for (const t of sim.cars.list) if (t.kind === 'police' && linked(t.leg, sim.car.leg)) { const g = Math.abs(along(t) - here); if (g < best) best = g; }
     return best;
   }
 
@@ -96,7 +97,7 @@ export class Law {
     for (const t of sim.cars.list) if (t.kind === 'police' && !t.siren && !t.hurt && linked(t.leg, you.leg) && t.dir > 0 && (!who || Math.abs(along(t) - here) < Math.abs(along(who) - here))) who = t;
     if (!who) { this.notice = 0; return; }
     who.siren = true; who.blinker = 0;
-    const car: CarState = { ...newCar(who.leg, { ...BASE_STATS, top: 64, accel: 12, grip: 14, mass: 1500, loose: 0.2 }), s: who.s, d: who.d, vs: who.vs, vd: 0, speed: who.vs, gear: 3, nerve: 60 };
+    const car: CarState = Object.assign(newCar(who.leg, { ...BASE_STATS, top: 64, accel: 12, grip: 14, mass: 1500, loose: 0.2 }), { s: who.s, d: who.d, vs: who.vs, vd: 0, speed: who.vs, gear: 3, nerve: 60 });
     this.cops.push({ keen: this.rng.range(-1, 1), npc: who, car, rig: new Rig(), driver: new Driver({ brave: 0.85, think: 0.22, room: 0.5, line: 0.3, slides: 0, wander: 0.3, keys: false, sight: 2.6 }, this.rng) });
     sim.law.lost = 0; this.notice = 0; this.since = 0;
     sim.events.push({ t: 'police', phase: 'spotted' });

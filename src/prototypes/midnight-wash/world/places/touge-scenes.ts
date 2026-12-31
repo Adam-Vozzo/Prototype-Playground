@@ -50,11 +50,11 @@ export function* town(glows: Glows, g: Ground, r: Rng, from: number, to: number,
   const p = [0, 0, 0]; let n = 0;
   const light = (s: number, out: number, up: number, size: number, c: Rgb): void => { if (out < 70 || out > g.limit(s, side) - 6 || s < from || s >= to) return; if (++n % 20 === 0) due = true; g.at(s, side, out, p); glows.add([p[0]!, p[1]! + up, p[2]!], c, size, 0); }; let due = false;
   const street = (s: number): number => 205 + 34 * Math.sin(s * 0.013 + mid) + 12 * Math.sin(s * 0.041);
-  for (let s = Math.ceil(from / 3) * 3; s < to; s += 3) { if (due) { due = false; yield; } light(s, street(s), 5, r.range(0.5, 0.8), [2.1, 1.1, 0.38]); }
+  for (let s = Math.ceil(from / 3) * 3; s < to; s += 3) { if (due) { due = false; yield; } light(s, street(s), 5, r.range(0.7, 1.05), [3, 1.55, 0.5]); }
   for (let s = Math.ceil(from / 2) * 2; s < to; s += 2) {
     if (due) { due = false; yield; } const thick = Math.exp(-(((s - mid) / 60) ** 2)); if (!r.chance(0.12 + 0.88 * thick)) continue;
-    const out = street(s) + (r.next() + r.next() - 1) * (50 + 110 * thick), across = r.chance(0.6), c: Rgb = r.chance(0.74) ? [1.9, 1.05, 0.4] : r.chance(0.75) ? [1.2, 1.6, 1.9] : [0.45, 1.8, 1.3];
-    for (let i = 0, k = r.int(2, 6); i < k; i++) light(s + (across ? r.range(-0.4, 0.4) : i * 3), out + (across ? i * 12 : r.range(-2, 2)), r.range(1.5, 6), r.range(0.2, 0.6), c);
+    const out = street(s) + (r.next() + r.next() - 1) * (50 + 110 * thick), across = r.chance(0.6), c: Rgb = r.chance(0.74) ? [2.7, 1.45, 0.52] : r.chance(0.75) ? [1.6, 2.1, 2.5] : [0.6, 2.4, 1.7];
+    for (let i = 0, k = r.int(2, 6); i < k; i++) light(s + (across ? r.range(-0.4, 0.4) : i * 3), out + (across ? i * 12 : r.range(-2, 2)), r.range(1.5, 6), r.range(0.35, 0.85), c);
     if (r.chance(0.05)) light(s, out, r.range(18, 26), 0.6, [2.2, 0.2, 0.12]);
   }
 }

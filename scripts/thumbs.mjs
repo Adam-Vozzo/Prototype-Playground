@@ -57,6 +57,7 @@ const prepare = {
     await game.waitForFunction(() => shots.length > 18 && elapsed > 3.75);
   },
   'glass-garden': click('Lift dome'),
+  'midnight-wash': (p) => p.addStyleTag({ content: '.host-stage :has(> .mw-canvas) > :not(.mw-canvas) { visibility: hidden }' }),
   'darling-street': (p) => p.keyboard.press('h'),
   noon: click('Start walking'),
   'paddle-bounce': click('Play with taps instead'),

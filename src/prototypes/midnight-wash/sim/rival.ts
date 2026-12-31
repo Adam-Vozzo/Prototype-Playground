@@ -1,6 +1,7 @@
 import type { Leg } from '../core/leg';
+import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, damp } from '../core/rng';
-import type { CarStats, RivalState, RoadFrame } from '../core/types';
+import type { CarStats, RivalState } from '../core/types';
 import { BASE_STATS, Rig, drive, newCar } from './car';
 import { Driver, type Seen } from './driver';
 import { neutral } from './mods';
@@ -43,10 +44,10 @@ export class Rival {
   private pressure = 0; private slip = 0; private slipKind = 0; private move = 0; private moveFor = 0; private tuck = 0; private burst = 0; private patience = 0;
   private readonly mods = neutral();
   /** Its numbers, worked out afresh each step into the same object. */
-  private readonly stats: CarStats = { ...BASE_STATS };
+  private readonly stats: CarStats = fractions({ ...BASE_STATS });
   constructor(skill: RivalSkill, leg: Leg, s: number, private rng: Rng) {
-    this.skill = { ...FILL, ...skill };
-    this.car = { ...newCar(leg, this.tune(leg)), id: skill.id, waiting: true, s, d: leg.lane(0), vs: 30, speed: 30, gear: 4, nerve: 55 };
+    this.skill = fractions({ ...FILL, ...skill }); fractions(this);
+    this.car = Object.assign(newCar(leg, this.tune(leg)), { id: skill.id, waiting: true, s, d: leg.lane(0), vs: 30, speed: 30, gear: 4, nerve: 55 });
     this.driver = new Driver({ brave: 0.87, think: 0.16, room: 0.45, line: this.skill.line, slides: 0, wander: 0.12, keys: false, sight: 3.1 }, rng);
   }
   /** Bosses change between rounds. */
@@ -111,4 +112,4 @@ export class Rival {
     this.rig.worn = damp(this.rig.worn, 0, 3, dt);
   }
 }
-const silent = (): void => {}, F = {} as RoadFrame;
+const silent = (): void => {}, F = roadFrame();

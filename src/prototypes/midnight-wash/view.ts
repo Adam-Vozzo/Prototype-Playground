@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
-import type { CarState, RoadFrame } from './core/types';
+import { roadFrame } from './core/fractions';
+import type { CarState } from './core/types';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
 import type { Game } from './game';
@@ -23,7 +24,7 @@ export class View {
   private night = new Night();
   private rivalId = '';
   private traffic = grounded(makeTraffic());
-  private p = [0, 0, 0]; private f = {} as RoadFrame;
+  private p = [0, 0, 0]; private f = roadFrame();
   /** The rest area, made the first time you pull in. Shown instead of the road while `parked`. */
   private rest: Parking | null = null; private parked = false; private parkTime = 0;
   /** Tests can put the camera anywhere: called after the chase camera each frame. */

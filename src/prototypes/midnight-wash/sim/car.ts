@@ -1,6 +1,7 @@
+import { fractions, roadFrame } from '../core/fractions';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { Leg } from '../core/leg';
-import type { CarState, CarStats, DriveInput, Mods, RoadFrame, SimEvent } from '../core/types';
+import type { CarState, CarStats, DriveInput, Mods, SimEvent } from '../core/types';
 
 export const DT = 1 / 120;
 export const CAR_LENGTH = 4.4, CAR_WIDTH = 1.78;
@@ -14,11 +15,12 @@ const GEARS = [0, 0.22, 0.38, 0.55, 0.73, 0.92, 1.3];
 /** m/s² the car leans towards the bend for you with the wheel at rest: enough for gentle curves, never for a corner. */
 const FOLLOW = 4.6;
 
+const WHOLE = new Set(['gear', 'scrape', 'way', 'joint']);
 export function newCar(leg: Leg, stats: CarStats): CarState {
-  return {
-    leg, s: 0, d: 0, yaw: 0, vs: 0, vd: 0, yawRate: 0, speed: 0, stats, steer: 0, throttle: 0, braking: false, boosting: false, slide: 0, gear: 1, rev: 0.1, nerve: 30, heat: 20,
+  return fractions({
+    leg, s: 0, d: 0, yaw: 0, vs: 0, vd: 0, yawRate: 0, speed: 0, stats: fractions(stats), steer: 0, throttle: 0, braking: false, boosting: false, slide: 0, gear: 1, rev: 0.1, nerve: 30, heat: 20,
     body: stats.bodyMax, draft: 0, flash: 0, ax: 0, ay: 0, bite: 0, scrape: 0, heave: 0, cooked: false,
-  };
+  }, WHOLE);
 }
 
 /** What the tyres, springs and engine remember between steps, one per driven car. */
@@ -44,9 +46,10 @@ export class Rig {
   grace = 9;
   /** Seconds since it last touched a barrier, and how hard: bouncing along one is a single scrape. */
   touched = 9; touch = 0;
+  constructor() { fractions(this, WHOLE); }
 }
 
-const F = {} as RoadFrame, G = {} as RoadFrame;
+const F = roadFrame(), G = roadFrame();
 
 /** One step of a car under its own power. The same for you, a rival and the police. `say` hears what happened. */
 export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: SimEvent) => void): void {

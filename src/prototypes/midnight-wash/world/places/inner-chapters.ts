@@ -25,7 +25,7 @@ export function chapters(leg: Leg): Map<number, Chapter> {
 export const chapterAt = (leg: Leg, s: number): Chapter | undefined => chapters(leg).get(Math.floor(s / 160));
 
 /** The next big sign down the road: every second and a half or so, on whichever side has a building to carry it. */
-export interface Shout { s: number; side: -1 | 1; what: 'neon' | 'blade'; no: number }
+export interface Shout { s: number; side: -1 | 1; what: 'neon' | 'blade' | 'mark'; no: number; /** Nothing by the road can carry it: it stands on a roof in the row behind. */ back: boolean }
 const loud = new WeakMap<Leg, Shout[]>();
 export function shouts(leg: Leg, quarter: (leg: Leg, i: number, side: -1 | 1) => Quarter, open: (side: -1 | 1, s: number) => boolean): Shout[] {
   let out = loud.get(leg); if (out) return out; loud.set(leg, (out = []));
@@ -33,8 +33,10 @@ export function shouts(leg: Leg, quarter: (leg: Leg, i: number, side: -1 | 1) =>
   for (let i = 0, s = 40 + fixed(leg, 'shout', 0) * 40; s < leg.length - 30; i++, s += 46 + fixed(leg, 'shout', i + 1) * 26) {
     if (leg.spec.tunnels.some(([a, b]) => s > a - 10 && s < b + 10)) continue;
     const bend = leg.at(Math.max(1, s - 60)).curv, first: -1 | 1 = Math.abs(bend) > 0.0022 ? (bend > 0 ? -1 : 1) : i % 2 ? 1 : -1;
-    const side = ([first, -first] as (-1 | 1)[]).find((d) => { const q = quarter(leg, Math.floor(s / 160), d); return q !== 'canal' && q !== 'grove' && q !== 'canyon' && !open(d, s); }); if (!side) continue;
-    const big = i % 3 === 0 && neon < 12; out.push({ s, side, what: big ? 'neon' : 'blade', no: big ? (start + neon++ * 5) % 12 : i });
+    const side = ([first, -first] as (-1 | 1)[]).find((d) => { const q = quarter(leg, Math.floor(s / 160), d); return q !== 'canal' && q !== 'grove' && q !== 'canyon' && !open(d, s); });
+    if (!side && chapterAt(leg, s) === 'canyon') continue; // three seconds of quiet
+    const big = neon < 12 && (i % 4 === 0 || (!side && i % 2 === 0)), what = big ? 'neon' : !side || i % 4 === 2 ? 'mark' : 'blade';
+    out.push({ s, side: side ?? first, what, no: big ? (start + neon++ * 5) % 12 : i, back: !side });
   }
   return out;
 }
@@ -45,11 +47,13 @@ export function neon(t: Lot, art: SignArt, faces: 'n' | 'a', o: number, e: numbe
   t.sign(art, faces, o, e, y + lift, w, 1, r.next() * 0.9).use({ color: [0.24, 0.22, 0.32], kind: K.METAL });
   for (const u of [-0.4, -0.13, 0.13, 0.4]) { t.bar(P(u, 0.25, 0), P(u, 0.25, lift + h * 0.94), 0.2); t.bar(P(u, 0.3, lift + h * 0.72), P(u, 2.8, 0), 0.15); }
   for (const k of [0.12, 0.5, 0.88]) t.bar(P(-0.45, 0.3, lift + h * k), P(0.45, 0.3, lift + h * k), 0.13); t.bar(P(-0.42, 0.25, 0.1), P(-0.13, 0.25, lift), 0.12).bar(P(0.42, 0.25, 0.1), P(0.13, 0.25, lift), 0.12);
-  const q = P(0, -0.7, lift + h / 2); t.light(q[0], q[1], q[2], shade(art.light, 0.13), w * 0.75);
+  const q = P(0, -0.7, lift + h / 2); t.light(q[0], q[1], q[2], shade(art.light, 0.1), w * 0.7);
 }
+/** Which picture a call wants on its roof. */
+export const artOf = (site: Site, c: Shout): SignArt | null => (c.what === 'neon' ? site.signs.roof[c.no]! : c.what === 'mark' ? site.signs.square.filter((a) => a.vivid)[(c.no * 5) % site.signs.square.filter((a) => a.vivid).length]! : null);
 /** A board as tall as three storeys, out over the pavement where the whole street can read it. */
 export function banner(site: Site, t: Lot, l: number, y1: number, r: Rng, art = r.pick(site.signs.tall.filter((a) => a.vivid))): void {
-  const w = r.range(1.9, 2.4), h = w / art.ratio, y = Math.max(0.9, Math.min(y1 - h - 0.3, r.range(1.4, 4.5))), e = -l / 2 + 0.4; t.blade(art, 0, e, y, w, 1, r.next() * 0.9);
+  const w = r.range(2.3, 2.8), h = w / art.ratio, y = Math.max(0.9, Math.min(y1 - h - 0.3, r.range(1.4, 4.5))), e = -l / 2 + 0.4; t.blade(art, 0, e, y, w, 1, r.next() * 0.9);
   t.use({ color: STEEL, kind: K.METAL }).bar([0, e, y + h + 0.3], [-w, e, y + h + 0.1], 0.12); t.light(-w / 2, e - 0.7, y + h * 0.5, shade(art.light, 0.2), 5);
 }
 
@@ -82,15 +86,15 @@ export function* strings(site: Site): Generator<void, void> {
 }
 
 /** Radio parts, valves, television sets: a board on every storey, one down the corner, and something in tubes on the roof. */
-export function* electronics(site: Site, t: Lot, p: Plot, r: Rng, top: SignArt | null): Generator<void, void> {
+export function* electronics(site: Site, t: Lot, p: Plot, r: Rng, top: SignArt | null, wide = 1): Generator<void, void> {
   const H = 3.4, n = top ? r.int(7, 8) : r.int(8, 12), y0 = t.ground, y1 = y0 + n * H, color = r.pick([WALLS[2]!, WALLS[3]!, WALLS[8]!, WALLS[9]!, WALLS[5]!]), seed = r.next(), g = site.signs, z = -p.l / 2, order = r.int(0, 7), rim = r.pick([[0.2, 0.9, 1], [1, 0.3, 0.5], [1, 0.75, 0.2], [0.35, 1, 0.6]] as Rgb[]);
-  t.use({ color, kind: K.SHOPS, seed, glow: 0.95 }).sides(0, p.w, z, p.l / 2, y0, y1, 'rn', [Math.max(1, Math.round(p.l / 4.6)), Math.max(1, Math.round(p.w / 4.6)), n]); t.use({ color: shade(color, 0.8), kind: K.WALL, seed }).sides(0, p.w, z, p.l / 2, y0, y1, 'fo').box(-0.12, p.w + 0.12, z - 0.12, p.l / 2 + 0.12, y1, y1 + 0.9); yield;
-  for (let i = 5, k = 0; i < n; i++, k++) { const y = y0 + i * H - 0.35, art = g.part[(order + k * 3) % 8]!, w = Math.min(p.l * 0.94, 7.6); if (k % 2 === 0) t.sign(art, 'r', -0.2, 0, y, w, 0.9, r.next() * 0.9); else t.sign(art, 'n', Math.min(p.w * 0.5, 3.6), z - 0.16, y, Math.min(p.w * 0.9, 6.6), 0.9, r.next() * 0.9); }
-  for (let i = 0, y = 1.4 + r.range(0, 1); i < 4 && y < y1 - 1; i++, y += 1.12) { const a = g.part[(order + 1 + i * 5) % 8]!; t.blade(a, 0, z + 0.4, y, 2.5, 0.95, r.next() * 0.9); } yield;
-  banner2(site, t, p, y1, r); t.use({ color: rim, glow: 0.9 }); for (const u of [0.3, 0.75]) t.box(-0.26, -0.12, z, p.l / 2, y1 + u, y1 + u + 0.13, 'rb').box(-0.12, p.w, z - 0.26, z - 0.12, y1 + u, y1 + u + 0.13, 'nb'); t.light(-0.4, z, y1 + 0.5, shade(rim, 0.22), 5).light(-1, 0, 3, [0.12, 0.1, 0.08], p.l * 0.7);
-  if (top) neon(t, top, 'n', Math.min(p.w * 0.45, 5), z + 1.2, y1 + 0.7, Math.min(p.w * 0.95, 11.5), r); else if (r.chance(0.7)) tank(t, p.w * 0.6, 1, y1 + 0.5, r);
+  t.use({ color, kind: K.SHOPS, seed, glow: 0.74 }).sides(0, p.w, z, p.l / 2, y0, y1, 'rn', [Math.max(1, Math.round(p.l / 4.6)), Math.max(1, Math.round(p.w / 4.6)), n]); t.use({ color: shade(color, 0.8), kind: K.WALL, seed }).sides(0, p.w, z, p.l / 2, y0, y1, 'fo').box(-0.12, p.w + 0.12, z - 0.12, p.l / 2 + 0.12, y1, y1 + 0.9); yield;
+  for (let i = 5, k = 0; i < n; i++, k++) { const y = y0 + i * H - 0.35, art = g.part[(order + k * 3) % 8]!, w = Math.min(p.l * 0.94, 7.6); if (k % 2 === 0) t.sign(art, 'r', -0.2, 0, y, w, 0.68, r.next() * 0.9); else t.sign(art, 'n', Math.min(p.w * 0.5, 3.6), z - 0.16, y, Math.min(p.w * 0.9, 6.6), 0.7, r.next() * 0.9); }
+  for (let i = 0, y = 1.4 + r.range(0, 1); i < 4 && y < y1 - 1; i++, y += 1.12) { const a = g.part[(order + 1 + i * 5) % 8]!; t.blade(a, 0, z + 0.4, y, 2.5, 0.72, r.next() * 0.9); } yield;
+  banner2(site, t, p, y1, r); t.use({ color: rim, glow: 0.9 }); for (const u of [0.3, 0.75]) t.box(-0.26, -0.12, z, p.l / 2, y1 + u, y1 + u + 0.13, 'rb').box(-0.12, p.w, z - 0.26, z - 0.12, y1 + u, y1 + u + 0.13, 'nb'); t.light(-0.4, z, y1 + 0.5, shade(rim, 0.16), 4);
+  if (top) neon(t, top, 'n', Math.min(p.w * 0.45, 5), z + 1.2, y1 + 0.7, Math.min(p.w * 0.95, 11.5) * wide, r); else if (r.chance(0.7)) tank(t, p.w * 0.6, 1, y1 + 0.5, r);
 }
-const banner2 = (site: Site, t: Lot, p: Plot, y1: number, r: Rng): void => { const a = r.pick([13, 21, 25, 30, 1].map((i) => site.signs.tall[i]!)), w = 1.7, h = w / a.ratio; if (y1 > 8 + h * 0.4) t.blade(a, 0, p.l / 2 - 0.6, Math.min(y1 - h - 0.2, 6.2), w, 0.95, r.next() * 0.9); };
+const banner2 = (site: Site, t: Lot, p: Plot, y1: number, r: Rng): void => { const a = r.pick([13, 21, 25, 30, 1].map((i) => site.signs.tall[i]!)), w = 1.7, h = w / a.ratio; if (y1 > 8 + h * 0.4) t.blade(a, 0, p.l / 2 - 0.6, Math.min(y1 - h - 0.2, 6.2), w, 0.78, r.next() * 0.9); };
 
 /** Twenty storeys of everybody gone home, close on both sides: one cleaner, one insomniac, the moon at the end. */
 export function* canyon(t: Lot, p: Plot, r: Rng): Generator<void, void> {

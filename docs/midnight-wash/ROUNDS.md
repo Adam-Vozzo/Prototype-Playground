@@ -37,3 +37,6 @@ bare shoulder at the fork, lamp lenses that stay lit at dawn.
 **Cars, city and effects, back next.** Drivers have bodies that lean and steer, rear tyres show under every bumper, Hako is a noodle van. The city gained staged moments (lit rooms, shrine, ramen cart, beer
 garden) but lost neon in five of nine same-spot pictures, so its balance went back: neon is protected. Rain falls as rain instead of bursting from the vanishing point, smoke stays at the tyres,
 lamp glow has no rim. Still open: the cars' body shadow lies behind the tyres, so they hover; about 3.8 MB/s of garbage outside effects, with pauses up to 28 ms.
+
+**Road and paint, and the sixteen fixed shots retaken.** Better than round 1's in nearly every one. Forks no longer pop, posts are slim, coast is cheaper (44 random places: median 47 draw calls, worst 61, builder's
+count), and a stray bad pixel can't stain the wet road any more. Cars sit on the road: the shadow starts under them. Lesson: photograph a frozen commit on its own port, not the tree people are editing.

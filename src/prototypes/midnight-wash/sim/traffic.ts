@@ -1,6 +1,7 @@
 import { ONE_WAY, TWIN_SEEN, type Leg } from '../core/leg';
+import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, damp, smooth } from '../core/rng';
-import type { Body, CarState, Mods, PlaceId, RoadFrame, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+import type { Body, CarState, Mods, PlaceId, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { DT } from './car';
 import { across, along, forward, laneD, linked, turnoff } from './road';
 
@@ -32,24 +33,26 @@ export const WEAVE = 36;
 /** Share of `slip` that goes each step. */
 export const SLIP = 0.08;
 
-const F = {} as RoadFrame, G = {} as RoadFrame;
+const F = roadFrame(), G = roadFrame();
+/** Numbers of a car that are never fractions. */
+const WHOLE = new Set(['id', 'tint', 'dir', 'blinker', 'lane', 'from', 'branch', 'into', 'out']);
 
 export class Traffic {
   list: Npc[] = [];
   private id = 1;
   private tickN = 0;
   private gaps = [1, 1];
-  constructor(private rng: Rng) {}
+  constructor(private rng: Rng) { fractions(this, new Set(['id', 'tickN'])); }
 
   /** Adds a car. `lane` = lanes - 1 on a two-way road means oncoming. */
   add(leg: Leg, s: number, lane: number, kind: TrafficKind, like?: number): Npc {
     const two = leg.spec.twoWay, dir = two && lane >= forward(leg) ? -1 : 1, h = HABIT[leg.spec.place], [length, width] = SIZES[kind], big = length > 8, pick = this.rng.next();
     const v = like ?? Math.max(8, h.speed + (dir > 0 && !two ? lane * 3.2 : 0) + (big ? -2 : kind === 'taxi' ? 3 : kind === 'kei' ? -1 : 0) + this.rng.range(-1.6, 1.6));
     const hug = two ? dir * (big ? -0.5 : -0.42) : 0, [branch, into] = dir > 0 ? turnoff(leg, lane, pick) : [0, 0];
-    const t: Npc = {
+    const t: Npc = fractions({
       id: this.id++, leg, s, d: (dir > 0 ? laneD(leg, lane, s, branch, into) : leg.lane(lane)) + hug, yaw: 0, vs: v, vd: 0, yawRate: 0, speed: v, kind, tint: this.rng.int(0, 7), length, width, dir, blinker: 0, braking: false, flash: 0,
       lane, from: lane, like: v, branch, into, pick, wait: 0, move: 1, bored: 0, whim: this.rng.range(6, 40), hug, aside: 0, spin: 0, stun: 0, out: -1, dazed: 0, honked: false, slip: 0,
-    };
+    } as Npc, WHOLE);
     this.list.push(t);
     return t;
   }
@@ -64,7 +67,7 @@ export class Traffic {
       const base = dir > 0 ? h.gap : h.oncoming;
       if (!base) { if (dir < 0) return; continue; }
       let last = near;
-      for (const t of this.list) if (t.dir === dir && !t.siren && (t.leg === leg || t.leg.from === leg)) last = Math.max(last, along(t) - here);
+      for (const t of this.list) if (t.dir === dir && !t.siren && (t.leg === leg || t.leg.from === leg)) { const g = along(t) - here; if (g > last) last = g; }
       for (let guard = 0; guard < 16; guard++) {
         const next = last + this.gaps[dir < 0 ? 1 : 0]! * base * thin;
         if (next > h.view) break;
@@ -167,10 +170,10 @@ export class Traffic {
     let mask = (1 << lane) | (n > 2 ? 1 << also : 0), with_: Npc | null = null;
     for (const o of this.list) {
       if (o === t || o.dir < 0 || o.leg !== t.leg || o.hurt) continue;
-      const g = o.leg.start + o.s - a, room = WEAVE + more + (o.length + t.length) / 2, close = t.vs - o.vs;
+      const g = o.leg.start + o.s - a, close = t.vs - o.vs; let room = WEAVE + more + (o.length + t.length) / 2;
       // Whoever is catching up needs room to slow down in as well.
-      const brake = close * (g > 0 ? 1 : -1) > 0 ? close * close / 4 + Math.abs(close) * 0.6 : 0;
-      if (g < -room - brake || g > room + brake) continue;
+      if (close * (g > 0 ? 1 : -1) > 0) room += close * close / 4 + Math.abs(close) * 0.6;
+      if (g < -room || g > room) continue;
       mask |= 1 << o.lane; if (o.move < 1) mask |= 1 << o.from;
       if (o.lane !== lane && g > 0 && (!with_ || g < along(with_) - a)) with_ = o;
     }
@@ -190,7 +193,7 @@ export class Traffic {
     this.lead = 1e9; this.leadV = 0;
     for (const o of this.list) {
       if (o === t || o.dir !== t.dir) continue;
-      this.front(t, a, o, o.length, o.vs, o.width);
+      { const g = (along(o) - a) * t.dir - (o.length + t.length) / 2; if (g >= -1 && g <= 90 && g <= this.lead) this.front(t, a, o, o.length, o.vs, o.width); } // the same test as inside, first: most cars are nowhere near
       // Merging before a fork: let the one ahead go first.
       if (o.leg === L && o.branch === t.branch && o.into === t.into && t.dir > 0 && t.s > L.length - 420 && o.s > t.s) { const g = o.s - t.s - (o.length + t.length) / 2; if (g < this.lead) { this.lead = Math.max(0.5, g); this.leadV = o.vs; } }
     }

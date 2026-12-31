@@ -1,5 +1,6 @@
+import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, lerp } from '../core/rng';
-import type { Body, CarState, DriveInput, RoadFrame } from '../core/types';
+import type { Body, CarState, DriveInput } from '../core/types';
 import { CAR_WIDTH, DT, type Rig } from './car';
 import { across, along, forward, linked, nose } from './road';
 
@@ -27,7 +28,7 @@ export interface Manner {
 }
 export const DECENT: Manner = { brave: 0.9, think: 0.1, room: 0.55, line: 0.5, slides: 0, wander: 0.1, keys: false, sight: 3.2 };
 
-const F = {} as RoadFrame;
+const F = roadFrame();
 
 /** Drives a car with the same wheel and pedals a person has. Used by rivals, police and the test pilots. */
 export class Driver {
@@ -39,7 +40,7 @@ export class Driver {
   limit = 1e9;
   private wait = 0; private drift = 0; private driftAt = 0; private key = 0; private keyFor = 0;
   readonly out: DriveInput = { steer: 0, throttle: 1, brake: 0, slide: false, boost: false, flash: false, lookBack: false };
-  constructor(public manner: Manner, private rng: Rng) {}
+  constructor(public manner: Manner, private rng: Rng) { fractions(this); fractions(this.out); fractions(manner); }
 
   step(c: CarState, seen: Seen[], dt = DT, rig?: Rig): DriveInput {
     const M = this.manner, L = c.leg, v = c.speed, o = this.out;

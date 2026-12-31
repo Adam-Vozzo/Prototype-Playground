@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { fractions, roadFrame } from '../core/fractions';
 import { clamp, damp, lerp, smooth } from '../core/rng';
-import type { RoadFrame, SimEvent } from '../core/types';
+import type { SimEvent } from '../core/types';
 import type { Sim } from '../sim/sim';
 
 const DEG = Math.PI / 180;
@@ -17,8 +18,9 @@ export class ChaseCamera {
   private shake = 0; private punch = 0; private t = 0;
   /** Shoves that spring back: sideways, forwards, up. Metres. */
   private kick = [0, 0, 0]; private bob = 0;
-  private f = {} as RoadFrame; private g = {} as RoadFrame; private p = [0, 0, 0]; private car = [0, 0, 0];
+  private f = roadFrame(); private g = roadFrame(); private p = [0, 0, 0]; private car = [0, 0, 0];
   private was = -1e9; private sim: Sim | null = null;
+  constructor() { fractions(this); }
 
   /** Forget everything smoothed: a new road, or a photograph. The next update frames the car from scratch. */
   snap(): void { this.was = -1e9; }

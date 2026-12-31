@@ -1,3 +1,4 @@
+import { roadFrame } from './fractions';
 import { Rng, clamp, lerp, smooth } from './rng';
 import type { LegSpec, PlaceId, RoadFrame } from './types';
 
@@ -140,7 +141,7 @@ export class Leg {
   }
 
   /** The road at s. Clamped at the ends; pass an `out` in hot loops. */
-  at(s: number, out: RoadFrame = {} as RoadFrame): RoadFrame {
+  at(s: number, out: RoadFrame = roadFrame()): RoadFrame {
     const f = clamp(s / STEP, 0, this.count - 1), i = Math.min(Math.floor(f), this.count - 2), t = f - i;
     const D = this.data, a = i * 8, b = a + 8;
     // Written out: asked for thousands of times a second, even a small helper in here leaves garbage behind.
@@ -164,7 +165,7 @@ export class Leg {
   /** Centre of lane i at s, for lane 0 on the left. */
   lane(i: number): number { return (i - (this.spec.lanes - 1) / 2) * LANE; }
 }
-const tmp = {} as RoadFrame;
+const tmp = roadFrame();
 
 /** Builds the leg(s) after `from` and hangs them on `from.next`. `from` must have been made with endHalf = forkHalf() if there are two. */
 export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined): Leg[] {

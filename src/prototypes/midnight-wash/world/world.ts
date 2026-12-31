@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { roadFrame } from '../core/fractions';
 import { LAMPS, type Leg } from '../core/leg';
 import { clamp, Rng, smooth } from '../core/rng';
-import type { PlaceId, RoadFrame } from '../core/types';
+import type { PlaceId } from '../core/types';
 import { glowMaterial, shared, worldMaterial } from '../paint/materials';
 import { Glows, Mesher } from '../paint/mesher';
 import type { PlaceMix } from '../paint/mood';
@@ -36,7 +37,7 @@ export class World {
   private parked = false;
   /** How much the air already belongs to each place. */
   private at: PlaceMix | null = null;
-  private eye = new THREE.Vector3(); private here = {} as RoadFrame;
+  private eye = new THREE.Vector3(); private here = roadFrame();
   private lastLeg: Leg | null = null; private lastS = -1;
   private paint = worldMaterial();
   private glow = glowMaterial();

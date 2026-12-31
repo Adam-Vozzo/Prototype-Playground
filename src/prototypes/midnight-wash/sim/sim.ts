@@ -25,8 +25,9 @@
  * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
  */
 import { FORK_RUN, follow, forkHalf, Leg } from '../core/leg';
+import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, damp, smooth } from '../core/rng';
-import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, RoadFrame, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { CAR_LENGTH, CAR_WIDTH, DT, Rig, drive, newCar, reach } from './car';
 import type { Seen } from './driver';
 import { Law } from './law';
@@ -49,7 +50,9 @@ const NEAR = 1.15;
 const CHAIN = 4.5;
 /** Metres apart (middle to middle) within which a duel costs neither of you anything. */
 const CLOSE = 12;
-const SHOW = {} as RoadFrame, HERE = {} as RoadFrame;
+const SHOW = roadFrame(), HERE = roadFrame();
+/** What contacts() measured, for one(). Numbers handed over as arguments a hundred times a frame are garbage a moment later; these stay put. */
+const N = { gap: 0.5, dd: 0.5, l: 0.5, w: 0.5, mass: 0.5, wide: 0.5, long: 0.5, tow: 0.5 };
 
 /**
  * The game with no pictures. Steps at a fixed DT, knows nothing about three.js or the DOM, and can be run headless.
@@ -96,12 +99,13 @@ export class Sim {
   private plan: RoutePlan;
 
   constructor(plan: RoutePlan, stats: CarStats, readonly rivals: (id: string) => RivalSkill, seed = 1, had: Had = {}) {
-    this.plan = plan; this.mods = had.mods ?? neutral();
+    this.plan = plan; this.mods = fractions(had.mods ?? neutral());
+    fractions(this, new Set(['guards'])); fractions(this.duel); fractions(this.chain); fractions(this.cargo); fractions(this.law); fractions(this.later);
     this.rng = new Rng(seed); this.cars = new Traffic(this.rng.fork('traffic')); this.police = new Law(this.rng.fork('law'));
     const next = plan.after(plan.first.id);
     this.leg = new Leg(plan.first, { x: 0, y: 0, z: 0, heading: 0 }, { endHalf: next.length > 1 ? forkHalf(next[0]!, next[1]!) : undefined });
     this.grow(this.leg);
-    this.car = { ...newCar(this.leg, stats), s: 30, d: this.leg.lane(this.leg.spec.twoWay ? 0 : Math.min(1, this.leg.spec.lanes - 1)), vs: 25, speed: 25, gear: 3 };
+    this.car = Object.assign(newCar(this.leg, stats), { s: 30, d: this.leg.lane(this.leg.spec.twoWay ? 0 : Math.min(1, this.leg.spec.lanes - 1)), vs: 25, speed: 25, gear: 3 });
     this.car.body = had.body ?? stats.bodyMax; this.car.nerve = had.nerve ?? 30; this.car.heat = had.heat ?? 15;
     this.cars.fill(this.leg, 30, this.mods, 1.15, 120);
     this.enter(this.leg);
@@ -124,7 +128,7 @@ export class Sim {
   }
   fit(stats: CarStats, mods = this.mods): void {
     const c = this.car, body = c.body / c.stats.bodyMax, nerve = c.nerve / c.stats.nerveMax;
-    c.stats = stats; this.mods = mods; c.body = body * stats.bodyMax; c.nerve = nerve * stats.nerveMax;
+    c.stats = fractions(stats); this.mods = fractions(mods); c.body = body * stats.bodyMax; c.nerve = nerve * stats.nerveMax;
   }
 
   /** Places one car `ahead` metres on, in `lane` (the last lane of a two-way road is oncoming). */
@@ -309,10 +313,10 @@ export class Sim {
     for (const t of this.cars.list) {
       const gap = along(t) - here; if (gap > 60 || gap < -16 || !linked(t.leg, c.leg)) continue;
       const cop = t.siren ? this.police.bodyOf(t) : null;
-      tow = Math.max(tow, this.one(t, t.dir, gap, across(c, t), t.length, t.width, WEIGHT[t.kind], wide, long, t.id, cop, t));
+      N.gap = gap; N.dd = across(c, t); N.l = t.length; N.w = t.width; N.mass = WEIGHT[t.kind]; N.wide = wide; N.long = long; this.one(t, t.dir, t.id, cop, t); if (N.tow > tow) tow = N.tow;
     }
     const r = this.foe;
-    if (r && linked(r.car.leg, c.leg)) { const gap = along(r.car) - here; if (Math.abs(gap) < 60) tow = Math.max(tow, this.one(r.car, 1, gap, across(c, r.car), CAR_LENGTH, 2 * reach(r.car), r.car.stats.mass, wide, long, 0, r, null)); }
+    if (r && linked(r.car.leg, c.leg)) { const gap = along(r.car) - here; if (Math.abs(gap) < 60) { N.gap = gap; N.dd = across(c, r.car); N.l = CAR_LENGTH; N.w = 2 * reach(r.car); N.mass = r.car.stats.mass; N.wide = wide; N.long = long; this.one(r.car, 1, 0, r, null); if (N.tow > tow) tow = N.tow; } }
     c.draft = clamp(c.draft + clamp(tow - c.draft, -1.3 * DT, 1.9 * DT), 0, 1);
     // About to clip somebody's corner by a hand's width? You breathe in. Never against your steering.
     if (this.brush && c.steer * this.brush > -0.35) c.vd += this.brush * 7 * DT;
@@ -333,13 +337,13 @@ export class Sim {
     }
   }
 
-  /** You and one other car: slipstream, touching, or only just not. Returns how much tow it gives. */
-  private one(b: Body, dir: number, gap: number, dd: number, l: number, w: number, mass: number, wide: number, long: number, id: number, other: { car: CarState; rig: Rig } | null, t: Npc | null): number {
-    const c = this.car, M = this.mods, touch = long + l / 2, half = wide + w / 2, side = (Math.sign(dd) || 1) as -1 | 1, v = b.vs * dir, rel = c.vs - v;
-    let tow = 0;
+  /** You and one other car: slipstream, touching, or only just not. Everything measured comes in through N, and how much tow it gives goes out the same way. */
+  private one(b: Body, dir: number, id: number, other: { car: CarState; rig: Rig } | null, t: Npc | null): void {
+    const gap = N.gap, dd = N.dd, l = N.l, w = N.w, mass = N.mass, wide = N.wide, long = N.long, c = this.car, M = this.mods, touch = long + l / 2, half = wide + w / 2, side = (Math.sign(dd) || 1) as -1 | 1, v = b.vs * dir, rel = c.vs - v;
+    N.tow = 0;
     if (dir > 0 && c.speed > 22) {
       const room = gap - touch, far = (l > 8 ? 46 : 38) * M.draftReach;
-      if (room > 0 && room < far && Math.abs(dd) < (0.55 + w * 0.42) * M.draftWide) tow = clamp(1.15 - room / far, 0, 1);
+      if (room > 0 && room < far && Math.abs(dd) < (0.55 + w * 0.42) * M.draftWide) N.tow = clamp(1.15 - room / far, 0, 1);
     }
     if (Math.abs(gap) < touch && Math.abs(dd) < half) {
       const deepLong = touch - Math.abs(gap), deepSide = half - Math.abs(dd);
@@ -363,7 +367,7 @@ export class Sim {
         if (this.rig.grace > 0.25) { this.events.push({ t: 'bump', power, id, s: c.s + clamp(gap, -2, 2), d: c.d + side * wide, side }); this.hurt((1 + power * 9) * M.hitDamage * (id ? 1 : 0.5), this.rig, power * 0.5); this.gain(M.hitNerve); }
         this.rig.clean = false; this.rig.grace = Math.min(this.rig.grace, 0.2);
       }
-      return tow;
+      return;
     }
     const ahead = gap * (rel > 0 ? 1 : -1) - touch, late = Math.abs(dd) - half;
     if (id && ahead > 0 && gap > 0 && ahead < rel * 0.8 && late < 0.12 && late > -0.6 && !this.brush) this.brush = -side;
@@ -383,7 +387,6 @@ export class Sim {
       if (!t.honked && this.rng.chance(0.12 + power * 0.4)) { t.honked = true; this.events.push({ t: 'horn', id, side }); }
       this.police.saw(this, 0.35 + power * 0.4);
     }
-    return tow;
   }
 
   /** Momentum, as you'd expect, and the lighter one goes flying. */
@@ -427,7 +430,7 @@ export class Sim {
   }
   private call(id: string, s: number): void {
     this.foe = new Rival(this.rivals(id), this.leg, s, this.rng.fork(id)); this.due = null;
-    this.duel = { on: false, you: 100, them: this.foe.skill.spirit, gap: 0, time: 0, round: 1, rounds: this.foe.skill.rounds };
+    this.duel = fractions({ on: false, you: 100, them: this.foe.skill.spirit, gap: 0, time: 0, round: 1, rounds: this.foe.skill.rounds });
   }
 
   private begin(r: Rival): void {
