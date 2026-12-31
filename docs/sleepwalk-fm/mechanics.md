@@ -42,6 +42,8 @@ Trio plays the shade in Other You and Dead Air. The pink lookout rises and the s
 
 Velvet takes a narrow step under a layered cloak. Each wing wraps from the clasp around the shoulder to the back. The side view was inferred from the two drawings. A plum fold falls between the eyespots, with the pink stripe turning down both sides. Keep the pale hem, tilted pupils and hooked stripe visible when checking new angles. The lantern brightens and the wings lift below the ruff when calling.
 
+As Velvet gains speed she pitches forward. The lining and wings stream behind the collar, rise on each footfall and swing forward when she brakes. Releasing movement from a full run on level ground carries her about 0.86 units. Steering and reversing still use full grip. In the tuning panel, use the Velvet tab to adjust the sweep and lean together or change the coast time separately.
+
 Trio rolls from heel to toe under a vented coat. The satchel stays on the same hip as Trio turns, following the front illustration. The boot test samples both meshes against the ground while walking, running and stopping. The profile test checks the patterned wings themselves for gaps on both sides at three heights through a stride.
 
 Checked the silhouettes against the front and rear illustrations, then inspected the profiles, overhead view, walking, calling, throwing and theft poses. Both characters appear together in dreams 3 and 9. For a human playtest, try calling and throwing together during a raid on a phone. Can you spot which followers changed sides when the wings are open?

@@ -157,6 +157,7 @@ export function display(canvas: HTMLCanvasElement) {
       calm: boolean,
       zoom: number,
       bend: number,
+      flow: number,
     ) => {
       const p = game.player;
       if (game.panic > panic + 1 && panic > 0) surge = 1;
@@ -201,7 +202,7 @@ export function display(canvas: HTMLCanvasElement) {
       mount(heroBase, p.x, p.z);
       mount(tvBase, game.tv.x, game.tv.z);
       if (game.rival) mount(shadeBase, game.rival.x, game.rival.z);
-      hero(game, t, dt, call, calm);
+      hero(game, t, dt, call, calm, flow);
       const r = game.rival;
       shade?.(game, t, dt, calm);
       if (rivalWave && r) {

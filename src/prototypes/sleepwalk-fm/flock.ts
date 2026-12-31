@@ -193,11 +193,12 @@ export class Flock {
     }
   }
 
-  private move(dt: number, dx: number, dz: number) {
+  private move(dt: number, dx: number, dz: number, coastMs: number) {
     const p = this.player,
       t = this.time;
     const speed = (this.rush ? 11.6 : 7.8) / Math.max(1, Math.hypot(dx, dz));
-    const grip = 1 - Math.exp(-dt * (dx || dz ? 15 : 11));
+    // A little more travel on release, but full grip when steering or reversing.
+    const grip = 1 - Math.exp(-dt * (dx || dz ? 15 : 1000 / coastMs));
     p.vx += (dx * speed - p.vx) * grip;
     p.vz += (dz * speed - p.vz) * grip;
     if (dx || dz) {
@@ -428,10 +429,10 @@ export class Flock {
     this.heads[cell] = i;
   }
 
-  step(dt: number, dx: number, dz: number, call: boolean, fling: boolean) {
+  step(dt: number, dx: number, dz: number, call: boolean, fling: boolean, coastMs = 118) {
     if (this.won) return;
     this.time += dt;
-    this.move(dt, dx, dz);
+    this.move(dt, dx, dz, coastMs);
     const reachLimit = fling ? 3 : this.dream === 6 ? 10 : 7;
     const lastRadius = this.radius;
     this.radius = call ? Math.min(reachLimit, Math.max(1, this.radius) + dt * 8) : 0;

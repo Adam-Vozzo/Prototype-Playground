@@ -90,7 +90,21 @@ const detailPaint: Record<Detail, string> = {
   leather: `col+=vec3(.17,.098,.042)*smoothstep(.28,.49,mottling(local*91.));`,
   lining: `col*=.33+.76*smoothstep(.30,.414,length(local.xz));`,
 };
-function surface(finish: Finish, detail: Detail = 'plain') {
+// Both layers bend around the same seam. The leading edge stays near
+// the clasp while the back opens up in the slipstream.
+const bendCloth = `
+  uniform float bend;
+  vec3 drapeWing(vec3 p, inout vec3 n) {
+    float arc=bend*smoothstep(.0,1.27,-position.y+.16)*(.84-.67*position.z);
+    float c=cos(arc), s=sin(arc);
+    mat2 curl=mat2(c,s,-s,c);
+    p.yz=vec2(0.,position.z)+curl*(p.yz-vec2(0.,position.z));
+    n.yz=curl*n.yz;
+    return p;
+  }
+`;
+
+function surface(finish: Finish, detail: Detail = 'plain', bend?: T.IUniform<number>) {
   const style = {
     felt: [182, 0.082, 0.79],
     glaze: [118, 0.39, 0.09],
@@ -101,14 +115,18 @@ function surface(finish: Finish, detail: Detail = 'plain') {
   return new T.ShaderMaterial({
     vertexColors: true,
     fog: true,
-    uniforms: T.UniformsUtils.clone(T.UniformsLib.fog),
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...(bend && { bend }) },
     vertexShader: `
       #include <fog_pars_vertex>
+      ${bend ? bendCloth : ''}
       varying vec3 local, nView, tint;
       varying vec2 st;
       void main(){
-        local=position; nView=normalMatrix*normal; tint=color;st=uv;
-        vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+        local=position; tint=color;st=uv;
+        vec3 n=normal;
+        vec3 p=${bend ? 'drapeWing(position,n)' : 'position'};
+        nView=normalMatrix*n;
+        vec4 mvPosition=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
@@ -362,9 +380,16 @@ function walker(scene: T.Object3D, shade: boolean) {
 // Pigment stays on the cloth as it lifts. The gold spots open into eyes on a call.
 function wingMaterial() {
   return new T.ShaderMaterial({
-    uniforms: { openEye: { value: 0 }, lift: { value: 0 }, hem: { value: 0 }, trail: { value: 0 } },
+    uniforms: {
+      openEye: { value: 0 },
+      lift: { value: 0 },
+      hem: { value: 0 },
+      trail: { value: 0 },
+      bend: { value: 0 },
+    },
     side: T.DoubleSide,
     vertexShader: `
+      ${bendCloth}
       attribute float drape;
       uniform float lift, hem, trail;
       varying vec2 cloth;
@@ -377,17 +402,19 @@ function wingMaterial() {
         float a=lift;
         mat2 pin=mat2(cos(a),-sin(a),sin(a),cos(a));
         local=position;
-        nView=normalMatrix*normal;
         vec2 pivot=vec2(.27,-.085);
         vec2 pinned=mix(pin*position.xy,position.xy-pivot+pin*pivot,smoothstep(.056,.332,-position.y));
         // Delay the velvet edge behind the shoulder. Keep the clasp fixed.
         float edge = smoothstep(.2,1.,-position.y);
         pinned.x += hem * edge * edge;
         pinned.y += hem * edge * (.46 + position.z);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(pinned,position.z+trail*edge,1.);
+        vec3 n=normal;
+        vec3 p=drapeWing(vec3(pinned,position.z+trail*edge),n);
+        nView=normalMatrix*n;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
       }`,
     fragmentShader: `
-      uniform float openEye;
+      uniform float openEye, bend;
       varying vec2 cloth;
       varying float outside,fold;
       ${lighting}
@@ -436,7 +463,10 @@ function wingMaterial() {
         if(!gl_FrontFacing) col=purple*.23;
         col*=.34+.66*smoothstep(0.,.046,u);
         col*=1.-.52*smoothstep(.738,.851,u)*smoothstep(.82,.924,cloth.y);
-        gl_FragColor=vec4(shadeToy(col,200.,.042,.56)*(.23+.96*smoothstep(.09,.45,cloth.y)),1.);
+        vec3 pile=shadeToy(col,200.,.042,.56)*(.23+.96*smoothstep(.09,.45,cloth.y));
+        // Keep a warm rim on the thin, upturned edge in bright dreams.
+        float rim=smoothstep(.19,.54,bend)*smoothstep(.57,.86,cloth.y)*(1.-smoothstep(.04,.37,abs(normalize(nView).z)));
+        gl_FragColor=vec4(mix(pile,vec3(.42,.073,.107),.61*rim),1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -620,6 +650,23 @@ function ruff(body: T.Group) {
   mesh(body, geo, mat);
 }
 
+// Closed-form damped spring. Keep the velocity through interruptions,
+// even when a new step or a turn starts halfway through a rebound.
+function spring(decay: number, frequency: number) {
+  let value = 0,
+    velocity = 0;
+  return (target: number, dt: number) => {
+    const delta = value - target;
+    const fade = Math.exp(-decay * dt);
+    const c = Math.cos(frequency * dt);
+    const s = Math.sin(frequency * dt) / frequency;
+    const b = velocity + decay * delta;
+    value = target + fade * (delta * c + b * s);
+    velocity = fade * (velocity * c - (decay * b + frequency * frequency * delta) * s);
+    return value;
+  };
+}
+
 export function velvet(scene: T.Object3D) {
   const { body, step, gait, footwork } = walker(scene, false);
   const head = group(body, 0, 0.91);
@@ -714,9 +761,7 @@ export function velvet(scene: T.Object3D) {
   ).scale.y = 1.47;
 
   const shape = wing();
-  const lining = wing(true),
-    liningPaint = surface('velvet', 'liningInside');
-  liningPaint.side = T.DoubleSide;
+  const lining = wing(true);
   const halves = sides.map((s) => {
     const side = group(body);
     side.scale.x = s;
@@ -737,21 +782,25 @@ export function velvet(scene: T.Object3D) {
     const pigment = wingMaterial();
     const mantle = mesh(wingRoot, shape, pigment);
     mantle.name = s === 1 ? 'Right wing' : 'Left wing';
+    const under = { value: 0 };
+    const liningPaint = surface('velvet', 'liningInside', under);
+    liningPaint.side = T.DoubleSide;
     const skirt = mesh(side, lining, liningPaint, 0, 0.765, 0);
     skirt.scale.set(0.94, 1, 0.91);
-    return { antenna, eye, wingRoot, pigment, skirt };
+    return { antenna, eye, wingRoot, pigment, skirt, under, billow: spring(10, 18) };
   });
+  const lean = spring(12, 12);
   let open = 0,
     inhale = 0,
     exhale = 0,
     wasCalling = false;
-  let previousYaw = 0,
+  let previousYaw: number | undefined,
     bank = 0,
     momentum = 0,
     volley = 0;
   const strokes = sides.map(() => ({ scoop: 0, cast: 0, finish: 0, flick: 0 }));
 
-  return (game: Flock, t: number, dt: number, call: boolean, calm: boolean) => {
+  return (game: Flock, t: number, dt: number, call: boolean, calm: boolean, flow = 1) => {
     const p = game.player;
     const energy = calm ? 0.28 : 1;
     const breath = Math.sin(3 * t);
@@ -814,10 +863,12 @@ export function velvet(scene: T.Object3D) {
     const sway = step(p, dt, calm);
     const { phase, weight, speed } = gait;
     const idle = 1 - weight;
-    const turn = p.angle - previousYaw;
+    const turn = p.angle - (previousYaw ?? p.angle);
     previousYaw = p.angle;
-    const yawRate = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(dt, 1 / 60);
-    bank += (weight * T.MathUtils.clamp(yawRate * 0.11, -1, 1) - bank) * (1 - Math.exp(-dt * 13));
+    // Integrate angle deltas so a 60 Hz steering update gives the same
+    // response when several frames render between simulation steps.
+    const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
+    bank = T.MathUtils.clamp(bank * Math.exp(-dt * 12) + weight * delta * 0.86, -1, 1);
     momentum += (speed - momentum) * (1 - Math.exp(-dt * 8));
     const brake = T.MathUtils.clamp((momentum - speed) / 5, -1, 1);
 
@@ -826,6 +877,8 @@ export function velvet(scene: T.Object3D) {
     const bob = -Math.cos(phase * 2 - 0.84) * weight;
     const nod = Math.sin(phase * 2 - 1.17) * weight;
     const stride = Math.cos(phase) * weight;
+    const run = Math.min(1.22, speed / 7.8);
+    const surge = lean(0.123 * run + 0.115 * brake, dt) * flow;
     const load = 0.077 * pull + 0.056 * tuck + 0.047 * settle;
     const rise = 0.065 * push + 0.053 * spread + 0.03 * bloom;
     const stretch = energy * (0.025 * bob + 0.012 * idle * breath + 0.51 * (rise - load) + 0.012 * pulse);
@@ -835,17 +888,18 @@ export function velvet(scene: T.Object3D) {
       0.55 +
         energy *
           (weight * 0.031 +
-            0.042 * bob +
+            (0.042 + 0.018 * run * flow) * bob +
             idle * 0.012 * breath +
             rise -
             load +
             0.022 * pulse -
             0.039 * follow),
-      energy * (0.08 * push - 0.044 * pull),
+      energy * (0.08 * push - 0.044 * pull + 0.078 * brake * flow),
     );
     body.rotation.set(
       energy *
         (speed * 0.012 +
+          surge +
           0.026 * nod +
           0.13 * brake +
           0.135 * tuck -
@@ -861,7 +915,8 @@ export function velvet(scene: T.Object3D) {
       -0.063 +
         energy *
           (0.047 * breath * idle -
-            0.079 * weight +
+            0.079 * weight -
+            0.68 * surge +
             0.049 * bob -
             0.142 * spread +
             0.138 * tuck -
@@ -871,17 +926,24 @@ export function velvet(scene: T.Object3D) {
       energy * (0.071 * Math.sin(t * 2.8) * idle + 0.069 * stride + 0.11 * bank - 0.11 * flourish),
     );
     lamp.rotation.set(
-      energy * (-0.14 * weight - 0.118 * nod - 0.33 * spread - 0.34 * follow - 0.31 * Math.max(brake, 0)),
+      energy *
+        (-0.14 * weight - surge - 0.118 * nod - 0.33 * spread - 0.34 * follow - 0.31 * Math.max(brake, 0)),
       0,
       energy * (0.256 * sway + 0.085 * Math.sin(t * 3.5) - 0.56 * twist - 0.22 * bank + 0.16 * flourish),
     );
     light.uniforms.glow.value = Math.min(1, open * 0.83 + pulse * 0.17 + 0.96 * push);
 
     const blink = smooth(Math.abs(((t + 0.7) % 4) - 2), 0.023, 0.134);
-    halves.forEach(({ antenna, eye, wingRoot, pigment, skirt }, i) => {
+    halves.forEach(({ antenna, eye, wingRoot, pigment, skirt, under, billow }, i) => {
       const s = sides[i];
       const { scoop, cast, finish, flick } = strokes[i];
       const opposite = strokes[1 - i];
+      // A broad wave on each stride, with a smaller kick on each footfall.
+      // Let the outside wing catch more air in a turn.
+      const drift = billow(0.4 * run - 0.42 * brake - 0.16 * s * bank, dt);
+      const wake = flow * (1 - 0.48 * spread) * (1 - 0.7 * cast);
+      const wave = run * (0.141 * s * Math.sin(phase - 1.03) + 0.115 * Math.cos(phase * 2 - 1.92));
+      const sail = T.MathUtils.clamp(wake * (drift + wave), -0.15, 0.73);
       const flutter = open * Math.sin(beat * 2 - 0.78 + s * 0.42);
       antenna.rotation.z =
         -0.055 +
@@ -904,6 +966,7 @@ export function velvet(scene: T.Object3D) {
         energy *
           (0.013 * breath +
             weight * 0.056 +
+            0.24 * sail +
             0.039 * s * sway +
             0.102 * flutter +
             0.062 * s * flourish +
@@ -914,16 +977,18 @@ export function velvet(scene: T.Object3D) {
         energy * (0.034 * weight + 0.07 * spread + 0.21 * scoop - 0.34 * flick + 0.153 * opposite.cast);
       skirt.rotation.x =
         energy *
-        (0.125 * weight -
+        (0.088 * weight -
           0.026 * s * stride +
           0.047 * nod -
           0.086 * flick +
           0.18 * opposite.cast +
           0.16 * scoop);
+      pigment.uniforms.bend.value = energy * sail;
+      under.value = energy * (sail - 0.32 * Math.max(0, sail) - 0.055 * wake * run);
       pigment.uniforms.openEye.value = open;
       pigment.uniforms.lift.value = wingRoot.rotation.z;
       pigment.uniforms.hem.value =
-        energy * (0.024 * nod + 0.051 * pulse + 0.113 * (flick - cast) + 0.052 * settle);
+        energy * (0.024 * nod + 0.21 * wake * wave + 0.051 * pulse + 0.113 * (flick - cast) + 0.052 * settle);
       pigment.uniforms.trail.value =
         energy * (-0.065 * weight + 0.036 * s * stride - 0.163 * cast + 0.126 * finish - 0.049 * flutter);
     });
