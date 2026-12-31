@@ -88,3 +88,7 @@ near-miss strokes like white blades, glare boards floating, and road lettering s
 ## 3: Rivals that fight back, a kinder start
 
 Under way: duels with lead changes, the first minute, balance (sharp 86% of first nights, novices 0%), a wreck that says what hit you, nights you can resume, coast lights, rest areas for each place.
+
+**Round 3, coast:** accepted. A village on a bend towards the sea in every leg, with the train timed to it (6 of 6 dusk legs); longest planned unlit run 100 m over 60 legs. Subject nameable in 10 of a new random 12. Watch: about 17 cottages a leg may repeat; nobody has driven a whole leg to judge.
+**Round 3, first minute and wreck:** in, not yet played by real hands. First night, median of 30 bots: something to steer round at 5 s, near miss at 8.5 s, a rival in reach at 17 s (65 s in the first playtest). Nights can be resumed from the last fork; later nights open on any road; fog pays double.
+**Round 3, paint:** accepted. Overhead lamps in fog no longer leave a tan sheet; white cars stay white away from lamps; near ground darker in fog and rain on the coast. Small gain only: coast fog is still mostly blue because the sky fills half the frame (darkest twentieth 0.095, wanted 0.06).

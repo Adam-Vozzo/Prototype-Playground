@@ -223,14 +223,15 @@ void main() {
     seen = max(mix(vec3(dot(seen, vec3(0.3, 0.56, 0.14))), seen, 1.3), 0.0);
     seen *= 1.0 + 1.6 * smoothstep(0.35, 1.4, max(seen.r, max(seen.g, seen.b)));
     seen *= 1.0 - 0.6 * black * (1.0 - smoothstep(0.03, 0.3, dot(seen, vec3(0.3, 0.56, 0.14)))); // in the black hours only lights lie on the water, not the dull sky round them
+    { float hot = max(seen.r, max(seen.g, seen.b)), rich = black * uRain * smoothstep(0.15, 0.7, hot); seen *= mix(vec3(1.0), mix(vec3(1.5), vec3(2.0, 1.4, 0.9), smoothstep(0.2, 0.6, (seen.r - seen.b) / max(hot, 0.01))), rich); } // and in rain they are the richest thing there is, a lamp more amber than itself
     float k = min(1.0, pow(s.gloss, 0.46) * mix(0.56, 1.0, graze) * mix(0.66 + 0.5 * smoothstep(0.35, 0.6, stroke.r), 1.15, puddle));
     lit = lit * (1.0 - min(0.75, k * 0.65)) + min(seen, vec3(3.0)) * k; shine = clamp(max(seen.r, max(seen.g, seen.b)) * k - 0.35, 0.0, 1.0) * 0.3;
   }
   // Fog or rain in the black hours: the picture steps back from you, darkest at your feet, paler with every layer. What has light on it stays out of that, and keeps its colour.
   float deep = black * max(uFog, 0.6 * uRain) * (said ? 0.4 : 1.0);
   if (deep > 0.01) {
-    float has = smoothstep(0.08, 0.32, max(lit.r, max(lit.g, lit.b))); lit *= mix(1.0, 0.42 + 0.58 * smoothstep(12.0, 105.0, vDist), deep * (1.0 - has));
-    lit = max(mix(vec3(dot(lit, vec3(0.3, 0.56, 0.14))), lit, 1.0 + 0.3 * deep * has), 0.0);
+    float has = smoothstep(0.08, 0.32, max(lit.r, lit.g * 0.75)); lit *= mix(1.0, 0.36 + 0.64 * smoothstep(12.0, 105.0, vDist), deep * (1.0 - has)); // blue is never the light here
+    lit = max(mix(vec3(dot(lit, vec3(0.3, 0.56, 0.14))), lit, 1.0 + 0.12 * deep * has), 0.0) * mix(vec3(1.0), vec3(1.2, 0.93, 0.72), max(deep, 0.9 * black * uRain * float(!said)) * has * step(lit.b, lit.r)); // amber, not lemon
   }
   // ── Air: far things are fewer, paler, cooler washes, palest at their feet.
   float feet = near ? 0.0 : exp(-max(0.0, vWorld.y - uRoadAt.y + 6.0) * 0.045);
@@ -351,8 +352,8 @@ void main() {
     tint = mix(tint, tint * 0.42 + vec3(0.05, 0.045, 0.05), cut(s, e) * 0.85); tint = mix(tint, vec3(0.42, 0.43, 0.46), cut(s, e + 0.13));
   }
   // White paint in the dark is white by its hue, not its brightness: clean and cool, its planes set apart, and warm again under a lamp.
-  float most = max(tint.r, max(tint.g, tint.b)), white = part == 0 ? dark * (1.0 - smoothstep(0.1, 0.32, 1.0 - min(tint.r, min(tint.g, tint.b)) / max(most, 0.01))) * smoothstep(0.4, 0.7, most) * (1.0 - smoothstep(0.1, 0.5, dot(lamp + beamed, vec3(0.3, 0.5, 0.2)))) : 0.0;
-  light = mix(light, vec3(0.8, 1.0, 1.28) * dot(light, vec3(0.3, 0.5, 0.2)) * mix(0.8, mix(1.2, 1.4, cut(up, 0.4)), cut(up, -0.16)), white); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.7 * white);
+  float most = max(tint.r, max(tint.g, tint.b)), white = part == 0 ? dark * (1.0 - smoothstep(0.1, 0.32, 1.0 - min(tint.r, min(tint.g, tint.b)) / max(most, 0.01))) * smoothstep(0.4, 0.7, most) * (1.0 - mix(0.4, 1.0, cut(up, 0.4)) * smoothstep(0.3, 1.0, dot(lamp + beamed, vec3(0.3, 0.5, 0.2)))) : 0.0; // under a lamp only its lit top turns warm; the shaded side stays cool
+  light = mix(light, vec3(0.8, 1.0, 1.28) * dot(light, vec3(0.3, 0.5, 0.2)) * mix(0.8, mix(1.3, 1.5, cut(up, 0.4)), cut(up, -0.16)), white); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.7 * white);
   vec3 c = tint * light, glow = vTint * vInfo.x * 2.2; float bleed = vInfo.x;
   // What a shiny side sees: a dark road, a hard horizon, the sky.
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
