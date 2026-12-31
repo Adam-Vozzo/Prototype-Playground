@@ -1,10 +1,12 @@
 /** Renders the game's sound faster than real time, for scripts/midnight-wash/listen.mjs. Nothing in the game imports this. */
 import { pilot } from '../dev/stage';
-import type { DriveInput, LegKind, LegSpec, PlaceId, SimEvent, Weather } from '../core/types';
+import type { DriveInput, LegKind, LegSpec, PlaceId, SimEvent, TrafficCar, Weather } from '../core/types';
 import { legSpec, Run } from '../run/run';
 import { Sim } from '../sim/sim';
 import { Player, type Scene, type UiSound } from './audio';
-import { voiceOf } from './engines';
+import { voiceFor, voiceOf } from './engines';
+import { rivalById } from '../run/rivals';
+import { Game } from '../game';
 import { Engine, loadWorklet, Road } from './road';
 import { INSTRUMENTS } from './synth';
 import { TRACKS, type TrackId } from './tracks';
@@ -20,7 +22,7 @@ async function render(ctx: OfflineAudioContext, secs: number, dt: number, step: 
 
 /** Idle, four gears, a lift, a cruise, one long pull, then into the limiter. 27 s. */
 export async function engine(id: string, worklet = true): Promise<Take> {
-  const secs = 27, ctx = new OfflineAudioContext(2, secs * SR, SR), e = new Engine(ctx, voiceOf(id), worklet && await loadWorklet(ctx), false); e.out.gain.value = 1; e.out.connect(ctx.destination); let g = 0;
+  const secs = 27, ctx = new OfflineAudioContext(2, secs * SR, SR), e = new Engine(ctx, id.startsWith('@') ? voiceFor(id.slice(1), rivalById(id.slice(1)).car) : voiceOf(id), worklet && await loadWorklet(ctx), false); e.out.gain.value = 1; e.out.connect(ctx.destination); let g = 0;
   return render(ctx, secs, 1 / 60, (t) => {
     let rev = 0, load = 0;
     if (t >= 2 && t < 12) { const u = (t - 2) / 2.5, n = Math.floor(u), lo = [0.12, 0.55, 0.62, 0.68][n]!; if (n > g) { g = n; e.shift(true); } rev = lo + ((0.985 - lo) * (1 - Math.exp(-(u - n) * 2))) / 0.8647; load = 1; }
@@ -50,6 +52,42 @@ export async function drive(o: Drive): Promise<Take> {
     if (!(i % 5)) p.tick();
   });
   stop.abort(); return { ...out, effort };
+}
+export type Against = 'wall' | 'lorry' | 'bus' | 'oncoming' | 'lorryon' | 'car';
+/** The end of a night, in the real game: driving along with the music up, into something at about seven seconds, the words, the page, and the next night at `again`. */
+export async function wreck(what: Against, o: { secs?: number; again?: number; place?: PlaceId; weather?: Partial<Weather>; clock?: number; music?: number; sound?: number } = {}): Promise<Take & { log: string[] }> {
+  const secs = o.secs ?? 24, again = o.again ?? 17, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal), on = what === 'oncoming' || what === 'lorryon', place = o.place ?? (on ? 'coast' : 'bayshore'), log: string[] = []; p.mix.volume(o.music ?? 0.8, o.sound ?? 0.8);
+  const game = new Game(3), spec = legSpec('a', 7, place, 'cruise', o.clock ?? 100, { weather: { rain: 0, wet: 0.35, fog: 0, ...o.weather }, tunnels: [], length: 9000 }), run = new Run(7); (run as { plan: Run['plan'] }).plan = { first: spec, after: () => [] }; game.use(run); game.phase = 'drive';
+  { const c = game.sim.car; c.s = 300; c.vs = c.speed = 40; } await p.load(); await p.prepare(place); await p.mix.music.ready('title'); await p.mix.music.ready('bay'); await p.mix.bank.need(Road.notes(TRACKS.bay.home)); await p.mix.bank.need([0, 1, 2, 3, 4, 5].flatMap((k): ['tink' | 'passby', number][] => [['tink', k], ['passby', Math.min(3, k)]])); await p.mix.bank.need([['cassette', 0], ['cassette', 1]]);
+  let i = 0, was = '', began = false, target: TrafficCar | null = null, dead = false; const wait = (): Promise<void> => new Promise((r) => setTimeout(r, 40));
+  const out = await render(ctx, secs, 1 / 60, async (t) => {
+    i++; const sim = game.sim, c = sim.car;
+    if (!began && t >= again) { began = true; game.begin(5); log.push(`${t.toFixed(2)} next night`); }
+    if (t > 5 && !target && what !== 'wall' && !dead) target = sim.put(on ? 190 : 55, on ? spec.lanes - 1 : 0, what === 'lorry' || what === 'lorryon' ? 'truck' : what === 'bus' ? 'bus' : what === 'car' ? 'sedan' : 'taxi');
+    if (target && !dead) { target.d = c.d; sim.traffic = sim.traffic.filter((q) => q === target || Math.abs(q.d - c.d) > 2.2 || q.s < c.s); }
+    if (t > 5 && !dead) c.body = 1;
+    const go = t > 6 && what === 'wall' ? { steer: 0.7, throttle: 1, brake: 0 } : target ? { throttle: 1, brake: 0 } : {};
+    game.step(1 / 60, pilot(game.sim, dead ? {} : go, dead ? undefined : target?.d));
+    if (game.phase !== was) { was = game.phase; log.push(`${t.toFixed(2)} ${was}`); p.scene(was as Scene, game.sim.leg.spec.place); await wait(); }
+    if (game.phase === 'drive') p.drive(game.sim, 1 / 60, game.run.car);
+    if (game.sim.events.some((e) => e.t === 'wrecked')) { dead = true; log.push(`${t.toFixed(2)} ${game.run.ended?.blow?.what} at ${game.run.ended?.blow?.speed.toFixed(0)} m/s`); }
+    if (i < 4) await wait(); if (!(i % 5)) p.tick();
+  });
+  stop.abort(); return { ...out, log };
+}
+/** Somebody behind you, then past you. Four channels: the whole mix, then only them. `real`: a race as it's raced, started from `real` metres ahead (minus is behind); without it they're led by the hand: far back, close on the left, across to the right, by, and away. `rows`: [seconds, metres ahead of you, metres to your right, your effort, their speed], 60 a second. */
+export async function chase(who: string, o: { real?: number; place?: PlaceId; secs?: number; car?: string; music?: number; weather?: Partial<Weather>; speed?: number } = {}): Promise<Take & { rows: number[][] }> {
+  const secs = o.secs ?? (o.real === undefined ? 30 : 60), ctx = new OfflineAudioContext(4, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal), place = o.place ?? 'bayshore', rows: number[][] = []; p.mix.volume(o.music ?? 0.8, 0.8);
+  const spec = legSpec('a', 7, place, 'duel', 150, { weather: { rain: 0, wet: 0.35, fog: 0, ...o.weather }, tunnels: [], length: 12000, rival: who }), run = new Run(7), sim = new Sim({ first: spec, after: () => [] }, run.stats(), (id) => run.rival(id), 5), c = sim.car; sim.quiet = true; sim.traffic.length = 0; c.s = 300; c.vs = c.speed = o.speed ?? 40;
+  await p.load(); await p.prepare(place);
+  const road = (p as unknown as { road: Road }).road, split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(4); road.them.connect(split); split.connect(merge, 0, 2); split.connect(merge, 1, 3); merge.connect(ctx.destination);
+  let i = 0; const key: [number, number, number][] = [[0, -60, 0], [5, -60, 0], [10, -14, 0], [13, -11, -3], [16, -10, -3], [19, -10, 3], [22, -8, 3], [24, 0, 3], [26, 12, 2], [30, 40, 0]];
+  const out = await render(ctx, secs, 1 / 60, async (t) => {
+    i++; if (i === 2) sim.race(o.real ?? -60); sim.advance(1 / 60, pilot(sim, o.real === undefined && t > 2 ? { steer: 0 } : {})); const r = sim.rival;
+    if (r && o.real === undefined) { let k = key.findIndex(([a]) => a > t); if (k < 1) k = key.length - 1; const [a, g, d] = key[k - 1]!, [b, h, e] = key[k]!, u = Math.min(1, (t - a) / (b - a)); r.s = c.s + g + (h - g) * u; r.d = c.d + d + (e - d) * u; r.speed = r.vs = c.speed + (h - g) / (b - a); if (sim.duel.on) sim.duel.you = sim.duel.them = 100; }
+    p.drive(sim, 1 / 60, o.car ?? 'hachi'); rows.push([t, r ? r.leg.start + r.s - c.leg.start - c.s : 999, r ? r.d - c.d : 0, p.effort, r?.speed ?? 0]); if (i < 4) await new Promise((r) => setTimeout(r, 40)); if (!(i % 5)) p.tick();
+  });
+  stop.abort(); return { ...out, rows };
 }
 /** A whole night in three minutes: title, the bay, a duel on the inner loop, the parking area, the last one, morning. Real sims all the way; only the rounds are cut short. */
 export async function demo(): Promise<Take & { log: string[] }> {

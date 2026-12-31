@@ -1,9 +1,12 @@
 import { createAudio } from '../../../lib/audio';
 import type { PlaceId } from '../core/types';
+import { weatherNow } from '../core/weather';
 import type { Sim } from '../sim/sim';
 import { Mix, TAKES } from './mix';
 import { rivalById } from '../run/rivals';
 import { loadWorklet, Road } from './road';
+import { CLOCK, legNo, LEGS } from '../run/night';
+import { clamp, smooth } from '../core/rng';
 import type { InstrumentId } from './synth';
 import type { TrackId } from './tracks';
 
@@ -23,6 +26,13 @@ const AIR: Partial<Record<Scene, [InstrumentId, number, number][]>> = {
   title: [['rain', 0.11, 0], ['roar', 0.016, 0]], garage: [['hum', 0.05, 0.2], ['rain', 0.05, 0]], parking: [['hum', 0.035, 0.5], ['night', 0.034, 0], ['roar', 0.028, -0.4]], over: [['rain', 0.05, 0]], dawn: [['birds', 0.09, 0], ['waves', 0.1, -0.3]],
 };
 
+/** Minutes after nine, now: roads take time, and the night gets on while you're on them. */
+const minutes = (sim: Sim): number => { const c = sim.car, q = c.leg.spec, n = legNo(q.id), from = CLOCK[n - 1]; return q.clock + clamp(c.s / c.leg.length, 0, 1) * (n > LEGS ? 24 : from === q.clock ? CLOCK[n]! - from : 48); };
+/** How empty it's got: the band starts going home in the green hour, by quarter past three there's hardly anyone, and they're back for the blue. */
+export const emptiness = (clock: number): number => smooth(278, 362, clock) * (1 - smooth(396, 436, clock));
+/** The green hour, when nothing's quite in tune. */
+const illness = (clock: number): number => smooth(255, 290, clock) * (1 - smooth(325, 352, clock));
+
 /** The sound of an evening on any audio context, so the listening tests can run it faster than real time. */
 export class Player {
   readonly mix: Mix;
@@ -36,6 +46,9 @@ export class Player {
   private morning = false;
   /** The last boss to have settled it one way or the other. */
   private settled = '';
+  /** A night that ended against something: since when, when the metal next ticks, when somebody next goes by, when there's a tune through the wall again. */
+  private wreck: { at: number; tick: number; pass: number; tune: number; air: [InstrumentId, number, number][] } | null = null;
+  private hours = { clock: 0, fog: 0 };
   get effort(): number { return this.road?.effort ?? 0; }
   private air: { gain: GainNode; src: AudioBufferSourceNode; pan: StereoPannerNode }[] = [];
   private airWish = 0;
@@ -47,22 +60,38 @@ export class Player {
     const works = await ok; if (this.signal.aborted) return; this.road = new Road(this.mix, works, (o) => void this.mix.music.ready(o.clock >= MORNING ? 'dawn' : o.kind === 'boss' && o.rival ? BOSS[rivalById(o.rival).boss ?? 0]! : TRACK[o.place]));
   }
   /** Everything a drive needs, made while the title's still up. */
-  async prepare(place: PlaceId = 'bayshore'): Promise<void> { await this.mix.bank.need(Road.needs); await this.mix.music.ready(TRACK[place]); }
+  async prepare(place: PlaceId = 'bayshore'): Promise<void> { await this.mix.bank.need(Road.needs); void this.mix.bank.need((['tink', 'passby'] as const).flatMap((i) => Array.from({ length: TAKES[i]! }, (_, k): [InstrumentId, number] => [i, k]))); await this.mix.music.ready(TRACK[place]); }
 
   /** Minutes after 21:00; the night is over at 480. */
-  clock(minutes: number): void { this.mix.music.night = Math.min(1, Math.max(0, minutes / 480)); }
+  clock(now: number, fog = 0): void { this.hours = { clock: now, fog }; this.mix.music.night = clamp(now / 480, 0, 1); }
   scene(name: Scene, place: PlaceId = this.place, boss = this.boss, round = this.round): void {
     const was = this.name, driving = name === 'drive' || name === 'duel'; if (!driving) { boss = 0; round = 0; if (name !== 'parking') this.settled = ''; }
     if (driving ? was === 'dawn' && this.boss === 0 && !this.settled : name !== 'dawn') this.morning = false;
+    if (this.wreck && name !== 'over' && (was === 'over' || !driving)) this.again(driving);
     if (name === was && place === this.place && boss === this.boss && round === this.round) return;
-    const handed = this.boss === 3 && this.morning && !boss; this.name = name; this.place = place; this.boss = boss; this.round = round; const M = this.mix.music;
+    const back = this.back; this.back = false; const handed = this.boss === 3 && this.morning && !boss; this.name = name; this.place = place; this.boss = boss; this.round = round; const M = this.mix.music;
     M.race(name === 'duel' ? Math.max(1, round) : name === 'garage' ? 1 : 0);
     const id: TrackId = driving ? (this.morning ? 'dawn' : boss ? BOSS[boss] : TRACK[place]) : name === 'parking' ? 'park' : name === 'dawn' ? 'dawn' : 'title';
     // Into and out of slow pieces, don't wait for their bar line: it can be three seconds off.
     const slow = !driving || was === null || !(was === 'drive' || was === 'duel');
-    void M.play(id, handed ? { from: RISE, fade: 1.1 } : { now: slow, fade: driving ? 1.4 : 2.4 }).then(() => { const T = M.playing; if (T && driving) void this.mix.bank.need(Road.notes(T.home)); });
+    if (name === 'over' && this.wreck) { this.after(); return; }
+    void M.play(id, back && !boss ? { from: 0, now: true, fade: 0.8 } : handed ? { from: RISE, fade: 1.1 } : { now: slow, fade: driving ? 1.4 : 2.4 }).then(() => { const T = M.playing; if (T && driving) void this.mix.bank.need(Road.notes(T.home)); });
     if (!driving) { this.road?.rest(); this.mix.open(name === 'over' ? 5200 : 16000, 0, 0.8); }
     void this.weather(AIR[name] ?? []);
+  }
+  /** Nobody's playing anything. The engine ticks as it cools, whatever weather there was goes on, and now and then somebody passes. */
+  private after(): void { const w = this.wreck!, t = this.ctx.currentTime; w.pass = Math.max(w.pass, t + 1.4); this.road?.rest(); void this.mix.music.play(null, { now: true, fade: 0.3 }); void this.weather(w.air); }
+  private back = false;
+  /** Another night: a tape goes in, and the door opens on it. */
+  private again(driving: boolean): void { this.wreck = null; this.back = driving; if (driving) this.mix.shot('cassette', { gain: 0.42, out: this.mix.paper }); this.mix.unlock(driving ? 2.2 : 1.2); }
+  private cool(): void {
+    const w = this.wreck; if (!w) return; const M = this.mix, t = this.ctx.currentTime, soon = t + 0.35;
+    // Quick at first, then further and further apart, and never quite in time.
+    if (w.tick < t - 1) w.tick = t + 0.2;
+    while (w.tick < soon) { const u = w.tick - w.at, far = clamp(u / 40, 0, 1); if (u < 90) M.shot('tink', { gain: (0.24 + 0.18 * Math.random()) * (1 - 0.5 * far), pan: -0.25 + Math.random() * 0.5, at: w.tick, cut: 3600 }); w.tick += (0.16 + 2.6 * far ** 0.8) * (0.45 + 1.3 * Math.random() ** 1.6); }
+    if (this.name !== 'over') return;
+    if (w.pass < soon) { if (w.pass > t - 1) M.shot('passby', { gain: 0.2 + 0.16 * Math.random(), at: w.pass, rate: 0.92 + Math.random() * 0.16, cut: 3200 }); w.pass = Math.max(t, w.pass) + 5 + Math.random() * 8 * (1 + emptiness(this.hours.clock)); }
+    if (t > w.tune) { w.tune = 1e9; M.ajar(); M.open(16000, 0, 0.5); void M.music.play('title', { now: true, fade: 3 }); }
   }
   private async weather(list: [InstrumentId, number, number][]): Promise<void> {
     const mine = ++this.airWish, t0 = this.ctx.currentTime; for (const a of this.air) { a.gain.gain.setTargetAtTime(0, t0, 0.5); a.src.stop(t0 + 3); a.src.onended = () => { a.src.disconnect(); a.gain.disconnect(); a.pan.disconnect(); }; } this.air = [];
@@ -71,23 +100,31 @@ export class Player {
   }
 
   drive(sim: Sim, dt: number, engine: string): void {
-    const spec = sim.car.leg.spec, D = sim.duel, r = sim.rival, boss = r && (D.on || r.waiting) ? rivalById(r.id).boss ?? 0 : 0; this.clock(spec.clock);
+    const spec = sim.car.leg.spec, D = sim.duel, r = sim.rival, boss = r && (D.on || r.waiting) ? rivalById(r.id).boss ?? 0 : 0; this.clock(minutes(sim), weatherNow(sim).fog);
+    if (sim !== this.lastSim) { this.lastSim = sim; if (this.wreck) this.again(true); }
+    if (sim.events.some((e) => e.t === 'wrecked') && !this.wreck) { const t = this.ctx.currentTime, W = weatherNow(sim), wild = spec.place === 'touge' ? 0.05 : spec.place === 'coast' ? 0.02 : 0; this.wreck = { at: t, tick: t + 1.9, pass: t + 4, tune: t + 14, air: [['rain', 0.025 + 0.16 * W.rain, 0], ['roar', 0.05, -0.3], ...(wild && !W.rain ? [['night', wild, 0.2] as [InstrumentId, number, number]] : []), ...(spec.place === 'coast' ? [['waves', 0.1, -0.4] as [InstrumentId, number, number]] : [])] }; this.mix.shut(); }
+    // From the last knock on, the road's all there is: no races, no change of tune.
+    if (this.wreck) { this.driven = this.ctx.currentTime; this.road?.update(sim, dt, engine); return; }
     for (const e of sim.events) if (e.t === 'duel' && e.phase !== 'start') { this.settled = e.rival; if (e.phase === 'win' && rivalById(e.rival).boss === 3) this.morning = true; }
     if (spec.clock >= MORNING) this.morning = true;
     // Before the last one's beaten there's a while when nobody's told you who's waiting: the boss's road plays the boss's tune from its first metre.
     const due = spec.kind === 'boss' && spec.rival && !r && spec.rival !== this.settled ? rivalById(spec.rival).boss ?? 0 : 0;
     if ((boss === 3 || due === 3) && !this.dawnAsked) { this.dawnAsked = true; void this.mix.music.ready('dawn'); }
-    this.scene(D.on ? 'duel' : 'drive', spec.place, boss || due, D.on ? D.round : 0);
+    this.scene(D.on ? 'duel' : 'drive', spec.place, boss || due, D.on ? D.round : 0); this.back = false;
     this.driven = this.ctx.currentTime; this.road?.update(sim, dt, engine);
   }
   ui(what: UiSound): void {
     const [id, gain] = UI[what]; if (what !== 'pager') { this.mix.shot(id, { gain, out: this.mix.paper }); return; }
     const t = this.ctx.currentTime, n = 4 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) this.mix.shot(id, { take: Math.floor(Math.random() * 16), gain, at: t + 0.02 + k * 0.1, pan: 0.25, out: this.mix.paper });
   }
-  private driven = 0;
+  private driven = 0; private lastSim: Sim | null = null;
   private dawnAsked = false;
   /** Often. Also notices when nobody's driving any more (a page opened, the game paused) and lets the engine die away. */
-  tick(): void { this.mix.music.tick(); if (this.ctx.currentTime - this.driven > 0.3) this.road?.rest(); }
+  tick(): void {
+    // The fighting tunes and the slow ones stay whole, and in a menu it's no particular time.
+    const on = this.name === 'drive' || this.name === 'duel', h = on ? emptiness(this.hours.clock) : 0, M = this.mix; M.music.hush = this.boss || this.morning ? 0 : h; if (this.road) this.road.hush = h;
+    M.air(on || this.wreck ? this.hours.fog : 0, this.boss || this.morning ? 0 : h, on ? illness(this.hours.clock) : 0); this.cool(); M.music.tick(); if (this.ctx.currentTime - this.driven > 0.3) this.road?.rest();
+  }
   free(): void { this.road?.free(); this.road = null; for (const a of this.air) { a.src.stop(); a.src.disconnect(); a.gain.disconnect(); a.pan.disconnect(); } this.air = []; this.mix.free(); }
 }
 

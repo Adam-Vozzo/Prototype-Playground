@@ -190,6 +190,43 @@ const thumps = (rng: Rng, secs: number, low: number, body: [number, number, numb
 const hit: Make = (_t, rng) => { const rattle = (): Wave => { const b = buf(0.7); for (let k = 0; k < 9; k++) { const at = Math.floor((0.03 + rng.next() ** 1.6 * 0.5) * RATE), f = rng.range(700, 2300), g = Math.exp(-at / RATE * 5) * rng.range(0.3, 1); for (let i = 0; i + at < b.length && i < 2200; i++) b[at + i]! += Math.sin((TAU * f * i) / RATE) * Math.exp(-i / 420) * g; } return b; }; const core = thumps(rng, 0.7, 74, [[172, 1, 0.09], [263, 0.8, 0.07], [391, 0.6, 0.05], [640, 0.3, 0.03]], 1.1, 1900); return pair(squash(mix([core, 1], [rattle(), 0.14]), 1.6), squash(mix([core, 1], [rattle(), 0.14]), 1.6), 0.9); };
 /** Along the barrier: concrete and paint. */
 const wall: Make = (_t, rng) => { const core = thumps(rng, 0.6, 62, [[152, 1, 0.1], [231, 0.9, 0.08], [348, 0.5, 0.05]], 1.2, 1300); return one(squash(core, 1.5), 0.9); };
+/** Metal folding: `n` small blows, thick at first. */
+const crumple = (rng: Rng, secs: number, n: number, low: number, high: number, fade: number): Wave => { const b = buf(secs); for (let k = 0; k < n; k++) { const at = Math.floor((0.004 + rng.next() ** 2.1 * (secs - 0.15)) * RATE), f = low * (high / low) ** rng.next(), g = Math.exp((-at / RATE) * fade) * rng.range(0.25, 1), d = rng.range(140, 800), w = rng.next() * TAU; for (let i = 0; i + at < b.length && i < d * 6; i++) b[at + i]! += (Math.sin((TAU * f * i) / RATE + w) + 0.5 * Math.sin((TAU * f * 1.47 * i) / RATE)) * Math.exp(-i / d) * Math.min(1, i / 24) * g; } return b; };
+const rough = (rng: Rng, secs: number, hz: number, q: number): Wave => { const n = filter(white(secs, rng), hz, q, 1), g = filter(white(secs, rng), 19); for (let i = 0; i < n.length; i++) n[i]! *= 0.4 + Math.min(1.3, Math.abs(g[i]!) * 16); return n; };
+/** The one that ends the night. Takes: 0 the barrier, 1 something as big as a house, 2 head-on, 3 another car. Made long, because time slows in the middle of it. */
+const smash: Make = (take, rng) => {
+  const T = [
+    // Concrete stops you, then the rail along the top sings.
+    { low: 47, body: [[112, 1, 0.17], [171, 0.9, 0.13], [262, 0.55, 0.1], [418, 0.3, 0.06]], top: 1500, more: [] as number[], n: 70, f: [220, 1300], bend: [0.6, 2.4], rail: 0.5, grind: [0.55, 460, 2.4], crack: 0.55 },
+    // A lorry hardly notices. Its box does: a big empty drum.
+    { low: 33, body: [[61, 1, 0.5], [96, 0.95, 0.38], [147, 0.6, 0.26], [231, 0.6, 0.2], [334, 0.5, 0.16], [479, 0.3, 0.11]], top: 1000, more: [0.13], n: 60, f: [150, 900], bend: [0.7, 1.9], rail: 0, grind: [0.75, 260, 1.5], crack: 0.3 },
+    // Two cars' worth of speed, all at once: short, bright, and everything breaks.
+    { low: 58, body: [[138, 1, 0.09], [214, 1, 0.08], [345, 0.8, 0.06], [590, 0.5, 0.04]], top: 3000, more: [0.05, 0.11], n: 210, f: [320, 2400], bend: [1.25, 1.7], rail: 0, grind: [0.5, 820, 2.6], crack: 1.5 },
+    // Bumpers and boot lids.
+    { low: 64, body: [[156, 1, 0.1], [238, 0.9, 0.08], [372, 0.6, 0.055], [610, 0.3, 0.035]], top: 2000, more: [0.085], n: 130, f: [270, 1700], bend: [1.05, 2], rail: 0, grind: [0.4, 580, 2.6], crack: 0.8 },
+  ][take % 4]!, secs = 2.6;
+  const side = (): Wave => { const one_ = (): Wave => thumps(rng, 1.6, T.low, T.body.map(([f, a, d]): [number, number, number] => [f!, a!, d!]), 1.2, T.top), [gl, gf, gd] = T.grind as [number, number, number];
+    const parts: [Wave, number, number?][] = [[one_(), 0.8], [level([crumple(rng, secs, T.n, T.f[0]!, T.f[1]!, T.bend[1]!)], 1)[0]!, T.bend[0]!], [level([fillEnv(rough(rng, secs, gf, 1.4), (t) => Math.min(1, t / 0.05) * Math.exp(-t * gd))], 1)[0]!, gl], [level([filter(filter(fill(0.05, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 110)), 4200), 700, 0.7, 2)], 1)[0]!, T.crack]];
+    for (const at of T.more) parts.push([one_(), 0.6, at]);
+    if (T.rail) parts.push([ring(secs, 1, [[143, 0.5, 0.2], [229, 0.6, 0.24], [377, 0.5, 0.19], [611, 0.3, 0.15], [902, 0.14, 0.1]], 0.006), T.rail]);
+    return squash(mix(...parts), 1.5); };
+  const b = [side(), side()].map((w) => fillEnv(w, (t) => Math.min(1, (secs - t) / 0.4))); return pair(b[0]!, b[1]!, 0.9);
+};
+/** A windscreen, and then all the pieces of it finding the road. */
+const glass: Make = (_t, rng) => {
+  const side = (): Wave => { const b = buf(2.2); for (let k = 0; k < 95; k++) { const at = Math.floor((0.012 + rng.next() ** 1.7 * 1.8) * RATE), f = rng.range(1500, 4700), g = Math.exp(-at / RATE * 1.9) * rng.next() ** 1.5, d = rng.range(110, 620); for (let i = 0; i + at < b.length && i < d * 6; i++) b[at + i]! += (Math.sin((TAU * f * i) / RATE) + 0.4 * Math.sin((TAU * f * 1.71 * i) / RATE)) * Math.exp(-i / d) * Math.min(1, i / 10) * g; } return filter(mix([level([b], 1)[0]!, 0.8], [level([filter(filter(fill(0.25, (t) => (rng.next() * 2 - 1) * (Math.exp(-t * 55) + 0.25 * Math.exp(-t * 16))), 3100, 0.7, 1), 5200)], 1)[0]!, 0.6]), 5600); };
+  return pair(side(), side(), 0.6);
+};
+/** Hot metal shrinking: one tick of it. */
+const tink: Make = (take, rng) => { const f = [1180, 1490, 1760, 2090, 1340, 1940][take % 6]! * rng.range(0.98, 1.02); return one(mix([ring(0.3, 1, [[f, 1, 0.03], [f * 1.53, 0.5, 0.02], [f * 2.32, 0.18, 0.01], [f * 0.41, 0.35, 0.016]], 0.0007), 1], [filter(fill(0.02, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 420)), 2200), 0.35]), 0.6); };
+/** Somebody going home, heard from the edge of the road. Odd takes come from the right. */
+const passby: Make = (take, rng) => {
+  const secs = 5.6, mid = 2.5, near = rng.range(0.34, 0.5), hum = rng.range(74, 98); const side = (late: number): Wave => { const u = (t: number): number => (t - mid - late) / near, air = filter(pink(secs, rng), (t) => 420 + 900 / (1 + u(t) ** 2) - 130 * Math.tanh(u(t)), 0.6, 1), hiss = filter(white(secs, rng), (t) => 1500 + 700 / (1 + u(t) ** 2), 0.7, 1); let p = 0;
+    return fill(secs, (t, i) => { const near_ = 1 / (1 + u(t) ** 2), e = near_ ** 0.8 * Math.min(1, t / 0.7) * Math.min(1, (secs - t) / 1.2); p += (hum * (1 - 0.09 * Math.tanh(u(t)))) / RATE; return e * (air[i]! * 2.4 + hiss[i]! * 0.5 * near_ + 0.1 * (Math.sin(TAU * p) + 0.6 * Math.sin(TAU * 2 * p) + 0.3 * Math.sin(TAU * 3 * p))); }); };
+  const a = side(-0.17), b = side(0.17); return take % 2 ? pair(b, a, 0.6) : pair(a, b, 0.6);
+};
+/** A heavy door, from the far side of it. */
+const thud: Make = (_t, rng) => one(filter(thumps(rng, 0.5, 54, [[104, 1, 0.09], [167, 0.6, 0.06], [262, 0.25, 0.03]], 0.6, 480), 700), 0.8);
 const scrape: Make = (_t, rng) => { const side = (): Wave => { const n = white(2.4, rng), g = filter(white(2.4, rng), 26); const rough = mix([filter(n, 620, 2.2, 1), 1], [filter(n, 1430, 4, 1), 0.7], [filter(n, 260, 1.5, 1), 0.9]); for (let i = 0; i < rough.length; i++) rough[i]! *= 0.45 + Math.min(1.2, Math.abs(g[i]!) * 14); return rough; }; return round(level([side(), side()], 0.7), 0.5, 2.35, 0.3); };
 /** Past the mirror: a breath of air. Higher takes are used further along a chain. */
 const swish: Make = (_t, rng) => one(filter(filter(fill(0.42, (t) => (rng.next() * 2 - 1) * Math.exp(-(((t - 0.13) / (t < 0.13 ? 0.045 : 0.085)) ** 2))), (t) => 700 + 1500 * Math.exp(-(((t - 0.13) / 0.09) ** 2)), 1.7, 1), 4800), 0.7);
@@ -252,7 +289,7 @@ const LIST = {
   kick: shot(kick(49, 95, 30, 9, 0.16, 1.5)), kickhard: shot(kick(51, 150, 34, 11, 0.42, 2)), kickdry: shot(kick(56, 90, 36, 16, 0.34, 1.4)), kickbreak: shot(crunch(kick(62, 110, 38, 15, 0.45, 1.6), 0.9)),
   snare: shot(snare(188, 17, 1.15, 6500, 0.2)), snarebreak: shot(crunch(snare(214, 20, 1.2, 7000, 0.17), 1.3)), ghost: shot(crunch(snare(232, 40, 0.55, 4200, 0.07), 1)), clap: shot(clap), rim: shot(rim),
   hat: shot(hat(62, 0.09)), open: shot(hat(11, 0.36)), ride: shot(ride), crash: shot(crash), shaker: shot(shaker), tamb: shot(tamb), brush: shot(brush), tom: shot(tom), riser: shot(riser),
-  hit: shot(hit), wall: shot(wall), scrape: shot(scrape), swish: shot(swish), joint: shot(joint), boom: shot(boom), blow: shot(blow), steam: shot(steam), chime: note(chime, 5, 0, 0.3), alarm: note(alarm, 5, 0, 0.02),
+  smash: shot(smash), glass: shot(glass), tink: shot(tink), passby: shot(passby), thud: shot(thud), hit: shot(hit), wall: shot(wall), scrape: shot(scrape), swish: shot(swish), joint: shot(joint), boom: shot(boom), blow: shot(blow), steam: shot(steam), chime: note(chime, 5, 0, 0.3), alarm: note(alarm, 5, 0, 0.02),
   horn: shot(horn(415, 523, 2400)), hornkei: shot(horn(494, 587, 2800, 0.6)), horntruck: shot(horn(277, 349, 1700, 1.3)),
   pen: shot(pen), stamp: shot(stamp), slide: shot(slidePaper), page: shot(page), cassette: shot(cassette), deny: shot(deny), pager: shot(pager),
   roar: shot(roar), hiss: shot(hissy), rain: shot(rain), waves: shot(waves), night: shot(night), birds: shot(birds), hum: shot(hum), tape: shot(tape), train: shot(train), squeal: shot(squeal), siren: shot(siren),
