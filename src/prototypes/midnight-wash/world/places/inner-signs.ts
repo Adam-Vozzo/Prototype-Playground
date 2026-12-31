@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/rng';
 import { shared } from '../../paint/materials';
+import { LANTERNS, NEON, PARTS, part } from './inner-neon';
 import { FIGURES, GOTHIC, LATIN, MINCHO, MURALS, POSTERS, ROOMS, type C, type Picture } from './inner-pictures';
 
 /**
  * Shop signs, tenants' boards and hoardings, painted once into one sheet. Every name is made up.
  * v runs up, u runs left to right as you read it: put u0 on the viewer's left or it comes out mirrored.
  */
-const W = 2048, H = 2048;
+const W = 2048, H = 2560;
 export type Uv = [number, number, number, number];
-/** One sign: where it is on the sheet, its shape (w / h), the colour its light throws around, and which family it belongs to. */
-export interface SignArt { uv: Uv; ratio: number; light: [number, number, number]; warm: boolean; neon: boolean }
+/** One sign: where it is on the sheet, its shape (w / h), the colour its light throws around, and which family it belongs to; vivid: a colour that carries down a street. */
+export interface SignArt { uv: Uv; ratio: number; light: [number, number, number]; warm: boolean; neon: boolean; vivid: boolean }
 
 /** Ground, ink, light thrown, warm. */
 type Style = { bg: string; ink: string; light: [number, number, number]; warm: boolean; neon?: boolean; edge?: string };
@@ -99,6 +100,7 @@ function square(c: C, text: string, st: Style, m: string | undefined, x: number,
 }
 
 export interface CitySigns { tall: SignArt[]; wide: SignArt[]; square: SignArt[]; poster: SignArt[]; /** Stencilled numbers 1–12, then A–F: only the paint, the wall shows through. */ number: SignArt[];
+  /** Neon for roofs, 340 × 200, and boards for the electronics street. */ roof: SignArt[]; part: SignArt[]; lantern: SignArt[];
   /** Painted on walls, the wall showing through: eight 128 × 200 (0 and 3 are ivy), then a whale and 安全第一, 400 × 192. */ mural: SignArt[]; /** Lit rooms behind one big window. */ room: SignArt[]; /** Small figures, cut out. */ figure: Record<keyof typeof FIGURES, SignArt> }
 let made: CitySigns | null = null;
 
@@ -108,9 +110,9 @@ export function citySigns(): CitySigns {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d')!, PAD = 3;
   c.fillStyle = '#33263a'; c.fillRect(0, 0, W, H);
-  const art = (x: number, y: number, w: number, h: number, st: { light: [number, number, number]; warm: boolean; neon?: boolean }): SignArt => ({ uv: [(x + PAD) / W, 1 - (y + h - PAD) / H, (x + w - PAD) / W, 1 - (y + PAD) / H], ratio: (w - 2 * PAD) / (h - 2 * PAD), light: st.light, warm: st.warm, neon: !!st.neon });
+  const art = (x: number, y: number, w: number, h: number, st: { light: [number, number, number]; warm: boolean; neon?: boolean }): SignArt => ({ uv: [(x + PAD) / W, 1 - (y + h - PAD) / H, (x + w - PAD) / W, 1 - (y + PAD) / H], ratio: (w - 2 * PAD) / (h - 2 * PAD), light: st.light, warm: st.warm, neon: !!st.neon, vivid: Math.min(...st.light) < 0.32 });
   const cell = (x: number, y: number, w: number, h: number, draw: () => void): void => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); draw(); c.restore(); };
-  const out: CitySigns = { tall: [], wide: [], square: [], poster: [], number: [], mural: [], room: [], figure: {} as CitySigns['figure'] };
+  const out: CitySigns = { tall: [], wide: [], square: [], poster: [], number: [], roof: [], part: [], lantern: [], mural: [], room: [], figure: {} as CitySigns['figure'] };
   const picture = (p: Picture, x: number, y: number): SignArt => { cell(x, y, p.w, p.h, () => { c.translate(x, y); p.draw(c); }); return art(x, y, p.w, p.h, { light: p.light, warm: true }); };
   POSTERS.forEach((p, i) => { // ten large at the top of the sheet, the rest under the shop signs
     const big = i < 10, w = big ? 408 : 340, h = big ? 196 : 163, x = big ? (i % 5) * 408 : ((i - 10) % 6) * 340, y = big ? Math.floor(i / 5) * 196 : 1024 + Math.floor((i - 10) / 6) * 163;
@@ -119,11 +121,14 @@ export function citySigns(): CitySigns {
   TALL.forEach(([t, k, m], i) => { const x = i * 64, y = 392; cell(x, y, 64, 256, () => tall(c, t, S[k]!, m, x, y, 64, 256)); out.tall.push(art(x, y, 64, 256, S[k]!)); });
   WIDE.forEach(([t, k, m], i) => { const x = (i % 8) * 256, y = 648 + Math.floor(i / 8) * 64; cell(x, y, 256, 64, () => wide(c, t, S[k]!, m, x, y, 256, 64)); out.wide.push(art(x, y, 256, 64, S[k]!)); });
   SQUARE.forEach(([t, k, m], i) => { const x = i * 128, y = 840; cell(x, y, 128, 128, () => square(c, t, S[k]!, m, x, y, 128)); out.square.push(art(x, y, 128, 128, S[k]!)); });
+  NEON.forEach((p, i) => { const x = (i % 6) * 340, y = 2048 + Math.floor(i / 6) * 200; c.clearRect(x, y, 340, 200); out.roof.push(picture(p, x, y)); });
+  PARTS.forEach((p, i) => { const x = i * 256, y = 2448; cell(x, y, 256, 64, () => { c.translate(x, y); part(c, p); }); out.part.push(art(x, y, 256, 64, { light: p[3], warm: p[3][0] > 0.6 })); });
   // A little hand: thin washes and dry strokes over everything, so no panel is one flat colour.
   const r = new Rng(41);
   for (let i = 0; i < 1500; i++) { c.fillStyle = r.chance(0.5) ? 'rgba(255,240,210,.035)' : 'rgba(60,30,90,.045)'; c.beginPath(); c.ellipse(r.next() * W, (i % 2 ? 1024 : 0) + r.next() * (i % 2 ? 650 : 960), r.range(8, 60), r.range(4, 26), r.next() * 3, 0, 7); c.fill(); }
   c.clearRect(0, 968, W, 56); c.clearRect(0, 1683, W, 365);
   MURALS.forEach((p, i) => out.mural.push(picture(p, i < 8 ? i * 128 : 1030 + (i - 8) * 406, 1683)));
+  LANTERNS.forEach((p, i) => out.lantern.push(picture(p, 1848 + i * 98, 1683)));
   let x0 = 0; for (const [k, p] of Object.entries(FIGURES) as [keyof typeof FIGURES, Picture][]) { out.figure[k] = picture(p, x0, 1884); x0 += p.w + 6; }
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'A', 'B', 'C', 'D', 'E', 'F'].forEach((t, i) => { const x = i * 56; c.font = `900 ${t.length > 1 ? 44 : 54}px ${LATIN}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe6d2'; c.fillText(t, x + 28, 998); out.number.push(art(x, 968, 56, 56, { light: [0.9, 0.85, 0.75], warm: true })); });
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;

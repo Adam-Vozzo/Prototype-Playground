@@ -44,9 +44,9 @@ export class Fx {
 
   /** A point given in the car's own space (x right, y up, z back), as road space. */
   private on(c: CarState, x: number, y: number, z: number): Point {
-    // Metres on the outside of a bend are longer than metres of road, and a car is straight where the road isn't.
-    const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw), p = this.p, curv = c.leg.at(c.s, this.f).curv, along = -z * cos - x * sin, across = -z * sin + x * cos;
-    p.s = c.s + along / Math.max(0.4, 1 - (c.d + across) * curv); p.d = c.d + across - 0.5 * curv * along * along; p.h = y; return p;
+    // The car leans with the hill, so its lamps aren't straight above their spot on the road; and in a bend it's straight where the road isn't.
+    const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw), p = this.p, f = c.leg.at(c.s, this.f), curv = f.curv, along = -z * cos - x * sin, across = -z * sin + x * cos;
+    p.s = c.s + (along - f.slope * y) / Math.max(0.4, 1 - (c.d + across) * curv); p.d = c.d + across + f.bank * y - 0.5 * curv * along * along; p.h = y; return p;
   }
   /** How many to throw this frame for a steady `rate` a second. `slot` keeps the change. */
   private due(slot: number, rate: number, dt: number): number { const n = (this.debt[slot] = this.debt[slot]! + rate * dt); const w = Math.floor(n); this.debt[slot] = n - w; return Math.min(w, 6); }
@@ -256,8 +256,10 @@ export class Fx {
     this.beam = c.flash > 0 ? Math.min(1, c.flash / 0.35) : 0;
     const haze = clamp(fog * 0.9 + rain * 0.55, 0, 1) * open, theirs = r ? Math.min(1, r.flash / 0.35) : 0, air = haze + Math.max(this.beam, theirs) * 0.55, el = shared.uElectric.value;
     if (air > 0.04) {
-      for (let j = 0; j < 2; j++) { const k = j ? r : c, m = j ? rival : you, hi = j ? theirs : this.beam, wet = haze + hi * 0.55; if (!k || !m || wet < 0.04) continue; for (let i = 0; i < 2; i++) { const q = m.points.head[i ? m.points.head.length - 1 : 0]; if (!q) continue; const p = this.on(k, q.x, q.y, q.z), L = 13 + hi * 9; this.light.draw(S.CONE, k.leg, p.s, p.d, p.h, 1.7, Math.cos(k.yaw) * L, Math.sin(k.yaw) * L, -0.35, 0.95 * el, 0.86 * el, 0.62 * el, (j ? 0.3 : 0.24) * wet * (1 + hi), 0.2 + i * 0.4); } }
-      if (haze > 0.04) for (const t of sim.traffic) if (t.leg === c.leg && t.s > c.s && t.s < c.s + 90) for (let i = -1; i < 2; i += 2) this.light.draw(S.CONE, t.leg, t.s + t.dir * t.length * 0.5, t.d + i * t.width * 0.36, 0.65, 1.3, t.dir * 10, 0, -0.3, 0.9 * el, 0.8 * el, 0.6 * el, (t.dir < 0 ? 0.4 : 0.22) * haze, (t.id % 7) / 9 + i * 0.07);
+      for (let j = 0; j < 2; j++) { const k = j ? r : c, m = j ? rival : you, hi = j ? theirs : this.beam, wet = haze + hi * 0.55; if (!k || !m || wet < 0.04) continue; for (let i = 0; i < 2; i++) { const q = m.points.head[i ? m.points.head.length - 1 : 0]; if (!q) continue; const p = this.on(k, q.x, q.y, q.z), L = 13 + hi * 9; this.light.draw(S.CONE, k.leg, p.s, p.d, p.h, 1.7, Math.cos(k.yaw) * L, Math.sin(k.yaw) * L, -0.35, 0.95 * el, 0.86 * el, 0.62 * el, (j ? 0.3 : 0.24) * wet * (1 + hi), 0.2 + i * 0.4); this.light.draw(S.HALO, k.leg, p.s, p.d, p.h, 0.8 + 0.5 * hi, 0, 0, 0, 1.2, 1.05, 0.75, 0.8 * wet, 0.2 + i * 0.4); } }
+      if (haze > 0.04) for (const t of sim.traffic) if (t.leg === c.leg && t.s > c.s && t.s < c.s + 90) for (let i = -1; i < 2; i += 2) this.light.draw(S.CONE, t.leg, t.s + t.dir * t.length * 0.5, t.d + i * t.width * 0.36, 0.65, 1.3, t.dir * 10, 0, -0.3, 0.9 * el, 0.8 * el, 0.6 * el, 0.22 * haze, (t.id % 7) / 9 + i * 0.07);
+      // Seen from in front, a headlight in wet air is a flare at the lamp, not a wash over the car.
+      if (haze > 0.04) for (const t of sim.traffic) if (t.dir < 0 && t.leg === c.leg && t.s > c.s && t.s < c.s + 90) for (let i = -1; i < 2; i += 2) this.light.draw(S.HALO, t.leg, t.s - t.length * 0.5 - 0.05, t.d + i * t.width * 0.36, 0.65, 0.9, 0, 0, 0, 1.2 * el, 1.05 * el, 0.75 * el, 0.8 * haze, (t.id % 7) / 9 + i * 0.07);
     }
     // Rain and mist hang in the light of the street lamps.
     const wetAir = Math.max(rain * 0.9, fog * 0.5) * el;

@@ -104,11 +104,18 @@ export interface Picture { w: number; h: number; light: [number, number, number]
 const down = (c: C, t: string, x: number, y: number, px: number, ink: string, font = GOTHIC): void => { [...t].forEach((ch, i) => { c.save(); c.translate(x, y + i * px * 1.06); if (ch === 'ー') { c.rotate(Math.PI / 2); c.scale(1, -1); c.textBaseline = 'middle'; } c.font = `900 ${px}px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink; c.fillText(ch, 0, 0); c.restore(); }); };
 /** Sun and rain: scratches through the paint. */
 const worn = (c: C, w: number, h: number, seed: number, much: number): void => { const r = new Rng(seed); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < much; i++) { c.fillStyle = `rgba(0,0,0,${r.range(0.12, 0.5)})`; c.beginPath(); c.ellipse(r.next() * w, r.next() * h, r.range(1, w * 0.07), r.range(3, h * 0.12), r.range(-0.2, 0.2), 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; };
-/** Ivy: a few stems and a great many leaves, thick at the foot and thin at the top. */
+/** Ivy: two or three soft masses that overlap, dark underneath and lighter where the lamps catch them, with single leaves only along the edge. */
 const ivy = (c: C, w: number, h: number, seed: number, reach: number): void => {
-  const r = new Rng(seed), stems = Array.from({ length: 6 }, () => ({ x: r.range(0.08, 0.92) * w, top: h * (1 - reach * r.range(0.55, 1)) }));
-  for (const s of stems) { let x = s.x; c.strokeStyle = '#2a2030'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, h); for (let y = h; y > s.top; y -= 12) { x += r.range(-5, 5); c.lineTo(x, y); } c.stroke(); }
-  for (let i = 0; i < 620; i++) { const s = r.pick(stems), k = Math.pow(r.next(), 0.8), y = h - (h - s.top) * k, x = s.x + r.range(-1, 1) * w * 0.17 * (1.15 - k), z = r.range(3.4, 7.5); c.fillStyle = r.pick(['#1d3b36', '#25503c', '#336644', '#4d7f49', '#1a2f38', '#6d9450']); c.beginPath(); const a = r.next() * 6.3; c.moveTo(x + Math.cos(a) * z, y + Math.sin(a) * z); for (let j = 1; j < 5; j++) { const b = a + j * 1.2566, q = j % 2 ? z * 0.6 : z; c.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q); } c.fill(); }
+  const r = new Rng(seed), masses = [0.3, 0.66, 0.5].map((x, i) => ({ x: (x + r.range(-0.06, 0.06)) * w, top: h * (1 - reach * [0.74, 1, 0.5][i]!), wide: w * [0.27, 0.23, 0.42][i]! }));
+  const leaf = (x: number, y: number, z: number, ink: string, a: number): void => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = ink; c.beginPath(); c.moveTo(0, z); c.quadraticCurveTo(z * 0.95, z * 0.25, z * 0.72, -z * 0.55); c.quadraticCurveTo(z * 0.2, -z * 0.35, 0, -z * 0.7); c.quadraticCurveTo(-z * 0.2, -z * 0.35, -z * 0.72, -z * 0.55); c.quadraticCurveTo(-z * 0.95, z * 0.25, 0, z); c.fill(); c.restore(); };
+  for (const [i, m] of masses.entries()) {
+    const deep = ['#3f6a62', '#4a7566', '#568063'][i]!, mid = ['#5c8a6c', '#6a9870', '#78a572'][i]!, sun = ['#86ab74', '#9dbd7c', '#a9c680'][i]!;
+    const at = (k: number): [number, number, number] => { const y = m.top + (h + 10 - m.top) * k, half = m.wide * Math.min(1, 0.5 + k * 2.4) * (0.82 + 0.26 * Math.sin(k * (7 + i * 2) + seed + i * 2)); return [m.x + Math.sin(k * 5 + seed + i) * w * 0.045, y, half]; };
+    const body1 = (dx: number, dy: number, s: number, ink: string): void => { c.fillStyle = ink; c.beginPath(); for (let j = 0; j <= 14; j++) { const [x, y, z] = at(j / 14); c.ellipse(x + dx, y + dy, z * s, h * 0.052, 0, 0, 7); } c.fill(); };
+    body1(0, 0, 1, deep); for (let j = 0; j < 46; j++) { const k = r.next(), [x, y, z] = at(k), s = r.chance(0.5) ? -1 : 1; leaf(x + s * z * r.range(0.86, 1.1), y + r.range(-5, 5), r.range(4.5, 7), deep, r.range(-0.5, 0.5)); }
+    c.globalAlpha = 0.85; for (let j = 0; j < 9; j++) { const [x, y, z] = at(0.06 + j * 0.105); c.fillStyle = mid; c.beginPath(); c.ellipse(x - z * 0.22 + r.range(-4, 4), y - 4, z * r.range(0.42, 0.62), h * r.range(0.024, 0.038), r.range(-0.2, 0.2), 0, 7); c.fill(); }
+    c.globalAlpha = 0.9; for (let j = 0; j < 26; j++) { const [x, y, z] = at(r.next()); leaf(x - z * 0.25 + r.range(-0.45, 0.45) * z, y - 5, r.range(3.4, 5.4), sun, r.range(-0.5, 0.5)); } c.globalAlpha = 1;
+  }
 };
 const PAINT: [number, number, number] = [0.8, 0.75, 0.65];
 export const MURALS: Picture[] = [

@@ -110,14 +110,18 @@ export class Run {
 
   // ───────── who's out there ─────────
 
-  /** The first two bosses hold back until they've lost to you: 1 never beaten, 0.5 beaten once, 0 from then on. Shirakawa never does. */
-  private mercy(r: Rival): number { return r.boss && r.boss < 3 ? Math.max(0, 1 - 0.5 * (this.with_.bested?.[r.id] ?? 0)) : 0; }
+  /** The first two bosses hold back a little from a stranger, and more each time they send you home. Beat them once and there's a third of it left; twice, none. Shirakawa never does. */
+  private mercy(r: Rival): number {
+    if (!r.boss || r.boss > 2) return 0;
+    const won = this.with_.bested?.[r.id] ?? 0, lost = (this.with_.known?.[r.id] ?? 0) - won;
+    return won ? (won === 1 ? 0.35 : 0) : Math.min(1, (r.boss === 1 ? 0.5 : 0.1) + 0.35 * lost);
+  }
   rival(id: string): RivalSkill {
     const r = rivalById(id), act = r.boss ?? this.act, d = r.drive, has = (t: Tag): number => (r.tags.includes(t) ? 1 : 0), ease = this.mercy(r), E = EASE[act - 1]!;
     const top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top, rough = d.rough * (1 - ease * 0.4);
     return {
       id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * E.corner, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? [78, 78, 95][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
+      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
       aggression: rough, blocks: rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
       ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, rough + 0.25), nerve: 0.7 - ease * 0.25, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),

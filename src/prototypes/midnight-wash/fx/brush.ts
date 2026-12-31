@@ -81,6 +81,8 @@ void main() {
     vec3 side = cross(iAxis.xyz, toEye); side /= max(length(side), 1e-4);
     w = iAt.xyz + iAxis.xyz * (q.y * 0.5 + 0.5) + side * q.x * size;
     vAlpha *= smoothstep(0.7, 1.8, length(cameraPosition - w));
+    // Looking back up a headlight's beam it would lie over the whole car: gone by the time you can see the lamps.
+    if (kind == ${S.CONE}.0) vAlpha *= 1.0 - smoothstep(-0.45, 0.1, dot(normalize(iAxis.xyz), toEye) / max(dist, 0.1));
   } else {
     vec3 fwd = normalize(iAxis.xyz), side = normalize(cross(fwd, uRoadUp));
     w = iAt.xyz + (fwd * q.y * iLife.z + side * q.x) * size;

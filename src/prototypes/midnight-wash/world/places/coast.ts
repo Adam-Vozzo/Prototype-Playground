@@ -36,7 +36,7 @@ function profileOf(leg: Leg, p: Shore): Profile {
 
 export const dressCoast: Dresser = function* (c: ChunkCtx) {
   // Built in small bites so a frame never waits: count roughly what has been drawn, and pause when it's enough.
-  let work = 0; const due = (n: number): boolean => { work += n; if (work < 70) return false; work = 0; return true; };
+  let work = 0; const due = (n: number): boolean => { work += n; if (work < 48) return false; work = 0; return true; };
   const { leg, from, to, rng, solid: m, glows } = c, plan = shoreOf(leg), sea = plan.sea, land = -sea as -1 | 1, g = new Ground(leg, from, to, profileOf(leg, plan), plan.pads);
   const p = [0, 0, 0], half = (s: number): number => leg.at(s).half, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
   const near = plan.details.filter((q) => q.s > from - 10 && q.s < to + 10);
@@ -175,7 +175,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   yield;
   if (g.split === land) yield* gore(m, g, rng.fork('gore'), from, to, land);
   if (g.split === land && !wedge(land)) yield* thicket(m, g, rng.fork('split'), from, to, land, GREEN.pine, spot, p);
-  for (const q of near) if (q.s >= from && q.s < to && !wedge(land)) { yield; detail(q.what, m, glows, rng.fork('detail'), frame(q.s, land, 2.5)); }
+  for (const q of near) if (q.s >= from && q.s < to && !wedge(land)) { yield; yield* detail(q.what, m, glows, rng.fork('detail'), frame(q.s, land, 2.5)); }
   // ── Along the water.
   const w = rng.fork('water');
   if (!wedge(sea)) for (let s = from + w.range(0, 10); s < to; s += w.range(7, 18)) {
@@ -192,20 +192,20 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
     yield; const R = rng.fork(q.kind), L = seaLevel(leg, q.s), f = frame(q.s, sea, q.out, L);
     if (q.kind === 'harbour') yield* harbour(c, R, f);
     else if (q.kind === 'gate') {
-      torii(m, f, 0, 0, -0.6, 7.4, 9.5); for (const a of [-3.7, 3.7]) for (const b of [-1.6, 1.6]) { m.use({ color: VERMILION, kind: K.WOOD, seed: 0.3 }); const t = put(f, a, b, -1), u = put(f, a, b, 5); limb(m, [[...t, 0.24], [...u, 0.2]], 6); block(m, f, a, b * 0.5, 4.2, 0.22, 1.7, 0.3); }
-      for (const s of [-1, 1]) { m.use({ color: STONE, kind: K.ROCK, seed: 0.2 }); boulder(m, R, ...put(f, s * 9, 1, 0), 1.6, 1.1, 1.5); lantern(m, glows, f, s * 9, 1, 0.75, 1.5); }
+      torii(m, f, 0, 0, -0.6, 7.4, 9.5); yield; for (const a of [-3.7, 3.7]) for (const b of [-1.6, 1.6]) { m.use({ color: VERMILION, kind: K.WOOD, seed: 0.3 }); const t = put(f, a, b, -1), u = put(f, a, b, 5); limb(m, [[...t, 0.24], [...u, 0.2]], 6); block(m, f, a, b * 0.5, 4.2, 0.22, 1.7, 0.3); }
+      for (const s of [-1, 1]) { yield; m.use({ color: STONE, kind: K.ROCK, seed: 0.2 }); boulder(m, R, ...put(f, s * 9, 1, 0), 1.6, 1.1, 1.5); lantern(m, glows, f, s * 9, 1, 0.75, 1.5); }
       glows.add(put(f, 0, -2, 5), [0.55, 0.12, 0.05], 5.5, 0);
     } else if (q.kind === 'stacks') for (let i = 0; i < 5; i++) {
-      const a = (i - 2) * 13 + R.range(-4, 4), b = R.range(-6, 16), h = R.range(4, 12) * (i === 2 ? 1.4 : 0.8), k = h * 0.6; m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: R.next() });
+      yield; const a = (i - 2) * 13 + R.range(-4, 4), b = R.range(-6, 16), h = R.range(4, 12) * (i === 2 ? 1.4 : 0.8), k = h * 0.6; m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: R.next() });
       boulder(m, R, ...put(f, a, b, h * 0.2), k, h * 1.05, k * 0.9); boulder(m, R, ...put(f, a + k * 0.8, b - 1, 0), k * 0.6, h * 0.3, k * 0.6);
-      if (h > 6) for (let j = 0; j < 2; j++) pine(m, R, ...put(f, a + R.range(-1, 1), b + R.range(-1, 1), h * 0.86), h * R.range(0.5, 0.7), false);
-      for (let j = 0; j < 4; j++) card(m, ...put(f, a + R.range(-1, 1) * k * 1.3, b - k * 0.8, 0.5), 2.2, 0.9, R.pick(LEAF.FOAM), [0.5, 0.6, 0.7], R.next(), 0, 1, 0, 0.5, 1);
+      yield; if (h > 6) for (let j = 0; j < 2; j++) pine(m, R, ...put(f, a + R.range(-1, 1), b + R.range(-1, 1), h * 0.86), h * R.range(0.5, 0.7), false);
+      yield; for (let j = 0; j < 4; j++) card(m, ...put(f, a + R.range(-1, 1) * k * 1.3, b - k * 0.8, 0.5), 2.2, 0.9, R.pick(LEAF.FOAM), [0.5, 0.6, 0.7], R.next(), 0, 1, 0, 0.5, 1);
     } else {
-      m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: 0.2 }); boulder(m, R, ...put(f, 0, 0, 0), 11, 4.6, 9); for (let i = 0; i < 7; i++) { const a = R.next() * 6.3; boulder(m, R, ...put(f, Math.cos(a) * 11, Math.sin(a) * 8.5, 0), 2.8, R.range(1, 2.4), 2.6); }
-      const at = (y: number, rad: number): number[] => [...put(f, 0, 0, y), rad];
+      m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: 0.2 }); boulder(m, R, ...put(f, 0, 0, 0), 11, 4.6, 9); for (let i = 0; i < 7; i++) { if (i % 3 === 0) yield; const a = R.next() * 6.3; boulder(m, R, ...put(f, Math.cos(a) * 11, Math.sin(a) * 8.5, 0), 2.8, R.range(1, 2.4), 2.6); }
+      yield; const at = (y: number, rad: number): number[] => [...put(f, 0, 0, y), rad];
       m.use({ color: [0.72, 0.72, 0.7], kind: K.PLASTER, seed: 0.5 }); limb(m, [at(3, 2.4), at(17, 1.7)], 12); m.use({ color: [0.62, 0.1, 0.07], kind: K.PLASTER, seed: 0.7 }); limb(m, [at(8.5, 2.16), at(12, 1.98)], 12); limb(m, [at(17, 1.75), at(17.2, 2.4), at(17.6, 2.4), at(17.6, 1.2)], 12);
       m.use({ color: [1, 0.86, 0.6], kind: K.PLAIN, glow: 1 }); limb(m, [at(17.6, 1.15), at(19.4, 1.15)], 10); m.use({ color: [0.62, 0.1, 0.07], kind: K.PLASTER, seed: 0.7 }); limb(m, [at(19.4, 1.5), at(20.6, 0.25), at(21.6, 0.04)], 10);
-      glows.add(at(18.5, 0), [1, 0.82, 0.5], 5, 0); house(m, glows, R, f, 7.4, 1, 3.4, 5.6, 4.6, { lit: 0.7, hip: 0, wall: [0.5, 0.5, 0.48], roof: [0.3, 0.1, 0.08] });
+      yield; glows.add(at(18.5, 0), [1, 0.82, 0.5], 5, 0); house(m, glows, R, f, 7.4, 1, 3.4, 5.6, 4.6, { lit: 0.7, hip: 0, wall: [0.5, 0.5, 0.48], roof: [0.3, 0.1, 0.08] });
     }
   }
 };
@@ -253,20 +253,21 @@ export function boat(m: ChunkCtx['solid'], glows: ChunkCtx['glows'], r: Rng, q: 
 function* harbour(c: ChunkCtx, r: Rng, f: Spot): Generator<void, void> {
   const { solid: m, glows } = c, y = 1.35;
   m.use({ color: [0.34, 0.32, 0.31], kind: K.CONCRETE, seed: 0.2 }); block(m, f, 0, 3.6, -2, 58, 9, y + 2); block(m, f, 27, 14, -2, 5, 14, y + 2); m.use({ color: [0.36, 0.34, 0.3], kind: K.CONCRETE, seed: 0.4 }); block(m, f, 0, 7.9, y, 58, 0.45, 0.3); block(m, f, 24.7, 14, y, 0.45, 13, 0.3);
-  for (const [a, b, k] of [[-19, 10.7, 1.05], [-8.5, 10.6, 0.95], [3.4, 10.8, 1.15], [14, 10.6, 0.9], [-13, 14.2, 1]] as const) boat(m, glows, r, f, a + r.range(-1, 1), b, k, r.chance(0.72));
-  yield; squid(m, r, f, -20, 2.6, y, 4); squid(m, r, f, -14.6, 2.6, y, 4); squid(m, r, f, 6, 2, y, 4);
-  yield; house(m, glows, r, f, 13.5, 2.2, y - 0.25, 9, 4.4, { lit: 0.6, hip: 0, wall: [0.24, 0.27, 0.29], roof: [0.2, 0.12, 0.1] }); house(m, glows, r, f, -4.5, 2, y - 0.25, 6, 4, { lit: 0.4, hip: 0 });
+  for (const [a, b, k] of [[-19, 10.7, 1.05], [-8.5, 10.6, 0.95], [3.4, 10.8, 1.15], [14, 10.6, 0.9], [-13, 14.2, 1]] as const) { yield; boat(m, glows, r, f, a + r.range(-1, 1), b, k, r.chance(0.72)); }
+  yield; squid(m, r, f, -20, 2.6, y, 4); yield; squid(m, r, f, -14.6, 2.6, y, 4); squid(m, r, f, 6, 2, y, 4);
+  yield; house(m, glows, r, f, 13.5, 2.2, y - 0.25, 9, 4.4, { lit: 0.6, hip: 0, wall: [0.24, 0.27, 0.29], roof: [0.2, 0.12, 0.1] }); yield; house(m, glows, r, f, -4.5, 2, y - 0.25, 6, 4, { lit: 0.4, hip: 0 });
   for (const a of [-24, -1, 22]) { m.use({ color: [0.2, 0.22, 0.25], kind: K.METAL }); const p = put(f, a, 7.2, y); limb(m, [[...p, 0.07], [p[0], p[1] + 4, p[2], 0.05]], 5); m.use({ color: [1, 0.8, 0.5], kind: K.PLAIN, glow: 1 }); block(m, f, a, 7.2, y + 4, 0.4, 0.4, 0.22, true); glows.add([p[0], p[1] + 4.1, p[2]], [1, 0.62, 0.3], 2.4, 1); }
   yield;
   // A path carries on over the railway to a little shrine on a rock, with a crossing where it meets the line.
   m.use({ color: [0.32, 0.3, 0.29], kind: K.CONCRETE, seed: 0.5 }); block(m, f, 27, 28.6, -2, 2.6, 15.4, RAIL_H + 2);
-  m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: 0.3 }); boulder(m, r, ...put(f, 27, 41, 0), 6, 2.6, 5.4); boulder(m, r, ...put(f, 31, 43, 0), 3, 3.6, 3); torii(m, f, 27, 37.4, 1.4, 1.9, 2.6); lantern(m, glows, f, 24.9, 38.6, 1.8, 0.8); pine(m, r, ...put(f, 28.6, 42.6, 1.8), 6.5, false);
+  yield; m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: 0.3 }); boulder(m, r, ...put(f, 27, 41, 0), 6, 2.6, 5.4); yield; boulder(m, r, ...put(f, 31, 43, 0), 3, 3.6, 3); torii(m, f, 27, 37.4, 1.4, 1.9, 2.6); lantern(m, glows, f, 24.9, 38.6, 1.8, 0.8); pine(m, r, ...put(f, 28.6, 42.6, 1.8), 6.5, false);
   yield;
   for (const [b, s] of [[21.6, -1], [29.6, 1]] as const) {
     for (let i = 0; i < 6; i++) { m.use({ color: i % 2 ? [0.62, 0.42, 0.03] : [0.03, 0.03, 0.035], kind: K.PLASTER, seed: 0.3 }); block(m, f, 25.5, b, RAIL_H + i * 0.5, 0.13, 0.13, 0.5); }
     for (const k of [-1, 1]) { m.use({ color: [0.62, 0.42, 0.03], kind: K.PLASTER, seed: 0.3 }); const z = b + s * 0.09, h = RAIL_H + 2.75; face(m, f, [[25.5 - 0.55, z, h - k * 0.4 - 0.09], [25.5 + 0.55, z, h + k * 0.4 - 0.09], [25.5 + 0.55, z, h + k * 0.4 + 0.09], [25.5 - 0.55, z, h - k * 0.4 + 0.09]]);
       m.use({ color: [0.3, 0.02, 0.02], kind: K.RAILCAR }); const x = 25.5 + k * 0.32; for (const d of [-0.1, 0.12]) face(m, f, [[x - 0.17, b + d, RAIL_H + 1.8], [x + 0.17, b + d, RAIL_H + 1.8], [x + 0.17, b + d, RAIL_H + 2.14], [x - 0.17, b + d, RAIL_H + 2.14]], [50, k > 0 ? 0 : 0.5, 50, k > 0 ? 0 : 0.5]); }
   }
+  yield;
   // Buoys, crates, a heap of net.
   for (let i = 0; i < 9; i++) { const a = r.range(-26, 24), b = r.range(4.6, 6.8); if (r.chance(0.5)) { m.use({ color: r.pick<Rgb>([[0.6, 0.2, 0.06], [0.08, 0.28, 0.26], [0.5, 0.44, 0.1]]), kind: K.PLASTER, seed: r.next() }); boulder(m, r, ...put(f, a, b, y + 0.3), 0.42, 0.42, 0.42, false); } else { m.use({ color: [0.32, 0.24, 0.16], kind: K.WOOD, seed: r.next() }); block(m, f, a, b, y, 0.9, 0.6, 0.45); } }
 }

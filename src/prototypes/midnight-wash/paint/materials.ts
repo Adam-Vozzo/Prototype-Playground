@@ -383,15 +383,15 @@ precision highp float; in vec2 vQ, vP; uniform vec4 uFeet;
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oGuide;
 ${NOISE}
 void main() {
-  // Under the car the dark is whole; past the sills it thins out over half a metre; at the rubber it's black-blue with a cut edge.
-  vec2 p = vQ * vP, body = vP - 0.35; bool car = vP.x > 1.0; if (!car) body = vP - 0.3; float rough = (vnoise(p * 2.4) - 0.5) * 0.14 + (vnoise(p * 9.0) - 0.5) * 0.04;
-  vec2 q = abs(p) - (body - 0.35); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.35 + rough;
-  float k = 0.9 * (1.0 - smoothstep(-0.12, car ? 0.62 : 0.3, d)); k = max(k * k * 0.4 + k * 0.6, 0.94 * (1.0 - smoothstep(-0.16, 0.02, d)));
-  if (car) {
-    vec4 feet = uFeet.x > 0.0 ? uFeet : vec4(body.x - 0.14, -body.y * 0.6, body.y * 0.6, 0.12); float z = -p.y;
-    vec2 t = vec2(abs(p.x) - feet.x, min(abs(z - feet.y), abs(z - feet.z))); t = max(abs(t) - vec2(feet.w, 0.12), 0.0);
-    k = max(k, 0.98 * (1.0 - smoothstep(0.03, 0.2, length(t * vec2(1.0, 0.7)) + rough * 0.5)));
-  }
+  // Whole from tyre to tyre, blackest at the rubber, then thinning all the way out with no edge of its own: a rim behind the car would read as a gap under it.
+  vec2 p = vQ * vP, body = vP - (vP.x > 1.0 ? 0.35 : 0.3); float rough = (vnoise(p * 2.4) - 0.5) * 0.24 + (vnoise(p * 9.0) - 0.5) * 0.06, k;
+  if (vP.x > 1.0) {
+    vec4 feet = uFeet.x > 0.0 ? uFeet : vec4(body.x - 0.14, -body.y * 0.6, body.y * 0.6, 0.12); float z = -p.y, nose = min(feet.y - 0.1, 0.8 - body.y), tail = max(feet.z + 0.28, body.y - 0.28);
+    vec2 past = max(vec2((abs(p.x) - feet.x - feet.w - 0.02) / 0.54, max((nose - z) / (body.y + 0.68 + nose), (z - tail) / (body.y + 0.72 - tail))), 0.0);
+    float out_ = clamp(1.0 - length(past) * (1.0 + rough), 0.0, 1.0); k = 0.95 * mix(out_, out_ * out_ * (3.0 - 2.0 * out_), 0.7);
+    vec2 t = max(abs(vec2(abs(p.x) - feet.x, min(abs(z - feet.y), abs(z - feet.z)))) - vec2(feet.w, 0.1), 0.0);
+    k = 1.0 - (1.0 - k) * (1.0 - 0.95 * exp(-dot(t, t) * 16.0 * (1.0 + rough)));
+  } else { vec2 q = abs(p) - (body - 0.35); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.35 + rough * 0.6; k = 0.94 * (1.0 - smoothstep(-0.16, 0.3, d)); }
   oColor = vec4(mix(vec3(1.0), vec3(0.055, 0.055, 0.17), k), 1.0 - k); oGuide = vec4(1.0);
 }`,
   }));

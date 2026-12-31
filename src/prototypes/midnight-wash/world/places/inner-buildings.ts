@@ -70,14 +70,16 @@ export function office(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, far
   t.use({ color: shade(color, 1.12), kind: K.WALL, seed: seed * 0.5 }).box(-0.55, p.w * 0.3, ce - core / 2, ce + core / 2, y0, y1 + 3.6);
   if (r.chance(0.55)) t.use({ color: [0.3, 0.3, 0.36], kind: K.STAIRS, seed }).wall(t.side > 0 ? [-0.57, ce + 0.9] : [-0.57, ce - 0.9], t.side > 0 ? [-0.57, ce - 0.9] : [-0.57, ce + 0.9], y0, y1, [0, 0, 1, storeys]);
   plant(t, r, p, y1 + 0.4, true);
+  if (site.dim === 1 && r.chance(0.6)) { // the tenants' own boards, out over the pavement
+    const g = site.signs, wide = r.chance(0.35), a = r.pick((wide ? g.square : g.tall).filter((q) => q.vivid)), w = wide ? 2 : r.range(1.4, 1.9), h = w / a.ratio, y = Math.min(y1 - h - 0.4, r.range(1.3, 5)); t.blade(a, -0.5, -p.l / 2 + 0.35, y, w, 0.92, r.next()); t.light(-0.5 - w / 2, -p.l / 2 - 0.4, y + h / 2, shade(a.light, 0.18), 3.4); }
   if (site.dim === 1 && r.chance(0.5)) { const w = Math.min(p.w * 0.8, 9); t.sign(r.pick(site.signs.wide), 'n', p.w / 2, -p.l / 2 - 0.25, y1 - w / 4 - 0.4, w, 0.8, r.next() * 0.9); }
   if (y1 > 34) for (const [o, e] of [[0.2, -p.l / 2 + 0.4], [p.w - 0.8, p.l / 2 - 0.8]] as const) { t.use({ color: RED, kind: K.BLINK, seed: r.next() }).box(o, o + 0.5, e, e + 0.5, y1 + 1.3, y1 + 1.9); t.light(o, e, y1 + 1.7, [0.5, 0.06, 0.04], 1.4, 0); }
   return y1 + 1.3;
 }
 
 /** A pencil building: a storey per business, their boards stacked up the front, one big sign down the corner. */
-export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng): number {
-  const H = 3.1, color = r.pick(WALLS), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, warm = r.chance(0.68), pick = (list: SignArt[]): SignArt => { for (let i = 0; i < 5; i++) { const a = r.pick(list); if (a.warm === warm) return a; } return r.pick(list); };
+export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, roof = true): number {
+  const H = 3.1, color = r.pick(WALLS), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, warm = r.chance(0.68), pick = (list: SignArt[]): SignArt => { for (let i = 0; i < 5; i++) { const a = r.pick(list); if (a.warm === warm && (a.vivid || i > 2)) return a; } return r.pick(list); };
   const cells = [Math.max(1, Math.round(p.l / 5)), Math.max(1, Math.round(p.w / 4)), storeys] as const, corner = r.chance(0.4);
   t.use({ color, kind: K.SHOPS, seed, glow: r.range(0.3, 0.9) * site.dim }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, corner ? 'rn' : 'r', cells);
   if (!corner) { // a blind side wall, with the back stairs or a column of small lit windows
@@ -99,7 +101,7 @@ export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng): nu
   // One wide board along the top of the front. Nothing hangs across it: from the road the corner's boards would cover its first letters.
   let clear = Infinity; if (r.chance(0.5) && y1 > 0) { const w = Math.min(p.l * 0.86, 7), y = y1 - w / 4 - 0.15, tall = boards.some((b) => b.h > 3.5), a = pick(site.signs.wide), seed = r.next(); if (!tall) { t.sign(a, 'r', -0.16, 0, y, w, 0.82, seed); clear = y - 0.3; } }
   for (const b of boards) if (b.y + b.h < clear) b.hang();
-  const ad = r.chance(0.6) && p.w > 7 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), ad, r); else plant(t, r, p, y1 + 0.3, false);
+  if (!roof) return y1 + 0.9; const ad = r.chance(0.6) && p.w > 7 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), ad, r); else plant(t, r, p, y1 + 0.3, false);
   return y1 + 0.9;
 }
 

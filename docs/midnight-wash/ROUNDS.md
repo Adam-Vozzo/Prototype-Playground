@@ -33,3 +33,7 @@ novices escape about one patrol in four in the city and on the coast; slide smok
 The road is brushed in long washes, blue between lamps; staircase reflections are gone and wet flashing fell from 681 to 68 pixels a frame in the pass, 611 to 171 in the city (builder's count).
 Forks into the pass start level, so no hill swallows the city (`test-ground.mjs`, 144/144). Compared as strips, before and after; kept. Sent back: hard edge on the high beam, glow round the car's roofline,
 bare shoulder at the fork, lamp lenses that stay lit at dawn.
+
+**Cars, city and effects, back next.** Drivers have bodies that lean and steer, rear tyres show under every bumper, Hako is a noodle van. The city gained staged moments (lit rooms, shrine, ramen cart, beer
+garden) but lost neon in five of nine same-spot pictures, so its balance went back: neon is protected. Rain falls as rain instead of bursting from the vanishing point, smoke stays at the tyres,
+lamp glow has no rim. Still open: the cars' body shadow lies behind the tyres, so they hover; about 3.8 MB/s of garbage outside effects, with pauses up to 28 ms.

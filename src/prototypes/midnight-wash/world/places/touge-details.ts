@@ -10,9 +10,9 @@ import { INK, STONE, TIMBER, VERMILION, WARM, block, face, lantern, put, roof, t
 export type Detail = 'vending' | 'stop' | 'foxes';
 export const DETAILS: readonly Detail[] = ['vending', 'stop', 'foxes'];
 
-export function detail(what: Detail, m: Mesher, g: Glows, r: Rng, at: Spot): void {
+export function* detail(what: Detail, m: Mesher, g: Glows, r: Rng, at: Spot): Generator<void, void> {
   const q = { ...at, heading: at.heading - at.side * 0.5 }; // turned to meet you as you come
-  if (what === 'vending') vending(m, g, r, q); else if (what === 'stop') busStop(m, g, r, q); else foxes(m, g, r, q);
+  yield* (what === 'vending' ? vending : what === 'stop' ? busStop : foxes)(m, g, r, q);
 }
 
 type P3 = [number, number, number];
@@ -28,7 +28,7 @@ export function cat(m: Mesher, q: Spot, a: number, b: number, y: number, color: 
 }
 
 /** Two drinks machines humming in the dark, a crate for a seat, and the cats who like the warm. */
-function vending(m: Mesher, g: Glows, r: Rng, q: Spot): void {
+function* vending(m: Mesher, g: Glows, r: Rng, q: Spot): Generator<void, void> {
   m.use({ color: [0.36, 0.35, 0.34], kind: K.CONCRETE, seed: 0.3 }); block(m, q, 0, 0.1, -0.7, 5.4, 1.7, 0.76);
   for (const [a, shell] of [[-0.62, [0.52, 0.06, 0.05]], [0.66, [0.62, 0.64, 0.64]]] as [number, Rgb][]) {
     m.use({ color: shell, kind: K.PLASTER, seed: 0.4 }); block(m, q, a, 0.3, 0.06, 1.12, 0.8, 1.9); const z = -0.12;
@@ -38,6 +38,7 @@ function vending(m: Mesher, g: Glows, r: Rng, q: Spot): void {
     g.add(put(q, a, -0.5, 1.4), [0.1, 0.14, 0.19], 1.2, 0.8);
   }
   g.add(put(q, 0, -1, 0.9), [0.05, 0.075, 0.1], 3, 0);
+  yield;
   // A tin roof over them on two posts.
   m.use({ color: TIMBER, kind: K.WOOD, seed: 0.5 }); for (const a of [-1.7, 1.75]) block(m, q, a, -0.45, 0, 0.11, 0.11, 2.5); m.use({ color: [0.2, 0.27, 0.3], kind: K.METAL, seed: 0.4 }); face(m, q, [[-2.1, -0.85, 2.42], [2.1, -0.85, 2.42], [2.1, 1, 2.8], [-2.1, 1, 2.8]]);
   m.use({ color: [0.62, 0.42, 0.06], kind: K.PLASTER, seed: 0.4 }); block(m, q, 2.25, -0.2, 0.06, 0.5, 0.4, 0.34);
@@ -45,11 +46,12 @@ function vending(m: Mesher, g: Glows, r: Rng, q: Spot): void {
 }
 
 /** The last bus went hours ago: a wooden shelter with its bulb still on, and somebody's red umbrella. */
-function busStop(m: Mesher, g: Glows, r: Rng, q: Spot): void {
+function* busStop(m: Mesher, g: Glows, r: Rng, q: Spot): Generator<void, void> {
   m.use({ color: STONE, kind: K.STONE, seed: 0.2 }); block(m, q, 0, 0.35, -0.7, 4.2, 2, 0.8);
   m.use({ color: [0.2, 0.125, 0.085], kind: K.WOOD, seed: 0.3 }); block(m, q, 0, 1.12, 0.1, 3.4, 0.1, 2.25); for (const a of [-1.66, 1.66]) { block(m, q, a, 0.72, 0.1, 0.1, 0.9, 2.2); block(m, q, a, -0.35, 0.1, 0.14, 0.14, 2.35); }
   m.use({ color: [0.34, 0.2, 0.12], kind: K.WOOD, seed: 0.6 }); block(m, q, 0, 0.8, 0.5, 3, 0.42, 0.08, true); for (const a of [-1.2, 1.2]) block(m, q, a, 0.8, 0.1, 0.09, 0.36, 0.4);
   roof(m, q, 0, 0.36, 2.42, 4.3, 2.5, 0.85, 0, [0.13, 0.17, 0.21]);
+  yield;
   // A lamp-lit back wall with old enamel plates and a timetable.
   const plate = (a: number, y: number, w: number, h: number, color: Rgb, glow = 0): void => { m.use({ color, kind: K.PLASTER, seed: 0.7, glow }); face(m, q, [[a - w / 2, 1.05, y], [a + w / 2, 1.05, y], [a + w / 2, 1.05, y + h], [a - w / 2, 1.05, y + h]]); };
   plate(-0.95, 1.25, 0.56, 0.78, [0.72, 0.68, 0.56], 0.16); plate(-0.18, 1.42, 0.42, 0.6, [0.5, 0.08, 0.05], 0.12); plate(0.5, 1.3, 0.5, 0.36, [0.1, 0.2, 0.42], 0.12);
@@ -63,12 +65,12 @@ function busStop(m: Mesher, g: Glows, r: Rng, q: Spot): void {
 }
 
 /** A hip-high shrine to the harvest god: a pair of stone foxes in red bibs, candles, and one small gate. */
-function foxes(m: Mesher, g: Glows, r: Rng, q: Spot): void {
+function* foxes(m: Mesher, g: Glows, r: Rng, q: Spot): Generator<void, void> {
   m.use({ color: STONE, kind: K.STONE, seed: 0.6 }); block(m, q, 0, 0.6, -0.8, 4.4, 2.2, 0.86); block(m, q, 0, 1, 0, 1.7, 1.2, 0.62);
   m.use({ color: VERMILION, kind: K.WOOD, seed: 0.3 }); block(m, q, 0, 1.1, 0.6, 1, 0.8, 0.9); m.use({ color: WARM, kind: K.PLAIN, glow: 0.8 }); face(m, q, [[-0.32, 0.69, 0.72], [0.32, 0.69, 0.72], [0.32, 0.69, 1.32], [-0.32, 0.69, 1.32]]); m.use({ color: INK, kind: K.WOOD }); for (const a of [-0.16, 0, 0.16]) block(m, q, a, 0.68, 0.72, 0.03, 0.03, 0.6);
   roof(m, q, 0, 1.05, 1.5, 1.9, 1.7, 0.62, 0, [0.13, 0.19, 0.2]);
   for (const s of [-1, 1]) {
-    const a = s * 1.35; m.use({ color: STONE, kind: K.STONE, seed: 0.4 }); block(m, q, a, 0.25, 0, 0.62, 0.62, 0.5); m.use({ color: [0.62, 0.6, 0.56], kind: K.PLASTER, seed: 0.2 }); const y = 0.5;
+    yield; const a = s * 1.35; m.use({ color: STONE, kind: K.STONE, seed: 0.4 }); block(m, q, a, 0.25, 0, 0.62, 0.62, 0.5); m.use({ color: [0.62, 0.6, 0.56], kind: K.PLASTER, seed: 0.2 }); const y = 0.5;
     limb(m, ring(q, a, 0.25, [[0, 0.1, y - 0.02, 0.2], [0, 0.08, y + 0.2, 0.19], [0, -0.05, y + 0.5, 0.115], [0, -0.08, y + 0.6, 0.1]]), 6); limb(m, ring(q, a, 0.25, [[0, 0.05, y + 0.62, 0.09], [0, -0.08, y + 0.68, 0.125], [0, -0.2, y + 0.65, 0.07], [0, -0.32, y + 0.62, 0.02]]), 6);
     for (const e of [-1, 1]) { const x = a + e * 0.075; face(m, q, [[x - 0.05, 0.2, y + 0.74], [x + 0.05, 0.2, y + 0.74], [x + e * 0.015, 0.2, y + 0.98], [x + e * 0.015, 0.2, y + 0.98]]); } limb(m, ring(q, a, 0.25, [[0, 0.22, y + 0.05, 0.07], [0, 0.36, y + 0.3, 0.12], [0, 0.32, y + 0.62, 0.02]]), 5);
     m.use({ color: [0.62, 0.045, 0.04], kind: K.PLASTER, seed: 0.5 }); limb(m, ring(q, a, 0.25, [[0, -0.03, y + 0.33, 0.2], [0, -0.07, y + 0.56, 0.12]]), 7);

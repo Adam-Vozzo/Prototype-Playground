@@ -90,9 +90,11 @@ void main() {
   c = mix(c, max(c, dye * (0.55 + 0.45 * soak)), soak);
   // Coloured ink round the cels, never black, thinner with distance.
   if (cel > 0.5) {
-    float z = 0.2 / (1.00005 - texture(tDepth, vUv).r), line = 0.0; vec2 e = uPx * max(uUnit, 1.0);
+    float z = 0.2 / (1.00005 - texture(tDepth, vUv).r), line = 0.0, fold = 0.0; vec2 e = uPx * max(uUnit, 1.0), side[4];
     for (int i = 0; i < 12; i++) { float a = float(i) * 0.7854; vec4 h = texture(tGuide, vUv + vec2(cos(a), sin(a)) * e * (i < 8 ? 0.85 : 1.6));
-      line += max(step(0.012, abs(h.b - g0.b)), max(step(0.2, abs(h.a - g0.a)), smoothstep(0.28, 0.6, distance(h.rg, g0.rg)) * 0.8)); }
+      line += max(step(0.012, abs(h.b - g0.b)), max(step(0.2, abs(h.a - g0.a)), smoothstep(0.28, 0.6, distance(h.rg, g0.rg)) * 0.8));
+      if (i < 4) side[i] = h.rg; else if (i < 8 && abs(h.a - g0.a) < 0.2) fold = max(fold, smoothstep(0.36, 0.62, distance(h.rg, side[i - 4]))); } // straight across a fold, or a rounded one breaks into dashes
+    line = max(line, fold * 2.7);
     line = smoothstep(0.7, 3.2, line) * mix(0.9, 0.25, smoothstep(14.0, 70.0, z)) * (1.0 - 0.6 * smoothstep(0.75, 1.0, l));
     c = mix(c, c * vec3(0.34, 0.24, 0.42) + vec3(0.03, 0.015, 0.05), line);
   }

@@ -102,7 +102,7 @@ export function* layGround(m: Mesher, g: Ground, from: number, to: number, side:
   const outs = (look.outs ?? OUTS).filter((o) => o <= (look.reach ?? 200)), N = outs.length, step = (to - from) / Math.max(1, Math.round((to - from) / 5.4)), R = Math.round((to - from) / step) + 3;
   const P = new Float32Array(R * N * 3), H = new Float32Array(R * N * 2), p = [0, 0, 0];
   for (let i = 0; i < R; i++) {
-    if (i % 8 === 7) yield;
+    if (i % 4 === 0) yield;
     const s = clamp(from + (i - 1) * step, 0, g.leg.length), a = start(s), lim = Math.max(a, g.limit(s, side)), half = g.leg.at(s).half;
     for (let j = 0; j < N; j++) { const o = Math.min(lim, a + outs[j]!), k = i * N + j, h = g.at(s, side, o, p); P[k * 3] = p[0]!; P[k * 3 + 1] = p[1]!; P[k * 3 + 2] = p[2]!; H[k * 2] = side * (half + o); H[k * 2 + 1] = h; }
   }
@@ -119,7 +119,7 @@ export function* layGround(m: Mesher, g: Ground, from: number, to: number, side:
   };
   yield;
   for (let i = 1; i < R - 2; i++) for (let j = 0; j < N - 1; j++) {
-    if (j === 0 && i % 12 === 0) { yield; m.use(paint); }
+    if (j === 0 && i % 7 === 0) { yield; m.use(paint); }
     const o = H[(i * N + j) * 2]!, a = Math.abs(H[(i * N + j + 1) * 2]! - o), b = Math.abs(H[((i + 1) * N + j + 1) * 2]! - H[((i + 1) * N + j) * 2]!);
     if (a < 0.01 && b < 0.01) break;
     if (typeof look.color === 'function') paint.color = look.color(from + (i - 0.5) * step, (outs[j]! + outs[j + 1]!) / 2);
