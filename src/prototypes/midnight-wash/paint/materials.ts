@@ -394,7 +394,7 @@ void main() {
 export function shadowMaterial(): THREE.ShaderMaterial {
   return keep(new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: { ...shared, uFeet: { value: new THREE.Vector4(-1, 0, 0, 0) } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide,
-    blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
     vertexShader: /* glsl */ `
 out vec2 vQ; out vec2 vP;
 void main() {
@@ -408,7 +408,7 @@ void main() {
   gl_Position = projectionMatrix * v; gl_Position.z = near.z / near.w * gl_Position.w; } // tested a hand nearer than it lies, so a cambered road doesn't cut it
 `,
     fragmentShader: /* glsl */ `
-precision highp float; in vec2 vQ, vP; uniform vec4 uFeet;
+precision highp float; in vec2 vQ, vP; uniform vec4 uFeet; uniform vec3 uAmbUp;
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oGuide;
 ${NOISE}
 void main() {
@@ -421,7 +421,9 @@ void main() {
     vec2 t = max(abs(vec2(abs(p.x) - feet.x, min(abs(z - feet.y), abs(z - feet.z)))) - vec2(feet.w, 0.1), 0.0);
     k = 1.0 - (1.0 - k) * (1.0 - 0.95 * exp(-dot(t, t) * 16.0 * (1.0 + rough)));
   } else { vec2 q = abs(p) - (body - 0.35); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.35 + rough * 0.6; k = 0.94 * (1.0 - smoothstep(-0.16, 0.3, d)); }
-  oColor = vec4(mix(vec3(1.0), vec3(0.055, 0.055, 0.17), k), 1.0 - k); oGuide = vec4(1.0);
+  // Next to nothing shows through, and ink the colour of tarmac in the dark makes up for it. Only darkening what's there left white road lettering shining in it like holes.
+  float through = 1.0 - min(1.0, k * 1.035);
+  oColor = vec4(uAmbUp * vec3(0.3, 0.3, 0.4) * max(1.0 - k * vec3(0.945, 0.945, 0.83) - through, 0.0), through); oGuide = vec4(0.0, 0.0, 0.0, 1.0);
 }`,
   }));
 }
