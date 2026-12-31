@@ -46,3 +46,7 @@ count), and a stray bad pixel can't stain the wet road any more. Cars sit on the
 ## 2: Second blind critique
 
 Under way: a new art director and a playtester with real keys, on the merged version.
+
+**Interface and run, back.** The gantry carries the fork; each side gets one short slip after it. Habit sentence said once under the reward cards. A boss could fail to appear when the last rival lingered: fixed.
+Early bosses ease off after each loss: novices beat boss one in 134 of 191 tries (was 73 of 135), boss two in 15 of 127 (was 1 of 31), 192 simulated nights a pilot. Sunrise is still 2% for novices.
+All five cars are worth taking (decent drivers 40-56% each). **Found, not fixed yet:** 61 of 70 sharp-driver wrecks are silent damage from leaning on the car ahead.
