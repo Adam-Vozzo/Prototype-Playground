@@ -46,6 +46,10 @@ export function store(s: Save): void { try { localStorage.setItem(KEY, JSON.stri
 export function stashed(): unknown { try { return JSON.parse(localStorage.getItem(`${KEY}-tonight`) ?? 'null'); } catch { return null; } }
 export function stash(k: unknown): void { try { if (k) localStorage.setItem(`${KEY}-tonight`, JSON.stringify(k)); else localStorage.removeItem(`${KEY}-tonight`); } catch { /* the night still happens */ } }
 
+/** What's gone wrong since: small, so it can be written often. */
+export function stashedWorn(): unknown { try { return JSON.parse(localStorage.getItem(`${KEY}-worn`) ?? 'null'); } catch { return null; } }
+export function stashWorn(w: string): void { try { if (w) localStorage.setItem(`${KEY}-worn`, w); else localStorage.removeItem(`${KEY}-worn`); } catch { /* the night still happens */ } }
+
 // ───────── the garage ─────────
 
 export interface GarageCar {

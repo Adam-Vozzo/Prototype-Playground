@@ -17,7 +17,7 @@ export function legSpec(id: string, seed: number, place: PlaceId, kind: LegKind,
   return { id, seed, place, kind, clock, length: l.length, lanes: l.lanes, twoWay: l.twoWay, twist: l.twist, sign: l.sign, tunnels: [], weather: { rain: 0, wet: 0.35, fog: 0 }, ...over };
 }
 
-/** Thick enough that the gantry says so, and that nobody saw how close that was: near misses pay double and fill half as much nerve again. */
+/** Thick enough that the gantry says so, and that nobody saw how close that was: near misses pay double and fill half as much nerve again. But everybody's out in it, and you see them late. */
 export const inFog = (s: LegSpec): boolean => s.weather.fog > 0.45 && s.kind !== 'parking';
 export const LEGS = 12;
 /** Minutes after 21:00 when each leg starts, and when the last one ends. Acts end at 23:30, 03:00 and 05:00. */
@@ -125,11 +125,12 @@ export class Night implements RoutePlan {
     const out: LegSpec[] = [];
     const order = kinds[1] === 'duel' && kinds[0] !== 'duel' ? [1, 0] : [0, 1], done: LegSpec[] = [];
     for (const i of order) {
-      const kind = kinds[i as 0 | 1];
+      let kind = kinds[i as 0 | 1];
+      const can = RIVALS.filter((x) => !x.boss && !met.has(x.id) && act >= x.acts[0] && act <= x.acts[1] && x.places.some((p) => !taken.has(p)) && (n > 2 || x.id !== 'amamiya'));
+      if (kind === 'duel' && !can.length) kind = 'courier'; // everybody's been met: there's always something to deliver
       if (kind === 'duel') {
-        const can = RIVALS.filter((x) => !x.boss && !met.has(x.id) && act >= x.acts[0] && act <= x.acts[1] && x.places.some((p) => !taken.has(p)) && (n > 2 || x.id !== 'amamiya'));
         const raining = clock > this.front.from && clock < this.front.to;
-        const who = r.pick(can.filter((x) => x.sky !== 'rain' || raining || r.chance(0.25)));
+        const out_ = can.filter((x) => x.sky !== 'rain' || raining || r.chance(0.25)), who = r.pick(out_.length ? out_ : can); // the only one left may love rain: then it rains
         const p = r.pick(who.places.filter((x) => !taken.has(x)));
         met.add(who.id); taken.add(p); done[i] = make(i, p, kind, who.id);
       } else {

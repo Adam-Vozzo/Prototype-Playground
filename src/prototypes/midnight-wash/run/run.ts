@@ -34,16 +34,19 @@ export interface Loadout { car: string; /** How well you know how each person dr
 
 /** A night put down at a fork or a rest stop, to be picked up later. Plain data: it goes in storage. */
 export interface Kept {
-  v: 1; seed: number; with: Loadout; leg: string; clock: number; body: number; nerve: number; heat: number; cash: number; parts: string[]; got: string[]; beaten: string[]; lostTo: string[]; metNow: string[]; weak: string[]; rumoured: string[];
+  v: 1; seed: number; with: Loadout; leg: string; /** That road's rival has been dealt with, one way or the other. */ raced: boolean; clock: number; body: number; nerve: number; heat: number; cash: number; parts: string[]; got: string[]; beaten: string[]; lostTo: string[]; metNow: string[]; weak: string[]; rumoured: string[];
   row: number; near: number; bestChain: number; hits: number; km: number; delivered: number; earned: number; legsDone: number; seconds: number; buffs: { stats?: Partial<CarStats>; mods?: Partial<Mods> }[]; trail: { id: string; pts: [number, number][]; mark?: Trail['mark'] }[];
 }
+
+/** What's gone wrong since the night was last written down. It sticks: putting the game away mustn't mend a car or win back a race. */
+export interface Worn { leg: string; body: number; cash: number; cargo: number; /** Who you were racing, and the spirit you had left. */ id: string; you: number }
 
 /** A whole night is a lot of knocks for one car. */
 const TOUGH = 1;
 /** What each boss gives away to somebody they keep sending home: m/s flat out, cornering, share of spirit. */
-const EASE = [{ top: 3.5, corner: 0.07, spirit: 0.3 }, { top: 7, corner: 0.26, spirit: 0.5 }, { top: 7, corner: 0.15, spirit: 0.5 }];
+const EASE = [{ top: 5, corner: 0.12, spirit: 0.45 }, { top: 7, corner: 0.26, spirit: 0.6 }, { top: 7, corner: 0.15, spirit: 0.6 }];
 /** How much of that a stranger gets, and how much more for every time you've lost to them and not won since. */
-const STRANGERS = [0.5, 0.18, 0], LESSON = 0.42;
+const STRANGERS = [0.5, 0.22, 0], LESSON = [0.42, 0.5, 0.7];
 /** Each wreck, the tow truck driver welds something back on better than it was. */
 export const WELDS = 4, WELD = 0.08;
 
@@ -71,7 +74,11 @@ export class Run {
   rumoured = new Set<string>();
   private legHits = 0; private pageAt = 0; private quietFor = 0; private lastS = 0; private spoke = 0; private meet: { r: Rival; at: number } | null = null;
   private open_ = new Map<string, Stakes>();
-  private racing = '';
+  private racing = ''; private raced = '';
+  /** Something was won or lost that has to be written down now. */
+  news = false;
+  /** The race you walked out of starts where you left it. */
+  sore: { id: string; you: number } | null = null;
   /** Who you'll meet on the very first road isn't news until you can see them. */
   private ahead: Stakes | null = null;
   private struck: Blow | null = null; private speedWas = 0; private bodyWas = 0;
@@ -104,7 +111,7 @@ export class Run {
     const base = neutral(), out = neutral();
     for (const s of this.sources()) for (const [k, v] of Object.entries(s.mods ?? {})) out[k as keyof Mods] += v - base[k as keyof Mods];
     for (const k of Object.keys(out) as (keyof Mods)[]) if (base[k] === 1) out[k] = Math.max(0.1, out[k]);
-    if (inFog(this.leg)) out.nearNerve *= 1.5;
+    if (inFog(this.leg)) { out.nearNerve *= 1.5; out.traffic *= 1.15; }
     return out;
   }
   perks(): Perks {
@@ -129,11 +136,11 @@ export class Run {
 
   // ───────── who's out there ─────────
 
-  /** What you've learnt about a boss, 0 to 1: every loss teaches you something, and every win teaches them something back. */
+  /** What you've learnt about a boss, 0 to 1: every loss teaches you something for good. */
   private mercy(r: Rival): number {
     if (!r.boss) return 0;
     const won = this.with_.bested?.[r.id] ?? 0, lost = (this.with_.known?.[r.id] ?? 0) - won;
-    return clamp(STRANGERS[r.boss - 1]! * (won ? 0 : 1) + LESSON * (lost - won), 0, 1);
+    return clamp(STRANGERS[r.boss - 1]! * Math.max(0, 1 - won / 4) + LESSON[r.boss - 1]! * lost, 0, 1);
   }
   /** Races won in a row tonight. From the third on, people have heard about you, and from act two they come prepared. */
   row = 0;
@@ -145,10 +152,10 @@ export class Run {
   }
   rival(id: string): RivalSkill {
     const r = rivalById(id), act = r.boss ?? this.act, d = r.drive, has = (t: Tag): number => (r.tags.includes(t) ? 1 : 0), ease = this.mercy(r), E = EASE[act - 1]!;
-    const heard = this.heard, top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top + heard * 0.4, rough = d.rough * (1 - ease * 0.4);
+    const heard = this.heard, top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top + heard * 0.5, rough = d.rough * (1 - ease * 0.4);
     return {
       id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * E.corner + heard * 0.006, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 + heard * 0.05) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
+      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 + heard * 0.07) * (1 - (r.boss ? 0.06 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
       aggression: rough, blocks: rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
       ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, rough + 0.25), nerve: 0.7 - ease * 0.25, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),
@@ -210,7 +217,7 @@ export class Run {
       case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas, this.bodyWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
       case 'duel': {
         const r = rivalById(e.rival);
-        if (e.phase === 'start') { this.racing = r.id; this.meet = null; this.speak(r, r.say.start); }
+        if (e.phase === 'start') { if (this.sore?.id === r.id) sim.duel.you = Math.min(sim.duel.you, this.sore.you); this.sore = null; this.racing = r.id; this.meet = null; this.speak(r, r.say.start); }
         else this.settle(r, e.phase === 'win', sim);
         break;
       }
@@ -227,7 +234,7 @@ export class Run {
 
   private settle(r: Rival, won: boolean, sim: Sim): void {
     if (this.racing !== r.id) return;
-    this.racing = '';
+    this.racing = ''; this.raced = r.id; this.news = true;
     const at = this.open_.get(r.id) ?? this.stake(r.id); this.open_.delete(r.id); if (this.stakes?.rival === r) this.stakes = null;
     this.mark(won ? 'win' : 'lose');
     if (won) {
@@ -293,10 +300,11 @@ export class Run {
   pack(sim: Sim): Kept {
     const c = sim.car;
     return {
-      v: 1, seed: this.seed, with: this.with_, leg: this.leg.id, clock: this.leg.clock, body: c.body, nerve: c.nerve, heat: c.heat, cash: this.cash, parts: this.parts, got: this.got, beaten: this.beaten, lostTo: this.lostTo, metNow: this.metNow, weak: [...this.weak], rumoured: [...this.rumoured],
+      v: 1, seed: this.seed, with: this.with_, leg: this.leg.id, raced: !!this.leg.rival && this.raced === this.leg.rival, clock: this.leg.clock, body: c.body, nerve: c.nerve, heat: c.heat, cash: this.cash, parts: this.parts, got: this.got, beaten: this.beaten, lostTo: this.lostTo, metNow: this.metNow, weak: [...this.weak], rumoured: [...this.rumoured],
       row: this.row, near: this.near, bestChain: this.bestChain, hits: this.hits, km: this.km, delivered: this.delivered, earned: this.earned, legsDone: this.legsDone, seconds: this.seconds, buffs: this.buffs, trail: this.trail.map((t) => ({ id: t.spec.id, pts: t.pts.map(([x, z]) => [Math.round(x), Math.round(z)]), ...(t.mark && { mark: t.mark }) })),
     };
   }
+  worn(sim: Sim): Worn { const D = sim.duel; return { leg: this.leg.id, body: Math.max(1, Math.floor(sim.car.body)), cash: this.cash, cargo: sim.cargo.on ? Math.floor(sim.cargo.health) : 100, id: D.on ? this.racing : '', you: D.on ? Math.ceil(D.you / 5) * 5 : 100 }; }
   /** The night as it was at the start of that road, or null if what's in storage no longer makes sense. */
   static unpack(k: Kept): Run | null {
     try {
@@ -307,7 +315,8 @@ export class Run {
       for (const id of [...k.beaten, ...k.lostTo, ...k.metNow, ...k.weak]) if (!RIVALS.some((r) => r.id === id)) return null;
       run.parts = [...k.parts]; run.got = [...k.got]; run.beaten = [...k.beaten]; run.lostTo = [...k.lostTo]; run.metNow = [...k.metNow]; run.weak = new Set(k.weak); run.rumoured = new Set(k.rumoured); run.buffs = [...k.buffs];
       run.cash = k.cash; run.row = k.row; run.near = k.near; run.bestChain = k.bestChain; run.hits = k.hits; run.km = k.km; run.delivered = k.delivered; run.earned = k.earned; run.legsDone = k.legsDone; run.seconds = k.seconds; run.trail = trail;
-      run.plan = { first: here, after: (id) => run.night.after(id) };
+      if (k.raced) run.raced = here.rival ?? '';
+      run.plan = { first: k.raced ? { ...here, rival: undefined } : here, after: (id) => run.night.after(id) };
       return run;
     } catch { return null; }
   }

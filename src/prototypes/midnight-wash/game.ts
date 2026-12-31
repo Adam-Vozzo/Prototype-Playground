@@ -3,8 +3,8 @@ import type { DriveInput } from './core/types';
 import { Auto } from './run/auto';
 import { CLOCK, legNo, LEGS } from './run/night';
 import type { Part } from './run/parts';
-import { type Kept, Run, type Moment } from './run/run';
-import { type GarageCar, load, type Save, stash, stashed, store, unlock } from './run/save';
+import { type Kept, Run, type Moment, type Worn } from './run/run';
+import { type GarageCar, load, type Save, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
 import { Sim } from './sim/sim';
 
 export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn';
@@ -21,6 +21,8 @@ export class Game {
   news: { cars: GarageCar[]; best: boolean; first: boolean; /** A new weld, for a wreck. */ weld?: boolean } = { cars: [], best: false, first: false };
   /** How fast time runs: eases to a stop when a page opens and back up when it closes, so you're never thrown into a corner. */
   pace = 1;
+  /** How fast the road's clock runs against yours: 1, or less while it eases back in and when the night ends in a wreck. */
+  rate = 1;
   /** The view and UI hook in here. */
   onPhase: () => void = () => {};
   /** A new sim was made: throw away the old road. */
@@ -59,11 +61,21 @@ export class Game {
     for (const [ahead, lane, kind] of [[92, 1, 'truck'], [150, 0, 'kei'], [168, 2, 'taxi'], [236, 1, 'van'], [300, 0, 'truck']] as const) sim.put(ahead, lane, kind);
   }
   /** Writes tonight down, or throws it away. */
-  tonight(k: Kept | null): void { this.kept = k; stash(k); }
+  tonight(k: Kept | null): void { this.kept = k; stash(k); stashWorn(''); this.wornWas = ''; }
+  /** At every knock, and once a second: whatever's got worse since then is written down too, so there's nothing to gain by pulling the plug. */
+  private wear(dt: number): void {
+    const body = this.sim.car.body, you = this.sim.duel.on ? this.sim.duel.you : 1e9, hit = body < this.bodyWas - 1 || you < this.youWas - 4; if (hit || body > this.bodyWas) this.bodyWas = body; if (hit || you > this.youWas) this.youWas = you;
+    if (!this.kept || ((this.wornIn -= dt) > 0 && !hit)) return; this.wornIn = 1;
+    const w = JSON.stringify(this.run.worn(this.sim)); if (w !== this.wornWas) { this.wornWas = w; stashWorn(w); }
+  }
+  private wornWas = ''; private wornIn = 0; private bodyWas = 0; private youWas = 0;
   /** Pick the night up again, from the start of the road it was left on. */
   carryOn(): void {
     const k = this.kept, run = k && Run.unpack(k); if (!run) { this.begin(); return; }
-    this.run = run; this.sim = new Sim(run.plan, run.stats(), (id) => run.rival(id), run.seed + run.legsDone, { mods: run.mods(), nerve: k.nerve, body: k.body, heat: k.heat });
+    const raw = stashedWorn() as Partial<Worn> | null, w = raw && [raw.body, raw.cash, raw.cargo, raw.you].every(Number.isFinite) ? (raw as Worn) : null;
+    if (w) { run.cash = Math.min(run.cash, w.cash); if (w.id) run.sore = { id: w.id, you: Math.max(1, w.you) }; }
+    this.run = run; this.sim = new Sim(run.plan, run.stats(), (id) => run.rival(id), run.seed + run.legsDone, { mods: run.mods(), nerve: k.nerve, body: Math.max(1, Math.min(k.body, w?.body ?? k.body)), heat: k.heat });
+    if (w && w.leg === k.leg && this.sim.cargo.on) this.sim.cargo.health = Math.min(100, Math.max(0, w.cargo));
     this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.hello(); this.onRoad(); this.go('drive');
   }
 
@@ -71,7 +83,7 @@ export class Game {
   step(dt: number, input: DriveInput): void {
     const run = this.run, sim = this.sim, open = this.phase === 'reward' || this.phase === 'parking';
     if (this.paused || open || this.phase === 'garage') { this.pace = 0; return; }
-    this.pace = Math.min(1, this.pace + dt / 0.9);
+    this.pace = Math.min(1, this.pace + dt / 0.9); this.rate = 1;
     const t = dt * (0.12 + 0.88 * this.pace * this.pace);
     if (this.phase === 'title') { if (sim.car.s > sim.leg.length - 1200) { sim.car.s = 420; this.onRoad(); } sim.advance(dt, this.auto.step(sim, dt, 34)); return; }
     if (this.phase === 'dawn') { sim.quiet = true; sim.advance(dt, this.auto.step(sim, dt, 33)); return; }
@@ -84,12 +96,13 @@ export class Game {
     if (old && now && old.skill.id !== now && (old.mood === 'gone' || old.mood === 'done') && c.s > 60) { const gap = Sim.along(old.car) - Sim.along(c); if (gap > 130 || gap < -45) sim.foe = null; else if (old.mood === 'gone') old.car.s += 14 * dt; }
     if (this.dead || (run.ended?.how === 'wrecked' && sim.over)) { this.tumble(dt); this.after(dt); return; }
     if (run.ended && !sim.over) input = run.ended.how === 'dawn' ? input : { ...COAST, steer: input.steer, throttle: 0.3 };
-    sim.advance(t, input);
+    sim.advance(t, input); this.rate = dt > 0 ? t / dt : 1;
     for (let i = 0; i < sim.events.length; i++) run.handle(sim, sim.events[i]!);
     run.update(sim, t);
     run.clock = this.clock;
     // Between races, at the start of each new road, tonight is worth writing down.
-    if (run.leg.id !== this.noted && run.settled) { this.noted = run.leg.id; this.tonight(run.pack(sim)); }
+    if ((run.leg.id !== this.noted || (run.news && this.kept)) && run.settled) { this.noted = run.leg.id; run.news = false; this.tonight(run.pack(sim)); }
+    if (!run.ended) this.wear(dt);
     this.after(dt);
   }
   /** The last knock stops the car, not the world: it slews to a halt, slowly at first, while everyone else goes on home. */
@@ -97,7 +110,7 @@ export class Game {
     const { sim } = this, c = sim.car, was = this.dead; this.dead += dt;
     if (!was) { sim.duel.on = false; sim.quiet = true; }
     const t = this.dead, slow = t < 0.09 ? 0.03 : t < 1 ? 0.24 : Math.min(1, 0.24 + (t - 1) * 0.7), way = Math.sign(c.yaw || c.vd || 1);
-    sim.over = false; sim.advance(dt * slow, { ...COAST, steer: way * 0.9, slide: true, brake: 0.35 });
+    sim.over = false; this.rate = slow; sim.advance(dt * slow, { ...COAST, steer: way * 0.9, slide: true, brake: 0.35 });
     // It's over: no more prizes, police or races, only the noise of it.
     sim.events = sim.events.filter((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'slide');
   }
