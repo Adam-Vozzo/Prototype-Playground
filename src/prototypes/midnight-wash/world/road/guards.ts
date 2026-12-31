@@ -17,7 +17,7 @@ import { opposite } from './layout';
  *   wall   cast concrete               ivy    the same, long since taken over
  *   bills  a white site hoarding with posters pasted along it and red lamps on top
  *   rail   two steel rails on a kerb   ropes  steel cables on slim posts, hardly there    glass  clear wind panels, chest high
- * and between the Bayshore line's two carriageways:   hedge  clipped shrubs    fins  a steel beam with green fins against the glare
+ * and between the Bayshore line's two carriageways:   hedge  clipped shrubs    fins  a steel beam carrying green plates against the glare
  */
 export type Guard = 'wall' | 'ivy' | 'bills' | 'rail' | 'ropes' | 'glass' | 'hedge' | 'fins';
 interface Span { a: number; b: number; kind: Guard }
@@ -62,7 +62,7 @@ const GLASS: Profile = [[0.24, 0.4], [0.24, 1.72]], BOARD: Profile = [[0.12, 0.3
 const BEAM: Profile = [[0.24, 0.52], [0.17, 0.58], [0.17, 0.64], [0.23, 0.695], [0.17, 0.75], [0.17, 0.81], [0.24, 0.87]];
 const rail = (o: number, h: number, r: number): Profile => [[o - r, h - r], [o - r, h + r], [o + r, h + r], [o + r, h - r]];
 const flip = (P: Profile): Profile => P.map(([o, h]) => [0.75 - o, h] as const).reverse();
-const LEAFY: Brush = { color: [0.085, 0.17, 0.085], kind: K.IVY }, HOARD: Brush = { color: [0.62, 0.63, 0.64], kind: K.STEEL }, FIN: Brush = { color: [0.1, 0.24, 0.19], kind: K.STEEL }, CAP: Brush = { color: [0.44, 0.43, 0.46], kind: K.PARAPET };
+const LEAFY: Brush = { color: [0.085, 0.17, 0.085], kind: K.IVY }, HOARD: Brush = { color: [0.62, 0.63, 0.64], kind: K.STEEL }, FIN: Brush = { color: [0.15, 0.47, 0.3], kind: K.PLASTER, seed: 0.3, glow: 0.03 }, CAP: Brush = { color: [0.44, 0.43, 0.46], kind: K.PARAPET };
 const BLOOM: Rgb[] = [[0.62, 0.24, 0.36], [0.66, 0.6, 0.56]];
 
 /** Everything on one side of a high road between two changes: the kerb it stands on too. `median` when the other carriageway is right behind it. */
@@ -84,7 +84,13 @@ export function* guard(c: ChunkCtx, list: Cut[], side: -1 | 1, kind: Guard, conc
     yield* every(1.3, (q, i) => { const h = hash(`hedge${i}`, seed), k = (h & 255) / 255; leaves(q, 0.37, 0.84 + k * 0.1, 0.72, 0.34 + k * 0.12, pick(LEAF.SHRUB, h >> 8), GREEN.shrub, k); if ((h >> 11) % 4 === 0) leaves(q, 0.2, 0.8, 0.42, 0.34, pick(LEAF.HYDRANGEA, h >> 13), BLOOM[(Math.floor(q.s / 90) + seed) % 2]!, k, 0.5); });
   } else if (kind === 'fins') {
     sweep(m, list, side, BASE, concrete); sweep(m, list, side, BEAM, steel); sweep(m, list, side, flip(BEAM), steel); yield;
-    yield* every(4, (q) => post(m, q, D(q, 0.375), 0.3, 0.11, 0.62, 0.11, steel)); yield* every(1.6, (q) => post(m, q, D(q, 0.375), 0.92, 0.3, 0.72, 0.035, FIN));
+    yield* every(4, (q) => post(m, q, D(q, 0.375), 0.3, 0.11, 0.62, 0.11, steel));
+    // The plates: narrow blades with a cut-off top, each on its own foot, bolted to a channel along the top of the beams and turned a little to the traffic.
+    sweep(m, list, side, rail(0.375, 0.9, 0.055), steel);
+    yield* every(1.25, (q) => {
+      const d = D(q, 0.375), P = (u: number, h: number): number[] => put(q, d + u * 0.88, h, u * 0.48), road = (h: number): [number, number, number] => [q.s, d * q.k, h], plate = (h0: number, h1: number, w0: number, w1: number): void => m.quad(P(-w0, h0), P(w0, h0), P(w1, h1), P(-w1, h1), { roads: [road(h0), road(h0), road(h1), road(h1)] });
+      m.use(steel); plate(0.93, 1.04, 0.075, 0.075); m.use(FIN); plate(1.0, 1.5, 0.1, 0.105); plate(1.5, 1.6, 0.105, 0.055);
+    });
   } else if (kind === 'bills') {
     sweep(m, list, side, KERB, concrete); sweep(m, list, side, BOARD, HOARD); sweep(m, list, side, BACK, HOARD); yield; sweep(m, list, side, rail(0.17, 2.02, 0.055), steel);
     yield* every(1.8, (q) => post(m, q, D(q, 0.105), 0.38, 0.03, 1.62, 0.05, steel));
