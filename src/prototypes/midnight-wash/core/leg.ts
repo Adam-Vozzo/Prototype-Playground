@@ -8,6 +8,8 @@ export const LANE = 3.5;
 export const SHOULDER = 1.6;
 /** The road spreads over this many metres before a fork. */
 export const FORK_RUN = 240;
+/** A leg takes this many metres to settle to its own width after a join or a fork. */
+export const JOIN_RUN = 160;
 /** Half the width of the nose of land where the road splits. */
 export const GORE = 1.1;
 /** Every lamp is this far from the last, on both sides or one, per place. */
@@ -45,8 +47,11 @@ export class Leg {
   readonly offset: number;
   /** Metres driven since the start of the night when this leg begins. Twins at a fork share it. */
   readonly start: number;
+  /** The leg this one grew out of, and the other branch if it's one side of a fork. */
+  from: Leg | null = null;
+  twin: Leg | null = null;
 
-  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; start?: number } = {}) {
+  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number } = {}) {
     this.start = opts.start ?? 0;
     this.spec = spec;
     this.length = Math.ceil(spec.length / STEP) * STEP;
@@ -62,7 +67,9 @@ export class Leg {
     for (let i = 0; i < this.count; i++) {
       const s = i * STEP, o = i * 8, k = curv[i]!;
       const y0 = rise(s - 1), y1 = rise(s + 1);
-      const half = opts.endHalf ? lerp(this.half, opts.endHalf, smooth(this.length - FORK_RUN, this.length - 30, s)) : this.half;
+      // Starts exactly as wide as the road it grew out of, so nothing steps where legs meet.
+      const wide = opts.startHalf ? lerp(opts.startHalf, this.half, smooth(0, JOIN_RUN, s)) : this.half;
+      const half = opts.endHalf ? lerp(wide, opts.endHalf, smooth(this.length - FORK_RUN, this.length - 30, s)) : wide;
       this.data.set([x, at.y + rise(s), z, heading, k, (y1 - y0) / 2, clamp(k * 14, -0.09, 0.09), half], o);
       const mid = heading + (k * STEP) / 2;
       x += Math.sin(mid) * STEP;
@@ -147,7 +154,7 @@ export class Leg {
   }
 
   inTunnel(s: number): boolean { return this.spec.tunnels.some(([a, b]) => s >= a && s <= b); }
-  end(): Origin { const f = this.at(this.length); return { x: f.x, y: f.y, z: f.z, heading: f.heading }; }
+  end(): Origin & { half: number } { const f = this.at(this.length); return { x: f.x, y: f.y, z: f.z, heading: f.heading, half: f.half }; }
   /** Centre of lane i at s, for lane 0 on the left. */
   lane(i: number): number { return (i - (this.spec.lanes - 1) / 2) * LANE; }
 }
@@ -155,9 +162,15 @@ const tmp = {} as RoadFrame;
 
 /** Builds the leg(s) after `from` and hangs them on `from.next`. `from` must have been made with endHalf = forkHalf() if there are two. */
 export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined): Leg[] {
-  const at = from.end();
-  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { endHalf: endHalf(specs[0]!), start: from.start + from.length })];
-  else from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (halfWidth(spec) + GORE), endHalf: endHalf(spec), start: from.start + from.length }));
+  const at = from.end(), start = from.start + from.length;
+  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start })];
+  else {
+    // Both mouths are as wide as the wider branch, which is what forkHalf() makes room for.
+    const mouth = Math.max(halfWidth(specs[0]!), halfWidth(specs[1]!));
+    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start }));
+    from.next[0]!.twin = from.next[1]!; from.next[1]!.twin = from.next[0]!;
+  }
+  for (const n of from.next) n.from = from;
   return from.next;
 }
 

@@ -1,53 +1,56 @@
-import { FORK_RUN, LAMPS, LANE } from '../core/leg';
+import type { Mesher } from '../paint/mesher';
 import { K } from '../paint/mesher';
-import type { Dresser } from './chunk';
+import type { ChunkCtx } from './chunk';
+import { deck, edge, PAINT, TARMAC } from './road/edges';
+import { join, nose, wedge } from './road/fork';
+import { furniture } from './road/gantry';
+import { cut, cuts, patch, post } from './road/kit';
+import { lamps } from './road/lamps';
+import { changes } from './road/layout';
+import { breaks, strips } from './road/lines';
+import { ramps } from './road/ramps';
+import { bore, mound, portal } from './road/tunnel';
 
-/** Tarmac, markings, barriers, lamps, tunnels, gantries. */
-export const dressRoad: Dresser = ({ leg, from, to, solid, glows }) => {
-  const P = (s: number, d: number, h: number): number[] => leg.place(s, d, h) as number[];
-  const STEPS = 8, spec = leg.spec;
-  for (let s = from; s < to; s += STEPS) {
-    const e = Math.min(to, s + STEPS), a = leg.at(s).half, b = leg.at(e).half;
-    const strip = (d0: number, h0: number, d1: number, h1: number, off = 0): void => {
-      const f0 = off ? Math.sign(off) * a : 0, f1 = off ? Math.sign(off) * b : 0;
-      solid.quad(P(s, f0 + d0, h0), P(s, f0 + d1, h1), P(e, f1 + d1, h1), P(e, f1 + d0, h0), { uv: [d0, s, d1, e], roads: [[s, f0 + d0, h0], [s, f0 + d1, h1], [e, f1 + d1, h1], [e, f1 + d0, h0]] });
-    };
-    solid.use({ color: [0.2, 0.2, 0.24], kind: K.ASPHALT });
-    const n = 4;
-    for (let i = 0; i < n; i++) solid.quad(P(s, -a + (2 * a * i) / n, 0), P(s, -a + (2 * a * (i + 1)) / n, 0), P(e, -b + (2 * b * (i + 1)) / n, 0), P(e, -b + (2 * b * i) / n, 0), { roads: [[s, -a + (2 * a * i) / n, 0], [s, -a + (2 * a * (i + 1)) / n, 0], [e, -b + (2 * b * (i + 1)) / n, 0], [e, -b + (2 * b * i) / n, 0]] });
-    solid.use({ color: [0.85, 0.84, 0.78], kind: K.MARKING });
-    strip(0.55, 0.012, 0.75, 0.012, -1e-6 as number); strip(-0.75, 0.012, -0.55, 0.012, 1e-6 as number);
-    if (Math.floor(s / 8) % 2 === 0) for (let i = 0; i < spec.lanes - 1; i++) { const d = leg.lane(i) + LANE / 2; strip(d - 0.08, 0.012, d + 0.08, 0.012); }
-    solid.use({ color: [0.42, 0.42, 0.46], kind: K.CONCRETE });
-    strip(0, 0, 0, 1.05, 1); strip(0, 1.05, 0.35, 1.05, 1); strip(0, 1.05, 0, 0, -1); strip(-0.35, 1.05, 0, 1.05, -1);
-    if (leg.inTunnel(s)) {
-      solid.use({ color: [0.62, 0.6, 0.56], kind: K.TILE });
-      strip(0.35, 1.05, 0.35, 5.6, 1); strip(-0.35, 5.6, -0.35, 1.05, -1);
-      solid.quad(P(s, a + 0.35, 5.6), P(s, -a - 0.35, 5.6), P(e, -b - 0.35, 5.6), P(e, b + 0.35, 5.6), { roads: [[s, a, 5], [s, -a, 5], [e, -b, 5], [e, b, 5]] });
-    }
-  }
-  const L = LAMPS[spec.place];
-  for (let i = Math.ceil(from / L.gap); i * L.gap < to; i++) {
-    const s = i * L.gap, f = leg.at(s);
-    if (leg.inTunnel(s)) continue;
-    for (const side of L.both ? [-1, 1] : [-1]) {
-      const [x, y, z] = P(s, side * (f.half + 0.25), 0) as [number, number, number];
-      solid.near(s, side * (f.half + 0.25), 4).use({ color: [0.3, 0.33, 0.36], kind: K.METAL }).box(x, y, z, f.heading, 0.16, L.h, 0.16);
-      const p = P(s, side * (f.half - 1.4), L.h);
-      solid.use({ color: [1, 0.8, 0.5], glow: 1 }).box(p[0]!, p[1]!, p[2]!, f.heading, 0.9, 0.12, 0.3, { top: true, bottom: true });
-      glows.add(p, [1, 0.62, 0.3], 1.7);
-    }
-  }
-  const g = leg.length - FORK_RUN;
-  if (leg.next.length > 1 && g >= from && g < to) {
-    const f = leg.at(g);
-    leg.next.forEach((n, i) => {
-      const side = i ? 1 : -1, c = side * f.half * 0.52, w = f.half * 0.46;
-      solid.near(g, c, 6).use({ color: [0.04, 0.3, 0.2], kind: K.PLAIN, glow: 0.25 });
-      solid.quad(P(g, c - w, 5.6), P(g, c + w, 5.6), P(g, c + w, 8.4), P(g, c - w, 8.4));
-      void n;
-    });
-    solid.use({ color: [0.4, 0.42, 0.45], kind: K.METAL });
-    for (const side of [-1, 1]) { const [x, y, z] = P(g, side * (f.half + 0.3), 0) as [number, number, number]; solid.box(x, y, z, f.heading, 0.35, 8.6, 0.35); }
-  }
-};
+/** Metres between cross-sections. */
+const STEP = { bayshore: 8, inner: 5, touge: 4, coast: 5 } as const;
+const STYLE = { bayshore: 0, inner: 0.1, touge: 0.2, coast: 0.3 } as const;
+
+/**
+ * Tarmac, barriers, lamps, tunnels, signs, forks: everything the road brings with it, as separate jobs so a slow machine can spread them over frames.
+ * What's inside a tunnel goes to `inside`, which is drawn with tunnel lighting.
+ */
+export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void)[] {
+  const { leg, from, to } = c, place = leg.spec.place, high = place === 'bayshore' || place === 'inner';
+  const at = [from, ...[...breaks(leg), ...changes(leg)].filter((s) => s > from + 0.5 && s < to - 0.5).sort((a, b) => a - b), to];
+  const parts = at.slice(1).flatMap((b, i) => (b - at[i]! > 0.01 ? [{ a: at[i]!, b, mid: (at[i]! + b) / 2, list: cuts(leg, at[i]!, b, STEP[place]) }] : []));
+  return [
+    () => {
+      for (const p of parts) {
+        const m = leg.inTunnel(p.mid) ? inside : c.solid;
+        for (let i = 0; i + 1 < p.list.length; i++) {
+          const q = p.list[i]!, r = p.list[i + 1]!, mid = (q.s + r.s) / 2;
+          const curvy = leg.spec.twoWay && [-45, 0, 45].some((o) => Math.abs(leg.at(mid + o).curv) > 1 / 260);
+          const A = strips(leg, q.s, q.half, mid, curvy), B = strips(leg, r.s, r.half, mid, curvy);
+          for (let k = 0; k < A.length; k++) {
+            const u = A[k]!, v = B[k]!; if (u.d1 - u.d0 < 1e-4 && v.d1 - v.d0 < 1e-4) continue;
+            m.use({ color: TARMAC[place], kind: K.ASPHALT, glow: (u.t * 16) / 255, seed: STYLE[place] });
+            patch(m, q, r, u.d0, 0, u.d1, 0, v.d0, 0, v.d1, 0, u.d0 - u.d, u.d1 - u.d, false, v.d0 - v.d, v.d1 - v.d);
+          }
+        }
+      }
+    },
+    () => {
+      for (const p of parts) {
+        if (leg.inTunnel(p.mid)) { bore(c, inside, p.list); mound(c, p.list); continue; }
+        edge(c, p.list, -1); edge(c, p.list, 1); if (high) deck(c, p.list);
+      }
+      for (const [a, b] of leg.spec.tunnels) { if (a >= from && a < to) portal(c, a, 1); if (b > from && b <= to) portal(c, b, -1); }
+    },
+    () => { lamps(c); ramps(c); furniture(c); },
+    () => {
+      if (leg.next.length > 1 && to >= leg.length) nose(c);
+      if (from === 0) { if (leg.from) join(c); else for (const side of [-1, 1]) { const q = cut(leg, 0); post(c.solid, q, side * (q.half + 0.4), 0, 0.8, 1.2, 0.6, PAINT.concrete); } }
+      wedge(c);
+    },
+  ];
+}

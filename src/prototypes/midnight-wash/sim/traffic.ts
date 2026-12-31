@@ -1,0 +1,256 @@
+import type { Leg } from '../core/leg';
+import { Rng, clamp, damp, smooth } from '../core/rng';
+import type { Body, CarState, Mods, PlaceId, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+import { DT } from './car';
+import { across, along, forward, laneD, linked, turnoff } from './road';
+
+export const SIZES: Record<TrafficKind, [length: number, width: number]> = { kei: [3.4, 1.48], sedan: [4.6, 1.72], van: [4.7, 1.7], taxi: [4.6, 1.72], truck: [9.5, 2.4], bus: [10.8, 2.5], police: [4.8, 1.76] };
+
+/** A driver who isn't racing. `vs` is speed the way they're facing, so always positive. */
+export interface Npc extends TrafficCar {
+  /** Lane they're in or moving to (forward cars), the speed they like, and where they'll go at the fork. */
+  lane: number; from: number; like: number; branch: number; into: number; pick: number;
+  /** Seconds of indicating left; how far through a lane change (1 = done); fed up with the car in front; until the next whim. */
+  wait: number; move: number; bored: number; whim: number;
+  /** Metres they keep to their own side, for oncoming traffic or someone in a hurry. */
+  hug: number; aside: number;
+  /** Knocked: sideways and turning speeds that die away. */
+  spin: number; stun: number; out: -1 | 1; dazed: number; honked: boolean;
+}
+
+interface Habit { /** Metres between groups at nine in the evening. */ gap: number; oncoming: number; view: number; speed: number; mix: TrafficKind[] }
+const HABIT: Record<PlaceId, Habit> = {
+  bayshore: { gap: 92, oncoming: 0, view: 720, speed: 24, mix: ['sedan', 'taxi', 'truck', 'truck', 'van', 'kei', 'bus', 'truck', 'sedan'] },
+  inner: { gap: 84, oncoming: 0, view: 560, speed: 21, mix: ['taxi', 'taxi', 'sedan', 'van', 'kei', 'truck', 'taxi', 'sedan', 'bus'] },
+  coast: { gap: 190, oncoming: 210, view: 640, speed: 18, mix: ['kei', 'sedan', 'van', 'truck', 'kei', 'sedan', 'bus'] },
+  touge: { gap: 380, oncoming: 330, view: 430, speed: 13, mix: ['kei', 'kei', 'van', 'sedan', 'kei', 'truck'] },
+};
+/** Cars in every lane at once are kept at least this far apart nose to tail, so there's always a way through. */
+export const WEAVE = 36;
+
+export class Traffic {
+  list: Npc[] = [];
+  private id = 1;
+  private tickN = 0;
+  private gaps = [1, 1];
+  constructor(private rng: Rng) {}
+
+  /** Adds a car. `lane` = lanes - 1 on a two-way road means oncoming. */
+  add(leg: Leg, s: number, lane: number, kind: TrafficKind, like?: number): Npc {
+    const two = leg.spec.twoWay, dir = two && lane >= forward(leg) ? -1 : 1, h = HABIT[leg.spec.place], [length, width] = SIZES[kind], big = length > 8, pick = this.rng.next();
+    const v = like ?? Math.max(8, h.speed + (dir > 0 && !two ? lane * 3.2 : 0) + (big ? -2 : kind === 'taxi' ? 3 : kind === 'kei' ? -1 : 0) + this.rng.range(-1.6, 1.6));
+    const hug = two ? dir * (big ? -0.5 : -0.42) : 0, [branch, into] = dir > 0 ? turnoff(leg, lane, pick) : [0, 0];
+    const t: Npc = {
+      id: this.id++, leg, s, d: (dir > 0 ? laneD(leg, lane, s, branch, into) : leg.lane(lane)) + hug, yaw: 0, vs: v, vd: 0, yawRate: 0, speed: v, kind, tint: this.rng.int(0, 7), length, width, dir, blinker: 0, braking: false, flash: 0,
+      lane, from: lane, like: v, branch, into, pick, wait: 0, move: 1, bored: 0, whim: this.rng.range(6, 40), hug, aside: 0, spin: 0, stun: 0, out: -1, dazed: 0, honked: false,
+    };
+    this.list.push(t);
+    return t;
+  }
+
+  private free(leg: Leg, s: number, lane: number): boolean { return !this.list.some((t) => t.leg === leg && (t.lane === lane || (t.move < 1 && t.from === lane)) && Math.abs(t.s - s) < 16 + t.length / 2); }
+
+  /** Keeps the road ahead populated. Groups are laid out so there's always a line through them. */
+  fill(leg: Leg, s: number, mods: Mods, dense: number, near = 0): void {
+    const h = HABIT[leg.spec.place], here = leg.start + s;
+    const clock = leg.spec.clock, late = 1 + 0.55 * smooth(90, 330, clock), thin = (late * dense) / Math.max(0.2, mods.traffic);
+    for (const dir of [1, -1] as const) {
+      const base = dir > 0 ? h.gap : h.oncoming;
+      if (!base) continue;
+      let last = near;
+      for (const t of this.list) if (t.dir === dir && !t.siren && (t.leg === leg || t.leg.from === leg)) last = Math.max(last, along(t) - here);
+      for (let guard = 0; guard < 16; guard++) {
+        const next = last + this.gaps[dir < 0 ? 1 : 0]! * base * thin;
+        if (next > h.view) break;
+        // Only the first time may cars appear nearer than the far end of the view.
+        const at = near ? next : h.view;
+        last = at + this.place(leg, s + at, dir, clock);
+        this.gaps[dir < 0 ? 1 : 0] = this.rng.range(0.55, 1.5);
+      }
+    }
+  }
+
+  private place(leg: Leg, s: number, dir: 1 | -1, clock: number): number {
+    if (s <= leg.length) return this.group(leg, s, dir, clock);
+    let used = 0;
+    for (const n of leg.next) used = Math.max(used, this.group(n, s - leg.length, dir, clock));
+    return used;
+  }
+
+  /** One readable thing to get past. Returns how much road it takes up. */
+  private group(leg: Leg, s: number, dir: 1 | -1, clock: number): number {
+    const r = this.rng, h = HABIT[leg.spec.place], n = forward(leg), kind = (): TrafficKind => (clock > 240 && !leg.spec.twoWay && r.chance(0.3) ? 'truck' : r.pick(h.mix));
+    const put = (ds: number, lane: number, k: TrafficKind, v?: number): void => { 
+      if (s + ds > leg.length - 5 || !this.free(leg, s + ds, lane)) return;
+      // Whatever the pattern, a car that would shut the road isn't put there.
+      const t = this.add(leg, s + ds, lane, k, v); if (dir > 0 && !leg.spec.twoWay && this.shut(t, lane, along(t))) this.list.pop();
+    };
+    if (dir < 0) {
+      if (!leg.spec.twoWay || s < 230 || (leg.next.length > 1 && s > leg.length - 330)) return 0;
+      put(0, leg.spec.lanes - 1, r.pick(h.mix)); if (r.chance(0.2)) put(26, leg.spec.lanes - 1, r.pick(h.mix));
+      return 0;
+    }
+    if (n === 1) { put(0, 0, kind()); if (r.chance(leg.spec.place === 'coast' ? 0.3 : 0.12)) { put(30, 0, kind()); return 30; } return 0; }
+    const roll = r.next(), v = h.speed + r.range(-1, 2);
+    if (roll < 0.42) { put(0, r.int(0, n - 1), kind()); return 0; }
+    if (roll < 0.62) { // a pair side by side, one lane open (or staggered on two lanes)
+      const open = r.int(0, n - 1), gap = n > 2 ? r.range(0, 9) : WEAVE + 12; let k = 0;
+      for (let i = 0; i < n; i++) if (i !== open || n === 2) put(k++ * gap, i, kind(), v + i); return gap;
+    }
+    if (roll < 0.8) { // a slalom: one lane, then another
+      const step = r.range(52, 74), count = r.int(2, 3); let lane = r.int(0, n - 1);
+      for (let i = 0; i < count; i++) { put(i * step, lane, kind(), v + 1); lane = n === 2 ? 1 - lane : (lane + r.int(1, n - 1)) % n; } return step * (count - 1);
+    }
+    if (roll < 0.92) { // lorries nose to tail in the slow lane, someone overtaking them
+      const count = r.int(2, 3); for (let i = 0; i < count; i++) put(i * 24, 0, 'truck', 21.5);
+      put(n > 2 ? r.range(8, 20) : count * 24 + 34, 1, r.pick(['taxi', 'sedan', 'kei', 'van']), 25); return count * 24;
+    }
+    // a rolling road block: every lane but one, and the open one swaps further on
+    const open = r.chance(0.5) ? n - 1 : 0; for (let i = 0; i < n; i++) if (i !== open) put(r.range(0, 5), i, i ? kind() : r.pick(['truck', 'bus']), v);
+    if (n > 2) put(82, open, kind(), v + 0.6);
+    return 82;
+  }
+
+  step(you: CarState, others: Body[], say: (e: SimEvent) => void): void {
+    const here = along(you), turn = this.tickN = (this.tickN + 1) % 6;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const t = this.list[i]!, gap = along(t) - here;
+      if (gap < -170 || gap > 1000 || (t.leg !== you.leg && t.leg.start === you.leg.start && gap > 260)) { this.list.splice(i, 1); continue; }
+      if (t.siren) continue;
+      if (i % 6 === turn) this.think(t, you, others, say);
+      const f = t.leg.at(t.s);
+      // Speeds change smoothly; the brake lamps say so.
+      if (t.hurt) { t.dazed += DT; t.vs = Math.max(0, t.vs - (t.dazed < 1.3 ? 1 : 5.5) * DT); t.braking = t.dazed > 1; }
+      t.s += (t.dir * t.vs * DT) / Math.max(0.4, 1 - t.d * f.curv);
+      // Where they want to be across the road.
+      let d: number;
+      if (t.hurt) d = t.out * (f.half - t.width / 2 - 0.15);
+      else if (t.dir < 0) d = t.leg.lane(t.leg.spec.lanes - 1);
+      else {
+        const to = laneD(t.leg, t.lane, t.s, t.branch, t.into);
+        if (t.move < 1) { t.move = Math.min(1, t.move + DT / 1.9); const from = laneD(t.leg, t.from, t.s, t.branch, t.into); d = from + (to - from) * smooth(0, 1, t.move); if (t.move >= 1) t.blinker = 0; }
+        else d = to;
+      }
+      const goal = d + t.hug + t.aside, was = t.d;
+      t.d = damp(t.d, goal, t.hurt ? 0.75 : 0.35, DT) + t.stun * DT;
+      const edge = f.half - t.width / 2 - 0.05; t.d = clamp(t.d, -edge, edge);
+      t.stun = damp(t.stun, 0, 0.3, DT); t.spin = damp(t.spin, 0, 0.7, DT);
+      t.vd = (t.d - was) / DT; t.yaw = t.dir * Math.atan2(t.vd, Math.max(6, t.vs)) + t.spin; t.speed = t.vs;
+      if (t.flash) t.flash = Math.max(0, t.flash - DT);
+      const L = t.leg;
+      if (t.dir > 0 && t.s > L.length) {
+        const n = L.next[t.branch]; if (!n) { this.list.splice(i, 1); continue; }
+        t.s -= L.length; t.d -= n.offset; t.leg = n; t.lane = t.from = t.into; t.move = 1; t.blinker = 0; t.hug = n.spec.twoWay ? -0.42 : 0;
+        [t.branch, t.into] = turnoff(n, t.lane, t.pick);
+      } else if (t.dir < 0 && t.s < 0) {
+        const p = L.from; if (!p || !p.spec.twoWay || p.next.length > 1) { this.list.splice(i, 1); continue; }
+        t.s += p.length; t.leg = p; t.lane = p.spec.lanes - 1;
+      }
+    }
+  }
+
+  /** Would a car in `lane` at along-distance `a` shut the last way through? Returns who it's with, or null. */
+  private shut(t: Npc, lane: number, a: number, also = lane): Npc | null {
+    const n = forward(t.leg); if (n < 2) return null;
+    let mask = (1 << lane) | (n > 2 ? 1 << also : 0), with_: Npc | null = null;
+    for (const o of this.list) {
+      if (o === t || o.dir < 0 || o.leg !== t.leg || o.hurt) continue;
+      const g = o.leg.start + o.s - a, room = WEAVE + (o.length + t.length) / 2, close = t.vs - o.vs;
+      // Whoever is catching up needs room to slow down in as well.
+      const brake = close * (g > 0 ? 1 : -1) > 0 ? close * close / 4 + Math.abs(close) * 0.6 : 0;
+      if (g < -room - brake || g > room + brake) continue;
+      mask |= 1 << o.lane; if (o.move < 1) mask |= 1 << o.from;
+      if (o.lane !== lane && g > 0 && (!with_ || g < along(with_) - a)) with_ = o;
+    }
+    return mask === (1 << n) - 1 ? with_ ?? t : null;
+  }
+
+  private think(t: Npc, you: CarState, others: Body[], say: (e: SimEvent) => void): void {
+    const dt = DT * 6, a = along(t);
+    if (t.hurt) return;
+    const L = t.leg, f = L.at(t.s), big = t.length > 8, uphill = Math.max(0, f.slope * t.dir);
+    let like = t.like * (1 - clamp(uphill * (big ? 6 : t.kind === 'kei' ? 3 : 1), 0, 0.45));
+    const corner = Math.sqrt(5 / Math.max(1e-4, Math.abs(L.at(t.s + t.dir * t.vs * 1.4).curv))); like = Math.min(like, corner);
+    // Nobody oncoming drives through a fork's nose: they wait at the mouth of their road.
+    if (t.dir < 0 && L.twin) like = Math.min(like, Math.max(0, (t.s - 34) * 0.35));
+    let accel = 1.6 * (1 - Math.pow(t.vs / Math.max(1, like), 4));
+    // The car in front, whoever it is.
+    let lead = 1e9, leadV = 0;
+    const front = (o: Body, len: number, v: number, w: number): void => {
+      if (!linked(o.leg, L)) return;
+      const g = (along(o) - a) * t.dir - (len + t.length) / 2; if (g < -1 || g > 90 || g > lead) return;
+      if (Math.abs(across(t, o) + (t.d - this.goalD(t))) < (w + t.width) / 2 + 0.25 || Math.abs(across(t, o)) < (w + t.width) / 2) { lead = Math.max(0.5, g); leadV = v; }
+    };
+    for (const o of this.list) {
+      if (o === t || o.dir !== t.dir) continue;
+      front(o, o.length, o.vs, o.width);
+      // Merging before a fork: let the one ahead go first.
+      if (o.leg === L && o.branch === t.branch && o.into === t.into && t.dir > 0 && t.s > L.length - 420 && o.s > t.s) { const g = o.s - t.s - (o.length + t.length) / 2; if (g < lead) { lead = Math.max(0.5, g); leadV = o.vs; } }
+    }
+    for (const o of others) front(o, 4.4, t.dir > 0 ? o.vs : 0, 1.8);
+    if (lead < 90) { const want = 4 + t.vs * 1.1 + (t.vs * (t.vs - leadV)) / 6; accel -= 1.6 * Math.pow(Math.max(0, want) / lead, 2); }
+    // Always a way through: whoever would shut the road drops back.
+    const wall = t.dir > 0 && !L.spec.twoWay ? this.shut(t, t.lane, a) : null;
+    if (wall && wall !== t) accel = Math.min(accel, clamp((wall.vs - 2.2 - t.vs) * 0.9, -4.2, 0.6));
+    accel = clamp(accel, -7, 2);
+    t.vs = Math.max(0, t.vs + accel * dt); t.braking = accel < -0.9;
+
+    // ── you, coming up behind or head on ──
+    const gap = a - along(you), dd = linked(you.leg, L) ? across(t, you) : 99, close = you.vs - t.dir * t.vs;
+    if (t.dir < 0) {
+      // Someone on their side of the road: lights, horn, and over they go.
+      const theirs = gap > 0 && gap < 190 && Math.abs(dd) < 2.3 && close > 10;
+      if (theirs) { t.flash = 0.45; if (gap < 75 && !t.honked) { t.honked = true; say({ t: 'horn', id: t.id, side: dd < 0 ? 1 : -1 }); } if (gap < 120) t.vs = Math.max(6, t.vs - 5 * dt); }
+      t.aside = damp(t.aside, theirs ? 0.65 : 0, 0.35, dt);
+      return;
+    }
+    t.aside = damp(t.aside, L.spec.twoWay && gap > 0 && gap < 60 && Math.abs(dd) < 1.6 && you.flash > 0 ? -0.8 : t.aside < -0.02 && gap > -10 ? t.aside : 0, 0.4, dt);
+
+    // ── changing lanes ──
+    const n = forward(L); if (n < 2 || L.length - t.s < 420 || t.s < 60) { if (t.wait) { t.wait = 0; t.blinker = 0; } return; }
+    if (t.wait > 0) {
+      t.wait -= dt; const to = t.lane + t.blinker;
+      if (!this.clear(t, to, others)) { t.wait = 0; t.blinker = 0; t.whim = 5; } else if (t.wait <= 0) { t.from = t.lane; t.lane = to; t.move = 0; t.wait = 0; [t.branch, t.into] = turnoff(L, to, t.pick); }
+      return;
+    }
+    if (t.move < 1) return;
+    t.bored = lead < 40 && leadV < t.like - 2 ? t.bored + dt : Math.max(0, t.bored - dt); t.whim -= dt;
+    const first = t.bored > 2 ? (t.lane < n - 1 ? 1 : -1) : t.whim < 0 ? (t.lane > 0 ? -1 : 1) : 0;
+    if (!first) return;
+    t.whim = this.rng.range(14, 45); t.bored = 0;
+    for (const side of [first, -first]) { const to = t.lane + side; if (to >= 0 && to < n && this.clear(t, to, others)) { t.blinker = side; t.wait = 1.2; return; } }
+  }
+
+  private goalD(t: Npc): number { return t.dir > 0 ? laneD(t.leg, t.lane, t.s, t.branch, t.into) + t.hug : t.d; }
+
+  /** Is it safe, and polite, to move over? */
+  private clear(t: Npc, lane: number, others: Body[]): boolean {
+    const a = along(t), d = t.leg.lane(lane);
+    for (const o of this.list) {
+      if (o === t || o.leg !== t.leg || (o.lane !== lane && !(o.move < 1 && o.from === lane))) continue;
+      const g = along(o) - a, room = (o.length + t.length) / 2; if (g > -room - 10 - Math.max(0, o.vs - t.vs) * 3 && g < room + 12) return false;
+    }
+    for (const o of others) {
+      if (o.leg !== t.leg) continue;
+      const g = a - along(o), v = o.vs - t.vs;
+      // Never in front of somebody who couldn't see it coming.
+      if (g > -12 && g < Math.max(16, v * 2.9) && (Math.abs(o.d - d) < 2.6 || Math.abs(o.d - (t.d + d) / 2) < 2)) return false;
+    }
+    return !this.shut(t, lane, a, t.lane);
+  }
+
+  /** You flashed your lights: whoever is just ahead may think better of being there. */
+  flashed(you: CarState, more: number): void {
+    let who: Npc | null = null;
+    for (const t of this.list) if (t.dir > 0 && t.leg === you.leg && !t.hurt && t.s > you.s && t.s - you.s < 95 && Math.abs(t.d - you.d) < 1.9 && (!who || t.s < who.s)) who = t;
+    if (!who || who.move < 1 || who.wait > 0 || this.rng.next() > 0.6 + more) return;
+    const n = forward(who.leg);
+    for (const side of [-1, 1]) { const to = who.lane + side; if (to >= 0 && to < n && (this.roomFor(who, to)) && !this.shut(who, to, along(who))) { who.blinker = side; who.wait = 0.25; who.from = who.lane; return; } }
+  }
+  private roomFor(t: Npc, lane: number): boolean { return !this.list.some((o) => o !== t && o.leg === t.leg && o.lane === lane && Math.abs(o.s - t.s) < 12 + (o.length + t.length) / 2); }
+
+  /** Shoved by a crash. */
+  hit(t: Npc, push: number, side: number, along_: number): void {
+    if (!t.hurt) { t.out = side < 0 ? -1 : 1; t.dazed = 0; } t.hurt = true; t.blinker = 0; t.stun = side * push * 7; t.spin = -side * t.dir * push * 0.5; t.vs = Math.max(0, t.vs + along_ * t.dir); t.move = 1; t.wait = 0;
+  }
+}

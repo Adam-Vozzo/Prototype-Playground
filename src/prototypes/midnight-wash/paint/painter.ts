@@ -1,62 +1,128 @@
 import * as THREE from 'three';
-import { NOISE, shared } from './materials';
+import { shared } from './materials';
 
 const QUAD = /* glsl */ `out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const HEAD = `precision highp float; in vec2 vUv; layout(location = 0) out vec4 o;\n`;
 
-/** Turns the 3D scene into a painting: scene → bleed (light soaking outwards) → paper. */
+/** Light to paint: highlights keep their hue until they burn out to paper, and the darkest dark is indigo with pigment in it. */
+const TONE = /* glsl */ `
+vec3 tone(vec3 c) {
+  c = max(c, 0.0) * 1.55; float m = max(c.r, max(c.g, c.b)) + 1e-4; // mood.ts undoes this curve to hit its swatches: keep them in step
+  vec3 burn = 1.0 - exp(-c), keep = c / m * (1.0 - exp(-m));
+  return sqrt(mix(burn, keep, 0.6 * smoothstep(1.3, 2.6, m) * (1.0 - smoothstep(6.0, 14.0, m))));
+}`;
+
+/** Lights soak outwards. First step takes only what is marked as light. */
+const SOAK = HEAD + /* glsl */ `uniform sampler2D tIn; uniform vec2 uStep; uniform float uFirst;
+void main() { vec3 c = vec3(0.0); float w = 0.0;
+  for (int i = -4; i <= 4; i++) { float g = exp(-float(i * i) * 0.13); vec4 t = texture(tIn, vUv + uStep * float(i)); c += (uFirst > 0.5 ? min(t.rgb, vec3(6.0)) * min(t.a, 1.0) : t.rgb) * g; w += g; }
+  o = vec4(c / w, 1.0); }`;
+
+/** The wet road's mirror, dragged down the picture. Bright things drag furthest. */
+const SMEAR = HEAD + /* glsl */ `uniform sampler2D tIn; uniform vec2 uStep;
+void main() { vec3 c = vec3(0.0), top = vec3(0.0); float w = 0.0;
+  for (int i = -7; i <= 7; i++) { float g = exp(-float(i * i) * 0.045); vec2 u = vUv + uStep * float(i), x = vec2(uStep.y * 0.35, 0.0); vec3 t = min(texture(tIn, u - x).rgb, vec3(5.0)) * 0.5 + min(texture(tIn, u + x).rgb, vec3(5.0)) * 0.5; c += t * g; w += g; top = max(top, t * g); }
+  o = vec4(mix(c / w, top, 0.4), 1.0); }`;
+
+/** Brushwork: each point takes the calmest of four neighbourhoods, which turns detail into flat washes with cut edges. Cars, being cels, are only smoothed. */
+const WASH = HEAD + /* glsl */ `uniform sampler2D tColor, tGuide; uniform vec2 uPx; uniform float uBrush;
+${TONE}
+void main() {
+  float cls = texture(tGuide, vUv).a; vec3 mid = tone(texture(tColor, vUv).rgb);
+  if (cls < 0.2) { o = vec4(mid, 0.0); return; }
+  if (cls > 0.7) {
+    vec2 e = uPx * 0.75; float same = min(min(texture(tGuide, vUv + vec2(e.x * 1.4, 0.0)).a, texture(tGuide, vUv - vec2(e.x * 1.4, 0.0)).a), min(texture(tGuide, vUv + vec2(0.0, e.y * 1.4)).a, texture(tGuide, vUv - vec2(0.0, e.y * 1.4)).a));
+    vec3 a = tone(texture(tColor, vUv + e * vec2(0.5, 0.25)).rgb) + tone(texture(tColor, vUv + e * vec2(-0.25, 0.5)).rgb) + tone(texture(tColor, vUv + e * vec2(-0.5, -0.25)).rgb) + tone(texture(tColor, vUv + e * vec2(0.25, -0.5)).rgb);
+    o = vec4(mix(mid, a * 0.25, same < 0.9 ? 1.0 : 0.6), 1.0); return;
+  }
+  vec3 best = mid * 1e-4; float all = 1e-4;
+  for (int k = 0; k < 4; k++) {
+    vec2 s = vec2((k & 1) == 0 ? 1.0 : -1.0, k < 2 ? 1.0 : -1.0) * uPx * uBrush; vec3 sum = vec3(0.0), sq = vec3(0.0);
+    for (int i = 0; i < 4; i++) { vec3 c = tone(texture(tColor, vUv + s * vec2((i & 1) == 0 ? 0.3 : 1.9, i < 2 ? 0.3 : 1.9)).rgb); sum += c; sq += c * c; }
+    sum *= 0.25; vec3 v = sq * 0.25 - sum * sum; float q = 1.0 / (4e-4 + v.r + v.g + v.b); q *= q; best += sum * q; all += q; // near ties blend, so edges are cut but not stepped
+  }
+  best /= all;
+  o = vec4(best, 0.5);
+}`;
+
+/** Pigment, water and paper. */
+const PICTURE = HEAD + /* glsl */ `
+uniform sampler2D tWash, tGuide, tDepth, tSoft0, tSoft1, tPaint; uniform vec2 uPx; uniform float uUnit, uTime, uRain, uLod;
+float lum(vec3 c) { return dot(c, vec3(0.3, 0.56, 0.14)); }
+void main() {
+  vec2 px = gl_FragCoord.xy / uUnit;                        // CSS pixels, so a brush is the same size on every screen
+  vec4 broad = texture(tPaint, px / 830.0), fine = texture(tPaint, px / 210.0 + 0.31);
+  float tooth = texture(tPaint, px / 104.0).b * 0.65 + fine.b * 0.35, sky = 1.0 - step(0.2, texture(tGuide, vUv).a);
+  vec4 g0 = texture(tGuide, vUv); float cel = step(0.7, g0.a);
+  // A hand cuts the edges of the washes; cels lie still on top.
+  vec2 hand = ((broad.rg - 0.5) * 4.2 + (fine.rg - 0.5) * 2.6) * mix(1.0, 0.0, cel);
+  vec2 u = vUv + hand * uPx * uUnit; vec4 g = texture(tGuide, u); cel = max(cel, step(0.7, g.a)); if (cel > 0.5) u = vUv;
+  vec3 c = texture(tWash, u).rgb;
+  // Rain on the painting itself: colour runs down it in places, and drops land, spread and leave a pale bloom with a dried rim.
+  float bloom = 0.0, wetRim = 0.0;
+  if (uRain > 0.02) {
+    float run = smoothstep(0.52, 0.85, texture(tPaint, vec2(px.x / 230.0, px.y / 1900.0 + uTime * 0.012)).g);
+    c = mix(c, textureLod(tWash, u + vec2(0.0, 16.0 * uPx.y * uUnit), uLod + 1.6).rgb, run * uRain * 0.42 * (1.0 - cel));
+    vec2 cell = px / 170.0, id = floor(cell); vec3 r = fract(sin(vec3(dot(id, vec2(12.7, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 71.9)))) * 43758.5453);
+    float life = fract(uTime * 0.27 + r.z), size = (0.05 + 0.13 * r.x) * sqrt(life) * uRain, d = distance(fract(cell), 0.25 + 0.5 * r.xy) + ((fine.r - 0.5) * 0.09 + (broad.g - 0.5) * 0.12) * smoothstep(0.0, 0.3, life);
+    float fade = (1.0 - life) * step(r.y, 0.75) * (1.0 - cel); bloom = (1.0 - smoothstep(size * 0.7, size, d)) * fade; wetRim = smoothstep(size * 0.75, size, d) * (1.0 - smoothstep(size, size * 1.12, d)) * fade;
+  }
+  vec3 near = textureLod(tWash, u, uLod + 2.4).rgb, wide = textureLod(tWash, u, uLod + 4.3).rgb;
+  float l = lum(c);
+  // Pigment is carried to the edge of a wash and dries there, darker, fading inwards; it settles in the hollows of the paper; it's never laid down evenly.
+  float pool = clamp((lum(near) - l) * 2.4 + (lum(wide) - l) * 0.55, -0.12, 0.9);
+  float mids = smoothstep(0.05, 0.3, l) * (1.0 - smoothstep(0.62, 0.95, l));
+  float dens = 1.0 + (pool * 1.3 + (0.5 - tooth) * (0.05 + 0.22 * mids * smoothstep(0.25, 0.75, broad.g)) * (1.0 - 0.5 * sky) + (broad.r - 0.5) * 0.24 - bloom * 0.3 + wetRim * 0.18) * mix(1.0, 0.16, cel);
+  c = pow(max(c, 1e-3), vec3(max(dens, 0.35)) * mix(vec3(1.0), vec3(1.12, 1.03, 0.9), clamp(dens - 1.0, 0.0, 1.0)));
+  // Wet in wet: colour leans on its neighbours.
+  c = mix(c, c * (0.5 + 0.5 * wide / max(lum(wide), 0.05)), 0.22 * (1.0 - cel));
+  // Light soaking into wet paper: the front creeps unevenly, so the halo has fingers and a faint tide-line.
+  vec2 creep = ((broad.gr - 0.5) * 46.0 + (fine.gr - 0.5) * 20.0) * uPx * uUnit;
+  vec3 s0 = texture(tSoft0, u + creep * 0.6).rgb, s1 = texture(tSoft1, vUv + creep).rgb;
+  vec3 halo = s0 * 0.85 + s1 * 1.8; float hl = max(halo.r, max(halo.g, halo.b));
+  float front = smoothstep(0.02, 0.09, hl * (0.7 + 0.6 * broad.g));
+  halo = halo * (0.55 + 0.45 * front) * smoothstep(0.0, 0.14, hl); hl = max(halo.r, max(halo.g, halo.b));
+  // It lifts the colour under it and lays its own, rather than adding white: orange on blue would go grey.
+  vec3 dye = pow(halo / max(hl, 1e-4), vec3(0.8)); float soak = 1.0 - exp(-hl * mix(2.6, 1.1, cel));
+  c = mix(c, max(c, dye * (0.55 + 0.45 * soak)), soak);
+  // Coloured ink round the cels, never black, thinner with distance.
+  if (cel > 0.5) {
+    float z = 0.2 / (1.00005 - texture(tDepth, vUv).r), line = 0.0; vec2 e = uPx * max(uUnit * 0.8, 0.8);
+    for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; vec4 h = texture(tGuide, vUv + vec2(cos(a), sin(a)) * e);
+      line += max(step(0.012, abs(h.b - g0.b)), max(step(0.2, abs(h.a - g0.a)), smoothstep(0.28, 0.6, distance(h.rg, g0.rg)) * 0.8)); }
+    line = smoothstep(0.6, 4.0, line) * mix(0.9, 0.25, smoothstep(14.0, 70.0, z)) * (1.0 - smoothstep(0.75, 1.0, l));
+    c = mix(c, c * vec3(0.34, 0.24, 0.42) + vec3(0.03, 0.015, 0.05), line);
+  }
+  // A value plan: open the lights, keep the darks deep but blue.
+  c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
+  c = vec3(0.025, 0.03, 0.075) + c * vec3(0.965, 0.955, 0.9);
+  c *= 0.975 + 0.05 * tooth;
+  o = vec4(c, 1.0);
+}`;
+
+/** Turns the 3D scene into a painting: mirror (small) → scene → soaking lights (small) → brushwork → pigment and paper. */
 export class Painter {
   readonly renderer: THREE.WebGLRenderer;
-  private scene!: THREE.WebGLRenderTarget;
-  private soft: THREE.WebGLRenderTarget[] = [];
+  private scene!: THREE.WebGLRenderTarget; private wash!: THREE.WebGLRenderTarget;
+  private soft: THREE.WebGLRenderTarget[] = []; private mirror: THREE.WebGLRenderTarget[] = [];
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   private flat = new THREE.Scene();
-  private eye = new THREE.Camera();
-  private blur: THREE.ShaderMaterial; private final: THREE.ShaderMaterial;
-  private w = 0; private h = 0;
+  private eye = new THREE.Camera(); private below = new THREE.PerspectiveCamera();
+  private soak = pass(SOAK, { tIn: null, uStep: new THREE.Vector2(), uFirst: 1 });
+  private smear = pass(SMEAR, { tIn: null, uStep: new THREE.Vector2() });
+  private brush = pass(WASH, { tColor: null, tGuide: null, uPx: new THREE.Vector2(), uBrush: 1 });
+  private picture = pass(PICTURE, { tWash: null, tGuide: null, tDepth: null, tSoft0: null, tSoft1: null, uPx: new THREE.Vector2(), uUnit: 1, uLod: 0 }, { uTime: shared.uTime, uRain: shared.uRain, tPaint: shared.tPaint });
+  private w = 0; private h = 0; private beat = 0; private seen = false;
   /** Device pixels per CSS pixel actually drawn. The loop lowers it when frames run long. */
   scale = 1;
+  /** Four samples a pixel for the scene (not on dense screens, which don't need it). Set before resize(); turn off on a machine that can't keep up. */
+  smooth = true;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass does its own curve
     this.quad.frustumCulled = false; this.flat.add(this.quad);
-    this.blur = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { tIn: { value: null }, uStep: { value: new THREE.Vector2() }, uFirst: { value: 1 } }, vertexShader: QUAD,
-      fragmentShader: /* glsl */ `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tIn; uniform vec2 uStep; uniform float uFirst;
-void main() { vec3 c = vec3(0.0); float w = 0.0; for (int i = -5; i <= 5; i++) { float g = exp(-float(i * i) * 0.09); vec4 t = texture(tIn, vUv + uStep * float(i)); c += (uFirst > 0.5 ? t.rgb * min(t.a, 1.0) : t.rgb) * g; w += g; } o = vec4(c / w, 1.0); }`,
-    });
-    this.final = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: QUAD,
-      uniforms: { tColor: { value: null }, tGuide: { value: null }, tDepth: { value: null }, tSoft0: { value: null }, tSoft1: { value: null }, uPx: { value: new THREE.Vector2() }, uUnit: { value: 1 }, uTime: shared.uTime },
-      fragmentShader: /* glsl */ `precision highp float; in vec2 vUv; out vec4 o;
-uniform sampler2D tColor, tGuide, tDepth, tSoft0, tSoft1; uniform vec2 uPx; uniform float uUnit, uTime;
-${NOISE}
-float lin(vec2 u) { float z = texture(tDepth, u).r; return 0.2 / (1.0001 - z); }
-void main() {
-  vec2 px = vUv / uPx / uUnit; // CSS-ish pixels
-  float grain = vnoise(px * 0.55) * 0.55 + vnoise(px * 1.3 + 9.0) * 0.45;
-  vec2 wob = (vec2(vnoise(px * 0.035), vnoise(px * 0.035 + 50.0)) - 0.5) * 3.0 + (vec2(vnoise(px * 0.2), vnoise(px * 0.2 + 50.0)) - 0.5) * 1.4;
-  vec4 g0 = texture(tGuide, vUv); vec2 u = vUv + wob * uPx * uUnit * (g0.a > 0.9 ? 0.12 : 1.0);
-  vec4 c = texture(tColor, u), g = texture(tGuide, u); float z = lin(u);
-  // Edges: where identity, normal or depth changes, pigment gathers.
-  vec2 e = uPx * uUnit * (g.a > 0.9 ? 0.8 : 1.25); float edge = 0.0;
-  for (int i = 0; i < 4; i++) { vec2 dir = i == 0 ? vec2(1, 0) : i == 1 ? vec2(0, 1) : i == 2 ? vec2(-1, 0) : vec2(0, -1);
-    vec4 h = texture(tGuide, u + dir * e); float zz = lin(u + dir * e);
-    edge += step(0.02, abs(h.b - g.b)) * 0.4 + smoothstep(0.25, 0.7, distance(h.rg, g.rg)) * 0.5 + smoothstep(0.08, 0.3, abs(zz - z) / min(z, zz)) * 0.6; }
-  edge = min(edge, 1.0) * (g.a < 0.2 ? 0.0 : 1.0);
-  vec3 col = c.rgb;
-  col += texture(tSoft0, u).rgb * 0.75 + texture(tSoft1, vUv).rgb * 0.95;
-  col = 1.0 - exp(-col * 1.55); col = pow(col, vec3(1.0 / 2.0));
-  float ink = g.a > 0.9 ? 0.72 : 0.42 * exp(-z * 0.006);
-  col = pow(col, vec3(1.0 + edge * ink * vec3(1.5, 1.35, 1.0)));
-  // Granulation: pigment settles in the paper's valleys, most in the mid-darks.
-  float lum = dot(col, vec3(0.3, 0.55, 0.15));
-  float amt = (g.a > 0.9 ? 0.25 : 1.0) * smoothstep(0.02, 0.25, lum) * (1.0 - lum);
-  col = pow(col, vec3(1.0 + (grain - 0.5) * 0.75 * amt));
-  col = mix(col, vec3(0.96, 0.94, 0.89) * col + 0.012, 1.0);
-  o = vec4(col, 1.0);
-}`,
-    });
+    shared.tPaint.value = makePaint();
   }
 
   resize(cssW: number, cssH: number): void {
@@ -64,27 +130,88 @@ void main() {
     if (w === this.w && h === this.h) return;
     this.w = w; this.h = h;
     this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false);
-    this.scene?.dispose(); this.scene?.depthTexture?.dispose(); this.soft.forEach((t) => t.dispose());
-    this.scene = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
-    const mk = (d: number): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(Math.max(2, w >> d), Math.max(2, h >> d), { type: THREE.HalfFloatType, depthBuffer: false });
-    this.soft = [mk(2), mk(2), mk(4), mk(4)];
+    this.drop(); this.seen = false;
+    this.scene = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: this.smooth && this.scale < 1.6 ? 4 : 0, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+    const guide = this.scene.textures[1]!; guide.type = THREE.UnsignedByteType; guide.minFilter = guide.magFilter = THREE.NearestFilter;
+    this.wash = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    const mk = (x: number, y: number, depthBuffer = false): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(Math.max(2, Math.round(x)), Math.max(2, Math.round(y)), { type: THREE.HalfFloatType, depthBuffer });
+    // The small ones follow the CSS size, so light soaks equally far on every screen.
+    const k = cssH / 720; void k;
+    this.soft = [mk(cssW / 4, cssH / 4), mk(cssW / 4, cssH / 4), mk(cssW / 16, cssH / 16), mk(cssW / 16, cssH / 16)];
+    this.mirror = [mk(cssW / 3, cssH / 5, true), mk(cssW / 3, cssH / 5), mk(cssW / 3, cssH / 5)];
+  }
+  private drop(): void { this.scene?.dispose(); this.scene?.depthTexture?.dispose(); this.wash?.dispose(); for (const t of [...this.soft, ...this.mirror]) t.dispose(); }
+
+  private go(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.flat, this.eye); }
+
+  /** What the wet road sees: the scene from under the tarmac, small. */
+  private reflect(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+    const on = shared.uWet.value > 0.02; shared.uMirror.value = 0;
+    if (!on) { this.seen = false; return; }
+    // On a slow machine the mirror is drawn every other frame; the road looks it up through the matrix it was drawn with, so it stays put.
+    if (this.seen && this.scale < 0.85 && (this.beat ^= 1)) { shared.uMirror.value = 1; return; }
+    this.seen = true;
+    const n = shared.uRoadUp.value, at = shared.uRoadAt.value, b = this.below, [M0, M1, M2] = this.mirror as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+    P.setFromMatrixPosition(camera.matrixWorld); const e = V.copy(P).sub(at).dot(n);
+    b.position.copy(P).addScaledVector(n, -2 * e);
+    F.set(0, 0, -1).transformDirection(camera.matrixWorld).reflect(n); b.up.set(0, 1, 0).transformDirection(camera.matrixWorld).reflect(n);
+    b.lookAt(V.copy(b.position).add(F)); b.updateMatrixWorld(true); b.fov = camera.fov; b.aspect = camera.aspect; b.near = camera.near; b.far = 420; b.updateProjectionMatrix(); // the far road is a sliver: leave its reflection to the sky
+    shared.uMirrorMat.value.copy(HALF).multiply(b.projectionMatrix).multiply(b.matrixWorldInverse);
+    const r = this.renderer; shared.uMirror.value = 2; shared.tMirror.value = shared.tMirrorSoft.value = null;
+    r.setRenderTarget(M0); r.setClearColor(0, 0); r.clear(); r.render(scene, b);
+    const u = this.smear.uniforms; u.tIn!.value = M0.texture; u.uStep!.value.set(0, 1 / M0.height); this.go(this.smear, M2); u.tIn!.value = M2.texture; u.uStep!.value.set(0, 2.6 / M0.height); this.go(this.smear, M1);
+    shared.uMirror.value = 1; shared.tMirror.value = M0.texture; shared.tMirrorSoft.value = M1.texture;
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera): void {
-    const r = this.renderer, S = this.soft;
+  /** `camera` must be up to date. Objects only on layer 1 are drawn in the picture but not in the road's reflection. */
+  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+    const r = this.renderer, S = this.soft; camera.layers.enable(1);
+    this.reflect(scene, camera);
     r.setRenderTarget(this.scene); r.setClearColor(0, 0); r.clear(); r.render(scene, camera);
-    const go = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void => { this.quad.material = m; r.setRenderTarget(to); r.render(this.flat, this.eye); };
-    const b = this.blur.uniforms;
-    const soft = (src: THREE.Texture, a: THREE.WebGLRenderTarget, z: THREE.WebGLRenderTarget, first: number): void => {
-      b.tIn!.value = src; b.uFirst!.value = first; b.uStep!.value.set(1 / a.width, 0); go(this.blur, a);
-      b.tIn!.value = a.texture; b.uFirst!.value = 0; b.uStep!.value.set(0, 1 / a.height); go(this.blur, z);
+    const b = this.soak.uniforms, [color, guide] = this.scene.textures;
+    const soak = (src: THREE.Texture, a: THREE.WebGLRenderTarget, z: THREE.WebGLRenderTarget, first: number): void => {
+      b.tIn!.value = src; b.uFirst!.value = first; b.uStep!.value.set(1 / a.width, 0); this.go(this.soak, a);
+      b.tIn!.value = a.texture; b.uFirst!.value = 0; b.uStep!.value.set(0, 1 / a.height); this.go(this.soak, z);
     };
-    soft(this.scene.textures[0]!, S[0]!, S[1]!, 1); soft(S[1]!.texture, S[2]!, S[3]!, 0);
-    const f = this.final.uniforms;
-    f.tColor!.value = this.scene.textures[0]; f.tGuide!.value = this.scene.textures[1]; f.tDepth!.value = this.scene.depthTexture; f.tSoft0!.value = S[1]!.texture; f.tSoft1!.value = S[3]!.texture;
-    f.uPx!.value.set(1 / this.w, 1 / this.h); f.uUnit!.value = this.scale;
-    go(this.final, null);
+    soak(color!, S[0]!, S[1]!, 1); soak(S[1]!.texture, S[2]!, S[3]!, 0);
+    const w = this.brush.uniforms; w.tColor!.value = color; w.tGuide!.value = guide; w.uPx!.value.set(1 / this.w, 1 / this.h); w.uBrush!.value = Math.max(0.8, 1.15 * this.scale);
+    this.go(this.brush, this.wash);
+    const f = this.picture.uniforms;
+    f.tWash!.value = this.wash.texture; f.tGuide!.value = guide; f.tDepth!.value = this.scene.depthTexture; f.tSoft0!.value = S[1]!.texture; f.tSoft1!.value = S[3]!.texture;
+    f.uPx!.value.set(1 / this.w, 1 / this.h); f.uUnit!.value = this.scale; f.uLod!.value = Math.log2(Math.max(this.scale, 0.25));
+    this.go(this.picture, null);
   }
 
-  dispose(): void { this.scene?.dispose(); this.scene?.depthTexture?.dispose(); this.soft.forEach((t) => t.dispose()); this.blur.dispose(); this.final.dispose(); this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose(): void { this.drop(); for (const m of [this.soak, this.smear, this.brush, this.picture]) m.dispose(); shared.tPaint.value?.dispose(); shared.tPaint.value = null; shared.tMirror.value = shared.tMirrorSoft.value = null; this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+}
+const P = new THREE.Vector3(), V = new THREE.Vector3(), F = new THREE.Vector3();
+const HALF = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+
+function pass(fragmentShader: string, values: Record<string, unknown>, more: Record<string, THREE.IUniform> = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: QUAD, fragmentShader, uniforms: { ...Object.fromEntries(Object.entries(values).map(([k, value]) => [k, { value }])), ...more } });
+}
+
+/**
+ * One tiling texture that everything painted is made of, so noise is cheap and mip-mapped (no shimmer far off).
+ * r, g: two soft clouds of pigment. b: the height of cold-press paper. a: slow warped hills whose contours are backruns.
+ */
+function makePaint(): THREE.DataTexture {
+  const N = 256, out = new Uint8Array(N * N * 4), ch = [0, 1, 2, 3].map(() => new Float32Array(N * N));
+  const table = new Float32Array(4096); let q = 1234567; for (let i = 0; i < 4096; i++) { q = (Math.imul(q, 1664525) + 1013904223) >>> 0; table[i] = q / 4294967296; }
+  const noise = (x: number, y: number, per: number, seed: number): number => {
+    const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    const at = (a: number, b: number): number => table[((((a % per) + per) % per) * 57 + (((b % per) + per) % per) * 131 + seed * 911 + ((((a % per) + per) % per) * (((b % per) + per) % per)) * 7) & 4095]!;
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x: number, y: number, per: number, seed: number, oct: number): number => { let s = 0, a = 0.5, p = per; for (let i = 0; i < oct; i++) { s += a * noise(x * p, y * p, p, seed + i); a *= 0.52; p *= 2; } return s; };
+  for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
+    const x = i / N, y = j / N;
+    ch[0]![k] = fbm(x, y, 4, 1, 5); ch[1]![k] = fbm(x, y, 5, 11, 5);
+    ch[2]![k] = fbm(x, y, 40, 21, 3) + 0.35 * Math.abs(noise(x * 64, y * 64, 64, 31) - 0.5);
+    const wx = noise(x * 8, y * 8, 8, 41) * 0.09 + noise(x * 24, y * 24, 24, 42) * 0.025, wy = noise(x * 8, y * 8, 8, 43) * 0.09 + noise(x * 24, y * 24, 24, 44) * 0.025;
+    ch[3]![k] = noise((x + wx) * 5, (y + wy) * 5, 5, 45) * 0.8 + 0.2 * noise((x + wx) * 10, (y + wy) * 10, 10, 46);
+  }
+  ch.forEach((c, n) => { let lo = 9, hi = -9; for (const v of c) { if (v < lo) lo = v; if (v > hi) hi = v; } const m = (lo + hi) / 2, s = 1.12 / (hi - lo); for (let k = 0; k < c.length; k++) out[k * 4 + n] = Math.max(0, Math.min(255, Math.round(((c[k]! - m) * s + 0.5) * 255))); });
+  const t = new THREE.DataTexture(out, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
 }

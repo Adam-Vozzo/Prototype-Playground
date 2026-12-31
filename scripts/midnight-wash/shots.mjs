@@ -1,5 +1,6 @@
 // Photograph fixed situations, so two versions can be compared like for like.
 //   node scripts/midnight-wash/shots.mjs <out-folder> [shot…] [--json '{"place":"touge",…}'] [--scale 1]
+// A name can end in * ('ui-*' is every screen; they're left out unless asked for).
 // Needs the dev server: npx vite --config scripts/midnight-wash/vite.config.mjs
 // Shots live in shots.json (the Stage type is in src/prototypes/midnight-wash/dev/stage.ts). Writes PNGs and a contact sheet.
 import { execFileSync } from 'node:child_process';
@@ -10,7 +11,7 @@ import { withPage } from './browser.mjs';
 const args = process.argv.slice(2), take = (f) => { const i = args.indexOf(f); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const json = take('--json'), scale = Number(take('--scale') ?? 1), out = resolve(args.shift() ?? '/tmp/mw-shots');
 const all = JSON.parse(readFileSync(new URL('./shots.json', import.meta.url)));
-const list = json ? { custom: JSON.parse(json) } : Object.fromEntries((args.length ? args : Object.keys(all)).map((k) => { if (!all[k]) throw new Error(`no shot called ${k}`); return [k, all[k]]; }));
+const list = json ? { custom: JSON.parse(json) } : Object.fromEntries((args.length ? args.flatMap((a) => (a.endsWith('*') ? Object.keys(all).filter((k) => k.startsWith(a.slice(0, -1))) : [a])) : Object.keys(all).filter((k) => !k.startsWith('ui-'))).map((k) => { if (!all[k]) throw new Error(`no shot called ${k}`); return [k, all[k]]; }));
 mkdirSync(out, { recursive: true });
 const files = [], groups = new Map();
 for (const [name, { viewport = [1280, 720], ...stage }] of Object.entries(list)) { const k = viewport.join('x'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([name, stage]); }

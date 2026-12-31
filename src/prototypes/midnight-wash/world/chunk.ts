@@ -17,5 +17,8 @@ export interface ChunkCtx {
   /** For a branch at a fork: the side its twin is on (-1 left, 1 right) so scenery stays out of the way, else 0. */
   twin: -1 | 0 | 1;
 }
-/** Dresses one stretch. Must only add to the ctx, never touch the scene. */
-export type Dresser = (c: ChunkCtx) => void;
+/**
+ * Dresses one stretch. Room taken by the road itself (opposite carriageway, sea wall, retaining walls, ramps crossing, tunnels) is in
+ * road/layout.ts: verge(), hillSide(), seaSide(), wallHeight(), crossings(), roadTakes(). Must only add to the ctx, never touch the scene.
+ * Long ones can be generators: every `yield` is a place where the rest may wait for the next frame (aim for under 3 ms between them). */
+export type Dresser = (c: ChunkCtx) => void | Generator<void, void>;

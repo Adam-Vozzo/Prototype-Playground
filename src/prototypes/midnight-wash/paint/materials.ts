@@ -3,7 +3,8 @@ import { LAMPS } from '../core/leg';
 import type { Mood, PlaceId } from '../core/types';
 import { SURF_CITY } from './surfaces/city';
 import { SURF_GENERIC } from './surfaces/generic';
-import { SURF_NATURE } from './surfaces/nature';
+import { NATURE_VERT, SURF_NATURE } from './surfaces/nature';
+import { makeLeafAtlas } from './surfaces/nature-atlas';
 import { SURF_ROAD } from './surfaces/road';
 
 /** Uniforms every material shares: change one and the whole picture follows. */
@@ -14,17 +15,35 @@ export const shared = {
   uAmbUp: { value: new THREE.Vector3() }, uAmbDown: { value: new THREE.Vector3() },
   uKey: { value: new THREE.Vector3() }, uKeyDir: { value: new THREE.Vector3(0, 1, 0) },
   uLamp: { value: new THREE.Vector3() }, uElectric: { value: 1 }, uWindows: { value: 0.5 },
+  uCloudRim: { value: new THREE.Vector3() }, uUnder: { value: new THREE.Vector3() }, uClouds: { value: new THREE.Vector4() }, uDrift: { value: 0 },
+  uSunGlow: { value: new THREE.Vector3() }, uFar: { value: new THREE.Vector3() }, uWater: { value: new THREE.Vector3() },
+  /** Moon and sun: degrees right of the sky's middle, degrees up, strength. The sky's middle turns slowly after the road: uSkyYaw, a heading in radians. */
+  uMoonAt: { value: new THREE.Vector3() }, uSunAt: { value: new THREE.Vector3() }, uSkyYaw: { value: 0 },
   uCloudLit: { value: new THREE.Vector3() }, uCloudShade: { value: new THREE.Vector3() }, uCloudCover: { value: 0.5 }, uStars: { value: 1 },
   uWet: { value: 0 }, uRain: { value: 0 },
   /** Lamp spacing, distance in from the barrier, height, both sides (0/1). */
   uLamps: { value: new THREE.Vector4(40, 0.4, 9, 1) },
+  /** No street lamp stands beyond this s (near a fork), nor at s = 0. Set per stretch by world.ts. */
+  uLampEnd: { value: 1e9 },
   /** Half width of the road at the car. */
   uHalf: { value: 7 },
   /** 0 in the open, 1 inside a tunnel. */
   uTunnel: { value: 0 },
   /** Your headlights: position, direction, strength (high beam = 2). */
   uBeamAt: { value: new THREE.Vector3() }, uBeamDir: { value: new THREE.Vector3(0, 0, -1) }, uBeam: { value: 1 },
+  /** 0–1: how far a newly built stretch has bloomed onto the paper (world.ts sets it round each draw). */
+  uBorn: { value: 1 },
   tSigns: { value: null as THREE.Texture | null },
+  /** Shop signs and hoardings: world/places/inner-signs.ts paints it the first time a city is built. */
+  tCity: { value: null as THREE.Texture | null },
+  /** Leaves, grass, whole trees: painted once by surfaces/nature-atlas.ts when the world material is made. */
+  tLeaves: { value: null as THREE.Texture | null },
+  /** Tiling pigment noise, made by the painter: r, g soft clouds; b paper height; a warped hills for backruns. See PAINT below. */
+  tPaint: { value: null as THREE.Texture | null },
+  /** The road at your car, as a plane: the wet road's mirror lies in it. Set by view.ts. */
+  uRoadAt: { value: new THREE.Vector3() }, uRoadUp: { value: new THREE.Vector3(0, 1, 0) },
+  /** Set by the painter. uMirror: 0 dry, 1 reflections ready, 2 the reflection is being drawn right now (leave the road out). */
+  uMirror: { value: 0 }, uMirrorMat: { value: new THREE.Matrix4() }, tMirror: { value: null as THREE.Texture | null }, tMirrorSoft: { value: null as THREE.Texture | null },
 };
 
 export function applyMood(m: Mood, place: PlaceId): void {
@@ -32,6 +51,8 @@ export function applyMood(m: Mood, place: PlaceId): void {
   v(shared.uZenith, m.zenith); v(shared.uMid, m.mid); v(shared.uHorizon, m.horizon); v(shared.uGlow, m.glow); v(shared.uHaze, m.haze);
   v(shared.uAmbUp, m.ambientUp); v(shared.uAmbDown, m.ambientDown); v(shared.uKey, m.key); v(shared.uKeyDir, m.keyDir); shared.uKeyDir.value.normalize();
   v(shared.uLamp, m.lamp); v(shared.uCloudLit, m.cloudLit); v(shared.uCloudShade, m.cloudShade);
+  v(shared.uCloudRim, m.cloudRim); v(shared.uUnder, m.underglow); v(shared.uSunGlow, m.sunGlow); v(shared.uFar, m.far); v(shared.uWater, m.water); v(shared.uMoonAt, m.moonAt); v(shared.uSunAt, m.sunAt);
+  shared.uClouds.value.set(...m.clouds); shared.uDrift.value = m.drift; { const k = shared.uKeyDir.value, a = shared.uSkyYaw.value, c = Math.cos(a), n = Math.sin(a); k.set(k.x * c - k.z * n, k.y, k.z * c + k.x * n); }
   shared.uHazeDensity.value = m.hazeDensity; shared.uElectric.value = m.electric; shared.uWindows.value = m.windows; shared.uCloudCover.value = m.cloudCover; shared.uStars.value = m.stars;
   const l = LAMPS[place]; shared.uLamps.value.set(l.gap, l.d, l.h, l.both ? 1 : 0);
 }
@@ -53,17 +74,17 @@ void emit(vec3 c, float bleed, vec3 n, float id, float cls) { oColor = vec4(c, b
 export const LIGHT = /* glsl */ `
 uniform vec3 uHaze, uAmbUp, uAmbDown, uKey, uKeyDir, uLamp, uBeamAt, uBeamDir;
 uniform float uTime, uHazeDensity, uElectric, uWindows, uWet, uRain, uHalf, uTunnel, uBeam;
-uniform vec4 uLamps;
+uniform vec4 uLamps; uniform float uLampEnd;
 /** Street lamps repeat along the road, so their light is worked out from road space instead of being placed. */
 vec3 lampLight(vec3 road, vec3 up) {
   float gap = mix(uLamps.x, 14.0, uTunnel), s = road.x - gap * floor(road.x / gap + 0.5);
-  float h = mix(uLamps.z, 5.2, uTunnel) - road.z, side = uHalf - uLamps.y - 1.4;
-  float l = 0.0;
+  float top = mix(uLamps.z, 5.2, uTunnel), h = top - road.z, side = uHalf - uLamps.y - 1.4, power = 1.75 * top * top; // taller lamps burn brighter
+  float l = 0.0, at = road.x - s; if (at < 0.5 || at > uLampEnd) return vec3(0.0); // the ends of a road, where it joins another
   for (int i = 0; i < 2; i++) {
     if (i == 1 && uLamps.w < 0.5 && uTunnel < 0.5) break;
     vec3 to = vec3(s, (i == 0 ? -side : side) - road.y, h);
     float r2 = dot(to, to);
-    l += max(0.0, h) / sqrt(r2) * 30.0 / (r2 + 14.0) * (0.55 + 0.45 * up.y);
+    float c = max(0.0, h) / sqrt(r2); l += c * c * power / (r2 + 14.0) * (0.55 + 0.45 * up.y);
   }
   return uLamp * l * uElectric;
 }
@@ -75,15 +96,29 @@ vec3 beam(vec3 wp, vec3 n) {
 vec3 hazed(vec3 c, float dist) { return mix(c, uHaze, 1.0 - exp(-dist * uHazeDensity)); }
 `;
 
+/** Paint that belongs to the world, not the screen, so it doesn't swim at speed. Needs vDist. */
+export const PAINT = /* glsl */ `
+uniform sampler2D tPaint;
+/** Pigment at q (metres). The brush stays about the same size in the picture however far off the surface is: it swaps scale by distance. */
+vec4 washes(vec2 q, float dist) {
+  float l = log2(clamp(dist, 6.0, 1200.0) * 0.85), f = fract(l), k = exp2(-floor(l)); vec2 x = dFdx(q) * k, y = dFdy(q) * k; q *= k;
+  return mix(textureGrad(tPaint, q, x, y), textureGrad(tPaint, q * 0.5, x * 0.5, y * 0.5), smoothstep(0.0, 1.0, f));
+}
+/** Light laid in separate washes, each about half as strong as the last, with edges that wander. x > 0. */
+float layered(float x, float wander) { float y = log2(max(x, 0.002)) * 1.15 + wander, i = floor(y); return exp2((i + smoothstep(0.3, 0.7, y - i) - wander) / 1.15); }
+`;
+
 const WORLD_VERT = /* glsl */ `
 uniform float uTime; in vec4 aTint; in vec4 aInfo; in vec3 aRoad;
 out vec3 vWorld, vN, vTint, vRoad; out vec2 vUv2; flat out float vKind; out vec4 vInfo; out float vDist; out vec3 vLocal;
+${NATURE_VERT}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   // aInfo.z: how far the wind moves it, up to a metre.
   w.xz += aInfo.z * 0.5 * vec2(sin(uTime * 1.1 + w.x * 0.15 + w.z * 0.11), cos(uTime * 0.8 + w.z * 0.17)) * (0.6 + 0.4 * sin(uTime * 2.7 + w.x));
   vWorld = w.xyz; vLocal = position;
   vN = normalize(mat3(modelMatrix) * normal); vTint = aTint.rgb; vKind = floor(aTint.a * 255.0 + 0.5); vInfo = aInfo; vUv2 = uv; vRoad = aRoad;
+  if (vKind > 59.5) natureVert(w); // cards turn to face you, wires keep their width
   vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = projectionMatrix * v;
 }`;
 
@@ -96,33 +131,64 @@ struct Surf {
   float gloss;  // 0 dry … 1 mirror-wet: how much of the reflection shows
   float drift;  // how much the wash varies in strength, 1 = normal
   float alpha;  // below 0.5 is cut out
+  float cel;    // 1: laid on top like the cars, sharp and still. For lettering
 };
 `;
 const WORLD_FRAG = /* glsl */ `
 precision highp float;
 in vec3 vWorld, vN, vTint, vRoad, vLocal; in vec2 vUv2; flat in float vKind; in vec4 vInfo; in float vDist;
-uniform sampler2D tSigns;
-${NOISE}${LIGHT}${OUT}${SURF}
+uniform float uBorn; uniform sampler2D tSigns;
+${NOISE}${LIGHT}${OUT}${PAINT}${SURF}
+uniform sampler2D tMirror, tMirrorSoft; uniform mat4 uMirrorMat; uniform float uMirror; uniform vec3 uRoadAt, uRoadUp, uMid, uHorizon, uWater;
 ${SURF_GENERIC}${SURF_ROAD}${SURF_CITY}${SURF_NATURE}
 void main() {
   Surf s; s.n = normalize(vN); if (!gl_FrontFacing) s.n = -s.n;
-  s.color = vTint; s.glow = vTint * vInfo.x * 1.7; s.gloss = 0.0; s.drift = 1.0; s.alpha = 1.0;
+  s.color = vTint; s.glow = vTint * vInfo.x * 1.7; s.gloss = 0.0; s.drift = 1.0; s.alpha = 1.0; s.cel = 0.0;
   int k = int(vKind + 0.5);
   if (k < 20) surfGeneric(k, s); else if (k < 40) surfRoad(k, s); else if (k < 60) surfCity(k, s); else surfNature(k, s);
   if (s.alpha < 0.5) discard;
-  vec3 n = s.n;
-  bool near = vRoad.y < 90.0;
-  vec2 q = near ? (abs(n.y) > 0.6 ? vRoad.xy : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
-  float big = fbm(q * 0.21 + vInfo.y * 37.0), fine = vnoise(q * 1.7);
+  if (uBorn < 1.0 && uBorn < 0.62 * fbm(vWorld.xz * 0.045 + vWorld.y * 0.06) + 0.38 * clamp((vWorld.y - cameraPosition.y + 14.0) / 60.0, 0.0, 1.0)) discard;
+  vec3 n = s.n; bool near = vRoad.y < 90.0;
+  if (uMirror > 1.5 && near && vRoad.z < 0.04) discard; // the road isn't in its own mirror
+  vec2 q = near ? (abs(n.y) > 0.6 ? vRoad.xy * vec2(0.075, 0.8) : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
+  vec4 pig = washes(q + vInfo.y * 37.0, vDist);
+  // ── Light: a cool wash everywhere, the moon's wash where it turns to it, warm pools under the lamps.
   vec3 amb = mix(uAmbDown, uAmbUp, 0.5 + 0.5 * n.y);
-  float key = smoothstep(-0.05, 0.4, dot(n, uKeyDir) + (fine - 0.5) * 0.2);
-  vec3 light = amb + uKey * key * (1.0 - uTunnel * step(abs(vRoad.y), uHalf + 1.0));
-  if (near) light += lampLight(vRoad, n);
-  light += beam(vWorld, n);
-  vec3 lit = s.color * light;
-  lit *= mix(vec3(1.0), mix(vec3(0.8, 0.86, 1.0), vec3(1.12, 1.06, 0.98), smoothstep(0.25, 0.75, big)), s.drift); // pigment drifts
-  float g = max(s.glow.r, max(s.glow.g, s.glow.b));
-  emit(hazed(lit, vDist) + s.glow * uElectric * exp(-vDist * uHazeDensity * 0.6), min(1.0, g * 0.6) * uElectric, (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + vInfo.y * 0.37 + dot(vTint, vec3(0.3, 0.5, 0.7))), 0.5);
+  if (near) amb *= 1.0 - uElectric * uElectric * mix(0.12, 0.46, smoothstep(0.5, 0.9, n.y) * step(vRoad.z, 0.4)); // the road is the dark the lights are painted on
+  float key = smoothstep(0.0, 0.2, dot(n, uKeyDir) + (pig.g - 0.5) * 0.3) * (1.0 - uTunnel * step(abs(vRoad.y), uHalf + 1.0));
+  vec3 light = amb * mix(vec3(0.86, 0.92, 1.12), vec3(1.0), key) + uKey * key, warm = vec3(0.0);
+  if (near) warm += lampLight(vRoad, n);
+  warm += beam(vWorld, n);
+  float w = max(warm.r, max(warm.g, warm.b));
+  if (w > 0.002) warm *= mix(1.0, layered(w, (pig.r - 0.5) * 0.9) / w, 0.6);
+  // Orange over ultramarine makes mud. A painter lets one win, with a rosy violet where they meet.
+  float win = smoothstep(0.42, 0.85, w / (w + 0.6 * max(amb.r, max(amb.g, amb.b)) + 1e-3));
+  light = light * mix(1.0, 0.42, win) + warm * mix(vec3(0.5, 0.34, 0.62), vec3(1.0), win);
+  // ── Pigment: thicker here, thinner there, two colours that never quite mixed, and now and then a backrun with a dried rim.
+  float far = exp(-vDist * 0.0035), lay = s.drift * (0.35 + 0.65 * far) * (near && vRoad.z < 0.04 ? 0.5 : 1.0); // the road stays calm: it has to be read
+  float run = smoothstep(0.66, 0.7, pig.a), rim = smoothstep(0.56, 0.665, pig.a) * (1.0 - run);
+  float dens = 1.0 + lay * ((pig.r - 0.5) * 0.85 + rim * 0.22 - run * 0.2);
+  vec3 lit = pow(max(s.color, 0.004), vec3(dens)) * light;
+  lit *= mix(vec3(1.0), mix(vec3(0.84, 0.95, 1.14), vec3(1.16, 1.0, 0.88), smoothstep(0.25, 0.75, pig.g)), lay);
+  lit = max(mix(vec3(dot(lit, vec3(0.3, 0.56, 0.14))), lit, 1.28), 0.0); // clean colour: no greys
+  // ── The wet road: what stands on it, dragged down towards you, broken where the tarmac is only damp.
+  float shine = 0.0, g = max(s.glow.r, max(s.glow.g, s.glow.b));
+  if (s.gloss > 0.02 && uMirror > 0.5 && uMirror < 1.5 && n.y > 0.6) {
+    vec4 m = uMirrorMat * vec4(vWorld, 1.0); vec3 eye = normalize(cameraPosition - vWorld);
+    vec4 stroke = washes(near ? vRoad.xy * vec2(0.9, 0.35) : vWorld.xz, vDist);
+    float puddle = smoothstep(0.5, 0.62, pig.a * 0.6 + pig.r * 0.4) * smoothstep(0.3, 0.9, s.gloss), graze = pow(1.0 - max(0.0, dot(eye, n)), 3.0);
+    vec2 uv = m.xy / m.w + (stroke.rg - 0.5) * vec2(0.012, 0.07) * (1.0 - 0.75 * puddle);
+    vec3 seen = mix(texture(tMirrorSoft, uv).rgb, texture(tMirror, uv).rgb, puddle * 0.75);
+    seen = max(mix(vec3(dot(seen, vec3(0.3, 0.56, 0.14))), seen, 1.3), 0.0);
+    seen *= 1.0 + 1.6 * smoothstep(0.35, 1.4, max(seen.r, max(seen.g, seen.b)));
+    float k = min(1.0, pow(s.gloss, 0.46) * mix(0.56, 1.0, graze) * mix(0.66 + 0.5 * smoothstep(0.35, 0.6, stroke.r), 1.15, puddle));
+    lit = lit * (1.0 - min(0.75, k * 0.65)) + min(seen, vec3(3.0)) * k; shine = clamp(max(seen.r, max(seen.g, seen.b)) * k - 0.35, 0.0, 1.0) * 0.3;
+  }
+  // ── Air: far things are fewer, paler, cooler washes, palest at their feet.
+  float feet = near ? 0.0 : exp(-max(0.0, vWorld.y - uRoadAt.y + 6.0) * 0.045);
+  float air = 1.0 - exp(-vDist * uHazeDensity * (1.0 + 1.6 * feet) * (1.0 + (pig.r - 0.5) * 0.4));
+  lit = mix(lit, uHaze, air);
+  emit(lit + s.glow * uElectric * exp(-vDist * uHazeDensity * 0.6), max(shine, min(1.0, g * 0.6) * uElectric), (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + vInfo.y * 0.37 + dot(vTint, vec3(0.3, 0.5, 0.7))), s.cel > 0.5 ? 1.0 : 0.5);
 }`;
 
 const all: THREE.Material[] = [];
@@ -130,36 +196,151 @@ const keep = <T extends THREE.Material>(m: T): T => { all.push(m); return m; };
 
 /** One material for all scenery. */
 export function worldMaterial(): THREE.ShaderMaterial {
+  shared.tLeaves.value ??= makeLeafAtlas();
   return keep(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: shared, vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG, side: THREE.DoubleSide }));
 }
 
-/** Where a car is, for its lighting: road space s, d and its half-road width. */
-export interface CelUniforms { uAt: { value: THREE.Vector3 }; uBrake: { value: number }; uLights: { value: number } }
-/** Flat animation-cel paint for cars: two tones and a rim, no texture. aInfo.x > 0 glows. */
-export function celMaterial(): THREE.ShaderMaterial & { uniforms: typeof shared & CelUniforms } {
+/**
+ * ── Cars: how to encode a model for celMaterial() ─────────────────────────────
+ * Attributes: position, normal (car space: x right, y up, nose towards -Z, origin on the tarmac), aTint (vec4), aInfo (vec4). No uv needed.
+ *   aTint.rgb  colour of this bit (linear). On part 0 it is MULTIPLIED by the paint colour if one is set, so leave body panels white (1,1,1),
+ *              and use e.g. 0.8 grey for a darker second tone. Without a paint colour it is used as it is.
+ *   aTint.a    part id as a byte (id / 255 in a float attribute or a normalised Uint8; Mesher's `kind: id` does exactly this):
+ *     0 body paint     1 glass            2 bright trim, chrome   3 rubber, black plastic, grilles, gaps
+ *     4 tail lamp      5 headlamp         6 left indicator        7 right indicator
+ *     8 wheel metal    9 decal or plate (flat colour, always readable, never tinted by the paint)
+ *    10 brake light only (high-mount)    11 reversing/fog, dim lamp glass    12 a lit thing: taxi roof sign, police beacon (glow = aInfo.x)
+ *   aInfo.x    glow 0–1 for anything not a lamp (dashboard, neon under the sill). Lamps 4–7 and 10 light themselves from the uniforms.
+ *   aInfo.y    seed 0–1: neighbouring panels with different seeds get an ink line between them (door shuts, bonnet edge). Same seed + same part = no line.
+ * Uniforms (one material per car): uAt = (s, d, 0) every frame, uBrake 0–1, uLights 0 off / 1 on / 2 high beam, uBlink -1 left / 0 / 1 right / 2 hazards
+ *   (it flashes by itself), uPaint = linear rgb for part 0, or x < 0 for none.
+ * Instanced traffic: use a THREE.InstancedMesh with this same material (celMaterial(true)); per instance add InstancedBufferAttributes
+ *   iAt (s, d, brake, blink) and iPaint (r, g, b, lights). They replace the uniforms.
+ * Under every car put a flat quad with shadowMaterial() (see below): it is what holds the car on the road.
+ */
+export interface CelUniforms { uAt: { value: THREE.Vector3 }; uBrake: { value: number }; uLights: { value: number }; uBlink: { value: number }; uPaint: { value: THREE.Vector3 }; /** 0 whole, 1 wrecked: scuffs, then dead lamps. */ uHurt: { value: number } }
+export type CelMaterial = THREE.ShaderMaterial & { uniforms: typeof shared & CelUniforms };
+/** Flat animation-cel paint for cars: hard-edged tones, lamps sliding over the bodywork, no texture. */
+export function celMaterial(instanced = false): CelMaterial {
   return keep(new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms: { ...shared, uAt: { value: new THREE.Vector3() }, uBrake: { value: 0 }, uLights: { value: 1 } },
+    glslVersion: THREE.GLSL3, side: THREE.DoubleSide, defines: instanced ? { MANY: 1 } : {},
+    uniforms: { ...shared, uAt: { value: new THREE.Vector3() }, uBrake: { value: 0 }, uLights: { value: 1 }, uBlink: { value: 0 }, uPaint: { value: new THREE.Vector3(-1, 0, 0) }, uHurt: { value: 0 } },
     vertexShader: /* glsl */ `
-in vec4 aTint; in vec4 aInfo; uniform vec3 uAt;
-out vec3 vWorld, vN, vTint, vRoad; out vec4 vInfo; out float vDist; flat out float vKind;
-void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vTint = aTint.rgb; vKind = floor(aTint.a * 255.0 + 0.5); vInfo = aInfo;
-  vRoad = vec3(uAt.x - position.z, uAt.y + position.x, position.y); vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
+in vec4 aTint; in vec4 aInfo; uniform vec3 uAt, uPaint; uniform float uBrake, uLights, uBlink, uHurt;
+#ifdef MANY
+in vec4 iAt, iPaint;
+#endif
+out vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat out vec4 vState; out vec4 vInfo; out float vDist; flat out float vKind;
+void main() {
+#ifdef MANY
+  mat4 M = modelMatrix * instanceMatrix; vec2 at = iAt.xy; vState = vec4(iAt.z, iPaint.a, iAt.w, 0.0); vec3 body = iPaint.rgb;
+#else
+  mat4 M = modelMatrix; vec2 at = uAt.xy; vState = vec4(uBrake, uLights, uBlink, uHurt); vec3 body = uPaint;
+#endif
+  vec4 w = M * vec4(position, 1.0); vWorld = w.xyz; vN = normalize(mat3(M) * normal); vNL = normal; vVL = transpose(mat3(M)) * (cameraPosition - w.xyz);
+#ifdef WHEEL // spinning parts, instanced within one car: shade them in the car's space, so the light doesn't turn with them
+  vNL = normalize(mat3(instanceMatrix) * normal); vVL = transpose(mat3(modelMatrix)) * (cameraPosition - w.xyz);
+#endif
+  vKind = floor(aTint.a * 255.0 + 0.5); vInfo = aInfo; vTint = aTint.rgb * (vKind < 0.5 && body.x >= 0.0 ? body : vec3(1.0));
+  vOwn = position; vRoad = vec3(at.x - position.z, at.y + position.x, position.y); vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
 precision highp float;
-in vec3 vWorld, vN, vTint, vRoad; in vec4 vInfo; in float vDist; flat in float vKind;
-uniform float uBrake, uLights;
+in vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat in vec4 vState; in vec4 vInfo; in float vDist; flat in float vKind;
+uniform vec3 uMid, uHorizon, uZenith;
 ${NOISE}${LIGHT}${OUT}
+/** A hard edge, one pixel soft. */
+float cut(float x, float e) { float w = max(fwidth(x), 1e-4) * 0.8; return smoothstep(e - w, e + w, x); }
+/** Street lamps mirrored in the bodywork: hard-edged blobs that slide back over the car as it passes under them. */
+float lampBlob(vec3 r) {
+  if (r.y < 0.06) return 0.0;
+  float gap = mix(uLamps.x, 14.0, uTunnel), t = (mix(uLamps.z, 5.2, uTunnel) - vRoad.z) / r.y, side = uHalf - uLamps.y - 1.4, s = vRoad.x - r.z * t, b = 0.0;
+  s -= gap * floor(s / gap + 0.5);
+  for (int i = 0; i < 2; i++) { if (i == 1 && uLamps.w < 0.5 && uTunnel < 0.5) break;
+    b = max(b, 1.0 - cut(length(vec2(s * 0.34, vRoad.y + r.x * t - (i == 0 ? -side : side))), 1.0)); }
+  return b * step(t, 60.0);
+}
 void main() {
-  vec3 n = normalize(vN), v = normalize(cameraPosition - vWorld);
-  vec3 lamp = lampLight(vRoad, vec3(0.0, 1.0, 0.0));
-  float top = step(0.35, n.y + 0.25 * dot(n, uKeyDir)), side = step(-0.1, n.y);
-  vec3 light = mix(uAmbDown * 0.9, mix(uAmbUp * 0.9, uAmbUp * 1.25 + uKey * 0.5 + lamp, top), side) + lamp * 0.25;
-  float rim = step(0.72, 1.0 - max(0.0, dot(n, v))) * step(0.0, n.y);
-  vec3 c = vTint * light + (uLamp * 0.25 + uKey * 0.2) * rim * uElectric;
-  emit(hazed(c, vDist) + vTint * vInfo.x * 2.2, vInfo.x, (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
+  float flip = gl_FrontFacing ? 1.0 : -1.0;
+  vec3 n = normalize(vN) * flip, nl = normalize(vNL) * flip, vl = normalize(vVL), r = reflect(-vl, nl);
+  int part = int(vKind + 0.5); float brake = vState.x, on = step(0.5, vState.y), high = step(1.5, vState.y);
+  float pulse = step(fract(uTime * 1.45), 0.52), left = (vState.z < -0.5 || vState.z > 1.5 ? 1.0 : 0.0) * pulse, right = (vState.z > 0.5 ? 1.0 : 0.0) * pulse;
+  vec3 lamp = lampLight(vRoad, vec3(0.0, 1.0, 0.0)), beamed = beam(vWorld, n) * smoothstep(-0.15, 0.25, -dot(n, normalize(vWorld - uBeamAt))); // headlamps behind a car don't light its nose
+  float graze = 1.0 - max(0.0, dot(nl, vl)), blob = lampBlob(r) * uElectric;
+  // Three flat tones: turned to the sky, upright, tucked under.
+  float up = nl.y + 0.22 * dot(n, uKeyDir);
+  vec3 low = uAmbUp * 0.55 + uAmbDown * 0.45, mid = uAmbUp * 1.15 + uAmbDown * 0.35 + lamp * 0.22, top = uAmbUp * 1.7 + uKey * 0.45 + lamp * 0.95;
+  vec3 light = mix(low, mix(mid, top, cut(up, 0.4)), cut(up, -0.16)) + beamed * 0.9;
+  light = mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))), 0.42); // a cel keeps its own colour better than the scenery does: orange stays orange under blue trees
+  // Knocked about: dry-brush scuffs along the flanks and corners, bare metal in the worst of them. vState.w 0 whole … 1 wrecked.
+  vec3 tint = vTint; float hurt = vState.w;
+  if (hurt > 0.02 && part == 0) {
+    vec2 q = vec2(vOwn.z + vOwn.x * 0.7, vOwn.y); float where = smoothstep(1.0, 0.45, vOwn.y) * (0.55 + 0.45 * smoothstep(0.9, 1.9, abs(vOwn.z)));
+    float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - hurt * 0.44;
+    tint = mix(tint, tint * 0.42 + vec3(0.05, 0.045, 0.05), cut(s, e) * 0.85); tint = mix(tint, vec3(0.42, 0.43, 0.46), cut(s, e + 0.13));
+  }
+  vec3 c = tint * light, glow = vTint * vInfo.x * 2.2; float bleed = vInfo.x;
+  // What a shiny side sees: a dark road, a hard horizon, the sky.
+  vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
+  if (part == 0) {
+    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62));
+    c += uLamp * blob * (0.4 + 0.5 * vTint);
+  } else if (part == 1) {
+    float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
+    c = mix(uAmbUp * vec3(0.16, 0.18, 0.22), sky * 0.55 + uAmbUp * 0.1, hor * (0.35 + 0.4 * cut(graze, 0.55))) * (1.0 + 0.3 * slash);
+    c += vTint * 0.12 * light + uLamp * blob * 0.75 + beamed * 0.12;
+  } else if (part == 2) {
+    c = vTint * mix(ground * 0.8 + low * 0.2, sky * 1.1 + top * 0.35, hor) + uLamp * blob;
+  } else if (part == 3) {
+    c = vTint * light * 0.9 + uAmbUp * vec3(0.045, 0.05, 0.075) + uLamp * 0.05 * cut(graze, 0.7) * step(0.0, nl.y);
+  } else if (part == 8) {
+    c = vTint * mix(low, mid + lamp * 0.35, cut(nl.y + nl.x * nl.x * 0.35, 0.18));
+  } else if (part == 9) {
+    c = vTint * (mid + lamp * 0.4 + beamed * 0.6 + 0.04);
+  } else if (part == 12) { c = vTint * 0.4; glow = vTint * (0.5 + vInfo.x * 1.8) * on; bleed = 0.7 * on; }
+  else if (part >= 4) {
+    float lit = part == 4 ? max(0.42 * on, brake * 1.9) : part == 5 ? on * (2.2 + high * 1.8) : part == 6 ? left * 1.7 : part == 7 ? right * 1.7 : part == 10 ? brake * 1.9 : 0.12 * on;
+    // The left tail lamp starts to stutter, then goes; last of all, the right headlamp.
+    if (hurt > 0.5 && vOwn.x < 0.0 && (part == 4 || part == 10)) lit *= hurt > 0.78 ? 0.0 : step(0.35, fract(sin(floor(uTime * 11.0) * 12.9898) * 43758.5453));
+    if (hurt > 0.68 && vOwn.x > 0.0 && part == 5) lit *= 0.0;
+    vec3 hue = part == 5 ? mix(vec3(1.0, 0.86, 0.6), vTint, 0.3) : part == 6 || part == 7 ? vec3(1.0, 0.42, 0.05) : part == 11 ? vTint : vec3(1.0, 0.07, 0.04);
+    c = vTint * light * (part == 5 ? 0.8 : 0.5) * (hurt > 0.5 && lit <= 0.0 ? 0.4 : 1.0) + sky * 0.1 * hor;
+    // A lit lens has a hot middle and a deep rim.
+    glow = hue * lit * (0.75 + 0.6 * cut(max(0.0, dot(nl, vl)), 0.6)); bleed = min(1.0, lit * 0.6);
+  }
+  // Warm rim where the lamplight comes over the shoulder.
+  if (part < 4) c += (lamp * 0.5 + uLamp * 0.06 * uElectric + uKey * 0.14) * cut(graze, 0.8) * step(-0.05, nl.y) * (part == 3 ? 0.3 : 1.0);
+  emit(hazed(c, vDist) + glow * uElectric * exp(-vDist * uHazeDensity * 0.6), bleed * uElectric, (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + 0.05 + vInfo.y * 0.71 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
 }`,
-  })) as THREE.ShaderMaterial & { uniforms: typeof shared & CelUniforms };
+  })) as CelMaterial;
+}
+
+/**
+ * The dark a car sits in. Use on a flat quad lying on the road (PlaneGeometry(1, 1) turned face up; scale x = car width + 0.7, z = car length + 0.7, y about 0.03).
+ * uv 0–1 across it. It multiplies what's under it, so it also puts out the reflection there. Works on an InstancedMesh.
+ */
+export function shadowMaterial(): THREE.ShaderMaterial {
+  return keep(new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3, uniforms: shared, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
+    vertexShader: /* glsl */ `
+out vec2 vQ; out vec2 vP;
+void main() {
+#ifdef USE_INSTANCING
+  mat4 M = modelMatrix * instanceMatrix;
+#else
+  mat4 M = modelMatrix;
+#endif
+  vQ = uv * 2.0 - 1.0; vP = vec2(length(M[0].xyz), max(length(M[1].xyz), length(M[2].xyz))) * 0.5; gl_Position = projectionMatrix * viewMatrix * M * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+precision highp float; in vec2 vQ, vP;
+layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oGuide;
+${NOISE}
+void main() {
+  vec2 half2 = vP - 0.62, q = abs(vQ * vP) - half2; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + (vnoise(vQ * vP * 2.4) - 0.5) * 0.16;
+  float k = 1.0 - smoothstep(-0.4, 0.62, d); k = max(k * 0.75, 1.0 - smoothstep(-0.1, 0.12, d));
+  oColor = vec4(mix(vec3(1.0), vec3(0.1, 0.09, 0.2), k), 1.0 - k); oGuide = vec4(1.0);
+}`,
+  }));
 }
 
 /** Soft round lights (lamps, tail lights, signs seen from afar): attributes aColor (rgb), aSize (metres, streak). */
@@ -167,8 +348,16 @@ export function glowMaterial(): THREE.ShaderMaterial {
   return keep(new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: shared, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: /* glsl */ `
-in vec3 aAt, aColor; in vec2 aSize; out vec2 vQ; out vec3 vC; uniform float uHazeDensity, uElectric;
-void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = length(v.xyz); vQ = position.xy; vC = aColor * uElectric * exp(-d * uHazeDensity * 0.7);
+in vec3 aAt, aColor; in vec2 aSize; out vec2 vQ; out vec3 vC; uniform float uHazeDensity, uElectric, uBeam, uBorn; uniform vec3 uBeamAt, uBeamDir;
+void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = length(v.xyz); vQ = position.xy; vC = aColor * uElectric * uBorn * exp(-d * uHazeDensity * 0.7);
+  // A negative streak is a reflector: it only shows when your headlights find it.
+  if (aSize.y < 0.0) { vec3 to = (modelMatrix * vec4(aAt, 1.0)).xyz - uBeamAt; float r = length(to); vC *= smoothstep(0.8, 0.97, dot(to / r, uBeamDir)) * uBeam * 1.3 * exp(-r * 0.009) * smoothstep(3.0, 12.0, r); }
+  // Past 10: the same light seen in water lying (streak - 10) metres under it, drawn out towards you. Hidden by whatever stands before that patch of water.
+  if (aSize.y > 9.5) {
+    vec3 p = (modelMatrix * vec4(aAt, 1.0)).xyz; float H = aSize.y - 10.0, sea = p.y - H, above = max(0.5, cameraPosition.y - sea); vec3 m = vec3(p.x, sea - H, p.z);
+    vec4 q = viewMatrix * vec4(m, 1.0), hit = projectionMatrix * viewMatrix * vec4(mix(cameraPosition, m, above / (above + H)), 1.0);
+    q.xy += position.xy * vec2(aSize.x * 0.55 + d * 0.003, min(H * 0.96, aSize.x * 3.0 + H * 0.5 + d * 0.012)); gl_Position = projectionMatrix * q; gl_Position.z = (hit.z / hit.w - 1e-5) * gl_Position.w; vC *= 0.7; return;
+  }
   v.xy += position.xy * (aSize.x + d * 0.0035); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
 precision highp float; in vec2 vQ; in vec3 vC;
@@ -177,4 +366,4 @@ void main() { float r = length(vQ); if (r > 1.0) discard; float g = pow(1.0 - r,
   }));
 }
 
-export function disposeMaterials(): void { for (const m of all) m.dispose(); all.length = 0; }
+export function disposeMaterials(): void { for (const m of all) m.dispose(); all.length = 0; shared.tCity.value?.dispose(); shared.tCity.value = null; shared.tLeaves.value?.dispose(); shared.tLeaves.value = null; }

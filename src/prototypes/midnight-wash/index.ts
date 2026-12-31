@@ -1,40 +1,73 @@
+import { RotateCcw } from 'lucide';
+import type { PerspectiveCamera } from 'three';
 import { h, useStyles } from '../../lib/dom';
 import type { MountFn } from '../../types';
 import { Sound } from './audio/audio';
 import { loadCars } from './cars/cars';
 import { Input } from './core/input';
 import { Game } from './game';
-import css from './style.css?inline';
-import { Ui } from './ui/ui';
 import { disposeMaterials } from './paint/materials';
+import { asLight, carById } from './run/save';
+import css from './style.css?inline';
+import { button, el, library, text } from './ui/bits';
+import { loadFonts } from './ui/fonts';
+import { stationery } from './ui/paper';
+import { Ui } from './ui/ui';
 import { View } from './view';
+
+/** Something's wrong with the picture: say what, and leave two ways out. */
+const sorry = (title: string, why: string): HTMLElement => el('mw-page mw-over mw-sorry', el('mw-sheet', el('mw-head', text('h2', '', title)), text('p', '', why), el('mw-foot', button('Try again', () => location.reload(), { kind: 'go', icon: RotateCcw }), library())));
 
 export const mount: MountFn = async (root, { signal }) => {
   useStyles(css, signal);
   const canvas = h('canvas', { class: 'mw-canvas', 'aria-label': 'The road' }), box = h('div', { class: 'mw', 'data-bare': '' }, canvas);
-  root.append(box);
-  await loadCars();
+  const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), h('p', { role: 'status' }, 'Mixing the blue…')); box.append(wait); root.append(box);
+  const query = new URLSearchParams(location.hash.split('?')[1] ?? ''), qa = query.has('qa');
+  await Promise.all([loadFonts(signal).then(() => stationery(box, signal)), loadCars()]);
   if (signal.aborted) return;
-  const game = new Game(), view = new View(canvas, game), sound = new Sound(signal), input = new Input(box, signal), ui = new Ui(game);
-  box.append(ui.root);
-  game.onRoad = () => view.reset();
-  game.onPhase = () => { ui.phase(); if (game.phase === 'drive') view.fill(); };
-  box.addEventListener('pointerdown', () => sound.start(), { signal }); addEventListener('keydown', () => sound.start(), { signal });
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const settle = (): void => { view.chase.shakeOn = !calm.matches; view.fx.calm = calm.matches; };
-  settle(); calm.addEventListener('change', settle, { signal });
 
-  const qa = new URLSearchParams(location.hash.split('?')[1] ?? '').has('qa');
+  const game = new Game(); game.invited = Math.floor(Number(query.get('night'))) || 0; let view: View;
+  try { view = new View(canvas, game); }
+  catch { wait.remove(); box.append(sorry('No paint tonight', 'This needs WebGL, and the browser wouldn’t give us any. Turning on hardware acceleration, or another browser, usually does it.')); return; }
+  const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)'), S = game.save.set;
+  let wearing = '';
+  const look = (): void => {
+    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, paint = carById(id).paints[game.save.paint[id] ?? 0]!, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, paint.name, ...parts].join();
+    if (key !== wearing) { wearing = key; view.drive({ id, paint: asLight(paint.rgb), parts }); }
+  };
+  const apply = (): void => {
+    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
+    for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
+  };
+  const ui = new Ui(game, { input, sound, apply, look }); box.append(ui.root);
+  apply(); calm.addEventListener('change', apply, { signal });
+
+  const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
+  game.onRoad = () => { look(); view.reset(); if (!qa) view.fill(); };
+  game.onPhase = () => { look(); view.override = game.phase === 'title' ? wander : null; view.park(game.phase === 'garage' || game.phase === 'parking'); ui.phase(); scene(); };
+  box.addEventListener('pointerdown', () => sound.start(), { signal }); addEventListener('keydown', () => sound.start(), { signal });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); ui.escape(); } else if (e.code === 'KeyP' && game.phase === 'drive' && !e.ctrlKey && !e.metaKey) ui.pause(!game.paused); }, { signal });
+  if (!qa) { addEventListener('blur', () => ui.pause(true), { signal }); document.addEventListener('visibilitychange', () => { if (document.hidden) ui.pause(true); }, { signal }); }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (!signal.aborted) box.append(sorry('The paint ran', 'The browser took the picture away, probably to save memory. Your garage is safe.')); }, { signal });
+
+  // Behind the title the camera wanders: round the car, out over the water side, and back. Slow enough that you don't catch it moving.
+  let drift = 0;
+  const wander = (cam: PerspectiveCamera): void => {
+    const c = game.sim.car, t = drift, tall = cam.aspect < 1, still = calm.matches ? 0 : 1, a = Math.sin(t * 0.071) * still, b = Math.sin(t * 0.047 + 1.2) * still, side = tall ? -0.5 + a * 0.9 : -2.3 + a * 0.8, back = tall ? -7.6 + b * 0.7 : -8.6 + b * 0.8;
+    const e = c.leg.place(c.s + back, c.d + side, 1.15 + (b + 1) * 0.35), x = e[0]!, y = e[1]!, z = e[2]!, g = c.leg.place(c.s + 14, c.d + (tall ? -0.1 : -1.9 + a * 0.4), tall ? 1.7 : 2.5);
+    cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(g[0]!, g[1]!, g[2]!); cam.fov = tall ? 62 : 44; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  };
   let raf = 0, last = 0, slow = 0;
-  const size = (): void => view.size(box.clientWidth || 2, box.clientHeight || 2);
+  const size = (): void => { const w = box.clientWidth || 2, t = box.clientHeight || 2; view.size(w, t); box.classList.toggle('is-tall', t > w); };
   const cap = Math.min(devicePixelRatio || 1, 2); view.painter.scale = qa ? 1 : cap;
   const watch = new ResizeObserver(size); watch.observe(box); size();
-  view.fill();
 
   const tick = (dt: number): void => {
-    const i = input.poll(dt);
-    if (game.phase === 'drive' && !game.paused) { game.sim.advance(dt, i); input.done(); sound.drive(game.sim, dt, 'hachi'); game.after(); ui.hud(dt); }
-    view.update(game.paused ? 0 : dt, i.lookBack);
+    const i = input.poll(dt), driving = game.phase === 'drive' && !game.paused;
+    game.step(dt, i); input.done();
+    if (driving) sound.drive(game.sim, dt, game.run.car);
+    ui.hud(dt); drift += dt;
+    view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack);
   };
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
@@ -43,11 +76,11 @@ export const mount: MountFn = async (root, { signal }) => {
     // Paint fewer pixels when the frame runs long, and never go back up mid-drive: a changing brush size shows.
     slow = raw > 0.021 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 40 && view.painter.scale > 0.6) { view.painter.scale = Math.max(0.6, view.painter.scale * 0.85); slow = 0; size(); }
-    tick(Math.min(raw, 0.05)); view.draw();
+    ui.menu(raw); tick(Math.min(raw, 0.05)); view.draw();
   };
-  ui.phase();
-  if (!qa) raf = requestAnimationFrame(loop);
-  else (await import('./dev/stage')).install({ game, view, sound, ui, input, tick, size }, signal);
+  wait.classList.add('leaving'); setTimeout(() => wait.remove(), 240);
+  if (!qa) { game.attract(); raf = requestAnimationFrame(loop); }
+  else { look(); ui.phase(); view.fill(); (await import('./dev/stage')).install({ game, view, sound, ui, input, tick, size }, signal); }
 
   return () => { cancelAnimationFrame(raf); watch.disconnect(); view.dispose(); disposeMaterials(); };
 };

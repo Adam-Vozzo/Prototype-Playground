@@ -1,0 +1,140 @@
+import { hash, Rng } from '../core/rng';
+import type { LegKind, LegSpec, PlaceId, Weather } from '../core/types';
+import type { RoutePlan } from '../sim/sim';
+import { BOSSES, RIVALS, rivalById } from './rivals';
+
+interface Place { lanes: number; twoWay: boolean; twist: number; length: number; sign: [string, string] }
+export const PLACES: Record<PlaceId, Place & { say: string }> = {
+  bayshore: { lanes: 3, twoWay: false, twist: 0.4, length: 4100, sign: ['湾岸線', 'BAYSHORE'], say: 'Wide and very fast' },
+  inner: { lanes: 2, twoWay: false, twist: 0.6, length: 3200, sign: ['都心環状', 'INNER LOOP'], say: 'Tight, bright, tunnels' },
+  touge: { lanes: 2, twoWay: true, twist: 0.7, length: 2250, sign: ['霧見峠', 'KIRIMI PASS'], say: 'Hairpins and cedars' },
+  coast: { lanes: 2, twoWay: true, twist: 0.5, length: 3100, sign: ['潮風街道', 'SHIOKAZE'], say: 'Sea road, two-way' },
+};
+
+/** One leg of road, made the same way for the run and for test stages. */
+export function legSpec(id: string, seed: number, place: PlaceId, kind: LegKind, clock: number, over: Partial<LegSpec> = {}): LegSpec {
+  const l = PLACES[place];
+  return { id, seed, place, kind, clock, length: l.length, lanes: l.lanes, twoWay: l.twoWay, twist: l.twist, sign: l.sign, tunnels: [], weather: { rain: 0, wet: 0.35, fog: 0 }, ...over };
+}
+
+export const LEGS = 12;
+/** Minutes after 21:00 when each leg starts, and when the last one ends. Acts end at 23:30, 03:00 and 05:00. */
+export const CLOCK = [0, 32, 70, 108, 150, 200, 252, 306, 360, 392, 420, 446, 480];
+export const actOf = (n: number): 1 | 2 | 3 => (n <= 4 ? 1 : n <= 8 ? 2 : 3);
+/** Leg number from its id: '0' is 1, '0.1.0' is 3. */
+export const legNo = (id: string): number => id.split('.').length;
+
+export interface Cargo { name: string; pay: number }
+export const CARGO: Cargo[] = [
+  { name: 'a wedding cake, three tiers', pay: 16000 }, { name: 'twelve goldfish in a bag', pay: 14000 }, { name: 'soup for a lighthouse keeper', pay: 12000 },
+  { name: 'a koto older than the road', pay: 18000 }, { name: 'one enormous light bulb', pay: 15000 }, { name: 'a sleeping cat. “Don’t wake him.”', pay: 13000 },
+  { name: 'forty eggs, loose', pay: 15000 }, { name: 'somebody’s first painting, still wet', pay: 17000 },
+];
+
+/** The weather tonight: one band of rain that rolls in, sits, and clears before morning. Some nights are dry. */
+interface Front { from: number; to: number; power: number }
+
+const pickWeather = (r: Rng, place: PlaceId, clock: number, front: Front, dry: boolean): Weather => {
+  const near = clock > front.from - 20 && clock < front.to, late = clock > 400;
+  let rain = near && !dry ? front.power * r.range(0.65, 1) : 0;
+  if (!near && r.chance(0.1) && !late && !dry) rain = r.range(0.3, 0.6);
+  if (rain < 0.2) rain = 0;
+  const after = clock >= front.to && clock < front.to + 90;
+  const wet = rain ? 0.7 + rain * 0.3 : after ? 0.65 : 0.35;
+  const fog = place === 'touge' ? r.range(0.25, 0.8) : late ? r.range(0.05, 0.3) : r.chance(0.15) ? r.range(0.2, 0.45) : 0;
+  return { rain, wet, fog };
+};
+
+const tunnelsFor = (r: Rng, place: PlaceId, length: number, more: boolean): [number, number][] => {
+  const odds = more ? 1 : { bayshore: 0.35, inner: 0.75, touge: 0.4, coast: 0.4 }[place];
+  if (!r.chance(odds) || length < 1500) return [];
+  const run = (a: number, b: number): [number, number] => { const len = { bayshore: r.range(450, 800), inner: r.range(260, 520), touge: r.range(120, 240), coast: r.range(150, 320) }[place], s = r.range(a, Math.max(a, b - len)); return [Math.round(s), Math.round(Math.min(s + len, b))]; };
+  const end = length - 820;
+  if (place === 'inner' && length > 2300 && r.chance(more ? 0.9 : 0.45)) return [run(300, end * 0.45), run(end * 0.55, end)];
+  return [run(350, end)];
+};
+
+/**
+ * The whole night, worked out from its seed. `after(id)` is pure: an id is the turnings you took ('0.1.0' = right, then left),
+ * so the same road always leads to the same places.
+ */
+export class Night implements RoutePlan {
+  readonly first: LegSpec;
+  private front: Front;
+  private made = new Map<string, LegSpec[]>();
+  private specs = new Map<string, LegSpec>();
+  constructor(readonly seed: number, gentle = false) {
+    const r = new Rng(hash('weather', seed)), from = r.range(60, 300);
+    // The very first night starts dry and gets one good downpour in act two.
+    this.front = gentle ? { from: 210, to: 330, power: 0.8 } : r.chance(0.85) ? { from, to: from + r.range(80, 170), power: r.range(0.5, 1) } : { from: 999, to: 999, power: 0 };
+    this.first = legSpec('0', hash('first', seed), 'bayshore', 'cruise', 0, { length: 2700, weather: { rain: 0, wet: 0.4, fog: 0 } });
+    this.specs.set('0', this.first);
+  }
+  spec(id: string): LegSpec | undefined {
+    if (!this.specs.has(id) && id.includes('.')) { const up = id.slice(0, id.lastIndexOf('.')); if (this.spec(up)) this.after(up); }
+    return this.specs.get(id);
+  }
+  /** Everything driven to get to this leg, itself last. */
+  path(id: string): LegSpec[] { const bits = id.split('.'); return bits.map((_, i) => this.spec(bits.slice(0, i + 1).join('.'))!); }
+
+  after(id: string): LegSpec[] {
+    let out = this.made.get(id);
+    if (!out) { out = this.fork(id); this.made.set(id, out); for (const s of out) this.specs.set(s.id, s); }
+    return out;
+  }
+
+  private fork(id: string): LegSpec[] {
+    const n = legNo(id) + 1, was = this.path(id), here = was[was.length - 1]!, r = new Rng(hash(id, this.seed ^ 0x5eed));
+    if (n > LEGS + 1) return [];
+    // The road into the morning.
+    if (n === LEGS + 1) return [legSpec(`${id}.0`, r.int(1, 1e9), 'coast', 'cruise', CLOCK[LEGS]!, { length: 6000, weather: { rain: 0, wet: 0.45, fog: 0.1 } })];
+    const clock = CLOCK[n - 1]!, act = actOf(n);
+    const make = (i: number, place: PlaceId, kind: LegKind, rival?: string): LegSpec => {
+      const q = r.fork(`leg${i}`), who = rival ? rivalById(rival) : null;
+      const weather = pickWeather(q, place, clock, this.front, who?.sky === 'clear');
+      if (who?.sky === 'rain' && weather.rain < 0.5) { weather.rain = q.range(0.6, 0.95); weather.wet = 1; }
+      const base = PLACES[place].length, length = kind === 'parking' ? 1100 : kind === 'boss' ? base * (n === LEGS ? 1.35 : 1.25) : base * q.range(0.92, 1.1);
+      return legSpec(`${id}.${i}`, q.int(1, 1e9), place, kind, clock, {
+        length: Math.round(length), weather, twist: Math.min(1, PLACES[place].twist + (act - 1) * 0.12), tunnels: kind === 'parking' ? [] : tunnelsFor(q, place, length, !!who?.tags.includes('tunnel')), ...(rival && { rival }),
+      });
+    };
+
+    if (n % 4 === 0) {
+      const b = rivalById(BOSSES[act - 1]!), two = r.shuffle(b.places).slice(0, 2);
+      return two.map((p, i) => make(i, p, 'boss', b.id));
+    }
+    // Two kinds of road, never the same twice in a fork.
+    const met = new Set(was.map((l) => l.rival)), kinds = this.kinds(n, r, was);
+    const taken = new Set<PlaceId>(), all: PlaceId[] = ['bayshore', 'inner', 'coast', 'touge'];
+    const out: LegSpec[] = [];
+    const order = kinds[1] === 'duel' && kinds[0] !== 'duel' ? [1, 0] : [0, 1], done: LegSpec[] = [];
+    for (const i of order) {
+      const kind = kinds[i as 0 | 1];
+      if (kind === 'duel') {
+        const can = RIVALS.filter((x) => !x.boss && !met.has(x.id) && act >= x.acts[0] && act <= x.acts[1] && x.places.some((p) => !taken.has(p)) && (n > 2 || x.id !== 'amamiya'));
+        const raining = clock > this.front.from && clock < this.front.to;
+        const who = r.pick(can.filter((x) => x.sky !== 'rain' || raining || r.chance(0.25)));
+        const p = r.pick(who.places.filter((x) => !taken.has(x)));
+        met.add(who.id); taken.add(p); done[i] = make(i, p, kind, who.id);
+      } else {
+        const free = all.filter((p) => !taken.has(p) && p !== here.place), p = r.pick(kind === 'parking' ? free.filter((x) => x !== 'touge') : free);
+        taken.add(p); done[i] = make(i, p, kind);
+      }
+    }
+    out.push(done[0]!, done[1]!);
+    return out;
+  }
+
+  /** What the two roads are for. Rest comes just before a boss, and never costs you the only good thing on offer. */
+  private kinds(n: number, r: Rng, was: LegSpec[]): [LegKind, LegKind] {
+    const k = n % 4, rested = was.slice(-3).some((l) => l.kind === 'parking');
+    const count = (x: LegKind): number => was.filter((l) => l.kind === x).length;
+    const easy = r.pick<LegKind>(['courier', 'courier', count('patrol') ? 'courier' : 'patrol', 'cruise', n > 4 ? 'patrol' : 'cruise']);
+    let two: [LegKind, LegKind];
+    if (k === 3 && !rested) two = ['duel', 'parking'];
+    else if (k === 1) two = r.chance(0.3) ? ['duel', 'duel'] : ['duel', easy];
+    else if (k === 2) two = n > 4 && !rested && r.chance(0.5) ? ['parking', easy] : r.chance(0.35) ? ['duel', 'duel'] : ['duel', easy];
+    else two = ['duel', easy];
+    return r.chance(0.5) ? two : [two[1], two[0]];
+  }
+}

@@ -1,0 +1,70 @@
+"""What each tag is made of: part id for celMaterial (see paint/materials.ts), linear colour, glow. The game can recolour a slot per car."""
+SLOTS = {
+    # name        part  colour (linear rgb)      glow
+    'paint':     (0,  (1, 1, 1),               0),
+    'paint2':    (0,  (1, 1, 1),               0),     # lower half of a two-tone; the game gives it its own colour
+    'trim':      (3,  (.035, .04, .06),        0),     # black plastic, rubber seals
+    'soft':      (3,  (.075, .085, .115),      0),     # grey plastic
+    'gap':       (3,  (.008, .009, .02),       0),     # holes and shadows
+    'under':     (3,  (.012, .014, .028),      0),
+    'chrome':    (2,  (.75, .78, .85),         0),
+    'glass':     (1,  (.05, .07, .1),          0),
+    'red':       (4,  (.75, .05, .04),         0),     # tail lamp, always on at night, brighter when braking
+    'reddim':    (11, (.32, .02, .025),        0),     # red reflector, never lit
+    'reddark':   (3,  (.12, .008, .014),       0),     # smoked red between lit cells
+    'high':      (10, (.6, .04, .04),          0),     # high-mounted brake lamp
+    'amberL':    (6,  (.8, .3, .04),           0),
+    'amberR':    (7,  (.8, .3, .04),           0),
+    'amber':     (6,  (.8, .3, .04),           0),     # becomes amberL / amberR when mirrored
+    'clear':     (11, (.62, .66, .72),         0),
+    'head':      (5,  (.95, .93, .85),         0),
+    'fog':       (5,  (.95, .7, .2),           0),
+    'tyre':      (3,  (.022, .024, .034),      0),
+    'tyreside':  (3,  (.05, .055, .075),       0),
+    'rim':       (8,  (.8, .82, .86),          0),
+    'rim2':      (8,  (.16, .17, .2),          0),
+    'gold':      (8,  (.62, .40, .16),         0),     # bronze forged wheels
+    'paint2w':   (8,  (.80, .78, .70),         0),     # painted steel wheel
+    'rimdark':   (3,  (.02, .022, .035),       0),
+    'disc':      (8,  (.32, .33, .37),         0),
+    'caliper':   (9,  (.6, .06, .04),          0),
+    'seat':      (3,  (.05, .06, .1),          0),
+    'lace':      (9,  (.55, .55, .56),         0),     # white lace seat covers
+    'cabin':     (3,  (.02, .024, .042),       0),
+    'dash':      (12, (.18, .5, .42),          .1),
+    'skin':      (9,  (.72, .46, .34),         0),
+    'hair':      (9,  (.03, .025, .035),       0),
+    'shirt':     (9,  (.5, .5, .55),           0),
+    'plate':     (9,  (.85, .86, .82),         0),
+    'ink':       (9,  (.02, .14, .08),         0),     # letters on the plate
+    'plateK':    (9,  (.85, .62, .08),         0),     # kei cars wear yellow plates
+    'inkK':      (9,  (.02, .02, .03),         0),
+    'stripe':    (9,  (.75, .07, .06),         0),
+    'stripe2':   (9,  (.9, .88, .8),           0),
+    'decal':     (9,  (.9, .9, .85),           0),
+    'pipe':      (2,  (.55, .56, .6),          0),
+    'soot':      (3,  (.006, .006, .01),       0),
+    'bumper':    (3,  (.42, .42, .42),         0),     # painted steel bumper
+    'crate':     (9,  (.62, .10, .05),         0),
+    'letter':    (9,  (.60, .05, .04),         0),     # shop lettering
+    'shop':      (9,  (.08, .16, .34),         0),     # painted lettering on lorries and coaches
+    'pic1':      (9,  (.07, .22, .46),         0),     # the picture on the decorated lorry's doors
+    'pic2':      (9,  (.03, .09, .26),         0),
+    'pic3':      (9,  (.16, .20, .42),         0),
+    'pic4':      (9,  (.90, .62, .34),         0),
+    'tape':      (9,  (.78, .72, .56),         0),     # masking tape
+    'kin':       (9,  (.95, .62, .16),         .12),   # gold leaf
+    'taxi':      (9,  (.90, .58, .06),         0),
+    'wood':      (9,  (.3, .17, .08),          0),
+    'beacon':    (10, (.55, .05, .05),         0),     # police roof bar: lit with the siren
+    'lampW':     (12, (1, .92, .75),           .5),
+    'lampR':     (12, (1, .12, .06),           .5),
+    'lampG':     (12, (.15, .9, .5),           .45),
+    'lampB':     (12, (.25, .45, 1),           .45),
+    'lampA':     (12, (1, .5, .08),            .5),
+    'curtain':   (9,  (.3, .08, .12),          0),
+    'steel':     (8,  (.5, .52, .56),          0),
+    'box':       (0,  (.92, .92, .92),         0),     # lorry box, tinted with its paint
+    'window':    (1,  (.05, .07, .1),          0),     # real see-through glass: drawn in its own pass
+}
+NAMES = list(SLOTS)

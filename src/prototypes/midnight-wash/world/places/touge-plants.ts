@@ -1,0 +1,86 @@
+import { lerp, type Rng } from '../../core/rng';
+import type { Rgb } from '../../core/types';
+import { K, type Brush, type Mesher } from '../../paint/mesher';
+import { LEAF } from '../../paint/surfaces/nature-atlas';
+
+/** Second pigment of a card (see surfaces/nature.ts). */
+export const BARK = 0, PLUME = 0.25, HYDRANGEA = 0.5, SUN = 0.75, FOAM = 1;
+/** Middle tones of leaves, linear. Night blues are added by the light, so these stay a little warm. */
+export const GREEN = {
+  sugi: [0.055, 0.125, 0.115] as Rgb, broad: [0.075, 0.17, 0.1] as Rgb, camphor: [0.1, 0.2, 0.1] as Rgb, bamboo: [0.13, 0.24, 0.11] as Rgb, fern: [0.09, 0.22, 0.1] as Rgb,
+  grass: [0.13, 0.2, 0.1] as Rgb, pine: [0.05, 0.12, 0.09] as Rgb, shrub: [0.07, 0.15, 0.09] as Rgb, maple: [0.34, 0.075, 0.045] as Rgb, gold: [0.36, 0.2, 0.05] as Rgb,
+};
+export const tone = (c: Rgb, r: Rng, by = 0.16): Rgb => { const k = 1 + (r.next() - 0.5) * 2 * by, w = (r.next() - 0.5) * by; return [c[0] * k * (1 + w), c[1] * k, c[2] * k * (1 - w)]; };
+
+/** Where the thing being built stands: its road space, and the world height of its foot, so every part knows how high above the road it is. */
+const foot = { h: 0, y: 0, road: [0, 99, 0] as [number, number, number] };
+export function root(s: number, d: number, h: number, y: number): void { foot.road[0] = s; foot.road[1] = d; foot.h = h; foot.y = y; }
+/** Road space for something at world height y above the current foot. The same array every time: use it at once. */
+export const above = (y: number): [number, number, number] => { foot.road[2] = foot.h + y - foot.y; return foot.road; };
+
+const brush: Brush = { color: [0, 0, 0], kind: K.CARD, glow: 0, seed: 0, sway: 0, cell: 0 };
+/** One leaf-atlas picture standing in the world: middle at x, y, z; hw, hh half its size; n the way its mass faces. */
+export function card(m: Mesher, x: number, y: number, z: number, hw: number, hh: number, cell: number, color: Rgb, seed: number, nx = 0, ny = 1, nz = 0, sway = 0, second = BARK): void {
+  brush.color = color; brush.cell = cell; brush.seed = seed; brush.sway = sway; brush.glow = second; m.use(brush); const q = above(y);
+  m.vert(x, y, z, nx, ny, nz, -hw, -hh, q); m.vert(x, y, z, nx, ny, nz, hw, -hh, q); m.vert(x, y, z, nx, ny, nz, hw, hh, q);
+  m.vert(x, y, z, nx, ny, nz, -hw, -hh, q); m.vert(x, y, z, nx, ny, nz, hw, hh, q); m.vert(x, y, z, nx, ny, nz, -hw, hh, q);
+}
+/** A card whose foot is on the ground at y. */
+export const stand = (m: Mesher, x: number, y: number, z: number, hw: number, hh: number, cell: number, color: Rgb, seed: number, sway = 0, second = BARK): void => card(m, x, y + hh * 0.97, z, hw, hh, cell, color, seed, 0, 1, 0, sway, second);
+
+/** A round limb through points [x, y, z, radius]. */
+export function limb(m: Mesher, pts: number[][], sides = 5, v0 = 0): void {
+  let v = v0; const circ = Math.PI * 2 * pts[0]![3]!; // one width for the whole limb, so the paint runs on across its joints
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!, b = pts[i + 1]!, dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, dz = b[2]! - a[2]!, l = Math.hypot(dx, dy, dz) || 1;
+    // Two directions across the limb, the same for every piece so the sides line up.
+    const flat = Math.abs(dy) / l > 0.75; let ux = flat ? 1 : -dz, uy = 0, uz = flat ? 0 : dx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const wx = (dy * uz - dz * uy) / l, wy = (dz * ux - dx * uz) / l, wz = (dx * uy - dy * ux) / l;
+    for (let k = 0; k < sides; k++) {
+      const t0 = (k / sides) * Math.PI * 2, t1 = ((k + 1) / sides) * Math.PI * 2, c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+      const put = (p: number[], c: number, s: number, u: number, w: number): void => { const nx = ux * c + wx * s, ny = uy * c + wy * s, nz = uz * c + wz * s; m.vert(p[0]! + nx * p[3]!, p[1]! + ny * p[3]!, p[2]! + nz * p[3]!, nx, ny, nz, u, w, above(p[1]!)); };
+      const u0 = (k / sides) * circ, u1 = ((k + 1) / sides) * circ;
+      put(a, c1, s1, u1, v); put(a, c0, s0, u0, v); put(b, c0, s0, u0, v + l); put(a, c1, s1, u1, v); put(b, c0, s0, u0, v + l); put(b, c1, s1, u1, v + l);
+    }
+    v += l;
+  }
+}
+
+/** Cedar: a straight bare trunk, then heavy hanging masses that narrow to a soft point. 26–34 triangles… */
+export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, near: boolean): void {
+  const seed = r.next(), c = tone(GREEN.sugi, r);
+  if (!near) { card(m, x, y + h * 0.5 - 0.5, z, h * 0.25, h * 0.5, r.pick(LEAF.SUGI), c, seed, 0, 1, 0, 0.12); return; }
+  const rad = 0.012 * h + r.range(0, 0.1), lx = r.range(-0.4, 0.4), lz = r.range(-0.4, 0.4), bare = h * r.range(0.3, 0.44);
+  m.use({ color: [0.155, 0.11, 0.105], kind: K.BARK, seed });
+  limb(m, [[x, y - 0.6, z, rad * 1.5], [x, y + 1.2, z, rad], [x + lx * 0.7, y + bare + (h - bare) * 0.22, z + lz * 0.7, rad * 0.6]], 5);
+  const n = 11, turn = r.next() * 6.3;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = turn + i * 2.4, w = h * 0.12 * Math.pow(1 - t, 0.62) + 0.5, R = w * (i === n - 1 || i === 0 ? 0 : 0.62), nx = Math.cos(a), nz = Math.sin(a), size = (w * 0.86 + 0.75) * r.range(0.9, 1.15);
+    card(m, x + lx * 0.8 + nx * R, y + bare + (h - bare) * t * 0.96 + size * 0.25, z + lz * 0.8 + nz * R, size, size * 1.05, r.pick(LEAF.CEDAR), c, seed, nx * 0.85, 0.15 + t * 0.7, nz * 0.85, 0.12);
+  }
+}
+
+/** Camphor, oak, maple: a leaning trunk that forks, crowned with overlapping round masses. */
+export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, color: Rgb, o: { lean?: [number, number]; near?: boolean; cells?: readonly number[]; /** Lowest a leaf may hang at (x, z), in world height: keeps the road clear. */ floor?: (x: number, z: number, size: number) => number } = {}): void {
+  const seed = r.next(), c = tone(color, r), [lx, lz] = o.lean ?? [r.range(-1, 1), r.range(-1, 1)];
+  if (o.near === false) { stand(m, x, y - 0.4, z, h * 0.52, h * 0.52, r.pick(LEAF.TREE), c, seed, 0.15); return; }
+  const fork = [x + lx * 0.35, y + h * 0.42, z + lz * 0.35], rad = 0.028 * h, top = [x + lx, y + h * 0.66, z + lz], cells = o.cells ?? LEAF.BROAD, wide = h * 0.4;
+  m.use({ color: [0.15, 0.115, 0.125], kind: K.BARK, seed, glow: Math.min(1, (h * 0.42 + 0.6) / 20) }); // BARK reads glow as where the crown's shade starts
+  limb(m, [[x, y - 0.6, z, rad * 1.7], [x + lx * 0.12, y + h * 0.14, z + lz * 0.12, rad], [fork[0]!, fork[1]!, fork[2]!, rad * 0.8]], 6);
+  m.use({ color: [0.075, 0.06, 0.08], kind: K.BARK, seed });
+  const turn = r.next() * 6.3;
+  for (let i = 0; i < 3; i++) {
+    // Boughs bend up out of the fork and end inside the leaves.
+    const a = turn + i * 2.1, ex = top[0]! + Math.cos(a) * wide * 0.5, ez = top[2]! + Math.sin(a) * wide * 0.5, ey = Math.max(top[1]! + r.range(-0.2, 1), o.floor ? o.floor(ex, ez, 1) + 1.6 : -1e9), mx = lerp(fork[0]!, ex, 0.42) + r.range(-0.3, 0.3), mz = lerp(fork[2]!, ez, 0.42) + r.range(-0.3, 0.3);
+    limb(m, [[fork[0]!, fork[1]! - 0.2, fork[2]!, rad * 0.62], [mx, lerp(fork[1]!, ey, 0.62), mz, rad * 0.4], [ex, ey, ez, rad * 0.16]], 4, 3);
+  }
+  // Leaves gather where the boughs part, or the trunk would end in mid-air.
+  for (const k of [0, 1]) { const size = h * 0.17, a = turn + k * 3.1, cx = fork[0]! + Math.cos(a) * size * 0.35, cz = fork[2]! + Math.sin(a) * size * 0.35, y0 = fork[1]! + size * (0.35 + k * 0.5); card(m, cx, o.floor ? Math.max(y0, o.floor(cx, cz, size) + size) : y0, cz, size, size * 0.9, r.pick(cells), c, seed, Math.cos(a) * 0.5, 0.1, Math.sin(a) * 0.5, 0.12); }
+  const n = Math.round(13 + h * 0.35);
+  for (let i = 0; i < n; i++) {
+    // Spread evenly over a squashed ball; the underside stays thin so boughs show.
+    const v = 1 - (1.62 * (i + 0.5)) / n, q = Math.sqrt(1 - v * v), a = turn + i * 2.399, nx = Math.cos(a) * q, nz = Math.sin(a) * q, size = h * r.range(0.13, 0.19);
+    const px = top[0]! + nx * wide * 0.86, py = top[1]! + v * h * 0.24, pz = top[2]! + nz * wide * 0.86;
+    card(m, px, o.floor ? Math.max(py, o.floor(px, pz, size) + size * 0.94) : py, pz, size, size * 0.94, r.pick(cells), c, seed, nx * 0.8, 0.25 + v * 0.7, nz * 0.8, 0.18);
+  }
+}

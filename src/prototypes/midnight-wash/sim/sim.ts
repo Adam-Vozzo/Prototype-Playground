@@ -1,21 +1,53 @@
-import { forkHalf, follow, Leg, LANE } from '../core/leg';
-import { Rng, clamp, damp } from '../core/rng';
-import type { Body, CarState, CarStats, DriveInput, DuelState, LegSpec, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+/**
+ * SIM API (for run/, ui/, fx/, audio/ and tests)
+ *
+ *   new Sim(plan, stats, rivals, seed, { mods, body, nerve, heat })   everything after `rivals` is optional
+ *   sim.advance(dt, input)        real seconds; then read sim.events (cleared by the next advance)
+ *   sim.car, sim.rival, sim.traffic, sim.duel, sim.cargo, sim.law     live state, see core/types.ts
+ *   sim.mods                      what fitted parts do (sim/mods.ts: neutral()). Change it any time, e.g. a new part mid-night.
+ *   sim.car.stats                 plain numbers of the car. Also live.
+ *   sim.tweak = (sim, dt) => {}   for parts no Mod covers: called before every step. Read state, call grant().
+ *   sim.grant({ nerve, heat, body, speed, you, them })   add (or take) any of these; clamps for you.
+ *   sim.fit(stats, mods)          new parts fitted at a stop: keeps the share of body and nerve you had.
+ *   sim.quiet = true              no new traffic (photos, tutorials). sim.put(ahead, lane, kind) places one car.
+ *   Sim.along(body)               metres since the start of the night; compare two to see who's ahead.
+ *
+ *   sim.race(ahead)               start this leg's duel at once (photos, tests).
+ *   sim.chain                     near misses in a row, for the HUD.
+ *   Traffic `vs` is speed the way that car is facing (dir -1 = towards you). Everyone else's is along the road.
+ *   sim/driver.ts                 Driver: steers any car like a person. dev/stage.ts pilot() uses it for tests and photos.
+ *
+ * Leg kinds: 'duel' and 'boss' need spec.rival. A waiting rival cruises until you flash within ~70 m (it may flash you first: 'challenge').
+ * Bosses go several rounds (RivalSkill.rounds). A duel carries on over a fork; if the road runs out, more spirit wins.
+ * 'courier': sim.cargo.health falls with jolts; pay out on what's left when the leg ends. 'patrol': police notice speed and near
+ * misses, chase, and fill sim.law.caught; event police/caught at 100 (what it costs is the run's business; they then leave you alone).
+ * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
+ */
+import { FORK_RUN, follow, forkHalf, Leg } from '../core/leg';
+import { Rng, clamp, damp, smooth } from '../core/rng';
+import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+import { CAR_LENGTH, CAR_WIDTH, DT, Rig, drive, newCar, reach } from './car';
+import type { Seen } from './driver';
+import { Law } from './law';
+import { neutral } from './mods';
+import { Rival, type RivalSkill } from './rival';
+import { across, along, linked, nose } from './road';
+import { Traffic, type Npc } from './traffic';
 
-export const DT = 1 / 120;
-export const CAR_LENGTH = 4.4, CAR_WIDTH = 1.78;
+export { BASE_STATS, CAR_LENGTH, CAR_WIDTH, DT, JOINT, newCar } from './car';
+export type { RivalSkill } from './rival';
 
 /** What the sim needs to know about the night: which legs follow which. Empty = the road (and the run) ends here. */
 export interface RoutePlan { first: LegSpec; after(id: string): LegSpec[] }
+/** What the car already has when the road starts. */
+export interface Had { mods?: Mods; body?: number; nerve?: number; heat?: number }
 
-export const BASE_STATS: CarStats = {
-  top: 62, accel: 11, brake: 20, grip: 13, loose: 0.4, boost: 8, nerveMax: 100, heatRate: 17, cooling: 8, bodyMax: 100, fragile: 1, mass: 1100,
-};
-/** How hard a rival drives. */
-export interface RivalSkill { id: string; top: number; corner: number; nerve: number; spirit: number }
-
-const SIZES: Record<TrafficKind, [number, number]> = { kei: [3.4, 1.48], sedan: [4.6, 1.72], van: [4.7, 1.7], taxi: [4.6, 1.72], truck: [9.5, 2.4], bus: [10.8, 2.5], police: [4.8, 1.76] };
-const GEARS = [0, 15, 26, 38, 50, 64, 90];
+const WEIGHT: Record<TrafficKind, number> = { kei: 800, sedan: 1300, van: 1500, taxi: 1350, truck: 6500, bus: 8000, police: 1500 };
+/** Metres of air beside a car that still count as a near miss. */
+const NEAR = 1.15;
+const CHAIN = 4.5;
+/** Metres apart (middle to middle) within which a duel costs neither of you anything. */
+const CLOSE = 12;
 
 /**
  * The game with no pictures. Steps at a fixed DT, knows nothing about three.js or the DOM, and can be run headless.
@@ -25,50 +57,94 @@ export class Sim {
   leg: Leg;
   previous: Leg | null = null;
   car: CarState;
-  rival: RivalState | null = null;
-  traffic: TrafficCar[] = [];
-  duel: DuelState = { on: false, you: 100, them: 100, gap: 0, time: 0 };
+  duel: DuelState = { on: false, you: 100, them: 100, gap: 0, time: 0, round: 1, rounds: 1 };
   events: SimEvent[] = [];
+  mods: Mods;
+  chain: ChainState = { count: 0, left: 0 };
+  cargo: CargoState = { on: false, health: 100 };
+  law: LawState = { on: false, chasing: 0, caught: 0, gap: Infinity, lost: 0 };
+  quiet = false;
+  tweak: ((sim: Sim, dt: number) => void) | null = null;
   time = 0;
   over = false;
+  /** Everyone who isn't racing, and the person who is. For sim/ only: read `traffic` and `rival`. */
+  readonly cars: Traffic;
+  foe: Rival | null = null;
+  readonly rig = new Rig();
+  private police: Law;
   private spare = 0;
-  private nextId = 1;
   private rng: Rng;
-  private near = 0;
-  private nearAge = 9;
-  private seen = new Set<number>();
-  private slideTime = 0;
+  private done = new Set<number>();
+  private beside = [9, 9];
+  private guards = 0;
   private told = false;
   private inTunnel = false;
-  private skill: RivalSkill = { id: '', top: 60, corner: 1, nerve: 0.5, spirit: 100 };
+  private due: string | null = null;
+  private flashed = 9;
+  private lead = 0;
+  private jolts = 0;
+  /** Which way to lean to miss a corner you'd only just clip. */
+  private brush = 0;
   private plan: RoutePlan;
 
-  constructor(plan: RoutePlan, stats: CarStats, readonly rivals: (id: string) => RivalSkill, seed = 1) {
-    this.plan = plan;
-    this.rng = new Rng(seed);
+  constructor(plan: RoutePlan, stats: CarStats, readonly rivals: (id: string) => RivalSkill, seed = 1, had: Had = {}) {
+    this.plan = plan; this.mods = had.mods ?? neutral();
+    this.rng = new Rng(seed); this.cars = new Traffic(this.rng.fork('traffic')); this.police = new Law(this.rng.fork('law'));
     const next = plan.after(plan.first.id);
     this.leg = new Leg(plan.first, { x: 0, y: 0, z: 0, heading: 0 }, { endHalf: next.length > 1 ? forkHalf(next[0]!, next[1]!) : undefined });
     this.grow(this.leg);
-    this.car = { ...newCar(this.leg, stats), s: 30, d: this.leg.lane(Math.min(1, this.leg.spec.lanes - 1)), vs: 25, speed: 25 };
+    this.car = { ...newCar(this.leg, stats), s: 30, d: this.leg.lane(this.leg.spec.twoWay ? 0 : Math.min(1, this.leg.spec.lanes - 1)), vs: 25, speed: 25, gear: 3 };
+    this.car.body = had.body ?? stats.bodyMax; this.car.nerve = had.nerve ?? 30; this.car.heat = had.heat ?? 15;
+    this.cars.fill(this.leg, 30, this.mods, 1.15, 120);
     this.enter(this.leg);
   }
+
+  get traffic(): TrafficCar[] { return this.cars.list; }
+  set traffic(list: TrafficCar[]) { this.cars.list = list as Npc[]; }
+  get rival(): RivalState | null { return this.foe?.car ?? null; }
+
+  /** Metres since the start of the night. Compare two of these to know who's ahead. */
+  static along(b: Body): number { return along(b); }
+
+  grant(g: { nerve?: number; heat?: number; body?: number; speed?: number; you?: number; them?: number }): void {
+    const c = this.car, D = this.duel;
+    if (g.nerve) c.nerve = clamp(c.nerve + g.nerve, 0, c.stats.nerveMax);
+    if (g.heat) c.heat = clamp(c.heat + g.heat, 0, this.mods.heatLimit - 0.01);
+    if (g.body) c.body = clamp(c.body + g.body, 0, c.stats.bodyMax);
+    if (g.speed) this.rig.shove += g.speed;
+    if (D.on) { D.you = clamp(D.you + (g.you ?? 0), 0, 100); D.them = Math.max(0, D.them + (g.them ?? 0)); }
+  }
+  fit(stats: CarStats, mods = this.mods): void {
+    const c = this.car, body = c.body / c.stats.bodyMax, nerve = c.nerve / c.stats.nerveMax;
+    c.stats = stats; this.mods = mods; c.body = body * stats.bodyMax; c.nerve = nerve * stats.nerveMax;
+  }
+
+  /** Places one car `ahead` metres on, in `lane` (the last lane of a two-way road is oncoming). */
+  put(ahead: number, lane: number, kind: TrafficKind): TrafficCar | null {
+    let leg = this.leg, s = this.car.s + ahead;
+    if (s > leg.length) { if (!leg.next.length) return null; s -= leg.length; leg = leg.next[lane < leg.next[0]!.spec.lanes ? 0 : leg.next.length - 1]!; }
+    return this.cars.add(leg, s, clamp(lane, 0, leg.spec.lanes - 1), kind);
+  }
+  /** Skip the pleasantries: this leg's rival is `ahead` metres on, at your speed, and it has started. For photos and tests. */
+  race(ahead: number): void {
+    if (!this.foe && this.due) this.call(this.due, this.car.s + ahead);
+    const r = this.foe; if (!r) return;
+    Object.assign(r.car, { leg: this.leg, s: this.car.s + ahead, vs: this.car.speed, speed: this.car.speed, gear: this.car.gear }); this.begin(r); r.rig.shove = 0;
+  }
+  /** A random car about this far ahead. */
+  spawn(ahead: number): void { this.put(ahead, this.rng.int(0, this.leg.spec.lanes - 1), this.rng.pick<TrafficKind>(['kei', 'sedan', 'van', 'taxi', 'truck', 'bus'])); }
 
   private grow(leg: Leg): void {
     const specs = this.plan.after(leg.spec.id);
     if (specs.length) follow(leg, specs, (spec) => { const n = this.plan.after(spec.id); return n.length > 1 ? forkHalf(n[0]!, n[1]!) : undefined; });
   }
 
-  /** Metres since the start of the night. Compare two of these to know who's ahead. */
-  static along(b: Body): number { return b.leg.start + b.s; }
-
   private enter(leg: Leg): void {
-    this.told = false;
+    this.told = false; this.guards = Math.round(this.mods.guard);
     this.events.push({ t: 'leg', leg: leg.spec });
-    if (leg.spec.rival) {
-      this.skill = this.rivals(leg.spec.rival);
-      this.rival = { ...newCar(leg, BASE_STATS), id: leg.spec.rival, waiting: true, s: this.car ? this.car.s + 190 : 190, d: leg.lane(0), vs: 36, speed: 36 };
-      this.duel = { on: false, you: 100, them: this.skill.spirit, gap: 0, time: 0 };
-    } else if (!this.duel.on) this.rival = null;
+    this.due = leg.spec.rival ?? null;
+    this.cargo.on = leg.spec.kind === 'courier'; if (this.cargo.on) { this.cargo.health = 100; this.jolts = 0; }
+    this.police.begin(this, leg);
   }
 
   /** Run `dt` seconds of real time. */
@@ -83,228 +159,287 @@ export class Sim {
     }
   }
 
+  private say = (e: SimEvent): void => {
+    if (e.t === 'shift' && e.up && this.mods.shiftNerve) this.gain(this.mods.shiftNerve);
+    this.events.push(e);
+  };
+
   private step(input: DriveInput): void {
     if (this.over) return;
     this.time += DT;
-    this.drive(this.car, input);
-    this.walls(this.car);
-    this.drivers();
-    if (this.rival) this.chase(this.rival);
+    this.tweak?.(this, DT);
+    const c = this.car;
+    this.rig.behind = this.duel.on && this.duel.gap < 0;
+    drive(c, this.rig, input, this.mods, this.say);
+    this.keep(c, this.rig, true);
+    if (!this.quiet) this.cars.fill(this.leg, c.s, this.mods, 1);
+    this.cars.step(c, this.foe ? [c, this.foe.car] : [c], this.say);
+    this.meet();
+    if (this.foe) { this.foe.step(this, DT); this.keep(this.foe.car, this.foe.rig, false); }
+    this.police.step(this, DT);
     this.contacts();
+    this.earn();
     this.fight(input);
     this.cross();
-    const inside = this.leg.inTunnel(this.car.s);
+    const inside = this.leg.inTunnel(c.s);
     if (inside !== this.inTunnel) { this.inTunnel = inside; this.events.push({ t: 'tunnel', in: inside }); }
   }
 
-  // ───────── the player's car ─────────
-
-  private drive(c: CarState, input: DriveInput): void {
-    const S = c.stats, f = c.leg.at(c.s);
-    c.steer = damp(c.steer, input.steer, 0.07, DT);
-    c.throttle = input.throttle;
-    c.braking = input.brake > 0.05;
-    // Nerve and heat.
-    const wants = input.boost && c.nerve > 0 && c.heat < 100;
-    if (wants !== c.boosting) { c.boosting = wants; this.events.push({ t: 'boost', on: wants }); }
-    if (c.boosting) { c.nerve = Math.max(0, c.nerve - 26 * DT); c.heat += S.heatRate * DT; if (c.heat >= 100) { c.heat = 100; this.events.push({ t: 'overheat' }); } }
-    else c.heat = Math.max(0, c.heat - S.cooling * (c.draft > 0.3 ? 0.4 : 1) * DT);
-    // Push and drag along the nose.
-    const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw);
-    let fwd = c.vs * cos + c.vd * sin, side = -c.vs * sin + c.vd * cos;
-    const top = S.top * (1 + c.draft * 0.09) + (c.boosting ? 12 : 0);
-    const push = input.throttle * (S.accel * (1 - Math.pow(clamp(fwd / top, 0, 1.2), 2.2)) + (c.boosting ? S.boost : 0));
-    const stop = input.brake * S.brake + (1 - input.throttle) * 1.6 + (input.slide ? 3 : 0);
-    const before = fwd;
-    fwd = Math.max(0, fwd + push * DT - Math.min(stop * DT, Math.max(0, fwd)) - f.slope * 9.8 * DT);
-    if (fwd > top) fwd = damp(fwd, top, 1.5, DT);
-    // Tyres: hold a slide with the handbrake, or by loose cars pushed past their grip.
-    const want = input.slide && Math.abs(c.steer) > 0.15 && fwd > 14 ? 1 : 0;
-    c.slide = damp(c.slide, want, want ? 0.12 : 0.35, DT);
-    const wet = 1 - 0.18 * c.leg.spec.weather.wet;
-    const grip = S.grip * wet * (1 - 0.35 * c.slide);
-    const turn = c.steer * Math.min(1.15, (grip * 1.25) / Math.max(fwd, 9)) * (1 + 0.8 * c.slide);
-    c.yawRate = damp(c.yawRate, turn, 0.09, DT);
-    const bite = grip * DT;
-    side -= clamp(side, -bite, bite);
-    // Back to road space, letting the road turn underneath.
-    const y = c.yaw;
-    c.vs = fwd * Math.cos(y) - side * Math.sin(y);
-    c.vd = fwd * Math.sin(y) + side * Math.cos(y);
-    const ds = c.vs / Math.max(0.3, 1 - c.d * f.curv);
-    c.s += ds * DT; c.d += c.vd * DT;
-    const spin = f.curv * ds * DT;
-    c.yaw += c.yawRate * DT - spin;
-    // The velocity turns with the road frame as well.
-    const vs = c.vs, vd = c.vd;
-    c.vs = vs * Math.cos(spin) + vd * Math.sin(spin); c.vd = vd * Math.cos(spin) - vs * Math.sin(spin);
-    // Help straighten up when the wheel is let go.
-    if (Math.abs(input.steer) < 0.1) c.yaw = damp(c.yaw, Math.atan2(c.vd, Math.max(5, c.vs)) * 0.4, 0.35, DT);
-    c.yaw = clamp(c.yaw, -1.1, 1.1);
-    c.ax = damp(c.ax, (fwd - before) / DT, 0.08, DT);
-    c.ay = damp(c.ay, c.yawRate * fwd, 0.08, DT);
-    c.speed = Math.hypot(c.vs, c.vd);
-    c.flash = Math.max(0, c.flash - DT);
-    if (c.slide > 0.4 && c.speed > 14) {
-      if (!this.slideTime) this.events.push({ t: 'slide', on: true, time: 0, score: 0 });
-      this.slideTime += DT; this.gain(9 * DT);
-    } else if (this.slideTime) { this.events.push({ t: 'slide', on: false, time: this.slideTime, score: this.slideTime * 100 }); this.slideTime = 0; }
-    this.gears(c);
+  /** What a driver other than you can see: everyone else. */
+  seen(me: Body): Seen[] {
+    const out = this.sight, a = along(me); out.length = 0;
+    for (const t of this.cars.list) { if (t.leg === me.leg && t.s === me.s && t.d === me.d) continue; const g = along(t) - a; if (g > -20 && g < 260) this.note(t, t.length, t.width, t.vs * t.dir); }
+    const foe = this.foe?.car;
+    if (this.car !== me) this.note(this.car, CAR_LENGTH, CAR_WIDTH, this.car.vs);
+    if (foe && foe !== me) this.note(foe, CAR_LENGTH, CAR_WIDTH, foe.vs);
+    return out;
   }
+  private note(b: Body, l: number, w: number, v: number): void { const i = this.sight.length, q = (this.pool[i] ??= { b, l, w, v }); q.b = b; q.l = l; q.w = w; q.v = v; this.sight.push(q); }
+  private sight: Seen[] = []; private pool: Seen[] = [];
+  /** Which side of the coming fork you're making for. */
+  heading(): 0 | 1 { const c = this.car; return c.d + c.vd * 0.5 < 0 ? 0 : 1; }
 
-  private gears(c: CarState): void {
-    const v = c.speed;
-    let g = c.gear;
-    if (g < 6 && v > GEARS[g]! * 0.985) g++; else if (g > 1 && v < GEARS[g - 1]! * 0.78) g--;
-    if (g !== c.gear) { this.events.push({ t: 'shift', up: g > c.gear, gear: g }); c.gear = g; }
-    c.rev = clamp(v / GEARS[g]!, 0.12, 1);
-  }
+  // ───────── barriers ─────────
 
-  private gain(nerve: number): void { this.car.nerve = Math.min(this.car.stats.nerveMax, this.car.nerve + nerve); }
-
-  private walls(c: CarState): void {
-    const f = c.leg.at(c.s), edge = f.half - CAR_WIDTH / 2 - 0.1;
-    if (Math.abs(c.d) <= edge) return;
-    const side = Math.sign(c.d) as -1 | 1, hit = Math.max(0, c.vd * side);
-    c.d = edge * side;
-    if (hit > 0.8) {
-      const power = clamp(hit / 14, 0.05, 1);
-      this.events.push({ t: 'wall', power, side, s: c.s, d: c.d });
-      this.hurt(power * 26);
-      c.vs *= 1 - 0.3 * power;
+  /** Keeps a car between the barriers, off the nose of a fork, and hands it on to the next leg if it isn't yours. */
+  keep(c: CarState, rig: Rig, you: boolean): void {
+    const wide = reach(c), f = c.leg.at(c.s), edge = f.half - wide - 0.06;
+    c.scrape = 0;
+    // The road parts: you're eased to one side, never stopped.
+    const mid = nose(c.leg, c.s, CAR_WIDTH / 2);
+    const late = mid < 1 && Math.abs(c.vd) > 2.5; // still time to change your mind
+    if (mid > 0.02 && Math.abs(c.d) < mid && !late) {
+      const side = Math.sign(c.d + c.vd * 0.2 + c.steer * 0.3) || 1, was = c.d;
+      c.d = Math.abs(was) < 0.25 ? damp(was, side * mid, 0.05, DT) : Math.sign(was) * mid;
+      if (c.vd * Math.sign(c.d) < 0) c.vd = 0;
     }
-    c.vd = -c.vd * 0.35;
-    c.yaw = damp(c.yaw, -side * 0.03, 0.05, DT);
-    c.vs *= 1 - 0.25 * DT;
-  }
-
-  private hurt(n: number): void {
-    const c = this.car;
-    c.body = Math.max(0, c.body - n * c.stats.fragile);
-    if (this.duel.on) this.duel.you = Math.max(0, this.duel.you - n * 0.35);
-    this.near = 0;
-    if (c.body <= 0) { this.over = true; this.events.push({ t: 'wrecked' }); }
-  }
-
-  // ───────── everyone else ─────────
-
-  private drivers(): void {
-    const here = Sim.along(this.car);
-    this.traffic = this.traffic.filter((t) => { const g = Sim.along(t) - here; return g > -120 && g < 900; });
-    const goal = this.leg.spec.place === 'touge' ? 5 : 16;
-    if (this.traffic.length < goal && this.rng.chance(0.03)) this.spawn(this.rng.range(420, 800));
-    for (const t of this.traffic) {
-      const f = t.leg.at(t.s);
-      t.s += t.dir * t.vs * DT / (1 - t.d * f.curv);
-      const lane = t.dir > 0 ? nearestLane(t.leg, t.d) : t.leg.lane(t.leg.spec.lanes - 1);
-      t.d = damp(t.d, lane, 0.8, DT);
-      if (t.s > t.leg.length && t.leg.next.length) { const n = t.leg.next[t.d < 0 ? 0 : t.leg.next.length - 1]!; t.s -= t.leg.length; t.d -= n.offset; t.leg = n; }
-      t.speed = t.vs;
-    }
-  }
-
-  spawn(ahead: number): void {
-    let leg = this.leg, s = this.car.s + ahead;
-    if (s > leg.length) { if (!leg.next.length) return; s -= leg.length; leg = this.rng.pick(leg.next); }
-    const lanes = leg.spec.lanes, two = leg.spec.twoWay;
-    const lane = two ? this.rng.int(0, 1) * (lanes - 1) : this.rng.int(0, lanes - 1);
-    const d = leg.lane(lane), dir = two && lane === lanes - 1 ? -1 : 1;
-    if (this.traffic.some((t) => t.leg === leg && Math.abs(t.s - s) < 22 && Math.abs(t.d - d) < 2)) return;
-    const kind = this.rng.pick<TrafficKind>(['kei', 'kei', 'sedan', 'sedan', 'van', 'taxi', 'taxi', 'truck', 'truck', 'bus']);
-    const [length, width] = SIZES[kind], v = (two ? 14 : 21) + lane * 3 + this.rng.range(-2, 2);
-    this.traffic.push({ id: this.nextId++, leg, s, d, yaw: 0, vs: v, vd: 0, yawRate: 0, speed: v, kind, tint: this.rng.int(0, 7), length, width, dir, blinker: 0, braking: false });
-  }
-
-  private chase(r: RivalState): void {
-    const f = r.leg.at(r.s + 25), gap = Sim.along(r) - Sim.along(this.car);
-    const corner = Math.sqrt((15 * this.skill.corner) / Math.max(1e-4, Math.abs(f.curv)));
-    const goal = r.waiting ? Math.min(36, corner) : Math.min(this.skill.top * (gap > 60 ? 0.9 : gap < -40 ? 1.08 : 1), corner);
-    r.vs = damp(r.vs, goal, goal < r.vs ? 0.5 : 2.2, DT);
-    let best = r.leg.lane(0), cost = 1e9;
-    for (let i = 0; i < r.leg.spec.lanes; i++) {
-      const d = r.leg.lane(i);
-      let k = Math.abs(d - r.d) * 0.35;
-      for (const t of this.traffic) if (t.leg === r.leg && Math.abs(t.d - d) < 2 && t.s > r.s - 4 && t.s < r.s + 90) k += (90 - (t.s - r.s)) * 0.12;
-      if (k < cost) { cost = k; best = d; }
-    }
-    const vd = clamp((best - r.d) * 1.6, -5, 5);
-    r.vd = damp(r.vd, vd, 0.2, DT);
-    r.s += r.vs * DT / (1 - r.d * f.curv); r.d += r.vd * DT;
-    r.yaw = Math.atan2(r.vd, Math.max(8, r.vs)); r.speed = r.vs;
-    r.steer = clamp(r.vd * 0.15 + f.curv * 20, -1, 1);
-    r.ay = f.curv * r.vs * r.vs;
-    if (r.s > r.leg.length && r.leg.next.length) {
-      const n = r.leg.next.length > 1 ? r.leg.next[this.car.d < 0 ? 0 : 1]! : r.leg.next[0]!;
-      r.s -= r.leg.length; r.d = clamp(r.d - n.offset, -n.half + 1.5, n.half - 1.5); r.leg = n;
-    }
-    const v = r.vs; r.gear = v < 15 ? 1 : v < 26 ? 2 : v < 38 ? 3 : v < 50 ? 4 : v < 64 ? 5 : 6; r.rev = clamp(v / GEARS[r.gear]!, 0.1, 1);
-  }
-
-  private contacts(): void {
-    const c = this.car, here = Sim.along(c);
-    this.nearAge += DT; if (this.nearAge > 4) this.near = 0;
-    c.draft = Math.max(0, c.draft - DT * 1.5);
-    const others: { b: Body; id: number; l: number; w: number }[] = this.traffic.map((t) => ({ b: t, id: t.id, l: t.length, w: t.width }));
-    if (this.rival) others.push({ b: this.rival, id: 0, l: CAR_LENGTH, w: CAR_WIDTH });
-    for (const { b, id, l, w } of others) {
-      if (b.leg !== c.leg && b.leg.start === c.leg.start) continue;
-      const gap = Sim.along(b) - here, dd = b.d - c.d, reach = (l + CAR_LENGTH) / 2, wide = (w + CAR_WIDTH) / 2;
-      if (gap > 0 && gap < 34 && Math.abs(dd) < 1.3 && c.speed > 25) { c.draft = Math.min(1, c.draft + DT * 3 * (1 - gap / 40)); this.gain(5 * DT); }
-      const side = (Math.sign(dd) || 1) as -1 | 1;
-      if (Math.abs(gap) < reach && Math.abs(dd) < wide) {
-        const rel = c.vs - b.vs * ('dir' in b ? (b as TrafficCar).dir : 1);
-        if (Math.abs(gap) > reach - 1.2 && Math.abs(dd) < wide - 0.25) {
-          const power = clamp(Math.abs(rel) / 30, 0.05, 1);
-          c.vs = Math.max(4, c.vs - rel * 0.75); b.vs += Math.max(0, rel) * 0.4;
-          c.s += gap > 0 ? -0.4 : 0.4;
-          this.events.push({ t: 'bump', power, id, s: c.s, d: c.d, side }); this.hurt(power * 34);
-        } else {
-          const push = (wide - Math.abs(dd)) * side;
-          c.d -= push * 0.6; c.vd -= side * 1.2; b.d += push * 0.4;
-          this.events.push({ t: 'bump', power: 0.12, id, s: c.s, d: c.d, side }); this.hurt(1.5);
-        }
-      } else if (id && Math.abs(gap) < 1.5 && Math.abs(dd) < wide + 0.9 && !this.seen.has(id) && c.speed - b.vs > 8) {
-        this.seen.add(id); this.near++; this.nearAge = 0;
-        const power = clamp(1 - (Math.abs(dd) - wide) / 0.9, 0, 1);
-        this.gain(6 + power * 8 + Math.min(this.near, 6) * 2);
-        this.events.push({ t: 'near', power, id, side, chain: this.near });
-        if (this.rng.chance(0.4)) this.events.push({ t: 'horn', id, side });
+    if (Math.abs(c.d) > edge) {
+      const side = Math.sign(c.d) as -1 | 1, into = Math.max(0, c.vd * side);
+      c.d = edge * side;
+      const free = you ? this.mods.wallScrub : 0.6;
+      if (into > 0.7) {
+        const power = clamp((into * (rig.way ? 0.6 : 1)) / 13, 0.05, 1), keep = 1 - (0.04 + 0.3 * power) * free;
+        c.vs *= keep; c.vd = -into * 0.22 * side; rig.lat *= -0.2; rig.clean = false;
+        if (you) { this.events.push({ t: 'wall', power, side, s: c.s, d: c.d + side * wide }); this.hurt(power * 24 * this.mods.wallDamage, rig, power); }
+        else if (this.foe?.car === c && this.duel.on) this.duel.them = Math.max(0, this.duel.them - power * 7);
+      } else if (into > 0) c.vd = 0;
+      if (c.speed > 6) {
+        c.scrape = side; rig.clean = false; c.vs -= Math.min(c.vs, 5 * free * DT);
+        if (you) { this.hurt(2.4 * this.mods.wallDamage * DT, rig, 0); this.gain(this.mods.wallNerve * DT); }
       }
     }
+    if (!you && c.s > c.leg.length) {
+      const L = c.leg, n = L.next.length > 1 ? L.next[c.d < 0 ? 0 : 1] : L.next[0];
+      if (!n) { c.s = L.length; c.vs = 0; return; }
+      c.s -= L.length; c.d -= n.offset; c.leg = n; rig.joint = -1; if (!n.next.length) this.grow(n);
+    }
+  }
+
+  private gain(nerve: number): void { if (nerve) this.car.nerve = clamp(this.car.nerve + nerve, 0, this.car.stats.nerveMax); }
+
+  /** Damage. `power` 0 = the slow kind that isn't a knock. */
+  private hurt(n: number, rig: Rig, power: number): void {
+    const c = this.car;
+    if (power > 0) {
+      this.chain.count = 0; this.chain.left = 0;
+      if (this.cargo.on) this.jolt(power * 26);
+      if (rig.grace < 0.5) n *= 0.25; else if (this.guards > 0 && n > 3) { this.guards--; this.events.push({ t: 'guard' }); rig.grace = 0; return; }
+      rig.grace = 0;
+      if (this.duel.on) this.duel.you = Math.max(0, this.duel.you - n * 0.32 * this.mods.hitSpirit);
+    }
+    c.body = Math.max(0, c.body - n * c.stats.fragile);
+    if (c.body <= 0 && !this.over) { this.over = true; this.events.push({ t: 'wrecked' }); }
+  }
+  private jolt(n: number): void {
+    const g = this.cargo, was = g.health; if (!was) return;
+    g.health = Math.max(0, was - n * this.mods.jolt); this.jolts += was - g.health;
+    if (this.jolts > 4 || !g.health) { this.events.push({ t: 'cargo', power: clamp(this.jolts / 20, 0.1, 1), health: g.health }); this.jolts = 0; }
+  }
+
+  // ───────── everyone near you ─────────
+
+  private contacts(): void {
+    const c = this.car, here = along(c), M = this.mods, wide = reach(c), long = 0.5 * CAR_LENGTH * Math.cos(c.yaw) + 0.4 * Math.abs(Math.sin(c.yaw));
+    this.chain.left = Math.max(0, this.chain.left - DT / (CHAIN * M.chainTime)); if (!this.chain.left) this.chain.count = 0;
+    this.beside[0]! += DT; this.beside[1]! += DT;
+    let tow = 0; this.brush = 0;
+    for (const t of this.cars.list) {
+      const gap = along(t) - here; if (gap > 60 || gap < -16 || !linked(t.leg, c.leg)) continue;
+      const cop = t.siren ? this.police.bodyOf(t) : null;
+      tow = Math.max(tow, this.one(t, t.dir, gap, across(c, t), t.length, t.width, WEIGHT[t.kind], wide, long, t.id, cop, t));
+    }
+    const r = this.foe;
+    if (r && linked(r.car.leg, c.leg)) { const gap = along(r.car) - here; if (Math.abs(gap) < 60) tow = Math.max(tow, this.one(r.car, 1, gap, across(c, r.car), CAR_LENGTH, 2 * reach(r.car), r.car.stats.mass, wide, long, 0, r, null)); }
+    c.draft = clamp(c.draft + clamp(tow - c.draft, -1.3 * DT, 1.9 * DT), 0, 1);
+    // About to clip somebody's corner by a hand's width? You breathe in. Never against your steering.
+    if (this.brush && c.steer * this.brush > -0.35) c.vd += this.brush * 7 * DT;
+    // The rival has the same road to deal with.
+    if (r) {
+      const q = r.car, at = along(q), w = reach(q); let pull = 0;
+      const mine = here - at, dd = linked(q.leg, c.leg) ? across(q, c) : 99; if (mine > 4 && mine < 42 && Math.abs(dd) < 1.4) pull = 1 - mine / 55;
+      for (const t of this.cars.list) {
+        const gap = along(t) - at; if (gap > 42 || gap < -9 || !linked(t.leg, q.leg)) continue;
+        const d = across(q, t), half = w + t.width / 2, touch = (CAR_LENGTH + t.length) / 2;
+        if (gap > 4 && t.dir > 0 && Math.abs(d) < 1.3) pull = Math.max(pull, 1 - gap / 55);
+        if (Math.abs(gap) >= touch || Math.abs(d) >= half) continue;
+        if (Math.abs(gap) > touch - 1.8 && Math.abs(d) < half - 0.3) {
+          const rel = q.vs - t.vs * t.dir; if (rel > 0) { this.crash(q, rel, q.stats.mass, WEIGHT[t.kind], t, d, 0); if (this.duel.on && r.rig.grace > 0.5) this.duel.them = Math.max(0, this.duel.them - clamp(rel / 34, 0, 1) * 9); r.rig.grace = 0; }
+        } else { const push = (half - Math.abs(d)) * (Math.sign(d) || 1); q.d -= push * 0.5; t.d += push * 0.5; q.vd -= Math.sign(push) * 0.6; }
+      }
+      q.draft = clamp(q.draft + clamp(pull - q.draft, -1.3 * DT, 1.9 * DT), 0, 1);
+    }
+  }
+
+  /** You and one other car: slipstream, touching, or only just not. Returns how much tow it gives. */
+  private one(b: Body, dir: number, gap: number, dd: number, l: number, w: number, mass: number, wide: number, long: number, id: number, other: { car: CarState; rig: Rig } | null, t: Npc | null): number {
+    const c = this.car, M = this.mods, touch = long + l / 2, half = wide + w / 2, side = (Math.sign(dd) || 1) as -1 | 1, v = b.vs * dir, rel = c.vs - v;
+    let tow = 0;
+    if (dir > 0 && c.speed > 22) {
+      const room = gap - touch, far = (l > 8 ? 46 : 38) * M.draftReach;
+      if (room > 0 && room < far && Math.abs(dd) < (0.55 + w * 0.42) * M.draftWide) tow = clamp(1.15 - room / far, 0, 1);
+    }
+    if (Math.abs(gap) < touch && Math.abs(dd) < half) {
+      const deepLong = touch - Math.abs(gap), deepSide = half - Math.abs(dd);
+      if (id) this.done.add(id);
+      if (deepSide > 0.28 && deepLong < Math.max(1.6, Math.abs(rel) * DT * 3) && rel * gap > 0) {
+        // Nose to tail (or nose to nose).
+        const front = gap > 0, power = clamp(Math.abs(rel) / 40, 0.04, 1), clip = clamp(deepSide / 1.1, 0.35, 1);
+        if (front) { this.crash(c, rel, c.stats.mass * (1 + 3 * M.bully), mass, t, dd, M.bully, clip); if (other) other.car.vs += (rel * c.stats.mass * 1.1) / (c.stats.mass + mass); }
+        else if (other) { other.car.vs -= Math.abs(rel) * 0.55; c.vs += Math.abs(rel) * 0.35; } else b.vs = Math.max(0, c.vs - 1);
+        c.s -= Math.sign(gap) * Math.min(deepLong * 0.5, 0.12);
+        this.rig.clean = false;
+        if (this.rig.grace > 0.25) this.events.push({ t: 'bump', power: power * clip, id, s: c.s + (front ? long : -long), d: c.d + dd * 0.4, side });
+        if (front || !other) this.hurt((2 + 30 * power ** 1.25) * clip * M.hitDamage * (id ? 1 : 0.35), this.rig, power); else this.rig.grace = 0;
+        this.gain(M.hitNerve);
+      } else {
+        // Door to door: shoved apart by weight.
+        const mine = clamp(mass / (mass + c.stats.mass * (1 + 2 * M.bully)), 0.2, 0.92), lean = Math.max(0, (c.vd - b.vd * 1) * side);
+        const part = Math.min(deepSide, 0.09); c.d -= part * side * mine; b.d += part * side * (1 - mine);
+        const power = clamp(lean / 9, 0.05, 0.6);
+        c.vd -= side * (lean * 1.25 + 0.5) * mine; if (other) other.car.vd += side * (lean * 1.25 + 0.5) * (1 - mine); else if (t && lean > 2.5) { t.stun += side * lean * 0.5 * (1 - mine); }
+        if (this.rig.grace > 0.25) { this.events.push({ t: 'bump', power, id, s: c.s + clamp(gap, -2, 2), d: c.d + side * wide, side }); this.hurt((1 + power * 9) * M.hitDamage * (id ? 1 : 0.5), this.rig, power * 0.5); this.gain(M.hitNerve); }
+        this.rig.clean = false; this.rig.grace = Math.min(this.rig.grace, 0.2);
+      }
+      return tow;
+    }
+    const ahead = gap * (rel > 0 ? 1 : -1) - touch, late = Math.abs(dd) - half;
+    if (id && ahead > 0 && gap > 0 && ahead < rel * 0.8 && late < 0.12 && late > -0.6 && !this.brush) this.brush = -side;
+    // Only just not.
+    const air = Math.abs(dd) - half, reachable = NEAR + M.nearReach;
+    if (id && t && !t.siren && !this.done.has(id) && Math.abs(gap) < Math.max(1.6, Math.abs(rel) * DT * 2) && air < reachable && rel > 7) {
+      this.done.add(id); if (this.done.size > 400) this.done.clear();
+      const k = side < 0 ? 0 : 1, f = c.leg.at(c.s), wall = f.half - wide + side * c.d; // room to the barrier on the other side
+      const squeeze = this.beside[1 - k]! < 0.55 || wall < 0.9, oncoming = dir < 0, power = clamp(1 - air / reachable, 0, 1);
+      this.beside[k] = 0; this.chain.count++; this.chain.left = 1;
+      const n = this.chain.count;
+      this.gain((5 + 7 * power + Math.min(n - 1, 8) * 1.7 * M.chainPower) * (squeeze ? 1.5 : 1) * (oncoming ? 1.35 : 1) * M.nearNerve);
+      this.grant({ heat: -M.nearCool, body: M.nearHeal, speed: M.nearKick, them: -M.nearSpirit });
+      this.rig.free = Math.max(this.rig.free, M.nearFree);
+      this.events.push({ t: 'near', power, id, side, chain: n, ...(squeeze && { squeeze }), ...(oncoming && { oncoming }) });
+      if (M.nearKick) this.events.push({ t: 'kick', power: clamp(M.nearKick / 5, 0.1, 1), why: 'near' });
+      if (!t.honked && this.rng.chance(0.12 + power * 0.4)) { t.honked = true; this.events.push({ t: 'horn', id, side }); }
+      this.police.saw(this, 0.35 + power * 0.4);
+    }
+    return tow;
+  }
+
+  /** Momentum, as you'd expect, and the lighter one goes flying. */
+  private crash(c: CarState, rel: number, m1: number, m2: number, t: Npc | null, dd: number, bully: number, clip = 1): void {
+    const j = ((1.12 * rel * m2) / (m1 + m2)) * clip;
+    c.vs = Math.max(3, c.vs - Math.max(0, j) * (1 - 0.7 * bully));
+    c.vd -= Math.sign(dd || 1) * Math.min(3.5, rel * 0.09);
+    if (t && !t.siren) this.cars.hit(t, clamp(rel / 26, 0.15, 1.2) * Math.min(1, 1600 / m2), Math.sign(dd || 1), ((1.25 * rel * m1) / (m1 + m2)) * clip);
+  }
+
+  /** Everything that trickles in or out while you drive. */
+  private earn(): void {
+    const c = this.car, M = this.mods, S = c.leg.spec, D = this.duel, tunnel = c.leg.inTunnel(c.s), moving = c.speed > 20 ? 1 : 0;
+    let n = M.nerveDrip + (tunnel ? M.tunnelNerve : M.rainNerve * S.weather.rain) * moving;
+    if (c.draft > 0.15 && !c.boosting) { n += 9 * c.draft * M.draftNerve; if (M.draftHeal) this.grant({ body: M.draftHeal * DT }); }
+    if (c.slide > 0.3 && this.rig.way) { n += 13 * clamp(c.speed / 32, 0.4, 1.3) * c.slide * M.slideNerve; this.grant({ heat: -M.slideCool * DT, body: M.slideHeal * DT, them: -M.slideSpirit * DT }); }
+    if (S.twoWay && c.d > 0.9 && moving && (c.s < c.leg.length - FORK_RUN || c.leg.next.length < 2)) n += M.oncomingNerve;
+    if (D.on) n += D.gap < 0 ? M.behindNerve : M.aheadNerve;
+    if (c.heat > 0.8 * M.heatLimit) n += M.hotNerve;
+    this.gain(n * DT);
+    if (M.mend) this.grant({ body: M.mend * DT });
+    if (this.cargo.on) { const g = Math.hypot(this.rig.lat, Math.min(0, c.ax) * 0.6); if (g > 10.5) this.jolt((g - 10.5) * 0.17 * DT); }
+  }
+
+  // ───────── racing ─────────
+
+  /** Brings the next rival onto the road, once there's nobody else to deal with. */
+  private meet(): void {
+    const c = this.car, r = this.foe;
+    if (r) {
+      const gap = along(r.car) - along(c), spent = r.mood === 'done' || r.mood === 'gone' || (r.mood === 'wait' && r.car.leg !== c.leg && r.car.leg !== c.leg.from);
+      if (r.mood !== 'race' && ((spent && (gap < -70 || gap > 420 || !linked(r.car.leg, c.leg))) || gap < -260)) this.foe = null;
+      // Took the other road by a whisker: it finds its way back to yours further on, out of sight.
+      else if (r.mood === 'race' && r.car.leg.twin === c.leg && r.car.s > 75) { r.car.leg = c.leg; r.car.d = c.leg.lane(0); r.car.vd = 0; r.car.s = Math.max(r.car.s, c.s + 60); }
+      return;
+    }
+    if (!this.due || this.duel.on || c.s > c.leg.length - 500) return;
+    const s = c.s + (c.leg.spec.place === 'touge' ? 210 : c.leg.spec.place === 'inner' ? 260 : 330);
+    if (this.cars.list.some((t) => t.leg === c.leg && t.lane === 0 && Math.abs(t.s - s) < 14)) return;
+    this.call(this.due, s);
+  }
+  private call(id: string, s: number): void {
+    this.foe = new Rival(this.rivals(id), this.leg, s, this.rng.fork(id)); this.due = null;
+    this.duel = { on: false, you: 100, them: this.foe.skill.spirit, gap: 0, time: 0, round: 1, rounds: this.foe.skill.rounds };
+  }
+
+  private begin(r: Rival): void {
+    const D = this.duel; r.mood = 'race'; r.since = 0; r.car.waiting = false; r.car.flash = 0.5; r.rig.shove += 3;
+    D.on = true; D.time = 0; D.you = 100; D.gap = along(this.car) - along(r.car); this.lead = Math.sign(D.gap);
+    this.events.push({ t: 'duel', phase: 'start', rival: r.car.id });
   }
 
   private fight(input: DriveInput): void {
-    const c = this.car, r = this.rival, D = this.duel;
-    if (input.flash) { c.flash = 0.5; this.events.push({ t: 'flash' }); }
+    const c = this.car, r = this.foe, D = this.duel, M = this.mods;
+    this.flashed += DT;
+    const gap = r ? along(c) - along(r.car) : 0;
+    if (input.flash) {
+      c.flash = 0.5; this.events.push({ t: 'flash' }); this.gain(M.flashNerve); this.cars.flashed(c, M.flashClears);
+      if (r && D.on && this.flashed > 6 && gap < 0 && gap > -22 && M.flashSpirit) { D.them = Math.max(0, D.them - M.flashSpirit); this.flashed = 0; }
+    }
     if (!r) return;
-    const gap = Sim.along(c) - Sim.along(r);
-    if (r.waiting) {
-      if (input.flash && Math.abs(gap) < 60) { r.waiting = false; D.on = true; D.time = 0; D.gap = gap; this.events.push({ t: 'duel', phase: 'start', rival: r.id }); }
+    if (r.mood === 'wait') {
+      if (gap > 12 && gap < 110 && !r.asked && linked(r.car.leg, c.leg)) {
+        r.asked = true; r.car.flash = 0.8;
+        if (c.leg.spec.kind === 'boss') this.begin(r); else this.events.push({ t: 'challenge', rival: r.car.id });
+      }
+      if (input.flash && gap > -75 && gap < 110 && r.mood === 'wait') this.begin(r);
       return;
     }
     if (!D.on) return;
-    D.time += DT;
-    if (Math.sign(gap) !== Math.sign(D.gap) && Math.abs(gap) > 1) { this.events.push({ t: 'pass', you: gap > 0 }); }
-    D.gap = gap;
-    const drain = clamp((Math.abs(gap) - 6) / 110, 0, 1) * 13 * DT;
-    if (gap > 0) D.them = Math.max(0, D.them - drain); else D.you = Math.max(0, D.you - drain);
-    if (D.them <= 0 || D.you <= 0) { D.on = false; this.events.push({ t: 'duel', phase: D.them <= 0 ? 'win' : 'lose', rival: r.id }); }
+    D.time += DT; D.gap = gap;
+    if (Math.abs(gap) > 2.5 && Math.sign(gap) !== this.lead) {
+      this.lead = Math.sign(gap); const you = gap > 0; this.events.push({ t: 'pass', you });
+      if (you) { this.gain(M.passNerve); this.rig.free = Math.max(this.rig.free, M.passFree); D.them = Math.max(0, D.them - M.passSpirit); if (M.passFree) this.events.push({ t: 'kick', power: 0.5, why: 'pass' }); }
+    }
+    // Side by side, or right on a bumper, nobody's winning. Past that it hurts more with every metre. Everyone gets a moment to find their feet.
+    const far = clamp((Math.abs(gap) * clamp(48 / Math.max(20, c.speed), 1, 1.8) - CLOSE) / 115, 0, 1), nose = Math.abs(gap) > 2.5 ? 0.25 + 1.5 * smooth(15, 70, D.time) : 0; // nose to tail it still counts for something, more the longer it lasts
+    const drain = (nose + (far > 0 ? 0.5 + 6.4 * far : 0)) * smooth(3, 10, D.time);
+    if (gap > 0) D.them = Math.max(0, D.them - drain * M.theirDrain * DT);
+    else D.you = Math.max(0, D.you - drain * M.yourDrain * (c.draft > 0.2 ? 1 - M.draftShield : 1) * DT);
+    if (D.them <= 0 && D.round < D.rounds) { D.round++; D.them = r.skill.spirit; D.you = Math.min(100, D.you + 45); r.round(D.round); this.events.push({ t: 'round', round: D.round, rounds: D.rounds, rival: r.car.id }); } else if (D.them <= 0 || D.you <= 0) this.settle(D.them <= 0);
+  }
+  private settle(won: boolean): void {
+    const r = this.foe; this.duel.on = false; if (!r) return;
+    r.mood = won ? 'done' : 'gone'; r.since = 0;
+    this.events.push({ t: 'duel', phase: won ? 'win' : 'lose', rival: r.car.id });
   }
 
   /** Gantries, forks and the join onto the next leg. */
   private cross(): void {
     const c = this.car, L = this.leg;
     if (!this.told && L.next.length && c.s > L.length - 700) { this.told = true; this.events.push({ t: 'fork', options: L.next.map((n) => n.spec) }); }
-    if (c.s < L.length || !L.next.length) { if (c.s >= L.length - 2 && !L.next.length) this.over = true; return; }
+    if (!L.next.length) { if (c.s >= L.length - 2 && !this.over) { if (this.duel.on) this.settle(this.duel.you >= this.duel.them); this.over = true; } return; }
+    if (c.s < L.length) return;
     const n = L.next.length > 1 ? L.next[c.d < 0 ? 0 : 1]! : L.next[0]!;
-    c.s -= L.length; c.d = clamp(c.d - n.offset, -n.half + 1, n.half - 1); c.leg = n;
+    c.s -= L.length; c.d -= n.offset; c.leg = n; this.rig.joint = -1;
     this.previous = L; this.leg = n;
     if (!n.next.length) this.grow(n);
     this.enter(n);
   }
 }
 
-export function newCar(leg: Leg, stats: CarStats): CarState {
-  return { leg, s: 0, d: 0, yaw: 0, vs: 0, vd: 0, yawRate: 0, speed: 0, stats, steer: 0, throttle: 0, braking: false, boosting: false, slide: 0, gear: 1, rev: 0.1, nerve: 30, heat: 20, body: stats.bodyMax, draft: 0, flash: 0, ax: 0, ay: 0 };
-}
-export const nearestLane = (leg: Leg, d: number): number => leg.lane(clamp(Math.round(d / LANE + (leg.spec.lanes - 1) / 2), 0, leg.spec.lanes - 1));

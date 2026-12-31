@@ -5,8 +5,11 @@ import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
 import type { Game } from './game';
 import { applyMood, shared } from './paint/materials';
-import { moodAt } from './paint/mood';
+import { Night } from './paint/mood';
 import { Painter } from './paint/painter';
+import { rivalById, RIVALS } from './run/rivals';
+import { asLight } from './run/save';
+import { makeParking, type Parking } from './world/parking';
 import { World } from './world/world';
 
 /** Draws the game: owns the renderer and every visible thing. Reads the sim, never changes it. */
@@ -17,9 +20,12 @@ export class View {
   readonly world = new World();
   readonly fx = new Fx();
   you: CarModel; rival: CarModel | null = null;
+  private night = new Night();
   private rivalId = '';
   private traffic = makeTraffic();
   private p = [0, 0, 0];
+  /** The rest area, made the first time you pull in. Shown instead of the road while `parked`. */
+  private rest: Parking | null = null; private parked = false; private parkTime = 0;
   /** Tests can put the camera anywhere: called after the chase camera each frame. */
   override: ((c: THREE.PerspectiveCamera) => void) | null = null;
 
@@ -31,24 +37,47 @@ export class View {
   /** Swap the player's car. */
   drive(look: CarLook): void { this.scene.remove(this.you.root); this.you.dispose(); this.you = makeCar(look); this.scene.add(this.you.root); }
   /** The sim was replaced. */
-  reset(): void { this.world.clear(); this.fx.clear(); }
+  reset(): void { this.night.snap(); this.world.clear(); this.fx.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
   fill(): void { const s = this.game.sim; this.world.update(s.leg, s.car.s, s.previous, Infinity); }
 
   private stand(m: CarModel, c: CarState, dt: number): void {
     const f = c.leg.at(c.s); c.leg.place(c.s, c.d, 0, this.p); m.root.position.set(this.p[0]!, this.p[1]!, this.p[2]!);
-    m.root.rotation.set(Math.atan(f.slope), -(f.heading + c.yaw), -f.bank, 'YXZ'); m.update(c, dt);
+    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); // sideways on a hill, it's the doors that tilt
+    m.root.rotation.set(Math.atan(f.slope * cy - f.bank * sy), -(f.heading + c.yaw), -(f.bank * cy + f.slope * sy), 'YXZ'); m.update(c, dt);
+  }
+
+  /** Pull into (or out of) the parking area. */
+  park(on: boolean): void {
+    if (on === this.parked) return;
+    this.parked = on; this.parkTime = 0;
+    if (on && !this.rest) { this.rest = makeParking(); this.scene.add(this.rest.root); }
+    if (this.rest) this.rest.root.visible = on;
+    this.world.park(on); this.traffic.root.visible = this.fx.root.visible = !on; if (this.rival) this.rival.root.visible = !on;
+    if (!on) { this.you.root.rotation.set(0, 0, 0); this.chase.camera.clearViewOffset(); }
+  }
+  private restArea(dt: number): void {
+    const R = this.rest!, spec = this.game.sim.leg.spec, c = this.game.sim.car, cam = this.chase.camera;
+    applyMood(this.night.mood(this.game.clock, spec.place, spec.weather, dt), spec.place);
+    shared.uTime.value += dt; shared.uWet.value = Math.max(0.5, spec.weather.wet); shared.uRain.value = 0; shared.uTunnel.value = 0; shared.uBeam.value = 0;
+    this.you.root.position.copy(R.playerSpot.position); this.you.root.rotation.set(0, -R.playerSpot.heading, 0, 'YXZ');
+    this.you.update({ ...c, s: R.playerSpot.s, d: R.playerSpot.d, speed: 0, vs: 0, vd: 0, steer: 0.3, throttle: 0, braking: false, boosting: false, slide: 0, ax: 0, ay: 0, rev: 0.12, heave: 0, scrape: 0, bite: 0, flash: 0 }, dt);
+    const v = R.camera(this.parkTime += dt, cam.aspect); cam.position.copy(v.position); cam.up.set(0, 1, 0); cam.lookAt(v.look); cam.fov = v.fov;
+    // On a phone the page covers the bottom: look at the same thing, higher up.
+    if (cam.aspect < 0.8) cam.setViewOffset(1000 * cam.aspect, 1000, 0, 300, 1000 * cam.aspect, 1000); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    this.override?.(cam); R.update(dt);
   }
 
   update(dt: number, lookBack: boolean): void {
+    if (this.parked) { this.restArea(dt); return; }
     const sim = this.game.sim, c = sim.car;
     this.world.update(sim.leg, c.s, sim.previous);
-    const spec = c.leg.spec, clock = spec.clock + (c.s / c.leg.length) * 48;
-    applyMood(moodAt(clock, spec.place, spec.weather), spec.place);
+    const spec = c.leg.spec, clock = this.game.clock;
+    applyMood(this.night.mood(clock, spec.place, spec.weather, dt), spec.place);
     shared.uTime.value += dt; shared.uWet.value = spec.weather.wet; shared.uRain.value = spec.weather.rain;
     shared.uTunnel.value += ((c.leg.inTunnel(c.s + 8) ? 1 : 0) - shared.uTunnel.value) * Math.min(1, dt * 6);
     this.stand(this.you, c, dt);
-    if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = makeCar({ id: sim.rival.id, paint: [0.7, 0.1, 0.14], crew: sim.rival.id }); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
+    if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = makeCar(rivalLook(sim.rival.id)); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
     this.traffic.update(sim.traffic, dt);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
@@ -56,10 +85,14 @@ export class View {
     const f = c.leg.at(c.s), a = f.heading + c.yaw;
     shared.uBeamAt.value.set(this.you.root.position.x + Math.sin(a) * 2, this.you.root.position.y + 0.65, this.you.root.position.z - Math.cos(a) * 2);
     shared.uBeamDir.value.set(Math.sin(a), f.slope - 0.055, -Math.cos(a)).normalize(); shared.uBeam.value = c.flash > 0 ? 2.4 : 1;
+    { const ch = Math.cos(f.heading), sh = Math.sin(f.heading); shared.uRoadAt.value.copy(this.you.root.position); shared.uRoadUp.value.set(f.bank * ch - sh * f.slope, 1, ch * f.slope + f.bank * sh).normalize(); }
     this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt);
-    this.world.frame(sim.leg, c.s);
+    this.world.frame(sim.leg, c.s, this.night.at, c.speed);
   }
   size(w: number, h: number): void { this.painter.resize(w, h); this.chase.camera.aspect = w / h; }
   draw(): void { this.painter.render(this.scene, this.chase.camera); }
-  dispose(): void { this.world.dispose(); this.fx.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
+  dispose(): void { this.rest?.dispose(); this.world.dispose(); this.fx.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
+
+/** A rival's own car and colours. Ids nobody knows (test stages) are left to cars/. */
+const rivalLook = (id: string): CarLook => { if (!RIVALS.some((r) => r.id === id)) return { id, crew: id }; const r = rivalById(id); return { id: r.car, paint: asLight(r.paint), crew: r.crew, who: id }; };

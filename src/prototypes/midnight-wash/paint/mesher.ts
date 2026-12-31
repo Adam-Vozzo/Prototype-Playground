@@ -7,9 +7,11 @@ import type { Rgb } from '../core/types';
  */
 export const K = {
   PLAIN: 0, CONCRETE: 1, METAL: 2, GLASS: 3, WOOD: 4, PLASTER: 5, TILE: 6,
-  ASPHALT: 20, MARKING: 21, SIGN: 22,
-  WINDOWS: 40,
+  ASPHALT: 20, MARKING: 21, SIGN: 22, PARAPET: 23, STEEL: 24, PANEL: 25, BORE: 26, DECAL: 27, REFLECT: 28, BLOCKS: 29, UNDERSIDE: 30, VERGE: 31, POOL: 32, FLASH: 33,
+  WINDOWS: 40, OFFICE: 41, FLATS: 42, SHOPS: 43, CITYSIGN: 44, STAIRS: 45, CORRUGATED: 46, CONTAINER: 47, LATTICE: 48, TRAIN: 49, SEA: 50, STREETS: 51, ROOFTILE: 52, BLINK: 53, WALL: 54, HULL: 55, TREES: 56, YARD: 57, TOWER: 58,
   FOLIAGE: 60, GRASS: 61, ROCK: 62, WATER: 63, BARK: 64,
+  // CARD: a leaf-atlas picture that turns to face you (surfaces/nature.ts). SOIL: forest floor. BRINE: open water, uv = metres along, metres off shore. FALL: falling water. WIRE: a line that never gets thinner than a pixel.
+  CARD: 65, SOIL: 70, BRINE: 71, FALL: 72, WIRE: 73, STONE: 74, SHOJI: 75, KAWARA: 76, BALLAST: 77, RAILCAR: 78, FIELD: 79,
 } as const;
 export type Kind = (typeof K)[keyof typeof K];
 
@@ -22,6 +24,8 @@ export interface Brush {
   seed?: number;
   /** Metres the wind moves it, 0–1. */
   sway?: number;
+  /** 0–255, spare: which picture of the leaf atlas a painted card shows (see surfaces/nature.ts). */
+  cell?: number;
 }
 
 /**
@@ -29,22 +33,33 @@ export interface Brush {
  * kind says otherwise), aTint (rgb + kind), aInfo (glow, seed, sway, 0), aRoad (s, d, h: road space, which lights it by the street lamps).
  */
 export class Mesher {
-  private p: number[] = []; private n: number[] = []; private u: number[] = []; private t: number[] = []; private i: number[] = []; private r: number[] = [];
+  // Typed and grown by doubling: a chunk is tens of thousands of vertices, built while driving.
+  private size = 0; private room = 3072;
+  private p = new Float32Array(this.room * 3); private n = new Int8Array(this.room * 3); private u = new Float32Array(this.room * 2);
+  private t = new Uint8ClampedArray(this.room * 4); private i = new Uint8ClampedArray(this.room * 4); private r = new Float32Array(this.room * 3);
   private brush: Brush = { color: [1, 1, 1] };
   private road: [number, number, number] = [0, 99, 0];
   constructor(readonly origin: THREE.Vector3) {}
-  get empty(): boolean { return this.p.length === 0; }
-  get triangles(): number { return this.p.length / 9; }
+  get empty(): boolean { return this.size === 0; }
+  get triangles(): number { return this.size / 3; }
   use(b: Brush): this { this.brush = b; return this; }
   /** Road space for the following vertices, when it isn't given per vertex. */
   near(s: number, d: number, h: number): this { this.road = [s, d, h]; return this; }
 
   vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, road = this.road): void {
-    const b = this.brush, o = this.origin;
-    this.p.push(x - o.x, y - o.y, z - o.z); this.n.push(nx, ny, nz); this.u.push(u, v);
-    this.t.push(b.color[0], b.color[1], b.color[2], (b.kind ?? 0) / 255);
-    this.i.push(b.glow ?? 0, b.seed ?? 0, b.sway ?? 0, 0);
-    this.r.push(road[0], road[1], road[2]);
+    if (this.size === this.room) this.grow();
+    const b = this.brush, o = this.origin, c = b.color, k = this.size++, a = k * 3, q = k * 4, P = this.p, N = this.n, T = this.t, I = this.i, R = this.r;
+    P[a] = x - o.x; P[a + 1] = y - o.y; P[a + 2] = z - o.z;
+    N[a] = Math.round(nx * 127); N[a + 1] = Math.round(ny * 127); N[a + 2] = Math.round(nz * 127);
+    this.u[k * 2] = u; this.u[k * 2 + 1] = v;
+    T[q] = c[0] * 255; T[q + 1] = c[1] * 255; T[q + 2] = c[2] * 255; T[q + 3] = b.kind ?? 0;
+    I[q] = (b.glow ?? 0) * 255; I[q + 1] = (b.seed ?? 0) * 255; I[q + 2] = (b.sway ?? 0) * 255; I[q + 3] = b.cell ?? 0;
+    R[a] = road[0]; R[a + 1] = road[1]; R[a + 2] = road[2];
+  }
+  private grow(): void {
+    this.room *= 2;
+    const more = <T extends Float32Array | Int8Array | Uint8ClampedArray>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a); return b; };
+    this.p = more(this.p); this.n = more(this.n); this.u = more(this.u); this.t = more(this.t); this.i = more(this.i); this.r = more(this.r);
   }
   /** Corners in world space, counter-clockwise seen from the front. uv runs a(0,0) b(u,0) c(u,v) d(0,v); defaults to metres. */
   quad(a: ArrayLike<number>, b: ArrayLike<number>, c: ArrayLike<number>, d: ArrayLike<number>, opts: { uv?: [number, number, number, number]; roads?: [number, number, number][] } = {}): void {
@@ -65,14 +80,13 @@ export class Mesher {
     if (faces.bottom) this.quad(D, C, B, A);
   }
   build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    const u8 = (a: number[]): Uint8Array => Uint8Array.from(a, (v) => Math.max(0, Math.min(255, Math.round(v * 255))));
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.n, (v) => Math.round(v * 127)), 3, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.u), 2));
-    g.setAttribute('aTint', new THREE.BufferAttribute(u8(this.t), 4, true));
-    g.setAttribute('aInfo', new THREE.BufferAttribute(u8(this.i), 4, true));
-    g.setAttribute('aRoad', new THREE.BufferAttribute(new Float32Array(this.r), 3));
+    const g = new THREE.BufferGeometry(), n = this.size;
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, n * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.slice(0, n * 3), 3, true));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.u.slice(0, n * 2), 2));
+    g.setAttribute('aTint', new THREE.BufferAttribute(new Uint8Array(this.t.slice(0, n * 4).buffer), 4, true));
+    g.setAttribute('aInfo', new THREE.BufferAttribute(new Uint8Array(this.i.slice(0, n * 4).buffer), 4, true));
+    g.setAttribute('aRoad', new THREE.BufferAttribute(this.r.slice(0, n * 3), 3));
     g.computeBoundingSphere();
     return g;
   }
