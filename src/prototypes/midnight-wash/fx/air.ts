@@ -38,7 +38,7 @@ void main() {
     vec4 mid = projectionMatrix * viewMatrix * vec4(uEye + uAirR * p.x + uAirU * p.y + uAirF * p.z, 1.0); vec2 at = mid.xy / mid.w * vec2(max(uAspect, 1.0), max(1.0 / uAspect, 1.0));
     // Clear where you look: the end of the road, and whoever you're chasing.
     float open = smoothstep(0.2, 0.62, length((at - uClear.xy) * vec2(0.75, 1.0))) * smoothstep(0.12, 0.34, length(at - uClear.zw));
-    vA = open * smoothstep(3.5, 5.5, p.z) * smoothstep(27.5, 20.0, p.z) * (0.22 + 0.3 * iSeed.w) * mix(0.35, 1.25, smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(p.x * 0.62 + p.z * 0.27 + uTime * 0.7) * cos(p.x * 0.23 - p.z * 0.4 + uTime * 0.31)));
+    vA = open * smoothstep(3.5, 5.5, p.z) * smoothstep(27.5, 20.0, p.z) * (0.2 + 0.24 * iSeed.w) * mix(0.35, 1.25, smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(p.x * 0.62 + p.z * 0.27 + uTime * 0.7) * cos(p.x * 0.23 - p.z * 0.4 + uTime * 0.31)));
     if (p.z < 8.5 && abs(p.x) < 1.6) vA = 0.0; // none between you and your own car: its ink would show through the stroke
   } else {
     float ph = uFrame / 12.0 * (1.5 + iSeed.w * 2.0) + iSeed.x * 20.0, fr = vI.z; p += vec3(sin(ph), cos(ph * 1.3) * 0.5, 0.0) * uLeaf.z;
@@ -48,6 +48,7 @@ void main() {
   }
   vec3 wp = uEye + uAirR * local.x + uAirU * local.y + uAirF * local.z;
   vWorld = wp; vec3 lamp = lampLight(vec3(uRoad.x + p.z, uRoad.y + p.x, max(0.0, uRoad.z + p.y)), vec3(0.0, 1.0, 0.0));
+  if (rain) vA *= mix(0.45, 1.5, smoothstep(0.02, 0.5, max(lamp.r, lamp.g))); // nearly gone in the dark, brightest under a lamp
   vC = rain ? (uHaze * 0.7 + uAmbUp * 0.5 + lamp * 1.1) : mix(uLeafA, uLeafB, iSeed.z) * (uAmbUp * 1.3 + uKey * 0.4 + lamp * 1.8);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`, /* glsl */ `

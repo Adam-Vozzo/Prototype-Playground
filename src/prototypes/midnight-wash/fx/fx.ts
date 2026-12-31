@@ -114,8 +114,8 @@ export class Fx {
       case 'wrecked': this.hit(c, c.s + 1.5, c.d, 0.7, 1, 1, size * 1.3, false); for (let i = 0; i < 16; i++) this.vapour(c, 0.2, 0.24, 1.8, 1.6, i * 0.05); break;
     }
   }
-  /** A near-miss chain warms from paper white through gold to hot pink. */
-  private warm(k: Spec, n: number): Spec { return n < 2 ? k.tint(1.25, 1.3, 1.45) : n < 4 ? k.tint(1.8, 1.25, 0.5) : k.tint(2, 0.5, 0.62); }
+  /** A near-miss chain warms from lamplight through gold to ember red. */
+  private warm(k: Spec, n: number): Spec { return n < 2 ? k.tint(1.15, 0.82, 0.5) : n < 4 ? k.tint(1.35, 0.8, 0.26) : k.tint(1.35, 0.3, 0.32); }
 
   /** Metal against something hard. Every number below comes from `power`. */
   private hit(c: CarState, s: number, d: number, h: number, side: number, power: number, size: number, wall: boolean): void {
@@ -186,7 +186,7 @@ export class Fx {
   }
   /** Water off the tyres of everything that moves fast on a wet road: a low fan of dry brush behind each wheel, redrawn on twos, and a little mist where it falls. */
   private spray(sim: Sim, you: CarModel, rival: CarModel | null, wet: number, rain: number, size: number, dt: number): void {
-    const W = smooth(0.4, 0.95, wet); if (W <= 0) return; const c = sim.car, G = this.solid, thick = 0.62 + 0.3 * rain;
+    const W = smooth(0.4, 0.95, wet); if (W <= 0) return; const c = sim.car, G = this.solid, thick = 0.52 + 0.24 * rain;
     for (let j = 0; j < 2; j++) {
       const k = j ? sim.rival : c, m = j ? rival : you; if (!k || !m) continue; const I = W * smooth(12, 46, k.speed); if (I < 0.02) continue;
       for (let i = 0; i < 4; i++) {
@@ -346,8 +346,8 @@ export class Fx {
       const x0 = vx + dx * (from + move), x1 = vx + dx * R0 * 1.06; if (vy + dy * R0 < 0.05 && Math.min(x0, x1) < me + 0.5 && Math.max(x0, x1) > me - 0.5) continue; // never across your own car
       g.stroke(S.SPEED, vx + dx * (from + move), vy + dy * (from + move), vx + dx * R0 * 1.06, vy + dy * R0 * 1.06, 0.012 + 0.055 * noise(i + 90, fr) ** 2 * (0.4 + this.rush), noise(i + 7, fr), 0, 1.25, 1.2, 1.15, 0.2 + 0.38 * this.rush);
     }
-    const w = this.swish; if (w.t < 0.3) {
-      const u = w.t / 0.3, many = 2 + Math.min(3, w.chain >> 1), C = w.chain < 2 ? PALE : w.chain < 4 ? AMBER : PINK;
+    const w = this.swish; if (w.t < 0.24) {
+      const u = w.t / 0.24, many = 2 + Math.min(3, w.chain >> 1), C = w.chain < 2 ? PALE : w.chain < 4 ? AMBER : PINK;
       // Along the line the other car takes out of the picture.
       for (let i = 0; i < many; i++) { const lean = 0.95 - i * 0.24, x0 = w.side > 0 ? Math.max(vx + 0.42 * ax, me + 0.5) : Math.min(vx - 0.42 * ax, me - 0.5), y0 = vy - 0.1 - 0.3 * lean, k = 1 + 0.05 * noise(i, 5); g.stroke(S.STREAK, x0, y0, w.side * Math.max(ax * 1.12 * k, w.side * x0 + 0.3), y0 - (ax * 0.62) * lean, (0.02 + 0.034 * w.power) * (1 - i * 0.12), w.side * (((w.seed + i * 0.37) % 0.9) + 0.05), u, C[0]!, C[1]!, C[2]!, 0.45 + 0.3 * w.power); }
     }
@@ -365,7 +365,7 @@ export class Fx {
   dispose(): void { this.solid.dispose(); this.light.dispose(); this.trails.dispose(); this.marks.dispose(); this.air.dispose(); disposeLayers(); }
 }
 const vp = new THREE.Vector3(), spotP = [0, 0, 0];
-const PALE = [0.85, 0.9, 1.02], AMBER = [1.25, 0.8, 0.3], PINK = [1.3, 0.32, 0.5];
+const PALE = [0.95, 0.68, 0.42], AMBER = [1.15, 0.68, 0.22], PINK = [1.15, 0.26, 0.28];
 /** Indigo, rose, gold. */
 const WIN = [[0.05, 0.12, 0.62], [0.95, 0.2, 0.42], [1.15, 0.62, 0.2]], LOSE = [[0.03, 0.05, 0.16], [0.05, 0.08, 0.24], [0.1, 0.05, 0.16]];
 /** The same scribble for the length of one drawing. */

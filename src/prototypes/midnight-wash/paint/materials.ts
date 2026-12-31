@@ -434,13 +434,13 @@ export function glowMaterial(): THREE.ShaderMaterial {
   return keep(new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: shared, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: /* glsl */ `
-in vec3 aAt, aColor; in vec2 aSize; out vec2 vQ; out vec3 vC; out float vCore, vDisc; uniform vec3 uLamp; uniform float uFog, uHazeDensity, uElectric, uBeam, uBorn, uLampsOut; uniform vec3 uBeamAt, uBeamDir;
-void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = length(v.xyz); vQ = position.xy; vC = aColor * uElectric * uBorn * exp(-d * uHazeDensity * 0.7);
+in vec3 aAt, aColor; in vec2 aSize; out vec2 vQ; out vec3 vC; out float vCore, vDisc; out vec2 vFoot; uniform vec3 uLamp, uRoadAt, uRoadUp; uniform float uFog, uHazeDensity, uElectric, uBeam, uBorn, uLampsOut; uniform vec3 uBeamAt, uBeamDir;
+void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = length(v.xyz); vQ = position.xy; vC = aColor * uElectric * uBorn * exp(-d * uHazeDensity * 0.7); vFoot = vec2(1.0, 0.0);
   // 2 to 3: a street lamp, and its turn to go out at dawn.
   if (aSize.y >= 2.0 && aSize.y < 3.0) vC *= (1.0 - smoothstep(0.0, 0.03, uLampsOut - 0.03 - 0.94 * (aSize.y - 2.0))) * uLamp / vec3(1.0, 0.6, 0.28); // the colour of its pool
   // 3 to 4: only the bloom, with no bright bulb in the middle: light coming off a window or a whole tree.
   vCore = 1.0 - step(3.0, aSize.y) * step(aSize.y, 4.5);
-  vDisc = aSize.y < 0.0 || aSize.y > 9.5 ? 0.0 : uFog * smoothstep(0.3, 1.6, aSize.x);
+  vDisc = aSize.y < 0.0 || aSize.y > 9.5 ? 0.0 : uFog * smoothstep(0.3, 1.6, aSize.x) * smoothstep(4.0, 2.4, aSize.x); // a lamp swells in fog; what comes off a whole shop front is wide enough already
   // A negative streak is a reflector: it only shows when your headlights find it.
   if (aSize.y < 0.0) { vec3 to = (modelMatrix * vec4(aAt, 1.0)).xyz - uBeamAt; float r = length(to); vC *= smoothstep(0.8, 0.97, dot(to / r, uBeamDir)) * uBeam * 1.3 * exp(-r * 0.009) * smoothstep(3.0, 12.0, r); }
   // Past 10: the same light seen in water lying (streak - 10) metres under it, drawn out towards you. Hidden by whatever stands before that patch of water.
@@ -449,14 +449,18 @@ void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = leng
     vec4 q = viewMatrix * vec4(m, 1.0), hit = projectionMatrix * viewMatrix * vec4(mix(cameraPosition, m, above / (above + H)), 1.0);
     q.xy += position.xy * vec2(aSize.x * 0.55 + d * 0.003, min(H * 0.96, aSize.x * 3.0 + H * 0.5 + d * 0.012)); gl_Position = projectionMatrix * q; gl_Position.z = (hit.z / hit.w - 1e-5) * gl_Position.w; vC *= 0.7; return;
   }
-  v.xy += position.xy * (aSize.x * (1.0 + 1.5 * vDisc) + d * (0.0035 + 0.0055 * vDisc)); vC *= exp(-d * uHazeDensity * 1.5 * vDisc); gl_Position = projectionMatrix * v; }`,
+  float R = aSize.x * (1.0 + 1.5 * vDisc) + d * (0.0035 + 0.0055 * vDisc);
+  // The light is a card standing in the scene. Near you, let it run out before it reaches the road, or the tarmac would cut it off along a straight line.
+  float high = dot((modelMatrix * vec4(aAt, 1.0)).xyz - uRoadAt, uRoadUp), rise = dot(vec2(dot(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), uRoadUp), dot(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), uRoadUp)), position.xy) * R;
+  if (aSize.y >= 0.0) vFoot = vec2((high + rise) / max(0.2, min(R * 0.55, high * 0.9)), smoothstep(0.3, 1.2, high) * smoothstep(75.0, 40.0, d));
+  v.xy += position.xy * R; vC *= exp(-d * uHazeDensity * 1.5 * vDisc); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
-precision highp float; in vec2 vQ; in vec3 vC; in float vCore, vDisc;
+precision highp float; in vec2 vQ; in vec3 vC; in float vCore, vDisc; in vec2 vFoot;
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oGuide;
 uniform float uMirror;
 void main() { float r = length(vQ); if (r > 1.0) discard; float g = pow(1.0 - r, 2.6) * 0.55 + smoothstep(0.24, 0.12, r) * vCore;
   g = mix(g, 0.13 * smoothstep(1.0, 0.5, r) + 0.2 * exp(-r * r * 6.0) + smoothstep(0.15, 0.05, r) * vCore, vDisc); // in fog a lamp is one soft disc of lit paper
-  vec3 c = vC * g; if (uMirror > 1.5) c = min(c, 2.2); oColor = vec4(c, g * 0.6); oGuide = vec4(0.0); }`,
+  g *= mix(1.0, smoothstep(0.0, 1.0, vFoot.x), vFoot.y); vec3 c = vC * g; if (uMirror > 1.5) c = min(c, 2.2); oColor = vec4(c, g * 0.6); oGuide = vec4(0.0); }`,
   }));
 }
 

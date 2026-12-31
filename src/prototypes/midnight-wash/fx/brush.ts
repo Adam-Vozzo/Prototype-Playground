@@ -30,10 +30,15 @@ export function disposeLayers(): void { for (const m of made) m.dispose(); made.
  * seen through them: everything standing on that road hides them. `h`: height over the road.
  */
 export const BEYOND = /* glsl */ `
-uniform vec3 uRoadUp;
+uniform vec3 uRoadUp, uRoadAt;
 float beyond(vec3 at, float h, vec4 clip) {
   vec3 ray = at - cameraPosition; float eye = h - dot(ray, uRoadUp), k = eye > h + 0.02 ? eye / (eye - h) : 9.0; // eye: the camera's height over the same road
   float z = -clip.w * clamp(k * 0.985 - 0.28 / max(clip.w, 0.1), 0.25, 1.0 + 16.0 / max(clip.w, 0.1)); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * clip.w;
+}
+/** The same for a stroke on the picture itself: the depth of the road at that spot (w = 1), so no car is ever painted over. */
+float under(vec2 at) {
+  vec3 ray = vec3((at.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (at.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.0) * mat3(viewMatrix);
+  float down = -dot(ray, uRoadUp), z = -0.97 * min(dot(cameraPosition - uRoadAt, uRoadUp) / max(down, 0.004), 300.0); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z;
 }
 `;
 
@@ -69,7 +74,7 @@ void main() {
     // iAt: x, y, to x, to y, in halves of the picture's short side · iAxis.x: half width
     bool blot = kind > 32.5; vec2 a = iAt.xy, along = iAt.zw - a, side = normalize(vec2(-along.y, along.x) + 1e-5), p = blot ? a + q * iAxis.x : a + along * (q.y * 0.5 + 0.5) + side * q.x * iAxis.x;
     vInfo.z = floor(uFrame); if (!blot) vQ.y = q.y * 0.5 + 0.5; if (kind < 30.5) vHue *= mix(uAmbUp * 0.8 + uHaze * 0.7 + uLamp * 0.25 * uElectric, uLamp * 0.75, uTunnel * 0.8);
-    vLit = vShade = vHue; gl_Position = vec4(uAspect > 1.0 ? vec2(p.x / uAspect, p.y) : vec2(p.x, p.y * uAspect), -1.0, 1.0); return;
+    vLit = vShade = vHue; gl_Position = vec4(uAspect > 1.0 ? vec2(p.x / uAspect, p.y) : vec2(p.x, p.y * uAspect), -1.0, 1.0); if (kind == ${S.STREAK}.0) gl_Position.z = under(gl_Position.xy); return;
   }
   vec3 w;
   if (kind < 9.5) {
@@ -81,7 +86,7 @@ void main() {
   } else if (kind < 19.5) {
     vec3 side = cross(iAxis.xyz, toEye); side /= max(length(side), 1e-4);
     w = iAt.xyz + iAxis.xyz * (q.y * 0.5 + 0.5) + side * q.x * size; if (kind == ${S.FAN}.0) w += uRoadUp * (1.0 - q.y * q.y) * iLife.z; // thrown up, and falling
-    vAlpha *= smoothstep(0.7, 1.8, length(cameraPosition - w));
+    vAlpha *= kind == ${S.DRIP}.0 ? smoothstep(5.0, 13.0, dist) : smoothstep(0.7, 1.8, length(cameraPosition - w));
     // Looking back up a headlight's beam it would lie over the whole car: gone by the time you can see the lamps.
     if (kind == ${S.CONE}.0) vAlpha *= 1.0 - smoothstep(-0.45, 0.1, dot(normalize(iAxis.xyz), toEye) / max(dist, 0.1));
   } else {
@@ -142,8 +147,8 @@ void main() {
   } else if (k == ${S.STREAK}) {
     // A dry brush whipped past: it lands heavy, then the hairs part.
     float y = q.y, s = abs(seed), bow = q.x + (y - y * y) * 1.1 * sign(seed), w = 0.5 * pow(y, 0.7) * (1.0 - 0.6 * smoothstep(0.75, 1.0, y)), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
-    float hair = vnoise(vec2(bow * 9.0 + s * 70.0, y * 1.1)) * 0.6 + vnoise(vec2(bow * 24.0 + s * 30.0, y * 2.4)) * 0.4;
-    float a = smoothstep(-0.05, 0.05, hair - 0.42 - 0.3 * d * d - 0.12 * (1.0 - y) - t * 0.4) * vAlpha * smoothstep(0.0, 0.12, y) * (1.0 - t * t); if (a < 0.01) discard;
+    float hair = vnoise(vec2(bow * 11.0 + s * 70.0, y * 2.2)) * 0.5 + vnoise(vec2(bow * 27.0 + s * 30.0, y * 5.0)) * 0.3 + vnoise(vec2(y * 9.0, s * 50.0)) * 0.2, over = hair - 0.44 - 0.22 * d * d - 0.12 * (1.0 - y) - t * 0.45, e = 0.04 + fwidth(over);
+    float a = smoothstep(-e, e, over) * smoothstep(1.0, 0.7, d) * vAlpha * smoothstep(0.0, 0.2, y) * (1.0 - t) * (1.0 - t); if (a < 0.01) discard;
     lay(vHue, a, 0.0);
   } else if (k == ${S.BLOT}) {
     vec2 ink = inkBloom(q, seed, t); if (ink.x < 0.01) discard; lay(vHue * mix(1.1, 0.55, ink.y), ink.x * vAlpha, 0.0);
@@ -174,10 +179,10 @@ void main() {
     // A fleck of water, no more than a touch of the brush.
     float r = length(q * vec2(1.0, 0.62) + vec2(0.0, 0.18 * q.x)); lay(vLit, vAlpha * 0.6 * smoothstep(0.62, 0.3, r) * (1.0 - smoothstep(0.5, 1.0, t)), 0.0);
   } else if (k == ${S.DRIP}) {
-    // Water strung off an edge: it hangs, stretches, breaks into beads.
-    float y = q.y * 0.5 + 0.5, run = y * 2.4 - fr * 0.42 + seed * 17.0, bead = fract(run), id = floor(run), long_ = 0.35 + 0.55 * hash(vec2(id, seed * 31.0));
-    float w = 0.85 * smoothstep(0.0, 0.3, bead) * smoothstep(long_, long_ - 0.16, bead); if (abs(q.x) > w) discard;
-    lay(mix(vShade, vLit * 1.25, step(q.x, 0.25)), vAlpha * (1.0 - y * 0.45), 0.0);
+    // Water strung off an edge: threads that hang, stretch and part, thin at both ends, only as bright as the light they fall through.
+    float y = q.y * 0.5 + 0.5, run = y * 2.4 - fr * 0.42 + seed * 17.0, bead = fract(run), id = floor(run), long_ = 0.35 + 0.55 * hash(vec2(id, seed * 31.0)), u = bead / long_; if (u > 1.0) discard;
+    float w = 0.7 * pow(sin(3.1416 * pow(u, 0.7)), 1.3), e = fwidth(q.x), a = smoothstep(w + e, max(w - 0.35 - e, 0.0), abs(q.x)) * smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.6, u) * vAlpha * 0.5 * (1.0 - y * 0.6); if (a < 0.01) discard;
+    lay(vLit, a, 0.0);
   } else if (k == ${S.PETAL}) {
     vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float flip = 0.3 + 0.7 * abs(sin(fr * 0.5 + seed * 20.0)); p.x /= flip;
     float edge = abs(p.x) - 0.62 * sqrt(max(0.0, 1.0 - p.y * p.y)) * (0.75 + 0.35 * p.y) + 0.5 * max(0.0, p.y - 0.72) * smoothstep(0.22, 0.0, abs(p.x)); if (edge > 0.0) discard;
@@ -259,8 +264,8 @@ void main() {
   } else if (k == ${S.SWISH}) {
     // Dry brush pulled hard: bristles part towards the tail.
     float bow = q.x - (y * y - y) * 1.4 * (seed > 0.5 ? 1.0 : -1.0), w = 0.5 * pow(sin(3.1416 * pow(y, 0.65)), 0.7), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
-    float bristle = vnoise(vec2(bow * 15.0 + seed * 70.0, y * 2.2)), dry = step(0.2 + 0.55 * abs(y - 0.35) + t * 0.6, bristle + 0.22);
-    if (dry < 0.5) discard; shine(vHue, vAlpha);
+    float bristle = vnoise(vec2(bow * 15.0 + seed * 70.0, y * 2.6)) * 0.6 + vnoise(vec2(bow * 34.0 + seed * 30.0, y * 7.0)) * 0.4, a = smoothstep(-0.06, 0.06, bristle - 0.36 - 0.34 * abs(y - 0.4) - t * 0.45) * smoothstep(1.0, 0.6, d) * (1.0 - t) * vAlpha;
+    if (a < 0.01) discard; oColor = vec4(vHue * a, a * 0.75); oGuide = vec4(0.0);
   } else {
     // MOTH: two wings, up or down.
     float up = mod(fr, 2.0) < 0.5 ? 0.9 : 0.25; vec2 p = vec2(abs(q.x), q.y - abs(q.x) * up);
