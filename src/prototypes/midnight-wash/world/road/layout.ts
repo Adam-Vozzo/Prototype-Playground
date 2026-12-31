@@ -42,7 +42,7 @@ export const veiled = (leg: Leg, s: number): boolean => oppositeSpans(leg).some(
 /** Touge: which side the mountain rises on. At a fork it's the outside of each branch, so the wedge between stays open. */
 export const hillSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('hill', leg.spec.seed) & 1 ? 1 : -1);
 /** Coast: which side the sea is on. Also the outside of a fork. */
-export const seaSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('sea', leg.spec.seed) & 1 ? 1 : -1);
+export const seaSide = (leg: Leg): -1 | 1 => leg.sea;
 
 const curves = new WeakMap<Leg, { a: number; b: number; side: -1 | 1 }[]>();
 /** The bends of a leg worth looking out of, each with its outside: what stands there is where the road points you, so nothing solid should stand in front of it. */
