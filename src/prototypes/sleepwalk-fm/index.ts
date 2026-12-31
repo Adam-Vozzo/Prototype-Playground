@@ -95,12 +95,14 @@ export const mount: MountFn = (container, { signal }) => {
   if (!container.matches('.host-stage')) el('#back').hidden = true;
   const tuning = createTuning({
     game: 'Sleepwalk FM',
-    build: '2026-12-31-f',
+    build: '2026-12-31-g',
     test: import.meta.env.MODE !== 'production',
     settings: [
       { tab: 'Dream', id: 'zoom', label: 'Camera distance', default: 1, min: 0.75, max: 1.7, step: 0.05 },
       { tab: 'Dream', id: 'bend', label: 'Signal distortion', default: 1, min: 0, max: 2, step: 0.05 },
       { tab: 'Dream', id: 'pace', label: 'Dream speed', default: 1, min: 0.4, max: 1.6, step: 0.05 },
+      { tab: 'Velvet', id: 'flow', label: 'Wing sweep and lean (×)', default: 1, min: 0, max: 1.35, step: 0.05 },
+      { tab: 'Velvet', id: 'coast', label: 'Coast time (ms)', default: 118, min: 60, max: 175, step: 1 },
     ],
   });
   let panel: { remove(): void } | undefined;
@@ -353,7 +355,7 @@ export const mount: MountFn = (container, { signal }) => {
       while (lag >= 1 / 60) {
         const cs = Math.cos(yaw),
           sn = Math.sin(yaw);
-        game.step(1 / 60, x * cs + z * sn, z * cs - x * sn, call, fling);
+        game.step(1 / 60, x * cs + z * sn, z * cs - x * sn, call, fling, tuning.values.coast);
         lag -= 1 / 60;
       }
       audio.tick(game, call);
@@ -378,6 +380,7 @@ export const mount: MountFn = (container, { signal }) => {
       calm,
       tuning.values.zoom,
       tuning.values.bend,
+      tuning.values.flow,
     );
     const off =
       (!!game.orbit && Math.hypot(game.tv.x, game.tv.z) > 11) ||

@@ -29,6 +29,45 @@ test('the patterned mantle covers both profiles from shoulder to hem while walki
   }
 });
 
+test('Velvet streams, rebounds and settles at different render rates', () => {
+  for (const fps of [30, 60, 144]) {
+    const stage = new Group(), game = new Flock(0);
+    const pose = velvet(stage);
+    const wings = ['Left wing', 'Right wing'].map(name => stage.getObjectByName(name));
+    const running = [], stopping = [];
+    let tick = 0, start;
+    for (let frame = 1; frame <= fps * 2; frame++) {
+      while (tick < Math.floor(frame * 60 / fps)) {
+        game.step(dt, 0, tick < 60 ? -1 : 0, false, false);
+        if (++tick === 60) start = game.player.z;
+      }
+      pose(game, frame / fps, 1 / fps, false, false);
+      const [a, b] = wings.map(wing => wing.material.uniforms.bend.value);
+      if (frame > fps * 0.4 && frame <= fps) running.push([a, b]);
+      if (frame > fps) stopping.push((a + b) / 2);
+    }
+    assert.ok(running.every(([a, b]) => Math.min(a, b) > 0.1));
+    assert.ok(running.some(([a, b]) => a - b > 0.2) && running.some(([a, b]) => b - a > 0.2));
+    assert.ok(stopping[0] > 0.2 && Math.min(...stopping) < -0.07);
+    assert.ok(Math.abs(stopping.at(-1)) < 0.01);
+    assert.ok(Math.abs(start - game.player.z - 0.86) < 0.02);
+  }
+});
+
+test('coast time affects release without slowing a reversal', () => {
+  const quick = new Flock(0), long = new Flock(0);
+  for (const direction of [-1, 1]) {
+    for (let i = 0; i < 15; i++) {
+      quick.step(dt, 0, direction, false, false, 60);
+      long.step(dt, 0, direction, false, false, 175);
+      assert.deepEqual(quick.player, long.player);
+    }
+  }
+  quick.step(dt, 0, 0, false, false, 60);
+  long.step(dt, 0, 0, false, false, 175);
+  assert.ok(long.player.vz > quick.player.vz);
+});
+
 test('Velvet opens both wing eyes while calling and folds them on release', () => {
   const stage = new Group();
   const game = new Flock(0);
