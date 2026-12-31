@@ -13,8 +13,8 @@ const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), pc
 const table = (rows) => { const keys = Object.keys(rows[0]), w = keys.map((k) => Math.max(k.length, ...rows.map((r) => String(r[k]).length))); console.log(keys.map((k, i) => k.padStart(w[i])).join('  ')); for (const r of rows) console.log(keys.map((k, i) => String(r[k]).padStart(w[i])).join('  ')); console.log(); };
 
 /** Drives one sim to `until(sim)` or the time limit and says what happened. */
-function run(sim, who, { until = () => false, max = 240, branch = null, flash = true, late = false } = {}) {
-  const P = PILOTS[who], rng = new Rng(sim.time * 1e3 + 77 + N), D = new Driver({ ...P }, rng), c = sim.car, dt = 1 / 60;
+function run(sim, who, { until = () => false, max = 240, branch = null, flash = true, late = false, salt = N } = {}) {
+  const P = PILOTS[who], rng = new Rng(sim.time * 1e3 + 77 + salt), D = new Driver({ ...P }, rng), c = sim.car, dt = 1 / 60;
   const o = { t: 0, near: 0, bump: 0, wall: 0, slide: 0, hot: 0, dry: 0, kmh: [], pass: 0, win: null, duelT: 0, body: 0, cargo: 100, squeeze: 0, spotted: 0, lost: 0, caught: 0, topKmh: 0, chain: 0, kicks: 0, nerveSpent: 0, maxStep: 0, rounds: 0 };
   let hold = 0, was = null, empty = false, bodyWas = c.body, body = c.body; const slow = new Map();
   while (!sim.over && o.t < max && !until(sim, o)) {
@@ -40,7 +40,7 @@ function run(sim, who, { until = () => false, max = 240, branch = null, flash = 
     if (was) { const p = c.leg.place(c.s, c.d, 0), g = Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]); check(g < c.speed * dt * 1.6 + 1.2, `jumped sideways or up at a ${c.s < 5 ? 'join' : 'hit'}`); was = [...p]; } else was = [...c.leg.place(c.s, c.d, 0)];
     o.kmh.push(c.speed * 3.6); o.topKmh = Math.max(o.topKmh, c.speed * 3.6);
     if (c.nerve < 5 && !empty) { o.dry++; empty = true; } if (c.nerve > 25) empty = false;
-    if (sim.duel.on) o.duelT += dt;
+    if (sim.duel.on) { o.duelT += dt; if (Math.abs(gap) < 40) o.close = (o.close ?? 0) + dt; }
     for (const e of sim.events) {
       if (e.t === 'near') { o.near++; if (e.squeeze) o.squeeze++; o.chain = Math.max(o.chain, e.chain); } else if (e.t === 'bump') { o.bump += e.power > 0.12 ? 1 : 0.3; if (!e.id) o.rub = (o.rub ?? 0) + 1; } else if (e.t === 'wall') o.wall++;
       else if (e.t === 'slide' && !e.on) o.slide++; else if (e.t === 'overheat') o.hot++; else if (e.t === 'pass') o.pass++; else if (e.t === 'round') o.rounds++;
@@ -104,12 +104,15 @@ if (!only || only === 'cruise') {
 
 if (!only || only === 'fork') {
   let n = 0, ok = 0, met = 0; const hits = [];
-  for (const a of PLACES) for (const b of PLACES) for (const way of [0, 1]) for (let i = 0; i < Math.max(6, N / 2); i++) {
+  // The last few went wrong once: a driver of ours stuck to its lane too long and was carried off down the other road.
+  const cases = []; for (const a of PLACES) for (const b of PLACES) for (const way of [0, 1]) for (let i = 0; i < Math.max(6, N / 2); i++) cases.push([a, b, way, i, N]);
+  cases.push(['inner', 'coast', 1, 4, 12], ['inner', 'coast', 1, 1, 12]);
+  for (const [a, b, way, i, salt] of cases) {
     const other = PLACES[(PLACES.indexOf(b) + 1 + i) % 4], two = way ? [leg('l', 5 + i, other), leg('r', 9 + i, b)] : [leg('l', 5 + i, b), leg('r', 9 + i, other)];
     const sim = new Sim(night(leg('a', 40 + i * 13, a, 'cruise', { length: 1000 }), two), { ...BASE_STATS }, () => skill(), i + 3);
     // Half of them sit on the wrong side and only make up their minds at the 250 m sign.
     let faced = false; const who = ['novice', 'decent', 'sharp'][i % 3], late = i % 4 >= 2;
-    const o = run(sim, who, { branch: way, late, max: 120, until: (s) => { const c = s.car; if (s.cars.list.some((t) => t.dir < 0 && t.s > c.s - 3 && t.leg === c.leg && (c.leg.spec.id === 'a' ? t.s > c.leg.length - K.ONE_WAY.before : t.s < K.ONE_WAY.after))) faced = true; return s.leg.spec.id !== 'a' && s.car.s > 250; } }); n++; if (faced) met++;
+    const o = run(sim, who, { branch: way, late, salt, max: 120, until: (s) => { const c = s.car; if (s.cars.list.some((t) => t.dir < 0 && t.s > c.s - 3 && t.leg === c.leg && (c.leg.spec.id === 'a' ? t.s > c.leg.length - K.ONE_WAY.before : t.s < K.ONE_WAY.after))) faced = true; return s.leg.spec.id !== 'a' && s.car.s > 250; } }); n++; if (faced) met++;
     if (sim.leg.spec.id === (way ? 'r' : 'l')) ok++; else console.log('  missed:', a, '->', b, way ? 'right' : 'left', 'seed', i, who, late ? 'late' : '', o.wrecked ? 'wrecked' : `at ${sim.leg.spec.id} ${sim.car.s.toFixed(0)}`); hits.push(o.wall + o.bump);
   }
   console.log(`Forks: ${ok}/${n} went the way they meant to, ${mean(hits).toFixed(2)} knocks each, ${met} met someone head on around the split\n`); check(ok === n, 'a fork took someone the wrong way'); check(!met, 'oncoming traffic at a fork');
@@ -124,6 +127,16 @@ if (!only || only === 'fork') {
       runs++; if (c.leg.spec.id === (way > 0 ? 'r' : 'l') && c.s > K.ONE_WAY.after && (!c.leg.spec.twoWay || (!hit && most < -K.CAR_WIDTH / 2))) own++; else (wrong[`${a} -> ${b} ${way < 0 ? 'left' : way ? 'right' : 'join'}`] ??= []).push(`lane ${lane} at ${v} m/s: d ${most.toFixed(1)}${hit ? ', wall' : ''}`);
     }
     for (const [k, l] of Object.entries(wrong)) console.log('  hands off,', k, l.length, l.slice(0, 3).join('; ')); console.log(`Hands off from any lane, every exit and closing join: ${own}/${runs} ended in their own lane\n`); check(own === runs, 'a road leads you into oncoming traffic'); }
+  // Minds made up late, from every lane on the wrong side: 420 m is enough to cross, on every pair of roads. 
+  { let went = 0, tried = 0; for (const a of PLACES) for (const b of PLACES) for (const way of [0, 1]) for (const v of [30, 45, 58]) for (let lane = 0; lane < leg('x', 1, a).lanes; lane++) {
+    const sim = new Sim(night(leg('a', 60 + v, a, 'cruise', { length: 1000 }), [leg('l', 5, b), leg('r', 9, b)]), { ...BASE_STATS }, () => null, 3), c = sim.car, D = new Driver(K.DECENT, new Rng(3)); if (c.leg.lane(lane) * (way ? 1 : -1) > 0) continue;
+    sim.quiet = true; sim.traffic = []; c.s = 580; c.d = c.leg.lane(lane); c.vs = c.speed = v; D.branch = way; for (let t = 0; t < 60 && c.leg.spec.id === 'a'; t += 1 / 60) sim.advance(1 / 60, D.step(c, [], 1 / 60)); tried++; if (c.leg.spec.id === (way ? 'r' : 'l')) went++; else console.log('  late and missed:', a, '->', b, way ? 'right' : 'left', 'lane', lane, v); }
+    console.log(`Across the road in the last 420 m: ${went}/${tried} made it\n`); check(went === tried, 'too late to change your mind at a fork'); }
+  // The nose eases a car over, straight or sideways, wherever it's met: nobody is put down somewhere else between one step and the next, nor over the join.
+  { let worst = 0, at = ''; for (const a of PLACES) for (const v of [16, 30, 45, 60]) for (const to of [95, 70, 40]) for (const d of [-0.6, -0.1, 0, 0.1, 0.6]) for (const yaw of [0, 0.6, -0.6]) for (const steer of [-1, 0, 1]) {
+    const sim = new Sim(night(leg('a', 64, a, 'cruise', { length: 1000 }), [leg('l', 5, a), leg('r', 9, a)]), { ...BASE_STATS }, () => null, 3), c = sim.car; sim.quiet = true; sim.traffic = []; c.s = 1000 - to; c.d = d; c.vs = c.speed = v; c.yaw = yaw;
+    let d0 = c.d, L = c.leg; for (let t = 0; t < 4 && !(c.leg !== L && c.s > 20); t += K.DT) { const on = c.leg; sim.advance(K.DT, { steer, throttle: 0.5, brake: 0, slide: false, boost: false, flash: false, lookBack: false }); const now = c.d + (c.leg === on ? 0 : c.leg.offset), hop = Math.abs(now - d0) / K.DT; d0 = c.d; if (hop > worst) { worst = hop; at = `${a} at ${v} m/s, ${to} m before it, d ${d}, yaw ${yaw}, steer ${steer}: ${c.leg.spec.id} ${c.s.toFixed(1)} d ${c.d.toFixed(2)}`; } } }
+    console.log(`Quickest anyone is moved sideways by the nose: ${worst.toFixed(1)} m/s (${at})\n`); check(worst < 22, 'the nose of a fork throws cars sideways'); }
   // Nobody steering at all, straight at the nose.
   let calm = 0; for (let i = 0; i < 8; i++) { const sim = new Sim(night(leg('a', 60 + i, 'bayshore', 'cruise', { length: 900 }), [leg('l', 3, 'inner'), leg('r', 4, 'coast')]), { ...BASE_STATS }, () => skill(), i); sim.quiet = true; sim.traffic = []; let w = 0; const D = new Driver(K.DECENT, new Rng(3)); for (let t = 0; t < 40 && sim.leg.spec.id === 'a'; t += 1 / 60) { D.wish = 0; D.wishWeight = 9; const go = D.step(sim.car, [], 1 / 60); sim.advance(1 / 60, sim.car.s > 640 ? { ...go, steer: 0, brake: 0, throttle: 1 } : go); w += sim.events.filter((e) => e.t === 'wall').length; } if (!w && sim.leg.spec.id !== 'a') calm++; }
   console.log(`Hands off at the split: ${calm}/8 slipped by untouched\n`); check(calm === 8, 'the nose of a fork hurts');
@@ -135,10 +148,13 @@ if (!only || only === 'duel') {
     const all = [];
     for (let i = 0; i < N; i++) { const next = [leg('l', 5 + i, place), leg('r', 9 + i, place)]; const sim = new Sim(night(leg('a', 200 + i * 17, place, 'duel', { rival: 'r', clock: 120 }), next), { ...BASE_STATS }, () => ({ ...foe }), i + 1); all.push(run(sim, who, { max: 260, branch: i % 2, until: (s, o) => o.win !== null })); }
     const T = all.filter((o) => o.win !== null);
-    rows.push({ place, rival: name, pilot: who, won: `${Math.round((100 * T.filter((o) => o.win).length) / N)}%`, undecided: N - T.length, 'median s': pc(T.map((o) => o.duelT), 0.5).toFixed(0), '10%': pc(T.map((o) => o.duelT), 0.1).toFixed(0), '90%': pc(T.map((o) => o.duelT), 0.9).toFixed(0), passes: mean(T.map((o) => o.pass)).toFixed(1), 'body lost': mean(all.map((o) => o.body)).toFixed(0), hits: mean(all.map((o) => o.bump)).toFixed(1), rubs: mean(all.map((o) => o.rub ?? 0)).toFixed(1), walls: mean(all.map((o) => o.wall)).toFixed(1), cooked: mean(all.map((o) => o.hot)).toFixed(1) });
+    rows.push({ place, rival: name, pilot: who, won: `${Math.round((100 * T.filter((o) => o.win).length) / N)}%`, undecided: N - T.length, 'median s': pc(T.map((o) => o.duelT), 0.5).toFixed(0), '10%': pc(T.map((o) => o.duelT), 0.1).toFixed(0), '90%': pc(T.map((o) => o.duelT), 0.9).toFixed(0), passes: mean(T.map((o) => o.pass)).toFixed(1), 'within 40 m': `${Math.round((100 * mean(T.map((o) => o.close ?? 0))) / Math.max(1, mean(T.map((o) => o.duelT))))}%`, 'body lost': mean(all.map((o) => o.body)).toFixed(0), hits: mean(all.map((o) => o.bump)).toFixed(1), rubs: mean(all.map((o) => o.rub ?? 0)).toFixed(1), walls: mean(all.map((o) => o.wall)).toFixed(1), cooked: mean(all.map((o) => o.hot)).toFixed(1) });
   }
   console.log('Duels'); table(rows);
   const even = rows.filter((r) => r.rival === 'even' && r.pilot === 'decent'); for (const r of even) { check(+r['median s'] > 25 && +r['median s'] < 95, `${r.place}: an even duel takes ${r['median s']} s`); }
+  // Somebody to race, not somebody to leave behind or chase: the lead changes hands, and you can nearly always see each other.
+  const near = mean(even.map((r) => parseInt(r['within 40 m']))), swaps = mean(even.map((r) => +r.passes)); console.log(`An even duel, a decent driver: the lead changes ${swaps.toFixed(1)} times, ${near.toFixed(0)}% of it within 40 m`);
+  check(swaps >= 2.5, `the lead changes ${swaps.toFixed(1)} times in an even duel`); check(near >= 70, `even rivals are out of sight: ${near.toFixed(0)}% within 40 m`);
   const w = (p, f) => mean(rows.filter((r) => r.pilot === p && r.rival === f).map((r) => parseInt(r.won)));
   console.log(`Wins   easy: ${['novice', 'decent', 'sharp'].map((p) => w(p, 'easy').toFixed(0)).join(' / ')}   even: ${['novice', 'decent', 'sharp'].map((p) => w(p, 'even').toFixed(0)).join(' / ')}   hard: ${['novice', 'decent', 'sharp'].map((p) => w(p, 'hard').toFixed(0)).join(' / ')}   (novice / decent / sharp)\n`);
   check(w('sharp', 'even') > w('novice', 'even'), 'skill does not win duels'); check(w('decent', 'easy') > 60, 'easy rivals are not easy');

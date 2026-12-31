@@ -26,7 +26,7 @@
  */
 import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
-import { Rng, clamp, damp, smooth } from '../core/rng';
+import { Rng, clamp, smooth } from '../core/rng';
 import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { CAR_LENGTH, CAR_WIDTH, DT, Rig, drive, newCar, reach } from './car';
 import type { Seen } from './driver';
@@ -52,6 +52,12 @@ const CHAIN = 4.5;
 const CLOSE = 12;
 /** Metres behind the other car in a race that its slipstream still reaches: further than behind somebody pottering home. */
 const WAKE = 52;
+/** m/s sideways, at most, that the nose of a fork eases you off it. */
+const PART = 8;
+/** Metres you have to have moved across the road, in the last couple of seconds, for a near miss to be yours. */
+const SWAY = 0.7;
+/** × the gaps in the traffic in a race: the other one is what you're racing. The mountain is empty enough as it is. */
+const DUELLING = 1.7, UP_THERE = 1;
 /** Nerve a second for whoever is well behind in a race. */
 const CHASE = 7;
 const SHOW = roadFrame(), HERE = roadFrame();
@@ -91,6 +97,8 @@ export class Sim {
   private rng: Rng;
   private done = new Set<number>();
   private beside = [9, 9];
+  /** How far you have moved across the road lately; fades over two seconds. */
+  private sway = 0;
   private guards = 0;
   private told = false;
   private inTunnel = false;
@@ -193,11 +201,11 @@ export class Sim {
   private lend(c: CarState, rig: Rig, n: number): number {
     const T = this.ahead, W = this.lent, L = c.leg, f = L.at(c.s, SHOW), ds = c.vs / Math.max(0.3, 1 - c.d * f.curv), was = c.d;
     W[n] = c.s; W[n + 1] = was; W[n + 2] = c.yaw; W[n + 3] = c.heave;
-    const mid = nose(L, c.s, CAR_WIDTH / 2), clear = mid > 0.02 && Math.abs(was) >= mid - 0.02;
+    const wide = reach(c), mid = nose(L, c.s, wide), clear = mid > 0.02 && Math.abs(was) >= mid - 0.02;
     c.s += ds * T; c.yaw += (c.yawRate - f.curv * ds) * T; c.heave = clamp(c.heave + rig.heaveV * T, -0.12, 0.14);
     // Never through a barrier or the nose of a fork, however fast it's coming.
     const edge = Math.max(Math.abs(was), L.at(c.s, SHOW).half - reach(c) - 0.06); c.d = clamp(was + c.vd * T, -edge, edge);
-    if (clear) { const least = nose(L, c.s, CAR_WIDTH / 2); if (Math.abs(c.d) < least || c.d * was < 0) c.d = Math.sign(was) * least; }
+    if (clear) { const least = nose(L, c.s, wide); if (Math.abs(c.d) < least || c.d * was < 0) c.d = Math.sign(was) * least; }
     return n + 4;
   }
   real(): void {
@@ -219,8 +227,9 @@ export class Sim {
     const c = this.car;
     this.rig.behind = this.duel.on && this.duel.gap < 0;
     drive(c, this.rig, input, this.mods, this.say);
+    this.sway += Math.abs(c.vd) * DT - (this.sway * DT) / 2;
     this.keep(c, this.rig, true);
-    if (!this.quiet) this.cars.fill(this.leg, c.s, this.mods, 1);
+    if (!this.quiet) this.cars.fill(this.leg, c.s, this.mods, this.duel.on ? (this.leg.spec.place === 'touge' ? UP_THERE : DUELLING) : 1, 0, this.duel.on);
     this.racers.length = 0; this.racers.push(c); if (this.foe) this.racers.push(this.foe.car);
     this.cars.step(c, this.racers, this.say);
     this.meet();
@@ -255,12 +264,12 @@ export class Sim {
     const wide = reach(c), f = c.leg.at(c.s, HERE), edge = f.half - wide - 0.06;
     c.scrape = 0;
     // The road parts: you're eased to one side, never stopped.
-    const mid = nose(c.leg, c.s, CAR_WIDTH / 2);
+    const mid = nose(c.leg, c.s, wide);
     const late = mid < 1 && Math.abs(c.vd) > 2.5; // still time to change your mind
     if (mid > 0.02 && Math.abs(c.d) < mid && !late) {
-      const side = Math.sign(c.d + c.vd * 0.2 + c.steer * 0.3) || 1, was = c.d;
-      c.d = Math.abs(was) < 0.25 ? damp(was, side * mid, 0.05, DT) : Math.sign(was) * mid;
-      if (c.vd * Math.sign(c.d) < 0) c.vd = 0;
+      const side = Math.abs(c.d) > 0.25 ? Math.sign(c.d) : Math.sign(c.d + c.vd * 0.2 + c.steer * 0.3) || 1, slip = Math.min(PART, (mid - Math.abs(c.d)) * 12 + 1.5);
+      // At a speed you could have steered it yourself, all of it in `vd`, so nothing drawn from it jumps.
+      c.d += side * Math.max(0, slip - Math.max(0, c.vd * side)) * DT; if (c.vd * side < slip) c.vd = Math.min(slip, Math.max(0, c.vd * side) + 45 * DT) * side;
     }
     if (Math.abs(c.d) > edge) {
       const side = Math.sign(c.d) as -1 | 1, into = Math.max(0, c.vd * side);
@@ -356,6 +365,9 @@ export class Sim {
     }
   }
 
+  /** Close is worth something if you did something: moved over for it, met it on its own side of the road, or went between two. Sitting at the edge while they file past isn't. */
+  private earned(dir: number, side: -1 | 1): boolean { return (dir < 0 && this.car.d > 0.5) || this.sway > SWAY || this.beside[side < 0 ? 1 : 0]! < 0.55; }
+
   /** You and one other car: slipstream, touching, or only just not. Everything measured comes in through N, and how much tow it gives goes out the same way. */
   private one(b: Body, dir: number, id: number, other: { car: CarState; rig: Rig } | null, t: Npc | null): void {
     const gap = N.gap, dd = N.dd, l = N.l, w = N.w, mass = N.mass, wide = N.wide, long = N.long, c = this.car, M = this.mods, touch = long + l / 2, half = wide + w / 2, side = (Math.sign(dd) || 1) as -1 | 1, v = b.vs * dir, rel = c.vs - v;
@@ -399,7 +411,7 @@ export class Sim {
     if (id && ahead > 0 && gap > 0 && ahead < rel * 0.8 && late < 0.12 && late > -0.6 && !this.brush) this.brush = -side;
     // Only just not.
     const air = Math.abs(dd) - half, reachable = NEAR + M.nearReach;
-    if (id && t && !t.siren && !this.done.has(id) && Math.abs(gap) < Math.max(1.6, Math.abs(rel) * DT * 2) && air < reachable && rel > 7) {
+    if (id && t && !t.siren && !this.done.has(id) && Math.abs(gap) < Math.max(1.6, Math.abs(rel) * DT * 2) && air < reachable && rel > 7 && this.earned(dir, side)) {
       this.done.add(id); if (this.done.size > 400) this.done.clear();
       const k = side < 0 ? 0 : 1, f = c.leg.at(c.s, HERE), wall = f.half - wide + side * c.d; // room to the barrier on the other side
       const squeeze = this.beside[1 - k]! < 0.55 || wall < 0.9, oncoming = dir < 0, power = clamp(1 - air / reachable, 0, 1);

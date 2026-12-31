@@ -1,5 +1,5 @@
 import { fractions, roadFrame } from '../core/fractions';
-import { LANE } from '../core/leg';
+import { SHOULDER } from '../core/leg';
 import { Rng, clamp, lerp } from '../core/rng';
 import type { Body, CarState, DriveInput } from '../core/types';
 import { CAR_WIDTH, DT, type Rig } from './car';
@@ -102,9 +102,10 @@ export class Driver {
     // Out, in, out: wide before the bend, tight through it.
     const near = clamp(1 - bendAt / (v * 1.1 + 12), 0, 1), sharp = clamp(Math.abs(bendK) * v * v / 9, 0, 1);
     const apex = Math.sign(bendK) * lerp(-0.45, 0.7, near) * wall * sharp;
-    const way = this.branch ?? (c.d < 0 ? 0 : 1);
+    // Beside the nose it's too late for the other road: go where you're going, don't lean on it.
+    const way = nose(L, c.s, CAR_WIDTH / 2) > 1 ? (c.d < 0 ? 0 : 1) : this.branch ?? (c.d < 0 ? 0 : 1);
     // Half on the shoulder there's hardly room between a car and the wall, and no quick way back.
-    const lanesTo = (L.spec.lanes * LANE) / 2 - CAR_WIDTH / 2 + 0.2;
+    const lanesTo = half - SHOULDER - CAR_WIDTH / 2 + 0.2; // measured from the barrier, because the road spreads before a split
     let best = 1e9, pick = c.d, held = 1e9;
     const lanes = forward(L), N = two ? 11 : 13, fork = L.next.length > 1 && c.s > L.length - 420 - (this.branch === null ? 0 : 200);
     // When the first one in the way is behind us: whoever comes after that can be dodged then.
@@ -113,7 +114,7 @@ export class Driver {
     for (let i = 0; i <= N; i++) {
       const d = i === N ? clamp(c.d, -wall, wall) : lerp(-wall, wall, i / (N - 1));
       if (open > 0 && Math.abs(d) < open) continue;
-      let cost = Math.abs(d - c.d) * 0.22 + Math.abs(d - this.aim) * STICK + Math.max(0, Math.abs(d) - wall + 0.8) * 5 + Math.max(0, Math.abs(d) - lanesTo) * EDGY;
+      let cost = Math.abs(d - c.d) * 0.22 + Math.abs(d - this.aim) * (fork ? 0.16 : STICK) + Math.max(0, Math.abs(d) - wall + 0.8) * 5 + Math.max(0, Math.abs(d) - lanesTo) * EDGY;
       if (sharp > 0.1) cost += Math.abs(d - apex) * 0.4 * M.line;
       if (this.wish !== null) cost += Math.abs(d - this.wish) * this.wishWeight;
       if (fork) {
