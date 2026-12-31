@@ -66,10 +66,10 @@ void natGround(int k, inout Surf s) {
     float wall = smoothstep(0.75, 0.6, abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y)) * step(4.0, abs(vRoad.y) - uHalf) * step(abs(vRoad.y) - uHalf, 36.0); // terrace walls: stones laid dry, grass hanging over the lip
     s.color = natTones(s.color, v, 0.05);
     if (wall > 0.01) {
-      vec2 g = vec2(vRoad.x * 1.25, vWorld.y * 2.3 + texture(tPaint, vRoad.xz * 0.05).r * 1.6); g.x += floor(g.y) * 0.5 + (hash(floor(g.yy)) - 0.5) * 0.4; vec2 c = floor(g), f = fract(g) + (texture(tPaint, vec2(vRoad.x, vWorld.y) * 0.2).rg - 0.5) * 0.4;
+      vec2 g = vec2(vRoad.x * 1.9, vWorld.y * 3.3 + texture(tPaint, vRoad.xz * 0.05).r * 1.6); g.x += floor(g.y) * 0.5 + (hash(floor(g.yy)) - 0.5) * 0.4; vec2 c = floor(g), f = fract(g) + (texture(tPaint, vec2(vRoad.x, vWorld.y) * 0.2).rg - 0.5) * 0.4;
       float joint = smoothstep(0.15, 0.05, min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y))) * exp(-vDist * 0.012);
       vec3 rock = mix(natTones(vec3(0.21, 0.2, 0.21) * (0.75 + 0.5 * hash(c + 3.0)), v + hash(c) * 0.2 - 0.05, 0.04), vec3(0.035, 0.06, 0.05), joint);
-      s.color = mix(s.color, mix(rock, natTones(vec3(0.08, 0.16, 0.08), v, 0.05), smoothstep(0.55, 0.62, b.r + (a.g - 0.5) * 0.4) * 0.8), wall);
+      s.color = mix(s.color, mix(rock, natTones(vec3(0.08, 0.16, 0.08), v, 0.05), smoothstep(0.58, 0.72, b.r + (a.g - 0.5) * 0.7) * 0.7), wall);
     }
   }
   s.drift = 0.6; natMist(s);

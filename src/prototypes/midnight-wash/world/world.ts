@@ -28,6 +28,8 @@ export class World {
   private job: Job | null = null;
   private want: { key: string; leg: Leg; from: number; twin: -1 | 0 | 1 }[] = [];
   private parked = false;
+  /** How much the air already belongs to each place. */
+  private at: PlaceMix | null = null;
   private lastLeg: Leg | null = null; private lastS = -1;
   private paint = worldMaterial();
   private glow = glowMaterial();
@@ -90,14 +92,17 @@ export class World {
     const root = new THREE.Group(), leg = ctx.leg, geos: THREE.BufferGeometry[] = [], born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
-    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0 }, last = lampEnd(leg);
+    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, haze: new THREE.Vector3() }, last = lampEnd(leg);
     const own = (mesh: THREE.Mesh, tunnel: number): void => {
       mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
         was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value;
         shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1);
+        // A place you haven't reached yet sinks into the far backdrop of the one you're in, and clears as its own air takes over.
+        const far = this.at ? 1 - this.at[leg.spec.place] : 0, d = shared.uHazeDensity, h = shared.uHaze.value; was.density = d.value; was.haze.copy(h);
+        d.value *= 1 + 1.7 * far; h.lerp(shared.uFar.value, 0.3 * far);
         (material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
       };
-      mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = 1e9; };
+      mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = 1e9; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
     for (const m of [ctx.solid, inside]) if (!m.empty) { const geo = m.build(), mesh = new THREE.Mesh(geo, this.paint); own(mesh, m === inside ? 1 : 0); geos.push(geo); root.add(mesh); }
     if (ctx.glows.size.length) {
@@ -111,7 +116,7 @@ export class World {
   }
 
   /** Per frame, before drawing. */
-  frame(leg: Leg, s: number, at: PlaceMix, speed = 40): void { this.sky.frame(leg, s, at); this.oncoming.frame(leg, s); this.coast.frame(leg, s, speed); this.bay.frame(leg, s, speed); shared.uHalf.value = leg.at(s).half; }
+  frame(leg: Leg, s: number, at: PlaceMix, speed = 40): void { this.at = at; this.sky.frame(leg, s, at); this.oncoming.frame(leg, s); this.coast.frame(leg, s, speed); this.bay.frame(leg, s, speed); shared.uHalf.value = leg.at(s).half; }
   /** Put the road away and leave the sky, while something else (the rest area) stands in its place. */
   park(on: boolean): void { this.parked = on; for (const b of this.built.values()) b.root.visible = !on; this.oncoming.root.visible = !on; this.coast.root.visible = !on; if (on) this.bay.clear(); this.sky.snap(); }
   /** Forget everything, for a new night. */

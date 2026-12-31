@@ -14,6 +14,8 @@ void main() {
   if (uShape > 0.5) { // a flat ribbon that keeps its face to you, swept round the tower
     float side = position.x < 0.0 ? -1.0 : 1.0, a = uTurn + (side < 0.0 ? 3.14159 : 0.0); vec3 o = modelMatrix[3].xyz, d = vec3(cos(a), 0.0, sin(a)), at = o + d * uv.x * uLen.x;
     vShow = smoothstep(0.05, 0.75, length(cross(d, normalize(cameraPosition - o)))); // edge on, there's nothing to see
+    // Only a beam while you can see where it comes from: with the tower behind you it's just a pale smear along the horizon.
+    vec4 tower = viewMatrix * vec4(o, 1.0); vShow *= smoothstep(-0.05, 0.35, -tower.z / length(tower.xyz));
     vec3 across = normalize(cross(d, cameraPosition - at) + vec3(0.0, 1e-3, 0.0)); w = vec4(at + across * (uv.y - 0.5) * mix(1.6, uLen.y, uv.x), 1.0);
   }
   vAt = w.xyz; vec4 v = viewMatrix * w; vFar = length(v.xyz); gl_Position = projectionMatrix * v;
@@ -22,7 +24,7 @@ const LIGHT_FRAG = /* glsl */ `precision highp float; in vec2 vQ; in float vFar,
 ${OUT}
 void main() {
   float k; vec4 p = texture(tPaint, uShape > 0.5 ? vec2(vQ.x * 1.6 - uTime * 0.01, vQ.y * 0.4) : vec2(vAt.x + vAt.z, vAt.x - vAt.z) * 0.045 + vec2(0.0, uTime * 0.03));
-  if (uShape > 0.5) { float e = 1.0 - abs(vQ.y - 0.5) * 2.0; k = vShow * 0.55 * smoothstep(0.0, 0.95, e + (p.r - 0.5) * 0.25) * pow(1.0 - vQ.x, 1.5) * (0.75 + 0.5 * p.g); }
+  if (uShape > 0.5) { float e = 1.0 - abs(vQ.y - 0.5) * 2.0; k = vShow * 0.55 * smoothstep(70.0, 190.0, vFar) * smoothstep(0.0, 0.95, e + (p.r - 0.5) * 0.25) * pow(1.0 - vQ.x, 1.5) * (0.75 + 0.5 * p.g); }
   else { float e = smoothstep(0.0, 0.09, vQ.x) * smoothstep(1.0, 0.91, vQ.x); k = e * exp(-vQ.y * 2.6) * smoothstep(0.36 + vQ.y * 0.2, 0.5 + vQ.y * 0.2, p.r); }
   vec3 c = uColor * k * uElectric * exp(-vFar * uHazeDensity * 0.6); oColor = vec4(c, k * 0.25); oGuide = vec4(0.0);
 }`;
@@ -47,7 +49,7 @@ export class CoastLive {
     const g = new THREE.BufferGeometry(), N = 10, P: number[] = [], U: number[] = [];
     for (const s of [-1, 1]) for (let i = 0; i < N; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) { P.push(s, 0, 0); U.push((i + a) / N, b); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); this.bin.push(g);
-    this.beam = new THREE.Mesh(g, light(1, [0.62, 0.54, 0.36], [340, 34])); this.beam.frustumCulled = false; this.beam.renderOrder = 4; this.root.add(this.beam);
+    this.beam = new THREE.Mesh(g, light(1, [0.62, 0.54, 0.36], [230, 15])); this.beam.frustumCulled = false; this.beam.renderOrder = 4; this.root.add(this.beam);
   }
 
   /** Call every frame with the road you're on. */

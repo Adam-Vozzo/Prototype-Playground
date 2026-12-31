@@ -49,7 +49,7 @@ function profileOf(leg: Leg, hill: -1 | 1): Profile {
     const e = height(leg, s), n = lay(x * 0.011, z * 0.011), f = lay(x * 0.05 + 40, z * 0.05), far = smooth(4, 40, o), rest = -9 * smooth(0, 60, o);
     if (side === hill) {
       const wall = leg.inTunnel(s) ? 0 : wallHeight(leg, s), up = 0.5 * o * (0.5 + n) + 34 * smooth(10, 120, o) * (0.45 + n) + 30 * smooth(90, 230, o) + (f - 0.5) * 5 * far;
-      return wall * Math.exp(-o / 22) + lerp(rest, up, e);
+      return wall * Math.exp(-o / 22) + lerp(rest, up, e * (leg.from ? smooth(-30, 30 + o * 1.3, s) * (1 - smooth(80, 195, o) * (1 - smooth(500, 1100, s))) : 1)); // after a fork the hill starts as a hill, with a back to it, not a cut slab seen from the road before
     }
     const down = -Math.max(0, o - 1.5) * 0.62 * (0.6 + n * 0.7) * (1 - 0.6 * smooth(20, 140, o)) + (f - 0.5) * 4 * far;
     return lerp(rest, down, e) - 0.25 * smooth(0, 1.4, o);

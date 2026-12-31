@@ -5,10 +5,10 @@ import { BOSSES, RIVALS, rivalById } from './rivals';
 
 interface Place { lanes: number; twoWay: boolean; twist: number; length: number; sign: [string, string] }
 export const PLACES: Record<PlaceId, Place & { say: string }> = {
-  bayshore: { lanes: 3, twoWay: false, twist: 0.4, length: 4100, sign: ['湾岸線', 'BAYSHORE'], say: 'Wide and very fast' },
-  inner: { lanes: 2, twoWay: false, twist: 0.6, length: 3200, sign: ['都心環状', 'INNER LOOP'], say: 'Tight, bright, tunnels' },
-  touge: { lanes: 2, twoWay: true, twist: 0.7, length: 2250, sign: ['霧見峠', 'KIRIMI PASS'], say: 'Hairpins and cedars' },
-  coast: { lanes: 2, twoWay: true, twist: 0.5, length: 3100, sign: ['潮風街道', 'SHIOKAZE'], say: 'Sea road, two-way' },
+  bayshore: { lanes: 3, twoWay: false, twist: 0.4, length: 4700, sign: ['湾岸線', 'BAYSHORE'], say: 'Wide and very fast' },
+  inner: { lanes: 2, twoWay: false, twist: 0.6, length: 3700, sign: ['都心環状', 'INNER LOOP'], say: 'Tight, bright, tunnels' },
+  touge: { lanes: 2, twoWay: true, twist: 0.7, length: 2600, sign: ['霧見峠', 'KIRIMI PASS'], say: 'Hairpins and cedars' },
+  coast: { lanes: 2, twoWay: true, twist: 0.5, length: 3600, sign: ['潮風街道', 'SHIOKAZE'], say: 'Sea road, two-way' },
 };
 
 /** One leg of road, made the same way for the run and for test stages. */
@@ -67,7 +67,7 @@ export class Night implements RoutePlan {
     const r = new Rng(hash('weather', seed)), from = r.range(60, 300);
     // The very first night starts dry and gets one good downpour in act two.
     this.front = gentle ? { from: 210, to: 330, power: 0.8 } : r.chance(0.85) ? { from, to: from + r.range(80, 170), power: r.range(0.5, 1) } : { from: 999, to: 999, power: 0 };
-    this.first = legSpec('0', hash('first', seed), 'bayshore', 'cruise', 0, { length: 2700, weather: { rain: 0, wet: 0.4, fog: 0 } });
+    this.first = legSpec('0', hash('first', seed), 'bayshore', 'cruise', 0, { length: 3000, weather: { rain: 0, wet: 0.4, fog: 0 } });
     this.specs.set('0', this.first);
   }
   spec(id: string): LegSpec | undefined {
@@ -117,7 +117,7 @@ export class Night implements RoutePlan {
         const p = r.pick(who.places.filter((x) => !taken.has(x)));
         met.add(who.id); taken.add(p); done[i] = make(i, p, kind, who.id);
       } else {
-        const free = all.filter((p) => !taken.has(p) && p !== here.place), p = r.pick(kind === 'parking' ? free.filter((x) => x !== 'touge') : free);
+        const free = all.filter((p) => !taken.has(p) && p !== here.place), p = r.pick(kind === 'parking' || (kind === 'patrol' && act === 1) ? free.filter((x) => x !== 'touge') : free); // nowhere to run from the police up there, yet
         taken.add(p); done[i] = make(i, p, kind);
       }
     }

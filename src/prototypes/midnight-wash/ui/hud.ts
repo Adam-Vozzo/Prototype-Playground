@@ -48,11 +48,11 @@ export class Hud {
     this.duel = el('mw-duel', el('mw-side mw-you', text('span', 'mw-duel-name', 'You'), el('mw-track', this.you)), el('mw-duel-mid', this.gap.node, this.rounds), el('mw-side mw-them', el('mw-duel-name', this.who.node, this.seal), el('mw-track', this.them)));
     this.job = el('mw-job', this.jobWord.node, el('mw-track', this.jobFill));
     const ring = el('mw-ring'), knob = el('mw-knob'), b = ['Boost', 'Brake', 'Flash'].map((n) => el(`mw-touch-b mw-touch-${n.toLowerCase()}`, text('span', '', n))); this.touch = { box: el('mw-touch', ring, knob, ...b), ring, knob, b };
-    this.slot.append(this.say);
+    this.slot.append(this.cue, this.say);
     this.root.append(
       el('mw-top', el('mw-clock', this.clock.node, el('mw-where', this.place.node, this.purse.node), dots), this.duel, this.pause),
       el('mw-gauges', this.bodyBox, el('mw-bars', this.nerveBox, this.heatBox)), el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')),
-      this.slot, this.job, this.near, this.tow, this.notes, this.cue, this.pager, this.touch.box);
+      this.slot, this.job, this.near, this.tow, this.notes, this.pager, this.touch.box);
     for (const e of [this.duel, this.say, this.pager, this.near, this.tow, this.cue, this.job]) flag(e, 'off', true);
   }
 
@@ -181,16 +181,16 @@ export class Hud {
   private cueText(q: Cue, m: 'keys' | 'touch' | 'pad'): (Node | string)[] {
     const P = (a: Parameters<typeof press>[1]): HTMLElement => press(m, a), who = this.game.sim.rival ? rivalById(this.game.sim.rival.id).name.replace(/^(\w+) \w+$/, '$1') : 'them';
     switch (q) {
-      case 'go': return m === 'touch' ? ['Slide ', P('steer'), ' to steer. The car goes by itself.'] : [P('go'), ' to drive, ', P('steer'), ' to steer'];
+      case 'go': return m === 'touch' ? ['Slide ', P('steer'), ' to steer'] : [P('go'), ' to drive, ', P('steer'), ' to steer'];
       case 'near': return ['Pass cars closely. Near misses fill your nerve.'];
       case 'boost': return ['Hold ', P('boost'), ' to spend nerve on speed'];
-      case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to flash your lights and race ${who === 'Madam' ? 'Kuroda' : who}`];
+      case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to race ${who === 'Madam' ? 'Kuroda' : who}`];
       case 'slide': return m === 'touch' ? ['Hold ', P('slide'), ' while steering hard to slide'] : ['Hold ', P('slide'), ' into a corner to slide'];
       case 'heat': return ['Engine’s hot. Ease off the boost, find clean air.'];
       case 'fork': return ['Two roads. Keep to the side you want.'];
-      case 'duel': return ['Get in front. Whoever’s behind loses spirit, faster the further back.'];
+      case 'duel': return ['Get in front. Whoever’s behind loses spirit.'];
       case 'cargo': return ['Something fragile’s aboard. Brake gently, hit nothing.'];
-      case 'law': return ['Police on this road. Near misses pay triple, and get noticed.'];
+      case 'law': return ['Police about. Near misses pay triple, and get noticed.'];
     }
   }
 

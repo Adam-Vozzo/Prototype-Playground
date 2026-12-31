@@ -122,6 +122,9 @@ export class Sprites {
     O[o + 12] = s; O[o + 13] = d; O[o + 14] = h; O[o + 15] = seed; O[o + 16] = age; O[o + 17] = turn; O[o + 18] = squash; O[o + 19] = glow;
   }
 
+  /** A stroke on the picture itself, from (x0, y0) to (x1, y1) in halves of its short side from the middle. */
+  stroke(kind: number, x0: number, y0: number, x1: number, y1: number, width: number, seed: number, age: number, r: number, g: number, b: number, a: number): void { this.write(x0, y0, x1, y1, width, 0, 0, kind, r, g, b, a, 0, 0, 0, seed, age, 0, 1, 0); }
+
   /** Hand this frame's drawings to the GPU. */
   flush(): void {
     this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0;

@@ -77,5 +77,18 @@
   "ui-parking-wide": { "viewport": [844, 390], "screen": "parking" },
   "ui-wrecked-wide": { "viewport": [844, 390], "screen": "wrecked" },
   "ui-pause-wide": { "viewport": [844, 390], "screen": "pause" },
-  "ui-garage-wide": { "viewport": [844, 390], "screen": "garage" }
+  "ui-garage-wide": { "viewport": [844, 390], "screen": "garage" },
+  "ui-hint-fork": { "screen": "hint-fork" },
+  "ui-hint-fork-phone": { "viewport": [390, 844], "screen": "hint-fork" },
+  "ui-hint-fork-wide": { "viewport": [844, 390], "screen": "hint-fork" },
+  "ui-hint-duel": { "screen": "hint-duel" },
+  "ui-hint-duel-phone": { "viewport": [390, 844], "screen": "hint-duel" },
+  "ui-hint-duel-wide": { "viewport": [844, 390], "screen": "hint-duel" },
+  "ui-cue-wide": { "viewport": [844, 390], "screen": "cue" },
+  "ui-flash-wide": { "viewport": [844, 390], "screen": "flash" },
+  "ui-cue-small": { "viewport": [960, 540], "screen": "cue" },
+  "ui-flash-small": { "viewport": [960, 540], "screen": "flash" },
+  "ui-hint-fork-small": { "viewport": [960, 540], "screen": "hint-fork" },
+  "ui-hint-duel-small": { "viewport": [960, 540], "screen": "hint-duel" },
+  "ui-near-small": { "viewport": [960, 540], "screen": "near" }
 }

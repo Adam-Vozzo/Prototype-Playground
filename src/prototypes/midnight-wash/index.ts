@@ -29,13 +29,14 @@ export const mount: MountFn = async (root, { signal }) => {
   const game = new Game(); game.invited = Math.floor(Number(query.get('night'))) || 0; let view: View;
   try { view = new View(canvas, game); }
   catch { wait.remove(); box.append(sorry('No paint tonight', 'This needs WebGL, and the browser wouldn’t give us any. Turning on hardware acceleration, or another browser, usually does it.')); return; }
-  const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)'), S = game.save.set;
+  const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let wearing = '';
   const look = (): void => {
     const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, paint = carById(id).paints[game.save.paint[id] ?? 0]!, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, paint.name, ...parts].join();
     if (key !== wearing) { wearing = key; view.drive({ id, paint: asLight(paint.rgb), parts }); }
   };
   const apply = (): void => {
+    const S = game.save.set;
     view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };

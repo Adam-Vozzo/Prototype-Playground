@@ -24,6 +24,19 @@ export function layer(name: string, light: boolean, vertexShader: string, fragme
 }
 export function disposeLayers(): void { for (const m of made) m.dispose(); made.length = 0; }
 
+/**
+ * Water, smoke and lamp trails hang between you and the car they came off. Drawn at their own depth they'd cover its back and
+ * leave its ink lines showing: a see-through car. So they keep their place in the picture but take the depth of the road
+ * seen through them: everything standing on that road hides them. `h`: height over the road.
+ */
+export const BEYOND = /* glsl */ `
+uniform vec3 uRoadUp;
+float beyond(vec3 at, float h, vec4 clip) {
+  vec3 ray = at - cameraPosition; float eye = h - dot(ray, uRoadUp), k = eye > h + 0.02 ? eye / (eye - h) : 9.0; // eye: the camera's height over the same road
+  float z = -clip.w * clamp(k * 0.98, 0.25, 1.0 + 14.0 / max(clip.w, 0.1)); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * clip.w;
+}
+`;
+
 export const PAINT_OUT = /* glsl */ `
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oGuide;
 /** c: colour, a: how much it covers, wipe: 1 hides the ink lines underneath. */
@@ -32,24 +45,31 @@ void lay(vec3 c, float a, float wipe) { oColor = vec4(c * a, a); oGuide = vec4(v
 void shine(vec3 c, float a) { oColor = vec4(c * a, a * 0.85); oGuide = vec4(0.0); }
 `;
 
-/** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20+ lie flat on the road. */
+/** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–29 lie flat on the road, 30+ are strokes on the picture itself. */
 export const S = {
   PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6, INK: 7,
   SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, ROOST: 14, SWISH: 15,
   RING: 20, SHEET: 21,
+  SPEED: 30, STREAK: 31, BLOT: 33,
 } as const;
 
 export const SPRITE_VERT = /* glsl */ `
 precision highp float;
 in vec4 iAt, iAxis, iCol, iRoad, iLife;
 // iAt: where, size · iAxis: which way, kind · iCol: pigment, strength · iRoad: s, d, h, seed · iLife: age 0–1, turn, squash, glow
-uniform float uFrame;
-${LIGHT}
+uniform float uFrame, uAspect;
+${LIGHT}${BEYOND}
 out vec2 vQ; out vec3 vLit, vShade, vHue; flat out vec4 vInfo; flat out vec2 vTurn; flat out float vKind; out float vAlpha;
 void main() {
   float kind = floor(iAxis.w + 0.5), size = iAt.w; vec2 q = position.xy; vQ = q; vKind = kind;
   vInfo = vec4(iLife.x, iRoad.w, floor(uFrame + iRoad.w * 7.0), iLife.w); vTurn = vec2(cos(iLife.y), sin(iLife.y)); vHue = iCol.rgb; vAlpha = iCol.a;
   vec3 toEye = cameraPosition - iAt.xyz; float dist = length(toEye);
+  if (kind > 29.5) {
+    // iAt: x, y, to x, to y, in halves of the picture's short side · iAxis.x: half width
+    bool blot = kind > 32.5; vec2 a = iAt.xy, along = iAt.zw - a, side = normalize(vec2(-along.y, along.x) + 1e-5), p = blot ? a + q * iAxis.x : a + along * (q.y * 0.5 + 0.5) + side * q.x * iAxis.x;
+    vInfo.z = floor(uFrame); if (!blot) vQ.y = q.y * 0.5 + 0.5; if (kind < 30.5) vHue *= mix(uAmbUp * 0.8 + uHaze * 0.7 + uLamp * 0.25 * uElectric, uLamp * 0.75, uTunnel * 0.8);
+    vLit = vShade = vHue; gl_Position = vec4(uAspect > 1.0 ? vec2(p.x / uAspect, p.y) : vec2(p.x, p.y * uAspect), -1.0, 1.0); return;
+  }
   vec3 w;
   if (kind < 9.5) {
     // Never let one puff swallow the picture: it thins, then goes, as it reaches the lens.
@@ -66,6 +86,7 @@ void main() {
     w = iAt.xyz + (fwd * q.y * iLife.z + side * q.x) * size;
   }
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
+  if (kind < 2.5 || kind == ${S.ROOST}.0) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
   if (vAlpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   vec3 lamp = lampLight(iRoad.xyz, vec3(0.0, 1.0, 0.0)); lamp /= 1.0 + 0.9 * max(lamp.r, max(lamp.g, lamp.b)); // right under a lamp it warms, never burns out
   // A lit tone that takes the lamp's colour and a shade tone that keeps the night's.
@@ -109,7 +130,19 @@ in vec2 vQ; in vec3 vLit, vShade, vHue; flat in vec4 vInfo; flat in vec2 vTurn; 
 ${NOISE}${PAINT_OUT}${SHAPES}${BLOOM}
 void main() {
   vec2 q = vQ; float t = vInfo.x, seed = vInfo.y, fr = vInfo.z; int k = int(vKind + 0.5);
-  if (k == ${S.PUFF}) {
+  if (k == ${S.SPEED}) {
+    float y = q.y, w = pow(y, 0.6) * (1.0 - 0.25 * y), d = abs(q.x) / max(w, 0.01); if (d > 1.0) discard;
+    float dry = vnoise(vec2(q.x * 5.0 + seed * 80.0, y * 0.8)) * 0.6 + vnoise(vec2(q.x * 13.0 + seed * 20.0, y * 2.6)) * 0.4;
+    float a = smoothstep(-0.03, 0.03, dry - 0.62 + 0.26 * y) * vAlpha * smoothstep(0.0, 0.35, y); if (a < 0.01) discard; lay(vHue, a, 0.0);
+  } else if (k == ${S.STREAK}) {
+    // A dry brush whipped past: it lands heavy, then the hairs part.
+    float y = q.y, s = abs(seed), bow = q.x + (y - y * y) * 1.1 * sign(seed), w = 0.5 * pow(y, 0.7) * (1.0 - 0.6 * smoothstep(0.75, 1.0, y)), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
+    float hair = vnoise(vec2(bow * 9.0 + s * 70.0, y * 1.1)) * 0.6 + vnoise(vec2(bow * 24.0 + s * 30.0, y * 2.4)) * 0.4;
+    float a = step(0.4 + 0.3 * d * d + 0.16 * (1.0 - y) + t * 0.42, hair + 0.08) * vAlpha * smoothstep(0.0, 0.12, y) * (1.0 - t * t); if (a < 0.01) discard;
+    lay(vHue, a, 0.0);
+  } else if (k == ${S.BLOT}) {
+    vec2 ink = inkBloom(q, seed, t); if (ink.x < 0.01) discard; lay(vHue * mix(1.1, 0.55, ink.y), ink.x * vAlpha, 0.0);
+  } else if (k == ${S.PUFF}) {
     if (dot(q, q) > 1.0) discard;
     float n = vnoise(q * 2.3 + seed * 40.0), rough = (vnoise(q * 7.0 + seed * 13.0 + fr * 3.1) - 0.5) * 0.06;
     float d = cloud(q, seed, fr, vTurn) + rough; if (d > 0.0) discard;

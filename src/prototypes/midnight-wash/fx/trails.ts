@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Leg } from '../core/leg';
 import { NOISE, shared } from '../paint/materials';
-import { fxUniforms, layer, PAINT_OUT } from './brush';
+import { BEYOND, fxUniforms, layer, PAINT_OUT } from './brush';
 import { locate } from './sprites';
 
 const N = 60, GAP = 1 / 50, ACROSS = 2;
@@ -26,8 +26,6 @@ class Path {
  */
 export class Trails {
   readonly mesh: THREE.Mesh;
-  /** The car each ribbon belongs to (you, rival): where it stands and its right-hand side. */
-  private at = [new THREE.Vector4(), new THREE.Vector4()]; private right = [new THREE.Vector3(), new THREE.Vector3()]; private up = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)];
   private paths: Path[]; private geo = new THREE.BufferGeometry();
   private pos: Float32Array; private info: Float32Array; private more: Float32Array; private index: Uint16Array;
   private nv = 0; private ni = 0;
@@ -39,20 +37,13 @@ export class Trails {
     add('position', this.pos, 3); add('aU', this.info, 4); add('aP', this.more, 4);
     const ix = new THREE.BufferAttribute(this.index, 1); ix.setUsage(THREE.DynamicDrawUsage); this.geo.setIndex(ix);
     const m = layer('trails', true, /* glsl */ `
-precision highp float; in vec4 aU; in vec4 aP; out vec4 vU; out vec4 vP; out float vNear; out vec3 vW; uniform float uHazeDensity;
-void main() { vU = aU; vP = aP; vW = position; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; }`, /* glsl */ `
-precision highp float; in vec4 vU; in vec4 vP; in float vNear; in vec3 vW; uniform float uElectric, uFrame, uWet; uniform mat4 projectionMatrix;
-uniform vec4 uAt[2]; uniform vec3 uRight[2], uUp[2];
+precision highp float; in vec4 aU; in vec4 aP; out vec4 vU; out vec4 vP; out float vNear; uniform float uHazeDensity;
+${BEYOND}
+void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; if (aU.w < 0.5) gl_Position.z = beyond(position, aP.w, gl_Position); }`, /* glsl */ `
+precision highp float; in vec4 vU; in vec4 vP; in float vNear; uniform float uElectric, uWet;
 ${NOISE}${PAINT_OUT}
-/** The line leaves the lamps towards you, so it would cross the car's own back. Seen through the car it counts as lying on the road beyond: the car hides it. */
-float behind(int c) {
-  vec3 ray = vW - cameraPosition; float fall = dot(ray, uUp[c]), k = 1.0;
-  if (fall < -1e-3) { float reach = dot(uAt[c].xyz - cameraPosition, uUp[c]) / fall, side = abs(dot(cameraPosition + ray * max(1.0, uAt[c].w / max(length(ray), 0.1)) - uAt[c].xyz, uRight[c])); if (side < 2.9) k = max(1.0, reach * 0.97); }
-  float z = (viewMatrix * vec4(cameraPosition + ray * k, 1.0)).z; return 0.5 - 0.5 * (projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z;
-}
 void main() {
-  // vU: age 0–1, across -1…1, metres of stroke, 0 in the air / 1 lying on the road · vP: power, seed, warmth, whose
-  gl_FragDepth = vU.w > 0.5 ? gl_FragCoord.z : behind(int(vP.w + 0.5));
+  // vU: age 0–1, across -1…1, metres of stroke, 0 in the air / 1 lying on the road · vP: power, seed, warmth, height
   float u = vU.x, v = vU.y, p = vP.x, m = vU.z;
   if (vU.w > 0.5) { // its light smeared down the wet road
     float n = vnoise(vec2(v * 4.0 + vP.y * 40.0, m * 0.4)), a = smoothstep(1.0, 0.0, abs(v)) * (0.4 + 0.6 * n) * (1.0 - u) * (1.0 - u) * smoothstep(0.0, 0.05, u) * p * (0.2 - 0.1 * uWet) * vNear * uElectric;
@@ -66,18 +57,13 @@ void main() {
   // The lamp itself burns through the middle for the first stretch.
   float core = smoothstep(0.0, 0.05, 0.34 - abs(v + (hair - 0.5) * 0.35) - u * 1.7);
   vec3 c = mix(body * mix(1.0, 0.66, pool), mix(vec3(2.1, 0.75, 0.45), vec3(2.4, 1.5, 0.7), vP.z), core);
-  float a = max(full * mix(0.9, 0.5, u), 0.3 * (1.0 - u) * (1.0 - u)) * (1.0 - smoothstep(0.7, 1.0, u)) * smoothstep(0.08, 0.5, p) * smoothstep(0.0, 0.2, edge) * vNear * mix(0.3, 1.0, uElectric);
+  float a = max(full * mix(0.9, 0.5, u), 0.3 * (1.0 - u) * (1.0 - u)) * (1.0 - smoothstep(0.7, 1.0, u)) * smoothstep(0.08, 0.5, p) * smoothstep(0.0, 0.2, edge) * vNear * mix(0.26, 0.8, uElectric);
   if (a < 0.01) discard; oColor = vec4(c * a, a * mix(0.34, 0.85, core)); oGuide = vec4(0.0);
-}`, { ...fxUniforms, uWet: shared.uWet, uAt: { value: this.at }, uRight: { value: this.right }, uUp: { value: this.up } });
+}`, { ...fxUniforms, uWet: shared.uWet });
     this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false;
   }
 
   begin(): void { this.nv = this.ni = 0; }
-  /** Where car `i` stands this frame, so its own ribbons pass behind it. */
-  car(i: number, leg: Leg, s: number, d: number, yaw: number, eye: THREE.Vector3): void {
-    const a = locate(leg, s, d, 0), c = Math.cos(yaw), n = Math.sin(yaw); this.at[i]!.set(a.x, a.y, a.z, Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z));
-    this.right[i]!.set(a.rx * c - a.fx * n, a.ry * c - a.fy * n, a.rz * c - a.fz * n); this.up[i]!.set(a.ry * a.fz - a.rz * a.fy, a.rz * a.fx - a.rx * a.fz, a.rx * a.fy - a.ry * a.fx); if (this.up[i]!.y < 0) this.up[i]!.negate(); this.up[i]!.normalize();
-  }
 
   /** Draw one lamp's ribbon. `speed`: the car's, `hold`: how much of it the paint keeps, `life`: seconds until it's dry, `fling`: m/s it leaves the lamp sideways, `wash`: the least its light shows on the road. */
   lamp(i: number, leg: Leg, s: number, d: number, h: number, power: number, warm: number, speed: number, hold: number, life: number, width: number, fling: number, wash: number, eye: THREE.Vector3, dt: number): void {
@@ -86,6 +72,7 @@ void main() {
     while (p.count && V[((p.head - p.count + 1 + N) % N) * 7 + 4]! > life) p.count--;
     if (dt > 0 && p.since >= GAP) { p.since = Math.min(p.since - GAP, GAP); p.push(leg, s, d, h, power, fling); }
     if (p.count < 2) return; let most = power; for (let k = 0; k < p.count; k++) most = Math.max(most, V[((p.head - k + N) % N) * 7 + 3]!);
+    if (most < 0.08 && shared.uElectric.value < 0.1) return;
     for (let layer = most > 0.08 ? 0 : 1; layer < 2; layer++) {
       const from = this.nv; let px = 0, py = 0, pz = 0, ox = 0, oy = 0, oz = 0, rows = 0;
       for (let k = -1; k < p.count; k++) {
@@ -109,7 +96,7 @@ void main() {
         for (let e = -1; e <= 1; e += 2) {
           const q = this.nv++, a = q * 3, b = q * 4, M = this.more;
           this.pos[a] = x + wx * w * e; this.pos[a + 1] = y + wy * w * e; this.pos[a + 2] = z + wz * w * e;
-          this.info[b] = age; this.info[b + 1] = e; this.info[b + 2] = live ? p.run : V[o + 5]!; this.info[b + 3] = layer; M[b] = layer ? Math.max(pw, wash) : pw; M[b + 1] = p.seed; M[b + 2] = warm; M[b + 3] = i >> 1;
+          this.info[b] = age; this.info[b + 1] = e; this.info[b + 2] = live ? p.run : V[o + 5]!; this.info[b + 3] = layer; M[b] = layer ? Math.max(pw, wash) : pw; M[b + 1] = p.seed; M[b + 2] = warm; M[b + 3] = live ? h : V[o + 2]!;
         }
         rows++;
       }

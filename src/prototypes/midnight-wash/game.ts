@@ -49,7 +49,7 @@ export class Game {
   invited = 0;
   begin(seed = this.invited || 1 + ((Math.random() * 999999) | 0)): void {
     const s = this.save, first = s.nights === 0 && !this.invited; this.invited = 0;
-    this.use(new Run(first ? 1996 : seed, { car: s.car, glove: s.glove || undefined, seenSunrise: s.dawns > 0, first, known: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten])) })); this.go('drive');
+    this.use(new Run(first ? 1996 : seed, { car: s.car, glove: s.glove || undefined, seenSunrise: s.dawns > 0, first, known: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten + m.lost * 0.6])) })); this.go('drive');
   }
 
   /** One frame of the evening. The driver has the wheel only while driving. */

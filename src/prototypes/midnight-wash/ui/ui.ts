@@ -20,7 +20,7 @@ export class Ui {
   private byKeys = false;
   private page: HTMLElement | null = null; private over: HTMLElement | null = null; private back: Element | null = null;
   private art: HTMLCanvasElement | null = null; private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
-  private wiping = false; private pad = { was: 0, hold: 0 };
+  private wiping = false; /** Sound is paused with the game, even if the game's been swapped for another. */ private held = false; private pad = { was: 0, hold: 0 };
   private desk: Desk;
 
   constructor(private game: Game, private hands: Hands = {}) {
@@ -36,6 +36,7 @@ export class Ui {
   /** Called whenever game.phase changes. */
   phase(): void {
     const { game } = this, p = game.phase, driving = p === 'drive'; this.uncover(false);
+    if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); }
     const next = p === 'title' ? titlePage(this.desk, (this.art ??= title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5))) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
     flag(this.hudBox.root, 'away', !driving); flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking') this.hudBox.reset();
@@ -54,7 +55,7 @@ export class Ui {
 
   pause(on: boolean): void {
     const { game } = this; if (on === game.paused || (on && game.phase !== 'drive')) return;
-    game.paused = on; game.pace = 0; this.hands.sound?.pause(on);
+    game.paused = this.held = on; game.pace = 0; this.hands.sound?.pause(on);
     if (on) { this.hands.sound?.ui('page'); this.cover(pausePage(this.desk, () => this.pause(false))); } else { this.uncover(false); (document.activeElement as HTMLElement | null)?.blur?.(); }
     flag(this.hudBox.root, 'dim', on); if (this.hands.input) { this.hands.input.clear(); this.hands.input.driving = !on; }
   }

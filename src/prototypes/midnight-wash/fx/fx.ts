@@ -7,7 +7,6 @@ import { shared } from '../paint/materials';
 import type { Sim } from '../sim/sim';
 import { Air } from './air';
 import { disposeLayers, fxUniforms, layer, LIGHT_FRAG, S, SOLID_FRAG, SPRITE_VERT, TWOS } from './brush';
-import { E, Edge } from './edge';
 import { Marks } from './marks';
 import { Spec, Sprites } from './sprites';
 import { Trails } from './trails';
@@ -29,18 +28,17 @@ export class Fx {
   readonly root = new THREE.Group();
   /** Reduced motion: no strokes on the picture, no flashes; smoke, sparks and marks stay, smaller. */
   calm = false;
-  private solid = new Sprites(280, 40, layer('solids', false, SPRITE_VERT, SOLID_FRAG), 3);
+  private solid = new Sprites(280, 90, layer('solids', false, SPRITE_VERT, SOLID_FRAG), 3);
   private light = new Sprites(200, 90, layer('lights', true, SPRITE_VERT, LIGHT_FRAG), 5);
-  private trails = new Trails(4); private marks = new Marks(); private air = new Air(); private edge = new Edge();
+  private trails = new Trails(4); private marks = new Marks(); private air = new Air();
   private q = new Spec(); private p: Point = { s: 0, d: 0, h: 0 }; private f = {} as RoadFrame; private v = new THREE.Vector3();
   private t = 0; private simTime = -1; private rivalId = ''; private debt = new Float32Array(64);
   private glowYou = 0; private glowThem = 0; private gold = 0; private punch = 0; private pop = 0; private steam = 0; private beam = 0; private dare = 0; private rush = 0;
   private swish = { t: 1, side: 1, power: 0, chain: 0, seed: 0.3 }; private blot = { t: 9, win: true, seed: 0 };
 
   constructor() {
-    // Layer 1: in the picture, not in the road's reflection. Light joins the reflection only on a wet road (update).
-    for (const m of [this.marks.mesh, this.solid.mesh, this.air.mesh, this.edge.mesh]) m.layers.set(1);
-    this.root.add(this.marks.mesh, this.trails.mesh, this.solid.mesh, this.light.mesh, this.air.mesh, this.edge.mesh);
+    // Five draw calls at most. Layer 1: in the picture, never in the road's reflection.
+    for (const m of [this.marks.mesh, this.trails.mesh, this.solid.mesh, this.light.mesh, this.air.mesh]) { m.layers.set(1); this.root.add(m); }
   }
 
   /** A point given in the car's own space (x right, y up, z back), as road space. */
@@ -55,7 +53,7 @@ export class Fx {
     const c = sim.car, r = sim.rival, W = c.leg.spec.weather, eye = this.v.setFromMatrixPosition(camera.matrixWorld), size = this.calm ? 0.75 : 1;
     this.t += dt; fxUniforms.uFrame.value = Math.floor(this.t * TWOS); fxUniforms.uAspect.value = camera.aspect;
     if (sim.time !== this.simTime && JUICE) { this.simTime = sim.time; for (const e of sim.events) this.event(e, sim, you, size); }
-    const open = 1 - shared.uTunnel.value, mirrored = W.wet > 0.25 ? 0 : 1; this.trails.mesh.layers.set(mirrored); this.light.mesh.layers.set(mirrored);
+    const open = 1 - shared.uTunnel.value;
     if (dt > 0) {
       this.tyres(c, you, 0, size, dt); if (r && rival) this.tyres(r, rival, 8, size, dt);
       this.engine(c, 16, size, dt);
@@ -205,7 +203,7 @@ export class Fx {
   // ───────── light ─────────
 
   /** How brightly a car's tail lamps paint. Nothing on a straight: it's a slide, a hard bend or a boost that draws. */
-  private want(k: CarState): number { return clamp(k.slide * 0.95 + (k.boosting ? 0.85 : 0) + smooth(7, 15, Math.abs(k.ay)) * 0.5, 0, 1) * smooth(6, 16, k.speed); }
+  private want(k: CarState): number { return clamp(k.slide * 0.95 + (k.boosting ? 0.7 : 0) + smooth(7, 15, Math.abs(k.ay)) * 0.5, 0, 1) * smooth(6, 16, k.speed); }
   private tail(i: number, k: CarState, m: CarModel, j: number, power: number, warm: number, hold: number, life: number, eye: THREE.Vector3, dt: number): void {
     const t = m.points.tail[j ? m.points.tail.length - 1 : 0]; if (!t) return; const p = this.on(k, t.x, t.y, t.z + 0.04);
     // Paint leaves along the car's own back, then bends to follow the road: that's what draws the curve in a slide.
@@ -214,7 +212,6 @@ export class Fx {
   private lamps(sim: Sim, you: CarModel, rival: CarModel | null, rain: number, fog: number, open: number, eye: THREE.Vector3, dt: number): void {
     const c = sim.car, r = sim.rival, T = this.trails; T.begin(); this.gold = Math.max(0, this.gold - dt / 1.8);
     const g = Math.max(this.want(c), this.gold); this.glowYou = damp(this.glowYou, g, g > this.glowYou ? 0.07 : 0.45, dt);
-    T.car(0, c.leg, c.s, c.d, c.yaw, eye); if (r) T.car(1, r.leg, r.s, r.d, r.yaw, eye);
     for (let j = 0; j < 2; j++) this.tail(j, c, you, j, this.glowYou, Math.max(c.boosting ? 0.45 : 0, this.gold), 0.84, 0.35 + 0.7 * this.glowYou, eye, dt);
     if (r && rival) {
       if (r.id !== this.rivalId) { this.rivalId = r.id; T.drop(2, 4); }
@@ -272,9 +269,9 @@ export class Fx {
   // ───────── strokes on the picture ─────────
 
   private picture(sim: Sim, camera: THREE.PerspectiveCamera, dt: number): void {
-    const g = this.edge, c = sim.car, ax = Math.max(1, camera.aspect), ay = Math.max(1, 1 / camera.aspect); g.begin();
+    const g = this.solid, c = sim.car, ax = Math.max(1, camera.aspect), ay = Math.max(1, 1 / camera.aspect);
     this.swish.t += dt; this.blot.t += dt; this.rush = damp(this.rush, c.boosting ? 0.8 : smooth(0.9, 1.06, c.speed / c.stats.top) * 0.3, c.boosting ? 0.25 : 0.4, dt);
-    if (this.calm) { g.flush(); return; }
+    if (this.calm) return;
     // Where the road goes: every stroke leans away from there.
     const o = camera.matrixWorld.elements, p = vp.set(o[12]!, o[13]!, o[14]!); c.leg.place(c.s + 70, c.d * 0.7, 1, spotP); p.set(spotP[0]!, spotP[1]!, spotP[2]!).project(camera);
     const vx = clamp(p.x, -0.6, 0.6) * ax, vy = clamp(p.y, -0.4, 0.5) * ay, fr = fxUniforms.uFrame.value;
@@ -283,26 +280,25 @@ export class Fx {
       // Mostly to the sides, some above, none straight below: that's road.
       const n0 = noise(i, fr) * 2 - 1, a = (i & 1 ? 0 : Math.PI) + (i & 1 ? 1 : -1) * (n0 * Math.abs(n0) * 1.2 + 0.22), dx = Math.cos(a), dy = Math.sin(a);
       const R0 = Math.min(((dx > 0 ? ax : -ax) - vx) / (dx || 1e-3), ((dy > 0 ? ay : -ay) - vy) / (dy || 1e-3)), from = R0 * (0.6 + 0.22 * noise(i + 50, fr)), move = ((this.t * TWOS) % 1) * 0.05;
-      g.stroke(E.SPEED, vx + dx * (from + move), vy + dy * (from + move), vx + dx * R0 * 1.06, vy + dy * R0 * 1.06, 0.012 + 0.055 * noise(i + 90, fr) ** 2 * (0.4 + this.rush), noise(i + 7, fr), 0, 1.25, 1.2, 1.15, 0.2 + 0.38 * this.rush);
+      g.stroke(S.SPEED, vx + dx * (from + move), vy + dy * (from + move), vx + dx * R0 * 1.06, vy + dy * R0 * 1.06, 0.012 + 0.055 * noise(i + 90, fr) ** 2 * (0.4 + this.rush), noise(i + 7, fr), 0, 1.25, 1.2, 1.15, 0.2 + 0.38 * this.rush);
     }
     const w = this.swish; if (w.t < 0.3) {
       const u = w.t / 0.3, many = 2 + Math.min(3, w.chain >> 1), C = w.chain < 2 ? PALE : w.chain < 4 ? AMBER : PINK;
       // Along the line the other car takes out of the picture.
-      for (let i = 0; i < many; i++) { const lean = 0.95 - i * 0.24, x0 = vx + w.side * 0.42 * ax, y0 = vy - 0.1 - 0.3 * lean, k = 1 + 0.05 * noise(i, 5); g.stroke(E.SWISH, x0, y0, vx + w.side * ax * 1.12 * k, y0 - (ax * 0.62) * lean, (0.03 + 0.055 * w.power) * (1 - i * 0.12), w.side * (((w.seed + i * 0.37) % 0.9) + 0.05), u, C[0]!, C[1]!, C[2]!, 0.55 + 0.4 * w.power); }
+      for (let i = 0; i < many; i++) { const lean = 0.95 - i * 0.24, x0 = vx + w.side * 0.42 * ax, y0 = vy - 0.1 - 0.3 * lean, k = 1 + 0.05 * noise(i, 5); g.stroke(S.STREAK, x0, y0, vx + w.side * ax * 1.12 * k, y0 - (ax * 0.62) * lean, (0.03 + 0.055 * w.power) * (1 - i * 0.12), w.side * (((w.seed + i * 0.37) % 0.9) + 0.05), u, C[0]!, C[1]!, C[2]!, 0.55 + 0.4 * w.power); }
     }
     const B = this.blot; if (B.t < 1.4) {
       const u = B.t / 1.4, open = 0.72 + 0.28 * (1 - (1 - Math.min(1, B.t / 0.22)) ** 3);
       // Paint flung at the margins of the paper.
       for (let i = 0; i < 7; i++) {
         const side = i & 1 ? 1 : -1, k = i >> 1, win = B.win, C = win ? WIN[(i * 2 + (i >> 1)) % 3]! : LOSE[i % 3]!, big = (i < 4 ? 0.62 : 0.34) * (0.8 + 0.5 * noise(i, B.seed)) * open * Math.min(1, 0.5 + ax * 0.3);
-        g.stroke(E.BLOT, side * (ax - 0.02 - 0.2 * noise(i, B.seed + 3)), win ? ay * (0.86 - k * 0.62 - 0.2 * noise(i, B.seed + 5)) : -ay * (1.05 - 0.3 * k), 0, 0, big, (B.seed + i * 0.17) % 1, clamp(u * 1.15 - k * 0.05, 0, 1), C[0]!, C[1]!, C[2]!, 0.9);
+        g.stroke(S.BLOT, side * (ax - 0.02 - 0.2 * noise(i, B.seed + 3)), win ? ay * (0.86 - k * 0.62 - 0.2 * noise(i, B.seed + 5)) : -ay * (1.05 - 0.3 * k), 0, 0, big, (B.seed + i * 0.17) % 1, clamp(u * 1.15 - k * 0.05, 0, 1), C[0]!, C[1]!, C[2]!, 0.9);
       }
     }
-    g.flush();
   }
 
   clear(): void { this.solid.clear(); this.light.clear(); this.trails.clear(); this.marks.clear(); this.air.clear(); this.swish.t = this.blot.t = 9; this.gold = this.punch = this.pop = this.steam = this.rush = this.glowYou = this.glowThem = 0; this.rivalId = ''; }
-  dispose(): void { this.solid.dispose(); this.light.dispose(); this.trails.dispose(); this.marks.dispose(); this.air.dispose(); this.edge.dispose(); disposeLayers(); }
+  dispose(): void { this.solid.dispose(); this.light.dispose(); this.trails.dispose(); this.marks.dispose(); this.air.dispose(); disposeLayers(); }
 }
 const vp = new THREE.Vector3(), spotP = [0, 0, 0];
 const PALE = [0.85, 0.9, 1.02], AMBER = [1.25, 0.8, 0.3], PINK = [1.3, 0.32, 0.5];

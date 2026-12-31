@@ -22,6 +22,7 @@ for (const [size, shots] of groups) {
     for (const [name, stage] of shots) {
       const t = Date.now(), path = join(out, `${name}.png`);
       await page.evaluate((o) => { window.__mw.stage(o); }, stage);
+      if (!stage.bare) await page.waitForTimeout(500); // let cards finish fading in
       await page.screenshot({ path, timeout: 180000 });
       const info = "";
       console.log(`${name} ${Date.now() - t}ms ${info}`); files.push(path);

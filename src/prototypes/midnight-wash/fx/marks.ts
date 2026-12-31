@@ -21,7 +21,7 @@ export class Marks {
     const m = layer('marks', false, /* glsl */ `
 precision highp float; in vec4 aTint; in vec3 aUv, aRoad; out vec4 vT; out vec3 vU; out vec3 vL; out float vD;
 ${LIGHT}
-void main() { vec4 v = viewMatrix * vec4(position, 1.0); vD = length(v.xyz); vT = aTint; vU = aUv; vL = uAmbUp + lampLight(aRoad, vec3(0.0, 1.0, 0.0)); gl_Position = projectionMatrix * v; gl_Position.z -= 0.00035 * gl_Position.w; }`, /* glsl */ `
+void main() { vec4 v = viewMatrix * vec4(position, 1.0); vD = length(v.xyz); vT = aTint; vU = aUv; vL = uAmbUp + lampLight(aRoad, vec3(0.0, 1.0, 0.0)); gl_Position = projectionMatrix * v; float z = v.z + 0.03 + 0.004 * vD; gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // lifted a few centimetres, never through a car`, /* glsl */ `
 precision highp float; in vec4 vT; in vec3 vU, vL; in float vD; uniform float uHazeDensity;
 ${NOISE}${PAINT_OUT}
 void main() {

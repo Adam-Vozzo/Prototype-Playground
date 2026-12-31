@@ -27,7 +27,7 @@ export interface Ending { how: 'dawn' | 'wrecked' | 'boss'; by?: Rival; at: stri
 /** Where you went, for the map on the last page. */
 export interface Trail { spec: LegSpec; pts: [number, number][]; mark?: 'win' | 'lose' | 'rest' | 'cargo' | 'caught' }
 
-export interface Loadout { car: string; /** How often you've beaten each person, on other nights. */ known?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
+export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for a win, a bit less for a loss. */ known?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
 
 /** A whole night is a lot of knocks for one car. */
 const TOUGH = 0.72;
@@ -113,7 +113,7 @@ export class Run {
     const top = 56 + d.pace * 6 + (act - 1) * 1.6;
     return {
       id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? 72 + act * 6 : 74 + act * 8) * (this.with_.first ? 0.85 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - 0.08 * Math.min(3, this.with_.known?.[id] ?? 0))),
+      spirit: Math.round((r.boss ? 72 + act * 6 : 74 + act * 8) * (this.with_.first ? 0.85 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - 0.08 * Math.min(4, this.with_.known?.[id] ?? 0))),
       aggression: d.rough, blocks: d.rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
       ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, d.rough + 0.25), nerve: 0.7, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),

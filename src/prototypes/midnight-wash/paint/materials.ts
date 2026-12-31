@@ -309,6 +309,9 @@ void main() {
   }
   // Warm rim where the lamplight comes over the shoulder.
   if (part < 4) c += (lamp * 0.5 + uLamp * 0.06 * uElectric + uKey * 0.14) * cut(graze, 0.8) * step(-0.05, nl.y) * (part == 3 ? 0.3 : 1.0);
+#ifndef WHEEL
+  if (part < 4 && vOwn.y < 0.36 && dot(vNL, vl) < 0.0) c *= 0.22; // the far bumper seen from underneath the car: no light gets in there
+#endif
   emit(hazed(c, vDist) + glow * uElectric * exp(-vDist * uHazeDensity * 0.6), bleed * uElectric, (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + 0.05 + vInfo.y * 0.71 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
 }`,
   })) as CelMaterial;
