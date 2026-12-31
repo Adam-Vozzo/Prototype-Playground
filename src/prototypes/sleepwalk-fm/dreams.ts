@@ -29,16 +29,16 @@ export const dreams: Dream[] = [
     rate: 0.86,
     lines: ['It learned to walk.', 'The weather is mostly indoors.', 'The fish all have your postcode.'],
     panic: 'The water is upside down.',
-    exit: 'Please remain inside your duplicate.',
+    exit: 'Please form a single person.',
   },
   {
     name: 'Other You',
     goal: 155,
     fog: 0xe53870,
     rate: 1.12,
-    lines: ['There are two of you now.', 'Purple has your voice.', 'Whistle again. They remember you.'],
+    lines: ['Three of them. One coat.', 'That coat knows your whistle.', 'Whistle again. They remember you.'],
     panic: 'Please do not become yourself.',
-    exit: 'Your other self got a desk job.',
+    exit: 'The coat got a desk job.',
   },
   {
     name: 'Carbon Copy',
@@ -139,7 +139,7 @@ export const dreams: Dream[] = [
     lines: [
       'You are watching you watch us.',
       'The last one out turns off the sky.',
-      'That voice is coming from your coat.',
+      'That coat is singing again.',
     ],
     panic: 'Please adjust your reality.',
     exit: 'Good morning.',

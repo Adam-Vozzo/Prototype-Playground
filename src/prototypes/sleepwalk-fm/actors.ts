@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { bake, ball, box, enamel, group, ink, instances, mesh, rod, shadow, v } from './shapes';
+import { bake, ball, enamel, ink, instances, rod, shadow, v } from './shapes';
 import type { Flock } from './flock';
 
 const colours = [0xff3869, 0x35ebff, 0xff8dfa, 0xa785ff, 0xff9032, 0xc5ff25];
@@ -243,73 +243,5 @@ export function crowd(scene: T.Scene) {
       b.instanceMatrix.needsUpdate = true;
       if (b.instanceColor) b.instanceColor.needsUpdate = true;
     }
-  };
-}
-
-export function captain(scene: T.Object3D, fake = false) {
-  const root = group(scene),
-    body = group(root),
-    head = group(body, 0, 1.34, 0);
-  const coat = fake ? 0xae39fc : 0xffc400,
-    edge = fake ? 0x5820b8 : 0xff8900;
-  const red = fake ? 0x2ae6e2 : 0xf83138;
-  const legs: T.Group[] = [],
-    arms: T.Group[] = [];
-  for (const s of [-1, 1]) {
-    const leg = group(root, s * 0.162, 0.54, 0);
-    legs.push(leg);
-    rod(leg, black, v(0, 0, 0), v(0, -0.34, 0), 0.083);
-    rod(leg, red, v(0, -0.39, 0), v(0, -0.23, 0), 0.117, 0.13);
-    ball(leg, red, 0, -0.42, 0.055, 0.132, 0.109, 0.185);
-    ball(leg, ink, 0, -0.482, 0.055, 0.135, 0.05, 0.18);
-    const arm = group(body, s * 0.29, 0.96, 0);
-    arms.push(arm);
-    arm.rotation.z = s * 0.28;
-    rod(arm, coat, v(0, 0, 0), v(0, -0.36, 0), 0.09, 0.13);
-    ball(arm, ink, 0, -0.397, 0, 0.107);
-  }
-  rod(body, coat, v(0, 0.43, 0), v(0, 1.07, 0), 0.436, 0.217, 24);
-  rod(body, edge, v(0, 0.42, 0), v(0, 0.475, 0), 0.44, 0.426, 24);
-  ball(body, red, 0, 1.055, 0, 0.356, 0.112, 0.353);
-  ball(head, coat, 0, 0, 0, 0.47, 0.445, 0.433, 22);
-  ball(head, black, 0, -0.033, 0.238, 0.397, 0.338, 0.24, 22);
-  for (const s of [-1, 1]) ball(head, white, s * 0.137, -0.018, 0.459, 0.037, 0.08, 0.021);
-  rod(head, coat, v(0, 0.164, 0), v(0, 0.25, 0), 0.621, 0.443, 32);
-  ball(head, edge, 0, 0.162, 0, 0.627, 0.043, 0.627, 28);
-  ball(head, coat, 0, 0.232, 0, 0.448, 0.28, 0.448, 22);
-  rod(head, edge, v(0, 0.47, 0), v(0, 0.559, 0), 0.045);
-  const prop = group(head, 0, 0.56, 0);
-  for (const s of [-1, 1]) ball(prop, red, s * 0.182, 0, 0, 0.186, 0.033, 0.079);
-  ball(prop, white, 0, 0, 0, 0.06);
-  // A portable transistor radio with a telescoping aerial.
-  box(body, ink, 0, 0.797, -0.307, 0.549, 0.548, 0.285, 0.106);
-  box(body, red, 0, 0.807, -0.352, 0.509, 0.477, 0.29, 0.092);
-  box(body, white, 0, 0.915, -0.495, 0.382, 0.102, 0.03, 0.015);
-  box(body, black, -0.072, 0.918, -0.517, 0.026, 0.102, 0.01);
-  for (let i = 0; i < 4; i++) box(body, ink, 0.055, 0.819 - i * 0.05, -0.501, 0.218, 0.027, 0.021);
-  ball(body, coat, -0.151, 0.742, -0.506, 0.065, 0.065, 0.027);
-  rod(body, ink, v(-0.226, 1, -0.385), v(-0.53, 1.616, -0.435), 0.018);
-  ball(body, red, -0.53, 1.616, -0.435, 0.054);
-  const shade = shadow(scene, 1);
-  const ring = mesh(
-    scene,
-    new T.RingGeometry(0.694, 0.75, 48).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({ color: fake ? 0xff48f2 : 0xfff7a5 }),
-  );
-  return (x: number, z: number, angle: number, speed: number, t: number, call: boolean, fling: boolean) => {
-    const step = Math.sin(t * 14) * Math.min(1, speed * 0.22);
-    root.position.set(x, 0.112 * Math.abs(step), z);
-    root.rotation.y = angle;
-    body.rotation.x = speed * 0.036 + (fling ? 0.16 * Math.sin(t * 33) : 0);
-    head.rotation.x = -0.08 + 0.045 * Math.sin(t * 3);
-    head.rotation.z = 0.048 * Math.sin(t * 4);
-    prop.rotation.y = t * (call ? 26 : 6);
-    for (let i = 0; i < 2; i++) {
-      legs[i].rotation.x = (i ? 1 : -1) * step * 0.75;
-      arms[i].rotation.x = call ? -2.19 : fling ? -1.42 + Math.sin(t * 33) * 0.98 : (i ? -1 : 1) * step * 0.65;
-    }
-    ring.position.set(x, 0.032, z);
-    shade.setMatrixAt(0, new T.Matrix4().makeScale(0.54, 1, 0.45).setPosition(x, 0.024, z));
-    shade.instanceMatrix.needsUpdate = true;
   };
 }
