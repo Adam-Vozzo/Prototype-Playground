@@ -16,6 +16,8 @@ export interface CarModel {
   readonly root: THREE.Object3D;
   /** Pose and light it from the sim. `at` = [s, d] for the street lamps. */
   update(c: CarState, dt: number): void;
+  /** Current to its lamps, 1 = all there is, 0 = dead. The effects turn it down when the car is wrecked. */
+  power?: number;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
   readonly points: { tail: THREE.Vector3[]; head: THREE.Vector3[]; exhaust: THREE.Vector3[]; tyres: THREE.Vector3[] };
   dispose(): void;

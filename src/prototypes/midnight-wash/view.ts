@@ -99,7 +99,7 @@ export class View {
     shared.uRush.value = Math.min(1, Math.max(0, (Math.abs(c.speed) - 18) / 34));
     shared.uBoost.value += ((c.boosting ? 1 : 0) - shared.uBoost.value) * Math.min(1, dt * (c.boosting ? 9 : 3));
     { const ch = Math.cos(f.heading), sh = Math.sin(f.heading); shared.uRoadAt.value.copy(this.you.root.position); shared.uRoadUp.value.set(f.bank * ch - sh * f.slope, 1, ch * f.slope + f.bank * sh).normalize(); }
-    this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt);
+    this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt, this.game.rate);
     this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
   size(w: number, h: number): void { this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }

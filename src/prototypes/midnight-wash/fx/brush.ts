@@ -50,11 +50,11 @@ void lay(vec3 c, float a, float wipe) { oColor = vec4(c * a, a); oGuide = vec4(v
 void shine(vec3 c, float a) { oColor = vec4(c * a, a * 0.85); oGuide = vec4(0.0); }
 `;
 
-/** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–29 lie flat on the road, 30+ are strokes on the picture itself. */
+/** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–23 lie flat on the road, 24–29 face you too, 30+ are strokes on the picture itself. */
 export const S = {
   PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6, PETAL: 7, HALO: 8, DISC: 9,
   SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, FAN: 14, SWISH: 15, DRIP: 16, POUR: 17,
-  RING: 20, SHEET: 21,
+  RING: 20, SHEET: 21, GLASS: 24, BURST: 25,
   SPEED: 30, STREAK: 31, BLOT: 33,
 } as const;
 
@@ -77,11 +77,11 @@ void main() {
     vLit = vShade = vHue; gl_Position = vec4(uAspect > 1.0 ? vec2(p.x / uAspect, p.y) : vec2(p.x, p.y * uAspect), -1.0, 1.0); if (kind == ${S.STREAK}.0) gl_Position.z = under(gl_Position.xy); return;
   }
   vec3 w;
-  if (kind < 9.5) {
+  if (kind < 9.5 || kind > 23.5) {
     // Never let one puff swallow the picture: it stops growing, thins and goes as it nears the lens, judged by the picture's short side so a phone held upright is no worse off.
-    float zoom = max(projectionMatrix[0][0], projectionMatrix[1][1]) / max(dist, 0.1), s = min(size, 0.36 / zoom); if (kind < 1.5) vAlpha *= smoothstep(0.8, 0.36, size * zoom);
+    float zoom = max(projectionMatrix[0][0], projectionMatrix[1][1]) / max(dist, 0.1), s = kind == ${S.BURST}.0 ? size : min(size, 0.36 / zoom); if (kind < 1.5) vAlpha *= smoothstep(0.8, 0.36, size * zoom);
     vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-    w = iAt.xyz + (right * q.x * iLife.z + up * q.y / max(iLife.z, 0.3)) * s;
+    w = iAt.xyz + (kind == ${S.BURST}.0 ? right * q.x + up * q.y : right * q.x * iLife.z + up * q.y / max(iLife.z, 0.3)) * s; if (kind == ${S.BURST}.0) vInfo.w = iLife.z;
     vAlpha *= smoothstep(1.4, 3.4, dist);
   } else if (kind < 19.5) {
     vec3 side = cross(iAxis.xyz, toEye); side /= max(length(side), 1e-4);
@@ -99,7 +99,10 @@ void main() {
   // Dust from a knock stays where it is; so does smoke squeezed against a wall.
   bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.SHEET}.0 || kind == ${S.FAN}.0 || kind == ${S.AIR}.0 || kind == ${S.SWISH}.0; // air and water never pass in front of a car · a wide sheet would sink into a banked road
   if (ours) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
-  else if (kind < 0.5) { float z = min(v.z + size, -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // whole, not sliced by the wall
+  else if (kind > 23.5 || (iLife.w > 0.0 && (kind == ${S.SPARK}.0 || kind == ${S.CHIP}.0 || kind == ${S.STAR}.0)) || (iLife.w < 0.0 && kind < 0.5)) {
+    // The wreck: whatever flies stays on the far side of your car, never over it.
+    float z = min(min(v.z + (kind == ${S.BURST}.0 ? 0.5 : 0.0), (viewMatrix * vec4(uRoadAt + uRoadUp * 0.6, 1.0)).z - (kind == ${S.BURST}.0 ? 0.0 : 0.95)), -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w;
+  } else if (kind < 0.5) { float z = min(v.z + size, -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // whole, not sliced by the wall
   if (vAlpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   vWorld = iAt.xyz; vec3 lamp = lampLight(iRoad.xyz, vec3(0.0, 1.0, 0.0)); lamp /= 1.0 + 0.9 * max(lamp.r, max(lamp.g, lamp.b)); // right under a lamp it warms, never burns out
   // A lit tone that takes the lamp's colour and a shade tone that keeps the night's.
@@ -193,6 +196,27 @@ void main() {
     vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float flip = 0.25 + 0.75 * abs(sin(fr * 1.7 + seed * 20.0));
     if (abs(p.x) + abs(p.y) / flip * 0.7 > 0.8 + 0.2 * p.x) discard;
     lay(mix(vShade, vLit, step(0.5, flip)), vAlpha * (1.0 - smoothstep(0.8, 1.0, t)), 0.0);
+  } else if (k == ${S.GLASS}) {
+    // A splinter: three straight cuts, turning over as it goes. It's nearly nothing until a face catches the light.
+    vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float spin = seed * 20.0 + t * (5.0 + 9.0 * hash(vec2(seed, 4.0))), flip = abs(sin(spin)); p.x /= 0.22 + 0.78 * flip;
+    float cut_ = 0.0; for (int i = 0; i < 3; i++) { float a = (float(i) + 0.55 * hash(vec2(seed * 31.0, float(i)))) * 2.0944; cut_ = max(cut_, dot(p, vec2(cos(a), sin(a))) / (0.26 + 0.24 * hash(vec2(float(i) + 3.0, seed * 17.0)))); }
+    if (cut_ > 1.0) discard; float shine_ = smoothstep(0.72, 0.8, flip), rim = smoothstep(0.62, 0.72, cut_);
+    lay(mix(vLit * 0.8 + vHue * 0.12, vLit + vHue * 0.75, max(shine_, rim * 0.6)), vAlpha * mix(0.55, 0.95, max(shine_, rim)) * (1.0 - smoothstep(0.8, 1.0, t)), max(shine_, rim) * 0.8);
+  } else if (k == ${S.BURST}) {
+    // The blow: a loaded brush struck down hard. Strokes leave the point of contact, heavy at the root, and the hairs part as they run dry. vTurn: which way it's thrown, vInfo.w: how much more that way.
+    float r = length(q); if (r > 1.0) discard; const float n = 19.0; float a = atan(q.y, q.x) / 6.2832 + 0.5, k0 = floor(a * n), best = 0.0, tone = 0.0, e = 0.05 + fwidth(r) * 4.0;
+    for (int i = -2; i < 3; i++) {
+      float id = mod(k0 + float(i), n), h = hash(vec2(id * 1.7, seed * 53.0)), h2 = hash(vec2(id + 40.0, seed * 29.0)), h3 = hash(vec2(id + 9.0, seed * 71.0)), at = (id + 0.5 + (h2 - 0.5) * 1.7) / n, off = (fract(a - at + 0.5) - 0.5) * 6.2832; if (abs(off) > 0.9 || h3 < 0.12) continue;
+      vec2 way = -vec2(cos(at * 6.2832), sin(at * 6.2832)); float to = 0.5 + 0.5 * dot(way, vTurn), far = (0.34 + 0.6 * h * h) * mix(1.0, 0.24 + 0.86 * to * to, vInfo.w) * min(1.0, 0.72 + t * 3.4), along = r * cos(off), over_ = r * sin(off) + (h2 - 0.5) * 0.22 * along * along;
+      float root = mix(0.05 + 0.13 * h3, far, smoothstep(0.3, 1.0, t)), u = (along - root) / max(far - root, 0.02), wide = 0.02 + 0.05 * h3 * h3;
+      // What the brush flicks off its tip.
+      for (int j = 0; j < 2; j++) { float c = far * (1.1 + 0.16 * float(j) + 0.12 * h3), dot_ = length(vec2(along - c, (over_ - (h - 0.5) * 0.03) * 1.5)) / (wide * (0.34 - 0.13 * float(j))); if (h > 0.35 && dot_ < 1.0 && c < 0.97) { float ink = smoothstep(1.0, 0.6, dot_); if (ink > best) { best = ink; tone = 0.6; } } }
+      if (u < 0.0 || u > 1.0) continue;
+      float x = over_ / (wide * (0.2 + 0.8 * pow(sin(3.1416 * pow(u, 0.5)), 0.7)) * (1.0 - 0.6 * u * u)); if (abs(x) > 1.0) continue;
+      float hair = vnoise(vec2(x * 3.6 + id * 9.0, along * 5.0)) * 0.6 + vnoise(vec2(x * 9.0 + id * 5.0, along * 14.0)) * 0.4, dry = hair + 0.3 - 0.62 * u * u - 0.5 * t - 0.16 * x * x + 0.25 * smoothstep(0.35, 0.05, u);
+      float ink = smoothstep(-e, e, dry - 0.08) * smoothstep(1.0, 0.7, abs(x)); if (ink > best) { best = ink; tone = clamp(0.55 * abs(x) + 0.6 * smoothstep(0.75, 0.35, hair), 0.0, 1.0); }
+    }
+    float a2 = best * vAlpha * (1.0 - smoothstep(0.6, 1.0, t)); if (a2 < 0.01) discard; lay(vHue * mix(vec3(1.0), vec3(0.6, 0.46, 0.5), tone), a2, a2);
   } else if (k == ${S.RING}) {
     // Rain landing: a couple of short arcs, gone as soon as seen.
     float r = length(q), e = mix(0.3, 0.9, sqrt(floor(t * 4.0) / 4.0 + 0.1)), w = 0.1 + fwidth(r), turn = atan(q.y, q.x);
