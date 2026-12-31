@@ -49,7 +49,7 @@ const NEAR = 1.15;
 const CHAIN = 4.5;
 /** Metres apart (middle to middle) within which a duel costs neither of you anything. */
 const CLOSE = 12;
-const SHOW = {} as RoadFrame;
+const SHOW = {} as RoadFrame, HERE = {} as RoadFrame;
 
 /**
  * The game with no pictures. Steps at a fixed DT, knows nothing about three.js or the DOM, and can be run headless.
@@ -75,6 +75,10 @@ export class Sim {
   readonly rig = new Rig();
   private police: Law;
   private spare = 0;
+  /** Your hands for the steps after a frame's first. */
+  private readonly later: DriveInput = { steer: 0, throttle: 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false };
+  /** Everyone being driven in earnest: you, and the rival if there is one. */
+  private readonly racers: Body[] = [];
   /** Seconds the picture is past the last step, and what the bodies really were while they're lent to it (s, d, yaw, heave each). */
   private ahead = 0; private lent: number[] = []; private shown = false;
   private rng: Rng;
@@ -157,7 +161,8 @@ export class Sim {
     this.spare = Math.min(this.spare + dt, 0.1);
     let first = true;
     while (this.spare >= DT) {
-      this.step(first ? input : { ...input, flash: false });
+      if (!first) { Object.assign(this.later, input); this.later.flash = false; }
+      this.step(first ? input : this.later);
       first = false;
       this.spare -= DT;
     }
@@ -208,7 +213,8 @@ export class Sim {
     drive(c, this.rig, input, this.mods, this.say);
     this.keep(c, this.rig, true);
     if (!this.quiet) this.cars.fill(this.leg, c.s, this.mods, 1);
-    this.cars.step(c, this.foe ? [c, this.foe.car] : [c], this.say);
+    this.racers.length = 0; this.racers.push(c); if (this.foe) this.racers.push(this.foe.car);
+    this.cars.step(c, this.racers, this.say);
     this.meet();
     if (this.foe) { this.foe.step(this, DT); this.keep(this.foe.car, this.foe.rig, false); }
     this.police.step(this, DT);
@@ -238,7 +244,7 @@ export class Sim {
 
   /** Keeps a car between the barriers, off the nose of a fork, and hands it on to the next leg if it isn't yours. */
   keep(c: CarState, rig: Rig, you: boolean): void {
-    const wide = reach(c), f = c.leg.at(c.s), edge = f.half - wide - 0.06;
+    const wide = reach(c), f = c.leg.at(c.s, HERE), edge = f.half - wide - 0.06;
     c.scrape = 0;
     // The road parts: you're eased to one side, never stopped.
     const mid = nose(c.leg, c.s, CAR_WIDTH / 2);
@@ -365,7 +371,7 @@ export class Sim {
     const air = Math.abs(dd) - half, reachable = NEAR + M.nearReach;
     if (id && t && !t.siren && !this.done.has(id) && Math.abs(gap) < Math.max(1.6, Math.abs(rel) * DT * 2) && air < reachable && rel > 7) {
       this.done.add(id); if (this.done.size > 400) this.done.clear();
-      const k = side < 0 ? 0 : 1, f = c.leg.at(c.s), wall = f.half - wide + side * c.d; // room to the barrier on the other side
+      const k = side < 0 ? 0 : 1, f = c.leg.at(c.s, HERE), wall = f.half - wide + side * c.d; // room to the barrier on the other side
       const squeeze = this.beside[1 - k]! < 0.55 || wall < 0.9, oncoming = dir < 0, power = clamp(1 - air / reachable, 0, 1);
       this.beside[k] = 0; this.chain.count++; this.chain.left = 1;
       const n = this.chain.count;

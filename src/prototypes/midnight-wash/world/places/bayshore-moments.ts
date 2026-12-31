@@ -8,17 +8,19 @@ import { cel, steam } from './inner-moments';
 
 /** What there is out on the dark water, one thing at a time: men fishing under a lamp, a boat full of lanterns, a red gate standing in the sea. */
 export type Sight = 'fishermen' | 'boat' | 'gate';
-const ORDER: Sight[] = ['fishermen', 'boat', 'gate'];
+/** The first on every leg is one you would point at; the men fishing come second. */
+const ORDER: Sight[][] = [['gate', 'fishermen', 'boat'], ['boat', 'fishermen', 'gate']];
 interface Spot { s: number; side: -1 | 1; what: Sight }
 const known = new WeakMap<Leg, Spot[]>();
 export function sights(leg: Leg): Spot[] {
   let out = known.get(leg); if (out) return out; known.set(leg, (out = []));
-  const start = Math.floor(fixed(leg, 'sight', 0) * 3), sea = (s: number, side: -1 | 1): boolean => [-60, -25, 0, 30, 60].every((o) => { const w = shoreAt(leg, Math.max(1, s + o), side); return w === 'sea' || w === 'ships'; });
-  for (let s = 200 + fixed(leg, 'sight', 1) * 160; s < leg.length - 380; s += 20) {
-    const at = Math.floor(s / 160) * 160 + 80; // well inside one chunk
-    if (at < s - 90 || bridges(leg).some((b) => Math.abs(b - at) < REACH + 30) || leg.spec.tunnels.some(([a, b]) => at > a - 120 && at < b + 120) || Math.abs(leg.at(at).curv) > 0.004) continue;
-    const side = sea(at, -1) ? -1 : sea(at, 1) && !opposite(leg, at) && !opposite(leg, at - 90) ? 1 : 0; if (!side || out.some((p) => Math.abs(p.s - at) < 420)) continue;
-    out.push({ s: at, side, what: ORDER[(start + out.length) % 3]! }); s = at + 520;
+  const order = ORDER[fixed(leg, 'sight', 0) < 0.5 ? 0 : 1]!, sea = (s: number, side: -1 | 1, reach: number): boolean => [-1, -0.4, 0, 0.5, 1].every((o) => { const w = shoreAt(leg, Math.max(1, s + o * reach), side); return w === 'sea' || w === 'ships'; });
+  // Well inside one chunk, clear of the bridges, on the side with nothing in front of the water. If a leg has no such place, a bend or a nearer pylon will do.
+  for (const [bend, reach, room] of [[0.004, 60, 30], [0.009, 40, -60]] as const) if (!out.length) for (let s = (leg.twin ? 960 : 200) + fixed(leg, 'sight', 1) * 160; s < leg.length - 380; s += 20) {
+    const at = Math.floor(s / 160) * 160 + 80;
+    if (at < s - 90 || bridges(leg).some((b) => Math.abs(b - at) < REACH + room) || leg.spec.tunnels.some(([a, b]) => at > a - 120 && at < b + 120) || Math.abs(leg.at(at).curv) > bend) continue;
+    const side = sea(at, -1, reach) ? -1 : sea(at, 1, reach) && !opposite(leg, at) && !opposite(leg, at - 90) ? 1 : 0; if (!side || out.some((p) => Math.abs(p.s - at) < 420)) continue;
+    out.push({ s: at, side, what: order[out.length % 3]! }); s = at + 520;
   }
   return out;
 }

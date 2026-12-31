@@ -64,7 +64,7 @@ void natGround(int k, inout Surf s) {
     vec3 moss = s.color, litter = vec3(0.17, 0.115, 0.09), earth = vec3(0.13, 0.095, 0.1);
     s.color = natTones(mix(mix(litter, moss, smoothstep(0.4, 0.56, b.r + (a.g - 0.5) * 0.3)), earth, smoothstep(0.72, 0.5, s.n.y + (a.r - 0.5) * 0.2)), v, 0.04);
   } else {
-    float wall = smoothstep(0.75, 0.6, abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y)) * step(4.0, abs(vRoad.y) - uHalf) * step(abs(vRoad.y) - uHalf, 36.0); // terrace walls: stones laid dry, grass hanging over the lip
+    float wall = smoothstep(0.75, 0.6, abs(normalize(cross(dFdx(vWorld), dFdy(vWorld)) + vec3(0.0, 1e-9, 0.0)).y)) * step(4.0, abs(vRoad.y) - uHalf) * step(abs(vRoad.y) - uHalf, 36.0); // terrace walls: stones laid dry, grass hanging over the lip
     s.color = natTones(s.color, v, 0.05);
     if (wall > 0.01) {
       vec2 g = vec2(vRoad.x * 1.9, vWorld.y * 3.3 + texture(tPaint, vRoad.xz * 0.05).r * 1.6); g.x += floor(g.y) * 0.5 + (hash(floor(g.yy)) - 0.5) * 0.4; vec2 c = floor(g), f = fract(g) + (texture(tPaint, vec2(vRoad.x, vWorld.y) * 0.2).rg - 0.5) * 0.4;

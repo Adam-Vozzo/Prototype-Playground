@@ -1,6 +1,6 @@
 import type { Leg } from '../core/leg';
 import { Rng, clamp, damp } from '../core/rng';
-import type { CarStats, RivalState } from '../core/types';
+import type { CarStats, RivalState, RoadFrame } from '../core/types';
 import { BASE_STATS, Rig, drive, newCar } from './car';
 import { Driver, type Seen } from './driver';
 import { neutral } from './mods';
@@ -95,7 +95,7 @@ export class Rival {
         if (this.tuck > long + 4) this.tuck = 0;
       } else this.tuck = 0;
       if (Math.abs(gap) < 5 && Math.abs(side) > 1.9 && Math.abs(side) < 3.4 && K.aggression > 0.6 && R.chance(dt * (K.aggression - 0.5))) { D.wish = you.d; D.wishWeight = 1.4; }
-      const bend = Math.abs(c.leg.at(c.s + 30).curv);
+      const bend = Math.abs(c.leg.at(c.s + 30, F).curv);
       D.manner.slides = bend > 1 / 170 ? K.slides : 0;
       // Boost: with room to use it, when it's behind or you're close. Spent in bursts.
       const tunnel = c.leg.inTunnel(c.s), room = D.limit - c.speed;
@@ -111,4 +111,4 @@ export class Rival {
     this.rig.worn = damp(this.rig.worn, 0, 3, dt);
   }
 }
-const silent = (): void => {};
+const silent = (): void => {}, F = {} as RoadFrame;

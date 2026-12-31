@@ -8,6 +8,8 @@ import { along, forward, linked } from './road';
 import type { Sim } from './sim';
 import type { Npc } from './traffic';
 
+const silent = (): void => {};
+
 /** One patrol car that has made up its mind about you. */
 interface Cop { npc: Npc; car: CarState; rig: Rig; driver: Driver; /** -1 thinking about breakfast … 1 made for this. */ keen: number }
 
@@ -75,7 +77,7 @@ export class Law {
       D.cap = gap < 12 ? Math.max(12, you.speed + (gap - 8) * 0.6) : 1e9; D.wish = gap < 60 && gap > 0 ? you.d : null; D.wishWeight = 0.3;
       D.manner.brave = p.keen * H.vary + lerp(H.brave[0], H.brave[1], tired) - H.shy * (gap > 0 ? 1 - smooth(6, 24, gap) : 0);
       const input = D.step(c, sim.seen(c), dt, p.rig); input.boost = tired < 0.5 && gap > 22 && gap < 90 && c.heat < 60 && D.limit > c.speed + 8; c.nerve = 60;
-      drive(c, p.rig, input, this.mods, () => {});
+      drive(c, p.rig, input, this.mods, silent);
       sim.keep(c, p.rig, false);
       const t = p.npc; t.leg = c.leg; t.s = c.s; t.d = c.d; t.vs = c.vs; t.vd = c.vd; t.yaw = c.yaw; t.speed = c.speed; t.braking = c.braking;
       if (Math.abs(gap) < Math.abs(law.gap)) law.gap = gap;

@@ -22,7 +22,7 @@ void main() { vec3 c = vec3(0.0); float w = 0.0;
 const SMEAR = HEAD + /* glsl */ `uniform sampler2D tIn; uniform vec2 uStep; uniform float uKeep;
 void main() { vec3 c = vec3(0.0), top = vec3(0.0); float w = 0.0;
   for (int i = -7; i <= 7; i++) { float g = exp(-float(i * i) * 0.045); vec2 u = vUv + uStep * float(i), x = vec2(uStep.y * 0.35, 0.0); vec3 t = min(texture(tIn, u - x).rgb, vec3(5.0)) * 0.5 + min(texture(tIn, u + x).rgb, vec3(5.0)) * 0.5; c += t * g; w += g; top = max(top, t * g); }
-  o = vec4(mix(c / w, top, 0.4), uKeep); }`;
+  c = mix(c / w, top, 0.4); bool bad = any(isnan(c)) || any(isinf(c)); o = bad ? vec4(0.0) : vec4(c, uKeep); }`; // a broken dot laid over the last frame would never leave: keep what was there
 
 /** Brushwork: each point takes the calmest of four neighbourhoods, which turns detail into flat washes with cut edges. Cars, being cels, are only smoothed. */
 const WASH = HEAD + /* glsl */ `uniform sampler2D tColor, tGuide; uniform vec2 uPx; uniform float uBrush;

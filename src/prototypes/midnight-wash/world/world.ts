@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LAMPS, type Leg } from '../core/leg';
 import { clamp, Rng, smooth } from '../core/rng';
-import type { PlaceId } from '../core/types';
+import type { PlaceId, RoadFrame } from '../core/types';
 import { glowMaterial, shared, worldMaterial } from '../paint/materials';
 import { Glows, Mesher } from '../paint/mesher';
 import type { PlaceMix } from '../paint/mood';
@@ -22,19 +22,21 @@ const BEHIND = 130;
 /** Milliseconds a frame may spend building. */
 const SLICE = 3;
 /** `gone`: when it began to sink back into the paper; Infinity while it's wanted. */
-interface Built { root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; dispose(): void }
+interface Built { key: string; root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; dispose(): void }
 interface Job { key: string; ctx: ChunkCtx; steps: (() => void)[]; origin: THREE.Vector3; inside: Mesher; fresh: boolean }
 
 /** Keeps the road ahead built and the road behind thrown away, a few milliseconds at a time. */
 export class World {
   readonly root = new THREE.Group();
   private built = new Map<string, Built>();
+  /** The same ones in the same order, for going through them every frame. */
+  private row: Built[] = [];
   private job: Job | null = null;
   private want: { key: string; leg: Leg; from: number; twin: -1 | 0 | 1 }[] = [];
   private parked = false;
   /** How much the air already belongs to each place. */
   private at: PlaceMix | null = null;
-  private eye = new THREE.Vector3();
+  private eye = new THREE.Vector3(); private here = {} as RoadFrame;
   private lastLeg: Leg | null = null; private lastS = -1;
   private paint = worldMaterial();
   private glow = glowMaterial();
@@ -59,7 +61,7 @@ export class World {
     const all = budget === Infinity, stop = performance.now() + SLICE;
     do {
       if (!this.job) {
-        const next = this.want.find((w) => !this.built.has(w.key));
+        const next = this.missing();
         if (!next) return;
         this.job = this.start(next.key, next.leg, next.from, next.twin, !all);
       }
@@ -67,6 +69,8 @@ export class World {
       if (!this.job.steps.length) this.job = null;
     } while (all || performance.now() < stop);
   }
+
+  private missing(): World['want'][number] | undefined { for (let i = 0; i < this.want.length; i++) if (!this.built.has(this.want[i]!.key)) return this.want[i]; return undefined; }
 
   /** Nobody can tell this one's there: out of the picture, or all but dissolved in the air. */
   private lost(b: Built): boolean {
@@ -104,7 +108,7 @@ export class World {
     if (this.job && !keep.has(this.job.key)) this.job = null;
   }
 
-  private drop(k: string, b: Built): void { this.root.remove(b.root); b.dispose(); this.lights.remove(k); this.built.delete(k); }
+  private drop(k: string, b: Built): void { this.root.remove(b.root); b.dispose(); this.lights.remove(k); this.built.delete(k); this.row.splice(this.row.indexOf(b), 1); }
 
   private start(key: string, leg: Leg, from: number, twin: -1 | 0 | 1, fresh: boolean): Job {
     const to = Math.min(leg.length, from + CHUNK), at = leg.at((from + to) / 2), origin = new THREE.Vector3(at.x, at.y, at.z);
@@ -119,7 +123,7 @@ export class World {
     const root = new THREE.Group(), leg = ctx.leg, hulls: Hull[] = [], turn = leg.at((ctx.from + ctx.to) / 2).heading, geos: THREE.BufferGeometry[] = [], born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
-    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { root, hulls, place: leg.spec.place, gone: Infinity, dispose: () => { for (const g of geos) g.dispose(); } };
+    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, root, hulls, place: leg.spec.place, gone: Infinity, dispose: () => { for (const g of geos) g.dispose(); } };
     const own = (mesh: THREE.Mesh, tunnel: number, mirrored: number): void => {
       mesh.onBeforeRender = (_r, _s, _c, geo, material) => {
         geo.setDrawRange(0, shared.uMirror.value > 1.5 ? mirrored : Infinity);
@@ -135,22 +139,22 @@ export class World {
     for (const m of [ctx.solid, inside]) if (!m.empty) { const geo = m.build(), mirrored = mirrorFirst(geo), mesh = new THREE.Mesh(geo, this.paint); mesh.frustumCulled = false; hulls.push(new Hull(geo, origin, turn)); own(mesh, m === inside ? 1 : 0, mirrored); geos.push(geo); root.add(mesh); }
     this.lights.add(key, ctx.glows, leg.spec.place, born);
     root.visible = !this.parked; this.root.add(root); root.updateMatrixWorld(true);
-    this.built.set(key, me);
+    this.built.set(key, me); this.row.push(me);
   }
 
   /** Per frame, before drawing. */
   frame(leg: Leg, s: number, at: PlaceMix, speed: number, camera: THREE.PerspectiveCamera): void {
     // A car's lamps are its own road's; near a join they're all dimmed, so the change of place never shows on it.
     shared.uLampEnd.value = lampEnd(leg); shared.uLampOn.value = smooth(3, 34, Math.min(leg.from ? s : 1e9, leg.next.length ? leg.length - s : 1e9));
-    for (const [k, b] of this.built) if (b.gone < Infinity && (shared.uTime.value - b.gone > FADE || !b.root.children[0]?.visible)) this.drop(k, b);
-    this.at = at; this.eye.copy(camera.position); this.sight.look(camera); for (const b of this.built.values()) for (let i = 0; i < b.hulls.length; i++) this.sight.sort(b.root.children[i] as THREE.Mesh, b.hulls[i]!);
-    this.sky.frame(leg, s, at); this.oncoming.frame(leg, s); this.coast.frame(leg, s, speed); this.bay.frame(leg, s, speed); shared.uHalf.value = leg.at(s).half;
+    for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; if (b.gone < Infinity && (shared.uTime.value - b.gone > FADE || !b.root.children[0]?.visible)) { this.drop(b.key, b); i--; } }
+    this.at = at; this.eye.copy(camera.position); this.sight.look(camera); for (let n = 0; n < this.row.length; n++) { const b = this.row[n]!; for (let i = 0; i < b.hulls.length; i++) this.sight.sort(b.root.children[i] as THREE.Mesh, b.hulls[i]!); }
+    this.sky.frame(leg, s, at); this.oncoming.frame(leg, s); this.coast.frame(leg, s, speed); this.bay.frame(leg, s, speed); shared.uHalf.value = leg.at(s, this.here).half;
     this.lights.frame(camera.position, at, this.moving);
   }
   private moving = (base: THREE.Vector3, at: Float32Array, color: Float32Array, size: Float32Array): number => this.oncoming.lights(base, at, color, size);
   /** Put the road away and leave the sky, while something else (the rest area) stands in its place. */
   park(on: boolean): void { this.parked = on; for (const b of this.built.values()) b.root.visible = !on; this.oncoming.root.visible = this.lights.mesh.visible = !on; this.coast.root.visible = !on; if (on) this.bay.clear(); this.sky.snap(); }
   /** Forget everything, for a new night. */
-  clear(): void { this.sky.snap(); this.coast.clear(); this.bay.clear(); for (const b of this.built.values()) { this.root.remove(b.root); b.dispose(); } this.built.clear(); this.lights.clear(); this.job = null; this.want = []; this.lastLeg = null; }
+  clear(): void { this.sky.snap(); this.coast.clear(); this.bay.clear(); for (const b of this.built.values()) { this.root.remove(b.root); b.dispose(); } this.built.clear(); this.row.length = 0; this.lights.clear(); this.job = null; this.want = []; this.lastLeg = null; }
   dispose(): void { this.clear(); this.sky.dispose(); this.oncoming.dispose(); this.coast.dispose(); this.bay.dispose(); this.lights.dispose(); this.quad.dispose(); disposeSigns(); }
 }

@@ -6,7 +6,7 @@ import type { ChunkCtx, Dresser } from '../chunk';
 import { hillSide, verge, wallHeight } from '../road/layout';
 import { Ground, SPLIT, layGround, lay, type Pad, type Profile } from './touge-ground';
 import { DETAILS, detail, gore, type Detail } from './touge-details';
-import { GOLD, RED, festival, glade, hollow, town } from './touge-scenes';
+import { GOLD, RED, afar, festival, hollow, town } from './touge-scenes';
 import { FOAM, GREEN, HYDRANGEA, PLUME, above, broad, card, limb, root, stand, sugi, thicket, tone } from './touge-plants';
 import { STONE, TIMBER, VERMILION, block, boulder, face, house, jizo, lantern, put, torii, type Spot } from './touge-props';
 
@@ -32,14 +32,14 @@ export function planOf(leg: Leg): Plan {
     p.woods.push({ from: s, to: s + len, hill: h, valley: h === 'arch' ? 'arch' : valleys[b]! }); s += len; a = (a + r.int(1, 2)) % 5; b = (b + r.int(1, 2)) % 5;
   }
   // Sights sit where the retaining wall is lowest nearby, so they're seen from the car.
-  const order = r.shuffle<Sight>(['stream', 'shrine', 'tea', 'jizo']), small = r.shuffle<Sight>([...DETAILS]), scenes = r.shuffle<Scene>(['festival', 'maples', 'view', 'fireflies']);
+  const order = r.shuffle<Sight>(['stream', 'shrine', 'tea', 'jizo']), small = r.shuffle<Sight>([...DETAILS]), scenes = r.shuffle<Scene>(['festival', 'maples', 'fireflies']);
+  const view = overlook(leg, hill); if (view) p.scenes.push(view);
   // One thing at a time, eight or ten seconds apart: a sight, a scene, a small lit thing, a scene. Which comes first is luck, but not beside a fork, where the shoulder is still closing in.
   let i = 0, n = leg.offset ? 0 : r.int(0, 1), k = 0;
   for (let s = r.range(170, 260); s < leg.length - 330; s += r.range(200, 290)) {
+    if (view && s > view.from - 100 && s < view.to + 40) { s = view.to - 140; n = 0; continue; }
     if (n++ % 2 && s > (leg.offset ? 480 : 0)) {
-      // The overlook wants a valley to look into, not the road's own other limb.
-      if (scenes[k % 4] === 'view' && new Ground(leg, s, s, () => 0).limit(s + 45, -hill as -1 | 1) < 150) [scenes[k % 4], scenes[(k + 1) % 4]] = [scenes[(k + 1) % 4]!, scenes[k % 4]!];
-      const kind = scenes[k++ % 4]!, len = kind === 'view' ? r.range(150, 190) : r.range(100, 130), a = s - 40, b = a + len;
+      const kind = scenes[k++ % 3]!, len = r.range(100, 130), a = s - 40, b = a + len;
       if (!leg.spec.tunnels.some(([x, y]) => b > x - 30 && a < y + 30)) { p.scenes.push({ kind, from: a, to: b }); s += len - 90; continue; } k--;
     }
     let at = s, low = 1e9; for (let q = s - 60; q <= s + 60; q += 5) { const w = wallHeight(leg, q) + Math.abs(leg.at(q).curv) * 30; if (w < low) { low = w; at = q; } }
@@ -53,6 +53,18 @@ export function planOf(leg: Leg): Plan {
   }
   plans.set(leg, p);
   return p;
+}
+
+/** The best place to see the valley from: a bend turning into the hill, so that straight ahead there's nothing but air. */
+function overlook(leg: Leg, hill: -1 | 1): { kind: Scene; from: number; to: number } | null {
+  const tries: { s: number; k: number }[] = [];
+  for (let s = leg.offset ? 520 : 200; s < leg.length - 480; s += 15) {
+    const turn = (leg.at(s + 150).heading - leg.at(s + 20).heading) * hill, straight = Math.abs(leg.at(s + 20).heading - leg.at(s - 40).heading);
+    if (turn > 0.3 && !leg.spec.tunnels.some(([x, y]) => s + 220 > x && s - 60 < y)) tries.push({ s, k: Math.min(turn, 0.9) - straight * 0.4 });
+  }
+  tries.sort((a, b) => b.k - a.k); let last = -1e9, looks = 0;
+  for (const { s } of tries) { if (Math.abs(s - last) < 60) continue; last = s; if (++looks > 5) break; const g = new Ground(leg, s, s + 160, () => 0); if (Math.min(...[50, 80, 110, 140].map((d) => g.limit(s + d, -hill as -1 | 1))) > 210) return { kind: 'view', from: s - 40, to: s + 170 }; }
+  return null;
 }
 
 /** How mountainous it is at s: hills sink towards the ends of a leg, where another kind of place may begin. */
@@ -212,15 +224,15 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   }
 
   // ── Stretches with a light of their own.
-  for (const q of plan.scenes) if (q.to > from && q.from < to && q.kind !== 'view') { yield; yield* (q.kind === 'festival' ? festival : q.kind === 'maples' ? glade : hollow)(m, glows, g, rng.fork(q.kind), Math.max(from, q.from), Math.min(to, q.to), hillAt); }
+  for (const q of plan.scenes) if (q.to > from && q.from < to && (q.kind === 'festival' || q.kind === 'fireflies')) { yield; yield* (q.kind === 'festival' ? festival : hollow)(m, glows, g, rng.fork(q.kind), Math.max(from, q.from), Math.min(to, q.to), hillAt); }
 
   yield;
   // ── Where the trees part: the valley and its towns, and fireflies in the long grass.
   const T = rng.fork('town'), low = hillAt === 1 ? -1 : 1;
-  for (const q of plan.scenes) if (q.kind === 'view') yield* town(glows, leg, rng.fork('view'), Math.max(from, q.from), Math.min(to, q.to), low, height(leg, (q.from + q.to) / 2), (s) => g.limit(s, low));
+  for (const q of plan.scenes) if (q.kind === 'view' && q.to + 40 > from && q.from < to) { yield; yield* town(glows, g, rng.fork('view'), Math.max(from, q.from), Math.min(to, q.to + 40), q.from + 135, low); }
   for (let s = from; s < to; s += 5) if (wood(s).valley === 'open' && !wedge(low) && g.limit(s, low) > 150) {
     const out = 150 + Math.pow(T.next(), 0.7) * 420, bx = s + T.range(-3, 3), dir = T.range(-0.9, 0.9), e = height(leg, s);
-    for (let i = 0; i < 5; i++) glows.add(leg.place(bx + Math.cos(dir) * i * 7 + T.range(-2, 2), low * (half(s) + out + Math.sin(dir) * i * 9), -8 - e * 46 - out * 0.05), T.chance(0.8) ? [0.95, 0.56, 0.24] : [0.6, 0.8, 0.95], T.range(0.5, 1), 0);
+    for (let i = 0; i < 5; i++) glows.add(afar(leg, bx + Math.cos(dir) * i * 7 + T.range(-2, 2), low * (half(s) + out + Math.sin(dir) * i * 9), -8 - e * 46 - out * 0.05), T.chance(0.8) ? [0.95, 0.56, 0.24] : [0.6, 0.8, 0.95], T.range(0.5, 1), 0);
     if (T.chance(0.4)) { const q = T.range(1.5, 6); if (spot(s, low, q, 0.5) !== null) glows.add([p[0]!, p[1]! + T.range(0.4, 2), p[2]!], [0.5, 0.75, 0.12], 0.14, 0); }
   }
   void above;

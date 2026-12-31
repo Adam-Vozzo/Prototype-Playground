@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
-import type { CarState } from './core/types';
+import type { CarState, RoadFrame } from './core/types';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
 import type { Game } from './game';
@@ -23,7 +23,7 @@ export class View {
   private night = new Night();
   private rivalId = '';
   private traffic = grounded(makeTraffic());
-  private p = [0, 0, 0];
+  private p = [0, 0, 0]; private f = {} as RoadFrame;
   /** The rest area, made the first time you pull in. Shown instead of the road while `parked`. */
   private rest: Parking | null = null; private parked = false; private parkTime = 0;
   /** Tests can put the camera anywhere: called after the chase camera each frame. */
@@ -42,7 +42,7 @@ export class View {
   fill(): void { const s = this.game.sim; this.world.update(s.leg, s.car.s, s.previous, Infinity); }
 
   private stand(m: CarModel, c: CarState, dt: number): void {
-    const f = c.leg.at(c.s); c.leg.place(c.s, c.d, 0, this.p); m.root.position.set(this.p[0]!, this.p[1]!, this.p[2]!);
+    const f = c.leg.at(c.s, this.f); c.leg.place(c.s, c.d, 0, this.p); m.root.position.set(this.p[0]!, this.p[1]!, this.p[2]!);
     const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); // sideways on a hill, it's the doors that tilt
     m.root.rotation.set(Math.atan(f.slope * cy - f.bank * sy), -(f.heading + c.yaw), -(f.bank * cy + f.slope * sy), 'YXZ'); m.update(c, dt);
   }
@@ -86,7 +86,7 @@ export class View {
     this.traffic.update(sim.traffic, dt, this.you.root.position);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
     this.override?.(this.chase.camera);
-    const f = c.leg.at(c.s), a = f.heading + c.yaw;
+    const f = c.leg.at(c.s, this.f), a = f.heading + c.yaw;
     shared.uBeamAt.value.set(this.you.root.position.x + Math.sin(a) * 2, this.you.root.position.y + 0.65, this.you.root.position.z - Math.cos(a) * 2);
     shared.uBeamDir.value.set(Math.sin(a), f.slope - 0.055, -Math.cos(a)).normalize(); shared.uBeam.value = c.flash > 0 ? 2.4 : 1;
     shared.uBoost.value += ((c.boosting ? 1 : 0) - shared.uBoost.value) * Math.min(1, dt * (c.boosting ? 9 : 3));

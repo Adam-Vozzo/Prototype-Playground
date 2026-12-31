@@ -143,8 +143,9 @@ export class Leg {
   at(s: number, out: RoadFrame = {} as RoadFrame): RoadFrame {
     const f = clamp(s / STEP, 0, this.count - 1), i = Math.min(Math.floor(f), this.count - 2), t = f - i;
     const D = this.data, a = i * 8, b = a + 8;
-    const m = (j: number): number => D[a + j]! + (D[b + j]! - D[a + j]!) * t;
-    out.x = m(0); out.y = m(1); out.z = m(2); out.heading = m(3); out.curv = m(4); out.slope = m(5); out.bank = m(6); out.half = m(7);
+    // Written out: asked for thousands of times a second, even a small helper in here leaves garbage behind.
+    out.x = D[a]! + (D[b]! - D[a]!) * t; out.y = D[a + 1]! + (D[b + 1]! - D[a + 1]!) * t; out.z = D[a + 2]! + (D[b + 2]! - D[a + 2]!) * t; out.heading = D[a + 3]! + (D[b + 3]! - D[a + 3]!) * t;
+    out.curv = D[a + 4]! + (D[b + 4]! - D[a + 4]!) * t; out.slope = D[a + 5]! + (D[b + 5]! - D[a + 5]!) * t; out.bank = D[a + 6]! + (D[b + 6]! - D[a + 6]!) * t; out.half = D[a + 7]! + (D[b + 7]! - D[a + 7]!) * t;
     return out;
   }
 
@@ -158,7 +159,7 @@ export class Leg {
     return out;
   }
 
-  inTunnel(s: number): boolean { return this.spec.tunnels.some(([a, b]) => s >= a && s <= b); }
+  inTunnel(s: number): boolean { const T = this.spec.tunnels; for (let i = 0; i < T.length; i++) if (s >= T[i]![0] && s <= T[i]![1]) return true; return false; }
   end(): Origin & { half: number } { const f = this.at(this.length); return { x: f.x, y: f.y, z: f.z, heading: f.heading, half: f.half }; }
   /** Centre of lane i at s, for lane 0 on the left. */
   lane(i: number): number { return (i - (this.spec.lanes - 1) / 2) * LANE; }

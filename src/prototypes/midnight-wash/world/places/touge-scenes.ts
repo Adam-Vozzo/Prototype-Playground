@@ -35,27 +35,26 @@ export const festival: Build = function* (m, glows, g, r, from, to, hill) {
     if (s + GAP < to) { const n = post(s + GAP, hill); m.near(...above(a.low)); strung(m, glows, r, [a.x, a.low, a.z], [n.x, n.low, n.z], 6, 0.3, false); }
   }
 };
-/** Under the maples: a warm light among the leaves, and nobody knows whose. */
-export const glade: Build = function* (_m, glows, g, r, from, to) {
-  const p = [0, 0, 0]; for (let s = Math.ceil(from / 13) * 13; s < to; s += 13) for (const side of [-1, 1] as const) { g.at(s, side, r.range(3, 5), p); glows.add([p[0]!, Math.max(p[1]!, g.leg.at(s).y) + r.range(3.5, 5), p[2]!], [0.2, 0.075, 0.02], r.range(4, 6), 0); }
-  yield;
-};
 /** A damp hollow, alive with fireflies. */
 export const hollow: Build = function* (_m, glows, g, r, from, to, hill) {
   const p = [0, 0, 0]; let n = 0;
-  for (let s = from; s < to; s += 0.8) {
+  for (let s = from; s < to; s += 0.5) {
     if (++n % 50 === 0) yield; const side = (r.chance(0.6) ? -hill : hill) as -1 | 1, out = 0.8 + Math.pow(r.next(), 1.6) * 16; if (out + 0.5 > g.limit(s, side)) continue; g.at(s, side, out, p);
-    const k = r.chance(0.14) ? 2.2 : 1; glows.add([p[0]!, Math.max(p[1]!, g.leg.at(s).y - 3) + r.range(0.5, 4.2), p[2]!], [0.52, 0.85, 0.14], r.range(0.11, 0.2) * k, 0);
+    const k = r.chance(0.14) ? 2.2 : 1; glows.add([p[0]!, Math.max(p[1]!, g.leg.at(s).y - 3) + r.range(0.5, 4.2), p[2]!], [0.52, 0.85, 0.14], r.range(0.13, 0.24) * k, 0);
   }
 };
-/** The town far below: strings of street lamps, windows, a railway station that never quite sleeps, all swimming in their own haze. */
-export function* town(glows: Glows, leg: Leg, r: Rng, from: number, to: number, side: -1 | 1, high: number, room: (s: number) => number): Generator<void, void> {
-  let n = 0;
-  for (let s = from; s < to; s += 2.2) {
-    if (++n % 12 === 0) yield; if (room(s) < 110) continue;
-    // Far enough out that the slope below the road doesn't hide it: 3 to 7 degrees under the skyline.
-    const out = 330 + Math.pow(r.next(), 0.75) * 560, down = -8 - high * (14 + out * 0.042), dir = r.pick([0.25, 0.32, 1.8]), half = leg.at(s).half;
-    for (let i = 0; i < 6; i++) glows.add(leg.place(s + Math.cos(dir) * i * 15 + r.range(-2, 2), side * (half + out + Math.sin(dir) * i * 15), down + r.range(0, 3)), r.chance(0.78) ? [2, 1.15, 0.46] : r.chance(0.7) ? [1.2, 1.6, 2] : [2, 0.4, 0.2], r.range(1.8, 3.4), 0);
-    if (n % 9 === 0) glows.add(leg.place(s, side * (half + out), down + 4), [0.16, 0.09, 0.045], r.range(40, 70), 0);
+/** A point far out over the valley. Level: the road's camber would drop it a street's height every few hundred metres. */
+export const afar = (leg: Leg, s: number, d: number, h: number): number[] => { const p = leg.place(s, d, 0) as number[]; p[1] = leg.at(s).y + h; return p; };
+/** The town below, lying on the valley floor: a main street all the way along, side streets thinning out into fields, a red lamp or two. */
+export function* town(glows: Glows, g: Ground, r: Rng, from: number, to: number, mid: number, side: -1 | 1): Generator<void, void> {
+  const p = [0, 0, 0]; let n = 0;
+  const light = (s: number, out: number, up: number, size: number, c: Rgb): void => { if (out < 70 || out > g.limit(s, side) - 6 || s < from || s >= to) return; if (++n % 20 === 0) due = true; g.at(s, side, out, p); glows.add([p[0]!, p[1]! + up, p[2]!], c, size, 0); }; let due = false;
+  const street = (s: number): number => 205 + 34 * Math.sin(s * 0.013 + mid) + 12 * Math.sin(s * 0.041);
+  for (let s = Math.ceil(from / 3) * 3; s < to; s += 3) { if (due) { due = false; yield; } light(s, street(s), 5, r.range(0.5, 0.8), [2.1, 1.1, 0.38]); }
+  for (let s = Math.ceil(from / 2) * 2; s < to; s += 2) {
+    if (due) { due = false; yield; } const thick = Math.exp(-(((s - mid) / 60) ** 2)); if (!r.chance(0.12 + 0.88 * thick)) continue;
+    const out = street(s) + (r.next() + r.next() - 1) * (50 + 110 * thick), across = r.chance(0.6), c: Rgb = r.chance(0.74) ? [1.9, 1.05, 0.4] : r.chance(0.75) ? [1.2, 1.6, 1.9] : [0.45, 1.8, 1.3];
+    for (let i = 0, k = r.int(2, 6); i < k; i++) light(s + (across ? r.range(-0.4, 0.4) : i * 3), out + (across ? i * 12 : r.range(-2, 2)), r.range(1.5, 6), r.range(0.2, 0.6), c);
+    if (r.chance(0.05)) light(s, out, r.range(18, 26), 0.6, [2.2, 0.2, 0.12]);
   }
 }

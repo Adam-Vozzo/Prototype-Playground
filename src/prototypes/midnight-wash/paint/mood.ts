@@ -112,7 +112,7 @@ const KEYS: [number, Key][] = [
 const FIRST = 418, UP = 464, OUT_FROM = 447, OUT_BY = 470;
 
 /** How each place leans the palette while it's dark: [what, swatch, how far]. */
-type Lean = [keyof Key, Rgb, number][];
+type Lean = [Swatch, Rgb, number][];
 const PLACES: Record<PlaceId, Lean> = {
   // Sodium and gas flares over a teal bay.
   bayshore: [['glow', ink('ffb450'), 0.7], ['horizon', ink('4e70a8'), 0.45], ['haze', ink('3a5a96'), 0.35], ['water', ink('1b4a86'), 0.4]],
@@ -137,39 +137,45 @@ const RAIN_DAY: Lean = [['zenith', ink('466692'), 0.85], ['mid', ink('7898b6'), 
 /** Fog in the dark is the dark, thicker. Only the lamps in it are light. */
 const FOG: Record<PlaceId, Rgb> = { bayshore: ink('2b4a80'), inner: ink('3b3a80'), touge: ink('225470'), coast: ink('264f86') };
 
-type Loose = Record<string, number | number[]>;
-const blend = (a: number | number[], b: number | number[], t: number): number | number[] => (typeof a === 'number' ? lerp(a, b as number, t) : a.map((v, i) => lerp(v, (b as number[])[i]!, t)));
+/** Mixing happens on the palette itself: the night is mixed afresh every frame, and new arrays each time would soon have to be swept up in the middle of a corner. */
+const blend = (o: number[], to: readonly number[], t: number): void => { for (let i = 0; i < o.length; i++) o[i] = lerp(o[i]!, to[i]!, t); };
 /** The same, in even steps to the eye. */
-const steep = (a: number | number[], b: number | number[], t: number): number | number[] => (typeof a === 'number' ? lerp(a, b as number, t) : a.map((v, i) => lerp(Math.sqrt(v), Math.sqrt((b as number[])[i]!), t) ** 2));
-const NOT_INK = new Set<keyof Key>(['clouds', 'moonAt', 'sunAt', 'lamp']);
+const steep = (o: number[], to: readonly number[], t: number): void => { for (let i = 0; i < o.length; i++) o[i] = lerp(Math.sqrt(o[i]!), Math.sqrt(to[i]!), t) ** 2; };
+const water = (o: number[], by: number): void => { for (let i = 0; i < o.length; i++) o[i] = o[i]! * by; };
+type Swatch = Exclude<{ [K in keyof Key]: Key[K] extends number ? never : K }[keyof Key], never>;
+const SWATCHES = (Object.keys(KEYS[0]![1]) as (keyof Key)[]).filter((k): k is Swatch => Array.isArray(KEYS[0]![1][k]));
+const NOT_INK = new Set<Swatch>(['clouds', 'moonAt', 'sunAt', 'lamp']);
+/** An empty palette for moodAt() to fill. */
+const palette = (): Mood => { const m = { keyDir: [0, 0, 0], hazeDensity: 0, stars: 0, windows: 0, electric: 0, cloudCover: 0, drift: 0, lampsOut: 0 } as unknown as Record<string, number | number[]>; for (const k of SWATCHES) m[k] = [...KEYS[0]![1][k]]; return m as unknown as Mood; };
 const ORDER: PlaceId[] = ['bayshore', 'inner', 'touge', 'coast'];
 export type PlaceMix = Record<PlaceId, number>;
 export const only = (p: PlaceId): PlaceMix => ({ bayshore: 0, inner: 0, touge: 0, coast: 0, [p]: 1 });
 
 /** Degrees right of ahead and up, as a direction with ahead = -Z. */
-const point = (az: number, el: number): Rgb => { const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
+const point = (out: Rgb, az: number, el: number): void => { const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; out[0] = Math.sin(a) * Math.cos(e); out[1] = Math.sin(e); out[2] = -Math.cos(a) * Math.cos(e); };
+const MOON: Rgb = [0, 0, 0], SUN: Rgb = [0, 0, 0], LID = [0.15, 0.1, 1, 0], MIST: [Swatch, number][] = [['haze', 0.95], ['horizon', 0.6], ['far', 0.4]];
 
-/** The colours for one minute of the night in one place (or part-way between two). The one source of truth for every pass. */
-export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weather): Mood {
+/** The colours for one minute of the night in one place (or part-way between two). The one source of truth for every pass. Pass an `m` to mix into, every frame. */
+export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weather, m: Mood = palette()): Mood {
   const c = clamp(clock, 0, 480), at = typeof place === 'string' ? only(place) : place;
   let i = 0; while (i < KEYS.length - 2 && c > KEYS[i + 1]![0]) i++;
-  const [t0, a] = KEYS[i]!, [t1, b] = KEYS[i + 1]!, t = clamp((c - t0) / (t1 - t0), 0, 1), out: Loose = {}, even = c > 416 && c < 466;
+  const t0 = KEYS[i]![0], a = KEYS[i]![1], t1 = KEYS[i + 1]![0], b = KEYS[i + 1]![1], t = clamp((c - t0) / (t1 - t0), 0, 1), even = c > 416 && c < 466;
   // Between dark and light, steps are even to the eye, not to the light meter; or all of the morning would come in its first minutes.
-  for (const k of Object.keys(a) as (keyof Key)[]) out[k] = (even && !NOT_INK.has(k) ? steep : blend)(a[k], b[k], t);
+  for (const k of SWATCHES) { const o = m[k], from = a[k]; for (let j = 0; j < o.length; j++) o[j] = from[j]!; (even && !NOT_INK.has(k) ? steep : blend)(o, b[k], t); }
+  m.hazeDensity = lerp(a.hazeDensity, b.hazeDensity, t); m.stars = lerp(a.stars, b.stars, t); m.windows = lerp(a.windows, b.windows, t); m.electric = lerp(a.electric, b.electric, t);
   // Places and rain speak loudest when it's dark, and fall silent for the sunrise.
-  const lift = smooth(FIRST, UP, c), dark = clamp((c + 20) / 90, 0, 1) * (1 - lift), { rain, fog } = weather;
+  const lift = smooth(FIRST, UP, c), dark = clamp((c + 20) / 90, 0, 1) * (1 - lift), rain = weather.rain, fog = weather.fog;
   for (const p of ORDER) {
     const w = at[p]; if (w < 0.001) continue;
-    for (const [k, to, amt] of PLACES[p]) out[k] = blend(out[k]!, to, amt * w * dark);
+    for (const l of PLACES[p]) blend(m[l[0]], l[1], l[2] * w * dark);
     // The small hours are colder, rain or no rain.
-    if (rain > 0) for (const [k, to, amt] of RAIN[p]) out[k] = blend(out[k]!, to, amt * w * rain * lerp(0.78, 1, dark) * (1 - 0.35 * clamp((c - 270) / 80, 0, 1)) * (1 - lift));
-    if (fog > 0) for (const [k, amt] of [['haze', 0.95], ['horizon', 0.6], ['far', 0.4]] as const) out[k] = blend(out[k]!, FOG[p], Math.min(1, fog * 1.3) * amt * w * dark);
+    if (rain > 0) for (const l of RAIN[p]) blend(m[l[0]], l[1], l[2] * w * rain * lerp(0.78, 1, dark) * (1 - 0.35 * clamp((c - 270) / 80, 0, 1)) * (1 - lift));
+    if (fog > 0) for (const l of MIST) blend(m[l[0]], FOG[p], Math.min(1, fog * 1.3) * l[1] * w * dark);
   }
-  if (rain * lift > 0) for (const [k, to, amt] of RAIN_DAY) out[k] = steep(out[k]!, to, amt * rain * lift);
-  const m = out as unknown as Mood;
+  if (rain * lift > 0) for (const l of RAIN_DAY) steep(m[l[0]], l[1], l[2] * rain * lift);
   const wild = at.touge + at.coast, moon = m.moonAt[2] * (1 - rain) * (1 - rain);
   m.stars *= (1 - rain) * (1 - fog * 0.75) * lerp(0.7, 1, wild); m.moonAt[2] = moon; m.sunAt[2] *= 1 - rain * 0.85;
-  m.clouds = blend(m.clouds, [0.15, 0.1, 1, 0], rain) as Mood['clouds']; m.cloudCover = Math.max(rain, 0.5);
+  blend(m.clouds, LID, rain); m.cloudCover = Math.max(rain, 0.5);
   m.drift = (480 - c) * 0.11;
   // On a wet morning people leave the lights on.
   m.electric = Math.min(1, m.electric + rain * lift * 0.3); m.windows += rain * lift * 0.2; m.lampsOut = clamp((c - OUT_FROM) / (OUT_BY - OUT_FROM), 0, 1) * (1 - rain * 0.6);
@@ -178,12 +184,12 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
   m.hazeDensity *= (1 + fog * 3.2 + rain * 0.9) * (1 + at.touge * 0.25 * dark);
   // Fog swallows the clouds from the bottom of the sky up, and the moon behind it goes soft.
   m.clouds[0] *= 1 - fog * 0.6; m.clouds[1] *= 1 - fog * 0.6; m.clouds[3] *= 1 - fog * 0.5;
-  m.key = m.key.map((v) => v * (1 - rain * 0.7)) as Rgb;
+  water(m.key, 1 - rain * 0.7);
   // The key light comes from the moon until the sun has something to say. It's never quite level, so tops still catch it.
   // At dawn it changes sides quickly, and all but goes out while it does, so its glitter never slides across the sea.
-  const turn = smooth(416, 434, c); m.key = m.key.map((v) => v * (1 - 3.4 * turn * (1 - turn))) as Rgb;
-  const s = turn + clamp(1 - c / 70, 0, 1), p = point(m.moonAt[0], Math.max(m.moonAt[1], 24)), q = point(m.sunAt[0] * 1.6, Math.max(m.sunAt[1] * 2, 14));
-  m.keyDir = blend(p, q, clamp(s, 0, 1)) as Rgb;
+  const turn = smooth(416, 434, c); water(m.key, 1 - 3.4 * turn * (1 - turn));
+  const s = turn + clamp(1 - c / 70, 0, 1); point(MOON, m.moonAt[0], Math.max(m.moonAt[1], 24)); point(SUN, m.sunAt[0] * 1.6, Math.max(m.sunAt[1] * 2, 14));
+  for (let j = 0; j < 3; j++) m.keyDir[j] = lerp(MOON[j]!, SUN[j]!, clamp(s, 0, 1));
   return m;
 }
 
@@ -192,12 +198,14 @@ export class Night {
   readonly at: PlaceMix = only('bayshore');
   private weather: Weather = { rain: 0, wet: 0, fog: 0 };
   private fresh = true;
+  private readonly now = palette();
   /** Take on the next place and weather at once. */
   snap(): void { this.fresh = true; }
+  /** This frame's colours. The same object every time: read it now, or copy it. */
   mood(clock: number, place: PlaceId, weather: Weather, dt: number): Mood {
     const k = this.fresh ? 1 : 1 - Math.exp(-dt / 2.6), w = this.weather; this.fresh = false;
     for (const p of ORDER) this.at[p] = lerp(this.at[p], p === place ? 1 : 0, k);
     w.rain = lerp(w.rain, weather.rain, k); w.fog = lerp(w.fog, weather.fog, k); w.wet = weather.wet;
-    return moodAt(clock, this.at, w);
+    return moodAt(clock, this.at, w, this.now);
   }
 }

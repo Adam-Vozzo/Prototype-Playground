@@ -76,7 +76,7 @@ export const OUT = /* glsl */ `
 layout(location = 0) out vec4 oColor;  // linear colour, may pass 1; a = how much of it is light that should bleed
 layout(location = 1) out vec4 oGuide;  // view normal xy, identity, class: 0 sky, 0.5 painted world, 0.6 the same laid flat (tarmac), 1 cel (cars)
 uniform float uMirror;
-void emit(vec3 c, float bleed, vec3 n, float id, float cls) { if (uMirror > 1.5) c = min(c, 2.2); /* one hot dot in so small a picture would blink */ oColor = vec4(c, bleed); oGuide = vec4(n.xy * 0.5 + 0.5, id, cls); }
+void emit(vec3 c, float bleed, vec3 n, float id, float cls) { if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); /* one broken dot would spread through every blur */ if (uMirror > 1.5) c = min(c, 2.2); /* one hot dot in so small a picture would blink */ oColor = vec4(c, bleed); oGuide = vec4(n.xy * 0.5 + 0.5, id, cls); }
 `;
 
 export const LIGHT = /* glsl */ `
