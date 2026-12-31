@@ -55,7 +55,7 @@ function clutter(t: Lot, o0: number, o1: number, e: number, y0: number, y1: numb
 function paint(site: Site, t: Lot, o0: number, o1: number, e: number, y1: number, r: Rng): boolean {
   const room = o1 - o0; if (room < 2.6 || y1 < 3) return false; const g = site.signs, z = e - 0.05, art = r.chance(0.55) ? site.mural() : null;
   if (art) { const w = Math.min(room * 0.86, 4.6), h = w / art.ratio; t.sign(art, 'n', (o0 + o1) / 2, z, Math.min(y1 - h - 0.8, r.range(1.2, 3)), w, 0.13); return true; }
-  if (!r.chance(0.42)) return false;
+  if (!r.chance(0.26)) return false;
   const w = Math.min(room, 4.8), h = w / 0.64, mid = r.chance(0.5) ? o0 + w / 2 : o1 - w / 2, top = Math.min(y1 - h, r.range(-1, 2)); // ivy, thick from below and thinning out
   t.sign(g.mural[0]!, 'n', mid, z, top - h * 0.86, w, 0.12).sign(g.mural[3]!, 'n', mid, z - 0.02, top, w, 0.12); return true;
 }
@@ -93,10 +93,12 @@ export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng): nu
     t.box(-0.22, -0.08, -p.l / 2 + 0.05, -p.l / 2 + 0.2, Math.max(y0, -8), y1 + 1, 'nr'); for (const y of [0.35, 0.85]) t.box(-0.24, -0.1, -p.l / 2, p.l / 2, y1 + y, y1 + y + 0.13, 'rb').box(-0.1, p.w, -p.l / 2 - 0.24, -p.l / 2 - 0.1, y1 + y, y1 + y + 0.13, 'nb');
     t.light(-0.3, -p.l / 2, y1, shade(tubeCol, 0.22), 4); }
   // Boards. The corner by the oncoming driver carries them.
-  const e = -p.l / 2 + 0.35, low = Math.max(y0 + H, -6);
-  if (r.chance(0.55)) { let y = y1 - r.range(0.2, 1.2); const w = r.range(1.1, 1.55); for (let i = 0, n = r.int(1, 2); i < n; i++) { const a = pick(site.signs.tall), h = w / a.ratio; if (y - h < low) break; y -= h; t.blade(a, 0, e, y, w, a.neon ? 0.95 : 0.78, r.next()); if (i === 0) t.light(-w / 2, e - 0.6, y + h / 2, shade(a.light, 0.2), 3.4); y -= 0.35; } }
-  else for (let i = storeys - 1 - r.int(0, 1), w = r.range(2, 2.7); i > 1; i--) { const y = y0 + i * H + 0.7; if (y < low) break; if (r.chance(0.82)) { const a = r.chance(0.22) ? r.pick(site.signs.square) : pick(site.signs.wide), k = a.ratio < 2 ? 1.5 : w; t.blade(a, 0, e, y, k, 0.8, r.next()); } }
-  if (r.chance(0.5) && y1 > 0) { const w = Math.min(p.l * 0.86, 7); t.sign(pick(site.signs.wide), 'r', -0.16, 0, y1 - w / 4 - 0.15, w, 0.82, r.next()); }
+  const e = -p.l / 2 + 0.35, low = Math.max(y0 + H, -6), boards: { y: number; h: number; hang: () => void }[] = [];
+  if (r.chance(0.55)) { let y = y1 - r.range(0.2, 1.2); const w = r.range(1.1, 1.55); for (let i = 0, n = r.int(1, 2); i < n; i++) { const a = pick(site.signs.tall), h = w / a.ratio; if (y - h < low) break; y -= h; const at = y, seed = r.next(); boards.push({ y, h, hang: () => { t.blade(a, 0, e, at, w, a.neon ? 0.95 : 0.78, seed); if (i === 0) t.light(-w / 2, e - 0.6, at + h / 2, shade(a.light, 0.2), 3.4); } }); y -= 0.35; } }
+  else for (let i = storeys - 1 - r.int(0, 1), w = r.range(2, 2.7); i > 1; i--) { const y = y0 + i * H + 0.7; if (y < low) break; if (r.chance(0.82)) { const a = r.chance(0.22) ? r.pick(site.signs.square) : pick(site.signs.wide), k = a.ratio < 2 ? 1.5 : w, seed = r.next(); boards.push({ y, h: k / a.ratio, hang: () => { t.blade(a, 0, e, y, k, 0.8, seed); } }); } }
+  // One wide board along the top of the front. Nothing hangs across it: from the road the corner's boards would cover its first letters.
+  let clear = Infinity; if (r.chance(0.5) && y1 > 0) { const w = Math.min(p.l * 0.86, 7), y = y1 - w / 4 - 0.15, tall = boards.some((b) => b.h > 3.5), a = pick(site.signs.wide), seed = r.next(); if (!tall) { t.sign(a, 'r', -0.16, 0, y, w, 0.82, seed); clear = y - 0.3; } }
+  for (const b of boards) if (b.y + b.h < clear) b.hang();
   const ad = r.chance(0.6) && p.w > 7 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), ad, r); else plant(t, r, p, y1 + 0.3, false);
   return y1 + 0.9;
 }

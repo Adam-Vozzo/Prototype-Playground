@@ -48,7 +48,7 @@ export class Oncoming {
     }
     this.models.update(this.seen, dt); this.n = n;
     // Behind the median, only their lights reach your side of the wet road.
-    for (const m of this.models.root.children) m.layers.set(1);
+    for (const m of this.models.root.children) { m.layers.set(1); if (m.renderOrder === 1) m.visible = false; } // and the median hides what's under them
   }
   /** Their lamps, for Lights: two white in front, two red behind. Returns how many. */
   lights(base: THREE.Vector3, at: Float32Array, color: Float32Array, size: Float32Array): number {

@@ -3,7 +3,7 @@ import type { CarModel } from '../cars/cars';
 import { LAMPS } from '../core/leg';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { CarState, PlaceId, RoadFrame, SimEvent } from '../core/types';
-import { shared } from '../paint/materials';
+import { lampLit, shared } from '../paint/materials';
 import { crossings } from '../world/road/layout';
 import type { Sim } from '../sim/sim';
 import { Air } from './air';
@@ -58,10 +58,11 @@ export class Fx {
     if (dt > 0) {
       this.tyres(c, you, 0, size, dt); if (r && rival) this.tyres(r, rival, 8, size, dt);
       this.engine(c, 16, size, dt);
-      this.spray(sim, you, rival, W.wet, W.rain * open, size, dt);
       this.scrape(c, dt);
-      if (W.rain * open > 0.1) { this.rings(c, W.rain, dt); this.drips(c, W.rain); }
+      if (W.rain * open > 0.1) this.rings(c, W.rain, dt);
     }
+    // Drawn afresh every frame, so these are there on a paused one too.
+    this.spray(sim, you, rival, W.wet, W.rain * open, size, dt); if (W.rain * open > 0.1) this.drips(c, W.rain);
     this.solid.step(dt, eye, c.vs, c.vd, TWOS); this.light.step(dt, eye, c.vs, c.vd, TWOS);
     this.lamps(sim, you, rival, W.rain, W.fog, open, eye, dt);
     this.exhaust(c, you, dt); if (r && rival && r.boosting) this.flame(r, rival, 0);
@@ -219,7 +220,7 @@ export class Fx {
       for (let i = 0; i < n; i++) {
         const j = noise(i, Math.floor(e.s) + e.o), d = ((i + j) / n * 2 - 1) * half, t = (d - e.o * Math.cos(e.a)) / Math.sin(e.a), s = e.s + t * Math.cos(e.a) - e.o * Math.sin(e.a), gap = s - c.s;
         if (gap < 1 && gap > -8 && Math.abs(d - c.d) < 1.6) continue;
-        this.solid.draw(S.DRIP, L, s, d, e.h, 0.022 + 0.02 * j + Math.max(0, gap) * 0.0007, 0, 0.25, -e.h * (0.75 + 0.25 * j), 0.95, 1, 1.12, (0.35 + 0.4 * j) * rain, j);
+        this.solid.draw(S.DRIP, L, s, d, e.h, 0.026 + 0.022 * j + Math.max(0, gap) * 0.0016, 0, 0.25, -e.h * (0.75 + 0.25 * j), 1.9, 2.1, 2.45, (0.5 + 0.4 * j) * rain, j);
       }
     }
   }
@@ -264,7 +265,7 @@ export class Fx {
       const P = LAMPS[c.leg.spec.place], end = c.leg.length - Math.max(22, P.gap * 0.5);
       for (let k = Math.max(1, Math.ceil((c.s + 3) / P.gap)), n = 0; n < 3; k++, n++) {
         const s = k * P.gap; if (s > end || s > c.s + 130) break; if (c.leg.inTunnel(s - 6) || c.leg.inTunnel(s + 6) || (c.leg.twin && s < 28)) continue; const at = c.leg.at(s, this.f).half - P.d - 1.4;
-        for (let side = -1; side < (P.both ? 2 : 0); side += 2) this.light.draw(S.HALO, c.leg, s, side * at, P.h - 0.35, P.h * 0.38, 0, 0, 0, 1.25, 0.72, 0.34, wetAir * (1 - (s - c.s) / 170), (k * 0.37 + side * 0.11 + 1) % 1);
+        for (let side = -1; side < (P.both ? 2 : 0); side += 2) this.light.draw(S.HALO, c.leg, s, side * at, P.h - 0.15, 1.2 + P.h * 0.5, 0, 0, 0, 1.25, 0.72, 0.34, wetAir * 1.15 * lampLit(k) * (1 - (s - c.s) / 170), (k * 0.37 + side * 0.11 + 1) % 1, rain);
       }
     }
     // An oncoming car telling you off with its high beams.

@@ -35,9 +35,9 @@ export class Hero implements CarModel {
     this.tape = !!i.groups.speedtape && !l.parts.includes('speedtape');
     const pieces: Piece[] = [{ id: st.body, names: ['body', 'one', ...parts, ...(l.crew ? [`crew_${l.crew}`] : [])] }, { id: st.body, names: ['lids'], bone: Bone.Lids },
       ...(this.tape ? [{ id: st.body, names: ['speedtape'], bone: Bone.Tape }] : []), { id: 'people', names: [parts.includes('dice') ? 'dice' : 'charm'], at: i.charm, bone: Bone.Charm }, { id: st.body, names: parts.map((p) => `${p}.lamp`), bone: Bone.Lamp }, { id: 'people', names: ['helm'], at: seat, bone: Bone.Wheel }];
-    if (who) pieces.push({ id: 'people', names: [`${who}.torso`], at: seat, bone: Bone.Torso }, { id: 'people', names: [`${who}.head`], at: seat, bone: Bone.Head }, { id: 'people', names: [`${who}.long`], at: seat, bone: Bone.Long }, { id: 'people', names: [`${who}.arms`], at: seat, bone: Bone.Torso, blend: [Bone.Wheel, 0, -0.36] });
+    if (who) pieces.push({ id: 'people', names: [`${who}.torso`], at: seat, bone: Bone.Torso }, { id: 'people', names: [`${who}.head`], at: seat, bone: Bone.Head }, { id: 'people', names: [`${who}.long`, ...(parts.includes('scarf') ? ['scarf'] : [])], at: seat, bone: Bone.Long }, { id: 'people', names: [`${who}.arms`], at: seat, bone: Bone.Torso, blend: [Bone.Wheel, 0, -0.36] });
     this.mat.defines.LIMBS = Bone.Count; this.mat.uniforms.uBones = { value: this.bones };
-    const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who] } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid);
+    const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who], ...(parts.includes('gloves') && { hand: [0.88, 0.88, 0.85] as const }), ...(parts.includes('scarf') && { accent: [0.72, 0.1, 0.08] as const }) } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid);
     const glass = new THREE.Mesh(own(geometry(st.body, ['glass'], col)), this.gmat); glass.renderOrder = 5; this.body.add(glass);
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(16), 4);
     const paint = new THREE.InstancedBufferAttribute(new Float32Array(16).fill(-1), 4); this.wmat.defines.WHEEL = 1;
@@ -76,7 +76,7 @@ export class Hero implements CarModel {
       const back = k > 1 ? 1 : 0, side = k % 2 ? 1 : -1;
       // Wheels are drawn facing right: the left pair is turned round, so it spins the other way about its own axle.
       E.set(-this.spin * side + k * 0.7, (side < 0 ? Math.PI : 0) - (back ? 0 : this.steer), 0, 'YXZ'); Q.setFromEuler(E);
-      const g = back ? i.grow ?? 1 : 1; T.set(side * i.track[back]!, i.tyre * g, a[back]!); S.set(i.wide[back]!, g, g); M.compose(T, Q, S);
+      const g = back ? i.grow ?? 1 : 1; T.set(side * (i.track[back]! - (g - 1) * 0.3), i.tyre * g, a[back]!); S.set(i.wide[back]!, g, g); M.compose(T, Q, S);
       this.slow.setMatrixAt(k, M); this.fast.setMatrixAt(k, M);
     }
     this.slow.instanceMatrix.needsUpdate = this.fast.instanceMatrix.needsUpdate = true;

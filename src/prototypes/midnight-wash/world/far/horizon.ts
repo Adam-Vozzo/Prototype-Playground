@@ -162,7 +162,8 @@ function sea(): Cut {
 const PAINT = /* glsl */ `precision highp float; precision highp sampler2DArray; in vec2 vP; in float vUp; flat in vec4 vLook; uniform float uShow;
 ${SKY}${OUT}
 void main() {
-  vec4 paint = sheet(4.0, vP); vec3 air = fogged(skyWash(vec2(vP.x, 1.2), paint), vec2(vP.x, 1.2), paint), haze = mix(uHaze, air, 0.5);
+  vec4 paint = sheet(4.0, vP); // While the seam of dawn is thin, far land stands dark against it instead of soaking it up.
+  float seam = smoothstep(-8.0, -7.0, uSunAt.y) * (1.0 - smoothstep(-5.0, -1.0, uSunAt.y)) * step(0.0, uSunAt.x); vec3 air = fogged(skyWash(vec2(vP.x, mix(1.2, 8.0, seam)), paint), vec2(vP.x, 1.2), paint), haze = mix(uHaze, air, 0.5);
   float km = vLook.x, thick = (1.0 - exp(-km * uHazeDensity * mix(230.0, 115.0, uPlaces.z))) * 0.88; thick *= 1.0 - 0.42 * uSunAt.z * smoothstep(-6.0, 0.0, uSunAt.y) * smoothstep(0.0, 1.0, uSunAt.x) * (1.0 - uRain); thick = mix(1.0, thick, uShow); int kind = int(vLook.y + 0.5);
   vec3 c = uFar * (1.0 + vLook.w * 1.4) * (0.86 + 0.3 * paint.r + 0.12 * paint.g), glow = vec3(0.0);
   if (kind == ${LAND}) c *= 0.92 + 0.17 * smoothstep(0.32, 0.72, vnoise(vP * vec2(0.55, 1.5) + vLook.z * 40.0 + paint.g));
@@ -170,9 +171,9 @@ void main() {
   c *= mix(1.0, 0.84, smoothstep(0.72, 1.0, vUp));
   float mist = mix(exp(-max(0.0, vP.y + 0.35) / (0.7 + km * 0.13)) * 0.75, exp(-max(0.0, vUp) * 3.0) * smoothstep(0.15, 0.55, 1.0 - vUp + (paint.r - 0.5) * 0.7) * 0.95, uPlaces.z);
   c = wet(c, haze, max(thick, mist * smoothstep(1.0, 5.0, km)));
-  if (kind == ${SNOW}) c = mix(c, mix(uCloudLit, air, 0.35), 0.62);
+  if (kind == ${SNOW}) c = mix(c, mix(uCloudLit, air, 0.35), 0.62 - 0.45 * fogAmount());
   // Low sun warms the side that faces it.
-  float s = vP.x - uSunAt.x; s -= 360.0 * floor(s / 360.0 + 0.5); c += uSunGlow * exp(-pow(s / 26.0, 2.0)) * 0.1 * uSunAt.z;
+  float s = vP.x - uSunAt.x; s -= 360.0 * floor(s / 360.0 + 0.5); c += uSunGlow * exp(-pow(s / 26.0, 2.0)) * 0.1 * uSunAt.z * risen() * (1.0 - 0.7 * fogAmount());
   if (kind == ${BLOCK}) {
     vec2 g = vP * vec2(2.7, 2.3) + vLook.z * vec2(17.0, 9.0), i = floor(g), f = abs(fract(g) - 0.5); float bay = hash(floor(g * vec2(0.5, 0.34)) + vLook.z * 7.0);
     float on = step(1.0 - uWindows * 0.5, hash(i + vLook.z * 31.0)) * step(0.4, bay);

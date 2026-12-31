@@ -313,6 +313,8 @@ export interface Mood {
   windows: number;
   /** How strong lamps, headlights and neon read. Falls to ~0.2 at sunrise. */
   electric: number;
+  /** How many of the street lamps have gone out for the day, 0 to 1. */
+  lampsOut: number;
 }
 export type Rgb = [number, number, number];
 

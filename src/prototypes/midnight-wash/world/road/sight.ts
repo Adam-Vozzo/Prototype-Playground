@@ -28,8 +28,8 @@ export class Sight {
   /** Seen straight on, or (mirrored) upside down in the road. A box is out only when all of it is behind one side of the view. */
   private sees(hull: Hull, mirrored: boolean): boolean {
     const up = shared.uRoadUp.value, at = shared.uRoadAt.value, V = this.v; let near = Infinity;
-    // Half a stretch of road past what the mirror sees: only its far-off flanks could show, behind everything nearer.
-    if (mirrored && this.eye.distanceTo(hull.origin) > MIRROR + 80) return false;
+    // Measured by leaving each out in turn: stretches whose middle is this far off change nothing you can see in the road.
+    if (mirrored && this.eye.distanceTo(hull.origin) > 320) return false;
     for (const p of this.frustum.planes) {
       let out = true;
       for (const c of hull.corners) { V.copy(c); if (mirrored) V.addScaledVector(up, -2 * ((c.x - at.x) * up.x + (c.y - at.y) * up.y + (c.z - at.z) * up.z)); if (p.distanceToPoint(V) >= 0) { out = false; break; } }

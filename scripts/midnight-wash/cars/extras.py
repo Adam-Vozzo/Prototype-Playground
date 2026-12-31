@@ -81,9 +81,10 @@ def fitout(cid, c):
     zl = roofz[0] + .12; yl = deck(body, .02, zl)
     out['lighthouse'] = (total(lathe([(0, .10), (.03, .10), (.03, .075), (.05, .075)], 14, 'trim', 'y').move((0, yl - .01, zl)), lathe([(.05, .068), (.16, .068)], 14, 'lampW', 'y').move((0, yl - .01, zl)), lathe([(.16, .080), (.175, .080), (.21, .03), (.225, 0)], 14, 'crate', 'y').move((0, yl - .01, zl)), *[tube([(.074 * math.cos(q), yl + .04, zl + .074 * math.sin(q)), (.074 * math.cos(q), yl + .15, zl + .074 * math.sin(q))], .005, 3, 'trim', False) for q in np.arange(0, 6.2, 1.05)]), False)
     zt_ = max(hit(body, x, y, 1)[0][2] for x in (.1, .5) for y in (.30, .36, .42) if hit(body, x, y, 1)) + .06; seg = 9; bw = w - .46
-    out['towbar'] = (total(*[rbox((-bw / 2 + bw * (i + .5) / seg, .295, zt_), (bw / seg, .10, .055), .006, 'taxi' if i % 2 == 0 else 'soot') for i in range(seg)], *[rbox((x, .30, zt_ - .10), (.06, .07, .18), .01, 'steel') for x in (-.42, .42)], lathe([(0, .02), (.05, .02), (.06, .034), (.09, .034), (.10, .015), (.10, 0)], 10, 'chrome', 'y').move((.12, .33, zt_ + .01))), False)
+    lows = [p[:, 1].min() for p, t in zip(g['one'][0].P, g['one'][0].tag) if t.startswith('plate') and p[:, 2].min() > 0]; by = max(.21, min(.37, min(lows, default=.4) - .055))     # just under the number plate
+    out['towbar'] = (total(*[rbox((-bw / 2 + bw * (i + .5) / seg, by, zt_), (bw / seg, .10, .055), .006, 'taxi' if i % 2 == 0 else 'soot') for i in range(seg)], *[rbox((x, by + .01, zt_ - .12), (.06, .07, .24), .01, 'steel') for x in (-.42, .42)], lathe([(0, .02), (.05, .02), (.06, .034), (.09, .034), (.10, .015), (.10, 0)], 10, 'chrome', 'y').move((.12, by + .035, zt_ + .01))), False)
     tape = []
-    for x, y, r, l in ((-w * .36, .56, .5, .34), (-w * .30, .47, -.35, .30), (w * .33, .87, .15, .26)):
+    for x, y, r, l in ((-w * .26, .64, .45, .30), (-w * .29, .60, -.40, .26), (w * .30, .87, .15, .26)):
         q = hit(body, abs(x), y, 1)
         if q: p, n = q; n = n * [math.copysign(1, x), 1, 1]; tape.append(flat(affinity.rotate(sbox(-l / 2, -.028, l / 2, .028), r, use_radians=True, origin=(0, 0)), (x, p[1], p[2] + .022), 'tape', (n[0], 0, n[2])))
     out['speedtape'] = (total(*tape), False)
@@ -91,17 +92,18 @@ def fitout(cid, c):
     up = Soup(skin_.P[skin_.N[:, :, 1].mean(1) > .25], skin_.N[skin_.N[:, :, 1].mean(1) > .25], 'x'); st = cut(up, TOP, [(sbox(.05, -9, .14, 9), 'crate')], where=None).only('crate'); out['redpaint'] = (Soup(st.P + st.N * .003, st.N, st.tag), True)
     # mended with gold: cracks running over the left hip and across the tail
     yy = .70 if not van else .60; za = info['axles'][1]
-    crack = lambda pts: unary_union([LineString(q).buffer(.0065, cap_style='flat', join_style='mitre') for q in pts])
+    crack = lambda pts: unary_union([LineString(q).buffer(.0105, cap_style='flat', join_style='mitre') for q in pts])
     hip = crack([[(za - .75, yy + .16), (za - .55, yy + .10), (za - .43, yy + .13), (za - .25, yy + .04), (za - .10, yy + .07), (za + .12, yy + .01), (za + .28, yy + .06), (za + .60, yy - .01)], [(za - .43, yy + .13), (za - .36, yy + .24)], [(za - .25, yy + .04), (za - .33, yy - .06), (za - .42, yy - .10)], [(za + .12, yy + .01), (za + .20, yy - .08)]])
     back = crack([[(.72, 1.0), (.60, .93), (.52, .955), (.36, .90), (.22, .925), (.0, .88)], [(.36, .90), (.32, .83), (.22, .80)]]); lid_ = crack([[(.55, zr - .60), (.42, zr - .42), (.45, zr - .30), (.30, zr - .16), (.34, zr + .1)], [(.42, zr - .42), (.22, zr - .36), (.12, zr - .22)]])
     g1 = total(cut(skin_, SIDE, [(hip, 'kin')], where=lambda c, n, t: n[0] > .4).only('kin'), cut(skin_, FRONT, [(back, 'kin')], where=lambda c, n, t: n[2] > .4).only('kin'), cut(skin_, TOP, [(lid_, 'kin')], where=lambda c, n, t: n[1] > .6).only('kin')); out['gold'] = (Soup(g1.P + g1.N * .003, g1.N, g1.tag).mirror(), False)
     if pane and pane[-1] - pane[0] > .14:
         # the shelf under the back window
         y0 = pane[0]; tall = min(.21, pane[-1] - y0 - .02); zs_ = hit(glass, .30, y0 + tall, 1) or hit(glass, .05, y0 + tall, 1); zc = zs_[0][2] - .07; yf = y0 - (.03 if not van else -.0); k = min(1, tall / .21)
-        S = lambda *q: total(*q).scale(k).move((-.27, yf, zc))
+        S = lambda *q: total(*q).scale(k).move((-.17, yf, zc + .03))
         body_ = lathe([(0, .052), (.02, .060), (.06, .056), (.10, .040), (.115, .02)], 12, 'decal', 'y'); head_ = lathe([(-.045, 0), (-.035, .035), (0, .052), (.03, .045), (.045, .02), (.048, 0)], 12, 'decal', 'y').scale((1.12, 1, 1)).move((0, .145, 0)); ear = lambda x: poly3([(x - .02, .18, 0), (x + .02, .18, 0), (x + .006 * np.sign(x), .218, 0)], 'decal', (0, 0, 1))
         out['cat'] = (S(body_, head_, ear(-.034), ear(.034), tube([(.045, .07, 0), (.075, .13, .01), (.066, .20, .01)], .017, 6, 'decal'), lathe([(.098, .046), (.110, .044)], 12, 'crate', 'y'), rbox((0, .095, .045), (.025, .025, .012), .008, 'kin'), rbox((-.018, .15, .052), (.008, .012, .004), .001, 'soot'), rbox((.018, .15, .052), (.008, .012, .004), .001, 'soot')), False)
-        um = [(.42, yf + .035, zc + .02), (-.02, yf + .045, zc + .02)]; out['umbrella'] = (total(tube([um[0], (.10, yf + .04, zc + .02), um[1]], [.008, .032, .036], 8, 'crate'), tube([um[1], (-.12, yf + .045, zc + .02), (-.15, yf + .065, zc + .02), (-.14, yf + .095, zc + .02)], .008, 5, 'wood')), False)
+        ux = max((x for x in np.arange(.2, .7, .01) if hit(glass, x, y0 + .05, 1)), default=.3) - .06; U = lambda q, h_=0: (-ux + q, yf + .038 + h_, zc + .02)      # on the passenger's side, clear of the driver
+        out['umbrella'] = (total(tube([U(.56), U(.24), U(.13)], [.008, .032, .036], 8, 'crate'), tube([U(.13), U(.05), U(.015, .02), U(.025, .05)], .008, 5, 'wood')), False)
         q = hit(glass, .34 if hit(glass, .34, y0 + .09, 1) else .22, y0 + .09, 1); ema = Polygon([(-.05, -.04), (.05, -.04), (.05, .03), (0, .055), (-.05, .03)]); n = q[1]
         out['plate'] = (total(flat(ema, q[0] + n * .014, 'kin', n), flat(ema.buffer(-.010), q[0] + n * .016, 'wood', n), flat(glyphs('守', .05, bold=.002), q[0] + n * .018, 'decal', n)), False)
     return out

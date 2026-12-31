@@ -158,6 +158,7 @@
 .mw-reward { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: var(--t) var(--r) var(--b) var(--l); overflow: auto; background: rgb(14 19 52 / .5); }
 .mw-reward-head { display: flex; align-items: center; gap: 16px; padding: 14px 44px 18px 26px; background: var(--mw-veil) center / 100% 100% no-repeat; } .mw-reward-head h2 { font: 400 34px/1.1 var(--brush); } .mw-reward-head .mw-sub { color: #e9dfc9; font-size: 18px; } .mw-ask { font: 400 21px/1.2 var(--brush); text-shadow: 0 0 8px rgb(12 16 48 / 1), 0 0 3px rgb(12 16 48 / 1); }
 .mw-foot-over .mw-b-slip { background: none; border: 12px solid transparent; border-image: var(--mw-slip) 18 fill / 18px stretch; padding: 4px 18px; }
+.mw-whole { max-width: 620px; border: 13px solid transparent; border-image: var(--mw-slip) 18 fill / 18px stretch; padding: 0 8px 1px; color: var(--ink); font-size: 16px; line-height: 1.3; text-align: center; text-wrap: balance; filter: drop-shadow(0 4px 9px rgb(8 10 34 / .45)); } .mw-whole b { font: 400 18px/1 var(--brush); color: var(--red-deep); margin-right: 4px; }
 .mw-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 290px)); gap: 18px; align-items: stretch; }
 .mw-part { position: relative; display: flex; flex-direction: column; gap: 5px; text-align: left; cursor: pointer; border: 24px solid transparent; border-image: var(--mw-sheet) 34 fill / 32px stretch; background: none; padding: 8px 8px 4px; font: 600 16px/1.35 var(--hand); filter: drop-shadow(0 8px 14px rgb(8 10 34 / .5)); rotate: calc((var(--n) - 1) * 1.1deg); animation: mw-pop var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--n) * 35ms); transition: transform var(--dur-2) var(--ease-out); }
 .mw-part::before { content: ''; position: absolute; left: 50%; top: -34px; width: 104px; height: 27px; translate: -50% 0; background: var(--mw-tape) center / 100% 100%; rotate: calc(var(--n) * 4deg - 5deg); }
@@ -209,7 +210,7 @@
   .mw-gauges, .is-touch .mw-gauges { left: var(--l); bottom: auto; top: calc(var(--t) + 76px); padding: 8px 18px 10px 10px; gap: 8px; margin: 0 0 0 -8px; } .mw-body-art { scale: .82; margin: -10px -9px -7px; } .mw-nerve { grid-template-columns: 44px 104px; } .mw-heat { grid-template-columns: 44px auto; } .mw-heat > span:last-child { left: 0; top: 24px; } .mw-dabs { gap: 2px; } .mw-dabs i { --s: calc(6px + var(--i) * 6px); }
   .mw-speed, .is-touch .mw-speed { bottom: auto; top: calc(var(--t) + 76px); flex-direction: column; align-items: flex-end; gap: 0; padding: 12px 14px 12px 18px; } .mw-digits { font-size: 50px; } .mw-unit { text-align: right; font-size: 15px; }
   .mw-slot, .is-touch .mw-slot { top: calc(var(--t) + 176px); } .mw-duel:not(.off) .x { display: none; } .mw-hud:has(.mw-duel:not(.off)) .mw-slot { top: calc(var(--t) + 236px); }
-  .mw-road { max-width: 50%; border-width: 9px; font-size: 15px; gap: 5px; padding: 0 3px 1px; } .mw-fork { gap: 2px; margin: 0 -4px; } .forking .mw-say { display: none; }
+  .mw-road { max-width: 50%; border-width: 9px; font-size: 15px; gap: 5px; padding: 0 5px 1px 4px; } .mw-road > svg, .is-long .mw-road-sky span { display: none; } .mw-fork { gap: 2px; margin: 0 -4px; } .forking .mw-say { display: none; }
   .mw-stakes { width: 100%; max-width: 330px; top: 8px; font-size: 15px; } .mw-stakes .mw-habit { display: none; } .mw-stakes .mw-seal { width: 38px !important; height: 38px !important; } .mw-bet li { display: inline; } .mw-bet li:not(:last-child)::after { content: ', '; white-space: pre; }
   .mw-near, .is-touch .mw-near { left: calc(50% + var(--side, 1) * 104px); bottom: 45.5%; font-size: 21px; } .mw-say { font-size: 17px; max-width: 100%; } .mw-pager-in { width: 236px; }
   /* Nothing sits on the car. Thumb side: prompts, notes, slipstream. Sky: pager and cargo. */
@@ -226,6 +227,7 @@
   .mw-b-go { min-height: 54px; padding: 8px 32px 11px 24px; font-size: 20px; } .mw-parking .mw-sub { display: none; }
 }
 @media (max-height: 480px) and (min-width: 600px) {
+  .forking .mw-say { display: none; }
   .mw { --t: max(8px, env(safe-area-inset-top)); --b: max(8px, env(safe-area-inset-bottom)); }
   .mw-title { padding-block: 10px 14px; } .mw-lettering { width: min(440px, 90vh * 1.3); } .mw-tategaki { font-size: 34px; } .mw-start { min-height: 58px; font-size: 24px; }
   .mw-clock { padding: 6px 20px 9px 16px; } .mw-clock b { font-size: 21px; } .mw-where { font-size: 14px; } .mw-duel { padding: 2px 22px 10px; margin-top: -4px; } .mw-duel-name { min-height: 24px; font-size: 16px; } .mw-duel .mw-seal { width: 22px !important; height: 22px !important; }

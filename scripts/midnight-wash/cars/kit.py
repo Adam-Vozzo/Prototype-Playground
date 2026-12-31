@@ -460,4 +460,4 @@ def glyphs(text, size, font='/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf'
     out = affinity.scale(unary_union(shapes), size / (0.78 * upm), size / (0.78 * upm), origin=(0, 0)); b = out.bounds
     out = affinity.translate(out, -(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2)
     if bold: out = out.buffer(bold, join_style='mitre')
-    return out.simplify(size * (.018, .028 if size < .11 else .045, .07)[LEVEL[0]])
+    return out.simplify(size * (.018, .02 if size < .11 else .045, .035 if size < .11 else .07)[LEVEL[0]])

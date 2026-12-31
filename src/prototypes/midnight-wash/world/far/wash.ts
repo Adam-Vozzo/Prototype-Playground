@@ -26,9 +26,12 @@ vec3 skyWash(vec2 p, vec4 paint) {
   c += uSunGlow * exp(-length(s * vec2(0.8, 1.0)) / 6.0) * 0.5 * uSunAt.z * near;
   return c;
 }
+float fogAmount() { return clamp((uHazeDensity / 0.0013 - 1.15) / 2.0, 0.0, 1.0) * (1.0 - uRain); }
+/** How much of a rising sun reaches land and water: none till it's nearly up. (A setting one has been shining all day.) */
+float risen() { return mix(1.0, smoothstep(-6.0, -1.0, uSunAt.y), step(0.0, uSunAt.x)); }
 /** Fog stands up off the land in banks and takes the bottom of the sky with it. */
 vec3 fogged(vec3 c, vec2 p, vec4 paint) {
-  float fog = clamp((uHazeDensity / 0.0013 - 1.15) / 2.0, 0.0, 1.0) * (1.0 - uRain) * (1.0 - 0.45 * smoothstep(-6.0, 0.0, uSunAt.y) * uSunAt.z);
+  float fog = fogAmount() * (1.0 - 0.45 * smoothstep(-6.0, 0.0, uSunAt.y) * uSunAt.z);
   return wet(c, uHaze * (0.92 + 0.3 * paint.a), fog * 0.9 * exp(-pow(max(0.0, p.y) / (9.0 + 9.0 * vnoise(vec2(p.x * 0.07 + uTime * 0.006, 2.0)) + 5.0 * paint.r), 2.0)));
 }
 `;

@@ -57,9 +57,9 @@ const build = (d: Desk): HTMLElement => {
   return el('mw-build', text('h3', '', 'On the car'), fitted.length ? h('ul', { class: 'mw-fitted' }, ...fitted.map((p) => h('li', {}, el('mw-fit-top', text('b', '', p.name), text('small', '', SLOTS[p.slot].name)), text('span', '', p.does)))) : text('p', 'mw-quiet', 'Nothing yet. Beat somebody and take something of theirs.'),
     tags.length > 0 && el('mw-habits', text('h3', '', 'Habits'), ...tags.slice(0, 5).map(([t, n]) => habitLine(t, n))));
 };
-function habitLine(t: keyof typeof HABITS, n: number, plus = 0): HTMLElement {
+function habitLine(t: keyof typeof HABITS, n: number, plus = 0, brief = false): HTMLElement {
   const H = HABITS[t], full = n + plus >= 3;
-  return el(`mw-habitline${full ? ' is-on' : ''}`, el('mw-pips', ...[0, 1, 2].map((i) => h('i', { class: i < n ? 'on' : i < n + plus ? 'on new' : '' }))), text('span', '', text('b', '', full ? H.name : H.word), ` ${Math.min(3, n + plus)} of 3${full ? `. ${H.does}` : ''}`));
+  return el(`mw-habitline${full ? ' is-on' : ''}`, el('mw-pips', ...[0, 1, 2].map((i) => h('i', { class: i < n ? 'on' : i < n + plus ? 'on new' : '' }))), text('span', '', ...(brief && full ? ['Completes ', text('b', '', H.name)] : [text('b', '', full ? H.name : H.word), ` ${Math.min(3, n + plus)} of 3${full ? `. ${H.does}` : ''}`])));
 }
 export function pausePage(d: Desk, resume: () => void): HTMLElement {
   let sure = false; const quit = button('Give up the night', () => { if (!sure) { sure = true; quit.querySelector('span')!.textContent = 'Really? Tap again to go home'; d.click('deny'); return; } d.click('back'); d.home(); }, { kind: 'bare' });
@@ -71,14 +71,16 @@ export function pausePage(d: Desk, resume: () => void): HTMLElement {
 export function rewardPage(d: Desk): HTMLElement {
   const { run } = d.game, w = run.reward!, r = w.rival, tags = run.tags(), line = r.say.beaten[run.seed % r.say.beaten.length]!;
   const card = (p: Part, i: number): HTMLElement => {
-    const off = run.comesOff(p), near = p.tags.map((t) => ({ t, n: (tags.get(t) ?? 0) - (off?.tags.includes(t) ? 1 : 0) })).filter((x) => x.n > 0);
+    const off = run.comesOff(p), near = p.tags.map((t) => ({ t, n: (tags.get(t) ?? 0) - (off?.tags.includes(t) ? 1 : 0) })).filter((x) => x.n > 0 && x.n < 3); // a habit you already have is no news
     const b = h('button', { type: 'button', class: `mw-part mw-part-${i} t${p.tier}`, ...(i === 0 && { 'data-first': true }), onclick: () => { d.click('pick'); d.game.choose(p); } }, ...partText(p).filter(Boolean) as Node[],
-      el('mw-part-foot', ...near.map((x) => habitLine(x.t, x.n, 1)), text('span', off ? 'mw-swap' : 'mw-swap is-free', off ? `Replaces ${lower(off.name)}. ¥${yen(run.scrap(off))} back` : 'Room for it')));
+      el('mw-part-foot', ...near.map((x) => habitLine(x.t, x.n, 1, true)), text('span', off ? 'mw-swap' : 'mw-swap is-free', off ? `Replaces ${lower(off.name)}. ¥${yen(run.scrap(off))} back` : 'Room for it')));
     b.style.setProperty('--n', String(i)); return b;
   };
+  // What finishing a habit does is said once, however many of the three would finish it.
+  const whole = [...new Set(w.theirs.flatMap((p) => { const off = run.comesOff(p); return p.tags.filter((t) => (tags.get(t) ?? 0) - (off?.tags.includes(t) ? 1 : 0) === 2); }))];
   const cash = 6000 + run.act * 2000;
   return el('mw-page mw-reward', el('mw-reward-head', stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), 54), el('', text('h2', '', `You beat ${r.name}`), text('p', 'mw-sub', `“${line}”`))), text('p', 'mw-ask', 'Take one thing off their car.'),
-    el('mw-parts', ...w.theirs.map(card)), el('mw-foot mw-foot-over', button(`Leave it. Take ¥${yen(cash)}`, () => { d.click('buy'); d.game.choose(null); }, { kind: 'slip' })));
+    el('mw-parts', ...w.theirs.map(card)), whole.length > 0 && el('mw-whole', ...whole.map((t) => h('p', {}, h('b', {}, HABITS[t].name), ` ${HABITS[t].does}`))), el('mw-foot mw-foot-over', button(`Leave it. Take ¥${yen(cash)}`, () => { d.click('buy'); d.game.choose(null); }, { kind: 'slip' })));
 }
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 

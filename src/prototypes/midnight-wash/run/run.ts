@@ -27,10 +27,12 @@ export interface Ending { how: 'dawn' | 'wrecked' | 'boss'; by?: Rival; at: stri
 /** Where you went, for the map on the last page. */
 export interface Trail { spec: LegSpec; pts: [number, number][]; mark?: 'win' | 'lose' | 'rest' | 'cargo' | 'caught' }
 
-export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
+export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; /** How often you've beaten each person. */ bested?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
 
 /** A whole night is a lot of knocks for one car. */
 const TOUGH = 0.68;
+/** What a boss gives away to somebody who has never beaten them: m/s flat out, cornering, share of spirit. */
+const EASE = { top: 2.5, corner: 0.05, spirit: 0.2 };
 
 /** One night: what you drive, what you carry, who you've met, and what's around the next corner. No drawing, no clock of its own. */
 export class Run {
@@ -108,15 +110,17 @@ export class Run {
 
   // ───────── who's out there ─────────
 
+  /** The first two bosses hold back until they've lost to you: 1 never beaten, 0.5 beaten once, 0 from then on. Shirakawa never does. */
+  private mercy(r: Rival): number { return r.boss && r.boss < 3 ? Math.max(0, 1 - 0.5 * (this.with_.bested?.[r.id] ?? 0)) : 0; }
   rival(id: string): RivalSkill {
-    const r = rivalById(id), act = r.boss ?? this.act, d = r.drive, has = (t: Tag): number => (r.tags.includes(t) ? 1 : 0);
-    const top = 56 + d.pace * 6 + (act - 1) * 1.6;
+    const r = rivalById(id), act = r.boss ?? this.act, d = r.drive, has = (t: Tag): number => (r.tags.includes(t) ? 1 : 0), ease = this.mercy(r);
+    const top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * EASE.top, rough = d.rough * (1 - ease * 0.4);
     return {
-      id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? [78, 78, 95][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
-      aggression: d.rough, blocks: d.rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
+      id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * EASE.corner, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
+      spirit: Math.round((r.boss ? [78, 78, 95][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * EASE.spirit) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
+      aggression: rough, blocks: rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
-      ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, d.rough + 0.25), nerve: 0.7, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),
+      ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, rough + 0.25), nerve: 0.7 - ease * 0.25, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),
     };
   }
   get leg(): LegSpec { return this.trail[this.trail.length - 1]?.spec ?? this.night.first; }
@@ -140,7 +144,7 @@ export class Run {
     switch (spec.kind) {
       case 'boss': return { what: who!.name, get: 'Win, or go home', tag: who!.name };
       case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: who!.name };
-      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `Pays ¥${yen(this.pay(c, act))}` }; }
+      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `¥${yen(this.pay(c, act))}` }; }
       case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Triple near misses' };
       case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down', tag: 'Repairs and parts' };
       default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Drive clean, mend 15' };

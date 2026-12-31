@@ -11,8 +11,8 @@ float roadDash(float t, float gap, float on) { float f = max(fwidth(t) / gap, 1e
 /** Your headlights thrown straight back at you. */
 float roadRetro() { vec3 to = vWorld - uBeamAt; float r = length(to); return smoothstep(0.72, 0.96, dot(to / max(r, 0.01), uBeamDir)) * uBeam * exp(-r * 0.011); }
 
-/** x: under the glaze or not, y: the dried line just inside its edge. */
-vec2 roadGlaze(float v, float e) { float w = max(fwidth(v), 0.004), in_ = smoothstep(e - w, e + w, v); return vec2(in_, in_ * exp(-max(0.0, v - e) * 55.0)); }
+/** x: how far under the glaze, y: the dried line just inside its edge. Edges are mostly lost in the damp; crisp 0–1 finds one now and then. */
+vec2 roadGlaze(float v, float e, float crisp) { float w = max(fwidth(v), mix(0.13, 0.006, crisp)), in_ = smoothstep(e - w, e + w, v); return vec2(in_, in_ * exp(-max(0.0, v - e) * 55.0) * crisp); }
 
 void roadTarmac(inout Surf s) {
   float x = vUv2.x, S = vUv2.y, d = vRoad.y; int line = int(vInfo.x * 255.0 / 16.0 + 0.5), place = int(vInfo.y * 10.0 + 0.5);
@@ -21,10 +21,11 @@ void roadTarmac(inout Surf s) {
   // Two flat glazes laid the length of the road over the bare tone, each left to dry before the next: a dark line where the water stopped, nothing inside.
   // Then a few strokes of a dry brush. That's all: the road is the calm in the picture, and lights are painted on it.
   float streak = texture(tPaint, vec2(S * 0.009, d * 0.31 + 0.2), 1.0).r;
-  vec2 one = roadGlaze(texture(tPaint, vec2(S * 0.0041, d * 0.034) + 0.13, 2.5).r, 0.5), two = roadGlaze(texture(tPaint, vec2(S * 0.0063, d * 0.041) + vec2(0.4, 0.71), 2.5).g, 0.55);
+  float sway = (texture(tPaint, vec2(S * 0.00071, 0.3)).r - 0.5) * 9.0, tide = smoothstep(0.66, 0.74, texture(tPaint, vec2(S * 0.0019, 0.62 + d * 0.004), 2.0).g) * (0.35 + 0.65 * uWet); // lengths never come round together
+  vec2 one = roadGlaze(texture(tPaint, vec2(S * 0.0023, (d + sway) * 0.031) + 0.13, 2.5).r * 0.7 + texture(tPaint, vec2(S * 0.00137, (d - sway) * 0.05), 2.5).a * 0.3, 0.5, tide), two = roadGlaze(texture(tPaint, vec2(S * 0.0031, (d - sway * 0.6) * 0.037) + vec2(0.4, 0.71), 2.5).g, 0.54, 0.0);
   vec3 c = s.color * vec3(1.16, 1.13, 1.12);
-  c *= mix(vec3(1.0), vec3(0.72, 0.77, 0.92), one.x) * mix(vec3(1.0), vec3(0.78, 0.74, 0.88), two.x); c *= 1.0 - 0.34 * max(one.y, two.y);
-  { float dry = texture(tPaint, vec2(S * 0.0065, d * 0.21 + 0.37), 1.0).g, w = max(fwidth(dry), 0.006); c *= 1.0 + 0.2 * smoothstep(0.74 - w, 0.74 + w, dry) * (1.0 - far); }
+  c *= mix(vec3(1.0), vec3(0.78, 0.83, 0.96), one.x) * mix(vec3(1.0), vec3(0.86, 0.83, 0.93), two.x); c *= 1.0 - 0.3 * one.y;
+  { float dry = texture(tPaint, vec2(S * 0.0065, d * 0.21 + 0.37), 1.0).g, w = max(fwidth(dry), 0.006); c *= 1.0 + 0.2 * smoothstep(0.74 - w, 0.74 + w, dry) * (1.0 - far) * (0.3 + 0.7 * smoothstep(0.45, 0.6, one.x)); }
   // Two polished tracks a lane, and what engines drip between them.
   float ax = abs(x), track = exp(-pow((ax - 1.02) / 0.33, 2.0)), oil = exp(-pow((ax - 1.78) / 0.3, 2.0));
   if (line == 6) { track = 0.0; oil = 0.0; }
@@ -37,7 +38,7 @@ void roadTarmac(inout Surf s) {
     c = mix(c, c * (h < old * 0.6 ? vec3(0.8, 0.82, 0.9) : vec3(1.12, 1.1, 1.06)), in1 * (0.85 - 0.6 * far)); c = mix(c, c * 0.72, rim * (1.0 - far));
   }
   // Cracks on the old mountain road, sealed with tar.
-  if (place == 2) { float k = abs(vnoise(vec2(S * 0.35, d * 0.9)) - 0.5); c *= 1.0 - 0.35 * (1.0 - smoothstep(0.006, 0.02 + fwidth(k), k)) * (1.0 - far); }
+  if (place == 2) { float k = abs(vnoise(vec2(S * 0.35, d * 0.9)) - 0.5); c *= 1.0 - 0.3 * smoothstep(0.5, 0.66, vnoise(vec2(S * 0.03, d * 0.1 + 9.0))) * (1.0 - smoothstep(0.006, 0.02 + fwidth(k), k)) * (1.0 - far); }
   // Bridge joints: a comb of steel in a pale strip, every span.
   if (place < 2 && uTunnel < 0.5) { float t = mod(S + 3.0, 40.0) - 3.0, f = 1.0 - smoothstep(80.0, 240.0, vDist);
     c = mix(c, c * 1.35 + 0.01, roadBar(t, 0.42) * f); c = mix(c, c * 0.25, roadBar(t, 0.07) * f); c = mix(c, c * 0.5, roadBar(t, 0.16) * step(0.5, fract(d * 5.0)) * f * (1.0 - far)); }
@@ -77,8 +78,8 @@ void surfRoad(int k, inout Surf s) {
   else if (k == 24) { float S = vUv2.x; s.color *= 0.78 + 0.4 * fbm(vec2(S * 0.25, vUv2.y * 6.0)); s.color = mix(s.color, s.color * vec3(0.8, 0.55, 0.4), smoothstep(0.62, 0.85, vnoise(vec2(S * 0.6, vUv2.y * 5.0))) * 0.6);
     if (vInfo.y > 0.5) { // a round post: lit across the middle, a thin line of shine, turning cool and dark towards the edges, one more than the other
       vec3 eye = normalize(cameraPosition - vWorld); float x = dot(s.n, normalize(cross(vec3(0.0, 1.0, 0.0), eye) + 1e-4));
-      s.color *= mix(vec3(0.26, 0.27, 0.46), vec3(0.8), smoothstep(-0.85, -0.2, x) * (1.0 - 0.75 * smoothstep(0.55, 0.95, x)));
-      s.color *= 1.0 + 1.5 * (1.0 - smoothstep(0.05, 0.16, abs(x - 0.28))) * (1.0 - smoothstep(20.0, 60.0, vDist));
+      s.color *= mix(vec3(0.14, 0.15, 0.34), vec3(0.62), smoothstep(-0.55, 0.1, x) * (1.0 - 0.8 * smoothstep(0.45, 0.85, x)));
+      s.color *= 1.0 + 1.9 * (1.0 - smoothstep(0.05, 0.16, abs(x - 0.28))) * (1.0 - smoothstep(20.0, 60.0, vDist));
     }
   }
   else if (k == 25) { // sound wall: steel posts every 4 m, louvred panels; seed 0 has clear glass above the first metre with a few strokes of shine

@@ -176,7 +176,7 @@ void main() { float r = length(vQ), n = fbm(vQ * 1.7 + vec2(vS, vS * 0.7 - uTime
 
   // ── Other people's cars. The road they think they're on is only the ground here.
   const ground = { at: () => ({ x: 0, y: 0, z: 0, heading: 0, curv: 0, slope: 0, bank: 0, half: 10 }), place: (s: number, d: number, h: number, out: number[] = [0, 0, 0]) => { out[0] = s - GAP * 6.5; out[1] = h; out[2] = d; return out; }, spec: { twoWay: false, lanes: 2 }, length: 1e6, inTunnel: () => false } as unknown as Leg;
-  const friends: CarModel[] = []; for (const [id, x, turn] of [['kitsune', 3.15, SLANT], ['suisei', 9.45, SLANT + Math.PI]] as const) { const c = makeCar({ id }); c.root.position.set(x, 0, 0); c.root.rotation.set(0, -turn, 0); const s = newCar(ground, { bodyMax: 100 } as never); s.s = S(x); s.d = 0; c.update(s, 0); friends.push(c); root.add(c.root); }
+  const friends: CarModel[] = []; for (const [id, x, turn] of [['kitsune', 3.15, SLANT], ['suisei', 9.45, SLANT + Math.PI]] as const) { const c = makeCar({ id, driver: null }); c.root.position.set(x, 0, 0); c.root.rotation.set(0, -turn, 0); const s = newCar(ground, { bodyMax: 100 } as never); s.s = S(x); s.d = 0; c.update(s, 0); friends.push(c); root.add(c.root); }
   const traffic = makeTraffic(), parked = ([['kei', -6.3, 0, SLANT, 2, 3.4, 1.48], ['truck', 21.5, -1.5, -1.75, 4, 9.5, 2.4], ['van', 15.7, 0.2, SLANT, 0, 4.7, 1.7], ['taxi', -21, -4.6, 1.5, 7, 4.6, 1.72]] as const).map(([kind, x, z, yaw, tint, length, width], i): TrafficCar => ({ id: 9000 + i, kind, tint, length, width, dir: 1, blinker: 0, braking: false, leg: ground, s: S(x), d: z, yaw, vs: 0, vd: 0, yawRate: 0, speed: 0 } as TrafficCar));
   traffic.update(parked, 0);
   root.add(place, still, flies, people, vapour, traffic.root);

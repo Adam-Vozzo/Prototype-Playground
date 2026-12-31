@@ -77,8 +77,8 @@ pipe(-.40, .20, 1.72, .024, .2), rbox((-.24, 1.00, .8), (.48, .36, .5), .02, 'wo
         a, c = swirl(x, y, r); return total(flat(a.difference(c), at, 'decal', n), flat(c, at, 'pink', n))
     def shop(tail_, flank_, load):
         """Whose van it is: lettering, a lantern, and what's on the roof."""
-        return total(tube([(-.50, 1.76, zr - .05), (-.50, 1.76, zr + .07)], .008, 4, 'chrome', False), flat(fit(glyphs(tail_, .175, bold=.009), .56), (-.235 if len(tail_) > 2 else -.10, .690, zr + .003), 'letter'),
-                     *[flat(fit(glyphs(flank_, .215, bold=.011), .90), (d * (X(.98, .62) + .004), .655, .13), 'letter', (d, 0, 0)) for d in (-1, 1)], *load)
+        return total(tube([(-.50, 1.76, zr - .05), (-.50, 1.76, zr + .07)], .008, 4, 'chrome', False), flat(fit(glyphs(tail_, .175, bold=.007), .46), (-.255 if len(tail_) > 2 else -.10, .690, zr + .003), 'letter'),
+                     *[flat(fit(glyphs(flank_, .235, bold=.004), .96), (d * (X(.98, .62) + .004), .655, .13), 'letter', (d, 0, 0)) for d in (-1, 1)], *load)
     def bowl(r=.35, h=.24):
         """The sign on the roof: a fibreglass bowl of noodles, tipped back so the car behind can see what's in it."""
         o = lathe([(-.045, .15), (0, .15), (.012, .17), (.06, .245), (.13, .305), (.20, r - .012), (h, r), (h + .006, r - .012), (h - .02, r - .03), (h - .035, 0)], 28, ['crate', 'crate', 'crate', 'crate', 'crate', 'decal', 'crate', 'crate', 'soup'], 'y'); y = h - .030; parts = [o]

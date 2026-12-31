@@ -8,8 +8,8 @@ import { Traffic } from './traffic';
 export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb;
   /** Whose it is, when it's a rival's: gives it their own body, colours and trimmings (cars/looks.ts). `id` is used if they have none. */ who?: string;
   /** Things bolted on that show. */ parts?: readonly string[]; rims?: Rgb; /** Who's at the wheel (PEOPLE in cars/looks.ts), or null for nobody. Theirs, or you. */ driver?: string | null; /** Trim stripes and small painted parts. */ stripe?: Rgb }
-/** Part ids that change how a car looks; any others are ignored. wing: a tall one on posts. dice: on the mirror. pods: rally lamps on the nose. snorkel: up the pillar. soba / fish: whose van it is (hako only). */
-export type Extra = 'wing' | 'dice' | 'pods' | 'snorkel' | 'soba' | 'fish';
+/** Part ids that change how a car looks; any others are ignored. wing: a tall one on posts. dice: on the mirror. pods: rally lamps on the nose. snorkel: up the pillar. cage: a hoop behind the seats. telescope: on the back seat (hachi only). gloves, scarf: on the driver. soba / fish / moon: whose van it is (hako only). */
+export type Extra = 'wing' | 'dice' | 'pods' | 'snorkel' | 'cage' | 'telescope' | 'gloves' | 'scarf' | 'soba' | 'fish' | 'moon';
 
 /** A car you can put on the road. Its origin is on the tarmac between the axles, nose towards -Z. */
 export interface CarModel {

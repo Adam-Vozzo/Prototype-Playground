@@ -129,7 +129,7 @@ export class Hud {
   private told = false; private choosing = false; private pageHeld: Page | null = null;
   private road(s: LegSpec, i: number): HTMLElement {
     const rain = s.weather.rain > 0.2, fog = s.weather.fog > 0.45, sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
-    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', this.game.run.worth(s).tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog'));
+    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}${tag.length > 13 ? ' is-long' : ''}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog'));
   }
 
   private stakes(s: Stakes): void {

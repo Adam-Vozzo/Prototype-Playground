@@ -31,11 +31,11 @@ export class View {
 
   constructor(canvas: HTMLCanvasElement, private game: Game) {
     this.painter = new Painter(canvas);
-    this.you = grounded(makeCar({ id: 'hachi' }));
+    this.you = grounded(makeCar({ id: 'hachi' }), true);
     this.scene.add(this.world.root, this.you.root, this.traffic.root, this.fx.root);
   }
   /** Swap the player's car. */
-  drive(look: CarLook): void { this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look)); this.scene.add(this.you.root); }
+  drive(look: CarLook): void { this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */
   reset(): void { this.night.snap(); this.world.clear(); this.fx.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
@@ -81,7 +81,7 @@ export class View {
     shared.uTime.value += dt; shared.uWet.value = spec.weather.wet; shared.uRain.value = spec.weather.rain;
     shared.uTunnel.value += ((c.leg.inTunnel(c.s + 8) ? 1 : 0) - shared.uTunnel.value) * Math.min(1, dt * 6);
     this.stand(this.you, c, dt);
-    if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id))); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
+    if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id)), true); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
     this.traffic.update(sim.traffic, dt, this.you.root.position);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
@@ -99,8 +99,8 @@ export class View {
   dispose(): void { this.rest?.dispose(); this.world.dispose(); this.fx.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
 
-/** The shadow under a car has no place in the wet road's mirror: layer 1 is drawn in the picture only. */
-const grounded = <T extends { root: THREE.Object3D }>(m: T): T => { m.root.traverse((o) => { if (o instanceof THREE.Mesh && o.renderOrder === 1) o.layers.set(1); }); return m; };
+/** What the wet road's mirror can do without (layer 1 is drawn in the picture only): shadows, and on your car and a rival's the glass and wheels too. */
+const grounded = <T extends { root: THREE.Object3D }>(m: T, whole = false): T => { m.root.traverse((o) => { if (o instanceof THREE.Mesh && (o.renderOrder === 1 || (whole && (o.renderOrder === 5 || o instanceof THREE.InstancedMesh)))) o.layers.set(1); }); return m; };
 
 /** A rival's own car and colours. Ids nobody knows (test stages) are left to cars/. */
 const rivalLook = (id: string): CarLook => { if (!RIVALS.some((r) => r.id === id)) return { id, crew: id }; const r = rivalById(id); return { id: r.car, paint: asLight(r.paint), crew: r.crew, who: id }; };

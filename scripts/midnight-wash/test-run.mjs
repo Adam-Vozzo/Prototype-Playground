@@ -1,5 +1,5 @@
 // Drives whole nights headless with pilots of different skill, through the real Game, and fails if a limit is broken.
-//   node scripts/midnight-wash/test-run.mjs [players = 24] [nights each = 5]
+//   node scripts/midnight-wash/test-run.mjs [players = 24] [nights each = 5] [novice | decent | sharp]
 //   node scripts/midnight-wash/test-run.mjs --cars [nights = 48]   the five cars against each other, nothing else different
 //   node scripts/midnight-wash/test-run.mjs --patrols [players] [nights]   everyone takes the road with the police on it
 //   node scripts/midnight-wash/test-run.mjs --parts [nights per part = 24] [part ids]   what each part is worth, fitted from the start
@@ -92,9 +92,9 @@ if (!isMainThread) {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
   const carsToo = args.includes('--cars'), CAR = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei'];
-  if (carsToo) for (const car of CAR) for (const who of Object.keys(PILOTS)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i });
+  if (carsToo) for (const car of CAR) for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i });
   else if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id).filter((id) => !only.length || only.includes(id))]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
-  else for (const who of Object.keys(PILOTS)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
+  else for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
   const t0 = Date.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(3, cpus().length - 1)) }, () => new Promise((done, fail) => { const w = new Worker(new URL(import.meta.url), { workerData: { file, patrols: args.includes('--patrols') } }); const go = () => w.postMessage(jobs.shift() ?? null); w.on('message', (m) => { results.push(m); go(); }); w.on('error', fail); w.on('exit', done); go(); })));
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), pct = (a, f) => `${Math.round((100 * a.filter(f).length) / Math.max(1, a.length))}%`, bad = [], check = (ok, what) => { if (!ok) bad.push(what); };
@@ -102,7 +102,7 @@ if (!isMainThread) {
   if (carsToo) {
     // Legs reached, plus the sun and duels won, as for parts.
     const score = (n) => n.legs + (n.how === 'dawn' ? 2 : 0) + n.wins * 0.5;
-    for (const who of Object.keys(PILOTS)) { console.log(`\n${who}`); for (const car of CAR) { const a = results.filter((r) => r.job.car === car && r.job.who === who).flatMap((r) => r.nights), v = a.map(score), m = mean(v); console.log(`  ${car.padEnd(8)} score ${m.toFixed(2)} ±${Math.sqrt(mean(v.map((x) => (x - m) ** 2)) / v.length).toFixed(2)}  sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  leg ${mean(a.flatMap((x) => x.legT)).toFixed(0)} s`); } }
+    for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) { console.log(`\n${who}`); for (const car of CAR) { const a = results.filter((r) => r.job.car === car && r.job.who === who).flatMap((r) => r.nights), v = a.map(score), m = mean(v); console.log(`  ${car.padEnd(8)} score ${m.toFixed(2)} ±${Math.sqrt(mean(v.map((x) => (x - m) ** 2)) / v.length).toFixed(2)}  sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  leg ${mean(a.flatMap((x) => x.legT)).toFixed(0)} s`); } }
   } else if (parts) {
     // Legs reached, plus a bit for body left and duels won: finer than win or lose.
     const score = (n) => n.legs + (n.how === 'dawn' ? 2 : 0) + n.wins * 0.5, by = new Map(); for (const r of results) by.set(r.job.part, [...(by.get(r.job.part) ?? []), ...r.nights]);
@@ -111,7 +111,7 @@ if (!isMainThread) {
     for (const { p, d, sd } of rows) console.log(`${(d >= 0 ? '+' : '') + d.toFixed(2)} ±${sd.toFixed(2)}  ${p.tier} ${p.slot.padEnd(7)} ${p.name}`);
     if (!only.length) for (const t of [1, 2, 3]) console.log(`tier ${t}: ${mean(rows.filter((r) => r.p.tier === t).map((r) => r.d)).toFixed(2)}`);
   } else {
-    for (const who of Object.keys(PILOTS)) {
+    for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) {
       const rs = results.filter((r) => r.job.who === who); console.log(`\n${who}`);
       const nights = rs[0].nights.length; for (let n = 0; n < nights; n++) { const a = rs.map((r) => r.nights[n]); console.log(`  night ${n + 1}: sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  boss 1/2/3 ${[1, 2, 3].map((b) => a.filter((x) => x.how === 'boss' && K.rivalById(x.by).boss === b).length).join('/')}  legs ${mean(a.map((x) => x.legs)).toFixed(1)}  min ${mean(a.map((x) => (x.t + x.menus) / 60)).toFixed(1)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  hits ${mean(a.map((x) => x.hits)).toFixed(0)}  earned ${mean(a.map((x) => x.earned)).toFixed(0)}  left ${mean(a.map((x) => x.cash)).toFixed(0)}  parts ${mean(a.map((x) => x.parts.length)).toFixed(1)}  habits ${mean(a.map((x) => x.habits.length)).toFixed(1)}  cars ${mean(a.map((x) => x.cars)).toFixed(1)}`); }
       const a = rs.flatMap((r) => r.nights), won = a.filter((x) => x.how === 'dawn'); console.log(`  bosses won ${[0, 1, 2].map((b) => `${a.reduce((t, x) => t + x.bossWin[b], 0)}/${a.reduce((t, x) => t + x.bossTry[b], 0)}`).join(' ')}  leg ${mean(a.flatMap((x) => x.legT)).toFixed(0)} s  whole night ${won.length ? (mean(won.map((x) => x.t + x.menus)) / 60).toFixed(1) : '-'} min  couldn't afford a thing ${mean(a.map((x) => x.broke)).toFixed(2)}`);
@@ -121,6 +121,7 @@ if (!isMainThread) {
       if (D.length) console.log(`  ${D.length} wrecks in ${a.length} nights, by blow: ${tally((d) => d.cause)}\n    road: ${tally((d) => d.place)}   leg: ${tally((d) => d.leg)}   act: ${tally((d) => d.act)}   in a duel ${D.filter((d) => d.duel).length}, in rain ${D.filter((d) => d.rain).length}\n    fair ${D.filter((d) => !d.cheap).length}, cheap ${D.filter((d) => d.cheap).length}: ${tally((d) => d.cheap, D.filter((d) => d.cheap)) || 'none'}\n    five seconds before: ${mean(D.map((d) => d.had)).toFixed(0)} body; ${mean(D.map((d) => d.blows)).toFixed(1)} blows; biggest cost ${mean(D.map((d) => d.n)).toFixed(0)} at ${(mean(D.map((d) => d.speed)) * 3.6).toFixed(0)} km/h`);
     }
     const first = results.filter((r) => r.job.who === 'decent').map((r) => r.nights[0]), rate = first.filter((x) => x.how === 'dawn').length / first.length, later = results.filter((r) => r.job.who === 'decent').flatMap((r) => r.nights.slice(1)), won = all.filter((x) => x.how === 'dawn'), len = mean(won.map((x) => x.t + x.menus)) / 60;
+    if (only.length) process.exit(0); // one pilot alone can't be held to the limits
     check(rate >= 0.06 && rate <= 0.32, `a decent driver sees the sun on ${Math.round(rate * 100)}% of first nights`); check(later.filter((x) => x.how === 'dawn').length / Math.max(1, later.length) > rate * 0.8, 'nights don’t get easier with practice'); check(!won.length || (len > 11 && len < 16.5), `a whole night takes ${len.toFixed(1)} minutes`);
     for (const how of ['dawn', 'wrecked', 'boss']) check(all.some((x) => x.how === how), `nobody's night ends '${how}'`);
   }

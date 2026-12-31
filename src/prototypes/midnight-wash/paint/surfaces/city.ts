@@ -45,6 +45,13 @@ float cPeople(vec2 q, float sd, float share) {
   float head = smoothstep(0.155, 0.13, length(p * vec2(1.0, 0.82))), body = smoothstep(0.37, 0.33, max(abs(p.x), length(vec2(max(0.0, abs(p.x) - 0.16), max(0.0, p.y + 0.36))) + 0.16));
   return max(head, body * step(p.y, 0.0));
 }
+/** Dark glass: the sky in it as two or three slanting strokes, a blind let down to wherever it stuck, things on the sill. at = panes along, storey. */
+vec3 cDark(vec2 q, vec2 at, float h, float h2, float sd, float fine, float blinds) {
+  vec3 dark = cGlass(h) * (0.55 + 0.75 * q.y); float slant = at.x * 1.3 - q.y * 0.55, sky = vnoise(vec2(slant * 1.9 + sd, at.y * 0.37 + sd)), stroke = smoothstep(0.5, 0.56, sky) * smoothstep(0.1, 0.4, q.y + 0.25 * h);
+  dark = mix(dark, mix(uMid, vec3(0.34, 0.42, 0.62), 0.55), (stroke * 0.5 + 0.3 * smoothstep(0.62, 0.68, sky)) * fine);
+  float fall = 1.0 - h2 * 1.25, blind = step(0.34, h) * step(fall, q.y) * blinds; dark = mix(dark, mix(vec3(0.3, 0.32, 0.42), vec3(0.44, 0.36, 0.36), h) * (0.76 + 0.26 * cLines(q.y * 15.0, 0.4)), blind * 0.8 * fine);
+  float sill = step(q.y, 0.1 + 0.3 * h * vnoise(vec2(at.x * 9.0, at.y * 5.0 + sd))); return mix(dark, vec3(0.04, 0.05, 0.11), sill * step(0.4, h2) * fine);
+}
 /** Rows of windows. style: how much of the bay and storey is glass; ribbon joins them up sideways. */
 void cFront(inout Surf s, vec2 g, vec4 pane, float lean, float ribbon) {
   vec2 w = fwidth(g); float loose = smoothstep(70.0, 190.0, vDist); g += (vec2(vnoise(g * 1.7 + vInfo.y * 60.0), vnoise(g * 1.9 + 31.0)) - 0.5) * vec2(0.3, 0.2) * loose; vec2 c = floor(g), f = fract(g); float sd = cSeed(), px = max(w.x, w.y), fine = 1.0 - smoothstep(0.22, 0.6, px);
@@ -76,11 +83,7 @@ void cFront(inout Surf s, vec2 g, vec4 pane, float lean, float ribbon) {
   inside = mix(inside, 0.55 + 0.12 * sin(q.x * 40.0), min(1.0, drawn) * (1.0 - ribbon) * fine);
   float level = (0.5 + 0.5 * h2) * mix(0.9, 0.78, ribbon);
   vec3 lit = room * level * mix(0.72, inside, fine);
-  // Dark glass: the sky in it as two or three slanting strokes, a blind let down to wherever it stuck, plants on a sill, an exit sign left on.
-  vec3 dark = cGlass(h) * (0.62 + 0.62 * q.y); float slant = g.x * mix(1.0, 0.7, ribbon) * 1.3 - q.y * 0.55, stroke = smoothstep(0.52, 0.6, vnoise(vec2(slant * 1.9 + sd, c.y * 0.37 + sd))) * smoothstep(0.1, 0.4, q.y + 0.25 * h);
-  dark = mix(dark, mix(uMid, vec3(0.3, 0.4, 0.62), 0.5) * 0.85, stroke * 0.55 * fine);
-  float fall = 1.0 - h2 * 1.25, blind = step(0.34, h) * step(fall, q.y) * (1.0 - ribbon * 0.25); dark = mix(dark, mix(vec3(0.3, 0.32, 0.42), vec3(0.42, 0.36, 0.36), h) * (0.78 + 0.22 * cLines(q.y * 15.0, 0.4)), blind * 0.72 * fine);
-  float sill = step(q.y, 0.1 + 0.26 * h * vnoise(vec2(g.x * 9.0, c.y * 5.0 + sd))); dark = mix(dark, vec3(0.05, 0.07, 0.13), sill * step(0.45, h2) * fine);
+  vec3 dark = cDark(q, vec2(g.x * mix(1.0, 0.7, ribbon), c.y), h, h2, sd, fine, 1.0 - ribbon * 0.25);
   s.color = mix(s.color, dark, glass);
   vec3 rest = vec3(0.12, 0.62, 0.4) * smoothstep(0.55, 0.0, length((q - vec2(0.5, 0.86)) * vec2(1.6, 1.0))) * step(0.955, hash(c * 2.3 + sd)) * 0.6 * ribbon;
   s.color = mix(s.color, vec3(1.3, 0.95, 0.6), glass * cGlint(s.n, h) * 0.8);
@@ -128,7 +131,7 @@ void surfCity(int k, inout Surf s) {
     float paper = step(0.72, ph) * cBox(vec2(fract(px), q.y), vec2(0.18, 0.12 + 0.2 * ph), vec2(0.62, 0.66), vec2(0.03)); vec3 sheet = ph > 0.9 ? vec3(0.9, 0.24, 0.14) : ph > 0.81 ? vec3(0.95, 0.75, 0.25) : vec3(0.92, 0.88, 0.76);
     deep *= 1.0 - 0.7 * cPeople(vec2(g.x * n * 1.7, q.y), c.y * 7.0 + sd, trade == 1 ? 0.4 : 0.24) * (1.0 - blind) * fine; deep *= 1.0 - 0.45 * smoothstep(0.2, 0.12, q.y) * fine;
     vec3 lit = room * mix(0.7, deep, fine) * power * (0.8 + 0.4 * ph); lit = mix(lit, sheet * mix(0.45, 0.8, room.g), paper * fine);
-    s.color = mix(s.color, cGlass(r2), glass); s.color = mix(s.color, vec3(1.3, 0.95, 0.6), glass * cGlint(s.n, r) * 0.8); s.color = mix(s.color, sheet * 0.5, paper * glass * fine * (1.0 - on));
+    vec3 bar1 = s.color * 0.55; s.color = mix(s.color, mix(cDark(vec2(fract(px), q.y), vec2(px * 0.8 + c.x * 7.0, c.y), ph, fract(ph * 7.3), sd, fine, 1.0), bar1, frame * fine), glass); s.color = mix(s.color, vec3(1.3, 0.95, 0.6), glass * cGlint(s.n, r) * 0.8); s.color = mix(s.color, sheet * 0.5, paper * glass * fine * (1.0 - on));
     s.glow = mix(s.glow, lit * on * (1.0 - 0.85 * frame * fine), glass); s.glow += room * on * 0.07 * (1.0 - glass) * fine;
     float band = cBox(f, vec2(0.04, 0.05), vec2(0.96, 0.2), a) * step(0.55, fract(r2 * 7.0));
     vec3 dye = r > 0.66 ? vec3(0.62, 0.14, 0.1) : r > 0.33 ? vec3(0.1, 0.34, 0.34) : vec3(0.78, 0.5, 0.18);
@@ -208,7 +211,7 @@ void surfCity(int k, inout Surf s) {
     // Lamps every 17 m, alternate sides; shop light spilling from the doors.
     float lampAt = (fract(run / 17.0) - 0.5) * 17.0, side1 = step(0.5, fract(run / 34.0)), pool = exp(-dot(vec2(lampAt, off - 1.5), vec2(lampAt, off - 1.5)) * 0.045), doors = smoothstep(half1 - 2.4, half1, off) * step(0.55, hash(vec2(floor(run / 4.3), id * 37.0)));
     vec3 lamp = id > 0.82 ? vec3(0.7, 0.92, 0.95) : vec3(1.0, 0.56, 0.24); vec3 shop = hash(vec2(floor(run / 4.3), id)) > 0.7 ? vec3(0.95, 0.3, 0.4) : vec3(1.0, 0.72, 0.4); float awake = step(0.25, id);
-    s.color = mix(roof, road, street); s.glow = street * (road * lamp * pool * (2.4 + side1) + lamp * pool * 0.1 + shop * doors * awake * 0.32 * (1.0 - parked));
+    s.color = mix(roof, road, street); s.glow = street * (road * lamp * pool * (1.7 + side1 * 0.7) + lamp * pool * 0.05 + shop * doors * awake * 0.24 * (1.0 - parked));
     s.glow += vec3(1.0, 0.1, 0.06) * parked * step(0.94, ch) * step(1.85, car.x) * step(0.4, abs(car.y)) * street;
     // Eaves by the street catch its light; here and there a skylight.
     s.glow += (1.0 - street) * (roof * lamp * exp(-max(0.0, min(kerb.x - 4.1, kerb.y - 3.0)) * 0.4) * 0.9 + vec3(1.0, 0.7, 0.36) * step(0.88, hash(h0 + 13.0)) * cBox(hf, vec2(-0.16, 0.12), vec2(0.0, 0.26), vec2(0.02)) * 0.7 * fine);
@@ -222,8 +225,8 @@ void surfCity(int k, inout Surf s) {
     vec2 p = vec2(vUv2.x, vUv2.y * 4.2); float sd = vInfo.y * 6.0, lit = 0.0, a = 0.0;
     for (int i = 0; i < 9; i++) {
       float fi = float(i), k1 = fract(uTime * 0.075 + fi / 9.0 + sd * 0.13), r = mix(0.14, 0.5, sqrt(k1)) * (1.0 - smoothstep(0.55, 1.0, k1) * 0.85); vec2 d = p - vec2(sin(fi * 2.4 + sd) * 0.12 + 0.34 * k1 * sin(k1 * 3.0 + sd + uTime * 0.1), k1 * 3.5 + r * 0.6);
-      d += (vec2(vnoise(p * 3.2 + fi * 7.0 - vec2(0.0, uTime * 0.25)), vnoise(p * 3.2 + fi * 3.0 + 40.0)) - 0.5) * 0.6 * r; if (length(d) < r) { a = 1.0; lit = max(lit, smoothstep(-0.2, 0.75, dot(d / r, vec2(-0.45, 0.8)))); } }
-    s.alpha = a; s.color = vTint * mix(0.36, 0.62, step(0.42, lit)); s.glow = vTint * vInfo.x * (0.35 + 0.9 * exp(-p.y * 0.8)) * (0.65 + 0.35 * step(0.42, lit)); s.drift = 0.3;
+      d += (vec2(vnoise(p * 3.2 + fi * 7.0 - vec2(0.0, uTime * 0.25)), vnoise(p * 3.2 + fi * 3.0 + 40.0)) - 0.5) * 0.6 * r; d.y *= 0.62; if (length(d) < r && vnoise(p * vec2(2.6, 1.5) + vec2(fi * 5.0, -uTime * 0.3)) > k1 * 0.72 - 0.06) { a = 1.0; lit = max(lit, smoothstep(-0.2, 0.75, dot(d / r, vec2(-0.45, 0.8)))); } }
+    s.alpha = a; s.color = vTint * mix(0.5, 0.66, smoothstep(0.36, 0.48, lit)); s.glow = vTint * vInfo.x * (0.35 + 0.9 * exp(-p.y * 0.8)) * (0.65 + 0.35 * step(0.42, lit)); s.drift = 0.3;
   }
   else if (k == 58) { // painted steel, floodlit from the deck and from each cross-beam; plates and seams
     float h = vRoad.z, up = exp(-max(0.0, h) * 0.05) * 0.95 + 0.55 * exp(-max(0.0, h - 17.0) * 0.075) * step(17.0, h) + 0.5 * exp(-max(0.0, h - 44.0) * 0.09) * step(44.0, h); up = mix(0.25, up, step(0.0, h));

@@ -23,11 +23,15 @@ void clouds(inout vec3 c, inout float cover, float layer, vec2 p, float amt, flo
   float l = dot(n.xy, to / far) * 1.08 + face * mix(-0.12, 0.16, smoothstep(15.0, 70.0, far)) + (n.z - 0.45) * 0.28 + (paint.g - 0.5) * 0.16 + (paint.a - 0.5) * 0.22 + (paint.r - 0.5) * 0.2;
   vec3 lit = mix(mix(uCloudShade, uCloudLit, 0.55), uCloudLit * 1.08, exp(-pow(far / 62.0, 2.0)));
   if (layer == 2.0) lit = mix(uCloudShade, lit, 0.62);
+  // Before sunrise the light climbs: low cloud has it first, and the highest stays blue the longest.
+  float early = smoothstep(-7.0, -5.0, uSunAt.y) * smoothstep(0.0, 1.0, uSunAt.x), t1 = clamp((uSunAt.y + 6.0) / 7.9, 0.0, 1.0), H = mix(3.0, 50.0, t1 * t1 * t1);
+  float high = early * (1.0 - t1 * t1 * t1 * t1) * smoothstep(H * 0.6, H * 1.7, p.y + (paint.a - 0.5) * 3.0); near *= 1.0 - high;
+  lit = wet(lit, mix(uMid * 1.4, uCloudLit * vec3(0.45, 0.8, 1.1), 0.5), high);
   float a1 = smoothstep(-0.2, 0.12, l), a2 = smoothstep(0.22, 0.4, l), a3 = smoothstep(0.62, 0.74, l);
   vec3 k = mix(uCloudShade * (0.82 + 0.3 * n.z), mix(uCloudShade, lit, 0.42), a1);
-  k = mix(k, lit, a2); k = mix(k, mix(lit * 1.32, mix(lit, uCloudRim, 0.55), max(day * near, 0.12)) * (0.9 + 0.24 * paint.g), a3 * power);
+  k = mix(k, lit, a2); k = mix(k, mix(lit * (1.32 - 0.14 * high), mix(lit, uCloudRim, 0.55), max(day * near, 0.12 * (1.0 - high))) * (0.9 + 0.24 * paint.g), a3 * power);
   // The town, from below; the light coming through where cloud is thin; far cloud dissolving into the air.
-  k += uUnder * (1.0 - n.z) * smoothstep(0.35, -0.6, n.y) * uElectric;
+  k += uUnder * (1.0 - n.z) * smoothstep(0.35, -0.6, n.y) * mix(uElectric, (1.0 - high) * 1.6 * (1.0 - t1 * t1), early);
   k = mix(k, mix(lit * 1.2, uCloudRim * 1.15, max(near, 1.0 - day)), (1.0 - smoothstep(0.35, 0.95, t.a)) * smoothstep(-0.1, 0.4, dot(n.xy, to / far)) * exp(-far / 20.0) * power * 0.9);
   k = wet(k, air, clamp(airy * exp(-max(0.0, p.y) / 4.5) + 0.1 * airy, 0.0, 0.92));
   if (layer == 2.0) { // The lid has weight: great dark bellies, thin places between them, and rain hanging out of the heaviest.
@@ -78,7 +82,7 @@ void main() {
     float ripple = vnoise(vec2(p.x * (0.5 + 3.5 * exp(-down * 0.5)), log(dist + 1.0) * 26.0 + uTime * 0.12)) * 0.6 + vnoise(vec2(p.x * 1.6 + 40.0, log(dist + 1.0) * 60.0 - uTime * 0.2)) * 0.4;
     vec3 sea = mix(mix(uHaze, air, 0.6), uWater, 0.35 + 0.65 * near) * (0.84 + 0.32 * ripple);
     for (int i = 0; i < 2; i++) { vec3 b = i == 0 ? uMoonAt : uSunAt; float x = p.x - b.x; x -= 360.0 * floor(x / 360.0 + 0.5);
-      float path = exp(-pow(x / (2.2 + down * 0.9), 2.0)) * b.z; vec3 k = i == 0 ? uCloudRim : uSunGlow * 1.4;
+      float path = exp(-pow(x / (2.2 + down * 0.9), 2.0)) * b.z * (1.0 - 0.75 * fogAmount()) * (i == 0 ? 1.0 : risen()); vec3 k = i == 0 ? uCloudRim : uSunGlow * 1.4;
       sea = mix(sea, k, smoothstep(0.56 - path * 0.16, 0.66, ripple) * path * 0.85 + path * 0.14); }
     float m = fbm(vec2(p.x * 0.09, p.y * 0.55) + vec2(uTime * 0.004, 0.0));
     vec3 mist = mix(mix(uHaze, air, 0.45), uFar, 0.55 * smoothstep(0.35, 0.75, m) * near + 0.12);
@@ -113,6 +117,7 @@ export class Sky {
     this.dome.frustumCulled = false; this.dome.renderOrder = 4; // after the solid world, so only bare sky is painted
     this.dome.onBeforeRender = (renderer) => { if (!this.painted) { this.painted = paintClouds(renderer); this.sheets.value = this.painted.texture; } };
     this.root.add(this.dome, this.stars, this.birds, this.horizon.root);
+    for (const o of [this.stars, this.birds, this.horizon.root]) o.traverse((m) => m.layers.set(1)); // too fine or too low to be made out in the wet road
   }
   /** Jump to the new road at once instead of easing. */
   snap(): void { this.fresh = true; }

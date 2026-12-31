@@ -33,11 +33,11 @@ void main() {
   vec3 local, ax; float w;
   if (rain) {
     // Drawn the way a painter draws rain: every stroke falls and leans the same way, however fast you go. It never streams at you.
-    ax = uRush * (0.55 + 0.75 * iSeed.w); w = 0.006 + p.z * 0.00075; local = p + ax * (position.y - 0.5) + vec3(position.x * w, 0.0, 0.0);
+    ax = uRush * (0.55 + 0.75 * iSeed.w); w = 0.005 + p.z * 0.0012; local = p + ax * (position.y - 0.5) + vec3(position.x * w, 0.0, 0.0);
     vec4 mid = projectionMatrix * viewMatrix * vec4(uEye + uAirR * p.x + uAirU * p.y + uAirF * p.z, 1.0); vec2 at = mid.xy / mid.w * vec2(max(uAspect, 1.0), max(1.0 / uAspect, 1.0));
     // Clear where you look: the end of the road, and whoever you're chasing.
     float open = smoothstep(0.2, 0.62, length((at - uClear.xy) * vec2(0.75, 1.0))) * smoothstep(0.12, 0.34, length(at - uClear.zw));
-    vA = open * smoothstep(3.5, 5.5, p.z) * smoothstep(27.5, 20.0, p.z) * (0.24 + 0.34 * iSeed.w);
+    vA = open * smoothstep(3.5, 5.5, p.z) * smoothstep(27.5, 20.0, p.z) * (0.22 + 0.3 * iSeed.w);
     if (p.z < 8.5 && abs(p.x) < 1.6) vA = 0.0; // none between you and your own car: its ink would show through the stroke
   } else {
     float ph = uFrame / 12.0 * (1.5 + iSeed.w * 2.0) + iSeed.x * 20.0, fr = vI.z; p += vec3(sin(ph), cos(ph * 1.3) * 0.5, 0.0) * uLeaf.z;

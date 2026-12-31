@@ -69,7 +69,10 @@ for (const parent of P) for (const l of P) for (const r of P) if (l !== r) for (
         const top = land[other](x, z); if (top > y + 1.5) { let s = 0, m = 1e9, at = 0; for (const q of roads[i]) { const d = (q[0] - x) ** 2 + (q[2] - z) ** 2; if (d < m) { m = d; s = q[6]; at = q[1]; } } if (kind !== K.PLAIN || at - y < 11) note(`${legs[i].spec.place} ${name[kind]} under ${legs[other].spec.place} land`, s, top - y); } }
       if (kind === K.SOIL || kind === K.FIELD || kind === K.WIRE) continue;
       const w = leaf ? Math.abs(u[k * 2]) * 0.8 : 0, h = leaf ? Math.abs(u[k * 2 + 1]) * 0.8 : 0;
-      for (const j of [0, 1]) for (const q of roads[j]) { const dx = x - q[0], dz = z - q[2]; if (Math.abs(dx * q[5] - dz * q[4]) > 1.6 || Math.abs(dx * q[4] + dz * q[5]) - w > q[3] - 0.3) continue; if (y - h - q[1] < 5.5 && y + h - q[1] > 0.5) note(`${legs[i].spec.place} ${name[kind]} over the ${legs[j].spec.place} road`, q[6], w ? q[3] - Math.abs(dx * q[4] + dz * q[5]) + w : 9); }
+      // Along each edge as well: a pole's foot is under this band and its top over it.
+      const o = k % 3 === 2 ? -2 : 1, ex = p[(k + o) * 3] - x, ey = p[(k + o) * 3 + 1] - y, ez = p[(k + o) * 3 + 2] - z, n2 = leaf ? 1 : Math.max(1, Math.min(8, Math.ceil(Math.hypot(ex, ey, ez) / 1.5)));
+      for (let c = 0; c < n2; c++) { const X = x + (ex * c) / n2, Y = y + (ey * c) / n2, Z = z + (ez * c) / n2;
+        for (const j of [0, 1]) for (const q of roads[j]) { const dx = X - q[0], dz = Z - q[2], lat = Math.abs(dx * q[4] + dz * q[5]); if (Math.abs(dx) + Math.abs(dz) > 20 || Math.abs(dx * q[5] - dz * q[4]) > 1.6 || lat - w > q[3] - 0.3) continue; if (Y - h - q[1] < 5.5 && Y + h - q[1] > 0.5) note(`${legs[i].spec.place} ${name[kind]} over the ${legs[j].spec.place} road`, q[6], q[3] - lat + w); } }
     }
   }
   if (found.size) { bad++; console.log(`${parent} -> ${l} | ${r}, seed ${seed}`); for (const [k, e] of found) console.log(`   ${k}: ${e.n}, s ${e.s0}-${e.s1}, by ${e.by.toFixed(1)} m`); }

@@ -40,7 +40,7 @@ export const dressBayshore: Dresser = function* (ctx) {
       const deep = what === 'refinery' ? 210 : what === 'pines' ? 60 : 150, before = s0 > 0 && DRY.has(shoreAt(leg, s0 - 1, side)), after = s1 < leg.length && DRY.has(shoreAt(leg, s1 + 1, side)); // at a join the quay always gets its end wall
       if (!land(site, side, s0, s1, deep, !before, !after)) continue;
       const lot = (e: number, d: number): ReturnType<Site['lot']> => site.lot(mid + e, side * (leg.at(mid + e).half + near + d), side), half = (s1 - s0) / 2;
-      yield; if (what === 'boxes') yield* containers(site, lot, half, r); else if (what === 'sheds') shed(site, lot, half, r); else if (what === 'refinery') yield* refinery(site, lot, half, r); else if (what === 'holders') gasHolders(site, lot, half, s0 % ZONE < 160, r); else yield* pines(site, lot, half, what === 'park' ? 0.55 : 1, r); yield;
+      yield; if (what === 'boxes') yield* containers(site, lot, half, r); else if (what === 'sheds') shed(site, lot, half, r, painted(leg, s0, side) ? site.signs.mural[painted(leg, s0, side) === 1 ? 8 : 9]! : null); else if (what === 'refinery') yield* refinery(site, lot, half, r); else if (what === 'holders') gasHolders(site, lot, half, s0 % ZONE < 160, r); else yield* pines(site, lot, half, what === 'park' ? 0.55 : 1, r); yield;
       if (what === 'boxes' && s0 % 160 === 0) crane(site, lot(r.range(8, 30), side < 0 ? 118 : 100), 0, 0, r);
       if (what === 'park' && Math.floor(s0 / 80) % 4 === 2) ferrisWheel(site, lot(0, 74), 0, 0, r);
       masts(lot, what, r); yield;
@@ -51,6 +51,14 @@ export const dressBayshore: Dresser = function* (ctx) {
   for (const p of small) if (p.s >= from && p.s < to) { yield; dressSight(site, p); }
   yield; if (fixed(leg, 'mono', 0) < 0.6) monorail(site, r);
 };
+
+/** Once a leg a warehouse has a whale on it, and another says 安全第一: 1 and 2. */
+const walls = new WeakMap<Leg, [number, number, number][]>();
+function painted(leg: Leg, s0: number, side: -1 | 1): number {
+  let out = walls.get(leg);
+  if (!out) { walls.set(leg, (out = [])); for (let s = 240; s < leg.length - 160 && out.length < 2; s += 80) for (const d of [-1, 1] as const) if (out.length < 2 && shoreAt(leg, s + 40, d) === 'sheds' && out.every((o) => s - o[0] > 500)) out.push([s, d, out.length + 1]); }
+  return out.find((o) => o[0] === s0 && o[1] === side)?.[2] ?? 0;
+}
 
 /** The bay, laid along the road in long strips. */
 function water(site: Site): void {

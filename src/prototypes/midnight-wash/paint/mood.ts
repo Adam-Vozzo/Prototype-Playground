@@ -1,4 +1,4 @@
-import { clamp, lerp } from '../core/rng';
+import { clamp, lerp, smooth } from '../core/rng';
 import type { Mood, PlaceId, Rgb, Weather } from '../core/types';
 
 /**
@@ -18,9 +18,9 @@ const ink = (hex: string, strength = 1): Rgb => {
 const light = (hex: string, strength: number): Rgb => { const v = parseInt(hex, 16); return [16, 8, 0].map((b) => Math.pow(((v >> b) & 255) / 255, 2.2) * strength) as Rgb; };
 
 /** keyDir is worked out from the moon and sun. */
-type Key = Omit<Mood, 'keyDir' | 'cloudCover' | 'drift'>;
+type Key = Omit<Mood, 'keyDir' | 'cloudCover' | 'drift' | 'lampsOut'>;
 
-/** The night as nine paintings: it stays night until 04:14, then lifts in half an hour, so the sunrise belongs to the last leg. Minutes after 21:00. */
+/** The night as twelve paintings: it stays night until 03:56, then climbs through a blue hour in stages, so the sunrise belongs to the last leg. Minutes after 21:00. */
 const KEYS: [number, Key][] = [
   // 21:00 Blue hour. The west still holds apricot over lilac; windows full.
   [0, {
@@ -64,14 +64,35 @@ const KEYS: [number, Key][] = [
     cloudLit: ink('3a7494'), cloudShade: ink('143a68'), cloudRim: ink('e2e8d4'), underglow: ink('5c7c88', 0.3), clouds: [0.9, 0.4, 0, 0.85],
     sunGlow: ink('fce49c', 0.8), far: ink('0f325c'), water: ink('123f6c'), moonAt: [-32, 6.5, 0.6], sunAt: [21, -8, 0.3], stars: 0.95, windows: 0.18, electric: 1,
   }],
-  // 04:14 Still night, held as long as it can be. One thin seam of lemon where the land ends.
-  [434, {
-    zenith: ink('0f2c68'), mid: ink('175083'), horizon: ink('4a90a4'), glow: ink('e0d49c', 0.3), haze: ink('2c5c84'), hazeDensity: 0.0013,
-    ambientUp: light('5094dc', 0.33), ambientDown: light('5670a4', 0.19), key: light('c4dcf0', 0.2), lamp: [1, 0.66, 0.36],
-    cloudLit: ink('4c86a4'), cloudShade: ink('1a4478'), cloudRim: ink('fff0b4'), underglow: ink('7494a0', 0.25), clouds: [0.95, 0.45, 0, 0.9],
-    sunGlow: ink('fff0a4'), far: ink('133a68'), water: ink('1a4c7c'), moonAt: [-38, 4, 0], sunAt: [20, -6.5, 1], stars: 0.6, windows: 0.26, electric: 1,
+  // 03:56 Still night, held as long as it can be. One thin seam of lemon where the land ends.
+  [416, {
+    zenith: ink('0e2962'), mid: ink('154b7d'), horizon: ink('44889c'), glow: ink('d8cc98', 0.32), haze: ink('28577e'), hazeDensity: 0.0013,
+    ambientUp: light('4c90d9', 0.315), ambientDown: light('516ca0', 0.183), key: light('b9dcea', 0.215), lamp: [1, 0.65, 0.35],
+    cloudLit: ink('46809e'), cloudShade: ink('184072'), cloudRim: ink('f6eec0'), underglow: ink('6c8c98', 0.27), clouds: [0.93, 0.43, 0, 0.88],
+    sunGlow: ink('feeca2', 0.93), far: ink('123764'), water: ink('174776'), moonAt: [-35.8, 4.9, 0.22], sunAt: [20.4, -7.05, 0.8], stars: 0.73, windows: 0.23, electric: 1,
   }],
-  // 04:46 Then all at once: rose and lemon mist; birds.
+  // 04:10 The seam opens, lemon into apricot, under a sky still indigo.
+  [430, {
+    zenith: ink('142b6c'), mid: ink('23508f'), horizon: ink('6890ae'), glow: ink('e8cc94', 0.33), haze: ink('3a5f90'), hazeDensity: 0.0013,
+    ambientUp: light('5c92e0', 0.38), ambientDown: light('6a74ac', 0.21), key: light('d8c8d0', 0.21), lamp: [1, 0.68, 0.4],
+    cloudLit: ink('5a80ac'), cloudShade: ink('26478a'), cloudRim: ink('ffe0a8'), underglow: ink('b47c98', 0.3), clouds: [0.95, 0.46, 0, 0.9],
+    sunGlow: ink('ffe494'), far: ink('1f4178'), water: ink('27528c'), moonAt: [-38, 4, 0], sunAt: [19.5, -5, 1], stars: 0.5, windows: 0.28, electric: 1,
+  }],
+  // 04:23 Blue and violet. The lowest clouds turn rose underneath; everything above them is still night.
+  [443, {
+    zenith: ink('213e88'), mid: ink('4463aa'), horizon: ink('a08cbc'), glow: ink('f4c0a0', 0.37), haze: ink('6672ac'), hazeDensity: 0.0013,
+    ambientUp: light('7c96ec', 0.5), ambientDown: light('9484b4', 0.27), key: light('ecb0b0', 0.29), lamp: [1, 0.71, 0.45],
+    cloudLit: ink('8c8cc0'), cloudShade: ink('425a9f'), cloudRim: ink('ffc8a0'), underglow: ink('f0849c', 0.42), clouds: [0.97, 0.48, 0, 0.9],
+    sunGlow: ink('ffd48c'), far: ink('365292'), water: ink('4768a6'), moonAt: [-39, 3.5, 0], sunAt: [18.8, -3, 1], stars: 0.18, windows: 0.3, electric: 0.96,
+  }],
+  // 04:37 Lilac. The lamps have gone pale, and here and there one is out.
+  [457, {
+    zenith: ink('365fa9'), mid: ink('6c92cb'), horizon: ink('d2abc3'), glow: ink('fcd29c', 0.42), haze: ink('9896c6'), hazeDensity: 0.0013,
+    ambientUp: light('96aaf4', 0.64), ambientDown: light('b890b4', 0.34), key: light('fcb098', 0.45), lamp: [1, 0.77, 0.55],
+    cloudLit: ink('ccaeca'), cloudShade: ink('727fbe'), cloudRim: ink('ffe0b0'), underglow: ink('f4909c', 0.36), clouds: [0.98, 0.49, 0, 0.9],
+    sunGlow: ink('ffd88c'), far: ink('4a66aa'), water: ink('6c86be'), moonAt: [-39.5, 3.2, 0], sunAt: [18.1, -0.7, 0.97], stars: 0.03, windows: 0.28, electric: 0.82,
+  }],
+  // 04:46 Rose and lemon mist; birds.
   [466, {
     zenith: ink('4c80cc'), mid: ink('90c0e4'), horizon: ink('f8c8c4'), glow: ink('ffe29a', 0.45), haze: ink('c4b8dc'), hazeDensity: 0.0013,
     ambientUp: light('a8b8f8', 0.68), ambientDown: light('d49ab0', 0.36), key: light('ffb48c', 0.65), lamp: [1, 0.72, 0.45],
@@ -87,8 +108,8 @@ const KEYS: [number, Key][] = [
   }],
 ];
 
-/** The last minute of the night. Light added to dark shows at once, so the lift out of it starts gently. */
-const LAST = 434;
+/** The blue hour: the night's leans let go over these minutes, and the street lamps go out one here, two there, in the second half of it. */
+const FIRST = 418, UP = 464, OUT_FROM = 447, OUT_BY = 470;
 
 /** How each place leans the palette while it's dark: [what, swatch, how far]. */
 type Lean = [keyof Key, Rgb, number][];
@@ -104,20 +125,23 @@ const PLACES: Record<PlaceId, Lean> = {
 };
 /** Rain: one low lid of cloud, coloured from below by whatever town is under it. */
 const RAIN: Record<PlaceId, Lean> = {
-  bayshore: [['horizon', ink('7a74aa'), 0.8], ['mid', ink('3f4a90'), 0.8], ['zenith', ink('232c70'), 0.8], ['haze', ink('3c4684'), 0.8], ['glow', ink('ff9c58', 0.7), 0.7], ['underglow', ink('d08a66', 0.5), 0.9], ['cloudLit', ink('6c78bc'), 0.8], ['cloudShade', ink('333c86'), 0.8]],
-  inner: [['horizon', ink('a85fa8'), 0.85], ['mid', ink('57409c'), 0.85], ['zenith', ink('2b2878'), 0.8], ['haze', ink('4a3c86'), 0.8], ['glow', ink('ff6a94', 0.8), 0.8], ['underglow', ink('dc5a98', 0.6), 0.9], ['cloudLit', ink('7a70c4'), 0.8], ['cloudShade', ink('3c358c'), 0.8]],
+  bayshore: [['horizon', ink('60809f'), 0.8], ['mid', ink('2f5282'), 0.8], ['zenith', ink('1a3262'), 0.8], ['haze', ink('345078'), 0.8], ['glow', ink('ff9c58', 0.7), 0.7], ['underglow', ink('d08a66', 0.5), 0.9], ['cloudLit', ink('5f84aa'), 0.8], ['cloudShade', ink('284872'), 0.8]],
+  inner: [['horizon', ink('8c68a2'), 0.85], ['mid', ink('3e4a88'), 0.85], ['zenith', ink('20306a'), 0.8], ['haze', ink('3e467e'), 0.8], ['glow', ink('ff6a94', 0.8), 0.8], ['underglow', ink('cc5a90', 0.45), 0.9], ['cloudLit', ink('6880ac'), 0.8], ['cloudShade', ink('2f4076'), 0.8]],
   touge: [['horizon', ink('5a94a0'), 0.8], ['mid', ink('2c6284'), 0.8], ['zenith', ink('153c66'), 0.8], ['haze', ink('2c5c78'), 0.8], ['glow', ink('9ab8a8', 0.3), 0.7], ['underglow', ink('5a94a0', 0.5), 0.8], ['cloudLit', ink('5f9cb0'), 0.8], ['cloudShade', ink('22527a'), 0.8]],
   coast: [['horizon', ink('5c86b4'), 0.8], ['mid', ink('305e9c'), 0.8], ['zenith', ink('17387c'), 0.8], ['haze', ink('2e548c'), 0.8], ['glow', ink('c8a8a0', 0.3), 0.7], ['underglow', ink('6a8cc0', 0.5), 0.8], ['cloudLit', ink('6890c4'), 0.8], ['cloudShade', ink('264a8c'), 0.8]],
 };
 
 /** Rain once it's light: slate and pearl with a crack of lemon, the same everywhere. */
-const RAIN_DAY: Lean = [['zenith', ink('54729e'), 0.85], ['mid', ink('7f9fbc'), 0.85], ['horizon', ink('dcdfc8'), 0.85], ['haze', ink('9cb0c2'), 0.85], ['glow', ink('f4e6b0', 0.4), 0.8], ['far', ink('4e6e96'), 0.8], ['water', ink('6c8cac'), 0.8],
-  ['cloudLit', ink('b8c8d4'), 0.9], ['cloudShade', ink('5c7a9e'), 0.9], ['cloudRim', ink('fff4cc'), 0.8], ['underglow', ink('b8c4bc', 0.25), 0.9], ['ambientUp', light('a4c0dc', 0.6), 0.8], ['ambientDown', light('8c9cb0', 0.32), 0.8], ['key', light('f0e4c0', 0.7), 0.8], ['sunGlow', ink('fbeeb4'), 0.6]];
+const RAIN_DAY: Lean = [['zenith', ink('466692'), 0.85], ['mid', ink('7898b6'), 0.85], ['horizon', ink('e6e4c4'), 0.85], ['haze', ink('8ca4ba'), 0.85], ['glow', ink('f4e6b0', 0.4), 0.8], ['far', ink('4e6e96'), 0.8], ['water', ink('6c8cac'), 0.8],
+  ['cloudLit', ink('bccbd4'), 0.9], ['cloudShade', ink('4c6a90'), 0.9], ['cloudRim', ink('fff4cc'), 0.8], ['underglow', ink('b8c4bc', 0.25), 0.9], ['ambientUp', light('a4c0dc', 0.6), 0.8], ['ambientDown', light('8c9cb0', 0.32), 0.8], ['key', light('f0e4c0', 0.7), 0.8], ['sunGlow', ink('fbeeb4'), 0.6]];
 /** Fog in the dark is the dark, thicker. Only the lamps in it are light. */
 const FOG: Record<PlaceId, Rgb> = { bayshore: ink('2b4a80'), inner: ink('3b3a80'), touge: ink('225470'), coast: ink('264f86') };
 
 type Loose = Record<string, number | number[]>;
 const blend = (a: number | number[], b: number | number[], t: number): number | number[] => (typeof a === 'number' ? lerp(a, b as number, t) : a.map((v, i) => lerp(v, (b as number[])[i]!, t)));
+/** The same, in even steps to the eye. */
+const steep = (a: number | number[], b: number | number[], t: number): number | number[] => (typeof a === 'number' ? lerp(a, b as number, t) : a.map((v, i) => lerp(Math.sqrt(v), Math.sqrt((b as number[])[i]!), t) ** 2));
+const NOT_INK = new Set<keyof Key>(['clouds', 'moonAt', 'sunAt', 'lamp']);
 const ORDER: PlaceId[] = ['bayshore', 'inner', 'touge', 'coast'];
 export type PlaceMix = Record<PlaceId, number>;
 export const only = (p: PlaceId): PlaceMix => ({ bayshore: 0, inner: 0, touge: 0, coast: 0, [p]: 1 });
@@ -129,10 +153,11 @@ const point = (az: number, el: number): Rgb => { const a = (az * Math.PI) / 180,
 export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weather): Mood {
   const c = clamp(clock, 0, 480), at = typeof place === 'string' ? only(place) : place;
   let i = 0; while (i < KEYS.length - 2 && c > KEYS[i + 1]![0]) i++;
-  const [t0, a] = KEYS[i]!, [t1, b] = KEYS[i + 1]!, u = clamp((c - t0) / (t1 - t0), 0, 1), t = t0 === LAST ? Math.pow(u, 2.1) : u, out: Loose = {};
-  for (const k of Object.keys(a) as (keyof Key)[]) out[k] = blend(a[k], b[k], t);
+  const [t0, a] = KEYS[i]!, [t1, b] = KEYS[i + 1]!, t = clamp((c - t0) / (t1 - t0), 0, 1), out: Loose = {}, even = c > 416 && c < 466;
+  // Between dark and light, steps are even to the eye, not to the light meter; or all of the morning would come in its first minutes.
+  for (const k of Object.keys(a) as (keyof Key)[]) out[k] = (even && !NOT_INK.has(k) ? steep : blend)(a[k], b[k], t);
   // Places and rain speak loudest when it's dark, and fall silent for the sunrise.
-  const lift = Math.pow(clamp((c - LAST) / 32, 0, 1), 1.8), dark = clamp((c + 20) / 90, 0, 1) * (1 - lift), { rain, fog } = weather;
+  const lift = smooth(FIRST, UP, c), dark = clamp((c + 20) / 90, 0, 1) * (1 - lift), { rain, fog } = weather;
   for (const p of ORDER) {
     const w = at[p]; if (w < 0.001) continue;
     for (const [k, to, amt] of PLACES[p]) out[k] = blend(out[k]!, to, amt * w * dark);
@@ -140,12 +165,14 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
     if (rain > 0) for (const [k, to, amt] of RAIN[p]) out[k] = blend(out[k]!, to, amt * w * rain * lerp(0.78, 1, dark) * (1 - 0.35 * clamp((c - 270) / 80, 0, 1)) * (1 - lift));
     if (fog > 0) for (const [k, amt] of [['haze', 0.95], ['horizon', 0.6], ['far', 0.4]] as const) out[k] = blend(out[k]!, FOG[p], Math.min(1, fog * 1.3) * amt * w * dark);
   }
-  if (rain * lift > 0) for (const [k, to, amt] of RAIN_DAY) out[k] = blend(out[k]!, to, amt * rain * lift);
+  if (rain * lift > 0) for (const [k, to, amt] of RAIN_DAY) out[k] = steep(out[k]!, to, amt * rain * lift);
   const m = out as unknown as Mood;
   const wild = at.touge + at.coast, moon = m.moonAt[2] * (1 - rain) * (1 - rain);
   m.stars *= (1 - rain) * (1 - fog * 0.75) * lerp(0.7, 1, wild); m.moonAt[2] = moon; m.sunAt[2] *= 1 - rain * 0.85;
   m.clouds = blend(m.clouds, [0.15, 0.1, 1, 0], rain) as Mood['clouds']; m.cloudCover = Math.max(rain, 0.5);
   m.drift = (480 - c) * 0.11;
+  // On a wet morning people leave the lights on.
+  m.electric = Math.min(1, m.electric + rain * lift * 0.3); m.windows += rain * lift * 0.2; m.lampsOut = clamp((c - OUT_FROM) / (OUT_BY - OUT_FROM), 0, 1) * (1 - rain * 0.6);
   // Mountain air is clear and full of stars; over the city the haze eats the clouds.
   m.clouds[0] *= 1 - 0.3 * at.touge * dark - 0.3 * at.inner * dark; m.clouds[1] *= 1 - 0.55 * at.touge * dark - 0.35 * at.inner * dark;
   m.hazeDensity *= (1 + fog * 3.2 + rain * 0.9) * (1 + at.touge * 0.25 * dark);
@@ -153,7 +180,9 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
   m.clouds[0] *= 1 - fog * 0.6; m.clouds[1] *= 1 - fog * 0.6; m.clouds[3] *= 1 - fog * 0.5;
   m.key = m.key.map((v) => v * (1 - rain * 0.7)) as Rgb;
   // The key light comes from the moon until the sun has something to say. It's never quite level, so tops still catch it.
-  const s = clamp((c - 432) / 24, 0, 1) + clamp(1 - c / 70, 0, 1), p = point(m.moonAt[0], Math.max(m.moonAt[1], 24)), q = point(m.sunAt[0] * 1.6, Math.max(m.sunAt[1] * 2, 14));
+  // At dawn it changes sides quickly, and all but goes out while it does, so its glitter never slides across the sea.
+  const turn = smooth(416, 434, c); m.key = m.key.map((v) => v * (1 - 3.4 * turn * (1 - turn))) as Rgb;
+  const s = turn + clamp(1 - c / 70, 0, 1), p = point(m.moonAt[0], Math.max(m.moonAt[1], 24)), q = point(m.sunAt[0] * 1.6, Math.max(m.sunAt[1] * 2, 14));
   m.keyDir = blend(p, q, clamp(s, 0, 1)) as Rgb;
   return m;
 }

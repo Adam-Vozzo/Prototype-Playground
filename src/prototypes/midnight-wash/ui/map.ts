@@ -30,7 +30,7 @@ export function nightMap(trail: Trail[], w: number, h: number, end: Ending | nul
   x.globalAlpha = 1;
   // Little drawings beside the road: cedars, waves, windows, cranes.
   const busy: [number, number, number, number][] = [];
-  const clash = (a: number, b: number, W: number, H: number): number => { let n = a < 4 || b < 4 || a + W > w - 4 || b + H > h - 4 ? 60 : 0; for (const L of lines) for (let i = 0; i < L.length; i += 2) if (L[i]![0] > a - 4 && L[i]![0] < a + W + 4 && L[i]![1] > b - 4 && L[i]![1] < b + H + 4) n += 3; for (const [p, o, P1, O1] of busy) if (a < p + P1 && a + W > p && b < o + O1 && b + H > o) n += 25; return n; };
+  const clash = (a: number, b: number, W: number, H: number): number => { let n = a < 4 || b < 4 || a + W > w - 4 || b + H > h - 4 ? 60 : 0; for (const L of lines) for (let i = 0; i < L.length; i += 2) if (L[i]![0] > a - 4 && L[i]![0] < a + W + 4 && L[i]![1] > b - 4 && L[i]![1] < b + H + 4) n += 3; for (const [p, o, P1, O1] of busy) if (a < p + P1 && a + W > p && b < o + O1 && b + H > o) n += P1 === 16 ? 25 : 400; /* over a doodle if it must, never over another name */ return n; };
   x.strokeStyle = INK; x.lineWidth = 1; x.lineCap = 'round';
   legs.forEach((l, i) => { const L = lines[i]!; for (let j = 0; j < 4; j++) { const p = L[Math.floor(r.range(0.1, 0.9) * (L.length - 1))]!, a = r.range(0, 6.28), d = r.range(18, 34), X = p[0] + Math.cos(a) * d, Y = p[1] + Math.sin(a) * d; if (clash(X - 8, Y - 10, 16, 16)) continue; busy.push([X - 8, Y - 10, 16, 16]); x.globalAlpha = 0.5; doodle(x, l.spec.place, X, Y, r); } });
   x.globalAlpha = 1;
@@ -44,7 +44,7 @@ export function nightMap(trail: Trail[], w: number, h: number, end: Ending | nul
   x.textBaseline = 'middle';
   const label = (p: P, text: string, sub: string, color = INK, stamp?: HTMLCanvasElement): void => {
     x.font = '600 13px "MW Pencil", sans-serif'; const W = Math.max(x.measureText(text).width, x.measureText(sub).width) + (stamp ? 34 : 4), H = sub ? 32 : stamp ? 28 : 18; let best: P = [p[0] + 10, p[1] - 10], cost = 1e9;
-    for (let a = 0; a < 16; a++) for (const d of [16, 26, 40]) { const g = (a / 16) * 6.283, X = p[0] + Math.cos(g) * d - (Math.cos(g) < -0.3 ? W : Math.abs(Math.cos(g)) <= 0.3 ? W / 2 : 0), Y = p[1] + Math.sin(g) * d - H / 2, n = clash(X, Y, W, H) + d * 0.2; if (n < cost) { cost = n; best = [X, Y]; } }
+    for (let a = 0; a < 16; a++) for (const d of [16, 26, 40, 58, 78]) { const g = (a / 16) * 6.283, X = p[0] + Math.cos(g) * d - (Math.cos(g) < -0.3 ? W : Math.abs(Math.cos(g)) <= 0.3 ? W / 2 : 0), Y = p[1] + Math.sin(g) * d - H / 2, n = clash(X, Y, W, H) + d * 0.2; if (n < cost) { cost = n; best = [X, Y]; } }
     const [X, Y] = best; busy.push([X, Y, W, H]);
     if (stamp) x.drawImage(stamp, X, Y + H / 2 - 14, 28, 28);
     const tx = X + (stamp ? 33 : 2); x.lineWidth = 3.5; x.strokeStyle = 'rgba(243,234,212,.85)'; x.fillStyle = color; x.strokeText(text, tx, Y + (sub ? 9 : H / 2)); x.fillText(text, tx, Y + (sub ? 9 : H / 2)); if (sub) { x.strokeText(sub, tx, Y + 24); x.globalAlpha = 0.75; x.fillText(sub, tx, Y + 24); x.globalAlpha = 1; }

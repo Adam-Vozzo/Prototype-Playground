@@ -232,12 +232,13 @@ void main() {
     float disc = step(r, 0.17 + 0.05 * n), wash = 0.55 * step(r, 0.36 + 0.2 * n) + 0.25 * smoothstep(0.95, 0.4, r + (n - 0.5) * 0.4), g = min(1.0, max(disc, arm) + wash * 0.8);
     if (g < 0.02) discard; shine(mix(vHue, vec3(1.0, 0.96, 0.86) * 2.2, min(1.0, disc + arm)), g * vAlpha);
   } else if (k == ${S.HALO}) {
-    // Wet air round a lamp: a soft wash, a broken ring, and the rain that falls through its light.
-    float r = length(q), n = vnoise(q * 2.6 + seed * 30.0 + fr * 0.05); if (r > 1.0) discard;
-    float wash = pow(max(0.0, 1.0 - r - (n - 0.5) * 0.25), 1.7) * 0.5, ring = smoothstep(0.14, 0.0, abs(r - 0.55 - (n - 0.5) * 0.3)) * smoothstep(0.4, 0.75, n) * 0.07;
-    float u = (q.x + q.y * 0.3) * 21.0, id = floor(u), h = hash(vec2(id, seed * 90.0)), ph = fract(q.y * (1.6 + h) + fr * 0.31 + h * 9.0), below = smoothstep(0.35, -0.2, q.y);
-    float drop = step(0.35, h) * smoothstep(0.3, 0.05, abs(fract(u) - 0.5)) * smoothstep(0.0, 0.08, ph) * smoothstep(0.42, 0.2, ph) * (1.0 - r) * (1.0 - r) * 0.85 * (0.35 + 0.65 * below);
-    float g = (wash + ring + drop) * vAlpha; if (g < 0.006) discard; oColor = vec4(vHue * g, g * 0.45); oGuide = vec4(0.0);
+    // Wet air round a lamp: light that thins to nothing long before the sprite ends, strongest just under the shade, and the rain it catches. t: how much rain.
+    float r2 = dot(q, q), low = smoothstep(0.12, -0.3, q.y); if (r2 > 1.0) discard; vec2 e = q * vec2(1.0, q.y < 0.0 ? 0.8 : 1.15);
+    float d2 = dot(e, e), n = vnoise(q * 2.2 + seed * 30.0 + fr * 0.03), rest = (1.0 - r2) * (1.0 - r2);
+    float glow = (0.34 * exp(-16.0 * d2) + 0.2 * exp(-4.5 * d2) * (0.7 + 0.6 * n)) * (0.7 + 0.5 * low) * rest;
+    float u = (q.x + q.y * 0.3) * 24.0, id = floor(u), h = hash(vec2(id, seed * 90.0)), ph = fract(q.y * (1.5 + h) + fr * 0.31 + h * 9.0);
+    float drop = step(0.3, h) * smoothstep(0.3, 0.05, abs(fract(u) - 0.5)) * smoothstep(0.0, 0.1, ph) * smoothstep(0.4, 0.16, ph) * exp(-5.0 * d2) * rest * (0.3 + 0.7 * low) * 0.7 * t;
+    float g = (glow + drop) * vAlpha; if (g < 0.002) discard; oColor = vec4(vHue * g, g * 0.2); oGuide = vec4(0.0);
   } else if (k == ${S.AIR}) {
     // Air as a line: it runs straight, then curls over at the end.
     float c = sin(y * (5.0 + seed * 3.0) + fr * 0.55 + seed * 40.0) * 0.55 * y * y + (vnoise(vec2(y * 3.0, seed * 60.0 + fr * 0.4)) - 0.5) * 0.3 * y;
@@ -245,9 +246,9 @@ void main() {
     float dry = step(0.28 + 0.3 * y, vnoise(vec2(y * 16.0 + seed * 9.0, q.x * 14.0 + fr)) + 0.25);
     oColor = vec4(vHue * vAlpha * dry, vAlpha * dry * 0.5); oGuide = vec4(0.0);
   } else if (k == ${S.CONE}) {
-    // A headlight seen in wet air: a pale wash with a drying edge.
+    // A headlight seen in wet air: a pale wash with no edge.
     float w = 0.1 + 0.9 * y, d = abs(q.x) / w; if (d > 1.0) discard;
-    float n = vnoise(vec2(q.x * 2.0 + seed * 30.0, y * 5.0 - fr * 0.25)), a = (1.0 - y) * (1.0 - y) * mix(0.6 + n * 0.7, 1.15, smoothstep(0.8, 0.98, d) * 0.7) * smoothstep(1.0, 0.86, d) * smoothstep(0.0, 0.06, y) * vAlpha;
+    float n = vnoise(vec2(q.x * 2.0 + seed * 30.0, y * 5.0 - fr * 0.25)), a = (1.0 - y) * (1.0 - y) * (0.7 + n * 0.7) * pow(smoothstep(1.0, 0.0, d), 1.4) * smoothstep(0.0, 0.06, y) * vAlpha;
     oColor = vec4(vHue * a, a * 0.35); oGuide = vec4(0.0);
   } else if (k == ${S.SWISH}) {
     // Dry brush pulled hard: bristles part towards the tail.

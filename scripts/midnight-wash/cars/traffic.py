@@ -56,7 +56,7 @@ def saloon(L=4.6, w=1.72, h=1.42, wb=2.70, kind='sedan'):
     if kind == 'taxi': parts.append(rbox((hw - .10, .955, -1.18), (.13, .08, .07), .02, 'trim'))      # wing mirrors
     else: parts.append(rbox((hw + .06, .985, -.42), (.17, .10, .09), .02, 'paint'))
     parts += [tyre(z, hw - .09, Rw, .19, cap='chrome' if kind == 'taxi' else 'rim') for z in ax]; sym = total(*parts); one = []
-    num = {'sedan': '39-14', 'taxi': '42-10', 'police': '88-91'}[kind]; one.append(plate_((0, .455, zr + .004), '湾岸 55', num, kana='あ' if kind == 'taxi' else 'み', holder=False, fine=False))
+    num = {'sedan': '39', 'taxi': '42', 'police': '88'}[kind]; one.append(plate_((0, .455, zr + .004), '湾岸 55', num, kana='あ' if kind == 'taxi' else 'み', holder=False, fine=False))
     if kind == 'taxi':
         one += [rbox((0, h + .065, .30), (.34, .13, .13), .035, 'lampA'), flat(glyphs('空', .085, bold=.003), (0, h + .065, .372), 'soot'), rbox((0, h - .002, .30), (.40, .02, .17), .006, 'trim')]
     if kind == 'police':
@@ -84,12 +84,12 @@ def boxcar(L, w, h, ax, Rw, belt, zn, rake, kind):
     c = cut(c, SIDE, doors, where=lambda c, n, t: n[0] > .3 and '@' not in t and t == 'paint'); parts = [s, ex, c, r]
     if not van: parts.append(sh.top([0, .4, hw], [zf, -1.3, -.9, 0, zr], hole=base.polygon(.012)))
     parts.append(rbox((hw + .06, by + .14, z0 + .32), (.14, .17 if van else .10, .07), .02, 'trim')); parts += [tyre(z, hw - .08, Rw, .16) for z in ax]; sym = total(*parts)
-    k = not van; one = total(plate_((-.0, .33 if van else .53, zr + .004), '湾岸 40' if k else '湾岸 11', '29-15' if k else '73-08', kana='ゆ' if k else 'そ', yellow=k, holder=False, fine=False), pipe(.35, .20, zr, .025, .1, segs=8), rbox((0, h - .06, r1 + .06), (.3, .025, .02), .005, 'high'))
+    k = not van; one = total(plate_((-.0, .33 if van else .53, zr + .004), '湾岸 40' if k else '湾岸 11', '15' if k else '73', kana='ゆ' if k else 'そ', yellow=k, holder=False, fine=False), pipe(.35, .20, zr, .025, .1, segs=8), rbox((0, h - .06, r1 + .06), (.3, .025, .02), .005, 'high'))
     if k:       # a learner's leaf, and a blanket along the back shelf
-        a, y, z = -.40, .60, zr - .004; one = total(one, flat(Polygon([(a, y - .075), (a, y + .025), (a - .055, y + .080), (a - .055, y - .020)]), (0, 0, z), 'kin'), flat(Polygon([(a, y - .075), (a, y + .025), (a + .055, y + .080), (a + .055, y - .020)]), (0, 0, z), 'leaf'))
+        a, y, z = -.40, .60, zr + .006; one = total(one, flat(Polygon([(a, y - .075), (a, y + .025), (a - .055, y + .080), (a - .055, y - .020)]), (0, 0, z), 'kin'), flat(Polygon([(a, y - .075), (a, y + .025), (a + .055, y + .080), (a + .055, y - .020)]), (0, 0, z), 'leaf'))
     else:       # Sheep Express: a sheep on the tailgate, a ladder on the roof
-        y, z = .74, zr - .004; blob = unary_union([disc(.30 + dx, y + dy, q, 9) for dx, dy, q in ((0, 0, .075), (-.07, .012, .050), (.07, .010, .050), (-.035, .055, .046), (.035, .055, .046), (-.04, -.045, .042), (.04, -.045, .042))]); face = disc(.215, y + .012, .036, 9)
-        one = total(one, flat(face, (0, 0, z + .004), 'soot'), flat(blob, (0, 0, z), 'decal'), flat(glyphs('ひつじ', .15, bold=.006), (-.22, y, z), 'letter'), *[flat(glyphs('ひつじ急便', .19, bold=.008), (d * (hw + .004), .80, -.32), 'letter', (d, 0, 0)) for d in (-1, 1)],
+        y, z = .74, zr + .006; k_ = 1.75; blob = unary_union([disc(dx * k_, y + dy * k_, q * k_, 12) for dx, dy, q in ((0, 0, .075), (-.07, .012, .050), (.07, .010, .050), (-.035, .055, .046), (.035, .055, .046), (-.04, -.045, .042), (.04, -.045, .042))]); face = disc(-.150, y + .020, .060, 12)
+        one = total(one, flat(face, (0, 0, z + .004), 'soot'), flat(blob, (0, 0, z), 'decal'), *[flat(glyphs('ひつじ急便', .19, bold=.008), (d * (hw + .004), .80, -.32), 'letter', (d, 0, 0)) for d in (-1, 1)],
                     *[tube([(x, h + .10, -.55), (x, h + .10, 1.85)], .018, 4, 'steel', False) for x in (.12, .46)], *[tube([(.12, h + .10, q), (.46, h + .10, q)], .013, 4, 'steel', False) for q in np.linspace(-.35, 1.65, 6)], *[rbox((0, h + .05, q), (1.26, .03, .035), .004, 'trim') for q in (-.2, 1.3)])
     return total(sym, one), dict(size=[w, h, L], tail=[tx, .9, zr], head=[lx, .67, zf]), one, sym
 
@@ -137,7 +137,7 @@ def lorry(deko):
     else:
         one += [flat(glyphs('ほし', .34, bold=.012), (-.71, 2.66, b1 + .006), 'shop'), flat(glyphs('運輸', .34, bold=.012), (.71, 2.66, b1 + .006), 'shop'), flat(star(0, 0, .24, .11), (-.71, 2.12, b1 + .006), 'shop'), flat(star(0, 0, .24, .11), (.71, 2.12, b1 + .006), 'shop')]
         for d in (-1, 1): one += [flat(glyphs('ほし運輸', .62, bold=.02), (d * (bh + .006), 2.25, .9), 'shop', (d, 0, 0)), flat(star(0, 0, .40, .18), (d * (bh + .006), 2.25, -.95 if d > 0 else -.95), 'shop', (d, 0, 0))]
-    one.append(plate_((0, .30, zr + .02), '湾岸 88', '10-07' if deko else '55-20', kana='う', w=.44, h=.22, holder=False, fine=False)); one = total(*one); sym = total(*parts)
+    one.append(plate_((0, .30, zr + .02), '湾岸 88', '10' if deko else '55', kana='う', w=.44, h=.22, holder=False, fine=False)); one = total(*one); sym = total(*parts)
     return total(sym, one), dict(size=[w, 3.35, L], tail=[.83, .74, zr], head=[.83, .91, zf]), one, sym
 def star(x, y, a, b): return Polygon([(x + (a if i % 2 == 0 else b) * math.sin(math.pi * i / 5), y + (a if i % 2 == 0 else b) * math.cos(math.pi * i / 5)) for i in range(10)])
 def poly_lamp(p, r, tag, face='x'):
@@ -161,7 +161,7 @@ def coach():
     s = cut(s, FRONT, [(sbox(-2, .80 + i * .10, .78, .84 + i * .10), 'gap') for i in range(5)], where=lambda c, n, t: t == 'soft' and c[2] > 5 and c[1] > .6); s = cut(s, FRONT, [(sbox(.06, 1.78, .90, 2.46), 'curtain')], where=lambda c, n, t: t == 'glass' and n[2] > .2)
     parts += [s, top, rbox((.55, h - .03, 1.2), (.5, .16, 1.8), .05, 'paint'), rbox((hw + .14, 2.25, zf + .10), (.16, .42, .14), .04, 'trim'), tube([(hw - .12, 2.75, zf + .4), (hw + .14, 2.6, zf + .1), (hw + .14, 2.4, zf + .1)], .02, 4, 'trim', False), floor(plan, .36, ax, Rw * 1.16, inn=.8)]
     parts += [tyre(ax[0], hw - .16, Rw, .28)] + [tyre(ax[1], hw - .22, Rw, .42)] + [poly_lamp((x, h - .06, zr - .16), .045, 'lampA', 'z') for x in (.5, .95)]
-    sym = total(*parts); one = [flat(fit(glyphs('夜行 潮風ゆき', .17, bold=.004), .96), (0, 2.71, zr - .045), 'soot'), plate_((0, .60, zr + .012), '湾岸 22', '42-31', kana='か', w=.44, h=.22, holder=False, fine=False)]
+    sym = total(*parts); one = [flat(fit(glyphs('夜行 潮風ゆき', .17, bold=.004), .96), (0, 2.71, zr - .045), 'soot'), plate_((0, .60, zr + .012), '湾岸 22', '24', kana='か', w=.44, h=.22, holder=False, fine=False)]
     for d in (-1, 1): one.append(flat(glyphs('ツキヨ観光', .29, bold=.009), (d * (hw + .006), .74, 1.22), 'shop', (d, 0, 0)))
     one = total(*one); return total(sym, one), dict(size=[w, h, L], tail=[1.06, 1.17, zr], head=[.83, .76, zf]), one, sym
 

@@ -1,6 +1,7 @@
 import { LAMPS, type Leg } from '../../core/leg';
 import { hash } from '../../core/rng';
 import type { Rgb } from '../../core/types';
+import { lampTurn } from '../../paint/materials';
 import { K, type Brush } from '../../paint/mesher';
 import type { ChunkCtx } from '../chunk';
 import { cut, post, put, tube, type Vec } from './kit';
@@ -45,7 +46,7 @@ export function lamps(c: ChunkCtx): void {
         const r = place === 'touge' ? 0.3 : 0.24; tube(m, q, [[head[0], h + 0.3, 0], [head[0], h, 0]], 0.05, r, place === 'touge' ? OLD : CREAM, 7);
         m.near(s, 99, h).use({ color: [1, 0.85, 0.6], glow: 1 }); const [x, y, z] = put(q, head[0], h - 0.1); m.box(x, y, z, q.heading, r, 0.14, r, { top: false, bottom: true });
       } else head2(head[0]);
-      glows.add(put(q, head[0], h - 0.05), lit, place === 'bayshore' ? 1.9 : 1.55);
+      glows.add(put(q, head[0], h - 0.05), lit, place === 'bayshore' ? 1.9 : 1.55, 2 + lampTurn(i));
     }
   }
 }

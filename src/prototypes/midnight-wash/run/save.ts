@@ -70,9 +70,9 @@ export const carById = (id: string): GarageCar => CARS.find((c) => c.id === id) 
 /** How each car differs, on the same scale as a part. */
 export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: Record<string, number> }> = {
   hachi: {},
-  hako: { stats: { top: 0.95, accel: 1.03, mass: 1.12, loose: 0.45 }, mods: { nearReach: 0.2, jolt: 0.6 } },
-  kitsune: { stats: { top: 1.03, grip: 0.96, mass: 1.08, loose: 1.7 }, mods: { draftPower: 1.3 } },
-  raijin: { stats: { bodyMax: 1.35, accel: 1.06, grip: 0.94, mass: 1.4, loose: 0.35, brake: 0.95 } },
+  hako: { stats: { top: 0.98, accel: 1.05, grip: 1.03, mass: 1.12, loose: 0.45 }, mods: { nearReach: 0.3, jolt: 0.6 } },
+  kitsune: { stats: { top: 1.03, grip: 1.02, mass: 1.08, loose: 1.7 }, mods: { draftPower: 1.3 } },
+  raijin: { stats: { bodyMax: 1.35, accel: 1.08, grip: 1.01, mass: 1.4, loose: 0.35, brake: 0.95 } },
   suisei: { stats: { grip: 1.07, fragile: 1.25, mass: 0.86, loose: 1.25 }, mods: { boostPower: 1.2 } },
 };
 /** Hands over any key you've just earned. Returns the new ones. */

@@ -99,8 +99,8 @@ function* cart(site: Site, t: Lot, r: Rng): Generator<void, void> {
   cel(t, g.mural[3]!, 'n', 15, 8.5, y, 2.5, 0.12); cel(t, g.figure.cat, 'n', 12.2, 8.55, y + 3.3, 0.85, 0.16);
   for (const [o, e] of [[19.5, -5], [20, 4.4]] as const) { const h = site.lot(t.s + e, t.d + t.side * o, t.side); house(h, { w: 9, l: 7.6 }, r.int(6, 7), r, 0.25); } yield;
   t.use({ color: STEEL, kind: K.METAL }).tube(12.6, 2.4, y, y + 6.6, 0.12, 0.09, 6).bar([12.6, 2.4, y + 6.4], [10.9, 1.6, y + 6.8], 0.1).use({ color: [1, 0.86, 0.6], glow: 1 }).tube(10.9, 1.6, y + 6.45, y + 6.7, 0.42, 0.2, 7); t.light(10.9, 1.4, y + 6.5, [1, 0.6, 0.26], 2.2);
-  pool(t, 8.4, 0, y + 0.04, 7.5, [1, 0.54, 0.22], 0.8);
-  t.use({ color: [0.36, 0.17, 0.12], kind: K.WOOD }).box(5.4, 10.6, 1.4, 3.1, y + 0.5, y + 2.6, 'rfo'); cel(t, g.figure.cart, 'a', 7.6, 0.4, y, 6.4, 0.74); t.light(9.3, -1.2, y + 2, [1, 0.24, 0.1], 1.8).light(7, -1, y + 1.9, [0.55, 0.28, 0.1], 5, 1); steam(t, 8.2, 0.2, y + 2.7, 2.6, 4.2, [0.86, 0.66, 0.5], 0.34); yield;
+  pool(t, 8.4, 0, y + 0.04, 7.5, [1, 0.54, 0.22], 0.9);
+  t.use({ color: [0.36, 0.17, 0.12], kind: K.WOOD }).box(5.4, 10.6, 1.4, 3.1, y + 0.5, y + 2.6, 'rfo'); cel(t, g.figure.cart, 'a', 7.6, 0.4, y, 6.4, 0.7); t.light(9.3, -1.2, y + 2, [0.6, 0.13, 0.05], 1.6).light(7, -1, y + 1.9, [0.17, 0.09, 0.03], 6, 1); steam(t, 8.2, 0.2, y + 2.7, 2.6, 4.2, [0.86, 0.66, 0.5], 0.34); yield;
   t.use({ color: [0.24, 0.38, 0.52], kind: K.PLASTER }).box(2.6, 4.4, -6.8, -6.3, y + 0.4, y + 0.52, 'nrotb').box(2.6, 2.75, -6.8, -6.3, y, y + 0.4).box(4.25, 4.4, -6.8, -6.3, y, y + 0.4);
   const [x, yy, z] = t.at(16.4, -1.4, y); root(t.s, t.d + t.side * 16, y, yy); broad(t.m, r, x, yy, z, 11.5, GREEN.broad, { near: true, lean: [-t.c * t.side * 2.2, -t.n * t.side * 2.2] });
 }
@@ -120,7 +120,7 @@ function* garden(site: Site, t: Lot, r: Rng): Generator<void, void> {
   const w = 17, l = 21, y = 0.3, art = site.signs.figure.drinkers; block(t, w, l, y, WALLS[7]!, r); parapet(t, w, l, y, WALLS[7]!, 0.5); yield;
   t.use({ color: STEEL, kind: K.METAL }); for (const o of [0.8, 8.2, 15.6]) for (const e of [-9, 8.6]) t.bar([o, e, y], [o, e, y + 4.6], 0.12);
   const bulbs: Rgb[] = [[1, 0.24, 0.12], [1, 0.72, 0.36], [1, 0.24, 0.12], [1, 0.5, 0.16]];
-  for (const [j, o] of [0.8, 8.2, 15.6].entries()) { for (let i = 0; i <= 9; i++) { const k = i / 9, e = -9 + k * 17.6, h = y + 4.5 - 3.2 * k * (1 - k), c = bulbs[(i + j) % 4]!; t.use({ color: c, glow: 0.92 }).tube(o, e, h - 0.62, h - 0.12, 0.23, 0.23, 6, false); if (i % 3 === j) t.light(o, e, h - 0.4, shade(c, 0.16), 2.4); if (i) { const p = (i - 1) / 9; t.use({ color: DARK }).bar([o, -9 + p * 17.6, y + 4.5 - 3.2 * p * (1 - p)], [o, e, h], 0.05); } } yield; }
+  for (const [j, o] of [0.8, 8.2, 15.6].entries()) { for (let i = 0; i <= 9; i++) { const k = i / 9, e = -9 + k * 17.6, h = y + 4.5 - 3.2 * k * (1 - k), c = bulbs[(i + j) % 4]!; t.use({ color: c, glow: 0.92 }).tube(o, e, h - 0.62, h - 0.12, 0.23, 0.23, 6, false); if (i % 3 === j) t.light(o, e, h - 0.4, shade(c, 0.11), 2.2); if (i) { const p = (i - 1) / 9; t.use({ color: DARK }).bar([o, -9 + p * 17.6, y + 4.5 - 3.2 * p * (1 - p)], [o, e, h], 0.05); } } yield; }
   for (let i = 0; i < 8; i++) { const k = (i + 0.5) / 8, h = y + 4.5 - 2 * k * (1 - k), c = bulbs[i % 4]!; t.use({ color: c, glow: 0.92 }).tube(0.8 + k * 14.8, -9, h - 0.6, h - 0.1, 0.23, 0.23, 6, false); }
   pool(t, 7, -3.4, y + 0.04, 8, [1, 0.46, 0.18], 0.9); cel(t, art, 'n', 5.4, -5.2, y, 6.2, 0.6); cel(t, art, 'n', 10.4, 0.6, y, 5.8, 0.42, true); t.light(5.4, -5.6, y + 1.8, [0.16, 0.08, 0.03], 7, 1);
   t.use({ color: PALE, kind: K.PLASTER }).box(11, 15, 5, 8.6, y, y + 2.8).use({ color: WARM, glow: 0.8 }).wall(t.side > 0 ? [11.6, 4.96] : [14.4, 4.96], t.side > 0 ? [14.4, 4.96] : [11.6, 4.96], y + 1, y + 2.3); void SODIUM;

@@ -52,12 +52,12 @@ def wheel(R=0.295, rim=0.178, w=0.185, design='eight', lip=0.03, spokes='rim2', 
     elif design == 'moon':      # smooth dish
         out.append(lathe([(X + .03, 0), (X + .027, ri * .4), (X + .018, ri * .75), (X - .002, ri)], 24, face))
     fast = [tyre, barrel]; r = [0, .03, .06, ri * .55, ri * .8, ri]
-    tags = [face, spokes, spokes, 'steel' if spokes == 'rim' else spokes, spokes] if design != 'moon' else [face] * 5
+    tags = [face, spokes, spokes, 'disc', spokes] if design != 'moon' else [face, face, face, 'steel', face]
     if design == 'eight' or spokes == 'rim2': tags = [face, 'rim2', 'rim2', 'rimdark', 'rim2']
     fast.append(lathe([(X - .002 * i, r[i]) for i in range(6)], 24 if quality else 12, tags, smooth_=False))
     for i in range(3):          # a few brush marks chasing round
         a = T * i / 3
-        for rr, l in ((ri * .5, .9), (ri * .85, .6)): fast.append(lathe([(X + .002, rr), (X + .002, rr + .012)], 5, face, smooth_=False, arc=(a + rr * 9, a + rr * 9 + l)))
+        for rr, l in ((ri * .5, .9), (ri * .85, .6)): fast.append(lathe([(X + .002, rr), (X + .002, rr + .016)], 5, face, smooth_=False, arc=(a + rr * 9, a + rr * 9 + l)))
     return total(*out), total(*fast)
 def _t(d):
     from kit import _tris
@@ -74,7 +74,7 @@ def plate(at, top, num, n=(0, 0, 1), up=(0, 1, 0), kana='さ', yellow=False, w=.
     if holder: out.append(flat(rrect(-w / 2 - .012, -h / 2 - .012, w / 2 + .012, h / 2 + .012, .014), at + n * .003, 'trim', n, up))
     r = np.cross(np.asarray(up, float), n); r /= np.linalg.norm(r); u = np.cross(n, r); k = n * .009
     if fine: out += [flat(glyphs(top, .036, bold=.0014), at + k + u * h * .31, B, n, up), flat(glyphs(kana, .042, bold=.0012), at + k - r * w * .405 - u * h * .14, B, n, up), flat(fit(glyphs(num, .082, bold=.0045), w * .76), at + k + r * w * .09 - u * h * .14, B, n, up)]
-    out.append(flat(affinity.scale(fit(glyphs(num, .100, bold=.0085, gap=.008), w * .88), 1, h / .165, origin=(0, 0)).simplify(.0005 if fine else .002), at + k, B + ('F' if fine else 'T'), n, up))     # seen from the chase camera
+    out.append(flat(affinity.scale(fit(glyphs(num, .100, bold=.0085, gap=.008 if fine else .05), w * .88), 1, h / .165, origin=(0, 0)).simplify(.0005 if fine else .0008), at + k, B + ('F' if fine else 'T'), n, up))     # seen from the chase camera
     return total(*out)
 
 def mirror(at, size=(.17, .1, .09), tag='trim', arm=.05, splay=.15):

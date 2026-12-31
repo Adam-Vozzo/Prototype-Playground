@@ -41,7 +41,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     const run = new Run(48213, { car: 'hachi', seenSunrise: name === 'morning' }); let leg = new Leg(run.night.first, { x: 0, y: 0, z: 0, heading: 0 });
     for (let i = 0; i < upto; i++) { const pts: [number, number][] = []; for (let j = 0; j < leg.count; j += 12) pts.push([leg.data[j * 8]!, leg.data[j * 8 + 2]!]); run.trail.push({ spec: leg.spec, pts, ...(marks[i] && { mark: marks[i]! }) }); const a = run.night.after(leg.spec.id); if (!a.length) break; follow(leg, a, () => undefined); const want = leg.next.findIndex((n) => (marks[i + 1] === 'rest' ? n.spec.kind === 'parking' : marks[i + 1] === 'win' || marks[i + 1] === 'lose' ? !!n.spec.rival : !n.spec.rival)); leg = leg.next[Math.max(0, want)]!; }
     for (const t of run.trail) if (t.mark === 'win' && t.spec.rival) run.beaten.push(t.spec.rival);
-    run.km = upto * 2.7; run.near = upto * 5; run.bestChain = 9; run.earned = upto * 6200; run.legsDone = upto; run.parts.push('radiator', 'soft', 'dice', 'stetho', 'tape', 'towbar'); return run;
+    run.km = upto * 2.7; run.near = upto * 5; run.bestChain = 9; run.earned = upto * 6200; run.legsDone = upto; run.parts.push('radiator', 'soft', 'dice', 'stetho', 'tape', name.startsWith('sunrise') || name === 'morning' ? 'lacquer' : 'towbar'); return run; // a tow bar on the way home would steal the scene
   };
   const over = (run: Run, clock: number, phase: 'over' | 'dawn'): void => { const keep = game.go.bind(game); game.use(run); run.trail.pop(); run.clock = clock; const L = game.sim; L.car.s = 500; L.car.vs = L.car.speed = 30; keep(phase); view.fill(); };
   switch (name) {
@@ -54,14 +54,14 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'hint-duel': go(road(6, 'coast', 'duel', 'rin'), 400, 1.9, 40, () => meet(30, true)); break;
     case 'duel': go(road(6, 'bayshore', 'duel', 'aoi'), 500, 1.5, 46, () => meet(-9, true)); game.sim.duel.you = 74; game.sim.duel.them = 41; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
     case 'boss': go(road(8, 'touge', 'boss', 'yagi'), 500, 1, 26, () => meet(16, true)); game.sim.duel.you = 26; game.sim.duel.round = 2; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
-    case 'hint-fork': case 'fork': { const r = road(5, 'bayshore', 'cruise'); go(r, r.plan.first.length - (o.left ?? 310) - 42, 0.9); break; }
-    case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, r.plan.first.length - (o.left ?? 310) - 42, 0.9, 46, () => meet(24, true)); break; }
+    case 'hint-fork': case 'fork': { const r = road(5, 'bayshore', 'cruise'); go(r, r.plan.first.length - (o.left ?? 330) - 42, 0.9); break; }
+    case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, 700, 0.1, 46, () => { meet(24, true); const c = game.sim.car, f = game.sim.rival; c.s = r.plan.first.length - (o.left ?? 330) - 42; if (f) f.s = c.s + 24; }); for (let i = 0; i < 48; i++) p.tick(1 / 60); break; }
     case 'talk': go(road(6, 'coast', 'duel', 'nami'), 300, 0.4, 36, () => meet(30, true)); game.run.said.push({ t: 'say', who: rivalById('nami'), line: rivalById('nami').say.behind[1]! }); for (let i = 0; i < 20; i++) p.tick(1 / 60); break;
     case 'pager': go(road(5, 'coast', 'cruise'), 500, 0.5, 38); game.run.said.push({ t: 'page', page: STRANGER[9]! }); for (let i = 0; i < 24; i++) p.tick(1 / 60); break;
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;
     case 'cargo': go(road(5, 'coast', 'courier'), 60, 2, 36); break;
     case 'law': go(road(6, 'inner', 'patrol'), 300, 1.2, 44); Object.assign(game.sim.law, { on: true, chasing: 1, caught: 46, gap: 22 }); ui.hud(1 / 60); break;
-    case 'reward': { const r = road(6, 'bayshore', 'duel', 'aoi'); for (const q of ['icebox']) r.parts.push(q); go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), theirs: [partById('tape')!, partById('lacquer')!, partById('icebox')!], yours: null, cash: 0 }; r.parts = r.parts.filter((x) => x !== 'icebox'); game.go('reward'); break; }
+    case 'reward': { const r = road(6, 'bayshore', 'duel', 'aoi'); for (const q of ['icebox']) r.parts.push(q); go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), theirs: [partById('tape')!, partById('lacquer')!, partById('icebox')!], yours: null, cash: 0 }; r.parts = r.parts.filter((x) => x !== 'icebox' && x !== 'stetho' && x !== 'whistle'); game.go('reward'); break; }
     case 'parking': { const r = road(7, 'inner', 'parking', undefined, { length: 1100 }); go(r, 380, 0.05); r.cash = 23400; if (game.phase !== 'parking') game.go('parking'); p.tick(1 / 60); break; }
     case 'pause': go(road(5, 'bayshore', 'cruise'), 700, 0.6); ui.peek('pause'); break;
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
