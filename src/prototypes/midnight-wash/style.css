@@ -1,0 +1,8 @@
+.mw { position: absolute; inset: 0; background: #0b1024; overflow: hidden; color: #f5efe0; }
+.mw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.mw-ui { position: absolute; inset: 0; pointer-events: none; }
+.mw-ui button { pointer-events: auto; }
+.mw-title { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; }
+.mw-title[hidden] { display: none; }
+.mw-go { min-height: var(--tap-lg); padding: 0 20px; }
+.mw-hud { position: absolute; left: 16px; bottom: 16px; font-variant-numeric: tabular-nums; }

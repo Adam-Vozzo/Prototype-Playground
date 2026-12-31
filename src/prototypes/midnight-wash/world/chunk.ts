@@ -1,0 +1,21 @@
+import type { Leg } from '../core/leg';
+import type { Rng } from '../core/rng';
+import type { Glows, Mesher } from '../paint/mesher';
+
+/** Metres of road built at a time. */
+export const CHUNK = 160;
+
+/** What a builder gets: a stretch of one leg, [from, to), and somewhere to put things. */
+export interface ChunkCtx {
+  leg: Leg; from: number; to: number;
+  /** Seeded by leg and chunk: the same stretch always comes out the same. */
+  rng: Rng;
+  /** Painted, opaque scenery. One draw call per chunk. */
+  solid: Mesher;
+  /** Lamps, windows seen from afar, tail lights of parked cars: soft lights with a wet-road streak. */
+  glows: Glows;
+  /** For a branch at a fork: the side its twin is on (-1 left, 1 right) so scenery stays out of the way, else 0. */
+  twin: -1 | 0 | 1;
+}
+/** Dresses one stretch. Must only add to the ctx, never touch the scene. */
+export type Dresser = (c: ChunkCtx) => void;

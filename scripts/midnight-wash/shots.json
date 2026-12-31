@@ -1,0 +1,18 @@
+{
+  "hero": { "place": "bayshore", "clock": 150, "s": 640, "speed": 52, "run": 1, "cars": [[34, 0, "truck"], [62, 2, "taxi"], [120, 1, "sedan"]] },
+  "duel": { "place": "inner", "clock": 200, "s": 500, "speed": 46, "run": 0.6, "rival": 16, "cars": [[48, 0, "taxi"]] },
+  "dusk": { "place": "bayshore", "clock": 5, "s": 900, "speed": 45, "run": 0.6, "cars": [[40, 0, "kei"]] },
+  "inner-rain": { "place": "inner", "clock": 260, "s": 900, "speed": 42, "run": 0.6, "weather": { "rain": 0.9, "wet": 1 }, "cars": [[26, 1, "taxi"], [55, 0, "bus"]] },
+  "touge": { "place": "touge", "clock": 230, "s": 520, "speed": 26, "run": 0.6 },
+  "touge-corner": { "place": "touge", "clock": 330, "seed": 12, "s": 760, "speed": 24, "run": 0.6, "input": { "slide": true, "steer": 0.8 } },
+  "coast": { "place": "coast", "clock": 330, "s": 700, "speed": 38, "run": 0.6, "cars": [[45, 0, "kei"]] },
+  "tunnel": { "place": "inner", "clock": 200, "s": 700, "speed": 44, "run": 1, "tunnels": [[600, 1100]], "cars": [[30, 0, "van"]] },
+  "fork": { "place": "bayshore", "clock": 150, "length": 1600, "s": 1290, "speed": 40, "run": 0.4 },
+  "dawn": { "place": "coast", "clock": 470, "s": 700, "speed": 40, "run": 0.6 },
+  "dawn-bay": { "place": "bayshore", "clock": 455, "s": 1200, "speed": 45, "run": 0.6 },
+  "car-rear": { "place": "bayshore", "clock": 150, "s": 640, "speed": 30, "run": 0.3, "eye": [-5, 3.2, 1.3], "look": [0, 0, 0.6], "fov": 38, "bare": true, "d": 0 },
+  "car-side": { "place": "bayshore", "clock": 150, "s": 640, "speed": 30, "run": 0.3, "eye": [0.3, 5.2, 1.0], "look": [0, 0, 0.6], "fov": 48, "bare": true, "d": 0 },
+  "car-front": { "place": "bayshore", "clock": 150, "s": 640, "speed": 30, "run": 0.3, "eye": [5, -3, 1.2], "look": [0, 0, 0.6], "fov": 38, "bare": true, "d": 0 },
+  "phone": { "viewport": [390, 844], "place": "inner", "clock": 180, "s": 500, "speed": 44, "run": 0.6, "rival": 14, "cars": [[40, 0, "van"]] },
+  "phone-wide": { "viewport": [844, 390], "place": "coast", "clock": 100, "s": 500, "speed": 40, "run": 0.6, "cars": [[40, 0, "kei"]] }
+}
