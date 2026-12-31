@@ -5,8 +5,11 @@ import type { RoadFrame } from '../core/types';
 /** A place on the road turned into the world, with the road's own directions there. Reused: read it straight away. */
 export const spot = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, rx: 0, ry: 0, rz: 0, half: 0, heading: 0 };
 const F = {} as RoadFrame;
-export function locate(leg: Leg, s: number, d: number, h: number): typeof spot {
-  leg.at(s, F);
+export function locate(leg: Leg, s: number, d: number, h: number): typeof spot { IN[0] = s; IN[1] = d; IN[2] = h; return locateIn(leg); }
+/** The same, with s, d, h left in `IN` first: numbers handed to a function get boxed, and the loops here ask hundreds of times a frame. */
+export const IN = new Float64Array(3);
+export function locateIn(leg: Leg): typeof spot {
+  const s = IN[0]!, d = IN[1]!, h = IN[2]!; leg.at(s, F);
   const c = Math.cos(F.heading), n = Math.sin(F.heading), over = s < 0 ? s : s > leg.length ? s - leg.length : 0, o = spot;
   o.x = F.x + c * d + n * over; o.y = F.y - F.bank * d + h; o.z = F.z + n * d - c * over;
   o.fx = n; o.fy = F.slope; o.fz = -c; o.rx = c; o.ry = -F.bank; o.rz = n; o.half = F.half; o.heading = F.heading;
@@ -73,6 +76,9 @@ export class Sprites {
     D[o + P.kind] = q.kind; D[o + P.expose] = q.expose; D[o + P.wait] = q.wait;
   }
 
+  /** A new frame: whatever `draw` adds from here on is in the picture, under the particles if it comes before `step`. */
+  begin(): void { this.n = 0; }
+
   /** Move everything on, then lay it out far to near. `vs`, `vd`: the car's, which strokes are drawn relative to. */
   step(dt: number, eye: THREE.Vector3, vs: number, vd: number, twos: number): void {
     const D = this.data, N = this.cap, order = this.order, depth = this.depth;
@@ -85,7 +91,7 @@ export class Sprites {
       if (D[o + P.drag]! > 0) { const k = Math.exp(-dt / D[o + P.drag]!); D[o + P.vs]! *= k; D[o + P.vd]! *= k; D[o + P.vh]! *= k; }
       D[o + P.vh]! -= D[o + P.fall]! * dt;
       D[o + P.s]! += D[o + P.vs]! * dt; D[o + P.d]! += D[o + P.vd]! * dt; D[o + P.h]! += D[o + P.vh]! * dt;
-      const at = locate(leg, D[o + P.s]!, D[o + P.d]!, D[o + P.h]!), b = D[o + P.bounce]!;
+      IN[0] = D[o + P.s]!; IN[1] = D[o + P.d]!; IN[2] = D[o + P.h]!; const at = locateIn(leg), b = D[o + P.bounce]!;
       if (b > 0) {
         if (D[o + P.h]! < 0.02 && D[o + P.vh]! < 0) { D[o + P.h] = 0.02; D[o + P.vh]! *= -b; D[o + P.vd]! += (Math.random() - 0.5) * 1.6; }
         const wall = at.half - 0.05; if (Math.abs(D[o + P.d]!) > wall && D[o + P.h]! < 1) { const side = Math.sign(D[o + P.d]!); D[o + P.d] = wall * side; if (D[o + P.vd]! * side > 0) D[o + P.vd]! *= -0.5; }
@@ -95,18 +101,22 @@ export class Sprites {
     }
     // Nearly sorted already, so an insertion sort is almost free.
     for (let i = 1; i < N; i++) { const id = order[i]!, z = depth[id]!; let j = i - 1; while (j >= 0 && depth[order[j]!]! < z) { order[j + 1] = order[j]!; j--; } order[j + 1] = id; }
-    this.n = 0;
     for (let k = 0; k < this.count; k++) {
       const i = order[k]!, o = i * FIELDS, leg = this.legs[i]; if (!leg || depth[i]! < 0) break;
       const age = D[o + P.age]! / D[o + P.life]!, held = Math.floor(D[o + P.age]! * twos) / twos / D[o + P.life]!;
       const kind = D[o + P.kind]!, grown = D[o + P.size]! * (1 + (D[o + P.grow]! - 1) * (1 - (1 - held) * (1 - held)));
       // Puffs sit on the road instead of being sliced by it.
       const h = kind < 2 ? Math.max(D[o + P.h]!, grown * (kind === 1 ? 0.7 : 0.6)) : D[o + P.h]!;
-      const at = locate(leg, D[o + P.s]!, D[o + P.d]!, h);
+      IN[0] = D[o + P.s]!; IN[1] = D[o + P.d]!; IN[2] = h; const at = locateIn(leg);
       let ax = at.fx, ay = at.fy, az = at.fz; const e = D[o + P.expose]!;
       if (e > 0) { const u = (D[o + P.vs]! - vs) * e, v = (D[o + P.vd]! - vd) * e, w = D[o + P.vh]! * e; ax = at.fx * u + at.rx * v; ay = at.fy * u + at.ry * v + w; az = at.fz * u + at.rz * v; }
       const fade = kind >= 10 && kind < 20 ? 1 - age * age * age : 1;
-      this.write(at.x, at.y, at.z, grown, ax, ay, az, kind, D[o + P.r]!, D[o + P.g]!, D[o + P.b]!, D[o + P.a]! * fade, D[o + P.s]!, D[o + P.d]!, h, D[o + P.seed]!, held, D[o + P.turn]!, D[o + P.squash]!, D[o + P.glow]! * (1 - age));
+      const alpha = D[o + P.a]! * fade;
+      if (this.n < N + this.extra && alpha >= 0.004) {
+        const w = this.n++ * STRIDE, O = this.out;
+        O[w] = at.x; O[w + 1] = at.y; O[w + 2] = at.z; O[w + 3] = grown; O[w + 4] = ax; O[w + 5] = ay; O[w + 6] = az; O[w + 7] = kind; O[w + 8] = D[o + P.r]!; O[w + 9] = D[o + P.g]!; O[w + 10] = D[o + P.b]!; O[w + 11] = alpha;
+        O[w + 12] = D[o + P.s]!; O[w + 13] = D[o + P.d]!; O[w + 14] = h; O[w + 15] = D[o + P.seed]!; O[w + 16] = held; O[w + 17] = D[o + P.turn]!; O[w + 18] = D[o + P.squash]!; O[w + 19] = D[o + P.glow]! * (1 - age);
+      }
       D[o + P.age]! += dt;
     }
   }

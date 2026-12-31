@@ -77,13 +77,13 @@ pipe(-.40, .20, 1.72, .024, .2), rbox((-.24, 1.00, .8), (.48, .36, .5), .02, 'wo
         a, c = swirl(x, y, r); return total(flat(a.difference(c), at, 'decal', n), flat(c, at, 'pink', n))
     def shop(tail_, flank_, load):
         """Whose van it is: lettering, a lantern, and what's on the roof."""
-        return total(tube([(-.50, 1.76, zr - .05), (-.50, 1.76, zr + .07)], .008, 4, 'chrome', False), flat(glyphs(tail_, .175, bold=.009), (-.11 if len(tail_) > 2 else -.10, .690, zr + .003), 'letter'),
+        return total(tube([(-.50, 1.76, zr - .05), (-.50, 1.76, zr + .07)], .008, 4, 'chrome', False), flat(fit(glyphs(tail_, .175, bold=.009), .56), (-.235 if len(tail_) > 2 else -.10, .690, zr + .003), 'letter'),
                      *[flat(fit(glyphs(flank_, .215, bold=.011), .90), (d * (X(.98, .62) + .004), .655, .13), 'letter', (d, 0, 0)) for d in (-1, 1)], *load)
     def bowl(r=.35, h=.24):
         """The sign on the roof: a fibreglass bowl of noodles, tipped back so the car behind can see what's in it."""
-        o = lathe([(-.045, .15), (0, .15), (.012, .17), (.06, .245), (.13, .305), (.20, r - .012), (h, r), (h + .006, r - .012), (h - .02, r - .03), (h - .035, 0)], 28, ['crate', 'crate', 'crate', 'crate', 'crate', 'decal', 'crate', 'crate', 'pic4'], 'y'); y = h - .030; parts = [o]
+        o = lathe([(-.045, .15), (0, .15), (.012, .17), (.06, .245), (.13, .305), (.20, r - .012), (h, r), (h + .006, r - .012), (h - .02, r - .03), (h - .035, 0)], 28, ['crate', 'crate', 'crate', 'crate', 'crate', 'decal', 'crate', 'crate', 'soup'], 'y'); y = h - .030; parts = [o]
         for i in range(12): a = i * math.pi / 6; k = lambda q: np.array([(r + .002) * math.cos(q), 0, (r + .002) * math.sin(q)]); parts.append(flat(sbox(-.045, -.012, .045, .012).difference(sbox(-.030, -.004, .030, .02)), k(a) + [0, h - .02, 0], 'crate', (math.cos(a), -.10, math.sin(a))))
-        for i in range(7): z = -.17 + i * .045; w_ = math.sqrt(max(0, (r - .06) ** 2 - z * z)) * .9; parts.append(tube([(-w_ + w_ * 2 * t, y + .012 + .010 * math.sin(t * 14 + i * 2), z + .014 * math.sin(t * 11 + i)) for t in np.linspace(0, 1, 9)], .013, 4, 'stripe2', False))
+        for i in range(7): z = -.17 + i * .045; w_ = math.sqrt(max(0, (r - .06) ** 2 - z * z)) * .9; parts.append(tube([(-w_ + w_ * 2 * t, y + .012 + .010 * math.sin(t * 14 + i * 2), z + .014 * math.sin(t * 11 + i)) for t in np.linspace(0, 1, 9)], .013, 4, 'noodle', False))
         for x, z, t in ((-.17, .16, .2), (.02, .22, -.1)):      # two halves of egg
             parts += [lathe([(0, .078), (.030, .074), (.052, .045), (.058, 0)], 14, 'decal', 'y').scale((1.2, 1, .95)).flip().scale((1, -1, 1)).move((x, y + .058, z)) if False else lathe([(0, .078), (.040, .074), (.048, .060), (.048, 0)], 16, 'decal', 'y').scale((1.2, 1, .95)).move((x, y, z)), lathe([(.046, .040), (.058, .030), (.062, 0)], 12, 'kin', 'y').move((x, y, z))]
         for x, z, q in ((.19, .10, .3),):                                  # naruto, leaning on the rim
@@ -104,8 +104,8 @@ pipe(-.40, .20, 1.72, .024, .2), rbox((-.24, 1.00, .8), (.48, .36, .5), .02, 'wo
         gill = [flat(LineString([(-.155, .13), (-.115, .04), (-.15, -.07)]).buffer(.008), (0, 0, .072), 'soot')] + [flat(LineString([(x, y - .028), (x + .022, y), (x, y + .028)]).buffer(.0055), (0, 0, .076), 'kin') for x, y in ((-.05, .06), (.03, .06), (-.01, .0), (.07, .01), (.11, .07), (-.06, -.05), (.03, -.06))]
         return total(q, both(tail_f, 'crate'), both(fin, 'crate'), both(bel, 'crate'), *side_, *gill, tube([(-.10, -.16, 0), (-.10, -.34, 0)], .014, 5, 'chrome', False), tube([(.12, -.10, 0), (.12, -.34, 0)], .014, 5, 'chrome', False)).scale(1.12)
     cradle = [rbox((d * .20, 1.90, .60), (.05, .05, .56), .008, 'wood') for d in (-1, 1)]
-    soba = shop('はこ屋', '中華そば', [bowl().turn('x', .50).move((.02, 1.955, .62)), *cradle, rbox((-.02, 1.955, -.15), (.70, .15, .42), .012, 'wood'), rbox((-.02, 2.035, -.15), (.66, .02, .38), .006, 'soot'), mark(0, 0, .085, (.445, .690, zr + .003), (0, 0, 1)), *[mark(0, 0, .105, (d * (X(1.33, .90) - .012), .905, 1.36), (d, .12, 0)) for d in (-1, 1)]])
-    wv = LineString([(x, .80 + .0 * x + .030 * math.sin(x * 14)) for x in np.linspace(-.52, .52, 40)]).buffer(.012)
+    # on the tailgate, where other vans hang a spare wheel: on the roof it would hide the road ahead
+    soba = shop('はこ屋', '中華そば', [bowl().scale((.66, .5, .66)).turn('x', math.pi / 2 - .22).move((.315, .675, zr - .02)), rbox((-.02, 1.915, .15), (.74, .07, .60), .012, 'wood'), rbox((.0, 1.915, .85), (.62, .07, .42), .012, 'crate'), *[mark(0, 0, .105, (d * (X(1.33, .90) - .012), .905, 1.36), (d, .12, 0)) for d in (-1, 1)]])
     fish = shop('磯部', '鮮魚直送', [tai().turn('y', -.10).move((.0, 2.14, .86)), *[rbox((-.02, 1.955, z), (.86, .13, .40), .02, 'decal') for z in (-.15, .28)], *[rbox((-.02, 2.030, z), (.88, .03, .42), .01, 'pic1') for z in (-.15, .28)], flat(disc(.30, .69, .085, 22), (0, 0, zr + .003), 'crate')])
     # the night nurse's: no shop, just the moon she works under
     moon = lambda x, y, r: disc(x, y, r, 30).difference(disc(x + r * .42, y + r * .22, r * .84, 26)); st = lambda x, y, r: Polygon([(x + r * (1 if i % 2 == 0 else .42) * math.sin(math.pi * i / 5), y + r * (1 if i % 2 == 0 else .42) * math.cos(math.pi * i / 5)) for i in range(10)])

@@ -134,16 +134,16 @@ export class Run {
     });
     return out;
   }
-  /** What a road is worth, for the gantry and the map. Works for any leg, driven or not. */
-  worth(spec: LegSpec): { what: string; get: string } {
+  /** What a road is worth, for the map and the regulars' talk; `tag` is only what the gantry over the road can't say. Works for any leg, driven or not. */
+  worth(spec: LegSpec): { what: string; get: string; tag: string } {
     const act = actOf(legNo(spec.id)), who = spec.rival ? rivalById(spec.rival) : null;
     switch (spec.kind) {
-      case 'boss': return { what: who!.name, get: 'Win, or go home' };
-      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}` };
-      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}` }; }
-      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple' };
-      case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down' };
-      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body' };
+      case 'boss': return { what: who!.name, get: 'Win, or go home', tag: who!.name };
+      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: who!.name };
+      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `Pays ¥${yen(this.pay(c, act))}` }; }
+      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Triple near misses' };
+      case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down', tag: 'Repairs and parts' };
+      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Drive clean, mend 15' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }

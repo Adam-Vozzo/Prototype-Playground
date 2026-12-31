@@ -1,5 +1,6 @@
 // Does one branch of a fork stand in the other's ground? Builds every pairing of places without a browser and looks for:
 //   buried   the other branch's buildings (or trees) more than 1.5 m under this one's hillside, or its hillside over their road
+//            (flat streets on the ground far below may run on underneath: nobody sees those)
 //   on road  anything between 0.5 and 5.5 m over the lanes of either branch
 // node scripts/midnight-wash/test-ground.mjs [seeds=3] [reach=400]
 import { rolldown } from 'rolldown';
@@ -64,8 +65,8 @@ for (const parent of P) for (const l of P) for (const r of P) if (l !== r) for (
     for (const q of roads[i]) { const y = land[other](q[0], q[2]); if (y > q[1] - 0.05) note(`${legs[other].spec.place} land over the ${legs[i].spec.place} road`, q[6], y - q[1]); }
     for (const { p, u, t, n } of built[i]) for (let k = 0; k < n * 3; k++) {
       const kind = t[k * 4 + 3], x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2], leaf = kind === K.CARD;
-      if (!FLAT.has(kind) && kind !== K.BARK && !leaf && !(kind === K.PLAIN && y < -14)) { // (the streets themselves may run on underneath)
-        const top = land[other](x, z); if (top > y + 1.5) { let s = 0, m = 1e9; for (const q of roads[i]) { const d = (q[0] - x) ** 2 + (q[2] - z) ** 2; if (d < m) { m = d; s = q[6]; } } note(`${legs[i].spec.place} ${name[kind]} under ${legs[other].spec.place} land`, s, top - y); } }
+      if (!FLAT.has(kind) && kind !== K.BARK && !leaf) {
+        const top = land[other](x, z); if (top > y + 1.5) { let s = 0, m = 1e9, at = 0; for (const q of roads[i]) { const d = (q[0] - x) ** 2 + (q[2] - z) ** 2; if (d < m) { m = d; s = q[6]; at = q[1]; } } if (kind !== K.PLAIN || at - y < 11) note(`${legs[i].spec.place} ${name[kind]} under ${legs[other].spec.place} land`, s, top - y); } }
       if (kind === K.SOIL || kind === K.FIELD || kind === K.WIRE) continue;
       const w = leaf ? Math.abs(u[k * 2]) * 0.8 : 0, h = leaf ? Math.abs(u[k * 2 + 1]) * 0.8 : 0;
       for (const j of [0, 1]) for (const q of roads[j]) { const dx = x - q[0], dz = z - q[2]; if (Math.abs(dx * q[5] - dz * q[4]) > 1.6 || Math.abs(dx * q[4] + dz * q[5]) - w > q[3] - 0.3) continue; if (y - h - q[1] < 5.5 && y + h - q[1] > 0.5) note(`${legs[i].spec.place} ${name[kind]} over the ${legs[j].spec.place} road`, q[6], w ? q[3] - Math.abs(dx * q[4] + dz * q[5]) + w : 9); }

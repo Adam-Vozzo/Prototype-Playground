@@ -5,6 +5,7 @@ import { K } from '../../paint/mesher';
 import type { Dresser } from '../chunk';
 import { crossings } from '../road/layout';
 import { bathhouse, flats, hoarding, house, latticeTower, office, pagoda, pencil, railway, store, tank, trees, type Plot } from './inner-buildings';
+import { SPACE, dressMoment, moments } from './inner-moments';
 import { DARK, GROUND, PALE, SEA as WATER, SODIUM, STEEL, Site, TUBE, WALLS, WARM, fixed, shade, type Lot } from './inner-kit';
 
 /**
@@ -38,8 +39,10 @@ const ROOM: Record<Mark, [number, number]> = { rail: [0, 0], pagoda: [27, 21], t
 export const dressInner: Dresser = function* (ctx) {
   const site = new Site(ctx), { leg, from, to } = ctx, r = site.rng, i = Math.round(from / 160), marks = landmarks(leg);
   for (const m of marks) if (m.s > from - 260 && m.s < to + 260) { if (m.what === 'rail') site.bands.push({ s: m.s, r: 7 }); else { const [out, rad] = ROOM[m.what]; site.taken.push({ s: m.s, d: m.side * (leg.at(m.s).half + 4 + out), r: rad }); } }
+  const small = moments(leg); for (const p of small) if (p.s > from - 60 && p.s < to + 60) { const [out, rad] = SPACE[p.what]; site.taken.push({ s: p.s, d: p.side * (leg.at(p.s).half + 4 + out), r: rad }); }
   // Low roofs lead up to anything worth seeing, so it opens out before you reach it.
   const views = marks.flatMap((m) => (m.what === 'pagoda' || m.what === 'bath' || m.what === 'tower' ? [{ side: m.side, a: m.s - (m.what === 'tower' ? 190 : 125), b: m.s + ROOM[m.what][1] + 4 }] : []));
+  for (const p of small) views.push({ side: p.side, a: p.s - 78, b: p.s + SPACE[p.what][1] + 3 });
   const open = (side: -1 | 1, s: number): boolean => views.some((v) => v.side === side && s > v.a && s < v.b);
   streets(site); yield;
   for (const side of [-1, 1] as const) {
@@ -56,6 +59,7 @@ export const dressInner: Dresser = function* (ctx) {
     else if (m.what === 'bath') bathhouse(site, t, r);
     else store(site, t, r);
   }
+  for (const p of small) if (p.s >= from && p.s < to) { yield; yield* dressMoment(site, p, r); }
 };
 
 /** Inside a tunnel nothing outside can be seen; near its mouths the town should still close over it. */
@@ -64,7 +68,7 @@ const hidden = (leg: Leg, s: number): boolean => leg.spec.tunnels.some(([a, b]) 
 /** The row that brushes past: read at speed as a rhythm of fronts, corners and gaps. */
 type Open = (side: -1 | 1, s: number) => boolean;
 function* front(site: Site, side: -1 | 1, q: Quarter, open: Open): Generator<void, void> {
-  const { leg, from, to, rng: r } = site;
+  const { leg, from, to, rng: r } = site, still = moments(leg).filter((p) => p.side === side && p.s > from - 60 && p.s < to + 110);
   let s = from + (q === 'neon' ? 0 : 1.5), alley = from + r.range(45, 100);
   while (s < to - 6) {
     if (s > alley) { const w = r.range(9, 14); street(site, side, s + w / 2); s += w; alley = s + r.range(60, 110); continue; }
@@ -74,7 +78,7 @@ function* front(site: Site, side: -1 | 1, q: Quarter, open: Open): Generator<voi
     const f = leg.at(mid), set = (q === 'offices' ? r.range(5, 8) : q === 'neon' ? r.range(4.6, 6.2) : r.range(5, 9)), d = side * (f.half + set), w = q === 'neon' ? r.range(9, 15) : q === 'homes' ? r.range(9, 12) : r.range(13, 21);
     const l = l0 * Math.min(1.15, 1 - f.curv * d, 1 - f.curv * (d + side * w)) - (q === 'homes' ? 3 : 0.5); if (l < 5) continue;
     if (!site.free(mid, d, side, w, l + 0.6)) continue;
-    yield; const t = site.lot(mid, d, side), p: Plot = { w, l };
+    yield; const t = site.lot(mid, d, side), p: Plot = { w, l }; site.dim = still.some((o) => mid > o.s - 115 && mid < o.s + 55) ? 0.3 : 1;
     if (q === 'offices') { if (r.chance(0.2)) pencil(site, t, p, r.int(8, 11), r); else office(site, t, p, r.int(8, 15), r); }
     else if (q === 'neon') { if (r.chance(0.12)) lowRoof(site, t, p); else pencil(site, t, p, r.int(7, 13), r); }
     else if (q === 'homes') { if (r.chance(0.7)) flats(site, t, p, r.int(6, 10), r); else for (let e = -l / 2 + 5; e < l / 2 - 3; e += 9) house(site.lot(mid + e, d, side), { w: 9, l: 7.5 }, r.int(2, 4), r); }
@@ -92,7 +96,7 @@ function lowRoof(site: Site, t: Lot, p: Plot): void {
   const o = p.w * 0.55; t.box(o, o + 3.6, p.l * 0.14, p.l * 0.14 + 3.4, y1, y1 + 2.8); t.use({ color: WARM, glow: 0.75 }).wall(t.side > 0 ? [o + 0.8, p.l * 0.14 - 0.03] : [o + 1.8, p.l * 0.14 - 0.03], t.side > 0 ? [o + 1.8, p.l * 0.14 - 0.03] : [o + 0.8, p.l * 0.14 - 0.03], y1, y1 + 2.1); t.light(o + 1.3, p.l * 0.14 - 0.5, y1 + 1.8, [0.3, 0.18, 0.08], 2.2);
   tank(t, o + 1.8, p.l * 0.14 + 1.7, y1 + 2.8, r);
   for (let k = 0; k < 3; k++) t.use({ color: PALE, kind: K.METAL, seed: r.next() }).box(1, 2, -p.l * 0.35 + k * 1.6, -p.l * 0.35 + k * 1.6 + 1.1, y1, y1 + 1.2);
-  const ad = r.chance(0.86) && p.w > 9 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.5) ? 'n' : 'a', p.w * 0.5, -p.l * 0.2, y1, clamp(p.w * 0.85, 8, 13), ad, r);
+  const ad = r.chance(0.86) && p.w > 9 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.5) ? 'n' : 'a', p.w * 0.5, -p.l * 0.2, y1, clamp(p.w * 0.85, 8, 13), ad, r);
   else { t.use({ color: STEEL, kind: K.METAL }); const e0 = -p.l * 0.3, e1 = p.l * 0.05; t.bar([3.4, e0, y1], [3.4, e0, y1 + 2.1], 0.12).bar([3.4, e1, y1], [3.4, e1, y1 + 2.1], 0.12).bar([3.4, e0, y1 + 2], [3.4, e1, y1 + 2], 0.07); for (let e = e0 + 0.5; e < e1 - 0.8; e += 1.1) t.use({ color: r.pick([[0.8, 0.8, 0.76], [0.7, 0.25, 0.2], [0.25, 0.4, 0.62], [0.8, 0.62, 0.3]] as Rgb[]), kind: K.PLAIN, sway: 0.12, seed: r.next() }).wall([3.4, e], [3.4, e + 0.85], y1 + 0.7 + r.next() * 0.4, y1 + 1.98); }
 }
 
@@ -135,13 +139,15 @@ function* grove(site: Site, side: -1 | 1, r: typeof site.rng): Generator<void, v
 
 /** The second row fills the gaps; the third stands against the sky, with holes in it. */
 function* behind(site: Site, side: -1 | 1, q: Quarter, clear: Open): Generator<void, void> {
+  site.dim = 1;
   const { leg, from, to, rng: r } = site, open = q === 'canal' ? 34 : q === 'grove' ? 26 : 0;
   for (let s = from; s < to - 9;) {
-    const l0 = Math.min(r.range(14, 27), to - s), mid = s + l0 / 2; s += l0; if (hidden(leg, mid) || clear(side, mid) || r.chance(q === 'roofs' || q === 'homes' ? 0.38 : 0.2)) continue;
+    const l0 = Math.min(r.range(14, 27), to - s), mid = s + l0 / 2; s += l0; site.dim = moments(leg).some((p) => p.side === side && Math.abs(mid - p.s - 18) < 48) ? 0.25 : 1; if (hidden(leg, mid) || clear(side, mid) || r.chance(q === 'roofs' || q === 'homes' ? 0.38 : 0.2)) continue;
     const f = leg.at(mid), w = r.range(13, 20), d = side * (f.half + 33 + open + r.next() * 9), l = l0 * Math.min(1.1, 1 - f.curv * d, 1 - f.curv * (d + side * w)) - 2; if (l < 8 || !site.free(mid, d, side, w, l)) continue;
     yield; const t = site.lot(mid, d, side), n = q === 'offices' ? r.int(11, 21) : q === 'neon' ? r.int(9, 17) : r.int(6, 13);
     if (q === 'homes' || r.chance(0.3)) flats(site, t, { w: 11, l }, n, r, false); else if (q === 'neon' && r.chance(0.55)) pencil(site, t, { w, l: Math.min(l, 12) }, n, r); else office(site, t, { w, l }, n, r, r.chance(0.5));
   }
+  site.dim = 1;
   for (const [near, deep, gap, tall] of [[82, 60, 46, 1], [185, 150, 60, 1.35]] as const) for (let s = from + r.range(0, 20); s < to - 14; s += gap * r.range(0.7, 1.3)) {
     if (hidden(leg, s) || r.chance(0.3)) continue; const f = leg.at(s), w = r.range(18, 34), l = r.range(18, 38), d = side * (f.half + near + r.next() * deep + open * 0.6); if (!site.free(s, d, side, w, Math.max(l, 1))) continue; yield;
     office(site, site.lot(s, d, side, r.range(-0.3, 0.3)), { w, l }, Math.round((q === 'homes' || q === 'grove' ? r.range(9, 22) : r.range(14, 33)) * tall), r, true);

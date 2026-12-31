@@ -47,7 +47,7 @@ void main() {
     if (wall) { A[0] = at.x; A[1] = at.y - width / 2; A[2] = at.z; A[3] = at.x; A[4] = at.y + width / 2; A[5] = at.z; }
     else { const w = width / 2; A[0] = at.x - at.rx * w; A[1] = at.y - at.ry * w; A[2] = at.z - at.rz * w; A[3] = at.x + at.rx * w; A[4] = at.y + at.ry * w; A[5] = at.z + at.rz * w; }
     R[0] = s; R[1] = d - (wall ? 0 : width / 2); R[2] = h; R[3] = s; R[4] = d + (wall ? 0 : width / 2); R[5] = h;
-    const step = Math.hypot(A[0]! - p.x[0]!, A[2]! - p.x[2]!), joined = now - p.age < 0.12 && step < 6;
+    const gx = A[0]! - p.x[0]!, gz = A[2]! - p.x[2]!, step = Math.sqrt(gx * gx + gz * gz), joined = now - p.age < 0.12 && step < 6;
     if (joined && step < 0.45) return;
     if (joined) {
       const i = this.next, o = i * 12, P = this.pos, U = this.uv, T = this.tint;

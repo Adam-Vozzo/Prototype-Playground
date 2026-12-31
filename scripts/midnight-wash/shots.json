@@ -90,5 +90,8 @@
   "ui-flash-small": { "viewport": [960, 540], "screen": "flash" },
   "ui-hint-fork-small": { "viewport": [960, 540], "screen": "hint-fork" },
   "ui-hint-duel-small": { "viewport": [960, 540], "screen": "hint-duel" },
-  "ui-near-small": { "viewport": [960, 540], "screen": "near" }
+  "ui-near-small": { "viewport": [960, 540], "screen": "near" },
+  "ui-fork-duel": { "screen": "fork-duel" },
+  "ui-fork-duel-phone": { "viewport": [390, 844], "screen": "fork-duel" },
+  "ui-fork-duel-wide": { "viewport": [844, 390], "screen": "fork-duel" }
 }

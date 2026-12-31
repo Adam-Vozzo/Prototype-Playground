@@ -2,6 +2,7 @@ import type { Rng } from '../../core/rng';
 import type { Rgb } from '../../core/types';
 import { K } from '../../paint/mesher';
 import { DARK, PALE, RED, RUST, STEEL, TUBE, WALLS, WARM, shade, type Lot, type Site } from './inner-kit';
+import { steam } from './inner-moments';
 import type { SignArt } from './inner-signs';
 import { GREEN, broad, root } from './touge-plants';
 
@@ -50,9 +51,18 @@ function clutter(t: Lot, o0: number, o1: number, e: number, y0: number, y1: numb
   for (let y = low + r.range(0.6, 2); y < y1 - 1.4; y += 3.1) if (r.chance(0.7)) { const o = r.range(o0 + 1, o1 - 1.2); t.use({ color: shade(PALE, r.range(0.8, 1.1)), kind: K.METAL, seed: r.next() }).box(o, o + 0.95, e - 0.5, e - 0.05, y, y + 0.75, 'nrotb').use({ color: DARK, kind: K.METAL }).box(o + 0.12, o + 0.58, e - 0.53, e - 0.5, y + 0.14, y + 0.6, 'n'); if (r.chance(0.5)) t.use({ color: PALE, kind: K.METAL }).bar([o + 0.5, e - 0.1, y + 0.7], [o + 0.5, e - 0.1, y + 2.6], 0.12); }
 }
 
+/** An advert somebody painted on the blind wall years ago, or the ivy that has had it since. Says whether the wall now has something to look at. */
+function paint(site: Site, t: Lot, o0: number, o1: number, e: number, y1: number, r: Rng): boolean {
+  const room = o1 - o0; if (room < 2.6 || y1 < 3) return false; const g = site.signs, z = e - 0.05, art = r.chance(0.55) ? site.mural() : null;
+  if (art) { const w = Math.min(room * 0.86, 4.6), h = w / art.ratio; t.sign(art, 'n', (o0 + o1) / 2, z, Math.min(y1 - h - 0.8, r.range(1.2, 3)), w, 0.13); return true; }
+  if (!r.chance(0.42)) return false;
+  const w = Math.min(room, 4.8), h = w / 0.64, mid = r.chance(0.5) ? o0 + w / 2 : o1 - w / 2, top = Math.min(y1 - h, r.range(-1, 2)); // ivy, thick from below and thinning out
+  t.sign(g.mural[0]!, 'n', mid, z, top - h * 0.86, w, 0.12).sign(g.mural[3]!, 'n', mid, z - 0.02, top, w, 0.12); return true;
+}
+
 /** Offices: long bands of glass, a blank core, machines on the roof. */
 export function office(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, far = false): number {
-  const H = 3.6, color = r.pick([WALLS[2]!, WALLS[3]!, WALLS[5]!, WALLS[8]!, WALLS[9]!, WALLS[4]!]), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, ribbon = r.chance(0.72), level = r.range(0.25, 0.85), bay = ribbon ? 3.4 : 2.7;
+  const H = 3.6, color = r.pick([WALLS[2]!, WALLS[3]!, WALLS[5]!, WALLS[8]!, WALLS[9]!, WALLS[4]!]), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, ribbon = r.chance(0.72), level = r.range(0.25, 0.85) * site.dim * (far ? 0.62 : 1), bay = ribbon ? 3.4 : 2.7;
   t.use({ color, kind: ribbon ? K.OFFICE : K.WINDOWS, seed, glow: level }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, far ? 'nr' : 'nrfo', [Math.round(p.l / bay), Math.round(p.w / bay), storeys]);
   t.use({ color: shade(color, 0.86), kind: K.WALL, seed }).box(-0.12, p.w + 0.12, -p.l / 2 - 0.12, p.l / 2 + 0.12, y1, y1 + 1.3, far ? 'nrt' : 'nrfot');
   if (far) { if (r.chance(0.6)) t.box(p.w * 0.25, p.w * 0.8, -p.l * 0.2, p.l * 0.3, y1 + 1.3, y1 + r.range(3.5, 8)); if (y1 > 45) for (const e of [-1, 1]) t.use({ color: RED, kind: K.BLINK, seed: r.next() }).box(0, 0.7, e * p.l * 0.46 - 0.35, e * p.l * 0.46 + 0.35, y1 + 1.3, y1 + 2); return y1 + 1.3; }
@@ -60,7 +70,7 @@ export function office(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, far
   t.use({ color: shade(color, 1.12), kind: K.WALL, seed: seed * 0.5 }).box(-0.55, p.w * 0.3, ce - core / 2, ce + core / 2, y0, y1 + 3.6);
   if (r.chance(0.55)) t.use({ color: [0.3, 0.3, 0.36], kind: K.STAIRS, seed }).wall(t.side > 0 ? [-0.57, ce + 0.9] : [-0.57, ce - 0.9], t.side > 0 ? [-0.57, ce - 0.9] : [-0.57, ce + 0.9], y0, y1, [0, 0, 1, storeys]);
   plant(t, r, p, y1 + 0.4, true);
-  if (r.chance(0.5)) { const w = Math.min(p.w * 0.8, 9); t.sign(r.pick(site.signs.wide), 'n', p.w / 2, -p.l / 2 - 0.25, y1 - w / 4 - 0.4, w, 0.8, r.next() * 0.9); }
+  if (site.dim === 1 && r.chance(0.5)) { const w = Math.min(p.w * 0.8, 9); t.sign(r.pick(site.signs.wide), 'n', p.w / 2, -p.l / 2 - 0.25, y1 - w / 4 - 0.4, w, 0.8, r.next() * 0.9); }
   if (y1 > 34) for (const [o, e] of [[0.2, -p.l / 2 + 0.4], [p.w - 0.8, p.l / 2 - 0.8]] as const) { t.use({ color: RED, kind: K.BLINK, seed: r.next() }).box(o, o + 0.5, e, e + 0.5, y1 + 1.3, y1 + 1.9); t.light(o, e, y1 + 1.7, [0.5, 0.06, 0.04], 1.4, 0); }
   return y1 + 1.3;
 }
@@ -69,14 +79,15 @@ export function office(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, far
 export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng): number {
   const H = 3.1, color = r.pick(WALLS), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, warm = r.chance(0.68), pick = (list: SignArt[]): SignArt => { for (let i = 0; i < 5; i++) { const a = r.pick(list); if (a.warm === warm) return a; } return r.pick(list); };
   const cells = [Math.max(1, Math.round(p.l / 5)), Math.max(1, Math.round(p.w / 4)), storeys] as const, corner = r.chance(0.4);
-  t.use({ color, kind: K.SHOPS, seed, glow: r.range(0.3, 0.9) }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, corner ? 'rn' : 'r', cells);
+  t.use({ color, kind: K.SHOPS, seed, glow: r.range(0.3, 0.9) * site.dim }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, corner ? 'rn' : 'r', cells);
   if (!corner) { // a blind side wall, with the back stairs or a column of small lit windows
     t.use({ color: shade(color, 0.92), kind: K.WALL, seed: seed * 0.7 }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, 'n');
-    const o = p.w * r.range(0.5, 0.7), z = -p.l / 2 - 0.03, L = t.side > 0; clutter(t, 0, o - 1.6, -p.l / 2, y0, y1, r);
+    const o = p.w * r.range(0.5, 0.7), z = -p.l / 2 - 0.03, L = t.side > 0; if (!paint(site, t, 0, o - 1.6, -p.l / 2, y1, r)) clutter(t, 0, o - 1.6, -p.l / 2, y0, y1, r);
     if (r.chance(0.5)) { t.use({ color: STEEL, kind: K.STAIRS, seed }).box(o - 1.5, o + 1.5, z - 1.3, z, y0, y1 - 1, 'ro'); t.wall(L ? [o - 1.5, z - 1.3] : [o + 1.5, z - 1.3], L ? [o + 1.5, z - 1.3] : [o - 1.5, z - 1.3], y0, y1 - 1, [0, 0, 1, storeys]); }
     else t.use({ color, kind: K.WINDOWS, seed: seed * 0.9, glow: 0.7 }).wall(L ? [o - 1.3, z] : [o + 1.3, z], L ? [o + 1.3, z] : [o - 1.3, z], y0, y1, [0, 0, 1, storeys]);
   }
   t.use({ color: shade(color, 0.8), kind: K.WALL, seed }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, 'fo').box(-0.1, p.w + 0.1, -p.l / 2 - 0.1, p.l / 2 + 0.1, y1, y1 + 0.9);
+  if (site.dim < 1) { plant(t, r, p, y1 + 0.3, false); return y1 + 0.9; }
   if (r.chance(0.34)) { // neon run up the corner and round the top
     const tubeCol: Rgb = r.pick(warm ? [[1, 0.25, 0.42], [1, 0.5, 0.14], [1, 0.2, 0.14]] : [[0.2, 0.85, 0.9], [0.35, 0.45, 1], [0.3, 1, 0.6]] as Rgb[]); t.use({ color: tubeCol, glow: 0.85 });
     t.box(-0.22, -0.08, -p.l / 2 + 0.05, -p.l / 2 + 0.2, Math.max(y0, -8), y1 + 1, 'nr'); for (const y of [0.35, 0.85]) t.box(-0.24, -0.1, -p.l / 2, p.l / 2, y1 + y, y1 + y + 0.13, 'rb').box(-0.1, p.w, -p.l / 2 - 0.24, -p.l / 2 - 0.1, y1 + y, y1 + y + 0.13, 'nb');
@@ -86,24 +97,24 @@ export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng): nu
   if (r.chance(0.55)) { let y = y1 - r.range(0.2, 1.2); const w = r.range(1.1, 1.55); for (let i = 0, n = r.int(1, 2); i < n; i++) { const a = pick(site.signs.tall), h = w / a.ratio; if (y - h < low) break; y -= h; t.blade(a, 0, e, y, w, a.neon ? 0.95 : 0.78, r.next()); if (i === 0) t.light(-w / 2, e - 0.6, y + h / 2, shade(a.light, 0.2), 3.4); y -= 0.35; } }
   else for (let i = storeys - 1 - r.int(0, 1), w = r.range(2, 2.7); i > 1; i--) { const y = y0 + i * H + 0.7; if (y < low) break; if (r.chance(0.82)) { const a = r.chance(0.22) ? r.pick(site.signs.square) : pick(site.signs.wide), k = a.ratio < 2 ? 1.5 : w; t.blade(a, 0, e, y, k, 0.8, r.next()); } }
   if (r.chance(0.5) && y1 > 0) { const w = Math.min(p.l * 0.86, 7); t.sign(pick(site.signs.wide), 'r', -0.16, 0, y1 - w / 4 - 0.15, w, 0.82, r.next()); }
-  const ad = r.chance(0.6) && p.w > 7 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), ad, r); else plant(t, r, p, y1 + 0.3, false);
+  const ad = r.chance(0.6) && p.w > 7 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), ad, r); else plant(t, r, p, y1 + 0.3, false);
   return y1 + 0.9;
 }
 
 /** Flats: a balcony each, washing, doors along an open landing, a stair tower with every light on. */
 export function flats(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, near = true): number {
-  const H = 2.9, color = r.pick([WALLS[0]!, WALLS[1]!, WALLS[6]!, WALLS[8]!, WALLS[10]!, WALLS[5]!]), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, n = Math.max(2, Math.round(p.l / 4.6)), glow = r.range(0.45, 0.85);
+  const H = 2.9, color = r.pick([WALLS[0]!, WALLS[1]!, WALLS[6]!, WALLS[8]!, WALLS[10]!, WALLS[5]!]), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, n = Math.max(2, Math.round(p.l / 4.6)), glow = r.range(0.45, 0.85) * site.dim;
   t.use({ color, kind: K.FLATS, seed, glow }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, 'r', [n, 1, storeys]);
   t.use({ color, kind: K.WALL, seed }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, 'nfo').box(-0.3, p.w + 0.15, -p.l / 2 - 0.15, p.l / 2 + 0.15, y1, y1 + 0.8);
   const L = t.side > 0, z = -p.l / 2 - 0.04, o = p.w * 0.62;
   t.use({ color: shade(color, 0.7), kind: K.STAIRS, seed }).wall(L ? [o - 1.4, z] : [o + 1.4, z], L ? [o + 1.4, z] : [o - 1.4, z], y0, y1, [0, 0, 1, storeys]);
   if (near) {
-    clutter(t, 0.3, o - 1.5, -p.l / 2, y0, y1, r);
+    const art = paint(site, t, 0, o - 1.5, -p.l / 2, y1, r); if (!art) clutter(t, 0.3, o - 1.5, -p.l / 2, y0, y1, r);
     const first = Math.max(0, Math.floor((-4 - y0) / H)); t.use({ color: shade(color, 1.14), kind: K.WALL, seed });
     for (let i = first; i < storeys; i++) { const y = y0 + i * H; t.box(-1.25, 0, -p.l / 2 + 0.25, p.l / 2 - 0.25, y - 0.15, y + 1.02, 'nrtb'); }
     // Party walls between the balconies.
     t.use({ color: shade(color, 0.95), kind: K.WALL, seed }); for (let i = 0; i <= n; i += 2) { const e = -p.l / 2 + 0.3 + (i / n) * (p.l - 0.6); t.box(-1.2, 0, e - 0.09, e + 0.09, y0 + first * H, y1, 'nr'); }
-    if (storeys > 5 && r.chance(0.8)) { const a = site.signs.number[r.int(0, 11)]!; t.sign(a, 'n', p.w * 0.2, z - 0.02, y1 - 4.4, 2.8, 0.1); }
+    if (!art && storeys > 5 && r.chance(0.8)) { const a = site.signs.number[r.int(0, 11)]!; t.sign(a, 'n', p.w * 0.2, z - 0.02, y1 - 4.4, 2.8, 0.1); }
   }
   plant(t, r, p, y1 + 0.4, false); if (r.chance(0.7)) tank(t, p.w * 0.5, p.l * 0.3, y1 + 0.4, r);
   return y1 + 0.8;
@@ -125,7 +136,7 @@ export function bathhouse(site: Site, t: Lot, r: Rng): void {
   t.use({ color: [0.62, 0.5, 0.42], kind: K.WALL, seed: 0.4 }).tube(17, 3, t.ground, y, 1.25, 0.85, 10);
   t.use({ color: [0.7, 0.2, 0.14], kind: K.WALL }).tube(17, 3, y - 2.2, y - 0.9, 0.98, 0.94, 10, false);
   const a = site.signs.tall[15]!; t.sign(a, 'n', 17, 1.72, y - 9.6, 1.7, 0.9); t.light(17, 1, y - 6.5, [0.1, 0.18, 0.4], 5);
-  t.light(17, 3, y + 1.2, [0.16, 0.15, 0.2], 3, 0);
+  steam(t, 17, 3, y - 0.3, 6.4, 14, [0.62, 0.62, 0.74], 0.3, 0.35); t.light(17, 3, y + 1.2, [0.16, 0.15, 0.2], 3, 0);
 }
 
 /** Five roofs, one over the other, each a little smaller, lamps hung at the corners. */

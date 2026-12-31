@@ -23,7 +23,7 @@ export function moments(leg: Leg): Spot[] {
   for (let i = 0; i + 1 < edges.length; i++) {
     const a = edges[i]!, b = edges[i + 1]!, count = b - a > 520 ? 2 : b - a > 190 ? 1 : 0;
     for (let k = 0; k < count; k++) {
-      const aim = a + ((b - a) * (k + 1)) / (count + 1), prefer: -1 | 1 = fixed(leg, 'near', n) < 0.62 ? -1 : 1;
+      const aim = a + ((b - a) * (k + 1)) / (count + 1), bend = leg.at(Math.max(1, aim - 45)).curv, prefer: -1 | 1 = Math.abs(bend) > 0.0012 ? (bend > 0 ? -1 : 1) : fixed(leg, 'near', n) < 0.62 ? -1 : 1; // on the outside of a bend it lies straight ahead of you
       const fits = (s: number, side: -1 | 1): boolean => {
         const q = quarter(leg, Math.floor(s / 160), side), f = leg.at(s); if (q === 'canal' || q === 'grove' || Math.floor((s - 14) / 160) !== Math.floor((s + 14) / 160)) return false;
         return Math.abs(f.curv) < 0.007 && !leg.spec.tunnels.some(([t0, t1]) => s > t0 - 60 && s < t1 + 90) && cross.every((c) => Math.abs(c.s - s) > 70) && [-80, -50, -20, 0, 12].every((o) => walled(leg, s + o, side) !== 'clear');
@@ -35,7 +35,7 @@ export function moments(leg: Leg): Spot[] {
 }
 
 /** The ground a moment needs (out from the road, half along it), so nothing else is built there. */
-export const SPACE: Record<Moment, [number, number]> = { room: [9, 9], shrine: [9, 10], cart: [13, 15], cat: [8, 8], garden: [10, 12] };
+export const SPACE: Record<Moment, [number, number]> = { room: [9, 9], shrine: [9, 10], cart: [14, 13.5], cat: [8, 8], garden: [11, 11] };
 
 export function* dressMoment(site: Site, m: Spot, r: Rng): Generator<void, void> {
   const t = site.lot(m.s, m.side * (site.leg.at(m.s).half + 4), m.side); if (!site.clear(t, SPACE[m.what][0], 0, SPACE[m.what][1])) return;
@@ -60,7 +60,7 @@ const pot = (t: Lot, o: number, e: number, y: number, r: Rng): void => { t.use({
 
 /** Everyone else has gone home. One window, as big as a cinema screen, and somebody in it. */
 function room(site: Site, t: Lot, no: number, r: Rng): void {
-  const art = site.signs.room[no]!, w = 12.5, l = 13, y0 = -0.4, y1 = 7.4, wall = r.pick([WALLS[2]!, WALLS[3]!, WALLS[5]!, WALLS[1]!]), z = -l / 2, W = 7.4, h = W / art.ratio, o = 5.1, lit = shade(art.light, 1);
+  const art = site.signs.room[no]!, w = 13.5, l = 13, y0 = 0.7, y1 = 9.4, wall = r.pick([WALLS[2]!, WALLS[3]!, WALLS[5]!, WALLS[1]!]), z = -l / 2, W = 9, h = W / art.ratio, o = 5.4, lit = shade(art.light, 1);
   t.use({ color: wall, kind: K.WALL, seed: r.next() * 0.2 + 0.4 }).sides(0, w, -l / 2, l / 2, t.ground, y1, 'nfo'); t.use({ color: wall, kind: K.WINDOWS, seed: r.next(), glow: 0.05 }).sides(0, w, -l / 2, l / 2, t.ground, y1, 'r', [4, 4, 7]);
   t.use({ color: shade(wall, 0.7), kind: K.WALL }).flat(0, w, -l / 2, l / 2, y1).box(-0.2, w + 0.2, -l / 2 - 0.2, l / 2 + 0.2, y1, y1 + 0.5);
   t.sign(art, 'n', o, z - 0.06, y0 + 1.1, W, 0.92, r.next() * 0.9);
@@ -68,13 +68,13 @@ function room(site: Site, t: Lot, no: number, r: Rng): void {
   t.use({ color: shade(wall, 0.5), kind: K.METAL }).box(o - W / 2 - 0.2, o + W / 2 + 0.2, z - 0.55, z, y0 + 0.86, y0 + 1.1, 'nrotb').box(o - W / 2 - 0.2, o - W / 2, z - 0.2, z, y0 + 1.1, y0 + 1.1 + h, 'nro').box(o + W / 2, o + W / 2 + 0.2, z - 0.2, z, y0 + 1.1, y0 + 1.1 + h, 'nro');
   t.use({ color: r.pick([[0.62, 0.2, 0.14], [0.16, 0.36, 0.34], [0.7, 0.5, 0.2]] as Rgb[]), kind: K.CORRUGATED, glow: 0.1 }).box(o - W / 2 - 0.4, o + W / 2 + 0.4, z - 1.1, z, y0 + 1.3 + h, y0 + 1.5 + h, 'nrotb');
   for (let i = 0; i < 4; i++) if (r.chance(0.75)) pot(t, o - 2.8 + i * 1.8, z - 0.34, y0 + 1.1, r);
-  t.light(o, z - 1.6, y0 + 3.2, shade(lit, 0.2), 7.5).light(0.4, z - 3, 0.2, shade(lit, 0.12), 9, 1); tank(t, w * 0.6, 2, y1 + 0.3, r);
+  t.light(o, z - 1.6, y0 + 3.2, shade(lit, 0.07), 9).light(0.4, z - 3, 0.6, shade(lit, 0.1), 9, 1); tank(t, w * 0.6, 2, y1 + 0.3, r);
   const ivy = site.signs.mural[r.chance(0.5) ? 0 : 3]!; cel(t, { ...ivy, uv: [ivy.uv[0], ivy.uv[3], ivy.uv[2], ivy.uv[1]] }, 'n', w - 1.9, z - 0.05, y1 - 5.6, 3.6, 0.1);
 }
 
 /** On top of an ordinary building, a god has kept his address: red gate, two foxes, a light left on. */
 function* shrine(site: Site, t: Lot, r: Rng): Generator<void, void> {
-  const w = 13, l = 17, y = -0.9, red: Rgb = [0.78, 0.17, 0.07], g = site.signs.figure; block(t, w, l, y, WALLS[9]!, r); parapet(t, w, l, y, WALLS[9]!, 0.55); yield;
+  const w = 13, l = 17, y = 0.5, red: Rgb = [0.78, 0.17, 0.07], g = site.signs.figure; block(t, w, l, y, WALLS[9]!, r); parapet(t, w, l, y, WALLS[9]!, 0.55); yield;
   // Gate: two posts, a tie, a curved lintel with a black cap.
   const gate = (o: number, e: number, k: number, glow: number): void => { t.use({ color: red, kind: K.PLAIN, glow }).tube(o - 1.5 * k, e, y, y + 3.5 * k, 0.19 * k, 0.16 * k, 7).tube(o + 1.5 * k, e, y, y + 3.5 * k, 0.19 * k, 0.16 * k, 7).box(o - 1.95 * k, o + 1.95 * k, e - 0.1 * k, e + 0.1 * k, y + 2.65 * k, y + 2.9 * k, 'nrfotb'); t.box(o - 2.2 * k, o + 2.2 * k, e - 0.17 * k, e + 0.17 * k, y + 3.4 * k, y + 3.68 * k, 'nrfotb').use({ color: DARK }).box(o - 2.4 * k, o + 2.4 * k, e - 0.24 * k, e + 0.24 * k, y + 3.68 * k, y + 3.84 * k, 'nrfotb'); };
   gate(5, -4.6, 1.28, 0.34); gate(5, -1.8, 1.06, 0.26); gate(5, 0.4, 0.94, 0.3);
@@ -85,13 +85,13 @@ function* shrine(site: Site, t: Lot, r: Rng): Generator<void, void> {
   cel(t, g.fox, 'n', 2.5, 1.7, y, 1.35, 0.5); cel(t, g.fox, 'n', 7.6, 1.7, y, 1.35, 0.5, true);
   for (const o of [1.9, 8.2]) { t.use({ color: [0.52, 0.5, 0.54], kind: K.STONE }).tube(o, -2.6, y, y + 1.3, 0.22, 0.18, 6).tube(o, -2.6, y + 1.9, y + 2.25, 0.52, 0.1, 6).use({ color: [1, 0.66, 0.3], glow: 1 }).tube(o, -2.6, y + 1.3, y + 1.9, 0.27, 0.3, 6); t.light(o, -2.9, y + 1.6, [0.95, 0.48, 0.17], 2); }
   for (let i = 0; i < 5; i++) { const e = -6.6 + i * 2.6; t.use({ color: STEEL }).bar([10.6, e, y], [10.6, e, y + 3.4], 0.08).use({ color: [0.8, 0.14, 0.08], kind: K.PLAIN, glow: 0.16, sway: 0.2, seed: r.next() }).wall(L ? [10.6, e] : [11.4, e], L ? [11.4, e] : [10.6, e], y + 0.7, y + 3.3); }
-  pool(t, 5, 0.6, y + 0.03, 6.2, [1, 0.52, 0.22], 0.55); t.light(5, 1.4, y + 2.4, [0.5, 0.21, 0.07], 5, 1); yield;
+  pool(t, 5, 0.6, y + 0.03, 6.2, [1, 0.52, 0.22], 0.55); t.light(5, 1.4, y + 2.4, [0.3, 0.12, 0.04], 5, 1); yield;
   const [x, yy, z] = t.at(10.2, 5.2, y); root(t.s + 5, t.d + t.side * 10, y, yy); broad(t.m, r, x, yy, z, 8.5, GREEN.camphor, { near: true });
 }
 
 /** Where the town climbs a little hill, a terrace with one lamp on it and the last noodle cart of the night. */
 function* cart(site: Site, t: Lot, r: Rng): Generator<void, void> {
-  const y = -1.7, w = 25, l = 27, g = site.signs, stone: Rgb = [0.33, 0.33, 0.39];
+  const y = -0.1, w = 25, l = 27, g = site.signs, stone: Rgb = [0.33, 0.33, 0.39];
   t.use({ color: stone, kind: K.STONE, seed: 0.4 }).box(0, w, -l / 2, l / 2, t.ground, y, 'nrfo').use({ color: [0.24, 0.23, 0.29], kind: K.PLASTER, seed: 0.3 }).flat(0, w, -l / 2, l / 2, y).use({ color: STEEL, kind: K.METAL });
   for (let e = -l / 2 + 1; e < l / 2; e += 2.8) t.bar([0.4, e, y], [0.4, e, y + 0.9], 0.08); t.bar([0.4, -l / 2, y + 0.9], [0.4, l / 2, y + 0.9], 0.07); yield;
   // Behind it an old garden wall with ivy, and houses going to sleep above.
@@ -107,21 +107,21 @@ function* cart(site: Site, t: Lot, r: Rng): Generator<void, void> {
 
 /** A landlady's rooms on a roof, a paper window, and the only one awake. */
 function cat(site: Site, t: Lot, r: Rng): void {
-  const w = 14, l = 15, y = -0.6, wall: Rgb = WALLS[3]!, L = t.side > 0; block(t, w, l, y, wall, r); parapet(t, w, l, y, wall, 0.9);
+  const w = 14, l = 15, y = 0.4, wall: Rgb = WALLS[3]!, L = t.side > 0; block(t, w, l, y, wall, r); parapet(t, w, l, y, wall, 0.9);
   t.use({ color: [0.36, 0.26, 0.22], kind: K.WOOD, seed: 0.3 }).box(2.6, 9.6, 0.4, 6.4, y, y + 3.3, 'nrfo').use({ color: [0.2, 0.27, 0.36], kind: K.ROOFTILE, seed: 0.2 }).flat(1.6, 6.1, -0.7, 7.2, y + 3.1, y + 4.9).flat(6.1, 10.6, -0.7, 7.2, y + 4.9, y + 3.1); t.use({ color: [0.4, 0.28, 0.24], kind: K.WOOD }); t.m.quad(t.at(2.6, 0.4, y + 3.3), t.at(9.6, 0.4, y + 3.3), t.at(6.1, 0.4, y + 4.8), t.at(6.1, 0.4, y + 4.8));
   t.use({ color: [1, 0.72, 0.36], kind: K.SHOJI, glow: 0.62 }).wall(L ? [3.2, 0.36] : [7.6, 0.36], L ? [7.6, 0.36] : [3.2, 0.36], y + 0.5, y + 2.7, [0, 0, 1.6, 0.8]); t.light(5.4, -0.6, y + 1.7, [0.4, 0.23, 0.09], 5, 1);
-  cel(t, site.signs.figure.cat, 'n', 4.6, -4.4, y + 1.35, 1.35, 0.1); t.use({ color: [0.34, 0.36, 0.42], kind: K.PLASTER }).box(3.2, 6.6, -4.6, -4.2, y, y + 1.35).use({ color: [0.2, 0.22, 0.3] }).box(3.1, 6.7, -4.7, -4.1, y + 1.28, y + 1.36);
+  cel(t, site.signs.figure.cat, 'n', 4.6, -4.4, y + 1.35, 1.9, 0.1); t.use({ color: [0.34, 0.36, 0.42], kind: K.PLASTER }).box(3.2, 6.6, -4.6, -4.2, y, y + 1.35).use({ color: [0.2, 0.22, 0.3] }).box(3.1, 6.7, -4.7, -4.1, y + 1.28, y + 1.36);
   for (let i = 0; i < 3; i++) pot(t, 7.6 + i * 1.1, -4 + r.range(-0.4, 0.4), y, r); t.use({ color: STEEL, kind: K.METAL }).bar([10.8, -3, y], [10.8, -3, y + 2.2], 0.09).bar([10.8, 3, y], [10.8, 3, y + 2.2], 0.09).bar([10.8, -3, y + 2.1], [10.8, 3, y + 2.1], 0.05);
   for (const [i, c] of ([[0.78, 0.78, 0.74], [0.3, 0.42, 0.62], [0.78, 0.78, 0.74], [0.72, 0.3, 0.22]] as Rgb[]).entries()) t.use({ color: c, kind: K.PLAIN, sway: 0.14, seed: r.next() }).wall([10.8, -2.6 + i * 1.3], [10.8, -1.6 + i * 1.3], y + 0.9, y + 2.08);
 }
 
 /** Beer on the roof, July to September: three strings of lanterns and a joke somebody has just finished. */
 function* garden(site: Site, t: Lot, r: Rng): Generator<void, void> {
-  const w = 17, l = 21, y = -1, art = site.signs.figure.drinkers; block(t, w, l, y, WALLS[7]!, r); parapet(t, w, l, y, WALLS[7]!, 0.5); yield;
+  const w = 17, l = 21, y = 0.3, art = site.signs.figure.drinkers; block(t, w, l, y, WALLS[7]!, r); parapet(t, w, l, y, WALLS[7]!, 0.5); yield;
   t.use({ color: STEEL, kind: K.METAL }); for (const o of [0.8, 8.2, 15.6]) for (const e of [-9, 8.6]) t.bar([o, e, y], [o, e, y + 4.6], 0.12);
   const bulbs: Rgb[] = [[1, 0.24, 0.12], [1, 0.72, 0.36], [1, 0.24, 0.12], [1, 0.5, 0.16]];
-  for (const [j, o] of [0.8, 8.2, 15.6].entries()) { for (let i = 0; i <= 9; i++) { const k = i / 9, e = -9 + k * 17.6, h = y + 4.5 - 3.2 * k * (1 - k), c = bulbs[(i + j) % 4]!; t.use({ color: c, glow: 0.92 }).tube(o, e, h - 0.62, h - 0.12, 0.23, 0.23, 6, false); if (i % 3 === j) t.light(o, e, h - 0.4, shade(c, 0.34), 2.6); if (i) { const p = (i - 1) / 9; t.use({ color: DARK }).bar([o, -9 + p * 17.6, y + 4.5 - 3.2 * p * (1 - p)], [o, e, h], 0.05); } } yield; }
+  for (const [j, o] of [0.8, 8.2, 15.6].entries()) { for (let i = 0; i <= 9; i++) { const k = i / 9, e = -9 + k * 17.6, h = y + 4.5 - 3.2 * k * (1 - k), c = bulbs[(i + j) % 4]!; t.use({ color: c, glow: 0.92 }).tube(o, e, h - 0.62, h - 0.12, 0.23, 0.23, 6, false); if (i % 3 === j) t.light(o, e, h - 0.4, shade(c, 0.16), 2.4); if (i) { const p = (i - 1) / 9; t.use({ color: DARK }).bar([o, -9 + p * 17.6, y + 4.5 - 3.2 * p * (1 - p)], [o, e, h], 0.05); } } yield; }
   for (let i = 0; i < 8; i++) { const k = (i + 0.5) / 8, h = y + 4.5 - 2 * k * (1 - k), c = bulbs[i % 4]!; t.use({ color: c, glow: 0.92 }).tube(0.8 + k * 14.8, -9, h - 0.6, h - 0.1, 0.23, 0.23, 6, false); }
-  pool(t, 7, -3.4, y + 0.04, 8, [1, 0.46, 0.18], 0.5); cel(t, art, 'n', 5.4, -5.2, y, 6.2, 0.6); cel(t, art, 'n', 10.4, 0.6, y, 5.8, 0.42, true); t.light(5.4, -5.6, y + 1.8, [0.34, 0.17, 0.06], 6, 1);
+  pool(t, 7, -3.4, y + 0.04, 8, [1, 0.46, 0.18], 0.9); cel(t, art, 'n', 5.4, -5.2, y, 6.2, 0.6); cel(t, art, 'n', 10.4, 0.6, y, 5.8, 0.42, true); t.light(5.4, -5.6, y + 1.8, [0.16, 0.08, 0.03], 7, 1);
   t.use({ color: PALE, kind: K.PLASTER }).box(11, 15, 5, 8.6, y, y + 2.8).use({ color: WARM, glow: 0.8 }).wall(t.side > 0 ? [11.6, 4.96] : [14.4, 4.96], t.side > 0 ? [14.4, 4.96] : [11.6, 4.96], y + 1, y + 2.3); void SODIUM;
 }

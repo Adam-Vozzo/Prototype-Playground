@@ -4,6 +4,7 @@ import type { Rgb } from '../../core/types';
 import { K } from '../../paint/mesher';
 import type { Dresser } from '../chunk';
 import { DRY as QUAY, bridgeSpan, crane, containers, ferrisWheel, gasHolders, monorail, pines, refinery, shed, ship } from './bayshore-buildings';
+import { dressSight, sights } from './bayshore-moments';
 import { SEA, SODIUM, STEEL, Site, fixed, shade } from './inner-kit';
 
 /**
@@ -30,6 +31,7 @@ const DRY = new Set<Shore>(['boxes', 'sheds', 'refinery', 'holders', 'park', 'pi
 
 export const dressBayshore: Dresser = function* (ctx) {
   const site = new Site(ctx), { leg, from, to } = ctx, r = site.rng;
+  const small = sights(leg), alone = (s: number, side: number): boolean => !small.some((p) => p.side === side && Math.abs(p.s - s) < 100);
   water(site); yield;
   for (const side of [-1, 1] as const) for (let s0 = from; s0 < to; s0 += 80) {
     const s1 = Math.min(to, s0 + 80), mid = (s0 + s1) / 2, what = shoreAt(leg, mid, side); if (leg.inTunnel(mid)) continue;
@@ -42,10 +44,11 @@ export const dressBayshore: Dresser = function* (ctx) {
       if (what === 'boxes' && s0 % 160 === 0) crane(site, lot(r.range(8, 30), side < 0 ? 118 : 100), 0, 0, r);
       if (what === 'park' && Math.floor(s0 / 80) % 4 === 2) ferrisWheel(site, lot(0, 74), 0, 0, r);
       masts(lot, what, r); yield;
-    } else if (what === 'ships' && Math.floor(s0 / 80) % 3 === 1) ship(site, site.lot(mid, side * (leg.at(mid).half + near + r.range(90, 260)), side, r.range(-0.7, 0.7)), r);
-    else if (r.chance(0.35)) buoy(site, mid, side, near + r.range(20, 120));
+    } else if (what === 'ships' && Math.floor(s0 / 80) % 3 === 1 && alone(mid, side)) ship(site, site.lot(mid, side * (leg.at(mid).half + near + r.range(90, 260)), side, r.range(-0.7, 0.7)), r);
+    else if (alone(mid, side) && r.chance(0.35)) buoy(site, mid, side, near + r.range(20, 120));
   }
   for (const b of bridges(leg)) if (Math.abs(b - (from + to) / 2) < REACH + 100) yield* bridgeSpan(site, b, REACH, fixed(leg, 'kind', Math.round(b)) < 0.5);
+  for (const p of small) if (p.s >= from && p.s < to) { yield; dressSight(site, p); }
   yield; if (fixed(leg, 'mono', 0) < 0.6) monorail(site, r);
 };
 

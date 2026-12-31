@@ -72,6 +72,7 @@ void main() {
   }
   if (p.y < 0.4) {
     // Below the horizon: water, or the haze lying over a town, or mist filling the valleys.
+    air = fogged(air, p, paint);
     float down = max(0.0, -p.y), dist = min(4000.0, uDrop / tan(max(0.0004, down * 0.0174533)));
     vec2 w = vec2(p.x * 0.0174533 * dist, dist); float near = 1.0 - exp(-down / 3.4);
     float ripple = vnoise(vec2(p.x * (0.5 + 3.5 * exp(-down * 0.5)), log(dist + 1.0) * 26.0 + uTime * 0.12)) * 0.6 + vnoise(vec2(p.x * 1.6 + 40.0, log(dist + 1.0) * 60.0 - uTime * 0.2)) * 0.4;

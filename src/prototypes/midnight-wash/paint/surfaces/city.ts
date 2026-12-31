@@ -29,6 +29,10 @@ void cWall(inout Surf s, vec2 m) {
   float streak = vnoise(vec2(m.x * 1.3 + sd * 90.0, m.y * 0.09)) * (1.0 - smoothstep(60.0, 220.0, vDist));
   s.color *= 1.0 - 0.32 * smoothstep(0.45, 0.85, streak);
   s.color = mix(s.color, s.color * vec3(0.72, 0.8, 1.12), smoothstep(0.3, 0.8, fbm(m * 0.06 + sd * 31.0)) * 0.7);
+  // Shuttering joints ruled by hand, and places patched with a tin of nearly the right colour.
+  float near = 1.0 - smoothstep(28.0, 110.0, vDist); vec2 j = m + (vec2(vnoise(m * 0.5 + 7.0), vnoise(m * 0.5 + 19.0)) - 0.5) * 0.22, c = j / vec2(4.6, 3.1) + sd * 7.0, f = fract(c); float h = hash(floor(c) + sd * 3.0);
+  vec2 e = min(f, 1.0 - f) * vec2(4.6, 3.1); float joint = 1.0 - smoothstep(0.02, 0.06 + fwidth(m.y), min(e.x, e.y)); s.color *= 1.0 - 0.2 * joint * near * step(0.3, vnoise(m * 0.7));
+  float mend = step(0.8, h) * step(0.35, e.x) * step(0.3 + h * 0.5, e.y); s.color *= 1.0 + (h > 0.9 ? 0.16 : -0.15) * mend * near;
 }
 /** Dark glass still holds some sky. */
 vec3 cGlass(float h) { return mix(vec3(0.08, 0.13, 0.24), vec3(0.2, 0.27, 0.42), h); }
@@ -43,16 +47,18 @@ float cPeople(vec2 q, float sd, float share) {
 }
 /** Rows of windows. style: how much of the bay and storey is glass; ribbon joins them up sideways. */
 void cFront(inout Surf s, vec2 g, vec4 pane, float lean, float ribbon) {
-  vec2 w = fwidth(g), c = floor(g), f = fract(g); float sd = cSeed(), px = max(w.x, w.y), fine = 1.0 - smoothstep(0.22, 0.6, px);
+  vec2 w = fwidth(g); float loose = smoothstep(70.0, 190.0, vDist); g += (vec2(vnoise(g * 1.7 + vInfo.y * 60.0), vnoise(g * 1.9 + 31.0)) - 0.5) * vec2(0.3, 0.2) * loose; vec2 c = floor(g), f = fract(g); float sd = cSeed(), px = max(w.x, w.y), fine = 1.0 - smoothstep(0.22, 0.6, px);
   float h = hash(c + sd * 1.7), h2 = hash(c * 1.31 + sd + 40.0), row = hash(vec2(c.y * 3.1, sd * 0.77));
   // Offices go dark a floor at a time, homes a room at a time.
   float want = clamp(uWindows * 1.15 + (vInfo.x - 0.5) * 0.5, 0.03, 0.95), floorOn = step(row, want * 0.8 + 0.04);
+  want *= mix(0.3, 1.0, smoothstep(0.04, 0.3, vInfo.x)); floorOn = step(row, want * 0.8 + 0.04); // gone home
   float block = hash(vec2(floor(c.x / 3.0), c.y) + sd * 2.3), stair = step(hash(vec2(c.x * 1.7, sd + 61.0)), 0.07) * (1.0 - ribbon);
   want *= mix(0.45 + 0.6 * hash(vec2(sd, 17.0)), 1.0, ribbon); // some blocks are up late, some are asleep
   float on = mix(step(h, want * 0.92), floorOn * step(block, 0.93) + (1.0 - floorOn) * step(block, 0.05 + want * 0.06), ribbon);
+  on *= 1.0 - loose * step(hash(vec2(floor(g.x * 0.7 + row * 5.0), c.y) + sd), 0.3 + 0.25 * ribbon); // a long way off, a painter leaves some out
   float hue = hash(vec2(ribbon > 0.5 ? row * 90.0 : h * 77.0, sd)); vec3 room = cRoom(mix(hue, hash(vec2(sd, 3.0)), 0.35), lean);
   on = max(on, stair); room = mix(room, vec3(0.5, 0.66, 0.6), stair * 0.8); // a stairwell burns all night, top to bottom
-  vec2 lo = pane.xy, hi = pane.zw; if (ribbon > 0.5) { lo.x = 0.0; hi.x = 1.0; }
+  vec2 lo = pane.xy, hi = pane.zw; lo += (vec2(h2, h) - 0.4) * vec2(0.12, 0.16) * loose; hi -= (vec2(h, h2) - 0.4) * vec2(0.12, 0.14) * loose; if (ribbon > 0.5) { lo.x = 0.0; hi.x = 1.0; }
   vec2 a = clamp(w * 0.75, 0.0, 0.3); float glass = cBox(f, lo, hi, a);
   if (ribbon > 0.5) glass *= 1.0 - (1.0 - smoothstep(0.035, 0.035 + a.x * 2.0, min(f.x, 1.0 - f.x))) * 0.75 * fine;
   else glass *= 1.0 - (1.0 - smoothstep(0.02, 0.02 + a.x, abs(f.x - 0.5))) * step(0.5, h2) * 0.8 * fine;
@@ -70,11 +76,17 @@ void cFront(inout Surf s, vec2 g, vec4 pane, float lean, float ribbon) {
   inside = mix(inside, 0.55 + 0.12 * sin(q.x * 40.0), min(1.0, drawn) * (1.0 - ribbon) * fine);
   float level = (0.5 + 0.5 * h2) * mix(0.9, 0.78, ribbon);
   vec3 lit = room * level * mix(0.72, inside, fine);
-  s.color = mix(s.color, cGlass(h) * (0.8 + 0.4 * q.y), glass);
+  // Dark glass: the sky in it as two or three slanting strokes, a blind let down to wherever it stuck, plants on a sill, an exit sign left on.
+  vec3 dark = cGlass(h) * (0.62 + 0.62 * q.y); float slant = g.x * mix(1.0, 0.7, ribbon) * 1.3 - q.y * 0.55, stroke = smoothstep(0.52, 0.6, vnoise(vec2(slant * 1.9 + sd, c.y * 0.37 + sd))) * smoothstep(0.1, 0.4, q.y + 0.25 * h);
+  dark = mix(dark, mix(uMid, vec3(0.3, 0.4, 0.62), 0.5) * 0.85, stroke * 0.55 * fine);
+  float fall = 1.0 - h2 * 1.25, blind = step(0.34, h) * step(fall, q.y) * (1.0 - ribbon * 0.25); dark = mix(dark, mix(vec3(0.3, 0.32, 0.42), vec3(0.42, 0.36, 0.36), h) * (0.78 + 0.22 * cLines(q.y * 15.0, 0.4)), blind * 0.72 * fine);
+  float sill = step(q.y, 0.1 + 0.26 * h * vnoise(vec2(g.x * 9.0, c.y * 5.0 + sd))); dark = mix(dark, vec3(0.05, 0.07, 0.13), sill * step(0.45, h2) * fine);
+  s.color = mix(s.color, dark, glass);
+  vec3 rest = vec3(0.12, 0.62, 0.4) * smoothstep(0.55, 0.0, length((q - vec2(0.5, 0.86)) * vec2(1.6, 1.0))) * step(0.955, hash(c * 2.3 + sd)) * 0.6 * ribbon;
   s.color = mix(s.color, vec3(1.3, 0.95, 0.6), glass * cGlint(s.n, h) * 0.8);
-  s.glow = mix(s.glow, lit * on, glass);
+  s.glow = mix(s.glow, lit * on + rest * (1.0 - on), glass);
   // A sill catches light from the window under it.
-  s.glow += room * on * 0.08 * (1.0 - glass) * fine;
+  vec2 past = max(max(lo - f, f - hi), 0.0); s.glow += room * on * 0.13 * (1.0 - glass) * exp(-length(past) * 16.0) * fine;
 }
 
 void surfCity(int k, inout Surf s) {
@@ -84,7 +96,7 @@ void surfCity(int k, inout Surf s) {
   else if (k == 42) { // flats: a deep balcony per storey, a sliding door, washing, the outdoor half of an air-conditioner
     cWall(s, m); vec3 wall = s.color, rise = s.glow; vec2 g = vUv2, w = fwidth(g), c = floor(g), f = fract(g); float sd = cSeed(), fine = 1.0 - smoothstep(0.12, 0.4, max(w.x, w.y));
     float h = hash(c + sd * 1.7), h2 = hash(c * 1.7 + sd + 9.0); vec2 a = clamp(w * 0.75, 0.0, 0.3);
-    float open = cBox(f, vec2(0.05, 0.4), vec2(0.95, 0.9), a), door = cBox(f, vec2(0.17, 0.3), vec2(0.7, 0.8), a), on = step(h, clamp(uWindows * 1.05 + (vInfo.x - 0.5) * 0.5, 0.05, 0.9));
+    float open = cBox(f, vec2(0.05, 0.4), vec2(0.95, 0.9), a), door = cBox(f, vec2(0.17, 0.3), vec2(0.7, 0.8), a), on = step(h, clamp(uWindows * 1.05 + (vInfo.x - 0.5) * 0.5, 0.05, 0.9) * mix(0.35, 1.0, smoothstep(0.04, 0.3, vInfo.x)));
     vec3 room = cRoom(h2, 0.02); if (hash(c + 3.3 + sd) > 0.8) room *= mix(vec3(1.0), h2 > 0.5 ? vec3(0.55, 0.95, 0.6) : vec3(1.0, 0.6, 0.55), 0.8); // coloured curtains
     float fold = 0.8 + 0.2 * sin(f.x * 95.0) * fine, slit = 1.0 - 0.6 * (1.0 - smoothstep(0.012, 0.03, abs(f.x - 0.435))) * fine;
     s.color = mix(wall, wall * 0.42, open); s.color = mix(s.color, cGlass(h), door * open);
@@ -101,7 +113,7 @@ void surfCity(int k, inout Surf s) {
   }
   else if (k == 43) { // a storey each for a bar, a cram school, a karaoke box, somebody's stockroom: panes, paper on the glass, a coloured band under it
     cWall(s, m); vec2 g = vUv2, w = fwidth(g), c = floor(g), f = fract(g), a = clamp(w * 0.75, 0.0, 0.3); float sd = cSeed(), r = hash(vec2(c.y, sd)), r2 = hash(vec2(c.y + 31.0, sd * 1.3)), fine = 1.0 - smoothstep(0.1, 0.35, max(w.x * 0.4, w.y));
-    float on = step(r, clamp(uWindows * 0.7 + 0.24 + (vInfo.x - 0.5) * 0.4, 0.1, 0.9)), n = 2.0 + floor(r2 * 3.0); int trade = int(floor(r2 * 37.0)) % 6;
+    float on = step(r, clamp(uWindows * 0.7 + 0.24 + (vInfo.x - 0.5) * 0.4, 0.1, 0.9) * mix(0.25, 1.0, smoothstep(0.04, 0.3, vInfo.x))), n = 2.0 + floor(r2 * 3.0); int trade = int(floor(r2 * 37.0)) % 6;
     vec2 q = vec2((f.x - 0.07) / 0.86, (f.y - 0.3) / 0.54); float px = q.x * n, pane = floor(px), ph = hash(vec2(pane + c.x * 9.0, c.y * 5.0 + sd));
     // 0 amber bar, 1 white schoolroom, 2 pink, 3 blue-green, 4 orange diner, 5 dim stockroom
     vec3 room = trade == 0 ? vec3(1.0, 0.52, 0.18) : trade == 1 ? vec3(0.9, 0.96, 0.8) : trade == 2 ? vec3(1.0, 0.26, 0.44) : trade == 3 ? vec3(0.24, 0.8, 0.78) : trade == 4 ? vec3(1.0, 0.68, 0.32) : vec3(0.7, 0.62, 0.4);
@@ -179,12 +191,39 @@ void surfCity(int k, inout Surf s) {
     vec3 lamps = uAmbUp * 0.97 + uKey * smoothstep(0.0, 0.2, uKeyDir.y);
     s.color = c / max(lamps, vec3(0.03)); s.glow = gl; s.drift = 0.0; s.n = vec3(0.0, 1.0, 0.0);
   }
-  else if (k == 51) { // the town under the viaduct: roofs, and streets with their lamps on
-    vec2 p = vWorld.xz * mat2(0.94, 0.34, -0.34, 0.94), g = p / vec2(34.0, 21.0), f = abs(fract(g) - 0.5), c = floor(g); vec2 w = fwidth(g);
-    float street = max(smoothstep(0.38 - w.x, 0.44 + w.x, f.x), smoothstep(0.36 - w.y, 0.43 + w.y, f.y)), h = hash(c);
-    float pool = vnoise(p * 0.11) * 0.6 + vnoise(p * 0.33) * 0.4; vec3 roof = mix(vec3(0.16, 0.17, 0.27), vec3(0.3, 0.2, 0.24), h) * (0.7 + 0.5 * hash(floor(p / 7.0)));
-    s.color = mix(roof, vec3(0.2, 0.19, 0.24), street); s.glow = vec3(1.0, 0.55, 0.24) * street * step(0.3, hash(c * 1.7 + (f.x > f.y ? 0.0 : 9.0))) * (0.1 + 0.5 * smoothstep(0.45, 0.75, pool)) * (hash(c + 4.0) > 0.8 ? vec3(0.7, 1.2, 1.6) : vec3(1.0));
+  else if (k == 51) { // the town under the viaduct: tiled roofs, and streets with their lamps on, lines painted, cars left for the night
+    vec2 size = vec2(34.0, 21.0), p = vWorld.xz * mat2(0.94, 0.34, -0.34, 0.94), g = p / size, c = floor(g), f = fract(g) - 0.5, w = fwidth(g), q = fwidth(p); float fine = 1.0 - smoothstep(0.25, 1.1, max(q.x, q.y));
+    vec2 kerb = (0.5 - abs(f)) * size; float ew = 1.0 - smoothstep(2.9, 3.1 + q.y, kerb.y), ns = 1.0 - smoothstep(4.0, 4.2 + q.x, kerb.x), street = max(ew, ns), both = ew * ns; // metres from the middle of each street
+    bool along = ns < 0.5; vec2 mid = along ? vec2(0.0, floor(g.y + 0.5)) : vec2(floor(g.x + 0.5), 0.0); float run = along ? p.x : p.y, off = along ? kerb.y : kerb.x, half1 = along ? 3.0 : 4.1, id = hash(mid * 1.7 + (along ? 0.0 : 9.0));
+    // Roofs: a house each 7 m or so, ridge one way or the other, the moon on one slope.
+    vec2 cell = vec2(8.5, 7.0), h0 = floor(p / cell), hf = fract(p / cell) - 0.5; float h = hash(h0), turn = step(0.5, hash(h0 + 5.0)), across = turn > 0.5 ? hf.x : hf.y, tile = 0.8 + 0.2 * cLines((turn > 0.5 ? p.y : p.x) * 1.6, 0.4);
+    vec3 roof = (h < 0.4 ? vec3(0.15, 0.2, 0.32) : h < 0.7 ? vec3(0.27, 0.18, 0.24) : vec3(0.18, 0.25, 0.29)) * (across > 0.0 ? 1.25 : 0.72) * mix(1.0, tile, fine); float gap = max(abs(hf.x) * cell.x - 3.6, abs(hf.y) * cell.y - 2.9); roof = mix(roof, vec3(0.08, 0.08, 0.15), smoothstep(-0.1, 0.25 + q.x, gap));
+    vec3 road = vec3(0.17, 0.17, 0.24) * (0.8 + 0.4 * vnoise(p * 0.5)); float line = 0.0;
+    line = max(line, (1.0 - smoothstep(0.07, 0.12 + q.x, off)) * step(0.45, fract(run / 5.0)) * step(0.4, id)); line = max(line, 1.0 - smoothstep(0.06, 0.12 + q.x, abs(off - half1 + 0.7)));
+    float cross1 = along ? kerb.x - 4.1 : kerb.y - 3.0; line *= step(0.4, cross1); line = max(line, step(0.5, cross1) * step(cross1, 3.1) * step(0.45, fract(off * 1.05)) * step(off, half1 - 0.5) * step(0.3, id)); line *= 1.0 - both;
+    road = mix(road, vec3(0.62, 0.62, 0.64), line * 0.75 * fine);
+    // Cars at the kerb: a dark roof, glass round it, one in five just leaving.
+    float slot = floor(run / 5.6), ch = hash(vec2(slot, id * 91.0)); vec2 car = vec2((fract(run / 5.6) - 0.5) * 5.6, off - half1 + 1.2); float parked = step(0.62, ch) * step(5.0, cross1) * step(abs(car.x), 2.1) * step(abs(car.y), 0.85) * fine;
+    vec3 coat = ch > 0.92 ? vec3(0.62, 0.6, 0.58) : ch > 0.82 ? vec3(0.42, 0.14, 0.14) : vec3(0.15, 0.2, 0.32); coat *= 0.55 + 0.55 * step(abs(car.x + 0.2), 1.1) * step(abs(car.y), 0.62); road = mix(road, coat, parked);
+    // Lamps every 17 m, alternate sides; shop light spilling from the doors.
+    float lampAt = (fract(run / 17.0) - 0.5) * 17.0, side1 = step(0.5, fract(run / 34.0)), pool = exp(-dot(vec2(lampAt, off - 1.5), vec2(lampAt, off - 1.5)) * 0.045), doors = smoothstep(half1 - 2.4, half1, off) * step(0.55, hash(vec2(floor(run / 4.3), id * 37.0)));
+    vec3 lamp = id > 0.82 ? vec3(0.7, 0.92, 0.95) : vec3(1.0, 0.56, 0.24); vec3 shop = hash(vec2(floor(run / 4.3), id)) > 0.7 ? vec3(0.95, 0.3, 0.4) : vec3(1.0, 0.72, 0.4); float awake = step(0.25, id);
+    s.color = mix(roof, road, street); s.glow = street * (road * lamp * pool * (2.4 + side1) + lamp * pool * 0.1 + shop * doors * awake * 0.32 * (1.0 - parked));
+    s.glow += vec3(1.0, 0.1, 0.06) * parked * step(0.94, ch) * step(1.85, car.x) * step(0.4, abs(car.y)) * street;
+    // Eaves by the street catch its light; here and there a skylight.
+    s.glow += (1.0 - street) * (roof * lamp * exp(-max(0.0, min(kerb.x - 4.1, kerb.y - 3.0)) * 0.4) * 0.9 + vec3(1.0, 0.7, 0.36) * step(0.88, hash(h0 + 13.0)) * cBox(hf, vec2(-0.16, 0.12), vec2(0.0, 0.26), vec2(0.02)) * 0.7 * fine);
     s.drift = 0.0;
+  }
+  else if (k == 59 && vUv2.x > 5.0) { // the light on the ground under a lamp: two flat washes with a brushed edge, uv 9–11 by -1 to 1
+    vec2 p = vUv2 - vec2(10.0, 0.0); float d = length(p) + (vnoise(vWorld.xz * 0.9) - 0.5) * 0.22; s.alpha = step(d, 0.92); float core = step(d, 0.52);
+    s.color = mix(vec3(0.24, 0.22, 0.28), vec3(0.34, 0.3, 0.32), core); s.glow = vTint * vInfo.x * mix(0.16, 0.42, core); s.drift = 0.3;
+  }
+  else if (k == 59) { // steam or smoke, painted: round puffs going up and coming apart. uv: x -1 to 1, y 0 to 1; vInfo.x = how lit from below
+    vec2 p = vec2(vUv2.x, vUv2.y * 4.2); float sd = vInfo.y * 6.0, lit = 0.0, a = 0.0;
+    for (int i = 0; i < 9; i++) {
+      float fi = float(i), k1 = fract(uTime * 0.075 + fi / 9.0 + sd * 0.13), r = mix(0.14, 0.5, sqrt(k1)) * (1.0 - smoothstep(0.55, 1.0, k1) * 0.85); vec2 d = p - vec2(sin(fi * 2.4 + sd) * 0.12 + 0.34 * k1 * sin(k1 * 3.0 + sd + uTime * 0.1), k1 * 3.5 + r * 0.6);
+      d += (vec2(vnoise(p * 3.2 + fi * 7.0 - vec2(0.0, uTime * 0.25)), vnoise(p * 3.2 + fi * 3.0 + 40.0)) - 0.5) * 0.6 * r; if (length(d) < r) { a = 1.0; lit = max(lit, smoothstep(-0.2, 0.75, dot(d / r, vec2(-0.45, 0.8)))); } }
+    s.alpha = a; s.color = vTint * mix(0.36, 0.62, step(0.42, lit)); s.glow = vTint * vInfo.x * (0.35 + 0.9 * exp(-p.y * 0.8)) * (0.65 + 0.35 * step(0.42, lit)); s.drift = 0.3;
   }
   else if (k == 58) { // painted steel, floodlit from the deck and from each cross-beam; plates and seams
     float h = vRoad.z, up = exp(-max(0.0, h) * 0.05) * 0.95 + 0.55 * exp(-max(0.0, h - 17.0) * 0.075) * step(17.0, h) + 0.5 * exp(-max(0.0, h - 44.0) * 0.09) * step(44.0, h); up = mix(0.25, up, step(0.0, h));

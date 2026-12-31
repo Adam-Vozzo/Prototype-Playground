@@ -114,21 +114,22 @@ export class Hud {
     else if (on) { this.jobWord.set(`Police ${Number.isFinite(L.gap) ? `${Math.max(0, Math.round(Math.abs(L.gap)))} m` : 'about'}`); fill(this.jobFill, L.caught / 100); }
   }
 
-  /** What's down each road, once the gantry can be read. */
+  /** The gantries say where each road goes and what it's for. Once one has gone by overhead, a slip on each side adds who, how much and the weather. */
   private roads(dt: number): void {
-    const { sim } = this.game, L = sim.leg, left = L.length - sim.car.s, two = L.next.length > 1 && left < 640 && left > 12;
-    if (two && !this.fork) {
-      this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.slot.prepend(this.fork);
-      this.live.textContent = L.next.map((n, i) => `${i ? 'Right' : 'Left'}: ${placeName(n.spec)}, ${this.game.run.worth(n.spec).what}.`).join(' ');
-    } else if (!two && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
+    const { sim } = this.game, L = sim.leg, left = L.length - sim.car.s, fork = L.next.length > 1, near = fork && left < 640, up = fork && ((left < 494 && left > 312) || (left < 244 && left > 78));
+    if (near && !this.told) { this.told = true; this.live.textContent = L.next.map((n, i) => { const w = this.game.run.worth(n.spec); return `${i ? 'Right' : 'Left'}: ${placeName(n.spec)}, ${w.what}, ${w.get}.`; }).join(' '); } else if (!near) this.told = false;
+    if (up && !this.fork) { this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.slot.append(this.fork); }
+    else if (!up && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
     if (this.fork) { const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
-    if (this.card) { this.cardFor -= dt; if (this.cardFor <= 0 || sim.duel.on) { const c = this.card; this.card = null; c.classList.add('off'); setTimeout(() => c.remove(), 250); } }
-    flag(this.slot, 'quiet', !!this.card || !!this.fork);
+    if (this.card) { this.cardFor -= dt; if (this.cardFor <= 0 || sim.duel.on || near) { const c = this.card; this.card = null; c.classList.add('off'); setTimeout(() => c.remove(), 250); } }
+    // The pager can wait until you've chosen.
+    this.choosing = near; if (!near && this.pageHeld) { const p = this.pageHeld; this.pageHeld = null; this.page(p); }
+    flag(this.slot, 'quiet', !!this.card || !!this.fork); flag(this.root, 'forking', near);
   }
+  private told = false; private choosing = false; private pageHeld: Page | null = null;
   private road(s: LegSpec, i: number): HTMLElement {
-    const w = this.game.run.worth(s), K = KIND[s.kind], who = s.rival ? rivalById(s.rival) : null, sky = [s.weather.rain > 0.2 && [CloudRain, s.weather.rain > 0.65 ? 'Heavy rain' : 'Rain'], s.weather.fog > 0.45 && [CloudFog, 'Fog']].filter(Boolean) as [IconNode, string][];
-    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, el('mw-road-place', text('b', '', placeName(s)), h('span', { lang: 'ja' }, PLACES[s.place].sign[0])),
-      el('mw-road-what', icon(K.icon, 18), text('span', '', who ? `${K.word}: ${who.name}` : w.what)), text('p', 'mw-road-get', w.get), sky.length > 0 && el('mw-road-sky', ...sky.map(([n, t]) => h('span', {}, icon(n, 16), t))));
+    const rain = s.weather.rain > 0.2, fog = s.weather.fog > 0.45, sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
+    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', this.game.run.worth(s).tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog'));
   }
 
   private stakes(s: Stakes): void {
@@ -140,6 +141,7 @@ export class Hud {
   }
   private speak(r: Rival, line: string): void { this.say.replaceChildren(text('b', '', r.name.split(' ')[0] === 'Madam' || r.name.startsWith('Mr') || r.name.startsWith('DJ') ? r.name : r.name.split(' ')[0]!), text('span', '', line)); this.sayFor = 1.9 + line.length * 0.045; restart(this.say); this.live.textContent = `${r.name}: ${line}`; }
   page(p: Page): void {
+    if (this.choosing) { this.pageHeld = p; return; }
     this.pager.replaceChildren(pagerFace(p)); this.pagerFor = 7.5; restart(this.pager); this.live.textContent = `Pager: ${p.code}, ${p.says}. ${p.means}.`;
   }
   note(t: string, tone?: 'good' | 'bad', life = 4.2): void { const n = el(`mw-note${tone ? ` is-${tone}` : ''}`, t); this.notes.append(n); while (this.notes.childElementCount > 3) this.notes.firstElementChild!.remove(); setTimeout(() => { n.classList.add('off'); setTimeout(() => n.remove(), 260); }, life * 1000); }
@@ -167,7 +169,7 @@ export class Hud {
     if (c.boosting) learnt('boost'); if (c.slide > 0.5) { this.slideHint += dt; if (this.slideHint > 0.6) learnt('slide'); }
     const wait = sim.rival?.waiting && Math.abs(Sim.along(c) - Sim.along(sim.rival)) < 70, tight = Math.abs(c.leg.at(c.s + c.speed * 1.2).curv) > 0.013;
     let q: Cue | '' = '';
-    if (wait) q = 'flash'; else if (new_('go') && sim.time > 0.6) q = 'go'; else if (this.fork && new_('fork')) q = 'fork'; else if (D.on && D.time < 9 && D.time > 1.5 && new_('duel')) q = 'duel';
+    if (wait) q = 'flash'; else if (new_('go') && sim.time > 0.6) q = 'go'; else if (this.fork && !D.on && new_('fork')) q = 'fork'; else if (D.on && D.time < 9 && D.time > 1.5 && new_('duel')) q = 'duel';
     else if (c.heat > sim.mods.heatLimit * 0.75 && new_('heat')) q = 'heat'; else if (new_('near') && !new_('go') && sim.traffic.some((t) => { const g = Sim.along(t) - Sim.along(c); return g > 20 && g < 130; })) q = 'near';
     else if (new_('boost') && !new_('near') && c.nerve > 45 && !c.cooked) q = 'boost'; else if (new_('slide') && sim.leg.spec.place === 'touge' && tight) q = 'slide'; else if (sim.cargo.on && new_('cargo')) q = 'cargo'; else if (sim.law.on && new_('law')) q = 'law';
     if (this.cueFor > 0) this.cueFor -= dt;
@@ -187,7 +189,7 @@ export class Hud {
       case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to race ${who === 'Madam' ? 'Kuroda' : who}`];
       case 'slide': return m === 'touch' ? ['Hold ', P('slide'), ' while steering hard to slide'] : ['Hold ', P('slide'), ' into a corner to slide'];
       case 'heat': return ['Engine’s hot. Ease off the boost, find clean air.'];
-      case 'fork': return ['Two roads. Pick a side.'];
+      case 'fork': return ['Pick a side'];
       case 'duel': return ['Whoever’s behind loses spirit'];
       case 'cargo': return ['Something fragile’s aboard. Brake gently, hit nothing.'];
       case 'law': return ['Police about. Near misses pay triple, and get noticed.'];

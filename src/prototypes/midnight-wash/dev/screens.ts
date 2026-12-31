@@ -11,7 +11,7 @@ import { tidy } from '../run/save';
 import type { Ui } from '../ui/ui';
 import type { View } from '../view';
 
-export const SCREENS = ['title', 'title-new', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'talk', 'pager', 'near', 'cargo', 'law', 'reward', 'parking', 'pause', 'settings', 'wrecked', 'beaten', 'sunrise', 'sunrise-pager', 'morning'] as const;
+export const SCREENS = ['title', 'title-new', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'talk', 'pager', 'near', 'cargo', 'law', 'reward', 'parking', 'pause', 'settings', 'wrecked', 'beaten', 'sunrise', 'sunrise-pager', 'morning'] as const;
 export type Screen = (typeof SCREENS)[number];
 interface Parts { game: Game; ui: Ui; view: View; input: Input; tick(dt: number): void }
 
@@ -22,7 +22,7 @@ const PLAYED = {
 };
 
 /** Opens any screen with data you might really have. Nothing here is saved. */
-export function screen(p: Parts, name: Screen, o: { touch?: boolean } = {}): void {
+export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: metres of road left. */ left?: number } = {}): void {
   const { game, ui, view, input } = p; game.keep = () => {}; Object.assign(game.save, tidy(name === 'title-new' || name === 'cue' ? null : PLAYED)); game.news = { cars: [], best: false, first: false }; if (name.startsWith('hint') || name === 'flash') game.save.taught = ['go', 'near', 'boost', 'heat'];
   if (o.touch !== undefined || matchMedia('(max-width: 900px)').matches) input.mode = (o.touch ?? true) ? 'touch' : 'keys';
   ui.still = true; if (game.phase !== 'title') view.override = null; ui.root.style.visibility = '';
@@ -54,7 +54,8 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean } = {}): voi
     case 'hint-duel': go(road(6, 'coast', 'duel', 'rin'), 400, 1.9, 40, () => meet(30, true)); break;
     case 'duel': go(road(6, 'bayshore', 'duel', 'aoi'), 500, 1.5, 46, () => meet(-9, true)); game.sim.duel.you = 74; game.sim.duel.them = 41; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
     case 'boss': go(road(8, 'touge', 'boss', 'yagi'), 500, 1, 26, () => meet(16, true)); game.sim.duel.you = 26; game.sim.duel.round = 2; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
-    case 'hint-fork': case 'fork': { const r = road(5, 'bayshore', 'cruise'); go(r, r.plan.first.length - 520, 0.9); break; }
+    case 'hint-fork': case 'fork': { const r = road(5, 'bayshore', 'cruise'); go(r, r.plan.first.length - (o.left ?? 310) - 42, 0.9); break; }
+    case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, r.plan.first.length - (o.left ?? 310) - 42, 0.9, 46, () => meet(24, true)); break; }
     case 'talk': go(road(6, 'coast', 'duel', 'nami'), 300, 0.4, 36, () => meet(30, true)); game.run.said.push({ t: 'say', who: rivalById('nami'), line: rivalById('nami').say.behind[1]! }); for (let i = 0; i < 20; i++) p.tick(1 / 60); break;
     case 'pager': go(road(5, 'coast', 'cruise'), 500, 0.5, 38); game.run.said.push({ t: 'page', page: STRANGER[9]! }); for (let i = 0; i < 24; i++) p.tick(1 / 60); break;
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;

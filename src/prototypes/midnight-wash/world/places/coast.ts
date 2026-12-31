@@ -167,7 +167,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
       const u = use(s), out = r.range(a, b), h = u === 'wood' || a >= 38 ? spot(s, land, out, 2) : r.chance(0.06) && u !== 'village' ? spot(s, land, out, 2) : null; if (h === null) continue; if (due(b <= 40 ? 11 : 2)) yield;
       const [x, y, z] = p as [number, number, number];
       if (b > 70) { const k = r.range(10, 14); stand(m, x, y - 4, z, k, k * 0.8, r.pick(LEAF.FOREST), tone(GREEN.pine, r), r.next()); }
-      else if (r.chance(0.5)) pine(m, r, x, y, z, r.range(8, 14), b > 40); else broad(m, r, x, y, z, r.range(7, 12), GREEN.broad, { near: b <= 16 });
+      else if (r.chance(0.5)) pine(m, r, x, y, z, r.range(8, 14), b > 40, undefined, b > 6); else broad(m, r, x, y, z, r.range(7, 12), GREEN.broad, { near: b <= 16 });
     }
   }
 
@@ -209,12 +209,12 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
 };
 
 /** Coast pine: a trunk bent by the wind and flat dark pads of needles. */
-export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: number, h: number, far: boolean, lean: [number, number] = [r.range(-1.6, 1.6), r.range(-1.6, 1.6)]): void {
+export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: number, h: number, far: boolean, lean: [number, number] = [r.range(-1.6, 1.6), r.range(-1.6, 1.6)], foot = true): void {
   const seed = r.next(), c = tone(GREEN.pine, r); if (far) { stand(m, x, y - 0.3, z, h * 0.5, h * 0.5, r.pick(LEAF.PINE), c, seed, 0.1); return; }
   const k = r.range(-0.5, 0.5), rad = 0.029 * h, A: number[][] = [[x - lean[0] * 0.15, y - 2.4, z - lean[1] * 0.15, rad * 2], [x, y + 0.3, z, rad * 1.45], [x + lean[0] * 0.5 + k, y + h * 0.34, z + lean[1] * 0.5 - k, rad], [x + lean[0] * 0.6 - k, y + h * 0.66, z + lean[1] * 0.6 + k, rad * 0.7], [x + lean[0], y + h * 0.92, z + lean[1], rad * 0.3]];
   m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, A, 5, 3);
   // Grass and scrub about the foot, so it grows out of the slope instead of standing on it.
-  for (let i = 0; i < 3; i++) { const a = seed * 6 + i * 2.1, w = rad * r.range(2.2, 3.4); stand(m, x + Math.cos(a) * rad * 1.7, y - 0.55, z + Math.sin(a) * rad * 1.7, w, w * 0.8, r.pick(i ? LEAF.TUFT : LEAF.SHRUB), tone(i ? GREEN.grass : GREEN.shrub, r), r.next(), 0.15); }
+  if (foot) for (let i = 0; i < 3; i++) { const a = seed * 6 + i * 2.1, w = rad * r.range(2.2, 3.4); stand(m, x + Math.cos(a) * rad * 1.7, y - 0.55, z + Math.sin(a) * rad * 1.7, w, w * 0.8, r.pick(i ? LEAF.TUFT : LEAF.SHRUB), tone(i ? GREEN.grass : GREEN.shrub, r), r.next(), 0.15); }
   for (let i = 0; i < 6; i++) {
     const t = 0.42 + (i / 5) * 0.56, a = i * 2.5 + seed * 6, reach = h * 0.22 * (1.25 - t) + 0.15, bx = x + lean[0] * t, bz = z + lean[1] * t, px = bx + Math.cos(a) * reach, pz = bz + Math.sin(a) * reach, size = h * r.range(0.17, 0.24) * (1.3 - t * 0.5);
     if (i < 4) { m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, [[bx, y + h * (t - 0.08), bz, rad * 0.45], [px, y + h * t, pz, rad * 0.26]], 3, 3); }

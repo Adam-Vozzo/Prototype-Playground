@@ -26,6 +26,7 @@ void main() { vec3 c = vec3(0.0), top = vec3(0.0); float w = 0.0;
 
 /** Brushwork: each point takes the calmest of four neighbourhoods, which turns detail into flat washes with cut edges. Cars, being cels, are only smoothed. */
 const WASH = HEAD + /* glsl */ `uniform sampler2D tColor, tGuide; uniform vec2 uPx; uniform float uBrush;
+const vec2 TAP[5] = vec2[5](vec2(0.15, 0.3), vec2(1.15, 0.05), vec2(0.7, 1.15), vec2(1.95, 0.9), vec2(1.4, 1.95)); // scattered, so a thin line isn't printed over again beside itself
 ${TONE}
 void main() {
   float cls = texture(tGuide, vUv).a; vec3 mid = tone(texture(tColor, vUv).rgb);
@@ -35,12 +36,14 @@ void main() {
     vec3 a = tone(texture(tColor, vUv + e * vec2(0.5, 0.25)).rgb) + tone(texture(tColor, vUv + e * vec2(-0.25, 0.5)).rgb) + tone(texture(tColor, vUv + e * vec2(-0.5, -0.25)).rgb) + tone(texture(tColor, vUv + e * vec2(0.25, -0.5)).rgb);
     o = vec4(mix(mid, a * 0.25, same < 0.9 ? 1.0 : 0.6), 1.0); return;
   }
-  vec3 best = mid * 1e-4; float all = 1e-4;
+  vec3 best = mid * 1e-4, mean[4]; float all = 1e-4, rough[4], busy = 0.0;
   for (int k = 0; k < 4; k++) {
     vec2 s = vec2((k & 1) == 0 ? 1.0 : -1.0, k < 2 ? 1.0 : -1.0) * uPx * uBrush; vec3 sum = vec3(0.0), sq = vec3(0.0);
-    for (int i = 0; i < 4; i++) { vec3 c = tone(texture(tColor, vUv + s * vec2((i & 1) == 0 ? 0.3 : 1.9, i < 2 ? 0.3 : 1.9)).rgb); sum += c; sq += c * c; }
-    sum *= 0.25; vec3 v = sq * 0.25 - sum * sum; float q = 1.0 / (4e-4 + v.r + v.g + v.b); q *= q; best += sum * q; all += q; // near ties blend, so edges are cut but not stepped
+    for (int i = 0; i < 5; i++) { vec3 c = tone(texture(tColor, vUv + s * TAP[i]).rgb); sum += c; sq += c * c; }
+    sum *= 0.2; vec3 v = sq * 0.2 - sum * sum; mean[k] = sum; rough[k] = v.r + v.g + v.b; busy += rough[k];
   }
+  // Near ties blend, so edges are cut but not stepped; where it's busy on every side (leaves, small stones) they all do, or the choice itself would draw a mesh.
+  for (int k = 0; k < 4; k++) { float q = 1.0 / (4e-4 + rough[k] + 0.07 * busy); q *= q; best += mean[k] * q; all += q; }
   best /= all;
   o = vec4(best, 0.5);
 }`;

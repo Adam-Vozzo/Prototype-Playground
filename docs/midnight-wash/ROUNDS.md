@@ -24,3 +24,7 @@ Before this: draw calls 67–103 → 47–59 on the driving shots (culled separa
 **Motion test, same round.** No seams, gaps or shimmer worth the name, and chunks arrive unseen. But: the sim steps at 1/120 s and the picture ignored the remainder, so 90, 144 and 240 Hz screens
 would judder (the harness always steps 1/60 s, which hid it); wet reflections blink; the car's light and the other branch's scenery change in one frame at forks; coast pines lose their trunks first.
 Lesson: test at frame rates other than the harness's own.
+
+**Driving, back first.** Cars are drawn at their exact display time, so every refresh rate from 60 to 240 Hz moves them within 2% of their speed (`test-motion.mjs`). Forks: 192/192 went the way they
+meant to; the road is one-way around each split (orange line, then white). Still open: the five cars turn in alike (`test-handling.mjs` fails on purpose until `run/save.ts` separates them);
+novices escape about one patrol in four in the city and on the coast; slide smoke swamps portrait phones. No person and no real fast screen has tested any of it.

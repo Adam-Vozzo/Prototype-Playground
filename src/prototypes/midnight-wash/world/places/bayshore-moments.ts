@@ -17,8 +17,8 @@ export function sights(leg: Leg): Spot[] {
   for (let s = 200 + fixed(leg, 'sight', 1) * 160; s < leg.length - 380; s += 20) {
     const at = Math.floor(s / 160) * 160 + 80; // well inside one chunk
     if (at < s - 90 || bridges(leg).some((b) => Math.abs(b - at) < REACH + 30) || leg.spec.tunnels.some(([a, b]) => at > a - 120 && at < b + 120) || Math.abs(leg.at(at).curv) > 0.004) continue;
-    const side = sea(at, -1) ? -1 : sea(at, 1) ? 1 : 0; if (!side || out.some((p) => Math.abs(p.s - at) < 300)) continue;
-    out.push({ s: at, side, what: ORDER[(start + out.length) % 3]! }); s = at + 320;
+    const side = sea(at, -1) ? -1 : sea(at, 1) ? 1 : 0; if (!side || out.some((p) => Math.abs(p.s - at) < 420)) continue;
+    out.push({ s: at, side, what: ORDER[(start + out.length) % 3]! }); s = at + 520;
   }
   return out;
 }

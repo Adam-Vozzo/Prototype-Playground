@@ -1,5 +1,6 @@
 // Drives whole nights headless with pilots of different skill, through the real Game, and fails if a limit is broken.
 //   node scripts/midnight-wash/test-run.mjs [players = 24] [nights each = 5]
+//   node scripts/midnight-wash/test-run.mjs --cars [nights = 48]   the five cars against each other, nothing else different
 //   node scripts/midnight-wash/test-run.mjs --patrols [players] [nights]   everyone takes the road with the police on it
 //   node scripts/midnight-wash/test-run.mjs --parts [nights per part = 24] [part ids]   what each part is worth, fitted from the start
 import { rolldown } from 'rolldown';
@@ -23,9 +24,10 @@ const PILOTS = {
   sharp: { brave: 0.99, think: 0.08, room: 0.35, line: 0.85, slides: 0.7, wander: 0.08, keys: false, sight: 3.4, boost: 1, taste: 1 },
 };
 
+let K_ = null;
 /** Notes who or what just cost you body, and, if that was the end of the car, whether it was fair. */
 function blame(sim, c, before, spec, o, D) {
-  let cause = 'barrier, leaning', moving = false, kind = '', rel = 0; const e = sim.events.find((x) => (x.t === 'bump' || x.t === 'wall') && x.power > 0.02);
+  let cause = c.scrape ? 'barrier, leaning' : sim.duel.on && sim.rival && Math.abs(K_.along(sim.rival) - K_.along(c)) < 7 ? 'rival’s bumper, silent' : 'traffic, silent', moving = false, kind = '', rel = 0; const e = sim.events.find((x) => (x.t === 'bump' || x.t === 'wall') && x.power > 0.02);
   if (e?.t === 'wall') cause = 'barrier';
   if (e?.t === 'bump') {
     const t = sim.cars.list.find((x) => x.id === e.id), nose = e.s > c.s + 1.2;
@@ -37,12 +39,12 @@ function blame(sim, c, before, spec, o, D) {
   if (c.body > 0) return;
   // The last five seconds decide it.
   const end = o.blows.filter((b) => o.t - b.t < 5), big = [...end].sort((a, b) => b.n - a.n)[0], had = end[0].before, knock = end.slice(1).filter((b, i) => b.t - end[i].t < 1.2).reduce((t, b) => t + b.n, 0) / end.reduce((t, b) => t + b.n, 0);
-  o.death = { ...big, had, blows: end.length, cheap: had > 55 ? 'healthy car gone in five seconds' : big.moving ? 'a car changed lane into you' : knock > 0.5 ? 'one hit bounced you into the rest' : big.cause === 'rival' || big.cause === 'police' ? `the ${big.cause} pushed you` : '' };
+  o.death = { ...big, had, blows: end.length, cheap: /silent/.test(big.cause) ? 'worn away by a touch you can’t hear or see' : had > 55 ? 'healthy car gone in five seconds' : big.moving ? 'a car changed lane into you' : knock > 0.5 ? 'one hit bounced you into the rest' : big.cause === 'rival' || big.cause === 'police' ? `the ${big.cause} pushed you` : '' };
 }
 
 /** Drives the night that's loaded in `game` to its end and says how it went. */
 function drive(K, game, who, rng, only) {
-  const P = PILOTS[who], D = new K.Driver({ ...P }, rng), dt = 1 / 60, { run } = game, o = { t: 0, menus: 0, wins: 0, losses: 0, bossWin: [0, 0, 0], bossTry: [0, 0, 0], legT: [], duels: 0, picks: [], spent: 0, broke: 0, stuck: '', roads: [], law: [], blows: [], hurt: {}, death: null };
+  K_ = K; const P = PILOTS[who], D = new K.Driver({ ...P }, rng), dt = 1 / 60, { run } = game, o = { t: 0, menus: 0, wins: 0, losses: 0, bossWin: [0, 0, 0], bossTry: [0, 0, 0], legT: [], duels: 0, picks: [], spent: 0, broke: 0, stuck: '', roads: [], law: [], blows: [], hurt: {}, death: null };
   let hold = 0, branch = 0, legAt = 0, legId = '', same = 0, lastS = 0, lastPlace = '', lastKind = '';
   const value = (p) => p.tier + P.taste * p.tags.reduce((t, g) => t + Math.min(2, run.tags().get(g) ?? 0) * 0.7, 0) + rng.range(0, 1);
   while (game.phase !== 'over' && game.phase !== 'dawn') {
@@ -80,6 +82,7 @@ if (!isMainThread) {
   parentPort.on('message', (job) => {
     if (!job) { parentPort.close(); return; }
     localStorage.d = {}; const rng = new K.Rng(job.seed * 77 + 5);
+    if (job.car) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: job.car })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, job.who, rng)] }); return; }
     if (job.part !== undefined) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: 'hachi', glove: job.part || undefined })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, 'decent', rng, true)] }); return; }
     const g = new K.Game(), nights = [];
     for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); const glove = g.save.found.map(K.partById).filter((p) => p?.tier === 1); if (glove.length) g.save.glove = rng.pick(glove).id; g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length }); }
@@ -88,13 +91,19 @@ if (!isMainThread) {
 } else {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
-  if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id).filter((id) => !only.length || only.includes(id))]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
+  const carsToo = args.includes('--cars'), CAR = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei'];
+  if (carsToo) for (const car of CAR) for (const who of Object.keys(PILOTS)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i });
+  else if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id).filter((id) => !only.length || only.includes(id))]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
   else for (const who of Object.keys(PILOTS)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
   const t0 = Date.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(3, cpus().length - 1)) }, () => new Promise((done, fail) => { const w = new Worker(new URL(import.meta.url), { workerData: { file, patrols: args.includes('--patrols') } }); const go = () => w.postMessage(jobs.shift() ?? null); w.on('message', (m) => { results.push(m); go(); }); w.on('error', fail); w.on('exit', done); go(); })));
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), pct = (a, f) => `${Math.round((100 * a.filter(f).length) / Math.max(1, a.length))}%`, bad = [], check = (ok, what) => { if (!ok) bad.push(what); };
   const all = results.flatMap((r) => r.nights); for (const n of all) if (n.stuck) check(false, `dead end: ${n.stuck}`);
-  if (parts) {
+  if (carsToo) {
+    // Legs reached, plus the sun and duels won, as for parts.
+    const score = (n) => n.legs + (n.how === 'dawn' ? 2 : 0) + n.wins * 0.5;
+    for (const who of Object.keys(PILOTS)) { console.log(`\n${who}`); for (const car of CAR) { const a = results.filter((r) => r.job.car === car && r.job.who === who).flatMap((r) => r.nights), v = a.map(score), m = mean(v); console.log(`  ${car.padEnd(8)} score ${m.toFixed(2)} ±${Math.sqrt(mean(v.map((x) => (x - m) ** 2)) / v.length).toFixed(2)}  sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  leg ${mean(a.flatMap((x) => x.legT)).toFixed(0)} s`); } }
+  } else if (parts) {
     // Legs reached, plus a bit for body left and duels won: finer than win or lose.
     const score = (n) => n.legs + (n.how === 'dawn' ? 2 : 0) + n.wins * 0.5, by = new Map(); for (const r of results) by.set(r.job.part, [...(by.get(r.job.part) ?? []), ...r.nights]);
     const base = mean(by.get('').map(score)); console.log(`Nothing fitted: ${base.toFixed(2)}\n`);

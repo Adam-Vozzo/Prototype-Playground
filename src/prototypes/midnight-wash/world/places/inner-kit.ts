@@ -120,6 +120,8 @@ export class Site {
     add(leg, ctx.from - 640, ctx.to + 640); if (ctx.from < 900) { add(leg.twin, 0, ctx.to + 500); add(leg.from, leg.from ? leg.from.length - 300 : 0, 1e9); }
     if (leg.length - ctx.to < 700) for (const n of leg.next) add(n, 0, 760);
   }
+  /** Below 1 where the town goes quiet: fewer lights, no neon. */
+  dim = 1;
   private shown = 0; private painted = 0;
   /** The next picture out of `n` for this leg, in an order of its own; -1 once this stretch has had its share, so none is ever seen twice on one leg. */
   private deal(n: number, step: number, tag: string, used: number): number {

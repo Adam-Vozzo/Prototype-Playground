@@ -3,8 +3,10 @@ import type { Leg } from '../core/leg';
 import { clamp } from '../core/rng';
 import { NOISE, shared } from '../paint/materials';
 import { BEYOND, fxUniforms, layer, PAINT_OUT } from './brush';
-import { locate } from './sprites';
+import { IN, locateIn } from './sprites';
 
+/** Where the brush was a moment ago: the last point, which way the stroke ran, which way the brush faced. In one array so nothing is allocated per point. */
+const Z = new Float64Array(9);
 const N = 60, GAP = 1 / 50, ACROSS = 2;
 
 /** One lamp's path through the last second. */
@@ -69,7 +71,7 @@ void main() {
 
   /** Draw one lamp's ribbon. `speed`: the car's, `hold`: how much of it the paint keeps, `life`: seconds until it's dry, `fling`: m/s it leaves the lamp sideways, `wash`: the least its light shows on the road. */
   lamp(i: number, leg: Leg, s: number, d: number, h: number, power: number, warm: number, speed: number, hold: number, life: number, width: number, fling: number, wash: number, eye: THREE.Vector3, dt: number): void {
-    const p = this.paths[i]!, V = p.v; p.since += dt; p.run += speed * (1 - hold) * dt; const settle = Math.exp(-dt / 0.2), ease = 0.5 * (1 - Math.exp(-dt * 40)); p.throw += (fling - p.throw) * (1 - Math.exp(-dt / 0.08));
+    const p = this.paths[i]!, V = p.v; p.since += dt; p.run += speed * (1 - hold) * dt; const settle = Math.exp(-dt / 0.2), ease = 0.5 * (1 - Math.exp(-dt * 40)); p.throw += (fling - p.throw) * (1 - Math.exp(-dt / 0.22));
     for (let k = 0; k < p.count; k++) { const o = ((p.head - k + N) % N) * 7; V[o]! += speed * hold * dt; V[o + 4]! += dt; V[o + 1]! += V[o + 6]! * dt; V[o + 6]! *= settle; V[o + 2]! += dt * 0.1; }
     // Wet paint pulls itself smooth: a knock leaves a bend, not a step.
     for (let k = 1; k < p.count - 1; k++) { const o = ((p.head - k + N) % N) * 7, a = ((p.head - k + 1 + N) % N) * 7, b = ((p.head - k - 1 + N) % N) * 7; if (p.legs[a / 7] === p.legs[b / 7]) V[o + 1]! += ((V[a + 1]! + V[b + 1]!) / 2 - V[o + 1]!) * ease; }
@@ -78,31 +80,31 @@ void main() {
     if (p.count < 2) return; let most = power; for (let k = 0; k < p.count; k++) most = Math.max(most, V[((p.head - k + N) % N) * 7 + 3]!);
     if (most < 0.08 && shared.uElectric.value < 0.1) return;
     for (let layer = most > 0.08 ? 0 : 1; layer < 2; layer++) {
-      const from = this.nv; let px = 0, py = 0, pz = 0, ox = 0, oy = 0, oz = 0, qx = 0, qy = 0, qz = 0, rows = 0;
+      const from = this.nv; let rows = 0; Z.fill(0);
       for (let k = -1; k < p.count; k++) {
         const o = ((p.head - Math.max(k, 0) + N) % N) * 7, live = k < 0;
         const L = live ? leg : p.legs[(p.head - k + N) % N]!, age = live ? 0 : V[o + 4]! / life, pw = live ? power : V[o + 3]!;
-        const at = locate(L, live ? s : V[o]!, live ? d : V[o + 1]!, layer ? 0.035 : live ? h : V[o + 2]!);
-        const x = at.x, y = at.y, z = at.z; let wx: number, wy: number, wz: number;
-        if (layer) { wx = at.rx; wy = at.ry; wz = at.rz; }
+        IN[0] = live ? s : V[o]!; IN[1] = live ? d : V[o + 1]!; IN[2] = layer ? 0.035 : live ? h : V[o + 2]!;
+        const at = locateIn(L), x = at.x, y = at.y, z = at.z, ex = eye.x - x, ey = eye.y - y, ez = eye.z - z;
+        if (layer) { Z[3] = at.rx; Z[4] = at.ry; Z[5] = at.rz; }
         else {
-          // Turned to face you, like a brush stroke on the glass.
-          let tx = live ? -at.fx : x - px, ty = live ? -at.fy : y - py, tz = live ? -at.fz : z - pz; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
-          // A knock throws the lamp sideways between two points: the brush keeps its line instead of turning into a slab.
-          if (rows > 0) { tx = qx * 0.7 + tx * 0.3; ty = qy * 0.7 + ty * 0.3; tz = qz * 0.7 + tz * 0.3; const e = Math.hypot(tx, ty, tz) || 1; tx /= e; ty /= e; tz /= e; } qx = tx; qy = ty; qz = tz;
-          const ex = eye.x - x, ey = eye.y - y, ez = eye.z - z; wx = ty * ez - tz * ey; wy = tz * ex - tx * ez; wz = tx * ey - ty * ex; const m = Math.hypot(wx, wy, wz) || 1; wx /= m; wy /= m; wz /= m;
-          // A brush can't flip over: turn it gradually, whichever way the line doubles back.
-          if (rows > 0) { if (wx * ox + wy * oy + wz * oz < 0) { wx = -wx; wy = -wy; wz = -wz; } wx = ox * 0.6 + wx * 0.4; wy = oy * 0.6 + wy * 0.4; wz = oz * 0.6 + wz * 0.4; const e = Math.hypot(wx, wy, wz) || 1; wx /= e; wy /= e; wz /= e; }
-          ox = wx; oy = wy; oz = wz;
+          // Turned to face you, like a brush stroke on the glass. A knock throws the lamp sideways between two points: the brush keeps its line instead of turning into a slab.
+          const x0 = live ? -at.fx : x - Z[0]!, y0 = live ? -at.fy : y - Z[1]!, z0 = live ? -at.fz : z - Z[2]!, l = 1 / (Math.sqrt(x0 * x0 + y0 * y0 + z0 * z0) || 1), keep = rows > 0 ? 0.7 : 0, take = (1 - keep) * l;
+          const x1 = Z[6]! * keep + x0 * take, y1 = Z[7]! * keep + y0 * take, z1 = Z[8]! * keep + z0 * take, m = 1 / (Math.sqrt(x1 * x1 + y1 * y1 + z1 * z1) || 1), tx = x1 * m, ty = y1 * m, tz = z1 * m; Z[6] = tx; Z[7] = ty; Z[8] = tz;
+          const ax = ty * ez - tz * ey, ay = tz * ex - tx * ez, az = tx * ey - ty * ex, a = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
+          // It can't flip over either: turn it gradually, whichever way the line doubles back.
+          const old = rows > 0 ? 0.6 : 0, now = (1 - old) * a * (rows > 0 && ax * Z[3]! + ay * Z[4]! + az * Z[5]! < 0 ? -1 : 1);
+          const bx = Z[3]! * old + ax * now, by = Z[4]! * old + ay * now, bz = Z[5]! * old + az * now, b = 1 / (Math.sqrt(bx * bx + by * by + bz * bz) || 1); Z[3] = bx * b; Z[4] = by * b; Z[5] = bz * b;
         }
+        Z[0] = x; Z[1] = y; Z[2] = z;
         // Pressed at the lamp, swelling, lifted at the end.
-        const swell = Math.min(1, 0.38 + age * 4) * (1 - Math.max(0, age - 0.4) ** 1.5 * 1.6), near = Math.min(1, Math.hypot(eye.x - x, eye.y - y, eye.z - z) / 5);
+        const late = Math.max(0, age - 0.4), swell = Math.min(1, 0.38 + age * 4) * (1 - late * Math.sqrt(late) * 1.6), near = Math.min(1, Math.sqrt(ex * ex + ey * ey + ez * ez) / 5);
         const w = (layer ? 0.34 : width) * (0.3 + 0.7 * Math.min(1, pw)) * Math.max(0.04, swell) * (layer ? 1 : near);
-        px = x; py = y; pz = z;
+        const off = live ? 0 : clamp((p.run - V[o + 5]! - 0.1) / 0.35, 0, 1), hang = layer ? 1 : off * off * (3 - 2 * off) * 0.4, M = this.more, A = this.pos, B = this.info;
         for (let e = -1; e <= 1; e += 2) {
-          const q = this.nv++, a = q * 3, b = q * 4, M = this.more;
-          this.pos[a] = x + wx * w * e; this.pos[a + 1] = y + wy * w * e; this.pos[a + 2] = z + wz * w * e;
-          this.info[b] = age; this.info[b + 1] = e; this.info[b + 2] = live ? p.run : V[o + 5]!; const off = live ? 0 : clamp((p.run - V[o + 5]! - 0.1) / 0.35, 0, 1); this.info[b + 3] = layer ? 1 : off * off * (3 - 2 * off) * 0.4; M[b] = layer ? Math.max(pw, wash) : pw; M[b + 1] = p.seed; M[b + 2] = warm; M[b + 3] = live ? h : V[o + 2]!;
+          const q = this.nv++, a = q * 3, b = q * 4;
+          A[a] = x + Z[3]! * w * e; A[a + 1] = y + Z[4]! * w * e; A[a + 2] = z + Z[5]! * w * e;
+          B[b] = age; B[b + 1] = e; B[b + 2] = live ? p.run : V[o + 5]!; B[b + 3] = hang; M[b] = layer ? Math.max(pw, wash) : pw; M[b + 1] = p.seed; M[b + 2] = warm; M[b + 3] = live ? h : V[o + 2]!;
         }
         rows++;
       }

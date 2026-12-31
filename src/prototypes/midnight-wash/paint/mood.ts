@@ -76,7 +76,7 @@ const KEYS: [number, Key][] = [
     zenith: ink('4c80cc'), mid: ink('90c0e4'), horizon: ink('f8c8c4'), glow: ink('ffe29a', 0.45), haze: ink('c4b8dc'), hazeDensity: 0.0013,
     ambientUp: light('a8b8f8', 0.68), ambientDown: light('d49ab0', 0.36), key: light('ffb48c', 0.65), lamp: [1, 0.72, 0.45],
     cloudLit: ink('ffd6bc'), cloudShade: ink('a09edc'), cloudRim: ink('fff2b8'), underglow: ink('f0a0a8', 0.25), clouds: [1, 0.5, 0, 0.9],
-    sunGlow: ink('ffe08a'), far: ink('5c7cc0'), water: ink('8ea0d4'), moonAt: [-40, 3, 0], sunAt: [18, 0.5, 0.92], stars: 0, windows: 0.24, electric: 0.6,
+    sunGlow: ink('ffe08a'), far: ink('5c7cc0'), water: ink('8ea0d4'), moonAt: [-40, 3, 0], sunAt: [17.5, 1.9, 0.95], stars: 0, windows: 0.24, electric: 0.6,
   }],
   // 05:00 Sunrise. Clean blue, gold light, clouds as big as mountains.
   [480, {

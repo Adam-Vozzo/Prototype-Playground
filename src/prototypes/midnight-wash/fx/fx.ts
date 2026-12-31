@@ -17,10 +17,10 @@ const JUICE = 1;
 const R = Math.random, spread = (n: number): number => (Math.random() - 0.5) * 2 * n;
 /** What drifts through the air: how much, size, flutter, strength, two colours. */
 const WIND: Record<PlaceId, [number, number, number, number, number, number, number, number, number, number]> = {
-  inner: [0.24, 0.06, 0.5, 0.9, 0.95, 0.55, 0.62, 1, 0.82, 0.84],
+  inner: [0.24, 0.07, 0.5, 0.9, 1.15, 0.5, 0.62, 1.1, 0.8, 0.84],
   bayshore: [0.3, 0.03, 0.2, 0.55, 0.75, 0.85, 0.95, 0.9, 0.95, 1],
   touge: [0.7, 0.088, 0.6, 1, 0.75, 0.3, 0.08, 0.8, 0.55, 0.14],
-  coast: [0.6, 0.072, 0.45, 0.9, 0.95, 0.62, 0.68, 0.85, 0.92, 1],
+  coast: [0.65, 0.1, 0.45, 0.95, 1.2, 0.5, 0.62, 1.15, 0.78, 0.86],
 };
 interface Point { s: number; d: number; h: number }
 
@@ -54,7 +54,7 @@ export class Fx {
     const c = sim.car, r = sim.rival, W = c.leg.spec.weather, eye = this.v.setFromMatrixPosition(camera.matrixWorld), size = this.calm ? 0.75 : 1;
     this.t += dt; fxUniforms.uFrame.value = Math.floor(this.t * TWOS); fxUniforms.uAspect.value = camera.aspect;
     if (sim.time !== this.simTime && JUICE) { this.simTime = sim.time; for (const e of sim.events) this.event(e, sim, you, size); }
-    const open = 1 - shared.uTunnel.value;
+    const open = 1 - shared.uTunnel.value; this.solid.begin(); this.light.begin();
     if (dt > 0) {
       this.tyres(c, you, 0, size, dt); if (r && rival) this.tyres(r, rival, 8, size, dt);
       this.engine(c, 16, size, dt);
@@ -92,7 +92,7 @@ export class Fx {
         for (const x of you.points.exhaust) { const p = this.on(c, x.x, x.y, x.z + 0.35); this.light.add(this.q.at(L, p.s, p.d, p.h).go(c.vs, c.vd, 0).look(S.STAR, 0.75 * size, 0.5, 0.13).tint(1.8, 0.55, 0.2)); }
         for (let i = 0; i < 9; i++) { const p = this.on(c, spread(0.8), 0.25, 2.2); this.solid.add(this.q.at(L, p.s, p.d, p.h).go(c.vs * 0.86 - R() * 3, spread(5), R() * 1.2).look(S.PUFF, 0.26 * size, 3, 0.4 + R() * 0.2, 0.8).tint(0.95, 0.9, 0.92).feel(0.3)); }
       } break;
-      case 'slide': if (e.on) for (let i = 0; i < 8; i++) this.puff(c, you.points.tyres[2 + (i & 1)], 1.25 * size, 0.95, i * 0.012);
+      case 'slide': if (e.on) for (let i = 0; i < 6; i++) this.puff(c, you.points.tyres[2 + (i & 1)], (0.75 + i * 0.07) * size, 0.95, i * 0.03);
         else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.035, L.spec.weather.wet > 0.4); } }
         break;
       case 'overheat': this.steam = 1.6; for (let i = 0; i < 8; i++) this.vapour(c, 0.95, 0.9, 1.4 * size, 0.8, i * 0.02); break;
@@ -138,8 +138,8 @@ export class Fx {
 
   private puff(c: CarState, tyre: THREE.Vector3 | undefined, size: number, a: number, wait = 0): void {
     if (!tyre) return; const p = this.on(c, tyre.x, 0.1, tyre.z + 0.4), back = R() * 0.016 * c.speed;
-    this.q.at(c.leg, p.s - back, p.d + spread(0.12), 0.15).go(c.vs * (0.72 + R() * 0.12), c.vd * 0.55 + Math.sin(c.yaw) * -2.2 + spread(0.8), 0.25 + R() * 0.75)
-      .look(S.PUFF, (0.2 + R() * 0.11) * size, 3 + R() * 1.6, 0.6 + R() * 0.5, a).tint(0.9, 0.9, 0.96).feel(0.42);
+    this.q.at(c.leg, p.s - back, p.d + spread(0.12), 0.15).go(c.vs * (0.82 + R() * 0.1), c.vd * 0.55 + Math.sin(c.yaw) * -2.2 + spread(0.8), 0.25 + R() * 0.75)
+      .look(S.PUFF, (0.2 + R() * 0.1) * size, 2.7 + R() * 1.4, 0.5 + R() * 0.45, a).tint(0.9, 0.9, 0.96).feel(1.1);
     this.q.glow = 1; this.q.wait = wait; this.solid.add(this.q);
   }
   private drop(p: Point, c: CarState, vd: number, vh: number, size: number, wet: boolean): void {
@@ -238,7 +238,7 @@ export class Fx {
     const t = m.points.tail[j ? m.points.tail.length - 1 : 0]; if (!t) return; const p = this.on(k, t.x + Math.sign(t.x) * 0.07, t.y, t.z + 0.04);
     // Paint leaves along the car's own back, then bends to follow the road: that's what draws the curve in a slide.
     // When the car slips the other way than its tail points, or barely grips a wet road, that bend would double back as a hook: ease it out.
-    const back = -Math.sin(k.yaw), agree = smooth(-2.5, 0.5, -k.vd * Math.sign(back)) * (1 - 0.75 * k.leg.spec.weather.wet);
+    const back = -Math.sin(k.yaw), agree = smooth(-2.5, 0.5, -k.vd * Math.sign(back)) * 0.6 * (1 - 0.6 * k.leg.spec.weather.wet);
     this.trails.lamp(i, k.leg, p.s, p.d, p.h, power * JUICE, warm, k.vs, hold, life, 0.2, back * agree * k.speed * (1 - hold) * (0.4 + k.slide * 1.3) + k.vd * hold * 0.8 + Math.sign(t.x) * 0.8 * (1 - 0.7 * k.slide), 0.3 * smooth(12, 50, k.speed) + (k.braking ? 0.25 : 0), eye, dt);
   }
   private lamps(sim: Sim, you: CarModel, rival: CarModel | null, rain: number, fog: number, open: number, eye: THREE.Vector3, dt: number): void {

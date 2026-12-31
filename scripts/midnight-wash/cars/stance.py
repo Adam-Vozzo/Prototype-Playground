@@ -34,16 +34,20 @@ def tuck(cid, c):
     old = info['tail'][2]; info['tail'] = [*info['tail'][:2], wz(old)]; info['exhaust'] = [[x, y, wz(z) + .02] for x, y, z in info['exhaust']]
     if 'lantern' in info: info['lantern'][2] = wz(info['lantern'][2])
     info['size'] = [*info['size'][:2], info['size'][2] - (old - wz(old))]
+    # tail pipes come out from under the higher tail, not from thin air below it
+    o, sym = g['one']; m = o.P.mean(1); up = np.zeros(len(o))
+    for x, y, z in info['exhaust']: near_ = (np.hypot(np.abs(m[:, 0]) - abs(x), m[:, 1] - y) < .13) & (m[:, 2] > z0 - .3); up = np.maximum(up, np.where(near_ & np.isin([t.split('@')[0] for t in o.tag], ('pipe', 'soot', 'chrome')), max(0, .315 - y), 0))
+    P = o.P.copy(); P[..., 1] += up[:, None]; P[..., 2] -= (up > 0)[:, None] * .05; g['one'] = (Soup(P, o.N, o.tag), sym); info['exhaust'] = [[x, max(y, .315), z - .05] for x, y, z in info['exhaust']]
     # planes: behind the tyre; under a line rising to the tail; outside a slanting edge
     z1 = AR + R + .015; zb = info['tail'][2]; y1 = .30; k = (yb - y1) / (zb - z1); xin = info['track'][1] - .185; sl = .9
     planes = [((0, 0, 1), z1), ((0, -1, k), k * z1 - y1), ((1, -sl, 0), xin + .02 - sl * yb)]
     s = g['body'][0]; far, near = split(s, *planes[0]); low, high = split(far, *planes[1]); gone, mid = split(low, *planes[2])
     # the middle hangs lower than the corners, but never lower than you'd want over a speed bump
-    lowest = .355; tail_, rest = split(total(high, mid), (0, 0, 1), AR + R + .10); hang, _ = split(tail_, (0, 1, 0), lowest); lid = [k_ for k_ in border(hang) if abs(k_[0][1] - lowest) < 2e-4 and abs(k_[1][1] - lowest) < 2e-4]
+    lowest = .355; tail_, rest = split(total(high, mid), (0, 0, 1), z1 - .002); hang, _ = split(tail_, (0, 1, 0), lowest); lid = [k_ for k_ in border(hang) if abs(k_[0][1] - lowest) < 2e-4 and abs(k_[1][1] - lowest) < 2e-4]
     s = total(near, rest, hang, walls(lid, lambda p, n: np.array([-p[0], 0, 0]), 'under')); on = lambda p, q: abs(p @ np.array(q[0], float) - q[1]) < 2e-4; e = border(s)
     under = [k_ for k_ in e if on(k_[0], planes[1]) and on(k_[1], planes[1])]; side = [k_ for k_ in e if on(k_[0], planes[2]) and on(k_[1], planes[2])]
     s = total(s, walls(under, lambda p, n: np.array([min(0, xin - .02 - p[0]), 0, 0]), 'under'), walls(side, lambda p, n: np.array([0, 0, min(0, z1 - p[2])]), 'under'))
     # what's left hanging between the tyres is black, not body colour
     f = (s.P[..., 1].max(1) < yb + .005) & (s.P[..., 2].mean(1) > z0 + .05) & (s.N[..., 2].mean(1) > .1)
-    s.tag = ['trim' if h and t.startswith('paint') else t for h, t in zip(f, s.tag)]
+    s.tag = ['under' if h and t.split('@')[0] in ('paint', 'paint2', 'trim', 'soft') else t for h, t in zip(f, s.tag)]
     g['body'] = (s, True); c['groups'] = g; return c

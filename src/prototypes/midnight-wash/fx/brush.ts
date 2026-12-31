@@ -72,8 +72,8 @@ void main() {
   }
   vec3 w;
   if (kind < 9.5) {
-    // Never let one puff swallow the picture: it thins, then goes, as it reaches the lens.
-    float s = min(size, dist * 0.5);
+    // Never let one puff swallow the picture: it stops growing, thins and goes as it nears the lens, judged by the picture's short side so a phone held upright is no worse off.
+    float zoom = max(projectionMatrix[0][0], projectionMatrix[1][1]) / max(dist, 0.1), s = min(size, 0.36 / zoom); if (kind < 1.5) vAlpha *= smoothstep(0.8, 0.36, size * zoom);
     vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     w = iAt.xyz + (right * q.x * iLife.z + up * q.y / max(iLife.z, 0.3)) * s;
     vAlpha *= smoothstep(1.4, 3.4, dist);

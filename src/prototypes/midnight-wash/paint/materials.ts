@@ -231,7 +231,7 @@ export function worldMaterial(): THREE.ShaderMaterial {
  *     8 wheel metal    9 decal or plate (flat colour, always readable, never tinted by the paint)
  *    10 brake light only (high-mount)    11 reversing/fog, dim lamp glass    12 a lit thing: taxi roof sign, police beacon (glow = aInfo.x)
  *    13 print on a number plate, close up   14 the same, simpler, from far off   15 the plate itself. No ink lines between these three.
- *    16 hair, no ink between its colours
+ *    16 hair, no ink between its colours   17 underneath, where no light gets
  *   aInfo.x    glow 0–1 for anything not a lamp (dashboard, neon under the sill). Lamps 4–7 and 10 light themselves from the uniforms.
  *   aInfo.y    seed 0–1: neighbouring panels with different seeds get an ink line between them (door shuts, bonnet edge). Same seed + same part = no line.
  * Uniforms (one material per car): uAt = (s, d, 0) every frame, uBrake 0–1, uLights 0 off / 1 on / 2 high beam, uBlink -1 left / 0 / 1 right / 2 hazards
@@ -327,6 +327,7 @@ void main() {
     c = vTint * light * 0.9 + uAmbUp * vec3(0.045, 0.05, 0.075) + uLamp * 0.05 * cut(graze, 0.7) * step(0.0, nl.y);
   } else if (part == 8) {
     c = vTint * mix(low, mid + lamp * 0.35, cut(nl.y + nl.x * nl.x * 0.35, 0.18));
+  } else if (part == 17) { c = uAmbUp * vec3(0.03, 0.035, 0.06);
   } else if (part == 9 || part > 12) {
     c = vTint * (mid + lamp * 0.4 + beamed * 0.6 + 0.04);
   } else if (part == 12) { c = vTint * 0.4; glow = vTint * (0.5 + vInfo.x * 1.8) * on; bleed = 0.7 * on; }
@@ -345,7 +346,7 @@ void main() {
 #ifndef WHEEL
   if (part < 4 && vOwn.y < 0.36 && dot(vNL, vl) < 0.0) c *= 0.22; // the far bumper seen from underneath the car: no light gets in there
 #endif
-  emit(hazed(c, vDist) + glow * uElectric * exp(-vDist * uHazeDensity * 0.6), bleed * uElectric, (viewMatrix * vec4(n, 0.0)).xyz, part == 16 ? 0.83 : part > 12 ? 0.47 : fract(vKind * 0.137 + 0.05 + vInfo.y * 0.71 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
+  emit(hazed(c, vDist) + glow * uElectric * exp(-vDist * uHazeDensity * 0.6), bleed * uElectric, (viewMatrix * vec4(n, 0.0)).xyz, part == 16 ? 0.83 : part == 17 ? 0.31 : part > 12 ? 0.47 : fract(vKind * 0.137 + 0.05 + vInfo.y * 0.71 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
 }`,
   })) as CelMaterial;
 }
