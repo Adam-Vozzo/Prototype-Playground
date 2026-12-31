@@ -78,9 +78,9 @@ export class Input {
     const right = Math.max(16, safe('--mw-safe-right') + 8), bottom = Math.max(wide ? 18 : 30, safe('--mw-safe-bottom') + 14);
     const r = clamp(Math.min(w, h) * 0.115, 38, 54);
     boost.r = r * 1.12; brake.r = r; flash.r = Math.max(28, r * 0.72);
-    if (wide) { boost.x = w - right - boost.r; boost.y = h - bottom - boost.r; brake.x = boost.x - boost.r - brake.r - 14; brake.y = h - bottom - brake.r; }
-    else { boost.x = w - right - boost.r; boost.y = h - bottom - brake.r * 2 - boost.r - 4; brake.x = boost.x - r * 1.15; brake.y = h - bottom - brake.r; }
-    flash.x = boost.x + 4; flash.y = boost.y - boost.r - flash.r - 14;
+    // Side by side along the bottom, whichever way up it's held: in a tall window the car swings wide just above them.
+    boost.x = w - right - boost.r; boost.y = h - bottom - boost.r; brake.x = boost.x - boost.r - brake.r - (wide ? 14 : 10); brake.y = h - bottom - brake.r;
+    flash.x = wide ? boost.x + 4 : w - right - flash.r; flash.y = boost.y - boost.r - flash.r - (wide ? 14 : 8);
     this.touch.steer.reach = clamp(w * (wide ? 0.09 : 0.17), 52, 84);
   }
 

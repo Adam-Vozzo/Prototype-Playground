@@ -71,8 +71,8 @@ const KEYS: [number, Key][] = [
     cloudLit: ink('4c86a4'), cloudShade: ink('1a4478'), cloudRim: ink('fff0b4'), underglow: ink('7494a0', 0.25), clouds: [0.95, 0.45, 0, 0.9],
     sunGlow: ink('fff0a4'), far: ink('133a68'), water: ink('1a4c7c'), moonAt: [-38, 4, 0], sunAt: [20, -6.5, 1], stars: 0.6, windows: 0.26, electric: 1,
   }],
-  // 04:42 Then all at once: rose and lemon mist; birds.
-  [462, {
+  // 04:46 Then all at once: rose and lemon mist; birds.
+  [466, {
     zenith: ink('4c80cc'), mid: ink('90c0e4'), horizon: ink('f8c8c4'), glow: ink('ffe29a', 0.45), haze: ink('c4b8dc'), hazeDensity: 0.0013,
     ambientUp: light('a8b8f8', 0.68), ambientDown: light('d49ab0', 0.36), key: light('ffb48c', 0.65), lamp: [1, 0.72, 0.45],
     cloudLit: ink('ffd6bc'), cloudShade: ink('a09edc'), cloudRim: ink('fff2b8'), underglow: ink('f0a0a8', 0.25), clouds: [1, 0.5, 0, 0.9],
@@ -114,7 +114,7 @@ const RAIN: Record<PlaceId, Lean> = {
 const RAIN_DAY: Lean = [['zenith', ink('54729e'), 0.85], ['mid', ink('7f9fbc'), 0.85], ['horizon', ink('dcdfc8'), 0.85], ['haze', ink('9cb0c2'), 0.85], ['glow', ink('f4e6b0', 0.4), 0.8], ['far', ink('4e6e96'), 0.8], ['water', ink('6c8cac'), 0.8],
   ['cloudLit', ink('b8c8d4'), 0.9], ['cloudShade', ink('5c7a9e'), 0.9], ['cloudRim', ink('fff4cc'), 0.8], ['underglow', ink('b8c4bc', 0.25), 0.9], ['ambientUp', light('a4c0dc', 0.6), 0.8], ['ambientDown', light('8c9cb0', 0.32), 0.8], ['key', light('f0e4c0', 0.7), 0.8], ['sunGlow', ink('fbeeb4'), 0.6]];
 /** Fog in the dark is the dark, thicker. Only the lamps in it are light. */
-const FOG: Record<PlaceId, Rgb> = { bayshore: ink('22396e'), inner: ink('2e2e70'), touge: ink('17405c'), coast: ink('1c3e74') };
+const FOG: Record<PlaceId, Rgb> = { bayshore: ink('2b4a80'), inner: ink('3b3a80'), touge: ink('225470'), coast: ink('264f86') };
 
 type Loose = Record<string, number | number[]>;
 const blend = (a: number | number[], b: number | number[], t: number): number | number[] => (typeof a === 'number' ? lerp(a, b as number, t) : a.map((v, i) => lerp(v, (b as number[])[i]!, t)));
@@ -129,10 +129,10 @@ const point = (az: number, el: number): Rgb => { const a = (az * Math.PI) / 180,
 export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weather): Mood {
   const c = clamp(clock, 0, 480), at = typeof place === 'string' ? only(place) : place;
   let i = 0; while (i < KEYS.length - 2 && c > KEYS[i + 1]![0]) i++;
-  const [t0, a] = KEYS[i]!, [t1, b] = KEYS[i + 1]!, u = clamp((c - t0) / (t1 - t0), 0, 1), t = t0 === LAST ? Math.pow(u, 1.8) : u, out: Loose = {};
+  const [t0, a] = KEYS[i]!, [t1, b] = KEYS[i + 1]!, u = clamp((c - t0) / (t1 - t0), 0, 1), t = t0 === LAST ? Math.pow(u, 2.1) : u, out: Loose = {};
   for (const k of Object.keys(a) as (keyof Key)[]) out[k] = blend(a[k], b[k], t);
   // Places and rain speak loudest when it's dark, and fall silent for the sunrise.
-  const lift = Math.pow(clamp((c - LAST) / 26, 0, 1), 1.5), dark = clamp((c + 20) / 90, 0, 1) * (1 - lift), { rain, fog } = weather;
+  const lift = Math.pow(clamp((c - LAST) / 32, 0, 1), 1.8), dark = clamp((c + 20) / 90, 0, 1) * (1 - lift), { rain, fog } = weather;
   for (const p of ORDER) {
     const w = at[p]; if (w < 0.001) continue;
     for (const [k, to, amt] of PLACES[p]) out[k] = blend(out[k]!, to, amt * w * dark);
@@ -148,12 +148,12 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
   m.drift = (480 - c) * 0.11;
   // Mountain air is clear and full of stars; over the city the haze eats the clouds.
   m.clouds[0] *= 1 - 0.3 * at.touge * dark - 0.3 * at.inner * dark; m.clouds[1] *= 1 - 0.55 * at.touge * dark - 0.35 * at.inner * dark;
-  m.hazeDensity *= (1 + fog * 2.6 + rain * 0.9) * (1 + at.touge * 0.25 * dark);
+  m.hazeDensity *= (1 + fog * 3.2 + rain * 0.9) * (1 + at.touge * 0.25 * dark);
   // Fog swallows the clouds from the bottom of the sky up, and the moon behind it goes soft.
-  m.clouds[0] *= 1 - fog * 0.55; m.clouds[1] *= 1 - fog * 0.5;
+  m.clouds[0] *= 1 - fog * 0.6; m.clouds[1] *= 1 - fog * 0.6; m.clouds[3] *= 1 - fog * 0.5;
   m.key = m.key.map((v) => v * (1 - rain * 0.7)) as Rgb;
   // The key light comes from the moon until the sun has something to say. It's never quite level, so tops still catch it.
-  const s = clamp((c - 428) / 24, 0, 1) + clamp(1 - c / 70, 0, 1), p = point(m.moonAt[0], Math.max(m.moonAt[1], 24)), q = point(m.sunAt[0] * 1.6, Math.max(m.sunAt[1] * 2, 14));
+  const s = clamp((c - 432) / 24, 0, 1) + clamp(1 - c / 70, 0, 1), p = point(m.moonAt[0], Math.max(m.moonAt[1], 24)), q = point(m.sunAt[0] * 1.6, Math.max(m.sunAt[1] * 2, 14));
   m.keyDir = blend(p, q, clamp(s, 0, 1)) as Rgb;
   return m;
 }

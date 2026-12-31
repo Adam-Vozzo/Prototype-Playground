@@ -21,7 +21,8 @@ export interface CarModel {
   dispose(): void;
 }
 /** Everything on the road that isn't you or a rival. */
-export interface TrafficModels { readonly root: THREE.Object3D; update(list: TrafficCar[], dt: number): void; dispose(): void }
+export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where you are. Only cars near it are drawn again for the wet road's mirror. */
+  update(list: TrafficCar[], dt: number, eye?: THREE.Vector3): void; dispose(): void }
 
 /** Loads whatever the models need. Awaited once before the title shows. */
 export const loadCars = (): Promise<void> => load();

@@ -83,7 +83,7 @@ export class View {
     this.stand(this.you, c, dt);
     if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id))); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
-    this.traffic.update(sim.traffic, dt);
+    this.traffic.update(sim.traffic, dt, this.you.root.position);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
     this.override?.(this.chase.camera);
     const f = c.leg.at(c.s), a = f.heading + c.yaw;

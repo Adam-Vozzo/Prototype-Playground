@@ -162,8 +162,8 @@ function sea(): Cut {
 const PAINT = /* glsl */ `precision highp float; precision highp sampler2DArray; in vec2 vP; in float vUp; flat in vec4 vLook; uniform float uShow;
 ${SKY}${OUT}
 void main() {
-  vec4 paint = sheet(4.0, vP); vec3 air = skyWash(vec2(vP.x, 1.2), paint), haze = mix(uHaze, air, 0.5);
-  float km = vLook.x, thick = (1.0 - exp(-km * uHazeDensity * mix(230.0, 115.0, uPlaces.z))) * 0.88; thick *= 1.0 - 0.42 * uSunAt.z * smoothstep(0.0, 1.0, uSunAt.x) * (1.0 - uRain); thick = mix(1.0, thick, uShow); int kind = int(vLook.y + 0.5);
+  vec4 paint = sheet(4.0, vP); vec3 air = fogged(skyWash(vec2(vP.x, 1.2), paint), vec2(vP.x, 1.2), paint), haze = mix(uHaze, air, 0.5);
+  float km = vLook.x, thick = (1.0 - exp(-km * uHazeDensity * mix(230.0, 115.0, uPlaces.z))) * 0.88; thick *= 1.0 - 0.42 * uSunAt.z * smoothstep(-6.0, 0.0, uSunAt.y) * smoothstep(0.0, 1.0, uSunAt.x) * (1.0 - uRain); thick = mix(1.0, thick, uShow); int kind = int(vLook.y + 0.5);
   vec3 c = uFar * (1.0 + vLook.w * 1.4) * (0.86 + 0.3 * paint.r + 0.12 * paint.g), glow = vec3(0.0);
   if (kind == ${LAND}) c *= 0.92 + 0.17 * smoothstep(0.32, 0.72, vnoise(vP * vec2(0.55, 1.5) + vLook.z * 40.0 + paint.g));
   // Pigment settles along the top as the wash dries; the foot stands in mist.

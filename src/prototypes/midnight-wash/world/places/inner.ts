@@ -92,7 +92,7 @@ function lowRoof(site: Site, t: Lot, p: Plot): void {
   const o = p.w * 0.55; t.box(o, o + 3.6, p.l * 0.14, p.l * 0.14 + 3.4, y1, y1 + 2.8); t.use({ color: WARM, glow: 0.75 }).wall(t.side > 0 ? [o + 0.8, p.l * 0.14 - 0.03] : [o + 1.8, p.l * 0.14 - 0.03], t.side > 0 ? [o + 1.8, p.l * 0.14 - 0.03] : [o + 0.8, p.l * 0.14 - 0.03], y1, y1 + 2.1); t.light(o + 1.3, p.l * 0.14 - 0.5, y1 + 1.8, [0.3, 0.18, 0.08], 2.2);
   tank(t, o + 1.8, p.l * 0.14 + 1.7, y1 + 2.8, r);
   for (let k = 0; k < 3; k++) t.use({ color: PALE, kind: K.METAL, seed: r.next() }).box(1, 2, -p.l * 0.35 + k * 1.6, -p.l * 0.35 + k * 1.6 + 1.1, y1, y1 + 1.2);
-  if (r.chance(0.72) && p.w > 9) hoarding(site, t, r.chance(0.5) ? 'n' : 'a', p.w * 0.5, -p.l * 0.2, y1, clamp(p.w * 0.85, 8, 13), site.poster(), r);
+  const ad = r.chance(0.86) && p.w > 9 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.5) ? 'n' : 'a', p.w * 0.5, -p.l * 0.2, y1, clamp(p.w * 0.85, 8, 13), ad, r);
   else { t.use({ color: STEEL, kind: K.METAL }); const e0 = -p.l * 0.3, e1 = p.l * 0.05; t.bar([3.4, e0, y1], [3.4, e0, y1 + 2.1], 0.12).bar([3.4, e1, y1], [3.4, e1, y1 + 2.1], 0.12).bar([3.4, e0, y1 + 2], [3.4, e1, y1 + 2], 0.07); for (let e = e0 + 0.5; e < e1 - 0.8; e += 1.1) t.use({ color: r.pick([[0.8, 0.8, 0.76], [0.7, 0.25, 0.2], [0.25, 0.4, 0.62], [0.8, 0.62, 0.3]] as Rgb[]), kind: K.PLAIN, sway: 0.12, seed: r.next() }).wall([3.4, e], [3.4, e + 0.85], y1 + 0.7 + r.next() * 0.4, y1 + 1.98); }
 }
 

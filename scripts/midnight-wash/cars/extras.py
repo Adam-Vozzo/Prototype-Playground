@@ -62,6 +62,9 @@ def fitout(cid, c):
     if not van and cid != 'shiro':
         zh = info['seat'][2] + .34; sx = lambda y: (hit_side(glass, y, zh + .05) or hit_side(body, y, zh + .05) or w / 2 - .15) - .075; yt = max(y for y in np.arange(.9, 1.5, .01) if deck(body, .1, zh) - .07 > y); xt, xb = min(sx(yt - .10), .56), min(w / 2 - .17, .66); T_ = lambda q, r=.021: tube(q, r, 7, 'cage', False)
         out['cage'] = (total(T_([(-xb, .34, zh), (-xb + .01, .80, zh), (-xt, yt - .09, zh), (-xt + .10, yt, zh), (xt - .10, yt, zh), (xt, yt - .09, zh), (xb - .01, .80, zh), (xb, .34, zh)]), T_([(-xt + .05, yt - .03, zh + .01), (xb, .45, zh + .01)], .018), T_([(-xb, .62, zh), (xb, .62, zh)], .018), *[T_([(d * (xt - .06), yt - .04, zh), (d * (xt - .02), .70, min(zr - .5, zh + .85))], .017) for d in (-1, 1)]), False)
+    if cid == 'hachi':
+        A, B = np.array([-.60, .80, .62]), np.array([.12, 1.02, .98]); U = (B - A) / np.linalg.norm(B - A); q = lambda k: A + U * k * np.linalg.norm(B - A)
+        out['telescope'] = (total(tube([q(0), q(.72)], .062, 12, 'decal'), tube([q(.70), q(.90)], .074, 12, 'shop'), tube([q(.16), q(.20)], .067, 12, 'kin'), tube([q(.52), q(.56)], .067, 12, 'kin'), tube([q(-.12), q(0)], .030, 8, 'soot'), rbox((-.30, .72, .80), (.55, .14, .30), .04, 'wood')), False)
     # rally lamps on a bar across the nose
     zf = min(hit(body, x, y, -1)[0][2] for x in (.15, .40) for y in (.40, .46, .52) if hit(body, x, y, -1)) - .075; ly = .60 if van else .56; lamps = []
     for x in (.17, .43): lamps += [lathe([(-.05, .05), (.0, .086), (.02, .088), (.024, .080)], 18, 'trim', 'z').flip().scale((1, 1, -1)).move((x, ly, zf)), lathe([(.03, 0), (.026, .05), (.018, .080)], 16, 'fog', 'z').flip().scale((1, 1, -1)).move((x, ly, zf))]

@@ -41,3 +41,21 @@ export class Sight {
   /** Layer 0 is drawn in both, layer 1 only in the picture. */
   sort(mesh: THREE.Mesh, hull: Hull): void { const both = this.sees(hull, true), seen = both || this.sees(hull, false); mesh.visible = seen; mesh.layers.mask = both ? 1 : 2; }
 }
+
+/**
+ * Puts the triangles the wet road can mirror first and the rest (the road itself, everything under the deck, hollows below it) last, so the mirror can
+ * draw a shorter list. Returns the length of that list.
+ */
+export function mirrorFirst(geo: THREE.BufferGeometry): number {
+  const P = geo.getAttribute('position').array as Float32Array, R = geo.getAttribute('aRoad').array as Float32Array, U = geo.getAttribute('uv').array as Float32Array, T = geo.getAttribute('aTint').array as Uint8Array;
+  const n = P.length / 3, index = new Uint32Array(n); let front = 0, back = n;
+  for (let i = 0; i < n; i += 3) {
+    let above = false;
+    for (let k = i; k < i + 3 && !above; k++) {
+      const card = T[k * 4 + 3] === 65 ? U[k * 2 + 1]! : 0; // cards hang both ways from their middle
+      above = Math.abs(R[k * 3 + 1]!) < 90 ? R[k * 3 + 2]! + card >= 0.04 : P[k * 3 + 1]! + card > -12;
+    }
+    if (above) { index[front++] = i; index[front++] = i + 1; index[front++] = i + 2; } else { index[--back] = i + 2; index[--back] = i + 1; index[--back] = i; }
+  }
+  geo.setIndex(new THREE.BufferAttribute(index, 1)); return front;
+}

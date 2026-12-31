@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { LIGHT, NOISE } from '../paint/materials';
 import { fxUniforms, layer, PAINT_OUT } from './brush';
 
-const RAIN = 260, LEAVES = 54, BOX = new THREE.Vector3(17, 9, 38);
+const RAIN = 260, LEAVES = 80, BOX = new THREE.Vector3(17, 9, 38);
 
 /** Rain, and what the wind carries in each place. A box of air that travels with you; the GPU does the moving. */
 export class Air {

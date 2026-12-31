@@ -17,10 +17,10 @@ const JUICE = 1;
 const R = Math.random, spread = (n: number): number => (Math.random() - 0.5) * 2 * n;
 /** What drifts through the air: how much, size, flutter, strength, two colours. */
 const WIND: Record<PlaceId, [number, number, number, number, number, number, number, number, number, number]> = {
-  inner: [0.22, 0.045, 0.5, 0.9, 0.95, 0.55, 0.62, 1, 0.82, 0.84],
+  inner: [0.24, 0.06, 0.5, 0.9, 0.95, 0.55, 0.62, 1, 0.82, 0.84],
   bayshore: [0.3, 0.03, 0.2, 0.55, 0.75, 0.85, 0.95, 0.9, 0.95, 1],
-  touge: [0.75, 0.075, 0.6, 1, 0.75, 0.3, 0.08, 0.8, 0.55, 0.14],
-  coast: [0.55, 0.045, 0.45, 0.9, 0.95, 0.62, 0.68, 0.85, 0.92, 1],
+  touge: [0.7, 0.088, 0.6, 1, 0.75, 0.3, 0.08, 0.8, 0.55, 0.14],
+  coast: [0.6, 0.072, 0.45, 0.9, 0.95, 0.62, 0.68, 0.85, 0.92, 1],
 };
 interface Point { s: number; d: number; h: number }
 
@@ -268,7 +268,7 @@ export class Fx {
       }
     }
     // An oncoming car telling you off with its high beams.
-    if (!this.calm) for (const t of sim.traffic) if (t.flash && t.dir < 0 && t.leg === c.leg && t.s > c.s + 4 && t.s < c.s + 140) { const a = Math.min(1, t.flash / 0.25); for (let i = -1; i < 2; i += 2) this.light.draw(S.BEAM, t.leg, t.s - t.length * 0.5 - 0.1, t.d + i * t.width * 0.36, 0.68, (0.7 + (t.s - c.s) * 0.018) * a, 0, 0, 0, 1.4, 1.3, 1.05, a, 0.3 + i * 0.2); }
+    if (!this.calm) for (const t of sim.traffic) if (t.flash && t.dir < 0 && t.leg === c.leg && t.s > c.s + 4 && t.s < c.s + 140) { const a = Math.min(1, t.flash / 0.25); for (let i = -1; i < 2; i += 2) this.light.draw(S.BEAM, t.leg, t.s - t.length * 0.5 - 0.1, t.d + i * t.width * 0.36, 0.68, (0.5 + (t.s - c.s) * 0.013) * a, 0, 0, 0, 1.4, 1.2, 0.85, a * 0.85, 0.3 + i * 0.2); }
     this.dare = Math.max(0, this.dare - dt);
     if (this.dare > 0 && r && !this.calm) this.light.draw(S.BEAM, r.leg, r.s - 2.3, r.d, 0.8, 1.6 * Math.min(1, this.dare / 0.3), 0, 0, 0, 1.6, 0.9, 0.4, Math.min(1, this.dare / 0.3), 0.7);
     if (this.beam > 0 && !this.calm) {

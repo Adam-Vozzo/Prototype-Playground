@@ -256,9 +256,10 @@ def poly3(pts, tag, n=None):
     p = np.array(pts, float); m = np.cross(p[1] - p[0], p[2] - p[0]) if n is None else np.asarray(n, float); m = m / np.linalg.norm(m)
     return Soup([[p[0], p[i], p[i + 1]] for i in range(1, len(p) - 1)], [[m] * 3] * (len(p) - 2), tag)
 
+LEVEL = [0]     # how plainly to build: 0 up close, 1 traffic, 2 traffic a long way off
 def rbox(c, size, r=0.01, tag='trim', taper=(1, 1), rot=None):
     """Box with rounded (one chamfer, smooth-shaded) edges. taper = scale of the top face in x and z."""
-    h = np.array(size, float) / 2; r = min(r, h.min() * 0.98); P, N = [], []
+    h = np.array(size, float) / 2; plain = LEVEL[0] == 2 or LEVEL[0] and h.min() < .055; r = 0 if plain else min(r, h.min() * 0.98); P, N = [], []
     def p(sx, sy, sz, ax):  # corner point on the face normal to axis ax
         s = np.array([sx, sy, sz], float); v = s * (h - r); v[ax] = s[ax] * h[ax]
         if taper != (1, 1): k = (v[1] / h[1] + 1) / 2; v[0] *= lerp(1, taper[0], k); v[2] *= lerp(1, taper[1], k)
@@ -272,13 +273,14 @@ def rbox(c, size, r=0.01, tag='trim', taper=(1, 1), rot=None):
             for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 v = [0, 0, 0]; v[ax] = s; v[o[0]] = a; v[o[1]] = b; q.append(p(*v, ax))
             quad(*q, *[I[ax] * s] * 4)
+        if plain: continue
         for sa in (-1, 1):       # edge between faces o[0] and o[1], running along ax
             for sb in (-1, 1):
                 q = []
                 for end, f in ((-1, o[0]), (1, o[0]), (1, o[1]), (-1, o[1])):
                     v = [0, 0, 0]; v[ax] = end; v[o[0]] = sa; v[o[1]] = sb; q.append(p(*v, f))
                 quad(*q, I[o[0]] * sa, I[o[0]] * sa, I[o[1]] * sb, I[o[1]] * sb)
-    for sx in (-1, 1):
+    for sx in () if plain else (-1, 1):
         for sy in (-1, 1):
             for sz in (-1, 1): P.append([p(sx, sy, sz, a) for a in range(3)]); N.append([I[0] * sx, I[1] * sy, I[2] * sz])
     s = Soup(P, N, tag)
@@ -288,6 +290,7 @@ def rbox(c, size, r=0.01, tag='trim', taper=(1, 1), rot=None):
 
 def lathe(profile, segs, tag, axis='x', smooth_=True, arc=(0, 2 * math.pi)):
     """Turn a profile [(along, radius)] about an axis through the origin."""
+    if LEVEL[0] == 2: segs = max(5, segs * 2 // 3)
     prof = [np.array(p, float) for p in profile]; T = tag if isinstance(tag, (list, tuple)) else [tag] * (len(prof) - 1)
     full = abs(arc[1] - arc[0] - 2 * math.pi) < 1e-6; out = []
     def pt(p, a): return np.array([p[0], p[1] * math.cos(a), p[1] * math.sin(a)])
@@ -313,7 +316,7 @@ def lathe(profile, segs, tag, axis='x', smooth_=True, arc=(0, 2 * math.pi)):
     return s
 
 def tube(path, r, segs=8, tag='chrome', caps=True):
-    path = [np.array(p, float) for p in path]; P, N, rings = [], [], []; R = r if isinstance(r, (list, tuple)) else [r] * len(path)
+    segs = (segs, min(segs, 5), 3)[LEVEL[0]]; path = [np.array(p, float) for p in path]; P, N, rings = [], [], []; R = r if isinstance(r, (list, tuple)) else [r] * len(path)
     up = None
     for i, p in enumerate(path):
         d = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]; d /= np.linalg.norm(d)
@@ -457,4 +460,4 @@ def glyphs(text, size, font='/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf'
     out = affinity.scale(unary_union(shapes), size / (0.78 * upm), size / (0.78 * upm), origin=(0, 0)); b = out.bounds
     out = affinity.translate(out, -(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2)
     if bold: out = out.buffer(bold, join_style='mitre')
-    return out.simplify(size * 0.018)
+    return out.simplify(size * (.018, .028 if size < .11 else .045, .07)[LEVEL[0]])

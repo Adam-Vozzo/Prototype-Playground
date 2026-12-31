@@ -8,7 +8,7 @@ import { PEOPLE, styleOf } from './looks';
 
 const V = (p: number[], side = 1): THREE.Vector3 => new THREE.Vector3(p[0]! * side, p[1], p[2]);
 /** What moves within the car: aBone in its geometry. */
-const enum Bone { Body, Lids, Torso, Head, Wheel, Charm, Tape, Long, Count }
+const enum Bone { Body, Lids, Torso, Head, Wheel, Charm, Tape, Long, Lamp, Count }
 const NECK = [0, 0.6, 0.035], HELM = [0, 0.43, -0.44], TILT = 0.38; // as in people.py
 const AXIS = new THREE.Vector3(0, -Math.sin(TILT), Math.cos(TILT));
 const clamp = (v: number, m: number): number => (v > m ? m : v < -m ? -m : v);
@@ -27,14 +27,14 @@ export class Hero implements CarModel {
   private lean = 0; private yaw = 0; private nod = 0; private look = 0; private glance = 5; private swingX = 0; private swingZ = 0; private swingXV = 0; private swingZV = 0; private hairX = 0; private hairZ = 0;
 
   constructor(look: CarLook) {
-    const st = styleOf(look.who, look.id), l = { ...st.look, ...look }, i = this.i = info(st.body)!;
+    const st = styleOf(look.who, look.id), l = { ...st.look, ...look, parts: [...(st.look.parts ?? []), ...(look.parts ?? [])] }, i = this.i = info(st.body)!;
     const col = { ...st.colours, paint: l.paint, paint2: l.paint2 ?? l.paint, ...(l.rims && { rim: l.rims, rim2: l.rims, gold: l.rims, paint2w: l.rims }), ...(l.stripe && { stripe: l.stripe }) };
-    if (l.parts?.includes('cut')) this.low = -0.028; // cut springs
+    if (l.parts.includes('cut')) this.low = -0.028; // cut springs
     const own = (g: THREE.BufferGeometry): THREE.BufferGeometry => { this.made.push(g); return g; };
-    const who = l.driver === undefined ? (look.who && PEOPLE[look.who] ? look.who : 'you') : l.driver, seat = i.seat!, parts = (l.parts ?? []).map((p) => (p === 'wing' ? 'gt' : p));
-    this.tape = !!i.groups.speedtape && !l.parts?.includes('speedtape');
+    const who = l.driver === undefined ? (look.who && PEOPLE[look.who] ? look.who : 'you') : l.driver, seat = i.seat!, parts = l.parts.map((p) => (p === 'wing' ? 'gt' : p));
+    this.tape = !!i.groups.speedtape && !l.parts.includes('speedtape');
     const pieces: Piece[] = [{ id: st.body, names: ['body', 'one', ...parts, ...(l.crew ? [`crew_${l.crew}`] : [])] }, { id: st.body, names: ['lids'], bone: Bone.Lids },
-      ...(this.tape ? [{ id: st.body, names: ['speedtape'], bone: Bone.Tape }] : []), { id: 'people', names: [parts.includes('dice') ? 'dice' : 'charm'], at: i.charm, bone: Bone.Charm }, { id: 'people', names: ['helm'], at: seat, bone: Bone.Wheel }];
+      ...(this.tape ? [{ id: st.body, names: ['speedtape'], bone: Bone.Tape }] : []), { id: 'people', names: [parts.includes('dice') ? 'dice' : 'charm'], at: i.charm, bone: Bone.Charm }, { id: st.body, names: parts.map((p) => `${p}.lamp`), bone: Bone.Lamp }, { id: 'people', names: ['helm'], at: seat, bone: Bone.Wheel }];
     if (who) pieces.push({ id: 'people', names: [`${who}.torso`], at: seat, bone: Bone.Torso }, { id: 'people', names: [`${who}.head`], at: seat, bone: Bone.Head }, { id: 'people', names: [`${who}.long`], at: seat, bone: Bone.Long }, { id: 'people', names: [`${who}.arms`], at: seat, bone: Bone.Torso, blend: [Bone.Wheel, 0, -0.36] });
     this.mat.defines.LIMBS = Bone.Count; this.mat.uniforms.uBones = { value: this.bones };
     const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who] } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid);
@@ -66,6 +66,7 @@ export class Hero implements CarModel {
     const w = this.bones[Bone.Wheel]!, a = -this.steer * 2.4, hx = x + HELM[0]!, hy = y + HELM[1]!, hz = z + HELM[2]!;
     Q.setFromAxisAngle(AXIS, a); w.compose(T.set(hx, y + wy, z + wz), Q, S.set(1, 1, 1)).multiply(M.makeTranslation(-hx, -hy, -hz));
     const c = i.charm!; this.turn(Bone.Charm, this.swingX, 0, this.swingZ, c[0], c[1], c[2]);
+    if (i.lantern) this.turn(Bone.Lamp, this.swingX * 0.7, 0, this.swingZ * 0.7, i.lantern[0], i.lantern[1], i.lantern[2]);
     if (this.tape && hurt < 0.45) this.bones[Bone.Tape]!.makeScale(0, 0, 0); else this.bones[Bone.Tape]!.identity();
   }
 

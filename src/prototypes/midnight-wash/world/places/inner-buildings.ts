@@ -86,7 +86,7 @@ export function pencil(site: Site, t: Lot, p: Plot, storeys: number, r: Rng): nu
   if (r.chance(0.55)) { let y = y1 - r.range(0.2, 1.2); const w = r.range(1.1, 1.55); for (let i = 0, n = r.int(1, 2); i < n; i++) { const a = pick(site.signs.tall), h = w / a.ratio; if (y - h < low) break; y -= h; t.blade(a, 0, e, y, w, a.neon ? 0.95 : 0.78, r.next()); if (i === 0) t.light(-w / 2, e - 0.6, y + h / 2, shade(a.light, 0.2), 3.4); y -= 0.35; } }
   else for (let i = storeys - 1 - r.int(0, 1), w = r.range(2, 2.7); i > 1; i--) { const y = y0 + i * H + 0.7; if (y < low) break; if (r.chance(0.82)) { const a = r.chance(0.22) ? r.pick(site.signs.square) : pick(site.signs.wide), k = a.ratio < 2 ? 1.5 : w; t.blade(a, 0, e, y, k, 0.8, r.next()); } }
   if (r.chance(0.5) && y1 > 0) { const w = Math.min(p.l * 0.86, 7); t.sign(pick(site.signs.wide), 'r', -0.16, 0, y1 - w / 4 - 0.15, w, 0.82, r.next()); }
-  if (r.chance(0.42) && p.w > 7) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), site.poster(), r); else plant(t, r, p, y1 + 0.3, false);
+  const ad = r.chance(0.6) && p.w > 7 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.6) ? 'n' : 'a', p.w * 0.5, 0, y1 + 0.5, Math.min(p.w * 1.02, 9.5), ad, r); else plant(t, r, p, y1 + 0.3, false);
   return y1 + 0.9;
 }
 
@@ -110,9 +110,9 @@ export function flats(site: Site, t: Lot, p: Plot, storeys: number, r: Rng, near
 }
 
 /** Two or three storeys and a tiled roof you look down on, windows on, a drying platform on top. */
-export function house(t: Lot, p: Plot, storeys: number, r: Rng): number {
+export function house(t: Lot, p: Plot, storeys: number, r: Rng, glow = 0.85): number {
   const H = 2.9, color = r.pick([WALLS[0]!, WALLS[4]!, WALLS[8]!, WALLS[7]!]), seed = r.next(), y0 = t.ground, y1 = y0 + storeys * H, rise = 2.2, eave = 0.7, tile: Rgb = r.pick([[0.17, 0.24, 0.36], [0.36, 0.17, 0.14], [0.2, 0.3, 0.3]] as Rgb[]);
-  t.use({ color, kind: K.WINDOWS, seed, glow: 0.85 }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, 'nrfo', [Math.round(p.l / 2.4), Math.round(p.w / 2.4), storeys]);
+  t.use({ color, kind: K.WINDOWS, seed, glow }).sides(0, p.w, -p.l / 2, p.l / 2, y0, y1, 'nrfo', [Math.round(p.l / 2.4), Math.round(p.w / 2.4), storeys]);
   t.use({ color: tile, kind: K.ROOFTILE, seed }); const e0 = -p.l / 2 - eave, e1 = p.l / 2 + eave;
   t.flat(-eave, p.w / 2, e0, e1, y1, y1 + rise).flat(p.w / 2, p.w + eave, e0, e1, y1 + rise, y1);
   t.use({ color, kind: K.WALL, seed }); const m = t.m; for (const e of [e0 + eave, e1 - eave]) m.quad(t.at(0, e, y1), t.at(p.w, e, y1), t.at(p.w / 2, e, y1 + rise - 0.1), t.at(p.w / 2, e, y1 + rise - 0.1));
@@ -196,6 +196,6 @@ export function store(site: Site, t: Lot, r: Rng): void {
   t.sign(clock, 'n', 3.3, -p.l / 2 - 1.05, top + 2.2, 5.6, 0.95).sign(clock, 'r', -1.05, -p.l / 2 + 3.3, top + 2.2, 5.6, 0.95);
   const a = g.tall[r.pick([1, 2, 28])]!; t.sign(a, 'n', 3.3, -p.l / 2 - 1.05, top - 15.4, 4, 0.95).sign(a, 'r', -1.05, -p.l / 2 + 3.3, top - 15.4, 4, 0.95); t.light(3, -p.l / 2 - 2, top - 7, shade(a.light, 0.3), 8);
   for (let i = 0; i < 3; i++) t.use({ color: i % 2 ? [1, 0.35, 0.5] : [0.4, 0.9, 0.95], glow: 0.8 }).box(-1.15 - i * 0.1, 7.75 + i * 0.1, -p.l / 2 - 1.15 - i * 0.1, -p.l / 2 + 7.75 + i * 0.1, top + 9 + i * 0.75, top + 9.3 + i * 0.75, 'nrfob');
-  hoarding(site, t, 'a', 14, 4, top - 0.4, 12, site.poster(), r);
+  const ad = site.poster(); if (ad) hoarding(site, t, 'a', 14, 4, top - 0.4, 12, ad, r);
 }
 export const lampWhite = TUBE, rust = RUST;

@@ -85,7 +85,7 @@ export class ChaseCamera {
     let heading = f.heading + (back ? Math.PI + course * 0.5 : this.turn), tilt = (back ? -Math.atan(f.slope) : lerp(this.pitch, Math.atan(f.slope), 0.35)) - lerp(0.045, 0.085, tall);
     if (!back) { // Whatever the road does, you stay in the picture: clear of the edges, and of the dials along the bottom.
       const x = this.car[0]! - this.p[0]!, y = this.car[1]! - this.p[1]!, z = this.car[2]! - this.p[2]!, half = (this.fov * DEG) / 2, wide = Math.atan(Math.tan(half) * this.camera.aspect);
-      const to = Math.atan2(x, -z), off = Math.atan2(Math.sin(heading - to), Math.cos(heading - to)), most = wide * lerp(0.27, 0.4, tall);
+      const to = Math.atan2(x, -z), off = Math.atan2(Math.sin(heading - to), Math.cos(heading - to)), most = wide * lerp(0.27, 0.4 - 0.22 * this.out, tall); // sideways it needs more room in a narrow window
       heading = to + clamp(off, -most, most);
       tilt = Math.min(tilt, Math.atan2(y, Math.hypot(x, z)) + half * lerp(0.36, 0.28, tall));
     }

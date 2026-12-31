@@ -23,9 +23,26 @@ const PILOTS = {
   sharp: { brave: 0.99, think: 0.08, room: 0.35, line: 0.85, slides: 0.7, wander: 0.08, keys: false, sight: 3.4, boost: 1, taste: 1 },
 };
 
+/** Notes who or what just cost you body, and, if that was the end of the car, whether it was fair. */
+function blame(sim, c, before, spec, o, D) {
+  let cause = 'barrier, leaning', moving = false, kind = '', rel = 0; const e = sim.events.find((x) => (x.t === 'bump' || x.t === 'wall') && x.power > 0.02);
+  if (e?.t === 'wall') cause = 'barrier';
+  if (e?.t === 'bump') {
+    const t = sim.cars.list.find((x) => x.id === e.id), nose = e.s > c.s + 1.2;
+    cause = !e.id ? 'rival' : !t ? 'traffic, side' : t.siren ? 'police' : t.dir < 0 ? 'oncoming' : nose ? 'traffic, into the back' : 'traffic, side'; kind = t?.kind ?? '';
+    moving = !!t && t.dir > 0 && t.move > 0 && t.move < 1; rel = t ? c.vs - t.vs * t.dir : 0;
+  }
+  const n = before - c.body, last = o.blows[o.blows.length - 1]; o.hurt[cause] = (o.hurt[cause] ?? 0) + n;
+  if (last && last.cause === cause && o.t - last.t < 0.2 && n < 1) { last.n += n; last.t = o.t; } else o.blows.push({ n, cause, kind, moving, t: o.t, before, place: spec.place, leg: spec.kind, act: Math.min(3, Math.ceil(o.legT.length / 4 + 0.01)), duel: sim.duel.on, boost: c.boosting ?? false, speed: c.speed, over: c.speed - D.limit, rain: spec.weather.rain > 0.3 });
+  if (c.body > 0) return;
+  // The last five seconds decide it.
+  const end = o.blows.filter((b) => o.t - b.t < 5), big = [...end].sort((a, b) => b.n - a.n)[0], had = end[0].before, knock = end.slice(1).filter((b, i) => b.t - end[i].t < 1.2).reduce((t, b) => t + b.n, 0) / end.reduce((t, b) => t + b.n, 0);
+  o.death = { ...big, had, blows: end.length, cheap: had > 55 ? 'healthy car gone in five seconds' : big.moving ? 'a car changed lane into you' : knock > 0.5 ? 'one hit bounced you into the rest' : big.cause === 'rival' || big.cause === 'police' ? `the ${big.cause} pushed you` : '' };
+}
+
 /** Drives the night that's loaded in `game` to its end and says how it went. */
 function drive(K, game, who, rng, only) {
-  const P = PILOTS[who], D = new K.Driver({ ...P }, rng), dt = 1 / 60, { run } = game, o = { t: 0, menus: 0, wins: 0, losses: 0, bossWin: [0, 0, 0], bossTry: [0, 0, 0], legT: [], duels: 0, picks: [], spent: 0, broke: 0, stuck: '', roads: [], law: [] };
+  const P = PILOTS[who], D = new K.Driver({ ...P }, rng), dt = 1 / 60, { run } = game, o = { t: 0, menus: 0, wins: 0, losses: 0, bossWin: [0, 0, 0], bossTry: [0, 0, 0], legT: [], duels: 0, picks: [], spent: 0, broke: 0, stuck: '', roads: [], law: [], blows: [], hurt: {}, death: null };
   let hold = 0, branch = 0, legAt = 0, legId = '', same = 0, lastS = 0, lastPlace = '', lastKind = '';
   const value = (p) => p.tier + P.taste * p.tags.reduce((t, g) => t + Math.min(2, run.tags().get(g) ?? 0) * 0.7, 0) + rng.range(0, 1);
   while (game.phase !== 'over' && game.phase !== 'dawn') {
@@ -48,7 +65,8 @@ function drive(K, game, who, rng, only) {
     const room = D.limit - c.speed; if (hold <= 0 && c.nerve > 25 && c.heat < 70 && room > 8 && rng.chance(P.boost * (sim.duel.on ? 1 : 0.35) * dt * 1.6)) hold = rng.range(0.8, 2.4);
     if (sim.law.chasing && c.nerve > 10 && c.heat < 75 && room > 4) hold = Math.max(hold, 0.3); // a siren behind you: anyone puts their foot down
     i.boost = hold > 0 && room > 4 && c.heat < (who === 'novice' ? 101 : 90); i.flash = flash;
-    game.step(dt, i); o.t += dt; run.said.length = 0;
+    const body = c.body, spec = c.leg.spec; game.step(dt, i); o.t += dt; run.said.length = 0;
+    if (game.sim.car === c && c.body < body) blame(game.sim, c, body, spec, o, D);
     for (const e of game.sim.events) if (e.t === 'duel') { const b = K.rivalById(e.rival)?.boss; if (e.phase === 'start') { o.duels++; if (b) o.bossTry[b - 1]++; } if (e.phase === 'win') { o.wins++; if (b) o.bossWin[b - 1]++; } if (e.phase === 'lose') o.losses++; } else if (e.t === 'police' && o.law.length) { const l = o.law[o.law.length - 1]; if (e.phase === 'spotted') l.chased = 1; if (e.phase === 'caught') l.caught = 1; }
     if (Math.abs(c.s - lastS) < 1 && game.phase === 'drive') { if ((same += dt) > 12) { o.stuck = `stood still on ${c.leg.spec.place}`; break; } } else { same = 0; lastS = c.s; }
     if (o.t > 2400) { o.stuck = 'a night without an end'; break; }
@@ -89,6 +107,9 @@ if (!isMainThread) {
       const nights = rs[0].nights.length; for (let n = 0; n < nights; n++) { const a = rs.map((r) => r.nights[n]); console.log(`  night ${n + 1}: sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  boss 1/2/3 ${[1, 2, 3].map((b) => a.filter((x) => x.how === 'boss' && K.rivalById(x.by).boss === b).length).join('/')}  legs ${mean(a.map((x) => x.legs)).toFixed(1)}  min ${mean(a.map((x) => (x.t + x.menus) / 60)).toFixed(1)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  hits ${mean(a.map((x) => x.hits)).toFixed(0)}  earned ${mean(a.map((x) => x.earned)).toFixed(0)}  left ${mean(a.map((x) => x.cash)).toFixed(0)}  parts ${mean(a.map((x) => x.parts.length)).toFixed(1)}  habits ${mean(a.map((x) => x.habits.length)).toFixed(1)}  cars ${mean(a.map((x) => x.cars)).toFixed(1)}`); }
       const a = rs.flatMap((r) => r.nights), won = a.filter((x) => x.how === 'dawn'); console.log(`  bosses won ${[0, 1, 2].map((b) => `${a.reduce((t, x) => t + x.bossWin[b], 0)}/${a.reduce((t, x) => t + x.bossTry[b], 0)}`).join(' ')}  leg ${mean(a.flatMap((x) => x.legT)).toFixed(0)} s  whole night ${won.length ? (mean(won.map((x) => x.t + x.menus)) / 60).toFixed(1) : '-'} min  couldn't afford a thing ${mean(a.map((x) => x.broke)).toFixed(2)}`);
       const L = a.flatMap((x) => x.law), R = a.flatMap((x) => x.roads); console.log(`  seconds a leg: ${['bayshore', 'inner', 'coast', 'touge'].map((p) => `${p} ${mean(R.filter((x) => x[0] === p).map((x) => x[1])).toFixed(0)}`).join('  ')}\n  patrols, chased/caught of driven: ${['bayshore', 'inner', 'coast', 'touge'].map((p) => { const l = L.filter((x) => x.place === p); return `${p} ${l.filter((x) => x.chased).length}/${l.filter((x) => x.caught).length} of ${l.length}`; }).join('  ')}  (touge in act 1: ${L.filter((x) => x.place === 'touge' && x.act === 1).length})\n  first nights to the sun ${pct(rs.map((r) => r.nights[0]), (x) => x.how === 'dawn')}, later ones ${pct(rs.flatMap((r) => r.nights.slice(1)), (x) => x.how === 'dawn')}`);
+      const D = a.filter((x) => x.death).map((x) => x.death), tally = (f, l = D) => { const m = new Map(); for (const d of l) { const k = f(d); m.set(k, (m.get(k) ?? 0) + 1); } return [...m].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', '); }, hurt = {}; for (const x of a) for (const [k, n] of Object.entries(x.hurt)) hurt[k] = (hurt[k] ?? 0) + n / a.length;
+      console.log(`  body lost a night: ${Object.entries(hurt).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n.toFixed(0)}`).join(', ')}`);
+      if (D.length) console.log(`  ${D.length} wrecks in ${a.length} nights, by blow: ${tally((d) => d.cause)}\n    road: ${tally((d) => d.place)}   leg: ${tally((d) => d.leg)}   act: ${tally((d) => d.act)}   in a duel ${D.filter((d) => d.duel).length}, in rain ${D.filter((d) => d.rain).length}\n    fair ${D.filter((d) => !d.cheap).length}, cheap ${D.filter((d) => d.cheap).length}: ${tally((d) => d.cheap, D.filter((d) => d.cheap)) || 'none'}\n    five seconds before: ${mean(D.map((d) => d.had)).toFixed(0)} body; ${mean(D.map((d) => d.blows)).toFixed(1)} blows; biggest cost ${mean(D.map((d) => d.n)).toFixed(0)} at ${(mean(D.map((d) => d.speed)) * 3.6).toFixed(0)} km/h`);
     }
     const first = results.filter((r) => r.job.who === 'decent').map((r) => r.nights[0]), rate = first.filter((x) => x.how === 'dawn').length / first.length, later = results.filter((r) => r.job.who === 'decent').flatMap((r) => r.nights.slice(1)), won = all.filter((x) => x.how === 'dawn'), len = mean(won.map((x) => x.t + x.menus)) / 60;
     check(rate >= 0.06 && rate <= 0.32, `a decent driver sees the sun on ${Math.round(rate * 100)}% of first nights`); check(later.filter((x) => x.how === 'dawn').length / Math.max(1, later.length) > rate * 0.8, 'nights don’t get easier with practice'); check(!won.length || (len > 11 && len < 16.5), `a whole night takes ${len.toFixed(1)} minutes`);

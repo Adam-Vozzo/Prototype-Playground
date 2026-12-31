@@ -113,7 +113,7 @@ export class Painter {
   private smear = Object.assign(pass(SMEAR, { tIn: null, uStep: new THREE.Vector2(), uKeep: 1 }), { transparent: true, blending: THREE.NormalBlending });
   private brush = pass(WASH, { tColor: null, tGuide: null, uPx: new THREE.Vector2(), uBrush: 1 });
   private picture = pass(PICTURE, { tWash: null, tGuide: null, tDepth: null, tSoft0: null, tSoft1: null, uPx: new THREE.Vector2(), uUnit: 1, uLod: 0 }, { uBoost: shared.uBoost, uTime: shared.uTime, uRain: shared.uRain, tPaint: shared.tPaint });
-  private w = 0; private h = 0; private beat = 0; private seen = false; private last = new THREE.Vector3();
+  private w = 0; private h = 0; private beat = 0; private seen = false; private last = new THREE.Vector3(); private when = 0;
   /** Device pixels per CSS pixel actually drawn. The loop lowers it when frames run long. */
   scale = 1;
   /** Four samples a pixel for the scene (not on dense screens, which don't need it). Set before resize(); turn off on a machine that can't keep up. */
@@ -160,9 +160,10 @@ export class Painter {
     shared.uMirrorMat.value.copy(HALF).multiply(b.projectionMatrix).multiply(b.matrixWorldInverse);
     const r = this.renderer; shared.uMirror.value = 2; shared.tMirror.value = shared.tMirrorSoft.value = null;
     r.setRenderTarget(M0); r.setClearColor(0, 0); r.clear(); r.render(scene, b);
-    const u = this.smear.uniforms; u.tIn!.value = M0.texture; u.uKeep!.value = 1; u.uStep!.value.set(0, 0.8 / M0.height); this.go(this.smear, M2);
-    // The long smear keeps some of the last frame's, like water that takes a moment to move.
-    u.tIn!.value = M2.texture; u.uStep!.value.set(0, 2.6 / M0.height); u.uKeep!.value = old ? 0.45 : 1; r.autoClear = false; this.go(this.smear, M1); r.autoClear = true;
+    const u = this.smear.uniforms; u.tIn!.value = M0.texture; // Water takes a moment to move: each frame is laid over the last, or the moon through leaves would blink on the road.
+    const t = shared.uTime.value; u.uKeep!.value = old ? 1 - Math.exp(-Math.max(0, t - this.when) * 13) : 1; this.when = t;
+    r.autoClear = false; u.uStep!.value.set(0, 0.8 / M0.height); this.go(this.smear, M2); r.autoClear = true;
+    u.uKeep!.value = 1; u.tIn!.value = M2.texture; u.uStep!.value.set(0, 2.6 / M0.height); this.go(this.smear, M1);
     shared.uMirror.value = 1; shared.tMirror.value = M2.texture; shared.tMirrorSoft.value = M1.texture;
   }
 

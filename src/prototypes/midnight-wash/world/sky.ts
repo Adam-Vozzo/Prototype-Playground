@@ -62,6 +62,7 @@ void main() {
     clouds(c, cover, 1.0, p, uClouds.y * fade, uDrift * 1.9 + uTime * 0.02, paint, air, 0.55);
     clouds(c, cover, 2.0, p, uClouds.z, uDrift * 2.0 + uTime * 0.09, paint, air, 0.6);
     c = wet(c, uSunGlow * 1.25, shaft * 0.5);
+    c = fogged(c, p, paint);
     // Rain far off lights up from inside now and then: slow, soft, never overhead.
     float beat = floor(uTime / 7.0), since = fract(uTime / 7.0) * 7.0, where = (hash(vec2(beat, 4.0)) - 0.5) * 110.0;
     float flash = step(0.45, hash(vec2(beat, 8.0))) * smoothstep(0.5, 0.95, uRain) * smoothstep(0.0, 0.12, since) * exp(-since * 1.9) * exp(-pow((p.x - where) / 17.0, 2.0) - p.y / 16.0);

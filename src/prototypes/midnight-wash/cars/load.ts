@@ -15,6 +15,8 @@ export interface CarInfo {
   seat?: [number, number, number, number, number];
   /** Where things hang from the mirror. */
   charm?: [number, number, number];
+  /** What the shop's lantern hangs from. */
+  lantern?: [number, number, number];
   /** How much bigger the back tyres are drawn. */
   grow?: number;
   groups: Record<string, Group>;

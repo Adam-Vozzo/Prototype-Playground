@@ -7,7 +7,9 @@ KINDS = ['kei', 'sedan', 'van', 'taxi', 'truck', 'deko', 'bus', 'police']
 
 def tyre(z, x, R, w, rim='steel', cap='rim'):
     """A turning wheel, drawn blurred: tyre, a pale dish, a dark ring."""
-    h = w / 2; p = [(-h, R * .5), (-h * .8, R), (h * .7, R), (h, R - .03), (h, R * .64), (h * .62, R * .56), (h * .62, R * .30), (h * .9, 0)]
+    h = w / 2
+    if LEVEL[0] == 2: return lathe([(-h, R), (h, R), (h, R * .62), (h, 0)], 15, ['tyre', 'tyreside', cap], smooth_=False).move((x, R, z))
+    p = [(-h, R * .5), (-h * .8, R), (h * .7, R), (h, R - .03), (h, R * .64), (h * .62, R * .56), (h * .62, R * .30), (h * .9, 0)]
     return lathe(p, 14 if R > .4 else 12, ['gap', 'tyre', 'tyreside', 'tyreside', cap, rim, cap], smooth_=False).move((x, R, z))
 
 def shellcar(W, ZF, ZR, rf, rr, mid, crown, side, nose, tail, yb, rs, axles, Rw, zs, vs, arches=None, cut_side=(), flare=0):
@@ -15,7 +17,7 @@ def shellcar(W, ZF, ZR, rf, rr, mid, crown, side, nose, tail, yb, rs, axles, Rw,
     fl = (lambda z, y: flare * max(bump(z, a, .5) for a in axles) * smooth(.2, .42, y) * (1 - smooth(.6, .75, y))) if flare else None
     sh = Shell(plan, H, lambda y, z: side(y), lambda y, x: nose(y), lambda y, x: tail(y), lambda t: yb, lambda t: rs, fl)
     s = sh.sides(plan.ts(2, 2, zs, 2, 2), vs); extra = []
-    for z in axles: s, e = arch(s, z, Rw * .97, Rw * 1.14, inn=W(0) - .38, segs=16, lip=.012); extra.append(e)
+    for z in axles: s, e = arch(s, z, Rw * .97, Rw * 1.14, inn=W(0) - .38, segs=(16, 14, 7)[LEVEL[0]], lip=.012); extra.append(e)
     return plan, H, sh, s, total(*extra, floor(plan, yb + .01, axles, Rw * 1.16, inn=W(0) - .38))
 
 def cabin(base, roof, ybase, R, sides, front, rear, zs, xs=(0, .25, .5, .7), bulge=.012, rs=.04, frame='trim', seal=.012, vs=(0, .3, .7, 1, 2)):
@@ -54,7 +56,7 @@ def saloon(L=4.6, w=1.72, h=1.42, wb=2.70, kind='sedan'):
     if kind == 'taxi': parts.append(rbox((hw - .10, .955, -1.18), (.13, .08, .07), .02, 'trim'))      # wing mirrors
     else: parts.append(rbox((hw + .06, .985, -.42), (.17, .10, .09), .02, 'paint'))
     parts += [tyre(z, hw - .09, Rw, .19, cap='chrome' if kind == 'taxi' else 'rim') for z in ax]; sym = total(*parts); one = []
-    num = {'sedan': '39-14', 'taxi': '42-10', 'police': '88-91'}[kind]; one.append(plate_((0, .455, zr + .004), '湾岸 55', num, kana='あ' if kind == 'taxi' else 'み', holder=False))
+    num = {'sedan': '39-14', 'taxi': '42-10', 'police': '88-91'}[kind]; one.append(plate_((0, .455, zr + .004), '湾岸 55', num, kana='あ' if kind == 'taxi' else 'み', holder=False, fine=False))
     if kind == 'taxi':
         one += [rbox((0, h + .065, .30), (.34, .13, .13), .035, 'lampA'), flat(glyphs('空', .085, bold=.003), (0, h + .065, .372), 'soot'), rbox((0, h - .002, .30), (.40, .02, .17), .006, 'trim')]
     if kind == 'police':
@@ -69,6 +71,8 @@ def boxcar(L, w, h, ax, Rw, belt, zn, rake, kind):
     side = curve((.2, .04), (.45, .006), (.65, 0), (by, .03)); nose = curve((.2, .04), (.38, .0), (.6, .0), (by, .07 if van else .05)); tail = curve((.2, .05), (.38, .0), (.6, .0), (by, .015))
     plan, H, sh, s, ex = shellcar(W, lambda x: zf + .06 * (x / hw) ** 2, lambda x: zr - .03 * (x / hw) ** 2, .13, .09, mid, .0 if van else .02, side, nose, tail, .20, .006 if van else .025, ax, Rw, [ax[0] - .32, ax[0], ax[0] + .32, 0, ax[1] - .32, ax[1], ax[1] + .32], [0, .3, .6, 1, 2])
     d = zf + (.42 if van else 1.0); m = .02 if van else .35; doors = [(rpoly([(d, .27), (m, .27), (m, 2), (d + .1, 2)], .02), lambda t: t + '@1')] + ([(sbox(m + .04, .27, 1.05, 2), lambda t: t + '@2')] if van else [])
+    if not van: s = cut(s, SIDE, [(sbox(-9, 0, 9, .405), 'stripe2')], where=lambda c, n, t: t == 'paint'); s = cut(s, FRONT, [(sbox(-2, 0, 2, .405), 'stripe2')], where=lambda c, n, t: t == 'paint' and n[2] < -.5)
+    else: s = cut(s, SIDE, [(rpoly([(-9, .50), (.55, .50), (.85, .86), (9, .86), (9, .95), (.80, .95), (.50, .59), (-9, .59)], .004), 'letter')], where=OUT)
     s = cut(s, SIDE, doors + [], where=OUT); s = cut(s, SIDE, [(sbox(-9, .40, 9, .43), 'trim')], where=lambda c, n, t: n[0] > .3)
     lx = hw - .20; s = cut(s, FRONT, [(rrect(lx - .15, .60, lx + .13, .74, .02), 'head'), (rrect(-1, .63, lx - .17, .71, .01), 'gap'), (rrect(lx - .1, .42, lx + .1, .46, .01), 'amber')], where=AHEAD)
     tx = hw - .10; tl = [(rrect(tx - .06, .82, tx + .045, by + .02 if not van else 1.04, .01), 'red'), (rrect(tx - .06, .74, tx + .045, .81, .01), 'amber'), (rrect(tx - .06, .67, tx + .045, .73, .01), 'clear')]
@@ -80,7 +84,13 @@ def boxcar(L, w, h, ax, Rw, belt, zn, rake, kind):
     c = cut(c, SIDE, doors, where=lambda c, n, t: n[0] > .3 and '@' not in t and t == 'paint'); parts = [s, ex, c, r]
     if not van: parts.append(sh.top([0, .4, hw], [zf, -1.3, -.9, 0, zr], hole=base.polygon(.012)))
     parts.append(rbox((hw + .06, by + .14, z0 + .32), (.14, .17 if van else .10, .07), .02, 'trim')); parts += [tyre(z, hw - .08, Rw, .16) for z in ax]; sym = total(*parts)
-    k = not van; one = total(plate_((-.0, .33 if van else .53, zr + .004), '湾岸 40' if k else '湾岸 11', '29-15' if k else '73-08', kana='ゆ' if k else 'そ', yellow=k, holder=False), pipe(.35, .20, zr, .025, .1, segs=8), rbox((0, h - .06, r1 + .06), (.3, .025, .02), .005, 'high'))
+    k = not van; one = total(plate_((-.0, .33 if van else .53, zr + .004), '湾岸 40' if k else '湾岸 11', '29-15' if k else '73-08', kana='ゆ' if k else 'そ', yellow=k, holder=False, fine=False), pipe(.35, .20, zr, .025, .1, segs=8), rbox((0, h - .06, r1 + .06), (.3, .025, .02), .005, 'high'))
+    if k:       # a learner's leaf, and a blanket along the back shelf
+        a, y, z = -.40, .60, zr - .004; one = total(one, flat(Polygon([(a, y - .075), (a, y + .025), (a - .055, y + .080), (a - .055, y - .020)]), (0, 0, z), 'kin'), flat(Polygon([(a, y - .075), (a, y + .025), (a + .055, y + .080), (a + .055, y - .020)]), (0, 0, z), 'leaf'))
+    else:       # Sheep Express: a sheep on the tailgate, a ladder on the roof
+        y, z = .74, zr - .004; blob = unary_union([disc(.30 + dx, y + dy, q, 9) for dx, dy, q in ((0, 0, .075), (-.07, .012, .050), (.07, .010, .050), (-.035, .055, .046), (.035, .055, .046), (-.04, -.045, .042), (.04, -.045, .042))]); face = disc(.215, y + .012, .036, 9)
+        one = total(one, flat(face, (0, 0, z + .004), 'soot'), flat(blob, (0, 0, z), 'decal'), flat(glyphs('ひつじ', .15, bold=.006), (-.22, y, z), 'letter'), *[flat(glyphs('ひつじ急便', .19, bold=.008), (d * (hw + .004), .80, -.32), 'letter', (d, 0, 0)) for d in (-1, 1)],
+                    *[tube([(x, h + .10, -.55), (x, h + .10, 1.85)], .018, 4, 'steel', False) for x in (.12, .46)], *[tube([(.12, h + .10, q), (.46, h + .10, q)], .013, 4, 'steel', False) for q in np.linspace(-.35, 1.65, 6)], *[rbox((0, h + .05, q), (1.26, .03, .035), .004, 'trim') for q in (-.2, 1.3)])
     return total(sym, one), dict(size=[w, h, L], tail=[tx, .9, zr], head=[lx, .67, zf]), one, sym
 
 def bigbox(L, w, y0, h, zf, zr, r=.12, vs=(0, 1, 2), side=None, zs=(), yb=None, rs=.05, nose=None, tail=None):
@@ -92,7 +102,7 @@ def lorry(deko):
     L, w = 9.5, 2.36; zf, zr = -4.72, 4.72; hw = w / 2; ax = (-3.35, 1.95, 3.10); Rw = .47; parts, one = [], []
     # cab
     nose = curve((.55, .06), (.9, .0), (1.4, .0), (2.55, .20)); plan, sh, s, top = bigbox(L, w - .04, .52, 2.62, zf, zf + 1.92, .20, (0, .2, .42, .6, 1, 2), curve((.5, .0), (1.5, .0), (2.6, .06)), [ax[0] - .55, ax[0], -2.95], rs=.12, nose=nose)
-    s, e = arch(s, ax[0], Rw, Rw * 1.16, inn=.78, segs=14); parts.append(e)
+    s, e = arch(s, ax[0], Rw, Rw * 1.16, inn=.78, segs=(14, 12, 7)[LEVEL[0]]); parts.append(e)
     s = cut(s, SIDE, [(rpoly([(-4.35, 1.62), (-4.20, 2.36), (-3.30, 2.36), (-3.30, 1.62)], .04), 'glass')], where=OUT); s = cut(s, SIDE, [(rpoly([(-4.45, .80), (-4.30, 2.45), (-3.22, 2.45), (-3.22, 1.0), (-2.9, .9)], .03), lambda t: t if t != 'paint' else 'paint@1')], where=OUT)
     s = cut(s, FRONT, [(rpoly([(-2, 1.52), (.98, 1.55), (.93, 2.33), (-2, 2.36)], .05), 'glass'), (rrect(.62, .82, 1.04, 1.0, .02), 'head'), (rrect(-2, .86, .56, .96, .02), 'gap'), (rrect(-2, 1.12, .80, 1.30, .02), 'soft'), (sbox(-2, .3, 2, .74), 'chrome' if deko else 'soft'), *([(rpoly([(-2, 1.33), (.60, 1.33), (1.3, 1.46), (1.3, 1.52), (.55, 1.42), (-2, 1.42)], .005), 'kin')] if deko else []), (rrect(.86, 1.08, 1.06, 1.16, .02), 'amber')], where=AHEAD)
     parts += [s, top, rbox((hw + .13, 1.95, zf + .30), (.16, .46, .10), .03, 'trim'), tube([(hw - .1, 2.2, zf + .35), (hw + .13, 2.1, zf + .30)], .012, 4, 'trim', False)]
@@ -127,7 +137,7 @@ def lorry(deko):
     else:
         one += [flat(glyphs('ほし', .34, bold=.012), (-.71, 2.66, b1 + .006), 'shop'), flat(glyphs('運輸', .34, bold=.012), (.71, 2.66, b1 + .006), 'shop'), flat(star(0, 0, .24, .11), (-.71, 2.12, b1 + .006), 'shop'), flat(star(0, 0, .24, .11), (.71, 2.12, b1 + .006), 'shop')]
         for d in (-1, 1): one += [flat(glyphs('ほし運輸', .62, bold=.02), (d * (bh + .006), 2.25, .9), 'shop', (d, 0, 0)), flat(star(0, 0, .40, .18), (d * (bh + .006), 2.25, -.95 if d > 0 else -.95), 'shop', (d, 0, 0))]
-    one.append(plate_((0, .30, zr + .02), '湾岸 88', '10-07' if deko else '55-20', kana='う', w=.44, h=.22, holder=False)); one = total(*one); sym = total(*parts)
+    one.append(plate_((0, .30, zr + .02), '湾岸 88', '10-07' if deko else '55-20', kana='う', w=.44, h=.22, holder=False, fine=False)); one = total(*one); sym = total(*parts)
     return total(sym, one), dict(size=[w, 3.35, L], tail=[.83, .74, zr], head=[.83, .91, zf]), one, sym
 def star(x, y, a, b): return Polygon([(x + (a if i % 2 == 0 else b) * math.sin(math.pi * i / 5), y + (a if i % 2 == 0 else b) * math.cos(math.pi * i / 5)) for i in range(10)])
 def poly_lamp(p, r, tag, face='x'):
@@ -140,7 +150,7 @@ def coach():
     L, w = 10.8, 2.46; zf, zr = -5.36, 5.36; hw = w / 2; ax = (-3.0, 2.75); Rw = .48; h = 3.22
     nose = curve((.35, .05), (.7, .0), (1.2, .02), (3.2, .34)); tail = curve((.35, .04), (.7, .0), (1.6, .0), (3.2, .12)); side = curve((.35, .02), (.8, .0), (1.6, .0), (3.2, .10))
     plan, sh, s, top = bigbox(L, w, .34, h, zf, zr, .28, (0, .14, .30, .45, .62, .80, 1, 1.5, 2), side, [ax[0] - .56, ax[0], ax[0] + .56, 0, ax[1] - .56, ax[1], ax[1] + .56], rs=.16, nose=nose, tail=tail); parts = []
-    for z in ax: s, e = arch(s, z, Rw, Rw * 1.14, inn=.8, segs=14); parts.append(e)
+    for z in ax: s, e = arch(s, z, Rw, Rw * 1.14, inn=.8, segs=(14, 12, 7)[LEVEL[0]]); parts.append(e)
     ys0, ys1 = 1.62, 2.62; wins = [rrect(-4.30 + i * 1.22, ys0, -4.30 + i * 1.22 + 1.14, ys1, .05) for i in range(8)]
     curt = [rrect(-4.30 + i * 1.22 + .02, ys0 + .02, -4.30 + i * 1.22 + (1.12 if i not in (2, 5) else .52), ys1 - .02, .04) for i in range(1, 8)]
     band_ = rpoly([(-9, .92), (-1.5, .92), (1.0, 1.36), (9, 1.36), (9, 1.50), (.9, 1.50), (-1.6, 1.06), (-9, 1.06)], .01); band2 = rpoly([(-9, .74), (-1.4, .74), (1.1, 1.18), (9, 1.18), (9, 1.28), (1.05, 1.28), (-1.5, .84), (-9, .84)], .01)
@@ -151,12 +161,18 @@ def coach():
     s = cut(s, FRONT, [(sbox(-2, .80 + i * .10, .78, .84 + i * .10), 'gap') for i in range(5)], where=lambda c, n, t: t == 'soft' and c[2] > 5 and c[1] > .6); s = cut(s, FRONT, [(sbox(.06, 1.78, .90, 2.46), 'curtain')], where=lambda c, n, t: t == 'glass' and n[2] > .2)
     parts += [s, top, rbox((.55, h - .03, 1.2), (.5, .16, 1.8), .05, 'paint'), rbox((hw + .14, 2.25, zf + .10), (.16, .42, .14), .04, 'trim'), tube([(hw - .12, 2.75, zf + .4), (hw + .14, 2.6, zf + .1), (hw + .14, 2.4, zf + .1)], .02, 4, 'trim', False), floor(plan, .36, ax, Rw * 1.16, inn=.8)]
     parts += [tyre(ax[0], hw - .16, Rw, .28)] + [tyre(ax[1], hw - .22, Rw, .42)] + [poly_lamp((x, h - .06, zr - .16), .045, 'lampA', 'z') for x in (.5, .95)]
-    sym = total(*parts); one = [flat(fit(glyphs('夜行 潮風ゆき', .17, bold=.004), .96), (0, 2.71, zr - .045), 'soot'), plate_((0, .60, zr + .012), '湾岸 22', '42-31', kana='か', w=.44, h=.22, holder=False)]
+    sym = total(*parts); one = [flat(fit(glyphs('夜行 潮風ゆき', .17, bold=.004), .96), (0, 2.71, zr - .045), 'soot'), plate_((0, .60, zr + .012), '湾岸 22', '42-31', kana='か', w=.44, h=.22, holder=False, fine=False)]
     for d in (-1, 1): one.append(flat(glyphs('ツキヨ観光', .29, bold=.009), (d * (hw + .006), .74, 1.22), 'shop', (d, 0, 0)))
     one = total(*one); return total(sym, one), dict(size=[w, h, L], tail=[1.06, 1.17, zr], head=[.83, .76, zf]), one, sym
 
-def build(kind):
+def make(kind):
     f = {'sedan': lambda: saloon(), 'taxi': lambda: saloon(4.6, 1.72, 1.50, 2.68, 'taxi'), 'police': lambda: saloon(4.8, 1.76, 1.44, 2.75, 'police'), 'truck': lambda: lorry(False), 'deko': lambda: lorry(True), 'bus': coach,
          'kei': lambda: boxcar(3.38, 1.47, 1.50, (-1.10, 1.14), .275, .955, 1, .72, 'kei'), 'van': lambda: boxcar(4.68, 1.69, 1.98, (-1.42, 1.15), .325, 1.06, 0, .58, 'van')}[kind]
     _, info, one, sym = f(); info = dict(axles=[0, 0], track=[0, 0], tyre=.3, wide=[1, 1], exhaust=[], **info)
     return dict(info=info, groups=dict(body=(sym, True), one=(one, False)))
+
+def build(kind):
+    """Up close, and a plain version for further away: no seams, no small parts, the same colours in the same places."""
+    LEVEL[0] = 1; near = make(kind); LEVEL[0] = 2; far = make(kind); LEVEL[0] = 0; s, o = far['groups']['body'][0], far['groups']['one'][0]
+    for q in (s, o): q.tag = [t.split('@')[0] for t in q.tag]
+    s = s.without('under'); near['groups'].update(far=(s, True), farone=(o, False)); return near

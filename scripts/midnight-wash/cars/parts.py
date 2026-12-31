@@ -90,7 +90,7 @@ def wiper(a, b, tag='trim', lift=.012):
 
 def seat(x, z, y=.24, bucket=False, tag='seat', h=.62):
     """Front seat, seen mostly from behind: shoulders, a stitched panel, and a head rest on two posts. A bucket is one piece with holes for the belts."""
-    lean = lambda s: s.turn('x', .22, (0, .05, .02)); lace = tag == 'lace'
+    h *= .80; lean = lambda s: s.turn('x', .20, (0, .05, .02)).move((0, 0, .11)); lace = tag == 'lace'
     def slab(pts, d, t, z=0, r=.03):
         a = rpoly(pts, r); f, b = flat(a, (0, 0, z + d / 2), t), flat(a, (0, 0, z - d / 2), t, (0, 0, -1)); ring = list(a.exterior.coords); w = [(np.array([p[0], p[1], z + d / 2]), np.array([q[0], q[1], z + d / 2]), np.zeros(3), np.zeros(3)) for p, q in zip(ring[:-1], ring[1:])]
         return total(f, b, walls(w, lambda p, n: np.array([0, 0, -d]), t))

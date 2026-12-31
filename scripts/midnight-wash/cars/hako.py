@@ -59,7 +59,7 @@ def build():
     parts += rk
     X = surface_x(s); parts += [handle(-.52, .735, X(-.52, .735), 'chrome', .11), handle(-.26, .735, X(-.26, .735), 'chrome', .11),
               total(tube([(.66, 1.00, -1.22), (.76, 1.16, -1.30)], .009, 4, 'chrome', False), rbox((.775, 1.20, -1.30), (.12, .17, .05), .022, 'trim'), flat(rrect(-.05, -.075, .05, .075, .02), (.775, 1.20, -1.273), 'chrome')),
-              seat(.31, -.42, y=.52, h=.56), rbox((0, .80, .2), (1.2, .4, .10), .03, 'seat'), rbox((0, .90, -1.18), (1.15, .18, .26), .06, 'cabin'), rbox((0, .62, .9), (1.2, .5, 1.1), .03, 'cabin')]
+              seat(.31, -.42, y=.46, h=.56), rbox((0, .80, .2), (1.2, .4, .10), .03, 'seat'), rbox((0, .90, -1.18), (1.15, .18, .26), .06, 'cabin'), rbox((0, .62, .9), (1.2, .5, 1.1), .03, 'cabin')]
     sym = total(*parts)
     def chochin(x, y, z, r=.085, h=.20, tag='lampR', char='麺'):
         """Paper lantern: ribbed, black caps, one character."""
@@ -67,15 +67,51 @@ def build():
         t = ['trim', 'trim'] + [tag] * 8 + ['trim', 'trim']; b = lathe(prof, 14, t, 'y').move((x, y, z))
         return total(b, flat(glyphs(char, .10, bold=.002), (x, y, z + r + .006), 'soot'), tube([(x, y + h / 2, z), (x, y + h / 2 + .06, z)], .004, 4, 'trim', False))
     zr = 1.665
-    one = total(plate((-.0, .335, zr + .062), '湾岸 40', '80-80', kana='そ', yellow=True), plate((0, .348, -1.645), '湾岸 40', '80-80', n=(0, 0, -1), kana='そ', yellow=True), driver(.31, -.40, y=.52, wheel_y=.36, wheel_z=-.40, hair='bun'),
-pipe(-.40, .20, 1.72, .024, .2), rbox((-.2, 1.045, .8), (.5, .36, .5), .02, 'wood'), rbox((.33, 1.01, .95), (.36, .28, .4), .02, 'crate'),
+    one = total(plate((-.0, .335, zr + .062), '湾岸 40', '80-80', kana='そ', yellow=True), plate((0, .348, -1.645), '湾岸 40', '80-80', n=(0, 0, -1), kana='そ', yellow=True), driver(.31, -.40, y=.44, wheel_y=.42, wheel_z=-.40, hair='bun'),
+pipe(-.40, .20, 1.72, .024, .2), rbox((-.24, 1.00, .8), (.48, .36, .5), .02, 'wood'), rbox((.33, .93, .95), (.36, .28, .4), .02, 'crate'),
                 wiper((-.30, 1.03, -1.50), (.10, 1.10, -1.475)), wiper((.10, 1.03, -1.505), (.46, 1.10, -1.44)), tube([(-.62, .97, -1.30), (-.70, 1.75, -1.18)], .004, 4, 'chrome', False))
-    def shop(tail_, flank_, char, glow, load):
+    def swirl(x, y, r):
+        """A slice of naruto: a frilled white round with a pink curl."""
+        rim_ = Polygon([(x + r * (1 + .07 * math.cos(9 * a)) * math.cos(a), y + r * (1 + .07 * math.cos(9 * a)) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 36, endpoint=False)]); c = LineString([(x + r * (.08 + .60 * t) * math.cos(9.5 * t - .6), y + r * (.08 + .60 * t) * math.sin(9.5 * t - .6)) for t in np.linspace(0, 1, 26)]).buffer(r * .085); return rim_, c
+    def mark(x, y, r, at, n):
+        a, c = swirl(x, y, r); return total(flat(a.difference(c), at, 'decal', n), flat(c, at, 'pink', n))
+    def shop(tail_, flank_, load):
         """Whose van it is: lettering, a lantern, and what's on the roof."""
-        return total(chochin(-.50, 1.58, zr + .06, tag=glow, char=char), tube([(-.50, 1.74, zr - .05), (-.50, 1.74, zr + .07)], .007, 4, 'chrome', False), flat(glyphs(tail_, .165, bold=.008), (0, .685, zr + .003), 'letter'),
+        return total(tube([(-.50, 1.76, zr - .05), (-.50, 1.76, zr + .07)], .008, 4, 'chrome', False), flat(glyphs(tail_, .175, bold=.009), (-.11 if len(tail_) > 2 else -.10, .690, zr + .003), 'letter'),
                      *[flat(fit(glyphs(flank_, .215, bold=.011), .90), (d * (X(.98, .62) + .004), .655, .13), 'letter', (d, 0, 0)) for d in (-1, 1)], *load)
-    soba = shop('はこ屋', '中華そば', '麺', 'lampR', [rbox((-.18, 1.985, .40), (.46, .20, .62), .012, 'wood'), rbox((-.18, 2.09, .40), (.42, .02, .58), .006, 'soot'), rbox((.24, 1.965, .15), (.32, .16, .44), .012, 'crate'), rbox((.22, 1.955, .70), (.34, .14, .40), .012, 'wood')])
-    fish = shop('磯部', '鮮魚直送', '魚', 'lampB', [rbox((-.02, 1.975, z), (.86, .17, .40), .02, 'decal') for z in (-.15, .28, .71)] + [rbox((-.02, 2.065, z), (.88, .03, .42), .01, 'pic1') for z in (-.15, .28, .71)])
+    def bowl(r=.35, h=.24):
+        """The sign on the roof: a fibreglass bowl of noodles, tipped back so the car behind can see what's in it."""
+        o = lathe([(-.045, .15), (0, .15), (.012, .17), (.06, .245), (.13, .305), (.20, r - .012), (h, r), (h + .006, r - .012), (h - .02, r - .03), (h - .035, 0)], 28, ['crate', 'crate', 'crate', 'crate', 'crate', 'decal', 'crate', 'crate', 'pic4'], 'y'); y = h - .030; parts = [o]
+        for i in range(12): a = i * math.pi / 6; k = lambda q: np.array([(r + .002) * math.cos(q), 0, (r + .002) * math.sin(q)]); parts.append(flat(sbox(-.045, -.012, .045, .012).difference(sbox(-.030, -.004, .030, .02)), k(a) + [0, h - .02, 0], 'crate', (math.cos(a), -.10, math.sin(a))))
+        for i in range(7): z = -.17 + i * .045; w_ = math.sqrt(max(0, (r - .06) ** 2 - z * z)) * .9; parts.append(tube([(-w_ + w_ * 2 * t, y + .012 + .010 * math.sin(t * 14 + i * 2), z + .014 * math.sin(t * 11 + i)) for t in np.linspace(0, 1, 9)], .013, 4, 'stripe2', False))
+        for x, z, t in ((-.17, .16, .2), (.02, .22, -.1)):      # two halves of egg
+            parts += [lathe([(0, .078), (.030, .074), (.052, .045), (.058, 0)], 14, 'decal', 'y').scale((1.2, 1, .95)).flip().scale((1, -1, 1)).move((x, y + .058, z)) if False else lathe([(0, .078), (.040, .074), (.048, .060), (.048, 0)], 16, 'decal', 'y').scale((1.2, 1, .95)).move((x, y, z)), lathe([(.046, .040), (.058, .030), (.062, 0)], 12, 'kin', 'y').move((x, y, z))]
+        for x, z, q in ((.19, .10, .3),):                                  # naruto, leaning on the rim
+            a, c = swirl(0, 0, .095); parts.append(total(lathe([(-.016, .094), (.016, .094)], 18, 'decal', 'z'), flat(a.difference(c), (0, 0, .018), 'decal'), flat(c, (0, 0, .018), 'pink')).turn('x', -.75).move((x, y + .055, z)))
+        parts += [rbox((-.10 + .11 * i, y + .10, -.25 + .012 * i), (.17, .30, .008), .003, 'nori', rot=[('x', -.18), ('z', -.12 + .2 * i)]) for i in range(2)]
+        parts += [rbox((x, y + .028, z), (.030, .018, .030), .004, 'leaf', rot=[('y', x * 9)]) for x, z in ((-.02, .02), (.05, .08), (-.07, .07), (.10, -.02), (.0, .12), (-.11, -.02))]
+        parts += [tube([(.02 + d, y + .05, -.05), (.34 + d * 1.6, y + .24, -.13)], [.007, .011], 5, 'crate') for d in (0, .045)]
+        return total(*parts)
+    def tai():
+        """The sign on the roof: a sea bream, tail up, as on a feast day."""
+        S = 11; xs = np.linspace(-.40, .27, S); hh = [.03, .12, .175, .20, .205, .19, .16, .12, .085, .055, .042]; body_ = total()
+        up_ = lambda x: .10 * max(0, (x + .02) / .3) ** 2; P = lambda u, i: (float(xs[i]), up_(xs[i]) + hh[i] * math.sin(u) * (1 if math.sin(u) > 0 else .86), .34 * hh[i] * math.cos(u))
+        q = grid(lambda i, u: P(u, int(round(i))), list(range(S)), np.linspace(0, 2 * math.pi, 15), 'crate', vrange=(-9, 9)); m = q.P.mean(1); c = np.stack([m[:, 0], np.array([up_(x) for x in m[:, 0]]), m[:, 2] * 0], 1); q = q.flip() if np.einsum('ij,ij->i', m - c, q.N.mean(1)).sum() < 0 else q
+        q.tag = ['pink' if p[:, 1].mean() < up_(p[:, 0].mean()) - .07 else t for p, t in zip(q.P, q.tag)]
+        both = lambda sh, t, z=0.0: total(flat(sh, (0, 0, .006 + z), t), flat(affinity.scale(sh, -1, 1, origin=(0, 0)), (0, 0, -.006 - z), t, (0, 0, -1)))
+        tail_f = Polygon([(.24, .11), (.30, .20), (.42, .36), (.45, .30), (.40, .17), (.50, .06), (.47, .00), (.33, .04), (.25, .05)]); fin = Polygon([(-.24, .15), (-.20, .26), (-.12, .235), (-.09, .285), (.0, .25), (.03, .28), (.10, .22), (.20, .16), (.16, .10), (-.05, .15)]); bel = Polygon([(-.06, -.15), (.02, -.25), (.09, -.21), (.10, -.10)])
+        side_ = [flat(disc(-.265, .045, .036, 14), (0, 0, d * .062), 'decal', (0, 0, d)) if d > 0 else flat(disc(.265, .045, .036, 14), (0, 0, d * .062), 'decal', (0, 0, d)) for d in (-1, 1)] + [flat(disc(-.268, .045, .019, 10), (0, 0, .065), 'soot'), flat(disc(.268, .045, .019, 10), (0, 0, -.065), 'soot', (0, 0, -1))]
+        gill = [flat(LineString([(-.155, .13), (-.115, .04), (-.15, -.07)]).buffer(.008), (0, 0, .072), 'soot')] + [flat(LineString([(x, y - .028), (x + .022, y), (x, y + .028)]).buffer(.0055), (0, 0, .076), 'kin') for x, y in ((-.05, .06), (.03, .06), (-.01, .0), (.07, .01), (.11, .07), (-.06, -.05), (.03, -.06))]
+        return total(q, both(tail_f, 'crate'), both(fin, 'crate'), both(bel, 'crate'), *side_, *gill, tube([(-.10, -.16, 0), (-.10, -.34, 0)], .014, 5, 'chrome', False), tube([(.12, -.10, 0), (.12, -.34, 0)], .014, 5, 'chrome', False)).scale(1.12)
+    cradle = [rbox((d * .20, 1.90, .60), (.05, .05, .56), .008, 'wood') for d in (-1, 1)]
+    soba = shop('はこ屋', '中華そば', [bowl().turn('x', .50).move((.02, 1.955, .62)), *cradle, rbox((-.02, 1.955, -.15), (.70, .15, .42), .012, 'wood'), rbox((-.02, 2.035, -.15), (.66, .02, .38), .006, 'soot'), mark(0, 0, .085, (.445, .690, zr + .003), (0, 0, 1)), *[mark(0, 0, .105, (d * (X(1.33, .90) - .012), .905, 1.36), (d, .12, 0)) for d in (-1, 1)]])
+    wv = LineString([(x, .80 + .0 * x + .030 * math.sin(x * 14)) for x in np.linspace(-.52, .52, 40)]).buffer(.012)
+    fish = shop('磯部', '鮮魚直送', [tai().turn('y', -.10).move((.0, 2.14, .86)), *[rbox((-.02, 1.955, z), (.86, .13, .40), .02, 'decal') for z in (-.15, .28)], *[rbox((-.02, 2.030, z), (.88, .03, .42), .01, 'pic1') for z in (-.15, .28)], flat(disc(.30, .69, .085, 22), (0, 0, zr + .003), 'crate')])
+    # the night nurse's: no shop, just the moon she works under
+    moon = lambda x, y, r: disc(x, y, r, 30).difference(disc(x + r * .42, y + r * .22, r * .84, 26)); st = lambda x, y, r: Polygon([(x + r * (1 if i % 2 == 0 else .42) * math.sin(math.pi * i / 5), y + r * (1 if i % 2 == 0 else .42) * math.cos(math.pi * i / 5)) for i in range(10)])
+    night = unary_union([moon(0, 0, .15), st(.17, .09, .038), st(.27, -.02, .026), st(.13, -.10, .022)])
+    moon_ = total(flat(night, (-.12, .690, zr + .003), 'letter'), *[flat(affinity.scale(night, 1.25, 1.25, origin=(0, 0)), (d * (X(.98, .62) + .004), .600, .10), 'letter', (d, 0, 0)) for d in (-1, 1)], tube([(-.50, 1.76, zr - .05), (-.50, 1.76, zr + .07)], .008, 4, 'chrome', False), rbox((0, 1.955, .40), (.52, .11, 1.5), .04, 'decal'), *[rbox((0, 1.955, z), (.535, .125, .06), .02, 'crate') for z in (-.1, .4, .9)])
+    lamps = {k: chochin(-.50, 1.60, zr + .07, tag=t, char=c) for k, t, c in (('soba', 'lampR', '麺'), ('fish', 'lampB', '魚'), ('moon', 'lampW', '夜'))}
     slow, fast = wheel(R, .162, .145, 'steel', lip=.012, spokes='paint2w', face='chrome')
-    info = dict(axles=[AF, AR], track=[.605, .605], tyre=R, wide=[1, 1], size=[1.40, 1.83, 3.28], tail=[.612, .70, 1.67], head=[lx, ly, zf - .05], exhaust=[[-.40, .20, 1.74]])
-    return dict(info=info, groups=dict(body=(sym, True), one=(one, False), soba=(soba, False), fish=(fish, False), glass=(g, True), wheel=(slow, False), fast=(fast, False)))
+    info = dict(axles=[AF, AR], track=[.605, .605], tyre=R, wide=[1, 1], size=[1.40, 1.83, 3.28], tail=[.612, .70, 1.67], head=[lx, ly, zf - .05], exhaust=[[-.40, .20, 1.74]], lantern=[-.50, 1.76, zr + .07])
+    return dict(info=info, groups=dict(body=(sym, True), one=(one, False), soba=(soba, False), fish=(fish, False), moon=(moon_, False), **{k + '.lamp': (v, False) for k, v in lamps.items()}, glass=(g, True), wheel=(slow, False), fast=(fast, False)))

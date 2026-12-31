@@ -10,14 +10,15 @@ from extras import fitout
 from stance import tuck
 import parts
 HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro']
+FAR = dict(dist=.03, bend=50, edge=.018, passes=12)
 FOUR = ['oukan', 'kaku']
 here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../../../src/prototypes/midnight-wash/cars/cars.bin'); CACHE = os.environ.get('CARS_CACHE', '/tmp/midnight-wash-cars'); CACHE += '/' + hashlib.md5(open(os.path.join(here, 'slots.py'), 'rb').read()).hexdigest()[:8]; os.makedirs(CACHE, exist_ok=True)     # slot numbers are baked in
 
 def one(cid):
     t = time.time(); c = importlib.import_module(cid if cid in HERO else 'saloons' if cid in FOUR else 'people' if cid == 'people' else 'traffic').build(*([] if cid in HERO else [cid]))
     if cid in HERO + FOUR: c['info']['seat'] = [round(v, 3) for v in parts.SEAT]; c = tuck(cid, c); c['groups'].update(fitout(cid, c))
-    fine = dict() if cid in HERO + FOUR + ['people'] else dict(dist=.007, bend=12, edge=.005) if cid in ('truck', 'deko', 'bus') else dict(dist=.004, bend=9, edge=.003)
-    c = {'info': c['info'], 'groups': {k: group(slim(s, **fine), sym) for k, (s, sym) in c['groups'].items()}}; pickle.dump(c, open(f'{CACHE}/{cid}.pkl', 'wb')); report(cid, c); print(f'   {time.time() - t:.1f}s'); return cid
+    fine = dict() if cid in HERO + FOUR + ['people'] else dict(dist=.012, bend=22, edge=.010, passes=10) if cid in ('truck', 'deko', 'bus') else dict(dist=.007, bend=12, edge=.006) if cid == 'van' else dict(dist=.004, bend=9, edge=.003)
+    c = {'info': c['info'], 'groups': {k: group(slim(s, **(FAR if k.startswith('far') else fine)), sym) for k, (s, sym) in c['groups'].items()}}; pickle.dump(c, open(f'{CACHE}/{cid}.pkl', 'wb')); report(cid, c); print(f'   {time.time() - t:.1f}s'); return cid
 
 if __name__ == '__main__':
     try: from traffic import KINDS

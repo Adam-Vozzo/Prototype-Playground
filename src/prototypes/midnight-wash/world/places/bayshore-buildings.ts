@@ -103,7 +103,7 @@ export function shed(site: Site, at: At, half: number, r: Rng): void {
   t.use({ color: c, kind: K.WINDOWS, seed: r.next(), glow: 0.35 }).wall(L ? [-0.05, z1 - 16] : [-0.05, z0 + 16], L ? [-0.05, z0 + 16] : [-0.05, z1 - 16], g + H - 5, g + H - 2.6, [0, 0, Math.round((l - 32) / 2.2), 1]);
   t.use({ color: shade(c, 0.6), kind: K.METAL }).box(-4.4, 0, z0 + 4, z1 - 4, g + 5.4, g + 5.8, 'nrftb').use({ color: [1, 0.74, 0.4], glow: 0.62 }).wall(L ? [-0.07, 6] : [-0.07, -2], L ? [-0.07, -2] : [-0.07, 6], g, g + 5);
   for (let e = z0 + 8; e < z1 - 4; e += 13) { t.use({ color: [1, 0.86, 0.6], glow: 1 }).box(-0.9, -0.2, e - 0.4, e + 0.4, g + H - 1.6, g + H - 1.2, 'nrfob'); t.light(-0.9, e, g + H - 1.5, [0.95, 0.6, 0.28], 1.8).light(-2, e, g + 4, [0.18, 0.1, 0.04], 8, 0); }
-  if (r.chance(0.4)) hoarding(site, t, 'n', w * 0.42, z0 + 6, g + H + 2.4, 15, site.poster(), r);
+  const ad = r.chance(0.7) ? site.poster() : null; if (ad) hoarding(site, t, 'n', w * 0.42, z0 + 6, g + H + 2.4, 15, ad, r);
 }
 
 /** Pipes, columns, tanks and stacks, and a small light on every landing. */
