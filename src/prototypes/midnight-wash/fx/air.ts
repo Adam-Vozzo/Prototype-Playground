@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lerp } from '../core/rng';
 import { LIGHT, NOISE } from '../paint/materials';
 import { fxUniforms, layer, PAINT_OUT } from './brush';
 
@@ -68,8 +69,10 @@ void main() {
   }
 
   /** What's in the wind: how much 0–1, size in metres, how far it flutters, strength, and two colours. */
-  carry(much: number, size: number, flutter: number, a: number, r: number, g: number, b: number, r2: number, g2: number, b2: number): void {
-    this.u.uLeaf.value.set(much, size, flutter, a); this.u.uLeafA.value.set(r, g, b); this.u.uLeafB.value.set(r2, g2, b2);
+  carry(much: number, size: number, flutter: number, a: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, dt: number): void {
+    // The next road has other leaves: these turn into those over a second, never in a frame.
+    const k = this.first ? 1 : 1 - Math.exp(-dt / 0.4), L = this.u.uLeaf.value, A = this.u.uLeafA.value, B = this.u.uLeafB.value;
+    L.set(lerp(L.x, much, k), lerp(L.y, size, k), lerp(L.z, flutter, k), lerp(L.w, a, k)); A.set(lerp(A.x, r, k), lerp(A.y, g, k), lerp(A.z, b, k)); B.set(lerp(B.x, r2, k), lerp(B.y, g2, k), lerp(B.z, b2, k));
   }
 
   /** Where no rain falls: the end of the road and the car ahead, in halves of the picture's short side. */

@@ -3,6 +3,7 @@ import { trafficLamps, type CarModel } from '../cars/cars';
 import { LAMPS } from '../core/leg';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { CarState, PlaceId, RoadFrame, SimEvent } from '../core/types';
+import { weatherNow } from '../core/weather';
 import { lampLit, shared } from '../paint/materials';
 import { crossings } from '../world/road/layout';
 import type { Sim } from '../sim/sim';
@@ -60,7 +61,7 @@ export class Fx {
   update(sim: Sim, you: CarModel, rival: CarModel | null, camera: THREE.PerspectiveCamera, dt: number, rate = 1): void {
     // Everything here keeps the game's time, so what's in the air hangs when the road slows down. Shapes are still redrawn 12 times one of your seconds.
     dt *= rate; const twos = TWOS / clamp(rate, 0.2, 1);
-    const c = sim.car, r = sim.rival, W = c.leg.spec.weather, eye = this.v.setFromMatrixPosition(camera.matrixWorld), size = this.calm ? 0.75 : 1;
+    const c = sim.car, r = sim.rival, W = weatherNow(sim), eye = this.v.setFromMatrixPosition(camera.matrixWorld), size = this.calm ? 0.75 : 1;
     this.t += dt; fxUniforms.uFrame.value = Math.floor(this.t * TWOS); fxUniforms.uAspect.value = camera.aspect;
     if (sim.time !== this.simTime && JUICE) { this.simTime = sim.time; this.touch.what = -1; this.fatal = false; for (const e of sim.events) if (e.t === 'wrecked') this.fatal = true; for (const e of sim.events) this.event(e, sim, you, size); }
     const open = 1 - shared.uTunnel.value; this.solid.begin(); this.light.begin();
@@ -77,7 +78,7 @@ export class Fx {
     this.lamps(sim, you, rival, W.rain, W.fog, open, eye, dt);
     this.exhaust(c, you, dt); if (r && rival && r.boosting) this.flame(r, rival, 0);
     this.slip(sim); this.moths(c, W.rain);
-    const w = WIND[c.leg.spec.place]; this.air.carry(w[0] * (1 - W.rain * 0.8) * open, w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9]);
+    const w = WIND[c.leg.spec.place]; this.air.carry(w[0] * (1 - W.rain * 0.8) * open, w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], dt);
     this.ahead(sim, camera); this.air.clearing(this.view[0]!, this.view[1]!, this.view[2]!, this.view[3]!);
     this.air.update(camera, clamp(W.rain * 1.05, 0, 1) * open * (this.calm ? 0.55 : 1), c.s - 5, c.d, 1.2, dt);
     this.picture(sim, camera, dt);
@@ -104,7 +105,7 @@ export class Fx {
         for (let i = 0; i < 9; i++) { const p = this.on(c, spread(0.8), 0.25, 2.2); this.solid.add(this.q.at(L, p.s, p.d, p.h).go(c.vs * 0.86 - R() * 3, spread(5), R() * 1.2).look(S.PUFF, 0.26 * size, 3, 0.4 + R() * 0.2, 0.8).tint(0.95, 0.9, 0.92).feel(0.3)); }
       } break;
       case 'slide': if (e.on) for (let i = 0; i < 4; i++) this.puff(c, you.points.tyres[2 + (i & 1)], (0.75 + i * 0.1) * size, 0.95, i * 0.045);
-        else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.018, L.spec.weather.wet > 0.4); } }
+        else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.018, shared.uWet.value > 0.4); } }
         break;
       case 'overheat': this.steam = 1.6; for (let i = 0; i < 8; i++) this.vapour(c, 0.95, 0.9, 1.4 * size, 0.8, i * 0.02); break;
       case 'flash': this.beam = 1; break;
@@ -113,7 +114,7 @@ export class Fx {
         if (e.phase === 'win') this.splash(c, size); break;
       case 'pass': if (e.you) { for (const side of [-1, 1]) for (let i = 0; i < 4; i++) this.light.add(this.q.at(L, c.s + 2 - i, c.d + side * 1.2, 0.3 + i * 0.3).go(c.vs * 0.5, side * 0.8, 0).look(S.SWISH, 0.07, 1.3, 0.28, 0.7).tint(1.5, 1.2, 0.9).feel(0.5, 0, 0, 0.12)); this.rush = Math.max(this.rush, 0.6); } break;
       case 'kick': this.rush = Math.max(this.rush, 0.35 + e.power * 0.5); if (e.why !== 'boost') this.pop = 0.12 + 0.1 * e.power; break;
-      case 'joint': if (L.spec.weather.wet > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.015, true); } break;
+      case 'joint': if (shared.uWet.value > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.015, true); } break;
       case 'challenge': this.dare = 0.6; break;
       case 'guard': this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.7).go(c.vs, c.vd, 0).look(S.STAR, 1.5 * size, 0.7, 0.18).tint(0.35, 0.9, 1.5)); break;
       case 'round': this.gold = 1; this.blot.t = 0.25; this.blot.win = true; this.blot.seed = R(); break;
@@ -209,7 +210,7 @@ export class Fx {
   }
 
   private tyres(c: CarState, m: CarModel, slot: number, size: number, dt: number): void {
-    const wet = c.leg.spec.weather.wet, T = m.points.tyres, dead = slot === 0 && this.crash.t >= 0 && this.crash.t < 2 ? 0.8 * smooth(1, 4, c.speed) : 0, hard = c.braking && c.ax < -13 && c.speed > 12 ? 0.4 : 0, I = Math.max(dead, c.slide * smooth(7, 20, c.speed), hard, (c.bite - 0.86) * 2 * smooth(12, 24, c.speed));
+    const wet = shared.uWet.value, T = m.points.tyres, dead = slot === 0 && this.crash.t >= 0 && this.crash.t < 2 ? 0.8 * smooth(1, 4, c.speed) : 0, hard = c.braking && c.ax < -13 && c.speed > 12 ? 0.4 : 0, I = Math.max(dead, c.slide * smooth(7, 20, c.speed), hard, (c.bite - 0.86) * 2 * smooth(12, 24, c.speed));
     if (I > 0.14) {
       const n = this.due(slot, 27 * I * lerp(1, 0.4, wet) * (this.calm ? 0.6 : 1), dt);
       for (let i = 0; i < n; i++) this.puff(c, T[2 + ((this.debt[slot + 1]! += 1) & 1)] ?? T[0], size * (0.45 + 0.75 * I) * lerp(1, 0.75, wet), (0.3 + 0.65 * I) * lerp(1, 0.6, wet));
@@ -377,7 +378,7 @@ export class Fx {
     const r = sim.rival; if (r && r.leg === c.leg) { const g = r.s - c.s; if (g > 2 && g < 40 && g < best && Math.abs(r.d - c.d) < 2.2) { best = g; d = r.d; w = 1.75; len = 4.3; top = 1.2; } }
     if (best > 1e8) return;
     // They start on its shoulders and slide apart over your bonnet: gone before your nose, or past your doors, never on the glass.
-    const room = Math.max(0.8, best - len / 2 - 0.6), n = this.calm ? 4 : 8, back = 1 - 0.55 * c.leg.spec.weather.rain;
+    const room = Math.max(0.8, best - len / 2 - 0.6), n = this.calm ? 4 : 8, back = 1 - 0.55 * shared.uRain.value;
     for (let i = 0; i < n; i++) {
       const u = (this.t * (1.5 + (i % 3) * 0.35) + i * 0.381) % 1, side = i & 1 ? 1 : -1, low = (i * 0.43) % 1, x = side * w * (0.46 + 0.1 * low), h = 0.4 + low * (top - 0.35), L = Math.min(room, 1.4 + 2.2 * u);
       const s = c.s + best - len / 2 - u * (room - L * 0.5); this.light.draw(S.AIR, c.leg, s, lerp(d + x, c.d + x * 1.95, u), h * (1 - 0.2 * u), 0.2 + 0.2 * u, -L, x * 0.55 * u, 0.08, 0.6, 0.72, 0.9, Math.sin(3.1416 * u) * 0.85 * c.draft * back, (i * 0.618) % 1);

@@ -257,19 +257,17 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
   return m;
 }
 
-/** Eases from place to place and into weather, so a fork never snaps the sky to another colour. */
+/** Eases from place to place, so a fork never snaps the sky to another colour. Weather comes in already eased (core/weather.ts). */
 export class Night {
   readonly at: PlaceMix = only('bayshore');
-  private weather: Weather = { rain: 0, wet: 0, fog: 0 };
   private fresh = true;
   private readonly now = palette();
-  /** Take on the next place and weather at once. */
+  /** Take on the next place at once. */
   snap(): void { this.fresh = true; }
   /** This frame's colours. The same object every time: read it now, or copy it. */
   mood(clock: number, place: PlaceId, weather: Weather, dt: number): Mood {
-    const k = this.fresh ? 1 : 1 - Math.exp(-dt / 2.6), w = this.weather; this.fresh = false;
+    const k = this.fresh ? 1 : 1 - Math.exp(-dt / 2.6); this.fresh = false;
     for (const p of ORDER) this.at[p] = lerp(this.at[p], p === place ? 1 : 0, k);
-    w.rain = lerp(w.rain, weather.rain, k); w.fog = lerp(w.fog, weather.fog, k); w.wet = weather.wet;
-    return moodAt(clock, this.at, w, this.now);
+    return moodAt(clock, this.at, weather, this.now);
   }
 }
