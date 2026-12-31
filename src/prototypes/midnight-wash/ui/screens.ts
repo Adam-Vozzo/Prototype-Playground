@@ -52,7 +52,7 @@ export function settingsPage(d: Desk): HTMLElement {
 /** What everything's on, for the hands in use. */
 const hands = (m: Desk['mode']): HTMLElement => {
   const rows: [Parameters<typeof press>[1], string][] = m === 'touch' ? [['steer', 'Steers'], ['brake', 'Slows. With hard steering, slides'], ['boost', 'Spends nerve on speed'], ['flash', 'Starts a duel']]
-    : [['steer', 'Steer'], ['go', 'Drive'], ['brake', 'Brake'], ['boost', 'Boost'], ['slide', 'Slide'], ['flash', 'Flash, to start a duel'], ['look', 'Look back']];
+    : [['steer', 'Steer'], ['go', 'Drive'], ['brake', 'Brake'], ['boost', 'Boost'], ['slide', 'Slide'], ['flash', 'Start a duel'], ['look', 'Look back']];
   return h('dl', { class: `mw-hands is-${m}` }, ...rows.map(([k, what]) => h('div', {}, h('dt', {}, press(m, k)), h('dd', {}, what))));
 };
 const under = (d: Desk): HTMLElement => el('', text('h3', 'mw-hands-h', 'Under your hands'), hands(d.mode));
