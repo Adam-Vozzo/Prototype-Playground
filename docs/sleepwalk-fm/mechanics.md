@@ -36,4 +36,6 @@ The simulation takes fixed 60 Hz steps. It uses one-unit bins to separate neighb
 
 Velvet leads the flock in all nine dreams. Her wing flick follows a real launch, including the last follower. Trio plays the shade in Other You and Dead Air. The pink lookout rises and the sleeves spread when the number of stolen followers increases. Their different silhouettes leave the original movement, whistle reach, theft and scoring rules intact.
 
-The front, side, rear and calling poses were checked in the renderer, then both characters were checked together in dreams 3 and 9. For a human playtest, try calling and throwing together during a raid on a phone. Can you spot which followers changed sides when the wings are open?
+Velvet takes a narrow step under layered wings. The lantern brightens and the eyespots open while calling. Trio rolls from heel to toe under a vented coat. The satchel stays on the same hip as Trio turns, following the front illustration. The boot test samples both meshes against the ground while walking, running and stopping.
+
+Checked the silhouettes against the front and rear illustrations, then inspected the profiles, overhead view, walking, calling, throwing and theft poses. Both characters appear together in dreams 3 and 9. For a human playtest, try calling and throwing together during a raid on a phone. Can you spot which followers changed sides when the wings are open?

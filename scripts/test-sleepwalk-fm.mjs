@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dreams } from '../src/prototypes/sleepwalk-fm/dreams.ts';
 import { Orbit, radius, normalAt } from '../src/prototypes/sleepwalk-fm/orbit.ts';
-import { Group, Vector3 } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import { velvet, trio } from '../src/prototypes/sleepwalk-fm/captains.ts';
 import { Fold } from '../src/prototypes/sleepwalk-fm/fold.ts';
 import { Flock } from '../src/prototypes/sleepwalk-fm/flock.ts';
@@ -49,6 +49,31 @@ test('Trio follows the shade in both dreams and peeks out on a theft', () => {
       coat.updateMatrixWorld();
       coat.traverse(node => assert.ok(node.matrixWorld.elements.every(Number.isFinite)));
     }
+  }
+});
+
+test('both captains plant a boot through each stride and settle when stopped', () => {
+  for (const captain of [velvet, trio]) {
+    const stage = new Group();
+    const game = new Flock(2);
+    const walker = captain === velvet ? game.player : game.rival;
+    const pose = captain(stage);
+    const boots = ['Left boot', 'Right boot'].map(name => stage.getObjectByName(name));
+    const bounds = new Box3();
+    const lifted = [false, false];
+    for (const speed of [1.5, 6.2, 0]) {
+      walker.vx = 0;
+      walker.vz = speed;
+      for (let i = 0; i < (speed ? 90 : 1); i++) {
+        pose(game, i * dt, dt, false, false);
+        stage.updateMatrixWorld();
+        const soles = boots.map(boot => bounds.setFromObject(boot, true).min.y);
+        assert.ok(Math.abs(Math.min(...soles)) < 0.002, captain.name + ' lost ground contact');
+        if (!speed) assert.ok(Math.max(...soles) < 0.002);
+        soles.forEach((y, index) => { if (y > 0.06) lifted[index] = true; });
+      }
+    }
+    assert.ok(lifted.every(Boolean));
   }
 });
 
