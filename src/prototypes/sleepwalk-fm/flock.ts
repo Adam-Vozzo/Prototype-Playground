@@ -4,7 +4,15 @@ import { dreams } from './dreams.ts';
 // World units, seconds, +z facing the starting camera. Run at 60 Hz.
 type Point = { x: number; z: number };
 type Body = Point & { vx: number; vz: number };
-type Flight = { from: Point & { y: number }; via: Point; to: Point; t: number; duration: number };
+export const releaseTime = 0.11;
+type Flight = {
+  from: Point & { y: number };
+  via: Point;
+  side: number;
+  to: Point;
+  t: number;
+  duration: number;
+};
 export type Fuzzy = Body & {
   y: number;
   state: 'wild' | 'following' | 'flying' | 'tuned';
@@ -82,6 +90,8 @@ export class Flock {
   following = 12;
   tuned = 0;
   thrown = 0;
+  // Separate strokes let one wing finish its follow-through during a volley.
+  readonly castAt = [-Infinity, -Infinity];
   recruited = 0;
   stolen = 0;
   radius = 0;
@@ -266,9 +276,12 @@ export class Flock {
       to.x /= limit;
       to.z /= limit;
     }
+    const wing = (this.thrown + 1) % 2;
+    this.castAt[wing] = this.time;
     fuzzy.flight = {
       from: { x: fuzzy.x, y: fuzzy.y, z: fuzzy.z },
       via: { x: p.x, z: p.z },
+      side: wing ? 1 : -1,
       to,
       t: 0,
       duration: (this.orbit ? 0.77 : this.dream === 4 ? 0.68 : 0.46) + distance(p, to) * 0.025,
@@ -282,18 +295,31 @@ export class Flock {
 
   private fly(a: Fuzzy, f: Flight, dt: number) {
     f.t += dt;
-    const lift = Math.min(1, f.t / 0.11);
-    const u = Math.min(1, Math.max(0, (f.t - 0.11) / f.duration));
+    const lift = Math.min(1, f.t / releaseTime);
+    const u = Math.min(1, Math.max(0, (f.t - releaseTime) / f.duration));
     const target = f.to === this.tv;
-    const x = f.from.x + (f.via.x - f.from.x) * lift + (f.to.x - f.via.x) * u;
-    const z = f.from.z + (f.via.z - f.from.z) * lift + (f.to.z - f.via.z) * u;
+    // Catch at the outer hem, then sweep up and forward with the casting
+    // wing. Freeze the release point even if Velvet turns mid-flight.
+    if (f.t - dt < releaseTime) {
+      const p = this.player,
+        cos = Math.cos(p.angle),
+        sin = Math.sin(p.angle);
+      const arc = Math.max(0, lift * 2 - 1);
+      const across = f.side * (0.87 + 0.23 * Math.sin(arc * Math.PI * 0.7));
+      const ahead = -0.35 + 0.87 * arc;
+      f.via.x = p.x + cos * across + sin * ahead;
+      f.via.z = p.z - sin * across + cos * ahead;
+    }
+    const gather = 1 - (1 - lift) ** 3;
+    const x = f.from.x + (f.via.x - f.from.x) * gather + (f.to.x - f.via.x) * u;
+    const z = f.from.z + (f.via.z - f.from.z) * gather + (f.to.z - f.via.z) * u;
     a.vx = (x - a.x) / dt;
     a.vz = (z - a.z) / dt;
     a.x = x;
     a.z = z;
     a.y =
       f.from.y * (1 - lift) +
-      1.4 * lift * (1 - u) +
+      1.4 * lift * lift * (1 - u) +
       (target ? 3.5 * u : 0) +
       (this.dream === 4 ? 16 : 11) * u * (1 - u);
     if (u < 1) return;
@@ -367,7 +393,8 @@ export class Flock {
       }
       const angle = a.heading + 0.5 * Math.sin(this.time * 7 + a.phase);
       const speed = a.scatter > 0 ? 10 : this.dream === 6 && a.orbit > 0.55 ? 0 : a.speed;
-      if (this.width && (Math.abs(a.x) > this.width - 1 || Math.abs(a.z) > 26)) a.heading = Math.atan2(-a.x, -a.z);
+      if (this.width && (Math.abs(a.x) > this.width - 1 || Math.abs(a.z) > 26))
+        a.heading = Math.atan2(-a.x, -a.z);
       vx = Math.sin(angle) * speed;
       vz = Math.cos(angle) * speed;
       a.y = a.scatter > 0 ? 0.62 * Math.abs(Math.sin(a.scatter * 8)) : 0;

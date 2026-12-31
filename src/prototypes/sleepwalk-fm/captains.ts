@@ -1,7 +1,8 @@
 ﻿import * as T from 'three';
 import { bake, ball, box, group, ink, mesh, random, rod, shadow, tau, v } from './shapes.ts';
-import type { Flock } from './flock.ts';
+import { releaseTime, type Flock } from './flock.ts';
 
+const smooth = T.MathUtils.smoothstep;
 const sides = [-1, 1];
 const cream = 0xffedcc;
 
@@ -275,7 +276,8 @@ function walker(scene: T.Object3D, shade: boolean) {
     0,
     0.032,
   );
-  let phase = 0;
+  const gait = { phase: 0, weight: 0, speed: 0 };
+  const footwork = sides.map(() => ({ kick: 0, tiptoe: 0 }));
   const inverseHip = new T.Quaternion();
   function step(p: Flock['player'] | NonNullable<Flock['rival']>, dt: number, calm: boolean) {
     root.position.set(p.x, 0, p.z);
@@ -283,18 +285,54 @@ function walker(scene: T.Object3D, shade: boolean) {
     root.rotation.y = 'angle' in p ? p.angle : Math.atan2(p.vx, p.vz);
     const speed = Math.hypot(p.vx, p.vz);
     const motion = Math.min(1, speed / 3.2);
-    phase = (phase + dt * tau * Math.min(4.25, speed / (shade ? 1.84 : 2.16))) % tau;
-    const beat = Math.sin(phase);
-    const sway = beat * motion;
-    const bounce = Math.abs(Math.cos(phase)) * motion;
+    const rate = shade
+      ? Math.min(4.25, speed / 1.84)
+      : Math.min(3.36, speed / (1.51 + 0.6 * motion + 0.68 * smooth(speed, 4.2, 8)));
+    const phase = (gait.phase = (gait.phase + dt * tau * rate) % tau);
+    gait.weight = motion;
+    gait.speed = speed;
+    const sway = Math.sin(phase) * motion;
+    let clearance = Infinity;
     boots.forEach(({ hip, foot }, i) => {
-      const s = sides[i],
-        swing = beat * s;
-      // Recover the ankle from its planted heel/toe, keeping the sock length
-      // constant. Velvet crosses her toes; Trio takes a wider, rolling step.
-      const lift = Math.max(0, Math.cos(phase - 0.51) * s) * motion;
-      const angle = -swing * motion * (shade ? 0.54 : 0.632);
-      const roll = angle * (angle < 0 ? 1.17 : 0.825) + lift * 0.072;
+      const s = sides[i];
+      let lift, angle, roll, cross, lateral, toe;
+      if (shade) {
+        lift = Math.max(0, Math.cos(phase - 0.51) * s) * motion * 0.097;
+        angle = -sway * s * 0.54;
+        roll = angle * (angle < 0 ? 1.17 : 0.825) + lift * (0.072 / 0.097);
+        cross = s * 0.034 * Math.max(0, sway * s);
+        lateral = s * 0.248;
+        toe = s * 0.08;
+      } else {
+        // A strut in two halves. Roll through the flat sole, peel the heel
+        // off, then flick the boot past the other ankle and lead with the heel.
+        const cycle = (phase / tau + i * 0.5) % 1;
+        const stance = Math.min(1, 2 * cycle);
+        const pass = Math.max(0, 2 * cycle - 1);
+        const reach = Math.cos(tau * cycle);
+        const swing = Math.sin(Math.PI * pass);
+        const stride = motion * (0.62 + 0.11 * smooth(speed, 7, 11));
+        angle = stride * (cycle < 0.5 ? 2 * stance - 1 : 1 - 2 * smooth(pass, 0.09, 0.91));
+        roll =
+          motion *
+          (cycle < 0.5
+            ? -0.48 * (1 - smooth(stance, 0, 0.36)) + 0.62 * smooth(stance, 0.59, 1)
+            : 0.62 + swing * 0.29 - 1.1 * smooth(pass, 0.26, 0.89));
+        lift = motion * swing * (0.186 - 0.052 * Math.cos(Math.PI * pass));
+        cross = s * motion * (0.085 * swing - 0.18 * Math.max(0, reach));
+        lateral = s * (0.144 - 0.053 * motion * reach * reach) + sway * 0.035;
+        toe = s * (0.08 + motion * (0.19 * swing + 0.15 * reach));
+      }
+      if (!shade) {
+        const { kick, tiptoe } = footwork[i];
+        const rest = 1 - motion;
+        angle += rest * (0.83 * kick + 0.074 * tiptoe);
+        roll += rest * (0.94 * kick + 0.48 * tiptoe);
+        lift += rest * 0.141 * kick;
+        cross += rest * s * 0.19 * kick;
+        toe += rest * s * (0.21 * kick + 0.11 * tiptoe);
+        lateral += rest * s * 0.057 * kick;
+      }
       // Furthest contact of the tread, rounded edge or flat outsole.
       const down = Math.cos(roll) * (shade ? 1 : 0.84);
       const reach = Math.abs(Math.sin(roll)) * (shade ? 1 : 0.85);
@@ -303,32 +341,32 @@ function walker(scene: T.Object3D, shade: boolean) {
         0.124 * down + reach * (roll > 0 ? 0.26 : 0.166),
         0.131 * down + reach * (roll > 0 ? 0.242 : 0.144),
       );
-      const cross = shade ? -0.034 : 0.184;
-      hip.rotation.set(angle, 0, -s * cross * Math.max(0, swing) * motion, 'ZXY');
-      hip.position.set(
-        s * (shade ? 0.248 : 0.137 - 0.077 * sway * sway) + (shade ? 0 : 0.065 * sway),
-        sole + 0.455 * Math.cos(angle) * Math.cos(hip.rotation.z) + lift * 0.097,
-        0,
-      );
-      foot.rotation.set(roll, s * 0.08 + (shade ? 0 : 0.28 * sway), 0, 'YXZ');
+      hip.rotation.set(angle, 0, cross, 'ZXY');
+      hip.position.set(lateral, sole + 0.455 * Math.cos(angle) * Math.cos(cross) + lift, 0);
+      clearance = Math.min(clearance, lift);
+      foot.rotation.set(roll, toe, 0, 'YXZ');
       foot.quaternion.premultiply(inverseHip.copy(hip.quaternion).invert());
     });
-    body.position.y = 0.55 + bounce * (calm ? 0.018 : 0.052);
-    body.rotation.z = (calm ? 0.019 : shade ? 0.051 : 0.012) * sway;
-    body.rotation.x = motion * (shade ? 0.015 : 0.028);
+    // A throw can blend into a stride on the opposite foot at any time.
+    for (const { hip } of boots) hip.position.y -= clearance;
+    if (shade) {
+      body.position.y = 0.55 + Math.abs(Math.cos(phase)) * motion * (calm ? 0.018 : 0.052);
+      body.rotation.z = (calm ? 0.019 : 0.051) * sway;
+      body.rotation.x = motion * 0.015;
+    }
     return sway;
   }
-  return { body, step };
+  return { body, step, gait, footwork };
 }
 
 // Pigment stays on the cloth as it lifts. The gold spots open into eyes on a call.
 function wingMaterial() {
   return new T.ShaderMaterial({
-    uniforms: { openEye: { value: 0 }, lift: { value: 0 } },
+    uniforms: { openEye: { value: 0 }, lift: { value: 0 }, hem: { value: 0 }, trail: { value: 0 } },
     side: T.DoubleSide,
     vertexShader: `
       attribute float drape;
-      uniform float lift;
+      uniform float lift, hem, trail;
       varying vec2 cloth;
       varying vec3 local,nView;varying float outside,fold;
       void main(){
@@ -342,7 +380,11 @@ function wingMaterial() {
         nView=normalMatrix*normal;
         vec2 pivot=vec2(.27,-.085);
         vec2 pinned=mix(pin*position.xy,position.xy-pivot+pin*pivot,smoothstep(.056,.332,-position.y));
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(pinned,position.z,1.);
+        // Delay the velvet edge behind the shoulder. Keep the clasp fixed.
+        float edge = smoothstep(.2,1.,-position.y);
+        pinned.x += hem * edge * edge;
+        pinned.y += hem * edge * (.46 + position.z);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pinned,position.z+trail*edge,1.);
       }`,
     fragmentShader: `
       uniform float openEye;
@@ -579,7 +621,7 @@ function ruff(body: T.Group) {
 }
 
 export function velvet(scene: T.Object3D) {
-  const { body, step } = walker(scene, false);
+  const { body, step, gait, footwork } = walker(scene, false);
   const head = group(body, 0, 0.91);
   piece(
     body,
@@ -695,39 +737,195 @@ export function velvet(scene: T.Object3D) {
     const pigment = wingMaterial();
     const mantle = mesh(wingRoot, shape, pigment);
     mantle.name = s === 1 ? 'Right wing' : 'Left wing';
-    mesh(side, lining, liningPaint, 0, 0.765, 0);
-    return { antenna, eye, wingRoot, pigment };
+    const skirt = mesh(side, lining, liningPaint, 0, 0.765, 0);
+    skirt.scale.set(0.94, 1, 0.91);
+    return { antenna, eye, wingRoot, pigment, skirt };
   });
   let open = 0,
-    kick = 0,
-    thrown = 0;
-  return (game: Flock, t: number, dt: number, call: boolean, calm: boolean) => {
-    const sway = step(game.player, dt, calm);
-    open += (Number(call) - open) * (1 - Math.exp(-dt * 15));
-    kick = game.thrown !== thrown ? 1 : Math.max(0, kick - dt * 8);
-    thrown = game.thrown;
-    const breath = Math.sin(3 * t);
-    const flutter = calm ? 0 : 0.052 * Math.sin(t * 12) * open;
-    body.rotation.x += (calm ? 0.04 : 0.189) * kick - 0.072 * open;
-    head.rotation.set(
-      -0.063 - 0.115 * open + breath * 0.039,
-      0.095 * Math.sin(t * 1.62) + 0.048 * sway,
-      0.051 * Math.sin(t * 2.8) + sway * 0.023,
-    );
-    lamp.rotation.z = sway * 0.042 + 0.083 * Math.sin(t * 3.5);
-    light.uniforms.glow.value = open;
+    inhale = 0,
+    exhale = 0,
+    wasCalling = false;
+  let previousYaw = 0,
+    bank = 0,
+    momentum = 0,
+    volley = 0;
+  const strokes = sides.map(() => ({ scoop: 0, cast: 0, finish: 0, flick: 0 }));
 
-    const blink = Math.min(1, Math.abs(((t + 0.7) % 4) - 2) * 14);
-    halves.forEach(({ antenna, eye, wingRoot, pigment }, i) => {
-      const wind = sides[i] * sway;
-      antenna.rotation.z = -0.055 + 0.17 * open + 0.065 * breath + wind * 0.001 + flutter;
-      antenna.rotation.x = -0.22 * Math.abs(sway);
-      eye.scale.y = 0.06 + 0.94 * blink;
+  return (game: Flock, t: number, dt: number, call: boolean, calm: boolean) => {
+    const p = game.player;
+    const energy = calm ? 0.28 : 1;
+    const breath = Math.sin(3 * t);
+    // Quick intake, big downbeat, then conduct the two expanding rings.
+    // The envelope reverses from its current pose even on a very short tap.
+    if (call !== wasCalling) {
+      if (call) inhale = 1 - open;
+      else exhale = open;
+      wasCalling = call;
+    }
+    inhale = Math.max(0, inhale - dt / 0.24);
+    exhale = Math.max(0, exhale - dt / 0.36);
+    open += (Number(call) - open) * (1 - Math.exp(-dt * 14));
+    const tuck = smooth(inhale, 0.39, 0.8) * (1 - smooth(inhale, 0.8, 1));
+    const bloom = Math.sin(Math.PI * smooth(inhale, 0, 0.53));
+    const settle = Math.sin(Math.PI * smooth(exhale, 0, 0.84));
+    const beat = t * tau * 1.3;
+    const pulse = open * Math.sin(beat * 2);
+    const flourish = open * Math.sin(beat);
+    const spread = open * (1 - 0.86 * tuck);
+
+    // Each throw has its own clock, shared with the passenger's flight.
+    // The casting side draws back, whips forward, then trails the shoulder.
+    let pull = 0,
+      push = 0,
+      follow = 0,
+      twist = 0;
+    strokes.forEach((stroke, i) => {
+      const age = game.time - game.castAt[i];
+      stroke.scoop = smooth(age, 0, 0.046) * (1 - smooth(age, 0.046, releaseTime));
+      stroke.cast = smooth(age, 0.045, releaseTime) * (1 - smooth(age, 0.134, 0.283));
+      stroke.finish = smooth(age, releaseTime, 0.182) * (1 - smooth(age, 0.182, 0.33));
+      stroke.flick = smooth(age, 0.072, 0.154) * (1 - smooth(age, 0.154, 0.31));
+      pull += stroke.scoop;
+      push += stroke.cast;
+      follow += stroke.finish;
+      twist += sides[i] * (0.33 * stroke.scoop - 0.38 * stroke.cast - 0.14 * stroke.finish);
+    });
+
+    // Pop up on both toes to call. A throw balances on the opposing
+    // foot and kicks the casting heel out behind the cloak.
+    // At full auto the wings carry the fast beats. Keep the head and
+    // center of mass steadier, with a short transfer between planted feet.
+    const [left, right] = game.castAt;
+    const rapid =
+      game.thrown > 1 && Math.abs(right - left) < 0.22 && game.time - Math.max(left, right) < 0.23;
+    volley += (Number(rapid) - volley) * (1 - Math.exp(-dt * 17));
+    const poise = 1 - 0.48 * volley;
+    twist *= poise;
+    pull *= poise;
+    push *= poise;
+    follow *= poise;
+    const toes = energy * (0.81 * spread + 0.16 * pulse + 0.19 * bloom);
+    footwork.forEach((foot, i) => {
+      const returning = game.castAt[i] < game.castAt[1 - i];
+      const plant = returning ? smooth(game.time - game.castAt[i], 0.184, 0.235) : 0;
+      foot.kick = energy * strokes[i].flick * (1 - plant);
+      foot.tiptoe = Math.max(0, toes * (1 - foot.kick) + 0.57 * energy * strokes[1 - i].cast);
+    });
+    const sway = step(p, dt, calm);
+    const { phase, weight, speed } = gait;
+    const idle = 1 - weight;
+    const turn = p.angle - previousYaw;
+    previousYaw = p.angle;
+    const yawRate = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(dt, 1 / 60);
+    bank += (weight * T.MathUtils.clamp(yawRate * 0.11, -1, 1) - bank) * (1 - Math.exp(-dt * 13));
+    momentum += (speed - momentum) * (1 - Math.exp(-dt * 8));
+    const brake = T.MathUtils.clamp((momentum - speed) / 5, -1, 1);
+
+    // The footfalls lead the pelvis. The hood, lamp and feather tips arrive
+    // progressively later so the captain feels soft and a bit top-heavy.
+    const bob = -Math.cos(phase * 2 - 0.84) * weight;
+    const nod = Math.sin(phase * 2 - 1.17) * weight;
+    const stride = Math.cos(phase) * weight;
+    const load = 0.077 * pull + 0.056 * tuck + 0.047 * settle;
+    const rise = 0.065 * push + 0.053 * spread + 0.03 * bloom;
+    const stretch = energy * (0.025 * bob + 0.012 * idle * breath + 0.51 * (rise - load) + 0.012 * pulse);
+    body.scale.set(1 - stretch * 0.45, 1 + stretch, 1 - stretch * 0.45);
+    body.position.set(
+      energy * (0.042 * sway - 0.055 * twist),
+      0.55 +
+        energy *
+          (weight * 0.031 +
+            0.042 * bob +
+            idle * 0.012 * breath +
+            rise -
+            load +
+            0.022 * pulse -
+            0.039 * follow),
+      energy * (0.08 * push - 0.044 * pull),
+    );
+    body.rotation.set(
+      energy *
+        (speed * 0.012 +
+          0.026 * nod +
+          0.13 * brake +
+          0.135 * tuck -
+          0.116 * spread -
+          0.158 * pull +
+          0.23 * push +
+          0.093 * follow),
+      energy * (0.126 * stride + twist + 0.079 * flourish),
+      energy * (-0.064 * sway - 0.205 * bank - 0.45 * twist + 0.061 * flourish),
+      'YXZ',
+    );
+    head.rotation.set(
+      -0.063 +
+        energy *
+          (0.047 * breath * idle -
+            0.079 * weight +
+            0.049 * bob -
+            0.142 * spread +
+            0.138 * tuck -
+            0.13 * push +
+            0.117 * follow),
+      energy * (0.145 * Math.sin(t * 1.62) * idle - 0.18 * stride + 0.22 * bank - 0.58 * twist),
+      energy * (0.071 * Math.sin(t * 2.8) * idle + 0.069 * stride + 0.11 * bank - 0.11 * flourish),
+    );
+    lamp.rotation.set(
+      energy * (-0.14 * weight - 0.118 * nod - 0.33 * spread - 0.34 * follow - 0.31 * Math.max(brake, 0)),
+      0,
+      energy * (0.256 * sway + 0.085 * Math.sin(t * 3.5) - 0.56 * twist - 0.22 * bank + 0.16 * flourish),
+    );
+    light.uniforms.glow.value = Math.min(1, open * 0.83 + pulse * 0.17 + 0.96 * push);
+
+    const blink = smooth(Math.abs(((t + 0.7) % 4) - 2), 0.023, 0.134);
+    halves.forEach(({ antenna, eye, wingRoot, pigment, skirt }, i) => {
+      const s = sides[i];
+      const { scoop, cast, finish, flick } = strokes[i];
+      const opposite = strokes[1 - i];
+      const flutter = open * Math.sin(beat * 2 - 0.78 + s * 0.42);
+      antenna.rotation.z =
+        -0.055 +
+        energy *
+          (0.21 * spread +
+            0.065 * breath +
+            0.117 * flutter +
+            0.21 * bloom -
+            0.17 * tuck +
+            s * (0.093 * sway - 0.21 * bank) +
+            0.32 * flick);
+      antenna.rotation.x =
+        energy * (-0.34 * weight - 0.143 * nod - 0.31 * push + 0.53 * follow + 0.21 * brake - 0.157 * pulse);
+      eye.scale.y = 0.06 + 0.94 * blink * (1 - 0.88 * tuck) * (1 - 0.6 * scoop) * (1 - 0.32 * spread);
+      const sweep =
+        (calm ? 0.38 : 0.69) * cast + energy * (0.15 * scoop + 0.112 * finish + 0.125 * opposite.scoop);
       wingRoot.rotation.z =
-        0.011 * breath + wind * 0.005 + open * 0.51 + flutter + (i === thrown % 2 ? 0.25 : 0.078) * kick;
-      wingRoot.rotation.x = 0.012 + 0.04 * open;
+        spread * (0.54 - (calm ? 0.17 : 0.32) * cast) +
+        sweep +
+        energy *
+          (0.013 * breath +
+            weight * 0.056 +
+            0.039 * s * sway +
+            0.102 * flutter +
+            0.062 * s * flourish +
+            0.167 * bloom -
+            0.038 * settle);
+      wingRoot.rotation.x =
+        0.012 +
+        energy * (0.034 * weight + 0.07 * spread + 0.21 * scoop - 0.34 * flick + 0.153 * opposite.cast);
+      skirt.rotation.x =
+        energy *
+        (0.125 * weight -
+          0.026 * s * stride +
+          0.047 * nod -
+          0.086 * flick +
+          0.18 * opposite.cast +
+          0.16 * scoop);
       pigment.uniforms.openEye.value = open;
       pigment.uniforms.lift.value = wingRoot.rotation.z;
+      pigment.uniforms.hem.value =
+        energy * (0.024 * nod + 0.051 * pulse + 0.113 * (flick - cast) + 0.052 * settle);
+      pigment.uniforms.trail.value =
+        energy * (-0.065 * weight + 0.036 * s * stride - 0.163 * cast + 0.126 * finish - 0.049 * flutter);
     });
   };
 }

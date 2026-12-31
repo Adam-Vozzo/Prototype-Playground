@@ -95,7 +95,7 @@ export const mount: MountFn = (container, { signal }) => {
   if (!container.matches('.host-stage')) el('#back').hidden = true;
   const tuning = createTuning({
     game: 'Sleepwalk FM',
-    build: '2026-12-31-e',
+    build: '2026-12-31-f',
     test: import.meta.env.MODE !== 'production',
     settings: [
       { tab: 'Dream', id: 'zoom', label: 'Camera distance', default: 1, min: 0.75, max: 1.7, step: 0.05 },

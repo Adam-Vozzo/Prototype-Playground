@@ -211,7 +211,7 @@ export function display(canvas: HTMLCanvasElement) {
         (rivalWave.material as T.MeshBasicMaterial).opacity = 1 - phase;
       }
       tv(game, t, dt, yaw);
-      swarm(game, yaw, calm ? 0 : surge, fold?.frame);
+      swarm(game, yaw, calm ? 0 : surge, fold?.frame, calm);
       if (game.echo !== echo) {
         echo = game.echo;
         echoStart = t;

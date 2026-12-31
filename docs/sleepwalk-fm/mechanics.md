@@ -34,7 +34,11 @@ The simulation takes fixed 60 Hz steps. It uses one-unit bins to separate neighb
 
 ## Velvet and Trio
 
-Velvet leads the flock in all nine dreams. Her wing flick follows a real launch, including the last follower. Trio plays the shade in Other You and Dead Air. The pink lookout rises and the sleeves spread when the number of stolen followers increases. Their different silhouettes leave the original movement, whistle reach, theft and scoring rules intact.
+Velvet leads the flock in all nine dreams. She rolls from heel to toe, flicks the free boot forward and leans into turns. The hood, lantern and antennae follow the beat at different times. Hold Space to see her take a breath, rise onto her toes and conduct the rings. Release to let her settle.
+
+Hold F to alternate wings. Each actual launch scoops a follower up along the hem for 110 ms before it leaves the wing, even when throwing the last follower. While standing, Velvet balances on the opposite boot. During a volley she steadies her torso and lets the wings do the work. Reduced motion softens the weight shifts and removes the gold sparks.
+
+Trio plays the shade in Other You and Dead Air. The pink lookout rises and the sleeves spread when the number of stolen followers increases. Their different silhouettes leave the original movement, whistle reach, theft and scoring rules intact.
 
 Velvet takes a narrow step under a layered cloak. Each wing wraps from the clasp around the shoulder to the back. The side view was inferred from the two drawings. A plum fold falls between the eyespots, with the pink stripe turning down both sides. Keep the pale hem, tilted pupils and hooked stripe visible when checking new angles. The lantern brightens and the wings lift below the ruff when calling.
 
