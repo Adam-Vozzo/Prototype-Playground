@@ -58,9 +58,11 @@ export class Mesher {
     I[q] = (b.glow ?? 0) * 255; I[q + 1] = (b.seed ?? 0) * 255; I[q + 2] = (b.sway ?? 0) * 255; I[q + 3] = b.cell ?? 0;
     R[a] = road[0]; R[a + 1] = road[1]; R[a + 2] = road[2];
   }
-  private grow(): void {
-    this.room *= 2;
-    const more = <T extends Float32Array | Int8Array | Uint8ClampedArray>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a); return b; };
+  /** Room for this many vertices from the start: growing a big one in the middle of a drive would hold a frame up. */
+  reserve(vertices: number): this { if (vertices > this.room) this.grow(Math.ceil(vertices / this.room)); return this; }
+  private grow(k = 2): void {
+    this.room *= k;
+    const more = <T extends Float32Array | Int8Array | Uint8ClampedArray>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * k); b.set(a); return b; };
     this.p = more(this.p); this.n = more(this.n); this.u = more(this.u); this.t = more(this.t); this.i = more(this.i); this.r = more(this.r);
   }
   /** Corners in world space, counter-clockwise seen from the front. uv runs a(0,0) b(u,0) c(u,v) d(0,v); defaults to metres. */

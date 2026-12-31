@@ -60,27 +60,27 @@ function coffee(k: Kit, x: number, z: number): void {
   box(DARK, x - 2.7, 0.15, z + 1.7, 0.62, 0.95, 0.05, -0.1); m.near(S(x - 2.7), z + 1.7, 0.6).use(W([1, 1, 1], K.SIGN, 0.2)); { const U = signs().uv('shop:board'); m.quad([x - 2.98, 0.2, z + 1.76], [x - 2.42, 0.2, z + 1.71], [x - 2.42, 1.06, z + 1.71], [x - 2.98, 1.06, z + 1.76], { uv: [...U] }); }
 }
 
-function build(k: Kit): void {
+function* build(k: Kit): Generator<void, void> {
   const { m, g, r, box, round, sign } = k, pale = W([0.5, 0.49, 0.49], K.CONCRETE);
   k.tar(-22, -8.2, 24, 6, 1); k.tar(-22, 6, 24, 34, 14); k.tar(-64, -8.2, -22, 34, 14); k.tar(24, -8.2, 66, 34, 14); k.bays(-3, 5);
-  k.floor(W([0.42, 0.41, 0.43], K.CONCRETE, 0, 0.5), -24, SHORE, 24, -8.3, 1, 0.15); k.floor(W([0.42, 0.41, 0.43], K.CONCRETE, 0, 0.5), 24, SHORE, 66, -8.3, 14, 0.15); k.floor(W([0.42, 0.41, 0.43], K.CONCRETE, 0, 0.5), -64, SHORE, -24, -8.3, 14, 0.15);
-  for (let x = -24; x < 60; x += 2) box(pale, x + 1, 0, -8.2, 1.97, 0.16, 0.2);
+  yield; k.floor(W([0.42, 0.41, 0.43], K.CONCRETE, 0, 0.5), -24, SHORE, 24, -8.3, 1, 0.15); k.floor(W([0.42, 0.41, 0.43], K.CONCRETE, 0, 0.5), 24, SHORE, 66, -8.3, 14, 0.15); k.floor(W([0.42, 0.41, 0.43], K.CONCRETE, 0, 0.5), -64, SHORE, -24, -8.3, 14, 0.15);
+  yield; for (let x = -24; x < 60; x += 2) box(pale, x + 1, 0, -8.2, 1.97, 0.16, 0.2);
   // The sea wall: knee-high concrete, and a rail polished by elbows.
-  for (let x = -64; x < 66; x += 4) box(W([0.46, 0.46, 0.47], K.CONCRETE, 0, 0.3), x + 2, 0.15, SHORE, 3.98, 0.5, 0.36); m.near(S(0), 40, 0).use(W([0.3, 0.31, 0.33], K.BLOCKS)); m.quad([66, 0.15, SHORE - 0.2], [-64, 0.15, SHORE - 0.2], [-64, SEA - 1, SHORE - 0.8], [66, SEA - 1, SHORE - 0.8]);
-  for (let x = -64; x < 66; x += 2) round(W([0.62, 0.66, 0.66], K.STEEL), [[x, 0.62, SHORE, 0.032], [x, 1.16, SHORE, 0.03]], 5); for (const [y, w] of [[0.9, 0.024], [1.17, 0.042]] as const) for (let x = -64; x < 66; x += 10) round(W([0.66, 0.7, 0.7], K.STEEL), [[x, y, SHORE, w], [x + 10, y, SHORE, w]], 6);
+  yield; for (let x = -64; x < 66; x += 4) box(W([0.46, 0.46, 0.47], K.CONCRETE, 0, 0.3), x + 2, 0.15, SHORE, 3.98, 0.5, 0.36); m.near(S(0), 40, 0).use(W([0.3, 0.31, 0.33], K.BLOCKS)); m.quad([66, 0.15, SHORE - 0.2], [-64, 0.15, SHORE - 0.2], [-64, SEA - 1, SHORE - 0.8], [66, SEA - 1, SHORE - 0.8]);
+  yield; for (let x = -64; x < 66; x += 2) round(W([0.62, 0.66, 0.66], K.STEEL), [[x, 0.62, SHORE, 0.032], [x, 1.16, SHORE, 0.03]], 5); for (const [y, w] of [[0.9, 0.024], [1.17, 0.042]] as const) for (let x = -64; x < 66; x += 10) round(W([0.66, 0.7, 0.7], K.STEEL), [[x, y, SHORE, w], [x + 10, y, SHORE, w]], 6);
   // Water out to the end of the world.
-  m.use(W([0.1, 0.16, 0.24], K.SEA, 1)).near(S(0), 999, 0); for (const [a, b] of [[-1500, -300], [-300, 300], [300, 1500]] as const) for (const [p, q] of [[SHORE - 0.6, -120], [-120, -500], [-500, -1500]] as const) m.quad([a, SEA, p], [b, SEA, p], [b, SEA, q], [a, SEA, q]);
-  bridge(k); coffee(k, 10.2, -7.1);
+  yield; m.use(W([0.1, 0.16, 0.24], K.SEA, 1)).near(S(0), 999, 0); for (const [a, b] of [[-1500, -300], [-300, 300], [300, 1500]] as const) for (const [p, q] of [[SHORE - 0.6, -120], [-120, -500], [-500, -1500]] as const) m.quad([a, SEA, p], [b, SEA, p], [b, SEA, q], [a, SEA, q]);
+  yield; bridge(k); coffee(k, 10.2, -7.1);
   // Two machines against the rail, and the board that says where you are.
-  k.machine(16.3, -10.4, [0.12, 0.3, 0.62], false); k.machine(17.5, -10.4, [0.78, 0.12, 0.09], true); k.drum(W([0.5, 0.3, 0.1], K.METAL), 18.6, 0.15, -10.4, 0.3, 0.9);
-  for (const a of [-1.7, 1.7]) round(STEELY, [[13.4 + a, 0.15, -10.9, 0.07], [13.4 + a, 5.3, -10.9, 0.06]], 6); box(W([0.1, 0.2, 0.42], K.METAL), 13.4, 4.05, -10.86, 4.6, 1.35, 0.08); sign('pa:bayshore', 11.15, 4.09, 15.65, 5.35, -10.8, 0.55);
+  yield; k.machine(16.3, -10.4, [0.12, 0.3, 0.62], false); k.machine(17.5, -10.4, [0.78, 0.12, 0.09], true); k.drum(W([0.5, 0.3, 0.1], K.METAL), 18.6, 0.15, -10.4, 0.3, 0.9);
+  yield; for (const a of [-1.7, 1.7]) round(STEELY, [[13.4 + a, 0.15, -10.9, 0.07], [13.4 + a, 5.3, -10.9, 0.06]], 6); box(W([0.1, 0.2, 0.42], K.METAL), 13.4, 4.05, -10.86, 4.6, 1.35, 0.08); sign('pa:bayshore', 11.15, 4.09, 15.65, 5.35, -10.8, 0.55);
   // Benches facing the water, a coin telescope, bollards.
-  for (const x of [-9, 3.4]) { for (const f of [-0.16, 0, 0.16]) box(W([0.36, 0.22, 0.13], K.WOOD, 0, 0.4), x, 0.58, -10 + f, 1.9, 0.05, 0.13); for (const a of [-0.75, 0.75]) box(pale, x + a, 0.15, -10, 0.12, 0.43, 0.42); }
-  { const x = -1.2, z = -10.7; round(W([0.2, 0.42, 0.46], K.METAL), [[x, 0.15, z, 0.13], [x, 0.25, z, 0.06], [x, 1.2, z, 0.055]], 8); round(W([0.24, 0.5, 0.54], K.METAL), [[x - 0.1, 1.26, z + 0.3, 0.05], [x - 0.08, 1.28, z + 0.26, 0.11], [x + 0.08, 1.4, z - 0.28, 0.13], [x + 0.08, 1.4, z - 0.29, 0.02]], 9); }
+  yield; for (const x of [-9, 3.4]) { for (const f of [-0.16, 0, 0.16]) box(W([0.36, 0.22, 0.13], K.WOOD, 0, 0.4), x, 0.58, -10 + f, 1.9, 0.05, 0.13); for (const a of [-0.75, 0.75]) box(pale, x + a, 0.15, -10, 0.12, 0.43, 0.42); }
+  yield; { const x = -1.2, z = -10.7; round(W([0.2, 0.42, 0.46], K.METAL), [[x, 0.15, z, 0.13], [x, 0.25, z, 0.06], [x, 1.2, z, 0.055]], 8); round(W([0.24, 0.5, 0.54], K.METAL), [[x - 0.1, 1.26, z + 0.3, 0.05], [x - 0.08, 1.28, z + 0.26, 0.11], [x + 0.08, 1.4, z - 0.28, 0.13], [x + 0.08, 1.4, z - 0.29, 0.02]], 9); }
   // Black pines at the ends, bent the way the wind goes.
-  for (const [x, z, h] of [[-13, -9.6, 9], [-17.5, -10, 11], [-23, -9.4, 8], [29, -9.8, 9.5], [35, -9.4, 11]] as const) { k.near(x, z); pine(m, r, x, 0.1, z, h, false, [2.2, 0.5], true, 1.2); }
+  yield; for (const [x, z, h] of [[-13, -9.6, 9], [-17.5, -10, 11], [-23, -9.4, 8], [29, -9.8, 9.5], [35, -9.4, 11]] as const) { k.near(x, z); pine(m, r, x, 0.1, z, h, false, [2.2, 0.5], true, 1.2); }
   // A bulk carrier at anchor, only its lights and a long dark hull.
-  { const x = 60, z = -330; m.near(S(0), 999, 0); m.use(W([0.09, 0.08, 0.11], K.HULL)).box(x, SEA, z, 1.5, 12, 5, 110); m.use(W([0.16, 0.15, 0.17], K.PLASTER, 0.02)).box(x - 46, SEA + 5, z, 1.5, 10, 7, 9); for (const a of [-14, 12]) m.box(x + a, SEA + 5, z, 1.5, 1.4, 9, 1.4); for (const [a, y] of [[-46, 10], [-14, 11.5], [12, 11.5], [54, 4]] as const) g.add([x + a, y, z + 8], [1, 0.72, 0.4], 2.4, 1); }
+  yield; { const x = 60, z = -330; m.near(S(0), 999, 0); m.use(W([0.09, 0.08, 0.11], K.HULL)).box(x, SEA, z, 1.5, 12, 5, 110); m.use(W([0.16, 0.15, 0.17], K.PLASTER, 0.02)).box(x - 46, SEA + 5, z, 1.5, 10, 7, 9); for (const a of [-14, 12]) m.box(x + a, SEA + 5, z, 1.5, 1.4, 9, 1.4); for (const [a, y] of [[-46, 10], [-14, 11.5], [12, 11.5], [54, 4]] as const) g.add([x + a, y, z + 8], [1, 0.72, 0.4], 2.4, 1); }
 }
 
 const MOTHS = 8, CARS = 14, LAMPS = [[-GAP / 2, TALL - 0.15, -ROW], [GAP / 2, TALL - 0.15, -ROW]] as const;

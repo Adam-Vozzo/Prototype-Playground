@@ -24,7 +24,8 @@ export interface Site {
   /** How much of the street lamps there is, 0–1. At 0 there are no posts either. */
   lamps: number;
   pools: Pool[];
-  build(k: Kit): void;
+  /** Every yield is a place where the rest may wait for the next frame. */
+  build(k: Kit): Generator<void, void>;
   people(who: (x: number, z: number, heading: number, o: Pose, y?: number) => void, m: Mesher): void;
   /** Steam: x, y, z, size, puffs. */
   steam: (readonly [number, number, number, number, number])[];
