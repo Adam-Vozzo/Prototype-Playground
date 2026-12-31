@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { CarState } from '../core/types';
-import { celMaterial, shadowMaterial } from '../paint/materials';
+import { celMaterial, shadowMaterial, shared } from '../paint/materials';
 import type { CarLook, CarModel } from './cars';
 import { glassMaterial } from './glass';
 import { assemble, geometry, info, type Piece } from './load';
 import { PEOPLE, styleOf } from './looks';
+import { Signature } from './signature';
 
 const V = (p: number[], side = 1): THREE.Vector3 => new THREE.Vector3(p[0]! * side, p[1], p[2]);
 /** What moves within the car: aBone in its geometry. */
@@ -14,7 +15,7 @@ const AXIS = new THREE.Vector3(0, -Math.sin(TILT), Math.cos(TILT));
 const clamp = (v: number, m: number): number => (v > m ? m : v < -m ? -m : v);
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), T = new THREE.Vector3();
 
-/** A car seen close: yours or a rival's. Four draws: everything solid with whoever's driving, glass, wheels, shadow. */
+/** A car seen close: yours or a rival's. Four draws: everything solid with whoever's driving, glass, wheels, shadow. A rival far off has a fifth: their lamps. */
 export class Hero implements CarModel {
   readonly root = new THREE.Group();
   readonly points: CarModel['points'];
@@ -23,7 +24,7 @@ export class Hero implements CarModel {
   private bones = Array.from({ length: Bone.Count }, () => new THREE.Matrix4()); private slow: THREE.InstancedMesh; private fast: THREE.InstancedMesh; private at: THREE.InstancedBufferAttribute;
   private i; private made: THREE.BufferGeometry[] = [];
   private pitch = 0; private pitchV = 0; private roll = 0; private rollV = 0; private spin = 0; private lift = 1; private steer = 0; private t = 0;
-  private low = 0; private best = 60; private tape = false;
+  private sign: Signature | null = null; private low = 0; private best = 60; private tape = false;
   private lean = 0; private yaw = 0; private nod = 0; private look = 0; private glance = 5; private swingX = 0; private swingZ = 0; private swingXV = 0; private swingZV = 0; private hairX = 0; private hairZ = 0;
 
   constructor(look: CarLook) {
@@ -33,7 +34,7 @@ export class Hero implements CarModel {
     const own = (g: THREE.BufferGeometry): THREE.BufferGeometry => { this.made.push(g); return g; };
     const who = l.driver === undefined ? (look.who && PEOPLE[look.who] ? look.who : 'you') : l.driver, seat = i.seat!, parts = l.parts.map((p) => (p === 'wing' ? 'gt' : p));
     this.tape = !!i.groups.speedtape && !l.parts.includes('speedtape');
-    const pieces: Piece[] = [{ id: st.body, names: ['body', 'one', ...parts, ...(l.crew ? [`crew_${l.crew}`] : [])] }, { id: st.body, names: ['lids'], bone: Bone.Lids },
+    const pieces: Piece[] = [{ id: st.body, names: ['body', 'one', ...(look.who ? [`sign_${look.who}`] : []), ...parts, ...(l.crew ? [`crew_${l.crew}`] : [])] }, { id: st.body, names: ['lids'], bone: Bone.Lids },
       ...(this.tape ? [{ id: st.body, names: ['speedtape'], bone: Bone.Tape }] : []), { id: 'people', names: [parts.includes('dice') ? 'dice' : 'charm'], at: i.charm, bone: Bone.Charm }, { id: st.body, names: parts.map((p) => `${p}.lamp`), bone: Bone.Lamp }, { id: 'people', names: ['helm'], at: seat, bone: Bone.Wheel }];
     if (who) pieces.push({ id: 'people', names: [`${who}.torso`], at: seat, bone: Bone.Torso }, { id: 'people', names: [`${who}.head`], at: seat, bone: Bone.Head }, { id: 'people', names: [`${who}.long`, ...(parts.includes('scarf') ? ['scarf'] : [])], at: seat, bone: Bone.Long }, { id: 'people', names: [`${who}.arms`], at: seat, bone: Bone.Torso, blend: [Bone.Wheel, 0, -0.36] });
     this.mat.defines.LIMBS = Bone.Count; this.mat.uniforms.uBones = { value: this.bones };
@@ -44,7 +45,7 @@ export class Hero implements CarModel {
     const wheels = (n: string): THREE.InstancedMesh => { const g = own(geometry(st.body, [n], col)); g.setAttribute('iAt', this.at); g.setAttribute('iPaint', paint); const m = new THREE.InstancedMesh(g, this.wmat, 4); m.frustumCulled = false; this.root.add(m); return m; };
     this.slow = wheels('wheel'); this.fast = wheels('fast'); this.fast.visible = false;
     const dark = new THREE.Mesh(own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), this.smat); dark.position.set(0, 0.03, (i.axles[0] + i.axles[1]) / 2 + 0.1); dark.scale.set(i.size[0] + 0.7, 1, i.size[2] + 0.7); dark.renderOrder = 1; (this.smat.uniforms.uFeet!.value as THREE.Vector4).set((i.track[0]! + i.track[1]!) / 2, i.axles[0]! - dark.position.z, i.axles[1]! - dark.position.z, 0.11);
-    this.root.add(this.body, dark);
+    this.root.add(this.body, dark); if (look.who) { this.sign = new Signature(look.who, st.body, i.tail, i.sign?.[look.who]); this.root.add(this.sign.mesh); }
     this.points = {
       tail: [V(i.tail, -1), V(i.tail)], head: [V(i.head, -1), V(i.head)], exhaust: i.exhaust.map((p) => V(p)),
       tyres: [0, 1].flatMap((k) => [-1, 1].map((s) => new THREE.Vector3(s * i.track[k]!, 0, i.axles[k]!))),
@@ -108,8 +109,8 @@ export class Hero implements CarModel {
     this.hairX += (clamp(px * 0.3, 0.12) - this.hairX) * ease(4); this.hairZ += (pz * 0.5 - this.look * 0.2 - this.hairZ) * ease(4);
     const u = this.mat.uniforms; u.uAt.value.set(c.s, c.d, 0); u.uBrake.value = c.braking ? 1 : 0; u.uLights.value = c.flash > 0 ? 2 : 1;
     this.best = Math.max(this.best, c.body); const hurt = u.uHurt.value = Math.max(0, Math.min(1, 1 - c.body / this.best)); this.pose(hurt);
-    this.gmat.uniforms.uAt.value.copy(u.uAt.value);
+    this.gmat.uniforms.uAt.value.copy(u.uAt.value); this.sign?.update(this.root.position.distanceTo(shared.uBeamAt.value), c.braking ? 1 : 0);
     for (let n = 0; n < 4; n++) this.at.setXYZW(n, c.s, c.d, 0, 0); this.at.needsUpdate = true;
   }
-  dispose(): void { for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
+  dispose(): void { this.sign?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
 }

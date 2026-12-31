@@ -1,4 +1,4 @@
-import { ONE_WAY, TWIN_SEEN, type Leg } from '../core/leg';
+import { closes, LANE, ONE_WAY, TWIN_SEEN, type Leg } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import type { Body, CarState, Mods, PlaceId, SimEvent, TrafficCar, TrafficKind } from '../core/types';
@@ -32,6 +32,8 @@ const HABIT: Record<PlaceId, Habit> = {
 export const WEAVE = 36;
 /** Share of `slip` that goes each step. */
 export const SLIP = 0.08;
+/** m/s a crashed car creeps along at until it's out of everyone's way. */
+const LIMP = 9;
 
 const F = roadFrame(), G = roadFrame();
 /** Numbers of a car that are never fractions. */
@@ -98,7 +100,7 @@ export class Traffic {
       const t = this.add(leg, s + ds, lane, k, v); if (dir > 0 && !leg.spec.twoWay && this.shut(t, lane, along(t))) this.list.pop();
     };
     if (dir < 0) {
-      if (!leg.spec.twoWay || s < (leg.twin ? ONE_WAY.after : 230) || (leg.next.length > 1 && s > leg.length - ONE_WAY.before)) return 0;
+      if (!leg.spec.twoWay || s < (closes(leg) ? ONE_WAY.after + 30 : 230) || (leg.next.length > 1 && s > leg.length - ONE_WAY.before)) return 0;
       put(0, leg.spec.lanes - 1, r.pick(h.mix)); if (r.chance(0.2)) put(26, leg.spec.lanes - 1, r.pick(h.mix));
       return 0;
     }
@@ -133,7 +135,11 @@ export class Traffic {
       t.slip *= 1 - SLIP; if (i % 6 === turn) { const v = t.vs; this.think(t, you, others, say); t.slip += (v - t.vs) * DT; }
       const f = t.leg.at(t.s, F);
       // Speeds change smoothly; the brake lamps say so.
-      if (t.hurt) { t.dazed += DT; t.vs = Math.max(0, t.vs - (t.dazed < 1.3 ? 1 : 5.5) * DT); t.braking = t.dazed > 1; }
+      if (t.hurt) {
+        // They limp to the edge, and stop there if they fit beside the lanes. Nobody is ever left standing in the road: lorries and buses, too wide for the shoulder, roll on.
+        t.dazed += DT; const rest = f.half - t.width / 2 - 0.15, lanes = (t.leg.spec.lanes * LANE) / 2, clear = f.half - t.width - 0.15 > lanes - 0.4 && t.d * t.out > rest - 0.3;
+        t.vs = clear ? Math.max(0, t.vs - 5.5 * DT) : t.vs > LIMP ? Math.max(LIMP, t.vs - (t.dazed < 1.3 ? 1 : 5.5) * DT) : Math.min(LIMP, t.vs + 4 * DT); t.braking = clear || t.vs > LIMP + 1;
+      }
       t.s += (t.dir * t.vs * DT) / Math.max(0.4, 1 - t.d * f.curv);
       // One lane that becomes two roads: they say which they're taking.
       if (t.dir > 0 && !t.hurt && t.leg.next.length > 1 && forward(t.leg) === 1 && t.s > t.leg.length - ONE_WAY.before) t.blinker = t.branch ? 1 : -1;
@@ -147,7 +153,7 @@ export class Traffic {
         else d = to;
       }
       const goal = d + t.hug + t.aside, was = t.d;
-      t.d = damp(t.d, goal, t.hurt ? 0.75 : 0.35, DT) + t.stun * DT;
+      t.d = (t.hurt ? was + clamp(damp(was, goal, 0.75, DT) - was, -3.5 * DT, 3.5 * DT) : damp(was, goal, 0.35, DT)) + t.stun * DT; // crashed, it wanders over; it doesn't sweep the road
       const edge = f.half - t.width / 2 - 0.05; t.d = clamp(t.d, -edge, edge);
       t.stun = damp(t.stun, 0, 0.3, DT); t.spin = damp(t.spin, 0, 0.7, DT);
       t.vd = (t.d - was) / DT; t.yaw = t.dir * Math.atan2(t.vd, Math.max(6, t.vs)) + t.spin; t.speed = t.vs;
@@ -156,7 +162,7 @@ export class Traffic {
       if (t.dir > 0 && t.s > L.length) {
         const n = L.next[t.branch]; if (!n) { this.list.splice(i, 1); continue; }
         t.s -= L.length; t.d -= n.offset; t.leg = n; t.lane = t.from = t.into; t.move = 1; t.blinker = 0; t.hug = n.spec.twoWay ? -0.42 : 0;
-        [t.branch, t.into] = turnoff(n, t.lane, t.pick);
+        [t.branch, t.into] = turnoff(n, t.lane, t.pick); if (t.hurt) this.pull(t);
       } else if (t.dir < 0 && t.s < 0) {
         const p = L.from; if (!p || !p.spec.twoWay || p.next.length > 1) { this.list.splice(i, 1); continue; }
         t.s += p.length; t.leg = p; t.lane = p.spec.lanes - 1;
@@ -186,8 +192,8 @@ export class Traffic {
     const L = t.leg, f = L.at(t.s, G), big = t.length > 8, uphill = Math.max(0, f.slope * t.dir);
     let like = t.like * (1 - clamp(uphill * (big ? 6 : t.kind === 'kei' ? 3 : 1), 0, 0.45));
     const corner = Math.sqrt(5 / Math.max(1e-4, Math.abs(L.at(t.s + t.dir * t.vs * 1.4, G).curv))); like = Math.min(like, corner);
-    // Nobody oncoming drives through a fork's nose: they wait at the mouth of their road.
-    if (t.dir < 0 && L.twin) like = Math.min(like, Math.max(0, (t.s - 34) * 0.35));
+    // Nobody oncoming drives into the stretch that's one-way after a split: they wait where their lane ends, behind the island.
+    if (t.dir < 0 && closes(L)) like = Math.min(like, Math.max(0, (t.s - t.length / 2 - ONE_WAY.after - 26) * 0.35));
     let accel = 1.6 * (1 - Math.pow(t.vs / Math.max(1, like), 4));
     // The car in front, whoever it is.
     this.lead = 1e9; this.leadV = 0;
@@ -270,6 +276,11 @@ export class Traffic {
 
   /** Shoved by a crash. */
   hit(t: Npc, push: number, side: number, along_: number): void {
-    if (!t.hurt) { t.out = side < 0 ? -1 : 1; t.dazed = 0; } t.hurt = true; t.blinker = 0; t.stun = side * push * 7; t.spin = -side * t.dir * push * 0.5; t.vs = Math.max(0, t.vs + along_ * t.dir); t.move = 1; t.wait = 0;
+    if (!t.hurt) { t.out = side < 0 ? -1 : 1; t.dazed = 0; } t.hurt = true; this.pull(t); t.blinker = 0; t.stun = side * push * 7; t.spin = -side * t.dir * push * 0.5; t.vs = Math.max(4, t.vs + along_ * t.dir); t.move = 1; t.wait = 0;
+  }
+  /** Which edge a crashed car makes for: its own on a two-way road, never across yours; the nearer one where the road spreads for a fork, and then it takes the road on that side. */
+  private pull(t: Npc): void {
+    const L = t.leg; if (t.dir > 0 && L.next.length > 1 && t.s > L.length - ONE_WAY.before) t.out = t.d < 0 ? -1 : 1; else if (L.spec.twoWay) t.out = t.dir > 0 ? -1 : 1;
+    if (t.dir > 0 && t.leg.next.length > 1) { t.branch = t.out > 0 ? 1 : 0; t.into = t.out > 0 ? forward(t.leg.next[1]!) - 1 : 0; }
   }
 }

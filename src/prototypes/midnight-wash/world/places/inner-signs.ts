@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { Rng } from '../../core/rng';
 import { shared } from '../../paint/materials';
 import { LANTERNS, NEON, PARTS, part } from './inner-neon';
+import { STORIES } from './inner-stories';
 import { FIGURES, GOTHIC, LATIN, MINCHO, MURALS, POSTERS, ROOMS, type C, type Picture } from './inner-pictures';
 
 /**
  * Shop signs, tenants' boards and hoardings, painted once into one sheet. Every name is made up.
  * v runs up, u runs left to right as you read it: put u0 on the viewer's left or it comes out mirrored.
  */
-const W = 2048, H = 2560;
+const W = 2048, H = 2736;
 export type Uv = [number, number, number, number];
 /** One sign: where it is on the sheet, its shape (w / h), the colour its light throws around, and which family it belongs to; vivid: a colour that carries down a street. */
 export interface SignArt { uv: Uv; ratio: number; light: [number, number, number]; warm: boolean; neon: boolean; vivid: boolean }
@@ -34,8 +35,8 @@ const S: Record<string, Style> = {
 };
 
 const TALL: [string, string, string?][] = [
-  ['喫茶みなと', 'cream'], ['カラオケ', 'nPink'], ['サウナ', 'nRed'], ['純喫茶ルナ', 'nAmber', 'm'], ['焼鳥', 'red'], ['質', 'yellow'], ['ホテル月', 'nAqua', 'm'], ['麻雀', 'green'],
-  ['酒', 'cream', 'm'], ['くすり', 'mint'], ['歯科', 'milk'], ['英会話', 'blue'], ['美容室', 'nPink', 'm'], ['ビデオ', 'yellow'], ['古本', 'cream', 'm'], ['銭湯', 'nBlue', 'm'],
+  ['喫茶みなと', 'cream'], ['カラオケ', 'nPink'], ['サウナ', 'nRed'], ['純喫茶ルナ', 'nAmber', 'm'], ['焼鳥', 'red'], ['質屋', 'yellow'], ['ホテル月', 'nAqua', 'm'], ['麻雀', 'green'],
+  ['酒場', 'cream', 'm'], ['くすり', 'mint'], ['歯科', 'milk'], ['英会話', 'blue'], ['美容室', 'nPink', 'm'], ['ビデオ', 'yellow'], ['古本', 'cream', 'm'], ['銭湯', 'nBlue', 'm'],
   ['寿司', 'milk', 'm'], ['中華', 'red', 'm'], ['うどん', 'cream', 'm'], ['囲碁', 'mint', 'm'], ['花屋', 'green'], ['時計', 'milk'], ['メガネ', 'blue'], ['旅館', 'nAmber', 'm'],
   ['占い', 'violet', 'm'], ['写真', 'yellow'], ['スナック星', 'violet'], ['パブ小舟', 'nGreen'], ['ダンス', 'nRed'], ['そろばん', 'orange'], ['レコード', 'nBlue'], ['おでん', 'orange', 'm'],
 ];
@@ -100,7 +101,7 @@ function square(c: C, text: string, st: Style, m: string | undefined, x: number,
 }
 
 export interface CitySigns { tall: SignArt[]; wide: SignArt[]; square: SignArt[]; poster: SignArt[]; /** Stencilled numbers 1–12, then A–F: only the paint, the wall shows through. */ number: SignArt[];
-  /** Neon for roofs, 340 × 200, and boards for the electronics street. */ roof: SignArt[]; part: SignArt[]; lantern: SignArt[];
+  /** Neon for roofs, 340 × 200, and boards for the electronics street. */ roof: SignArt[]; part: SignArt[]; lantern: SignArt[]; /** One window left on, and who is in it. */ story: SignArt[];
   /** Painted on walls, the wall showing through: eight 128 × 200 (0 and 3 are ivy), then a whale and 安全第一, 400 × 192. */ mural: SignArt[]; /** Lit rooms behind one big window. */ room: SignArt[]; /** Small figures, cut out. */ figure: Record<keyof typeof FIGURES, SignArt> }
 let made: CitySigns | null = null;
 
@@ -112,7 +113,7 @@ export function citySigns(): CitySigns {
   c.fillStyle = '#33263a'; c.fillRect(0, 0, W, H);
   const art = (x: number, y: number, w: number, h: number, st: { light: [number, number, number]; warm: boolean; neon?: boolean }): SignArt => ({ uv: [(x + PAD) / W, 1 - (y + h - PAD) / H, (x + w - PAD) / W, 1 - (y + PAD) / H], ratio: (w - 2 * PAD) / (h - 2 * PAD), light: st.light, warm: st.warm, neon: !!st.neon, vivid: Math.min(...st.light) < 0.32 });
   const cell = (x: number, y: number, w: number, h: number, draw: () => void): void => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); draw(); c.restore(); };
-  const out: CitySigns = { tall: [], wide: [], square: [], poster: [], number: [], roof: [], part: [], lantern: [], mural: [], room: [], figure: {} as CitySigns['figure'] };
+  const out: CitySigns = { tall: [], wide: [], square: [], poster: [], number: [], roof: [], part: [], lantern: [], story: [], mural: [], room: [], figure: {} as CitySigns['figure'] };
   const picture = (p: Picture, x: number, y: number): SignArt => { cell(x, y, p.w, p.h, () => { c.translate(x, y); p.draw(c); }); return art(x, y, p.w, p.h, { light: p.light, warm: true }); };
   POSTERS.forEach((p, i) => { // ten large at the top of the sheet, the rest under the shop signs
     const big = i < 10, w = big ? 408 : 340, h = big ? 196 : 163, x = big ? (i % 5) * 408 : ((i - 10) % 6) * 340, y = big ? Math.floor(i / 5) * 196 : 1024 + Math.floor((i - 10) / 6) * 163;
@@ -122,6 +123,7 @@ export function citySigns(): CitySigns {
   WIDE.forEach(([t, k, m], i) => { const x = (i % 8) * 256, y = 648 + Math.floor(i / 8) * 64; cell(x, y, 256, 64, () => wide(c, t, S[k]!, m, x, y, 256, 64)); out.wide.push(art(x, y, 256, 64, S[k]!)); });
   SQUARE.forEach(([t, k, m], i) => { const x = i * 128, y = 840; cell(x, y, 128, 128, () => square(c, t, S[k]!, m, x, y, 128)); out.square.push(art(x, y, 128, 128, S[k]!)); });
   NEON.forEach((p, i) => { const x = (i % 6) * 340, y = 2048 + Math.floor(i / 6) * 200; c.clearRect(x, y, 340, 200); out.roof.push(picture(p, x, y)); });
+  STORIES.forEach((p, i) => out.story.push(picture(p, i * 256, 2560)));
   PARTS.forEach((p, i) => { const x = i * 256, y = 2448; cell(x, y, 256, 64, () => { c.translate(x, y); part(c, p); }); out.part.push(art(x, y, 256, 64, { light: p[3], warm: p[3][0] > 0.6 })); });
   // A little hand: thin washes and dry strokes over everything, so no panel is one flat colour.
   const r = new Rng(41);

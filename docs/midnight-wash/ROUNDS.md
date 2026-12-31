@@ -50,3 +50,23 @@ Under way: a new art director and a playtester with real keys, on the merged ver
 **Interface and run, back.** The gantry carries the fork; each side gets one short slip after it. Habit sentence said once under the reward cards. A boss could fail to appear when the last rival lingered: fixed.
 Early bosses ease off after each loss: novices beat boss one in 134 of 191 tries (was 73 of 135), boss two in 15 of 127 (was 1 of 31), 192 simulated nights a pilot. Sunrise is still 2% for novices.
 All five cars are worth taking (decent drivers 40-56% each). **Found, not fixed yet:** 61 of 70 sharp-driver wrecks are silent damage from leaning on the car ahead.
+
+**Art critic, blind, on the merged version** (203 pictures, 76 of them random):
+
+| A Painting | B Light | C Composition | D Places | E Cars | F Readability |
+|---|---|---|---|---|---|
+| 6.5 | 7 | 6 | 7 | 6.5 | 7 |
+
+Not comparable line by line with round 1: another critic, more random pictures, and the weakest shots weigh most. "It has the colour, not yet the silence." Worst first: no darkness and one blue for the whole
+night; one composition; fog that looks like a clear night; far cars without shadows; smudged concrete; slab buildings; stars in the rain; stair-stepped ink; plastic ribbons; phone framing.
+Answer: a single page of direction, [NIGHT.md](NIGHT.md), that every builder works from.
+
+**Playtester with real keys and touch, on the merged version.** Two unfair deaths in the live build: contact drains body without an event, and left exits onto two-way roads leave you facing traffic (30 of 30, hands off).
+Also: the first road needs no steering and pays for it; leading a duel is driving alone; hints jam; the wreck isn't a moment; every night opens the same; a night can't be resumed; held keys pick your reward.
+Keep: boost, driven forks, rival writing, reward cards, the painted world. Lesson: a script that knows the rules doesn't find what a beginner hits in the first 77 seconds.
+
+**Round 2, cars:** accepted. Eleven traffic bodies with people, a dog and lace seat covers; lettering turns into one mark when small; body colours hold in the dark. Sent back: rivals' personal lamps are as big as the car at 150 m and sit beside it.
+
+**Round 2, paint:** accepted. Paper floor lowered from about 0.033 (0.075 in blue) to 0.016, 0.013, 0.014; fog in flat sheets with soft lamp discs; concrete as one wash. Yardstick, seed 1: blue-violet over 60% in 8 of 22 (was 20 of 24),
+39% of the frame under 0.14 (was 9%), darkest twentieth 0.063 (was 0.107), sky and road 0.066 apart (was 0.062; wanted 0.08). Weakest: rain and coast fog.
+Lead fixed a graphics error in the new upload step (`send()` filled one of two outputs): 62 errors in 12 seconds, now none.

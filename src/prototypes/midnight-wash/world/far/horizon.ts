@@ -170,7 +170,7 @@ void main() {
   // Pigment settles along the top as the wash dries; the foot stands in mist.
   c *= mix(1.0, 0.84, smoothstep(0.72, 1.0, vUp));
   float mist = mix(exp(-max(0.0, vP.y + 0.35) / (0.7 + km * 0.13)) * 0.75, exp(-max(0.0, vUp) * 3.0) * smoothstep(0.15, 0.55, 1.0 - vUp + (paint.r - 0.5) * 0.7) * 0.95, uPlaces.z);
-  c = wet(c, haze, max(thick, mist * smoothstep(1.0, 5.0, km)));
+  float hid = shutIn(); c = wet(c, haze, max(thick, mist * smoothstep(1.0, 5.0, km)));
   if (kind == ${SNOW}) c = mix(c, mix(uCloudLit, air, 0.35), 0.62 - 0.45 * fogAmount());
   // Low sun warms the side that faces it.
   float s = vP.x - uSunAt.x; s -= 360.0 * floor(s / 360.0 + 0.5); c += uSunGlow * exp(-pow(s / 26.0, 2.0)) * 0.1 * uSunAt.z * risen() * (1.0 - 0.7 * fogAmount());
@@ -181,6 +181,7 @@ void main() {
     vec3 warm = mix(vec3(1.0, 0.5, 0.14), vec3(0.4, 0.85, 0.9), step(0.8, hash(i * 1.7 + 3.0)));
     glow = warm * pane * on * (0.2 + 0.7 * hash(i + 5.0)) * uElectric * (1.0 - thick * 0.72) * uShow;
   }
+  if (hid > 0.01) { c = wet(c, fogged(c, vP, paint), hid); glow *= 1.0 - hid; }
   emit(c + glow, min(0.5, dot(glow, vec3(0.3))), vec3(0.0), 0.0, 0.0);
 }`;
 

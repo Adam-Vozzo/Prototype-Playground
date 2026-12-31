@@ -2,6 +2,7 @@ import { fractions, roadFrame } from '../core/fractions';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { Leg } from '../core/leg';
 import type { CarState, CarStats, DriveInput, Mods, SimEvent } from '../core/types';
+import { carry, led } from './road';
 
 export const DT = 1 / 120;
 export const CAR_LENGTH = 4.4, CAR_WIDTH = 1.78;
@@ -46,6 +47,10 @@ export class Rig {
   grace = 9;
   /** Seconds since it last touched a barrier, and how hard: bouncing along one is a single scrape. */
   touched = 9; touch = 0;
+  /** The same for other cars: leaning on one is a single bump. */
+  bumped = 9; bump = 0;
+  /** Seconds along a barrier that haven't been paid for yet. */
+  rub = 0;
   constructor() { fractions(this, WHOLE); }
 }
 
@@ -56,7 +61,7 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const S = c.stats, leg = c.leg, W = leg.spec.weather, f = leg.at(c.s, F);
   let V = Math.max(0.01, Math.hypot(c.vs, c.vd)), course = V < 0.5 ? 0 : Math.atan2(c.vd, c.vs);
   const heavy = Math.sqrt(S.mass / 1100), tunnel = leg.inTunnel(c.s), wet = tunnel ? W.wet * 0.25 : W.wet, rain = tunnel ? 0 : W.rain;
-  R.grace += DT; R.touched += DT;
+  R.grace += DT; R.touched += DT; R.bumped += DT;
 
   // ── hands on the wheel ──
   const x0 = c.steer, wantX = clamp(input.steer, -1, 1), back = Math.abs(wantX) < Math.abs(x0) || wantX * x0 < 0;
@@ -83,8 +88,8 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const need = (V * V * G.curv) / Math.max(0.3, 1 - c.d * G.curv) - camber;
   // Once you've turned in, letting the wheel go keeps most of that bend for a moment: on a keyboard, a corner is a few presses rather than a drum roll.
   R.held = x * Math.sign(need) > 0.35 ? Math.min(1, R.held + 5 * DT) : R.held * Math.exp(-DT / (x * need < 0 ? 0.15 : 1));
-  const line = FOLLOW + 5.5 * R.held, help = clamp(need, -line, line) * (1 - 0.8 * ax);
-  const settle = clamp((-V * Math.sin(course)) / (0.22 * heavy), -steady * 0.9, steady * 0.9) * (1 - ax) * (1 - ax);
+  const line = FOLLOW + 5.5 * R.held + 7 * led(leg, c.s), flow = carry(leg, c.s, c.d, V), help = clamp(need, -line, line) * (1 - 0.8 * ax);
+  const settle = clamp((flow - V * Math.sin(course)) / (0.22 * heavy), -steady * 0.9, steady * 0.9) * (1 - ax) * (1 - ax);
   let ask = x * most * 1.06 + help + settle;
   // Nobody means to drive into a barrier. Let go, or steer away, and the car helps you miss it; keep the wheel over and it's yours.
   const out = Math.sign(c.vd), room = f.half - CAR_WIDTH / 2 - 0.3 - c.d * out;

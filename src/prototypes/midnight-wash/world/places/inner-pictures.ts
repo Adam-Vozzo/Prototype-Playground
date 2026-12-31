@@ -8,9 +8,9 @@ export const LATIN = '"Avenir Next Condensed","Arial Narrow","Helvetica Neue",Ar
 
 // ── Hoardings: a poster painted with a big brush. Each draws in a 400 × 192 box. ──
 const say = (c: C, t: string, x: number, y: number, px: number, ink: string, font = GOTHIC, align: CanvasTextAlign = 'left', weight = 900): void => { c.font = `${weight} ${px}px ${font}`; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = ink; c.fillText(t, x, y); };
-const blob = (c: C, x: number, y: number, rx: number, ry: number, fill: string, turn = 0): void => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, 7); c.fill(); };
-const line = (c: C, d: string, ink: string, w: number): void => { c.strokeStyle = ink; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); };
-const shape = (c: C, d: string, fill: string): void => { c.fillStyle = fill; c.fill(new Path2D(d)); };
+export const blob = (c: C, x: number, y: number, rx: number, ry: number, fill: string, turn = 0): void => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, 7); c.fill(); };
+export const line = (c: C, d: string, ink: string, w: number): void => { c.strokeStyle = ink; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); };
+export const shape = (c: C, d: string, fill: string): void => { c.fillStyle = fill; c.fill(new Path2D(d)); };
 const wash = (c: C, ...stops: string[]): void => { const g = c.createLinearGradient(0, 0, 0, 192); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); c.fillStyle = g; c.fillRect(0, 0, 400, 192); };
 export const POSTERS: { draw(c: C): void; light: [number, number, number]; warm: boolean }[] = [
   { light: [1, 0.55, 0.4], warm: true, draw(c) { // an island holiday
@@ -137,11 +137,11 @@ export const MURALS: Picture[] = [
 // ── Rooms with somebody in them, seen from the road through one big window. 256 × 170. ──
 const dress = (c: C, x: number, y: number, k: number, ink: string): void => { c.save(); c.translate(x, y); c.scale(k, k); shape(c, 'M-9 0L9 0L12 26L24 78H-24L-12 26Z', ink); c.restore(); };
 /** Head, hair and shoulders of someone, facing `way`, feet out of sight. */
-const person = (c: C, x: number, y: number, k: number, hair: string, coat: string, skin = '#e8b184', way = 1): void => { c.save(); c.translate(x, y); c.scale(k * way, k); shape(c, 'M-17 62Q-20 22 -6 16H7Q20 22 18 62Z', coat); c.fillStyle = skin; c.fillRect(-4, 8, 9, 11); blob(c, 1, 0, 10, 12, skin); shape(c, 'M-12 4Q-14 -14 2 -14Q14 -13 12 -3Q4 -8 -3 -4Q-5 4 -6 8Z', hair); c.restore(); };
-const panes = (c: C, n: number, ink: string): void => { c.fillStyle = ink; for (let i = 0; i <= n; i++) c.fillRect((i / n) * 256 - 3, 0, 6, 170); c.fillRect(0, 0, 256, 6); c.fillRect(0, 163, 256, 7); };
-const box = (c: C, a: string, b: string): void => { const g = c.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, 256, 170); };
+export const person = (c: C, x: number, y: number, k: number, hair: string, coat: string, skin = '#e8b184', way = 1): void => { c.save(); c.translate(x, y); c.scale(k * way, k); shape(c, 'M-17 62Q-20 22 -6 16H7Q20 22 18 62Z', coat); c.fillStyle = skin; c.fillRect(-4, 8, 9, 11); blob(c, 1, 0, 10, 12, skin); shape(c, 'M-12 4Q-14 -14 2 -14Q14 -13 12 -3Q4 -8 -3 -4Q-5 4 -6 8Z', hair); c.restore(); };
+export const panes = (c: C, n: number, ink: string): void => { c.fillStyle = ink; for (let i = 0; i <= n; i++) c.fillRect((i / n) * 256 - 3, 0, 6, 170); c.fillRect(0, 0, 256, 6); c.fillRect(0, 163, 256, 7); };
+export const box = (c: C, a: string, b: string): void => { const g = c.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, 256, 170); };
 /** A shade on a flex and the cone it throws. */
-const pendant = (c: C, x: number, y: number, ink: string, r = 60): void => { const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, 'rgba(255,246,200,.95)'); g.addColorStop(0.35, 'rgba(255,214,130,.45)'); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 170); line(c, `M${x} 0V${y - 12}`, '#3a2030', 2); shape(c, `M${x - 6} ${y - 14}H${x + 6}L${x + 18} ${y}H${x - 18}Z`, ink); blob(c, x, y + 1, 8, 5, '#fffbe0'); };
+export const pendant = (c: C, x: number, y: number, ink: string, r = 60): void => { const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, 'rgba(255,246,200,.95)'); g.addColorStop(0.35, 'rgba(255,214,130,.45)'); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 170); line(c, `M${x} 0V${y - 12}`, '#3a2030', 2); shape(c, `M${x - 6} ${y - 14}H${x + 6}L${x + 18} ${y}H${x - 18}Z`, ink); blob(c, x, y + 1, 8, 5, '#fffbe0'); };
 export const ROOMS: Picture[] = [
   { w: 256, h: 170, light: [1, 0.62, 0.28], draw(c) { // the dressmaker, still at it
     box(c, '#d98a42', '#9c4f2c'); c.fillStyle = '#7c3c28'; c.fillRect(0, 44, 256, 4); ['#c8402e', '#2f6a72', '#e8c25a', '#6a4a86', '#dfe2cf'].forEach((k, i) => { line(c, `M${20 + i * 22} 46v-8`, '#4a2422', 2); dress(c, 20 + i * 22, 46, 0.78, k); }); c.fillStyle = '#5c2c24'; c.fillRect(120, 126, 130, 9); c.fillRect(130, 134, 7, 36); c.fillRect(236, 134, 7, 36); pendant(c, 186, 52, '#2f5f5a', 92);

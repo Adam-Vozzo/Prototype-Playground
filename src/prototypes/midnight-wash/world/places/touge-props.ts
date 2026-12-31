@@ -133,9 +133,9 @@ export function house(m: Mesher, g: Glows, r: Rng, q: Spot, a: number, b: number
     const x = a - la / 2 + (i + 0.5) * w, lit = r.chance(o.lit ?? 0.3) || (o.shop && f === 0), z = b - lb / 2 - 0.03, y0 = y + 0.42 + f * 2.7, h = f === 0 ? 1.95 : 1.3, up = f === 0 ? 0 : 0.5;
     if (!lit && r.chance(0.25)) continue;
     m.use({ color: [0.3, 0.27, 0.25], kind: K.SHOJI, glow: lit ? r.range(0.6, 0.95) : 0.0, seed: r.next() }); face(m, q, [[x - w * 0.42, z, y0 + up], [x + w * 0.42, z, y0 + up], [x + w * 0.42, z, y0 + up + h], [x - w * 0.42, z, y0 + up + h]], [0, 0, w * 0.84, h]);
-    if (lit) g.add(put(q, x, z - 0.4, y0 + 1), [0.8, 0.44, 0.16], 1.5, 0.3);
+    if (lit) g.add(put(q, x, z - 0.4, y0 + 1), [0.36, 0.19, 0.065], 1.7, 3);
   }
-  for (const s of [-1, 1]) for (let f = 0; f < st; f++) { const lit = r.chance((o.lit ?? 0.3) * 1.4), x = a + s * (la / 2 + 0.07), u = y + f * 2.7, W = lb * 0.17; m.use({ color: [0.3, 0.27, 0.25], kind: K.SHOJI, glow: lit ? 0.8 : 0, seed: r.next() }); face(m, q, [[x, b - W, u + 1.1], [x, b + W, u + 1.1], [x, b + W, u + 2.3], [x, b - W, u + 2.3]], [0, 0, W * 2, 1.2]); if (lit) g.add(put(q, x + s * 0.4, b, u + 1.7), [0.7, 0.38, 0.14], 1.3, 0.2); }
+  for (const s of [-1, 1]) for (let f = 0; f < st; f++) { const lit = r.chance((o.lit ?? 0.3) * 1.4), x = a + s * (la / 2 + 0.07), u = y + f * 2.7, W = lb * 0.17; m.use({ color: [0.3, 0.27, 0.25], kind: K.SHOJI, glow: lit ? 0.8 : 0, seed: r.next() }); face(m, q, [[x, b - W, u + 1.1], [x, b + W, u + 1.1], [x, b + W, u + 2.3], [x, b - W, u + 2.3]], [0, 0, W * 2, 1.2]); if (lit) g.add(put(q, x + s * 0.4, b, u + 1.7), [0.3, 0.16, 0.055], 1.5, 3); }
   if (st > 1) roof(m, q, a, b - lb / 2 - 0.5, y + 2.75, la + 0.8, 1.7, 0.45, 0.5, o.roof ?? [0.12, 0.14, 0.18]);
   roof(m, q, a, b, y + 0.3 + H, la + 1.9, lb + 2.1, lb * 0.36, o.hip ?? 1.2, o.roof ?? [0.12, 0.14, 0.18]);
 }

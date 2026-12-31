@@ -15,6 +15,10 @@ export const SEA = -17.8;
 export const WALLS: Rgb[] = [[0.58, 0.47, 0.35], [0.46, 0.29, 0.29], [0.2, 0.33, 0.36], [0.22, 0.23, 0.4], [0.5, 0.33, 0.19], [0.35, 0.31, 0.43], [0.3, 0.38, 0.31], [0.42, 0.2, 0.15], [0.6, 0.57, 0.52], [0.26, 0.3, 0.34], [0.52, 0.4, 0.42]];
 export const STEEL: Rgb = [0.3, 0.33, 0.4], DARK: Rgb = [0.12, 0.13, 0.21], RUST: Rgb = [0.38, 0.2, 0.15], PALE: Rgb = [0.62, 0.6, 0.55], SHAFT: Rgb = [0.34, 0.31, 0.38];
 export const SODIUM: Rgb = [1, 0.55, 0.22], WARM: Rgb = [1, 0.72, 0.38], TUBE: Rgb = [0.75, 1, 0.85], RED: Rgb = [1, 0.13, 0.09];
+/** A sign's seed: one in a few burns all night (see napping() in paint/materials.ts), the rest go out some time after one. */
+export const shift = (r: Rng, often = 0.12): number => (r.chance(often) ? 0.94 : r.next() * 0.89);
+/** Bent glass along an edge: goes out with the signs. */
+export const glassTube = (color: Rgb, seed: number): Brush => ({ color, kind: K.CITYSIGN, glow: 0.85, seed, cell: 1 });
 export const shade = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
 
 type OE = readonly [number, number];
@@ -31,7 +35,10 @@ export class Lot {
   }
   at(o: number, e: number, y: number): [number, number, number] { const a = this.side * o; return [this.x + this.c * a + this.n * e, this.level + y, this.z + this.n * a - this.c * e]; }
   private road(o: number, e: number, y: number): [number, number, number] { return [this.s + e, this.d + this.side * o, y]; }
-  use(b: Brush): this { this.m.use(b); return this; }
+  use(b: Brush): this { this.m.use(b); this.whose = 1; return this; }
+  /** The seed of the sign just put up: a light added next is that sign's, and goes out with it. */
+  private whose = 1;
+  as(seed: number): this { this.whose = seed; return this; }
   /** Upright panel between two (o, e) points, left to right as its viewer sees it. */
   wall(l: OE, r: OE, y0: number, y1: number, uv?: [number, number, number, number]): this {
     this.m.quad(this.at(l[0], l[1], y0), this.at(r[0], r[1], y0), this.at(r[0], r[1], y1), this.at(l[0], l[1], y1), { ...(uv && { uv }), roads: [this.road(l[0], l[1], y0), this.road(r[0], r[1], y0), this.road(r[0], r[1], y1), this.road(l[0], l[1], y1)] });
@@ -58,24 +65,24 @@ export class Lot {
   bar(a: readonly [number, number, number], b: readonly [number, number, number], t: number): this { beam(this.m, this.at(...a), this.at(...b), t, this.road(a[0], a[1], a[2])); return this; }
   /** Upright round thing: tank, chimney, stack. */
   tube(o: number, e: number, y0: number, y1: number, r0: number, r1 = r0, sides = 8, cap = true): this { const p = this.at(o, e, y0); tube(this.m, p[0], p[2], p[1], p[1] + y1 - y0, r0, r1, sides, cap, this.road(o, e, y0)); return this; }
-  light(o: number, e: number, y: number, color: Rgb, size: number, streak = 1): this { this.glows.add(this.at(o, e, y), color, size, streak); return this; }
+  light(o: number, e: number, y: number, color: Rgb, size: number, streak = 1): this { const g = this.glows; g.whose = this.whose; g.add(this.at(o, e, y), color, size, streak); g.whose = 1; return this; }
   /** A light, and what the water under it makes of it. `rise` = its height over the water. */
   lightOver(o: number, e: number, y: number, color: Rgb, size: number, rise = y - this.ground): this { const p = this.at(o, e, y); this.glows.add(p, color, size, 0.5); this.glows.add(p, color, size, 10 + Math.max(1, rise)); return this; }
 
   /** Puts a sign up. `faces`: n faces oncoming drivers, r faces the road, a = turned half-way between. (o, e, y) is its middle foot. */
-  sign(art: SignArt, faces: 'n' | 'r' | 'a', o: number, e: number, y: number, w: number, lit = 0.8, seed = 0.5): this {
+  sign(art: SignArt, faces: 'n' | 'r' | 'a', o: number, e: number, y: number, w: number, lit = 0.8, seed = 0.92): this {
     const h = w / art.ratio, t = faces === 'n' ? 0 : faces === 'r' ? Math.PI / 2 : Math.PI * 0.2, hw = w / 2, co = Math.cos(t) * hw, se = Math.sin(t) * hw;
     // The end away from the road swings nearer the driver as it turns to face the road.
     const inner: OE = [o - co, e + se], outer: OE = [o + co, e - se], l = this.side > 0 ? inner : outer, r = this.side > 0 ? outer : inner;
-    this.use({ color: art.light, kind: K.CITYSIGN, glow: lit, seed }); return this.wall(l, r, y, y + h, art.uv);
+    this.use({ color: art.light, kind: K.CITYSIGN, glow: lit, seed }); this.whose = seed; return this.wall(l, r, y, y + h, art.uv);
   }
   /** A two-sided box sign sticking out of a wall, seen square-on from the road. (o, e, y): the end by the wall, foot. Returns its height. */
-  blade(art: SignArt, o: number, e: number, y: number, w: number, lit = 0.85, seed = 0.5): number {
+  blade(art: SignArt, o: number, e: number, y: number, w: number, lit = 0.85, seed = 0.92): number {
     const h = w / art.ratio, t = 0.17;
     this.use({ color: DARK, kind: K.PLAIN, seed }).box(o - w - 0.05, o + 0.02, e - t, e + t, y - 0.06, y + h + 0.06, 'rtob');
     this.sign(art, 'n', o - w / 2, e - t - 0.01, y, w, lit, seed);
     const l: OE = this.side > 0 ? [o, e + t + 0.01] : [o - w, e + t + 0.01], r: OE = this.side > 0 ? [o - w, e + t + 0.01] : [o, e + t + 0.01];
-    this.use({ color: art.light, kind: K.CITYSIGN, glow: lit, seed }).wall(l, r, y, y + h, art.uv);
+    this.use({ color: art.light, kind: K.CITYSIGN, glow: lit, seed }).wall(l, r, y, y + h, art.uv); this.whose = seed;
     return h;
   }
 }

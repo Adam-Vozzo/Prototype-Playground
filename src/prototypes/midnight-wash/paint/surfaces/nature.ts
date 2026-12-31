@@ -40,11 +40,21 @@ void natMist(inout Surf s) {
   float m = clamp(max(deep, pool), 0.0, 0.9);
   s.color *= 1.0 - m; s.glow = s.glow * (1.0 - m) + uHaze * 0.95 * m / max(uElectric, 0.05);
 }
+/** By night a wood away from any lamp is two or three dark shapes: 0 in the light or at dawn, a little over half close by, 1 where only the shape is left. */
+float natDark(float from) {
+  float night = 1.0 - smoothstep(0.13, 0.21, dot(uAmbUp, vec3(0.3, 0.5, 0.2))), lit = vRoad.y > 90.0 || uTunnel > 0.5 ? 0.0 : smoothstep(0.03, 0.4, lampLight(vRoad, vec3(0.0, 1.0, 0.0)).r);
+  vec3 to = vWorld - uBeamAt; float far = length(to); // and what your headlights touch keeps its leaves
+  lit = max(lit, step(0.01, uBeam) * smoothstep(0.86, 0.96, dot(to, uBeamDir) / max(far, 0.1)) * smoothstep(75.0, 40.0, far) * smoothstep(5.0, 2.0, to.y));
+  return night * (1.0 - lit) * mix(0.62, 1.0, smoothstep(from, from + 26.0, vDist));
+}
+/** Sinks a surface into the shape it belongs to: its marks go, a trace of its own colour stays. */
+void natHush(inout Surf s, float k) { s.color = mix(s.color, mix(vec3(dot(vTint, vec3(0.3, 0.5, 0.2))), vTint, 0.6) * vec3(0.5, 0.52, 0.56), k * 0.85); s.drift *= 1.0 - 0.7 * k; }
 void natCard(inout Surf s) {
   vec4 t = texture(tLeaves, vUv2);
   float r = (t.r - (1.0 - t.g) * 0.33) / max(t.g, 0.05), second = smoothstep(0.35, 0.65, t.b / max(t.g, 0.05));
   float cut = mix(0.5, mix(0.3, 0.45, second), smoothstep(15.0, 110.0, vDist)); if (vInfo.x > 0.62 && vInfo.x < 0.87) cut *= mix(1.0, 0.5, smoothstep(18.0, 70.0, vDist) * (1.0 - second)); // sunflowers: a stem never thins to a row of dots
-  s.alpha = step(cut, t.g);
+  // In the dark the gaps between leaves close, and the edge is a brush's, not a leaf's.
+  float dark = natDark(10.0) * (vInfo.x > 0.9 ? 0.0 : vTint.r > vTint.g * 1.2 ? 0.45 : 1.0); s.alpha = step(cut * (1.0 - 0.45 * dark), t.g);
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), back = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   s.n = normalize(vN * 0.95 + right * vLocal.x * 0.6 + vec3(0.0, vLocal.y * 0.6, 0.0) + back * 0.3);
   float v = r * 0.94 + 0.03 + dot(s.n, normalize(uKeyDir + vec3(0.0, 0.5, 0.0))) * 0.13;
@@ -55,6 +65,7 @@ void natCard(inout Surf s) {
     : kind < 0.87 ? mix(vec3(0.1, 0.05, 0.04), vec3(0.9, 0.52, 0.06) * (0.4 + v), step(0.35, v))
     : vec3(0.7, 0.78, 0.86) * (0.4 + v * 0.8);
   s.color = mix(natTones(vTint, v, 0.02 + 0.05 * smoothstep(20.0, 90.0, vDist)), b, second); s.glow = vec3(0.0); s.drift = 0.45;
+  if (dark > 0.0) { natHush(s, dark); s.color *= 1.0 + dark * 0.3 * smoothstep(-0.2, 0.7, vLocal.y); s.n = normalize(mix(s.n, back + vec3(0.0, 0.4, 0.0), 0.75 * dark)); }
   natMist(s);
 }
 void natGround(int k, inout Surf s) {
@@ -74,7 +85,7 @@ void natGround(int k, inout Surf s) {
       s.color = mix(s.color, mix(rock, natTones(vec3(0.08, 0.16, 0.08), v, 0.05), smoothstep(0.58, 0.72, b.r + (a.g - 0.5) * 0.7) * 0.7), wall);
     }
   }
-  s.drift = 0.6; natMist(s);
+  s.drift = 0.6; if (abs(vRoad.y) > uHalf + 1.0) natHush(s, natDark(14.0)); natMist(s);
 }
 void natBrine(inout Surf s) {
   vec3 eye = normalize(cameraPosition - vWorld); float far = smoothstep(30.0, 500.0, vDist), shore = vUv2.y;
@@ -102,7 +113,7 @@ void natBrine(inout Surf s) {
   // The haze is in the colour already: take off what the light will lay over it.
   float thin = exp(-vDist * uHazeDensity); natFlat(s, max(vec3(0.0), c - uHaze * (1.0 - thin)) / pow(thin, 0.6)); s.n = vec3(0.0, 1.0, 0.0);
 }
-void surfNature(int k, inout Surf s) {
+void natThing(int k, inout Surf s) {
   float hills = step(80.0, uLamps.x); // moss belongs to the mountains, told by their lamps
   if (k == 65) { natCard(s); return; }
   if (k == 70 || k == 79) { natGround(k, s); return; }
@@ -118,10 +129,12 @@ void surfNature(int k, inout Surf s) {
   } else if (k == 63) { // running water in a stream bed, uv.y downhill
     float v = texture(tPaint, vec2(vUv2.x * 0.35, vUv2.y * 0.07 - uTime * 0.05)).r;
     natFlat(s, mix(uWater * 1.1, uHorizon * 0.55, smoothstep(0.48, 0.55, v)) + (uAmbUp + uKey * 0.4) * smoothstep(0.62, 0.68, v)); natMist(s);
-  } else if (k == 72) {
-    float v = texture(tPaint, vec2(vUv2.x * 0.42, vUv2.y * 0.045 - uTime * 0.22)).r * 0.7 + texture(tPaint, vec2(vUv2.x * 1.3, vUv2.y * 0.03 - uTime * 0.16)).g * 0.3;
-    natFlat(s, mix(uAmbUp * 0.7 + uWater, (uAmbUp + uKey * 0.8) * 1.2 + 0.06, smoothstep(0.44, 0.52, v)) * (1.0 + 0.5 * smoothstep(0.6, 0.66, v)));
-    s.alpha = step(0.34 + 0.25 * smoothstep(0.32, 0.5, abs(vUv2.x / max(vInfo.x * 10.0, 0.1) - 0.5)), v + 0.1);
+  } else if (k == 72) { // falling water: threads that waver, break and join, thinning to nothing at the sides
+    float w = max(vInfo.x * 10.0, 0.1), run = vUv2.y - uTime * 4.6, bend = (texture(tPaint, vec2(vUv2.x * 0.05, run * 0.05)).b - 0.5) * 1.5 + (texture(tPaint, vec2(vUv2.x * 0.11, run * 0.16)).r - 0.5) * 0.5, x = vUv2.x + bend;
+    float thread = texture(tPaint, vec2(x * 0.62, run * 0.055)).r * 0.55 + texture(tPaint, vec2(x * 1.9 + 0.3, run * 0.12)).g * 0.45, side = abs(vUv2.x / w - 0.5) * 2.0;
+    float night = smoothstep(0.08, 0.2, dot(uAmbUp, vec3(0.3, 0.5, 0.2))), foam = smoothstep(0.47, 0.58, thread) * smoothstep(1.0, 0.35, side);
+    natFlat(s, mix(uAmbUp * 0.55 + uWater * 0.7, (uAmbUp + uKey * 0.5) * 0.95 + 0.02, foam) * mix(0.4, 1.0, night));
+    s.alpha = step(side * 0.55 + (texture(tPaint, vec2(x * 0.4, run * 0.09)).g - 0.5) * 0.9, 0.42);
   } else if (k == 64) { // bark in long strokes, moss climbing from the foot
     float v = washes(vec2(vUv2.x * 2.6, vUv2.y * 0.22), vDist).r * 0.72 + dot(s.n, uKeyDir) * 0.12 + 0.12;
     s.color = natTones(mix(s.color, vec3(0.06, 0.13, 0.08), smoothstep(2.6, 0.4, vUv2.y * 0.9 + (texture(tPaint, vec2(vUv2.x * 0.9, vUv2.y * 0.12)).g - 0.5) * 6.0 + 0.6) * 0.8 * (0.3 + 0.7 * hills)), v, 0.03); s.glow = vec3(0.0); if (vInfo.x > 0.01) s.color *= mix(vec3(0.34, 0.42, 0.44), vec3(1.0), smoothstep(0.5, 2.6, vUv2.y + v * 0.9)); /* the ground's own shade at its foot */ s.color = mix(s.color, vec3(0.018, 0.034, 0.042), 0.94 * smoothstep(0.22, 0.86, vUv2.y / (vInfo.x * 20.0) + (v - 0.5) * 0.35)); /* into the shade of its own crown, so nobody sees where the trunk stops */ natMist(s);
@@ -149,5 +162,9 @@ void surfNature(int k, inout Surf s) {
     pane = vec3(1.0, 0.68, 0.32) * (0.85 + 0.3 * smoothstep(1.2, 1.9, y)) * (1.0 - 0.8 * min(1.0, head)); if (end) pane *= 0.55;
     s.color *= 1.0 - w; s.glow = pane * w * vInfo.x * 1.35; s.color *= 1.0 - 0.35 * door * step(0.52, abs(abs(x - 8.9) - 5.9)); s.drift = 0.5;
   }
+}
+void surfNature(int k, inout Surf s) {
+  natThing(k, s);
+  if (k == 60 || k == 61 || k == 62 || k == 64 || k == 74 || k == 76) natHush(s, natDark(16.0) * 0.8);
 }
 `;

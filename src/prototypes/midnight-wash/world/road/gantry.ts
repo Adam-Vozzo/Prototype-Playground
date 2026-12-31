@@ -4,6 +4,7 @@ import { K, type Brush } from '../../paint/mesher';
 import type { ChunkCtx } from '../chunk';
 import { digit, signs, type Uv } from '../signs';
 import { PAINT } from './edges';
+import { quiet } from './isle';
 import { board, cut, decal, post, put, tube, type Cut } from './kit';
 import { crossings, hillSide, wallHeight } from './layout';
 
@@ -35,7 +36,7 @@ function panel(c: ChunkCtx, q: Cut, next: Leg, way: Uv, d: number, h: number, w:
 export function furniture(c: ChunkCtx): void {
   const { leg, from, to, solid: m, glows } = c, L = leg.length, S = signs(), place = leg.spec.place, fast = place === 'bayshore' || place === 'inner';
   const here = (s: number): boolean => s >= from && s < to && s < L;
-  const busy = (s: number): boolean => leg.inTunnel(s - 5) || leg.inTunnel(s + 5) || crossings(leg).some((k) => Math.abs(k.s - s) < 26);
+  const busy = (s: number): boolean => quiet(leg, s) || leg.inTunnel(s - 5) || leg.inTunnel(s + 5) || crossings(leg).some((k) => Math.abs(k.s - s) < 26);
   const stand = (s: number, side: -1 | 1, key: string, w: number, h: number, low: number, glow = 0.12, flip = false): void => {
     const q = cut(leg, s), d = side * (q.half + 0.45 + w / 2), [u0, v0, u1, v1] = S.uv(key);
     tube(m, q, [[d, -0.6, 0.06], [d, low + h, 0.06]], 0.05, 0.05, POST, 4);

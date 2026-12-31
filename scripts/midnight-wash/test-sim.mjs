@@ -16,7 +16,7 @@ const table = (rows) => { const keys = Object.keys(rows[0]), w = keys.map((k) =>
 function run(sim, who, { until = () => false, max = 240, branch = null, flash = true, late = false } = {}) {
   const P = PILOTS[who], rng = new Rng(sim.time * 1e3 + 77 + N), D = new Driver({ ...P }, rng), c = sim.car, dt = 1 / 60;
   const o = { t: 0, near: 0, bump: 0, wall: 0, slide: 0, hot: 0, dry: 0, kmh: [], pass: 0, win: null, duelT: 0, body: 0, cargo: 100, squeeze: 0, spotted: 0, lost: 0, caught: 0, topKmh: 0, chain: 0, kicks: 0, nerveSpent: 0, maxStep: 0, rounds: 0 };
-  let hold = 0, was = null, empty = false, bodyWas = c.body;
+  let hold = 0, was = null, empty = false, bodyWas = c.body, body = c.body; const slow = new Map();
   while (!sim.over && o.t < max && !until(sim, o)) {
     const a = along(c), foe = sim.rival, gap = foe ? along(foe) - a : 1e9;
     const undecided = late && c.leg.spec.id === 'a' && c.leg.length - c.s > 250;
@@ -45,6 +45,12 @@ function run(sim, who, { until = () => false, max = 240, branch = null, flash = 
       if (e.t === 'near') { o.near++; if (e.squeeze) o.squeeze++; o.chain = Math.max(o.chain, e.chain); } else if (e.t === 'bump') { o.bump += e.power > 0.12 ? 1 : 0.3; if (!e.id) o.rub = (o.rub ?? 0) + 1; } else if (e.t === 'wall') o.wall++;
       else if (e.t === 'slide' && !e.on) o.slide++; else if (e.t === 'overheat') o.hot++; else if (e.t === 'pass') o.pass++; else if (e.t === 'round') o.rounds++;
       else if (e.t === 'duel' && e.phase !== 'start') o.win = e.phase === 'win'; else if (e.t === 'police') o[e.phase]++; else if (e.t === 'wrecked') o.wrecked = true;
+    }
+    // Whatever costs you body says so, that very frame. And nobody is left standing in a lane for you to find at 200 km/h.
+    check(c.body >= body - 1e-9 || sim.events.some((e) => e.t === 'wall' || e.t === 'bump'), 'body lost without a word'); body = c.body;
+    for (const q of sim.cars.list) {
+      if (q.speed > 3 || q.leg.twin === c.leg || !q.hurt) { slow.delete(q); continue; } slow.set(q, (slow.get(q) ?? 0) + 1);
+      if (slow.get(q) === 45) check(Math.abs(q.d) - q.width / 2 > (q.leg.spec.lanes * 3.5) / 2 - 0.5, `a crashed ${q.kind} stands in the road (${q.leg.spec.place})`);
     }
     if (sim.cargo.on) o.cargo = sim.cargo.health;
     if (Math.round(o.t * 60) % 15 === 0) wall(sim);
@@ -96,6 +102,17 @@ if (!only || only === 'fork') {
     if (sim.leg.spec.id === (way ? 'r' : 'l')) ok++; else console.log('  missed:', a, '->', b, way ? 'right' : 'left', 'seed', i, who, late ? 'late' : '', o.wrecked ? 'wrecked' : `at ${sim.leg.spec.id} ${sim.car.s.toFixed(0)}`); hits.push(o.wall + o.bump);
   }
   console.log(`Forks: ${ok}/${n} went the way they meant to, ${mean(hits).toFixed(2)} knocks each, ${met} met someone head on around the split\n`); check(ok === n, 'a fork took someone the wrong way'); check(!met, 'oncoming traffic at a fork');
+  // Let go of the wheel in any lane before any exit, or any join where the right lane closes: the road leads you into your own side before anyone can come the other way.
+  { const wrong = {}; let runs = 0, own = 0;
+    for (const a of PLACES) for (const b of PLACES) for (const way of [-1, 1, 0]) for (let i = 0; i < 3; i++) for (const v of [22, 36, 45, 55]) for (let lane = 0; lane < leg('x', 1, a).lanes; lane++) {
+      const other = PLACES[(PLACES.indexOf(b) + 1 + i) % 4], first = leg('a', 60 + i * 7, a, 'cruise', { length: 1000 }), two = way < 0 ? [leg('l', 3 + i, b), leg('r', 4 + i, other)] : way ? [leg('l', 3 + i, other), leg('r', 4 + i, b)] : [leg('l', 3 + i, b)];
+      if (!way && (first.twoWay || !two[0].twoWay)) continue;
+      const sim = new Sim(night(first, two), { ...BASE_STATS }, () => skill(), i), c = sim.car; sim.cars.fill = () => {}; sim.traffic = []; c.s = 1000 - 280; c.d = c.leg.lane(lane); if (way && c.d * way <= 0.1) continue; // that lane doesn't lead there
+      c.vs = c.speed = v; c.vd = 0; let hit = 0, most = -9;
+      for (let t = 0; t < 60 && !(c.leg.spec.id !== 'a' && c.s > K.ONE_WAY.after + 40); t += 1 / 60) { sim.traffic = []; sim.advance(1 / 60, { steer: 0, throttle: c.speed < v ? 0.7 : 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false }); hit += sim.events.filter((e) => e.t === 'wall').length; if (c.leg.spec.id !== 'a' && c.s > K.ONE_WAY.after - 10) most = Math.max(most, c.d); }
+      runs++; if (c.leg.spec.id === (way > 0 ? 'r' : 'l') && c.s > K.ONE_WAY.after && (!c.leg.spec.twoWay || (!hit && most < -K.CAR_WIDTH / 2))) own++; else (wrong[`${a} -> ${b} ${way < 0 ? 'left' : way ? 'right' : 'join'}`] ??= []).push(`lane ${lane} at ${v} m/s: d ${most.toFixed(1)}${hit ? ', wall' : ''}`);
+    }
+    for (const [k, l] of Object.entries(wrong)) console.log('  hands off,', k, l.length, l.slice(0, 3).join('; ')); console.log(`Hands off from any lane, every exit and closing join: ${own}/${runs} ended in their own lane\n`); check(own === runs, 'a road leads you into oncoming traffic'); }
   // Nobody steering at all, straight at the nose.
   let calm = 0; for (let i = 0; i < 8; i++) { const sim = new Sim(night(leg('a', 60 + i, 'bayshore', 'cruise', { length: 900 }), [leg('l', 3, 'inner'), leg('r', 4, 'coast')]), { ...BASE_STATS }, () => skill(), i); sim.quiet = true; sim.traffic = []; let w = 0; const D = new Driver(K.DECENT, new Rng(3)); for (let t = 0; t < 40 && sim.leg.spec.id === 'a'; t += 1 / 60) { D.wish = 0; D.wishWeight = 9; const go = D.step(sim.car, [], 1 / 60); sim.advance(1 / 60, sim.car.s > 640 ? { ...go, steer: 0, brake: 0, throttle: 1 } : go); w += sim.events.filter((e) => e.t === 'wall').length; } if (!w && sim.leg.spec.id !== 'a') calm++; }
   console.log(`Hands off at the split: ${calm}/8 slipped by untouched\n`); check(calm === 8, 'the nose of a fork hurts');

@@ -14,6 +14,8 @@ import { Sim } from '../sim/sim';
 import { button, el, flag, press, stamp, text, Words } from './bits';
 import { carSketch } from './sketch';
 
+/** What you'd call them to their face. */
+const shortName = (n: string): string => (/^(Madam|Mr|DJ) /.test(n) ? n : n.split(' ')[0]!);
 export const KIND: Record<LegKind, { icon: IconNode; word: string }> = {
   cruise: { icon: Moon, word: 'Quiet road' }, duel: { icon: Flag, word: 'Duel' }, courier: { icon: Package, word: 'Delivery' },
   patrol: { icon: Siren, word: 'Patrol' }, parking: { icon: CircleParking, word: 'Rest' }, boss: { icon: Crown, word: 'Boss' },
@@ -99,7 +101,7 @@ export class Hud {
   private race(dt: number): void {
     const { sim } = this.game, D = sim.duel, r = sim.rival, S = this.shown; flag(this.duel, 'off', !D.on); if (!D.on || !r) return;
     const max = Math.max(1, sim.foe?.skill.spirit ?? 100);
-    if (this.duelFor !== r.id) { this.duelFor = r.id; const w = rivalById(r.id); this.who.set(w.name); this.seal.replaceChildren(stamp([...w.jp.replace(/\s/g, '')].slice(0, 2).join(''), 30)); S.you = S.them = 1; }
+    if (this.duelFor !== r.id) { this.duelFor = r.id; const w = rivalById(r.id); this.who.set(innerHeight <= 480 && innerWidth < 900 ? shortName(w.name) : w.name); this.seal.replaceChildren(stamp([...w.jp.replace(/\s/g, '')].slice(0, 2).join(''), 30)); S.you = S.them = 1; }
     S.you = damp(S.you, D.you / 100, 0.08, dt); S.them = damp(S.them, D.them / max, 0.08, dt); fill(this.you, S.you, true); fill(this.them, S.them);
     flag(this.duel, 'losing', D.gap < 0); flag(this.duel, 'you-low', D.you < 30); flag(this.duel, 'them-low', D.them < max * 0.3);
     const m = Math.round(Math.abs(D.gap)); this.gap.set(m < 5 ? 'Side by side' : D.gap > 0 ? `${m} m ahead` : `${m} m behind`);
@@ -129,7 +131,7 @@ export class Hud {
   private told = false; private choosing = false; private pageHeld: Page | null = null;
   private road(s: LegSpec, i: number): HTMLElement {
     const rain = s.weather.rain > 0.2, fog = s.weather.fog > 0.45, sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
-    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}${tag.length > 13 ? ' is-long' : ''}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog'));
+    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}${tag.length > 11 ? ' is-long' : ''}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog'));
   }
 
   private stakes(s: Stakes): void {
@@ -139,7 +141,7 @@ export class Hud {
       el('mw-bet', text('span', 'mw-bet-k', 'Win'), h('ul', {}, ...(r.boss === 3 ? [h('li', {}, 'The morning')] : s.theirs.map((p) => h('li', {}, p.name))))), el('mw-bet mw-bet-lose', text('span', 'mw-bet-k', 'Lose'), h('ul', {}, h('li', {}, lose))));
     this.cardFor = 9; this.slot.append(this.card); this.live.textContent = `${r.name} is on this road.`;
   }
-  private speak(r: Rival, line: string): void { this.say.replaceChildren(text('b', '', r.name.split(' ')[0] === 'Madam' || r.name.startsWith('Mr') || r.name.startsWith('DJ') ? r.name : r.name.split(' ')[0]!), text('span', '', line)); this.sayFor = 1.9 + line.length * 0.045; restart(this.say); this.live.textContent = `${r.name}: ${line}`; }
+  private speak(r: Rival, line: string): void { this.say.replaceChildren(text('b', '', shortName(r.name)), text('span', '', line)); this.sayFor = 1.9 + line.length * 0.045; restart(this.say); this.live.textContent = `${r.name}: ${line}`; }
   page(p: Page): void {
     if (this.choosing) { this.pageHeld = p; return; }
     this.pager.replaceChildren(pagerFace(p)); this.pagerFor = 7.5; restart(this.pager); this.live.textContent = `Pager: ${p.code}, ${p.says}. ${p.means}.`;

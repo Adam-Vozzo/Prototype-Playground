@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CarModel } from '../cars/cars';
+import { trafficLamps, type CarModel } from '../cars/cars';
 import { LAMPS } from '../core/leg';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { CarState, PlaceId, RoadFrame, SimEvent } from '../core/types';
@@ -33,7 +33,7 @@ export class Fx {
   private light = new Sprites(200, 90, layer('lights', true, SPRITE_VERT, LIGHT_FRAG), 5);
   private trails = new Trails(4); private marks = new Marks(); private air = new Air();
   private q = new Spec(); private p: Point = { s: 0, d: 0, h: 0 }; private f = {} as RoadFrame; private v = new THREE.Vector3();
-  private t = 0; private simTime = -1; private rivalId = ''; private debt = new Float32Array(64); private view = new Float32Array(4); private eaves: { s: number; h: number; o: number; a: number }[] = []; private eavesOf: CarState['leg'] | null = null; private turn = 0;
+  private t = 0; private simTime = -1; private rivalId = ''; private debt = new Float32Array(64); private view = new Float32Array(5); private eaves: { s: number; h: number; o: number; a: number }[] = []; private eavesOf: CarState['leg'] | null = null; private turn = 0;
   private glowYou = 0; private glowThem = 0; private gold = 0; private punch = 0; private pop = 0; private steam = 0; private beam = 0; private dare = 0; private rush = 0;
   private swish = { t: 1, side: 1, power: 0, chain: 0, seed: 0.3 }; private blot = { t: 9, win: true, seed: 0 };
 
@@ -43,11 +43,13 @@ export class Fx {
   }
 
   /** A point given in the car's own space (x right, y up, z back), as road space. */
-  private on(c: CarState, x: number, y: number, z: number): Point {
+  private on(c: Pick<CarState, 'leg' | 's' | 'd' | 'yaw'>, x: number, y: number, z: number, turn = 0): Point {
     // The car leans with the hill, so its lamps aren't straight above their spot on the road; and in a bend it's straight where the road isn't.
-    const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw), p = this.p, f = c.leg.at(c.s, this.f), curv = f.curv, along = -z * cos - x * sin, across = -z * sin + x * cos;
+    const cos = Math.cos(c.yaw + turn), sin = Math.sin(c.yaw + turn), p = this.p, f = c.leg.at(c.s, this.f), curv = f.curv, along = -z * cos - x * sin, across = -z * sin + x * cos;
     p.s = c.s + (along - f.slope * y) / Math.max(0.4, 1 - (c.d + across) * curv); p.d = c.d + across + f.bank * y - 0.5 * curv * along * along; p.h = y; return p;
   }
+  /** How squarely a car coming at you shines in your eyes, 0 beside you: no glow hangs in the air past its nose. */
+  private facing(c: CarState, t: { s: number; d: number }): number { const a = t.s - c.s, b = t.d - c.d; return smooth(0.55, 0.95, a / Math.sqrt(a * a + b * b + 1)); }
   /** How many to throw this frame for a steady `rate` a second. `slot` keeps the change. */
   private due(slot: number, rate: number, dt: number): number { const n = (this.debt[slot] = this.debt[slot]! + rate * dt); const w = Math.floor(n); this.debt[slot] = n - w; return Math.min(w, 6); }
 
@@ -94,8 +96,8 @@ export class Fx {
         for (const x of you.points.exhaust) { const p = this.on(c, x.x, x.y, x.z + 0.35); this.light.add(this.q.at(L, p.s, p.d, p.h).go(c.vs, c.vd, 0).look(S.STAR, 0.75 * size, 0.5, 0.13).tint(1.8, 0.55, 0.2)); }
         for (let i = 0; i < 9; i++) { const p = this.on(c, spread(0.8), 0.25, 2.2); this.solid.add(this.q.at(L, p.s, p.d, p.h).go(c.vs * 0.86 - R() * 3, spread(5), R() * 1.2).look(S.PUFF, 0.26 * size, 3, 0.4 + R() * 0.2, 0.8).tint(0.95, 0.9, 0.92).feel(0.3)); }
       } break;
-      case 'slide': if (e.on) for (let i = 0; i < 6; i++) this.puff(c, you.points.tyres[2 + (i & 1)], (0.75 + i * 0.07) * size, 0.95, i * 0.03);
-        else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.035, L.spec.weather.wet > 0.4); } }
+      case 'slide': if (e.on) for (let i = 0; i < 4; i++) this.puff(c, you.points.tyres[2 + (i & 1)], (0.75 + i * 0.1) * size, 0.95, i * 0.045);
+        else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.018, L.spec.weather.wet > 0.4); } }
         break;
       case 'overheat': this.steam = 1.6; for (let i = 0; i < 8; i++) this.vapour(c, 0.95, 0.9, 1.4 * size, 0.8, i * 0.02); break;
       case 'flash': this.beam = 1; break;
@@ -104,7 +106,7 @@ export class Fx {
         if (e.phase === 'win') this.splash(c, size); break;
       case 'pass': if (e.you) { for (const side of [-1, 1]) for (let i = 0; i < 4; i++) this.light.add(this.q.at(L, c.s + 2 - i, c.d + side * 1.2, 0.3 + i * 0.3).go(c.vs * 0.5, side * 0.8, 0).look(S.SWISH, 0.07, 1.3, 0.28, 0.7).tint(1.5, 1.2, 0.9).feel(0.5, 0, 0, 0.12)); this.rush = Math.max(this.rush, 0.6); } break;
       case 'kick': this.rush = Math.max(this.rush, 0.35 + e.power * 0.5); if (e.why !== 'boost') this.pop = 0.12 + 0.1 * e.power; break;
-      case 'joint': if (L.spec.weather.wet > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.03, true); } break;
+      case 'joint': if (L.spec.weather.wet > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.015, true); } break;
       case 'challenge': this.dare = 0.6; break;
       case 'guard': this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.7).go(c.vs, c.vd, 0).look(S.STAR, 1.5 * size, 0.7, 0.18).tint(0.35, 0.9, 1.5)); break;
       case 'round': this.gold = 1; this.blot.t = 0.25; this.blot.win = true; this.blot.seed = R(); break;
@@ -132,7 +134,7 @@ export class Fx {
     const L = c.leg; this.gold = 1;
     // Ink opens on the wet road under the car and slides along with it; fine drops rise in a ring; petals take their time.
     for (let i = 0; i < 3; i++) { const C = WIN[i]!; this.solid.add(this.q.at(L, c.s + [0, -1.4, 1.2][i]!, c.d + [0, 1.3, -1.4][i]!, 0.04).go(c.vs * (1 - 0.02 * i), 0, 0).look(S.SHEET, [4.2, 3.4, 2][i]! * size, 1.25, 1.0 + i * 0.06, [0.7, 0.6, 0.6][i]!).tint(C[0]!, C[1]!, C[2]!)); }
-    for (let i = 0; i < 30; i++) { const a = (i / 30) * 6.28 + spread(0.08), out = 3 + R() * 2.5; this.solid.add(this.q.at(L, c.s + Math.cos(a) * 2.3, c.d + Math.sin(a) * 1.1, 0.1).go(c.vs + Math.cos(a) * out, Math.sin(a) * out, 3.5 + R() * 3).look(S.DROP, (0.02 + R() * 0.035) * size, 1, 0.75 + R() * 0.3, 0.9).tint(1.2, 1.25, 1.4).feel(0, 9)); }
+    for (let i = 0; i < 30; i++) { const a = (i / 30) * 6.28 + spread(0.08), out = 3 + R() * 2.5; this.solid.add(this.q.at(L, c.s + Math.cos(a) * 2.3, c.d + Math.sin(a) * 1.1, 0.1).go(c.vs + Math.cos(a) * out, Math.sin(a) * out, 3.5 + R() * 3).look(S.DROP, (0.012 + R() * 0.022) * size, 1, 0.75 + R() * 0.3, 0.9).tint(1.2, 1.25, 1.4).feel(0, 9)); }
     for (let i = 0; i < 18; i++) { const side = i & 1 ? 1 : -1, warm = i % 3; this.solid.add(this.q.at(L, c.s + spread(3), c.d + side * (1 + R()), 0.6 + R()).go(c.vs * 0.985 + spread(3), side * (1 + R() * 4), 2.5 + R() * 2.5).look(S.PETAL, (0.06 + R() * 0.05) * size, 1, 1.2 + R() * 0.8).tint(1.6, warm ? 0.8 : 1.2, warm ? 1 : 0.6).feel(0, 4)); }
   }
 
@@ -141,7 +143,7 @@ export class Fx {
   private puff(c: CarState, tyre: THREE.Vector3 | undefined, size: number, a: number, wait = 0): void {
     if (!tyre) return; const p = this.on(c, tyre.x, 0.1, tyre.z + 0.4), back = R() * 0.016 * c.speed;
     this.q.at(c.leg, p.s - back, p.d + spread(0.12), 0.15).go(c.vs * (0.82 + R() * 0.1), c.vd * 0.55 + Math.sin(c.yaw) * -2.2 + spread(0.8), 0.25 + R() * 0.75)
-      .look(S.PUFF, (0.2 + R() * 0.1) * size, 2.7 + R() * 1.4, 0.5 + R() * 0.45, a).tint(0.9, 0.9, 0.96).feel(1.1);
+      .look(S.PUFF, (0.27 + R() * 0.13) * size, 2.8 + R() * 1.2, 0.55 + R() * 0.45, a).tint(0.82, 0.88, 1.06).feel(1.1);
     this.q.glow = 1; this.q.wait = wait; this.solid.add(this.q);
   }
   private drop(p: Point, c: CarState, vd: number, vh: number, size: number, wet: boolean): void {
@@ -151,7 +153,7 @@ export class Fx {
   private tyres(c: CarState, m: CarModel, slot: number, size: number, dt: number): void {
     const wet = c.leg.spec.weather.wet, T = m.points.tyres, hard = c.braking && c.ax < -13 && c.speed > 12 ? 0.4 : 0, I = Math.max(c.slide * smooth(7, 20, c.speed), hard, (c.bite - 0.86) * 2 * smooth(12, 24, c.speed));
     if (I > 0.14) {
-      const n = this.due(slot, 50 * I * lerp(1, 0.36, wet) * (this.calm ? 0.6 : 1), dt);
+      const n = this.due(slot, 27 * I * lerp(1, 0.4, wet) * (this.calm ? 0.6 : 1), dt);
       for (let i = 0; i < n; i++) this.puff(c, T[2 + ((this.debt[slot + 1]! += 1) & 1)] ?? T[0], size * (0.45 + 0.75 * I) * lerp(1, 0.75, wet), (0.3 + 0.65 * I) * lerp(1, 0.6, wet));
       // Rubber stays on the road.
       const a = clamp(I * 1.1, 0, 1) * lerp(0.8, 0.5, wet);
@@ -180,31 +182,38 @@ export class Fx {
   }
 
   private mist(leg: CarState['leg'], s: number, d: number, vs: number, vd: number, big: number, a: number, size: number): void {
-    this.solid.add(this.q.at(leg, s - R() * vs * 0.016, d + spread(0.12), 0.1).go(vs * (0.6 + R() * 0.15), vd + spread(0.7), 0.7 + R() * 1.2).look(S.SPRAY, big * 0.4 * size, 2.5, 0.34 + R() * 0.24, a).tint(0.8, 0.88, 1.05).feel(0.5));
+    this.solid.add(this.q.at(leg, s - R() * vs * 0.016, d + spread(0.12), 0.1).go(vs * (0.6 + R() * 0.15), vd + spread(0.7), 0.2 + R() * 0.5).look(S.SPRAY, big * 0.34 * size, 2.6, 0.3 + R() * 0.24, a).tint(0.95, 1.04, 1.22).feel(0.5));
   }
-  /** Water off the tyres of everything that moves fast on a wet road. */
+  /** Water off the tyres of everything that moves fast on a wet road: a low fan of dry brush behind each wheel, redrawn on twos, and a little mist where it falls. */
   private spray(sim: Sim, you: CarModel, rival: CarModel | null, wet: number, rain: number, size: number, dt: number): void {
-    const W = smooth(0.4, 0.95, wet); if (W <= 0) return; const c = sim.car;
+    const W = smooth(0.4, 0.95, wet); if (W <= 0) return; const c = sim.car, G = this.solid, thick = 0.62 + 0.3 * rain;
     for (let j = 0; j < 2; j++) {
-      const k = j ? sim.rival : c, m = j ? rival : you; if (!k || !m) continue; const I = W * smooth(14, 46, k.speed);
-      for (let n = this.due(24 + j, 34 * I * (1 + k.slide), dt); n > 0; n--) { const t = m.points.tyres[2 + (++this.turn & 1)] ?? m.points.tyres[0]!, p = this.on(k, t.x, 0.1, t.z + (j ? 0.3 : 0.9)); this.mist(k.leg, p.s, p.d, k.vs, k.vd * 0.6 + Math.sign(t.x) * (0.5 + k.slide * 2), j ? 1.2 : 1.05, (j ? 0.95 : 0.9) * (0.6 + 0.4 * rain), size); if (this.turn % 3 === 0) this.drop(p, k, k.vd + Math.sign(t.x) * R() * 2.5, 1 + R() * 2.2, 0.035, true); }
+      const k = j ? sim.rival : c, m = j ? rival : you; if (!k || !m) continue; const I = W * smooth(12, 46, k.speed); if (I < 0.02) continue;
+      for (let i = 0; i < 4; i++) {
+        const t = m.points.tyres[2 + (i & 1)]; if (!t) continue; const p = this.on(k, t.x, 0.03, t.z + 0.22), out = Math.sign(t.x), near = i < 2, L = (0.7 + 0.034 * k.speed) * (near ? 0.62 : 1);
+        G.draw(S.FAN, k.leg, p.s, p.d, 0.03, (near ? 0.26 : 0.42) * size, -L, (out * (near ? 0.05 : 0.16) + k.slide * k.vd * 0.03) * L, 0.05, 1.05, 1.15, 1.36, I * thick * (near ? 0.95 : 0.6), 0.13 + i * 0.21 + j * 0.05, 0, (near ? 0.06 : 0.14) * (0.4 + 0.6 * I));
+      }
+      for (let n = this.due(24 + j, 10 * I * (1 + 2 * k.slide), dt); n > 0; n--) { const t = m.points.tyres[2 + (++this.turn & 1)] ?? m.points.tyres[0]!, p = this.on(k, t.x, 0.1, t.z + 1.2); this.mist(k.leg, p.s, p.d, k.vs, k.vd * 0.6 + Math.sign(t.x) * (0.5 + k.slide * 2), 1, 0.8 * thick, size); if (this.turn & 1) this.drop(p, k, k.vd + Math.sign(t.x) * R() * 2, 0.6 + R() * 1.4, 0.014, true); }
     }
     for (let i = 0; i < sim.traffic.length; i++) {
       const t = sim.traffic[i]!, gap = t.leg === c.leg ? t.s - c.s : 200; if (gap < -14 || gap > 120) continue;
-      const tall = t.kind === 'truck' || t.kind === 'bus', I = W * smooth(10, 26, t.speed) * (1 - gap / 150);
-      for (let n = this.due(32 + (t.id & 31), (tall ? 62 : 15) * I, dt); n > 0; n--) {
+      const tall = t.kind === 'truck' || t.kind === 'bus', I = W * smooth(8, 26, t.speed) * (1 - gap / 150); if (I < 0.03) continue; const L = tall ? 3.6 : 1.7, seed = (t.id * 0.317) % 0.8;
+      for (let side = -1; side < 2; side += 2) {
         // A lorry throws a wall up each side of itself; it rolls out, hangs, and closes behind it.
+        G.draw(S.FAN, t.leg, t.s - t.dir * (t.length / 2 - 0.5), t.d + side * t.width * 0.42, 0.04, tall ? 0.8 : 0.32, -t.dir * L, side * (tall ? 0.9 : 0.25), tall ? 0.5 : 0.05, 1.05, 1.15, 1.36, I * thick * 0.95, seed + side * 0.07 + 0.1, 0, tall ? 0.7 : 0.25);
+        if (tall) G.draw(S.FAN, t.leg, t.s + t.dir * (t.length / 2 - 1.5), t.d + side * (t.width * 0.5 + 0.05), 0.04, 0.62, -t.dir * 4.4, side * 0.9, 0.3, 1.05, 1.15, 1.36, I * thick * 0.85, seed + side * 0.05 + 0.15, 0, 0.55);
+      }
+      for (let n = this.due(32 + (t.id & 31), (tall ? 20 : 4) * I, dt); n > 0; n--) {
         const o = ++this.turn, side = o & 1 ? 1 : -1, back = t.dir * (t.length / 2 + (tall && (o & 2) ? -3 : 0.2)); this.q.glow = 0;
-        if (!tall) { this.mist(t.leg, t.s - back, t.d + side * t.width * 0.5, t.vs * t.dir, side * 0.8, 1.1, 0.85, size); continue; }
-        this.solid.add(this.q.at(t.leg, t.s - back - R() * t.vs * 0.016 * t.dir, t.d + side * (t.width * 0.5 + 0.35), 0.35).go(t.vs * t.dir * (0.66 + R() * 0.14), side * (1.6 + R() * 1.8), 1.1 + R() * 1.6).look(S.SPRAY, (0.95 + R() * 0.4) * size, 2.4, 0.55 + R() * 0.35, 1.25).tint(1.3, 1.38, 1.55).feel(0.55, 1.5));
-        if (o % 3 === 0) { this.p.s = t.s - back; this.p.d = t.d + side * t.width * 0.55; this.p.h = 0.4; this.solid.add(this.q.at(t.leg, this.p.s, this.p.d, 0.4).go(t.vs * t.dir * 0.8, side * (2 + R() * 3), 2 + R() * 2.5).look(S.DROP, 0.03 + R() * 0.03, 1, 0.6).tint(1.1, 1.15, 1.25).feel(0, 9)); }
+        if (!tall) { this.mist(t.leg, t.s - back, t.d + side * t.width * 0.5, t.vs * t.dir, side * 0.8, 1, 0.7, size); continue; }
+        G.add(this.q.at(t.leg, t.s - back - R() * t.vs * 0.016 * t.dir, t.d + side * (t.width * 0.5 + 0.35), 0.35).go(t.vs * t.dir * (0.66 + R() * 0.14), side * (1.4 + R() * 1.6), 0.6 + R() * 1.1).look(S.SPRAY, (0.75 + R() * 0.35) * size, 2.4, 0.5 + R() * 0.35, 1).tint(1.05, 1.15, 1.36).feel(0.55, 1.5));
       }
     }
   }
 
   private rings(c: CarState, rain: number, dt: number): void {
-    for (let n = this.due(21, 420 * rain, dt); n > 0; n--) { const ahead = 1 + 32 * R() ** 1.4, s = c.s + c.vs * 0.12 + ahead, d = c.d + spread(2.5 + ahead * 0.28); if (Math.abs(d) > c.leg.at(s, this.f).half - 0.3) continue; // on the road, never up the wall
-      this.solid.add(this.q.at(c.leg, s, d, 0.03).look(S.RING, 0.045 + R() * 0.065 + ahead * 0.005, 1.8, 0.32 + R() * 0.14, 0.55).go(0, 0, 0).tint(1, 1.05, 1.2)); }
+    for (let n = this.due(21, 460 * rain, dt); n > 0; n--) { const ahead = 1 + 32 * R() ** 1.4, s = c.s + c.vs * 0.12 + ahead, d = c.d + spread(2.5 + ahead * 0.28); if (Math.abs(d) > c.leg.at(s, this.f).half - 0.3) continue; // on the road, never up the wall
+      this.solid.add(this.q.at(c.leg, s, d, 0.03).look(S.RING, 0.016 + R() * 0.02 + ahead * 0.0022, 1.8, 0.22 + R() * 0.12, 0.6).go(0, 0, 0).tint(1, 1.05, 1.2)); }
   }
 
   /** Whatever hangs over the road lets go of its water: decks, gantries, the lips of tunnels. */
@@ -224,10 +233,10 @@ export class Fx {
       }
     }
   }
-  /** Where the road goes and where the car ahead is, on the picture: strokes lean away from the one, rain keeps off both. */
+  /** Where the road goes, where the car ahead is and where yours is, on the picture: strokes lean away from the first, rain keeps off two, nothing is drawn over the last. */
   private ahead(sim: Sim, camera: THREE.PerspectiveCamera): void {
     const c = sim.car, r = sim.rival, ax = Math.max(1, camera.aspect), ay = Math.max(1, 1 / camera.aspect), V = this.view;
-    c.leg.place(c.s + 70, c.d * 0.7, 1, spotP); vp.set(spotP[0]!, spotP[1]!, spotP[2]!).project(camera); V[0] = clamp(vp.x, -0.6, 0.6) * ax; V[1] = clamp(vp.y, -0.4, 0.5) * ay; V[2] = V[3] = 99;
+    c.leg.place(c.s + 70, c.d * 0.7, 1, spotP); vp.set(spotP[0]!, spotP[1]!, spotP[2]!).project(camera); V[0] = clamp(vp.x, -0.6, 0.6) * ax; V[1] = clamp(vp.y, -0.4, 0.5) * ay; V[2] = V[3] = 99; c.leg.place(c.s, c.d, 0.6, spotP); V[4] = vp.set(spotP[0]!, spotP[1]!, spotP[2]!).project(camera).x * ax;
     if (r && r.leg === c.leg && r.s > c.s) { r.leg.place(r.s, r.d, 0.8, spotP); vp.set(spotP[0]!, spotP[1]!, spotP[2]!).project(camera); V[2] = vp.x * ax; V[3] = vp.y * ay; }
   }
 
@@ -240,16 +249,16 @@ export class Fx {
     // Paint leaves along the car's own back, then bends to follow the road: that's what draws the curve in a slide.
     // When the car slips the other way than its tail points, or barely grips a wet road, that bend would double back as a hook: ease it out.
     const back = -Math.sin(k.yaw), agree = smooth(-2.5, 0.5, -k.vd * Math.sign(back)) * 0.6 * (1 - 0.6 * k.leg.spec.weather.wet);
-    this.trails.lamp(i, k.leg, p.s, p.d, p.h, power * JUICE, warm, k.vs, hold, life, 0.2, back * agree * k.speed * (1 - hold) * (0.4 + k.slide * 1.3) + k.vd * hold * 0.8 + Math.sign(t.x) * 0.8 * (1 - 0.7 * k.slide), 0.3 * smooth(12, 50, k.speed) + (k.braking ? 0.25 : 0), eye, dt);
+    this.trails.lamp(i, k.leg, p.s, p.d, p.h, power * JUICE, warm, k.vs, hold, life, 0.09, back * agree * k.speed * (1 - hold) * (0.4 + k.slide * 1.3) + k.vd * hold * 0.8 + Math.sign(t.x) * 0.8 * (1 - 0.7 * k.slide), 0.3 * smooth(12, 50, k.speed) + (k.braking ? 0.25 : 0), eye, dt);
   }
   private lamps(sim: Sim, you: CarModel, rival: CarModel | null, rain: number, fog: number, open: number, eye: THREE.Vector3, dt: number): void {
     const c = sim.car, r = sim.rival, T = this.trails; T.begin(); this.gold = Math.max(0, this.gold - dt / 1.8);
     const g = Math.max(this.want(c), this.gold); this.glowYou = damp(this.glowYou, g, g > this.glowYou ? 0.07 : 0.45, dt);
-    for (let j = 0; j < 2; j++) this.tail(j, c, you, j, this.glowYou, Math.max(c.boosting ? 0.45 : 0, this.gold), 0.84, 0.35 + 0.7 * this.glowYou, eye, dt);
+    for (let j = 0; j < 2; j++) this.tail(j, c, you, j, this.glowYou, Math.max(c.boosting ? 0.45 : 0, this.gold), 0.84, 0.3 + 0.55 * this.glowYou, eye, dt);
     if (r && rival) {
       if (r.id !== this.rivalId) { this.rivalId = r.id; T.drop(2, 4); }
       const h = Math.max(this.want(r), sim.duel.on ? 0.3 : 0); this.glowThem = damp(this.glowThem, h, h > this.glowThem ? 0.07 : 0.45, dt);
-      for (let j = 0; j < 2; j++) this.tail(2 + j, r, rival, j, this.glowThem, r.boosting ? 0.45 : 0, 0.45, 0.4 + 0.6 * this.glowThem, eye, dt);
+      for (let j = 0; j < 2; j++) this.tail(2 + j, r, rival, j, this.glowThem, r.boosting ? 0.45 : 0, 0.45, 0.32 + 0.48 * this.glowThem, eye, dt);
     } else if (this.rivalId) { this.rivalId = ''; T.drop(2, 4); }
     T.flush();
     // Headlights lying in wet air.
@@ -257,9 +266,11 @@ export class Fx {
     const haze = clamp(fog * 0.9 + rain * 0.55, 0, 1) * open, theirs = r ? Math.min(1, r.flash / 0.35) : 0, air = haze + Math.max(this.beam, theirs) * 0.55, el = shared.uElectric.value;
     if (air > 0.04) {
       for (let j = 0; j < 2; j++) { const k = j ? r : c, m = j ? rival : you, hi = j ? theirs : this.beam, wet = haze + hi * 0.55; if (!k || !m || wet < 0.04) continue; for (let i = 0; i < 2; i++) { const q = m.points.head[i ? m.points.head.length - 1 : 0]; if (!q) continue; const p = this.on(k, q.x, q.y, q.z), L = 13 + hi * 9; this.light.draw(S.CONE, k.leg, p.s, p.d, p.h, 1.7, Math.cos(k.yaw) * L, Math.sin(k.yaw) * L, -0.35, 0.95 * el, 0.86 * el, 0.62 * el, (j ? 0.3 : 0.24) * wet * (1 + hi), 0.2 + i * 0.4); this.light.draw(S.HALO, k.leg, p.s, p.d, p.h, 0.8 + 0.5 * hi, 0, 0, 0, 1.2, 1.05, 0.75, 0.8 * wet, 0.2 + i * 0.4); } }
-      if (haze > 0.04) for (const t of sim.traffic) if (t.leg === c.leg && t.s > c.s && t.s < c.s + 90) for (let i = -1; i < 2; i += 2) this.light.draw(S.CONE, t.leg, t.s + t.dir * t.length * 0.5, t.d + i * t.width * 0.36, 0.65, 1.3, t.dir * 10, 0, -0.3, 0.9 * el, 0.8 * el, 0.6 * el, 0.22 * haze, (t.id % 7) / 9 + i * 0.07);
-      // Seen from in front, a headlight in wet air is a flare at the lamp, not a wash over the car.
-      if (haze > 0.04) for (const t of sim.traffic) if (t.dir < 0 && t.leg === c.leg && t.s > c.s && t.s < c.s + 90) for (let i = -1; i < 2; i += 2) this.light.draw(S.HALO, t.leg, t.s - t.length * 0.5 - 0.05, t.d + i * t.width * 0.36, 0.65, 0.9, 0, 0, 0, 1.2 * el, 1.05 * el, 0.75 * el, 0.8 * haze, (t.id % 7) / 9 + i * 0.07);
+      if (haze > 0.04) for (const t of sim.traffic) if (t.leg === c.leg && t.s > c.s && t.s < c.s + 90) {
+        // Seen from in front, a headlight in wet air is a flare at the lamp, not a wash over the car.
+        const q = trafficLamps(t.kind, t.tint).head, back = t.dir < 0 ? Math.PI : 0, seed = (t.id % 7) / 9 + 0.1, a = haze * (back ? this.facing(c, t) : 1);
+        for (let i = -1; i < 2; i += 2) { const p = this.on(t, i * q[0]!, q[1]!, q[2]! - 0.03, back); if (back) this.light.draw(S.HALO, t.leg, p.s, p.d, p.h, 0.7, 0, 0, 0, 1.2 * el, 1.05 * el, 0.75 * el, a, seed + i * 0.07); else this.light.draw(S.CONE, t.leg, p.s, p.d, p.h, 1.3, 10, 0, -0.3, 0.9 * el, 0.8 * el, 0.6 * el, 0.22 * a, seed + i * 0.07); }
+      }
     }
     // Rain and mist hang in the light of the street lamps.
     const wetAir = Math.max(rain * 0.9, fog * 0.5) * el;
@@ -267,11 +278,20 @@ export class Fx {
       const P = LAMPS[c.leg.spec.place], end = c.leg.length - Math.max(22, P.gap * 0.5);
       for (let k = Math.max(1, Math.ceil((c.s + 3) / P.gap)), n = 0; n < 3; k++, n++) {
         const s = k * P.gap; if (s > end || s > c.s + 130) break; if (c.leg.inTunnel(s - 6) || c.leg.inTunnel(s + 6) || (c.leg.twin && s < 28)) continue; const at = c.leg.at(s, this.f).half - P.d - 1.4;
-        for (let side = -1; side < (P.both ? 2 : 0); side += 2) this.light.draw(S.HALO, c.leg, s, side * at, P.h - 0.15, 1.2 + P.h * 0.5, 0, 0, 0, 1.25, 0.72, 0.34, wetAir * 1.15 * lampLit(k) * (1 - (s - c.s) / 170), (k * 0.37 + side * 0.11 + 1) % 1, rain);
+        for (let side = -1; side < (P.both ? 2 : 0); side += 2) {
+          const lit = lampLit(k) * (1 - (s - c.s) / 170); if (rain * el > 0.08) this.light.draw(S.POUR, c.leg, s, side * at, P.h - 0.1, 2.2 + P.h * 0.34, 0, side * -0.12 * P.h, -P.h, 1.25, 0.8, 0.44, el * lit * 1.5, (k * 0.29 + side * 0.17 + 1) % 1, rain);
+          this.light.draw(S.HALO, c.leg, s, side * at, P.h - 0.15, 1.2 + P.h * 0.5, 0, 0, 0, 1.25, 0.72, 0.34, wetAir * 1.15 * lit, (k * 0.37 + side * 0.11 + 1) % 1);
+        }
       }
     }
+    // In fog a car ahead is two soft red discs long before it is a car.
+    const thick = smooth(0.25, 0.75, fog) * open * el;
+    if (thick > 0.02) {
+      if (r && rival && r.leg === c.leg && r.s > c.s) { const gap = r.s - c.s, a = thick * smooth(5, 22, gap) * smooth(230, 120, gap); for (let i = 0; i < 2; i++) { const q = rival.points.tail[i ? rival.points.tail.length - 1 : 0]; if (!q) continue; const p = this.on(r, q.x, q.y, q.z + 0.35); this.light.draw(S.DISC, r.leg, p.s, p.d, p.h, 0.5 + gap * 0.014, 0, 0, 0, 2.1, 0.17, 0.1, a, 0.3 + i * 0.4); } }
+      for (const t of sim.traffic) { const gap = t.s - c.s; if (t.dir < 0 || t.leg !== c.leg || gap < 8 || gap > 150) continue; const a = thick * 0.6 * smooth(8, 26, gap) * smooth(150, 90, gap), q = trafficLamps(t.kind, t.tint).tail; for (let i = -1; i < 2; i += 2) { const p = this.on(t, i * q[0]!, q[1]!, q[2]! + 0.35); this.light.draw(S.DISC, t.leg, p.s, p.d, p.h, 0.32 + gap * 0.007, 0, 0, 0, 1.6, 0.14, 0.08, a, 0.5 + i * 0.2); } }
+    }
     // An oncoming car telling you off with its high beams.
-    if (!this.calm) for (const t of sim.traffic) if (t.flash && t.dir < 0 && t.leg === c.leg && t.s > c.s + 4 && t.s < c.s + 140) { const a = Math.min(1, t.flash / 0.25); for (let i = -1; i < 2; i += 2) this.light.draw(S.BEAM, t.leg, t.s - t.length * 0.5 - 0.1, t.d + i * t.width * 0.36, 0.68, (0.5 + (t.s - c.s) * 0.013) * a, 0, 0, 0, 1.4, 1.2, 0.85, a * 0.85, 0.3 + i * 0.2); }
+    if (!this.calm) for (const t of sim.traffic) if (t.flash && t.dir < 0 && t.leg === c.leg && t.s > c.s + 4 && t.s < c.s + 140) { const a = Math.min(1, t.flash / 0.25); const q = trafficLamps(t.kind, t.tint).head; for (let i = -1; i < 2; i += 2) { const p = this.on(t, i * q[0]!, q[1]!, q[2]! - 0.05, Math.PI); this.light.draw(S.BEAM, t.leg, p.s, p.d, p.h, (0.5 + (t.s - c.s) * 0.013) * a, 0, 0, 0, 1.4, 1.2, 0.85, a * 0.85 * this.facing(c, t), 0.3 + i * 0.2); } }
     this.dare = Math.max(0, this.dare - dt);
     if (this.dare > 0 && r && !this.calm) this.light.draw(S.BEAM, r.leg, r.s - 2.3, r.d, 0.8, 1.6 * Math.min(1, this.dare / 0.3), 0, 0, 0, 1.6, 0.9, 0.4, Math.min(1, this.dare / 0.3), 0.7);
     if (this.beam > 0 && !this.calm) {
@@ -298,10 +318,11 @@ export class Fx {
     for (const t of sim.traffic) { const g = t.s - c.s; if (t.leg === c.leg && t.dir > 0 && g > 2 && g < 40 && Math.abs(t.d - c.d) < 2.2 && g < best) { best = g; d = t.d; w = t.width; len = t.length; top = t.kind === 'truck' || t.kind === 'bus' ? 2.7 : 1.35; } }
     const r = sim.rival; if (r && r.leg === c.leg) { const g = r.s - c.s; if (g > 2 && g < 40 && g < best && Math.abs(r.d - c.d) < 2.2) { best = g; d = r.d; w = 1.75; len = 4.3; top = 1.2; } }
     if (best > 1e8) return;
-    const room = Math.max(0.5, best - len / 2 - 1), n = this.calm ? 5 : 9;
+    // They start on its shoulders and slide apart over your bonnet: gone before your nose, or past your doors, never on the glass.
+    const room = Math.max(0.8, best - len / 2 - 0.6), n = this.calm ? 4 : 8, back = 1 - 0.55 * c.leg.spec.weather.rain;
     for (let i = 0; i < n; i++) {
-      const u = (this.t * (1.5 + (i % 3) * 0.35) + i * 0.381) % 1, side = i % 3 - 1, x = side ? side * w * 0.52 : ((i * 0.27) % 1 - 0.5) * w * 0.7, h = side ? 0.45 + ((i * 0.43) % 1) * (top - 0.4) : top + 0.05, L = 2.2 + 2.6 * u;
-      const s = c.s + best - len / 2 - u * room; this.light.draw(S.AIR, c.leg, s, lerp(d + x, c.d + x * 1.25, u), h * (1 - 0.25 * u), 0.2 + 0.24 * u, -L, x * 0.3 * u, 0.12, 0.72, 0.84, 1.0, Math.sin(3.1416 * u) * 0.85 * c.draft * (1 - 0.55 * c.leg.spec.weather.rain), (i * 0.618) % 1);
+      const u = (this.t * (1.5 + (i % 3) * 0.35) + i * 0.381) % 1, side = i & 1 ? 1 : -1, low = (i * 0.43) % 1, x = side * w * (0.46 + 0.1 * low), h = 0.4 + low * (top - 0.35), L = Math.min(room, 1.4 + 2.2 * u);
+      const s = c.s + best - len / 2 - u * (room - L * 0.5); this.light.draw(S.AIR, c.leg, s, lerp(d + x, c.d + x * 1.95, u), h * (1 - 0.2 * u), 0.2 + 0.2 * u, -L, x * 0.55 * u, 0.08, 0.6, 0.72, 0.9, Math.sin(3.1416 * u) * 0.85 * c.draft * back, (i * 0.618) % 1);
     }
   }
 
@@ -316,18 +337,19 @@ export class Fx {
     const g = this.solid, c = sim.car, ax = Math.max(1, camera.aspect), ay = Math.max(1, 1 / camera.aspect);
     this.swish.t += dt; this.blot.t += dt; this.rush = damp(this.rush, c.boosting ? 0.8 : smooth(0.9, 1.06, c.speed / c.stats.top) * 0.3, c.boosting ? 0.25 : 0.4, dt);
     if (this.calm) return;
-    const vx = this.view[0]!, vy = this.view[1]!, fr = fxUniforms.uFrame.value;
+    const vx = this.view[0]!, vy = this.view[1]!, me = this.view[4]!, fr = fxUniforms.uFrame.value;
     const n = Math.round(this.rush * 24);
     for (let i = 0; i < n; i++) {
       // Mostly to the sides, some above, none straight below: that's road.
       const n0 = noise(i, fr) * 2 - 1, a = (i & 1 ? 0 : Math.PI) + (i & 1 ? 1 : -1) * (n0 * Math.abs(n0) * 1.2 + 0.22), dx = Math.cos(a), dy = Math.sin(a);
       const R0 = Math.min(((dx > 0 ? ax : -ax) - vx) / (dx || 1e-3), ((dy > 0 ? ay : -ay) - vy) / (dy || 1e-3)), from = R0 * (0.6 + 0.22 * noise(i + 50, fr)), move = ((this.t * TWOS) % 1) * 0.05;
+      const x0 = vx + dx * (from + move), x1 = vx + dx * R0 * 1.06; if (vy + dy * R0 < 0.05 && Math.min(x0, x1) < me + 0.5 && Math.max(x0, x1) > me - 0.5) continue; // never across your own car
       g.stroke(S.SPEED, vx + dx * (from + move), vy + dy * (from + move), vx + dx * R0 * 1.06, vy + dy * R0 * 1.06, 0.012 + 0.055 * noise(i + 90, fr) ** 2 * (0.4 + this.rush), noise(i + 7, fr), 0, 1.25, 1.2, 1.15, 0.2 + 0.38 * this.rush);
     }
     const w = this.swish; if (w.t < 0.3) {
       const u = w.t / 0.3, many = 2 + Math.min(3, w.chain >> 1), C = w.chain < 2 ? PALE : w.chain < 4 ? AMBER : PINK;
       // Along the line the other car takes out of the picture.
-      for (let i = 0; i < many; i++) { const lean = 0.95 - i * 0.24, x0 = vx + w.side * 0.42 * ax, y0 = vy - 0.1 - 0.3 * lean, k = 1 + 0.05 * noise(i, 5); g.stroke(S.STREAK, x0, y0, vx + w.side * ax * 1.12 * k, y0 - (ax * 0.62) * lean, (0.03 + 0.055 * w.power) * (1 - i * 0.12), w.side * (((w.seed + i * 0.37) % 0.9) + 0.05), u, C[0]!, C[1]!, C[2]!, 0.55 + 0.4 * w.power); }
+      for (let i = 0; i < many; i++) { const lean = 0.95 - i * 0.24, x0 = w.side > 0 ? Math.max(vx + 0.42 * ax, me + 0.5) : Math.min(vx - 0.42 * ax, me - 0.5), y0 = vy - 0.1 - 0.3 * lean, k = 1 + 0.05 * noise(i, 5); g.stroke(S.STREAK, x0, y0, w.side * Math.max(ax * 1.12 * k, w.side * x0 + 0.3), y0 - (ax * 0.62) * lean, (0.02 + 0.034 * w.power) * (1 - i * 0.12), w.side * (((w.seed + i * 0.37) % 0.9) + 0.05), u, C[0]!, C[1]!, C[2]!, 0.45 + 0.3 * w.power); }
     }
     const B = this.blot; if (B.t < 1.25) {
       // Ink let go at the top of the paper: it opens downwards at both sides, and is gone in a second.

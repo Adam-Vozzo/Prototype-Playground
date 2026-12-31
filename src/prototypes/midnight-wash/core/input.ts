@@ -70,7 +70,7 @@ export class Input {
 
   private use(mode: InputMode): void { if (mode !== this.mode) { this.mode = mode; this.onMode(mode); } }
 
-  /** Big round buttons under the right thumb: boost in the corner, brake beside it, flash above. */
+  /** Big round buttons under the right thumb: boost in the corner, brake beside it, flash above (beside them both in a tall window). */
   private layout(): void {
     const w = this.surface.clientWidth || 390, h = this.surface.clientHeight || 844, wide = w > h, [boost, brake, flash] = this.touch.buttons as [TouchButton, TouchButton, TouchButton];
     // style.css may hand the notch over as --mw-safe-right / --mw-safe-bottom: env(safe-area-inset-…).
@@ -80,7 +80,7 @@ export class Input {
     boost.r = r * 1.12; brake.r = r; flash.r = Math.max(28, r * 0.72);
     // Side by side along the bottom, whichever way up it's held: in a tall window the car swings wide just above them.
     boost.x = w - right - boost.r; boost.y = h - bottom - boost.r; brake.x = boost.x - boost.r - brake.r - (wide ? 14 : 10); brake.y = h - bottom - brake.r;
-    flash.x = wide ? boost.x + 4 : w - right - flash.r; flash.y = boost.y - boost.r - flash.r - (wide ? 14 : 8);
+    flash.x = wide ? boost.x + 4 : brake.x - brake.r - flash.r - 10; flash.y = wide ? boost.y - boost.r - flash.r - 14 : h - bottom - flash.r;
     this.touch.steer.reach = clamp(w * (wide ? 0.09 : 0.17), 52, 84);
   }
 
@@ -91,7 +91,8 @@ export class Input {
     try { this.surface.setPointerCapture(e.pointerId); } catch { /* already gone */ }
     // The nearest button within a generous halo wins; otherwise the left half steers.
     let best: TouchButton | null = null, near = 26;
-    for (const b of this.touch.buttons) { if (!b.show) continue; const gap = Math.hypot(x - b.x, y - b.y) - b.r; if (gap < near) { near = gap; best = b; } }
+    // In the half that steers, only a touch on the button itself counts: a thumb come down to steer mustn't start a race.
+    for (const b of this.touch.buttons) { if (!b.show) continue; const gap = Math.hypot(x - b.x, y - b.y) - b.r; if (gap < (b.x < box.width * 0.5 ? Math.min(near, 4) : near)) { near = gap; best = b; } }
     if (best) { best.down = true; this.fingers.set(e.pointerId, best); if (best.id === 'flash') this.flashNow = true; return; }
     const S = this.touch.steer;
     if (x < box.width * 0.5 && this.thumb < 0) { this.thumb = e.pointerId; S.on = true; S.x0 = S.x = x; S.y0 = S.y = y; S.value = 0; }

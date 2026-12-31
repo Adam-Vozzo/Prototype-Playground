@@ -53,16 +53,16 @@ void main() {
     float n = vnoise(vec2(v * 4.0 + vP.y * 40.0, m * 0.4)), a = smoothstep(1.0, 0.0, abs(v)) * (0.4 + 0.6 * n) * (1.0 - u) * (1.0 - u) * smoothstep(0.0, 0.05, u) * p * (0.2 - 0.1 * uWet) * vNear * uElectric;
     if (a < 0.006) discard; oColor = vec4(mix(vec3(0.95, 0.05, 0.09), vec3(1.0, 0.3, 0.08), vP.z) * a, a * 0.55); oGuide = vec4(0.0); return;
   }
-  // A loaded brush: hairs that hold different amounts of paint, so the line parts into strands as it runs out.
-  float hair = vnoise(vec2(v * 4.0 + vP.y * 40.0, m * 0.22)) * 0.55 + vnoise(vec2(v * 10.0 + vP.y * 90.0, m * 0.5)) * 0.45, wander = (vnoise(vec2(m * 0.9, vP.y * 70.0 + step(0.0, v) * 9.0)) - 0.5) * 0.5;
-  float edge = 1.0 - abs(v) + wander - 0.1; if (edge < 0.0) discard;
-  float left = 1.02 - u * 1.0 - abs(v) * 0.24, full = smoothstep(0.03, -0.03, (1.0 - hair) - left), pool = smoothstep(0.24, 0.06, edge);
-  vec3 body = mix(mix(vec3(1.25, 0.085, 0.07), vec3(0.62, 0.02, 0.2), smoothstep(0.1, 0.8, u)), vec3(1.6, 0.26, 0.08), vP.z * (1.0 - u * 0.8));
-  // The lamp itself burns through the middle for the first stretch.
-  float core = smoothstep(0.0, 0.05, 0.34 - abs(v + (hair - 0.5) * 0.35) - u * 1.7);
-  vec3 c = mix(body * mix(1.0, 0.66, pool), mix(vec3(2.1, 0.75, 0.45), vec3(2.4, 1.5, 0.7), vP.z), core);
-  float a = max(full * mix(0.9, 0.5, u), 0.3 * (1.0 - u) * (1.0 - u)) * (1.0 - smoothstep(0.7, 1.0, u)) * smoothstep(0.08, 0.5, p) * smoothstep(0.0, 0.2, edge) * vNear * mix(0.26, 0.8, uElectric);
-  if (a < 0.01) discard; oColor = vec4(c * a, a * mix(0.34, 0.85, core)); oGuide = vec4(0.0);
+  // A dry brush: a few hairs, each with its own load of paint. They part, skip and lift off one after another; the night shows between them.
+  float s = vP.y * 60.0, bow = v + (vnoise(vec2(m * 0.7, s)) - 0.5) * 0.7 * smoothstep(0.0, 0.3, u);
+  if (abs(bow) > 1.0) discard;
+  float hair = vnoise(vec2(bow * 2.6 + s, m * 0.16)) * 0.58 + vnoise(vec2(bow * 7.0 + s * 1.7, m * 0.42)) * 0.42, skip = vnoise(vec2(m * 0.55, s + 7.0)), tooth = vnoise(vec2(bow * 5.0 + s, m * 3.4));
+  float load = 0.2 + 0.72 * pow(u, 0.55) + 0.2 * bow * bow + 0.36 * (skip - 0.42) * smoothstep(0.02, 0.35, u) - 0.12 * p, over = hair + (tooth - 0.5) * 0.22 * smoothstep(0.05, 0.4, u) - load, soft = 0.035 + fwidth(over);
+  float ink = smoothstep(-soft, soft, over) * smoothstep(1.0, 0.8, abs(bow));
+  // Burning where it leaves the lamp, then ember, then a red so dark it is nearly the road's own.
+  vec3 c = mix(vec3(1.7, 0.34, 0.12), vec3(1.05, 0.075, 0.045), smoothstep(0.0, 0.1, u)); c = mix(c, vec3(0.4, 0.01, 0.035), smoothstep(0.06, 0.6, u)); c = mix(c, vec3(1.7, 0.42, 0.1), vP.z * (1.0 - u) * 0.8);
+  float a = ink * (1.0 - u) * (1.0 - 0.35 * u) * smoothstep(0.05, 0.5, p) * vNear * mix(0.3, 0.92, uElectric);
+  if (a < 0.01) discard; oColor = vec4(c * a, a * mix(0.3, 0.7, smoothstep(0.2, 0.0, u))); oGuide = vec4(0.0);
 }`, { ...fxUniforms, uWet: shared.uWet });
     this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false;
   }
@@ -71,7 +71,7 @@ void main() {
 
   /** Draw one lamp's ribbon. `speed`: the car's, `hold`: how much of it the paint keeps, `life`: seconds until it's dry, `fling`: m/s it leaves the lamp sideways, `wash`: the least its light shows on the road. */
   lamp(i: number, leg: Leg, s: number, d: number, h: number, power: number, warm: number, speed: number, hold: number, life: number, width: number, fling: number, wash: number, eye: THREE.Vector3, dt: number): void {
-    const p = this.paths[i]!, V = p.v; p.since += dt; p.run += speed * (1 - hold) * dt; const settle = Math.exp(-dt / 0.2), ease = 0.5 * (1 - Math.exp(-dt * 40)); p.throw += (fling - p.throw) * (1 - Math.exp(-dt / 0.22));
+    const p = this.paths[i]!, V = p.v; p.since += dt; p.run += speed * 0.45 * dt; const settle = Math.exp(-dt / 0.2), ease = 0.5 * (1 - Math.exp(-dt * 40)); p.throw += (fling - p.throw) * (1 - Math.exp(-dt / 0.22));
     for (let k = 0; k < p.count; k++) { const o = ((p.head - k + N) % N) * 7; V[o]! += speed * hold * dt; V[o + 4]! += dt; V[o + 1]! += V[o + 6]! * dt; V[o + 6]! *= settle; V[o + 2]! += dt * 0.1; }
     // Wet paint pulls itself smooth: a knock leaves a bend, not a step.
     for (let k = 1; k < p.count - 1; k++) { const o = ((p.head - k + N) % N) * 7, a = ((p.head - k + 1 + N) % N) * 7, b = ((p.head - k - 1 + N) % N) * 7; if (p.legs[a / 7] === p.legs[b / 7]) V[o + 1]! += ((V[a + 1]! + V[b + 1]!) / 2 - V[o + 1]!) * ease; }
@@ -98,9 +98,9 @@ void main() {
         }
         Z[0] = x; Z[1] = y; Z[2] = z;
         // Pressed at the lamp, swelling, lifted at the end.
-        const late = Math.max(0, age - 0.4), swell = Math.min(1, 0.38 + age * 4) * (1 - late * Math.sqrt(late) * 1.6), near = Math.min(1, Math.sqrt(ex * ex + ey * ey + ez * ez) / 5);
+        const late = Math.max(0, age - 0.4), swell = Math.min(1, 0.32 + age * 2.4) * (1 - late * Math.sqrt(late) * 1.6), near = Math.min(1, Math.sqrt(ex * ex + ey * ey + ez * ez) / 5);
         const w = (layer ? 0.34 : width) * (0.3 + 0.7 * Math.min(1, pw)) * Math.max(0.04, swell) * (layer ? 1 : near);
-        const off = live ? 0 : clamp((p.run - V[o + 5]! - 0.06) / 0.2, 0, 1), hang = layer ? 1 : off * off * (3 - 2 * off) * 0.4, M = this.more, A = this.pos, B = this.info;
+        const off = live ? 0 : clamp((V[o + 4]! * speed * (1 - hold) - 0.02) / 0.08, 0, 1), hang = layer ? 1 : off * off * (3 - 2 * off) * 0.4, M = this.more, A = this.pos, B = this.info;
         for (let e = -1; e <= 1; e += 2) {
           const q = this.nv++, a = q * 3, b = q * 4;
           A[a] = x + Z[3]! * w * e; A[a + 1] = y + Z[4]! * w * e; A[a + 2] = z + Z[5]! * w * e;

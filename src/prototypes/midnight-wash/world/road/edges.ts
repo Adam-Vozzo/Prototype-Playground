@@ -5,6 +5,7 @@ import { K, type Brush, type Mesher } from '../../paint/mesher';
 import type { ChunkCtx } from '../chunk';
 import { cap, cut, patch, post, put, sweep, type Cut, type Profile } from './kit';
 import { LINE } from './lines';
+import { block, guard, guardAt, TALL } from './guards';
 import { hillSide, opposite, seaSide, walled, wallHeight } from './layout';
 
 export const PAINT = {
@@ -34,11 +35,12 @@ export function* edge(c: ChunkCtx, list: Cut[], side: -1 | 1): Generator<void, v
   const eye = (q: Cut, out: number, h: number, brush: Brush, size = 0.09): void => { post(m, q, D(q, out), h, size, size, 0.03, brush, -0.05); };
   if (place === 'bayshore' || place === 'inner') {
     const across = side > 0 && opposite(leg, mid);
-    if (across) sweep(m, list, side, MEDIAN, PAINT.concrete);
-    else if (place === 'bayshore') {
-      sweep(m, list, side, KERB, PAINT.concrete);
-      if (!wall) { sweep(m, list, side, rail(0.24, 0.72, 0.05), PAINT.steel); sweep(m, list, side, rail(0.24, 1.06, 0.06), PAINT.steel); yield* every(2.5, (q) => post(m, q, D(q, 0.27), 0.4, 0.09, 0.66, 0.12, PAINT.steel)); }
-    } else { sweep(m, list, side, PARAPET, PAINT.concrete); if (!wall) { sweep(m, list, side, rail(0.2, 1.3, 0.035), PAINT.steel); yield* every(4, (q) => post(m, q, D(q, 0.2), 1.05, 0.05, 0.25, 0.05, PAINT.steel)); } }
+    if (wall) sweep(m, list, side, across ? MEDIAN : place === 'inner' ? PARAPET : KERB, PAINT.concrete);
+    else {
+      const kind = guardAt(leg, mid, side), was = a > 1 && !walled(leg, a - 1, side) && !leg.inTunnel(a - 1) ? guardAt(leg, a - 1, side) : kind;
+      if (was !== kind) block(c, a, side, Math.max(TALL[was], TALL[kind]));
+      yield* guard(c, list, side, kind, PAINT.concrete, PAINT.steel, across);
+    }
     if (wall) {
       const P = wall === 'low' ? LOW : SCREEN, end = P[P.length - 1]![1]; sweep(m, list, side, P, { ...PAINT.wall, seed: wall === 'low' ? 1 : 0 });
       for (const h of wall === 'low' ? [] : [3.4]) sweep(m, list, side, rail(0.14, h, 0.05), PAINT.steel);

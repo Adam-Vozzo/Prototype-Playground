@@ -24,7 +24,7 @@
  * misses, chase, and fill sim.law.caught; event police/caught at 100 (what it costs is the run's business; they then leave you alone).
  * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
  */
-import { FORK_RUN, follow, forkHalf, Leg } from '../core/leg';
+import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
@@ -272,7 +272,11 @@ export class Sim {
       } else if (into > 0) c.vd = 0;
       if (c.speed > 6) {
         c.scrape = side; rig.touched = Math.min(rig.touched, 0.2); rig.clean = false; c.vs -= Math.min(c.vs, 5 * free * DT);
-        if (you) { this.hurt(2.4 * this.mods.wallDamage * DT, rig, 0); this.gain(this.mods.wallNerve * DT); }
+        if (you) {
+          this.gain(this.mods.wallNerve * DT);
+          // Paid for in knocks you can hear and feel, twice a second, never as a trickle.
+          if ((rig.rub += DT) >= 0.5) { rig.rub = 0; this.events.push({ t: 'wall', power: 0.06, side, s: c.s, d: c.d + side * wide }); this.hurt(1.2 * this.mods.wallDamage, rig, 0); }
+        }
       }
     }
     if (!you && c.s > c.leg.length) {
@@ -284,12 +288,19 @@ export class Sim {
 
   private gain(nerve: number): void { if (nerve) this.car.nerve = clamp(this.car.nerve + nerve, 0, this.car.stats.nerveMax); }
 
-  /** Damage. `power` 0 = the slow kind that isn't a knock. */
+  /** How much of a touch is news: all of it, or while you're still leaning on somebody only what's harder than before. 0 = nothing happened that hasn't been told. */
+  private blow(power: number): number {
+    const R = this.rig, again = R.bumped < 0.5, fresh = again ? power - R.bump : power;
+    R.bump = again ? Math.max(R.bump, power) : power; R.bumped = 0; return fresh > 0.02 ? fresh : 0;
+  }
+
+  /** Damage. Never call it without pushing the event that shows it: nobody should lose body and not know what to. `power` 0 = rubbing along something, not a knock; `n` 0 = a touch that only breaks your run. */
   private hurt(n: number, rig: Rig, power: number): void {
     const c = this.car;
     if (power > 0) {
       this.chain.count = 0; this.chain.left = 0;
       if (this.cargo.on) this.jolt(power * 26);
+      if (!n) return;
       if (rig.grace < 0.5) n *= 0.25; else if (this.guards > 0 && n > 3) { this.guards--; this.events.push({ t: 'guard' }); rig.grace = 0; return; }
       rig.grace = 0;
       if (this.duel.on) this.duel.you = Math.max(0, this.duel.you - n * 0.32 * this.mods.hitSpirit);
@@ -297,6 +308,8 @@ export class Sim {
     c.body = Math.max(0, c.body - n * c.stats.fragile);
     if (c.body <= 0 && !this.over) { this.over = true; this.events.push({ t: 'wrecked' }); }
   }
+  /** What a knock costs the rival's spirit: the same share as it costs yours in hurt(). */
+  private daunt(n: number): void { const D = this.duel; if (D.on) D.them = Math.max(0, D.them - n * 0.32); }
   private jolt(n: number): void {
     const g = this.cargo, was = g.health; if (!was) return;
     g.health = Math.max(0, was - n * this.mods.jolt); this.jolts += was - g.health;
@@ -330,8 +343,10 @@ export class Sim {
         if (gap > 4 && t.dir > 0 && Math.abs(d) < 1.3) pull = Math.max(pull, 1 - gap / 55);
         if (Math.abs(gap) >= touch || Math.abs(d) >= half) continue;
         if (Math.abs(gap) > touch - 1.8 && Math.abs(d) < half - 0.3) {
-          const rel = q.vs - t.vs * t.dir; if (rel > 0) { this.crash(q, rel, q.stats.mass, WEIGHT[t.kind], t, d, 0); if (this.duel.on && r.rig.grace > 0.5) this.duel.them = Math.max(0, this.duel.them - clamp(rel / 34, 0, 1) * 9); r.rig.grace = 0; }
-        } else { const push = (half - Math.abs(d)) * (Math.sign(d) || 1); q.d -= push * 0.5; t.d += push * 0.5; q.vd -= Math.sign(push) * 0.6; }
+          const rel = q.vs - t.vs * t.dir; if (rel > 0) { this.crash(q, rel, q.stats.mass, WEIGHT[t.kind], t, d, 0, 1, r.rig.grace > 0.5); if (this.duel.on && r.rig.grace > 0.5) this.duel.them = Math.max(0, this.duel.them - clamp(rel / 34, 0, 1) * 9); r.rig.grace = 0; }
+        } else { // Door to door it's eased apart over a few steps; all at once it would jump.
+          const way = Math.sign(d) || 1, part = Math.min(half - Math.abs(d), 0.04) * way, off = -q.vd * way; q.d -= part * 0.5; t.d += part * 0.5; if (off < 1.2) q.vd -= way * Math.min(0.6, 1.2 - off);
+        }
       }
       q.draft = clamp(q.draft + clamp(pull - q.draft, -1.3 * DT, 1.9 * DT), 0, 1);
     }
@@ -351,21 +366,28 @@ export class Sim {
       if (deepSide > 0.28 && deepLong < Math.max(1.6, Math.abs(rel) * DT * 3) && rel * gap > 0) {
         // Nose to tail (or nose to nose).
         const front = gap > 0, power = clamp(Math.abs(rel) / 40, 0.04, 1), clip = clamp(deepSide / 1.1, 0.35, 1);
-        if (front) { this.crash(c, rel, c.stats.mass * (1 + 3 * M.bully), mass, t, dd, M.bully, clip); if (other) other.car.vs += (rel * c.stats.mass * 1.1) / (c.stats.mass + mass); }
+        const hit = this.blow(power);
+        if (front) { this.crash(c, rel, c.stats.mass * (1 + 3 * M.bully), mass, t, dd, M.bully, clip, hit > 0); if (other) other.car.vs += (rel * c.stats.mass * 1.1) / (c.stats.mass + mass); }
+        // The rival pays for running into you exactly as you do for running into it.
+        else if (other && !id) { this.crash(other.car, -rel, mass, c.stats.mass, null, -dd, 0, clip, hit > 0); c.vs += (-rel * mass * 1.1) / (c.stats.mass + mass); }
         else if (other) { other.car.vs -= Math.abs(rel) * 0.55; c.vs += Math.abs(rel) * 0.35; } else b.vs = Math.max(0, c.vs - 1);
         c.s -= Math.sign(gap) * Math.min(deepLong * 0.5, 0.12);
         this.rig.clean = false;
-        if (this.rig.grace > 0.25) this.events.push({ t: 'bump', power: power * clip, id, s: c.s + (front ? long : -long), d: c.d + dd * 0.4, side });
-        if (front || !other) this.hurt((2 + 30 * power ** 1.25) * clip * M.hitDamage * (id ? 1 : 0.35), this.rig, power); else this.rig.grace = 0;
-        this.gain(M.hitNerve);
+        if (hit) {
+          const cost = hit < 0.08 ? 0 : (2 + 30 * hit ** 1.25) * clip * (id ? 1 : 0.35);
+          this.events.push({ t: 'bump', power: hit * clip, id, s: c.s + (front ? long : -long), d: c.d + dd * 0.4, side }); this.gain(M.hitNerve);
+          // Nudging along whoever is in front costs speed, not body.
+          if (front || !other) this.hurt(cost * M.hitDamage, this.rig, hit); else { this.rig.grace = 0; if (!id) this.daunt(cost); }
+        }
       } else {
         // Door to door: shoved apart by weight.
         const mine = clamp(mass / (mass + c.stats.mass * (1 + 2 * M.bully)), 0.2, 0.92), lean = Math.max(0, (c.vd - b.vd * 1) * side);
         const part = Math.min(deepSide, 0.09); c.d -= part * side * mine; b.d += part * side * (1 - mine);
         const power = clamp(lean / 9, 0.05, 0.6);
         c.vd -= side * (lean * 1.25 + 0.5) * mine; if (other) other.car.vd += side * (lean * 1.25 + 0.5) * (1 - mine); else if (t && lean > 2.5) { t.stun += side * lean * 0.5 * (1 - mine); }
-        if (this.rig.grace > 0.25) { this.events.push({ t: 'bump', power, id, s: c.s + clamp(gap, -2, 2), d: c.d + side * wide, side }); this.hurt((1 + power * 9) * M.hitDamage * (id ? 1 : 0.5), this.rig, power * 0.5); this.gain(M.hitNerve); }
-        this.rig.clean = false; this.rig.grace = Math.min(this.rig.grace, 0.2);
+        const hit = this.blow(power);
+        if (hit) { this.events.push({ t: 'bump', power: hit, id, s: c.s + clamp(gap, -2, 2), d: c.d + side * wide, side }); const cost = hit <= 0.05 ? 0 : (1 + hit * 9) * (id ? 1 : 0.5); this.hurt(cost * M.hitDamage, this.rig, hit * 0.5); this.gain(M.hitNerve); if (!id) this.daunt(cost); }
+        this.rig.clean = false;
       }
       return;
     }
@@ -390,11 +412,12 @@ export class Sim {
   }
 
   /** Momentum, as you'd expect, and the lighter one goes flying. */
-  private crash(c: CarState, rel: number, m1: number, m2: number, t: Npc | null, dd: number, bully: number, clip = 1): void {
+  private crash(c: CarState, rel: number, m1: number, m2: number, t: Npc | null, dd: number, bully: number, clip: number, fresh: boolean): void {
     const j = ((1.12 * rel * m2) / (m1 + m2)) * clip;
     c.vs = Math.max(3, c.vs - Math.max(0, j) * (1 - 0.7 * bully));
-    c.vd -= Math.sign(dd || 1) * Math.min(3.5, rel * 0.09);
-    if (t && !t.siren) this.cars.hit(t, clamp(rel / 26, 0.15, 1.2) * Math.min(1, 1600 / m2), Math.sign(dd || 1), ((1.25 * rel * m1) / (m1 + m2)) * clip);
+    // Thrown aside once, not again on every step that you're still touching.
+    if (fresh) c.vd -= Math.sign(dd || 1) * Math.min(3.5, rel * 0.09);
+    if (t && !t.siren && (fresh || !t.hurt)) this.cars.hit(t, clamp(rel / 26, 0.15, 1.2) * Math.min(1, 1600 / m2), Math.sign(dd || 1), ((1.25 * rel * m1) / (m1 + m2)) * clip);
   }
 
   /** Everything that trickles in or out while you drive. */
@@ -403,7 +426,7 @@ export class Sim {
     let n = M.nerveDrip + (tunnel ? M.tunnelNerve : M.rainNerve * S.weather.rain) * moving;
     if (c.draft > 0.15 && !c.boosting) { n += 9 * c.draft * M.draftNerve; if (M.draftHeal) this.grant({ body: M.draftHeal * DT }); }
     if (c.slide > 0.3 && this.rig.way) { n += 13 * clamp(c.speed / 32, 0.4, 1.3) * c.slide * M.slideNerve; this.grant({ heat: -M.slideCool * DT, body: M.slideHeal * DT, them: -M.slideSpirit * DT }); }
-    if (S.twoWay && c.d > 0.9 && moving && (c.s < c.leg.length - FORK_RUN || c.leg.next.length < 2)) n += M.oncomingNerve;
+    if (S.twoWay && c.d > 0.9 && moving && (c.s < c.leg.length - FORK_RUN || c.leg.next.length < 2) && (c.s > ONE_WAY.after || !closes(c.leg))) n += M.oncomingNerve;
     if (D.on) n += D.gap < 0 ? M.behindNerve : M.aheadNerve;
     if (c.heat > 0.8 * M.heatLimit) n += M.hotNerve;
     this.gain(n * DT);

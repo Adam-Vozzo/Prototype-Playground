@@ -22,13 +22,13 @@ const PLAYED = {
 };
 
 /** Opens any screen with data you might really have. Nothing here is saved. */
-export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: metres of road left. */ left?: number } = {}): void {
+export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: metres of road left. */ left?: number; /** Minutes after 21:00, and the weather, if not the screen's own. */ clock?: number; weather?: LegSpec['weather'] } = {}): void {
   const { game, ui, view, input } = p; game.keep = () => {}; Object.assign(game.save, tidy(name === 'title-new' || name === 'cue' ? null : PLAYED)); game.news = { cars: [], best: false, first: false }; if (name.startsWith('hint') || name === 'flash') game.save.taught = ['go', 'near', 'boost', 'heat'];
   if (o.touch !== undefined || matchMedia('(max-width: 900px)').matches) input.mode = (o.touch ?? true) ? 'touch' : 'keys';
   ui.still = true; if (game.phase !== 'title') view.override = null; ui.root.style.visibility = '';
   const road = (n: number, place: PlaceId, kind: LegKind, rival?: string, over: Partial<LegSpec> = {}): Run => {
     const id = '0' + '.0'.repeat(n - 1), run = new Run(7, { car: 'hachi' }), wet = { rain: 0, wet: 0.45, fog: 0 };
-    const first = legSpec(id, 21, place, kind, CLOCK[n - 1]!, { weather: wet, ...(rival && { rival }), ...over });
+    const first = legSpec(id, 21, place, kind, o.clock ?? CLOCK[n - 1]!, { weather: o.weather ?? wet, ...(rival && { rival }), ...over });
     const next = [legSpec(`${id}.0`, 31, 'inner', 'duel', CLOCK[n]!, { rival: 'koto', weather: { rain: 0.8, wet: 1, fog: 0 } }), legSpec(`${id}.1`, 32, 'touge', 'courier', CLOCK[n]!, { weather: { rain: 0, wet: 0.4, fog: 0.6 } })];
     run.plan = { first, after: (x) => (x === id ? next : []) }; run.cash = 23400; for (const q of ['radiator', 'whistle', 'dice', 'soft', 'stetho']) run.parts.push(q); return run;
   };

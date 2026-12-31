@@ -7,7 +7,7 @@ import { shared } from '../paint/materials';
  * Every sign's lettering, painted once onto one texture (shared.tSigns) and cut up with uv(). Text is real: Japanese expressway green, blue, yellow
  * and amber dots. The font is a subset of M PLUS 1p ExtraBold (SIL OFL, assets/sign-LICENSE.txt), so it looks the same on every device.
  */
-const SIZE = 2048, TALL = 2560, SLOTS = 9, PAD = 5, FONT = 'MW Sign';
+const SIZE = 2048, TALL = 2880, SLOTS = 9, PAD = 5, FONT = 'MW Sign';
 export type Uv = readonly [number, number, number, number];
 export const GREEN = '#0d6a47', BLUE = '#1b4fa3', WHITE = '#f6f3e6', INK = '#1c2030';
 type C = CanvasRenderingContext2D;
@@ -117,6 +117,14 @@ class Atlas {
     A('shop:tall', 96, 320, '#b8382a', (c) => { c.fillStyle = WHITE; [...'営業中'].forEach((t, i) => text(c, t, 48, 62 + i * 98, 82, 88)); });
     A('shop:pa', 448, 128, BLUE, (c, w) => { c.fillStyle = WHITE; round(c, 14, 14, 100, 100, 12); c.fill(); c.fillStyle = BLUE; text(c, 'P', 64, 68, 92, 90); c.fillStyle = WHITE; text(c, '汐見', 276, 50, 72, 300, 'center', 6); text(c, 'SHIOMI PARKING AREA', 276, 102, 26, w - 160); });
     A('shop:can', 192, 256, '#eef6ee', (c) => { const T = ['#c4392c', '#e8a92c', '#1e5fae', '#2f8a56', '#6b3b20', '#f0efe6']; for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { c.fillStyle = '#23303c'; c.fillRect(8 + i * 30, 12 + r * 60, 26, 46); c.fillStyle = T[(i * 2 + r * 3 + (i >> 1)) % 6]!; round(c, 12 + i * 30, 18 + r * 60, 18, 34, 4); c.fill(); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(14 + i * 30, 28 + r * 60, 14, 8); c.fillStyle = '#f7f4e8'; c.fillRect(8 + i * 30, 58 + r * 60, 26, 7); } });
+    // Coming onto a two-way road: the yellow diamond's two arrows on a board you can read in the dark, and the blue disc on the island.
+    A('twoway', 192, 244, '#f7c52e', (c, w, h) => { c.strokeStyle = c.fillStyle = '#17161c'; c.lineWidth = 7; round(c, 7, 7, w - 14, h - 14, 12); c.stroke(); arrow(c, 58, 92, 82, 0); c.fillRect(48, 120, 20, 34); arrow(c, 134, 96, 82, Math.PI); c.fillRect(124, 38, 20, 34); text(c, '対面通行', w / 2, 184, 42, w - 34); text(c, 'TWO-WAY', w / 2, 218, 26, w - 40, 'center', 2); });
+    A('keep', 128, 128, '#17161c', (c) => { c.fillStyle = '#f6f3e6'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.fillStyle = '#1b56c4'; c.beginPath(); c.arc(64, 64, 55, 0, 7); c.fill(); c.fillStyle = '#f6f3e6'; arrow(c, 62, 66, 92, -Math.PI * 0.75); });
+    // Bills, pasted in rows along the site hoardings of the Inner Loop: big flat shapes, meant to be read in half a second.
+    A('bill:0', 128, 176, '#e8c33a', (c, w) => { c.fillStyle = '#c4392c'; c.beginPath(); c.arc(64, 74, 44, 0, 7); c.fill(); c.fillStyle = '#fff6e0'; text(c, '祭', 64, 78, 66, 70); c.fillStyle = INK; text(c, '八月十日', 64, 146, 30, w - 20); });
+    A('bill:1', 128, 176, '#1d2f63', (c, w) => { c.fillStyle = '#f6dfa0'; c.beginPath(); c.arc(84, 50, 27, 0, 7); c.fill(); c.fillStyle = '#4c78b8'; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(20 + i * 44, 112 + (i % 2) * 6, 40, 14, 0, 0, 7); c.fill(); } c.fillStyle = WHITE; text(c, '夜の海', 64, 146, 36, w - 16); });
+    A('bill:2', 128, 176, '#f1e6cf', (c, w) => { c.fillStyle = '#d9582f'; poly(c, 0, 0, 128, 0, 128, 66, 0, 112); c.fill(); c.fillStyle = '#fff6e0'; text(c, '大売出', 64, 40, 40, w - 14); c.fillStyle = '#23303c'; text(c, '三割引', 64, 138, 40, w - 18); });
+    A('bill:3', 128, 176, '#2f7a63', (c, w) => { c.fillStyle = '#f4efe0'; c.beginPath(); c.ellipse(64, 78, 34, 42, 0, 0, 7); c.fill(); poly(c, 34, 60, 40, 18, 62, 42); c.fill(); poly(c, 94, 60, 88, 18, 66, 42); c.fill(); c.fillStyle = '#23303c'; c.beginPath(); c.arc(52, 70, 5, 0, 7); c.arc(77, 70, 5, 0, 7); c.fill(); c.fillStyle = WHITE; text(c, '猫さがす', 64, 148, 30, w - 14); });
     // Tallest first, so the shelves waste little.
     for (const a of all.sort((x, y) => y[2] - x[2])) this.add(...a);
   }

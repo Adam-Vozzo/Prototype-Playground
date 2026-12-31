@@ -4,7 +4,7 @@ import { K, type Glows, type Mesher } from '../../paint/mesher';
 import { LEAF } from '../../paint/surfaces/nature-atlas';
 import type { Ground } from './touge-ground';
 import { GREEN, HYDRANGEA, PLUME, limb, root, stand, tone } from './touge-plants';
-import { INK, STONE, TIMBER, VERMILION, WARM, block, face, lantern, put, roof, type Spot } from './touge-props';
+import { INK, STONE, TIMBER, VERMILION, WARM, block, face, house, lantern, put, roof, type Spot } from './touge-props';
 
 /** Small lit things beside a dark road, one at a time: what you remember of the drive. Each stands on level ground, facing the road (-b). */
 export type Detail = 'vending' | 'stop' | 'foxes';
@@ -106,7 +106,7 @@ export function* gore(m: Mesher, g: Ground, r: Rng, from: number, to: number, si
   if (at >= from && at < to) { yield; const out = Math.min(3, g.limit(at, side) - 2.2); on(at, out); truck(m, { x: p[0]!, y: p[1]!, z: p[2]!, heading: leg.at(at).heading - side * 0.07, side }, r); }
 }
 /** A kei truck, white gone chalky, a tarpaulin roped over the bed. 3.3 m long: a toy of a thing. */
-function truck(m: Mesher, q: Spot, r: Rng): void {
+export function truck(m: Mesher, q: Spot, r: Rng): void {
   const white: Rgb = [0.5, 0.51, 0.5], dark: Rgb = [0.035, 0.04, 0.055];
   m.use({ color: white, kind: K.PLASTER, seed: 0.4 }); block(m, q, 1.05, 0, 0.34, 1.15, 1.4, 0.72, true); // cab, below the windows
   for (const s of [-1, 1]) face(m, q, [[0.5, s * 0.68, 1.04], [1.6, s * 0.7, 1.04], [1.36, s * 0.6, 1.72], [0.5, s * 0.62, 1.72]]); // sides, then roof and back
@@ -120,3 +120,17 @@ function truck(m: Mesher, q: Spot, r: Rng): void {
   m.use({ color: dark, kind: K.PLASTER }); for (const a of [1.12, -0.98]) for (const s of [-1, 1]) { const c = put(q, a, s * 0.6, 0.26), e = put(q, a, s * 0.72, 0.26); limb(m, [[...c, 0.01], [...c, 0.27], [...e, 0.27], [...e, 0.01]], 9); }
   m.use({ color: [0.5, 0.05, 0.04], kind: K.REFLECT }); for (const s of [-1, 1]) block(m, q, -1.62, s * 0.55, 0.46, 0.03, 0.16, 0.09);
 }
+/** An inn that hasn't gone to bed: every window warm, red lanterns under the eaves, a truck in the yard. Turned to meet you as you come. */
+export function* inn(m: Mesher, glows: Glows, r: Rng, at: Spot): Generator<void, void> {
+  const q: Spot = { ...at, heading: at.heading - at.side * 0.55 };
+  house(m, glows, r, q, 0, 0, -0.05, 11, 6.4, { storeys: 2, lit: 0.85, shop: true, roof: [0.1, 0.13, 0.17], hip: 1.5, wall: TIMBER });
+  yield; house(m, glows, r, q, 8.3, 1, -0.05, 5, 5, { lit: 0.4, roof: [0.1, 0.13, 0.17], hip: 0 });
+  yield;
+  for (let i = 0; i < 6; i++) { const a = -4.6 + i * 1.84; m.use({ color: [0.85, 0.1, 0.04], kind: K.PLASTER, glow: 0.55 }); const l = put(q, a, -4.1, 1.95); limb(m, [[...l, 0.1], [l[0], l[1] + 0.1, l[2], 0.21], [l[0], l[1] + 0.42, l[2], 0.21], [l[0], l[1] + 0.52, l[2], 0.1]], 6); glows.add([l[0], l[1] + 0.25, l[2]], [0.5, 0.1, 0.035], 0.9, 3); }
+  // Half-curtains over the door.
+  m.use({ color: [0.1, 0.13, 0.32], kind: K.PLASTER, seed: r.next() }); for (let k = 0; k < 4; k++) face(m, q, [[-1.7 + k * 0.85, -3.55, 1.7], [-0.9 + k * 0.85, -3.55, 1.7], [-0.9 + k * 0.85, -3.55, 2.45], [-1.7 + k * 0.85, -3.55, 2.45]]);
+  glows.add(put(q, 0, -5, 1.8), [0.42, 0.21, 0.075], 7, 3); // the whole front, warm on the air
+  yield; truck(m, { ...put3(q, -8, -1.4), heading: q.heading + 0.5, side: q.side }, r);
+  for (let k = 0; k < 7; k++) { const a = r.range(-6, 6); stand(m, ...put(q, a, -3.6, -0.35), 0.6, 0.5, r.pick([...LEAF.WEED, ...LEAF.HYDRANGEA]), tone(GREEN.fern, r), r.next(), 0.1, HYDRANGEA); }
+}
+const put3 = (q: Spot, a: number, b: number): { x: number; y: number; z: number } => { const [x, y, z] = put(q, a, b, 0); return { x, y, z }; };

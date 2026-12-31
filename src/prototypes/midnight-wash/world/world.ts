@@ -15,7 +15,7 @@ import { roadJobs } from './road';
 import { lampEnd } from './road/lamps';
 import { BLOOM, FADE, Lights } from './road/lights';
 import { Oncoming } from './road/oncoming';
-import { Hull, Sight, mirrorFirst } from './road/sight';
+import { Sight, survey, type Hull } from './road/sight';
 import { disposeSigns, signs } from './signs';
 import { Sky } from './sky';
 
@@ -24,7 +24,9 @@ const BEHIND = 130;
 const SLICE = 3;
 /** `gone`: when it began to sink back into the paper; Infinity while it's wanted. */
 interface Built { key: string; root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; dispose(): void }
-interface Job { key: string; ctx: ChunkCtx; steps: (() => void)[]; origin: THREE.Vector3; inside: Mesher; fresh: boolean }
+interface Job { key: string; ctx: ChunkCtx; steps: (() => void)[]; origin: THREE.Vector3; inside: Mesher; fresh: boolean; geos: THREE.BufferGeometry[] }
+/** What an attribute holds once the graphics card has it. */
+const GONE = new Float32Array(0);
 
 /** Keeps the road ahead built and the road behind thrown away, a few milliseconds at a time. */
 export class World {
@@ -50,7 +52,10 @@ export class World {
   private coast = new CoastLive(this.paint, this.glow, this.quad);
   /** The bay's airliners. */
   private bay = new BayLive(this.paint, this.glow, this.quad);
-  constructor() { signs(); citySigns(); this.root.add(this.sky.root, this.oncoming.root, this.coast.root, this.bay.root, this.lights.mesh);
+  /** Emptied meshers and the index they're sorted with, kept for the next stretch. */
+  private spare: Mesher[] = []; private spareIn: Mesher[] = []; private order = new Uint32Array(1 << 16);
+  /** `send` gives a geometry's newest attributes to the graphics card at once; its arrays are used again straight after. */
+  constructor(private send: (g: THREE.BufferGeometry) => void) { signs(); citySigns(); this.root.add(this.sky.root, this.oncoming.root, this.coast.root, this.bay.root, this.lights.mesh);
     // The train runs below the road: it can't be seen in it.
     this.coast.root.traverse((o) => o.layers.set(1));
   }
@@ -106,22 +111,38 @@ export class World {
       else if (now || this.parked || this.lost(b)) this.drop(k, b);
       else if (b.gone === Infinity) { b.gone = shared.uTime.value; this.lights.fade(k, b.gone); } // still in view: let it sink into the paper
     }
-    if (this.job && !keep.has(this.job.key)) this.job = null;
+    if (this.job && !keep.has(this.job.key)) this.abandon();
   }
 
   private drop(k: string, b: Built): void { this.root.remove(b.root); b.dispose(); this.lights.remove(k); this.built.delete(k); this.row.splice(this.row.indexOf(b), 1); }
 
+  private abandon(): void { const j = this.job; if (!j) return; this.job = null; for (const g of j.geos) g.dispose(); this.tidy(j); }
+  private tidy(j: Job): void { this.spare.push(j.ctx.solid); this.spareIn.push(j.inside); }
   private start(key: string, leg: Leg, from: number, twin: -1 | 0 | 1, fresh: boolean): Job {
     const to = Math.min(leg.length, from + CHUNK), at = leg.at((from + to) / 2), origin = new THREE.Vector3(at.x, at.y, at.z);
-    const ctx: ChunkCtx = { leg, from, to, twin, rng: new Rng(leg.spec.seed).fork(`chunk${from}`), solid: new Mesher(origin), glows: new Glows(origin) }, inside = new Mesher(origin);
-    const job: Job = { key, ctx, origin, inside, fresh, steps: [] };
+    const ctx: ChunkCtx = { leg, from, to, twin, rng: new Rng(leg.spec.seed).fork(`chunk${from}`), solid: this.spare.pop()?.reset(origin) ?? new Mesher(origin), glows: new Glows(origin) }, inside = this.spareIn.pop()?.reset(origin) ?? new Mesher(origin);
+    const job: Job = { key, ctx, origin, inside, fresh, steps: [], geos: [] };
     const more = (g: Generator<void, void>): void => { if (!g.next().done) job.steps.unshift(() => more(g)); };
-    job.steps = [...roadJobs(ctx, inside).map((f) => () => { const g = f(); if (g) more(g); }), () => { const g = PLACES[leg.spec.place](ctx); if (g) more(g); }, () => this.finish(job)];
+    job.steps = [...roadJobs(ctx, inside).map((f) => () => { const g = f(); if (g) more(g); }), () => { const g = PLACES[leg.spec.place](ctx); if (g) more(g); }, () => more(this.finish(job))];
     return job;
   }
 
-  private finish({ key, ctx, origin, inside, fresh }: Job): void {
-    const root = new THREE.Group(), leg = ctx.leg, hulls: Hull[] = [], turn = leg.at((ctx.from + ctx.to) / 2).heading, geos: THREE.BufferGeometry[] = [], born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
+  /** Turns what the builders drew into something that can be drawn, a little at a time: sort it, then send it to the graphics card one attribute after another. */
+  private *finish(job: Job): Generator<void, void> {
+    const { ctx, inside, origin, geos } = job, meshes: THREE.Mesh[] = [], hulls: Hull[] = [], mirrored: number[] = [], turn = ctx.leg.at((ctx.from + ctx.to) / 2).heading;
+    for (const m of [ctx.solid, inside]) if (!m.empty) {
+      const parts = m.views(), n = parts.position.count, geo = new THREE.BufferGeometry(); if (n > this.order.length) this.order = new Uint32Array(n * 2);
+      const index = this.order.subarray(0, n), found = yield* survey(parts, index, origin, turn);
+      geo.boundingSphere = found.hull.ball; geos.push(geo); hulls.push(found.hull); mirrored.push(found.mirrored);
+      for (const [name, a] of Object.entries(parts)) { yield; geo.setAttribute(name, a); this.send(geo); a.array = GONE; }
+      yield; const order = new THREE.BufferAttribute(index, 1); geo.setIndex(order); this.send(geo); order.array = GONE;
+      const mesh = new THREE.Mesh(geo, this.paint); mesh.frustumCulled = false; mesh.name = m === inside ? 'inside' : ''; meshes.push(mesh);
+    }
+    yield; this.place(job, meshes, hulls, mirrored); this.tidy(job);
+  }
+
+  private place({ key, ctx, origin, fresh, geos }: Job, meshes: THREE.Mesh[], hulls: Hull[], mirrored: number[]): void {
+    const root = new THREE.Group(), leg = ctx.leg, born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
     const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, root, hulls, place: leg.spec.place, gone: Infinity, dispose: () => { for (const g of geos) g.dispose(); } };
@@ -137,7 +158,7 @@ export class World {
       };
       mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
-    for (const m of [ctx.solid, inside]) if (!m.empty) { const geo = m.build(), mirrored = mirrorFirst(geo), mesh = new THREE.Mesh(geo, this.paint); mesh.frustumCulled = false; hulls.push(new Hull(geo, origin, turn)); own(mesh, m === inside ? 1 : 0, mirrored); geos.push(geo); root.add(mesh); }
+    meshes.forEach((m, i) => { own(m, m.name === 'inside' ? 1 : 0, mirrored[i]!); root.add(m); });
     this.lights.add(key, ctx.glows, leg.spec.place, born);
     root.visible = !this.parked; this.root.add(root); root.updateMatrixWorld(true);
     this.built.set(key, me); this.row.push(me);
@@ -156,6 +177,6 @@ export class World {
   /** Put the road away and leave the sky, while something else (the rest area) stands in its place. */
   park(on: boolean): void { this.parked = on; for (const b of this.built.values()) b.root.visible = !on; this.oncoming.root.visible = this.lights.mesh.visible = !on; this.coast.root.visible = !on; if (on) this.bay.clear(); this.sky.snap(); }
   /** Forget everything, for a new night. */
-  clear(): void { this.sky.snap(); this.coast.clear(); this.bay.clear(); for (const b of this.built.values()) { this.root.remove(b.root); b.dispose(); } this.built.clear(); this.row.length = 0; this.lights.clear(); this.job = null; this.want = []; this.lastLeg = null; }
+  clear(): void { this.sky.snap(); this.coast.clear(); this.bay.clear(); for (const b of this.built.values()) { this.root.remove(b.root); b.dispose(); } this.built.clear(); this.row.length = 0; this.lights.clear(); this.abandon(); this.want = []; this.lastLeg = null; }
   dispose(): void { this.clear(); this.sky.dispose(); this.oncoming.dispose(); this.coast.dispose(); this.bay.dispose(); this.lights.dispose(); this.quad.dispose(); disposeSigns(); }
 }

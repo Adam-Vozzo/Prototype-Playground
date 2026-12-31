@@ -1,12 +1,12 @@
 // Does building the road ahead ever hold a frame up? Drives into each place and to the end of its leg, drawing every frame, and times each building step,
 // everything sent to the graphics card, and every shader that has to be made on the way. Fails if a warm step or a warm frame's sending passes LIMIT, or a shader is made while driving.
-//   node scripts/midnight-wash/test-chunks.mjs [place…] [--pages 2] [--again 2]
+//   node scripts/midnight-wash/test-chunks.mjs [place…] [--pages 3] [--again 2]
 // "cold": the first time a fresh browser meets the place, coming from another one. "warm": driving the same road again. A drive builds the same things
 // each time, so each step's figure is its fastest of several drives: that leaves out whatever else the machine was busy with.
 import { withPage } from './browser.mjs';
 
 const LIMIT = 3, args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : Number(args.splice(i, 2)[1]); };
-const PAGES = take('--pages', 2), AGAIN = take('--again', 2), FROM = { bayshore: 'touge', inner: 'bayshore', touge: 'bayshore', coast: 'bayshore' };
+const PAGES = take('--pages', 3), AGAIN = take('--again', 2), FROM = { bayshore: 'touge', inner: 'bayshore', touge: 'bayshore', coast: 'bayshore' };
 
 function drive({ place, from }) {
   const q = window.__mw, w = q.view.world, now = () => performance.now();
@@ -15,6 +15,7 @@ function drive({ place, from }) {
     const wrap = (names, note) => { for (const n of names) { const real = P[n]; P[n] = function (...a) { const t = now(), r = real.apply(this, a); note(now() - t, a); return r; }; } };
     wrap(['bufferData', 'bufferSubData'], (ms, a) => { const size = a.find((x) => ArrayBuffer.isView(x))?.byteLength ?? 0; S.ms += ms; S.bytes += size; if (size > 8192) S.list.push([size, ms]); });
     wrap(['linkProgram'], (ms) => { S.shaders++; S.making += ms; }); wrap(['compileShader', 'getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform'], (ms) => { S.making += ms; });
+    for (const n of ['drawElements', 'drawElementsInstanced', 'drawArrays', 'drawArraysInstanced']) P[n] = () => {}; // nobody looks at these pictures, and without a graphics card they'd take an hour
     wrap(['texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap'], (ms) => { S.pictures = Math.max(S.pictures, ms); });
   }
   q.stage({ place: from, next: [place], seed: 21, s: 200, length: 1500, speed: 50, traffic: true, bare: true, run: 0.1 }); // too far back to see the next place yet
@@ -32,18 +33,20 @@ function drive({ place, from }) {
       frames.push([built, S.ms, S.bytes]); const c = q.game.sim.car; if (c.leg.spec.id !== 'stage' && c.s > c.leg.length - 120) break;
     }
   } finally { if (own) w.start = start; else delete w.start; }
-  return { steps, sent: S.list.slice(), sentMost: Math.max(...frames.map((f) => f[1])), bytesMost: Math.max(...frames.map((f) => f[2])), builtMost: Math.max(...frames.map((f) => f[0])), frames: frames.length, shaders: S.shaders, making: S.making, pictures: S.pictures, end: q.game.sim.car.leg.spec.place + ' ' + Math.round(q.game.sim.car.s) };
+  return { steps, big: frames.filter((f) => f[2] > 65536).map((f) => f[1]), bytesMost: Math.max(...frames.map((f) => f[2])), frames: frames.length, shaders: S.shaders, making: S.making, pictures: S.pictures, end: q.game.sim.car.leg.spec.place + ' ' + Math.round(q.game.sim.car.s) };
 }
 
 /** The fastest of several drives, step by step. */
 const best = (runs) => { const m = new Map(); for (const r of runs) for (const [k, ms] of r.steps) m.set(k, Math.min(m.get(k) ?? Infinity, ms)); return m; };
+/** The slowest frame's sending. The same frames send much in every drive, in the same order: each counts at its fastest. */
+const sending = (runs) => { const big = runs.map((r) => r.big), n = Math.min(...big.map((l) => l.length)); return Math.max(0, ...Array.from({ length: n }, (_, i) => Math.min(...big.map((l) => l[i])))); };
 const least = (runs, k) => Math.min(...runs.map((r) => r[k]));
 const say = (name, runs) => {
   const m = [...best(runs)].sort((a, b) => b[1] - a[1]), of = (w) => m.filter(([k]) => k.includes(` ${w}#`)), over = (l) => l.filter(([, v]) => v > LIMIT).length;
   console.log(`  ${name.padEnd(5)} ${m.length} steps, ${over(m)} over ${LIMIT} ms  |  ` + ['road', 'scenery', 'finish'].map((w) => { const l = of(w); return `${w} ${l[0]?.[1].toFixed(1)} ms (${over(l)} over)`; }).join('  ')
-    + `  |  sent in one frame ${least(runs, 'sentMost').toFixed(1)} ms, ${Math.round(least(runs, 'bytesMost') / 1024)} KB  |  shaders ${runs.map((r) => r.shaders).join('/')} (${least(runs, 'making').toFixed(0)} ms)  pictures ${least(runs, 'pictures').toFixed(1)} ms`);
+    + `  |  sent in one frame ${sending(runs).toFixed(1)} ms, ${Math.round(least(runs, 'bytesMost') / 1024)} KB  |  shaders ${runs.map((r) => r.shaders).join('/')} (${least(runs, 'making').toFixed(0)} ms)  pictures ${least(runs, 'pictures').toFixed(1)} ms`);
   for (const [k, v] of m.slice(0, 4)) console.log(`          ${v.toFixed(1)} ms  ${k}`);
-  return { step: m[0][1], sent: least(runs, 'sentMost'), shaders: Math.max(...runs.map((r) => r.shaders)) };
+  return { step: m[0][1], sent: sending(runs), shaders: Math.max(...runs.map((r) => r.shaders)) };
 };
 const bad = [];
 for (const place of args.length ? args : Object.keys(FROM)) {

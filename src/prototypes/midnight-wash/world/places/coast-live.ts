@@ -45,8 +45,9 @@ export class CoastLive {
       this.bin.push(m); return m;
     };
     // The train's windows lying on the water, both sides of the causeway.
-    const spill = new THREE.PlaneGeometry(1, 1); this.bin.push(spill); const pool = light(0, [0.95, 0.5, 0.2], [0, 0]);
-    for (const car of this.cars) for (const s of [-1, 1]) { const m = new THREE.Mesh(spill, pool); m.rotation.set(-Math.PI / 2, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 'YXZ'); m.scale.set(18, 13, 1); m.position.set(s * (3.4 + 6.5), 0.12 - RAIL_H, 0); m.scale.y *= -1; m.renderOrder = 4; car.add(m); }
+    const spill = new THREE.BufferGeometry(), flat = new THREE.PlaneGeometry(1, 1).toNonIndexed(), sides = [-1, 1].map((s) => flat.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s * (3.4 + 6.5), 0.12 - RAIL_H, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 'YXZ')), new THREE.Vector3(18, -13, 1))));
+    for (const n of ['position', 'uv']) spill.setAttribute(n, new THREE.Float32BufferAttribute(sides.flatMap((p) => [...(p.getAttribute(n).array as Float32Array)]), n === 'uv' ? 2 : 3));
+    this.bin.push(spill); const pool = light(0, [0.95, 0.5, 0.2], [0, 0]); for (const car of this.cars) { const m = new THREE.Mesh(spill, pool); m.renderOrder = 4; car.add(m); }
     const g = new THREE.BufferGeometry(), N = 10, P: number[] = [], U: number[] = [];
     for (const s of [-1, 1]) for (let i = 0; i < N; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) { P.push(s, 0, 0); U.push((i + a) / N, b); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); this.bin.push(g);
@@ -72,7 +73,7 @@ export class CoastLive {
     const sea = shoreOf(on).sea, L = 18.6;
     this.cars.forEach((g, i) => {
       const c = this.at - i * L * 1, a = this.place(on, c - 6, sea, A), b = this.place(on, c + 6, sea, B), ok = c > 20 && c < on.length - 20;
-      g.visible = ok; if (!ok) return;
+      g.visible = ok; if (!ok) return; g.children[g.children.length - 1]!.visible = Math.abs(gap) < 500; // its windows on the water
       g.position.set(lerp(a[0]!, b[0]!, 0.5), a[1]! + RAIL_H, lerp(a[2]!, b[2]!, 0.5)); g.rotation.set(0, Math.atan2(a[0]! - b[0]!, a[2]! - b[2]!), 0); g.updateMatrixWorld(true);
     });
   }

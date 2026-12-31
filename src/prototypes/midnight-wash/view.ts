@@ -5,7 +5,7 @@ import type { CarState } from './core/types';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
 import type { Game } from './game';
-import { applyMood, shared } from './paint/materials';
+import { asleep, applyMood, shared } from './paint/materials';
 import { Night } from './paint/mood';
 import { Painter } from './paint/painter';
 import { rivalById, RIVALS } from './run/rivals';
@@ -18,7 +18,7 @@ export class View {
   readonly scene = new THREE.Scene();
   readonly chase = new ChaseCamera();
   readonly painter: Painter;
-  readonly world = new World();
+  readonly world = new World((g) => this.painter.send(g));
   readonly fx = new Fx();
   you: CarModel; rival: CarModel | null = null;
   private night = new Night();
@@ -41,6 +41,9 @@ export class View {
   reset(): void { this.night.snap(); this.world.clear(); this.fx.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
   fill(): void { const s = this.game.sim; this.world.update(s.leg, s.car.s, s.previous, Infinity); }
+
+  /** Meet everything once, before the night starts. Resolves when the shaders are made. */
+  warm(): Promise<void> { this.traffic.stock(); return this.painter.warm(this.scene, this.chase.camera); }
 
   private stand(m: CarModel, c: CarState, dt: number): void {
     const f = c.leg.at(c.s, this.f); c.leg.place(c.s, c.d, 0, this.p); m.root.position.set(this.p[0]!, this.p[1]!, this.p[2]!);
@@ -78,6 +81,7 @@ export class View {
     const c = sim.car;
     this.world.update(sim.leg, c.s, sim.previous);
     const spec = c.leg.spec, clock = this.game.clock;
+    shared.uAsleep.value = asleep(clock);
     applyMood(this.night.mood(clock, spec.place, spec.weather, dt), spec.place);
     shared.uTime.value += dt; shared.uWet.value = spec.weather.wet; shared.uRain.value = spec.weather.rain;
     shared.uTunnel.value += ((c.leg.inTunnel(c.s + 8) ? 1 : 0) - shared.uTunnel.value) * Math.min(1, dt * 6);
@@ -90,6 +94,7 @@ export class View {
     const f = c.leg.at(c.s, this.f), a = f.heading + c.yaw;
     shared.uBeamAt.value.set(this.you.root.position.x + Math.sin(a) * 2, this.you.root.position.y + 0.65, this.you.root.position.z - Math.cos(a) * 2);
     shared.uBeamDir.value.set(Math.sin(a), f.slope - 0.055, -Math.cos(a)).normalize(); shared.uBeam.value = c.flash > 0 ? 2.4 : 1;
+    shared.uRush.value = Math.min(1, Math.max(0, (Math.abs(c.speed) - 18) / 34));
     shared.uBoost.value += ((c.boosting ? 1 : 0) - shared.uBoost.value) * Math.min(1, dt * (c.boosting ? 9 : 3));
     { const ch = Math.cos(f.heading), sh = Math.sin(f.heading); shared.uRoadAt.value.copy(this.you.root.position); shared.uRoadUp.value.set(f.bank * ch - sh * f.slope, 1, ch * f.slope + f.bank * sh).normalize(); }
     this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt);

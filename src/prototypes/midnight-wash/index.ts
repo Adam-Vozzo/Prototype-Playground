@@ -41,7 +41,7 @@ export const mount: MountFn = async (root, { signal }) => {
     view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
-  const ui = new Ui(game, { input, sound, apply, look }); box.append(ui.root);
+  const ui = new Ui(game, { signal, input, sound, apply, look }); box.append(ui.root);
   apply(); calm.addEventListener('change', apply, { signal });
 
   const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
@@ -80,6 +80,8 @@ export const mount: MountFn = async (root, { signal }) => {
     if (slow > 40 && view.painter.scale > 0.6) { view.painter.scale = Math.max(0.6, view.painter.scale * 0.85); slow = 0; size(); }
     ui.menu(raw); tick(Math.min(clock.step(raw), 0.05)); view.draw();
   };
+  await view.warm(); // the last of the paint is mixed while there's still something to read
+  if (signal.aborted) { watch.disconnect(); view.dispose(); disposeMaterials(); return; }
   wait.classList.add('leaving'); setTimeout(() => wait.remove(), 240);
   if (!qa) { game.attract(); raf = requestAnimationFrame(loop); }
   else { look(); ui.phase(); view.fill(); (await import('./dev/stage')).install({ game, view, sound, ui, input, tick, size }, signal); }

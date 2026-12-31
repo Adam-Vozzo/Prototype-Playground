@@ -10,7 +10,7 @@ export class Air {
   private geo = new THREE.InstancedBufferGeometry();
   private u = {
     uAirR: { value: new THREE.Vector3() }, uAirU: { value: new THREE.Vector3() }, uAirF: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uRoad: { value: new THREE.Vector4() },
-    uFell: { value: new THREE.Vector3() }, uClear: { value: new THREE.Vector4() }, uRush: { value: new THREE.Vector3() }, uBlew: { value: new THREE.Vector3() }, uPull: { value: new THREE.Vector3() },
+    uFell: { value: new THREE.Vector3() }, uClear: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector3() }, uBlew: { value: new THREE.Vector3() }, uPull: { value: new THREE.Vector3() },
     uPour: { value: 0 }, uLeafA: { value: new THREE.Vector3() }, uLeafB: { value: new THREE.Vector3() }, uLeaf: { value: new THREE.Vector4() },
   };
   private was = new THREE.Vector3(); private first = true; private vel = new THREE.Vector3(); private t = 0;
@@ -20,7 +20,8 @@ export class Air {
     this.geo.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seeds, 4)); this.geo.instanceCount = RAIN + LEAVES;
     const m = layer('air', false, /* glsl */ `
 precision highp float; in vec4 iSeed; out vec2 vQ; out vec3 vC; flat out vec4 vI; out float vA;
-uniform vec3 uAirR, uAirU, uAirF, uEye, uFell, uRush, uBlew, uPull, uLeafA, uLeafB; uniform vec4 uLeaf, uRoad; uniform vec4 uClear; uniform float uPour, uFrame, uAspect;
+uniform vec3 uAirR, uAirU, uAirF, uEye, uFell, uLean, uBlew, uPull, uLeafA, uLeafB; uniform vec4 uLeaf, uRoad; uniform vec4 uClear; uniform float uPour, uFrame, uAspect;
+vec3 vWorld; // where the light is asked for
 ${LIGHT}
 void main() {
   const vec3 B = vec3(${BOX.x.toFixed(1)}, ${BOX.y.toFixed(1)}, ${BOX.z.toFixed(1)});
@@ -33,11 +34,11 @@ void main() {
   vec3 local, ax; float w;
   if (rain) {
     // Drawn the way a painter draws rain: every stroke falls and leans the same way, however fast you go. It never streams at you.
-    ax = uRush * (0.55 + 0.75 * iSeed.w); w = 0.005 + p.z * 0.0012; local = p + ax * (position.y - 0.5) + vec3(position.x * w, 0.0, 0.0);
+    ax = uLean * (0.55 + 0.75 * iSeed.w); w = 0.005 + p.z * 0.0012; local = p + ax * (position.y - 0.5) + vec3(position.x * w, 0.0, 0.0);
     vec4 mid = projectionMatrix * viewMatrix * vec4(uEye + uAirR * p.x + uAirU * p.y + uAirF * p.z, 1.0); vec2 at = mid.xy / mid.w * vec2(max(uAspect, 1.0), max(1.0 / uAspect, 1.0));
     // Clear where you look: the end of the road, and whoever you're chasing.
     float open = smoothstep(0.2, 0.62, length((at - uClear.xy) * vec2(0.75, 1.0))) * smoothstep(0.12, 0.34, length(at - uClear.zw));
-    vA = open * smoothstep(3.5, 5.5, p.z) * smoothstep(27.5, 20.0, p.z) * (0.22 + 0.3 * iSeed.w);
+    vA = open * smoothstep(3.5, 5.5, p.z) * smoothstep(27.5, 20.0, p.z) * (0.22 + 0.3 * iSeed.w) * mix(0.35, 1.25, smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(p.x * 0.62 + p.z * 0.27 + uTime * 0.7) * cos(p.x * 0.23 - p.z * 0.4 + uTime * 0.31)));
     if (p.z < 8.5 && abs(p.x) < 1.6) vA = 0.0; // none between you and your own car: its ink would show through the stroke
   } else {
     float ph = uFrame / 12.0 * (1.5 + iSeed.w * 2.0) + iSeed.x * 20.0, fr = vI.z; p += vec3(sin(ph), cos(ph * 1.3) * 0.5, 0.0) * uLeaf.z;
@@ -46,8 +47,8 @@ void main() {
     local = p + vec3(r, 0.0) + uPull * (q.y * 0.5) * 0.55; vA = smoothstep(4.0, 9.0, p.z) * smoothstep(B.z, B.z * 0.6, p.z) * uLeaf.w;
   }
   vec3 wp = uEye + uAirR * local.x + uAirU * local.y + uAirF * local.z;
-  vec3 lamp = lampLight(vec3(uRoad.x + p.z, uRoad.y + p.x, max(0.0, uRoad.z + p.y)), vec3(0.0, 1.0, 0.0));
-  vC = rain ? (uHaze * 0.85 + uAmbUp * 0.6 + lamp * 0.55) : mix(uLeafA, uLeafB, iSeed.z) * (uAmbUp * 1.3 + uKey * 0.4 + lamp * 1.8);
+  vWorld = wp; vec3 lamp = lampLight(vec3(uRoad.x + p.z, uRoad.y + p.x, max(0.0, uRoad.z + p.y)), vec3(0.0, 1.0, 0.0));
+  vC = rain ? (uHaze * 0.7 + uAmbUp * 0.5 + lamp * 1.1) : mix(uLeafA, uLeafB, iSeed.z) * (uAmbUp * 1.3 + uKey * 0.4 + lamp * 1.8);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`, /* glsl */ `
 precision highp float; in vec2 vQ; in vec3 vC; flat in vec4 vI; in float vA; uniform vec4 uLeaf;
@@ -83,7 +84,7 @@ void main() {
     move(u.uBlew.value, gust, -0.7, 0); u.uPull.value.set(-x, -y, -z).multiplyScalar(0.006);
     // Rain has its own wind: a lean that grows a little with speed, and a slow drift towards you.
     const lean = 0.16 + 0.05 * Math.sin(this.t * 0.4) + Math.min(0.26, Math.abs(z) * 0.0048), fall = 17 * dt, W = u.uFell.value;
-    u.uRush.value.set(lean, -1, 0).multiplyScalar(0.95); W.x = mod(W.x + lean * fall, 22); W.y = mod(W.y - fall, 11); W.z = mod(W.z - Math.min(6, Math.abs(z) * 0.12) * dt, 24);
+    u.uLean.value.set(lean, -1, 0).multiplyScalar(0.95); W.x = mod(W.x + lean * fall, 22); W.y = mod(W.y - fall, 11); W.z = mod(W.z - Math.min(6, Math.abs(z) * 0.12) * dt, 24);
     u.uPour.value = pour; u.uRoad.value.set(s, d, u.uEye.value.y, 0); u.uRoad.value.z = 1.7;
     this.mesh.visible = pour > 0.01 || u.uLeaf.value.x > 0;
   }

@@ -4,12 +4,14 @@ import type { ChunkCtx } from './chunk';
 import { deck, edge, PAINT, TARMAC } from './road/edges';
 import { join, nose, wedge } from './road/fork';
 import { furniture } from './road/gantry';
+import { isle } from './road/isle';
 import { cut, cuts, patch, post } from './road/kit';
 import { lamps } from './road/lamps';
 import { changes } from './road/layout';
 import { breaks, strips } from './road/lines';
 import { ramps } from './road/ramps';
 import { bore, mound, portal } from './road/tunnel';
+import { guardChanges } from './road/guards';
 
 /** Metres between cross-sections. */
 const STEP = { bayshore: 8, inner: 5, touge: 4, coast: 5 } as const;
@@ -21,7 +23,7 @@ const STYLE = { bayshore: 0, inner: 0.1, touge: 0.2, coast: 0.3 } as const;
  */
 export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void | Generator<void, void>)[] {
   const { leg, from, to } = c, place = leg.spec.place, high = place === 'bayshore' || place === 'inner';
-  const at = [from, ...[...breaks(leg), ...changes(leg)].filter((s) => s > from + 0.5 && s < to - 0.5).sort((a, b) => a - b), to];
+  const at = [from, ...[...breaks(leg), ...changes(leg), ...guardChanges(leg)].filter((s) => s > from + 0.5 && s < to - 0.5).sort((a, b) => a - b), to];
   const parts = at.slice(1).flatMap((b, i) => (b - at[i]! > 0.01 ? [{ a: at[i]!, b, mid: (at[i]! + b) / 2, list: cuts(leg, at[i]!, b, STEP[place]) }] : []));
   return [
     function* () {
@@ -47,7 +49,7 @@ export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void | Generator<v
       }
       yield; for (const [a, b] of leg.spec.tunnels) { if (a >= from && a < to) portal(c, a, 1); if (b > from && b <= to) portal(c, b, -1); }
     },
-    () => lamps(c), () => ramps(c), () => furniture(c),
+    () => lamps(c), () => ramps(c), () => furniture(c), () => isle(c),
     () => {
       if (leg.next.length > 1 && to >= leg.length) nose(c);
       if (from === 0) { if (leg.from) join(c); else for (const side of [-1, 1]) { const q = cut(leg, 0); post(c.solid, q, side * (q.half + 0.4), 0, 0.8, 1.2, 0.6, PAINT.concrete); } }

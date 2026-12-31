@@ -30,7 +30,7 @@ export interface Trail { spec: LegSpec; pts: [number, number][]; mark?: 'win' | 
 export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; /** How often you've beaten each person. */ bested?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
 
 /** A whole night is a lot of knocks for one car. */
-const TOUGH = 0.68;
+const TOUGH = 1;
 /** What the first and second bosses give away to somebody who has never beaten them: m/s flat out, cornering, share of spirit. */
 const EASE = [{ top: 2.5, corner: 0.05, spirit: 0.2 }, { top: 4.5, corner: 0.09, spirit: 0.32 }, { top: 0, corner: 0, spirit: 0 }];
 
@@ -149,9 +149,9 @@ export class Run {
       case 'boss': return { what: who!.name, get: 'Win, or go home', tag: who!.name };
       case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: who!.name };
       case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `¥${yen(this.pay(c, act))}` }; }
-      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Triple near misses' };
-      case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down', tag: 'Repairs and parts' };
-      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Drive clean, mend 15' };
+      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Pays triple' };
+      case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down', tag: 'Repairs, parts' };
+      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Mends if clean' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }
@@ -334,7 +334,7 @@ export class Run {
     const m = (id: string): { met: number; beaten: number; lost: number } => (s.met[id] ??= { met: 0, beaten: 0, lost: 0 });
     for (const id of this.metNow) m(id).met++; for (const id of this.beaten) m(id).beaten++; for (const id of this.lostTo) m(id).lost++;
     s.found = [...new Set([...s.found, ...this.got])];
-    s.best.push({ seed: this.seed, km: Math.round(this.km * 10) / 10, legs: this.legsDone, minutes: Math.round(this.clock), dawn: e.how === 'dawn', car: this.car, beaten: [...this.beaten], near: this.bestChain, how: e.how, ...(e.by && { by: e.by.id }) });
+    s.best.push({ seed: this.seed, km: Math.round(this.km * 10) / 10, legs: this.legsDone, minutes: Math.floor(this.clock), dawn: e.how === 'dawn', car: this.car, beaten: [...this.beaten], near: this.bestChain, how: e.how, ...(e.by && { by: e.by.id }) });
     s.best.sort((a, b) => Number(b.dawn) - Number(a.dawn) || b.km - a.km); s.best.length = Math.min(8, s.best.length);
   }
   /** Minutes after 21:00 when it ended. */

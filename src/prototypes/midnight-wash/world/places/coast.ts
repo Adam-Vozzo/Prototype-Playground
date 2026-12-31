@@ -5,17 +5,17 @@ import { K } from '../../paint/mesher';
 import { LEAF } from '../../paint/surfaces/nature-atlas';
 import type { ChunkCtx, Dresser } from '../chunk';
 import { verge } from '../road/layout';
-import { RAIL_H, railOut, seaLevel, shoreOf, type Shore, type Use } from './coast-shore';
+import { RAIL_H, bankAt, planning, railOut, seaLevel, shoreOf, type Grove, type Shore, type Use } from './coast-shore';
 import { Ground, layGround, lay, type Profile } from './touge-ground';
 import { GREEN, HYDRANGEA, PLUME, SUN, above, broad, card, limb, root, stand, thicket, tone } from './touge-plants';
-import { detail, gore } from './touge-details';
+import { detail, gore, inn } from './touge-details';
 import { INK, STONE, TIMBER, VERMILION, WARM, block, boulder, face, house, lantern, put, torii, type Spot } from './touge-props';
 
 export { shoreOf as planOf };
 
 /** Terraces step up from the road; their risers fall between these columns, so each edge stays crisp. */
 const LAND = [0, 0.9, 2.2, 3.89, 4.35, 13.49, 13.95, 23.49, 23.95, 34.49, 34.95, 50, 70, 100, 150, 210], STEPS = [4.95, 14.55, 24.55, 35.55];
-const SEA = [0, 6, 10, 13, 17, 22, 28, 36];
+const SEA = [0, 2.2, 5.5, 8, 10.5, 13, 17, 22, 28, 36];
 const TILES: Rgb[] = [[0.11, 0.135, 0.18], [0.14, 0.15, 0.17], [0.09, 0.14, 0.17], [0.2, 0.11, 0.09]];
 
 const useAt = (p: Shore, s: number): Use => (p.uses.find((u) => s < u.to) ?? p.uses[p.uses.length - 1]!).use;
@@ -25,7 +25,7 @@ function share(p: Shore, s: number, want: Use): number { let v = 0; for (const u
 function profileOf(leg: Leg, p: Shore): Profile {
   return (side, o, s, x, z) => {
     const n = lay(x * 0.012, z * 0.012), f = lay(x * 0.07 + 9, z * 0.07);
-    if (side === p.sea) return -5.6 - Math.max(0, o - 12.5) * (0.75 + f * 0.7);
+    if (side === p.sea) { const under = -5.6 - Math.max(0, o - 12.5) * (0.75 + f * 0.7), k = bankAt(p, s); return k ? lerp(under, Math.max(under, -0.25 + 0.5 * smooth(1.5, 5, o) + (f - 0.5) * 0.7 * smooth(1.5, 4, o) - Math.max(0, o - 8.5) * 0.95), k) : under; }
     const ends = smooth(0, 200, s) * smooth(0, 260, leg.length - s), v = share(p, s, 'village'), w = share(p, s, 'wood');
     let steps = 0; for (const a of STEPS) steps += smooth(a - 0.46, a, o + 0.3) * 1.5;
     const hill = (30 * smooth(46, 150, o) * (1 - 0.8 * smooth(140, 210, o)) * (0.4 + n) + (f - 0.5) * 3 * smooth(50, 80, o)) * lerp(0.35, 1, ends), slope = 0.34 * Math.max(0, o - 2) * (0.7 + n * 0.6);
@@ -37,11 +37,12 @@ function profileOf(leg: Leg, p: Shore): Profile {
 export const dressCoast: Dresser = function* (c: ChunkCtx) {
   // Built in small bites so a frame never waits: count roughly what has been drawn, and pause when it's enough.
   let work = 0; const due = (n: number): boolean => { work += n; if (work < 48) return false; work = 0; return true; };
-  const { leg, from, to, rng, solid: m, glows } = c, plan = shoreOf(leg), sea = plan.sea, land = -sea as -1 | 1, g = new Ground(leg, from, to, profileOf(leg, plan), plan.pads);
+  const { leg, from, to, rng, solid: m, glows } = c, plan = yield* planning(leg), sea = plan.sea, land = -sea as -1 | 1, g = new Ground(leg, from, to, profileOf(leg, plan), plan.pads);
   const p = [0, 0, 0], half = (s: number): number => leg.at(s).half, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
   const near = plan.details.filter((q) => q.s > from - 10 && q.s < to + 10);
   const spot = (s: number, side: -1 | 1, out: number, room = 1): number | null => {
     if (side === land && out < 7) for (const q of near) if (Math.abs(q.s - s) < 4.4) return null;
+    if (side === land && out < 19) for (const q of plan.lone) if ((Math.abs(q.s - s) < 11 && out > 1.6) || (s < q.s && s > q.s - 26 && out < 9 && out > 1.6)) return null;
     if (s < from || s >= to || out + room > g.limit(s, side) || (leg.inTunnel(s) && out < verge(leg, s, side))) return null;
     // On the ground as it's drawn, so nothing sinks where the mesh cuts a corner.
     const y = side === land ? g.drawn(s, side, out, 0.3, p, LAND) : null; let h = g.at(s, side, out, p); if (y !== null) { h += y - p[1]!; p[1] = y; }
@@ -57,7 +58,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
     return k < 0.4 ? [0.17, 0.25, 0.09] : k < 0.7 ? [0.1, 0.2, 0.09] : k < 0.88 ? [0.26, 0.22, 0.09] : [0.16, 0.115, 0.09]; } });
   yield;
   if (!wedge(sea)) {
-    yield* layGround(m, g, from, to, sea, () => 2.6, { outs: SEA, kind: K.ROCK, color: [0.17, 0.17, 0.2] });
+    yield* layGround(m, g, from, to, sea, (s) => 2.6 - 2.1 * bankAt(plan, s), { outs: SEA, kind: K.ROCK, color: (s, o) => (bankAt(plan, s) > 0.4 && o < 10.5 ? [0.115, 0.1, 0.085] : [0.17, 0.17, 0.2]) });
     // Water, out to where the painted distance takes over.
     const cols = [0, 14, 22, 32, 48, 75, 120, 200, 340, 620, 1100], S = 16; m.use({ color: [0.1, 0.2, 0.3], kind: K.BRINE });
     const row = (s: number): { P: number[][]; U: number[] } => {
@@ -173,6 +174,12 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   }
 
   yield;
+  // ── The bank of pines between you and the sea.
+  if (!wedge(sea)) for (const q of plan.groves) if (q.to > from && q.from < to) yield* grove(c, rng.fork('grove'), q, sea, spot, p);
+  // ── One house with its lights on, and the road going round it.
+  if (!wedge(land)) for (const q of plan.lone) if (q.s >= from && q.s < to) { yield; yield* inn(m, glows, rng.fork('inn'), frame(q.s, land, 8.4)); }
+
+  yield;
   if (g.split === land) yield* gore(m, g, rng.fork('gore'), from, to, land);
   if (g.split === land && !wedge(land)) yield* thicket(m, g, rng.fork('split'), from, to, land, GREEN.pine, spot, p);
   for (const q of near) if (q.s >= from && q.s < to && !wedge(land)) { yield; yield* detail(q.what, m, glows, rng.fork('detail'), frame(q.s, land, 2.5)); }
@@ -181,7 +188,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   if (!wedge(sea)) for (let s = from + w.range(0, 10); s < to; s += w.range(7, 18)) {
     if (due(8)) yield;
     const f = leg.at(s), L = seaLevel(leg, s), drop = f.y - 5.6 - L; if (g.limit(s, sea) < 30 || leg.inTunnel(s)) continue;
-    if (plan.sights.some((q) => q.kind === 'harbour' && Math.abs(q.s - s) < q.room)) continue;
+    if (plan.sights.some((q) => q.kind === 'harbour' && Math.abs(q.s - s) < q.room) || bankAt(plan, s) > 0) continue;
     // Pines hold on where the road runs high; rocks and white water below.
     if (drop > 2 && w.chance(0.42)) { const out = w.range(13.5, 16); if (spot(s, sea, out, 1) !== null) pine(m, w, p[0]!, p[1]!, p[2]!, w.range(11, 15), false, [Math.cos(f.heading) * sea * 2.4, Math.sin(f.heading) * sea * 2.4]); }
     const out = 13 + Math.max(0, drop) / 1.1 + w.range(0, 6), d = sea * (f.half + out), x = f.x + Math.cos(f.heading) * d, z = f.z + Math.sin(f.heading) * d, k = w.range(0.8, 2.6);
@@ -211,9 +218,9 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
 };
 
 /** Coast pine: a trunk bent by the wind and flat dark pads of needles. */
-export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: number, h: number, far: boolean, lean: [number, number] = [r.range(-1.6, 1.6), r.range(-1.6, 1.6)], foot = true): void { // foot: clear of the road. Close to it no scrub, and no bough low enough to hang over a lane
+export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: number, h: number, far: boolean, lean: [number, number] = [r.range(-1.6, 1.6), r.range(-1.6, 1.6)], foot = true, stout = 1): void { // foot: clear of the road. Close to it no scrub, and no bough low enough to hang over a lane
   const seed = r.next(), c = tone(GREEN.pine, r); if (far) { stand(m, x, y - 0.3, z, h * 0.5, h * 0.5, r.pick(LEAF.PINE), c, seed, 0.1); return; }
-  const k = r.range(-0.5, 0.5), rad = 0.029 * h, A: number[][] = [[x - lean[0] * 0.05, y - 1.1, z - lean[1] * 0.05, rad * 1.8], [x, y + 0.3, z, rad * 1.45], [x + lean[0] * 0.5 + k, y + h * 0.34, z + lean[1] * 0.5 - k, rad], [x + lean[0] * 0.6 - k, y + h * 0.66, z + lean[1] * 0.6 + k, rad * 0.7], [x + lean[0], y + h * 0.92, z + lean[1], rad * 0.3]];
+  const k = r.range(-0.5, 0.5), rad = 0.029 * h * stout, A: number[][] = [[x - lean[0] * 0.05, y - 1.1, z - lean[1] * 0.05, rad * 1.8], [x, y + 0.3, z, rad * 1.45], [x + lean[0] * 0.5 + k, y + h * 0.34, z + lean[1] * 0.5 - k, rad], [x + lean[0] * 0.6 - k, y + h * 0.66, z + lean[1] * 0.6 + k, rad * 0.7], [x + lean[0], y + h * 0.92, z + lean[1], rad * 0.3]];
   m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, A, 5, 3);
   // Grass and scrub about the foot, so it grows out of the slope instead of standing on it.
   if (foot) for (let i = 0; i < 3; i++) { const a = seed * 6 + i * 2.1, w = rad * r.range(2.4, 3.8); stand(m, x + Math.cos(a) * rad * 1.7, y - 0.3, z + Math.sin(a) * rad * 1.7, w, w * 0.8, r.pick(i ? LEAF.TUFT : LEAF.SHRUB), tone(i ? GREEN.grass : GREEN.shrub, r), r.next(), 0.15); }
@@ -222,6 +229,21 @@ export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: numb
     if (i < 4) { m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, [[bx, y + h * (t - 0.08), bz, rad * 0.45], [px, y + h * t, pz, rad * 0.26]], 3, 3); }
     for (let j = 0; j < 2; j++) card(m, px + r.range(-0.5, 0.5) * size, y + h * t + size * (0.1 + j * 0.24), pz + r.range(-0.5, 0.5) * size, size * (1 - j * 0.25), size * 0.46, r.pick(LEAF.BROAD), c, seed, Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3, 0.08);
   }
+}
+/** Pines on their bank. A screen is planted thick, scrub to the ground; a row is a few old giants you see the water between, leaning out over it, and one stone lantern as tall as a man on another's shoulders. */
+function* grove(c: ChunkCtx, r: Rng, q: Grove, sea: -1 | 1, spot: (s: number, side: -1 | 1, out: number, room?: number) => number | null, p: number[]): Generator<void, void> {
+  const { solid: m, glows, leg, from, to } = c, a = Math.max(from, q.from), b = Math.min(to, q.to), away = (s: number, k: number): [number, number] => { const f = leg.at(s); return [Math.cos(f.heading) * sea * k + Math.sin(f.heading) * r.range(-1.5, 1.5), Math.sin(f.heading) * sea * k - Math.cos(f.heading) * r.range(-1.5, 1.5)]; };
+  if (q.kind === 'row') {
+    const mid = (q.from + q.to) / 2; let i = 0;
+    for (let s = q.from + 6; s < q.to; s += 12 + ((i * 7) % 5) * 2.1, i++) { if (s < a || s >= b || Math.abs(s - mid) < 5 || spot(s, sea, 2.6 + (i % 3) * 1.1, 1) === null) continue; yield; pine(m, r, p[0]!, p[1]!, p[2]!, r.range(14, 18), false, away(s, r.range(1.5, 4.5)), false, 1.35); }
+    if (mid >= a && mid < b && spot(mid, sea, 3.4, 1) !== null) { yield; const f: Spot = { x: p[0]!, y: p[1]!, z: p[2]!, heading: leg.at(mid).heading - sea * 0.4, side: sea }; m.use({ color: STONE, kind: K.STONE, seed: 0.4 }); block(m, f, 0, 0, -0.8, 2.6, 2.6, 1.3); lantern(m, glows, f, 0, 0, 0.5, 2.3); glows.add(put(f, 0, -0.6, 3), [0.55, 0.3, 0.12], 4.5, 3); }
+    for (let s = a, n = 0; s < b; s += r.range(0.9, 2)) { if (++n % 30 === 0) yield; if (spot(s, sea, r.range(0.9, 7.5), 0.4) === null) continue; const k = r.range(0.6, 1.1); stand(m, p[0]!, p[1]! - 0.12, p[2]!, 0.95 * k, 0.6 * k, r.pick(LEAF.TUFT), tone(GREEN.grass, r), r.next(), 0.4); }
+    return;
+  }
+  // Nearest the road the trunks, behind them a wall of leaves down to the ground.
+  for (let s = a + r.next() * 3; s < b; s += r.range(3.6, 5.2)) { if (spot(s, sea, r.range(2.4, 4.6), 1) === null) continue; yield; pine(m, r, p[0]!, p[1]!, p[2]!, r.range(10, 15), false, away(s, r.range(-0.6, 1.4)), false, 1.1); }
+  for (const [out, gap, k0] of [[6.3, 2.3, 2.7], [8.3, 2.6, 3.4]] as const) for (let s = a, n = 0; s < b; s += gap) { if (++n % 12 === 0) yield; const k = k0 * r.range(0.8, 1.2); if (spot(s + r.next(), sea, out + r.range(-0.5, 0.5), 1) !== null) stand(m, p[0]!, p[1]! - 1.2, p[2]!, k, k * 1.05, r.pick(LEAF.TREE), tone(GREEN.pine, r), r.next(), 0.1); }
+  for (let s = a, n = 0; s < b; s += 1.1) { if (++n % 24 === 0) yield; const k = r.range(0.8, 1.4), out = 0.9 + k * 0.7 + r.next() * 2.6; if (spot(s, sea, out, 0.5) !== null) stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.35 * k, 0.85 * k, r.pick(r.chance(0.7) ? LEAF.SHRUB : LEAF.FERN), tone(GREEN.shrub, r), r.next(), 0.15); }
 }
 /** Squid hung out to dry on a line between two poles. */
 function squid(m: ChunkCtx['solid'], r: Rng, q: Spot, a: number, b: number, y: number, l: number): void {

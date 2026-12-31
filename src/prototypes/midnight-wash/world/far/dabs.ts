@@ -39,7 +39,7 @@ void main() {
 #elif MODE == 1
   p.x += uTime * aExtra.x; p.y += sin(uTime * 0.5 + aExtra.y * 6.0) * 0.25; vK = sin(uTime * (7.0 + aExtra.y * 2.0) + aExtra.y * 40.0) * step(0.2, fract(uTime * 0.13 + aExtra.y)); a = smoothstep(-1.0, 0.4, uSunAt.y);
 #else
-  p.y = p.y * uShow - (1.0 - uShow) * 1.4; a = uElectric * uElectric * uShow;
+  p.y = p.y * uShow - (1.0 - uShow) * 1.4; a = uElectric * uElectric * uShow * (1.0 - shutIn());
   if (aExtra.x > 0.0) a *= smoothstep(0.0, 0.25, sin((uTime / aExtra.x + aExtra.y) * 6.2832) + 0.35);
   if (aExtra.x < 0.0) a *= 0.25 + 0.75 * smoothstep(0.1, 0.6, sin((uTime / aExtra.x + aExtra.y) * 6.2832) * 0.5 + 0.5);
 #endif

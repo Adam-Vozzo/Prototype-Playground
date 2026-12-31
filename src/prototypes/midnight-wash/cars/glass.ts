@@ -15,18 +15,18 @@ uniform vec3 uAt;
 #ifdef MANY
 in vec4 iAt;
 #endif
-out vec3 vNL, vVL, vRoad; out float vDist;
+out vec3 vNL, vVL, vRoad, vWorld; out float vDist;
 void main() {
 #ifdef MANY
   mat4 M = modelMatrix * instanceMatrix; vec2 at = iAt.xy;
 #else
   mat4 M = modelMatrix; vec2 at = uAt.xy;
 #endif
-  vec4 w = M * vec4(position, 1.0); vNL = normal; vVL = transpose(mat3(M)) * (cameraPosition - w.xyz); vRoad = vec3(at.x - position.z, at.y + position.x, position.y);
+  vec4 w = M * vec4(position, 1.0); vWorld = w.xyz; vNL = normal; vVL = transpose(mat3(M)) * (cameraPosition - w.xyz); vRoad = vec3(at.x - position.z, at.y + position.x, position.y);
   vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
 precision highp float;
-in vec3 vNL, vVL, vRoad; in float vDist; uniform vec3 uMid, uHorizon;
+in vec3 vNL, vVL, vRoad, vWorld; in float vDist; uniform vec3 uMid, uHorizon;
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oGuide;
 ${NOISE}${LIGHT}
 float cut(float x, float e) { float w = max(fwidth(x), 1e-4) * 0.8; return smoothstep(e - w, e + w, x); }

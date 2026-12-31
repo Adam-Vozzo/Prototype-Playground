@@ -29,10 +29,16 @@ vec3 skyWash(vec2 p, vec4 paint) {
 float fogAmount() { return clamp((uHazeDensity / 0.0013 - 1.15) / 2.0, 0.0, 1.0) * (1.0 - uRain); }
 /** How much of a rising sun reaches land and water: none till it's nearly up. (A setting one has been shining all day.) */
 float risen() { return mix(1.0, smoothstep(-6.0, -1.0, uSunAt.y), step(0.0, uSunAt.x)); }
-/** Fog stands up off the land in banks and takes the bottom of the sky with it. */
+/** Real fog, as against haze: there is no sky at all. Mornings let a little through, or the sunrise would never come. */
+float shutIn() { return smoothstep(0.4, 0.75, fogAmount() - 0.36 * uPlaces.z * step(uSunAt.y, -5.0)) * (1.0 - 0.55 * smoothstep(-6.0, 0.0, uSunAt.y) * uSunAt.z * step(0.0, uSunAt.x)); }
+/** Fog stands up off the land in banks and takes the bottom of the sky with it. When it's thick it's all there is: three sheets of flat paper with soft torn edges, palest where the road goes in. */
 vec3 fogged(vec3 c, vec2 p, vec4 paint) {
-  float fog = fogAmount() * (1.0 - 0.45 * smoothstep(-6.0, 0.0, uSunAt.y) * uSunAt.z);
-  return wet(c, uHaze * (0.92 + 0.3 * paint.a), fog * 0.9 * exp(-pow(max(0.0, p.y) / (9.0 + 9.0 * vnoise(vec2(p.x * 0.07 + uTime * 0.006, 2.0)) + 5.0 * paint.r), 2.0)));
+  float fog = fogAmount() * (1.0 - 0.45 * smoothstep(-6.0, 0.0, uSunAt.y) * uSunAt.z), y = max(0.0, p.y);
+  c = wet(c, uHaze * (0.92 + 0.3 * paint.a), fog * 0.9 * exp(-pow(y / (9.0 + 9.0 * vnoise(vec2(p.x * 0.07 + uTime * 0.006, 2.0)) + 5.0 * paint.r), 2.0)));
+  float k = shutIn(); if (k < 0.01) return c;
+  float e = y + (vnoise(vec2(p.x * 0.05 + uTime * 0.004, 7.0)) - 0.5) * 9.0 + (paint.r - 0.5) * 4.0;
+  float t = 1.12 - 0.2 * smoothstep(4.5, 7.5, e) - 0.24 * smoothstep(13.0, 18.0, e) - 0.24 * smoothstep(25.0, 34.0, e);
+  return wet(c, uHaze * t * (0.96 + 0.08 * paint.g), k);
 }
 `;
 export { OUT };
