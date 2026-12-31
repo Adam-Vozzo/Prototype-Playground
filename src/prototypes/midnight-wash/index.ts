@@ -69,7 +69,7 @@ export const mount: MountFn = async (root, { signal }) => {
     game.step(dt, i); input.done();
     if (driving) sound.drive(game.sim, dt, game.run.car);
     ui.hud(dt); drift += dt;
-    view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack);
+    view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack || ui.hudBox.looking);
   };
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);

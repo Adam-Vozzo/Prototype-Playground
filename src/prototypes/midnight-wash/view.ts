@@ -22,10 +22,10 @@ export class View {
   readonly fx = new Fx();
   you: CarModel; rival: CarModel | null = null;
   private night = new Night();
-  private rivalId = '';
+  private rivalId = ''; private mine = 'hachi';
   private traffic = grounded(makeTraffic());
   private p = [0, 0, 0]; private f = roadFrame();
-  /** The rest area, made the first time you pull in. Shown instead of the road while `parked`. */
+  /** The rest area for this kind of road, made as you pull in. Shown instead of the road while `parked`. */
   private rest: Parking | null = null; private parked = false; private parkTime = 0;
   /** Tests can put the camera anywhere: called after the chase camera each frame. */
   override: ((c: THREE.PerspectiveCamera) => void) | null = null;
@@ -36,7 +36,7 @@ export class View {
     this.scene.add(this.world.root, this.you.root, this.traffic.root, this.fx.root);
   }
   /** Swap the player's car. */
-  drive(look: CarLook): void { this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
+  drive(look: CarLook): void { this.mine = look.id; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */
   reset(): void { this.night.snap(); this.world.clear(); this.fx.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
@@ -55,10 +55,12 @@ export class View {
   park(on: boolean): void {
     if (on === this.parked) return;
     this.parked = on; this.parkTime = 0;
-    if (on && !this.rest) { this.rest = makeParking(); this.scene.add(this.rest.root); }
+    // Between nights the car is at home in town; otherwise it's wherever the road has got to.
+    const place = this.game.phase === 'garage' ? 'inner' : this.game.sim.leg.spec.place;
+    if (on && (this.rest?.place !== place || this.rest.beside !== this.mine)) { if (this.rest) { this.scene.remove(this.rest.root); this.rest.dispose(); } this.rest = makeParking(place, this.mine); this.scene.add(this.rest.root); }
     if (this.rest) this.rest.root.visible = on;
     this.world.park(on); this.traffic.root.visible = this.fx.root.visible = !on; if (this.rival) this.rival.root.visible = !on;
-    if (!on) { this.you.root.rotation.set(0, 0, 0); this.chase.camera.clearViewOffset(); }
+    if (!on) { shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.chase.camera.clearViewOffset(); }
   }
   private restArea(dt: number): void {
     const R = this.rest!, spec = this.game.sim.leg.spec, c = this.game.sim.car, cam = this.chase.camera;

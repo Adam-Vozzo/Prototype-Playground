@@ -11,7 +11,7 @@ import { tidy } from '../run/save';
 import type { Ui } from '../ui/ui';
 import type { View } from '../view';
 
-export const SCREENS = ['title', 'title-new', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'talk', 'pager', 'near', 'cargo', 'law', 'reward', 'parking', 'pause', 'settings', 'wrecked', 'beaten', 'sunrise', 'sunrise-pager', 'morning'] as const;
+export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'talk', 'pager', 'near', 'cargo', 'law', 'reward', 'parking', 'pause', 'settings', 'wrecked', 'beaten', 'sunrise', 'sunrise-pager', 'morning'] as const;
 export type Screen = (typeof SCREENS)[number];
 interface Parts { game: Game; ui: Ui; view: View; input: Input; tick(dt: number): void }
 
@@ -23,7 +23,7 @@ const PLAYED = {
 
 /** Opens any screen with data you might really have. Nothing here is saved. */
 export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: metres of road left. */ left?: number; /** Minutes after 21:00, and the weather, if not the screen's own. */ clock?: number; weather?: LegSpec['weather'] } = {}): void {
-  const { game, ui, view, input } = p; game.keep = () => {}; Object.assign(game.save, tidy(name === 'title-new' || name === 'cue' ? null : PLAYED)); game.news = { cars: [], best: false, first: false }; if (name.startsWith('hint') || name === 'flash') game.save.taught = ['go', 'near', 'boost', 'heat'];
+  const { game, ui, view, input } = p; game.keep = () => {}; game.tonight = () => {}; Object.assign(game.save, tidy(name === 'title-new' || name === 'cue' ? null : PLAYED)); game.news = { cars: [], best: false, first: false }; if (name.startsWith('hint') || name === 'flash') game.save.taught = ['go', 'near', 'boost', 'heat'];
   if (o.touch !== undefined || matchMedia('(max-width: 900px)').matches) input.mode = (o.touch ?? true) ? 'touch' : 'keys';
   ui.still = true; if (game.phase !== 'title') view.override = null; ui.root.style.visibility = '';
   const road = (n: number, place: PlaceId, kind: LegKind, rival?: string, over: Partial<LegSpec> = {}): Run => {
@@ -44,7 +44,15 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     run.km = upto * 2.7; run.near = upto * 5; run.bestChain = 9; run.earned = upto * 6200; run.legsDone = upto; run.parts.push('radiator', 'soft', 'dice', 'stetho', 'tape', name.startsWith('sunrise') || name === 'morning' ? 'lacquer' : 'towbar'); return run; // a tow bar on the way home would steal the scene
   };
   const over = (run: Run, clock: number, phase: 'over' | 'dawn'): void => { const keep = game.go.bind(game); game.use(run); run.trail.pop(); run.clock = clock; const L = game.sim; L.car.s = 500; L.car.vs = L.car.speed = 30; keep(phase); view.fill(); };
+  if (name !== 'title-kept') game.kept = null;
   switch (name) {
+    case 'title-kept': { const r = new Run(48213, { car: 'hachi' }); game.use(r); game.kept = r.pack(game.sim); game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break; }
+    case 'goal': go(new Run(1996, { car: 'hachi', first: true }), 40, 0.8, 25); break;
+    case 'lead': case 'won': case 'lost': {
+      go(road(6, 'bayshore', 'duel', 'rin'), 500, 1.2, 46, () => { meet(name === 'lost' ? 34 : -19, true); game.sim.quiet = true; game.sim.traffic.length = 0; }); const D = game.sim.duel; D.you = 74; D.them = 41;
+      if (name !== 'lead') { D.time = 20; if (name === 'won') D.them = 0; else D.you = 0; } for (let i = 0; i < 40; i++) p.tick(1 / 60); break;
+    }
+    case 'crash': go(road(6, 'bayshore', 'cruise'), 500, 0.4, 50, () => { const S = game.sim; S.traffic.length = 0; S.car.d = S.car.leg.lane(1); S.car.body = 4; S.put(16, 1, 'truck'); }); for (let i = 0; i < 100; i++) p.tick(1 / 60); break;
     case 'title': case 'title-new': game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break;
     case 'garage': case 'garage-locked': case 'people': case 'nights': { game.attract(); game.go('garage'); const q = (s: string): void => ui.root.querySelector<HTMLElement>(s)?.click(); if (name === 'garage-locked') q('[data-car=kitsune]'); if (name === 'people' || name === 'nights') q(`#mw-tab-${name}`); if (name === 'people') q('[data-w=yagi]'); else if (name === 'garage') q('#mw-tab-car'); p.tick(1 / 60); break; }
     case 'cue': { const r = road(1, 'bayshore', 'cruise'); r.parts.length = 0; r.cash = 3000; go(r, 200, 1.4, 30); break; }
@@ -61,7 +69,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;
     case 'cargo': go(road(5, 'coast', 'courier'), 60, 2, 36); break;
     case 'law': go(road(6, 'inner', 'patrol'), 300, 1.2, 44); Object.assign(game.sim.law, { on: true, chasing: 1, caught: 46, gap: 22 }); ui.hud(1 / 60); break;
-    case 'reward': { const r = road(6, 'bayshore', 'duel', 'aoi'); for (const q of ['icebox']) r.parts.push(q); go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), theirs: [partById('tape')!, partById('lacquer')!, partById('icebox')!], yours: null, cash: 0 }; r.parts = r.parts.filter((x) => x !== 'icebox' && x !== 'stetho' && x !== 'whistle'); game.go('reward'); break; }
+    case 'reward': { const r = road(6, 'bayshore', 'duel', 'aoi'); for (const q of ['icebox']) r.parts.push(q); go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), down: 0, bonus: 0, theirs: [partById('tape')!, partById('lacquer')!, partById('icebox')!], yours: null, cash: 0 }; r.parts = r.parts.filter((x) => x !== 'icebox' && x !== 'stetho' && x !== 'whistle'); game.go('reward'); break; }
     case 'parking': { const r = road(7, 'inner', 'parking', undefined, { length: 1100 }); go(r, 380, 0.05); r.cash = 23400; if (game.phase !== 'parking') game.go('parking'); p.tick(1 / 60); break; }
     case 'pause': go(road(5, 'bayshore', 'cruise'), 700, 0.6); ui.peek('pause'); break;
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;

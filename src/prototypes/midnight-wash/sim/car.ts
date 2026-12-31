@@ -54,6 +54,8 @@ export class Rig {
   constructor() { fractions(this, WHOLE); }
 }
 
+/** How much faster flat out a car is with all of somebody's slipstream. The same for you, a rival and the police. */
+const TOW = 0.13;
 const F = roadFrame(), G = roadFrame();
 
 /** One step of a car under its own power. The same for you, a rival and the police. `say` hears what happened. */
@@ -166,17 +168,17 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
     c.heat += S.heatRate * M.boostHeat * DT;
   }
   // No clean air in someone's wake.
-  if (c.draft > 0.25) c.heat += 6.5 * c.draft * M.draftHeat * DT;
+  if (c.draft > 0.25) c.heat += 4 * c.draft * M.draftHeat * DT;
   else if (!boost && !c.cooked) c.heat = Math.max(0, c.heat - S.cooling * (1 + (M.rainCool - 1) * rain) * (tunnel ? M.tunnelCool : 1) * DT);
   if (c.heat >= M.heatLimit) { c.heat = M.heatLimit; if (!c.cooked) { c.cooked = true; R.sulk = 4 * M.cookedTime; say({ t: 'overheat' }); } }
   const hurt = 1 - c.body / S.bodyMax;
   const tune = (c.cooked ? 0.6 : 1) * (1 + M.hotPower * heatShare) * (1 + M.hurtPower * hurt) * (1 + M.rainPower * rain) * (tunnel ? 1 + M.tunnelPower : 1) * (1 + (M.nervePower * c.nerve) / S.nerveMax);
   const extra = boost ? M.boostPower * (1 + (tunnel ? M.tunnelBoost : 0) + M.rainBoost * rain + (heatShare > 0.8 ? M.hotBoost : 0) + (hurt > 0.65 ? M.hurtBoost : 0) + (R.behind ? M.behindBoost : 0)) : 0;
-  const top = S.top * (0.35 + 0.65 * tune) * (1 + 0.1 * c.draft * M.draftPower) + 12 * extra;
+  const top = S.top * (0.35 + 0.65 * tune) * (1 + TOW * c.draft * M.draftPower) + 12 * extra;
   R.cut = Math.max(0, R.cut - DT);
   const pull = S.accel * tune * Math.max(0, 1 - Math.pow(V / top, 2.2)) * (R.way ? 0.62 : 1) * (R.cut > 0 ? 0.3 : 1);
   const before = V;
-  const push = power * (pull + S.boost * extra * clamp((top + 4 - V) / 8, 0, 1) + 2.6 * c.draft * M.draftPower) * Math.cos(R.angle);
+  const push = power * (pull + S.boost * extra * clamp((top + 4 - V) / 8, 0, 1) + 3.4 * c.draft * M.draftPower) * Math.cos(R.angle);
   const drag = scrub + (1 - power) * (0.8 + 2.4 * fast * fast) + brakes;
   V = Math.max(0, V + (push - f.slope * 9.8 * Math.cos(course)) * DT - Math.min(V, drag * DT));
   if (V > top) V = damp(V, top, 2.2, DT);

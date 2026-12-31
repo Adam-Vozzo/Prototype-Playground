@@ -25,7 +25,7 @@ interface Span { a: number; b: number; kind: Guard }
 const SHORE: Record<'open' | 'dry' | 'median', readonly Guard[]> = { open: ['ropes', 'rail', 'glass', 'ropes'], dry: ['ivy', 'rail', 'wall', 'glass'], median: ['hedge', 'fins', 'wall', 'hedge', 'fins'] };
 const TOWN: Record<Quarter, readonly Guard[]> = {
   vista: ['ropes', 'glass'], canal: ['rail', 'ropes', 'glass'], roofs: ['glass', 'rail', 'ivy'], offices: ['wall', 'bills', 'glass', 'rail'], homes: ['ivy', 'wall', 'rail'],
-  neon: ['rail', 'glass', 'wall'], bars: ['rail', 'ivy'], electric: ['glass', 'rail'], grove: ['ivy', 'rail'], canyon: ['bills', 'wall', 'ivy'],
+  neon: ['rail', 'glass', 'wall'], bars: ['rail', 'ivy'], electric: ['glass', 'rail'], grove: ['ivy', 'rail'], canyon: ['glass', 'rail', 'ropes'], // the street below is the point of it: nothing here is higher than your door
 };
 const plans = new WeakMap<Leg, Record<-1 | 1, Span[]>>();
 /** Near a fork or a join both roads keep the plain edge they share. */
@@ -37,7 +37,7 @@ function plan(leg: Leg): Record<-1 | 1, Span[]> {
   const step = place === 'inner' ? 160 : 240, from = leg.from ? CALM.join : 40, to = leg.length - CALM.fork, last: Record<-1 | 1, Guard> = { [-1]: PLAIN[place], 1: PLAIN[place] } as Record<-1 | 1, Guard>;
   for (let i = 0; i * step < to; i++) for (const side of (hash(`first${i}`, seed) & 1 ? [-1, 1] : [1, -1]) as (-1 | 1)[]) {
     // Each side changes at a place of its own, a little before or after the scenery does.
-    const shift = (k: number): number => k * step + (hash(`guard${side}${k}`, seed) % 60) - 30, a = Math.max(from, i ? shift(i) : 0), b = Math.min(to, shift(i + 1)); if (b - a < 24) continue;
+    const deep = (k: number): boolean => place === 'inner' && k > 0 && (quarter(leg, k, side) === 'canyon' || quarter(leg, k - 1, side) === 'canyon'), shift = (k: number): number => k * step + (deep(k) ? 0 : (hash(`guard${side}${k}`, seed) % 60) - 30), a = Math.max(from, i ? shift(i) : 0), b = Math.min(to, shift(i + 1)); if (b - a < 24) continue;
     const mid = (a + b) / 2, span = place === 'bayshore' && bridges(leg).some((s) => Math.abs(s - mid) < REACH + step / 2), water = (what: string): boolean => what === 'sea' || what === 'ships';
     const list = place === 'inner' ? TOWN[quarter(leg, i, side)] : side > 0 && opposite(leg, mid) ? (span ? (['fins'] as const) : SHORE.median) : span ? (['rail'] as const) : SHORE[water(shoreAt(leg, mid, side)) ? 'open' : 'dry'];
     const start = hash(`kind${side}${i}`, seed) % list.length, other = out[-side as -1 | 1].at(-1), facing = other && other.b > mid ? other.kind : null; let kind = list[start]!;

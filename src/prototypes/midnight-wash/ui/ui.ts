@@ -46,7 +46,7 @@ export class Ui {
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
     this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(),
-      begin: (seed) => this.sweep(() => game.begin(seed)), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
+      begin: (seed) => this.sweep(() => game.begin(seed)), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
     game.turn = (f) => this.sweep(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.wipe);
     this.root.addEventListener('keydown', (e) => { this.byKeys = true; this.key(e); }); this.root.addEventListener('pointerdown', () => { this.byKeys = false; });

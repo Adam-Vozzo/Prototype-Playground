@@ -80,3 +80,11 @@ Short: darkest twentieth 0.063, sky and road 0.067 apart. Must be fixed first: a
 **Round 2, nature:** pass accepted (lantern strings, inn, dark approach). Coast sent back: four of twelve spots lost their lit houses, and dark without a subject is only empty.
 **Round 2, city:** accepted. A lantern street and an electric street in every leg, dark tenements with one bright room, a refinery as a dark tangle with one flame. Spots with no strong coloured sign before 01:15: 6 of 37 (29 at the start of the second list). Weak: the canyon at 03:13; crests don't reveal.
 **Round 2, effects, two release faults:** fixed. The grey spikes were water dripping off gantries; the white blade was the near-miss stroke drawn over everything.
+
+**Second merge (#167, 87631703).** Six simulation tests, a production play-through with real keys, CI green. Before it went out the lead's own pictures caught five faults the builders hadn't: a shop window's glow cut off by the road in fog, drips like splinters,
+near-miss strokes like white blades, glare boards floating, and road lettering shining through the car's shadow. Lesson: photograph random places on the release itself, with the panels on, every time.
+**Round 2, sky:** accepted. 24 same stills, before and after: blue-violet over 60% in 20, now 10; frame under 0.14 9%, now 34%; darkest twentieth 0.107, now 0.063; sky and road apart 0.062, now 0.072. Weak: coast fog near 03:40, coast rain at 00:25.
+
+## 3: Rivals that fight back, a kinder start
+
+Under way: duels with lead changes, the first minute, balance (sharp 86% of first nights, novices 0%), a wreck that says what hit you, nights you can resume, coast lights, rest areas for each place.

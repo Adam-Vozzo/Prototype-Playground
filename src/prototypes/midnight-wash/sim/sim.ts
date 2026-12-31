@@ -50,6 +50,10 @@ const NEAR = 1.15;
 const CHAIN = 4.5;
 /** Metres apart (middle to middle) within which a duel costs neither of you anything. */
 const CLOSE = 12;
+/** Metres behind the other car in a race that its slipstream still reaches: further than behind somebody pottering home. */
+const WAKE = 52;
+/** Nerve a second for whoever is well behind in a race. */
+const CHASE = 7;
 const SHOW = roadFrame(), HERE = roadFrame();
 /** What contacts() measured, for one(). Numbers handed over as arguments a hundred times a frame are garbage a moment later; these stay put. */
 const N = { gap: 0.5, dd: 0.5, l: 0.5, w: 0.5, mass: 0.5, wide: 0.5, long: 0.5, tow: 0.5 };
@@ -336,7 +340,7 @@ export class Sim {
     // The rival has the same road to deal with.
     if (r) {
       const q = r.car, at = along(q), w = reach(q); let pull = 0;
-      const mine = here - at, dd = linked(q.leg, c.leg) ? across(q, c) : 99; if (mine > 4 && mine < 42 && Math.abs(dd) < 1.4) pull = 1 - mine / 55;
+      const mine = here - at, dd = linked(q.leg, c.leg) ? across(q, c) : 99; if (mine > CAR_LENGTH && mine < WAKE + CAR_LENGTH && Math.abs(dd) < 1.4) pull = clamp(1.35 - (mine - CAR_LENGTH) / WAKE, 0, 1);
       for (const t of this.cars.list) {
         const gap = along(t) - at; if (gap > 42 || gap < -9 || !linked(t.leg, q.leg)) continue;
         const d = across(q, t), half = w + t.width / 2, touch = (CAR_LENGTH + t.length) / 2;
@@ -357,8 +361,8 @@ export class Sim {
     const gap = N.gap, dd = N.dd, l = N.l, w = N.w, mass = N.mass, wide = N.wide, long = N.long, c = this.car, M = this.mods, touch = long + l / 2, half = wide + w / 2, side = (Math.sign(dd) || 1) as -1 | 1, v = b.vs * dir, rel = c.vs - v;
     N.tow = 0;
     if (dir > 0 && c.speed > 22) {
-      const room = gap - touch, far = (l > 8 ? 46 : 38) * M.draftReach;
-      if (room > 0 && room < far && Math.abs(dd) < (0.55 + w * 0.42) * M.draftWide) N.tow = clamp(1.15 - room / far, 0, 1);
+      const room = gap - touch, far = (id ? (l > 8 ? 46 : 38) : WAKE) * M.draftReach;
+      if (room > 0 && room < far && Math.abs(dd) < (0.55 + w * 0.42) * M.draftWide) N.tow = clamp((id ? 1.15 : 1.35) - room / far, 0, 1);
     }
     if (Math.abs(gap) < touch && Math.abs(dd) < half) {
       const deepLong = touch - Math.abs(gap), deepSide = half - Math.abs(dd);
@@ -485,6 +489,9 @@ export class Sim {
       this.lead = Math.sign(gap); const you = gap > 0; this.events.push({ t: 'pass', you });
       if (you) { this.gain(M.passNerve); this.rig.free = Math.max(this.rig.free, M.passFree); D.them = Math.max(0, D.them - M.passSpirit); if (M.passFree) this.events.push({ t: 'kick', power: 0.5, why: 'pass' }); }
     }
+    // Whoever is behind has less to lose: their nerve fills, more the further back they are. The same for both of you.
+    const chase = CHASE * smooth(8, 45, Math.abs(gap)) * DT;
+    if (gap < 0) this.gain(chase); else r.car.nerve = Math.min(100, r.car.nerve + chase);
     // Side by side, or right on a bumper, nobody's winning. Past that it hurts more with every metre. Everyone gets a moment to find their feet.
     const far = clamp((Math.abs(gap) * clamp(48 / Math.max(20, c.speed), 1, 1.8) - CLOSE) / 115, 0, 1), nose = Math.abs(gap) > 2.5 ? 0.25 + 2 * smooth(15, 60, D.time) : 0; // nose to tail it still counts for something, more the longer it lasts
     const drain = (nose + (far > 0 ? 0.5 + 6.4 * far : 0)) * smooth(3, 10, D.time);

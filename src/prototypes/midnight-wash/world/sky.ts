@@ -33,11 +33,12 @@ void clouds(inout vec3 c, inout float cover, float layer, vec2 p, float amt, flo
   // The town, from below; the light coming through where cloud is thin; far cloud dissolving into the air.
   k += uUnder * (1.0 - n.z) * smoothstep(0.35, -0.6, n.y) * mix(uElectric, (1.0 - high) * 1.6 * (1.0 - t1 * t1), early);
   k = mix(k, mix(lit * 1.2, uCloudRim * 1.15, max(near, 1.0 - day)), (1.0 - smoothstep(0.35, 0.95, t.a)) * smoothstep(-0.1, 0.4, dot(n.xy, to / far)) * exp(-far / 20.0) * power * 0.9);
-  k = wet(k, air, clamp(airy * exp(-max(0.0, p.y) / 4.5) + 0.1 * airy, 0.0, 0.92));
-  if (layer == 2.0) { // The lid has weight: great dark bellies, thin places between them, and rain hanging out of the heaviest.
+  // Up in the pass a rain cloud sits down on the valley: its foot is the same colour as the air, so whatever is out there sinks into it.
+  float foot = layer == 2.0 ? uPlaces.z : 0.0; k = wet(k, mix(air, uHaze, foot), clamp(mix(airy, 1.0, foot) * exp(-pow(max(0.0, p.y) / mix(4.5, 13.0, foot), mix(1.0, 2.0, foot))) + 0.1 * airy, 0.0, mix(0.92, 1.0, foot)));
+  if (layer == 2.0) { float was = 1.0 - foot * exp(-pow(max(0.0, p.y) / 13.0, 2.0)); // The lid has weight: great dark bellies, thin places between them, and rain hanging out of the heaviest.
     vec2 q = vec2(u.x / 26.0, p.y / (7.0 + p.y * 0.35)); float heavy = vnoise(q + vec2(3.0, 5.0)) * 0.65 + vnoise(q * 2.3 + 11.0) * 0.35 + (paint.r - 0.5) * 0.25;
-    k = wet(k, uCloudShade * 0.62, smoothstep(0.45, 0.72, heavy) * 0.8 * smoothstep(1.0, 6.0, p.y));
-    k = wet(k, mix(uCloudLit, uHorizon, 0.5) * 1.15, smoothstep(0.42, 0.2, heavy) * 0.6);
+    k = wet(k, uCloudShade * 0.62, smoothstep(0.45, 0.72, heavy) * 0.8 * was * smoothstep(1.0, 6.0, p.y));
+    k = wet(k, mix(uCloudLit, uHorizon, 0.5) * 1.15, smoothstep(0.42, 0.2, heavy) * 0.6 * was);
   }
   float a = t.a * amt; c = mix(c, k, a); cover = 1.0 - (1.0 - cover) * (1.0 - a);
 }

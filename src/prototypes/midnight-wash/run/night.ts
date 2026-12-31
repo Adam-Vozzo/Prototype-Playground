@@ -58,17 +58,27 @@ const tunnelsFor = (r: Rng, place: PlaceId, length: number, more: boolean): [num
  * The whole night, worked out from its seed. `after(id)` is pure: an id is the turnings you took ('0.1.0' = right, then left),
  * so the same road always leads to the same places.
  */
+/** How a night begins. 'first' is somebody's very first; 'plain' is the road behind the title; every other night opens its own way. */
+export type Opening = 'first' | 'plain' | 'any';
 export class Night implements RoutePlan {
   readonly first: LegSpec;
   private front: Front;
   private made = new Map<string, LegSpec[]>();
   private specs = new Map<string, LegSpec>();
-  constructor(readonly seed: number, gentle = false) {
+  constructor(readonly seed: number, opening: Opening = 'any') {
     const r = new Rng(hash('weather', seed)), from = r.range(60, 300);
     // The very first night starts dry and gets one good downpour in act two.
-    this.front = gentle ? { from: 210, to: 330, power: 0.8 } : r.chance(0.85) ? { from, to: from + r.range(80, 170), power: r.range(0.5, 1) } : { from: 999, to: 999, power: 0 };
-    this.first = legSpec('0', hash('first', seed), 'bayshore', 'cruise', 0, { length: 3000, weather: { rain: 0, wet: 0.4, fog: 0 } });
+    this.front = opening === 'first' ? { from: 210, to: 330, power: 0.8 } : r.chance(0.85) ? { from, to: from + r.range(80, 170), power: r.range(0.5, 1) } : { from: 999, to: 999, power: 0 };
+    const road = { length: 3000, weather: { rain: 0, wet: 0.4, fog: 0 } };
+    this.first = opening === 'plain' ? legSpec('0', hash('first', seed), 'bayshore', 'cruise', 0, road) : opening === 'first' ? legSpec('0', hash('first', seed), 'bayshore', 'duel', 0, { ...road, length: 3400, rival: 'aoi' }) : this.open();
     this.specs.set('0', this.first);
+  }
+  /** The first road of any later night: somewhere else, for some other reason, sometimes already raining. */
+  private open(): LegSpec {
+    const q = new Rng(hash('opening', this.seed)), kind = q.pick<LegKind>(['duel', 'duel', 'duel', 'courier', 'courier', 'patrol', 'cruise']), all: PlaceId[] = ['bayshore', 'inner', 'coast', 'touge'];
+    const who = kind === 'duel' ? q.pick(RIVALS.filter((x) => !x.boss && x.acts[0] === 1 && x.sky !== 'rain')) : null, place = q.pick(who ? who.places : kind === 'patrol' ? all.slice(0, 3) : all);
+    const weather = pickWeather(q, place, 0, this.front, who?.sky === 'clear'), length = Math.round(PLACES[place].length * q.range(0.72, 0.85));
+    return legSpec('0', hash('first', this.seed), place, kind, 0, { length, weather, tunnels: tunnelsFor(q, place, length, false), ...(who && { rival: who.id }) });
   }
   spec(id: string): LegSpec | undefined {
     if (!this.specs.has(id) && id.includes('.')) { const up = id.slice(0, id.lastIndexOf('.')); if (this.spec(up)) this.after(up); }

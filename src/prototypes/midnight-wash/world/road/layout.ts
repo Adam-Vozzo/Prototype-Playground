@@ -1,5 +1,5 @@
 import type { Leg } from '../../core/leg';
-import { Rng, hash, smooth } from '../../core/rng';
+import { Rng, hash, lerp, smooth } from '../../core/rng';
 import { landmarks, quarter } from '../places/inner';
 
 /**
@@ -44,10 +44,27 @@ export const hillSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1
 /** Coast: which side the sea is on. Also the outside of a fork. */
 export const seaSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('sea', leg.spec.seed) & 1 ? 1 : -1);
 
+const curves = new WeakMap<Leg, { a: number; b: number; side: -1 | 1 }[]>();
+/** The bends of a leg worth looking out of, each with its outside: what stands there is where the road points you, so nothing solid should stand in front of it. */
+export function outsides(leg: Leg): { a: number; b: number; side: -1 | 1 }[] {
+  let out = curves.get(leg); if (out) return out; curves.set(leg, (out = []));
+  const least = leg.spec.place === 'touge' ? 1 / 260 : 1 / 620;
+  for (const { s, len, k } of [...leg.line.bends].sort((p, q) => p.s - q.s)) {
+    if (Math.abs(k) < least || len < 30) continue; const side = k > 0 ? -1 : 1, a = Math.max(leg.offset ? 420 : 200, s - 30), b = Math.min(leg.length - 320, s + len), last = out.at(-1); if (b - a < 40 || leg.spec.tunnels.some(([p, q]) => a < q + 20 && b > p - 20)) continue;
+    if (last && last.side === side && a - last.b < 50) last.b = Math.max(last.b, b); else out.push({ a: last ? Math.max(a, last.b) : a, b, side });
+  }
+  return out;
+}
+/** Coast: the sea wall gives way to a rail, so the water comes right up to the road. */
+export const railed = (leg: Leg, s: number): boolean => { const sea = seaSide(leg); return outsides(leg).some((o) => o.side === sea && s > o.a && s < o.b); };
+
 /** Touge: height of the retaining wall on the hill side, whose face is at out = 0. Ground behind it starts at this height, at out = 0.5. */
 export function wallHeight(leg: Leg, s: number): number {
   const seed = leg.spec.seed % 997, w = (f: number, p: number): number => Math.sin(s * f + p + seed);
-  return 0.9 + 3.6 * smooth(0.1, 0.75, w(0.021, 0) * 0.6 + w(0.0083, 2.1) * 0.6);
+  const own = 0.9 + 3.6 * smooth(0.1, 0.75, w(0.021, 0) * 0.6 + w(0.0083, 2.1) * 0.6); if (own < 0.95) return own;
+  // Knee-high round the outside of a bend: you look over it, up into the trees.
+  const hill = hillSide(leg); let low = 0; for (const o of outsides(leg)) if (o.side === hill && s > o.a - 45 && s < o.b + 45) low = Math.max(low, smooth(o.a - 45, o.a, s) * (1 - smooth(o.b, o.b + 45, s)));
+  return lerp(own, 0.9, low);
 }
 
 /** Height of the ground over a tunnel, `out` metres from its wall. */
@@ -108,5 +125,6 @@ export function changes(leg: Leg): number[] {
   for (const [a, b] of oppositeSpans(leg)) out.push(a - 95, a, a + 20, b - 150, b, b + 10);
   for (const [a, b] of leg.spec.tunnels) out.push(a, b);
   for (const w of clearWalls(leg)) out.push(w.a, w.b);
+  if (leg.spec.place === 'coast') for (const o of outsides(leg)) if (o.side === seaSide(leg)) out.push(o.a, o.b);
   return out;
 }

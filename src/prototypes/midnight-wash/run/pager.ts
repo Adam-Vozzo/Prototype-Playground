@@ -13,6 +13,8 @@ export const STRANGER: Record<number, Page> = {
   11: say('10105', 'ima doko', 'Where are you now?', 'On the way to somebody, you think.'),
   12: say('0840', 'ohayō', 'Good morning', 'Nearly. Hold on.'),
 };
+/** The same number, on other nights before you know who she is. */
+export const STILL: Page[] = [STRANGER[1]!, say('0840', 'ohayō', 'Good morning', 'Nine at night again. Same person, same time.'), say('724106', 'nani shiteru', 'What are you up to?', 'You look round, in case it’s meant for you.')];
 /** After that she knows who has it, and so does everyone else. */
 export const FRIENDS: Record<number, Page[]> = {
   1: [say('4649', 'yoroshiku', 'Be good to me tonight', 'Asa. She says it to the ovens too.'), say('0840', 'ohayō', 'Good morning', 'Asa’s just up. You’re just off.')],
