@@ -20,7 +20,9 @@ interface Plan { hill: -1 | 1; woods: { from: number; to: number; hill: Wood; va
 
 const plans = new WeakMap<Leg, Plan>();
 /** What stands where on a whole pass, decided once so neighbouring chunks agree. */
-export function planOf(leg: Leg): Plan {
+export function planOf(leg: Leg): Plan { const it = planning(leg); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+/** The same with pauses: it's worked out while you drive, once a leg. */
+function* planning(leg: Leg): Generator<void, Plan> {
   let p = plans.get(leg);
   if (p) return p;
   const r = new Rng(leg.spec.seed ^ 0x3a11), hill = hillSide(leg);
@@ -33,10 +35,11 @@ export function planOf(leg: Leg): Plan {
   }
   // Sights sit where the retaining wall is lowest nearby, so they're seen from the car.
   const order = r.shuffle<Sight>(['stream', 'shrine', 'tea', 'jizo']), small = r.shuffle<Sight>([...DETAILS]), scenes = r.shuffle<Scene>(['festival', 'maples', 'fireflies']);
-  const view = overlook(leg, hill); if (view) p.scenes.push(view);
+  yield; const view = yield* overlook(leg, hill); if (view) p.scenes.push(view);
   // One thing at a time, eight or ten seconds apart: a sight, a scene, a small lit thing, a scene. Which comes first is luck, but not beside a fork, where the shoulder is still closing in.
   let i = 0, n = leg.offset ? 0 : r.int(0, 1), k = 0;
   for (let s = r.range(170, 260); s < leg.length - 330; s += r.range(200, 290)) {
+    yield;
     if (view && s > view.from - 100 && s < view.to + 40) { s = view.to - 140; n = 0; continue; }
     if (n++ % 2 && s > (leg.offset ? 480 : 0)) {
       const kind = scenes[k++ % 3]!, len = r.range(100, 130), a = s - 40, b = a + len;
@@ -56,15 +59,15 @@ export function planOf(leg: Leg): Plan {
 }
 
 /** The best place to see the valley from: a bend turning into the hill, so that straight ahead there's nothing but air. */
-function overlook(leg: Leg, hill: -1 | 1): { kind: Scene; from: number; to: number } | null {
+function* overlook(leg: Leg, hill: -1 | 1): Generator<void, { kind: Scene; from: number; to: number } | null> {
   const tries: { s: number; k: number }[] = [];
   for (let s = leg.offset ? 520 : 200; s < leg.length - 480; s += 15) {
     const turn = (leg.at(s + 150).heading - leg.at(s + 20).heading) * hill, straight = Math.abs(leg.at(s + 20).heading - leg.at(s - 40).heading);
     // Not on the way up to a crest: the road itself would hide the valley.
     if (turn > 0.3 && leg.at(s + 110).y - leg.at(s).y < 2.5 && !leg.spec.tunnels.some(([x, y]) => s + 220 > x && s - 60 < y)) tries.push({ s, k: Math.min(turn, 0.9) - straight * 0.4 });
   }
-  tries.sort((a, b) => b.k - a.k); let last = -1e9, looks = 0;
-  for (const { s } of tries) { if (Math.abs(s - last) < 60) continue; last = s; if (++looks > 3) break; const g = new Ground(leg, s, s + 160, () => 0); if (Math.min(...[50, 80, 110, 140].map((d) => g.limit(s + d, -hill as -1 | 1))) > 210) return { kind: 'view', from: s - 40, to: s + 170 }; }
+  yield; tries.sort((a, b) => b.k - a.k); let last = -1e9, looks = 0;
+  for (const { s } of tries) { if (Math.abs(s - last) < 60) continue; last = s; if (++looks > 5) break; yield; const g = new Ground(leg, s, s + 160, () => 0); if (Math.min(...[50, 80, 110, 140].map((d) => g.limit(s + d, -hill as -1 | 1))) > 210) return { kind: 'view', from: s - 40, to: s + 170 }; }
   return null;
 }
 
@@ -85,7 +88,7 @@ function profileOf(leg: Leg, hill: -1 | 1): Profile {
 export const dressTouge: Dresser = function* (c: ChunkCtx) {
   // Built in small bites so a frame never waits: count roughly what has been drawn, and pause when it's enough.
   let work = 0; const due = (n: number): boolean => { work += n; if (work < 48) return false; work = 0; return true; };
-  const { leg, from, to, rng, solid: m, glows } = c, plan = planOf(leg); yield;
+  const { leg, from, to, rng, solid: m, glows } = c, plan = yield* planning(leg); yield;
   const g = new Ground(leg, from, to, profileOf(leg, plan.hill), plan.pads, 320, { side: plan.hill, top: (s) => (leg.inTunnel(s) ? 0 : wallHeight(leg, s)) });
   const start = (s: number, side: -1 | 1): number => (leg.inTunnel(s) ? 3 : side === plan.hill ? 0.5 : 0.3);
   const wood_ = (s: number): Plan['woods'][number] => plan.woods.find((w) => s < w.to) ?? plan.woods[plan.woods.length - 1]!;

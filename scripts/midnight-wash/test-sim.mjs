@@ -119,14 +119,21 @@ if (!only || only === 'duel') {
 if (!only || only === 'kinds') {
   const rows = [], pct = (p, k) => `${Math.round((100 * p.filter((o) => o[k]).length) / Math.max(1, p.filter((o) => o.spotted).length))}%`;
   for (const place of PLACES) for (const who of Object.keys(PILOTS)) {
-    const c = [], p = [];
-    for (let i = 0; i < N; i++) { c.push(run(new Sim(night(leg('a', 300 + i, place, 'courier')), { ...BASE_STATS }, () => skill(), i), who)); p.push(run(new Sim(night(leg('a', 400 + i, place, 'patrol'), [leg('l', 3, place), leg('r', 4, place)]), { ...BASE_STATS }, () => skill(), i), who, { max: 190, branch: i % 2, until: (s, o) => o.lost + o.caught > 0 })); }
-    rows.push({ place, pilot: who, 'cargo left': mean(c.map((o) => o.cargo)).toFixed(0), worst: Math.min(...c.map((o) => o.cargo)).toFixed(0), spotted: p.filter((o) => o.spotted).length, away: pct(p, 'lost'), caught: pct(p, 'caught') });
+    const c = []; for (let i = 0; i < N; i++) c.push(run(new Sim(night(leg('a', 300 + i, place, 'courier')), { ...BASE_STATS }, () => skill(), i), who));
+    const row = { place, pilot: who, 'cargo left': mean(c.map((o) => o.cargo)).toFixed(0), worst: Math.min(...c.map((o) => o.cargo)).toFixed(0) };
+    // The first act (22:10) and the last (04:00). Nobody meets a patrol on the pass in the first.
+    for (const [when, clock] of [['early', 70], ['late', 420]]) {
+      if (when === 'early' && place === 'touge') { for (const k of ['chased', 'away', 'caught']) row[`early: ${k}`] = '-'; continue; } const p = [], at = { clock };
+      for (let i = 0; i < N * 3; i++) p.push(run(new Sim(night(leg('a', 400 + i, place, 'patrol', at), [leg('l', 3, place, 'cruise', at), leg('r', 4, place, 'cruise', at)]), { ...BASE_STATS }, () => skill(), i), who, { max: 190, branch: i % 2, until: (s, o) => o.lost + o.caught > 0 }));
+      row[`${when}: chased`] = p.filter((o) => o.spotted).length; row[`${when}: away`] = pct(p, 'lost'); row[`${when}: caught`] = pct(p, 'caught');
+    }
+    rows.push(row);
   }
   console.log('Courier and patrol (one chase each, everybody running for it)'); table(rows);
-  const away = (who) => mean(rows.filter((r) => r.pilot === who).map((r) => parseInt(r.away))); console.log(`Got away: ${['novice', 'decent', 'sharp'].map((w) => away(w).toFixed(0)).join(' / ')}   (novice / decent / sharp; meant to be about 40 / 70 / 90)\n`);
-  check(away('novice') > 25 && away('novice') < 55, 'novices and the police: ' + away('novice')); check(away('decent') > 58 && away('decent') < 85, 'decent drivers and the police: ' + away('decent'));
-  for (const r of rows) if (r.pilot === 'decent') check(parseInt(r.away) >= 45, `${r.place}: the police catch decent drivers`);
+  const away = (who, when) => mean(rows.filter((r) => r.pilot === who && r[`${when}: away`] !== '-').map((r) => parseInt(r[`${when}: away`]))), all = (when) => ['novice', 'decent', 'sharp'].map((w) => away(w, when).toFixed(0)).join(' / ');
+  console.log(`Got away, first act: ${all('early')}   last act: ${all('late')}   (novice / decent / sharp; meant to be about 50 / 80 / 90, then 30 / 60 / 75)\n`);
+  check(away('novice', 'early') > 40 && away('novice', 'early') < 65, 'novices and the police, first act: ' + away('novice', 'early')); check(away('decent', 'early') > 65, 'decent drivers and the police, first act: ' + away('decent', 'early'));
+  check(away('novice', 'late') > 15 && away('novice', 'late') < away('novice', 'early') - 5, 'novices and the police, last act: ' + away('novice', 'late')); check(away('decent', 'late') > 48 && away('decent', 'late') < 78, 'decent drivers and the police, last act: ' + away('decent', 'late'));
   const rounds = []; for (let i = 0; i < N; i++) { const sim = new Sim(night(leg('a', 500 + i, 'bayshore', 'boss', { rival: 'r', length: 4200 }), [leg('l', 3, 'inner'), leg('r', 4, 'coast')]), { ...BASE_STATS }, () => skill({ rounds: 2, top: 62 }), i); rounds.push(run(sim, i % 2 ? 'sharp' : 'decent', { max: 300, until: (s, o) => o.win !== null })); }
   console.log(`Bosses (2 rounds): won ${rounds.filter((o) => o.win).length}/${N}, ${mean(rounds.map((o) => o.duelT)).toFixed(0)} s, ${mean(rounds.map((o) => o.rounds)).toFixed(1)} rounds lost by the boss before the end\n`);
 }

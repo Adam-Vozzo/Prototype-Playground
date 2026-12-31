@@ -40,3 +40,9 @@ lamp glow has no rim. Still open: the cars' body shadow lies behind the tyres, s
 
 **Road and paint, and the sixteen fixed shots retaken.** Better than round 1's in nearly every one. Forks no longer pop, posts are slim, coast is cheaper (44 random places: median 47 draw calls, worst 61, builder's
 count), and a stray bad pixel can't stain the wet road any more. Cars sit on the road: the shadow starts under them. Lesson: photograph a frozen commit on its own port, not the tree people are editing.
+
+**First merge to main** (pull request 166), with round 1 done apart from the interface, the city's neon and the garbage. The pass also gained a maple tunnel, fireflies, lanterns and town lights in the valley.
+
+## 2: Second blind critique
+
+Under way: a new art director and a playtester with real keys, on the merged version.

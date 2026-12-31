@@ -59,7 +59,7 @@ export const CARS: GarageCar[] = [
     paints: [{ name: 'Clinic white', rgb: [0.88, 0.92, 0.88] }, { name: 'Melon soda', rgb: [0.34, 0.74, 0.5] }, { name: 'Egg', rgb: [0.95, 0.78, 0.34] }, { name: 'Harbour', rgb: [0.24, 0.46, 0.6] }, { name: 'Sakura', rgb: [0.93, 0.66, 0.7] }, { name: 'Tin', rgb: [0.55, 0.6, 0.66] }] },
   { id: 'kitsune', name: 'Kitsune', jp: '狐', line: 'All nose. Loves a straight, and somebody to follow.', trait: 'The tail steps out if you so much as lift. Slipstreams pull 30% harder, 3% faster flat out', deed: 'Beat both of the Kujo twins', earned: (s) => has(s, 'rin') && has(s, 'ran'),
     paints: [{ name: 'Fox red', rgb: [0.76, 0.17, 0.15] }, { name: 'Bone', rgb: [0.93, 0.91, 0.86] }, { name: 'Wisteria', rgb: [0.46, 0.34, 0.6] }, { name: 'Mustard', rgb: [0.86, 0.62, 0.16] }, { name: 'Deep water', rgb: [0.1, 0.24, 0.36] }, { name: 'Moss', rgb: [0.38, 0.44, 0.24] }] },
-  { id: 'raijin', name: 'Raijin', jp: '雷神', line: 'Four round lamps and no manners. Built like a sideboard.', trait: '35% more body, pulls 8% harder. Heavy: slowest to turn and stop', deed: 'Beat Madam Kuroda', earned: (s) => has(s, 'kuroda'),
+  { id: 'raijin', name: 'Raijin', jp: '雷神', line: 'Four round lamps and no manners. Built like a sideboard.', trait: '40% more body, pulls 10% harder. Heavy: slowest to turn and stop', deed: 'Beat Madam Kuroda', earned: (s) => has(s, 'kuroda'),
     paints: [{ name: 'Last fare', rgb: [0.1, 0.11, 0.17] }, { name: 'Storm', rgb: [0.4, 0.47, 0.56] }, { name: 'Rust', rgb: [0.62, 0.28, 0.16] }, { name: 'Tea', rgb: [0.72, 0.62, 0.42] }, { name: 'Bottle', rgb: [0.1, 0.32, 0.26] }, { name: 'Snow', rgb: [0.92, 0.93, 0.95] }] },
   { id: 'suisei', name: 'Suisei', jp: '彗星', line: 'Low, wide and in a hurry. He left the keys on the wall.', trait: 'Turns the moment you think it. 4% more grip, boost pushes 15% harder. Takes 30% more damage', deed: 'See the sun come up', earned: (s) => s.dawns > 0,
     paints: [{ name: 'Milk', rgb: [0.95, 0.94, 0.9] }, { name: 'Sunrise', rgb: [0.95, 0.56, 0.4] }, { name: 'Rain blue', rgb: [0.2, 0.36, 0.56] }, { name: 'Gold leaf', rgb: [0.84, 0.66, 0.3] }, { name: 'Charcoal', rgb: [0.17, 0.2, 0.22] }, { name: 'Azalea', rgb: [0.8, 0.24, 0.42] }] },
@@ -72,7 +72,7 @@ export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: 
   hachi: {},
   hako: { stats: { top: 0.98, accel: 1.05, grip: 1.03, mass: 1.12, loose: 0.45 }, mods: { nearReach: 0.3, jolt: 0.6 } },
   kitsune: { stats: { top: 1.03, grip: 1.02, mass: 1.08, loose: 1.7 }, mods: { draftPower: 1.3 } },
-  raijin: { stats: { bodyMax: 1.35, accel: 1.08, top: 1.02, grip: 1.04, mass: 1.4, loose: 0.35, brake: 0.95 } },
+  raijin: { stats: { bodyMax: 1.4, accel: 1.1, top: 1.02, grip: 1.05, mass: 1.4, loose: 0.35, brake: 0.95 } },
   suisei: { stats: { grip: 1.04, fragile: 1.3, mass: 0.86, loose: 1.25 }, mods: { boostPower: 1.15 } },
 };
 /** Hands over any key you've just earned. Returns the new ones. */

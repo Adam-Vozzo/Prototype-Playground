@@ -116,7 +116,7 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
       const good = R.clean && R.time > 0.4 && V > 11, worth = clamp((R.time - 0.2) * 0.55 + R.deep * 0.8, 0, 1.6);
       R.way = 0; R.want = 0; R.fade = 0.7;
       say({ t: 'slide', on: false, time: R.time, score: Math.round(R.time * 100 * (0.5 + R.deep) * (V / 30)) });
-      if (good) { R.shove += (1.2 + 2.6 * worth) * M.slideKick; R.free = Math.max(R.free, M.slideFree); say({ t: 'kick', power: clamp(worth / 1.4, 0.2, 1), why: 'slide' }); }
+      if (good) { R.shove += (2 + 2.6 * worth) * M.slideKick; R.free = Math.max(R.free, M.slideFree); say({ t: 'kick', power: clamp(worth / 1.4, 0.2, 1), why: 'slide' }); }
       R.time = 0;
     }
   }
@@ -127,7 +127,8 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
     // Sideways the tyres are past their best but the whole car pushes round. Left alone, it goes the way the bend goes.
     const all = steady * 1.08 * M.slideGrip, along = clamp(need * R.way, 0, 0.86 * all), calm = clamp((-V * Math.sin(course)) / 0.45, -0.4 * all, 0.4 * all) * (1 - ax);
     ask = R.way * (into > 0 ? lerp(along, all, into) : lerp(along, -0.4 * all, Math.min(1, -into * 1.1))) + calm;
-    scrub += mu * 0.55 * Math.abs(Math.sin(R.angle)) * M.slideScrub + (input.slide ? 3.5 : 0);
+    // Stepping out is what costs: you feel it bite as the tail comes round, then the angle holds its speed.
+    scrub += (mu * 0.55 * Math.abs(Math.sin(R.angle)) + 5 * clamp(R.spin * R.way, 0, 2.5) * clamp(V / 30, 0.4, 1.5)) * M.slideScrub + (input.slide ? 3.5 : 0);
     R.deep = Math.max(R.deep, Math.abs(R.angle));
   } else {
     scrub += 1.7 * Math.min(1, use * use) * (0.4 + 0.6 * fast);

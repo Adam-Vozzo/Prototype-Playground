@@ -25,17 +25,18 @@ export function chapters(leg: Leg): Map<number, Chapter> {
 export const chapterAt = (leg: Leg, s: number): Chapter | undefined => chapters(leg).get(Math.floor(s / 160));
 
 /** The next big sign down the road: every second and a half or so, on whichever side has a building to carry it. */
-export interface Shout { s: number; side: -1 | 1; what: 'neon' | 'blade' | 'mark'; no: number; /** Nothing by the road can carry it: it stands on a roof in the row behind. */ back: boolean }
+export interface Shout { s: number; side: -1 | 1; what: 'neon' | 'blade' | 'mark'; no: number; /** No building by the road can carry it: it gets a mast of its own. */ back: boolean }
 const loud = new WeakMap<Leg, Shout[]>();
 export function shouts(leg: Leg, quarter: (leg: Leg, i: number, side: -1 | 1) => Quarter, open: (side: -1 | 1, s: number) => boolean): Shout[] {
   let out = loud.get(leg); if (out) return out; loud.set(leg, (out = []));
   const start = Math.floor(fixed(leg, 'neon', 0) * 12); let neon = 0;
-  for (let i = 0, s = 40 + fixed(leg, 'shout', 0) * 40; s < leg.length - 30; i++, s += 46 + fixed(leg, 'shout', i + 1) * 26) {
+  for (let i = 0, s = 40 + fixed(leg, 'shout', 0) * 40; s < leg.length - 30; i++, s += 36 + fixed(leg, 'shout', i + 1) * 20) {
     if (leg.spec.tunnels.some(([a, b]) => s > a - 10 && s < b + 10)) continue;
-    const bend = leg.at(Math.max(1, s - 60)).curv, first: -1 | 1 = Math.abs(bend) > 0.0022 ? (bend > 0 ? -1 : 1) : i % 2 ? 1 : -1;
+    const bend = (leg.at(Math.max(1, s - 35)).curv + leg.at(Math.max(1, s - 80)).curv) / 2, first: -1 | 1 = Math.abs(bend) > 0.0012 ? // the outside of a bend is where you look
+      (bend > 0 ? -1 : 1) : i % 2 ? 1 : -1;
     const side = ([first, -first] as (-1 | 1)[]).find((d) => { const q = quarter(leg, Math.floor(s / 160), d); return q !== 'canal' && q !== 'grove' && q !== 'canyon' && !open(d, s); });
     if (!side && chapterAt(leg, s) === 'canyon') continue; // three seconds of quiet
-    const big = neon < 12 && (i % 4 === 0 || (!side && i % 2 === 0)), what = big ? 'neon' : !side || i % 4 === 2 ? 'mark' : 'blade';
+    const big = neon < 12 && (i % 5 === 0 || (!side && i % 2 === 0)), what = big ? 'neon' : !side || i % 4 === 2 ? 'mark' : 'blade';
     out.push({ s, side: side ?? first, what, no: big ? (start + neon++ * 5) % 12 : i, back: !side });
   }
   return out;
@@ -49,11 +50,23 @@ export function neon(t: Lot, art: SignArt, faces: 'n' | 'a', o: number, e: numbe
   for (const k of [0.12, 0.5, 0.88]) t.bar(P(-0.45, 0.3, lift + h * k), P(0.45, 0.3, lift + h * k), 0.13); t.bar(P(-0.42, 0.25, 0.1), P(-0.13, 0.25, lift), 0.12).bar(P(0.42, 0.25, 0.1), P(0.13, 0.25, lift), 0.12);
   const q = P(0, -0.7, lift + h / 2); t.light(q[0], q[1], q[2], shade(art.light, 0.1), w * 0.7);
 }
+/** Where there is only water, trees or low roofs: a sign on a steel mast from the ground, up over the treetops. */
+export function mast(site: Site, c: Shout, open: (side: -1 | 1, s: number) => boolean, built: { side: number; a: number; b: number }[]): void {
+  const { leg, rng: r } = site, art = artOf(site, c) ?? r.pick(site.signs.tall.filter((a) => a.vivid)), w = c.what === 'neon' ? 8 : c.what === 'mark' ? 6 : 2.9, h = w / art.ratio, o = 0.7 + w / 2;
+  for (const side of open(c.side, c.s) ? [-c.side, c.side] : [c.side, -c.side]) for (const ds of [0, -9, 9, -18, 18]) {
+    const s = c.s + ds, f = leg.at(s), d = side * (f.half + 3.6); if (s < site.from + 4 || s > site.to - 4 || built.some((b) => b.side === side && s > b.a - 2 && s < b.b + 7) || leg.inTunnel(s) || !site.free(s, d, side as -1 | 1, w + 2, 5)) continue;
+    const t = site.lot(s, d, side as -1 | 1), y = r.range(3.4, 5.2); if (!site.clear(t, o, 0, w / 2 + 1)) continue;
+    t.sign(art, 'n', o, -0.7, y, w, 1, r.next() * 0.9).use({ color: STEEL, kind: K.METAL }); const legs = [0.9, 2.1] as const, top = y + h * 0.92; // two legs close together by the road, the sign held out from them
+    for (const u of legs) t.bar([u, 0, t.ground], [u, 0, top], 0.34); for (const k of [0.12, 0.5, 0.88]) t.bar([0.7, -0.3, y + h * k], [0.5 + w, -0.3, y + h * k], 0.2);
+    for (let z = t.ground + 1, k = 0; z < y - 1.5; z += 3.4, k++) t.bar([legs[k % 2]!, 0, z], [legs[(k + 1) % 2]!, 0, Math.min(z + 3.4, y)], 0.14);
+    t.box(o - w * 0.46, o + w * 0.46, -0.6, 0.5, y - 0.28, y - 0.16, 'nrftb'); t.light(o, -1.4, y + h / 2, shade(art.light, 0.1), w * 0.8); return;
+  }
+}
 /** Which picture a call wants on its roof. */
 export const artOf = (site: Site, c: Shout): SignArt | null => (c.what === 'neon' ? site.signs.roof[c.no]! : c.what === 'mark' ? site.signs.square.filter((a) => a.vivid)[(c.no * 5) % site.signs.square.filter((a) => a.vivid).length]! : null);
 /** A board as tall as three storeys, out over the pavement where the whole street can read it. */
-export function banner(site: Site, t: Lot, l: number, y1: number, r: Rng, art = r.pick(site.signs.tall.filter((a) => a.vivid))): void {
-  const w = r.range(2.3, 2.8), h = w / art.ratio, y = Math.max(0.9, Math.min(y1 - h - 0.3, r.range(1.4, 4.5))), e = -l / 2 + 0.4; t.blade(art, 0, e, y, w, 1, r.next() * 0.9);
+export function banner(site: Site, t: Lot, l: number, y1: number, r: Rng, solid = r.chance(0.7), art = r.pick(site.signs.tall.filter((a) => a.vivid && a.neon !== solid))): void {
+  const w = r.range(2.6, 3.1), h = w / art.ratio, y = Math.max(0.9, Math.min(y1 - h - 0.3, r.range(1.4, 4.5))), e = -l / 2 + 0.4; t.blade(art, 0, e, y, w, 1, r.next() * 0.9);
   t.use({ color: STEEL, kind: K.METAL }).bar([0, e, y + h + 0.3], [-w, e, y + h + 0.1], 0.12); t.light(-w / 2, e - 0.7, y + h * 0.5, shade(art.light, 0.2), 5);
 }
 
@@ -102,5 +115,6 @@ export function* canyon(t: Lot, p: Plot, r: Rng): Generator<void, void> {
   t.use({ color, kind: K.OFFICE, seed, glow: r.range(0.36, 0.5) }).sides(0, p.w, z, p.l / 2, y0, y1, 'nrfo', [Math.round(p.l / 3.6), Math.round(p.w / 3.6), n]); yield;
   t.use({ color: shade(color, 1.1), kind: K.WALL, seed }); for (let e = z; e <= p.l / 2 + 0.1; e += p.l / Math.max(2, Math.round(p.l / 7.2))) t.box(-0.7, 0, e - 0.45, e + 0.45, y0, y1 + 1.2, 'nrf'); t.box(-0.75, p.w + 0.1, z - 0.1, p.l / 2 + 0.1, y1, y1 + 1.6);
   // A lobby left lit at the level of the road, and its light on the deck.
-  t.use({ color: WARM, glow: 0.62 }).wall(t.side > 0 ? [-0.06, 2.6] : [-0.06, -2.6], t.side > 0 ? [-0.06, -2.6] : [-0.06, 2.6], 0.8, 3.2); t.light(-1, 0, 2, [0.2, 0.13, 0.06], 5);
+  t.use({ color: [0.92, 0.6, 0.32], glow: 0.36 }).wall(t.side > 0 ? [-0.06, 3.2] : [-0.06, -3.2], t.side > 0 ? [-0.06, -3.2] : [-0.06, 3.2], 0.2, 3.3).use({ color: WARM, glow: 0.8 }); for (const e of [-2.1, 0, 2.1]) t.box(-0.09, -0.06, e - 0.4, e + 0.4, 2.85, 3, 'r');
+  t.use({ color: DARK }).box(-0.1, -0.06, -2.4, 0.2, 0.2, 1.3, 'r').box(-0.1, -0.06, -1.5, -1, 1.3, 1.75, 'r').box(-0.1, -0.06, 2.1, 2.5, 0.2, 1.1, 'r').box(-0.1, -0.06, 1.8, 2.8, 1.1, 2.1, 'r'); for (const e of [-3.2, -1.07, 1.07, 3.2]) t.box(-0.16, -0.05, e - 0.08, e + 0.08, 0.2, 3.35, 'nrf'); t.light(-1, 0, 2, [0.2, 0.13, 0.06], 5);
 }
