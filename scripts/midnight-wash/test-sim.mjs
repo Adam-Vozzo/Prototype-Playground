@@ -58,25 +58,37 @@ function run(sim, who, { until = () => false, max = 240, branch = null, flash = 
   o.body = bodyWas - c.body; return o;
 }
 
-/** Could a car get past what's ahead? Looks for cars covering every lane with no room to weave between and no shoulder. */
-let tightest = 99, walls = 0, looks = 0;
-function wall(sim) {
-  const L = sim.leg, n = K.forward(L), list = sim.cars.list.filter((t) => t.leg === L && t.dir > 0 && !t.hurt && !t.siren && t.s < L.length - 250);
-  looks++;
-  for (const t of list) check(Math.abs(t.d) + t.width / 2 < L.at(t.s).half + 0.05, 'traffic left the road');
-  if (n < 2) return;
-  for (const a of list) {
-    let mask = 0;
-    for (const b of list) { const free = Math.abs(a.s - b.s) - (a === b ? 0 : (a.length + b.length) / 2); if (free < 26) mask |= 1 << b.lane | (b !== a && b.move < 1 ? 1 << b.from : 0); }
-    if (mask === (1 << n) - 1) { // how far apart along the road is the easiest diagonal?
-      let ease = 0; for (const b of list) for (const d of list) if (b.lane !== d.lane && Math.abs(b.lane - d.lane) === 1 && Math.abs(b.s - a.s) < 60 && Math.abs(d.s - a.s) < 60) ease = Math.max(ease, Math.abs(b.s - d.s) - (b.length + d.length) / 2);
-      if (ease < 16) { walls++; if (process.env.WALLS && walls < 40) console.log(L.spec.place, L.length - a.s | 0, a.s - sim.car.s | 0, list.filter((b) => Math.abs(b.s - a.s) < 60).map((b) => `${b.id}${b.kind} L${b.lane} ${b.s | 0} v${b.vs.toFixed(0)} m${b.move.toFixed(1)}`).join(' | ')); tightest = Math.min(tightest, ease); }
-    }
-  }
-}
-
 const skill = (over = {}) => ({ id: 'r', top: 61, corner: 1, nerve: 0.5, spirit: 100, ...over });
 const night = (first, next = []) => ({ first, after: (id) => (id === first.id ? next : id.length < 6 && next.length ? next.map((n, i) => ({ ...n, id: `${id}${i}`, seed: n.seed + id.length * 31 })) : []) });
+
+/**
+ * Is there a way through what's ahead without leaving the lanes? Walks a car of real width through where everybody really stands, crashed cars too, moving over one
+ * lane in 28 m at most. (There's always the shoulder, but nobody should have to know that.) Says where the road is shut, or 0.
+ */
+let walls = 0, looks = 0;
+function shutAt(L, from, to, cars) {
+  const h = L.half - 1.6 - K.CAR_WIDTH / 2 + 0.15, step = 2.5, wide = (step * K.LANE) / 28, m = Math.floor((2 * h) / wide) + 1; let can = new Uint8Array(m).fill(1);
+  for (let s = from; s < to; s += step) {
+    const near = cars.filter((q) => Math.abs(q.s - s) < (q.length + K.CAR_LENGTH) / 2), next = new Uint8Array(m); let any = false;
+    for (let i = 0; i < m; i++) if ((can[i] || can[i - 1] || can[i + 1]) && !near.some((q) => Math.abs(q.d + h - i * wide) < (q.width + K.CAR_WIDTH) / 2 + 0.05)) { next[i] = 1; any = true; }
+    if (!any) return s; can = next;
+  }
+  return 0;
+}
+{ // It has to see a wall when there is one.
+  for (const place of ['bayshore', 'inner']) {
+    const L = new Sim(night(leg('a', 3, place)), { ...BASE_STATS }, () => null, 1).car.leg, n = K.forward(L), car = (ds, l, kind, d = L.lane(l)) => ({ s: 1000 + ds, d, length: K.SIZES[kind][0], width: K.SIZES[kind][1] }), row = (gap, kind) => Array.from({ length: n }, (_, l) => car(l * gap, l, kind));
+    const shut = [row(0, 'truck'), row(0, 'sedan'), row(8, 'truck'), [...row(0, 'truck').slice(1), car(4, 0, 'truck', L.lane(0) + 0.6)]], open = [row(46, 'truck'), row(0, 'truck').slice(1), [...row(0, 'truck').slice(1), car(0, 0, 'sedan', 1.01 - L.half)]];
+    check(shut.every((c) => shutAt(L, 900, 1150, c)) && open.every((c) => !shutAt(L, 900, 1150, c)), 'the check for walls of cars is blind');
+  }
+}
+function wall(sim) {
+  const L = sim.leg, c = sim.car, list = sim.cars.list.filter((t) => t.leg === L && t.dir > 0 && !t.siren);
+  for (const t of list) if (!t.hurt && t.s < L.length - 250) check(Math.abs(t.d) + t.width / 2 < L.at(t.s).half + 0.05, 'traffic left the road');
+  const to = Math.min(c.s + 160, L.length - 5); if (K.forward(L) < 2 || to < c.s + 20) return;
+  looks++; const at = shutAt(L, c.s + 8, to, list); if (!at) return;
+  walls++; if (process.env.WALLS) console.log('shut', L.spec.place, `${(at - c.s) | 0} m ahead, ${(L.length - at) | 0} m left:`, list.filter((q) => Math.abs(q.s - at) < 50).map((q) => `${q.kind}${q.hurt ? ' (crashed)' : ''} lane ${q.lane} s ${(q.s - at) | 0} d ${q.d.toFixed(1)} v ${q.vs.toFixed(0)}`).join(' | '));
+}
 
 if (!only || only === 'cruise') {
   const rows = [];
@@ -87,8 +99,7 @@ if (!only || only === 'cruise') {
     rows.push({ place, pilot: who, 'leg s': mean(all.map((o) => o.t)).toFixed(0), 'avg km/h': mean(all.flatMap((o) => [mean(o.kmh)])).toFixed(0), top: Math.max(...all.map((o) => o.topKmh)).toFixed(0), 'near/min': (sum('near') / min).toFixed(1), squeeze: (sum('squeeze') / min).toFixed(1), chain: Math.max(...all.map((o) => o.chain)), 'hits/min': (sum('bump') / min).toFixed(2), 'walls/min': (sum('wall') / min).toFixed(2), 'slides/min': (sum('slide') / min).toFixed(1), 'body lost': mean(all.map((o) => o.body)).toFixed(0), wrecked: all.filter((o) => o.wrecked).length, cooked: (sum('hot') / N).toFixed(1), 'nerve dry': (sum('dry') / N).toFixed(1) });
     if (who === 'decent') { const r = rows.at(-1); check(+r['hits/min'] < 2.5, `${place}: a decent driver hits things ${r['hits/min']} times a minute`); check(r.wrecked <= N / 10, `${place}: decent drivers wreck`); check(+r['leg s'] > 38 && +r['leg s'] < 130, `${place}: leg takes ${r['leg s']} s`); }
   }
-  console.log('Cruising'); table(rows); console.log(`Traffic: ${looks} looks, shut road ${walls} times, tightest weave ${tightest === 99 ? 'none' : tightest.toFixed(0) + ' m'}\n`);
-  check(tightest >= 14 && walls / looks < 0.001, 'traffic shuts the road'); // tight is allowed now and then, shut never is
+  console.log('Cruising'); table(rows); console.log(`Traffic: ${looks} looks\n`);
 }
 
 if (!only || only === 'fork') {
@@ -155,5 +166,6 @@ if (!only || only === 'kinds') {
   console.log(`Bosses (2 rounds): won ${rounds.filter((o) => o.win).length}/${N}, ${mean(rounds.map((o) => o.duelT)).toFixed(0)} s, ${mean(rounds.map((o) => o.rounds)).toFixed(1)} rounds lost by the boss before the end\n`);
 }
 void neutral;
+if (looks) { console.log(`Walls of cars, every drive above: ${looks} looks, shut ${walls} times\n`); check(!walls, 'traffic shuts the road'); }
 if (bad.length) { console.error('BROKEN\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log('All limits hold.');

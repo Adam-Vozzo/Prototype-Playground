@@ -30,6 +30,8 @@ const HABIT: Record<PlaceId, Habit> = {
 };
 /** Cars in every lane at once are kept at least this far apart nose to tail, so there's always a way through. */
 export const WEAVE = 36;
+/** Metres before a road's end where they start leaving room for each other on the next one. */
+const SORT = 900;
 /** Share of `slip` that goes each step. */
 export const SLIP = 0.08;
 /** m/s a crashed car creeps along at until it's out of everyone's way. */
@@ -97,11 +99,11 @@ export class Traffic {
     const put = (ds: number, lane: number, k: TrafficKind, v?: number): void => { 
       if (s + ds > leg.length - 5 || !this.free(leg, s + ds, lane)) return;
       // Whatever the pattern, a car that would shut the road isn't put there.
-      const t = this.add(leg, s + ds, lane, k, v); if (dir > 0 && !leg.spec.twoWay && this.shut(t, lane, along(t))) this.list.pop();
+      const t = this.add(leg, s + ds, lane, k, v); if (dir > 0 && ((!leg.spec.twoWay && this.shut(t, lane, along(t))) || this.jam(t, along(t)))) this.list.pop();
     };
     if (dir < 0) {
-      if (!leg.spec.twoWay || s < (closes(leg) ? ONE_WAY.after + 30 : 230) || (leg.next.length > 1 && s > leg.length - ONE_WAY.before)) return 0;
-      put(0, leg.spec.lanes - 1, r.pick(h.mix)); if (r.chance(0.2)) put(26, leg.spec.lanes - 1, r.pick(h.mix));
+      if (!leg.spec.twoWay || s < (closes(leg) ? ONE_WAY.after + 80 : 230) || (leg.next.length > 1 && s > leg.length - ONE_WAY.before)) return 0;
+      put(0, leg.spec.lanes - 1, r.pick(h.mix)); if (r.chance(0.2) && (leg.next.length < 2 || s + 26 < leg.length - ONE_WAY.before)) put(26, leg.spec.lanes - 1, r.pick(h.mix));
       return 0;
     }
     if (n === 1) { put(0, 0, kind()); if (r.chance(leg.spec.place === 'coast' ? 0.3 : 0.12)) { put(30, 0, kind()); return 30; } return 0; }
@@ -186,6 +188,25 @@ export class Traffic {
     return mask === (1 << n) - 1 ? with_ ?? t : null;
   }
 
+  /**
+   * The same on the road they're heading for. Two lorries abreast leave a lane open on a road of three, but not on the exit of two that they both take,
+   * so they sort themselves out on the way there. Returns who it's with, or null.
+   */
+  private jam(t: Npc, a: number, more = 0): Npc | null {
+    const L = t.leg, to = L.next.length ? L.next[t.branch] : undefined; if (!to || t.dir < 0 || L.length - t.s > SORT) return null;
+    const n = forward(to); if (n < 2) return null;
+    let mask = 1 << t.into, with_: Npc | null = null;
+    for (const o of this.list) {
+      if (o === t || o.dir < 0 || o.hurt) continue;
+      let lane = o.lane; if (o.leg === L) { if (L.next[o.branch] !== to) continue; lane = o.into; } else if (o.leg !== to) continue;
+      const g = along(o) - a, close = t.vs - o.vs; let room = WEAVE + more + (o.length + t.length) / 2;
+      if (close * (g > 0 ? 1 : -1) > 0) room += close * close / 4 + Math.abs(close) * 0.6;
+      if (g < -room || g > room) continue;
+      mask |= 1 << lane; if (lane !== t.into && g > 0 && (!with_ || g < along(with_) - a)) with_ = o;
+    }
+    return mask === (1 << n) - 1 ? with_ ?? t : null;
+  }
+
   private think(t: Npc, you: CarState, others: Body[], say: (e: SimEvent) => void): void {
     const dt = DT * 6, a = along(t);
     if (t.hurt) return;
@@ -209,6 +230,7 @@ export class Traffic {
     // Always a way through: whoever would shut the road drops back.
     const wall = t.dir > 0 && !L.spec.twoWay ? this.shut(t, t.lane, a, t.lane, 12) : null;
     if (wall && wall !== t) accel = Math.min(accel, clamp((wall.vs - 2.2 - t.vs) * 0.9, -4.2, 0.6));
+    const jam = this.jam(t, a, 12); if (jam && jam !== t) accel = Math.min(accel, clamp((jam.vs - 2.2 - t.vs) * 0.9, -4.2, 0.6));
     accel = clamp(accel, -7, 2);
     t.vs = Math.max(0, t.vs + accel * dt); t.braking = accel < -0.9;
 

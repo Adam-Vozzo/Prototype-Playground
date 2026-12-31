@@ -74,3 +74,7 @@ Lead fixed a graphics error in the new upload step (`send()` filled one of two o
 **Lead's readability check before release** (7daad833, 20 random stills from 23:45 to 03:55, panels on). Passes: edges, lanes, signs, rival and panels read at every hour; blue-violet over 60% in 5 of 20; 43% of the frame under 0.14.
 Short: darkest twentieth 0.063, sky and road 0.067 apart. Must be fixed first: a hard seam across the road in city fog; rain as flat grey spikes; oncoming headlamp streaks like white blades. Also: black boards floating over the bayshore rail; bare city slabs behind the pass.
 **Round 2, cars, second pass:** accepted. Rivals' lamps sit on the body and shrink with distance; crew names become one mark. Left: five amber rivals look alike at 150 m; decorated lorry 2.87k and bus 2.70k triangles near.
+
+**Round 2, driving:** accepted for release. Exits: own lane 504 of 504 hands off (240 before). A real wall found and fixed: two lorries abreast taking the same two-lane exit; 0 walls in 413,380 looks. Silent damage 0. A crashed lorry no longer sweeps you off your line.
+96 players: decent drivers win boss two 67 of 142 and see the sun on 20% of first nights; sharp 86% (too easy); novices 0% (a wall). Garbage 4535/2199/2189/1977 KB/s down to 2348/1831/1319/1134. Lesson: 24 simulated players raised a false alarm about boss two; use 96.
+**Round 2, nature:** pass accepted (lantern strings, inn, dark approach). Coast sent back: four of twelve spots lost their lit houses, and dark without a subject is only empty.
