@@ -7,7 +7,8 @@ const up = (k) => UP[k] ?? (base[k] === 0 ? 5 : base[k] * 1.8);
 
 function drive(mods, seed) {
   const sim = new Sim({ first: leg('a', 30 + seed, ['inner', 'coast', 'touge'][seed % 3], ['duel', 'courier', 'patrol'][seed % 3], { rival: seed % 3 ? undefined : 'r', tunnels: [[500, 1000]], weather: { rain: 0.8, wet: 1, fog: 0 }, length: 2600 }), after: () => [] }, { ...BASE_STATS }, () => ({ id: 'r', top: 61, corner: 1, nerve: 0.5, spirit: 100 }), seed, { mods });
-  const D = new Driver({ brave: 0.96, think: 0.15, room: 0.3, line: 0.7, slides: 1, wander: 0.4, keys: false, sight: 2.2 }, new Rng(seed)), c = sim.car, sig = [0, 0, 0, 0, 0, 0, 0];
+  const D = new Driver({ brave: 0.96, think: 0.15, room: 0.3, line: 0.7, slides: 1, wander: 0.4, keys: false, sight: 2.2 }, new Rng(seed)), c = sim.car; if (seed % 2) c.body = 30; // some arrive already in bits
+  const sig = [0, 0, 0, 0, 0, 0, 0];
   for (let t = 0; t < 60 && !sim.over; t += 1 / 60) {
     const i = D.step(c, sim.seen(c), 1 / 60, sim.rig); i.boost = c.nerve > 20 && t % 7 < 3; i.flash = Math.round(t * 60) % 120 === 0;
     sim.advance(1 / 60, i);

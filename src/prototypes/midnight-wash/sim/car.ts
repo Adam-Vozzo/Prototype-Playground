@@ -42,6 +42,8 @@ export class Rig {
   sulk = 0; cut = 0; heaveV = 0; lifted = 9; wasThrottle = 0; joint = -1;
   /** Seconds since the last knock, so one crash isn't counted ten times. */
   grace = 9;
+  /** Seconds since it last touched a barrier, and how hard: bouncing along one is a single scrape. */
+  touched = 9; touch = 0;
 }
 
 const F = {} as RoadFrame, G = {} as RoadFrame;
@@ -51,7 +53,7 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const S = c.stats, leg = c.leg, W = leg.spec.weather, f = leg.at(c.s, F);
   let V = Math.max(0.01, Math.hypot(c.vs, c.vd)), course = V < 0.5 ? 0 : Math.atan2(c.vd, c.vs);
   const heavy = Math.sqrt(S.mass / 1100), tunnel = leg.inTunnel(c.s), wet = tunnel ? W.wet * 0.25 : W.wet, rain = tunnel ? 0 : W.rain;
-  R.grace += DT;
+  R.grace += DT; R.touched += DT;
 
   // ── hands on the wheel ──
   const x0 = c.steer, wantX = clamp(input.steer, -1, 1), back = Math.abs(wantX) < Math.abs(x0) || wantX * x0 < 0;

@@ -1,6 +1,6 @@
-import { Rng, clamp } from '../core/rng';
+import { Rng, clamp, lerp, smooth } from '../core/rng';
 import type { Leg } from '../core/leg';
-import type { CarState } from '../core/types';
+import type { CarState, PlaceId } from '../core/types';
 import { BASE_STATS, Rig, drive, newCar } from './car';
 import { Driver } from './driver';
 import { neutral } from './mods';
@@ -9,7 +9,15 @@ import type { Sim } from './sim';
 import type { Npc } from './traffic';
 
 /** One patrol car that has made up its mind about you. */
-interface Cop { npc: Npc; car: CarState; rig: Rig; driver: Driver }
+interface Cop { npc: Npc; car: CarState; rig: Rig; driver: Driver; /** -1 thinking about breakfast … 1 made for this. */ keen: number }
+
+/** How they hunt, per place: metres they can see you over, about how many metres count as having you, pace fresh and tired (× your top speed; share of the grip they use), and how much of that they give up in bends right behind you, not wanting an accident. `vary`: how much better or worse than that the one you meet may be. Bends and buildings hide you sooner than distance does. */
+const HUNT: Record<PlaceId, { sight: number; reach: number; top: [number, number]; brave: [number, number]; shy: number; vary: number }> = {
+  bayshore: { sight: 74, reach: 18, top: [0.99, 0.85], brave: [0.9, 0.7], shy: 0, vary: 0.08 },
+  inner: { sight: 68, reach: 18, top: [1.01, 0.92], brave: [0.9, 0.78], shy: 0.05, vary: 0.1 },
+  coast: { sight: 94, reach: 21, top: [1.06, 1.02], brave: [0.96, 0.88], shy: 0.05, vary: 0.16 },
+  touge: { sight: 54, reach: 17, top: [1, 0.96], brave: [0.84, 0.76], shy: 0.14, vary: 0.2 },
+};
 
 /** Police on patrol legs: they cruise with the traffic, notice, chase and can be lost. */
 export class Law {
@@ -17,6 +25,8 @@ export class Law {
   /** 0–1: how sure they are it was you. */
   private notice = 0;
   private nextAt = 0;
+  /** Seconds this chase has lasted. */
+  private since = 0;
   /** They've had their word with you tonight; or you've only just shaken them. */
   private calm = 0;
   private readonly mods = neutral();
@@ -54,26 +64,25 @@ export class Law {
     }
     law.chasing = this.cops.length; law.gap = Infinity;
     if (!this.cops.length) { law.caught = Math.max(0, law.caught - 8 * dt); if (!patrol) law.on = law.caught > 0; return; }
-    // Bends and buildings hide you sooner than distance does.
-    const sight = { touge: 42, inner: 58, coast: 70, bayshore: 78 }[you.leg.spec.place];
-    // Going slowly for a hairpin isn't pulling over.
-    const hills = you.leg.spec.place === 'touge', stopped = hills ? 11 : 22, reach = hills ? 13 : 20;
+    // Keen at first, less so with every minute of paperwork this is turning into: nobody chases for ever.
+    this.since += dt;
+    const place = you.leg.spec.place, H = HUNT[place], tired = smooth(12, 46, this.since), sight = H.sight * (1 - 0.35 * tired - 0.3 * smooth(50, 85, this.since)), stopped = place === 'touge' ? 11 : 22;
     let close = 0, far = true;
     for (const p of this.cops) {
       const c = p.car, gap = here - along(c), D = p.driver;
-      c.stats.top = you.stats.top * (gap > 24 ? (you.leg.spec.place === 'bayshore' ? 0.9 : 0.965) : 1);
+      c.stats.top = you.stats.top * (lerp(H.top[0], H.top[1], tired) + p.keen * H.vary * 0.4);
       D.branch = c.leg === you.leg ? sim.heading() : c.leg === you.leg.from ? (you.leg.offset > 0 ? 1 : 0) : null;
       D.cap = gap < 12 ? Math.max(12, you.speed + (gap - 8) * 0.6) : 1e9; D.wish = gap < 60 && gap > 0 ? you.d : null; D.wishWeight = 0.3;
-      D.manner.brave = hills ? 0.79 : 0.85;
-      const input = D.step(c, sim.seen(c), dt, p.rig); input.boost = gap > 60 && gap < 130 && c.heat < 60 && D.limit > c.speed + 8; c.nerve = 60;
+      D.manner.brave = p.keen * H.vary + lerp(H.brave[0], H.brave[1], tired) - H.shy * (gap > 0 ? 1 - smooth(6, 24, gap) : 0);
+      const input = D.step(c, sim.seen(c), dt, p.rig); input.boost = tired < 0.5 && gap > 22 && gap < 90 && c.heat < 60 && D.limit > c.speed + 8; c.nerve = 60;
       drive(c, p.rig, input, this.mods, () => {});
       sim.keep(c, p.rig, false);
       const t = p.npc; t.leg = c.leg; t.s = c.s; t.d = c.d; t.vs = c.vs; t.vd = c.vd; t.yaw = c.yaw; t.speed = c.speed; t.braking = c.braking;
       if (Math.abs(gap) < Math.abs(law.gap)) law.gap = gap;
-      if (Math.abs(gap) < reach) close++;
+      close = Math.max(close, 1 - smooth(H.reach * 0.55, H.reach * 1.45, Math.abs(gap)));
       if (Math.abs(gap) < sight && linked(c.leg, you.leg)) far = false;
     }
-    law.caught = clamp(law.caught + (close ? (you.speed < stopped ? 26 : 6.5) * close : -6) * dt, 0, 100);
+    law.caught = clamp(law.caught + lerp(-6, you.speed < stopped ? 26 : lerp(7, 4, tired), close) * dt, 0, 100);
     law.lost = clamp(law.lost + (far ? (sim.mods.shake * (you.leg.inTunnel(you.s) ? 2 : 1)) / 4 : -0.4) * dt, 0, 1);
     if (law.caught >= 100) { this.stand(sim, 1e9); sim.events.push({ t: 'police', phase: 'caught' }); }
     else if (law.lost >= 1 || !this.cops.length) { this.stand(sim, 14); sim.events.push({ t: 'police', phase: 'lost' }); }
@@ -86,8 +95,8 @@ export class Law {
     if (!who) { this.notice = 0; return; }
     who.siren = true; who.blinker = 0;
     const car: CarState = { ...newCar(who.leg, { ...BASE_STATS, top: 64, accel: 12, grip: 14, mass: 1500, loose: 0.2 }), s: who.s, d: who.d, vs: who.vs, vd: 0, speed: who.vs, gear: 3, nerve: 60 };
-    this.cops.push({ npc: who, car, rig: new Rig(), driver: new Driver({ brave: 0.85, think: 0.22, room: 0.5, line: 0.3, slides: 0, wander: 0.3, keys: false, sight: 2.6 }, this.rng) });
-    sim.law.lost = 0; this.notice = 0;
+    this.cops.push({ keen: this.rng.range(-1, 1), npc: who, car, rig: new Rig(), driver: new Driver({ brave: 0.85, think: 0.22, room: 0.5, line: 0.3, slides: 0, wander: 0.3, keys: false, sight: 2.6 }, this.rng) });
+    sim.law.lost = 0; this.notice = 0; this.since = 0;
     sim.events.push({ t: 'police', phase: 'spotted' });
   }
   /** Sirens off, back to the slow lane. */

@@ -47,7 +47,7 @@ export function limb(m: Mesher, pts: number[][], sides = 5, v0 = 0): void {
 }
 
 /** Cedar: a straight bare trunk, then heavy hanging masses that narrow to a soft point. 26–34 triangles… */
-export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, near: boolean): void {
+export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, near: boolean, floor?: (x: number, z: number, size: number) => number): void {
   const seed = r.next(), c = tone(GREEN.sugi, r);
   if (!near) { card(m, x, y + h * 0.5 - 0.5, z, h * 0.25, h * 0.5, r.pick(LEAF.SUGI), c, seed, 0, 1, 0, 0.12); return; }
   const rad = 0.012 * h + r.range(0, 0.1), lx = r.range(-0.4, 0.4), lz = r.range(-0.4, 0.4), bare = h * r.range(0.3, 0.44);
@@ -56,7 +56,8 @@ export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: numb
   const n = 11, turn = r.next() * 6.3;
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1), a = turn + i * 2.4, w = h * 0.12 * Math.pow(1 - t, 0.62) + 0.5, R = w * (i === n - 1 || i === 0 ? 0 : 0.62), nx = Math.cos(a), nz = Math.sin(a), size = (w * 0.86 + 0.75) * r.range(0.9, 1.15);
-    card(m, x + lx * 0.8 + nx * R, y + bare + (h - bare) * t * 0.96 + size * 0.25, z + lz * 0.8 + nz * R, size, size * 1.05, r.pick(LEAF.CEDAR), c, seed, nx * 0.85, 0.15 + t * 0.7, nz * 0.85, 0.12);
+    const cx = x + lx * 0.8 + nx * R, cz = z + lz * 0.8 + nz * R, cy = y + bare + (h - bare) * t * 0.96 + size * 0.25;
+    card(m, cx, floor ? Math.max(cy, floor(cx, cz, size) + size) : cy, cz, size, size * 1.05, r.pick(LEAF.CEDAR), c, seed, nx * 0.85, 0.15 + t * 0.7, nz * 0.85, 0.12);
   }
 }
 

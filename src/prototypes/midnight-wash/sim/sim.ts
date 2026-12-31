@@ -218,13 +218,15 @@ export class Sim {
       c.d = edge * side;
       const free = you ? this.mods.wallScrub : 0.6;
       if (into > 0.7) {
-        const power = clamp((into * (rig.way ? 0.6 : 1)) / 13, 0.05, 1), keep = 1 - (0.04 + 0.3 * power) * free;
-        c.vs *= keep; c.vd = -into * 0.22 * side; rig.lat *= -0.2; rig.clean = false;
-        if (you) { this.events.push({ t: 'wall', power, side, s: c.s, d: c.d + side * wide }); this.hurt(power * 24 * this.mods.wallDamage, rig, power); }
+        const hit = clamp((into * (rig.way ? 0.6 : 1)) / 13, 0.05, 1), again = rig.touched < 0.6, power = again ? Math.max(0, hit - rig.touch) : hit;
+        rig.touch = again ? Math.max(rig.touch, hit) : hit; rig.touched = 0;
+        if (power > 0.02) c.vs *= 1 - ((again ? 0 : 0.04) + 0.3 * power) * free;
+         c.vd = -into * 0.22 * side; rig.lat *= -0.2; rig.clean = false;
+        if (power <= 0.02) { /* still the same scrape */ } else if (you) { this.events.push({ t: 'wall', power, side, s: c.s, d: c.d + side * wide }); this.hurt(power * 24 * this.mods.wallDamage, rig, power); }
         else if (this.foe?.car === c && this.duel.on) this.duel.them = Math.max(0, this.duel.them - power * 7);
       } else if (into > 0) c.vd = 0;
       if (c.speed > 6) {
-        c.scrape = side; rig.clean = false; c.vs -= Math.min(c.vs, 5 * free * DT);
+        c.scrape = side; rig.touched = Math.min(rig.touched, 0.2); rig.clean = false; c.vs -= Math.min(c.vs, 5 * free * DT);
         if (you) { this.hurt(2.4 * this.mods.wallDamage * DT, rig, 0); this.gain(this.mods.wallNerve * DT); }
       }
     }
@@ -417,7 +419,7 @@ export class Sim {
       if (you) { this.gain(M.passNerve); this.rig.free = Math.max(this.rig.free, M.passFree); D.them = Math.max(0, D.them - M.passSpirit); if (M.passFree) this.events.push({ t: 'kick', power: 0.5, why: 'pass' }); }
     }
     // Side by side, or right on a bumper, nobody's winning. Past that it hurts more with every metre. Everyone gets a moment to find their feet.
-    const far = clamp((Math.abs(gap) * clamp(48 / Math.max(20, c.speed), 1, 1.8) - CLOSE) / 115, 0, 1), nose = Math.abs(gap) > 2.5 ? 0.25 + 1.5 * smooth(15, 70, D.time) : 0; // nose to tail it still counts for something, more the longer it lasts
+    const far = clamp((Math.abs(gap) * clamp(48 / Math.max(20, c.speed), 1, 1.8) - CLOSE) / 115, 0, 1), nose = Math.abs(gap) > 2.5 ? 0.25 + 2 * smooth(15, 60, D.time) : 0; // nose to tail it still counts for something, more the longer it lasts
     const drain = (nose + (far > 0 ? 0.5 + 6.4 * far : 0)) * smooth(3, 10, D.time);
     if (gap > 0) D.them = Math.max(0, D.them - drain * M.theirDrain * DT);
     else D.you = Math.max(0, D.you - drain * M.yourDrain * (c.draft > 0.2 ? 1 - M.draftShield : 1) * DT);

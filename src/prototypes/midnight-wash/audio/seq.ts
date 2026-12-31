@@ -56,7 +56,8 @@ export function wants(track: Track, only = -1): [InstrumentId, number][] {
   return out;
 }
 
-const AHEAD = 0.55;
+/** How far ahead notes are handed over. Stretched while the page is struggling to keep up. */
+const AHEAD = 0.7, FAR = 2;
 
 /** One track on one side of the mixer. */
 export class Deck {
@@ -76,9 +77,11 @@ export class Deck {
   private ends = Infinity;
   /** Every bar line so far worked out, for changing tracks on the beat. */
   nextBar: number;
+  /** Start of the last bar written, which may still be to come. */
+  private lastBar: number;
 
   constructor(private ctx: BaseAudioContext, private bank: Bank, readonly track: Track, dest: AudioNode, room: AudioNode, at: number, section: number, seed: number) {
-    this.rng = new Rng(seed); this.section = section; this.barAt = this.nextBar = at;
+    this.rng = new Rng(seed); this.section = section; this.barAt = this.nextBar = this.lastBar = at;
     const out = (this.out = ctx.createGain()); out.gain.value = track.gain; out.connect(dest);
     this.pump = ctx.createGain(); this.pump.connect(out);
     // Tape echo, a dotted eighth, darker each time round.
@@ -101,17 +104,24 @@ export class Deck {
   }
 
   get where(): number { return this.section; }
+  /** The first bar line not before `t`, even if its bar is already on paper. */
+  lineAfter(t: number): number { return this.lastBar >= t ? this.lastBar : Math.max(t, this.nextBar); }
+  /** The page froze and notes went missing. The beat never stopped; pick up on the next one, from the top of a bar, so the bass and chords are there too. */
+  catchUp(now: number): void {
+    if (this.nextBar > now + 0.05 && this.due.length) return;
+    const beat = 60 / this.track.bpm, behind = now + 0.03 - this.lastBar; this.due.length = 0; if (behind > 0) this.barAt = this.nextBar = this.lastBar + Math.ceil(behind / beat) * beat;
+  }
   /** No new notes from `at` on; everything's silent and gone `fade` seconds later. */
   finish(at: number, fade: number): void {
     this.ends = at; const g = this.out.gain; g.cancelScheduledValues(at); g.setValueAtTime(this.track.gain, at); g.linearRampToValueAtTime(0, at + fade);
   }
   /** A race is on: straight to the part that suits it, at the next bar. */
-  jump(): void { if (this.track.hot !== undefined && this.section !== this.track.hot) { this.section = this.track.hot; this.barIn = 0; } }
+  jump(): void { const to = this.track.spans?.[this.heat]?.[0] ?? this.track.hot; if (to !== undefined && this.section !== to) { this.section = to; this.barIn = 0; } }
   over(now: number): boolean { return now > this.ends + 6; }
   fadeIn(at: number, secs: number): void { const g = this.out.gain; g.setValueAtTime(0, 0); g.setValueAtTime(0, at); g.linearRampToValueAtTime(this.track.gain, at + secs); }
 
-  tick(now: number): void {
-    const until = now + AHEAD;
+  tick(now: number, ahead = AHEAD): void {
+    const until = now + ahead;
     while (this.barAt < until && this.barAt < this.ends) this.write();
     let k = 0;
     for (; k < this.due.length && this.due[k]!.at < until; k++) { const h = this.due[k]!; if (h.at < this.ends + 0.02 && h.at > now - 0.03) this.strike(h, Math.max(h.at, now + 0.004)); }
@@ -125,8 +135,8 @@ export class Deck {
       this.due.push({ ...h, at: at + (h.t + late) * spb + (this.rng.next() - 0.35) * T.loose, len: h.d * spb });
     }
     this.due.sort((a, b) => a.at - b.at);
-    this.count++; this.barAt = this.nextBar = at + T.beats * spb;
-    if (++this.barIn >= of) { this.barIn = 0; this.section = this.section + 1 < T.sections.length ? this.section + 1 : T.back; }
+    this.count++; this.lastBar = at; this.barAt = this.nextBar = at + T.beats * spb;
+    if (++this.barIn >= of) { this.barIn = 0; const [a, b] = T.spans?.[this.heat] ?? [T.back, T.sections.length - 1]; this.section = this.section < b && (!T.spans || this.section >= a) ? this.section + 1 : a; }
   }
 
   private strike(h: Hit & { len: number }, at: number): void {
@@ -162,22 +172,22 @@ export class Music {
   ready(id: TrackId): Promise<void> { return this.bank.need(wants(TRACKS[id])); }
 
   /** Change the music at the next bar line. `now`: straight away. */
-  async play(id: TrackId | null, opts: { fade?: number; now?: boolean } = {}): Promise<void> {
+  async play(id: TrackId | null, opts: { fade?: number; now?: boolean; /** Start at this section, on the very next bar line. */ from?: number } = {}): Promise<void> {
     if (id === this.now) return;
     this.now = id; const mine = ++this.wish;
     // Enough to begin with; the rest gets made while that plays.
-    if (id) { await this.bank.need(wants(TRACKS[id], this.first(id))); void this.ready(id); }
+    if (id) { await this.bank.need(wants(TRACKS[id], opts.from ?? this.first(id))); void this.ready(id); }
     if (mine !== this.wish) return;
-    const t = this.ctx.currentTime + 0.12, old = this.decks.filter((d) => !d.over(t)).at(-1), fade = opts.fade ?? 1.6;
+    const t = this.ctx.currentTime + 0.12, old = this.decks.filter((d) => !d.over(t)).at(-1), quiet = !old || this.ticked > 0 && this.ctx.currentTime - this.ticked > this.ahead, fade = opts.fade ?? 1.6;
     // The line after the one already written.
-    const at = old && !opts.now ? Math.max(t, old.nextBar) : t;
+    const at = old && !opts.now && !quiet ? opts.from !== undefined ? old.lineAfter(t) : Math.max(t, old.nextBar) : t;
     if (old) { this.left.set(old.track.id, old.where); old.finish(at, fade); }
     if (!id) return;
-    const T = TRACKS[id], d = new Deck(this.ctx, this.bank, T, this.dest, this.room, at, this.first(id), 97 * this.seed++);
-    d.heat = this.heat; d.night = this.night; d.fadeIn(at, old ? fade * 0.6 : 0.05); this.decks.push(d); d.tick(this.ctx.currentTime);
+    const T = TRACKS[id], d = new Deck(this.ctx, this.bank, T, this.dest, this.room, at, opts.from ?? this.first(id), 97 * this.seed++);
+    d.heat = this.heat; d.night = this.night; d.fadeIn(at, quiet || opts.from !== undefined ? 0.03 : fade * 0.6); this.decks.push(d); d.tick(this.ctx.currentTime);
   }
   /** Where to come in: where it was left, or the thick of it if there's a race on. */
-  private first(id: TrackId): number { return (this.heat && TRACKS[id].hot) || (this.left.get(id) ?? 0); }
+  private first(id: TrackId): number { const T = TRACKS[id]; return T.spans ? T.spans[Math.min(this.heat, T.spans.length - 1)]![0] : (this.heat && T.hot) || (this.left.get(id) ?? 0); }
   /** 1: someone's racing you. Takes effect at the next bar. */
   race(heat: number): void {
     const starts = heat > this.heat; this.heat = heat;
@@ -185,9 +195,13 @@ export class Music {
   }
   /** When the music's next bar begins, for things that want to land on it. */
   get nextBar(): number { return this.decks.at(-1)?.nextBar ?? this.ctx.currentTime; }
+  private ahead = AHEAD;
+  private ticked = 0;
   tick(): void {
-    const t = this.ctx.currentTime;
-    for (let i = this.decks.length - 1; i >= 0; i--) { const d = this.decks[i]!; if (d.over(t)) { d.free(); this.decks.splice(i, 1); } else d.tick(t); }
+    const t = this.ctx.currentTime, gap = this.ticked ? t - this.ticked : 0, was = this.ahead; this.ticked = t;
+    this.ahead = Math.min(FAR, Math.max(AHEAD, gap * 1.8, this.ahead - gap * 0.05));
+    if (gap > was) for (const d of this.decks) if (!d.over(t)) d.catchUp(t);
+    for (let i = this.decks.length - 1; i >= 0; i--) { const d = this.decks[i]!; if (d.over(t)) { d.free(); this.decks.splice(i, 1); } else d.tick(t, this.ahead); }
   }
   stop(): void { this.wish++; for (const d of this.decks) d.free(); this.decks.length = 0; this.now = null; }
 }

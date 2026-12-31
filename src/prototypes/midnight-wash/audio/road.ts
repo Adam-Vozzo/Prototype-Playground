@@ -1,6 +1,6 @@
 /** Everything you'd hear with the window open a finger: your engine, theirs, tyres, wind, whatever you've just gone past. */
 import { clamp, damp, lerp } from '../core/rng';
-import type { PlaceId, SimEvent, TrafficCar } from '../core/types';
+import type { LegSpec, SimEvent, TrafficCar } from '../core/types';
 import { rivalById } from '../run/rivals';
 import type { Sim } from '../sim/sim';
 import { voiceOf, wave, type EngineVoice } from './engines';
@@ -74,9 +74,11 @@ export class Road {
   private squealSrc: AudioBufferSourceNode | null = null;
   private passers: Passer[] = [];
   private level = 0;
-  private gust = 0; private wasRev = 0; private drone = 0; private gustTo = 0; private slip = 0; private rub = 0; private heartAt = 0; private rested = true;
+  private gust = 0; private wasV = 0; private pull = 0; private gustTo = 0; private slip = 0; private rub = 0; private heartAt = 0; private rested = true;
   private chimeAt = 0; private fast = false; private alarmAt = 0; private train = -1; private trainLeg = ''; private lastHit = 0; private rivalPitch = 1; private lift = 0;
-  constructor(private mix: Mix, private worklet: boolean, /** The road splits soon: these places might be next. */ private coming: (place: PlaceId) => void = () => {}) {
+  /** 0 holding a speed … 1 working for it: how far forward the engine stands. At 0 it stays under the tune. */
+  effort = 1; private stir = 0;
+  constructor(private mix: Mix, private worklet: boolean, /** The road splits soon: these places might be next. */ private coming: (leg: LegSpec) => void = () => {}) {
     const c = mix.ctx; this.theirTone = c.createBiquadFilter(); this.theirTone.type = 'lowpass'; this.theirTone.Q.value = 0.4; this.theirPan = c.createStereoPanner(); this.theirTone.connect(this.theirPan).connect(mix.road);
     this.engineTone = c.createBiquadFilter(); this.engineTone.type = 'highshelf'; this.engineTone.frequency.value = 1400; const gap = c.createBiquadFilter(); gap.type = 'peaking'; gap.frequency.value = 880; gap.Q.value = 0.6; gap.gain.value = -5; this.engineTone.connect(gap).connect(mix.road); this.hollow = gap;
   }
@@ -105,10 +107,13 @@ export class Road {
     // Your engine. Tucked behind someone it labours; in a tunnel it's all round you.
     const load = clamp(c.throttle * (c.braking ? 0.2 : 1), 0, 1); this.lift = damp(this.lift, load, 0.05, dt);
     this.mine!.set(c.rev, load, c.boosting ? 1 : 0, 1);
-    // Ears get used to a note that doesn't change, so it's turned down for them. Anything new and it's back.
-    const moving = Math.abs(c.rev - this.wasRev) / Math.max(dt, 1e-3) > 0.05 || c.boosting || load < 0.4; this.wasRev = c.rev; this.drone = damp(this.drone, moving ? 0 : 1, moving ? 0.35 : 4.5, dt);
-    this.mine!.out.gain.setTargetAtTime(on * (1 - 0.36 * this.drone) * (0.5 + 0.2 * load + (c.boosting ? 0.12 : 0)) * (inside ? 1.12 : 1), t, 0.05);
-    this.engineTone.gain.setTargetAtTime((c.boosting ? 3 : 0) + (inside ? 2.5 : 0) - 1.5, t, 0.1);
+    // The stereo's the thing at a steady speed; the engine comes forward when you ask something of it, and for a moment after each gear.
+    this.pull = damp(this.pull, dt > 0 ? (v - this.wasV) / Math.max(dt, 1e-3) : 0, 0.2, dt); this.wasV = v; this.stir = Math.max(0, this.stir - dt / 0.9);
+    const ask = clamp(Math.max(load * clamp((this.pull - 0.6) / 4.5, 0, 1), c.boosting ? 1 : 0, c.slide * load * 0.9, this.stir * load, v < 9 ? load : 0), 0, 1);
+    this.effort = damp(this.effort, ask, ask > this.effort ? 0.09 : 0.8, dt); const f = this.effort;
+    this.mine!.out.gain.setTargetAtTime(on * (0.17 + 0.05 * load + 0.46 * f + (c.boosting ? 0.08 : 0)) * (inside ? 1.12 : 1), t, 0.05);
+    this.hollow.gain.setTargetAtTime(-9 + 6 * f, t, 0.12);
+    this.engineTone.gain.setTargetAtTime((c.boosting ? 3 : 0) + (inside ? 2.5 : 0) - 6 + 4.5 * f, t, 0.1);
 
     this.other(sim, dt, on);
 
@@ -117,7 +122,7 @@ export class Road {
       this.gustTo += (Math.random() - 0.5) * dt * 9; this.gustTo = clamp(this.gustTo, -1, 1); this.gust = damp(this.gust, this.gustTo, 0.5, dt);
       const vv = k * k, sway = 1 + this.gust * 0.22, calm = 1 - 0.55 * c.draft;
       S.tyres.set(on * P.roar * (0.05 * Math.min(1, v / 6) + 0.17 * k) * (inside ? 1.25 : 1), 230 + 230 * k); S.rumble.set(on * P.roar * (0.08 * Math.min(1, v / 8) + 0.26 * k), 80 + 70 * k);
-      S.wind.set(on * 0.27 * vv * sway * calm, 420 + 520 * k * (1 + this.gust * 0.12)); S.rush.set(on * 0.03 * vv * k * sway * calm, 1500 + 700 * k);
+      S.wind.set(on * 0.23 * vv * sway * calm, 420 + 520 * k * (1 + this.gust * 0.12)); S.rush.set(on * 0.022 * vv * k * sway * calm, 1500 + 700 * k);
       S.wet.set(on * 0.07 * Math.min(1, k * 1.5) * W.wet * (inside ? 0.35 : 1), 2100 + 700 * k); S.barrier.set(on * 0.3 * near * near * k, 900 + 900 * k, side * 0.75, 0.04);
       // Rubber: which way the car goes against which way it points.
       const slip = v > 6 ? Math.abs(Math.atan2(c.vd, Math.max(4, c.vs)) - c.yaw) : 0, push = clamp((c.bite - 0.72) * 1.5, 0, 0.36), want = clamp(c.slide * 0.75 + slip * 1.4 + push + (c.braking && v > 15 ? 0.12 * clamp(-c.ax / 18, 0, 1) : 0) - 0.1, 0, 1);
@@ -151,7 +156,7 @@ export class Road {
     const gap = r.leg.start + r.s - c.leg.start - c.s, dd = r.d - c.d, dist = Math.hypot(gap, dd, 2), closing = (c.speed - r.speed) * (gap / dist);
     this.rivalPitch = damp(this.rivalPitch, clamp(340 / (340 - closing * 1.6), 0.8, 1.25), 0.06, dt);
     this.theirs!.set(r.rev, r.waiting ? 0.3 : clamp(0.55 + r.ax * 0.05 + (r.speed < c.speed + 6 ? 0.35 : 0), 0.1, 1), 0, this.rivalPitch);
-    this.theirs!.out.gain.setTargetAtTime((on * 1.05) / (1 + (dist / 13) ** 1.45), t, 0.05);
+    this.theirs!.out.gain.setTargetAtTime((on * 0.72) / (1 + (dist / 13) ** 1.45), t, 0.05);
     this.theirTone.frequency.setTargetAtTime(clamp((gap < 0 ? 2600 : 5200) / (1 + dist / 55), 500, 6000), t, 0.08); this.theirPan.pan.setTargetAtTime(clamp(dd / (2.2 + Math.abs(gap) * 0.28), -0.85, 0.85), t, 0.06);
   }
 
@@ -163,7 +168,7 @@ export class Road {
       const gap = q.leg.start + q.s - here; if (Math.abs(gap) > 46) continue;
       let p = this.passers.find((x) => x.id === q.id); if (!p) { p = this.passers.find((x) => x.id === -1); if (!p) continue; p.id = q.id; }
       const rel = c.vs - q.vs * q.dir, dd = q.d - c.d, big = q.length > 7 ? 1.8 : 1, dist = Math.hypot(gap, dd * 0.8, 1), closing = rel * (gap / dist), pitch = clamp(340 / (340 - closing * 2), 0.65, 1.6), reach = 4.5 + big * 2 + c.speed * 0.05;
-      p.air.set((on * big * 0.62 * clamp(Math.abs(rel) / 42, 0, 1.4)) / (1 + (dist / reach) ** 2) * (inside ? 1.2 : 1), (big > 1 ? 430 : 720) * pitch * (0.75 + 0.7 / (1 + (dist / 6) ** 2)), clamp(dd / (1.4 + Math.abs(gap) * 0.16), -0.9, 0.9), 0.025); p.seen = 1;
+      p.air.set((on * big * 0.52 * clamp(Math.abs(rel) / 42, 0, 1.4)) / (1 + (dist / reach) ** 2) * (inside ? 1.2 : 1), (big > 1 ? 430 : 720) * pitch * (0.75 + 0.7 / (1 + (dist / 6) ** 2)), clamp(dd / (1.4 + Math.abs(gap) * 0.16), -0.9, 0.9), 0.025); p.seen = 1;
     }
     for (const p of this.passers) if (!p.seen && p.id !== -1) { p.air.set(0, 0, 0, 0.08); p.id = -1; }
   }
@@ -184,7 +189,7 @@ export class Road {
   private event(e: SimEvent, sim: Sim, home: number): void {
     const M = this.mix, t = M.ctx.currentTime, on = this.level;
     switch (e.t) {
-      case 'shift': this.mine?.shift(e.up); M.shot('joint', { gain: 0.1 * on, rate: 1.7, at: t + 0.03 }); break;
+      case 'shift': this.mine?.shift(e.up); this.stir = e.up ? 0.75 : 0.5; M.shot('joint', { gain: 0.1 * on, rate: 1.7, at: t + 0.03 }); break;
       case 'wall': case 'bump': {
         const p = e.power; if (t - this.lastHit < 0.07 && p < 0.4) break; this.lastHit = t; const pan = e.side * 0.45;
         M.shot('wall', { gain: 0.22 + 0.6 * p, pan, rate: 1.12 - 0.22 * p }); if (e.t === 'bump' || p > 0.3) M.shot('hit', { gain: (e.t === 'bump' ? 0.25 : 0) + 0.6 * p, pan, rate: 1.15 - 0.25 * p }); if (p > 0.45) M.shot('boom', { gain: 0.6 * p, rate: 1.15 });
@@ -192,6 +197,7 @@ export class Road {
       }
       case 'near': {
         const n = Math.min(e.chain, SCALE.length) - 1; M.shot('swish', { gain: 0.24 + 0.2 * e.power, pan: e.side * 0.6, rate: 0.92 + 0.055 * n });
+        if (e.oncoming || e.squeeze) M.shot('blow', { gain: 0.16 + 0.12 * e.power, pan: e.oncoming ? e.side * 0.7 : 0, rate: 0.72 });
         // From the second one on it climbs the scale of whatever's playing.
         if (n > 0) M.shot('bell', { note: home + 12 + SCALE[n - 1]!, gain: 0.07 + 0.008 * n, pan: e.side * 0.3, at: t + 0.06 }); break;
       }
@@ -204,8 +210,9 @@ export class Road {
       case 'pass': M.shot('swish', { gain: 0.4, rate: e.you ? 0.95 : 0.75, pan: 0 }); M.shot('bell', { note: home + 12 + (e.you ? 7 : 4), gain: 0.09, at: t + 0.02 }); M.shot('bell', { note: home + 12 + (e.you ? 12 : 2), gain: 0.09, at: t + 0.13 }); break;
       case 'police': if (e.phase === 'caught') M.duck(0.7, 2.5); else M.shot('pager', { take: e.phase === 'spotted' ? 12 : 2, gain: 0.05, at: t + 0.05 }); break;
       case 'wrecked': M.shot('hit', { gain: 1, rate: 0.8 }); M.shot('boom', { gain: 0.9, rate: 0.85 }); M.shot('steam', { gain: 0.2, at: t + 0.4 }); M.tapeStop(); break;
-      case 'fork': for (const o of e.options) this.coming(o.place); for (const [k, n] of [5, 9].entries()) M.shot('pager', { take: n, gain: 0.05, at: t + k * 0.11, pan: 0.3 }); break;
+      case 'fork': for (const o of e.options) this.coming(o); for (const [k, n] of [5, 9].entries()) M.shot('pager', { take: n, gain: 0.05, at: t + k * 0.11, pan: 0.3 }); break;
       case 'joint': { const g = 0.05 + 0.15 * e.power; M.shot('joint', { gain: g * on, out: M.road, rate: 1.04 }); M.shot('joint', { gain: g * 0.8 * on, out: M.road, rate: 0.93, at: t + 2.5 / Math.max(8, sim.car.speed) }); break; }
+      case 'slide': if (e.on) M.shot('joint', { gain: 0.16, rate: 0.8 }); break; // The way out of a good one is a 'kick'; the rest is tyres.
       case 'kick': M.shot('blow', { gain: 0.1 + 0.22 * e.power, rate: 1.15 }); break;
       case 'cooled': M.shot('chime', { note: home + 19, gain: 0.07 }); break;
       case 'guard': M.shot('bell', { note: home + 7, gain: 0.12 }); M.shot('wall', { gain: 0.25, rate: 1.4 }); break;

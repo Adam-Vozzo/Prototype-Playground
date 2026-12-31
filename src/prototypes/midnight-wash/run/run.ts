@@ -27,10 +27,10 @@ export interface Ending { how: 'dawn' | 'wrecked' | 'boss'; by?: Rival; at: stri
 /** Where you went, for the map on the last page. */
 export interface Trail { spec: LegSpec; pts: [number, number][]; mark?: 'win' | 'lose' | 'rest' | 'cargo' | 'caught' }
 
-export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for a win, a bit less for a loss. */ known?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
+export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
 
 /** A whole night is a lot of knocks for one car. */
-const TOUGH = 0.72;
+const TOUGH = 0.68;
 
 /** One night: what you drive, what you carry, who you've met, and what's around the next corner. No drawing, no clock of its own. */
 export class Run {
@@ -75,7 +75,7 @@ export class Run {
   habits(): Tag[] { return [...this.tags()].filter(([, n]) => n >= 3).map(([t]) => t); }
   private sources(): { stats?: Partial<CarStats>; mods?: Partial<Mods>; perks?: Partial<Perks> }[] { return [(CAR_STATS[this.car] ?? {}) as object, ...this.fitted(), ...this.habits().map((t) => HABITS[t]), ...this.buffs]; }
   stats(): CarStats {
-    const out = { ...BASE_STATS, fragile: BASE_STATS.fragile * TOUGH * (this.with_.first ? 0.8 : 1) }, sum: Partial<Record<keyof CarStats, number>> = {};
+    const out = { ...BASE_STATS, fragile: BASE_STATS.fragile * TOUGH * (this.with_.first ? 0.85 : 1) }, sum: Partial<Record<keyof CarStats, number>> = {};
     for (const s of this.sources()) for (const [k, v] of Object.entries(s.stats ?? {})) sum[k as keyof CarStats] = (sum[k as keyof CarStats] ?? 1) + v - 1;
     for (const [k, v] of Object.entries(sum)) out[k as keyof CarStats] *= Math.max(0.3, v);
     return out;
@@ -113,7 +113,7 @@ export class Run {
     const top = 56 + d.pace * 6 + (act - 1) * 1.6;
     return {
       id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? 72 + act * 6 : 74 + act * 8) * (this.with_.first ? 0.85 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - 0.08 * Math.min(4, this.with_.known?.[id] ?? 0))),
+      spirit: Math.round((r.boss ? [78, 78, 95][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
       aggression: d.rough, blocks: d.rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
       ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, d.rough + 0.25), nerve: 0.7, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),

@@ -19,7 +19,7 @@ const KERB: Profile = [[0, 0], [0, 0.34], [0.07, 0.42], [0.42, 0.42], [0.95, 0.3
 const MEDIAN: Profile = [[0, 0], [0, 0.08], [0.17, 0.32], [0.25, 0.86], [0.5, 0.86], [0.58, 0.32], [0.75, 0.08], [0.75, 0]];
 const PARAPET: Profile = [[0, 0], [0.02, 1.0], [0.08, 1.06], [0.36, 1.06], [0.4, 0.98], [0.95, 0.4], [0.95, -1.5]];
 const BEAM: Profile = [[0.09, 0.4], [0.02, 0.46], [0.02, 0.52], [0.08, 0.575], [0.02, 0.63], [0.02, 0.69], [0.09, 0.75]];
-const SCREEN: Profile = [[0.24, 0.4], [0.24, 3.0], [0.12, 3.45], [-0.16, 3.85], [-0.6, 4.1]];
+const SCREEN: Profile = [[0.24, 0.4], [0.24, 3.0], [0.14, 3.4]], LOW: Profile = [[0.24, 0.4], [0.24, 2.0], [0.1, 2.35]];
 const SEAWALL: Profile = [[0, 0], [0, 0.62], [0.07, 0.72], [0.36, 0.72], [0.44, 0.62], [0.44, 0.02], [2.6, 0], [3.1, -5.5]];
 const rail = (o: number, h: number, r: number): Profile => [[o - r, h - r], [o - r, h + r], [o + r, h + r], [o + r, h - r]];
 /** Width of the Bayshore line's other side, from its median to its far wall. */
@@ -40,9 +40,10 @@ export function edge(c: ChunkCtx, list: Cut[], side: -1 | 1): void {
       if (!wall) { sweep(m, list, side, rail(0.24, 0.72, 0.05), PAINT.steel); sweep(m, list, side, rail(0.24, 1.06, 0.06), PAINT.steel); every(2.5, (q) => post(m, q, D(q, 0.27), 0.4, 0.09, 0.66, 0.12, PAINT.steel)); }
     } else { sweep(m, list, side, PARAPET, PAINT.concrete); if (!wall) { sweep(m, list, side, rail(0.2, 1.3, 0.035), PAINT.steel); every(4, (q) => post(m, q, D(q, 0.2), 1.05, 0.05, 0.25, 0.05, PAINT.steel)); } }
     if (wall) {
-      sweep(m, list, side, SCREEN, PAINT.wall);
-      if (!walled(leg, a - 1, side)) cap(m, list[0]!, side, [...SCREEN, [0.45, 4.0], [0.45, 0.4]], PAINT.dark);
-      if (!walled(leg, b + 1, side)) cap(m, list[list.length - 1]!, side, [...SCREEN, [0.45, 4.0], [0.45, 0.4]], PAINT.dark);
+      const P = wall === 'low' ? LOW : SCREEN, end = P[P.length - 1]![1]; sweep(m, list, side, P, { ...PAINT.wall, seed: wall === 'low' ? 1 : 0 });
+      for (const h of wall === 'low' ? [] : [3.4]) sweep(m, list, side, rail(0.14, h, 0.05), PAINT.steel);
+      if (!walled(leg, a - 1, side)) cap(m, list[0]!, side, [[0.2, 0.4], [0.2, end], [0.34, end], [0.34, 0.4]], PAINT.dark);
+      if (!walled(leg, b + 1, side)) cap(m, list[list.length - 1]!, side, [[0.2, 0.4], [0.2, end], [0.34, end], [0.34, 0.4]], PAINT.dark);
     }
     every(20, (q) => { eye(q, -0.02, 0.24, side < 0 ? PAINT.bright : PAINT.amber, 0.11); c.glows.add(put(q, D(q, -0.05), 0.3), side < 0 ? [0.75, 0.75, 0.68] : [0.9, 0.45, 0.08], 0.11, -1); });
     if (across) farSide(c, list);

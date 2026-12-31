@@ -1,4 +1,4 @@
-import type { Leg } from '../core/leg';
+import { ONE_WAY, type Leg } from '../core/leg';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import type { Body, CarState, Mods, PlaceId, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { DT } from './car';
@@ -72,6 +72,8 @@ export class Traffic {
 
   private place(leg: Leg, s: number, dir: 1 | -1, clock: number): number {
     if (s <= leg.length) return this.group(leg, s, dir, clock);
+    // Past a fork nobody comes the other way until you've chosen: the first are met well after the split.
+    if (dir < 0 && leg.next.length > 1) return 0;
     let used = 0;
     for (const n of leg.next) used = Math.max(used, this.group(n, s - leg.length, dir, clock));
     return used;
@@ -86,7 +88,7 @@ export class Traffic {
       const t = this.add(leg, s + ds, lane, k, v); if (dir > 0 && !leg.spec.twoWay && this.shut(t, lane, along(t))) this.list.pop();
     };
     if (dir < 0) {
-      if (!leg.spec.twoWay || s < 230 || (leg.next.length > 1 && s > leg.length - 330)) return 0;
+      if (!leg.spec.twoWay || s < (leg.twin ? ONE_WAY.after : 230) || (leg.next.length > 1 && s > leg.length - ONE_WAY.before)) return 0;
       put(0, leg.spec.lanes - 1, r.pick(h.mix)); if (r.chance(0.2)) put(26, leg.spec.lanes - 1, r.pick(h.mix));
       return 0;
     }
@@ -122,6 +124,8 @@ export class Traffic {
       // Speeds change smoothly; the brake lamps say so.
       if (t.hurt) { t.dazed += DT; t.vs = Math.max(0, t.vs - (t.dazed < 1.3 ? 1 : 5.5) * DT); t.braking = t.dazed > 1; }
       t.s += (t.dir * t.vs * DT) / Math.max(0.4, 1 - t.d * f.curv);
+      // One lane that becomes two roads: they say which they're taking.
+      if (t.dir > 0 && !t.hurt && t.leg.next.length > 1 && forward(t.leg) === 1 && t.s > t.leg.length - ONE_WAY.before) t.blinker = t.branch ? 1 : -1;
       // Where they want to be across the road.
       let d: number;
       if (t.hurt) d = t.out * (f.half - t.width / 2 - 0.15);
@@ -150,12 +154,12 @@ export class Traffic {
   }
 
   /** Would a car in `lane` at along-distance `a` shut the last way through? Returns who it's with, or null. */
-  private shut(t: Npc, lane: number, a: number, also = lane): Npc | null {
+  private shut(t: Npc, lane: number, a: number, also = lane, more = 0): Npc | null {
     const n = forward(t.leg); if (n < 2) return null;
     let mask = (1 << lane) | (n > 2 ? 1 << also : 0), with_: Npc | null = null;
     for (const o of this.list) {
       if (o === t || o.dir < 0 || o.leg !== t.leg || o.hurt) continue;
-      const g = o.leg.start + o.s - a, room = WEAVE + (o.length + t.length) / 2, close = t.vs - o.vs;
+      const g = o.leg.start + o.s - a, room = WEAVE + more + (o.length + t.length) / 2, close = t.vs - o.vs;
       // Whoever is catching up needs room to slow down in as well.
       const brake = close * (g > 0 ? 1 : -1) > 0 ? close * close / 4 + Math.abs(close) * 0.6 : 0;
       if (g < -room - brake || g > room + brake) continue;
@@ -190,7 +194,7 @@ export class Traffic {
     for (const o of others) front(o, 4.4, t.dir > 0 ? o.vs : 0, 1.8);
     if (lead < 90) { const want = 4 + t.vs * 1.1 + (t.vs * (t.vs - leadV)) / 6; accel -= 1.6 * Math.pow(Math.max(0, want) / lead, 2); }
     // Always a way through: whoever would shut the road drops back.
-    const wall = t.dir > 0 && !L.spec.twoWay ? this.shut(t, t.lane, a) : null;
+    const wall = t.dir > 0 && !L.spec.twoWay ? this.shut(t, t.lane, a, t.lane, 12) : null;
     if (wall && wall !== t) accel = Math.min(accel, clamp((wall.vs - 2.2 - t.vs) * 0.9, -4.2, 0.6));
     accel = clamp(accel, -7, 2);
     t.vs = Math.max(0, t.vs + accel * dt); t.braking = accel < -0.9;

@@ -65,20 +65,20 @@ export class Mix {
     const half = gain(0.5), top = ctx.createWaveShaper(); top.curve = curve(0.6, 0.86);
     this.master.connect(glue).connect(half).connect(top).connect(ctx.destination);
     this.desk = gain(1); this.desk.connect(this.master);
-    // Music: room, tape, a hollow for the engine to sit in, the filter that opens with speed.
+    // Music: room, tape, a lift where tunes have to get over the wind, a hollow for the engine to sit in, the filter that opens with speed.
     const bus = gain(1), room = ctx.createConvolver(), roomOut = gain(0.55); room.normalize = false; room.buffer = space(ctx, 1.9, 7000, 1100, [[0.017, 0.7], [0.029, -0.5], [0.041, 0.4]]);
     this.wow = ctx.createDelay(1.5); this.wow.delayTime.value = 0.012;
     for (const [f, d] of [[0.43, 0.0005], [0.17, 0.0007], [6.3, 0.00002]] as const) { const o = ctx.createOscillator(), g = gain(d); o.frequency.value = f; o.connect(g).connect(this.wow.delayTime); o.start(); this.lfo.push(o); }
     const warm = ctx.createWaveShaper(), n = 2049, w = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; w[i] = Math.tanh(x * 1.15 + 0.03) / 1.15 - Math.tanh(0.03) / 1.15; } warm.curve = w;
-    const floor = filter('highpass', 30, 0.6); this.dip = filter('peaking', 260, 0.8); this.tone = filter('lowpass', 16000, 0.35); this.ducker = gain(1); this.musicVol = gain(1); this.stereo = gain(1);
-    room.connect(roomOut).connect(bus); bus.connect(this.wow).connect(warm).connect(floor).connect(this.dip).connect(this.tone).connect(this.ducker).connect(this.stereo).connect(this.musicVol).connect(this.desk);
+    const floor = filter('highpass', 30, 0.6), clear = filter('peaking', 1700, 0.5, 2.5); this.dip = filter('peaking', 260, 0.8); this.tone = filter('lowpass', 16000, 0.35); this.ducker = gain(1); this.musicVol = gain(1); this.stereo = gain(1);
+    room.connect(roomOut).connect(bus); bus.connect(this.wow).connect(warm).connect(floor).connect(clear).connect(this.dip).connect(this.tone).connect(this.ducker).connect(this.stereo).connect(this.musicVol).connect(this.desk);
     this.music = new Music(ctx, this.bank, bus, room);
     // Everything that isn't music.
     this.soundVol = gain(1); this.soundVol.connect(this.desk); this.road = gain(1); this.hits = gain(1); this.paper = gain(1); this.paper.connect(this.soundVol); this.road.connect(this.soundVol); this.hits.connect(this.soundVol);
     this.tunnelIn = gain(0); this.tunnel = ctx.createConvolver(); this.tunnel.normalize = false;
     const slaps: [number, number][] = Array.from({ length: 9 }, (_, i): [number, number] => [0.024 + i * 0.0265, 1.3 * 0.72 ** i * (i % 2 ? -1 : 1)]); this.tunnel.buffer = space(ctx, 1.5, 3200, 700, slaps, 0.008);
     this.road.connect(this.tunnelIn); this.hits.connect(this.tunnelIn); this.tunnel.connect(this.soundVol);
-    this.all = [this.master, glue, half, top, this.desk, bus, room, roomOut, this.wow, warm, floor, this.dip, this.tone, this.ducker, this.musicVol, this.stereo, this.paper, this.soundVol, this.road, this.hits, this.tunnelIn, this.tunnel];
+    this.all = [this.master, glue, half, top, this.desk, bus, room, roomOut, this.wow, warm, floor, clear, this.dip, this.tone, this.ducker, this.musicVol, this.stereo, this.paper, this.soundVol, this.road, this.hits, this.tunnelIn, this.tunnel];
   }
 
   /** 0–1 sliders; 0.8 is how it was mixed. */
@@ -127,6 +127,6 @@ export class Mix {
   free(): void { this.music.stop(); for (const o of this.lfo) { o.stop(); o.disconnect(); } for (const n of this.all) n.disconnect(); }
 }
 /** Overall trim of each side, from the listening tests. */
-const MUSIC = 0.81, SOUND = 0.78;
+const MUSIC = 0.78, SOUND = 0.78;
 /** How many versions of a one-shot get made. */
 export const TAKES: Partial<Record<InstrumentId, number>> = { hit: 4, wall: 4, swish: 3, joint: 4, pen: 4, stamp: 3, slide: 3, page: 3, deny: 2, cassette: 2, pager: 16 };

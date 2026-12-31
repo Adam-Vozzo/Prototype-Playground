@@ -2,13 +2,18 @@
 import { leg, load } from './sim-kit.mjs';
 const K = await load(), { Leg, newCar, Rig, drive, neutral, BASE_STATS, DT } = K, trace = process.argv.includes('--trace');
 const R = (n, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).padStart(7);
-const CARS = {
-  base: {}, light: { mass: 860, loose: 0.8, grip: 12.6, accel: 11.5, top: 60 }, heavy: { mass: 1500, loose: 0.12, grip: 13.6, accel: 11.8, top: 65, brake: 19 },
-};
+// The five cars in the garage, as run/save.ts has them. --with '{"raijin":{"mass":1.4}}' tries other multipliers on top.
+const extra = process.argv.includes('--with') ? JSON.parse(process.argv[process.argv.indexOf('--with') + 1]) : {};
+const NAMES = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei'], CARS = {}, MODS = {};
+for (const n of NAMES) {
+  const c = K.CAR_STATS[n] ?? {}, by = { ...c.stats, ...extra[n] }; CARS[n] = {}; MODS[n] = neutral();
+  for (const [k, v] of Object.entries(by)) CARS[n][k] = BASE_STATS[k] * v;
+  for (const [k, v] of Object.entries(c.mods ?? {})) MODS[n][k] = v;
+}
 /** A straight, endless road, or one long bend of radius r. */
 function track(r = 0, wet = 0.35) { const L = new Leg(leg('t', 1, 'coast', 'cruise', { length: 6000, lanes: 6, weather: { rain: 0, wet, fog: 0 } }), { x: 0, y: 0, z: 0, heading: 0 }); for (let i = 0; i < L.count; i++) { L.data[i * 8 + 4] = r && i > 100 ? 1 / r : 0; L.data[i * 8 + 5] = 0; L.data[i * 8 + 6] = 0; } return L; }
-function car(name, kmh, road = track()) { const c = newCar(road, { ...BASE_STATS, ...CARS[name] }); c.s = 50; c.vs = c.speed = kmh / 3.6; c.gear = 5; c.nerve = 100; c.heat = 0; return { c, r: new Rig(), t: 0, ev: [] }; }
-function go(k, secs, input, each) { for (let n = Math.round(secs / DT); n > 0; n--) { const i = { steer: 0, throttle: 1, brake: 0, slide: false, boost: false, flash: false, lookBack: false, ...(typeof input === 'function' ? input(k) : input) }; drive(k.c, k.r, i, neutral(), (e) => k.ev.push({ ...e, at: k.t })); k.t += DT; if (each?.(k) === false) return; } }
+function car(name, kmh, road = track()) { const c = newCar(road, { ...BASE_STATS, ...CARS[name] }); c.s = 50; c.vs = c.speed = kmh / 3.6; c.gear = 5; c.nerve = 100; c.heat = 0; return { c, r: new Rig(), t: 0, ev: [], mods: MODS[name] }; }
+function go(k, secs, input, each) { for (let n = Math.round(secs / DT); n > 0; n--) { const i = { steer: 0, throttle: 1, brake: 0, slide: false, boost: false, flash: false, lookBack: false, ...(typeof input === 'function' ? input(k) : input) }; drive(k.c, k.r, i, k.mods, (e) => k.ev.push({ ...e, at: k.t })); k.t += DT; if (each?.(k) === false) return; } }
 const row = (name, ...v) => console.log(name.padEnd(34), ...v);
 
 console.log('                                    ' + Object.keys(CARS).map((n) => n.padStart(7)).join(' '));
@@ -44,3 +49,9 @@ console.log('\nLift, 130 km/h mid-corner');
 for (const n of Object.keys(CARS)) { const k = car(n, 130, track(80)); k.c.s = 198; go(k, 0.6, { steer: 1 }); go(k, 1.2, { steer: 1, throttle: 0 }); row(`  ${n}`, k.ev.some((e) => e.t === 'slide') ? `slides at ${R(k.ev.find((e) => e.t === 'slide').at)} s` : 'stays planted', `angle ${R(k.r.angle * 57.3, 0)}`); }
 console.log('\nHands off through a bend at 200 km/h: metres it drifts wide in 2 s');
 for (const r of [1400, 900, 650, 420]) row(`  radius ${r}`, ...Object.keys(CARS).map((n) => { const k = car(n, 200, track(r)); k.c.s = 195; go(k, 2, (q) => ({ throttle: q.c.speed < 55.5 ? 1 : 0 })); return R(-k.c.d); }));
+
+// They should feel like different cars, not the same one with other numbers on the card.
+const feel = (n) => { const turn = car(n, 200); let best = 0; go(turn, 0.5, { steer: 1 }, (q) => { best = Math.max(best, q.r.lat); }); const p = car(n, 200); go(p, 1, { steer: 1 }, (q) => q.r.lat < best * 0.9); const k = car(n, 130, track(75)); k.c.s = 198; go(k, 0.5, { steer: 1 }); go(k, 1.2, { steer: 1, brake: 0.8, throttle: 0 }); return { bite: p.t, slides: k.ev.find((e) => e.t === 'slide')?.at ?? null }; };
+const F = Object.fromEntries(NAMES.map((n) => [n, feel(n)])), bites = NAMES.map((n) => F[n].bite), spread = Math.max(...bites) / Math.min(...bites);
+console.log(`\nQuickest to slowest to bite: ${spread.toFixed(2)} times. Brake flick slides: ${NAMES.map((n) => `${n} ${F[n].slides ? F[n].slides.toFixed(2) + ' s' : 'no'}`).join(', ')}`);
+if (spread < 1.3) { console.error('BROKEN\n  the five cars turn in alike: give them their own mass and loose in run/save.ts'); process.exit(1); }

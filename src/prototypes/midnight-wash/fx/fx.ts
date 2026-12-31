@@ -32,7 +32,7 @@ export class Fx {
   private light = new Sprites(200, 90, layer('lights', true, SPRITE_VERT, LIGHT_FRAG), 5);
   private trails = new Trails(4); private marks = new Marks(); private air = new Air();
   private q = new Spec(); private p: Point = { s: 0, d: 0, h: 0 }; private f = {} as RoadFrame; private v = new THREE.Vector3();
-  private t = 0; private simTime = -1; private rivalId = ''; private debt = new Float32Array(64);
+  private t = 0; private simTime = -1; private rivalId = ''; private debt = new Float32Array(64); private turn = 0;
   private glowYou = 0; private glowThem = 0; private gold = 0; private punch = 0; private pop = 0; private steam = 0; private beam = 0; private dare = 0; private rush = 0;
   private swish = { t: 1, side: 1, power: 0, chain: 0, seed: 0.3 }; private blot = { t: 9, win: true, seed: 0 };
 
@@ -120,7 +120,7 @@ export class Fx {
         .look(S.SPARK, 0.011 + 0.012 * R() + power * 0.008, 0.6, 0.28 + R() * (0.3 + power * 0.5)).tint(1.9, 0.62 + R() * 0.3, 0.12).feel(1.1, 13, 0.46, 0.028));
     }
     const chips = Math.round(2 + power * 9); for (let i = 0; i < chips; i++) { const pale = R() < 0.5 && wall; this.solid.add(this.q.at(L, s + spread(0.5), d - side * 0.1, h + spread(0.3)).go(V * (0.6 + R() * 0.35), -side * (0.5 + R() * 3.5), 1.5 + R() * 3.5).look(S.CHIP, 0.03 + R() * 0.045, 1, 0.7 + R() * 0.5).tint(pale ? 0.6 : 0.95, pale ? 0.6 : 0.92, pale ? 0.66 : 0.86).feel(0.9, 14, 0.35)); }
-    const dust = Math.round(1 + power * 7); for (let i = 0; i < dust; i++) this.solid.add(this.q.at(L, s - R() * 1.6, d - side * 0.15, 0.3 + R() * 0.6).go(V * (0.55 + 0.25 * R()), -side * R() * 2, 0.6 + R()).look(S.PUFF, (0.2 + power * 0.22) * size, 3, 0.35 + R() * 0.4, 0.8).tint(0.8, 0.78, 0.8).feel(0.35));
+    const dust = Math.round(1 + power * 7); for (let i = 0; i < dust; i++) this.solid.add(this.q.at(L, s - R() * 1.6, d - side * 0.45, 0.3 + R() * 0.6).go(V * (0.55 + 0.25 * R()), -side * R() * 2, 0.6 + R()).look(S.PUFF, (0.2 + power * 0.22) * size, 3, 0.35 + R() * 0.4, 0.8).tint(0.8, 0.78, 0.8).feel(0.35));
   }
 
   /** Winning: a held breath let go. Water thrown out in a crown, ink opening behind it, one slow second long. */
@@ -186,13 +186,13 @@ export class Fx {
     const W = smooth(0.4, 0.95, wet); if (W <= 0) return; const c = sim.car;
     for (let j = 0; j < 2; j++) {
       const k = j ? sim.rival : c, m = j ? rival : you; if (!k || !m) continue; const I = W * smooth(14, 46, k.speed);
-      for (let n = this.due(24 + j, 34 * I * (1 + k.slide), dt); n > 0; n--) { const t = m.points.tyres[2 + (n & 1)] ?? m.points.tyres[0]!, p = this.on(k, t.x, 0.1, t.z + (j ? 0.3 : 0.9)); this.mist(k.leg, p.s, p.d, k.vs, k.vd * 0.6 + Math.sign(t.x) * (0.5 + k.slide * 2), j ? 1.2 : 1.05, (j ? 0.8 : 0.62) * (0.6 + 0.4 * rain), size); }
+      for (let n = this.due(24 + j, 34 * I * (1 + k.slide), dt); n > 0; n--) { const t = m.points.tyres[2 + (++this.turn & 1)] ?? m.points.tyres[0]!, p = this.on(k, t.x, 0.1, t.z + (j ? 0.3 : 0.9)); this.mist(k.leg, p.s, p.d, k.vs, k.vd * 0.6 + Math.sign(t.x) * (0.5 + k.slide * 2), j ? 1.2 : 1.05, (j ? 0.95 : 0.9) * (0.6 + 0.4 * rain), size); if (this.turn % 3 === 0) this.drop(p, k, k.vd + Math.sign(t.x) * R() * 2.5, 1 + R() * 2.2, 0.035, true); }
       if (rain > 0.5 && I > 0.3) for (let i = 2; i < 4; i++) { const t = m.points.tyres[i]; if (!t) continue; const p = this.on(k, t.x, 0.05, t.z + 0.2), up = 0.75 + 0.4 * I; this.solid.draw(S.ROOST, k.leg, p.s, p.d, 0.04, 0.34, -2.1 * I, Math.sign(t.x) * 0.35, up, 0.92, 0.98, 1.08, 0.55 * (rain - 0.3), i * 0.37 + j * 0.11, 0); }
     }
     for (let i = 0; i < sim.traffic.length; i++) {
       const t = sim.traffic[i]!, gap = t.leg === c.leg ? t.s - c.s : 200; if (gap < -14 || gap > 120) continue;
       const tall = t.kind === 'truck' || t.kind === 'bus', I = W * smooth(10, 26, t.speed) * (1 - gap / 150);
-      for (let n = this.due(32 + (t.id & 31), (tall ? 34 : 15) * I, dt); n > 0; n--) { const side = n & 1 ? 1 : -1, back = t.dir * (t.length / 2 + (tall && (n & 2) ? -2.5 : 0.2)); this.mist(t.leg, t.s - back, t.d + side * t.width * 0.5, t.vs * t.dir, side * (tall ? 1.7 : 0.8), tall ? 1.7 : 0.95, tall ? 0.78 : 0.7, size); }
+      for (let n = this.due(32 + (t.id & 31), (tall ? 34 : 15) * I, dt); n > 0; n--) { const o = ++this.turn, side = o & 1 ? 1 : -1, back = t.dir * (t.length / 2 + (tall && (o & 2) ? -2.5 : 0.2)); this.mist(t.leg, t.s - back, t.d + side * t.width * 0.5, t.vs * t.dir, side * (tall ? 1.7 : 0.8), tall ? 2.3 : 1.1, tall ? 1 : 0.85, size); }
     }
   }
 

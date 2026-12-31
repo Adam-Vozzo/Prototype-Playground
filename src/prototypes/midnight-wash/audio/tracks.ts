@@ -1,5 +1,5 @@
 /**
- * What's on the car stereo. Seven pieces cut from one tune, so the whole night is one song: the tune falls a third (the same
+ * What's on the car stereo. Ten pieces cut from one tune, so the whole night is one song: the tune falls a third (the same
  * "kin, kon" as the speed chime), climbs, and stops on the second note of the scale, unfinished. Only the sunrise lets it land.
  * Notes are MIDI numbers, times are beats from the start of the bar.
  */
@@ -21,7 +21,7 @@ export interface Channel {
 }
 /** `glide`: starts this many semitones off and slides in over this many seconds. */
 export interface Hit { ch: string; n: number; t: number; d: number; v: number; glide?: [number, number] }
-export interface Bar { n: number; i: number; of: number; sec: string; rng: Rng; /** 0 driving, 1 racing someone (or the engine's on in the garage). */ heat: number; /** 0 at nine in the evening, 1 at sunrise. */ night: number }
+export interface Bar { n: number; i: number; of: number; sec: string; rng: Rng; /** 0 driving, 1 racing someone (or the engine's on in the garage), 2 and 3 their later rounds. */ heat: number; /** 0 at nine in the evening, 1 at sunrise. */ night: number }
 export interface Track {
   id: TrackId; bpm: number; beats: number;
   /** How late every other sixteenth comes, in beats. */
@@ -39,13 +39,15 @@ export interface Track {
   back: number;
   /** Section it jumps to when a race starts. */
   hot?: number;
+  /** Or, for a fight in rounds: which sections [first, last] go round and round while waiting, in round one, in round two… */
+  spans?: [number, number][];
   bar(b: Bar): Hit[];
   /** Notes that belong in this bar, as pitch classes. For the listening tests. */
   chord(b: Pick<Bar, 'sec' | 'i'>): number[][];
   /** Rubato: how much faster (>1) this bar goes. */
   push?(b: Pick<Bar, 'sec' | 'i' | 'of'>): number;
 }
-export type TrackId = 'title' | 'bay' | 'inner' | 'coast' | 'pass' | 'park' | 'dawn';
+export type TrackId = 'title' | 'bay' | 'inner' | 'coast' | 'pass' | 'boss1' | 'boss2' | 'boss3' | 'park' | 'dawn';
 
 // ───────────────────────── the tune ─────────────────────────
 
@@ -87,7 +89,7 @@ const open = (v: number[]): number[] => { const o = [...v]; for (let k = 1; k < 
 
 const TITLE: Chord[] = [{ b: 47, v: [57, 61, 62, 66] }, { b: 43, v: [57, 59, 62, 66] }, { b: 40, v: [55, 59, 62, 66] }, { b: 42, v: [52, 57, 59, 61] }, { b: 47, v: [57, 61, 62, 66] }, { b: 43, v: [54, 59, 62, 69] }, { b: 45, v: [55, 59, 62, 66] }, { b: 38, v: [54, 57, 61, 64] }];
 const title: Track = {
-  id: 'title', bpm: 72, beats: 4, swing: 0.045, loose: 0.012, home: 62, duck: 0.2, gain: 1,
+  id: 'title', bpm: 72, beats: 4, swing: 0.045, loose: 0.012, home: 62, duck: 0.2, gain: 1.15,
   channels: {
     ep: { i: 'ep', gain: 0.373, room: 0.35, cut: 3200, sway: [0.9, 0.35] }, tune: { i: 'flute', gain: 0.254, room: 0.6, echo: 0.35, cut: 5200 }, pad: { i: 'choir', gain: 0.129, room: 0.5, pump: true }, bass: { i: 'fretless', gain: 0.915, cut: 1600 }, bell: { i: 'bell', gain: 0.362, room: 0.7, echo: 0.5, pan: 0.35 },
     kick: { i: 'kickdry', gain: 0.463, cut: 3000 }, snare: { i: 'brush', gain: 0.708, room: 0.2 }, rim: { i: 'rim', gain: 0.799, room: 0.3, pan: -0.2 }, hat: { i: 'hat', gain: 0.835, pan: 0.25, cut: 7000 }, tape: { i: 'tape', gain: 0.005 },
@@ -313,6 +315,99 @@ const pass: Track = {
   },
 };
 
+// ───────────────────────── Three people you don't get past easily: G minor, A minor, B minor ─────────────────────────
+
+/** Written in B minor, like the title. Each act is a tone higher than the last, so the third one is where the evening began, and a third below sunrise. */
+const HUNT: Chord[] = [{ b: 35, v: [54, 57, 62, 64] }, { b: 31, v: [54, 57, 59, 62] }, { b: 40, v: [55, 59, 62, 64] }, { b: 33, v: [55, 59, 61, 64] }];
+const CHASE: Chord[] = [{ b: 31, v: [54, 57, 59, 62] }, { b: 33, v: [57, 61, 64, 69] }, { b: 30, v: [57, 62, 64, 66] }, { b: 35, v: [54, 57, 62, 66] }, { b: 40, v: [55, 59, 62, 66] }, { b: 33, v: [57, 61, 64, 69] }, { b: 35, v: [54, 57, 62, 66] }, { b: 33, v: [57, 59, 64, 69] }];
+/** The last round stands on one note, the one that leans on sunrise's door. */
+const DOOR: Chord[] = [{ b: 33, v: [54, 57, 59, 62] }, { b: 33, v: [57, 61, 64, 69] }, { b: 33, v: [57, 61, 64, 66] }, { b: 33, v: [54, 57, 62, 66] }, { b: 33, v: [55, 59, 62, 64] }, { b: 33, v: [54, 57, 59, 62] }, { b: 33, v: [57, 62, 64, 69] }, { b: 33, v: [55, 57, 61, 64] }];
+/** The tune run together until it's an engine: five notes against four. */
+const RIFF = [7, 4, 2, 4, 9];
+/** Drums of a hillside festival: [pattern, drum]. */
+const TAIKO: [string, number][][] = [[['X.....x...X.....', 3], ['...x........x.x.', 2], ['.........o.....o', 1]], [['X.....x...X..x..', 3], ['...x....x.......', 2], ['..............xx', 1]]];
+const beaten = (which: number, v: number): Hit[] => TAIKO[which % 2]!.flatMap(([p, n]) => beat('tom', p, v, n));
+
+const FIGHT: Record<1 | 2 | 3, Pick<Track, 'id' | 'bpm' | 'swing' | 'loose' | 'duck' | 'channels'>> = {
+  // The taxi: big-city, brass and organ, never in a hurry.
+  1: { id: 'boss1', bpm: 134, swing: 0.045, loose: 0.004, duck: 0.5, channels: {
+    kick: { i: 'kick', gain: 0.27 }, clap: { i: 'clap', gain: 0.383, room: 0.25 }, snare: { i: 'snare', gain: 0.9, room: 0.2 }, hat: { i: 'hat', gain: 0.483, pan: 0.2, cut: 9000 }, open: { i: 'open', gain: 0.348, cut: 9000 }, tom: { i: 'tom', gain: 0.472, room: 0.25 }, crash: { i: 'crash', gain: 0.309, room: 0.3 }, riser: { i: 'riser', gain: 0.276 },
+    bass: { i: 'round', gain: 0.245, pump: true, cut: 2200 }, reese: { i: 'reese', gain: 0.121, cut: 600, pump: true }, stab: { i: 'organ', gain: 0.19, room: 0.25, echo: 0.2, pump: true, cut: 2800, hp: 170 }, riff: { i: 'pluck', gain: 0.288, room: 0.3, echo: 0.35, pump: true, sway: [0.4, 0.4] }, pad: { i: 'pad', gain: 0.152, room: 0.4, pump: true },
+    tune: { i: 'brass', gain: 0.367, room: 0.35, echo: 0.2, cut: 4200 }, high: { i: 'vibes', gain: 0.206, room: 0.45, echo: 0.4 }, chime: { i: 'bell', gain: 0.202, room: 0.6, echo: 0.5 },
+  } },
+  // The gatekeeper: drums, breath, and a lot of dark between the trees.
+  2: { id: 'boss2', bpm: 150, swing: 0, loose: 0.006, duck: 0.3, channels: {
+    kick: { i: 'kickhard', gain: 0.239 }, snare: { i: 'snare', gain: 0.414, room: 0.3 }, tom: { i: 'tom', gain: 0.238, room: 0.35 }, hat: { i: 'hat', gain: 0.542, pan: 0.25, cut: 9000 }, open: { i: 'open', gain: 0.305, cut: 9000 }, crash: { i: 'crash', gain: 0.304, room: 0.4 }, riser: { i: 'riser', gain: 0.275 },
+    bass: { i: 'saws', gain: 0.225, pump: true, cut: 1800 }, reese: { i: 'reese', gain: 0.123, cut: 600, pump: true }, riff: { i: 'pluck', gain: 0.274, room: 0.4, echo: 0.4, pump: true, sway: [0.3, 0.5] }, pad: { i: 'choir', gain: 0.137, room: 0.55 }, strings: { i: 'strings', gain: 0.207, room: 0.45, hp: 240, attack: 0.12 },
+    tune: { i: 'flute', gain: 0.202, room: 0.5, echo: 0.35 }, high: { i: 'lead', gain: 0.445, room: 0.35, echo: 0.3, cut: 5600 }, chime: { i: 'bell', gain: 0.193, room: 0.7, echo: 0.5 },
+  } },
+  // The one who used to be home by morning: everything the night has played so far, at exactly twice the speed of the sunrise.
+  3: { id: 'boss3', bpm: 168, swing: 0, loose: 0.003, duck: 0.4, channels: {
+    kick: { i: 'kickbreak', gain: 0.239 }, four: { i: 'kickhard', gain: 0.171 }, snare: { i: 'snarebreak', gain: 0.357, room: 0.15 }, ghost: { i: 'ghost', gain: 0.682, room: 0.15 }, hat: { i: 'hat', gain: 0.444, pan: -0.2, cut: 9000 }, open: { i: 'open', gain: 0.284, cut: 9000 }, tom: { i: 'tom', gain: 0.199, room: 0.3 }, crash: { i: 'crash', gain: 0.298, room: 0.4 }, riser: { i: 'riser', gain: 0.295 },
+    bass: { i: 'sub', gain: 0.208, pump: true }, reese: { i: 'reese', gain: 0.106, cut: 700, pump: true }, riff: { i: 'piano', gain: 0.237, room: 0.35, echo: 0.2, pan: 0.15 }, pad: { i: 'choir', gain: 0.129, room: 0.55, pump: true }, strings: { i: 'strings', gain: 0.196, room: 0.45, hp: 240, attack: 0.08 },
+    tune: { i: 'lead', gain: 0.451, room: 0.35, echo: 0.3, cut: 6000 }, high: { i: 'strings', gain: 0.351, room: 0.5, hp: 300, attack: 0.06 }, chime: { i: 'bell', gain: 0.184, room: 0.7, echo: 0.5 },
+  } },
+};
+function fight(act: 1 | 2 | 3): Track {
+  const up = (act - 3) * 2, home = 62 + up, shift = (c: Chord): Chord => { const b = c.b + up; return { b: b < 29 ? b + 12 : b, v: c.v.map((n) => n + up) }; }, hunt = HUNT.map(shift), chase = CHASE.map(shift), door = DOOR.map(shift);
+  const of_ = (sec: string, i: number): Chord => (sec === 'last' ? door[i % 8]! : sec === 'tune' || sec === 'two' ? chase[i % 8]! : sec === 'gap' ? [chase[4]!, chase[4]!, door[6]!, door[7]!][i % 4]! : hunt[i % 4]!);
+  return {
+    ...FIGHT[act], beats: 4, home: act === 3 ? home : home + 12, gain: act === 3 ? 0.86 : 0.92,
+    sections: [['wait', 8], ['one', 16], ['gap', 4], ['tune', 16], ['two', 16], ['gap', 4], ...(act === 3 ? [['last', 16] as [string, number]] : [])], back: 0,
+    // Waiting for you to flash; round one; round two; and one of them has a third.
+    spans: [[0, 0], [1, 3], [4, 5], ...(act === 3 ? [[6, 6] as [number, number]] : [])],
+    chord: ({ sec, i }) => { const c = of_(sec, i); return pcs([c.b, ...c.v]); },
+    bar({ sec, i, of, rng }) {
+      const c = of_(sec, i), out: Hit[] = [], wait = sec === 'wait', gap = sec === 'gap', two = sec === 'two', last = sec === 'last', full = two || last, end = i === of - 1, h2 = i % 2, drums = !wait && !gap, T = FIGHT[act].channels;
+      const O = open(c.v);
+      if (!i && !wait) out.push({ ch: 'crash', n: 0, t: 0, d: 4, v: gap ? 0.5 : 0.85 });
+      if (gap && i === 1) out.push({ ch: 'riser', n: 0, t: 0, d: 12, v: 1 }); if (drums && i === of - 2) out.push({ ch: 'riser', n: 0, t: 0, d: 8, v: 0.55 });
+
+      // ── drums
+      if (wait) out.push(...beat('kick', 'X..o............', 0.75), ...beat('hat', i >= 4 ? 'o.o.x.o.o.o.x.o.' : '....o.......o...', 0.8), ...(act > 1 && i % 4 === 3 ? beat('tom', '..........x.x.xx', 0.55, 3) : []));
+      else if (gap) { out.push(...beat('kick', i < 2 ? 'X...............' : 'X.......X.......', 0.9), ...beat('snare', i === 3 ? 'o.o.x.x.xxxxXXXX' : i === 2 ? '....o.......o...' : '', 0.8)); if (act > 1) out.push(...beaten(i, 0.55 + i * 0.1)); }
+      else if (act === 1) {
+        out.push(...beat('kick', end ? 'X...X...X..XX.X.' : 'X...X...X...X...'), ...beat('clap', '....X.......X...'), ...beat('open', '..x...x...x...x.', 0.85), ...beat('hat', full ? 'xoxoxoxoxoxoxoxo' : 'o.oxo.oxo.oxo.ox', 0.9), ...beat('snare', end ? '.......oxoxxXxXX' : h2 ? '.......o.o.....o' : '.........o......', 0.7));
+        out.push(...beat('tom', full ? '..o..x..o..x..x.' : '......x....o....', 0.75, 2 + h2));
+      } else if (act === 2) {
+        out.push(...beaten(i, full ? 0.75 : 1));
+        if (full) out.push(...beat('kick', 'X...X...X...X...'), ...beat('snare', end ? '....X...xoxxXxXX' : '....X.......X...'), ...beat('open', '..x...x...x...x.', 0.9), ...beat('hat', 'o.oxo.oxo.oxo.ox', 0.9));
+        else out.push(...beat('kick', h2 ? 'X.....X...x.....' : 'X.........x..x..'), ...beat('snare', end ? '........X.xoxxXX' : '........X......o'), ...beat('hat', 'x.oox.oox.oox.oo', 0.85));
+      } else {
+        const P = BREAKS[end ? 3 : i % 4 === 3 ? rng.pick([1, 2]) : rng.pick([0, 0, 1, 3])]!;
+        out.push(...beat('kick', P[0], full ? 0.75 : 1), ...beat('ghost', P[2], 0.85), ...beat('snare', end ? '....X...xoxxXxXX' : P[1], 1, i % 4), ...beat('hat', full ? 'x.x.x.x.x.x.x.x.' : 'x.o.x.o.x.o.x.o.', 0.9));
+        if (full) out.push(...beat('four', 'X...X...X...X...'), ...beat('open', '..x...x...x...x.', last ? 1 : 0.8)); if (last && i >= 8) out.push(...beaten(i, 0.6));
+      }
+
+      // ── underneath
+      const r = c.b;
+      if (wait) { if (!h2) out.push({ ch: 'reese', n: hunt[0]!.b + 12, t: 0, d: 7.8, v: 0.6 + 0.04 * i }); out.push({ ch: 'bass', n: hunt[0]!.b, t: 0, d: 2.6, v: 0.7 }, ...(h2 ? [{ ch: 'bass', n: hunt[0]!.b + (i % 4 === 3 ? -2 : 3), t: 3, d: 0.9, v: 0.6 }] : [])); }
+      else if (gap) out.push({ ch: 'bass', n: r, t: 0, d: 3.7, v: 0.8 });
+      else if (act === 1) for (const [t, d, o, v] of (h2 ? [[0.5, 0.3, 0, 0.9], [0.75, 0.2, 0, 0.6], [1.5, 0.4, 12, 0.8], [2.5, 0.3, 0, 0.9], [2.75, 0.2, 12, 0.6], [3.5, 0.4, 7, 0.8]] : [[0.25, 0.2, 0, 0.6], [0.5, 0.4, 0, 0.95], [1.5, 0.3, 0, 0.75], [1.75, 0.2, 12, 0.6], [2.5, 0.6, 0, 0.9], [3.25, 0.2, 0, 0.6], [3.5, 0.4, 12, 0.8]]) as [number, number, number, number][]) out.push({ ch: 'bass', n: r + o, t, d, v });
+      else if (act === 2) { if (full) for (let q = 0; q < 4; q++) out.push({ ch: 'bass', n: r, t: q + 0.25, d: 0.2, v: 0.7 }, { ch: 'bass', n: r + 12, t: q + 0.5, d: 0.22, v: 0.95 }, { ch: 'bass', n: r, t: q + 0.75, d: 0.2, v: 0.75 }); else out.push({ ch: 'bass', n: r, t: 0, d: 1.3, v: 0.95 }, { ch: 'bass', n: r, t: 1.5, d: 0.8, v: 0.75 }, { ch: 'bass', n: r + 12, t: 2.5, d: 0.4, v: 0.7 }, { ch: 'bass', n: r + (i % 4 === 2 ? 0 : 7), t: 3, d: 0.8, v: 0.75 }); }
+      else for (const [t, d, o, v] of (h2 ? [[0.5, 0.9, 0, 0.9], [1.75, 0.4, 0, 0.7], [2.5, 0.4, 7, 0.75], [3, 0.8, 0, 0.9]] : [[0, 1.3, 0, 1], [1.5, 0.8, 0, 0.8], [2.75, 0.9, last ? 0 : 12, 0.65]]) as [number, number, number, number][]) out.push({ ch: 'bass', n: r + o, t, d, v });
+      if (drums && !h2 && (full || i >= 8)) out.push({ ch: 'reese', n: r > 36 ? r : r + 12, t: 0, d: r !== of_(sec, i + 1).b ? 3.8 : 7.6, v: full ? 0.85 : 0.6 });
+
+      // ── the tune as a machine. It starts far away.
+      const loud = wait ? 0.3 + i * 0.05 : gap ? 0.5 + i * 0.1 : full ? 0.8 : 0.7, base = home + 12;
+      for (let q = 0; q < 16; q++) { if (wait && (q + i) % 2) continue; if (gap && q % 2) continue; const k = (q + i * 16) % RIFF.length; out.push({ ch: 'riff', n: base + RIFF[k]! - (act === 3 && q % 8 > 4 ? 12 : 0), t: q / 4, d: 0.22, v: loud * (k === 0 ? 1 : 0.62) }); }
+      if (wait && i % 4 === 0) out.push({ ch: 'chime', n: base + 7, t: 0, d: 2, v: 0.7 }, { ch: 'chime', n: base + 4, t: 1.5, d: 2, v: 0.65 });
+
+      // ── harmony
+      out.push(...block('pad', O, 0, 3.85, wait ? 0.6 : gap ? 1 : 0.75));
+      if (T.stab && !wait && !gap) for (const [t, v] of (h2 ? [[0.75, 0.8], [1.5, 0.6], [2.75, 0.95]] : [[0, 0.95], [0.75, 0.7], [2.25, 0.8], [3.5, 0.6]]) as [number, number][]) out.push(...block('stab', c.v, t, 0.24, v));
+      if (T.strings && (full || gap || (sec === 'tune' && i >= 8))) out.push({ ch: 'strings', n: O[3]! + 12, t: 0, d: 3.8, v: 0.75 }, { ch: 'strings', n: O[1]! + 12, t: 0, d: 3.8, v: 0.55 }, ...(gap ? [{ ch: 'strings', n: O[0]!, t: 0, d: 3.8, v: 0.6 }] : []));
+
+      // ── and the tune as itself, once you've earned it. In the last round it only ever asks.
+      const p = last ? (i % 8 < 4 ? [CALL, CALL_B][(i >> 1) % 2]! : [ANSWER_B, CALL_C][(i >> 1) % 2]!) : say(i >> 2, i % 4 >= 2);
+      if (sec === 'tune' || full || (sec === 'one' && i >= 8)) out.push(...sing('tune', p, base - (act === 1 && sec === 'one' ? 12 : 0), h2, 4, sec === 'one' ? 0.7 : 0.9));
+      if (full && (i >= 8 || last)) out.push(...sing('high', p, base, h2, 4, 0.7));
+      if (sec === 'tune' && act === 1) out.push(...sing('high', p, base, h2, 4, 0.6));
+      return out;
+    },
+  };
+}
+
 // ───────────────────────── Parking area: a waltz on somebody's upright, G, about 96 ─────────────────────────
 
 const WALTZ: Chord[] = [{ b: 48, v: [59, 62, 64] }, { b: 48, v: [57, 62, 66] }, { b: 47, v: [57, 62, 66] }, { b: 40, v: [59, 62, 67] }, { b: 45, v: [55, 60, 64] }, { b: 38, v: [55, 60, 64] }, { b: 43, v: [59, 62, 66] }, { b: 43, v: [57, 59, 62] }];
@@ -322,7 +417,7 @@ const WALTZ_B: Chord[] = [{ b: 52, v: [59, 64, 67] }, { b: 51, v: [57, 59, 66] }
 const TUNE_A: [number, number, number][][] = [[[74, 0, 2], [71, 2, 1]], [[69, 0, 0.9], [71, 1, 0.9], [74, 2, 0.9]], [[69, 0, 2.9]], [[71, 1, 0.9], [74, 2, 0.9]], [[76, 0, 2], [74, 2, 1]], [[71, 0, 0.9], [74, 1, 0.9], [79, 2, 0.9]], [[74, 0, 1.9], [71, 2, 0.9]], [[69, 0, 2.8]]];
 const TUNE_B: [number, number, number][][] = [[[79, 0, 2], [78, 2, 1]], [[78, 0, 1.4], [76, 1.5, 0.45], [71, 2, 0.9]], [[76, 0, 2], [74, 2, 1]], [[76, 0, 1.4], [74, 1.5, 0.45], [69, 2, 0.9]], [[71, 0, 0.9], [74, 1, 0.9], [79, 2, 0.9]], [[81, 0, 0.9], [79, 1, 1.9]], [[76, 0, 0.9], [74, 1, 0.9], [72, 2, 0.9]], [[69, 0, 2.8]]];
 const park: Track = {
-  id: 'park', bpm: 96, beats: 3, swing: 0, loose: 0.014, home: 67, duck: 0, gain: 1,
+  id: 'park', bpm: 96, beats: 3, swing: 0, loose: 0.014, home: 67, duck: 0, gain: 1.2,
   channels: { left: { i: 'piano', gain: 0.656, room: 0.35, pan: -0.15 }, right: { i: 'piano', gain: 0.752, room: 0.4, pan: 0.15 }, box: { i: 'bell', gain: 0.282, room: 0.6, echo: 0.25, pan: 0.35 }, strings: { i: 'strings', gain: 0.23, room: 0.55, cut: 3200, attack: 0.5, release: 0.5 }, bass: { i: 'fretless', gain: 0.446, cut: 900 }, tune: { i: 'flute', gain: 0.194, room: 0.6 } },
   sections: [['a', 8], ['a2', 8], ['b', 8], ['a3', 8], ['b2', 8], ['a4', 8], ['end', 4]], back: 1,
   chord: ({ sec, i }) => { if (sec === 'end') return pcs([[48, 59, 62, 64, 67], [48, 57, 60, 64, 67, 50, 55], [43, 59, 62, 66, 69], [43, 59, 62, 69]][i]!); const c = (sec[0] === 'b' ? WALTZ_B : WALTZ)[i % 8]!; return pcs([c.b, ...c.v]); },
@@ -350,16 +445,28 @@ const park: Track = {
 // ───────────────────────── Sunrise: D, 84. The tune gets home ─────────────────────────
 
 const DAWN: Chord[] = [{ b: 43, v: [59, 62, 66, 69] }, { b: 43, v: [57, 61, 64, 69] }, { b: 42, v: [57, 61, 64, 69] }, { b: 47, v: [57, 62, 64, 66] }, { b: 40, v: [55, 59, 62, 66] }, { b: 45, v: [55, 59, 62, 64] }, { b: 38, v: [57, 62, 64, 66] }, { b: 38, v: [57, 62, 64, 66] }];
+/** Everything leaning on A, so that the next bar can only be morning. */
+const RISE: Chord[] = [{ b: 45, v: [55, 59, 62, 64] }, { b: 45, v: [57, 59, 62, 66] }, { b: 45, v: [57, 62, 64, 69] }, { b: 45, v: [55, 57, 61, 64] }];
 const dawn: Track = {
   id: 'dawn', bpm: 84, beats: 4, swing: 0, loose: 0.012, home: 62, duck: 0.12, gain: 1,
   channels: {
     piano: { i: 'piano', gain: 0.531, room: 0.4 }, low: { i: 'piano', gain: 0.664, room: 0.3, pan: -0.15 }, strings: { i: 'strings', gain: 0.243, room: 0.5, attack: 0.5, release: 0.6 }, high: { i: 'strings', gain: 0.291, room: 0.55, hp: 300, attack: 0.25 }, ooh: { i: 'choir', gain: 0.127, room: 0.6 }, tune: { i: 'flute', gain: 0.13, room: 0.55, echo: 0.2 }, bass: { i: 'fretless', gain: 0.441, cut: 1500 }, bell: { i: 'bell', gain: 0.33, room: 0.6, echo: 0.35, pan: 0.3 }, guitar: { i: 'guitar', gain: 0.557, pan: -0.35, room: 0.3 },
     kick: { i: 'kick', gain: 0.281 }, brush: { i: 'brush', gain: 0.535, room: 0.3 }, shaker: { i: 'shaker', gain: 0.405, pan: 0.3 }, crash: { i: 'crash', gain: 0.342, room: 0.5 },
   },
-  sections: [['light', 8], ['road', 8], ['sun', 16], ['still', 8]], back: 1,
-  chord: ({ i }) => { const c = DAWN[i % 8]!; return pcs([c.b, ...c.v]); },
+  // 'rise' is also the door the last fight comes in by: same beat, half as many of them.
+  sections: [['light', 8], ['road', 8], ['rise', 4], ['sun', 16], ['still', 8]], back: 1,
+  chord: ({ sec, i }) => { const c = sec === 'rise' ? RISE[i]! : DAWN[i % 8]!; return pcs([c.b, ...c.v]); },
   push: ({ sec, i, of }) => (sec === 'light' ? 0.93 + 0.01 * i : i === of - 1 ? 0.96 : 1),
   bar({ sec, i, of }) {
+    if (sec === 'rise') {
+      const c = RISE[i]!, out: Hit[] = [{ ch: 'low', n: c.b, t: 0, d: 3.9, v: 0.7 }, { ch: 'bass', n: c.b, t: 0, d: 3.8, v: 0.75 }];
+      if (!i) out.push({ ch: 'crash', n: 0, t: 0, d: 4, v: 0.75 });
+      for (let q = 0; q < 8; q++) out.push({ ch: 'low', n: c.v[[0, 1, 2, 3, 2, 3, 1, 2][q]!]! + (i > 1 && q > 3 ? 12 : 0), t: q / 2, d: 1.4, v: 0.34 + 0.05 * i });
+      out.push(...block('strings', c.v.slice(0, 3), 0, 3.95, 0.7 + 0.1 * i), { ch: 'high', n: [76, 78, 81, 85][i]!, t: 0, d: 3.95, v: 0.55 + 0.12 * i }, { ch: 'ooh', n: c.v[2]!, t: 0, d: 3.9, v: 0.7 });
+      out.push(...sing('piano', i < 2 ? CALL : ANSWER, 62, i % 2, 4, 0.8), ...sing('bell', i < 2 ? CALL : ANSWER, 74, i % 2, 4, 0.55));
+      if (i > 1) out.push(...beat('shaker', 'o.x.o.x.o.x.o.x.', 0.7), ...beat('brush', i === 3 ? '........o.oxxxxX' : '....o.......o...', 0.8), ...beat('kick', 'X.......X.......', 0.7));
+      return out;
+    }
     const k = i % 8, c = DAWN[k]!, out: Hit[] = [], sun = sec === 'sun', still = sec === 'still', soft = sec === 'light' || still;
     out.push({ ch: 'low', n: c.b, t: 0, d: 3.8, v: soft ? 0.5 : 0.62 });
     const run = [0, 1, 2, 3, 2, 1]; (soft ? [0.5, 1, 1.5, 2.5, 3, 3.5] : [0.5, 1, 1.5, 2, 2.5, 3, 3.5]).forEach((t, q) => out.push({ ch: 'low', n: c.v[run[q % 6]!]!, t, d: 1.6, v: (soft ? 0.3 : 0.36) + 0.05 * Math.sin(q) }));
@@ -378,4 +485,4 @@ const dawn: Track = {
   },
 };
 
-export const TRACKS: Record<TrackId, Track> = { title, bay, inner, coast, pass, park, dawn };
+export const TRACKS: Record<TrackId, Track> = { title, bay, inner, coast, pass, boss1: fight(1), boss2: fight(2), boss3: fight(3), park, dawn };

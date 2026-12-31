@@ -55,9 +55,10 @@ export function measure(ch, sr) {
   const total = avg.reduce((a, b) => a + b, 0), db = (v) => 10 * Math.log10(v + 1e-14);
   const bands = Object.fromEntries(BANDS.map(([a, b]) => { let s = 0; for (let i = Math.ceil(a / F.hz); i < Math.min(half, b / F.hz); i++) s += avg[i]; return [`${a}-${b}`, +(db(s / total)).toFixed(1)]; }));
   const cent = F.rows.map((r) => { let a = 0, b = 1e-12; for (let i = 1; i < half; i++) { a += r[i] * i * F.hz; b += r[i]; } return a / b; });
-  // A resonance: a sixth-octave band that stands far above the octave around it, above 700 Hz, where it hurts.
+  // A resonance: a sixth-octave band that stands far above what's on both sides of it, above 700 Hz, where it hurts. Comparing with the average
+  // of both sides together would flag every place where a low-pass begins.
   const six = []; for (let f = 60; f < Math.min(15000, sr / 2.3); f *= 2 ** (1 / 6)) { let s = 0, n = 0; for (let i = Math.floor(f / F.hz / 1.0595); i <= Math.ceil(f / F.hz * 1.0595); i++) { s += avg[i]; n++; } six.push([f, db(s / n)]); }
-  const spikes = six.map(([f, v], i) => { const near = six.slice(Math.max(0, i - 5), i + 6).filter((_, j, l) => Math.abs(j - Math.min(5, i)) > 1 && l).map((q) => q[1]); return [Math.round(f), +(v - near.reduce((a, b) => a + b, 0) / near.length).toFixed(1)]; }).filter(([f, v]) => f > 700 && v > 6);
+  const spikes = six.map(([f, v], i) => { const side = (l) => (l.length ? l.reduce((a, q) => a + q[1], 0) / l.length : -120); return [Math.round(f), +(v - Math.max(side(six.slice(Math.max(0, i - 5), Math.max(0, i - 1))), side(six.slice(i + 2, i + 6)))).toFixed(1)]; }).filter(([f, v]) => f > 700 && v > 6);
   let sum = 0, sq = 0, pk = 0; for (const v of x) { sum += v; sq += v * v; pk = Math.max(pk, Math.abs(v)); }
   const rms = Math.sqrt(sq / x.length), short = L.short.filter((v) => v > -60).sort((a, b) => a - b), side = ch[1] ? ch[0].reduce((s, v, i) => s + (v - ch[1][i]) ** 2, 0) / 4 / x.length : 0;
   return { lufs: +L.i.toFixed(1), lra: +((short[Math.floor(short.length * 0.95)] ?? 0) - (short[Math.floor(short.length * 0.1)] ?? 0)).toFixed(1), truePeak: +truePeak(ch).toFixed(1), crest: +(20 * Math.log10(pk / (rms + 1e-9))).toFixed(1), dc: +(sum / x.length).toExponential(1), width: +(Math.sqrt(side) / (rms + 1e-9)).toFixed(2),

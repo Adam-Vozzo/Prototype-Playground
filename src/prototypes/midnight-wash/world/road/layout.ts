@@ -1,5 +1,6 @@
 import type { Leg } from '../../core/leg';
 import { Rng, hash, smooth } from '../../core/rng';
+import { landmarks, quarter } from '../places/inner';
 
 /**
  * Where the road's own structure is, so scenery can stand beside it. Pure sums: no meshes, safe to call from anywhere.
@@ -35,7 +36,7 @@ export function oppositeSpans(leg: Leg): [number, number][] {
   return out;
 }
 export const opposite = (leg: Leg, s: number): boolean => oppositeSpans(leg).some(([a, b]) => s >= a && s <= b);
-/** A tall wall on the median hides each end of the opposite carriageway. */
+/** A low wall on the median hides each end of the opposite carriageway. */
 export const veiled = (leg: Leg, s: number): boolean => oppositeSpans(leg).some(([a, b]) => (s > a - 95 && s < a + 20) || (s > b - 150 && s < b + 10));
 
 /** Touge: which side the mountain rises on. At a fork it's the outside of each branch, so the wedge between stays open. */
@@ -82,18 +83,30 @@ export function roadTakes(leg: Leg, s: number, d: number, r = 0): boolean {
   return false;
 }
 
-/** A sound wall on top of the barrier, by whole chunks. */
-export function walled(leg: Leg, s: number, side: -1 | 1): boolean {
-  if (leg.inTunnel(s)) return false;
-  if (side > 0 && veiled(leg, s)) return true;
-  const p = leg.spec.place, i = Math.floor(s / 160);
-  if ((p !== 'inner' && p !== 'bayshore') || s < 160 || s > leg.length - 480 || (side > 0 && p === 'bayshore')) return false;
-  return (hash(`wall${i}${side}`, leg.spec.seed) % 100) < (p === 'inner' ? 34 : 16) && !crossings(leg).some((c) => Math.abs(c.s - s) < 100 && c.h > 0);
+/** Short sound walls of clear panels on the Inner loop, now and then: only beside offices and homes, never before a landmark or an open view. */
+const screens = new WeakMap<Leg, { a: number; b: number; side: -1 | 1 }[]>();
+function clearWalls(leg: Leg): { a: number; b: number; side: -1 | 1 }[] {
+  let out = screens.get(leg); if (out) return out; screens.set(leg, (out = []));
+  if (leg.spec.place !== 'inner') return out;
+  for (let i = 2; (i + 1) * 160 < leg.length - 480; i++) for (const side of [-1, 1] as const) {
+    const h = hash(`wall${i}${side}`, leg.spec.seed), a = i * 160 + 30 + (h >> 8) % 60, b = a + 44, q = quarter(leg, i, side);
+    if (h % 100 >= 26 || (q !== 'offices' && q !== 'homes') || out.some((w) => a - w.b < 260)) continue;
+    if (leg.spec.tunnels.some(([t0, t1]) => b > t0 - 40 && a < t1 + 40) || crossings(leg).some((c) => c.s > a - 60 && c.s < b + 60) || landmarks(leg).some((l) => l.s > a - 40 && l.s < b + 230)) continue;
+    out.push({ a, b, side });
+  }
+  return out;
+}
+/** What stands on the barrier: nothing, a low wall you can see over (the ends of the opposite carriageway), or a tall clear one. */
+export function walled(leg: Leg, s: number, side: -1 | 1): 'low' | 'clear' | null {
+  if (leg.inTunnel(s)) return null;
+  if (side > 0 && veiled(leg, s)) return 'low';
+  return clearWalls(leg).some((w) => w.side === side && s > w.a && s < w.b) ? 'clear' : null;
 }
 /** Every place along the leg where what stands beside the road may change: a cross-section has to fall there. */
 export function changes(leg: Leg): number[] {
   const out: number[] = [];
   for (const [a, b] of oppositeSpans(leg)) out.push(a - 95, a, a + 20, b - 150, b, b + 10);
   for (const [a, b] of leg.spec.tunnels) out.push(a, b);
+  for (const w of clearWalls(leg)) out.push(w.a, w.b);
   return out;
 }

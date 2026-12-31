@@ -2,6 +2,7 @@ import { createAudio } from '../../../lib/audio';
 import type { PlaceId } from '../core/types';
 import type { Sim } from '../sim/sim';
 import { Mix, TAKES } from './mix';
+import { rivalById } from '../run/rivals';
 import { loadWorklet, Road } from './road';
 import type { InstrumentId } from './synth';
 import type { TrackId } from './tracks';
@@ -11,6 +12,11 @@ export type Scene = 'title' | 'garage' | 'drive' | 'duel' | 'parking' | 'over' |
 export type UiSound = 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page' | 'pager';
 
 const TRACK: Record<PlaceId, TrackId> = { bayshore: 'bay', inner: 'inner', coast: 'coast', touge: 'pass' };
+const BOSS = ['bay', 'boss1', 'boss2', 'boss3'] as const satisfies readonly TrackId[];
+/** Where the morning piece starts when somebody has just been beaten to it: four bars leaning on the door. */
+const RISE = 2;
+/** Minutes after 21:00 when the last road begins and it isn't night any more. */
+const MORNING = 480;
 const UI: Record<UiSound, [InstrumentId, number]> = { move: ['pen', 0.3], pick: ['stamp', 0.5], back: ['slide', 0.36], buy: ['cassette', 0.7], deny: ['deny', 0.45], page: ['page', 0.42], pager: ['pager', 0.09] };
 /** What's in the air when the engine's off: [loop, level, pan]. */
 const AIR: Partial<Record<Scene, [InstrumentId, number, number][]>> = {
@@ -23,7 +29,14 @@ export class Player {
   private road: Road | null = null;
   private name: Scene | null = null;
   private place: PlaceId = 'bayshore';
-  private boss = false;
+  /** Which act's boss is out there, 0 for nobody. */
+  private boss: 0 | 1 | 2 | 3 = 0;
+  private round = 0;
+  /** The last one's beaten: it's getting light, whatever else happens. */
+  private morning = false;
+  /** The last boss to have settled it one way or the other. */
+  private settled = '';
+  get effort(): number { return this.road?.effort ?? 0; }
   private air: { gain: GainNode; src: AudioBufferSourceNode; pan: StereoPannerNode }[] = [];
   private airWish = 0;
   constructor(readonly ctx: BaseAudioContext, private signal: AbortSignal) { this.mix = new Mix(ctx, signal); }
@@ -31,21 +44,23 @@ export class Player {
   async load(): Promise<void> {
     const ok = loadWorklet(this.ctx), B = this.mix.bank;
     void B.need((Object.entries(TAKES) as [InstrumentId, number][]).filter(([i]) => Object.values(UI).some(([u]) => u === i)).flatMap(([i, n]) => Array.from({ length: n }, (_, k): [InstrumentId, number] => [i, k])));
-    const works = await ok; if (this.signal.aborted) return; this.road = new Road(this.mix, works, (p) => void this.mix.music.ready(TRACK[p]));
+    const works = await ok; if (this.signal.aborted) return; this.road = new Road(this.mix, works, (o) => void this.mix.music.ready(o.clock >= MORNING ? 'dawn' : o.kind === 'boss' && o.rival ? BOSS[rivalById(o.rival).boss ?? 0]! : TRACK[o.place]));
   }
   /** Everything a drive needs, made while the title's still up. */
   async prepare(place: PlaceId = 'bayshore'): Promise<void> { await this.mix.bank.need(Road.needs); await this.mix.music.ready(TRACK[place]); }
 
   /** Minutes after 21:00; the night is over at 480. */
   clock(minutes: number): void { this.mix.music.night = Math.min(1, Math.max(0, minutes / 480)); }
-  scene(name: Scene, place: PlaceId = this.place, boss = this.boss): void {
-    const was = this.name, moved = place !== this.place || boss !== this.boss; if (name === was && !moved) return;
-    this.name = name; this.place = place; this.boss = boss; const M = this.mix.music, driving = name === 'drive' || name === 'duel';
-    M.race(name === 'duel' || name === 'garage' ? 1 : 0);
-    const id: TrackId = driving ? (name === 'duel' && boss ? 'pass' : TRACK[place]) : name === 'parking' ? 'park' : name === 'dawn' ? 'dawn' : 'title';
+  scene(name: Scene, place: PlaceId = this.place, boss = this.boss, round = this.round): void {
+    const was = this.name, driving = name === 'drive' || name === 'duel'; if (!driving) { boss = 0; round = 0; if (name !== 'parking') this.settled = ''; }
+    if (driving ? was === 'dawn' && this.boss === 0 && !this.settled : name !== 'dawn') this.morning = false;
+    if (name === was && place === this.place && boss === this.boss && round === this.round) return;
+    const handed = this.boss === 3 && this.morning && !boss; this.name = name; this.place = place; this.boss = boss; this.round = round; const M = this.mix.music;
+    M.race(name === 'duel' ? Math.max(1, round) : name === 'garage' ? 1 : 0);
+    const id: TrackId = driving ? (this.morning ? 'dawn' : boss ? BOSS[boss] : TRACK[place]) : name === 'parking' ? 'park' : name === 'dawn' ? 'dawn' : 'title';
     // Into and out of slow pieces, don't wait for their bar line: it can be three seconds off.
     const slow = !driving || was === null || !(was === 'drive' || was === 'duel');
-    void M.play(id, { now: slow, fade: driving ? 1.4 : 2.4 }).then(() => { const T = M.playing; if (T && driving) void this.mix.bank.need(Road.notes(T.home)); });
+    void M.play(id, handed ? { from: RISE, fade: 1.1 } : { now: slow, fade: driving ? 1.4 : 2.4 }).then(() => { const T = M.playing; if (T && driving) void this.mix.bank.need(Road.notes(T.home)); });
     if (!driving) { this.road?.rest(); this.mix.open(name === 'over' ? 5200 : 16000, 0, 0.8); }
     void this.weather(AIR[name] ?? []);
   }
@@ -56,7 +71,13 @@ export class Player {
   }
 
   drive(sim: Sim, dt: number, engine: string): void {
-    const spec = sim.car.leg.spec; this.clock(spec.clock); this.scene(sim.duel.on ? 'duel' : 'drive', spec.place, spec.kind === 'boss');
+    const spec = sim.car.leg.spec, D = sim.duel, r = sim.rival, boss = r && (D.on || r.waiting) ? rivalById(r.id).boss ?? 0 : 0; this.clock(spec.clock);
+    for (const e of sim.events) if (e.t === 'duel' && e.phase !== 'start') { this.settled = e.rival; if (e.phase === 'win' && rivalById(e.rival).boss === 3) this.morning = true; }
+    if (spec.clock >= MORNING) this.morning = true;
+    // Before the last one's beaten there's a while when nobody's told you who's waiting: the boss's road plays the boss's tune from its first metre.
+    const due = spec.kind === 'boss' && spec.rival && !r && spec.rival !== this.settled ? rivalById(spec.rival).boss ?? 0 : 0;
+    if ((boss === 3 || due === 3) && !this.dawnAsked) { this.dawnAsked = true; void this.mix.music.ready('dawn'); }
+    this.scene(D.on ? 'duel' : 'drive', spec.place, boss || due, D.on ? D.round : 0);
     this.driven = this.ctx.currentTime; this.road?.update(sim, dt, engine);
   }
   ui(what: UiSound): void {
@@ -64,6 +85,7 @@ export class Player {
     const t = this.ctx.currentTime, n = 4 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) this.mix.shot(id, { take: Math.floor(Math.random() * 16), gain, at: t + 0.02 + k * 0.1, pan: 0.25, out: this.mix.paper });
   }
   private driven = 0;
+  private dawnAsked = false;
   /** Often. Also notices when nobody's driving any more (a page opened, the game paused) and lets the engine die away. */
   tick(): void { this.mix.music.tick(); if (this.ctx.currentTime - this.driven > 0.3) this.road?.rest(); }
   free(): void { this.road?.free(); this.road = null; for (const a of this.air) { a.src.stop(); a.src.disconnect(); a.gain.disconnect(); a.pan.disconnect(); } this.air = []; this.mix.free(); }

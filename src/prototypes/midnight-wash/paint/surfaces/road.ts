@@ -71,12 +71,12 @@ void surfRoad(int k, inout Surf s) {
     s.color *= 1.0 - 0.5 * roadBar(mod(S + 5.0, 10.0) - 5.0, 0.03) * near;
   }
   else if (k == 24) { float S = vUv2.x; s.color *= 0.78 + 0.4 * fbm(vec2(S * 0.25, vUv2.y * 6.0)); s.color = mix(s.color, s.color * vec3(0.8, 0.55, 0.4), smoothstep(0.62, 0.85, vnoise(vec2(S * 0.6, vUv2.y * 5.0))) * 0.6); }
-  else if (k == 25) { // sound wall: steel posts every 4 m, louvred panels, a band of misted glass
-    float S = vUv2.x, t = vUv2.y, near = 1.0 - smoothstep(40.0, 170.0, vDist), p = roadBar(mod(S + 2.0, 4.0) - 2.0, 0.09), glass = step(1.25, t) * step(t, 2.35);
+  else if (k == 25) { // sound wall: steel posts every 4 m, louvred panels; seed 0 has clear glass above the first metre with a few strokes of shine
+    float S = vUv2.x, t = vUv2.y, near = 1.0 - smoothstep(40.0, 170.0, vDist), p = roadBar(mod(S + 2.0, 4.0) - 2.0, 0.09), glass = step(0.85, t) * step(t, 2.95) * step(vInfo.y, 0.5);
     s.color *= 0.8 + 0.4 * fbm(vec2(S * 0.12, t * 0.7)); s.color *= 1.0 - 0.3 * near * (1.0 - glass) * step(0.5, fract(t * 7.0));
-    vec3 g = mix(uHaze * 0.9, uAmbUp * vec3(0.55, 0.8, 0.75), 0.45) * (0.8 + 0.5 * fbm(vec2(S * 0.09, t * 0.5)));
-    s.color = mix(s.color, vec3(0.05, 0.08, 0.09), glass * (1.0 - p)); s.glow = g * glass * (1.0 - p) * 0.8 / max(uElectric, 0.2);
-    s.color = mix(s.color, s.color * 0.5, max(p, max(roadBar(t - 1.25, 0.04), roadBar(t - 2.35, 0.04))));
+    float edge = max(p, max(roadBar(t - 0.87, 0.05), roadBar(t - 2.9, 0.05))), lean = S * 0.8 - t, shine = step(0.86, fract(lean * 0.23)) * step(0.35, fract(lean * 1.7)) * (1.0 - smoothstep(60.0, 140.0, vDist));
+    s.alpha = 1.0 - glass * (1.0 - step(0.3, edge)) * (1.0 - shine);
+    float gleam = glass * shine * (1.0 - edge); s.color = mix(s.color, vec3(0.75, 0.82, 0.92), gleam); s.glow += (uHaze * 0.7 + vec3(0.10, 0.12, 0.16)) * gleam; s.color *= 1.0 - 0.45 * edge;
   }
   else if (k == 26) { // tunnel lining: small tiles below, soot above, a coloured band to steer by
     float S = vUv2.x, t = vUv2.y, h = vRoad.z, near = 1.0 - smoothstep(14.0, 60.0, vDist);

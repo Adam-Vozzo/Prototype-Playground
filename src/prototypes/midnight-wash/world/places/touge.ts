@@ -75,13 +75,16 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   const sides = [-1, 1] as const, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
   for (const side of sides) if (!wedge(side)) { layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085] }); yield; }
 
+  /** Lowest a leaf may hang beside s: 6.8 m up wherever it would be over the tarmac. */
+  const floorAt = (s: number) => { const f = leg.at(s), C = Math.cos(f.heading), N = Math.sin(f.heading), bend = Math.abs(f.curv); return (x: number, z: number, size: number): number => { const dx = x - f.x, dz = z - f.z, a = dx * N - dz * C, d = Math.abs(dx * C + dz * N); return d - size - bend * a * a * 0.5 > f.half + 0.3 ? -1e9 : f.y + 6.8 + Math.abs(f.slope) * 6; }; };
+
   // ── The verge: near things rushing past are what speed looks like.
   const v = rng.fork('verge');
   for (const side of sides) {
     const hill = side === hillAt;
     for (let s = from + v.next(); s < to; s += v.range(0.55, 1.15)) {
-      const w = wood(s), kind = hill ? w.hill : w.valley, deep = v.next(), out = (hill ? 0.75 : 0.9) + deep * deep * (hill ? 7 : 4), h = spot(s, side, out, 0.2, 0.55);
-      const pick = v.next(), k = v.range(0.75, 1.3), seed = v.next(); if (due(1)) yield;
+      const w = wood(s), kind = hill ? w.hill : w.valley, deep = v.next(), k = v.range(0.75, 1.3), out = 0.1 + k + deep * deep * (hill ? 7 : 4), h = spot(s, side, out, 0.2, 0.55);
+      const pick = v.next(), seed = v.next(); if (due(1)) yield;
       if (h === null) continue;
       const [x, y, z] = p as [number, number, number];
       if (!hill && kind === 'open') { if (pick < 0.62) stand(m, x, y - 0.1, z, 1.05 * k, 1.2 * k, v.pick(LEAF.SUSUKI), tone(GREEN.grass, v), seed, 0.5, PLUME); else stand(m, x, y - 0.1, z, 0.9 * k, 0.75 * k, v.pick(LEAF.TUFT), tone(GREEN.grass, v), seed, 0.4); }
@@ -97,23 +100,22 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   const r = rng.fork('woods');
   for (const side of sides) for (let s = from + r.range(0, 6); s < to; s += r.range(9, 14)) {
     if (wood(s).hill !== 'arch' || leg.inTunnel(s) || spot(s, side, 2.4, 1, 1.2) === null) continue;
-    if (due(26)) yield; const f = leg.at(s), k = -side, reach = r.range(3.5, 5.5), over = f.y;
-    broad(m, r, p[0]!, p[1]!, p[2]!, r.range(15, 18), GREEN.camphor, { lean: [Math.cos(f.heading) * k * reach, Math.sin(f.heading) * k * reach], floor: (x, z, size) => {
-      const d = Math.abs((x - f.x) * Math.cos(f.heading) + (z - f.z) * Math.sin(f.heading)); return d - size > f.half + 0.6 ? -1e9 : over + 6.8 + Math.abs(f.slope) * 6; } });
+    if (due(26)) yield; const f = leg.at(s), k = -side, reach = r.range(3.5, 5.5);
+    broad(m, r, p[0]!, p[1]!, p[2]!, r.range(15, 18), GREEN.camphor, { lean: [Math.cos(f.heading) * k * reach, Math.sin(f.heading) * k * reach], floor: floorAt(s) });
   }
   // ── The wood, near rows then far.
   for (const side of sides) {
     const hill = side === hillAt;
     for (const [a, b, gap] of [[3, 9, 6], [9, 20, 4], [20, 36, 4], [36, 66, 5], [66, 130, 8]] as const) for (let s = from + r.next() * gap; s < to; s += gap * r.range(0.6, 1.4)) {
-      const w = wood(s), kind = hill ? w.hill : w.valley, out = r.range(a, b), near = b <= 20, skip = r.next(); if (due(near ? 11 : 2)) yield;
+      const w = wood(s), kind = hill ? w.hill : w.valley, out = Math.max(r.range(a, b), kind === 'bamboo' ? 5.8 : 0), near = b <= 20, skip = r.next(); if (due(near ? 11 : 2)) yield;
       if (kind === 'open' && skip < (near ? 0.95 : b <= 36 ? 0.8 : 0.35)) continue;
       if (!hill && near && skip < 0.3) continue;
       if (spot(s, side, out, 1.5) === null) continue;
       const [x, y, z] = p as [number, number, number], flat = 0.7 + 0.3 * height(leg, s);
       if (b === 130) { const k = r.range(12, 17); stand(m, x, y - 5, z, k, k, r.pick(LEAF.FOREST), tone(GREEN.sugi, r), r.next()); }
       else if (kind === 'bamboo' && b <= 36) for (let i = 0; i < (near ? 2 : 1); i++) card(m, x + r.range(-2, 2), y + 6.3, z + r.range(-2, 2), 3.6, 7.2, r.pick(LEAF.CULMS), tone(GREEN.bamboo, r), r.next(), 0, 1, 0, 0.4);
-      else if (kind !== 'cedar' && r.chance(0.8)) broad(m, r, x, y, z, r.range(9, 15) * flat, r.chance(0.1) ? (r.chance(0.5) ? GREEN.maple : GREEN.gold) : GREEN.broad, { near: b <= 9 || (near && r.chance(0.4)), cells: r.chance(0.3) ? LEAF.MAPLE : LEAF.BROAD });
-      else sugi(m, r, x, y, z, r.range(17, 27) * flat, near);
+      else if (kind !== 'cedar' && r.chance(0.8)) broad(m, r, x, y, z, r.range(9, 15) * flat, r.chance(0.1) ? (r.chance(0.5) ? GREEN.maple : GREEN.gold) : GREEN.broad, { floor: near ? floorAt(s) : undefined, near: b <= 9 || (near && r.chance(0.4)), cells: r.chance(0.3) ? LEAF.MAPLE : LEAF.BROAD });
+      else sugi(m, r, x, y, z, r.range(17, 27) * flat, near, near ? floorAt(s) : undefined);
     }
     // Undergrowth between the trunks.
     for (let s = from; s < to; s += 2.2) { const out = r.range(4, 26); if (due(1)) yield; if (spot(s, side, out, 0.6, 0.9) === null) continue; const k = r.range(0.9, 1.8), pick = r.next(); stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.9 * k, r.pick(pick < 0.4 ? LEAF.FERN : pick < 0.8 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.4 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.1); }

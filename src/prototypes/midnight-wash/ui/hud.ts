@@ -187,8 +187,8 @@ export class Hud {
       case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to race ${who === 'Madam' ? 'Kuroda' : who}`];
       case 'slide': return m === 'touch' ? ['Hold ', P('slide'), ' while steering hard to slide'] : ['Hold ', P('slide'), ' into a corner to slide'];
       case 'heat': return ['Engine’s hot. Ease off the boost, find clean air.'];
-      case 'fork': return ['Two roads. Keep to the side you want.'];
-      case 'duel': return ['Get in front. Whoever’s behind loses spirit.'];
+      case 'fork': return ['Two roads. Pick a side.'];
+      case 'duel': return ['Whoever’s behind loses spirit'];
       case 'cargo': return ['Something fragile’s aboard. Brake gently, hit nothing.'];
       case 'law': return ['Police about. Near misses pay triple, and get noticed.'];
     }

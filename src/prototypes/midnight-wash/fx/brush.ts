@@ -33,7 +33,7 @@ export const BEYOND = /* glsl */ `
 uniform vec3 uRoadUp;
 float beyond(vec3 at, float h, vec4 clip) {
   vec3 ray = at - cameraPosition; float eye = h - dot(ray, uRoadUp), k = eye > h + 0.02 ? eye / (eye - h) : 9.0; // eye: the camera's height over the same road
-  float z = -clip.w * clamp(k * 0.98, 0.25, 1.0 + 14.0 / max(clip.w, 0.1)); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * clip.w;
+  float z = -clip.w * clamp(k * 0.98 - 0.55 / max(clip.w, 0.1), 0.25, 1.0 + 16.0 / max(clip.w, 0.1)); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * clip.w;
 }
 `;
 
@@ -47,7 +47,7 @@ void shine(vec3 c, float a) { oColor = vec4(c * a, a * 0.85); oGuide = vec4(0.0)
 
 /** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–29 lie flat on the road, 30+ are strokes on the picture itself. */
 export const S = {
-  PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6, INK: 7,
+  PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6,
   SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, ROOST: 14, SWISH: 15,
   RING: 20, SHEET: 21,
   SPEED: 30, STREAK: 31, BLOT: 33,
@@ -86,7 +86,10 @@ void main() {
     w = iAt.xyz + (fwd * q.y * iLife.z + side * q.x) * size;
   }
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
-  if (kind < 2.5 || kind == ${S.ROOST}.0) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
+  // Dust from a knock stays where it is; so does smoke squeezed against a wall.
+  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.ROOST}.0;
+  if (ours) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
+  else if (kind < 0.5) { float z = min(v.z + size, -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // whole, not sliced by the wall
   if (vAlpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   vec3 lamp = lampLight(iRoad.xyz, vec3(0.0, 1.0, 0.0)); lamp /= 1.0 + 0.9 * max(lamp.r, max(lamp.g, lamp.b)); // right under a lamp it warms, never burns out
   // A lit tone that takes the lamp's colour and a shade tone that keeps the night's.
@@ -160,13 +163,12 @@ void main() {
     if (a < 0.01) discard;
     lay(c, a, smoothstep(0.35, 0.8, a));
   } else if (k == ${S.SPRAY}) {
-    // Water beaten to mist: two pale washes one inside the other, bleeding at the edge, with flecks flicked off the brush.
+    // Water beaten to mist: two pale washes one inside the other, bleeding at the edge.
     float n = vnoise(q * 1.5 + vec2(seed * 50.0, fr * 0.13)) * 0.65 + vnoise(q * 3.7 + vec2(seed * 20.0, -fr * 0.21)) * 0.35, r = length(q);
     float w = 1.0 - r + (n - 0.5) * 0.95 - t * 0.35, soft = 0.1 + 0.25 * t;
     float a = (0.42 * smoothstep(0.12, 0.12 + soft, w) + 0.36 * smoothstep(0.5, 0.5 + soft, w)) * smoothstep(1.0, 0.7, r);
-    float fleck = step(0.8, vnoise(q * 13.0 + vec2(seed * 80.0, fr * 2.3))) * smoothstep(1.0, 0.8, r) * smoothstep(0.35, 0.6, r) * (1.0 - t);
-    a = vAlpha * max(a * (1.0 - smoothstep(0.45, 1.0, t)), fleck * 0.8); if (a < 0.01) discard;
-    lay(mix(vShade, vLit, clamp(smoothstep(0.4, 0.6, n * 0.6 + q.y * 0.3 + 0.25) * 0.75 + fleck, 0.0, 1.0)), a, 0.0);
+    a = vAlpha * a * (1.0 - smoothstep(0.45, 1.0, t)); if (a < 0.01) discard;
+    lay(mix(vShade, vLit, smoothstep(0.4, 0.6, n * 0.6 + q.y * 0.3 + 0.25) * 0.75), a, 0.0);
   } else if (k == ${S.ROOST}) {
     float y = q.y * 0.5 + 0.5, bend = q.x - (y - 1.0) * y * 0.8, w = 0.12 + 0.5 * y * (1.35 - y);
     float cut = vnoise(vec2(q.x * 7.0 + seed * 30.0, y * 3.2 - fr * 1.4)), d = abs(bend) / w;
@@ -182,9 +184,6 @@ void main() {
     vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float flip = 0.25 + 0.75 * abs(sin(fr * 1.7 + seed * 20.0));
     if (abs(p.x) + abs(p.y) / flip * 0.7 > 0.8 + 0.2 * p.x) discard;
     lay(mix(vShade, vLit, step(0.5, flip)), vAlpha * (1.0 - smoothstep(0.8, 1.0, t)), 0.0);
-  } else if (k == ${S.INK}) {
-    vec2 ink = inkBloom(q, seed, t); if (ink.x < 0.01) discard;
-    lay(vHue * mix(1.1, 0.6, ink.y), ink.x * vAlpha, 0.0);
   } else if (k == ${S.RING}) {
     float r = length(q), e = mix(0.35, 0.95, sqrt(floor(t * 4.0) / 4.0 + 0.1)), w = mix(0.2, 0.07, t);
     float a = smoothstep(w, w * 0.45, abs(r - e)) * step(0.22, vnoise(vec2(atan(q.y, q.x) * 2.0 + 7.0, seed * 40.0 + fr))) + step(r, 0.16) * step(t, 0.25);

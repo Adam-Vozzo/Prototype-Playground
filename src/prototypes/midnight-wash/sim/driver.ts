@@ -94,20 +94,27 @@ export class Driver {
     // Pick a place across the road.
     if ((this.driftAt -= M.think) < 0) { this.drift = this.rng.range(-1, 1) * M.wander; this.driftAt = this.rng.range(0.6, 2); }
     L.at(c.s + v * 0.6, F);
-    const half = Math.min(F.half, L.at(c.s, F).half), wall = half - CAR_WIDTH / 2 - 0.35, open = nose(L, c.s + v * 0.5, CAR_WIDTH / 2);
+    const half = Math.min(F.half, L.at(c.s, F).half), wall = half - CAR_WIDTH / 2 - 0.5, open = nose(L, c.s + v * 0.5, CAR_WIDTH / 2);
     // Out, in, out: wide before the bend, tight through it.
     const near = clamp(1 - bendAt / (v * 1.1 + 12), 0, 1), sharp = clamp(Math.abs(bendK) * v * v / 9, 0, 1);
     const apex = Math.sign(bendK) * lerp(-0.45, 0.7, near) * wall * sharp;
     const way = this.branch ?? (c.d < 0 ? 0 : 1);
     let best = 1e9, pick = c.d, held = 1e9;
     const lanes = forward(L), N = two ? 11 : 13, fork = L.next.length > 1 && c.s > L.length - 420 - (this.branch === null ? 0 : 200);
+    // When the first one in the way is behind us: whoever comes after that can be dodged then.
+    let past = 1e9;
+    for (const q of seen) { if (!linked(q.b.leg, L)) continue; const gap = along(q.b) - me, close = v - q.v; if (close > 0.5 && gap > (q.l + 4.4) / 2) past = Math.min(past, (gap + (q.l + 4.4) / 2) / close); }
     for (let i = 0; i <= N; i++) {
       const d = i === N ? clamp(c.d, -wall, wall) : lerp(-wall, wall, i / (N - 1));
       if (open > 0 && Math.abs(d) < open) continue;
-      let cost = Math.abs(d - c.d) * 0.22 + Math.abs(d - this.aim) * 0.16 + Math.max(0, Math.abs(d) - wall + 0.7) * 1.4;
+      let cost = Math.abs(d - c.d) * 0.22 + Math.abs(d - this.aim) * 0.16 + Math.max(0, Math.abs(d) - wall + 0.8) * 5;
       if (sharp > 0.1) cost += Math.abs(d - apex) * 0.4 * M.line;
       if (this.wish !== null) cost += Math.abs(d - this.wish) * this.wishWeight;
-      if (fork && (way ? d < 0.6 : d > -0.6)) cost += clamp((c.s - L.length + (this.branch === null ? 420 : 620)) / 90, 0.3, 5) * (1 + Math.abs(d) * 0.4);
+      if (fork) {
+        // Well over to your side by the split, and sooner behind somebody than on the wrong road.
+        const wrong = (way ? 1 : -1) * d, close = clamp((c.s - L.length + (this.branch === null ? 420 : 620)) / 90, 0.3, 5), deep = clamp((c.s - L.length + 260) / 130, 0.6, 2.4);
+        if (wrong < deep) cost += (close + (this.branch !== null && c.s > L.length - 260 ? 16 : 0)) * (wrong < 0.6 ? 1 + Math.abs(d) * 0.4 : (0.8 * (deep - wrong)) / deep);
+      }
       if (two && !fork) cost += Math.max(0, d + 0.9) * 0.55 + (Math.abs(bendK) > 1 / 160 ? Math.max(0, d - 0.3) * 0.9 : 0);
       else if (!sharp) { let off = 9; for (let l = 0; l < lanes; l++) off = Math.min(off, Math.abs(L.lane(l) - d)); cost += off * 0.12; }
       let block = 1e9;
@@ -122,6 +129,7 @@ export class Driver {
         if (nose_ < 0 || close < 0.5) { if (nose_ > 0 && nose_ < 6 && Math.abs(lat - d) < half) cost += 0.4; continue; }
         const t = nose_ / close; if (t > M.sight) continue;
         const at = lat + q.b.vd * Math.min(t, 1) * 0.6, miss = Math.abs(at - d) - half;
+        const shift = half + M.room - Math.abs(at - d); if (shift > 0 && t - past > (0.55 + M.think + 2 * Math.sqrt(shift / 15)) * (1 + 0.6 * sharp)) { cost += 0.5; continue; }
         const urgent = (M.sight - t) / M.sight;
         // Could we be clear of it by then, coming from where we are?
         const need = half + 0.15 - Math.abs(at - c.d), same = Math.sign(d - at) === Math.sign(c.d - at) || Math.abs(c.d - at) < 0.3;

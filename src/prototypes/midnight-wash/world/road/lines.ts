@@ -1,4 +1,4 @@
-import { FORK_RUN, GORE, halfWidth, JOIN_RUN, LANE, type Leg } from '../../core/leg';
+import { FORK_RUN, GORE, halfWidth, JOIN_RUN, LANE, ONE_WAY, type Leg } from '../../core/leg';
 import { clamp, lerp } from '../../core/rng';
 
 /** What's painted along a strip of tarmac. Stored in aInfo.x (times 16 / 255) and drawn by paint/surfaces/road.ts. */
@@ -16,7 +16,7 @@ export const ISLAND_RUN = 150;
  */
 export function strips(leg: Leg, s: number, half: number, at: number, curvy: boolean): Strip[] {
   const n = leg.spec.lanes, L = leg.length, w = (n * LANE) / 2, lines: { d: number; t: number }[] = [];
-  const inside = leg.inTunnel(at), mid = leg.spec.twoWay ? (curvy || inside ? LINE.ORANGE : LINE.CENTRE) : inside ? LINE.ORANGE : LINE.LANE;
+  const inside = leg.inTunnel(at), oneWay = (leg.next.length > 1 && at > L - ONE_WAY.before) || (!!leg.twin && at < ONE_WAY.after), mid = leg.spec.twoWay && !oneWay ? (curvy || inside ? LINE.ORANGE : LINE.CENTRE) : inside ? LINE.ORANGE : LINE.LANE;
   if (leg.next.length > 1 && at >= L - FORK_RUN) {
     const end = leg.at(L).half, k = clamp((half - leg.half) / Math.max(0.01, end - leg.half), 0, 1), isle = at > L - ISLAND_RUN, open = isle ? clamp((s - (L - ISLAND_RUN)) / ISLAND_RUN, 0, 1) : 0;
     const [a, b] = leg.next as [Leg, Leg], mouth = Math.max(halfWidth(a.spec), halfWidth(b.spec));
@@ -53,7 +53,8 @@ export function strips(leg: Leg, s: number, half: number, at: number, curvy: boo
 /** Places along the leg where the layout may change, so a cross-section has to fall there. */
 export function breaks(leg: Leg): number[] {
   const L = leg.length, out = [JOIN_RUN * 0.6, JOIN_RUN];
-  if (leg.next.length > 1) out.push(L - FORK_RUN, L - 170, L - ISLAND_RUN);
+  if (leg.next.length > 1) out.push(L - ONE_WAY.before, L - FORK_RUN, L - 170, L - ISLAND_RUN);
+  if (leg.twin) out.push(ONE_WAY.after);
   for (const [a, b] of leg.spec.tunnels) out.push(a, b);
   return out;
 }

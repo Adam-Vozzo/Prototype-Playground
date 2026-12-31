@@ -11,13 +11,13 @@ class Path {
   legs = new Array<Leg | null>(N).fill(null);
   /** s, d, h, power, age, stroke coordinate, sideways speed */
   v = new Float32Array(N * 7);
-  head = 0; count = 0; since = 1; run = 0; seed = Math.random();
+  head = 0; count = 0; since = 1; run = 0; throw = 0; seed = Math.random();
   push(leg: Leg, s: number, d: number, h: number, power: number, fling: number): void {
     this.head = (this.head + 1) % N; this.count = Math.min(N, this.count + 1);
     const o = this.head * 7, V = this.v; this.legs[this.head] = leg;
     V[o] = s; V[o + 1] = d; V[o + 2] = h; V[o + 3] = power; V[o + 4] = 0; V[o + 5] = this.run; V[o + 6] = fling;
   }
-  clear(): void { this.count = 0; this.since = 1; }
+  clear(): void { this.count = 0; this.since = 1; this.throw = 0; }
 }
 
 /**
@@ -67,14 +67,16 @@ void main() {
 
   /** Draw one lamp's ribbon. `speed`: the car's, `hold`: how much of it the paint keeps, `life`: seconds until it's dry, `fling`: m/s it leaves the lamp sideways, `wash`: the least its light shows on the road. */
   lamp(i: number, leg: Leg, s: number, d: number, h: number, power: number, warm: number, speed: number, hold: number, life: number, width: number, fling: number, wash: number, eye: THREE.Vector3, dt: number): void {
-    const p = this.paths[i]!, V = p.v; p.since += dt; p.run += speed * (1 - hold) * dt; const settle = Math.exp(-dt / 0.2);
+    const p = this.paths[i]!, V = p.v; p.since += dt; p.run += speed * (1 - hold) * dt; const settle = Math.exp(-dt / 0.2), ease = 0.5 * (1 - Math.exp(-dt * 40)); p.throw += (fling - p.throw) * (1 - Math.exp(-dt / 0.08));
     for (let k = 0; k < p.count; k++) { const o = ((p.head - k + N) % N) * 7; V[o]! += speed * hold * dt; V[o + 4]! += dt; V[o + 1]! += V[o + 6]! * dt; V[o + 6]! *= settle; V[o + 2]! += dt * 0.1; }
+    // Wet paint pulls itself smooth: a knock leaves a bend, not a step.
+    for (let k = 1; k < p.count - 1; k++) { const o = ((p.head - k + N) % N) * 7, a = ((p.head - k + 1 + N) % N) * 7, b = ((p.head - k - 1 + N) % N) * 7; if (p.legs[a / 7] === p.legs[b / 7]) V[o + 1]! += ((V[a + 1]! + V[b + 1]!) / 2 - V[o + 1]!) * ease; }
     while (p.count && V[((p.head - p.count + 1 + N) % N) * 7 + 4]! > life) p.count--;
-    if (dt > 0 && p.since >= GAP) { p.since = Math.min(p.since - GAP, GAP); p.push(leg, s, d, h, power, fling); }
+    if (dt > 0 && p.since >= GAP) { p.since = Math.min(p.since - GAP, GAP); p.push(leg, s, d, h, power, p.throw); }
     if (p.count < 2) return; let most = power; for (let k = 0; k < p.count; k++) most = Math.max(most, V[((p.head - k + N) % N) * 7 + 3]!);
     if (most < 0.08 && shared.uElectric.value < 0.1) return;
     for (let layer = most > 0.08 ? 0 : 1; layer < 2; layer++) {
-      const from = this.nv; let px = 0, py = 0, pz = 0, ox = 0, oy = 0, oz = 0, rows = 0;
+      const from = this.nv; let px = 0, py = 0, pz = 0, ox = 0, oy = 0, oz = 0, qx = 0, qy = 0, qz = 0, rows = 0;
       for (let k = -1; k < p.count; k++) {
         const o = ((p.head - Math.max(k, 0) + N) % N) * 7, live = k < 0;
         const L = live ? leg : p.legs[(p.head - k + N) % N]!, age = live ? 0 : V[o + 4]! / life, pw = live ? power : V[o + 3]!;
@@ -84,6 +86,8 @@ void main() {
         else {
           // Turned to face you, like a brush stroke on the glass.
           let tx = live ? -at.fx : x - px, ty = live ? -at.fy : y - py, tz = live ? -at.fz : z - pz; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+          // A knock throws the lamp sideways between two points: the brush keeps its line instead of turning into a slab.
+          if (rows > 0) { tx = qx * 0.7 + tx * 0.3; ty = qy * 0.7 + ty * 0.3; tz = qz * 0.7 + tz * 0.3; const e = Math.hypot(tx, ty, tz) || 1; tx /= e; ty /= e; tz /= e; } qx = tx; qy = ty; qz = tz;
           const ex = eye.x - x, ey = eye.y - y, ez = eye.z - z; wx = ty * ez - tz * ey; wy = tz * ex - tx * ez; wz = tx * ey - ty * ex; const m = Math.hypot(wx, wy, wz) || 1; wx /= m; wy /= m; wz /= m;
           // A brush can't flip over: turn it gradually, whichever way the line doubles back.
           if (rows > 0) { if (wx * ox + wy * oy + wz * oz < 0) { wx = -wx; wy = -wy; wz = -wz; } wx = ox * 0.6 + wx * 0.4; wy = oy * 0.6 + wy * 0.4; wz = oz * 0.6 + wz * 0.4; const e = Math.hypot(wx, wy, wz) || 1; wx /= e; wy /= e; wz /= e; }

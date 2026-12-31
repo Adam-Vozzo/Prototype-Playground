@@ -28,12 +28,13 @@ void main() {
   vQ = position.xy; vA = 0.0; vI = vec4(rain ? 0.0 : 1.0, iSeed.w, floor(uFrame + iSeed.w * 9.0), rank); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0);
   if (rain ? rank > uPour : rank > uLeaf.x) return;
   // The box is wrapped in the camera's own directions, so nothing is wasted behind you.
-  vec3 p = mod(iSeed.xyz * B + (rain ? uFell : uBlew), B) - vec3(B.x * 0.5, 2.6, -0.6); p.z = p.z; 
+  vec3 p = mod(iSeed.xyz * B + (rain ? uFell : uBlew), B) - vec3(B.x * 0.5, 2.6, -0.6);
   vec3 local, ax; float w;
   if (rain) {
     ax = uRush * (0.7 + 0.6 * iSeed.w); float dist = length(p); w = 0.005 + dist * 0.0012;
     vec3 side = cross(ax, p); side /= max(length(side), 1e-3); local = p + ax * position.y + side * position.x * w * 1.5;
     vA = smoothstep(1.6, 4.5, p.z) * smoothstep(B.z, B.z * 0.55, p.z) * (0.3 + 0.45 * iSeed.w);
+    if (p.z < 8.5 && abs(p.x) < 1.5) vA = 0.0; // none between you and your own car: its ink would show through the stroke
   } else {
     float ph = uFrame / 12.0 * (1.5 + iSeed.w * 2.0) + iSeed.x * 20.0, fr = vI.z; p += vec3(sin(ph), cos(ph * 1.3) * 0.5, 0.0) * uLeaf.z;
     float turn = iSeed.y * 6.28 + floor(uFrame + iSeed.w * 9.0) * (iSeed.x - 0.5) * 1.3, c = cos(turn), s = sin(turn); vec2 q = vec2(position.x, position.y * 2.0 - 1.0);
@@ -53,8 +54,8 @@ void main() {
     float dry = step(0.24 + 0.22 * y, vnoise(vec2(y * 9.0 + vI.y * 60.0, vQ.x * 1.4 + vI.y * 9.0)) + 0.12);
     lay(vC, vA * dry, 0.0); return;
   }
-  float cut = vQ.y > 0.0 && uLeaf.z < 0.45 ? 0.0 : step(vQ.y, 0.95) * 0.0; vec2 q = vQ;
-  float leaf = abs(q.x) - (1.0 - q.y * q.y) * 0.62 + (q.y > 0.55 ? 0.35 * (0.3 - abs(q.x)) : 0.0) + cut; if (leaf > 0.0) discard;
+  vec2 q = vQ;
+  float leaf = abs(q.x) - (1.0 - q.y * q.y) * 0.62 + (q.y > 0.55 ? 0.35 * (0.3 - abs(q.x)) : 0.0); if (leaf > 0.0) discard;
   lay(vC * (q.x > 0.02 ? 0.72 : 1.0), vA, 0.0);
 }`, { ...fxUniforms, ...this.u });
     this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;

@@ -1,5 +1,6 @@
 // Drives whole nights headless with pilots of different skill, through the real Game, and fails if a limit is broken.
 //   node scripts/midnight-wash/test-run.mjs [players = 24] [nights each = 5]
+//   node scripts/midnight-wash/test-run.mjs --patrols [players] [nights]   everyone takes the road with the police on it
 //   node scripts/midnight-wash/test-run.mjs --parts [nights per part = 24]   what each part is worth, fitted from the start
 import { rolldown } from 'rolldown';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -38,7 +39,7 @@ function drive(K, game, who, rng, only) {
       for (const x of shop.items) if (!['patch', 'full', 'more'].includes(x.id) && x.price <= run.cash - 6000) run.buy(x.id, sim);
       o.spent += had - run.cash; game.leave(); o.menus += 25; continue;
     }
-    if (c.leg.spec.id !== legId) { if (legId) { o.legT.push(o.t - legAt); if (lastKind !== 'parking') o.roads.push([lastPlace, o.t - legAt]); } lastPlace = c.leg.spec.place; lastKind = c.leg.spec.kind; if (lastKind === 'patrol') o.law.push({ place: lastPlace, act: Math.ceil(K.legNo(c.leg.spec.id) / 4), chased: 0, caught: 0 }); legAt = o.t; legId = c.leg.spec.id; const two = run.plan.after(legId); if (!two.length && K.legNo(legId) <= K.LEGS) o.stuck = `no road after ${legId}`; const rest = two.findIndex((l) => l.kind === 'parking'), duel = two.findIndex((l) => l.kind === 'duel'); branch = rest >= 0 && (c.body < c.stats.bodyMax * 0.55 || run.cash > 13000) ? rest : duel >= 0 && rng.chance(0.65) ? duel : rng.int(0, 1); }
+    if (c.leg.spec.id !== legId) { if (legId) { o.legT.push(o.t - legAt); if (lastKind !== 'parking') o.roads.push([lastPlace, o.t - legAt]); } lastPlace = c.leg.spec.place; lastKind = c.leg.spec.kind; if (lastKind === 'patrol') o.law.push({ place: lastPlace, act: Math.ceil(K.legNo(c.leg.spec.id) / 4), chased: 0, caught: 0 }); legAt = o.t; legId = c.leg.spec.id; const two = run.plan.after(legId); if (!two.length && K.legNo(legId) <= K.LEGS) o.stuck = `no road after ${legId}`; const rest = two.findIndex((l) => l.kind === 'parking'), duel = two.findIndex((l) => l.kind === 'duel'); const cops = two.findIndex((l) => l.kind === 'patrol'); branch = workerData.patrols && cops >= 0 ? cops : rest >= 0 && (c.body < c.stats.bodyMax * 0.55 || run.cash > 13000) ? rest : duel >= 0 && rng.chance(0.65) ? duel : rng.int(0, 1); }
     const a = K.along(c), foe = sim.rival, gap = foe ? K.along(foe) - a : 1e9;
     D.branch = branch; D.wish = null; D.cap = 1e9; D.manner.room = P.room; let flash = false;
     if (foe?.waiting && gap < 60 && gap > -90) flash = Math.floor(o.t * 2) !== Math.floor((o.t - dt) * 2);
@@ -72,7 +73,7 @@ if (!isMainThread) {
   if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id)]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
   else for (const who of Object.keys(PILOTS)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
   const t0 = Date.now();
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(3, cpus().length - 1)) }, () => new Promise((done, fail) => { const w = new Worker(new URL(import.meta.url), { workerData: { file } }); const go = () => w.postMessage(jobs.shift() ?? null); w.on('message', (m) => { results.push(m); go(); }); w.on('error', fail); w.on('exit', done); go(); })));
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(3, cpus().length - 1)) }, () => new Promise((done, fail) => { const w = new Worker(new URL(import.meta.url), { workerData: { file, patrols: args.includes('--patrols') } }); const go = () => w.postMessage(jobs.shift() ?? null); w.on('message', (m) => { results.push(m); go(); }); w.on('error', fail); w.on('exit', done); go(); })));
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), pct = (a, f) => `${Math.round((100 * a.filter(f).length) / Math.max(1, a.length))}%`, bad = [], check = (ok, what) => { if (!ok) bad.push(what); };
   const all = results.flatMap((r) => r.nights); for (const n of all) if (n.stuck) check(false, `dead end: ${n.stuck}`);
   if (parts) {

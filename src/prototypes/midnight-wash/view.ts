@@ -22,7 +22,7 @@ export class View {
   you: CarModel; rival: CarModel | null = null;
   private night = new Night();
   private rivalId = '';
-  private traffic = makeTraffic();
+  private traffic = grounded(makeTraffic());
   private p = [0, 0, 0];
   /** The rest area, made the first time you pull in. Shown instead of the road while `parked`. */
   private rest: Parking | null = null; private parked = false; private parkTime = 0;
@@ -31,11 +31,11 @@ export class View {
 
   constructor(canvas: HTMLCanvasElement, private game: Game) {
     this.painter = new Painter(canvas);
-    this.you = makeCar({ id: 'hachi' });
+    this.you = grounded(makeCar({ id: 'hachi' }));
     this.scene.add(this.world.root, this.you.root, this.traffic.root, this.fx.root);
   }
   /** Swap the player's car. */
-  drive(look: CarLook): void { this.scene.remove(this.you.root); this.you.dispose(); this.you = makeCar(look); this.scene.add(this.you.root); }
+  drive(look: CarLook): void { this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look)); this.scene.add(this.you.root); }
   /** The sim was replaced. */
   reset(): void { this.night.snap(); this.world.clear(); this.fx.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
@@ -77,7 +77,7 @@ export class View {
     shared.uTime.value += dt; shared.uWet.value = spec.weather.wet; shared.uRain.value = spec.weather.rain;
     shared.uTunnel.value += ((c.leg.inTunnel(c.s + 8) ? 1 : 0) - shared.uTunnel.value) * Math.min(1, dt * 6);
     this.stand(this.you, c, dt);
-    if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = makeCar(rivalLook(sim.rival.id)); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
+    if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id))); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
     this.traffic.update(sim.traffic, dt);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
@@ -87,12 +87,15 @@ export class View {
     shared.uBeamDir.value.set(Math.sin(a), f.slope - 0.055, -Math.cos(a)).normalize(); shared.uBeam.value = c.flash > 0 ? 2.4 : 1;
     { const ch = Math.cos(f.heading), sh = Math.sin(f.heading); shared.uRoadAt.value.copy(this.you.root.position); shared.uRoadUp.value.set(f.bank * ch - sh * f.slope, 1, ch * f.slope + f.bank * sh).normalize(); }
     this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt);
-    this.world.frame(sim.leg, c.s, this.night.at, c.speed);
+    this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
   size(w: number, h: number): void { this.painter.resize(w, h); this.chase.camera.aspect = w / h; }
   draw(): void { this.painter.render(this.scene, this.chase.camera); }
   dispose(): void { this.rest?.dispose(); this.world.dispose(); this.fx.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
+
+/** The shadow under a car has no place in the wet road's mirror: layer 1 is drawn in the picture only. */
+const grounded = <T extends { root: THREE.Object3D }>(m: T): T => { m.root.traverse((o) => { if (o instanceof THREE.Mesh && o.renderOrder === 1) o.layers.set(1); }); return m; };
 
 /** A rival's own car and colours. Ids nobody knows (test stages) are left to cars/. */
 const rivalLook = (id: string): CarLook => { if (!RIVALS.some((r) => r.id === id)) return { id, crew: id }; const r = rivalById(id); return { id: r.car, paint: asLight(r.paint), crew: r.crew, who: id }; };

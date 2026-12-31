@@ -8,6 +8,8 @@ export const LANE = 3.5;
 export const SHOULDER = 1.6;
 /** The road spreads over this many metres before a fork. */
 export const FORK_RUN = 240;
+/** A two-way road is one-way for this long before a fork, and this long after it: nobody comes at you while you pick a side. */
+export const ONE_WAY = { before: 330, after: 260 };
 /** A leg takes this many metres to settle to its own width after a join or a fork. */
 export const JOIN_RUN = 160;
 /** Half the width of the nose of land where the road splits. */
