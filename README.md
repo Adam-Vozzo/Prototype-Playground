@@ -10,6 +10,7 @@ deployed by `.github/workflows/deploy.yml`.
 
 | Prototype | What it is |
 | --- | --- |
+| 🌃 **[Midnight Wash](https://adam-vozzo.github.io/Prototype-Playground/#/midnight-wash)** (`#/midnight-wash`) | One night on the expressway in 1996, painted in watercolour. Flash your lights at a stranger, race until someone loses their nerve, take a part off their car, and choose your road by steering at the fork. Three bosses stand between you and the sunrise. Keyboard, touch or gamepad. **In progress.** [Plan](docs/midnight-wash/PLAN.md) · [Where it stands](docs/midnight-wash/HANDOVER.md). |
 | ⚔️ **[Crosscut](https://adam-vozzo.github.io/Prototype-Playground/#/crosscut)** (`#/crosscut`) | Win a one-hit duel in a 3D or [pixel art](https://adam-vozzo.github.io/Prototype-Playground/#/crosscut?look=pixel) arena. Use high ground to disappear, blink past a wave or turn a dagger back with Guard. [Controls and offline builds](src/prototypes/crosscut/README.md). |
 | 📺 **[Sleepwalk FM](https://adam-vozzo.github.io/Prototype-Playground/#/sleepwalk-fm)** (`#/sleepwalk-fm`) | Whistle 300 wandering aliens into a flock and fling them at a travelling TV. Follow the broadcast across nine dreams, from a lawn full of eyes to a twisting cassette and a tiny planet. [Controls and offline build](docs/sleepwalk-fm/mechanics.md) |
 | 🌱 **[Slingkin](https://adam-vozzo.github.io/Prototype-Playground/#/slingkin)** (`#/slingkin`) | Pull back and launch a sprout through 12 voxel worlds. Rescue friends, bank shots off bells and chain portals across 48 story levels and 144 bonus challenges. Visit the Orchard between runs to pick a course and equip one of 40 models. [Controls and offline build](src/prototypes/slingkin/README.md). |
@@ -135,6 +136,7 @@ src/
     knack/           menu of one-finger skill toys: Paddle and Curl
     carve/           painted snowboarding, steered by leaning in front of a webcam, with lessons and a posture coach
     paternoster/     lo-fi loot brawler: generated floors, 98 items that change your outline, a synthesised soundtrack
+    midnight-wash/   watercolour night-racing roguelite; start at docs/midnight-wash/HANDOVER.md
     underloom/       third-person platformer and immersive sim, half built; start at docs/underloom/HANDOVER.md
     noon/            open world where x is the time of day: three days, shadows you can stand on
     darling-street/  walkable watercolour of the streets around 200 Darling Street, Balmain

@@ -1,0 +1,112 @@
+import type { Leg } from '../../core/leg';
+import { Rng, hash, smooth } from '../../core/rng';
+import { landmarks, quarter } from '../places/inner';
+
+/**
+ * Where the road's own structure is, so scenery can stand beside it. Pure sums: no meshes, safe to call from anywhere.
+ * "Out" is metres beyond the barrier, i.e. |d| - leg.at(s).half. The barrier face is at out = 0.
+ *
+ * - bayshore, inner: a viaduct. The deck's edge is at out = 1, its underside at h = -2.2, and piers go down from there. Ground or water
+ *   belongs to the place, at h = -14 or so. Bayshore also has the opposite carriageway on its right.
+ * - touge: one side is a bank with a retaining wall, the other a drop with a guardrail. See hillSide() and wallHeight().
+ * - coast: one side is the sea (white parapet, sea wall down to h = -5, wave blocks out to 13), the other is land.
+ * - Tunnels: the bore and the mound of earth over it are the road's, out to 36. Plant things on it if you like: moundHeight().
+ */
+
+/** Metres out from the barrier the road needs for itself at s. Keep scenery beyond this. */
+export function verge(leg: Leg, s: number, side: -1 | 1): number {
+  if (leg.inTunnel(s)) return 36;
+  switch (leg.spec.place) {
+    case 'bayshore': return side > 0 ? (opposite(leg, s) ? 19 : 3) : 3;
+    case 'inner': return 3;
+    case 'touge': return 1.3;
+    case 'coast': return side === seaSide(leg) ? 13 : 1.3;
+  }
+}
+
+const spans = new WeakMap<Leg, [number, number][]>();
+/** Where the opposite carriageway of the Bayshore line runs. It hides behind a sound wall near forks, joins and tunnels (see veiled). */
+export function oppositeSpans(leg: Leg): [number, number][] {
+  let out = spans.get(leg);
+  if (out) return out;
+  spans.set(leg, (out = []));
+  if (leg.spec.place !== 'bayshore') return out;
+  let from = leg.offset < 0 ? 340 : leg.from ? 100 : -1;
+  for (const [a, b] of [...leg.spec.tunnels, [leg.length, 0] as [number, number]].sort((p, q) => p[0] - q[0])) { if (a - 90 > from + 200) out.push([from, a - 90]); from = b + 90; }
+  return out;
+}
+export const opposite = (leg: Leg, s: number): boolean => oppositeSpans(leg).some(([a, b]) => s >= a && s <= b);
+/** A low wall on the median hides each end of the opposite carriageway. */
+export const veiled = (leg: Leg, s: number): boolean => oppositeSpans(leg).some(([a, b]) => (s > a - 95 && s < a + 20) || (s > b - 150 && s < b + 10));
+
+/** Touge: which side the mountain rises on. At a fork it's the outside of each branch, so the wedge between stays open. */
+export const hillSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('hill', leg.spec.seed) & 1 ? 1 : -1);
+/** Coast: which side the sea is on. Also the outside of a fork. */
+export const seaSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('sea', leg.spec.seed) & 1 ? 1 : -1);
+
+/** Touge: height of the retaining wall on the hill side, whose face is at out = 0. Ground behind it starts at this height, at out = 0.5. */
+export function wallHeight(leg: Leg, s: number): number {
+  const seed = leg.spec.seed % 997, w = (f: number, p: number): number => Math.sin(s * f + p + seed);
+  return 0.9 + 3.6 * smooth(0.1, 0.75, w(0.021, 0) * 0.6 + w(0.0083, 2.1) * 0.6);
+}
+
+/** Height of the ground over a tunnel, `out` metres from its wall. */
+export const moundHeight = (out: number): number => (out < 4 ? 10.5 : out < 16 ? 10.5 - (out - 4) * 0.3 : 6.9 - (out - 16) * 1.05);
+
+/** Inner loop: another expressway passes over (h > 0) or under. */
+export interface Crossing { s: number; /** Its direction relative to ours. */ angle: number; /** Height of its deck above our road. */ h: number; /** Half its width. */ half: number }
+const cache = new WeakMap<Leg, Crossing[]>();
+export function crossings(leg: Leg): Crossing[] {
+  let out = cache.get(leg);
+  if (out) return out;
+  cache.set(leg, (out = []));
+  if (leg.spec.place !== 'inner') return out;
+  const rng = new Rng(leg.spec.seed ^ 0x3c3c);
+  for (let s = rng.range(240, 420); s < leg.length - 620; s += rng.range(260, 520)) {
+    if (leg.spec.tunnels.some(([a, b]) => s > a - 90 && s < b + 90)) continue;
+    const over = rng.chance(0.72);
+    out.push({ s, angle: rng.sign() * rng.range(0.75, 1.45), h: over ? rng.range(7.6, 9.4) : -rng.range(6.5, 7.5), half: rng.range(4.2, 5.4) });
+  }
+  return out;
+}
+
+/** True if a thing of radius r at (s, d) would stand in a crossing road, the opposite carriageway or the road itself. */
+export function roadTakes(leg: Leg, s: number, d: number, r = 0): boolean {
+  const side = d < 0 ? -1 : 1;
+  if (Math.abs(d) - leg.at(s).half < verge(leg, s, side) + r) return true;
+  for (const c of crossings(leg)) {
+    if (Math.abs(s - c.s) > 160) continue;
+    // Distance from the crossing road's centre line, taking ours as straight nearby.
+    const across = Math.abs((s - c.s) * Math.sin(c.angle) - d * Math.cos(c.angle));
+    if (across < c.half + 1.5 + r) return true;
+  }
+  return false;
+}
+
+/** Short sound walls of clear panels on the Inner loop, now and then: only beside offices and homes, never before a landmark or an open view. */
+const screens = new WeakMap<Leg, { a: number; b: number; side: -1 | 1 }[]>();
+function clearWalls(leg: Leg): { a: number; b: number; side: -1 | 1 }[] {
+  let out = screens.get(leg); if (out) return out; screens.set(leg, (out = []));
+  if (leg.spec.place !== 'inner') return out;
+  for (let i = 2; (i + 1) * 160 < leg.length - 480; i++) for (const side of [-1, 1] as const) {
+    const h = hash(`wall${i}${side}`, leg.spec.seed), a = i * 160 + 30 + (h >> 8) % 60, b = a + 44, q = quarter(leg, i, side);
+    if (h % 100 >= 26 || (q !== 'offices' && q !== 'homes') || out.some((w) => a - w.b < 260)) continue;
+    if (leg.spec.tunnels.some(([t0, t1]) => b > t0 - 40 && a < t1 + 40) || crossings(leg).some((c) => c.s > a - 60 && c.s < b + 60) || landmarks(leg).some((l) => l.s > a - 40 && l.s < b + 230)) continue;
+    out.push({ a, b, side });
+  }
+  return out;
+}
+/** What stands on the barrier: nothing, a low wall you can see over (the ends of the opposite carriageway), or a tall clear one. */
+export function walled(leg: Leg, s: number, side: -1 | 1): 'low' | 'clear' | null {
+  if (leg.inTunnel(s)) return null;
+  if (side > 0 && veiled(leg, s)) return 'low';
+  return clearWalls(leg).some((w) => w.side === side && s > w.a && s < w.b) ? 'clear' : null;
+}
+/** Every place along the leg where what stands beside the road may change: a cross-section has to fall there. */
+export function changes(leg: Leg): number[] {
+  const out: number[] = [];
+  for (const [a, b] of oppositeSpans(leg)) out.push(a - 95, a, a + 20, b - 150, b, b + 10);
+  for (const [a, b] of leg.spec.tunnels) out.push(a, b);
+  for (const w of clearWalls(leg)) out.push(w.a, w.b);
+  return out;
+}
