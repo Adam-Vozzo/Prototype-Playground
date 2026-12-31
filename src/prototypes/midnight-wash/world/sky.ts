@@ -16,7 +16,8 @@ void clouds(inout vec3 c, inout float cover, float layer, vec2 p, float amt, flo
   vec4 t = sheet(layer, u); if (t.a < 0.01) return;
   vec3 n = vec3(t.rg / t.a * 2.0 - 1.0, t.b / t.a);
   vec2 toM = uMoonAt.xy - p, toS = uSunAt.xy - p; toM.x -= 360.0 * floor(toM.x / 360.0 + 0.5); toS.x -= 360.0 * floor(toS.x / 360.0 + 0.5);
-  float day = clamp(uSunAt.z * 1.4 - uMoonAt.z * 0.6, 0.0, 1.0);
+  // Until the sun is near, only cloud lying low over the seam catches any of it.
+  float day = clamp(uSunAt.z * 1.4 - uMoonAt.z * 0.6, 0.0, 1.0), near = max(smoothstep(-6.0, -2.5, uSunAt.y), 0.8 * exp(-max(0.0, p.y - 1.0) / 2.6 - pow(toS.x / 60.0, 2.0)));
   vec2 to = mix(toM, toS, day); to.y = max(to.y, 5.0 + abs(to.x) * 0.55) + 5.0; float far = length(to), power = max(max(uMoonAt.z, uSunAt.z), 0.25);
   float face = max(0.0, 1.0 - dot(n.xy, n.xy) * 0.7);
   float l = dot(n.xy, to / far) * 1.08 + face * mix(-0.12, 0.16, smoothstep(15.0, 70.0, far)) + (n.z - 0.45) * 0.28 + (paint.g - 0.5) * 0.16 + (paint.a - 0.5) * 0.22 + (paint.r - 0.5) * 0.2;
@@ -24,11 +25,16 @@ void clouds(inout vec3 c, inout float cover, float layer, vec2 p, float amt, flo
   if (layer == 2.0) lit = mix(uCloudShade, lit, 0.62);
   float a1 = smoothstep(-0.2, 0.12, l), a2 = smoothstep(0.22, 0.4, l), a3 = smoothstep(0.62, 0.74, l);
   vec3 k = mix(uCloudShade * (0.82 + 0.3 * n.z), mix(uCloudShade, lit, 0.42), a1);
-  k = mix(k, lit, a2); k = mix(k, mix(lit * 1.32, mix(lit, uCloudRim, 0.55), max(day, 0.12)) * (0.9 + 0.24 * paint.g), a3 * power);
+  k = mix(k, lit, a2); k = mix(k, mix(lit * 1.32, mix(lit, uCloudRim, 0.55), max(day * near, 0.12)) * (0.9 + 0.24 * paint.g), a3 * power);
   // The town, from below; the light coming through where cloud is thin; far cloud dissolving into the air.
   k += uUnder * (1.0 - n.z) * smoothstep(0.35, -0.6, n.y) * uElectric;
-  k = mix(k, uCloudRim * 1.15, (1.0 - smoothstep(0.35, 0.95, t.a)) * smoothstep(-0.1, 0.4, dot(n.xy, to / far)) * exp(-far / 20.0) * power * 0.9);
+  k = mix(k, mix(lit * 1.2, uCloudRim * 1.15, max(near, 1.0 - day)), (1.0 - smoothstep(0.35, 0.95, t.a)) * smoothstep(-0.1, 0.4, dot(n.xy, to / far)) * exp(-far / 20.0) * power * 0.9);
   k = wet(k, air, clamp(airy * exp(-max(0.0, p.y) / 4.5) + 0.1 * airy, 0.0, 0.92));
+  if (layer == 2.0) { // The lid has weight: great dark bellies, thin places between them, and rain hanging out of the heaviest.
+    vec2 q = vec2(u.x / 26.0, p.y / (7.0 + p.y * 0.35)); float heavy = vnoise(q + vec2(3.0, 5.0)) * 0.65 + vnoise(q * 2.3 + 11.0) * 0.35 + (paint.r - 0.5) * 0.25;
+    k = wet(k, uCloudShade * 0.62, smoothstep(0.45, 0.72, heavy) * 0.8 * smoothstep(1.0, 6.0, p.y));
+    k = wet(k, mix(uCloudLit, uHorizon, 0.5) * 1.15, smoothstep(0.42, 0.2, heavy) * 0.6);
+  }
   float a = t.a * amt; c = mix(c, k, a); cover = 1.0 - (1.0 - cover) * (1.0 - a);
 }
 void main() {
@@ -117,7 +123,7 @@ export class Sky {
     let gap = want - y.value; const step = (0.002 + turning * 0.22) * dt;
     y.value += this.fresh ? gap : Math.max(-step, Math.min(step, gap)); gap = 0; this.fresh = false;
     this.places.set(at.bayshore, at.inner, at.touge, at.coast);
-    this.stars.visible = shared.uStars.value > 0.02; this.birds.visible = shared.uSunAt.value.z > 0.5 && shared.uSunAt.value.x > 0;
+    this.stars.visible = shared.uStars.value > 0.02; this.birds.visible = shared.uSunAt.value.y > -1 && shared.uSunAt.value.x > 0;
     this.horizon.frame(at);
   }
   dispose(): void {

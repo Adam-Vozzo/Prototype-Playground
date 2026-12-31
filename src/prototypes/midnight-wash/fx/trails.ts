@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Leg } from '../core/leg';
+import { clamp } from '../core/rng';
 import { NOISE, shared } from '../paint/materials';
 import { BEYOND, fxUniforms, layer, PAINT_OUT } from './brush';
 import { locate } from './sprites';
@@ -39,11 +40,12 @@ export class Trails {
     const m = layer('trails', true, /* glsl */ `
 precision highp float; in vec4 aU; in vec4 aP; out vec4 vU; out vec4 vP; out float vNear; uniform float uHazeDensity;
 ${BEYOND}
-void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; if (aU.w < 0.5) gl_Position.z = beyond(position, aP.w, gl_Position); }`, /* glsl */ `
+void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; // It begins on the lamp itself; an arm's length on, it hangs behind the car like the rest of the wet.
+  if (aU.w < 0.5) gl_Position.z = mix(gl_Position.z - 0.004 * gl_Position.w / max(gl_Position.w, 1.0), beyond(position, aP.w, gl_Position), aU.w * 2.5); }`, /* glsl */ `
 precision highp float; in vec4 vU; in vec4 vP; in float vNear; uniform float uElectric, uWet;
 ${NOISE}${PAINT_OUT}
 void main() {
-  // vU: age 0–1, across -1…1, metres of stroke, 0 in the air / 1 lying on the road · vP: power, seed, warmth, height
+  // vU: age 0–1, across -1…1, metres of stroke, 0–0.4 in the air, more the further from the lamp / 1 lying on the road · vP: power, seed, warmth, height
   float u = vU.x, v = vU.y, p = vP.x, m = vU.z;
   if (vU.w > 0.5) { // its light smeared down the wet road
     float n = vnoise(vec2(v * 4.0 + vP.y * 40.0, m * 0.4)), a = smoothstep(1.0, 0.0, abs(v)) * (0.4 + 0.6 * n) * (1.0 - u) * (1.0 - u) * smoothstep(0.0, 0.05, u) * p * (0.2 - 0.1 * uWet) * vNear * uElectric;
@@ -100,7 +102,7 @@ void main() {
         for (let e = -1; e <= 1; e += 2) {
           const q = this.nv++, a = q * 3, b = q * 4, M = this.more;
           this.pos[a] = x + wx * w * e; this.pos[a + 1] = y + wy * w * e; this.pos[a + 2] = z + wz * w * e;
-          this.info[b] = age; this.info[b + 1] = e; this.info[b + 2] = live ? p.run : V[o + 5]!; this.info[b + 3] = layer; M[b] = layer ? Math.max(pw, wash) : pw; M[b + 1] = p.seed; M[b + 2] = warm; M[b + 3] = live ? h : V[o + 2]!;
+          this.info[b] = age; this.info[b + 1] = e; this.info[b + 2] = live ? p.run : V[o + 5]!; const off = live ? 0 : clamp((p.run - V[o + 5]! - 0.1) / 0.35, 0, 1); this.info[b + 3] = layer ? 1 : off * off * (3 - 2 * off) * 0.4; M[b] = layer ? Math.max(pw, wash) : pw; M[b + 1] = p.seed; M[b + 2] = warm; M[b + 3] = live ? h : V[o + 2]!;
         }
         rows++;
       }

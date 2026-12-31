@@ -1,6 +1,7 @@
 import { lerp, type Rng } from '../../core/rng';
 import type { Rgb } from '../../core/types';
 import { K, type Brush, type Mesher } from '../../paint/mesher';
+import type { Ground } from './touge-ground';
 import { LEAF } from '../../paint/surfaces/nature-atlas';
 
 /** Second pigment of a card (see surfaces/nature.ts). */
@@ -51,7 +52,7 @@ export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: numb
   const seed = r.next(), c = tone(GREEN.sugi, r);
   if (!near) { card(m, x, y + h * 0.5 - 0.5, z, h * 0.25, h * 0.5, r.pick(LEAF.SUGI), c, seed, 0, 1, 0, 0.12); return; }
   const rad = 0.012 * h + r.range(0, 0.1), lx = r.range(-0.4, 0.4), lz = r.range(-0.4, 0.4), bare = h * r.range(0.3, 0.44);
-  m.use({ color: [0.155, 0.11, 0.105], kind: K.BARK, seed });
+  m.use({ color: [0.145, 0.105, 0.105], kind: K.BARK, seed, glow: Math.min(1, (bare + 0.4) / 20) });
   limb(m, [[x, y - 0.6, z, rad * 1.5], [x, y + 1.2, z, rad], [x + lx * 0.7, y + bare + (h - bare) * 0.22, z + lz * 0.7, rad * 0.6]], 5);
   const n = 11, turn = r.next() * 6.3;
   for (let i = 0; i < n; i++) {
@@ -83,5 +84,16 @@ export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: num
     const v = 1 - (1.62 * (i + 0.5)) / n, q = Math.sqrt(1 - v * v), a = turn + i * 2.399, nx = Math.cos(a) * q, nz = Math.sin(a) * q, size = h * r.range(0.13, 0.19);
     const px = top[0]! + nx * wide * 0.86, py = top[1]! + v * h * 0.24, pz = top[2]! + nz * wide * 0.86;
     card(m, px, o.floor ? Math.max(py, o.floor(px, pz, size) + size * 0.94) : py, pz, size, size * 0.94, r.pick(cells), c, seed, nx * 0.8, 0.25 + v * 0.7, nz * 0.8, 0.18);
+  }
+}
+
+/** Between two branches of a fork the trees close in on the shoulder, so the other road's world sinks behind them. */
+export function* thicket(m: Mesher, g: Ground, r: Rng, from: number, to: number, side: -1 | 1, color: Rgb, spot: (s: number, side: -1 | 1, out: number, room?: number) => number | null, p: number[]): Generator<void, void> {
+  let n = 0;
+  for (const [lane, gap, tall] of [[0.6, 4.2, 0.85], [0.85, 3.6, 1.1], [1.15, 4.2, 1.2]] as const) for (let s = Math.max(from, 78) + r.next() * gap; s < Math.min(to, 500); s += gap * r.range(0.7, 1.3)) {
+    if (++n % 30 === 0) yield; const c = g.crest(s, side); if (c < 3.4) continue;
+    const h = Math.min(21, 6 + c * 0.75) * tall * r.range(0.8, 1.15), out = c * lane + r.range(-0.12, 0.12) * c, w = h * 0.25; if (out < w + 0.6 || spot(s, side, out, 1) === null) continue;
+    if (r.chance(0.7)) card(m, p[0]!, p[1]! + h * 0.5 - 0.8, p[2]!, w, h * 0.5, r.pick(LEAF.SUGI), tone(color, r), r.next(), 0, 1, 0, 0.12); else stand(m, p[0]!, p[1]! - 0.6, p[2]!, h * 0.4, h * 0.4, r.pick(LEAF.TREE), tone(GREEN.broad, r), r.next(), 0.15);
+    const k = r.range(1, 1.7); if (spot(s + gap * 0.4, side, Math.max(k * 1.5, out * 0.6), 1) !== null) stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.5 * k, k, r.pick(LEAF.SHRUB), tone(GREEN.shrub, r), r.next(), 0.1);
   }
 }

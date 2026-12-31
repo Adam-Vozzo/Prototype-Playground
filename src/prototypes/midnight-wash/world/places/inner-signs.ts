@@ -1,19 +1,16 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/rng';
 import { shared } from '../../paint/materials';
+import { FIGURES, GOTHIC, LATIN, MINCHO, MURALS, POSTERS, ROOMS, type C, type Picture } from './inner-pictures';
 
 /**
  * Shop signs, tenants' boards and hoardings, painted once into one sheet. Every name is made up.
  * v runs up, u runs left to right as you read it: put u0 on the viewer's left or it comes out mirrored.
  */
-const W = 2048, H = 1024;
+const W = 2048, H = 2048;
 export type Uv = [number, number, number, number];
 /** One sign: where it is on the sheet, its shape (w / h), the colour its light throws around, and which family it belongs to. */
 export interface SignArt { uv: Uv; ratio: number; light: [number, number, number]; warm: boolean; neon: boolean }
-
-const GOTHIC = '"Hiragino Kaku Gothic StdN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans CJK JP","Noto Sans JP","IPAGothic",sans-serif';
-const MINCHO = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP","IPAMincho","IPAGothic",serif';
-const LATIN = '"Avenir Next Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif';
 
 /** Ground, ink, light thrown, warm. */
 type Style = { bg: string; ink: string; light: [number, number, number]; warm: boolean; neon?: boolean; edge?: string };
@@ -51,7 +48,6 @@ const SQUARE: [string, string, string?][] = [
   ['moon', 'violet'], ['fish', 'blue'], ['cat', 'orange'], ['cup', 'cream'], ['clock', 'milk'], ['star', 'nAmber'], ['note', 'nPink'], ['wave', 'nAqua'],
 ];
 
-type C = CanvasRenderingContext2D;
 /** Neon is a coloured halo with a pale tube down the middle; a lit box is plain paint on a bright ground. */
 function tube(c: C, st: Style, px: number, draw: (how: 'stroke' | 'fill') => void): void {
   c.lineJoin = c.lineCap = 'round';
@@ -102,46 +98,8 @@ function square(c: C, text: string, st: Style, m: string | undefined, x: number,
   tube(c, st, 90, (how) => { if (how === 'fill') { if (!LINES.has(text)) c.fill(p); } else { if (LINES.has(text) && !st.neon) c.lineWidth = 8; c.stroke(p); } }); c.restore();
 }
 
-// ── Hoardings: a poster painted with a big brush. Each draws in a 400 × 192 box. ──
-const say = (c: C, t: string, x: number, y: number, px: number, ink: string, font = GOTHIC, align: CanvasTextAlign = 'left', weight = 900): void => { c.font = `${weight} ${px}px ${font}`; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = ink; c.fillText(t, x, y); };
-const blob = (c: C, x: number, y: number, rx: number, ry: number, fill: string, turn = 0): void => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, 7); c.fill(); };
-const shape = (c: C, d: string, fill: string): void => { c.fillStyle = fill; c.fill(new Path2D(d)); };
-const wash = (c: C, ...stops: string[]): void => { const g = c.createLinearGradient(0, 0, 0, 192); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); c.fillStyle = g; c.fillRect(0, 0, 400, 192); };
-const POSTERS: { draw(c: C): void; light: [number, number, number]; warm: boolean }[] = [
-  { light: [1, 0.55, 0.4], warm: true, draw(c) { // an island holiday
-    wash(c, '#2f6fb0', '#f59a7a', '#ffd98c'); blob(c, 300, 112, 44, 44, '#fff3c8'); c.fillStyle = '#1f6f8e'; c.fillRect(0, 126, 400, 66); c.fillStyle = '#ffe9b0'; for (let i = 0; i < 6; i++) c.fillRect(272 - i * 3, 132 + i * 9, 56 + i * 6, 4);
-    shape(c, 'M352 192Q340 120 356 60L364 62Q352 120 368 192Z', '#3b2b4e'); for (const a of [-2.7, -2.1, -1.2, -0.5, 0.1, 2.9]) { c.save(); c.translate(360, 60); c.rotate(a); blob(c, 32, 0, 36, 8, '#25543f'); c.restore(); }
-    shape(c, 'M30 60L92 48L74 26L84 24L122 42L146 37Q158 38 154 45L118 57L92 90L82 92L88 63L52 70L42 80L36 80Z', '#fff8ea'); say(c, '南国へ、', 24, 142, 44, '#fff8ea', MINCHO); say(c, 'あおぞら航空', 26, 174, 22, '#fff8ea'); } },
-  { light: [1, 0.72, 0.25], warm: true, draw(c) { // beer
-    wash(c, '#c93a22', '#e2572a'); shape(c, 'M250 26H342V176H250Z', '#ffbf3e'); shape(c, 'M342 56Q384 56 384 100T342 146V128Q364 126 364 100T342 74Z', '#fff2cf'); for (const [x, y, r] of [[256, 30, 20], [284, 22, 24], [316, 26, 22], [340, 34, 16]] as const) blob(c, x, y, r, r * 0.85, '#fffaf0');
-    c.fillStyle = 'rgba(255,250,220,.55)'; c.fillRect(266, 62, 9, 100); say(c, 'みなと', 26, 78, 58, '#fff3d6', MINCHO); say(c, 'ビール', 26, 138, 58, '#fff3d6', MINCHO); say(c, '波止場の一杯。', 28, 172, 20, '#ffd98a'); } },
-  { light: [0.6, 0.75, 1], warm: false, draw(c) { // soap and the moon
-    wash(c, '#263f86', '#5d79c4', '#a9b8e8'); blob(c, 300, 92, 66, 66, '#fff6d8'); blob(c, 326, 78, 56, 60, '#6d86cc'); for (const [x, y, r] of [[210, 60, 18], [236, 128, 26], [190, 116, 10], [262, 40, 9], [360, 150, 16]] as const) { blob(c, x, y, r, r, 'rgba(255,255,255,.35)'); blob(c, x - r * 0.35, y - r * 0.35, r * 0.25, r * 0.25, '#fff'); }
-    say(c, '月の石鹸', 22, 84, 40, '#fff9e6', MINCHO); say(c, '今夜も、いい夢を。', 24, 118, 18, '#eef2ff'); say(c, 'LUNA', 24, 170, 34, '#fff9e6', LATIN); } },
-  { light: [1, 0.8, 0.3], warm: true, draw(c) { // cameras
-    wash(c, '#ffd34d', '#ffbe3a'); shape(c, 'M212 62H258L270 42H330L342 62H384V158H212Z', '#2c3352'); blob(c, 300, 112, 42, 42, '#e9e4d2'); blob(c, 300, 112, 34, 34, '#1b2140'); blob(c, 300, 112, 20, 20, '#4b6fc0'); blob(c, 290, 100, 8, 8, '#eaf4ff'); c.fillStyle = '#d8432a'; c.fillRect(224, 50, 20, 12);
-    say(c, '海猫', 20, 80, 62, '#c22f1c'); say(c, 'カメラ', 22, 132, 48, '#2c3352'); say(c, '駅前本店', 24, 168, 24, '#2c3352'); } },
-  { light: [1, 0.6, 0.35], warm: true, draw(c) { // coffee at dawn
-    wash(c, '#4a2f52', '#b25a4e', '#f6b56c'); blob(c, 296, 126, 70, 70, '#ffdf9a'); c.fillStyle = '#5a2c2c'; c.fillRect(0, 150, 400, 42); shape(c, 'M236 100H340V122Q338 156 306 160H270Q238 156 236 122Z', '#fff6e6'); shape(c, 'M340 108Q368 106 364 126T334 142V132Q352 128 350 118H340Z', '#fff6e6'); blob(c, 288, 101, 52, 7, '#4b2620');
-    c.strokeStyle = 'rgba(255,250,235,.8)'; c.lineWidth = 6; c.lineCap = 'round'; c.stroke(new Path2D('M270 84Q258 66 272 50T270 20M302 84Q290 66 304 50T302 26')); say(c, '夜明けの', 22, 74, 38, '#ffeecb', MINCHO); say(c, '珈琲', 22, 132, 56, '#ffeecb', MINCHO); say(c, 'とまり木焙煎所', 24, 180, 20, '#ffd9a0'); } },
-  { light: [1, 0.35, 0.55], warm: true, draw(c) { // records
-    wash(c, '#251c4e', '#8a2f78', '#ff7a6b'); blob(c, 292, 100, 78, 78, '#171331'); for (const r of [66, 54, 42]) { c.strokeStyle = 'rgba(255,170,190,.4)'; c.lineWidth = 3; c.beginPath(); c.arc(292, 100, r, -1.1, 0.4); c.stroke(); } blob(c, 292, 100, 26, 26, '#ffcf5c'); blob(c, 292, 100, 5, 5, '#171331');
-    say(c, '夜を走る', 20, 84, 42, '#fff1e2', MINCHO); say(c, 'MIDNIGHT TAPES', 22, 116, 20, '#ffd2dc', LATIN); say(c, '青猫レコード', 22, 170, 26, '#ffcf5c'); } },
-  { light: [0.4, 0.9, 1], warm: false, draw(c) { // lemonade
-    wash(c, '#1c86b8', '#7fd6dc', '#eafbea'); shape(c, 'M284 22H316V48Q316 58 322 64Q340 78 340 100V176H260V100Q260 78 278 64Q284 58 284 48Z', '#bdf1f0'); shape(c, 'M266 104H334V170H266Z', '#5cc4dc'); blob(c, 300, 60, 11, 11, '#ffffff'); c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(272, 96, 7, 66); for (const [x, y, r] of [[300, 150, 5], [318, 130, 6], [292, 124, 4], [312, 160, 4], [230, 60, 12], [366, 90, 14], [214, 130, 9]] as const) blob(c, x, y, r, r, 'rgba(255,255,255,.75)');
-    say(c, 'ソーダ', 20, 92, 58, '#fdfff4'); say(c, 'しゅわっと、夏。', 22, 124, 20, '#0f4f78'); say(c, 'かもめ飲料', 22, 172, 26, '#0f4f78'); } },
-  { light: [1, 0.5, 0.2], warm: true, draw(c) { // matches, with a cat
-    wash(c, '#f08a2c', '#f6a53e'); blob(c, 296, 96, 80, 80, '#c4311e'); shape(c, 'M240 150Q226 104 246 84L240 40L274 62Q296 56 318 62L352 40L346 84Q366 104 352 150Q296 178 240 150Z', '#fff6e4'); shape(c, 'M246 52L250 76L268 66ZM346 52L342 76L324 66Z', '#f0897a'); blob(c, 272, 106, 8, 11, '#2b2140'); blob(c, 320, 106, 8, 11, '#2b2140'); blob(c, 296, 124, 7, 5, '#e0604a');
-    c.strokeStyle = '#2b2140'; c.lineWidth = 3; c.stroke(new Path2D('M284 134Q290 142 296 132Q302 142 308 134M252 122L230 118M252 130L232 134M340 122L362 118M340 130L360 134')); say(c, 'ねこ印', 20, 88, 50, '#fff6e4'); say(c, 'マッチ', 20, 144, 50, '#7a1c14'); } },
-  { light: [0.5, 1, 0.7], warm: false, draw(c) { // televisions
-    wash(c, '#0f5a55', '#16877a'); shape(c, 'M226 44Q226 34 236 34H372Q382 34 382 44V146Q382 156 372 156H236Q226 156 226 146Z', '#f4ead2'); const bars = ['#f2efe2', '#f3cf4a', '#54c8c4', '#62b85a', '#d765a8', '#d9452f', '#3a56b8']; bars.forEach((b, i) => { c.fillStyle = b; c.fillRect(238 + i * 15, 46, 15.5, 98); }); for (const y of [62, 92]) blob(c, 362, y, 9, 9, '#4a4350'); c.strokeStyle = '#f4ead2'; c.lineWidth = 5; c.stroke(new Path2D('M304 34L276 6M304 34L336 8'));
-    say(c, '夢の', 20, 70, 42, '#fbf6dc'); say(c, '二十九型', 20, 116, 42, '#ffd65c'); say(c, 'かもめ電器', 22, 168, 28, '#fbf6dc'); } },
-  { light: [1, 0.85, 0.6], warm: true, draw(c) { // noodles
-    wash(c, '#fff0d0', '#ffdca0'); shape(c, 'M212 92H384Q380 164 326 170H270Q216 164 212 92Z', '#b52a1c'); blob(c, 298, 92, 86, 17, '#f7e0b0'); blob(c, 298, 93, 76, 13, '#c97a34'); c.strokeStyle = '#ffe7a0'; c.lineWidth = 4; c.stroke(new Path2D('M250 92Q270 82 290 92T330 92M260 97Q280 88 300 97T344 95')); blob(c, 322, 88, 15, 8, '#fff8ec'); blob(c, 322, 88, 7, 4, '#ffab38'); c.strokeStyle = '#6d2a1c'; c.lineWidth = 6; c.stroke(new Path2D('M342 90L384 22M330 84L368 18'));
-    c.strokeStyle = 'rgba(160,110,90,.5)'; c.lineWidth = 6; c.stroke(new Path2D('M262 72Q252 56 264 42T262 14M296 70Q286 54 298 40T296 16')); say(c, '一番星', 20, 84, 50, '#b52a1c', MINCHO); say(c, 'ラーメン', 20, 132, 40, '#3a2440'); say(c, '朝五時まで', 22, 170, 24, '#b52a1c'); } },
-];
-
-export interface CitySigns { tall: SignArt[]; wide: SignArt[]; square: SignArt[]; poster: SignArt[]; /** Stencilled numbers 1–12, then A–F: only the paint, the wall shows through. */ number: SignArt[] }
+export interface CitySigns { tall: SignArt[]; wide: SignArt[]; square: SignArt[]; poster: SignArt[]; /** Stencilled numbers 1–12, then A–F: only the paint, the wall shows through. */ number: SignArt[];
+  /** Painted on walls, the wall showing through: eight 128 × 200 (0 and 3 are ivy), then a whale and 安全第一, 400 × 192. */ mural: SignArt[]; /** Lit rooms behind one big window. */ room: SignArt[]; /** Small figures, cut out. */ figure: Record<keyof typeof FIGURES, SignArt> }
 let made: CitySigns | null = null;
 
 /** The sheet, painted on first use. Dropped with the materials when the game is left. */
@@ -152,15 +110,21 @@ export function citySigns(): CitySigns {
   c.fillStyle = '#33263a'; c.fillRect(0, 0, W, H);
   const art = (x: number, y: number, w: number, h: number, st: { light: [number, number, number]; warm: boolean; neon?: boolean }): SignArt => ({ uv: [(x + PAD) / W, 1 - (y + h - PAD) / H, (x + w - PAD) / W, 1 - (y + PAD) / H], ratio: (w - 2 * PAD) / (h - 2 * PAD), light: st.light, warm: st.warm, neon: !!st.neon });
   const cell = (x: number, y: number, w: number, h: number, draw: () => void): void => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); draw(); c.restore(); };
-  const out: CitySigns = { tall: [], wide: [], square: [], poster: [], number: [] };
-  POSTERS.forEach((p, i) => { const x = (i % 5) * 408, y = Math.floor(i / 5) * 196; cell(x, y, 408, 196, () => { c.translate(x, y); c.scale(408 / 400, 196 / 192); p.draw(c); }); out.poster.push(art(x, y, 408, 196, p)); });
+  const out: CitySigns = { tall: [], wide: [], square: [], poster: [], number: [], mural: [], room: [], figure: {} as CitySigns['figure'] };
+  const picture = (p: Picture, x: number, y: number): SignArt => { cell(x, y, p.w, p.h, () => { c.translate(x, y); p.draw(c); }); return art(x, y, p.w, p.h, { light: p.light, warm: true }); };
+  POSTERS.forEach((p, i) => { // ten large at the top of the sheet, the rest under the shop signs
+    const big = i < 10, w = big ? 408 : 340, h = big ? 196 : 163, x = big ? (i % 5) * 408 : ((i - 10) % 6) * 340, y = big ? Math.floor(i / 5) * 196 : 1024 + Math.floor((i - 10) / 6) * 163;
+    cell(x, y, w, h, () => { c.translate(x, y); c.scale(w / 400, h / 192); p.draw(c); }); out.poster.push(art(x, y, w, h, p)); });
+  ROOMS.forEach((p, i) => out.room.push(picture(p, i * 256, 1513)));
   TALL.forEach(([t, k, m], i) => { const x = i * 64, y = 392; cell(x, y, 64, 256, () => tall(c, t, S[k]!, m, x, y, 64, 256)); out.tall.push(art(x, y, 64, 256, S[k]!)); });
   WIDE.forEach(([t, k, m], i) => { const x = (i % 8) * 256, y = 648 + Math.floor(i / 8) * 64; cell(x, y, 256, 64, () => wide(c, t, S[k]!, m, x, y, 256, 64)); out.wide.push(art(x, y, 256, 64, S[k]!)); });
   SQUARE.forEach(([t, k, m], i) => { const x = i * 128, y = 840; cell(x, y, 128, 128, () => square(c, t, S[k]!, m, x, y, 128)); out.square.push(art(x, y, 128, 128, S[k]!)); });
   // A little hand: thin washes and dry strokes over everything, so no panel is one flat colour.
   const r = new Rng(41);
-  for (let i = 0; i < 900; i++) { c.fillStyle = r.chance(0.5) ? 'rgba(255,240,210,.035)' : 'rgba(60,30,90,.045)'; c.beginPath(); c.ellipse(r.next() * W, r.next() * 968, r.range(8, 60), r.range(4, 26), r.next() * 3, 0, 7); c.fill(); }
-  c.clearRect(0, 968, W, 56);
+  for (let i = 0; i < 1500; i++) { c.fillStyle = r.chance(0.5) ? 'rgba(255,240,210,.035)' : 'rgba(60,30,90,.045)'; c.beginPath(); c.ellipse(r.next() * W, (i % 2 ? 1024 : 0) + r.next() * (i % 2 ? 650 : 960), r.range(8, 60), r.range(4, 26), r.next() * 3, 0, 7); c.fill(); }
+  c.clearRect(0, 968, W, 56); c.clearRect(0, 1683, W, 365);
+  MURALS.forEach((p, i) => out.mural.push(picture(p, i < 8 ? i * 128 : 1030 + (i - 8) * 406, 1683)));
+  let x0 = 0; for (const [k, p] of Object.entries(FIGURES) as [keyof typeof FIGURES, Picture][]) { out.figure[k] = picture(p, x0, 1884); x0 += p.w + 6; }
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'A', 'B', 'C', 'D', 'E', 'F'].forEach((t, i) => { const x = i * 56; c.font = `900 ${t.length > 1 ? 44 : 54}px ${LATIN}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe6d2'; c.fillText(t, x + 28, 998); out.number.push(art(x, 968, 56, 56, { light: [0.9, 0.85, 0.75], warm: true })); });
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   shared.tCity.value = tex; made = out;

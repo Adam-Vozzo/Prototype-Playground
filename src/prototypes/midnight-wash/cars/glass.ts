@@ -36,9 +36,9 @@ void main() {
   // The far pane, seen from inside, only tints a little.
   if (inside) { oColor = vec4(uAmbUp * 0.03, 0.12); oGuide = vec4(0.0); return; }
   if (r.y > 0.05) {
-    float gap = mix(uLamps.x, 14.0, uTunnel), t = (mix(uLamps.z, 5.2, uTunnel) - vRoad.z) / r.y, side = uHalf - uLamps.y - 1.4, s = vRoad.x - r.z * t; s -= gap * floor(s / gap + 0.5);
+    float gap = mix(uLamps.x, 14.0, uTunnel), t = (mix(uLamps.z, 5.2, uTunnel) - vRoad.z) / r.y, side = uHalf - uLamps.y - 1.4, s = vRoad.x - r.z * t; s = lampAlong(s, gap, mix(uLampEnd, 1e9, step(0.5, uTunnel)));
     for (int i = 0; i < 2; i++) { if (i == 1 && uLamps.w < 0.5 && uTunnel < 0.5) break; b = max(b, 1.0 - cut(length(vec2(s * 0.34, vRoad.y + r.x * t - (i == 0 ? -side : side))), 1.0)); }
-    b *= step(t, 60.0);
+    b *= step(t, 60.0) * uLampOn;
   }
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.6, r.y)); float hor = cut(r.y, 0.04);
   // Two slanting strokes of paler wash, the way glass is drawn on a cel.

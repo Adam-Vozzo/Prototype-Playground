@@ -4,6 +4,7 @@ import { clamp, damp, lerp } from '../../core/rng';
 import { OUT, shared } from '../../paint/materials';
 import { Glows, K, Mesher } from '../../paint/mesher';
 import type { Rgb } from '../../core/types';
+import { nearLeg, nearS } from '../chunk';
 import { RAIL_H, railOut, seaLevel, shoreOf } from './coast-shore';
 
 /** Light in air and on water: laid over the picture, never dark. uShape 0: a streak along uv.x fading both ways; 1: a beam widening from uv.x = 0. */
@@ -55,7 +56,7 @@ export class CoastLive {
   /** Call every frame with the road you're on. */
   frame(leg: Leg, s: number, speed: number): void {
     const now = shared.uTime.value, dt = this.time < 0 ? 0 : clamp(now - this.time, 0, 0.1); this.time = now;
-    const on = leg.spec.place === 'coast' ? leg : s > leg.length - 700 ? leg.next.find((n) => n.spec.place === 'coast') ?? null : null, mine = on === leg ? s : s - leg.length;
+    const on = nearLeg(leg, s, 'coast', 700, 700), mine = on ? nearS(on, leg, s) : 0;
     this.root.visible = !!on; if (!on) { this.leg = null; return; }
     if (on !== this.leg) {
       this.leg = on; this.dir = 1; this.beside = 0; this.v = 26; this.at = Math.max(mine + 62, 300);

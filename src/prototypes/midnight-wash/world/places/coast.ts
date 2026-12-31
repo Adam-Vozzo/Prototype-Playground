@@ -7,7 +7,8 @@ import type { ChunkCtx, Dresser } from '../chunk';
 import { verge } from '../road/layout';
 import { RAIL_H, railOut, seaLevel, shoreOf, type Shore, type Use } from './coast-shore';
 import { Ground, layGround, lay, type Profile } from './touge-ground';
-import { GREEN, HYDRANGEA, PLUME, SUN, above, broad, card, limb, root, stand, tone } from './touge-plants';
+import { GREEN, HYDRANGEA, PLUME, SUN, above, broad, card, limb, root, stand, thicket, tone } from './touge-plants';
+import { detail } from './touge-details';
 import { INK, STONE, TIMBER, VERMILION, WARM, block, boulder, face, house, lantern, put, torii, type Spot } from './touge-props';
 
 export { shoreOf as planOf };
@@ -38,7 +39,9 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   let work = 0; const due = (n: number): boolean => { work += n; if (work < 70) return false; work = 0; return true; };
   const { leg, from, to, rng, solid: m, glows } = c, plan = shoreOf(leg), sea = plan.sea, land = -sea as -1 | 1, g = new Ground(leg, from, to, profileOf(leg, plan), plan.pads);
   const p = [0, 0, 0], half = (s: number): number => leg.at(s).half, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
+  const near = plan.details.filter((q) => q.s > from - 10 && q.s < to + 10);
   const spot = (s: number, side: -1 | 1, out: number, room = 1): number | null => {
+    if (side === land && out < 7) for (const q of near) if (Math.abs(q.s - s) < 4.4) return null;
     if (s < from || s >= to || out + room > g.limit(s, side) || (leg.inTunnel(s) && out < verge(leg, s, side))) return null;
     // On the ground as it's drawn, so nothing sinks where the mesh cuts a corner.
     const y = side === land ? g.drawn(s, side, out, 0.3, p, LAND) : null; let h = g.at(s, side, out, p); if (y !== null) { h += y - p[1]!; p[1] = y; }
@@ -48,13 +51,13 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   const start = (s: number): number => (leg.inTunnel(s) ? 3 : 0.3);
 
   // ── Ground: fields in patches on the land side, rock down to the water on the other.
-  if (!wedge(land)) layGround(m, g, from, to, land, start, { outs: LAND, kind: K.FIELD, color: (s, o) => {
+  if (!wedge(land)) yield* layGround(m, g, from, to, land, start, { outs: LAND, kind: K.FIELD, color: (s, o) => {
     const u = useAt(plan, s), k = Math.sin(Math.floor(s / 38) * 12.9 + Math.floor((o + 5.5) / 10) * 78.2 + leg.spec.seed) * 0.5 + 0.5;
     if (u !== 'wood' && STEPS.some((a) => Math.abs(o - a + 0.83) < 0.12)) return [0.3, 0.28, 0.27]; if (o < 4.5) return [0.1, 0.15, 0.09]; if (o > 36 || u === 'wood') return [0.07, 0.13, 0.09]; if (u === 'village') return [0.17, 0.155, 0.13];
     return k < 0.4 ? [0.17, 0.25, 0.09] : k < 0.7 ? [0.1, 0.2, 0.09] : k < 0.88 ? [0.26, 0.22, 0.09] : [0.16, 0.115, 0.09]; } });
   yield;
   if (!wedge(sea)) {
-    layGround(m, g, from, to, sea, () => 2.6, { outs: SEA, kind: K.ROCK, color: [0.17, 0.17, 0.2] });
+    yield* layGround(m, g, from, to, sea, () => 2.6, { outs: SEA, kind: K.ROCK, color: [0.17, 0.17, 0.2] });
     // Water, out to where the painted distance takes over.
     const cols = [0, 14, 22, 32, 48, 75, 120, 200, 340, 620, 1100], S = 16; m.use({ color: [0.1, 0.2, 0.3], kind: K.BRINE });
     const row = (s: number): { P: number[][]; U: number[] } => {
@@ -83,7 +86,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   for (const line of [0, 1] as const) {
     if (line === 0 ? wedge(land) : wedge(sea)) continue;
     for (let i = Math.max(1, Math.ceil(from / POLE)); i * POLE < to; i++) {
-      const s = i * POLE, side = line ? sea : land; if (leg.inTunnel(s) || s > leg.length - 60) continue;
+      const s = i * POLE, side = line ? sea : land; if (due(12)) yield; if (leg.inTunnel(s) || s > leg.length - 60 || (!line && near.some((q) => Math.abs(q.s - s) < 4))) continue;
       const out = line ? railOut(leg, s) + 3.1 : 2.9, a = pole(i, line), d = side * (half(s) + out), q: Spot = { x: a.x, y: a.y, z: a.z, heading: a.heading, side }; root(s, d, a.y - leg.at(s).y, a.y);
       if (line && out > 150) continue;
       m.use({ color: line ? [0.13, 0.1, 0.1] : [0.24, 0.2, 0.19], kind: K.BARK, seed: 0.3 }); limb(m, [[a.x, a.y - 1.4, a.z, 0.17], [a.x, a.y + a.h, a.z, 0.11]], 6, 3);
@@ -110,6 +113,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
     const cut = (s: number): { at(b: number, y: number): [number, number, number]; out: number } => { const f = leg.at(s), L = seaLevel(leg, s), o = railOut(leg, s), C = Math.cos(f.heading), N = Math.sin(f.heading); return { out: o, at: (b, y) => { const d = sea * (f.half + o + b); return [f.x + C * d, L + y, f.z + N * d]; } }; };
     const S = 8;
     for (let s = from; s < to; s += S) {
+      if (due(9)) yield;
       const e = Math.min(to, s + S), a = cut(s), b = cut(e); if (a.out > 190 || g.limit(s, sea) < a.out + 6 || g.limit(e, sea) < b.out + 6) continue;
       const strip = (b0: number, y0: number, b1: number, y1: number): void => { m.near(s, sea * (half(s) + a.out), y0 + seaLevel(leg, s) - leg.at(s).y); m.quad(a.at(b0, y0), a.at(b1, y1), b.at(b1, y1), b.at(b0, y0), { uv: [b0, s, b1 === b0 ? b0 + Math.abs(y1 - y0) : b1, e] }); };
       m.use({ color: [0.22, 0.22, 0.25], kind: K.STONE, seed: 0.4 }); const wall = (b0: number, y0: number, b1: number, y1: number): void => { m.near(s, 60, 0); m.quad(a.at(b0, y0), b.at(b0, y0), b.at(b1, y1), a.at(b1, y1), { uv: [s, 0, e, 1.9] }); }; wall(-2.9, -0.7, -2.3, 1.05); wall(3.9, -0.7, 3.5, 0.75);
@@ -168,6 +172,8 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   }
 
   yield;
+  if (g.split === land && !wedge(land)) yield* thicket(m, g, rng.fork('split'), from, to, land, GREEN.pine, spot, p);
+  for (const q of near) if (q.s >= from && q.s < to && !wedge(land)) { yield; detail(q.what, m, glows, rng.fork('detail'), frame(q.s, land, 2.5)); }
   // ── Along the water.
   const w = rng.fork('water');
   if (!wedge(sea)) for (let s = from + w.range(0, 10); s < to; s += w.range(7, 18)) {
@@ -182,7 +188,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   }
   for (const q of plan.sights) if (q.s >= from && q.s < to && !wedge(sea) && g.limit(q.s, sea) > q.out + 12 && !leg.inTunnel(q.s)) {
     yield; const R = rng.fork(q.kind), L = seaLevel(leg, q.s), f = frame(q.s, sea, q.out, L);
-    if (q.kind === 'harbour') harbour(c, R, f);
+    if (q.kind === 'harbour') yield* harbour(c, R, f);
     else if (q.kind === 'gate') {
       torii(m, f, 0, 0, -0.6, 7.4, 9.5); for (const a of [-3.7, 3.7]) for (const b of [-1.6, 1.6]) { m.use({ color: VERMILION, kind: K.WOOD, seed: 0.3 }); const t = put(f, a, b, -1), u = put(f, a, b, 5); limb(m, [[...t, 0.24], [...u, 0.2]], 6); block(m, f, a, b * 0.5, 4.2, 0.22, 1.7, 0.3); }
       for (const s of [-1, 1]) { m.use({ color: STONE, kind: K.ROCK, seed: 0.2 }); boulder(m, R, ...put(f, s * 9, 1, 0), 1.6, 1.1, 1.5); lantern(m, glows, f, s * 9, 1, 0.75, 1.5); }
@@ -205,11 +211,13 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
 /** Coast pine: a trunk bent by the wind and flat dark pads of needles. */
 export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: number, h: number, far: boolean, lean: [number, number] = [r.range(-1.6, 1.6), r.range(-1.6, 1.6)]): void {
   const seed = r.next(), c = tone(GREEN.pine, r); if (far) { stand(m, x, y - 0.3, z, h * 0.5, h * 0.5, r.pick(LEAF.PINE), c, seed, 0.1); return; }
-  const k = r.range(-0.5, 0.5), rad = 0.024 * h, A: number[][] = [[x, y - 0.8, z, rad * 1.5], [x + lean[0] * 0.5 + k, y + h * 0.34, z + lean[1] * 0.5 - k, rad], [x + lean[0] * 0.6 - k, y + h * 0.66, z + lean[1] * 0.6 + k, rad * 0.7], [x + lean[0], y + h * 0.92, z + lean[1], rad * 0.3]];
-  m.use({ color: [0.2, 0.125, 0.115], kind: K.BARK, seed }); limb(m, A, 5, 3);
+  const k = r.range(-0.5, 0.5), rad = 0.029 * h, A: number[][] = [[x - lean[0] * 0.15, y - 2.4, z - lean[1] * 0.15, rad * 2], [x, y + 0.3, z, rad * 1.45], [x + lean[0] * 0.5 + k, y + h * 0.34, z + lean[1] * 0.5 - k, rad], [x + lean[0] * 0.6 - k, y + h * 0.66, z + lean[1] * 0.6 + k, rad * 0.7], [x + lean[0], y + h * 0.92, z + lean[1], rad * 0.3]];
+  m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, A, 5, 3);
+  // Grass and scrub about the foot, so it grows out of the slope instead of standing on it.
+  for (let i = 0; i < 3; i++) { const a = seed * 6 + i * 2.1, w = rad * r.range(2.2, 3.4); stand(m, x + Math.cos(a) * rad * 1.7, y - 0.55, z + Math.sin(a) * rad * 1.7, w, w * 0.8, r.pick(i ? LEAF.TUFT : LEAF.SHRUB), tone(i ? GREEN.grass : GREEN.shrub, r), r.next(), 0.15); }
   for (let i = 0; i < 6; i++) {
-    const t = 0.42 + (i / 5) * 0.56, a = i * 2.5 + seed * 6, reach = h * 0.26 * (1.25 - t) + 0.2, bx = x + lean[0] * t, bz = z + lean[1] * t, px = bx + Math.cos(a) * reach, pz = bz + Math.sin(a) * reach, size = h * r.range(0.17, 0.24) * (1.3 - t * 0.5);
-    if (i < 4) { m.use({ color: [0.2, 0.125, 0.115], kind: K.BARK, seed }); limb(m, [[bx, y + h * (t - 0.08), bz, rad * 0.45], [px, y + h * t, pz, rad * 0.16]], 3, 3); }
+    const t = 0.42 + (i / 5) * 0.56, a = i * 2.5 + seed * 6, reach = h * 0.22 * (1.25 - t) + 0.15, bx = x + lean[0] * t, bz = z + lean[1] * t, px = bx + Math.cos(a) * reach, pz = bz + Math.sin(a) * reach, size = h * r.range(0.17, 0.24) * (1.3 - t * 0.5);
+    if (i < 4) { m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, [[bx, y + h * (t - 0.08), bz, rad * 0.45], [px, y + h * t, pz, rad * 0.26]], 3, 3); }
     for (let j = 0; j < 2; j++) card(m, px + r.range(-0.5, 0.5) * size, y + h * t + size * (0.1 + j * 0.24), pz + r.range(-0.5, 0.5) * size, size * (1 - j * 0.25), size * 0.46, r.pick(LEAF.BROAD), c, seed, Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3, 0.08);
   }
 }
@@ -240,16 +248,18 @@ export function boat(m: ChunkCtx['solid'], glows: ChunkCtx['glows'], r: Rng, q: 
   if (lit) { m.use({ color: [1, 0.8, 0.5], kind: K.PLAIN, glow: 1 }); block(m, q, a + 0.4 * k, b, 4.1 * k, 0.22, 0.22, 0.24, true); glows.add(put(q, a + 0.4 * k, b, 4.2 * k), [1, 0.66, 0.32], 1.7, 1); glows.add(put(q, a - 0.4 * k, b, 1.6 * k), [0.8, 0.46, 0.2], 1.4, 0.5); }
 }
 /** A stone quay under the sea wall with boats tied up, nets, squid drying and a lamp or two. */
-function harbour(c: ChunkCtx, r: Rng, f: Spot): void {
+function* harbour(c: ChunkCtx, r: Rng, f: Spot): Generator<void, void> {
   const { solid: m, glows } = c, y = 1.35;
   m.use({ color: [0.34, 0.32, 0.31], kind: K.CONCRETE, seed: 0.2 }); block(m, f, 0, 3.6, -2, 58, 9, y + 2); block(m, f, 27, 14, -2, 5, 14, y + 2); m.use({ color: [0.36, 0.34, 0.3], kind: K.CONCRETE, seed: 0.4 }); block(m, f, 0, 7.9, y, 58, 0.45, 0.3); block(m, f, 24.7, 14, y, 0.45, 13, 0.3);
   for (const [a, b, k] of [[-19, 10.7, 1.05], [-8.5, 10.6, 0.95], [3.4, 10.8, 1.15], [14, 10.6, 0.9], [-13, 14.2, 1]] as const) boat(m, glows, r, f, a + r.range(-1, 1), b, k, r.chance(0.72));
-  squid(m, r, f, -20, 2.6, y, 4); squid(m, r, f, -14.6, 2.6, y, 4); squid(m, r, f, 6, 2, y, 4);
-  house(m, glows, r, f, 13.5, 2.2, y - 0.25, 9, 4.4, { lit: 0.6, hip: 0, wall: [0.24, 0.27, 0.29], roof: [0.2, 0.12, 0.1] }); house(m, glows, r, f, -4.5, 2, y - 0.25, 6, 4, { lit: 0.4, hip: 0 });
+  yield; squid(m, r, f, -20, 2.6, y, 4); squid(m, r, f, -14.6, 2.6, y, 4); squid(m, r, f, 6, 2, y, 4);
+  yield; house(m, glows, r, f, 13.5, 2.2, y - 0.25, 9, 4.4, { lit: 0.6, hip: 0, wall: [0.24, 0.27, 0.29], roof: [0.2, 0.12, 0.1] }); house(m, glows, r, f, -4.5, 2, y - 0.25, 6, 4, { lit: 0.4, hip: 0 });
   for (const a of [-24, -1, 22]) { m.use({ color: [0.2, 0.22, 0.25], kind: K.METAL }); const p = put(f, a, 7.2, y); limb(m, [[...p, 0.07], [p[0], p[1] + 4, p[2], 0.05]], 5); m.use({ color: [1, 0.8, 0.5], kind: K.PLAIN, glow: 1 }); block(m, f, a, 7.2, y + 4, 0.4, 0.4, 0.22, true); glows.add([p[0], p[1] + 4.1, p[2]], [1, 0.62, 0.3], 2.4, 1); }
+  yield;
   // A path carries on over the railway to a little shrine on a rock, with a crossing where it meets the line.
   m.use({ color: [0.32, 0.3, 0.29], kind: K.CONCRETE, seed: 0.5 }); block(m, f, 27, 28.6, -2, 2.6, 15.4, RAIL_H + 2);
   m.use({ color: [0.16, 0.165, 0.2], kind: K.ROCK, seed: 0.3 }); boulder(m, r, ...put(f, 27, 41, 0), 6, 2.6, 5.4); boulder(m, r, ...put(f, 31, 43, 0), 3, 3.6, 3); torii(m, f, 27, 37.4, 1.4, 1.9, 2.6); lantern(m, glows, f, 24.9, 38.6, 1.8, 0.8); pine(m, r, ...put(f, 28.6, 42.6, 1.8), 6.5, false);
+  yield;
   for (const [b, s] of [[21.6, -1], [29.6, 1]] as const) {
     for (let i = 0; i < 6; i++) { m.use({ color: i % 2 ? [0.62, 0.42, 0.03] : [0.03, 0.03, 0.035], kind: K.PLASTER, seed: 0.3 }); block(m, f, 25.5, b, RAIL_H + i * 0.5, 0.13, 0.13, 0.5); }
     for (const k of [-1, 1]) { m.use({ color: [0.62, 0.42, 0.03], kind: K.PLASTER, seed: 0.3 }); const z = b + s * 0.09, h = RAIL_H + 2.75; face(m, f, [[25.5 - 0.55, z, h - k * 0.4 - 0.09], [25.5 + 0.55, z, h + k * 0.4 - 0.09], [25.5 + 0.55, z, h + k * 0.4 + 0.09], [25.5 - 0.55, z, h - k * 0.4 + 0.09]]);

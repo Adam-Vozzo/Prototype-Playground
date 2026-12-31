@@ -29,16 +29,30 @@ SLOTS = {
     'disc':      (8,  (.32, .33, .37),         0),
     'caliper':   (9,  (.6, .06, .04),          0),
     'seat':      (3,  (.05, .06, .1),          0),
+    'seat2':     (3,  (.10, .12, .19),         0),     # cloth panel
+    'cage':      (9,  (.62, .60, .56),         0),
+    'pink':      (9,  (.88, .30, .42),         0),
+    'nori':      (9,  (.03, .07, .05),         0),
+    'leaf':      (9,  (.25, .52, .16),         0),
     'lace':      (9,  (.55, .55, .56),         0),     # white lace seat covers
     'cabin':     (3,  (.02, .024, .042),       0),
     'dash':      (12, (.18, .5, .42),          .1),
     'skin':      (9,  (.72, .46, .34),         0),
-    'hair':      (9,  (.03, .025, .035),       0),
+    'hair':      (16, (.03, .025, .035),       0),
+    'sheen':     (16, (.12, .11, .16),         0),     # where the light catches it
     'shirt':     (9,  (.5, .5, .55),           0),
-    'plate':     (9,  (.85, .86, .82),         0),
-    'ink':       (9,  (.02, .14, .08),         0),     # letters on the plate
-    'plateK':    (9,  (.85, .62, .08),         0),     # kei cars wear yellow plates
-    'inkK':      (9,  (.02, .02, .03),         0),
+    'collar':    (9,  (.7, .68, .6),           0),
+    'hat':       (9,  (.1, .1, .12),           0),
+    'accent':    (9,  (.7, .12, .08),          0),     # ribbons, scarves, headphones
+    'hand':      (9,  (.72, .46, .34),         0),     # skin, or gloves
+    'plate':     (15, (.85, .86, .82),         0),
+    'ink':       (13, (.02, .14, .08),         0),     # print on the plate
+    'inkF':      (14, (.02, .12, .07),         0),     # fat figures, for further off
+    'inkT':      (15, (.02, .12, .07),         0),     # the same at every distance, for traffic
+    'inkKT':     (15, (.02, .02, .03),         0),
+    'plateK':    (15, (.85, .62, .08),         0),     # kei cars wear yellow plates
+    'inkK':      (13, (.02, .02, .03),         0),
+    'inkKF':     (14, (.02, .02, .03),         0),
     'stripe':    (9,  (.75, .07, .06),         0),
     'stripe2':   (9,  (.9, .88, .8),           0),
     'decal':     (9,  (.9, .9, .85),           0),

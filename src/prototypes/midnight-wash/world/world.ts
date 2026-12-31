@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LAMPS, type Leg } from '../core/leg';
-import { clamp, Rng } from '../core/rng';
+import { clamp, Rng, smooth } from '../core/rng';
+import type { PlaceId } from '../core/types';
 import { glowMaterial, shared, worldMaterial } from '../paint/materials';
 import { Glows, Mesher } from '../paint/mesher';
 import type { PlaceMix } from '../paint/mood';
@@ -11,16 +12,17 @@ import { BayLive } from './places/bayshore-live';
 import { CoastLive } from './places/coast-live';
 import { roadJobs } from './road';
 import { lampEnd } from './road/lamps';
-import { Lights } from './road/lights';
+import { BLOOM, FADE, Lights } from './road/lights';
 import { Oncoming } from './road/oncoming';
 import { Hull, Sight } from './road/sight';
 import { disposeSigns, signs } from './signs';
 import { Sky } from './sky';
 
 const BEHIND = 130;
-/** Milliseconds a frame may spend building, and seconds a new stretch takes to bloom onto the paper. */
-const SLICE = 3, BLOOM = 1.5;
-interface Built { root: THREE.Group; hulls: Hull[]; dispose(): void }
+/** Milliseconds a frame may spend building. */
+const SLICE = 3;
+/** `gone`: when it began to sink back into the paper; Infinity while it's wanted. */
+interface Built { root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; dispose(): void }
 interface Job { key: string; ctx: ChunkCtx; steps: (() => void)[]; origin: THREE.Vector3; inside: Mesher; fresh: boolean }
 
 /** Keeps the road ahead built and the road behind thrown away, a few milliseconds at a time. */
@@ -32,6 +34,7 @@ export class World {
   private parked = false;
   /** How much the air already belongs to each place. */
   private at: PlaceMix | null = null;
+  private eye = new THREE.Vector3();
   private lastLeg: Leg | null = null; private lastS = -1;
   private paint = worldMaterial();
   private glow = glowMaterial();
@@ -52,7 +55,7 @@ export class World {
   /** Build what's missing around (leg, s). Call every frame; `budget` Infinity finishes everything now (loading, or a test stage). */
   update(leg: Leg, s: number, previous: Leg | null, budget = 1): void {
     const step = Math.floor(s / 10);
-    if (leg !== this.lastLeg || step !== this.lastS || budget === Infinity) { this.lastLeg = leg; this.lastS = step; this.plan(leg, s, previous); }
+    if (leg !== this.lastLeg || step !== this.lastS || budget === Infinity) { this.lastLeg = leg; this.lastS = step; this.plan(leg, s, previous, budget === Infinity); }
     const all = budget === Infinity, stop = performance.now() + SLICE;
     do {
       if (!this.job) {
@@ -65,7 +68,14 @@ export class World {
     } while (all || performance.now() < stop);
   }
 
-  private plan(leg: Leg, s: number, previous: Leg | null): void {
+  /** Nobody can tell this one's there: out of the picture, or all but dissolved in the air. */
+  private lost(b: Built): boolean {
+    const m = b.root.children[0]; if (!m?.visible) return true;
+    const far = this.at ? 1 - this.at[b.place] : 0;
+    return Math.exp(-Math.max(0, this.eye.distanceTo(b.root.position) - CHUNK * 0.6) * shared.uHazeDensity.value * (1 + 1.7 * far)) < 0.09;
+  }
+
+  private plan(leg: Leg, s: number, previous: Leg | null, now: boolean): void {
     // Thick air hides the distance, so there's less to build.
     const ahead = clamp(2.6 / shared.uHazeDensity.value, 640, 1280), want: World['want'] = [];
     const add = (l: Leg, a: number, b: number): void => {
@@ -76,15 +86,25 @@ export class World {
       }
     };
     add(leg, s - BEHIND, s + ahead);
-    if (previous && s < 420) for (const n of previous.next) if (n !== leg) add(n, 0, 480);
+    // The branch you didn't take stays until it's out of sight or the air has it. Nothing new is built there once you're past the split.
+    if (previous && leg.twin && s < 1100) {
+      const n = want.length; add(leg.twin, 0, 800);
+      for (let i = want.length - 1; i >= n; i--) { const b = this.built.get(want[i]!.key); if (b ? s > 200 && this.lost(b) : !now && s > 40) want.splice(i, 1); }
+    }
     if (previous && s < BEHIND) add(previous, previous.length + s - BEHIND, previous.length);
     const over = s + ahead - leg.length;
     if (over > 0) for (const n of leg.next) add(n, 0, Math.min(over, 800)); // two roads at once: the far end of each is haze
     this.want = want;
     const keep = new Set(want.map((w) => w.key));
-    for (const [k, b] of this.built) if (!keep.has(k)) { this.root.remove(b.root); b.dispose(); this.lights.remove(k); this.built.delete(k); }
+    for (const [k, b] of this.built) {
+      if (keep.has(k)) { if (b.gone < Infinity) { b.gone = Infinity; this.lights.fade(k, Infinity); } }
+      else if (now || this.parked || this.lost(b)) this.drop(k, b);
+      else if (b.gone === Infinity) { b.gone = shared.uTime.value; this.lights.fade(k, b.gone); } // still in view: let it sink into the paper
+    }
     if (this.job && !keep.has(this.job.key)) this.job = null;
   }
+
+  private drop(k: string, b: Built): void { this.root.remove(b.root); b.dispose(); this.lights.remove(k); this.built.delete(k); }
 
   private start(key: string, leg: Leg, from: number, twin: -1 | 0 | 1, fresh: boolean): Job {
     const to = Math.min(leg.length, from + CHUNK), at = leg.at((from + to) / 2), origin = new THREE.Vector3(at.x, at.y, at.z);
@@ -99,27 +119,30 @@ export class World {
     const root = new THREE.Group(), leg = ctx.leg, hulls: Hull[] = [], turn = leg.at((ctx.from + ctx.to) / 2).heading, geos: THREE.BufferGeometry[] = [], born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
-    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, haze: new THREE.Vector3() }, last = lampEnd(leg);
+    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { root, hulls, place: leg.spec.place, gone: Infinity, dispose: () => { for (const g of geos) g.dispose(); } };
     const own = (mesh: THREE.Mesh, tunnel: number): void => {
       mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
-        was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value;
-        shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1);
+        was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value; was.end = shared.uLampEnd.value; was.on = shared.uLampOn.value; shared.uLampOn.value = 1;
+        shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1) * (1 - clamp((shared.uTime.value - me.gone) / FADE, 0, 1));
         // A place you haven't reached yet sinks into the far backdrop of the one you're in, and clears as its own air takes over.
         const far = this.at ? 1 - this.at[leg.spec.place] : 0, d = shared.uHazeDensity, h = shared.uHaze.value; was.density = d.value; was.haze.copy(h);
         d.value *= 1 + 1.7 * far; h.lerp(shared.uFar.value, 0.3 * far);
         (material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
       };
-      mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = 1e9; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
+      mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
     for (const m of [ctx.solid, inside]) if (!m.empty) { const geo = m.build(), mesh = new THREE.Mesh(geo, this.paint); mesh.frustumCulled = false; hulls.push(new Hull(geo, origin, turn)); own(mesh, m === inside ? 1 : 0); geos.push(geo); root.add(mesh); }
     this.lights.add(key, ctx.glows, leg.spec.place, born);
     root.visible = !this.parked; this.root.add(root); root.updateMatrixWorld(true);
-    this.built.set(key, { root, hulls, dispose: () => { for (const g of geos) g.dispose(); } });
+    this.built.set(key, me);
   }
 
   /** Per frame, before drawing. */
   frame(leg: Leg, s: number, at: PlaceMix, speed: number, camera: THREE.PerspectiveCamera): void {
-    this.at = at; this.sight.look(camera); for (const b of this.built.values()) for (let i = 0; i < b.hulls.length; i++) this.sight.sort(b.root.children[i] as THREE.Mesh, b.hulls[i]!);
+    // A car's lamps are its own road's; near a join they're all dimmed, so the change of place never shows on it.
+    shared.uLampEnd.value = lampEnd(leg); shared.uLampOn.value = smooth(3, 34, Math.min(leg.from ? s : 1e9, leg.next.length ? leg.length - s : 1e9));
+    for (const [k, b] of this.built) if (b.gone < Infinity && (shared.uTime.value - b.gone > FADE || !b.root.children[0]?.visible)) this.drop(k, b);
+    this.at = at; this.eye.copy(camera.position); this.sight.look(camera); for (const b of this.built.values()) for (let i = 0; i < b.hulls.length; i++) this.sight.sort(b.root.children[i] as THREE.Mesh, b.hulls[i]!);
     this.sky.frame(leg, s, at); this.oncoming.frame(leg, s); this.coast.frame(leg, s, speed); this.bay.frame(leg, s, speed); shared.uHalf.value = leg.at(s).half;
     this.lights.frame(camera.position, at, this.moving);
   }

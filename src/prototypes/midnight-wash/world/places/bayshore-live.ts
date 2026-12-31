@@ -25,8 +25,8 @@ export class BayLive {
   /** Call every frame with the road you're on. */
   frame(leg: Leg, s: number, speed: number): void {
     const now = shared.uTime.value, dt = this.time < 0 ? 0 : clamp(now - this.time, 0, 0.1); this.time = now;
-    if (leg.spec.place !== 'bayshore') { this.root.visible = false; this.leg = null; return; }
-    if (leg !== this.leg) { this.leg = leg; this.root.visible = false; this.wait = 3; }
+    if (leg !== this.leg) { this.leg = leg; this.wait = 3; }
+    if (!this.root.visible && leg.spec.place !== 'bayshore') return; // one already in the air flies on
     if (!this.root.visible) { if ((this.wait -= dt) < 0) this.launch(leg, s, speed); return; }
     this.flown += SPEED * dt; this.pose();
     if (this.flown > this.far + 700) { this.root.visible = false; this.wait = 26 + (this.count * 17) % 23; }

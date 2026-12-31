@@ -63,11 +63,13 @@ export function post(m: Mesher, q: Cut, d: number, h: number, w: number, tall: n
   m.near(q.s + ds, d * q.k, h + tall / 2).use(brush).box(x, y, z, q.heading, w, tall, l, { top: true, bottom: h > 1 });
 }
 
-/** A tube through points given as (d, h, ds) on a cross-section: poles, arms, rails. Radius may taper from r0 to r1. */
+/** A tube through points given as (d, h, ds) on a cross-section: poles, arms, rails. Radius may taper from r0 to r1. Its normals go smoothly round, so it's shaded as a round thing. */
 export function tube(m: Mesher, q: Cut, pts: readonly Vec[], r0: number, r1: number, brush: Brush, sides = 5): void {
   m.use(brush);
+  const reach = [0]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1]!, b = pts[i]!; reach.push(reach[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+  const o0 = put(q, 0, 0), dx = put(q, 1, 0), up = put(q, 0, 1), dz = put(q, 0, 0, 1), turn = (a: number, b: number, c: number, k: 0 | 1 | 2): number => a * (dx[k]! - o0[k]!) + b * (up[k]! - o0[k]!) + c * (dz[k]! - o0[k]!);
   const ring = (i: number): Vec[] => {
-    const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!, p = pts[i]!, r = r0 + ((r1 - r0) * i) / (pts.length - 1);
+    const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!, p = pts[i]!, r = r0 + ((r1 - r0) * reach[i]!) / (reach[pts.length - 1]! || 1);
     let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
     // Any two directions square to the tube.
     const flat = Math.abs(ty) > 0.8; let ux = flat ? 1 : 0, uy = flat ? 0 : 1, uz = 0; const k = ux * tx + uy * ty + uz * tz; ux -= k * tx; uy -= k * ty; uz -= k * tz; const n = Math.hypot(ux, uy, uz) || 1; ux /= n; uy /= n; uz /= n;
@@ -79,12 +81,16 @@ export function tube(m: Mesher, q: Cut, pts: readonly Vec[], r0: number, r1: num
     const next = ring(i), p = pts[i - 1]!, w = pts[i]!, len = Math.hypot(w[0] - p[0], w[1] - p[1], w[2] - p[2]);
     m.near(q.s, w[0] * q.k, (p[1] + w[1]) / 2);
     for (let j = 0; j < sides; j++) {
-      const W = (v: Vec): Vec => put(q, v[0], v[1], v[2]);
-      m.quad(W(last[j]!), W(last[j + 1]!), W(next[j + 1]!), W(next[j]!), { uv: [j * 0.1, run, j * 0.1 + 0.1, run + len] });
+      for (const [far, k] of CORNERS) {
+        const v = (far ? next : last)[j + k]!, c = far ? w : p, a = v[0] - c[0], b = v[1] - c[1], e = v[2] - c[2], n = Math.hypot(a, b, e) || 1, P = put(q, v[0], v[1], v[2]);
+        m.vert(P[0], P[1], P[2], turn(a, b, e, 0) / n, turn(a, b, e, 1) / n, turn(a, b, e, 2) / n, (j + k) * 0.1, run + far * len);
+      }
     }
     last = next; run += len;
   }
 }
+
+const CORNERS = [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const;
 
 /** A flat board facing the driver, standing across the road between d0 and d1. uv from the sign atlas or metres. */
 export function board(m: Mesher, q: Cut, d0: number, h0: number, d1: number, h1: number, uv?: readonly [number, number, number, number], ds = 0): void {

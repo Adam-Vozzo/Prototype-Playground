@@ -13,7 +13,7 @@ export class ChaseCamera {
   readonly camera = new THREE.PerspectiveCamera(58, 1, 0.2, 4000);
   /** Reduced motion or the setting turns this off: no shake, kicks, lean or lens punches. The framing stays the same. */
   shakeOn = true;
-  private hang = 0; private fov = 58; private turn = 0; private swing = 0; private pitch = 0; private lean = 0; private high = 0;
+  private hang = 0; private fov = 58; private turn = 0; private swing = 0; private pitch = 0; private lean = 0; private high = 0; private out = 0;
   private shake = 0; private punch = 0; private t = 0;
   /** Shoves that spring back: sideways, forwards, up. Metres. */
   private kick = [0, 0, 0]; private bob = 0;
@@ -66,7 +66,8 @@ export class ChaseCamera {
     const lens = lerp(54, 74, tall) + Math.pow(fast, 1.5) * lerp(17, 11, tall) * (calm ? 0.45 : 1) + (calm ? 0 : (c.boosting ? 5 : 0) + 5 * this.punch * this.punch + c.draft * 1.5);
     this.fov = soft(this.fov, lens, 0.2);
     const dolly = Math.pow(Math.tan((lerp(54, 74, tall) * DEG) / 2) / Math.tan((this.fov * DEG) / 2), 0.4);
-    const dist = (lerp(5.9, 7, tall) + 0.5 * c.slide + this.hang * (calm ? 0.3 : 1)) * dolly * (back ? 1.05 : 1), dir = back ? -1 : 1;
+    this.out = soft(this.out, c.slide, 0.05);
+    const dist = (lerp(5.9, 7, tall) + 0.5 * this.out + this.hang * (calm ? 0.3 : 1)) * dolly * (back ? 1.05 : 1), dir = back ? -1 : 1;
     this.high = soft(this.high, lerp(2.3, 1.98, clamp(fast, 0, 1)) + 0.5 * tall + 0.16 * c.slide, 0.4);
 
     // Knocks.

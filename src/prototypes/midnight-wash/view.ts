@@ -70,7 +70,11 @@ export class View {
 
   update(dt: number, lookBack: boolean): void {
     if (this.parked) { this.restArea(dt); return; }
-    const sim = this.game.sim, c = sim.car;
+    // Between these two, everything that reads the sim sees this instant rather than its last step.
+    const sim = this.game.sim; sim.show(); try { this.road(sim, dt, lookBack); } finally { sim.real(); }
+  }
+  private road(sim: Game['sim'], dt: number, lookBack: boolean): void {
+    const c = sim.car;
     this.world.update(sim.leg, c.s, sim.previous);
     const spec = c.leg.spec, clock = this.game.clock;
     applyMood(this.night.mood(clock, spec.place, spec.weather, dt), spec.place);
@@ -85,11 +89,12 @@ export class View {
     const f = c.leg.at(c.s), a = f.heading + c.yaw;
     shared.uBeamAt.value.set(this.you.root.position.x + Math.sin(a) * 2, this.you.root.position.y + 0.65, this.you.root.position.z - Math.cos(a) * 2);
     shared.uBeamDir.value.set(Math.sin(a), f.slope - 0.055, -Math.cos(a)).normalize(); shared.uBeam.value = c.flash > 0 ? 2.4 : 1;
+    shared.uBoost.value += ((c.boosting ? 1 : 0) - shared.uBoost.value) * Math.min(1, dt * (c.boosting ? 9 : 3));
     { const ch = Math.cos(f.heading), sh = Math.sin(f.heading); shared.uRoadAt.value.copy(this.you.root.position); shared.uRoadUp.value.set(f.bank * ch - sh * f.slope, 1, ch * f.slope + f.bank * sh).normalize(); }
     this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt);
     this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
-  size(w: number, h: number): void { this.painter.resize(w, h); this.chase.camera.aspect = w / h; }
+  size(w: number, h: number): void { this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
   draw(): void { this.painter.render(this.scene, this.chase.camera); }
   dispose(): void { this.rest?.dispose(); this.world.dispose(); this.fx.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }

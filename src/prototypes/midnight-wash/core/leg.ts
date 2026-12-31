@@ -8,6 +8,8 @@ export const LANE = 3.5;
 export const SHOULDER = 1.6;
 /** The road spreads over this many metres before a fork. */
 export const FORK_RUN = 240;
+/** The road you didn't take stays to be seen, with its cars: this much `road` past the fork, `until` you're this far along your own. The same as plan() in world/world.ts. */
+export const TWIN_SEEN = { road: 800, until: 1100 };
 /** A two-way road is one-way for this long before a fork, and this long after it: nobody comes at you while you pick a side. */
 export const ONE_WAY = { before: 330, after: 260 };
 /** A leg takes this many metres to settle to its own width after a join or a fork. */
@@ -126,11 +128,12 @@ export class Leg {
     const waves = [0, 1, 2].map((i) => ({ a: (hill * rng.range(0.4, 1)) / (i + 1.4), f: (Math.PI * 2) / rng.range(520, 900) * (i * 0.8 + 1), p: rng.range(0, 6) }));
     // Mountain roads climb or fall overall; the join at each end stays level.
     const drift = this.spec.place === 'touge' ? (rng.chance(0.5) ? 1 : -1) * 0.045 * this.length : 0;
-    const L = this.length;
+    // Twins stay level with each other until there's room between them for a hillside.
+    const L = this.length, from = this.offset ? 70 : 0, to = this.offset ? 340 : 160;
     return (s) => {
       const u = clamp(s, 0, L);
-      const ends = smooth(0, 160, u) * (1 - smooth(L - 200, L - 20, u));
-      let y = drift * smooth(0, L, u);
+      const ends = smooth(from, to, u) * (1 - smooth(L - 200, L - 20, u));
+      let y = drift * smooth(0, L, u) * (this.offset ? smooth(0, to, u) : 1);
       for (const w of waves) y += (Math.sin(u * w.f + w.p)) * w.a * ends;
       return y;
     };

@@ -36,7 +36,7 @@ void natFlat(inout Surf s, vec3 c) { s.color = vec3(0.0); s.glow = c / max(uElec
 void natMist(inout Surf s) {
   float patch_ = texture(tPaint, vWorld.xz * 0.0045 + vec2(uTime * 0.0012, 0.0)).g, roll = texture(tPaint, vWorld.xz * 0.018 + vec2(uTime * 0.004, vWorld.y * 0.02)).r;
   float deep = smoothstep(-3.0, -34.0, vRoad.z + (roll - 0.5) * 14.0) * 0.8 * step(80.0, uLamps.x); // mountains only (told by their lamps): below a coast road is the sea
-  float pool = smoothstep(0.5, 0.66, patch_) * smoothstep(4.5, -0.5, vRoad.z + (roll - 0.5) * 5.0) * smoothstep(3.0, 14.0, abs(vRoad.y) - uHalf) * 0.6;
+  float pool = smoothstep(0.5, 0.66, patch_) * smoothstep(4.5, -0.5, vRoad.z + (roll - 0.5) * 5.0) * smoothstep(3.0, 14.0, abs(vRoad.y) - uHalf) * 0.6 * step(80.0, uLamps.x); // not by the sea: it ate the pines' trunks
   float m = clamp(max(deep, pool), 0.0, 0.9);
   s.color *= 1.0 - m; s.glow = s.glow * (1.0 - m) + uHaze * 0.95 * m / max(uElectric, 0.05);
 }
@@ -49,7 +49,7 @@ void natCard(inout Surf s) {
   float v = r * 0.94 + 0.03 + dot(s.n, normalize(uKeyDir + vec3(0.0, 0.5, 0.0))) * 0.13;
   float kind = vInfo.x;
   vec3 b = kind < 0.12 ? vec3(0.17, 0.12, 0.14) * (0.35 + v * 1.9)
-    : kind < 0.37 ? mix(vTint * 1.6, vec3(0.5, 0.43, 0.36), 0.35 + 0.65 * exp(-vDist * 0.03)) * (0.4 + v)
+    : kind < 0.37 ? mix(vTint * 1.5, vec3(0.42, 0.35, 0.26), 0.25 + 0.6 * exp(-vDist * 0.03)) * (0.3 + v)
     : kind < 0.62 ? mix(mix(vec3(0.14, 0.2, 0.62), vec3(0.42, 0.2, 0.6), smoothstep(0.2, 0.5, vInfo.y)), vec3(0.62, 0.24, 0.4), smoothstep(0.6, 0.9, vInfo.y)) * (0.35 + step(0.42, v) * 0.55 + step(0.58, v) * 0.7)
     : kind < 0.87 ? mix(vec3(0.1, 0.05, 0.04), vec3(0.9, 0.52, 0.06) * (0.4 + v), step(0.35, v))
     : vec3(0.7, 0.78, 0.86) * (0.4 + v * 0.8);
@@ -67,8 +67,9 @@ void natGround(int k, inout Surf s) {
     s.color = natTones(s.color, v, 0.05);
     if (wall > 0.01) {
       vec2 g = vec2(vRoad.x * 1.9, vWorld.y * 3.3 + texture(tPaint, vRoad.xz * 0.05).r * 1.6); g.x += floor(g.y) * 0.5 + (hash(floor(g.yy)) - 0.5) * 0.4; vec2 c = floor(g), f = fract(g) + (texture(tPaint, vec2(vRoad.x, vWorld.y) * 0.2).rg - 0.5) * 0.4;
-      float joint = smoothstep(0.15, 0.05, min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y))) * exp(-vDist * 0.012);
-      vec3 rock = mix(natTones(vec3(0.21, 0.2, 0.21) * (0.75 + 0.5 * hash(c + 3.0)), v + hash(c) * 0.2 - 0.05, 0.04), vec3(0.035, 0.06, 0.05), joint);
+      vec2 foot = fwidth(vec2(vRoad.x * 1.9, vWorld.y * 3.3)); float seen = 1.0 - smoothstep(0.22, 0.5, max(foot.x, foot.y)); // stones too small to draw become one wash, not a mesh
+      float joint = mix(0.3, smoothstep(0.15, 0.05, min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y))), seen) * exp(-vDist * 0.012);
+      vec3 rock = mix(natTones(vec3(0.21, 0.2, 0.21) * (0.75 + 0.5 * mix(0.5, hash(c + 3.0), seen)), v + mix(0.5, hash(c), seen) * 0.2 - 0.05, 0.04), vec3(0.035, 0.06, 0.05), joint);
       s.color = mix(s.color, mix(rock, natTones(vec3(0.08, 0.16, 0.08), v, 0.05), smoothstep(0.58, 0.72, b.r + (a.g - 0.5) * 0.7) * 0.7), wall);
     }
   }
@@ -120,7 +121,7 @@ void surfNature(int k, inout Surf s) {
     s.alpha = step(0.34 + 0.25 * smoothstep(0.32, 0.5, abs(vUv2.x / max(vInfo.x * 10.0, 0.1) - 0.5)), v + 0.1);
   } else if (k == 64) { // bark in long strokes, moss climbing from the foot
     float v = washes(vec2(vUv2.x * 2.6, vUv2.y * 0.22), vDist).r * 0.72 + dot(s.n, uKeyDir) * 0.12 + 0.12;
-    s.color = natTones(mix(s.color, vec3(0.06, 0.13, 0.08), smoothstep(2.6, 0.4, vUv2.y * 0.9 + (texture(tPaint, vec2(vUv2.x * 0.9, vUv2.y * 0.12)).g - 0.5) * 6.0 + 0.6) * 0.8 * (0.3 + 0.7 * hills)), v, 0.03); s.glow = vec3(0.0); if (vInfo.x > 0.01) s.color *= mix(1.0, 0.45, smoothstep(0.25, 1.0, vUv2.y / (vInfo.x * 20.0) + (v - 0.5) * 0.3)); natMist(s);
+    s.color = natTones(mix(s.color, vec3(0.06, 0.13, 0.08), smoothstep(2.6, 0.4, vUv2.y * 0.9 + (texture(tPaint, vec2(vUv2.x * 0.9, vUv2.y * 0.12)).g - 0.5) * 6.0 + 0.6) * 0.8 * (0.3 + 0.7 * hills)), v, 0.03); s.glow = vec3(0.0); if (vInfo.x > 0.01) s.color = mix(s.color, vec3(0.018, 0.034, 0.042), 0.94 * smoothstep(0.22, 0.86, vUv2.y / (vInfo.x * 20.0) + (v - 0.5) * 0.35)); /* into the shade of its own crown, so nobody sees where the trunk stops */ natMist(s);
   } else if (k == 74) { // stones fitted together, moss in the joints
     vec2 g = vUv2 * vec2(1.5, 2.0); g.x += floor(g.y) * 0.5 + (hash(floor(g.yy)) - 0.5) * 0.4; vec2 c = floor(g), f = fract(g); f += (texture(tPaint, vUv2 * 0.23).rg - 0.5) * 0.35;
     float e = min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y)), joint = smoothstep(0.13, 0.05, e) * exp(-vDist * 0.012), v = washes(vUv2 * 0.8, vDist).r * 0.6 + hash(c) * 0.26 + s.n.y * 0.1;

@@ -4,6 +4,7 @@ import type { Leg } from '../../core/leg';
 import { Rng } from '../../core/rng';
 import type { TrafficCar, TrafficKind } from '../../core/types';
 import { shared } from '../../paint/materials';
+import { nearLeg, nearS } from '../chunk';
 import { FAR } from './edges';
 import { oppositeSpans } from './layout';
 import { MOVING } from './lights';
@@ -15,7 +16,7 @@ export class Oncoming {
   readonly root = new THREE.Group();
   private all: { at: number; v: number; car: TrafficCar }[] = []; private seen: TrafficCar[] = [];
   private models = makeTraffic(); private at = new Float32Array(MOVING * 3); private n = 0;
-  private p = [0, 0, 0]; private last = 0;
+  private p = [0, 0, 0]; private last = 0; private on: Leg | null = null; private was = 0;
   constructor() {
     const rng = new Rng(77);
     for (let i = 0; i < CARS; i++) {
@@ -25,7 +26,10 @@ export class Oncoming {
     this.root.add(this.models.root);
   }
   /** Follow the car along `leg`; cars wrap round ahead of and behind it. */
-  frame(leg: Leg, s: number): void {
+  frame(road: Leg, along: number): void {
+    // Already there before you reach the bay, and still there on the branch you didn't take.
+    const next = road.spec.place === 'bayshore' && along > road.length - 90 ? road.next.find((n) => n.spec.place === 'bayshore') : null, leg = next ?? nearLeg(road, along, 'bayshore', 1100, 700) ?? road, s = nearS(leg, road, along);
+    if (leg !== this.on) { for (const c of this.all) c.at += s - this.was; this.on = leg; } this.was = s;
     const spans = oppositeSpans(leg); this.root.visible = spans.length > 0;
     const now = shared.uTime.value, dt = Math.min(0.1, Math.max(0, now - this.last)); this.last = now;
     this.n = 0; if (!spans.length) return;

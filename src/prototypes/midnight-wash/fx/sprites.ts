@@ -52,7 +52,9 @@ export class Sprites {
     for (let i = 0; i < cap; i++) this.order[i] = i;
     this.out = new Float32Array((cap + extra) * STRIDE);
     const g = this.geo = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    // Cut into rows: water takes the depth of the road behind it, which bends where the road ends.
+    const rows = 6, at: number[] = [], ix: number[] = []; for (let k = 0; k <= rows; k++) { const y = (k / rows) * 2 - 1; at.push(-1, y, 0, 1, y, 0); if (k) { const a = k * 2 - 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3)); g.setIndex(ix);
     const b = this.buffer = new THREE.InstancedInterleavedBuffer(this.out, STRIDE); b.setUsage(THREE.DynamicDrawUsage);
     ['iAt', 'iAxis', 'iCol', 'iRoad', 'iLife'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
     g.instanceCount = 0;

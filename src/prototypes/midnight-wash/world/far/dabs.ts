@@ -37,7 +37,7 @@ void main() {
   a = uStars * (1.0 - t.a * uClouds.x) * (1.0 - f.a * uClouds.y) * (1.0 - w.a * uClouds.w * 0.8) * smoothstep(1.5, 9.0, p.y) * smoothstep(1.5, 6.0, length(p - uMoonAt.xy) + 6.0 * (1.0 - uMoonAt.z));
   a *= 0.82 + 0.18 * sin(uTime * (0.6 + vSeed) + vSeed * 60.0);
 #elif MODE == 1
-  p.x += uTime * aExtra.x; p.y += sin(uTime * 0.5 + aExtra.y * 6.0) * 0.25; vK = sin(uTime * (7.0 + aExtra.y * 2.0) + aExtra.y * 40.0) * step(0.2, fract(uTime * 0.13 + aExtra.y)); a = smoothstep(0.5, 0.8, uSunAt.z);
+  p.x += uTime * aExtra.x; p.y += sin(uTime * 0.5 + aExtra.y * 6.0) * 0.25; vK = sin(uTime * (7.0 + aExtra.y * 2.0) + aExtra.y * 40.0) * step(0.2, fract(uTime * 0.13 + aExtra.y)); a = smoothstep(-1.0, 0.4, uSunAt.y);
 #else
   p.y = p.y * uShow - (1.0 - uShow) * 1.4; a = uElectric * uElectric * uShow;
   if (aExtra.x > 0.0) a *= smoothstep(0.0, 0.25, sin((uTime / aExtra.x + aExtra.y) * 6.2832) + 0.35);

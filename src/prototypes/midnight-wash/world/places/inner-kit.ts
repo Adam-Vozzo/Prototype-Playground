@@ -120,9 +120,16 @@ export class Site {
     add(leg, ctx.from - 640, ctx.to + 640); if (ctx.from < 900) { add(leg.twin, 0, ctx.to + 500); add(leg.from, leg.from ? leg.from.length - 300 : 0, 1e9); }
     if (leg.length - ctx.to < 700) for (const n of leg.next) add(n, 0, 760);
   }
-  private shown = 0;
-  /** The next hoarding in turn, so the same picture never comes twice in one view. */
-  poster(): SignArt { const all = this.signs.poster; return all[(Math.round(this.from / 160) * 4 + this.shown++) % all.length]!; }
+  private shown = 0; private painted = 0;
+  /** The next picture out of `n` for this leg, in an order of its own; -1 once this stretch has had its share, so none is ever seen twice on one leg. */
+  private deal(n: number, step: number, tag: string, used: number): number {
+    const chunks = Math.ceil(this.leg.length / 160), i = Math.round(this.from / 160), a = Math.floor((i * n) / chunks) + used, b = Math.floor(((i + 1) * n) / chunks);
+    return a < b ? (a * step + Math.floor(fixed(this.leg, tag, 0) * n)) % n : -1;
+  }
+  /** The next hoarding, if one is due here. */
+  poster(): SignArt | null { const k = this.deal(this.signs.poster.length, 11, 'poster', this.shown); if (k < 0) return null; this.shown++; return this.signs.poster[k]!; }
+  /** Something painted on a blind wall long ago, if one is due here: 1, 2, 4–7 of the sheet. */
+  mural(): SignArt | null { const k = this.deal(6, 5, 'mural', this.painted); if (k < 0) return null; this.painted++; return this.signs.mural[[1, 2, 4, 5, 6, 7][k]!]!; }
   lot(s: number, d: number, side: -1 | 1, turn = 0): Lot { return new Lot(this.m, this.glows, this.leg, s, d, side, turn); }
   /** Between two branches each dresses only its own half, or one's offices would stand in the other's refinery. */
   private ours(x: number, z: number): boolean {
@@ -139,6 +146,7 @@ export class Site {
     if (Math.abs(d) - frame.half < verge(leg, s, side)) return false;
     for (const [a, b] of [[-0.5, 0], [0.5, 0], [-0.5, 1], [0.5, 1], [0, 0.5]] as const) if (roadTakes(leg, s + a * l, d + side * w * b, 0.5)) return false;
     const p = leg.at(s, frame), x = p.x + Math.cos(p.heading) * mid, z = p.z + Math.sin(p.heading) * mid, c = Math.cos(p.heading), n = Math.sin(p.heading); if (!this.ours(x, z)) return false;
+    if (leg.twin && this.from < 900) for (const e of [-0.5, 0.5]) if (!this.ours(x + (c * side * w) / 2 + n * e * l, z + (n * side * w) / 2 - c * e * l)) return false; // nor may its far corners cross into the other branch's half
     for (const o of this.roads) {
       const dx = o.x - x, dz = o.z - z, a = Math.max(0, Math.abs(dx * c + dz * n) - w / 2), e = Math.max(0, Math.abs(dx * n - dz * c) - l / 2);
       if (a * a + e * e < o.r * o.r) return false;

@@ -1,7 +1,7 @@
 // Drives whole nights headless with pilots of different skill, through the real Game, and fails if a limit is broken.
 //   node scripts/midnight-wash/test-run.mjs [players = 24] [nights each = 5]
 //   node scripts/midnight-wash/test-run.mjs --patrols [players] [nights]   everyone takes the road with the police on it
-//   node scripts/midnight-wash/test-run.mjs --parts [nights per part = 24]   what each part is worth, fitted from the start
+//   node scripts/midnight-wash/test-run.mjs --parts [nights per part = 24] [part ids]   what each part is worth, fitted from the start
 import { rolldown } from 'rolldown';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
@@ -69,8 +69,8 @@ if (!isMainThread) {
   });
 } else {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
-  const jobs = [], results = [];
-  if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id)]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
+  const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
+  if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id).filter((id) => !only.length || only.includes(id))]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
   else for (const who of Object.keys(PILOTS)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
   const t0 = Date.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(3, cpus().length - 1)) }, () => new Promise((done, fail) => { const w = new Worker(new URL(import.meta.url), { workerData: { file, patrols: args.includes('--patrols') } }); const go = () => w.postMessage(jobs.shift() ?? null); w.on('message', (m) => { results.push(m); go(); }); w.on('error', fail); w.on('exit', done); go(); })));
@@ -80,9 +80,9 @@ if (!isMainThread) {
     // Legs reached, plus a bit for body left and duels won: finer than win or lose.
     const score = (n) => n.legs + (n.how === 'dawn' ? 2 : 0) + n.wins * 0.5, by = new Map(); for (const r of results) by.set(r.job.part, [...(by.get(r.job.part) ?? []), ...r.nights]);
     const base = mean(by.get('').map(score)); console.log(`Nothing fitted: ${base.toFixed(2)}\n`);
-    const rows = K.PARTS.map((p) => { const a = by.get(p.id).map(score), m = mean(a), sd = Math.sqrt(mean(a.map((x) => (x - m) ** 2)) / a.length); return { p, d: m - base, sd }; }).sort((a, b) => b.d - a.d);
+    const rows = K.PARTS.filter((p) => by.has(p.id)).map((p) => { const a = by.get(p.id).map(score), m = mean(a), sd = Math.sqrt(mean(a.map((x) => (x - m) ** 2)) / a.length); return { p, d: m - base, sd }; }).sort((a, b) => b.d - a.d);
     for (const { p, d, sd } of rows) console.log(`${(d >= 0 ? '+' : '') + d.toFixed(2)} ±${sd.toFixed(2)}  ${p.tier} ${p.slot.padEnd(7)} ${p.name}`);
-    for (const t of [1, 2, 3]) console.log(`tier ${t}: ${mean(rows.filter((r) => r.p.tier === t).map((r) => r.d)).toFixed(2)}`);
+    if (!only.length) for (const t of [1, 2, 3]) console.log(`tier ${t}: ${mean(rows.filter((r) => r.p.tier === t).map((r) => r.d)).toFixed(2)}`);
   } else {
     for (const who of Object.keys(PILOTS)) {
       const rs = results.filter((r) => r.job.who === who); console.log(`\n${who}`);

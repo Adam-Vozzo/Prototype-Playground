@@ -66,7 +66,9 @@ function water(site: Site): void {
 function land(site: Site, side: -1 | 1, s0: number, s1: number, deep: number, start: boolean, end: boolean): boolean {
   const { leg, m } = site, mid = (s0 + s1) / 2, f = leg.at(mid), y = leg.at(0).y + SEA + QUAY, near = f.half + 3.2;
   if (!site.free(mid, side * (f.half + (side > 0 ? 21 : 5)), side, 60, s1 - s0)) return false;
-  const lim = Math.max(20, Math.min(deep, side * f.curv > 0 ? 0.8 / Math.abs(f.curv) - near : deep)), A = leg.at(s0), a = { ...A }, b = { ...leg.at(s1) };
+  let lim = Math.max(20, Math.min(deep, side * f.curv > 0 ? 0.8 / Math.abs(f.curv) - near : deep));
+  if (leg.twin && s0 < 900) while (lim > 20 && ![s0, mid, s1].every((s) => site.clear(site.lot(s, side * (near + lim + 6), side), 0, 0, 4))) lim -= 10; // the quay stops at the other branch's half
+  const A = leg.at(s0), a = { ...A }, b = { ...leg.at(s1) };
   const P = (q: typeof a, d: number, up: number): [number, number, number] => [q.x + Math.cos(q.heading) * side * d, y + up, q.z + Math.sin(q.heading) * side * d];
   const R = (s: number, d: number, up: number): [number, number, number] => [s, side * d, y + up - f.y];
   m.use({ color: [0.3, 0.29, 0.34], kind: K.YARD, seed: 0.3 });
@@ -86,4 +88,4 @@ function masts(lot: (e: number, d: number) => ReturnType<Site['lot']>, what: Sho
     t.light(0, -0.7, g + h, [1, 0.74, 0.42], 5.5, 0.6); t.light(0, 0, g + 2, [0.24, 0.13, 0.05], 24, 0);
   }
 }
-function buoy(site: Site, s: number, side: -1 | 1, out: number): void { const t = site.lot(s, side * (site.leg.at(s).half + out), side), g = t.ground, red = out % 2 < 1; t.use({ color: red ? [0.7, 0.14, 0.1] : [0.1, 0.45, 0.3], kind: K.PLAIN }).tube(0, 0, g - 0.4, g + 0.8, 1.5, 1.3, 8).bar([0, 0, g + 0.8], [0, 0, g + 4], 0.3); t.use({ color: red ? [1, 0.12, 0.08] : [0.2, 1, 0.5], kind: K.BLINK, seed: site.rng.next() }).tube(0, 0, g + 4, g + 4.6, 0.35, 0.35, 6); t.lightOver(0, 0, g + 4.3, red ? [0.8, 0.1, 0.06] : [0.1, 0.7, 0.35], 1.1); }
+function buoy(site: Site, s: number, side: -1 | 1, out: number): void { const t = site.lot(s, side * (site.leg.at(s).half + out), side), g = t.ground, red = out % 2 < 1; if (!site.clear(t, 0, 0, 2)) return; t.use({ color: red ? [0.7, 0.14, 0.1] : [0.1, 0.45, 0.3], kind: K.PLAIN }).tube(0, 0, g - 0.4, g + 0.8, 1.5, 1.3, 8).bar([0, 0, g + 0.8], [0, 0, g + 4], 0.3); t.use({ color: red ? [1, 0.12, 0.08] : [0.2, 1, 0.5], kind: K.BLINK, seed: site.rng.next() }).tube(0, 0, g + 4, g + 4.6, 0.35, 0.35, 6); t.lightOver(0, 0, g + 4.3, red ? [0.8, 0.1, 0.06] : [0.1, 0.7, 0.35], 1.1); }

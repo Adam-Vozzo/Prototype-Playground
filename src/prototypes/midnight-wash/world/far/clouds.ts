@@ -83,10 +83,15 @@ function fair(r: Rng): Puffs {
 }
 function deck(r: Rng): Puffs {
   const p = new Puffs();
-  // A ceiling seen from below: rows of long rolls, wider and rounder the higher they hang.
-  for (let row = 0, y = 46; y > 1.5; row++, y -= 1.3 + y * 0.12) {
-    const rr = 1.5 + y * 0.27;
+  // A ceiling seen from below: rows of long rolls, wider and rounder the higher they hang. It stops short of the land, so light gets in under it.
+  for (let row = 0, y = 46; y > 4.2; row++, y -= 1.3 + y * 0.12) {
+    const rr = 1.2 + y * 0.27;
     for (let x = r.range(0, 5); x < 180; x += rr * r.range(0.9, 1.7)) { const k = r.range(0.75, 1.35); p.add(x, y + r.range(-0.4, 0.4) * rr, rr * k * 2.1, rr * k * 0.62, r.next(), 0.3 + r.next() * 0.6, y - rr * 3, y + rr, r.range(-0.5, 0.5), -0.55, 0.45); }
+  }
+  // Bellies: a few huge ones sagging below the rest, each a clump with a ragged hem.
+  for (let i = 0; i < 13; i++) {
+    const x = r.range(0, 180), y = 7 + 30 * Math.pow(r.next(), 1.3), w = 9 + y * 0.6, h = 1.8 + y * 0.17;
+    for (let k = 0; k < 26; k++) { const a = r.range(-1, 1), b = Math.sqrt(1 - a * a), s = r.range(0.16, 0.34), up = r.range(-1, 0.7); p.add(x + a * w, y + up * b * h, w * s, h * s * 1.5, r.next(), up < -0.4 ? 0.2 : 0.6, y - h * 2.4, y + h, a * 0.7, up < -0.3 ? -0.85 : 0.35, 0.65); }
   }
   return p;
 }

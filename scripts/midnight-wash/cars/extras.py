@@ -19,6 +19,16 @@ def hit(soup, x, y, facing):
         if best is None or p[2] * facing > best[0][2] * facing: best = (p, n / np.linalg.norm(n))
     return best
 
+def hit_side(soup, y, z):
+    """How far out the surface is at (y, z), or None."""
+    P = soup.P; q = P[:, :, [1, 2]]; best = None
+    for k in np.nonzero((q[:, :, 0].min(1) <= y) & (q[:, :, 0].max(1) >= y) & (q[:, :, 1].min(1) <= z) & (q[:, :, 1].max(1) >= z))[0]:
+        a, b, c = q[k]; d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-10: continue
+        u = ((y - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (z - a[1])) / d; v = ((b[0] - a[0]) * (z - a[1]) - (y - a[0]) * (b[1] - a[1])) / d
+        if u >= 0 and v >= 0 and u + v <= 1: x = P[k, 0, 0] * (1 - u - v) + P[k, 1, 0] * u + P[k, 2, 0] * v; best = x if best is None else max(best, x)
+    return best
+
 def deck(soup, x, z):
     """Height of the bodywork above (x, z)."""
     best = 0
@@ -47,10 +57,11 @@ def fitout(cid, c):
     front = [y for y in np.arange(.7, 2, .01) if hit(glass, .02, y, -1)]
     if front:
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
-        for x, dy, r in ((-.045, -.05, .5), (.04, -.09, -.4)):
-            b = rbox((0, 0, 0), (.075, .075, .075), .014, 'stripe', rot=[('y', r), ('x', .3)]); dots = total(*[flat(disc(a, b_, .009, 6), (0, 0, .039), 'decal') for a, b_ in ((-.016, -.016), (.016, .016), (.0, .0))]).turn('y', r).turn('x', .3)
-            parts += [b.move((x, y + dy, z)), dots.move((x, y + dy, z)), tube([(x, y + dy + .04, z), (0, y + .06, z)], .003, 3, 'decal', False)]
-        out['dice'] = (total(*parts), False)
+        info['charm'] = [0, round(y + .05, 3), round(z, 3)]     # where things hang from the mirror
+    # a hoop behind the seats, a diagonal, and two stays going back
+    if not van and cid != 'shiro':
+        zh = info['seat'][2] + .34; sx = lambda y: (hit_side(glass, y, zh + .05) or hit_side(body, y, zh + .05) or w / 2 - .15) - .075; yt = max(y for y in np.arange(.9, 1.5, .01) if deck(body, .1, zh) - .07 > y); xt, xb = min(sx(yt - .10), .56), min(w / 2 - .17, .66); T_ = lambda q, r=.021: tube(q, r, 7, 'cage', False)
+        out['cage'] = (total(T_([(-xb, .34, zh), (-xb + .01, .80, zh), (-xt, yt - .09, zh), (-xt + .10, yt, zh), (xt - .10, yt, zh), (xt, yt - .09, zh), (xb - .01, .80, zh), (xb, .34, zh)]), T_([(-xt + .05, yt - .03, zh + .01), (xb, .45, zh + .01)], .018), T_([(-xb, .62, zh), (xb, .62, zh)], .018), *[T_([(d * (xt - .06), yt - .04, zh), (d * (xt - .02), .70, min(zr - .5, zh + .85))], .017) for d in (-1, 1)]), False)
     # rally lamps on a bar across the nose
     zf = min(hit(body, x, y, -1)[0][2] for x in (.15, .40) for y in (.40, .46, .52) if hit(body, x, y, -1)) - .075; ly = .60 if van else .56; lamps = []
     for x in (.17, .43): lamps += [lathe([(-.05, .05), (.0, .086), (.02, .088), (.024, .080)], 18, 'trim', 'z').flip().scale((1, 1, -1)).move((x, ly, zf)), lathe([(.03, 0), (.026, .05), (.018, .080)], 16, 'fog', 'z').flip().scale((1, 1, -1)).move((x, ly, zf))]

@@ -67,13 +67,14 @@ def fit(shape, w):
     """Squeeze lettering to a width."""
     b = shape.bounds; k = min(1, w / (b[2] - b[0])); return affinity.scale(shape, k, 1, origin=(0, 0))
 
-def plate(at, top, num, n=(0, 0, 1), up=(0, 1, 0), kana='さ', yellow=False, w=.33, h=.165, holder=True):
+def plate(at, top, num, n=(0, 0, 1), up=(0, 1, 0), kana='さ', yellow=False, w=.33, h=.165, holder=True, fine=True):
     """Number plate in the Japanese layout: small area and class over a kana and the big number."""
     n = np.asarray(n, float) / np.linalg.norm(n); at = np.asarray(at, float); A, B = ('plateK', 'inkK') if yellow else ('plate', 'ink')
     out = [flat(rrect(-w / 2, -h / 2, w / 2, h / 2, .012), at + n * .006, A, n, up)]
     if holder: out.append(flat(rrect(-w / 2 - .012, -h / 2 - .012, w / 2 + .012, h / 2 + .012, .014), at + n * .003, 'trim', n, up))
     r = np.cross(np.asarray(up, float), n); r /= np.linalg.norm(r); u = np.cross(n, r); k = n * .009
-    out += [flat(glyphs(top, .034, bold=.0012), at + k + u * h * .30, B, n, up), flat(glyphs(kana, .04, bold=.001), at + k - r * w * .405 - u * h * .14, B, n, up), flat(fit(glyphs(num, .078, bold=.0035), w * .74), at + k + r * w * .09 - u * h * .14, B, n, up)]
+    if fine: out += [flat(glyphs(top, .036, bold=.0014), at + k + u * h * .31, B, n, up), flat(glyphs(kana, .042, bold=.0012), at + k - r * w * .405 - u * h * .14, B, n, up), flat(fit(glyphs(num, .082, bold=.0045), w * .76), at + k + r * w * .09 - u * h * .14, B, n, up)]
+    out.append(flat(affinity.scale(fit(glyphs(num, .100, bold=.0085, gap=.008), w * .88), 1, h / .165, origin=(0, 0)).simplify(.0005 if fine else .002), at + k, B + ('F' if fine else 'T'), n, up))     # seen from the chase camera
     return total(*out)
 
 def mirror(at, size=(.17, .1, .09), tag='trim', arm=.05, splay=.15):
@@ -88,28 +89,25 @@ def wiper(a, b, tag='trim', lift=.012):
     a, b = np.array(a, float), np.array(b, float); m = (a + b) / 2 + [0, lift, -lift]; return tube([a, m, b], [.007, .006, .004], 4, tag)
 
 def seat(x, z, y=.24, bucket=False, tag='seat', h=.62):
-    """Front seat: base, back leaning a little, head rest."""
+    """Front seat, seen mostly from behind: shoulders, a stitched panel, and a head rest on two posts. A bucket is one piece with holes for the belts."""
+    lean = lambda s: s.turn('x', .22, (0, .05, .02)); lace = tag == 'lace'
+    def slab(pts, d, t, z=0, r=.03):
+        a = rpoly(pts, r); f, b = flat(a, (0, 0, z + d / 2), t), flat(a, (0, 0, z - d / 2), t, (0, 0, -1)); ring = list(a.exterior.coords); w = [(np.array([p[0], p[1], z + d / 2]), np.array([q[0], q[1], z + d / 2]), np.zeros(3), np.zeros(3)) for p, q in zip(ring[:-1], ring[1:])]
+        return total(f, b, walls(w, lambda p, n: np.array([0, 0, -d]), t))
+    base = rbox((0, .08, -.26), (.48, .15, .5), .045, tag)
     if bucket:
-        back = rbox((0, h * .52, 0), (.5, h * 1.06, .11), .05, tag, taper=(.62, .8), rot=[('x', -.24)]); sides = [rbox((d * .23, h * .32, -.05), (.06, h * .5, .16), .025, tag, rot=[('x', -.24)]) for d in (-1, 1)]
-        return total(rbox((0, .08, -.27), (.48, .16, .48), .05, tag), back.move((0, .02, 0)), *sides).move((x, y, z))
-    return total(rbox((0, .08, -.26), (.48, .15, .5), .045, tag), rbox((0, h * .46, .02), (.46, h * .85, .13), .05, tag, taper=(.82, .8), rot=[('x', -.24)]), rbox((0, h * 1.02, .16), (.26, .16, .09), .035, tag, rot=[('x', -.2)])).move((x, y, z))
+        back = slab([(-.21, .02), (.21, .02), (.25, .30), (.24, h * .80), (.14, h * .93), (.12, h * 1.18), (-.12, h * 1.18), (-.14, h * .93), (-.24, h * .80), (-.25, .30)], .10, tag)
+        back = total(back, *[flat(rrect(d * .075 - .032, h * .90, d * .075 + .032, h * .96, .012), (0, 0, .052), 'gap') for d in (-1, 1)], flat(rpoly([(-.09, h * .30), (.09, h * .30), (.11, h * .72), (-.11, h * .72)], .02), (0, 0, .052), 'seat2'))
+        return total(base, lean(back)).move((x, y, z))
+    back = slab([(-.21, .02), (.21, .02), (.235, h * .45), (.215, h * .80), (.15, h * .90), (-.15, h * .90), (-.215, h * .80), (-.235, h * .45)], .12, tag)
+    panel = flat(rpoly([(-.13, .10), (.13, .10), (.15, h * .45), (.135, h * .76), (-.135, h * .76), (-.15, h * .45)], .03), (0, 0, .062), tag if lace else 'seat2'); seam = [flat(sbox(-.14, h * k, .14, h * k + .007), (0, 0, .064), 'gap') for k in (.36, .56)]
+    head = total(rbox((0, h * 1.10, .0), (.27, .15, .09), .035, tag), *[tube([(d * .055, h * .86, 0), (d * .055, h * 1.06, 0)], .008, 4, 'chrome', False) for d in (-1, 1)])
+    return total(base, lean(total(back, panel, *seam, head))).move((x, y, z))
 
-def driver(x, z, y=.24, wheel_z=-.44, wheel_y=.44, hair='cap'):
-    """Whoever is driving, seen mostly as a head and shoulders against the windscreen."""
-    head = lathe([(-.125, 0), (-.11, .05), (-.06, .085), (0, .095), (.05, .092), (.095, .07), (.118, .03), (.122, 0)], 12, 'skin', 'y').scale((.9, 1, 1.05))
-    if hair == 'cap':
-        cap = lathe([(-.0, .102), (.045, .1), (.095, .078), (.125, .035), (.13, 0)], 12, 'shirt', 'y').scale((.95, 1, 1.08)); back = lathe([(-.075, .078), (-.03, .1), (.01, .103)], 12, 'hair', 'y', arc=(0, 2 * math.pi)).scale((.93, 1, 1.06)).move((0, 0, .008))
-        peak = rbox((0, .012, -.13), (.15, .012, .1), .005, 'shirt'); top = total(cap, back, peak)
-    else:
-        top = total(lathe([(-.1, .06), (-.06, .098), (0, .112), (.06, .108), (.105, .08), (.135, .035), (.14, 0)], 12, 'hair', 'y').scale((.98, 1, 1.05)).move((0, .005, .018)))
-    neck = tube([(0, -.16, .015), (0, -.08, .01)], .045, 7, 'skin', False); H = total(head, top, neck).move((0, .72, .035))
-    torso = rbox((0, .34, .04), (.4, .46, .2), .07, 'shirt', taper=(.86, .8), rot=[('x', -.16)]); out = [H, torso]
-    wy, wz = wheel_y, wheel_z
-    for d in (-1, 1):
-        sh = np.array([d * .19, .5, .04]); el = np.array([d * .25, .3, -.18]); ha = np.array([d * .155, wy + .06, wz + .03]); out += [tube([sh, el, ha], [.055, .043, .032], 6, 'shirt'), rbox(ha, (.06, .06, .06), .02, 'skin')]
-    ring = lathe([(-.013, .178), (.0, .19), (.013, .178), (0, .166), (-.013, .178)], 18, 'trim', 'z').turn('x', .38).move((0, wy, wz)); hub = tube([(0, wy, wz), (0, wy - .06, wz - .2)], [.05, .03], 6, 'trim')
-    bar = rbox((0, 0, 0), (.34, .03, .012), .004, 'trim', rot=[('x', .38)]).move((0, wy, wz))
-    return total(*out, ring, hub, bar).move((x, y, z))
+SEAT = []
+def driver(x, z, y=.24, wheel_z=-.44, wheel_y=.44, hair=None):
+    """Notes where the driver sits and where the wheel is. Who it is comes from people.py, put in by the game."""
+    SEAT[:] = [x, y, z, wheel_y, wheel_z]; return Soup()
 
 def pipe(x, y, z, r=.05, l=.22, tag='pipe', segs=12, tilt=0.0, squash=1.0):
     """Exhaust tip poking out to z, with a sooty throat."""

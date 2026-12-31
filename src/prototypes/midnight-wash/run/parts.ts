@@ -50,8 +50,8 @@ export const HABITS: Record<Tag, { name: string; jp: string; word: string; does:
 
 export const PARTS: Part[] = [
   // ── engine
-  { id: 'cams', name: 'Borrowed cams', slot: 'engine', tier: 1, tags: ['boost'], does: 'Pulls 9% harder everywhere.', tale: 'Borrowed, in the sense that he hasn’t noticed.', stats: { accel: 1.09 } },
-  { id: 'diesel', name: 'Bus engine internals', slot: 'engine', tier: 1, tags: ['heat', 'body'], does: 'Boils at 130 heat instead of 100. 2% less top speed.', tale: 'Nine hundred thousand kilometres so far. It’s only now getting comfortable.', stats: { top: 0.98 }, mods: { heatLimit: 130 } },
+  { id: 'cams', name: 'Borrowed cams', slot: 'engine', tier: 1, tags: ['boost'], does: 'Pulls 14% harder everywhere.', tale: 'Borrowed, in the sense that he hasn’t noticed.', stats: { accel: 1.14 } },
+  { id: 'diesel', name: 'Bus engine internals', slot: 'engine', tier: 1, tags: ['heat', 'body'], does: 'Boils at 130 heat instead of 100. 12% more body.', tale: 'Nine hundred thousand kilometres so far. It’s only now getting comfortable.', stats: { bodyMax: 1.12 }, mods: { heatLimit: 130 } },
   { id: 'redpaint', name: 'A bit of red paint', slot: 'engine', tier: 2, tags: ['heat'], does: 'The hotter it runs, the harder it pulls: +24% at full heat.', tale: 'Somebody moved the red line. The engine believed them.', mods: { hotPower: 0.24 } },
   { id: 'stroke', name: 'Long-stroke kit', slot: 'engine', tier: 2, tags: ['draft'], does: '7% more top speed. 3% less grip, from the weight up front.', tale: 'Takes a while to get going. So does a train.', stats: { top: 1.07, grip: 0.97 } },
   { id: 'lastbreath', name: 'Last breath', slot: 'engine', tier: 2, tags: ['damage'], does: 'The worse the body, the harder it pulls: +40% when it’s nearly gone.', tale: 'Runs best on fumes and spite.', mods: { hurtPower: 0.4 } },
@@ -85,7 +85,7 @@ export const PARTS: Part[] = [
   { id: 'grindrail', name: 'Rail grinders', slot: 'legs', tier: 2, tags: ['damage', 'nerve'], does: 'Leaning on a barrier fills 16 nerve a second and hurts 60% less.', tale: 'The barrier’s there. Seems rude not to.', mods: { wallNerve: 16, wallDamage: 0.4, wallScrub: 0.5 } },
   { id: 'pendulum', name: 'Pendulum', slot: 'legs', tier: 3, tags: ['slide', 'boost'], does: 'Come out of a slide clean and boost is free for 1.8 seconds.', tale: 'Swing it out, swing it in. Yagi learned it from a gate.', mods: { slideFree: 1.8, slideKick: 1.2 } },
   // ── shell
-  { id: 'towbar', name: 'Tow-truck bumper', slot: 'shell', tier: 1, tags: ['body', 'damage'], does: 'Hitting traffic hurts 45% less and slows you half as much.', tale: 'Has a phone number on it, backwards, so people can read it in the mirror.', mods: { hitDamage: 0.55, bully: 0.5 } },
+  { id: 'towbar', name: 'Tow-truck bumper', slot: 'shell', tier: 1, tags: ['body', 'damage'], does: 'Hitting traffic hurts 30% less and slows you a quarter less.', tale: 'Has a phone number on it, backwards, so people can read it in the mirror.', mods: { hitDamage: 0.7, bully: 0.36 } },
   { id: 'speedtape', name: 'Speed tape', slot: 'shell', tier: 1, tags: ['damage'], does: 'The body mends 11 a minute.', tale: 'Silver. They use it on aeroplanes. Try not to think about that.', mods: { mend: 0.18 } },
   { id: 'lacquer', name: 'Twenty coats of lacquer', slot: 'shell', tier: 1, tags: ['body'], does: '25% more body.', tale: 'Two days a coat. Forty days. Somebody loved this car.', stats: { bodyMax: 1.25 } },
   { id: 'longtail', name: 'Long tail', slot: 'shell', tier: 2, tags: ['draft'], does: 'Slipstreams reach 50% further and pull 25% harder.', tale: 'Won’t fit in the garage. Whose does?', mods: { draftReach: 1.5, draftPower: 1.25 } },
@@ -93,9 +93,9 @@ export const PARTS: Part[] = [
   { id: 'wing', name: 'Somebody’s wing', slot: 'shell', tier: 2, tags: ['nerve', 'draft'], does: '20% more grip at top speed.', tale: 'Off a much faster car. It hasn’t been told.', mods: { fastGrip: 0.2 } },
   { id: 'plate', name: 'Shrine plate', slot: 'shell', tier: 3, tags: ['body'], does: 'Shrugs off the first two hits of every leg.', tale: 'The priest does cars on Thursdays.', mods: { guard: 2 } },
   { id: 'gold', name: 'Gold in the cracks', slot: 'shell', tier: 3, tags: ['damage', 'boost'], does: 'Below 35 body, boost pushes 80% harder. Mends 9 a minute.', tale: 'It’s stronger there now.', mods: { hurtBoost: 0.8, mend: 0.15 } },
-  { id: 'dodgem', name: 'Dodgem kit', slot: 'shell', tier: 3, tags: ['damage', 'nerve'], does: 'Cars you hit go flying, hurt you 50% less and fill 24 nerve.', tale: 'From the closed fairground at Shiokaze. The music comes with it.', mods: { bully: 1, hitDamage: 0.5, hitNerve: 24 } },
+  { id: 'dodgem', name: 'Dodgem kit', slot: 'shell', tier: 3, tags: ['damage', 'nerve'], does: 'Cars you hit go flying, hurt you 25% less and fill 14 nerve.', tale: 'From the closed fairground at Shiokaze. The music comes with it.', mods: { bully: 0.75, hitDamage: 0.75, hitNerve: 14 } },
   // ── cabin
-  { id: 'dice', name: 'Fluffy dice', slot: 'cabin', tier: 1, tags: ['nerve'], does: 'Near misses count from 35 cm further out.', tale: 'They swing towards danger. It’s a sort of science.', mods: { nearReach: 0.35 } },
+  { id: 'dice', name: 'Fluffy dice', slot: 'cabin', tier: 1, tags: ['nerve'], does: 'Near misses count from 45 cm further out.', tale: 'They swing towards danger. It’s a sort of science.', mods: { nearReach: 0.45 } },
   { id: 'coffee', name: 'Hot can of coffee', slot: 'cabin', tier: 1, tags: ['boost'], does: 'Nerve fills by 1.8 a second, whatever you’re doing.', tale: 'Too sweet. Perfect.', mods: { nerveDrip: 1.8 } },
   { id: 'cat', name: 'Waving cat', slot: 'cabin', tier: 1, tags: ['money'], does: 'Near misses pay double.', tale: 'It’s waving at the money. The money waves back.', perks: { nearCash: 2 } },
   { id: 'grudge', name: 'An old grudge', slot: 'cabin', tier: 1, tags: ['draft', 'damage'], does: 'While you’re behind: 5 nerve a second and 25% more boost.', tale: 'You don’t even remember what it was about.', mods: { behindNerve: 5, behindBoost: 0.25 } },

@@ -1,9 +1,22 @@
 import type { Leg } from '../core/leg';
 import type { Rng } from '../core/rng';
+import type { PlaceId } from '../core/types';
 import type { Glows, Mesher } from '../paint/mesher';
 
 /** Metres of road built at a time. */
 export const CHUNK = 160;
+
+/**
+ * For things that live beside one kind of road: the leg of that place you're on, or about to be (within `before` metres), or the branch you didn't take
+ * (for `after` metres), so they don't blink out at the line. Use nearS() for how far along it you are; negative before it begins.
+ */
+export function nearLeg(leg: Leg, s: number, place: PlaceId, before: number, after: number): Leg | null {
+  if (leg.spec.place === place) return leg;
+  if (s < after && leg.twin?.spec.place === place) return leg.twin;
+  if (s > leg.length - before) for (const n of leg.next) if (n.spec.place === place) return n;
+  return null;
+}
+export const nearS = (on: Leg, leg: Leg, s: number): number => (on === leg || on === leg.twin ? s : s - leg.length);
 
 /** What a builder gets: a stretch of one leg, [from, to), and somewhere to put things. */
 export interface ChunkCtx {

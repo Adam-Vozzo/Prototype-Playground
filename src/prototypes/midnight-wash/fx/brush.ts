@@ -33,7 +33,7 @@ export const BEYOND = /* glsl */ `
 uniform vec3 uRoadUp;
 float beyond(vec3 at, float h, vec4 clip) {
   vec3 ray = at - cameraPosition; float eye = h - dot(ray, uRoadUp), k = eye > h + 0.02 ? eye / (eye - h) : 9.0; // eye: the camera's height over the same road
-  float z = -clip.w * clamp(k * 0.98 - 0.55 / max(clip.w, 0.1), 0.25, 1.0 + 16.0 / max(clip.w, 0.1)); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * clip.w;
+  float z = -clip.w * clamp(k * 0.985 - 0.28 / max(clip.w, 0.1), 0.25, 1.0 + 16.0 / max(clip.w, 0.1)); return -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * clip.w;
 }
 `;
 
@@ -47,8 +47,8 @@ void shine(vec3 c, float a) { oColor = vec4(c * a, a * 0.85); oGuide = vec4(0.0)
 
 /** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–29 lie flat on the road, 30+ are strokes on the picture itself. */
 export const S = {
-  PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6,
-  SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, ROOST: 14, SWISH: 15,
+  PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6, PETAL: 7, HALO: 8,
+  SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, ROOST: 14, SWISH: 15, DRIP: 16,
   RING: 20, SHEET: 21,
   SPEED: 30, STREAK: 31, BLOT: 33,
 } as const;
@@ -82,12 +82,12 @@ void main() {
     w = iAt.xyz + iAxis.xyz * (q.y * 0.5 + 0.5) + side * q.x * size;
     vAlpha *= smoothstep(0.7, 1.8, length(cameraPosition - w));
   } else {
-    vec3 fwd = normalize(iAxis.xyz), side = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
+    vec3 fwd = normalize(iAxis.xyz), side = normalize(cross(fwd, uRoadUp));
     w = iAt.xyz + (fwd * q.y * iLife.z + side * q.x) * size;
   }
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
   // Dust from a knock stays where it is; so does smoke squeezed against a wall.
-  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.ROOST}.0;
+  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.ROOST}.0 || kind == ${S.SHEET}.0; // a wide sheet would sink into a banked road
   if (ours) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
   else if (kind < 0.5) { float z = min(v.z + size, -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // whole, not sliced by the wall
   if (vAlpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -98,18 +98,17 @@ void main() {
   vShade = hazed(iCol.rgb * (uAmbUp * 0.62 + uAmbDown * 0.12 + lamp * 0.14) * vec3(0.72, 0.8, 1.15) + vec3(0.6, 0.05, 0.09) * iLife.w * iLife.w * 0.24 * uElectric, dist);
 }`;
 
-/** Paint thrown at paper, q in -1…1: pigment (x) and how near the drying edge (y). Fingers and flecks fly outwards; it lands at full size, then dries from the middle. */
+/** Ink let go in water, q in -1…1: how much ink (x) and how dense (y). It unfurls in veils and threads, slows, and thins away. */
 export const BLOOM = /* glsl */ `
 vec2 inkBloom(vec2 q, float seed, float t) {
-  float r = length(q), a = atan(q.y, q.x), n = 13.0, w = a / 6.2832 * n, id = floor(w), f = abs(fract(w) - 0.5) * 2.0;
-  float h = hash(vec2(mod(id, n), floor(seed * 97.0))), h2 = hash(vec2(mod(id, n) + 40.0, floor(seed * 97.0)));
-  // Fingers: fat at the root, thin, ending in a bead.
-  float reach = 0.36 + 0.07 * vnoise(q / max(r, 1e-3) * 2.0 + seed * 60.0), len = reach + 0.44 * h * h, slim = 1.0 - smoothstep(reach - 0.05, reach + 0.12, r), wide = mix(0.16 + 0.12 * h2, 1.3, slim * slim);
-  float d = max(reach - r, min((wide - f) * r * 0.24, len - r));
-  vec2 c = vec2(cos((id + 0.5) / n * 6.2832), sin((id + 0.5) / n * 6.2832)); d = max(d, 0.022 + 0.03 * h2 - length(q - c * len)); d = max(d, 0.008 + 0.022 * h - length(q - c * (len + 0.09 + 0.12 * h2)));
-  if (d < 0.0) return vec2(0.0);
-  float cloud = fbm(q * 3.1 + seed * 31.0), tide = smoothstep(0.03, 0.004, d), dry = 1.0 - smoothstep(-0.2, 0.2, t * 1.45 - 0.45 - cloud * 0.8 + tide * 0.2);
-  return vec2(max(0.2 + 0.42 * smoothstep(0.35, 0.65, cloud), tide * 0.8) * dry, tide);
+  float r = length(q); if (r > 1.0) return vec2(0.0);
+  float open = 1.0 - pow(1.0 - min(1.0, t * 1.15), 3.0); vec2 o = vec2(seed * 37.0, seed * 19.0), p = q * 1.5 / (0.55 + 0.45 * open) + o;
+  // The water turns it over on itself, twice.
+  vec2 a = vec2(vnoise(p + vec2(0.0, t * 0.5)), vnoise(p + vec2(5.2, 1.3))) - 0.5, b = vec2(vnoise(p * 1.7 + 3.2 * a + vec2(1.7, 9.2) - t * 0.4), vnoise(p * 1.7 + 3.2 * a + vec2(8.3, 2.8))) - 0.5;
+  float n = fbm(p * 1.4 + 2.0 * b), inside = mix(0.12, 0.98, open) - length(q + b * 0.6 * open);
+  float body = smoothstep(0.0, mix(0.2, 0.62, open), inside), vein = 1.0 - smoothstep(0.0, 0.12, abs(n - 0.5)), veil = smoothstep(0.28, 0.74, n), front = smoothstep(0.0, 0.06, inside) * smoothstep(0.2, 0.05, inside);
+  float ink = max(body * (0.1 + 0.66 * veil + 0.16 * vein), front * 0.3 * veil) * smoothstep(1.0, 0.7, r) * (1.0 - smoothstep(0.45, 1.0, t + (0.5 - n) * 0.35));
+  return vec2(ink, veil * body);
 }
 `;
 
@@ -180,6 +179,15 @@ void main() {
     // A bead of water: dark rim, one light.
     float r = length(q); if (r > 0.95) discard;
     lay(r > 0.62 ? vShade : vLit * 1.5, vAlpha * (r > 0.62 ? 0.75 : 0.9) * (1.0 - smoothstep(0.7, 1.0, t)), 0.0);
+  } else if (k == ${S.DRIP}) {
+    // Water strung off an edge: it hangs, stretches, breaks into beads.
+    float y = q.y * 0.5 + 0.5, run = y * 2.4 - fr * 0.42 + seed * 17.0, bead = fract(run), id = floor(run), long_ = 0.35 + 0.55 * hash(vec2(id, seed * 31.0));
+    float w = 0.85 * smoothstep(0.0, 0.3, bead) * smoothstep(long_, long_ - 0.16, bead); if (abs(q.x) > w) discard;
+    lay(mix(vShade, vLit * 1.25, step(q.x, 0.25)), vAlpha * (1.0 - y * 0.45), 0.0);
+  } else if (k == ${S.PETAL}) {
+    vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float flip = 0.3 + 0.7 * abs(sin(fr * 0.5 + seed * 20.0)); p.x /= flip;
+    float edge = abs(p.x) - 0.62 * sqrt(max(0.0, 1.0 - p.y * p.y)) * (0.75 + 0.35 * p.y) + 0.5 * max(0.0, p.y - 0.72) * smoothstep(0.22, 0.0, abs(p.x)); if (edge > 0.0) discard;
+    lay(mix(vShade, vLit, step(p.x * 0.4 - 0.1, p.y * 0.3 + 0.1)), vAlpha * (1.0 - smoothstep(0.7, 1.0, t)), 0.0);
   } else if (k == ${S.CHIP}) {
     vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float flip = 0.25 + 0.75 * abs(sin(fr * 1.7 + seed * 20.0));
     if (abs(p.x) + abs(p.y) / flip * 0.7 > 0.8 + 0.2 * p.x) discard;
@@ -189,9 +197,8 @@ void main() {
     float a = smoothstep(w, w * 0.45, abs(r - e)) * step(0.22, vnoise(vec2(atan(q.y, q.x) * 2.0 + 7.0, seed * 40.0 + fr))) + step(r, 0.16) * step(t, 0.25);
     if (a < 0.05) discard; lay(vLit * 1.3, a * vAlpha * (1.0 - t * 0.6), 0.0);
   } else {
-    // SHEET: water pushed sideways off the road.
-    float r = length(q); if (r > 1.0) discard; float n = vnoise(vec2(atan(q.y, q.x) * 4.0, seed * 30.0 + fr));
-    lay(vLit, vAlpha * smoothstep(0.55, 0.85, r + n * 0.2) * step(r, 0.72 + n * 0.28) * (1.0 - t), 0.0);
+    // SHEET: ink opening on the wet road.
+    vec2 ink = inkBloom(q, seed, t); if (ink.x < 0.01) discard; lay(vHue * mix(1.0, 0.6, ink.y), ink.x * vAlpha, 0.0);
   }
 }`;
 
@@ -224,6 +231,13 @@ void main() {
     float arm = step(ay, 0.055 * (1.0 - ax) * (0.6 + 0.8 * vnoise(vec2(q.x * 7.0, fr)))) + step(ax, 0.045 * (1.0 - ay * 1.5) * (0.6 + 0.8 * vnoise(vec2(q.y * 7.0, fr + 5.0))));
     float disc = step(r, 0.17 + 0.05 * n), wash = 0.55 * step(r, 0.36 + 0.2 * n) + 0.25 * smoothstep(0.95, 0.4, r + (n - 0.5) * 0.4), g = min(1.0, max(disc, arm) + wash * 0.8);
     if (g < 0.02) discard; shine(mix(vHue, vec3(1.0, 0.96, 0.86) * 2.2, min(1.0, disc + arm)), g * vAlpha);
+  } else if (k == ${S.HALO}) {
+    // Wet air round a lamp: a soft wash, a broken ring, and the rain that falls through its light.
+    float r = length(q), n = vnoise(q * 2.6 + seed * 30.0 + fr * 0.05); if (r > 1.0) discard;
+    float wash = pow(max(0.0, 1.0 - r - (n - 0.5) * 0.25), 1.7) * 0.5, ring = smoothstep(0.14, 0.0, abs(r - 0.55 - (n - 0.5) * 0.3)) * smoothstep(0.4, 0.75, n) * 0.07;
+    float u = (q.x + q.y * 0.3) * 21.0, id = floor(u), h = hash(vec2(id, seed * 90.0)), ph = fract(q.y * (1.6 + h) + fr * 0.31 + h * 9.0), below = smoothstep(0.35, -0.2, q.y);
+    float drop = step(0.35, h) * smoothstep(0.3, 0.05, abs(fract(u) - 0.5)) * smoothstep(0.0, 0.08, ph) * smoothstep(0.42, 0.2, ph) * (1.0 - r) * (1.0 - r) * 0.85 * (0.35 + 0.65 * below);
+    float g = (wash + ring + drop) * vAlpha; if (g < 0.006) discard; oColor = vec4(vHue * g, g * 0.45); oGuide = vec4(0.0);
   } else if (k == ${S.AIR}) {
     // Air as a line: it runs straight, then curls over at the end.
     float c = sin(y * (5.0 + seed * 3.0) + fr * 0.55 + seed * 40.0) * 0.55 * y * y + (vnoise(vec2(y * 3.0, seed * 60.0 + fr * 0.4)) - 0.5) * 0.3 * y;

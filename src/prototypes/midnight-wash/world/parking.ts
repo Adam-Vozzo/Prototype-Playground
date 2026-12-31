@@ -192,7 +192,7 @@ void main() { float r = length(vQ), n = fbm(vQ * 1.7 + vec2(vS, vS * 0.7 - uTime
     },
     update(dt) {
       const t = shared.uTime.value;
-      shared.uLamps.value.set(GAP, 0, TALL, 1); shared.uHalf.value = ROW + 1.4; shared.uSkyYaw.value = 0; shared.uRoadAt.value.set(0, 0, 0); shared.uRoadUp.value.set(0, 1, 0);
+      shared.uLampEnd.value = 1e9; shared.uLampOn.value = 1; shared.uLamps.value.set(GAP, 0, TALL, 1); shared.uHalf.value = ROW + 1.4; shared.uSkyYaw.value = 0; shared.uRoadAt.value.set(0, 0, 0); shared.uRoadUp.value.set(0, 1, 0);
       for (let i = 0; i < MOTHS; i++) { const k = i * 1.7, x = i % 2 ? -GAP / 2 : GAP / 2, w = 0.35 + (i % 4) * 0.16; at.setXYZ(i, x + Math.sin(t * (1.7 + k * 0.13) + k) * w, TALL - 0.15 + Math.sin(t * 2.3 + k * 2) * 0.3, -ROW + Math.cos(t * (2.1 - k * 0.07) + k) * w); }
       for (let i = 0; i < CARS; i++) { const away = i % 2, v = away ? 24 : -27, x = ((((i * 37 + t * v) % 190) + 190) % 190) - 95, z = away ? -39.6 : -37; for (const e of [0, 1]) at.setXYZ(MOTHS + i * 2 + e, x + e * 0.1, 11.45 + e * 0.02, z - e * 1.2); }
       at.needsUpdate = true; void dt;

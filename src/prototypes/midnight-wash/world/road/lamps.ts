@@ -6,7 +6,8 @@ import type { ChunkCtx } from '../chunk';
 import { cut, post, put, tube, type Vec } from './kit';
 import { opposite } from './layout';
 
-const POLE: Brush = { color: [0.36, 0.4, 0.46], kind: K.STEEL }, OLD: Brush = { color: [0.3, 0.33, 0.31], kind: K.STEEL }, WOOD: Brush = { color: [0.27, 0.22, 0.19], kind: K.CONCRETE }, CREAM: Brush = { color: [0.62, 0.66, 0.62], kind: K.STEEL };
+// Seed 1 is painted as a round thing: a lit side, a line of shine, a cool edge (surfaces/road.ts).
+const POLE: Brush = { color: [0.3, 0.34, 0.4], kind: K.STEEL, seed: 1 }, OLD: Brush = { color: [0.25, 0.29, 0.29], kind: K.STEEL, seed: 1 }, WOOD: Brush = { color: [0.25, 0.2, 0.17], kind: K.STEEL, seed: 1 }, CREAM: Brush = { color: [0.46, 0.5, 0.48], kind: K.STEEL, seed: 1 };
 /** Lamp colours by place: the same warm family, so the shader's light agrees with all of them. */
 const LIT: Record<string, Rgb> = { bayshore: [1, 0.6, 0.27], inner: [1, 0.55, 0.22], touge: [1, 0.68, 0.38], coast: [1, 0.66, 0.36] };
 
@@ -28,17 +29,17 @@ export function lamps(c: ChunkCtx): void {
       if (place === 'bayshore') {
         // Tall, tapered, bowing over the lanes.
         const o = side > 0 && opposite(leg, s) ? 0.37 : 0.62;
-        tube(m, q, [[D(o), 0.3, 0], [D(o), h * 0.55, 0], [D(o), h * 0.86, 0], [D(o - 0.35), h * 0.97, 0], [side * (at + 1.0), h + 0.28, 0], [side * at, h + 0.16, 0]], 0.13, 0.06, POLE);
+        tube(m, q, [[D(o), 0.3, 0], [D(o), h * 0.55, 0], [D(o), h * 0.86, 0], [D(o - 0.35), h * 0.97, 0], [side * (at + 1.0), h + 0.28, 0], [side * at, h + 0.16, 0]], 0.12, 0.045, POLE, 8); tube(m, q, [[D(o), 0.3, 0], [D(o), 1.05, 0]], 0.17, 0.15, POLE, 8);
         if (side > 0 && opposite(leg, s)) { tube(m, q, [[D(o), h * 0.86, 0], [D(o + 0.35), h * 0.97, 0], [D(o + 1.4), h + 0.28, 0], [D(o + 2.3), h + 0.16, 0]], 0.08, 0.06, POLE); head2(D(o + 2.4)); }
       } else if (place === 'inner') {
         // Older: a straight arm with a brace.
-        tube(m, q, [[D(0.62), 0.5, 0], [D(0.62), h + 0.35, 0]], 0.11, 0.08, OLD); tube(m, q, [[D(0.62), h + 0.2, 0], [side * at, h + 0.2, 0]], 0.05, 0.05, OLD, 4); tube(m, q, [[D(0.62), h - 0.9, 0], [side * (at + 0.7), h + 0.2, 0]], 0.03, 0.03, OLD, 3);
+        tube(m, q, [[D(0.62), 0.5, 0], [D(0.62), h + 0.35, 0]], 0.095, 0.05, OLD, 8); tube(m, q, [[D(0.62), 0.5, 0], [D(0.62), 1.15, 0]], 0.14, 0.125, OLD, 8); tube(m, q, [[D(0.62), h + 0.2, 0], [side * at, h + 0.2, 0]], 0.05, 0.05, OLD, 4); tube(m, q, [[D(0.62), h - 0.9, 0], [side * (at + 0.7), h + 0.2, 0]], 0.03, 0.03, OLD, 3);
       } else if (place === 'touge') {
         // A leaning timber pole with one enamel shade.
         const lean = ((hash('p', i) % 100) / 100 - 0.5) * 0.4;
-        tube(m, q, [[D(0.75), -1.5, 0], [D(0.75 + lean * 0.4), h + 1.6, lean]], 0.15, 0.1, WOOD, 6); tube(m, q, [[D(0.75 + lean * 0.3), h + 0.5, 0], [side * (at + 0.6), h + 0.62, 0], [side * at, h + 0.3, 0]], 0.03, 0.03, OLD, 4);
+        tube(m, q, [[D(0.75), -1.5, 0], [D(0.75 + lean * 0.4), h + 1.6, lean]], 0.14, 0.085, WOOD, 8); tube(m, q, [[D(0.75 + lean * 0.3), h + 0.5, 0], [side * (at + 0.6), h + 0.62, 0], [side * at, h + 0.3, 0]], 0.03, 0.03, OLD, 4);
       } else {
-        tube(m, q, [[D(0.75), -0.2, 0], [D(0.75), h - 0.6, 0], [D(0.55), h + 0.25, 0], [side * (at + 0.9), h + 0.5, 0], [side * at, h + 0.25, 0]], 0.09, 0.045, CREAM);
+        tube(m, q, [[D(0.75), -0.2, 0], [D(0.75), h - 0.6, 0], [D(0.55), h + 0.25, 0], [side * (at + 0.9), h + 0.5, 0], [side * at, h + 0.25, 0]], 0.09, 0.035, CREAM, 8);
       }
       if (place === 'touge' || place === 'coast') { // a round shade
         const r = place === 'touge' ? 0.3 : 0.24; tube(m, q, [[head[0], h + 0.3, 0], [head[0], h, 0]], 0.05, r, place === 'touge' ? OLD : CREAM, 7);

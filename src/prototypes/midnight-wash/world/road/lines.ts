@@ -9,6 +9,8 @@ export interface Strip { d0: number; d1: number; d: number; t: number }
 const EDGE = 0.15;
 /** Metres before the split where the painted island opens. */
 export const ISLAND_RUN = 150;
+/** Metres of solid orange where a two-way road meets its one-way stretch, so you see it turn to white dashes. */
+const WARN = 220;
 
 /**
  * How the tarmac at s divides into strips, left to right. `at` is a point inside the stretch being laid (both its ends must get the same layout),
@@ -16,7 +18,7 @@ export const ISLAND_RUN = 150;
  */
 export function strips(leg: Leg, s: number, half: number, at: number, curvy: boolean): Strip[] {
   const n = leg.spec.lanes, L = leg.length, w = (n * LANE) / 2, lines: { d: number; t: number }[] = [];
-  const inside = leg.inTunnel(at), oneWay = (leg.next.length > 1 && at > L - ONE_WAY.before) || (!!leg.twin && at < ONE_WAY.after), mid = leg.spec.twoWay && !oneWay ? (curvy || inside ? LINE.ORANGE : LINE.CENTRE) : inside ? LINE.ORANGE : LINE.LANE;
+  const inside = leg.inTunnel(at), oneWay = (leg.next.length > 1 && at > L - ONE_WAY.before) || (!!leg.twin && at < ONE_WAY.after), warn = (leg.next.length > 1 && at > L - ONE_WAY.before - WARN) || (!!leg.twin && at < ONE_WAY.after + WARN), mid = leg.spec.twoWay && !oneWay ? (curvy || inside || warn ? LINE.ORANGE : LINE.CENTRE) : inside ? LINE.ORANGE : LINE.LANE;
   if (leg.next.length > 1 && at >= L - FORK_RUN) {
     const end = leg.at(L).half, k = clamp((half - leg.half) / Math.max(0.01, end - leg.half), 0, 1), isle = at > L - ISLAND_RUN, open = isle ? clamp((s - (L - ISLAND_RUN)) / ISLAND_RUN, 0, 1) : 0;
     const [a, b] = leg.next as [Leg, Leg], mouth = Math.max(halfWidth(a.spec), halfWidth(b.spec));
@@ -53,8 +55,8 @@ export function strips(leg: Leg, s: number, half: number, at: number, curvy: boo
 /** Places along the leg where the layout may change, so a cross-section has to fall there. */
 export function breaks(leg: Leg): number[] {
   const L = leg.length, out = [JOIN_RUN * 0.6, JOIN_RUN];
-  if (leg.next.length > 1) out.push(L - ONE_WAY.before, L - FORK_RUN, L - 170, L - ISLAND_RUN);
-  if (leg.twin) out.push(ONE_WAY.after);
+  if (leg.next.length > 1) out.push(L - ONE_WAY.before - WARN, L - ONE_WAY.before, L - FORK_RUN, L - 170, L - ISLAND_RUN);
+  if (leg.twin) out.push(ONE_WAY.after, ONE_WAY.after + WARN);
   for (const [a, b] of leg.spec.tunnels) out.push(a, b);
   return out;
 }

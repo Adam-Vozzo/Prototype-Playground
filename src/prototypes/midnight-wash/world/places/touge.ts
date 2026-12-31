@@ -4,12 +4,13 @@ import { K } from '../../paint/mesher';
 import { LEAF } from '../../paint/surfaces/nature-atlas';
 import type { ChunkCtx, Dresser } from '../chunk';
 import { hillSide, verge, wallHeight } from '../road/layout';
-import { Ground, layGround, lay, type Pad, type Profile } from './touge-ground';
-import { FOAM, GREEN, HYDRANGEA, PLUME, above, broad, card, limb, root, stand, sugi, tone } from './touge-plants';
+import { Ground, SPLIT, layGround, lay, type Pad, type Profile } from './touge-ground';
+import { DETAILS, detail, type Detail } from './touge-details';
+import { FOAM, GREEN, HYDRANGEA, PLUME, above, broad, card, limb, root, stand, sugi, thicket, tone } from './touge-plants';
 import { STONE, TIMBER, VERMILION, block, boulder, face, house, jizo, lantern, put, torii, type Spot } from './touge-props';
 
 type Wood = 'cedar' | 'broad' | 'bamboo' | 'open' | 'arch';
-type Sight = 'shrine' | 'stream' | 'tea' | 'jizo';
+type Sight = 'shrine' | 'stream' | 'tea' | 'jizo' | Detail;
 /** Something to remember the pass by, on the hill side at s. `room` metres either way are kept clear of trees. */
 interface Feature { kind: Sight; s: number; out: number; h: number; room: number }
 interface Plan { hill: -1 | 1; woods: { from: number; to: number; hill: Wood; valley: Wood }[]; pads: Pad[]; sights: Feature[] }
@@ -28,14 +29,15 @@ export function planOf(leg: Leg): Plan {
     p.woods.push({ from: s, to: s + len, hill: h, valley: h === 'arch' ? 'arch' : valleys[b]! }); s += len; a = (a + r.int(1, 2)) % 5; b = (b + r.int(1, 2)) % 5;
   }
   // Sights sit where the retaining wall is lowest nearby, so they're seen from the car.
-  const order = r.shuffle<Sight>(['stream', 'shrine', 'tea', 'jizo']);
+  const order = r.shuffle<Sight>(['stream', 'shrine', 'tea', 'jizo']), small = r.shuffle<Sight>([...DETAILS]);
   let i = 0;
   for (let s = r.range(170, 260); s < leg.length - 330; s += r.range(170, 270)) {
     let at = s, low = 1e9; for (let q = s - 45; q <= s + 45; q += 5) { const w = wallHeight(leg, q) + Math.abs(leg.at(q).curv) * 30; if (w < low) { low = w; at = q; } }
     if (leg.spec.tunnels.some(([x, y]) => at > x - 50 && at < y + 50)) continue;
-    const kind = order[i++ % 4]!, wall = wallHeight(leg, at);
+    const kind = i % 2 ? small[(i++ >> 1) % 3]! : order[(i++ >> 1) % 4]!, wall = wallHeight(leg, at);
     if (kind === 'stream') { p.pads.push({ s: at, side: hill, out: 5.2, r: 4.4, h: wall - 0.35, soft: 4 }); p.sights.push({ kind, s: at, out: 5.2, h: wall + 0.15, room: 9 }); }
     else if (kind === 'tea') { p.pads.push({ s: at, side: hill, out: 8.6, r: 9, h: wall + 0.5, soft: 7 }); p.sights.push({ kind, s: at, out: 9.4, h: wall + 0.5, room: 13 }); }
+    else if (kind !== 'shrine' && kind !== 'jizo') { p.pads.push({ s: at, side: hill, out: 2.2, r: 3.2, h: wall, soft: 3 }); p.sights.push({ kind, s: at, out: 2, h: wall, room: 4.6 }); }
     else p.sights.push({ kind, s: at, out: 1.4, h: wall, room: kind === 'shrine' ? 5 : 3.5 });
   }
   plans.set(leg, p);
@@ -61,7 +63,9 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   let work = 0; const due = (n: number): boolean => { work += n; if (work < 70) return false; work = 0; return true; };
   const { leg, from, to, rng, solid: m, glows } = c, plan = planOf(leg), g = new Ground(leg, from, to, profileOf(leg, plan.hill), plan.pads);
   const start = (s: number, side: -1 | 1): number => (leg.inTunnel(s) ? 3 : side === plan.hill ? 0.5 : 0.3);
-  const wood = (s: number): Plan['woods'][number] => plan.woods.find((w) => s < w.to) ?? plan.woods[plan.woods.length - 1]!;
+  const wood_ = (s: number): Plan['woods'][number] => plan.woods.find((w) => s < w.to) ?? plan.woods[plan.woods.length - 1]!;
+  /** What grows at s on one side: cedars all along the shoulder between two branches. */
+  const wood = (s: number): { hill: Wood; valley: Wood } => { const w = wood_(s); return g.split && s < SPLIT - 40 && w.valley !== 'arch' ? { hill: w.hill, valley: 'cedar' } : w; };
   const p = [0, 0, 0], half = (s: number): number => leg.at(s).half, hillAt = plan.hill;
   const sights = plan.sights.filter((q) => q.s > from - 40 && q.s < to + 40);
   /** Finds the ground at (s, side, out) if it's ours and roots what comes next there. Leaves the place in p; null if there's no room. */
@@ -73,7 +77,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   /** A rigid frame for things that are built, not grown. */
   const frame = (s: number, side: -1 | 1, out: number): Spot => { const h = g.at(s, side, out, p); root(s, side * (half(s) + out), h, p[1]!); return { x: p[0]!, y: p[1]!, z: p[2]!, heading: leg.at(s).heading, side }; };
   const sides = [-1, 1] as const, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
-  for (const side of sides) if (!wedge(side)) { layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085] }); yield; }
+  for (const side of sides) if (!wedge(side)) { yield* layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085] }); yield; }
 
   /** Lowest a leaf may hang beside s: 6.8 m up wherever it would be over the tarmac. */
   const floorAt = (s: number) => { const f = leg.at(s), C = Math.cos(f.heading), N = Math.sin(f.heading), bend = Math.abs(f.curv); return (x: number, z: number, size: number): number => { const dx = x - f.x, dz = z - f.z, a = dx * N - dz * C, d = Math.abs(dx * C + dz * N); return d - size - bend * a * a * 0.5 > f.half + 0.3 ? -1e9 : f.y + 6.8 + Math.abs(f.slope) * 6; }; };
@@ -121,6 +125,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
     for (let s = from; s < to; s += 2.2) { const out = r.range(4, 26); if (due(1)) yield; if (spot(s, side, out, 0.6, 0.9) === null) continue; const k = r.range(0.9, 1.8), pick = r.next(); stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.9 * k, r.pick(pick < 0.4 ? LEAF.FERN : pick < 0.8 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.4 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.1); }
   }
 
+  if (g.split && !wedge(g.split)) yield* thicket(m, g, rng.fork('split'), from, to, g.split, GREEN.sugi, spot, p);
   // ── Things to remember.
   for (const q of sights) if (q.s >= from && q.s < to) {
     yield;
@@ -149,7 +154,8 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
       m.use({ color: [0.55, 0.04, 0.04], kind: K.PLASTER, seed: 0.3 }); block(m, f, 2.4, -5.2, 0.3, 1.9, 0.7, 0.12, true); m.use({ color: TIMBER, kind: K.WOOD }); block(m, f, 1.7, -5.2, -0.1, 0.1, 0.6, 0.4); block(m, f, 3.1, -5.2, -0.1, 0.1, 0.6, 0.4);
       lantern(m, glows, f, -6.4, -5.6, 0, 1); for (const a of [-7.6, 5.4, 7]) boulder(m, R, ...put(f, a, -5.4, 0), 0.8, 0.6, 0.7, false);
       broad(m, R, ...put(f, -8.6, -2, 0), 8.5, GREEN.maple, { cells: LEAF.MAPLE, lean: [0.5, 0.5] });
-    } else {
+    } else if (q.kind !== 'stream') detail(q.kind, m, glows, R, frame(q.s, side, q.out));
+    else {
       // A stream falls into a pool behind the wall, and a red bridge crosses it.
       const f = frame(q.s, side, q.out), w = 3.6, path: [number, number][] = [];
       for (let b = 26; b >= 3.6; b -= 1.1) path.push([b, g.drawn(q.s, side, q.out + b, 0.5, p) - f.y + 0.45]);

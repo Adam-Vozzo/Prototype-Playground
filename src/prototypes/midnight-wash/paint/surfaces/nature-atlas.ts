@@ -145,16 +145,16 @@ function paintBamboo(e: Easel, i: number): void {
   }
 }
 function paintGrass(e: Easel, i: number, kind: 'tuft' | 'susuki' | 'rice'): void {
-  const r = e.cell(i).rng, n = kind === 'tuft' ? 74 : 60, tall = kind === 'tuft' ? 1.5 : 1.25;
+  const r = e.cell(i).rng, n = kind === 'tuft' ? 74 : 66, tall = kind === 'tuft' ? 1.5 : 1.4;
   for (let k = 0; k < n; k++) {
     const t = k / n, x = r.range(-0.5, 0.5), lean = x * 0.7 + r.range(-0.3, 0.3), h = tall * r.range(0.45, 1) * (1 - Math.abs(x) * 0.5) * (1.12 - t * 0.5);
     e.stroke(x * 0.72, -1, Math.max(-0.92, Math.min(0.92, x * 0.72 + lean)), -1 + h, -lean * 0.32, 0.024, 0.002, 0.16 + t * 0.42 + r.range(-0.08, 0.14));
   }
-  if (kind === 'susuki') for (let k = 0; k < 8; k++) {
-    // Plumes: a curved stem and a head of fine hairs blown one way.
-    const x = r.range(-0.42, 0.42), top = r.range(0.35, 0.74), lean = r.range(0.06, 0.34);
-    e.stroke(x * 0.7, -1, x + lean * 0.5, top - 0.1, 0.06, 0.009, 0.006, 0.45);
-    for (let q = 0; q < 34; q++) { const t = q / 34; e.dab(x + lean * 0.5 + 0.02 + t * 0.48 * lean + r.range(-0.015, 0.03), top - 0.16 + t * 0.36 - t * t * 0.12, 0.17, 0.014, 0.9 - t * 0.95 + r.range(-0.2, 0.2), 0.52 + r.range(-0.16, 0.4), 1); }
+  if (kind === 'susuki') for (let k = 0; k < 12; k++) {
+    // Plumes: slender, all bowed the one way like wet hair, never a hand of fat fingers.
+    const x = -0.5 + (k / 11) * 0.8 + r.range(-0.04, 0.04), top = 0.12 + 0.5 * r.next() + 0.16 * Math.sin((k / 11) * Math.PI), lean = r.range(0.16, 0.3), len = r.range(0.34, 0.46);
+    e.stroke(x * 0.6, -1, x + lean * 0.35, top, -0.05, 0.011, 0.008, 0.4);
+    for (let q = 0; q < 30; q++) { const t = q / 29, px = x + lean * 0.35 + t * lean * 1.25, py = top + t * len * (1 - t * 0.55); e.dab(px + r.range(-0.012, 0.02), py, 0.13 * (1.15 - t * 0.6), 0.011, 1.15 - t * 1.5 + r.range(-0.25, 0.1), 0.42 + r.range(-0.16, 0.36), 1); }
   }
   if (kind === 'rice') for (let k = 0; k < 22; k++) { const x = r.range(-0.5, 0.5), y = r.range(-0.1, 0.35), s = r.sign(); for (let q = 0; q < 9; q++) e.dab(x + s * q * 0.02, y - q * q * 0.0045, 0.055, 0.016, -0.6 * s - 0.5, 0.6 + r.range(-0.15, 0.25), 1); }
 }

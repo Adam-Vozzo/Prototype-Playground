@@ -1,4 +1,4 @@
-import { ONE_WAY, type Leg } from '../core/leg';
+import { ONE_WAY, TWIN_SEEN, type Leg } from '../core/leg';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import type { Body, CarState, Mods, PlaceId, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { DT } from './car';
@@ -16,6 +16,8 @@ export interface Npc extends TrafficCar {
   hug: number; aside: number;
   /** Knocked: sideways and turning speeds that die away. */
   spin: number; stun: number; out: -1 | 1; dazed: number; honked: boolean;
+  /** For the picture only: metres it's drawn off its place. They think in turns, so speed changes in lumps the picture couldn't foresee; this fades the difference. */
+  slip: number;
 }
 
 interface Habit { /** Metres between groups at nine in the evening. */ gap: number; oncoming: number; view: number; speed: number; mix: TrafficKind[] }
@@ -27,6 +29,8 @@ const HABIT: Record<PlaceId, Habit> = {
 };
 /** Cars in every lane at once are kept at least this far apart nose to tail, so there's always a way through. */
 export const WEAVE = 36;
+/** Share of `slip` that goes each step. */
+export const SLIP = 0.08;
 
 export class Traffic {
   list: Npc[] = [];
@@ -42,7 +46,7 @@ export class Traffic {
     const hug = two ? dir * (big ? -0.5 : -0.42) : 0, [branch, into] = dir > 0 ? turnoff(leg, lane, pick) : [0, 0];
     const t: Npc = {
       id: this.id++, leg, s, d: (dir > 0 ? laneD(leg, lane, s, branch, into) : leg.lane(lane)) + hug, yaw: 0, vs: v, vd: 0, yawRate: 0, speed: v, kind, tint: this.rng.int(0, 7), length, width, dir, blinker: 0, braking: false, flash: 0,
-      lane, from: lane, like: v, branch, into, pick, wait: 0, move: 1, bored: 0, whim: this.rng.range(6, 40), hug, aside: 0, spin: 0, stun: 0, out: -1, dazed: 0, honked: false,
+      lane, from: lane, like: v, branch, into, pick, wait: 0, move: 1, bored: 0, whim: this.rng.range(6, 40), hug, aside: 0, spin: 0, stun: 0, out: -1, dazed: 0, honked: false, slip: 0,
     };
     this.list.push(t);
     return t;
@@ -117,9 +121,10 @@ export class Traffic {
     const here = along(you), turn = this.tickN = (this.tickN + 1) % 6;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const t = this.list[i]!, gap = along(t) - here;
-      if (gap < -170 || gap > 1000 || (t.leg !== you.leg && t.leg.start === you.leg.start && gap > 260)) { this.list.splice(i, 1); continue; }
+      // Cars on the road you didn't take drive on for as long as that road can be seen. They're only scenery: nothing else in the sim is linked() to them.
+      if (gap < -170 || gap > 1000 || (t.leg === you.leg.twin && (t.s > TWIN_SEEN.road || you.s > TWIN_SEEN.until))) { this.list.splice(i, 1); continue; }
       if (t.siren) continue;
-      if (i % 6 === turn) this.think(t, you, others, say);
+      t.slip *= 1 - SLIP; if (i % 6 === turn) { const v = t.vs; this.think(t, you, others, say); t.slip += (v - t.vs) * DT; }
       const f = t.leg.at(t.s);
       // Speeds change smoothly; the brake lamps say so.
       if (t.hurt) { t.dazed += DT; t.vs = Math.max(0, t.vs - (t.dazed < 1.3 ? 1 : 5.5) * DT); t.braking = t.dazed > 1; }

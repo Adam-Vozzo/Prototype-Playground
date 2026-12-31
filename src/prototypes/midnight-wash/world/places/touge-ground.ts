@@ -13,6 +13,9 @@ export function lay(x: number, z: number): number {
 /** A place made level for a building or a pool: centre, radius, height above the road there, and how far the slope takes to rejoin. */
 export interface Pad { s: number; out: number; side: -1 | 1; r: number; h: number; soft: number }
 interface Row { x: number; z: number; y: number; c: number; n: number; half: number; bank: number }
+/** How far past a fork the two branches share a shoulder of land, and how far below the road a town's streets lie. */
+export const SPLIT = 520, TOWN = 15;
+export const wild = (l: Leg): boolean => l.spec.place === 'touge' || l.spec.place === 'coast';
 /** Height of the ground above the road, `out` metres past the barrier; x and z are the world, s the nearest point of the road. */
 export type Profile = (side: -1 | 1, out: number, s: number, x: number, z: number) => number;
 
@@ -25,7 +28,10 @@ export class Ground {
   private low: number[] = []; // x, z, y, sparser, for heights
   private lims = new Map<number, [number, number]>();
   private rows = new Map<number, Row>();
+  /** The side the other branch of a fork is on, or 0. A wooded shoulder rises between the two; if the other is a town on legs, it falls away behind to the streets. */
+  readonly split: -1 | 0 | 1 = 0; readonly town: boolean = false;
   constructor(readonly leg: Leg, from: number, to: number, private profile: Profile, private pads: Pad[] = [], reach = 320) {
+    if (leg.twin && from < SPLIT) { this.split = leg.offset < 0 ? 1 : -1; this.town = !wild(leg.twin); }
     // Where one leg runs into the next they're the same road, a lane or two over: near the join they mustn't push each other's ground back.
     const add = (l: Leg, a: number, b: number, own = (_: number): boolean => true): void => { for (let s = Math.max(0, Math.ceil(a / 8) * 8); s <= Math.min(l.length, b); s += 8) { const f = l.at(s); if (own(s)) this.q.push(f.x, f.z); if (s % 16 === 0) this.low.push(f.x, f.z, f.y); } };
     const a = from - reach, b = to + reach;
@@ -56,8 +62,12 @@ export class Ground {
   limit(s: number, side: -1 | 1): number {
     const j = side < 0 ? 0 : 1, f = s / 6, i0 = Math.round(f); let m = 400;
     for (let k = -4; k <= 4; k++) m = Math.min(m, this.raw(i0 + k)[j] + Math.max(0, Math.abs(f - i0 - k) - 1) * 14); // the stations either side count in full
-    return m - this.row(s).half;
+    m -= this.row(s).half;
+    // A town's fronts stand right up to its half of the land: leave them some.
+    return this.town && side === this.split && s < SPLIT ? m - Math.max(0, Math.min(16, (m - 10) * 0.5)) * (1 - smooth(SPLIT - 110, SPLIT, s)) : m;
   }
+  /** Middle of the shoulder between two branches, in metres out, or 0 where there isn't one. */
+  crest(s: number, side: -1 | 1): number { return side === this.split && s < SPLIT ? Math.min(34, this.limit(s, side) * 0.52) : 0; }
   /** World position of the ground at (s, side, out); returns its height above the road at s. */
   at(s: number, side: -1 | 1, out: number, p: number[]): number {
     const r = this.row(s), d = (r.half + out) * side, x = r.x + r.c * d, z = r.z + r.n * d, Q = this.low, D = d * d;
@@ -69,6 +79,10 @@ export class Ground {
       y += (sum / w - edge) * smooth(1, 16, out);
     }
     let h = this.profile(side, out, s, x, z);
+    if (side === this.split && s < SPLIT) {
+      const lim = Math.max(1, this.limit(s, side)), c = Math.min(34, lim * 0.52), tall = Math.min(1, lim / 30) * (4.5 + 5 * lay(x * 0.03, z * 0.03));
+      h += (tall * smooth(1, c, out) - (this.town ? (TOWN + tall) * smooth(c * 1.1, lim, out) : 0) - h) * (1 - smooth(SPLIT - 110, SPLIT, s));
+    }
     for (const a of this.pads) if (a.side === side) { const q = Math.hypot(s - a.s, out - a.out); if (q < a.r + a.soft) h += (a.h - h) * (1 - smooth(a.r, a.r + a.soft, q)); }
     p[0] = x; p[1] = y + h; p[2] = z;
     return p[1] - r.y;
@@ -83,10 +97,11 @@ export class Ground {
 
 const OUTS = [0, 1.2, 2.8, 5, 8, 12, 17, 24, 34, 48, 68, 98, 140, 200];
 /** Lays the ground from `from` to `to` on one side, starting `start(s)` metres out. */
-export function layGround(m: Mesher, g: Ground, from: number, to: number, side: -1 | 1, start: (s: number) => number, look: { color: Rgb | ((s: number, out: number) => Rgb); kind?: Kind; reach?: number; outs?: number[] }): void {
+export function* layGround(m: Mesher, g: Ground, from: number, to: number, side: -1 | 1, start: (s: number) => number, look: { color: Rgb | ((s: number, out: number) => Rgb); kind?: Kind; reach?: number; outs?: number[] }): Generator<void, void> {
   const outs = (look.outs ?? OUTS).filter((o) => o <= (look.reach ?? 200)), N = outs.length, step = (to - from) / Math.max(1, Math.round((to - from) / 5.4)), R = Math.round((to - from) / step) + 3;
   const P = new Float32Array(R * N * 3), H = new Float32Array(R * N * 2), p = [0, 0, 0];
   for (let i = 0; i < R; i++) {
+    if (i % 8 === 7) yield;
     const s = clamp(from + (i - 1) * step, 0, g.leg.length), a = start(s), lim = Math.max(a, g.limit(s, side)), half = g.leg.at(s).half;
     for (let j = 0; j < N; j++) { const o = Math.min(lim, a + outs[j]!), k = i * N + j, h = g.at(s, side, o, p); P[k * 3] = p[0]!; P[k * 3 + 1] = p[1]!; P[k * 3 + 2] = p[2]!; H[k * 2] = side * (half + o); H[k * 2 + 1] = h; }
   }
@@ -101,7 +116,9 @@ export function layGround(m: Mesher, g: Ground, from: number, to: number, side: 
     const k = i * N + j; road[0] = from + (i - 1) * step; road[1] = H[k * 2]!; road[2] = H[k * 2 + 1]!;
     m.vert(P[k * 3]!, P[k * 3 + 1]!, P[k * 3 + 2]!, n[0], n[1], n[2], road[0], road[1], road);
   };
+  yield;
   for (let i = 1; i < R - 2; i++) for (let j = 0; j < N - 1; j++) {
+    if (j === 0 && i % 12 === 0) { yield; m.use(paint); }
     const o = H[(i * N + j) * 2]!, a = Math.abs(H[(i * N + j + 1) * 2]! - o), b = Math.abs(H[((i + 1) * N + j + 1) * 2]! - H[((i + 1) * N + j) * 2]!);
     if (a < 0.01 && b < 0.01) break;
     if (typeof look.color === 'function') paint.color = look.color(from + (i - 0.5) * step, (outs[j]! + outs[j + 1]!) / 2);

@@ -3,6 +3,7 @@
  *
  *   new Sim(plan, stats, rivals, seed, { mods, body, nerve, heat })   everything after `rivals` is optional
  *   sim.advance(dt, input)        real seconds; then read sim.events (cleared by the next advance)
+ *   sim.show() … sim.real()       around drawing: everyone stands where they are this instant, not at the last step. view.ts does it.
  *   sim.car, sim.rival, sim.traffic, sim.duel, sim.cargo, sim.law     live state, see core/types.ts
  *   sim.mods                      what fitted parts do (sim/mods.ts: neutral()). Change it any time, e.g. a new part mid-night.
  *   sim.car.stats                 plain numbers of the car. Also live.
@@ -25,14 +26,14 @@
  */
 import { FORK_RUN, follow, forkHalf, Leg } from '../core/leg';
 import { Rng, clamp, damp, smooth } from '../core/rng';
-import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, RoadFrame, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { CAR_LENGTH, CAR_WIDTH, DT, Rig, drive, newCar, reach } from './car';
 import type { Seen } from './driver';
 import { Law } from './law';
 import { neutral } from './mods';
 import { Rival, type RivalSkill } from './rival';
 import { across, along, linked, nose } from './road';
-import { Traffic, type Npc } from './traffic';
+import { SLIP, Traffic, type Npc } from './traffic';
 
 export { BASE_STATS, CAR_LENGTH, CAR_WIDTH, DT, JOINT, newCar } from './car';
 export type { RivalSkill } from './rival';
@@ -48,6 +49,7 @@ const NEAR = 1.15;
 const CHAIN = 4.5;
 /** Metres apart (middle to middle) within which a duel costs neither of you anything. */
 const CLOSE = 12;
+const SHOW = {} as RoadFrame;
 
 /**
  * The game with no pictures. Steps at a fixed DT, knows nothing about three.js or the DOM, and can be run headless.
@@ -73,6 +75,8 @@ export class Sim {
   readonly rig = new Rig();
   private police: Law;
   private spare = 0;
+  /** Seconds the picture is past the last step, and what the bodies really were while they're lent to it (s, d, yaw, heave each). */
+  private ahead = 0; private lent: number[] = []; private shown = false;
   private rng: Rng;
   private done = new Set<number>();
   private beside = [9, 9];
@@ -149,7 +153,7 @@ export class Sim {
 
   /** Run `dt` seconds of real time. */
   advance(dt: number, input: DriveInput): void {
-    this.events.length = 0;
+    this.real(); this.events.length = 0;
     this.spare = Math.min(this.spare + dt, 0.1);
     let first = true;
     while (this.spare >= DT) {
@@ -157,7 +161,38 @@ export class Sim {
       first = false;
       this.spare -= DT;
     }
+    if (!this.over) this.ahead = this.spare; // once it's over nobody moves, so neither does the picture
   }
+
+  /**
+   * Steps come 120 times a second and screens don't. For as long as a frame is being drawn, every car stands where its speed has taken it since the
+   * last step, so anything that reads s, d or yaw sees this very instant, with no delay. real() puts back exactly what was there.
+   */
+  show(): void {
+    if (this.shown) return; this.shown = true;
+    let n = this.lend(this.car, this.rig, 0); if (this.foe) n = this.lend(this.foe.car, this.foe.rig, n);
+    const T = this.ahead, W = this.lent;
+    for (const t of this.cars.list) {
+      const f = t.leg.at(t.s, SHOW), edge = Math.max(Math.abs(t.d), f.half - t.width / 2 - 0.05); W[n++] = t.s; W[n++] = t.d;
+      t.s += (t.dir * (t.vs * T + t.slip * (1 - (SLIP * T) / DT))) / Math.max(0.4, 1 - t.d * f.curv); t.d = clamp(t.d + t.vd * T, -edge, edge);
+    }
+  }
+  private lend(c: CarState, rig: Rig, n: number): number {
+    const T = this.ahead, W = this.lent, L = c.leg, f = L.at(c.s, SHOW), ds = c.vs / Math.max(0.3, 1 - c.d * f.curv), was = c.d;
+    W[n] = c.s; W[n + 1] = was; W[n + 2] = c.yaw; W[n + 3] = c.heave;
+    const mid = nose(L, c.s, CAR_WIDTH / 2), clear = mid > 0.02 && Math.abs(was) >= mid - 0.02;
+    c.s += ds * T; c.yaw += (c.yawRate - f.curv * ds) * T; c.heave = clamp(c.heave + rig.heaveV * T, -0.12, 0.14);
+    // Never through a barrier or the nose of a fork, however fast it's coming.
+    const edge = Math.max(Math.abs(was), L.at(c.s, SHOW).half - reach(c) - 0.06); c.d = clamp(was + c.vd * T, -edge, edge);
+    if (clear) { const least = nose(L, c.s, CAR_WIDTH / 2); if (Math.abs(c.d) < least || c.d * was < 0) c.d = Math.sign(was) * least; }
+    return n + 4;
+  }
+  real(): void {
+    if (!this.shown) return; this.shown = false;
+    const W = this.lent; let n = this.back(this.car, 0); if (this.foe) n = this.back(this.foe.car, n);
+    for (const t of this.cars.list) { t.s = W[n++]!; t.d = W[n++]!; }
+  }
+  private back(c: CarState, n: number): number { const W = this.lent; c.s = W[n]!; c.d = W[n + 1]!; c.yaw = W[n + 2]!; c.heave = W[n + 3]!; return n + 4; }
 
   private say = (e: SimEvent): void => {
     if (e.t === 'shift' && e.up && this.mods.shiftNerve) this.gain(this.mods.shiftNerve);

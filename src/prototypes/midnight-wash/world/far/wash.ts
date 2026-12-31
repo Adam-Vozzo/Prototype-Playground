@@ -20,9 +20,10 @@ vec3 skyWash(vec2 p, vec4 paint) {
   vec3 c = wet(uHorizon, uMid, smoothstep(0.0, 14.0, e)); c = wet(c, uZenith, smoothstep(6.0, 36.0, e));
   c = wet(c, uGlow + c * 0.15, exp(-max(0.0, p.y) / 3.6) * (0.34 + 0.3 * sin(p.x * 0.043 + 1.3) * sin(p.x * 0.017)) * uElectric);
   vec2 s = vec2(p.x - uSunAt.x, p.y - uSunAt.y); s.x -= 360.0 * floor(s.x / 360.0 + 0.5);
-  float band = exp(-max(0.0, p.y) / 7.0 - pow(abs(s.x) / 46.0, 2.0));
+  // A sun still well below the land shows only as a thin seam, wide and low; it opens upwards as it comes.
+  float near = smoothstep(-6.0, -2.5, uSunAt.y), band = exp(-max(0.0, p.y) / mix(1.5, 7.0, near) - pow(abs(s.x) / mix(70.0, 46.0, near), 2.0));
   c = wet(c, uSunGlow, band * 0.95 * uSunAt.z);
-  c += uSunGlow * exp(-length(s * vec2(0.8, 1.0)) / 6.0) * 0.5 * uSunAt.z;
+  c += uSunGlow * exp(-length(s * vec2(0.8, 1.0)) / 6.0) * 0.5 * uSunAt.z * near;
   return c;
 }
 `;

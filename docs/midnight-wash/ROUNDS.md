@@ -20,3 +20,7 @@ headlights light nothing; the road is speckle, not wash; rain bursts from the va
 blank driver and dotted ink close up. **Protect:** `dawn-bay`, the jizo in lantern light, the city's warm windows and neon.
 
 Before this: draw calls 67–103 → 47–59 on the driving shots (culled separately for picture and mirror); a crash at the start of some bayshore legs; effects no longer cover bumpers.
+
+**Motion test, same round.** No seams, gaps or shimmer worth the name, and chunks arrive unseen. But: the sim steps at 1/120 s and the picture ignored the remainder, so 90, 144 and 240 Hz screens
+would judder (the harness always steps 1/60 s, which hid it); wet reflections blink; the car's light and the other branch's scenery change in one frame at forks; coast pines lose their trunks first.
+Lesson: test at frame rates other than the harness's own.
