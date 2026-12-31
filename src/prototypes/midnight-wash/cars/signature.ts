@@ -54,7 +54,7 @@ void main() {
   float t = uTime, beat = aSize.w < 0.5 ? 1.0 : aSize.w < 1.5 ? 0.3 + pow(max(0.0, cos(t * 2.6)), 4.0) * 1.2 : aSize.w < 3.5 ? 0.22 + 1.0 * step(0.5, fract(t * 1.25 + (aSize.w - 2.0) * 0.5)) : 0.55 + 0.6 * exp(-fract(t * 2.05) * 3.5);
   float power = far * uElectric * beat * (aColor.a > 0.5 ? smoothstep(0.05, 0.4, behind) * (aColor.r > 1.6 && aColor.g < 0.2 ? 1.0 + 0.8 * uBrake : 1.0) : 1.0) * exp(-d * uHazeDensity * 0.35);
   vHalf = aSize.xy * 0.5; vHalf *= mix(1.0, aSize.z / aSize.x, smoothstep(35.0, 100.0, d)); vHalf.y = max(vHalf.y, min(0.7 * k * mpp, vHalf.x)); // at least a pixel and a half deep
-  float halo = max(vHalf.y * 0.8, 1.3 * k * mpp) * (1.0 + 0.6 * uFog); vForm = int(aAt.w + 0.5); vC = aColor.rgb * power;
+  float halo = max(vHalf.y * 0.8, 1.3 * k * mpp) * (1.0 + 0.6 * uFog); vForm = int(aAt.w + 0.5); vC = aColor.rgb * power * (aColor.g > 0.15 ? 1.0 + 0.4 * smoothstep(60.0, 150.0, d) : 1.0);
   vec4 v = viewMatrix * modelMatrix * vec4(aAt.xyz, 1.0); v.xyz *= 1.0 - 1.2 / d; // in front of its own bodywork
   vec2 ext = vHalf + halo; vQ = position.xy * ext / halo; vHalf /= halo; v.xy += position.xy * ext;
   gl_Position = power < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * v; }`,
@@ -70,7 +70,7 @@ void main() {
   float lit = clamp(max(vC.r, max(vC.g, vC.b)), 0.0, 1.0);
   oColor = vec4(vC * (core * 1.15 + halo * 0.2 * (1.0 + 0.5 * uFog)), lit * (core * 0.95 + halo * 0.08)); oGuide = vec4(0.0); }`,
     });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4.8; this.mesh.visible = false;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; /* over the glow the tail lamps make in fog, which would drown it */ this.mesh.visible = false;
   }
   update(off: number, brake: number): void { this.mesh.visible = off > 24; this.mat.uniforms.uBrake!.value = brake; }
   dispose(): void { this.geo.dispose(); this.mat.dispose(); }

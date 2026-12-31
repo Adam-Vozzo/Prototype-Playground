@@ -70,3 +70,7 @@ Keep: boost, driven forks, rival writing, reward cards, the painted world. Lesso
 **Round 2, paint:** accepted. Paper floor lowered from about 0.033 (0.075 in blue) to 0.016, 0.013, 0.014; fog in flat sheets with soft lamp discs; concrete as one wash. Yardstick, seed 1: blue-violet over 60% in 8 of 22 (was 20 of 24),
 39% of the frame under 0.14 (was 9%), darkest twentieth 0.063 (was 0.107), sky and road 0.066 apart (was 0.062; wanted 0.08). Weakest: rain and coast fog.
 Lead fixed a graphics error in the new upload step (`send()` filled one of two outputs): 62 errors in 12 seconds, now none.
+
+**Lead's readability check before release** (7daad833, 20 random stills from 23:45 to 03:55, panels on). Passes: edges, lanes, signs, rival and panels read at every hour; blue-violet over 60% in 5 of 20; 43% of the frame under 0.14.
+Short: darkest twentieth 0.063, sky and road 0.067 apart. Must be fixed first: a hard seam across the road in city fog; rain as flat grey spikes; oncoming headlamp streaks like white blades. Also: black boards floating over the bayshore rail; bare city slabs behind the pass.
+**Round 2, cars, second pass:** accepted. Rivals' lamps sit on the body and shrink with distance; crew names become one mark. Left: five amber rivals look alike at 150 m; decorated lorry 2.87k and bus 2.70k triangles near.

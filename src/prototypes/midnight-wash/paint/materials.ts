@@ -374,8 +374,10 @@ void main() {
     // A lit lens has a hot middle and a deep rim.
     glow = hue * lit * (0.75 + 0.6 * cut(max(0.0, dot(nl, vl)), 0.6)); bleed = min(1.0, lit * 0.6);
   }
+  // In the dark a cool line runs round the shoulders too. Only where the body curves: a lorry's flat side seen edge-on has no shoulder.
+  if (part < 4) c += uKey * 0.7 * dark * cut(graze, 0.7) * smoothstep(0.08, 0.5, length(fwidth(nl)) / max(length(fwidth(vOwn)), 1e-5)) * step(-0.05, nl.y) * (part == 3 ? 0.3 : 1.0);
   // Warm rim where the lamplight comes over the shoulder.
-  if (part < 4) c += (lamp * 0.5 + uLamp * 0.06 * uElectric + uKey * (0.14 + 0.6 * dark)) * cut(graze, 0.8 - 0.1 * dark) * step(-0.05, nl.y) * (part == 3 ? 0.3 : 1.0);
+  if (part < 4) c += (lamp * 0.5 + uLamp * 0.06 * uElectric + uKey * 0.14) * cut(graze, 0.8) * step(-0.05, nl.y) * (part == 3 ? 0.3 : 1.0);
 #ifndef WHEEL
   if (part < 4 && vOwn.y < 0.36 && dot(vNL, vl) < 0.0) c *= 0.22; // the far bumper seen from underneath the car: no light gets in there
 #endif
