@@ -78,9 +78,19 @@ SLOTS = {
     'lampG':     (12, (.15, .9, .5),           .45),
     'lampB':     (12, (.25, .45, 1),           .45),
     'lampA':     (12, (1, .5, .08),            .5),
+    'lampP':     (12, (.62, .22, 1),           .5),
+    'lampC':     (12, (.45, .95, .85),         .5),
     'curtain':   (9,  (.3, .08, .12),          0),
     'steel':     (8,  (.5, .52, .56),          0),
-    'box':       (0,  (.92, .92, .92),         0),     # lorry box, tinted with its paint
+    'box':       (0,  (1, 1, 1),               0),     # lorry box, tinted with its paint
+    'cabbage':   (9,  (.40, .58, .24),         0),
+    'cabbage2':  (9,  (.22, .42, .16),         0),     # the outer leaves
+    'shiba':     (9,  (.68, .36, .13),         0),     # a dog in the back
+    'shibaw':    (9,  (.86, .78, .62),         0),
+    'reading':   (12, (1, .66, .30),           .10),   # one small light left on
+    'noren':     (9,  (.05, .12, .34),         0),     # shop-curtain blue
+    'brass':     (2,  (.80, .56, .22),         0),
+    'belly':     (9,  (.10, .11, .15),         0),     # the side of a lorry under its box
     'window':    (1,  (.05, .07, .1),          0),     # real see-through glass: drawn in its own pass
 }
 NAMES = list(SLOTS)

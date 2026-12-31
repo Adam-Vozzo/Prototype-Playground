@@ -3,6 +3,8 @@ from kit import *
 from parts import fit
 from shapely import affinity
 
+# each crew's name as one shape, for when it's too small to read: a crescent, a stop bar, two halves of a disc, a leaf
+MARKS = {'shift': disc(0, 0, .5, 20).difference(disc(.24, .12, .42, 18)), 'service': unary_union([sbox(-.62, -.17, .62, .17)]), 'mirror': disc(0, 0, .5, 20).difference(sbox(-.11, -1, .11, 1)), 'watch': affinity.rotate(disc(-.32, 0, .62, 24).intersection(disc(.32, 0, .62, 24)), -35)}
 CREWS = {'shift': '夜勤組', 'service': '回送', 'mirror': '鏡', 'watch': '霧見番'}
 
 def hit(soup, x, y, facing):
@@ -53,7 +55,7 @@ def fitout(cid, c):
         up = np.cross(n, [1, 0, 0]); up = up if up[1] > 0 else -up
         half_ = max((x for x in np.arange(.05, .7, .01) if hit(glass, x, yc, 1)), default=.3)
         for k, t in CREWS.items():
-            s = glyphs(' '.join(t) if len(t) < 3 else t, size, bold=.006); out['crew_' + k] = (total(flat(affinity.scale(fit(s, half_ * 1.5), 1, tall_, origin=(0, 0)), p + n * .016 - up * .012, 'decal', n, up)), False)
+            s = glyphs(' '.join(t) if len(t) < 3 else t, size, bold=.006); at_ = p + n * .016 - up * .012; out['crew_' + k] = (swap(flat(affinity.scale(fit(s, half_ * 1.5), 1, tall_, origin=(0, 0)), at_, 'decal', n, up), flat(affinity.scale(MARKS[k], size * 2, size * 2 * min(tall_, 1.4), origin=(0, 0)), at_, 'decal', n, up), 14 if van else 11), False)
     front = [y for y in np.arange(.7, 2, .01) if hit(glass, .02, y, -1)]
     if front:
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
@@ -106,4 +108,36 @@ def fitout(cid, c):
         out['umbrella'] = (total(tube([U(.56), U(.24), U(.13)], [.008, .032, .036], 8, 'crate'), tube([U(.13), U(.05), U(.015, .02), U(.025, .05)], .008, 5, 'wood')), False)
         q = hit(glass, .34 if hit(glass, .34, y0 + .09, 1) else .22, y0 + .09, 1); ema = Polygon([(-.05, -.04), (.05, -.04), (.05, .03), (0, .055), (-.05, .03)]); n = q[1]
         out['plate'] = (total(flat(ema, q[0] + n * .014, 'kin', n), flat(ema.buffer(-.010), q[0] + n * .016, 'wood', n), flat(glyphs('守', .05, bold=.002), q[0] + n * .018, 'decal', n)), False)
+    out.update(signs(cid, body, info)); return out
+
+def signs(cid, body, info):
+    """One lamp each rival carries and nobody else does, so you know who it is long before you see the car. info['sign'][who] is where cars/signature.ts paints its light from."""
+    w, h, L = info['size']; zr = info['tail'][2]; out = {}; at = info.setdefault('sign', {})
+    def add(who, pts, *soups): out['sign_' + who] = (total(*soups), False); at[who] = [[round(float(v), 3) for v in p] for p in pts]
+    roof = [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > h - .10]; zm, ze = (roof[0] + roof[-1]) / 2, roof[-1]
+    back = lambda x, y: max([hit(body, x_, y, 1)[0][2] for x_ in (x, x + .03) if hit(body, x_, y, 1)], default=zr)
+    def dome(x, y, z, tag, r=.062, k=.11): return total(lathe([(0, r * 1.25), (.03, r * 1.2), (.03, r)], 12, 'trim', 'y'), lathe([(.03, r), (k * .75, r * .92), (k, r * .5), (k * 1.06, 0)], 12, tag, 'y')).move((x, y - .008, z))
+    if cid == 'kitsune':      # the twins: one work lamp each, facing back. Hers hangs on the left, hers on the right
+        for who, s in (('rin', -1), ('ran', 1)):
+            x, y, z = s * .60, .355, zr - .04; add(who, [(x, y, z + .07)], tube([(x, y + .05, z), (x, y + .15, z - .02)], .012, 5, 'trim', False), lathe([(-.03, .07), (.05, .078), (.058, .072)], 14, 'trim', 'z').move((x, y, z)), lathe([(.056, .070), (.066, .045), (.070, 0)], 14, 'lampW', 'z').move((x, y, z)))
+        add('baku', [(0, .16, zr - .3), (-.66, .10, .2), (.66, .10, .2)], rbox((0, .21, zr - .42), (1.1, .025, .025), .004, 'lampP'), *[rbox((s * (w / 2 - .14), .135, .1), (.025, .025, 1.7), .004, 'lampP') for s in (-1, 1)])
+    if cid == 'suisei':
+        y = deck(body, .02, zm); ribs = 8; top = lambda q, r, yy: (r * math.cos(q), yy, r * math.sin(q)); U = []      # a little paper umbrella over a lamp
+        for i in range(ribs):
+            a, b = 2 * math.pi * i / ribs, 2 * math.pi * (i + 1) / ribs; U += [poly3([top(a, .19, .115), (0, .20, 0), top(b, .19, .115)], 'lampC', (math.cos((a + b) / 2), 1.6, math.sin((a + b) / 2)))]
+        add('amamiya', [(0, y + .15, zm)], total(*U, tube([(0, 0, 0), (0, .235, 0)], .008, 5, 'wood'), lathe([(0, .05), (.02, .05), (.02, .0)], 10, 'trim', 'y')).move((0, y, zm)))
+        z = zr - .13; y = deck(body, .3, z) + .045; add('koto', [(0, y, z + .01)], rbox((0, y, z), (.86, .075, .03), .004, 'soot'), *[rbox((-.36 + .12 * i, y, z + .012), (.098, .055, .02), .002, 'lampW') for i in range(7)])
+    if cid == 'hachi':
+        x = -.44; z = zr - .16; y = deck(body, .44, z); add('morita', [(x, y + .11, z)], lathe([(0, .055), (.035, .055), (.045, .035)], 10, 'crate', 'y').move((x, y, z)), lathe([(.045, .040), (.09, .056), (.145, .036)], 10, 'lampA', 'y').move((x, y, z)), lathe([(.145, .040), (.16, .050), (.185, .02), (.19, 0)], 10, 'crate', 'y').move((x, y, z)), tube([(x - .062, y + .03, z), (x - .066, y + .14, z), (x - .03, y + .23, z), (x + .03, y + .23, z), (x + .066, y + .14, z), (x + .062, y + .03, z)], .005, 4, 'trim', False))
+        P = [(dx, deck(body, abs(dx) + .01, ze - .06) + yy, ze - .06) for dx, yy in ((-.40, .05), (0, .13), (.40, .05))]; add('hoshino', P, *[lathe([(-.034, 0), (-.024, .024), (0, .034), (.024, .024), (.034, 0)], 8, 'lampW', 'y').move(p) for p in P], *[tube([(p[0], deck(body, abs(p[0]) + .01, p[2]) - .01, p[2]), (p[0], p[1] - .03, p[2])], .006, 4, 'trim', False) for p in P])
+        y = deck(body, .36, zm); add('yagi', [(-.36, y + .08, zm)], dome(-.36, y, zm, 'lampA', .072, .13))
+    if cid == 'raijin':
+        P = [(s * .42, deck(body, .42, zm) + .10, zm) for s in (-1, 1)]; add('tetsu', P, rbox((0, h + .02, zm), (.98, .045, .10), .012, 'trim'), *[dome(p[0], p[1] - .065, zm, 'lampA', .068, .12) for p in P])
+    if cid == 'oukan':
+        y = deck(body, .02, zm) + .085; add('kuroda', [(0, y, zm)], rbox((0, y - .07, zm), (.40, .03, .13), .008, 'trim'), rbox((0, y, zm), (.36, .13, .11), .045, 'lampA'), *[flat(glyphs('黒', .095, bold=.004), (-.045 if s > 0 else .045, y - .036, zm + s * .058), 'soot', (0, 0, s)) for s in (1, -1)])
+    if cid == 'kaku':
+        z = ze - .05; y = deck(body, .02, z) + .12; add('ogawa', [(0, y, z + .06)], rbox((0, y, z), (.74, .20, .09), .012, 'trim'), rbox((0, y, z + .042), (.68, .15, .02), .004, 'lampA'), flat(glyphs('42 終', .125, bold=.004), (-.20, y - .045, z + .054), 'soot'))
+    if cid == 'shiro':
+        y = .60; z = back(.3, y) + .008; add('shirakawa', [(0, y, z + .01)], rbox((0, y, z), (1.16, .020, .016), .003, 'lampW'))
+    if cid == 'hako': x, y, z = info['lantern']; at.update({k: [[x, round(y - .16, 3), round(z, 3)]] for k in ('aoi', 'nami')})
     return out

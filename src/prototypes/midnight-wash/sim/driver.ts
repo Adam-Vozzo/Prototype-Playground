@@ -2,7 +2,7 @@ import { fractions, roadFrame } from '../core/fractions';
 import { Rng, clamp, lerp } from '../core/rng';
 import type { Body, CarState, DriveInput } from '../core/types';
 import { CAR_WIDTH, DT, type Rig } from './car';
-import { across, along, forward, linked, nose } from './road';
+import { across, along, carry, forward, led, linked, nose } from './road';
 
 /** Anything to steer round. `v` = its speed along the road the way we're going (negative = oncoming). */
 export interface Seen { b: Body; l: number; w: number; v: number }
@@ -52,7 +52,7 @@ export class Driver {
     // Hands act on where the car will be in a tenth of a second.
     const bend = F.curv / Math.max(0.3, 1 - c.d * F.curv), vd = c.vd + (c.ay - v * v * bend) * 0.09, tau = 0.34, far = this.aim - c.d - vd * 0.09, vmax = Math.sqrt(2 * most * 0.42 * Math.abs(far)) + 0.05;
     const go = clamp(far / 0.62, -vmax, vmax), hold = v * v * bend - 9.8 * F.bank;
-    const want = (go - vd) / tau + hold, line = 4.6 + 5.5 * (rig?.held ?? 0), help = clamp(hold, -line, line), settle = clamp(-c.vd / 0.22, -steady * 0.9, steady * 0.9);
+    const want = (go - vd) / tau + hold, line = 4.6 + 5.5 * (rig?.held ?? 0) + 7 * led(L, c.s), help = clamp(hold, -line, line), settle = clamp((carry(L, c.s, c.d, v) - c.vd) / 0.22, -steady * 0.9, steady * 0.9);
     let x = c.steer; for (let i = 0; i < 4; i++) x = 0.5 * x + 0.5 * clamp((want - help * (1 - 0.8 * Math.abs(x)) - settle * (1 - Math.abs(x)) ** 2) / (most * 1.06), -1, 1);
     if (c.slide > 0.25) { // sideways: more, float, or catch it
       const way = Math.sign(c.yaw - Math.atan2(c.vd, c.vs)) || 1, ask = (want * way) / steady;

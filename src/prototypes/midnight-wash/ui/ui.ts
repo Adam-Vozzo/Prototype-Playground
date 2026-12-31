@@ -7,7 +7,9 @@ import { h } from '../../../lib/dom';
 import { title } from './lettering';
 import { type Desk, dawnPage, endPage, garagePage, parkingPage, pausePage, rewardPage, settingsPage, titlePage } from './screens';
 
-export interface Hands { input?: Input; sound?: Sound; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void }
+export interface Hands { input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void }
+
+const BEAT = 280; // ms
 
 /** Everything flat over the picture: title, garage, HUD, choices, parking, endings, settings. */
 export class Ui {
@@ -22,8 +24,25 @@ export class Ui {
   private art: HTMLCanvasElement | null = null; private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
   private wiping = false; /** Sound is paused with the game, even if the game's been swapped for another. */ private held = false; private pad = { was: 0, hold: 0 };
   private desk: Desk;
+  /** A page that opens under your hands while you're driving takes nothing until they've let go of the wheel and a short beat has passed. */
+  private shut = { keys: false, until: 0, tap: 0 }; private down = new Set<string>();
+
+  private hold(): void { const now = performance.now(); this.shut = { keys: true, until: now + BEAT * 1.6, tap: now + BEAT * 1.6 }; }
+  /** True while the keys or the pad you were driving with must be ignored. */
+  private get kept(): boolean { const s = this.shut; if (s.keys && !this.down.size && performance.now() >= s.until) s.keys = false; return s.keys; }
+  /** Watches every key from the outside, before any page hears of it. */
+  private guard(signal?: AbortSignal): void {
+    const on = { capture: true, ...(signal && { signal }) }, free = (): void => { this.shut.until = Math.max(this.shut.until, performance.now() + BEAT); };
+    const stop = (e: Event): void => { e.preventDefault(); e.stopImmediatePropagation(); }, out = (e: KeyboardEvent): boolean => e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Tab' || e.ctrlKey || e.metaKey || e.altKey;
+    addEventListener('keydown', (e) => { if (out(e)) return; const kept = this.kept; this.down.add(e.code); if (kept && this.root.contains(e.target as Node)) stop(e); }, on);
+    addEventListener('keyup', (e) => { const kept = this.kept, had = this.down.delete(e.code); if (e.key === 'Meta') this.down.clear(); if (kept && had) { free(); if (this.root.contains(e.target as Node)) stop(e); } }, on);
+    addEventListener('blur', () => { this.down.clear(); free(); }, on);
+    // A thumb that was hammering Boost as the cards came up hasn't chosen one either. (detail 0: a key or a script, already dealt with.)
+    addEventListener('click', (e) => { if (e.detail && performance.now() < this.shut.tap && this.root.contains(e.target as Node)) stop(e); }, on);
+  }
 
   constructor(private game: Game, private hands: Hands = {}) {
+    this.guard(hands.signal);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
     this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(),
@@ -35,7 +54,7 @@ export class Ui {
 
   /** Called whenever game.phase changes. */
   phase(): void {
-    const { game } = this, p = game.phase, driving = p === 'drive'; this.uncover(false);
+    const { game } = this, p = game.phase, driving = p === 'drive'; this.uncover(false); if (this.shown === 'drive' && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); }
     const next = p === 'title' ? titlePage(this.desk, (this.art ??= title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5))) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
@@ -56,7 +75,7 @@ export class Ui {
   pause(on: boolean): void {
     const { game } = this; if (on === game.paused || (on && game.phase !== 'drive')) return;
     game.paused = this.held = on; game.pace = 0; this.hands.sound?.pause(on);
-    if (on) { this.hands.sound?.ui('page'); this.cover(pausePage(this.desk, () => this.pause(false))); } else { this.uncover(false); (document.activeElement as HTMLElement | null)?.blur?.(); }
+    if (on) { this.hold(); this.hands.sound?.ui('page'); this.cover(pausePage(this.desk, () => this.pause(false))); } else { this.shut.keys = false; this.uncover(false); (document.activeElement as HTMLElement | null)?.blur?.(); }
     flag(this.hudBox.root, 'dim', on); if (this.hands.input) { this.hands.input.clear(); this.hands.input.driving = !on; }
   }
   /** Open a page directly, for tests and pictures. */
@@ -78,6 +97,7 @@ export class Ui {
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;
+    if (this.shut.keys) { if (now) this.shut.until = Math.max(this.shut.until, performance.now() + BEAT); if (this.kept && !(hit & 5)) return; }
     if (hit & 1) { if (this.game.phase === 'drive') this.pause(!this.game.paused); return; }
     if (this.game.phase === 'drive' && !this.game.paused) return;
     if (hit & 4) { this.escape(); return; }

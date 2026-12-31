@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { CarId, CarState, Rgb, TrafficCar } from '../core/types';
+import type { CarId, CarState, Rgb, TrafficCar, TrafficKind } from '../core/types';
 import { Hero } from './hero';
 import { load } from './load';
-import { Traffic } from './traffic';
+import { lampsOf, Traffic } from './traffic';
 
 /** How somebody's car looks. Only `id` is needed; anything unknown falls back to something sensible. */
 export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb;
@@ -22,9 +22,15 @@ export interface CarModel {
 }
 /** Everything on the road that isn't you or a rival. */
 export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where you are. Only cars near it are drawn again for the wet road's mirror. */
-  update(list: TrafficCar[], dt: number, eye?: THREE.Vector3): void; dispose(): void }
+  update(list: TrafficCar[], dt: number, eye?: THREE.Vector3): void; dispose(): void;
+  /** The same as trafficLamps(). */
+  lamps(kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] };
+  /** Make every kind of car now, unseen, so none is put together the moment it turns up. */
+  stock(): void }
 
 /** Loads whatever the models need. Awaited once before the title shows. */
 export const loadCars = (): Promise<void> => load();
 export const makeCar = (look: CarLook): CarModel => new Hero(look);
+/** Where a traffic car's lamps are: [x, y, z] of the right-hand one from the middle of the car on the road, nose towards -z, on the face of the lens; the left one is at -x. For whoever draws their glow: each kind, and each body within a kind, has them somewhere else. Allocates nothing. */
+export const trafficLamps = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => lampsOf(kind, tint);
 export const makeTraffic = (): TrafficModels => new Traffic();

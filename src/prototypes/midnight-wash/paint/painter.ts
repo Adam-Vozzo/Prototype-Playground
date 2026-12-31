@@ -52,6 +52,20 @@ void main() {
 const PICTURE = HEAD + /* glsl */ `
 uniform sampler2D tWash, tGuide, tDepth, tSoft0, tSoft1, tPaint; uniform vec2 uPx; uniform float uUnit, uTime, uRain, uLod, uBoost;
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.56, 0.14)); }
+/** Ink from five dots in a row, this one in the middle. Every step between two of them (an outline, a seam, a fold) leaves ink for its share of the edge it's part of: the scene's smoothing splits an edge over the dots it crosses, so the line lands between dots, not on them. w: half its width. */
+float strokes(vec4 a, vec4 b, vec4 m, vec4 p, vec4 q, float w, float inner) {
+  a.a = max(a.a, 0.6); b.a = max(b.a, 0.6); m.a = max(m.a, 0.6); p.a = max(p.a, 0.6); q.a = max(q.a, 0.6); // sky, world and road are all one to the pen
+  vec4 x[5] = vec4[5](a, b, m, p, q), d[6] = vec4[6](vec4(0.0), b - a, m - b, p - m, q - p, vec4(0.0));
+  float s = 0.0, turn = length(d[1].rg) + length(d[2].rg) + length(d[3].rg) + length(d[4].rg);
+  for (int i = 1; i < 5; i++) {
+    vec4 e = d[i], l = d[i - 1] + e, r = e + d[i + 1]; vec2 M = max(abs(e.ab), max(abs(l.ab), abs(r.ab))); float cels = inner * smoothstep(0.84, 0.94, min(x[i - 1].a, x[i].a)), P = max(max(length(l.rg), length(r.rg)), 1e-3);
+    float o = smoothstep(0.2, 0.34, M.x) * abs(e.a) / max(M.x, 1e-3);
+    o = max(o, cels * 0.9 * smoothstep(0.005, 0.012, M.y) * abs(e.b) / max(M.y, 1e-4));
+    o = max(o, cels * 0.65 * smoothstep(0.3, 0.5, P) * smoothstep(0.6, 0.85, P / max(turn, 1e-3)) * min(1.0, length(e.rg) / P)); // a fold turns all at once; a rounded panel a little at every dot
+    s += o * clamp(w + 0.5 - abs(float(i) - 2.5), 0.0, 1.0);
+  }
+  return min(s, 1.0);
+}
 void main() {
   vec2 px = gl_FragCoord.xy / uUnit;                        // CSS pixels, so a brush is the same size on every screen
   vec4 broad = texture(tPaint, px / 830.0), fine = texture(tPaint, px / 210.0 + 0.31);
@@ -74,8 +88,9 @@ void main() {
   float l = lum(c);
   // Pigment is carried to the edge of a wash and dries there, darker, fading inwards; it settles in the hollows of the paper; it's never laid down evenly.
   float pool = clamp((lum(near) - l) * 2.4 + (lum(wide) - l) * 0.55, -0.12, 0.9);
+  float lit = 0.3 + 0.7 * smoothstep(0.08, 0.3, lum(wide)); // away from the light the paper stops showing: one flat shape
   float mids = smoothstep(0.05, 0.3, l) * (1.0 - smoothstep(0.62, 0.95, l));
-  float dens = 1.0 + (pool * 1.3 + (0.5 - tooth) * (0.05 + 0.22 * mids * smoothstep(0.25, 0.75, broad.g)) * (1.0 - 0.5 * sky) * (1.0 - 0.7 * calm) + (broad.r - 0.5) * 0.24 * (1.0 - 0.6 * calm) - bloom * 0.3 + wetRim * 0.18) * mix(1.0, 0.16, cel);
+  float dens = 1.0 + (pool * 1.3 + (0.5 - tooth) * (0.05 + 0.22 * mids * smoothstep(0.25, 0.75, broad.g)) * (1.0 - 0.5 * sky) * (1.0 - 0.7 * calm) * lit + (broad.r - 0.5) * 0.24 * (1.0 - 0.6 * calm) * lit - bloom * 0.3 + wetRim * 0.18) * mix(1.0, 0.16, cel);
   c = pow(max(c, 1e-3), vec3(max(dens, 0.35)) * mix(vec3(1.0), vec3(1.12, 1.03, 0.9), clamp(dens - 1.0, 0.0, 1.0)));
   // Wet in wet: colour leans on its neighbours.
   c = mix(c, c * (0.5 + 0.5 * wide / max(lum(wide), 0.05)), 0.22 * (1.0 - cel));
@@ -88,21 +103,22 @@ void main() {
   // It lifts the colour under it and lays its own, rather than adding white: orange on blue would go grey.
   vec3 dye = pow(halo / max(hl, 1e-4), vec3(0.8)); float soak = 1.0 - exp(-hl * mix(2.6, 1.1, cel));
   c = mix(c, max(c, dye * (0.55 + 0.45 * soak)), soak);
-  // Coloured ink round the cels, never black, thinner with distance.
-  if (cel > 0.5) {
-    float z = 0.2 / (1.00005 - texture(tDepth, vUv).r), line = 0.0, fold = 0.0; vec2 e = uPx * max(uUnit, 1.0), side[4];
-    for (int i = 0; i < 12; i++) { float a = float(i) * 0.7854; vec4 h = texture(tGuide, vUv + vec2(cos(a), sin(a)) * e * (i < 8 ? 0.85 : 1.6));
-      line += max(step(0.012, abs(h.b - g0.b)), max(step(0.2, abs(h.a - g0.a)), smoothstep(0.28, 0.6, distance(h.rg, g0.rg)) * 0.8));
-      if (i < 4) side[i] = h.rg; else if (i < 8 && abs(h.a - g0.a) < 0.2) fold = max(fold, smoothstep(0.36, 0.62, distance(h.rg, side[i - 4]))); } // straight across a fold, or a rounded one breaks into dashes
-    line = max(line, fold * 2.7);
-    line = smoothstep(0.7, 3.2, line) * mix(0.9, 0.25, smoothstep(14.0, 70.0, z)) * (1.0 - 0.6 * smoothstep(0.75, 1.0, l));
+  // Coloured ink round the cels, never black: thin and even, swelling in the shade, thinning in the light and with distance.
+  vec4 xa = texture(tGuide, vUv - vec2(uPx.x * 2.0, 0.0)), xe = texture(tGuide, vUv + vec2(uPx.x * 2.0, 0.0)), ya = texture(tGuide, vUv - vec2(0.0, uPx.y * 2.0)), ye = texture(tGuide, vUv + vec2(0.0, uPx.y * 2.0));
+  if (max(max(max(xa.a, xe.a), max(ya.a, ye.a)), g0.a) > 0.72) {
+    vec2 dx = vec2(uPx.x, 0.0), dy = vec2(0.0, uPx.y); float z = 0.2 / (1.00005 - min(texture(tDepth, vUv).r, min(min(texture(tDepth, vUv - dx).r, texture(tDepth, vUv + dx).r), min(texture(tDepth, vUv - dy).r, texture(tDepth, vUv + dy).r))));
+    float inner = smoothstep(46.0, 16.0, z); // far off only the outline is left
+    float w = max(uUnit, 1.0) * mix(0.78, 0.36, smoothstep(9.0, 70.0, z)) * mix(1.25, 0.6, smoothstep(0.1, 0.75, lum(near)));
+    vec2 ink = vec2(strokes(xa, texture(tGuide, vUv - dx), g0, texture(tGuide, vUv + dx), xe, w, inner), strokes(ya, texture(tGuide, vUv - dy), g0, texture(tGuide, vUv + dy), ye, w, inner));
+    float line = min(1.0, length(ink)) * mix(0.92, 0.6, smoothstep(14.0, 80.0, z));
     c = mix(c, c * vec3(0.34, 0.24, 0.42) + vec3(0.03, 0.015, 0.05), line);
   }
   c = mix(vec3(lum(c)), c, 1.0 + 0.24 * uBoost) * (1.0 + 0.05 * uBoost);
   // A value plan: open the lights, keep the darks deep but blue.
   c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
-  c = vec3(0.025, 0.03, 0.075) + c * vec3(0.965, 0.955, 0.9);
-  c *= 0.975 + 0.05 * tooth;
+  // The deepest dark is a near-neutral, faintly warm black: the hour's own colour is laid on it by what's painted. (mood.ts, PAPER: the same numbers.)
+  c = vec3(0.016, 0.013, 0.014) + c * vec3(0.974, 0.972, 0.961);
+  c *= 1.0 + (0.05 * tooth - 0.025) * lit; c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // and half a step of grain, so a dark wash never shows bands
   o = vec4(c, 1.0);
 }`;
 
@@ -118,6 +134,8 @@ export class Painter {
   private smear = Object.assign(pass(SMEAR, { tIn: null, uStep: new THREE.Vector2(), uKeep: 1 }), { transparent: true, blending: THREE.NormalBlending });
   private brush = pass(WASH, { tColor: null, tGuide: null, uPx: new THREE.Vector2(), uBrush: 1 });
   private picture = pass(PICTURE, { tWash: null, tGuide: null, tDepth: null, tSoft0: null, tSoft1: null, uPx: new THREE.Vector2(), uUnit: 1, uLod: 0 }, { uBoost: shared.uBoost, uTime: shared.uTime, uRain: shared.uRain, tPaint: shared.tPaint });
+  /** A picture nobody looks at, for send() and warm(). */
+  private desk = new THREE.WebGLRenderTarget(1, 1, { count: 2 }); private post = new THREE.Scene(); private parcel = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main() { gl_Position = vec4(2.0); }', fragmentShader: 'precision lowp float; layout(location = 0) out vec4 o; layout(location = 1) out vec4 p; void main() { o = p = vec4(0.0); }' }));
   private w = 0; private h = 0; private beat = 0; private seen = false; private last = new THREE.Vector3(); private when = 0;
   /** Device pixels per CSS pixel actually drawn. The loop lowers it when frames run long. */
   scale = 1;
@@ -127,7 +145,7 @@ export class Painter {
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass does its own curve
-    this.quad.frustumCulled = false; this.flat.add(this.quad);
+    this.quad.frustumCulled = this.parcel.frustumCulled = false; this.flat.add(this.quad); this.post.add(this.parcel);
     shared.tPaint.value = makePaint();
   }
 
@@ -172,6 +190,18 @@ export class Painter {
     shared.uMirror.value = 1; shared.tMirror.value = M2.texture; shared.tMirrorSoft.value = M1.texture;
   }
 
+  /** Hands a geometry's new attributes to the graphics card now. Left alone, they'd all go at once in the first frame that shows it. */
+  send(g: THREE.BufferGeometry): void { this.parcel.geometry = g; g.setDrawRange(0, 0); this.renderer.setRenderTarget(this.desk); this.renderer.render(this.post, this.eye); }
+
+  /** Before the night starts: makes every shader there is in the scene, hidden things' too, and sends what they're made of, so nothing is met for the first time at speed. */
+  async warm(scene: THREE.Scene, camera: THREE.PerspectiveCamera): Promise<void> {
+    const r = this.renderer, was: [THREE.Object3D, boolean, boolean][] = []; let late = 0;
+    r.setRenderTarget(this.scene); // a shader is made for the kind of picture it paints
+    await Promise.race([r.compileAsync(scene, camera), new Promise((f) => { late = window.setTimeout(f, 8000); })]); clearTimeout(late);
+    scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    camera.layers.enable(1); r.setRenderTarget(this.desk); r.render(scene, camera); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; }
+  }
+
   /** `camera` must be up to date. Objects only on layer 1 are drawn in the picture but not in the road's reflection. */
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     const r = this.renderer, S = this.soft; camera.layers.enable(1);
@@ -191,7 +221,7 @@ export class Painter {
     this.go(this.picture, null);
   }
 
-  dispose(): void { this.drop(); for (const m of [this.soak, this.smear, this.brush, this.picture]) m.dispose(); shared.tPaint.value?.dispose(); shared.tPaint.value = null; shared.tMirror.value = shared.tMirrorSoft.value = null; this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose(): void { this.drop(); this.desk.dispose(); this.parcel.material.dispose(); for (const m of [this.soak, this.smear, this.brush, this.picture]) m.dispose(); shared.tPaint.value?.dispose(); shared.tPaint.value = null; shared.tMirror.value = shared.tMirrorSoft.value = null; this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
 }
 const P = new THREE.Vector3(), V = new THREE.Vector3(), F = new THREE.Vector3();
 const HALF = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);

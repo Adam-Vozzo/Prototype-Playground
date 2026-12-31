@@ -180,6 +180,8 @@ void main() { float r = length(vQ), n = fbm(vQ * 1.7 + vec2(vS, vS * 0.7 - uTime
   const traffic = makeTraffic(), parked = ([['kei', -6.3, 0, SLANT, 2, 3.4, 1.48], ['truck', 21.5, -1.5, -1.75, 4, 9.5, 2.4], ['van', 15.7, 0.2, SLANT, 0, 4.7, 1.7], ['taxi', -21, -4.6, 1.5, 7, 4.6, 1.72]] as const).map(([kind, x, z, yaw, tint, length, width], i): TrafficCar => ({ id: 9000 + i, kind, tint, length, width, dir: 1, blinker: 0, braking: false, leg: ground, s: S(x), d: z, yaw, vs: 0, vd: 0, yawRate: 0, speed: 0 } as TrafficCar));
   traffic.update(parked, 0);
   root.add(place, still, flies, people, vapour, traffic.root);
+  // Shadows, window glass, wheels, moths and steam: nobody would miss them in the wet ground.
+  root.traverse((o) => { if (o.renderOrder === 1 || o === flies || o === vapour) o.layers.set(1); }); for (const c of friends) c.root.traverse((o) => { if (o.renderOrder === 5 || o instanceof THREE.InstancedMesh) o.layers.set(1); });
 
   const out = { position: new THREE.Vector3(), look: new THREE.Vector3(), fov: 42 }, spot = { position: new THREE.Vector3(0, 0, 0), heading: SLANT, s: S(0), d: 0 };
   return {

@@ -19,9 +19,9 @@ export class Marks {
     const ix = new Uint16Array(CAP * 6); for (let i = 0; i < CAP; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 3, i * 4, i * 4 + 3, i * 4 + 2], i * 6);
     this.geo.setIndex(new THREE.BufferAttribute(ix, 1)); this.geo.setDrawRange(0, 0);
     const m = layer('marks', false, /* glsl */ `
-precision highp float; in vec4 aTint; in vec3 aUv, aRoad; out vec4 vT; out vec3 vU; out vec3 vL; out float vD;
+precision highp float; in vec4 aTint; in vec3 aUv, aRoad; out vec4 vT; out vec3 vU; out vec3 vL; out float vD; vec3 vWorld; // where the light is asked for
 ${LIGHT}
-void main() { vec4 v = viewMatrix * vec4(position, 1.0); vD = length(v.xyz); vT = aTint; vU = aUv; vL = uAmbUp + lampLight(aRoad, vec3(0.0, 1.0, 0.0)); gl_Position = projectionMatrix * v; float z = v.z + 0.03 + 0.004 * vD; gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // lifted a few centimetres, never through a car`, /* glsl */ `
+void main() { vec4 v = viewMatrix * vec4(position, 1.0); vD = length(v.xyz); vT = aTint; vU = aUv; vWorld = position; vL = uAmbUp + lampLight(aRoad, vec3(0.0, 1.0, 0.0)); gl_Position = projectionMatrix * v; float z = v.z + 0.03 + 0.004 * vD; gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // lifted a few centimetres, never through a car`, /* glsl */ `
 precision highp float; in vec4 vT; in vec3 vU, vL; in float vD; uniform float uHazeDensity;
 ${NOISE}${PAINT_OUT}
 void main() {
@@ -32,7 +32,7 @@ void main() {
   a *= vT.a * exp(-vD * uHazeDensity * 1.4); if (a < 0.02) discard;
   lay(vT.rgb * vL, min(a, 0.95), 0.0);
 }`, fxUniforms);
-    this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
+    this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = this.mesh.visible = false; this.mesh.renderOrder = 1;
     // Uploaded by now: only what's drawn after this needs sending. (Several steps can pass between two pictures.)
     this.mesh.onBeforeRender = () => { this.lo = CAP; this.hi = -1; this.wrapped = false; };
   }
@@ -60,7 +60,7 @@ void main() {
 
   flush(): void {
     if (this.hi < 0) return;
-    this.geo.setDrawRange(0, this.made * 6);
+    this.geo.setDrawRange(0, this.made * 6); this.mesh.visible = true;
     for (const k in this.geo.attributes) {
       const a = this.geo.attributes[k] as THREE.BufferAttribute, n = a.itemSize * 4; a.clearUpdateRanges();
       // Wrapped round the end this frame: send it all, once.
@@ -68,7 +68,7 @@ void main() {
       a.needsUpdate = true;
     }
   }
-  clear(): void { this.next = this.made = 0; this.pens.clear(); this.geo.setDrawRange(0, 0); this.lo = CAP; this.hi = -1; }
+  clear(): void { this.next = this.made = 0; this.pens.clear(); this.geo.setDrawRange(0, 0); this.mesh.visible = false; this.lo = CAP; this.hi = -1; }
   dispose(): void { this.geo.dispose(); }
 }
 const here = new Float32Array(6), hereRoad = new Float32Array(6);

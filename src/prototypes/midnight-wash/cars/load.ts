@@ -17,6 +17,8 @@ export interface CarInfo {
   charm?: [number, number, number];
   /** What the shop's lantern hangs from. */
   lantern?: [number, number, number];
+  /** Where each rival's own lamp shines from (cars/signature.ts). */
+  sign?: Record<string, [number, number, number][]>;
   /** How much bigger the back tyres are drawn. */
   grow?: number;
   groups: Record<string, Group>;
@@ -68,7 +70,7 @@ export function assemble(pieces: Piece[], colours: Colours, bones = true): THREE
         pos[v * 3]! += off[0]!; pos[v * 3 + 1]! += off[1]!; pos[v * 3 + 2]! += off[2]!;
         nor[v * 4] = nn[k * 3]! * side; nor[v * 4 + 1] = nn[k * 3 + 1]!; nor[v * 4 + 2] = nn[k * 3 + 2]!;
         tint[v * 4] = l.c[0]!; tint[v * 4 + 1] = l.c[1]!; tint[v * 4 + 2] = l.c[2]!; tint[v * 4 + 3] = s[k * 2] === amber && side > 0 ? 7 : l.part;
-        inf[v * 4] = l.glow; inf[v * 4 + 1] = (s[k * 2 + 1]! * 41) & 255;
+        const seed = s[k * 2 + 1]!; inf[v * 4] = l.glow; if (seed < 100) inf[v * 4 + 1] = (seed * 41) & 255; else inf[v * 4 + 2] = seed < 140 ? seed - 100 : seed - 12; // lettering, and the mark that takes its place far off (see swap() in traffic.py)
       }
       for (let k = 0; k < m; k += 3) { index[i0 + k] = ix[k]! + v0; index[i0 + k + 1] = ix[k + (side > 0 ? 1 : 2)]! + v0; index[i0 + k + 2] = ix[k + (side > 0 ? 2 : 1)]! + v0; }
       v0 += n; i0 += m;

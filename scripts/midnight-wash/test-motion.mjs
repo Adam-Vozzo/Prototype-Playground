@@ -35,7 +35,7 @@ for (const hz of [60, 75, 90, 120, 144, 165, 240]) for (const [name, stamp] of O
       const dt = old ? raw : clock.step(raw);
       input = D.step(sim.car, sim.seen(sim.car), dt, sim.rig); sim.advance(dt, input);
       // Being shoved about is a real jump: leaning on a wall, or door to door with somebody (only the start of that is an event).
-      calm = sim.events.some((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'kick') || sim.rig.touched < 0.6 || sim.rig.grace < 0.3 ? 0 : calm + beat;
+      calm = sim.events.some((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'kick') || sim.rig.touched < 0.6 || sim.rig.bumped < 0.6 || sim.rig.grace < 0.3 ? 0 : calm + beat;
       if (!old) sim.show();
       cam.events(sim.events); cam.update(sim, dt, false);
       const warm = ++n > 60, seen = new Set();
@@ -50,7 +50,7 @@ for (const hz of [60, 75, 90, 120, 144, 165, 240]) for (const [name, stamp] of O
         last.set(key, { p, v });
       };
       look(0, sim.car, off.you, calm > 0.3);
-      if (sim.rival) look(-1, sim.rival, off.rival, true);
+      if (sim.rival) look(-1, sim.rival, off.rival, sim.rig.bumped > 0.3); // rubbing along traffic it still has to glide
       for (const t of sim.traffic) if (Math.abs(t.leg.start + t.s - sim.car.leg.start - sim.car.s) < 300) look(t.id, t, off.cars, !t.hurt && calm > 0.3);
       for (const k of last.keys()) if (!seen.has(k)) last.delete(k);
       // The camera has no speed of its own: its pace in one frame should sit between the frames either side.

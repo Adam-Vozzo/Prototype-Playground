@@ -47,7 +47,8 @@ void main() {
   float cover = 0.0, bleed = 0.0;
   vec3 air = skyWash(p, paint), c = air * (0.93 + 0.14 * paint.g);
   if (p.y > -0.4) {
-    c += (vec3(0.16, 0.2, 0.34) * paint.b + vec3(0.1, 0.05, 0.06) * paint.b * paint.b) * uStars * 0.75 * smoothstep(0.35, 1.0, uPlaces.z + uPlaces.w * 0.75);
+    vec3 thin = mix(vec3(0.13, 0.185, 0.34), uMid * (0.22 / max(0.02, dot(uMid, vec3(0.3, 0.56, 0.14)))), 0.35 * smoothstep(0.1, 0.4, uMid.g / max(0.01, uMid.b) - 0.6));
+    c += (thin * paint.b + vec3(0.1, 0.05, 0.06) * paint.b * paint.b) * uStars * 0.75 * smoothstep(0.35, 1.0, uPlaces.z + uPlaces.w * 0.75);
     vec2 m = p - uMoonAt.xy; m.x = (m.x - 360.0 * floor(m.x / 360.0 + 0.5)) * cos(p.y * 0.0174533); float r = length(m);
     vec2 s = p - uSunAt.xy; s.x = (s.x - 360.0 * floor(s.x / 360.0 + 0.5)) * cos(p.y * 0.0174533); float q = length(s);
     // A soft ring round the moon, and the sky lifting towards it.
@@ -72,7 +73,7 @@ void main() {
     float flash = step(0.45, hash(vec2(beat, 8.0))) * smoothstep(0.5, 0.95, uRain) * smoothstep(0.0, 0.12, since) * exp(-since * 1.9) * exp(-pow((p.x - where) / 17.0, 2.0) - p.y / 16.0);
     c = wet(c, vec3(0.75, 0.8, 1.25), flash * 0.85 * (0.55 + 0.9 * paint.a));
     if (p.y > 40.0) c = mix(c, mix(uZenith, uCloudShade, uClouds.z), smoothstep(40.0, 44.0, p.y));
-    bleed *= 1.0 - (cover - before) * 0.8;
+    bleed *= (1.0 - (cover - before) * 0.8) * (1.0 - shutIn());
   }
   if (p.y < 0.4) {
     // Below the horizon: water, or the haze lying over a town, or mist filling the valleys.
@@ -88,7 +89,7 @@ void main() {
     vec3 mist = mix(mix(uHaze, air, 0.45), uFar, 0.55 * smoothstep(0.35, 0.75, m) * near + 0.12);
     vec3 town = mix(mix(uHaze, air, 0.4), uFar, near * 0.6) + uGlow * 0.3 * uElectric * exp(-down / 2.5);
     vec3 g = sea * (uPlaces.x + uPlaces.w) + mist * uPlaces.z + town * uPlaces.y;
-    float t = smoothstep(0.1, -0.12, p.y + (paint.g - 0.5) * 0.12); c = mix(c, g, t); bleed *= 1.0 - t;
+    g = wet(g, fogged(g, p, paint), shutIn() * exp(-down / 9.0)); float t = smoothstep(0.1, -0.12, p.y + (paint.g - 0.5) * 0.12); c = mix(c, g, t); bleed *= 1.0 - t;
   }
   emit(c, bleed, vec3(0.0), 0.0, 0.0);
 }`;

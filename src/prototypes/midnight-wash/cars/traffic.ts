@@ -4,8 +4,9 @@ import { celMaterial, glowMaterial, shadowMaterial, shared } from '../paint/mate
 import type { TrafficModels } from './cars';
 import { geometry, info, type Colours } from './load';
 
-/** 'deko' is a lorry somebody loves: one truck in four. */
-type Mesh = TrafficKind | 'deko';
+/** Each kind has one or two bodies, and `tint` picks. deko: a lorry somebody loves. tora: a farm's little lorry with cabbages and a dog. tofu: the tofu man. wagon: home from the sea. */
+type Mesh = TrafficKind | 'deko' | 'tora' | 'tofu' | 'wagon';
+const bodyOf = (kind: TrafficKind, tint: number): Mesh => (kind === 'truck' && tint % 4 === 3 ? 'deko' : kind === 'kei' && tint % 3 === 1 ? 'tora' : kind === 'van' && tint % 2 === 1 ? 'tofu' : kind === 'sedan' && tint % 3 === 2 ? 'wagon' : kind);
 const MAX = 24, SHADOWS = 64, SIRENS = 8;
 /** Metres from you beyond which a car isn't drawn in the wet road's mirror: there it's under two pixels tall. */
 const MIRRORED = 110;
@@ -17,18 +18,26 @@ const PAINT: Partial<Record<Mesh, Rgb[]>> = {
   van: [[0.8, 0.8, 0.76], [0.74, 0.76, 0.78], [0.3, 0.42, 0.52], [0.8, 0.78, 0.7], [0.12, 0.2, 0.36], [0.66, 0.6, 0.46], [0.2, 0.36, 0.3], [0.82, 0.82, 0.8]],
   taxi: [[0.92, 0.6, 0.06], [0.05, 0.055, 0.08], [0.16, 0.46, 0.3], [0.92, 0.6, 0.06], [0.72, 0.24, 0.05], [0.92, 0.6, 0.06], [0.16, 0.46, 0.3], [0.05, 0.055, 0.08]],
   truck: [[0.8, 0.8, 0.76], [0.74, 0.72, 0.62], [0.52, 0.62, 0.72], [0.82, 0.8, 0.74], [0.8, 0.8, 0.76], [0.8, 0.7, 0.42], [0.5, 0.64, 0.56], [0.8, 0.8, 0.78]],
+  tora: [[0.78, 0.8, 0.78], [0.42, 0.56, 0.66], [0.72, 0.76, 0.68]],
+  tofu: [[0.86, 0.84, 0.76], [0.8, 0.82, 0.8]],
+  wagon: [[0.2, 0.36, 0.34], [0.62, 0.52, 0.34], [0.66, 0.24, 0.14]],
   deko: [[0.62, 0.07, 0.09], [0.06, 0.34, 0.36]],
   bus: [[0.84, 0.83, 0.78], [0.78, 0.8, 0.82], [0.84, 0.8, 0.66], [0.84, 0.83, 0.78]],
   police: [[0.86, 0.87, 0.86]],
 };
 // Second colours, painted so the first doesn't tint them.
+/** Whoever's inside is painted on the glass, dimmed as if behind it. */
+const INSIDE: Colours = { skin: [0.4, 0.25, 0.19], hand: [0.4, 0.25, 0.19], hair: [0.035, 0.03, 0.05], shirt: [0.2, 0.23, 0.3], collar: [0.42, 0.42, 0.42], lace: [0.5, 0.5, 0.54], hat: [0.04, 0.06, 0.16] };
 const EXTRA: Partial<Record<Mesh, Colours>> = {
-  taxi: { paint2: [0.86, 0.84, 0.76, 9] }, police: { paint2: [0.02, 0.022, 0.035, 3] }, bus: { paint2: [0.16, 0.12, 0.42, 9], stripe2: [0.85, 0.42, 0.22, 9], curtain: [0.34, 0.1, 0.14, 9] },
+  kei: { shirt: [0.36, 0.22, 0.3] }, sedan: { curtain: [0.22, 0.17, 0.2] }, wagon: { accent: [0.6, 0.3, 0.08], shirt: [0.16, 0.34, 0.4] }, van: { shirt: [0.42, 0.12, 0.1] }, tofu: { shirt: [0.5, 0.5, 0.5], lace: [0.42, 0.42, 0.44] }, tora: { hat: [0.32, 0.36, 0.2], shirt: [0.24, 0.3, 0.42] },
+  taxi: { paint2: [0.86, 0.84, 0.76, 9], hand: [0.6, 0.6, 0.6], shirt: [0.06, 0.08, 0.16] }, police: { paint2: [0.02, 0.022, 0.035, 3], shirt: [0.08, 0.12, 0.24] }, bus: { paint2: [0.16, 0.12, 0.42, 9], stripe2: [0.85, 0.42, 0.22, 9], curtain: [0.34, 0.1, 0.14, 9], accent: [0.42, 0.12, 0.08] },
 };
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), T = new THREE.Vector3(), W = new THREE.Vector3();
 
-const FAR = Object.fromEntries(['kei', 'sedan', 'van', 'taxi', 'truck', 'bus', 'police', 'deko'].map((k) => [k, `${k}.far`])) as Record<Mesh, string>;
+const FAR = Object.fromEntries(['kei', 'tora', 'sedan', 'wagon', 'van', 'tofu', 'taxi', 'truck', 'deko', 'bus', 'police'].map((k) => [k, `${k}.far`])) as Record<Mesh, string>;
 
+const NONE = { head: [0.6, 0.65, -2.2], tail: [0.6, 0.78, 2.3] };
+export const lampsOf = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => info(bodyOf(kind, tint)) ?? NONE;
 interface Lot { mesh: THREE.InstancedMesh; at: THREE.InstancedBufferAttribute; paint: THREE.InstancedBufferAttribute; n: number; /** How many of them, the first, are near enough to be seen in the wet road. */ near: number }
 
 /** Traffic: one draw per kind that's about, another for those a long way off, and one for all their shadows. Meshes are made the first time a kind turns up. */
@@ -48,10 +57,12 @@ export class Traffic implements TrafficModels {
     this.halo = new THREE.Mesh(g, this.gmat); this.halo.frustumCulled = false; this.halo.visible = false; this.halo.renderOrder = 6;
     this.root.add(this.dark, this.halo);
   }
+  readonly lamps = lampsOf;
+  stock(): void { for (const k of Object.keys(FAR) as Mesh[]) for (const far of [false, true]) this.lot(k, far).mesh.visible = false; }
   private lot(kind: Mesh, far: boolean): Lot {
     const key = far ? FAR[kind] : kind; let l = this.lots.get(key);
     if (!l) {
-      const g = geometry(info(kind) ? kind : 'sedan', far ? ['far', 'farone'] : ['body', 'one'], EXTRA[kind]), four = (): THREE.InstancedBufferAttribute => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
+      const g = geometry(info(kind) ? kind : 'sedan', far ? ['far', 'farone'] : ['body', 'one'], { ...INSIDE, ...EXTRA[kind] }), four = (): THREE.InstancedBufferAttribute => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
       l = { mesh: new THREE.InstancedMesh(g, this.mat, MAX), at: four(), paint: four(), n: 0, near: 0 };
       const me = l; l.mesh.onBeforeRender = () => { me.mesh.count = shared.uMirror.value > 1.5 ? me.near : me.n; };
       g.setAttribute('iAt', l.at); g.setAttribute('iPaint', l.paint); l.mesh.frustumCulled = false; l.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.lots.set(key, l); this.root.add(l.mesh);
@@ -61,7 +72,7 @@ export class Traffic implements TrafficModels {
   update(list: TrafficCar[], _dt: number, eye?: THREE.Vector3): void {
     const P = this.P; let shadows = 0, sirens = 0; const right = (shared.uTime.value * 1.6) % 1 >= 0.5 ? 1 : -1; for (const l of this.lots.values()) l.n = l.near = 0;
     for (let pass = 0; pass < 2; pass++) for (const t of list) { // the near ones first
-      const kind: Mesh = t.kind === 'truck' && t.tint % 4 === 3 ? 'deko' : t.kind, back = t.dir < 0, f = t.leg.at(t.s, this.f);
+      const kind = bodyOf(t.kind, t.tint), back = t.dir < 0, f = t.leg.at(t.s, this.f);
       if ((!eye || Math.hypot(f.x - eye.x, f.z - eye.z) < MIRRORED ? 0 : 1) !== pass) continue; const off = Math.hypot(f.x - this.from.x, f.z - this.from.z) - t.length * 0.4, far = off > (this.plain.has(t.id) ? FINE : PLAIN); if (far) this.plain.add(t.id); else this.plain.delete(t.id);
       const l = this.lot(kind, far); if (l.n >= MAX) continue;
       t.leg.place(t.s, t.d, 0, P);

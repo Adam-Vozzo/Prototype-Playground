@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeTraffic } from '../../cars/cars';
+import { makeTraffic, trafficLamps } from '../../cars/cars';
 import type { Leg } from '../../core/leg';
 import { Rng } from '../../core/rng';
 import type { TrafficCar, TrafficKind } from '../../core/types';
@@ -10,12 +10,12 @@ import { oppositeSpans } from './layout';
 import { MOVING } from './lights';
 
 const CARS = MOVING / 4, SPREAD = 1100, WHITE = [1, 0.84, 0.56], RED = [0.75, 0.05, 0.03];
-const SIZE: Partial<Record<TrafficKind, [length: number, width: number, eyes: number]>> = { sedan: [4.6, 1.72, 0.62], truck: [9.4, 2.4, 0.85] };
+const SIZE: Partial<Record<TrafficKind, [length: number, width: number]>> = { sedan: [4.6, 1.72], truck: [9.4, 2.4] };
 /** Cars on the Bayshore line's other carriageway: the same cars as on yours, headlights streaming past. */
 export class Oncoming {
   readonly root = new THREE.Group();
   private all: { at: number; v: number; car: TrafficCar }[] = []; private seen: TrafficCar[] = [];
-  private models = makeTraffic(); private at = new Float32Array(MOVING * 3); private n = 0;
+  private models = makeTraffic(); private at = new Float32Array(MOVING * 3); private glow = new Float32Array(MOVING * 2); private n = 0;
   private p = [0, 0, 0]; private last = 0; private on: Leg | null = null; private was = 0;
   constructor() {
     const rng = new Rng(77);
@@ -33,29 +33,32 @@ export class Oncoming {
     const spans = oppositeSpans(leg); this.root.visible = spans.length > 0;
     const now = shared.uTime.value, dt = Math.min(0.1, Math.max(0, now - this.last)); this.last = now;
     this.n = 0; if (!spans.length) return;
-    let n = 0; this.seen.length = 0;
+    let n = 0; this.seen.length = 0; const wet = Math.min(1, Math.max(0, shared.uWet.value * 1.6 - 0.5)) * 0.8;
     for (const c of this.all) {
       c.at -= c.v * dt; const rel = ((((c.at - s + 200) % SPREAD) + SPREAD) % SPREAD) - 200, at = s + rel, t = c.car as TrafficCar & { lane: number };
       let on = false; for (const [a, z] of spans) if (at > a + 8 && at < z - 8) on = true;
       if (!on) continue;
-      const f = leg.at(at, frame), cs = Math.cos(f.heading), sn = Math.sin(f.heading), [, , high] = SIZE[t.kind]!;
+      const f = leg.at(at, frame), cs = Math.cos(f.heading), sn = Math.sin(f.heading), eyes = trafficLamps(t.kind, t.tint);
       t.leg = leg; t.s = at; t.d = f.half + FAR.at + 3.2 + t.lane * 3.5; if (rel > -40 && rel < 420) this.seen.push(t); /* beyond that, only lights */ leg.place(at, t.d, 0, this.p);
+      // A lamp shines the way it faces: full in your eyes, and nothing once the car is beside you, so no glow hangs in the air past its nose.
+      const seen = rel / Math.sqrt(rel * rel + t.d * t.d), tail = seen < 0, eye = tail ? eyes.tail : eyes.head, u = Math.min(1, Math.max(0, (Math.abs(seen) - 0.55) / 0.35)), lit = u * u * (3 - 2 * u), z = eye[2]! * 1.01;
       for (let k = 0; k < 4; k++) {
-        const tail = k > 1, x = (k & 1 ? 0.36 : -0.36) * t.width, z = (tail ? 0.52 : -0.52) * t.length; // towards us, or away
-        this.at[n * 3] = this.p[0]! + cs * x + sn * z; this.at[n * 3 + 1] = this.p[1]! + high; this.at[n * 3 + 2] = this.p[2]! + sn * x - cs * z;
-        n++;
+        // Two lamps on its face, and the same two lying in the wet road below.
+        const x = (k & 1 ? 1 : -1) * eye[0]!, below = k > 1;
+        this.at[n * 3] = this.p[0]! + cs * x + sn * z; this.at[n * 3 + 1] = this.p[1]! + eye[1]!; this.at[n * 3 + 2] = this.p[2]! + sn * x - cs * z;
+        this.glow[n * 2] = (tail ? -1 : 1) * lit * (below ? wet : 1); this.glow[n * 2 + 1] = below ? 10 + eye[1]! : 1; n++;
       }
     }
     this.models.update(this.seen, dt); this.n = n;
     // Behind the median, only their lights reach your side of the wet road.
-    for (const m of this.models.root.children) { m.layers.set(1); if (m.renderOrder === 1) m.visible = false; } // and the median hides what's under them
+    for (const m of this.models.root.children) m.layers.set(1);
   }
-  /** Their lamps, for Lights: two white in front, two red behind. Returns how many. */
+  /** Their lamps, for Lights: two white in front or two red behind, whichever you can see, and their streaks on the wet road. Returns how many. */
   lights(base: THREE.Vector3, at: Float32Array, color: Float32Array, size: Float32Array): number {
     for (let i = 0; i < this.n; i++) {
-      const tail = (i & 3) > 1, c = tail ? RED : WHITE;
+      const g = this.glow[i * 2]!, c = g < 0 ? RED : WHITE, k = Math.abs(g);
       at[i * 3] = this.at[i * 3]! - base.x; at[i * 3 + 1] = this.at[i * 3 + 1]! - base.y; at[i * 3 + 2] = this.at[i * 3 + 2]! - base.z;
-      color[i * 3] = c[0]!; color[i * 3 + 1] = c[1]!; color[i * 3 + 2] = c[2]!; size[i * 2] = tail ? 0.34 : 0.62; size[i * 2 + 1] = 1;
+      color[i * 3] = c[0]! * k; color[i * 3 + 1] = c[1]! * k; color[i * 3 + 2] = c[2]! * k; size[i * 2] = g < 0 ? 0.34 : 0.55; size[i * 2 + 1] = this.glow[i * 2 + 1]!;
     }
     return this.n;
   }

@@ -4,7 +4,8 @@ import type { Rgb } from '../../core/types';
 import { K } from '../../paint/mesher';
 import type { Dresser } from '../chunk';
 import { crossings } from '../road/layout';
-import { bar, artOf, banner, canyon, chapterAt, chapters, electronics, neon, shouts, strings, type Chapter, type Shout } from './inner-chapters';
+import { tenement } from './inner-tenement';
+import { bar, artOf, banner, canyon, chapterAt, chapters, electronics, neon, mast, openSide, shouts, strings, type Shout } from './inner-chapters';
 import { bathhouse, flats, hoarding, house, latticeTower, office, pagoda, pencil, railway, store, tank, trees, type Plot } from './inner-buildings';
 import { SPACE, dressMoment, moments } from './inner-moments';
 import { DARK, GROUND, PALE, SEA as WATER, SODIUM, STEEL, Site, TUBE, WALLS, WARM, fixed, shade, type Lot } from './inner-kit';
@@ -14,10 +15,10 @@ import { DARK, GROUND, PALE, SEA as WATER, SODIUM, STEEL, Site, TUBE, WALLS, WAR
  * low roofs with hoardings, a canal, a wooded precinct). Three rows stand behind each other: what brushes past the car, what fills the gaps, what stands
  * against the sky. Landmarks come every 400–600 m.
  */
-export type Quarter = 'offices' | 'neon' | 'homes' | 'roofs' | 'canal' | 'grove' | Chapter;
+export type Quarter = 'offices' | 'neon' | 'homes' | 'roofs' | 'canal' | 'grove' | 'vista' | 'bars' | 'electric' | 'canyon';
 const ORDER: Quarter[][] = [['neon', 'roofs', 'offices', 'homes', 'canal', 'neon', 'grove', 'offices'], ['offices', 'canal', 'neon', 'roofs', 'homes', 'offices', 'neon', 'roofs'], ['homes', 'offices', 'roofs', 'neon', 'canal', 'homes', 'neon', 'grove']];
 /** Which quarter is on this side here. The two sides run through different lists, so the pairs keep changing. */
-export function quarter(leg: Leg, i: number, side: -1 | 1): Quarter { const own = chapters(leg).get(i); if (own) return own; const list = ORDER[Math.floor(fixed(leg, `list${side}`, 0) * 3)]!, at = Math.floor(fixed(leg, `at${side}`, 0) * 8); return list[(at + i * (side > 0 ? 1 : 3)) % 8]!; }
+export function quarter(leg: Leg, i: number, side: -1 | 1): Quarter { const own = chapters(leg).get(i); if (own === 'crest') return 'vista'; if (own === 'gap' || own === 'under') return openSide(leg, i) === side ? 'vista' : own === 'gap' ? 'offices' : 'canyon'; if (own) return own; const list = ORDER[Math.floor(fixed(leg, `list${side}`, 0) * 3)]!, at = Math.floor(fixed(leg, `at${side}`, 0) * 8); return list[(at + i * (side > 0 ? 1 : 3)) % 8]!; }
 
 type Mark = 'rail' | 'pagoda' | 'tower' | 'bath' | 'store';
 const MARKS: Mark[] = ['rail', 'store', 'pagoda', 'rail', 'bath', 'tower', 'rail', 'pagoda', 'store', 'bath'];
@@ -45,12 +46,13 @@ export const dressInner: Dresser = function* (ctx) {
   const views = marks.flatMap((m) => (m.what === 'pagoda' || m.what === 'bath' || m.what === 'tower' ? [{ side: m.side, a: m.s - (m.what === 'tower' ? 190 : 125), b: m.s + ROOM[m.what][1] + 4 }] : []));
   for (const p of small) views.push({ side: p.side, a: p.s - 78, b: p.s + SPACE[p.what][1] + 3 });
   const open = (side: -1 | 1, s: number): boolean => views.some((v) => v.side === side && s > v.a && s < v.b);
-  streets(site); yield; const calls = shouts(leg, quarter, openAnywhere(leg));
+  streets(site); yield; const wide = openAnywhere(leg), calls = shouts(leg, quarter, wide).filter((c) => c.s >= from && c.s < to), spare = calls.filter((c) => c.back), built: Built = [];
   for (const side of [-1, 1] as const) {
     const q = quarter(leg, i, side);
-    if (q === 'canal') yield* canal(site, side, r); else if (q === 'grove') yield* grove(site, side, r); else { const mine = calls.filter((c) => !c.back && c.side === side && c.s >= from && c.s < to); yield* front(site, side, q, open, mine); }
-    yield* behind(site, side, q, open, calls.filter((c) => c.back && c.side === side && c.s >= from && c.s < to));
+    if (q === 'vista') { yield* vista(site, side, chapters(leg).get(i) === 'gap', r); continue; } if (q === 'canal') yield* canal(site, side, r); else if (q === 'grove') yield* grove(site, side, r); else { const mine = calls.filter((c) => !c.back && c.side === side); yield* front(site, side, q, open, mine, built); spare.push(...mine); }
+    yield* behind(site, side, q, open);
   }
+  for (const c of spare) { yield; mast(site, c, wide, built); }
   if (chapters(leg).get(i) === 'bars') yield* strings(site);
   for (const m of marks) if (m.s >= from && m.s < to) {
     yield; const half = leg.at(m.s).half, t = site.lot(m.s, m.side * (half + 4), m.side);
@@ -70,14 +72,33 @@ function openAnywhere(leg: Leg): Open {
   return (side, s) => v.some((o) => o.side === side && s > o.a && s < o.b);
 }
 
+/**
+ * One side falls away: roofs a long way below with two or three windows left on, a river with the moon in it, and past them the towers, standing together,
+ * with one of them lit. Nothing near the road is higher than the wall you drive behind.
+ */
+function* vista(site: Site, side: -1 | 1, tower: boolean, r: typeof site.rng): Generator<void, void> {
+  const { leg, from, to } = site, mid = (from + to) / 2; site.dim = 1;
+  for (let s = from + 6; s < to - 4; s += r.range(11, 15)) for (const out of [9, 26, 44, 63]) {
+    if (hidden(leg, s) || r.chance(0.16)) continue; const f = leg.at(s), d = side * (f.half + out + r.next() * 5); if (!site.free(s, d, side, 11, 10)) continue; yield;
+    const t = site.lot(s, d, side); if (r.chance(0.16)) trees(t, 5, 0, r.range(8, 11), r); else house(t, { w: r.range(8, 11), l: r.range(7.5, 9.5) }, out < 20 ? 2 : r.int(2, 3), r, r.chance(0.2) ? 0.7 : 0.12);
+  }
+  // The towers: a clump, tallest in the middle, never a fence.
+  const one = r.int(1, 3); for (let k = 0; k < 5; k++) { const s = from + 18 + k * 30 + r.range(-6, 6), f = leg.at(s), d = side * (f.half + 118 + (k % 2) * 46 + r.next() * 24), w = r.range(18, 26), l = r.range(17, 23); if (hidden(leg, s) || !site.free(s, d, side, w, l)) continue; yield;
+    const t = site.lot(s, d, side), n = 13 + Math.round(17 * Math.exp(-((k - 2) ** 2) / 2.2)) + r.int(-2, 3), y1 = office(site, t, { w, l }, n, r, true); if (k === one) { const c: Rgb = r.pick([[1, 0.62, 0.28], [1, 0.36, 0.3], [0.5, 0.9, 0.86]] as Rgb[]); t.use({ color: c, kind: K.PLAIN, glow: 0.6 }).box(-0.3, w + 0.3, -l / 2 - 0.3, l / 2 + 0.3, y1 - 5.4, y1 - 1.6, 'nrfo').light(0, -l / 2, y1 - 3, shade(c, 0.4), 13); } }
+  if (!tower) { // no tower to look at, so a sign on a roof of its own, standing up out of the dark
+    const s = from + r.range(70, 110), f = leg.at(s), d = side * (f.half + 27); if (!hidden(leg, s) && site.free(s, d, side, 14, 12)) { yield; const t = site.lot(s, d, side), y1 = yield* tenement(site, t, { w: 14, l: 12 }, 6, r, false); neon(t, site.signs.roof[(Math.round(s / 40) + (side > 0 ? 6 : 0)) % 12]!, 'n', 6.6, -4.6, y1, 13, r); } }
+  if (tower) { const f = leg.at(mid), t = site.lot(mid + 20, side * (f.half + 4), side); if (!hidden(leg, mid) && !landmarks(leg).some((m) => m.what === 'tower') && site.clear(t, 92, 0, 26)) { yield; latticeTower(t, 92, 0); } }
+}
+
 /** Inside a tunnel nothing outside can be seen; near its mouths the town should still close over it. */
 const hidden = (leg: Leg, s: number): boolean => leg.spec.tunnels.some(([a, b]) => s > a + 50 && s < b - 30);
 
 /** The row that brushes past: read at speed as a rhythm of fronts, corners and gaps. */
+type Built = { side: number; a: number; b: number }[];
 type Open = (side: -1 | 1, s: number) => boolean;
-function* front(site: Site, side: -1 | 1, q: Quarter, open: Open, calls: Shout[]): Generator<void, void> {
+function* front(site: Site, side: -1 | 1, q: Quarter, open: Open, calls: Shout[], built: Built): Generator<void, void> {
   const { leg, from, to, rng: r } = site, still = moments(leg).filter((p) => p.side === side && p.s > from - 60 && p.s < to + 110);
-  let s = from + (q === 'neon' || q === 'bars' || q === 'electric' ? 0 : 1.5), alley = from + r.range(45, 100), next = 0;
+  let s = from + (q === 'neon' || q === 'bars' || q === 'electric' ? 0 : 1.5), alley = from + r.range(45, 100);
   while (s < to - 6) {
     if (s > alley) { const w = r.range(9, 14); street(site, side, s + w / 2); s += w; alley = s + r.range(60, 110); continue; }
     const long = q === 'bars' ? r.range(5.4, 8.4) : q === 'electric' ? r.range(8, 13) : q === 'canyon' ? r.range(22, 34) : q === 'offices' ? r.range(16, 30) : q === 'neon' ? r.range(6.5, 11) : q === 'homes' ? r.range(17, 32) : r.range(10, 18), l0 = Math.min(long, to - s), mid = s + l0 / 2; s += l0;
@@ -86,20 +107,20 @@ function* front(site: Site, side: -1 | 1, q: Quarter, open: Open, calls: Shout[]
     const f = leg.at(mid), set = (q === 'bars' ? r.range(5.2, 5.9) : q === 'electric' ? r.range(5, 5.8) : q === 'canyon' ? r.range(4.6, 5.2) : q === 'offices' ? r.range(5, 8) : q === 'neon' ? r.range(4.6, 6.2) : r.range(5, 9)), d = side * (f.half + set), w = q === 'neon' || q === 'bars' ? r.range(9, 15) : q === 'homes' ? r.range(9, 12) : r.range(13, 21);
     const l = l0 * Math.min(1.15, 1 - f.curv * d, 1 - f.curv * (d + side * w)) - (q === 'homes' ? 3 : 0.5); if (l < 5) continue;
     if (!site.free(mid, d, side, w, l + 0.6)) continue;
-    yield; const t = site.lot(mid, d, side), p: Plot = { w, l }; site.dim = still.some((o) => mid > o.s - 48 && mid < o.s + 26) ? 0.3 : 1;
+    yield; built.push({ side, a: mid - l0 / 2, b: mid + l0 / 2 }); const t = site.lot(mid, d, side), p: Plot = { w, l }; site.dim = still.some((o) => mid > o.s - 48 && mid < o.s + 26) ? 0.3 : 1;
     if (q === 'canyon') { yield* canyon(t, p, r); continue; }
     // The next big sign due on this side goes on whatever is built here.
-    const call = calls[next] && calls[next]!.s < s + 4 ? calls[next++]! : null, art = call && artOf(site, call), wide = call?.what === 'neon' ? 1 : 0.52; if (call) site.dim = 1;
+    const call = calls[0] && calls[0].s < s + 4 ? calls.shift()! : null, art = call && artOf(site, call), wide = call?.what === 'neon' ? 1 : 0.6; if (call) site.dim = 1;
     if (q === 'bars') { const y1 = bar(site, t, p, r); if (art) { yield; neon(t, art, 'n', 4.8, 0, y1 - 0.1, 9.5 * wide, r); } continue; }
     if (q === 'electric') { yield* electronics(site, t, p, r, art, wide); continue; }
     if (call) { // a building the right height to carry it
-      const plot: Plot = { w: Math.min(w, 15), l: Math.min(l, 17) }, tall = !!art, high = tall ? r.int(7, 8) : r.int(8, 11), y1 = r.chance(0.7) || q === 'neon' ? pencil(site, t, plot, high, r, false) : office(site, t, plot, high - 1, r); yield;
+      const plot: Plot = { w: Math.min(w, 15), l: Math.min(l, 17) }, tall = !!art, high = tall ? r.int(7, 8) : r.int(8, 11), y1 = r.chance(0.7) || q === 'neon' ? pencil(site, t, plot, high, r, false, tall) : yield* tenement(site, t, plot, high, r, tall); yield;
       if (art) neon(t, art, r.chance(0.7) ? 'n' : 'a', plot.w * 0.44, -plot.l / 2 + 1.4, y1 - 0.2, Math.min(plot.w * 0.98, 12.5) * wide, r); else banner(site, t, plot.l, y1, r); continue;
     }
-    if (q === 'offices') { if (r.chance(0.2)) pencil(site, t, p, r.int(8, 11), r); else office(site, t, p, r.int(8, 15), r); }
-    else if (q === 'neon') { if (r.chance(0.12)) lowRoof(site, t, p); else pencil(site, t, p, r.int(7, 13), r); }
-    else if (q === 'homes') { if (r.chance(0.7)) flats(site, t, p, r.int(6, 10), r); else for (let e = -l / 2 + 5; e < l / 2 - 3; e += 9) house(site.lot(mid + e, d, side), { w: 9, l: 7.5 }, r.int(2, 4), r); }
-    else if (r.chance(0.75)) lowRoof(site, t, p); else pencil(site, t, { w: Math.min(w, 13), l: Math.min(l, 10) }, r.int(7, 9), r);
+    if (q === 'offices') { { const k = r.next(); if (k < 0.14) pencil(site, t, p, r.int(8, 11), r); else if (k < 0.62) yield* tenement(site, t, { w: Math.min(w, 15), l }, r.int(7, 11), r); else office(site, t, p, r.int(8, 15), r); } }
+    else if (q === 'neon') { if (r.chance(0.12)) lowRoof(site, t, p); else if (r.chance(0.35)) yield* tenement(site, t, p, r.int(7, 10), r); else pencil(site, t, p, r.int(7, 13), r); }
+    else if (q === 'homes') { const k = r.next(); if (k < 0.42) flats(site, t, p, r.int(6, 10), r); else if (k < 0.76) yield* tenement(site, t, p, r.int(6, 9), r); else for (let e = -l / 2 + 5; e < l / 2 - 3; e += 9) house(site.lot(mid + e, d, side), { w: 9, l: 7.5 }, r.int(2, 4), r); }
+    else if (r.chance(0.75)) lowRoof(site, t, p); else yield* tenement(site, t, { w: Math.min(w, 13), l: Math.min(l, 11) }, r.int(6, 8), r);
   }
 }
 
@@ -113,7 +134,7 @@ function lowRoof(site: Site, t: Lot, p: Plot): void {
   const o = p.w * 0.55; t.box(o, o + 3.6, p.l * 0.14, p.l * 0.14 + 3.4, y1, y1 + 2.8); t.use({ color: WARM, glow: 0.75 }).wall(t.side > 0 ? [o + 0.8, p.l * 0.14 - 0.03] : [o + 1.8, p.l * 0.14 - 0.03], t.side > 0 ? [o + 1.8, p.l * 0.14 - 0.03] : [o + 0.8, p.l * 0.14 - 0.03], y1, y1 + 2.1); t.light(o + 1.3, p.l * 0.14 - 0.5, y1 + 1.8, [0.3, 0.18, 0.08], 2.2);
   tank(t, o + 1.8, p.l * 0.14 + 1.7, y1 + 2.8, r);
   for (let k = 0; k < 3; k++) t.use({ color: PALE, kind: K.METAL, seed: r.next() }).box(1, 2, -p.l * 0.35 + k * 1.6, -p.l * 0.35 + k * 1.6 + 1.1, y1, y1 + 1.2);
-  const ad = r.chance(0.86) && p.w > 9 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(site, t, r.chance(0.5) ? 'n' : 'a', p.w * 0.5, -p.l * 0.2, y1, clamp(p.w * 0.85, 8, 13), ad, r);
+  const ad = r.chance(0.86) && p.w > 9 && site.dim === 1 ? site.poster() : null; if (ad) hoarding(t, r.chance(0.5) ? 'n' : 'a', p.w * 0.5, -p.l * 0.2, y1, clamp(p.w * 0.85, 8, 13), ad, r);
   else { t.use({ color: STEEL, kind: K.METAL }); const e0 = -p.l * 0.3, e1 = p.l * 0.05; t.bar([3.4, e0, y1], [3.4, e0, y1 + 2.1], 0.12).bar([3.4, e1, y1], [3.4, e1, y1 + 2.1], 0.12).bar([3.4, e0, y1 + 2], [3.4, e1, y1 + 2], 0.07); for (let e = e0 + 0.5; e < e1 - 0.8; e += 1.1) t.use({ color: r.pick([[0.8, 0.8, 0.76], [0.7, 0.25, 0.2], [0.25, 0.4, 0.62], [0.8, 0.62, 0.3]] as Rgb[]), kind: K.PLAIN, sway: 0.12, seed: r.next() }).wall([3.4, e], [3.4, e + 0.85], y1 + 0.7 + r.next() * 0.4, y1 + 1.98); }
 }
 
@@ -155,14 +176,13 @@ function* grove(site: Site, side: -1 | 1, r: typeof site.rng): Generator<void, v
 }
 
 /** The second row fills the gaps; the third stands against the sky, with holes in it. */
-function* behind(site: Site, side: -1 | 1, q: Quarter, clear: Open, calls: Shout[]): Generator<void, void> {
-  site.dim = 1; let next = 0;
+function* behind(site: Site, side: -1 | 1, q: Quarter, clear: Open): Generator<void, void> {
+  site.dim = 1;
   const { leg, from, to, rng: r } = site, open = q === 'canal' ? 34 : q === 'grove' ? 26 : 0;
   for (let s = from; s < to - 9;) {
-    const l0 = Math.min(r.range(14, 27), to - s), mid = s + l0 / 2; s += l0; site.dim = moments(leg).some((p) => p.side === side && Math.abs(mid - p.s - 18) < 48) ? 0.25 : 1; const call = calls[next] && calls[next]!.s < s + 6 ? calls[next]! : null, art = call && artOf(site, call); if (hidden(leg, mid) || (!call && (clear(side, mid) || r.chance(q === 'roofs' || q === 'homes' ? 0.38 : 0.2)))) continue;
-    const f = leg.at(mid), w = r.range(13, 20), d = side * (f.half + 33 + open + (call && clear(side, mid) ? 14 : 0) + r.next() * 9), l = l0 * Math.min(1.1, 1 - f.curv * d, 1 - f.curv * (d + side * w)) - 2; if (l < 8 || !site.free(mid, d, side, w, l)) continue;
+    const l0 = Math.min(r.range(14, 27), to - s), mid = s + l0 / 2; s += l0; site.dim = moments(leg).some((p) => p.side === side && Math.abs(mid - p.s - 18) < 48) ? 0.25 : 1; if (hidden(leg, mid) || clear(side, mid) || r.chance(q === 'roofs' || q === 'homes' ? 0.38 : 0.2)) continue;
+    const f = leg.at(mid), w = r.range(13, 20), d = side * (f.half + 33 + open + r.next() * 9), l = l0 * Math.min(1.1, 1 - f.curv * d, 1 - f.curv * (d + side * w)) - 2; if (l < 8 || !site.free(mid, d, side, w, l)) continue;
     yield; const t = site.lot(mid, d, side), n = q === 'offices' ? r.int(11, 21) : q === 'neon' ? r.int(9, 17) : r.int(6, 13);
-    if (call && art) { next++; const y1 = office(site, t, { w, l }, r.int(7, 9), r, true); yield; neon(t, art, 'n', w * 0.45, -l / 2 + 1.4, y1 - 0.2, call.what === 'neon' ? Math.min(w, 17) : 7.5, r); continue; }
     if (r.chance(q === 'homes' ? 0.3 : 0.4)) { // a lit board along the edge of a roof, over the heads of the front row
       const y1 = office(site, t, { w, l }, r.int(8, 13), r, r.chance(0.5)), a = r.pick(site.signs.wide.filter((s) => s.vivid)), W = Math.min(w * 0.9, 13); t.sign(a, 'n', w * 0.46, -l / 2 + 0.6, y1 + 0.7, W, 1, r.next() * 0.9).use({ color: STEEL, kind: K.METAL }); for (const u of [-0.4, 0, 0.4]) t.bar([w * 0.46 + u * W, -l / 2 + 0.75, y1 - 0.2], [w * 0.46 + u * W, -l / 2 + 0.75, y1 + 0.7 + (W / a.ratio) * 0.9], 0.18); t.light(w * 0.46, -l / 2, y1 + 2, shade(a.light, 0.14), W * 0.5); continue; }
     if (q === 'homes' || r.chance(0.3)) flats(site, t, { w: 11, l }, n, r, false); else if ((q === 'neon' || q === 'bars' || q === 'electric') && r.chance(0.55)) pencil(site, t, { w, l: Math.min(l, 12) }, n, r); else office(site, t, { w, l }, n, r, r.chance(0.5));

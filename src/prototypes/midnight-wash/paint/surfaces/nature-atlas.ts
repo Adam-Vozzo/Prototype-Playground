@@ -175,6 +175,7 @@ function paintWeed(e: Easel, i: number, leaf = 0.19): void {
   const bumps = [r.range(0, 6), r.range(0, 6)];
   for (let k = 0; k < n; k++) {
     const t = k / n, x = r.range(-0.86, 0.86), env = (1 - Math.pow(Math.abs(x), 2.4)) * (1.05 + 0.3 * Math.sin(x * 5 + bumps[0]!) + 0.16 * Math.sin(x * 11 + bumps[1]!)), q = Math.min(1, r.range(-0.05, 0.75) + t * 0.3), l = leaf * r.range(0.6, 1.25);
+    if (q > 0.4 && k % 3 === 0) e.stroke(x * 0.82, -0.9, x, -0.94 + env * q, x * 0.05, 0.011, 0.005, 0.12 + q * 0.2);
     e.dab(x, -0.94 + env * q, l, l * 0.42, Math.PI / 2 - x * 1.2 + r.range(-1, 1), 0.1 + q * 0.42 + t * 0.06 + r.range(-0.1, 0.1));
   }
 }
@@ -207,7 +208,8 @@ function paintCulms(e: Easel, i: number): void {
     const x = -0.62 + k * 0.2 + r.range(-0.05, 0.05), lean = r.range(-0.3, 0.3), top = r.range(1.2, 1.7), lit = r.chance(0.4), w = r.range(0.02, 0.03);
     e.stroke(x, -2, x + lean, top, 0, w, 0.008, lit ? 0.62 : 0.34, 1); e.stroke(x - w * 0.5, -2, x + lean - 0.003, top, 0, w * 0.25, 0.002, lit ? 0.85 : 0.55, 1);
     for (let y = -1.9; y < 1; y += 0.24) { const t = (y + 2) / (top + 2); e.stroke(x + lean * t - w, y, x + lean * t + w, y, 0, 0.007, 0.007, 0.12, 1); }
-    for (let q = 0; q < 70; q++) { const t = r.range(0.46, 1.02), s = r.sign(); e.dab(x + lean * t + s * r.range(0.02, 0.32), -2 + (top + 2) * t + r.range(-0.12, 0.16), r.range(0.13, 0.22), 0.024, -Math.PI / 2 + s * r.range(0.2, 1.2), 0.22 + (t - 0.4) * 0.45 + r.range(-0.1, 0.26)); }
+    // Leaves in hands of five or six, each hand on its own twig off a joint.
+    for (let q = 0; q < 13; q++) { const t = 0.44 + (q / 12) * 0.56, s = q % 2 ? 1 : -1, X = x + lean * t, Y = -2 + (top + 2) * t, l = r.range(0.12, 0.3) * (1.15 - t * 0.4), up = r.range(0.02, 0.12), v = 0.22 + (t - 0.4) * 0.45; e.stroke(X, Y, X + s * l, Y + up, -s * 0.03, 0.009, 0.004, 0.3, 1); for (let k2 = 0; k2 < 6; k2++) { const u = 0.35 + k2 * 0.13, a = -Math.PI / 2 + s * r.range(0.15, 1.2), L = r.range(0.14, 0.23); e.dab(X + s * l * u + Math.cos(a) * L * 0.45, Y + up * u + Math.sin(a) * L * 0.45, L, 0.026, a, v + r.range(-0.1, 0.26)); } }
   }
 }
 function paintTall(e: Easel, i: number): void {
@@ -215,6 +217,17 @@ function paintTall(e: Easel, i: number): void {
   e.stroke(0, -2, 0.05, 0.3, 0.05, 0.08, 0.03, 0.28, 1); e.stroke(-0.03, -2, 0.02, 0, 0.05, 0.025, 0.01, 0.6, 1);
   for (const [s, y] of [[-1, -0.7], [1, -0.4], [-1, 0.1], [1, 0.4]] as const) e.stroke(0.02, y, s * 0.5, y + 0.5, -s * 0.08, 0.035, 0.012, 0.24, 1);
   crown(e, 0, 0.5, 0.86, 1.32, 26, 0.075, 0.38);
+}
+
+/** Wipes away whatever touches nothing else: a leaf with no twig hangs in the air when its card is a metre wide. */
+function sweepLoose(D: Uint8ClampedArray, cell: number, px: number): void {
+  const tall = cell >= 128, X = (tall ? cell - 128 : cell % 8) * px, Y = (tall ? 6 : Math.floor(cell / 8)) * px, H = tall ? px * 2 : px, n = px * H, at = (i: number): number => ((Y + Math.floor(i / px)) * px * 8 + X + (i % px)) * 4;
+  const seen = new Uint8Array(n), stack = new Int32Array(n), least = px * px * 0.02;
+  for (let i = 0; i < n; i++) {
+    if (seen[i] || D[at(i) + 1]! < 90) continue; let top = 0, size = 0; stack[size++] = i; seen[i] = 1;
+    while (top < size) { const j = stack[top++]!, x = j % px; for (const k of [x > 0 ? j - 1 : -1, x < px - 1 ? j + 1 : -1, j - px, j + px]) if (k >= 0 && k < n && !seen[k] && D[at(k) + 1]! >= 90) { seen[k] = 1; stack[size++] = k; } }
+    if (size < least) for (let k = 0; k < size; k++) { const j = at(stack[k]!); D[j] = 84; D[j + 1] = D[j + 2] = 0; }
+  }
 }
 
 /** Paints the atlas, once. `px` is the side of one square. */
@@ -229,6 +242,9 @@ export function makeLeafAtlas(px = 256): THREE.CanvasTexture {
   each(LEAF.SUGI, (q, i) => { q.cell(i); paintSugiAt(q, 0, -2, 1.9, 0.62 + (i % 3) * 0.08, 0.34 + (i % 2) * 0.1, 0.1, 0.36); });
   each(LEAF.CULMS, paintCulms); each(LEAF.TALLTREE, paintTall);
   g.restore();
+  const all = g.getImageData(0, 0, canvas.width, canvas.height);
+  for (const i of [...LEAF.BROAD, ...LEAF.MAPLE, ...LEAF.CEDAR, ...LEAF.PINE, ...LEAF.TREE, ...LEAF.BAMBOO, ...LEAF.SUGI, ...LEAF.CULMS, ...LEAF.TALLTREE, ...LEAF.WEED, ...LEAF.SHRUB, ...LEAF.HYDRANGEA]) sweepLoose(all.data, i, px);
+  g.putImageData(all, 0, 0);
   const t = new THREE.CanvasTexture(canvas); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2;
   return t;
 }

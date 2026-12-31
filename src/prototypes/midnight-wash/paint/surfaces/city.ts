@@ -5,7 +5,7 @@
  * Everything fine fades to its own average as it gets smaller than a pixel or two, so nothing crawls at speed.
  */
 export const SURF_CITY = /* glsl */ `
-uniform sampler2D tCity;
+uniform sampler2D tCity; uniform float uAsleep;
 /** The building's own number, whole, so a hash of it can't flicker from pixel to pixel. */
 float cSeed() { return floor(vInfo.y * 255.0 + 0.5); }
 /** A box with soft edges a pixel wide. */
@@ -25,6 +25,8 @@ vec3 cRoom(float h, float lean) {
 void cWall(inout Surf s, vec2 m) {
   float up = exp(-max(0.0, vRoad.z + 14.0) * 0.085), sd = cSeed() / 255.0;
   vec3 street = mix(vec3(1.0, 0.5, 0.2), sd > 0.72 ? vec3(0.95, 0.28, 0.42) : sd < 0.2 ? vec3(0.3, 0.75, 0.75) : vec3(1.0, 0.58, 0.26), 0.7);
+  // By night a wall is one dark shape: warmer and lighter only down where the road's lamps reach it.
+  s.color *= mix(vec3(1.0), mix(vec3(0.86, 0.8, 0.8), vec3(0.4, 0.38, 0.45), smoothstep(-1.0, 13.0, vRoad.z)), smoothstep(0.84, 1.0, uElectric));
   s.glow = s.color * street * up * 0.8;
   float streak = vnoise(vec2(m.x * 1.3 + sd * 90.0, m.y * 0.09)) * (1.0 - smoothstep(60.0, 220.0, vDist));
   s.color *= 1.0 - 0.32 * smoothstep(0.45, 0.85, streak);
@@ -59,10 +61,10 @@ void cFront(inout Surf s, vec2 g, vec4 pane, float lean, float ribbon) {
   float h = hash(c + sd * 1.7), h2 = hash(c * 1.31 + sd + 40.0), row = hash(vec2(c.y * 3.1, sd * 0.77));
   // Offices go dark a floor at a time, homes a room at a time.
   float want = clamp(uWindows * 1.15 + (vInfo.x - 0.5) * 0.5, 0.03, 0.95), floorOn = step(row, want * 0.8 + 0.04);
-  want *= mix(0.3, 1.0, smoothstep(0.04, 0.3, vInfo.x)); floorOn = step(row, want * 0.8 + 0.04); // gone home
+  float nap = uAsleep * (1.0 - step(0.88, vInfo.x)); want *= mix(1.0, ribbon > 0.5 ? 0.3 : 0.42, nap); want *= mix(0.3, 1.0, smoothstep(0.04, 0.3, vInfo.x)); floorOn = step(row, want * 0.8 + 0.04); // gone home
   float block = hash(vec2(floor(c.x / 3.0), c.y) + sd * 2.3), stair = step(hash(vec2(c.x * 1.7, sd + 61.0)), 0.07) * (1.0 - ribbon);
   want *= mix(0.45 + 0.6 * hash(vec2(sd, 17.0)), 1.0, ribbon); // some blocks are up late, some are asleep
-  float on = mix(step(h, want * 0.92), floorOn * step(block, 0.93) + (1.0 - floorOn) * step(block, 0.05 + want * 0.06), ribbon);
+  float on = mix(step(h, want * 0.92), floorOn * step(block, 0.93) + (1.0 - floorOn) * step(block, 0.05 * (1.0 - nap * 0.8) + want * 0.06), ribbon);
   on *= 1.0 - loose * step(hash(vec2(floor(g.x * 0.7 + row * 5.0), c.y) + sd), 0.3 + 0.25 * ribbon); // a long way off, a painter leaves some out
   float hue = hash(vec2(ribbon > 0.5 ? row * 90.0 : h * 77.0, sd)); vec3 room = cRoom(mix(hue, hash(vec2(sd, 3.0)), 0.35), lean);
   on = max(on, stair); room = mix(room, vec3(0.5, 0.66, 0.6), stair * 0.8); // a stairwell burns all night, top to bottom
@@ -98,19 +100,19 @@ void cFront(inout Surf s, vec2 g, vec4 pane, float lean, float ribbon) {
   s.color = mix(s.color, dark, glass);
   vec3 rest = vec3(0.12, 0.62, 0.4) * smoothstep(0.55, 0.0, length((q - vec2(0.5, 0.86)) * vec2(1.6, 1.0))) * step(0.955, hash(c * 2.3 + sd)) * 0.6 * ribbon;
   s.color = mix(s.color, vec3(1.3, 0.95, 0.6), glass * cGlint(s.n, h) * 0.8);
-  s.glow = mix(s.glow, lit * on + (rest + faint) * (1.0 - on), glass);
+  s.glow = mix(s.glow, lit * on + (rest + faint * (1.0 - 0.75 * nap)) * (1.0 - on), glass);
   // A sill catches light from the window under it.
   vec2 past = max(max(lo - f, f - hi), 0.0); s.glow += room * on * 0.13 * (1.0 - glass) * exp(-length(past) * 16.0) * fine;
 }
 
 void surfCity(int k, inout Surf s) {
   vec2 m = abs(s.n.y) > 0.7 ? vLocal.xz : vec2(vRoad.x + vRoad.y, vRoad.z);
-  if (k == 40) { cWall(s, m); cFront(s, vUv2, vec4(0.2, 0.26, 0.8, 0.8), 0.35, 0.0); }
+  if (k == 40) { cWall(s, m); cFront(s, vUv2, vInfo.w > 0.002 ? vec4(-0.01, -0.01, 1.01, 1.01) : vec4(0.2, 0.26, 0.8, 0.8), 0.35, 0.0); } // cell 1: one window by itself, frame and all, uv 0 to 1 across it
   else if (k == 41) { cWall(s, m); cFront(s, vUv2, vec4(0.0, 0.3, 1.0, 0.86), 0.95, 1.0); }
   else if (k == 42) { // flats: a deep balcony per storey, a sliding door, washing, the outdoor half of an air-conditioner
     cWall(s, m); vec3 wall = s.color, rise = s.glow; vec2 g = vUv2, w = fwidth(g), c = floor(g), f = fract(g); float sd = cSeed(), fine = 1.0 - smoothstep(0.12, 0.4, max(w.x, w.y));
     float h = hash(c + sd * 1.7), h2 = hash(c * 1.7 + sd + 9.0); vec2 a = clamp(w * 0.75, 0.0, 0.3);
-    float open = cBox(f, vec2(0.05, 0.4), vec2(0.95, 0.9), a), door = cBox(f, vec2(0.17, 0.3), vec2(0.7, 0.8), a), on = step(h, clamp(uWindows * 1.05 + (vInfo.x - 0.5) * 0.5, 0.05, 0.9) * mix(0.35, 1.0, smoothstep(0.04, 0.3, vInfo.x)));
+    float open = cBox(f, vec2(0.05, 0.4), vec2(0.95, 0.9), a), door = cBox(f, vec2(0.17, 0.3), vec2(0.7, 0.8), a), on = step(h, clamp(uWindows * 1.05 + (vInfo.x - 0.5) * 0.5, 0.05, 0.9) * mix(0.35, 1.0, smoothstep(0.04, 0.3, vInfo.x)) * (1.0 - 0.66 * uAsleep));
     vec3 room = cRoom(h2, 0.02); if (hash(c + 3.3 + sd) > 0.8) room *= mix(vec3(1.0), h2 > 0.5 ? vec3(0.55, 0.95, 0.6) : vec3(1.0, 0.6, 0.55), 0.8); // coloured curtains
     float fold = 0.8 + 0.2 * sin(f.x * 95.0) * fine, slit = 1.0 - 0.6 * (1.0 - smoothstep(0.012, 0.03, abs(f.x - 0.435))) * fine;
     s.color = mix(wall, wall * 0.42, open); s.color = mix(s.color, cGlass(h), door * open);
@@ -128,6 +130,7 @@ void surfCity(int k, inout Surf s) {
   else if (k == 43) { // a storey each for a bar, a cram school, a karaoke box, somebody's stockroom: panes, paper on the glass, a coloured band under it
     cWall(s, m); vec2 g = vUv2, w = fwidth(g), c = floor(g), f = fract(g), a = clamp(w * 0.75, 0.0, 0.3); float sd = cSeed(), r = hash(vec2(c.y, sd)), r2 = hash(vec2(c.y + 31.0, sd * 1.3)), fine = 1.0 - smoothstep(0.1, 0.35, max(w.x * 0.4, w.y));
     float every = step(mod(c.y + floor(sd * 7.0), 3.0), 0.5), on = max(every * smoothstep(0.2, 0.32, vInfo.x) * step(0.2, hash(vec2(c.y, sd + 2.0))), 0.0); on = max(on, step(r, clamp(uWindows * 0.7 + 0.24 + (vInfo.x - 0.5) * 0.4, 0.1, 0.9) * mix(0.25, 1.0, smoothstep(0.04, 0.3, vInfo.x)))); float n = 2.0 + floor(r2 * 3.0); int trade = int(floor(r2 * 37.0)) % 6;
+    float nap = uAsleep * (1.0 - step(0.9, vInfo.x)); on *= 1.0 - step(0.0001, nap) * step(hash(vec2(c.y * 1.9 + 3.0, sd)), nap * 0.8); // last orders
     vec2 q = vec2((f.x - 0.07) / 0.86, (f.y - 0.3) / 0.54); float px = q.x * n, pane = floor(px), ph = hash(vec2(pane + c.x * 9.0, c.y * 5.0 + sd));
     // 0 amber bar, 1 white schoolroom, 2 pink, 3 blue-green, 4 orange diner, 5 dim stockroom
     vec3 room = trade == 0 ? vec3(1.0, 0.52, 0.18) : trade == 1 ? vec3(0.9, 0.96, 0.8) : trade == 2 ? vec3(1.0, 0.26, 0.44) : trade == 3 ? vec3(0.24, 0.8, 0.78) : trade == 4 ? vec3(1.0, 0.68, 0.32) : vec3(0.7, 0.62, 0.4);
@@ -150,14 +153,14 @@ void surfCity(int k, inout Surf s) {
       if (why < 0.4) { float spot = exp(-length((vec2(px - floor(r2 * n) - 0.5, q.y - 0.72)) * vec2(1.5, 1.7)) * 1.7), legs = cLines(px * 5.0, 0.24) * step(q.y, 0.46) * step(0.24, q.y) + step(q.y, 0.24) * 0.8; faint = vec3(1.0, 0.58, 0.24) * (0.07 + 0.72 * spot) * (1.0 - 0.7 * legs * fine); }
       else if (why < 0.62) faint = vec3(0.24, 0.7, 0.86) * (0.05 + 0.6 * step(0.7, hash(vec2(pane, c.y + sd))) * cBox(z, vec2(0.12, 0.3), vec2(0.88, 0.66), vec2(0.03)) * (0.7 + 0.3 * sin(uTime * 1.3 + z.x * 9.0)));
       else if (why < 0.8) faint = vec3(0.36, 0.56, 1.0) * (0.09 + 0.3 * step(0.4, hash(vec2(floor(uTime * 4.0 + r * 30.0), r))) * step(abs(pane - floor(r2 * n)), 0.5)) * (0.4 + 0.6 * q.y);
-      vec3 slats = mix(room, vec3(0.42, 0.42, 0.5), 0.72) * 0.55 * (0.8 + 0.3 * cLines(q.y * 12.0, 0.5)); s.color = mix(s.color, slats, shut * glass * (1.0 - frame * 0.5)); s.glow += glass * (1.0 - on) * (1.0 - shut) * faint * (1.0 - 0.8 * frame * fine) * mix(0.5, 1.0, smoothstep(0.1, 0.5, vInfo.x)); }
+      vec3 slats = mix(room, vec3(0.42, 0.42, 0.5), 0.72) * 0.55 * (0.8 + 0.3 * cLines(q.y * 12.0, 0.5)); s.color = mix(s.color, slats, shut * glass * (1.0 - frame * 0.5)); s.glow += glass * (1.0 - on) * (1.0 - shut) * (1.0 - 0.7 * nap) * faint * (1.0 - 0.8 * frame * fine) * mix(0.5, 1.0, smoothstep(0.1, 0.5, vInfo.x)); }
     float band = cBox(f, vec2(0.04, 0.05), vec2(0.96, 0.2), a) * step(0.55, fract(r2 * 7.0));
     vec3 dye = r > 0.66 ? vec3(0.62, 0.14, 0.1) : r > 0.33 ? vec3(0.1, 0.34, 0.34) : vec3(0.78, 0.5, 0.18);
     s.color = mix(s.color, dye, band * 0.8); s.glow = mix(s.glow, dye * on * 0.3, band);
   }
   else if (k == 44) { // a sign off the sheet; vInfo.x = how lit
-    vec4 t = texture(tCity, vUv2); float flick = vInfo.y > 0.985 ? 0.6 + 0.4 * step(0.3, hash(vec2(floor(uTime * 9.0), 1.0))) : 1.0;
-    s.alpha = t.a; s.color = t.rgb / max(t.a, 0.3) * 0.55; s.glow = t.rgb * vInfo.x * 1.15 * flick * (0.94 + 0.12 * vnoise(vUv2 * vec2(90.0, 45.0))); s.drift = 0.35;
+    float out1 = step(vInfo.y, 0.902) * step(vInfo.y / 0.9, uAsleep * 0.86 - 0.0001); vec4 t = vInfo.w > 0.002 ? vec4(s.color, 1.0) : texture(tCity, vUv2); float flick = vInfo.y > 0.985 ? 0.6 + 0.4 * step(0.3, hash(vec2(floor(uTime * 9.0), 1.0))) : 1.0;
+    s.alpha = t.a; s.color = t.rgb / max(t.a, 0.3) * mix(0.55, 0.44, out1); s.glow = t.rgb * vInfo.x * 1.15 * flick * (1.0 - out1) * (0.94 + 0.12 * vnoise(vUv2 * vec2(90.0, 45.0))); s.drift = 0.35;
   }
   else if (k == 45) { // stairs up the outside: uv = (0–1 across, storeys)
     cWall(s, m); vec2 g = vUv2, w = fwidth(g), f = fract(g); vec2 a = clamp(w * 0.75, 0.0, 0.3); float up = mod(floor(g.y), 2.0) < 0.5 ? f.x : 1.0 - f.x, fine = 1.0 - smoothstep(0.1, 0.35, w.y);

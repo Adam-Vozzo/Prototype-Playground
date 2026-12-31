@@ -50,7 +50,11 @@ export function settingsPage(d: Desk): HTMLElement {
   return el('mw-page mw-over mw-settings', el('mw-sheet', heading('Settings'), controls(d), el('mw-foot', button('Done', () => { d.click('back'); d.close(); }, { kind: 'go', auto: true }), library())));
 }
 /** What everything's on, for the hands in use. */
-const hands = (m: Desk['mode']): HTMLElement => h('dl', { class: 'mw-hands' }, ...([['steer', 'Steer'], ...(m === 'touch' ? [] : [['go', 'Drive']]), ['brake', 'Brake'], ['boost', 'Boost'], ['slide', m === 'touch' ? 'Slide: brake and steer hard' : 'Slide'], ['flash', 'Flash, to start a duel']] as [Parameters<typeof press>[1], string][]).map(([k, what]) => h('div', {}, h('dt', {}, press(m, k)), h('dd', {}, what))));
+const hands = (m: Desk['mode']): HTMLElement => {
+  const rows: [Parameters<typeof press>[1], string][] = m === 'touch' ? [['steer', 'Steers'], ['brake', 'Slows. With hard steering, slides'], ['boost', 'Spends nerve on speed'], ['flash', 'Starts a duel']]
+    : [['steer', 'Steer'], ['go', 'Drive'], ['brake', 'Brake'], ['boost', 'Boost'], ['slide', 'Slide'], ['flash', 'Start a duel'], ['look', 'Look back']];
+  return h('dl', { class: `mw-hands is-${m}` }, ...rows.map(([k, what]) => h('div', {}, h('dt', {}, press(m, k)), h('dd', {}, what))));
+};
 const under = (d: Desk): HTMLElement => el('', text('h3', 'mw-hands-h', 'Under your hands'), hands(d.mode));
 const build = (d: Desk): HTMLElement => {
   const run = d.game.run, fitted = run.fitted(), tags = [...run.tags()].sort((a, b) => b[1] - a[1]);

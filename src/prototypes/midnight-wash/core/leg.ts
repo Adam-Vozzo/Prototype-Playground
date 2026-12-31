@@ -1,4 +1,5 @@
 import { roadFrame } from './fractions';
+import { compose, type Line } from './line';
 import { Rng, clamp, lerp, smooth } from './rng';
 import type { LegSpec, PlaceId, RoadFrame } from './types';
 
@@ -13,6 +14,11 @@ export const FORK_RUN = 240;
 export const TWIN_SEEN = { road: 800, until: 1100 };
 /** A two-way road is one-way for this long before a fork, and this long after it: nobody comes at you while you pick a side. */
 export const ONE_WAY = { before: 330, after: 260 };
+/** Coming off a fork or a one-way road onto a two-way one: both lanes are yours at first, the right one closes `from`–`to`, an island stands until `island`, and behind it, at ONE_WAY.after, the oncoming lane opens. */
+export const CLOSE = { from: 100, to: 200, island: 248, /** The first bend comes no earlier. */ calm: 320 };
+/** Does the lane on the right close at the start of this leg? */
+export const closes = (leg: Leg): boolean => !!leg.from && closing(leg.from, leg.spec, !!leg.twin);
+const closing = (from: Leg, spec: LegSpec, fork: boolean): boolean => spec.twoWay && (fork || !from.spec.twoWay);
 /** A leg takes this many metres to settle to its own width after a join or a fork. */
 export const JOIN_RUN = 160;
 /** Half the width of the nose of land where the road splits. */
@@ -25,13 +31,11 @@ export const LAMPS: Record<PlaceId, { gap: number; d: number; h: number; both: b
   coast: { gap: 56, d: 0.5, h: 7, both: false },
 };
 
-/** Tightest corner each place may have, as a radius in metres, and how hilly it is. */
-const SHAPE: Record<PlaceId, { radius: number; curve: [number, number]; straight: [number, number]; hill: number }> = {
-  bayshore: { radius: 420, curve: [180, 420], straight: [120, 420], hill: 7 },
-  inner: { radius: 135, curve: [90, 220], straight: [30, 150], hill: 5 },
-  touge: { radius: 42, curve: [45, 120], straight: [15, 90], hill: 30 },
-  coast: { radius: 150, curve: [90, 240], straight: [50, 220], hill: 10 },
-};
+/** How hilly each place is by nature. What the road does on top of that is in core/line.ts. */
+const HILL: Record<PlaceId, number> = { bayshore: 4, inner: 3, touge: 22, coast: 6 };
+
+/** The radius a branch leans away on is kept to what its place allows. */
+const LEAN: Record<PlaceId, number> = { bayshore: 420, inner: 135, touge: 42, coast: 150 };
 
 export const halfWidth = (spec: Pick<LegSpec, 'lanes'>): number => (spec.lanes * LANE) / 2 + SHOULDER;
 
@@ -55,8 +59,10 @@ export class Leg {
   /** The leg this one grew out of, and the other branch if it's one side of a fork. */
   from: Leg | null = null;
   twin: Leg | null = null;
+  /** Its chapters, bends and crests, as they were composed. */
+  readonly line: Line;
 
-  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number } = {}) {
+  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number; closes?: boolean } = {}) {
     this.start = opts.start ?? 0;
     this.spec = spec;
     this.length = Math.ceil(spec.length / STEP) * STEP;
@@ -64,7 +70,12 @@ export class Leg {
     this.offset = opts.offset ?? 0;
     this.count = this.length / STEP + 1;
     this.data = new Float32Array(this.count * 8);
-    const curv = this.curvature(Math.sign(this.offset));
+    const away = Math.sign(this.offset), first = away * 200 * Math.min(1 / 330, 0.8 / LEAN[spec.place]), rng = new Rng(spec.seed ^ 0x51ab);
+    // Near a fork or a join the road runs straight, so signs can be read; and until the oncoming lane has opened, so nobody is swung across it.
+    this.line = compose(rng, spec.place, spec.twist, opts.closes ? CLOSE.calm : away ? 220 : 80, this.length - FORK_RUN - 40, first * 0.6, away || rng.sign());
+    // A branch leans away from its twin first, so the split reads and they never cross.
+    if (away) this.line.bends.unshift({ s: 0, len: 200, k: first / 200, ease: 0.36 });
+    const curv = new Float32Array(this.count); for (const b of this.line.bends) this.bend(curv, b.s, b.len, b.k, b.ease);
     const rise = this.elevation();
     let { x, z, heading } = at;
     x += Math.cos(heading) * this.offset;
@@ -83,49 +94,18 @@ export class Leg {
     }
   }
 
-  private curvature(away: number): Float32Array {
-    const rng = new Rng(this.spec.seed ^ 0x51ab);
-    const shape = SHAPE[this.spec.place];
-    const out = new Float32Array(this.count);
-    // A branch leans away from its twin first, so the split reads and they never cross.
-    let s = 0, turned = 0, last = away || rng.sign();
-    if (away) {
-      const len = 200, k = away * Math.min(1 / 330, 0.8 / shape.radius);
-      this.bend(out, 0, len, k);
-      s = len + 20; turned = k * len * 0.6;
-    } else s = 80;
-    // Near a fork or a join the road runs straight, so signs can be read.
-    const end = this.length - FORK_RUN - 40;
-    while (s < end - 40) {
-      s += rng.range(shape.straight[0], shape.straight[1]) * lerp(1.3, 0.7, this.spec.twist);
-      const len = Math.min(rng.range(shape.curve[0], shape.curve[1]), end - s);
-      if (len < 40) break;
-      const tight = Math.pow(rng.next(), 0.8) * lerp(0.55, 1, this.spec.twist);
-      let dir: number = rng.chance(0.68) ? -last : last;
-      // Don't let the road curl back over itself.
-      if (Math.abs(turned + (dir * tight * len * 0.62) / shape.radius) > 1.25) dir = -Math.sign(turned);
-      const k = (dir * lerp(0.3, 1, tight)) / shape.radius;
-      const room = Math.min(len, 1.9 / Math.abs(k));
-      this.bend(out, s, room, k);
-      turned += k * room * 0.62;
-      last = dir;
-      s += room;
-    }
-    return out;
-  }
-
   /** A corner that winds on and off, the way roads are surveyed. */
-  private bend(out: Float32Array, s: number, len: number, k: number): void {
+  private bend(out: Float32Array, s: number, len: number, k: number, ease: number): void {
     const from = Math.round(s / STEP), n = Math.round(len / STEP);
     for (let i = 0; i <= n && from + i < out.length; i++) {
       const u = i / n;
-      out[from + i]! += k * smooth(0, 0.36, u) * (1 - smooth(0.64, 1, u));
+      out[from + i]! += k * smooth(0, ease, u) * (1 - smooth(1 - ease, 1, u));
     }
   }
 
   private elevation(): (s: number) => number {
     const rng = new Rng(this.spec.seed ^ 0x77e1);
-    const hill = SHAPE[this.spec.place].hill;
+    const hill = HILL[this.spec.place], swells = this.line.swells;
     const waves = [0, 1, 2].map((i) => ({ a: (hill * rng.range(0.4, 1)) / (i + 1.4), f: (Math.PI * 2) / rng.range(520, 900) * (i * 0.8 + 1), p: rng.range(0, 6) }));
     // Mountain roads climb or fall overall; the join at each end stays level.
     const drift = this.spec.place === 'touge' ? (rng.chance(0.5) ? 1 : -1) * 0.045 * this.length : 0;
@@ -136,6 +116,7 @@ export class Leg {
       const ends = smooth(from, to, u) * (1 - smooth(L - 200, L - 20, u));
       let y = drift * smooth(0, L, u) * (this.offset ? smooth(0, to, u) : 1);
       for (const w of waves) y += (Math.sin(u * w.f + w.p)) * w.a * ends;
+      for (const w of swells) { const d = Math.abs(u - w.s) / w.reach; if (d < 1) y += w.h * (0.5 + 0.5 * Math.cos(d * Math.PI)) * ends; }
       return y;
     };
   }
@@ -170,11 +151,11 @@ const tmp = roadFrame();
 /** Builds the leg(s) after `from` and hangs them on `from.next`. `from` must have been made with endHalf = forkHalf() if there are two. */
 export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined): Leg[] {
   const at = from.end(), start = from.start + from.length;
-  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start })];
+  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start, closes: closing(from, specs[0]!, false) })];
   else {
     // Both mouths are as wide as the wider branch, which is what forkHalf() makes room for.
     const mouth = Math.max(halfWidth(specs[0]!), halfWidth(specs[1]!));
-    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start }));
+    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start, closes: closing(from, spec, true) }));
     from.next[0]!.twin = from.next[1]!; from.next[1]!.twin = from.next[0]!;
   }
   for (const n of from.next) n.from = from;

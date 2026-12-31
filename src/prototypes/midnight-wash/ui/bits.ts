@@ -26,11 +26,11 @@ export const tier = (n: number): HTMLElement => { const s = h('span', { class: '
 export const partText = (p: Part, extra?: Kid): Kid[] => [el('mw-part-top', text('span', 'mw-part-slot', SLOTS[p.slot].name), tier(p.tier)), text('b', 'mw-part-name', p.name), text('span', 'mw-part-does', p.does), text('span', 'mw-part-tale', p.tale), extra];
 
 /** What to press, in the words of whatever's in your hands. */
-export type Act = 'go' | 'steer' | 'boost' | 'flash' | 'slide' | 'brake';
+export type Act = 'go' | 'steer' | 'boost' | 'flash' | 'slide' | 'brake' | 'look';
 const KEYS: Record<InputMode, Record<Act, string>> = {
-  keys: { go: 'W', steer: 'A and D', boost: 'Shift', flash: 'F', slide: 'Space', brake: 'S' },
-  pad: { go: 'the right trigger', steer: 'the left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'the left trigger' },
-  touch: { go: '', steer: 'your left thumb', boost: 'Boost', flash: 'Flash', slide: 'Brake', brake: 'Brake' },
+  keys: { go: 'W', steer: 'A and D', boost: 'Shift', flash: 'F', slide: 'Space', brake: 'S', look: 'C' },
+  pad: { go: 'the right trigger', steer: 'the left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'the left trigger', look: 'the right stick' },
+  touch: { go: '', steer: 'your left thumb', boost: 'Boost', flash: 'Flash', slide: 'Brake', brake: 'Brake', look: '' },
 };
 export const press = (m: InputMode, a: Act): HTMLElement => h('kbd', { class: 'mw-key' }, KEYS[m][a]);
 

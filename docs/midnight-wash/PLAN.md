@@ -43,7 +43,7 @@ built by a swarm of agents and improved in a loop. Quality rules are in [BAR.md]
 **Ghibli's own split: painted backgrounds, cel-animated subjects.** The world is watercolour and gouache. Cars are animation cels laid over it: flat
 two- or three-tone colour, a warm rim, coloured ink lines, steady on the paper while the world's washes breathe. That is also why you can always find them.
 
-- Night is never black. Shadows are ultramarine, indigo, violet; the darkest value is a deep blue with pigment in it.
+- Night is dark, and it changes colour by the hour: see [NIGHT.md](NIGHT.md), which wins where the two differ. Darks have pigment in them (warm black, bottle green, indigo), and the road is always readable.
 - Light is warm against that: sodium orange, window yellow, vending-machine white-green, tail-light red. Lights bleed outward *wet in wet*, with a soft uneven edge, and
   smear down the wet road.
 - Big simple shapes with detail collected in a few places. Clouds are huge, piled up and lit from one side. Trees are masses with a few leaves at the edge.

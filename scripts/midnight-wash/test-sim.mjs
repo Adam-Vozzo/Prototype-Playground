@@ -16,7 +16,7 @@ const table = (rows) => { const keys = Object.keys(rows[0]), w = keys.map((k) =>
 function run(sim, who, { until = () => false, max = 240, branch = null, flash = true, late = false } = {}) {
   const P = PILOTS[who], rng = new Rng(sim.time * 1e3 + 77 + N), D = new Driver({ ...P }, rng), c = sim.car, dt = 1 / 60;
   const o = { t: 0, near: 0, bump: 0, wall: 0, slide: 0, hot: 0, dry: 0, kmh: [], pass: 0, win: null, duelT: 0, body: 0, cargo: 100, squeeze: 0, spotted: 0, lost: 0, caught: 0, topKmh: 0, chain: 0, kicks: 0, nerveSpent: 0, maxStep: 0, rounds: 0 };
-  let hold = 0, was = null, empty = false, bodyWas = c.body;
+  let hold = 0, was = null, empty = false, bodyWas = c.body, body = c.body; const slow = new Map();
   while (!sim.over && o.t < max && !until(sim, o)) {
     const a = along(c), foe = sim.rival, gap = foe ? along(foe) - a : 1e9;
     const undecided = late && c.leg.spec.id === 'a' && c.leg.length - c.s > 250;
@@ -46,31 +46,49 @@ function run(sim, who, { until = () => false, max = 240, branch = null, flash = 
       else if (e.t === 'slide' && !e.on) o.slide++; else if (e.t === 'overheat') o.hot++; else if (e.t === 'pass') o.pass++; else if (e.t === 'round') o.rounds++;
       else if (e.t === 'duel' && e.phase !== 'start') o.win = e.phase === 'win'; else if (e.t === 'police') o[e.phase]++; else if (e.t === 'wrecked') o.wrecked = true;
     }
+    // Whatever costs you body says so, that very frame. And nobody is left standing in a lane for you to find at 200 km/h.
+    check(c.body >= body - 1e-9 || sim.events.some((e) => e.t === 'wall' || e.t === 'bump'), 'body lost without a word'); body = c.body;
+    for (const q of sim.cars.list) {
+      if (q.speed > 3 || q.leg.twin === c.leg || !q.hurt) { slow.delete(q); continue; } slow.set(q, (slow.get(q) ?? 0) + 1);
+      if (slow.get(q) === 45) check(Math.abs(q.d) - q.width / 2 > (q.leg.spec.lanes * 3.5) / 2 - 0.5, `a crashed ${q.kind} stands in the road (${q.leg.spec.place})`);
+    }
     if (sim.cargo.on) o.cargo = sim.cargo.health;
     if (Math.round(o.t * 60) % 15 === 0) wall(sim);
   }
   o.body = bodyWas - c.body; return o;
 }
 
-/** Could a car get past what's ahead? Looks for cars covering every lane with no room to weave between and no shoulder. */
-let tightest = 99, walls = 0, looks = 0;
-function wall(sim) {
-  const L = sim.leg, n = K.forward(L), list = sim.cars.list.filter((t) => t.leg === L && t.dir > 0 && !t.hurt && !t.siren && t.s < L.length - 250);
-  looks++;
-  for (const t of list) check(Math.abs(t.d) + t.width / 2 < L.at(t.s).half + 0.05, 'traffic left the road');
-  if (n < 2) return;
-  for (const a of list) {
-    let mask = 0;
-    for (const b of list) { const free = Math.abs(a.s - b.s) - (a === b ? 0 : (a.length + b.length) / 2); if (free < 26) mask |= 1 << b.lane | (b !== a && b.move < 1 ? 1 << b.from : 0); }
-    if (mask === (1 << n) - 1) { // how far apart along the road is the easiest diagonal?
-      let ease = 0; for (const b of list) for (const d of list) if (b.lane !== d.lane && Math.abs(b.lane - d.lane) === 1 && Math.abs(b.s - a.s) < 60 && Math.abs(d.s - a.s) < 60) ease = Math.max(ease, Math.abs(b.s - d.s) - (b.length + d.length) / 2);
-      if (ease < 16) { walls++; if (process.env.WALLS && walls < 40) console.log(L.spec.place, L.length - a.s | 0, a.s - sim.car.s | 0, list.filter((b) => Math.abs(b.s - a.s) < 60).map((b) => `${b.id}${b.kind} L${b.lane} ${b.s | 0} v${b.vs.toFixed(0)} m${b.move.toFixed(1)}`).join(' | ')); tightest = Math.min(tightest, ease); }
-    }
-  }
-}
-
 const skill = (over = {}) => ({ id: 'r', top: 61, corner: 1, nerve: 0.5, spirit: 100, ...over });
 const night = (first, next = []) => ({ first, after: (id) => (id === first.id ? next : id.length < 6 && next.length ? next.map((n, i) => ({ ...n, id: `${id}${i}`, seed: n.seed + id.length * 31 })) : []) });
+
+/**
+ * Is there a way through what's ahead without leaving the lanes? Walks a car of real width through where everybody really stands, crashed cars too, moving over one
+ * lane in 28 m at most. (There's always the shoulder, but nobody should have to know that.) Says where the road is shut, or 0.
+ */
+let walls = 0, looks = 0;
+function shutAt(L, from, to, cars) {
+  const h = L.half - 1.6 - K.CAR_WIDTH / 2 + 0.15, step = 2.5, wide = (step * K.LANE) / 28, m = Math.floor((2 * h) / wide) + 1; let can = new Uint8Array(m).fill(1);
+  for (let s = from; s < to; s += step) {
+    const near = cars.filter((q) => Math.abs(q.s - s) < (q.length + K.CAR_LENGTH) / 2), next = new Uint8Array(m); let any = false;
+    for (let i = 0; i < m; i++) if ((can[i] || can[i - 1] || can[i + 1]) && !near.some((q) => Math.abs(q.d + h - i * wide) < (q.width + K.CAR_WIDTH) / 2 + 0.05)) { next[i] = 1; any = true; }
+    if (!any) return s; can = next;
+  }
+  return 0;
+}
+{ // It has to see a wall when there is one.
+  for (const place of ['bayshore', 'inner']) {
+    const L = new Sim(night(leg('a', 3, place)), { ...BASE_STATS }, () => null, 1).car.leg, n = K.forward(L), car = (ds, l, kind, d = L.lane(l)) => ({ s: 1000 + ds, d, length: K.SIZES[kind][0], width: K.SIZES[kind][1] }), row = (gap, kind) => Array.from({ length: n }, (_, l) => car(l * gap, l, kind));
+    const shut = [row(0, 'truck'), row(0, 'sedan'), row(8, 'truck'), [...row(0, 'truck').slice(1), car(4, 0, 'truck', L.lane(0) + 0.6)]], open = [row(46, 'truck'), row(0, 'truck').slice(1), [...row(0, 'truck').slice(1), car(0, 0, 'sedan', 1.01 - L.half)]];
+    check(shut.every((c) => shutAt(L, 900, 1150, c)) && open.every((c) => !shutAt(L, 900, 1150, c)), 'the check for walls of cars is blind');
+  }
+}
+function wall(sim) {
+  const L = sim.leg, c = sim.car, list = sim.cars.list.filter((t) => t.leg === L && t.dir > 0 && !t.siren);
+  for (const t of list) if (!t.hurt && t.s < L.length - 250) check(Math.abs(t.d) + t.width / 2 < L.at(t.s).half + 0.05, 'traffic left the road');
+  const to = Math.min(c.s + 160, L.length - 5); if (K.forward(L) < 2 || to < c.s + 20) return;
+  looks++; const at = shutAt(L, c.s + 8, to, list); if (!at) return;
+  walls++; if (process.env.WALLS) console.log('shut', L.spec.place, `${(at - c.s) | 0} m ahead, ${(L.length - at) | 0} m left:`, list.filter((q) => Math.abs(q.s - at) < 50).map((q) => `${q.kind}${q.hurt ? ' (crashed)' : ''} lane ${q.lane} s ${(q.s - at) | 0} d ${q.d.toFixed(1)} v ${q.vs.toFixed(0)}`).join(' | '));
+}
 
 if (!only || only === 'cruise') {
   const rows = [];
@@ -81,8 +99,7 @@ if (!only || only === 'cruise') {
     rows.push({ place, pilot: who, 'leg s': mean(all.map((o) => o.t)).toFixed(0), 'avg km/h': mean(all.flatMap((o) => [mean(o.kmh)])).toFixed(0), top: Math.max(...all.map((o) => o.topKmh)).toFixed(0), 'near/min': (sum('near') / min).toFixed(1), squeeze: (sum('squeeze') / min).toFixed(1), chain: Math.max(...all.map((o) => o.chain)), 'hits/min': (sum('bump') / min).toFixed(2), 'walls/min': (sum('wall') / min).toFixed(2), 'slides/min': (sum('slide') / min).toFixed(1), 'body lost': mean(all.map((o) => o.body)).toFixed(0), wrecked: all.filter((o) => o.wrecked).length, cooked: (sum('hot') / N).toFixed(1), 'nerve dry': (sum('dry') / N).toFixed(1) });
     if (who === 'decent') { const r = rows.at(-1); check(+r['hits/min'] < 2.5, `${place}: a decent driver hits things ${r['hits/min']} times a minute`); check(r.wrecked <= N / 10, `${place}: decent drivers wreck`); check(+r['leg s'] > 38 && +r['leg s'] < 130, `${place}: leg takes ${r['leg s']} s`); }
   }
-  console.log('Cruising'); table(rows); console.log(`Traffic: ${looks} looks, shut road ${walls} times, tightest weave ${tightest === 99 ? 'none' : tightest.toFixed(0) + ' m'}\n`);
-  check(tightest >= 14 && walls / looks < 0.001, 'traffic shuts the road'); // tight is allowed now and then, shut never is
+  console.log('Cruising'); table(rows); console.log(`Traffic: ${looks} looks\n`);
 }
 
 if (!only || only === 'fork') {
@@ -96,6 +113,17 @@ if (!only || only === 'fork') {
     if (sim.leg.spec.id === (way ? 'r' : 'l')) ok++; else console.log('  missed:', a, '->', b, way ? 'right' : 'left', 'seed', i, who, late ? 'late' : '', o.wrecked ? 'wrecked' : `at ${sim.leg.spec.id} ${sim.car.s.toFixed(0)}`); hits.push(o.wall + o.bump);
   }
   console.log(`Forks: ${ok}/${n} went the way they meant to, ${mean(hits).toFixed(2)} knocks each, ${met} met someone head on around the split\n`); check(ok === n, 'a fork took someone the wrong way'); check(!met, 'oncoming traffic at a fork');
+  // Let go of the wheel in any lane before any exit, or any join where the right lane closes: the road leads you into your own side before anyone can come the other way.
+  { const wrong = {}; let runs = 0, own = 0;
+    for (const a of PLACES) for (const b of PLACES) for (const way of [-1, 1, 0]) for (let i = 0; i < 3; i++) for (const v of [22, 36, 45, 55]) for (let lane = 0; lane < leg('x', 1, a).lanes; lane++) {
+      const other = PLACES[(PLACES.indexOf(b) + 1 + i) % 4], first = leg('a', 60 + i * 7, a, 'cruise', { length: 1000 }), two = way < 0 ? [leg('l', 3 + i, b), leg('r', 4 + i, other)] : way ? [leg('l', 3 + i, other), leg('r', 4 + i, b)] : [leg('l', 3 + i, b)];
+      if (!way && (first.twoWay || !two[0].twoWay)) continue;
+      const sim = new Sim(night(first, two), { ...BASE_STATS }, () => skill(), i), c = sim.car; sim.cars.fill = () => {}; sim.traffic = []; c.s = 1000 - 280; c.d = c.leg.lane(lane); if (way && c.d * way <= 0.1) continue; // that lane doesn't lead there
+      c.vs = c.speed = v; c.vd = 0; let hit = 0, most = -9;
+      for (let t = 0; t < 60 && !(c.leg.spec.id !== 'a' && c.s > K.ONE_WAY.after + 40); t += 1 / 60) { sim.traffic = []; sim.advance(1 / 60, { steer: 0, throttle: c.speed < v ? 0.7 : 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false }); hit += sim.events.filter((e) => e.t === 'wall').length; if (c.leg.spec.id !== 'a' && c.s > K.ONE_WAY.after - 10) most = Math.max(most, c.d); }
+      runs++; if (c.leg.spec.id === (way > 0 ? 'r' : 'l') && c.s > K.ONE_WAY.after && (!c.leg.spec.twoWay || (!hit && most < -K.CAR_WIDTH / 2))) own++; else (wrong[`${a} -> ${b} ${way < 0 ? 'left' : way ? 'right' : 'join'}`] ??= []).push(`lane ${lane} at ${v} m/s: d ${most.toFixed(1)}${hit ? ', wall' : ''}`);
+    }
+    for (const [k, l] of Object.entries(wrong)) console.log('  hands off,', k, l.length, l.slice(0, 3).join('; ')); console.log(`Hands off from any lane, every exit and closing join: ${own}/${runs} ended in their own lane\n`); check(own === runs, 'a road leads you into oncoming traffic'); }
   // Nobody steering at all, straight at the nose.
   let calm = 0; for (let i = 0; i < 8; i++) { const sim = new Sim(night(leg('a', 60 + i, 'bayshore', 'cruise', { length: 900 }), [leg('l', 3, 'inner'), leg('r', 4, 'coast')]), { ...BASE_STATS }, () => skill(), i); sim.quiet = true; sim.traffic = []; let w = 0; const D = new Driver(K.DECENT, new Rng(3)); for (let t = 0; t < 40 && sim.leg.spec.id === 'a'; t += 1 / 60) { D.wish = 0; D.wishWeight = 9; const go = D.step(sim.car, [], 1 / 60); sim.advance(1 / 60, sim.car.s > 640 ? { ...go, steer: 0, brake: 0, throttle: 1 } : go); w += sim.events.filter((e) => e.t === 'wall').length; } if (!w && sim.leg.spec.id !== 'a') calm++; }
   console.log(`Hands off at the split: ${calm}/8 slipped by untouched\n`); check(calm === 8, 'the nose of a fork hurts');
@@ -119,17 +147,25 @@ if (!only || only === 'duel') {
 if (!only || only === 'kinds') {
   const rows = [], pct = (p, k) => `${Math.round((100 * p.filter((o) => o[k]).length) / Math.max(1, p.filter((o) => o.spotted).length))}%`;
   for (const place of PLACES) for (const who of Object.keys(PILOTS)) {
-    const c = [], p = [];
-    for (let i = 0; i < N; i++) { c.push(run(new Sim(night(leg('a', 300 + i, place, 'courier')), { ...BASE_STATS }, () => skill(), i), who)); p.push(run(new Sim(night(leg('a', 400 + i, place, 'patrol'), [leg('l', 3, place), leg('r', 4, place)]), { ...BASE_STATS }, () => skill(), i), who, { max: 190, branch: i % 2, until: (s, o) => o.lost + o.caught > 0 })); }
-    rows.push({ place, pilot: who, 'cargo left': mean(c.map((o) => o.cargo)).toFixed(0), worst: Math.min(...c.map((o) => o.cargo)).toFixed(0), spotted: p.filter((o) => o.spotted).length, away: pct(p, 'lost'), caught: pct(p, 'caught') });
+    const c = []; for (let i = 0; i < N; i++) c.push(run(new Sim(night(leg('a', 300 + i, place, 'courier')), { ...BASE_STATS }, () => skill(), i), who));
+    const row = { place, pilot: who, 'cargo left': mean(c.map((o) => o.cargo)).toFixed(0), worst: Math.min(...c.map((o) => o.cargo)).toFixed(0) };
+    // The first act (22:10) and the last (04:00). Nobody meets a patrol on the pass in the first.
+    for (const [when, clock] of [['early', 70], ['late', 420]]) {
+      if (when === 'early' && place === 'touge') { for (const k of ['chased', 'away', 'caught']) row[`early: ${k}`] = '-'; continue; } const p = [], at = { clock };
+      for (let i = 0; i < N * 3; i++) p.push(run(new Sim(night(leg('a', 400 + i, place, 'patrol', at), [leg('l', 3, place, 'cruise', at), leg('r', 4, place, 'cruise', at)]), { ...BASE_STATS }, () => skill(), i), who, { max: 190, branch: i % 2, until: (s, o) => o.lost + o.caught > 0 }));
+      row[`${when}: chased`] = p.filter((o) => o.spotted).length; row[`${when}: away`] = pct(p, 'lost'); row[`${when}: caught`] = pct(p, 'caught');
+    }
+    rows.push(row);
   }
   console.log('Courier and patrol (one chase each, everybody running for it)'); table(rows);
-  const away = (who) => mean(rows.filter((r) => r.pilot === who).map((r) => parseInt(r.away))); console.log(`Got away: ${['novice', 'decent', 'sharp'].map((w) => away(w).toFixed(0)).join(' / ')}   (novice / decent / sharp; meant to be about 40 / 70 / 90)\n`);
-  check(away('novice') > 25 && away('novice') < 55, 'novices and the police: ' + away('novice')); check(away('decent') > 58 && away('decent') < 85, 'decent drivers and the police: ' + away('decent'));
-  for (const r of rows) if (r.pilot === 'decent') check(parseInt(r.away) >= 45, `${r.place}: the police catch decent drivers`);
+  const away = (who, when) => mean(rows.filter((r) => r.pilot === who && r[`${when}: away`] !== '-').map((r) => parseInt(r[`${when}: away`]))), all = (when) => ['novice', 'decent', 'sharp'].map((w) => away(w, when).toFixed(0)).join(' / ');
+  console.log(`Got away, first act: ${all('early')}   last act: ${all('late')}   (novice / decent / sharp; meant to be about 50 / 80 / 90, then 30 / 60 / 75)\n`);
+  check(away('novice', 'early') > 40 && away('novice', 'early') < 65, 'novices and the police, first act: ' + away('novice', 'early')); check(away('decent', 'early') > 65, 'decent drivers and the police, first act: ' + away('decent', 'early'));
+  check(away('novice', 'late') > 15 && away('novice', 'late') < away('novice', 'early') - 5, 'novices and the police, last act: ' + away('novice', 'late')); check(away('decent', 'late') > 48 && away('decent', 'late') < 78, 'decent drivers and the police, last act: ' + away('decent', 'late'));
   const rounds = []; for (let i = 0; i < N; i++) { const sim = new Sim(night(leg('a', 500 + i, 'bayshore', 'boss', { rival: 'r', length: 4200 }), [leg('l', 3, 'inner'), leg('r', 4, 'coast')]), { ...BASE_STATS }, () => skill({ rounds: 2, top: 62 }), i); rounds.push(run(sim, i % 2 ? 'sharp' : 'decent', { max: 300, until: (s, o) => o.win !== null })); }
   console.log(`Bosses (2 rounds): won ${rounds.filter((o) => o.win).length}/${N}, ${mean(rounds.map((o) => o.duelT)).toFixed(0)} s, ${mean(rounds.map((o) => o.rounds)).toFixed(1)} rounds lost by the boss before the end\n`);
 }
 void neutral;
+if (looks) { console.log(`Walls of cars, every drive above: ${looks} looks, shut ${walls} times\n`); check(!walls, 'traffic shuts the road'); }
 if (bad.length) { console.error('BROKEN\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log('All limits hold.');

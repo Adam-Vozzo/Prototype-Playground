@@ -153,8 +153,8 @@ export async function stationery(root: HTMLElement, signal: AbortSignal): Promis
     go: stroke({ w: 520, h: 130, color: RED, seed: 6, dry: 0.42, taper: 0.22 }), ink: stroke({ w: 520, h: 120, color: INK, seed: 9, dry: 0.4, taper: 0.2 }),
     line: stroke({ w: 460, h: 22, color: RED, seed: 15, dry: 0.75, taper: 0.7, bend: 0.4 }), mark: stroke({ w: 420, h: 70, color: '#f3c34f', seed: 19, dry: 0.5, taper: 0.1, alpha: 0.75 }),
     nerve: stroke({ w: 520, h: 56, color: '#59c4cf', seed: 27, dry: 0.42, taper: 0.45 }), you: stroke({ w: 640, h: 60, color: '#63c6cf', seed: 31, dry: 0.36, taper: 0.4 }), them: stroke({ w: 640, h: 60, color: '#ef6a4d', seed: 34, dry: 0.36, taper: 0.4 }),
-    track: stroke({ w: 640, h: 60, color: '#0e1435', seed: 31, dry: 0.1, taper: 0.3, alpha: 0.75 }), stain: stroke({ w: 560, h: 200, color: '#10163c', seed: 73, dry: 0.34, taper: 0.08, alpha: 0.8 }), veil: stroke({ w: 640, h: 130, color: '#10163c', seed: 88, dry: 0.3, taper: 0.1, alpha: 0.8 }),
-    puddle: blot(260, 260, '#10163c', 3, 0.66, 0.05), ring: loop('#ffd98a', 5), 'ring-ink': loop('#a8431f', 9),
+    track: stroke({ w: 640, h: 60, color: '#0b0a14', seed: 31, dry: 0.1, taper: 0.3, alpha: 0.75 }), stain: stroke({ w: 560, h: 200, color: '#13111d', seed: 73, dry: 0.34, taper: 0.08, alpha: 0.8 }), strip: stroke({ w: 1200, h: 84, color: '#13111d', seed: 41, dry: 0.14, taper: 0.05, alpha: 0.84 }), veil: stroke({ w: 640, h: 130, color: '#13111d', seed: 88, dry: 0.3, taper: 0.1, alpha: 0.8 }),
+    puddle: blot(260, 260, '#13111d', 3, 0.66, 0.05), ring: loop('#ffd98a', 5), 'ring-ink': loop('#a8431f', 9),
     tape: tape(170, 44, 4), 'tape-b': tape(150, 40, 9, '#b9cfc4'), 'wipe': stroke({ w: 900, h: 700, color: '#131a42', seed: 51, dry: 0.36, taper: 0 }),
   };
   await Promise.all(Object.entries(set).map(async ([k, c]) => { const u = await url(c); if (signal.aborted) URL.revokeObjectURL(u); else { root.style.setProperty(`--mw-${k}`, `url("${u}")`); signal.addEventListener('abort', () => URL.revokeObjectURL(u)); } }));

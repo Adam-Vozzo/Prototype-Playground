@@ -2,6 +2,7 @@ import { fractions, roadFrame } from '../core/fractions';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { Leg } from '../core/leg';
 import type { CarState, CarStats, DriveInput, Mods, SimEvent } from '../core/types';
+import { carry, led } from './road';
 
 export const DT = 1 / 120;
 export const CAR_LENGTH = 4.4, CAR_WIDTH = 1.78;
@@ -46,6 +47,10 @@ export class Rig {
   grace = 9;
   /** Seconds since it last touched a barrier, and how hard: bouncing along one is a single scrape. */
   touched = 9; touch = 0;
+  /** The same for other cars: leaning on one is a single bump. */
+  bumped = 9; bump = 0;
+  /** Seconds along a barrier that haven't been paid for yet. */
+  rub = 0;
   constructor() { fractions(this, WHOLE); }
 }
 
@@ -56,7 +61,7 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const S = c.stats, leg = c.leg, W = leg.spec.weather, f = leg.at(c.s, F);
   let V = Math.max(0.01, Math.hypot(c.vs, c.vd)), course = V < 0.5 ? 0 : Math.atan2(c.vd, c.vs);
   const heavy = Math.sqrt(S.mass / 1100), tunnel = leg.inTunnel(c.s), wet = tunnel ? W.wet * 0.25 : W.wet, rain = tunnel ? 0 : W.rain;
-  R.grace += DT; R.touched += DT;
+  R.grace += DT; R.touched += DT; R.bumped += DT;
 
   // ── hands on the wheel ──
   const x0 = c.steer, wantX = clamp(input.steer, -1, 1), back = Math.abs(wantX) < Math.abs(x0) || wantX * x0 < 0;
@@ -83,8 +88,8 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const need = (V * V * G.curv) / Math.max(0.3, 1 - c.d * G.curv) - camber;
   // Once you've turned in, letting the wheel go keeps most of that bend for a moment: on a keyboard, a corner is a few presses rather than a drum roll.
   R.held = x * Math.sign(need) > 0.35 ? Math.min(1, R.held + 5 * DT) : R.held * Math.exp(-DT / (x * need < 0 ? 0.15 : 1));
-  const line = FOLLOW + 5.5 * R.held, help = clamp(need, -line, line) * (1 - 0.8 * ax);
-  const settle = clamp((-V * Math.sin(course)) / (0.22 * heavy), -steady * 0.9, steady * 0.9) * (1 - ax) * (1 - ax);
+  const line = FOLLOW + 5.5 * R.held + 7 * led(leg, c.s), flow = carry(leg, c.s, c.d, V), help = clamp(need, -line, line) * (1 - 0.8 * ax);
+  const settle = clamp((flow - V * Math.sin(course)) / (0.22 * heavy), -steady * 0.9, steady * 0.9) * (1 - ax) * (1 - ax);
   let ask = x * most * 1.06 + help + settle;
   // Nobody means to drive into a barrier. Let go, or steer away, and the car helps you miss it; keep the wheel over and it's yours.
   const out = Math.sign(c.vd), room = f.half - CAR_WIDTH / 2 - 0.3 - c.d * out;
@@ -116,7 +121,7 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
       const good = R.clean && R.time > 0.4 && V > 11, worth = clamp((R.time - 0.2) * 0.55 + R.deep * 0.8, 0, 1.6);
       R.way = 0; R.want = 0; R.fade = 0.7;
       say({ t: 'slide', on: false, time: R.time, score: Math.round(R.time * 100 * (0.5 + R.deep) * (V / 30)) });
-      if (good) { R.shove += (1.2 + 2.6 * worth) * M.slideKick; R.free = Math.max(R.free, M.slideFree); say({ t: 'kick', power: clamp(worth / 1.4, 0.2, 1), why: 'slide' }); }
+      if (good) { R.shove += (2 + 2.6 * worth) * M.slideKick; R.free = Math.max(R.free, M.slideFree); say({ t: 'kick', power: clamp(worth / 1.4, 0.2, 1), why: 'slide' }); }
       R.time = 0;
     }
   }
@@ -127,7 +132,8 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
     // Sideways the tyres are past their best but the whole car pushes round. Left alone, it goes the way the bend goes.
     const all = steady * 1.08 * M.slideGrip, along = clamp(need * R.way, 0, 0.86 * all), calm = clamp((-V * Math.sin(course)) / 0.45, -0.4 * all, 0.4 * all) * (1 - ax);
     ask = R.way * (into > 0 ? lerp(along, all, into) : lerp(along, -0.4 * all, Math.min(1, -into * 1.1))) + calm;
-    scrub += mu * 0.55 * Math.abs(Math.sin(R.angle)) * M.slideScrub + (input.slide ? 3.5 : 0);
+    // Stepping out is what costs: you feel it bite as the tail comes round, then the angle holds its speed.
+    scrub += (mu * 0.55 * Math.abs(Math.sin(R.angle)) + 5 * clamp(R.spin * R.way, 0, 2.5) * clamp(V / 30, 0.4, 1.5)) * M.slideScrub + (input.slide ? 3.5 : 0);
     R.deep = Math.max(R.deep, Math.abs(R.angle));
   } else {
     scrub += 1.7 * Math.min(1, use * use) * (0.4 + 0.6 * fast);

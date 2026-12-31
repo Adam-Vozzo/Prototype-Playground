@@ -259,7 +259,7 @@ def poly3(pts, tag, n=None):
 LEVEL = [0]     # how plainly to build: 0 up close, 1 traffic, 2 traffic a long way off
 def rbox(c, size, r=0.01, tag='trim', taper=(1, 1), rot=None):
     """Box with rounded (one chamfer, smooth-shaded) edges. taper = scale of the top face in x and z."""
-    h = np.array(size, float) / 2; plain = LEVEL[0] == 2 or LEVEL[0] and h.min() < .055; r = 0 if plain else min(r, h.min() * 0.98); P, N = [], []
+    h = np.array(size, float) / 2; plain = LEVEL[0] == 2 or LEVEL[0] and (h.min() < .055 or r < .005); r = 0 if plain else min(r, h.min() * 0.98); P, N = [], []
     def p(sx, sy, sz, ax):  # corner point on the face normal to axis ax
         s = np.array([sx, sy, sz], float); v = s * (h - r); v[ax] = s[ax] * h[ax]
         if taper != (1, 1): k = (v[1] / h[1] + 1) / 2; v[0] *= lerp(1, taper[0], k); v[2] *= lerp(1, taper[1], k)
@@ -426,7 +426,7 @@ class Cabin:
 def poly(*pts): return Polygon(pts)
 def rpoly(pts, r):
     """Polygon with rounded corners."""
-    p = Polygon(pts); return p.buffer(-r, join_style='mitre').buffer(r, quad_segs=3)
+    p = Polygon(pts); return p.buffer(-r, join_style='mitre').buffer(r, quad_segs=(3, 2, 1)[LEVEL[0]])
 def rrect(x0, y0, x1, y1, r=0.01): return rpoly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], r)
 def disc(x, y, r, n=32): return Polygon([(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)])
 def line(pts, w=0.006): return LineString(pts).buffer(w / 2, cap_style='flat', join_style='mitre')
@@ -461,3 +461,8 @@ def glyphs(text, size, font='/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf'
     out = affinity.translate(out, -(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2)
     if bold: out = out.buffer(bold, join_style='mitre')
     return out.simplify(size * (.018, .02 if size < .11 else .045, .035 if size < .11 else .07)[LEVEL[0]])
+
+def swap(near, far, mm):
+    """Lettering while a pixel covers less than `mm` millimetres of it, one simple mark from any further. See celMaterial."""
+    if LEVEL[0] == 2: return far
+    k = max(1, min(39, round(mm / 2))); re = lambda s, b: Soup(s.P, s.N, [f"{t.split('@')[0]}@{b + k}" for t in s.tag]); return total(re(near, 100), re(far, 140))

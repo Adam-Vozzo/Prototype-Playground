@@ -7,7 +7,7 @@ import type { Rgb } from '../core/types';
  */
 export const K = {
   PLAIN: 0, CONCRETE: 1, METAL: 2, GLASS: 3, WOOD: 4, PLASTER: 5, TILE: 6,
-  ASPHALT: 20, MARKING: 21, SIGN: 22, PARAPET: 23, STEEL: 24, PANEL: 25, BORE: 26, DECAL: 27, REFLECT: 28, BLOCKS: 29, UNDERSIDE: 30, VERGE: 31, POOL: 32, FLASH: 33, LENS: 34,
+  ASPHALT: 20, MARKING: 21, SIGN: 22, PARAPET: 23, STEEL: 24, PANEL: 25, BORE: 26, DECAL: 27, REFLECT: 28, BLOCKS: 29, UNDERSIDE: 30, VERGE: 31, POOL: 32, FLASH: 33, LENS: 34, IVY: 35,
   WINDOWS: 40, OFFICE: 41, FLATS: 42, SHOPS: 43, CITYSIGN: 44, STAIRS: 45, CORRUGATED: 46, CONTAINER: 47, LATTICE: 48, TRAIN: 49, SEA: 50, STREETS: 51, ROOFTILE: 52, BLINK: 53, WALL: 54, HULL: 55, TREES: 56, YARD: 57, TOWER: 58, STEAM: 59,
   FOLIAGE: 60, GRASS: 61, ROCK: 62, WATER: 63, BARK: 64,
   // CARD: a leaf-atlas picture that turns to face you (surfaces/nature.ts). SOIL: forest floor. BRINE: open water, uv = metres along, metres off shore. FALL: falling water. WIRE: a line that never gets thinner than a pixel.
@@ -39,7 +39,9 @@ export class Mesher {
   private t = new Uint8ClampedArray(this.room * 4); private i = new Uint8ClampedArray(this.room * 4); private r = new Float32Array(this.room * 3);
   private brush: Brush = { color: [1, 1, 1] };
   private road: [number, number, number] = [0, 99, 0];
-  constructor(readonly origin: THREE.Vector3) {}
+  constructor(public origin: THREE.Vector3) {}
+  /** Start afresh somewhere else, keeping the room it has grown: nothing to allocate for the next one. */
+  reset(origin: THREE.Vector3): this { this.origin = origin; this.size = 0; return this.use({ color: [1, 1, 1] }).near(0, 99, 0); }
   get empty(): boolean { return this.size === 0; }
   get triangles(): number { return this.size / 3; }
   use(b: Brush): this { this.brush = b; return this; }
@@ -79,6 +81,14 @@ export class Mesher {
     if (faces.top) this.quad(E, F, G, H);
     if (faces.bottom) this.quad(D, C, B, A);
   }
+  /** What build() copies, uncopied: these look straight into the mesher's own memory, so they're good until its next reset(). */
+  views(): Record<'position' | 'normal' | 'uv' | 'aTint' | 'aInfo' | 'aRoad', THREE.BufferAttribute> {
+    const n = this.size, A = THREE.BufferAttribute, bytes = (a: Uint8ClampedArray): Uint8Array => new Uint8Array(a.buffer, 0, n * 4);
+    return {
+      position: new A(this.p.subarray(0, n * 3), 3), normal: new A(this.n.subarray(0, n * 3), 3, true), uv: new A(this.u.subarray(0, n * 2), 2),
+      aTint: new A(bytes(this.t), 4, true), aInfo: new A(bytes(this.i), 4, true), aRoad: new A(this.r.subarray(0, n * 3), 3),
+    };
+  }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(), n = this.size;
     g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, n * 3), 3));
@@ -95,8 +105,10 @@ export class Mesher {
 /** Collects lights to be drawn as soft painted sprites: position, colour, size in metres, and how far they smear down a wet road. */
 export class Glows {
   readonly at: number[] = []; readonly color: number[] = []; readonly size: number[] = [];
+  /** Per light, the seed of the sign it belongs to (see napping() in materials.ts), or 1: burns all night. */
+  readonly seed: number[] = []; whose = 1;
   constructor(readonly origin: THREE.Vector3) {}
   add(p: ArrayLike<number>, color: Rgb, size: number, streak = 1): void {
-    this.at.push(p[0]! - this.origin.x, p[1]! - this.origin.y, p[2]! - this.origin.z); this.color.push(...color); this.size.push(size, streak);
+    this.at.push(p[0]! - this.origin.x, p[1]! - this.origin.y, p[2]! - this.origin.z); this.color.push(...color); this.size.push(size, streak); this.seed.push(this.whose);
   }
 }
