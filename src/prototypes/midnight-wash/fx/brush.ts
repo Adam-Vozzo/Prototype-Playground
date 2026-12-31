@@ -65,10 +65,10 @@ in vec4 iAt, iAxis, iCol, iRoad, iLife;
 uniform float uFrame, uAspect;
 vec3 vWorld; // where the light is asked for
 ${LIGHT}${BEYOND}
-out vec2 vQ; out vec3 vLit, vShade, vHue; flat out vec4 vInfo; flat out vec2 vTurn; flat out float vKind; out float vAlpha;
+out vec2 vQ; out vec3 vLit, vShade, vHue; flat out vec4 vInfo; flat out vec2 vTurn; flat out float vKind; out float vAlpha, vFoot;
 void main() {
   float kind = floor(iAxis.w + 0.5), size = iAt.w; vec2 q = position.xy; vQ = q; vKind = kind;
-  vInfo = vec4(iLife.x, iRoad.w, floor(uFrame + iRoad.w * 7.0), iLife.w); vTurn = vec2(cos(iLife.y), sin(iLife.y)); vHue = iCol.rgb; vAlpha = iCol.a;
+  vInfo = vec4(iLife.x, iRoad.w, floor(uFrame + iRoad.w * 7.0), iLife.w); vTurn = vec2(cos(iLife.y), sin(iLife.y)); vHue = iCol.rgb; vAlpha = iCol.a; vFoot = 1.0;
   vec3 toEye = cameraPosition - iAt.xyz; float dist = length(toEye);
   if (kind > 29.5) {
     // iAt: x, y, to x, to y, in halves of the picture's short side · iAxis.x: half width
@@ -93,6 +93,8 @@ void main() {
     vec3 fwd = normalize(iAxis.xyz), side = normalize(cross(fwd, uRoadUp));
     w = iAt.xyz + (fwd * q.y * iLife.z + side * q.x) * size;
   }
+  // A glow low over the road is gone by the time its card would be cut off by it.
+  if (kind == ${S.HALO}.0 || kind == ${S.DISC}.0) vFoot = (iRoad.z + dot(w - iAt.xyz, uRoadUp)) / max(0.15, min(size * 0.55, iRoad.z * 0.9));
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
   // Dust from a knock stays where it is; so does smoke squeezed against a wall.
   bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.SHEET}.0 || kind == ${S.FAN}.0 || kind == ${S.AIR}.0 || kind == ${S.SWISH}.0; // air and water never pass in front of a car · a wide sheet would sink into a banked road
@@ -204,7 +206,7 @@ void main() {
 
 export const LIGHT_FRAG = /* glsl */ `
 precision highp float;
-in vec2 vQ; in vec3 vLit, vShade, vHue; flat in vec4 vInfo; flat in vec2 vTurn; flat in float vKind; in float vAlpha;
+in vec2 vQ; in vec3 vLit, vShade, vHue; flat in vec4 vInfo; flat in vec2 vTurn; flat in float vKind; in float vAlpha, vFoot;
 ${NOISE}${PAINT_OUT}
 void main() {
   vec2 q = vQ; float t = vInfo.x, seed = vInfo.y, fr = vInfo.z, y = q.y * 0.5 + 0.5; int k = int(vKind + 0.5);
@@ -236,10 +238,10 @@ void main() {
     float r2 = dot(q, q), low = smoothstep(0.12, -0.3, q.y); if (r2 > 1.0) discard; vec2 e = q * vec2(1.0, q.y < 0.0 ? 0.8 : 1.15);
     float d2 = dot(e, e), n = vnoise(q * 2.2 + seed * 30.0 + fr * 0.03), rest = (1.0 - r2) * (1.0 - r2);
     float glow = (0.34 * exp(-16.0 * d2) + 0.2 * exp(-4.5 * d2) * (0.7 + 0.6 * n)) * (0.7 + 0.5 * low) * rest;
-    float g = glow * vAlpha; if (g < 0.002) discard; oColor = vec4(vHue * g, g * 0.2); oGuide = vec4(0.0);
+    float g = glow * vAlpha * smoothstep(0.0, 1.0, vFoot); if (g < 0.002) discard; oColor = vec4(vHue * g, g * 0.2); oGuide = vec4(0.0);
   } else if (k == ${S.DISC}) {
     // A lamp in fog: a disc of lit paper with a paler one inside it, the lamp itself a dot.
-    float r = length(q) + (vnoise(q * 2.5 + seed * 20.0) - 0.5) * 0.06, g = (0.17 * smoothstep(1.0, 0.86, r) + 0.26 * smoothstep(0.56, 0.42, r) + 0.9 * smoothstep(0.2, 0.08, r)) * vAlpha;
+    float r = length(q) + (vnoise(q * 2.5 + seed * 20.0) - 0.5) * 0.06, g = (0.17 * smoothstep(1.0, 0.72, r) + 0.24 * smoothstep(0.6, 0.34, r) + 0.9 * smoothstep(0.2, 0.08, r)) * vAlpha * smoothstep(0.0, 1.0, vFoot);
     if (g < 0.003) discard; oColor = vec4(mix(vHue, vHue * vec3(1.5, 4.0, 3.0), smoothstep(0.2, 0.05, r)) * g, g * 0.5); oGuide = vec4(0.0);
   } else if (k == ${S.POUR}) {
     // Rain in the light of a lamp: curtains of fine slanting strokes, thick and thin by turns, that only show where the light falls. t: how hard it rains.
