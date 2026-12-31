@@ -49,7 +49,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'title-kept': { const r = new Run(48213, { car: 'hachi' }); game.use(r); game.kept = r.pack(game.sim); game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break; }
     case 'goal': go(new Run(1996, { car: 'hachi', first: true }), 40, 0.8, 25); break;
     case 'lead': case 'won': case 'lost': {
-      go(road(6, 'bayshore', 'duel', 'rin'), 500, 1.2, 46, () => { meet(name === 'lost' ? 34 : -19, true); game.sim.quiet = true; game.sim.traffic.length = 0; }); const D = game.sim.duel; D.you = 74; D.them = 41;
+      go(road(6, 'bayshore', 'duel', 'rin'), 500, 1.2, 46, () => { meet(name === 'lost' ? 34 : -30, true); game.sim.quiet = true; game.sim.traffic.length = 0; }); const D = game.sim.duel; D.you = 74; D.them = 41;
       if (name !== 'lead') { D.time = 20; if (name === 'won') D.them = 0; else D.you = 0; } for (let i = 0; i < 40; i++) p.tick(1 / 60); break;
     }
     case 'crash': go(road(6, 'bayshore', 'cruise'), 500, 0.4, 50, () => { const S = game.sim; S.traffic.length = 0; S.car.d = S.car.leg.lane(1); S.car.body = 4; S.put(16, 1, 'truck'); }); for (let i = 0; i < 100; i++) p.tick(1 / 60); break;
@@ -73,7 +73,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'parking': { const r = road(7, 'inner', 'parking', undefined, { length: 1100 }); go(r, 380, 0.05); r.cash = 23400; if (game.phase !== 'parking') game.go('parking'); p.tick(1 / 60); break; }
     case 'pause': go(road(5, 'bayshore', 'cruise'), 700, 0.6); ui.peek('pause'); break;
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
-    case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '' }; over(r, 238, 'over'); break; }
+    case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41, had: 22 } }; game.news.weld = true; game.save.welds = 2; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }
     case 'sunrise': case 'sunrise-pager': case 'morning': {
       const r = night(13, [null, 'win', 'rest', 'win', 'cargo', 'win', 'rest', 'win', 'win', 'caught', 'win', 'win']); r.ended = { how: 'dawn', at: '' };

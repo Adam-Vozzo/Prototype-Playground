@@ -5,7 +5,7 @@ import type { Input } from '../core/input';
 import { clamp, damp } from '../core/rng';
 import type { LegKind, LegSpec } from '../core/types';
 import type { Game } from '../game';
-import { legNo, LEGS, PLACES } from '../run/night';
+import { inFog, legNo, LEGS, PLACES } from '../run/night';
 import type { Page } from '../run/pager';
 import { clockText, type Moment, type Stakes, yen } from '../run/run';
 import { type Rival, rivalById } from '../run/rivals';
@@ -168,8 +168,8 @@ export class Hud {
   }
   private told = false; private choosing = false; private pageHeld: Page | null = null;
   private road(s: LegSpec, i: number): HTMLElement {
-    const rain = s.weather.rain > 0.2, fog = s.weather.fog > 0.45, sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
-    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}${tag.length > 11 ? ' is-long' : ''}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog'));
+    const rain = s.weather.rain > 0.2, fog = inFog(s), sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
+    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}${tag.length > 11 ? ' is-long' : ''}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog x2'));
   }
 
   private stakes(s: Stakes): void {

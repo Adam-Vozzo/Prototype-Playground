@@ -42,7 +42,7 @@ export class Looks {
   village(from: number, to: number): Look[] { const l: Look[] = []; for (let s = from + 12; s < to - 8; s += 24) l.push(this.at(s, -this.P.sea as -1 | 1, 9, 3, 135)); return l; }
   inn(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 8.4, 3.5, 230)]; }
   cottage(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 6.4, 2, 95)]; }
-  small(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 2.6, 1.6, 65)]; }
+  small(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 2.6, 1.6, 45)]; }
   boat(s: number): Look[] { return [{ ...this.at(s, this.P.sea, BOAT, 2.5, 190, true), wide: 0.4 }]; }
   lanterns(from: number, to: number): Look[] { const l: Look[] = []; for (let s = from + 8; s < to; s += 24) l.push(this.at(s, -this.P.sea as -1 | 1, 1.1, 5, 150)); return l; }
   row(from: number, to: number): Look[] { return [this.at((from + to) / 2, this.P.sea, 4.2, 3, 100)]; }

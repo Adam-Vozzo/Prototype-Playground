@@ -104,9 +104,9 @@ export function* planning(leg: Leg): Generator<void, Shore> {
   for (let n = 0; n < 30; n++) {
     yield; const [a, b] = L.gap(2, L.last - 5); if (b - a < 4) break; const x = a * 20, y = b * 20; let top = 0.9, kind = '', at = 0;
     for (let s = x + 60; s < y + 260; s += 20) if (L.water(s)) { const v = L.add(L.boat(s), false) * stale('boat', s); if (v > top) { top = v; kind = 'boat'; at = s; } }
-    yield; for (let s = x + 40; s < y + 160; s += 20) if (row(s, HAMLET)) { const v = L.add(L.village(s, s + HAMLET), false) * 0.8 * stale('hamlet', s); if (v > top) { top = v; kind = 'hamlet'; at = s; } if (!P.strung && s > 500 && s < leg.length - 600) { const w = L.add(L.lanterns(s, s + 80), false) * 1.2; if (w > top) { top = w; kind = 'strung'; at = s; } } }
+    yield; for (let s = x + 40; s < y + 160; s += 20) if (row(s, HAMLET)) { const v = L.add(L.village(s, s + HAMLET), false) * stale('hamlet', s); if (v > top) { top = v; kind = 'hamlet'; at = s; } if (!P.strung && s > 500 && s < leg.length - 600) { const w = L.add(L.lanterns(s, s + 80), false) * 1.2; if (w > top) { top = w; kind = 'strung'; at = s; } } }
     yield; for (let s = x + 40; s < y + 120; s += 20) if (homely(s, 9)) { const v = L.add(L.cottage(s), false) * 1.15 * stale('cottage', s); if (v > top) { top = v; kind = 'cottage'; at = s; } }
-    yield; for (let s = Math.ceil((x + 20) / 34) * 34 + 17; s < y + 80; s += 34) if (homely(s, 6)) { const v = L.add(L.small(s), false) * 1.1 * stale('small', s); if (v > top) { top = v; kind = 'small'; at = s; } }
+    yield; for (let s = Math.ceil((x + 20) / 34) * 34 + 17; s < y + 80; s += 34) if (homely(s, 6)) { const v = L.add(L.small(s), false) * 0.8 * stale('small', s); if (v > top) { top = v; kind = 'small'; at = s; } }
     if (!kind) { L.lit.fill(1, a, b); continue; } // nowhere to put one: leave it dark
     put.set(kind, at);
     if (kind === 'boat') { P.sights.push({ kind: 'boat', s: at, out: BOAT, room: 0 }); L.add(L.boat(at), true); }

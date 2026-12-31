@@ -210,11 +210,11 @@ export function endPage(d: Desk): HTMLElement {
   const names = run.beaten.map((id) => rivalById(id));
   return el(`mw-page mw-end${dawn ? ' is-dawn' : ''}`, el('mw-sheet mw-ledger', el('mw-map', map, wide && innerHeight > 520 && el('mw-kit', carSketch(run.car, carById(run.car).paints[d.game.save.paint[run.car] ?? 0]!.rgb, 200), el('', text('h3', '', 'On the car'), text('p', '', run.fitted().map((p) => p.name).join(', ') || 'Nothing. Not one part.'), run.habits().length > 0 && text('p', 'mw-trait', run.habits().map((t) => HABITS[t].name).join(', '))))),
     el('mw-tale', heading(title, quote),
+      // Something always comes home with you.
+      e.by && el('mw-key-got mw-home', stamp([...e.by.jp].slice(0, 2).join(''), 40), el('', text('b', '', `Next time ${e.by.name} starts ${down(d, e.by.id)}% down`), text('span', '', WEAK[e.by.id] ?? ''))),
+      e.how === 'wrecked' && el('mw-key-got mw-home', icon(Wrench, 26), el('', text('b', '', news.weld ? 'He welds something back on' : 'No room left to weld'), text('span', '', welds(d.game.save.welds)))),
       el('mw-stats', stat('Out until', clockText(run.clock)), stat('Driven', `${run.km.toFixed(1)} km`), stat('Near misses', `${run.near}, best ${run.bestChain} in a row`), stat('Earned', `¥${yen(run.earned)}`)),
       names.length > 0 && el('mw-beaten', ...names.map((r) => el('mw-beaten-one', stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), 34), text('span', '', r.name)))),
-      // Something always comes home with you.
-      e.by && el('mw-key-got', stamp([...e.by.jp].slice(0, 2).join(''), 40), el('', text('b', '', `Next time ${e.by.name} starts ${down(d, e.by.id)}% down`), text('span', '', WEAK[e.by.id] ?? ''))),
-      e.how === 'wrecked' && el('mw-key-got', icon(Wrench, 26), el('', text('b', '', news.weld ? 'He welds something back on' : 'No room left to weld'), text('span', '', welds(d.game.save.welds)))),
       ...news.cars.map((c) => el('mw-key-got', carSketch(c.id, c.paints[0]!.rgb, 96), el('', text('b', '', `New keys: ${c.name}`), text('span', '', `${c.deed}. Done.`)))),
       news.best && !dawn && text('p', 'mw-quiet', 'Your furthest night yet.'), !dawn && el('mw-goodnight', pagerFace(GOODNIGHT)),
       el('mw-foot', button('Another night', () => { d.click('pick'); d.begin(); }, { kind: 'go', auto: true }), button('Garage', () => { d.click('page'); d.garage(); }, { kind: 'slip', icon: CarFront }), library()), share(run.seed))));

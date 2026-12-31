@@ -17,6 +17,8 @@ export function legSpec(id: string, seed: number, place: PlaceId, kind: LegKind,
   return { id, seed, place, kind, clock, length: l.length, lanes: l.lanes, twoWay: l.twoWay, twist: l.twist, sign: l.sign, tunnels: [], weather: { rain: 0, wet: 0.35, fog: 0 }, ...over };
 }
 
+/** Thick enough that the gantry says so, and that nobody saw how close that was: near misses pay double and fill half as much nerve again. */
+export const inFog = (s: LegSpec): boolean => s.weather.fog > 0.45 && s.kind !== 'parking';
 export const LEGS = 12;
 /** Minutes after 21:00 when each leg starts, and when the last one ends. Acts end at 23:30, 03:00 and 05:00. */
 export const CLOCK = [0, 32, 70, 108, 150, 200, 252, 306, 360, 392, 420, 446, 480];
@@ -63,12 +65,15 @@ export type Opening = 'first' | 'plain' | 'any';
 export class Night implements RoutePlan {
   readonly first: LegSpec;
   private front: Front;
+  /** Forks where one of the two roads is lost in fog, whatever kind of place it is. */
+  private foggy: Set<number>;
   private made = new Map<string, LegSpec[]>();
   private specs = new Map<string, LegSpec>();
   constructor(readonly seed: number, opening: Opening = 'any') {
     const r = new Rng(hash('weather', seed)), from = r.range(60, 300);
     // The very first night starts dry and gets one good downpour in act two.
     this.front = opening === 'first' ? { from: 210, to: 330, power: 0.8 } : r.chance(0.85) ? { from, to: from + r.range(80, 170), power: r.range(0.5, 1) } : { from: 999, to: 999, power: 0 };
+    const mist = new Rng(hash('fog', seed)); this.foggy = new Set([mist.pick([3, 5, 6]), mist.pick([7, 9, 10]), mist.pick([2, 4, 8, 11])]); if (opening === 'first') this.foggy = new Set([3, 7, 10]);
     const road = { length: 3000, weather: { rain: 0, wet: 0.4, fog: 0 } };
     this.first = opening === 'plain' ? legSpec('0', hash('first', seed), 'bayshore', 'cruise', 0, road) : opening === 'first' ? legSpec('0', hash('first', seed), 'bayshore', 'duel', 0, { ...road, length: 3400, rival: 'aoi' }) : this.open();
     this.specs.set('0', this.first);
@@ -98,11 +103,12 @@ export class Night implements RoutePlan {
     if (n > LEGS + 1) return [];
     // The road into the morning.
     if (n === LEGS + 1) return [legSpec(`${id}.0`, r.int(1, 1e9), 'coast', 'cruise', CLOCK[LEGS]!, { length: 6000, weather: { rain: 0, wet: 0.45, fog: 0.1 } })];
-    const clock = CLOCK[n - 1]!, act = actOf(n);
+    const clock = CLOCK[n - 1]!, act = actOf(n), lost = this.foggy.has(n) ? hash(`fog${id}`, this.seed) % 2 : -1;
     const make = (i: number, place: PlaceId, kind: LegKind, rival?: string): LegSpec => {
       const q = r.fork(`leg${i}`), who = rival ? rivalById(rival) : null;
       const weather = pickWeather(q, place, clock, this.front, who?.sky === 'clear');
       if (who?.sky === 'rain' && weather.rain < 0.5) { weather.rain = q.range(0.6, 0.95); weather.wet = 1; }
+      if (i === lost && kind !== 'parking' && who?.sky === undefined) { weather.fog = q.range(0.62, 0.88); weather.rain = 0; weather.wet = Math.max(weather.wet, 0.55); }
       const base = PLACES[place].length, length = kind === 'parking' ? 1100 : kind === 'boss' ? base * (n === LEGS ? 1.35 : 1.25) : base * q.range(0.92, 1.1);
       return legSpec(`${id}.${i}`, q.int(1, 1e9), place, kind, clock, {
         length: Math.round(length), weather, twist: Math.min(1, PLACES[place].twist + (act - 1) * 0.12), tunnels: kind === 'parking' ? [] : tunnelsFor(q, place, length, !!who?.tags.includes('tunnel')), ...(rival && { rival }),

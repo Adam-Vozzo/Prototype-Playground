@@ -2,7 +2,7 @@ import { clamp, hash, Rng } from '../core/rng';
 import type { CarStats, LegSpec, Mods, SimEvent } from '../core/types';
 import { neutral } from '../sim/mods';
 import { BASE_STATS, Sim, type RivalSkill, type RoutePlan } from '../sim/sim';
-import { actOf, CARGO, type Cargo, legNo, LEGS, Night, PLACES } from './night';
+import { actOf, CARGO, type Cargo, inFog, legNo, LEGS, Night, PLACES } from './night';
 import { CHATS, type Chat, FRIENDS, GOODNIGHT, HOME, type Page, STILL, STRANGER, THANKS } from './pager';
 import { HABITS, type Part, partById, PARTS, type Perks, PERKS, PRICE, type Slot, SLOTS, type Tag } from './parts';
 import { type Rival, rivalById, RIVALS } from './rivals';
@@ -41,9 +41,9 @@ export interface Kept {
 /** A whole night is a lot of knocks for one car. */
 const TOUGH = 1;
 /** What each boss gives away to somebody they keep sending home: m/s flat out, cornering, share of spirit. */
-const EASE = [{ top: 3.5, corner: 0.07, spirit: 0.3 }, { top: 6, corner: 0.12, spirit: 0.42 }, { top: 5.5, corner: 0.1, spirit: 0.42 }];
+const EASE = [{ top: 3.5, corner: 0.07, spirit: 0.3 }, { top: 7, corner: 0.26, spirit: 0.5 }, { top: 7, corner: 0.15, spirit: 0.5 }];
 /** How much of that a stranger gets, and how much more for every time you've lost to them and not won since. */
-const STRANGERS = [0.5, 0.15, 0], LESSON = 0.32;
+const STRANGERS = [0.5, 0.18, 0], LESSON = 0.42;
 /** Each wreck, the tow truck driver welds something back on better than it was. */
 export const WELDS = 4, WELD = 0.08;
 
@@ -104,6 +104,7 @@ export class Run {
     const base = neutral(), out = neutral();
     for (const s of this.sources()) for (const [k, v] of Object.entries(s.mods ?? {})) out[k as keyof Mods] += v - base[k as keyof Mods];
     for (const k of Object.keys(out) as (keyof Mods)[]) if (base[k] === 1) out[k] = Math.max(0.1, out[k]);
+    if (inFog(this.leg)) out.nearNerve *= 1.5;
     return out;
   }
   perks(): Perks {
@@ -170,6 +171,9 @@ export class Run {
   }
   /** What a road is worth, for the map and the regulars' talk; `tag` is only what the gantry over the road can't say. Works for any leg, driven or not. */
   worth(spec: LegSpec): { what: string; get: string; tag: string } {
+    const w = this.what(spec); return inFog(spec) ? { ...w, get: `${w.get}. Fog, near misses pay double` } : w;
+  }
+  private what(spec: LegSpec): { what: string; get: string; tag: string } {
     const act = actOf(legNo(spec.id)), who = spec.rival ? rivalById(spec.rival) : null;
     switch (spec.kind) {
       case 'boss': return { what: who!.name, get: 'Win, or go home', tag: who!.name };
@@ -200,7 +204,7 @@ export class Run {
       case 'leg': this.arrive(sim, e.leg); break;
       case 'near': {
         this.near++; this.bestChain = Math.max(this.bestChain, e.chain);
-        this.earn((110 + Math.min(e.chain, 8) * 45) * perks.nearCash * (leg.kind === 'patrol' ? 3 : 1), 'near');
+        this.earn((110 + Math.min(e.chain, 8) * 45) * perks.nearCash * (leg.kind === 'patrol' ? 3 : 1) * (inFog(leg) ? 2 : 1), 'near');
         break;
       }
       case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas, this.bodyWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
@@ -240,6 +244,7 @@ export class Run {
   }
 
   private arrive(sim: Sim, spec: LegSpec): void {
+    const mist = this.trail.length > 0 && inFog(this.leg);
     // Finish off the road just driven.
     const was = this.trail[this.trail.length - 1], again = was?.spec.id === spec.id;
     if (was && was.spec.id !== spec.id) {
@@ -269,6 +274,8 @@ export class Run {
       if (a && b && c && d) { const g = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[1] - c[1], d[0] - c[0]), cos = Math.cos(g), sin = Math.sin(g); this.fit_ = { cos, sin, x: a[0] - (c[0] * cos - c[1] * sin), z: a[1] - (c[0] * sin + c[1] * cos) }; }
     } else { const f = this.fit_; this.trail.push({ spec, pts: pts.map(([x, z]) => [x * f.cos - z * f.sin + f.x, x * f.sin + z * f.cos + f.z]) }); }
     if (spec.id === '0' && this.with_.first && !again) this.said.push({ t: 'goal' });
+    if (inFog(spec) !== mist || inFog(spec)) sim.fit(this.stats(), this.mods());
+    if (inFog(spec)) this.said.push({ t: 'note', text: 'Fog. Near misses pay double and fill more nerve.' });
     if (spec.kind === 'courier') { this.cargo = cargoFor(spec); this.said.push({ t: 'note', text: `On the passenger seat: ${this.cargo.name}.` }); }
     if (spec.rival) {
       this.stakes = this.stake(spec.rival); this.open_.set(spec.rival, this.stakes); if (!this.metNow.includes(spec.rival)) this.metNow.push(spec.rival);

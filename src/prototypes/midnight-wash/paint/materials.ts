@@ -226,6 +226,12 @@ void main() {
     float k = min(1.0, pow(s.gloss, 0.46) * mix(0.56, 1.0, graze) * mix(0.66 + 0.5 * smoothstep(0.35, 0.6, stroke.r), 1.15, puddle));
     lit = lit * (1.0 - min(0.75, k * 0.65)) + min(seen, vec3(3.0)) * k; shine = clamp(max(seen.r, max(seen.g, seen.b)) * k - 0.35, 0.0, 1.0) * 0.3;
   }
+  // Fog or rain in the black hours: the picture steps back from you, darkest at your feet, paler with every layer. What has light on it stays out of that, and keeps its colour.
+  float deep = black * max(uFog, 0.6 * uRain) * (said ? 0.4 : 1.0);
+  if (deep > 0.01) {
+    float has = smoothstep(0.08, 0.32, max(lit.r, max(lit.g, lit.b))); lit *= mix(1.0, 0.42 + 0.58 * smoothstep(12.0, 105.0, vDist), deep * (1.0 - has));
+    lit = max(mix(vec3(dot(lit, vec3(0.3, 0.56, 0.14))), lit, 1.0 + 0.3 * deep * has), 0.0);
+  }
   // ── Air: far things are fewer, paler, cooler washes, palest at their feet.
   float feet = near ? 0.0 : exp(-max(0.0, vWorld.y - uRoadAt.y + 6.0) * 0.045);
   float thick = vDist;
@@ -344,11 +350,14 @@ void main() {
     float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - hurt * 0.44;
     tint = mix(tint, tint * 0.42 + vec3(0.05, 0.045, 0.05), cut(s, e) * 0.85); tint = mix(tint, vec3(0.42, 0.43, 0.46), cut(s, e + 0.13));
   }
+  // White paint in the dark is white by its hue, not its brightness: clean and cool, its planes set apart, and warm again under a lamp.
+  float most = max(tint.r, max(tint.g, tint.b)), white = part == 0 ? dark * (1.0 - smoothstep(0.1, 0.32, 1.0 - min(tint.r, min(tint.g, tint.b)) / max(most, 0.01))) * smoothstep(0.4, 0.7, most) * (1.0 - smoothstep(0.1, 0.5, dot(lamp + beamed, vec3(0.3, 0.5, 0.2)))) : 0.0;
+  light = mix(light, vec3(0.8, 1.0, 1.28) * dot(light, vec3(0.3, 0.5, 0.2)) * mix(0.8, mix(1.2, 1.4, cut(up, 0.4)), cut(up, -0.16)), white); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.7 * white);
   vec3 c = tint * light, glow = vTint * vInfo.x * 2.2; float bleed = vInfo.x;
   // What a shiny side sees: a dark road, a hard horizon, the sky.
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
   if (part == 0) {
-    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62));
+    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
     c += uLamp * blob * (0.4 + 0.5 * vTint);
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
@@ -443,6 +452,8 @@ void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = leng
   // 3 to 4: only the bloom, with no bright bulb in the middle: light coming off a window or a whole tree.
   vCore = 1.0 - step(3.0, aSize.y) * step(aSize.y, 4.5);
   vDisc = aSize.y < 0.0 || aSize.y > 9.5 ? 0.0 : uFog * smoothstep(0.3, 1.6, aSize.x) * smoothstep(4.0, 2.4, aSize.x); // a lamp swells in fog; what comes off a whole shop front is wide enough already
+  // Close to you, or climbing out of the top of the picture, the disc draws back in to the lamp: overhead it would be a tan sheet over the sky and the trees.
+  { vec4 at = projectionMatrix * v; vDisc *= smoothstep(9.0, 30.0, d) * (1.0 - smoothstep(0.5, 1.05, at.y / max(at.w, 0.1))); }
   // A negative streak is a reflector: it only shows when your headlights find it.
   if (aSize.y < 0.0) { vec3 to = (modelMatrix * vec4(aAt, 1.0)).xyz - uBeamAt; float r = length(to); vC *= smoothstep(0.8, 0.97, dot(to / r, uBeamDir)) * uBeam * 1.3 * exp(-r * 0.009) * smoothstep(3.0, 12.0, r); }
   // Past 10: the same light seen in water lying (streak - 10) metres under it, drawn out towards you. Hidden by whatever stands before that patch of water.

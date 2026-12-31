@@ -79,7 +79,7 @@ export class Rival {
     }
     D.wish = clamp(you.d + this.out * (2.5 - 0.35 * K.aggression), -4.6, 4.6); D.wishWeight = 1.1;
     // A dive: later on the brakes than is wise, for one corner.
-    if (gap > -9) { D.manner.brave *= 1.03 + 0.07 * K.aggression; D.manner.room *= 0.7; }
+    if (gap > -14) { D.manner.brave *= 1.05 + 0.07 * K.aggression; D.manner.room *= 0.7; }
     if (this.planFor <= 0 || (gap < -7 && !this.open(sim))) { this.plan = 1; this.planFor = R.range(0.8, 2.4) + 2 * K.drafts * (1 - K.aggression); }
     return true;
   }
@@ -137,9 +137,9 @@ export class Rival {
       D.manner.slides = bend > 1 / 170 ? K.slides : 0;
       // Nerve: spent on going by, and on getting back to you; saved while it leads. It's the same boost as yours, and you can see it burn.
       const room = D.limit - c.speed; this.patience -= dt; this.burst -= dt;
-      const keen = (go ? 2.2 : gap < -24 || (gap < 0 && c.nerve > 75) ? 1.1 : gap < 6 ? 0.3 : gap < 22 ? 0.12 : 0.02) * (0.45 + K.nerve) * (tunnel ? 1 + 3 * K.tunnels : 1 - 0.6 * K.tunnels);
-      if (this.burst <= 0 && this.patience <= 0 && c.nerve > 22 && c.heat < 56 && room > 6 && R.chance(keen * dt * 2)) { this.burst = R.range(1.2, 2.6); this.patience = go ? R.range(1.5, 4) : R.range(3, 6); }
-      boost = this.burst > 0 && room > 3 && c.heat < 80 && !(this.slip > 0);
+      const keen = (go ? 2.2 : gap < -24 || (gap < 0 && c.nerve > 60) ? 1.4 : gap < 6 ? 0.3 : gap < 22 ? 0.12 : 0.02) * (0.45 + K.nerve) * (tunnel ? 1 + 3 * K.tunnels : 1 - 0.6 * K.tunnels);
+      if (this.burst <= 0 && this.patience <= 0 && c.nerve > 22 && c.heat < 56 && room > (gap < 2 && c.nerve > 55 ? 3 : 6) && R.chance(keen * dt * 2)) { this.burst = R.range(1.2, 2.6); this.patience = go ? R.range(1.5, 4) : R.range(3, 6); }
+      boost = this.burst > 0 && room > 1.5 && c.heat < 80 && !(this.slip > 0);
       c.nerve = Math.min(100, c.nerve + (2 + 3.2 * K.nerve + 6 * c.draft) * dt);
     }
     const seen: Seen[] = sim.seen(c), input = D.step(c, seen, dt, this.rig);
