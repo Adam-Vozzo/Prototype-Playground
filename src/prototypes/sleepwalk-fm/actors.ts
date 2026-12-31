@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { bake, ball, enamel, ink, instances, rod, shadow, v } from './shapes';
-import type { Flock } from './flock';
+import { releaseTime, type Flock } from './flock.ts';
 
 const colours = [0xff3869, 0x35ebff, 0xff8dfa, 0xa785ff, 0xff9032, 0xc5ff25];
 const black = 0x180e36,
@@ -56,7 +56,14 @@ export function crowd(scene: T.Scene) {
     600,
   );
   const shade = shadow(scene, 300);
-  const glints = instances(scene, new T.OctahedronGeometry(1), new T.MeshBasicMaterial({ color: 0xffff92 }), 300);
+  // Reuse the marker batch for five motes at release. At most two
+  // 220 ms bursts overlap at the 160 ms throw interval.
+  const glints = instances(
+    scene,
+    new T.OctahedronGeometry(1),
+    new T.MeshBasicMaterial({ color: 0xffff92 }),
+    310,
+  );
   const interference = instances(
     scene,
     new T.TorusGeometry(0.104, 0.026, 4, 12),
@@ -111,7 +118,13 @@ export function crowd(scene: T.Scene) {
     batch.setMatrixAt(batch.count++, part);
   }
 
-  return (game: Flock, yaw: number, surge: number, frame?: (x: number, z: number) => T.Matrix4) => {
+  return (
+    game: Flock,
+    yaw: number,
+    surge: number,
+    frame?: (x: number, z: number) => T.Matrix4,
+    calm = false,
+  ) => {
     for (const b of batches) b.count = 0;
     const t = game.time;
     const dt = Math.max(0, Math.min(0.1, t - prev));
@@ -150,7 +163,7 @@ export function crowd(scene: T.Scene) {
       const forward = (f.vx * Math.sin(yaw) + f.vz * Math.cos(yaw)) / Math.max(speed, 0.8);
       const turn = Math.sin(t * 0.92 + i * 7) * 0.37 + 0.62 * sideways + (f.scatter > 0 ? f.scatter * 7 : 0);
       const look = yaw + turn;
-      const flight = f.flight ? Math.max(0, (f.flight.t - 0.11) / f.flight.duration) : 0;
+      const flight = f.flight ? Math.max(0, (f.flight.t - releaseTime) / f.flight.duration) : 0;
       const flip = flight * Math.PI * 2 * (i % 2 ? 1 : -1);
       const sway = (gait === 0 ? 0.273 : 0.14) * wave * travel + salute * (i % 2 ? 0.32 : -0.32);
       const lean = 0.11 * travel * forward - 0.13 * joy - 0.12 * salute;
@@ -171,7 +184,8 @@ export function crowd(scene: T.Scene) {
       place(eyes, torso, 0, 0.023, 0.232, 1, blink * (alarm ? 1.18 : 1), 1);
       place(cheeks, torso, 0, 0, 0);
       const spring = 0.23 * Math.sin(a - 0.72) * travel + 0.114 * breathe + 0.14 * salute;
-      if (gait === 0) place(stalk, torso, 0, heights[type] - 0.047, 0, 1, 1, 1, -0.23 * travel, spring - 0.16);
+      if (gait === 0)
+        place(stalk, torso, 0, heights[type] - 0.047, 0, 1, 1, 1, -0.23 * travel, spring - 0.16);
       const lift = Math.max(joy, alarm || flying ? 1 : 0);
       const across = sideways * Math.cos(turn) - forward * Math.sin(turn);
       const along = forward * Math.cos(turn) + sideways * Math.sin(turn);
@@ -180,7 +194,19 @@ export function crowd(scene: T.Scene) {
         const raised = Math.max(lift, s === (i % 2 ? 1 : -1) ? salute : 0);
         const flap =
           raised * (1.83 + 0.33 * Math.sin(t * 22 + i)) + 0.64 + travel * (0.37 * wave * s + 0.41 * bounce);
-        place(arms, torso, s * 0.253, -0.021, 0, 0.068, 0.131, 0.068, -0.46 * travel * s * beat, s * flap, color);
+        place(
+          arms,
+          torso,
+          s * 0.253,
+          -0.021,
+          0,
+          0.068,
+          0.131,
+          0.068,
+          -0.46 * travel * s * beat,
+          s * flap,
+          color,
+        );
         const angle = -s * (0.29 + 0.37 * bounce * travel + 0.27 * lift) - spring * 0.82;
         if (gait === 1) {
           place(ears, torso, s * 0.124, 0.206, 0, 0.079, 0.208, 0.066, -0.22 * travel, angle, color);
@@ -237,6 +263,29 @@ export function crowd(scene: T.Scene) {
         place(interference, base, 0, marker, 0, 1.25, 1.25, 1.25, 1.03, 0.34 * Math.sin(t * 3 + i));
       } else if (follow || flying) {
         place(glints, base, 0, marker, 0, 0.061, 0.112, 0.061);
+      }
+      if (f.flight && !calm) {
+        const age = (f.flight.t - releaseTime) / 0.22;
+        if (age <= 0 || age >= 1) return;
+        const { via, side } = f.flight;
+        const origin = frame ? frame(via.x, via.z) : flat.makeTranslation(via.x, 0, via.z);
+        for (let j = -2; j <= 2; j++) {
+          const a = j * 1.25 + side,
+            r = 0.22 + age * 0.47;
+          const scale = (1 - age) * (0.043 + 0.012 * (j + 2));
+          place(
+            glints,
+            origin,
+            Math.cos(a) * r,
+            1.32 + age * (1.5 + j * 0.37 - age),
+            Math.sin(a) * r,
+            scale,
+            scale * 2.35,
+            scale,
+            -0.44 * Math.sin(a),
+            0.65 * Math.cos(a),
+          );
+        }
       }
     });
     for (const b of batches) {

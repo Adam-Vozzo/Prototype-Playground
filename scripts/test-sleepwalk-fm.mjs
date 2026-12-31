@@ -6,7 +6,7 @@ import { Orbit, radius, normalAt } from '../src/prototypes/sleepwalk-fm/orbit.ts
 import { Box3, Group, Raycaster, Vector3 } from 'three';
 import { velvet, trio } from '../src/prototypes/sleepwalk-fm/captains.ts';
 import { Fold } from '../src/prototypes/sleepwalk-fm/fold.ts';
-import { Flock } from '../src/prototypes/sleepwalk-fm/flock.ts';
+import { Flock, releaseTime } from '../src/prototypes/sleepwalk-fm/flock.ts';
 
 const dt = 1 / 60;
 test('the patterned mantle covers both profiles from shoulder to hem while walking', () => {
@@ -44,6 +44,51 @@ test('Velvet opens both wing eyes while calling and folds them on release', () =
     for (const wing of wings) assert.ok(wing.material.uniforms.openEye.value > 0.99);
     for (let i = 0; i < 30; i++) pose(game, i * dt, dt, false, reduced);
     for (const wing of wings) assert.ok(wing.material.uniforms.openEye.value < 0.01);
+  }
+});
+
+test('Velvet takes a breath, conducts a held whistle and settles on release', () => {
+  const stage = new Group(), game = new Flock(0);
+  const pose = velvet(stage);
+  const wing = stage.getObjectByName('Right wing').parent;
+  const torso = wing.parent.parent;
+  const heights = [], beats = [];
+  for (let i = 0; i < 130; i++) {
+    pose(game, i * dt, dt, i < 90, false);
+    heights.push(torso.position.y);
+    if (i >= 30 && i < 90) beats.push(wing.rotation.z);
+  }
+  assert.ok(Math.min(...heights.slice(0, 6)) < 0.52);
+  assert.ok(Math.max(...heights.slice(6, 20)) > 0.61);
+  assert.ok(Math.max(...beats) - Math.min(...beats) > 0.18);
+  assert.ok(Math.abs(wing.rotation.z) < 0.02);
+});
+
+test('each launch leaves the raised wing and a volley keeps a supporting boot', () => {
+  for (const reduced of [false, true]) {
+    const stage = new Group(), game = new Flock(0);
+    const pose = velvet(stage);
+    const wings = ['Left wing', 'Right wing'].map(name => stage.getObjectByName(name).parent);
+    const boots = ['Left boot', 'Right boot'].map(name => stage.getObjectByName(name));
+    const box = new Box3(), order = [];
+    for (let i = 0; i < 84; i++) {
+      game.step(dt, i >= 30 && i < 52 ? 1 : 0, 0, i >= 35, i < 54);
+      pose(game, game.time, dt, i >= 35, reduced);
+      stage.updateMatrixWorld();
+      const soles = boots.map(boot => box.setFromObject(boot, true).min.y);
+      assert.ok(Math.abs(Math.min(...soles)) < 0.002);
+      for (const { flight } of game.fuzzies) {
+        if (!flight || flight.t < releaseTime || flight.t >= releaseTime + dt) continue;
+        const { x, z, angle } = game.player;
+        const offset = (flight.via.x - x) * Math.cos(angle) - (flight.via.z - z) * Math.sin(angle);
+        const side = offset > 0 ? 1 : 0;
+        assert.ok(Math.abs(offset) > 0.9);
+        assert.ok(wings[side].rotation.z > wings[1 - side].rotation.z + 0.12);
+        if (!order.length && !reduced) assert.ok(soles[side] > 0.04);
+        order.push(side);
+      }
+    }
+    assert.deepEqual(order, [1, 0, 1, 0, 1, 0]);
   }
 });
 
