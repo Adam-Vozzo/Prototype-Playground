@@ -57,7 +57,7 @@ precision highp float; in vec2 vQ; in vec3 vC; flat in vec4 vI; in float vA; uni
 ${NOISE}${PAINT_OUT}
 void main() {
   if (vI.x < 0.5) { // a brush stroke: pressed, dragged, lifted, with the paper showing through
-    float y = vQ.y, d = abs(vQ.x) / max(pow(sin(3.1416 * pow(y, 0.6)), 0.8), 0.02); if (d > 1.0) discard;
+    float y = vQ.y, d = abs(vQ.x) / max(pw(sin(3.1416 * pw(y, 0.6)), 0.8), 0.02); if (d > 1.0) discard;
     float dry = smoothstep(1.0, 0.55, d) * (0.55 + 0.45 * smoothstep(0.3, 0.5, vnoise(vec2(y * 5.0 + vI.y * 60.0, vI.y * 9.0))));
     lay(vC, vA * dry, 0.0); return;
   }

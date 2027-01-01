@@ -14,6 +14,7 @@ import { button, el, library, text } from './ui/bits';
 import { loadFonts } from './ui/fonts';
 import { stationery } from './ui/paper';
 import { Ui } from './ui/ui';
+import { Sharpness } from './paint/sharpness';
 import { View } from './view';
 
 /** Something's wrong with the picture: say what, and leave two ways out. */
@@ -59,9 +60,9 @@ export const mount: MountFn = async (root, { signal }) => {
     const e = c.leg.place(c.s + back, c.d + side, 1.15 + (b + 1) * 0.35), x = e[0]!, y = e[1]!, z = e[2]!, g = c.leg.place(c.s + 14, c.d + (tall ? -0.1 : -1.9 + a * 0.4), tall ? 1.7 : 2.5);
     cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(g[0]!, g[1]!, g[2]!); cam.fov = tall ? 62 : 44; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   };
-  let raf = 0, last = 0, slow = 0; const clock = new FrameClock();
+  let raf = 0, last = 0; const clock = new FrameClock();
   const size = (): void => { const w = box.clientWidth || 2, t = box.clientHeight || 2; view.size(w, t); box.classList.toggle('is-tall', t > w); };
-  const cap = Math.min(devicePixelRatio || 1, 2); view.painter.scale = qa ? 1 : cap;
+  const sharp = new Sharpness(Math.min(devicePixelRatio || 1, 2)); view.painter.scale = qa ? 1 : sharp.now;
   const watch = new ResizeObserver(size); watch.observe(box); size();
 
   // Whoever you're chasing carries their seal over the roof, so they aren't one more pair of tail lamps.
@@ -81,9 +82,7 @@ export const mount: MountFn = async (root, { signal }) => {
     raf = requestAnimationFrame(loop);
     const raw = (now - last) / 1000; last = now;
     if (document.hidden || raw > 1) return;
-    // Paint fewer pixels when the frame runs long, and never go back up mid-drive: a changing brush size shows.
-    slow = raw > 0.021 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 40 && view.painter.scale > 0.6) { view.painter.scale = Math.max(0.6, view.painter.scale * 0.85); slow = 0; size(); }
+    if (sharp.frame(raw)) { view.painter.scale = sharp.now; size(); }
     ui.menu(raw); tick(Math.min(clock.step(raw), 0.05)); view.draw();
   };
   await view.warm(); // the last of the paint is mixed while there's still something to read

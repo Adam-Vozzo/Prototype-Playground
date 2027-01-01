@@ -21,7 +21,7 @@ vec3 skyWash(vec2 p, vec4 paint) {
   c = wet(c, uGlow + c * 0.15, exp(-max(0.0, p.y) / 3.6) * (0.34 + 0.3 * sin(p.x * 0.043 + 1.3) * sin(p.x * 0.017)) * uElectric);
   vec2 s = vec2(p.x - uSunAt.x, p.y - uSunAt.y); s.x -= 360.0 * floor(s.x / 360.0 + 0.5);
   // A sun still well below the land shows only as a thin seam, wide and low; it opens upwards as it comes.
-  float near = smoothstep(-6.0, -2.5, uSunAt.y), band = exp(-max(0.0, p.y) / mix(1.5, 7.0, near) - pow(abs(s.x) / mix(70.0, 46.0, near), 2.0));
+  float near = smoothstep(-6.0, -2.5, uSunAt.y), band = exp(-max(0.0, p.y) / mix(1.5, 7.0, near) - sq(abs(s.x) / mix(70.0, 46.0, near)));
   c = wet(c, uSunGlow, band * 0.95 * uSunAt.z);
   c += uSunGlow * exp(-length(s * vec2(0.8, 1.0)) / 6.0) * 0.5 * uSunAt.z * near;
   return c;
@@ -34,7 +34,7 @@ float shutIn() { return smoothstep(0.4, 0.75, fogAmount() - 0.36 * uPlaces.z * s
 /** Fog stands up off the land in banks and takes the bottom of the sky with it. When it's thick it's all there is: three sheets of flat paper with soft torn edges, palest where the road goes in. */
 vec3 fogged(vec3 c, vec2 p, vec4 paint) {
   float fog = fogAmount() * (1.0 - 0.45 * smoothstep(-6.0, 0.0, uSunAt.y) * uSunAt.z), y = max(0.0, p.y);
-  c = wet(c, uHaze * (0.92 + 0.3 * paint.a), fog * 0.9 * exp(-pow(y / (9.0 + 9.0 * vnoise(vec2(p.x * 0.07 + uTime * 0.006, 2.0)) + 5.0 * paint.r), 2.0)));
+  c = wet(c, uHaze * (0.92 + 0.3 * paint.a), fog * 0.9 * exp(-sq(y / (9.0 + 9.0 * vnoise(vec2(p.x * 0.07 + uTime * 0.006, 2.0)) + 5.0 * paint.r))));
   float k = shutIn(); if (k < 0.01) return c;
   float e = y + (vnoise(vec2(p.x * 0.05 + uTime * 0.004, 7.0)) - 0.5) * 9.0 + (paint.r - 0.5) * 4.0;
   float t = 1.12 - 0.2 * smoothstep(4.5, 7.5, e) - 0.24 * smoothstep(13.0, 18.0, e) - 0.24 * smoothstep(25.0, 34.0, e);

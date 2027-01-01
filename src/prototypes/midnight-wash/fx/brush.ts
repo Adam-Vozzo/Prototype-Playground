@@ -116,7 +116,7 @@ void main() {
 export const BLOOM = /* glsl */ `
 vec2 inkBloom(vec2 q, float seed, float t) {
   float r = length(q); if (r > 1.0) return vec2(0.0);
-  float open = 1.0 - pow(1.0 - min(1.0, t * 1.15), 3.0); vec2 o = vec2(seed * 37.0, seed * 19.0), p = q * 1.5 / (0.55 + 0.45 * open) + o;
+  float open = 1.0 - pw(1.0 - min(1.0, t * 1.15), 3.0); vec2 o = vec2(seed * 37.0, seed * 19.0), p = q * 1.5 / (0.55 + 0.45 * open) + o;
   // The water turns it over on itself, twice.
   vec2 a = vec2(vnoise(p + vec2(0.0, t * 0.5)), vnoise(p + vec2(5.2, 1.3))) - 0.5, b = vec2(vnoise(p * 1.7 + 3.2 * a + vec2(1.7, 9.2) - t * 0.4), vnoise(p * 1.7 + 3.2 * a + vec2(8.3, 2.8))) - 0.5;
   float n = fbm(p * 1.4 + 2.0 * b), inside = mix(0.12, 0.98, open) - length(q + b * 0.6 * open);
@@ -130,11 +130,11 @@ const SHAPES = /* glsl */ `
 /** A cel cloud: uneven billows round a middle, each with smaller ones along its edge. Negative inside. */
 float cloud(vec2 q, float seed, float frame, vec2 turn) {
   q = mat2(turn.x, turn.y, -turn.y, turn.x) * q;
-  const float n = 5.0, w = 6.2832 / n; float a = atan(q.y, q.x) + 3.1416, k = floor(a / w), f = fract(a / w), d = length(q * vec2(1.0, 1.0 + 0.3 * hash(vec2(seed, 7.0)))) - 0.46;
+  const float n = 5.0, w = 6.2832 / n; float a = atan(q.y, q.x + 1e-6) + 3.1416, k = floor(a / w), f = fract(a / w), d = length(q * vec2(1.0, 1.0 + 0.3 * hash(vec2(seed, 7.0)))) - 0.46;
   for (int i = 0; i < 2; i++) {
     float id = mod(k + (i == 0 ? 0.0 : (f > 0.5 ? 1.0 : -1.0)), n), h = hash(vec2(id * 3.7 + 1.0, seed * 91.0)), h2 = hash(vec2(id + 11.0, seed * 57.0 + frame));
     float m = (id + 0.5 + (h - 0.5) * 0.9) * w - 3.1416; vec2 c = q - vec2(cos(m), sin(m)) * (0.32 + 0.2 * hash(vec2(seed * 33.0, id)) + 0.02 * h2);
-    float e = length(c) - (0.15 + 0.23 * h) - 0.022 * abs(sin(atan(c.y, c.x) * 2.0 + h * 9.0)), s = clamp(0.5 + 0.5 * (d - e) / 0.045, 0.0, 1.0); d = mix(d, e, s) - 0.045 * s * (1.0 - s); // billows run into each other
+    float e = length(c) - (0.15 + 0.23 * h) - 0.022 * abs(sin(atan(c.y, c.x + 1e-6) * 2.0 + h * 9.0)), s = clamp(0.5 + 0.5 * (d - e) / 0.045, 0.0, 1.0); d = mix(d, e, s) - 0.045 * s * (1.0 - s); // billows run into each other
   }
   return d;
 }
@@ -147,12 +147,12 @@ ${NOISE}${PAINT_OUT}${SHAPES}${BLOOM}
 void main() {
   vec2 q = vQ; float t = vInfo.x, seed = vInfo.y, fr = vInfo.z; int k = int(vKind + 0.5);
   if (k == ${S.SPEED}) {
-    float y = q.y, w = pow(y, 0.6) * (1.0 - 0.25 * y), d = abs(q.x) / max(w, 0.01); if (d > 1.0) discard;
+    float y = q.y, w = pw(y, 0.6) * (1.0 - 0.25 * y), d = abs(q.x) / max(w, 0.01); if (d > 1.0) discard;
     float dry = vnoise(vec2(q.x * 5.0 + seed * 80.0, y * 0.8)) * 0.6 + vnoise(vec2(q.x * 13.0 + seed * 20.0, y * 2.6)) * 0.4;
     float a = smoothstep(-0.03, 0.03, dry - 0.62 + 0.26 * y) * vAlpha * smoothstep(0.0, 0.35, y); if (a < 0.01) discard; lay(vHue, a, 0.0);
   } else if (k == ${S.STREAK}) {
     // A dry brush whipped past: it lands heavy, then the hairs part.
-    float y = q.y, s = abs(seed), bow = q.x + (y - y * y) * 1.1 * sign(seed), w = 0.5 * pow(y, 0.7) * (1.0 - 0.6 * smoothstep(0.75, 1.0, y)), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
+    float y = q.y, s = abs(seed), bow = q.x + (y - y * y) * 1.1 * sign(seed), w = 0.5 * pw(y, 0.7) * (1.0 - 0.6 * smoothstep(0.75, 1.0, y)), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
     float hair = vnoise(vec2(bow * 11.0 + s * 70.0, y * 2.2)) * 0.5 + vnoise(vec2(bow * 27.0 + s * 30.0, y * 5.0)) * 0.3 + vnoise(vec2(y * 9.0, s * 50.0)) * 0.2, over = hair - 0.44 - 0.22 * d * d - 0.12 * (1.0 - y) - t * 0.45, e = 0.04 + fwidth(over);
     float a = smoothstep(-e, e, over) * smoothstep(1.0, 0.7, d) * vAlpha * smoothstep(0.0, 0.2, y) * (1.0 - t) * (1.0 - t); if (a < 0.01) discard;
     lay(vHue, a, 0.0);
@@ -177,7 +177,7 @@ void main() {
     lay(mix(vShade, vLit, smoothstep(0.45, 0.8, n)), a, 0.0);
   } else if (k == ${S.FAN}) {
     // Water flung off a tyre: bristles that start together at the tread, part, and lift off the paper.
-    float y = q.y * 0.5 + 0.5, x = q.x / (0.2 + 0.8 * pow(y, 0.8)); if (abs(x) > 1.0) discard;
+    float y = q.y * 0.5 + 0.5, x = q.x / (0.2 + 0.8 * pw(y, 0.8)); if (abs(x) > 1.0) discard;
     float n = vnoise(vec2(x * 4.0 + seed * 40.0, y * 1.3 - fr * 0.41)) * 0.5 + vnoise(vec2(x * 11.0 + seed * 17.0, y * 3.4 - fr * 0.83)) * 0.5;
     float th = 0.2 + 0.34 * y + 0.22 * x * x, a = smoothstep(th, th + 0.24 + fwidth(n), n) * smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.45, 1.0, y + (n - 0.5) * 0.4));
     a *= vAlpha; if (a < 0.01) discard; lay(mix(vShade, vLit * 1.1, smoothstep(th + 0.05, th + 0.3, n)), a, 0.0);
@@ -187,7 +187,7 @@ void main() {
   } else if (k == ${S.DRIP}) {
     // Water strung off an edge: threads that hang, stretch and part, thin at both ends, only as bright as the light they fall through.
     float y = q.y * 0.5 + 0.5, run = y * 2.4 - fr * 0.42 + seed * 17.0, bead = fract(run), id = floor(run), long_ = 0.35 + 0.55 * hash(vec2(id, seed * 31.0)), u = bead / long_; if (u > 1.0) discard;
-    float w = 0.7 * pow(sin(3.1416 * pow(u, 0.7)), 1.3), e = fwidth(q.x), a = smoothstep(w + e, max(w - 0.35 - e, 0.0), abs(q.x)) * smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.6, u) * vAlpha * 0.5 * (1.0 - y * 0.6); if (a < 0.01) discard;
+    float w = 0.7 * pw(sin(3.1416 * pw(u, 0.7)), 1.3), e = fwidth(q.x), a = smoothstep(w + e, max(w - 0.35 - e, 0.0), abs(q.x)) * smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.6, u) * vAlpha * 0.5 * (1.0 - y * 0.6); if (a < 0.01) discard;
     lay(vLit, a, 0.0);
   } else if (k == ${S.PETAL}) {
     vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float flip = 0.3 + 0.7 * abs(sin(fr * 0.5 + seed * 20.0)); p.x /= flip;
@@ -205,7 +205,7 @@ void main() {
     lay(mix(vLit * 0.8 + vHue * 0.12, vLit + vHue * 0.75, max(shine_, rim * 0.6)), vAlpha * mix(0.55, 0.95, max(shine_, rim)) * (1.0 - smoothstep(0.8, 1.0, t)), max(shine_, rim) * 0.8);
   } else if (k == ${S.BURST}) {
     // The blow: a loaded brush struck down hard. Strokes leave the point of contact, heavy at the root, and the hairs part as they run dry. vTurn: which way it's thrown, vInfo.w: how much more that way.
-    float r = length(q); if (r > 1.0) discard; const float n = 19.0; float a = atan(q.y, q.x) / 6.2832 + 0.5, k0 = floor(a * n), best = 0.0, tone = 0.0, e = 0.05 + fwidth(r) * 4.0;
+    float r = length(q); if (r > 1.0) discard; const float n = 19.0; float a = atan(q.y, q.x + 1e-6) / 6.2832 + 0.5, k0 = floor(a * n), best = 0.0, tone = 0.0, e = 0.05 + fwidth(r) * 4.0;
     for (int i = -2; i < 3; i++) {
       float id = mod(k0 + float(i), n), h = hash(vec2(id * 1.7, seed * 53.0)), h2 = hash(vec2(id + 40.0, seed * 29.0)), h3 = hash(vec2(id + 9.0, seed * 71.0)), at = (id + 0.5 + (h2 - 0.5) * 1.7) / n, off = (fract(a - at + 0.5) - 0.5) * 6.2832; if (abs(off) > 0.9 || h3 < 0.12) continue;
       vec2 way = -vec2(cos(at * 6.2832), sin(at * 6.2832)); float to = 0.5 + 0.5 * dot(way, vTurn), far = (0.34 + 0.6 * h * h) * mix(1.0, 0.24 + 0.86 * to * to, vInfo.w) * min(1.0, 0.72 + t * 3.4), along = r * cos(off), over_ = r * sin(off) + (h2 - 0.5) * 0.22 * along * along;
@@ -213,14 +213,14 @@ void main() {
       // What the brush flicks off its tip.
       for (int j = 0; j < 2; j++) { float c = far * (1.1 + 0.16 * float(j) + 0.12 * h3), dot_ = length(vec2(along - c, (over_ - (h - 0.5) * 0.03) * 1.5)) / (wide * (0.34 - 0.13 * float(j))); if (h > 0.35 && dot_ < 1.0 && c < 0.97) { float ink = smoothstep(1.0, 0.6, dot_); if (ink > best) { best = ink; tone = 0.6; } } }
       if (u < 0.0 || u > 1.0) continue;
-      float x = over_ / (wide * (0.2 + 0.8 * pow(sin(3.1416 * pow(u, 0.5)), 0.7)) * (1.0 - 0.6 * u * u)); if (abs(x) > 1.0) continue;
+      float x = over_ / (wide * (0.2 + 0.8 * pw(sin(3.1416 * pw(u, 0.5)), 0.7)) * (1.0 - 0.6 * u * u)); if (abs(x) > 1.0) continue;
       float hair = vnoise(vec2(x * 3.6 + id * 9.0, along * 5.0)) * 0.6 + vnoise(vec2(x * 9.0 + id * 5.0, along * 14.0)) * 0.4, dry = hair + 0.3 - 0.62 * u * u - 0.5 * t - 0.16 * x * x + 0.25 * smoothstep(0.35, 0.05, u);
       float ink = smoothstep(-e, e, dry - 0.08) * smoothstep(1.0, 0.7, abs(x)); if (ink > best) { best = ink; tone = clamp(0.55 * abs(x) + 0.6 * smoothstep(0.75, 0.35, hair), 0.0, 1.0); }
     }
     float a2 = best * vAlpha * (1.0 - smoothstep(0.6, 1.0, t)); if (a2 < 0.01) discard; lay(vHue * mix(vec3(1.0), vec3(0.6, 0.46, 0.5), tone), a2, a2);
   } else if (k == ${S.RING}) {
     // Rain landing: a couple of short arcs, gone as soon as seen.
-    float r = length(q), e = mix(0.3, 0.9, sqrt(floor(t * 4.0) / 4.0 + 0.1)), w = 0.1 + fwidth(r), turn = atan(q.y, q.x);
+    float r = length(q), e = mix(0.3, 0.9, sqrt(floor(t * 4.0) / 4.0 + 0.1)), w = 0.1 + fwidth(r), turn = atan(q.y, q.x + 1e-6);
     float a = smoothstep(w, 0.0, abs(r - e)) * smoothstep(0.5, 0.62, vnoise(vec2(turn * 1.3 + 7.0, seed * 40.0))) + smoothstep(0.3, 0.1, r) * step(t, 0.25);
     a *= vAlpha * (1.0 - t); if (a < 0.02) discard; lay(vLit * 1.15, a, 0.0);
   } else {
@@ -237,20 +237,20 @@ void main() {
   vec2 q = vQ; float t = vInfo.x, seed = vInfo.y, fr = vInfo.z, y = q.y * 0.5 + 0.5; int k = int(vKind + 0.5);
   if (k == ${S.SPARK}) {
     // One hot stroke: pressed at the head, lifted at the tail.
-    float w = pow(y, 0.7) * (1.0 - smoothstep(0.9, 1.0, y)) * (0.8 + 0.3 * vnoise(vec2(y * 6.0, seed * 50.0 + fr))), d = abs(q.x) / max(w, 0.01);
+    float w = pw(y, 0.7) * (1.0 - smoothstep(0.9, 1.0, y)) * (0.8 + 0.3 * vnoise(vec2(y * 6.0, seed * 50.0 + fr))), d = abs(q.x) / max(w, 0.01);
     if (d > 1.0) discard;
     vec3 c = mix(vHue, vHue.b > vHue.r ? vec3(0.95, 1.05, 1.2) : vec3(1.0, 0.9, 0.62) * 2.3, step(d, 0.55) * step(t, 0.72));
     shine(c, vAlpha);
   } else if (k == ${S.FLAME}) {
     // Cel flame: three flat tones inside one another, tongues redrawn on twos.
     float lick = (vnoise(vec2(y * 3.4 - fr * 1.9, seed * 20.0)) - 0.5) * y * 0.9, tear = vnoise(vec2(q.x * 4.0 + fr * 3.0, y * 2.0 - fr * 2.7)) * 0.42;
-    float body = pow(sin(3.1416 * pow(clamp(y * 0.94 + 0.05, 0.0, 1.0), 0.55)), 0.75), d = abs(q.x + lick) / max(body, 0.02) + tear * y;
+    float body = pw(sin(3.1416 * pw(clamp(y * 0.94 + 0.05, 0.0, 1.0), 0.55)), 0.75), d = abs(q.x + lick) / max(body, 0.02) + tear * y;
     if (d > 1.0) discard;
     vec3 c = d < 0.34 - y * 0.12 ? vec3(1.0, 0.95, 0.8) * 2.6 : d < 0.68 - y * 0.2 ? vec3(1.0, 0.62, 0.16) * 1.9 : vHue;
     shine(c, vAlpha);
   } else if (k == ${S.STAR}) {
-    vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float a = atan(p.y, p.x), r = length(p), n = 9.0, id = floor((a + 3.1416) / 6.2832 * n), f = abs(fract((a + 3.1416) / 6.2832 * n) - 0.5) * 2.0;
-    float len = 0.38 + 0.62 * hash(vec2(id, floor(seed * 90.0) + fr)), e = mix(len, 0.24, pow(f, 0.55)); if (r > e) discard;
+    vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float a = atan(p.y, p.x + 1e-6), r = length(p), n = 9.0, id = floor((a + 3.1416) / 6.2832 * n), f = abs(fract((a + 3.1416) / 6.2832 * n) - 0.5) * 2.0;
+    float len = 0.38 + 0.62 * hash(vec2(id, floor(seed * 90.0) + fr)), e = mix(len, 0.24, pw(f, 0.55)); if (r > e) discard;
     shine(r < e * 0.55 ? vec3(1.0, 0.96, 0.84) * 2.4 : vHue, vAlpha);
   } else if (k == ${S.BEAM}) {
     // High beams catching glass: a disc of bare paper, a wash of light round it, four brushed arms.
@@ -270,7 +270,7 @@ void main() {
     if (g < 0.003) discard; oColor = vec4(mix(vHue, vHue * vec3(1.5, 4.0, 3.0), smoothstep(0.2, 0.05, r)) * g, g * 0.5); oGuide = vec4(0.0);
   } else if (k == ${S.POUR}) {
     // Rain in the light of a lamp: curtains of fine slanting strokes, thick and thin by turns, that only show where the light falls. t: how hard it rains.
-    float w = 0.12 + 0.88 * pow(y, 0.8), x = q.x / w; if (abs(x) > 1.0) discard; float px = fwidth(q.x);
+    float w = 0.12 + 0.88 * pw(y, 0.8), x = q.x / w; if (abs(x) > 1.0) discard; float px = fwidth(q.x);
     float sheet = smoothstep(0.34, 0.72, vnoise(vec2(q.x * 2.1 + seed * 30.0 - fr * 0.05, y * 0.9 + fr * 0.03)) + 0.12), light = exp(-2.6 * x * x) * exp(-2.3 * y) * smoothstep(0.0, 0.07, y), g = 0.0;
     for (int i = 0; i < 2; i++) {
       float many = i == 0 ? 17.0 : 31.0, u = q.x * many + float(i) * 3.3, id = floor(u), h = hash(vec2(id, seed * 90.0 + float(i))), ph = fract(y * (2.2 + h * 1.6) - fr * (0.36 + 0.1 * h) + h * 9.0), thin = 0.07 + px * many * 0.6;
@@ -280,17 +280,17 @@ void main() {
   } else if (k == ${S.AIR}) {
     // Air as a line: it runs straight, then curls over at the end.
     float c = sin(y * (5.0 + seed * 3.0) + fr * 0.55 + seed * 40.0) * 0.55 * y * y + (vnoise(vec2(y * 3.0, seed * 60.0 + fr * 0.4)) - 0.5) * 0.3 * y;
-    float w = 0.05 * sin(3.1416 * pow(y, 0.7)) + 0.004, d = abs(q.x - c), f = fwidth(q.x - c); if (d > w + f) discard;
+    float w = 0.05 * sin(3.1416 * pw(y, 0.7)) + 0.004, d = abs(q.x - c), f = fwidth(q.x - c); if (d > w + f) discard;
     float dry = smoothstep(0.3 + 0.32 * y, 0.5 + 0.32 * y, vnoise(vec2(y * 9.0 + seed * 9.0, q.x * 22.0 + fr)) + 0.3), a = vAlpha * dry * smoothstep(w + f, w - f, d) * smoothstep(0.0, 0.25, y) * (1.0 - smoothstep(0.55, 1.0, y));
     if (a < 0.01) discard; oColor = vec4(vHue * a, a * 0.5); oGuide = vec4(0.0);
   } else if (k == ${S.CONE}) {
     // A headlight seen in wet air: a pale wash with no edge.
     float w = 0.1 + 0.9 * y, d = abs(q.x) / w; if (d > 1.0) discard;
-    float n = vnoise(vec2(q.x * 2.0 + seed * 30.0, y * 5.0 - fr * 0.25)), a = (1.0 - y) * (1.0 - y) * (0.7 + n * 0.7) * pow(smoothstep(1.0, 0.0, d), 1.4) * smoothstep(0.0, 0.06, y) * vAlpha;
+    float n = vnoise(vec2(q.x * 2.0 + seed * 30.0, y * 5.0 - fr * 0.25)), a = (1.0 - y) * (1.0 - y) * (0.7 + n * 0.7) * pw(smoothstep(1.0, 0.0, d), 1.4) * smoothstep(0.0, 0.06, y) * vAlpha;
     oColor = vec4(vHue * a, a * 0.35); oGuide = vec4(0.0);
   } else if (k == ${S.SWISH}) {
     // Dry brush pulled hard: bristles part towards the tail.
-    float bow = q.x - (y * y - y) * 1.4 * (seed > 0.5 ? 1.0 : -1.0), w = 0.5 * pow(sin(3.1416 * pow(y, 0.65)), 0.7), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
+    float bow = q.x - (y * y - y) * 1.4 * (seed > 0.5 ? 1.0 : -1.0), w = 0.5 * pw(sin(3.1416 * pw(y, 0.65)), 0.7), d = abs(bow) / max(w, 0.01); if (d > 1.0) discard;
     float bristle = vnoise(vec2(bow * 15.0 + seed * 70.0, y * 2.6)) * 0.6 + vnoise(vec2(bow * 34.0 + seed * 30.0, y * 7.0)) * 0.4, a = smoothstep(-0.06, 0.06, bristle - 0.36 - 0.34 * abs(y - 0.4) - t * 0.45) * smoothstep(1.0, 0.6, d) * (1.0 - t) * vAlpha;
     if (a < 0.01) discard; oColor = vec4(vHue * a, a * 0.75); oGuide = vec4(0.0);
   } else {

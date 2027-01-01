@@ -31,6 +31,8 @@ node scripts/midnight-wash/test-ground.mjs                  ground and roads at 
 node scripts/midnight-wash/test-run.mjs                     whole nights with novice, decent and sharp drivers
 node scripts/midnight-wash/test-handling.mjs                the five cars must differ
 node scripts/midnight-wash/test-mods.mjs                    every part does something and breaks nothing
+node scripts/midnight-wash/test-strict.mjs                  sums a phone can't do, in every place, weather and hour: run it after any shader change
+node scripts/midnight-wash/test-sharpness.mjs               lowers the resolution only when that helps
 node scripts/midnight-wash/test-garbage.mjs                 memory thrown away while driving
 node scripts/midnight-wash/test-chunks.mjs                  how long building the road ahead takes
 ```

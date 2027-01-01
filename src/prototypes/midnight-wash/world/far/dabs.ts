@@ -59,7 +59,7 @@ void main() {
   if (vK > 0.5) { // a light lying on water: a broken upright streak
     float row = floor((vQ.y + 1.0) * 9.0), off = (h1(row + floor(uTime * 1.6 + vSeed * 9.0) + vSeed * 77.0) - 0.5) * 0.9; float x = abs(vQ.x + off), v = 1.0 - (1.0 - vQ.y) * 0.5;
     float g = smoothstep(1.0, 0.2, x) * v * v * (0.35 + 0.65 * h1(row * 3.1 + vSeed * 13.0)); oColor = vec4(vC * g * 0.55, g * 0.25); return; }
-  float a = atan(vQ.y, vQ.x), r = length(vQ) * (1.0 + 0.08 * sin(a * 3.0 + vSeed * 20.0) + 0.06 * sin(a * 5.0 - vSeed * 31.0)); if (r > 1.0) discard;
+  float a = atan(vQ.y, vQ.x + 1e-6), r = length(vQ) * (1.0 + 0.08 * sin(a * 3.0 + vSeed * 20.0) + 0.06 * sin(a * 5.0 - vSeed * 31.0)); if (r > 1.0) discard;
   float g = smoothstep(0.52, 0.34, r) + 0.28 * (1.0 - r) * (1.0 - r); oColor = vec4(vC * g, min(1.0, g) * min(1.0, dot(vC, vec3(0.7))));
 #endif
 }`,

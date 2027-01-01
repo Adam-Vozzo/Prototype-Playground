@@ -105,6 +105,7 @@ function wisps(r: Rng): Puffs {
 }
 
 const NOISE = /* glsl */ `
+float sq(float x) { return x * x; } float pw(float x, float e) { return pow(max(x, 0.0), e); } // never pow() of something that can be negative, not even squared: phones answer "not a number", and it comes out black (test-strict.mjs)
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // Repeats every px cells across, so the sheets join up.
 float pn(vec2 p, float px) { vec2 i = floor(p), w = fract(p); w = w * w * (3.0 - 2.0 * w); float a = mod(i.x, px), b = mod(i.x + 1.0, px);
@@ -157,7 +158,7 @@ void main() {
   float st = pn(vec2(p.x / 4.5, p.y * 1.5 + bend.y * 16.0), 40.0) * 0.55 + pn(vec2(p.x / 2.25, p.y * 4.2 + bend.y * 40.0), 80.0) * 0.45;
   // Milky Way: a leaning band, mottled, with a dark rift.
   float ax = (p.x - 78.0) * 0.5 - (p.y - 20.0) * 0.866 + bend.x * 9.0;
-  float band = exp(-ax * ax / 45.0), rift = smoothstep(0.42, 0.62, f(p / 9.0 + vec2(0.0, 33.0), 20.0)) * exp(-pow(ax - 1.2, 2.0) / 9.0);
+  float band = exp(-ax * ax / 45.0), rift = smoothstep(0.42, 0.62, f(p / 9.0 + vec2(0.0, 33.0), 20.0)) * exp(-sq(ax - 1.2) / 9.0);
   float mott = f(p / 4.5 + vec2(0.0, 7.0), 40.0) * 0.6 + f(p / 1.2 + vec2(0.0, 71.0), 150.0) * 0.4;
   float milk = (band * 0.4 + exp(-ax * ax / 9.0) * 0.75) * (0.42 + 0.55 * smoothstep(0.25, 0.8, mott)) * (1.0 - rift * 0.8);
   o = vec4(drift, st, clamp(milk, 0.0, 1.0), f(p / 2.5, 72.0));
