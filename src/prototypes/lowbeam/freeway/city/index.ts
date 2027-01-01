@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { links } from '../layout/index.ts'
-import { places } from '../navigation.ts'
+import { allLinks } from '../layout/index.ts'
+import { allFuelSites, placeSites } from '../service-sites.ts'
+import { allPlaces } from '../navigation.ts'
 import type { FreewayLayer } from '../view.ts'
 import { Blocks, streets } from './blocks.ts'
 import { Parcels } from './parcels.ts'
@@ -19,19 +20,29 @@ import { vapour } from './kilns.ts'
 
 function* build() {
   const city=new Blocks(),sites=new Parcels()
-  for (const place of places) {
-    const road=links[place.link]
-    if (place.kind==='fuel') {
-      // Follow the left entry and exit lanes for 160 m in each direction.
-      // A wider strip through the middle clears the pumps and back lot.
-      for (let ds=-160;ds<=160;ds+=8) {
-        const forecourt=Math.abs(ds)<=72
-        const p=road.at(place.s+ds,forecourt?-13:-9)
-        const size=forecourt?40:30
-        sites.reserve(p.x,p.z,size,size)
-      }
-    } else if (place.kind==='toll' || place.kind==='sprint') {
-      const p=road.at(place.s)
+  // Sweep both left shoulders through the 18 m wide garage, rest,
+  // meet and vista aprons. Cover the metre buffer between samples.
+  for(const site of placeSites) {
+    const road=allLinks[site.link]
+    for(let ds=-120;ds<=120;ds+=6) {
+      const p=road.at(site.s+ds,-9)
+      sites.reserve(p.x,p.z,22,22)
+    }
+  }
+  // Follow the local left approach on each carriageway, including the
+  // return forecourt around a bend. The centre strip clears the pumps.
+  for (const site of allFuelSites) {
+    const road=allLinks[site.link]
+    for (let ds=-160;ds<=160;ds+=8) {
+      const forecourt=Math.abs(ds)<=72
+      const p=road.at(site.s+ds,forecourt?-13:-9)
+      const size=forecourt?40:30
+      sites.reserve(p.x,p.z,size,size)
+    }
+  }
+  for (const place of allPlaces) {
+    if (place.kind==='toll' || place.kind==='sprint') {
+      const p=allLinks[place.link].at(place.s)
       sites.reserve(p.x,p.z,48,48)
     }
   }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { links } from '../layout/index.ts'
+import { allLinks } from '../layout/index.ts'
 
 // Every site is tested against all crossing carriageways, including the
 // shafts and tunnel approaches. Height never grants permission to build
@@ -16,7 +16,7 @@ export class Parcels {
 
   constructor() {
     const p=new T.Vector3()
-    for (const road of links) {
+    for (const road of allLinks) {
       for (let s=0;s<road.length;s+=96) {
         const points: Sample[]=[]
         let l=Infinity,r=-Infinity,n=Infinity,f=-Infinity

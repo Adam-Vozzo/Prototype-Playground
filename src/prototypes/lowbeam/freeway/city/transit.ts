@@ -6,6 +6,7 @@ import { finish, office } from '../../harbour/quays/paint.ts'
 import { sodium } from '../../harbour/water.ts'
 import { landing } from '../../harbour/quays/landing.ts'
 import { links } from '../layout/index.ts'
+import { carriagewaySpacing } from '../layout/paired.ts'
 import { seaLevel } from '../view.ts'
 import type { Blocks } from './blocks.ts'
 import type { Parcels } from './parcels.ts'
@@ -13,7 +14,9 @@ import { berth, sources } from './port.ts'
 
 // The elevated local meets traffic on the last bend back to
 // North Quay. Retain the existing track gauge, bogies and working timetable.
-// The train climbs 6.6 m eastwards, against traffic on this carriageway.
+// Set the train beyond the return deck, retaining its independent 6.6 m climb.
+// Allow a 19 m scenic pull-off between the train and the return deck.
+const railShift=carriagewaySpacing+5.5
 const lift=22
 const approach=1165
 const entry=5340
@@ -22,7 +25,7 @@ export function railway(city: Blocks,sites: Parcels) {
   const highway=links[29]
   const track={
     length:highway.length,
-    at(s: number,x=0,h=0) { return highway.at(approach-(s-entry),-x,h) },
+    at(s: number,x=0,h=0) { return highway.at(approach-(s-entry),railShift-x,h) },
   }
   for (let i=0;i<=lineLength;i+=12) {
     const p=track.at(entry+i,-20)
