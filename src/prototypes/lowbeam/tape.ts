@@ -92,7 +92,7 @@ export class Lap {
 }
 
 const group=240,maxGroups=90;
-type Section={world:Drive;inputs:Control[]};
+type Section={world:Drive;inputs:Control[];edits?:Map<number,Drive>};
 // Keep two-second checkpoints and the exact commands between each pair.
 // Even a long free drive takes bounded memory and seeks at most 239 steps.
 export class Tape {
@@ -110,7 +110,7 @@ export class Tape {
   record(d:Drive,input:Control){
     if(!d.racing)return;
     if(this.ticks%group===0){
-      if(this.parts.length===maxGroups){
+      if(this.parts.length===(d.mode==='cruise'?maxGroups:300)){
         this.parts.shift();this.ticks-=group;
         this.highlight=Math.max(0,this.highlight-group*FIXED);
         if(!this.highlight)this.best=0;
@@ -118,10 +118,18 @@ export class Tape {
       this.parts.push({world:d.snapshot(),inputs:[]});
     }
     const m=this.last;
-    if(input.steer!==m.steer||input.gas!==m.gas||input.brake!==m.brake||input.hand!==m.hand||input.boost!==m.boost||input.wet!==m.wet)this.last={...input};
+    if(input.steer!==m.steer||input.gas!==m.gas||input.brake!==m.brake||input.hand!==m.hand||input.boost!==m.boost||input.wet!==m.wet||input.response!==m.response)this.last={...input};
     this.parts[this.parts.length-1].inputs.push(this.last);
     this.ticks++;
     if(d.streak>this.best){this.best=d.streak;this.highlight=this.seconds;}
+  }
+  // Map choices and workshop visits are not steering commands. Capture
+  // their result once at that tick, including the restored traffic state.
+  mark(d:Drive){
+    const part=this.parts.at(-1);
+    if(!part)return;
+    (part.edits??=new Map()).set(part.inputs.length,d.snapshot());
+    this.copy=undefined;
   }
   seek(time:number,events?:Drive['onCue']){
     if(!this.ticks)throw Error('Replay is empty');
@@ -133,12 +141,16 @@ export class Tape {
     if(reset){
       this.copy=this.parts[part].world.snapshot();this.playhead=part*group;
     }
-    const view=this.copy!;
-    view.onCue=(!reset&&events)?events:()=>{};
+    let view=this.copy!;
+    const cue=(!reset&&events)?events:()=>{};
+    view.onCue=cue;
     while(this.playhead<end){
-      const i=this.playhead++;
-      view.step(this.parts[Math.floor(i/group)].inputs[i%group]);
+      const i=this.playhead++,part=this.parts[Math.floor(i/group)];
+      view.step(part.inputs[i%group]);
+      const edit=part.edits?.get(i%group+1);
+      if(edit){view=edit.snapshot();view.onCue=cue;}
     }
+    this.copy=view;
     return view;
   }
 }

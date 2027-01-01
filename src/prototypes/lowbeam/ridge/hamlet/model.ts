@@ -131,6 +131,16 @@ export class Site {
     this.batch.face(this.level,[this.point(...a),this.point(...b),this.point(...c)],paint,uv)
   }
   panel(x:number,y:number,z:number,w:number,h:number,paint:Paint,uv?:UV) {
+    // Give a hanging panel room to bow between the fixed rail and the hem.
+    // All twelve patches share the same UVs across their common edges.
+    if(!uv&&typeof paint!=='number'&&paint[1]===Skin.Cloth){
+      for(let j=0;j<3;j++)for(let i=0;i<4;i++){
+        const l=i/4,r=(i+1)/4,b=j/3,t=(j+1)/3
+        const x0=x+w*(l-.5),x1=x+w*(r-.5),y0=y+h*(b-.5),y1=y+h*(t-.5)
+        this.quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],paint,[l,b,r,b,r,t,l,t])
+      }
+      return
+    }
     this.quad([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],paint,uv)
   }
   // Centre, then full dimensions. The mask omits faces buried in a wall,

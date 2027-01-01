@@ -1,0 +1,355 @@
+/* A graphite DIN receiver. The compact fascia uses the same switches with
+   a reduced dial window. Its measured bounds also place the trip display. */
+.lb-game[data-screen="drive"] {
+ --lb-edge-x:max(2.4cqw,calc(10px + env(safe-area-inset-right)));
+ --lb-edge-y:max(2.5cqh,calc(8px + env(safe-area-inset-top)));
+ --lb-strip:62px;
+ --lb-amber:#ffc46b;--lb-phosphor:#9affd4;--lb-ink:#090c0e;
+ --lb-rim:0 0 0 1px #080a0c,0 2px 0 1px #030405ec,0 4px 9px #0009,
+  inset 0 1px #79838c,inset 1px 0 #a3aeba54,inset -1px 0 #777e8759,inset 0 -1px #05070a;
+ --lb-moulding:linear-gradient(#4a5057 0%,#30363b 11%,#20252b 47%,#1a1f24 75%,#15191f 100%);
+ --lb-key-edge:0 0 0 1px #05080a,inset 0 1px #bdc6cd66,inset 1px 0 #9dabb52b,inset -1px 0 #04060954,
+  inset 0 -1px #06080a,inset 0 -3px #080c113d;
+ --lb-down:inset 0 2px 4px #010204cf,inset 0 -1px #acb7bc52,0 0 0 1px #020406;
+ --lb-silk:700 11px/1 Lowbeam,Arial,sans-serif;
+}
+.lb-game:has([data-tuning-panel]) {--lb-editor:78px}
+.lb-game[data-screen="drive"][data-input="touch"] .lb-version {font-size:9px;line-height:10px;bottom:0}
+.lb-game .lb-tools {
+ position:absolute;right:calc(var(--lb-editor,0px) + var(--lb-edge-x));top:var(--lb-edge-y);
+ isolation:isolate;color:#fff1d0;font-size:clamp(12px,.91cqw,15px);line-height:1;
+}
+.lb-tools .lb-commands {
+ display:flex;gap:1px;padding:1px 0;white-space:nowrap;border-radius:5px;
+ background:linear-gradient(111deg,#8f9aab38,transparent 35%),linear-gradient(#393e45,#11161b 45%,#050608);
+ box-shadow:var(--lb-rim);
+}
+.lb-tools .lb-commands button {
+ --lamp:var(--lb-amber);min-width:0;min-height:0;width:40px;height:40px;
+ display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;
+ font:var(--lb-silk);font-size:10px;text-transform:uppercase;letter-spacing:.01em;
+ background:var(--lb-moulding);box-shadow:var(--lb-key-edge);border-radius:2px;
+ color:var(--lamp);text-shadow:0 0 5px #ff9f394d,0 1px 1px #010408;
+}
+.lb-tools .lb-commands [data-act="map"] {--lamp:#a1f6d4;text-shadow:0 0 6px #73efb850,0 1px 1px #010408}
+.lb-tools .lb-commands [data-act="pause"] {--lamp:#ffac64}
+.lb-tools .lb-commands button:first-child {border-radius:4px 2px 2px 4px}
+.lb-tools .lb-commands button:last-child {border-radius:2px 4px 4px 2px}
+.lb-tools .lb-commands button .icon {width:16px;height:16px;stroke-width:2.35}
+.lb-tools .lb-commands [data-act="pause"] .icon {fill:currentColor;stroke-width:1}
+.lb-tools .lb-commands kbd {
+ font:700 11.5px/1 var(--lb-mono);display:inline-flex;align-items:center;justify-content:center;
+ min-width:17px;height:16px;padding:0 3px;color:#fff9e8;letter-spacing:-.02em;
+ border-radius:2px;background:#0e1317;box-shadow:0 1px #59616a,inset 0 1px 2px #010306;
+ text-shadow:0 0 4px #fff3d454;
+}
+.lb-tools .lb-commands kbd .icon {width:14px;height:14px;stroke-width:2.5}
+.lb-tools kbd+.icon,.lb-tools :is(em,.lb-tuning,.lb-program,.lb-volume),
+.lb-tools[data-input="touch"] .lb-dial,.lb-tools:not([data-input="touch"]) .lb-vfd {display:none}
+.lb-tools [data-hold="rear"],.lb-game .lb-hands button {
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.lb-tools .lb-vfd {
+ display:flex;position:relative;align-items:center;justify-content:center;
+ height:17px;width:calc(100% - 5px);border-radius:2px;overflow:hidden;
+ background:linear-gradient(178deg,#040909,#0a1e1c 36%,#061512 81%,#040b0b);
+ box-shadow:inset 0 2px 3px #000a,0 -1px 0 1px #060709,0 1px #667074;
+ color:var(--lb-phosphor);text-shadow:0 0 5px #69ffc970;
+}
+.lb-vfd::after {
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(113deg,#91d5d310 0 16%,transparent 16% 58%,#b5e4ec08 58% 74%,transparent 74%),
+  linear-gradient(177deg,#a9bad307 0 48%,transparent 49%);
+}
+.lb-vfd .lb-digits {display:block;flex:none;width:26px;height:12px;filter:drop-shadow(0 0 2px #61ffc164)}
+.lb-tools [data-muted] .lb-vfd {color:#ffba74;text-shadow:none}
+.lb-tools [data-muted] .lb-digits {filter:none}
+.lb-tools[data-input="touch"] .lb-commands button {width:clamp(44px,6.5cqw,60px);height:44px;font-size:11px}
+.lb-tools[data-input="touch"] .lb-vfd {max-width:50px}
+ .lb-tools [data-act="radio"]:not([data-muted])::after {
+  content:'';position:absolute;bottom:3px;left:calc(50% - 14px + 6px * var(--lb-preset));
+  width:4px;height:1px;background:#ffb355;box-shadow:0 0 2px #ffb3559c;
+ }
+@container lowbeam (min-width:760px) {
+ .lb-tools[data-input="touch"] .lb-tuning {display:block;font-size:9px;margin-right:2px}
+ .lb-tools[data-input="touch"] .lb-tuning :is(b,small) {display:none}
+}
+
+/* The top key includes the knurled tuner and the illuminated glass. The
+   lower bank has one rocker per action, including Map only on the network. */
+@container lowbeam (min-width:961px) and (min-height:501px) {
+ .lb-tools:not([data-input="touch"]) [data-act="radio"]::after {display:none}
+ .lb-tools:not([data-input="touch"]) .lb-commands {
+  display:grid;width:24.8em;height:62px;padding:3px 5px 4px;
+  grid-template-columns:1.18fr .83fr 1fr 1.18fr;grid-template-rows:28px 24px;gap:3px;
+  border-radius:5px;background:
+   linear-gradient(108deg,#8996ac30,transparent 27% 78%,#81869916 89%,transparent),
+   linear-gradient(#434951,#22282f 12%,#12181c 46%,#333a40 58%,#1c2227 67%,#0b0e12);
+ }
+ .lb-tools:not([data-input="touch"]) .lb-commands:not(:has([data-act="map"])) {grid-template-columns:1.06fr .87fr 1.07fr}
+ .lb-tools:not([data-input="touch"]) .lb-commands button {
+  width:auto;height:100%;flex-direction:row;gap:.35em;font-size:clamp(11px,.82cqw,13px);letter-spacing:.025em;
+ }
+ .lb-tools:not([data-input="touch"]) .lb-commands kbd {font-size:clamp(11.5px,.89cqw,14px)}
+ .lb-tools[data-input="pad"] .lb-commands button {gap:.22em;letter-spacing:0}
+ .lb-tools[data-input="pad"] .lb-commands kbd {padding-inline:2px;min-width:15px}
+ .lb-tools:not([data-input="touch"]) [data-act="camera"] .lb-legend {display:none}
+ .lb-tools:not([data-input="touch"]) [data-act="camera"] .icon {display:block;width:1em;height:1em;stroke-width:2.1}
+ .lb-tools:not([data-input="touch"]) [data-act="camera"] em {display:block;font-style:normal;letter-spacing:0}
+ .lb-tools:not([data-input="touch"]) .lb-commands [data-act="radio"] {
+  grid-column:1/-1;display:grid;grid-template-columns:32px minmax(0,1fr) 3.65em;
+  gap:5px;box-shadow:none;background:transparent;border-radius:3px;
+ }
+ .lb-tools:not([data-input="touch"]) [data-act="radio"] .lb-legend {
+  display:flex;flex-direction:column;gap:4px;align-items:center;font-size:.91em;color:#d5d8d6;letter-spacing:.05em;
+  text-shadow:0 1px 0 #04070d;
+ }
+ .lb-tools:not([data-input="touch"]) [data-act="radio"] .lb-legend::after {
+  content:'';width:85%;height:6px;transform:skew(-13deg);
+  background:repeating-linear-gradient(90deg,#050a0e 0 2px,#515962 2px 3px,transparent 3px 5px);
+ }
+ .lb-tools:not([data-input="touch"]) .lb-dial {
+  position:relative;display:grid;place-items:center;width:28px;height:28px;margin:auto;
+  border-radius:50%;box-shadow:0 1px 0 #555b62,0 1px 4px #070a0d,inset 0 1px 2px #010203;
+  background:repeating-conic-gradient(from 5deg,#18181d9c 0deg 4deg,transparent 4deg 14deg),
+   conic-gradient(from 210deg,#de8e37,#ffdea1 37%,#ffbc5c 63%,#ffae46 83%,#0b1013 84%);
+ }
+ .lb-dial::before {
+  content:'';position:absolute;inset:2px;border-radius:50%;
+  background:linear-gradient(140deg,#6c747c,#222831 48%,#14181d 72%,#2d333a);
+  box-shadow:inset 0 1px #838d94,inset 0 -2px #090d12,0 0 1px 1px #010407,1px 2px 3px #06080b;
+ }
+ .lb-dial::after {
+  content:'';position:absolute;left:13px;top:1px;width:2px;height:5px;border-radius:1px;
+  background:#ffe2a0;box-shadow:0 0 3px #ffa447;transform-origin:50% 13px;
+  transform:rotate(calc(var(--lb-preset) * 62deg - 124deg));
+  transition:transform var(--dur-2,160ms) var(--ease-out,ease-out);
+ }
+ .lb-tools:not([data-input="touch"]) .lb-dial kbd {
+  position:relative;min-width:0;background:none;box-shadow:none;color:#fff2ce;font-size:13px;
+ }
+ .lb-tools:not([data-input="touch"]) .lb-vfd {
+  width:100%;height:26px;display:flex;justify-content:space-between;gap:6px;padding:1px .58em 0;
+  font-size:clamp(11px,.84cqw,14px);font-weight:700;
+ }
+ .lb-tools:not([data-input="touch"]) .lb-tuning {display:flex;flex-direction:column;gap:1px;letter-spacing:.02em;line-height:1;font-size:.96em}
+ .lb-tuning b {display:none}
+ .lb-tuning small {font:700 .91em/1 var(--lb-mono);color:#ffc064;text-shadow:0 0 4px #ff993449}
+ .lb-tools:not([data-input="touch"]) .lb-digits {height:17px;width:38px}
+ .lb-tools:not([data-input="touch"]) .lb-program {
+  display:grid;position:relative;place-items:center;flex:1;min-width:0;height:16px;
+  border-left:1px solid #8dddb658;padding-left:.58em;
+ }
+ .lb-tools .lb-program svg {display:block;width:100%;height:auto;max-height:14px;filter:drop-shadow(0 0 2px #32ff9f90)}
+ .lb-tools .lb-program strong {display:none}
+ .lb-tools [data-text] .lb-program svg {display:none}
+ .lb-tools [data-text] .lb-program strong {display:block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .lb-tools:not([data-input="touch"]) .lb-volume {display:flex;align-items:flex-end;height:15px;gap:1px}
+ .lb-volume i {
+  width:2px;background:repeating-linear-gradient(to top,#204137 0 2px,transparent 2px 3px);
+ }
+ .lb-volume i:nth-child(-n+2) {height:5px}
+ .lb-volume i:nth-child(n+3) {height:8px}
+ .lb-volume i:nth-child(n+5) {height:11px}
+ .lb-volume i:nth-child(n+7) {height:14px}
+ .lb-volume [data-on] {background:repeating-linear-gradient(to top,currentColor 0 2px,transparent 2px 3px)}
+ .lb-volume [data-on]:nth-child(n+7) {color:#ffc671}
+}
+/* The click and hold targets are the keys themselves. Keep the radio and
+   rear switch alive during simultaneous holds and device changes. */
+.lb-game .lb-commands button:focus-visible,.lb-game[data-input="pad"] .lb-commands button:focus {
+ outline:2px solid #ffde98;outline-offset:-2px;
+}
+.lb-game .lb-commands button:enabled:is(:active,.lb-held),
+.lb-game[data-rear] .lb-commands [data-hold="rear"] {
+ transform:none;background:linear-gradient(#141613,#573316 59%,#3a200f);
+ color:#fff0ae;box-shadow:var(--lb-down);text-shadow:0 0 6px #ffb02e;
+}
+.lb-game[data-rear] .lb-commands [data-hold="rear"] kbd {background:var(--lb-amber);color:var(--lb-ink)}
+.lb-game .lb-commands [data-act="radio"]:active .lb-dial {transform:scale(.95)}
+@media (hover:hover) {
+ .lb-game .lb-commands button:enabled:hover:not(:active,.lb-held) {
+  color:#fff0c8;box-shadow:inset 0 0 0 1px #ffc36eab,0 0 0 1px #0e110e;
+ }
+ .lb-tools [data-act="radio"]:hover .lb-vfd {color:#d2ffea}
+}
+
+/* A short silk-screened instruction plate in the lower dash slot. The
+   illuminated switch takes its place as a forecourt, meet or stop arrives. */
+.lb-ui:has(.lb-pullin:not([hidden])) .lb-coach {display:none}
+.lb-coach,.lb-game .lb-pullin {
+ position:absolute;inset:auto 0 max(3.5cqh,calc(10px + env(safe-area-inset-bottom)));
+ width:max-content;margin-inline:auto;display:flex;align-items:center;
+ text-transform:uppercase;color:#e8e9df;letter-spacing:.04em;border-radius:3px;
+ background:linear-gradient(108deg,#a1a7ab21,transparent 58%),linear-gradient(#252a2d,#14181a 72%,#0e1012);
+ box-shadow:var(--lb-rim);font:var(--lb-silk);text-shadow:0 1px 0 #06080a;
+}
+.lb-coach {padding:5px 10px;white-space:nowrap;font-size:clamp(11px,.82cqw,14px)}
+.lb-coach span {display:flex;align-items:center;gap:6px;padding:1px 10px}
+.lb-coach span+span {border-left:1px solid #05080b;box-shadow:inset 1px 0 #535a60}
+.lb-coach::before,.lb-coach::after {
+ content:'';width:5px;height:5px;border-radius:50%;box-shadow:0 1px #ffffff2b,0 -1px #010406;
+ background:linear-gradient(135deg,#616669 39%,#101315 39% 59%,#494e53 59%);
+}
+.lb-coach::after {transform:rotate(76deg)}
+.lb-coach kbd,.lb-game .lb-pullin kbd {
+ font:700 1.06em/1 var(--lb-mono);letter-spacing:.012em;color:var(--lb-amber);
+ border:1px solid #967449;padding:3px 4px 2px;border-radius:2px;
+ text-shadow:0 0 4px #ff95175c;
+}
+.lb-game .lb-pullin,.lb-game .lb-collect {
+ --lamp:var(--lb-amber);min-height:40px;gap:10px;padding:6px 15px 7px 8px;
+ color:#ffdf9c;font-size:14px;letter-spacing:.04em;background:var(--lb-moulding);
+ text-shadow:0 0 5px #ffad3b44,0 1px #100d09;box-shadow:var(--lb-key-edge),0 0 0 3px #0c0f12,0 1px 0 4px #465059,0 4px 8px #03070b;
+}
+.lb-game .lb-pullin kbd {
+ min-width:25px;padding:5px 6px;font-size:14px;line-height:1;
+ color:#fff3d0;border:0;background:#111517;
+ box-shadow:inset 0 2px 3px #090c0f,0 1px #69737c;
+}
+.lb-game .lb-pullin::after,.lb-game .lb-collect::after {
+ content:'';width:5px;height:15px;flex:none;margin-left:3px;border-radius:1px;background:var(--lamp);
+ box-shadow:0 0 0 1px #18100a,0 0 5px #ffaa3687,inset 1px 0 #ffeabe;
+}
+.lb-game .lb-pullin:disabled:not([aria-busy="true"]) {
+ opacity:1;padding-inline:13px;color:#ffc682;background:linear-gradient(#201d19,#151310);box-shadow:var(--lb-rim);
+}
+.lb-game .lb-pullin:disabled::after {
+ width:11px;box-shadow:none;transform:skew(-17deg);
+ background:repeating-linear-gradient(90deg,var(--lb-amber) 0 2px,transparent 2px 4px);
+}
+.lb-game .lb-pullin.is-touch {
+ bottom:max(3.5cqh,calc(14px + env(safe-area-inset-bottom)));max-width:26cqw;
+ min-height:44px;padding:9px 12px 5px;font-size:clamp(12px,2.2cqw,16px);text-wrap:balance;
+}
+.lb-game .lb-pullin.is-touch kbd {display:none}
+.lb-game .lb-pullin.is-touch::after {
+ position:absolute;left:28%;top:5px;margin:0;width:44%;height:3px;transform:none;
+}
+.lb-game .lb-pullin.is-touch:disabled {padding-inline:5px}
+.lb-game .lb-collect {
+ position:absolute;right:calc(var(--lb-edge-x) + var(--lb-editor,0px));
+ top:calc(var(--lb-edge-y) + var(--lb-strip) + 10px);
+ min-height:40px;padding-inline:10px;font-weight:700;border-radius:3px;
+}
+.lb-game .lb-collect span {line-height:1.2}
+.lb-game :is(.lb-collect,.lb-pullin):enabled:active {
+ color:#fff4d1;background:#4d2b16;box-shadow:var(--lb-down),0 0 0 3px #101418;
+}
+@media (hover:hover) {
+ .lb-game :is(.lb-collect,.lb-pullin):enabled:hover:not(:active) {
+  color:#fff1cd;box-shadow:var(--lb-key-edge),0 0 0 2px #ffc373,0 2px 5px #000c;
+ }
+}
+/* The destination and service band occupy the space above the notice. */
+.lb-game[data-screen="drive"] .lb-status {
+ top:max(15%,calc(108px + env(safe-area-inset-top)));padding:7px 12px;
+ border:1px solid #060a0c;border-radius:3px;
+ color:var(--lb-phosphor);font:700 13px/1.25 var(--lb-mono);letter-spacing:.065em;text-transform:uppercase;
+ background:linear-gradient(120deg,#94bec317,transparent 60%),linear-gradient(#08120f,#0a1f1c 50%,#08110f);
+ text-shadow:0 0 5px #60e6b04d;box-shadow:inset 0 2px 4px #000b,0 0 0 2px #333a41,0 2px 0 2px #080a0d;
+}
+@container lowbeam (min-width:961px) and (min-height:501px) {
+ .lb-game[data-screen="drive"]:not(:has(.lb-collect:not([hidden]))) .lb-status {
+  left:auto;right:calc(var(--lb-editor,0px) + var(--lb-edge-x));transform:none;
+  max-width:clamp(294px,22.4cqw,365px);
+ }
+}
+@container lowbeam (max-aspect-ratio:1.02/1) {
+ .lb-game[data-screen="drive"] .lb-status {top:max(15%,calc(152px + env(safe-area-inset-top)))}
+}
+
+/* The touch-only grips straddle the switch. Changing the available stop
+   never changes the steering and brake positions under the player's hand. */
+.lb-hands {
+ position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));
+ left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));
+ display:flex;justify-content:space-between;align-items:end;gap:8px;
+}
+.lb-hands>div {display:flex;gap:6px;align-items:end;flex:0 1 min(34cqw,296px);min-width:0}
+.lb-game .lb-hands button {
+ --lamp:#fff3db;display:flex;flex-direction:column;justify-content:flex-end;
+ min-height:clamp(52px,13.5cqh,92px);min-width:0;flex:1;gap:2px;
+ padding:0 0 clamp(8px,2.6cqh,18px);font:var(--lb-silk);font-size:clamp(11px,1.78cqw,15px);
+ color:var(--lamp);text-transform:uppercase;letter-spacing:.02em;
+ background:linear-gradient(114deg,#7b889626,transparent 47%),linear-gradient(#303840e3,#191f26ed 20%,#0d1219f0 87%,#090e14);
+ border-radius:6px 6px 4px 4px;
+ box-shadow:var(--lb-key-edge),inset 0 -3px #444d55,0 2px 5px #05090e88;
+ text-shadow:0 1px 2px #030810;
+}
+.lb-game .lb-hands button::before {
+ content:'';position:absolute;top:7px;left:18%;right:18%;height:7px;
+ background:repeating-linear-gradient(to bottom,#080b0f 0 1px,#687279ab 1px 2px,transparent 2px 4px);
+}
+.lb-game .lb-hands [data-hold="gas"] {
+ --lamp:#ffe6ae;min-height:clamp(70px,16cqh,113px);
+ background:linear-gradient(108deg,#aa926238,transparent 38%),linear-gradient(#4b3e2c,#2c241a 20%,#1f1a12 79%,#17120a);
+ box-shadow:var(--lb-key-edge),inset 0 -3px #c48a36,0 2px 6px #02030766;
+}
+.lb-game .lb-hands :is([data-hold="brake"],[data-hold="gas"])::before {
+ height:26%;top:12%;
+ background:repeating-linear-gradient(112deg,#0b0b0dc9 0 3px,#fcf0d638 3px 4px,transparent 4px 7px);
+ border-top:3px solid var(--lamp);
+}
+.lb-game .lb-hands [data-hold="brake"] {--lamp:#ffab9d}
+.lb-game .lb-hands [data-hold="hand"],.lb-game .lb-hands [data-hold="boost"] {min-height:clamp(48px,11cqh,70px)}
+.lb-game .lb-hands [data-hold="boost"] {--lamp:var(--lb-signal)}
+.lb-hands .icon {width:1.47em;height:1.32em;stroke-width:2.4}
+.lb-game .lb-hands button:is(:active,.lb-held) {
+ background:var(--lamp);color:#111820;text-shadow:none;transform:translateY(2px);
+ box-shadow:var(--lb-down),0 0 5px var(--lamp);
+}
+@media (hover:hover){
+ .lb-game .lb-hands button:enabled:hover:not(.lb-held) {box-shadow:var(--lb-key-edge),0 0 0 2px #fff}
+}
+@container lowbeam (max-width:960px) or (max-height:500px) {
+ .lb-game[data-screen="drive"] .lb-ui {
+  --lb-edge-y:calc(8px + env(safe-area-inset-top));--lb-edge-x:calc(10px + env(safe-area-inset-right));--lb-strip:42px;
+ }
+ .lb-tools .lb-commands button {width:42px;font-size:11px}
+ .lb-tools:not([data-input="touch"]) [data-act="radio"] {
+  display:grid;grid-template-columns:13px 23px;grid-template-rows:16px auto;
+  gap:3px 0;align-content:center;
+ }
+ .lb-tools .lb-dial kbd {min-width:0;width:13px;padding:0;border-radius:2px 0 0 2px}
+ .lb-tools:not([data-input="touch"]) .lb-vfd {display:flex;width:23px;height:16px;border-radius:0 2px 2px 0}
+ .lb-tools:not([data-input="touch"]) .lb-digits {width:21px}
+ .lb-tools [data-act="radio"] .lb-legend {grid-column:1/-1}
+ .lb-game .lb-tools[data-input="touch"] button {height:40px}
+ .lb-coach {font-size:11px;padding-inline:5px}
+ .lb-coach span {gap:4px;padding-inline:7px}
+}
+@container lowbeam (max-width:620px) or (max-height:390px) {
+ .lb-coach {display:none}
+ .lb-game .lb-hands button {padding-bottom:8px}
+ .lb-game .lb-hands button:has(.icon)::before {display:none}
+ .lb-hands>div {gap:4px;flex-basis:34cqw}
+ .lb-hands {left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
+ .lb-game .lb-collect {max-width:156px;font-size:12px;gap:5px;padding:6px 7px}
+ .lb-game .lb-collect .icon {width:14px;height:14px}
+ .lb-game .lb-collect::after {display:none}
+ .lb-tools .lb-commands button {font-size:10px;width:40px}
+ .lb-game .lb-tools[data-input="touch"] button {width:42px;font-size:10px}
+}
+@container lowbeam (min-width:471px) and (max-width:600px) {
+ .lb-game .lb-hands [data-hold="hand"] {font-size:10px;letter-spacing:0}
+}
+@container lowbeam (max-width:470px) {
+ .lb-hands>div {
+  display:grid;flex-basis:33%;gap:4px;align-items:stretch;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:40px clamp(50px,8cqh,68px);
+ }
+ .lb-game .lb-hands button[data-hold] {min-height:0;font-size:11px}
+ .lb-game .lb-hands button:is([data-hold="boost"],[data-hold="hand"]) {
+  grid-area:1/1/2/3;flex-direction:row;align-items:center;justify-content:center;
+  padding-bottom:0;gap:4px;min-height:40px;font-size:12px;
+ }
+ .lb-game .lb-hands [data-hold="hand"]::before {display:none}
+ .lb-game .lb-pullin.is-touch {bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 5px 5px;min-height:48px;font-size:12px;letter-spacing:0}
+ .lb-game .lb-tools[data-input="touch"] button {width:40px}
+ .lb-game:has([data-tuning-panel]) .lb-ui {--lb-editor:0px;--lb-edge-y:57px}
+}
+@container lowbeam (max-width:330px) {
+ .lb-game[data-screen="drive"] .lb-ui {--lb-edge-x:calc(6px + env(safe-area-inset-right))}
+ .lb-tools .lb-commands {gap:0}
+}

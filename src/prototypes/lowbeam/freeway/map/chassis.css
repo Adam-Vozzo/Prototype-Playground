@@ -1,0 +1,377 @@
+/* NV-97. Black dashboard vinyl around a cast graphite face. A small
+   repeating grain tile keeps the material separate from the LCD image. */
+.lb-game .lb-map {
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='116'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.17'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --rim:clamp(7px,1.35cqmin,18px);
+  --cheek:clamp(14px,1.65cqw,34px);
+  --socket:clamp(6px,.83cqmin,12px);
+  --plate:clamp(38px,5.8cqh,66px);
+  --deck:clamp(102px,13.5cqh,146px);
+  --dial:calc(var(--deck) * .77);
+  --cap:clamp(54px,7.35cqh,74px);
+  --space:clamp(9px,1.05cqw,22px);
+  --tap-key:44px;
+  --hair:#a9c7df35;
+  --mint:var(--lb-signal,#92f8d4);
+  --type:var(--lb-mono,ui-monospace,Consolas,monospace);
+  position:absolute;inset:0;z-index:20;isolation:isolate;pointer-events:auto;
+  padding:max(var(--rim),env(safe-area-inset-top)) max(var(--rim),env(safe-area-inset-right))
+    max(var(--rim),env(safe-area-inset-bottom)) max(var(--rim),env(safe-area-inset-left));
+  background:var(--grain),radial-gradient(ellipse at 48% 2%,#293037,#090b0d 65%);
+  box-shadow:inset 0 2px 9px #000d;color:var(--lb-text);
+  font:500 15px/1.25 Lowbeam,Arial,sans-serif;overflow:hidden;overscroll-behavior:contain;
+}
+.lb-game .lb-map:focus {outline:0}
+.lb-game .lb-map button {
+  gap:7px;padding:0 12px;min-height:var(--tap-key);min-width:var(--tap-key);flex:none;
+  color:var(--lb-text);font-weight:700;line-height:1.15;background:transparent;
+  transition:transform var(--dur-1,100ms) var(--ease-out,ease-out);
+}
+.lb-game .lb-map button:focus-visible {outline:2px solid var(--lb-accent);outline-offset:-3px;z-index:3}
+.lb-game .lb-map kbd {
+  font:700 12px/1 var(--type);display:inline-flex;align-items:center;justify-content:center;
+  letter-spacing:.015em;white-space:nowrap;
+}
+.lb-game .lb-map:not([data-input="pad"]) kbd span:last-child,
+.lb-game .lb-map[data-input="pad"] kbd span:first-child,
+.lb-game .lb-map[data-input="touch"] :is(kbd,.lb-map-help) {display:none}
+
+.lb-game .lb-map-chassis {
+  position:relative;isolation:isolate;display:grid;width:100%;height:100%;min-height:0;
+  grid-template-rows:var(--plate) minmax(0,1fr) var(--deck);grid-template-columns:minmax(0,1fr);
+  padding:0 var(--cheek);border-radius:clamp(11px,2.4cqmin,28px);
+  background:var(--grain),
+    linear-gradient(90deg,#04080d6b,transparent 2% 95%,#03070b55),
+    linear-gradient(110deg,#585f63,#353b40 18%,#41474a 45%,#262a2e 85%,#303438);
+  box-shadow:0 0 0 2px #040506,0 2px 0 3px #585a59,0 5px 12px 5px #010205,
+    inset 0 1px #adb5b9,inset 0 3px 3px #dce5ef1f,inset 2px 0 2px #a3aeb578,
+    inset -2px -3px 2px #090b0e,inset 0 -6px 5px #111419;
+}
+.lb-game .lb-map-plate {
+  display:flex;align-items:center;gap:clamp(12px,1.6cqw,32px);min-width:0;padding:1px .35% 0;
+  font:700 clamp(10px,.85cqw,14px)/1 Arial,sans-serif;letter-spacing:.145em;
+  text-transform:uppercase;color:#c3c6c6;text-shadow:0 1px 1px #000c;white-space:nowrap;
+}
+.lb-game .lb-map-screw {
+  flex:none;display:block;width:clamp(8px,1.35cqmin,15px);aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(45deg,transparent 44%,#080a0c 45% 55%,transparent 56%),
+    linear-gradient(-45deg,transparent 44%,#080a0c 45% 55%,transparent 56%),
+    linear-gradient(145deg,#70767a,#30363a 60%,#555d64);
+  box-shadow:0 0 0 1px #07090d,0 1px 1px 1px #b5bec47c,0 -1px 2px 1px #121619,inset 0 1px 2px #0009;
+}
+.lb-game .lb-map-screw:last-child {transform:rotate(21deg)}
+.lb-game .lb-map-make {
+  display:flex;align-items:center;gap:.37em;font:italic 800 clamp(17px,1.58cqw,30px)/1 var(--lb-display,Lowbeam,sans-serif);
+  letter-spacing:-.045em;color:#f0eee7;transform:skew(-5deg);text-shadow:0 1px #fff4,0 2px 1px #08090c;
+}
+.lb-game .lb-map-make i {
+  width:1.22em;height:.7em;transform:skew(-20deg);
+  background:linear-gradient(90deg,#e2e3df 22%,transparent 23% 34%,#e2e3df 35% 57%,transparent 58% 69%,#ffcd70 70%);
+  filter:drop-shadow(0 2px 1px #0009);
+}
+.lb-game .lb-map-system {padding-left:1.5em;border-left:1px solid #9caaaa54}
+.lb-game .lb-map-loader {flex:1;display:flex;align-items:center;gap:13px;justify-content:center}
+.lb-game .lb-map-loader i {
+  display:block;width:min(57%,36cqw);height:clamp(7px,1.1cqh,12px);border-radius:4px;background:#060708;
+  box-shadow:0 -1px 1px #0d1116,0 1px 1px #aeb4b6bd,inset 0 -2px 2px #24272b,inset 0 2px #020303;
+}
+.lb-game .lb-map-loader span {font-size:.89em;color:#c0c4c9}
+.lb-game .lb-map-fix {display:flex;gap:9px;align-items:center}
+.lb-game .lb-map-fix i {
+  width:7px;height:7px;border-radius:50%;background:radial-gradient(at 38% 34%,#e5fff9,#72fabc 28%,#299577 88%);
+  box-shadow:0 0 0 2px #112021,0 1px 2px 2px #d7f4e95e,0 0 10px 1px #40fda872;
+}
+.lb-game .lb-map-plate b {
+  color:#e5e3df;font:italic 700 clamp(14px,1.18cqw,22px)/1 Lowbeam,sans-serif;letter-spacing:.04em;
+}
+.lb-game .lb-map-recess {
+  min-height:0;padding:var(--socket);border-radius:calc(var(--socket) + 5px);
+  background:linear-gradient(165deg,#080b10,#151b22 28%,#06080c 70%,#1c2229);
+  box-shadow:0 -1px 1px 1px #11161a,0 1px 1px 1px #899097,0 2px 2px 1px #adb7bc26,
+    inset 0 -2px 1px #52585c,inset 0 2px 3px 1px #010204,inset 2px 0 #030609,inset -2px 0 #11141b;
+}
+.lb-game .lb-map-lcd::after {
+  content:"";position:absolute;inset:0;z-index:10;pointer-events:none;border-radius:inherit;
+  background:repeating-linear-gradient(0deg,#0307160a 0 1px,transparent 1px 3px),
+    linear-gradient(114deg,#c6e2ff0d,transparent 16% 41%,#bddeff05 41.3%,#fff0 55%),
+    linear-gradient(164deg,#b3dafa0a 1%,#c9eaff04 36%,transparent 36.2%);
+  box-shadow:inset 0 1px 0 #c2dfeb1f,inset 0 3px 9px 2px #0007,inset 0 0 6px #03040580;
+}
+
+/* The encoder is one push switch. Its ribbed collar rotates independently
+   of the lettering and the brushed-metal reflections on the stationary cap. */
+.lb-game .lb-map-tools {
+  --edge-light:#ccd7e067;
+  position:relative;display:grid;align-items:center;gap:var(--space);
+  grid-template-columns:2.12fr .86fr .48fr 1.18fr 2.83fr 1.42fr;
+  grid-template-areas:"set back grille fuel keys zoom";
+  padding:0 .4% 3px;min-width:0;
+}
+.lb-game .lb-map .lb-map-set {
+  grid-area:set;display:flex;min-width:0;gap:var(--space);height:var(--dial);
+  padding:0;border-radius:calc(var(--dial) * .5) 7px 7px calc(var(--dial) * .5);touch-action:none;
+}
+.lb-game .lb-map-dial {
+  position:relative;isolation:isolate;flex:none;display:grid;place-items:center;
+  width:var(--dial);height:var(--dial);border-radius:50%;cursor:grab;
+  background:conic-gradient(from -36deg,#eef2f5,#72777f 16%,#464a50 26%,#9fa7ad 44%,#feffff 48%,#888e94 63%,#64686c 76%,#e7e4d8);
+  box-shadow:0 3px 2px #000,0 5px 6px 2px #020508ba,0 0 0 3px #0a0c10,0 0 0 5px #242a2f,
+    0 1px 1px 6px #b8c1c460,0 -1px 2px 6px #0a0b0e;
+}
+.lb-game .lb-map-knurl,.lb-game .lb-map-dial::before,.lb-game .lb-map-cap,.lb-game .lb-map-dial::after {
+  position:absolute;display:block;border-radius:50%;pointer-events:none;
+}
+.lb-game .lb-map-dial::before {
+  content:"";inset:-4px;z-index:-1;
+  background:conic-gradient(from 222deg,#7affdb 0 69%,transparent 71%);
+  mask:radial-gradient(circle closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+  filter:drop-shadow(0 0 2px #62ffce);
+}
+.lb-game .lb-map-knurl {
+  inset:1%;transform:rotate(var(--turn,0deg));transition:transform var(--dur-1,100ms) var(--ease-out,ease-out);
+  background:repeating-conic-gradient(from 0deg,#15191c9c 0deg 1deg,#03050a50 1deg 2deg,#ffffff54 2deg 3.6deg);
+  box-shadow:inset 0 0 0 1px #24272c;
+}
+.lb-game .lb-map-knurl i {
+  position:absolute;top:-1px;left:48%;height:13%;width:4%;border-radius:3px;background:#effff4;
+  box-shadow:0 0 2px 1px #132525,0 0 4px 2px #77ffdb;
+}
+.lb-game .lb-map-dial::after {
+  content:"";inset:9%;
+  background:repeating-radial-gradient(circle at center,#1f23262b 0 .6px,#efefef0d .9px 1.6px),
+    conic-gradient(from 12deg,#5b656d,#d4d7d7 9%,#626971 18%,#9ea5aa 24%,#f0f5f8 32%,#7e858b 43%,#e0dfd6 53%,#7d878b 68%,#f1f3ed 76%,#85898f 88%,#5b656d);
+  box-shadow:0 0 1px 1px #f6ffffcc,0 2px 2px 2px #07080c,inset 0 0 2px 1px #13161d;
+}
+.lb-game .lb-map-cap {
+  inset:18%;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18em;
+  font:700 calc(var(--dial) * .13)/1 Lowbeam,sans-serif;letter-spacing:.02em;text-transform:uppercase;
+  color:#dffdf0;text-shadow:0 0 6px #64ffb8a1;
+  background:var(--grain),linear-gradient(160deg,#353e43,#14191d 70%);
+  box-shadow:0 0 0 1px #10151d,0 1px 1px 1px #f3fcff66,inset 0 1px 2px #f0ffff70,inset 0 -3px 3px #010407;
+}
+.lb-game .lb-map-cap small {color:#bdcacf;font:700 .82em Arial,sans-serif;letter-spacing:.11em}
+.lb-game .lb-map-readout {
+  display:flex;flex:1;align-items:center;justify-content:center;gap:7px;height:var(--cap);min-width:0;
+  font:700 clamp(15px,1.3cqw,23px)/1.05 Lowbeam,sans-serif;text-transform:uppercase;color:#bcffe9;
+  text-shadow:0 0 7px #36fabc85;border-radius:6px;
+  background:repeating-linear-gradient(#072b2800 0 2px,#03181128 2px 3px),linear-gradient(160deg,#265851,#132c2a 65%,#16423a);
+  box-shadow:inset 0 1px 1px #a2ffe998,inset 0 -3px 4px #021512,0 0 0 2px #00110e,
+    0 3px 2px 1px #04070a,0 4px 1px 1px #ccd3da61;
+}
+.lb-game .lb-map-readout strong {max-width:8em}
+.lb-game .lb-map-readout svg {flex:none}
+.lb-game .lb-map-tools kbd {
+  color:#c6ccd0;font:700 11px/1 var(--type);border:1px solid #94a0a385;border-radius:2px;
+  padding:2px 4px;text-shadow:0 1px 1px #000;
+}
+.lb-game .lb-map-readout kbd {color:var(--mint);border-color:#8ae7c894}
+
+
+/* Moulded, edge-lit keys sit in a common dark well. The individual
+   bevels stay visible when an indicator is off. */
+.lb-game .lb-map-back {grid-area:back}
+.lb-game .lb-map-show {grid-area:show}
+.lb-game .lb-map-fuel {grid-area:fuel}
+.lb-game .lb-map-keys {grid-area:keys;display:flex;gap:3px;min-width:0}
+.lb-game .lb-map-zoom {grid-area:zoom}
+.lb-game .lb-map-grille {
+  grid-area:grille;display:block;justify-self:center;width:min(84%,72px);height:calc(var(--cap) * .67);
+  background:radial-gradient(ellipse at 50% 42%,#080c0f 0 26%,#191f22 27% 38%,transparent 40%),
+    radial-gradient(ellipse at 50% 55%,#81868b 0 32%,transparent 43%);
+  background-size:7px 7px;mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent);
+}
+.lb-game .lb-map-keys,.lb-game .lb-map-zoom,
+.lb-game .lb-map .lb-map-back,.lb-game .lb-map .lb-map-fuel,.lb-game .lb-map .lb-map-show {
+  height:var(--cap);border-radius:7px;background:#05080c;
+  box-shadow:0 0 0 2px #06090c,0 3px 2px 1px #040608,0 4px 1px 1px var(--edge-light);
+}
+.lb-game .lb-map-tools :is(.lb-map-back,.lb-map-show,.lb-map-tool,.lb-map-fuel) {
+  padding:0 5px;gap:clamp(4px,.55cqw,11px);font:700 clamp(14px,1.07cqw,19px)/1.15 Lowbeam,Arial,sans-serif;
+  text-transform:uppercase;letter-spacing:.045em;text-shadow:0 0 6px #b2f4ff45,0 1px 1px #050709;
+  background:var(--grain),linear-gradient(#4c5359,#3d4348 16%,#2c3137 54%,#22272c 95%,#13181c);
+  color:#e6f4ff;border-top:1px solid #828b90;border-bottom:2px solid #171b21;
+}
+.lb-game .lb-map .lb-map-show {display:none}
+.lb-game .lb-map-tools .lb-map-back {
+  color:#ffd494;text-shadow:0 0 6px #ff972d7a,0 1px 1px #050709;
+  background:var(--grain),linear-gradient(#5a534e,#3f3d3c 16%,#302e2d 60%,#262525 94%,#171616);
+}
+.lb-game .lb-map-tools .lb-map-fuel {color:#b0f3ff;text-shadow:0 0 7px #37ccff97}
+.lb-game .lb-map-tools .lb-map-fuel>span {display:grid;text-align:center;gap:3px}
+.lb-game .lb-map-tools .lb-map-fuel i {display:none}
+.lb-game .lb-map-tools .lb-map-fuel b {font:700 12px/1 var(--type);text-transform:none;letter-spacing:.01em}
+.lb-game .lb-map-tools .lb-map-fuel>svg {stroke-width:2.35;filter:drop-shadow(0 0 4px #36d1ff88)}
+.lb-game .lb-map-keys .lb-map-tool {
+  flex:1;padding-top:5px;min-width:0;border-radius:2px;
+  box-shadow:inset 1px 0 #6f747966,inset -1px 0 #06090b80;
+}
+.lb-game .lb-map-keys .lb-map-tool:first-child {border-radius:7px 2px 2px 7px}
+.lb-game .lb-map-keys .lb-map-tool:last-child {border-radius:2px 7px 7px 2px}
+.lb-game .lb-map-keys .lb-map-tool::before,.lb-game .lb-map-fuel::before {
+  content:"";position:absolute;left:50%;top:5px;transform:translateX(-50%);width:24%;height:3px;
+  background:#161e20;border-radius:2px;box-shadow:0 1px 0 #8e9ba480,inset 0 1px 1px #060708;
+}
+.lb-game .lb-map-keys .lb-map-tool[aria-pressed=true]::before,.lb-game .lb-map-fuel[data-active]::before {
+  background:#9bffe1;box-shadow:0 0 0 1px #183027,0 0 6px #6dffdcb5;
+}
+.lb-game .lb-map-fuel::before {width:3px;height:46%;left:7px;top:27%}
+.lb-game .lb-map-fuel[data-active]::before {background:#a0edff;box-shadow:0 0 0 1px #152d35,0 0 6px #54dbffb5}
+.lb-game .lb-map-zoom {
+  display:flex;align-items:center;overflow:hidden;position:relative;justify-content:space-between;border-radius:20px;
+  background:linear-gradient(#565d63,#33393e 22%,#23292e 56%,#272a2e 83%,#171a1d);
+}
+.lb-game .lb-map-zoom span {
+  position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);
+  font:700 clamp(11px,.92cqw,15px)/1 Lowbeam,Arial,sans-serif;letter-spacing:.09em;
+  text-shadow:0 0 6px #8cf8ffc4;color:#d1f8ff;text-transform:uppercase;
+}
+.lb-game .lb-map-zoom .lb-map-cycle {
+  flex:1;height:100%;padding:0;justify-content:flex-start;border-top:1px solid #bac4ca82;
+  color:#e5f5ff;gap:10px;
+  background:linear-gradient(90deg,#8c999e6e,transparent 13% 45%,#0002 97%,#02050980);
+}
+.lb-game .lb-map-zoom .lb-map-cycle:last-child {flex-direction:row-reverse;background:linear-gradient(-90deg,#8c999e6e,transparent 13% 45%,#0002 97%,#02050980)}
+.lb-game .lb-map-zoom .lb-map-cycle::before {
+  content:"";display:block;width:12px;height:50%;margin-inline:11px 0;
+  background:repeating-linear-gradient(90deg,#11181d80 0 1px,#8a959c80 1px 2px,transparent 2px 4px);
+}
+.lb-game .lb-map-zoom .lb-map-cycle:last-child::before {margin-inline:0 11px}
+.lb-game .lb-map-zoom svg {filter:drop-shadow(0 0 4px #8cd1ff66);stroke-width:2.6}
+@media (hover:hover) {
+  .lb-game .lb-map-tools button:hover:enabled:not(.lb-map-set),.lb-game .lb-map-set:hover:enabled .lb-map-readout {filter:brightness(1.26)}
+  .lb-game .lb-map-set:hover:enabled .lb-map-cap {color:#fff;text-shadow:0 0 8px var(--mint)}
+}
+.lb-game .lb-map .lb-map-tools button:enabled:is(:active,[data-lit]):not(.lb-map-set) {
+  transform:translateY(2px);filter:brightness(1.38);box-shadow:inset 0 3px 7px #0007,0 0 0 2px #06090b;
+}
+.lb-game .lb-map .lb-map-set:enabled:active {transform:none}
+.lb-game .lb-map-set:enabled:active:not([data-turning]) .lb-map-readout {transform:translateY(2px);filter:brightness(1.4)}
+.lb-game .lb-map-set:enabled:active:not([data-turning]) .lb-map-cap {transform:scale(.96);box-shadow:inset 0 3px 5px #05080d}
+.lb-game .lb-map-set[data-turning] {cursor:grabbing}
+.lb-game .lb-map-tools button:focus-visible {outline-offset:-2px}
+.lb-game .lb-map .lb-map-set:focus-visible {outline-offset:4px}
+.lb-game .lb-map .lb-map-tools:not(:has(.lb-map-fuel)) {grid-template-areas:"set back grille grille keys zoom"}
+.lb-game:has(> [data-tuning-panel]) .lb-map-plate {padding-right:76px}
+
+@container lowbeam (max-width:1260px) {
+  .lb-game .lb-map-tools {grid-template-columns:2fr .78fr .39fr .93fr 2.6fr 1.46fr}
+  .lb-game .lb-map-tools kbd {display:none}
+  .lb-game .lb-map .lb-map-readout {font-size:15px}
+  .lb-game .lb-map-tools .lb-map-fuel b {font-size:11px}
+  .lb-game .lb-map-plate {letter-spacing:.11em}
+}
+@container lowbeam (max-width:1000px) {
+  .lb-game .lb-map {--deck:91px;--space:9px;--cap:52px;--dial:68px}
+  .lb-game .lb-map-tools {grid-template-columns:1.8fr .74fr .22fr .92fr 2.4fr 1.4fr}
+  .lb-game .lb-map-tools :is(.lb-map-tool,.lb-map-back,.lb-map-fuel) {font-size:13px;gap:5px;letter-spacing:0}
+  .lb-game .lb-map-grille {width:14px}
+  .lb-game .lb-map-zoom .lb-map-cycle {gap:3px}
+  .lb-game .lb-map-zoom .lb-map-cycle::before {width:8px;margin-inline:7px 0}
+  .lb-game .lb-map-zoom .lb-map-cycle:last-child::before {margin-inline:0 7px}
+  .lb-game .lb-map-system {display:none}
+  .lb-game .lb-map .lb-map-readout {font-size:14px}
+  .lb-game .lb-map-readout svg {display:none}
+}
+@container lowbeam (max-width:860px) or (max-height:610px) {
+  .lb-game .lb-map {
+    --plate:33px;--cheek:11px;--socket:5px;--rim:6px;--tap-key:40px;
+    --deck:80px;--dial:58px;--cap:47px;--space:8px;
+  }
+  .lb-game .lb-map .lb-map-tools {grid-template-columns:1.76fr .78fr .92fr 2.5fr 1.36fr;grid-template-areas:"set back fuel keys zoom"}
+  .lb-game .lb-map .lb-map-tools:not(:has(.lb-map-fuel)) {grid-template-columns:1.6fr .76fr 2.5fr 1.4fr;grid-template-areas:"set back keys zoom"}
+  .lb-game .lb-map-cap {font-size:8px}
+  .lb-game .lb-map-grille,.lb-game .lb-map-zoom .lb-map-cycle::before {display:none}
+  .lb-game .lb-map-zoom .lb-map-cycle {padding-inline:9px}
+  .lb-game .lb-map .lb-map-fuel {padding-left:10px}
+  .lb-game .lb-map .lb-map-readout {font-size:13px}
+}
+@container lowbeam (max-width:740px) or (max-height:457px) {
+  .lb-game .lb-map .lb-map-show {display:flex}
+  .lb-game .lb-map .lb-map-tools {grid-template-columns:1.8fr .81fr .88fr .88fr 2.12fr 1.23fr;grid-template-areas:"set back show fuel keys zoom"}
+  .lb-game .lb-map .lb-map-tools:not(:has(.lb-map-fuel)) {grid-template-columns:1.8fr .81fr .9fr 2.3fr 1.3fr;grid-template-areas:"set back show keys zoom"}
+  .lb-game .lb-map-tools :is(.lb-map-keys,.lb-map-back,.lb-map-show) svg,.lb-game .lb-map-tools kbd {display:none}
+  .lb-game .lb-map-tools :is(.lb-map-back,.lb-map-show,.lb-map-fuel,.lb-map-tool) {font-size:12px;letter-spacing:.01em}
+  .lb-game .lb-map-tools .lb-map-zoom span {display:none}
+  .lb-game .lb-map-tools .lb-map-zoom .lb-map-cycle {justify-content:center;padding:0}
+  .lb-game .lb-map .lb-map-readout {font-size:12px}
+}
+@container lowbeam (max-height:457px) and (min-width:541px) {
+  .lb-game .lb-map {--plate:25px;--deck:65px;--cap:43px;--dial:46px;--rim:4px;--socket:4px;--space:6px}
+  .lb-game .lb-map .lb-map-tools {grid-template-columns:1.93fr .78fr .9fr .95fr 2.4fr 1.44fr}
+  .lb-game .lb-map-plate {font-size:9px}
+  .lb-game .lb-map-make {font-size:14px}
+  .lb-game .lb-map-plate b {font-size:12px}
+  .lb-game .lb-map-cap {font-size:7px}
+  .lb-game .lb-map-cap small {display:none}
+  .lb-game .lb-map .lb-map-set {gap:7px}
+  .lb-game .lb-map .lb-map-fuel>svg {width:16px}
+  .lb-game .lb-map .lb-map-fuel {gap:3px}
+  .lb-game .lb-map-fuel::before {left:4px}
+  .lb-game .lb-map .lb-map-fuel b {font-size:10px}
+}
+@container lowbeam (max-height:457px) and (max-width:660px) {
+  .lb-game .lb-map .lb-map-fuel {padding:0}
+  .lb-game .lb-map .lb-map-fuel b,.lb-game .lb-map-fuel::before {display:none}
+  .lb-game .lb-map .lb-map-fuel>span {font-size:10px}
+  .lb-game .lb-map .lb-map-tools {gap:5px}
+  .lb-game .lb-map .lb-map-readout {font-size:11px}
+}
+
+
+/* On a narrow dash the jog wheel spans two rows of programmable keys. */
+@container lowbeam ((max-width:740px) and (min-height:458px)) or (max-width:540px) {
+  .lb-game .lb-map {
+    --deck:136px;--dial:72px;--cap:49px;--rim:6px;--cheek:10px;--plate:38px;
+    --space:8px;--hub:clamp(80px,23cqw,115px);--tap-key:42px;
+  }
+  .lb-game .lb-map .lb-map-tools {
+    grid-template-columns:var(--hub) minmax(0,1fr) minmax(0,1fr) minmax(88px,1.34fr);
+    grid-template-rows:var(--cap) var(--cap);grid-template-areas:"set back show fuel" "set keys keys zoom";
+    align-content:center;padding:0 0 3px;gap:10px var(--space);
+  }
+  .lb-game .lb-map .lb-map-tools:not(:has(.lb-map-fuel)) {
+    grid-template-columns:var(--hub) minmax(0,1fr) minmax(88px,.74fr);
+    grid-template-areas:"set back show" "set keys zoom";
+  }
+  .lb-game .lb-map .lb-map-set {flex-direction:column;height:100%;gap:8px;border-radius:32px 32px 4px 4px}
+  .lb-game .lb-map .lb-map-readout {
+    flex:none;height:28px;width:100%;box-shadow:none;background:none;text-align:center;
+    color:#aeffe5;text-shadow:0 1px 2px #021414,0 0 7px #49eeb77a;font-size:13px;
+  }
+  .lb-game .lb-map-cap {font-size:10px}
+  .lb-game .lb-map .lb-map-tools :is(.lb-map-back,.lb-map-show) {flex-direction:column;gap:2px}
+  .lb-game .lb-map-tools :is(.lb-map-back,.lb-map-show) svg {display:block}
+  .lb-game .lb-map .lb-map-keys .lb-map-tool {font-size:13px;letter-spacing:0;padding-inline:1px}
+  .lb-game .lb-map .lb-map-tools .lb-map-fuel {gap:4px}
+  .lb-game .lb-map-tools .lb-map-fuel b {font-size:11px}
+  .lb-game .lb-map-plate {gap:10px;letter-spacing:.065em}
+  .lb-game .lb-map-screw,.lb-game .lb-map-loader span {display:none}
+  .lb-game .lb-map-loader i {width:100%;max-width:240px;height:6px}
+}
+@container lowbeam (max-width:380px) or ((max-height:640px) and (max-width:540px)) {
+  .lb-game .lb-map {
+    --rim:4px;--socket:4px;--cheek:8px;--plate:31px;--space:6px;--hub:68px;--tap-key:40px;
+    --dial:56px;--cap:43px;--deck:115px;
+  }
+  .lb-game .lb-map .lb-map-tools {
+    grid-template-columns:var(--hub) minmax(0,1fr) minmax(0,1fr) minmax(82px,1.27fr);
+    gap:8px var(--space);
+  }
+  .lb-game .lb-map .lb-map-tools:not(:has(.lb-map-fuel)) {grid-template-columns:var(--hub) minmax(0,1fr) 82px}
+  .lb-game .lb-map .lb-map-set {gap:6px}
+  .lb-game .lb-map .lb-map-readout {font-size:12px}
+  .lb-game .lb-map-cap {font-size:8px}
+  .lb-game .lb-map .lb-map-keys .lb-map-tool {font-size:11px}
+  .lb-game .lb-map .lb-map-tools .lb-map-fuel {padding-left:6px}
+  .lb-game .lb-map .lb-map-tools .lb-map-fuel b {display:block;font-size:10px}
+  .lb-game .lb-map .lb-map-plate {gap:8px}
+  .lb-game .lb-map-fix {gap:5px}
+  .lb-game .lb-map-make {font-size:15px}
+  .lb-game .lb-map-plate b {font-size:12px}
+}
+@container lowbeam (max-height:500px) and (max-width:540px) {
+  .lb-game .lb-map {--plate:24px;--deck:100px;--cap:40px;--dial:53px;--rim:3px}
+}
+@container lowbeam (max-width:319px) {
+  .lb-game .lb-map {--hub:65px;--space:5px;--cheek:7px}
+}

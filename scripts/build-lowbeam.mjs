@@ -3,7 +3,7 @@ import { inlet } from '../src/prototypes/lowbeam/inlet.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const files=['node_modules/three/LICENSE','node_modules/lucide/LICENSE','node_modules/@fontsource/oxanium/LICENSE'];
-const credits=['Lowbeam · North Quay. Original 3D art, lettering, circuit and game.','Last Ferry, Glass Signal, Open Channel, High Water, Sunward and body contact recordings made for this game with Sound. Mechanical audio synthesized in Web Audio.',...await Promise.all(files.map(f=>readFile(f,'utf8')))].join('\n\n');
+const credits=['Lowbeam · North Quay. Original 3D art, lettering, circuit and game.','Last Ferry, Glass Signal, Open Channel, High Water, Sunward, handset and body contact recordings made for this game with Sound. Mechanical audio synthesized in Web Audio.',...await Promise.all(files.map(f=>readFile(f,'utf8')))].join('\n\n');
 const directory='lowbeam.local';
 const embed=async(type,file)=>'data:'+type+';base64,'+(await readFile(file)).toString('base64');
 const opening=inlet(await embed('image/webp','src/prototypes/lowbeam/contact.webp'),

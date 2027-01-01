@@ -1,6 +1,6 @@
 import { stamp } from './tobi-finish'
 import { rubber, abs, iron, red } from './tobi-panels'
-import { lerp, sides, tau } from './loft'
+import { lerp, sides } from './loft'
 import type { P } from './loft'
 import type { Parts } from './finishes'
 import type { DoorCuts } from './door-cut'
@@ -43,23 +43,25 @@ function seats(parts:Parts,s:number) {
 
 function controls({black,metal,trim,plate}:Parts) {
   black.pod([0,.691,-.662],[.685,.103,.106],abs,.47,16)
-  black.pod([.308,.829,-.617],[.224,.089,.049],rubber,.3,15)
-  stamp(plate,'binnacle',(u,v)=>[.103+.416*u,.774+.125*v,-.557-.011*v])
+  // The full depth of the driver's glove passes behind the rim.
+  const visor=(s:number):P[]=>[
+    [.31+s*.221,.759,-.733],[.31+s*.221,.829,-.714],
+    [.31+s*.221,.898,-.656],[.31+s*.221,.906,-.644],
+    [.31+s*.221,.906,-.634],[.31+s*.221,.764,-.613],
+  ]
+  black.section(visor(-1),visor(1),rubber)
+  stamp(plate,'binnacle',(u,v)=>[.103+.416*u,.791+.107*v,-.614-.016*v])
   stamp(plate,'radio',(u,v)=>[-.074+.147*u,.634+.079*v,-.545-.018*v])
   black.pod([0,.536,-.602],[.103,.154,.054],rubber,.31,10)
   for(let i=0;i<4;i++){
     black.box([-.52,.723+i*.019,-.572],[.167,.009,.026],rubber)
     trim.box([-.012,.737+i*.014,-.57],[.16,.006,.021],iron)
   }
-  const hub:P=[.31,.871,-.523]
-  const point=(a:number,r:number):P=>[hub[0]+Math.cos(a)*r,hub[1]+.89*Math.sin(a)*r,hub[2]-.451*Math.sin(a)*r]
-  black.rod([.31,.74,-.736],hub,.035,rubber,12)
-  black.rail(36,t=>point(t*tau,.162),.015,abs,7)
   black.box([0,.375,-.197],[.143,.134,.535],rubber)
   black.pod([0,.45,-.234],[.06,.051,.07],abs,.58,10)
   metal.rod([0,.437,-.226],[0,.593,-.207],.012,iron,7)
   trim.pod([0,.606,-.207],[.032,.039,.033],rubber,.86,10)
-  black.rod([0,1.268,-.314],[0,1.169,-.33],.011,rubber,7)
+  black.rod([0,1.279,-.249],[0,1.169,-.33],.011,rubber,7)
   black.pod([0,1.17,-.321],[.12,.034,.018],rubber,.47,13)
   metal.box([0,1.17,-.302],[.217,.049,.003],0x808a91)
 }

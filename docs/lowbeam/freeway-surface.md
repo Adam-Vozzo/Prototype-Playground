@@ -1,0 +1,132 @@
+# Freeway deck
+
+The driver should be able to pick the left or right opening before the lane line becomes a hatched median. The brightest small shapes belong to fittings and the divider. The skyline should show through the handrails and the car should break up the reflections.
+
+## Fit study
+
+The [Tokyo Harbor Tunnel installation](https://www.eye.co.jp/projects/examples/detail/id/t32/cid/3/sid/0/) gives a useful reference for the dark ceiling, trays and paired luminaires. The [Shutoko driving guide](https://www.shutoko.jp/lang/driving/howto/) gives the junction context. The existing Lantern Bridge chase view sets the game scale. All geometry, markings and lighting here are drawn in the engine. The expressway has its own fixture profile, local palettes and dimensions.
+
+```
+Plan, traffic travelling up            Cross section, 9.6 m seal
+
+   ||   ||       ||   ||                  canopy / duct
+    \\   \\     //   //                  ____          ____
+     \\   \\[B]//   //            8 m   |  ▾            ▾  |
+      |   | V |   |              6 m    |   ╲________╱   |
+      |   | V |   |              4 m    |    |      |    |  tunnel option
+      |   | V |   |              1 m    =    |      |    =
+      |   |/ \|   |              0 m    ╞═╤══════╤═════╤═╡
+      | ↖   |   ↗ |            −1.25 m  └─┴──────┴─────┴─┘
+      |     :     |                     −4.8     0    +4.8
+      |    [A]    |                        support head
+
+A looking in                 B looking back          Side view
+     ▾      ▾                     ▾       ▾          glass ⊏════╲
+  ╲    ___    ╱                 ╲    |    ╱                     │ taper
+   ╲  |Λ Λ|  ╱                   ╲   :   ╱            ═╤════╤═══╪═ rail
+    ╲  ╱ ╲  ╱                     ╲  :  ╱             ▒┴════┴═══╧═ curb
+     ╲  V  ╱                       ╲ : ╱              ░▒▒▒▒▒▒▒▒▒▒▒ fascia
+```
+
+The first 17 m of adjoining single lanes share a seam. Carry the outside barriers across that seam and keep the painted gore flush until a cushion fits between the diverging edges. Reverse that construction at a merge. Check B looking down at the nose and back through the opening for a missing wedge. Check a tunnel from the rear as well as the front, including the attachment of the light to the tray and the contact of the collar with the road slab.
+
+The old harbour mesh writer bakes the harbour route into every vertex. Reuse the game's gravel texture, headlights, fog and depth reflection pass. Build new local sections for the branching layout so the nearest rail and light can also be used on the opposite side, on a grade and on the narrow ramps.
+
+## Road construction
+
+The mesh uses the layout's local metres, right and up vectors and actual half-width. An exterior lane starts 2.4 m from the centre of the common road. For the next 86 m its new carriageway is 4.8 m across. It widens to 9.6 m by metre 190. The crossing paint ends in a paired line. Its chevrons and the apron between the two surveyed inner edges share one transverse distance, so a stripe has a single point even if the two curves have different radii.
+
+One of the two ramp tiles carries the full join, including a bottom and an end face. The divider starts at 60 m. Its six-cell impact cushion projects back to 56.94 m, matching the 57 m collision station. The inside rail starts at the divider while the outside rail continues through the entire junction. A merge has the same construction reversed. The bottom of the box girder is 1.25 m below the wearing course.
+
+The running side of the parapet carries two folded beams, clamp plates, amber and red edge reflectors, a curb and a grated gutter. The wind fence bolts to the inboard beam, leaving the outside free for the pole foot. Pressed panels close the lower part of the fence on freight roads. The open bridge sections preserve the view through the rails.
+
+## Night Owl forecourts
+
+Each of the 13 service bays adds width on the left. The normal traffic lanes retain their centres at ±2.4 m. The extra seal follows `fuelWidth(link.id, s)` for 160 m on each side of the site. A 108 m flare opens onto 104 m of constant width. The outside edge reaches x = −16 m. The left girder edge, gutter, reflector posts, wire screen, mast feet and lamp heads follow that edge. The 72 m centred on the pump has no left-hand masts.
+
+The broken shoulder line and two arrows lead into and out of the bay. A hatched strip separates the standing area from through traffic. The ochre and ivory owl faces the arriving driver, followed by corner marks and a stop bar. The centre of the box is x = −9.2 m at the site. Aligned with the steering path, the damp tyre tracks peel off the main road and cross a lighter jointed slab beneath the canopy.
+
+The wider road uses nine short spans with six additional transverse samples. All eleven samples per row fit the same allocation as a normal span. A second set of coordinates for the reflection pass covers the apron. Paint, joints and grain use actual road metres across both pours.
+
+## Lighting and cover
+
+Exterior lights alternate sides at 8.04 m. Each light has one surveyed position and colour. The lamp head, halo, pool, wet reflection and source exposed to the car all use that same position. The carriageway changes between sodium, cool white and mixed replacement bulbs. The lighting query includes other links on the same level, so both sides of an opening share a pool. Height and beam tests prevent a road from lighting a second deck underneath it.
+
+The station model carries the canopy fittings. The surface places two seven-light rows at 4.48 m, from 12 m before the site to 12 m beyond, every 4 m. The warm row at x = −9.1 m uses power 26 per head. The mint row at x = −11.75 m uses 18. The positions come from the link survey at each head. Their pools, reflections and the nearest lights for the car use the same emitters. These heads do not reserve separate gantry positions.
+
+The three pump islands, four column feet, tyre trolley, booth and totem have short contact shadows in the pavement shader. The shadows follow the clipped corners of the concrete plinths and fade at a distance. The driver can read the standing lane even where the canopy itself is too high to fit in the shot.
+
+The cold tiled Glass Mile has a chamfered cut-and-cover ceiling. Kiln Cut, Freight Loop and the northern cape use a higher ribbed vault with pipework. The two linings fit a common 7.53 m portal envelope and hang their twin tubes at 5.51 m. The tile glaze follows the actual spacing between pairs of lamps. Cabinet doors sit between ribs, above the shoulder. Both mouths have a return face and a sill that meets the projecting barrier.
+
+`prepareSurface()` populates the per-link plans. Signs use `lampStations(link)` in local metres to avoid mounting a gantry through a pole. Each call to `createSurface(scene, grain)` owns its view-dependent buffers and reflection target. Call `update(view, camera)` after the camera matrices are current and before reading `lights`. The list is sorted by distance to the car, with a 46 m limit.
+
+Pass the same list of visible traffic to `surface.setFleet(visible)` and the fleet renderer after visibility and camera fades are computed. Rear lamps leave a pair of warm red marks on the wet surface, growing under braking. They use the car's actual orientation and a vertical tolerance of 1.1 m. The fleet owns the contact patch.
+
+The film uses `glaze.draw` for the nearby wet deck. Fast quality retains highlights from actual lamps with the reflection pass disabled. `dispose()` detaches the whole group and releases its GPU resources. The caller owns the shared grain texture.
+
+## Streaming
+
+A 360 m grid indexes the whole road network. The renderer retains all directions for the rear glass within 365 m of a span and tests the main camera frustum farther out. The search radius is 1,300 m. A swept margin covers small changes of pose between selections. Distances are clamped at zero when the camera is inside a span's bounding sphere.
+
+Each selected span owns a reusable slot. Each slot has a line in a floating-point texture with up to 64 surveyed stations. Four numbers place a copy of a fitting using two station addresses, a side and a direction. The pavement uses indexed triangles and the same station breaks as both sides of the girder. Changing detail alters the selected indices and fitting addresses. Shared throats keep the full set of stations. A change of camera selects ground in world space, including flyovers unrelated to the driver's route.
+
+## Review
+
+The weakest early shot was the view down the first fork. The first pass drew two independent sets of stripes, with a double point where the two lane edges diverged. Measuring both halves from the same surveyed gap made the point continuous. The corresponding low shot from behind the cushion caught open rail ends. Those now have a cap and a backed impact assembly. The reverse view below the deck caught the headlights shining through the slab. That face now receives only indirect light.
+
+A close shoulder view also caught the nearest span disappearing whenever the eye was inside its bounding sphere. The corrected selection keeps a distance of zero for that span. The rail and its wire can be followed from the near post into the bend. A camera aimed up from the gutter checks the pole base, brace and lamp housing. The tunnel check includes both mouths, the underside of a light cassette, a fire cabinet and the change from cool ceramic walls to the freight vault.
+
+The 54-link layout measured about 146 km at review. A private geometry sweep covered 407 camera positions, including all 36 junctions, 16 tunnel mouths, all links in reverse and both levels of 15 stacked crossings. The smallest centreline height difference at those crossings was 20.70 m. All sample cameras had nearby rails and emitters. No lamp from the other level entered the car lighting list. The sibling edges were level through all 36 painted aprons. Their narrowest opening at the divider was 1.43 m.
+
+At Market Slip the entry view includes the sign reflected in the shoulder. The lower camera sees the owl and the stopping marks in sequence. The reverse shot looks back along the inner edge of the hatch and catches the reflection of the pump. The first pass used a plain owl head. The final marking borrows the angular wings, ivory face and ochre pupils of the sign above the driver.
+
+All 182 forecourt emitters appeared in the local lighting queries. Comparing the near mesh against the extra road width at 14,742 samples along the flares and standing areas gave a maximum difference of 4.65 mm. The minimum distance from the marked path to the left driving limit was 2.25 m beside the pump. The local light positions differed from the glass on the rigid canopy by at most 2.51 mm along the lane and 3.34 mm in height. The outer canopy corner stood 0.76 m inside the road edge. Low views along the outside of Market Slip confirmed that the additional girders and wider pier heads carry the new slab. The close views of both end pumps and the tyre trolley showed contact with the concrete at their feet.
+
+The busiest sampled view used 23 surface draws and 132,342 triangles before post-processing. At most 95 spans were live in the sweep. The conservative all-directions allocation allowed 253. Geometry attributes, indices and the station texture together occupied 7.66 MiB of typed arrays. This excludes scene objects, driver copies, the shared grain map and screen-size reflection buffers.
+
+The shared game renderer was checked with the original harbour, then North Quay, the right-hand exit and Glass Mile. The first fork separates the warmer industrial lights on the left from the cool white approach on the right. A second test held the camera and scene fixed on the North Quay underpass and switched a pair of brake lights between the two elevations. The upper pair changed zero red-channel values in the lower 56% of the image. On the lower road the same pair left two visible streaks. The sedan and truck shots confirmed the difference in lamp spacing.
+
+The Fast check in the game covered North Quay and the lowest crossing from the chase camera, cockpit with mirrors, reverse chase, bonnet and a three-quarter photo. The surface used 13 to 17 draws in those views. The mirrors retained the road behind the car. The rails frame the car in the photograph. A further game pass at Market Slip covered the approach, turn, line-up, stop, reverse view and return arrow. Those six views used 16 to 17 surface draws. In close views the canopy pools and headlights together could bleach out the amber paint. Reducing the diffuse contribution of the overlapping lights and tinting the reflected headlight beam restored the colour.
+
+Portrait tests covered dry and wet pavement, the first split and exit, the lit tunnel and the Night Owl approach, stop and return. Fast and High both kept the stopping marks visible. A camera sweep every 32 m checked 4,590 poses and 3,996 rear sightlines. A further 2,067 poses covered all 13 service lanes at 2 m intervals. These were automated checks on desktop Chromium using Direct3D 11. Phone frame rates and a human driving assessment remain open.
+
+## Fittings at driving height
+
+The lower view through a side window showed a square peg in the rail, no joint in the upper return and a patch of black stripes for a drain. At the split the six blocks shared a flat lid. Inside Kiln Cut the cabinet was a red slab and the mouth of the tunnel a blank concrete ring. The Tokyo Harbor Tunnel installation above establishes the layered overhead services. Keep the heated freight bores distinct from the cool tiled gallery. All dimensions below are for the game's own parts.
+
+~~~
+North Quay plan along the left edge             Section through a shoe, looking ahead
+ road side       A →        B ←                  mesh
+      amber lens    jaw   lens                     │      mast
+    ──────◀─────────┬────────▷────  cap      1.05 ┌┴──┐    ║
+    ──────────────[ • • ]─────────  folds         └─┬─┘    ║
+                    ┴                         .89  ∕│      ║
+       mast foot                            .79  •〉│      ║
+                                             .67  ╰┴══╤═══╩═╗
+A at the joint                B from outside .55 ▷┓  ╱       ║  .48 out
+ ═══════╤══╤════               ═════╤══════        └─╱        ║
+ ───────┼••┼────               ────┬┴┬─────    0  ┅┅┅│________║
+   ◀    └──┘                    ___┴─┴_____         edge
+~~~
+
+The zinc saddle crosses the folded steel and clamps to the back post. The amber lens faces the approach, its reverse faces the mirror. A car can pass either side of the fork cushion. The curb carries the front skid, the lid seams meet the energy cells and the arrow sits ahead of its struts. Retain the 57 m contact station and the 1.43 m minimum gap. Check both approaches, then look down at the installed cushion from above the left lane.
+
+~~~
+Kiln Cut, entering at A                     Looking back towards A
+         ____crown____                            ____  ____
+       /  ║          ║  \                        /  ▥    ▥  \
+      /   ◎   ▤▤▤▤   ◎   \   twin bells        /  ◎  ═══  ◎  \
+     | ▾                ▾ |   tubes           | ▾            ▾ |
+     ║ [▣]        [ ]     ║   hose reel       ║    [ ]     [▣] ║
+     ╚═╤═════car═══════╤══╝                   ╚══╤══════════╤══╝
+       −4.8    0     +4.8
+Plan, ↑ travel                            Section along a fan
+       ║ ║       ║ ║   B                         roof
+     ══╪═╪═══════╪═╪══ rib                  ───╦━━━━━━╦───
+       ║ ║  ▤ ▤  ║ ║                        ╭──╩──────╩──╮
+       ║ ║  ▤ ▤  ║ ║               5.91 m   │ ↷───●───↶ │
+     ══╪═╪═══════╪═╪══ rib                  ╰────────────╯
+       ║ ║       ║ ║   A                    clear above lamp line
+~~~
+
+Leave the twin light rows on their surveyed centres. The flat bore takes a shallow extract register. The higher freight crown takes round fans on saddles between two ribs. Both mouths need a deep lip that reads against the sky without adding a new traffic signal. Check both ends of an installed barrel and its gap to the ribs, then the same fittings from both seats. Keep the wall colour and centre of the bright lamps clear of the cabinet hardware.

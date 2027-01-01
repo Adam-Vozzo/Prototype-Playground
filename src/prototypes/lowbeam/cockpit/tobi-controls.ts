@@ -1,4 +1,5 @@
 import type { Group, Material } from 'three'
+import { handwheel } from '../cars/wheel-input'
 import { abs, chrome, gloss, hide, rubber, satin, shadow } from './finishes'
 import { lerp, Parts, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import type { CockpitState } from './index'
@@ -158,10 +159,7 @@ export function tobiControls(frame:Group,body:Parts,material:Material) {
   lever.position.set(...gate).multiplyScalar(.001)
   let gear=-1, time=1, across=0, along=0, fromX=0, fromZ=0, x=0, z=0
   return (dt:number,state:CockpitState)=>{
-    // Quick response around centre. The last part of the travel tapers
-    // towards 74° to keep the two upper spokes clear of the central strip.
-    const s=state.steer
-    wheel.rotation.z=-s*(1.73-.44*s*s)
+    wheel.rotation.z=-handwheel(2,state.steer,state.speed)
     if(gear!==state.gear) {
       time=gear<0||!dt?1:0
       gear=state.gear
@@ -180,4 +178,3 @@ export function tobiControls(frame:Group,body:Parts,material:Material) {
     lever.rotation.set(z,0,-x,'ZXY')
   }
 }
-

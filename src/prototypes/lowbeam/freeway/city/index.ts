@@ -1,0 +1,131 @@
+import * as T from 'three'
+import { links } from '../layout/index.ts'
+import { places } from '../navigation.ts'
+import type { FreewayLayer } from '../view.ts'
+import { Blocks, streets } from './blocks.ts'
+import { Parcels } from './parcels.ts'
+import { wharves } from './shore.ts'
+import { districts } from './districts.ts'
+import { finishes, frontage } from './finish.ts'
+import { waterfront } from './water.ts'
+import { industry, port } from './port.ts'
+import { railway, transit } from './transit.ts'
+import { distantLots, skyline } from './horizon.ts'
+import { terrain } from './coast.ts'
+import { beacons, power } from './beacons.ts'
+import { addresses } from './identity.ts'
+import { canopy, groves } from './groves.ts'
+import { vapour } from './kilns.ts'
+
+function* build() {
+  const city=new Blocks(),sites=new Parcels()
+  for (const place of places) {
+    const road=links[place.link]
+    if (place.kind==='fuel') {
+      // Follow the left entry and exit lanes for 160 m in each direction.
+      // A wider strip through the middle clears the pumps and back lot.
+      for (let ds=-160;ds<=160;ds+=8) {
+        const forecourt=Math.abs(ds)<=72
+        const p=road.at(place.s+ds,forecourt?-13:-9)
+        const size=forecourt?40:30
+        sites.reserve(p.x,p.z,size,size)
+      }
+    } else if (place.kind==='toll' || place.kind==='sprint') {
+      const p=road.at(place.s)
+      sites.reserve(p.x,p.z,48,48)
+    }
+  }
+  yield
+  const structures=yield* port(city,sites)
+  const local=railway(city,sites)
+  yield
+  const wind=yield* power(city,sites,structures)
+  yield* addresses(city,sites,structures)
+  yield* terrain(city,sites,structures)
+  const land=wharves(city,sites)
+  yield
+  yield* districts(city,sites)
+  const cells=city.finish()
+  yield
+  const distant=distantLots(cells)
+  yield
+  return {land,cells,structures,local,distant,wind,atlas:frontage()}
+}
+
+type City=Awaited<ReturnType<typeof generate>> & {trees:HTMLCanvasElement}
+let prepared: City|undefined, pending: Promise<void>|undefined
+
+async function generate() {
+  const scheduler=(globalThis as {scheduler?:{yield?:()=>Promise<void>}}).scheduler
+  const work=build()
+  let then=performance.now()
+  for (;;) {
+    const step=work.next()
+    if (step.done) return step.value
+    if (performance.now()-then>6) {
+      if (scheduler?.yield) await scheduler.yield()
+      else await new Promise<void>(resolve=>setTimeout(resolve,0))
+      then=performance.now()
+    }
+  }
+}
+
+async function load() {
+  const [city,trees]=await Promise.all([generate(),canopy()])
+  prepared={...city,trees}
+}
+
+export function prepareCity(): Promise<void> {
+  return pending ??= load().catch(error=>{pending=undefined;throw error})
+}
+
+export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
+  if (!prepared) throw Error('Await prepareCity() before creating the freeway city')
+  const root=new T.Group()
+  root.name='Lowbeam · waterfront'
+  const skin=finishes(prepared.atlas,grain)
+  const bay=waterfront(grain)
+  const steam=vapour(grain)
+  const backdrop=skyline(prepared.distant,skin.map)
+  const ground=new T.Mesh(prepared.land.clone(),skin.apron)
+  ground.name='Reclaimed land'
+  ground.renderOrder=92
+  const landmarks=industry(root,skin.steel,prepared.structures)
+  const marks=beacons(root,prepared.wind,skin.steel)
+  const line=transit(scene,root,prepared.local)
+  const foliage=groves(prepared.trees)
+  const blocks=streets(prepared.cells,skin.shell,bay.glow,bay.streak,foliage.material,skin.flights)
+  blocks.lights.onBeforeRender=bay.viewport
+  root.add(ground,bay.water,backdrop,steam,...blocks.meshes)
+  scene.add(root)
+  let disposed=false
+  return {
+    update(view,camera) {
+      const t=view.seconds*view.motion
+      bay.update(t,view.wet)
+      steam.material.uniforms.clock.value=t
+      landmarks.update(t,camera)
+      marks.update(t,camera)
+      line.update(t,camera)
+      foliage.update(t)
+      blocks.update(view,camera)
+    },
+    dispose() {
+      if (disposed) return
+      disposed=true
+      root.removeFromParent()
+      for (const mesh of blocks.meshes) mesh.geometry.dispose()
+      landmarks.dispose()
+      marks.dispose()
+      line.dispose()
+      foliage.dispose()
+      steam.geometry.dispose()
+      steam.material.dispose()
+      backdrop.geometry.dispose()
+      backdrop.material.dispose()
+      skin.dispose()
+      ground.geometry.dispose()
+      bay.dispose()
+    },
+  }
+}

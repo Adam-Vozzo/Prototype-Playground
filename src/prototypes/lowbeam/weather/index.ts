@@ -11,10 +11,11 @@ const trail = () => ({ s: 0, x: 0, yaw: 0, brake: 0, tailS: 0, tailX: 0, next: 0
 type Trail = ReturnType<typeof trail>;
 const heroAxles = [-1.34, 1.24], ibisAxles=[-1.29,1.23], tobiAxles=[-1.115,1.205], rivalAxles = [-1.33, 1.295];
 
-export function createWeather(scene: T.Scene, course: Drive['road'] = route) {
+export function createWeather(scene: T.Scene, course: Drive['road'] = route, network = false) {
   const batch = createBatch(scene, maxContact + maxRain, course);
-  const rain = createRain(scene, batch, course !== route);
-  const width = 'half' in course ? course.half : HALF;
+  const rain = createRain(scene, batch, course !== route || network, network ? s=>course.tunnel(s) : undefined);
+  let width = 'half' in course ? course.half : HALF;
+  let link = -1;
   const random = randomStream(30403);
   const hero = trail(), rival = trail();
   const traffic = new WeakMap<Motorist, Trail>();
@@ -142,7 +143,16 @@ export function createWeather(scene: T.Scene, course: Drive['road'] = route) {
   }
 
   function update(d: Drive, dt: number, cam: T.PerspectiveCamera, opt: Options, park: boolean) {
-    const reset = d !== lastDrive || park !== lastPark || Math.abs(d.s - lastS) > 12 || d.clock < clock;
+    // Replays exchange their complete road history on a seek. Keep the GPU
+    // buffers, but don't carry old wheel spray over a lane-frame change.
+    const current = d.freeway?.link.id ?? -1;
+    if (network) {
+      course = d.road;
+      width = d.width;
+      batch.follow(course);
+    }
+    const reset = link !== current || d !== lastDrive || park !== lastPark || Math.abs(d.s - lastS) > 12 || d.clock < clock;
+    link = current;
     elapsed = reset ? 0 : clamp(d.clock - clock, 0, .1);
     if (reset) { size = 0; railSide = 0; frame++; }
     const wet = clamp(opt.wet);

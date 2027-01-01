@@ -1,9 +1,11 @@
 import { underfloor } from './underfloor'
+import { sillEnd, wheelHouse } from './wheel-house'
 import type { HoodCuts } from './hood-cut'
 import { bell, lerp, plus, sides, spline, step } from './loft'
 import type { P, XY } from './loft'
 import type { Parts } from './finishes'
 import type { Cut, DoorCuts } from './door-cut'
+import { doorPull } from './door-pull'
 import { runningGear } from './wheel-angles'
 
 const datum=runningGear[0].body
@@ -32,7 +34,7 @@ function sweep(q:number) {
 const archDist = (z:number,y:number) => Math.hypot(Math.abs(z+.05)-1.29,Math.max(0,y-wheelY))
 function sideX(z:number,y:number) {
   const line = ridge(z)-.145
-  const arch = .022 * bell((archDist(z,y)-.363)/.079)
+  const arch = (.022+.009*step(-.903,-1.06,z)*step(.31,.534,y))*bell((archDist(z,y)-.363)/.079)
   return width(z) + arch - .035*step(.49,.13,y)
      - .033*Math.pow(step(line-.02, edgeY(z)+.044,y),2)
      + .003*bell((line-y)/.039) - .009*bell((y-.242)/.058)
@@ -77,7 +79,8 @@ function skirt(parts:Parts,s:number) {
   paint.skin(20,rails.length-1,(u,v)=>form(u,Math.round(v*(rails.length-1))),(_,v)=>v>.68?0xdadade:0xffffff)
   for (const u of [0,1]) {
     const loop = rails.map((_,i)=>form(u,i))
-    paint.section(loop,loop.map(p=>plus(p,[0,0,(u*2-1)*.007])),0xecebed)
+    black.section(loop,loop.map(p=>plus(p,[0,0,(u*2-1)*.003])),0x171e23)
+    sillEnd(black,s,u?.891:-.991,.925,.094,form(u,0)[2])
   }
   black.skin(20,1,(u,v)=>plus(form(u,6),[s*(.009+(2*u-1)**4*.004),-.004-.019*v,0]),edge)
   black.box([s*.814,.116,-.049],[.138,.036,1.861],edge)
@@ -86,7 +89,7 @@ function skirt(parts:Parts,s:number) {
 function openings(parts:Parts,s:number) {
   const { paint, black } = parts
   for (const z0 of axles) {
-    black.box([s*.614,.34,z0],[.069,.452,.717],0x0a0b0e)
+    const front=z0===axles[0],fold=front?.009:.017
     // Separate, rolled cut line, return flange and dark inner wheel tub.
     const rim = (t:number,r:number,depth:number):P => {
       const a=(t-.5)*Math.PI
@@ -94,12 +97,12 @@ function openings(parts:Parts,s:number) {
       return side(s,z,y,depth)
     }
     paint.skin(archSteps,2,(u,v)=>rim(u,archR+.022*v,.003+.004*Math.sin(v*Math.PI)),0xffffff)
-    paint.skin(archSteps,1,(u,v)=>rim(u,archR-.005*v,.004-.017*v),0xdfdee1)
-    black.skin(archSteps,1,(u,v)=>rim(u,archR-.005,-.011-.285*v),0x0c1117)
+    paint.skin(archSteps,1,(u,v)=>rim(u,archR-.005*v,.004-fold*v),0xdfdee1)
+    wheelHouse(black,s,front,archSteps,u=>rim(u,archR-.005,.004-fold),
+      (end,v)=>side(s,z0+end*archR,lerp(floor(z0+end*archR),wheelY,v)),0x0c1117)
     for (const dir of sides) {
       const z0edge = z0 + dir*archR
       paint.skin(1,7,(u,v)=>side(s,z0edge+.022*dir*u,lerp(floor(z0edge),wheelY,v),.003),0xf3f3f2)
-      black.skin(1,5,(u,v)=>side(s,z0edge-.003*dir,lerp(floor(z0edge),wheelY,v),-.33*u),0x0c1017)
     }
   }
 }
@@ -158,8 +161,8 @@ function sidesAndDeck(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
     const y=lerp(minY,edgeY(z),v)
     return side(s,z,y)
   },(_,v)=>v===0?0xf5f5f8:0xfcfcfe,s>0,normal))
-  // The roof area normally has a concealed deck to close off the cabin.
-  // Keep only the painted shoulder when the interior can be seen directly.
+  // Preserve the belt under the side seals. The closed car needs the same
+  // open footwell as the boarding model so both wrists can pass below.
   const shoulder:Cut={
     planes:[(_,__,z)=>z+.851,(_,__,z)=>.618-z,(x,_,z)=>x*s-deck(.897,z)[0]],
     inside:s>0?'leaf':'frame',outside:['frame','frame','omit'],
@@ -168,8 +171,8 @@ function sidesAndDeck(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
     const [z]=resolve(u)
     const q=1-(1-v)**1.46
     return deck(s*q,z)
-  })))
-  cuts.mark('omit',()=>black.box([s*.57,.262,0],[.17,.222,4.016],0x101319))
+  },0xffffff,false,undefined,undefined,(i,j)=>j<13&&stations[i][0]>=-.851&&stations[i+1][0]<=.618)))
+  cuts.mark('omit',()=>black.box([s*.502,.262,0],[.042,.222,4.016],0x101319))
 }
 
 function valance(parts: Parts, end: number) {
@@ -203,7 +206,7 @@ function valance(parts: Parts, end: number) {
 
 function coachLines(parts:Parts,s:number,cuts:DoorCuts) {
   const right=cuts.right(s)
-  const { black,paint,trim,metal } = parts
+  const { black,trim } = parts
   const seamAt=(z:number,y:number)=>side(s,z,y,.002)
   right('leaf',()=>{
     for (const end of sides) {
@@ -221,17 +224,18 @@ function coachLines(parts:Parts,s:number,cuts:DoorCuts) {
   black.rail(14,t=>deck(s*.74*t,-2.035+.024*(1-t*t),.001),.0033,seam)
   black.rail(12,t=>deck(s*lerp(.828,.808,t),lerp(1.57,2.1,t),.001),.0033,seam)
   // Recessed handle with a painted hinged pull and small chrome key cylinder.
-  right('leaf',()=>{
-    const handle=side(s,.435,.703,.002)
-    trim.pod(handle,[.009,.027,.096],0x1d2026,.58,10)
-    paint.pod(plus(handle,[s*.007,.006,0]),[.013,.015,.084],0xdadadd,.56,12)
-    metal.pod(side(s,.55,.693,.006),[.006,.011,.011],0xa9aeb5,.9,10)
-  })
-  // Front cooling fins behind the front wheels.
+  right('leaf',()=>doorPull(parts,(z,y,d)=>side(s,.435+z,.703+y,d),0))
+  // Fold the upper edge of each fender outlet over a dark return.
   for(let i=0;i<2;i++) {
     const y=.44+.064*i
-    black.skin(3,2,(u,v)=>seamAt(lerp(-.951,-.879,u),y+.035*v+.012*u),0x11151c)
-    trim.rail(3,t=>seamAt(lerp(-.951,-.879,t),y+.011*t),.004,0x454950)
+    const slot=(u:number,v:number,out:number)=>side(s,lerp(-.948,-.874,u)-.004*v,y+.034*v+.012*u,out)
+    black.skin(5,2,(u,v)=>slot(u,v,.006),0x0d1016)
+    for(const k of [0,1]){
+      trim.skin(1,2,(u,v)=>slot(k,v,.003+.006*u),0x303741)
+      trim.skin(5,1,(u,v)=>slot(u,k,.002+.006*v),0x1c2229)
+    }
+    trim.skin(5,3,(u,v)=>slot(u,.56+.47*v,.008+.005*Math.sin(Math.PI*v)),
+      (_,v)=>v===0?0x161d24:v<.61?0x707883:0x393e41)
   }
   if (s<0) {
     // Fuel filler is on the kerb side only.

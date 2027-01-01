@@ -17,7 +17,7 @@ class Axle {
  get glow(){return clamp(this.skin/870);}
  step(dt:number,rise:number,cooling:number){
    if(!rise&&!this.skin&&!this.core)return;
-   const fraction=.19;
+   const fraction=.16;
    this.skin+=rise*.88/fraction;
    this.core+=rise*.12/(1-fraction);
    const diffusion=(this.skin-this.core)*(1-Math.exp(-dt*.74));

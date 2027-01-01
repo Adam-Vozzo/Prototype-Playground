@@ -1,15 +1,16 @@
 import { cloneBuild, finish, models, type Car, type Contents } from './chassis.ts';
+import type { Journey } from './freeway/journey.ts';
+import { advance } from './handling.ts';
 import { Rotors } from './rotors.ts';
 import { WheelAngles } from './cars/wheel-angles.ts';
 import { broadcasts, Relay } from './relay.ts';
 import { Rally, stages, emptyPass, type PassRecord } from './ridge/rally.ts';
 import { Pair } from './meet/pair.ts';
 import { runRival } from './rivals.ts';
-import { spec } from './settings.ts';
-import { clamp, damp, HALF, LANE, mod, randomStream, route } from './route.ts';
+import { clamp, damp, HALF, LANE, mod, randomStream, route, smooth } from './route.ts';
 
 export type Mode = 'duel'|'time'|'cruise'|'relay'|'ridge';
-export type Control = { steer:number; gas:number; brake:number; hand:boolean; boost:boolean; wet?:number };
+export type Control = { steer:number; gas:number; brake:number; hand:boolean; boost:boolean; wet?:number; response?:number };
 export const idle = (): Control => ({steer:0,gas:0,brake:0,hand:false,boost:false});
 export type Cue = 'shift'|'pass'|'hit'|'scrape'|'start'|'finish'|'boost';
 type CueFn = (event:Cue,strength:number,pan:number)=>void;
@@ -24,16 +25,22 @@ export const drivers: Driver[]=[
  {name:'Yuri',title:'Dead radio',start:2664,distance:4608,pace:74,paint:0x795486,stake:1450,line:'Keep your foot in through the sheds. If you dare.'},
  {name:'Rei',title:'Full circle',start:0,distance:route.length,pace:82,paint:0x222931,stake:2200,line:'A full lap. No excuses at the toll gate.'}
 ];
+// Free-roam maintenance belongs to each car. A timed start uses a fresh
+// vehicle and cannot write wear or fuel back to the motorway.
+export type Condition={fuel:number;wearLeft:number;wearRight:number;wearNose:number};
+export const fullTank=():Condition=>({fuel:1,wearLeft:0,wearRight:0,wearNose:0});
 export type Profile=Contents&{
+  condition:Condition[];
   cash:number;beaten:number;records:number[];passes:number;travelled:number;bestChain:number;
   car:Car;parked:Partial<Record<Car,Contents>>;
   rounds:number;carry:number;
   dinner:number;udon:number;pairs:number[];
   air:{time:number;score:number}[];
   runs:PassRecord[];
+  book:{roads:boolean[];stamps:boolean[];times:number[]};
 };
 export function newProfile():Profile{
- return {cash:950,beaten:0,rounds:0,carry:-1,dinner:0,udon:-1,pairs:[],records:[],...finish(0),car:0,parked:{},air:[],runs:[emptyPass(),emptyPass()],passes:0,travelled:0,bestChain:0};
+ return {condition:[fullTank(),fullTank(),fullTank()],book:{roads:[],stamps:[],times:[]},cash:950,beaten:0,rounds:0,carry:-1,dinner:0,udon:-1,pairs:[],records:[],...finish(0),car:0,parked:{},air:[],runs:[emptyPass(),emptyPass()],passes:0,travelled:0,bestChain:0};
 }
 export function presets(p:Profile){
  return [0,1,...(p.air[1]?[2]:[]),...(p.pairs.some(Boolean)?[3]:[]),...(p.runs.some(r=>r.seal)?[4]:[])];
@@ -68,8 +75,11 @@ export class Drive {
   mode:Mode;
   relay?:Relay;
   rally?:Rally;
-  get road(){return this.rally?.road??route;}
-  get width(){return this.rally?.road.half??HALF;}
+  freeway?:Journey;
+  get road(){return this.freeway??this.rally?.road??route;}
+  get width(){return this.freeway?.half??this.rally?.road.half??HALF;}
+  get leftLimit(){return (this.freeway?.left??-this.width)+1.02;}
+  get rightLimit(){return (this.freeway?.right??this.width)-1.02;}
   pair?:Pair;
   id:number;
   profile:Profile;
@@ -80,16 +90,25 @@ export class Drive {
   goal:number;
   s:number;
   x=-LANE*.55;
+  yawRate=0; acceleration=0; handbrake=0;
   speed=0; lateral=0; yaw=0; steer=0; grip=1; revs=920; gear=1;
   gas=0; brake=0; shift=0; roll=0; pitch=0; slide=0; push=0; heat=0; charge=.46; hot=false;
   waiting=false;
-  launch=0; inDraft=0; streak=0; streakTime=0; passes=0; close=0; best=0; earned=0; impacts=0;
+  launch=0; recovery=0; inDraft=0; streak=0; streakTime=0; passes=0; close=0; best=0; earned=0; impacts=0;
   clock=0; time=0; countdown=-1; finish=0; won=false; record=false; reward=0; fee:number;
   rotors=new Rotors();
   angles=new WheelAngles();
+  fuel=1;
   wearLeft=0;wearRight=0;wearNose=0;
+  get damage(){return clamp(.46*(this.wearLeft+this.wearRight)+this.wearNose*.82);}
+  saveCondition(){
+    if(!this.freeway)return;
+    const {fuel,wearLeft,wearRight,wearNose}=this;
+    this.profile.condition[this.car]={fuel,wearLeft,wearRight,wearNose};
+  }
   shake=0; flash=0; scrape=0; side=1; bump=0; hitTime=0; tag=''; tagTime=0;
   rivalS:number; rivalX=LANE*.55; rivalSpeed=0; rivalLane=1; rivalSteer=0;
+  rivalWet=.79;
   rivalDelay=0; rivalBrake=0; rivalFinish=0;
   rivalGear=1; rivalShift=0; rivalRevs=930; rivalLoad=0;
   rivalReserve=.46; rivalBurst=0; rivalRest=0; rivalPush=0;
@@ -118,8 +137,10 @@ export class Drive {
   snapshot(){
     const copy:Drive=Object.assign(Object.create(Drive.prototype),this);
     const p=this.profile;
-    copy.profile={...p,...cloneBuild(p),parked:{},runs:p.runs.map(v=>({...v,splits:v.splits.slice()})),pairs:[...p.pairs],air:p.air.map(v=>({...v})),records:[...p.records]};
+    copy.profile={...p,...cloneBuild(p),condition:p.condition.map(v=>({...v})),book:{roads:p.book.roads.slice(),stamps:p.book.stamps.slice(),times:p.book.times.slice()},
+      parked:{},runs:p.runs.map(v=>({...v,splits:v.splits.slice()})),pairs:[...p.pairs],air:p.air.map(v=>({...v})),records:[...p.records]};
     for(const i of [0,1,2] as const)if(p.parked[i])copy.profile.parked[i]=cloneBuild(p.parked[i]!);
+    copy.freeway=this.freeway?.copy();
     copy.relay=this.relay?.copy();
     copy.pair=this.pair?.copy();
     copy.rally=this.rally?.copy();
@@ -228,16 +249,16 @@ export class Drive {
     if(overlap<=0 || depth<=0)return false;
     const n=side>0?1:side<0?-1:x>0?-1:1;
     const rel=this.speed-speed;
-    const boundary=HALF-1.02;
+    const lo=this.leftLimit,hi=this.rightLimit;
     const clearX=x+n*(extent+.003);
-    const pinned=Math.abs(clearX)>boundary;
-    let outer=clamp(clearX,-boundary,boundary);
+    const pinned=clearX<lo||clearX>hi;
+    let outer=clamp(clearX,lo,hi);
     if(overlap>.0001){
       // Traffic owns its lane. Yield the contact to the rival when the
       // player's far flank is already up against another vehicle.
       for(const car of this.vehicles){
-        if(car===v || (car.x-this.x)*n<0 || Math.abs(outer-car.x)>=half+car.wide || Math.abs(route.distance(car.s,this.s))>=car.long+nose)continue;
-        outer=clamp(car.x-n*(half+car.wide+.004),-boundary,boundary);
+        if(car===v || (car.x-this.x)*n<0 || Math.abs(outer-car.x)>=half+car.wide || Math.abs(this.road.distance(car.s,this.s))>=car.long+nose)continue;
+        outer=clamp(car.x-n*(half+car.wide+.004),lo,hi);
         break;
       }
     }
@@ -340,6 +361,8 @@ export class Drive {
       }
     }
     this.reward=this.rally?this.rally.finish(this):this.earned+(this.won?prize:0);
+    this.freeway?.bank(p);
+    this.saveCondition();
     p.cash+=this.reward;p.passes+=this.passes;p.bestChain=Math.max(p.bestChain,this.best);p.travelled+=Math.round(this.distance);
     this.onCue('finish',this.won?1:.5,0);
   }
@@ -347,9 +370,10 @@ export class Drive {
     if(!this.pair&&this.racing&&(this.mode==='cruise'||this.rivalFinish>0))this.settle();
   }
   step(input:Control,dt=FIXED){
+    if(this.freeway?.servicing)return;
     this.clock+=dt;
     if(this.finish) return;
-    const throttle=clamp(input.gas),brake=clamp(input.brake);
+    const throttle=this.freeway&&this.fuel===0?0:clamp(input.gas),brake=clamp(input.brake);
     // Stage the whole field. A delayed touch on Gas cannot change a trial's
     // first gap, cost time, or make the ghost pull away on the start line.
     if(this.waiting){
@@ -357,7 +381,7 @@ export class Drive {
       this.waiting=false;
       this.onCue('start',.7,0);
     }
-    this.traffic(dt);
+    if(!this.freeway)this.traffic(dt);
     if(this.countdown<0)return;
     if(this.countdown>0){
       this.countdown=Math.max(0,this.countdown-dt);
@@ -374,6 +398,7 @@ export class Drive {
       return;
     }
     this.time+=dt;
+    this.rivalWet=input.wet??.79;
     this.opponent(dt);
     this.shake=Math.max(0,this.shake-dt*3.2);this.flash=Math.max(0,this.flash-dt*4);
     this.hitTime=Math.max(0,this.hitTime-dt);
@@ -383,17 +408,11 @@ export class Drive {
     if(this.streakTime===0)this.streak=0;
     this.tagTime=Math.max(0,this.tagTime-dt);
     this.shift=Math.max(0,this.shift-dt);this.launch=Math.max(0,this.launch-dt);
-    const [power,tyres,cool]=this.profile.upgrades;
-    this.gas=damp(this.gas,throttle,22,dt);
+    this.recovery=Math.max(0,this.recovery-dt);
+    this.gas=damp(this.gas,throttle*(1-clamp(this.recovery*3)),22,dt);
     this.brake=damp(this.brake,brake,27,dt);
     if(this.heat>.995 && !this.hot){this.hot=true;this.message('HOT   /   LIFT TO COOL',2.2);}
     if(this.hot&&this.heat<.44)this.hot=false;
-    const boost=input.boost&&this.charge>0&&this.gas>.4&&this.speed>9&&!this.hot;
-    if(boost && this.push<.01)this.onCue('boost',.78,0);
-    this.push=damp(this.push,boost?1:0,9,dt);
-    this.charge=clamp(this.charge+dt*(boost?-.24+.018*cool:.08*this.inDraft));
-    this.heat=clamp(this.heat+dt*(this.push*spec['engine.heat']*.01-(.069+.071*(1-this.gas)+cool*.017)));
-    this.inDraft=0;
     const body=models[this.car],gearAt=body.gears;
     let want=this.gear;
     if(this.gear<gearAt.length-1 && this.speed>gearAt[this.gear]) want++;
@@ -404,81 +423,61 @@ export class Drive {
     }
     const rpm=Math.max(930+(this.speed<14?this.gas*2200:0),Math.min(body.redline+330,this.speed/gearAt[this.gear]*body.redline));
     this.revs=damp(this.revs,rpm,22,dt);
-    const targetSteer=clamp(input.steer,-1,1);
-    this.steer=damp(this.steer,targetSteer,targetSteer===0?spec['wheel.release']:spec['wheel.turn'],dt);
-    const f=this.road.frame(this.s),width=this.width;
-    const speed=this.speed;
-    const slide=input.hand&&speed>10;
-    this.slide=damp(this.slide,slide?1:0,slide?5:3.8,dt);
-    // Semi-assisted steering. Tyres fight outward drift until grip runs out.
-    const curve=f.curve, g=(1+.082*tyres)*body.grip;
-    const load=curve*speed*speed;
-    const lift=this.car?(1-this.gas)*clamp((speed-32)/31)*clamp(Math.abs(this.steer)*2+.03*Math.abs(load)):0;
-    // The pass rewards a late apex. A light steering assist on gentle bends
-    // gives way to understeer above the tyres' useful cornering load.
-    const outside=this.rally?load*.27+Math.sign(load)*(
-      .83*Math.max(0,Math.abs(load)-spec['tyre.break']*g*1.22)
-     +2.47*Math.max(0,Math.abs(load)-24*g)):
-      load*.275+Math.sign(load)*Math.max(0,Math.abs(load)-spec['tyre.break']*g)*.66;
-    const rate=(spec['tyre.grip']+tyres*.36)*body.turn*(1-.62*this.slide-.083*lift);
-    // The short front-drive car reaches a gap early. Under a heavy right
-    // foot its front tyres have less lateral authority. Lift and the nose
-    // turns in. On boost this is an intentional choice between line and pace.
-    const front=this.car===2;
-    const effort=front?clamp(.8*this.gas+.42*this.push)*clamp((speed-13)/28)*clamp(.93*Math.abs(this.steer)+.035*Math.abs(load)):0;
-    const desired=this.steer*Math.min(spec['wheel.speed'],speed*.71)*g*
-     (1+.18*this.slide+(front?.214:.12)*lift-effort*.138);
-    this.lateral+=(desired*rate-outside-this.lateral*rate)*dt;
-    // When the wheel is released, guide the tyres off the rail for the
-    // fraction of a second in which the chassis is still rebounding. Holding
-    // a direction into the barrier intentionally keeps the full scrape cost.
-    if(this.scrape>0&&Math.abs(this.x)>width-1.65&&targetSteer*Math.sign(this.x)<.18){
-      const away=-Math.sign(this.x);
-      this.lateral=away*Math.max(this.lateral*away,this.scrape*(.64+speed*.023));
-    }
-    this.lateral=clamp(this.lateral,-15,15);
-    this.x+=this.lateral*dt;
-    this.yaw=damp(this.yaw,-Math.atan2(this.lateral,Math.max(18,speed))*.72-this.steer*(.038+spec['tyre.slip']*Math.PI/180*this.slide+lift*.09)-curve*1.65,11,dt);
-    this.roll=damp(this.roll,.0025*clamp(this.steer*15+load*.45,-21,21),8,dt);
-    this.pitch=damp(this.pitch,.012*this.gas-.028*this.brake-.014*(this.shift>0?1:0),11,dt);
-    this.grip=clamp(1-this.slide-Math.max(0,Math.abs(load)-spec['tyre.break']*g)/32);
-    const atSpeed=front?clamp((speed-23)/40):0;
-    const pull=body.drive*(1-.172*atSpeed);
-    const accel=(spec['engine.pull']*pull+.87*power)/(1+.014*speed);
-    const drag=.29+speed*speed*body.drag+Math.max(-.26,f.f.y*9.81);
-    const braking=spec['engine.brake']*this.brake*body.brake;
-    const force=this.gas*accel*(this.shift>.07?.22:1)*(this.hot?.65:1)+this.launch*6-drag-braking-this.slide*4.6+this.push*spec['engine.boost'];
-    const scrub=this.rally?Math.min(10,Math.max(0,Math.abs(load)-22*g)*.26):0;
-    this.speed=clamp(this.speed+(force-scrub)*dt,0,body.limit);
-    this.angles.step(this.car,dt,this.speed,this.steer*.33);
-    this.rotors.step(this.car,dt,(speed+this.speed)*.5,braking,this.slide,input.wet??0);
-    if(Math.abs(this.x)>width-1.02) {
-      const n=Math.sign(this.x);
-      this.x=n*(width-1.02);
-      if(Math.abs(this.lateral)>4.5&&this.speed>6){
-        this.hit(Math.min(.86,Math.abs(this.lateral)/13),-n);
-        if(!this.rally)this.speed*=.91;
-      }
-      const separating=targetSteer*n<.18&&this.speed>5;
-      this.lateral=-n*Math.max(separating?1.68:0,this.lateral*n*.23);
-      if(this.speed>5) {
-        if(this.scrape===0){
+    const before=this.s;
+    const ds=advance(this,input,dt);
+    this.inDraft=0;
+    this.freeway?.sync(this);
+    const low=this.leftLimit,high=this.rightLimit;
+    if(this.x<low||this.x>high) {
+      const n=this.x<low?-1:1;
+      const tip=this.freeway?.impact(n)??0;
+      const taper=n<0?this.freeway?.apronSlope()??0:0;
+      const slope=tip+taper;
+      const forward=Math.sqrt(Math.max(0,this.speed**2-this.lateral**2));
+      const normal=Math.max(0,(n*this.lateral+forward*slope)/Math.sqrt(1+slope*slope));
+      const scrape=this.scrape>0;
+      const previous=this.side===-n && scrape;
+      const pressing=input.steer*n>.18;
+      this.x=n<0?low:high;
+      // Resolve the normal impulse at the rail. A shallow kiss deflects the
+      // nose, while a square hit sheds the velocity directed into the wall.
+      // After separation there is no rail force and no steering override.
+      if(this.speed>5){
+        const along=Math.sqrt(Math.max(0,this.speed*this.speed-normal*normal));
+        // Crumple and drivetrain interruption rise continuously with the
+        // impact impulse. The sound threshold must not change the physics.
+        const strike=smooth((normal-2.3)/10.5);
+        this.speed=along*(1-.77*strike);
+        this.recovery=Math.max(this.recovery,1.65*smooth((normal-2.3)/8.4));
+        if(normal>4.5){
+          this.hit(Math.min(.92,normal/15),-n,tip>0);
+          this.message('IMPACT   /   RECOVER',Math.max(.55,this.recovery));
+        }
+        if(!scrape){
           this.onCue('scrape',clamp(this.speed/40),n);
           this.scuff(n,.047+.12*clamp(this.speed/61));
-          if(this.rally)this.speed*=1-clamp((Math.abs(this.lateral)+Math.abs(load)*.18)*.036,.08,.39);
-          else if(separating)this.speed*=.975;
+          this.speed*=1-clamp(.006*normal,0,.18);
         }
-        this.scuff(n,this.speed*dt*.017);
+        this.scuff(n,this.speed*dt*.028);
         this.scrape=.84;this.side=-n;
-        this.speed*=1-(this.rally?.84:separating?.24:.44)*dt;
+        // A continued grind expends longitudinal speed in proportion to
+        // the impulse against the barrier. Rapid returns to the same
+        // rail sustain the scrub even if a contact falls between ticks.
+        const friction=previous?.78:.17;
+        this.speed=Math.max(0,this.speed-Math.min(this.speed*.18,normal*friction));
+        this.speed*=1-(pressing?.63:previous?.35:.095)*dt;
       }
+      const restitution=pressing?.08:previous?.19:.51;
+      const bounce=Math.min(this.speed*.31,normal*restitution,4.2);
+      // A narrowing edge has a forward tangent of its own. Separating
+      // along it avoids dragging a straight car sideways down the taper.
+      this.yaw=n*(Math.atan(taper)+Math.asin(bounce/Math.max(.01,this.speed)));
+      this.lateral=taper?-this.speed*Math.sin(this.yaw):-n*bounce;
+      this.yawRate=-n*Math.min(.16,normal*.032);
     }
-    const before=this.s;
-    // The inside line is shorter. Avoid adding distance when parked.
-    const distanceScale=this.rally?1/(1-curve*this.x):1;
-    this.s+=this.speed*dt*distanceScale;
+    this.freeway?.traffic(this,dt);
     for(const v of this.vehicles){
-      const d=route.distance(v.s,this.s);
+      const d=this.road.distance(v.s,this.s);
       if(Math.abs(d)>44)continue;
       if(this.contact(v,d))v.touched=1.6;
       // Pay out once both bumpers clear. Sideswiping a car cannot start a chain.
@@ -486,7 +485,8 @@ export class Drive {
       if(end<0 && end+(this.speed-v.speed)*dt>=0)this.pass(end,this.x-v.x,v);
     }
     if(this.mode==='duel')this.contact(null,route.distance(this.rivalS,this.s));
-    this.pair?.step(this,dt);
+    this.freeway?.endStep(this,before,dt);
+    this.pair?.step(this,dt,throttle);
     this.rally?.step(this,before,dt);
     const relay=this.relay;
     if(relay?.next&&this.distance>=relay.next.at){
@@ -498,7 +498,7 @@ export class Drive {
       }else this.message(result==='slow'?'TOO SLOW':'NO SIGNAL',1.35);
     }
     if(this.distance>=this.goal){
-      this.time-=Math.min(dt,(this.distance-this.goal)/Math.max(.01,this.speed*distanceScale));
+      this.time-=dt*clamp((this.distance-this.goal)/Math.max(1e-8,ds));
       this.settle();
     }
   }

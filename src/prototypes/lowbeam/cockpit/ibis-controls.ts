@@ -1,4 +1,5 @@
 import type { Group, Material } from 'three'
+import { handwheel } from '../cars/wheel-input'
 import { abs, chrome, gloss, hide, rubber, satin, shadow } from './finishes'
 import { Parts, lerp, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import { saddle } from './ibis-shell'
@@ -175,7 +176,7 @@ export function ibisControls(frame:Group, body:Parts, material:Material) {
   lever.position.set(...gate).multiplyScalar(.001)
   let gear = -1, time = 1, x = 0, z = 0, x0 = 0, z0 = 0, lateral = 0, fore = 0
   function update(dt:number,state:CockpitState) {
-    wheel.rotation.z = -state.steer*1.81
+    wheel.rotation.z = -handwheel(1,state.steer,state.speed)
     if (gear !== state.gear) {
       x0=x
       z0=z

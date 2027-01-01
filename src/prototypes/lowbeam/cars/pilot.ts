@@ -4,8 +4,8 @@ import { Batch, lerp, mid, sides, step, tau } from './loft'
 import type { P } from './loft'
 import type { Finishes } from './finishes'
 
-// Only the part above the sill is visible from outside. The shoulder belts
-// disappear behind the bucket. The steering column and wheel live in cabin.ts.
+// The shoulder belts disappear behind the bucket. The column and rim
+// share a pivot with the two articulated arms and rotating wheel spokes.
 const cx=hub.x
 const navy=0x2d394b
 const rubber=0x151c27
@@ -65,7 +65,27 @@ function helmet(batch:Batch){
   }
 }
 
+// A low camera through the side glass sees the bent knees below the
+// steering rim. Keep the thighs seated and the shins down in the footwell.
+function trousers(batch:Batch,s:number){
+  const rows=[
+    [.068,.517,.192,.084,.073],[.082,.512,.077,.082,.081],
+    [.094,.523,-.057,.077,.079],[.109,.544,-.18,.073,.07],
+    [.108,.532,-.239,.071,.063],[.103,.49,-.297,.061,.059],
+    [.09,.353,-.407,.05,.049],[.091,.302,-.474,.044,.04],
+  ]
+  const last=rows.length-1
+  batch.skin(9,last,(u,v)=>{
+    const i=Math.round(last*v),[x,y,z,w,h]=rows[i]
+    const a=rows[Math.max(0,i-1)],b=rows[Math.min(last,i+1)]
+    const dy=b[1]-a[1],dz=b[2]-a[2]
+    const r=Math.cos(u*tau)*h/Math.hypot(dy,dz)
+    return [cx+s*x+Math.sin(u*tau)*w,y-dz*r,z+dy*r]
+  },0x202937)
+}
+
 const torso:Ring[]=[
+  [.463,.146,.042,.299],[.548,.161,.019,.294],[.625,.146,.057,.3],
   [.716,.151,.076,.322],[.84,.172,.057,.31],[.89,.181,.06,.295],
   [.927,.174,.077,.279],[.954,.126,.099,.244],[.969,.081,.106,.219],
   [1.002,.066,.104,.209],
@@ -74,7 +94,8 @@ function jacket(batch:Batch) {
   batch.skin(16,torso.length-1,(u,v)=>contour(torso,torso[Math.round(v*(torso.length-1))][0],tau*u),navy)
   batch.skin(14,2,(u,v)=>contour(torso,.949+v*.029,tau*u,.007),rubber)
   for(const side of sides) {
-    const belt=(u:number,v:number)=>contour(torso,.716+.237*v,side*(.38+.275*v**5+.27*u),.006)
+    trousers(batch,side)
+    const belt=(u:number,v:number)=>contour(torso,.556+.397*v,side*(.38+.275*v**5+.27*u),.006)
     batch.skin(2,6,belt,rust)
     batch.skin(2,6,(u,v)=>{
       const p=belt(u,1)
@@ -89,7 +110,7 @@ function jacket(batch:Batch) {
 const shoulderToElbow=.291,elbowToWrist=.273
 type Skin=(until:number,joint:number,second?:number,amount?:number)=>void
 
-function arm(side:number,bones:Bone[],rest:Vector3,lock:number) {
+function arm(side:number,bones:Bone[],rest:Vector3,lock:number,wheel:Vector3) {
   const index=bones.length
   const upper=new Bone(),fore=new Bone(),glove=new Bone()
   for(const b of [upper,fore,glove])b.matrixAutoUpdate=false
@@ -119,10 +140,12 @@ function arm(side:number,bones:Bone[],rest:Vector3,lock:number) {
     // On a deep bend, let the inside hand slide back up the leather
     // before the outside hand returns. Each wrist stays on the rim.
     const magnitude=Math.abs(angle)/lock
-    const slide=angle*side>0?step(.35,.563,magnitude):step(.604,.874,magnitude)
+    // The hatchback's short steering travel never needs a regrip.
+    // Both hands stay planted through high-speed corrections.
+    const slide=lock<1.5?0:angle*side>0?step(.401,.598,magnitude):step(.629,.91,magnitude)
     const spin=angle-Math.sign(angle)*lock*.606*slide
     glove.matrix.makeRotationAxis(column,-spin)
-    anchor(glove,hub,hub)
+    anchor(glove,wheel,wheel)
     wrist.copy(rest).applyMatrix4(glove.matrix)
     solve(wrist)
     q.setFromUnitVectors(above,direction.subVectors(elbow,shoulder).normalize())
@@ -176,17 +199,17 @@ function sleeve(batch:Batch,s:number,wrist:Vector3,armature:ReturnType<typeof ar
   skin(batch.vertexCount,lower)
 }
 
-function grip(batch:Batch,s:number,bones:Bone[],skin:Skin,lock:number) {
+function grip(batch:Batch,s:number,bones:Bone[],skin:Skin,lock:number,wheel:Vector3,radius:number) {
   const c=Math.cos(.246),h=Math.sin(.246)
   const outward=new Vector3(s*c,column.z*h,-column.y*h)
-  const centre=hub.clone().addScaledVector(outward,.164)
+  const centre=wheel.clone().addScaledVector(outward,radius)
   const up=new Vector3(-s*h,column.z*c,-column.y*c)
   const front=column.clone().negate()
-  const point=(x:number,y:number,z:number)=>centre.clone().addScaledVector(outward,x-y*y/.328)
+  const point=(x:number,y:number,z:number)=>centre.clone().addScaledVector(outward,x-y*y/(2*radius))
     .addScaledVector(up,y).addScaledVector(front,z)
   const p=(x:number,y:number,z:number)=>point(x,y,z).toArray() as P
   const wrist=point(.024,0,-.071)
-  const rig=arm(s,bones,wrist,lock)
+  const rig=arm(s,bones,wrist,lock,wheel)
   sleeve(batch,s,wrist,rig,skin)
   // The padded palm rolls around the rim onto four bent fingers. Recess the
   // outer knuckles slightly to follow the wheel's curvature at the fingertips.
@@ -194,10 +217,11 @@ function grip(batch:Batch,s:number,bones:Bone[],skin:Skin,lock:number) {
     [.024,-.082,.024,.029],[.023,-.059,.029,.033],[.026,-.037,.029,.044],
     [.031,-.016,.018,.044],[.032,.008,.013,.042],
   ]
-  batch.skin(10,4,(u,v)=>{
+  const leather=(u:number,v:number,lift=0)=>{
     const [x,z,width,height]=palm[Math.round(v*4)]
-    return p(x+Math.cos(tau*u)*width,Math.sin(tau*u)*height,z)
-  },0x303643)
+    return p(x+Math.cos(tau*u)*width+lift,Math.sin(tau*u)*height,z)
+  }
+  batch.skin(10,4,leather,0x303643)
   for(let f=0;f<4;f++){
     batch.skin(6,6,(u,v)=>{
       const theta=.065+(2.8-.12*Math.abs(f-2))*Math.min(v*1.12,1)
@@ -211,14 +235,18 @@ function grip(batch:Batch,s:number,bones:Bone[],skin:Skin,lock:number) {
     return p(.006+rad*Math.cos(theta),.018+.028*v+pad*Math.sin(tau*u),-.007-rad*Math.sin(theta))
   },0x353e4c)
   // Leather reinforcement over the knuckles.
-  for(const y of [-.019,0,.019]){
-    batch.skin(4,1,(u,v)=>p(.0569+.002*u,y+.008*v,-.047+.023*u),cream)
+  for(const k of [-1,0,1]){
+    batch.skin(1,2,(u,v)=>{
+      const a=.736*k+.334*(v-.5)
+      const edge=(t:number)=>mid(leather(0,t,.001),leather(Math.sign(a)*.1,t,.001),Math.abs(a))
+      return mid(edge(.25),edge(.5),.24+.76*u)
+    },cream)
   }
   skin(batch.vertexCount,rig.index+2)
   return rig
 }
 
-export function pilot(root:Group,finishes:Finishes,lock:number) {
+export function pilot(root:Group,finishes:Finishes,lock:number,centre:Vector3,radius:number) {
   const group=new Group()
   group.name='Driver'
   root.add(group)
@@ -240,7 +268,12 @@ export function pilot(root:Group,finishes:Finishes,lock:number) {
   }
   jacket(fabric)
   skin(fabric.vertexCount,0)
-  const left=grip(fabric,-1,bones,skin,lock),right=grip(fabric,1,bones,skin,lock)
+  // Solve the arms in suit space. Changing the column reach leaves the
+  // shoulders against the seat and the helmet in the same sightline.
+  const wheel=centre.clone().sub(root.position).divideScalar(root.scale.x)
+  const gripRadius=radius/root.scale.x
+  const left=grip(fabric,-1,bones,skin,lock,wheel,gripRadius)
+  const right=grip(fabric,1,bones,skin,lock,wheel,gripRadius)
   const geometry=fabric.geometry()
   geometry.setAttribute('skinIndex',new Uint8BufferAttribute(indices,4))
   geometry.setAttribute('skinWeight',new Float32BufferAttribute(weights,4))

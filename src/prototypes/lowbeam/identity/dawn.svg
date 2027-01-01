@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 68">
+  <defs>
+    <linearGradient id="day" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#cc675f"/><stop offset=".49" stop-color="#ffac64"/><stop offset="1" stop-color="#452b55"/>
+    </linearGradient>
+    <linearGradient id="mist">
+      <stop stop-color="#201c34"/><stop offset=".47" stop-color="#3d2341" stop-opacity=".94"/><stop offset=".87" stop-color="#623943" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#day)" d="M0 0H216V68H0Z"/>
+  <circle fill="#fff1ad" cx="171" cy="24" r="16"/>
+  <path fill="#ee8d5c" d="M214 11L159 16L206 14ZM125 14L179 20L131 19Z"/>
+  <path fill="#ffcb7f" d="M95 16L169 22L106 20ZM214 16L180 21L201 20Z"/>
+  <path fill="#b4565b" d="M6 50L110 25L120 31L147 14L175 38L193 23L200 26L216 19V68H0Z"/>
+  <path fill="#894159" d="M100 47L142 23L155 38L167 34L186 42L216 28V68H80Z"/>
+  <path fill="#4a3052" d="M72 53L124 32L135 35L150 44L173 42L181 35L185 36L206 22L216 29V68H0Z"/>
+  <path fill="#241e37" d="M82 46L118 49L160 59L183 55L207 38L216 34V68H0Z"/>
+  <path fill="#ffa766" d="M148 68Q204 52 168 51Q135 51 179 46Q153 50 173 49Q214 51 177 68Z"/>
+  <path fill="#161925" d="M188 65L195 56L205 49H216V68H182ZM197 56V29H195V31H200V30H198V56Z"/>
+  <path d="M141 56L194 31Q208 35 219 34" stroke="#1e1930" fill="none" stroke-width=".8"/>
+  <path fill="url(#mist)" d="M0 0H216V68H0Z"/>
+</svg>

@@ -1,6 +1,16 @@
-import { Vector2 } from 'three'
+import { ShaderChunk, Vector2 } from 'three'
 import type { MeshStandardMaterial } from 'three'
 import type { XY } from './loft'
+
+// A subpixel bevel can interpolate a tint outside its vertex range near
+// the coverage edge, producing impossible reflectance in the glare pass.
+// Request a covered position for the interpolation on both metal finishes.
+const vertexColour=ShaderChunk.color_pars_vertex.replace('varying ','centroid varying ')
+const fragmentColour=ShaderChunk.color_pars_fragment.replace('varying ','centroid varying ')
+export function bevelTint(shader:{vertexShader:string;fragmentShader:string}) {
+  shader.vertexShader=shader.vertexShader.replace('#include <color_pars_vertex>',vertexColour)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_pars_fragment>',fragmentColour)
+}
 
 // The untextured brightwork has a spare UV channel. Only turned brake
 // surfaces carry a negative V. U measures distance across the friction track.
@@ -12,8 +22,9 @@ export function rotorTrack(inner:number,outer:number) {
 // instance is private to the wheels so body chrome pays no per-pixel cost.
 export function brakes(metal:MeshStandardMaterial) {
   const material=metal.clone(),power=new Vector2()
-  material.customProgramCacheKey=()=> 'lowbeam-brake-rotor-v1'
+  material.customProgramCacheKey=()=> 'lowbeam-brake-rotor-v2'
   material.onBeforeCompile=shader=>{
+    bevelTint(shader)
     shader.uniforms.brakePower={value:power}
     shader.vertexShader=`
       uniform vec2 brakePower;

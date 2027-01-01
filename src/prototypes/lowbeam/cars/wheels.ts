@@ -2,7 +2,7 @@ import type { Group } from 'three'
 import { rotorTrack } from './brakes'
 import { runningGear } from './wheel-angles'
 import { caliperAngle, wheelset } from './rolling'
-import { sides, tau } from './loft'
+import { profileNormals, sides, tau } from './loft'
 import type { Batch, P, XY } from './loft'
 import type { Finishes, Parts } from './finishes'
 import { axles, wheelY } from './panels'
@@ -15,15 +15,7 @@ export const sidewall=(bead:number,span:number)=>(u:number,r:number):XY=>[.5-u,(
 // keep the highlight continuous on both sides of the 360-degree UV seam.
 export function turn(target:Batch,profile:XY[],tint:number|number[],n=48,coordinates?:(u:number,r:number)=>XY) {
   const row=(v:number)=>Math.round(v*(profile.length-1))
-  const direction=profile.slice(1).map(([x,r],i)=>{
-    const dx=x-profile[i][0],dr=r-profile[i][1]
-    const k=1/Math.hypot(dx,dr)
-    return [-dr*k,dx*k]
-  })
-  const normals=profile.map((_,i)=>{
-    const a=direction[Math.max(0,i-1)],b=direction[Math.min(i,direction.length-1)]
-    return [a[0]+b[0],a[1]+b[1]]
-  })
+  const normals=profileNormals(profile)
   target.skin(n,profile.length-1,(u,v)=>{
     const [x,r]=profile[row(v)]
     return polar(x,r,tau*u)
@@ -34,29 +26,19 @@ export function turn(target:Batch,profile:XY[],tint:number|number[],n=48,coordin
 }
 
 function tyre(parts:Parts) {
-  const {tyre,black}=parts
+  const {tyre}=parts
   const rubber=sidewall(.218,.108)
   turn(tyre,[[-.102,.218],[-.126,.245],[-.126,.286],[-.119,.306],[-.101,.319],[-.082,.325],
-    [.084,.325],[.102,.321],[.117,.31],[.125,.288],[.126,.261],[.122,.234],[.112,.218]],0x454650,48,rubber)
-  for(const x of [-.062,-.021,.021,.062]) {
-    turn(black,[[x-.004,.3256],[x+.004,.3256]],0x06090d,40)
-  }
+    [.084,.325],[.102,.321],[.117,.31],[.125,.288],[.126,.261],[.122,.234],[.112,.218]],0x4b4c52,48,rubber)
   turn(tyre,[[.126,.255],[.128,.258],[.127,.26]],0x626168,48,rubber)
   turn(tyre,[[.125,.28],[.127,.282],[.126,.284]],0x5f5f66,48,rubber)
-  for (let i=0;i<32;i++) {
-    const angle=i*tau/32
-    for(const s of sides) {
-      black.quad(polar(s*.098,.323,angle),polar(s*.098,.323,angle+.011),
-        polar(s*.054,.326,angle+.105),polar(s*.054,.326,angle+.091),0x090d11)
-    }
-  }
 }
 
 function spoke(parts:Parts,angle:number,split:boolean) {
   const {rim}=parts
   const edge=(x:number,r:number,t:number):P=>
     [x,r*Math.cos(angle)-t*Math.sin(angle),r*Math.sin(angle)+t*Math.cos(angle)]
-  const facets=[0xa0a1a6,0xd4d5d8,0xffffff,0xffffff,0xc4c6cc,0x93949b]
+  const facets=[0x747980,0xb3bac2,0xffffff,0xffffff,0xc8ced4,0x737581]
   if(split) {
     // Each half of the casting grows from the same hub into a flared Y.
     // The inner chamfer starts precisely where the two branches separate.
@@ -169,5 +151,5 @@ export function wheels(root:Group,finishes:Finishes, sport?:readonly [number,num
   const brake=finishes.batch().trim
   caliper(brake)
   return wheelset(root,sport??axles,wheelY,runningGear[sport?1:0].halfTrack,sport?.967:.944,
-    [[stock.black,range.dark],[stock.metal,range.bright],stock.tyre,stock.rim],brake,sport?1.099:1)
+    [[stock.black,range.dark],[stock.metal,range.bright],stock.tyre,stock.rim],brake,sport?1.099:1,.082)
 }

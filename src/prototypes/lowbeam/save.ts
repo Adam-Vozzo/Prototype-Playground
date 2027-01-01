@@ -26,6 +26,20 @@ export function load(){
    const integer=(x:unknown,def:number,limit=1e9)=>typeof x==='number' && Number.isFinite(x)?clamp(Math.floor(x),0,limit):def;
    if(tune){
      profile.cash=integer(tune.cash,950);
+     profile.condition.forEach((car,i)=>{
+       const stored=tune.condition?.[i];
+       if(!stored)return;
+       for(const field of ['fuel','wearLeft','wearRight','wearNose'] as const){
+         if(Number.isFinite(stored[field]))car[field]=clamp(stored[field]);
+       }
+     });
+     const book=tune.book;
+     if(book){
+       for(const key of ['roads','stamps'] as const){
+         if(Array.isArray(book[key]))profile.book[key]=book[key].slice(0,256).map(value=>value===true);
+       }
+       if(Array.isArray(book.times))profile.book.times=book.times.slice(0,256).map(t=>Number.isFinite(t)&&t>=8&&t<86400?t:0);
+     }
      profile.beaten=integer(tune.beaten,0,drivers.length);
      profile.bestChain=integer(tune.bestChain,0);profile.travelled=integer(tune.travelled,0);
      profile.passes=integer(tune.passes,0);
@@ -75,6 +89,7 @@ export function load(){
        const val=prefs[k];
        if(typeof val==='number'&&Number.isFinite(val))opt[k]=clamp(val,k==='exposure'?.35:0,k==='exposure'?1.65:k==='bloom'?1.65:1);
      }
+     if(typeof prefs.response==='number'&&Number.isFinite(prefs.response))opt.response=clamp(prefs.response,.5,1.6);
      opt.quality=integer(prefs.quality,opt.quality,2);
      const requested=integer(prefs.station,0,4);
      opt.station=presets(profile).includes(requested)?requested:0;

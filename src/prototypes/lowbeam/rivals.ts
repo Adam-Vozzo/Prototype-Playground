@@ -1,5 +1,6 @@
 import type { Drive } from './drive.ts';
-import { clamp, damp, LANE, route, smooth } from './route.ts';
+import { roadGrip } from './handling.ts';
+import { clamp, damp, LANE, mod, route, smooth, STEP } from './route.ts';
 
 // Each rival drives the same six-speed Orca. These are driver's choices and
 // build settings, not racing lines or finish times. Power, available charge,
@@ -13,6 +14,36 @@ const drivers=[
   {pull:10.66,rate:8.6,think:.09,look:1.74,move:1.1,side:0,rpm:7910,lift:3,tow:2.4}
 ];
 const ratios=[0,16.1,26.7,39.8,54.5,71.1,94.6];
+
+// Brake for the tightest part of the approaching bend. Work backwards
+// from the lateral limit using v² = u² + 2as. A second lap propagates the
+// braking zone through the harbour seam. These tables are immutable across
+// retries and replays. All powers and grip budgets are per unit of mass.
+const paceTables=new Map<number,Float32Array>();
+const cornerShare=[.54,.58,.632,.657,.682];
+const traction=[4.3,4.64,4.96,5.28,5.65];
+function safePace(d:Drive,grip:number){
+  const id=d.id,count=route.frames.length;
+  const key=id+10*Math.round(grip*100);
+  let table=paceTables.get(key);
+  if(!table){
+    if(paceTables.size>=20)paceTables.clear();
+    const peak=Math.round(grip*100)*.01;
+    const corner=peak*cornerShare[id];
+    const brake=peak*(.60+.029*id);
+    table=new Float32Array(count);
+    let square=95*95;
+    for(let i=2*count-1;i>=0;i--){
+      const f=route.frames[i%count];
+      square=Math.min(square+2*STEP*(brake+9.81*f.f.y),corner/Math.max(.0001,Math.abs(f.curve)));
+      if(i<count)table[i]=Math.sqrt(square);
+    }
+    paceTables.set(key,table);
+  }
+  const i=mod(d.rivalS,route.length)/STEP;
+  const j=Math.floor(i);
+  return table[j]+(table[(j+1)%count]-table[j])*(i-j);
+}
 
 function laneChoice(d:Drive,gap:number){
   const style=drivers[d.id];
@@ -90,11 +121,11 @@ export function runRival(d:Drive,dt:number){
   // when chasing, without moving the car or changing its available power.
   const lead=smooth((gap-24)/99);
   const chase=smooth((-gap-3)/43);
-  const handling=1-d.id*.13;
-  const turn=Math.max(0,bend-.0027)*1570*handling;
-  let target=d.challenge.pace+pull+Math.sin(d.rivalS/220)*2.4-turn;
+  const grip=roadGrip(0,0,d.rivalWet);
+  let target=d.challenge.pace+pull+Math.sin(d.rivalS/220)*2.4;
   target+=chase*(9.7-d.id*.84)-lead*style.lift+d.rivalPush*10;
   if(d.pair)target=d.pair.pace(d,target);
+  target=Math.min(target,safePace(d,grip));
   if(d.rivalFinish)target=27;
   const move=clamp((d.rivalLane*LANE-d.rivalX)*4.1,-style.rate,style.rate);
   let x=d.rivalX+move*dt;
@@ -147,7 +178,7 @@ export function runRival(d:Drive,dt:number){
   }
   d.rivalSteer=damp(d.rivalSteer,(x-d.rivalX)/(dt*style.rate),9,dt);
   d.rivalX=x;
-  d.rivalBrake=target<d.rivalSpeed-2?1:0;
+  d.rivalBrake=target<d.rivalSpeed-.018?1:0;
   d.rivalShift=Math.max(0,d.rivalShift-dt);
   if(!d.rivalShift){
     const up=d.rivalSpeed>ratios[d.rivalGear]&&d.rivalGear<6;
@@ -159,8 +190,9 @@ export function runRival(d:Drive,dt:number){
   d.rivalRevs=damp(d.rivalRevs,Math.max(940+(d.rivalSpeed<12?d.rivalLoad*1770:0),rpm),24,dt);
   const thrust=(style.pull+pull)/(1+.014*d.rivalSpeed);
   const drag=.26+d.rivalSpeed**2*.00059+Math.max(-.26,route.frame(d.rivalS).f.y*9.81);
-  const accel=thrust*(d.rivalShift>.05?.24:1)+d.rivalPush*6.35-drag;
-  d.rivalSpeed+=clamp(target-d.rivalSpeed,-17*dt,dt*accel);
+  const torque=thrust*(d.rivalShift>.05?.24:1)+d.rivalPush*2.1;
+  const accel=Math.min(torque,traction[d.id]*grip/9.39)-drag;
+  d.rivalSpeed+=clamp(target-d.rivalSpeed,-grip*dt,dt*accel);
   d.rivalS+=d.rivalSpeed*dt;
   if(!d.rivalFinish&&d.rivalS>=d.start+d.goal){
     const over=d.rivalS-(d.start+d.goal);

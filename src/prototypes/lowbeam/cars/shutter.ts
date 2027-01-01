@@ -1,11 +1,37 @@
-import { CanvasTexture, InstancedMesh, RepeatWrapping, SRGBColorSpace } from 'three'
-import type { Group, MeshStandardMaterial } from 'three'
+import { CanvasTexture, InstancedMesh, RepeatWrapping, SRGBColorSpace, Vector2, Vector3 } from 'three'
+import type { Group, Material, MeshStandardMaterial } from 'three'
+import { bevelTint } from './brakes'
 import { tau } from './loft'
+
+// Keep the studs, drill holes and valve stems on a locked rear wheel.
+// These triangles form the tail of the same two index buffers. At normal
+// speed drawRange removes them from both axles before vertex shading.
+export function detailLimit(finish:Material) {
+  const compile=finish.onBeforeCompile,key=finish.customProgramCacheKey()
+  const limit={value:0}
+  finish.customProgramCacheKey=()=>key+' / rolling hardware'
+  finish.onBeforeCompile=(shader,renderer)=>{
+    compile.call(finish,shader,renderer)
+    shader.uniforms.frontDetailLimit=limit
+    shader.vertexShader='uniform int frontDetailLimit;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',`
+      #include <begin_vertex>
+      #ifdef USE_INSTANCING
+        if(gl_InstanceID>=2 && gl_VertexID>=frontDetailLimit)transformed=vec3(0.);
+      #endif
+    `)
+  }
+  return limit
+}
+
+function inkSweep(speed:number) {
+  return Math.min(2,speed<9?speed/9:1+(speed-9)/33)
+}
 
 // Integrate the tyre lettering only along the direction of travel. A pair of
 // small angular averages preserves bead rings and coloured compound stripes
 // that disappear under ordinary isotropic texture filtering.
-function sidewallMotion(tyre:MeshStandardMaterial) {
+function sidewallMotion(tyre:MeshStandardMaterial,compact:boolean) {
   const original=tyre.map!
   const strip=document.createElement('canvas')
   strip.width=128
@@ -15,7 +41,8 @@ function sidewallMotion(tyre:MeshStandardMaterial) {
   const texture=new CanvasTexture(strip)
   texture.wrapS=RepeatWrapping
   texture.colorSpace=SRGBColorSpace
-  const amount={value:0}
+  const amount={value:new Vector2()}
+  const up={value:new Vector3(0,1,0)}
   let version=-1
   function rebuild() {
     g.drawImage(original.image as HTMLCanvasElement,0,0,128,128)
@@ -41,10 +68,54 @@ function sidewallMotion(tyre:MeshStandardMaterial) {
   tyre.customProgramCacheKey=()=> 'lowbeam-sidewall'
   tyre.onBeforeCompile=shader=>{
     shader.uniforms.rollingInk={value:texture}
-    shader.uniforms.sweepAmount=amount
+    shader.uniforms.treadPitch={value:compact?29.13:24.39}
+    shader.uniforms.axleInk=amount
+    shader.uniforms.roadUp=up
+    shader.uniforms.wheelRadius={value:compact?.294:.325}
+    shader.vertexShader=`
+      uniform vec2 axleInk;
+      uniform vec3 roadUp;
+      uniform float wheelRadius;
+      varying float sweepAmount;
+      varying vec2 casing;
+    `+shader.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      sweepAmount=gl_InstanceID<2?axleInk.y:axleInk.x;
+    `).replace('#include <beginnormal_vertex>',`
+      #include <beginnormal_vertex>
+      // Resolve the ground in the rotating tyre frame. Compression comes
+      // from the actual hub travel, so a loaded wheel has a longer patch.
+      vec3 upLocal=roadUp*mat3(instanceMatrix);
+      vec3 hub=instanceMatrix[3].xyz;
+      // The axle rises relative to the body under compression.
+      float load=clamp(.33+10.7*(hub.y-wheelRadius),0.,1.);
+      float height=dot(roadUp,hub)+dot(upLocal,position);
+      float tread=smoothstep(.76,.986,uv.y);
+      float side=smoothstep(.24,.67,uv.y)*(1.-tread);
+      float spread=(.0026+.0042*load)*side*(1.-smoothstep(.018,.134,height));
+      // A hard clamp makes a polygon corner snap into contact each time
+      // the wheel turns. Ease the heel into the shoulder with zero slope
+      // at the edge of the flat, fully loaded part of the tread.
+      float h=max(0.,height);
+      float heel=max(0.,h-(.0025+.0018*load));
+      float rise=heel*heel/(heel+.0023+.0026*load);
+      float squash=(h-rise)*tread*(1.-smoothstep(.007,.119,h));
+      // Offset the sidewall laterally, then cancel that offset's small
+      // vertical component at negative camber. The patch remains at y=0.
+      float dx=sign(position.x)*spread;
+      vec3 settle=vec3(dx,-upLocal.yz*(squash+upLocal.x*dx)/dot(upLocal.yz,upLocal.yz));
+      float onPatch=tread*(1.-smoothstep(0.,.006,rise));
+      objectNormal=normalize(mix(objectNormal,sign(dot(objectNormal,upLocal))*upLocal,.96*onPatch));
+      casing=vec2(position.x,height-wheelRadius);
+    `).replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      transformed+=settle;
+    `)
     shader.fragmentShader=`
       uniform sampler2D rollingInk;
-      uniform float sweepAmount;
+      uniform float treadPitch;
+      varying float sweepAmount;
+      varying vec2 casing;
     `+shader.fragmentShader.replace('#include <map_fragment>',`
       float sweep=clamp(sweepAmount,0.,1.);
       if(sweepAmount>0.) {
@@ -53,6 +124,26 @@ function sidewallMotion(tyre:MeshStandardMaterial) {
         if(sweepAmount<1.)diffuseColor*=mix(texture2D(map,vMapUv),narrow,sweep);
         else diffuseColor*=mix(narrow,texture2D(rollingInk,p),sweepAmount-1.);
       } else diffuseColor*=texture2D(map,vMapUv);
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      // The raised shoulder wraps over the last lettered band. The long
+      // water channels keep their shape at speed, the crosscuts blur with
+      // each axle. Both fade when their footprint gets too small.
+      float x=abs(casing.x)*treadPitch;
+      float crown=smoothstep(.726,.958,vMapUv.y);
+      float rubberWidth=clamp(fwidth(x),.014,1.);
+      float seam=abs(fract(x)-.5);
+      float groove=1.-smoothstep(.076-rubberWidth,.076+rubberWidth,seam);
+      groove*=1.-smoothstep(.23,.71,rubberWidth);
+      float angle=vMapUv.x*64.-x*(.47+.105*x);
+      float arc=clamp(fwidth(angle),.02,1.);
+      float sipe=1.-smoothstep(.046-arc,.046+arc,abs(fract(angle)-.5));
+      sipe*=(1.-sweep)*(1.-smoothstep(.23,.61,arc))*smoothstep(.32,1.49,x);
+      float block=max(groove,sipe)*crown;
+      float below=1.-smoothstep(-.317,-.207,casing.y);
+      float arch=smoothstep(.159,.306,casing.y);
+      diffuseColor.rgb*=(1.+.38*crown-1.127*block)*(1.-.43*below-.32*arch);
+      roughnessFactor+=.25*block+.048*below-.063*crown;
     `).replace('#include <normal_fragment_maps>',`
       if(sweep<1.) {
         vec3 smoothTyre=normal;
@@ -62,10 +153,11 @@ function sidewallMotion(tyre:MeshStandardMaterial) {
     `)
   }
   return {
-    set(speed:number) {
-      const t=Math.min(2,speed<9?speed/9:1+(speed-9)/33)
-      amount.value=t
-      if(t>0&&version!==original.version)rebuild()
+    set(speed:number,rearSpeed:number,pitch:number,roll:number) {
+      const cp=Math.cos(pitch)
+      up.value.set(cp*Math.sin(roll),cp*Math.cos(roll),-Math.sin(pitch))
+      amount.value.set(inkSweep(speed),inkSweep(rearSpeed))
+      if(speed>0&&version!==original.version)rebuild()
     },
     dispose(){texture.dispose()},
   }
@@ -76,25 +168,30 @@ function sidewallMotion(tyre:MeshStandardMaterial) {
 // integral of the spoke outline over the exposure gives its opacity, leaving
 // the stationary caliper and incandescent disc visible behind the alloy.
 export function wheelShutter(root:Group,alloy:MeshStandardMaterial,tyre:MeshStandardMaterial,blades:5|6|14) {
-  const ink=sidewallMotion(tyre)
+  const ink=sidewallMotion(tyre,blades===14)
   const mesh=root.children.find(o=>o instanceof InstancedMesh&&o.material===alloy) as InstancedMesh
   // The time-trial ghost borrows the original spoke geometry even if its
   // first visible frame samples the transparent long-exposure material.
   mesh.userData.ghostSolid=true
-  const swept=alloy.clone(),span={value:0}
+  const swept=alloy.clone(),span={value:new Vector2()}
+  alloy.customProgramCacheKey=()=> 'lowbeam-turned-alloy'
+  alloy.onBeforeCompile=bevelTint
   swept.color=alloy.color
   swept.transparent=true
   swept.forceSinglePass=true
-  swept.customProgramCacheKey=()=> 'lowbeam-swept-alloy-'+blades
+  swept.customProgramCacheKey=()=> 'lowbeam-swept-alloy-v2-'+blades
   swept.onBeforeCompile=shader=>{
-    shader.uniforms.spokeSpan=span
+    bevelTint(shader)
+    shader.uniforms.axleSpan=span
     shader.vertexShader=`
-      varying vec2 vSweep;
+      uniform vec2 axleSpan;
+      varying vec3 vSweep;
     `+shader.vertexShader.replace('#include <beginnormal_vertex>',`
       #include <beginnormal_vertex>
-      vSweep=vec2(0.);
+      float span=gl_InstanceID<2?axleSpan.y:axleSpan.x;
+      vSweep=vec3(0.,0.,span);
       vec3 rolled=position;
-      if(uv.y<0.) {
+      if(uv.y<0. && span>=.119) {
         float r=-uv.y;
         float a=uv.x*6.28318531;
         vec2 dir=vec2(cos(a),sin(a));
@@ -110,15 +207,14 @@ export function wheelShutter(root:Group,alloy:MeshStandardMaterial,tyre:MeshStan
         rolled=vec3(x,r*dir);
         objectNormal=vec3(-1.,slope*dir);
         vColor.rgb=vec3(.786);
-        vSweep=vec2(uv.x*${blades}.,r);
+        vSweep.xy=vec2(uv.x*${blades}.,r);
       }
     `).replace('#include <begin_vertex>',`
       #include <begin_vertex>
       transformed=rolled;
     `)
     shader.fragmentShader=`
-      varying vec2 vSweep;
-      uniform float spokeSpan;
+      varying vec3 vSweep;
       float area(float x,float w) {
         return floor(x)*w+min(fract(x),w);
       }
@@ -126,8 +222,11 @@ export function wheelShutter(root:Group,alloy:MeshStandardMaterial,tyre:MeshStan
         float end=x+.5*(span+w);
         return (area(end,w)-area(end-span,w))/span;
       }
-    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
-      float edge=max(spokeSpan,min(1.,fwidth(vSweep.x)));
+    `+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      if(vSweep.z>=.119)roughnessFactor+=.062*vSweep.z;
+    `).replace('#include <opaque_fragment>',`
+      float edge=max(vSweep.z,min(1.,fwidth(vSweep.x)));
       if(vSweep.y>0.) {
         float r=vSweep.y;
         float scale=${blades}./(6.28318531*r);
@@ -152,11 +251,11 @@ export function wheelShutter(root:Group,alloy:MeshStandardMaterial,tyre:MeshStan
   }
   const periods=blades/(tau*(blades===14?.294:.325)*64)
   return {
-    set(speed:number) {
-      ink.set(speed)
-      span.value=Math.min(1,speed*periods)
-      swept.roughness=alloy.roughness+.062*span.value
-      mesh.material=span.value<.119?alloy:swept
+    set(speed:number,rearRolling=1,pitch=0,roll=0) {
+      const rearSpeed=speed*rearRolling
+      ink.set(speed,rearSpeed,pitch,roll)
+      span.value.set(Math.min(1,speed*periods),Math.min(1,rearSpeed*periods))
+      mesh.material=span.value.x<.119?alloy:swept
     },
     dispose(){swept.dispose();ink.dispose()},
   }

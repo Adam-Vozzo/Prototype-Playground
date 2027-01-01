@@ -1,0 +1,77 @@
+.lb-portrait {
+ flex:none;isolation:isolate;position:relative;align-self:stretch;overflow:hidden;
+ background:repeating-linear-gradient(113deg,transparent 0 4px,#0a172247 4px 5px),
+  linear-gradient(120deg,var(--vinyl),#0b1220);
+}
+.lb-portrait img {position:absolute;right:0;top:1%;width:100%;height:106%;object-fit:cover;object-position:50% 13%}
+.lb-portrait .lb-number {position:absolute;bottom:0;left:-1px;font-size:13px;min-height:1.21em;border-bottom-width:2px}
+.lb-number {
+ display:grid;place-items:center;min-width:1.79em;min-height:1.55em;font-style:italic;line-height:1;
+ font-size:1.3em;font-weight:800;letter-spacing:-.03em;text-shadow:0 1px 3px #080b18;
+ transform:skew(-10deg);background:linear-gradient(130deg,#131722aa,#0a102a33),var(--vinyl);
+ border-bottom:3px solid var(--vinyl);color:#fff9dd;
+}
+/* North Quay at 02:17. The artwork sits behind the home grid only. */
+.lb-lcd .lb-home {
+ min-height:0;display:grid;grid-template-rows:17.9% 7.4% minmax(0,1fr) 15.6%;
+ position:relative;isolation:isolate;
+ background:linear-gradient(0deg,#050d1d60,#02102433),url('./quay.svg') center center / 100% 100% no-repeat,#152e65;
+}
+.lb-ui .lb-home h1 {margin:0;min-height:0;display:flex;align-items:end;justify-content:center}
+.lb-home h1 img {height:87%;max-width:95%;object-fit:contain;filter:drop-shadow(0 1px 0 #000) drop-shadow(0 .2em .1em #102039)}
+.lb-ident {
+ display:flex;align-items:center;gap:.48em;color:#e3faff;letter-spacing:.03em;
+ margin:0 5%;font:700 .91em/1 Lowbeam,Arial,sans-serif;text-transform:uppercase;text-shadow:0 1px 1px #051328;
+}
+.lb-ident em {flex:1;height:1px;background:#9bb9ff77}
+.lb-ident strong {color:#ffdf7f;font-family:var(--lb-mono);font-size:1.09em}
+.lb-apps {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+ margin:1.3% 2.4% 2.2%;gap:1% .8%;min-height:0;
+}
+.lb-ui .lb-app {
+ --lb-app-key:#c0e0fbb3;display:grid;grid-template-rows:minmax(0,1fr) 1.35em;
+ align-items:center;justify-items:center;justify-content:normal;position:relative;
+ background:linear-gradient(#07162c35,#1326504d 74%,#08102b71);
+ min-height:0;min-width:0;padding:.2em .05em .07em;border:.13em solid transparent;
+ border-radius:.32em;color:white;text-shadow:0 .11em .1em #030d24,0 .04em .18em #02091f;
+}
+.lb-ui .lb-app svg {
+ height:100%;max-height:3.04em;max-width:76%;width:auto;
+ filter:drop-shadow(0 1px 0 #061527) drop-shadow(0 .13em .06em #07163288);
+}
+.lb-ui .lb-app span {font:700 .98em/1.03 Lowbeam,Arial,sans-serif;white-space:nowrap;letter-spacing:-.008em}
+.lb-ui .lb-app i {position:absolute;top:.21em;left:.26em;font:700 .78em/1 var(--lb-mono);color:var(--lb-app-key)}
+.lb-ui .lb-app.is-dialled,.lb-ui .lb-app[aria-busy],.lb-ui .lb-app:focus-visible {
+ --lb-app-key:#fffbd9;
+ background:linear-gradient(#eeb147c9,#99510eac 69%,#ffc52d 70%,#ffde7c);
+ border-color:#ffde60;box-shadow:inset 1px 1px 0 #fff9,0 0 .23em #ffb638d6,0 .13em .1em #070e27d6;
+}
+.lb-ui .lb-app:is(.is-dialled,[aria-busy],:focus-visible) span {color:#221804;text-shadow:0 1px #fff6}
+.lb-game .lb-ui .lb-app[aria-busy] span {font-size:.83em}
+.lb-ui .lb-invitation {
+ position:relative;margin:0 2.8% 2.4%;justify-content:flex-start;gap:.46em;
+ color:#f1fbff;min-height:0;padding:0 .5em 0 0;overflow:hidden;
+ border-radius:.22em;background:linear-gradient(#335c86,#264576 12%,#0e2350 85%,#142c52);
+ border:1px solid #6696ba;box-shadow:inset 0 1px #c8dcff5e,0 .11em .16em #070a2273;
+ text-shadow:0 2px 1px #050d21;
+}
+.lb-invitation .lb-portrait {width:16.5%;clip-path:polygon(0 0,100% 0,93% 100%,0 100%)}
+.lb-invitation .lb-number {font-size:.63em;line-height:1.3}
+.lb-invitation span {display:grid;gap:.12em;text-align:left;line-height:1}
+.lb-invitation span b {font-size:1.09em}
+.lb-invitation span small {font-size:.79em;color:#bfddff}
+.lb-invitation span:last-child {margin-left:auto;text-align:right;font-size:.85em;line-height:1.12}
+.lb-invitation span:last-child strong {color:#92ffda}
+.lb-invitation span:last-child b {font-size:1em}
+.lb-ui .lb-invitation.is-dialled {border-color:#ffdc52;box-shadow:inset 0 0 0 .12em #ffdc52}
+@media(hover:hover) {
+ .lb-ui .lb-app:enabled:hover:not(.is-dialled) {background:#3766a0ad;border-color:#9edcff}
+ .lb-ui .lb-invitation:hover {border-color:#b6eaff;filter:brightness(1.22)}
+}
+@container lowbeam (max-height:376px) and (aspect-ratio>1/1){
+ .lb-lcd .lb-home {grid-template-rows:17.6% 8% minmax(0,1fr) 17.8%}
+ .lb-home .lb-apps {margin-block:0 1%}
+ .lb-home .lb-app {padding:0;grid-template-rows:minmax(0,1fr) 1.2em}
+ .lb-home .lb-invitation {margin-bottom:1.2%}
+}

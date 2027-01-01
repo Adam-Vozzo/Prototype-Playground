@@ -9,6 +9,7 @@ export type View=typeof views[number]|'Eye';
 export type Tripod={aboard?:boolean;hood?:number;x:number;z:number;yaw:number;pitch:number;eye:number;fov:number};
 export class PhotoCamera {
   readonly camera=new T.PerspectiveCamera();
+  private course:Drive['road']=route;
   tripod?:Tripod;
   view:View='Tail';
   yaw=0;
@@ -87,7 +88,7 @@ export class PhotoCamera {
       this.target.set(this.subjectX,this.subjectY,this.subjectZ);
       this.eye.set(side,clamp(lift,.115,3.37),rear);
     }else{
-      const route=d.road;
+      const route=this.course=d.road;
       const s=this.opponent?d.rivalS:d.s;
       const x=this.opponent?d.rivalX:d.x;
       const yaw=this.opponent?-d.rivalSteer*.11:d.yaw;
@@ -96,7 +97,7 @@ export class PhotoCamera {
       route.at(tz,tx,this.subjectY,this.target);
       // Stay inside the actual local cross section, including on a bend. If
       // the car is against the rail, lift the camera over its roof to cross.
-      const ox=clamp(x+c*side+sn*rear,-d.width+.73,d.width-.73);
+      const ox=clamp(x+c*side+sn*rear,d.leftLimit-.29,d.rightLimit+.29);
       const oz=s-c*rear+sn*side;
       const over=1-clamp((Math.hypot((ox-x)*1.77,oz-s)-1.62)/1.07);
       const cap=route.tunnel(oz)?4.28:5.45;
@@ -123,6 +124,7 @@ export class PhotoCamera {
   // the foreground body between the lens and subject, never simulated traffic.
   occluded(s:number,x:number,wide:number,long:number) {
     if(this.movingCamera)return false;
+    const route=this.course;
     const p=route.at(s,x,.85);
     const v=new T.Vector3().subVectors(this.target,this.eye);
     const t=clamp(new T.Vector3().subVectors(p,this.eye).dot(v)/v.lengthSq(),0,.93);

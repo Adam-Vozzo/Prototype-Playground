@@ -52,7 +52,7 @@ export class Pair {
    const catching=gap<ideal-7;
    return Math.min(limit+(catching?5:0),Math.max(14.5,next));
  }
- step(d:Drive,dt:number){
+ step(d:Drive,dt:number,pedal=d.gas){
    const gap=(d.rivalS-d.s)*(this.follow?1:-1);
    if(d.impacts!==this.lastHits){
      this.lastHits=d.impacts;this.lastContact=d.time;
@@ -61,7 +61,7 @@ export class Pair {
    if(this.handingBack){
      // Easing off is a deliberate signal, separate from braking for traffic.
      // A held accelerator can never complete a second exchange.
-     if(d.gas<.32&&d.speed>this.min*.68)this.signal+=dt;
+     if(pedal<.32&&d.gas<.32&&d.speed>this.min*.68)this.signal+=dt;
      else this.signal=Math.max(0,this.signal-dt*.65);
      if(!this.handingBack)this.wave=d.time;
    }

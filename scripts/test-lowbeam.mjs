@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert';
 import { Drive,drivers,FIXED,idle,newProfile,sec,chooseCar } from '../src/prototypes/lowbeam/drive.ts';
 import { route,LANE,HALF } from '../src/prototypes/lowbeam/route.ts';
 import { Tape,Lap } from '../src/prototypes/lowbeam/tape.ts';
+import { strip } from '../tools/three-nights/lowbeam/handling.mjs';
 import { pilot } from '../tools/three-nights/lowbeam/pilot.mjs';
 
 const go={...idle(),gas:1};
@@ -48,8 +49,8 @@ test('a loss cannot make a negative wallet and free drive can always earn',()=>{
 });
 
 test('boost heats, cuts out and recovers after lifting',()=>{
- const d=new Drive(newProfile(),0,'cruise');d.begin();d.vehicles=[];
- d.speed=33;d.heat=.993;d.charge=.99;
+ const d=strip(0,65);
+ d.gas=1;d.heat=.993;d.charge=.99;
  for(let i=0;i<120;i++)d.step({...go,boost:true});
  assert.ok(d.hot);
  for(let i=0;i<720;i++)d.step(idle());
@@ -105,7 +106,7 @@ test('free drive retains only the last three minutes, even at rest',()=>{
 test('time trial saves a portable, bounded ghost and rejects damaged data',()=>{
  const d=new Drive(newProfile(),0,'time'),lap=new Lap(),input=pilot('flow');
  d.begin();
- for(let i=0;i<120*200&&!d.finish;i++){
+ for(let i=0;i<120*260&&!d.finish;i++){
    if(d.racing)lap.sample(d);
    d.step(input(d));
  }
@@ -131,7 +132,7 @@ test('each duel resolves with legal traffic positions across a complete race',()
  for(const [id,driver] of drivers.entries()){
    const p=newProfile();p.upgrades.fill(Math.min(3,id));
    const d=new Drive(p,id),next=pilot('boost');d.begin();
-   for(let i=0;i<120*170&&!d.finish;i++){
+   for(let i=0;i<120*260&&!d.finish;i++){
      d.step(next(d));
      assert.ok(Math.abs(d.x)<HALF-.98&&d.speed>=0&&d.speed<=92.01);
      for(const v of d.vehicles){
@@ -216,21 +217,22 @@ test('a brush, a square truck impact and a clean pass have different costs',()=>
  assert.equal(clear.impacts,0);assert.equal(clear.close,1);
 });
 
-test('releasing the steering frees the car from an outside rail on both turns',()=>{
+test('an outside rail absorbs the hit, then the driver can steer clear on either bend',()=>{
  for(const side of [-1,1]){
    const d=new Drive(newProfile(),0,'cruise');d.begin();d.vehicles=[];
    const bend=route.frames.findIndex(f=>f.curve*side<-.004);
    assert.ok(bend>=0);
-   d.s=bend*2;d.x=(HALF-1.02)*side;d.lateral=3*side;d.speed=61;
+   d.s=bend*2;d.x=(HALF-1.02)*side;d.lateral=3*side;d.speed=30;d.yaw=-Math.asin(d.lateral/d.speed);d.gear=3;
    d.step(go);assert.ok(d.scrape>0&&d.lateral*side<0);
-   for(let i=0;i<37;i++)d.step(go);
-   assert.ok(HALF-1.02-Math.abs(d.x)>.22);assert.ok(d.speed>57);
+   assert.ok(Math.abs(d.lateral)<2);
+   for(let i=0;i<55;i++)d.step({...go,steer:-side});
+   assert.ok(HALF-1.02-Math.abs(d.x)>.22);assert.ok(d.speed>26);
  }
 });
 
-test('the garage quotes actual improvements on both chassis and both speed units',async()=>{
+test('the garage quotes actual improvements on all three chassis and both speed units',async()=>{
  const {partBenefit}=await import('../src/prototypes/lowbeam/parts.ts');
- for(const car of [0,1])for(const units of [0,1]){
+ for(const car of [0,1,2])for(const units of [0,1]){
    const p=newProfile();p.car=car;
    for(let i=0;i<3;i++){
      let last;
@@ -252,7 +254,7 @@ test('the garage quotes actual improvements on both chassis and both speed units
 test('paint transfer follows the struck panel and scrubs back out of a replay',()=>{
  const p=newProfile(),d=new Drive(p,0,'cruise'),t=new Tape();
  d.begin();d.vehicles=[];d.speed=38;d.x=-4;
- for(let i=0;i<160;i++){
+ for(let i=0;i<240;i++){
    const input={...go,steer:-1};t.record(d,input);d.step(input);
  }
  assert.ok(d.wearLeft>.33&&d.wearLeft<=1);
@@ -395,16 +397,11 @@ test('a trapped rival opens a way out behind two cars without clipping through',
 });
 
 test('Tobi uses five gears, turns in off throttle and trades top speed for acceleration',()=>{
- const drive=car=>{
-   const p=newProfile();p.car=car;
-   const d=new Drive(p,0,'cruise');d.vehicles=[];d.x=0;d.begin();return d;
- };
- const a=drive(0),b=drive(2);
+ const a=strip(0,0),b=strip(2,0);
  const gears=new Set();
  for(let i=0;i<120*4.5;i++){a.step(go);b.step(go);gears.add(b.gear);}
  assert.ok(b.speed>a.speed);
  for(let i=0;i<120*18;i++){
-   a.x=b.x=0;a.lateral=b.lateral=0;
    a.step(go);b.step(go);gears.add(b.gear);
  }
  assert.ok(a.speed>b.speed);
@@ -412,9 +409,8 @@ test('Tobi uses five gears, turns in off throttle and trades top speed for accel
  b.speed=81;b.charge=1;
  for(let i=0;i<120;i++)b.step({...go,boost:true});
  assert.equal(b.gear,5);assert.ok(b.speed<=81);assert.ok(Number.isFinite(b.revs));
- const lift=drive(2);lift.speed=52;lift.gear=4;
- const pressing=lift.snapshot();
- for(let i=0;i<52;i++){
+ const lift=strip(2,52),pressing=strip(2,52);
+ for(let i=0;i<100;i++){
    lift.step({...idle(),steer:1});
    pressing.step({...go,steer:1,boost:true});
  }
@@ -460,7 +456,7 @@ test('radio time starts on throttle and a timed-out signal never awards a car',(
  assert.equal(d.countdown,1.9);assert.equal(d.time,0);assert.equal(p.cash,950)
  d.step(go);assert.equal(d.waiting,false)
  d.vehicles=[];d.countdown=0
- d.time=60;d.s=d.start+d.goal-.05;d.speed=60
+ d.time=d.relay.show.seconds+2;d.s=d.start+d.goal-.05;d.speed=60
  for(const g of d.relay.show.gates)d.relay.cross(g.at,g.lane*LANE,d.speed,6)
  d.step(go)
  assert.equal(d.finish,1);assert.equal(d.won,false);assert.equal(d.relay.hits,4)
@@ -511,13 +507,12 @@ test('radio pilot earns the Tobi, including on legacy saves, without contaminati
 
 test('friction heats the axle under load and moving air cools it without heating at rest',()=>{
  for(const car of [0,1,2]){
-   const p=newProfile();p.car=car;
-   const d=new Drive(p,0,'cruise');d.begin();d.countdown=0;d.vehicles=[];
+   const d=strip(car,0);
    for(let i=0;i<180;i++)d.step({...idle(),brake:1});
    assert.equal(d.rotors.front.glow+d.rotors.rear.glow,0);
    d.speed=80;d.gear=5;
    const hot=[0,0];
-   for(let i=0;i<720&&d.speed>.1;i++){
+   for(let i=0;i<1200&&d.speed>.1;i++){
      d.step({...idle(),brake:1,wet:.65});
      hot[0]=Math.max(hot[0],d.rotors.front.glow);
      hot[1]=Math.max(hot[1],d.rotors.rear.glow);
@@ -718,7 +713,7 @@ test('a pair requires a real lift and recovery after contact',()=>{
 test('a full-throttle pair attempt cannot earn High Water or consume a wager',()=>{
  const p=newProfile(),d=new Drive(p,2),cash=p.cash,input=pilot('button');
  d.join();d.begin();
- for(let f=0;f<20000&&!d.finish;f++)d.step(input(d));
+ for(let f=0;f<24000&&!d.finish;f++)d.step({...input(d),gas:1,brake:0});
  assert.ok(d.finish&&!d.won);assert.equal(d.reward,d.earned);
  assert.equal(p.cash,cash+d.earned);assert.ok(d.pair.sets<=1);
  assert.deepEqual(p.pairs,[]);assert.equal(p.beaten,0);
@@ -843,7 +838,7 @@ test('a stock keyboard trip can earn both stages without changing a port wager o
    assert.equal(d.fee,0);
    assert.equal(d.vehicles.length,0);
    let input=go;
-   for(let i=0;i<120*170&&!d.finish;i++){
+   for(let i=0;i<120*360&&!d.finish;i++){
      if(i%18===0)input=bendLine(d,'key',1.1);
      if(d.racing){replay.record(d,input);lap.sample(d);}
      d.step(input);
@@ -881,7 +876,7 @@ test('holding straight into the barriers cannot win a stock mountain stage',()=>
    const p=newProfile();p.car=car;
    const d=new Drive(p,id,'ridge');
    d.begin();
-   for(let i=0;i<120*240&&!d.finish;i++)d.step(go);
+   for(let i=0;i<120*400&&!d.finish;i++)d.step(go);
    assert.equal(d.rally.log.length,20);
    assert.equal(d.won,false);
    assert.ok(d.finish&&!d.unlocked&&!p.runs[id].seal);

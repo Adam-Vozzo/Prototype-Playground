@@ -1,4 +1,6 @@
 import { underfloor } from './underfloor'
+import { doorPull } from './door-pull'
+import { sillEnd, wheelHouse } from './wheel-house'
 import type { HoodCuts } from './hood-cut'
 import { IBIS_BODY } from './ibis-spec'
 import { bell, lerp, mid, plus, sides, spline, step, tau } from './loft'
@@ -40,7 +42,7 @@ function outside(z:number,y:number) {
   const t=(y-bottom)/(cut-bottom)
   const recess=.147*scoop(z)*step(-.08,.21,t)*step(1,.706,t)
   const crease=.014*bell((y-cut)/.021)*step(-.883,-.37,z)*step(.933,.739,z)
-  const brow=.022*bell((hip(z,y)-.371)/.093)
+  const brow=(.022+.017*step(-.842,-1.003,z)*step(.336,.542,y))*bell((hip(z,y)-.371)/.093)
   return waist(z)+brow+crease-recess
     -.052*step(.399,.104,y)-.037*step(edgeY(z)-.121,edgeY(z)+.022,y)**2
     -.015*bell((y-.26)/.09)
@@ -132,24 +134,32 @@ function shell({paint,black}:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
       (_,__,z)=>z+.786,(_,__,z)=>.333-z],
     inside:s>0?'leaf':'frame',outside:['frame','frame','omit','frame','frame'],
   }
-  hood.panel('omit',()=>cuts.mark(shoulder,()=>paint.skin(count,17,(u,v)=>deck(s*(1-(1-v)**1.4),get(u)[0]))))
-  cuts.mark('omit',()=>black.box([s*.548,.266,0],[.167,.243,3.886],coal))
+  // Bend the last rows beneath the swept cowl, so that the cabin opens
+  // on a smooth arc. The outer shoulder keeps the original body stations.
+  const begin=columns.findIndex(([z])=>z>=-.837)
+  const cowl=columns[begin][0]
+  hood.panel('omit',()=>cuts.mark(shoulder,()=>paint.skin(count,17,(u,v)=>{
+    const q=1-(1-v)**1.4,z=get(u)[0]
+    const curve=-1.14+.327*(q/.871)**2
+    return deck(s*q,q<.871&&z<=cowl?z+(curve-cowl)*step(cowl-.66,cowl,z):z)
+  },0xffffff,false,undefined,undefined,(i,j)=>j<13&&i>=begin&&columns[i+1][0]<=.403)))
+  cuts.mark('omit',()=>black.box([s*.49,.266,0],[.066,.243,3.886],coal))
 }
 
 function returns({paint,black}:Parts,s:number) {
   for(const z0 of axles) {
-    black.box([s*.614,.348,z0],[.075,.465,.718],0x0a0e12)
+    const front=z0===axles[0],fold=front?.009:.022
     const edge=(t:number,r:number,out:number)=>{
       const a=(t-.5)*Math.PI
       return flank(s,z0+r*Math.sin(a),wheel+r*Math.cos(a),out)
     }
     paint.skin(archSteps,2,(u,v)=>edge(u,arch+.021*v,.003+.004*Math.sin(Math.PI*v)))
-    paint.skin(archSteps,1,(u,v)=>edge(u,arch-.004*v,.004-.022*v),0xdddfe2)
-    black.skin(archSteps,1,(u,v)=>edge(u,arch-.004,-.014-.311*v),coal)
+    paint.skin(archSteps,1,(u,v)=>edge(u,arch-.004*v,.004-fold*v),0xdddfe2)
+    wheelHouse(black,s,front,archSteps,u=>edge(u,arch-.004,.004-fold),
+      (end,v)=>flank(s,z0+end*arch,lerp(floor(z0+end*arch),wheel,v)),coal)
     for(const d of sides){
       const z=z0+d*arch
       paint.skin(1,5,(u,v)=>flank(s,z+.021*d*u,lerp(floor(z),wheel,v),.003),0xedeff1)
-      black.skin(1,5,(u,v)=>flank(s,z-.003*d,lerp(floor(z),wheel,v),-.318*u),coal)
     }
   }
 }
@@ -173,7 +183,8 @@ function rocker({paint,trim,black}:Parts,s:number) {
   paint.skin(34,7,(u,v)=>skin(u,Math.round(v*7)))
   for(const u of [0,1]){
     const loop=Array.from({length:8},(_,i)=>skin(u,i))
-    paint.section(loop,loop.map(p=>plus(p,[0,0,u?.003:-.003])),0xd3d4da)
+    paint.section(loop,loop.map(p=>plus(p,[0,0,u?.001:-.001])),0xc5c9cf)
+    sillEnd(black,s,u?.882:-.942,u?.964:.921,.093,skin(u,0)[2])
   }
   const sill=(u:number,v:number):P=>plus(skin(u,5),[s*(.003+.004*v),-.024*v,0])
   trim.skin(34,1,sill,0x272d38)
@@ -204,7 +215,8 @@ export function inlet(s:number,u:number,v:number,out=0):P {
   return flank(s,z,lerp(low(z)+.018,high(z)-.025,v),out)
 }
 
-function channel({paint,black,trim,metal}:Parts,s:number,cuts:DoorCuts) {
+function channel(parts:Parts,s:number,cuts:DoorCuts) {
+  const {paint,black,trim}=parts
   const right=cuts.right(s)
   const intake=(u:number,v:number,out=0)=>inlet(s,u,v,out)
   right(gate,()=>black.skin(13,13,(u,v)=>intake(u,v,.008),(u,v)=>u<.32?0x151b21:v>.88?0x0a1017:0x080c13))
@@ -237,10 +249,7 @@ function channel({paint,black,trim,metal}:Parts,s:number,cuts:DoorCuts) {
     },(_,v)=>v>.57?0x34404a:0x243039)
   }
   // The pull is flush in the upper door relief.
-  right('leaf',()=>{
-    trim.pod(flank(s,.147,.761,.004),[.012,.022,.095],0x131a21,.49,12)
-    metal.pod(flank(s,.148,.764,.011),[.008,.006,.064],0x888e95,.49,10)
-  })
+  right('leaf',()=>doorPull(parts,(z,y,d)=>flank(s,.147+z,.748+y,d),1))
 }
 
 function seams({black}:Parts,s:number,cuts:DoorCuts) {

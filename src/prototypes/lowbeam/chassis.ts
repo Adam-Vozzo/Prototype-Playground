@@ -2,6 +2,7 @@ export type Contents={
   upgrades:[number,number,number];paint:number;rims:number;wing:number;livery:number;plate:string;
 };
 export type Car=0|1|2;
+export const tankLitres=[62,72,48] as const;
 export const models=[
   {name:'Aster 26R',code:'aster',layout:'FR / 2.6 L',gears:[0,16,27,40,54,70,93],half:.84,nose:2.14,
     drive:1,grip:1,turn:1,drag:.000666,limit:92,redline:7700,brake:1},

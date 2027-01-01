@@ -5,6 +5,7 @@ import {airGLSL, type RidgeAir} from './air.ts';
 import {ridge,spanIn,spanOut,summit,apron} from './route.ts';
 import {edgeAt} from './edge.ts';
 import {models} from '../chassis.ts';
+import {tyreFootGLSL} from '../cars/tyre-foot.ts';
 import type {Drive} from '../drive.ts';
 
 // Warm practicals authored in the village, in the ascending road frame.
@@ -100,7 +101,7 @@ Road pavement(){
 }
 `;
 
-const fragment=surface+airGLSL+headLight+markings+/* glsl */`
+const fragment=surface+airGLSL+headLight+markings+tyreFootGLSL+/* glsl */`
 uniform vec4 player;
 uniform vec2 facing;
 uniform vec4 car;
@@ -177,8 +178,8 @@ void main(){
    vec2 dims=car.xy;
    float small=underbody(body,dims-vec2(.05,.11),.22,.25);
    float broad=underbody(body,dims+vec2(.04,.04),.51,.75);
-   float rubber=underbody(abs(body)-dims*vec2(.86,.61),vec2(.128,.305),.1,.12);
-   foot=clamp(.83*small+.32*broad+.54*rubber,0.,.978);
+   foot=1.-(1.-.948*small)*(1.-.56*broad);
+
    vec2 roof=body+vec2(0.,.2);
    shadow=max(castBody(body,dims,.094,.89),castBody(roof,dims*vec2(.86,.58),.78,1.33));
    shadow*=smoothstep(-.01,.054,sunLocal.z);
@@ -206,6 +207,7 @@ void main(){
  float halo=max(0.,1.-abs(y+.93)/3.);
  float x=abs(rear.x)-.68;
  rgb+=vec3(1.,.018,.005)*player.w*(.051+.43*player.z)*(.27+.91*wet)*halo*halo/(1.+x*x*6.);
+ rgb*=tyreFoot(body,car.x);
  gl_FragColor=vec4(ridgeFog(rgb,vP),1.);
 }
 `;

@@ -3,6 +3,7 @@ import {
 } from 'three'
 import type { MeshPhysicalMaterial } from 'three'
 import { abrasion, wearFragment } from './wear'
+import { basecoat, pearl } from './lacquer'
 
 export type Livery = 'plain' | 'pinstripe' | 'works'
 
@@ -39,6 +40,8 @@ export function rain() {
       }
     }
   }
+  // Independent seed phase so the drops do not move when fitting paint.
+  for(let i=3;i<pixels.length;i+=4)pixels[i]=random()*256
   const map=new DataTexture(pixels,size,size)
   map.wrapS=map.wrapT=RepeatWrapping
   map.minFilter=LinearMipmapLinearFilter
@@ -212,7 +215,7 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
       metalnessFactor*=1.-.79*vinyl;
       metalnessFactor=mix(metalnessFactor*(1.-.73*overspray),.86,exposed);
     `).replace('#include <clearcoat_normal_fragment_maps>',`
-      #include <clearcoat_normal_fragment_maps>
+      ${basecoat}
       if(impacts) {
         vec3 dx=dFdx(-vViewPosition);
         vec3 dy=dFdy(-vViewPosition);
@@ -228,6 +231,7 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
       #include <lights_physical_fragment>
       material.clearcoatRoughness+=.145*vinyl+.29*grime+.411*abraded+.162*overspray;
       material.clearcoat*=1.-.839*abraded;
+      ${pearl}
     `)
   }
   return {

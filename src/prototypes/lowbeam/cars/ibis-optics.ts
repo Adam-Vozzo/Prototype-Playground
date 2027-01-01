@@ -1,3 +1,5 @@
+import { plateFit } from './plate-fit'
+import { rolledTip } from './rolled-tip'
 import { badge } from './insignia'
 import { IBIS_BODY, IBIS_HEAD, IBIS_TAIL } from './ibis-spec'
 import { coal, deck, face, finish, flank, intakeEdge, iron, seal, start } from './ibis-panels'
@@ -29,18 +31,21 @@ function letters({metal}:Parts) {
   }
 }
 
-function tail({trim,tail,stop,black}:Parts,s:number) {
+function tail({trim,tail,stop,black,metal}:Parts,s:number) {
   const x=.592,y=IBIS_TAIL.y
   const oval=(u:number,rx:number,ry:number,depth:number):P=>
     face(1,s*(x+rx*Math.cos(tau*u)),y+ry*Math.sin(tau*u),depth)
-  trim.skin(42,2,(u,v)=>oval(u,.268-.008*v,.103-.008*v,.014+.009*v),0x170f18)
-  tail.skin(42,6,(u,v)=>oval(u,.261*v,.095*v,.023+.006*(1-v*v)),
+  trim.skin(42,3,(u,v)=>oval(u,.271-.011*v,.105-.01*v,.013+.014*v+.002*Math.sin(v*Math.PI)),
+    (_,v)=>v<.34?0x18131c:v<.7?0x54303d:0x36101a)
+  metal.skin(42,1,(u,v)=>oval(u,.265-.002*v,.099-.002*v,.024+.002*v),0x906d70)
+  tail.skin(42,6,(u,v)=>oval(u,.261*v,.095*v,.027+.007*(1-v*v)),
     0xffffff,false,undefined,(u,v)=>[.5+.5*v*Math.cos(tau*u),.5+.5*v*Math.sin(tau*u)])
   // Independent brake inserts preserve the two distinct rings at cruising speed.
-  trim.skin(32,1,(u,v)=>oval(u,.177-.011*v,.039-.006*v,.031),0x260913)
-  stop.skin(32,2,(u,v)=>oval(u,.168*v,.034*v,.033+.001*v))
+  trim.skin(32,2,(u,v)=>oval(u,.178-.012*v,.042-.009*v,.033+.004*v),
+    (_,v)=>v===.5?0x922032:0x260913)
+  stop.skin(32,3,(u,v)=>oval(u,.168*v,.034*v,.041-.004*v*v))
   for(const d of sides) {
-    black.skin(9,1,(u,v)=>face(1,s*(x+.136*(2*u-1)),y+.013*d+.0024*v,.036),0x520f19)
+    black.skin(9,1,(u,v)=>face(1,s*(x+.136*(2*u-1)),y+.013*d+.0024*v,.0412),0x520f19)
   }
   const marker=(u:number,v:number)=>flank(s,lerp(1.791+.089*v,finish+.012,u),.573+.219*v+.006*u,.007)
   trim.skin(7,5,marker,0x17141b)
@@ -51,7 +56,7 @@ function tail({trim,tail,stop,black}:Parts,s:number) {
   tail.skin(7,3,(u,v)=>plus(marker(.088+.912*u,.313+.347*v),[.003*s,0,0]),
     0xffffff,false,undefined,(u,v)=>[.397+.194*u,.067+.147*v])
   for(const k of [.4,.72]) {
-    trim.skin(1,2,(u,v)=>plus(marker(k+.022*u,.303+.375*v),[.0035*s,0,0]),0x401824)
+    trim.skin(1,2,(u,v)=>plus(marker(k+.022*u,.303+.375*v),[.0051*s,0,0]),0x401824)
   }
 }
 
@@ -63,10 +68,11 @@ function outlets({metal,ember,black}:Parts,s:number) {
     lerp(1.902,out.z,p),
   ]
   metal.skin(30,2,(u,v)=>form(v,.081-.012*v,u),0x7d858d)
-  metal.skin(30,5,(u,v)=>form(.686+.313*v,.074-.004*v,u),
+  metal.skin(30,5,(u,v)=>form(.686+.314*v,.074-.004*v,u),
     (_,v)=>[0x8c8073,0xab8a76,0x785c76,0x537795,0x88a8b9,0xc9d4d3][Math.round(v*5)])
-  metal.skin(30,1,(u,v)=>form(1,.071-.009*v,u),0xe6e4e2)
-  black.skin(30,1,(u,v)=>form(.595+.405*v,.062,u),0x08090d)
+  const length=out.z-1.902
+  rolledTip(metal,30,(u,z,r)=>form(1+z/length,r,u),.07,.062)
+  black.skin(30,1,(u,v)=>form(.595+(.405-.005/length)*v,.062,u),0x08090d)
   ember.skin(24,1,(u,v)=>form(.685,.062*v,u))
 }
 
@@ -137,7 +143,9 @@ function rear(parts:Parts) {
   }
   letters(parts)
   black.box([0,.433,2.121],[.394,.209,.021],coal)
-  plate.skin(1,1,(u,v)=>[(u-.5)*.338,.351+.169*v,2.136-.002*v])
+  const tag=(u:number,v:number):P=>[(u-.5)*.338,.351+.169*v,2.136-.002*v]
+  plate.skin(1,1,tag)
+  plateFit(parts,1,tag)
   trim.box([0,.534,2.133],[.399,.016,.051],iron)
   diffuser(parts)
 }
@@ -269,5 +277,7 @@ export function ibisOptics(parts:Parts){
   // Rubber-isolated supports tie the plate carrier to the grille blades.
   for(const s of sides)parts.trim.box([s*.128,.25,-2.106],[.019,.146,.052],iron)
   parts.black.box([0,.251,-2.132],[.356,.185,.021],seal)
-  parts.plate.skin(1,1,(u,v)=>[(.5-u)*.332,.168+.165*v,-2.145])
+  const tag=(u:number,v:number):P=>[(.5-u)*.332,.168+.165*v,-2.145]
+  parts.plate.skin(1,1,tag)
+  plateFit(parts,-1,tag)
 }

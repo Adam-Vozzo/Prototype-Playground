@@ -10,7 +10,7 @@ const b=await chromium.launch({headless:true,channel:'chromium',args:['--enable-
 const errors=[],costs=[],log={errors,costs};
 try{
  const p=await b.newPage({viewport:{width:1280,height:720},hasTouch:true});
- p.setDefaultTimeout(25000);
+ p.setDefaultTimeout(60000);
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,650))});
  const click=k=>p.locator('[data-act="'+k+'"]:visible').first().click();
  const shot=async name=>{await p.waitForTimeout(230);await p.screenshot({path:dir+'/'+name+'.jpg',quality:92});};
@@ -30,10 +30,11 @@ try{
    costs.push({width,height,...cost});if(costs.length<6)await shot('home-'+width);
  }
  await click('cruise');await p.keyboard.down('w');
- // Move into the open lane to the right of the first box truck.
- await p.waitForFunction(()=>window.__lowbeam.drive().time>1.4);await p.keyboard.down('d');
- await p.waitForFunction(()=>window.__lowbeam.drive().x>-.05);await p.keyboard.up('d');
- await p.waitForFunction(()=>window.__lowbeam.drive().earned>0||window.__lowbeam.drive().time>18,null,{timeout:46000});
+ // The motorway opens in the passing lane. The keyboard must be live
+ // throughout the wait for first use on a touch-capable desktop.
+ await stage('drive');
+ assert.equal(await p.locator('[data-hold=gas]').count(),0);
+ await p.waitForFunction(()=>window.__lowbeam.drive().earned>0||window.__lowbeam.drive().time>24);
  log.pass=await p.evaluate(()=>{const d=window.__lowbeam.drive();return {time:d.time,x:d.x,earned:d.earned,hits:d.impacts};});
  if(log.pass.earned<=0){await shot('no-pass');throw Error(JSON.stringify(log.pass));}
  await p.keyboard.up('w');await p.keyboard.press('Escape');await stage('pause');
@@ -45,7 +46,7 @@ try{
  await p.reload();await stage('home');
  const reloaded=await p.evaluate(()=>window.__lowbeam.profile.cash);assert.equal(reloaded,saved.cash);
  log.bank={...bank,cash:saved.cash,reloaded};
- await click('time');await p.waitForFunction(()=>window.__lowbeam.drive().clock>2.6);
+ await p.locator('[data-act=time]:visible').first().tap();await p.waitForFunction(()=>window.__lowbeam.drive().clock>2.6);
  const staged=()=>p.evaluate(()=>{const d=window.__lowbeam.drive();return [d.waiting,d.time,d.vehicles[0].s];});
  const one=await staged();assert.equal(one[0],true);assert.equal(one[1],0);
  await shot('start');

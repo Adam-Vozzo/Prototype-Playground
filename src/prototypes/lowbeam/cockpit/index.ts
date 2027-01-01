@@ -1,5 +1,6 @@
 import { Group, Mesh, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three'
 import { models } from '../chassis'
+import { handwheel } from '../cars/wheel-input'
 import type { Drive } from '../drive'
 import { IBIS_BODY } from '../cars/ibis-spec'
 import { TOBI_BODY } from '../cars/tobi-spec'
@@ -86,7 +87,7 @@ function fitCabin(model: Model, frame: Group, finishes: ReturnType<typeof create
     trim, fixedCount: body.fixedCount,
     update(dt: number, { rpm, speed, throttle, gear, steer, boost, aspect }: CockpitState) {
       fit(aspect)
-      wheel.rotation.z = -steer * 1.92
+      wheel.rotation.z = -handwheel(0, steer, speed)
       const pressure = 1.45 * boost - .5 * (1 - boost) * (1 - throttle)
       dials.update(rpm,speed * 3.6,pressure,gear,dt * speed)
     },
@@ -152,4 +153,3 @@ export function createCockpit(model: Model = 'aster') {
 
   return { root, update, reflect, dispose }
 }
-

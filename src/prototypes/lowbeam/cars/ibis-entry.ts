@@ -6,6 +6,7 @@ import { doorCard, doorJamb } from './door-jamb'
 import { bezel, block, dial, floorControls, legend, mount, seatRails, shifter, steering } from './dash-detail'
 import { driverDoors } from './door-spec'
 import { bucket } from './seat'
+import { ibisDash } from './road-cabin'
 import { lerp, mid, plus, sides, step, tau } from './loft'
 import type { Entry } from './driver-door'
 import type { CabinPrint } from './cabin-print'
@@ -62,7 +63,8 @@ function* opening(frame:Parts,leaf:Parts) {
     door.trim.rail(12,t=>triangle(.124+.876*t,.995,-.001),.002,0x71908f,4)
     door.trim.rail(13,t=>upper(.882*t,.995,-.001),.002,0x71908f,4)
     door.trim.rail(7,t=>upper(.881,t,-.001),.002,0x738d87,4)
-    black.rail(15,t=>plus(screen(.978*s,t),[-.016*s,-.015,.008]),.027,pad,7)
+    black.skin(3,15,(u,v)=>plus(screen(lerp(.929,.994,u)*s,v),[-.009*s*u,-.009-.009*u,.012]),seal)
+    black.rail(15,t=>plus(screen(.978*s,t),[-.016*s,-.024,.015]),.027,pad,7)
     black.rail(12,t=>plus(screen(.947*s,t),[-.012*s,-.009,.004]),.008,seal,5)
     black.rail(12,t=>plus(roof(.982*s,t),[-.01*s,-.016,0]),.023,hide,6)
     black.rail(10,t=>upper(.913,t,-.016),.027,pad,6)
@@ -88,7 +90,7 @@ function* opening(frame:Parts,leaf:Parts) {
     black.box([s*.623,.255,-.237],[.092,.071,.976],seal)
     if(s<0)black.box([-.688,.269,-.242],[.192,.052,.939],pad)
   }
-  black.rail(17,t=>plus(roof(2*t-1,0),[0,-.013,0]),.021,seal,6)
+  black.rail(17,t=>plus(roof(2*t-1,0),[0,-.019,.019]),.021,seal,6)
   black.box([.639,.285,-.252],[.122,.023,.82],pad)
   metal.box([.643,.298,-.257],[.083,.005,.747],anodised)
   for(const k of sides)trim.box([.643+.032*k,.301,-.257],[.003,.002,.691],0xa79482)
@@ -160,7 +162,7 @@ function roundVent(parts:Parts,at:Mount) {
 
 function instrumentPod(parts:Parts,print:CabinPrint) {
   const {black,trim}=parts
-  const cluster=mount([.335,.76,-.927],.361)
+  const cluster=mount([.335,.76,-.895],.361)
   // The hood falls away over a shallow phosphor speed display. Its large
   // recessed tach and tiny warning strip share the driving gauge artwork.
   const shape=(u:number,width:number,height:number,z:number)=>{
@@ -169,7 +171,7 @@ function instrumentPod(parts:Parts,print:CabinPrint) {
     const rise=Math.max(0,y)
     return cluster(x*width-.003,y*height-.007-rise*(x*.015+x*x*.012),z+rise*.029-.01*x*x)
   }
-  const rings:P[]=[[.194,.071,-.115],[.203,.09,-.063],[.2,.106,-.018],[.193,.106,.031],
+  const rings:P[]=[[.191,.062,-.048],[.201,.075,-.032],[.2,.106,-.018],[.193,.106,.031],
     [.188,.103,.042],[.182,.097,.044],[.173,.091,.036],[.167,.084,-.045],[0,0,-.061]]
   black.skin(38,rings.length-1,(u,v)=>shape(u,...rings[Math.round(v*(rings.length-1))]),
     (_,v)=>v>.676?shadow:v>.54?seal:hide)
@@ -194,18 +196,7 @@ function instrumentPod(parts:Parts,print:CabinPrint) {
 
 function* dashboard(parts:Parts,print:CabinPrint) {
   const {black,trim,metal}=parts
-  const bands=[[.706,-1.191],[.736,-1.133],[.751,-1.074],[.762,-.986],[.766,-.935],
-    [.758,-.884],[.731,-.849],[.691,-.827],[.643,-.833],[.584,-.856],[.519,-.898],[.489,-.966]]
-  const padAt=(x:number,i:number):P=>{
-    const [y,z]=bands[i],q=x/.721,a=Math.abs(x)
-    const recess=step(.236,.166,Math.abs(x-.335))*step(.566,.712,y)
-    const curve=step(.132,.558,a)
-    const cowl=step(-.961,-1.15,z)*.317*q*q
-    const stack=step(.189,.102,a)*step(-1.027,-.917,z)
-    const glove=step(-.11,-.184,x)*step(.751,.635,y)
-    return [x,y-.051*q*q-.101*recess,z+.054*curve-.094*recess+cowl-.109*stack-.072*glove]
-  }
-  const n=bands.length-1
+  const {point:padAt,last:n}=ibisDash
   black.skin(34,n,(u,v)=>padAt((u-.5)*1.442,Math.round(v*n)),(_,v)=>v>.67?saddle:pad)
   for(const s of sides){
     black.skin(1,n,(u,v)=>mid(padAt(.721*s,Math.round(v*n)),[s*.656,.569,-.903],u),hide)
@@ -270,7 +261,7 @@ function* dashboard(parts:Parts,print:CabinPrint) {
     legend(print,grip,s>0?ink.beam:ink.stalk,-s*.008,0,.012,s>0?.019:.049,.014,0xaeaaa6)
   }
   steering(parts,hub,.155,.31,saddle,anodised,'split')
-  const mirror=mount([.024,1.061,-.584],-.013,.265)
+  const mirror=mount([.024,1.061,-.551],-.013,.265)
   black.rod([0,1.142,-.452],mirror(0,.012,-.025),.011,seal,8)
   bezel(black,mirror,0,0,0,.23,.063,.029,.016,hide)
   print.mirror(mount(mirror(0,0,.001),-.013,.265),.213,.048)

@@ -4,6 +4,7 @@
 // as a real-time measurement or use it with an audio or video recording.
 import {enableRecording,recordTo} from './walk-controls.mjs';
 import {chromium} from 'playwright';
+import {line} from './ridge-line.mjs';
 import {pathToFileURL} from 'node:url';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {strict as assert} from 'node:assert';
@@ -37,6 +38,9 @@ try{
  const ready=await p.evaluate(()=>{const g=window.__lowbeam,d=g.drive();return [d.waiting,d.time,d.id,d.fee,g.profile.cash];});
  assert.deepEqual(ready,[true,0,id,0,950]);
  await shot('line');
+ // Exercise the same standalone QA driver against the live page. Its only
+ // connection to the game is the keyboard event stream below.
+ await p.addScriptTag({content:`window.ridgeLine = ${line};`});
  await p.evaluate(quick=>{
    const g=window.__lowbeam,d=g.drive();
    const held=new Set(),a=window.ridgeReport={start:Date.now(),frames:0,draws:0,slow:[],contacts:[],series:[],gusts:[],change:[],maxSpeed:0};
@@ -54,7 +58,6 @@ try{
    };
    window.driveClock=quick;
    press('KeyW',true);
-   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
    let prior=-1,last=-1,n=0,bump=0;
    const loop=now=>{
      if(d.finish||g.page()!=='drive'){
@@ -65,21 +68,11 @@ try{
      if(prior>=0&&now-prior>48)a.gusts.push([Date.now(),Math.round(s),+t.toFixed(2),+(now-prior).toFixed(1)]);
      a.maxSpeed=Math.max(v,a.maxSpeed);prior=now;a.frames++;
      if(bump!==d.impacts){bump=d.impacts;a.contacts.push([s,x,v]);}
-     if(t-last>=.080||d.waiting){
-       const c=r.next;
-       const arc=c?Math.min(1,(s-c.start)/(c.end-c.start)):1;
-       const target=c?c.side*(arc<0?-1.68:arc<.38?-1.68+4.24*clamp(arc/.38):arc<.62?2.56:2.56-3*clamp((arc-.62)/.38)):0;
-       const load=d.road.frame(s+.12*v).curve*v*v;
-       const steer=clamp((target-x-.22*d.lateral)*.41+load*(Math.abs(load)<14?.004:.011),-1,1);
-       let req=100;
-       for(const bend of [c,r.corners[r.log.length+1]]){
-         if(!bend||s>bend.end-17)continue;
-         const dist=Math.max(0,bend.start+.5*bend.ease-s-v*.22);
-         req=Math.min(req,Math.sqrt((bend.pace*1.04)**2+dist*24));
-       }
-       press('KeyA',steer<-.28);press('KeyD',steer>.28);
-       press('KeyS',v>req+.9);press('KeyW',req>v+.08);
-       press('ShiftLeft',req>v+10&&v>22&&d.heat<.86);
+     if(t-last>=.14||d.waiting){
+       const input=window.ridgeLine(d,'boost',1.04);
+       press('KeyA',input.steer<0);press('KeyD',input.steer>0);
+       press('KeyS',!!input.brake);press('KeyW',!!input.gas);
+       press('ShiftLeft',input.boost);
        last=t;
      }
      if(a.series.length*10<s)a.series.push([+t.toFixed(3),Math.round(s),+x.toFixed(3),+v.toFixed(1),d.gear]);

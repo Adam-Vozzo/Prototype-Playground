@@ -16,10 +16,11 @@ Use metres, Y up, nose along −Z. Reflect lamp X positions for the other side. 
 | `src/prototypes/lowbeam/cars/rival.ts` | `createRival(color)` | Orca body and rival-specific trim, plate and spoiler, selected by driver paint |
 | `src/prototypes/lowbeam/cars/meet.ts` | `createMeetRival(id,color)` | Parked Orca for the terrace. Add `root` to the scene, call `setDistance(metres)` from each camera pose and `dispose()` when leaving the scene. Driver and paint are independent. |
 | Racing Orca | `signals(flash)` | An absolute 0–1 high-beam command. Each driver has a separate bank of high beams, response on the main lamps, and unchanged fog and corner filaments. Repeating a value does not upload the colour buffer. |
-| Road cars | `root`, `update(dt, speedMps, steerRad, brake, throttle)` | Add the group to the world, update once per simulation frame. Steering is positive to the right. The player cars accept three optional arguments after throttle, body pitch in radians, shutter exposure from zero to one and a `WheelAngles` snapshot. Set exposure to zero for a sharp wheel in a still. Brake and throttle run from zero to one. |
+| Road cars | `root`, `update(dt, speedMps, steerRad, brake, throttle)` | Add the group to the world, update once per simulation frame. Steering is positive to the right. The four optional arguments on the player cars are body pitch in radians, shutter exposure from zero to one, a `WheelAngles` snapshot and a look direction in radians. Set exposure to zero for a sharp wheel in a still. Brake and throttle run from zero to one. |
 | Road cars | `setPaint(hex)`, `dispose()` | Change base coat or release the model and all owned resources |
 | Player cars | `setPlate(string)`, `setSpoiler(kind)`, `setRims(kind)` | Four digits. Aero choices are `clean`, `street`, `circuit` and `touring`. Wheel finishes are `silver`, `bronze` and `dark`. |
 | Player cars | `setLivery(kind)`, `setWet(amount, clock = 0, covered = false)` | `plain`, `pinstripe` or `works`. A continuous zero to one adjustment drives droplet relief and outer lacquer roughness. Clock is in seconds. On the Aster and Tobi, rain above .85 starts a rear wipe on uncovered roads. Passing zero parks the blade. |
+| Player cars | `setCanopy(link?, s = 0)` | Supply the current service link and distance along it. Call with no arguments when leaving the freeway, entering the garage or visiting the meet. |
 | Player cars | `setBuild(upgrades)` | Three equipment levels in turbo, tyre, cooler order. Zero is stock and three is the highest level for each part. The add-on components share two stock finishes. |
 | Player cars | `setWear(left,right,nose)` | Three absolute values in [0,1]. Scrub the same numbers in a replay to reproduce paint transfer, scored primer, bare metal and a shallow crease in reflected highlights. Zero restores the repaired finish. |
 | Player cars | `setHeat(front,rear)` | Set absolute front and rear disc temperatures from `Drive.rotors` using the two `glow` values. The swept friction rings start emitting above .4 and reach red-orange at 1. The hubs, calipers and studs retain their own finishes. |
@@ -29,11 +30,21 @@ Use metres, Y up, nose along −Z. Reflect lamp X positions for the other side. 
 | Player cars | `primeHood()` | Call immediately after `primeDoor()` during workshop walks. Door preparation takes priority. A hood-only call also works. The engine, its lettering and moving parts load in small steps. |
 | Player cars | `setHood(travel01)` | Absolute travel for the front bonnet or rear engine cover. Any positive travel opens the bay. Call with zero to restore the original geometry. Taking a seat or switching to the driving model also restores it. |
 | Cameras | `camera.userData.fullCar = true` | Disable the shorter indexed ranges used for chase and its road reflection. Apply on each camera requiring an unrestricted close-up. The racing rival always draws its full mesh. For a close-up on the terrace, use `setDistance(0)`. |
-| Pose | `new WheelAngles()` | Use the Three-free module `cars/wheel-angles.ts`. Step at simulation rate with `angles.step(car,dt,speedMps,steerRad)`. Save `angles.copy()` with each checkpoint and pass the live or restored state as the eighth update argument. The right and left tyres travel different distances in a bend. Omitting the state lets the studio and the Orcas integrate locally. |
+| Pose | `new WheelAngles()` | Use the Three-free module `cars/wheel-angles.ts`. Set `angles.rearRolling` from 1 (free) to 0 (locked) before each fixed tick. Advance with `angles.step(car,dt,speedMps,steerRad)`. Save `angles.copy()` with each checkpoint and pass the live or restored state as the eighth update argument. The right and left tyres travel different distances in a bend. Omitting the state lets the studio and the Orcas integrate locally. |
 | Pose | `travelScale(roll,pitch)` | Multiply visual roll and pitch by this factor before applying them to the car or ghost. Pass the scaled pitch as the sixth update argument. Road banking stays separate. |
 | Lamp anchors | `TAIL`, `HEAD`, `IBIS_TAIL`, `IBIS_HEAD`, `TOBI_TAIL`, `TOBI_HEAD`, `RIVAL_TAIL`, `RIVAL_HEAD`, `rivalHead(id)` | Local positions just forward of the lens. Light pools and glare are supplied by the world. |
 
 The shell uses monotonic cubic splines through measured cross sections. The same surfaces place the apertures, seams, doors and brightwork. Explicit surface derivatives keep the reflections continuous as each fender crosses a wheel arch. Paint, dark mouldings, inset rubber, plated metal, brushed alloy, seat trim and laminated glass have separate finishes. Water beads perturb the outer lacquer while the base reflection stays smooth. The side art follows the painted mesh without a floating decal. It has its own response to light.
+
+## Steering, brake lock and replay
+
+Pass `.33 * d.steer` into both the exterior and wheel phase updates. The command describes parking lock. `rackLock(steerRad,speedMps)` returns the tangent of the road wheel angle at the axle centre. The inner spindle turns more sharply than the outer one. The driver’s wrists and index stripe follow the same signed `handwheel(car,d.steer,speedMps)` value as the first-person controls. Use speed zero when posing the car at full lock in the workshop.
+
+Holding the handbrake stills the rear spokes and tyre lettering at their exact current rotation. Their shutter and detail level follow rear tread speed while the front tyres continue to roll. The two axles share the existing wheel materials. Preserve `rearRolling` in a checkpoint even when the very next frame will be stationary. Rendering a still uses exposure zero on both axles, independent of the recorded wheel angles.
+
+The road model uses the same wheel diameters as the detailed controls, with a nominal 356 mm rim on the Aster, 342 mm on the Ibis and 324 mm on the Tobi. Aster and Tobi have pressed spokes with through-slots. The Ibis has two lower spokes and a broad horn pad. Each steering column supplies its own grip radius and wheel centre to the articulated driver. The jacket stays against the seat while the hands move with the wheel.
+
+The front fenders leave space for the inner shoulder at full parking lock and the upper tread under compression. The dashboard pads in the Aster and Ibis share their sections with the workshop interiors. An opening between the painted sills lets the driver's forearms drop past the waistline. The steering column and visor on the Tobi sit behind the steeply raked front glass.
 
 ## Kogane Ibis M36 integration
 
@@ -62,7 +73,7 @@ This 1988 three-door is a front-drive special built for the short port roads. Ci
 | Exhaust | (−.478, .167, 1.853) |
 | Physical eye position | (.31, 1.153, −.137) |
 | Cockpit camera | (.297, 1.171, −.466) |
-| Steering hub | (.31, .871, −.523), outer radius .162 m |
+| Steering hub | (.31, .861, −.427), outer radius .162 m |
 
 ## Switching cars
 
@@ -129,6 +140,18 @@ The tuning camera measures azimuth in radians about positive Y, starting directl
 ## Touring package
 
 On the coupes the final aero selection replaces the wing with a ducktail, flared side skirts and a front apron. The Aster has a continuous high rear edge, broad rocker kick-ups and a braced lower lip. The Ibis has a low central saddle between raised tips, tapered skirts feeding the side intakes and twin corner vanes. The small plaque on the trailing face carries the model number. Both have a recessed three-section brake lamp. Each aero option is built on first equip. The Tobi uses a double roof spoiler, lower apron with twin stays, swept side skirts and small corner vanes. The Touring parts reuse the existing paint, dark trim and stop light. Removing the set restores the previous body surfaces.
+
+## Finish and contact
+
+The paint stores a small flake-density variation in the spare alpha channel of the droplet normal. The same lookup drives base roughness and the perturbation of the clear coat. At grazing angles the metal reflects a paler colour. Vinyl, dirt and damaged regions mask that effect so repairing a car restores its finish at the same location. Lens optics reuse the colour and emissive samples at different depths. The fixed cover sits over a view-dependent reflector, bounded by the moulded divider and the folded side return. Only the red chambers respond to braking.
+
+Glass stores a second set of coordinates in the colour stream. Rain still uses metres across a panel while the ceramic dot fade and visor tint use the whole pane. The door split interpolates both sets. A shared tamper cap carries the Kogane wing on the left rear fixing. The plate still accepts all four digits. The Aster also has a slanted 26R enamel and tapered wing pedestals on gaskets. All three shells have contoured door pulls, returned sill ends and rolled exhaust lips.
+
+In Bay 06 a reflected ray meets the two rows of overhead tubes. On a service link it meets the Night Owl fixtures in the surveyed frame of that station. `setCanopy` caches the transform on link change and fades the local reflection from 22 to 43 m either side of the stop. Each camera gets a view-to-fixture transform so the world offsets cancel at CPU precision before the shader runs. The line of ceiling units costs one repeated shape per reflection. The kiosk band and warm window use a second plane. These analytic sources complement the distant probe. They do not trace players, pumps, attendants or arbitrary traffic.
+
+The tyre shader derives the road normal in each spinning wheel’s frame. Its shoulder spreads with load, and the tread settles onto the local plane. Only rubber within 134 mm of that plane moves. The wheel, rotor, caliper and steering rack retain their physical transforms. The change affects appearance only. The tread channels and crosscuts replace separate overlaid strips, with the latter fading under the existing axle shutter. A locked rear pair retains the sharp pattern. A rational easing at the heel keeps a new segment from snapping into contact when the wheel rotates. The alloy and polished metal request centroid interpolation for their bevel colours. It kept the specular response in range on the fine, nearly edge-on triangles that produced an intermittent colour flash on the test GPU.
+
+Freeway and mountain surfaces combine two soft chassis shadows with `tyreFoot` from `cars/tyre-foot.ts`. Its input is a pair of distances across and **forward** along the player’s body, in metres. The half-width already supplied by each road selects the axle centres from `runningGear`. The final narrow occlusion follows both tracks and acts after tail-lamp spill. Each contact approximates a softly rounded tread patch at the nominal hub centre. It does not depend on the rapidly changing wheel phase and it uses no additional geometry, uniforms or texture. The workshop keeps its existing floor contacts.
 
 ## Paint at Nami Pass
 
@@ -203,9 +226,51 @@ Reference images and clips live outside the shipped game, in `three-nights.local
 
 Use `lowbeam.local/cars/inspect.mjs` against the local development server to review the models in a neutral strip-lit environment. Compare `driver`, `quarter`, `profile`, `rear`, `rim`, `chase` and `close`. Output directory names beginning with `rival` select the Orca. Names beginning with `ibis` select the Ibis. Names beginning with `tobi` select the Tobi. The integrated `lineup.mjs` covers the post-processed route. Inspect `works`, `stripe`, `worksRace`, `head`, `near`, `brake`, `path`, `closeWet` and `closeDry`. These local harnesses run muted and headless. The shared development CPU guard is `./three-nights.local/gentle.exe 3 node` followed by the script and arguments.
 
+## Factory finish checks
+
+The [before and after viewer](../../lowbeam.local/coachwork-resume/comparison.html) opens locally. Each model has 17 views from Bay 06, Market Slip and the tunnel. **J** and **K** step through the cameras. **Rolling tyres** plays the [silent nine-second study](../../lowbeam.local/coachwork-resume/wet-contact.mp4). The first pass uses Night Owl. The second follows the Aster and Tobi uphill on Nami Pass and the Ibis downhill. The film uses scripted driver inputs at 24 frames per second.
+
+The [camera records](../../lowbeam.local/coachwork-resume/paired-cameras.json) compare every transform, quality level, frame size and paint value using one fixed copy of the surrounding world. The running chase uses the regular trailing camera with motion at 52 m/s. The wing, wheel colour and registration are the factory choices. No image pair changed frame draw count, texture count or geometry count. The updated finishes add two shader programs to the tested scenes, including one for the fine edges of the alloy wheels. Buffer deltas include unique visible vertex, index and instance data. Full counts precede camera culling.
+
+| Car | Factory paint | Garage triangles before → after | Extra buffer bytes | Garage meshes | Chase submissions | Chase triangles before → after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Aster 26R | Porcelain `#C7CBD2` | 81,420 → 81,302 | 48,628 | 19 | 18 | 56,215 → 56,901 |
+| Ibis M36 | Kelp `#22544B` | 82,532 → 82,088 | 23,000 | 19 | 18 | 61,070 → 61,434 |
+| Tobi 16T | Citrus `#F59F19` | 62,878 → 61,986 | 7,812 | 18 | 17 | 49,803 → 49,777 |
+
+The chase columns count a single centred car pass after view-dependent trimming. The new rear fittings can appear in the chase even where the old overlays were already culled. This is why the first two cars save triangles in profile while sending slightly more down the tunnel.
+
+The [clearance sweep](../../lowbeam.local/coachwork-resume/deep05.json) checks 2,592 steering and suspension poses using the swept tyre profile. There were no sampled body or liner intersections. The smallest gaps were 2.324 mm on the Aster, 2.205 mm on the Ibis and 6.124 mm on the Tobi. The rolling study separately projects the shader deformation on the four actual wheel matrices. All 864 sampled minimum heights fell on the local contact plane to 0.01 mm. This check uses the vehicle datum and a numerical copy of the displacement, so it does not measure uneven paving or the road mesh beneath the chassis. Sampling the [heel profile](../../lowbeam.local/coachwork-resume/tyre-heel.json) at 129 phases of each sector found a maximum contour variation of 1.465 mm within 13 cm of the hub centre and zero at the centre of the patch itself.
+
+The [rolling measurements](../../lowbeam.local/coachwork-resume/wet-contact.json) include a check for the magenta flash previously seen on one of the narrow metal bevels. All 216 source frames passed. Each of the three [finish tests](../../lowbeam.local/coachwork-resume/grade02/result.json) also changed paint wear in place, reset it, and recovered the exact clean image.
+
+A separate [GPU comparison at 1080p](../../lowbeam.local/coachwork-resume/isolated02/result.json) alternated the original and revised car 15 times per camera on an RTX 4090 with Chromium, ANGLE and D3D11. It used a single-sample half-float target, two point lights, a hemisphere light and the workshop or road probe. Each cell reports the median of the paired changes in milliseconds per car draw, including clears. The full game also draws the road, reflections, traffic and film, which this timing excludes.
+
+| Camera | Aster 26R | Ibis M36 | Tobi 16T |
+| --- | ---: | ---: | ---: |
+| Chase | −0.022 | +0.011 | −0.031 |
+| Workshop | +0.038 | +0.055 | +0.032 |
+| Canopy | +0.058 | +0.084 | +0.036 |
+
+The [1280 × 720 run with 4× MSAA](../../lowbeam.local/coachwork-resume/isolated04/result.json) gave paired medians of 0 to +0.011 ms in chase, +0.032 to +0.044 ms in the workshop and +0.064 to +0.150 ms under the canopy. Timing was noisy under the CPU guard. The first revised Tobi canopy query measured 391.7 ms, with the remaining 14 below 6 ms. A separate [three-render batch](../../lowbeam.local/coachwork-resume/isolated03/result.json) saw long outliers on both original and revised cars. No timer was flagged as disjoint.
+
+A [Tobi repeat with CPU timestamps](../../lowbeam.local/coachwork-resume/isolated05/result.json) visited the canopy five times. Across all 300 timed draws of warm cars, the longest query took 4.045 ms. All 75 revised canopy draws took less than 2.85 ms each. The shared program count stayed at 24 once the test had visited all three views. The browser also waited 326 ms for an animation frame outside a timed draw. The earlier spike did not reproduce, so its cause remains uncertain. These tests measure warm cars after shader preparation on one desktop GPU. They cannot establish cold-start latency, frame pacing or mobile performance.
+
+## Handling checks
+
+The handling pass used private tests in `lowbeam.local/coachwork-resume/`. The exterior, cockpit and boarding comparisons use neutral lighting on the generated meshes. The checks run in a muted browser with a separate CPU limit. They measure geometry and rendering agreement. Frame rates depend on hardware and the CPU limit.
+
+* `proof06/check.json` compares the cockpit wheel, exterior index mark, spindles, calipers, tyre phases and wrists through 441 speed and suspension combinations per model. Exterior and first-person steering angles agreed within 0.00001°. The difference between the circular contact envelope and its 48-sided tread mesh stayed below 0.7 mm. A return to the same pose after a different view reproduced the same transforms.
+* `cut08.json` checks both cabin models against each windscreen. At the sampled steering positions the smallest fore-aft clearance from a glove to the glass was 123.9 mm on the Aster, 78.5 mm on the Ibis and 43.9 mm on the Tobi.
+* `deep02.json` samples 2,592 tyre poses against the painted panels and wheel housings. The smallest sampled gap was 2.3 mm on the Aster, 2.2 mm on the Ibis and 6.1 mm on the Tobi.
+* `lock01/board.jpg` compares a free rear wheel, partial lock, full lock and a rolling front at 54 m/s. Once locked, both rear angles remained exactly unchanged for all 42 ticks. Repeating an earlier pose after a seek reproduced the same pixels.
+* `motion.json` covers 620 fixed steps per car in Drive. Two slides cross checkpoint boundaries. Each of 27 seeks per car reproduced the captured tyre angles and steering pose.
+* `cut08/board.jpg` shows the elevated and near chase cameras, a moving driver, a stationary steering wheel and the seated view for all three cars. In six comparisons against the full mesh, the largest difference was one display level in the high Tobi view. All three near views matched exactly. This test used a 608 × 342 buffer with hardware antialiasing.
+* `recording.json` measures three synthetic two-minute saved films. Each passed 2,401 out-of-order seeks and 600 interpolated rear-lock checks. The largest angular difference after storage was 0.01232 rad, half a byte step. Old recordings without a rear-lock value select free rotation.
+
 ## Measurements and checks
 
-The Aster street body uses 19 material submissions and 78,656 triangles before the driver. The Ibis street body uses 19 submissions and 79,930 triangles. The Tobi uses 18 submissions and 62,386 triangles. The separate helmet and suited torso add two submissions and 3,000 triangles. All four wheel corners share a batch for each finish. The five racing Orcas use 14 submissions each and fewer than 20,000 triangles, including their character-specific graphics. Reflections in the road and workshop render the vehicles a second time.
+The Aster street body uses 19 material submissions and 81,420 triangles before the driver. The Ibis street body uses 19 submissions and 82,532 triangles. The Tobi uses 18 submissions and 62,878 triangles. The separate helmet and full seated driver add two submissions and 3,412 triangles. All four wheel corners share a batch for each finish. The five racing Orcas use 14 submissions each and fewer than 20,000 triangles, including their character-specific graphics. Reflections in the road and workshop render the vehicles a second time.
 
 * `lamp-check.jpg` compares the forged wheels, calipers, tyre embossing, optical inserts and grille against the earlier passes. `garage-front.jpg` verifies the plate, lamps and front valance under workshop light. `nose-compare.jpg` pairs the revised front with the packaged critique. `orca01/review.png` shows the five greenhouse and lighting treatments. `duel01/review.jpg` compares the same cars at night, during the preview, chase and pass. `orca02/review.png` checks the five outlet details. Subsequent passes balanced the larger aero pieces against the rolling assembly. Their latest racing bodies span 18,448 to 19,480 triangles and 14 draws.
 * `kite-film01/kite-crossing.mp4` puts two uphill shots and one descent together at 54.4–55.9 m/s. This 6.4-second silent H.264 film contains 192 frames at 1280 × 720 and 30 Hz. `kite-film01/proof.jpg` samples nine frames from each angle. The decoder measured .97632 SSIM. `kite01/board.jpg` and `kite02/board.jpg` compare the active and disabled bridge reflection on matched uphill and downhill frames.

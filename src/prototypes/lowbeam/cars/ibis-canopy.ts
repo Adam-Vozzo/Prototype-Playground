@@ -1,9 +1,10 @@
 import type { HoodCuts } from './hood-cut'
 import { coal, deck, iron, seal } from './ibis-panels'
-import { lerp, mid, plus, sides, spline, step, tau } from './loft'
+import { lerp, mid, plus, sides, spline, step } from './loft'
 import type { Cut, DoorCuts } from './door-cut'
 import type { P, Surface } from './loft'
 import type { Parts } from './finishes'
+import { ibisDash, roadCabin } from './road-cabin'
 
 export function roof(q:number,t:number):P {
   const y=1.134+.012*Math.sin(Math.PI*t)-.023*t*t
@@ -29,7 +30,7 @@ function surround({trim,black,glass}:Parts) {
     const front=panel===screen
     const w=front?.937:.88
     const lift:P=front?[0,.001,-.003]:[0,.001,.003]
-    glass.skin(26,front?14:6,(u,v)=>panel(w*(2*u-1),v))
+    glass.pane(26,front?14:6,(u,v)=>panel(w*(2*u-1),v),front?'front':'rear')
     for(const s of sides) {
       trim.skin(3,14,(u,v)=>panel(s*lerp(w,1,u),v),0x111923)
       black.rail(14,t=>plus(panel(s*w,t),lift),.009,coal)
@@ -65,7 +66,9 @@ function quarter({paint,black,glass,trim,metal}:Parts,s:number,cuts:DoorCuts) {
   for(const panel of sections){
     const at=sideWindow(panel,s)
     const n=panel===back?8:15
-    right(glassCut,()=>glass.skin(n,7,(u,v)=>at(u,v)))
+    const a=panel===screen?0:panel===roof?.395:.891
+    const b=panel===screen?.395:panel===roof?.891:1
+    right(glassCut,()=>glass.pane(n,7,(u,v)=>at(u,v),'side',a,b))
     for(const k of [0,1])right(k?'frame':glassCut,()=>{
       black.rail(n,t=>at(t,k,.002),k===0?.012:.009,coal)
       trim.rail(n,t=>at(t,k===0?.039:.956,.002),.0036,0x343e47)
@@ -140,9 +143,17 @@ function engine({paint,black,trim,metal}:Parts,hood:HoodCuts) {
   hood.panel('leaf',()=>trim.skin(18,2,(u,v)=>bay(2*u-1,1.711+.037*v,.012),iron))
 }
 
-function cabin({black,trim,metal}:Parts) {
-  black.box([0,.697,-.165],[1.411,.105,1.277],coal)
-  black.pod([0,.726,-.911],[.712,.046,.186],0x252c34,.39,12)
+function cabin(parts:Parts) {
+  const {black,trim,metal}=parts
+  roadCabin(parts,true)
+  // Tie the depressed instrument recess to the curved cowl. From the
+  // rear window the painted bonnet would otherwise show through the pad.
+  black.skin(22,2,(u,v)=>{
+    const q=.926*(2*u-1)
+    if(v===1)return ibisDash.point(.721*q,3)
+    const p=screen(q,.026+.172*v)
+    return plus(p,[0,-.009-.043*v,.011+.017*v])
+  },seal)
   black.pod([0,.82,.317],[.665,.087,.165],seal,.46,12)
   for(const s of sides){
     const x=s*.333
@@ -155,9 +166,6 @@ function cabin({black,trim,metal}:Parts) {
     }
     metal.rod([s*.547,.747,.176],[s*.49,1.042,.146],.017,0x454f57,6)
   }
-  const hub:P=[.335,.757,-.665]
-  black.rod([.335,.71,-.918],hub,.037,coal,7)
-  black.rail(24,t=>plus(hub,[.151*Math.cos(t*tau),.134*Math.sin(t*tau),-.068*Math.sin(t*tau)]),.017,seal,6)
   black.rod([0,1.121,-.472],[0,1.056,-.556],.009,iron,6)
   black.pod([0,1.054,-.555],[.114,.031,.025],coal,.46,10)
 }

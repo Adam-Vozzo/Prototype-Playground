@@ -6,6 +6,7 @@ import {contactGLSL} from './contact.ts'
 const vertexShader=/* glsl */`
 attribute vec4 pigment,spill;
 attribute float surface;
+uniform float cablePixel;
 varying vec3 wall,base,n,light;
 varying vec2 coord;
 varying float kind,watts;
@@ -35,14 +36,21 @@ void main(){
     float radius=length(offset);
     vec3 tangent=cross(n,offset/radius);
     vec3 side=cross(tangent,eye);
-    float width=max(radius,min(.149,length(eye)*.00149/projectionMatrix[1][1]));
+    float width=max(radius,min(.25,length(eye)*cablePixel/projectionMatrix[1][1]));
     wall=centre+side*width/max(.001,length(side));
     coord=vec2(radius/width,0.);
   }
   if(surface==${Skin.Cloth}.){
-    float freeEdge=1.-uv.y;
-    wall+=n*freeEdge*(.055+.062*sin(wall.x*4.7+wall.z*4.8+rClock*2.2)+.052*cos(wall.z*1.2+rClock*3.1));
-    wall.y+=.025*freeEdge*sin(rClock*2.2+wall.x*2.);
+    // The gust reaches the hem last. Adjacent strips catch the same breeze.
+    float drop=1.-uv.y;
+    float wind=dot(wall.xz,vec2(.88,.38))+rClock*2.06-drop*1.11;
+    float ripple=dot(wall.xz,vec2(4.7,4.8))+rClock*3.1+drop*1.67;
+    float push=.068+.069*sin(wind)+.037*sin(ripple);
+    float fold=sin(uv.x*9.425+uv.y*1.292+push*9.);
+    wall+=n*drop*(push*(.41+.59*drop)+.024*fold);
+    wall+=vec3(n.z,0.,-n.x)*(.012*drop*drop*sin(wind));
+    wall.y+=drop*drop*(.64*push*push+.009*cos(ripple)+.007*fold);
+    light*=1.+drop*.125*fold;
   }
   if(surface==${Skin.Beacon}.)watts*=.06+.94*smoothstep(.2,.75,sin(3.12*rClock));
   gl_Position=projectionMatrix*(viewMatrix*vec4(wall,1.));
@@ -163,10 +171,16 @@ void main(){
 }`
 
 export function makeFinish(air:RidgeAir,art:T.Texture,grain:T.Texture,contact:T.Texture,clock:{value:number}) {
-  return new T.ShaderMaterial({
+  const viewport=new T.Vector4(),cablePixel={value:0}
+  const material=new T.ShaderMaterial({
     vertexShader,fragmentShader,side:T.DoubleSide,toneMapped:false,
-    uniforms:{...air.u,rClock:clock,printSheet:{value:art},grain:{value:grain},contact:{value:contact}},
+    uniforms:{...air.u,rClock:clock,cablePixel,printSheet:{value:art},grain:{value:grain},contact:{value:contact}},
   })
+  // The mirror, film and a scaled phone canvas all have different pixel sizes.
+  material.onBeforeRender=renderer=>{
+    cablePixel.value=1.06/Math.max(1,renderer.getCurrentViewport(viewport).w)
+  }
+  return material
 }
 
 // Each emitter writes a small stack of staggered, camera-facing puffs.

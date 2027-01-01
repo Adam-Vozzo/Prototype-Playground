@@ -1,0 +1,130 @@
+import * as T from 'three';
+import type { Drive, Profile } from '../drive.ts';
+import type { Options } from '../preferences.ts';
+import type { PhotoCamera } from '../photo-camera.ts';
+import { clamp, smooth } from '../route.ts';
+import { spec } from '../settings.ts';
+import { visibility } from '../sight.ts';
+import { createFleet, type FleetCar } from '../fleet/index.ts';
+import { createWeather } from '../weather/index.ts';
+import { layerStar } from '../sky.ts';
+import { createSurface, prepareSurface } from './surface/index.ts';
+import { createBridges, prepareBridges } from './bridges/index.ts';
+import { createCity, prepareCity } from './city/index.ts';
+import { createSigns, prepareSigns } from './signs/index.ts';
+import { createGates, prepareGates } from './gates/index.ts';
+import { createStations, prepareStations } from './stations/index.ts';
+import { openService } from './service.ts';
+import { nightDensity, nightFog, type FreewayView } from './view.ts';
+import { links, startLink } from './layout/index.ts';
+import type { TrafficCar } from './traffic/index.ts';
+import { Journey } from './journey.ts';
+import { openMap } from './map/index.ts';
+
+export async function prepareFreeway(){
+  await Promise.all([prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),prepareStations()]);
+}
+
+export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T.Texture}){
+  const scene=new T.Scene();
+  scene.background=new T.Color(0x111823);
+  scene.fog=new T.FogExp2(nightFog,nightDensity);
+  scene.environment=probes.outside;
+  const sky=layerStar(scene,grain);
+  const ambient=new T.HemisphereLight(0xb6cbff,0x39344b,.32);
+  const moon=new T.DirectionalLight(0x95b7ff,.38);
+  moon.position.set(-40,46,-58);
+  // Keep the same lighting program as the cars in the original harbour.
+  // The nearest three fixtures light the paint, the fourth is a low bounce.
+  const lamps=Array.from({length:3},()=>new T.PointLight(0xffbd6c,0,26,2));
+  const bounce=new T.PointLight(0xff7628,0,5,2);
+  scene.add(ambient,moon,...lamps,bounce);
+  const surface=createSurface(scene,grain);
+  const layers=[surface,createBridges(scene,grain),createCity(scene,grain),
+    createSigns(scene,grain),createGates(scene,grain),createStations(scene,grain)];
+  const here=new T.Vector3(),tangent=new T.Vector3(),dummy=new T.Group();
+  const weather=createWeather(scene,undefined,true);
+  const cars=new WeakMap<TrafficCar,FleetCar>();
+  const traffic=createFleet(scene,192);
+  const visible:FleetCar[]=[];
+
+  function lighting(d:Drive,camera:T.PerspectiveCamera){
+    const road=d.road,inside=road.enclosure(d.s);
+    road.at(d.s,d.x,.8,here);
+    let level=0;
+    for(let i=0;i<lamps.length;i++){
+      const light=lamps[i],fixture=surface.lights[i];
+      if(!fixture){light.intensity=0;continue;}
+      const distance=fixture.position.distanceTo(here);
+      const attenuation=1-smooth((distance-10)/14);
+      level=Math.max(level,attenuation*fixture.power/(distance*distance+40));
+      light.position.copy(fixture.position);
+      light.color.copy(fixture.color);
+      light.intensity=spec['key.power']*fixture.power*attenuation;
+    }
+    level=clamp(level);
+    road.at(d.s+.9,(d.x<0?-1:1)*d.width,1.04,bounce.position);
+    bounce.intensity=(1.3+level*4)*spec['key.power'];
+    ambient.intensity=(.31-.22*inside)*spec['key.ambient'];
+    moon.intensity=.36*(1-inside);
+    scene.environment=inside>.45?probes.inside:probes.outside;
+    scene.environmentRotation.y=-road.frame(d.s).yaw;
+    scene.environmentIntensity=spec['key.reflection']*(.68+.19*level-.32*Math.sin(inside*Math.PI));
+    sky.update(camera,d.clock);
+    return level;
+  }
+
+  function update(d:Drive,camera:T.PerspectiveCamera,opt:Options,dt:number,
+    rear:boolean,chaseX:number,chaseBack:number,orbit?:PhotoCamera){
+    const trip=d.freeway!;
+    const view:FreewayView={link:trip.link,s:trip.s,seconds:d.clock,drive:d,quality:opt.quality,wet:opt.wet,motion:opt.motion};
+    for(const layer of layers)layer.update(view,camera);
+    const level=lighting(d,camera);
+    const player={link:trip.link,s:trip.s,speed:d.speed,x:d.x};
+    visible.length=0;
+    // Evaluate the actual deck for every vehicle, including unconnected
+    // roads that pass high above us. Only adjacent traffic can occlude us.
+    for(const v of trip.flow.nearby){
+      v.link.at(v.s,v.x,.009,dummy.position);
+      const dist=dummy.position.distanceToSquared(camera.position);
+      if(dist>745**2)continue;
+      let opacity=1;
+      if(dist<40**2){
+        const near=trip.flow.sample(v,player);
+        if(near){
+          if(orbit?.occluded(d.s+near.dz,near.x,v.wide,v.long))continue;
+          if(!orbit&&chaseBack)opacity=visibility(rear?-near.dz:near.dz,near.x,v.wide,v.long,d.x,chaseX,chaseBack);
+        }
+      }
+      if(opacity<.003)continue;
+      v.link.tangent(v.s,tangent);
+      dummy.rotation.set(Math.asin(tangent.y),Math.atan2(-tangent.x,-tangent.z)-v.indicator*.052,0,'YXZ');
+      dummy.updateMatrix();
+      let item=cars.get(v);
+      if(!item){
+        item={matrix:new T.Matrix4(),kind:v.kind,paint:v.paint,light:0,brake:0,speed:0};
+        cars.set(v,item);
+      }
+      item.visibility=opacity;
+      item.light=.36+.42*v.link.enclosure(v.s);
+      item.speed=v.speed;
+      item.brake=v.brake;
+      item.matrix.copy(dummy.matrix);
+      visible.push(item);
+    }
+    surface.setFleet(visible);
+    traffic.update(visible,d.clock);
+    weather.update(d,dt,camera,opt,false);
+    return level;
+  }
+  return {
+    scene,update,glaze:surface.glaze,openMap,openService,
+    createTrip:(p:Profile)=>new Journey(links,startLink,p),
+    dispose(){
+      for(const layer of layers)layer.dispose();
+      traffic.dispose();weather.dispose();sky.dispose();
+      scene.remove(ambient,moon,...lamps,bounce);
+      scene.environment=null;
+    }
+  };
+}

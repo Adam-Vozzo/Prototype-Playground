@@ -16,14 +16,8 @@ export function turbines(root:Group,finishes:Finishes) {
   const {tyre,black,rim,metal}=stock
   turn(tyre,[[-.088,.188],[-.097,.223],[-.094,.258],[-.088,.28],[-.066,.294],
     [.064,.294],[.082,.288],[.094,.274],[.1,.249],[.102,.221],[.099,.204],[.091,.187]],
-    0x424550,48,rubber)
+    0x46484d,48,rubber)
   turn(tyre,[[.1,.225],[.103,.227],[.102,.229]],0x64656b,48,rubber)
-  for(const x of [-.05,-.019,.019,.05])turn(black,[[x-.003,.2946],[x+.003,.2946]],0x090c12,36)
-  for(let i=0;i<32;i++) {
-    const k=i*tau/32
-    for(const s of sides)black.quad(polar(.079*s,.29,k),polar(.079*s,.29,k+.014),
-      polar(.042*s,.2949,k+.077),polar(.042*s,.2949,k+.058),0x080b0e)
-  }
   turn(black,[[-.087,.181],[-.086,.034],[.032,.034],[.032,.176],[.086,.177]],0x171c25,32)
   turn(metal,[[.035,.076],[.037,.134],[.035,.138]],0x67676a,32,rotorTrack(.089,.136))
   turn(metal,[[.087,.173],[.094,.18],[.098,.187],[.095,.194],[.089,.197]],
@@ -60,5 +54,5 @@ export function turbines(root:Group,finishes:Finishes) {
   caliper.skin(9,4,(u,v)=>polar(.05+.009*Math.sin(Math.PI*v),.087+.052*v,
     caliperAngle+(u-.5)*.725),0xa63222)
   return wheelset(root,[TOBI_BODY.frontZ,TOBI_BODY.rearZ],TOBI_BODY.tyreRadius,runningGear[2].halfTrack,1,
-    [[black,dark],[metal,bright],tyre,rim],caliper,1,.065)
+    [[black,dark],[metal,bright],tyre,rim],caliper,1,.066)
 }

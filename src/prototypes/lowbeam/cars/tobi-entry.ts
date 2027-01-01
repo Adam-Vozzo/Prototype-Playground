@@ -1,4 +1,5 @@
 import type { Entry } from './driver-door'
+import { tobiHub } from './steering'
 import { driverDoors } from './door-spec'
 import { bucket } from './seat'
 import type { Jamb } from './door-jamb'
@@ -8,7 +9,7 @@ import type { CabinPrint } from './cabin-print'
 import { lerp, mid, plus, sides } from './loft'
 import { doorCard, doorJamb } from './door-jamb'
 import { abs, edgeZ, iron, rubber, shoulder, side, threshold } from './tobi-panels'
-import { roof, windowPoint } from './tobi-canopy'
+import { roof, screen, windowPoint } from './tobi-canopy'
 import { stamp } from './tobi-finish'
 import { bezel, block, dial, floorControls, legend, mount, seatRails, shifter, steering, vent } from './dash-detail'
 import { art, sweep, tobiAtlas } from '../cockpit/tobi-print'
@@ -68,6 +69,13 @@ function* opening(frame:Parts,leaf:Parts) {
     black.box([.607*s,.606,.928],[.083,.438,.741],edge)
     black.box([.55*s,.569,1.261],[.125,.384,.613],abs)
     black.rail(6,t=>[.625*s,.747+.031*t,.553+.848*t],.011,rubber,5)
+    // The broad painted A pillar is visible on both sides of the door
+    // seal. Wrap its cabin face from the glass down to the inner gasket.
+    black.skin(4,12,(u,v)=>{
+      const glass=plus(screen(-1,.875*s,v),[-.005*s,-.006,.012])
+      const lining=windowPoint(s,.048,v,-.021)
+      return plus(mid(glass,lining,u),[-.011*s*Math.sin(u*Math.PI),-.005*u,0])
+    },(_,v)=>v>.83?edge:0x373b42)
     for(const u of [.04,.593]) {
       // Soft inner pillar trim with a second, inset weatherstrip.
       const flank=(t:number,d:number)=>windowPoint(s,u,t,d)
@@ -88,7 +96,7 @@ function* opening(frame:Parts,leaf:Parts) {
     black.box([.313*s,1.273,-.091],[.419,.022,.152],0x3c3f47,-.09)
     trim.box([.313*s,1.258,-.082],[.298,.008,.092],abs,-.09)
   }
-  black.rail(14,t=>plus(roof(2*t-1,0),[0,-.019,0]),.024,rubber,6)
+  black.rail(14,t=>plus(roof(2*t-1,0),[0,-.027,.011]),.021,rubber,6)
   // Reinforced folded sill and shallow ridges over the metal step.
   black.box([.589,.295,.011],[.093,.059,1.185],edge)
   paint.box([.675,.286,.011],[.059,.023,1.063],0xbac1c5)
@@ -99,7 +107,7 @@ function* opening(frame:Parts,leaf:Parts) {
 
 function* dash(parts:Parts,ink:CabinPrint) {
   const {black,metal,trim}=parts
-  const centre=mount([.31,.857,-.72],.384)
+  const centre=mount([.31,.844,-.613],.195)
   const deck=(x:number,y:number,z:number):P=>[x,y-.037*(x/.704)**4,z+.026*(x/.704)**2]
   const sections=[[.721,-.818],[.78,-.776],[.799,-.739],[.799,-.651],
     [.792,-.596],[.78,-.557],[.755,-.542],[.66,-.55],[.608,-.572],[.556,-.624],[.518,-.681]]
@@ -129,10 +137,10 @@ function* dash(parts:Parts,ink:CabinPrint) {
   yield
   // Square-edged visor and ivory tach/speed pair in the same positions
   // and same printed stock as the driving view.
-  bezel(black,centre,0,-.006,.002,.415,.185,.079,.029,0x34373e)
+  bezel(black,centre,0,-.006,.002,.415,.175,.019,.029,0x34373e)
   bezel(black,centre,0,-.006,.005,.384,.162,.012,.024,coal)
   for(const s of sides) {
-    const at=mount(centre(.085*s,0,.007),.384)
+    const at=mount(centre(.085*s,0,.007),.195)
     dial(parts,ink,at,s<0?art.tach:art.speed,.056,sweep(0),true)
     for(let j=0;j<3;j++) {
       const y=.035*(j-1)
@@ -147,7 +155,7 @@ function* dash(parts:Parts,ink:CabinPrint) {
   legend(ink,centre,art.signal[0],0,.061,.009,.056,.011)
   yield
   const stack=mount([-.025,.884,-.611],.321,.227)
-  bezel(black,stack,0,-.105,.008,.223,.302,.113,.014,abs)
+  bezel(black,stack,0,-.105,.008,.223,.302,.053,.014,abs)
   bezel(black,stack,0,-.048,.015,.211,.176,.017,.012,edge)
   vent(parts,mount(stack(-.036,0,.017),.321,.227),.131,.055)
   dial(parts,ink,mount(stack(.068,0,.019),.321,.227),art.pod,.029,sweep(.24))
@@ -173,11 +181,11 @@ function* dash(parts:Parts,ink:CabinPrint) {
   block(metal,stack,.037,-.196,.071,.012,.014,.025,0x756e68)
   black.pod([-.017,.506,-.537],[.118,.145,.119],edge,.42,12)
   yield
-  const hub:P=[.31,.871,-.523]
-  black.rod([.31,.741,-.721],hub,.038,edge,10)
+  const hub=tobiHub
+  black.rod([.31,.755,-.619],hub,.038,edge,10)
   for(const s of sides){
-    const p:P=[.31+.172*s,.846,-.603]
-    black.rod([.31,.812,-.628],p,.013,rubber,7)
+    const p:P=[.31+.172*s,.822,-.532]
+    black.rod([.31,.8,-.559],p,.013,rubber,7)
     black.box(p,[.073,.024,.026],edge)
     legend(ink,mount(p,.364,-s*.15),s<0?art.stalk:art.beam,0,0,.016,s<0?.046:.022,.012,0xaeaea9)
   }

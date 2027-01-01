@@ -1,3 +1,5 @@
+import { plateFit } from './plate-fit'
+import { rolledTip } from './rolled-tip'
 import { face, rubber, abs, iron, red } from './tobi-panels'
 import { stamp } from './tobi-finish'
 import { badge } from './insignia'
@@ -6,14 +8,16 @@ import { TOBI_BODY } from './tobi-spec'
 import type { P } from './loft'
 import type { Parts } from './finishes'
 
-function registration({black,metal,plate}:Parts,s:number) {
+function registration(parts:Parts,s:number) {
+  const {black,metal,plate}=parts
   const x=s>0?0:-.255,y=s>0?.483:.384,z=s>0?1.837:-1.858
   black.pod([x,y,z-s*.021],[.181,.097,.021],rubber,.223,12)
   metal.box([x,y,z],[.346,.177,.008],0xb9b8b1)
-  stamp(plate,'plate',(u,v)=>[x+s*.339*(u-.5),y+.17*(v-.5),z+s*.005])
+  const tag=(u:number,v:number):P=>[x+s*.339*(u-.5),y+.17*(v-.5),z+s*.005]
+  stamp(plate,'plate',tag)
+  plateFit(parts,s,tag)
   for(const k of sides) {
     black.box([x+.142*k,y,z-s*.057],[.019,.078,.088],abs)
-    metal.pod([x+.12*k,y+.058,z+s*.005],[.007,.007,.004],0xadaead,.86,6)
   }
   if(s>0){
     black.box([0,y+.105,z-.023],[.288,.017,.072],abs)
@@ -35,9 +39,16 @@ function lampStack(parts:Parts,s:number) {
     black.skin(8,1,(u,v)=>lens(u,k,-v*.078),abs)
     trim.rail(14,t=>lens(.037+.93*k,t,.002),.003,iron)
   }
-  tail.skin(9,16,(u,v)=>lens(.044+.915*u,.019+.959*v,.0066+.004*Math.sin(Math.PI*u)),
-    0xffffff,false,undefined,(u,v)=>[u,v])
-  for(const t of [.176,.49,.784])black.rail(7,u=>lens(u,t,.011),.005,rubber)
+  const face=(u:number,v:number):P=>lens(.044+.915*u,.019+.959*v,.008+.006*Math.sin(Math.PI*u))
+  tail.skin(10,16,face)
+  for(const k of [0,1]){
+    trim.skin(14,2,(u,v)=>mid(lens(k,u,0),face(k,u),v),(_,v)=>v===.5?0x63363a:0x20121a)
+    trim.skin(9,1,(u,v)=>mid(lens(u,k,0),face(u,k),v),0x31111a)
+  }
+  for(const t of [.176,.49,.784]){
+    black.rail(8,u=>lens(u,t,.013),.005,rubber)
+    trim.skin(8,1,(u,v)=>lens(u,t+.011+.006*v,.016-.002*v),0x7a4840)
+  }
   const corner=(u:number,v:number,d:number):P=>{
     const p=lens(1,v,d)
     return [p[0]+s*(.037*u-.017*u**3),p[1],p[2]-.109*u]
@@ -46,6 +57,7 @@ function lampStack(parts:Parts,s:number) {
   tail.skin(5,14,(u,v)=>corner(.069+.871*u,.029+.935*v,.009),
     0xc29a8c,false,undefined,(u,v)=>[.86-.364*u,v])
   for(const k of [0,1]) black.skin(5,1,(u,v)=>corner(u,k,-v*.034),abs)
+  for(const t of [.176,.49,.784])trim.skin(5,1,(u,v)=>corner(u,t-.007+.014*v,.011),rubber)
 }
 
 function tailgate(parts:Parts) {
@@ -155,8 +167,8 @@ function exhaust(parts:Parts) {
   metal.skin(24,5,(u,v)=>point(u,-.14+.14*v,.054+.005*v**4),
     (_,v)=>[0x3a3736,0x626366,0x787673,0x878986,0x9a9490,0xd4d5ca][Math.round(v*5)])
   metal.skin(24,2,(u,v)=>point(u,-.057+.009*v,.056+.0019*Math.sin(v*Math.PI)),0x918479)
-  metal.skin(24,1,(u,v)=>point(u,.002*v,.059-.006*v),0xd9d9cd)
-  trim.skin(24,1,(u,v)=>point(u,.002-.081*v,.053-.004*v),0x171316)
+  rolledTip(metal,24,(u,z,r)=>point(.25-u,z,r),.059,.053)
+  trim.skin(24,1,(u,v)=>point(u,-.005-.074*v,.053-.004*v),0x171316)
   ember.skin(24,1,(u,v)=>point(u,-.046,.052*v))
   black.skin(8,3,(u,v)=>face(1,.373+.092*u,.128+.061*v,.006),rubber)
   metal.rod([.419,.157,1.736],[.419,.157,1.774],.022,iron,8)

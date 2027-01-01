@@ -13,7 +13,9 @@ export const runningGear=[
 
 // At parking speed the rack has considerably more lock than at full speed.
 export function rackLock(steerRad:number,speedMps:number) {
-  return Math.tan(steerRad*(.245+.755/(1+.0075*speedMps*speedMps)))
+  const v2=speedMps*speedMps
+  const full=.33/(1+v2/104)+.043*v2/(v2+290)
+  return Math.tan(steerRad*(full/.33))
 }
 
 const turn=2*Math.PI
@@ -22,6 +24,9 @@ const turn=2*Math.PI
  * front right instances in rolling.ts. Only checkpoints need a new object. */
 export class WheelAngles {
   readonly radians:[number,number,number,number]=[0,0,0,0]
+  // Fraction of road speed at the rear tread. A locked pair retains
+  // its exact angle, including during a slide or a replay seek.
+  rearRolling=1
 
   step(car:Car,dt:number,speedMps:number,steerRad:number) {
     const {body,halfTrack}=runningGear[car]
@@ -34,14 +39,18 @@ export class WheelAngles {
     if(!angle)return
     const front=track[0]*lock/base,rear=track[1]*lock/base
     const p=this.radians
-    p[0]=(p[0]+angle*(1+rear))%turn
-    p[1]=(p[1]+angle*(1-rear))%turn
+    const rearStep=angle*this.rearRolling
+    if(rearStep){
+      p[0]=(p[0]+rearStep*(1+rear))%turn
+      p[1]=(p[1]+rearStep*(1-rear))%turn
+    }
     p[2]=(p[2]+angle*Math.sqrt((1+front)**2+lock*lock))%turn
     p[3]=(p[3]+angle*Math.sqrt((1-front)**2+lock*lock))%turn
   }
 
   copy() {
     const next=new WheelAngles()
+    next.rearRolling=this.rearRolling
     for(let i=0;i<4;i++)next.radians[i]=this.radians[i]
     return next
   }

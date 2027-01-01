@@ -19,7 +19,7 @@ export function chase(id,car=0,seed=121,style='pair',trained=false){
  let prev=-999,hits=0,gas=1,brake=0,boost=false,peak=0;
  const cruise=style==='rough'?61:style==='cruise'?49:69;
  for(let i=0;i<260*120&&!d.finish;i++){
-   const command=steer(d);
+   const command={...steer(d)};
    const r=d.pair;
    if(style==='pair'||style==='rough'||style==='cruise'){
      if(i%24===0){
@@ -30,7 +30,11 @@ export function chase(id,car=0,seed=121,style='pair',trained=false){
        brake=+(d.speed>Math.max(r.min+9,want+5.7));
        boost=!!(r.follow&&gap>60&&d.speed>30&&d.charge>.09);
      }
-     Object.assign(command,{gas,brake,boost});
+     // A requested exchange cannot override braking for an actual hazard.
+     if(style==='pair'){
+       const stop=Math.max(brake,command.brake);
+       Object.assign(command,{gas:stop?0:Math.min(command.gas,gas),brake:stop,boost:boost&&!stop});
+     }else Object.assign(command,{gas,brake,boost});
    }
    const state=[command.steer,command.gas,command.brake,+command.boost];
    if(String(state)!==prev){commands.push([i,...state]);prev=String(state);}
@@ -43,7 +47,7 @@ export function chase(id,car=0,seed=121,style='pair',trained=false){
  assert.ok(d.finish,JSON.stringify({id,car,seed,style,trace:trace.slice(-3)}));
  return {summary:{style,car,id,seed,time:+d.time.toFixed(1),won:d.won,sets:d.pair.sets,need:d.pair.need,hits:d.impacts,clean:d.pair.best,peak:Math.round(peak*3.6)},trace,commands};
 }
-if(import.meta.url===pathToFileURL(process.argv[1]).href){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const dir='lowbeam.local/meet/'+(process.argv[2]??'pair-a');
  await mkdir(dir,{recursive:true});
  const data=[];

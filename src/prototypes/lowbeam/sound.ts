@@ -1,3 +1,5 @@
+import {phoneFoley,type PhoneCue} from './identity/foley.ts';
+import {serviceCue} from './freeway/foley.ts';
 import {createPassSound} from './ridge/sound/index.ts';
 import {createReceiver} from './receiver.ts';
 import {createMeetAudio,type MeetCue,type MeetSoundState} from './meet-audio/index.ts';
@@ -119,6 +121,7 @@ export function soundtrack(opt:Options,signal:AbortSignal){
  let beeps:ReturnType<typeof createReceiver>|undefined;
  let localStation:number|undefined,deck:ReturnType<typeof createMeetAudio>|undefined;
  let sounds:ReturnType<typeof createBayAudio>|undefined,room:GainNode;
+ let phone:ReturnType<typeof phoneFoley>|undefined;
  let pass:ReturnType<typeof createPassSound>|undefined;
  const mountain={s:0,down:false,x:0,speed:0,clock:0,wet:0,cabin:false,brake:0,slide:0,car:0};
  let engine:GainNode,other:ReturnType<typeof createPursuit>|undefined;
@@ -144,7 +147,7 @@ export function soundtrack(opt:Options,signal:AbortSignal){
   }catch{unavailable=true;}
  }
  function suspend() {
-   stopped=true;receiver?.pause();
+   stopped=true;phone?.cancel();receiver?.pause();
    if(ctx&&ctx.state==='running')void ctx.suspend().catch(()=>{});
  }
  function update(dt:number,d:Drive,menu:boolean,rain?:number,menuCar=d.profile.car,bay:BayAudioState|null=null,roof:Rooftop|null=null){
@@ -177,8 +180,15 @@ export function soundtrack(opt:Options,signal:AbortSignal){
     wet:menu?0:opt.wet,rain:menu?0:rain??smooth((opt.wet-.85)/.15)*(1-tunnel)});
  }
  function cue(kind:Cue,strength:number,pan:number){motor?.cue(kind,strength,pan);}
+ function handset(c:PhoneCue){
+   if(c.kind==='key'&&(!enabled||stopped))wake();
+   if(ctx&&enabled&&!stopped&&opt.mix)(phone??=phoneFoley(ctx,room)).cue(c);
+ }
+ function service(job:'fuel'|'repair'){
+   if(ctx&&enabled&&!stopped&&opt.mix)serviceCue(ctx,room,job);
+ }
  function foley(kind:BayCue){if(enabled&&!stopped)sounds?.cue(kind);}
  function meet(kind:MeetCue){if(enabled&&!stopped)deck?.cue(kind);}
- function dispose(){stopped=true;pass?.dispose();deck?.dispose();sounds?.dispose();room?.disconnect();receiver?.dispose();motor?.dispose();other?.dispose();beeps?.dispose();}
- return {wake,update,cue,foley,meet,dispose,suspend,get active(){return enabled&&!stopped;}};
+ function dispose(){stopped=true;phone?.cancel();pass?.dispose();deck?.dispose();sounds?.dispose();room?.disconnect();receiver?.dispose();motor?.dispose();other?.dispose();beeps?.dispose();}
+ return {wake,update,cue,foley,meet,service,handset,dispose,suspend,get active(){return enabled&&!stopped;}};
 }
