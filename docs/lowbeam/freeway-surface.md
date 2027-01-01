@@ -70,7 +70,7 @@ A 360 m grid indexes the whole road network. The renderer retains all directions
 
 Each selected span owns a reusable slot. Each slot has a line in a floating-point texture with up to 64 surveyed stations. Four numbers place a copy of a fitting using two station addresses, a side and a direction. The pavement uses indexed triangles and the same station breaks as both sides of the girder. Changing detail alters the selected indices and fitting addresses. Shared throats keep the full set of stations. A change of camera selects ground in world space, including flyovers unrelated to the driver's route.
 
-## Review
+## Baseline review
 
 The weakest early shot was the view down the first fork. The first pass drew two independent sets of stripes, with a double point where the two lane edges diverged. Measuring both halves from the same surveyed gap made the point continuous. The corresponding low shot from behind the cushion caught open rail ends. Those now have a cap and a backed impact assembly. The reverse view below the deck caught the headlights shining through the slab. That face now receives only indirect light.
 
@@ -130,3 +130,24 @@ Plan, ↑ travel                            Section along a fan
 ~~~
 
 Leave the twin light rows on their surveyed centres. The flat bore takes a shallow extract register. The higher freight crown takes round fans on saddles between two ribs. Both mouths need a deep lip that reads against the sky without adding a new traffic signal. Check both ends of an installed barrel and its gap to the ribs, then the same fittings from both seats. Keep the wall colour and centre of the bright lamps clear of the cabinet hardware.
+
+### Installed details
+
+At North Quay the lamps now catch zinc saddle plates on alternate shoes. Each plate wraps around both folds of the guard, with four hex heads, a cap clamp and a return on the far side. The reflector has two faces under a pressed hood. Dark runnels follow the shoes and shutter ties interrupt the concrete. Framed gullies follow the widened left shoulder at each service bay. On the pavement, a pair of bolt rows now follows each finger joint at 54 m intervals. The joints interrupt the white paint. Short patches of new asphalt vary between wheel tracks. The existing tyre shadows, brake reflections and Night Owl markings use the same paths as before.
+
+At the 57 m divider the six sliding cells have independent lids, guide channels and a central skid keyed into the end block. Two round amber reflectors sit above the sign. In the tunnels, two rows of unchanged lamps frame a louvred trunk in Glass Mile and twin fans in the higher Kiln Cut vault. The view back through each mouth shows a second rim. The emergency cabinet now has a raised reel, hinges, pull, vents and a conduit.
+
+The deck still shares one station atlas. The renderer selects rigid fittings by the distance to their station so a long piece of road approaching the eye need not bring every bolt into view at once. Continuous folded sections still change detail together. `deck.ts` places the parts. `stock.ts` supplies the circular sections, fasteners and instance buffers. `sections.ts` and `tunnels.ts` define their profiles. `paint.ts` and `shade.ts` handle the road and metal finishes.
+
+Review the guard at link 0 near 106 m, the fork at link 1 near 55 m, the first ceiling register at link 2 near 422 m and the paired fans at link 4 near 1,893 m. The local gallery uses RD-15, RD-18 and RD-22 through RD-30 for these views.
+
+
+### Fitting checks
+
+A contact check at 0.42 mm tolerance caught a gap below the central skid and two shallow lenses without a return to their hood. With those corrected, all eight fitting assemblies formed connected meshes. The same test caught a deliberately detached bracket. The sweep of 123 covered bays and 246 cabinet positions found a minimum 5.49 m below the new extract equipment. Its lowest point stays 22 mm above the lowest lamp part, at least 0.88 m sideways from the lamps and 3.86 m along the road from the nearest rib. Every cabinet clears its nearest rib by at least 1.21 m.
+
+Across 22 fixed High views the surface averaged 68,851 triangles, up from 64,014. The peak rose from 127,766 to 131,514 and from 23 draws to 25. The isolated layer took 0.107 ms median and 0.317 ms at the 95th percentile on a shared RTX 4090. These 66 samples used six renders apiece into a 1,280 × 720 half-float target in Chromium on ANGLE Direct3D 11. Scheduling varied between passes, so the timings describe this run only.
+
+The wet game render covered 18 views including a reverse through Kiln Cut, the bonnet at the first divider, the cockpit inside Glass Mile, a pass through Lantern Bridge and a return to Market Slip. Eight mirror views with the in-game projection matched a direct rear selection pixel for pixel. Disposal cleared both freeway layers and left the shared texture with its owner.
+
+The 407-camera survey reached 25 surface draws and 133,930 triangles. Its peak of 95 live tiles fits the allocation of 253. Typed geometry, indices and station data totalled 7.94 MiB. The review included 54 routes, 36 throats, 16 tunnel mouths and all 13 forecourts. A phone and a human pass at speed are still needed to judge the timing of the joint glints, lamp rhythm and lane changes.

@@ -177,7 +177,7 @@ export function collar(vault:boolean) {
       g.quad([a+u*(A-a),b+u*(B-b),z,0],[c+u*(C-c),d+u*(D-d),z,0],
              [c+v*(C-c),d+v*(D-d),Z,0],[a+v*(A-a),b+v*(B-b),Z,0],col,steel);
     };
-    hem(0,-1.23,0,-1.48,dark);
+    hem(0,-1.24,0,-1.48,dark);
     hem(0,-1.48,.105,-1.519,0xcdd3d1);
     hem(.105,-1.519,.143,-1.345,rail);
     hem(.143,-1.345,.225,-1.345,0x454949);

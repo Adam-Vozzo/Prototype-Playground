@@ -42,7 +42,7 @@ export function landing(q: Station, side: number, cheek: number) {
 export function ferrule(q: Station, foot: Vector3, tip: Vector3, paint: Finish) {
   const dir = tip.clone().sub(foot).normalize();
   const point = (a: number) => foot.clone().addScaledVector(dir, a);
-  q.stock.beam(point(.254), point(.91), .494, .494, paint, 1, round, .78, 1.18, .61);
+  q.stock.beam(point(.202), point(.91), .494, .494, paint, 1, round, .78, 1.18, .61);
   q.stock.beam(point(.862), point(1.086), .337, .337, coal, 2, round, 1, 1, .81);
   q.stock.beam(point(.416), point(.51), .485, .485, pearl, 2, round, .65);
 }

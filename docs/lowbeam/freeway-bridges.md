@@ -101,7 +101,7 @@ These are scene measurements, taken along the lower road normal from the running
 | 51 at 1,740 m | 2 at 359 m | 21.19 m |
 | 53 at 4,294 m | 4 at 3,814 m | 18.13 m |
 
-## Verification
+## Baseline verification
 
 On the 54-link survey, the layer places 3,064 pier or foundation sites along 145.97 km of roadway. The clearance check takes a conservative box around each member, then tests its faces against overlapping slices of the road up to 2 m long. It includes the rails, lamp arms and the wider tunnel envelope. At crossings it keeps the region from 1.55 m below the lower surface to 10.2 m above it clear. All 80,223 members passed. The test also checks winding at both ends of each member.
 
@@ -111,7 +111,7 @@ For visual checks the private fixtures use the in-engine film, rear-facing and c
 
 The clearance fixture also places a deliberately obstructing column 14.4 m left of the centreline at every station. These columns are outside the original carriageway. All 13 were detected. Each station was inspected from a bonnet view, from outside the widened edge and from below.
 
-## Rendering cost
+## Baseline rendering cost
 
 - A one-metre sweep through all 54 roads sampled 145,944 camera positions on High. The layer averaged 18,669 triangles and peaked at 51,784 near 3,539 m on Kiln Cut. At most three draws were submitted. Only 6.8% of the positions changed the selected instance data. The 99th percentile CPU selection time was 0.016 ms.
 - A separate set of 3,152 turns, lens changes, offset views and small forward steps exercised the selection cache. None of the 80,685 required group checks missed a structure.
@@ -141,3 +141,20 @@ North Quay from below                  Across the crossing
 ~~~
 
 Keep the pin on the inboard side of each bracket and on the same axis as the outside keeper. A paired socket should follow the hanger where it splays towards the saddle. Carry the new cross-bracing to steel on both sides, staying within the existing lower chord envelope. The check from below starts at 309 m on North Quay. Check a reverse from the far side of the arch, then the skew opening over Kiln Cut.
+
+### Installed connections
+
+The hanger housings at Tidal Flats now have two cheeks and a through pin. A tapered sleeve follows the strand where it leans towards the saddle. At each stay anchor the shoe, keeper and boot follow the cable angle. The landing on Lantern Bridge has a door beneath an inspection lamp, a kick plate, two guard rails and an open end above the ladder. In the low approach to a flyover, diagonal steelwork now crosses alternate bays between the diaphragms. The drain follows the splayed pier head to the foundation. Where the Old Customs span shares a pier, the suspended run returns into the slab.
+
+`access.ts` defines the landing and hanger hardware. `stays.ts` and `suspension.ts` locate them on the existing stations. `viaduct.ts` adds the cross frames and drain connections. The plate fasteners, concrete board lines and rain stains in `render.ts` use the existing material and shared grain map. Fine seams fade as their spacing approaches a pixel.
+
+The local gallery shows the X5 arch at link 0 near 309 m and the skew truss at link 4 near 3,810 m in RD-11 and RD-12. RD-31 through RD-33 show the Lantern landing and boot on link 21 near 805 m and 786 m, and the Tidal Flats hanger at link 32 near 2,488 m.
+
+
+### Connection checks
+
+Across 22 fixed High views the bridge layer averaged 31,864 triangles, up from 29,623. Peak submission rose from 47,568 to 52,180. The maximum remained three draws. In 66 isolated samples the layer took 0.049 ms median and 0.108 ms at the 95th percentile. Each sample averaged six renders into a 1,280 × 720 half-float target on a shared RTX 4090 through ANGLE Direct3D 11. Shared load varied between runs. Releasing the layers freed their geometries and retained the caller's grain texture.
+
+A separate wide-angle diagnostic on the original layer showed differences at the frame edge on Glass Mile with a 53° vertical field of view and a 345 m rear clip. The installed rear glass uses a 3:1 projection, about 33.4° vertically and a 244 m clip. With that projection all eight rear views of the updated bridge layer matched an independent rear selection pixel for pixel.
+
+At the original 54-link checkpoint, 83,429 members used 8,009,184 bytes of shared data. A 2 m sweep checked the running envelope at all 13 widened decks. The lowest of 15 crossings cleared the lower surface by 17.645 m. A camera sweep exercising the selection cache passed all 80,685 checks across 3,152 poses. Faults deliberately inserted in the running lane, on every apron and outside a tower assembly were detected. A further check on the distant model found two small stiffeners resting on the close model’s flange alone. Seating them farther into the straight web carries them through all detail settings. A driver should still check that the hardware reads clearly through the windscreen at speed on the target device.

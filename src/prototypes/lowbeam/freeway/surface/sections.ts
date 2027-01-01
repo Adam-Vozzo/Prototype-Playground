@@ -73,6 +73,7 @@ export function delineator() {
   g.block(.059,.629,0,.201,.029,.189,rolled);
   for (const k of sides) {
     const z=k*.069;
+    g.quad([-.015,.596,z],[.09,.596,z],[.09,.617,k*.079],[-.015,.617,k*.079],dark,steel);
     g.quad([-.015,.506,z],[.09,.506,z],[.09,.596,z],[-.015,.596,z],k<0?0xffb250:0xf46e36,stud);
   }
   return g;
@@ -157,7 +158,8 @@ export function lantern(simple=false) {
 export function cushion() {
   const g=new Form();
   g.block(0,-.615,-.037,1.418,1.17,.263,0x6d7173,concrete,0);
-  g.block(0,.108,-1.376,.688,.216,2.772,dark,steel,0);
+  // Recess the skid in the pavement until it keys into the diaphragm.
+  g.block(0,.087,-1.376,.688,.258,2.772,dark,steel,0);
   for (let j=0;j<6;j++) {
     const w=.72+j*.046,z=-2.69+j*.46;
     g.block(0,.447,z,w,.716,.412,j%2?0xdbc993:0xc96721,steel,0);

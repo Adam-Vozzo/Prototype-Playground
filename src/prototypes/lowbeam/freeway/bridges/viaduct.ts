@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import type { Link } from '../layout/index.ts';
 import { seaLevel } from '../view.ts';
 import { fuelSite, fuelWidth } from '../service-sites.ts';
@@ -192,14 +193,14 @@ function skewTrusses(stock: Stock, link: Link, gap: Crossing) {
 // Return the drain into the footing beside the pier. The first bend
 // lands at the end of the suspended run. Follow the splay of the cap
 // rather than cutting a vertical pipe through its shoulder.
-function downpipe(q: Station, side: number, inlet: ReturnType<Station['at']>) {
+function downpipe(q: Station, side: number, inlet: Vector3) {
   const stem = Math.min(q.half * .78, 3.17) * .5;
   const outer = q.half - .24, inner = stem + .205;
   const bottom = seaLevel - q.p.y + 1.764;
   const head = q.at(side * outer, -2.216);
   const elbow = q.at(side * outer, -4.316);
   const knee = q.at(side * inner, -8.973);
-  const pipe = (a: typeof head, b: typeof head) => q.stock.beam(a, b, .222, .222, zinc, 1, round);
+  const pipe = (a: Vector3, b: Vector3) => q.stock.beam(a, b, .222, .222, zinc, 1, round);
   pipe(inlet, head);
   pipe(head, elbow);
   pipe(elbow, knee);
@@ -243,7 +244,10 @@ function flyover(stock: Stock, link: Link, gap: Crossing, warm: boolean, fixed: 
     }
     for (const k of sides) {
       const x = k * q.half * web;
-      q.block(x + k * .28, -1.97, 0, .23, 1.39, .19, zinc);
+      // Seat the stiffener into the web itself. The curved survey can
+      // put its inner edge clear of the straight chord when the lower
+      // flange is absent in the distant model.
+      q.block(x + k * .17, -1.97, 0, .45, 1.39, .19, zinc);
       if (i % 2 === 1 && i < rows) {
         q.block(x - k * .93, -2.72, 0, 1.36, .24, .66, coal);
         q.block(x - k * .93, -2.857, 0, 1.16, .078, .44, warm ? sodium : white);
