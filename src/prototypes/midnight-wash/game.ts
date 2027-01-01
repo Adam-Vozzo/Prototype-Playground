@@ -107,7 +107,7 @@ export class Game {
     run.update(sim, t);
     run.clock = this.clock;
     // Between races, at the start of each new road, tonight is worth writing down.
-    if ((run.leg.id !== this.noted || (run.news && this.kept)) && run.settled) { this.noted = run.leg.id; run.news = false; this.tonight(run.pack(sim)); }
+    if ((run.leg.id !== this.noted || (run.news && this.kept)) && run.settled) { this.noted = run.leg.id; run.news = false; this.tonight(run.pack(sim)); store(this.save); }
     if (!run.ended) this.wear(dt);
     this.after(dt);
   }

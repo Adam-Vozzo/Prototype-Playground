@@ -69,7 +69,7 @@ export class Hud {
 
   /** A new road under the wheels: forget what was on screen. */
   reset(): void {
-    this.fork?.remove(); this.fork = null; this.card?.remove(); this.card = null; this.cardFor = 0; this.sayFor = this.pagerFor = this.nearFor = this.cueFor = 0; this.cueNow = ''; this.notes.replaceChildren(); this.duelFor = ''; this.cashWas = -1; this.bannerFor = this.lampsGo = this.crashed = 0; this.sayNext = null; this.looking = false; this.missed = this.steered = 0; flag(this.root, 'wrecked', false);
+    this.fork?.remove(); this.fork = null; this.card?.remove(); this.card = null; this.cardFor = 0; this.sayFor = this.pagerFor = this.nearFor = this.cueFor = 0; this.cueNow = ''; this.notes.replaceChildren(); this.duelFor = ''; this.cashWas = -1; this.bannerFor = this.lampsGo = this.crashed = 0; this.sayNext = null; this.pageHeld = null; this.looking = false; this.missed = this.steered = 0; flag(this.root, 'wrecked', false);
     for (const e of [this.duel, this.say, this.pager, this.near, this.tow, this.cue, this.job, this.banner, this.lamps, this.look]) flag(e, 'off', true); this.shown = { nerve: 0, body: 1, you: 1, them: 1, speed: 0 };
   }
 
@@ -112,7 +112,7 @@ export class Hud {
   private race(dt: number): void {
     const { sim } = this.game, D = sim.duel, r = sim.rival, S = this.shown; flag(this.duel, 'off', !D.on); if (!D.on || !r) return;
     const max = Math.max(1, sim.foe?.skill.spirit ?? 100);
-    if (this.duelFor !== r.id) { this.duelFor = r.id; const w = rivalById(r.id); this.who.set(innerHeight <= 480 && innerWidth < 900 ? shortName(w.name) : w.name); this.seal.replaceChildren(stamp([...w.jp.replace(/\s/g, '')].slice(0, 2).join(''), 30)); S.you = S.them = 1; }
+    if (this.duelFor !== r.id) { this.duelFor = r.id; const w = rivalById(r.id); this.who.set((innerHeight <= 480 && innerWidth < 900) || (innerHeight <= 700 && innerWidth < 600) ? shortName(w.name) : w.name); this.seal.replaceChildren(stamp([...w.jp.replace(/\s/g, '')].slice(0, 2).join(''), 30)); S.you = S.them = 1; }
     S.you = damp(S.you, D.you / 100, 0.08, dt); S.them = damp(S.them, D.them / max, 0.08, dt); fill(this.you, S.you, true); fill(this.them, S.them);
     flag(this.duel, 'losing', D.gap < 0); flag(this.duel, 'you-low', D.you < 30); flag(this.duel, 'them-low', D.them < max * 0.3);
     const m = Math.round(Math.abs(D.gap)); this.gapWho.set(m < 5 ? '' : `${shortName(rivalById(r.id).name)} is `); this.gap.set(m < 5 ? 'Side by side' : D.gap > 0 ? `${m} m behind you` : `${m} m ahead of you`);
@@ -170,11 +170,16 @@ export class Hud {
     else if (!up && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
     if (this.fork) { const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
     if (this.card) { this.cardFor -= dt; if (this.cardFor <= 0 || sim.duel.on || near) { const c = this.card; this.card = null; c.classList.add('off'); setTimeout(() => c.remove(), 250); } }
-    // The pager can wait until you've chosen.
-    this.choosing = near; if (!near && this.pageHeld) { const p = this.pageHeld; this.pageHeld = null; this.page(p); }
+    // One thing at a time: the pager waits until you've chosen and the card has gone, and on a phone, where it would sit on top of them, for everything else that's said up there too.
+    const tall = innerWidth < 700 && innerHeight > 480, small = tall || innerHeight <= 480;
+    this.choosing = near || !!this.card || (small && (!!this.cueNow || this.sayFor > 0 || this.bannerFor > 0 || (tall && sim.duel.on)));
+    if (!this.choosing && this.pageHeld) { const p = this.pageHeld; this.pageHeld = null; this.page(p); }
+    else if (this.choosing && small && this.pagerFor > 0) { if (this.pagerFor > 4.5) this.pageHeld ??= this.paged; this.pagerFor = 0; flag(this.pager, 'off', true); }
     flag(this.slot, 'quiet', !!this.card || !!this.fork); flag(this.root, 'forking', near);
   }
-  private told = false; private choosing = false; private pageHeld: Page | null = null;
+  private told = false; private choosing = false; private pageHeld: Page | null = null; private paged: Page | null = null;
+  /** It's just gone off in your pocket. */
+  rang: () => void = () => {};
   private road(s: LegSpec, i: number): HTMLElement {
     const rain = s.weather.rain > 0.2, fog = inFog(s), sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
     const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog pays x2'));
@@ -190,7 +195,7 @@ export class Hud {
   private speak(r: Rival, line: string): void { if (this.bannerFor > 0) { this.sayNext = [r, line]; return; } this.say.replaceChildren(text('b', '', shortName(r.name)), text('span', '', line)); this.sayFor = 1.9 + line.length * 0.045; restart(this.say); this.live.textContent = `${r.name}: ${line}`; }
   page(p: Page): void {
     if (this.choosing) { this.pageHeld = p; return; }
-    this.pager.replaceChildren(pagerFace(p)); this.pagerFor = 7.5; restart(this.pager); this.live.textContent = `Pager: ${p.code}, ${p.says}. ${p.means}.`;
+    this.paged = p; this.rang(); this.pager.replaceChildren(pagerFace(p)); this.pagerFor = 7.5; restart(this.pager); this.live.textContent = `Pager: ${p.code}, ${p.says}. ${p.means}.`;
   }
   note(t: string, tone?: 'good' | 'bad', life = 4.2): void { const n = el(`mw-note${tone ? ` is-${tone}` : ''}`, t); this.notes.append(n); while (this.notes.childElementCount > 3) this.notes.firstElementChild!.remove(); setTimeout(() => { n.classList.add('off'); setTimeout(() => n.remove(), 260); }, life * 1000); }
   /** Says what the run has to say. Money that arrives together is one line. */
@@ -246,7 +251,7 @@ export class Hud {
       case 'go': return m === 'touch' ? ['Slide ', P('steer'), ' to steer'] : [P('go'), ' to drive, ', P('steer'), ' to steer'];
       case 'near': return ['Pass them close. It fills your nerve.'];
       case 'close': return ['So close! That filled your nerve.'];
-      case 'look': return ['You’re in front. Hold ', P('look'), ' to see them'];
+      case 'look': return m === 'touch' ? ['Hold ', P('look'), ' to see them'] : ['You’re in front. Hold ', P('look'), ' to see them'];
       case 'boost': return ['Hold ', P('boost'), ' to spend nerve on speed'];
       case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to race ${who === 'Madam' ? 'Kuroda' : who}`];
       case 'slide': return m === 'touch' ? ['Hold ', P('slide'), ' while steering hard to slide'] : ['Hold ', P('slide'), ' into a corner to slide'];

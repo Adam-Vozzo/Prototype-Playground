@@ -44,7 +44,7 @@ export class Ui {
   constructor(private game: Game, private hands: Hands = {}) {
     this.guard(hands.signal);
     const self = this;
-    this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
+    this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true)); this.hudBox.rang = () => { if (game.phase === 'drive') hands.sound?.ui('pager'); };
     this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(),
       begin: (seed) => this.sweep(() => game.begin(seed)), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
     game.turn = (f) => this.sweep(f);
@@ -88,7 +88,7 @@ export class Ui {
 
   /** Per frame, whatever's up. */
   hud(dt: number): void {
-    for (const m of this.game.hear()) { this.hudBox.hear(m); if (m.t === 'page' && this.game.phase === 'drive') this.hands.sound?.ui('pager'); }
+    for (const m of this.game.hear()) this.hudBox.hear(m);
     if (this.game.phase === 'drive') this.hudBox.update(dt);
   }
   /** Menus with a gamepad. Per frame. */
