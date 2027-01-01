@@ -1,0 +1,96 @@
+/* Each control covers its own part of the installed 02 dispenser. No
+   additional card or background is needed over the rendered cabinet. */
+.lb-game:has(.lb-pit) [data-tuning-panel],.lb-game:has(.lb-pit) .lb-version {display:none}
+.lb-pit {
+  position:absolute;inset:0;z-index:7;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse 76% 78% at 50% 46%,transparent 37%,#08141a2c 74%,#06141c7d);
+  touch-action:manipulation;
+}
+.lb-pit article {position:absolute;inset:0;overflow:hidden}
+.lb-pit .lb-pump-display,.lb-pit .lb-pump-printer,.lb-pit button {position:absolute}
+.lb-pump-display {box-shadow:0 0 0 .006em #232b27,0 0 .04em #ffffbf63}
+.lb-pump-display::after {
+ content:'';position:absolute;inset:-1px;box-shadow:inset 0 .008em .021em #1829228c;
+ background:linear-gradient(158deg,#fff6,transparent 33% 73%,#fff2),repeating-linear-gradient(0deg,#28351b11,transparent 1px 2px);
+ border:1px solid #1829227a;
+}
+.lb-pump-speaker {position:absolute;left:-10000px;top:0;width:1px;height:1px;overflow:hidden}
+.lb-pit button,.lb-pit button:disabled {
+  --lb-hose:#ffca42;
+  opacity:1;color:#231d0f;background:none;display:flex;align-items:stretch;
+  appearance:none;justify-content:flex-start;padding:0;min-height:0;min-width:0;
+  border:0;text-transform:uppercase;font-family:var(--lb-display);
+}
+.lb-pit button[data-job=repair] {--lb-hose:#72ead5;color:#052b25}
+.lb-pit button:enabled:hover::after,.lb-pit button:focus-visible::after {
+  content:'';position:absolute;top:25%;bottom:0;left:0;width:100%;pointer-events:none;
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--lb-hose) 24%,transparent),transparent 72%);
+  mix-blend-mode:screen;
+}
+.lb-pit button:enabled:active {transform:none}
+.lb-pit .lb-pump-label {
+  width:100%;height:27.2%;position:relative;display:flex;align-items:center;justify-content:center;
+  padding:.01em;gap:.039em;color:inherit;
+  background:linear-gradient(178deg,#fff7,#fff1 24%,#692b000e 65%,#63280038),var(--lb-hose);
+  border:1px solid #31292173;border-radius:.012em;
+  box-shadow:0 1px 1px #0b2929a8,inset 0 1px 0 #fff6;
+}
+.lb-pit .lb-pump-label b {font:800 .162em/1 var(--lb-display);letter-spacing:-.016em}
+.lb-pit .lb-pump-label kbd,.lb-pit .lb-depart kbd {
+  font:700 .136em/1 var(--lb-mono);padding:.19em .24em;border-radius:.16em;
+  box-shadow:0 .09em .08em #0e211a84;background:linear-gradient(#33443d,#12221f);
+  color:#fff8dd;text-transform:uppercase;
+}
+.lb-pit .lb-pump-label kbd svg {width:1.05em;height:1em}
+.lb-pit button[data-job][data-done] .lb-pump-label {background:linear-gradient(#dde8ce,#b4c6a9);color:#294635}
+.lb-pit [data-running] .lb-pump-label::after {
+  content:'';position:absolute;inset:auto 0 0;height:7%;background:#054c42;transform-origin:left;
+  animation:lb-dispense .9s linear both;
+}
+.lb-pit [data-running][data-job=repair] .lb-pump-label::after {animation-duration:.62s}
+@keyframes lb-dispense {from {transform:scaleX(.01)}to {transform:scaleX(1)}}
+.lb-pit button.lb-depart {
+  flex-direction:column;justify-content:center;align-items:center;gap:.11em;
+  background:linear-gradient(155deg,#24353b,#17201e 52%,#35332b);
+  box-shadow:inset 0 0 0 .018em #9ca89d80,0 .013em .024em #101412,inset 0 0 0 .035em #13150e;
+  padding:.065em;
+}
+.lb-pit .lb-depart span {
+  width:100%;height:55%;border:1px solid #112326;display:flex;align-items:center;
+  justify-content:center;flex-direction:column;gap:.035em;
+  color:#ddfff0;text-shadow:0 0 .05em #84ffc1aa;background:
+    repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px),linear-gradient(153deg,#235d53,#062827);
+  box-shadow:inset 0 .02em .03em #031c18;
+}
+.lb-pit .lb-depart b {font:800 .197em/.95 var(--lb-display)}
+.lb-pit .lb-depart svg {height:.193em;width:.38em;stroke-width:2.5}
+.lb-pit .lb-depart kbd {
+  min-width:77%;padding:.32em;background:linear-gradient(#4c5a55,#293933);font-size:.155em;
+  border-top:1px solid #8b9689;box-shadow:0 .14em .14em #060f11;
+}
+.lb-pit[data-input=touch] .lb-pump-label b {font-size:.185em}
+.lb-pit[data-input=touch] .lb-depart span {height:94%}
+.lb-pit[data-input=touch] kbd {display:none}
+.lb-game .lb-pit button:focus-visible,.lb-game[data-input=pad] .lb-pit button:focus {
+ outline:2px solid #fff6c2;outline-offset:.005em;box-shadow:0 0 0 .035em #183c33;border-radius:3px;
+}
+.lb-pit button:hover:enabled .lb-pump-label,.lb-pit button:focus-visible .lb-pump-label,
+.lb-pit button.lb-depart:hover span,.lb-pit button.lb-depart:focus-visible span {
+ filter:brightness(1.21);box-shadow:0 0 .078em #fff5b9a1,inset 0 .012em .02em #fff4;
+}
+.lb-pit .lb-depart:enabled:active kbd,.lb-pit button:enabled:active .lb-pump-label {
+ transform:translateY(.018em);filter:brightness(.88);
+}
+.lb-pump-printer {pointer-events:none;overflow:hidden;padding:0 .02em}
+.lb-pump-slip {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ width:100%;height:96%;gap:.035em;transform:rotate(.8deg);transform-origin:top;
+ color:#303631;background:linear-gradient(180deg,#646555,#fff9df 14%,#efe6cc 88%,#fffbe2);
+ box-shadow:.015em .022em .016em #131b196e;
+}
+.lb-pump-slip>* {font:700 .107em/1.17 var(--lb-mono);white-space:pre}
+.lb-pump-slip strong {border-top:1px dashed;padding-top:.32em}
+@media (prefers-reduced-motion:no-preference){
+ .lb-pit:not([data-still]) .lb-pump-slip {animation:lb-printer .4s steps(12) both}
+}
+@keyframes lb-printer {from{translate:0 -99%}to{translate:0 0}}

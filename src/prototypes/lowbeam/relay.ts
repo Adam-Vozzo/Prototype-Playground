@@ -11,23 +11,23 @@ export type Broadcast={
  gates:Receiver[];
 };
 export const broadcasts:Broadcast[]=[
- {title:'Soundcheck',time:'02:20',start:4296,distance:2064,seconds:58,prize:460,
+ {title:'Soundcheck',time:'02:20',start:4296,distance:2064,seconds:72,prize:460,
   message:'The last ferry can’t hear us past the market. Light up three aerials and the yellow hatch is yours.',
   reward:'Keys to the Tobi 16T',onAir:'They’re flashing the deck lights. You’re coming through.',
   required:3,chain:0,floor:0,
   gates:[{at:395,lane:0},{at:862,lane:-1},{at:1350,lane:1},{at:1840,lane:0}]},
- {title:'Dead air',time:'02:45',start:2190,distance:2688,seconds:67,prize:940,
+ {title:'Dead air',time:'02:45',start:2190,distance:2688,seconds:88,prize:940,
   message:'The signal drops in the tunnel. Give me three in a row and we can keep the song alive.',
   reward:'Open Channel on the radio',onAir:'I can hear the chorus from the far side of Narrows.',
   required:4,chain:3,floor:0,
   gates:[{at:403,lane:-1},{at:810,lane:1},{at:1149,lane:0},{at:1490,lane:-1},{at:1914,lane:1},{at:2409,lane:0}]},
- {title:'Longwave',time:'03:10',start:0,distance:route.length,seconds:133,prize:2900,
+ {title:'Longwave',time:'03:10',start:0,distance:route.length,seconds:194,prize:2900,
   message:'All the way around the harbour. Keep the needle up as you pass each light. One last show before dawn.',
   reward:'Midnight paint set',onAir:'Your engine’s on every radio from the cranes to the lighthouse.',
-  required:8,chain:0,floor:160/3.6,
-  gates:[{at:570,lane:1},{at:1124,lane:-1},{at:1700,lane:0},{at:2286,lane:-1},
-    {at:3060,lane:0},{at:3670,lane:1},{at:4490,lane:0},{at:5230,lane:1},
-    {at:5688,lane:-1},{at:6614,lane:0}]},
+  required:8,chain:0,floor:125/3.6,
+  gates:[{at:482,lane:1},{at:1075,lane:-1},{at:1700,lane:0},{at:2110,lane:-1},
+    {at:3060,lane:0},{at:3670,lane:1},{at:4540,lane:0},{at:5156,lane:1},
+    {at:5688,lane:-1},{at:6340,lane:0}]},
 ];
 export const radioLane=(lane:number)=>lane<0?'Left':lane>0?'Right':'Centre';
 export const airLimit=(n:number,imperial:number)=>Math.round(n*(imperial?2.236936:3.6))+(imperial?' MPH':' KM/H');

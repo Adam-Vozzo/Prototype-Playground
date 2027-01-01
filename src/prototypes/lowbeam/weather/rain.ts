@@ -29,7 +29,7 @@ function shelter(scene: T.Scene) {
 
 export const maxRain = 960;
 
-export function createRain(scene: T.Scene, batch: Batch, open = false) {
+export function createRain(scene: T.Scene, batch: Batch, open = false, tunnel?: (s:number)=>boolean) {
   const random = randomStream(15291);
   const drops = Array.from({length: maxRain}, () => ({
     s: -Infinity, x: 0, h: 0, fall: 0, wind: 0, seed: 0, covered: false,
@@ -47,7 +47,7 @@ export function createRain(scene: T.Scene, batch: Batch, open = false) {
     return smooth((wet-.85)/.15)*(1-shelterWeight/9);
   };
   const draw=(s: number, x: number, cameraS: number, dt: number, wet: number, quality: number) => {
-    if (wet <= .85 || (!open && route.tunnel(s - behind) && route.tunnel(s + field - behind))) return;
+    if (wet <= .85 || (tunnel ? tunnel(s-behind) && tunnel(s+field-behind) : !open && route.tunnel(s - behind) && route.tunnel(s + field - behind))) return;
     roofs ??= shelter(scene);
     const amount = smooth((wet - .85) / .15);
     const count = Math.floor(maxRain * (.25 + .75 * amount) * (quality === 0 ? .54 : 1));
@@ -66,7 +66,7 @@ export function createRain(scene: T.Scene, batch: Batch, open = false) {
         d.fall = 4.2 + 3.3 * random();
         d.wind = .34 + .68 * random();
         d.seed = random();
-        d.covered = !!roofs[Math.floor(mod(d.s, route.length))];
+        d.covered = tunnel ? tunnel(d.s) : !!roofs[Math.floor(mod(d.s, route.length))];
       }
       if (d.covered || d.s < cameraS + 1 || d.s > cameraS + 28) continue;
       if (d.h < 1.52 && Math.abs(d.s - s) < 2.4 && Math.abs(d.x - x) < 1.12) continue;

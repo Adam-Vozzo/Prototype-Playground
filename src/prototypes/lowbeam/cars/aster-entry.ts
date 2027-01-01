@@ -6,7 +6,8 @@ import { doorCard, doorJamb } from './door-jamb'
 import { bezel, block, dial, floorControls, legend, mount, seatRails, shifter, steering, vent } from './dash-detail'
 import { driverDoors } from './door-spec'
 import { bucket } from './seat'
-import { lerp, mid, plus, sides, step } from './loft'
+import { asterDash } from './road-cabin'
+import { lerp, mid, plus, sides } from './loft'
 import type { Entry } from './driver-door'
 import type { CabinPrint } from './cabin-print'
 import type { Jamb } from './door-jamb'
@@ -54,9 +55,11 @@ function* opening(frame:Parts,leaf:Parts) {
     const rail=(u:number,h:number,d:number)=>flank(s,lerp(-.758,.588,u),h,d)
     door.trim.rail(17,t=>rail(t,.927,-.001),.0022,0x618678,4)
     for(const k of [0,1])door.trim.rail(5,t=>rail(k,.045+.883*t,-.001),.002,0x648271,4)
-    black.rail(17,t=>rail(t,.967,-.017),.023,rubber,6)
-    black.rail(17,t=>rail(t,.92,-.006),.007,shadow,4)
-    const post=(t:number,d=0):P=>plus(canopy(s*.972,lerp(-.864,-.135,t)),[-.018*s,d-.016,0])
+    black.rail(17,t=>rail(t,.942,-.017),.023,rubber,6)
+    black.rail(17,t=>rail(t,.903,-.006),.007,shadow,4)
+    const post=(t:number,d=0):P=>plus(canopy(s*.972,lerp(-.864,-.135,t)),[-.018*s,d-.033,.004])
+    black.skin(3,14,(u,v)=>plus(canopy(s*lerp(.916,.994,u),lerp(-.882,-.112,v)),
+      [-.01*s*u,-.012-.019*u,.008]),rubber)
     black.rail(14,t=>post(t),.032,0x32343c,7)
     black.rail(12,t=>post(t,.019),.009,rubber,4)
     black.rail(9,t=>flank(s,.628,t,-.022),.037,0x303338,7)
@@ -123,14 +126,7 @@ function* interior(frame:Parts) {
 
 function* dashboard(parts:Parts,ink:CabinPrint) {
   const {black,metal,trim}=parts
-  const pad=[[.751,-.909],[.769,-.846],[.795,-.788],[.814,-.705],[.816,-.631],
-    [.806,-.562],[.774,-.511],[.737,-.49],[.71,-.495],[.651,-.512],[.566,-.55],[.53,-.621],[.518,-.729]]
-  const top=(x:number,i:number):P=>{
-    const [y,z]=pad[i],q=x/.727
-    const relief=step(.219,.148,Math.abs(x-.337))*step(.621,.743,y)
-    return [x,y-.041*q**4-.051*relief,z+.034*q*q-.058*step(.239,.132,Math.abs(x))-.044*relief]
-  }
-  const N=pad.length-1
+  const {point:top,last:N}=asterDash
   black.skin(26,N,(u,v)=>top((u-.5)*1.454,Math.round(v*N)),(_,v)=>v>.68?0x262933:0x3d4047)
   for(const s of sides){
     black.skin(1,N,(u,v)=>mid(top(.727*s,Math.round(v*N)),[s*.686,.633,-.671],u),rubber)
@@ -210,8 +206,8 @@ function* dashboard(parts:Parts,ink:CabinPrint) {
   const hub:P=[.337,.836,-.389]
   black.rod([.337,.741,-.601],hub,.043,rubber,9)
   steering(parts,hub,.162,.36,0xd89c51,0x61646a,'slot')
-  const mirror=mount([0,1.17,-.276],-.014,.123)
-  black.rod([0,1.26,-.211],mirror(0,.019,-.02),.012,rubber,7)
+  const mirror=mount([0,1.163,-.236],-.014,.123)
+  black.rod([0,1.25,-.129],mirror(0,.019,-.02),.012,rubber,7)
   bezel(black,mirror,0,0,0,.243,.071,.037,.018,rubber)
   ink.mirror(mount(mirror(0,0,.001),-.014,.123),.22,.052)
 }

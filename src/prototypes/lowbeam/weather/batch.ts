@@ -144,7 +144,7 @@ export function createBatch(scene: T.Scene, capacity: number, course: Drive['roa
     velocity.copy(frame.f).multiplyScalar(forward).addScaledVector(frame.r, sideways)
       .addScaledVector(frame.u, rise).toArray(data, i+4);
     data[i+7] = kind;
-    const district = course === route ? zone[route.block(s)] : Number(course.bridge(s));
+    const district = course === route ? zone[route.block(s)] : course.tunnel(s) ? 2 : Number(course.bridge(s));
     const inside = district === 2, gap = inside ? 12 : 36;
     const dz = s - 8 - Math.round((s - 8) / gap) * gap;
     const dx = Math.abs(x) - 4.76, dy = h - (inside ? 5.96 : 8.29);
@@ -190,7 +190,7 @@ export function createBatch(scene: T.Scene, capacity: number, course: Drive['roa
     material.dispose();
     eddies.dispose();
   }
-  return { add, draw, hide(){mesh.visible=false;}, dispose };
+  return { add, draw, follow(road: Drive['road']){course=road;}, hide(){mesh.visible=false;}, dispose };
 }
 
 export type Batch = ReturnType<typeof createBatch>;

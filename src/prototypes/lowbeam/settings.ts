@@ -1,5 +1,5 @@
 import { createTuning, type Setting } from './studio/tuning.js';
-export const build='2027-01-01-n';
+export const build='2027-01-01-o';
 const test=typeof window!=='undefined'&&import.meta.env.MODE!=='production'&&
   (import.meta.env.MODE==='test'||new URLSearchParams(location.search).has('studio'));
 const settings:Setting[]=[];
@@ -7,16 +7,15 @@ function slider(id:string,tab:string,heading:string,label:string,unit:string,val
  min:number,max:number,step:number,says:string,find:string[]=[]){
  settings.push({id,tab,heading,label,unit,default:value,min,max,step,says,find});
 }
-slider('wheel.speed','Handling','Steering','Lane speed','m/s',10.7,5,16,.1,'Maximum speed across the road on standard tyres.',['turn','steer']);
-slider('wheel.turn','Handling','Steering','Turn in','×',9.8,3,22,.1,'How quickly a key press turns the wheel.',['sensitivity']);
-slider('wheel.release','Handling','Steering','Centring','×',16,6,32,.5,'How quickly the wheel straightens on release.');
-slider('tyre.grip','Handling','Grip','Side grip','×',4.9,2,10,.1,'Strength of the response to steering and the force of a bend.');
-slider('tyre.break','Handling','Grip','Let go','m/s²',10,4,22,.5,'Lateral force before the tyres begin to slide.');
-slider('tyre.slip','Handling','Grip','Drift angle','°',13.75,3,27,.25,'Extra rotation when pulling the handbrake.',['slide']);
+slider('wheel.rate','Handling','Steering','Turn in','/s',3.35,1.5,6,.05,'How quickly the front wheels turn under a held key.',['sensitivity','steer']);
+slider('wheel.return','Handling','Steering','Centring','/s',5.4,2,9,.1,'How quickly the front wheels centre when you release a key.');
+slider('tyre.peak','Handling','Grip','Dry grip','m/s²',11.05,8,15,.05,'The force budget shared by steering, acceleration and braking.');
+slider('tyre.wet','Handling','Grip','Wet penalty','×',.21,0,.4,.01,'Fraction of dry grip lost in full rain.');
+slider('tyre.stiffness','Handling','Grip','Cornering stiffness','×',1,.75,1.25,.01,'How fast tyre force builds as slip angle increases.');
 slider('engine.pull','Power','Motor','Pull','m/s²',8.25,4,13,.25,'First gear acceleration before drag.');
-slider('engine.boost','Power','Motor','Extra boost','m/s²',6.6,1,13,.1,'Extra acceleration above the normal turbo limit.');
+slider('engine.boost','Power','Motor','Extra boost','m/s²',2.1,.5,6,.1,'Extra acceleration where the driven wheels can transmit it.');
 slider('engine.heat','Power','Motor','Heat gain','%/s',27,12,45,1,'Overboost temperature rise before cooling.');
-slider('engine.brake','Power','Motor','Braking','m/s²',15.4,6,28,.1,'Full braking on the straight.');
+slider('engine.brake','Power','Motor','Braking','m/s²',11.8,6,18,.1,'Full braking on the straight.');
 slider('cam.follow','Camera','Chase','Follow rate','×',13,4,25,.5,'How closely the camera follows a lane change.',['lag']);
 slider('cam.distance','Camera','Chase','Behind car','m',6.55,4.5,10,.05,'Distance behind the axle centre in chase view.');
 slider('cam.height','Camera','Chase','Height','m',2.19,1.1,4,.01,'Camera height above the road in chase view.');

@@ -155,8 +155,9 @@ export function* summitSites():Generator<[string,Batch]> {
   lines(b,[5859,5883,5908])
   service(5883,b.at(5881.115,-11.053,3.635))
   apron(b,5868.616,5908.244,22.63)
-  relayHut(b.at(5877,-14.583,.267))
-  relay(b.at(5892,-15.931,-.038,.225))
+  const mast=b.at(5892,-15.931,-.038,.225)
+  relayHut(b.at(5877,-14.583,.267),mast)
+  relay(mast)
   boundary(b,5884.531,5904.137,8.361,1.099,true)
   yield ['Sunrise Point · the relay',b]
 

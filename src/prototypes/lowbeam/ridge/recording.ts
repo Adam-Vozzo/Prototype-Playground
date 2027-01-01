@@ -52,7 +52,7 @@ export class Recorder {
    b.setInt16(k+12,Math.round(d.lateral*400));
    b.setUint16(k+14,Math.round(d.revs*4));
    b.setInt8(k+16,Math.round(clamp(d.steer,-1,1)*127));
-   b.setUint8(k+17,d.gear|(d.hot?8:0)|(d.side>0?16:0));
+   b.setUint8(k+17,d.gear|(d.hot?8:0)|(d.side>0?16:0)|(Math.round((1-d.angles.rearRolling)*7)<<5));
    for(let i=0;i<bytes.length;i++)b.setUint8(k+18+i,unit(d[bytes[i]]));
    b.setUint8(k+31,unit(d.rotors.front.glow));b.setUint8(k+32,unit(d.rotors.rear.glow));
    let spin=0;
@@ -157,6 +157,8 @@ export class PassFilm {
    d.lateral=signed(12)/400;d.revs=mix(b.getUint16(a+14),b.getUint16(h+14))/4;
    d.steer=small(16)/127;
    const flags=b.getUint8((q<.5?a:h)+17);
+   // Legacy recordings leave the top three bits at zero (rear tyres free).
+   d.angles.rearRolling=1-mix(b.getUint8(a+17)>>5,b.getUint8(h+17)>>5)/7;
    d.gear=flags&7;d.hot=!!(flags&8);d.side=flags&16?1:-1;
    for(let j=0;j<bytes.length;j++)d[bytes[j]]=byte(18+j);
    d.rotors.front.skin=870*byte(31);d.rotors.rear.skin=870*byte(32);

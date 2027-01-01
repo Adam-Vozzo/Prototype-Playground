@@ -55,6 +55,7 @@ export function createHamlet(scene:T.Scene,air:RidgeAir) {
   const clock={value:.62}
   const finish=makeFinish(air,ink,noise,contact,clock),root=new T.Group()
   const eye=new T.Vector3(),vp=new T.Matrix4(),clip=new T.Frustum()
+  let primary:T.Camera,disposed=false
   root.name='Nami Pass · roadside'
   scene.add(root)
   const plots=cells.map(({geometry,counts,smoke,name})=>{
@@ -76,25 +77,39 @@ export function createHamlet(scene:T.Scene,air:RidgeAir) {
       steam.matrixAutoUpdate=false
       root.add(steam)
     }
-    return {solid,counts,steam}
+    const plot={solid,counts,steam,rearCount:counts[0]}
+    // A long row can span both views. Keep each end at the detail its
+    // camera needs, even when the driver turns to look down a side lane.
+    let saved=0
+    solid.onBeforeRender=(_renderer,_scene,camera)=>{
+      if(camera===primary)return
+      saved=g.drawRange.count
+      g.setDrawRange(0,plot.rearCount)
+    }
+    solid.onAfterRender=(_renderer,_scene,camera)=>{
+      if(camera!==primary)g.setDrawRange(0,saved)
+    }
+    return plot
   })
   function update(view:RidgeView,camera:T.PerspectiveCamera) {
+    primary=camera
     clock.value=.62+(air.u.rClock.value-.62)*view.motion
     camera.getWorldPosition(eye)
     clip.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const q=view.quality
     const fine=q===0?44:q===1?76:108
     const mid=q===0?115:q===1?174:225
-    for(const {solid,counts,steam} of plots){
+    for(const plot of plots){
+      const {solid,counts,steam}=plot
       const g=solid.geometry,box=g.boundingBox!,d=box.distanceToPoint(eye)
-      // Keep the corners of the 3:1, 244 m cockpit mirror in range. Its
-      // buildings retain their silhouettes, screens and lamps at low cost.
-      // Three applies the final frustum test separately to each camera.
-      solid.visible=d<592
+      // Fast has no rear glass. Other modes keep the full 3:1 rear frustum
+      // available for Three to cull independently of the main camera.
+      const main=d<592&&clip.intersectsBox(box)
+      solid.visible=main||(q>0&&d<592)
+      plot.rearCount=counts[d<44?1:0]
       if(solid.visible){
-        const main=d<mid&&clip.intersectsBox(box)
-        const level=main?(d<fine?2:1):(d<44?1:0)
-        g.setDrawRange(0,counts[level])
+        const count=main&&d<mid?counts[d<fine?2:1]:plot.rearCount
+        g.setDrawRange(0,count)
       }
       if(steam) {
         steam.visible=d<mid
@@ -103,6 +118,8 @@ export function createHamlet(scene:T.Scene,air:RidgeAir) {
     }
   }
   function dispose(){
+    if(disposed)return
+    disposed=true
     root.removeFromParent()
     for(const {solid,steam} of plots){
       solid.geometry.dispose()

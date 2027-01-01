@@ -26,7 +26,10 @@ function partition(geometry:BufferGeometry,compact:boolean) {
     const belly=z<1.34&&x<.773&&y<.463
     const upper=z<.45&&x<.748&&y>.454
     const cabin=z<1.29&&x<.637&&y>.729
-    mask[i]=(low||belly?1:0)|(upper||cabin?2:0)
+    // The high rear camera sees the lower dash and the base of the
+    // windscreen between the two seats, even through the cross brace.
+    const aisle=x<.325&&z<-.361&&y>.503
+    mask[i]=((low&&!aisle)||belly?1:0)|(upper||cabin?2:0)
   }
   const tags=new Uint8Array(index.count/3)
   const bins=[0,0,0,0]

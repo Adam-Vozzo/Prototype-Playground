@@ -1,3 +1,4 @@
+import { plateFit } from './plate-fit'
 import { badge } from './insignia'
 import { deck, face, side } from './panels'
 import { lerp, mid, plus, sides, step, tau } from './loft'
@@ -216,6 +217,7 @@ export function asterFront(parts:Parts) {
   const tag=(u:number,v:number,d=0):P=>[-.298-.33*(u-.5),.219+.162*v,-2.249+.021*(u-.5)-.008*v+d]
   const lip=(d:number)=>[tag(-.021,-.039,d),tag(-.021,1.039,d),tag(1.021,1.039,d),tag(1.021,-.039,d)]
   black.section(lip(.003),lip(.021),0x24282d)
-  plate.skin(1,1,(u,v)=>tag(u,v))
+  plate.skin(1,1,tag)
+  plateFit(parts,-1,tag)
   for(const x of [-.201,-.397])black.box([x,.387,-2.222],[.022,.055,.032],0x232834)
 }

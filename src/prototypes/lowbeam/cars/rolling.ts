@@ -1,6 +1,7 @@
 import { DynamicDrawUsage, Euler, Matrix4, Sphere, Vector3 } from 'three'
 import type { Group } from 'three'
 import { sides } from './loft'
+import { detailLimit } from './shutter'
 import { rackLock, WheelAngles } from './wheel-angles'
 import type { Batch } from './loft'
 
@@ -29,14 +30,16 @@ export function wheelset(root:Group, axles:readonly number[], radius:number,
   }
   // Small polished fasteners and drill holes resolve to narrow concentric
   // bands under a long exposure. Their triangles sit last in the index run.
-  const detail:{mesh:ReturnType<typeof install>,count:number}[]=[]
+  const detail:{mesh:ReturnType<typeof install>,count:number,first:number,limit:{value:number}}[]=[]
   const rotating=stock.map(entry=>{
     if(!Array.isArray(entry))return install(entry)
     const mesh=install(entry[0])
-    detail.push({mesh,count:entry[1]})
+    const count=entry[1],first=mesh.geometry.index!.getX(count)
+    const limit=detailLimit(entry[0].finish)
+    detail.push({mesh,count,first,limit})
     return mesh
   })
-  let blurred=false
+  let blurred=-1
   const fixed=caliper&&install(caliper)
   const angles=new Euler()
   const upright=new Matrix4(),rack=new Matrix4()
@@ -45,10 +48,13 @@ export function wheelset(root:Group, axles:readonly number[], radius:number,
   const pivot=new Matrix4(), disc=new Matrix4(), spin=new Matrix4()
   const narrow=new Vector3(frontWidth,1,1),wide=new Vector3(rearWidth,1,1)
   function update(dt:number,speed:number,steer:number,pitch=0,roll=root.rotation.z,exposure=0,snapshot?:WheelAngles) {
-    const moving=exposure>8
+    const moving=exposure<=8?0:exposure*(snapshot?.rearRolling??1)<=8?1:2
     if(moving!==blurred){
       blurred=moving
-      for(const {mesh,count} of detail)mesh.geometry.setDrawRange(0,blurred?count:Infinity)
+      for(const {mesh,count,first,limit} of detail){
+        limit.value=blurred===1?first:mesh.geometry.attributes.position.count
+        mesh.geometry.setDrawRange(0,blurred===2?count:Infinity)
+      }
     }
     const cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch)
     upright.makeRotationFromEuler(angles.set(-pitch,0,-roll,'ZXY'))
@@ -65,6 +71,8 @@ export function wheelset(root:Group, axles:readonly number[], radius:number,
       const camber=.008+.78*travel
       const cx=x-s*.32*Math.max(0,travel-.017)
       const width=front?frontWidth:rearWidth
+      // Positive camber here lowers the inner edge. The tread is not
+      // exactly symmetric, so use that shoulder's measured half-width.
       const foot=radius*Math.cos(camber)+treadHalf*width*Math.sin(camber)
       const cy=(foot+sp*z-cp*sr*cx)/(cp*cr)
       rack.makeRotationFromEuler(angles.set(0,(s<0?Math.PI:0)-yaw,camber,'YXZ'))

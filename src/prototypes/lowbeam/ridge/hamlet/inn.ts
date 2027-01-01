@@ -40,7 +40,9 @@ function guestWing(g:Site) {
   for(let i=0;i<=8;i++) {
     const x=(i-4)*2.068
     front.box(x,4.45,.107,.121,2.97,.192,post,13)
-    front.box(x,1.468,1.463,.137,2.907,.141,post,15)
+    // A lintel spans the two entrance posts, leaving the stairs and doors clear.
+    if(i===4)front.box(0,2.858,1.401,4.136,.211,.311,post,51)
+    else front.box(x,1.468,1.463,.137,2.907,.141,post,15)
     if(i%2===0||i===1)front.box(x,4.596,1.473,.12,2.728,.128,post,15)
     if(i===8)continue
     const cx=x+1.034

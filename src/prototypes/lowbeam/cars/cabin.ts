@@ -1,8 +1,9 @@
-import { lerp, mid, plus, sides, spline, step } from './loft'
+import { lerp, mid, sides, spline, step } from './loft'
 import type { P, Surface } from './loft'
 import type { Parts } from './finishes'
 import type { DoorCuts } from './door-cut'
 import { deck } from './panels'
+import { asterDash, roadCabin } from './road-cabin'
 
 const seal=0x11151d
 const cap=spline([[-.9,.754],[-.67,.906],[-.29,1.146],[-.148,1.218],[-.004,1.249],[.24,1.256],
@@ -34,7 +35,7 @@ function pane(parts:Parts,front:boolean) {
   const z2=front?-.148:1.746
   const sheet=(t:number,u:number,lift=0)=>canopy(u,lerp(z1,z2,t),lift)
   const q=front?.924:.901
-  glass.skin(28,16,(u,v)=>sheet(v,(2*u-1)*q))
+  glass.pane(28,16,(u,v)=>sheet(v,(2*u-1)*q),front?'front':'rear')
   for(const s of sides) {
     paint.skin(3,16,(u,v)=>sheet(v,s*lerp(q,1,u)),0xf4f6f8)
     black.rail(16,t=>sheet(t,s*q,.002),.009,seal)
@@ -70,7 +71,7 @@ function doorGlass(parts: Parts,s:number,cuts:DoorCuts) {
     const count=b-a>1?23:14
     right(a<0?'leaf':'frame',()=>{
       paint.skin(count,2,bridge(a,b,0,.04),0xf4f6f8)
-      glass.skin(count,7,bridge(a,b,.04,.929))
+      glass.pane(count,7,bridge(a,b,.04,.929),'side')
       black.rail(count,t=>flank(s,lerp(a,b,t),.044,.001),.009,seal)
     })
     paint.skin(count,3,bridge(a,b,.929,1),0xf4f6f7)
@@ -97,9 +98,15 @@ function doorGlass(parts: Parts,s:number,cuts:DoorCuts) {
 
 function interior(parts: Parts,cuts:DoorCuts) {
   const { black, trim, metal }=parts
-  cuts.mark('omit',()=>black.pod([0,.782,-.645],[.747,.068,.226],0x22252a,.34))
+  cuts.mark('omit',()=>roadCabin(parts,false))
+  // The demister rail hides the painted cowl join in both cabin views.
+  black.skin(22,2,(u,v)=>{
+    const q=2*u-1,x=.686*q
+    if(v===0)return [x,deck(.82*q,-.851)[1]+.004,-.851]
+    if(v===.5)return [x,.802-.016*q*q,-.816]
+    return asterDash.point(x,3)
+  },seal)
   black.pod([0,.866,1.197],[.724,.051,.441],0x171920,.38)
-  cuts.mark('omit',()=>black.box([0,.79,.18],[1.42,.09,1.79],0x181a20))
   for (const s of sides) {
     // High-back buckets with harness slots and contrasting piping.
     cuts.mark('omit',()=>{
@@ -118,11 +125,8 @@ function interior(parts: Parts,cuts:DoorCuts) {
   }
   metal.rod([-.526,1.165,.63],[.526,1.165,.63],.021,0x626973)
   cuts.mark('omit',()=>{
-    const hub:P=[.337,.836,-.325]
-    black.rod([.337,.789,-.63],hub,.04,0x202329)
-    black.rail(24,t=>plus(hub,[.164*Math.cos(2*t*Math.PI),.146*Math.sin(2*t*Math.PI),-.074*Math.sin(2*t*Math.PI)]),.018,seal)
-    black.pod([0,1.17,-.294],[.125,.036,.021],seal)
-    black.rod([0,1.17,-.294],[0,1.26,-.211],.012,seal)
+    black.pod([0,1.163,-.256],[.125,.036,.021],seal)
+    black.rod([0,1.163,-.256],[0,1.25,-.129],.012,seal)
   })
 }
 

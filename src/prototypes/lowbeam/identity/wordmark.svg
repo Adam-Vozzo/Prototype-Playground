@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 780 164">
+  <title>Lowbeam</title>
+  <defs>
+    <path id="low" fill-rule="evenodd" d="
+      M5 -5H36V83L88 82L78 104H5Z
+      M115 0H160Q181 0 181 21V78Q181 104 155 104H108Q85 104 85 81V25Q85 0 115 0Z
+      M122 21Q116 21 116 29V77Q116 83 122 83H143Q150 83 150 75V26Q150 21 144 21Z
+      M185 0H218L215 71L239 2H269L267 71L291 0H320L282 104H243L245 55L226 104H186Z"/>
+    <path id="beam" fill-rule="evenodd" d="
+      M325 0H390Q414 0 414 20V31Q414 46 400 49Q416 52 416 67V82Q416 104 391 104H308Z
+      M352 20L349 41H374Q384 41 384 32V26Q384 20 376 20Z
+      M345 60L341 84H373Q383 84 383 75V68Q383 60 374 60Z
+      M424 0H511L504 22H455V41H500L494 61H455V82H500L492 104H424Z
+      M543 0H586L604 104H570L569 86H535L528 104H497Z
+      M563 23L543 66H567Z
+      M610 0H653L659 52L684 0H731L715 104H682L692 39L661 97H643L635 39L632 104H605Z"/>
+    <linearGradient id="lamp" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fff5bd"/><stop offset=".23" stop-color="#ffdf81"/><stop offset=".7" stop-color="#ffc14c"/><stop offset="1" stop-color="#ff973a"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".56" stop-color="#fff8e9"/><stop offset="1" stop-color="#bbd6df"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(40 34) rotate(-2.25) skewX(-17)">
+    <path fill="#ff5c3a" d="M-2 112L710 113L708 121L-7 116ZM229 121L705 125L698 129Z"/>
+    <path fill="#ffc756" d="M445 127L694 133L669 137Z"/>
+    <g stroke="#070d19" stroke-linejoin="round" stroke-width="5" fill="#151a29" transform="translate(-3 4)">
+      <use xlink:href="#low"/><use xlink:href="#beam"/>
+    </g>
+    <use xlink:href="#low" fill="url(#pearl)"/><use xlink:href="#beam" fill="url(#lamp)"/>
+    <path fill="#080f1c" d="M-19 68L95 65L1 72ZM-10 77L79 73L14 80ZM420 72L624 69L403 76ZM644 83L779 80L641 87Z"/>
+    <path fill="#faf7e3" d="M-15 57L78 54L-22 61ZM-17 63L55 59L-21 66Z"/>
+  </g>
+</svg>

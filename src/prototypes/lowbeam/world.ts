@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { pumpLens } from './freeway/pump-view.ts';
 import type { PhotoCamera } from './photo-camera.ts';
 import { createDrinks } from './on-foot/drinks.ts';
 import type { Walker } from './on-foot/path.ts';
@@ -126,6 +127,20 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      pass=undefined;passJob=undefined;throw error;
    });
  }
+ let network:ReturnType<typeof import('./freeway/index.ts').createFreeway>|undefined;
+ let networkJob:Promise<void>|undefined;
+ function prepareNetwork(){
+   return networkJob??=(async()=>{
+     const district=await import('./freeway/index.ts');
+     await district.prepareFreeway();
+     if(cancelled)return;
+     network=district.createFreeway(grain,light.probes);
+     await film.prepareRoom(network.scene,camera);
+   })().catch(error=>{
+     if(!cancelled)network?.dispose();
+     network=undefined;networkJob=undefined;throw error;
+   });
+ }
  const ghost=createGhost(scene,poseCar);
  let lastId=-1;
  function tune(p=profile){
@@ -145,6 +160,10 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  tune();
  lap('rival');
  let width=0,height=0,quality=-1,printSize=false;
+ let phoneX:number|undefined,phoneY:number|undefined;
+ function menuRoom(x:number,y:number){
+   phoneX=clamp(x,0,.68);phoneY=clamp(y,0,.79);
+ }
  function resize(still=false){
   const w=canvas.clientWidth||800,h=canvas.clientHeight||450;
   if(width===w&&height===h&&quality===opt.quality&&still===printSize)return;
@@ -161,53 +180,73 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
   road.resize(Math.floor(W*mirrorScale),Math.floor(H*mirrorScale));
  }
  const target=new T.Vector3(),tmp=new T.Vector3(),viewTemp=new T.Vector3();
- let tail=0,lead=0,clearance=0,chaseX=0,chaseBack=0,lastDrive:Drive|undefined, angle=0;
+ let bodyFollow=0,clearance=0,chaseX=0,chaseBack=0,lastDrive:Drive|undefined, angle=0;
  const yAxis=new T.Vector3(0,1,0);
  let course:Drive['road']=route;
  function follow(d:Drive,dt:number,park:boolean,rear:boolean){
    const route=course;
-   const rail=d.width-.98;
+   const left=d.leftLimit-.04,right=d.rightLimit+.04;
    const s=d.s,x=d.x,t=d.clock,aspect=camera.aspect;
    const speed=d.speed/80;
    const shake=opt.motion*d.shake*d.shake;
    const wide=clamp((1.53-aspect)/.96);
-   const load=route.frame(s+10).curve;
+   // Camera orientation follows the chassis. Road curvature is useful for
+   // positioning the chase camera, but it must never turn the driver's head.
+   const rotation=hero.root.rotation;
+   const courseYaw=Math.asin(clamp(d.lateral/Math.max(.1,d.speed),-.92,.92));
+   const facing=d.yaw*.74-courseYaw*.26;
+   const ground=route.frame(s);
    const pose=opt.cam;
    chaseBack=0;
    // Keep precision on distant road markings and gantry panels. Only the
    // near dashboard comes within 18 cm of the camera.
    camera.near=pose===2&&!park&&!rear?.028:.18;
-   if(park)camera.setViewOffset(width,height,aspect<.98?0:-width*.224,aspect<.98?height*.091:0,width,height);
-   else if(camera.view?.enabled)camera.clearViewOffset();
-   if(lastDrive!==d) {tail=x;lead=0;clearance=0;lastDrive=d;}
-   tail=damp(tail,x,spec['cam.follow'],dt);
-   lead=damp(lead,d.lateral,6,dt);
    if(park){
+     const tall=phoneY??(aspect<.98?.59:0);
+     const across=phoneX??(tall?0:.448);
+     camera.setViewOffset(width,height,-width*(across*.5+.026*(tall?0:1)),height*(tall?tall*.5+.021:0),width,height);
+   }
+   else if(camera.view?.enabled)camera.clearViewOffset();
+   if(lastDrive!==d){bodyFollow=facing;clearance=0;lastDrive=d;}
+   bodyFollow=damp(bodyFollow,facing,spec['cam.follow'],dt);
+   if(d.freeway?.servicing){
+     // Face the physical centre dispenser. Follow its local up axis even
+     // on a grade so each interactive label stays on its mounting plate.
+     const lens=pumpLens(width,height);
+     route.at(s,lens.eye,lens.level,camera.position);
+     target.copy(camera.position).sub(ground.r);
+     camera.up.copy(ground.u);
+     camera.lookAt(target);
+     camera.fov=lens.fov;
+     camera.updateProjectionMatrix();camera.updateMatrixWorld();
+     return;
+   }else if(park){
      const compact=width/height>=1&&height<=555&&width<=670;
      const away=7.47+wide*1.86+(compact?.66:0);
      // Clamp the final orbit, including idle drift, inside the parapets.
-     const bound=Math.asin((d.rally?rail:5.52)/away);
+     const bound=Math.asin((d.rally?d.width-.98:5.52)/away);
      const a=clamp(angle+.51+Math.sin(t*.12)*.078*opt.motion,-bound,bound);
      route.at(s-away*Math.cos(a),x+Math.sin(a)*away,1.13+.1*Math.sin(t*.42)*opt.motion,camera.position);
      route.at(s+.12,x+.18,1.05,target);
      camera.fov=34+wide*28+(compact?4:0);
-     if(compact)camera.setViewOffset(width,height,-width*.262,0,width,height);
+     if(phoneY)camera.fov=Math.max(camera.fov,2*Math.atan(.203/(1-phoneY))*180/Math.PI);
+     else if(phoneX)camera.fov=Math.max(camera.fov,2*Math.atan(.357/(aspect*(1-phoneX)))*180/Math.PI);
    }else if(rear){
      // A physical nose-on chase view, independent of the saved driving
      // camera. Keep the player's roof below a car following at tow range.
      chaseBack=5.96+wide*2.14+opt.motion*speed*.43;
-     chaseX=clamp(tail+lead*.028,-rail,rail);
+     chaseX=clamp(x-Math.sin(bodyFollow)*chaseBack,left,right);
      route.at(s+chaseBack,chaseX,2.19+wide*.74,camera.position);
      route.at(s-13.2,x*.69,-.72,target);
      camera.fov=56+wide*21+speed*spec['cam.surge']*.68*opt.motion;
    }else if(pose===2){
      const eye=active===2?TOBI_BODY.cockpit:active===1?IBIS_BODY.cockpit:{x:.28,y:1.13,z:-.41};
-     route.at(s-eye.z,x+eye.x,eye.y,camera.position);
-     route.at(s+(d.rally?15:33),x+eye.x+Math.sin(-d.yaw)*(d.rally?7:14),eye.y+.32,target);
+     camera.position.set(eye.x,eye.y,eye.z).applyEuler(rotation).add(hero.root.position);
+     target.set(0,.007-d.pitch*.52,-1).applyEuler(rotation).add(camera.position);
      camera.fov=65+wide*22;
    }else if(pose===3){
-     route.at(s+1.57,x,active===2?1.016:active===1?.937:1.04,camera.position);
-     route.at(s+(d.rally?17:33),x+Math.sin(-d.yaw)*(d.rally?9:14),1.02,target);
+     camera.position.set(0,active===2?1.016:active===1?.937:1.04,-1.57).applyEuler(rotation).add(hero.root.position);
+     target.set(0,-d.pitch*.52,-1).applyEuler(rotation).add(camera.position);
      camera.fov=68+wide*21;
    }else{
      const near=pose===1;
@@ -224,16 +263,22 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      }
      clearance=damp(clearance,rise,rise>clearance?5:2.4,dt);
      const elev=(near?1.46+.13*Math.min(2,look.wing)+.39*clearance:spec['cam.height'])+wide*.64;
-     chaseX=clamp(tail-lead*.043,-rail,rail);chaseBack=distance;
-     route.at(s-distance,chaseX,elev+d.pitch*1.4,camera.position);
-     route.at(s+(near?14:15.8),x*.71+lead*.146,near?.52:.18,target);
-     camera.fov=(near?58:spec['cam.fov'])+wide*20+(speed*spec['cam.surge']+d.push*8)*opt.motion;
+     chaseBack=distance*Math.cos(bodyFollow);
+     chaseX=clamp(x+distance*Math.sin(bodyFollow)-ground.curve*chaseBack*chaseBack*.5,left,right);
+     route.at(s-chaseBack,chaseX,elev+d.pitch*1.4,camera.position);
+     const sight=near?14:15.8;
+     // The road supplies the vertical sight line. Horizontal aiming uses the
+     // car alone, with just enough lag to show steering and tyre slip.
+     const up=route.at(s+sight,x,near?.52:.18,tmp).y;
+     target.set(0,0,-sight).applyAxisAngle(yAxis,rotation.y-d.yaw+bodyFollow).add(hero.root.position);
+     target.y=up;
+     camera.fov=(near?58:spec['cam.fov'])+wide*20+(speed*spec['cam.surge']+d.push*3.2)*opt.motion;
    }
    camera.position.x+=Math.sin(t*113)*shake*.09;
    camera.position.y+=Math.cos(t*74)*shake*.044+Math.sin(t*69)*speed*.006*opt.motion;
    camera.up.copy(yAxis);
    camera.lookAt(target);
-   camera.rotateZ(park?-.022:opt.motion*spec['cam.roll']*clamp(d.roll*.34+load*speed*3.2,-.085,.085)+d.side*shake*.031);
+   camera.rotateZ(park?-.022:opt.motion*spec['cam.roll']*clamp(d.roll*(pose===2?.58:.4),-.045,.045)+d.side*shake*.031);
    camera.updateProjectionMatrix();camera.updateMatrixWorld();
  }
  function poseCar(obj:T.Group,s:number,x:number,yaw:number,roll:number,pitch:number){
@@ -253,6 +298,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  }
  function garageView(dt:number,d:Drive,photo?:PhotoCamera,walk?:Walker){
    if(!bay)return;
+   hero.setCanopy();
    if(hero.root.parent!==roomScene)roomScene.add(hero.root);
    hero.root.position.set(0,0,0);
    hero.root.rotation.set(0,0,0);
@@ -278,8 +324,8 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      return;
    }
    const landscape=width/height>1.02;
-   const fraction=landscape?Math.min(464,width*.53)/width:0;
-   const vertical=landscape?0:.56;
+   const fraction=phoneX??(landscape?Math.min(464,width*.53)/width:0);
+   const vertical=phoneY??(landscape?0:.56);
    let a=.674+angle;
    const roomWidth=width*(1-fraction),roomHeight=height*(1-vertical);
    let distance=zoom/7.45*Math.max(6.9,7.56/(roomWidth/roomHeight));
@@ -313,6 +359,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    resize(!!lens);renderer.info.reset();
    if(hero.root.parent!==scene)scene.add(hero.root);
    pass?.finish.bind(null);
+   hero.setCanopy();
    const cam=court.setup(eye,hero.root);
    hero.setDriver(false);hero.setDoor(0,false,opt.station);hero.setHeat(0,0);
    hero.setWear(0,0,0);hero.setWet(opt.wet);hero.update(dt,0,0,0,0,0);
@@ -350,15 +397,17 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    pass?.finish.bind(d.rally&&!inBay?hero.root:null,opt.quality);
    if(inBay&&bay){garageView(dt,d,photo);return;}
    const slope=d.rally?pass:undefined;
-   course=slope?d.road:route;
-   const arena=slope?.scene??scene;
+   const motorway=d.freeway?network:undefined;
+   hero.setCanopy(motorway?d.freeway?.link:undefined,d.freeway?.s);
+   course=motorway||slope?d.road:route;
+   const arena=motorway?.scene??slope?.scene??scene;
    if(camera.parent!==arena)arena.add(camera);
    if(hero.root.parent!==arena)arena.add(hero.root);
    const s=d.s;
    if(d.id!==lastId){rival.setPaint(d.challenge.paint);lastId=d.id;}
    poseCar(hero.root,s,d.x,d.yaw,d.roll,d.pitch);
    const orbit=photo&&!photo.movingCamera?photo:undefined;
-   hero.root.visible=!showcase&&(!!orbit||park||rear||opt.cam<2);
+   hero.root.visible=!showcase&&(!!d.freeway?.servicing||!!orbit||park||rear||opt.cam<2);
    hero.setDriver(!park);
    hero.setWear(park?0:d.wearLeft,park?0:d.wearRight,park?0:d.wearNose);
    hero.setHeat(park?0:d.rotors.front.glow,park?0:d.rotors.rear.glow);
@@ -372,7 +421,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      park?0:photo?.shutter??(dt>0?opt.motion:0),park?undefined:d.angles,park?undefined:lookRad);
    rival.root.visible=showcase||(!park&&d.mode==='duel'&&Math.abs(d.rivalS-s)<450);
    if(showcase)poseCar(rival.root,s,d.x,0,0,0);
-   else poseCar(rival.root,d.rivalS,d.rivalX,-d.rivalSteer*.11,d.rivalSteer*.025,0);
+   else if(rival.root.visible)poseCar(rival.root,d.rivalS,d.rivalX,-d.rivalSteer*.11,d.rivalSteer*.025,0);
    const wink=!park&&d.pair&&opt.motion>.2?d.pair.flash(d.time):0;
    rival.signals(wink);
    rival.update(dt,d.rivalSpeed,d.rivalSteer*.18,d.rivalBrake,park?0:d.rivalLoad);
@@ -385,7 +434,9 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    cockpit.root.visible=false;
    ghost.hide();
    let dashboard=0;
-   if(slope){
+   if(motorway){
+     dashboard=motorway.update(d,view,opt,dt,rear,chaseX,chaseBack,orbit);
+   }else if(slope){
      dashboard=slope.update(d,view,opt);
      slope.weather(d,dt,view,opt);
    }else{
@@ -411,25 +462,25 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    weather.update(d,dt,view,opt,park);
    dashboard=lampLevel(s);
    }
-   cockpit.root.visible=!orbit&&!park&&!rear&&opt.cam===2;
+   cockpit.root.visible=!d.freeway?.servicing&&!orbit&&!park&&!rear&&opt.cam===2;
    const windshield=cockpit.root.visible&&!photo&&opt.wet>.85;
    if(cockpit.root.visible){
      cockpit.update(dt,{movingWipers:windshield,paint:look.paint,units:opt.units,hot:d.hot,rpm:d.revs,speed:d.speed,throttle:d.gas,brake:d.brake,gear:d.gear,steer:d.steer,
     boost:d.push,light:dashboard,tunnel:course.enclosure(s),shake:d.shake*opt.motion,aspect:camera.aspect});
      cockpit.reflect(renderer,arena,camera,d,dt,quality);
    }
-   if(!park&&!photo)ghost.update(d,best,hero.root);
+   if(!park&&!photo&&!motorway)ghost.update(d,best,hero.root);
    course.at(s+(rear?-43:43),d.x*.5,1.2,viewTemp).project(view);
    const motion=photo?photo.shutter:opt.motion;
    film.draw(arena,view,{
     rush:park?0:motion*clamp((d.speed-7)/72),boost:d.push*motion,impact:photo?0:d.flash*opt.motion,
-    grainTime:Math.floor(d.clock*30),exposure:opt.exposure*(photo?.exposure??1),bloom:opt.bloom,retro:photo?.grain??opt.retro,
+    grainTime:Math.floor(d.clock*30),exposure:opt.exposure*(photo?.exposure??1),bloom:opt.bloom*(d.freeway?.servicing ? .64 : 1),retro:d.freeway?.servicing?0:photo?.grain??opt.retro,
     cockpit:cockpit.root.visible,focusX:orbit?.5:.5+viewTemp.x*.5,focusY:orbit?.5:.5+viewTemp.y*.5,
-    travel:park||photo?undefined:{drive:d,pose:rear?0:opt.cam,motion},
-    pavement:slope?.glaze.draw,
+    travel:park||photo||d.freeway?.servicing?undefined:{drive:d,pose:rear?0:opt.cam,motion},
+    pavement:motorway?.glaze.draw??slope?.glaze.draw,
     keepGlass:rear&&opt.cam===2&&opt.wet>.85,
     glass:windshield?{
-      wet:opt.wet,rain:slope?smooth((opt.wet-.85)/.15):weather.rainAt(s,opt.wet),clock:d.clock,speed:d.speed,car:active,motion:opt.motion,
+      wet:opt.wet,rain:slope||motorway?smooth((opt.wet-.85)/.15)*(1-course.enclosure(s)):weather.rainAt(s,opt.wet),clock:d.clock,speed:d.speed,car:active,motion:opt.motion,
       quality,near:camera.near,far:camera.far,frame:cockpit.root.children[0].matrix
     }:undefined,
     lens:photo?.lens(view,d,opt.cam)
@@ -438,13 +489,13 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  function explore(d:Drive,dt:number,walk:Walker){
    resize();renderer.info.reset();garageView(dt,d,undefined,walk);
  }
- return {preparePass,get pass(){return pass;},prepareRoof,roof,roofPhoto,get court(){return court;},explore,walkCamera,orbitCamera,get floor(){return bay?.path;},setup,async prepare(drive:Drive){await render(drive,0,true,false,undefined,false,undefined,true);},render,resize,tune,camera,renderer,scene,road,film,rainAt:weather.rainAt,get hero(){return hero;},prepareBay,showPart,orbit:(radians:number)=>{angle=radians;install=-1;},
+ return {menuRoom,prepareNetwork,get network(){return network;},preparePass,get pass(){return pass;},prepareRoof,roof,roofPhoto,get court(){return court;},explore,walkCamera,orbitCamera,get floor(){return bay?.path;},setup,async prepare(drive:Drive){await render(drive,0,true,false,undefined,false,undefined,true);},render,resize,tune,camera,renderer,scene,road,film,rainAt:weather.rainAt,get hero(){return hero;},prepareBay,showPart,orbit:(radians:number)=>{angle=radians;install=-1;},
   tilt:(amount:number)=>{elevation=clamp(elevation+amount,.009,.383);},
   zoom:(amount:number)=>{install=-1;zoom=clamp(zoom+amount,5.74,8.3);},
   get active(){return active;},
   dispose(){
    if(cancelled)return;
-   cancelled=true;pass?.dispose();court?.dispose();drinks?.dispose();bay?.dispose();
+   cancelled=true;network?.dispose();pass?.dispose();court?.dispose();drinks?.dispose();bay?.dispose();
    transmitters.dispose();ghost.dispose();weather.dispose();cockpit.dispose();traffic.dispose();harbour.dispose();grain.dispose();road.dispose();viaduct.dispose();light.dispose();hero.dispose();rival.dispose();
    film.dispose();renderer.dispose();
   }};

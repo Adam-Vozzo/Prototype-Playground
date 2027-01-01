@@ -15,6 +15,20 @@ export const bell = (x: number) => Math.exp(-x * x)
 export const plus = (p: P, q: P): P => [p[0]+q[0], p[1]+q[1], p[2]+q[2]]
 export const mid = (p: P, q: P, k: number): P => [lerp(p[0],q[0],k),lerp(p[1],q[1],k),lerp(p[2],q[2],k)]
 
+// Average the two adjacent tangent normals at each station of a turned
+// profile. The first channel follows the axle and the second points out.
+export function profileNormals(profile:XY[]):XY[]{
+  const direction=profile.slice(1).map(([x,r],i)=>{
+    const dx=x-profile[i][0],dr=r-profile[i][1]
+    const k=1/Math.hypot(dx,dr)
+    return [-dr*k,dx*k]
+  })
+  return profile.map((_,i)=>{
+    const a=direction[Math.max(0,i-1)],b=direction[Math.min(i,direction.length-1)]
+    return [a[0]+b[0],a[1]+b[1]]
+  })
+}
+
 // Nonuniform body stations in metres. Clamp the tangent at crests to keep panels fair.
 export function spline(nodes: XY[]) {
   const slopes = nodes.slice(1).map(([x, y], i) => (y - nodes[i][1]) / (x - nodes[i][0]))
@@ -74,6 +88,19 @@ export class Batch {
       }
     }
     if (this.metresPerTile>0) this.panelUV(base)
+  }
+
+  // Window glass uses its colour stream as a second coordinate set. There
+  // is no extra vertex attribute or change to how door cuts are interpolated.
+  pane(nx:number,ny:number,at:Surface,kind:'front'|'rear'|'side',from=0,to=1) {
+    const start=this.vertexCount
+    this.skin(nx,ny,at)
+    for(let i=start;i<this.vertexCount;i++) {
+      const u=((i-start)%(nx+1))/nx, v=Math.floor((i-start)/(nx+1))/ny
+      this.c[i*3]=lerp(from,to,u)
+      this.c[i*3+1]=v
+      this.c[i*3+2]=kind==='side'?0:kind==='rear'?1:2
+    }
   }
 
   // Keep bead size independent of the tessellation and the length of a panel.

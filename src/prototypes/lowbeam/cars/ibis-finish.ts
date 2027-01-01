@@ -23,8 +23,15 @@ export function rings() {
   ellipse(377,130)
   g.fillStyle=grad
   g.fill()
+  for(const [x,y,c,w] of [[368,124,'#ac1830',3],[363,118,'#210513',8],
+    [305,73,'#e62822',4],[292,68,'#290414',5],[280,61,'#be2625',2]] as const){
+    ellipse(x,y)
+    g.lineWidth=w
+    g.strokeStyle=c
+    g.stroke()
+  }
   ellipse(339,97)
-  for(const [w,c] of [[58,'#7c001cb4'],[38,'#c20b19cc'],[28,'#eb080e'],[18,'#fc2215'],[9,'#ff6439'],[3,'#ff9969']] as const) {
+  for(const [w,c] of [[57,'#620313a6'],[36,'#ad0416cc'],[27,'#e7080f'],[16,'#fc2116'],[8,'#ff642c'],[3,'#ffa580']] as const) {
     g.lineWidth=w
     g.strokeStyle=c
     g.stroke()
@@ -34,7 +41,7 @@ export function rings() {
     g.beginPath()
     g.moveTo(384+308*Math.cos(t),136+72*Math.sin(t))
     g.lineTo(384+366*Math.cos(t),136+124*Math.sin(t))
-    g.strokeStyle=i%2?'#ff906f5c':'#56031652'
+    g.strokeStyle=i%2?'#ff906f7c':'#48031876'
     g.lineWidth=2
     g.stroke()
   }

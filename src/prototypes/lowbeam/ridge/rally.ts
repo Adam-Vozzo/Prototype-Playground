@@ -5,11 +5,11 @@ import {descent, ridge, summit, type RidgeRoad, type Turn} from './route.ts';
 export type PassRecord={time:number;line:number;best:number;seal:number;splits:number[]};
 export const emptyPass=():PassRecord=>({time:0,line:0,best:0,seal:0,splits:[]});
 export const stages=[
- {name:'First light',depart:'Breakwater',arrive:'Sunrise Point',clock:'05:01',road:ridge,par:162,silver:134,gold:119,fee:950},
- {name:'Down the wire',depart:'Sunrise Point',arrive:'Breakwater',clock:'05:24',road:descent,par:158,silver:132,gold:117,fee:1100}
+ {name:'First light',depart:'Breakwater',arrive:'Sunrise Point',clock:'05:01',road:ridge,par:255,silver:225,gold:204,fee:950},
+ {name:'Down the wire',depart:'Sunrise Point',arrive:'Breakwater',clock:'05:24',road:descent,par:250,silver:222,gold:200,fee:1100}
 ] as const;
 export type Stage=typeof stages[number];
-export type Corner=Turn&{side:number;apex:number;pace:number;floor:number;label:string};
+export type Corner=Turn&{side:number;entry:number;apex:number;pace:number;floor:number;label:string};
 export type Verdict='wide'|'scuffed'|'slow'|'apex'|'perfect';
 export const sectorPosts=[1500,3000,4500,summit];
 export const marks=[0,7,12,16];
@@ -18,8 +18,10 @@ export const rank=(stage:Stage,time:number,count:number)=>!time?0:
 export const seals=['Open','Bronze','Silver','Gold'];
 function note(t:Turn):Corner{
  const side=Math.sign(t.arc),hairpin=Math.abs(t.arc)>=130;
- const pace=Math.sqrt(t.radius*(hairpin?19.5:21));
- return {...t,side,apex:t.start+(t.end-t.start)*.5,pace,floor:pace*.61,
+ // The board is an entry speed for a wet, stock Aster. Keep some tyre
+ // force in reserve for tightening the line and getting back on the gas.
+ const pace=Math.sqrt(t.radius*(hairpin?6:6.4));
+ return {...t,side,entry:t.start+.35*t.ease,apex:(t.start+t.end)*.5,pace,floor:pace*.72,
    label:hairpin?'Hairpin':t.radius<100?'Tight':t.radius<135?'Bend':'Sweep'};
 }
 // Each of the two directions has its own lines, split times and finish. The
@@ -59,13 +61,14 @@ export class Rally {
  }
  get clean(){return this.line===this.corners.length;}
  get reward(){return this.stage.fee+this.line*34+this.best*28+this.perfect*16;}
- // A brake board is a target at turn-in. Account for an early squeeze and
- // the entry transition, not the distance to the middle of the corner.
+ // Aim to finish braking a third of the way into the entry transition.
+ // Reserve 8 m/s² on level wet pavement, corrected for the grade ahead.
+ // The HUD lights at .22 on this ramp, about .58 s before braking is due.
  warning(s:number,v:number,c=this.next){
    if(!c||s>c.apex||v<c.pace+1.2)return 0;
-   const d=c.start+.48*c.ease-s;
-   const braking=(v*v-c.pace*c.pace)/26;
-   return clamp((braking+v*.43-d)/Math.max(6,v*.27));
+   const grade=this.road.frame((s+c.entry)*.5).f.y;
+   const braking=(v*v-c.pace*c.pace)/(2*(8+9.81*grade));
+   return clamp((braking+v*.65-(c.entry-s))/Math.max(5,v*.3));
  }
  step(d:Drive,prev:number,dt:number){
    const split=sectorPosts[this.splits.length];

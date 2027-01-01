@@ -88,5 +88,5 @@ export function createLightRig(scene:T.Scene,renderer:T.WebGLRenderer,grain:T.Te
    scene.environmentRotation.y=-route.frame(s).yaw;
    sky.update(cam,d.clock);
  }
- return {update,overlook,dispose(){scene.remove(ambient,shine,reflect,stop,...lamps);sky.dispose();scene.environment=null;env.dispose();inside.dispose();}};
+ return {update,overlook,probes:{outside:env.texture,inside:inside.texture},dispose(){scene.remove(ambient,shine,reflect,stop,...lamps);sky.dispose();scene.environment=null;env.dispose();inside.dispose();}};
 }

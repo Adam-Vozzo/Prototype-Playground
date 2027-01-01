@@ -1,0 +1,108 @@
+/* Glass, LCD and semantic control surfaces only. The housing, legends,
+   controls and the entire moving hinge render in the game WebGL context.
+   The transforms are projected from the model in q6/display.ts. */
+.lb-handset {
+ position:absolute;z-index:1;container:handset / inline-size;
+ --qc-w:min(40cqw,max(280px,39.5cqh),535px);width:var(--qc-w);
+ left:max(5.3cqw,calc(15px + env(safe-area-inset-left)));
+ top:max(2.1cqh,calc(4px + env(safe-area-inset-top)));
+ pointer-events:none;
+}
+.lb-lid,.lb-hand,.lb-game .lb-exterior {
+ transform-origin:0 0;position:absolute;top:0;left:0;
+}
+.lb-lid {
+ width:84cqw;height:min(124cqw,calc(100cqh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+ font-size:1cqw;pointer-events:auto;
+}
+.lb-glass {position:relative;isolation:isolate;overflow:hidden;width:100%;height:100%;border-radius:.83em}
+.lb-glass::before,.lb-glass::after {
+ content:"";position:absolute;inset:0;border-radius:inherit;z-index:3;pointer-events:none;
+}
+.lb-glass::before {
+ background:linear-gradient(122deg,#e8fbff1c,transparent 34% 66%,#d8fff505 71%,#ccf2ff13 75%,transparent 88%),
+ linear-gradient(161deg,#aadeef15,transparent 43%,#0029600c);
+}
+.lb-glass::after {
+ inset:0;border-radius:.68em;
+ box-shadow:inset 0 .33em 1.65em #060c28b8,inset 0 0 .33em #042452,0 0 .15em #85d7ff60;
+}
+.lb-lcd {
+ position:relative;overflow:hidden;isolation:isolate;width:100%;height:100%;display:grid;
+ grid-template-rows:7.1% minmax(0,1fr) max(9%,34px);background:#0f2035;
+ border-radius:.55cqw;font-size:clamp(12.6px,3.96cqw,19px);line-height:1.25;
+}
+/* A colour filter mosaic under the cover glass. Keep the bus gaps much
+   lighter than the subpixels, especially on a very small display. */
+.lb-lcd::after {
+ --pitch:clamp(2px,.64cqw,3px);
+ content:"";pointer-events:none;position:absolute;inset:0;z-index:9;
+ background:
+  linear-gradient(180deg,#09254429 0 19%,transparent 20% 89%,#020d211a 90%),
+  linear-gradient(to right,#ff683e11 0 27%,#00091512 28% 33%,#6eff8f0f 34% 60%,#02091b13 61% 66%,#538cff13 67% 94%,#030a1912 95%);
+ background-size:var(--pitch) var(--pitch);
+}
+.lb-lcd::before {content:"";pointer-events:none;position:absolute;inset:0;z-index:8;background:linear-gradient(105deg,#54cfff08,#74b9d404 61%,#94d3ff0e)}
+.lb-network {
+ display:flex;align-items:center;gap:.32em;padding:0 .65em;
+ background:linear-gradient(#377296,#1b4766 12%,#13344d 52%,#0b283d 53%,#102d48);
+ color:#d3f7ff;border-bottom:1px solid #6be2fe6e;font:700 1em/1 var(--lb-mono);
+ text-shadow:0 1px 0 #0b1124;
+}
+.lb-network b {font:700 .88em/1 Lowbeam,sans-serif;letter-spacing:.05em;margin-right:.35em}
+.lb-network svg {width:auto;height:.91em;filter:drop-shadow(0 1px 0 #14253e)}
+.lb-network svg:first-child {height:1.01em}
+.lb-network i {font-style:normal;font-size:.86em;color:#ffdc75}
+.lb-network time {margin-left:auto;font-size:1.1em;letter-spacing:-.045em}
+.lb-network time+svg {height:.81em;color:#aaffb9}
+.lb-soft {display:grid;grid-template-columns:1fr 1.06fr 1fr;align-items:stretch;background:#17234a}
+.lb-handset .lb-soft button {
+ font-size:1em;font-weight:700;min-height:0;background:linear-gradient(#3f6b9c,#284878 48%,#193762 49%,#254474);
+ color:#eefbff;border-top:1px solid #99dcffb8;box-shadow:inset 1px 0 #afdfff4a,inset -1px 0 #040917ad;
+ text-shadow:0 .1em .08em #070920;
+}
+.lb-handset .lb-soft button:nth-child(2) {color:#fff8c9;background:linear-gradient(#4087ac,#22588b 48%,#163b72 49%,#2b608a)}
+.lb-handset .lb-soft.has-go {grid-template-columns:1fr 1.62fr .9fr}
+.lb-ui .lb-handset .lb-soft .lb-go {font:700 .94em/1 Lowbeam,Arial,sans-serif;white-space:nowrap;color:#251b0d;background:linear-gradient(#fff39c,#f8c54e 48%,#eba331 51%,#ffdb74);padding:0;text-transform:none;text-shadow:0 1px #fff4;font-style:normal;gap:0;letter-spacing:0}
+.lb-ui .lb-handset .lb-soft .lb-go .icon {display:none}
+.lb-ui .lb-handset .lb-soft .lb-go:hover {filter:brightness(1.18)}
+.lb-handset .lb-soft button:is(:hover,.is-dialled) {color:white;background:#29699f;box-shadow:inset 0 -3px #ffce5e}
+
+.lb-hand,.lb-game .lb-exterior {width:100cqw;height:178cqw}
+.lb-ui .lb-handset :is(.lb-cap,.lb-exterior){
+ position:absolute;min-height:0;min-width:0;padding:0;margin:0;background:transparent;
+ border:0;color:transparent;box-shadow:none;touch-action:manipulation;
+}
+.lb-game .lb-handset .lb-exterior:enabled:active {transform:var(--q6-face)}
+.lb-game .lb-handset .lb-exterior {border-radius:2cqw 2cqw 28cqw 28cqw}
+.lb-game .lb-handset .lb-exterior:focus-visible {outline:none}
+.lb-game .lb-handset .lb-exterior:focus-visible::after {
+ content:'';position:absolute;left:27%;top:13.5%;width:46%;height:18%;outline:.6cqw solid #ffd98a;
+}
+.lb-ui .lb-handset .lb-callkeys button {border-radius:48%}
+.lb-pocket,.lb-game .lb-pocket * {pointer-events:none!important}
+.lb-game .lb-handset.is-folded :is(.lb-hand,.lb-lid) {pointer-events:none}
+.lb-game .lb-handset button:focus-visible {outline:2px solid #fffaca;outline-offset:-2px}
+.lb-ui[data-enter] .lb-handset:not(.is-folded) .lb-lcd {animation:lb-pixels .17s ease-out}
+@keyframes lb-pixels {from{filter:contrast(.79) brightness(1.2)}}
+@container lowbeam (max-aspect-ratio:4/5) or ((max-aspect-ratio:1/1) and (max-width:640px)) {
+ .lb-ui .lb-handset {
+  --qc-w:min(91cqw,max(273px,35.4cqh),530px);
+  left:50%;top:max(8px,min(32cqh,calc(100cqh - var(--qc-w) * 1.84 - env(safe-area-inset-bottom))));transform:translateX(-50%);
+ }
+}
+@container lowbeam (max-height:590px) and (aspect-ratio>1/1) {
+ .lb-ui .lb-handset {--qc-w:min(58cqw,max(275px,54cqh));top:max(5px,env(safe-area-inset-top));left:max(3cqw,env(safe-area-inset-left))}
+}
+@container handset (max-width:360px) {
+ .lb-glass .lb-lcd {grid-template-rows:7.5% minmax(0,1fr) max(10.5%,32px)}
+ .lb-apps .lb-app span {font-size:clamp(11px,4.03cqw,14px)}
+ .lb-glass .lb-home {grid-template-rows:16% 7.4% minmax(0,1fr) max(16.5%,43px)}
+ .lb-lcd::after {opacity:.78}
+ .lb-glass .lb-soft button {font-size:.96em}
+}
+@container lowbeam (max-height:385px) and (aspect-ratio>1) {
+ .lb-glass .lb-lcd {grid-template-rows:7.5% minmax(0,1fr) 28px;font-size:12px}
+ .lb-glass .lb-home {grid-template-rows:14% 8% minmax(0,1fr) max(17%,37px)}
+ .lb-ui .lb-glass .lb-app span {font-size:11.5px}
+}

@@ -21,7 +21,7 @@ export function roof(q:number,t:number):P {
 
 // The same curve closes the roof, C-pillars and steep tailgate glass.
 // The wiper linkage also samples rearZ, keeping contact across its stroke.
-function screen(s:number,q:number,v:number,d=0):P {
+export function screen(s:number,q:number,v:number,d=0):P {
   const a=shelf(q,s>0?ends[1]:cowl)
   const p=mid(a,roof(q,s>0?1:0),v)
   if(s>0)p[2]=rearZ(p[0],p[1])+d
@@ -41,10 +41,10 @@ export function windowPoint(s:number,u:number,v:number,d=0):P {
 
 // Set the glass inside a gasket. A narrow channel catches the light at the
 // edge of each pane, with a wider black band on the quarter window.
-function framed(parts:Parts,at:(u:number,v:number,d:number)=>P,a:number,b:number,c:number,d:number,n:number) {
+function framed(parts:Parts,at:(u:number,v:number,d:number)=>P,a:number,b:number,c:number,d:number,n:number,kind:'side'|'front'|'rear'='side') {
   const {black,glass,trim}=parts
   const u0=a+.009,u1=b-.009,v0=c+.021,v1=d-.022
-  glass.skin(n,7,(u,v)=>at(lerp(u0,u1,u),lerp(v0,v1,v),0))
+  glass.pane(n,7,(u,v)=>at(lerp(u0,u1,u),lerp(v0,v1,v),0),kind)
   for(const k of [0,1]) {
     const x=k?u1:u0,z=k?b:a,y=k?v1:v0,w=k?d:c
     black.skin(n,2,(u,v)=>at(lerp(a,b,u),lerp(y,w,v),.006*Math.sin(v*Math.PI)),rubber)
@@ -58,7 +58,7 @@ function windscreens(parts:Parts,s:number) {
   const rear=s>0
   const at=(u:number,v:number,d=0)=>screen(s,2*u-1,v,d)
   const a=rear?.085:.055,b=1-a,c=rear?.064:.056,d=rear?.902:.934
-  framed(parts,at,a,b,c,d,22)
+  framed(parts,at,a,b,c,d,22,rear?'rear':'front')
   for(const k of [0,1]) {
     const i=k?b:a,j=k?d:c
     paint.skin(5,10,(u,v)=>at(lerp(k,i,u),v),0xffffff)

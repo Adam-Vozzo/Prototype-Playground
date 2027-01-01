@@ -1,0 +1,204 @@
+/* Entries use the driver's actual number and body colour. */
+.lb-drivers,.lb-slots {display:grid;gap:3px}
+.lb-drivers button,.lb-slots button {
+ min-height:clamp(43px,5.7cqh,58px);padding:5px 14px;display:grid;align-items:center;
+ grid-template-columns:44px 65px 1fr auto;text-align:left;gap:6px;
+ background:#d6eeff0f;box-shadow:inset 0 1px var(--lb-fine);
+}
+.lb-drivers .lb-number {font-size:16px;justify-self:start}
+.lb-drivers button>span,.lb-slots small {font-size:14px;color:var(--lb-mute)}
+.lb-drivers strong,.lb-slots button>span {font:700 13px/1.18 var(--lb-mono);text-align:right}
+.lb-drivers button:disabled,.lb-slots button:disabled {color:#c3cfd9;opacity:.82;background:#bbdeff06}
+.lb-drivers :disabled .lb-number {opacity:.58}
+.lb-drivers :disabled strong,.lb-slots :disabled span {font-size:12px}
+.lb-drivers button[aria-pressed="true"],.lb-slots button[aria-pressed="true"] {
+ background:linear-gradient(102deg,#493c27,#3e3323);color:var(--lb-accent);
+ box-shadow:inset 3px 0 var(--lb-accent);
+}
+.lb-drivers button[aria-pressed="true"] span,.lb-slots [aria-pressed="true"] small {color:var(--lb-text)}
+.lb-ticket {margin:clamp(10px,2cqh,22px) 0 8px}
+.lb-message {display:flex;gap:16px;align-items:center;background:#09101e;box-shadow:inset 0 0 0 1px var(--lb-fine)}
+.lb-message .lb-portrait {width:25%;min-height:clamp(85px,12cqh,133px);clip-path:polygon(0 0,100% 0,87% 100%,0 100%)}
+.lb-message .lb-number {font-size:18px}
+.lb-message blockquote,.lb-script blockquote {color:var(--lb-text);font-size:17px;font-weight:700;line-height:1.34;text-wrap:pretty}
+.lb-message blockquote {padding:12px 14px 12px 0}
+.lb-message cite {
+ display:block;margin-top:9px;text-transform:uppercase;letter-spacing:.08em;
+ color:var(--lb-signal);font:700 12px/1.3 var(--lb-mono);
+}
+.lb-airline,.lb-bounty,.lb-grade,.lb-ridge-record,.lb-climb {
+ display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;
+}
+.lb-airline {font-size:14px;color:var(--lb-mute);margin:17px 0 10px}
+.lb-airline b:last-child,.lb-climb b:last-child {text-align:right}
+.lb-airline span {
+ position:relative;flex:1;min-width:21px;height:2px;
+ background:repeating-linear-gradient(90deg,#a0b7bf 0 5px,transparent 5px 8px);
+}
+.lb-airline span::before,.lb-airline span::after {
+ content:'';position:absolute;left:0;top:-3px;width:8px;height:8px;
+ border:2px solid var(--lb-signal);background:var(--lb-panel);border-radius:50%;
+}
+.lb-airline span::after {left:auto;right:0;border-color:var(--lb-accent)}
+.lb-bounty {padding-top:10px;border-top:var(--lb-rule);font-size:16px;font-variant-numeric:tabular-nums}
+.lb-bounty strong {color:var(--lb-signal)}
+.lb-bounty+.lb-bounty {margin-top:9px;font-size:14px}
+
+/* Relay schedule and gate order. */
+.lb-slots button {grid-template-columns:58px 1fr auto}
+.lb-slots small {font:700 13px/1 var(--lb-mono)}
+.lb-script {margin:8px 0 12px}
+.lb-script h3 {justify-content:flex-start;gap:9px;font-size:13px;margin-top:0}
+.lb-script .icon {width:20px;height:20px}
+.lb-script blockquote {margin-top:9px}
+.lb-script p,.lb-guide {line-height:1.42;color:#dae5e9;text-wrap:pretty}
+.lb-script strong {color:var(--lb-signal)}
+.lb-pulses {display:flex;gap:4px;height:26px;margin:14px 0}
+.lb-pulses b {
+ flex:1;display:grid;gap:2px;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 3px;
+ background:linear-gradient(90deg,transparent 31%,#a5bcd359 33%,transparent 36% 63%,#a5bcd359 66%,transparent 70%),#1e2b38;
+}
+.lb-pulses i {display:block;grid-column:var(--band);background:var(--lb-signal);box-shadow:0 0 5px #4febbe5c}
+.lb-no-stake {font-size:13px;color:var(--lb-mute);text-align:center;padding:6px 0}
+
+/* Nami Pass. Dusk film and the elevation from the live spline. */
+.lb-ui[data-page="pass"] .lb-sheet {background:linear-gradient(110deg,#10111ffb,#1c1929f7 76%,#17172bed)}
+.lb-pass-tabs {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.lb-pass-tabs button {
+ display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+ padding:12px 14px;line-height:1.2;text-align:left;background:#f1eaff10;
+}
+.lb-pass-tabs button small {font:700 12px/1.25 var(--lb-mono);color:var(--lb-mute)}
+.lb-pass-tabs button strong {font-size:17px}
+.lb-pass-tabs button[aria-pressed="true"] {background-color:#412b31;color:#ffbc88;box-shadow:inset 0 -3px #ffae7a}
+.lb-pass-tabs button[aria-pressed="true"] small {color:#ffe2c6}
+.lb-climb {font-size:14px;margin-top:13px;color:#ffe2c9}
+.lb-climb span {white-space:nowrap;font:700 13px var(--lb-mono);color:var(--lb-mute)}
+.lb-profile {display:block;width:100%;max-height:clamp(76px,14cqh,134px);background:#0e101e}
+.lb-guide {padding:7px 0}
+.lb-grade {
+ display:grid;grid-template-columns:1fr .64fr 1fr;color:#e3dfeb;
+ font-weight:500;font-size:14px;padding:8px 0;border-bottom:var(--lb-rule);
+}
+.lb-grade span:nth-child(2) {font:700 14px var(--lb-mono)}
+.lb-grade span:last-child {text-align:right}
+.lb-grade-won b {color:var(--lb-accent)}
+.lb-grade-won b::after {content:' ✓'}
+.lb-ridge-record {font-size:14px;font-weight:600;color:var(--lb-signal);margin:7px 0}
+.lb-ridge-record .lb-watch {flex:none;font-size:13px;padding:6px 10px;min-height:40px;white-space:nowrap;gap:6px}
+
+/* Pause and race receipts. */
+.lb-ui[data-page="pause"] .lb-rows [data-act="map"] .icon {color:var(--lb-signal)}
+.lb-ui[data-page="result"] .lb-rows {grid-template-columns:repeat(2,minmax(0,1fr))}
+.lb-ui[data-page="result"] .lb-rows>:is(.lb-go,.lb-receipt,.lb-reward,.lb-ridge-record),
+.lb-ui[data-page="result"] .lb-rows:has(.lb-go:nth-last-child(even)) .lb-action:last-child {grid-column:var(--lb-result-span,1/-1)}
+.lb-ui[data-page="result"] .lb-rows .lb-action:not(.lb-go) {font-size:14px;padding-inline:12px;gap:7px}
+.lb-ui[data-page="result"] .lb-bar {justify-content:flex-end;margin-bottom:0}
+.lb-receipt {margin:4px 0 12px}
+.lb-receipt>b {
+ display:block;font:800 clamp(39px,6.2cqh,61px)/1 var(--lb-display);
+ font-variant-numeric:tabular-nums;letter-spacing:-.05em;
+}
+.lb-receipt>strong {
+ display:block;margin:2px 0 12px;color:var(--lb-signal);
+ font:700 15px/1.2 var(--lb-mono);letter-spacing:.015em;
+}
+.lb-receipt>div {
+ display:flex;align-items:center;justify-content:space-between;gap:5px;
+ padding-block:9px;color:#d1dce5;font-weight:600;font-size:15px;border-top:var(--lb-rule);
+}
+.lb-receipt>div:not(.lb-bandlog)>span {font:700 15px/1.2 var(--lb-mono);color:var(--lb-text);text-align:right}
+.lb-receipt>div:last-child>span {color:var(--lb-accent);font-size:17px}
+.lb-reward {position:relative;padding:12px 14px 12px 18px;margin-bottom:8px;background:#173538;color:var(--lb-signal);isolation:isolate}
+.lb-reward::before {
+ content:'';position:absolute;inset:0 auto 0 0;width:5px;
+ background:repeating-linear-gradient(112deg,var(--lb-signal) 0 4px,transparent 4px 6px);
+}
+.lb-reward b {display:block;font-size:16px;line-height:1.2;letter-spacing:.035em}
+.lb-reward small {display:block;margin-top:4px;color:#e1f1ee;font-size:14px;line-height:1.33}
+.lb-receipt .lb-bandlog {gap:3px}
+.lb-bandlog span {
+ flex:1;min-width:12px;display:grid;place-items:center;background:#6d3032;
+ color:#ffe0bd;font:700 12px var(--lb-mono);height:26px;
+}
+.lb-bandlog .lock {background:#1c4b42;color:#a3f3cb}
+.lb-bandlog .centre {background:#a5f1d2;color:#06130c}
+.lb-bandlog .slow {background:#94521e}
+
+@media (hover:hover) {
+ .lb-ui[data-page="pause"] .lb-rows button:not(.lb-go):hover {background:#2b4152;box-shadow:inset 0 0 0 1px #96b5bb}
+}
+@container lowbeam (max-height:745px) {
+ .lb-receipt>div {padding-block:6px}
+ .lb-receipt {margin-bottom:7px}
+ .lb-reward {padding-block:9px;margin-bottom:5px}
+ .lb-grade {padding-block:5px}
+ .lb-pass-tabs button {padding-block:9px}
+ .lb-script {margin:3px 0 7px}
+ .lb-message blockquote,.lb-script blockquote {font-size:16px}
+ .lb-pulses {margin:10px 0}
+ .lb-airline {margin-top:12px}
+ .lb-ridge-record {margin:4px 0}
+ .lb-climb {margin-top:8px}
+ .lb-ui[data-page="pause"] .lb-rows button:not(.lb-go) {min-height:43px}
+}
+@container handset (max-width:490px) {
+ .lb-drivers button,.lb-slots button {padding-inline:9px;font-size:14px;gap:4px}
+ .lb-drivers button {grid-template-columns:32px 46px 1fr auto}
+ .lb-slots button {grid-template-columns:48px 1fr auto}
+ .lb-slots small,.lb-drivers strong,.lb-slots button>span {font-size:12px}
+ .lb-drivers .lb-number {font-size:14px}
+ .lb-drivers button>span {font-size:13px}
+ .lb-drivers :disabled strong,.lb-slots :disabled span {font-size:11px}
+ .lb-message {gap:10px}
+ .lb-message blockquote,.lb-script blockquote {font-size:15px}
+ .lb-message cite {font-size:11px}
+ .lb-airline,.lb-climb {font-size:13px;gap:7px}
+ .lb-no-stake {font-size:12px}
+ .lb-guide,.lb-script p {font-size:14px}
+ .lb-pass-tabs button {padding-inline:9px}
+ .lb-pass-tabs button strong {font-size:15px}
+ .lb-pass-tabs button small {font-size:11px}
+ .lb-ridge-record,.lb-grade,.lb-grade span:nth-child(2) {font-size:13px}
+ .lb-ridge-record .lb-watch {padding-inline:7px}
+ .lb-ui[data-page="result"] .lb-rows .lb-action:not(.lb-go) {padding-inline:9px;gap:6px;font-size:13px}
+ .lb-receipt>div,.lb-receipt>div:not(.lb-bandlog)>span {font-size:13px}
+ .lb-receipt>div:last-child>span {font-size:16px}
+ .lb-receipt>strong {font-size:14px}
+ .lb-bandlog span {font-size:11px}
+ .lb-rows .lb-go {font-size:18px}
+}
+.lb-ui[data-page="pause"] .lb-rows {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.lb-ui[data-page="pause"] .lb-rows :is(.lb-go,.lb-action:last-child:nth-child(even)) {grid-column:1/-1}
+.lb-ui[data-page="pause"] .lb-rows .lb-action:not(.lb-go) {padding:5px;gap:5px;font-size:clamp(13px,3.7cqw,16px)}
+.lb-ui[data-page="pause"] .lb-rows .lb-go {min-height:43px;padding-block:6px}
+.lb-lcd .lb-receipt>b {font-size:clamp(28px,8.95cqw,43px)}
+.lb-lcd .lb-receipt>div {padding-block:6px}
+.lb-lcd .lb-receipt>strong {margin-bottom:6px}
+.lb-lcd .lb-receipt {margin:0 0 7px}
+@container handset (max-width:450px) {
+ .lb-drivers button {min-height:40px}
+ .lb-ticket {margin:3px 0}
+ .lb-message {gap:8px}
+ .lb-message .lb-portrait {min-height:74px}
+ .lb-message blockquote {font-size:14px;line-height:1.28;padding-block:7px}
+ .lb-message cite {margin-top:5px}
+ .lb-airline {margin-block:8px}
+ .lb-bounty {padding-top:6px;font-size:14px}
+ .lb-bounty+.lb-bounty {margin-top:5px}
+ .lb-ui .lb-rows .lb-go {min-height:44px;padding-block:8px}
+ .lb-script .lb-pulses {margin:8px 0;height:22px}
+ .lb-no-stake {padding-top:2px}
+ .lb-pass-tabs button {padding-block:8px}
+ .lb-guide {padding-block:5px}
+}
+@container handset (max-width:360px) {
+ .lb-drivers button {grid-template-columns:27px 39px 1fr auto;padding-inline:5px;gap:3px}
+ .lb-drivers :is(button>span,strong) {font-size:12px}
+ .lb-drivers :disabled strong {font-size:10px}
+ .lb-airline,.lb-climb {gap:4px;font-size:12px}
+ .lb-slots button {padding-inline:5px;grid-template-columns:41px 1fr auto}
+ .lb-lcd .lb-rows .lb-action:not(.lb-go) {font-size:12px;padding-inline:5px;gap:4px}
+ .lb-receipt>div:not(.lb-bandlog)>span,.lb-receipt>div {font-size:12px}
+ .lb-ui[data-page="pause"] .lb-rows .lb-action:not(.lb-go) {font-size:12px}
+}

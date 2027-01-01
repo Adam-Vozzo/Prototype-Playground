@@ -143,17 +143,18 @@ export function stackedLamps() {
         g.strokeStyle='rgba(255,63,47,.22)';g.lineWidth=3;g.stroke()
       }
       g.beginPath();g.roundRect(19,top+10,218,base-top-20,13)
-      g.strokeStyle='#e80f11';g.lineWidth=13;g.stroke()
+      g.strokeStyle='#76051a';g.lineWidth=19;g.stroke()
+      g.strokeStyle='#d61113';g.lineWidth=10;g.stroke()
       g.strokeStyle='#f74226';g.lineWidth=3;g.stroke()
       g.fillStyle='#f33216';g.fillRect(32,base-31,192,6)
     }
     g.restore()
   }
-  const lit=['#ff4625','#eb110e','#ac050a','#580511','#370516']
-  chamber(10,148,['#8f4b0e','#78330c','#431807'])
+  const lit=['#ff9d61','#ff3822','#e80c0d','#ae0b13','#640515','#460614','#310718','#270713']
+  chamber(10,148,['#d37c24','#9c5119','#501e09'])
   chamber(165,384,lit,true)
   chamber(401,617,lit,true)
-  chamber(639,758,['#6b6057','#433d36','#211d20'])
+  chamber(639,758,['#a5a097','#726e66','#353330'])
   return map
 }
 

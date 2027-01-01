@@ -3,6 +3,7 @@ import type { HoodCuts } from './hood-cut'
 import { bell, lerp, mid, sides, spline, step } from './loft'
 import type { Batch, P } from './loft'
 import type { Parts } from './finishes'
+import { doorPull } from './door-pull'
 import type { DoorCuts, Cut } from './door-cut'
 import { TOBI_BODY } from './tobi-spec'
 
@@ -54,7 +55,7 @@ export const doorEdge:Cut={inside:'leaf',
 
 function flank(parts:Parts,s:number,cuts:DoorCuts) {
   const right=cuts.right(s)
-  const {paint,black,trim,metal}=parts
+  const {paint,black,trim}=parts
   const zs=[ends[0],-1.592,-1.535,-1.501,-.68,-.617,-.44,-.21,0,.24,.477,.635,.751,1.594,ends[1]]
   const arc=[.372,.369,.365,.357,.342,.327,.304,.281,.246,.208,.173,.126,.065,0]
   const offsets=[...arc.map(d=>-d),...arc.slice(0,-1).reverse()]
@@ -80,15 +81,15 @@ function flank(parts:Parts,s:number,cuts:DoorCuts) {
       const h=Math.min(shoulder(zz)-.004,y+t*(1-q**3))
       return side(s,zz,h,d)
     }
-    const n=offsets.length-1
+    const n=offsets.length-1,inner=z===frontZ?.466:.531
     black.skin(n,5,(u,v)=>{
       const [t,d]=[[.041,-.005],[.037,.006],[.032,.015],[.008,.021],[0,.014],[0,-.046]][Math.round(v*5)]
       return lip(u,t,d)
     },(_,v)=>v<.24?0x303744:v>.9?0x0f1118:0x232933)
-    black.skin(n,3,(u,v)=>mid(lip(u,0,-.039),[s*.527,arch(Math.abs(offsets[Math.round(u*n)])),z+offsets[Math.round(u*n)]],v),0x0e1118)
+    black.skin(n,3,(u,v)=>mid(lip(u,0,-.039),[s*inner,arch(Math.abs(offsets[Math.round(u*n)])),z+offsets[Math.round(u*n)]],v),0x0e1118)
     black.skin(n,1,(u,v)=>{
       const d=offsets[Math.round(u*n)]
-      return [s*.531,lerp(.142,arch(Math.abs(d)),v),z+d]
+      return [s*inner,lerp(.142,arch(Math.abs(d)),v),z+d]
     },0x0c1015)
     for(const end of sides){
       const caps=(u:number,v:number):P=>{
@@ -131,15 +132,18 @@ function flank(parts:Parts,s:number,cuts:DoorCuts) {
   right('leaf',()=>{
     const seam=(f:(t:number)=>P)=>black.rail(14,f,.0022,0x2c2926)
     seam(t=>side(s,lerp(-.64,.64,t),threshold,.003))
-    for(const end of sides)seam(t=>{
-      const y=lerp(threshold,shoulder(end>0?.59:-.703),t)
-      return side(s,edgeZ(end,y),y,.003)
-    })
-    const handle=side(s,.492,.67,.004)
-    black.pod(handle,[.018,.024,.108],rubber,.4,12)
-    trim.pod(side(s,.491,.678,.021),[.014,.012,.093],iron,.52,12)
-    metal.rod(side(s,.623,.664,0),side(s,.623,.664,.008),.011,0xa4a6aa,9)
-    black.rod(side(s,.623,.664,.008),side(s,.623,.664,.009),.005,rubber,6)
+    for(const end of sides){
+      const top=shoulder(edgeZ(end,shoulder(end>0?.59:-.703)))
+      // The last 36 mm fold into the glass. Follow the same stations as
+      // the stamped shoulder so the door gap cannot cut through its crown.
+      const stations=[threshold,.245,.282,.34,.45,.56,.62,.67,top-.064,
+        top-.054,top-.038,top-.029,top-.015,top-.007,top]
+      seam(t=>{
+        const y=stations[Math.round(t*14)]
+        return side(s,edgeZ(end,y),y,.0036)
+      })
+    }
+    doorPull(parts,(z,y,d)=>side(s,.492+z,.67+y,d),2)
   })
   for(let i=0;i<3;i++){
     const z=.763+.011*i,h=.737-.022*i
@@ -272,7 +276,7 @@ export function tobiPanels(parts:Parts,cuts:DoorCuts,hood:HoodCuts) {
   bonnet(parts,hood)
   underfloor(parts,2)
   cuts.mark('omit',()=>{
-    for(const s of sides)parts.black.box([s*.544,.397,.038],[.082,.418,3.203],0x0a0e13)
+    for(const s of sides)parts.black.box([s*.446,.397,.038],[.04,.418,3.203],0x0a0e13)
     parts.black.box([0,.328,0],[1.27,.125,1.531],0x0f1319)
   })
 }
