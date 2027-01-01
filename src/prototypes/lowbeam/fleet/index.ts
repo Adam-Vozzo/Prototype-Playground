@@ -22,9 +22,24 @@ export type FleetCar = {
   brake: number;
   /** Metres per second. */
   speed: number;
+  /** Stable traffic identity, independent of draw order and camera. */
+  id?: number;
+  /** Local left = -1, off = 0, local right = 1. */
+  signal?: number;
   /** Fraction retained when a trailing vehicle obstructs a chase lens. */
   visibility?: number;
 };
+
+// Each flasher relay has a slightly different period. Sample the same
+// filament rise and decay when paused, seeking or returning to the mirror.
+function flasher(car:FleetCar,seconds:number) {
+  if(!car.signal) return 0;
+  const id=car.id??0;
+  const period=.663+(id%9)*.008;
+  const cycle=seconds/period+id*.381966;
+  const t=(cycle-Math.floor(cycle))*period;
+  return Math.sign(car.signal)*Math.max(0,Math.min(1,t/.035,(period*.56-t)/.066));
+}
 
 function dynamic(count:number, width:number) {
   return new THREE.InstancedBufferAttribute(new Float32Array(count*width),width)
@@ -53,7 +68,7 @@ export function createFleet(scene:THREE.Scene,capacity:number) {
     const geometry=panels.build();
     const traffic=dynamic(capacity,4);
     geometry.setAttribute('traffic',traffic);
-    const coverage=dynamic(capacity,1);
+    const coverage=dynamic(capacity,2);
     geometry.setAttribute('coverage',coverage);
     const mesh=new THREE.InstancedMesh(geometry,material,capacity);
     mesh.name='Traffic • '+shape.label;
@@ -90,7 +105,7 @@ export function createFleet(scene:THREE.Scene,capacity:number) {
       const {shape,mesh,traffic,colors}=batch;
       const index=mesh.count++;
       mesh.setMatrixAt(index,car.matrix);
-      batch.coverage.setX(index,car.visibility??1);
+      batch.coverage.setXY(index,car.visibility??1,flasher(car,seconds));
       color.setHex(car.paint);
       // Courier vans keep their high-visibility ivory paint with a fleet tint.
       if(car.kind===4) color.lerp(fleetWhite,.66);

@@ -12,7 +12,7 @@ export function nightMaterial(atlas: THREE.Texture) {
       attribute vec4 finish;
       attribute float sheen;
       attribute vec4 traffic;
-      attribute float coverage;
+      attribute vec2 coverage;
       varying vec4 vFinish;
       varying vec4 vState;
       varying vec3 vBody;
@@ -35,7 +35,10 @@ export function nightMaterial(atlas: THREE.Texture) {
         vNormal = normal;
         vBody = position;
         vFinish = finish;
-        vState = vec4(traffic.xyz,coverage);
+        vState = vec4(traffic.xyz,coverage.x);
+        // Speed is only needed on the wheels. Reuse that channel for the
+        // matching lens, keeping roof markers and amber fog lamps steady.
+        if(finish.w == ${surface.turn}.) vState.z=max(0.,sign(position.x)*coverage.y);
         vDetail = vec3(uv,sheen);
         // Only the lamps around the player are actual scene lights. Keep their
         // hue and direction on close passes, fading to the road sample at range.
@@ -98,6 +101,42 @@ export function nightMaterial(atlas: THREE.Texture) {
       float ribs(float v){
         float aa=fwidth(v);
         return (fract(v)-.5)*(1.-smoothstep(.15,.88,aa));
+      }
+      // Closest approach of the inward glass ray to a shape in the car.
+      // Both seats stay in place through pane edges and UV seams.
+      vec3 closest(vec3 p, vec3 eye, vec3 radii){
+        vec3 q=p/radii, d=eye/radii;
+        return q-d*max(0.,dot(q,d)/dot(d,d));
+      }
+      float silhouette(vec3 p, vec3 eye, vec3 radii, float aa){
+        vec3 d=closest(p,eye,radii);
+        return 1.-smoothstep(.82-aa,1.12+aa,dot(d,d));
+      }
+      float seatBack(vec3 p, vec3 eye, float aa){
+        // The cushions have flatter faces and softer corners than the head.
+        vec3 rest=closest(p,eye,vec3(.124,.064,.049));
+        p.z-=p.y*.18;
+        eye.z-=eye.y*.18;
+        vec3 pad=closest(p+vec3(0.,.35,0.),eye,vec3(.218,.306,.079));
+        rest*=rest;
+        pad*=pad;
+        float edge=min(dot(rest,rest),dot(pad,pad));
+        float shade=1.-smoothstep(.64-aa,1.47+aa,edge);
+        return shade*(1.-.48*smoothstep(.72,1.89,dot(p,eye)));
+      }
+      float cabin(vec3 p, vec3 eye, vec3 rest, float range){
+        if(rest.x<.01 || range>48.) return 0.;
+        float aa=.08+.016*range;
+        vec3 front=p-rest;
+        float seats=max(seatBack(front,eye,aa),seatBack(p-rest*vec3(-1.,1.,1.),eye,aa));
+        vec3 driver=front+vec3(.017,-.059,.182);
+        driver.z+=driver.y*.18;
+        eye.z+=eye.y*.18;
+        float head=silhouette(driver,eye,vec3(.093,.118,.109),aa);
+        float neck=silhouette(driver+vec3(0.,.118,-.016),eye,vec3(.061,.093,.072),aa);
+        float shoulders=silhouette(driver+vec3(.003,.297,-.009),eye,vec3(.219,.162,.121),aa);
+        float occupant=max(head,max(neck,shoulders))*(1.-.48*smoothstep(.72,1.89,dot(driver,eye)));
+        return max(seats*.56,occupant*.89)*(1.-smoothstep(24.,48.,range));
       }
       float highlight(vec4 fixture, vec3 r) {
         vec3 dir=fixture.xyz*inversesqrt(max(dot(fixture.xyz,fixture.xyz),.001));
@@ -181,18 +220,14 @@ export function nightMaterial(atlas: THREE.Texture) {
         }
         vec3 col=(base*lit+gloss)*ao;
         if(part==${surface.glass}) {
-          bool side=abs(n.x)>.69;
-          vec2 q=vec2(side ? st.x-.68 : abs(st.x-.5)-.255,st.y);
-          float heads=1.-smoothstep(.042,.083,length(max(abs(q-vec2(0.,.641))-vec2(.028,.071),0.)));
-          float seats=1.-smoothstep(.068,.12,length(max(abs(q-vec2(0.,1.02))-vec2(.072,.11),0.)));
-          float inside=(side && p.z>1.115)||p.z>2.18 ? 0. : max(heads,seats);
-          float shade=(1.-.72*inside)*(.27+.73*ridge(q.y-.45,.53));
+          float inside=cabin(p,eye,vFinish.rgb,range);
+          float shade=(1.-.78*inside)*(.30+.70*ridge(st.y-.48,.61));
           float defrost=ribs(st.y*13.)*.0045*smoothstep(.48,.83,n.z);
-          col=vec3(.009,.016,.024)*shade+defrost+gloss*(.41+.84*edge);
+          col=vec3(.012,.02,.031)*shade+defrost+gloss*(.41+.84*edge);
           col+=warm*lamp*ridge(r.y-.16,.09)*.041;
         }
         if(part==${surface.lantern}||part==${surface.lampPrint}) col=base*vec3(1.06,1.04,.91);
-        if(part>=${surface.tail}&&part<=${surface.marker}) {
+        if((part>=${surface.tail}&&part<=${surface.marker})||part==${surface.turn}) {
           // Moulded optical ribs, a darker border and a bright filament.
           vec2 q=abs(st*2.-1.);
           float bevel=1.-smoothstep(.72,1.,max(q.x,q.y));
@@ -200,7 +235,13 @@ export function nightMaterial(atlas: THREE.Texture) {
           float prism=ribs(st.x*13.)*.23+ribs(st.y*6.)*.23;
           float reflectance=(.58+.36*bevel+filament*.72+prism)*(.51+.49*sat(dot(eye,n)));
           if(part==${surface.beam}) col=base*(1.34+1.98*bevel+6.91*filament)*reflectance;
-          if(part==${surface.amber}) col=base*(.18+.14*filament)*reflectance;
+          if(part==${surface.amber}||part==${surface.turn}) {
+            col=base*(.18+.14*filament)*reflectance;
+            if(part==${surface.turn}) {
+              vec3 amber=vec3(3.46,.432,.008)+vec3(3.2,.65,.04)*filament;
+              col+=amber*(vState.z*reflectance);
+            }
+          }
           if(part==${surface.marker}) col=base*(.42+brake*.48)*reflectance;
           if(part==${surface.tail}||part==${surface.stop}){
             float a=part==${surface.tail}?2.31:.057;

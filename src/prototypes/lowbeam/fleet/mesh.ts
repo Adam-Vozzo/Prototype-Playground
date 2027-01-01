@@ -22,11 +22,12 @@ export function unit(x: number, y: number, z: number): Point {
 export const surface = {
   enamel: 0, plain: 1, glass: 2, metal: 3, print: 4, wheel: 5,
   tail: 6, stop: 7, beam: 8, amber: 9, marker: 10, lantern: 11, plate: 12,
-  corrugated: 13, checker: 14, lampPrint: 15,
+  corrugated: 13, checker: 14, lampPrint: 15, turn: 16,
 } as const;
 
-// Tint, surface code, amount of reflected light. Tints become linear once at construction.
-export type Finish = readonly [number, number, number];
+// Tint, surface code and gloss. Glass reuses the three tint channels for
+// the position of the driver's headrest, shared across all its windows.
+export type Finish = readonly [number, number, number, Point?];
 export const coat = {
   body: [0xffffff, surface.enamel, .85],
   recess: [0xbec0c1, surface.enamel, .42],
@@ -49,6 +50,7 @@ export const coat = {
   stop: [0xfe1308, surface.stop, .40],
   head: [0xfff4df, surface.beam, .34],
   amber: [0xff8b20, surface.amber, .34],
+  turn: [0xff8b20, surface.turn, .34],
   marker: [0xff1809, surface.marker, .36],
   reflector: [0x941e13, surface.plain, .42],
   clear: [0xc4beb0, surface.metal, .55],
@@ -132,13 +134,14 @@ export class Panels {
     const first = this.vertices.length / stride;
     const mapped = f[1]>=surface.glass && f[1]!==surface.metal && f[1]!==surface.corrugated &&
       f[1]!==surface.checker && f[1]!==surface.lantern;
+    const tintR=f[3]?.[0]??tint.r, tintG=f[3]?.[1]??tint.g, tintB=f[3]?.[2]??tint.b;
     const points = [a, b, c, d];
     for (let i = 0; i < 4; i++) {
       if((i===1&&!abc)||(i===3&&!acd)) continue;
       const p = points[i];
       const n = normals?.[i];
       this.vertices.push(p[0],p[1],p[2],n?.[0] ?? faceNormal.x,n?.[1] ?? faceNormal.y,n?.[2] ?? faceNormal.z,
-        tint.r,tint.g,tint.b,f[1],f[2],
+        tintR,tintG,tintB,f[1],f[2],
         mapped ? uv?.[i][0] ?? (i===1||i===2 ? rect[2] : rect[0]) : 0,
         mapped ? uv?.[i][1] ?? (i<2 ? rect[1] : rect[3]) : 0);
     }

@@ -119,10 +119,12 @@ function rearBeam(m:Panels,s:Shape) {
   for(const k of sides) {
     m.box(.654*k,.612,3.515,.113,.557,.183,coat.iron);
     m.box(.876*k,.741,3.575,.581,.273,.128,coat.seal);
+    const xEnd=1.168*k;
+    m.patch([xEnd,.809,3.524],[xEnd,.809,3.626],[xEnd,.703,3.626],[xEnd,.703,3.524],coat.turn,side(k));
     for(let i=0;i<3;i++) {
       const x=k*(.709+.167*i);
       badge(m,1,3.641,x,.744,.161,.18,coat.reflector);
-      badge(m,1,3.644,x,.756,.143,.13,i===2?coat.amber:coat.tail);
+      badge(m,1,3.644,x,.756,.143,.13,i===2?coat.turn:coat.tail);
       badge(m,1,3.645,x,.684,.139,.02,i===0?coat.clear:coat.marker);
     }
     badge(m,1,3.700,.887*k,.375,.234,.043,coat.reflector);
