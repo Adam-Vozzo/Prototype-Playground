@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Leg } from '../core/leg';
 import { clamp } from '../core/rng';
 import { NOISE, shared } from '../paint/materials';
-import { BEYOND, fxUniforms, layer, PAINT_OUT } from './brush';
+import { fxUniforms, layer, PAINT_OUT } from './brush';
 import { IN, locateIn } from './sprites';
 
 /** Where the brush was a moment ago: the last point, which way the stroke ran, which way the brush faced. In one array so nothing is allocated per point. */
@@ -41,9 +41,10 @@ export class Trails {
     const ix = new THREE.BufferAttribute(this.index, 1); ix.setUsage(THREE.DynamicDrawUsage); this.geo.setIndex(ix);
     const m = layer('trails', true, /* glsl */ `
 precision highp float; in vec4 aU; in vec4 aP; out vec4 vU; out vec4 vP; out float vNear; uniform float uHazeDensity;
-${BEYOND}
-void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v; // It begins on the lamp itself, clear of the bumper below; an arm's length on, it hangs behind the car like the rest of the wet.
-  if (aU.w < 0.5) { float z = min(v.z + 0.45, -0.2); gl_Position.z = mix(-(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w, beyond(position, aP.w, gl_Position), aU.w * 2.5); } }`, /* glsl */ `
+void main() { vU = aU; vP = aP; vec4 v = viewMatrix * vec4(position, 1.0); float d = length(v.xyz); vNear = smoothstep(0.8, 2.6, d) * exp(-d * uHazeDensity * 0.5); gl_Position = projectionMatrix * v;
+  // It hangs in the air between the lamp and you, so it crosses the bumper: never send it behind the car, or it seems to start underneath.
+  if (aU.w < 0.5) { float z = min(v.z + 0.45 - aU.w, -0.2); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; }
+}`, /* glsl */ `
 precision highp float; in vec4 vU; in vec4 vP; in float vNear; uniform float uElectric, uWet;
 ${NOISE}${PAINT_OUT}
 void main() {
