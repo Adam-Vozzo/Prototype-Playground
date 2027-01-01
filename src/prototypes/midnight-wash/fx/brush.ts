@@ -96,6 +96,7 @@ void main() {
   // A glow low over the road is gone by the time its card would be cut off by it.
   if (kind == ${S.HALO}.0 || kind == ${S.DISC}.0) vFoot = (iRoad.z + dot(w - iAt.xyz, uRoadUp)) / max(0.15, min(size * 0.55, iRoad.z * 0.9));
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
+  if (kind == ${S.HALO}.0 && iRoad.z > 4.0) { vec4 at = projectionMatrix * viewMatrix * vec4(iAt.xyz, 1.0); vAlpha *= 1.0 - smoothstep(0.5 - 0.3 * uRush, 1.05 - 0.25 * uRush, at.y / max(at.w, 0.1)); } // a street lamp leaving over the top goes quietly, sooner at speed
   // Dust from a knock stays where it is; so does smoke squeezed against a wall.
   bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.SHEET}.0 || kind == ${S.FAN}.0 || kind == ${S.AIR}.0 || kind == ${S.SWISH}.0; // air and water never pass in front of a car · a wide sheet would sink into a banked road
   if (ours) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
