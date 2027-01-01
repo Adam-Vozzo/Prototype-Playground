@@ -48,7 +48,7 @@ export function limb(m: Mesher, pts: number[][], sides = 5, v0 = 0): void {
 }
 
 /** Cedar: a straight bare trunk, then heavy hanging masses that narrow to a soft point. 26–34 triangles… */
-export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, near: boolean, floor?: (x: number, z: number, size: number) => number): void {
+export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, near: boolean, floor?: (x: number, z: number, size: number, y?: number) => number): void {
   const seed = r.next(), c = tone(GREEN.sugi, r);
   if (!near) { card(m, x, y + h * 0.5 - 0.5, z, h * 0.25, h * 0.5, r.pick(LEAF.SUGI), c, seed, 0, 1, 0, 0.12); return; }
   const rad = 0.012 * h + r.range(0, 0.1), lx = r.range(-0.4, 0.4), lz = r.range(-0.4, 0.4), bare = h * r.range(0.3, 0.44);
@@ -58,12 +58,12 @@ export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: numb
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1), a = turn + i * 2.4, w = h * 0.12 * Math.pow(1 - t, 0.62) + 0.5, R = w * (i === n - 1 || i === 0 ? 0 : 0.62), nx = Math.cos(a), nz = Math.sin(a), size = (w * 0.86 + 0.75) * r.range(0.9, 1.15);
     const cx = x + lx * 0.8 + nx * R, cz = z + lz * 0.8 + nz * R, cy = y + bare + (h - bare) * t * 0.96 + size * 0.25;
-    card(m, cx, floor ? Math.max(cy, floor(cx, cz, size) + size) : cy, cz, size, size * 1.05, r.pick(LEAF.CEDAR), c, seed, nx * 0.85, 0.15 + t * 0.7, nz * 0.85, 0.12);
+    const cell = r.pick(LEAF.CEDAR), up = floor ? Math.max(cy, floor(cx, cz, size, cy - size) + size) : cy; if (up < 1e8) card(m, cx, up, cz, size, size * 1.05, cell, c, seed, nx * 0.85, 0.15 + t * 0.7, nz * 0.85, 0.12);
   }
 }
 
 /** Camphor, oak, maple: a leaning trunk that forks, crowned with overlapping round masses. */
-export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, color: Rgb, o: { lean?: [number, number]; near?: boolean; cells?: readonly number[]; /** Lowest a leaf may hang at (x, z), in world height: keeps the road clear. */ floor?: (x: number, z: number, size: number) => number } = {}): void {
+export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: number, color: Rgb, o: { lean?: [number, number]; near?: boolean; cells?: readonly number[]; /** Lowest a leaf may hang at (x, z), in world height: keeps the road clear. Given how low it hangs now, Infinity means it's better left out than lifted that far. */ floor?: (x: number, z: number, size: number, y?: number) => number } = {}): void {
   const seed = r.next(), c = tone(color, r), [lx, lz] = o.lean ?? [r.range(-1, 1), r.range(-1, 1)];
   if (o.near === false) { stand(m, x, y - 0.4, z, h * 0.52, h * 0.52, r.pick(LEAF.TREE), c, seed, 0.15); return; }
   const fork = [x + lx * 0.35, y + h * 0.42, z + lz * 0.35], rad = 0.028 * h, top = [x + lx, y + h * 0.66, z + lz], cells = o.cells ?? LEAF.BROAD, wide = h * 0.4;
@@ -73,17 +73,17 @@ export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: num
   const turn = r.next() * 6.3;
   for (let i = 0; i < 3; i++) {
     // Boughs bend up out of the fork and end inside the leaves.
-    const a = turn + i * 2.1, ex = top[0]! + Math.cos(a) * wide * 0.5, ez = top[2]! + Math.sin(a) * wide * 0.5, ey = Math.max(top[1]! + r.range(-0.2, 1), o.floor ? o.floor(ex, ez, 1) + 1.6 : -1e9), mx = lerp(fork[0]!, ex, 0.42) + r.range(-0.3, 0.3), mz = lerp(fork[2]!, ez, 0.42) + r.range(-0.3, 0.3);
-    limb(m, [[fork[0]!, fork[1]! - 0.2, fork[2]!, rad * 0.62], [mx, lerp(fork[1]!, ey, 0.62), mz, rad * 0.4], [ex, ey, ez, rad * 0.16]], 4, 3);
+    const a = turn + i * 2.1, ex = top[0]! + Math.cos(a) * wide * 0.5, ez = top[2]! + Math.sin(a) * wide * 0.5, e0 = top[1]! + r.range(-0.2, 1), ey = Math.max(e0, o.floor ? o.floor(ex, ez, 1, e0 - 1.6) + 1.6 : -1e9), mx = lerp(fork[0]!, ex, 0.42) + r.range(-0.3, 0.3), mz = lerp(fork[2]!, ez, 0.42) + r.range(-0.3, 0.3);
+    if (ey < 1e8) limb(m, [[fork[0]!, fork[1]! - 0.2, fork[2]!, rad * 0.62], [mx, lerp(fork[1]!, ey, 0.62), mz, rad * 0.4], [ex, ey, ez, rad * 0.16]], 4, 3);
   }
   // Leaves gather where the boughs part, or the trunk would end in mid-air.
-  for (const k of [0, 1]) { const size = h * 0.17, a = turn + k * 3.1, cx = fork[0]! + Math.cos(a) * size * 0.35, cz = fork[2]! + Math.sin(a) * size * 0.35, y0 = fork[1]! + size * (0.35 + k * 0.5); card(m, cx, o.floor ? Math.max(y0, o.floor(cx, cz, size) + size) : y0, cz, size, size * 0.9, r.pick(cells), c, seed, Math.cos(a) * 0.5, 0.1, Math.sin(a) * 0.5, 0.12); }
+  for (const k of [0, 1]) { const size = h * 0.17, a = turn + k * 3.1, cx = fork[0]! + Math.cos(a) * size * 0.35, cz = fork[2]! + Math.sin(a) * size * 0.35, y0 = fork[1]! + size * (0.35 + k * 0.5); const cell = r.pick(cells), up = o.floor ? Math.max(y0, o.floor(cx, cz, size, y0 - size) + size) : y0; if (up < 1e8) card(m, cx, up, cz, size, size * 0.9, cell, c, seed, Math.cos(a) * 0.5, 0.1, Math.sin(a) * 0.5, 0.12); }
   const n = Math.round(13 + h * 0.35);
   for (let i = 0; i < n; i++) {
     // Spread evenly over a squashed ball; the underside stays thin so boughs show.
     const v = 1 - (1.62 * (i + 0.5)) / n, q = Math.sqrt(1 - v * v), a = turn + i * 2.399, nx = Math.cos(a) * q, nz = Math.sin(a) * q, size = h * r.range(0.13, 0.19);
     const px = top[0]! + nx * wide * 0.86, py = top[1]! + v * h * 0.24, pz = top[2]! + nz * wide * 0.86;
-    card(m, px, o.floor ? Math.max(py, o.floor(px, pz, size) + size * 0.94) : py, pz, size, size * 0.94, r.pick(cells), c, seed, nx * 0.8, 0.25 + v * 0.7, nz * 0.8, 0.18);
+    const cell = r.pick(cells), up = o.floor ? Math.max(py, o.floor(px, pz, size, py - size * 0.94) + size * 0.94) : py; if (up < 1e8) card(m, px, up, pz, size, size * 0.94, cell, c, seed, nx * 0.8, 0.25 + v * 0.7, nz * 0.8, 0.18);
   }
 }
 

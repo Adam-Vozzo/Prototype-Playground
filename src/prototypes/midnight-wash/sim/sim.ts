@@ -33,7 +33,7 @@ import { CAR_LENGTH, CAR_WIDTH, DT, Rig, drive, newCar, reach } from './car';
 import type { Seen } from './driver';
 import { Law } from './law';
 import { neutral } from './mods';
-import { Rival, type RivalSkill } from './rival';
+import { ASK, Rival, type RivalSkill } from './rival';
 import { across, along, linked, nose } from './road';
 import { SLIP, Traffic, type Npc } from './traffic';
 
@@ -61,6 +61,8 @@ const SWAY = 0.7;
 const DUELLING: Record<PlaceId, number> = { bayshore: 1, inner: 3, coast: 2, touge: 2.2 };
 /** Nerve a second for whoever is well behind in a race. */
 const CHASE = 7;
+/** The last stretch before a fork, metres: the signs come up, and nobody asks you for a race. */
+const LAST = 700;
 const SHOW = roadFrame(), HERE = roadFrame();
 /** What contacts() measured, for one(). Numbers handed over as arguments a hundred times a frame are garbage a moment later; these stay put. */
 const N = { gap: 0.5, dd: 0.5, l: 0.5, w: 0.5, mass: 0.5, wide: 0.5, long: 0.5, tow: 0.5 };
@@ -490,9 +492,11 @@ export class Sim {
     }
     if (!r) return;
     if (r.mood === 'wait') {
-      if (gap > 12 && gap < 110 && !r.asked && linked(r.car.leg, c.leg)) {
-        r.asked = true; r.car.flash = 0.8;
-        if (c.leg.spec.kind === 'boss') this.begin(r); else this.events.push({ t: 'challenge', rival: r.car.id });
+      // Once as you go by, once more when it's caught up, and that's all. Never with the fork coming up: that's enough to think about.
+      const boss = c.leg.spec.kind === 'boss', again = r.asked === 1 && !r.refused && r.asking > ASK.again && gap < 45;
+      if (gap > 12 && gap < 110 && (!r.asked || again) && linked(r.car.leg, c.leg) && (boss || c.s < c.leg.length - LAST)) {
+        r.asked++; r.asking = 0; r.car.flash = 0.8;
+        if (boss) this.begin(r); else this.events.push({ t: 'challenge', rival: r.car.id });
       }
       if (input.flash && gap > -75 && gap < 110 && r.mood === 'wait') this.begin(r);
       return;
@@ -522,7 +526,7 @@ export class Sim {
   /** Gantries, forks and the join onto the next leg. */
   private cross(): void {
     const c = this.car, L = this.leg;
-    if (!this.told && L.next.length && c.s > L.length - 700) { this.told = true; this.events.push({ t: 'fork', options: L.next.map((n) => n.spec) }); }
+    if (!this.told && L.next.length && c.s > L.length - LAST) { this.told = true; this.events.push({ t: 'fork', options: L.next.map((n) => n.spec) }); }
     if (!L.next.length) { if (c.s >= L.length - 2 && !this.over) { if (this.duel.on) this.settle(this.duel.you >= this.duel.them); this.over = true; } return; }
     if (c.s < L.length) return;
     const n = L.next.length > 1 ? L.next[c.d < 0 ? 0 : 1]! : L.next[0]!;

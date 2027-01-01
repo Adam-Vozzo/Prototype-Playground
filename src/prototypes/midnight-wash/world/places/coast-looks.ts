@@ -1,8 +1,8 @@
 import type { Leg } from '../../core/leg';
-import { railOut, type Shore } from './coast-shore';
+import { railOut, type Lone, type Shore } from './coast-shore';
 
 /** Something with a light on it: where it stands (d metres right of the road's middle, y in the world) and from how far off you'd point at it. */
-interface Look { x: number; z: number; y: number; s: number; far: number; /** Only counts within this much of dead ahead. */ wide?: number }
+export interface Look { x: number; z: number; y: number; s: number; far: number; /** Only counts within this much of dead ahead. */ wide?: number }
 const STEP = 20, EYE = 2.2;
 
 /**
@@ -40,15 +40,14 @@ export class Looks {
   gap(from: number, to: number): [number, number] { let best: [number, number] = [0, 0], a = -1; for (let i = from; i <= to; i++) { if (i < to && !this.lit[i]) { if (a < 0) a = i; } else if (a >= 0) { if (i - a > best[1] - best[0]) best = [a, i]; a = -1; } } return best; }
   // ── What each kind of thing looks like from the road.
   village(from: number, to: number): Look[] { const l: Look[] = []; for (let s = from + 12; s < to - 8; s += 24) l.push(this.at(s, -this.P.sea as -1 | 1, 9, 3, 135)); return l; }
-  inn(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 8.4, 3.5, 230)]; }
-  cottage(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 6.4, 2, 95)]; }
+  lone(kind: Lone, s: number): Look[] { const land = -this.P.sea as -1 | 1; return [kind === 'inn' ? this.at(s, land, 8.4, 3.5, 200) : kind === 'bath' ? this.at(s, land, 11, 5, 200) : kind === 'yard' ? this.at(s, land, 6, 3, 120) : this.at(s, land, 6.4, 2, 95)]; }
   small(s: number): Look[] { return [this.at(s, -this.P.sea as -1 | 1, 2.6, 1.6, 45)]; }
-  boat(s: number): Look[] { return [{ ...this.at(s, this.P.sea, BOAT, 2.5, 190, true), wide: 0.4 }]; }
+  boat(s: number): Look[] { return [{ ...this.at(s, this.P.sea, BOAT, 5, 260, true), wide: 0.5 }]; }
   lanterns(from: number, to: number): Look[] { const l: Look[] = []; for (let s = from + 8; s < to; s += 24) l.push(this.at(s, -this.P.sea as -1 | 1, 1.1, 5, 150)); return l; }
   row(from: number, to: number): Look[] { return [this.at((from + to) / 2, this.P.sea, 4.2, 3, 100)]; }
-  sight(kind: string, s: number, out: number): Look[] { return kind === 'harbour' ? [-22, 0, 22].map((a) => this.at(s + a, this.P.sea, out + 7, 4, 150, true)) : kind === 'light' ? [this.at(s, this.P.sea, out, 18.5, 260, true)] : kind === 'gate' ? [this.at(s, this.P.sea, out, 4, 140, true)] : kind === 'boat' ? this.boat(s) : []; }
+  sight(kind: string, s: number, out: number): Look[] { return kind === 'harbour' ? [-22, 0, 22].map((a) => this.at(s + a, this.P.sea, out + 7, 4, 150, true)) : kind === 'light' ? [this.at(s, this.P.sea, out, 18.5, 260, true)] : kind === 'gate' ? [this.at(s, this.P.sea, out, 4, 140, true)] : kind === 'boat' ? this.boat(s) : kind === 'platform' ? [-12, 0, 12].map((a) => ({ ...this.at(s + a, this.P.sea, out, 2.9, 190, true), wide: 0.4 })) : kind === 'mole' ? [{ ...this.at(s, this.P.sea, out, 4.5, 210, true), wide: 0.4 }] : []; }
   /** Room on the water for a boat: clear of the causeway and of whatever else stands out there. */
-  water(s: number): boolean { return s > 80 && s < this.leg.length - 80 && !this.leg.inTunnel(s) && [-14, 0, 14].every((a) => Math.abs(railOut(this.leg, s + a) - BOAT) > 20) && this.P.sights.every((q) => Math.abs(q.s - s) > (q.kind === 'harbour' ? 110 : 70)); }
+  water(s: number): boolean { return s > 80 && s < this.leg.length - 80 && !this.leg.inTunnel(s) && [-14, 0, 14].every((a) => Math.abs(railOut(this.leg, s + a) - BOAT) > 20) && this.P.sights.every((q) => Math.abs(q.s - s) > (q.kind === 'harbour' ? 110 : q.kind === 'stacks' ? 50 : 150)); }
 }
 /** Metres out the squid boats lie, past the railway. */
 export const BOAT = 72;

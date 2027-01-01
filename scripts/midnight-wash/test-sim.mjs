@@ -179,6 +179,18 @@ if (!only || only === 'kinds') {
   console.log(`Got away, first act: ${all('early')}   last act: ${all('late')}   (novice / decent / sharp; meant to be about 50 / 80 / 90, then 30 / 60 / 75)\n`);
   check(away('novice', 'early') > 40 && away('novice', 'early') < 65, 'novices and the police, first act: ' + away('novice', 'early')); check(away('decent', 'early') > 65, 'decent drivers and the police, first act: ' + away('decent', 'early'));
   check(away('novice', 'late') > 15 && away('novice', 'late') < away('novice', 'early') - 5, 'novices and the police, last act: ' + away('novice', 'late')); check(away('decent', 'late') > 48 && away('decent', 'late') < 78, 'decent drivers and the police, last act: ' + away('decent', 'late'));
+  // Somebody you went by wants a race. Say nothing and it asks once more, from your mirrors; never a third time, never with the fork coming up, and not if you've left it behind.
+  { let met = 0, twice = 0, more = 0, late = 0, chance = 0, pest = 0;
+    for (const place of ALL) for (const who of ['novice', 'decent', 'sharp']) for (let i = 0; i < 6; i++) for (const leave of [false, true]) {
+      const sim = new Sim(night(leg('a', 300 + i * 7, place, 'duel', { rival: 'r', length: 5000 }), [leg('l', 4, place), leg('r', 5, place)]), { ...BASE_STATS }, () => skill({}), i), D = new Driver({ ...PILOTS[who] }, new Rng(i)), c = sim.car; let asks = 0;
+      for (let t = 0; t < 150 && !sim.over && c.leg.spec.id === 'a'; t += 1 / 60) {
+        c.body = 100; sim.advance(1 / 60, D.step(c, sim.seen(c), 1 / 60, sim.rig)); const r = sim.rival; if (r && asks && !leave && Math.abs(along(c) - along(r)) < 70) chance += 1 / 60;
+        for (const e of sim.events) if (e.t === 'challenge') { asks++; if (c.s > c.leg.length - 700) late++; if (leave) { if (asks === 1) c.s += 170; else pest++; } }
+      }
+      if (!leave) { if (asks) met++; if (asks > 1) twice++; if (asks > 2) more++; }
+    }
+    console.log(`Waiting rivals: ${met} of 72 asked, ${twice} asked again, the chance stays ${(chance / Math.max(1, met)).toFixed(0)} s\n`);
+    check(met >= 70, `only ${met} of 72 waiting rivals asked for a race`); check(twice >= 48, `only ${twice} of 72 asked a second time`); check(!more, `${more} asked a third time`); check(!late, `${late} asked with the fork coming up`); check(!pest, `${pest} asked again after being left behind`); check(chance / Math.max(1, met) > 15, 'the chance to race is gone too soon'); }
   // Always 96: with a dozen, bosses once went from 8 wins to 2 over three versions and it passed for luck.
   const rounds = [], FIGHTS = 96; for (let i = 0; i < FIGHTS; i++) { const sim = new Sim(night(leg('a', 500 + i, 'bayshore', 'boss', { rival: 'r', length: 4200 }), [leg('l', 3, 'inner'), leg('r', 4, 'coast')]), { ...BASE_STATS }, () => skill({ rounds: 2, top: 62 }), i); rounds.push(run(sim, i % 2 ? 'sharp' : 'decent', { max: 300, salt: 12, until: (s, o) => o.win !== null })); }
   console.log(`Bosses (2 rounds): won ${rounds.filter((o) => o.win).length}/${FIGHTS}, ${mean(rounds.map((o) => o.duelT)).toFixed(0)} s, ${mean(rounds.map((o) => o.rounds)).toFixed(1)} rounds lost by the boss before the end\n`); { const won = rounds.filter((o) => o.win).length; check(won >= 32, `bosses are too strong: ${won} of ${FIGHTS} won, at least 32`); check(won <= 70, `bosses are pushovers: ${won} of ${FIGHTS} won`); }

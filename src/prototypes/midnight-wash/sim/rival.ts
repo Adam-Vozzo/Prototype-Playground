@@ -40,8 +40,8 @@ export class Rival {
   /** 'wait' cruising · 'race' · 'done' beaten, easing off · 'gone' won, off into the night. */
   mood: 'wait' | 'race' | 'done' | 'gone' = 'wait';
   since = 0;
-  /** Asked for a race and not been answered. */
-  asked = false;
+  /** How often it's asked for a race on this road (twice at most), how long ago, and whether it's taken the hint: you left it behind, or didn't answer twice. */
+  asked = 0; asking = 0; refused = false;
   private pressure = 0; private slip = 0; private slipKind = 0; private from = 0; private move = 0; private moveFor = 0; private burst = 0; private patience = 0;
   /** Behind you: 1 in your wake, 2 going by, for this much longer, on this side. */
   private plan = 0; private planFor = 0; private hot = false; private clear = true;
@@ -138,8 +138,13 @@ export class Rival {
     D.branch = c.leg === you.leg || c.leg === you.leg.from ? (c.leg === you.leg ? sim.heading() : you.leg.twin && you.leg.offset > 0 ? 1 : 0) : null;
     let boost = false;
     if (this.mood === 'wait') {
-      // Out for a drive. If you go by without a word, it may have one for you.
-      D.manner.brave = 0.6; D.cap = this.asked && gap < -14 ? Math.min(c.stats.top, you.speed + 5) : 31; D.wish = c.leg.lane(0); D.wishWeight = 0.5;
+      // Out for a drive, until you go by. Then it puts its foot down, tucks in behind and asks again. It drives there: leave it standing and it stays there.
+      D.manner.brave = 0.6; D.cap = 31; D.wish = c.leg.lane(0); D.wishWeight = 0.5; c.nerve = Math.min(55, c.nerve + (2 + 3.2 * K.nerve) * dt);
+      if (this.asked && !this.refused) {
+        this.asking += dt; const back = -gap;
+        if (this.asking > (this.asked > 1 ? ASK.again : ASK.chase) || back > ASK.left || !near) this.refused = true;
+        else if (back > 0) { D.manner.brave = 0.87 * Math.sqrt(K.corner); D.cap = Math.max(20, you.speed + clamp((back - 28) * 0.3, -5, 14)); D.wish = back < 60 ? you.d : null; D.wishWeight = 0.3; boost = back > 40 && c.nerve > (c.boosting ? 0 : 12) && D.limit > c.speed + 3; }
+      }
     } else if (this.mood === 'done') { D.manner.brave = 0.6; D.cap = Math.max(17, 34 - this.since * 5); D.wish = c.leg.lane(0); D.wishWeight = 0.5; }
     else if (this.mood === 'gone') { c.stats.top *= 1.06; boost = this.since < 3; }
     else {
@@ -177,6 +182,8 @@ export class Rival {
     this.rig.worn = damp(this.rig.worn, 0, 3, dt);
   }
 }
+/** Asking for a race: not again before so many seconds, nor if it can't catch you up in so many, nor once you're so many metres off. */
+export const ASK = { again: 11, chase: 30, left: 150 };
 /** Cornering on nerve: × how close to the limit it goes, and nerve a second. */
 const PUSH = { brave: 1.16, cost: 9 };
 const silent = (): void => {}, F = roadFrame();
