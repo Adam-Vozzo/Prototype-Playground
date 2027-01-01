@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { route } from './route.ts';
+import { LANE, route } from './route.ts';
 import type { MeshWriter } from './roadworks.ts';
 import { headLight, type createRoad } from './road.ts';
 
@@ -168,6 +168,32 @@ export function createSigns(scene:T.Scene,road:ReturnType<typeof createRoad>,gra
    if(paired){board(-2.64,6.85,main);board(3.68,5.52,sub);}
    else board(0,main>=10&&main<=14?8.66:7.38,main);
  }
+ function laneSignals(g:MeshWriter,s:number){
+   const vaulted=s>=408*12, lid=vaulted?6.38:6.1;
+   function hanger(x:number,base:number){
+     // Match tunnelSection's ellipse. Recess the shoe far enough to seat
+     // both edges on the sloping concrete facets, even on the outer lane.
+     const roof=vaulted?4.31+2.96*Math.sqrt(1-(x/6.93)**2):6.49;
+     const socket=roof-.05;
+     g.box(x,roof-.02,s,.19,.12,.22,posts);
+     g.box(x,(base+socket)*.5,s,.09,socket-base,.11,frame);
+   }
+   if(!vaulted){
+     // Span below the Narrows extraction grille. The four hangers land
+     // on the slab between its flanges and the lighting trays.
+     g.box(0,6.16,s,8.3,.09,.16,posts);
+     for(const x of [-4.03,-1.72,1.72,4.03])hanger(x,6.18);
+   }
+   for(const x of [-LANE,0,LANE]){
+     for(const pin of [x-.38,x+.38]){
+       if(vaulted)hanger(pin,lid+.02);
+       g.box(pin,lid+.015,s,.18,.05,.19,posts);
+     }
+     g.box(x,lid-.48,s,1.28,.96,.24,back);
+     g.box(x,lid-.48,s-.125,1.216,.79,.04,posts);
+     place(s-.15,x,lid-.48,1.16,.73,22);
+   }
+ }
  function draw(g:MeshWriter,a:number,z:number){
    for(const [s,m,b] of gantries)if(s>=a&&s<z)gantry(g,s,m,b);
    const tunnel=route.tunnel(a);
@@ -180,11 +206,7 @@ export function createSigns(scene:T.Scene,road:ReturnType<typeof createRoad>,gra
      place(a-1.1,0,7.61,6.89,1.91,a<4000?4:7);
    }
    if(tunnel){
-     if(route.block(a)%2===0)for(const lane of [-1,0,1]){
-       const x=lane*3.65;
-       g.box(x,5.9,a+30,1.36,.96,.24,back);
-       place(a+29.85,x,5.9,1.16,.73,22);
-     }
+     if(route.block(a)%2===0)laneSignals(g,a+30);
      for(const k of [-1,1]){
        const s=a+(k<0?41:113);
        g.box(k*6.78,2.12,s,.29,2.21,2.15,back);

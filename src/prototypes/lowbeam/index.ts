@@ -1,4 +1,5 @@
 import type { MountFn } from '../../types.ts';
+import { Presentation } from './presentation.ts';
 import { setBusy } from '../../lib/feedback.ts';
 import { useStyles } from '../../lib/dom.ts';
 import css from './style.css?inline';
@@ -20,17 +21,16 @@ import {Recorder,PassFilm} from './ridge/recording.ts';
 import { Drive, chooseCar,drivers, presets, FIXED, idle, type Mode, upgrades, sec } from './drive.ts';
 import { tuning,build } from './settings.ts';
 import { load } from './save.ts';
-import { warning } from './storage.ts';
+import { warning, type Tier } from './storage.ts';
 import { createWorld, defaults } from './world.ts';
 import { createGauges } from './gauges.ts';
-import { DriveKeys,stickInput } from './controls.ts';
+import { DriveKeys,stickInput,drivingPad } from './controls.ts';
 import { welcome, stow } from './identity/flip.ts';
 import { displayPhone } from './identity/q6/display.ts';
 import { phoneKey, pressKey } from './identity/handset.ts';
 import { paints, renderMenu, syncDrive, type Page } from './menu.ts';
 import { soundtrack,stations } from './sound.ts';
 
-const padIds=['gamepad','standard'];
 export const mount:MountFn=async(root,ctx)=>{
  const {signal}=ctx;
  useStyles(css+walking,signal);
@@ -73,7 +73,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  const audio=soundtrack(opt,signal);
  host.addEventListener('lb-contact',e=>audio.handset((e as CustomEvent).detail),{signal});
  const hud=createGauges(dial);
- const cadence=new Cadence();
+ const cadence=new Cadence(),presentation=new Presentation();
  let touch=false,usingPad=false;
  const driveKeys=new DriveKeys(),stepInput=idle();
  function useInput(kind:'keys'|'touch'|'pad'){
@@ -96,6 +96,8 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  let chart:ReturnType<typeof import('./freeway/map/index.ts').openMap>|undefined;
  let service:ReturnType<typeof import('./freeway/service.ts').openService>|undefined;
  let pullIn:HTMLButtonElement|undefined;
+ let parkedAt:'garage'|'meet'|undefined;
+ let previousTrip:{tape:Tape;gate:'garage'|'meet';inbound:boolean;destination?:number}|undefined;
  let tape=new Tape(),lap:Lap|undefined,best:Lap|undefined;
  let recorder:Recorder|undefined,print:PassFilm|undefined;
  const reel=()=>print??tape;
@@ -108,14 +110,20 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  let padButtons:number[]=[],padDirection=0,padHold=0,rear=false;
  const keys=new Set<string>(),fingers=new Map<number,string>();
  const telemetry={frames:0,time:0,fps:0,sim:0,draw:0,peak:0};
- function note(msg:string){
+ function note(msg:string,receiver?:'camera'|'radio'){
+   if(receiver)status.dataset.receiver=receiver;
+   else delete status.dataset.receiver;
    status.textContent=msg;notified=performance.now()+1800;
  }
+ let storage:Tier='local';
  function persist(){
-   const message=warning(save());
-   if(message)note(message);
+   // Saves may be temporary in offline viewers. Show that in the phone's
+   // pause, settings and receipt sheets, away from the car and the road.
+   storage=save();
+   return storage;
  }
  function release(){
+   presentation.clear();
    walk?.clear();
    rear=false;host.removeAttribute('data-rear');keys.clear();fingers.clear();driveKeys.reset();
    for(const b of panel.querySelectorAll('.lb-held'))b.classList.remove('lb-held');
@@ -126,8 +134,13 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    const device=panel.querySelector<HTMLElement>('.lb-handset');
    if(!device)return;
    const w=panel.clientWidth||1,h=panel.clientHeight||1;
-   const above=device.offsetLeft+device.offsetWidth>w*.68;
-   world.menuRoom(above?0:(device.offsetLeft+device.offsetWidth)/w,above?1-device.offsetTop/h:0);
+   const bounds=device.getBoundingClientRect(),frame=panel.getBoundingClientRect();
+   const edge=(bounds.right-frame.left)/w;
+   const above=edge>.68;
+   // Reserve the projected crown as well as the LCD. Centred handsets use
+   // translateX, so offsetLeft alone would include half a phone too much.
+   const crown=bounds.top-frame.top-bounds.width*.056;
+   world.menuRoom(above?0:edge,above?1-crown/h:0);
  }
  const reframe=new ResizeObserver(framePhone);
  reframe.observe(panel);
@@ -148,7 +161,6 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      pullIn.className='lb-pullin'+(touch?' is-touch':'');
      pullIn.dataset.act='pullin';
      pullIn.innerHTML='<kbd>'+(usingPad?'RB':'E')+'</kbd><span></span>';
-     panel.append(pullIn);
      syncPullIn();
    }
    if(next==='tune'&&!garageTaught){
@@ -161,6 +173,12 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      if(!previous&&!openingFrame)welcome(panel);
    }
    const sheet=panel.querySelector<HTMLElement>('.lb-sheet');
+   if(sheet&&storage!=='local'&&(page==='pause'||page==='settings'||page==='result')){
+     const state=document.createElement('p');
+     state.className='lb-rest';
+     state.textContent=warning(storage);
+     sheet.append(state);
+   }
    if(repeat&&sheet)sheet.scrollTop=prev;
    if(focus)panel.querySelector<HTMLButtonElement>('[data-act="'+focus+'"]')?.focus({preventScroll:true});
    if(sheet&&focus?.startsWith('rival-')){
@@ -184,12 +202,16 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    const current=world;
    opening=openingRoad=true;release();drag=-1;panel.inert=true;
    const button=panel.querySelector<HTMLButtonElement>('[data-act="cruise"]');
-   const label=button?.querySelector('span');
    if(button)setBusy(button,true);
-   if(label)label.textContent='Opening…';
-   else note('Opening roads…');
+   const phone=panel.querySelector<HTMLElement>('.lb-handset');
+   // Close during loading, so even a cached launch starts out with a clear
+   // road. Keyboard events continue to be sampled throughout the fold.
+   const delay=phone?stow(phone,host):0;
+   const folded=delay?new Promise<void>(resolve=>window.setTimeout(resolve,delay)):undefined;
+   const hint=window.setTimeout(()=>{if(openingRoad&&!signal.aborted)note('Opening roads…');},720);
    try{
-     await current.prepareNetwork();
+     await Promise.all([current.prepareNetwork(),folded]);
+     host.querySelector('.lb-pocket')?.remove();
      if(locked||current!==world||signal.aborted||!current.network)return;
      race('cruise',0,false,false,fromMeet?'meet':'quay');
      last=performance.now();
@@ -200,29 +222,21 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
        if(testing)console.error(error);
      }
    }finally{
+     clearTimeout(hint);
      opening=openingRoad=false;
      if(!locked)panel.inert=false;
    }
  }
  function syncPullIn(){
    if(!pullIn)return;
-   const trip=drive.freeway!;
-   const stop=trip.arrival;
-   let label=stop?.kind==='vista'?'Take photo':stop?.name;
-   let hint=false;
-   if(!drive.fuel)label=touch?'Free tow':'Empty · Free tow';
-   else if(trip.forecourt){
-     hint=!trip.canStop(drive);
-     const limit=opt.units?'50 mph':'80 km/h';
-     if(!hint)label=touch?'Service':'Pull in · Night Owl';
-     else if(drive.x>=0)label=touch?'Fuel left':'Fuel · Keep left';
-     else if(drive.speed>80/3.6)label=touch?'Fuel '+limit:'Fuel · Slow to '+limit;
-     else label=touch?'Fuel left':'Fuel · Left in '+(opt.units?Math.round(trip.toPump*3.28084/10)*10+' ft':Math.round(trip.toPump/10)*10+' m');
-   }
-   pullIn.hidden=!label;
-   pullIn.disabled=hint;
-   (pullIn.firstElementChild as HTMLElement).hidden=hint;
-   if(label&&pullIn.lastElementChild!.textContent!==label)pullIn.lastElementChild!.textContent=label;
+   const trip=drive.freeway;
+   if(!trip||service||!trip.canStop(drive)){pullIn.remove();return;}
+   const towing=trip.canTow(drive);
+   if(!towing&&!trip.visit.stopped){pullIn.remove();return;}
+   const price=trip.quote(drive);
+   const label=towing?(price?'Tow · ¥'+price:'Free tow'):'Pump 02';
+   if(!pullIn.isConnected)panel.append(pullIn);
+   if(pullIn.lastElementChild!.textContent!==label)pullIn.lastElementChild!.textContent=label;
  }
  function closeService(){
    if(!service)return;
@@ -230,31 +244,46 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    drive.freeway!.leave(drive);
    panel.hidden=panel.inert=dial.hidden=false;
    release();
-   padButtons=navigator.getGamepads?.().find(p=>p?.connected)?.buttons.map(b=>b.value)??[];
+   padButtons=drivingPad()?.buttons.map(b=>b.value)??[];
    if(drive.fuel)drive.message('MERGE RIGHT   /   CHECK TRAFFIC',3.6);
    tape.mark(drive);
    last=performance.now();lastDraw=0;
    syncPullIn();
  }
- function pullOver(){
-   const trip=drive.freeway;
-   if(!trip||page!=='drive'||service)return;
-   if(trip.canStop(drive)&&world.network&&trip.dock(drive)){
-     release();status.textContent='';audio.wake();
-     panel.inert=panel.hidden=dial.hidden=true;
-     service=world.network.openService(host,drive,{pad:usingPad,touch,motion:opt.motion},job=>{
-       audio.service(job);
-       persist();lastDraw=0;
-     },closeService);
-     lastDraw=0;
-     persist();
+ function pullOver(auto=false,accepted?:number){
+   const trip=drive.freeway,network=world.network;
+   if(!trip||!network||page!=='drive'||service||photo||chart)return;
+   const stop=auto?trip.arrival:undefined;
+   if(auto)trip.visit.pending=undefined;
+   if(stop&&stop.kind!=='fuel'){
+     if(stop.kind==='vista'){tape.mark(drive);shoot();return;}
+     if(stop.kind!=='garage'&&stop.kind!=='meet')return;
+     parkedAt=stop.kind;
+     previousTrip={tape,gate:parkedAt,inbound:trip.inbound,destination:trip.target?.id};
+     drive.bank();persist();enter(true);
+     invoke(parkedAt==='garage'?'tune':'overlook');
      return;
    }
-   const stop=trip.arrival;
-   if(!stop)return;
-   if(stop.kind==='vista'){shoot();return;}
-   drive.bank();persist();enter(true);
-   invoke(stop.kind==='garage'?'tune':'overlook');
+   if(!trip.canStop(drive))return;
+   if(trip.canTow(drive)&&accepted===undefined){
+     release();status.textContent='';panel.inert=true;
+     service=network.callRecovery(host,drive,!!opt.units,fare=>{
+       service?.dispose();service=undefined;panel.inert=false;
+       release();last=performance.now();lastDraw=0;
+       padButtons=drivingPad()?.buttons.map(b=>b.value)??[];
+       if(fare!==undefined)pullOver(false,fare);
+     });
+     return;
+   }
+   if(!trip.dock(drive,accepted))return;
+   release();status.textContent='';audio.wake();
+   panel.inert=panel.hidden=dial.hidden=true;
+   service=network.openService(host,drive,{pad:usingPad,touch,motion:opt.motion},job=>{
+     audio.service(job);
+     persist();lastDraw=0;
+   },closeService);
+   lastDraw=0;
+   persist();
  }
  function closeMap(){
    if(!chart)return;
@@ -262,7 +291,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    dial.hidden=page!=='drive';
    chart.dispose();chart=undefined;
    release();
-   padButtons=navigator.getGamepads?.().find(p=>p?.connected)?.buttons.map(b=>b.value)??[];
+   padButtons=drivingPad()?.buttons.map(b=>b.value)??[];
    last=performance.now();lastDraw=0;
  }
  function openMap(){
@@ -290,13 +319,23 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    paused=false;opponent=undefined;
    const paid=drive.fee;
    drive=new Drive(profile,id,mode);
+   // Banking at a workshop ends the earnings leg. Keep the recording and
+   // route across that break, including a new car or a change of paint.
+   let continuing:Tape|undefined;
    if(network){
-     const trip=world.network!.createTrip(profile);
-     trip.start(drive,network==='meet'?trip.places.find(p=>p.kind==='meet'):undefined);
+     const trip=world.network!.createTrip(profile,opt.outbound===1);
+     const gate=network==='meet'?'meet':parkedAt;
+     trip.start(drive,gate?trip.places.find(p=>p.kind===gate):undefined);
+     if(gate&&previousTrip?.gate===gate&&previousTrip.inbound===trip.inbound&&drive.recoverySite===undefined){
+       const target=trip.places.find(p=>p.id===previousTrip?.destination);
+       if(target)trip.select(target);
+       continuing=previousTrip.tape;
+     }
+     parkedAt=previousTrip=undefined;
    }
    if(pair)drive.join();
    if(retry)drive.fee=paid;
-   playback=undefined;tape=new Tape();
+   playback=undefined;tape=continuing??new Tape();
    print=undefined;recorder=mode==='ridge'?new Recorder():undefined;
    lap=mode==='ridge'?new Lap(id):mode==='time'?new Lap():undefined;
    best=mode==='ridge'?Lap.best(profile.runs[id].time,id):mode==='time'?Lap.best(profile.records[5]):undefined;
@@ -305,13 +344,13 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      if(drive.racing)recorder?.cue(drive.time,kind,strength,pan);
      audio.cue(kind,strength,pan);
    };
-   drive.begin(retry);carry=0;spin=0;world.orbit(0);
+   drive.begin(retry);continuing?.mark(drive);carry=0;spin=0;world.orbit(0);
    show('drive');persist();
  }
  function switchCamera(){
    opt.cam=(opt.cam+1)%4;
    syncDrive(panel,drive,opt);
-   note(['Chase view','Low chase','Cockpit','Bumper view'][opt.cam]);persist();
+   persist();note(['Chase view','Low chase','Cockpit','Bumper view'][opt.cam],'camera');
  }
  function syncFrame(){
    const slider=panel.querySelector<HTMLInputElement>('[data-playhead]');
@@ -344,7 +383,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    if(!opt.music)opt.music=defaults().music;
    audio.wake();persist();
    syncDrive(panel,drive,opt);
-   note('Q6   /   '+stations[opt.station]);
+   note('Q6   /   '+stations[opt.station],'radio');
  }
  function pause(){
    if(page!=='drive')return;
@@ -355,7 +394,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  }
  function stopWalk(){
    world.hero.setHood(0);world.hero.setDoor(0);walk?.dispose();walk=undefined;panel.hidden=false;panel.inert=false;
-   release();padButtons=navigator.getGamepads?.().find(p=>p?.connected)?.buttons.map(b=>b.value)??[];
+   release();padButtons=drivingPad()?.buttons.map(b=>b.value)??[];
    world.orbit(0);spin=0;lastDraw=0;
  }
  function selectStage(id:number){
@@ -426,7 +465,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      back(){stopWalk();show('tune','walk');},
      road(){
        const shade=walk?.ride&&opt.motion;
-       stopWalk();opt.cam=2;void roam();
+       stopWalk();opt.cam=2;parkedAt='garage';void roam();
        if(shade){
          const curtain=document.createElement('div');curtain.className='lb-ignition';host.append(curtain);
          curtain.addEventListener('animationend',()=>curtain.remove(),{once:true});
@@ -445,7 +484,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    panel.inert=true;walk?.freeze(true);
    photo=openCamera(host,street,world,replay||drive,page==='tune'||!!walk?.roof,()=>{
      photo=undefined;panel.inert=!!walk;walk?.freeze(false);lastDraw=0;last=performance.now();
-     padButtons=navigator.getGamepads?.().find(p=>p?.connected)?.buttons.map(b=>b.value)??[];
+     padButtons=drivingPad()?.buttons.map(b=>b.value)??[];
      if(audible&&!document.hidden)audio.wake();
    },walk?.player,walk?.roof?.state);
  }
@@ -465,11 +504,10 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  }
  function settle(){
    if(!drive.finish||(page!=='drive'&&page!=='pause'))return;
-   const saved=save();
+   const saved=persist();
    // Keep the car and its fitted parts at the moment of crossing, even if
    // the player opens the garage and changes cars before the photo.
    drive=drive.snapshot();paused=false;opponent=drive.runOut();show('result');
-   if(warning(saved))note(warning(saved));
    if(lap&&drive.record&&saved!=='none'){
      lap.duration=drive.time;
      if(!lap.save())note('Personal best saved without a ghost.');
@@ -581,8 +619,8 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      if(page==='result'&&!opt.music)opt.music=defaults().music;
      audio.wake();persist();
      if(page==='result'){enter(true);note('Q6   /   '+stations[id]);}else show('settings',act);
-   }else if(k==='quality'||k==='cam'||k==='units'||act==='reset-opt'){
-     if(k==='quality'||k==='cam'||k==='units')opt[k]=id;
+   }else if(k==='quality'||k==='cam'||k==='units'||k==='outbound'||act==='reset-opt'){
+     if(k==='quality'||k==='cam'||k==='units'||k==='outbound')opt[k]=id;
      else Object.assign(opt,defaults());
      persist();show('settings',act);
    }
@@ -755,14 +793,14 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      input.steer=+held.has('R')- +held.has('L');
    }
    rear=page==='drive'&&(keys.has('KeyQ')||keys.has('rear-Enter')||keys.has('rear-Space')||fingers.size>0&&Array.from(fingers.values()).includes('rear'));
-   const gp=navigator.getGamepads?.()?.find(g=>g&&g.connected&&(padIds.includes(g.mapping)||g.buttons.length>=12));
+   const gp=drivingPad();
    if(!gp){if(usingPad)useInput('keys');padButtons=[];return input;}
    const values=gp.buttons.map(b=>b.value);
    const pressed=(i:number)=>values[i]>.5&&!(padButtons[i]>.5);
    if(values.some((_,i)=>pressed(i))||gp.axes.some(x=>Math.abs(x)>.22))useInput('pad');
    if(pressed(8)&&drive.freeway&&(page==='drive'||page==='pause')){openMap();return input;}
    if(page==='drive'){
-     if(pressed(5)&&drive.freeway&&(drive.freeway.arrival||drive.freeway.canStop(drive))){padButtons=values;pullOver();return input;}
+     if(pressed(5)&&drive.freeway&&drive.freeway.canStop(drive)){padButtons=values;pullOver();return input;}
      const stick=gp.axes[0]||0;
      if(Math.abs(stick)>.085&&!fingers.size)input.steer=stickInput(stick);
      input.gas=Math.max(input.gas,values[7]||0);input.brake=Math.max(input.brake,values[6]||0);
@@ -844,7 +882,12 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      while(carry>=FIXED){
        driveKeys.sample(control,now-(carry-FIXED)*1000,stepInput);
        if(drive.racing){tape.record(drive,stepInput);lap?.sample(drive);recorder?.sample(drive);}
+       presentation.before(drive);
        drive.step(stepInput);carry-=FIXED;
+       if(drive.freeway?.arrival){
+         carry=0;pullOver(true);
+         return;
+       }
      }
      if(drive.finish){settle();return;}
      syncPullIn();
@@ -880,7 +923,11 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    if(!moving&&!handset.active&&now-lastDraw<(fixed?100:32))return;
    const before=performance.now();
    const drawTime=fixed?0:elapsedDraw*(replay?rate:1);
-   world.render(viewed,drawTime,!driving&&!replay&&!paused&&page!=='result',page==='tune',driving?best:undefined,page==='list',undefined,false,driving&&rear);
+   const picture=driving?presentation.sample(drive,carry/FIXED):viewed;
+   // Both trailing views turn to show the space behind the car in R.
+   // The cabin stays in the driver's seat. Q always checks the other way.
+   const lookingBack=(driving||replay)&&((driving&&rear)!==(viewed.reverse&&opt.cam<2));
+   world.render(picture,drawTime,!driving&&!replay&&!paused&&page!=='result',page==='tune',driving?best:undefined,page==='list',undefined,false,lookingBack);
    if(openingFrame){
      openingFrame=false;host.inert=false;intro.classList.add('lb-depart');
      welcome(panel,true);
@@ -890,7 +937,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    }
    handset.draw(now);
    lastDraw=now;
-   if(driving){host.toggleAttribute('data-rear',rear);hud.draw(drive,opt,touch,best,rear);}
+   if(driving){host.toggleAttribute('data-rear',lookingBack);hud.draw(picture,opt,touch,best,lookingBack);}
    telemetry.frames++;telemetry.time+=elapsedDraw;telemetry.sim+=before-simStart;
    telemetry.draw+=performance.now()-before;telemetry.peak=Math.max(telemetry.peak,raw*1000);
    if(telemetry.time>=1){telemetry.fps=telemetry.frames/telemetry.time;telemetry.time=0;telemetry.frames=0;telemetry.draw=0;telemetry.sim=0;}

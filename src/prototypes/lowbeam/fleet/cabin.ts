@@ -7,7 +7,7 @@ const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 
 // A single surface for the glass, rubber surround and pillars. The openings have
 // their own normals and reflected light rolls across the crowned windscreen.
-function pane(m:Panels, pos:Skin, out:Point, vertical:boolean, chrome:boolean) {
+function pane(m:Panels, pos:Skin, out:Point, vertical:boolean, chrome:boolean, glass:Finish) {
   const edge=vertical?.017:.025;
   const pad=vertical?.03:.052;
   const u0=edge, u1=1-edge, v0=pad, v1=1-pad;
@@ -34,7 +34,7 @@ function pane(m:Panels, pos:Skin, out:Point, vertical:boolean, chrome:boolean) {
   for(let i=0;i<columns;i++) for(let j=0;j<2;j++) {
     const a=lerp(u0,u1,i/columns), b=lerp(u0,u1,(i+1)/columns);
     const c=lerp(v0,v1,j/2), d=lerp(v0,v1,(j+1)/2);
-    m.patch(pos(a,d),pos(b,d),pos(b,c),pos(a,c),coat.windows,out,
+    m.patch(pos(a,d),pos(b,d),pos(b,c),pos(a,c),glass,out,
       [i/columns,1-(j+1)/2,(i+1)/columns,1-j/2],[normal(a,d),normal(b,d),normal(b,c),normal(a,c)]);
   }
 }
@@ -95,7 +95,14 @@ function roofGear(m:Panels,s:Shape) {
   }
 }
 
+// Right-hand front headrests in the same metre coordinates as the shell.
+const rests:Point[]=[
+  [.419,1.108,.02],[.418,1.114,.018],[.427,1.15,.008],
+  [.423,1.125,.017],[.468,1.539,-.907],[.535,1.97,-2.42],
+];
+
 export function cabin(m:Panels,s:Shape) {
+  const glazing:Finish=[...coat.windows,rests[s.kind]];
   const van=s.kind===4,truck=s.kind===5;
   const {w,waist,height,inset,screen,brow,crown,hatch}=s;
   const top=height-.068, base=waist+.001;
@@ -141,16 +148,28 @@ export function cabin(m:Panels,s:Shape) {
       strip(t=>close(t)-d1,close,i===stops.length-1?coat.body:post);
       if(van&&i===2) {
         strip(t=>open(t)+d0,t=>close(t)-d1,coat.body);
-        const at=(z:number,v:number):Point=>[sign*(width(v)+.009),lerp(base,top,v),z];
-        const z0=sign===1?1.946:-.315,z1=sign===1?-.315:1.946;
-        m.patch(at(z0,.712),at(z1,.712),at(z1,.226),at(z0,.226),coat.vinyl,out,vanTile);
-        m.patch(at(.952,.918),at(.963,.918),at(.963,.032),at(.952,.032),coat.seal,out);
+        // The vanTile emblem and wordmark sit on either side of the
+        // sliding door's trailing edge. Leave the folded steel exposed.
+        const join=.987;
+        const at=(z:number,v:number,d=.01):Point=>[sign*(width(v)+d),lerp(base,top,v),join+z];
+        const [u0,v0,u1,v1]=vanTile;
+        const cut=lerp(u0,u1,.528);
+        const graphic=(a:number,b:number,u:number,v:number)=>{
+          m.patch(at(sign*a,.712),at(sign*b,.712),at(sign*b,.226),at(sign*a,.226),
+            coat.vinyl,out,[u,v0,v,v1]);
+        };
+        graphic(1.03,.017,u0,cut);
+        graphic(-.017,-.925,cut,u1);
+        for(const [a,b] of [[.032,.48],[.48,.918]]) {
+          m.patch(at(-.007,b,.004),at(.007,b,.004),at(.007,a,.004),at(-.007,a,.004),coat.seal,out);
+          m.patch(at(-.016,b),at(-.007,b,.004),at(-.007,a,.004),at(-.016,a),coat.recess,out);
+        }
       } else {
         const panel:Skin=(u,v)=>{
           const t=lerp(.032,.935,v);
           return flank(sign,lerp(open(t)+d0,close(t)-d1,u),t);
         };
-        pane(m,panel,out,false,s.kind===1||s.kind===2);
+        pane(m,panel,out,false,s.kind===1||s.kind===2,glazing);
       }
     }
     mirrors(m,s,sign);
@@ -173,12 +192,13 @@ export function cabin(m:Panels,s:Shape) {
     if(van&&e===1) {
       for (const sign of sides) {
         const offset=sign<0?0:.512;
-        pane(m,(u,v)=>window(offset+.488*u,v),end(e),true,false);
+        // The cargo bulkhead screens the front row.
+        pane(m,(u,v)=>window(offset+.488*u,v),end(e),true,false,[...coat.windows,[0,0,0]]);
       }
       for(const [a,b] of [[.018,.483],[.483,.94]])
         m.patch(glass(.488,a),glass(.512,a),glass(.512,b),glass(.488,b),coat.seal,end(e));
     } else {
-      pane(m,window,end(e),true,false);
+      pane(m,window,end(e),true,false,glazing);
     }
     if(e===1&&s.kind!==0&&s.kind!==5) {
       const p=window(.5,van?.895:.108);

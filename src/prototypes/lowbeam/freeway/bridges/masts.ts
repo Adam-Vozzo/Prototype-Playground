@@ -1,5 +1,5 @@
 import type { Link } from '../layout/index.ts';
-import type { Span } from './plan.ts';
+import { offset as centre, type Span } from './plan.ts';
 import { Station, type Stock, type Finish, sides, box, bevel, round,
   zinc, iron, coal, pearl, sodium, white } from './stock.ts';
 import { stay, beacon, silver, brass, copper } from './stays.ts';
@@ -8,7 +8,7 @@ const persimmon: Finish = [.69, .153, .049, 0];
 const china: Finish = [.245, .443, .465, 0];
 const amber: Finish = [.698, .335, .094, 0];
 
-export const mastBase = 9.41;
+export const mastBase = 9.41 + centre;
 
 // The two red forks are on the inside of Signal Ridge's turn. Across
 // Channel Spur the long mast leans over both decks and fans out to each
@@ -24,7 +24,7 @@ export function mast(stock: Stock, link: Link, span: Span, pier: number) {
     if (ridge && k > 0 || spur && k < 0) continue;
     const root = k * mastBase;
     const run = ridge ? (pier === 1 ? -14 : 11) : spur ? 22 : 0;
-    const offset = ridge ? k * 6.63 : spur ? -13.73 : k * 1.61;
+    const offset = ridge ? k * 6.63 : spur ? -13.73 - centre * .62 : k * 1.61;
     const x = (t: number) => root + offset * Math.max(0, (t - .15) / .85);
     const z = (t: number) => run * t;
     const w = (t: number) => (spur ? 4.45 : 3.64) - t * (spur ? 2.34 : 2.05);
@@ -81,7 +81,7 @@ export function mast(stock: Stock, link: Link, span: Span, pier: number) {
       const n = ridge ? 12 : spur ? 15 : 11;
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1);
-        const u = (ridge ? .47 : spur ? .54 : .24) * (1 - t) + t * .946;
+        const u = (ridge ? .47 : spur ? .61 : .24) * (1 - t) + t * .946;
         const branch = ridge && dir * run < 0;
         const y = (branch ? u * .84 : u) * h;
         const dist = branch ? returnZ(u * .84) + dir * 1.16 :

@@ -1,5 +1,7 @@
 import * as T from 'three';
-import {route} from './route.ts';
+import {route,smooth} from './route.ts';
+import type {FleetCar} from './fleet/index.ts';
+import {shapes} from './fleet/dimensions.ts';
 import type {Drive} from './drive.ts';
 import {models} from './chassis.ts';
 
@@ -7,6 +9,7 @@ export interface Exposure {
  drive:Drive;
  pose:number;
  motion:number;
+ fleet?:readonly FleetCar[];
 }
 // Instantaneous motion in a local moving coordinate system. The shutter is
 // measured in seconds, independent of refresh rate. Sampling the road both
@@ -23,7 +26,7 @@ const fragmentShader=/* glsl */`
  uniform vec4 bodies[8],extents[8],steps[8];
  uniform int number;
  uniform vec2 resolution;
- uniform float fastMode,inCab,hero,reverseNear,farDelta,tick;
+ uniform float fastMode,inCab,hero,reverseNear,farDelta,tick,travelLimit;
  uniform vec3 shell;
  float dither(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))+tick*.000727));}
  vec2 exposure(vec2 at,float z){
@@ -64,7 +67,7 @@ const fragmentShader=/* glsl */`
    if(stretch<.65)return;
    // Symmetric exposure keeps road studs and lane dividers centred. A
    // shallow tap cannot leak a foreground car over a gap in the barrier.
-   float bound=min(resolution.x,resolution.y)*.104;
+   float bound=min(resolution.x,resolution.y)*travelLimit;
    ray*=min(1.,bound/stretch);
    float weight=2.;
    vec3 sum=2.*centre;
@@ -106,7 +109,7 @@ export function createShutter(renderer:T.WebGLRenderer,geometry:T.BufferGeometry
    bodyFromClip:{value:new T.Matrix4()},clipFromLastBody:{value:new T.Matrix4()},
    bodies:{value:vectors()},extents:{value:vectors()},steps:{value:vectors()},number:{value:0},
    resolution:{value:new T.Vector2()},fastMode:{value:1},inCab:{value:0},hero:{value:0},
-   shell:{value:new T.Vector3()},tick:{value:0},reverseNear:{value:0},farDelta:{value:0},
+   shell:{value:new T.Vector3()},tick:{value:0},travelLimit:{value:.104},reverseNear:{value:0},farDelta:{value:0},
  };
  const pass=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,
    depthTest:false,depthWrite:false,toneMapped:false}));
@@ -137,12 +140,48 @@ export function createShutter(renderer:T.WebGLRenderer,geometry:T.BufferGeometry
    u.steps.value[i].set(aim.x,aim.y,aim.z,sin*tangent.z-cos*tangent.x);
    u.number.value=i+1;
  }
+ // Collision proxies deliberately omit the traffic on the other side of
+ // the median. Use its actual rendered transform to expose moving lamps
+ // in the right direction. Local +Z is back along each vehicle's path.
+ const closest:FleetCar[]=[];
+ const distance=new Float64Array(positions);
+ function fleetMotion(fleet:readonly FleetCar[]){
+   closest.length=0;
+   for(const car of fleet){
+     position.setFromMatrixPosition(car.matrix).applyMatrix4(toBody);
+     if(Math.abs(position.z)>61||Math.abs(position.y)>4)continue;
+     const range=position.lengthSq();
+     let i=0;
+     while(i<closest.length&&distance[i]<=range)i++;
+     if(i===positions)continue;
+     for(let j=Math.min(positions-1,closest.length);j>i;j--){
+       closest[j]=closest[j-1];distance[j]=distance[j-1];
+     }
+     closest[i]=car;distance[i]=range;
+   }
+   for(const car of closest){
+     const i=u.number.value++;
+     const shape=shapes[car.kind];
+     position.setFromMatrixPosition(car.matrix).applyMatrix4(toBody);
+     tangent.setFromMatrixColumn(car.matrix,2).transformDirection(toBody);
+     const h=shape.height*.5;
+     u.bodies.value[i].set(position.x,position.y+h,position.z,tangent.x);
+     u.extents.value[i].set(shape.w+.085,h+.05,Math.max(-shape.front,shape.rear)+.087,tangent.z);
+     tangent.multiplyScalar(car.speed*shutter);
+     u.steps.value[i].set(tangent.x,tangent.y,tangent.z,0);
+   }
+ }
  function expose(input:T.WebGLRenderTarget,view:T.PerspectiveCamera,e:Exposure,quality:number,source:T.Texture=input.texture){
    const d=e.drive;
    if(!input.depthTexture||d.speed<3||!e.motion||!quality)return source;
    road=d.road??route;
-   shutter=(.0124+.006*d.push)*e.motion;
-   frame(now,d.s,d.x);frame(before,d.s-d.speed*shutter,d.x-d.lateral*shutter);
+   // A short exposure keeps low-speed lines precise. Near the top end we
+   // trade edge detail for long, depth-correct trails on passing lamps.
+   const fast=smooth((d.speed-38)/42);
+   const pressure=d.boostEnvelope;
+   shutter=(.0116+.0105*fast+pressure*(.008+.006*d.boostKick))*e.motion;
+   u.travelLimit.value=.104+.046*fast+.028*pressure;
+   frame(now,d.s,d.x);frame(before,d.s-d.signedSpeed*shutter,d.x-d.lateral*shutter);
    toBody.copy(now).invert();
    u.bodyFromClip.value.multiplyMatrices(toBody,view.matrixWorld).multiply(view.projectionMatrixInverse);
    u.clipFromLastBody.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse)
@@ -152,7 +191,8 @@ export function createShutter(renderer:T.WebGLRenderer,geometry:T.BufferGeometry
    u.shell.value.set(model.half+.31,1.85,model.nose+.21);
    u.number.value=0;
    if(d.mode==='duel'&&Math.abs(d.rivalS-d.s)<57)body(d.rivalS,d.rivalX,1.63,.935,2.27,d.rivalSpeed,d.rivalSteer*7.8);
-   for(const v of d.vehicles){
+   if(e.fleet)fleetMotion(e.fleet);
+   else for(const v of d.vehicles){
      const ds=road.distance(v.s,d.s);
      if(Math.abs(ds)>58)continue;
      body(v.s,v.x,v.kind===5?3.6:v.kind===4?2.15:1.59,v.wide,v.long,v.speed,v.indicator*1.48);

@@ -2,7 +2,7 @@ import type { Motorist } from '../../drive.ts';
 import type { Link } from '../layout/index.ts';
 import { advance, applyContact, decide, motorist, type Driver, type TrafficCar } from './drivers.ts';
 import { distance, project, startGap, type DriverPosition } from './geometry.ts';
-import { pace, survey } from './survey.ts';
+import { entrances, pace, survey } from './survey.ts';
 
 export type { TrafficCar };
 
@@ -91,12 +91,11 @@ export class Flow {
 
     // Static entrance stations exist on every carriageway, including those
     // overhead and across the water. New traffic only enters the outer band.
-    for (const point of this.map.sources) {
+    const points=entrances(this.map,here.x,here.z,start ? 0 : sourceMin,sourceMax);
+    for (const point of points) {
       if (this.cars.length>=capacity) break;
-      const dx=point.px-here.x, dz=point.pz-here.z, r2=dx*dx+dz*dz;
-      if (r2>sourceMax**2 || (!start && r2<sourceMin**2)) continue;
       const link=point.link;
-      const s=point.s+(this.random()-.5)*54;
+      const s=Math.max(0,Math.min(link.length-.01,point.s+(this.random()-.5)*54));
       if (queue.length>=3 && queue.some(car=>upstream(this.links,link,s,car))) continue;
       const station={link,s};
       if (start && startGap(player,station)<138) continue;

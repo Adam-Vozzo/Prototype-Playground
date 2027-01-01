@@ -4,8 +4,9 @@ import { abs, chrome, gloss, hide, rubber, satin, shadow } from './finishes'
 import { lerp, Parts, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import type { CockpitState } from './index'
 import { ash, piping, tobiEye } from './tobi-shell'
+import { shiftGate } from './selector'
 
-const leather: Finish = [0x404042,.57,.47,1.01]
+const leather: Finish = [0x403e3f,.46,.55,.94]
 const suede: Finish = [0x414045,.82,.32,1.44]
 const thread: Finish = [0xd0492c,.73,.35,.79]
 const spoke: Finish = [0x62646a,.42,.89,.24]
@@ -95,7 +96,7 @@ const gate:Point=[-319,-442,-438]
 
 function selector(body:Parts) {
   body.at(gate,[-tau/4,0,0],()=>{
-    body.block(hide,[0,12,-72],[193,368,147],23,9)
+    body.block(hide,[0,12,-129.75],[193,368,262.5],23,9)
     body.block(abs,[0,3,-5],[162,183,25],11,4)
     body.block(satin,[0,3,7],[141,165,4],9,2)
     body.block(rubber,[0,3,9],[135,159,5],8,2)
@@ -119,7 +120,7 @@ function selector(body:Parts) {
     stick.turn(abs,zero,[[12,144],[14,146],[15,164]],24)
   })
   stick.at([0,177,0],[-1.11,.25,0],()=>{
-    stick.turn(ivory,zero,[[0,-30],[13,-28],[20,-22],[26,-13],[28,-4],[28,6],[25,14],
+    stick.turn([0xead4ac,.39,.75,.12],zero,[[0,-30],[13,-28],[20,-22],[26,-13],[28,-4],[28,6],[25,14],
       [20,20],[16,22],[0,22]],36)
     stick.turn(gloss,zero,[[17,21],[16.7,22.5],[15.8,23],[0,23]],36)
     const pattern = (f:Finish,x:number,y:number,points:Pair[])=>{
@@ -146,35 +147,15 @@ function selector(body:Parts) {
   return stick
 }
 
-function ease(value:number) {
-  const t=Math.min(1,Math.max(0,value))
-  return t*t*(3-2*t)
-}
-
 export function tobiControls(frame:Group,body:Parts,material:Material) {
   const wheel=steering().mesh(frame,material,'Tobi / 324 mm wheel')
   wheel.position.set(.31-tobiEye.x,.871-tobiEye.y,-.523-tobiEye.z)
   wheel.rotation.x=-.359
   const lever=selector(body).mesh(frame,material,'Tobi / five-speed selector')
   lever.position.set(...gate).multiplyScalar(.001)
-  let gear=-1, time=1, across=0, along=0, fromX=0, fromZ=0, x=0, z=0
+  const shift=shiftGate(lever,5,.159,.158)
   return (dt:number,state:CockpitState)=>{
     wheel.rotation.z=-handwheel(2,state.steer,state.speed)
-    if(gear!==state.gear) {
-      time=gear<0||!dt?1:0
-      gear=state.gear
-      fromX=x
-      fromZ=z
-      across=gear ? .159*(Math.floor((gear-1)/2)-1) : 0
-      along=gear?(gear%2?-.158:.158):0
-    }
-    // Unload the current gate before crossing the detent. Start interrupted
-    // shifts from the actual shaft angle, and hold it exactly when paused.
-    time=Math.min(1,time+dt)
-    x=lerp(fromX,across,ease((time-.042)/.056))
-    z=fromZ*(1-ease(time/.043))+along*ease((time-.097)/.051)
-    const tail=Math.max(0,time-.148)
-    z+=along*.14*Math.sin(94*tail)*Math.exp(-32*tail)
-    lever.rotation.set(z,0,-x,'ZXY')
+    shift(dt,state.gear)
   }
 }

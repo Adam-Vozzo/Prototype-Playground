@@ -12,12 +12,12 @@ import type { P } from './loft'
 // folded trailing edge and a machined face. Four deep studs surround the cap.
 export function turbines(root:Group,finishes:Finishes) {
   const stock=finishes.batch(true)
-  const rubber=sidewall(.186,.108)
   const {tyre,black,rim,metal}=stock
-  turn(tyre,[[-.088,.188],[-.097,.223],[-.094,.258],[-.088,.28],[-.066,.294],
+  const rubber=sidewall(tyre,.186,.108)
+  rubber([[-.088,.188],[-.097,.223],[-.094,.258],[-.088,.28],[-.066,.294],
     [.064,.294],[.082,.288],[.094,.274],[.1,.249],[.102,.221],[.099,.204],[.091,.187]],
-    0x46484d,48,rubber)
-  turn(tyre,[[.1,.225],[.103,.227],[.102,.229]],0x64656b,48,rubber)
+    0x46484d)
+  rubber([[.1,.225],[.103,.227],[.102,.229]],0x64656b)
   turn(black,[[-.087,.181],[-.086,.034],[.032,.034],[.032,.176],[.086,.177]],0x171c25,32)
   turn(metal,[[.035,.076],[.037,.134],[.035,.138]],0x67676a,32,rotorTrack(.089,.136))
   turn(metal,[[.087,.173],[.094,.18],[.098,.187],[.095,.194],[.089,.197]],

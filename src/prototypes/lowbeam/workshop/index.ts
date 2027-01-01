@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { model } from './hall.ts'
+import { ATLAS_WIDTH, BRUSHED, type Face, type V } from './model.ts'
 import { Floor } from '../on-foot/path.ts'
 import { createExterior } from './exterior/index.ts'
 import { fanSpeed } from './air.ts'
 import { scatter } from './scatter.ts'
+import { contactMap } from './contact.ts'
 import { batch, vertexShader, roomShader, slabShader } from './finish.ts'
 import { decodeProbe, environment } from './environment.ts'
 
@@ -46,11 +48,28 @@ function texture(image:HTMLImageElement) {
   return map
 }
 
+// World metres to the actual counter and backboard charts. The two
+// stations have different orientations, chart pitches and shelf heights.
+function workCharts(faces:Face[],height:number,west:boolean) {
+  const u=(p:V)=>west?-p[2]:p[0]
+  const depth=(p:V)=>west?p[0]:p[2]
+  const y=(p:V)=>p[1]
+  function chart(kind:number,v:(p:V)=>number,sign:number) {
+    const f=faces.find(({a,b,d,finish})=>typeof finish!=='number'&&finish[1]===kind&&
+      (a[0]<-8.8)===west&&u(b)-u(a)>4&&(v(d)-v(a))*sign>.5)!
+    const sx=(f.w-1)/(u(f.b)-u(f.a))/ATLAS_WIDTH,sy=(f.h-1)/(v(f.d)-v(f.a))/height
+    return new T.Vector4(sx,sy,(f.x+.5)/ATLAS_WIDTH-u(f.a)*sx,(f.y+.5)/height-v(f.a)*sy)
+  }
+  return [chart(BRUSHED,depth,-1),chart(10,y,1)]
+}
+
 /** Mount in the dedicated bay scene. The caller owns its vehicle and camera. */
 export function createWorkshop(renderer:T.WebGLRenderer,scene:T.Scene) {
   if(!sources)throw new Error('Await prepareWorkshop() before creating the workshop')
-  const {faces,height,lights}=model()
+  const {faces:charts,fixtures=[],height,lights}=model()
+  const faces=charts.concat(fixtures)
   const [irradiance,substrate,apron,ink]=sources.images.map(texture)
+  const occlusion=contactMap(faces)
   const probe=environment(sources.light)
   irradiance.generateMipmaps=false
   irradiance.minFilter=T.LinearFilter
@@ -64,15 +83,19 @@ export function createWorkshop(renderer:T.WebGLRenderer,scene:T.Scene) {
     type:hdr?T.HalfFloatType:T.UnsignedByteType,
     minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,
   })
-  const path=new Floor(faces)
+  // The loose tools and tags sit inside the existing cabinets' footprints.
+  // Leave their individual edges out of the walking broad phase.
+  const path=new Floor(charts)
   const exterior=createExterior(scene,{ink,substrate})
   const pad=faces.find(f=>f.zone==='contact')!
   const angles=new T.Vector2()
+  const [bench,board]=workCharts(faces,height,false),[paint,screen]=workCharts(faces,height,true)
   const uniforms={
     fanAngles:{value:angles},seconds:{value:0},
     compact:{value:0},padCentre:{value:new T.Vector2(pad.x+pad.w/2,pad.y+pad.h/2)},
-    irradiance:{value:irradiance},substrate:{value:substrate},apron:{value:apron},ink:{value:ink},
+    irradiance:{value:irradiance},substrate:{value:substrate},apron:{value:apron},ink:{value:ink},occlusion:{value:occlusion},
     reflection:{value:mirror.texture},probe:{value:probe},capture:{value:0},walk:{value:0},
+    benchChart:{value:bench},boardChart:{value:board},paintChart:{value:paint},screenChart:{value:screen},
   }
   const solid=new T.ShaderMaterial({vertexShader,fragmentShader:roomShader,uniforms})
   const polished=new T.ShaderMaterial({vertexShader,fragmentShader:slabShader,uniforms})
@@ -159,7 +182,7 @@ export function createWorkshop(renderer:T.WebGLRenderer,scene:T.Scene) {
     particles.geometry.dispose()
     particles.material.dispose()
     for(const m of [solid,polished,glass])m.dispose()
-    for(const tex of [irradiance,substrate,apron,ink])tex.dispose()
+    for(const tex of [irradiance,substrate,apron,ink,occlusion])tex.dispose()
     mirror.dispose()
     probe.dispose()
     room.clear()

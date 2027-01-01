@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { model } from './model.ts'
+import { nightPrint } from './print.ts'
 import { steam } from './steam.ts'
 import { packaging } from '../on-foot/labels.ts'
 import printURL from './print.webp?url'
@@ -29,7 +30,7 @@ async function load() {
   labels.height=768
   labels.getContext('2d')!.drawImage(originals.image,0,0,448,768)
   originals.dispose()
-  return {art,labels,light,grain,pieces:prepareBatches()}
+  return {art:nightPrint(art),labels,light,grain,pieces:prepareBatches()}
 }
 
 let prepared:Awaited<ReturnType<typeof load>>|undefined

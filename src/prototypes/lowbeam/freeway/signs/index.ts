@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { models } from '../../chassis.ts';
 import { headLight } from '../../road.ts';
-import { links } from '../layout/index.ts';
+import { allLinks } from '../layout/index.ts';
 import { nightGLSL, type FreewayLayer } from '../view.ts';
 import { sites, type Site } from './plan.ts';
 import { signSheet } from './plates.ts';
@@ -34,6 +34,9 @@ void main(){
     paint=vec4(.021,.032,.044,0.);
     L=vec3(0.,1.,0.);
   }
+  // Only the upper aperture of the tray emits at full intensity.
+  // The narrow edge facing traffic sees light through the gasket.
+  if(style>2.5 && normal.y<.95) style=normal.z>.95?4.:0.;
   gl_Position=projectionMatrix*(modelViewMatrix*vec4(P,1.));
 }
 `;
@@ -41,6 +44,34 @@ void main(){
 const fragmentShader=vary+nightGLSL+headLight+/* glsl */`
 uniform sampler2D labels,grain;
 uniform float wet,reach;
+vec3 floodLens(float d,float facing){
+  vec2 grid=st*vec2(24.,2.);
+  vec2 fp=fwidth(grid);
+  vec2 local=abs(fract(grid)-.5)*2.;
+  float detail=1.-smoothstep(.24,.93,max(fp.x,fp.y));
+  float near=1.-smoothstep(8.,36.,d);
+  float edge=min(st.y,1.-st.y);
+  float bank=abs(fract(st.x*4.+.5)-.5);
+  float joint=(1.-smoothstep(.028,.051,bank))*near;
+  float baffle=1.-joint*.91;
+  // The case screens the LEDs from traffic. Through the near edge
+  // of the lens the driver sees a thin band of scattered light.
+  if(style>3.5){
+    float lip=smoothstep(.11,.81,st.y);
+    float ripple=1.-.22*detail*smoothstep(.51,.92,local.x);
+    float power=mix(1.31,.078+.364*lip,near);
+    return vec3(.89,.973,1.)*power*baffle*ripple;
+  }
+  // Four banks of six paired prisms. Integrate subpixel cells into
+  // one source as the driver approaches from the far end of the deck.
+  vec2 rim=smoothstep(vec2(.73),vec2(.96),local);
+  float prism=1.-max(rim.x,rim.y);
+  float core=1.-smoothstep(.057,.456,dot(local,local));
+  float aperture=smoothstep(.005,.086,edge)*baffle;
+  float reflector=.173+.459*prism+.981*core;
+  float power=mix(1.42,mix(.621,reflector,detail)*aperture,near);
+  return vec3(1.,.964,.823)*power*(.73+.27*facing);
+}
 void main(){
   vec3 diff=cameraPosition-P;
   float d=length(diff);
@@ -62,10 +93,13 @@ void main(){
     if(style<-.5){
       float seam=abs(fract(st.y*6.+.5)-.5);
       float thin=1.-smoothstep(.005,.029+fwidth(st.y),seam);
-      rgb*=1.-thin*.37*(1.-smoothstep(16.,70.,d));
+      float flange=1.-smoothstep(.046,.063,min(st.x,1.-st.x));
+      vec2 seat=vec2(min(st.x,1.-st.x)-.038,(fract(st.y*6.)-.5)/12.);
+      float pin=1.-smoothstep(.003,.007,length(seat));
+      rgb*=1.+(.29*flange-.43*thin-.57*pin)*(1.-smoothstep(16.,70.,d));
     }
   } else if(style>2.5) {
-    rgb=vec3(2.5,2.8,2.34);
+    rgb=floodLens(d,facing);
   } else {
     vec3 ink=texture2D(labels,paint.xy+st*paint.zw,-.32).rgb;
     ink*=ink;
@@ -123,7 +157,7 @@ type Assets={sheet:HTMLCanvasElement,bins:Map<number,Sign[]>,size:number};
 
 function* build():Generator<void,Assets> {
   const records:Site[]=[];
-  for (const link of links) { records.push(...sites(link));yield; }
+  for (const link of allLinks) { records.push(...sites(link));yield; }
   const {sheet,rect}=yield* signSheet(records);
   const bins=new Map<number,Sign[]>();
   const counts=new Map<number,number>();

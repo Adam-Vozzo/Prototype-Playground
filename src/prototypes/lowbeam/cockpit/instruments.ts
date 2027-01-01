@@ -1,7 +1,11 @@
 import { DoubleSide, MeshBasicMaterial, type BufferAttribute, type Group, type Material } from 'three'
 import { abs, chrome, gloss, hide, rubber, satin, shadow, vinyl } from './finishes'
 import { Parts, signedPow, tau, type Finish, type Point } from './geometry'
-import { artwork, dialAtlas, sweep } from './printing'
+import { hands, pivot } from './hands'
+import type { CockpitState } from './index'
+import { artwork, asterRadio, dialAtlas, sweep } from './printing'
+import { uploadInk } from './tuner'
+import { vent } from './dash-trim'
 
 const luminous: Finish = [0xffffff,0,0,0,1.06]
 const dim: Finish = [0xffffff,0,0,0,.61]
@@ -51,31 +55,19 @@ function well(body: Parts, r: number, small = false) {
   body.turn(gloss,centre,[[size,7],[size+.2,7.5],[size-.3,8],[size-.8,8]],32)
 }
 
-function pointer(root: Group, light: MeshBasicMaterial, anchor: Point, angles: Point, length: number, name: string) {
+function asterHands(root: Group) {
   const part = new Parts()
-  const r = length / 60
   // Opaque counterweight, a translucent-looking hot centre and a tapered luminous tip.
-  part.block(black, [0,-9*r,.5], [7*r,19*r,.6], 1.5)
-  part.block(heel, [0,-8*r,1], [3.8*r,16*r,.56], .65)
-  part.quad(orange, [-2.18*r,0,1],[2.18*r,0,1],[.84*r,length,1],[-.84*r,length,1])
-  part.quad(stripe, [-.7*r,0,1.22],[.7*r,0,1.22],[.3*r,length*.94,1.22],[-.3*r,length*.94,1.22])
-  const mesh = part.mesh(root,light,name,'pointer')
-  mesh.position.set(...anchor).multiplyScalar(.001)
-  mesh.rotation.set(...angles,'YXZ')
-  mesh.translateZ(.0021)
-  return mesh
+  part.block(black, [0,-9,.5], [7,19,.6], 1.5)
+  part.block(heel, [0,-8,1], [3.8,16,.56], .65)
+  part.quad(orange, [-2.18,0,1],[2.18,0,1],[.84,60,1],[-.84,60,1])
+  part.quad(stripe, [-.7,0,1.22],[.7,0,1.22],[.3,56.4,1.22],[-.3,56.4,1.22])
+  return hands(root,'Aster',part,[
+    pivot(cluster,tilt,[-71,0,0],2.1),pivot(cluster,tilt,[71,0,0],2.1),pivot(pod,podTilt,centre,2.1,32/60),
+  ],sweep)
 }
 
-function vent(body: Parts, w: number, h: number) {
-  body.block(rubber,centre,[w,h,17],6,2)
-  body.block(shadow,[0,0,8.4],[w-6,h-5,3],4,1)
-  for (let i = -3; i <= 3; ++i) body.block(abs,[i*w/9,0,10.6],[1.5,h-7,2])
-  for (let i = -2; i <= 2; ++i) body.block(abs,[0,i*(h-8)/5,12],[w-9,2,6],1,.57)
-  body.block(gloss,[0,0,16],[18,8,6],2,1)
-  body.block(satin,[0,1,19],[13,1.3,1])
-}
-
-function consoleStack(body: Parts, print: Parts) {
+function consoleStack(body: Parts, print: Parts, cover: Parts) {
   const position: Point = [-354,-309,-585], rotation: Point = [-.203,.32,0]
   body.at(position,rotation,() => {
     body.block(vinyl,[0,-34,-52],[235,214,104],17,9)
@@ -105,7 +97,6 @@ function consoleStack(body: Parts, print: Parts) {
     body.block(abs,[0,-68,13],[168,9,3],1)
   })
   print.at(position,rotation,() => {
-    print.quad(dim,[-50,-25,18],[68,-25,18],[68,5,18],[-50,5,18],artwork.stereo)
     for (let i = 0; i < 6; i++) {
       const x = -41+i*20
       print.quad(dim,[x-6,-38,22.2],[x+6,-38,22.2],[x+6,-28,22.2],[x-6,-28,22.2],
@@ -130,6 +121,7 @@ function consoleStack(body: Parts, print: Parts) {
     body.turn(satin,[36,32,36],[[5,0],[4,1],[0,1]],16)
     body.block(shadow,[36,32,37],[5,1,1])
   })
+  return asterRadio.install(print,dim,cover,position,rotation,[9,-10,18],118,30)
 }
 
 function switches(body: Parts, print: Parts) {
@@ -152,8 +144,7 @@ function switches(body: Parts, print: Parts) {
   }
 }
 
-function instrumentGlass(root: Group, glass: Material) {
-  const cover = new Parts()
+function instrumentGlass(root: Group, glass: Material, cover: Parts) {
   const crystal = (x: number, r: number) => {
     const radial = (u: number, v: number): [number, number] =>
       [v * Math.cos(u * tau), v * Math.sin(u * tau)]
@@ -163,25 +154,24 @@ function instrumentGlass(root: Group, glass: Material) {
     }, (u,v) => {
       const [a,b] = radial(u,v)
       return [.5 + .5 * a,.5 + .5 * b]
-    })
+    }, undefined, true)
   }
   cover.at(cluster,tilt,() => {
     crystal(-71,64.4)
     crystal(71,64.4)
   })
   cover.at(pod,podTilt,() => crystal(0,34.4))
-  cover.mesh(root,glass,'Instrument cover glass','glass')
+  cover.mesh(root,glass,'Instrument cover glass','crystal')
 }
 
 export function instruments(root: Group, body: Parts, glass: Material) {
   const map = dialAtlas()
   const ink = new MeshBasicMaterial({ vertexColors:true, map, side:DoubleSide, fog:false })
-  const light = new MeshBasicMaterial({ vertexColors:true, side:DoubleSide, fog:false })
-  const print = new Parts()
+  const print = new Parts(), cover = new Parts()
   binnacle(body)
-  consoleStack(body,print)
   switches(body, print)
-  instrumentGlass(root, glass)
+  const tune = consoleStack(body,print,cover)
+  instrumentGlass(root,glass,cover)
   let gearBase = 0
   const drums: number[] = []
   body.at(cluster,tilt,() => {
@@ -203,19 +193,16 @@ export function instruments(root: Group, body: Parts, glass: Material) {
   print.at(pod,podTilt,() => print.disc(luminous,centre,34,artwork.pressure))
   const faces = print.mesh(root,ink,'Backlit dials and head unit','ink')
   const uv = faces.geometry.getAttribute('uv') as BufferAttribute
-  const tach = pointer(root,light,[-71,cluster[1],cluster[2]],tilt,60,'Tachometer')
-  const speed = pointer(root,light,[71,cluster[1],cluster[2]],tilt,60,'Speedometer')
-  const boost = pointer(root,light,pod,podTilt,32,'Manifold pressure')
+  const needles = asterHands(root)
   let previous = 1
   let reading = 128637, last = -1
   function setFace(start: number, region: (u: number,v: number) => [number,number]) {
     for (let i = 0; i < 4; ++i) uv.setXY(start+i,...region(i % 2, i >> 1))
   }
   return {
-    update(rpm: number, kmh: number, pressure: number, gear: number, metres: number) {
-      tach.rotation.z = -sweep(rpm / 9000)
-      speed.rotation.z = -sweep(kmh / 360)
-      boost.rotation.z = podTilt[2] - sweep((pressure + .5) / 2)
+    update(rpm: number, kmh: number, pressure: number, gear: number, metres: number, state?: CockpitState) {
+      if (state) tune(uv,state)
+      needles.update(rpm,kmh / 360,pressure)
       reading = (reading + metres / 100) % 1e6
       const whole = Math.floor(reading)
       const roll = Math.max(0, (reading - whole - .86) / .14)
@@ -229,13 +216,11 @@ export function instruments(root: Group, body: Parts, glass: Material) {
         setFace(drums[i],artwork.drum(digit + offset,i===0))
       }
       // Seven consecutive quads. Bound the upload even if the car is off camera.
-      uv.clearUpdateRanges()
-      uv.addUpdateRange(gearBase * 2, 7 * 4 * 2)
-      uv.needsUpdate = true
+      uploadInk(uv,gearBase,gearBase + 7 * 4)
     },
     dispose() {
       ink.dispose()
-      light.dispose()
+      needles.dispose()
       map.dispose()
     },
   }

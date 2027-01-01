@@ -1,11 +1,11 @@
 import { bell, lerp, spline, step } from './loft'
 import type { P } from './loft'
+import { hubY } from './rival-gear'
+export { axle, hubY } from './rival-gear'
 
 export type RivalBody='notch'|'hatch'|'estate'|'targa'|'gt'
 
-export const axle = [-1.33, 1.295] as const
 export const arch = .35
-export const hubY = .32
 export const half = 2.198
 export const shadow = 0x10121a
 export const smoke = 0x232833

@@ -2,7 +2,7 @@ import type { Motorist } from '../../drive.ts';
 import type { Link } from '../layout/index.ts';
 import { distance, lane, offset, projectAt, side, type DriverPosition } from './geometry.ts';
 
-export type TrafficCar = Motorist & { link:Link };
+export type TrafficCar = Motorist & { link:Link; signal:number };
 export type Driver = TrafficCar & {
   previous:number; preferred:number; change:number; hold:number;
   acceleration:number; deflection:number; visible:boolean;
@@ -11,7 +11,9 @@ export type Driver = TrafficCar & {
 const paints=[0xe4e1cc,0xacb7c2,0x34465a,0x493f45,0x853631,0x30574e,
   0x242632,0x7a858b,0xd7d6cd,0x293a61,0x694740,0x53606c];
 const bodies=[0,0,0,1,1,1,2,3,3,4,4,5];
-const changeTime=4;
+// The signal precedes steering. During that interval the target lane is
+// reserved, but the car can still cancel the move without a lateral snap.
+const changeTime=3.32;
 const clamp=(x:number,limit:number)=>Math.min(limit,Math.max(-limit,x));
 const opening=(link:Link,s:number)=>link.half(s)-lane;
 
@@ -26,7 +28,7 @@ export function motorist(id:number, link:Link, s:number, random:()=>number, firs
     paint:kind===2 ? 0xe4b34b : paints[Math.floor(random()*paints.length)],
     wide:kind===5 ? 1.17 : kind===4 ? .97 : .88,
     long:kind===5 ? 3.7 : kind===4 ? 2.4 : 2.19,
-    brake:0,touched:0,indicator:0,plan:random()*.15,
+    brake:0,touched:0,indicator:0,signal:0,plan:random()*.15,
     previous:link.prev[track<0 ? 0 : link.prev.length-1],preferred,change:0,
     hold:first ? 24 : 1+random()*3,acceleration:0,deflection:0,visible:false,
   };
@@ -40,7 +42,7 @@ function onward(v:Driver) {
 }
 
 function centre(v:Driver) {
-  const t=v.change/changeTime;
+  const t=Math.min(1,v.change/changeTime);
   return v.lane*opening(v.link,v.s)*(1-2*t*t*(3-2*t));
 }
 
@@ -60,7 +62,9 @@ export function applyContact(v:Driver,links:readonly Link[],proxy:Motorist,ds:nu
   v.touched=proxy.touched;
   v.brake=proxy.brake;
   if (v.speed===proxy.speed && !ds && !dx) return;
-  v.speed=proxy.speed;
+  // A reversing player can push a bumper back across a seam. The driver
+  // absorbs the shove without adopting the player's reverse gear.
+  v.speed=Math.max(0,proxy.speed);
   v.plan=0;
   v.s+=ds;
   v.x+=dx;
@@ -69,6 +73,7 @@ export function applyContact(v:Driver,links:readonly Link[],proxy:Motorist,ds:nu
     v.s+=from.length;
     v.x+=offset(from,to);
     v.link=from;
+    v.previous=from.prev[v.lane<0 ? 0 : from.prev.length-1];
     if (from.next.length===2) v.lane=side(from.next,to.id);
   } else if (v.s>=v.link.length) v.x-=cross(v,links);
   v.x=clamp(v.x,v.link.half(v.s)-v.wide-.08);
@@ -81,6 +86,7 @@ export function advance(v:Driver,dt:number,links:readonly Link[]) {
   v.touched=Math.max(0,v.touched-dt);
   // Steering needs wheel travel. A queue can stop halfway through a move.
   v.change=Math.max(0,v.change-dt*Math.min(1,v.speed/15));
+  if (!v.change) v.signal=0;
   const before=v.x, speed=v.speed;
   v.speed=Math.max(0,speed+v.acceleration*dt);
   v.s+=(speed+v.speed)*.5*dt;
@@ -99,13 +105,13 @@ export function advance(v:Driver,dt:number,links:readonly Link[]) {
 // Check where both bumpers will be at the end of the move. Reserve both
 // lanes while crossing the paint. Leave a longer clear run behind for a
 // player who can close much faster than another commuter.
-function clearToMove(v:Driver,cars:Driver[],player:DriverPosition) {
+function clearToMove(v:Driver,cars:Driver[],player:DriverPosition,destination:number) {
   const dz=distance(v,player);
   if (dz<=0) {
     if (-dz<110+Math.max(0,player.speed-v.speed)*5) return false;
-  } else if (dz<44+Math.max(0,v.speed-player.speed)*5 && Math.abs(player.x+v.lane*lane)<2.55) return false;
+  } else if (dz<44+Math.max(0,v.speed-player.speed)*5 && Math.abs(player.x-destination*lane)<2.55) return false;
   for (const w of cars) {
-    if (w===v || w.link!==v.link || (w.lane===v.lane && !w.change)) continue;
+    if (w===v || w.link!==v.link || (w.lane!==destination && !w.change)) continue;
     const gap=w.s-v.s;
     if (gap<0 ? -gap<39+Math.max(0,w.speed-v.speed)*5 :
       gap<48+Math.max(0,v.speed-w.speed)*5) return false;
@@ -115,12 +121,12 @@ function clearToMove(v:Driver,cars:Driver[],player:DriverPosition) {
 
 // Match speed well before running out of braking distance. At rest keep a
 // standstill gap. This lets a stationary player hold a queue in a slip road.
-function follow(speed:number,gap:number,lead:number) {
+function follow(speed:number,gap:number,lead:number,headway:number) {
   const room=Math.max(0,gap-5);
   // Allow 0.8 s of response time at the closing speed before braking.
   const brake=2.8, response=brake*.8;
   const braking=Math.sqrt((lead+response)**2+2*brake*room)-response;
-  return Math.min(braking,Math.max(0,lead+(room-speed*1.25)*.48));
+  return Math.min(braking,Math.max(0,lead+(room-speed*headway)*.48));
 }
 
 function playerAhead(v:Driver,p:DriverPosition,closing:boolean) {
@@ -129,7 +135,7 @@ function playerAhead(v:Driver,p:DriverPosition,closing:boolean) {
     // Both lanes are accessible just before a merge. The player can steer
     // into the other stream while their station still belongs to this arm.
     if (closing && end<60) return Math.abs(p.x)<margin ? p.s-v.s : Infinity;
-    if ((closing && end<192+p.speed*4) || Math.abs(p.x-v.x)<margin ||
+    if ((closing && end<192+Math.abs(p.speed)*4) || Math.abs(p.x-v.x)<margin ||
         Math.abs(p.x-v.lane*opening(p.link,p.s))<margin) return p.s-v.s;
   } else if (onward(v)===p.link.id) {
     if (p.link.prev.length===1 || Math.abs(p.x+offset(v.link,p.link))<margin)
@@ -142,7 +148,13 @@ function playerAhead(v:Driver,p:DriverPosition,closing:boolean) {
 }
 
 export function decide(v:Driver,cars:Driver[],player:DriverPosition,limit:number) {
+  if (v.change>changeTime && !clearToMove(v,cars,player,v.lane)) {
+    v.lane=-v.lane;
+    v.signal=v.change=0;
+    v.hold=2;
+  }
   const road=v.link, left=road.length-v.s;
+  const headway=(v.kind===5 ? 1.47 : 1.07)+(v.id%9)*.047;
   const narrows=road.half(road.length)===lane;
   const closing=narrows && left<370;
   const merging=road.prev.length===2;
@@ -164,23 +176,27 @@ export function decide(v:Driver,cars:Driver[],player:DriverPosition,limit:number
         w.lane!==side(w.link.prev,road.id))) continue;
     }
     const gap=dz-v.long-w.long;
-    target=Math.min(target,follow(v.speed,gap,w.speed));
+    target=Math.min(target,follow(v.speed,gap,w.speed,headway));
     if (!parallel && v.speed>w.speed && gap<8+(v.speed*v.speed-w.speed*w.speed)/7) decel=7.5;
     if (gap<104 && w.speed<v.cruise-2.8) blocked=true;
   }
   const dz=playerAhead(v,player,closing);
   if (dz>0 && dz<220) {
-    const gap=dz-v.long-2.2;
-    target=Math.min(target,follow(v.speed,gap,player.speed));
-    if (gap<8+(v.speed*v.speed-player.speed*player.speed)/7) decel=8;
+    // While backing up the player is closing on the following driver.
+    // Reserve their travel during our reaction and braking interval.
+    const lead=Math.max(0,player.speed);
+    const gap=dz-v.long-2.2+Math.min(0,player.speed)*(.8+v.speed/3.5);
+    target=Math.min(target,follow(v.speed,gap,lead,headway));
+    if (gap<8+(v.speed*v.speed-lead*lead)/7) decel=8;
     if (gap<130 && player.speed<v.cruise-3) blocked=true;
   }
   const settle=merging ? 105 : 200;
   if (!v.hold && !v.change && v.speed>=12 && v.kind!==5 &&
       v.s>settle && left>(narrows ? 540 : 290) &&
-      (blocked || v.lane!==v.preferred) && clearToMove(v,cars,player)) {
+      (blocked || v.lane!==v.preferred) && clearToMove(v,cars,player,-v.lane)) {
     v.lane*=-1;
-    v.change=changeTime;
+    v.signal=v.lane;
+    v.change=changeTime+.61+(v.id%3)*.076;
     v.hold=10+(v.id%6);
   }
   v.acceleration=Math.max(-decel,Math.min(v.kind>=4 ? 1.25 : 1.9,(target-v.speed)*1.5));

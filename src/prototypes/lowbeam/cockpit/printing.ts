@@ -1,16 +1,19 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Pair } from './geometry'
+import { reverseGlyph } from './segments'
+import { tuner } from './tuner'
 
 type Ink = CanvasRenderingContext2D
 const width = 1536, height = 1024
 const jade = '#92edba', mint = '#b6f8cd', vermilion = '#ff4326', amber = '#ffa34d'
 const radians = Math.PI / 180
+export const asterRadio = tuner(404,656,768,212,width,jade)
 export const sweep = (fraction: number) => (-132 + fraction * 264) * radians
 export const artwork = {
   tach: region(10,10,620,620),
   speed: region(650,10,620,620),
   pressure: region(4,644,372,372),
-  stereo: region(404,656,768,212),
+  stereo: asterRadio.defaultBand,
   keys: region(404,880,768,120),
   gear: (n: number) => region(1312, 8 + n * 128, 96, 116),
   drum: (n: number, tenth: boolean) => region(tenth ? 1482 : 1428, 26 + n * 72, 44, 72),
@@ -146,33 +149,7 @@ function dial(g: Ink, cx: number, cy: number, type: 'tach' | 'speed' | 'pressure
 }
 
 function receiver(g: Ink) {
-  g.save()
-  g.translate(404,656)
-  const screen = g.createLinearGradient(0,0,0,212)
-  screen.addColorStop(0,'#07100f')
-  screen.addColorStop(.38,'#102620')
-  screen.addColorStop(1,'#07100e')
-  g.fillStyle = screen
-  g.fillRect(0,0,768,212)
-  label(g,'FM',64,74,50,jade)
-  label(g,'ST',65,133,38,amber)
-  segment(g,8,185,99,119,jade)
-  segment(g,6,282,99,119,jade)
-  g.fillStyle = jade
-  g.fillRect(336,142,16,17)
-  segment(g,4,404,99,119,jade)
-  label(g,'MHz',511,130,36,jade)
-  label(g,'2',508,65,42,amber)
-  for (let i = 0; i < 8; i++) {
-    const peak = [3,5,4,6,3,2,4,2][i]
-    for (let j = 0; j < 7; ++j) {
-      g.fillStyle = j >= peak ? '#122619' : j > 4 ? amber : '#79d59d'
-      g.fillRect(587 + i * 19,149 - 17 * j,14,12)
-    }
-  }
-  g.fillStyle = '#478662'
-  g.fillRect(32,184,704,3)
-  g.restore()
+  asterRadio.paint(g)
   for (let i = 0; i < 6; ++i) {
     const x = 404 + (i + .5) * 128
     label(g,String(i + 1),x,931,51,'#eca85c')
@@ -204,7 +181,8 @@ export function dialAtlas(extraHeight=0) {
   receiver(g)
   g.fillStyle = '#fff'
   g.fillRect(1190,646,16,16)
-  for (let i = 0; i <= 6; i++) segment(g,i,1360,66 + i * 128,99,'#ffab51')
+  reverseGlyph(g,1360,66,99,'#ffab51')
+  for (let i = 1; i <= 6; i++) segment(g,i,1360,66 + i * 128,99,'#ffab51')
   // Each odometer drum wraps independently. Duplicate zero beyond the ninth position.
   for (let i = 0; i <= 10; ++i) {
     const y = 26 + 72 * i

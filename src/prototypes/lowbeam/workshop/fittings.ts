@@ -1,8 +1,9 @@
 import {
-  black, blue, brass, graphic, iron, ivory, light, paint, random, red, rubber, safety, steel, tau, zinc,
+  black, blue, brass, BRUSHED, graphic, iron, ivory, light, paint, random, red, rubber, safety, steel, tau, zinc,
   type Frame, type Finish, type V,
 } from './model.ts'
 import { sweep } from './utilities.ts'
+import { rotor } from './equipment.ts'
 
 const gunmetal=steel(0x4b5153)
 const battleship=paint(0x62706d)
@@ -127,7 +128,7 @@ export function workbench(b:Frame) {
     else cupboard(p,1.019,battleship)
   }
   b.box(0,.89,.35,4.17,.07,.77,timber)
-  b.part('detail',68).box(0,.957,.347,4.184,.021,.782,steel(0x9e9a91))
+  b.part('detail',68).box(0,.957,.347,4.184,.021,.782,[0x9e9a91,BRUSHED],{side:'top',build:rotor})
   b.part('detail',39).box(0,.978,.079,4.096,1.14,.101,[0x61706d,10])
   b.box(0,2.114,.208,4.188,.317,.422,black)
   for(let j=0;j<5;j++){
@@ -157,16 +158,18 @@ export function workbench(b:Frame) {
     tin(a,0,0,0,.038,.137+rnd()*.108,i%2?red:blue,i%3?zinc:black)
   }
   // Socket rail, torque wrench, rag, tray and an upturned brake rotor.
-  b.box(-.335,.98,.56,.626,.019,.096,black)
+  b.box(-.335,.978,.56,.626,.019,.096,black)
   for(let i=0;i<10;i++)b.tube([-.59+i*.055,.997,.56],[-.59+i*.055,1.039+i*.002,.56],.012+i*.001,zinc,6)
-  b.tube([-.79,.992,.267],[-.28,.992,.437],.009,zinc,6)
-  b.tube([-.792,.993,.265],[-.631,.993,.319],.016,red,6)
-  b.tube([.469,.985,.401],[.469,1.012,.401],.144,zinc,18)
-  b.tube([.469,1.012,.401],[.469,1.058,.401],.056,iron,12)
-  b.box(.973,.98,.397,.382,.045,.231,iron)
-  b.box(.973,1.024,.397,.357,.009,.202,black)
+  b.tube([-.79,.994,.267],[-.28,.987,.437],.009,zinc,6)
+  b.tube([-.792,.994,.265],[-.631,.994,.319],.016,red,6)
+  // Keep the original disc's low-resolution bake proxy and chart sizes.
+  const caster=b.part('caster')
+  caster.tube([.469,.978,.401],[.469,1.005,.401],.144,zinc,18)
+  caster.tube([.469,1.005,.401],[.469,1.051,.401],.056,iron,12)
+  b.box(.973,.978,.397,.382,.045,.231,iron)
+  b.box(.973,1.023,.397,.357,.009,.202,black)
   for(let i=0;i<6;i++)b.box(.839+i*.051,1.032,.387,.02,.021,.09,i%3===0?red:zinc)
-  vice(b.at(-1.004,.979,.627,-.15))
+  vice(b.at(-1.004,.978,.627,-.15))
   cloth(b.at(1.368,.98,.716))
 }
 

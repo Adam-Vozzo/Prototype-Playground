@@ -1,3 +1,4 @@
+import { counterRoad } from './paired.ts';
 import type * as T from 'three';
 import type { Frame } from '../../route.ts';
 import { alignment, type Junction } from './alignment.ts';
@@ -47,3 +48,11 @@ export const links: Link[] = roads.map((road, id) => {
     bridge: s => !!bridge && s >= bridge[0] && s < bridge[1],
   };
 });
+
+// Keep the first edition's road IDs stable for existing saves and timers.
+const spans=links.map(link=>counterRoad(link,links.length));
+export const opposite=spans.map(s=>s.road);
+export const allLinks=[...links,...opposite];
+export const reverseId=(id:number)=>id<links.length?id+links.length:id-links.length;
+export const backStation=(link:Link,s:number)=>link.id<links.length
+  ?spans[link.id].backwards(s):spans[link.id-links.length].forwards(s);

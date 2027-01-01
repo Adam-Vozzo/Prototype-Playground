@@ -1,5 +1,12 @@
 import type { Control } from './drive.ts';
 
+// The same controller must drive, request recovery and operate the pump.
+// Some browsers list inactive or auxiliary devices before the gamepad.
+export function drivingPad(){
+  try{return navigator.getGamepads?.()?.find(p=>p?.connected&&p.buttons.length>=12);}
+  catch{return undefined;}
+}
+
 const keys=new Map([
   ['KeyA',1],['ArrowLeft',2],['KeyD',4],['ArrowRight',8],
   ['KeyW',16],['ArrowUp',32],['KeyS',64],['ArrowDown',128],

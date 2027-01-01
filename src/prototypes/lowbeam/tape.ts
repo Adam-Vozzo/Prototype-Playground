@@ -17,28 +17,43 @@ export class Lap {
   constructor(course=-1){this.course=course;}
   poses:Pose[]=[];
   duration=0;
+  private get finish(){return this.course<0?route.length:summit;}
+  // Split times use first arrival, even if a driver later backs up. Only
+  // laps with a reversal need a separate monotone distance index.
+  private progress?:number[];
+  private append(p:Pose){
+    if(!this.progress&&p.s<(this.poses.at(-1)?.s??0))this.progress=this.poses.map(v=>v.s);
+    if(this.progress)this.progress.push(Math.max(this.progress.at(-1)??0,p.s));
+    this.poses.push(p);
+  }
   sample(d:Drive){
     if(this.poses.length>=maxSamples || d.time+1e-8<this.poses.length*sampleSeconds)return;
     const {s,x,yaw,roll,pitch}=d;
-    this.poses.push({s:Math.max(this.poses.at(-1)?.s??0,s),x,yaw,roll,pitch});
+    this.append({s:Math.max(0,s),x,yaw,roll,pitch});
   }
   at(t:number,out:Pose){
     if(!this.poses.length || t>this.duration || t<0)return false;
     const f=t/sampleSeconds,i=Math.min(Math.floor(f),this.poses.length-1);
     const a=this.poses[i],b=this.poses[i+1]||a,q=f-i;
-    out.s=between(a.s,b.s,q);out.x=between(a.x,b.x,q);
+    // The finish happens inside a physics tick, usually between the last
+    // two 15 Hz samples. Interpolate the unsampled tail to the line using
+    // the same crossing time as the HUD and retain the final body pose.
+    const tail=this.duration-i*sampleSeconds;
+    out.s=a===b&&tail>0?between(a.s,this.finish,clamp((t-i*sampleSeconds)/tail)):between(a.s,b.s,q);
+    out.x=between(a.x,b.x,q);
     out.yaw=between(a.yaw,b.yaw,q);out.roll=between(a.roll,b.roll,q);out.pitch=between(a.pitch,b.pitch,q);
     return true;
   }
   timeAt(s:number){
-    if(!this.poses.length)return 0;
+    if(!this.poses.length||s<=0)return 0;
+    if(s>=this.finish)return this.duration;
     let lo=0,hi=this.poses.length-1;
     while(hi-lo>1){
       const mid=(lo+hi)>>1;
-      if(this.poses[mid].s<s)lo=mid;else hi=mid;
+      if((this.progress?.[mid]??this.poses[mid].s)<s)lo=mid;else hi=mid;
     }
     const a=this.poses[lo].s,b=this.poses[hi].s;
-    if(s>=b&&hi===this.poses.length-1)return between(hi*sampleSeconds,this.duration,clamp((s-b)/Math.max(.001,(this.course<0?route.length:summit)-b)));
+    if(s>b&&hi===this.poses.length-1)return between(hi*sampleSeconds,this.duration,clamp((s-b)/Math.max(.001,this.finish-b)));
     return (lo+clamp((s-a)/Math.max(.001,b-a)))*sampleSeconds;
   }
   pack(){
@@ -70,9 +85,11 @@ export class Lap {
       let last=0;
       for(let i=0;i<bytes.length;i+=10){
         const s=data.getUint32(i)/100,x=data.getInt16(i+4)/1000,yaw=data.getInt16(i+6)/10000;
-        if(s<last||s-last>delta||s>length+1||Math.abs(x)>(course<0?5.54:3.79)||Math.abs(yaw)>1)return;
+        // Up to 12.6 m/s in reverse, plus inside-line curvature (4/3)
+        // and a centimetre of rounding at either end of a sample.
+        if(last-s>1.14||s-last>delta||s>length+1||Math.abs(x)>(course<0?5.54:3.79)||Math.abs(yaw)>1)return;
         last=s;
-        lap.poses.push({s,x,yaw,roll:data.getInt8(i+8)/2000,pitch:data.getInt8(i+9)/2000});
+        lap.append({s,x,yaw,roll:data.getInt8(i+8)/2000,pitch:data.getInt8(i+9)/2000});
       }
       if(last<length-delta||lap.poses[0].s>.01)return;
       lap.duration=duration;

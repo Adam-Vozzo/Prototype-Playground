@@ -3,10 +3,11 @@ import type { FleetCar } from '../../fleet/index.ts';
 import { models } from '../../chassis.ts';
 import { createGlaze, type Reflector } from '../../ridge/glaze.ts';
 import { smooth } from '../../route.ts';
-import { links } from '../layout/index.ts';
+import { allLinks, links } from '../layout/index.ts';
 import type { FreewayLayer } from '../view.ts';
 import { lightField, plan, type Emitter } from './plan.ts';
 import { buildDeck } from './deck.ts';
+import { moistureGLSL } from './moisture.ts';
 import { createFinishes } from './shade.ts';
 
 export { lampStations } from './plan.ts';
@@ -17,7 +18,7 @@ export type Surface = FreewayLayer & {
 };
 
 export async function prepareSurface():Promise<void> {
-  for (const link of links) plan(link);
+  for (const link of allLinks) plan(link);
 }
 
 export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
@@ -25,7 +26,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
   const finishes=createFinishes(grain);
   const deck=buildDeck(scene,field,finishes);
   const u=finishes.uniforms;
-  const glaze=createGlaze(deck.road,grain,u.wet);
+  const glaze=createGlaze(deck.road,grain,u.wet,moistureGLSL);
   const lights:Emitter[]=[];
   const axis=new T.Vector3();
   const draw:Reflector=(renderer,input,camera,quality)=>{
@@ -37,7 +38,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
   return {
     glaze:{draw},lights,setFleet:finishes.setFleet,
     update(view,camera) {
-      deck.update(camera,view.quality);
+      deck.update(camera,view.quality,view.link.id);
       const d=view.drive, car=models[d.car], road=d.road;
       const at=road.at(d.s,d.x,0,u.origin.value);
       const forward=road.tangent(d.s,u.lampDir.value);
@@ -45,18 +46,20 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
       forward.applyAxisAngle(up,d.yaw);
       u.lampSide.value.crossVectors(forward,up).normalize();
       u.lampPos.value.copy(at).addScaledVector(forward,car.nose-.35).addScaledVector(up,d.car===2 ? .566 : .64);
-      u.body.value.set(car.half,car.nose,d.brake);
+      u.body.value.set(car.half,car.nose,d.brake,d.reverse?1:0);
       u.high.value=smooth((d.speed-21)/27);
       u.wet.value=view.wet;
       u.detail.value=view.quality;
 
       lights.length=0;
+      const reverse=view.link.id>=links.length, inside=road.tunnel(d.s);
       for (const lamp of field.local(at)) {
+        if (lamp.reverse!==reverse && (inside||lamp.indoor||lamp.canopy)) continue;
         if (Math.abs(lamp.deck-at.y)>3.6||lamp.position.distanceToSquared(at)>46*46) continue;
         lights.push(lamp);
       }
       lights.sort((a,b)=>a.position.distanceToSquared(at)-b.position.distanceToSquared(at));
-      finishes.reflections(camera,field);
+      finishes.reflections(camera,field,reverse,inside);
     },
     dispose() {
       lights.length=0;

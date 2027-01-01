@@ -9,6 +9,12 @@ export function badge(m:Panels,dir:number,z:number,x:number,y:number,w:number,h:
   m.patch([x-dx,y+h/2,z],[x+dx,y+h/2,z],[x+dx,y-h/2,z],[x-dx,y-h/2,z],f,end(dir),uv);
 }
 
+// The backing of one rear lamp per side doubles as its distant image.
+// UV stores the corner offset in metres so the optical centre stays put.
+export function rearCluster(m:Panels,z:number,x:number,y:number,w:number,h:number) {
+  badge(m,1,z,x,y,w,h,coat.cluster,[-w*.5,h*.5,w*.5,-h*.5]);
+}
+
 export function plate(m:Panels,s:Shape,dir:number,z:number,y:number,x=0) {
   const scale=s.kind===5?1.13:1;
   m.box(x,y,z,.386*scale,.192*scale,.026,coat.seal);
@@ -72,12 +78,20 @@ function headlights(m:Panels,s:Shape) {
   for(const k of sides) {
     m.box(k*x,y,z-.017,w+.035,h+.038,.044,coat.seal);
     badge(m,-1,z-.041,k*x,y,w+.008,h+.014,coat.satin);
-    const lamp=w-.092;
-    badge(m,-1,z-.044,k*(x-.046),y,lamp,h,coat.head);
+    const lamp=w-.108;
+    badge(m,-1,z-.044,k*(x-.054),y,lamp,h,coat.head);
     badge(m,-1,z-.047,k*(x-.083),y,.009,h,coat.iron);
-    badge(m,-1,z-.045,k*(x+w*.5-.041),y,.077,h-.003,coat.amber);
+    badge(m,-1,z-.046,k*(x+w*.5-.10),y,.014,h+.009,coat.seal);
+    badge(m,-1,z-.045,k*(x+w*.5-.047),y,.087,h-.003,coat.turn);
     m.patch([k*(s.w-.084),y+h*.48,z-.037],[k*(s.w-.012),y+h*.47,z+.153],
-      [k*(s.w-.013),y-h*.48,z+.153],[k*(s.w-.084),y-h*.48,z-.037],coat.amber,side(k));
+      [k*(s.w-.013),y-h*.48,z+.153],[k*(s.w-.084),y-h*.48,z-.037],coat.turn,side(k));
+    // Flush side repeater over the trailing edge of the wheel opening.
+    const fy=truck?1.08:van?.896:.76, fz=s.axles[0]+s.radius*.68;
+    const fx=width(s,fy,fz);
+    m.box(k*fx,fy,fz,.034,.061,.149,coat.seal);
+    const lens=k*(fx+.019);
+    m.patch([lens,fy+.022,fz-.065],[lens,fy+.022,fz+.065],
+      [lens,fy-.022,fz+.065],[lens,fy-.022,fz-.065],coat.turn,side(k));
   }
 }
 
@@ -111,26 +125,27 @@ function tailLights(m:Panels,s:Shape) {
   }
   for(const k of sides) {
     m.box(k*x,y,z+.019,w+.035,h+.034,.044,coat.seal);
-    badge(m,1,z+.043,k*x,y,w+.012,h+.01,coat.reflector);
     if(van||estate) {
       for(const [lo,hi,f] of [
-        [-.48,-.26,coat.clear],[-.24,.06,coat.tail],[.084,.275,coat.amber],[.30,.49,coat.tail],
+        [-.48,-.26,coat.clear],[-.24,.06,coat.tail],[.084,.275,coat.turn],[.30,.49,coat.tail],
       ] as const) badge(m,1,z+.047,k*x,y+h*(lo+hi)*.5,w-.009,h*(hi-lo),f);
     } else if(s.kind===0) {
       badge(m,1,z+.046,k*x,y+.037,w-.009,.098,coat.tail);
-      badge(m,1,z+.046,k*(x+w*.155),y-.052,w*.66,.063,coat.tail);
+      badge(m,1,z+.046,k*(x+w*.01),y-.052,w*.36,.063,coat.tail);
+      badge(m,1,z+.046,k*(x+w*.344),y-.052,w*.282,.063,coat.turn);
       badge(m,1,z+.046,k*(x-w*.35),y-.052,w*.263,.063,coat.clear);
     } else {
       const outer=w*.195;
       const inset=w*.155;
       const lens=w-outer-inset-.033;
-      badge(m,1,z+.047,k*(x+w*.5-outer*.5-.004),y,outer,h-.014,coat.amber);
+      badge(m,1,z+.047,k*(x+w*.5-outer*.5-.004),y,outer,h-.014,coat.turn);
       badge(m,1,z+.047,k*(x-w*.5+inset*.5+.005),y-.024,inset,h-.061,coat.clear);
       const dx=x+(inset-outer)*.5;
       badge(m,1,z+.047,k*dx,y+.027,lens,h-.067,coat.tail);
       badge(m,1,z+.047,k*dx,y-h*.34,lens,h*.238,s.kind===2?coat.tail:coat.marker);
       badge(m,1,z+.048,k*dx,y+.027,.012,h-.063,coat.reflector);
     }
+    rearCluster(m,z+.043,k*x,y,w+.012,h+.01);
     // Thin side return keeps the lamps visible as the player draws level.
     const pt=(dz:number,v:number,lift:number):Point=>{
       const x=dz<=0 ? s.w-.064 : Math.max(s.w-.065,width(s,y-.28*h,z-dz));
@@ -147,10 +162,10 @@ function tailLights(m:Panels,s:Shape) {
     if(van||estate) {
       wrap(-.46,-.236,coat.reflector,.009);
       wrap(-.236,.074,coat.marker,.009);
-      wrap(.074,.285,coat.amber,.009);
+      wrap(.074,.285,coat.turn,.009);
       wrap(.285,.455,coat.marker,.009);
     } else {
-      wrap(-.46,-.184,coat.reflector,.009);
+      wrap(-.46,-.184,coat.turn,.009);
       wrap(-.184,.455,coat.marker,.009);
     }
     wrap(.455,.55,coat.seal,.008);

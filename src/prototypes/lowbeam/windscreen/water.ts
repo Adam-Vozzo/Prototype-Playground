@@ -33,6 +33,7 @@ export class Water {
   phase = 0
   period = 0
   coating = 0
+  runoff = 0
 
   private random() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
@@ -63,10 +64,15 @@ export class Water {
         this.idle = (this.phase - 1) * this.period
         this.phase = this.period = 0
       }
-    } else if (!this.reduced && rain > 0) {
+    } else if (!rain) {
+      // A long roof drains the sensor too. A short gap between bridge
+      // beams must not restart the motor as the glass dries out.
+      this.idle *= Math.exp(-dt * 3.5)
+    } else if (!this.reduced) {
       this.idle += dt * clamp(rain * 12)
-      const delay = .14 + 3.9 * (1 - rain) ** 2 + .67 * (1 - motion)
+      const delay = .14 + .23 * (1 - clamp(speed / 45)) + 3.9 * (1 - rain) ** 2 + .67 * (1 - motion)
       if (this.idle >= delay) {
+        this.runoff = this.seed / 4294967296
         this.period = 1.28 + .43 * (1 - rain) - .13 * clamp(speed / 65) + .4 * (1 - motion)
         this.phase = Math.min(dt, this.idle - delay) / this.period
         this.idle = 0
@@ -125,10 +131,12 @@ export class Water {
       if (d.radius > .00245 && d.age > d.pin && !this.reduced) {
         const mass = (d.radius - .00245) * 386
         const slip = motion * mass * (.42 + .71 * d.seed)
-        const gust = Math.sin(15 * d.age + d.seed * 38)
+        // A bead follows drainage on this part of the pane. It does not
+        // swing from side to side at a common frequency with its neighbours.
+        const bias = ((d.seed * 37.19) % 1 - .5) * .046
         const drag = wind * (.188 + .215 * d.seed)
         const up = drag - .106 * mass
-        const side = drag * (x - pane.sill[0]) * .68 + gust * (.012 + .022 * wind)
+        const side = drag * (x - pane.sill[0]) * .68 + bias * (.45 + .55 * wind)
         d.vy += (up * slip - d.vy) * response
         d.vx += (side * slip - d.vx) * response
         d.x += d.vx * dt
@@ -170,7 +178,7 @@ export class Water {
       this.model = state.car
       this.reduced = reduced
       this.seed = (0x65a4b9 + state.car * 8297 + Math.floor(state.clock * 120)) >>> 0
-      this.count = this.phase = this.period = this.fill = this.idle = 0
+      this.count = this.phase = this.period = this.fill = this.idle = this.runoff = 0
       this.coating = state.rain
       const arms = panes[this.model].arms
       for (let i = 0; i < arms.length; i++) this.blades[i].at(arms[i], 0)

@@ -1,21 +1,20 @@
 import type { Navigation, Place } from '../navigation.ts';
 import { annotate, type Box, type Marker } from './lettering.ts';
 import { coastline, print } from './print.ts';
-import { clamp, distance, project, survey, type Point, type Route, type Trip, type View } from './survey.ts';
+import { clamp, destination, distance, project, survey, type Point, type Route, type Trip, type View } from './survey.ts';
 
 type Finger = { x: number; y: number };
 const gap = (a: Finger, b: Finger) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function chart(canvas: HTMLCanvasElement, ruler: HTMLElement, nav: Navigation, markers: Marker[],
-                      car: { x: number; yaw?: number; units: number }, signal: AbortSignal, labels: Element[],
+                      car: { x: number; angle: number; units: number }, signal: AbortSignal, labels: Element[],
                       viewChanged: (mode: 'car' | 'route' | 'fit' | null) => void) {
   const stage = canvas.parentElement!;
   const c = canvas.getContext('2d', { alpha: false })!;
   const map = survey(nav), land = coastline();
   const { west, north, east, south } = map.bounds;
   const centre = { x: (west + east) / 2, z: (north + south) / 2 };
-  const forward = nav.link.tangent(nav.s);
-  const driver = { ...nav.link.at(nav.s, car.x), angle: Math.atan2(forward.x, -forward.z) - (car.yaw || 0) };
+  const driver = { ...nav.link.at(nav.s, car.x), angle: car.angle };
   const view: View = { ...centre, width: 0, height: 0, scale: 1 };
   const fingers = new Map<number, Finger>();
   const reserved: Box[] = [];
@@ -176,7 +175,7 @@ export function chart(canvas: HTMLCanvasElement, ruler: HTMLElement, nav: Naviga
       if (!view.width) return;
       if (trip && mode === 'route') followRoute();
       else if (trip) {
-        const p = nav.links[trip.place.link].at(trip.place.s);
+        const p = destination(nav.links[trip.place.link], trip.place);
         const at = project(p, view);
         if (at.x < 16 || at.x > view.width - 16 || at.y < 16 || at.y > view.height - 16) {
           switchView(null);

@@ -92,14 +92,14 @@ export class Batch {
 
   // Window glass uses its colour stream as a second coordinate set. There
   // is no extra vertex attribute or change to how door cuts are interpolated.
-  pane(nx:number,ny:number,at:Surface,kind:'front'|'rear'|'side',from=0,to=1) {
+  pane(nx:number,ny:number,at:Surface,kind:'front'|'rear'|'side'|'lamp',from=0,to=1) {
     const start=this.vertexCount
     this.skin(nx,ny,at)
     for(let i=start;i<this.vertexCount;i++) {
       const u=((i-start)%(nx+1))/nx, v=Math.floor((i-start)/(nx+1))/ny
       this.c[i*3]=lerp(from,to,u)
       this.c[i*3+1]=v
-      this.c[i*3+2]=kind==='side'?0:kind==='rear'?1:2
+      this.c[i*3+2]=kind==='side'?0:kind==='rear'?1:kind==='front'?2:3
     }
   }
 

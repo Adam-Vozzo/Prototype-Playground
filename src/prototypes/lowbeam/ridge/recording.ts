@@ -1,6 +1,6 @@
 import {cloneBuild,models,type Car,type Contents} from '../chassis.ts';
 import {Drive,FIXED,newProfile,type Cue} from '../drive.ts';
-import {clamp} from '../route.ts';
+import {clamp,mod} from '../route.ts';
 import {copies,write} from '../storage.ts';
 import {summit} from './route.ts';
 
@@ -37,8 +37,12 @@ export class Recorder {
    if(this.count>=frames||d.time>maxTime)return;
    const angles=d.angles.radians;
    for(let i=0;i<4;i++){
-     if(angles[i]<this.last[i]-.001)this.turns[i]++;
-     this.last[i]=angles[i];
+     // A wheel moves less than half a turn in one 120 Hz tick, even
+     // in top gear. Count wraps in either direction, including negative
+     // remainders from the wheel integrator when backing up.
+     const phase=mod(angles[i],turn);
+     if(Math.abs(phase-this.last[i])>Math.PI)this.turns[i]++;
+     this.last[i]=phase;
    }
    if(!final&&d.time+1e-8<this.count*step)return;
    if(!this.count)this.start=d.clock;
@@ -52,12 +56,14 @@ export class Recorder {
    b.setInt16(k+12,Math.round(d.lateral*400));
    b.setUint16(k+14,Math.round(d.revs*4));
    b.setInt8(k+16,Math.round(clamp(d.steer,-1,1)*127));
-   b.setUint8(k+17,d.gear|(d.hot?8:0)|(d.side>0?16:0)|(Math.round((1-d.angles.rearRolling)*7)<<5));
+   // The spare gear code zero means reverse. Positive forward gears
+   // and the 40-byte frame size stay compatible with earlier recordings.
+   b.setUint8(k+17,(d.reverse?0:d.gear)|(d.hot?8:0)|(d.side>0?16:0)|(Math.round((1-d.angles.rearRolling)*7)<<5));
    for(let i=0;i<bytes.length;i++)b.setUint8(k+18+i,unit(d[bytes[i]]));
    b.setUint8(k+31,unit(d.rotors.front.glow));b.setUint8(k+32,unit(d.rotors.rear.glow));
    let spin=0;
    for(let i=0;i<4;i++){
-     b.setUint8(k+33+i,unit(angles[i]/turn));
+     b.setUint8(k+33+i,unit(this.last[i]/turn));
      spin|=this.turns[i]<<(2*i);
      this.turns[i]=0;
    }
@@ -130,9 +136,12 @@ export class PassFilm {
      const body=models[meta.car.car];
      for(let i=0;i<a.length;i+=stride){
        const s=data.getUint32(i),gear=data.getUint8(i+17)&7;
-       if((!i&&s!==0)||s<distance||s>summit*1000||s-distance>5600)return;
+       // Allow 12.6 m/s backwards including the maximum inside-line
+       // correction. On a gear change the previous frame may still be R.
+       const reversing=!gear||i>0&&!(data.getUint8(i-stride+17)&7);
+       if((!i&&s!==0)||distance-s>(reversing?850:0)||s>summit*1000||s-distance>5600)return;
        if(Math.abs(data.getInt16(i+4))>3.79*4000||Math.abs(data.getInt16(i+6))>21000)return;
-       if(data.getUint16(i+10)>body.limit*256||data.getUint16(i+14)>38000||!gear||gear>=body.gears.length)return;
+       if(data.getUint16(i+10)>Math.round((gear?body.limit:12.6)*256)||data.getUint16(i+14)>38000||gear>=body.gears.length)return;
        distance=s;
      }
      if(distance!==summit*1000)return;
@@ -159,13 +168,13 @@ export class PassFilm {
    const flags=b.getUint8((q<.5?a:h)+17);
    // Legacy recordings leave the top three bits at zero (rear tyres free).
    d.angles.rearRolling=1-mix(b.getUint8(a+17)>>5,b.getUint8(h+17)>>5)/7;
-   d.gear=flags&7;d.hot=!!(flags&8);d.side=flags&16?1:-1;
+   d.reverse=!(flags&7);d.gear=(flags&7)||1;d.hot=!!(flags&8);d.side=flags&16?1:-1;
    for(let j=0;j<bytes.length;j++)d[bytes[j]]=byte(18+j);
    d.rotors.front.skin=870*byte(31);d.rotors.rear.skin=870*byte(32);
-   const spin=b.getUint8(h+37);
+   const spin=b.getUint8(h+37),sign=(b.getUint8(h+17)&7)?1:-1;
    for(let j=0;j<4;j++){
-     const begin=b.getUint8(a+33+j)/255,end=b.getUint8(h+33+j)/255+((spin>>(2*j))&3);
-     d.angles.radians[j]=(mix(begin,end)%1)*turn;
+     const begin=b.getUint8(a+33+j)/255,end=b.getUint8(h+33+j)/255+sign*((spin>>(2*j))&3);
+     d.angles.radians[j]=mod(mix(begin,end),1)*turn;
    }
    d.shift=byte(38)*.15;d.bump=byte(39);
    // A seek, even one that skips many corners, never plays old hits.

@@ -4,6 +4,7 @@ import {
 } from './model.ts'
 import { anglepoise, carton } from './fittings.ts'
 import { sweep } from './utilities.ts'
+import { outlet } from './equipment.ts'
 
 const frame=steel(0x485052)
 const putty=paint(0xb6af95)
@@ -168,7 +169,7 @@ export function crewRoom(o:Frame) {
   const b=o.part('crew',19)
   const width=8.288,wall:Finish=[0xb5b1a0,2]
   // The rightmost bay of the eight-part steel sash is an inward-opening door.
-  b.box(-.518,0,0,7.252,.921,.161,wall)
+  b.box(-.518,0,0,7.252,.921,.161,wall,{side:'front',build:outlet})
   b.box(0,2.82,0,width,1.54,.16,wall)
   b.box(-.518,.874,.079,7.285,.086,.238,frame)
   b.box(0,0,-2.742,width,3.264,.106,wall)

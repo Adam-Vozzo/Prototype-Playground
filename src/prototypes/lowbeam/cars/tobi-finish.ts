@@ -2,6 +2,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Batch, Surface } from './loft'
 import { tau } from './loft'
 import type { Foil } from './finish-detail'
+import { clearInsert } from './lamp-glass'
 
 type Ink=CanvasRenderingContext2D
 const cream='#f3eacf',red='#e3422c',gold='#ecaa49',ink='#11161d'
@@ -154,28 +155,41 @@ export function stackedLamps() {
   chamber(10,148,['#d37c24','#9c5119','#501e09'])
   chamber(165,384,lit,true)
   chamber(401,617,lit,true)
-  chamber(639,758,['#a5a097','#726e66','#353330'])
+  clearInsert(g,9,639,238,119,12)
   return map
 }
 
 export function sealedBeam() {
   const {g,map}=lens(512,256)
-  const gradient=g.createLinearGradient(0,0,0,192)
-  for(const [h,c] of [[0,'#203143'],[.29,'#8b969c'],[.5,'#dbd9c5'],[.68,'#b7b7b0'],[1,'#424854']] as const)gradient.addColorStop(h,c)
-  g.fillStyle=gradient;g.fillRect(0,0,512,192)
-  for(const x of [145,372]){
-    const beam=g.createRadialGradient(x,96,0,x,96,138)
-    beam.addColorStop(0,'#fffdf0');beam.addColorStop(.32,'#fff3db');beam.addColorStop(1,'#ffe7bb00')
-    g.fillStyle=beam;g.fillRect(x-155,0,310,192)
+  // Two halogen bowls behind the common cover. The black land between
+  // them coincides with the pressed centre bar at u=.57.
+  g.fillStyle='#0d1522';g.fillRect(0,0,512,192)
+  const gradient=g.createLinearGradient(0,7,0,185)
+  for(const [h,c] of [[0,'#142233'],[.11,'#5c6874'],[.29,'#364255'],[.49,'#b3ad9e'],
+    [.52,'#665d4c'],[.7,'#878988'],[.87,'#525965'],[.94,'#91908e'],[1,'#2b3442']] as const)gradient.addColorStop(h,c)
+  for(const [left,width] of [[8,276],[300,204]]){
+    const x=left+width*.5
+    g.save()
+    g.beginPath();g.roundRect(left,7,width,178,21);g.clip()
+    g.fillStyle=gradient;g.fillRect(left,7,width,178)
+    g.save()
+    g.translate(x,93);g.scale(width*.54,105)
+    const beam=g.createRadialGradient(0,0,.025,0,0,1)
+    beam.addColorStop(0,'#fffdf0');beam.addColorStop(.22,'#fff3db')
+    beam.addColorStop(.49,'#ffe7c79a');beam.addColorStop(1,'#ffe7bb00')
+    g.fillStyle=beam;g.fillRect(-1,-1,2,2)
+    g.restore()
+    for(let i=left+4;i<left+width;i+=12){
+      g.fillStyle='#1a253a88';g.fillRect(i,0,4,192)
+      g.fillStyle='#ffe9d462';g.fillRect(i+5,0,2,192)
+    }
+    for(const i of [17,44,108,142,172]){
+      g.fillStyle='#0a142577';g.fillRect(left,i,width,4)
+      g.fillStyle='#f7eab74a';g.fillRect(left,i+5,width,2)
+    }
+    g.strokeStyle='#182236';g.lineWidth=12;g.stroke()
+    g.restore()
   }
-  for(let i=0;i<512;i+=11){
-    g.fillStyle='#454e607a';g.fillRect(i,0,4,192)
-    g.fillStyle='#ffe9d466';g.fillRect(i+5,0,2,192)
-  }
-  for(const i of [7,38,103,151,180]){
-    g.fillStyle='#41465b77';g.fillRect(0,i,512,4)
-  }
-  g.strokeStyle='#3f4851';g.lineWidth=14;g.strokeRect(3,3,505,186)
   g.fillStyle='#31230b';g.fillRect(0,192,512,64)
   const fog=g.createRadialGradient(256,224,3,256,224,229)
   fog.addColorStop(0,'#ffd650');fog.addColorStop(.36,'#d48e0b');fog.addColorStop(1,'#713902')

@@ -4,12 +4,14 @@ import { abs, chrome, gloss, hide, rubber, satin, shadow } from './finishes'
 import { Parts, lerp, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import { saddle } from './ibis-shell'
 import type { CockpitState } from './index'
+import { shiftGate, sixSpeedCap } from './selector'
 
 const thread: Finish = [0xd67247,.69,.53,.81]
 const pearl: Finish = [0xf4e1bc,.45,.59,.38]
 const gold: Finish = [0xf4b565,.25,1.38,.09]
 const spoke: Finish = [0x55515a,.31,.82,.21]
 const grip: Finish = [0x373237,.51,.51,1.72]
+const leather: Finish = [0x393338,.44,.56,.91]
 const zero: Point = [0,0,0]
 
 function rim(wheel: Parts) {
@@ -24,7 +26,7 @@ function rim(wheel: Parts) {
     return [r*x,r*y+flat*flat*175,(17.6+rest*3+offset)*signedPow(Math.sin(b),.9)+4*rest]
   }
   for (const [a,b,f] of [
-    [-.949,.949,hide],[.949,2.272,grip],[2.272,tau-2.272,hide],[tau-2.272,tau-.949,grip],
+    [-.949,.949,leather],[.949,2.272,grip],[2.272,tau-2.272,leather],[tau-2.272,tau-.949,grip],
   ] as const) {
     wheel.skin(Math.round(22*(b-a)),18,f,(u,v)=>arc(lerp(a,b,u),tau*v),
       undefined,(_,v)=>.97-.31*Math.exp(-(((v-.432)*16)**2)))
@@ -107,7 +109,7 @@ function steering() {
 const gate: Point = [-314,-418,-430]
 function selector(body: Parts) {
   body.at(gate,[-Math.PI/2,0,0],()=>{
-    body.block(saddle,[0,-39,-75],[242,408,144],45,21)
+    body.block(saddle,[0,-39,-151.5],[242,408,297],45,21)
     body.block(gloss,[0,-25,-8],[201,264,24],32,8)
     body.block(spoke,[0,-7,5],[159,166,11],24,4)
     body.block(rubber,[0,-7,10],[146,156,8],24,3)
@@ -145,27 +147,9 @@ function selector(body: Parts) {
     stick.turn(gloss,zero,[[24,18],[23.2,21],[21,22.5],[0,22.5]],44)
     stick.turn(chrome,zero,[[21,22],[20,23.3],[19,23.5],[18.4,22.8]],44)
     stick.turn(abs,zero,[[18.8,22.4],[18.2,23.3],[0,23.3]],44)
-    stick.rod(gold,[-9,0,23.45],[9,0,23.45],.68,.68,6)
-    // Engraved six-speed pattern in the cap. Single metal strokes stay
-    // registered to the lever without a separate moving decal draw.
-    const digits = ['bc','abdeg','abcdg','bcfg','acdfg','acdefg']
-    const strokes: [number,number,number,number][] = [[-1.6,2.4,1.6,2.4],[1.6,2.4,1.6,0],[1.6,0,1.6,-2.4],
-      [1.6,-2.4,-1.6,-2.4],[-1.6,-2.4,-1.6,0],[-1.6,0,-1.6,2.4],[-1.6,0,1.6,0]]
-    for (let i=0;i<6;i++) {
-      const x=9*(Math.floor(i/2)-1), y=i%2===0?10:-10
-      if (y>0) stick.rod(gold,[x,-6,23.45],[x,6,23.45],.68,.68,6)
-      for (const c of digits[i]) {
-        const [a,b,d,e] = strokes[c.charCodeAt(0)-97]
-        stick.rod(pearl,[x+a,y+b,23.56],[x+d,y+e,23.56],.42,.42,4)
-      }
-    }
+    sixSpeedCap(stick,23.55,gold,pearl)
   })
   return stick
-}
-
-function smooth(t:number) {
-  t = Math.max(0, Math.min(t,1))
-  return t*t*(3-2*t)
 }
 
 export function ibisControls(frame:Group, body:Parts, material:Material) {
@@ -174,25 +158,10 @@ export function ibisControls(frame:Group, body:Parts, material:Material) {
   wheel.rotation.x = -.31
   const lever = selector(body).mesh(frame,material,'Ibis / short throw selector')
   lever.position.set(...gate).multiplyScalar(.001)
-  let gear = -1, time = 1, x = 0, z = 0, x0 = 0, z0 = 0, lateral = 0, fore = 0
+  const shift=shiftGate(lever,6,.149,.135)
   function update(dt:number,state:CockpitState) {
     wheel.rotation.z = -handwheel(1,state.steer,state.speed)
-    if (gear !== state.gear) {
-      x0=x
-      z0=z
-      time=gear===-1 || dt===0 ? 1 : 0
-      gear=state.gear
-      lateral = gear ? .149*(Math.floor((gear-1)/2)-1) : 0
-      fore = gear ? (gear%2 ? -.135 : .135) : 0
-    }
-    // Three movements through the H. Restart from the actual shaft angles
-    // if a second change interrupts the return. The detent takes up the lash.
-    time = Math.min(1,time+dt)
-    x = lerp(x0,lateral,smooth((time-.043)/.058))
-    z = z0*(1-smooth(time/.047)) + fore*smooth((time-.097)/.05)
-    const settle = Math.max(0,time-.147)
-    z += .115*fore*Math.sin(85*settle)*Math.exp(-29*settle)
-    lever.rotation.set(z,0,-x,'ZXY')
+    shift(dt,state.gear)
   }
   return update
 }

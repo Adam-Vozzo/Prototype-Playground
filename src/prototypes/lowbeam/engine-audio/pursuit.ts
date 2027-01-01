@@ -52,9 +52,9 @@ export function createPursuit(ctx:BaseAudioContext,output:AudioNode){
       if(audible)amp.gain.setTargetAtTime(0,t,.037);
       audible=false;return;
     }
-    const {radius,bearing,ratio,pan,level}=approach(d.rivalX-d.x,z,d.speed,d.rivalSpeed);
+    const {radius,bearing,ratio,pan,level}=approach(d.rivalX-d.x,z,d.signedSpeed,d.rivalSpeed);
     const throttle=d.rivalLoad,push=d.rivalPush,rev=clamp((d.rivalRevs-900)/7000);
-    const pass=clamp(Math.abs(d.speed-d.rivalSpeed)/32);
+    const pass=clamp(Math.abs(d.signedSpeed-d.rivalSpeed)/32);
     const follow=(p:AudioParam,n:number,lag=.032)=>{
       if(!audible&&p!==amp.gain)p.setValueAtTime(n,t);
       else p.setTargetAtTime(n,t,lag);

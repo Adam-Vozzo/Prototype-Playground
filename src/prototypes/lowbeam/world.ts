@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { viewDelay } from './presentation.ts';
 import { pumpLens } from './freeway/pump-view.ts';
 import type { PhotoCamera } from './photo-camera.ts';
 import { createDrinks } from './on-foot/drinks.ts';
@@ -25,8 +26,9 @@ import { HEAD } from './cars/front.ts';
 import { IBIS_HEAD } from './cars/ibis-spec.ts';
 import { TOBI_HEAD } from './cars/tobi-spec.ts';
 import {models} from './chassis.ts';
-import {createTobi,TOBI_BODY} from './cars/tobi.ts';
-import { createIbis, IBIS_BODY } from './cars/ibis.ts';
+import {seatView} from './mount.ts';
+import {createTobi} from './cars/tobi.ts';
+import { createIbis } from './cars/ibis.ts';
 import { createCoupe, travelScale } from './cars/index.ts';
 import type { Drive, Profile } from './drive.ts';
 
@@ -187,13 +189,16 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    const route=course;
    const left=d.leftLimit-.04,right=d.rightLimit+.04;
    const s=d.s,x=d.x,t=d.clock,aspect=camera.aspect;
-   const speed=d.speed/80;
+   const speed=clamp(d.speed/80,0,1.2);
+   const fast=smooth((d.speed-39)/41);
+   const pressure=d.boostEnvelope;
+   const pulse=d.boostKick*pressure;
    const shake=opt.motion*d.shake*d.shake;
    const wide=clamp((1.53-aspect)/.96);
    // Camera orientation follows the chassis. Road curvature is useful for
    // positioning the chase camera, but it must never turn the driver's head.
    const rotation=hero.root.rotation;
-   const courseYaw=Math.asin(clamp(d.lateral/Math.max(.1,d.speed),-.92,.92));
+   const courseYaw=Math.asin(clamp((d.reverse?-1:1)*d.lateral/Math.max(.1,d.speed),-.92,.92));
    const facing=d.yaw*.74-courseYaw*.26;
    const ground=route.frame(s);
    const pose=opt.cam;
@@ -213,9 +218,11 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      // Face the physical centre dispenser. Follow its local up axis even
      // on a grade so each interactive label stays on its mounting plate.
      const lens=pumpLens(width,height);
-     route.at(s,lens.eye,lens.level,camera.position);
-     target.copy(camera.position).sub(ground.r);
-     camera.up.copy(ground.u);
+     const pump=s+(d.freeway.servicing.s-d.freeway.s);
+     const frame=route.frame(pump);
+     route.at(pump,lens.eye,lens.level,camera.position);
+     target.copy(camera.position).sub(frame.r);
+     camera.up.copy(frame.u);
      camera.lookAt(target);
      camera.fov=lens.fov;
      camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -235,22 +242,19 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      // A physical nose-on chase view, independent of the saved driving
      // camera. Keep the player's roof below a car following at tow range.
      chaseBack=5.96+wide*2.14+opt.motion*speed*.43;
-     chaseX=clamp(x-Math.sin(bodyFollow)*chaseBack,left,right);
-     route.at(s+chaseBack,chaseX,2.19+wide*.74,camera.position);
-     route.at(s-13.2,x*.69,-.72,target);
+     chaseX=clamp(x-Math.sin(bodyFollow)*chaseBack-ground.curve*chaseBack*chaseBack*.5,left,right);
+     route.at(s+chaseBack*Math.cos(bodyFollow),chaseX,2.19+wide*.74,camera.position);
+     // Look along the rear axle's heading, including when backing across a lane.
+     const level=route.at(s-13.2,x,-.72,tmp).y;
+     target.set(0,0,13.2).applyAxisAngle(yAxis,rotation.y-d.yaw+bodyFollow).add(hero.root.position);
+     target.y=level;
      camera.fov=56+wide*21+speed*spec['cam.surge']*.68*opt.motion;
-   }else if(pose===2){
-     const eye=active===2?TOBI_BODY.cockpit:active===1?IBIS_BODY.cockpit:{x:.28,y:1.13,z:-.41};
-     camera.position.set(eye.x,eye.y,eye.z).applyEuler(rotation).add(hero.root.position);
-     target.set(0,.007-d.pitch*.52,-1).applyEuler(rotation).add(camera.position);
-     camera.fov=65+wide*22;
-   }else if(pose===3){
-     camera.position.set(0,active===2?1.016:active===1?.937:1.04,-1.57).applyEuler(rotation).add(hero.root.position);
-     target.set(0,-d.pitch*.52,-1).applyEuler(rotation).add(camera.position);
-     camera.fov=68+wide*21;
+   }else if(pose===2||pose===3){
+     seatView(d,pose===3,rotation,hero.root.position,camera.position,target);
+     camera.fov=(pose===2?65+wide*22:68+wide*21);
    }else{
      const near=pose===1;
-     const distance=(near?4.98:spec['cam.distance'])+wide*2.45+opt.motion*(.31*speed+.42*d.push)-d.brake*.28;
+     const distance=(near?4.98:spec['cam.distance'])+wide*2.45+opt.motion*(.38*speed+.32*fast+.47*pressure+.37*pulse)-d.brake*.28;
      let rise=0;
      if(near){
        for(const v of d.vehicles){
@@ -265,20 +269,25 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      const elev=(near?1.46+.13*Math.min(2,look.wing)+.39*clearance:spec['cam.height'])+wide*.64;
      chaseBack=distance*Math.cos(bodyFollow);
      chaseX=clamp(x+distance*Math.sin(bodyFollow)-ground.curve*chaseBack*chaseBack*.5,left,right);
-     route.at(s-chaseBack,chaseX,elev+d.pitch*1.4,camera.position);
+     route.at(s-chaseBack,chaseX,elev+d.pitch*1.4-opt.motion*(.115*fast+.07*pressure),camera.position);
      const sight=near?14:15.8;
      // The road supplies the vertical sight line. Horizontal aiming uses the
      // car alone, with just enough lag to show steering and tyre slip.
      const up=route.at(s+sight,x,near?.52:.18,tmp).y;
      target.set(0,0,-sight).applyAxisAngle(yAxis,rotation.y-d.yaw+bodyFollow).add(hero.root.position);
      target.y=up;
-     camera.fov=(near?58:spec['cam.fov'])+wide*20+(speed*spec['cam.surge']+d.push*3.2)*opt.motion;
+     camera.fov=(near?58:spec['cam.fov'])+wide*20+(speed*spec['cam.surge']+fast*3.9+pressure*5.4+2.8*pulse)*opt.motion;
    }
-   camera.position.x+=Math.sin(t*113)*shake*.09;
-   camera.position.y+=Math.cos(t*74)*shake*.044+Math.sin(t*69)*speed*.006*opt.motion;
+   // Impact displacement belongs to the trailing camera only. A fixed
+   // lens sees the suspension settle, never a free-running vibration.
+   const mounted=!rear&&!park&&pose>=2;
+   if(!mounted&&shake){
+     camera.position.addScaledVector(ground.r,d.side*shake*.096);
+     camera.position.y+=shake*.051;
+   }
    camera.up.copy(yAxis);
    camera.lookAt(target);
-   camera.rotateZ(park?-.022:opt.motion*spec['cam.roll']*clamp(d.roll*(pose===2?.58:.4),-.045,.045)+d.side*shake*.031);
+   camera.rotateZ(park?-.022:opt.motion*spec['cam.roll']*clamp(d.roll*(pose===2?.58:.4),-.045,.045)+d.side*shake*(mounted?.003:.018));
    camera.updateProjectionMatrix();camera.updateMatrixWorld();
  }
  function poseCar(obj:T.Group,s:number,x:number,yaw:number,roll:number,pitch:number){
@@ -361,6 +370,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    pass?.finish.bind(null);
    hero.setCanopy();
    const cam=court.setup(eye,hero.root);
+   hero.reverseLamps(false);
    hero.setDriver(false);hero.setDoor(0,false,opt.station);hero.setHeat(0,0);
    hero.setWear(0,0,0);hero.setWet(opt.wet);hero.update(dt,0,0,0,0,0);
    rival.root.visible=false;cockpit.root.visible=false;ghost.hide();
@@ -395,6 +405,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    const wanted=inBay||park?profile:d.profile;
    if(look!==wanted&&(active!==wanted.car||look.paint!==wanted.paint||look.wing!==wanted.wing||look.rims!==wanted.rims||look.livery!==wanted.livery||look.plate!==wanted.plate||look.upgrades.some((v,i)=>v!==wanted.upgrades[i])))tune(wanted);
    pass?.finish.bind(d.rally&&!inBay?hero.root:null,opt.quality);
+   hero.reverseLamps(!inBay&&!park&&d.reverse);
    if(inBay&&bay){garageView(dt,d,photo);return;}
    const slope=d.rally?pass:undefined;
    const motorway=d.freeway?network:undefined;
@@ -407,7 +418,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    if(d.id!==lastId){rival.setPaint(d.challenge.paint);lastId=d.id;}
    poseCar(hero.root,s,d.x,d.yaw,d.roll,d.pitch);
    const orbit=photo&&!photo.movingCamera?photo:undefined;
-   hero.root.visible=!showcase&&(!!d.freeway?.servicing||!!orbit||park||rear||opt.cam<2);
+   hero.root.visible=!showcase&&!d.freeway?.servicing&&(!!orbit||park||rear||opt.cam<2);
    hero.setDriver(!park);
    hero.setWear(park?0:d.wearLeft,park?0:d.wearRight,park?0:d.wearNose);
    hero.setHeat(park?0:d.rotors.front.glow,park?0:d.rotors.rear.glow);
@@ -424,7 +435,8 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    else if(rival.root.visible)poseCar(rival.root,d.rivalS,d.rivalX,-d.rivalSteer*.11,d.rivalSteer*.025,0);
    const wink=!park&&d.pair&&opt.motion>.2?d.pair.flash(d.time):0;
    rival.signals(wink);
-   rival.update(dt,d.rivalSpeed,d.rivalSteer*.18,d.rivalBrake,park?0:d.rivalLoad);
+   rival.update(dt,d.rivalSpeed,d.rivalSteer*.18,d.rivalBrake,park?0:d.rivalLoad,
+     park?0:photo?.shutter??(dt>0?opt.motion:0),park?undefined:d.rivalAngles);
    follow(d,dt,park,rear);
    const view=orbit?orbit.compose(d,width,height,false):camera;
    if(orbit){
@@ -450,7 +462,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      const opacity=!orbit&&chaseBack?visibility(offset,v.x,v.wide,v.long,d.x,chaseX,chaseBack):1;
      if(opacity<.003)continue;
      const c=pool[v.id];c.visibility=opacity;c.kind=v.kind;c.paint=v.paint;c.light=lampLevel(v.s);c.brake=v.brake;c.speed=v.speed;
-     poseCar(dummy,v.s,v.x,-v.indicator*.052,0,0);dummy.updateMatrix();c.matrix.copy(dummy.matrix);
+     poseCar(dummy,v.s-v.speed*viewDelay(d),v.x,-v.indicator*.052,0,0);dummy.updateMatrix();c.matrix.copy(dummy.matrix);
      visible.push(c);
    }
    traffic.update(visible,d.clock);
@@ -465,18 +477,21 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    cockpit.root.visible=!d.freeway?.servicing&&!orbit&&!park&&!rear&&opt.cam===2;
    const windshield=cockpit.root.visible&&!photo&&opt.wet>.85;
    if(cockpit.root.visible){
-     cockpit.update(dt,{movingWipers:windshield,paint:look.paint,units:opt.units,hot:d.hot,rpm:d.revs,speed:d.speed,throttle:d.gas,brake:d.brake,gear:d.gear,steer:d.steer,
-    boost:d.push,light:dashboard,tunnel:course.enclosure(s),shake:d.shake*opt.motion,aspect:camera.aspect});
+     cockpit.update(dt,{movingWipers:windshield,paint:look.paint,units:opt.units,hot:d.hot,rpm:d.revs,speed:d.speed,throttle:d.gas,brake:d.brake,gear:d.reverse?0:d.gear,steer:d.steer,
+    station:opt.station,music:opt.music,pass:!!d.rally?.broadcast,
+   boost:d.push,light:dashboard,tunnel:course.enclosure(s),shake:d.shake*opt.motion*.14,aspect:camera.aspect});
      cockpit.reflect(renderer,arena,camera,d,dt,quality);
    }
    if(!park&&!photo&&!motorway)ghost.update(d,best,hero.root);
    course.at(s+(rear?-43:43),d.x*.5,1.2,viewTemp).project(view);
-   const motion=photo?photo.shutter:opt.motion;
+   const motion=park||d.freeway?.servicing?0:photo?photo.shutter:opt.motion;
+   const pressure=photo?0:d.boostEnvelope*motion;
    film.draw(arena,view,{
-    rush:park?0:motion*clamp((d.speed-7)/72),boost:d.push*motion,impact:photo?0:d.flash*opt.motion,
+    rush:motion*clamp((d.speed-7)/72),boost:pressure,impulse:pressure*d.boostKick,
+    impact:photo?0:d.flash*motion,
     grainTime:Math.floor(d.clock*30),exposure:opt.exposure*(photo?.exposure??1),bloom:opt.bloom*(d.freeway?.servicing ? .64 : 1),retro:d.freeway?.servicing?0:photo?.grain??opt.retro,
     cockpit:cockpit.root.visible,focusX:orbit?.5:.5+viewTemp.x*.5,focusY:orbit?.5:.5+viewTemp.y*.5,
-    travel:park||photo||d.freeway?.servicing?undefined:{drive:d,pose:rear?0:opt.cam,motion},
+    travel:park||photo||d.freeway?.servicing?undefined:{drive:d,pose:rear?0:opt.cam,motion,fleet:motorway?.visible},
     pavement:motorway?.glaze.draw??slope?.glaze.draw,
     keepGlass:rear&&opt.cam===2&&opt.wet>.85,
     glass:windshield?{

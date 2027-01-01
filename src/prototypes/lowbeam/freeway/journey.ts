@@ -2,13 +2,16 @@ import { Vector3 } from 'three';
 import type { Drive,Motorist,Profile } from '../drive.ts';
 import {clamp} from '../route.ts';
 import { models,tankLitres } from '../chassis.ts';
-import { fuelWidth } from './service-sites.ts';
-import { itinerary,places,type Fork,type Navigation,type Place } from './navigation.ts';
+import { inParkingBox,parkingBox } from './parking-box.ts';
+import { Visit,driveWidth,workshop,stand } from './visit.ts';
+import { placeSite } from './service-sites.ts';
+import { links as outward } from './layout/index.ts';
+import { itinerary,places,returnPlaces,allPlaces,type Fork,type Navigation,type Place } from './navigation.ts';
 import type { Link } from './layout/index.ts';
 import { Flow,type TrafficCar } from './traffic/index.ts';
 
-const lane=2.4,apronLane=6.65;
-const stations=places.filter(p=>p.kind==='fuel');
+const lane=2.4;
+const stations=allPlaces.filter(p=>p.kind==='fuel');
 const pumps=new Map(stations.map(p=>[p.link,p]));
 const consumption=[1,1.25,.81];
 // The striped face stands 3.06 metres ahead of the rail terminals.
@@ -26,7 +29,14 @@ function offset(from:Link,to:Link){
 }
 
 export class Journey implements Navigation {
-  readonly places=places;
+  get inbound(){return this.link.id>=outward.length;}
+  get places(){return this.inbound?returnPlaces:places;}
+  visit=new Visit();
+  travelled=0;
+  towPaid=0;
+  fares=0;
+  private crossings=new Map<number,number>();
+  private reversed=0;
   readonly links:readonly Link[];
   readonly length=Infinity;
   flow:Flow;
@@ -40,7 +50,7 @@ export class Journey implements Navigation {
   private resolved:{link:Link;s:number;dx:number};
   private routeEnd=0;
   private departure=-1;
-  private changedAt=-1;
+  private changedAt=NaN;
   sprint?:Sprint;
   servicing?:Place;
   get forecourt(){
@@ -48,40 +58,74 @@ export class Journey implements Navigation {
     if(pump&&pump.id!==this.departure&&this.s>=pump.s-310&&this.s<=pump.s+34)return pump;
   }
   get toPump(){return (this.forecourt?.s??Infinity)-this.s;}
+  get nearby(){
+    const p=placeSite(this.link.id);
+    if(p&&Math.abs(p.s-this.s)<154)return p;
+    return this.forecourt;
+  }
+  atDispenser(d:Drive){
+    const p=pumps.get(this.link.id);
+    return !!p&&inParkingBox(false,d.x,p.s-this.s)&&d.speed<parkingBox.stopSpeed;
+  }
+  canTow(d:Drive){
+    return !this.servicing&&!this.atDispenser(d)&&(d.fuel===0||d.damage>=1);
+  }
   canStop(d:Drive){
-    return !this.servicing&&(d.fuel===0||(this.toPump<=125&&d.x<0&&d.speed<=80/3.6));
+    // Dismiss a completed stop until the car leaves the bay. Unfinished
+    // jobs clear departure in leave() and can be opened again immediately.
+    const local=this.atDispenser(d);
+    return !this.servicing&&(local?(this.departure!==pumps.get(this.link.id)?.id||d.damage>=1||!d.fuel):this.canTow(d));
   }
   nearestPump(){
-    let nearest=stations[0],distance=Infinity;
-    for(const p of stations){
+    let nearest:Place|undefined,distance=Infinity;
+    for(const p of this.places){
+      if(p.kind!=='fuel')continue;
       const trip=this.preview(p);
       if(trip.distance<distance){nearest=p;distance=trip.distance;}
     }
-    return nearest;
+    return nearest!;
   }
-  // An explicit stop pulls into the left bay. A recovery truck is available
-  // only on an empty tank. Neither awards mileage, checkpoints or overtakes.
-  dock(d:Drive){
+  quote(d:Drive){
+    // Empty-tank assistance is covered. A wreck pays from its wallet,
+    // with roadside relief for a driver who cannot cover the full fare.
+    return d.damage>=1?Math.min(180,Math.max(0,d.profile.cash)):0;
+  }
+  dock(d:Drive,acceptedFare?:number){
     if(!this.canStop(d))return;
-    const local=this.toPump<=125;
-    const station=local?this.forecourt!:this.nearestPump();
+    const local=this.atDispenser(d);
+    const paid=local?0:this.quote(d);
+    if(!local&&d.damage>=1&&acceptedFare!==paid)return;
+    const station=local?pumps.get(this.link.id)!:this.nearestPump();
+    d.profile.cash-=paid;
+    this.towPaid=paid;
+    this.fares+=paid;
+    // Persist delivery together with the debit. Closing the game before
+    // using the wrench must leave this car at the paid-for dispenser.
+    if(!local&&d.damage>=1)d.recoverySite=station.id;
     this.servicing=station;
+    this.visit=new Visit();
     this.sprint=undefined;
-    this.link=this.links[station.link];
-    this.s=station.s;
-    this.base=d.s-this.s;
-    this.history=[];
+    // Only the recovery truck relocates the car. A local stop preserves
+    // the exact tyres' position while the camera moves to the dispenser.
+    if(!local){
+      this.link=this.links[station.link];
+      this.s=station.s;
+      this.base=d.s-this.s;
+      this.history=[];
+      d.x=stand.centre;d.yaw=0;
+    }
     this.departure=station.id;
-    this.changedAt=-1;
+    this.changedAt=NaN;
     this.visited[station.link]=this.stamps[station.id]=true;
     if(this.target)this.select(this.target.id===station.id?null:this.target);
-    d.x=-9.2;
-    d.yaw=d.lateral=d.yawRate=d.steer=d.speed=d.acceleration=0;
+    d.reverse=false;d.resetDynamics();
+    d.lateral=d.yawRate=d.steer=d.speed=d.acceleration=0;
     d.roll=d.pitch=d.gas=d.brake=d.handbrake=d.slide=d.shift=d.push=0;
     d.inDraft=d.launch=d.streak=d.streakTime=d.recovery=0;
     d.shake=d.hitTime=d.bump=d.scrape=d.flash=d.tagTime=0;
     d.grip=1;d.revs=930;d.gear=1;
     this.sync(d);
+    this.visit.stopped=true;
     if(!local)this.flow.spawn({link:this.link,s:this.s,x:d.x,speed:0});
     this.traffic(d,0);
     d.saveCondition();
@@ -90,12 +134,16 @@ export class Journey implements Navigation {
   service(d:Drive,action:'fuel'|'repair'){
     if(!this.servicing)return;
     if(action==='fuel')d.fuel=1;
-    else d.wearLeft=d.wearRight=d.wearNose=0;
+    else{
+      d.wearLeft=d.wearRight=d.wearNose=0;
+      d.recoverySite=undefined;
+    }
     d.saveCondition();
   }
   leave(d:Drive){
     if(!this.servicing)return;
     this.servicing=undefined;
+    this.towPaid=0;this.visit.stopped=true;
     // Let the driver correct an accidental exit or finish a second job.
     // A fully serviced car instead sees just the merge guidance.
     if(d.fuel<1||d.damage>0)this.departure=-1;
@@ -111,44 +159,46 @@ export class Journey implements Navigation {
   times:number[];
   get half(){return this.link.half(this.s);}
   get remaining(){return this.target?Math.max(0,this.routeEnd-this.s):0;}
-  get arrival(){
-    for(const place of places){
-      if(place.link!==this.link.id||place.id===this.departure)continue;
-      if(place.kind!=='garage'&&place.kind!=='meet'&&place.kind!=='vista')continue;
-      if(this.s>place.s-140&&this.s<place.s+105)return place;
-    }
-  }
+  get arrival(){return this.visit.pending;}
   constructor(links:readonly Link[],start:number,profile:Profile,seed=951){
     this.links=links;
     this.link=links[start];
     this.visited=links.map(l=>!!profile.book.roads[l.id]);
-    this.stamps=places.map(p=>!!profile.book.stamps[p.id]);
-    this.times=places.map(p=>profile.book.times[p.id]||0);
+    const directory=links.length>outward.length?allPlaces:places;
+    this.stamps=directory.map(p=>!!profile.book.stamps[p.id]);
+    this.times=directory.map(p=>profile.book.times[p.id]||0);
     this.visited[start]=true;
     this.flow=new Flow(links,seed);
     this.resolved={link:this.link,s:0,dx:0};
   }
   start(d:Drive,from?:Place){
+    d.freeway=this;
+    Object.assign(d,d.profile.condition[d.car]);
+    const paid=d.recoverySite===undefined?undefined:allPlaces[d.recoverySite];
+    const resume=d.damage>=1&&paid?.kind==='fuel'&&this.links[paid.link]?paid:undefined;
+    if(resume)from=resume;
     if(from){
       this.visited[this.link.id]=!!d.profile.book.roads[this.link.id];
       this.link=this.links[from.link];
-      this.s=from.s+4;
-      this.base=-this.s;
+      this.s=from.s+(from.kind==='garage'||from.kind==='meet'?4:0);
+      this.base=d.s-this.s;
       this.visited[this.link.id]=true;
       this.stamps[from.id]=true;
-      this.departure=from.id;
-    }else this.departure=0;
-    d.freeway=this;
-    Object.assign(d,d.profile.condition[d.car]);
+      if(!resume)this.departure=from.id;
+    }
     d.vehicles=[];
-    d.x=-Math.min(lane,this.half-1.15);
+    d.x=from?.kind==='fuel'?stand.centre:from&&(from.kind==='garage'||from.kind==='meet')?workshop.centre:-Math.min(lane,this.half-1.15);
+    if(d.x===workshop.centre){
+      this.visit.edge(d,this.link.id,this.s,0);
+      this.visit.shutter=1;this.visit.inside=this.visit.alongside=this.visit.stopped=true;
+    }
     this.bounds(d);
-    this.flow.spawn({link:this.link,s:this.s,x:d.x,speed:d.speed});
+    this.flow.spawn({link:this.link,s:this.s,x:d.x,speed:d.signedSpeed});
     this.traffic(d,0);
   }
   copy():Journey{
     return Object.assign(Object.create(Journey.prototype),this,{
-      visited:this.visited.slice(),stamps:this.stamps.slice(),times:this.times.slice(),
+      visit:this.visit.copy(),crossings:new Map(this.crossings),visited:this.visited.slice(),stamps:this.stamps.slice(),times:this.times.slice(),
       history:this.history.slice(),path:this.path.slice(),flow:this.flow.copy(),contacts:[],cars:new WeakMap(),
       sprint:this.sprint&&{...this.sprint},point:new Vector3(),resolved:{...this.resolved}
     });
@@ -187,7 +237,7 @@ export class Journey implements Navigation {
         dx-=offset(b.link,a);a=b.link;local=odometer-b.base;
       }
       if(local<0){
-        const b=this.links[a.prev[0]];
+        const b=this.links[a.prev[a.prev.length>1&&a===this.link?this.reversed:0]];
         dx-=offset(b,a);a=b;local+=a.length;
       }
     }else{
@@ -211,14 +261,17 @@ export class Journey implements Navigation {
   // Use the old centre until the driver crosses the stripe, then transfer
   // position, heading and velocity to the sibling without snapping to a lane.
   private sibling(d:Drive){
-    if(this.s>=nose-models[d.car].nose)return;
-    const parent=this.links[this.link.prev[0]];
-    if(parent.next.length<2)return;
-    const side=parent.next[0]===this.link.id?1:-1;
+    const back=this.s>this.link.length-(nose-models[d.car].nose);
+    if(!back&&this.s>=nose-models[d.car].nose)return;
+    const parent=this.links[back?this.link.next[0]:this.link.prev[0]];
+    const arms=back?parent.prev:parent.next;
+    if(arms.length<2)return;
+    const side=arms[0]===this.link.id?1:-1;
     if(d.x*side<=lane)return;
-    const b=this.links[parent.next[side>0?1:0]];
+    const b=this.links[arms[side>0?1:0]];
     const cur=this.link.frame(this.s);
-    let other=b.frame(this.s);
+    const opposite=back?b.length-this.link.length+this.s:this.s;
+    let other=b.frame(opposite);
     const v=this.point.subVectors(other.p,cur.p);
     // Compare squared distances in one world frame. Projecting each arm
     // onto its own right vector left a thin strip that belonged to neither,
@@ -228,7 +281,7 @@ export class Journey implements Navigation {
     // The diverging arms are no longer exactly parallel. Project the
     // previous world point onto the new arm without advancing the odometer.
     v.negate().addScaledVector(cur.r,d.x);
-    this.s+=v.dot(other.f);
+    this.s=opposite+v.dot(other.f);
     this.base=d.s-this.s;
     other=b.frame(this.s);
     v.subVectors(cur.p,other.p).addScaledVector(cur.r,d.x);
@@ -236,8 +289,11 @@ export class Journey implements Navigation {
     d.x=v.dot(other.r);
     d.yaw+=turn;
     const angle=Math.asin(clamp(d.lateral/Math.max(.001,d.speed),-1,1));
-    d.lateral=d.speed*Math.sin(angle-turn);
+    d.lateral=d.speed*Math.sin(angle-(d.reverse?-turn:turn));
     this.link=b;
+    // A driver can back up past the divider and take the other arm.
+    // Discover that arm once the car actually clears the impact cushion.
+    if(!back)this.changedAt=this.base;
     if(this.target)this.select(this.target);
   }
   // A car straddling the painted split strikes the crash cushion with
@@ -246,8 +302,12 @@ export class Journey implements Navigation {
   private bounds(d:Drive){
     // The outside strip of the apron carries the pumps. Protect the
     // island, leaving a 6.65 m lane between it and through traffic.
-    this.left=-this.half-Math.min(apronLane,fuelWidth(this.link.id,this.s));
+    this.left=-this.half-driveWidth(this.link.id,this.s);
     this.right=this.half;
+    if(this.visit.alongside){
+      if(this.visit.inside){this.right=-6.7;this.left=-14.7;}
+      else this.left=workshop.front+.23;
+    }
     this.tipSlope=0;
     const atStart=this.s<terminal;
     const dist=atStart?this.s:this.link.length-this.s;
@@ -269,7 +329,7 @@ export class Journey implements Navigation {
       }else{
         const t=(dist-nose+length)/length;
         edge=middle+clearance-t*(clearance+.36);
-        if(atStart)this.tipSlope=side*(clearance+.36)/length;
+        if(atStart!==d.reverse)this.tipSlope=side*(clearance+.36)/length;
       }
     }
     if(side>0)this.right=edge;
@@ -278,17 +338,30 @@ export class Journey implements Navigation {
   // The barrier tapers back to the left lane after the pumps. Measure its
   // local slope at contact, in metres of sideways motion per metre forward.
   // The tyre centre cannot use the outer strip occupied by the islands.
-  apronSlope(){
+  apronSlope(reverse=false){
     if(this.left>=-this.half)return 0;
-    const width=(s:number)=>Math.min(apronLane,fuelWidth(this.link.id,s));
-    return Math.max(0,width(this.s-.5)-width(this.s+.5));
+    const width=(s:number)=>driveWidth(this.link.id,s);
+    return Math.max(0,(reverse?-1:1)*(width(this.s-.5)-width(this.s+.5)));
   }
   // Resolve a divider hit in the normal direction of its sloping face.
   impact(side:number){return Math.max(0,side*this.tipSlope);}
-  sync(d:Drive){
+  sync(d:Drive,dt=0){
     this.s=d.s-this.base;
     this.forkSide=d.x>0?1:0;
-    if(this.s>=this.link.length){
+    this.reversed=this.forkSide;
+    if(this.s<0){
+      const old=this.link;
+      const prior=this.links[old.prev[old.prev.length>1?this.reversed:0]];
+      d.x-=offset(prior,old);
+      this.base-=prior.length;
+      this.s=d.s-this.base;
+      this.link=prior;
+      if(this.history.at(-1)?.link===prior)this.history.pop();
+      else this.history=[];
+      this.forkSide=prior.next.indexOf(old.id);
+      this.changedAt=NaN;this.departure=-1;
+      if(this.target)this.select(this.target);
+    }else if(this.s>=this.link.length){
       const old=this.link;
       this.departure=-1;
       this.history.push({link:old,base:this.base});
@@ -301,10 +374,21 @@ export class Journey implements Navigation {
       if(this.target)this.select(this.target);
     }
     this.sibling(d);
+    const stop=this.visit.edge(d,this.link.id,this.s,dt);
+    if(stop){
+      d.s+=stop;this.s+=stop;
+      if(d.speed>2.5){
+        d.wearNose=clamp(d.wearNose+Math.min(.32,d.speed*.006));
+        d.flash=d.shake=clamp(d.speed/38);
+        d.impacts++;d.onCue('hit',d.flash,0);
+      }
+      d.speed=d.lateral=d.yawRate=d.acceleration=0;
+      if(!d.tagTime)d.message(d.x<-7.2?'DOOR OPENING':'CLEAR THE POST   /   REVERSE',1.5);
+    }
     this.bounds(d);
   }
   traffic(d:Drive,dt:number){
-    const player={s:this.s,link:this.link,x:d.x,speed:d.speed};
+    const player={s:this.s,link:this.link,x:d.x,speed:d.signedSpeed};
     if(dt)this.flow.update(dt,player);
     let i=0;
     for(const car of this.flow.nearby){
@@ -330,24 +414,27 @@ export class Journey implements Navigation {
       const m=this.contacts[i];
       this.flow.commit(m.source,m.proxy,m.originalS,m.originalX);
     }
-    // The contact solver can move a bumper back a few centimetres.
-    d.s=Math.max(d.s,this.base);
-    this.s=d.s-this.base;
-    if(this.changedAt>=0&&d.s-this.changedAt>=nose){
+    // A signed odometer can cross zero or a merge in either direction.
+    if(this.s!==d.s-this.base)this.sync(d);
+    if(d.s-this.changedAt>=nose){
       this.visited[this.link.id]=true;
-      this.changedAt=-1;
+      this.changedAt=NaN;
     }
+    this.travelled+=Math.abs(d.s-before);
     // Litres per 100 km. Idle flow is timed separately so a stationary
     // driver can still run out. Consumption increases with drag and load.
     const oldFuel=d.fuel;
     const rate=(5+18.5*d.gas*d.gas+11*d.push+.0024*d.speed*d.speed+3.3*d.damage)*consumption[d.car];
-    d.fuel=Math.max(0,oldFuel-(dt*.8/3600+Math.max(0,d.s-before)*rate/100000)/tankLitres[d.car]);
+    // An interrupted tow resumes at the pump with the engine off. Waiting
+    // for its controls must not undo the last completed fuel transaction.
+    if(d.recoverySite===undefined||!this.atDispenser(d))
+      d.fuel=Math.max(0,oldFuel-(dt*.8/3600+Math.abs(d.s-before)*rate/100000)/tankLitres[d.car]);
     if(oldFuel>.2&&d.fuel<=.2)d.message('LOW FUEL   /   NIGHT OWL ON MAP',3.4);
     if(oldFuel>0&&!d.fuel){d.gas=0;d.message('EMPTY   /   TOW AVAILABLE',3.4);}
     const crossing=(at:number)=>d.time-dt*clamp((d.s-at)/Math.max(1e-8,d.s-before));
     const sprint=this.sprint;
     if(sprint){
-      if(d.scrape>.02||d.bump>.015)sprint.dirty=true;
+      if(d.scrape>.02||d.bump>.015||d.reverse)sprint.dirty=true;
       if(d.s>=sprint.at){
         const seconds=crossing(sprint.at)-sprint.start;
         const id=sprint.place.id;
@@ -361,14 +448,39 @@ export class Journey implements Navigation {
         if(prize)d.onCue('pass',1,0);
       }
     }
+    const site=placeSite(this.link.id);
+    const near=site&&Math.abs(this.s-site.s)<25?site:pumps.get(this.link.id);
+    const offset=near?this.s-near.s:Infinity;
+    const clear=!near||!inParkingBox(near.kind==='garage'||near.kind==='meet',d.x,offset);
+    if(clear){
+      this.departure=-1;
+      d.recoverySite=undefined;
+    }
+    const prior=this.visit.pending;
+    if(!near||near.id!==this.departure)this.visit.update(d,near,offset,dt);
+    const parked=this.visit.pending;
+    if(parked&&!prior){
+      this.stamps[parked.id]=true;
+      if(this.target?.id===parked.id)this.select(null);
+      if(parked.kind==='rest'){
+        d.heat=0;d.hot=false;d.charge=1;
+        d.message(parked.name.toUpperCase()+'   /   BOOST FULL',2.3);
+        d.onCue('pass',.75,0);
+        this.visit.pending=undefined;
+      }
+    }
+    if(this.target&&this.target.link===this.link.id&&
+       (this.s>this.target.s+16&&this.path.length===1||d.reverse&&
+       this.s<=this.target.s&&this.s+before-d.s>this.target.s))this.select(this.target);
     for(const p of this.places){
       const at=this.base+p.s;
-      if(p.link!==this.link.id||before>=at||d.s<at)continue;
-      const first=!this.stamps[p.id];
-      const requested=this.target?.id===p.id;
-      if(requested)this.select(null);
+      if(p.link!==this.link.id||before>=at||d.s<at||d.reverse)continue;
+      if(p.kind!=='sprint'&&p.kind!=='toll')continue;
+      if(this.target?.id===p.id)this.select(null);
       this.stamps[p.id]=true;
-      if(p.kind==='fuel')continue;
+      // Another timing line cannot reset this gate's reverse protection.
+      if(at-(this.crossings.get(p.id)??-Infinity)<1000)continue;
+      this.crossings.set(p.id,at);
       if(p.kind==='sprint'&&!this.sprint){
         this.sprint={place:p,start:crossing(at),at:at+1000,dirty:d.scrape>.02};
         d.message('FLYING KILOMETRE   /   KEEP IT CLEAN',1.9);
@@ -378,12 +490,6 @@ export class Journey implements Navigation {
         d.earned+=prize;
         d.message(p.name.toUpperCase()+(prize?'   +¥60':'   /   CONTACT'),2.1);
         if(prize)d.onCue('pass',.6,0);
-      }else if(p.kind==='rest'){
-        d.heat=0;d.hot=false;d.charge=1;
-        d.message(p.name.toUpperCase()+'   /   BOOST FULL',2.3);
-        d.onCue('pass',.75,0);
-      }else if((first||requested)&&d.time>4){
-        d.message(p.name.toUpperCase()+(requested?'   /   ARRIVED':'   /   DISCOVERED'),2.2);
       }
     }
   }

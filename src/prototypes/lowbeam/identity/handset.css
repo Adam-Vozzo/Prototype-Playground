@@ -90,6 +90,17 @@
   --qc-w:min(91cqw,max(273px,35.4cqh),530px);
   left:50%;top:max(8px,min(32cqh,calc(100cqh - var(--qc-w) * 1.84 - env(safe-area-inset-bottom))));transform:translateX(-50%);
  }
+ /* Leave the car in the skyline above the launcher on a portrait screen. */
+ .lb-ui .lb-handset[data-app="home"] {
+  --qc-w:min(90cqw,max(249px,35cqh),530px);
+  top:max(8px,min(29cqh,calc(100cqh - var(--qc-w) * 1.68 - env(safe-area-inset-bottom))));
+ }
+ /* Keep the roofline and the full tyre contact patches above the lid.
+    The lower keypad can sit below the frame. The LCD soft keys stay in it. */
+ .lb-ui .lb-handset[data-app="tune"] {
+  --qc-w:min(90cqw,max(206px,39cqh),530px);
+  top:max(8px,min(33cqh,calc(100cqh - var(--qc-w) * 1.625 - env(safe-area-inset-bottom))));
+ }
 }
 @container lowbeam (max-height:590px) and (aspect-ratio>1/1) {
  .lb-ui .lb-handset {--qc-w:min(58cqw,max(275px,54cqh));top:max(5px,env(safe-area-inset-top));left:max(3cqw,env(safe-area-inset-left))}

@@ -1,4 +1,5 @@
 import { underfloor } from './underfloor'
+import { bumperJoint } from './shut-line'
 import { doorPull } from './door-pull'
 import { sillEnd, wheelHouse } from './wheel-house'
 import type { HoodCuts } from './hood-cut'
@@ -311,22 +312,14 @@ function noseShell(paint:Parts['paint']) {
   }
 }
 
-function cap({paint,black}:Parts,s:number) {
+function cap(parts:Parts,s:number) {
+  const {paint,black}=parts
   const z=s<0?start:finish
   const depth=floor(z)
   if(s<0)noseShell(paint)
-  else paint.skin(54,37,(u,v)=>{
-    const q=Math.sin((u-.5)*Math.PI), end=deck(q,z)
-    const y=lerp(depth,end[1],v)
-    const p=face(s,q*outside(z,y),y)
-    const k=step(.94,1,v)
-    return [lerp(p[0],end[0],k),y,lerp(p[2],end[2],k)]
-  },(_,v)=>v<.144?0xd0d4db:0xffffff)
-  const y=s<0?.369:.543
-  black.rail(41,t=>face(s,Math.sin((t-.5)*Math.PI)*outside(z,y),y,.003),.0037,seal)
-  for(const side of sides) {
-    black.rail(9,t=>flank(side,lerp(z,s<0?-1.636:1.58,t),y-.017*t,.002),.0031,seal)
-  }
+  bumperJoint(parts,{
+    z,y:s<0?.369:.543,drop:.017,axle:axles[s<0?0:1],hub:wheel,radius:arch,face,flank,
+  },s>0?{columns:54,rows:37,floor:depth,deck,tint:v=>v<.144?0xd0d4db:0xffffff}:undefined)
   black.skin(28,1,(u,v)=>{
     const q=Math.sin((u-.5)*Math.PI)
     const p=face(s,q*outside(z,depth),depth)

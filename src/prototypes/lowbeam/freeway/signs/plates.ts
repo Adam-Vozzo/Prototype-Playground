@@ -1,10 +1,10 @@
-import { links } from '../layout/index.ts';
+import { allLinks } from '../layout/index.ts';
 import type { Place } from '../navigation.ts';
 import type { Site } from './plan.ts';
 
 type Paint=CanvasRenderingContext2D;
 export type Rect=[number,number,number,number];
-const white='#fffef0', green='#005d3f', ink='#082e2d', amber='#ffc33e';
+const white='#fffef0', green='#005d3f', ink='#082e2d', amber='#ffc33e', blue='#052954';
 const jp:Record<string,string>={
   'Foundry':'鋳物町','Glass Mile':'硝子街','Kiln Cut':'窯切通','West Terminal':'西埠頭',
   'High Channel':'高水道','Salt Market':'塩市場','Quay Return':'北埠頭','Longwater':'長浜',
@@ -14,6 +14,11 @@ const jp:Record<string,string>={
   'Tidal Flats':'干潟','Ferry Flyover':'渡船高架','Salt Marsh':'塩沢','Customs Cut':'税関口',
   'Mill Hill':'工場丘','Market Slip':'市場道','Outer Bar':'外洲','Ferry Slip':'渡船口',
   'West Bluff':'西の崖','Zinc Inlet':'亜鉛入江','Dock Spur':'船渠支線','Hotel Bend':'ホテル街',
+  'Furnace Road':'溶鉱炉通り','Signal Ridge':'信号峠','Salt Road':'塩街道','Old Customs':'旧税関',
+  'Beacon Hill':'灯台丘','East Cut':'東切通','Lantern Bridge':'灯籠橋','Dock Basin':'船渠港',
+  'Ferry Road':'渡船通り','Hotel Row':'ホテル通り','South Pier':'南桟橋','Basin Wall':'防潮岸',
+  'Market Wharf':'市場埠頭','Ferry Rise':'渡船坂','Crown Rise':'王冠坂','Beacon Spur':'灯台支線',
+  'Promenade':'遊歩道',
   'Island Tunnel':'島隧道','Crown Ramp':'王冠坂','Marsh Tunnel':'沼隧道','Canal Road':'運河通り',
 };
 const accents:Record<string,string>={
@@ -93,14 +98,14 @@ function skyline(c:Paint,x:number,code:string) {
   c.restore();
 }
 function landmark(c:Paint,kind:Place['kind']) {
-  c.save();c.translate(42,39);
+  c.save();c.translate(186,78);c.scale(.8,.8);
   c.fillStyle=white;
   if (kind==='fuel') {
-    c.beginPath();c.roundRect(-22,-24,31,46,4);c.fill();
-    c.fillRect(-26,19,39,5);
-    c.fillStyle=ink;c.fillRect(-17,-19,21,14);
-    line(c,white,4,7,-2,14,-2,14,11,17,15,21,15,24,12,24,-11,15,-20);
-    line(c,white,0,17,-17,24,-10,24,-4,18,-6);
+    c.beginPath();c.roundRect(-23,-24,30,46,4);c.fill();
+    c.fillRect(-27,18,38,6);
+    c.fillStyle=blue;c.fillRect(-18,-18,20,14);
+    line(c,white,5,6,0,14,0,14,11,17,14,21,14,24,11,24,-11,14,-21);
+    line(c,white,0,17,-17,24,-10,24,-4,17,-6);
   } else if (kind==='rest') {
     line(c,white,7,11,0,23,0,23,10,10,10);
     line(c,white,0,-22,-5,15,-5,12,16,-18,16);
@@ -110,19 +115,37 @@ function landmark(c:Paint,kind:Place['kind']) {
     line(c,white,0,-27,19,-8,-15,4,2,11,-8,28,19);
     c.beginPath();c.arc(13,-17,6,0,Math.PI*2);c.fill();
   } else {
-    if (kind==='garage') line(c,white,5,-25,-5,0,-23,25,-5);
-    else for (const k of [-1,0,1]) line(c,white,4,k*9,-16,k*13,-24);
+    if (kind==='garage') {
+      line(c,white,6,-25,20,-25,-11,0,-23,25,-11,25,20);
+      c.translate(0,6);c.scale(.72,.78);
+    } else for (const k of [-1,0,1]) line(c,white,4,k*9,-16,k*13,-24);
     line(c,white,0,-20,0,-13,-10,12,-10,19,0,23,3,23,18,14,18,14,13,-14,13,-14,18,-23,18,-23,3);
-    c.fillStyle=ink;c.fillRect(-18,4,10,4);c.fillRect(8,4,10,4);
+    c.fillStyle=blue;c.fillRect(-18,3,11,6);c.fillRect(7,3,11,6);
   }
   c.restore();
+}
+
+// Give the name the full width. Leave extra room below letters with
+// descenders so the tail of Zinc Quay clears the steam from the cup.
+function service(c:Paint,place:Place,distance:number) {
+  rim(c,224,110,'#cde6ff',3);
+  const descenders=/[gjpqy]/.test(place.name);
+  word(c,place.name,112,descenders?33:35,descenders?42:45,192);
+  // Each directed road has its own left apron, including the drive-through
+  // entrances. The distance is to the stop, beyond the start of the taper.
+  line(c,white,0,17,60,45,62,37,70,52,84,52,96,41,96,41,88,29,77,20,86);
+  const km=distance>=1000;
+  word(c,String(km?distance/1000:distance),94,81,41,68);
+  word(c,km?'km':'m',145,84,30,29);
+  landmark(c,place.kind);
 }
 
 export function key(p:Site) {
   switch (p.kind) {
     case 'fork':return 'distance'+p.distance;
-    case 'advance':case 'route':return p.kind+p.link.id;
-    case 'place':return 'place'+p.place!.id+'-'+p.distance;
+    case 'advance':return 'advance'+p.link.next.map(id=>allLinks[id].code).join('-')+'-'+p.distance;
+    case 'route':return 'route'+p.link.code+'-'+p.link.name;
+    case 'place':return 'place'+p.place!.kind+'-'+p.place!.name+'-'+p.distance;
     case 'km':return p.link.code+'-'+p.distance;
     default:return p.kind+p.side;
   }
@@ -145,7 +168,7 @@ export function* signSheet(sites:Site[]) {
     if (art.has(name)&&kind!=='fork') continue;
     if (kind==='fork') {
       link.next.forEach((id,i)=>plate('exit'+id,400,200,green,c=>{
-        const {code,name}=links[id], left=i===0;
+        const {code,name}=allLinks[id], left=i===0;
         rim(c,400,200);arrow(c,left);
         badge(c,code,left?164:236,61);
         if (japanese&&jp[name]) word(c,jp[name],left?299:101,63,62,155);
@@ -159,8 +182,8 @@ export function* signSheet(sites:Site[]) {
     } else if (kind==='advance') {
       plate(name,192,150,green,c=>{
         rim(c,192,150,white,3);
-        badge(c,links[link.next[0]].code,53,38,.66);
-        badge(c,links[link.next[1]].code,139,38,.66);
+        badge(c,allLinks[link.next[0]].code,53,38,.66);
+        badge(c,allLinks[link.next[1]].code,139,38,.66);
         line(c,white,9,96,103,96,88,68,68);
         line(c,white,9,96,88,124,68);
         word(c,distance/1000+' km',96,126,36,140);
@@ -180,17 +203,7 @@ export function* signSheet(sites:Site[]) {
         word(c,link.name,131,40,36,115);
       });
     } else if (kind==='place') {
-      const place=p.place!;
-      plate(name,224,110,'#114568',c=>{
-        rim(c,224,110,white,3);landmark(c,place.kind);
-        word(c,place.name,140,40,35,137);
-        word(c,distance>=1000?distance/1000+' km':distance+' m',139,82,34,124);
-        if (place.kind==='fuel') {
-          line(c,white,6,52,95,52,88,36,73);line(c,white,0,47,69,27,68,29,88);
-        } else {
-          line(c,white,6,42,94,42,75);line(c,white,0,31,81,42,69,53,81);
-        }
-      });
+      plate(name,224,110,blue,c=>service(c,p.place!,distance));
     } else if (kind==='km') {
       plate(name,80,104,green,c=>{
         badge(c,link.code,40,29,.65);

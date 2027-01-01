@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { links, type Link } from '../layout/index.ts';
-import { fuelSite, fuelWidth } from '../service-sites.ts';
+import { allLinks, links, type Link } from '../layout/index.ts';
+import { fuelSite, vergeWidth, placeSite } from '../service-sites.ts';
 import { smooth } from '../../route.ts';
 
 // Offsets from the carriageway edge to the centre of the working glass.
@@ -8,10 +8,12 @@ import { smooth } from '../../route.ts';
 export const overhang = .91, lampHeight = 8.04;
 export const tubeOverhang = 1.22, tubeHeight = 5.51, tubePitch = 12.5;
 export const divider = 60;
+// Roof strips are surveyed in the same local metres as the floor.
+export const roofLights={inner:-8.55,outer:-12.55,height:4.56,reach:17.5,pitch:5} as const;
 export const sides = [-1, 1] as const;
 
 export type Emitter = { position:T.Vector3; color:T.Color; power:number };
-export type Lamp = Emitter & { side:number; s:number; indoor:boolean; deck:number; canopy?:boolean };
+export type Lamp = Emitter & { side:number; s:number; indoor:boolean; reverse:boolean; deck:number; canopy?:boolean };
 export type Run = { start:number; end:number; indoor:boolean };
 type Plan = { runs:Run[]; lamps:Lamp[]; canopy:Lamp[]; stations:number[]; entry:number; exit:number };
 const plans = new WeakMap<Link,Plan>();
@@ -19,7 +21,7 @@ const plans = new WeakMap<Link,Plan>();
 // The common deck ends at a painted line. A single lane's *inside* edge
 // remains open until the crash cushion. A left hand ramp has a right edge.
 function inside(link:Link, start:boolean) {
-  const common = links[(start ? link.prev : link.next)[0]];
+  const common = allLinks[(start ? link.prev : link.next)[0]];
   const pair = start ? common?.next : common?.prev;
   return pair?.length === 2 ? pair[0] === link.id ? 1 : -1 : 0;
 }
@@ -68,17 +70,30 @@ function temperature(link:Link, indoor:boolean, s:number, i:number) {
 export function plan(link:Link):Plan {
   const previous = plans.get(link);
   if (previous) return previous;
+  const reverse=link.id>=links.length;
   const runs=sections(link), lamps:Lamp[]=[], stations:number[]=[];
   const entry=inside(link,true), exit=inside(link,false);
-  const site=fuelSite(link.id),canopy:Lamp[]=[];
+  const site=fuelSite(link.id),stop=placeSite(link.id),canopy:Lamp[]=[];
   // These housings are part of the forecourt model. Only their emitters
   // belong here. Keep lampStations reserved for mast and tube locations.
   if (site) {
     const ivory=new T.Color(0xfff1d2), mint=new T.Color(0xb3ffe5);
     for (let offset=-12;offset<=12;offset+=4) {
       const s=site.s+offset,deck=link.at(s).y;
-      canopy.push({s,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-9.1,4.48),color:ivory,power:26});
-      canopy.push({s,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-11.75,4.48),color:mint,power:18});
+      canopy.push({s,reverse,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-9.1,4.48),color:ivory,power:26});
+      canopy.push({s,reverse,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-11.75,4.48),color:mint,power:18});
+    }
+  }
+  if (stop && (stop.kind==='garage'||stop.kind==='meet')) {
+    const garage=stop.kind==='garage';
+    const inner=new T.Color(garage?0xfff0d6:0xc8e8ff);
+    const outer=new T.Color(garage?0xd3f7ff:0xffb67d);
+    const {height,reach,pitch}=roofLights;
+    for (let d=-reach;d<=reach;d+=pitch) {
+      const s=stop.s+d,deck=link.at(s).y;
+      const key={s,deck,reverse,side:-1,indoor:false,canopy:true};
+      canopy.push({...key,position:link.at(s,roofLights.inner,height),color:inner,power:garage?24:22});
+      canopy.push({...key,position:link.at(s,roofLights.outer,height),color:outer,power:garage?19:24});
     }
   }
   for (const {start,end,indoor} of runs) {
@@ -91,16 +106,16 @@ export function plan(link:Link):Plan {
       let post=(i+link.id)%2===0 ? -1 : 1;
       if (entry && s<divider+1) post=-entry;
       if (exit && link.length-s<divider+1) post=-exit;
-      if (site && Math.abs(s-site.s)<36) post=1;
+      if ((site && Math.abs(s-site.s)<=52) || (stop && Math.abs(s-stop.s)<=54)) post=1;
       const color=new T.Color(temperature(link,indoor,s,i));
       for (const side of sides) {
         if (!indoor && post!==side) continue;
-        const edge=link.half(s)+(side<0?fuelWidth(link.id,s):0);
+        const edge=link.half(s)+(side<0?vergeWidth(link.id,s):0);
         const x=side*(edge-(indoor?tubeOverhang:overhang));
         const position=link.at(s,x,indoor?tubeHeight:lampHeight);
         const age=(i+17*link.id+(side>0?7:0))%19;
         const power=(indoor ? 56 : 123)*(age===4 ? .64 : age===9 ? .85 : 1);
-        lamps.push({s,side,indoor,color,power,position,deck:link.at(s).y});
+        lamps.push({s,side,reverse,indoor,color,power,position,deck:link.at(s).y});
       }
     }
   }
@@ -128,16 +143,21 @@ export function lightField() {
       if (Math.abs(i)<2 && Math.abs(j)<2) lists.near.push(lamp);
     }
   }
-  for (const link of links) {
+  for (const link of allLinks) {
     const {lamps,canopy}=plan(link);
     for (const lamp of lamps) register(lamp);
     for (const lamp of canopy) register(lamp);
   }
   const local=(p:T.Vector3)=>buckets.get(cell(p.x,p.z))?.near??none;
   const reach=(p:T.Vector3)=>buckets.get(cell(p.x,p.z))?.far??none;
-  function sample(at:T.Vector3, p:T.Vector3, out:T.Color) {
+  function sample(at:T.Vector3, p:T.Vector3, out:T.Color, link?:Link, enclosed=false) {
     out.setRGB(0,0,0);
+    const reverse=link!==undefined && link.id>=links.length;
     for (const lamp of local(p)) {
+      // The median casts a short shadow. An adjacent bore has no
+      // line of sight to these tiles even where the decks run level.
+      const beyond=link!==undefined && lamp.reverse!==reverse;
+      if (beyond && (lamp.indoor || enclosed || lamp.canopy)) continue;
       const dx=lamp.position.x-p.x, dy=lamp.position.y-p.y, dz=lamp.position.z-p.z;
       const r=dx*dx+dz*dz;
       if (r>35*35||dy<-.75||Math.abs(lamp.deck-at.y)>3.6) continue;
@@ -147,7 +167,7 @@ export function lightField() {
       const footprint=lamp.canopy?smooth((132-r)/91):smooth((1225-r)/600);
       // The broad canopy diffusers overlap every four metres.
       const w=lamp.power*(lamp.canopy ? .374 : lamp.indoor ? .42 : .49)*Math.max(1.6,dy)
-        /(Math.sqrt(d2+5)*(d2+(lamp.indoor?11:7)))*footprint;
+        /(Math.sqrt(d2+5)*(d2+(lamp.indoor?11:7)))*footprint*(beyond?.26:1);
       out.r+=lamp.color.r*w;out.g+=lamp.color.g*w;out.b+=lamp.color.b*w;
     }
     return out;

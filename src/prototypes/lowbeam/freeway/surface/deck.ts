@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
-import { links } from '../layout/index.ts';
+import { allLinks, links } from '../layout/index.ts';
 import { divider, industrial, plan, sides, type Field } from './plan.ts';
 import { stationAtlas, frameCount } from './atlas.ts';
 import { regions, type Tile } from './regions.ts';
@@ -39,6 +39,9 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
   const barrier=stock('Folded rails and curb',road.parapet(),64,fineLimit);
   const middle=stock('Continuous guard beams',road.parapet(1),32,mediumLimit,fineLimit);
   const outer=stock('Distant cornice',road.parapet(0),22,Infinity,mediumLimit);
+  const median=stock('Capped concrete median',road.parapet(2,true),32,fineLimit);
+  const curb=stock('Median returns',road.parapet(1,true),16,mediumLimit,fineLimit);
+  const verge=stock('Distant median',road.parapet(0,true),11,Infinity,mediumLimit);
   const post=stock('Bolted shoes',road.shoe(),64,121);
   const plate=stock('Guardrail splice plates',road.splice(),32,48);
   const marker=stock('Reflective eyes',road.delineator(),24,247);
@@ -56,7 +59,8 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       bore:stock(name+' enclosure',tunnel.shell(arch,true),22,Infinity,117),
       ribs:stock(name+' crown stiffeners',tunnel.ribs(arch),16,145),
       extract:stock(arch?'Jet fans':'Extract registers',tunnel.exhaust(arch),2,134),
-      portal:stock(name+' collars',tunnel.collar(arch),4),
+      portal:stock(name+' collars',tunnel.collar(arch),2),
+      jamb:stock(name+' inner jambs',tunnel.collar(arch,true),2),
     };
   }
   const vault=lining('Vaulted tunnel',true);
@@ -99,11 +103,14 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       if (j===steps) continue;
       for (const side of sides) {
         if (side===inside) continue;
-        put(barrier,row,side,row+1);
-        if (inside || j%2===0) put(middle,row,side,inside?row+1:Math.min(row+2,base+steps));
-        if (inside || j%3===0) put(outer,row,side,inside?row+1:Math.min(row+3,base+steps));
-        put(post,row,side);
-        if (j%2===0) put(plate,row,side);
+        const low=side>0&&tile.median;
+        put(low?median:barrier,row,side,row+1);
+        if (inside || j%2===0) put(low?curb:middle,row,side,inside?row+1:Math.min(row+2,base+steps));
+        if (inside || j%3===0) put(low?verge:outer,row,side,inside?row+1:Math.min(row+3,base+steps));
+        if (!low) {
+          put(post,row,side);
+          if (j%2===0) put(plate,row,side);
+        }
         if (j%3===1) put(marker,row,side);
         if (indoor) {
           put(shell,row,side,row+1);
@@ -135,8 +142,9 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
     }
     if (indoor) for (const run of runs) if (run.indoor) {
       for (const side of sides) {
-        if (a===run.start) put(portal,base,side);
-        if (b===run.end) put(portal,base+steps,side,base+steps,-1);
+        const collar=side===1?liner.jamb:portal;
+        if (a===run.start) put(collar,base,side);
+        if (b===run.end) put(collar,base+steps,side,base+steps,-1);
       }
     }
     if (inside) {
@@ -144,8 +152,8 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       put(caps,face,inside,face,atStart?1:-1);
     }
     if (inside===1) {
-      const common=links[(atStart?link.prev:link.next)[0]];
-      const other=links[(atStart?common.next:common.prev)[1]];
+      const common=allLinks[(atStart?link.prev:link.next)[0]];
+      const other=allLinks[(atStart?common.next:common.prev)[1]];
       const s=atStart?divider:link.length-divider;
       const t=atStart?divider:other.length-divider;
       const f=link.frame(s),mate=other.frame(t);
@@ -161,7 +169,7 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
     return item;
   }
 
-  function update(camera:T.PerspectiveCamera,quality:number) {
+  function update(camera:T.PerspectiveCamera,quality:number,roadId=0) {
     const serial=area.select(camera,quality);
     if (!serial) return;
     for (const [slot,item] of resident) if (item.tile.live!==serial) {
@@ -170,9 +178,14 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       resident.delete(slot);
     }
     nearCount=0;
-    const scale=quality===0?1.68:1;
+    const baseScale=quality===0?1.68:1;
+    const reverse=roadId>=links.length;
     for (const tile of area.selected) {
       const item=resident.get(tile.slot)??install(tile);
+      // The opposite lanes retain their silhouette and emitters. Drop
+      // their smallest fittings earlier on the lower quality settings.
+      const across=(tile.link.id>=links.length)!==reverse;
+      const scale=baseScale*(across&&quality<2?1.32:1);
       const distance=tile.distance*scale;
       const patch=item.patches[distance<fineLimit?0:distance<mediumLimit?1:2];
       pavement.include(patch.order);

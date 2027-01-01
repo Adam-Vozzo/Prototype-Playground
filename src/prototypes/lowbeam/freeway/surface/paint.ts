@@ -1,8 +1,19 @@
+import { moistureGLSL } from './moisture.ts';
+import { parkingPaint } from './parking.ts';
 import { servicePaint } from './forecourt.ts';
 import { tailShader } from './tail.ts';
+import { TAIL } from '../../cars/fascia.ts';
+import { IBIS_TAIL } from '../../cars/ibis-spec.ts';
+import { TOBI_TAIL } from '../../cars/tobi-spec.ts';
+import { models } from '../../chassis.ts';
 import { tyreFootGLSL } from '../../cars/tyre-foot.ts';
 import { headLight } from '../../road.ts';
 import { nightGLSL } from '../view.ts';
+
+// As in tyreFoot, the vehicle half-width identifies the three bodies.
+const compact=((models[2].half+models[0].half)*.5).toFixed(4);
+const wide=((models[1].half+models[0].half)*.5).toFixed(4);
+const lenses=[TAIL,IBIS_TAIL,TOBI_TAIL].map(({x,y,z})=>`vec3(${x},${y},${z})`);
 
 const varying=/* glsl */`
 varying vec3 P,N;
@@ -91,9 +102,10 @@ float markings(float x,float s,float width,float d,float code,vec2 px,float chip
 }
 `;
 
-export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+tailShader+tyreFootGLSL+/* glsl */`
+export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+parkingPaint+moistureGLSL+tailShader+tyreFootGLSL+/* glsl */`
 uniform sampler2D grain;
-uniform vec3 origin,body;
+uniform vec3 origin;
+uniform vec4 body;
 uniform float wet;
 uniform vec4 sources[8];
 uniform vec3 tints[8];
@@ -139,10 +151,11 @@ vec3 streaks(vec3 ray, vec3 up, vec2 slope,float water,float breakup){
 
 void main(){
   float width=lane.y,d=lane.z,code=lane.w;
-  bool apron=code>6.5, through=code>5.5 && !apron;
-  float x=apron?lane.x:road.x;
+  bool layby=code>7.5;
+  bool apron=additionalSeal(code), through=code>5.5 && !apron;
+  vec2 metre=sealMetres(road,lane);
+  float x=metre.x;
   float s=road.y,ax=abs(x),edge=width-ax,cover=irradiance.w;
-  vec2 metre=vec2(x,s);
   vec2 px=clamp(fwidth(metre)*.64,.001,1.9);
   vec4 fine=texture2D(grain,metre*vec2(.42,.31));
   vec4 stone=texture2D(grain,metre*vec2(.114,.081)+.168);
@@ -157,17 +170,21 @@ void main(){
   float dist=length(eye);
   vec3 view=eye/max(.001,dist);
   float grazing=1.-U(dot(view,up));
-  float track=apron?servicePath(d):.5*width*smoothstep(2.92,4.36,width);
-  float wheel=abs(abs(ax-track)-.79);
-  float rut=1.-smoothstep(.067,.54,wheel+(polish.g-.5)*.31);
-  float flow=mix(1.,.56,rut)*(.67+.42*shift.g+.27*polish.g);
-  float water=U(wet*(.45+flow*.87)+.63*(stone.g-.5)+.46*(fine.g-.5)-.26);
+  vec4 moisture=sealMoisture(wet,lane,x,fine,stone,polish,shift);
+  float track=wheelPath(lane),wheel=moisture.x,rut=moisture.y;
+  float water=moisture.z,damp=moisture.w;
   float puddle=smoothstep(.64,.89,water);
   float chip=(fine.b-.5)*.049+(stone.r-.5)*.024;
   float yellow=0.,slab=0.,line=0.;
   float roles=through?0.:abs(code);
   float inside=step(1.5,roles)*step(0.,x*code)*(1.-smoothstep(57.,61.,d));
-  if(apron){
+  if(apron && layby){
+    vec2 marks=parkingMarks(x,d,width,code,px,chip);
+    slab=smoothstep(5.6,6.4,ax)*(1.-smoothstep(47.,51.,abs(d)));
+    yellow=marks.y;
+    line=max(marks.x,yellow);
+    inside=0.;
+  }else if(apron){
     vec3 marks=apronPaint(x,d,width,px,chip);
     yellow=marks.y;slab=marks.z;
     line=max(marks.x,yellow);
@@ -175,7 +192,9 @@ void main(){
   }else{
     line=markings(x,s,width,d,through?0.:code,px,chip);
     if(through && x<0.){
-      if(x<-2.8) line=serviceEdge(x,d,px,chip);
+      if(x<-2.8) line=layby?
+        strip(x+4.367,.083+chip,px.x)*mix(1.,strip(cell(d,6.),1.24,px.y),smoothstep(.02,1.2,lane.x)):
+        serviceEdge(x,d,px,chip);
       inside=smoothstep(0.,.64,lane.x);
     }
   }
@@ -229,48 +248,80 @@ void main(){
   vec3 head=deckBeam(P);
   vec3 rgb=albedo*(sky+irradiance.rgb+head*.91);
   rgb+=line*head*(.115+.077*fine.g)*mix(vec3(1.),vec3(.97,.58,.13),yellow);
-  float gloss=.015+water*wet*(.061+.32*pow(grazing,4.));
-  gloss+=wet*(.048*steel+.079*puddle*(1.-.52*rut));
+  float gloss=.015+water*damp*(.061+.32*pow(grazing,4.));
+  gloss+=damp*(.048*steel+.079*puddle*(1.-.52*rut));
   rgb+=sky*gloss*(1.-.54*line);
-  if (dist<94. && wet>.033){
+  if (dist<94. && damp>.033){
     vec2 slope=(fine.rb-.5)*vec2(.088,.32)+(stone.bg-.5)*vec2(.096,.272)
               +(polish.gb-.5)*vec2(.061,.23);
     slope*=1.-.67*puddle;
     float glint=clamp(.32+2.57*(fine.g-.43)+1.51*(stone.g-.47),.045,1.43);
     float breakup=mix(glint,.83,puddle*.68)*(.62+.65*fine.b+.23*polish.r);
     vec3 spec=streaks(reflect(-view,up),up,slope,water,breakup);
-    rgb+=spec*(.045+.828*water)*wet*(1.-.66*line-.69*joint-.38*infill)*(1.-smoothstep(52.,93.,dist));
+    rgb+=spec*(.045+.828*water)*damp*(1.-.66*line-.69*joint-.38*infill)*(1.-smoothstep(52.,93.,dist));
   }
   float pin=strip(edge-.557,.047,px.x)*strip(cell(s-2.,9.),.084,px.y);
   float twin=step(1.5,roles)*step(roles,3.5);
   float centreShift=sign(code)*twin*(1.-smoothstep(120.,176.,d))*max(0.,width-.53);
   float pins=through?1.:mix(smoothstep(48.,52.,d),smoothstep(118.,132.,d),twin);
-  if(through && x<0.) pin*=1.-serviceOpening(d);
+  if(through && x<0.) pin*=1.-(layby?inside:serviceOpening(d));
   pin+=strip(x+centreShift,.056,px.x)*strip(cell(s-3.,12.),.073,px.y)*pins;
   rgb+=vec3(.87,.824,.637)*(apron?1.:step(roles,3.5))*pin*(.14+head.r*1.7);
   if(tailCount>0 && dist<100.){
-    float glow=spill(P,water*wet,.38+fine.g+.6*stone.r,(fine.g+stone.b-1.)*.177);
-    rgb+=vec3(1.,.023,.006)*glow*(.38+.67*wet)*(1.-.34*line);
+    float glow=spill(P,water*damp,.38+fine.g+.6*stone.r,(fine.g+stone.b-1.)*.177);
+    rgb+=vec3(1.,.023,.006)*glow*(.38+.67*damp)*(1.-.34*line);
   }
   rgb*=1.-.47*bank;
   if(roles>1.5 && roles<4.5 && d>55.9 && d<=60.){
     float nose=roles>3.5?ax:lane.x+width-sign(code)*x;
     rgb*=1.-.92*strip(nose,.422,.193)*strip(d-58.65,1.616,.29);
   }
-  if(apron && dist<135.) rgb=mix(forecourtLight(rgb,x,d,water),rgb,smoothstep(95.,135.,dist));
+  if(apron && !layby && dist<135.) rgb=mix(forecourtLight(rgb,x,d,water),rgb,smoothstep(95.,135.,dist));
   vec3 rel=P-origin;
   if(dot(rel,rel)<144.){
     vec2 v=vec2(dot(rel,lampSide),dot(rel,lampDir));
     vec2 dims=body.xy;
-    float block=contact(v,dims-vec2(.065,.103),.26);
-    float ambient=contact(v,dims+vec2(.028,.058),.75);
-    // An occluded lamp can stain the wet apron behind the tail. Keep the
-    // spill off the pavement beneath the nose and soften the sill boundary.
+    // Rear lenses and the collision nose do not sit the same distance
+    // from the axles. Extend the shadow to the bumper under the lamps.
+    vec3 optic=dims.x<${compact}?${lenses[2]}:dims.x>${wide}?${lenses[1]}:${lenses[0]};
+    float rear=max(optic.z,dims.y+.046);
+    float extent=v.y<0.?rear-.055:dims.y-.103;
+    float block=contact(v,vec2(dims.x-.065,extent),.26);
+    float ambient=contact(v,vec2(dims.x+.028,extent+.161),.75);
     rgb*=(1.-.948*block)*(1.-.56*ambient);
-    float z=v.y+dims.y+.28, rear=abs(v.x)-dims.x*.76;
-    float halo=(1.-smoothstep(.21,1.46,z))/(1.+rear*rear*5.8+z*z*.72);
-    float smear=strip(rear,.124,.37)*strip(z+.99,.32,2.96)*step(z,0.);
-    rgb+=vec3(1.,.022,.006)*(.054+.32*body.z)*(.37+.68*wet)*(halo+smear*water*.84);
+    float behind=-v.y-rear;
+    if(behind>0. && behind<4.6){
+      // A pair of shallow cones only reaches the road beyond the lip.
+      // Keep the two pools distinct even with the stop lamps at full power.
+      float across=abs(v.x);
+      float gap=(across-optic.x-.051*behind)/(.269+.046*behind);
+      float along=behind/optic.y-.76;
+      float pool=1./(1.+gap*gap+.47*along*along);
+      float wash=pool*pool*smoothstep(.06,.37,across);
+      // Project each wet streak towards the eye. The mirror pass handles
+      // the lens image, so only scatter a broken band over the aggregate.
+      vec3 toEye=cameraPosition-origin;
+      float backView=-dot(toEye,lampDir)-optic.z;
+      float t=clamp((-v.y-optic.z)/max(.1,backView),0.,.55);
+      float u=abs(v.x-t*dot(toEye,lampSide))-optic.x*(1.-t);
+      float broken=u+.132*(fine.g+stone.b-1.);
+      float smear=(1.-smoothstep(.026,.235,abs(broken)))*smoothstep(.3,2.1,backView);
+      smear*=water*(.37+.76*fine.g+.44*stone.r)*(1.-smoothstep(.66,4.6,behind));
+      float clear=smoothstep(.012,.35,behind)*(1.-smoothstep(3.,4.6,behind));
+      rgb+=vec3(1.,.028,.009)*(.042+.235*body.z)*(.35+.65*damp)*clear*(.68*wash+.49*smear);
+      if(body.w>.5){
+        // Separate white reflectors on the Tobi stacks, Ibis badge and
+        // Aster lower lenses. The bumper cuts off the beam near the car.
+        vec3 lamp=dims.x<${compact}?vec3(.657,.553,1.738):dims.x>${wide}?vec3(.249,.695,2.05):vec3(.378,.628,2.194);
+        float r=-v.y-lamp.z;
+        float q=(across-lamp.x-.093*r)/(.31+.31*r);
+        float l=r/lamp.y-1.65;
+        float poolR=1./(1.+q*q+.16*l*l);
+        float lineR=abs(v.x-t*dot(toEye,lampSide))-lamp.x*(1.-t)+.14*(fine.g+stone.r-1.);
+        float scatter=(1.-smoothstep(.02,.26,abs(lineR)))*water*smoothstep(.3,1.9,backView);
+        rgb+=vec3(.154,.17,.173)*clear*(poolR*poolR+.47*scatter*(.33+fine.g));
+      }
+    }
     rgb*=tyreFoot(v,dims.x);
   }
   gl_FragColor=vec4(freewayFog(max(vec3(.0007),rgb),P),1.);

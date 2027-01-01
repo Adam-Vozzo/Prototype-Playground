@@ -14,16 +14,18 @@ export function sweep(b:Frame,points:V[],radius:number,m:Finish,sides=8) {
     const tangent=unit(sub(c,a))
     const side=unit(cross(normal,tangent))
     normal=unit(cross(tangent,side))
-    const ring:V[]=[]
+    const ring:{point:V;normal:V}[]=[]
     for(let k=0;k<sides;k++){
       const theta=k*tau/sides
-      ring.push(plus(p,plus(times(side,radius*Math.sin(theta)),times(normal,radius*Math.cos(theta)))))
+      const radial=plus(times(side,Math.sin(theta)),times(normal,Math.cos(theta)))
+      ring.push({point:plus(p,times(radial,radius)),normal:b.dir(radial)})
     }
     return ring
   })
   for(let i=1;i<rings.length;i++)for(let j=0;j<sides;j++){
     const a=rings[i-1],c=rings[i],k=(j+1)%sides
-    b.face(a[j],c[j],c[k],a[k],m)
+    b.face(a[j].point,c[j].point,c[k].point,a[k].point,m,
+      [a[j].normal,c[j].normal,c[k].normal,a[k].normal])
   }
 }
 

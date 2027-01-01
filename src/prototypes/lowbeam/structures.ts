@@ -96,26 +96,84 @@ function tower(g:MeshWriter,s:number){
  }
 }
 
+function pier(g:MeshWriter,s:number,x:number,lift:number,span:number){
+ // The seven steel beams give way to one hollow box on two bearing pads.
+ const drop=Math.min(0,lift);
+ g.box(x,lift-4.55-drop*.5,s,2.82,26.1+drop,4.34,0x96958d,9);
+ g.box(x,lift+8.95,s,3.38,1.88,span-.35,0x8c8d86,9);
+ for(const dir of [-1,1]){
+   g.box(x,lift+7.93,s+dir*3.64,2.98,.45,6.72,zinc,9);
+   g.tube([x,lift+3.97,s+dir*1.03],[x,lift+8.23,s+dir*5.83],2.46,0x989790,9,1,4);
+   if(lift<0)g.box(x,lift+9.87,s+dir*3.94,1.49,.51,1.32,0x373e40,9);
+ }
+ if(lift>=0)for(let i=-3;i<=3;i++)g.box(x,lift+9.87,s+i*(span-1.2)/6,1.49,.51,.95,0x373e40,9);
+}
+
+// A shallow crest, five 40 m bays, then a solid abutment behind the seawall.
+// The last length eases out and the parapets run down into the yard.
+function approaches(g:MeshWriter,s:number,edgeX:number,span:number,steel:number,first:number){
+ const origin=route.at(s,0,0,g.p),cx=origin.x,cz=origin.z;
+ const yard=-10.5-origin.y,deck=12.025,foot=446,ease=36;
+ // Half grade for the first and last 36 m. Sink the toe just below grade.
+ const grade=(deck-yard+.26)/(foot-edgeX-ease),crest=edgeX+ease*.5;
+ for(const k of [-1,1]){
+   for(let d=176;d<=336;d+=40)pier(g,s,k*d,-grade*(d-crest),span);
+   // Only the negative arm crosses water. Cap the piles above the tide.
+   if(k<0)for(const d of [94,136,176,216,256,296,336])
+     g.box(-d,yard-3.5,s,5.3,2.7,7.68,0x61686a,9);
+   const joint=k*(edgeX+.04);
+   g.quad([joint,11.22,s-6.75],[joint,11.22,s+6.75],[joint,10.04,s+5],[joint,10.04,s-5],steel,9,.6);
+   let a=k*edgeX,h=deck;
+   for(const d of [edgeX+ease,376,foot-ease,foot]){
+     const b=k*d,t=d===foot?yard-.26:deck-grade*(d-crest);
+     const wall=d>376,cap=t+(d===foot?.14:1.605);
+     g.quad([a,h,s-6.36],[a,h,s+6.36],[b,t,s+6.36],[b,t,s-6.36],0x949188,9,1.08);
+     for(const side of [-1,1]){
+       const u=s+side*6.36,v=s+side*6.75,w=s+side*5;
+       g.quad([a,h,u],[a,h+1.605,u],[b,cap,u],[b,t,u],0x93938a,9);
+       g.quad([a,h+1.605,u],[a,h+1.605,v],[b,cap,v],[b,cap,u],zinc,9,1.08);
+       g.quad([a,h+1.605,v],[a,wall?yard-.5:h-.81,v],[b,wall?yard-.5:t-.81,v],[b,cap,v],0x93938a,9);
+       if(!wall)g.quad([a,h-.81,v],[a,h-1.985,w],[b,t-1.985,w],[b,t-.81,v],steel,9,.78);
+     }
+     if(!wall)g.quad([a,h-1.985,s-5],[a,h-1.985,s+5],[b,t-1.985,s+5],[b,t-1.985,s-5],steel,9,.52);
+     if(d===376)g.quad([b,t-.81,s-6.75],[b,t-.81,s+6.75],[b,yard-.5,s+6.75],[b,yard-.5,s-6.75],0x8c8d86,9,.76);
+     a=b;h=t;
+   }
+ }
+
+ // Road normals converge inside the basin, pinching the deck to zero
+ // before the south shore. Bake this crossing on the clear north-south
+ // line between the flats and the depot. Keep street coordinates for
+ // lighting and rain, and the radial offsets of the cast knee braces.
+ for(let i=first;i<g.xyz.length;i+=3){
+   const x=g.street[i],y=g.street[i+1],z=g.street[i+2];
+   if(s===93&&Math.abs(x)<=edgeX)continue;
+   const p=route.at(z,x,y,g.p);
+   const dx=g.xyz[i]-p.x,dz=g.xyz[i+2]-p.z;
+   if(s===93){
+     // Keep the shelter pier in its kerbed island. Beyond the old joint
+     // the approaches follow the slots between the buildings and lamps.
+     const joint=x<0?-edgeX:edgeX;
+     route.at(z,joint,y,p);
+     g.xyz[i]=p.x+x-joint+dx;
+     g.xyz[i+2]=p.z+(x-joint)*(x<0?-.0055:.036)+dz;
+   }else{
+     g.xyz[i]=cx-(z-s)+dx;
+     g.xyz[i+2]=cz-x+dz;
+   }
+ }
+}
+
 // Other expressways cross at a variety of heights. Bearings support the
 // beams on either side, with expansion joints at the start of each span.
 export function overpass(g:MeshWriter,s:number){
+ const first=g.xyz.length;
  const scale=route.block(s)%3;
  const lift=scale*1.08;
  const edgeX=140;
  const span=13.1+scale*2.18;
  const color=[0x485e63,0x607875,0x595c63][scale];
- for(const k of [-1,1]){
-   for(const offset of [11.38,52,94,136]){
-     const x=offset*k;
-     g.box(x,lift-4.55,s,2.82,26.1,4.34,0x96958d,9);
-     g.box(x,lift+8.95,s,3.38,1.88,span-.35,0x8c8d86,9);
-     for(const dir of [-1,1]){
-       g.box(x,lift+7.93,s+dir*3.64,2.98,.45,6.72,zinc,9);
-       g.tube([x,lift+3.97,s+dir*1.03],[x,lift+8.23,s+dir*5.83],2.46,0x989790,9,1,4);
-     }
-     for(let i=-3;i<=3;i++)g.box(x,lift+9.87,s+i*(span-1.2)/6,1.49,.51,.95,0x373e40,9);
-   }
- }
+ for(const k of [-1,1])for(const offset of [11.38,52,94,136])pier(g,s,k*offset,lift,span);
  for(let i=-3;i<=3;i++){
    const z=s+i*(span-1.2)/6;
    g.box(0,lift+10.69,z,edgeX*2,1.19,.155,color,9);
@@ -136,4 +194,5 @@ export function overpass(g:MeshWriter,s:number){
      }
    }
  }
+ if(s===4813||s===93)approaches(g,s,edgeX,span,color,first);
 }

@@ -4,12 +4,12 @@ import { ArrowLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, CarFront, Check, Chevron
 import { h, useStyles } from '../../../../lib/dom.ts';
 import { icon } from '../../../../lib/icon.ts';
 import type { Navigation, Place } from '../navigation.ts';
-import { fuelWidth } from '../service-sites.ts';
+import { links as outward } from '../layout/index.ts';
 import { chart } from './chart.ts';
 import { controls } from './controls.ts';
 import { connectDial, encoder, keyLights, nameplate } from './fascia.ts';
 import { marquee } from './marquee.ts';
-import { distance, firstTurn, type Trip } from './survey.ts';
+import { destination, distance, firstTurn, type Trip } from './survey.ts';
 import css from './style.css?inline';
 
 type Options = { x: number; yaw?: number; units: number; touch: boolean; pad: boolean };
@@ -41,26 +41,30 @@ function activity(place: Place, best: number) {
         h('span', {}, best > 0 ? 'New best ¥250 · Repeat ¥110' : 'First clean run pays ¥250')),
     ];
     case 'toll': return [icon(Ticket), 'Pass without contact for ¥60'];
-    case 'rest': return [icon(Zap), 'Cool the engine and refill boost'];
-    default: {
-      const verb = { vista: 'Take a photo', meet: 'Join the meet', garage: 'Enter the garage',
-        fuel: 'Free refuel & repairs' }[place.kind];
-      return [h('span', { class: 'lb-map-arrival' }, place.kind === 'fuel' ? 'At the pump' : 'On arrival'), shortcut('E', 'RB'),
-        h('span', { class: 'lb-map-touch' }, 'Tap the prompt'), h('strong', {}, verb)];
-    }
+    case 'garage': return [icon(Warehouse), directions('Drive into the left opening', 'Stop inside the garage')];
+    case 'meet': return [icon(CarFront), directions('Drive into the left opening', 'Stop inside to join the meet')];
+    case 'vista': return [icon(MountainSnow), 'Park on the left to take a photo'];
+    case 'rest': return [icon(Zap), directions('Park on the left', 'Cool engine · Recharge boost')];
+    case 'fuel': return [icon(Fuel), directions('Drive onto the left apron', 'Stop at 02 for free service')];
   }
+}
+function directions(entry: string, result: string) {
+  return h('div', {}, h('strong', {}, entry), h('span', {}, result));
 }
 
 export function openMap(host: HTMLElement, nav: Navigation, options: Options, close: (set?: Place | null) => void) {
   const controller = new AbortController(), { signal } = controller;
   useStyles(css, signal);
   const priorFocus = document.activeElement;
+  const direction = nav.link.id >= outward.length ? 'Southbound' : 'North Quay out';
   const root = h('section', { class: 'lb-map', tabindex: -1, role: 'dialog', 'aria-modal': 'true',
-    'aria-label': 'Freeway map', 'data-input': options.pad ? 'pad' : options.touch ? 'touch' : 'keys' });
+    'aria-label': 'Freeway map', 'aria-description': direction,
+    'data-input': options.pad ? 'pad' : options.touch ? 'touch' : 'keys' });
   // The host keeps the player's motion setting on the paused menu.
   root.toggleAttribute('data-quiet', !!host.querySelector('.lb-ui[data-quiet]'));
   const fmt = (m: number) => distance(m, options.units);
   const total = nav.links.reduce((sum, road) => sum + road.length, 0);
+  const coverage = nav.links.length === outward.length * 2 ? distance(total / 2, options.units, 0) + ' × 2' : fmt(total);
   // Compare pumps by their shortest drive from here, even with another
   // route active. A station just behind the car can be a full loop away.
   const trips: Trip[] = nav.places.map(place => place.kind !== 'fuel' && place.id === nav.target?.id && nav.path.length
@@ -77,13 +81,17 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
 
   const header = h('header', { class: 'lb-map-head' },
     h('h2', {}, 'Freeway ', h('em', {}, 'map')),
-    h('div', {}, h('span', {}, fmt(total)), h('i'), nav.visited.filter(Boolean).length + ' / ' + nav.links.length + ' links driven'));
+    h('div', {}, h('span', {}, coverage), h('i'),
+      h('span', {}, nav.visited.filter(Boolean).length + '/' + nav.links.length, h('span', {}, ' links'), ' driven')));
   const backButton = button('back', 'Back to drive', back, icon(ArrowLeft), 'Back', shortcut('M', 'B'));
   const gps = h('div', { class: 'lb-map-gps', hidden: !nav.target },
     h('span', {}, 'GPS · ' + (nav.target?.name ?? '')),
     button('clear', 'Clear GPS', clear, icon(MapPinOff), 'Clear GPS', shortcut('X', 'X')));
+  const forward = nav.link.tangent(nav.s), heading = icon(Navigation2, 19);
+  const angle = Math.atan2(forward.x, -forward.z) - (options.yaw || 0);
+  heading.style.transform = 'rotate(' + angle + 'rad)';
   const status = h('div', { class: 'lb-map-position' },
-    h('div', {}, icon(Navigation2, 19), h('b', {}, nav.link.code), h('strong', {}, nav.link.name),
+    h('div', {}, heading, h('b', {}, nav.link.code), h('strong', {}, nav.link.name),
       h('span', {}, nav.link.district)), gps);
 
   const canvas = h('canvas', { 'aria-label': 'North-up road map. Choose a destination to preview its driving route.' });
@@ -99,9 +107,7 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     pin.addEventListener('pointerleave', () => map.highlight());
     pin.toggleAttribute('data-gps', place.id === nav.target?.id);
     stage.append(pin);
-    const road = nav.links[place.link];
-    const bay = place.kind === 'fuel' ? fuelWidth(place.link, place.s) : 0;
-    const anchor = road.at(place.s, bay ? -road.half(place.s) - bay / 2 : 0);
+    const anchor = destination(nav.links[place.link], place);
     return { place, anchor, button: pin };
   });
   const label = h('strong'), counter = h('span');
@@ -172,7 +178,7 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     h('div', { class: 'lb-map-ruler' }, h('b', {}, 'N', icon(ArrowUp, 16)), ruler), legend, help);
   const rail = h('div', { class: 'lb-map-rail' }, header, directoryPanel, ticket);
   const lcd = h('div', { class: 'lb-map-lcd' }, rail, status, stage, meter);
-  const chassis = h('div', { class: 'lb-map-chassis' }, nameplate(), h('div', { class: 'lb-map-recess' }, lcd), tools);
+  const chassis = h('div', { class: 'lb-map-chassis' }, nameplate(direction), h('div', { class: 'lb-map-recess' }, lcd), tools);
   root.append(chassis);
   host.append(root);
   const views = { car, route: frameRoute, fit };
@@ -180,7 +186,8 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     for (const [name, key] of Object.entries(views)) key.setAttribute('aria-pressed', String(name === mode));
   };
   viewChanged('fit');
-  const map = chart(canvas, ruler, nav, markers, options, signal, [status.firstElementChild!, gps], viewChanged);
+  const map = chart(canvas, ruler, nav, markers, { x: options.x, angle, units: options.units },
+    signal, [status.firstElementChild!, gps], viewChanged);
 
   function activate(key: HTMLElement) {
     if (root.hasAttribute('data-open')) directory(false);

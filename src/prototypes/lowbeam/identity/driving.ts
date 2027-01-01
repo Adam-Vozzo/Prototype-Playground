@@ -74,6 +74,7 @@ export function syncDrive(ui:HTMLElement,d:Drive,opt:Options){
  const name=opt.music?stations[id]:'Muted',band=id===4?'90.2':'88.7';
  const camera=tools.querySelector<HTMLButtonElement>('[data-act="camera"]')!;
  const radio=tools.querySelector<HTMLButtonElement>('[data-act="radio"]')!;
+ camera.dataset.readout=views[opt.cam];
  camera.title='Change view · '+views[opt.cam];
  camera.setAttribute('aria-description','Current view is '+views[opt.cam]);
  camera.querySelector('em')!.textContent=views[opt.cam];
@@ -82,6 +83,7 @@ export function syncDrive(ui:HTMLElement,d:Drive,opt:Options){
  const tuning=id+'/'+opt.music;
  if(radio.dataset.tuning===tuning)return;
  radio.dataset.tuning=tuning;
+ radio.dataset.readout=opt.music?'P'+(id+1):'Off';
  radio.style.setProperty('--lb-preset',String(id));
  radio.toggleAttribute('data-muted',!opt.music);
  radio.querySelector('b')!.textContent=opt.music?band+' FM':'FM';

@@ -1,6 +1,6 @@
 import type * as T from 'three';
 import type { FreewayLayer } from '../view.ts';
-import { links } from '../layout/index.ts';
+import { allLinks } from '../layout/index.ts';
 import { crossings, span } from './plan.ts';
 import { Stock, type Bundle } from './stock.ts';
 import { viaduct } from './viaduct.ts';
@@ -15,7 +15,7 @@ async function prepare() {
   const stock = new Stock();
   const openings = crossings();
   let start = performance.now();
-  for (const link of links) {
+  for (const link of allLinks) {
     const bridge = span(link);
     viaduct(stock, link, openings[link.id], bridge);
     if (bridge) landmark(stock, link, bridge);

@@ -1,5 +1,7 @@
-import { Kit, cream, white, gold, green, deep, zinc, grey, cement, charcoal, rubber, tyre, metal, stone, glass, shutter, glow, both } from './stock.ts';
-import { air, cold, coffee, counter, owl, self, service, site } from './print.ts';
+import { Kit, cream, white, gold, green, deep, zinc, grey, cement, charcoal, rubber, tyre, metal, stone, glass, shutter, glow, both, trim } from './stock.ts';
+import { air, coffee, depot, owl, service } from './print.ts';
+import { cooler } from './cooler.ts';
+import { hatch, door } from './counter.ts';
 
 function tyres(f:Kit) {
   const ring=(i:number,r:number,h:number):[number,number,number]=>
@@ -48,70 +50,6 @@ function inflator(f:Kit) {
   f.block(.483,.811,.392,.057,.154,.088,zinc,metal);
 }
 
-function shelf(f:Kit,drinks:boolean) {
-  f.block(0,1.302,0,1.485,1.537,.097,charcoal);
-  for (const k of both) f.block(k*.715,1.293,.174,.054,1.561,.352,cream);
-  for (let i=0;i<=3;i++) {
-    const h=.581+.483*i;
-    f.block(0,h,.17,1.419,.057,.356,zinc,metal);
-    if (i===3) break;
-    f.block(0,h+.44,.286,1.29,.026,.062,drinks?0x91e7ff:0xffc483,glow);
-    const count=drinks?7:5;
-    for (let k=0;k<count;k++) {
-      const x=(k-(count-1)*.5)*1.291/count;
-      const paint=[0xd3552d,gold,green,cream,0x227793][(k+i*3)%5];
-      if (drinks) {
-        f.pipe([[x,h+.026,.226],[x,h+.329,.226]],.074,paint,1,1,6);
-        f.block(x,h+.357,.222,.108,.048,.098,zinc,metal);
-        f.block(x,h+.181,.302,.092,.065,.022,white);
-        f.block(x,h+.184,.315,.061,.022,.008,deep);
-        f.block(x,h,.353,.101,.036,.033,charcoal);
-        f.block(x,h,.372,.063,.014,.018,0x60ffce,glow);
-      } else {
-        f.block(x,h+.191,.18,.223,.332,.244,paint);
-        f.block(x,h+.184,.307,.172,.131,.018,paint===cream?green:cream);
-        f.block(x,h+.211,.318,.136,.03,.011,paint);
-        f.block(x+.053,h+.371,.173,.073,.047,.092,rubber);
-      }
-    }
-  }
-}
-
-function hatch(f:Kit,detail:boolean) {
-  if (!detail) {
-    f.block(0,2.924,-1.659,5.596,.987,.286,green);
-    f.panel(0,3.244,-1.291,4.875,.522,.267,site,.798,deep,true);
-    f.panel(-1.723,2.672,-1.453,1.866,.374,.086,counter,.542);
-    f.panel(1.788,2.668,-1.449,1.258,.355,.084,self,.57);
-    f.block(0,.573,-1.654,5.536,.978,.242,cream);
-    f.block(0,1.061,-1.573,5.664,.095,.518,deep);
-    f.block(0,1.128,-1.569,5.717,.045,.598,zinc,metal);
-    f.block(0,.451,-1.491,5.443,.107,.095,gold);
-    f.block(0,2.382,-1.604,5.54,.082,.406,grey,metal);
-    f.block(0,2.332,-1.535,5.156,.043,.132,0xffdb91,glow+1.338);
-    f.block(0,1.771,-3.228,5.76,2.917,.135,0xc59557);
-    f.panel(.422,1.786,-3.13,1.298,1.165,.061,coffee,.52);
-    for (const k of both) {
-      f.block(k*2.772,1.644,-2.468,.112,3.104,1.871,cream);
-      f.block(k*2.68,1.793,-1.604,.078,1.355,.091,grey,metal);
-    }
-  } else {
-    f.set(-1.512,0,-3.067,0,()=>shelf(f,false));
-    f.set(1.966,0,-3.067,0,()=>shelf(f,false));
-    f.block(-1.593,1.258,-1.693,.702,.209,.572,grey,metal);
-    f.block(-1.611,1.418,-1.538,.534,.275,.206,cream);
-    f.block(-1.611,1.446,-1.43,.438,.127,.041,charcoal);
-    for (let i=0;i<5;i++) f.block(-1.733+.069*i,1.448,-1.407,.034,.067,.013,0x57ffac,glow);
-    f.block(1.71,1.234,-1.637,.672,.161,.404,green);
-    for (let i=0;i<4;i++) {
-      const x=1.502+i*.139;
-      f.pipe([[x,1.312,-1.589],[x,1.534,-1.589]],.061,cream,1);
-      f.pipe([[x,1.478,-1.589],[x,1.506,-1.589]],.064,green,1);
-    }
-    for (let i=0;i<7;i++) f.block(.415+i*.346,2.12,-1.692,.331,.44,.039,i===3?gold:deep);
-  }
-}
-
 export function booth(f:Kit,detail:boolean) {
   if (!detail) {
     f.slab(0,.039,-2.358,22.205,.251,2.204,.144,cement,stone);
@@ -121,30 +59,28 @@ export function booth(f:Kit,detail:boolean) {
     f.block(0,3.648,-1.298,22.079,.069,.102,gold,glow);
     for (const k of both) {
       f.block(k*10.725,1.78,-2.433,.183,3.264,1.969,cream);
-      f.block(k*6.812,1.769,-1.759,7.813,3.261,.272,cream);
-      f.block(k*6.86,.324,-1.598,7.742,.337,.135,green);
+
       f.set(k*10.842,0,-2.352,k*Math.PI/2,()=>{
         f.block(0,.404,0,1.734,.313,.107,green);
         f.panel(0,2.401,.069,1.131,1.128,.122,owl,.738);
         f.block(0,3.204,0,1.822,.091,.12,gold);
       });
     }
+    for(const [left,right] of [[-10.718,-2.826],[2.826,3.35],[4.916,10.718]]) {
+      const x=(left+right)/2;
+      f.block(x,1.769,-1.759,right-left,3.261,.272,cream);
+      f.block(x,.324,-1.598,right-left,.337,.135,green);
+    }
+    f.block(4.133,3.109,-1.759,1.566,.582,.272,cream);
     f.block(-6.342,1.473,-1.545,5.701,2.703,.146,charcoal,metal);
     f.block(-6.342,1.481,-1.449,5.327,2.604,.085,0x83877d,shutter);
     f.block(-6.343,.719,-1.391,5.308,.21,.044,deep);
-    f.block(-6.343,.884,-1.395,5.305,.093,.045,gold);
-    f.panel(-6.32,3.179,-1.463,3.877,.518,.243,service,.704);
+    f.block(-6.343,.884,-1.395,5.305,.093,.045,white,trim);
+    f.panel(-6.53,3.179,-1.463,3.877,.518,.243,service,.704);
     f.block(-6.342,2.813,-1.428,5.65,.111,.301,deep);
     f.block(-6.342,2.744,-1.342,4.762,.04,.103,0xffcf7f,glow+1.099);
-    f.block(4.133,1.457,-1.579,1.566,2.73,.197,deep);
-    f.block(4.133,1.437,-1.462,1.289,2.515,.094,grey,metal);
-    f.block(4.133,1.783,-1.405,1.066,1.603,.04,0x35766d,glass);
-    f.panel(4.136,2.126,-1.357,.418,.421,.058,owl,.351);
+    f.panel(-5.012,1.462,-1.351,1.096,.371,.082,depot,.502,deep,'depot');
     f.panel(7.78,2.052,-1.549,1.181,1.082,.109,coffee,.523);
-    f.block(5.848,1.369,-1.492,1.708,2.348,.328,0x144954);
-    f.panel(5.848,2.296,-1.265,1.392,.363,.104,cold,1.11);
-    f.block(5.848,.356,-1.291,1.594,.386,.337,0x144954);
-    f.block(5.848,.32,-1.111,.812,.113,.036,rubber);
     f.panel(9.038,2.341,-1.55,1.051,.741,.119,air,.722);
   } else {
     for (let j=0;j<8;j++) {
@@ -156,13 +92,11 @@ export function booth(f:Kit,detail:boolean) {
     f.set(-4.212,0,-.905,0,()=>tyres(f));
     f.block(0,.414,-3.459,21.556,.283,.048,green);
     for (let i=-5;i<=5;i++) f.block(i*1.96,1.968,-3.451,.028,2.823,.036,zinc,metal);
-    f.block(4.614,1.305,-1.316,.059,.685,.169,zinc,metal);
-    f.block(4.133,3.02,-1.483,1.334,.102,.386,charcoal);
-    f.block(4.133,2.955,-1.402,1.063,.041,.148,white,glow+.79);
-    f.set(5.848,0,-1.291,0,()=>shelf(f,true));
-    f.block(6.429,.382,-1.102,.178,.263,.071,grey,metal);
-    f.block(6.429,.454,-1.064,.118,.028,.012,rubber,tyre);
-    f.block(6.429,.347,-1.057,.078,.076,.044,gold);
+    f.block(-6.342,.199,-1.383,5.309,.071,.089,rubber,tyre);
+    for(const x of [-8.48,-5.576]){
+      for(const k of both)f.block(x+k*.181,.692,-1.343,.051,.084,.087,zinc,metal);
+      f.pipe([[x-.19,.699,-1.303],[x+.19,.699,-1.303]],.022,zinc,metal);
+    }
     f.set(9.022,0,-1.473,0,()=>inflator(f));
     f.set(-3.57,0,-.958,0,()=>extinguisher(f));
     f.set(10.596,0,-1.028,0,()=>extinguisher(f));
@@ -180,5 +114,7 @@ export function booth(f:Kit,detail:boolean) {
       f.block(k*9.334,3.128,-3.403,2.203,.188,.169,deep);
     }
   }
+  f.set(5.848,0,-1.623,0,()=>cooler(f,detail));
   hatch(f,detail);
+  door(f,detail);
 }

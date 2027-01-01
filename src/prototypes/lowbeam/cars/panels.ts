@@ -1,4 +1,5 @@
 import { underfloor } from './underfloor'
+import { bumperJoint } from './shut-line'
 import { sillEnd, wheelHouse } from './wheel-house'
 import type { HoodCuts } from './hood-cut'
 import { bell, lerp, plus, sides, spline, step } from './loft'
@@ -176,24 +177,12 @@ function sidesAndDeck(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
 }
 
 function valance(parts: Parts, end: number) {
-  const { black,paint } = parts
+  const { black } = parts
   const minY=floor(end*aft)
-  // Match the leading edge and the upper crown exactly. The stepped bumper
-  // profile and recessed plate need more stations than a plain end cap.
   // Front panels and their inset returns are constructed together in front.ts.
-  if(end>0)paint.skin(52,36,(u,v)=>{
-    const q=Math.sin((u-.5)*Math.PI)
-    const high=deck(q,end*aft)
-    const y=lerp(minY,high[1],v)
-    const p=face(end,q*sideX(end*aft,y),y)
-    const k=step(.947,1,v)
-    return [lerp(p[0],high[0],k),y,lerp(p[2],high[2],k)]
-  },(_,v)=>v<.1?0xd8d8da:0xffffff)
-  const y=end>0?.585:.439
-  black.rail(48,t=>face(end,Math.sin((t-.5)*Math.PI)*sideX(end*aft,y),y,.002),.0036,seam)
-  for (const s of sides) {
-    black.rail(14,t=>side(s,end*lerp(aft,Math.abs(axles[end>0?1:0])+.346,t),y-.021*t,.002),.0028,seam)
-  }
+  bumperJoint(parts,{
+    z:end*aft,y:end>0?.585:.439,drop:.021,axle:axles[end>0?1:0],hub:wheelY,radius:archR,face,flank:side,
+  },end>0?{columns:52,rows:36,floor:minY,deck,tint:v=>v<.1?0xd8d8da:0xffffff}:undefined)
   // End the splash shield at the wheel-house return. A full-width floor
   // through the tyre would expose a bright horizontal edge inside the arch.
   const inner=end>0?axles[1]+archR+.005:axles[0]-archR-.005

@@ -6,7 +6,7 @@ export const cream=0xf7ecd0, white=0xf2f3e6, gold=0xffb21b, green=0x037263, deep
 export const charcoal=0x243034, rubber=0x141c1e, zinc=0x929d99, grey=0x576263, cement=0x92928a;
 export const painted=0, enamel=1, metal=2, tyre=3, stone=4, shutter=5, roof=6, glass=7, glow=8;
 export const both=[-1,1] as const;
-export const fuelLamp=11, repairLamp=12, spareLamp=13;
+export const fuelLamp=11, repairLamp=12, spareLamp=13, trim=14, flashing=15;
 type XYZ=[number,number,number];
 
 // X follows traffic. +Z faces the waiting driver, 12 m in from the road axis.
@@ -25,14 +25,32 @@ export class Kit extends Form {
 
   // The print closes the cartridge. There is no second face behind the ink.
   panel(x:number,y:number,z:number,w:number,h:number,d:number,print:Print,
-    light=0,frame=deep,site=false) {
+    light=0,frame=deep,site:boolean|'depot'=false) {
     const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,k=z-d;
     this.plates.set(this.xyz.length/3,print);
-    this.quad([a,c,z],[b,c,z],[b,e,z],[a,e,z],0xffffff,site?-3:light?-2:-1,light||1);
+    this.quad([a,c,z],[b,c,z],[b,e,z],[a,e,z],0xffffff,site==='depot'?-5:site?-3:light?-2:-1,light||1);
     if (!d) return;
     this.quad([a,c,k],[b,c,k],[b,e,k],[a,e,k],frame,enamel);
     for (const q of [a,b]) this.quad([q,c,z],[q,e,z],[q,e,k],[q,c,k],frame,enamel);
     for (const q of [c,e]) this.quad([a,q,z],[b,q,z],[b,q,k],[a,q,k],frame,enamel);
+  }
+
+  // Roll a label round twelve sides with its seam at the back. The
+  // printed sleeve uses the colour channels for smooth radial normals.
+  wrap(x:number,y:number,z:number,r:number,h:number,[u,v,w,t]:Print,top=r) {
+    const point=(i:number,a:number,b:number):XYZ=>
+      [x+a*Math.sin(i*Math.PI/6),y+b,z+a*Math.cos(i*Math.PI/6)];
+    for (let j=-6;j<6;j++) {
+      this.plates.set(this.xyz.length/3,[u+(j+6)*w/12,v,w/12,t]);
+      const start=this.inks.length;
+      this.quad(point(j,r,0),point(j+1,r,0),point(j+1,top,h),point(j,top,h),0xffffff,-4);
+      for (let k=0;k<4;k++) {
+        const a=(j+(k===1||k===2?1:0))*Math.PI/6;
+        this.inks[start+k*4]=Math.sin(a);
+        this.inks[start+k*4+1]=(r-top)/h;
+        this.inks[start+k*4+2]=Math.cos(a);
+      }
+    }
   }
 
   // Clipped corners carry the illuminated stripe round each end.

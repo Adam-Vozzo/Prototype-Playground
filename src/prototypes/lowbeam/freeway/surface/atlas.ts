@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
 import type { Link } from '../layout/index.ts';
-import { fuelWidth } from '../service-sites.ts';
+import { vergeWidth } from '../service-sites.ts';
 import { industrial, plan, tubePitch, type Field, type Lamp } from './plan.ts';
 
 // One texture line per resident length of deck, 64 stations of eight
@@ -17,15 +17,15 @@ export function stationAtlas(slots:number,field:Field) {
     const {p,r,u}=f, half=link.half(s),inside=link.enclosure(s);
     // Covered sections and service pull-outs never coincide. Share
     // their station channel, with a negative value for the left apron.
-    const extra=fuelWidth(link.id,s);
+    const extra=vergeWidth(link.id,s);
     const base=index*32;
     p.toArray(data,base);data[base+3]=s;
     r.toArray(data,base+4);data[base+7]=half;
     u.toArray(data,base+8);data[base+11]=inside-extra;
     for (let k=0;k<2;k++) {
       q.copy(p).addScaledVector(r,k?half:-half-extra).addScaledVector(u,.68);
-      field.sample(p,q,rgb).toArray(data,base+12+k*4);
-      if (inside>0) field.sample(p,q.addScaledVector(u,3.01),rgb);
+      field.sample(p,q,rgb,link,inside>0).toArray(data,base+12+k*4);
+      if (inside>0) field.sample(p,q.addScaledVector(u,3.01),rgb,link,true);
       rgb.toArray(data,base+20+k*4);
     }
     data[base+15]=industrial(link)?1:link.district==='Cape Zinc'?2:0;

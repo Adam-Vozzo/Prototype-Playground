@@ -73,7 +73,7 @@ These are measurements from muted headless Chromium with Direct3D 11 on a GeForc
 
 `dispose()` removes the group, clears its spatial index, releases both geometries, the shared sign material and its texture, and shrinks the backing canvas. The caller retains the pavement grain. After three mounts and disposals the isolated scene had no objects, textures or geometries left. If the world closes during loading, one prepared batch can remain available for the next visit. It has no GPU allocation.
 
-## Checks and limits
+## Checks and limits on the original carriageway
 
 The 54-link survey stretches 145.97 km. Its 402 sites contain 36 gantries at 18 splits, 12 advance diagrams, 36 merge warnings, 49 route confirmations, 55 kilometre posts, 189 chevrons and 25 service notices. The 13 fuel stops each have one board. The other 11 destinations have 12 notices including both approaches to Bay 06. The fuel layout leaves every gantry, advance diagram, merge warning and chevron at its previous station.
 
@@ -97,3 +97,60 @@ The first fitting used a single gantry. Front, underside, rear, oblique and sadd
 At 40 m before each gantry, both names and the distance tab fit inside the camera in all 432 combinations of gantry, lane, view and aspect. The check used 63 m/s, chase, hood and cockpit projections at 1280 × 720 and 480 × 854. A 0.60 m patch of lettering projected to 8.4–9.0 pixels and 6.8–6.9 pixels respectively. This measures geometry. Traffic, windscreen trim, focus, rain and human reading speed still matter. The narrow view is a desktop simulation.
 
 For a drive check, start in the left lane of Quay Line. Pass the white tab, move to the right lane before the yellow tab, then follow Glass Mile. Repeat in the left lane to follow Foundry and watch the first outside chevrons. Look back under a gantry in photo mode. The lamps should have visible arms and the back should show straps and steel. Check both approaches to the Quay Line merge for opposite yellow diagrams and the same blue Bay 06 notice. On South Pier, check the pump and rising left arrow before South Gate.
+
+## Gantry floodlights
+
+The Quay Line lamp seen from 117 m showed the same white surface on its top, front and ends. This made its metal case hard to locate. Keep the gantry study above and the two existing pools on each sign as the guide. At 40 m out the name, arrow and tab should take priority. In a side view of the installed fixture show where the lens ends, how it can be aimed and how the weight reaches the upright.
+
+~~~
+Quay Line approach along +s                 Side view along the chord
+       5.044 m sign                    +z towards approaching driver →
+┌─────────────────────────────┐               ┌──┐
+│        Glass Mile           │    chord  ═╦══╡  │ face
+└─────────────────────────────┘            ║  └──┘  bottom at 6.138 m
+   ▰▰▰▰                ▰▰▰▰                ║╲      ╱↖         ↖
+   └─┬┘                └─┬┘                ╚═╲═══╧════╦════╛  lens
+   ±1.48 from panel centre                        ▀╤══╩══╤▀   swivel
+                                             road ──────────────
+
+A from above, looking down                     B below the lamp
+       arm to vertical strap                        brace
+              ║                                       ║
+ ┌──────┬─────╨┬──────┬──────┐                ═══════╦╩╦═══════
+○│••••••│••••••│••••••│••••••│○  pin         ───────╢ ╟─────── fins
+ │••••••│••••••│••••••│••••••│               ───────╢ ╟───────
+ └──────┴──────┴──────┴──────┘                ═══════╩═╩═══════
+             cut-off lip
+~~~
+
+Each head is about 1.17 m wide. The long axis stays parallel to the lower chord. Tilt the optical tray slightly back towards the cassette and leave the sealed end cheeks opaque. Follow a rear clamp around the horizontal tube, then check that the strut reaches the arm. Compare the first installation from above, directly below and beyond the signs. Keep the two poles 620 mm outside the lane and the head above the existing minimum clearance.
+
+The Quay Line test used a single fitted assembly. Its four lamp heads now have pressed end cheeks, swivel pins, cooling fins, clips, a braced arm and a slightly tilted tray. A dark seal separates four banks of paired prisms. The top aperture carries the brightest light. The side glass receives a lower level and the base stays opaque. The original artwork, arrow layout and two light pools on each panel stay in place. The folded backing, centre stiffener, truss clamps and collars are visible from the other side.
+
+The original 402-site layout passed the fit check again after installation. The test counted 12,486 members and retained the 5.794 m minimum over the deck. The 432 projection combinations and 3,184 rear and nearby sign checks passed. The 9,759-pose sweep per quality measured 849, 1,278 and 1,829 average triangles on Fast, High and Ultra. Peak submissions were 7,004, 7,796 and 12,088 respectively. The two draws and artwork atlas stayed the same. Both buffers grew to 63,808 bytes. Three isolated mount and disposal cycles left no textures, geometries or scene objects behind.
+
+The 1,440 × 810 image checks included a view directly over the paired prisms, the asset library's SG-10 macro, a view up at the fins, the rear, and approaches at 28, 40 and 100 m. A drive at speed on a phone is still needed to judge the short reading window.
+
+## Reading a fork from both directions
+
+The signs now follow `allLinks` and `allPlaces`. Read each link's own ordered exits to keep arrows and names aligned with traffic. A kilometre plate counts from the start of that directed link. The two directions can share a plate texture when the code, destination and symbol agree. The backing, lamps and steel still follow their own road frames.
+
+~~~text
+Q1 looking up the left shoulder at Bay 06
+
+       left exit    right exit
+       ┌────────┐  ┌────────┐
+       │   ↖    │  │   ↗    │──┐
+       └────────┘  └────────┘╱ │
+                    ╲──────────┤
+                               │
+  apron    ↑            ↑      │     ↓           ↓
+═══════════════════════════════╧   ═══════════════════
+                                gap
+~~~
+
+A garage or pull-off can occupy the space under the outboard support. Five fork assemblies carry their load through the median column with a steel socket, a knee and a braced end panel. Their left end stops at the lower truss chord. For advance notices use the outer shoulder when the approach is clear. The compact 1.48 × 1.16 m version fits the 1.8 m median without overhanging an oncoming vehicle.
+
+The paired layout initially contained 801 sites with 23,998 components. The lowest gantry hardware measured 5.794 m above the running surface. The setback for lower fittings was at least 135 mm to the nearest millimetre. A 4.30 m test volume swept both roads under each assembly at 16,020 positions. There were no intersections with the volume or with the neighbouring median poles and signs. At 40 m the installed fork boards and distance tabs fit all 816 approach combinations across both lanes, three camera heights and two orientations of the display. The shortest continuous window with 6 px text above the test threshold was 26 m at 480 × 854. This projection check does not measure a driver's reading speed.
+
+The isolated 19,521-pose check per quality kept the assembly layer to two draws. The paired set used a 2048 × 3022 artwork sheet and two 117,568-byte instance buffers. Three load and disposal cycles released the geometry, textures and artwork canvases.

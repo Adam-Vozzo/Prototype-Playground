@@ -5,6 +5,7 @@ import * as T from 'three';
 type Point=[number,number,number];
 const tau=Math.PI*2;
 const silver=0xb3b9bb,steel=0x646666;
+const canHeight=[.123,.141,.132];
 export class Press {
  private verts:number[]=[];
  private faces:number[]=[];
@@ -38,7 +39,7 @@ const halo=(r:number,h:number,w=.001)=>new T.TorusGeometry(r,w,6,40).rotateX(Mat
 
 export function tin(index:number){
  const press=new Press();
- const h=index===1?.141:index===2?.132:.123;
+ const h=canHeight[index];
  const r=.0334;
  press.add(barrel(r,r,h-.019,h*.5-.001),1,0xffffff,index);
  press.add(barrel(.0283,r,.008,h-.0065),2,silver);
@@ -60,12 +61,14 @@ export function tin(index:number){
 export function display(){
  const can=new Press();
  for(let j=0;j<2;j++)for(let i=0;i<9;i++){
-   const h=(i+j)%3===0?.141:.123;
    const x=(i-4)*.094;
    const index=j===0?Math.floor(i/3):[1,1,0,2,2,1,0,0,2][i];
    const angle=Math.sin(i*3.42+9*j)*.19;
-   can.add(barrel(.036,.036,h-.005,.996+j*.27+h/2,14).rotateY(angle).translate(x,0,.582),1,0xffffff,index,1);
-   can.add(new T.CylinderGeometry(.033,.036,.006,14).translate(x,.996+j*.27+h-.001,.582),2,silver,0,1);
+   // A rolled foot on the shelf, printed barrel and drawn-in lid.
+   const h=canHeight[index],y=.997+j*.27,r=.0334;
+   can.add(barrel(r,.029,.004,y+.002,18).rotateY(angle).translate(x,0,.582),2,silver,0,1);
+   can.add(barrel(r,r,h-.012,y+h*.5-.002,18).rotateY(angle).translate(x,0,.582),1,0xffffff,index,1);
+   can.add(new T.CylinderGeometry(.029,r,.008,18,1,false,-Math.PI).rotateY(angle).translate(x,y+h-.004,.582),2,silver,0,1);
  }
  return can.finish();
 }

@@ -1,4 +1,5 @@
 import { underfloor } from './underfloor'
+import { shutLine } from './shut-line'
 import type { HoodCuts } from './hood-cut'
 import { bell, lerp, mid, sides, spline, step } from './loft'
 import type { Batch, P } from './loft'
@@ -130,17 +131,17 @@ function flank(parts:Parts,s:number,cuts:DoorCuts) {
   }
 
   right('leaf',()=>{
-    const seam=(f:(t:number)=>P)=>black.rail(14,f,.0022,0x2c2926)
-    seam(t=>side(s,lerp(-.64,.64,t),threshold,.003))
+    shutLine(parts,14,(u,h,d)=>side(s,(2*u-1)*(.64-h),threshold+h,d))
     for(const end of sides){
       const top=shoulder(edgeZ(end,shoulder(end>0?.59:-.703)))
       // The last 36 mm fold into the glass. Follow the same stations as
       // the stamped shoulder so the door gap cannot cut through its crown.
       const stations=[threshold,.245,.282,.34,.45,.56,.62,.67,top-.064,
         top-.054,top-.038,top-.029,top-.015,top-.007,top]
-      seam(t=>{
+      shutLine(parts,14,(t,h,d)=>{
         const y=stations[Math.round(t*14)]
-        return side(s,edgeZ(end,y),y,.0036)
+        // Mitre the lower ends against the threshold at the same depth.
+        return side(s,edgeZ(end,y)-end*h,y+h*(1-t)**14,d)
       })
     }
     doorPull(parts,(z,y,d)=>side(s,.492+z,.67+y,d),2)

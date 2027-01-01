@@ -1,5 +1,5 @@
-import { Kit, cream, gold, green, deep, charcoal, zinc, grey, cement, metal, stone, roof, glow, both } from './stock.ts';
-import { fascia, owl, hours, word, petrol, self, site } from './print.ts';
+import { Kit, cream, gold, green, deep, charcoal, zinc, grey, cement, metal, stone, roof, glow, both, trim, flashing } from './stock.ts';
+import { fascia, owl, hours, word, petrol, self, site, depot } from './print.ts';
 
 const columns=[-10,-3,3,10];
 
@@ -35,6 +35,30 @@ function pier(f:Kit,x:number,detail:boolean) {
   }
 }
 
+// Servicing the two end signs leaves a small hatch in each soffit. The
+// switched feed meets the existing transverse rail at x = ±12 m.
+function inspection(f:Kit) {
+  for(const k of both){
+    const x=k*11.113,z=4.008;
+    f.block(x,4.592,z,.837,.045,.651,grey,metal);
+    f.block(x,4.567,z,.768,.02,.589,0xb3b5a8);
+    f.block(k*11.767,4.582,z,.492,.045,.051,zinc,metal);
+    f.block(k*12,4.577,z,.118,.062,.145,grey,metal);
+    for(const a of both){
+      f.block(x+a*.239,4.556,z+.289,.128,.031,.058,zinc,metal);
+      f.block(x+a*.289,4.552,z-.199,.044,.016,.051,charcoal,metal);
+    }
+    f.block(x,4.554,z-.201,.144,.02,.025,zinc,metal);
+  }
+  // Replacement sheet with dark flashing and standing seams. Move this
+  // one assembly in whole sheet widths, inside the existing parapet.
+  f.block(0,6.10,1.052,3.439,.023,3.122,charcoal,flashing);
+  f.block(0,6.12,1.052,3.28,.028,2.965,0x84918c,flashing);
+  for(let i=-4;i<=5;i++){
+    f.block((i-.5)/2.75,6.142,1.052,.035,.034,2.961,zinc,flashing);
+  }
+}
+
 export function canopy(f:Kit,detail:boolean) {
   for (const x of columns) pier(f,x,detail);
   if (!detail) {
@@ -50,14 +74,17 @@ export function canopy(f:Kit,detail:boolean) {
     for (const k of both) {
       f.set(k*14.385,0,1.145,k*Math.PI*.5,()=>{
         f.panel(0,5.308,.026,5.751,.81,.111,fascia,1.06);
+        f.panel(-3.328,5.312,.03,.806,.32,.103,depot,.78,deep,'depot');
+        for(const y of [5.184,5.318,5.452])f.block(3.357,y,.017,.721,.079,.063,gold,trim);
       });
       f.block(k*7.872,5.324,5.526,8.844,.17,.067,green,glow+.12);
-      f.block(k*7.872,5.166,5.523,8.844,.053,.054,gold,glow);
+      f.block(k*7.872,5.166,5.523,8.844,.053,.054,gold,trim);
     }
     f.panel(-12.926,5.309,5.573,1.087,.68,.103,hours,.92);
     f.panel(12.987,5.309,5.574,.613,.694,.1,petrol,.91);
     f.set(0,0,-3.225,Math.PI,()=>f.panel(0,5.304,.019,5.63,.786,.081,fascia,.59));
   } else {
+    inspection(f);
     for (let j=-6;j<=6;j++) f.block(2*j,4.599,1.122,.023,.036,8.142,grey,metal);
     for (const k of both) for (let j=0;j<3;j++) {
       const a=k*(3.061+j*.155);

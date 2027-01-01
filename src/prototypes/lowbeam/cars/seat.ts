@@ -45,28 +45,29 @@ export function bucket(parts:Parts,seat:Seat) {
       return [lerp(x,p[0],.922),y-.072+.009*(1-v),p[2]+.041*(1-v)**7]
     }
     const n=back?9:7
-    const cross=(i:number)=>i<6?.212*i/6:i<14?.212+.576*(i-6)/8:.788+.212*(i-14)/6
+    // Match the six bolster, eight insert and six bolster intervals on
+    // both faces. The cap and cheek must also share their depth stations.
+    const cross=(u:number)=>{
+      const i=Math.round(20*u)
+      return i<6?.212*i/6:i<14?.212+.576*(i-6)/8:.788+.212*(i-14)/6
+    }
+    const welt=(u:number,v:number,t:number)=>{
+      const p=mid(at(u,v),rear(u,v),t)
+      const q=2*u-1,roll=Math.sin(Math.PI*t)
+      p[0]+=.006*q**9*roll
+      p[back?1:2]+=(v-.5)*(back?.024:.035)*(1-q**8)*roll
+      return p
+    }
     const face:Surface=(u,v)=>at(.212+.576*u,v)
     if(seat.insert)seat.insert(face,n)
     else hide.skin(8,n,face,cloth)
-    hide.skin(6,n,rear,edge)
+    hide.skin(20,n,(u,v)=>rear(cross(u),v),edge)
     for(const k of [0,1]){
       const boundary=k?.788:.212
-      hide.skin(6,n,(u,v)=>at(lerp(boundary,k,u),v),u=>u>.935?edge:cloth)
+      hide.skin(6,n,(u,v)=>at(lerp(boundary,k,u),v),cloth)
       hide.rail(8,t=>at(boundary,t,.001),.0021,piping,4)
-      hide.skin(3,n,(u,v)=>{
-        const p=mid(at(k,v),rear(k,v),u)
-        p[0]+=(k-.5)*.012*Math.sin(u*Math.PI)
-        return p
-      },u=>u<.41?cloth:edge)
-      hide.skin(20,2,(u,v)=>{
-        const q=cross(Math.round(u*20))
-        const p=mid(at(q,k),rear(q,k),v)
-        const d=Math.sin(v*Math.PI)
-        if(back)p[1]+=(k-.5)*.024*d
-        else p[2]+=(k-.5)*.035*d
-        return p
-      },v=>v<.44?cloth:edge)
+      hide.skin(3,n,(u,v)=>welt(k,v,u),u=>u<.44?cloth:edge)
+      hide.skin(20,3,(u,v)=>welt(cross(u),k,v),(_,v)=>v<.44?cloth:edge)
     }
     // Both shoulders leave the rolled slot, drape over the contoured
     // lumbar pad and drop to a flat buckle tongue on the cushion.

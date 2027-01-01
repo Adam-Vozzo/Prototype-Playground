@@ -7,7 +7,7 @@ import type { Blocks } from './blocks.ts'
 import type { Parcels } from './parcels.ts'
 import type { Structure } from './port.ts'
 import { inside, islands, yard } from './shore.ts'
-import { elevator } from './kilns.ts'
+import { basin, cement, elevator } from './kilns.ts'
 
 const blue:RGB=[.21,.65,.99],amber:RGB=[1,.44,.112]
 const stone:RGB=[.027,.036,.044],silver:RGB=[.074,.089,.102],steel:RGB=[.012,.018,.026]
@@ -27,9 +27,13 @@ function gardens(b: Block,city: Blocks,x: number,z: number) {
     const edge=z+s*7.28
     b.box(x+s*11.66,70.03,z,2.6,1.9,15.1,stone,undefined,true)
     b.box(x,72.13,edge,24.91,.24,.51,dye(blue,.73),undefined,true)
-    b.box(x,78.52,edge,24.72,.27,.4,silver,undefined,true)
+    // Three floors share the ten-metre glazing. Keep both slab noses on
+    // the spandrels and the narrow posts between the truss nodes.
+    for (const floor of [1,2])
+      b.box(x,73+10*floor/3-.14,edge-.1*s,24.72,.28,.4,stone,undefined,true)
     for (let i=0;i<4;i++) {
       const u=x-12+i*6
+      b.box(u+3,73,edge-.17*s,.13,10,.27,steel)
       b.beam([u,i%2?82.98:73,edge],[u+6,i%2?73:82.98,edge],.48,silver)
     }
   }
@@ -107,8 +111,13 @@ function club(b: Block,city: Blocks,x: number,z: number) {
   b.cylinder(x,118.29,z,23,4,silver,n,32)
   b.cylinder(x,122.29,z,31,7.3,stone,n)
   for (let i=0;i<n;i++) {
+    // Close the overhanging floor between the struts. The underside is
+    // visible from Hotel Row, the two levels are visible from above.
+    b.face(point(i,23,122.29),point(i+1,23,122.29),point(i+1,31,122.29),point(i,31,122.29),stone,undefined,.42)
     b.face(point(i,31.2,122.48),point(i+1,31.2,122.48),point(i+1,31.2,129),point(i,31.2,129),
       steel,walls(GLASS,2,2,i*2,4,1.79))
+    b.face(point(i,31.29,125.6),point(i+1,31.29,125.6),point(i+1,31.29,125.87),point(i,31.29,125.87),silver,undefined,.46)
+    b.face(point(i,31,129.59),point(i+1,31,129.59),point(i+1,32,129.59),point(i,32,129.59),stone)
     b.beam(point(i,22.78,118.28),point(i,31.7,122.39),.69,silver)
     b.beam(point(i,31.31,122.39),point(i,31.31,129.64),.43,silver)
     b.beam(point(i,31.31,123.07),point(i+1,31.31,123.07),.28,steel)
@@ -171,9 +180,9 @@ export function* addresses(city: Blocks,sites: Parcels,pieces: Structure[]) {
   site('Market sheds',hall,148,56,[[-4883,1645],[-4769,1736],[-4714,1751]])
   yield
   site('West Terminal elevator',elevator,163,52,[[-3404,-2342],[-3551,-2395]])
-  site('Kiln Cut elevator',elevator,163,52,[[-2225,-1195],[-2616,-1232]])
+  site('Kiln Cut elevator',cement,163,52,[[-2225,-1195],[-2616,-1232]])
   yield
   site('East Cut elevator',elevator,163,52,[[3973,-1782],[3794,-1864]])
-  site('Basin elevator',elevator,163,52,[[4402,1719],[4253,1782]])
+  site('Basin elevator',basin,163,52,[[4402,1719],[4253,1782]])
   yield
 }

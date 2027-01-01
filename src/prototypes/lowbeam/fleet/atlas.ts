@@ -114,11 +114,13 @@ export function makeAtlas() {
     const bg=freight?'#143d4c':'#efe9d9', fg=freight?'#eee7d8':navy;
     rect(0,0,768,192,bg);
     c.save();
-    c.transform(1,0,-.4,1,57,0);
+    // The van's sliding door divides the decal at 53% of the tile.
+    // Keep the emblem on one panel and both lines of type on the other.
+    c.transform(freight?1:1.33,0,-.4,1,freight?57:150,0);
     for(let i=0;i<3;i++) rect(i*48,34+(2-i)*20,34,73+i*20,freight?'#49c2af':orange);
     c.restore();
-    text(freight?'汐 路 運 輸':'浜 風 便',465,106,90,fg,'sans-serif','900');
-    text(freight?'S H I O J I    •    F R E I G H T':'H A M A K A Z E    •    E X P R E S S',464,148,24,fg);
+    text(freight?'汐 路 運 輸':'浜 風 便',freight?465:580,106,freight?90:84,fg,'sans-serif','900');
+    text(freight?'S H I O J I    •    F R E I G H T':'HAMAKAZE   •   EXPRESS',freight?464:580,148,freight?24:22,fg);
     c.restore();
   }
   const texture = new THREE.CanvasTexture(canvas);

@@ -508,7 +508,9 @@ test('radio pilot earns the Tobi, including on legacy saves, without contaminati
 test('friction heats the axle under load and moving air cools it without heating at rest',()=>{
  for(const car of [0,1,2]){
    const d=strip(car,0);
-   for(let i=0;i<180;i++)d.step({...idle(),brake:1});
+   // Hold the parking brake too. A sustained foot brake alone selects reverse.
+   for(let i=0;i<180;i++)d.step({...idle(),hand:true,brake:1});
+   assert.ok(!d.reverse&&d.speed===0);
    assert.equal(d.rotors.front.glow+d.rotors.rear.glow,0);
    d.speed=80;d.gear=5;
    const hot=[0,0];

@@ -1,5 +1,10 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Livery } from './finish-detail'
+import { clearInsert } from './lamp-glass'
+
+// Reserve the bottom 32 rows of the same sheet for the two louvres.
+export const ringV=(v:number)=>(32+240*v)/272
+export const louvreUV=(u:number,v:number):[number,number]=>[(304+160*u)/768,(4+24*v)/272]
 
 // Two deeply recessed, continuous incandescent loops. The independent stop
 // chambers are real mesh inserts in the dark centres.
@@ -14,6 +19,8 @@ export function rings() {
   }
   g.fillStyle='#160a12'
   g.fillRect(0,0,768,272)
+  g.save()
+  g.scale(1,240/272)
   const grad=g.createLinearGradient(0,13,0,252)
   grad.addColorStop(0,'#701326')
   grad.addColorStop(.22,'#300613')
@@ -51,6 +58,8 @@ export function rings() {
   g.strokeStyle='#b41621'
   g.lineWidth=5
   g.stroke()
+  g.restore()
+  clearInsert(g,304,244,160,24,8)
   const map=new CanvasTexture(sheet)
   map.colorSpace=SRGBColorSpace
   map.anisotropy=4

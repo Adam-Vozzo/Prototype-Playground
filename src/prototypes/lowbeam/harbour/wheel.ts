@@ -15,6 +15,42 @@ function rim(angle: number, r: number, z: number): V {
   return [Math.cos(angle)*r,Math.sin(angle)*r,z]
 }
 
+// An octagonal well and a pressed roof return around the end panes.
+// The yoke rides on the cross pin. Only the pin moves with the rim.
+function gondola(b:Block) {
+  const paint:RGB=[.19,.054,.019], trim:RGB=[.106,.119,.127]
+  const plan=[[-1,.68],[-.69,1],[.69,1],[1,.68],[1,-.68],[.69,-1],[-.69,-1],[-1,-.68]]
+  function point(i:number,y:number,r=1):V {
+    const [x,z]=plan[i%8]
+    return [x*r*1.43,y,z*r*1.69]
+  }
+  for (let i=0;i<8;i++) {
+    function panel(y:number,t:number,a:number,c:number,colour:RGB,ao=.7) {
+      b.face(point(i,y,a),point(i+1,y,a),point(i+1,t,c),point(i,t,c),colour,undefined,ao)
+    }
+    panel(-3.85,-3.61,.76,.94,iron)
+    panel(-3.61,-2.84,.94,1,paint,.38)
+    panel(-2.84,-2.72,1,1,trim)
+    panel(-2.72,-1.44,1,.94,i%2?dye(gold,.33):[.056,.083,.103],.22)
+    panel(-1.44,-1.31,.94,.965,dye(gold,1.54))
+    panel(-1.31,-.89,.965,.66,iron)
+    b.beam(point(i,-2.81),point(i,-1.31,.96),.095,iron)
+    if(i%2) {
+      const a=point(i,-2.79),c=point(i+1,-2.79)
+      const u=(a[0]+c[0])*.5,v=(a[2]+c[2])*.5
+      b.beam([u,-2.79,v],[u*.94,-1.39,v*.94],.098,trim)
+    }
+    const bottom:V=[0,-3.85,0],top:V=[0,-.89,0]
+    b.face(point(i+1,-3.85,.76),point(i,-3.85,.76),bottom,bottom,iron)
+    b.face(point(i,-.89,.66),point(i+1,-.89,.66),top,top,trim)
+  }
+  b.box(0,-.99,0,1.86,.16,1.81,trim)
+  for (const k of [-1,1]) for (const s of [-1,1]) {
+    b.beam([k*.73,-.9,s*.71],[0,0,s*.71],.17,trim,.21)
+  }
+  b.box(0,-.21,0,.47,.42,1.89,iron,undefined,true)
+}
+
 // The two frames sit beyond the plane swept by the cars. The signed angle
 // matters on the approach. From the tunnel it is broadside, then it narrows.
 export function wheel(material: T.ShaderMaterial, lights: Lamps) {
@@ -59,12 +95,17 @@ export function wheel(material: T.ShaderMaterial, lights: Lamps) {
   stand.beam([0,0,-8.2],[0,0,8.2],4.6,iron,4.6,1,true)
   stand.box(0,-64,0,42,3.2,24,iron)
   stand.box(0,-60.8,-8,34,3.2,6.5,dye(gold,.13))
-  stand.box(0,-57.6,-8,38,.68,9.6,dye(gold,.61))
-  car.box(0,-.96,0,.36,.96,.68,iron)
-  car.box(0,-3.6,0,2.8,2.7,3.42,dye(gold,.25),undefined,true)
-  car.box(0,-2.75,0,2.86,1.28,3.48,dye(gold,1.39))
-  car.box(0,-1.45,0,2.96,.48,3.62,iron)
-  car.box(0,-3.95,0,2.45,.42,3.28,iron,undefined,true)
+  stand.box(0,-57.6,-8,38,.68,9.6,iron)
+  stand.box(0,-57.49,-3.21,37.83,.25,.24,dye(gold,.61))
+  // The low car passes just over an island aligned with both doors.
+  stand.box(0,-60.8,0,21,2.61,9.71,iron)
+  stand.box(0,-58.2,0,21.23,.18,10.17,[.086,.091,.106])
+  for(const s of [-1,1]){
+    stand.box(0,-58.02,s*1.91,21.13,.028,.28,dye(gold,.43))
+    stand.box(0,-58.02,s*4.86,21.13,1.03,.14,iron)
+    stand.box(0,-57.01,s*4.86,21.13,.11,.17,dye(blue,.42))
+  }
+  gondola(car)
 
   const frame = new T.Mesh(stand.finish(),material)
   const ring = new T.Mesh(circle.finish(),material)

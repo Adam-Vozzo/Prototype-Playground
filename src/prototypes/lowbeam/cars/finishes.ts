@@ -1,6 +1,6 @@
 import { CanvasTexture, DoubleSide, LinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three'
 import { brakes } from './brakes'
-import { lampGlass } from './lamp-glass'
+import { clearInsert, lampGlass } from './lamp-glass'
 import { Batch } from './loft'
 import { rain, graphics } from './finish-detail'
 import type { Foil } from './finish-detail'
@@ -86,13 +86,18 @@ function lantern() {
       g.strokeStyle=color
       g.stroke(chamber)
     }
-    const rx = x+4+Math.max(m,0)
-    g.fillStyle= x > 100 ? '#85340a' : '#595453'
+    if(x<100){
+      clearInsert(g,x+36,169,w-59,33,9)
+      g.restore()
+      continue
+    }
+    const rx=x+4
+    g.fillStyle='#85340a'
     g.beginPath()
-    g.roundRect(rx,170,w-27-Math.max(0,m),32,7)
+    g.roundRect(rx,170,w-27,32,7)
     g.fill()
     for(let i=rx+4;i<x+w-27;i+=9) {
-      g.fillStyle=x>100?'#ee802b':'#b3aca2'
+      g.fillStyle='#ee802b'
       g.fillRect(i,174,4,22)
     }
     g.restore()
@@ -102,22 +107,44 @@ function lantern() {
 
 function projectorGlass(){
   const {ctx:g,map}=canvas(256,256)
-  const white=g.createRadialGradient(122,122,2,128,128,128)
-  for(const [x,c] of [[0,'#ffffff'],[.34,'#f4fbff'],[.51,'#d2f1ff'],[.61,'#96b9d4'],
-    [.68,'#6689a9'],[.73,'#314057'],[.77,'#b3cde7'],[.83,'#3b526a'],[.94,'#1a2a3f'],[1,'#35475a']] as const){
+  // Keep the hot core small. A dark iris separates it from the serrated
+  // silver retaining ring even after bloom is applied.
+  const white=g.createRadialGradient(126,132,3,128,128,128)
+  for(const [x,c] of [[0,'#ffffff'],[.21,'#f4fbff'],[.36,'#bcd5ee'],[.52,'#81a0bf'],
+    [.65,'#364d68'],[.71,'#151f34'],[.739,'#7890b0'],[.77,'#344963'],[.83,'#192536'],
+    [.94,'#0d1524'],[1,'#35475a']] as const){
     white.addColorStop(x,c)
   }
   g.fillStyle=white
   g.fillRect(0,0,256,256)
+  g.save()
+  g.beginPath()
+  g.arc(128,128,86,0,2*Math.PI)
+  g.clip()
+  // The cutoff shield and upper rim sit behind the outer glass.
+  const shield=g.createLinearGradient(0,122,0,161)
+  shield.addColorStop(0,'#111a2b00')
+  shield.addColorStop(.41,'#23314a3c')
+  shield.addColorStop(.57,'#baedff79')
+  shield.addColorStop(.64,'#eece913e')
+  shield.addColorStop(1,'#1f294600')
+  g.fillStyle=shield
+  g.fillRect(0,122,256,39)
+  g.beginPath()
+  g.arc(128,144,88,3.86,5.43)
+  g.lineWidth=7
+  g.strokeStyle='#d5f5ff4e'
+  g.stroke()
+  g.restore()
   for(let i=0;i<72;i++){
     const a=i*Math.PI/36
     g.beginPath()
     g.arc(128,128,114,a,a+.038)
-    g.strokeStyle=i%2?'#4c617a':'#516580'
+    g.strokeStyle=i%2?'#1b2c3f':'#6f8196'
     g.lineWidth=15
     g.stroke()
   }
-  g.strokeStyle='#a6cde1'
+  g.strokeStyle='#6e93ac'
   g.lineWidth=2
   g.beginPath()
   g.arc(128,128,121,0,2*Math.PI)
@@ -205,11 +232,12 @@ function sidewall(inches:number) {
         }
         g.restore()
       }
+      const hand=d===0?-1:1
       for (const x of [d+574,d+599]) {
         g.beginPath()
-        g.moveTo(x-8,58)
-        g.lineTo(x+5,65)
-        g.lineTo(x-10,74)
+        g.moveTo(x-8*hand,58)
+        g.lineTo(x+5*hand,65)
+        g.lineTo(x-10*hand,74)
         g.strokeStyle='#c3c2c8'
         g.lineWidth=3
         g.stroke()
@@ -349,6 +377,7 @@ export function createPlate(atlas?:(g:CanvasRenderingContext2D)=>void) {
 
 export type Decoration={
   tail:()=>CanvasTexture
+  tailBand:[number,number]
   foil:Foil
   compact?:boolean
   atlas?:(g:CanvasRenderingContext2D)=>void
@@ -383,7 +412,7 @@ export function createFinishes(color: number, decoration?:Decoration) {
       color:0xffbb75,emissive:0xffa34c,emissiveIntensity:decoration?.compact ? 1.02 : 1.57}),
     ember: new MeshStandardMaterial({...basis, roughness:.7,metalness:.43,color:0x150e0c,emissive:0xff3510,emissiveIntensity:0}),
   }
-  lampGlass(materials.tail,.013,decoration?.compact?[.185,.797]:decoration?[0,1]:[.231,1])
+  const reverseLamps=lampGlass(materials.tail,.013,decoration?.tailBand??[.231,1])
   lampGlass(materials.head,.014)
   lampGlass(materials.amber,.007)
   const rotor=brakes(materials.metal)
@@ -415,7 +444,7 @@ export function createFinishes(color: number, decoration?:Decoration) {
   const setRims = (kind: RimFinish) => materials.rim.color.set(
     kind === 'bronze' ? 0xbd8958 : kind === 'dark' ? 0x454957 : 0xc5c7c9)
   return {
-    materials, batch, setRims, setPlate:tag.draw, setWet, setLivery:wrap.set,
+    materials, batch, reverseLamps, setRims, setPlate:tag.draw, setWet, setLivery:wrap.set,
     setWear:wrap.setWear, setScorch:wrap.setScorch, setHeat:rotor.setHeat,
     setCompound(level:number) {
       mould.set(level)

@@ -85,6 +85,7 @@ export function renderMenu(ui:HTMLElement,state:State) {
       ${field('response','Steering response',opt.response,.5,1.6,.05)}
       ${chooser('Camera','cam',['Chase','Low','Cabin','Bumper'],opt.cam)}
       ${chooser('Speed','units',['KM/H','MPH'],opt.units)}
+      ${chooser('Free roam','outbound',['North','South'],opt.outbound)}
       <h3>Sound</h3>
       ${field('mix','Effects',opt.mix)}${field('music','Music',opt.music)}
       <div class="lb-choice lb-presets" role="group" aria-label="Radio presets"><b>Radio</b>
@@ -164,12 +165,14 @@ export function renderMenu(ui:HTMLElement,state:State) {
     if(d.retired)title='Retired';
     const quote=d.mode==='duel'?d.won?'Stake returned':'Stake lost':'Passed';
     const val=d.mode==='duel'?money(d.fee):String(d.passes);
+    const fares=d.freeway?.fares??0,net=d.reward-d.fee-fares;
     body=`${d.unlocked?'<div class="lb-reward"><b>IBIS M36 &nbsp; / &nbsp; KEYS RECEIVED</b><small>Mid-engine, wider track and two turbos. Touring aero is now available in the garage.</small></div>':''}<div class="lb-receipt">
      <b>${d.retired?'DNF':sec(d.time)}</b><strong>${d.record?'Personal best':(d.distance/1000).toFixed(2)+' km'}</strong>
      ${d.mode==='duel'?'<div>'+d.challenge.name+'<span data-rival-time>'+(d.rivalFinish?sec(d.rivalFinish):Math.ceil(d.start+d.goal-d.rivalS)+' m left')+'</span></div>':''}
      <div>${quote}<span>${val}</span></div><div>Pass earnings<span>+${money(d.earned)}</span></div>
      <div>Close passes &nbsp; / &nbsp; best chain<span>${d.close} &nbsp; / &nbsp; ×${d.best}</span></div>
-     <div>Net earnings<span>${d.reward-d.fee<0?'−':'+'}${money(Math.abs(d.reward-d.fee))}</span></div>
+     ${fares?'<div>Roadside recovery<span>−'+money(fares)+'</span></div>':''}
+     <div>Net earnings<span>${net<0?'−':'+'}${money(Math.abs(net))}</span></div>
      <div>Balance<span>${money(p.cash)}</span></div></div>
      ${d.unlocked?action('tune','See the Ibis','garage','lb-go'):d.won&&d.mode==='duel'&&d.id<drivers.length-1?action('next',raceLabel(p,d.id+1),'arrow','lb-go'):action('restart',again,'again','lb-go')}
      ${tape.available?action('replay','Watch replay','play'):''}

@@ -3,6 +3,7 @@ import { IBIS_BODY, IBIS_HEAD } from '../cars/ibis-spec'
 import { abs, felt, gloss, hide, rubber, satin, shadow } from './finishes'
 import { lerp, mix, Parts, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import { centreMirror } from './mirror-fit'
+import { binding, demister } from './dash-trim'
 
 const eye = IBIS_BODY.eye
 const centre = -1000 * eye.x
@@ -40,7 +41,7 @@ function glasshouse(body: Parts) {
       centre + s*(811 - 40*t + a), -288 + 52*t + 29*t**3 + h, -1007 + 1070*t,
     ]
     const rim: Pair[] = [[36,-288],[26,-7],[23,9],[14,14],[-12,19],[-49,16],[-68,10],
-      [-78,-5],[-79,-17],[-72,-23],[-63,-25],[-65,-27],[-78,-38],[-92,-57],[-102,-189],[-72,-410]]
+      [-78,-5],[-79,-17],[-72,-23],[-63,-25],[-65,-27],[-78,-38],[-92,-57],[-102,-189],[-72,-514]]
     body.skin(rim.length-1, 12, hide, (u,v)=>belt(v,...rim[Math.round(u*(rim.length-1))]),
       undefined,u=>u>.54&&u<.81?.27:.74)
     body.rail(gloss,t=>belt(t,20,12),7,10)
@@ -153,7 +154,8 @@ function fascia(body: Parts) {
     const shadow = Math.max(Math.exp(-((across(u)/243)**4)),Math.exp(-(((across(u)+333)/161)**4)))
     return (i===10||i===11?.12:i===0?.34:i>12?.64:.96)*(1-shadow*.64*Math.min(1,i/4))
   })
-  for (const [i,r,f] of [[6,1.45,hide],[10,4.8,shadow],[11,1.6,satin]] as const) {
+  binding(body,50,u=>shape(across(u),6),saddle,.8,welt)
+  for (const [i,r,f] of [[10,4.8,shadow],[11,1.6,satin]] as const) {
     body.rail(f,t=>shape(across(t),i),r,50)
   }
   body.skin(50,4,saddle,(u,v)=>{
@@ -165,12 +167,7 @@ function fascia(body: Parts) {
     return [x,y+3,z+6]
   },1.22,50,5)
   for (const [lo,hi] of [[-974,-631],[-597,-319],[-289,-24],[18,310]]) {
-    for (let i=0; i<4; i++) {
-      body.rail(i===3?abs:shadow,t=>{
-        const x = lerp(lo,hi,t)
-        return mix(shape(x,1),shape(x,2),.12+.085*i)
-      },2.65,12,5)
-    }
+    demister(body,shape,1,lo,hi,.076,.42)
   }
   // The deep passenger shelf turns under the trim and into the door.
   body.at([-771,-403,-548],[-.128,.174,-.023],()=>{

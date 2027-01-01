@@ -36,6 +36,7 @@ export const friends=[
  marker(28.19,9.46,-1.284),marker(27.1,12.76,-1.33),
  marker(-6.51,12.56,-.139),marker(-10.27,12.18,-.111),
 ];
+export const friendKinds=[0,3,0,1,2,0,3,4,4,4,1,3,0,0] as const;
 export const lamps=[
  [-5.62,7.54,-2.78,0], [7.41,7.68,-2.35,1],
  [-12.04,6.3,-13.72,1],[14.91,7.2,-13.25,0],
@@ -49,6 +50,15 @@ export const features=[
  box(guest,1.9,4.64),...hosts.map(h=>box(h.car,1.99,4.82)),
  ...friends.map(h=>box(h,1.98,4.8)),
 ];
+// A pair of fixed stops belongs to the bay, even if a smaller car parks
+// short. Their outer corners stay inside the existing walker clearance.
+export const wheelStops=features.slice(3).flatMap((bay,i)=>[-.75,.75].map(x=>{
+ const rear=i<4;
+ const at=local(bay,x,rear?2.4:-2.4);
+ return marker(at.x,at.z,bay.yaw+(rear?0:Math.PI));
+}));
+// Inlets on the low side of each eight-metre fall, just inside the curb.
+export const inlets=[-24.25,-8.25,7.75,23.75].flatMap(x=>[-15.34,15.34].map(z=>({x,z})));
 // Nearest point on a rounded rectangle. Repeating the projection also
 // handles glancing contact where a wheel meets the adjacent kerb.
 export function brush(p:XY,w:Bay,slack:number){
@@ -84,7 +94,13 @@ export class Terrace {
    return false;
  }
 }
+// The bend goes behind the wheel (92, -240), between the back of the rim
+// and the hotel row. A shorter return cuts across the lower gondolas.
+export const bridgeSpans=28;
 export const bridgePath=[
- [-54,4.8,-119],[-42,7.5,-69],[-34,9.8,-24],[-30,10.7,6],[-18,10.9,26],
- [8,11.5,34],[33,11.99,30],[50,12.1,13],[57,11.8,-17],[58,9.7,-65],[61,7.3,-111]
+ [-68,2.3,-137],[-51,6.14,-91],[-45,8.85,-51],[-42,10.51,-18],[-37,11,8],[-18,11.1,26],
+ [8,11.5,34],[33,11.99,30],[50,12.1,13],[57.8,11.38,-17],[61.5,9.67,-50],
+ [72.2,7.26,-86],[96,4.12,-130],[134,.38,-176],[158,-3.88,-217],
+ [151,-7.1,-253],[129,-9.4,-274],[99,-10.39,-284],[45,-10.86,-286],
+ [-15,-10.31,-284],[-57,-9.1,-275],[-84,-6.5,-249],[-92,-2.5,-201],
 ] as const;

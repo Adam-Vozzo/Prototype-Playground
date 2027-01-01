@@ -1,14 +1,15 @@
 import * as T from 'three';
-import {createDeck} from './deck.ts';
+import {bridgeLamp,createDeck} from './deck.ts';
 import {apron} from './apron.ts';
 import {createKiosk,prepareKiosk} from '../kiosk/index.ts';
 import {createVan,prepareVan} from '../sound-van/index.ts';
 import {createRegular,prepareRegulars} from '../regulars/index.ts';
 import {createMeetRival} from '../cars/meet.ts';
 import {drivers} from '../drive.ts';
+import {models} from '../chassis.ts';
 import {route,mod} from '../route.ts';
 import type {FleetCar} from '../fleet/index.ts';
-import {friends,hosts,guest,kiosk,site,world,van,type Marker} from './layout.ts';
+import {friends,friendKinds,hosts,guest,kiosk,site,world,van,type Marker} from './layout.ts';
 
 export interface CourtState {
   seconds:number;focus:number;gesture:number;serve:number;
@@ -19,7 +20,7 @@ export async function prepareCourt(){
 }
 const fleet=[0x1d3759,0xf5ece1,0x637884,0xbe5443,0x22252c,0x72776a,0xbdb59b,0xefedef,0x8a9aab,0x305481,0xffae21];
 const car=(kind:number,paint:number,speed=0):FleetCar=>({kind,paint,speed,light:.7,brake:0,matrix:new T.Matrix4()});
-const place=(o:T.Object3D,m:Marker)=>{o.position.set(m.x,.012,m.z);o.rotation.y=m.yaw;};
+const place=(o:T.Object3D,m:Marker)=>{o.position.set(m.x,0,m.z);o.rotation.y=m.yaw;};
 const v=new T.Vector3(),f=new T.Vector3(),q=new T.Vector3();
 const unit=new T.Vector3(1,1,1);
 const rotation=new T.Quaternion(),euler=new T.Euler();
@@ -33,19 +34,27 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
  const sound=createVan();place(sound.root,van);root.add(sound.root);
  const kioskShop=createKiosk();
  place(kioskShop.root,kiosk);root.add(kioskShop.root);
- const ground=apron(renderer,grain,hdr);
- const steel=createDeck(grain);
- root.add(ground.mesh,steel.root);
+ const soles:T.Matrix4[]=[];
  const driversHere=hosts.map(({car,person},id)=>{
    const m=createMeetRival(id,drivers[id].paint);
    place(m.root,car);root.add(m.root);
    const driver=createRegular(id);
-   place(driver.root,person);root.add(driver.root);
+   // Both ankles stay planted through the gestures. Read the posed bones
+   // in deck metres once, before the parent adds the harbour transform.
+   place(driver.root,person);driver.root.updateMatrixWorld(true);
+   for(const name of ['shoe.L','shoe.R']){
+     const shoe=driver.root.getObjectByName(name);
+     if(shoe)soles.push(shoe.matrixWorld.clone());
+   }
+   root.add(driver.root);
    return {m,driver};
  });
+ const ground=apron(renderer,grain,hdr,soles);
+ const steel=createDeck(grain,ground.field);
+ root.add(ground.mesh,steel.root);
  const guests=friends.map((where,i)=>{
-   const parked=car([0,3,0,1,2,0,3,4,4,4,1,3,0,0][i],fleet[(i+1)%fleet.length]);
-   const {x,y,z}=world(where.x,.003,where.z);
+   const parked=car(friendKinds[i],fleet[(i+1)%fleet.length]);
+   const {x,y,z}=world(where.x,0,where.z);
    pose(parked,v.set(x,y,z),where.yaw+site.turn);
    return parked;
  });
@@ -67,10 +76,15 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
    bounds.center.y=2*site.y-bounds.center.y;
    return frustum.intersectsSphere(bounds);
  }
- const parked=world(guest.x,.009,guest.z);
+ const parked=world(guest.x,0,guest.z);
+ let shown:T.Group|undefined;
  root.visible=false;scene.add(root);
  function setup(cam:T.PerspectiveCamera,hero:T.Group){
    root.visible=true;
+   if(shown!==hero){
+     shown=hero;
+     ground.fit(Math.max(0,models.findIndex(m=>hero.name.endsWith(m.name))));
+   }
    hero.position.copy(parked);
    hero.rotation.set(0,site.turn+guest.yaw,0);
    hero.visible=true;
@@ -94,16 +108,16 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
    for(const a of guests)if(visible(a))cars.push(a);
    // The upper carriageways run in opposite directions. A real flyover
-   // tangent sets tyre attitude through the long banked bend.
+   // tangent sets tyre attitude through the long climbing bend.
    for(let i=0;i<upper.length;i++){
      const a=upper[i],dir=i%2===0?1:-1;
-     const u=mod(i*.069*total+dir*t*a.speed,total)/total;
+     const u=mod(i/upper.length+dir*t*a.speed/total,1);
      path.getPointAt(u,v);path.getTangentAt(u,f);
      v.x+=f.z*dir*2.073;v.z-=f.x*dir*2.073;
      v.y+=.015;
      v.applyMatrix4(root.matrix);
      pose(a,v,site.turn+Math.atan2(-f.x*dir,-f.z*dir),Math.asin(f.y*dir));
-     a.light=.43+.46*Math.pow(.5+.5*Math.cos(u*82.5),4);
+     a.light=.43+.46*Math.pow(bridgeLamp(u,dir),4);
      if(visible(a))cars.push(a);
    }
    for(let i=0;i<main.length;i++){

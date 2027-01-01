@@ -1,9 +1,10 @@
+import type { Vector3 } from 'three';
 import type { Link } from '../layout/index.ts';
 import { seaLevel } from '../view.ts';
-import { fuelSite, fuelWidth } from '../service-sites.ts';
+import { fuelSite, vergeWidth, placeSite } from '../service-sites.ts';
 import { Station, type Stock, type Finish, sides, box, bevel, round,
   coal, stone, zinc, iron, grout, sodium, pearl, white } from './stock.ts';
-import { supports, type Crossing, type Span } from './plan.ts';
+import { supports, offset, type Crossing, type Span } from './plan.ts';
 
 const oxide: Finish = [.094, .047, .031, 0];
 const enamel: Finish = [.026, .083, .093, 0];
@@ -29,26 +30,36 @@ function girders(stock: Stock, link: Link, paint: Finish) {
 }
 
 function bearing(site: Station, x: number, depth = 1.41) {
-  site.block(x, -2.92, 0, 1.12, .43, depth, coal);
+  // Keep the rubber pad seated in the girder web where a short crest
+  // lifts the 18 m chord above the lower flange on the distant mesh.
+  site.block(x, -2.845, 0, 1.12, .58, depth, coal);
   site.block(x, -3.066, 0, 1.37, .125, depth + .25, zinc, 2);
 }
 
 export function bearings(site: Station, depth = 1.41) {
-  for (const k of sides) bearing(site, site.half * web * k, depth);
+  if (site.half > 5) {
+    for (const road of sides) for (const k of sides) {
+      bearing(site, road * offset + (site.half - offset) * web * k, depth);
+    }
+  } else for (const k of sides) bearing(site, site.half * web * k, depth);
 }
 
 // The left service decks gain two more girder lines. Start each one on
 // a diaphragm once the taper has room for another full bearing. Leave
 // the two through girders in place all the way underneath the station.
 function apron(stock: Stock, link: Link, paint: Finish, sites: number[]) {
-  const place = fuelSite(link.id);
-  if (!place) return;
-  const centre = place.s, step = 8;
+  for (const site of [fuelSite(link.id), placeSite(link.id)]) {
+    if (site) apronWebs(stock, link, paint, sites, site.s);
+  }
+}
+
+function apronWebs(stock: Stock, link: Link, paint: Finish, sites: number[], centre: number) {
+  const step = 8;
   for (const fraction of [1, .5]) {
-    const offset = (s: number) => -link.half(s) * web - fuelWidth(link.id, s) * fraction;
+    const offset = (s: number) => -link.half(s) * web - vergeWidth(link.id, s) * fraction;
     function limit(dir: number) {
       let s: number = centre;
-      while (s >= step && s <= link.length - step && fuelWidth(link.id, s + dir * step) * fraction >= 1.38) {
+      while (s >= step && s <= link.length - step && vergeWidth(link.id, s + dir * step) * fraction >= 1.38) {
         s += dir * step;
       }
       return s;
@@ -65,7 +76,7 @@ function apron(stock: Stock, link: Link, paint: Finish, sites: number[]) {
       }
       const terminal = s === start || s === end;
       if (terminal || fraction === 1 && (s - centre) % (step * 2) === 0) {
-        const width = fuelWidth(link.id, s);
+        const width = vergeWidth(link.id, s);
         b.block(-b.half * web - width * .5, -1.94, 0, width + .55, 1.46,
           terminal ? .84 : .32, iron, terminal ? 0 : 1);
       }
@@ -79,14 +90,18 @@ function apron(stock: Stock, link: Link, paint: Finish, sites: number[]) {
 
 function pier(site: Station, crossing: boolean, warm: boolean, extra: number) {
   const { stock, half } = site;
-  const h = seaLevel - site.p.y;
   // At a service bay the right-hand edge stays put. Move the column
   // and footing half the extra width so the cap is loaded on both sides.
   const centre = -.5 * extra;
   const stem = Math.min(half * .78, 3.17) + extra * .14;
   const neck = (crossing ? -8.88 : -6.93) - extra * .27;
+  // On the shallow return span at Old Customs the pile cap has to
+  // descend below the waterline to leave a positive length of stem.
+  const h = Math.min(seaLevel - site.p.y, neck - 2.6);
   const depth = (crossing ? 3.42 : 2.52) + extra * .085;
-  const top = half * 1.67 + extra;
+  // At the inner nose the flyover is only one lane wide. A short
+  // hammerhead and tucked drain leave the adjoining shoulder free.
+  const top = half * (crossing && half < 3 ? 1.48 : 1.67) + extra;
   const paint = crossing ? (warm ? lit : cool) : stone;
   site.block(centre, h + .12, 0, Math.min(half * 1.75, 6.12) + extra * .3,
     3.54, depth + 2.4, grout, 0, bevel);
@@ -107,8 +122,8 @@ function pier(site: Station, crossing: boolean, warm: boolean, extra: number) {
     site.block(centre, cap - 1.08, a + dir * .12, top * .67, .082, .32, lamp);
     for (const k of sides) {
       const x = k * half * web;
-      stock.beam(site.at(centre + k * 1.08, -8.08, dir * .72),
-        site.at(x, -3.08, dir * 6.8), .94, 1.15, paint, 0, bevel, .61, 1.34);
+      stock.beam(site.at(centre + k * (half < 3 ? .76 : 1.08), -8.08, dir * .72),
+        site.at(x, -3.08, dir * 6.8), half < 3 ? .65 : .94, 1.15, paint, 0, bevel, .61, 1.34);
       site.block(x, -3.14, dir * 5.25, 1.07, .74, 6.49, iron);
       site.block(x, -3.49, dir * 5.25, 1.28, .12, 6.51, zinc, 1);
       site.block(x, -3.62, dir * 6.22, 1.39, .24, 1.76, iron, 1);
@@ -180,8 +195,8 @@ function skewTrusses(stock: Stock, link: Link, gap: Crossing) {
       const x = a.x * k, nextX = b.x * k;
       stock.join(a.q.section(x, a.y, .64, .39), b.q.section(nextX, b.y, .64, .39), bronze);
       const top = c.q.at(c.x * k, -2.53);
-      stock.beam(a.q.at(x, a.y), top, .29, .31, zinc, 1);
-      stock.beam(b.q.at(nextX, b.y), top, .29, .31, zinc, 1);
+      stock.beam(a.q.at(x, a.y), top, .29, .31, zinc, i === 1 ? 0 : 1);
+      stock.beam(b.q.at(nextX, b.y), top, .29, .31, zinc, i === panels ? 0 : 1);
       b.q.block(nextX, b.y, 0, .76, .49, .73, iron, 2);
     }
     if (i % 2 === 1) b.q.block(0, b.y, 0, b.x * 2, .23, .43, zinc, 1);
@@ -192,14 +207,14 @@ function skewTrusses(stock: Stock, link: Link, gap: Crossing) {
 // Return the drain into the footing beside the pier. The first bend
 // lands at the end of the suspended run. Follow the splay of the cap
 // rather than cutting a vertical pipe through its shoulder.
-function downpipe(q: Station, side: number, inlet: ReturnType<Station['at']>) {
+function downpipe(q: Station, side: number, inlet: Vector3) {
   const stem = Math.min(q.half * .78, 3.17) * .5;
-  const outer = q.half - .24, inner = stem + .205;
+  const outer = q.half - (q.half < 3 ? .74 : .24), inner = stem + .205;
   const bottom = seaLevel - q.p.y + 1.764;
   const head = q.at(side * outer, -2.216);
   const elbow = q.at(side * outer, -4.316);
   const knee = q.at(side * inner, -8.973);
-  const pipe = (a: typeof head, b: typeof head) => q.stock.beam(a, b, .222, .222, zinc, 1, round);
+  const pipe = (a: Vector3, b: Vector3) => q.stock.beam(a, b, .222, .222, zinc, 1, round);
   pipe(inlet, head);
   pipe(head, elbow);
   pipe(elbow, knee);
@@ -214,8 +229,8 @@ function downpipe(q: Station, side: number, inlet: ReturnType<Station['at']>) {
 }
 
 function flyover(stock: Stock, link: Link, gap: Crossing, warm: boolean, fixed: number[]) {
-  if (gap.under === 0) quayArch(stock, link, gap);
-  if (gap.half > 32) skewTrusses(stock, link, gap);
+  if (gap.under === 0 && !gap.ramp) quayArch(stock, link, gap);
+  if (gap.half > 32 && !gap.ramp) skewTrusses(stock, link, gap);
   const centre = new Station(stock, link, gap.s);
   const rows = Math.ceil(2 * gap.half / 4.9);
   for (let i = 0; i <= rows; i++) {
@@ -243,7 +258,10 @@ function flyover(stock: Stock, link: Link, gap: Crossing, warm: boolean, fixed: 
     }
     for (const k of sides) {
       const x = k * q.half * web;
-      q.block(x + k * .28, -1.97, 0, .23, 1.39, .19, zinc);
+      // Seat the stiffener into the web itself. The curved survey can
+      // put its inner edge clear of the straight chord when the lower
+      // flange is absent in the distant model.
+      q.block(x + k * .17, -1.97, 0, .45, 1.39, .19, zinc);
       if (i % 2 === 1 && i < rows) {
         q.block(x - k * .93, -2.72, 0, 1.36, .24, .66, coal);
         q.block(x - k * .93, -2.857, 0, 1.16, .078, .44, warm ? sodium : white);
@@ -294,7 +312,7 @@ export function viaduct(stock: Stock, link: Link, gaps: Crossing[], bridge?: Spa
   }
   const { ordinary, fixed } = supports(link, gaps, bridge);
   apron(stock, link, paint, [...ordinary, ...fixed]);
-  for (const s of ordinary) pier(new Station(stock, link, s), false, warm, fuelWidth(link.id, s));
-  for (const s of fixed) pier(new Station(stock, link, s), true, warm, fuelWidth(link.id, s));
+  for (const s of ordinary) pier(new Station(stock, link, s), false, warm, vergeWidth(link.id, s));
+  for (const s of fixed) pier(new Station(stock, link, s), true, warm, vergeWidth(link.id, s));
   for (const gap of gaps) flyover(stock, link, gap, warm, fixed);
 }

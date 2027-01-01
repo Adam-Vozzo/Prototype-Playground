@@ -2,7 +2,7 @@ import { dye, FLATS, GLASS, HOTEL, OFFICE, random, SHED, type RGB } from '../../
 import { arc, sodium } from '../../harbour/water.ts'
 import { HAMAKAZE, HOTEL_SIGN, MARKET, MILL, SHIOJI } from '../../harbour/signs.ts'
 import { SCREEN, type Blocks } from './blocks.ts'
-import { landmark, roof } from './roofs.ts'
+import { landmark, roof, terraces } from './roofs.ts'
 import { streetFace } from './fronts.ts'
 import type { Parcels } from './parcels.ts'
 import { inside, islands, yard, type Zone } from './shore.ts'
@@ -40,6 +40,13 @@ function tower(city: Blocks,x: number,z: number,w: number,d: number,h: number,
   const top=yard+h
   if (hero && (x===-96 || x===135)) {
     landmark(city,x,z,w,d,h,finish,gain,x>0)
+    return
+  }
+
+  if (!hero && h>57 && distance<432 && (glass || style===OFFICE) &&
+      (x===229 || rnd()<.36)) {
+    const low=terraces(city,x,z,w,d,h,face,style,finish,gain,accent)
+    streetFace(city,x,z,w,d,low,style,distance,face)
     return
   }
 

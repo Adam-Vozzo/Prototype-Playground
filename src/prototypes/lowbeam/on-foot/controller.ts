@@ -1,3 +1,4 @@
+import { drivingPad as gamepad } from '../controls.ts';
 import type { Visit } from '../meet/visit.ts';
 import { ArrowLeft,Camera,Coffee,ChevronsDown,MapPin,X } from 'lucide';
 import { Vector3,type PerspectiveCamera } from 'three';
@@ -18,7 +19,6 @@ type Actions={
  persist:()=>void;tune:()=>void;wake:()=>void;
  note:(s:string)=>void;foley:(s:BayCue)=>void
 };
-const gamepad=()=>navigator.getGamepads?.()?.find(p=>p?.connected&&p.buttons.length>=12);
 const axis=(x=0)=>Math.sign(x)*Math.max(0,(Math.abs(x)-.16)/.84);
 const keysUsed=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Escape','KeyE','KeyC','KeyR','KeyF','KeyG','Space','Enter']);
 const guideLabel=(held:number)=>held<0?'Drink machine':calls[held].name+'  /  '+calls[held].place;

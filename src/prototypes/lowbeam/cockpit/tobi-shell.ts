@@ -2,8 +2,9 @@ import { TOBI_BODY } from '../cars/tobi-spec'
 import { cowl, ends, shelf } from '../cars/tobi-panels'
 import { bell, step } from '../cars/loft'
 import { abs, felt, gloss, hide, rubber, satin, shadow, vinyl } from './finishes'
-import { lerp, mix, Parts, tau, type Finish, type Pair, type Point } from './geometry'
+import { lerp, mix, Parts, rectangle, tau, type Finish, type Pair, type Point } from './geometry'
 import { centreMirror } from './mirror-fit'
+import { binding, demister } from './dash-trim'
 
 // The seat slides 60 mm back and drops one notch. Keep the world camera at
 // TOBI_BODY.cockpit so the exterior road projection is independent of the trim.
@@ -20,16 +21,7 @@ const seal: Finish = [0x222327, .7, .28, .42]
 const cloth: Finish = [0x464448, .86, .23, 1.24]
 const bolster: Finish = [0x393e4d, .94, .21, 1.26]
 
-// Four circular shoulders and four straight sides. Sharing this contour
-// between a casting and its lens keeps square corners seated at oblique angles.
-export function rectangle(u: number, w: number, h: number, r: number): Pair {
-  const k = (u * 4) % 4, q = Math.floor(k), t = (k - q) * 2
-  const a = (q + Math.min(1, t)) * tau / 4
-  const x = q === 0 || q === 3 ? 1 : -1, y = q < 2 ? 1 : -1
-  const straight = Math.max(0, t - 1)
-  return [x * (w-r) * (q%2 ? 1 : 1-2*straight) + r*Math.cos(a),
-    y * (h-r) * (q%2 ? 1-2*straight : 1) + r*Math.sin(a)]
-}
+export { rectangle }
 
 // Only the front of each bucket can enter this camera. Match the bolsters,
 // weave and inset piping on the seats seen through the exterior windows.
@@ -197,15 +189,11 @@ function dash(body: Parts) {
     const shade = i===12 || i===13 ? .12 : i===0 ? .29 : i>13 ? .51 : .93
     return shade*(1-.72*inset*Math.min(1,i/4))
   })
-  for (const [i,r,f] of [[5,1.55,hide],[8,1.2,abs],[11,2,gloss],[12,5.5,shadow],[14,1.65,piping]] as const)
+  binding(body,58,u=>shape(across(u),7),ash,.68)
+  for (const [i,r,f] of [[8,1.2,abs],[11,2,gloss],[12,5.5,shadow],[14,1.65,piping]] as const)
     body.rail(f,t=>shape(across(t),i),r,58)
   for (const [lo,hi] of [[-929,-678],[-633,-435],[-377,-205],[177,321]]) {
-    for (let i=0;i<4;i++) {
-      body.rail(i===3?abs:shadow,t=>{
-        const x=lerp(lo,hi,t)
-        return mix(shape(x,1),shape(x,2),.49+.095*i)
-      },2.5,11,5)
-    }
+    demister(body,shape,1,lo,hi,.447,.819)
   }
   // Matched speaker grilles follow the roll of the pad. The slots are
   // recessed between folded ribs, narrow enough to catch a passing lamp.

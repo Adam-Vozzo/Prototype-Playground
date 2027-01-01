@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { models } from '../../chassis.ts';
-import { links } from '../layout/index.ts';
-import { fuelSites } from '../service-sites.ts';
+import { allLinks as links } from '../layout/index.ts';
+import { allFuelSites } from '../service-sites.ts';
 import type { FreewayLayer } from '../view.ts';
 import { Kit } from './stock.ts';
 import { artwork } from './print.ts';
@@ -74,11 +74,15 @@ export function createStations(scene:T.Scene,grain:T.Texture):FreewayLayer {
     wet:{value:0},reach:{value:0},high:{value:0},quality:{value:0},
   };
   const root=new T.Group();root.name='Freeway / NIGHT OWL';scene.add(root);
-  const stations=fuelSites.map((place,i)=>{
+  const stations=allFuelSites.map((place,i)=>{
     const road=links[place.link];
     const indicators=new T.Vector2();
+    // Local parts supplier, trim and shelf order. The paired service road
+    // has the same name but a different delivery, on the same two meshes.
+    const depot=(i%offsets.length+Math.floor(i/offsets.length))%3;
     const material=new T.ShaderMaterial({
-      uniforms:{...u,indicators:{value:indicators},nameShift:{value:offsets[i]}},vertexShader,fragmentShader,side:T.DoubleSide,toneMapped:false,
+      uniforms:{...u,indicators:{value:indicators},nameShift:{value:offsets[i%offsets.length]},depot:{value:depot}},
+      vertexShader,fragmentShader,side:T.DoubleSide,toneMapped:false,
     });
     function mount(offset:number,kit:typeof main,label:string) {
       const mesh=new T.Mesh(kit.make(),material);

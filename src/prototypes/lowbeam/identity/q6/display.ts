@@ -110,7 +110,8 @@ export function displayPhone(renderer:T.WebGLRenderer,host:HTMLElement){
    const fit=Math.min(.906,(portH-top-4)/(width*2.13));
    const scale=fit+(1-fit)*aim-.108*middle;
    const foldedY=(portH-top)*.5-.755*width*fit;
-   const liftedY=Math.min(1.78*width,portH/2-top+.883*width);
+   const roomForCar=(installed?.dataset.app==='tune'||installed?.dataset.app==='home')&&portW<=portH;
+   const liftedY=roomForCar?1.78*width:Math.min(1.78*width,portH/2-top+.883*width);
    const hinge=foldedY+(liftedY-foldedY)*aim+drop*(portH+width);
    model.root.position.set(-1.5*middle,(width*1.04-hinge)*50/width,-31*middle-5*(1-aim));
    model.root.scale.setScalar(scale);

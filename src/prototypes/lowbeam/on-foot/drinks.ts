@@ -5,6 +5,8 @@ import type { Walker } from './path.ts';
 import { calls } from './calls.ts';
 import { packaging } from './labels.ts';
 import { display,glove,shelf,tin } from './tin.ts';
+import { dispenser } from '../workshop/locations.ts';
+import { cutaway } from '../workshop/cutaway.ts';
 
 // Rounded highlights from strip lights, a tungsten rim on the warm side of
 // the room and a cool berth. Use an emissive rack in the vending display.
@@ -22,12 +24,14 @@ void main(){
   part=finish; st=uv;
   gl_Position=projectionMatrix*viewMatrix*world;
 }`;
-const fragmentShader=/* glsl */`
+const fragmentShader=cutaway+/* glsl */`
 varying vec3 ink,p,n,local;
 varying vec2 st,part;
 uniform sampler2D art;
+uniform float inspection;
 float shaft(float x,float k){return exp2(-k*x*x);}
 void main(){
+  if(inspection>.5&&behindEye(p))discard;
   vec3 normal=normalize(n),eye=normalize(cameraPosition-p);
   vec3 ray=reflect(-eye,normal);
   float v=clamp(dot(eye,normal),0.,1.);
@@ -83,12 +87,17 @@ void main(){
 }`;
 export function createDrinks(scene:T.Scene){
  const labels=packaging();
- const surface=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{art:{value:labels}}});
+ const inspection={value:0};
+ const surface=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{art:{value:labels},inspection}});
  const dark=new T.ShaderMaterial({vertexShader:shadowVS,fragmentShader:shadowFS,transparent:true,depthWrite:false});
  const assembly=new T.Group();assembly.name='North Quay · Night orders';scene.add(assembly);
  const make=(g:T.BufferGeometry)=>{const m=new T.Mesh(g,surface);assembly.add(m);return m;};
- const register=make(display());
- register.position.set(.124,0,9.521);register.rotation.y=Math.PI-.041;
+ // The machine is permanent scenery. Hide only the delivery props on
+ // entering orbit mode so a single printed display serves both cameras.
+ const register=new T.Mesh(display(),surface);
+ register.name='Bay 06 · Drinks display';
+ register.position.set(dispenser.x,0,dispenser.z);register.rotation.y=dispenser.yaw;
+ scene.add(register);
  const rest=make(shelf());
  const end=calls[2];
  rest.position.set(end.x+.08,end.y,end.z);
@@ -108,6 +117,7 @@ export function createDrinks(scene:T.Scene){
  let pending=-1,passed=0,initial=true,held=-1,progress=1;
  function update(dt:number,camera:T.PerspectiveCamera,p:Profile,walk?:Walker,motion=1){
    assembly.visible=true;
+   inspection.value=0;
    const delay=motion>0;
    if(initial||!walk||!delay){progress=1;held=p.carry;passed=p.rounds;pending=-1;initial=false;}
    if(held!==p.carry){
@@ -153,9 +163,10 @@ export function createDrinks(scene:T.Scene){
    hand.quaternion.copy(camera.quaternion).multiply(closed.setFromEuler(tilt));
    hand.scale.setScalar(.48);
  }
- function hide(){assembly.visible=false;}
+ function hide(){assembly.visible=false;inspection.value=1;}
  function dispose(){
    assembly.removeFromParent();
+   register.removeFromParent();
    for(const m of [register,rest,fingers,...containers])m.geometry.dispose();
    surface.dispose();dark.dispose();labels.dispose();base.dispose();
  }

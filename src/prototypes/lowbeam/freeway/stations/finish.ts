@@ -1,5 +1,7 @@
 import { headLight } from '../../road.ts';
 import { nightGLSL } from '../view.ts';
+import { pitch } from './cooler.ts';
+import { flashing, metal, trim } from './stock.ts';
 
 const vary=/* glsl */`
 varying vec3 p,P,toEye;
@@ -9,13 +11,31 @@ varying vec2 st;
 
 export const vertexShader=vary+/* glsl */`
 uniform vec2 texel,nameShift;
+uniform float depot;
 attribute vec4 ink;
 void main(){
   p=position;
+  coat=ink;
+  if(ink.w>16.){
+    // One of eight complete samples, including the selector below it.
+    float slot=floor((ink.w+8.)/32.);
+    coat.w-=slot*32.;
+    p.x+=(mod(slot-1.+depot*2.,8.)-slot+1.)*${pitch};
+  }
+  vec2 plate=uv;
+  if(coat.w==-3.)plate+=nameShift;
+  if(coat.w==-5.)plate.x+=168.*depot;
+  if(coat.w==${flashing}.){
+    p.xz+=vec2((21.*depot-23.)/2.75,1.23*(depot-1.));
+    coat.w=${metal}.;
+  }
+  if(coat.w==${trim}.){
+    coat=vec4(depot<.5?vec3(.998,.451,.031):
+      depot<1.5?vec3(.243,.803,.633):vec3(.916,.19,.057),1.);
+  }
   P=(modelMatrix*vec4(p,1.)).xyz;
   toEye=(vec4(cameraPosition-P,0.)*modelMatrix).xyz;
-  st=vec2(0.,1.)+texel*(uv+(ink.w==-3.?nameShift:vec2(0.)));
-  coat=ink;
+  st=vec2(0.,1.)+texel*plate;
   gl_Position=projectionMatrix*(modelViewMatrix*vec4(p,1.));
 }
 `;
@@ -47,10 +67,30 @@ vec2 row(vec3 n,vec3 r,float alpha,float z) {
   return (a+b)*vec2(2.96,6.37);
 }
 
+// Trace the eye ray back through a recessed window. The frame and sill
+// are solid geometry. Only fragments seen through the opening are tinted.
+// This keeps the view of real stock behind the pane in the one opaque draw.
+vec3 glazing(vec3 rgb,vec3 eye,vec2 hit,float z,float paneEdge){
+  vec2 slope=eye.xy/eye.z;
+  vec2 light=hit-slope*(2.9-z);
+  float tube=abs(mod(light.x+2.,4.)-2.);
+  float bar=(1.-smoothstep(.62,.86,tube))*(1.-smoothstep(.07,.18,abs(light.y-4.48)));
+  float rim=1.-smoothstep(.0,.06,paneEdge);
+  float angle=1.-eye.z;
+  float film=.044+.35*angle*angle+.085*rim;
+  vec3 reflected=vec3(.064,.122,.152)+vec3(.75,.85,.72)*bar;
+  float skyline=hit.x-5.*slope.x;
+  float streak=1.-smoothstep(.0,.25,abs(mod(skyline,3.1)-.71));
+  reflected+=vec3(.21,.25,.24)*streak;
+  return mix(rgb*vec3(.928,.977,.965),reflected,film)+.047*bar;
+}
+
 void main(){
   float d=length(toEye),type=coat.a;
   vec3 eye=toEye/max(.001,d);
   vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+  bool wrapped=type< -3.5&&type> -4.5;
+  if(wrapped)n=normalize(coat.rgb);
   vec3 r=reflect(-eye,n);
   float edge=1.-clamp(dot(eye,n),0.,1.);
   vec2 plane=vec2(p.x+p.z*.66,p.y+p.z*.39);
@@ -58,6 +98,8 @@ void main(){
   vec3 head=beam(P);
   float across=fwidth(p.x*2.75),along=fwidth(p.y*9.4);
   vec3 rgb;
+  bool display=abs(p.x-5.74)<.653&&p.z< -1.032&&p.z> -1.253&&p.y>.63&&p.y<2.016;
+  vec3 diffuser=p.y<1.05?vec3(1.,.71,.43):vec3(.66,.91,1.);
   if(type>10.5){
     // Only dispenser 02 has two live lenses. The outlying machines
     // retain their dark glass even when the bay is occupied.
@@ -65,6 +107,13 @@ void main(){
     rgb=vec3(.012,.019,.021)+coat.rgb*(.023+on*3.48)+.041*edge*edge;
   }else if(type>7.5){
     rgb=coat.rgb*(type-7.);
+  }else if(wrapped){
+    // Long reflected edges on the rolled foil, separate from the ink.
+    vec3 key=display?diffuser:vec3(1.,.802,.53);
+    float side=max(0.,dot(n,vec3(-.35,.19,.91)));
+    float strip=1.-smoothstep(.04,.24,abs(abs(r.x-.08)-.71));
+    rgb=texture2D(sheet,st).rgb*key*(.34+.57*side);
+    rgb+=key*(.077*strip+.09*edge*edge);
   }else if(type<0.){
     vec3 ink=texture2D(sheet,st).rgb;
     vec3 light=type< -1.5?coat.rgb:vec3(.47,.46,.384);
@@ -104,6 +153,12 @@ void main(){
       lux+=warmEdge*.034/(.177+abs(p.y-4.87));
       lux+=vec3(.01,.397,.246)*.086/(.14+abs(p.y-5.74));
     }
+    if(display){
+      float height=mod(p.y-.6415,.483);
+      float facing=.58+.42*max(0.,n.z);
+      lux+=diffuser*facing*(.74+1.8*height);
+      shine+=diffuser*(.1+.13*edge)*(1.-smoothstep(.08,.34,abs(r.x-.53)));
+    }
     float socket=1.-.46*(1.-smoothstep(.08,.46,p.y))*(1.-smoothstep(.83,1.29,island));
     // Soft contact at each wall joint behind the columns and pump cases.
     float post=min(abs(abs(p.x)-3.),abs(abs(p.x)-10.));
@@ -130,6 +185,20 @@ void main(){
     if(type<.5)surface*=texture2D(sheet,st).rgb;
     rgb=surface*lux*tint*(.573+.427*base)*socket;
     rgb+=(shine*spec+film*(.177+.98*spec))*(.753+.471*fine.g)*(.65+.35*wet);
+  }
+  if(eye.z>.035&&p.z< -1.03&&p.y>.60&&p.y<2.65){
+    if(display){
+      vec2 hit=p.xy+eye.xy*(-1.032-p.z)/eye.z;
+      float edgeX=.64-abs(hit.x-5.74),edgeY=.19-abs(mod(hit.y-.6415,.483)-.19);
+      if(min(edgeX,edgeY)>0.)rgb=glazing(rgb,eye,hit,-1.032,min(edgeX,edgeY));
+    }else if(p.z< -1.382&&p.x> -2.83&&p.x<4.94){
+      vec2 hit=p.xy+eye.xy*(-1.382-p.z)/eye.z;
+      float counter=min(2.64-abs(hit.x),.58-abs(hit.y-1.742));
+      float door=min(.508-abs(hit.x-4.133),.778-abs(hit.y-1.78));
+      if(hit.x< -1.72&&hit.y<1.49)counter=-1.;
+      float pane=max(counter,door);
+      if(pane>0.)rgb=glazing(rgb,eye,hit,-1.382,pane);
+    }
   }
   float far=smoothstep(reach-128.,reach-20.,d);
   gl_FragColor=vec4(mix(freewayFog(rgb,P),vec3(.008568,.014444,.024158),far),1.);

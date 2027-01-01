@@ -15,14 +15,28 @@ export const satin: Finish = [0x686c72, .36, .94, .22]
 export const chrome: Finish = [0xa5a6a4, .14, 1.55, .07]
 export const thread: Finish = [0xb76b44, .78, .36, .9]
 
-// Small tile of independent slopes and pigment. Mipmaps suppress shimmer on the shroud and wheel.
+// A texel covers just under a millimetre. Store the two slopes of one
+// continuous relief in RG and independent pigment and roughness in BA.
+// Wrapped neighbours keep light continuous across the edge of the tile.
 function pebble() {
   const size = 128
   const data = new Uint8Array(size * size * 4)
+  const height = new Uint8Array(size * size)
   let seed = 0x26a97
-  for (let i = 0; i < data.length; ++i) {
+  function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    data[i] = seed >>> 24
+    return seed >>> 24
+  }
+  for (let i = 0; i < height.length; ++i) {
+    height[i] = random()
+    data[4*i+2] = random()
+    data[4*i+3] = random()
+  }
+  const mask = size-1
+  for (let y=0; y<size; ++y) for (let x=0; x<size; ++x) {
+    const i=(y*size+x)*4
+    data[i]=128+(height[y*size+((x-1)&mask)]-height[y*size+((x+1)&mask)])*.49
+    data[i+1]=128+(height[((y-1)&mask)*size+x]-height[((y+1)&mask)*size+x])*.49
   }
   const tile = new DataTexture(data, size, size)
   tile.wrapS = tile.wrapT = RepeatWrapping
@@ -53,7 +67,7 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
       varying vec3 surface, weights;
       void main() {
         p = (modelViewMatrix * vec4(position, 1.)).xyz;
-        n = normalMatrix * normal;
+        n = normal;
         tint = color;
         finish = response;
         #if defined(IBIS) || defined(TOBI)
@@ -68,6 +82,7 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
       uniform sampler2D grain;
       uniform vec4 road;
       uniform vec2 track;
+      uniform mat3 normalMatrix;
       varying vec3 p, n, tint, finish;
       varying vec3 surface, weights;
 
@@ -75,6 +90,21 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
       float lobe(float alignment, float width) {
         float t = (1. - alignment) / width;
         return 1. / sq(1. + t);
+      }
+      // Both incoming light and the reflection seen on a rounded shoulder
+      // have to clear the pillars and the roof. Blur only the reflected edge.
+      float screen(vec3 ray, float blur) {
+        #ifdef TOBI
+          const float slope = .944, top = .532, base = .718, taper = .307, centre = .31;
+          const float foot = .32, edge = .0, post = .092, roof = .108;
+        #else
+          const float slope = .64, top = .372, base = .773, taper = .41, centre = .337;
+          const float foot = .28, edge = .01, post = .12, roof = .095;
+        #endif
+        float depth = max(0., top + slope*p.z - p.y) / max(.04,ray.y - slope*ray.z);
+        vec2 hit = p.xy + depth*ray.xy;
+        float opening = base - taper * (hit.y+foot) - abs(hit.x+centre);
+        return smoothstep(edge-blur,post+blur,opening) * (1. - smoothstep(roof-blur,roof+.088+blur,hit.y));
       }
       #ifdef TOBI
       // Cross the fabric's warp and weft in local millimetres. Fade
@@ -92,18 +122,17 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
       #endif
       void main() {
         vec3 eye = normalize(-p);
-        vec3 N = normalize(n);
-        if (!gl_FrontFacing) N = -N;
-        vec3 grit = texture2D(grain,surface.yz).rgb * weights.x +
-          texture2D(grain,surface.zx).rgb * weights.y +
-          texture2D(grain,surface.xy).rgb * weights.z - .5;
-        #ifdef TOBI
-          N = normalize(N + grit * (.21 * min(1.8,finish.z)));
-        #else
-          N = normalize(N + grit * (.21 * finish.z));
-        #endif
+        vec4 a = (texture2D(grain,surface.yz) - .5) * weights.x;
+        vec4 b = (texture2D(grain,surface.zx) - .5) * weights.y;
+        vec4 c = (texture2D(grain,surface.xy) - .5) * weights.z;
+        vec4 grit = a+b+c;
+        // A slope only tilts the normal in the plane in which it was sampled.
+        // Rotate the relief with the wheel, including at full lock.
+        vec3 slope = vec3(b.g+c.r, c.g+a.r, a.g+b.r);
+        float grainScale = clamp(finish.z,0.,1.6);
+        vec3 N = normalize(normalMatrix * ((gl_FrontFacing ? n : -n) + slope * (.31 * grainScale)));
         vec3 ray = reflect(-eye, N);
-        float roughness = finish.x;
+        float roughness = finish.x + .085 * grainScale * grit.a;
         float gloss = finish.y;
         float width = .003 + .44 * sq(roughness);
         float graze = sq(1. - abs(dot(N, eye)));
@@ -121,17 +150,7 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
         float exposure = window + outside * .84;
         // Intersect the incoming ray with the sloping screen. Its upper edge and
         // the A-posts cast a moving shadow across the coaming as a lamp passes.
-        #ifdef TOBI
-        float depth = max(0., .532 + .944*p.z - p.y) / max(.04, source.y - .944*source.z);
-        vec2 onGlass = p.xy + depth * source.xy;
-        float opening = .718 - .307 * (onGlass.y+.32) - abs(onGlass.x+.31);
-        float transmission = smoothstep(.0,.092,opening) * (1. - smoothstep(.108,.196,onGlass.y));
-        #else
-        float depth = max(0., .372 + .64*p.z - p.y) / max(.04, source.y - .64*source.z);
-        vec2 onGlass = p.xy + depth * source.xy;
-        float opening = .773 - .41 * (onGlass.y+.28) - abs(onGlass.x+.337);
-        float transmission = smoothstep(.01,.12,opening) * (1. - smoothstep(.095,.183,onGlass.y));
-        #endif
+        float transmission = screen(source,0.);
         float beam = mix(.19 + .81*transmission,1.,outside);
         vec3 direct = sodium * (lamp * exposure * beam);
         vec3 irradiance = moon * (.045 + (.24 + .10 * tunnel) * fill * exposure);
@@ -142,6 +161,11 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
         float rim = .032 + .39 * graze;
         vec3 reflected = (moon * (.25 * strip + .055 * fill * fill) * exposure +
           direct * (line * 2.7 + .09 * over)) * rim * gloss;
+        // The long soft return along the wheel, folded spokes and vent lips
+        // is the windscreen reflected in the finish. Leave the matte pad quiet.
+        float opening = screen(ray,width) * smoothstep(.04,.38,ray.y) * (1.-outside);
+        vec3 skylight = moon * (.25+.19*tunnel) + sodium * (.48*lamp);
+        reflected += skylight * opening * rim * gloss * (1.-.79*roughness);
         // A second, narrower band through the driver's side glass reaches the
         // instrument bezels, spokes and raised lips as a lamp passes overhead.
         vec3 side = normalize(vec3(.94, .41, -.18 + .97 * road.z) - p);
@@ -160,7 +184,7 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
         vec3 pod = vec3(-.261,-.251,-.567) - p;
         irradiance += vec3(.184,.118,.06) * max(0.,dot(N,normalize(dial))) / (1.+76.*dot(dial,dial));
         irradiance += vec3(.128,.047,.012) * max(0.,dot(N,normalize(pod))) / (1.+136.*dot(pod,pod));
-        vec3 base = tint * (1. + grit.b * min(1.5,finish.z)*.44);
+        vec3 base = tint * (1. + grit.b * grainScale*.28);
         if (finish.z > 2.5) {
           vec2 q = weights.x > weights.z ? surface.zy : surface.xy;
           if (weights.y > max(weights.x,weights.z)) q = surface.xz;
@@ -176,7 +200,7 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
         irradiance += vec3(.023,.126,.102) * max(0.,dot(N,normalize(display))) / (1.+97.*dot(display,display));
         vec3 fascia = vec3(-.33,-.31,-.57) - p;
         irradiance += vec3(.17,.065,.021)*max(0.,dot(N,normalize(fascia)))/(1.+107.*dot(fascia,fascia));
-        vec3 base = tint * (1. + grit.b * finish.z * .4);
+        vec3 base = tint * (1. + grit.b * grainScale*.28);
         const float eyeHeight = 1.018;
         #endif
         // Project the lacquer reflection onto the two rows of luminaires.
@@ -220,7 +244,7 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
         float contact = (1. - smoothstep(.036,.083,length(mount))) * .68;
         float shadow = (1. - smoothstep(.032,.063,length(shade))) * .62 * lamp * beam;
         float occlusion = 1. - max(contact,shadow) * (1. - smoothstep(-.249,-.226,local.y));
-        vec3 base = tint * (1. + grit.b * finish.z * .42);
+        vec3 base = tint * (1. + grit.b * grainScale*.28);
         #endif
         gl_FragColor = vec4((base * irradiance + reflected) * occlusion, 1.);
         #include <tonemapping_fragment>
@@ -340,7 +364,9 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
       void main() {
         vec4 p = modelViewMatrix * vec4(position,1.);
         unit = uv * 2. - 1.;
-        vec3 n = normalize(normalMatrix * vec3(unit * .146, 1.));
+        // The dial tilt and shallow glass crown were baked into the batch.
+        // The pod, radio and main binnacle face three different directions.
+        vec3 n = normalize(normalMatrix * normal);
         reflected = reflect(normalize(p.xyz),n);
         gl_Position = projectionMatrix * p;
       }
@@ -357,8 +383,8 @@ export function createFinishes(car: 'Aster' | 'Ibis' | 'Tobi' = 'Aster') {
         vec2 p = vec2(ray.x-.22 + road.z*.32, 2.6*(d - .397 - .28*road.z));
         float streak = road.x / (1. + dot(p,p)*106.);
         vec3 lamp = mix(vec3(1.,.56,.25), vec3(.62,.84,.94), road.y);
-        vec3 reflection = vec3(.056,.078,.102)*sky + lamp*streak*.35;
-        gl_FragColor = vec4(reflection, .052 + .062 * rim);
+        vec3 reflection = vec3(.043,.062,.092)*sky + lamp*streak*.27;
+        gl_FragColor = vec4(reflection, .043 + .065 * rim);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

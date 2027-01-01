@@ -1,6 +1,9 @@
 import type { Link } from '../layout/index.ts';
+import { carriagewaySpacing } from '../layout/paired.ts';
 import type { Navigation, Place } from '../navigation.ts';
-import { fuelWidth } from '../service-sites.ts';
+import { smooth } from '../../route.ts';
+import { stand, workshop } from '../visit.ts';
+import { deckPlan } from './roadbed.ts';
 
 export type Point = { x: number; z: number };
 export type View = Point & { width: number; height: number; scale: number };
@@ -11,12 +14,26 @@ export function project(p: Point, v: View) {
   return { x: (p.x - v.x) * v.scale + v.width / 2, y: (p.z - v.z) * v.scale + v.height / 2 };
 }
 
-export function distance(metres: number, units: number) {
+// Below six pixels between centrelines an opposing arrow would land
+// on top of the driver's. Print just the reachable side at that scale.
+export const streetScale = (v: View) => v.scale * carriagewaySpacing >= 6;
+
+export function distance(metres: number, units: number, precision = 1) {
   if (units) {
     if (metres < 161) return Math.round(metres / .3048) + ' ft';
-    return (metres / 1609.344).toFixed(1) + ' mi';
+    return (metres / 1609.344).toFixed(precision) + ' mi';
   }
-  return metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(1) + ' km';
+  return metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(precision) + ' km';
+}
+
+/** A stop is on the driver's left on either carriageway. Timing beams
+ * and tolls still span the through lanes at their surveyed milepost. */
+function parking(place: Place) {
+  return place.kind === 'garage' || place.kind === 'meet' ? workshop.centre
+    : place.kind === 'sprint' || place.kind === 'toll' ? 0 : stand.centre;
+}
+export function destination(road: Link, place: Place) {
+  return road.at(place.s, parking(place));
 }
 
 /** Stop at the destination, even if the road continues through another fork. */
@@ -46,7 +63,10 @@ function include(b: Bounds, p: Point) {
   b.north = Math.min(b.north, p.z);
   b.south = Math.max(b.south, p.z);
 }
-type Track = { road: Link; points: Sample[]; line: Path2D; extent: Bounds };
+export type Track = {
+  road: Link; points: Sample[]; extent: Bounds; reachable: boolean;
+  line: Path2D; bridge: Path2D; tunnel: Path2D;
+};
 type Segment = { a: Sample; b: Sample; road: Link };
 type Crossing = Point & { upper: number; lower: number };
 
@@ -83,23 +103,57 @@ function crossings(tracks: Track[]) {
   return result;
 }
 
-function range(track: Track, from: number, to: number) {
+/** Crossing heights impose a partial order. Paint every lower link first,
+ * route and markings included. This also resolves the long, shallow
+ * overlaps where the return ramps fly over the outgoing branches. */
+function deckOrder(tracks: Track[], spans: Crossing[]) {
+  const under = tracks.map(() => [] as number[]);
+  for (const { upper, lower } of spans) under[upper].push(lower);
+  const done = new Set<number>(), ordered: Track[] = [];
+  function add(id: number) {
+    if (done.has(id)) return;
+    done.add(id);
+    under[id].forEach(add);
+    ordered.push(tracks[id]);
+  }
+  for (const { road } of tracks) add(road.id);
+  return ordered;
+}
+
+function range(track: Track, from: number, to: number, offset: (s: number) => number) {
   const line = new Path2D();
-  const start = track.road.at(from), end = track.road.at(to);
+  let last = from, lateral = offset(from);
+  const start = track.road.at(from, lateral);
   line.moveTo(start.x, start.z);
-  for (const p of track.points) if (p.s > from && p.s < to) line.lineTo(p.x, p.z);
-  line.lineTo(end.x, end.z);
+  function extend(s: number, sample?: Point) {
+    const shift = offset(s);
+    // Only the short lateral movements need a finer bend than the survey.
+    if (shift !== lateral) for (let at = last + 5; at < s; at += 5) {
+      const p = track.road.at(at, offset(at));
+      line.lineTo(p.x, p.z);
+    }
+    const q = shift || !sample ? track.road.at(s, shift) : sample;
+    line.lineTo(q.x, q.z);
+    last = s;
+    lateral = shift;
+  }
+  for (const p of track.points) if (p.s > from && p.s < to) extend(p.s, p);
+  extend(to);
   return line;
 }
 
 /** Plan coordinates are in metres, with north at -Z, just like the world.
- * Cache all static paths once per open. Changing the GPS only cuts the two
- * end links. They can be different stretches of the very same carriageway. */
+ * Cache the road paths once per open. The first and last GPS spans can be
+ * different stretches of the very same carriageway. */
 export function survey(nav: Navigation) {
   const extent = bounds();
+  const side = new Set([nav.link.id]);
+  for (const id of side) for (const next of nav.links[id].next) side.add(next);
   const driven = new Path2D(), roads = new Path2D(), tunnels = new Path2D(), bridges = new Path2D();
-  const tracks = nav.links.map(road => {
+  const tracks: Track[] = nav.links.map(road => {
+    const reachable = side.has(road.id);
     const points: Sample[] = [], line = new Path2D();
+    const tunnel = new Path2D(), bridge = new Path2D();
     const local = bounds();
     const n = Math.ceil(road.length / 18);
     let previous: Path2D | null = null;
@@ -110,60 +164,69 @@ export function survey(nav: Navigation) {
       else line.moveTo(x, z);
       include(extent, points[i]);
       include(local, points[i]);
-      if (!i) continue;
+      if (!i || !reachable) continue;
       const p = points[i - 1], mid = (p.s + s) / 2;
-      const special = road.tunnel(mid) ? tunnels : road.bridge(mid) ? bridges : null;
+      const special = road.tunnel(mid) ? tunnel : road.bridge(mid) ? bridge : null;
       if (special) {
         if (previous !== special) special.moveTo(p.x, p.z);
         special.lineTo(x, z);
       }
       previous = special;
     }
-    roads.addPath(line);
-    if (nav.visited[road.id]) driven.addPath(line);
-    return { road, points, line, extent: local };
+    if (reachable) {
+      roads.addPath(line);
+      tunnels.addPath(tunnel);
+      bridges.addPath(bridge);
+      if (nav.visited[road.id]) driven.addPath(line);
+    }
+    return { road, points, line, tunnel, bridge, extent: local, reachable };
   });
 
-  // At street scale the two single-lane ramps need their actual varying
-  // width. Build only those decks that come into the enlarged viewport.
-  const detail = new Map<number, { pavement: Path2D; divider: Path2D }>();
+  const spans = crossings(tracks), ordered = deckOrder(tracks, spans);
+  const overview = tracks.filter(t => t.reachable);
+  const overpasses = spans.filter(p => side.has(p.upper) && side.has(p.lower));
+  function visible(view: View) {
+    const detail = streetScale(view);
+    // Include the apron and the pen outside the road's centreline bounds.
+    const dx = (view.width / 2 + 20) / view.scale + 16, dz = (view.height / 2 + 20) / view.scale + 16;
+    return (detail ? ordered : overview).filter(({ extent: b }) =>
+      b.east >= view.x - dx && b.west <= view.x + dx && b.south >= view.z - dz && b.north <= view.z + dz);
+  }
+
+  // Build the fine road outlines lazily when they enter the glass.
+  const detail = new Map<number, ReturnType<typeof deckPlan>>();
   function deck(id: number) {
     const cached = detail.get(id);
     if (cached) return cached;
-    const { road, points } = tracks[id];
-    const pavement = new Path2D(), divider = new Path2D();
-    let drawing = false;
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i], half = road.half(p.s);
-      const edge = road.at(p.s, half);
-      if (i) pavement.lineTo(edge.x, edge.z);
-      else pavement.moveTo(edge.x, edge.z);
-      if (half > 4.5) {
-        if (drawing) divider.lineTo(p.x, p.z);
-        else divider.moveTo(p.x, p.z);
-      }
-      drawing = half > 4.5;
-    }
-    for (let i = points.length - 1; i >= 0; i--) {
-      const s = points[i].s, edge = road.at(s, -road.half(s) - fuelWidth(id, s));
-      pavement.lineTo(edge.x, edge.z);
-    }
-    pavement.closePath();
-    detail.set(id, { pavement, divider });
-    return { pavement, divider };
+    const plan = deckPlan(tracks[id].road, nav.links);
+    detail.set(id, plan);
+    return plan;
   }
 
   function route(trip: Trip) {
     const line = new Path2D();
     const pieces = new Map<number, Path2D>(), area = bounds();
+    const legs = new Map<number, { from: number; to: number; offset: (s: number) => number }[]>();
     trip.path.forEach((id, i) => {
-      const track = tracks[id];
+      const track = tracks[id], { road } = track;
       const from = i === 0 ? nav.s : 0;
-      const to = i === trip.path.length - 1 ? trip.place.s : track.road.length;
-      include(area, track.road.at(from));
-      include(area, track.road.at(to));
+      const last = i === trip.path.length - 1;
+      const to = last ? trip.place.s : road.length;
+      // Ease into the indicated lane at a split and leave the through
+      // lanes before the front wall of an enclosed stop. Mileage and turn
+      // instructions still come straight from the directed itinerary.
+      const enter = i && road.prev.length > 1 ? (road.prev[0] === trip.path[i - 1] ? -2.4 : 2.4) : 0;
+      const exit = !last && road.next.length > 1 ? (road.next[0] === trip.path[i + 1] ? -2.4 : 2.4) : 0;
+      const bay = last ? parking(trip.place) : 0;
+      const offset = (s: number) => enter * smooth(1 - s / 58) + exit * smooth(1 - (to - s) / 58)
+        + bay * smooth((s - to + 80) / 53);
+      const spans = legs.get(id) ?? [];
+      spans.push({ from, to, offset });
+      legs.set(id, spans);
+      include(area, road.at(from, offset(from)));
+      include(area, road.at(to, offset(to)));
       for (const p of track.points) if (p.s > from && p.s < to) include(area, p);
-      const path = from || to !== track.road.length ? range(track, from, to) : track.line;
+      const path = from || last || enter || exit ? range(track, from, to, offset) : track.line;
       if (pieces.has(id)) pieces.get(id)!.addPath(path);
       else {
         const part = new Path2D();
@@ -172,10 +235,13 @@ export function survey(nav: Navigation) {
       }
       line.addPath(path);
     });
-    return { line, pieces, trip, bounds: area };
+    function lane(id: number, s: number) {
+      return legs.get(id)?.find(leg => s >= leg.from && s <= leg.to)?.offset(s);
+    }
+    return { line, pieces, lane, trip, bounds: area };
   }
-  return { tracks, roads, driven, bridges, tunnels, deck, crossings: crossings(tracks),
-    bounds: extent, route };
+  return { tracks, roads, driven, bridges, tunnels, deck, crossings: spans, overpasses,
+    visible, bounds: extent, route };
 }
 
 export type Survey = ReturnType<typeof survey>;

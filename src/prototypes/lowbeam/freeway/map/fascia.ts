@@ -2,12 +2,13 @@ import { h } from '../../../../lib/dom.ts';
 
 /** The disc loader and printed markings sit outside the LCD. Only the
  * encoder and the illuminated keys below the glass take input. */
-export function nameplate() {
+export function nameplate(direction: string) {
   return h('div', { class: 'lb-map-plate', 'aria-hidden': 'true' },
     h('i', { class: 'lb-map-screw' }),
     h('span', { class: 'lb-map-make' }, h('i'), 'Lowbeam'),
     h('span', { class: 'lb-map-system' }, 'Car navigation system'),
     h('div', { class: 'lb-map-loader' }, h('i'), h('span', {}, 'Map disc')),
+    h('span', { class: 'lb-map-direction' }, direction),
     h('span', { class: 'lb-map-fix' }, h('i'), 'GPS'),
     h('b', {}, 'NV-97'),
     h('i', { class: 'lb-map-screw' }));

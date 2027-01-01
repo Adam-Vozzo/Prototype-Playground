@@ -1,4 +1,5 @@
-import { clamp, route } from './route.ts';
+import { drivingPad } from './controls.ts';
+import { clamp } from './route.ts';
 import type {CourtState} from './meet/index.ts';
 import { PhotoCamera,views,type Tripod,type View } from './photo-camera.ts';
 import type { Drive } from './drive.ts';
@@ -34,7 +35,10 @@ export function openCamera(host:HTMLElement,street:HTMLCanvasElement,world:World
  root.className='lb-ph';
  root.setAttribute('role','dialog');root.setAttribute('aria-label','Photo mode');
  root.setAttribute('aria-modal','true');root.tabIndex=-1;
- const area=deck?'Overlook 07':bay?'Bay 06':route.district(d.s);
+ // A freeway odometer is cumulative and can wrap the old port circuit
+ // many times. Use the physical stop for the caption and saved file.
+ const stop=d.freeway?.visit.stopped?d.freeway.nearby:undefined;
+ const area=deck?'Overlook 07':bay?'Bay 06':stop?.name??d.road.district(d.s);
  root.innerHTML=`<div class="lb-filmback"><div class="lb-finder"></div><div class="lb-focus-box" hidden></div></div>
  <div class="lb-ph-top">
   <button data-ph="close" aria-label="Exit photo mode"><span aria-hidden="true">←</span> Back</button>
@@ -263,7 +267,7 @@ export function openCamera(host:HTMLElement,street:HTMLCanvasElement,world:World
  function tick(now:number,dt:number){
    if(hideAt&&now>=hideAt){hideAt=0;info.textContent='';}
    if(hideBox&&now>=hideBox){hideBox=0;focusMark.hidden=true;}
-   const pad=navigator.getGamepads?.().find(p=>p&&p.connected&&p.buttons.length>=12);
+   const pad=drivingPad();
    if(pad){
      const stick=(n:number)=>Math.abs(pad.axes[n]||0)>.16?pad.axes[n]:0;
      if(stick(0)||stick(1))move(stick(0)*dt*306,stick(1)*dt*235);

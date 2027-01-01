@@ -3,6 +3,7 @@ import { rolledTip } from './rolled-tip'
 import { face, rubber, abs, iron, red } from './tobi-panels'
 import { stamp } from './tobi-finish'
 import { badge } from './insignia'
+import { reflector } from './lamp-glass'
 import { lerp, mid, sides, step, tau } from './loft'
 import { TOBI_BODY } from './tobi-spec'
 import type { P } from './loft'
@@ -45,19 +46,26 @@ function lampStack(parts:Parts,s:number) {
     trim.skin(14,2,(u,v)=>mid(lens(k,u,0),face(k,u),v),(_,v)=>v===.5?0x63363a:0x20121a)
     trim.skin(9,1,(u,v)=>mid(lens(u,k,0),face(u,k),v),0x31111a)
   }
-  for(const t of [.176,.49,.784]){
-    black.rail(8,u=>lens(u,t,.013),.005,rubber)
-    trim.skin(8,1,(u,v)=>lens(u,t+.011+.006*v,.016-.002*v),0x7a4840)
-  }
   const corner=(u:number,v:number,d:number):P=>{
     const p=lens(1,v,d)
     return [p[0]+s*(.037*u-.017*u**3),p[1],p[2]-.109*u]
   }
   black.skin(5,12,(u,v)=>corner(u,v,0),rubber)
-  tail.skin(5,14,(u,v)=>corner(.069+.871*u,.029+.935*v,.009),
-    0xc29a8c,false,undefined,(u,v)=>[.86-.364*u,v])
+  const marker=(u:number,v:number):P=>corner(.069+.871*u,.019+.959*v,.009+.006*Math.sin(Math.PI*u))
+  tail.skin(5,16,marker,0xc29a8c,false,undefined,(u,v)=>[.92-.263*u,v])
+  trim.skin(16,2,(u,v)=>mid(face(1,u),marker(0,u),v),(_,v)=>v===.5?0x813534:0x27131c)
   for(const k of [0,1]) black.skin(5,1,(u,v)=>corner(u,k,-v*.034),abs)
-  for(const t of [.176,.49,.784])trim.skin(5,1,(u,v)=>corner(u,t-.007+.014*v,.011),rubber)
+  // Dividers follow each baffle in the lens texture all the way round the
+  // corner, including the clear chamber below the two red reflectors.
+  for(const t of [.186,.489,.796]){
+    black.rail(10,u=>face(u,t),.0046,rubber)
+    trim.skin(10,1,(u,v)=>{
+      const p=face(u,t+.008+.005*v)
+      p[2]+=.002
+      return p
+    },0x764548)
+    black.rail(5,u=>marker(u,t),.0046,rubber)
+  }
 }
 
 function tailgate(parts:Parts) {
@@ -80,10 +88,7 @@ function tailgate(parts:Parts) {
   black.box([.163,.647,1.751],[.018,.005,.005],rubber)
   for(const s of sides) {
     lampStack(parts,s)
-    const reflector=(u:number,v:number,d:number)=>face(1,s*(.464+.187*u),.269+.033*v,d)
-    black.skin(8,2,(u,v)=>reflector(u,v,.003),0x2c1318)
-    trim.skin(10,2,(u,v)=>reflector(.026+.948*u,.105+.785*v,.006),(_,v)=>v>.75?0xd12a13:0x8d1112)
-    for(let i=1;i<10;i++)trim.skin(1,1,(u,v)=>reflector(i*.1+u*.009,.17+.66*v,.007),0x611519)
+    reflector(trim,(u,v,d)=>face(1,s*(.464+.187*u),.269+.033*v,d))
     for(const y of [.529,.794]){
       const rivet=face(1,.538*s,y,.022)
       metal.pod(rivet,[.0045,.0045,.0035],0x7b818b,.7,6)
@@ -94,7 +99,7 @@ function tailgate(parts:Parts) {
 }
 
 function nose(parts:Parts,s:number) {
-  const {trim,black,head,metal,amber}=parts
+  const {trim,black,head,metal,amber,glass}=parts
   const p=(x:number,y:number,d:number):P=>{
     const edge=step(.583,.75,x)
     return [s*x,y,-1.747+.052*edge+.008*Math.abs((y-.57)/.095)-d]
@@ -105,13 +110,14 @@ function nose(parts:Parts,s:number) {
   // The main beam and indicator sit behind the folded steel surround.
   const lamp=(u:number,v:number,d:number)=>p(lerp(.353,.644,u),lerp(.503,.624,v),d)
   metal.skin(12,4,(u,v)=>p(lerp(.342,.652,u),lerp(.494,.63,v),.009),0x9a9da5)
-  head.skin(16,5,(u,v)=>lamp(u,v,.014+.006*Math.sin(Math.PI*v)),
+  head.skin(16,5,(u,v)=>lamp(u,v,.012+.004*Math.sin(Math.PI*v)),
     0xffffff,false,undefined,(u,v)=>[u,.251+.746*v])
   for(const i of [0,1]){
     trim.rail(12,t=>lamp(t,i,.017),.0042,iron)
     trim.rail(4,t=>lamp(i,t,.019),.0042,rubber)
   }
-  trim.rail(4,t=>lamp(.57,t,.022),.003,iron)
+  trim.rail(5,t=>lamp(.57,t,.018),.0035,iron)
+  glass.pane(12,4,(u,v)=>lamp(u,v,.018+.008*(1-(2*u-1)**4)*(1-(2*v-1)**2)),'lamp')
   amber.skin(6,4,(u,v)=>p(.661+.073*u,.494+.135*v,.011),0xffffff)
   const corner=(u:number,v:number,d:number):P=>[s*(.735+.032*Math.sin(u*1.86)+d),.484+.153*v,-1.693+.155*u]
   black.skin(7,3,(u,v)=>corner(u,v,0),rubber)

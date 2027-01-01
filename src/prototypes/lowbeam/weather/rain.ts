@@ -1,6 +1,8 @@
 import * as T from 'three';
+import type { Drive } from '../drive.ts';
 import { HALF, mod, randomStream, route, smooth } from '../route.ts';
 import { RAIN, type Batch } from './batch.ts';
+import { openAir } from './cover.ts';
 
 // The road builder supplies (offset, height, station) for its structural
 // triangles. Cache full-width decks once, independently of chunk visibility.
@@ -29,50 +31,84 @@ function shelter(scene: T.Scene) {
 
 export const maxRain = 960;
 
-export function createRain(scene: T.Scene, batch: Batch, open = false, tunnel?: (s:number)=>boolean) {
-  const random = randomStream(15291);
-  const drops = Array.from({length: maxRain}, () => ({
-    s: -Infinity, x: 0, h: 0, fall: 0, wind: 0, seed: 0, covered: false,
-  }));
-  let roofs: Uint8Array | undefined = open ? new Uint8Array(route.length) : undefined;
-  const behind = 10, field = 39, height = 8.1;
-  const amountAt=(s:number,wet:number)=>{
-    if(wet<=.85)return 0;
-    roofs??=shelter(scene);
-    // Sample the same roof the renderer uses. Fade the sound over a car
-    // length to avoid snapping at the two ends of a short cross street.
-    const position=Math.floor(mod(s,route.length));
-    let shelterWeight=0;
-    for(let i=-2;i<=2;i++)shelterWeight+=roofs[mod(position+i,route.length)]*(3-Math.abs(i));
-    return smooth((wet-.85)/.15)*(1-shelterWeight/9);
-  };
-  const draw=(s: number, x: number, cameraS: number, dt: number, wet: number, quality: number) => {
-    if (wet <= .85 || (tunnel ? tunnel(s-behind) && tunnel(s+field-behind) : !open && route.tunnel(s - behind) && route.tunnel(s + field - behind))) return;
+// Five consecutive eight-metre slices cover a 27 m visible interval
+// even when the first and last are only partially in the field of view.
+const slices = 5, span = 8, perSlice = maxRain / slices, height = 8.1;
+
+export function createRain(scene: T.Scene, batch: Batch, course: Drive['road'], network: boolean) {
+  let roofs: Uint8Array | undefined;
+  function covered(s: number) {
+    if (network || course !== route) return course.tunnel(s);
     roofs ??= shelter(scene);
+    return !!roofs[Math.floor(mod(s, route.length))];
+  }
+  function amountAt(s: number, wet: number) {
+    if (wet <= .85 || covered(s)) return 0;
+    if (network) return smooth((wet - .85) / .15) * openAir(course.enclosure(s));
+    let shade = 0;
+    for (let i = -2; i <= 2; i++) if (covered(s + i)) shade += 3 - Math.abs(i);
+    return smooth((wet - .85) / .15) * (1 - shade / 9);
+  }
+
+  const cells = Array.from({length: slices}, () => ({
+    index: NaN,
+    drops: Array.from({length: perSlice}, () => ({
+      s: 0, base: new T.Vector3(), right: new T.Vector3(), up: new T.Vector3(),
+      phase: 0, strip: 0, fall: 0, wind: 0, seed: 0, air: 0,
+    })),
+  }));
+  const point = new T.Vector3(), velocity = new T.Vector3();
+  const up = new T.Vector3(0, 1, 0);
+
+  // Index by road distance, fall by simulation time. Reversing, a rewind
+  // or a quality change finds the same drops. Recycling only at the far
+  // edge avoids sprinkling new paths into the middle of a close pass.
+  function draw(d: Drive, cameraS: number, backwards: boolean, wet: number, quality: number, reset: boolean) {
+    if (network) course = d.road;
+    if (reset) for (const cell of cells) cell.index = NaN;
+    if (wet <= .85) return;
+    const lo = cameraS + (backwards ? -28 : 1), hi = lo + 27;
+    if (course.tunnel(lo) && course.tunnel(hi)) return;
     const amount = smooth((wet - .85) / .15);
-    const count = Math.floor(maxRain * (.25 + .75 * amount) * (quality === 0 ? .54 : 1));
-    for (let i = 0; i < count; i++) {
-      const d = drops[i];
-      d.h -= dt * d.fall;
-      d.x += dt * d.wind;
-      // Retire drops behind the camera, replacing them only at the far
-      // edge. Falling out the bottom starts a new path at cloud height.
-      if (d.s < s - behind || d.s >= s - behind + field || d.h < 0) {
-        const near = s - behind;
-        const entering = d.s < near && d.s > near - field;
-        d.s = entering ? d.s + field : near + random() * field;
-        d.h = d.h < 0 && !entering ? height : random() * height;
-        d.x = (random() * 2 - 1) * (HALF + 1.5);
-        d.fall = 4.2 + 3.3 * random();
-        d.wind = .34 + .68 * random();
-        d.seed = random();
-        d.covered = tunnel ? tunnel(d.s) : !!roofs[Math.floor(mod(d.s, route.length))];
+    const count = Math.floor(perSlice * (.25 + .75 * amount) * (quality === 0 ? .54 : 1));
+    for (let k = Math.floor(lo / span); k <= Math.floor(hi / span); k++) {
+      const cell = cells[mod(k, slices)];
+      if (cell.index !== k) {
+        cell.index = k;
+        const random = randomStream(15291 ^ Math.imul(k, 0x9e3779b1));
+        for (const drop of cell.drops) {
+          drop.s = (k + random()) * span;
+          drop.phase = random() * height;
+          drop.strip = random();
+          drop.fall = 4.2 + 3.3 * random();
+          drop.wind = .34 + .68 * random();
+          drop.seed = random();
+          drop.air = covered(drop.s) ? 0 : network ? openAir(course.enclosure(drop.s)) : 1;
+          course.at(drop.s, 0, 0, drop.base);
+          course.tangent(drop.s, velocity);
+          drop.right.crossVectors(velocity, up).normalize();
+          // Use the same sloped cross-section as the portal mesh.
+          drop.up.crossVectors(drop.right, velocity);
+        }
       }
-      if (d.covered || d.s < cameraS + 1 || d.s > cameraS + 28) continue;
-      if (d.h < 1.52 && Math.abs(d.s - s) < 2.4 && Math.abs(d.x - x) < 1.12) continue;
-      const energy = (.069 + .358 * d.seed ** 3) * amount * smooth(d.h * 4) * smooth(height - d.h);
-      batch.add(RAIN, d.s, d.x, d.h, 0, d.wind, -d.fall, .0024, energy, d.seed);
+      for (let i = 0; i < count; i++) {
+        const drop = cell.drops[i];
+        if (!drop.air || drop.s < lo || drop.s > hi) continue;
+        const fall = drop.phase + d.clock * drop.fall;
+        const cycle = Math.floor(fall / height);
+        const h = height - (fall - cycle * height);
+        // At cloud height a new path starts in a different lateral strip.
+        // Leave room for spray and headlamp light on the paired road.
+        const u = mod(drop.strip + cycle * (.39 + .23 * drop.seed), 1);
+        const across = network ? (u < .77 ? u * 16 - 6.16 : (u - .77) * 43 + 6.16) : (u * 2 - 1) * (HALF + 1.5);
+        const x = across + drop.wind * ((height - h) / drop.fall - .67);
+        if (h < 1.52 && Math.abs(drop.s - d.s) < 2.4 && Math.abs(x - d.x) < 1.12) continue;
+        point.copy(drop.base).addScaledVector(drop.right, x).addScaledVector(drop.up, h);
+        velocity.copy(drop.right).multiplyScalar(drop.wind).addScaledVector(drop.up, -drop.fall);
+        const energy = (.072 + .40 * drop.seed ** 3) * amount * drop.air * smooth(h * 4) * smooth(height - h);
+        batch.add(RAIN, point, velocity, .0024, energy, drop.seed);
+      }
     }
-  };
-  return Object.assign(draw,{amountAt});
+  }
+  return Object.assign(draw, {amountAt});
 }
