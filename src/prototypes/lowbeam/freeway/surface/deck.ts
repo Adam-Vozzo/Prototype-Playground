@@ -39,6 +39,9 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
   const barrier=stock('Folded rails and curb',road.parapet(),64,fineLimit);
   const middle=stock('Continuous guard beams',road.parapet(1),32,mediumLimit,fineLimit);
   const outer=stock('Distant cornice',road.parapet(0),22,Infinity,mediumLimit);
+  const median=stock('Capped concrete median',road.parapet(2,true),32,fineLimit);
+  const curb=stock('Median returns',road.parapet(1,true),16,mediumLimit,fineLimit);
+  const verge=stock('Distant median',road.parapet(0,true),11,Infinity,mediumLimit);
   const post=stock('Bolted shoes',road.shoe(),64,121);
   const plate=stock('Guardrail splice plates',road.splice(),32,48);
   const marker=stock('Reflective eyes',road.delineator(),24,247);
@@ -100,11 +103,14 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       if (j===steps) continue;
       for (const side of sides) {
         if (side===inside) continue;
-        put(barrier,row,side,row+1);
-        if (inside || j%2===0) put(middle,row,side,inside?row+1:Math.min(row+2,base+steps));
-        if (inside || j%3===0) put(outer,row,side,inside?row+1:Math.min(row+3,base+steps));
-        put(post,row,side);
-        if (j%2===0) put(plate,row,side);
+        const low=side>0&&tile.median;
+        put(low?median:barrier,row,side,row+1);
+        if (inside || j%2===0) put(low?curb:middle,row,side,inside?row+1:Math.min(row+2,base+steps));
+        if (inside || j%3===0) put(low?verge:outer,row,side,inside?row+1:Math.min(row+3,base+steps));
+        if (!low) {
+          put(post,row,side);
+          if (j%2===0) put(plate,row,side);
+        }
         if (j%3===1) put(marker,row,side);
         if (indoor) {
           put(shell,row,side,row+1);

@@ -1,8 +1,8 @@
 import * as T from 'three';
-import { allLinks } from '../layout/index.ts';
+import { allLinks, backStation, reverseId } from '../layout/index.ts';
 import type { Span } from './paving.ts';
 import { fuelSite, placeSite } from '../service-sites.ts';
-import { divider, industrial, plan } from './plan.ts';
+import { divider, industrial, plan, roofLights } from './plan.ts';
 
 // Culling includes the chosen route and any neighbouring flyovers.
 // Keep all directions for the rear glass. Only the far field depends on
@@ -11,7 +11,7 @@ const cell=360, radius=1300, reach=Math.ceil(radius/cell);
 const key=(x:number,z:number)=>x+4096*z;
 export type Tile=Span & {
   centre:T.Vector3; radius:number; distance:number; live:number; slot:number;
-  inside:number; fence:number; endOfFence:boolean;
+  inside:number; fence:number; median:boolean; endOfFence:boolean;
 };
 export function regions() {
   const bins=new Map<number,Tile[]>();
@@ -27,8 +27,11 @@ export function regions() {
       (industrial(link)||link.district==='Glass Mile'||link.district==='North Quay'||link.district==='Salt Market');
     // Both directions use their left verge. Keep the centre clear
     // above the guard so headlights read across the paired decks.
+    const other=allLinks[reverseId(link.id)];
+    const median=!inside&&!span.indoor&&link.half(mid)>4.79&&
+      Math.abs(link.at(mid).y-other.at(backStation(link,mid)).y)<1.25;
     const fence=span.station!==undefined||screen?-1:0;
-    const tile={...span,centre,radius:.5*(b-a)+(span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,endOfFence:true};
+    const tile={...span,centre,radius:.5*(b-a)+(span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,median,endOfFence:true};
     if (previousTile?.link===link && previousTile.fence===fence) previousTile.endOfFence=false;
     previousTile=tile;
     const list=bins.get(id);
@@ -60,7 +63,13 @@ export function regions() {
         if (s<from || s>=to) continue;
         strip(cursor,s-reach);
         strip(s-reach,s-lead,s,bay);
-        strip(s-lead,s+tail,s,bay);
+        if (bay && (stop?.kind==='garage'||stop?.kind==='meet')) {
+          // The 35 m centre strip has fourteen 2.5 m intervals. Each
+          // second row lands directly underneath an overhead light.
+          strip(s-lead,s-roofLights.reach,s,true);
+          strip(s-roofLights.reach,s+roofLights.reach,s,true);
+          strip(s+roofLights.reach,s+tail,s,true);
+        } else strip(s-lead,s+tail,s,bay);
         strip(s+tail,s+reach,s,bay);
         cursor=s+reach;
       }

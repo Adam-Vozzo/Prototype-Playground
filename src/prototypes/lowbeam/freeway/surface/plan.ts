@@ -8,6 +8,8 @@ import { smooth } from '../../route.ts';
 export const overhang = .91, lampHeight = 8.04;
 export const tubeOverhang = 1.22, tubeHeight = 5.51, tubePitch = 12.5;
 export const divider = 60;
+// Roof strips are surveyed in the same local metres as the floor.
+export const roofLights={inner:-8.55,outer:-12.55,height:4.56,reach:17.5,pitch:5} as const;
 export const sides = [-1, 1] as const;
 
 export type Emitter = { position:T.Vector3; color:T.Color; power:number };
@@ -80,6 +82,18 @@ export function plan(link:Link):Plan {
       const s=site.s+offset,deck=link.at(s).y;
       canopy.push({s,reverse,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-9.1,4.48),color:ivory,power:26});
       canopy.push({s,reverse,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-11.75,4.48),color:mint,power:18});
+    }
+  }
+  if (stop && (stop.kind==='garage'||stop.kind==='meet')) {
+    const garage=stop.kind==='garage';
+    const inner=new T.Color(garage?0xfff0d6:0xc8e8ff);
+    const outer=new T.Color(garage?0xd3f7ff:0xffb67d);
+    const {height,reach,pitch}=roofLights;
+    for (let d=-reach;d<=reach;d+=pitch) {
+      const s=stop.s+d,deck=link.at(s).y;
+      const key={s,deck,reverse,side:-1,indoor:false,canopy:true};
+      canopy.push({...key,position:link.at(s,roofLights.inner,height),color:inner,power:garage?24:22});
+      canopy.push({...key,position:link.at(s,roofLights.outer,height),color:outer,power:garage?19:24});
     }
   }
   for (const {start,end,indoor} of runs) {

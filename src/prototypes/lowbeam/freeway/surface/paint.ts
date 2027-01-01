@@ -1,3 +1,4 @@
+import { moistureGLSL } from './moisture.ts';
 import { servicePaint } from './forecourt.ts';
 import { tailShader } from './tail.ts';
 import { tyreFootGLSL } from '../../cars/tyre-foot.ts';
@@ -91,7 +92,7 @@ float markings(float x,float s,float width,float d,float code,vec2 px,float chip
 }
 `;
 
-export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+tailShader+tyreFootGLSL+/* glsl */`
+export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+moistureGLSL+tailShader+tyreFootGLSL+/* glsl */`
 uniform sampler2D grain;
 uniform vec3 origin,body;
 uniform float wet;
@@ -140,10 +141,10 @@ vec3 streaks(vec3 ray, vec3 up, vec2 slope,float water,float breakup){
 void main(){
   float width=lane.y,d=lane.z,code=lane.w;
   bool layby=code>7.5;
-  bool apron=layby?code>8.5:code>6.5, through=code>5.5 && !apron;
-  float x=apron?lane.x:road.x;
+  bool apron=additionalSeal(code), through=code>5.5 && !apron;
+  vec2 metre=sealMetres(road,lane);
+  float x=metre.x;
   float s=road.y,ax=abs(x),edge=width-ax,cover=irradiance.w;
-  vec2 metre=vec2(x,s);
   vec2 px=clamp(fwidth(metre)*.64,.001,1.9);
   vec4 fine=texture2D(grain,metre*vec2(.42,.31));
   vec4 stone=texture2D(grain,metre*vec2(.114,.081)+.168);
@@ -158,11 +159,9 @@ void main(){
   float dist=length(eye);
   vec3 view=eye/max(.001,dist);
   float grazing=1.-U(dot(view,up));
-  float track=apron?servicePath(d):.5*width*smoothstep(2.92,4.36,width);
-  float wheel=abs(abs(ax-track)-.79);
-  float rut=1.-smoothstep(.067,.54,wheel+(polish.g-.5)*.31);
-  float flow=mix(1.,.56,rut)*(.67+.42*shift.g+.27*polish.g);
-  float water=U(wet*(.45+flow*.87)+.63*(stone.g-.5)+.46*(fine.g-.5)-.26);
+  vec4 moisture=sealMoisture(wet,lane,x,fine,stone,polish,shift);
+  float track=wheelPath(lane),wheel=moisture.x,rut=moisture.y;
+  float water=moisture.z,damp=moisture.w;
   float puddle=smoothstep(.64,.89,water);
   float chip=(fine.b-.5)*.049+(stone.r-.5)*.024;
   float yellow=0.,slab=0.,line=0.;
@@ -238,17 +237,17 @@ void main(){
   vec3 head=deckBeam(P);
   vec3 rgb=albedo*(sky+irradiance.rgb+head*.91);
   rgb+=line*head*(.115+.077*fine.g)*mix(vec3(1.),vec3(.97,.58,.13),yellow);
-  float gloss=.015+water*wet*(.061+.32*pow(grazing,4.));
-  gloss+=wet*(.048*steel+.079*puddle*(1.-.52*rut));
+  float gloss=.015+water*damp*(.061+.32*pow(grazing,4.));
+  gloss+=damp*(.048*steel+.079*puddle*(1.-.52*rut));
   rgb+=sky*gloss*(1.-.54*line);
-  if (dist<94. && wet>.033){
+  if (dist<94. && damp>.033){
     vec2 slope=(fine.rb-.5)*vec2(.088,.32)+(stone.bg-.5)*vec2(.096,.272)
               +(polish.gb-.5)*vec2(.061,.23);
     slope*=1.-.67*puddle;
     float glint=clamp(.32+2.57*(fine.g-.43)+1.51*(stone.g-.47),.045,1.43);
     float breakup=mix(glint,.83,puddle*.68)*(.62+.65*fine.b+.23*polish.r);
     vec3 spec=streaks(reflect(-view,up),up,slope,water,breakup);
-    rgb+=spec*(.045+.828*water)*wet*(1.-.66*line-.69*joint-.38*infill)*(1.-smoothstep(52.,93.,dist));
+    rgb+=spec*(.045+.828*water)*damp*(1.-.66*line-.69*joint-.38*infill)*(1.-smoothstep(52.,93.,dist));
   }
   float pin=strip(edge-.557,.047,px.x)*strip(cell(s-2.,9.),.084,px.y);
   float twin=step(1.5,roles)*step(roles,3.5);
@@ -258,8 +257,8 @@ void main(){
   pin+=strip(x+centreShift,.056,px.x)*strip(cell(s-3.,12.),.073,px.y)*pins;
   rgb+=vec3(.87,.824,.637)*(apron?1.:step(roles,3.5))*pin*(.14+head.r*1.7);
   if(tailCount>0 && dist<100.){
-    float glow=spill(P,water*wet,.38+fine.g+.6*stone.r,(fine.g+stone.b-1.)*.177);
-    rgb+=vec3(1.,.023,.006)*glow*(.38+.67*wet)*(1.-.34*line);
+    float glow=spill(P,water*damp,.38+fine.g+.6*stone.r,(fine.g+stone.b-1.)*.177);
+    rgb+=vec3(1.,.023,.006)*glow*(.38+.67*damp)*(1.-.34*line);
   }
   rgb*=1.-.47*bank;
   if(roles>1.5 && roles<4.5 && d>55.9 && d<=60.){
@@ -279,7 +278,7 @@ void main(){
     float z=v.y+dims.y+.28, rear=abs(v.x)-dims.x*.76;
     float halo=(1.-smoothstep(.21,1.46,z))/(1.+rear*rear*5.8+z*z*.72);
     float smear=strip(rear,.124,.37)*strip(z+.99,.32,2.96)*step(z,0.);
-    rgb+=vec3(1.,.022,.006)*(.054+.32*body.z)*(.37+.68*wet)*(halo+smear*water*.84);
+    rgb+=vec3(1.,.022,.006)*(.054+.32*body.z)*(.37+.68*damp)*(halo+smear*water*.84);
     rgb*=tyreFoot(v,dims.x);
   }
   gl_FragColor=vec4(freewayFog(max(vec3(.0007),rgb),P),1.);

@@ -9,13 +9,23 @@ const vary=/* glsl */`
  varying vec2 road;
 `;
 const vertexShader=vary+/* glsl */`
+ #ifdef LOCAL_COAT
+ attribute vec4 mark;
+ varying vec4 coatMark;
+ #endif
  void main(){
    vec4 p=modelViewMatrix*vec4(position,1.);
    samplePos=p.xyz;sampleN=normalMatrix*normal;road=uv;
+   #ifdef LOCAL_COAT
+   coatMark=mark;
+   #endif
    gl_Position=projectionMatrix*p;
  }
 `;
 const fragmentShader=vary+/* glsl */`
+ #ifdef LOCAL_COAT
+ varying vec4 coatMark;
+ #endif
  uniform sampler2D plate,sceneDepth,grit;
  uniform vec2 size,clip;
  uniform mat4 clipFromEye;
@@ -34,10 +44,15 @@ const fragmentShader=vary+/* glsl */`
    float incidence=-dot(n,eye);
    float z=-p.z,side=abs(road.x);
    // Take gradients before the depth test on mixed coverage edges.
-   vec4 fine=texture2D(grit,road*vec2(.42,.31));
-   vec4 stone=texture2D(grit,road*vec2(.114,.081)+.168);
-   vec4 streak=texture2D(grit,road*vec2(.63,.009));
-   vec4 puddle=texture2D(grit,road*vec2(.024,.013)-.127);
+   #ifdef LOCAL_COAT
+   vec2 metre=sealMetres(road,coatMark);
+   #else
+   vec2 metre=road;
+   #endif
+   vec4 fine=texture2D(grit,metre*vec2(.42,.31));
+   vec4 stone=texture2D(grit,metre*vec2(.114,.081)+.168);
+   vec4 streak=texture2D(grit,metre*vec2(.63,.009));
+   vec4 puddle=texture2D(grit,metre*vec2(.024,.013)-.127);
    float stored=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r;
    // The multisample resolve can select any covered subpixel, while this
    // single-sample road draw tests the pixel centre. Expand only by the
@@ -45,11 +60,17 @@ const fragmentShader=vary+/* glsl */`
    // which could span the windscreen or the silhouette of the car.
    float envelope=.0000008+sampleOffset*fwidth(gl_FragCoord.z);
    if(abs(gl_FragCoord.z-stored)>envelope||side>=4.79||z>111.||incidence<.008)discard;
+   #ifdef LOCAL_COAT
+   vec4 moisture=sealMoisture(wet,coatMark,metre.x,fine,stone,streak,puddle);
+   float water=moisture.z;
+   float intensity=water*moisture.w*mix(.35,1.,water);
+   #else
    float a=abs(abs(side-2.07)-.77);
    float trail=1.-smoothstep(.06,.59,a+(streak.g-.5)*.32);
    float flow=mix(1.,.52,trail)*(.67+.42*puddle.g+.27*streak.g);
    float water=U(wet*(.45+flow*.87)+.63*(stone.g-.5)+.46*(fine.g-.5)-.26);
    float intensity=water*wet*mix(.35,1.,water);
+   #endif
    if(intensity<.033)discard;
 
    // Interpolate reciprocal eye depth on the projected segment. Sample
@@ -125,7 +146,9 @@ const fragmentShader=vary+/* glsl */`
 `;
 type Target=T.WebGLRenderTarget;
 export type Reflector=(r:T.WebGLRenderer,input:Target,eye:T.PerspectiveCamera,quality:number)=>T.Texture;
-export function createGlaze(road:T.BufferGeometry,grain:T.Texture,wet:{value:number}){
+// A caller can supply its own moisture field for a surveyed ribbon.
+// The pass keeps its original open-road film when this is omitted.
+export function createGlaze(road:T.BufferGeometry,grain:T.Texture,wet:{value:number},coat?:string){
  const tri=new T.BufferGeometry();
  tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
  const common={depthTest:false,depthWrite:false,toneMapped:false};
@@ -138,9 +161,10 @@ export function createGlaze(road:T.BufferGeometry,grain:T.Texture,wet:{value:num
  copy.frustumCulled=false;
  const u={plate,sceneDepth:{value:null as T.DepthTexture|null},clip:{value:new T.Vector2()},
    size:{value:new T.Vector2()},clipFromEye:{value:new T.Matrix4()},grit:{value:grain},wet,detail:{value:1},sampleOffset:{value:0}};
- const mesh=new T.Mesh(road,new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,
+ const mesh=new T.Mesh(road,new T.ShaderMaterial({uniforms:u,vertexShader,
+   defines:coat?{LOCAL_COAT:1}:{},fragmentShader:(coat??'')+fragmentShader,
    ...common,side:T.DoubleSide}));
- mesh.name='Nami Pass / wet surface reflections';
+ mesh.name=coat?'Freeway / wet surface reflections':'Nami Pass / wet surface reflections';
  mesh.frustumCulled=false;
  let output:Target|undefined;
  const draw:Reflector=(r,input,view,quality)=>{

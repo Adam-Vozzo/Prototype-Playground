@@ -1,8 +1,8 @@
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
 import { allLinks, type Link } from '../layout/index.ts';
-import { vergeWidth } from '../service-sites.ts';
-import { divider, plan, type Field } from './plan.ts';
+import { placeSite, vergeWidth } from '../service-sites.ts';
+import { divider, plan, roofLights, type Field } from './plan.ts';
 import { frameCount } from './atlas.ts';
 
 export type Span = {link:Link; a:number; b:number; steps:number; indoor:boolean; station?:number; bay?:boolean};
@@ -20,6 +20,9 @@ export type Patch={order:Indices;girder:number[]};
 const stride=16, vertices=192, indices=768;
 // Sample the two canopy lamp axes and the boundary with the through road.
 const apronColumns=[1,.78,6.95/11.2,4.3/11.2,.178,0];
+// Place full-width samples directly under both gallery rows with a
+// centre sample so the two colours stay distinct in the wet concrete.
+const roofColumns=[1,(-roofLights.outer-4.8)/11.2,5.75/11.2,(-roofLights.inner-4.8)/11.2,.167,0];
 
 export function paving(slots:number,field:Field) {
   const road=new T.BufferGeometry();
@@ -35,7 +38,10 @@ export function paving(slots:number,field:Field) {
   const p=new T.Vector3(), left=new T.Vector3(), right=new T.Vector3(), colour=new T.Color();
   let used=0;
   function fill(slot:number, span:Span, frames:Frame[]) {
-    const {link,a,b,steps,station,bay}=span, {entry,exit}=plan(link);
+    const {link,a,b,steps,station,bay}=span, {entry,exit,runs}=plan(link);
+    const bore=span.indoor?runs.find(t=>t.indoor&&a>=t.start&&b<=t.end):undefined;
+    const place=bay?placeSite(link.id):undefined;
+    const roof=place?.kind==='garage'||place?.kind==='meet';
     const first=(a+b)*.5<link.length*.5;
     const side=first?entry:exit;
     const common=first?link.prev.length===2:link.next.length===2;
@@ -53,7 +59,7 @@ export function paving(slots:number,field:Field) {
       // The film accepts one road-width strip of reflection coordinates.
       // Give the second pour its own strip. Paint and grain still use
       // the actual metre offset stored in mark.x across that seam.
-      data[k++]=kind===7||kind===9?(x+10.4)*.85:x;data[k++]=s;
+      data[k++]=kind===7||kind>=9?(x+10.4)*.85:x;data[k++]=s;
       data[k++]=gap;data[k++]=half;data[k++]=d;data[k++]=kind;
       field.sample(frame.p,pos,colour,link,cover>0);
       data[k++]=colour.r;data[k++]=colour.g;data[k++]=colour.b;data[k]=cover;
@@ -67,7 +73,9 @@ export function paving(slots:number,field:Field) {
       const f=frames[j],half=link.half(s),d=first?s:link.length-s,cover=link.enclosure(s);
       const other=mate && !first?mate.length-d:d;
       const extra=station===undefined?0:vergeWidth(link.id,s);
-      let gap=0;
+      // In a bore this channel is free. Measure from the nearer mouth
+      // and give wet tyres more run after entering than before leaving.
+      let gap=bore?-Math.min(s-bore.start,2.25*(bore.end-s),128):0;
       if (mate) {
         link.at(s,side*half,0,left);
         mate.at(other,-side*mate.half(other),0,right);
@@ -80,10 +88,10 @@ export function paving(slots:number,field:Field) {
         else write(f,p,s,x,half,d,code,cover,gap);
       }
       if (station!==undefined) {
-        for (const u of apronColumns) {
+        for (const u of bay?roofColumns:apronColumns) {
           const x=-half-u*extra;
           p.copy(f.p).addScaledVector(f.r,x);
-          write(f,p,s,x,half+extra,s-station,bay?9:7,cover,x);
+          write(f,p,s,x,half+extra,s-station,roof?10:bay?9:7,cover,x);
         }
       } else if (mate && side===1) {
         // Join exact surveyed edges. Mirroring a planar wedge here leaves

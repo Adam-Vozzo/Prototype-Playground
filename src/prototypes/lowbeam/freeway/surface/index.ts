@@ -7,6 +7,7 @@ import { allLinks, links } from '../layout/index.ts';
 import type { FreewayLayer } from '../view.ts';
 import { lightField, plan, type Emitter } from './plan.ts';
 import { buildDeck } from './deck.ts';
+import { moistureGLSL } from './moisture.ts';
 import { createFinishes } from './shade.ts';
 
 export { lampStations } from './plan.ts';
@@ -25,7 +26,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
   const finishes=createFinishes(grain);
   const deck=buildDeck(scene,field,finishes);
   const u=finishes.uniforms;
-  const glaze=createGlaze(deck.road,grain,u.wet);
+  const glaze=createGlaze(deck.road,grain,u.wet,moistureGLSL);
   const lights:Emitter[]=[];
   const axis=new T.Vector3();
   const draw:Reflector=(renderer,input,camera,quality)=>{

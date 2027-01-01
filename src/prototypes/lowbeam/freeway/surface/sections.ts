@@ -11,14 +11,26 @@ export function soffit() {
   g.fold([[0,-1.25,-1],[0,-1.25,1]],0x696c70,underside);
   return g;
 }
-export function parapet(detail=2) {
+export function parapet(detail=2,median=false) {
   const g=new Form();
   if (detail===0) {
-    g.fold([[0,0],[.105,1.026],[.48,.66],[.48,-1.08],[0,-1.25]],0x95938d,concrete);
+    g.fold([[0,0],[.105,median?.686:1.026],[.48,.66],[.48,-1.08],[0,-1.25]],0x95938d,concrete);
     return g;
   }
   g.fold([[0,0],[0,.2],[.126,.53],[.145,.666],[.48,.666],[.48,-.44],
     [.32,-.48],[.32,-1.09],[0,-1.25]],cast,concrete);
+  if (median) {
+    // Two parallel concrete barriers already separate traffic. A
+    // continuous rain cap keeps the far headlights in a low eye's
+    // sightline between the posts. Leave the outboard guard intact.
+    g.fold([[.139,.629],[.139,.677],[.153,.686],[.48,.686],[.491,.675],[.491,.635]],zinc,steel);
+    if (detail===2) {
+      g.fold([[-.255,-.004],[-.234,.021],[-.068,.025],[.005,.038]],curb,drain);
+      g.fold([[.484,.14],[.505,.147],[.505,.225],[.48,.232]],dark,steel);
+      g.fold([[.324,-.96],[.373,-.977],[.374,-1.04],[.32,-1.05]],rolled,steel);
+    }
+    return g;
+  }
   if (detail===1) {
     g.fold([[.154,.689],[.078,.741],[.089,.869],[.17,.894]],rolled,steel);
     g.fold([[.09,.959],[.09,1.05],[.18,1.05]],zinc,steel);
