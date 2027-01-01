@@ -44,9 +44,11 @@ export interface Worn { leg: string; body: number; cash: number; cargo: number; 
 /** A whole night is a lot of knocks for one car. */
 const TOUGH = 1;
 /** What each boss gives away to somebody they keep sending home: m/s flat out, cornering, share of spirit. */
-const EASE = [{ top: 5, corner: 0.12, spirit: 0.45 }, { top: 7, corner: 0.26, spirit: 0.6 }, { top: 7, corner: 0.15, spirit: 0.6 }];
+const EASE = [{ top: 5, corner: 0.12, spirit: 0.55 }, { top: 7, corner: 0.26, spirit: 0.6 }, { top: 7, corner: 0.2, spirit: 0.65 }];
 /** How much of that a stranger gets, and how much more for every time you've lost to them and not won since. */
-const STRANGERS = [0.5, 0.22, 0], LESSON = [0.42, 0.5, 0.7];
+const STRANGERS = [0.5, 0.4, 0.15], LESSON = [0.42, 0.5, 0.7];
+/** × a rival's cornering by place: nobody's that good up on the pass, and everybody knows the loop. */
+const HOME_ROAD = { bayshore: 1, inner: 1.035, coast: 1, touge: 0.95 };
 /** Each wreck, the tow truck driver welds something back on better than it was. */
 export const WELDS = 4, WELD = 0.08;
 
@@ -111,7 +113,7 @@ export class Run {
     const base = neutral(), out = neutral();
     for (const s of this.sources()) for (const [k, v] of Object.entries(s.mods ?? {})) out[k as keyof Mods] += v - base[k as keyof Mods];
     for (const k of Object.keys(out) as (keyof Mods)[]) if (base[k] === 1) out[k] = Math.max(0.1, out[k]);
-    if (inFog(this.leg)) { out.nearNerve *= 1.5; out.traffic *= 1.15; }
+    if (inFog(this.leg)) out.nearNerve *= 1.5;
     return out;
   }
   perks(): Perks {
@@ -152,10 +154,10 @@ export class Run {
   }
   rival(id: string): RivalSkill {
     const r = rivalById(id), act = r.boss ?? this.act, d = r.drive, has = (t: Tag): number => (r.tags.includes(t) ? 1 : 0), ease = this.mercy(r), E = EASE[act - 1]!;
-    const heard = this.heard, top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top + heard * 0.5, rough = d.rough * (1 - ease * 0.4);
+    const heard = this.heard, mist = inFog(this.leg) ? 1 : 0 /* they can't see either */, top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top + heard * 0.6 - mist * 2.6, rough = d.rough * (1 - ease * 0.4);
     return {
-      id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * E.corner + heard * 0.006, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 + heard * 0.07) * (1 - (r.boss ? 0.06 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
+      id, top, corner: (0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * E.corner + heard * 0.014) * HOME_ROAD[this.leg.place] * (1 - mist * 0.04), nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
+      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 + heard * 0.11) * (1 - (r.boss ? 0.06 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
       aggression: rough, blocks: rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
       ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, rough + 0.25), nerve: 0.7 - ease * 0.25, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),
@@ -183,12 +185,12 @@ export class Run {
   private what(spec: LegSpec): { what: string; get: string; tag: string } {
     const act = actOf(legNo(spec.id)), who = spec.rival ? rivalById(spec.rival) : null;
     switch (spec.kind) {
-      case 'boss': return { what: who!.name, get: 'Win, or go home', tag: who!.name };
-      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: who!.name };
-      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `¥${yen(this.pay(c, act))}` }; }
-      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Pays triple' };
-      case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down', tag: 'Repairs, parts' };
-      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Mends if clean' };
+      case 'boss': return { what: who!.name, get: 'Win, or go home', tag: `Boss: ${who!.name}` };
+      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: `Duel: ${who!.name}` };
+      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `Delivery: ¥${yen(this.pay(c, act))}` }; }
+      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Police: pays x3' };
+      case 'parking': return { what: 'Rest area', get: 'Repairs, parts, a sit down', tag: 'Rest: repairs, parts' };
+      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Quiet: mends 15' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }
@@ -196,7 +198,7 @@ export class Run {
 
   private stake(id: string): Stakes {
     const r = rivalById(id), want = this.fitted().map((p) => ({ p, k: p.tier + (p.tags.some((t) => r.tags.includes(t)) ? 1.5 : 0) })).sort((a, b) => b.k - a.k)[0]?.p ?? null;
-    return { rival: r, down: Run.down(id, this.with_.known?.[id] ?? 0, this.with_.bested?.[id] ?? 0), bonus: this.heard * 1000, theirs: this.offer(r, this.act), yours: r.boss ? null : want, cash: want || r.boss ? 0 : Math.min(this.cash, 5000) };
+    return { rival: r, down: Run.down(id, this.with_.known?.[id] ?? 0, this.with_.bested?.[id] ?? 0), bonus: this.heard * 1500, theirs: this.offer(r, this.act), yours: r.boss ? null : want, cash: want || r.boss ? 0 : Math.min(this.cash, 5000) };
   }
 
   // ───────── what happens ─────────
@@ -282,7 +284,7 @@ export class Run {
     } else { const f = this.fit_; this.trail.push({ spec, pts: pts.map(([x, z]) => [x * f.cos - z * f.sin + f.x, x * f.sin + z * f.cos + f.z]) }); }
     if (spec.id === '0' && this.with_.first && !again) this.said.push({ t: 'goal' });
     if (inFog(spec) !== mist || inFog(spec)) sim.fit(this.stats(), this.mods());
-    if (inFog(spec)) this.said.push({ t: 'note', text: 'Fog. Near misses pay double and fill more nerve.' });
+    if (inFog(spec)) this.said.push({ t: 'note', text: 'Fog. Near misses pay double, and nobody else can see either.' });
     if (spec.kind === 'courier') { this.cargo = cargoFor(spec); this.said.push({ t: 'note', text: `On the passenger seat: ${this.cargo.name}.` }); }
     if (spec.rival) {
       this.stakes = this.stake(spec.rival); this.open_.set(spec.rival, this.stakes); if (!this.metNow.includes(spec.rival)) this.metNow.push(spec.rival);

@@ -169,14 +169,14 @@ export class Hud {
   private told = false; private choosing = false; private pageHeld: Page | null = null;
   private road(s: LegSpec, i: number): HTMLElement {
     const rain = s.weather.rain > 0.2, fog = inFog(s), sky = (n: IconNode, t: string): HTMLElement => h('span', { class: 'mw-road-sky' }, icon(n, 16), text('span', '', t));
-    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}${tag.length > 11 ? ' is-long' : ''}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog x2'));
+    const { tag } = this.game.run.worth(s); return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(KIND[s.kind].icon, 17), text('span', 'mw-road-tag', tag), rain && sky(CloudRain, 'Rain'), fog && !rain && sky(CloudFog, 'Fog pays x2'));
   }
 
   private stakes(s: Stakes): void {
     const r = s.rival; this.card?.remove();
     const lose = r.boss ? 'The night' : s.yours ? s.yours.name : s.cash ? `¥${yen(s.cash)}` : 'Nothing. You’ve got nothing.';
     this.card = el('mw-stakes', el('mw-stakes-head', stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), 46), el('', text('b', 'mw-name', r.name), text('span', '', r.job))), text('p', 'mw-habit', r.habit), s.down > 0 && text('p', 'mw-knows', `You know them: ${s.down}% down`),
-      el('mw-bet', text('span', 'mw-bet-k', 'Win'), h('ul', {}, ...(r.boss === 3 ? [h('li', {}, 'The morning')] : [...s.theirs.map((p) => h('li', {}, p.name)), ...(s.bonus ? [h('li', { class: 'mw-streak' }, `¥${yen(s.bonus)} more. Word’s got round`)] : [])]))), el('mw-bet mw-bet-lose', text('span', 'mw-bet-k', 'Lose'), h('ul', {}, h('li', {}, lose))));
+      el('mw-bet', text('span', 'mw-bet-k', r.boss === 3 ? 'Win' : 'Win one'), h('ul', {}, ...(r.boss === 3 ? [h('li', {}, 'The morning')] : [...s.theirs.map((p) => h('li', {}, p.name)), ...(s.bonus ? [h('li', { class: 'mw-streak' }, `¥${yen(s.bonus)} more. Word’s got round`)] : [])]))), el('mw-bet mw-bet-lose', text('span', 'mw-bet-k', 'Lose'), h('ul', {}, h('li', {}, lose))));
     this.cardFor = 9; this.slot.append(this.card); this.live.textContent = `${r.name} is on this road.`;
   }
   private speak(r: Rival, line: string): void { if (this.bannerFor > 0) { this.sayNext = [r, line]; return; } this.say.replaceChildren(text('b', '', shortName(r.name)), text('span', '', line)); this.sayFor = 1.9 + line.length * 0.045; restart(this.say); this.live.textContent = `${r.name}: ${line}`; }
@@ -192,7 +192,7 @@ export class Hud {
     else if (m.t === 'stakes') this.stakes(m.stakes);
     else if (m.t === 'note') { this.note(m.text, m.tone); this.live.textContent = m.text; }
     else if (m.t === 'verdict') this.verdict(m);
-    else if (m.t === 'goal') this.shout('Be driving when the sun comes up', '', 'is-goal', 3.4);
+    else if (m.t === 'goal') this.shout('Be driving when the sun comes up', 'Twelve roads from here', 'is-goal', 2.6);
     else if (m.t === 'cash') {
       // Near misses pay beside the car, where you're already looking.
       if (m.why === 'near') this.nearCash = this.nearFor > 0 ? this.nearCash + m.n : m.n; else this.note(`+¥${yen(m.n)}`, 'good', 3.4);
@@ -238,7 +238,7 @@ export class Hud {
       case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to race ${who === 'Madam' ? 'Kuroda' : who}`];
       case 'slide': return m === 'touch' ? ['Hold ', P('slide'), ' while steering hard to slide'] : ['Hold ', P('slide'), ' into a corner to slide'];
       case 'heat': return ['Engine’s hot. Ease off the boost, find clean air.'];
-      case 'fork': return ['Pick a side'];
+      case 'fork': return m === 'touch' ? ['The road splits. Steer to choose'] : ['The road splits. ', P('steer'), ' to choose'];
       case 'duel': return ['Whoever’s behind loses spirit'];
       case 'cargo': return ['Something fragile’s aboard. Brake gently, hit nothing.'];
       case 'law': return ['Police about. Near misses pay triple, and get noticed.'];

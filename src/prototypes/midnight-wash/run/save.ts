@@ -74,6 +74,8 @@ export const CARS: GarageCar[] = [
 ];
 /** Paints are written as you'd mix them on screen; the painter wants light. */
 export const asLight = (c: Rgb): Rgb => c.map((v) => Math.pow(v, 2.2)) as Rgb;
+/** The best grade of part you can start a night with. Being sent home by Yagi, or by Shirakawa, makes room for a better one. */
+export const gloveGrade = (s: Save): number => 1 + ['yagi', 'shirakawa'].filter((id) => (s.met[id]?.lost ?? 0) > 0).length;
 export const carById = (id: string): GarageCar => CARS.find((c) => c.id === id) ?? CARS[0]!;
 /** How each car differs, on the same scale as a part. */
 export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: Record<string, number> }> = {

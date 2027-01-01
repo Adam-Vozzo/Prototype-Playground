@@ -3,6 +3,7 @@
 //   node scripts/midnight-wash/test-run.mjs --cars [nights = 48]   the five cars against each other, nothing else different
 //   node scripts/midnight-wash/test-run.mjs --patrols [players] [nights]   everyone takes the road with the police on it
 //   node scripts/midnight-wash/test-run.mjs --fog | --clear …   everyone always takes the foggy road, or never does
+//   node scripts/midnight-wash/test-run.mjs --roads [nights = 60000]   only the check below that every run starts with: random nights, no driving
 //   node scripts/midnight-wash/test-run.mjs --parts [nights per part = 24] [part ids]   what each part is worth, fitted from the start
 import { rolldown } from 'rolldown';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 const src = fileURLToPath(new URL('../../src/prototypes/midnight-wash/', import.meta.url));
 async function bundle() {
   const dir = mkdtempSync(join(tmpdir(), 'mw-run-')), entry = join(dir, 'entry.ts'), file = join(dir, 'run.mjs');
-  writeFileSync(entry, ['game', 'sim/sim', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/rivals', 'run/night', 'run/run'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
+  writeFileSync(entry, ['game', 'sim/sim', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/rivals', 'run/night', 'run/run', 'run/save'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
   const b = await rolldown({ input: entry, logLevel: 'silent', external: (id) => { if (/^three|lib\/dom/.test(id)) throw new Error(`the run must not import ${id}`); return false; } });
   await b.write({ file, format: 'esm' }); return file;
 }
@@ -24,6 +25,30 @@ const PILOTS = {
   decent: { brave: 0.88, think: 0.18, room: 0.55, line: 0.5, slides: 0.3, wander: 0.25, keys: true, sight: 2.9, boost: 0.6, taste: 0.6 },
   sharp: { brave: 0.99, think: 0.08, room: 0.35, line: 0.85, slides: 0.7, wander: 0.08, keys: false, sight: 3.4, boost: 1, taste: 1 },
 };
+
+/** Random turnings through random nights, with random parts on the car, at every fork, shop and duel. Nothing may throw, come up empty or offer the same thing twice. */
+function wander(K, nights) {
+  const bad = new Map(), say = (w, id, seed) => bad.set(w, bad.get(w) ?? `${w} (seed ${seed}, road ${id})`), rng = new K.Rng(77); let forks = 0;
+  for (let i = 0; i < nights; i++) {
+    const seed = (i * 2654435761 + 12345) >>> 0, first = i % 3 === 0; let id = '0';
+    try {
+      const run = new K.Run(seed, { car: 'hachi', first, seenSunrise: i % 2 === 0 }), N = run.night;
+      for (;;) {
+        const two = N.after(id); if (!two.length) break; forks++;
+        if (two.length === 2 && K.legNo(id) % 4 !== 3 && two[0].place === two[1].place) say('a fork with the same place twice', id, seed);
+        for (const l of two) { if (['duel', 'boss'].includes(l.kind) !== !!l.rival) say(`a ${l.kind} with ${l.rival ? 'somebody' : 'nobody'} in it`, l.id, seed); if (!(l.length > 500) || !run.worth(l).tag) say('a road that makes no sense', l.id, seed); }
+        const l = two[rng.int(0, two.length - 1)]; id = l.id;
+        if (i % 4 === 0) {
+          const p = rng.pick(K.PARTS); if (!run.parts.includes(p.id)) { const off = run.comesOff(p); if (off) run.parts.splice(run.parts.indexOf(off.id), 1); run.parts.push(p.id); }
+          if (l.rival) { const three = run.offer(K.rivalById(l.rival), K.actOf(Math.min(K.LEGS, K.legNo(id)))); if (three.length !== 3 || three.some((x) => !x) || new Set(three).size < 3) say('a reward without three different parts', id, seed); }
+          if (l.kind === 'parking') { const shop = run.open(l); if (!shop.parts.length || shop.parts.some((x) => !x.part)) say('an empty shop', id, seed); if (!shop.chat) say('nobody to talk to', id, seed); if (!run.stock(seed, K.actOf(K.legNo(id)), shop.parts.map((x) => x.part.id)).length) say('nothing behind the spare wheel', id, seed); }
+        }
+      }
+      if (K.legNo(id) !== K.LEGS + 1) say('a night that ends early', id, seed);
+    } catch (e) { say(`threw: ${e.message}`, id, seed); }
+  }
+  return { forks, bad: [...bad.values()] };
+}
 
 let K_ = null;
 /** Notes who or what just cost you body, and, if that was the end of the car, whether it was fair. */
@@ -86,11 +111,13 @@ if (!isMainThread) {
     if (job.car) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: job.car })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, job.who, rng)] }); return; }
     if (job.part !== undefined) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: 'hachi', glove: job.part || undefined })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, 'decent', rng, true)] }); return; }
     const g = new K.Game(), nights = [];
-    for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); const glove = g.save.found.map(K.partById).filter((p) => p?.tier === 1); if (glove.length) g.save.glove = rng.pick(glove).id; g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length }); }
+    for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); const glove = g.save.found.map(K.partById).filter((p) => p && p.tier <= K.gloveGrade(g.save)), best = Math.max(...glove.map((p) => p.tier)); if (glove.length) g.save.glove = rng.pick(job.who === 'novice' ? glove : glove.filter((p) => p.tier === best)).id; g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length }); }
     parentPort.postMessage({ job, nights });
   });
 } else {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
+  const t1 = Date.now(), W = wander(K, args.includes('--roads') ? num[0] ?? 60000 : 20000); console.log(`${W.forks} random forks in ${((Date.now() - t1) / 1000).toFixed(0)} s: ${W.bad.length ? 'BROKEN' : 'all fine'}`);
+  if (W.bad.length) { console.error('  ' + W.bad.join('\n  ')); process.exit(1); } if (args.includes('--roads')) process.exit(0);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
   const carsToo = args.includes('--cars'), CAR = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei'];
   if (carsToo) { for (const car of CAR) for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i }); }
@@ -124,10 +151,17 @@ if (!isMainThread) {
       console.log(`  body lost a night: ${Object.entries(hurt).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n.toFixed(0)}`).join(', ')}`);
       if (D.length) console.log(`  ${D.length} wrecks in ${a.length} nights, by blow: ${tally((d) => d.cause)}\n    road: ${tally((d) => d.place)}   leg: ${tally((d) => d.leg)}   act: ${tally((d) => d.act)}   in a duel ${D.filter((d) => d.duel).length}, in rain ${D.filter((d) => d.rain).length}\n    fair ${D.filter((d) => !d.cheap).length}, cheap ${D.filter((d) => d.cheap).length}: ${tally((d) => d.cheap, D.filter((d) => d.cheap)) || 'none'}\n    five seconds before: ${mean(D.map((d) => d.had)).toFixed(0)} body; ${mean(D.map((d) => d.blows)).toFixed(1)} blows; biggest cost ${mean(D.map((d) => d.n)).toFixed(0)} at ${(mean(D.map((d) => d.speed)) * 3.6).toFixed(0)} km/h`);
     }
+    // What each sort of driver should get out of it. 24 players mislead by 15 points either way, so this only counts from 96.
+    const of = (who) => results.filter((r) => r.job.who === who), share = (a, f) => a.filter(f).length / Math.max(1, a.length), sunBy = (rs, n) => share(rs, (r) => r.nights.slice(0, n).some((x) => x.how === 'dawn')), within = (what, v, lo, hi) => check(v >= lo && v <= hi, `${what}: ${Math.round(v * 100)}%, wanted ${lo * 100} to ${hi * 100}%`);
+    if (of('sharp').length >= 96) within('sharp drivers see the sun on a first night', sunBy(of('sharp'), 1), 0.38, 0.57);
+    if (of('decent').length >= 96) within('decent drivers see the sun on a first night', sunBy(of('decent'), 1), 0.16, 0.32);
+    if (of('novice').length >= 96 && of('novice')[0].nights.length >= 8) {
+      within('novices see the sun within eight nights', sunBy(of('novice'), 8), 0.45, 0.85);
+      const tries = of('novice').map((r) => r.nights.flatMap((x) => x.met.filter((y) => y[0] === 2).map((y) => y[1]))).filter((x) => x.length); within('novices beat boss two within three meetings', share(tries, (x) => x.slice(0, 3).includes(1)), 0.65, 0.95);
+    }
     const first = results.filter((r) => r.job.who === 'decent').map((r) => r.nights[0]), rate = first.filter((x) => x.how === 'dawn').length / first.length, later = results.filter((r) => r.job.who === 'decent').flatMap((r) => r.nights.slice(1)), won = all.filter((x) => x.how === 'dawn'), len = mean(won.map((x) => x.t + x.menus)) / 60;
-    if (only.length) process.exit(0); // one pilot alone can't be held to the limits
-    check(rate >= 0.06 && rate <= 0.32, `a decent driver sees the sun on ${Math.round(rate * 100)}% of first nights`); check(later.filter((x) => x.how === 'dawn').length / Math.max(1, later.length) > rate * 0.8, 'nights don’t get easier with practice'); check(!won.length || (len > 11 && len < 16.5), `a whole night takes ${len.toFixed(1)} minutes`);
-    for (const how of ['dawn', 'wrecked', 'boss']) check(all.some((x) => x.how === how), `nobody's night ends '${how}'`);
+    if (!only.length) { check(rate >= 0.06 && rate <= 0.32, `a decent driver sees the sun on ${Math.round(rate * 100)}% of first nights`); check(later.filter((x) => x.how === 'dawn').length / Math.max(1, later.length) > rate * 0.8, 'nights don’t get easier with practice'); check(!won.length || (len > 11 && len < 16.5), `a whole night takes ${len.toFixed(1)} minutes`);
+    for (const how of ['dawn', 'wrecked', 'boss']) check(all.some((x) => x.how === how), `nobody's night ends '${how}'`); }
   }
   console.log(`\n${all.length} nights in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   if (bad.length) { console.error('BROKEN\n  ' + [...new Set(bad)].join('\n  ')); process.exit(1); } console.log('All limits hold.');

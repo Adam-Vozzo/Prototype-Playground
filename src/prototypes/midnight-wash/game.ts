@@ -4,7 +4,7 @@ import { Auto } from './run/auto';
 import { CLOCK, legNo, LEGS } from './run/night';
 import type { Part } from './run/parts';
 import { type Kept, Run, type Moment, type Worn } from './run/run';
-import { type GarageCar, load, type Save, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
+import { type GarageCar, load, type Save, gloveGrade, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
 import { Sim } from './sim/sim';
 
 export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn';
@@ -18,7 +18,7 @@ export class Game {
   paused = false;
   readonly save: Save;
   /** What the finished night changed: new keys, and whether it was the best yet. For the last page. */
-  news: { cars: GarageCar[]; best: boolean; first: boolean; /** A new weld, for a wreck. */ weld?: boolean } = { cars: [], best: false, first: false };
+  news: { cars: GarageCar[]; best: boolean; first: boolean; /** A new weld, for a wreck. */ weld?: boolean; /** The glovebox takes better parts than it did. */ glove?: boolean } = { cars: [], best: false, first: false };
   /** How fast time runs: eases to a stop when a page opens and back up when it closes, so you're never thrown into a corner. */
   pace = 1;
   /** How fast the road's clock runs against yours: 1, or less while it eases back in and when the night ends in a wreck. */
@@ -132,8 +132,8 @@ export class Game {
     else if (this.sim.over) this.go('over');
   }
   private finish(): void {
-    this.logged = true; this.tonight(null); const s = this.save, best = Math.max(0, ...s.best.map((b) => b.km)), dawns = s.dawns, had = s.welds;
-    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0, weld: s.welds > had }; store(s);
+    this.logged = true; this.tonight(null); const s = this.save, best = Math.max(0, ...s.best.map((b) => b.km)), dawns = s.dawns, had = s.welds, grade = gloveGrade(s);
+    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0, weld: s.welds > had, glove: gloveGrade(s) > grade }; store(s);
   }
 
   choose(part: Part | null): void { this.run.choose(part, this.sim); this.go('drive'); }

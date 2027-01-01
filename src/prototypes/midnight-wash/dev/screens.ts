@@ -71,7 +71,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'law': go(road(6, 'inner', 'patrol'), 300, 1.2, 44); Object.assign(game.sim.law, { on: true, chasing: 1, caught: 46, gap: 22 }); ui.hud(1 / 60); break;
     case 'reward': { const r = road(6, 'bayshore', 'duel', 'aoi'); for (const q of ['icebox']) r.parts.push(q); go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), down: 0, bonus: 0, theirs: [partById('tape')!, partById('lacquer')!, partById('icebox')!], yours: null, cash: 0 }; r.parts = r.parts.filter((x) => x !== 'icebox' && x !== 'stetho' && x !== 'whistle'); game.go('reward'); break; }
     case 'parking': { const r = road(7, 'inner', 'parking', undefined, { length: 1100 }); go(r, 380, 0.05); r.cash = 23400; if (game.phase !== 'parking') game.go('parking'); p.tick(1 / 60); break; }
-    case 'pause': go(road(5, 'bayshore', 'cruise'), 700, 0.6); ui.peek('pause'); break;
+    case 'pause': go(road(5, 'bayshore', 'cruise'), 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); break;
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
     case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41, had: 22 } }; game.news.weld = true; game.save.welds = 2; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }

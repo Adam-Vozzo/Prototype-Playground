@@ -17,7 +17,7 @@ export function legSpec(id: string, seed: number, place: PlaceId, kind: LegKind,
   return { id, seed, place, kind, clock, length: l.length, lanes: l.lanes, twoWay: l.twoWay, twist: l.twist, sign: l.sign, tunnels: [], weather: { rain: 0, wet: 0.35, fog: 0 }, ...over };
 }
 
-/** Thick enough that the gantry says so, and that nobody saw how close that was: near misses pay double and fill half as much nerve again. But everybody's out in it, and you see them late. */
+/** Thick enough that the gantry says so, and that nobody saw how close that was: near misses pay double and fill half as much nerve again. But you see everything late. So do the people you race. */
 export const inFog = (s: LegSpec): boolean => s.weather.fog > 0.45 && s.kind !== 'parking';
 export const LEGS = 12;
 /** Minutes after 21:00 when each leg starts, and when the last one ends. Acts end at 23:30, 03:00 and 05:00. */

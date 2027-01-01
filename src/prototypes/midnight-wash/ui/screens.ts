@@ -8,7 +8,7 @@ import { legNo, LEGS } from '../run/night';
 import { clockText, Run, WEAK, WELD, WELDS, yen } from '../run/run';
 import { after } from '../run/wreck';
 import { CREWS, rivalById, RIVALS } from '../run/rivals';
-import { carById, CARS, type Settings as Set_ } from '../run/save';
+import { carById, CARS, gloveGrade, type Settings as Set_ } from '../run/save';
 import { button, el, library, partText, press, stamp, text, tier } from './bits';
 import { pagerFace, placeName } from './hud';
 import { nightMap } from './map';
@@ -22,7 +22,12 @@ const heading = (words: string, sub?: string): HTMLElement => el('mw-head', text
 
 /** Starts a night. If there's one put down half way, asks first: only one can be kept. */
 function start(d: Desk, name: string, o: Parameters<typeof button>[2], seed?: number): HTMLButtonElement {
-  let sure = !d.game.kept; const b = button(name, () => { if (!sure) { sure = true; b.querySelector('span')!.textContent = 'Drop the one you kept?'; d.click('deny'); return; } d.click('pick'); d.begin(seed); }, o); return b;
+  const b = button(name, () => { if (d.game.kept && !sure(b, 'Drop the one you kept?')) { d.click('deny'); return; } d.click('pick'); d.begin(seed); }, o); return b;
+}
+/** Asks once more, on the button itself. False the first time; goes back to its old words if you leave it be. */
+function sure(b: HTMLElement, ask: string): boolean {
+  if (b.dataset.sure) return true; const w = b.querySelector('span')!, was = w.textContent; b.dataset.sure = '1'; w.textContent = ask;
+  setTimeout(() => { delete b.dataset.sure; w.textContent = was; }, 4000); return false;
 }
 /** What losing to somebody was worth. */
 const down = (d: Desk, id: string): number => { const m = d.game.save.met[id]; return m ? Run.down(id, m.beaten + m.lost, m.beaten) : 0; };
@@ -79,9 +84,10 @@ function habitLine(t: keyof typeof HABITS, n: number, plus = 0, brief = false): 
   return el(`mw-habitline${full ? ' is-on' : ''}`, el('mw-pips', ...[0, 1, 2].map((i) => h('i', { class: i < n ? 'on' : i < n + plus ? 'on new' : '' }))), text('span', '', ...(brief && full ? ['Completes ', text('b', '', H.name)] : [text('b', '', full ? H.name : H.word), ` ${Math.min(3, n + plus)} of 3${full ? `. ${H.does}` : ''}`])));
 }
 export function pausePage(d: Desk, resume: () => void): HTMLElement {
-  let sure = false; const quit = button('Give up the night', () => { if (!sure) { sure = true; quit.querySelector('span')!.textContent = 'Really? Tap again to go home'; d.click('deny'); return; } d.click('back'); d.game.tonight(null); d.home(); }, { kind: 'bare' });
+  const quit = button('Give up the night', () => { if (!sure(quit, 'Really? It’s gone for good')) { d.click('deny'); return; } d.click('back'); d.game.tonight(null); d.home(); }, { kind: 'bare' });
   const stop = d.game.kept && button('Stop for now', () => { d.click('back'); d.home(); }, { kind: 'bare' }), from = d.game.kept && Run.unpack(d.game.kept)?.leg;
-  return el('mw-page mw-over mw-pausing', el('mw-sheet mw-wide', heading('On the hard shoulder', `${clockText(d.game.clock)}, ${placeName(d.game.sim.leg.spec)}. ¥${yen(d.game.run.cash)}.`), el('mw-cols', d.game.run.parts.length ? build(d) : el('', build(d), under(d)), d.game.run.parts.length ? el('', controls(d), under(d)) : controls(d)), el('mw-foot', button('Drive on', resume, { kind: 'go', icon: Play, auto: true }), stop, quit, library()), from && text('p', 'mw-quiet mw-keeps', `Stopping keeps tonight from ${clockText(from.clock)}, the start of ${from.id === d.game.run.leg.id ? 'this' : 'the last'} road.`)));
+  const out = library(); out.addEventListener('click', (e) => { if (!d.game.kept && !sure(out, 'Really? Tonight is lost')) { e.preventDefault(); d.click('deny'); } });
+  return el('mw-page mw-over mw-pausing', el('mw-sheet mw-wide', heading('On the hard shoulder', `${clockText(d.game.clock)}, ${placeName(d.game.sim.leg.spec)}. ¥${yen(d.game.run.cash)}.${from ? ` If you leave, tonight waits for you at ${clockText(from.clock)}.` : ''}`), el('mw-cols', d.game.run.parts.length ? build(d) : el('', build(d), under(d)), d.game.run.parts.length ? el('', controls(d), under(d)) : controls(d)), el('mw-foot', button('Drive on', resume, { kind: 'go', icon: Play, auto: true }), stop, quit, out)));
 }
 
 // ───────── the choice after a duel ─────────
@@ -107,10 +113,11 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 export function parkingPage(d: Desk): HTMLElement {
   const { run, sim } = d.game, shop = run.shop!, sheet = el('mw-sheet mw-dock');
   const chat = el('mw-chat', text('b', '', shop.chat.who), ...shop.chat.lines.map((l) => text('p', '', l)));
+  const say = (w: string): void => { sheet.querySelector('.mw-said')!.textContent = w; };
   const draw = (said = '', keep = ''): void => {
     const row = (id: string, name: string, does: string, price: number, sold: boolean, extra?: Node, why = ''): HTMLElement => {
       const poor = price > run.cash, off = sold || poor || !!why;
-      const b = h('button', { type: 'button', class: 'mw-buy', 'data-id': id, disabled: off, 'aria-label': `${name}, ¥${yen(price)}${sold ? ', bought' : ''}`, onclick: () => { const out = run.buy(id, sim); if (out) { d.click('buy'); draw(out, id); } } }, sold ? icon(Check, 18) : null, h('span', {}, sold ? 'Got it' : `¥${yen(price)}`));
+      const b = h('button', { type: 'button', class: 'mw-buy', 'data-id': id, 'aria-disabled': String(off), 'aria-label': `${name}, ¥${yen(price)}${sold ? ', bought' : ''}`, onclick: () => { if (off) { d.click('deny'); if (!sold) say(why || `¥${yen(price - run.cash)} short`); return; } const out = run.buy(id, sim); if (out) { d.click('buy'); draw(out, id); } } }, sold ? icon(Check, 18) : null, h('span', {}, sold ? 'Got it' : `¥${yen(price)}`));
       return el(`mw-ware${sold ? ' is-sold' : ''}`, el('mw-ware-text', el('mw-ware-top', text('b', '', name), extra ?? null), text('span', '', why && !sold ? why : poor && !sold ? `${does}. ¥${yen(price - run.cash)} short` : does)), b);
     };
     const c = sim.car, whole = c.body > c.stats.bodyMax - 1;
@@ -122,7 +129,7 @@ export function parkingPage(d: Desk): HTMLElement {
       el('mw-scroll', chat, el('mw-wares', text('h3', '', 'From the boot of a van'), ...parts, row(more.id, more.name, more.does, more.price, more.sold)), el('mw-wares', text('h3', '', 'Kiosk and forecourt'), ...items), shop.rumours.length > 0 && el('mw-rumours', ...shop.rumours.map((r) => text('p', '', r)))),
       el('mw-foot', button('Back on the road', () => { d.click('pick'); d.leave(); }, { kind: 'go', auto: !keep }), h('p', { class: 'mw-said', role: 'status' }, said)));
     const scroll = sheet.querySelector<HTMLElement>('.mw-scroll')!; scroll.scrollTop = top;
-    if (keep) { if (keep === 'more') { const v = sheet.querySelector<HTMLElement>('.mw-wares')!; scroll.scrollTop = v.offsetTop - scroll.offsetTop - 4; } if (keep === 'rumour') sheet.querySelector('.mw-rumours')?.scrollIntoView({ block: 'nearest' }); const was = sheet.querySelector<HTMLButtonElement>(`[data-id="${keep}"]`), next = was?.disabled ? [...sheet.querySelectorAll<HTMLButtonElement>('.mw-buy:not(:disabled)')][0] ?? sheet.querySelector<HTMLElement>('.mw-b-go') : was; next?.focus({ preventScroll: true }); }
+    if (keep) { if (keep === 'more') { const v = sheet.querySelector<HTMLElement>('.mw-wares')!; scroll.scrollTop = v.offsetTop - scroll.offsetTop - 4; } if (keep === 'rumour') sheet.querySelector('.mw-rumours')?.scrollIntoView({ block: 'nearest' }); /* You stay on what you bought: the next press must never buy something else. */ sheet.querySelector<HTMLElement>(`[data-id="${keep}"]`)?.focus({ preventScroll: true }); }
   };
   draw(); return el('mw-page mw-parking', sheet);
 }
@@ -144,9 +151,9 @@ export function garagePage(d: Desk): HTMLElement {
   };
   const carTab = (): HTMLElement => {
     const g = carById(peek), mine = s.cars.includes(peek), paint = s.paint[peek] ?? 0;
-    const pool = PARTS.filter((p) => p.tier === 1 && s.found.includes(p.id));
-    const glove = h('select', { class: 'mw-select', id: 'mw-glove' }, h('option', { value: '' }, 'The pager, and nothing else'), ...pool.map((p) => h('option', { value: p.id, selected: s.glove === p.id }, p.name)));
-    const does = text('p', 'mw-quiet', s.glove ? partById(s.glove)?.does ?? '' : pool.length ? '' : 'Win or buy a grade 1 part and you can start with it here.');
+    const pool = PARTS.filter((p) => p.tier <= gloveGrade(s) && s.found.includes(p.id)).sort((a, b) => b.tier - a.tier);
+    const glove = h('select', { class: 'mw-select', id: 'mw-glove' }, h('option', { value: '' }, 'The pager, and nothing else'), ...pool.map((p) => h('option', { value: p.id, selected: s.glove === p.id }, gloveGrade(s) > 1 ? `${p.name}, grade ${p.tier}` : p.name)));
+    const does = text('p', 'mw-quiet', s.glove ? partById(s.glove)?.does ?? '' : pool.length ? '' : `Win or buy a part of grade ${gloveGrade(s) > 1 ? `${gloveGrade(s)} or less` : 1} and you can start with it here.`);
     glove.addEventListener('change', () => { s.glove = glove.value; does.textContent = partById(s.glove)?.does ?? ''; game.keep(); d.click('pick'); });
     return el('mw-cartab', el('mw-carpick', ...CARS.map((c) => {
       const has = s.cars.includes(c.id), art = carSketch(c.id, has ? c.paints[s.paint[c.id] ?? 0]!.rgb : [0.72, 0.68, 0.58], 92, has ? 'all' : 'pencil');
@@ -204,18 +211,18 @@ export function endPage(d: Desk): HTMLElement {
   const { run, news } = d.game, e = run.ended ?? { how: 'wrecked' as const, at: '0' }, dawn = e.how === 'dawn', last = run.trail[run.trail.length - (dawn && run.trail.length > 1 ? 2 : 1)]?.spec ?? run.night.first;
   const title = dawn ? 'You drove into the morning' : e.how === 'boss' ? `${e.by!.name} takes the night` : `Wrecked on ${last.place === 'bayshore' || last.place === 'inner' ? 'the ' : ''}${last.place === 'touge' ? 'Kirimi Pass' : last.place === 'coast' ? 'the Shiokaze road' : placeName(last)}`;
   const quote = e.blow ? `${e.blow.what}. ${after(e.blow, d.game.save.set.units === 'mph')}.` : e.how === 'boss' ? `“${e.by!.say.won[0]}”` : dawn ? 'Twelve roads, one tank, no sleep.' : ['The tow truck driver has a card. It says 24 hours.', 'Somebody stops. They’ve got a flask and no questions.', 'It’s quieter out here than you’d think.'][run.seed % 3]!;
-  const wide = innerWidth > 760, mw = wide ? Math.min(640, innerWidth * 0.5) : Math.min(420, innerWidth - 52), mh = wide ? innerHeight > 520 ? Math.min(400, innerHeight - 330) : innerHeight - 70 : Math.min(460, innerHeight * 0.5);
+  const flat = innerHeight <= 480 && innerWidth >= 600, wide = innerWidth > 760 || flat, mw = wide ? Math.min(640, innerWidth * 0.5) : Math.min(420, innerWidth - 62), mh = wide ? innerHeight > 520 ? Math.min(400, innerHeight - 330) : innerHeight - 112 : Math.min(290, innerHeight * 0.31);
   const stat = (k: string, v: string): HTMLElement => el('mw-stat', text('span', '', k), text('b', '', v));
   const map = nightMap(run.trail, mw, mh, run.ended, run.clock, run.seed); map.setAttribute('role', 'img'); map.setAttribute('aria-label', `A map of the ${run.trail.length} roads you drove`);
   const names = run.beaten.map((id) => rivalById(id));
-  return el(`mw-page mw-end${dawn ? ' is-dawn' : ''}`, el('mw-sheet mw-ledger', el('mw-map', map, wide && innerHeight > 520 && el('mw-kit', carSketch(run.car, carById(run.car).paints[d.game.save.paint[run.car] ?? 0]!.rgb, 200), el('', text('h3', '', 'On the car'), text('p', '', run.fitted().map((p) => p.name).join(', ') || 'Nothing. Not one part.'), run.habits().length > 0 && text('p', 'mw-trait', run.habits().map((t) => HABITS[t].name).join(', '))))),
+  return el(`mw-page mw-end${dawn ? ' is-dawn' : ''}`, el('mw-sheet mw-ledger', el('mw-ledger-in', el('mw-map', map, wide && innerHeight > 520 && el('mw-kit', carSketch(run.car, carById(run.car).paints[d.game.save.paint[run.car] ?? 0]!.rgb, 200), el('', text('h3', '', 'On the car'), text('p', '', run.fitted().map((p) => p.name).join(', ') || 'Nothing. Not one part.'), run.habits().length > 0 && text('p', 'mw-trait', run.habits().map((t) => HABITS[t].name).join(', '))))),
     el('mw-tale', heading(title, quote),
       // Something always comes home with you.
-      e.by && el('mw-key-got mw-home', stamp([...e.by.jp].slice(0, 2).join(''), 40), el('', text('b', '', `Next time ${e.by.name} starts ${down(d, e.by.id)}% down`), text('span', '', WEAK[e.by.id] ?? ''))),
+      e.by && el('mw-key-got mw-home', stamp([...e.by.jp].slice(0, 2).join(''), 40), el('', text('b', '', `Next time ${e.by.name} starts ${down(d, e.by.id)}% down`), text('span', '', WEAK[e.by.id] ?? ''), news.glove && text('span', '', `And your glovebox takes a grade ${gloveGrade(d.game.save)} part now.`))),
       e.how === 'wrecked' && el('mw-key-got mw-home', icon(Wrench, 26), el('', text('b', '', news.weld ? 'He welds something back on' : 'No room left to weld'), text('span', '', welds(d.game.save.welds)))),
       el('mw-stats', stat('Out until', clockText(run.clock)), stat('Driven', `${run.km.toFixed(1)} km`), stat('Near misses', `${run.near}, best ${run.bestChain} in a row`), stat('Earned', `¥${yen(run.earned)}`)),
       names.length > 0 && el('mw-beaten', ...names.map((r) => el('mw-beaten-one', stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), 34), text('span', '', r.name)))),
       ...news.cars.map((c) => el('mw-key-got', carSketch(c.id, c.paints[0]!.rgb, 96), el('', text('b', '', `New keys: ${c.name}`), text('span', '', `${c.deed}. Done.`)))),
-      news.best && !dawn && text('p', 'mw-quiet', 'Your furthest night yet.'), !dawn && el('mw-goodnight', pagerFace(GOODNIGHT)),
-      el('mw-foot', button('Another night', () => { d.click('pick'); d.begin(); }, { kind: 'go', auto: true }), button('Garage', () => { d.click('page'); d.garage(); }, { kind: 'slip', icon: CarFront }), library()), share(run.seed))));
+      news.best && !dawn && text('p', 'mw-quiet', 'Your furthest night yet.'), !dawn && el('mw-goodnight', pagerFace(GOODNIGHT)), share(run.seed))),
+    el('mw-foot', button('Another night', () => { d.click('pick'); d.begin(); }, { kind: 'go', auto: true }), button('Garage', () => { d.click('page'); d.garage(); }, { kind: 'slip', icon: CarFront }), library())));
 }
