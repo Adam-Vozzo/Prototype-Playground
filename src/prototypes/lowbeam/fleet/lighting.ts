@@ -4,11 +4,13 @@ import { surface } from './mesh';
 // The fleet shares one material. Positions and eye rays stay in car space, so
 // reflections turn with the road and a banked truck keeps the same light rig.
 export function nightMaterial(atlas: THREE.Texture) {
-  return new THREE.ShaderMaterial({
+  const viewport=new THREE.Vector4();
+  const material=new THREE.ShaderMaterial({
     name:'Lowbeam • night traffic',
-    uniforms:{ ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog,THREE.UniformsLib.lights]), stamps:{ value:atlas } },
+    uniforms:{ ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog,THREE.UniformsLib.lights]), stamps:{ value:atlas }, viewport:{ value:viewport } },
     fog:true, lights:true,
     vertexShader: /* glsl */ `
+      uniform vec4 viewport;
       attribute vec4 finish;
       attribute float sheen;
       attribute vec4 traffic;
@@ -38,8 +40,21 @@ export function nightMaterial(atlas: THREE.Texture) {
         vState = vec4(traffic.xyz,coverage.x);
         // Speed is only needed on the wheels. Reuse that channel for the
         // matching lens, keeping roof markers and amber fog lamps steady.
-        if(finish.w == ${surface.turn}.) vState.z=max(0.,sign(position.x)*coverage.y);
+        if(finish.w == ${surface.turn}. || finish.w == ${surface.cluster}.)
+          vState.z=max(0.,sign(position.x)*coverage.y);
         vDetail = vec3(uv,sheen);
+        if(finish.w == ${surface.cluster}.) {
+          // Only widen unresolved rear lenses. Limit the footprint on tiny
+          // mirrors and keep the two sides separate through the fog.
+          float pixel=2.*gl_Position.w/(max(420.,viewport.w)*projectionMatrix[1][1]);
+          float blend=smoothstep(.065,.14,pixel)*smoothstep(.51,.91,normalize(vEye).z);
+          vec2 radius=min(pixel*vec2(1.42,1.30),vec2(.51,.46));
+          vec2 grow=sign(uv)*max(radius-abs(uv),vec2(0.));
+          // Bring the backing just through the individual lenses at range.
+          vec3 offset=vec3(grow,.02+.25*pixel)*blend;
+          gl_Position+=projectionMatrix*viewMatrix*frame*vec4(offset,0.);
+          vDetail=vec3(sign(uv),blend);
+        }
         // Only the lamps around the player are actual scene lights. Keep their
         // hue and direction on close passes, fading to the road sample at range.
         vFixture=vec3(0.);
@@ -153,7 +168,7 @@ export function nightMaterial(atlas: THREE.Texture) {
         vec3 p=vBody;
         int part=int(vFinish.w+.5);
         float lamp=vState.x, brake=vState.y;
-        float sheen=vDetail.z;
+        float sheen=part==${surface.cluster}?.42:vDetail.z;
         vec2 st=vDetail.xy;
         vec3 base=vFinish.rgb;
         float range=length(vEye);
@@ -226,6 +241,12 @@ export function nightMaterial(atlas: THREE.Texture) {
           col=vec3(.012,.02,.031)*shade+defrost+gloss*(.41+.84*edge);
           col+=warm*lamp*ridge(r.y-.16,.09)*.041;
         }
+        if(part==${surface.cluster}) {
+          float core=exp2(-3.3*dot(st,st));
+          vec3 red=vec3(2.75,.016,.005)+brake*vec3(5.34,.14,.036);
+          vec3 amber=vec3(5.6,.88,.034);
+          col+=mix(red,amber,vState.z)*(core*vDetail.z);
+        }
         if(part==${surface.lantern}||part==${surface.lampPrint}) col=base*vec3(1.06,1.04,.91);
         if((part>=${surface.tail}&&part<=${surface.marker})||part==${surface.turn}) {
           // Moulded optical ribs, a darker border and a bright filament.
@@ -256,6 +277,8 @@ export function nightMaterial(atlas: THREE.Texture) {
       }
     `,
   });
+  material.onBeforeRender=renderer=>{ renderer.getCurrentViewport(viewport); };
+  return material;
 }
 
 // A soft rounded footprint plus four denser lobes directly below the tyre patches.

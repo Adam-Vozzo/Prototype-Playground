@@ -1,5 +1,5 @@
 import { coat, Panels, sides, side, up, type Finish, type Point } from './mesh';
-import { badge, plate } from './fascia';
+import { badge, plate, rearCluster } from './fascia';
 import { freightTile } from './atlas';
 import type { Shape } from './dimensions';
 
@@ -123,10 +123,11 @@ function rearBeam(m:Panels,s:Shape) {
     m.patch([xEnd,.809,3.524],[xEnd,.809,3.626],[xEnd,.703,3.626],[xEnd,.703,3.524],coat.turn,side(k));
     for(let i=0;i<3;i++) {
       const x=k*(.709+.167*i);
-      badge(m,1,3.641,x,.744,.161,.18,coat.reflector);
+      if(i!==1) badge(m,1,3.641,x,.744,.161,.18,coat.reflector);
       badge(m,1,3.644,x,.756,.143,.13,i===2?coat.turn:coat.tail);
       badge(m,1,3.645,x,.684,.139,.02,i===0?coat.clear:coat.marker);
     }
+    rearCluster(m,3.641,.876*k,.744,.161,.18);
     badge(m,1,3.700,.887*k,.375,.234,.043,coat.reflector);
   }
   plate(m,s,1,3.573,.704);

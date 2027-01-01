@@ -22,7 +22,7 @@ export function unit(x: number, y: number, z: number): Point {
 export const surface = {
   enamel: 0, plain: 1, glass: 2, metal: 3, print: 4, wheel: 5,
   tail: 6, stop: 7, beam: 8, amber: 9, marker: 10, lantern: 11, plate: 12,
-  corrugated: 13, checker: 14, lampPrint: 15, turn: 16,
+  corrugated: 13, checker: 14, lampPrint: 15, turn: 16, cluster: 17,
 } as const;
 
 // Tint, surface code and gloss. Glass reuses the three tint channels for
@@ -52,6 +52,7 @@ export const coat = {
   amber: [0xff8b20, surface.amber, .34],
   turn: [0xff8b20, surface.turn, .34],
   marker: [0xff1809, surface.marker, .36],
+  cluster: [0x941e13, surface.cluster, .42],
   reflector: [0x941e13, surface.plain, .42],
   clear: [0xc4beb0, surface.metal, .55],
   plate: [0xffffff, surface.plate, .17],

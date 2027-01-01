@@ -9,6 +9,12 @@ export function badge(m:Panels,dir:number,z:number,x:number,y:number,w:number,h:
   m.patch([x-dx,y+h/2,z],[x+dx,y+h/2,z],[x+dx,y-h/2,z],[x-dx,y-h/2,z],f,end(dir),uv);
 }
 
+// The backing of one rear lamp per side doubles as its distant image.
+// UV stores the corner offset in metres so the optical centre stays put.
+export function rearCluster(m:Panels,z:number,x:number,y:number,w:number,h:number) {
+  badge(m,1,z,x,y,w,h,coat.cluster,[-w*.5,h*.5,w*.5,-h*.5]);
+}
+
 export function plate(m:Panels,s:Shape,dir:number,z:number,y:number,x=0) {
   const scale=s.kind===5?1.13:1;
   m.box(x,y,z,.386*scale,.192*scale,.026,coat.seal);
@@ -119,7 +125,6 @@ function tailLights(m:Panels,s:Shape) {
   }
   for(const k of sides) {
     m.box(k*x,y,z+.019,w+.035,h+.034,.044,coat.seal);
-    badge(m,1,z+.043,k*x,y,w+.012,h+.01,coat.reflector);
     if(van||estate) {
       for(const [lo,hi,f] of [
         [-.48,-.26,coat.clear],[-.24,.06,coat.tail],[.084,.275,coat.turn],[.30,.49,coat.tail],
@@ -140,6 +145,7 @@ function tailLights(m:Panels,s:Shape) {
       badge(m,1,z+.047,k*dx,y-h*.34,lens,h*.238,s.kind===2?coat.tail:coat.marker);
       badge(m,1,z+.048,k*dx,y+.027,.012,h-.063,coat.reflector);
     }
+    rearCluster(m,z+.043,k*x,y,w+.012,h+.01);
     // Thin side return keeps the lamps visible as the player draws level.
     const pt=(dz:number,v:number,lift:number):Point=>{
       const x=dz<=0 ? s.w-.064 : Math.max(s.w-.065,width(s,y-.28*h,z-dz));
