@@ -1,4 +1,5 @@
 import { fractions, roadFrame } from '../core/fractions';
+import { SHOULDER } from '../core/leg';
 import { Rng, clamp, lerp } from '../core/rng';
 import type { Body, CarState, DriveInput } from '../core/types';
 import { CAR_WIDTH, DT, type Rig } from './car';
@@ -28,6 +29,8 @@ export interface Manner {
 }
 export const DECENT: Manner = { brave: 0.9, think: 0.1, room: 0.55, line: 0.5, slides: 0, wander: 0.1, keys: false, sight: 3.2 };
 
+/** What it costs to change your mind, per metre, and to use the shoulder. */
+const STICK = 0.4, EDGY = 3;
 const F = roadFrame();
 
 /** Drives a car with the same wheel and pedals a person has. Used by rivals, police and the test pilots. */
@@ -47,7 +50,7 @@ export class Driver {
     if ((this.wait -= dt) <= 0) { this.wait = M.think * this.rng.range(0.7, 1.3); this.look(c, seen); }
 
     // Steering: the sideways push that brings us to `aim` and settles there, undone through what the car adds by itself.
-    const steady = Math.max(4, c.stats.grip * (1 - 0.2 * L.spec.weather.wet) * (1 + 0.26 * (v / 62) ** 2)), most = steady * (1 + (0.3 * 1100) / c.stats.mass);
+    const steady = Math.max(4, c.stats.grip * (1 - 0.2 * c.sky.wet) * (1 + 0.26 * (v / 62) ** 2)), most = steady * (1 + (0.3 * 1100) / c.stats.mass);
     L.at(c.s + v * 0.2, F);
     // Hands act on where the car will be in a tenth of a second.
     const bend = F.curv / Math.max(0.3, 1 - c.d * F.curv), vd = c.vd + (c.ay - v * v * bend) * 0.09, tau = 0.34, far = this.aim - c.d - vd * 0.09, vmax = Math.sqrt(2 * most * 0.42 * Math.abs(far)) + 0.05;
@@ -81,7 +84,7 @@ export class Driver {
 
   private look(c: CarState, seen: Seen[]): void {
     const M = this.manner, L = c.leg, v = Math.max(8, c.speed), me = along(c), two = L.spec.twoWay;
-    const grip = c.stats.grip * (1 - 0.2 * L.spec.weather.wet) * M.brave;
+    const grip = c.stats.grip * (1 - 0.2 * Math.max(c.sky.wet, L.spec.weather.wet)) * M.brave; // it sees the rain it's driving into
     // How fast the road ahead allows: every bend within braking distance.
     let limit = 1e9; const stop = c.stats.brake * 0.72, reachS = (v * v) / (2 * stop) + v * 0.5 + 20;
     const end = L.next.length > 1 ? L.next[this.branch ?? (c.d < 0 ? 0 : 1)]! : L.next[0];
@@ -99,7 +102,10 @@ export class Driver {
     // Out, in, out: wide before the bend, tight through it.
     const near = clamp(1 - bendAt / (v * 1.1 + 12), 0, 1), sharp = clamp(Math.abs(bendK) * v * v / 9, 0, 1);
     const apex = Math.sign(bendK) * lerp(-0.45, 0.7, near) * wall * sharp;
-    const way = this.branch ?? (c.d < 0 ? 0 : 1);
+    // Beside the nose it's too late for the other road: go where you're going, don't lean on it.
+    const way = nose(L, c.s, CAR_WIDTH / 2) > 1 ? (c.d < 0 ? 0 : 1) : this.branch ?? (c.d < 0 ? 0 : 1);
+    // Half on the shoulder there's hardly room between a car and the wall, and no quick way back.
+    const lanesTo = half - SHOULDER - CAR_WIDTH / 2 + 0.2; // measured from the barrier, because the road spreads before a split
     let best = 1e9, pick = c.d, held = 1e9;
     const lanes = forward(L), N = two ? 11 : 13, fork = L.next.length > 1 && c.s > L.length - 420 - (this.branch === null ? 0 : 200);
     // When the first one in the way is behind us: whoever comes after that can be dodged then.
@@ -108,7 +114,7 @@ export class Driver {
     for (let i = 0; i <= N; i++) {
       const d = i === N ? clamp(c.d, -wall, wall) : lerp(-wall, wall, i / (N - 1));
       if (open > 0 && Math.abs(d) < open) continue;
-      let cost = Math.abs(d - c.d) * 0.22 + Math.abs(d - this.aim) * 0.16 + Math.max(0, Math.abs(d) - wall + 0.8) * 5;
+      let cost = Math.abs(d - c.d) * 0.22 + Math.abs(d - this.aim) * (fork ? 0.16 : STICK) + Math.max(0, Math.abs(d) - wall + 0.8) * 5 + Math.max(0, Math.abs(d) - lanesTo) * EDGY;
       if (sharp > 0.1) cost += Math.abs(d - apex) * 0.4 * M.line;
       if (this.wish !== null) cost += Math.abs(d - this.wish) * this.wishWeight;
       if (fork) {
@@ -125,7 +131,7 @@ export class Driver {
         if (gap < -(q.l + 4.4) / 2 - 1.5 && close > -2) continue;
         const beside = Math.abs(gap) < (q.l + 4.4) / 2 + 1.5;
         if (beside) { // don't turn into someone alongside
-          const lo = Math.min(d, c.d), hi = Math.max(d, c.d); if (lat > lo - half - 0.15 && lat < hi + half + 0.15 && Math.abs(lat - c.d) > half - 0.2) cost += 14; continue;
+          const lo = Math.min(d, c.d), hi = Math.max(d, c.d); if (lat > lo - half - 0.15 && lat < hi + half + 0.15 && Math.abs(lat - c.d) > half - 0.2) { cost += 14; block = Math.min(block, Math.max(4, q.v - 6)); } continue; // if it has to be there, drop back first
         }
         if (nose_ < 0 || close < 0.5) { if (nose_ > 0 && nose_ < 6 && Math.abs(lat - d) < half) cost += 0.4; continue; }
         const t = nose_ / close; if (t > M.sight) continue;

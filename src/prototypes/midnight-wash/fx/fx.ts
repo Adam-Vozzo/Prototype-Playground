@@ -3,6 +3,7 @@ import { trafficLamps, type CarModel } from '../cars/cars';
 import { LAMPS } from '../core/leg';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { CarState, PlaceId, RoadFrame, SimEvent } from '../core/types';
+import { weatherNow } from '../core/weather';
 import { lampLit, shared } from '../paint/materials';
 import { crossings } from '../world/road/layout';
 import type { Sim } from '../sim/sim';
@@ -35,6 +36,10 @@ export class Fx {
   private q = new Spec(); private p: Point = { s: 0, d: 0, h: 0 }; private f = {} as RoadFrame; private v = new THREE.Vector3();
   private t = 0; private simTime = -1; private rivalId = ''; private debt = new Float32Array(64); private view = new Float32Array(5); private eaves: { s: number; h: number; o: number; a: number }[] = []; private eavesOf: CarState['leg'] | null = null; private turn = 0;
   private glowYou = 0; private glowThem = 0; private gold = 0; private punch = 0; private pop = 0; private steam = 0; private beam = 0; private dare = 0; private rush = 0;
+  /** The last knock, from the frame of the blow: `t` counts the game's own (slowed) seconds, below 0 there is none. */
+  private crash = { t: -1, what: 0, s: 0, d: 0, h: 0, side: 1, seed: 0 };
+  /** What was hit in this step, and whether it was the end. */
+  private touch = { what: -1, s: 0, d: 0, h: 0, side: 1 }; private fatal = false; private mine: CarModel | null = null;
   private swish = { t: 1, side: 1, power: 0, chain: 0, seed: 0.3 }; private blot = { t: 9, win: true, seed: 0 };
 
   constructor() {
@@ -53,24 +58,27 @@ export class Fx {
   /** How many to throw this frame for a steady `rate` a second. `slot` keeps the change. */
   private due(slot: number, rate: number, dt: number): number { const n = (this.debt[slot] = this.debt[slot]! + rate * dt); const w = Math.floor(n); this.debt[slot] = n - w; return Math.min(w, 6); }
 
-  update(sim: Sim, you: CarModel, rival: CarModel | null, camera: THREE.PerspectiveCamera, dt: number): void {
-    const c = sim.car, r = sim.rival, W = c.leg.spec.weather, eye = this.v.setFromMatrixPosition(camera.matrixWorld), size = this.calm ? 0.75 : 1;
+  update(sim: Sim, you: CarModel, rival: CarModel | null, camera: THREE.PerspectiveCamera, dt: number, rate = 1): void {
+    // Everything here keeps the game's time, so what's in the air hangs when the road slows down. Shapes are still redrawn 12 times one of your seconds.
+    dt *= rate; const twos = TWOS / clamp(rate, 0.2, 1);
+    const c = sim.car, r = sim.rival, W = weatherNow(sim), eye = this.v.setFromMatrixPosition(camera.matrixWorld), size = this.calm ? 0.75 : 1;
     this.t += dt; fxUniforms.uFrame.value = Math.floor(this.t * TWOS); fxUniforms.uAspect.value = camera.aspect;
-    if (sim.time !== this.simTime && JUICE) { this.simTime = sim.time; for (const e of sim.events) this.event(e, sim, you, size); }
+    if (sim.time !== this.simTime && JUICE) { this.simTime = sim.time; this.touch.what = -1; this.fatal = false; for (const e of sim.events) if (e.t === 'wrecked') this.fatal = true; for (const e of sim.events) this.event(e, sim, you, size); }
     const open = 1 - shared.uTunnel.value; this.solid.begin(); this.light.begin();
     if (dt > 0) {
       this.tyres(c, you, 0, size, dt); if (r && rival) this.tyres(r, rival, 8, size, dt);
-      this.engine(c, 16, size, dt);
+      if (this.crash.t < 0) this.engine(c, 16, size, dt);
       this.scrape(c, dt);
       if (W.rain * open > 0.1) this.rings(c, W.rain, dt);
     }
     // Drawn afresh every frame, so these are there on a paused one too.
     this.spray(sim, you, rival, W.wet, W.rain * open, size, dt); if (W.rain * open > 0.1) this.drips(c, W.rain);
-    this.solid.step(dt, eye, c.vs, c.vd, TWOS); this.light.step(dt, eye, c.vs, c.vd, TWOS);
+    this.wreckage(c, you, size, dt);
+    this.solid.step(dt, eye, c.vs, c.vd, twos); this.light.step(dt, eye, c.vs, c.vd, twos);
     this.lamps(sim, you, rival, W.rain, W.fog, open, eye, dt);
     this.exhaust(c, you, dt); if (r && rival && r.boosting) this.flame(r, rival, 0);
     this.slip(sim); this.moths(c, W.rain);
-    const w = WIND[c.leg.spec.place]; this.air.carry(w[0] * (1 - W.rain * 0.8) * open, w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9]);
+    const w = WIND[c.leg.spec.place]; this.air.carry(w[0] * (1 - W.rain * 0.8) * open, w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], dt);
     this.ahead(sim, camera); this.air.clearing(this.view[0]!, this.view[1]!, this.view[2]!, this.view[3]!);
     this.air.update(camera, clamp(W.rain * 1.05, 0, 1) * open * (this.calm ? 0.55 : 1), c.s - 5, c.d, 1.2, dt);
     this.picture(sim, camera, dt);
@@ -82,8 +90,8 @@ export class Fx {
   private event(e: SimEvent, sim: Sim, you: CarModel, size: number): void {
     const c = sim.car, L = c.leg;
     switch (e.t) {
-      case 'wall': this.hit(c, e.s, e.d + e.side * 0.92, 0.55, e.side, e.power, size, true); break;
-      case 'bump': this.hit(c, e.s + (e.power > 0.13 ? 1.7 : 0), e.d + e.side * 0.95, 0.75, e.side, e.power, size, false); break;
+      case 'wall': this.contact(WALL, e.s, e.d, 0.6, e.side); this.hit(c, e.s, e.d + e.side * 0.92, 0.55, e.side, e.power, size, true); break;
+      case 'bump': this.met(sim, e.id, e.s, e.d, e.side); this.hit(c, e.s + (e.power > 0.13 ? 1.7 : 0), e.d + e.side * 0.95, 0.75, e.side, e.power, size, false); break;
       case 'near': {
         const n = Math.min(e.chain, 5), w = this.swish; w.t = 0; w.side = e.side; w.power = clamp(0.4 + e.power * 0.4 + n * 0.09, 0, 1); w.chain = n; w.seed = 0.15 + R() * 0.8;
         // The air between the two cars, and what it tears off the road.
@@ -97,7 +105,7 @@ export class Fx {
         for (let i = 0; i < 9; i++) { const p = this.on(c, spread(0.8), 0.25, 2.2); this.solid.add(this.q.at(L, p.s, p.d, p.h).go(c.vs * 0.86 - R() * 3, spread(5), R() * 1.2).look(S.PUFF, 0.26 * size, 3, 0.4 + R() * 0.2, 0.8).tint(0.95, 0.9, 0.92).feel(0.3)); }
       } break;
       case 'slide': if (e.on) for (let i = 0; i < 4; i++) this.puff(c, you.points.tyres[2 + (i & 1)], (0.75 + i * 0.1) * size, 0.95, i * 0.045);
-        else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.018, L.spec.weather.wet > 0.4); } }
+        else if (e.time > 0.8) { const n = Math.min(18, 6 + e.time * 5); for (let i = 0; i < n; i++) { const p = this.on(c, spread(0.8), 0.15, 1.6); this.drop(p, c, spread(4), 1.5 + R() * 2.5, 0.018, shared.uWet.value > 0.4); } }
         break;
       case 'overheat': this.steam = 1.6; for (let i = 0; i < 8; i++) this.vapour(c, 0.95, 0.9, 1.4 * size, 0.8, i * 0.02); break;
       case 'flash': this.beam = 1; break;
@@ -106,12 +114,12 @@ export class Fx {
         if (e.phase === 'win') this.splash(c, size); break;
       case 'pass': if (e.you) { for (const side of [-1, 1]) for (let i = 0; i < 4; i++) this.light.add(this.q.at(L, c.s + 2 - i, c.d + side * 1.2, 0.3 + i * 0.3).go(c.vs * 0.5, side * 0.8, 0).look(S.SWISH, 0.07, 1.3, 0.28, 0.7).tint(1.5, 1.2, 0.9).feel(0.5, 0, 0, 0.12)); this.rush = Math.max(this.rush, 0.6); } break;
       case 'kick': this.rush = Math.max(this.rush, 0.35 + e.power * 0.5); if (e.why !== 'boost') this.pop = 0.12 + 0.1 * e.power; break;
-      case 'joint': if (L.spec.weather.wet > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.015, true); } break;
+      case 'joint': if (shared.uWet.value > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.015, true); } break;
       case 'challenge': this.dare = 0.6; break;
       case 'guard': this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.7).go(c.vs, c.vd, 0).look(S.STAR, 1.5 * size, 0.7, 0.18).tint(0.35, 0.9, 1.5)); break;
       case 'round': this.gold = 1; this.blot.t = 0.25; this.blot.win = true; this.blot.seed = R(); break;
       case 'cooled': for (let i = 0; i < 4; i++) this.vapour(c, 0.95, 0.95, 0.9 * size, 0.5, i * 0.04); break;
-      case 'wrecked': this.hit(c, c.s + 1.5, c.d, 0.7, 1, 1, size * 1.3, false); for (let i = 0; i < 16; i++) this.vapour(c, 0.2, 0.24, 1.8, 1.6, i * 0.05); break;
+      case 'wrecked': this.wreck(c, size); break;
     }
   }
   /** A near-miss chain warms from lamplight through gold to ember red. */
@@ -119,14 +127,65 @@ export class Fx {
 
   /** Metal against something hard. Every number below comes from `power`. */
   private hit(c: CarState, s: number, d: number, h: number, side: number, power: number, size: number, wall: boolean): void {
-    const L = c.leg, V = Math.max(8, c.vs), n = Math.round((5 + power * 34) * (this.calm ? 0.5 : 1));
-    this.light.add(this.q.at(L, s, d - side * 0.05, h).go(V * 0.92, 0, 0).look(S.STAR, (0.4 + power * 1.25) * size, 0.45, 0.12 + power * 0.07).tint(1.9, 0.8, 0.22));
+    const L = c.leg, V = Math.max(8, c.vs), n = Math.round((5 + power * 34) * (this.calm ? 0.5 : 1)), far = this.fatal || this.crash.t >= 0 ? 1 : 0;
+    this.q.at(L, s, d - side * 0.05, h).go(V * 0.92, 0, 0).look(S.STAR, (0.4 + power * 1.25) * size, 0.45, 0.12 + power * 0.07).tint(1.9, 0.8, 0.22); this.q.glow = 0.3 * far; this.light.add(this.q); // `far`: the last knock, which never throws anything over your car
     for (let i = 0; i < n; i++) {
-      const fast = R(); this.light.add(this.q.at(L, s + spread(0.3), d - side * 0.08, h + spread(0.25)).go(V * (0.45 + 0.6 * fast), -side * (0.6 + R() * (3 + power * 6)), 0.6 + R() * (2.2 + power * 4.2))
-        .look(S.SPARK, 0.011 + 0.012 * R() + power * 0.008, 0.6, 0.28 + R() * (0.3 + power * 0.5)).tint(1.9, 0.62 + R() * 0.3, 0.12).feel(1.1, 13, 0.46, 0.028));
+      const fast = R(); this.q.at(L, s + spread(0.3), d - side * 0.08, h + spread(0.25)).go(V * (0.45 + 0.6 * fast), -side * (0.6 + R() * (3 + power * 6)), 0.6 + R() * (2.2 + power * 4.2))
+        .look(S.SPARK, 0.011 + 0.012 * R() + power * 0.008, 0.6, 0.28 + R() * (0.3 + power * 0.5)).tint(1.9, 0.62 + R() * 0.3, 0.12).feel(1.1, 13, 0.46, 0.028); this.q.glow = 0.3 * far; this.light.add(this.q);
     }
-    const chips = Math.round(2 + power * 9); for (let i = 0; i < chips; i++) { const pale = R() < 0.5 && wall; this.solid.add(this.q.at(L, s + spread(0.5), d - side * 0.1, h + spread(0.3)).go(V * (0.6 + R() * 0.35), -side * (0.5 + R() * 3.5), 1.5 + R() * 3.5).look(S.CHIP, 0.03 + R() * 0.045, 1, 0.7 + R() * 0.5).tint(pale ? 0.6 : 0.95, pale ? 0.6 : 0.92, pale ? 0.66 : 0.86).feel(0.9, 14, 0.35)); }
-    const dust = Math.round(1 + power * 7); for (let i = 0; i < dust; i++) this.solid.add(this.q.at(L, s - R() * 1.6, d - side * 0.45, 0.3 + R() * 0.6).go(V * (0.55 + 0.25 * R()), -side * R() * 2, 0.6 + R()).look(S.PUFF, (0.2 + power * 0.22) * size, 3, 0.35 + R() * 0.4, 0.8).tint(0.8, 0.78, 0.8).feel(0.35));
+    const chips = Math.round(2 + power * 9); for (let i = 0; i < chips; i++) { const pale = R() < 0.5 && wall; this.q.at(L, s + spread(0.5), d - side * 0.1, h + spread(0.3)).go(V * (0.6 + R() * 0.35), -side * (0.5 + R() * 3.5), 1.5 + R() * 3.5).look(S.CHIP, 0.03 + R() * 0.045, 1, 0.7 + R() * 0.5).tint(pale ? 0.6 : 0.95, pale ? 0.6 : 0.92, pale ? 0.66 : 0.86).feel(0.9, 14, 0.35); this.q.glow = 0.02 * far; this.solid.add(this.q); }
+    const dust = Math.round(1 + power * 7); for (let i = 0; i < dust; i++) { this.q.at(L, s - R() * 1.6, d - side * 0.45, 0.3 + R() * 0.6).go(V * (0.55 + 0.25 * R()), -side * R() * 2, 0.6 + R()).look(S.PUFF, (0.2 + power * 0.22) * size, 3, 0.35 + R() * 0.4, 0.8).tint(0.8, 0.78, 0.8).feel(0.35); this.q.glow = -0.05 * far; this.solid.add(this.q); }
+  }
+
+  private contact(what: number, s: number, d: number, h: number, side: number): void { const T = this.touch; T.what = what; T.s = s; T.d = d; T.h = h; T.side = side; }
+  private met(sim: Sim, id: number, s: number, d: number, side: number): void {
+    const front = s > sim.car.s + 1.2; let what = front ? BACK : SIDE;
+    for (const t of sim.traffic) if (id && t.id === id) { if (t.dir < 0) what = HEAD; else if (front && (t.kind === 'truck' || t.kind === 'bus')) what = LORRY; }
+    this.contact(what, s + (front ? 0.1 : 0), d, what === LORRY ? 0.95 : 0.7, side);
+  }
+  /** The blow that ends the night, on its own frame: one hard mark where it landed, then whatever broke, thrown the way it would go. */
+  private wreck(c: CarState, size: number): void {
+    const L = c.leg, T = this.touch, K = this.crash; if (T.what < 0) this.contact(BACK, c.s + 2.1, c.d, 0.7, 1);
+    const flank = T.what === WALL || T.what === SIDE; // from behind, a blow along the side is seen at the front corner
+    K.t = 0; K.what = T.what; K.s = T.s - c.s + (flank ? 1.6 : 0); K.d = T.d - c.d; K.h = T.h + (flank ? 0.3 : 0); K.side = T.side; K.seed = R();
+    this.trails.drop(0, 2); this.swish.t = 9; this.glowYou = this.rush = this.pop = this.punch = this.steam = 0;
+    const B = BLOWS[K.what]!, V = c.vs, few = this.calm ? 0.45 : 1, soft = this.calm ? 0.6 : 1, wall = K.what === WALL, open = flank;
+    // Pigment on the road under it.
+    this.solid.add(this.q.at(L, T.s - 0.4, T.d - (wall ? T.side * 0.9 : 0), 0.04).go(V * 0.9, 0, 0).look(S.SHEET, B.ink * size, 1.3, 0.75, 0.75).tint(0.03, 0.05, 0.17));
+    for (let i = Math.round(B.glass * few); i > 0; i--) {
+      // Glass leaves both ways past the car from a nose-on blow, and off the wall from a glancing one.
+      const way = open ? -T.side : i & 1 ? 1 : -1, C = B.hues[i % B.hues.length]!, out = 0.8 + R() * R() * 6.5;
+      this.solid.add(this.q.at(L, T.s + spread(0.25), T.d + (open ? 0 : way * R() * 1.2), T.h + 0.2 + spread(0.4)).go(V * (0.72 + 0.28 * R()) + B.throw * R(), way * out * soft, (1.5 + R() * 6.5) * soft).look(S.GLASS, (0.055 + R() * R() * 0.12) * size, 1, 1 + R() * 0.9).tint(C[0]!, C[1]!, C[2]!).feel(2.2, 10, 0.28));
+    }
+    for (let i = Math.round(B.sparks * few); i > 0; i--) {
+      const way = open ? -T.side : i & 1 ? 1 : -1, fast = R(); this.q.at(L, T.s + spread(0.3), T.d + (open ? 0 : way * (0.4 + R() * 0.8)), T.h + spread(0.35)).go(V * (0.6 + 0.35 * R()) + (wall ? 9 * fast : 0), way * (2.5 + fast * 11) * soft, (1 + R() * 8) * soft)
+        .look(S.SPARK, 0.012 + 0.016 * R(), 0.6, 0.5 + R() * 0.7).tint(1.9, 0.6 + R() * 0.35, 0.14).feel(1.3, 9, 0.4, 0.034); this.q.glow = 0.3; this.light.add(this.q);
+    }
+    for (let i = Math.round(B.cloud * few); i > 0; i--) {
+      const way = open ? -T.side : i & 1 ? 1 : -1, t = B.dust; this.q.at(L, T.s - R() * (wall ? 1.6 : 0.4), T.d + way * (open ? 0.2 : 0.5 + R() * 0.7), 0.3 + R() * (K.what === HEAD ? 0.9 : 0.4)).go(V * (wall ? 0.6 + 0.5 * R() : 0.95), way * (0.8 + R() * 3), 0.5 + R() * 1.4)
+        .look(S.PUFF, (0.3 + R() * 0.24) * size, 3, 0.7 + R() * 0.5, 0.85).tint(t[0]!, t[1]!, t[2]!).feel(0.6); this.q.glow = -0.05; this.solid.add(this.q);
+    }
+  }
+  /** While the car slews to a halt and the words come up: the mark dries, the bonnet steams, the last lamp gives out. */
+  private wreckage(c: CarState, you: CarModel, size: number, dt: number): void {
+    const K = this.crash; this.mine = you; if (K.t < 0) return;
+    const B = BLOWS[K.what]!, L = c.leg, u = K.t / 0.13;
+    if (u < 1) {
+      // Dark strokes first and wider, the bright ones on top. Reduced motion keeps only the dark, smaller.
+      const way = K.what === WALL || K.what === SIDE ? (K.side > 0 ? 0.42 : 0.08) : 0.25, s = c.s + K.s, d = c.d + K.d, C = B.mark;
+      this.solid.draw(S.BURST, L, s, d, K.h, B.size * (this.calm ? 0.75 : 1.12), 0, 0, 0, 0.025, 0.035, 0.12, this.calm ? 0.6 : 0.92, way + 1.013 + Math.floor(K.seed * 20), u, B.lean);
+      if (!this.calm) this.solid.draw(S.BURST, L, s, d, K.h, B.size * 0.92, 0, 0, 0, C[0]!, C[1]!, C[2]!, 0.95, way + Math.floor(K.seed * 20), u, B.lean);
+    }
+    K.t += dt;
+    const t = K.t, side = Math.sin(K.seed * 40) > 0 ? 1 : -1;
+    if (t > 0.1 && t < 3) for (let n = this.due(18, 34 * smooth(0.1, 0.3, t) * smooth(3, 2, t) * (this.calm ? 0.6 : 1), dt); n > 0; n--) {
+      // Out from under the bonnet's edges, up, and away on whatever air there is.
+      const e = R() < 0.6 ? side : -side, p = this.on(c, e * (0.35 + R() * 0.45), 0.85, -1.3 + spread(0.5)), dark = R() < 0.16;
+      this.q.at(L, p.s, p.d, p.h).go(c.vs * 0.94, c.vd * 0.8 + e * (0.5 + R() * 0.8) + side * 0.5, 1.1 + R() * 0.9).look(S.PUFF, (0.2 + R() * 0.12) * size, 3.4, 0.9 + R() * 0.7, dark ? 0.5 : 0.9).tint(dark ? 0.4 : 1.9, dark ? 0.44 : 2, dark ? 0.55 : 2.2).feel(1.6); this.q.glow = -0.05; this.solid.add(this.q);
+    }
+    // The lamps left alive stutter and go. With reduced motion they only fade.
+    let on = 1; if (this.calm) on = smooth(0.9, 0.2, t); else for (let i = 0; i < DYING.length; i += 2) if (t > DYING[i]!) on = DYING[i + 1]!;
+    you.power = on; shared.uBeam.value *= on;
   }
 
   /** Winning: a held breath let go. Water thrown out in a crown, ink opening behind it, one slow second long. */
@@ -151,13 +210,13 @@ export class Fx {
   }
 
   private tyres(c: CarState, m: CarModel, slot: number, size: number, dt: number): void {
-    const wet = c.leg.spec.weather.wet, T = m.points.tyres, hard = c.braking && c.ax < -13 && c.speed > 12 ? 0.4 : 0, I = Math.max(c.slide * smooth(7, 20, c.speed), hard, (c.bite - 0.86) * 2 * smooth(12, 24, c.speed));
+    const wet = shared.uWet.value, T = m.points.tyres, dead = slot === 0 && this.crash.t >= 0 && this.crash.t < 2 ? 0.8 * smooth(1, 4, c.speed) : 0, hard = c.braking && c.ax < -13 && c.speed > 12 ? 0.4 : 0, I = Math.max(dead, c.slide * smooth(7, 20, c.speed), hard, (c.bite - 0.86) * 2 * smooth(12, 24, c.speed));
     if (I > 0.14) {
       const n = this.due(slot, 27 * I * lerp(1, 0.4, wet) * (this.calm ? 0.6 : 1), dt);
       for (let i = 0; i < n; i++) this.puff(c, T[2 + ((this.debt[slot + 1]! += 1) & 1)] ?? T[0], size * (0.45 + 0.75 * I) * lerp(1, 0.75, wet), (0.3 + 0.65 * I) * lerp(1, 0.6, wet));
       // Rubber stays on the road.
       const a = clamp(I * 1.1, 0, 1) * lerp(0.8, 0.5, wet);
-      for (let i = hard && I === hard ? 0 : 2; i < 4; i++) { const t = T[i]; if (!t) continue; const p = this.on(c, t.x, 0, t.z); this.marks.drag(slot * 10 + i, c.leg, p.s, p.d, 0.018, 0.2 + 0.1 * Math.abs(Math.sin(c.yaw)), 0, 0.045, 0.04, 0.1, Math.min(1, a * 1.25), this.t); }
+      for (let i = (hard && I === hard) || dead ? 0 : 2; i < 4; i++) { const t = T[i]; if (!t) continue; const p = this.on(c, t.x, 0, t.z); this.marks.drag(slot * 10 + i, c.leg, p.s, p.d, 0.018, 0.2 + 0.1 * Math.abs(Math.sin(c.yaw)), 0, 0.045, 0.04, 0.1, Math.min(1, a * 1.25), this.t); }
     }
   }
 
@@ -249,11 +308,11 @@ export class Fx {
     // Paint leaves along the car's own back, then bends to follow the road: that's what draws the curve in a slide.
     // When the car slips the other way than its tail points, or barely grips a wet road, that bend would double back as a hook: ease it out.
     const back = -Math.sin(k.yaw), agree = smooth(-2.5, 0.5, -k.vd * Math.sign(back)) * 0.6 * (1 - 0.6 * k.leg.spec.weather.wet);
-    this.trails.lamp(i, k.leg, p.s, p.d, p.h, power * JUICE, warm, k.vs, hold, life, 0.09, back * agree * k.speed * (1 - hold) * (0.4 + k.slide * 1.3) + k.vd * hold * 0.8 + Math.sign(t.x) * 0.8 * (1 - 0.7 * k.slide), 0.3 * smooth(12, 50, k.speed) + (k.braking ? 0.25 : 0), eye, dt);
+    this.trails.lamp(i, k.leg, p.s, p.d, p.h, power * JUICE, warm, k.vs, hold, life, 0.09, back * agree * k.speed * (1 - hold) * (0.4 + k.slide * 1.3) + k.vd * hold * 0.8 + Math.sign(t.x) * 0.8 * (1 - 0.7 * k.slide), i < 2 && this.crash.t >= 0 ? 0 : 0.3 * smooth(12, 50, k.speed) + (k.braking ? 0.25 : 0), eye, dt);
   }
   private lamps(sim: Sim, you: CarModel, rival: CarModel | null, rain: number, fog: number, open: number, eye: THREE.Vector3, dt: number): void {
     const c = sim.car, r = sim.rival, T = this.trails; T.begin(); this.gold = Math.max(0, this.gold - dt / 1.8);
-    const g = Math.max(this.want(c), this.gold); this.glowYou = damp(this.glowYou, g, g > this.glowYou ? 0.07 : 0.45, dt);
+    const g = this.crash.t < 0 ? Math.max(this.want(c), this.gold) : 0; this.glowYou = damp(this.glowYou, g, g > this.glowYou ? 0.07 : 0.45, dt);
     for (let j = 0; j < 2; j++) this.tail(j, c, you, j, this.glowYou, Math.max(c.boosting ? 0.45 : 0, this.gold), 0.84, 0.3 + 0.55 * this.glowYou, eye, dt);
     if (r && rival) {
       if (r.id !== this.rivalId) { this.rivalId = r.id; T.drop(2, 4); }
@@ -313,13 +372,13 @@ export class Fx {
 
   /** Thin lines of air peeling off the car in front: you're in its shadow. */
   private slip(sim: Sim): void {
-    const c = sim.car; if (c.draft < 0.12) return;
+    const c = sim.car; if (c.draft < 0.12 || this.crash.t >= 0) return;
     let best = 1e9, d = 0, w = 1.75, top = 1.2, len = 4.4;
     for (const t of sim.traffic) { const g = t.s - c.s; if (t.leg === c.leg && t.dir > 0 && g > 2 && g < 40 && Math.abs(t.d - c.d) < 2.2 && g < best) { best = g; d = t.d; w = t.width; len = t.length; top = t.kind === 'truck' || t.kind === 'bus' ? 2.7 : 1.35; } }
     const r = sim.rival; if (r && r.leg === c.leg) { const g = r.s - c.s; if (g > 2 && g < 40 && g < best && Math.abs(r.d - c.d) < 2.2) { best = g; d = r.d; w = 1.75; len = 4.3; top = 1.2; } }
     if (best > 1e8) return;
     // They start on its shoulders and slide apart over your bonnet: gone before your nose, or past your doors, never on the glass.
-    const room = Math.max(0.8, best - len / 2 - 0.6), n = this.calm ? 4 : 8, back = 1 - 0.55 * c.leg.spec.weather.rain;
+    const room = Math.max(0.8, best - len / 2 - 0.6), n = this.calm ? 4 : 8, back = 1 - 0.55 * shared.uRain.value;
     for (let i = 0; i < n; i++) {
       const u = (this.t * (1.5 + (i % 3) * 0.35) + i * 0.381) % 1, side = i & 1 ? 1 : -1, low = (i * 0.43) % 1, x = side * w * (0.46 + 0.1 * low), h = 0.4 + low * (top - 0.35), L = Math.min(room, 1.4 + 2.2 * u);
       const s = c.s + best - len / 2 - u * (room - L * 0.5); this.light.draw(S.AIR, c.leg, s, lerp(d + x, c.d + x * 1.95, u), h * (1 - 0.2 * u), 0.2 + 0.2 * u, -L, x * 0.55 * u, 0.08, 0.6, 0.72, 0.9, Math.sin(3.1416 * u) * 0.85 * c.draft * back, (i * 0.618) % 1);
@@ -338,13 +397,15 @@ export class Fx {
     this.swish.t += dt; this.blot.t += dt; this.rush = damp(this.rush, c.boosting ? 0.8 : smooth(0.9, 1.06, c.speed / c.stats.top) * 0.3, c.boosting ? 0.25 : 0.4, dt);
     if (this.calm) return;
     const vx = this.view[0]!, vy = this.view[1]!, me = this.view[4]!, fr = fxUniforms.uFrame.value;
-    const n = Math.round(this.rush * 24);
-    for (let i = 0; i < n; i++) {
+    const many = this.rush * 24;
+    for (let i = 0; i < many; i++) {
+      // Each stroke runs outwards along its own line, a little further every frame, and dries before it starts again somewhere else. Only its bristles are redrawn on twos.
+      const run = this.t / (0.34 + 0.2 * noise(i, 3)) + noise(i, 9), id = Math.floor(run) % 997, u = run - Math.floor(run), wet = Math.min(1, u / 0.2) * Math.min(1, (1 - u) / 0.35) * Math.min(1, many - i);
       // Mostly to the sides, some above, none straight below: that's road.
-      const n0 = noise(i, fr) * 2 - 1, a = (i & 1 ? 0 : Math.PI) + (i & 1 ? 1 : -1) * (n0 * Math.abs(n0) * 1.2 + 0.22), dx = Math.cos(a), dy = Math.sin(a);
-      const R0 = Math.min(((dx > 0 ? ax : -ax) - vx) / (dx || 1e-3), ((dy > 0 ? ay : -ay) - vy) / (dy || 1e-3)), from = R0 * (0.6 + 0.22 * noise(i + 50, fr)), move = ((this.t * TWOS) % 1) * 0.05;
-      const x0 = vx + dx * (from + move), x1 = vx + dx * R0 * 1.06; if (vy + dy * R0 < 0.05 && Math.min(x0, x1) < me + 0.5 && Math.max(x0, x1) > me - 0.5) continue; // never across your own car
-      g.stroke(S.SPEED, vx + dx * (from + move), vy + dy * (from + move), vx + dx * R0 * 1.06, vy + dy * R0 * 1.06, 0.012 + 0.055 * noise(i + 90, fr) ** 2 * (0.4 + this.rush), noise(i + 7, fr), 0, 1.25, 1.2, 1.15, 0.2 + 0.38 * this.rush);
+      const n0 = noise(i, id) * 2 - 1, a = (i & 1 ? 0 : Math.PI) + (i & 1 ? 1 : -1) * (n0 * Math.abs(n0) * 1.2 + 0.22), dx = Math.cos(a), dy = Math.sin(a);
+      const R0 = Math.min(((dx > 0 ? ax : -ax) - vx) / (dx || 1e-3), ((dy > 0 ? ay : -ay) - vy) / (dy || 1e-3)), from = R0 * (0.54 + 0.16 * noise(i + 50, id) + u * (0.1 + 0.16 * u));
+      const x0 = vx + dx * from, x1 = vx + dx * R0 * 1.06; if (vy + dy * R0 < 0.05 && Math.min(x0, x1) < me + 0.5 && Math.max(x0, x1) > me - 0.5) continue; // never across your own car
+      g.stroke(S.SPEED, x0, vy + dy * from, x1, vy + dy * R0 * 1.06, 0.012 + 0.055 * noise(i + 90, id) ** 2 * (0.4 + this.rush), noise(i + 7, id) + 0.005 * noise(i, fr), 0, 1.25, 1.2, 1.15, (0.2 + 0.38 * this.rush) * wet * 1.25);
     }
     const w = this.swish; if (w.t < 0.24) {
       const u = w.t / 0.24, many = 2 + Math.min(3, w.chain >> 1), C = w.chain < 2 ? PALE : w.chain < 4 ? AMBER : PINK;
@@ -361,11 +422,27 @@ export class Fx {
     }
   }
 
-  clear(): void { this.solid.clear(); this.light.clear(); this.trails.clear(); this.marks.clear(); this.air.clear(); this.swish.t = this.blot.t = 9; this.gold = this.punch = this.pop = this.steam = this.rush = this.glowYou = this.glowThem = 0; this.rivalId = ''; }
+  clear(): void { this.solid.clear(); this.light.clear(); this.trails.clear(); this.marks.clear(); this.air.clear(); this.swish.t = this.blot.t = 9; this.gold = this.punch = this.pop = this.steam = this.rush = this.glowYou = this.glowThem = 0; this.rivalId = ''; this.crash.t = this.touch.what = -1; if (this.mine) this.mine.power = 1; this.mine = null; }
   dispose(): void { this.solid.dispose(); this.light.dispose(); this.trails.dispose(); this.marks.dispose(); this.air.dispose(); disposeLayers(); }
 }
 const vp = new THREE.Vector3(), spotP = [0, 0, 0];
 const PALE = [0.95, 0.68, 0.42], AMBER = [1.15, 0.68, 0.22], PINK = [1.15, 0.26, 0.28];
+/** What ended the night. */
+const WALL = 0, BACK = 1, LORRY = 2, HEAD = 3, SIDE = 4;
+const CLEAR = [0.75, 0.95, 1.1], RED = [1.3, 0.16, 0.12], AMBER_GLASS = [1.3, 0.62, 0.14];
+/**
+ * How each blow is painted: the mark's colour, metres and how much it leans one way; ink on the road; how much glass, of what, thrown how hard; sparks; and the cloud.
+ * A wall is long and hot and all to one side; a lorry's back is a dull, wide thud with its red lamps in it; an oncoming car is white and the most glass.
+ */
+const BLOWS = [
+  { mark: [1.05, 0.3, 0.05], size: 3.4, lean: 0.6, ink: 2.4, glass: 14, throw: 5, hues: [CLEAR, CLEAR, AMBER_GLASS], sparks: 30, cloud: 9, dust: [0.85, 0.82, 0.8] },
+  { mark: [0.95, 0.3, 0.14], size: 2.4, lean: 0, ink: 2.6, glass: 30, throw: 0, hues: [CLEAR, RED, CLEAR, AMBER_GLASS], sparks: 16, cloud: 5, dust: [0.8, 0.8, 0.84] },
+  { mark: [0.72, 0.07, 0.05], size: 3.2, lean: 0, ink: 3.4, glass: 36, throw: 0, hues: [RED, CLEAR, RED, AMBER_GLASS], sparks: 20, cloud: 12, dust: [0.62, 0.55, 0.5] },
+  { mark: [1.1, 1.05, 0.9], size: 3.6, lean: 0, ink: 3, glass: 46, throw: -9, hues: [CLEAR, CLEAR, [1.2, 1.15, 0.95]], sparks: 24, cloud: 8, dust: [1.05, 1.08, 1.15] },
+  { mark: [0.95, 0.3, 0.14], size: 2.2, lean: 0.7, ink: 2, glass: 14, throw: 3, hues: [CLEAR, RED], sparks: 22, cloud: 3, dust: [0.8, 0.8, 0.84] },
+];
+/** A lamp giving out: from this second, this bright. Fewer than three flashes in any second of yours. */
+const DYING = [0.24, 0.15, 0.3, 0.75, 0.42, 0, 0.47, 0.55, 0.72, 0.1, 0.95, 0.3, 1.1, 0];
 /** Indigo, rose, gold. */
 const WIN = [[0.05, 0.12, 0.62], [0.95, 0.2, 0.42], [1.15, 0.62, 0.2]], LOSE = [[0.03, 0.05, 0.16], [0.05, 0.08, 0.24], [0.1, 0.05, 0.16]];
 /** The same scribble for the length of one drawing. */

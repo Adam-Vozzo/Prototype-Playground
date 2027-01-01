@@ -1,5 +1,5 @@
-import type { Leg } from '../../core/leg';
-import { Rng, hash, smooth } from '../../core/rng';
+import { LAMPS, type Leg } from '../../core/leg';
+import { Rng, hash, lerp, smooth } from '../../core/rng';
 import { landmarks, quarter } from '../places/inner';
 
 /**
@@ -42,12 +42,29 @@ export const veiled = (leg: Leg, s: number): boolean => oppositeSpans(leg).some(
 /** Touge: which side the mountain rises on. At a fork it's the outside of each branch, so the wedge between stays open. */
 export const hillSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('hill', leg.spec.seed) & 1 ? 1 : -1);
 /** Coast: which side the sea is on. Also the outside of a fork. */
-export const seaSide = (leg: Leg): -1 | 1 => (leg.offset ? (leg.offset < 0 ? -1 : 1) : hash('sea', leg.spec.seed) & 1 ? 1 : -1);
+export const seaSide = (leg: Leg): -1 | 1 => leg.sea;
+
+const curves = new WeakMap<Leg, { a: number; b: number; side: -1 | 1 }[]>();
+/** The bends of a leg worth looking out of, each with its outside: what stands there is where the road points you, so nothing solid should stand in front of it. */
+export function outsides(leg: Leg): { a: number; b: number; side: -1 | 1 }[] {
+  let out = curves.get(leg); if (out) return out; curves.set(leg, (out = []));
+  const least = leg.spec.place === 'touge' ? 1 / 260 : 1 / 620;
+  for (const { s, len, k } of [...leg.line.bends].sort((p, q) => p.s - q.s)) {
+    if (Math.abs(k) < least || len < 30) continue; const side = k > 0 ? -1 : 1, a = Math.max(leg.offset ? 420 : 200, s - 30), b = Math.min(leg.length - 320, s + len), last = out.at(-1); if (b - a < 40 || leg.spec.tunnels.some(([p, q]) => a < q + 20 && b > p - 20)) continue;
+    if (last && last.side === side && a - last.b < 50) last.b = Math.max(last.b, b); else out.push({ a: last ? Math.max(a, last.b) : a, b, side });
+  }
+  return out;
+}
+/** Coast: the sea wall gives way to a rail, so the water comes right up to the road. */
+export const railed = (leg: Leg, s: number): boolean => { const sea = seaSide(leg); return outsides(leg).some((o) => o.side === sea && s > o.a && s < o.b); };
 
 /** Touge: height of the retaining wall on the hill side, whose face is at out = 0. Ground behind it starts at this height, at out = 0.5. */
 export function wallHeight(leg: Leg, s: number): number {
   const seed = leg.spec.seed % 997, w = (f: number, p: number): number => Math.sin(s * f + p + seed);
-  return 0.9 + 3.6 * smooth(0.1, 0.75, w(0.021, 0) * 0.6 + w(0.0083, 2.1) * 0.6);
+  const own = 0.9 + 3.6 * smooth(0.1, 0.75, w(0.021, 0) * 0.6 + w(0.0083, 2.1) * 0.6); if (own < 0.95) return own;
+  // Knee-high round the outside of a bend: you look over it, up into the trees.
+  const hill = hillSide(leg); let low = 0; for (const o of outsides(leg)) if (o.side === hill && s > o.a - 45 && s < o.b + 45) low = Math.max(low, smooth(o.a - 45, o.a, s) * (1 - smooth(o.b, o.b + 45, s)));
+  return lerp(own, 0.9, low);
 }
 
 /** Height of the ground over a tunnel, `out` metres from its wall. */
@@ -108,5 +125,48 @@ export function changes(leg: Leg): number[] {
   for (const [a, b] of oppositeSpans(leg)) out.push(a - 95, a, a + 20, b - 150, b, b + 10);
   for (const [a, b] of leg.spec.tunnels) out.push(a, b);
   for (const w of clearWalls(leg)) out.push(w.a, w.b);
+  if (leg.spec.place === 'coast') for (const o of outsides(leg)) if (o.side === seaSide(leg)) out.push(o.a, o.b);
   return out;
+}
+
+// ── The green panels that say where a fork goes, and the air that has to stay clear in front of them.
+/** One pair: metres along, how far out the middle of each is, bottom edge, width (two thirds of that high), and from how far off you can count on reading it. */
+export interface Panels { s: number; tag: '500m' | '250m' | ''; d: number; low: number; w: number; reach: number }
+/** Air to leave empty across the road at one place: from d0 to d1 (right is positive, measured from the middle), h0 to h1 above the road. */
+export interface Clear { d0: number; d1: number; h0: number; h1: number }
+interface Hung { next: readonly Leg[]; list: Panels[]; view: (Clear | null)[] | null }
+const hung = new WeakMap<Leg, Hung>(), EVERY = 4;
+function hang(leg: Leg): Hung {
+  let e = hung.get(leg); if (e && e.next === leg.next) return e;
+  const gap = LAMPS[leg.spec.place].gap, list: Panels[] = [];
+  if (leg.next.length > 1) for (const [at, tag, reach] of [[500, '500m', 120], [250, '250m', 120], [16, '', 234]] as const) {
+    // The first two go where the road up to them is straightest, within a fifth of what they say, and just before a lamp: one close in front hangs right across the writing.
+    let s = leg.length - at, best = 1e9; const room = Math.max(gap * 0.5, at === 250 ? 34 : 60);
+    if (tag) for (let i = Math.ceil((s - room) / gap), mid = s; i * gap <= mid + room; i++) {
+      const q = i * gap - 1.5; if (leg.inTunnel(q)) continue; const a = leg.at(q - 110), ax = a.x, az = a.z, b = leg.at(q), bx = b.x, bz = b.z, m = leg.at(q - 55);
+      const off = Math.abs((m.x - (ax + bx) / 2) * Math.cos(m.heading) + (m.z - (az + bz) / 2) * Math.sin(m.heading)), cost = off + Math.abs(q - mid) * 0.03; if (cost < best) { best = cost; s = q; }
+    }
+    if (leg.inTunnel(s)) continue; const half = leg.at(s).half, w = tag ? Math.min(9.2, half) : Math.min(9.6, half * 0.74); list.push({ s, tag, w, d: tag ? w / 2 + 0.2 : half * 0.56, low: 5.5, reach });
+  }
+  hung.set(leg, (e = { next: leg.next, list, view: null })); return e;
+}
+export const panels = (leg: Leg): readonly Panels[] => hang(leg).list;
+/** What the view to the next panels needs at s, or null. Trees, poles, lamps, shop signs: keep all of it out of here, leaves included. Worked out once a road. */
+export function clearView(leg: Leg, s: number): Clear | null {
+  const e = hang(leg); if (!e.list.length) return null;
+  if (!e.view) {
+    const view: (Clear | null)[] = (e.view = new Array<Clear | null>(Math.ceil(leg.length / EVERY) + 1).fill(null)), P = (q: number, d: number, h: number): number[] => { const f = leg.at(q); return [f.x + Math.cos(f.heading) * d, f.y - f.bank * d + h, f.z + Math.sin(f.heading) * d]; };
+    for (const g of e.list) for (let back = g.reach; back > 20; back -= 15) for (const lane of [-0.55, 0.55]) {
+      const a = P(g.s - back, lane * leg.at(g.s - back).half, 2.2), o = g.d + g.w / 2;
+      for (const d of [-o, o]) for (const h of [g.low, g.low + (g.w * 2) / 3]) {
+        const b = P(g.s, d, h);
+        for (let i = Math.ceil((g.s - back) / EVERY); i * EVERY < g.s; i++) {
+          const f = leg.at(i * EVERY), c = Math.cos(f.heading), n = Math.sin(f.heading), pa = (a[0]! - f.x) * n - (a[2]! - f.z) * c, pb = (b[0]! - f.x) * n - (b[2]! - f.z) * c, t = Math.abs(pb - pa) < 1e-3 ? 0 : Math.min(1, Math.max(0, -pa / (pb - pa)));
+          const d1 = (a[0]! + (b[0]! - a[0]!) * t - f.x) * c + (a[2]! + (b[2]! - a[2]!) * t - f.z) * n, h1 = a[1]! + (b[1]! - a[1]!) * t - f.y, v = view[i];
+          if (!v) view[i] = { d0: d1, d1, h0: h1, h1 }; else { v.d0 = Math.min(v.d0, d1); v.d1 = Math.max(v.d1, d1); v.h0 = Math.min(v.h0, h1); v.h1 = Math.max(v.h1, h1); }
+        }
+      }
+    }
+  }
+  return e.view[Math.round(s / EVERY)] ?? null;
 }

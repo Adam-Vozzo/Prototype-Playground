@@ -2,11 +2,12 @@ import { clamp, hash, Rng } from '../core/rng';
 import type { CarStats, LegSpec, Mods, SimEvent } from '../core/types';
 import { neutral } from '../sim/mods';
 import { BASE_STATS, Sim, type RivalSkill, type RoutePlan } from '../sim/sim';
-import { actOf, CARGO, type Cargo, legNo, LEGS, Night, PLACES } from './night';
-import { CHATS, type Chat, FRIENDS, GOODNIGHT, HOME, type Page, STRANGER, THANKS } from './pager';
+import { actOf, CARGO, type Cargo, inFog, legNo, LEGS, Night, PLACES } from './night';
+import { CHATS, type Chat, FRIENDS, GOODNIGHT, HOME, type Page, STILL, STRANGER, THANKS } from './pager';
 import { HABITS, type Part, partById, PARTS, type Perks, PERKS, PRICE, type Slot, SLOTS, type Tag } from './parts';
 import { type Rival, rivalById, RIVALS } from './rivals';
-import { CAR_STATS, type Save } from './save';
+import { CAR_STATS, CARS, type Save } from './save';
+import { type Blow, blow } from './wreck';
 
 export { legSpec } from './night';
 
@@ -17,22 +18,39 @@ export type Moment =
   | { t: 'cash'; n: number; why: string }
   | { t: 'note'; text: string; tone?: 'good' | 'bad' }
   | { t: 'stakes'; stakes: Stakes }
-  | { t: 'lost'; to: Rival; part?: Part; cash?: number }
-  | { t: 'wreckage' };
+  /** A duel's over: who, how, and if you lost, what they're driving off with. */
+  | { t: 'verdict'; who: Rival; won: boolean; part?: Part; cash?: number }
+  /** Said once, on the first night. */
+  | { t: 'goal' };
 
-export interface Stakes { rival: Rival; theirs: Part[]; /** What they want of yours, named up front so you can decide not to flash. */ yours: Part | null; cash: number }
+export interface Stakes { rival: Rival; /** How far down they start, in per cent, because you know them; and how much more you win for a streak. */ down: number; bonus: number; theirs: Part[]; /** What they want of yours, named up front so you can decide not to flash. */ yours: Part | null; cash: number }
 export interface ShopItem { id: 'patch' | 'full' | 'coolant' | 'coffee' | 'rumour' | 'more'; name: string; does: string; price: number; sold: boolean }
 export interface Shop { parts: { part: Part; price: number; sold: boolean }[]; items: ShopItem[]; chat: Chat; rumours: string[]; seed: number }
-export interface Ending { how: 'dawn' | 'wrecked' | 'boss'; by?: Rival; at: string }
+export interface Ending { how: 'dawn' | 'wrecked' | 'boss'; by?: Rival; at: string; /** What did it. */ blow?: Blow }
 /** Where you went, for the map on the last page. */
 export interface Trail { spec: LegSpec; pts: [number, number][]; mark?: 'win' | 'lose' | 'rest' | 'cargo' | 'caught' }
 
-export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; /** How often you've beaten each person. */ bested?: Record<string, number>; glove?: string; seenSunrise?: boolean; first?: boolean }
+export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; /** How often you've beaten each person. */ bested?: Record<string, number>; /** Welds on the car from other nights. */ welds?: number; glove?: string; seenSunrise?: boolean; first?: boolean; /** The road behind the title: nothing to tell, nothing to keep. */ calm?: boolean }
+
+/** A night put down at a fork or a rest stop, to be picked up later. Plain data: it goes in storage. */
+export interface Kept {
+  v: 1; seed: number; with: Loadout; leg: string; /** That road's rival has been dealt with, one way or the other. */ raced: boolean; clock: number; body: number; nerve: number; heat: number; cash: number; parts: string[]; got: string[]; beaten: string[]; lostTo: string[]; metNow: string[]; weak: string[]; rumoured: string[];
+  row: number; near: number; bestChain: number; hits: number; km: number; delivered: number; earned: number; legsDone: number; seconds: number; buffs: { stats?: Partial<CarStats>; mods?: Partial<Mods> }[]; trail: { id: string; pts: [number, number][]; mark?: Trail['mark'] }[];
+}
+
+/** What's gone wrong since the night was last written down. It sticks: putting the game away mustn't mend a car or win back a race. */
+export interface Worn { leg: string; body: number; cash: number; cargo: number; /** Who you were racing, and the spirit you had left. */ id: string; you: number }
 
 /** A whole night is a lot of knocks for one car. */
 const TOUGH = 1;
-/** What the first and second bosses give away to somebody who has never beaten them: m/s flat out, cornering, share of spirit. */
-const EASE = [{ top: 2.5, corner: 0.05, spirit: 0.2 }, { top: 4.5, corner: 0.09, spirit: 0.32 }, { top: 0, corner: 0, spirit: 0 }];
+/** What each boss gives away to somebody they keep sending home: m/s flat out, cornering, share of spirit. */
+const EASE = [{ top: 5, corner: 0.12, spirit: 0.55 }, { top: 7, corner: 0.26, spirit: 0.6 }, { top: 7, corner: 0.2, spirit: 0.65 }];
+/** How much of that a stranger gets, and how much more for every time you've lost to them and not won since. */
+const STRANGERS = [0.5, 0.4, 0.15], LESSON = [0.42, 0.5, 0.7];
+/** × a rival's cornering by place: nobody's that good up on the pass, and everybody knows the loop. */
+const HOME_ROAD = { bayshore: 1, inner: 1.035, coast: 1, touge: 0.95 };
+/** Each wreck, the tow truck driver welds something back on better than it was. */
+export const WELDS = 4, WELD = 0.08;
 
 /** One night: what you drive, what you carry, who you've met, and what's around the next corner. No drawing, no clock of its own. */
 export class Run {
@@ -58,14 +76,23 @@ export class Run {
   rumoured = new Set<string>();
   private legHits = 0; private pageAt = 0; private quietFor = 0; private lastS = 0; private spoke = 0; private meet: { r: Rival; at: number } | null = null;
   private open_ = new Map<string, Stakes>();
-  private racing = '';
+  private racing = ''; private raced = '';
+  /** Something was won or lost that has to be written down now. */
+  news = false;
+  /** The race you walked out of starts where you left it. */
+  sore: { id: string; you: number } | null = null;
+  /** Who you'll meet on the very first road isn't news until you can see them. */
+  private ahead: Stakes | null = null;
+  private struck: Blow | null = null; private speedWas = 0; private bodyWas = 0;
+  /** A picked-up night starts its road from nothing, so the map turns what follows to fit what came before. */
+  private fit_ = { cos: 1, sin: 0, x: 0, z: 0 };
   private weak = new Set<string>();
   private rng: Rng;
 
   constructor(readonly seed: number, readonly with_: Loadout = { car: 'hachi' }) {
     this.car = with_.car;
     this.rng = new Rng(hash('run', seed));
-    this.night = new Night(seed, with_.first); this.plan = this.night;
+    this.night = new Night(seed, with_.first ? 'first' : with_.calm ? 'plain' : 'any'); this.plan = this.night;
     if (with_.glove && partById(with_.glove)) this.parts.push(with_.glove);
   }
 
@@ -77,7 +104,7 @@ export class Run {
   habits(): Tag[] { return [...this.tags()].filter(([, n]) => n >= 3).map(([t]) => t); }
   private sources(): { stats?: Partial<CarStats>; mods?: Partial<Mods>; perks?: Partial<Perks> }[] { return [(CAR_STATS[this.car] ?? {}) as object, ...this.fitted(), ...this.habits().map((t) => HABITS[t]), ...this.buffs]; }
   stats(): CarStats {
-    const out = { ...BASE_STATS, fragile: BASE_STATS.fragile * TOUGH * (this.with_.first ? 0.85 : 1) }, sum: Partial<Record<keyof CarStats, number>> = {};
+    const out = { ...BASE_STATS, fragile: BASE_STATS.fragile * TOUGH * (this.with_.first ? 0.85 : 1) * (1 - WELD * Math.min(WELDS, this.with_.welds ?? 0)) }, sum: Partial<Record<keyof CarStats, number>> = {};
     for (const s of this.sources()) for (const [k, v] of Object.entries(s.stats ?? {})) sum[k as keyof CarStats] = (sum[k as keyof CarStats] ?? 1) + v - 1;
     for (const [k, v] of Object.entries(sum)) out[k as keyof CarStats] *= Math.max(0.3, v);
     return out;
@@ -86,6 +113,7 @@ export class Run {
     const base = neutral(), out = neutral();
     for (const s of this.sources()) for (const [k, v] of Object.entries(s.mods ?? {})) out[k as keyof Mods] += v - base[k as keyof Mods];
     for (const k of Object.keys(out) as (keyof Mods)[]) if (base[k] === 1) out[k] = Math.max(0.1, out[k]);
+    if (inFog(this.leg)) out.nearNerve *= 1.5;
     return out;
   }
   perks(): Perks {
@@ -110,18 +138,26 @@ export class Run {
 
   // ───────── who's out there ─────────
 
-  /** The first two bosses hold back a little from a stranger, and more each time they send you home. Beat them once and there's a third of it left; twice, none. Shirakawa never does. */
+  /** What you've learnt about a boss, 0 to 1: every loss teaches you something for good. */
   private mercy(r: Rival): number {
-    if (!r.boss || r.boss > 2) return 0;
+    if (!r.boss) return 0;
     const won = this.with_.bested?.[r.id] ?? 0, lost = (this.with_.known?.[r.id] ?? 0) - won;
-    return won ? (won === 1 ? 0.35 : 0) : Math.min(1, (r.boss === 1 ? 0.5 : 0.1) + 0.35 * lost);
+    return clamp(STRANGERS[r.boss - 1]! * Math.max(0, 1 - won / 4) + LESSON[r.boss - 1]! * lost, 0, 1);
+  }
+  /** Races won in a row tonight. From the third on, people have heard about you, and from act two they come prepared. */
+  row = 0;
+  get heard(): number { return this.act === 1 ? 0 : clamp(this.row - 2, 0, 5); }
+  /** Share of spirit somebody starts without, because you've raced them before: what the card and the book say. */
+  static down(id: string, known: number, bested: number): number {
+    const r = rivalById(id), run = new Run(1, { car: 'hachi', calm: true, known: { [id]: known }, bested: { [id]: bested } }), new_ = new Run(1, { car: 'hachi', calm: true });
+    return r ? Math.max(0, Math.round(100 * (1 - run.rival(id).spirit / new_.rival(id).spirit))) : 0;
   }
   rival(id: string): RivalSkill {
     const r = rivalById(id), act = r.boss ?? this.act, d = r.drive, has = (t: Tag): number => (r.tags.includes(t) ? 1 : 0), ease = this.mercy(r), E = EASE[act - 1]!;
-    const top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top, rough = d.rough * (1 - ease * 0.4);
+    const heard = this.heard, mist = inFog(this.leg) ? 1 : 0 /* they can't see either */, top = 56 + d.pace * 6 + (act - 1) * 1.6 - ease * E.top + heard * 0.6 - mist * 2.6, rough = d.rough * (1 - ease * 0.4);
     return {
-      id, top, corner: 0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * E.corner, nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
-      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 - (r.boss ? 0.12 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
+      id, top, corner: (0.84 + d.corner * 0.2 + (act - 1) * 0.02 - ease * E.corner + heard * 0.014) * HOME_ROAD[this.leg.place] * (1 - mist * 0.04), nerve: 0.25 + has('boost') * 0.35 + has('nerve') * 0.2 + act * 0.05,
+      spirit: Math.round((r.boss ? [78, 80, 102][act - 1]! : 74 + act * 8) * (this.with_.first ? 0.89 : 1) * (this.weak.has(id) ? 0.8 : 1) * (1 - ease * E.spirit) * (1 + heard * 0.11) * (1 - (r.boss ? 0.06 : 0.08) * Math.min(3, this.with_.known?.[id] ?? 0))),
       aggression: rough, blocks: rough * 0.8, line: d.corner, slides: has('slide') * 0.8 + 0.05, drafts: has('draft') * 0.8 + 0.1, cool: d.nerve, tunnels: has('tunnel'),
       rain: has('rain') ? 1.08 : 0.94, tight: r.places[0] === 'touge' ? 1.06 : 1,
       ...(r.boss && { rounds: r.boss === 3 ? 3 : 2, next: [{ aggression: Math.min(1, rough + 0.25), nerve: 0.7 - ease * 0.25, top: top + 1.2 }, { aggression: Math.min(1, d.rough + 0.35), nerve: 0.95, top: top + 2, slides: 0.4 }].slice(0, r.boss === 3 ? 2 : 1) }),
@@ -144,22 +180,25 @@ export class Run {
   }
   /** What a road is worth, for the map and the regulars' talk; `tag` is only what the gantry over the road can't say. Works for any leg, driven or not. */
   worth(spec: LegSpec): { what: string; get: string; tag: string } {
+    const w = this.what(spec); return inFog(spec) ? { ...w, get: `${w.get}. Fog, near misses pay double` } : w;
+  }
+  private what(spec: LegSpec): { what: string; get: string; tag: string } {
     const act = actOf(legNo(spec.id)), who = spec.rival ? rivalById(spec.rival) : null;
     switch (spec.kind) {
-      case 'boss': return { what: who!.name, get: 'Win, or go home', tag: who!.name };
-      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: who!.name };
-      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `¥${yen(this.pay(c, act))}` }; }
-      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Pays triple' };
-      case 'parking': return { what: 'Parking area', get: 'Repairs, parts, a sit down', tag: 'Repairs, parts' };
-      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Mends if clean' };
+      case 'boss': return { what: who!.name, get: 'Win, or go home', tag: `Boss: ${who!.name}` };
+      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: `Duel: ${who!.name}` };
+      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, spec))}`, tag: `Delivery: ¥${yen(this.pay(c, spec))}` }; }
+      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Police: pays x3' };
+      case 'parking': return { what: 'Rest area', get: 'Repairs, parts, a sit down', tag: 'Rest: repairs, parts' };
+      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Quiet: mends 15' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }
-  private pay(c: Cargo, act: number): number { return Math.round((c.pay * (0.8 + act * 0.2)) / 500) * 500; }
+  private pay(c: Cargo, spec: LegSpec): number { const n = legNo(spec.id); return Math.round((c.pay * (0.8 + actOf(n) * 0.2) * (n === 1 ? 0.7 : 1)) / 500) * 500; } // tonight's first road is a short hop
 
   private stake(id: string): Stakes {
     const r = rivalById(id), want = this.fitted().map((p) => ({ p, k: p.tier + (p.tags.some((t) => r.tags.includes(t)) ? 1.5 : 0) })).sort((a, b) => b.k - a.k)[0]?.p ?? null;
-    return { rival: r, theirs: this.offer(r, this.act), yours: r.boss ? null : want, cash: want || r.boss ? 0 : Math.min(this.cash, 5000) };
+    return { rival: r, down: Run.down(id, this.with_.known?.[id] ?? 0, this.with_.bested?.[id] ?? 0), bonus: this.heard * 1500, theirs: this.offer(r, this.act), yours: r.boss ? null : want, cash: want || r.boss ? 0 : Math.min(this.cash, 5000) };
   }
 
   // ───────── what happens ─────────
@@ -174,13 +213,13 @@ export class Run {
       case 'leg': this.arrive(sim, e.leg); break;
       case 'near': {
         this.near++; this.bestChain = Math.max(this.bestChain, e.chain);
-        this.earn((110 + Math.min(e.chain, 8) * 45) * perks.nearCash * (leg.kind === 'patrol' ? 3 : 1), 'near');
+        this.earn((110 + Math.min(e.chain, 8) * 45) * perks.nearCash * (leg.kind === 'patrol' ? 3 : 1) * (inFog(leg) ? 2 : 1), 'near');
         break;
       }
-      case 'wall': case 'bump': if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
+      case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas, this.bodyWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
       case 'duel': {
         const r = rivalById(e.rival);
-        if (e.phase === 'start') { this.racing = r.id; this.meet = null; this.speak(r, r.say.start); }
+        if (e.phase === 'start') { if (this.sore?.id === r.id) sim.duel.you = Math.min(sim.duel.you, this.sore.you); this.sore = null; this.racing = r.id; this.meet = null; this.speak(r, r.say.start); }
         else this.settle(r, e.phase === 'win', sim);
         break;
       }
@@ -189,7 +228,7 @@ export class Run {
         const fine = Math.min(this.cash, Math.max(3000, Math.round((this.cash * 0.4) / 100) * 100)); this.cash -= fine;
         this.said.push({ t: 'note', text: `Pulled over. ¥${yen(fine)} fine, and a talking-to.`, tone: 'bad' }); this.mark('caught');
       } break;
-      case 'wrecked': this.end({ how: 'wrecked', at: leg.id }); break;
+      case 'wrecked': this.end({ how: 'wrecked', at: leg.id, ...(this.struck && { blow: this.struck }) }); break;
       default:
     }
   }
@@ -197,24 +236,26 @@ export class Run {
 
   private settle(r: Rival, won: boolean, sim: Sim): void {
     if (this.racing !== r.id) return;
-    this.racing = '';
+    this.racing = ''; this.raced = r.id; this.news = true;
     const at = this.open_.get(r.id) ?? this.stake(r.id); this.open_.delete(r.id); if (this.stakes?.rival === r) this.stakes = null;
-    this.speak(r, won ? r.say.beaten : r.say.won);
     this.mark(won ? 'win' : 'lose');
     if (won) {
-      this.beaten.push(r.id); sim.grant({ body: r.boss ? 40 : 12 }); this.earn(this.prize(this.act) * (r.boss ? 2 : 1), 'win');
+      this.beaten.push(r.id); this.row++; sim.grant({ body: r.boss ? 40 : 12 }); this.earn(this.prize(this.act) * (r.boss ? 2 : 1) + at.bonus, 'win');
       if (r.boss !== 3) this.reward = at;
+      this.said.push({ t: 'verdict', who: r, won });
     } else {
-      this.lostTo.push(r.id);
-      if (r.boss) { this.end({ how: 'boss', by: r, at: this.leg.id }); return; }
-      if (at.yours && this.parts.includes(at.yours.id)) { this.parts = this.parts.filter((p) => p !== at.yours!.id); this.said.push({ t: 'lost', to: r, part: at.yours }); }
-      else { const c = Math.min(this.cash, at.cash); this.cash -= c; this.said.push({ t: 'lost', to: r, cash: c }); }
+      this.lostTo.push(r.id); this.row = 0;
+      if (r.boss) { this.said.push({ t: 'verdict', who: r, won }); this.end({ how: 'boss', by: r, at: this.leg.id }); return; }
+      if (at.yours && this.parts.includes(at.yours.id)) { this.parts = this.parts.filter((p) => p !== at.yours!.id); this.said.push({ t: 'verdict', who: r, won, part: at.yours }); }
+      else { const c = Math.min(this.cash, at.cash); this.cash -= c; this.said.push({ t: 'verdict', who: r, won, cash: c }); }
     }
+    this.speak(r, won ? r.say.beaten : r.say.won);
   }
 
   private arrive(sim: Sim, spec: LegSpec): void {
+    const mist = this.trail.length > 0 && inFog(this.leg);
     // Finish off the road just driven.
-    const was = this.trail[this.trail.length - 1];
+    const was = this.trail[this.trail.length - 1], again = was?.spec.id === spec.id;
     if (was && was.spec.id !== spec.id) {
       this.legsDone++;
       const late = this.racing;
@@ -228,7 +269,7 @@ export class Run {
       // Bosses don't chase. If you never turned up, that's an answer.
       if (was.spec.kind === 'boss' && !this.beaten.includes(was.spec.rival!) && !late) { this.end({ how: 'boss', by: rivalById(was.spec.rival!), at: was.spec.id }); return; }
       if (was.spec.kind === 'courier' && this.cargo) {
-        const h = sim.cargo.health > 0 ? sim.cargo.health / 100 : 0, full = this.pay(this.cargo, actOf(legNo(was.spec.id)));
+        const h = sim.cargo.health > 0 ? sim.cargo.health / 100 : 0, full = this.pay(this.cargo, was.spec);
         if (h > 0.05) { if (h >= 0.8) this.delivered++; this.said.push({ t: 'note', text: h >= 0.95 ? `Delivered ${this.cargo.name}. Not a mark on it.` : h >= 0.6 ? `Delivered ${this.cargo.name}. Slightly rearranged.` : `Delivered most of ${this.cargo.name}.`, tone: 'good' }); this.earn(full * h * (h >= 0.95 ? 1.25 : 1), 'delivery'); was.mark = 'cargo'; }
         else this.said.push({ t: 'note', text: 'Nothing left to deliver. You say sorry to a doorbell.', tone: 'bad' });
       }
@@ -237,18 +278,60 @@ export class Run {
     this.cargo = null; this.legHits = 0; this.quietFor = 0; this.pageAt = 0; this.lastS = 0;
     const pts: [number, number][] = [], D = sim.leg.data;
     for (let i = 0; i < sim.leg.count; i += 12) pts.push([D[i * 8]!, D[i * 8 + 2]!]);
-    this.trail.push({ spec, pts });
+    if (again) {
+      const [a, b] = was.pts, [c, d] = pts; // the same road, drawn from a different start
+      if (a && b && c && d) { const g = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[1] - c[1], d[0] - c[0]), cos = Math.cos(g), sin = Math.sin(g); this.fit_ = { cos, sin, x: a[0] - (c[0] * cos - c[1] * sin), z: a[1] - (c[0] * sin + c[1] * cos) }; }
+    } else { const f = this.fit_; this.trail.push({ spec, pts: pts.map(([x, z]) => [x * f.cos - z * f.sin + f.x, x * f.sin + z * f.cos + f.z]) }); }
+    if (spec.id === '0' && this.with_.first && !again) this.said.push({ t: 'goal' });
+    if (spec.id === '0' && spec.kind === 'patrol' && !again) this.beat(sim, spec);
+    if (inFog(spec) !== mist || inFog(spec)) sim.fit(this.stats(), this.mods());
+    if (inFog(spec)) this.said.push({ t: 'note', text: 'Fog. Near misses pay double, and nobody else can see either.' });
     if (spec.kind === 'courier') { this.cargo = cargoFor(spec); this.said.push({ t: 'note', text: `On the passenger seat: ${this.cargo.name}.` }); }
     if (spec.rival) {
-      this.stakes = this.stake(spec.rival); this.open_.set(spec.rival, this.stakes); this.metNow.push(spec.rival); this.said.push({ t: 'stakes', stakes: this.stakes });
-      this.meet = { r: this.stakes.rival, at: this.seconds + 3.2 };
+      this.stakes = this.stake(spec.rival); this.open_.set(spec.rival, this.stakes); if (!this.metNow.includes(spec.rival)) this.metNow.push(spec.rival);
+      if (spec.id === '0') this.ahead = this.stakes; else this.introduce(this.stakes, 3.2);
     } else { this.stakes = null; this.meet = null; }
     if (spec.kind === 'parking') { this.shop = this.open(spec); this.mark('rest'); }
       }
 
+  /** The night opens with the police about: the first of them is already in sight. */
+  private beat(sim: Sim, spec: LegSpec): void {
+    for (let g = 400; g < 490; g += 15) { if (sim.traffic.some((t) => t.dir > 0 && Math.abs(t.s - sim.car.s - g) < 20)) continue; const v = spec.twoWay ? 15 : 22; Object.assign(sim.put(g, 0, 'police') ?? {}, { like: v, vs: v, speed: v }); return; }
+  }
+  private introduce(s: Stakes, wait: number): void { this.said.push({ t: 'stakes', stakes: s }); this.meet = { r: s.rival, at: this.seconds + wait }; }
+
+  // ───────── putting the night down ─────────
+
+  /** Between races there's nothing to lose by stopping. In one, you'd be walking out on it. */
+  get settled(): boolean { return !this.racing && !this.reward && !this.ended && !this.with_.calm; }
+  pack(sim: Sim): Kept {
+    const c = sim.car;
+    return {
+      v: 1, seed: this.seed, with: this.with_, leg: this.leg.id, raced: !!this.leg.rival && this.raced === this.leg.rival, clock: this.leg.clock, body: c.body, nerve: c.nerve, heat: c.heat, cash: this.cash, parts: this.parts, got: this.got, beaten: this.beaten, lostTo: this.lostTo, metNow: this.metNow, weak: [...this.weak], rumoured: [...this.rumoured],
+      row: this.row, near: this.near, bestChain: this.bestChain, hits: this.hits, km: this.km, delivered: this.delivered, earned: this.earned, legsDone: this.legsDone, seconds: this.seconds, buffs: this.buffs, trail: this.trail.map((t) => ({ id: t.spec.id, pts: t.pts.map(([x, z]) => [Math.round(x), Math.round(z)]), ...(t.mark && { mark: t.mark }) })),
+    };
+  }
+  worn(sim: Sim): Worn { const D = sim.duel; return { leg: this.leg.id, body: Math.max(1, Math.floor(sim.car.body)), cash: this.cash, cargo: sim.cargo.on ? Math.floor(sim.cargo.health) : 100, id: D.on ? this.racing : '', you: D.on ? Math.ceil(D.you / 5) * 5 : 100 }; }
+  /** The night as it was at the start of that road, or null if what's in storage no longer makes sense. */
+  static unpack(k: Kept): Run | null {
+    try {
+      if (k.v !== 1 || !CARS.some((c) => c.id === k.with.car) || k.parts.some((p) => !partById(p)) || ![k.body, k.nerve, k.heat, k.cash, k.km, k.earned, k.row].every(Number.isFinite) || k.body <= 0) return null;
+      const run = new Run(k.seed, k.with), trail: Trail[] = [];
+      for (const t of k.trail) { const spec = run.night.spec(t.id); if (!spec || !t.pts.every((p) => p.length === 2 && p.every(Number.isFinite))) return null; trail.push({ spec, pts: t.pts, ...(t.mark && { mark: t.mark }) }); }
+      const here = trail[trail.length - 1]?.spec; if (!here || here.id !== k.leg) return null;
+      for (const id of [...k.beaten, ...k.lostTo, ...k.metNow, ...k.weak]) if (!RIVALS.some((r) => r.id === id)) return null;
+      run.parts = [...k.parts]; run.got = [...k.got]; run.beaten = [...k.beaten]; run.lostTo = [...k.lostTo]; run.metNow = [...k.metNow]; run.weak = new Set(k.weak); run.rumoured = new Set(k.rumoured); run.buffs = [...k.buffs];
+      run.cash = k.cash; run.row = k.row; run.near = k.near; run.bestChain = k.bestChain; run.hits = k.hits; run.km = k.km; run.delivered = k.delivered; run.earned = k.earned; run.legsDone = k.legsDone; run.seconds = k.seconds; run.trail = trail;
+      if (k.raced) run.raced = here.rival ?? '';
+      run.plan = { first: k.raced ? { ...here, rival: undefined } : here, after: (id) => run.night.after(id) };
+      return run;
+    } catch { return null; }
+  }
+
   /** Every frame while driving, after the events. */
   update(sim: Sim, dt: number): void {
-    this.seconds += dt;
+    this.seconds += dt; this.speedWas = sim.car.speed; this.bodyWas = sim.car.body;
+    if (this.ahead && sim.rival && Sim.along(sim.rival) - Sim.along(sim.car) < 190) { this.introduce(this.ahead, 2.4); this.ahead = null; }
     if (this.legNo > LEGS && !this.ended) this.end({ how: 'dawn', at: this.leg.id });
     const s = sim.car.s, moved = Math.max(0, s - this.lastS); this.lastS = s; this.km += moved / 1000;
     const perKm = this.perks().kmCash; if (perKm && Math.floor(this.km) !== Math.floor(this.km - moved / 1000)) this.earn(perKm, 'meter');
@@ -256,9 +339,9 @@ export class Run {
     // The pager goes when things are calm.
     this.quietFor = sim.duel.on ? 0 : this.quietFor + dt;
     const n = this.legNo;
-    if (this.pageAt !== n && this.quietFor > (n === 1 ? 11 : 7) && s > 300) {
+    if (this.pageAt !== n && this.quietFor > (n === 1 ? this.with_.first ? 30 : 11 : 7) && s > 300) {
       this.pageAt = n;
-      const page = this.with_.seenSunrise ? this.pick(FRIENDS[n], n) : STRANGER[n];
+      const page = this.with_.seenSunrise ? this.pick(FRIENDS[n], n) : n === 1 && !this.with_.first ? this.pick(STILL, n) : STRANGER[n];
       if (page) this.said.push({ t: 'page', page });
     }
   }
@@ -330,7 +413,7 @@ export class Run {
   /** Write tonight into the book. */
   log(s: Save): void {
     const e = this.ended; if (!e) return;
-    s.nights++; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++;
+    s.nights++; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++; if (e.how === 'wrecked') s.welds = Math.min(WELDS, s.welds + 1);
     const m = (id: string): { met: number; beaten: number; lost: number } => (s.met[id] ??= { met: 0, beaten: 0, lost: 0 });
     for (const id of this.metNow) m(id).met++; for (const id of this.beaten) m(id).beaten++; for (const id of this.lostTo) m(id).lost++;
     s.found = [...new Set([...s.found, ...this.got])];
@@ -340,7 +423,8 @@ export class Run {
   /** Minutes after 21:00 when it ended. */
   clock = 0;
 }
-const WEAK: Record<string, string> = {
+/** The one thing worth knowing about each boss. */
+export const WEAK: Record<string, string> = {
   kuroda: 'She won’t leave the lane she’s chosen. Go round on the other side.',
   yagi: 'You won’t out-corner him, but he hates a straight.',
   shirakawa: 'He’s driven all night, every night. Stay close and let him get tired.',

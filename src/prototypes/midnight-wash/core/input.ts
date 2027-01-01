@@ -24,14 +24,17 @@ export class Input {
   mode: InputMode = 'keys';
   readonly touch: TouchState;
   /** Touches and driving keys are only taken while this is true. Set it false for menus, so their buttons and arrows work. */
-  driving = true;
+  get driving(): boolean { return this.wheel; }
+  /** Whatever's already held down when the road starts counts from the first frame: nobody lets go of W to press it again. (Not boost, slide or flash: those you ask for.) */
+  set driving(on: boolean) { if (on && !this.wheel) for (const k of this.pressed) if (/^(Arrow\w+|Key[WASD])$/.test(k)) this.keys.add(k); this.wheel = on; }
+  private wheel = true;
   /** Always on the throttle, for anyone who'd rather not hold a key down. Touch does this anyway. */
   autoThrottle = false;
   /** 0.6 calm … 1.6 twitchy. Touch and stick only. */
   sensitivity = 1;
   /** Called when `mode` changes, so hints can switch. */
   onMode: (mode: InputMode) => void = () => {};
-  private keys = new Set<string>();
+  private keys = new Set<string>(); /** Every key that's physically down, menus or not. */ private pressed = new Set<string>();
   private thumb = -1;
   private fingers = new Map<number, TouchButton>();
   private flashNow = false; private padFlash = false;
@@ -40,6 +43,9 @@ export class Input {
     const b = (id: TouchId, show = true): TouchButton => ({ id, x: 0, y: 0, r: 40, down: false, show });
     this.touch = { steer: { on: false, x0: 0, y0: 0, x: 0, y: 0, reach: 64, value: 0 }, buttons: [b('boost'), b('brake'), b('flash', false)] };
     const typing = (e: Event): boolean => !!(e.target as HTMLElement | null)?.closest?.('input, textarea, select');
+    // Listens first and misses nothing: the pages swallow some keys before they get any further, and a key that went up unheard would stick.
+    addEventListener('keydown', (e) => { if (!typing(e) && !e.metaKey) this.pressed.add(e.code); }, { signal, capture: true });
+    addEventListener('keyup', (e) => { this.pressed.delete(e.code); this.keys.delete(e.code); if (e.key === 'Meta') this.pressed.clear(); }, { signal, capture: true });
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e) || !this.driving || !/^(Arrow\w+|Space|Shift\w+|Key[WASDFC])$/.test(e.code)) return;
       this.use('keys');
@@ -47,9 +53,8 @@ export class Input {
       this.keys.add(e.code);
       if (/^Arrow|^Space/.test(e.code) && !(e.target as HTMLElement | null)?.closest?.('button, a')) e.preventDefault();
     }, { signal });
-    addEventListener('keyup', (e) => this.keys.delete(e.code), { signal });
-    addEventListener('blur', () => this.clear(), { signal });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); }, { signal });
+    addEventListener('blur', () => { this.pressed.clear(); this.clear(); }, { signal });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pressed.clear(); this.clear(); } }, { signal });
     surface.addEventListener('pointerdown', (e) => this.down(e), { signal });
     surface.addEventListener('pointermove', (e) => this.move(e), { signal });
     for (const end of ['pointerup', 'pointercancel'] as const) addEventListener(end, (e) => this.up(e), { signal });

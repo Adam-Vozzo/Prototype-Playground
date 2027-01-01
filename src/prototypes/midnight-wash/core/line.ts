@@ -10,7 +10,7 @@ import type { PlaceId } from './types';
 type Beat = readonly [run: number, bend: number, tight: number, way: 1 | -1];
 /** What the height does as the first bend begins: over a crest and there it is, or down through a dip with the road standing up in front of you. */
 type Swell = 'crest' | 'dip' | null;
-interface Phrase { name: string; beats: readonly Beat[]; swell: Swell }
+interface Phrase { name: string; beats: readonly Beat[]; swell: Swell; /** By the sea: its first bend always goes out towards the water (1), so land lies ahead for a village to stand on, or always back in (-1). */ sea?: 1 | -1 }
 
 /** Tightest corner each place may have, as a radius in metres, and how hilly it is. */
 const SHAPE: Record<PlaceId, { radius: number; /** No bend, no crest, nothing new: never for longer than this. About seven seconds. */ patience: number; /** Metres it takes to wind on at most. */ ease: number; /** About how long a chapter is. */ chapter: number; /** A crest's height, and metres from its foot to its top. */ swell: [number, number] }> = {
@@ -39,10 +39,11 @@ const PHRASES: Record<PlaceId, readonly Phrase[]> = {
     { name: 'duel', beats: [[150, 94, 0.76, 1]], swell: null },
   ],
   coast: [
-    { name: 'sweep', beats: [[50, 460, 0.34, 1]], swell: null },
-    { name: 'headland', beats: [[130, 270, 0.62, 1]], swell: 'crest' },
+    { name: 'sweep', beats: [[50, 460, 0.36, 1]], swell: null, sea: 1 },
+    { name: 'headland', beats: [[130, 270, 0.62, 1]], swell: 'crest', sea: -1 },
+    { name: 'bay', beats: [[200, 360, 0.42, 1], [40, 170, 0.66, -1]], swell: null, sea: 1 }, // round the back of the bay, the village on its far shore
     { name: 'thread', beats: [[70, 180, 0.74, 1], [25, 190, 0.7, -1]], swell: 'dip' },
-    { name: 'duel', beats: [[280, 200, 0.8, 1]], swell: null },
+    { name: 'duel', beats: [[280, 200, 0.8, 1]], swell: null, sea: 1 },
   ],
 };
 
@@ -55,14 +56,14 @@ export interface Line {
   chapters: { from: number; to: number; side: -1 | 1; name: string }[];
 }
 
-/** From `from` to `to`, starting out already turned by `turned` radians. `last` is the way the road bent before. */
-export function compose(rng: Rng, place: PlaceId, twist: number, from: number, to: number, turned: number, last: number): Line {
+/** From `from` to `to`, starting out already turned by `turned` radians. `last` is the way the road bent before; `sea` the side the water is on, for a coast. */
+export function compose(rng: Rng, place: PlaceId, twist: number, from: number, to: number, turned: number, last: number, sea: -1 | 1 = 1): Line {
   const P = SHAPE[place], out: Line = { bends: [], swells: [], chapters: [] }, order = rng.shuffle([...PHRASES[place]]);
   // Never two long straights in a row, and a leg doesn't open on one: there's already one at the join.
   if (order[0]!.name === 'duel') order.push(order.shift()!);
   let s = from, n = 0; const share = (to - from) / Math.round(clamp((to - from) / P.chapter, 1, 4)); let longest = 0;
   while (s < to - 60) {
-    const phrase = order[n % order.length]!, begin = s; let side = (rng.chance(0.75) ? -last : last) as -1 | 1;
+    const phrase = order[n % order.length]!, begin = s; let side = (rng.chance(0.75) ? -last : last) as -1 | 1; if (phrase.sea) side = (sea * phrase.sea) as -1 | 1;
     // Don't let the road curl back over itself.
     const swing = (w: number): number => phrase.beats.reduce((a, [, len, t, way]) => a + (w * way * (len - Math.min(len * 0.36, P.ease)) * t) / P.radius, turned);
     if (Math.abs(swing(side)) > 1.2 && Math.abs(swing(-side)) < Math.abs(swing(side))) side = -side as -1 | 1;

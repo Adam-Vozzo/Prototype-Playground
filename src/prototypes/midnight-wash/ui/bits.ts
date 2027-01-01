@@ -30,7 +30,7 @@ export type Act = 'go' | 'steer' | 'boost' | 'flash' | 'slide' | 'brake' | 'look
 const KEYS: Record<InputMode, Record<Act, string>> = {
   keys: { go: 'W', steer: 'A and D', boost: 'Shift', flash: 'F', slide: 'Space', brake: 'S', look: 'C' },
   pad: { go: 'the right trigger', steer: 'the left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'the left trigger', look: 'the right stick' },
-  touch: { go: '', steer: 'your left thumb', boost: 'Boost', flash: 'Flash', slide: 'Brake', brake: 'Brake', look: '' },
+  touch: { go: '', steer: 'your left thumb', boost: 'Boost', flash: 'Flash', slide: 'Brake', brake: 'Brake', look: 'Look back' },
 };
 export const press = (m: InputMode, a: Act): HTMLElement => h('kbd', { class: 'mw-key' }, KEYS[m][a]);
 

@@ -7,14 +7,14 @@ export interface MetRival { met: number; beaten: number; lost: number }
 /** A finished night, for the book. */
 export interface NightLog { seed: number; km: number; legs: number; minutes: number; dawn: boolean; car: string; beaten: string[]; near: number; how: 'dawn' | 'wrecked' | 'boss'; by?: string }
 export interface Save {
-  v: number; nights: number; dawns: number; delivered: number; km: number; nearBest: number;
+  v: number; nights: number; /** Put on by the tow truck driver, one a wreck. */ welds: number; dawns: number; delivered: number; km: number; nearBest: number;
   car: string; paint: Record<string, number>; glove: string;
   cars: string[]; found: string[]; met: Record<string, MetRival>; best: NightLog[]; taught: string[];
   set: Settings;
 }
 
 const fresh = (): Save => ({
-  v: VERSION, nights: 0, dawns: 0, delivered: 0, km: 0, nearBest: 0, car: 'hachi', paint: {}, glove: '', cars: ['hachi'], found: [], met: {}, best: [], taught: [],
+  v: VERSION, nights: 0, welds: 0, dawns: 0, delivered: 0, km: 0, nearBest: 0, car: 'hachi', paint: {}, glove: '', cars: ['hachi'], found: [], met: {}, best: [], taught: [],
   set: { music: 0.7, sound: 0.8, shake: true, units: 'kmh', steer: 1, auto: false },
 });
 
@@ -25,7 +25,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 /** Whatever is in storage, made safe: missing, old, half-written or edited by hand. */
 export function tidy(raw: unknown): Save {
   const a = fresh(), r = obj(raw), set = obj(r.set);
-  a.nights = num(r.nights, 0); a.dawns = num(r.dawns, 0); a.delivered = num(r.delivered, 0); a.km = num(r.km, 0); a.nearBest = num(r.nearBest, 0);
+  a.nights = num(r.nights, 0); a.welds = Math.floor(num(r.welds, 0, 0, 4)); a.dawns = num(r.dawns, 0); a.delivered = num(r.delivered, 0); a.km = num(r.km, 0); a.nearBest = num(r.nearBest, 0);
   a.cars = [...new Set(['hachi', ...strings(r.cars)])].filter((c) => CARS.some((x) => x.id === c));
   a.car = typeof r.car === 'string' && a.cars.includes(r.car) ? r.car : 'hachi';
   a.glove = typeof r.glove === 'string' ? r.glove : '';
@@ -41,6 +41,14 @@ export function tidy(raw: unknown): Save {
 }
 export function load(): Save { try { return tidy(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return fresh(); } }
 export function store(s: Save): void { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window: the night still happens */ } }
+
+/** A night put down at a fork. Kept apart from the book: it's thrown away the moment the night ends. */
+export function stashed(): unknown { try { return JSON.parse(localStorage.getItem(`${KEY}-tonight`) ?? 'null'); } catch { return null; } }
+export function stash(k: unknown): void { try { if (k) localStorage.setItem(`${KEY}-tonight`, JSON.stringify(k)); else localStorage.removeItem(`${KEY}-tonight`); } catch { /* the night still happens */ } }
+
+/** What's gone wrong since: small, so it can be written often. */
+export function stashedWorn(): unknown { try { return JSON.parse(localStorage.getItem(`${KEY}-worn`) ?? 'null'); } catch { return null; } }
+export function stashWorn(w: string): void { try { if (w) localStorage.setItem(`${KEY}-worn`, w); else localStorage.removeItem(`${KEY}-worn`); } catch { /* the night still happens */ } }
 
 // ───────── the garage ─────────
 
@@ -66,6 +74,8 @@ export const CARS: GarageCar[] = [
 ];
 /** Paints are written as you'd mix them on screen; the painter wants light. */
 export const asLight = (c: Rgb): Rgb => c.map((v) => Math.pow(v, 2.2)) as Rgb;
+/** The best grade of part you can start a night with. Being sent home by Yagi, or by Shirakawa, makes room for a better one. */
+export const gloveGrade = (s: Save): number => 1 + ['yagi', 'shirakawa'].filter((id) => (s.met[id]?.lost ?? 0) > 0).length;
 export const carById = (id: string): GarageCar => CARS.find((c) => c.id === id) ?? CARS[0]!;
 /** How each car differs, on the same scale as a part. */
 export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: Record<string, number> }> = {

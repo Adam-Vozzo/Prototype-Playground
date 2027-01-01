@@ -6,6 +6,7 @@ import type { ChunkCtx, Dresser } from '../chunk';
 import { hillSide, verge, wallHeight } from '../road/layout';
 import { Ground, SPLIT, layGround, lay, type Pad, type Profile } from './touge-ground';
 import { turnsOf } from './touge-bends';
+import { Clearing, SIGNS } from './touge-clearing';
 import { DETAILS, detail, gore, inn, type Detail } from './touge-details';
 import { GOLD, RED, afar, festival, hollow, town } from './touge-scenes';
 import { FOAM, GREEN, HYDRANGEA, PLUME, above, broad, card, limb, root, stand, sugi, thicket, tone } from './touge-plants';
@@ -47,7 +48,7 @@ function* planning(leg: Leg): Generator<void, Plan> {
   // ── The chapters: bends with something on the outside, driven at straight on after a hundred metres of nothing but trees.
   const zones: [number, number][] = view ? [[view.from - 100, view.to + 40]] : [], clear = (a: number, b: number): boolean => zones.every(([x, y]) => b < x || a > y) && !leg.spec.tunnels.some(([x, y]) => b > x - 40 && a < y + 40);
   // The tunnel of maples has its place on every pass.
-  for (let k = 0, s0 = leg.length * r.range(0.4, 0.65); k < 40; k++) { const s = s0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 30; if (s < (leg.offset ? 560 : 260) || s > leg.length - 400 || !clear(s, s + 135)) continue; P.scenes.push({ kind: 'maples', from: s, to: s + 125 }); zones.push([s - 20, s + 145]); break; }
+  for (let k = 0, s0 = leg.length * r.range(0.4, 0.65); k < 40; k++) { const s = s0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 30; if (s < (leg.offset ? 560 : 260) || s > leg.length - SIGNS - 125 || !clear(s, s + 135)) continue; P.scenes.push({ kind: 'maples', from: s, to: s + 125 }); zones.push([s - 20, s + 145]); break; }
   const turns = yield* turnsOf(leg, 4, 330, leg.offset ? 640 : 280, leg.length - 260); if (plans.has(leg)) return plans.get(leg)!;
   const big = r.shuffle<Sight>(['tea', 'shrine', 'stream']); const used = new Set<Sight>(); let picked = 0, inns = 0, temples = 0;
   for (const t of turns) {
@@ -74,7 +75,7 @@ function* planning(leg: Leg): Generator<void, Plan> {
     const z = zones.find(([x, y]) => s > x && s < y); if (z) { s = z[1] - 140; n = 0; continue; }
     if (n++ % 2 && s > (leg.offset ? 480 : 0)) {
       const kind = scenes[k++ % 2]!, len = r.range(100, 130), a = s - 40, b = a + len;
-      if (clear(a, b)) { p.scenes.push({ kind, from: a, to: b }); s += len - 90; continue; } k--;
+      if (clear(a, b) && (kind !== 'festival' || b < leg.length - SIGNS)) { p.scenes.push({ kind, from: a, to: b }); s += len - 90; continue; } k--;
     }
     let at = s, low = 1e9; for (let q = s - 60; q <= s + 60; q += 5) { const w = wallHeight(leg, q) + Math.abs(leg.at(q).curv) * 30; if (w < low) { low = w; at = q; } }
     if (leg.spec.tunnels.some(([x, y]) => at > x - 50 && at < y + 50)) continue;
@@ -137,7 +138,9 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   for (const side of sides) if (!wedge(side)) { yield* layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085] }); yield; }
 
   /** Lowest a leaf may hang beside s: 6.8 m up wherever it would be over the tarmac. */
-  const floorAt = (s: number) => { const f = leg.at(s), C = Math.cos(f.heading), N = Math.sin(f.heading), bend = Math.abs(f.curv); return (x: number, z: number, size: number): number => { const dx = x - f.x, dz = z - f.z, a = dx * N - dz * C, d = Math.abs(dx * C + dz * N); return d - size - bend * a * a * 0.5 > f.half + 0.3 ? -1e9 : f.y + 6.8 + Math.abs(f.slope) * 6; }; };
+  const floorAt = (s: number) => { const f = leg.at(s), C = Math.cos(f.heading), N = Math.sin(f.heading), bend = Math.abs(f.curv); return (x: number, z: number, size: number, y = 1e9): number => { const dx = x - f.x, dz = z - f.z, a = dx * N - dz * C, e = dx * C + dz * N, d = Math.abs(e), over = air.lift(s + a, e - f.curv * a * a * 0.5, size); return over > y + 2 ? Infinity : Math.max(d - size - bend * a * a * 0.5 > f.half + 0.3 ? -1e9 : f.y + 6.8 + Math.abs(f.slope) * 6, over); }; };
+  // Before a fork the wood opens up for the signs. Where a tree would stand in front of them, something low grows instead.
+  const air = new Clearing(leg), makesWay = (r: Rng, s: number, d: number, w: number): boolean => { if (!air.blocks(s, d, w)) return false; if (!air.blocks(s, d, 1.6, p[1]! - leg.at(s).y + 1.6)) stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.5, 0.95, r.pick(LEAF.SHRUB), tone(GREEN.shrub, r), r.next(), 0.1); return true; };
 
   // ── The verge: near things rushing past are what speed looks like.
   const v = rng.fork('verge');
@@ -146,7 +149,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
     for (let s = from + v.next(); s < to; s += v.range(0.55, 1.15)) {
       const w = wood(s), kind = hill ? w.hill : w.valley, deep = v.next(), k = v.range(0.75, 1.3), out = 0.1 + k + deep * deep * (hill ? 7 : 4), h = spot(s, side, out, 0.2, 0.55);
       const pick = v.next(), seed = v.next(); if (due(1)) yield;
-      if (h === null) continue;
+      if (h === null || air.blocks(s, side * (half(s) + out), k, h + 2 * k)) continue;
       const [x, y, z] = p as [number, number, number];
       if (!hill && (kind === 'open' || kind === 'view' || kind === 'giants')) { if (pick < 0.62) stand(m, x, y - 0.1, z, 1.05 * k, 1.2 * k, v.pick(LEAF.SUSUKI), tone(GREEN.grass, v), seed, 0.5, PLUME); else stand(m, x, y - 0.1, z, 0.9 * k, 0.75 * k, v.pick(LEAF.TUFT), tone(GREEN.grass, v), seed, 0.4); }
       else if (pick < 0.4) stand(m, x, y - 0.15, z, 0.95 * k, 0.78 * k, v.pick(LEAF.FERN), tone(GREEN.fern, v), seed, 0.2);
@@ -160,8 +163,9 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   // ── Trees that meet over the road.
   const r = rng.fork('woods');
   for (const side of sides) for (let s = from + r.range(0, 6); s < to; s += r.range(9, 14)) {
-    const red = wood(s).hill === 'maple'; if ((wood(s).hill !== 'arch' && !red) || leg.inTunnel(s) || spot(s, side, 2.4, 1, 1.2) === null) continue;
-    if (due(26)) yield; const f = leg.at(s), k = -side, reach = r.range(3.5, 5.5);
+    const red = wood(s).hill === 'maple'; if ((wood(s).hill !== 'arch' && !red) || leg.inTunnel(s)) continue;
+    const o = air.open(s), out = 2.4 + 3.4 * o; if (spot(s, side, out, 1, 1.2) === null) continue;
+    if (due(26)) yield; const f = leg.at(s), k = -side, reach = r.range(3.5, 5.5) * (1 - 1.6 * o); if (makesWay(r, s, side * (f.half + out) - side * reach, 2.5)) continue;
     broad(m, r, p[0]!, p[1]!, p[2]!, red ? r.range(12, 15) : r.range(15, 18), red ? (r.chance(0.6) ? RED : GOLD) : GREEN.camphor, { cells: red ? LEAF.MAPLE : undefined, lean: [Math.cos(f.heading) * k * reach, Math.sin(f.heading) * k * reach], floor: floorAt(s) });
   }
   // ── The wood, near rows then far.
@@ -173,20 +177,21 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
       if (kind === 'open' && skip < (near ? 0.95 : b <= 36 ? 0.8 : 0.35)) continue;
       if (!hill && near && skip < 0.3) continue;
       if (spot(s, side, out, 1.5) === null) continue;
+      if (makesWay(r, s, side * (half(s) + out), b === 130 ? 11 : kind === 'bamboo' ? 5 : kind === 'cedar' ? 4 : near ? 3.4 : 5)) continue;
       const [x, y, z] = p as [number, number, number], flat = 0.7 + 0.3 * height(leg, s);
       if (b === 130) { const k = r.range(12, 17); stand(m, x, y - 5, z, k, k, r.pick(LEAF.FOREST), tone(GREEN.sugi, r), r.next()); }
       else if (kind === 'bamboo' && b <= 36) for (let i = 0; i < (near ? 2 : 1); i++) card(m, x + r.range(-2, 2), y + 6.3, z + r.range(-2, 2), 3.6, 7.2, r.pick(LEAF.CULMS), tone(GREEN.bamboo, r), r.next(), 0, 1, 0, 0.4);
-      else if (kind === 'maple' && b <= 36) broad(m, r, x, y, z, r.range(8, 13) * flat, r.chance(0.6) ? RED : GOLD, { floor: near ? floorAt(s) : undefined, near: b <= 9, cells: LEAF.MAPLE });
-      else if (kind !== 'cedar' && r.chance(0.8)) broad(m, r, x, y, z, r.range(9, 15) * flat, r.chance(0.1) ? (r.chance(0.5) ? GREEN.maple : GREEN.gold) : GREEN.broad, { floor: near ? floorAt(s) : undefined, near: b <= 9 || (near && r.chance(0.4)), cells: r.chance(0.3) ? LEAF.MAPLE : LEAF.BROAD });
-      else sugi(m, r, x, y, z, r.range(17, 27) * flat, near, near ? floorAt(s) : undefined);
+      else if (kind === 'maple' && b <= 36) broad(m, r, x, y, z, r.range(8, 13) * flat, r.chance(0.6) ? RED : GOLD, { floor: near || air.at(s) ? floorAt(s) : undefined, near: b <= 9, cells: LEAF.MAPLE });
+      else if (kind !== 'cedar' && r.chance(0.8)) broad(m, r, x, y, z, r.range(9, 15) * flat, r.chance(0.1) ? (r.chance(0.5) ? GREEN.maple : GREEN.gold) : GREEN.broad, { floor: near || air.at(s) ? floorAt(s) : undefined, near: b <= 9 || (near && r.chance(0.4)), cells: r.chance(0.3) ? LEAF.MAPLE : LEAF.BROAD });
+      else sugi(m, r, x, y, z, r.range(17, 27) * flat, near, near || air.at(s) ? floorAt(s) : undefined);
     }
     // Undergrowth between the trunks.
-    for (let s = from; s < to; s += 2.2) { const out = r.range(4, 26); if (due(1)) yield; if (spot(s, side, out, 0.6, 0.9) === null) continue; const k = r.range(0.9, 1.8), pick = r.next(); stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.9 * k, r.pick(pick < 0.4 ? LEAF.FERN : pick < 0.8 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.4 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.1); }
+    for (let s = from; s < to; s += 2.2) { const out = r.range(4, 26); if (due(1)) yield; const h = spot(s, side, out, 0.6, 0.9); if (h === null) continue; const k = r.range(0.9, 1.8), pick = r.next(); if (air.blocks(s, side * (half(s) + out), 1.4 * k, h + 1.8 * k)) continue; stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.9 * k, r.pick(pick < 0.4 ? LEAF.FERN : pick < 0.8 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.4 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.1); }
   }
 
   // ── Old cedars by the rail, bare as columns, the valley's lights going by behind them.
   for (const q of plan.scenes) if (q.kind === 'giants' && !wedge(-hillAt as -1 | 1)) for (let s = q.from + 4, i = 0; s < q.to; s += 10 + ((i * 5) % 4) * 1.7, i++) {
-    if (s < from || s >= to || spot(s, -hillAt as -1 | 1, 2.1 + (i % 3) * 0.7, 1) === null) continue; yield; const [x, y, z] = p as [number, number, number]; sugi(m, r, x, y, z, r.range(29, 34), true, floorAt(s));
+    if (s < from || s >= to || spot(s, -hillAt as -1 | 1, 2.1 + (i % 3) * 0.7, 1) === null || makesWay(r, s, -hillAt * (half(s) + 2.1 + (i % 3) * 0.7), 4.4)) continue; yield; const [x, y, z] = p as [number, number, number]; sugi(m, r, x, y, z, r.range(29, 34), true, floorAt(s));
     m.use({ color: [0.145, 0.105, 0.105], kind: K.BARK, seed: r.next(), glow: 0.6 }); limb(m, [[x, y - 0.8, z, 0.95], [x, y + 1.4, z, 0.6], [x, y + 13, z, 0.44]], 7);
   }
   if (g.split) yield* gore(m, g, rng.fork('gore'), from, to, g.split);

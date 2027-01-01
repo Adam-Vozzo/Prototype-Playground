@@ -20,6 +20,8 @@ import { disposeSigns, signs } from './signs';
 import { Sky } from './sky';
 
 const BEHIND = 130;
+/** How much of the road after a mountain leg is built while you're still up there. */
+const HOLD = 160;
 /** Milliseconds a frame may spend building. */
 const SLICE = 3;
 /** `gone`: when it began to sink back into the paper; Infinity while it's wanted. */
@@ -60,20 +62,21 @@ export class World {
     this.coast.root.traverse((o) => o.layers.set(1));
   }
 
-  /** Build what's missing around (leg, s). Call every frame; `budget` Infinity finishes everything now (loading, or a test stage). */
-  update(leg: Leg, s: number, previous: Leg | null, budget = 1): void {
+  /** Build what's missing around (leg, s). Call every frame; `budget` Infinity finishes everything now (loading, or a test stage). True when there was nothing to do. */
+  update(leg: Leg, s: number, previous: Leg | null, budget = 1): boolean {
     const step = Math.floor(s / 10);
     if (leg !== this.lastLeg || step !== this.lastS || budget === Infinity) { this.lastLeg = leg; this.lastS = step; this.plan(leg, s, previous, budget === Infinity); }
-    const all = budget === Infinity, stop = performance.now() + SLICE;
+    const all = budget === Infinity, stop = performance.now() + SLICE; let idle = true;
     do {
       if (!this.job) {
         const next = this.missing();
-        if (!next) return;
+        if (!next) return idle;
         this.job = this.start(next.key, next.leg, next.from, next.twin, !all);
       }
-      this.job.steps.shift()!();
+      idle = false; this.job.steps.shift()!();
       if (!this.job.steps.length) this.job = null;
     } while (all || performance.now() < stop);
+    return false;
   }
 
   private missing(): World['want'][number] | undefined { for (let i = 0; i < this.want.length; i++) if (!this.built.has(this.want[i]!.key)) return this.want[i]; return undefined; }
@@ -103,7 +106,8 @@ export class World {
     }
     if (previous && s < BEHIND) add(previous, previous.length + s - BEHIND, previous.length);
     const over = s + ahead - leg.length;
-    if (over > 0) for (const n of leg.next) add(n, 0, Math.min(over, 800)); // two roads at once: the far end of each is haze
+    // Two roads at once: the far end of each is haze. From up on the pass only the road itself goes on: a town standing behind the cedars would give the mountain away, so it comes as the trees thin out.
+    if (over > 0) for (const n of leg.next) add(n, 0, Math.min(over, leg.spec.place === 'touge' && n.spec.place !== 'touge' ? HOLD + (800 - HOLD) * (1 - smooth(30, 200, leg.length - s)) : 800));
     this.want = want;
     const keep = new Set(want.map((w) => w.key));
     for (const [k, b] of this.built) {

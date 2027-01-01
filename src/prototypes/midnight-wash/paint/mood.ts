@@ -225,11 +225,11 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
     const inky = deep * wild * (1 - smooth(160, 195, c)); if (inky > 0) for (const l of INKY) blend(m[l[0]], l[1], l[2] * inky);
     // Over a town the wet air is lit by the lamps; away from one it's the sky, come down.
     for (let j = 0; j < 3; j++) m.mist[j] = lerp(m.mist[j]!, m.mid[j]! * 1.9, 0.8 * at.touge + 0.55 * at.coast);
-    { const o = m.mist, y = o[0] * 0.3 + o[1] * 0.56 + o[2] * 0.14; for (let j = 0; j < 3; j++) o[j] = lerp(o[j]!, y, 0.22 * wild); }
+    { const o = m.mist, y = o[0] * 0.3 + o[1] * 0.56 + o[2] * 0.14; for (let j = 0; j < 3; j++) o[j] = lerp(o[j]!, y, 0.18 * wild); }
     // Over a town the lid keeps the night's own cool colour, with rust in its bellies, for orange lamps to burn against. In the wild it's the paler thing, and road and trees stand dark against it.
     const k = shut * deep, near = gone * deep, dim = 1 - (0.4 * k + 0.7 * near) * wild, murk = lerp(0.65, 2.1, wild), town = 1 - wild;
     for (let j = 0; j < 3; j++) {
-      const over = m.mid[j]! * 0.9 + m.underglow[j]! * 0.03, lid = lerp(over, m.mist[j]! * 1.95, wild), low = lerp(m.horizon[j]! * 0.45 + over * 0.6, lid * 1.3, wild), air = lerp(m.haze[j]! * 0.7 + low * 0.4, lid, wild);
+      const over = m.mid[j]! * 0.9 + m.underglow[j]! * 0.03, lid = lerp(over, m.mist[j]! * 1.35, wild), low = lerp(m.horizon[j]! * 0.45 + over * 0.6, lid * 1.3, wild), air = lerp(m.haze[j]! * 0.7 + low * 0.4, lid, wild);
       m.zenith[j] = lerp(m.zenith[j]!, lid * 0.72, k); m.mid[j] = lerp(m.mid[j]!, lid, k); m.horizon[j] = lerp(m.horizon[j]!, low, k); m.haze[j] = lerp(m.haze[j]!, air, k);
       m.cloudLit[j] = lerp(m.cloudLit[j]!, lid * 1.35 + m.underglow[j]! * 0.04 * town, k); m.cloudShade[j] = lerp(m.cloudShade[j]!, lid * 0.55, k); m.underglow[j] = m.underglow[j]! * (1 - 0.7 * k); m.glow[j] = m.glow[j]! * (1 - 0.4 * k);
       m.ambientUp[j] = m.ambientUp[j]! * dim * (1 + 0.3 * k * town); m.ambientDown[j] = m.ambientDown[j]! * dim; m.mist[j] = m.mist[j]! * murk;
@@ -257,19 +257,17 @@ export function moodAt(clock: number, place: PlaceId | PlaceMix, weather: Weathe
   return m;
 }
 
-/** Eases from place to place and into weather, so a fork never snaps the sky to another colour. */
+/** Eases from place to place, so a fork never snaps the sky to another colour. Weather comes in already eased (core/weather.ts). */
 export class Night {
   readonly at: PlaceMix = only('bayshore');
-  private weather: Weather = { rain: 0, wet: 0, fog: 0 };
   private fresh = true;
   private readonly now = palette();
-  /** Take on the next place and weather at once. */
+  /** Take on the next place at once. */
   snap(): void { this.fresh = true; }
   /** This frame's colours. The same object every time: read it now, or copy it. */
   mood(clock: number, place: PlaceId, weather: Weather, dt: number): Mood {
-    const k = this.fresh ? 1 : 1 - Math.exp(-dt / 2.6), w = this.weather; this.fresh = false;
+    const k = this.fresh ? 1 : 1 - Math.exp(-dt / 2.6); this.fresh = false;
     for (const p of ORDER) this.at[p] = lerp(this.at[p], p === place ? 1 : 0, k);
-    w.rain = lerp(w.rain, weather.rain, k); w.fog = lerp(w.fog, weather.fog, k); w.wet = weather.wet;
-    return moodAt(clock, this.at, w, this.now);
+    return moodAt(clock, this.at, weather, this.now);
   }
 }

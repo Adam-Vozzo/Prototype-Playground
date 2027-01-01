@@ -91,13 +91,16 @@ export const LIGHT = /* glsl */ `
 uniform vec3 uHaze, uAmbUp, uAmbDown, uKey, uKeyDir, uLamp, uBeamAt, uBeamDir;
 uniform float uFog, uRush, uTime, uHazeDensity, uElectric, uWindows, uWet, uRain, uHalf, uTunnel, uBeam;
 uniform vec4 uLamps; uniform float uLampEnd, uLampOn, uLampsOut;
+#ifndef SMEAR
+#define SMEAR 0.82
+#endif
 /** Street lamps repeat along the road, so their light is worked out from road space instead of being placed. */
 /** Metres along from the nearest lamp there is: none stands at s = 0 or beyond "end", so light dies away smoothly at the ends of a road. */
 float lampAlong(float s, float gap, float end) { return s - gap * clamp(floor(s / gap + 0.5), 1.0, max(1.0, floor(end / gap))); }
 /** At dawn they go out one here, two there. The same sum as lampLit() below. */
 float lampLit(float s, float gap, float end) { return 1.0 - step(end, 1e8) * smoothstep(0.0, 0.03, uLampsOut - 0.03 - 0.94 * fract(clamp(floor(s / gap + 0.5), 1.0, max(1.0, floor(end / gap))) * 0.618034)); }
 float lampRow(vec3 road, vec3 up, float gap, float top, float both, float end) {
-  float s = lampAlong(road.x, gap, end), h = top - road.z, blur = uRush * smoothstep(48.0, 10.0, distance(vWorld, cameraPosition)); s = mix(abs(s), gap * 0.21, 0.82 * blur); // what rushes past you smears: a pulse, not a switch
+  float s = lampAlong(road.x, gap, end), h = top - road.z, blur = uRush * smoothstep(60.0, 14.0, distance(vWorld, cameraPosition)); s = mix(abs(s), gap * 0.21, min(1.0, SMEAR * blur)); // what rushes past you smears into one steady light. Cars keep a little of the slide (SMEAR)
   float side = uHalf - uLamps.y - 1.4, power = 1.75 * top * top, l = 0.0; // taller lamps burn brighter
   for (int i = 0; i < 2; i++) {
     if (i == 1 && both < 0.5) break;
@@ -167,6 +170,7 @@ const WORLD_FRAG = /* glsl */ `
 precision highp float;
 in vec3 vWorld, vN, vTint, vRoad, vLocal; in vec2 vUv2; flat in float vKind; in vec4 vInfo; in float vDist;
 uniform float uBorn; uniform sampler2D tSigns;
+#define SMEAR 0.995
 ${NOISE}${LIGHT}${OUT}${PAINT}${SURF}
 uniform sampler2D tMirror, tMirrorSoft; uniform mat4 uMirrorMat; uniform vec3 uRoadAt, uRoadUp, uMid, uHorizon, uWater, uFar;
 ${SURF_GENERIC}${SURF_ROAD}${SURF_CITY}${SURF_NATURE}
@@ -223,8 +227,16 @@ void main() {
     seen = max(mix(vec3(dot(seen, vec3(0.3, 0.56, 0.14))), seen, 1.3), 0.0);
     seen *= 1.0 + 1.6 * smoothstep(0.35, 1.4, max(seen.r, max(seen.g, seen.b)));
     seen *= 1.0 - 0.6 * black * (1.0 - smoothstep(0.03, 0.3, dot(seen, vec3(0.3, 0.56, 0.14)))); // in the black hours only lights lie on the water, not the dull sky round them
+    { float hot = max(seen.r, max(seen.g, seen.b)), rich = black * uRain * smoothstep(0.15, 0.7, hot); seen *= mix(vec3(1.0), mix(vec3(1.5), vec3(2.0, 1.4, 0.9), smoothstep(0.2, 0.6, (seen.r - seen.b) / max(hot, 0.01))), rich); } // and in rain they are the richest thing there is, a lamp more amber than itself
     float k = min(1.0, pow(s.gloss, 0.46) * mix(0.56, 1.0, graze) * mix(0.66 + 0.5 * smoothstep(0.35, 0.6, stroke.r), 1.15, puddle));
+    if (near) k *= 1.0 - 0.85 * min(1.0, uRush) * smoothstep(60.0, 14.0, vDist) * (1.0 - smoothstep(0.5, 0.85, uWet)); // on a road that's only damp, what stands beside it would flick past under you
     lit = lit * (1.0 - min(0.75, k * 0.65)) + min(seen, vec3(3.0)) * k; shine = clamp(max(seen.r, max(seen.g, seen.b)) * k - 0.35, 0.0, 1.0) * 0.3;
+  }
+  // Fog or rain in the black hours: the picture steps back from you, darkest at your feet, paler with every layer. What has light on it stays out of that, and keeps its colour.
+  float deep = black * max(uFog, 0.6 * uRain) * (said ? 0.4 : 1.0);
+  if (deep > 0.01) {
+    float has = smoothstep(0.08, 0.32, max(lit.r, lit.g * 0.75)); lit *= mix(1.0, 0.36 + 0.64 * smoothstep(12.0, 105.0, vDist), deep * (1.0 - has)); // blue is never the light here
+    lit = max(mix(vec3(dot(lit, vec3(0.3, 0.56, 0.14))), lit, 1.0 + 0.12 * deep * has), 0.0) * mix(vec3(1.0), vec3(1.2, 0.93, 0.72), max(deep, 0.9 * black * uRain * float(!said)) * has * step(lit.b, lit.r)); // amber, not lemon
   }
   // ── Air: far things are fewer, paler, cooler washes, palest at their feet.
   float feet = near ? 0.0 : exp(-max(0.0, vWorld.y - uRoadAt.y + 6.0) * 0.045);
@@ -344,11 +356,14 @@ void main() {
     float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - hurt * 0.44;
     tint = mix(tint, tint * 0.42 + vec3(0.05, 0.045, 0.05), cut(s, e) * 0.85); tint = mix(tint, vec3(0.42, 0.43, 0.46), cut(s, e + 0.13));
   }
+  // White paint in the dark is white by its hue, not its brightness: clean and cool, its planes set apart, and warm again under a lamp.
+  float most = max(tint.r, max(tint.g, tint.b)), white = part == 0 ? dark * (1.0 - smoothstep(0.1, 0.32, 1.0 - min(tint.r, min(tint.g, tint.b)) / max(most, 0.01))) * smoothstep(0.4, 0.7, most) * (1.0 - mix(0.4, 1.0, cut(up, 0.4)) * smoothstep(0.3, 1.0, dot(lamp + beamed, vec3(0.3, 0.5, 0.2)))) : 0.0; // under a lamp only its lit top turns warm; the shaded side stays cool
+  light = mix(light, vec3(0.8, 1.0, 1.28) * dot(light, vec3(0.3, 0.5, 0.2)) * mix(0.8, mix(1.3, 1.5, cut(up, 0.4)), cut(up, -0.16)), white); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.7 * white);
   vec3 c = tint * light, glow = vTint * vInfo.x * 2.2; float bleed = vInfo.x;
   // What a shiny side sees: a dark road, a hard horizon, the sky.
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
   if (part == 0) {
-    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62));
+    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
     c += uLamp * blob * (0.4 + 0.5 * vTint);
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
@@ -436,13 +451,17 @@ export function glowMaterial(): THREE.ShaderMaterial {
   return keep(new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: shared, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: /* glsl */ `
-in vec3 aAt, aColor; in vec2 aSize; out vec2 vQ; out vec3 vC; out float vCore, vDisc; out vec2 vFoot; uniform vec3 uLamp, uRoadAt, uRoadUp; uniform float uFog, uHazeDensity, uElectric, uBeam, uBorn, uLampsOut; uniform vec3 uBeamAt, uBeamDir;
+in vec3 aAt, aColor; in vec2 aSize; out vec2 vQ; out vec3 vC; out float vCore, vDisc; out vec2 vFoot; uniform vec3 uLamp, uRoadAt, uRoadUp; uniform float uFog, uRush, uHazeDensity, uElectric, uBeam, uBorn, uLampsOut; uniform vec3 uBeamAt, uBeamDir;
 void main() { vec4 v = viewMatrix * modelMatrix * vec4(aAt, 1.0); float d = length(v.xyz); vQ = position.xy; vC = aColor * uElectric * uBorn * exp(-d * uHazeDensity * 0.7); vFoot = vec2(1.0, 0.0);
   // 2 to 3: a street lamp, and its turn to go out at dawn.
   if (aSize.y >= 2.0 && aSize.y < 3.0) vC *= (1.0 - smoothstep(0.0, 0.03, uLampsOut - 0.03 - 0.94 * (aSize.y - 2.0))) * uLamp / vec3(1.0, 0.6, 0.28); // the colour of its pool
   // 3 to 4: only the bloom, with no bright bulb in the middle: light coming off a window or a whole tree.
   vCore = 1.0 - step(3.0, aSize.y) * step(aSize.y, 4.5);
   vDisc = aSize.y < 0.0 || aSize.y > 9.5 ? 0.0 : uFog * smoothstep(0.3, 1.6, aSize.x) * smoothstep(4.0, 2.4, aSize.x); // a lamp swells in fog; what comes off a whole shop front is wide enough already
+  // Close to you, or climbing out of the top of the picture, the disc draws back in to the lamp: overhead it would be a tan sheet over the sky and the trees.
+  { vec4 at = projectionMatrix * v; float top = at.y / max(at.w, 0.1); vDisc *= smoothstep(9.0, 30.0, d) * (1.0 - smoothstep(0.5 - 0.3 * uRush, 1.05 - 0.25 * uRush, top));
+    if (aSize.y >= 2.0 && aSize.y < 3.0) vC *= 1.0 - min(1.0, 0.8 * uRush) * smoothstep(0.3, 0.95, top); } // at speed one lamp after another leaves that way: let each go quietly, or the top of the picture beats
+
   // A negative streak is a reflector: it only shows when your headlights find it.
   if (aSize.y < 0.0) { vec3 to = (modelMatrix * vec4(aAt, 1.0)).xyz - uBeamAt; float r = length(to); vC *= smoothstep(0.8, 0.97, dot(to / r, uBeamDir)) * uBeam * 1.3 * exp(-r * 0.009) * smoothstep(3.0, 12.0, r); }
   // Past 10: the same light seen in water lying (streak - 10) metres under it, drawn out towards you. Hidden by whatever stands before that patch of water.

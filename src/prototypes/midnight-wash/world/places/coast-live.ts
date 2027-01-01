@@ -35,7 +35,7 @@ export class CoastLive {
   readonly root = new THREE.Group();
   private cars: THREE.Group[] = []; private bin: { dispose(): void }[] = [];
   private beam: THREE.Mesh; private turn = { value: 0 };
-  private leg: Leg | null = null; private at = 0; private v = 26; private dir: 1 | -1 = 1; private beside = 0; private time = -1;
+  private leg: Leg | null = null; private at = 0; private v = 26; private dir: 1 | -1 = 1; private beside = 0; private post = 0; private time = -1;
   constructor(paint: THREE.Material, glow: THREE.Material, quad: THREE.BufferGeometry) {
     for (let i = 0; i < 2; i++) { const g = railcar(paint, glow, quad, i, this.bin); this.cars.push(g); this.root.add(g); }
     const light = (shape: number, color: Rgb, len: [number, number]): THREE.ShaderMaterial => {
@@ -60,16 +60,23 @@ export class CoastLive {
     const on = nearLeg(leg, s, 'coast', 700, 700), mine = on ? nearS(on, leg, s) : 0;
     this.root.visible = !!on; if (!on) { this.leg = null; return; }
     if (on !== this.leg) {
-      this.leg = on; this.dir = 1; this.beside = 0; this.v = 26; this.at = Math.max(mine + 62, 300);
+      this.leg = on; this.dir = 1; this.beside = 0; this.post = 0; this.v = 26; this.at = Math.max(mine + 62, 300);
       const q = shoreOf(on).sights.find((l) => l.kind === 'light'); this.beam.visible = !!q;
       if (q) { const f = on.at(q.s), d = shoreOf(on).sea * (f.half + q.out); this.beam.position.set(f.x + Math.cos(f.heading) * d, seaLevel(on, q.s) + 18.6, f.z + Math.sin(f.heading) * d); }
     }
     this.turn.value = now * 0.42;
     // It keeps you company for a while when you draw level, then gets on with its night. Once it's far behind, another comes the other way.
-    const gap = this.at - mine;
-    if (this.dir > 0) { if (Math.abs(gap) < 75 && this.beside < 16) { this.beside += dt; this.v = damp(this.v, clamp(speed * 0.96, 20, 44), 1.6, dt); } else this.v = damp(this.v, 26, 3, dt); } else this.v = 26;
+    let gap = this.at - mine;
+    // It keeps its appointments: at each village on its bend it's there beside you, lit up, the length of the place. Coming up to one it hangs back or hurries to be on time.
+    const posts = shoreOf(on).posts; while (this.post < posts.length && mine > posts[this.post]! + 260) this.post++;
+    const date = posts[this.post], due = date === undefined ? 1e9 : date - mine;
+    if (due < 450 && (this.dir > 0 || gap < -40 || gap > 480)) {
+      if (gap < -60 || gap > 520) { this.at = Math.min(on.length - 60, mine + clamp(due + 40, 300, 480)); gap = this.at - mine; } // out of sight either way: nobody sees it step
+      this.dir = 1; this.beside = 0; this.v = damp(this.v, clamp(due > 60 ? speed * (1 - (gap - 100) / due) : speed + (100 - gap) * 0.25, 4, 62), 2.5, dt);
+    }
+    else if (this.dir > 0) { if (Math.abs(gap) < 75 && this.beside < 16) { this.beside += dt; this.v = damp(this.v, clamp(speed * 0.96, 20, 44), 1.6, dt); } else this.v = damp(this.v, 26, 3, dt); } else this.v = 26;
     this.at += this.v * this.dir * dt;
-    if (gap < -320 && mine < on.length - 900) { this.dir = -1; this.at = Math.min(on.length - 60, mine + 1000); this.beside = 99; }
+    if (gap < -320 && mine < on.length - 900 && due > 1500) { this.dir = -1; this.at = Math.min(on.length - 60, mine + 1000); this.beside = 99; }
     const sea = shoreOf(on).sea, L = 18.6;
     this.cars.forEach((g, i) => {
       const c = this.at - i * L * 1, a = this.place(on, c - 6, sea, A), b = this.place(on, c + 6, sea, B), ok = c > 20 && c < on.length - 20;

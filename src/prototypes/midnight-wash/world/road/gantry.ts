@@ -6,7 +6,7 @@ import { digit, signs, type Uv } from '../signs';
 import { PAINT } from './edges';
 import { quiet } from './isle';
 import { board, cut, decal, post, put, tube, type Cut } from './kit';
-import { crossings, hillSide, wallHeight } from './layout';
+import { crossings, hillSide, panels, wallHeight } from './layout';
 
 const POST: Brush = { color: [0.5, 0.54, 0.58], kind: K.STEEL }, BACK: Brush = { color: [0.3, 0.33, 0.36], kind: K.METAL };
 const LIT = (glow: number): Brush => ({ color: [1, 1, 1], kind: K.SIGN, glow });
@@ -46,12 +46,11 @@ export function furniture(c: ChunkCtx): void {
   // ── The fork: told at 500 m, again at 250, then over the split itself.
   if (leg.next.length > 1) {
     const [a, b] = leg.next as [Leg, Leg];
-    for (const [at, tag] of [[500, '500m'], [250, '250m'], [16, '']] as const) {
-      const s = L - at; if (!here(s) || leg.inTunnel(s)) continue;
-      const q = cut(leg, s), last = !tag, w = last ? Math.min(9.6, q.half * 0.74) : Math.min(9.2, q.half * 1.12), d = last ? q.half * 0.56 : w / 2 + 0.2, low = 5.5;
+    for (const { s, tag, d, low, w } of panels(leg)) {
+      if (!here(s)) continue; const q = cut(leg, s);
       truss(c, q, low + 0.6, low + (w * 2) / 3 - 0.5);
       panel(c, q, a, S.uv(`way:${tag}L`), -d, low, w); panel(c, q, b, S.uv(`way:${tag}R`), d, low, w);
-      if (!last) { m.use(LIT(0.7)); board(m, q, -2, low + (w * 2) / 3 + 0.25, 2, low + (w * 2) / 3 + 0.92, S.uv('exit'), -0.24); }
+      if (tag) { m.use(LIT(0.7)); board(m, q, -2, low + (w * 2) / 3 + 0.25, 2, low + (w * 2) / 3 + 0.92, S.uv('exit'), -0.24); }
     }
     // Arrows on the tarmac: which side each lane feeds.
     m.use({ color: [0.82, 0.82, 0.78], kind: K.DECAL });

@@ -62,6 +62,50 @@ export const ENGINES: Record<string, EngineVoice> = {
   }),
 };
 
+/** What somebody's done to theirs. Two people with the same car still don't sound alike: `size` is how big the pipes and the box behind them are, and the rest is × what the car came with. */
+interface Tune { size: number; idle: number; red: number; rough?: number; dark?: number; bright?: number; drive?: number; breath?: number; honk?: number; lope?: number; crackle?: number; whistle?: [number, number]; flutter?: number; cylinders?: number; edge?: number; gain?: number }
+const TUNES: Record<string, Tune> = {
+  // The night nurse's little car, serviced on the dot. A sewing machine.
+  aoi: { size: 0.68, idle: 1.05, red: 1.2, rough: 0.3, drive: 0.6, crackle: 0, honk: 0.6, edge: 0.8, gain: 1.2 },
+  // The fish van on the same three cylinders: a hole in the exhaust and no time to fix it.
+  nami: { size: 1.25, idle: 0.9, red: 0.92, rough: 1.9, dark: 0.9, bright: 1.05, drive: 2, lope: 1.6, crackle: 2.5, gain: 0.84 },
+  // Thirty years of buses. It chugs.
+  ogawa: { size: 1.55, idle: 0.6, red: 0.52, rough: 1.7, dark: 0.75, bright: 0.6, drive: 1.3, breath: 1.6, whistle: [900, 0.02], flutter: 0, lope: 1.4, cylinders: 4, gain: 1.1 },
+  // The twins. The older one's is silk; the younger one's has no silencer.
+  rin: { size: 0.92, idle: 1.05, red: 1.04, rough: 0.2, drive: 0.6, crackle: 0.1, honk: 0.8, bright: 0.85, gain: 1.06 },
+  ran: { size: 1.02, idle: 1.1, red: 1.14, rough: 1.7, bright: 1.35, dark: 1.3, drive: 2.2, crackle: 3, honk: 1.7, edge: 1.3, gain: 0.64 },
+  // Every record too low.
+  baku: { size: 1.6, idle: 0.8, red: 0.8, rough: 1.2, dark: 0.55, bright: 0.5, drive: 1.8, breath: 0.6, honk: 0.6, gain: 0.91 },
+  // Rain on an umbrella: more air than engine.
+  amamiya: { size: 1.05, idle: 1, red: 0.78, rough: 0.4, bright: 0.7, dark: 0.9, drive: 0.35, breath: 5, whistle: [1700, 0.05], flutter: 0.6, gain: 1.07 },
+  // Hers is in tune.
+  koto: { size: 0.72, idle: 1.05, red: 1.12, rough: 0, drive: 0.7, crackle: 0, breath: 0.3, whistle: [4200, 0.006], flutter: 0, edge: 0.8 },
+  // Older than the road, on whatever's in the tin.
+  morita: { size: 1.75, idle: 0.75, red: 0.62, rough: 2.8, dark: 0.6, bright: 0.45, drive: 1.6, lope: 3, crackle: 2.2, honk: 0.7 },
+  // Tow truck: a whistle you could hang washing on, and a sneeze after it.
+  tetsu: { size: 1.05, idle: 0.85, red: 0.92, bright: 1.25, rough: 1.4, drive: 1.5, whistle: [3300, 0.055], flutter: 2.6, breath: 1.6, gain: 0.72 },
+  // Always looking up. The airbox does the talking.
+  hoshino: { size: 1.3, idle: 0.9, red: 0.94, rough: 0.4, drive: 0.5, breath: 0.5, honk: 3, crackle: 0.2, dark: 0.7, bright: 0.6, gain: 1.12 },
+  // Black, polished, forty years of never being late.
+  kuroda: { size: 1.5, idle: 0.72, red: 0.62, rough: 0.25, dark: 0.5, bright: 0.5, drive: 0.7, breath: 0.6, crackle: 0, whistle: [1500, 0.01], flutter: 0.3 },
+  // All top end. You can hear him two bends away.
+  yagi: { size: 0.78, idle: 1.2, red: 1.3, rough: 0.8, bright: 1.35, dark: 1.2, drive: 1.6, honk: 1.9, crackle: 2, edge: 1.2, gain: 0.78 },
+  // One long high note, and nothing under it.
+  shirakawa: { size: 0.66, idle: 1.1, red: 1.32, rough: 0.1, bright: 0.95, dark: 1.1, drive: 0.6, breath: 0.8, crackle: 0, whistle: [5200, 0.03], flutter: 0, edge: 0.7 },
+};
+/** A rival's own engine, always the same one. */
+export function voiceFor(rival: string, car: CarId): EngineVoice {
+  const v = voiceOf(car), T = TUNES[rival]; if (!T) return v;
+  const mean = v.even.reduce((a, b) => a + b, 0) / v.even.length, x = (k: number | undefined): number => k ?? 1, n = T.cylinders ?? v.fire.length;
+  const even = Array.from({ length: n }, (_, i) => mean + (v.even[i % v.even.length]! - mean) * x(T.rough)), sum = even.reduce((a, b) => a + b, 0);
+  return {
+    ...v, seed: v.seed + rival.length * 17 + rival.charCodeAt(0), fire: even.map((_, i) => i / n), even, late: even.map((_, i) => v.late[i % v.late.length]! * x(T.rough)), bank: even.map((_, i) => v.bank[i % v.bank.length]!), mean: sum * 0.3 * (2 / Math.PI),
+    idle: v.idle * T.idle, red: v.red * T.red, pipes: v.pipes.map(([ms, back, dull]): [number, number, number] => [ms * T.size, back, dull * x(T.bright)]), formants: v.formants.map(([f, q, g]): [number, number, number] => [f / T.size, q, g]),
+    dark: v.dark * x(T.dark), bright: v.bright * x(T.bright), drive: v.drive * x(T.drive), breath: v.breath * x(T.breath), edge: v.edge * x(T.edge), intake: [v.intake[0] / T.size, v.intake[1] / T.size, v.intake[2] * x(T.honk), v.intake[3]],
+    lope: v.lope * x(T.lope), crackle: v.crackle * x(T.crackle), turbo: T.whistle ? 1 : v.turbo, whistle: T.whistle ?? v.whistle, flutter: T.flutter ?? v.flutter, gain: v.gain * x(T.gain),
+  };
+}
+
 /** Rivals drive something of their own. Anything without a voice gets one by its name, always the same. */
 export function voiceOf(id: CarId): EngineVoice {
   const v = ENGINES[id]; if (v) return v;

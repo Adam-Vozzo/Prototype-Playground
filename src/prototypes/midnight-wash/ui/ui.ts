@@ -44,9 +44,9 @@ export class Ui {
   constructor(private game: Game, private hands: Hands = {}) {
     this.guard(hands.signal);
     const self = this;
-    this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
+    this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true)); this.hudBox.rang = () => { if (game.phase === 'drive') hands.sound?.ui('pager'); };
     this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(),
-      begin: (seed) => this.sweep(() => game.begin(seed)), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
+      begin: (seed) => this.sweep(() => game.begin(seed)), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
     game.turn = (f) => this.sweep(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.wipe);
     this.root.addEventListener('keydown', (e) => { this.byKeys = true; this.key(e); }); this.root.addEventListener('pointerdown', () => { this.byKeys = false; });
@@ -58,7 +58,7 @@ export class Ui {
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); }
     const next = p === 'title' ? titlePage(this.desk, (this.art ??= title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5))) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
-    flag(this.hudBox.root, 'away', !driving); flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking') this.hudBox.reset();
+    flag(this.hudBox.root, 'away', !driving); this.hudBox.root.inert = !driving; flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking') this.hudBox.reset();
     this.shown = p; this.set(next, true);
     if (this.hands.input) { this.hands.input.driving = driving; if (!driving) this.hands.input.clear(); }
   }
@@ -76,7 +76,7 @@ export class Ui {
     const { game } = this; if (on === game.paused || (on && game.phase !== 'drive')) return;
     game.paused = this.held = on; game.pace = 0; this.hands.sound?.pause(on);
     if (on) { this.hold(); this.hands.sound?.ui('page'); this.cover(pausePage(this.desk, () => this.pause(false))); } else { this.shut.keys = false; this.uncover(false); (document.activeElement as HTMLElement | null)?.blur?.(); }
-    flag(this.hudBox.root, 'dim', on); if (this.hands.input) { this.hands.input.clear(); this.hands.input.driving = !on; }
+    flag(this.hudBox.root, 'dim', on); this.hudBox.root.inert = on; if (this.hands.input) { this.hands.input.clear(); this.hands.input.driving = !on; }
   }
   /** Open a page directly, for tests and pictures. */
   peek(which: 'settings' | 'pause'): void { if (which === 'pause') this.pause(true); else this.cover(settingsPage(this.desk)); }
@@ -88,7 +88,7 @@ export class Ui {
 
   /** Per frame, whatever's up. */
   hud(dt: number): void {
-    for (const m of this.game.hear()) { this.hudBox.hear(m); if (m.t === 'page' && this.game.phase === 'drive') this.hands.sound?.ui('pager'); }
+    for (const m of this.game.hear()) this.hudBox.hear(m);
     if (this.game.phase === 'drive') this.hudBox.update(dt);
   }
   /** Menus with a gamepad. Per frame. */
@@ -106,6 +106,7 @@ export class Ui {
     if (go) this.move(go & 32 ? -1 : go & 64 ? 1 : 0, go & 8 ? -1 : go & 16 ? 1 : 0);
   }
   private key(e: KeyboardEvent): void {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; } // held down is still one press
     const top = this.over ?? this.page; if (e.key === 'Enter' && document.activeElement === top) { e.preventDefault(); top?.querySelector<HTMLElement>('[data-first]')?.click(); return; }
     const t = e.target as HTMLElement, d: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, go = d[e.key];
     if (!go || (this.game.phase === 'drive' && !this.game.paused) || t.matches('select, input[type=radio]') || (t.matches('input[type=range]') && go[0])) return;
@@ -123,7 +124,10 @@ export class Ui {
   /** Sweeps wet paint across while something behind it changes. */
   sweep(change: () => void): void {
     if (this.still) { change(); return; }
-    if (this.wiping) return; this.wiping = true;
-    const w = this.wipe; w.className = 'mw-wipe in'; setTimeout(() => { this.wiping = false; change(); requestAnimationFrame(() => requestAnimationFrame(() => { w.className = 'mw-wipe out'; setTimeout(() => { if (w.className.endsWith('out')) w.className = 'mw-wipe'; }, 460); })); }, 340);
+    if (this.wiping) return; this.wiping = true; const now = new AbortController();
+    const w = this.wipe; w.className = 'mw-wipe in';
+    const over = (): void => { if (!this.wiping) return; this.wiping = false; now.abort(); clearTimeout(wait); change(); requestAnimationFrame(() => requestAnimationFrame(() => { if (this.wiping) return; w.className = 'mw-wipe out'; setTimeout(() => { if (w.className.endsWith('out')) w.className = 'mw-wipe'; }, 460); })); }, wait = setTimeout(over, 340);
+    // Nobody has to wait for paint: any tap or key while it's coming gets you there at once.
+    const hurry = (e: Event): void => { if (!(e instanceof KeyboardEvent && e.repeat)) over(); }, on = { capture: true, signal: now.signal }; addEventListener('pointerdown', hurry, on); addEventListener('keydown', hurry, on);
   }
 }

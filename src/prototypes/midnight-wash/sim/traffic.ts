@@ -26,7 +26,7 @@ const HABIT: Record<PlaceId, Habit> = {
   bayshore: { gap: 92, oncoming: 0, view: 720, speed: 24, mix: ['sedan', 'taxi', 'truck', 'truck', 'van', 'kei', 'bus', 'truck', 'sedan'] },
   inner: { gap: 84, oncoming: 0, view: 560, speed: 21, mix: ['taxi', 'taxi', 'sedan', 'van', 'kei', 'truck', 'taxi', 'sedan', 'bus'] },
   coast: { gap: 190, oncoming: 210, view: 640, speed: 18, mix: ['kei', 'sedan', 'van', 'truck', 'kei', 'sedan', 'bus'] },
-  touge: { gap: 380, oncoming: 330, view: 430, speed: 13, mix: ['kei', 'kei', 'van', 'sedan', 'kei', 'truck'] },
+  touge: { gap: 230, oncoming: 250, view: 430, speed: 13, mix: ['kei', 'kei', 'van', 'sedan', 'kei', 'truck'] },
 };
 /** Cars in every lane at once are kept at least this far apart nose to tail, so there's always a way through. */
 export const WEAVE = 36;
@@ -37,6 +37,9 @@ export const SLIP = 0.08;
 /** m/s a crashed car creeps along at until it's out of everyone's way. */
 const LIMP = 9;
 
+/** Metres between broken-down cars on the shoulder, hazard lights going. The edge is room to get out of trouble, not a lane of its own. */
+const STRANDED: Record<PlaceId, [number, number]> = { bayshore: [300, 760], inner: [300, 760], coast: [420, 980], touge: [520, 1200] };
+
 const F = roadFrame(), G = roadFrame();
 /** Numbers of a car that are never fractions. */
 const WHOLE = new Set(['id', 'tint', 'dir', 'blinker', 'lane', 'from', 'branch', 'into', 'out']);
@@ -45,8 +48,11 @@ export class Traffic {
   list: Npc[] = [];
   private id = 1;
   private tickN = 0;
-  private gaps = [1, 1];
-  constructor(private rng: Rng) { fractions(this, new Set(['id', 'tickN'])); }
+  private gaps = [1, 1]; private rested = false; private race = false;
+  /** Where the next broken-down car is, measured along the night. */
+  private verge = 0;
+  private readonly luck: Rng;
+  constructor(private rng: Rng) { this.luck = rng.fork('verge'); fractions(this, new Set(['id', 'tickN'])); }
 
   /** Adds a car. `lane` = lanes - 1 on a two-way road means oncoming. */
   add(leg: Leg, s: number, lane: number, kind: TrafficKind, like?: number): Npc {
@@ -64,24 +70,38 @@ export class Traffic {
   private free(leg: Leg, s: number, lane: number): boolean { return !this.list.some((t) => t.leg === leg && (t.lane === lane || (t.move < 1 && t.from === lane)) && Math.abs(t.s - s) < 16 + t.length / 2); }
 
   /** Keeps the road ahead populated. Groups are laid out so there's always a line through them. */
-  fill(leg: Leg, s: number, mods: Mods, dense: number, near = 0): void {
-    const h = HABIT[leg.spec.place], here = leg.start + s;
+  fill(leg: Leg, s: number, mods: Mods, dense: number, near = 0, race = false): void {
+    // The race is over and the road was kept thin for it: the evening closes in again, from well down the road.
+    const h = HABIT[leg.spec.place], here = leg.start + s, refill = this.race && !race ? Math.max(330, 0.5 * h.view) : 0; this.race = race;
+    this.strand(leg, here, near, h.view);
     const clock = leg.spec.clock, late = 1 + 0.55 * smooth(90, 330, clock), thin = (late * dense) / Math.max(0.2, mods.traffic);
     for (let dir: 1 | -1 = 1; ; dir = -1) {
       const base = dir > 0 ? h.gap : h.oncoming;
       if (!base) { if (dir < 0) return; continue; }
-      let last = near;
-      for (const t of this.list) if (t.dir === dir && !t.siren && (t.leg === leg || t.leg.from === leg)) { const g = along(t) - here; if (g > last) last = g; }
+      let last = refill || near;
+      if (!refill) for (const t of this.list) if (t.dir === dir && !t.siren && !t.hurt && (t.leg === leg || t.leg.from === leg)) { const g = along(t) - here; if (g > last) last = g; }
       for (let guard = 0; guard < 16; guard++) {
         const next = last + this.gaps[dir < 0 ? 1 : 0]! * base * thin;
         if (next > h.view) break;
         // Only the first time may cars appear nearer than the far end of the view.
-        const at = near ? next : h.view;
+        const at = near || refill ? next : h.view;
         last = at + this.place(leg, s + at, dir, clock);
         this.gaps[dir < 0 ? 1 : 0] = this.rng.range(0.55, 1.5);
       }
       if (dir < 0) return;
     }
+  }
+
+  /** Somebody's evening has ended early: pulled up on the shoulder, a hand's width into the lane. */
+  private strand(leg: Leg, here: number, near: number, view: number): void {
+    const r = this.luck, [lo, hi] = STRANDED[leg.spec.place]; if (this.verge < here) this.verge = here + (near ? near + r.range(60, 200) : view);
+    if (this.verge > here + view) return;
+    const s = this.verge - leg.start; this.verge += r.range(lo, hi);
+    // Not where the road changes width, or comes in one way, or where a chase may end with a patrol car limping to the same shoulder.
+    if (s < 230 || s > leg.length - 420 || leg.spec.kind === 'patrol') return;
+    const side = !leg.spec.twoWay && r.chance(0.3) ? 1 : -1, kind = r.pick<TrafficKind>(['kei', 'sedan', 'van', 'taxi', 'sedan']);
+    if (this.list.some((t) => t.leg === leg && Math.abs(t.s - s) < 12 && t.d * side > 2)) return;
+    const t = this.add(leg, s, side > 0 ? forward(leg) - 1 : 0, kind); t.out = side; t.d = side * (leg.at(s, F).half - t.width / 2 - 0.15); t.hurt = true; t.dazed = 99; t.vs = t.speed = 0; t.braking = false;
   }
 
   private place(leg: Leg, s: number, dir: 1 | -1, clock: number): number {
@@ -107,7 +127,9 @@ export class Traffic {
       return 0;
     }
     if (n === 1) { put(0, 0, kind()); if (r.chance(leg.spec.place === 'coast' ? 0.3 : 0.12)) { put(30, 0, kind()); return 30; } return 0; }
-    const roll = r.next(), v = h.speed + r.range(-1, 2);
+    // A lone car is a rest. Never two rests running, or a fast car goes a quarter of a minute with nothing to do.
+    const roll = this.rested && !this.race ? r.range(0.42, 1) : r.next(), v = h.speed + r.range(-1, 2);
+    this.rested = roll < 0.42;
     if (roll < 0.42) { put(0, r.int(0, n - 1), kind()); return 0; }
     if (roll < 0.62) { // a pair side by side, one lane open (or staggered on two lanes)
       const open = r.int(0, n - 1), gap = n > 2 ? r.range(0, 9) : WEAVE + 12; let k = 0;
@@ -220,7 +242,7 @@ export class Traffic {
     this.lead = 1e9; this.leadV = 0;
     for (const o of this.list) {
       if (o === t || o.dir !== t.dir) continue;
-      { const g = (along(o) - a) * t.dir - (o.length + t.length) / 2; if (g >= -1 && g <= 90 && g <= this.lead) this.front(t, a, o, o.length, o.vs, o.width); } // the same test as inside, first: most cars are nowhere near
+      { const g = (along(o) - a) * t.dir - (o.length + t.length) / 2; if (g >= -1 && g <= 90 && g <= this.lead) this.front(t, a, o, o.length, o.vs, o.hurt ? o.width - 0.3 : o.width); } // the same test as inside, first: most cars are nowhere near
       // Merging before a fork: let the one ahead go first.
       if (o.leg === L && o.branch === t.branch && o.into === t.into && t.dir > 0 && t.s > L.length - 420 && o.s > t.s) { const g = o.s - t.s - (o.length + t.length) / 2; if (g < this.lead) { this.lead = Math.max(0.5, g); this.leadV = o.vs; } }
     }

@@ -1,5 +1,5 @@
 import { RotateCcw } from 'lucide';
-import type { PerspectiveCamera } from 'three';
+import { type PerspectiveCamera, Vector3 } from 'three';
 import { h, useStyles } from '../../lib/dom';
 import type { MountFn } from '../../types';
 import { Sound } from './audio/audio';
@@ -64,12 +64,18 @@ export const mount: MountFn = async (root, { signal }) => {
   const cap = Math.min(devicePixelRatio || 1, 2); view.painter.scale = qa ? 1 : cap;
   const watch = new ResizeObserver(size); watch.observe(box); size();
 
+  // Whoever you're chasing carries their seal over the roof, so they aren't one more pair of tail lamps.
+  const roof = new Vector3();
+  const mark = (): void => {
+    const m = view.rival; if (!m?.root.visible) { ui.hudBox.mark(0, 0, false); return; }
+    const cam = view.chase.camera; cam.updateMatrixWorld(); roof.copy(m.root.position); roof.y += 1.9; roof.project(cam); ui.hudBox.mark(roof.x, roof.y, roof.z < 1 && Math.abs(roof.x) < 0.97);
+  };
   const tick = (dt: number): void => {
     const i = input.poll(dt), driving = game.phase === 'drive' && !game.paused;
     game.step(dt, i); input.done();
     if (driving) sound.drive(game.sim, dt, game.run.car);
     ui.hud(dt); drift += dt;
-    view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack);
+    view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack || ui.hudBox.looking); if (driving) mark();
   };
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);

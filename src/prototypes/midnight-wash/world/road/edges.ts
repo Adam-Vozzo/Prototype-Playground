@@ -6,7 +6,7 @@ import type { ChunkCtx } from '../chunk';
 import { cap, cut, patch, post, put, sweep, type Cut, type Profile } from './kit';
 import { LINE } from './lines';
 import { block, guard, guardAt, TALL } from './guards';
-import { hillSide, opposite, seaSide, walled, wallHeight } from './layout';
+import { hillSide, opposite, railed, seaSide, walled, wallHeight } from './layout';
 
 export const PAINT = {
   concrete: { color: [0.44, 0.43, 0.46] as Rgb, kind: K.PARAPET }, dark: { color: [0.27, 0.27, 0.33] as Rgb, kind: K.PARAPET }, steel: { color: [0.55, 0.58, 0.62] as Rgb, kind: K.STEEL },
@@ -22,6 +22,8 @@ const PARAPET: Profile = [[0, 0], [0.02, 1.0], [0.08, 1.06], [0.36, 1.06], [0.4,
 const BEAM: Profile = [[0.09, 0.4], [0.02, 0.46], [0.02, 0.52], [0.08, 0.575], [0.02, 0.63], [0.02, 0.69], [0.09, 0.75]];
 const SCREEN: Profile = [[0.24, 0.4], [0.24, 3.0], [0.14, 3.4]], LOW: Profile = [[0.24, 0.4], [0.24, 2.0], [0.1, 2.35]];
 const SEAWALL: Profile = [[0, 0], [0, 0.62], [0.07, 0.72], [0.36, 0.72], [0.44, 0.62], [0.44, 0.02], [2.6, 0], [3.1, -5.5]];
+/** The same wall cut down to a kerb, for the outside of a bend. */
+const SILL: Profile = [[0, 0], [0, 0.2], [0.05, 0.26], [0.38, 0.26], [0.44, 0.2], [0.44, 0.02], [2.6, 0], [3.1, -5.5]];
 const rail = (o: number, h: number, r: number): Profile => [[o - r, h - r], [o - r, h + r], [o + r, h + r], [o + r, h - r]];
 /** Width of the Bayshore line's other side, from its median to its far wall. */
 export const FAR = { at: 0.75, wide: 13.7 };
@@ -58,8 +60,12 @@ export function* edge(c: ChunkCtx, list: Cut[], side: -1 | 1): Generator<void, v
     }
     yield* every(12, (q) => { const h = side === hillSide(leg) ? 0.62 : 0.8; eye(q, 0, h, side < 0 ? PAINT.amber : PAINT.red, 0.1); c.glows.add(put(q, D(q, -0.03), h + 0.05), side < 0 ? [1, 0.5, 0.08] : [1, 0.14, 0.06], 0.12, -1); });
   } else if (side === seaSide(leg)) {
-    sweep(m, list, side, SEAWALL, PAINT.limewash); yield;
-    yield* every(16, (q) => { eye(q, -0.02, 0.4, PAINT.amber, 0.1); c.glows.add(put(q, D(q, -0.05), 0.45), [1, 0.55, 0.12], 0.12, -1); });
+    if (railed(leg, mid)) {
+      sweep(m, list, side, SILL, PAINT.limewash); yield; for (const h of [0.52, 0.78]) sweep(m, list, side, rail(0.2, h, h > 0.6 ? 0.042 : 0.03), PAINT.white); yield; yield* every(3, (q) => post(m, q, D(q, 0.2), 0.24, 0.07, 0.56, 0.07, PAINT.white));
+      if (!railed(leg, a - 1)) post(m, list[0]!, D(list[0]!, 0.22), 0, 0.46, 0.92, 0.5, PAINT.limewash); if (!railed(leg, b + 1)) post(m, list[list.length - 1]!, D(list[list.length - 1]!, 0.22), 0, 0.46, 0.92, 0.5, PAINT.limewash);
+    } else sweep(m, list, side, SEAWALL, PAINT.limewash);
+    yield;
+    const lift = railed(leg, mid) ? 0.09 : 0.4; yield* every(16, (q) => { eye(q, -0.02, lift, PAINT.amber, 0.1); c.glows.add(put(q, D(q, -0.05), lift + 0.05), [1, 0.55, 0.12], 0.12, -1); });
     yield* every(3.4, (q) => blocks(m, q, side), 8);
   } else {
     for (const h of [0.34, 0.57, 0.8]) { sweep(m, list, side, rail(0.08, h, 0.035), PAINT.white); yield; }

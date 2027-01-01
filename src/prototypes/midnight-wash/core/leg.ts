@@ -1,6 +1,6 @@
 import { roadFrame } from './fractions';
 import { compose, type Line } from './line';
-import { Rng, clamp, lerp, smooth } from './rng';
+import { Rng, clamp, hash, lerp, smooth } from './rng';
 import type { LegSpec, PlaceId, RoadFrame } from './types';
 
 /** Metres between stored samples of the centre line. */
@@ -59,6 +59,8 @@ export class Leg {
   /** The leg this one grew out of, and the other branch if it's one side of a fork. */
   from: Leg | null = null;
   twin: Leg | null = null;
+  /** A coast: which side the water is on. At a fork, the outside of each branch. */
+  readonly sea: -1 | 1;
   /** Its chapters, bends and crests, as they were composed. */
   readonly line: Line;
 
@@ -68,11 +70,12 @@ export class Leg {
     this.length = Math.ceil(spec.length / STEP) * STEP;
     this.half = halfWidth(spec);
     this.offset = opts.offset ?? 0;
+    this.sea = this.offset ? (this.offset < 0 ? -1 : 1) : hash('sea', spec.seed) & 1 ? 1 : -1;
     this.count = this.length / STEP + 1;
     this.data = new Float32Array(this.count * 8);
     const away = Math.sign(this.offset), first = away * 200 * Math.min(1 / 330, 0.8 / LEAN[spec.place]), rng = new Rng(spec.seed ^ 0x51ab);
     // Near a fork or a join the road runs straight, so signs can be read; and until the oncoming lane has opened, so nobody is swung across it.
-    this.line = compose(rng, spec.place, spec.twist, opts.closes ? CLOSE.calm : away ? 220 : 80, this.length - FORK_RUN - 40, first * 0.6, away || rng.sign());
+    this.line = compose(rng, spec.place, spec.twist, opts.closes ? CLOSE.calm : away ? 220 : 80, this.length - FORK_RUN - 40, first * 0.6, away || rng.sign(), this.sea);
     // A branch leans away from its twin first, so the split reads and they never cross.
     if (away) this.line.bends.unshift({ s: 0, len: 200, k: first / 200, ease: 0.36 });
     const curv = new Float32Array(this.count); for (const b of this.line.bends) this.bend(curv, b.s, b.len, b.k, b.ease);

@@ -1,3 +1,5 @@
+import { JOINT } from '../../sim/car';
+
 /**
  * Kinds 20–39: tarmac, markings, signs. See generic.ts for the rules.
  * ASPHALT draws its own lines, so nothing lies on top to flicker: uv = (metres from the strip's line, s), glow = which line (LINE in world/road/lines.ts),
@@ -6,8 +8,8 @@
 export const SURF_ROAD = /* glsl */ `
 /** How much of a pixel a bar of half-width hw covers; never thinner than a brush hair, so far lines stay whole. */
 float roadBar(float x, float hw) { float f = max(fwidth(x), 1e-4); hw = max(hw, f * 0.42); return clamp((min(x + f * 0.5, hw) - max(x - f * 0.5, -hw)) / f, 0.0, 1.0); }
-/** The same for dashes: 'on' metres of paint every 'gap' metres. */
-float roadDash(float t, float gap, float on) { float f = max(fwidth(t) / gap, 1e-5), u = on / gap, a = t / gap - f * 0.5, b = a + f; return clamp((floor(b) * u + min(fract(b), u) - floor(a) * u - min(fract(a), u)) / f, 0.0, 1.0); }
+/** The same for dashes: 'on' metres of paint every 'gap' metres. At speed their ends smear. */
+float roadDash(float t, float gap, float on) { float f = max((fwidth(t) + 0.9 * uRush * smoothstep(50.0, 10.0, vDist)) / gap, 1e-5), u = on / gap, a = t / gap - f * 0.5, b = a + f; return clamp((floor(b) * u + min(fract(b), u) - floor(a) * u - min(fract(a), u)) / f, 0.0, 1.0); }
 /** Your headlights thrown straight back at you. */
 float roadRetro() { vec3 to = vWorld - uBeamAt; float r = length(to); return smoothstep(0.72, 0.96, dot(to / max(r, 0.01), uBeamDir)) * uBeam * exp(-r * 0.011); }
 
@@ -23,6 +25,7 @@ void roadTarmac(inout Surf s) {
   float streak = texture(tPaint, vec2(S * 0.009, d * 0.31 + 0.2), 1.0).r;
   float sway = (texture(tPaint, vec2(S * 0.00071, 0.3)).r - 0.5) * 9.0, tide = smoothstep(0.66, 0.74, texture(tPaint, vec2(S * 0.0019, 0.62 + d * 0.004), 2.0).g) * (0.35 + 0.65 * uWet); // lengths never come round together
   vec2 one = roadGlaze(texture(tPaint, vec2(S * 0.0023, (d + sway) * 0.031) + 0.13, 2.5).r * 0.7 + texture(tPaint, vec2(S * 0.00137, (d - sway) * 0.05), 2.5).a * 0.3, 0.5, tide), two = roadGlaze(texture(tPaint, vec2(S * 0.0031, (d - sway * 0.6) * 0.037) + vec2(0.4, 0.71), 2.5).g, 0.54, 0.0);
+  { float rush = 0.92 * min(1.0, uRush) * smoothstep(60.0, 14.0, vDist); one = mix(one, vec2(0.5, 0.0), rush); two.x = mix(two.x, 0.5, rush); } // at speed the glazes under you run together, or the road would beat with them
   vec3 c = s.color * vec3(1.16, 1.13, 1.12);
   c *= mix(vec3(1.0), vec3(0.78, 0.83, 0.96), one.x) * mix(vec3(1.0), vec3(0.86, 0.83, 0.93), two.x); c *= 1.0 - 0.3 * one.y;
   { float dry = texture(tPaint, vec2(S * 0.0065, d * 0.21 + 0.37), 1.0).g, w = max(fwidth(dry), 0.006); c *= 1.0 + 0.2 * smoothstep(0.74 - w, 0.74 + w, dry) * (1.0 - far) * (0.3 + 0.7 * smoothstep(0.45, 0.6, one.x)); }
@@ -35,12 +38,12 @@ void roadTarmac(inout Surf s) {
   if (h < old) {
     float a = 19.0 * hash(cell + 3.1) * 0.5, l = 3.0 + 8.0 * hash(cell + 9.7), t = S - cell.x * 19.0 - a, e = d - cell.y * 3.5, w = 0.8 + 0.8 * hash(cell + 1.3); e += vnoise(vec2(S * 0.9, cell.y)) * 0.08;
     float in1 = step(0.0, t) * step(t, l) * step(abs(e), w), rim = in1 * (1.0 - step(0.12, t) * step(t, l - 0.12) * step(abs(e), w - 0.06));
-    c = mix(c, c * (h < old * 0.6 ? vec3(0.8, 0.82, 0.9) : vec3(1.12, 1.1, 1.06)), in1 * (0.85 - 0.6 * far)); c = mix(c, c * 0.72, rim * (1.0 - far));
+    c = mix(c, c * (h < old * 0.6 ? vec3(0.8, 0.82, 0.9) : vec3(1.12, 1.1, 1.06)), in1 * (0.85 - 0.6 * far) * (1.0 - 0.6 * min(1.0, uRush))); c = mix(c, c * 0.72, rim * (1.0 - far) * (1.0 - min(1.0, uRush)));
   }
   // Cracks on the old mountain road, sealed with tar.
   if (place == 2) { float k = abs(vnoise(vec2(S * 0.35, d * 0.9)) - 0.5); c *= 1.0 - 0.3 * smoothstep(0.5, 0.66, vnoise(vec2(S * 0.03, d * 0.1 + 9.0))) * (1.0 - smoothstep(0.006, 0.02 + fwidth(k), k)) * (1.0 - far); }
-  // Bridge joints: a comb of steel in a pale strip, every span.
-  if (place < 2 && uTunnel < 0.5) { float t = mod(S + 3.0, 40.0) - 3.0, f = 1.0 - smoothstep(80.0, 240.0, vDist);
+  // Bridge joints: a comb of steel in a pale strip, where you feel and hear them. At speed they are too quick to see, and a dark bar flashing across the picture is only a blink.
+  if (place < 2 && uTunnel < 0.5) { float gap = place == 0 ? ${JOINT.bayshore.toFixed(1)} : ${JOINT.inner.toFixed(1)}, t = mod(S + 3.0, gap) - 3.0, f = (1.0 - smoothstep(80.0, 240.0, vDist)) * (1.0 - min(1.0, 0.9 * uRush));
     c = mix(c, c * 1.35 + 0.01, roadBar(t, 0.42) * f); c = mix(c, c * 0.25, roadBar(t, 0.07) * f); c = mix(c, c * 0.5, roadBar(t, 0.16) * step(0.5, fract(d * 5.0)) * f * (1.0 - far)); }
   float wetness = uWet * (1.0 - uTunnel * 0.75);
   // Puddles lie in the ruts and along the kerb.
