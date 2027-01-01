@@ -75,7 +75,7 @@ set('Stations', 'Forecourt', 'ST', 'freeway-gates', [
   [3, 'Canopy and fascia', 'freeway/stations/canopy.ts', 'owlClose3/canopy owlFinish/underside owlFinish/edge'],
   [4, 'Under-canopy lamps', 'freeway/stations/canopy.ts', 'owlClose3/lamp owlFinish/underside'],
   [5, 'Shopfront', 'freeway/stations/booth.ts', 'owlClose3/shop owlClose3/shutter'],
-  [6, 'Drinks rack', 'freeway/stations/booth.ts', 'owlClose3/rack'],
+  [6, 'Drinks rack', 'freeway/stations/cooler.ts', 'owlClose3/rack'],
 ]);
 set('Stations', 'Dispenser', 'ST', 'freeway-gates', [
   [7, 'Pump housing', 'freeway/stations/pump.ts', 'owlFinish/pump owlFinish/pumpedge owlClose3/cap'],

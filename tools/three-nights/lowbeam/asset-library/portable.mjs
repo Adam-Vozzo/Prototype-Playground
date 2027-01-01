@@ -63,7 +63,7 @@ export async function compact(paths,viewer,{priority=new Set(),limit=7_600_000}=
     // Keep primary thumbnails readable. If the catalogue grows past the
     // preview limit, shrink the largest alternate views first.
     let bytes=size();
-    for(const [width,q,includeCovers] of [[288,.44,false],[240,.37,false],[304,.45,true]]){
+    for(const [width,q,includeCovers] of [[288,.44,false],[240,.37,false],[304,.45,true],[212,.35,false],[266,.42,true]]){
       if(bytes<=limit)break;
       const candidates=paths.filter(x=>!x.endsWith('.svg')&&priority.has(x)===includeCovers)
         .sort((a,b)=>images[b].length-images[a].length);

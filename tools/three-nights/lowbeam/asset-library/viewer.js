@@ -7,7 +7,10 @@ import { layerStar } from '../../../../src/prototypes/lowbeam/sky.ts';
 import { pavementTexture } from '../../../../src/prototypes/lowbeam/road.ts';
 import { defaults } from '../../../../src/prototypes/lowbeam/preferences.ts';
 import { roadLighting, prepareLight } from '../../../../src/prototypes/lowbeam/probes.ts';
-import { links } from '../../../../src/prototypes/lowbeam/freeway/layout/index.ts';
+import { allLinks as links } from '../../../../src/prototypes/lowbeam/freeway/layout/index.ts';
+import { createOverlook, prepareOverlook } from '../../../../src/prototypes/lowbeam/freeway/overlook/index.ts';
+import { createWorkshop, prepareWorkshop } from '../../../../src/prototypes/lowbeam/freeway/workshop/index.ts';
+import { createWaysides, prepareWaysides } from '../../../../src/prototypes/lowbeam/freeway/waysides/index.ts';
 import { nightFog, nightDensity } from '../../../../src/prototypes/lowbeam/freeway/view.ts';
 import { createCity, prepareCity } from '../../../../src/prototypes/lowbeam/freeway/city/index.ts';
 import { createSurface, prepareSurface } from '../../../../src/prototypes/lowbeam/freeway/surface/index.ts';
@@ -40,7 +43,9 @@ async function freeway() {
   for (const [name,prepare,create] of [
     ['surface',prepareSurface,createSurface],['bridges',prepareBridges,createBridges],
     ['city',prepareCity,createCity],['signs',prepareSigns,createSigns],
-    ['gates',prepareGates,createGates],['stations',prepareStations,createStations]
+    ['gates',prepareGates,createGates],['stations',prepareStations,createStations],
+    ['waysides',prepareWaysides,createWaysides],['workshop',prepareWorkshop,createWorkshop],
+    ['overlook',prepareOverlook,createOverlook]
   ]) {
     await prepare();
     const first=scene.children.length;
@@ -54,6 +59,7 @@ async function freeway() {
     draw(camera,row,pose,isolated) {
       const link=links[pose.link??0],s=pose.s??40;
       const drive={road:link,s,x:pose.x??-2.4,car:0,yaw:0,brake:0,speed:0};
+      if(pose.shutter!=null)drive.freeway={link,visit:{shutter:pose.shutter}};
       const view={link,s,drive,quality:2,wet:opt.wet,seconds:pose.seconds??0,motion:1};
       const subject=row.source.split('/')[1];
       sky.update(camera,view.seconds);

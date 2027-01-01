@@ -44,6 +44,15 @@ try {
   await page.locator('#query').fill('BR-01');
   assert.equal(await page.locator('[data-id="RD-01"]').count(),1);
   await page.locator('#query').fill('');
+  await page.locator('[data-cat="Waysides"]').click();
+  await page.locator('#query').fill('chopsticks');
+  assert.equal(await page.locator('[data-id="PA-03"]').count(),1);
+  await page.locator('#query').fill('');
+  await page.locator('[data-id="PA-03"]').click();
+  await page.locator('#views [data-view="2"]').click();
+  assert.match(await page.locator('#caption').innerText(),/return/);
+  await snap('wayside-return');
+  await page.locator('#close').click();
   await page.locator('[data-cat="Source files"]').click();
   const audio=page.locator('.open').filter({hasText:'Audio'});
   await audio.first().click();

@@ -69,7 +69,15 @@ try {
     assert.deepEqual(failures,[]);
     console.log('All embedded previews decode');
   }
-  for(const id of ['CT-01','SG-01','RD-32','TR-01','UI-14','CP-01','RG-03','MT-23','HB-01']){
+  const directions=await frame.evaluate(()=>window.catalogue
+    .filter(row=>row.category==='Waysides'&&['Rest stops','Lookouts'].includes(row.group))
+    .map(row=>[row.id,row.views?.[0]?.link,row.views?.[2]?.link,row.views?.[2]?.location]));
+  assert.equal(directions.length,9);
+  for(const [id,main,back,location] of directions){
+    assert.ok(Number.isInteger(main)&&Number.isInteger(back)&&main!==back,id+' return camera');
+    assert.match(location,/return/,id+' return label');
+  }
+  for(const id of ['CT-01','SG-01','RD-32','RD-36','ST-06','PA-03','FG-01','FO-01','TR-01','UI-14','CP-01','RG-03','MT-23','HB-01']){
     const result=await frame.evaluate(async id=>{
       const el=s=>document.querySelector(s);
       if(el('#detail').open) {
@@ -83,12 +91,16 @@ try {
         if(!el('#stage canvas'))throw Error(id+' '+el('#caption').textContent);
       }
       await show('#live');
+      const paired=['PA-03','FG-01','FO-01'].includes(id);
+      if(paired)await show('#views [data-view="2"]');
       if(id==='SG-01'){
         el('#isolate').click();el('#bright').click();
       }
       el('#in').click();
       el('#pin').click();
+      if(paired)await show('#views [data-view="0"]');
       await show('#recall');
+      if(paired&&el('#views [aria-pressed=true]').dataset.view!=='2')throw Error(id+' lost return camera');
       if(id==='SG-01'){
         for(const btn of ['#isolate','#bright']){
           if(el(btn).getAttribute('aria-pressed')!=='true')throw Error('Lost saved setting '+btn);

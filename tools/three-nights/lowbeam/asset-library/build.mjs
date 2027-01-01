@@ -14,16 +14,19 @@ mkdirSync(output,{recursive:true});
 async function bundle(entry) {
   const result = await build({
     root:here, configFile:false, publicDir:false, cacheDir:resolve(output,'.vite'), logLevel:'error',
-    // The city crops the upper half of the forest sheet. Express that crop
-    // in fractions here so the compact and full atlases use the same UVs.
+    // City groves crop two bands of the forest sheet. Express each crop
+    // in fractions here so both editions sample the same regions.
     // This transform is confined to the gallery bundle.
     plugins:[{
       name:'gallery-canopy-crop',enforce:'pre',
       transform(source,id){
         if(!id.endsWith('/freeway/city/groves.ts'))return;
-        const fixed='drawImage(image,0,0,2048,1024,0,0,1024,512)';
-        if(!source.includes(fixed))throw Error('Check the gallery forest crop against groves.ts');
-        return source.replace(fixed,'drawImage(image,0,0,image.width,image.height/2,0,0,1024,512)');
+        const crops=source.replace(/drawImage\(image,0,(\d+),2048,(\d+),/g,(_,y,height)=>
+          'drawImage(image,0,image.height*'+(y/2048)+',image.width,image.height*'+(height/2048)+',');
+        if(crops===source||/drawImage\(image,[^)]*2048/.test(crops)){
+          throw Error('Check the gallery forest crop against groves.ts');
+        }
+        return crops;
       }
     }],
     build:{target:'esnext', write:false, outDir:output, emptyOutDir:false,
