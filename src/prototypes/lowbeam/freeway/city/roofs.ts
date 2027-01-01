@@ -87,3 +87,41 @@ export function landmark(city:Blocks,x:number,z:number,w:number,d:number,h:numbe
     city.lamp([x+s*w*.48,top+.59,z+s*d*.48],tint,2.14,6.15)
   }
 }
+
+// On the waterfront a long upper slab steps down to the public frontage.
+// Keep the complete assembly inside the surveyed lot. The inner slab still
+// represents the roofline when only distant streets are in view.
+export function terraces(city:Blocks,x:number,z:number,w:number,d:number,h:number,face:number,
+                         style:number,colour:RGB,gain:number,light:RGB) {
+  const front=Math.abs(face)===2, side=Math.sign(face)
+  const width=front?w:d, depth=front?d:w
+  const pitch=style===GLASS?3.78:3.61, floors=Math.round(h/pitch)
+  const rise=Math.trunc(floors*.14)*pitch, low=Math.trunc(floors*.39)*pitch
+  const span=depth*.14, core=depth-3*span
+  const place=(u:number,y:number,v:number,a:number,height:number,b:number,
+               colour:RGB,skin=-1,power=1,detail=1)=>{
+    const along=side*(depth*.5-v)
+    city.box(x+(front?u:along),y,z+(front?along:u),front?a:b,height,front?b:a,colour,skin,power,detail)
+  }
+  const back=depth-core*.5, top=yard+h
+  place(0,yard,back,width,h,core,colour,style,gain,0)
+  place(0,top-.36,back,width+.92,.92,core+.93,alloy,-2,1,0)
+  place(width*.18,top+.56,back,width*.37,4.26,core*.66,dark,SCREEN,1,0)
+  place(width*.18,top+4.82,back,width*.37+.59,.4,core*.66+.59,rim,-2,1,0)
+  for (let i=0;i<3;i++) {
+    const level=low+rise*i, v=span*(i+.5)
+    place(0,yard,v,width-i*.08,level,span+.04,colour,style,gain*.89,1)
+    place(0,yard+level-.32,v,width+1.2,.71,span+.85,rim,-2)
+    place(0,yard+level+.37,v-span*.5,width+.75,1.04,.16,alloy,SCREEN,1,2)
+    place(0,yard+level-.37,v-span*.5-.42,width+1.14,.22,.11,dye(light,.38))
+    for (const s of [-1,1]) {
+      place(s*(width*.5+.18),yard+level+.38,v,.19,1.06,span+.19,alloy,SCREEN,1,2)
+      place(s*(width*.5-.29),yard,v-span*.5+.38,.78,level,.76,alloy)
+    }
+  }
+  for(const s of [-1,1]){
+    place(s*(width*.5-.53),yard,depth-1.96,1.5,h+2,4.18,rim)
+    place(s*(width*.5+.26),top-h*.24,depth-1.96,.25,h*.24+1.94,.47,dye(light,.42))
+  }
+  return low
+}

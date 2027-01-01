@@ -62,6 +62,7 @@ export function streetFace(city:Blocks,x:number,z:number,w:number,d:number,h:num
   }
   const opening=x===-38 && z===559
   const store=style===SHED
+  put(0,yard,1.51,length+.78,.105,3.59,[.018,.022,.026],-2)
   if (store) {
     // The loading platform is a metre above the yard. Each shutter has
     // a top housing, two tracks, rubber dock buffers and a task light.

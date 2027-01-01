@@ -171,7 +171,7 @@ export function streets(cells: Map<number,Cell>, shell: T.ShaderMaterial, glow: 
   // The two wooded slopes at Cape Zinc can put nearly 11,000 crowns
   // in one wide shot. Avoid resizing a live GPU buffer on that approach.
   const trees=stream(leaves,['tree','canopy'],12288)
-  const boxes=stream(buildings,['base','span','tone'],9216)
+  const boxes=stream(buildings,['base','span','tone'],6144)
   const bulbs=stream(lights,['source','lamp'],1536)
   const images=stream(glints,['source','lamp'],512)
   const eye=new T.Vector3(), vp=new T.Matrix4(), frustum=new T.Frustum()

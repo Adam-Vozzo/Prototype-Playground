@@ -7,7 +7,7 @@ import type { Blocks } from './blocks.ts'
 import type { Parcels } from './parcels.ts'
 import type { Structure } from './port.ts'
 import { inside, islands, yard } from './shore.ts'
-import { elevator } from './kilns.ts'
+import { basin, cement, elevator } from './kilns.ts'
 
 const blue:RGB=[.21,.65,.99],amber:RGB=[1,.44,.112]
 const stone:RGB=[.027,.036,.044],silver:RGB=[.074,.089,.102],steel:RGB=[.012,.018,.026]
@@ -171,9 +171,9 @@ export function* addresses(city: Blocks,sites: Parcels,pieces: Structure[]) {
   site('Market sheds',hall,148,56,[[-4883,1645],[-4769,1736],[-4714,1751]])
   yield
   site('West Terminal elevator',elevator,163,52,[[-3404,-2342],[-3551,-2395]])
-  site('Kiln Cut elevator',elevator,163,52,[[-2225,-1195],[-2616,-1232]])
+  site('Kiln Cut elevator',cement,163,52,[[-2225,-1195],[-2616,-1232]])
   yield
   site('East Cut elevator',elevator,163,52,[[3973,-1782],[3794,-1864]])
-  site('Basin elevator',elevator,163,52,[[4402,1719],[4253,1782]])
+  site('Basin elevator',basin,163,52,[[4402,1719],[4253,1782]])
   yield
 }

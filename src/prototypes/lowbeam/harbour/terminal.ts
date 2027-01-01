@@ -15,13 +15,13 @@ function container(b: Block, x: number, y: number, z: number, tint: RGB) {
 
 // A waterside leg, a landside leg and two trolley rails. The boom folds
 // about the pin just outside the front portal. All dimensions are in metres.
-function gantry(b: Block, lights: Lamps, x: number, z: number, lift: number, hot: number) {
+function gantry(b: Block, lights: Lamps, x: number, z: number, lift: number, hot: number, enamel=rust) {
   const phase = x * .036
   const p = (u: number, y: number, v: number): V => [x+u, YARD+y, z+v]
   const bulb = (u: number, y: number, v: number, colour: RGB, strength: number) =>
     lights.lamp(p(u,y,v),colour,strength,6.8,true)
   const beacon = (u: number, y: number, v: number) => lights.beacon(...p(u,y,v),phase)
-  const paint = dye(rust,hot), stripe = dye(cream,hot)
+  const paint = dye(enamel,hot), stripe = dye(cream,hot)
   const angle = lift * Math.PI/180, sin = Math.sin(angle), cos = Math.cos(angle)
   const boom = (side: number, t: number, h = 0) => p(side,50.5+t*sin+h*cos,1+t*cos-h*sin)
   for (const s of [-1,1]) {
@@ -93,7 +93,7 @@ function gantry(b: Block, lights: Lamps, x: number, z: number, lift: number, hot
   }
 }
 
-function feeder(b: Block, lights: Lamps, x: number, z: number, seed: number) {
+function feeder(b: Block, lights: Lamps, x: number, z: number, seed: number, lightship=false) {
   const rnd = random(seed)
   const hull: RGB = [.031,.012,.009]
   const deck=dye(cream,.34)
@@ -137,6 +137,15 @@ function feeder(b: Block, lights: Lamps, x: number, z: number, seed: number) {
   b.box(x-47,SEA+31,z,.5,.42,6,cream)
   lights.lamp([x-47,SEA+34.8,z],arc,2.4,2.8,true)
   lights.lamp([x-47,SEA+24,z+12],sodium,3,4,true)
+  if (lightship) {
+    for(let i=0;i<5;i++){
+      const u=x-29+i*21
+      b.box(u,SEA+6.1,z,19.75,1.31,17.32,hull)
+      b.box(u,SEA+7.4,z,20.11,.41,17.75,steel)
+      for(const k of [-6,0,6]) b.box(u+k,SEA+7.81,z,.37,.24,17.69,deck)
+    }
+    return
+  }
   for (let k=0; k<8; k++) for (let j=0; j<4; j++) {
     const height = 1 + Math.floor(rnd()*4)
     const colour = boxes[Math.floor(rnd()*boxes.length)]
@@ -146,8 +155,17 @@ function feeder(b: Block, lights: Lamps, x: number, z: number, seed: number) {
   }
 }
 
-export function terminal(lots: Lots, lights: Lamps, x: number, z: number, length: number) {
-  const rnd = random(Math.abs(x-z))
+export type BerthPlan = {
+  seed: number
+  cranes: [number,number,number][]
+  berth: number
+  enamel?: RGB
+  lightship?: boolean
+  stack: (u:number,row:number)=>boolean
+}
+
+export function terminal(lots: Lots, lights: Lamps, x: number, z: number, length: number, plan?:BerthPlan) {
+  const rnd = random(plan?.seed ?? Math.abs(x-z))
   const b = lots.at(x+length/2,z)
   b.box(x+length/2,SEA-1,z-68,length,4.5,136,[.042,.039,.034])
   for (const lane of [7,38]) b.box(x+length/2,YARD,z-lane,length,.24,.41,steel)
@@ -158,7 +176,7 @@ export function terminal(lots: Lots, lights: Lamps, x: number, z: number, length
   }
   for (let i=9; i<length-9; i+=13) for (let j=0; j<4;j++) {
     const h = 1 + Math.floor(rnd()*5)
-    if (rnd()<.18) continue
+    if (rnd()<.18 || plan && !plan.stack(i,j)) continue
     const depth = z-63-j*14, tint = boxes[Math.floor(rnd()*boxes.length)]
     b.box(x+i,YARD,depth,12.12,h*2.63,10,dye(tint,.67+rnd()),{style:CARGO,cols:5,rows:h,gain:0,u:0,v:0})
     if (rnd()>.5) container(b,x+i,YARD+h*2.63,depth+2,boxes[Math.floor(6*rnd())])
@@ -167,6 +185,13 @@ export function terminal(lots: Lots, lights: Lamps, x: number, z: number, length
     b.box(x+i,YARD,z-49,.58,31,.58,steel)
     b.box(x+i,YARD+30,z-49,4.7,1.25,1.9,steel,undefined,true)
     for (const s of [-1,1]) lights.lamp([x+i+s*1.6,YARD+30.36,z-47.65],sodium,7.1,11,true)
+  }
+  if (plan) {
+    for (const [u,lift,hot] of plan.cranes) {
+      gantry(lots.at(x+u,z),lights,x+u,z,lift,hot,plan.enamel)
+    }
+    feeder(b,lights,x+plan.berth,z+24,plan.seed,plan.lightship)
+    return
   }
   gantry(lots.at(x+85,z),lights,x+85,z,77,1.55)
   gantry(lots.at(x+177,z),lights,x+177,z,0,1.22)

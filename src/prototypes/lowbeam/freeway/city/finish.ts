@@ -182,25 +182,43 @@ const ground=/* glsl */`
   uniform sampler2D grain;
   varying vec3 p;
   ${nightGLSL}
+  float variation(vec2 id){
+    vec3 a=fract(id.xyx*vec3(.1051,.1432,.1139));
+    a+=dot(a,a.yzx+19.19);
+    return fract((a.x+a.y)*a.z);
+  }
   void main(){
     float d=length(cameraPosition-p);
-    vec2 cell=abs(mod(p.xz,52.)-26.);
-    vec2 street=26.-cell;
-    float path=min(cell.x,cell.y);
-    float longAxis=cell.x<cell.y?street.y:street.x;
-    float zebra=(1.-smoothstep(.75,1.,abs(longAxis-18.1)))*step(.46,fract(path*.85));
-    float dash=step(.46,fract(longAxis*.154))*(1.-smoothstep(.08,.23,path));
-    float lane=1.-smoothstep(.067,.22,abs(path-3.63));
-    float curb=1.-smoothstep(.14,.44,abs(path-4.52));
-    vec2 road=mod(p.xz-vec2(2.,4.),52.)-26.;
-    float circle=dot(road,road);
-    float k=texture2D(grain,p.xz*.009).g;
-    vec3 light=mix(vec3(.092,.039,.011),vec3(.038,.069,.081),step(.56,k));
-    float paint=(lane+dash+zebra*step(path,3.84))*(1.-smoothstep(126.,345.,d));
-    vec3 surface=vec3(.007,.009,.013)*(.6+.8*k);
-    surface+=light*(.46*exp(-circle*.007)+.41*exp(-circle*.071));
-    surface+=vec3(.024,.025,.026)*(paint+curb*.46);
-    surface*=1.-.73*smoothstep(6.,14.,path);
+    // Road width stays continuous through each junction. The minor lanes
+    // carry neither a centre line nor a crossing at every corner.
+    vec2 block=floor(p.xz/52.), delta=mod(p.xz,52.)-26.;
+    vec2 major=step(vec2(.67),vec2(variation(vec2(block.x,35.)),variation(vec2(-17.,block.y))));
+    vec2 widths=2.67+major*1.55;
+    vec2 edge=abs(delta)-widths;
+    float road=min(edge.x,edge.y);
+    float turn=step(edge.y,edge.x);
+    float u=mix(p.z,p.x,turn), across=mix(edge.y,edge.x,turn);
+    float lane=abs(mix(delta.x,delta.y,turn)), mainWay=mix(major.x,major.y,turn);
+    float curb=1.-smoothstep(.034,.16,abs(road));
+    float line=1.-smoothstep(.047,.13,abs(road+.47));
+    float dash=(1.-smoothstep(.056,.128,lane))*step(.53,fract(u*.134));
+    float crossing=(1.-smoothstep(.83,1.07,abs(across-2.38)))*step(.49,fract(lane*1.12));
+    float paint=mainWay*((line+.74*dash)*step(4.,across)+crossing*step(1.,across)*step(road,-.61));
+    float detail=1.-smoothstep(63.,241.,d);
+    float grit=texture2D(grain,p.xz*.011).g;
+    float cloud=texture2D(grain,p.xz*.0018).r;
+    vec3 surface=vec3(.006,.008,.012)*(.53+.78*grit+.21*cloud);
+    float walk=smoothstep(.0,.11,road)*(1.-smoothstep(1.28,1.62,road));
+    surface+=vec3(.009,.009,.011)*(curb+walk*.35+paint*1.72)*detail;
+    // Stagger the lights along the footway. Keep the darker areas between
+    // pools intact and vary the spill across the last few wet metres.
+    float key=variation(block);
+    vec2 pole=vec2(key>.5?3.37:-3.37,(fract(key*17.31)-.5)*34.);
+    vec2 offset=delta-(key>.75?pole.yx:pole);
+    float spill=dot(offset,offset*vec2(1.15,.68));
+    vec3 lamp=mix(vec3(.028,.015,.006),vec3(.012,.019,.024),smoothstep(.61,.87,key));
+    surface+=lamp*(.08+.88*key)*(.58+.61*grit)*exp(-spill*.018);
+    surface*=1.-.48*smoothstep(3.,12.,road);
     gl_FragColor=vec4(freewayFog(surface,p),1.);
     ${output}
   }

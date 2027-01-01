@@ -11,12 +11,130 @@ const iron: RGB=[.059,.066,.069]
 const cream: RGB=[.159,.139,.105]
 const oxide: RGB=[.139,.042,.015]
 
+const mineral: RGB=[.105,.114,.128]
+const hopper: RGB=[.18,.136,.074]
+const windows=(cols:number,rows:number)=>({style:SHED,u:2,v:1,cols,rows,gain:.92})
+
+// Broad cement silos receive material through distribution pipes from
+// the upper gallery. The dust collectors and the stair stand clear of it.
+export function cement(b:Block,city:Blocks,x:number,z:number) {
+  const head=x+53
+  for (let i=0;i<3;i++) {
+    const u=x-57+i*35,h=yard+41+i*8
+    b.cylinder(u,yard,z,14.7,h-yard,mineral,20)
+    b.cylinder(u,h-.78,z,14.94,.88,coal,20)
+    b.cylinder(u,h-4,z,14.79,1.4,oxide,20)
+    b.cylinder(u,h,z,3.38,5.63,iron,12)
+    for(const k of [-1,1]){
+      const v=z+k*6.7
+      b.cylinder(u,h,v,2.36,3.3,cream,10)
+      b.cylinder(u,h+3.3,v,2.49,.37,iron,10)
+      b.beam([u,h+5.21,z+1.3*k],[head,yard+74,z+k*3],1.24,k>0?oxide:iron,1.11,1,true)
+      b.box(u+6,yard,z+k*13.61,.91,h-yard,.66,iron)
+      city.lamp([u,h-.7,z+k*15],sodium,3.13,6.3)
+    }
+  }
+  b.box(head,yard,z,24,18,32,iron,windows(4,3))
+  for(let i=0;i<6;i++){
+    const y=yard+18+i*9
+    b.box(head,y,z,25,.83,31,iron,undefined,true)
+    for (const k of [-1,1]) {
+      const v=z+k*14
+      b.cylinder(head+5,y+.75,z+6*k,4.2,8.25,oxide,10)
+      b.beam([head+(i%2?11:-11),y,v],[head+(i%2?-11:11),y+9,v],.88,cream)
+      b.box(head-11,y,v,1.26,9,1.31,iron)
+      b.box(head+11,y,v,1.26,9,1.31,iron)
+    }
+  }
+  b.box(head,yard+72,z,27,11,32,cream,windows(5,2),true)
+  b.box(head,yard+83,z,28,.87,33,iron)
+  sign(b,head+13.66,yard+73,z,0,-14,7.31,MILL,1.34)
+  for(const k of [-1,1]){
+    const v=z+8*k,top=yard+98+3*k
+    b.cylinder(head, yard+83.87,v,3.21,top-yard-83.87,iron,12,1.96)
+    b.cylinder(head,top-1.5,v,2.16,1.51,oxide,12)
+    city.beacon(head,top+.39,v,3.46)
+  }
+}
+
+// A roof conveyor feeds the covered store. The open end of each hopper
+// is above the loading lane, with four legs carrying the weight past it.
+export function basin(b:Block,city:Blocks,x:number,z:number) {
+  const u=x-27,y=yard+21
+  b.box(u,yard,z,94,21,42,mineral,windows(16,4))
+  for(const k of [-1,1]){
+    const a=u-47*k,c=u+47*k,v=z+21*k
+    b.face([a,y,v],[c,y,v],[c,y+11,z],[a,y+11,z],iron)
+    b.face([c,y,v],[c,y,z-k*21],[c,y+11,z],[c,y+11,z],mineral)
+    b.box(u,y-.71,v,94,.78,1.23,coal)
+    for(let i=0;i<7;i++){
+      const r=u-42+i*14
+      b.box(r,yard,v,10.9,6.27,.53,coal)
+      b.box(r,yard+6.16,v+k*1.37,13.5,.63,3.36,iron,undefined,true)
+      b.beam([r,y,v],[r,y+11,z],.43,cream)
+      if (i%2===0)city.lamp([r,yard+5.86,v+k*2.79],sodium,2.81,5.71)
+    }
+  }
+  b.box(u,y+8,z,94,6.41,11,iron,windows(16,1))
+  b.box(u,y+14.4,z,95,.66,12,cream)
+  for(const i of [0,1,2]) {
+    const m=x+32+i*18
+    for (const k of [-6,6]) for(const s of [-6,6]) {
+      b.box(m+k,yard,z+s,.78,17,.81,iron)
+      b.beam([m+k,yard+6,z+s],[m,yard+16,z+s],.58,iron)
+    }
+    b.cylinder(m,yard+7,z,1.42,9,hopper,14,8.31)
+    b.cylinder(m,yard+16,z,8.31,26,hopper,14)
+    for(const r of [16,29,41])b.cylinder(m,yard+r,z,8.57,.66,iron,14)
+    b.cylinder(m,yard+42,z,8.31,4,iron,14,1.59)
+    b.box(m,yard+46,z,3,.98,3,coal)
+    city.lamp([m,yard+14,z+7.13],arc,3.01,5.12)
+  }
+  b.box(x+50,yard+46.94,z,51,2.04,6,oxide,undefined,true)
+  b.box(x+75,yard,z,7.84,51,9,iron)
+  b.beam([x+8,y+15,z],[x+25,yard+47.91,z],2.6,iron,4.83,1,true)
+  city.beacon(x+75,yard+51.4,z,2.71)
+}
+
 // Grain elevator with a projecting transfer gallery. Each bay is tied to a
 // pair of silos with a hopper, two belt rollers and an outboard catwalk.
 export function elevator(b: Block,city: Blocks,x: number,z: number) {
   const heat=x<0
-  const shell:RGB=heat?cream:[.121,.148,.162]
-  const tint=heat?sodium:arc
+  if (heat) {
+    // The western mill has a lean concrete bin bank under a closed
+    // gallery. The service tower receives the elevated belt.
+    const u=x-16
+    for(let i=0;i<8;i++){
+      const m=u+(i-3.5)*14
+      for (const s of [-1,1]){
+        const v=z+s*7.1
+        b.cylinder(m,yard,v,6.97,51,cream,14)
+        b.cylinder(m,yard+50.42,v,7.08,.73,iron,14)
+        b.box(m,yard+51.14,v,2.3,2.17,2.31,iron)
+        b.beam([m,yard+53.01,v],[m,yard+54.72,z],.96,iron)
+        b.box(m,yard,z+s*14.04,.34,51,.32,iron)
+        city.lamp([m,yard+49,z+s*14.47],sodium,2.41,4.68)
+      }
+    }
+    b.box(u,yard+51,z,113,6.54,11,mineral,windows(21,1),true)
+    b.box(u,yard+57.53,z,114,.7,12,iron)
+    const end=x+54
+    b.box(end,yard,z,29,76,41,mineral,windows(6,12))
+    b.box(end,yard+76,z,30,.66,42,iron)
+    b.box(end,yard+76.66,z,21,6.14,18,cream,windows(3,1))
+    for (const k of [-1,1]){
+      const v=z+k*21
+      b.box(end-8,yard,v,3.65,77,2.11,iron)
+      b.box(end+6,yard,v,1.11,77,2.11,iron)
+      b.box(u,yard+14,z+k*15,118,2.81,2.56,iron,undefined,true)
+      for(let j=-3;j<=3;j++)b.box(u+j*15,yard,z+k*15,1.1,14,1.43,iron)
+    }
+    sign(b,end+14.69,yard+54,z,0,-18,9,MILL,1.26)
+    city.beacon(end,yard+83.2,z,1.91)
+    return
+  }
+  const shell:RGB=[.121,.148,.162]
+  const tint=arc
   for (let i=0;i<5;i++) {
     const m=x+14-i*20
     for (const dir of [-1,1]) {
@@ -24,7 +142,7 @@ export function elevator(b: Block,city: Blocks,x: number,z: number) {
       b.cylinder(m,yard,n,8.3,7,iron,12,9.61)
       b.cylinder(m,yard+7,n,9.61,36,shell,12)
       b.cylinder(m,yard+43,n,9.61,3.4,iron,12,2.6)
-      b.cylinder(m,yard+35,n,9.81,1.52,heat?oxide:coal,12)
+      for(const j of [13,21,29,36])b.cylinder(m,yard+j,n,9.7,.34,iron,12)
       b.cylinder(m,yard+42.62,n,9.94,.58,coal,12)
       b.beam([m,42,n],[m,49,z],1.12,coal)
       b.box(m,yard+8,n+dir*9.61,.83,35,.82,iron)
@@ -38,7 +156,7 @@ export function elevator(b: Block,city: Blocks,x: number,z: number) {
   b.box(end,yard+70.8,z,13,.51,18,cream)
   b.box(end+3,yard+71.3,z,.67,16,.69,iron)
   city.beacon(end+3,yard+87.61,z,1.6)
-  sign(b,end+12.63,33,z,0,-17,8.5,heat?MILL:SHIOJI,1.37)
+  sign(b,end+12.63,33,z,0,-17,8.5,SHIOJI,1.37)
   const y=46.5
   for(const s of [-1,1]) {
     b.box(x-16,y,z+s*4,122,1.57,.79,oxide,undefined,true)

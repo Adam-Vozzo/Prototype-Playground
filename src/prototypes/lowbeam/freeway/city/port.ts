@@ -3,7 +3,7 @@ import { Block, blocks } from '../../harbour/geometry.ts'
 import { SEA, type V } from '../../harbour/surfaces.ts'
 import { lamps, sodium, type Lamps } from '../../harbour/water.ts'
 import { works } from '../../harbour/works.ts'
-import { terminal } from '../../harbour/terminal.ts'
+import { depot } from './depot.ts'
 import { wheel } from '../../harbour/wheel.ts'
 import { seaLevel } from '../view.ts'
 import { broadcast } from './broadcast.ts'
@@ -57,13 +57,13 @@ export function* port(city: Blocks,sites: Parcels) {
 
   // Add piers against real bank edges. In the kit the quay face is z=0,
   // the pile of containers extends 136 m behind it, the ship is 24 m out.
-  for (const [x,z,angle,width,name] of [
-    [-5010,-1196,Math.PI,394,'Signal Ridge terminal'],
-    [4254,-1436,0,430,'Dry Docks terminal'],
-    [6993,-1756,Math.PI,394,'Lantern container port'],
+  for (const [x,z,angle,width,kind,name] of [
+    [-5010,-1196,Math.PI,394,'ridge','Signal Ridge terminal'],
+    [4254,-1436,0,430,'repair','Dry Docks terminal'],
+    [6993,-1756,Math.PI,394,'lantern','Lantern container port'],
   ] as const) {
     const dock=blocks(), pose=berth(x,z,angle)
-    terminal(dock,sources(city,pose.at),0,0,width)
+    depot(dock,sources(city,pose.at),width,kind)
     fit(pieces,sites,dock.at(0,0),pose,name)
     yield
   }
