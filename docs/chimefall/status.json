@@ -1,0 +1,97 @@
+{
+  "game": "Chimefall",
+  "cover": "../../three-nights.local/captures/chimefall/pass-07/64-festival.jpg",
+  "stage": "slice",
+  "runsOn": "Browser, desktop and touch",
+  "playable": {
+    "how": "Hold the bell to ring. Sweep loose gold with S, call the train as it arrives and press P for a peal. Keys 1–4 buy from the shop. Hire a ringer to keep earning while away.",
+    "folder": "../../chimefall.local/studio",
+    "at": "",
+    "build": "2027-01-01-aw",
+    "minutes": 10
+  },
+  "making": [
+    {
+      "name": "The first delivery",
+      "now": "Watch a single drop land, get picked up and go into the furnace. Find out what happens if the pile gets ahead of the crew."
+    },
+    {
+      "name": "Ring in a train",
+      "now": "Catch an arriving train and use a peal while the signal is alive."
+    },
+    {
+      "name": "Return to the valley",
+      "now": "Choose a gift at a peak. After dawn, take a companion with a different job into the next foundry."
+    },
+    {
+      "name": "Build the Bellship",
+      "now": "Get the hull, boiler and canopy ready. Watch the lift before hiring more hands. Set a crossing record with each crew."
+    },
+    {
+      "name": "Light the town",
+      "now": "Take the ship over the Pearl Shoals or into a storm. Light the four bells in Bellwick and look for the festival train back in the valley."
+    },
+    {
+      "name": "Inside the valley",
+      "now": "Open the spyglass and follow a basket home. Try a tune on the lights, or save a close view of the working valley."
+    }
+  ],
+  "inbox": [],
+  "pictures": [
+    "../../three-nights.local/captures/chimefall/pass-01/01-quiet-bridge.jpg",
+    "../../three-nights.local/captures/chimefall/pass-02/15-lighting-the-train.jpg",
+    "../../three-nights.local/captures/chimefall/pass-06/50-fired-up.jpg",
+    "../../three-nights.local/captures/chimefall/pass-06/53-two-lanterns.jpg",
+    "../../three-nights.local/captures/chimefall/pass-07/60-bellwick.jpg",
+    "../../three-nights.local/captures/chimefall/pass-07/64-festival.jpg",
+    "../../three-nights.local/captures/chimefall/pass-10/91-homeward.png",
+    "../../three-nights.local/captures/chimefall/pass-10/93-ringers.png",
+    "../../three-nights.local/captures/chimefall/pass-10/94-pearl-lamps.jpg"
+  ],
+  "history": [
+    {
+      "by": "director",
+      "change": "A first blind playthrough found a tangle of loaded carriers near Dawnspire. The return route now rises above the crew, and the peaks and signal give stronger visual and audible replies."
+    },
+    {
+      "by": "director",
+      "change": "A working crew now adds to the peal reserve. The bright seam in the pile marks the premium, and the peal lifts loose flakes before the packed base."
+    },
+    {
+      "by": "director",
+      "change": "The shipyard, lantern voyages and Bellwick extend the run past dawn. Overnight shifts preserve carrier and gift bonuses and stop the ship clock when the final lift arrives."
+    },
+    {
+      "by": "director",
+      "change": "The spyglass follows deliveries up close. Letters from the three islands light up the post and let you choose which crew earns extra gold."
+    }
+  ],
+  "art": {
+    "builders": [
+      "/root",
+      "/root/chimefall"
+    ],
+    "targets": {
+      "scene": {
+        "aim": "Keep the warm floating shower distinct from the sleeping foundry.",
+        "reference": "../../three-nights.local/reference/chimefall/still-01.jpg",
+        "where": "Start in the quiet valley, then compare it with Dawnspire just as a train arrives."
+      },
+      "hero": {
+        "aim": "Sprites must act on individual cargo.",
+        "reference": "../../three-nights.local/reference/chimefall/still-02.jpg",
+        "where": "Follow a loaded crew member from the right of the bridge to the ore lift."
+      },
+      "objects": {
+        "aim": "The bell, furnaces and mechanisms need moving parts and contact.",
+        "reference": "../../three-nights.local/reference/chimefall/still-03.jpg",
+        "where": "Ring as the train approaches. Fire a charged peal while the signal is lit."
+      },
+      "environment": {
+        "aim": "The far valley frames the action without crowding it.",
+        "reference": "../../three-nights.local/reference/chimefall/still-04.jpg",
+        "where": "Compare the hanging city with the volcanic valley during a peal."
+      }
+    }
+  }
+}

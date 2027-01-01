@@ -1,0 +1,62 @@
+import { Vector2 } from 'three'
+import type { MeshStandardMaterial } from 'three'
+import type { XY } from './loft'
+
+// The untextured brightwork has a spare UV channel. Only turned brake
+// surfaces carry a negative V. U measures distance across the friction track.
+export function rotorTrack(inner:number,outer:number) {
+  return (_u:number,r:number):XY=>[(r-inner)/(outer-inner),-1]
+}
+
+// Share each wheel's existing metal draw with the brake disc. The material
+// instance is private to the wheels so body chrome pays no per-pixel cost.
+export function brakes(metal:MeshStandardMaterial) {
+  const material=metal.clone(),power=new Vector2()
+  material.customProgramCacheKey=()=> 'lowbeam-brake-rotor-v1'
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.brakePower={value:power}
+    shader.vertexShader=`
+      uniform vec2 brakePower;
+      varying vec2 vTrack;
+    `+shader.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      // wheelset keeps the two rear instances first.
+      float axle=gl_InstanceID<2?brakePower.y:brakePower.x;
+      vTrack=vec2(uv.x,uv.y<0.?axle:-1.);
+    `)
+    shader.fragmentShader='varying vec2 vTrack;\n'+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
+      #include <metalnessmap_fragment>
+      float x=vTrack.x;
+      float spread=fwidth(x);
+      float score=0.;
+      if(vTrack.y>=0.) {
+        // The hub oxidises first. Narrow concentric tool marks fade before
+        // their projected width falls below one pixel.
+        float clean=smoothstep(-.195,.064,x);
+        score=.061*sin(36.24*x)*(1.-smoothstep(.027,.084,spread));
+        score+=.075*cos(x*106.25)*(1.-smoothstep(.011,.029,spread));
+        score+=.074*cos(x*254.92)*(1.-smoothstep(.005,.012,spread));
+        diffuseColor.rgb*=mix(vec3(.68,.54,.45),vec3(1.+score),clean);
+        roughnessFactor+=.047+.059*(1.-clean)+score*.22;
+      }
+    `).replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      if(vTrack.y>0.) {
+        // The inner bell and outer bevel stay cooler than the swept band.
+        float ring=smoothstep(-.145,.244,x)*(1.-smoothstep(.746,1.046,x));
+        float t=vTrack.y*(.78+.22*ring+.48*score);
+        float t2=t*t;
+        vec3 radiance=vec3(2.58,.268*t2*t,.021*t2*t2)*t2;
+        totalEmissiveRadiance+=radiance*ring;
+      }
+    `)
+  }
+  function setHeat(front:number,rear:number) {
+    power.set(heat(front),heat(rear))
+  }
+  return {material,setHeat}
+}
+
+function heat(t:number) {
+  return Math.max(0,Math.min(1,(t-.4)/.6))
+}

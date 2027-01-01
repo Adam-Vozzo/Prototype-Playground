@@ -1,0 +1,114 @@
+{
+  "game": "Lowbeam",
+  "cover": "../../three-nights.local/captures/lowbeam/pass-04/39-lantern.jpg",
+  "stage": "slice",
+  "runsOn": "Browser, desktop and touch",
+  "playable": {
+    "how": "Hold W or up to drive, A and D to steer. Shift boosts, Space slides, C changes cameras, Q looks back and R retunes. Escape pauses or banks a free drive. Choose Car meet or walk out of the garage with WASD, drag to look and use E to interact.",
+    "folder": "../../lowbeam.local/studio",
+    "at": "",
+    "build": "2027-01-01-n",
+    "minutes": 8
+  },
+  "making": [
+    {
+      "name": "The first wager",
+      "now": "Look for a gap by the first truck on North Quay. Slip behind traffic and pass close to refill boost."
+    },
+    {
+      "name": "Rei’s key",
+      "now": "Beat five drivers to unlock the mid-engine Ibis. Each car keeps its own parts and appearance."
+    },
+    {
+      "name": "The best line",
+      "now": "Complete a time trial to leave a ghost. Scrub a replay to inspect a pass from the other cameras."
+    },
+    {
+      "name": "The 88.7 relay",
+      "now": "Take the lit lanes at speed. The first broadcast earns the Tobi. A clean chain on the second unlocks Open Channel."
+    },
+    {
+      "name": "Before sunrise",
+      "now": "Walk down to the quay from Bay 06 or visit Overlook 07 from the main menu. Follow the guide to a driver and try a pair run."
+    },
+    {
+      "name": "Nami Pass",
+      "now": "Climb from the ice works to Sunrise Point, then run the same twenty bends downhill. Brake at the yellow boards and cut past the inside tips for boost."
+    }
+  ],
+  "inbox": [],
+  "pictures": [
+    "../../three-nights.local/captures/lowbeam/pass-01/00-harbour.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-02/14-commuter.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-02/16-ibis-narrows.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-04/39-lantern.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-05/47-hand.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-05/52-ibis.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-06/65-car.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-07/82-udon.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-07/87-bridge.png",
+    "../../three-nights.local/captures/lowbeam/pass-08/98-girder.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-08/100-cabin.jpg",
+    "../../three-nights.local/captures/lowbeam/pass-08/101-glade.jpg"
+  ],
+  "history": [
+    {
+      "by": "director",
+      "change": "A blind playthrough exposed a lost bank deposit, an undisclosed second stake and a premature trial clock. The new launch flow displays the price, holds the field and saves the receipt before leaving the drive."
+    },
+    {
+      "by": "director",
+      "change": "You can now board three different cars in Bay 06. Each has a distinct powertrain and cockpit. The glass catches the rain, the working wipers clear it and the roof patter stops in the tunnel."
+    },
+    {
+      "by": "director",
+      "change": "Overlook 07 ties the race roster to a walkable meeting place above the expressway. Drive in formation with a regular to take Nao’s High Water set out on the road."
+    },
+    {
+      "by": "director",
+      "change": "Hold Q to look back without losing your camera. On pair runs the other driver answers your lift with two flashes. Wet roads reflect both sets of headlights, and the shutter follows the motion of each car."
+    },
+    {
+      "by": "director",
+      "change": "Nami Pass adds two timed stages, a best ghost in each direction and a sunrise set on the radio. A medal unlocks Sunward on the night drive."
+    }
+  ],
+  "art": {
+    "builders": [
+      "/root",
+      "/root/coachwork",
+      "Harbour",
+      "Fleet",
+      "Workshop",
+      "Cabin",
+      "Weather",
+      "Waterfront"
+    ],
+    "targets": {
+      "scene": {
+        "aim": "The route must read before distant towers.",
+        "reference": "../../three-nights.local/reference/lowbeam/still-01.jpg",
+        "where": "Start Last Ferry in Chase. Compare the first box truck and the bridge opening in Low with a Circuit wing.",
+        "pbr": true
+      },
+      "hero": {
+        "aim": "Rear and wheel silhouettes should instantly suggest an authentic modified 1990s coupe.",
+        "reference": "../../three-nights.local/reference/lowbeam/still-02.jpg",
+        "where": "Open the garage. Orbit to the front, lower the view to headlight height and zoom in on the air intake.",
+        "pbr": true
+      },
+      "objects": {
+        "aim": "Distinguish rough paint, wet macadam, glass, rubber and concrete by the light they return.",
+        "reference": "../../three-nights.local/reference/lowbeam/still-03.jpg",
+        "where": "Race Tetsu through Narrows. Follow a hatchback and watch its tail lights travel over the wet surface.",
+        "pbr": true
+      },
+      "environment": {
+        "aim": "Town, harbour and traffic need a scale and life independent of the player.",
+        "reference": "../../three-nights.local/reference/lowbeam/still-04.jpg",
+        "where": "Drive through Foundry Row onto Lantern Bridge. Look across the quay at the water below the cranes.",
+        "pbr": true
+      }
+    }
+  }
+}

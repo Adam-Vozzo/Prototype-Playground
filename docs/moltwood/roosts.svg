@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="550" viewBox="0 0 960 550">
+<rect width="960" height="550" fill="#eedca9"/>
+<g stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke="#39253a">
+<g transform="translate(101,184)">
+  <path d="M-68 0L-62-18H62L68 0Z" fill="#718997"/>
+  <path d="M-54-20V-111M54-20V-111" stroke="#8a5045" stroke-width="16"/>
+  <path d="M-73-104L-37-135H37L73-104L63-94H-63Z" fill="#33886a"/>
+  <path d="M-4-98V-80M4-98V-80M0-44V-27" stroke="#bf7547" stroke-width="6"/>
+  <path d="M-31-40Q-17-53-22-72Q0-93 22-72Q17-53 31-40Z" fill="#ffd35f"/>
+  <ellipse cy="21" rx="47" ry="13" fill="none" stroke="#ef943c"/>
+  <circle cy="18" r="8" fill="#fff6ca"/>
+</g>
+<g transform="translate(328,184)">
+  <path d="M-78-6H77V4H-78Z" fill="#8c5048"/>
+  <path d="M-74-110H52V-90H-74" fill="#248fa2"/>
+  <path d="M-64-98V-8M64-71V-8" stroke="#854743" stroke-width="13"/>
+  <circle cy="-52" r="53" fill="#ac6744"/>
+  <circle cy="-52" r="43" fill="#5bb8ac"/>
+  <path d="M0-98V-9M-44-52H44M-29-84L29-20M-29-20L29-84" stroke="#955747" stroke-width="7"/>
+  <circle cy="-52" r="10" fill="#ffd36f"/>
+  <ellipse cy="21" rx="47" ry="13" fill="none" stroke="#ef943c"/><circle cy="18" r="8" fill="#fff6ca"/>
+</g>
+<g transform="translate(556,184)">
+  <path d="M-63 0V-41Q-61-92 19-95L17-127H44L43-83Q68-62 64 0Z" fill="#cf734d"/>
+  <path d="M-32 0V-35A32 31 0 0 1 32-35V0Z" fill="#743a40"/>
+  <path d="M-21-6L-22-37L-11-26L-8-50L15-27L20-34L18-7Z" fill="#ffcc58"/>
+  <ellipse cy="21" rx="47" ry="13" fill="none" stroke="#ef943c"/><circle cy="18" r="8" fill="#fff6ca"/>
+</g>
+<g transform="translate(796,184)">
+  <path d="M-61 1L-59-120M63 0L54-129" stroke="#5d4b78" stroke-width="15"/>
+  <path d="M-60-91Q0-63 56-109M-59-68Q-2-41 54-75M-56-40Q0-14 61-49M0-75V-39" fill="none" stroke="#fff7e6"/>
+  <path d="M0-97Q-49-33 0-19Q39-38 0-97Z" fill="#85dfe2"/>
+  <path d="M-48-4H49" stroke="#946e99" stroke-width="16"/>
+  <ellipse cy="21" rx="47" ry="13" fill="none" stroke="#ef943c"/><circle cy="18" r="8" fill="#fff6ca"/>
+</g>
+<path d="M31 300H554V514H31Z" fill="#71bb6b"/>
+<path d="M31 300H162Q232 369 140 500L31 513Z" fill="#5fc6c6"/>
+<path d="M137 300H554V353L173 379Z" fill="#a78aca"/>
+<path d="M436 363L554 360V515H426Z" fill="#ee9c56"/>
+<path d="M267 411L340 457L493 417M333 457L100 434M267 411L300 334" fill="none" stroke="#fce4ac" stroke-dasharray="6 8"/>
+<circle cx="267" cy="411" r="9" fill="#f89d42"/><circle cx="340" cy="457" r="10" fill="#ffdf7d"/>
+<circle cx="100" cy="434" r="10" fill="#ffe692"/><circle cx="493" cy="417" r="10" fill="#ffcf76"/><circle cx="300" cy="334" r="10" fill="#fff7dc"/>
+<path d="M603 490H913M641 489L649 462H762L771 489" stroke="#544753" fill="#996247"/>
+<path d="M677 460V351L637 333H796L759 351L747 458Z" fill="#975e4b"/>
+<ellipse cx="848" cy="490" rx="61" ry="14" stroke="#ee9437" fill="none"/><circle cx="842" cy="466" r="20" fill="#f79748"/>
+<path d="M868 439L816 389L788 364" fill="none" stroke-dasharray="6 8"/>
+</g>
+<g fill="#39253a" font-family="monospace" font-size="14">
+<text x="43" y="32">OLD ROOSTS   /   FOUR MECHANISMS, ONE GOLDEN LANDING RING</text>
+<text x="39" y="240">BELL  /  GATHER</text><text x="265" y="240">WEIR  /  SWIM</text><text x="485" y="240">KILN  /  FIRE</text><text x="724" y="240">LOOM  /  REVIVE</text>
+<text x="34" y="286">HABITAT ANCHORS   /   TURN TOWARD THE SHIMMER</text>
+<text x="611" y="286">SECTION   /   FOREGROUND</text>
+</g></svg>

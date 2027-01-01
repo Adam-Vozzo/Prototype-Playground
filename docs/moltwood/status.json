@@ -1,0 +1,97 @@
+{
+  "game": "Moltwood",
+  "cover": "../../three-nights.local/captures/moltwood/pass-05/02-foxfire-answer.jpg",
+  "stage": "slice",
+  "runsOn": "Browser, desktop and touch",
+  "playable": {
+    "how": "Walk with WASD, arrows or a drag. Eat to molt. Aim and pounce with Space or the touch button. Counter a charge when it turns gold. M opens the map. Escape pauses.",
+    "folder": "../../moltwood.local/studio",
+    "at": "",
+    "build": "2027-01-01-w",
+    "minutes": 6
+  },
+  "making": [
+    {
+      "name": "A forest with an appetite",
+      "now": "Watch who eats the first meal you leave behind. A predator chasing prey can give you a way past."
+    },
+    {
+      "name": "A new shape",
+      "now": "Molt and try the same move on a different shore. Visit a roost to change the habitat."
+    },
+    {
+      "name": "The long winter",
+      "now": "Wake every roost before the ordinary ending to meet Rimeheart on the ice."
+    },
+    {
+      "name": "Follow the Cometwing",
+      "now": "A visiting ray links two roosts. Lead it to the other roost to shape your next molt."
+    },
+    {
+      "name": "Your previous hunt",
+      "now": "Follow an echo of an earlier run. Intercept its pounce to borrow the leap. Try a second path through the orchard when your build changes."
+    },
+    {
+      "name": "The Drift Tide",
+      "now": "Try the tide pools. Crack clams with a pounce or a rolling shell, then carry their pearls to a hunter in the water."
+    }
+  ],
+  "inbox": [],
+  "pictures": [
+    "../../three-nights.local/captures/moltwood/pass-01/02-first-molt.jpg",
+    "../../three-nights.local/captures/moltwood/pass-06/01-visitor-on-the-weir.jpg",
+    "../../three-nights.local/captures/moltwood/pass-06/05-plums-at-the-kiln.jpg",
+    "../../three-nights.local/captures/moltwood/pass-05/02-foxfire-answer.jpg",
+    "../../three-nights.local/captures/moltwood/pass-05/05-a-river-in-the-grass.jpg",
+    "../../three-nights.local/captures/moltwood/pass-01/06-hollowback.jpg",
+    "../../three-nights.local/captures/moltwood/pass-08/01-first-pearl.jpg",
+    "../../three-nights.local/captures/moltwood/pass-08/04-glasswort-marsh.jpg",
+    "../../three-nights.local/captures/moltwood/pass-08/06-reversal.jpg"
+  ],
+  "history": [
+    {
+      "by": "director",
+      "change": "A first blind hunt exposed indistinct charge paths and a pounce that could accept a molt. The orchard now separates fruit from barbs. Selecting a new part takes a deliberate input."
+    },
+    {
+      "by": "director",
+      "change": "A pounce now lands before a new molt interrupts play. Hunters keep to their warning lines, and wild reflections no longer grant offscreen counters."
+    },
+    {
+      "by": "director",
+      "change": "The weir visitor, orchard windfalls, eight trait pairs and four Wild Forms give each shore a different route through a hunt."
+    },
+    {
+      "by": "director",
+      "change": "The tide now moves across the grove. Turn a Glintsaw with a well-timed pounce and watch for grazers calling for help before a strike."
+    }
+  ],
+  "art": {
+    "builders": [
+      "/root",
+      "/root/moltwood"
+    ],
+    "targets": {
+      "scene": {
+        "aim": "The hero must stand out even under a screenful of prey.",
+        "reference": "../../three-nights.local/reference/moltwood/still-01.jpg",
+        "where": "Move from Bell Meadow into the orchard and stay close to the first large animal at dusk."
+      },
+      "hero": {
+        "aim": "Adaptations need distinct silhouettes and animation.",
+        "reference": "../../three-nights.local/reference/moltwood/still-02.jpg",
+        "where": "Swim across Glasswater after picking two new parts. Watch where the tail and feet meet the water."
+      },
+      "objects": {
+        "aim": "A threat must read differently from lunch, before it attacks.",
+        "reference": "../../three-nights.local/reference/moltwood/still-03.jpg",
+        "where": "Dodge an orchard charge and separate its moving barbs from fallen fruit."
+      },
+      "environment": {
+        "aim": "Ground detail and water clarify routes across different habitats.",
+        "reference": "../../three-nights.local/reference/moltwood/still-04.jpg",
+        "where": "Cross a shallow river at night, then return when a winter hunt has frozen the water."
+      }
+    }
+  }
+}

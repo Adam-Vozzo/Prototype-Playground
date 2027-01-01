@@ -1,0 +1,375 @@
+@font-face {
+  font-family: Nunito;
+  src: url("NUNITO_WOFF2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --paper: #fff6df;
+  --matte: #0d0c12;
+  --easy: cubic-bezier(.2,0,0,1);
+  --top: env(safe-area-inset-top, 0px);
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--matte);
+  color: var(--paper);
+  font: 650 100%/1.3 Nunito, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p { margin: 0 }
+body { user-select: none; -webkit-user-select: none }
+img { display: block; pointer-events: none; -webkit-user-drag: none }
+a, button { color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button { font: inherit; cursor: pointer; border: 0; padding: 0; background: none }
+:focus-visible { outline: 3px solid #fff; outline-offset: -4px }
+#arcade, #player { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto 1fr }
+#arcade { min-height: 20rem }
+header, .bar, .guide, .guide span, .play, .decide, #back { display: flex; align-items: center }
+header, .bar { justify-content: space-between }
+header {
+  min-height: calc(clamp(48px, 8vh, 88px) + var(--top));
+  padding: var(--top) max(var(--right), 3vw) 0 max(var(--left), 3vw);
+}
+.brand { width: clamp(182px, 17.5vw, 288px) }
+.guide { gap: 1.65rem; color: #e8e2dd; font-size: .9375rem; font-weight: 760 }
+.guide span { gap: .5rem }
+.guide .controller, [data-input=pad] .keyboard, [data-input=touch] .guide { display: none }
+kbd {
+  font: 820 .85em/1 Nunito, system-ui, sans-serif;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.95em;
+  height: 1.95em;
+  padding: 0 .5em;
+  border: 1px solid #fff6df70;
+  border-radius: 5px;
+  box-shadow: 0 1px #fff6df70;
+}
+kbd + kbd { margin-left: -.25rem }
+[data-input=pad] .guide .controller { display: flex }
+#selection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  min-height: 0;
+  background: var(--matte);
+}
+.poster {
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  text-decoration: none;
+  overflow: hidden;
+  text-align: center;
+  background: var(--ink);
+  outline: none;
+}
+.chimefall { --ink: #161326; --tint: #ffc85d }
+.moltwood { --ink: #0b241f; --tint: #bcf27a }
+.lowbeam { --ink: #11131a; --tint: #ebfc77 }
+.scene {
+  position: absolute;
+  z-index: -2;
+  display: block;
+  max-width: none;
+  top: 33%;
+  left: 50%;
+  width: max(105cqw, 90cqh);
+  translate: -51% -38.5%;
+  image-rendering: pixelated;
+  transition: scale 350ms var(--easy);
+}
+.moltwood .scene {
+  --field: max(220cqw, 163cqh, min(187cqh, 314cqw));
+  width: var(--field);
+  translate: -51.5% -9%;
+  top: 0;
+}
+.lowbeam .scene {
+  top: 0;
+  width: max(110cqw, 134cqh);
+  translate: -50% -3%;
+  image-rendering: auto;
+}
+.poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 44%, color-mix(in srgb, var(--ink) 60%, transparent) 63%, var(--ink) 80%);
+}
+.lowbeam::before { background: linear-gradient(180deg, transparent 51%, #11131a4a 61%, var(--ink) 73%) }
+.caption {
+  position: absolute;
+  bottom: calc(var(--bottom) + 6cqh);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.title {
+  height: 14cqh;
+  width: min(81cqw, 54cqh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms var(--easy);
+}
+.title img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 5px #07061148) }
+.lowbeam .title img { width: 96% }
+.hook {
+  font-weight: 680;
+  color: #fff8ea;
+  font-size: clamp(.9rem, min(4cqw, 2.5cqh), 1.375rem);
+  padding: 0 4cqw;
+  margin-top: .65cqh;
+  text-wrap: balance;
+}
+.play {
+  justify-content: center;
+  gap: .85em;
+  font-size: clamp(.85rem, min(3.6cqw, 2.3cqh), 1.15rem);
+  font-weight: 940;
+  letter-spacing: .105em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--paper);
+  height: clamp(44px, 6.35cqh, 66px);
+  padding: 0 1.85em;
+  margin-top: 4.2cqh;
+  border: 1px solid #fff6df77;
+  border-radius: 3px;
+  transition: background 125ms, border-color 125ms, color 125ms, transform 125ms;
+}
+.play kbd {
+  font-size: .85em;
+  border: 1px solid currentColor;
+  box-shadow: none;
+  border-radius: 3px;
+  height: 1.65em;
+  min-width: 1.65em;
+  padding: 0 .25em;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+[data-input=touch] .play kbd, [data-input=pad] .play kbd { display: none }
+.poster[data-current] .play { background: var(--tint); border-color: var(--tint); color: var(--matte) }
+.poster[data-current] .title { transform: translateY(-3px) }
+.poster[data-current] .scene { scale: 1.024 }
+.poster:active .play { transform: scale(.94); background: #fff; color: var(--ink) }
+.poster:focus-visible::after, [data-input=pad] [data-current]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--tint);
+  box-shadow: inset 0 0 0 2px #0d0c12bd;
+}
+[data-input=touch] header { justify-content: center }
+@media (6/5 < aspect-ratio <= 3/2) {
+  .chimefall .scene { top: 0; width: min(86cqh, 166cqw); translate: -48.4% 0 }
+  .chimefall::before { background: linear-gradient(transparent 43%, var(--ink) 68%) }
+}
+@media (max-aspect-ratio: 6/5) {
+  #arcade { min-height: 30rem }
+  header { min-height: calc(clamp(52px, 7.25vh, 84px) + var(--top)); padding-inline: 5vw }
+  .brand { width: clamp(184px, 48vw, 240px) }
+  #selection { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)) }
+  .poster { text-align: left }
+  .scene {
+    left: 78%; top: 46%; width: max(84cqw, 130cqh);
+    translate: -62.2% -39%;
+    mask-image: linear-gradient(90deg, transparent, #000 20%);
+  }
+  .moltwood .scene { left: max(77cqw, 101cqw - 34cqh); top: 49%; --field: max(205cqw, 398cqh); translate: -49.2% -46% }
+  .lowbeam .scene { left: 77%; top: 50%; width: max(108cqw, 202cqh); translate: -62% -59% }
+  .poster::before { background: linear-gradient(90deg, var(--ink) 0%, color-mix(in srgb, var(--ink) 86%, transparent) 30%, transparent 73%) }
+  .caption {
+    bottom: auto;
+    top: 50%;
+    left: max(5vw, var(--left));
+    translate: 0 -50%;
+    align-items: flex-start;
+    width: 51%;
+  }
+  .title { width: min(50cqw, 108cqh); height: 27cqh; justify-content: start; margin-left: -.6cqw }
+  .title img { object-position: left center }
+  .hook { font-size: clamp(.875rem, min(3.7cqw, 7.2cqh), 1.25rem); padding: 0; margin-top: 2cqh; text-wrap: balance; text-shadow: 0 1px 5px #05111c }
+  .play { height: clamp(36px, 17cqh, 52px); margin-top: 7.5cqh; padding-inline: 1.3em; font-size: clamp(.8rem, 3.1cqw, 1rem) }
+}
+@media (2/3 < aspect-ratio <= 6/5) {
+  .moltwood .scene { --field: max(120cqw, 391cqh); left: 67%; top: 50% }
+  .chimefall .scene { width: clamp(62cqw, 225cqh, 84cqw); top: 42% }
+  .hook { margin-top: 4cqh }
+}
+@media (max-width: 620px) {
+  header { justify-content: center }
+  .guide { display: none }
+}
+
+/* One real game at a time. The top strip has its own space, so it can never
+   cover a pause button, gauge, input surface or in-game menu. */
+#player { grid-template-rows: auto minmax(0, 1fr) }
+.bar {
+  padding: var(--top) max(16px, var(--right)) 0 max(8px, var(--left));
+  gap: 10px;
+  background: #111119;
+  font-size: .875rem;
+}
+#back {
+  gap: .6rem;
+  min-height: 44px;
+  padding-inline: 10px;
+  font-weight: 850;
+  flex-shrink: 0;
+}
+#back:active, #back:focus-visible { color: #fff; background: #ffffff21 }
+@media (hover: hover) {
+  #back:hover { background: #ffffff18 }
+}
+.moons { display: block; overflow: hidden; width: 36px }
+.moons .brand { width: 172px }
+#controls, #controls > span { display: flex; align-items: center }
+#controls { justify-content: flex-end; gap: 1.55em; color: #ede7de; text-align: right; text-wrap: balance }
+#controls > span { gap: .5em }
+#controls kbd { font-size: .825em; height: 1.8em }
+#screen { position: relative; display: grid; place-items: center; min-height: 0 }
+#loading { font-size: 1.15rem }
+iframe {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  background: var(--matte);
+  transition: opacity 120ms ease-out;
+}
+iframe.ready { opacity: 1 }
+#hold {
+  position: absolute;
+  top: 1rem;
+  overflow: hidden;
+  z-index: 1;
+  padding: 16px 22px;
+  background: var(--matte);
+  font-weight: 800;
+  pointer-events: none;
+  box-shadow: 0 12px 40px #0006;
+}
+#hold::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  transform-origin: left;
+  background: var(--paper);
+  animation: grow 1350ms linear;
+}
+@keyframes grow { from { transform: scaleX(0) } }
+#exit {
+  width: min(26rem, 94vw);
+  padding: clamp(20px, 5vw, 32px);
+  color: var(--paper);
+  background: #15141e;
+  border: 1px solid #fff6df35;
+  border-radius: 6px;
+  box-shadow: 0 20px 80px #0008;
+}
+#exit::backdrop { background: #08070dc9 }
+#exit h2 { font-size: 1.55rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 900 }
+#warning { color: #ddd8d9; margin-top: 12px; line-height: 1.5 }
+.decide { gap: 10px; margin-top: 24px; flex-wrap: wrap }
+.decide button {
+  min-height: 46px;
+  font-weight: 830;
+  padding: .75em .45em;
+  flex: 1 auto;
+  font-size: .9375rem;
+  border: 1px solid #fff6df77;
+  border-radius: 3px;
+}
+.decide button:focus { outline: 3px solid #fff6df; outline-offset: 3px }
+.decide button:active { transform: scale(.97) }
+.decide button:hover, #stay { background: var(--paper); color: var(--matte) }
+@media (max-width: 690px) {
+  .bar { font-size: .8125rem; padding-inline: max(4px, var(--left)) max(10px, var(--right)) }
+  #controls { gap: 1em }
+  #controls span:nth-child(n + 3) { display: none }
+}
+@media (max-width: 410px) {
+  #back { gap: .4rem; padding-inline: 6px }
+  #controls span:nth-child(n + 2) { display: none }
+}
+@media (aspect-ratio > 6/5) and (max-height: 530px) {
+  header { min-height: calc(42px + var(--top)) }
+  .brand { width: 148px }
+  .guide { font-size: .78rem; gap: 1rem }
+  .caption { bottom: calc(4cqh + var(--bottom)) }
+  .title { height: 16cqh; width: min(89cqw, 59cqh) }
+  .hook { font-size: .8125rem }
+  .play { height: 34px; margin-top: 3cqh; font-size: .75rem; padding-inline: 1.2em }
+}
+@media (aspect-ratio > 6/5) and (max-height: 460px) {
+  .lowbeam .scene { width: max(102cqw, 124cqh); translate: -50% -6% }
+  .lowbeam::before { background: linear-gradient(transparent 44%, #11131a4a 53%, var(--ink) 65%) }
+}
+@media (aspect-ratio > 6/5) and (max-width: 620px) {
+  .lowbeam .scene { width: 116cqh; translate: -50% -9% }
+  .lowbeam::before { background: linear-gradient(transparent 41%, #11131a4a 50%, var(--ink) 59%) }
+}
+/* Silent, one-shot game canvases. Reuse the poster lighting, caption and
+   focus treatment. The full still stays underneath throughout the dissolve. */
+.preview {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease-out, scale 350ms var(--easy);
+}
+.preview.playing { opacity: 1 }
+/* The film keeps a 264 × 252 crop at (124, 20) in a 502 × 283 world. */
+.moltwood .preview {
+  width: calc(var(--field) * 264 / 502);
+  translate: -50.96% -2.17%;
+}
+.lowbeam .preview {
+  width: 100%;
+  height: 76%;
+  object-fit: cover;
+  object-position: 50% 48%;
+  translate: -50% -3%;
+}
+@media (aspect-ratio > 6/5) and (max-height: 460px) {
+  .lowbeam .preview { height: 69%; translate: -50% -6% }
+}
+@media (max-aspect-ratio: 6/5) {
+  .moltwood .preview { translate: -46.59% -43.72% }
+  /* Keep the car above the bottom edge in square and tablet layouts. Fade
+     out the parked car as well, so it never shows through the feathered side. */
+  .lowbeam img.scene { transition: scale 350ms var(--easy), opacity 180ms ease-out }
+  .lowbeam:has(.preview.playing) img.scene { opacity: 0 }
+  .lowbeam .preview {
+    left: max(75cqw, 100cqw - 70cqh);
+    width: 140cqh;
+    height: auto;
+    translate: -50% -58%;
+    mask-image: linear-gradient(90deg, transparent, #000 28%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview { display: none }
+  *, ::before, ::after { transition: none !important; animation: none !important }
+  .poster[data-current] .scene { scale: 1 }
+  .poster[data-current] .title { transform: none }
+}
+@media (forced-colors: active) {
+  .poster:focus-visible::after, [data-input=pad] [data-current]::after { border-color: Highlight }
+  .poster[data-current] .play { border: 3px solid Highlight }
+  .hook { color: CanvasText; background: Canvas }
+}

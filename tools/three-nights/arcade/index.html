@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d0c12">
+  <link rel="icon" href="art/moon.svg">
+  <title>Three Nights</title>
+  <style></style>
+</head>
+<body>
+  <main id="arcade">
+    <header>
+      <h1><img class="brand" alt="Three Nights" src="art/three-nights.svg"></h1>
+      <div class="guide" aria-hidden="true">
+        <span class="keyboard"><kbd>←</kbd><kbd>→</kbd> Choose</span>
+        <span class="keyboard"><kbd>Enter</kbd> Play</span>
+        <span class="controller"><kbd>D-pad</kbd> Choose</span>
+        <span class="controller"><kbd>A</kbd> Play</span>
+      </div>
+    </header>
+    <nav aria-label="Choose a game" id="selection">
+      <a class="poster chimefall" href="Chimefall.html" data-title="Chimefall" data-preview="art/peal.mp4" aria-label="Play Chimefall" aria-describedby="chime" aria-keyshortcuts="1">
+        <img class="scene" src="art/peal.webp" alt="" draggable="false">
+        <span class="caption">
+          <span class="title"><img src="art/chimefall.svg" alt="Chimefall" draggable="false"></span>
+          <span class="hook" id="chime">Ring for gold. Wake the peaks.</span>
+          <span class="play"><kbd>1</kbd> Play</span>
+        </span>
+      </a>
+      <a class="poster moltwood" href="Moltwood.html" data-title="Moltwood" data-preview="art/meadow.mp4" aria-label="Play Moltwood" aria-describedby="molt" aria-keyshortcuts="2">
+        <img class="scene" src="art/meadow.webp" alt="" draggable="false">
+        <span class="caption">
+          <span class="title"><img src="art/moltwood.svg" alt="Moltwood" draggable="false"></span>
+          <span class="hook" id="molt">Eat fruit. Grow horns or wings.</span>
+          <span class="play"><kbd>2</kbd> Play</span>
+        </span>
+      </a>
+      <a class="poster lowbeam" href="Lowbeam.html" data-title="Lowbeam" data-preview="art/deck.mp4" aria-label="Play Lowbeam" aria-describedby="low" aria-keyshortcuts="3">
+        <picture>
+          <source media="(max-aspect-ratio: 6/5)" srcset="art/quay.webp">
+          <img class="scene" src="art/deck.webp" alt="" draggable="false">
+        </picture>
+        <span class="caption">
+          <span class="title"><img src="art/lowbeam.svg" alt="Lowbeam" draggable="false"></span>
+          <span class="hook" id="low">Race five rivals at North Quay.</span>
+          <span class="play"><kbd>3</kbd> Play</span>
+        </span>
+      </a>
+    </nav>
+  </main>
+  <section id="player" aria-label="Now playing" hidden>
+    <div class="bar">
+      <button type="button" id="back" aria-label="Back to all games">
+        <span class="moons"><img class="brand" alt="" src="art/three-nights.svg"></span>All games
+      </button>
+      <div id="controls"></div>
+    </div>
+    <div id="screen">
+      <span role="status" id="loading"></span>
+      <span role="status" id="hold" hidden>Keep holding View to leave</span>
+    </div>
+  </section>
+  <dialog id="exit" aria-labelledby="question" aria-describedby="warning">
+    <h2 id="question"></h2>
+    <p id="warning"></p>
+    <div class="decide">
+      <button id="stay" autofocus>Keep playing</button>
+      <button id="leave">Leave game</button>
+    </div>
+  </dialog>
+  <script src="arcade.js"></script>
+  <!-- LICENCE -->
+</body>
+</html>
