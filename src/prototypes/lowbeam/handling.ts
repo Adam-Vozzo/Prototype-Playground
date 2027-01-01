@@ -9,10 +9,15 @@ import { spec } from './settings.ts';
 // metres, speed in m/s, angles in radians. Positive steering turns right.
 // yaw is the Three.js rotation relative to the road, positive to the left.
 // Each chassis has its own static balance, centre of gravity and yaw inertia.
+// rollShare splits lateral load transfer between the axles. The roll and
+// pitch compliances are radians per m/s². Spring frequency is radians/s.
 const layouts=[
-  {front:.547,height:.50,inertia:1.37,frontRate:13.6,rearRate:23.5},
-  {front:.434,height:.44,inertia:1.19,frontRate:14.3,rearRate:22.3},
-  {front:.643,height:.47,inertia:1.13,frontRate:14.4,rearRate:23.9},
+  {front:.547,height:.50,inertia:1.41,frontRate:13.6,rearRate:23.5,
+    rollShare:.596,roll:.0049,pitch:.0030,frequency:10.6,overrun:.51},
+  {front:.434,height:.44,inertia:1.20,frontRate:14.3,rearRate:22.3,
+    rollShare:.499,roll:.0039,pitch:.0024,frequency:12.8,overrun:.57},
+  {front:.643,height:.47,inertia:1.14,frontRate:14.4,rearRate:23.9,
+    rollShare:.677,roll:.0055,pitch:.0033,frequency:11.3,overrun:.65},
 ] as const;
 const gravity=9.81;
 const entry=new Vector3(),exit=new Vector3();
@@ -26,15 +31,38 @@ export function roadGrip(car:Car,tyres:number,wet:number){
 // An unloaded front wheel still turns while parked. A short key tap uses
 // only the precise inner part of the rack, and opposite lock comes quickly.
 // The rack always returns towards zero, never towards the road tangent.
-function steer(d:Drive,input:Control,dt:number){
+export function steer(d:Drive,input:Control,dt:number){
   const key=clamp(input.steer,-1,1);
-  const reverse=d.steer*key<0;
+  const error=key-d.steer;
+  const opposite=d.steer*key<0;
   const release=Math.abs(key)<Math.abs(d.steer);
   const response=clamp(input.response??1,.5,1.6);
-  const turn=spec['wheel.rate']*response*(.62+.76*Math.sqrt(Math.abs(d.steer)));
-  const speed=reverse?spec['wheel.return']*1.36:release?spec['wheel.return']:turn;
-  d.steer+=clamp(key-d.steer,-speed*dt,speed*dt);
+  const fast=smooth((d.speed-18)/46);
+  const turn=spec['wheel.rate']*response*(.67-.134*fast+(.68+.055*fast)*Math.sqrt(Math.abs(d.steer)));
+  const rate=opposite?spec['wheel.return']*1.28:release?spec['wheel.return']:turn;
+  // A short input first takes up rack inertia. Countersteering and letting
+  // go both brake the moving wheel. Slow down before reaching its stop.
+  const authority=(opposite?246:release?315+96*fast:93-17*fast)*response;
+  const demand=Math.sign(error)*Math.min(rate,Math.sqrt(2*authority*Math.abs(error)));
+  d.steerVelocity+=clamp(demand-d.steerVelocity,-authority*dt,authority*dt);
+  const change=d.steerVelocity*dt;
+  if(error===0||change*Math.sign(error)>=Math.abs(error)){
+    d.steer=key;
+    d.steerVelocity=0;
+  }else{
+    d.steer=clamp(d.steer+change,-1,1);
+    if(Math.abs(d.steer)===1)d.steerVelocity=0;
+  }
   return Math.atan(rackLock(d.steer*.33,d.speed));
+}
+
+// Peak force grows a little less than proportionally with normal load.
+// Sum the inner and outer wheel budgets on each axle. load is a fraction
+// of the car's weight, transfer the difference between left and right.
+function capacity(peak:number,load:number,rest:number,transfer:number){
+  const split=Math.min(load,Math.abs(transfer))/rest;
+  const ratio=load/rest;
+  return peak*rest*.5*((ratio+split)**.91+Math.max(0,ratio-split)**.91);
 }
 
 // Rounded peak with a gentle fall in force after breakaway. Stiffness is
@@ -61,12 +89,12 @@ function sideways(want:number,capacity:number,pull:number){
 // a freely coasting car therefore cannot turn the car in world space.
 export function advance(d:Drive,input:Control,dt:number){
   const {car,road}=d,body=models[car],layout=layouts[car];
-  const axle=runningGear[car].body,base=axle.rearZ-axle.frontZ;
+  const {body:axle,halfTrack}=runningGear[car],base=axle.rearZ-axle.frontZ;
   const b=base*layout.front,a=base-b;
   const [power,tyres,cool]=d.profile.upgrades;
   const speed=d.speed,angle=steer(d,input,dt);
   const wet=input.wet??.79;
-  const peak=roadGrip(car,tyres,wet),mu=peak/gravity;
+  const peak=roadGrip(car,tyres,wet);
   const frame=road.frame(d.s);
   const frontDrive=car===2;
   const direction=speed>.01?Math.asin(clamp(d.lateral/speed,-.94,.94)):-d.yaw;
@@ -74,14 +102,19 @@ export function advance(d:Drive,input:Control,dt:number){
   const sinSlip=Math.sin(slip),cosSlip=Math.cos(slip);
   const u=Math.max(3.8,speed*cosSlip),v=speed*sinSlip;
   const n=clamp(layout.front-d.acceleration*layout.height/(base*gravity),.23,.83);
-  const capF=n*peak,capR=(1-n)*peak;
+  const transfer=d.roll/layout.roll*layout.height/gravity;
+  const capF=capacity(peak,n,layout.front,transfer*layout.rollShare/halfTrack[0]);
+  const capR=capacity(peak,1-n,1-layout.front,transfer*(1-layout.rollShare)/halfTrack[1]);
   const alphaF=angle-Math.atan2(v+a*d.yawRate,u);
   const alphaR=-Math.atan2(v-b*d.yawRate,u);
+  // Rubber deflects over a short rolling distance. A patch takes longer to
+  // settle at low speed. Fade the forces out entirely as the wheels stop.
+  const rolling=smooth(speed/4);
+  d.frontSlip=damp(d.frontSlip,alphaF*rolling,u/.36,dt);
+  d.rearSlip=damp(d.rearSlip,alphaR*rolling,u/.42,dt);
   const stiffness=spec['tyre.stiffness'];
-  // The outside front tyre takes the larger share of lateral weight
-  // transfer. Give the front axle a progressive push at the limit.
-  const front=.95*corner(alphaF,layout.frontRate*stiffness,mu*.95);
-  const rear=corner(alphaR,layout.rearRate*stiffness,mu);
+  const front=.95*corner(d.frontSlip,layout.frontRate*stiffness,capF/(gravity*n)*.95);
+  const rear=corner(d.rearSlip,layout.rearRate*stiffness,capR/(gravity*(1-n)));
 
   const hand=input.hand&&speed>1;
   d.handbrake=damp(d.handbrake,hand?1:0,hand?18:8,dt);
@@ -89,18 +122,24 @@ export function advance(d:Drive,input:Control,dt:number){
   const rearGrip=1-.84*lock;
   const atSpeed=frontDrive?clamp((speed-23)/40):0;
   const pull=body.drive*(1-.172*atSpeed);
-  const motor=(spec['engine.pull']*pull+.65*power)/(1+.014*speed+.00005*speed*speed);
-  const throttle=d.gas*(1-d.brake);
+  // Lower gears multiply the torque at the wheels. Each ratio is scaled
+  // around its own torque peak so a shift and the redline have distinct
+  // effects even with the throttle held flat.
+  const gearSpeed=body.gears[d.gear]*.78;
+  const ratio=1/(1+.014*gearSpeed+.00005*gearSpeed*gearSpeed);
   const revs=clamp((d.revs-930)/(body.redline-930));
-  const coast=(1-d.gas)*(.24+revs*.83)*clamp(speed/6);
-  // Damaged cars lose engine output. The steering, brakes and tyre
-  // direction still belong to the driver all the way back to the pumps.
-  const health=d.freeway?1-.32*d.damage:1;
-  const basePull=throttle*motor*(d.hot?.65:1)*health+d.launch*2.2;
+  const torque=.86+.16*smooth((revs-.17)/.44)-.102*smooth((revs-.72)/.28);
+  const motor=(spec['engine.pull']*pull+.65*power)*ratio*torque;
+  const throttle=d.gas*(1-d.brake);
+  const clutch=.22+.78*smooth((.093-d.shift)/.076);
+  const coast=(1-d.gas)*(.12+revs*layout.overrun)*clamp(speed/6)*clutch;
+  const limp=!!d.freeway&&d.damage>=1;
+  const health=limp?.26:d.freeway?1-.32*d.damage:1;
+  const basePull=throttle*motor*(d.hot?.65:1)*health+(limp?0:d.launch*2.2);
   // Only charge the accumulator for torque the driven wheels can put down.
   // At the traction limit extra boost would do nothing. A shift interrupts
   // torque transfer and braking vents any remaining boost pressure.
-  const enabled=input.boost&&d.fuel>0&&d.charge>0&&d.gas>.4&&speed>9&&speed<body.limit&&
+  const enabled=!limp&&input.boost&&d.fuel>0&&d.charge>0&&d.gas>.4&&speed>9&&speed<body.limit&&
     !d.hot&&input.brake<.05&&d.brake<.06&&!input.hand&&lock<.04&&d.shift<=.07;
   const available=frontDrive?forward(capF,capF,front,.71):forward(capR,capR,rear,.93*rearGrip);
   const extra=spec['engine.boost']*throttle*health;
@@ -111,9 +150,9 @@ export function advance(d:Drive,input:Control,dt:number){
   d.push=pressure;
   d.charge=clamp(d.charge+dt*(pressure>0?-pressure*drain:.08*d.inDraft));
   d.heat=clamp(d.heat+dt*(pressure*spec['engine.heat']*.01-(.069+.071*(1-d.gas)+cool*.017)));
-  const engine=(basePull+pressure*extra)*(d.shift>.07?.22:1)-coast;
+  const engine=(basePull+pressure*extra)*clutch-coast;
   const braking=spec['engine.brake']*d.brake*body.brake;
-  const bias=clamp(n+.024,.52,.89);
+  const bias=clamp(layout.front+.078+.77*(n-layout.front),.52,.89);
   const demandF=(frontDrive?engine:0)-braking*bias;
   const demandR=(frontDrive?0:engine)*(1-lock)-braking*(1-bias)-lock*capR;
   const driveF=forward(demandF,capF,front,demandF<0?.43:.71);
@@ -157,7 +196,11 @@ export function advance(d:Drive,input:Control,dt:number){
   const drag=.26+body.drag*speed*speed+gravity*frame.f.y;
   const change=axial-drag-.58*Math.abs(stabilize)-.37*Math.abs(scrub);
   d.speed=clamp(speed+change*dt,0,body.limit);
-  d.acceleration=damp(d.acceleration,axial,10,dt);
+  // Only ground forces transfer load through the tyre contact patches.
+  // Gravity and aerodynamic drag act at the centre of the body. The
+  // holding brake on a stationary car cannot keep compressing the nose.
+  const supported=d.speed>0?axial:0;
+  d.acceleration=damp(d.acceleration,supported,layout.frequency,dt);
   const travel=(speed+d.speed)*.5*dt;
   const course=clamp(heading+beta,-1.17,1.17);
   const middle=(direction+course)*.5;
@@ -172,10 +215,17 @@ export function advance(d:Drive,input:Control,dt:number){
   if(Math.abs(d.yaw)===.97&&d.yaw*d.yawRate<0)d.yawRate=0;
 
   const cornerLoad=lowYaw*speed+(lateral-lowYaw*speed)*dynamics;
-  d.roll=damp(d.roll,clamp(cornerLoad*.0036,-.052,.052),8,dt);
-  d.pitch=damp(d.pitch,clamp((d.speed-speed)/dt*.00245,-.036,.02),10,dt);
+  // Damped suspension stores angular momentum through a shift or a quick
+  // steering reversal. Limit travel so a wall impact cannot launch the body.
+  const rollTarget=clamp(cornerLoad*layout.roll,-.055,.055);
+  const pitchTarget=clamp(supported*layout.pitch,-.041,.027);
+  const w=layout.frequency,p=w*1.16;
+  d.rollRate+=dt*w*(w*(rollTarget-d.roll)-1.57*d.rollRate);
+  d.pitchRate+=dt*p*(p*(pitchTarget-d.pitch)-1.51*d.pitchRate);
+  d.roll=clamp(d.roll+dt*d.rollRate,-.061,.061);
+  d.pitch=clamp(d.pitch+dt*d.pitchRate,-.045,.032);
   const noise=clamp(speed/8)*dynamics;
-  const slipping=clamp((Math.max(Math.abs(alphaF),Math.abs(alphaR))-.058)*8);
+  const slipping=clamp((Math.max(Math.abs(d.frontSlip),Math.abs(d.rearSlip))-.058)*8);
   d.slide=damp(d.slide,noise*Math.max(lock,slipping),11,dt);
   d.grip=1-clamp(Math.max(lock,smooth((Math.max(Math.abs(front),Math.abs(rear))-.63)/.37)))*noise;
   d.angles.rearRolling=1-smooth((lock-.18)/.74);
