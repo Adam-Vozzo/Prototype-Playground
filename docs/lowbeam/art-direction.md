@@ -24,7 +24,9 @@ Use the [Afterlight comparison method](https://developers.openai.com/blog/buildi
 
 The portrait Garage views at 320×568 and 390×844 show the paint and both near wheels as the rims change from silver to bronze. At launch the phone clears the road for GO. At 480×320 and 740×350 the radio and view notices leave the centre of the road clear.
 
-Six stills per mounted camera covered a straight, a fork approach and a bend, each with boost off and on. The cameras held their positions on the chassis. The field of view stayed at 65° in Cabin and 68° in Bumper. The bend capture placed the car too far left on the narrower branch. Check the view again from the centre of the ramp.
+Six stills per mounted camera covered a straight, a fork approach and a bend, each with boost off and on. The [repeat run](../../lowbeam.local/cinema2/review.json) placed the car at the centre of the narrower branch, 116 m past the fork. Both cameras held their positions on the chassis at 74 m/s. The field of view stayed at 65° in Cabin and 68° in Bumper. These measurements check mounting and framing. A moving pass is still the way to judge smoothness.
+
+The [integrated drive](../../lowbeam.local/model-review/finaldrive/report.json) took the Aster through the Bay 06 roller door. Parking inside the marked space opened the garage. On departure, the East Gate route and the recording were still available. The recovery run covered declining the tow, accepting the fare, repairing the car at pump 02 and checking the charge on the receipt.
 
 In matched road views the space under the rear bumper stays dark while red light falls behind the car. In Glass Mile and Kiln Cut, tyre tracks replace the long lamp reflections deep under cover. At [Night Owl](services-art.md), moving the Market Slip sign to the side cleared the pump silhouette. The quieter window keeps the gold nozzle and mint tool distinct at 1440×810, exposure 0.85 and wetness 0.79.
 

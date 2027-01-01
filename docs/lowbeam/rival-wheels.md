@@ -53,21 +53,18 @@ of that time covered by metal controls how much of the brake disc shows
 through. A locked rear axle stays sharp. The model uses no previous-frame
 image or elapsed display time to reconstruct the exposure.
 
-## Handover and remaining checks
+## Release checks
 
-I inspected the original [hatchback](../../lowbeam.local/asset-library/renders/RV-02-3.jpg)
-and [targa](../../lowbeam.local/asset-library/renders/RV-04-3.jpg) profiles.
-Source inspection confirmed the fixed-step call, checkpoint copy and world
-arguments. The road wheel keeps its original surfaces, segment counts and
-four-instance mesh. The material requests a single pass on both faces.
+All five cars passed a replay from tick 17 to 40. Returning to the earlier
+wheel pose reproduced the 210 × 210 rear wheel crop pixel for pixel at
+both shutter settings. At 54 m/s the [hatchback](../../lowbeam.local/opponent-tyres/rv-02-seek.png)
+and [targa](../../lowbeam.local/opponent-tyres/rv-04-seek.png) show a sharp
+change of spoke angle with the shutter closed and a smooth arc when open.
+The locked rear wheels and stationary wheels stayed sharp. Changing rim
+tint left every sampled rubber pixel unchanged.
 
-The private fixture in `lowbeam.local/opponent-tyres/` stopped on a missing
-build-mode value before rendering. I supplied the value in the fixture and
-released the still-queued rerun at handoff. **Revised frames and measured
-budgets remain unverified.** For the next integrated check, compare the
-two profiles above at 1440 × 810 with shutter 0 and 1 at 54 m/s. Seek
-from tick 17 to 40 and back at zero display time. Compare all four wheel
-matrices and the right rear crop at (239, 417), 210 × 210 px. Check each
-driver against the prior 14 submissions and fewer than 20,000 triangles.
-On a live pass, watch for a warm reflection on the rim, a neutral sidewall
-and any strobing or gaps while moving around the rear quarter.
+The D3D11 comparison used the same side camera and lighting for both
+versions. Each car still used 14 draw calls. Triangle counts were unchanged
+at 18,448 to 19,480 per car. The [render report](../../lowbeam.local/opponent-tyres/visual.json)
+records each model. A human playtest should check for strobing when
+overtaking a rival and watching its rear quarter.
