@@ -36,12 +36,12 @@ function wander(K, nights) {
       for (;;) {
         const two = N.after(id); if (!two.length) break; forks++;
         if (two.length === 2 && K.legNo(id) % 4 !== 3 && two[0].place === two[1].place) say('a fork with the same place twice', id, seed);
-        for (const l of two) { if (['duel', 'boss'].includes(l.kind) !== !!l.rival) say(`a ${l.kind} with ${l.rival ? 'somebody' : 'nobody'} in it`, l.id, seed); if (!(l.length > 500) || !run.worth(l).tag) say('a road that makes no sense', l.id, seed); }
+        for (const l of two) { if (['duel', 'boss'].includes(l.kind) !== !!l.rival) say(`a ${l.kind} with ${l.rival ? 'somebody' : 'nobody'} in it`, l.id, seed); if (!(l.length > 500) || !run.worth(l).what) say('a road that makes no sense', l.id, seed); }
         const l = two[rng.int(0, two.length - 1)]; id = l.id;
         if (i % 4 === 0) {
           const p = rng.pick(K.PARTS); if (!run.parts.includes(p.id)) { const off = run.comesOff(p); if (off) run.parts.splice(run.parts.indexOf(off.id), 1); run.parts.push(p.id); }
           if (l.rival) { const three = run.offer(K.rivalById(l.rival), K.actOf(Math.min(K.LEGS, K.legNo(id)))); if (three.length !== 3 || three.some((x) => !x) || new Set(three).size < 3) say('a reward without three different parts', id, seed); }
-          if (l.kind === 'parking') { const shop = run.open(l); if (!shop.parts.length || shop.parts.some((x) => !x.part)) say('an empty shop', id, seed); if (!shop.chat) say('nobody to talk to', id, seed); if (!run.stock(seed, K.actOf(K.legNo(id)), shop.parts.map((x) => x.part.id)).length) say('nothing behind the spare wheel', id, seed); }
+          if (l.kind === 'parking') { const shop = run.open(l); if (!shop.parts.length || shop.parts.some((x) => !x.part)) say('an empty shop', id, seed); if (!run.stock(seed, K.actOf(K.legNo(id)), shop.parts.map((x) => x.part.id)).length) say('nothing behind the spare wheel', id, seed); }
         }
       }
       if (K.legNo(id) !== K.LEGS + 1) say('a night that ends early', id, seed);

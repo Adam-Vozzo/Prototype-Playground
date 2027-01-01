@@ -1,8 +1,6 @@
 import { Rng } from '../core/rng';
 import type { PlaceId } from '../core/types';
 import type { Ending, Trail } from '../run/run';
-import { clockText } from '../run/run';
-import { PLACES } from '../run/night';
 import { rivalById } from '../run/rivals';
 import { blot, INK, RED, seal, sheet, wobble, worn } from './paper';
 
@@ -10,7 +8,7 @@ const GROUND: Record<PlaceId, string> = { bayshore: '#7fa3cf', inner: '#e0a56a',
 type P = [number, number];
 
 /** Tonight, drawn from memory: the real shape of every road you took, washed in the colour of the place. */
-export function nightMap(trail: Trail[], w: number, h: number, end: Ending | null, clock: number, seed = 1): HTMLCanvasElement {
+export function nightMap(trail: Trail[], w: number, h: number, end: Ending | null, seed = 1): HTMLCanvasElement {
   const dpr = 2, [c, x] = sheet(w * dpr, h * dpr), r = new Rng(seed); x.scale(dpr, dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
   const legs = trail.filter((t) => t.pts.length > 1); if (!legs.length) return c;
   // Turn the page so the night runs the long way.
@@ -41,26 +39,20 @@ export function nightMap(trail: Trail[], w: number, h: number, end: Ending | nul
   lines.forEach((L, i) => { const wide = wobble(r, 5), hot = legs[i]!.spec.kind === 'duel' || legs[i]!.spec.kind === 'boss'; ix.strokeStyle = hot ? RED : INK; for (let j = 1; j < L.length; j++) { ix.lineWidth = 4.2 + wide(j) * 1.3; ix.beginPath(); ix.moveTo(L[j - 1]![0], L[j - 1]![1]); ix.lineTo(L[j]![0], L[j]![1]); ix.stroke(); } });
   worn(ink, 9, 0.34); x.drawImage(ink, 0, 0, w, h);
 
-  x.textBaseline = 'middle';
-  const label = (p: P, text: string, sub: string, color = INK, stamp?: HTMLCanvasElement): void => {
-    x.font = '600 13px "MW Pencil", sans-serif'; const W = Math.max(x.measureText(text).width, x.measureText(sub).width) + (stamp ? 34 : 4), H = sub ? 32 : stamp ? 28 : 18; let best: P = [p[0] + 10, p[1] - 10], cost = 1e9;
-    for (let a = 0; a < 16; a++) for (const d of [16, 26, 40, 58, 78]) { const g = (a / 16) * 6.283, X = p[0] + Math.cos(g) * d - (Math.cos(g) < -0.3 ? W : Math.abs(Math.cos(g)) <= 0.3 ? W / 2 : 0), Y = p[1] + Math.sin(g) * d - H / 2, n = clash(X, Y, W, H) + d * 0.2; if (n < cost) { cost = n; best = [X, Y]; } }
-    const [X, Y] = best; busy.push([X, Y, W, H]);
-    if (stamp) x.drawImage(stamp, X, Y + H / 2 - 14, 28, 28);
-    const tx = X + (stamp ? 33 : 2); x.lineWidth = 3.5; x.strokeStyle = 'rgba(243,234,212,.85)'; x.fillStyle = color; x.strokeText(text, tx, Y + (sub ? 9 : H / 2)); x.fillText(text, tx, Y + (sub ? 9 : H / 2)); if (sub) { x.strokeText(sub, tx, Y + 24); x.globalAlpha = 0.75; x.fillText(sub, tx, Y + 24); x.globalAlpha = 1; }
+  // Whoever you met there, as their seal, wherever there's room beside the road.
+  const mark = (p: P, stamp: HTMLCanvasElement): void => {
+    const Z = 32; let best: P = [p[0] + 10, p[1] - 10], cost = 1e9;
+    for (let a = 0; a < 16; a++) for (const d of [30, 38, 50, 66, 84]) { const g = (a / 16) * 6.283, X = p[0] + Math.cos(g) * d - Z / 2, Y = p[1] + Math.sin(g) * d - Z / 2, n = clash(X, Y, Z, Z) + d * 0.2; if (n < cost) { cost = n; best = [X, Y]; } }
+    busy.push([...best, Z, Z]); x.drawImage(stamp, ...best, Z, Z);
   };
   const last = lines[lines.length - 1]!, fin = last[last.length - 1]!;
   if (end?.how === 'dawn') { x.fillStyle = '#f3e9d3'; x.beginPath(); x.arc(fin[0], fin[1], 21, 0, 7); x.fill(); const s = seal('朝', 88, 4, '#e0793a', true); x.drawImage(s, fin[0] - 22, fin[1] - 22, 44, 44); busy.push([fin[0] - 22, fin[1] - 22, 44, 44]); }
   else if (end) { x.strokeStyle = RED; x.lineWidth = 4; const b = 9; x.beginPath(); x.moveTo(fin[0] - b, fin[1] - b); x.lineTo(fin[0] + b, fin[1] + b + 1); x.moveTo(fin[0] + b + 1, fin[1] - b); x.lineTo(fin[0] - b, fin[1] + b); x.stroke(); busy.push([fin[0] - b, fin[1] - b, b * 2, b * 2]); }
   const start = lines[0]![0]!; x.fillStyle = INK; x.beginPath(); x.arc(start[0], start[1], 5, 0, 7); x.fill();
-  label(start, '21:00', '');
   legs.forEach((l, i) => {
     const L = lines[i]!, m = L[Math.floor(L.length * 0.5)]!;
-    if (l.mark === 'win' || l.mark === 'lose') { const v = rivalById(l.spec.rival ?? ''); if (l.spec.rival) label(m, v.name.split(' ').pop()!, l.mark === 'win' ? (w < 420 ? '' : 'beaten') : 'lost', l.mark === 'win' ? INK : RED, l.mark === 'win' ? seal(v.jp[0]!, 56, i + 3) : undefined); }
-    else if (l.mark === 'rest') label(m, 'Rested', ''); else if (l.mark === 'cargo') label(m, 'Delivery', ''); else if (l.mark === 'caught') label(m, 'Pulled over', '');
-    else if (i > 0 && legs[i - 1]!.spec.place !== l.spec.place && legs.length < 9) label(m, PLACES[l.spec.place].sign[1].toLowerCase().replace(/\b\w/g, (v) => v.toUpperCase()), '');
+    if ((l.mark === 'win' || l.mark === 'lose') && l.spec.rival) { const v = rivalById(l.spec.rival); mark(m, seal([...v.jp.replace(/\s/g, '')].slice(0, 2).join(''), 64, i + 3, l.mark === 'win' ? undefined : '#8a8ea6')); } // theirs in red if you beat them, grey if they beat you
   });
-  if (end) label(fin, end.how === 'dawn' ? 'Sunrise' : clockText(clock), '', end.how === 'dawn' ? '#a8471c' : RED);
   // Which way is north, since the page has been turned.
   x.save(); x.translate(w - 24, h - 26); x.rotate(turn); x.strokeStyle = INK; x.globalAlpha = 0.55; x.lineWidth = 1.3; x.beginPath(); x.moveTo(0, 11); x.lineTo(0, -11); x.moveTo(-4, -6); x.lineTo(0, -12); x.lineTo(4, -6); x.stroke(); x.restore();
   return c;

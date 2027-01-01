@@ -56,6 +56,7 @@ def fitout(cid, c):
         half_ = max((x for x in np.arange(.05, .7, .01) if hit(glass, x, yc, 1)), default=.3)
         for k, t in CREWS.items():
             s = glyphs(' '.join(t) if len(t) < 3 else t, size, bold=.006); at_ = p + n * .016 - up * .012; out['crew_' + k] = (swap(flat(affinity.scale(fit(s, half_ * 1.5), 1, tall_, origin=(0, 0)), at_, 'decal', n, up), flat(affinity.scale(MARKS[k], size * 2, size * 2 * min(tall_, 1.4), origin=(0, 0)), at_, 'decal', n, up), 14 if van else 11), False)
+    info['cat'] = perch(cid, body, glass, info)
     front = [y for y in np.arange(.7, 2, .01) if hit(glass, .02, y, -1)]
     if front:
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
@@ -76,7 +77,6 @@ def fitout(cid, c):
     zb_ = lo[2] - .22; xb = lo[0] - .02; yb_ = deck(body, xb, zb_); path = [(-xb, yb_ - .04, zb_), (-xb, yb_ + .05, zb_ + .01), (-(lo[0] + .02), lo[1] + .05, lo[2] - .06), (-(hi[0] + .035), hi[1] + .02, hi[2] - .07), (-(hi[0] + .02), h + .10, hi[2] - .06)]
     out['snorkel'] = (total(tube(path, .034, 7, 'trim'), rbox((path[-1][0], h + .12, path[-1][2] - .015), (.10, .10, .10), .02, 'trim')), False)
     # ── things won off other people's cars (ids from run/parts.ts)
-    ex = info['exhaust'][0]; out['megaphone'] = (lathe([(-.34, .035), (-.20, .045), (.02, .098), (.03, .100), (.03, .090), (-.10, .060), (-.10, 0)], 18, ['chrome', 'chrome', 'chrome', 'chrome', 'soot', 'soot'], 'z').move((ex[0], ex[1] + .01, ex[2] + .02)), False)
     roofz = [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > h - .10]; rm = (roofz[0] + roofz[-1]) / 2; ry = deck(body, .02, rm)
     yb = ry + (.10 if van else 0); zb = rm if not van else -.35
     out['icebox'] = (total(rbox((0, yb + .125, zb), (.62, .20, .40), .025, 'decal'), rbox((0, yb + .245, zb), (.65, .05, .43), .02, 'pic1'), *[rbox((x, yb + .135, zb), (.04, .275, .45), .004, 'soot') for x in (-.18, .18)], *[tube([(x, yb + .02, zb + .22), (x * 2.6, yb - .04, zb + .24)], .006, 3, 'soot', False) for x in (-.18, .18)]), False)
@@ -84,7 +84,7 @@ def fitout(cid, c):
     out['lighthouse'] = (total(lathe([(0, .10), (.03, .10), (.03, .075), (.05, .075)], 14, 'trim', 'y').move((0, yl - .01, zl)), lathe([(.05, .068), (.16, .068)], 14, 'lampW', 'y').move((0, yl - .01, zl)), lathe([(.16, .080), (.175, .080), (.21, .03), (.225, 0)], 14, 'crate', 'y').move((0, yl - .01, zl)), *[tube([(.074 * math.cos(q), yl + .04, zl + .074 * math.sin(q)), (.074 * math.cos(q), yl + .15, zl + .074 * math.sin(q))], .005, 3, 'trim', False) for q in np.arange(0, 6.2, 1.05)]), False)
     zt_ = max(hit(body, x, y, 1)[0][2] for x in (.1, .5) for y in (.30, .36, .42) if hit(body, x, y, 1)) + .06; seg = 9; bw = w - .46
     lows = [p[:, 1].min() for p, t in zip(g['one'][0].P, g['one'][0].tag) if t.startswith('plate') and p[:, 2].min() > 0]; by = max(.21, min(.37, min(lows, default=.4) - .055))     # just under the number plate
-    out['towbar'] = (total(*[rbox((-bw / 2 + bw * (i + .5) / seg, by, zt_), (bw / seg, .10, .055), .006, 'taxi' if i % 2 == 0 else 'soot') for i in range(seg)], *[rbox((x, by + .01, zt_ - .12), (.06, .07, .24), .01, 'steel') for x in (-.42, .42)], lathe([(0, .02), (.05, .02), (.06, .034), (.09, .034), (.10, .015), (.10, 0)], 10, 'chrome', 'y').move((.12, by + .035, zt_ + .01))), False)
+    out['towbar.low'] = (total(*[rbox((-bw / 2 + bw * (i + .5) / seg, by, zt_), (bw / seg, .10, .055), .006, 'taxi' if i % 2 == 0 else 'soot') for i in range(seg)], *[rbox((x, by + .01, zt_ - .12), (.06, .07, .24), .01, 'steel') for x in (-.42, .42)], lathe([(0, .02), (.05, .02), (.06, .034), (.09, .034), (.10, .015), (.10, 0)], 10, 'chrome', 'y').move((.12, by + .035, zt_ + .01))), False)
     tape = []
     for x, y, r, l in ((-w * .26, .64, .45, .30), (-w * .29, .60, -.40, .26), (w * .30, .87, .15, .26)):
         q = hit(body, abs(x), y, 1)
@@ -101,14 +101,18 @@ def fitout(cid, c):
     if pane and pane[-1] - pane[0] > .14:
         # the shelf under the back window
         y0 = pane[0]; tall = min(.21, pane[-1] - y0 - .02); zs_ = hit(glass, .30, y0 + tall, 1) or hit(glass, .05, y0 + tall, 1); zc = zs_[0][2] - .07; yf = y0 - (.03 if not van else -.0); k = min(1, tall / .21)
-        S = lambda *q: total(*q).scale(k).move((-.17, yf, zc + .03))
+        S = lambda *q: total(*q).scale(k).move((-.02, yf, zc + .03))
         body_ = lathe([(0, .052), (.02, .060), (.06, .056), (.10, .040), (.115, .02)], 12, 'decal', 'y'); head_ = lathe([(-.045, 0), (-.035, .035), (0, .052), (.03, .045), (.045, .02), (.048, 0)], 12, 'decal', 'y').scale((1.12, 1, 1)).move((0, .145, 0)); ear = lambda x: poly3([(x - .02, .18, 0), (x + .02, .18, 0), (x + .006 * np.sign(x), .218, 0)], 'decal', (0, 0, 1))
         out['cat'] = (S(body_, head_, ear(-.034), ear(.034), tube([(.045, .07, 0), (.075, .13, .01), (.066, .20, .01)], .017, 6, 'decal'), lathe([(.098, .046), (.110, .044)], 12, 'crate', 'y'), rbox((0, .095, .045), (.025, .025, .012), .008, 'kin'), rbox((-.018, .15, .052), (.008, .012, .004), .001, 'soot'), rbox((.018, .15, .052), (.008, .012, .004), .001, 'soot')), False)
-        ux = max((x for x in np.arange(.2, .7, .01) if hit(glass, x, y0 + .05, 1)), default=.3) - .06; U = lambda q, h_=0: (-ux + q, yf + .038 + h_, zc + .02)      # on the passenger's side, clear of the driver
-        out['umbrella'] = (total(tube([U(.56), U(.24), U(.13)], [.008, .032, .036], 8, 'crate'), tube([U(.13), U(.05), U(.015, .02), U(.025, .05)], .008, 5, 'wood')), False)
-        q = hit(glass, .34 if hit(glass, .34, y0 + .09, 1) else .22, y0 + .09, 1); ema = Polygon([(-.05, -.04), (.05, -.04), (.05, .03), (0, .055), (-.05, .03)]); n = q[1]
-        out['plate'] = (total(flat(ema, q[0] + n * .014, 'kin', n), flat(ema.buffer(-.010), q[0] + n * .016, 'wood', n), flat(glyphs('守', .05, bold=.002), q[0] + n * .018, 'decal', n)), False)
     out.update(signs(cid, body, info)); return out
+
+def perch(cid, body, glass, info):
+    """Where the cat sits: [x, y, z, tilt] on the warm bonnet, then [x, y, z, size] behind the back window, looking out."""
+    w, h, L = info['size']; x = -.05
+    if cid == 'hako': z = -.72; lid = [x, h - .025, z, 0]      # no bonnet: the edge of the roof
+    else: z = info['axles'][0] + .30; y = [deck(body, abs(x) + .02, z + d) for d in (-.12, .12)]; lid = [x, (y[0] + y[1]) / 2, z, math.atan2(y[0] - y[1], .24)]
+    pane = [y for y in np.arange(.8, 2, .01) if hit(glass, .30, y, 1)]; yf = pane[0] - .09; k = min(1 if cid == 'hako' else .88, (pane[-1] - yf + .01) / .34); at = hit(glass, .30, min(pane[-1], yf + .33 * k), 1)[0][2]
+    return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in (-.33, yf, at - .22 * k, k)]]
 
 def signs(cid, body, info):
     """One lamp each rival carries and nobody else does, so you know who it is long before you see the car. info['sign'][who] is where cars/signature.ts paints its light from."""

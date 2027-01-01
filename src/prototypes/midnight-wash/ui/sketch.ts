@@ -58,3 +58,46 @@ export function carSketch(id: string, paint: Rgb, width: number, part: 'all' | '
 }
 /** A dab of a colour, for choosing paint. */
 export const dab = (paint: Rgb, size: number, seed: number): HTMLCanvasElement => { const c = blot(size * 2, size * 2, hex(paint), seed, 0.95, 0.16); c.style.width = c.style.height = `${size}px`; return c; };
+
+
+// ───────── the car on the dashboard ─────────
+
+/**
+ * Your car, painted on paper and cut out. The paint is how much of it is left: knocks wash it off from the tail forwards, down to bare primer,
+ * and leave marks that stay until it's mended, at the same steps as on the model in cars/: scratches at 80%, a dent at 60, tape, a cracked window and a
+ * bumper hanging off at 40, a dead tail lamp at 20, and at 5 it sags. Hot, it glows at the nose.
+ */
+export function carSticker(c: HTMLCanvasElement, id: string, paint: Rgb, width: number, body: number, hot = 0): void {
+  const S = SIDES[id] ?? SIDES.hachi!, dpr = Math.min(3, Math.max(2, devicePixelRatio || 1)), W = Math.round(width * dpr), k = W / 496, H = Math.round((S.h + 46) * k), x = c.getContext('2d')!;
+  c.width = W; c.height = H; c.style.width = `${W / dpr}px`; c.style.height = `${H / dpr}px`;
+  const X = (v: number): number => W / 2 + (S.l / 2 - v) * k, Y = (v: number): number => H - (v + 27) * k, low = body < 0.3;
+  const line = (p: [number, number][], g = x): void => { g.beginPath(); p.forEach(([a, b], i) => (i ? g.lineTo(X(a), Y(b)) : g.moveTo(X(a), Y(b)))); };
+  const shape = (g = x): void => { line(S.top, g); g.closePath(); for (const [a, b] of S.wheels) { g.moveTo(X(a) + S.r * k, Y(b)); g.arc(X(a), Y(b), S.r * k, 0, 7); } };
+  const hang = body < 0.4; // the back bumper's coming off
+  if (body < 0.05) { x.translate(W / 2, H / 2); x.rotate(-0.06); x.translate(-W / 2, -H / 2); }
+  // Cut out a little wide of the line, and inked round so it stands out on a pale sky too.
+  x.lineJoin = x.lineCap = 'round'; x.strokeStyle = 'rgba(20,18,40,.9)'; x.lineWidth = 23 * k; shape(); x.stroke(); x.save(); x.shadowColor = 'rgba(14,12,22,.6)'; x.shadowBlur = 5 * dpr; x.shadowOffsetY = 1.5 * dpr; x.strokeStyle = low ? '#f0694a' : '#fbf4e2'; x.fillStyle = '#fbf4e2'; x.lineWidth = 15 * k; shape(); x.stroke(); x.restore(); x.fillStyle = body < 0.985 ? '#aaa4ba' : '#fbf4e2'; shape(); x.fill();
+  // The wash, with a wet edge where it stops.
+  const [p, g] = sheet(W, H);
+  const src = carSketch(id, paint, (460 / 496 / 0.92) * width, 'wash'), sk = (src.width * 0.92) / 460; g.drawImage(src, W / 2 - src.width / 2, Y(0) - (src.height - 12 * sk));
+  const from = X(S.l + 4), to = X(-4), edge = from + (to - from) * (1 - body), r = new Rng(41), n = wobble(r, 13 * k), m = wobble(r, 46 * k), at = (y: number): number => edge + (m(y) * 15 + n(y) * 4) * k;
+  if (body < 0.985) {
+    g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-5, -5); for (let y = -5; y <= H + 5; y += 2) g.lineTo(at(y), y); g.lineTo(-5, H + 5); g.closePath(); g.fill();
+    // Thin paint still there behind the edge, and a darker rim where it dried.
+    g.globalCompositeOperation = 'source-atop'; g.strokeStyle = hex(paint.map((v) => v * 0.42) as Rgb); g.globalAlpha = 0.6; g.lineWidth = 5 * k; g.beginPath(); for (let y = -5; y <= H + 5; y += 2) g.lineTo(at(y), y); g.stroke(); g.globalAlpha = 1;
+  }
+  x.save(); shape(); x.clip(); x.globalAlpha = 0.16; x.drawImage(src, W / 2 - src.width / 2, Y(0) - (src.height - 12 * sk)); x.globalAlpha = 0.5; x.strokeStyle = INK; x.lineWidth = 1.8 * k; for (let i = -H; i < edge + H; i += 13 * k) { x.beginPath(); x.moveTo(Math.min(i, edge), H - Math.max(0, i - edge)); x.lineTo(Math.min(i + H, edge), Math.max(0, i + H - edge)); if (i < edge) x.stroke(); } x.globalAlpha = 1; x.drawImage(p, 0, 0);
+  if (hot > 0) { const f = x.createRadialGradient(X(40), Y(74), 0, X(40), Y(74), 130 * k); f.addColorStop(0, `rgba(255,120,40,${0.95 * hot})`); f.addColorStop(0.45, `rgba(232,58,30,${0.7 * hot})`); f.addColorStop(1, 'rgba(232,58,30,0)'); x.fillStyle = f; x.fillRect(0, 0, W, H); }
+  x.restore();
+  // Ink on top.
+  x.strokeStyle = INK; x.lineWidth = 4.6 * k; line(S.top); x.closePath(); x.stroke(); x.lineWidth = 2.6 * k; for (const q of S.glass) { line(q); x.closePath(); x.stroke(); } x.globalAlpha = 0.55; x.lineWidth = 2 * k; for (const q of S.lines) { line(q); x.stroke(); } x.globalAlpha = 1;
+  for (const [a, b] of S.wheels) { const gone = X(a) < edge; x.beginPath(); x.arc(X(a), Y(b), S.r * k, 0, 7); x.fillStyle = gone ? '#6b7090' : '#1d2344'; x.fill(); x.lineWidth = 3 * k; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.arc(X(a), Y(b), S.r * 0.56 * k, 0, 7); x.fillStyle = '#e9e4d8'; x.fill(); x.lineWidth = 2 * k; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(a) + Math.cos(i * 1.2566 - 0.3) * S.r * 0.5 * k, Y(b) + Math.sin(i * 1.2566 - 0.3) * S.r * 0.5 * k); x.stroke(); } }
+  // What it's been through.
+  const mid = S.l * 0.56, tape = (a: number, b: number, l: number, turn: number): void => { x.save(); x.translate(X(a), Y(b)); x.rotate(turn); x.fillStyle = '#e9cd8c'; x.strokeStyle = 'rgba(70,50,20,.55)'; x.lineWidth = 1.4 * k; x.beginPath(); x.rect((-l / 2) * k, -7.5 * k, l * k, 15 * k); x.fill(); x.stroke(); x.restore(); };
+  const bolt = (q: [number, number][], w: number, col: string): void => { x.strokeStyle = col; x.lineWidth = w * k; line(q); x.stroke(); };
+  if (body < 0.8) { bolt([[mid + 34, 62], [mid - 20, 66], [mid - 66, 63]], 3, '#fbf4e2'); bolt([[mid + 20, 54], [mid - 34, 57]], 2.4, '#fbf4e2'); }
+  if (body < 0.6) { bolt([[S.l - 16, 82], [S.l - 34, 66], [S.l - 20, 54]], 4.2, INK); bolt([[S.l - 34, 66], [S.l - 58, 70]], 3, INK); }
+  if (body < 0.4) { tape(S.l - 46, 76, 58, 0.5); tape(S.l - 44, 74, 58, -0.55); const q = S.glass[0]!, cx = (q[0]![0] + q[2]![0]) / 2, cy = (q[0]![1] + q[1]![1]) / 2; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; bolt([[cx, cy], [cx + Math.cos(a) * 15, cy + Math.sin(a) * 11], [cx + Math.cos(a + 0.25) * 30, cy + Math.sin(a + 0.25) * 17]], 2.2, '#fbf4e2'); } }
+  if (body < 0.2) { const [a, b, w, h] = S.tail; x.fillStyle = '#2a2f52'; x.fillRect(X(a + w), Y(b + h), w * k, h * k); tape(S.l - 86, 92, 60, 0.12); }
+  if (hang) { x.save(); x.translate(X(S.l - 4), Y(44)); x.rotate(-0.5); x.fillStyle = '#9aa0b8'; x.strokeStyle = INK; x.lineWidth = 3 * k; x.beginPath(); x.rect(-44 * k, -5 * k, 58 * k, 14 * k); x.fill(); x.stroke(); x.restore(); }
+}

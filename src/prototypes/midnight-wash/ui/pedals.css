@@ -1,0 +1,37 @@
+/* What a thumb drives with. Painted in pedals.ts; the fingers are core/input.ts's, so nothing here takes a touch itself. */
+.mw-pedals { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; transition: opacity var(--dur-2) var(--ease-out); } .mw-pedals.off { display: none; }
+.mw-ped { position: absolute; left: 0; top: 0; } .mw-ped canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mw-ped-plate { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; }
+.mw-ped-steel { position: absolute; inset: 0; } .mw-ped-steel canvas { inset: -5.5% -10%; width: 120%; height: 111%; } .mw-ped-brake .mw-ped-steel canvas { inset: -9.8% -8%; width: 116%; height: 119.6%; }
+.mw-ped-shade { position: absolute; inset: -4% -14% -9% -14%; }
+
+/* The boost you have, in the pedal: it stands as high as there's any left. Wet along the top while it rises, a dry hard edge as it goes down, and a stain where it's been. */
+.mw-ped-well { position: absolute; left: 13.3%; right: 13.3%; top: 7.3%; bottom: 7.3%; border-radius: 8% / 5%; overflow: hidden; }
+.mw-ped-level { position: absolute; inset: 0; will-change: transform; } .mw-ped-paint { position: absolute; left: 0; right: 0; top: -16.7%; bottom: 0; } .mw-ped-dry, .mw-ped-red { opacity: 0; } .mw-ped-stain { opacity: .34; }
+.mw-ped-lick { position: absolute; left: 4%; right: 4%; bottom: 97%; height: 28%; opacity: 0; transform: scaleY(.3); transform-origin: 50% 100%; transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+.mw-ped-glow { position: absolute; inset: -34%; opacity: 0; transition: opacity var(--dur-2) var(--ease-out); background: radial-gradient(closest-side, rgb(120 226 238 / .7), rgb(99 198 207 / .28) 55%, rgb(99 198 207 / 0)); }
+.ready .mw-ped-lick { opacity: .8; transform: none; animation: mw-lick 1.5s var(--ease-in-out) infinite alternate; } .floored .mw-ped-lick { opacity: 1; transform: scaleY(1.5); animation: mw-lick-fast .13s var(--ease-in-out) infinite alternate; transition-duration: 60ms; } .floored .mw-ped-glow { opacity: 1; transition-duration: 60ms; }
+@keyframes mw-lick { from { transform: scaleY(.72); } to { transform: scaleY(1.04); } } @keyframes mw-lick-fast { from { transform: scaleY(1.35); } to { transform: scaleY(1.7) scaleX(.96); } }
+
+/* Too hot, and everybody can see it. */
+.mw-ped-steam { position: absolute; left: 0; right: 0; bottom: 72%; height: 40%; opacity: 0; transition: opacity var(--dur-3) var(--ease-out); } .hot .mw-ped-steam { opacity: .75; } .cooked .mw-ped-steam { opacity: 1; }
+.mw-ped-steam canvas { inset: auto; bottom: 0; width: 62%; height: auto; left: -4%; opacity: 0; } .mw-ped-steam canvas:nth-child(2) { left: 26%; width: 74%; animation-delay: -.5s; } .mw-ped-steam canvas:nth-child(3) { left: 48%; animation-delay: -1s; } .hot .mw-ped-steam canvas { animation: mw-steam 1.5s linear infinite; } .hot .mw-ped-steam canvas:nth-child(2) { animation-delay: -.5s; } .hot .mw-ped-steam canvas:nth-child(3) { animation-delay: -1s; }
+@keyframes mw-steam { from { transform: translateY(40%) scale(.5); opacity: 0; } 30% { opacity: .9; } to { transform: translateY(-70%) scale(1.25); opacity: 0; } }
+/* The floor, and nothing left: the pedal knocks. */
+.dry .mw-ped-well { animation: mw-dry .16s linear 3; } @keyframes mw-dry { 50% { transform: translateX(2px); } }
+.mw-ped-brake .mw-ped-glow { inset: -26%; background: radial-gradient(closest-side, rgb(255 92 58 / .72), rgb(255 80 50 / .26) 58%, rgb(255 80 50 / 0)); } .mw-ped-brake.on .mw-ped-glow { opacity: 1; transition-duration: 60ms; }
+
+.mw-ped-wheel { opacity: .58; transform-origin: 50% 50%; transition: opacity var(--dur-2) var(--ease-out); will-change: transform; } .mw-ped-wheel.held { opacity: .96; transition-duration: 60ms; }
+
+.mw-ped-flash, .mw-ped-look { transition: opacity var(--dur-2) var(--ease-out), scale var(--dur-2) var(--ease-out); } .mw-ped-flash.off, .mw-ped-look.off { opacity: 0; scale: .7; visibility: hidden; } .mw-ped-flash.on, .mw-ped-look.on { scale: .93; transition-duration: 50ms; }
+.mw-ped-flash .mw-ped-glow { inset: -75%; background: radial-gradient(closest-side, rgb(255 236 178 / .85), rgb(255 205 120 / .32) 48%, rgb(255 190 100 / 0)); animation: mw-beckon 1.1s var(--ease-in-out) infinite alternate; } @keyframes mw-beckon { from { opacity: .15; transform: scale(.8); } to { opacity: 1; transform: none; } } .mw-ped-flash.on .mw-ped-glow { animation: none; opacity: 1; transform: scale(1.25); }
+.mw-ped-glass { position: absolute; inset: 17% 8%; border-radius: 24% / 48%; overflow: hidden; } .mw-ped-lamps { position: absolute; left: 50%; top: 46%; width: 0; height: 0; } .mw-ped-lamps i { position: absolute; width: 26px; height: 26px; left: -29px; top: -13px; background: radial-gradient(closest-side, #fffbe9 0 22%, rgb(255 222 150 / .85) 36%, rgb(255 190 105 / .3) 66%, rgb(255 170 90 / 0)); } .mw-ped-lamps i + i { left: 3px; }
+
+/* A thumb goes here. */
+.mw-ped-print { position: absolute; width: 50px; height: 64px; opacity: 0; } .mw-ped-gas .mw-ped-print { left: calc(50% - 25px); top: 24%; } .mw-ped-brake .mw-ped-print { left: calc(50% - 25px); top: 14%; } .mw-ped-print canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mw-ped-print.press { animation: mw-press 1.25s var(--ease-in-out) infinite; } @keyframes mw-press { 0%, 100% { opacity: .5; transform: scale(1.16) rotate(-8deg); } 45%, 70% { opacity: 1; transform: scale(.94) rotate(-8deg); } }
+.mw-ped-print.slide { animation: mw-slide-up 1.9s var(--ease-in-out) infinite; } @keyframes mw-slide-up { 0% { opacity: 0; transform: translateY(46%) rotate(-8deg); } 20% { opacity: 1; } 68%, 84% { opacity: 1; transform: translateY(-108%) rotate(-8deg); } 100% { opacity: 0; transform: translateY(-112%) rotate(-8deg); } }
+.mw-ped-hand { animation: mw-rock 2.2s var(--ease-in-out) infinite; } .mw-ped-hand.off { display: none; } @keyframes mw-rock { 0%, 100% { opacity: .95; transform: translateX(-20px) rotate(-16deg); } 50% { opacity: .95; transform: translateX(20px) rotate(16deg); } }
+
+/* Everything holding still: the same things are said, they just don't move. */
+.still .mw-ped-print.press, .still .mw-ped-hand { opacity: .95; transform: rotate(-8deg); } .still .mw-ped-print.slide { opacity: .95; transform: translateY(-88%) rotate(-8deg); } .still .hot .mw-ped-steam canvas { opacity: .8; transform: translateY(-10%); } .still .mw-ped-flash .mw-ped-glow { opacity: .8; }

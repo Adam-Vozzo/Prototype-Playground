@@ -4,6 +4,7 @@ Everyone sits in the same place (origin = the seat, nose towards -z) and comes i
 the hands on the wheel, the wheel itself, and `long` for hair or a scarf that swings behind.
 """
 from kit import *
+import neko
 
 NECK = (0, .60, .035)       # the head turns about this
 WHEEL = (0, .43, -.44)      # the middle of the steering wheel, as drawn; the game shifts it to suit the car
@@ -125,13 +126,12 @@ PEOPLE = ['you', 'aoi', 'ogawa', 'rin', 'ran', 'amamiya', 'morita', 'koto', 'bak
 
 def build(cid):
     g = {f'{k}.{n}': s for k in PEOPLE for n, s in person(k).items()}; g['helm'] = (helm().turn('x', TILT).move(WHEEL), False)
-    g['scarf'] = (total(lathe([(-.03, .074), (-.012, .094), (.022, .092), (.036, .068)], 14, 'accent', 'y').move((0, -.142, .0)), lock([(.05, -.14, .085), (.07, -.20, .14), (.075, -.33, .15), (.08, -.44, .13)], [.03, .038, .040, .030], 'accent', 6), lock([(.02, -.14, .09), (.0, -.21, .135), (-.02, -.30, .13)], [.028, .034, .026], 'accent', 6)).scale(BIG).move(HEAD), False)
     # what swings from the mirror, hung from the origin
     cord = lambda y: tube([(0, 0, 0), (0, y, 0)], .003, 3, 'decal', False)
     bag = rpoly([(-.030, 0), (.030, 0), (.030, -.066), (.020, -.080), (-.020, -.080), (-.030, -.066)], .006)
     g['charm'] = (total(cord(-.07), rbox((0, -.115, 0), (.062, .080, .018), .008, 'crate'), rbox((0, -.068, 0), (.042, .018, .016), .006, 'kin'), *[flat(rrect(-.014, -.022, .014, .022, .003), (0, -.118, d * .0105), 'decal', (0, 0, d)) for d in (-1, 1)], *[tube([(x, -.155, 0), (x, -.20, 0)], [.006, .010], 4, 'kin') for x in (-.008, .008)]), False)
     d_ = []
     for x, y, r in ((-.045, -.12, .5), (.04, -.165, -.4)):
-        b = rbox((0, 0, 0), (.078, .078, .078), .014, 'stripe'); dots = [flat(disc(a, c, .010, 6), (0, 0, z * .0405), 'decal', (0, 0, z)) for z in (-1, 1) for a, c in ((-.017, -.017), (.017, .017), (0, 0))]
+        b = rbox((0, 0, 0), (.078, .078, .078), .014, 'decal'); dots = [flat(disc(a, c, .012, 6), (0, 0, z * .0405), 'stripe', (0, 0, z)) for z in (-1, 1) for a, c in ((-.017, -.017), (.017, .017), (0, 0))]
         d_ += [total(b, *dots).turn('y', r).turn('x', .3).move((x, y, 0)), tube([(x, y + .04, 0), (0, 0, 0)], .003, 3, 'decal', False)]
-    g['dice'] = (total(*d_), False); return dict(info={}, groups=g)
+    g['dice'] = (total(*d_).scale(1.45), False); g.update(neko.groups()); return dict(info={}, groups=g)

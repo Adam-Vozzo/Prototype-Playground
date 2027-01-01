@@ -48,7 +48,7 @@ export function pilot(sim: Sim, over: Partial<DriveInput> = {}, wantD?: number):
 export function install(p: Parts, signal: AbortSignal): void {
   const { game, view } = p;
   const api = {
-    game, view, sound: p.sound, ui: p.ui, pilot, ready: true,
+    game, view, sound: p.sound, ui: p.ui, input: p.input, tick: p.tick, pilot, ready: true,
     /** Set a situation up and draw one frame of it. */
     stage(o: Stage): void {
       if (o.screen) { api.screen(o.screen, o); return; }

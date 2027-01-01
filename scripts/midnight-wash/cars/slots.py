@@ -87,6 +87,10 @@ SLOTS = {
     'cabbage2':  (9,  (.22, .42, .16),         0),     # the outer leaves
     'shiba':     (9,  (.68, .36, .13),         0),     # a dog in the back
     'shibaw':    (9,  (.86, .78, .62),         0),
+    'neko':      (16, (.86, .40, .10),         0),     # the cat (neko.py): ginger, black, white, its eyes
+    'nekok':     (16, (.045, .040, .050),      0),
+    'nekow':     (16, (.90, .87, .78),         0),
+    'nekoi':     (16, (.74, .82, .22),         .05),
     'reading':   (12, (1, .66, .30),           .10),   # one small light left on
     'noren':     (9,  (.05, .12, .34),         0),     # shop-curtain blue
     'brass':     (2,  (.80, .56, .22),         0),

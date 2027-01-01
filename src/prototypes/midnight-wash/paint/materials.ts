@@ -285,6 +285,14 @@ export function worldMaterial(): THREE.ShaderMaterial {
  */
 export interface CelUniforms { uAt: { value: THREE.Vector3 }; uBrake: { value: number }; uLights: { value: number }; uBlink: { value: number }; uPaint: { value: THREE.Vector3 }; /** 0 whole, 1 wrecked: scuffs, then dead lamps. */ uHurt: { value: number } }
 export type CelMaterial = THREE.ShaderMaterial & { uniforms: typeof shared & CelUniforms };
+/** A corner knocked in (cars/hero.ts): how deep, at a point of the car as built. uBash = where the corner was, and how hard it was hit, 0–1. Folds, not a bowl: a panel creases. */
+const DENT = /* glsl */ `
+#ifdef LIMBS
+uniform vec4 uBash; const vec3 BASH = vec3(0.68, 0.10, -0.72);
+float dent(vec3 p) { vec3 q = (p - uBash.xyz) * vec3(2.3, 2.5, 2.1); float f = max(0.0, 1.0 - dot(q, q)); if (f <= 0.0) return 0.0;
+  float a = abs(fract(q.y * 1.3 + q.x * 0.9 + 0.1) - 0.5), b = abs(fract(q.x * 1.7 - q.y * 0.8 + q.z * 0.5 + 0.35) - 0.5); return uBash.w * 0.19 * f * (0.45 + 0.75 * a + 0.55 * b); }
+#endif
+`;
 /** Flat animation-cel paint for cars: hard-edged tones, lamps sliding over the bodywork, no texture. */
 export function celMaterial(instanced = false): CelMaterial {
   return keep(new THREE.ShaderMaterial({
@@ -298,7 +306,7 @@ in vec4 iAt, iPaint;
 #ifdef LIMBS // one car's moving pieces (cars/hero.ts): aBone = bone, second bone, how much of the second 0–255
 in vec4 aBone; uniform mat4 uBones[LIMBS];
 #endif
-uniform float uTall;
+${DENT}uniform float uTall;
 out vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat out vec4 vState; out vec4 vInfo; out float vDist; flat out float vKind, vSame;
 void main() {
 #ifdef MANY
@@ -309,7 +317,7 @@ void main() {
   vec3 at0 = position, nrm = normal;
 #ifdef LIMBS
   mat4 B = uBones[int(aBone.x + 0.5)]; if (aBone.z > 0.5) B = B * (1.0 - aBone.z / 255.0) + uBones[int(aBone.y + 0.5)] * (aBone.z / 255.0);
-  at0 = (B * vec4(position, 1.0)).xyz; nrm = normalize(mat3(B) * normal);
+  at0 = (B * vec4(position + (uBash.w > 0.0 ? BASH * dent(position) : vec3(0.0)), 1.0)).xyz; nrm = normalize(mat3(B) * normal);
 #endif
   vec4 w = M * vec4(at0, 1.0); vWorld = w.xyz; vN = normalize(mat3(M) * nrm); vNL = nrm; vVL = transpose(mat3(M)) * (cameraPosition - w.xyz);
 #ifdef WHEEL // spinning parts, instanced within one car: shade them in the car's space, so the light doesn't turn with them
@@ -323,6 +331,9 @@ void main() {
   if (word > 0.5 || (vKind > 12.5 && vKind < 14.5)) { float mpp = length((viewMatrix * M[3]).xyz) * 2.0 / (projectionMatrix[1][1] * uTall); if (word > 0.5 ? (mpp < word * 0.002) != (far < 0.5) : (mpp < 0.0055) != (vKind < 13.5)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); } }`,
     fragmentShader: /* glsl */ `
 precision highp float;
+${DENT}#ifdef LIMBS
+uniform mat4 modelMatrix;
+#endif
 in vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat in vec4 vState; in vec4 vInfo; in float vDist; flat in float vKind, vSame;
 uniform vec3 uMid, uHorizon, uZenith;
 ${NOISE}${LIGHT}${OUT}
@@ -339,7 +350,14 @@ float lampBlob(vec3 r) {
 }
 void main() {
   float flip = gl_FrontFacing ? 1.0 : -1.0;
-  vec3 n = normalize(vN) * flip, nl = normalize(vNL) * flip, vl = normalize(vVL), r = reflect(-vl, nl);
+  vec3 n = normalize(vN) * flip, nl = normalize(vNL) * flip, vl = normalize(vVL); float knock = 0.0;
+#ifdef LIMBS
+  if (uBash.w > 0.0) { // folds drawn sharp even where the mesh is coarse
+    vec3 p = vOwn - BASH * dent(vOwn) * 0.8; knock = dent(p); vec2 e = vec2(0.006, 0.0); vec3 g = vec3(dent(p + e.xyy), dent(p + e.yxy), dent(p + e.yyx)) - knock;
+    if (knock > 0.001) { g /= e.x; vec3 m = (1.0 + dot(g, BASH)) * nl - g * dot(BASH, nl); nl = normalize(m + 1e-4 * nl); n = normalize(mat3(modelMatrix) * nl); }
+  }
+#endif
+  vec3 r = reflect(-vl, nl);
   int part = int(vKind + 0.5); float siren = step(1.5, vState.x), brake = vState.x - 2.0 * siren, /* 2 more when the siren's on */ on = step(0.5, vState.y), high = step(1.5, vState.y);
   float pulse = step(fract(uTime * 1.45), 0.52), left = (vState.z < -0.5 || vState.z > 1.5 ? 1.0 : 0.0) * pulse, right = (vState.z > 0.5 ? 1.0 : 0.0) * pulse;
   vec3 lamp = lampLight(vRoad, vec3(0.0, 1.0, 0.0)), beamed = beam(vWorld, n, 0.0) * smoothstep(-0.15, 0.25, -dot(n, normalize(vWorld - uBeamAt))) * smoothstep(0.7, 2.2, dot(vWorld - uBeamAt, uBeamDir)); // headlamps behind a car don't light its nose, nor your own bumper
@@ -354,7 +372,7 @@ void main() {
   vec3 tint = vTint; float hurt = vState.w;
   if (hurt > 0.02 && part == 0) {
     vec2 q = vec2(vOwn.z + vOwn.x * 0.7, vOwn.y); float where = smoothstep(1.0, 0.45, vOwn.y) * (0.55 + 0.45 * smoothstep(0.9, 1.9, abs(vOwn.z)));
-    float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - hurt * 0.44;
+    float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - 0.2 * smoothstep(0.12, 0.2, hurt) - 0.26 * hurt;
     tint = mix(tint, tint * 0.42 + vec3(0.05, 0.045, 0.05), cut(s, e) * 0.85); tint = mix(tint, vec3(0.42, 0.43, 0.46), cut(s, e + 0.13));
   }
   // White paint in the dark is white by its hue, not its brightness: clean and cool, its planes set apart, and warm again under a lamp.
@@ -383,7 +401,7 @@ void main() {
   else if (part >= 4) {
     float lit = part == 4 ? max(0.42 * on, brake * 1.9) : part == 5 ? on * (2.2 + high * 1.8) : part == 6 ? left * 1.7 : part == 7 ? right * 1.7 : part == 10 ? (siren > 0.5 ? 0.4 + 3.2 * step(0.0, vOwn.x * (fract(uTime * 1.6) - 0.5)) : brake * 1.9) : 0.12 * on;
     // The left tail lamp starts to stutter, then goes; last of all, the right headlamp.
-    if (hurt > 0.5 && vOwn.x < 0.0 && (part == 4 || part == 10)) lit *= hurt > 0.78 ? 0.0 : step(0.35, fract(sin(floor(uTime * 11.0) * 12.9898) * 43758.5453));
+    if (hurt > 0.599 && vOwn.x < 0.0 && (part == 4 || part == 10)) lit *= hurt > 0.799 ? 0.0 : step(0.35, fract(sin(floor(uTime * 11.0) * 12.9898) * 43758.5453));
     if (hurt > 0.68 && vOwn.x > 0.0 && part == 5) lit *= 0.0;
     vec3 hue = part == 5 ? mix(vec3(1.0, 0.86, 0.6), vTint, 0.3) : part == 6 || part == 7 ? vec3(1.0, 0.42, 0.05) : part == 11 ? vTint : vec3(1.0, 0.07, 0.04);
     c = vTint * light * (part == 5 ? 0.8 : 0.5) * (hurt > 0.5 && lit <= 0.0 ? 0.4 : 1.0) + sky * 0.1 * hor;

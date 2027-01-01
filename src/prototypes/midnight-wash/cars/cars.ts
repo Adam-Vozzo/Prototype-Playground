@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CarId, CarState, Rgb, TrafficCar, TrafficKind } from '../core/types';
+import type { CatSpot } from './cat';
 import { Hero } from './hero';
 import { load } from './load';
 import { lampsOf, Traffic } from './traffic';
@@ -18,6 +19,8 @@ export interface CarModel {
   update(c: CarState, dt: number): void;
   /** Current to its lamps, 1 = all there is, 0 = dead. The effects turn it down when the car is wrecked. */
   power?: number;
+  /** Yours only: where the cat is, or null when it's somewhere else. */
+  cat?: CatSpot | null;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
   readonly points: { tail: THREE.Vector3[]; head: THREE.Vector3[]; exhaust: THREE.Vector3[]; tyres: THREE.Vector3[] };
   dispose(): void;

@@ -3,7 +3,6 @@ import { follow, Leg } from '../core/leg';
 import type { LegKind, LegSpec, PlaceId } from '../core/types';
 import type { Game } from '../game';
 import { CLOCK, legSpec } from '../run/night';
-import { STRANGER } from '../run/pager';
 import { partById } from '../run/parts';
 import { Run, type Trail } from '../run/run';
 import { rivalById } from '../run/rivals';
@@ -11,7 +10,7 @@ import { tidy } from '../run/save';
 import type { Ui } from '../ui/ui';
 import type { View } from '../view';
 
-export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'talk', 'pager', 'near', 'cargo', 'law', 'reward', 'parking', 'pause', 'settings', 'wrecked', 'beaten', 'sunrise', 'sunrise-pager', 'morning'] as const;
+export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'near', 'cargo', 'law', 'reward', 'parking', 'pause', 'settings', 'wrecked', 'beaten', 'sunrise', 'morning'] as const;
 export type Screen = (typeof SCREENS)[number];
 interface Parts { game: Game; ui: Ui; view: View; input: Input; tick(dt: number): void }
 
@@ -55,7 +54,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'crash': go(road(6, 'bayshore', 'cruise'), 500, 0.4, 50, () => { const S = game.sim; S.traffic.length = 0; S.car.d = S.car.leg.lane(1); S.car.body = 4; S.put(16, 1, 'truck'); }); for (let i = 0; i < 100; i++) p.tick(1 / 60); break;
     case 'title': case 'title-new': game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break;
     case 'garage': case 'garage-locked': case 'people': case 'nights': { game.attract(); game.go('garage'); const q = (s: string): void => ui.root.querySelector<HTMLElement>(s)?.click(); if (name === 'garage-locked') q('[data-car=kitsune]'); if (name === 'people' || name === 'nights') q(`#mw-tab-${name}`); if (name === 'people') q('[data-w=yagi]'); else if (name === 'garage') q('#mw-tab-car'); p.tick(1 / 60); break; }
-    case 'cue': { const r = road(1, 'bayshore', 'cruise'); r.parts.length = 0; r.cash = 3000; go(r, 200, 1.4, 30); break; }
+    case 'cue': { const r = road(1, 'bayshore', 'cruise'); r.parts.length = 0; r.cash = 3000; go(r, 200, 1.4, 30, () => { game.sim.car.body = game.sim.car.stats.bodyMax; }); ui.hudBox.reset(); ui.hud(1 / 60); break; }
     case 'drive': go(road(5, 'bayshore', 'cruise'), 700, 2.5); break;
     case 'stakes': go(road(6, 'inner', 'duel', 'koto'), 200, 2.6, 34); break;
     case 'flash': go(road(6, 'coast', 'duel', 'rin'), 200, 1.2, 36, () => meet(42, false)); break;
@@ -64,8 +63,6 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'boss': go(road(8, 'touge', 'boss', 'yagi'), 500, 1, 26, () => meet(16, true)); game.sim.duel.you = 26; game.sim.duel.round = 2; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
     case 'hint-fork': case 'fork': { const r = road(5, 'bayshore', 'cruise'); go(r, r.plan.first.length - (o.left ?? 330) - 42, 0.9); break; }
     case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, 700, 0.1, 46, () => { meet(24, true); const c = game.sim.car, f = game.sim.rival; c.s = r.plan.first.length - (o.left ?? 330) - 42; if (f) f.s = c.s + 24; }); for (let i = 0; i < 48; i++) p.tick(1 / 60); break; }
-    case 'talk': go(road(6, 'coast', 'duel', 'nami'), 300, 0.4, 36, () => meet(30, true)); game.run.said.push({ t: 'say', who: rivalById('nami'), line: rivalById('nami').say.behind[1]! }); for (let i = 0; i < 20; i++) p.tick(1 / 60); break;
-    case 'pager': go(road(5, 'coast', 'cruise'), 500, 0.5, 38); game.run.said.push({ t: 'page', page: STRANGER[9]! }); for (let i = 0; i < 24; i++) p.tick(1 / 60); break;
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;
     case 'cargo': go(road(5, 'coast', 'courier'), 60, 2, 36); break;
     case 'law': go(road(6, 'inner', 'patrol'), 300, 1.2, 44); Object.assign(game.sim.law, { on: true, chasing: 1, caught: 46, gap: 22 }); ui.hud(1 / 60); break;
@@ -75,11 +72,11 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
     case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41, had: 22 } }; game.news.weld = true; game.save.welds = 2; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }
-    case 'sunrise': case 'sunrise-pager': case 'morning': {
+    case 'sunrise': case 'morning': {
       const r = night(13, [null, 'win', 'rest', 'win', 'cargo', 'win', 'rest', 'win', 'win', 'caught', 'win', 'win']); r.ended = { how: 'dawn', at: '' };
       game.news.first = name !== 'morning'; const last = legSpec('0' + '.0'.repeat(12), 5, 'coast', 'cruise', 480, { length: 6000 }); r.plan = { first: last, after: () => [] };
       over(r, 480, 'dawn'); game.sim.car.s = 900; view.fill(); for (let i = 0; i < 30; i++) p.tick(1 / 60);
-      const next = (): void => ui.root.querySelector<HTMLElement>('.mw-dawn-on')?.click(); if (name === 'sunrise') { next(); next(); next(); } else for (let i = 0; i < 9 && !(name === 'sunrise-pager' && ui.root.querySelector('.mw-dawn-pager')); i++) next(); break;
+      const next = (): void => ui.root.querySelector<HTMLElement>('.mw-dawn-on')?.click(); if (name === 'morning') next(); break;
     }
   }
   view.fill(); view.update(0, false); view.draw();

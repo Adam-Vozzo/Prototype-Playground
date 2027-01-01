@@ -7,16 +7,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.setrecursion
 from pack import group, pack, report
 from slim import slim
 from extras import fitout
+from damage import wreck
+from trinkets import trinkets
 from stance import tuck
 import parts
 HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro']
 FAR = dict(dist=.03, bend=50, edge=.018, passes=12)
-FOUR = ['oukan', 'kaku']
+FOUR = ['oukan', 'kaku']; YOURS = HERO[:5]     # the ones you can buy take every part
 here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../../../src/prototypes/midnight-wash/cars/cars.bin'); CACHE = os.environ.get('CARS_CACHE', '/tmp/midnight-wash-cars'); CACHE += '/' + hashlib.md5(open(os.path.join(here, 'slots.py'), 'rb').read()).hexdigest()[:8]; os.makedirs(CACHE, exist_ok=True)     # slot numbers are baked in
 
 def one(cid):
     t = time.time(); c = importlib.import_module(cid if cid in HERO else 'saloons' if cid in FOUR else 'people' if cid == 'people' else 'traffic').build(*([] if cid in HERO else [cid]))
-    if cid in HERO + FOUR: c['info']['seat'] = [round(v, 3) for v in parts.SEAT]; c = tuck(cid, c); c['groups'].update(fitout(cid, c))
+    if cid in HERO + FOUR: c['info']['seat'] = [round(v, 3) for v in parts.SEAT]; c = tuck(cid, c); c['groups'].update(fitout(cid, c)); c = wreck(cid, trinkets(cid, c) if cid in YOURS else c)
     fine = dict() if cid in HERO + FOUR + ['people'] else dict(dist=.026, bend=42, edge=.014, passes=16) if cid in ('truck', 'deko', 'bus') else dict(dist=.010, bend=18, edge=.008, passes=12)
     c = {'info': c['info'], 'groups': {k: group(slim(s, **(FAR if k == 'far' else dict(dist=.006, bend=18, edge=.004, passes=12) if k in ('farone', 'one') and cid not in HERO + FOUR + ['people'] else {} if k == 'one' else fine)), sym) for k, (s, sym) in c['groups'].items()}}; pickle.dump(c, open(f'{CACHE}/{cid}.pkl', 'wb')); report(cid, c); print(f'   {time.time() - t:.1f}s'); return cid
 
