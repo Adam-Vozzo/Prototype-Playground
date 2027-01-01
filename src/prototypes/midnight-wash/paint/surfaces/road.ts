@@ -30,7 +30,7 @@ void roadTarmac(inout Surf s) {
   c *= mix(vec3(1.0), vec3(0.78, 0.83, 0.96), one.x) * mix(vec3(1.0), vec3(0.86, 0.83, 0.93), two.x); c *= 1.0 - 0.3 * one.y;
   { float dry = texture(tPaint, vec2(S * 0.0065, d * 0.21 + 0.37), 1.0).g, w = max(fwidth(dry), 0.006); c *= 1.0 + 0.2 * smoothstep(0.74 - w, 0.74 + w, dry) * (1.0 - far) * (0.3 + 0.7 * smoothstep(0.45, 0.6, one.x)); }
   // Two polished tracks a lane, and what engines drip between them.
-  float ax = abs(x), track = exp(-pow((ax - 1.02) / 0.33, 2.0)), oil = exp(-pow((ax - 1.78) / 0.3, 2.0));
+  float ax = abs(x), track = exp(-sq((ax - 1.02) / 0.33)), oil = exp(-sq((ax - 1.78) / 0.3));
   if (line == 6 || line == 7) { track = 0.0; oil = 0.0; }
   track *= 0.65 + 0.5 * streak; c *= 1.0 - 0.1 * track - 0.08 * oil;
   // Patches: a darker new square, sealed at the edge, now and then.

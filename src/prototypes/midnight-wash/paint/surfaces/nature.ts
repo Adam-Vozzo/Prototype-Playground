@@ -91,7 +91,7 @@ void natBrine(inout Surf s) {
   vec3 eye = normalize(cameraPosition - vWorld); float far = smoothstep(30.0, 500.0, vDist), shore = vUv2.y;
   vec2 drift = vec2(uTime * 0.35, uTime * 0.2);
   vec4 a = washes((vWorld.xz + drift) * 0.22, vDist * 0.35), b = washes((vWorld.zx - drift) * 0.5 + 9.0, vDist * 0.5);
-  float tilt = (a.r - 0.5) + (b.g - 0.5) * 0.6, graze = pow(1.0 - max(0.0, eye.y), 5.0);
+  float tilt = (a.r - 0.5) + (b.g - 0.5) * 0.6, graze = pw(1.0 - max(0.0, eye.y), 5.0);
   // Two flat washes: deep water, and the sky lying on the backs of the swells.
   // The same water the sky paints beyond the last of ours (world/sky.ts).
   vec3 open = mix(mix(uHaze, uHorizon, 0.6), uWater, 0.35 + 0.65 * (1.0 - exp(-degrees(asin(max(0.0, eye.y))) / 3.4)));

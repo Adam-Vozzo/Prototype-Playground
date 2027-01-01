@@ -73,6 +73,7 @@ export function applyMood(m: Mood, place: PlaceId): void {
 }
 
 export const NOISE = /* glsl */ `
+float sq(float x) { return x * x; } float pw(float x, float e) { return pow(max(x, 0.0), e); } // never pow() of something that can be negative, not even squared: phones answer "not a number", and it comes out black (test-strict.mjs)
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 p) { vec2 i = floor(p), w = fract(p); w = w * w * (3.0 - 2.0 * w);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), w.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), w.x), w.y); }
@@ -221,14 +222,14 @@ void main() {
   if (s.gloss > 0.02 && uMirror > 0.5 && uMirror < 1.5 && n.y > 0.6) {
     vec4 m = uMirrorMat * vec4(vWorld, 1.0); vec3 eye = normalize(cameraPosition - vWorld);
     vec4 stroke = near ? texture(tPaint, vRoad.xy * vec2(0.03, 0.55)) : washes(vWorld.xz, vDist); // long along the road, so it doesn't flicker past
-    float puddle = smoothstep(0.5, 0.62, pig.a * 0.6 + pig.r * 0.4) * smoothstep(0.3, 0.9, s.gloss), graze = pow(1.0 - max(0.0, dot(eye, n)), 3.0);
+    float puddle = smoothstep(0.5, 0.62, pig.a * 0.6 + pig.r * 0.4) * smoothstep(0.3, 0.9, s.gloss), graze = pw(1.0 - max(0.0, dot(eye, n)), 3.0);
     vec2 uv = m.xy / m.w + (stroke.rg - 0.5) * vec2(0.012, 0.045) * (1.0 - 0.75 * puddle);
     vec3 seen = mix(texture(tMirrorSoft, uv).rgb, texture(tMirror, uv).rgb, puddle * 0.75);
     seen = max(mix(vec3(dot(seen, vec3(0.3, 0.56, 0.14))), seen, 1.3), 0.0);
     seen *= 1.0 + 1.6 * smoothstep(0.35, 1.4, max(seen.r, max(seen.g, seen.b)));
     seen *= 1.0 - 0.6 * black * (1.0 - smoothstep(0.03, 0.3, dot(seen, vec3(0.3, 0.56, 0.14)))); // in the black hours only lights lie on the water, not the dull sky round them
     { float hot = max(seen.r, max(seen.g, seen.b)), rich = black * uRain * smoothstep(0.15, 0.7, hot); seen *= mix(vec3(1.0), mix(vec3(1.5), vec3(2.0, 1.4, 0.9), smoothstep(0.2, 0.6, (seen.r - seen.b) / max(hot, 0.01))), rich); } // and in rain they are the richest thing there is, a lamp more amber than itself
-    float k = min(1.0, pow(s.gloss, 0.46) * mix(0.56, 1.0, graze) * mix(0.66 + 0.5 * smoothstep(0.35, 0.6, stroke.r), 1.15, puddle));
+    float k = min(1.0, pw(s.gloss, 0.46) * mix(0.56, 1.0, graze) * mix(0.66 + 0.5 * smoothstep(0.35, 0.6, stroke.r), 1.15, puddle));
     if (near) k *= 1.0 - 0.85 * min(1.0, uRush) * smoothstep(60.0, 14.0, vDist) * (1.0 - smoothstep(0.5, 0.85, uWet)); // on a road that's only damp, what stands beside it would flick past under you
     lit = lit * (1.0 - min(0.75, k * 0.65)) + min(seen, vec3(3.0)) * k; shine = clamp(max(seen.r, max(seen.g, seen.b)) * k - 0.35, 0.0, 1.0) * 0.3;
   }

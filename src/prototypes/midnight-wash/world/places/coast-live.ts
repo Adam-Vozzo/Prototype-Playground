@@ -25,7 +25,7 @@ const LIGHT_FRAG = /* glsl */ `precision highp float; in vec2 vQ; in float vFar,
 ${OUT}
 void main() {
   float k; vec4 p = texture(tPaint, uShape > 0.5 ? vec2(vQ.x * 1.6 - uTime * 0.01, vQ.y * 0.4) : vec2(vAt.x + vAt.z, vAt.x - vAt.z) * 0.045 + vec2(0.0, uTime * 0.03));
-  if (uShape > 0.5) { float e = 1.0 - abs(vQ.y - 0.5) * 2.0; k = vShow * 0.8 * smoothstep(70.0, 190.0, vFar) * smoothstep(0.0, 0.95, e + (p.r - 0.5) * 0.25) * pow(1.0 - vQ.x, 1.5) * (0.75 + 0.5 * p.g); }
+  if (uShape > 0.5) { float e = 1.0 - abs(vQ.y - 0.5) * 2.0; k = vShow * 0.8 * smoothstep(70.0, 190.0, vFar) * smoothstep(0.0, 0.95, e + (p.r - 0.5) * 0.25) * pow(clamp(1.0 - vQ.x, 0.0, 1.0), 1.5) * (0.75 + 0.5 * p.g); }
   else { float e = smoothstep(0.0, 0.09, vQ.x) * smoothstep(1.0, 0.91, vQ.x); k = e * exp(-vQ.y * 2.6) * smoothstep(0.36 + vQ.y * 0.2, 0.5 + vQ.y * 0.2, p.r); }
   vec3 c = uColor * k * uElectric * exp(-vFar * uHazeDensity * 0.6); oColor = vec4(c, k * 0.25); oGuide = vec4(0.0);
 }`;

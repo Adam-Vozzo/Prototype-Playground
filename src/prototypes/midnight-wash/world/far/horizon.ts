@@ -173,7 +173,7 @@ void main() {
   float hid = shutIn(); c = wet(c, haze, max(thick, mist * smoothstep(1.0, 5.0, km)));
   if (kind == ${SNOW}) c = mix(c, mix(uCloudLit, air, 0.35), 0.62 - 0.45 * fogAmount());
   // Low sun warms the side that faces it.
-  float s = vP.x - uSunAt.x; s -= 360.0 * floor(s / 360.0 + 0.5); c += uSunGlow * exp(-pow(s / 26.0, 2.0)) * 0.1 * uSunAt.z * risen() * (1.0 - 0.7 * fogAmount());
+  float s = vP.x - uSunAt.x; s -= 360.0 * floor(s / 360.0 + 0.5); c += uSunGlow * exp(-sq(s / 26.0)) * 0.1 * uSunAt.z * risen() * (1.0 - 0.7 * fogAmount());
   if (kind == ${BLOCK}) {
     vec2 g = vP * vec2(2.7, 2.3) + vLook.z * vec2(17.0, 9.0), i = floor(g), f = abs(fract(g) - 0.5); float bay = hash(floor(g * vec2(0.5, 0.34)) + vLook.z * 7.0);
     float on = step(1.0 - uWindows * 0.5, hash(i + vLook.z * 31.0)) * step(0.4, bay);

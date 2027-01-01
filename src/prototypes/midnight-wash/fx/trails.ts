@@ -57,7 +57,7 @@ void main() {
   float s = vP.y * 60.0, bow = v + (vnoise(vec2(m * 0.7, s)) - 0.5) * 0.7 * smoothstep(0.0, 0.3, u);
   if (abs(bow) > 1.0) discard;
   float hair = vnoise(vec2(bow * 2.6 + s, m * 0.16)) * 0.58 + vnoise(vec2(bow * 7.0 + s * 1.7, m * 0.42)) * 0.42, skip = vnoise(vec2(m * 0.55, s + 7.0)), tooth = vnoise(vec2(bow * 5.0 + s, m * 3.4));
-  float load = 0.2 + 0.72 * pow(u, 0.55) + 0.2 * bow * bow + 0.36 * (skip - 0.42) * smoothstep(0.02, 0.35, u) - 0.12 * p, over = hair + (tooth - 0.5) * 0.22 * smoothstep(0.05, 0.4, u) - load, soft = 0.035 + fwidth(over);
+  float load = 0.2 + 0.72 * pw(u, 0.55) + 0.2 * bow * bow + 0.36 * (skip - 0.42) * smoothstep(0.02, 0.35, u) - 0.12 * p, over = hair + (tooth - 0.5) * 0.22 * smoothstep(0.05, 0.4, u) - load, soft = 0.035 + fwidth(over);
   float ink = smoothstep(-soft, soft, over) * smoothstep(1.0, 0.8, abs(bow));
   // Burning where it leaves the lamp, then ember, then a red so dark it is nearly the road's own.
   vec3 c = mix(vec3(1.7, 0.34, 0.12), vec3(1.05, 0.075, 0.045), smoothstep(0.0, 0.1, u)); c = mix(c, vec3(0.4, 0.01, 0.035), smoothstep(0.06, 0.6, u)); c = mix(c, vec3(1.7, 0.42, 0.1), vP.z * (1.0 - u) * 0.8);
