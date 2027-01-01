@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { models } from '../../chassis.ts';
-import { links } from '../layout/index.ts';
-import { places } from '../navigation.ts';
+import { allLinks as links } from '../layout/index.ts';
+import { allPlaces as places } from '../navigation.ts';
 import { lampStations, plan } from '../surface/plan.ts';
 import type { FreewayLayer } from '../view.ts';
 import { artwork } from './art.ts';

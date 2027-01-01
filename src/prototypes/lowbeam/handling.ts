@@ -116,6 +116,8 @@ export function advance(d:Drive,input:Control,dt:number){
   const front=.95*corner(d.frontSlip,layout.frontRate*stiffness,capF/(gravity*n)*.95);
   const rear=corner(d.rearSlip,layout.rearRate*stiffness,capR/(gravity*(1-n)));
 
+  // Model rolling lock and a static parking hold separately. A rear tyre
+  // at rest can oppose gravity without generating slip or brake heat.
   const hand=input.hand&&speed>1;
   d.handbrake=damp(d.handbrake,hand?1:0,hand?18:8,dt);
   const lock=d.handbrake;
@@ -195,7 +197,9 @@ export function advance(d:Drive,input:Control,dt:number){
 
   const drag=.26+body.drag*speed*speed+gravity*frame.f.y;
   const change=axial-drag-.58*Math.abs(stabilize)-.37*Math.abs(scrub);
-  d.speed=clamp(speed+change*dt,0,body.limit);
+  const parking=input.hand&&speed<=1&&input.gas<.1;
+  const hold=parking?Math.min(change,-Math.max(1.8,.8*capR)):change;
+  d.speed=clamp(speed+hold*dt,0,body.limit);
   // Only ground forces transfer load through the tyre contact patches.
   // Gravity and aerodynamic drag act at the centre of the body. The
   // holding brake on a stationary car cannot keep compressing the nose.

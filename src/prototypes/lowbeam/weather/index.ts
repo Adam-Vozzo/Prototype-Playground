@@ -1,93 +1,199 @@
 import * as T from 'three';
 import type { Drive, Motorist } from '../drive.ts';
 import type { Options } from '../world.ts';
+import type { Link } from '../freeway/layout/index.ts';
+import { TAIL } from '../cars/fascia.ts';
+import { IBIS_TAIL } from '../cars/ibis-spec.ts';
+import { TOBI_TAIL } from '../cars/tobi-spec.ts';
+import { runningGear } from '../cars/wheel-angles.ts';
 import { shapes } from '../fleet/dimensions.ts';
+import { viewDelay } from '../presentation.ts';
 import { clamp, HALF, randomStream, route, smooth } from '../route.ts';
 import { createBatch, MIST, SPARK, SPRAY } from './batch.ts';
 import { createRain, maxRain } from './rain.ts';
+import { openAir } from './cover.ts';
 
 const maxContact = 1536;
-const trail = () => ({ s: 0, x: 0, yaw: 0, brake: 0, tailS: 0, tailX: 0, next: 0, frame: -1 });
+const sky = new T.Vector3(0, 1, 0);
+type Lens = {x: number; y: number; z: number};
+const tail: Lens[] = [TAIL, IBIS_TAIL, TOBI_TAIL];
+const trail = () => ({
+  origin: new T.Vector3(), forward: new T.Vector3(), right: new T.Vector3(),
+  brake: 0, lamp: tail[0], next: 0, frame: -1, side: 1,
+});
 type Trail = ReturnType<typeof trail>;
-const heroAxles = [-1.34, 1.24], ibisAxles=[-1.29,1.23], tobiAxles=[-1.115,1.205], rivalAxles = [-1.33, 1.295];
+type Road = Drive['road'] | Link;
+type Wheels = { axles: number[]; track: readonly number[]; lamp: Lens; dual?: boolean };
+const heroWheels: Wheels[] = runningGear.map(({body, halfTrack}, i) => ({
+  axles: [body.frontZ, body.rearZ], track: halfTrack, lamp: tail[i],
+}));
+const rivalWheels: Wheels = {axles: [-1.33, 1.295], track: [.775, .775], lamp: TAIL};
+const fleetWheels: Wheels[] = shapes.map(shape => {
+  const dual = shape.kind === 5;
+  const inset = .018 + .5 * (dual ? .255 : shape.kind === 4 ? .215 : .195);
+  // Mirror the six rear clusters used for the wet road's red reflections.
+  const lamp = {x: [.62, .55, .58, .73, .81, .793][shape.kind],
+    y: [.682, .707, .706, .792, .771, .756][shape.kind], z: dual ? 3.644 : shape.rear - .05};
+  return {axles: shape.axles, track: [shape.w - inset, (dual ? 1.164 : shape.w) - inset], lamp, dual};
+});
+
+// Uneven films on the road pick out short runs of tread. Sample in world
+// metres so the same damp patch affects the next vehicle and both wheels.
+const pattern = randomStream(139);
+const water = Float32Array.from({length: 256}, pattern);
+function patch(x: number) {
+  const i = Math.floor(x);
+  return water[i & 255] + (water[(i+1) & 255] - water[i & 255]) * smooth(x-i);
+}
 
 export function createWeather(scene: T.Scene, course: Drive['road'] = route, network = false) {
-  const batch = createBatch(scene, maxContact + maxRain, course);
-  const rain = createRain(scene, batch, course !== route || network, network ? s=>course.tunnel(s) : undefined);
-  let width = 'half' in course ? course.half : HALF;
-  let link = -1;
-  const random = randomStream(30403);
+  const batch = createBatch(scene, maxContact + maxRain);
+  const rain = createRain(scene, batch, course, network);
+  let random = randomStream(30403);
   const hero = trail(), rival = trail();
   const traffic = new WeakMap<Motorist, Trail>();
-  const ground = new T.Vector3();
   const pool = Array.from({length: maxContact}, () => ({
-    owner: hero, kind: MIST, s: 0, x: 0, h: 0, forward: 0, outward: 0, rise: 0,
-    age: 0, life: 0, seed: 0, amount: 0,
+    owner: hero, kind: MIST, start: new T.Vector3(), velocity: new T.Vector3(),
+    h: 0, rise: 0, edge: 0, age: 0, life: 0, seed: 0, amount: 0,
   }));
-  let size = 0, frame = 0, elapsed = 0, clock = 0, cameraS = 0;
+  const origin = new T.Vector3(), tangent = new T.Vector3(), across = new T.Vector3(), up = new T.Vector3();
+  const forward = new T.Vector3(), right = new T.Vector3(), travel = new T.Vector3();
+  const point = new T.Vector3(), velocity = new T.Vector3(), delta = new T.Vector3();
+  const eye = new T.Vector3(), sight = new T.Vector3(), lastOrigin = new T.Vector3();
+  let size = 0, frame = 0, elapsed = 0, clock = 0, detail = 1, nearest = 0;
   let lastDrive: Drive | undefined, lastS = 0, lastPark = false;
   let railSide = 0, nextSpark = 0;
 
-  // Meter the water by distance swept, distributing births between the two
-  // actual wheel poses. A slow frame must not leave a row of disconnected puffs.
-  function tyres(car: Trail, s: number, x: number, yaw: number, speed: number, brake: number,
-    axles: number[], track: number, density: number, load: number, rearZ = 2.2) {
-    const continuous = car.frame === frame - 1 && Math.abs(s - car.s) < 12;
-    const ds = continuous ? s - car.s : Math.min(6, speed * .16);
-    const dx = continuous ? x - car.x : 0;
-    const turn = continuous ? yaw - car.yaw : 0;
-    const interval = continuous ? elapsed : ds / Math.max(1, speed);
-    car.s = s; car.x = x; car.yaw = yaw; car.brake = brake; car.frame = frame;
-    car.tailS = s - rearZ * Math.cos(yaw);
-    car.tailX = x + rearZ * Math.sin(yaw);
-    if (speed < 4 || ds <= 0 || !density) return;
-    const power = smooth((speed - 4) / 27) * (.52 + .48 * clamp(speed / 62));
-    // Much of the spray is subpixel beyond the next few cars. Spend the
-    // pool first on the treads that the player can actually distinguish.
-    const far = smooth((s - cameraS - 16) / 36);
-    const wet = load * power * (1 - .78 * course.enclosure(s)) * (1 + .67 * far);
-    const slip = clamp(dx / Math.max(interval, .001), -13, 13);
-    const spacing = 1 / (density * (1 - .69 * far));
-    for (; car.next < ds && size < maxContact - 32; car.next += spacing * (.52 + .96 * random())) {
+  // Scratch frame for one vehicle, shared by the two axles and its lamps.
+  let deck: Road = course, station = 0, exposure = 0;
+  function pose(road: Road, s: number, x: number, yaw: number) {
+    road.at(s, x, 0, origin);
+    delta.subVectors(origin, eye);
+    const distance = delta.lengthSq();
+    if (distance > 66 * 66 || delta.dot(sight) < -7) return Infinity;
+    deck = road;
+    station = s;
+    exposure = openAir(road.enclosure(s));
+    road.tangent(s, tangent);
+    across.crossVectors(tangent, sky).normalize();
+    up.crossVectors(across, tangent);
+    forward.copy(tangent).applyAxisAngle(up, yaw);
+    right.crossVectors(forward, up);
+    return Math.sqrt(distance);
+  }
+
+  // Interpolate the wheel positions in the world. Local road metres reset
+  // at every join and run the other way on the opposite carriageway.
+  function tyres(car: Trail, distance: number, speed: number, brake: number,
+    wheels: Wheels, density: number, load: number, left: number, rightEdge: number) {
+    const pace = Math.abs(speed);
+    if (pace < 4 || distance >= 66) return;
+    const backwards = speed < 0;
+    let interval = elapsed;
+    if (car.frame !== frame - 1 || origin.distanceToSquared(car.origin) > 144) {
+      interval = Math.min(.16, 6 / pace);
+      car.origin.copy(origin).addScaledVector(tangent, -speed * interval);
+      car.forward.copy(forward);
+      car.right.copy(right);
+      car.next = 0;
+      car.side = random() < .5 ? 1 : -1;
+    }
+    travel.subVectors(origin, car.origin);
+    const ds = exposure > 0 ? travel.length() : 0;
+    const along = travel.dot(tangent);
+    const portal = exposure < 1 || deck.enclosure(station - along) > 0;
+    const power = smooth((pace - 4) / 26) * (.52 + .48 * clamp(pace / 62));
+    const far = smooth((distance - 16) / 36);
+    const wet = load * power * (1 + .64 * far) * (1 - smooth((distance - 41) / 25));
+    const spacing = 1 / (density * detail * (1 - .69 * far));
+    for (; car.next < ds && size < maxContact - 32; car.next += spacing * (.57 + .86 * random())) {
       const back = 1 - car.next / ds;
-      const angle = yaw - turn * back, sin = Math.sin(angle), cos = Math.cos(angle);
-      const side = random() < .5 ? -1 : 1;
-      const rear = random() < .7;
-      const wheel = side * (track + (random() - .5) * .17);
-      const z = axles[rear ? 1 : 0] + .13;
+      const side = car.side = -car.side;
+      const trailing = random() < .72;
+      const axle = trailing !== backwards ? 1 : 0;
+      const twin = wheels.dual && axle === 1 && random() < .41;
+      const wheel = side * (wheels.track[axle] - (twin ? .276 : 0) + (random() - .5) * .17);
+      const z = wheels.axles[axle] + (backwards ? -.13 : .13);
+      // A long vehicle can straddle a lip, especially at a low frame rate.
+      // Do not backfill a new wake from the dry side of the exit.
+      const air = portal ? Math.min(exposure, openAir(deck.enclosure(station - z - back * along))) : 1;
+      if (!air) continue;
       const p = pool[size++];
       p.owner = car;
-      p.s = s - ds * back + wheel * sin - z * cos;
-      p.x = x - dx * back + wheel * cos + z * sin;
-      p.h = .027;
-      const mist = random() < .51;
+      p.start.copy(origin).addScaledVector(travel, -back)
+        .addScaledVector(right, wheel * (1 - back)).addScaledVector(car.right, wheel * back)
+        .addScaledVector(forward, -z * (1 - back)).addScaledVector(car.forward, -z * back);
+      p.h = .028;
+      p.start.y += p.h;
+      const mist = random() < .56;
       p.kind = mist ? MIST : SPRAY;
       p.seed = random();
       p.age = back * interval;
-      p.life = mist ? .18 + random() * .19 : .075 + random() * .14;
-      p.forward = speed * (.15 + random() * .49);
-      // The heavier tread spray fans out. Some entrained water curls
-      // back in behind the boot, where the air pressure is lower.
-      const fan = rear && mist ? .21 * random() - .073 : .215 * random();
-      p.outward = slip * .43 + side * (.76 + speed * fan);
-      p.rise = (.68 + speed * (.029 + .105 * random())) * (rear ? 1 : .64);
-      const patch = 1 + .17 * Math.sin(p.s * .67 + p.x) + .19 * Math.cos(p.s * 1.38 - p.x * 1.7);
-      p.amount = wet * patch * (rear ? 1 : .76) * (.5 + random());
+      p.life = mist ? .235 + random() * .205 : .092 + random() * .126;
+      // Coarse drops fan away from the tread. Entrain some fine water
+      // into the low-pressure wake between the two rear tyre plumes.
+      const fan = mist && trailing ? .169 * random() - .057 : .165 * random();
+      const outward = side * (.67 + pace * fan);
+      const launch = pace * (mist ? .24 + random() * .38 : .10 + random() * .43);
+      p.rise = (.54 + pace * (.037 + .096 * random())) * (trailing ? 1 : .61);
+      p.velocity.copy(travel).multiplyScalar(launch / ds)
+        .addScaledVector(right, outward).addScaledVector(up, p.rise);
+      const cross = p.velocity.dot(across);
+      const x = delta.subVectors(p.start, origin).dot(across);
+      p.edge = cross > 0 ? (rightEdge - x) / cross : cross < 0 ? (left - x) / cross : Infinity;
+      const film = .52 + .6 * patch(p.start.x * .59 + p.start.z * .72)
+        + .36 * patch(p.start.x * .47 - p.start.z * .31);
+      p.amount = wet * air * film * (trailing ? 1 : .69) * (.54 + random() * .92);
     }
     car.next = Math.max(0, car.next - ds);
+    car.frame = frame;
+    car.brake = brake;
+    car.lamp = wheels.lamp;
+    car.origin.copy(origin);
+    car.forward.copy(forward);
+    car.right.copy(right);
+  }
+
+  function motorist(v: Motorist, road: Road, s: number, rain: boolean) {
+    const distance = pose(road, s, v.x, -.052 * v.indicator);
+    if (distance >= 66) return;
+    if (rain && distance < nearest) {
+      const facing = -delta.dot(forward) / Math.max(.1, distance);
+      if (facing > .35) {
+        const shape = shapes[v.kind];
+        const height = v.kind === 5 ? .874 : v.kind === 4 ? .735 : shape.nose - .125;
+        const nose = -shape.front - .06;
+        const air = openAir(road.enclosure(s + nose));
+        if (air) {
+          point.copy(origin).addScaledVector(forward, nose).addScaledVector(up, height);
+          const power = smooth((facing - .35) / .55) * air * smooth((50 - distance) / 18);
+          batch.meet.set(point.x, point.y, point.z, power);
+          batch.facing.set(forward.x, forward.y, forward.z, shape.w - .36);
+          nearest = distance;
+        }
+      }
+    }
+    if (v.speed < 4) return;
+    let car = traffic.get(v);
+    if (!car) { car = trail(); traffic.set(v, car); }
+    const half = !('half' in road) ? HALF : typeof road.half === 'number' ? road.half : road.half(s);
+    const load = v.kind === 5 ? 2.12 : 1.45;
+    tyres(car, distance, v.speed, v.brake, fleetWheels[v.kind], 24, load, -half - v.x, half - v.x);
   }
 
   function scrape(d: Drive) {
-    // Drive keeps a decay tail for sound and shake. Only a fresh contact
-    // at the actual parapet may strike metal, even if that tail is still hot.
+    // A fading contact timer alone must not start a fresh shower of metal.
     const side = -d.side;
-    if (d.scrape < .83 || d.x * side < width - 1.04 || d.speed <= 5) {
+    const wall = side > 0 ? d.rightLimit + 1.02 : d.leftLimit - 1.02;
+    if (d.scrape < .83 || (wall - d.x) * side > 1.04 || d.speed <= 5) {
       railSide = 0;
       return;
     }
-    const distance = railSide === side ? Math.max(0, d.s - lastS) : .14;
+    const distance = railSide === side ? Math.abs(d.s - lastS) : .14;
     if (railSide !== side) nextSpark = 0;
     railSide = side;
+    const sign = Math.sign(d.signedSpeed);
+    const basis = course.frame(d.s);
     while (nextSpark < distance && size < pool.length) {
       const back = distance - nextSpark;
       const n = 2 + Math.floor(random() * 5);
@@ -95,15 +201,15 @@ export function createWeather(scene: T.Scene, course: Drive['road'] = route, net
       for (let i = 0; i < n && size < pool.length; i++) {
         const p = pool[size++];
         p.kind = SPARK;
-        p.s = d.s - back + contact + random() * .22;
-        p.x = side * (width - .008);
         p.h = .26 + random() * .21;
+        p.edge = Infinity;
+        course.at(d.s - sign * back + contact + random() * .22, wall - side * .008, p.h, p.start);
         p.age = back / d.speed;
         p.life = .07 + random() * .15;
         p.seed = random();
-        p.forward = d.speed * (.19 + .56 * random());
-        p.outward = -side * (.1 + random() * 2.8);
         p.rise = -1.3 + random() * 5.8;
+        p.velocity.copy(basis.f).multiplyScalar(d.signedSpeed * (.19 + .56 * random()))
+          .addScaledVector(basis.r, -side * (.1 + random() * 2.8)).addScaledVector(basis.u, p.rise);
         p.amount = (.31 + random() * .65) * clamp(d.speed / 37);
       }
       nextSpark += .24 + random() * .95;
@@ -117,48 +223,67 @@ export function createWeather(scene: T.Scene, course: Drive['road'] = route, net
     pool[size] = p;
   }
 
-  function particles(wet: number, motion: number) {
+  function particles(wet: number, motion: number, advance: boolean) {
     for (let i = 0; i < size;) {
       const p = pool[i];
       const t = p.age, spark = p.kind === SPARK, mist = p.kind === MIST;
       const drag = 1 / (1 + t * (mist ? 4.5 : 1.7));
-      const s = p.s + p.forward * t * drag, x = p.x + p.outward * t * drag;
       const gravity = mist ? 3.8 : 9.81;
       const h = p.h + t * (p.rise * drag - .5 * gravity * t);
-      if (t >= p.life || s < cameraS + .8 || h <= 0 || Math.abs(x) > width + .1 || (!spark && !wet)) {
-        retire(i);
+      point.copy(p.start).addScaledVector(p.velocity, t * drag);
+      point.y -= .5 * gravity * t * t;
+      const depth = delta.subVectors(point, eye).dot(sight);
+      if (t >= p.life || depth < .6 || h <= 0 || t * drag >= p.edge || (!spark && !wet)) {
+        // Looking back during a paused replay must not erase the forward wake.
+        if (advance) retire(i);
+        else i++;
         continue;
       }
       i++;
       const age = t / p.life;
-      const gap = p.owner.tailS - s;
-      const stop = spark ? 0 : (.53 + 1.35 * p.owner.brake) * smooth((gap + .94) / .86)
-        / (1 + 1.14 * gap * gap + 1.9 * (Math.abs(x - p.owner.tailX) - .62) ** 2);
-      const radius = mist ? Math.min(.36, .037 + t * (1.43 + p.seed * 1.6)) : spark ? .007 : .004;
-      const alpha = spark ? (.51 + motion * .49) : wet * wet * (mist ? .18 : .72);
-      const fade = (1 - age) * (mist ? 1 / (1 + t * 8) : 1 - age * age);
-      batch.add(p.kind, s, x, h, p.forward * drag * drag, p.outward * drag * drag,
-        p.rise * drag * drag - gravity * t, radius, p.amount * alpha * fade, p.seed, stop);
+      let stop = 0;
+      if (!spark) {
+        const car = p.owner;
+        delta.subVectors(car.origin, point);
+        const back = delta.dot(car.forward);
+        const gap = back - car.lamp.z;
+        const rim = Math.abs(delta.dot(car.right)) - car.lamp.x;
+        const drop = delta.y - back * car.forward.y + car.lamp.y;
+        stop = (.52 + 1.45 * car.brake) * smooth((gap + .94) / .86)
+          / (1 + .97 * gap * gap + 1.9 * rim * rim + .68 * drop * drop);
+      }
+      const radius = mist ? Math.min(.46, .034 + t * (1.21 + p.seed * 1.66)) : spark ? .007 : .004;
+      const alpha = spark ? .51 + motion * .49 : wet * wet * (mist ? .219 : .67);
+      const fade = (1 - age) * (mist ? 1 / (1 + t * 7.5) : 1 - age * age);
+      velocity.copy(p.velocity).multiplyScalar(drag * drag);
+      velocity.y -= gravity * t;
+      batch.add(p.kind, point, velocity, radius, p.amount * alpha * fade, p.seed, stop, age);
     }
   }
 
-  function update(d: Drive, dt: number, cam: T.PerspectiveCamera, opt: Options, park: boolean) {
-    // Replays exchange their complete road history on a seek. Keep the GPU
-    // buffers, but don't carry old wheel spray over a lane-frame change.
-    const current = d.freeway?.link.id ?? -1;
-    if (network) {
-      course = d.road;
-      width = d.width;
-      batch.follow(course);
-    }
-    const reset = link !== current || d !== lastDrive || park !== lastPark || Math.abs(d.s - lastS) > 12 || d.clock < clock;
-    link = current;
+  function update(d: Drive, _dt: number, cam: T.PerspectiveCamera, opt: Options, park: boolean) {
+    if (network) course = d.road;
+    eye.copy(cam.position);
+    sight.setFromMatrixColumn(cam.matrixWorld, 2).negate();
+    course.at(d.s, d.x, 0, origin);
+    const reset = d !== lastDrive || park !== lastPark || d.clock < clock || d.clock - clock >= .45
+      || origin.distanceToSquared(lastOrigin) > 144;
+    lastOrigin.copy(origin);
+    course.tangent(d.s, tangent);
+    const cameraS = d.s + delta.subVectors(eye, origin).dot(tangent);
+    const backwards = tangent.dot(sight) < 0;
     elapsed = reset ? 0 : clamp(d.clock - clock, 0, .1);
-    if (reset) { size = 0; railSide = 0; frame++; }
-    const wet = clamp(opt.wet);
-    cameraS = d.s - course.at(d.s, 0, 0, ground).sub(cam.position).dot(course.frame(d.s).f);
-    if (reset || elapsed > 0) {
+    if (reset) {
+      size = railSide = 0;
       frame++;
+      random = randomStream(30403 + Math.floor(d.clock * 120));
+    }
+    const wet = clamp(opt.wet);
+    const advance = reset || elapsed > 0;
+    if (advance) {
+      frame++;
+      batch.meet.w = 0;
+      nearest = 50;
       for (let i = size - 1; i >= 0; i--) {
         const p = pool[i];
         p.age += elapsed;
@@ -166,33 +291,34 @@ export function createWeather(scene: T.Scene, course: Drive['road'] = route, net
       }
       if (!park) {
         scrape(d);
-        const detail = opt.quality === 0 ? .62 : 1;
-        if (wet > 0 && opt.cam < 2) {
-          tyres(hero, d.s, d.x, d.yaw, d.speed, d.brake, d.car===2?tobiAxles:d.car?ibisAxles:heroAxles, d.car===2?.719:d.car?.834:.799,
-            54 * detail, 1 + .33 * d.slide,d.car===2?1.84:d.car?2.14:2.2);
+        detail = opt.quality === 0 ? .62 : 1;
+        if (wet > 0 && (opt.cam < 2 || backwards)) {
+          const distance = pose(course, d.s, d.x, d.yaw);
+          tyres(hero, distance, d.signedSpeed, d.brake, heroWheels[d.car], 52, 1 + .33 * d.slide,
+            d.leftLimit - 1.02 - d.x, d.rightLimit + 1.02 - d.x);
         }
-        const lead = d.rivalS - d.s;
-        if (wet > 0 && d.mode === 'duel' && lead > -9 && lead < 65) {
-          tyres(rival, d.rivalS, d.rivalX, -.11 * d.rivalSteer, d.rivalSpeed, d.rivalBrake,
-            rivalAxles, .775, 27 * detail, 1.37 * (1 - smooth((lead - 39) / 26)));
+        if (wet > 0 && d.mode === 'duel') {
+          const distance = pose(course, d.rivalS, d.rivalX, -.11 * d.rivalSteer);
+          tyres(rival, distance, d.rivalSpeed, d.rivalBrake, rivalWheels, 27,
+            1.37, -d.width - d.rivalX, d.width - d.rivalX);
         }
-        if (wet > 0) for (const v of d.vehicles) {
-          const ahead = course.distance(v.s, d.s);
-          if (d.s + ahead < cameraS - 1.6 || ahead > 65 || v.speed < 4) continue;
-          let car = traffic.get(v);
-          if (!car) { car = trail(); traffic.set(v, car); }
-          const shape = shapes[v.kind];
-          const truck = v.kind === 5;
-          const range = 1 - smooth((ahead - 39) / 26);
-          tyres(car, d.s + ahead, v.x, -.052 * v.indicator, v.speed, v.brake, shape.axles,
-            truck ? 1.01 : shape.w - .12, 24 * detail, (truck ? 2.14 : 1.48) * range, v.long);
+        if (wet > 0) {
+          // Collision proxies omit the opposite deck and adjacent flyovers.
+          // The visible fleet has the real carriageway and a local station.
+          // Match the fleet's interpolation between simulation ticks.
+          const delay = viewDelay(d);
+          if (d.freeway) {
+            for (const v of d.freeway.flow.nearby) motorist(v, v.link, Math.max(0, v.s - v.speed * delay), wet > .85);
+          } else {
+            for (const v of d.vehicles) motorist(v, course, v.s - v.speed * delay, wet > .85);
+          }
         }
       }
     }
-    particles(wet, opt.motion);
-    rain(d.s, d.x, cameraS, elapsed, wet, opt.quality);
-    batch.draw(d, dt, cam, opt.motion, park);
+    particles(wet, opt.motion, advance);
+    rain(d, cameraS, backwards, wet, opt.quality, reset);
+    batch.draw(d, elapsed, cam, opt.motion, park);
     lastDrive = d; lastS = d.s; clock = d.clock; lastPark = park;
   }
-  return {update, rainAt:rain.amountAt, hide:batch.hide, dispose: batch.dispose};
+  return {update, rainAt: rain.amountAt, hide: batch.hide, dispose: batch.dispose};
 }

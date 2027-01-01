@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { links } from '../layout/index.ts';
+import { packaging } from '../../on-foot/labels.ts';
 import { fuelSites } from '../service-sites.ts';
 
 export type Print=[x:number,y:number,width:number,height:number];
@@ -14,7 +15,12 @@ export const hours:Print=[984,408,240,152], coffee:Print=[1240,408,288,256], col
 export const enamelFace:Print=[8,688,496,416];
 export const refuel:Print=[520,688,352,144], repair:Print=[888,688,352,144];
 export const wrench:Print=[1256,688,136,136], seal:Print=[1408,688,120,136];
-export const site:Print=[8,880,496,64];
+// Pack eight site strips beside the enamel face, then three per row.
+export const site:Print=[8,846,496,54],depot:Print=[1032,1182,160,54];
+const stockY=1120+66*Math.ceil((Math.max(13,fuelSites.length)-7)/3);
+export const wraps:Print[]=Array.from({length:8},(_,i)=>[6+192*i,stockY,180,100]);
+export const prices:Print[]=Array.from({length:4},(_,i)=>[1048+78*i,370,64,28]);
+export const till:Print=[1376,370,152,28],collect:Print=[8,383,184,18];
 
 const ink='#00443c',teal='#007364',yellow='#ffb61b',ivory='#fff2cc',black='#112626';
 
@@ -157,9 +163,81 @@ function wear(p:Pen) {
   }
 }
 
+// The three cans sold at the quay share the same artwork here. Downsample
+// into the station sheet once, before upload. The big source never enters GL.
+function shopPrint(p:Pen,tile:(rect:Print,base:string,draw:()=>void)=>void) {
+  const cans=packaging();
+  p.save();p.imageSmoothingQuality='high';
+  for(let i=0;i<3;i++) p.drawImage(cans.image,0,512*i,896,512,...wraps[i]);
+  p.restore();cans.dispose();cans.image.width=cans.image.height=1;
+
+  // The sleeve seam, lot block and barcode face the back of the cabinet.
+  function sleeve(i:number,base:string,detail:()=>void) {
+    tile(wraps[i],base,()=>{
+      detail();
+      p.fillStyle='#fff7dd';p.fillRect(12,30,27,46);p.fillRect(143,46,23,30);
+      p.fillStyle=ink;
+      for(let j=0;j<9;j++) {
+        p.fillRect(15,34+4*j,j%3?21:15,2);
+        p.fillRect(145+2*j,50,1+(j%4===0?.5:0),20);
+      }
+    });
+  }
+  for(const i of [3,4]) {
+    const dark=i===3;
+    sleeve(i,dark?ink:'#f4be61',()=>{
+      const c=dark?ivory:'#562821';
+      p.fillStyle=dark?yellow:'#9a3b21';p.fillRect(0,4,180,4);p.fillRect(0,89,180,6);
+      if(!dark){p.fillStyle=ink;p.fillRect(0,11,180,43);}
+      bird(p,90,32,46);
+      letters(p,dark?'BLACK':'LATTE',90,66,51,17,c,true);
+      letters(p,'NIGHT COFFEE',90,80,49,7,c);
+    });
+  }
+  for(const i of [5,6]) {
+    const green=i===5,forest=green?'#085336':'#6a2312',leaf=green?'#9cc735':'#df772e';
+    sleeve(i,forest,()=>{
+      p.fillStyle=leaf;p.fillRect(0,6,180,85);
+      p.fillStyle=ivory;p.fillRect(0,11,180,74);
+      p.fillStyle=forest;p.fill(new Path2D('M0 44Q25 11 60 33T127 28T187 27V56H0Z'));
+      p.fillStyle=leaf;p.fill(new Path2D('M0 24Q56 56 90 38Q140 14 180 41V48H0Z'));
+      p.fillStyle=forest;
+      p.fill(new Path2D('M89 35Q76 35 76 21Q89 19 89 35M90 35Q89 19 103 16Q105 31 90 35'));
+      p.fillStyle=ivory;p.fillRect(0,46,180,25);
+      letters(p,green?'SENCHA':'OOLONG',90,58,54,17,forest);
+      letters(p,'BAY TEA',90,76,34,9,forest);
+    });
+  }
+  sleeve(7,'#155699',()=>{
+    p.fillStyle='#3fc7df';p.fill(new Path2D('M0 28L180 7V43L0 78Z'));
+    p.fillStyle='#ed472d';p.beginPath();p.arc(90,38,24,0,Math.PI*2);p.fill();
+    p.fillStyle='#123967';p.fill(new Path2D('M0 72L180 31V58L0 94Z'));
+    letters(p,'TIDE',90,49,58,30,'#ffffff',true);
+    letters(p,'SALT SODA',90,78,43,9,ivory);
+  });
+  prices.forEach((rect,i)=>tile(rect,'#112939',()=>
+    letters(p,['¥130','¥150','¥170','OUT'][i],32,14,53,23,i===3?'#ff6742':'#f9f5be')));
+  tile(till,'#092b26',()=>letters(p,'¥     0',76,14,99,24,'#87ffbd'));
+  tile(collect,'#263736',()=>letters(p,'PUSH   ▼   PICK UP',92,9,160,16,ivory));
+
+  // A parts-store marque also appears on the short ends of the canopy.
+  ['TYRES','OIL','FILTERS'].forEach((name,i)=>{
+    const color=['#fbb932','#92e4ce','#f37c44'][i];
+    tile([depot[0]+168*i,depot[1],depot[2],depot[3]],color,()=>{
+      p.fillStyle=ink;p.fillRect(4,4,46,46);
+      p.fillStyle=color;p.fill(new Path2D([
+        'M27 9A18 18 0 1 0 27 45A18 18 0 1 0 27 9M27 17A10 10 0 1 0 27 37A10 10 0 1 0 27 17M27 23A4 4 0 1 0 27 31A4 4 0 1 0 27 23',
+        'M27 8Q41 26 41 32A14 13 0 1 1 13 32Q13 26 27 8M17 28Q14 41 27 41V37Q19 37 20 28Z',
+        'M10 13H44V18H10ZM12 20H16V34H12ZM19 20H23V34H19ZM26 20H30V34H26ZM33 20H37V34H33ZM40 20H43V34H40ZM10 36H44V41H10Z',
+      ][i]),'evenodd');
+      letters(p,name,103,27,name==='OIL'?70:94,30,ink,true);
+    });
+  });
+}
+
 export function artwork() {
   const canvas=document.createElement('canvas');
-  canvas.width=1536;canvas.height=1120+80*Math.ceil(Math.max(0,fuelSites.length-6)/3);
+  canvas.width=1536;canvas.height=stockY+108;
   const p=canvas.getContext('2d',{alpha:false})!;
   p.fillStyle=ink;p.fillRect(0,0,canvas.width,canvas.height);
   function tile([x,y,w,h]:Print,color:string,paint:()=>void) {
@@ -201,10 +279,13 @@ export function artwork() {
     p.strokeStyle=teal;p.lineWidth=5;p.beginPath();p.arc(60,77,39,0,Math.PI*2);p.stroke();
     letters(p,'08',58,74,57,42,teal,true);letters(p,'N° 174',58,102,54,13,teal);
   });
-  tile(service,ink,()=>letters(p,'PIT  SERVICE',240,45,430,68,ivory,true));
+  tile(service,ink,()=>letters(p,'PARTS  STORE',240,45,430,68,ivory,true));
   tile(counter,yellow,()=>letters(p,'NIGHT   WINDOW',232,45,418,60,ink,true));
   tile(air,teal,()=>{letters(p,'AIR',108,54,171,93,ivory,true);letters(p,'TYRE SERVICE',108,114,177,21,yellow);});
-  tile(cold,'#184654',()=>letters(p,'COLD',120,43,191,64,'#baf2ff',true));
+  tile(cold,'#143948',()=>{
+    letters(p,'COLD',72,43,118,53,'#baf2ff',true);
+    letters(p,'HOT',188,43,80,52,'#ff9560',true);
+  });
   tile(self,ink,()=>kana(p));
   tile(hours,yellow,()=>letters(p,'24h',119,76,207,115,ink,true));
   tile(notice,ivory,()=>{
@@ -220,14 +301,16 @@ export function artwork() {
     letters(p,'NIGHT COFFEE',144,218,249,34,ivory,true);
   });
 
+  shopPrint(p,tile);
   const offsets=fuelSites.map((location,i)=>{
-    // Six strips share the rows beside the enamel sample.
-    const x=512*(i<6?1+i%2:(i-6)%3);
-    const y=80*(i<6?Math.floor(i/2):3+Math.floor((i-6)/3));
-    tile([site[0]+x,site[1]+y,496,64],ink,()=>{
-      p.fillStyle=yellow;p.fillRect(0,0,87,64);
-      letters(p,links[location.link].code,43,32,68,42,ink,true);
-      letters(p,location.name.toUpperCase(),290,32,365,43,ivory);
+    // Slot 13 is the parts marque. Future sites start in the next row.
+    const j=i>12?i+1:i;
+    const x=512*(j<8?1+j%2:(j-8)%3);
+    const y=j<8?66*Math.floor(j/2):270+66*Math.floor((j-8)/3);
+    tile([site[0]+x,site[1]+y,496,54],ink,()=>{
+      p.fillStyle=yellow;p.fillRect(0,0,87,54);
+      letters(p,links[location.link].code,43,27,68,40,ink,true);
+      letters(p,location.name.toUpperCase(),290,27,365,40,ivory);
     });
     return new T.Vector2(x,y);
   });

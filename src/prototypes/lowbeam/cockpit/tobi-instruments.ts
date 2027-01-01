@@ -1,12 +1,12 @@
-import {
-  DoubleSide, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, type BufferAttribute, type Group, type Material,
-} from 'three'
+import { DoubleSide, MeshBasicMaterial, type BufferAttribute, type Group, type Material } from 'three'
 import { abs, gloss, hide, rubber, satin, shadow } from './finishes'
 import { Parts, tau, type Finish, type Point } from './geometry'
+import { hands, pivot } from './hands'
 import type { CockpitState } from './index'
 import { consolePosition, consoleTilt, pod, stamp, tobiFascia } from './tobi-fascia'
 import { art, limit, sweep, tobiAtlas } from './tobi-print'
 import { ash, piping, rectangle } from './tobi-shell'
+import { uploadInk } from './tuner'
 
 const origin:Point=[0,-274,-643], tilt:Point=[-.384,0,0]
 const pitch=85, radius=56
@@ -70,54 +70,28 @@ function bezel(body:Parts,cover:Parts,centre:Point,r:number) {
   body.turn(gloss,centre,[[h-1.2,8.2],[h-1.6,9.2],[h-3,9.9],[0,10]],24)
   const [x,y,z]=centre
   cover.skin(48,3,gloss,(u,v)=>[x+r*v*Math.cos(tau*u),y+r*v*Math.sin(tau*u),z+9+4*(1-v*v)],
-    (u,v)=>[.5+.5*v*Math.cos(tau*u),.5+.5*v*Math.sin(tau*u)])
+    (u,v)=>[.5+.5*v*Math.cos(tau*u),.5+.5*v*Math.sin(tau*u)],undefined,true)
 }
 
 // Three physical, independently pivoted hands share one geometry and draw.
 // The dark return below the red blade stays readable against an ivory face.
-function hands(frame:Group) {
+function tobiHands(frame:Group) {
   const blade=new Parts()
   const heel:Finish=[0x30161a,0,0,0], red:Finish=[0xff3613,0,0,0,1.33]
   blade.quad(heel,[-3,-14,0],[3,-14,0],[3,1,0],[-3,1,0])
   blade.quad(heel,[-2.75,0,0],[2.75,0,0],[1.35,52,0],[-1.35,52,0])
   blade.quad(red,[-2.1,-14,.6],[2.1,-14,.6],[.9,52,.6],[-.9,52,.6])
   blade.quad([0xff9a4c,0,0,0,1.36],[-.8,0,.9],[.05,0,.9],[.02,50,.9],[-.34,50,.9])
-  const light=new MeshBasicMaterial({vertexColors:true,side:DoubleSide,fog:false})
-  const pointers=new InstancedMesh(blade.geometry('pointer'),light,3)
-  pointers.name='Tobi / revs, speed and pressure'
-  frame.add(pointers)
-  const pivot=(base:Point,angles:Point,centre:Point,r:number)=>{
-    const [x,y,z]=centre
-    const pose=new Matrix4().makeRotationFromEuler(new Euler(...angles,'YXZ')).setPosition(...base)
-    pose.multiply(new Matrix4().makeTranslation(x,y,z+3.5)).multiply(new Matrix4().makeScale(r,r,1))
-    pose.elements[12]*=.001
-    pose.elements[13]*=.001
-    pose.elements[14]*=.001
-    return pose
-  }
-  const mounts=[pivot(origin,tilt,tach,1),pivot(origin,tilt,speedo,1),pivot(consolePosition,consoleTilt,pod,.54)]
-  const matrix=new Matrix4(), angles=[NaN,NaN,NaN]
-  function point(i:number,fraction:number) {
-    const a=-sweep(fraction)
-    if(angles[i]===a)return false
-    angles[i]=a
-    pointers.setMatrixAt(i,matrix.makeRotationZ(a).premultiply(mounts[i]))
-    return true
-  }
-  return {
-    update(rpm:number,speed:number,pressure:number) {
-      const a=point(0,rpm/9000),b=point(1,speed),c=point(2,(pressure+.5)/2)
-      if(a||b||c)pointers.instanceMatrix.needsUpdate=true
-    },
-    dispose(){pointers.dispose();light.dispose()},
-  }
+  return hands(frame,'Tobi',blade,[
+    pivot(origin,tilt,tach,3.5),pivot(origin,tilt,speedo,3.5),pivot(consolePosition,consoleTilt,pod,3.5,.54),
+  ],sweep)
 }
 
 export function tobiInstruments(frame:Group,body:Parts,crystal:Material) {
   const map=tobiAtlas()
   const mask=new MeshBasicMaterial({map,vertexColors:true,side:DoubleSide,fog:false})
   const print=new Parts(), cover=new Parts()
-  tobiFascia(body,print)
+  const tune=tobiFascia(body,print,cover)
   body.at(origin,tilt,()=>cover.at(origin,tilt,()=>{
     hood(body)
     bezel(body,cover,tach,radius)
@@ -125,8 +99,8 @@ export function tobiInstruments(frame:Group,body:Parts,crystal:Material) {
     cover.skin(5,6,gloss,(u,v)=>[-23+46*u,-16+67*v,8.9+3*u*(1-u)])
   }))
   body.at(consolePosition,consoleTilt,()=>cover.at(consolePosition,consoleTilt,()=>bezel(body,cover,pod,29)))
-  cover.mesh(frame,crystal,'Tobi / convex instrument lenses','glass')
-  const needles=hands(frame)
+  cover.mesh(frame,crystal,'Tobi / convex instrument lenses','crystal')
+  const needles=tobiHands(frame)
   print.at(consolePosition,consoleTilt,()=>print.disc(lamp,pod,29,art.pod,48))
   let clock=0, first=0
   print.at(origin,tilt,()=>{
@@ -148,6 +122,7 @@ export function tobiInstruments(frame:Group,body:Parts,crystal:Material) {
   let lastGear=-1,lastSpeed=-1,lastSignal=-1,lastOdo=-1,units=0
   let distance=1616000, pressure=0, lastDemand=0
   function update(dt:number,state:CockpitState) {
+    tune(uv,state)
     const {rpm,gear,throttle,boost}=state
     const mph=state.units?1:0
     const value=Math.max(0,state.speed)*(mph?2.23694:3.6)
@@ -168,7 +143,7 @@ export function tobiInstruments(frame:Group,body:Parts,crystal:Material) {
     // The imperial plate is exactly half an atlas to the right. Always read
     // from untouched UVs so unit changes cannot accumulate rounding errors.
     if(change)for(let i=clock;i<first;i++)uv.setX(i,rest[(i-clock)*2]+.5*mph)
-    if(gear!==lastGear)set(0,art.digit[gear>0&&gear<=5?gear:11])
+    if(gear!==lastGear)set(0,gear===0?art.reverse:art.digit[gear>0&&gear<=5?gear:11])
     if(speed!==lastSpeed) {
       set(1,art.digit[speed>=100?Math.floor(speed/100):10])
       set(2,art.digit[speed>=10?Math.floor(speed/10)%10:10])
@@ -181,11 +156,7 @@ export function tobiInstruments(frame:Group,body:Parts,crystal:Material) {
     lastSpeed=speed
     lastSignal=signal
     lastOdo=odo
-    // A second simulation step can precede the upload of a changed plate.
-    const start=change||uv.updateRanges[0]?.start===clock*2?clock:first
-    uv.clearUpdateRanges()
-    uv.addUpdateRange(start*2,(uv.count-start)*2)
-    uv.needsUpdate=true
+    uploadInk(uv,change?clock:first,uv.count)
   }
   return {update,dispose(){needles.dispose();mask.dispose();map.dispose()}}
 }

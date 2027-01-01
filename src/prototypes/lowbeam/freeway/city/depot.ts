@@ -3,6 +3,8 @@ import { CARGO, dye, SHED, YARD, type RGB, type V } from '../../harbour/surfaces
 import { SHIOJI, sign, SLIP } from '../../harbour/signs.ts'
 import { terminal, type BerthPlan } from '../../harbour/terminal.ts'
 import { arc, sodium, type Lamps } from '../../harbour/water.ts'
+import { Pier } from './depot-light.ts'
+import { loadingBay } from './loading.ts'
 
 const steel:RGB=[.037,.055,.069], iron:RGB=[.012,.018,.023]
 const cold:RGB=[.14,.162,.17], red:RGB=[.31,.061,.014], blue:RGB=[.018,.089,.194]
@@ -23,10 +25,11 @@ function coldStore(b:Block,lights:Lamps) {
   b.box(x,t,z,265,.9,39,steel)
   b.box(x,YARD+5.86,z+21,263,.74,4.8,steel,undefined,true)
   for (let i=-9;i<=9;i++) {
-    const u=x+13.35*i
-    b.box(u,YARD,z+19,8.1,5.86,.51,iron)
+    const u=x+13.35*i,power=i%2===0?2.21:0
+    const lamp:V=[u,YARD+5.53,z+23.13]
+    loadingBay(b,YARD,z+19,1,8.1,5.86,lamp,arc,power)
     b.box(u+6.23,YARD,z+19,.72,27,.91,steel)
-    if(i%2===0) lights.lamp([u,YARD+5.53,z+23.13],arc,2.21,5.13,true)
+    if(power)lights.lamp(lamp,arc,power,5.13,true)
     if(i%3===0){
       b.box(u,t+.89,z,22,3.2,14,steel)
       for (const k of [-6,0,6]) b.cylinder(u+k,t+4.07,z,2.5,.95,iron,10)
@@ -94,13 +97,16 @@ function shipyard(b:Block,lights:Lamps) {
 
 // Rail-mounted yard cranes cross four rows. A trussed runway clears the
 // tallest stack, including a single container on top of the block.
-function yardCrane(b:Block,lights:Lamps,x:number) {
+function yardCrane(b:Block,lights:Lamps,x:number,hoists:Block=b) {
   const z=-86,y=YARD+30
   for(const s of [-1,1]){
     const p=(t:number,h:number):V=>[x+s*4.37,y+h,z+t]
     for(const k of [-1,1]){
       const v=z+k*32
-      b.box(x+s*6.1,YARD+.22,v,6,2.55,2.46,steel)
+      // Two wheel housings bear on the narrow rail. Close the underside
+      // of the wider crosshead where it projects over the paving.
+      for(const u of [-1.7,1.7])b.box(x+s*6.1+u,YARD+.22,v,2.1,.5,1.36,iron,undefined,true)
+      b.box(x+s*6.1,YARD+.72,v,6,2.05,2.46,steel,undefined,true)
       b.beam([x+s*6.1,YARD+2.7,v],p(k*32,3.4),1.72,blue,2.04,.6,true)
       b.beam([x+s*6.1,YARD+9,v],p(k*27,.15),.84,blue)
       if(s>0)b.box(x,y,v,11.91,4.43,2.43,blue,undefined,true)
@@ -112,20 +118,31 @@ function yardCrane(b:Block,lights:Lamps,x:number) {
       b.beam(p(t,i%2?0:4),p(t+4,i%2?4:0),.51,cold)
     }
     b.box(x+s*4.37,y+4.36,z+3,.65,.44,76,iron)
-    for (const k of [-1,1]) b.beam(p(7+k*2,-1.1),p(7+k*2,-10),.12,iron)
+    // The lower chord is 90 cm deep. Seat the two runners against its
+    // underside and stop short of the knee braces at the outer stack.
+    hoists.box(x+s*4.37,y-.68,z+7,1.02,.23,6.86,steel,undefined,true)
+    for(const k of [-1,1]) {
+      const eye=7+k*2
+      hoists.beam(p(eye,-1.1),p(eye,-10),.12,iron)
+      hoists.box(...p(eye,-9.92),.51,.19,.49,steel)
+    }
   }
-  b.box(x,y-1.65,z+7,11,3.47,9,red,undefined,true)
-  b.box(x,y-10.7,z+7,12.12,.78,4.7,red,undefined,true)
-  b.box(x,y-13.27,z+7,12.12,2.57,2.42,cold,{style:CARGO,u:0,v:0,cols:5,rows:1,gain:0},true)
+  hoists.box(x,y-1.65,z+7,11,.97,6.4,red,undefined,true)
+  hoists.box(x,y-10.7,z+7,12.12,.78,4.7,dye(red,.72),undefined,true)
+  hoists.box(x,y-13.27,z+7,12.12,2.57,2.42,cold,{style:CARGO,u:0,v:0,cols:5,rows:1,gain:0},true)
 }
 
-export function depot(dock:Lots,lights:Lamps,width:number,kind:keyof typeof plans) {
-  terminal(dock,lights,0,0,width,plans[kind])
+export function depot(dock:Lots,lights:Lamps,width:number,kind:keyof typeof plans,hoists?:Block) {
+  // Each terminal occupies the origin cell of a fresh, locally framed
+  // harbour lot. Keep the caller's existing batch if one was supplied.
+  if(!dock.lots.has(0))dock.lots.set(0,new Pier())
   const b=dock.at(0,0)
+  if(b instanceof Pier)lights=b.sources(lights)
+  terminal(dock,lights,0,0,width,plans[kind])
   if(kind==='ridge')coldStore(b,lights)
   else if(kind==='repair')shipyard(b,lights)
   else {
     for(const k of [-1,1]) b.box(width*.5,YARD,-86+k*32,width,.23,.57,steel)
-    for(const x of [78,204,318]) yardCrane(b,lights,x)
+    for(const x of [78,204,318]) yardCrane(b,lights,x,hoists)
   }
 }

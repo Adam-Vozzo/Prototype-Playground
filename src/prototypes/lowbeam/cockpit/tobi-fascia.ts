@@ -1,7 +1,8 @@
 import { abs, chrome, gloss, hide, rubber, satin, shadow } from './finishes'
 import { Parts, tau, type Finish, type Point } from './geometry'
-import { art } from './tobi-print'
+import { art, tobiRadio } from './tobi-print'
 import { ash, piping } from './tobi-shell'
+import { vent } from './dash-trim'
 
 const zero:Point=[0,0,0]
 const letter:Finish=[0xffffff,0,0,0,.23]
@@ -15,31 +16,12 @@ export function stamp(p:Parts,f:Finish,x:number,y:number,z:number,w:number,h:num
   return p.quad(f,[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],map)
 }
 
-function vent(body:Parts,x:number,w:number,h:number) {
-  body.block(rubber,[x,0,0],[w,h,19],6,2)
-  body.block(ash,[x,0,8],[w-4,h-4,7],5,2)
-  body.block(shadow,[x,0,11],[w-8,h-9,3],3,1)
-  const half=(w-10)/2,pitch=(h-10)/5
-  for(let i=-2;i<=2;i++){
-    const y=i*pitch-2
-    body.quad(abs,[x-half,y,20],[x+half,y,20],[x+half,y+5,13],[x-half,y+5,13])
-    body.rod(ash,[x-half,y,20],[x+half,y,20],1.42,1.42,5)
-  }
-  for(let i=-2;i<=2;i++) {
-    const u=x+i*half*.354
-    body.rod(rubber,[u,-h/2+6,14],[u+1,h/2-6,14],1.4,1.4,4)
-  }
-  body.block(gloss,[x+4,-1.5,21],[21,9,7],2.6,1)
-  body.block(satin,[x+4,-1.5,24.6],[16,1.5,1])
-}
-
 function radio(body:Parts,print:Parts) {
   // The radio sits below the boost conversion, its capstan and keys well
   // inboard of the H gate. The knurls and the slider cast their own edges.
   body.block(gloss,[0,-80,10],[206,72,12],5,2)
   body.block(abs,[0,-80,16],[201,67,6],4,1.6)
   body.block(shadow,[2,-65,19],[135,28,4],3,1)
-  stamp(print,lamp,2,-65,21.3,129,23,art.radio)
   for(const s of [-1,1]) {
     const x=s*83,r=s===1?10:13
     body.turn(rubber,[x,-66,18],[[r+3,0],[r+3,4],[0,4]],24)
@@ -105,13 +87,13 @@ function passenger(body:Parts,print:Parts) {
   print.at(card,slant,()=>stamp(print,letter,0,0,1.24,71,27,art.port))
 }
 
-export function tobiFascia(body:Parts,print:Parts) {
+export function tobiFascia(body:Parts,print:Parts,cover?:Parts) {
   body.at(consolePosition,consoleTilt,()=>{
     body.block(hide,[0,-91,-51],[237,289,107],16,9)
     body.block(abs,[0,-84,-13],[226,268,44],11,6)
     body.block(shadow,[0,-1,8],[215,83,5],7,2)
     body.block(ash,[0,0,10],[211,78,6],6,2)
-    body.at([0,0,12],zero,()=>vent(body,-41,119,60))
+    body.at([-41,0,12],zero,()=>vent(body,119,60,21,ash))
     body.block(gloss,[27,0,13],[18,37,6],4,1)
     body.block(redKey,[27,1,19],[15,33,10],3,1)
     body.rail(piping,t=>[-106+212*t,-41.6,9],1.39,1)
@@ -122,10 +104,11 @@ export function tobiFascia(body:Parts,print:Parts) {
   for(const [x,y,z,yaw] of [[279,-317,-518,-.24],[-928,-322,-520,.17]]) {
     body.at([x,y,z],[-.144,yaw,0],()=>{
       body.block(hide,[0,0,-27],[122,79,70],12,6)
-      body.at([0,0,8],zero,()=>vent(body,0,111,65))
+      body.at([0,0,8],zero,()=>vent(body,111,65,21,ash))
     })
   }
   stalks(body,print)
   passenger(body,print)
+  return tobiRadio.install(print,lamp,cover,consolePosition,consoleTilt,[2,-65,21.3],129,23)
 }
 

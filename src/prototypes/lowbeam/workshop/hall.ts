@@ -11,6 +11,7 @@ import { crewRoom } from './crew.ts'
 import { port } from './quay.ts'
 import { vending, lockers } from './shift.ts'
 import { service } from './service.ts'
+import { dispenser } from './locations.ts'
 
 const mint=0xd0fff2, daylight=0xabdbff, warm=0xffd39d, sodium=0xff8737
 const wall:Finish=[0xaca99a,WALL], tar:Finish=[0x525858, CEMENT]
@@ -160,7 +161,7 @@ function shell(b:Frame) {
   eastWall(e)
   e.front(3.051,1.213,.142,3.244,1.139,graphic(26,0xe2ddc5))
   lockers(n.at(6.761,0,.029))
-  vending(s.at(-.124,0,.479,-.041).part('crew',19))
+  vending(b.at(dispenser.x,0,dispenser.z,dispenser.yaw).part('crew',19))
   batten(e,-3.697,2.783,1.7,1.978,0xffd8a5,11,0,wash)
   for(const u of [-4.479,-2.935])e.box(u,2.894,.856,.051,.035,1.821,iron)
   batten(e,7.53,3.086,1.183,1.11,warm,14,0,wash)
@@ -243,5 +244,5 @@ export function model() {
   ramp(b)
   quay(b)
   service(b)
-  return {...b.model,height:pack(b.model.faces)}
+  return {...b.model,height:pack(b.model.faces,b.model.fixtures)}
 }

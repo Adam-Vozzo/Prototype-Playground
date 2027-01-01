@@ -233,7 +233,7 @@ export function createFinishes(grain:T.Texture) {
     ...traffic.uniforms,
     frames:{value:null as T.Texture|null},grain:{value:grain},wet:{value:0},detail:{value:1},
     lampPos:{value:new T.Vector3()},lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},high:{value:0},
-    body:{value:new T.Vector3()},origin:{value:new T.Vector3()},
+    body:{value:new T.Vector4()},origin:{value:new T.Vector3()},
     sources:{value:sources},tints:{value:tints},count:{value:0},
   };
   const common={uniforms,toneMapped:false};

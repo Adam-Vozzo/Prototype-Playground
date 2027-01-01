@@ -18,3 +18,27 @@ export const plates=[
   [832,1136,192,128], [832,1264,192,128], [832,1392,192,144],
   [1024,1136,512,120], [1024,1256,512,140], [1024,1396,512,140],
 ] as const
+
+// Overprint the old collection instruction in the existing plate. Keep
+// its size and the face order used by the kiosk's baked lighting.
+export function nightPrint(master:HTMLImageElement) {
+  const sheet=document.createElement('canvas')
+  sheet.width=master.naturalWidth
+  sheet.height=master.naturalHeight
+  const c=sheet.getContext('2d')!
+  c.drawImage(master,0,0)
+  const [x,y,w,h]=plates[18]
+  c.translate(x,y)
+  c.fillStyle='#ded3b5'
+  c.fillRect(0,0,w,h)
+  c.strokeStyle='#474c49'
+  c.lineWidth=4
+  c.strokeRect(8,8,w-16,h-16)
+  c.textAlign='center'
+  c.fillStyle='#394343'
+  c.font='bold 49px "Yu Gothic",Meiryo,sans-serif'
+  c.fillText('販売休止中',w/2,66,w-40)
+  c.font='900 53px Arial,sans-serif'
+  c.fillText('CLOSED',w/2,121,w-52)
+  return sheet
+}

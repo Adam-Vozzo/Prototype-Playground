@@ -1,9 +1,19 @@
 import { moistureGLSL } from './moisture.ts';
+import { parkingPaint } from './parking.ts';
 import { servicePaint } from './forecourt.ts';
 import { tailShader } from './tail.ts';
+import { TAIL } from '../../cars/fascia.ts';
+import { IBIS_TAIL } from '../../cars/ibis-spec.ts';
+import { TOBI_TAIL } from '../../cars/tobi-spec.ts';
+import { models } from '../../chassis.ts';
 import { tyreFootGLSL } from '../../cars/tyre-foot.ts';
 import { headLight } from '../../road.ts';
 import { nightGLSL } from '../view.ts';
+
+// As in tyreFoot, the vehicle half-width identifies the three bodies.
+const compact=((models[2].half+models[0].half)*.5).toFixed(4);
+const wide=((models[1].half+models[0].half)*.5).toFixed(4);
+const lenses=[TAIL,IBIS_TAIL,TOBI_TAIL].map(({x,y,z})=>`vec3(${x},${y},${z})`);
 
 const varying=/* glsl */`
 varying vec3 P,N;
@@ -92,9 +102,10 @@ float markings(float x,float s,float width,float d,float code,vec2 px,float chip
 }
 `;
 
-export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+moistureGLSL+tailShader+tyreFootGLSL+/* glsl */`
+export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+parkingPaint+moistureGLSL+tailShader+tyreFootGLSL+/* glsl */`
 uniform sampler2D grain;
-uniform vec3 origin,body;
+uniform vec3 origin;
+uniform vec4 body;
 uniform float wet;
 uniform vec4 sources[8];
 uniform vec3 tints[8];
@@ -168,10 +179,10 @@ void main(){
   float roles=through?0.:abs(code);
   float inside=step(1.5,roles)*step(0.,x*code)*(1.-smoothstep(57.,61.,d));
   if(apron && layby){
-    // These stops have their own on-deck guidance. Keep aprons clear
-    // of service stencils and the shadows from the Night Owl pumps.
+    vec2 marks=parkingMarks(x,d,width,code,px,chip);
     slab=smoothstep(5.6,6.4,ax)*(1.-smoothstep(47.,51.,abs(d)));
-    line=strip(edge-.433,.083+chip,px.x)*smoothstep(5.27,6.54,width);
+    yellow=marks.y;
+    line=max(marks.x,yellow);
     inside=0.;
   }else if(apron){
     vec3 marks=apronPaint(x,d,width,px,chip);
@@ -270,15 +281,47 @@ void main(){
   if(dot(rel,rel)<144.){
     vec2 v=vec2(dot(rel,lampSide),dot(rel,lampDir));
     vec2 dims=body.xy;
-    float block=contact(v,dims-vec2(.065,.103),.26);
-    float ambient=contact(v,dims+vec2(.028,.058),.75);
-    // An occluded lamp can stain the wet apron behind the tail. Keep the
-    // spill off the pavement beneath the nose and soften the sill boundary.
+    // Rear lenses and the collision nose do not sit the same distance
+    // from the axles. Extend the shadow to the bumper under the lamps.
+    vec3 optic=dims.x<${compact}?${lenses[2]}:dims.x>${wide}?${lenses[1]}:${lenses[0]};
+    float rear=max(optic.z,dims.y+.046);
+    float extent=v.y<0.?rear-.055:dims.y-.103;
+    float block=contact(v,vec2(dims.x-.065,extent),.26);
+    float ambient=contact(v,vec2(dims.x+.028,extent+.161),.75);
     rgb*=(1.-.948*block)*(1.-.56*ambient);
-    float z=v.y+dims.y+.28, rear=abs(v.x)-dims.x*.76;
-    float halo=(1.-smoothstep(.21,1.46,z))/(1.+rear*rear*5.8+z*z*.72);
-    float smear=strip(rear,.124,.37)*strip(z+.99,.32,2.96)*step(z,0.);
-    rgb+=vec3(1.,.022,.006)*(.054+.32*body.z)*(.37+.68*damp)*(halo+smear*water*.84);
+    float behind=-v.y-rear;
+    if(behind>0. && behind<4.6){
+      // A pair of shallow cones only reaches the road beyond the lip.
+      // Keep the two pools distinct even with the stop lamps at full power.
+      float across=abs(v.x);
+      float gap=(across-optic.x-.051*behind)/(.269+.046*behind);
+      float along=behind/optic.y-.76;
+      float pool=1./(1.+gap*gap+.47*along*along);
+      float wash=pool*pool*smoothstep(.06,.37,across);
+      // Project each wet streak towards the eye. The mirror pass handles
+      // the lens image, so only scatter a broken band over the aggregate.
+      vec3 toEye=cameraPosition-origin;
+      float backView=-dot(toEye,lampDir)-optic.z;
+      float t=clamp((-v.y-optic.z)/max(.1,backView),0.,.55);
+      float u=abs(v.x-t*dot(toEye,lampSide))-optic.x*(1.-t);
+      float broken=u+.132*(fine.g+stone.b-1.);
+      float smear=(1.-smoothstep(.026,.235,abs(broken)))*smoothstep(.3,2.1,backView);
+      smear*=water*(.37+.76*fine.g+.44*stone.r)*(1.-smoothstep(.66,4.6,behind));
+      float clear=smoothstep(.012,.35,behind)*(1.-smoothstep(3.,4.6,behind));
+      rgb+=vec3(1.,.028,.009)*(.042+.235*body.z)*(.35+.65*damp)*clear*(.68*wash+.49*smear);
+      if(body.w>.5){
+        // Separate white reflectors on the Tobi stacks, Ibis badge and
+        // Aster lower lenses. The bumper cuts off the beam near the car.
+        vec3 lamp=dims.x<${compact}?vec3(.657,.553,1.738):dims.x>${wide}?vec3(.249,.695,2.05):vec3(.378,.628,2.194);
+        float r=-v.y-lamp.z;
+        float q=(across-lamp.x-.093*r)/(.31+.31*r);
+        float l=r/lamp.y-1.65;
+        float poolR=1./(1.+q*q+.16*l*l);
+        float lineR=abs(v.x-t*dot(toEye,lampSide))-lamp.x*(1.-t)+.14*(fine.g+stone.r-1.);
+        float scatter=(1.-smoothstep(.02,.26,abs(lineR)))*water*smoothstep(.3,1.9,backView);
+        rgb+=vec3(.154,.17,.173)*clear*(poolR*poolR+.47*scatter*(.33+fine.g));
+      }
+    }
     rgb*=tyreFoot(v,dims.x);
   }
   gl_FragColor=vec4(freewayFog(max(vec3(.0007),rgb),P),1.);

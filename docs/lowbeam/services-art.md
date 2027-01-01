@@ -29,7 +29,7 @@ SECTION     back wall    post and haunch         driving lane     camera
 
 PLAN       −34 m                  −14.4 m        0        +14.4 m
          ╔═════╗                 ┌─────────────────────────────┐  −16
-         ║ ◉▼◉ ║                 │ ▥ pit      □ shop   ≡ rear  │
+         ║ ◉▼◉ ║                 │ ▥ parts    □ shop   ≡ rear  │
          ║ FUEL║                 │   01         02       03    │  −12
          ╚═════╝                 │            ┌────┐           │
           blade        →         │            └────┘         → │  −9.2
@@ -39,14 +39,53 @@ PLAN       −34 m                  −14.4 m        0        +14.4 m
 
 The 4.28 m coupe sets the scale. Check both sightlines from the carriageway at x ≈ −4 m. Keep shelving, shutter and counter legible past the car at x = −9.2 m without putting a post in front of it. At the most outboard driving centre of −10.6 m an Ibis body reaches −11.51 m. The earlier pump-face estimate of −11.3 m falls inside that envelope. Keep solid fixtures and kerbs behind −11.65 m, use the space beyond the pumps for the service room and keep the apron open under both rows of lights. The totem has its own footing 34 m before the stop. The road team owns the surface, puddles and lamp pools. The signage layer gives advance notice.
 
+## The night shift at the counter
+
+From the driving lane the bright band is for the petrol pumps. The cashier gets a smaller pool of amber light. Beyond the glass a cool, shallow case picks up a second set of highlights. Seen slowly past pump 03 the tea bottles should have shoulders, the coffee should look like the poster and a customer should be able to reach the coin slot.
+
+The [Hyogo school machine, page 1](https://www.dydo.co.jp/news/news_file/file/20221013_02.pdf#page=1) shows the way a display steps back behind the selectors, with a dedicated opening below. This study borrows the arrangement and changes the housing, artwork, stock and lighting to suit NIGHT OWL. These are fixed display samples. The stop still works through dispenser 02.
+
+```
+FRONT, from the lane             RIGHT SECTION, looking along the rows
+       ← 1.29 m →                     wall    light under next rail
+    ╭───────────────────╮               │   ┌───────────┬───┐
+    │    C O L D        │               │   │       ▬▬▬ │   │
+    │ ╭╮╭╮╭╮╭╮╭╮╭╮╭╮╭╮ ▕│               │   │      ▄    ┃   │
+    │ ▥▥▥▥▥▥▥▥▥▥▥▥▥▥ ▕│               │   │     ╭┴╮   ┃   │   483 mm
+    │ · · · · · · · · ▕│               │   │     │ │   ┃   │   per rail
+    │ ▯ ▯ ▯ ▯ ▯ ▯ ▯ ▯ ▣│ coin         │   │     ╰─╯   ┃   │
+    │ · · · · · · · · ▤│ return       │   ├───────────┻─┐ │
+    │ ▥ ▥ ▥ ▥ ▥ ▥ ▥ ▥ ▕│               │   └─────────────╡◉│   switch
+    │ · · · · · · · · ▕│               │                 └─┘
+    │ ┌───────────┐  ≡ │               │  < cabinet >   <guard>    car
+    ╰─┴───────────┴────╯               └──────────────────────────────
+      ▀             ▀                  −13.62 m          −12.8 m  −9.2 m
+
+PLAN, driving →                                  BACK, from the kerb
+    ┌──────────────┬───────────┬───┬─────┐       roof and two fan boxes
+    │ shutter      │ stockroom │   │case │       ┌───────────────────┐
+    │   tyres      │till ▯ cups│ ↷ │ ▤ ▤ │       │ vent   ribs  vent │
+    └──────────────┴───────────┴───┴─────┘       └───────────────────┘
+          01          02             03          unbroken siding
+             ↗ ST-05             ↗ ST-06 ↖
+    ────────→          coupe        ← reversing
+```
+
+The cast plinth tops out at 164.5 mm. The cabinet stands on two feet. Keep the selector faces and return behind the nearest yellow tube. Set the counter on its existing 1.15 m high sill, glaze the sides and leave a serving gap at the till. The door needs a threshold, a left hinge, a clear opening behind the glass and a pull fastened twice to the right stile. Take a second look underneath the lamps and along the right jamb from the air reel. Check both sides of the carriageway and compare the same stock through the guard at ST-06.
 
 ## What the driver sees
 
-Each entry in the [fuel site list](../../src/prototypes/lowbeam/freeway/service-sites.ts) gets two pieces. A [freestanding sign](../../src/prototypes/lowbeam/freeway/stations/canopy.ts) stands on the left, 34 m before the stop. Both faces carry the owl, fuel mark, 24h panel, route number and site name. The small green panel below reads セルフ. The second piece is the forecourt. Gold and mint bands continue around the clipped roof corners. Its end panels face arriving traffic. A long lamp box faces the through lanes. The sign and the roof each take their own grade from the road.
+Each of the 13 names in the [fuel site list](../../src/prototypes/lowbeam/freeway/service-sites.ts) has a stop on each carriageway. All 26 forecourts have two pieces. A [freestanding sign](../../src/prototypes/lowbeam/freeway/stations/canopy.ts) stands on the left, 34 m before the stop. Both faces carry the owl, fuel mark, 24h panel, route number and site name. The small green panel below reads セルフ. The second piece is the forecourt. Gold and mint bands continue around the clipped roof corners. Its end panels face arriving traffic. A long lamp box faces the through lanes. The sign and the roof each take their own grade from the road.
 
 Three [dispenser islands](../../src/prototypes/lowbeam/freeway/stations/pump.ts) sit 7.34 m apart. The car stops opposite number 02. Each has a backlit LCD, card reader, receipt mouth and two [working holsters](../../src/prototypes/lowbeam/freeway/stations/handles.ts). A gold fuel nozzle with an alloy nose, ribbed grip, curved guard, trigger, ferrule and swivel hangs beside a mint pneumatic impact wrench. The wrench has a stepped steel anvil, a vented motor casting, a ribbed grip and a brass air fitting. The two hose loops hang at different depths and return to the illuminated crown through hexagonal unions. The [tubing](../../src/prototypes/lowbeam/freeway/stations/stock.ts) sweeps a ring down the curve and transports its normal across each bend.
 
-The [service booth](../../src/prototypes/lowbeam/freeway/stations/booth.ts) has a lit night window, register, stacked supplies, coffee counter and split curtain. On the approach side are a sectional shutter, tyre dolly and extinguisher. On the exit side are a glazed door, chilled drinks and an air hose with a pressure gauge. The back wall, cooler vents and roof parapet are closed for photo views.
+The [service booth](../../src/prototypes/lowbeam/freeway/stations/booth.ts) has a parts store behind pump 01. The shutter has lift handles, runners and a rubber bottom seal. There is no driveway through the pump. A tyre dolly and extinguisher sit to its right. On the exit side the route badge and name project over the cooler on two steel supports. At 02 a dark green header fills the gap behind the pump hood. The painted centre stop on the apron stays visible as 01 passes the camera.
+
+Behind the [night window](../../src/prototypes/lowbeam/freeway/stations/counter.ts) the last receipt curls out beside the register. The open section of sash above the change tray faces the clerk. Twin supply racks, a hotplate, cups and a brewer fit behind it. The curtain folds over the rail. The side door has a pull, hinges, a kick plate and a clear view into the stockroom. For the door, sash and cooler the shader tests where the eye ray crosses the glass. That point receives the reflection, while real stock behind the glass moves in perspective. This avoids extra transparent draws and depth sorting.
+
+The [vending cabinet](../../src/prototypes/lowbeam/freeway/stations/cooler.ts) has three rails with eight samples each. Tinted sencha and oolong bottles have neck rings and screw caps. The shorter coffees have a wide shoulder and the cans have a recessed top and tab. The bottom rail carries hot drinks. A row of oval selectors sits below each set of prices, with one red sold-out key. The front has a return lever, coin slot, note reader, change cup and low pickup flap. All are scenery. A twelve-sided sleeve carries each print around to its back seam. The first three designs come from the [quay packaging](../../src/prototypes/lowbeam/on-foot/labels.ts). The two house coffees, two teas and Tide soda share the station sheet with the prices. No packaging texture goes to the GPU separately.
+
+Look for three supply deliveries. Tyres use gold tags, oil uses pale green and filters use orange. The sticker on the shutter matches the stockroom and short canopy ends. Opposite sites have different deliveries, shelf order and roof repairs. Each machine moves samples, prices and switches together by two slots per delivery. The taped roof patch moves by whole standing seams. All three arrangements use one shared set of buffers and a fixed number per site.
 
 The [printed sheet](../../src/prototypes/lowbeam/freeway/stations/print.ts) combines a custom italic stencil, an owl built from cut shapes, a fuel pictogram, hand-drawn katakana, pump instruments, coffee posters and a strip for each location. Door, pump, totem and canopy use the same `bird(p,x,y,size)` drawing. The exposed enamel carries an extra printed layer of contact shadows, rubbed edges and small chips. The wear follows the folded edge, the display surround, the card reader and the pair of sockets. Local names and route codes come directly from the network and its site list. The physical display shows zero between customers. At a stop the [service controls](../../src/prototypes/lowbeam/freeway/service.ts) take over the readings and the paper receipt.
 
@@ -85,7 +124,7 @@ Only the indicator lenses on machine 02 at the selected site can light up. Fuel 
 
 ## Cost and ownership
 
-Call `prepareStations()` with the other freeway jobs. It yields between sign, forecourt and artwork. `createStations(scene, grain)` takes ownership of the prepared buffers and canvas. A synchronous call can also finish an in-flight build. The 13 sites share two sets of vertex and index buffers and one 1,536 × 1,360 RGBA sheet, about 10.6 MiB including mipmaps. Each location has its own name offset. One opaque draw per visible piece includes the printed panels. Fine hardware sits at the end of the index buffer, so distant views can omit it by shortening the draw range.
+Call `prepareStations()` with the other freeway jobs. It yields between sign, forecourt and artwork. `createStations(scene, grain)` takes ownership of the prepared buffers and canvas. A synchronous call can also finish an in-flight build. The 26 directional sites share two sets of vertex and index buffers and one 1,536 × 1,360 RGBA sheet, about 10.6 MiB including mipmaps. Each instance has a name offset and a delivery selection. The original canvas size is unchanged. One opaque draw per visible piece includes the printed panels. Fine hardware sits at the end of the index buffer, so distant views can omit it by shortening the draw range.
 
 | Quality | Fine hardware | Selection radius |
 | --- | ---: | ---: |
@@ -95,7 +134,31 @@ Call `prepareStations()` with the other freeway jobs. It yields between sign, fo
 
 Selection uses camera distance to a point 10 m upstream of the stop. Three.js culls sign and forecourt separately. The road owns the grain texture and the surface lighting. Disposing the layer detaches both pieces, releases the geometries, materials and artwork, and shrinks the backing canvas.
 
-The two sets of shared attributes and indices occupy 1,939,000 bytes. A near building takes one draw with 27,240 triangles. Its independently culled sign adds 460. At distance the two pieces together take 4,812 triangles. A separate site can share the view, as it did at Customs Cut. The 39 sampled views across all 13 stops submitted one to three draws in total. The layer submitted none with the camera outside its selection radius.
+### Paired-road handover
+
+The [incoming model](../../lowbeam.local/owl-polish/before/report.json) used 1,939,000 bytes. The [first detailed pass](../../lowbeam.local/owl-polish/pass1/report.json) used 2,110,408 bytes across the two shared buffer sets. The forecourt rose from 27,240 to 31,872 near triangles. The 460-triangle totem stayed the same. Both retained 16-bit indices. The extra stock and glazing fit the same sheet and draw count. The 896 × 1,536 source canvas for the quay labels is released immediately after copying. Allow 5.25 MiB of temporary RGBA storage for that copy.
+
+Allow about 2.17 MB for the final shared geometry and 33,000 near triangles per building plus the sign. This is a budget based on the measured pass and the subsequent fittings. The private TypeScript check passed after the last geometry edits. No final GPU timing was collected. The earlier figures below describe the original single-direction kit.
+
+| High, 1,440 × 810 | Before | First detailed pass |
+| --- | --- | --- |
+| Market Slip | [Approach](../../lowbeam.local/owl-polish/review/before-approach.jpg) | [Approach](../../lowbeam.local/owl-polish/review/after-approach.jpg) |
+| Centre stop | [Parked](../../lowbeam.local/owl-polish/review/before-parked.jpg) | [Parked](../../lowbeam.local/owl-polish/review/after-parked.jpg) |
+| Pump 02 | [Service](../../lowbeam.local/owl-polish/review/before-service.jpg) | [Service](../../lowbeam.local/owl-polish/review/after-service.jpg) |
+| ST-01 | [Approach side](../../lowbeam.local/owl-polish/review/before-ST-01.jpg) | [Approach side](../../lowbeam.local/owl-polish/review/after-ST-01.jpg) |
+| ST-03 | [Soffit](../../lowbeam.local/owl-polish/review/before-ST-03.jpg) | [Soffit](../../lowbeam.local/owl-polish/review/after-ST-03.jpg) |
+| ST-05 | [Night window](../../lowbeam.local/owl-polish/review/before-ST-05.jpg) | [Night window](../../lowbeam.local/owl-polish/review/after-ST-05.jpg) |
+| ST-06 | [Cabinet](../../lowbeam.local/owl-polish/review/before-ST-06.jpg) | [Cabinet](../../lowbeam.local/owl-polish/review/after-ST-06.jpg) |
+
+The [matched run](../../lowbeam.local/owl-polish/review/report.json) held wetness at 0.79, exposure at 0.85 and the clock at 8 s. Both directions were present. Nine of nine rays reached 02’s number in each approach, parked and service check, including the [other quarter](../../lowbeam.local/owl-polish/review/after-parked-front.jpg). [Both jobs](../../lowbeam.local/owl-polish/review/after-complete.jpg) lit the local pair while the opposite pair remained off. The cabinet’s weakest angle was past the guard beside 03. Compare the [low view](../../lowbeam.local/owl-polish/pass1/aisle.jpg), [caps](../../lowbeam.local/owl-polish/pass1/caps.jpg) and [pickup flap](../../lowbeam.local/owl-polish/pass1/coins.jpg). Both rendering passes ended with zero recorded GL errors and no retained textures or geometries.
+
+The final fittings postdate those frames. The name now projects on two brackets above 03. The shutter identifies a parts store. The shelf skins meet at different depths, the receipt clears the mullion, the door has an inside pivot and the stockroom light is recessed. Access hatches and the replacement roof sheet distinguish the canopy ends. The remaining checks are the whole name at 1,720 × 720 past 03, the new shutter angle, [shelf and door clearance](../../lowbeam.local/owl-polish/fit.ts), live controls and the [paired-site audit](../../lowbeam.local/owl-polish/audit.ts). An initial check on the incoming model found a 43.6 mm offset at Ferry Rise between a rigid roof lens and the road-following emitter plan. The lamp geometry, road emitters and pump positions are unchanged. A full before/after comparison of the 364 positions is outstanding.
+
+For the three deliveries use Market Slip on link 37 at 930 m, West Terminal on 5 at 820 m and Cape Zinc on 16 at 4,140 m. The matching reverse Cape Zinc site is on 70. For ST-06 put the eye at `link.at(s+5.22,-10.35,1.56)` and target `link.at(s+5.85,-12.93,1.4)`, with a 47° vertical field of view.
+
+### Historical baseline on 13 sites
+
+The two sets of shared attributes and indices occupied 1,939,000 bytes. A near building takes one draw with 27,240 triangles. Its independently culled sign adds 460. At distance the two pieces together take 4,812 triangles. A separate site can share the view, as it did at Customs Cut. The 39 sampled views across all 13 stops submitted one to three draws in total. The layer submitted none with the camera outside its selection radius.
 
 | Isolated view | Quality | Market Slip | Cape Zinc |
 | --- | --- | ---: | ---: |
@@ -108,7 +171,7 @@ The [timing report](../../lowbeam.local/freeway-gates/pumpAudit/report.json) use
 
 Median update time ranged from 0.25 to 1.5 μs. The run measured 517.4 ms of elapsed preparation including scheduled yields, then 1.0 ms to add the layer. The Cape Zinc approach had one 417.80 ms outlier on the fifth query. The other four samples of the identical view measured 0.041 to 0.048 ms. The test cannot isolate the cause of that stall on the shared machine. These figures describe the isolated layer on this desktop, with no guarantee of frame pacing or phone performance.
 
-## Verification
+### Historical verification on 13 sites
 
 The [13-site audit](../../lowbeam.local/freeway-gates/pumpAudit/report.json) used the final service locations on the 54-link network. The nearest solid edge lies at x = −11.7625 m. An Ibis driven straight at the outer limit has 252.5 mm between the body and this edge. The outer wall fixtures leave 504 mm to the kerb. Intersecting the sloping knees with the x = −11.65 m plane gives at least 3.704 m of vertical clearance over the vehicle envelope.
 

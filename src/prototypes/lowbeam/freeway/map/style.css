@@ -36,7 +36,7 @@
   gap:12px;min-height:47px;padding:2px 12px 2px var(--edge);background:#0a1522;
 }
 .lb-game .lb-map-position>div {display:flex;align-items:center;gap:10px;min-width:0}
-.lb-game .lb-map-position>div:first-child svg {fill:var(--lb-accent);color:var(--lb-accent);transform:rotate(25deg)}
+.lb-game .lb-map-position>div:first-child svg {fill:var(--lb-accent);color:var(--lb-accent)}
 .lb-game .lb-map-position b,.lb-game .lb-map-turn b {
   font:700 13px/1.05 var(--type);padding:3px 6px;border:1px solid #a5bdc7;
   border-radius:3px 3px 7px 7px;color:#eaf5fa;background:#204253;
@@ -155,9 +155,6 @@
 .lb-game .lb-map-activity svg {color:var(--lb-accent)}
 .lb-game .lb-map-activity>div>span {display:block;font-size:13px}
 .lb-game .lb-map-activity strong {font-weight:700;color:var(--lb-text)}
-.lb-game .lb-map-activity .lb-map-touch,.lb-game .lb-map[data-input="touch"] .lb-map-arrival {display:none}
-.lb-game .lb-map[data-input="touch"] .lb-map-touch {display:block}
-.lb-game .lb-map-activity .lb-map-touch {padding-right:8px;border-right:1px solid var(--hair)}
 .lb-game .lb-map-turn {
   display:flex;align-items:center;gap:7px;padding:10px 16px;min-height:43px;
   font-size:14px;background:#123031;color:#e8fff6;
@@ -278,10 +275,12 @@
 @container lowbeam (max-width:443px) or (max-height:510px) {
   .lb-game .lb-map-meter {display:none}
 }
+@container lowbeam (max-width:400px) {
+  .lb-game .lb-map-head>div span span {display:none}
+}
 @container lowbeam (max-width:380px) {
   .lb-game .lb-map-head {gap:7px}
-  .lb-game .lb-map-head>div {font-size:10px;gap:5px}
-  .lb-game .lb-map-head>div span {display:none}
+  .lb-game .lb-map-head>div {font-size:10px;letter-spacing:0;gap:4px}
   .lb-game .lb-map-head h2 {white-space:nowrap}
   .lb-game .lb-map-position strong {font-size:14px}
   .lb-game .lb-map-position>div:first-child svg {display:none}
@@ -303,7 +302,7 @@
 @container lowbeam (max-height:457px) and (min-width:541px) {
   .lb-game .lb-map-lcd {--edge:8px;grid-template-columns:clamp(210px,34cqw,272px) minmax(0,1fr)}
   .lb-game .lb-map-rail {display:flex;flex-direction:column;position:static;z-index:auto}
-  .lb-game .lb-map-ticket {flex:1;grid-template-rows:minmax(0,1fr) auto auto}
+  .lb-game .lb-map-ticket {flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
   .lb-game .lb-map-head {padding:7px var(--edge)}
   .lb-game .lb-map-head h2 {font-size:19px;margin-bottom:3px}
   .lb-game .lb-map-head>div {font-size:10px;gap:5px}
@@ -325,12 +324,19 @@
 @container lowbeam (max-height:365px) and (min-width:541px) {
   .lb-game .lb-map-preview small {display:none}
   .lb-game .lb-map .lb-map-preview {padding-bottom:5px}
-  .lb-game .lb-map-head h2 {font-size:17px}
-  .lb-game .lb-map-head {padding:5px 8px}
+  .lb-game .lb-map-head h2 {font-size:17px;margin-bottom:1px}
+  .lb-game .lb-map-head {padding:4px 8px}
   .lb-game .lb-map-turn {min-height:28px;padding-block:4px}
 }
 @container lowbeam (max-height:457px) and (max-width:670px) {
   .lb-game .lb-map-position>div:first-child:has(+ .lb-map-gps:not([hidden])) strong {display:none}
+}
+@container lowbeam (max-height:457px) and (min-width:541px) and (max-width:670px) {
+  /* Fit the longest single-word exit, Breakwater, and its range
+     without pushing the directions under the map. */
+  .lb-game .lb-map-turn {padding-inline:6px;gap:3px}
+  .lb-game .lb-map-turn b {padding-inline:4px}
+  .lb-game .lb-map-turn span {font-size:12px}
 }
 .lb-game:has(> [data-tuning-panel]) .lb-map-position {padding-right:80px}
 @container lowbeam (max-height:457px) {

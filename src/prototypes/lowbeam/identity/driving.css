@@ -259,6 +259,38 @@
  .lb-game[data-screen="drive"] .lb-status {top:max(15%,calc(152px + env(safe-area-inset-top)))}
 }
 
+/* On a short windscreen the receiver doubles as the message display.
+   Align the readout with the keys so the road centre stays open. */
+@container lowbeam (max-height:500px) and (aspect-ratio>1) {
+ .lb-game[data-screen="drive"] .lb-status {
+  top:calc(var(--lb-edge-y) + 50px);right:calc(var(--lb-editor,0px) + var(--lb-edge-x));
+  left:auto;transform:none;width:max-content;max-width:min(43cqw,223px);font-size:11px;
+  line-height:1.12;letter-spacing:.035em;text-align:right;padding:4px 7px;
+ }
+ .lb-game[data-screen="drive"]:has(.lb-collect:not([hidden])) .lb-status {top:calc(var(--lb-edge-y) + 84px)}
+}
+
+/* On the shortest displays the fuel strip already occupies the entire
+   second row. Illuminate the selected key itself for the acknowledgement. */
+@container lowbeam (max-width:680px) and (max-height:500px) {
+ .lb-game[data-screen="drive"] .lb-status[data-receiver] {
+  clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap;
+ }
+ .lb-game:has(.lb-status[data-receiver="camera"]:not(:empty)) .lb-tools [data-act="camera"],
+ .lb-game:has(.lb-status[data-receiver="radio"]:not(:empty)) .lb-tools [data-act="radio"] {
+  --readout:block;
+  --legend:none;
+  --lamp:var(--lb-phosphor);
+  background:linear-gradient(#0a2422,#081310);
+ }
+ .lb-game .lb-tools [data-readout] .lb-legend {display:var(--legend,block)}
+ .lb-game .lb-tools .lb-commands [data-readout]::before {
+  content:attr(data-readout);display:var(--readout,none);order:2;
+  font:700 10px/1 var(--lb-mono);letter-spacing:-.035em;grid-column:1/-1;
+  color:var(--lb-phosphor);text-shadow:0 0 5px #6cfec674;
+ }
+}
+
 /* The touch-only grips straddle the switch. Changing the available stop
    never changes the steering and brake positions under the player's hand. */
 .lb-hands {

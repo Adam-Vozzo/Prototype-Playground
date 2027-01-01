@@ -1,8 +1,9 @@
 import { DoubleSide, MeshBasicMaterial, type BufferAttribute, type Group, type Material } from 'three'
 import { abs, chrome, gloss, hide, rubber, satin, shadow } from './finishes'
 import { Parts, signedPow, tau, type Finish, type Point } from './geometry'
-import { ibisAtlas, ink, sweep } from './ibis-print'
+import { ibisAtlas, ibisRadio, ink, sweep } from './ibis-print'
 import { saddle } from './ibis-shell'
+import { uploadInk } from './tuner'
 import type { CockpitState } from './index'
 
 const warm:Finish = [0xa9927e,.31,1.16,.12]
@@ -13,6 +14,7 @@ const stencil:Finish = [0xffffff,0,0,0,.21]
 const zero:Point = [0,0,0]
 const cluster:Point = [0,-267,-662], tilt:Point = [-.361,0,0]
 const centre:Point = [-47,0,0]
+const gearWindow:Point = [23.7,46.4,13.5]
 const radius = 69
 
 function stamp(p:Parts,f:Finish,x:number,y:number,z:number,w:number,h:number,map:typeof ink.face) {
@@ -47,6 +49,12 @@ function binnacle(body:Parts,cover:Parts) {
     body.block(abs,[80,4,-2],[106,92,17],10,5)
     body.block(gloss,[80,4,6],[101,84,4],6,1.6)
     body.block(shadow,[80,4,7],[99,82,4],5,1)
+    // Bridge the bezels above the column. Low-speed steering used to put
+    // the left spoke directly across the gear at the foot of the tach.
+    body.at(gearWindow,zero,()=>{
+      body.block(anodised,[0,0,-12.6],[21,28,24],6,1.3)
+      body.block(shadow,[0,0,-.84],[18.4,25.5,1.3],3,.5)
+    })
     for (const side of [-1,1]) {
       body.turn(anodised,[side*147,-17,-13],[[5,0],[4,17],[4.4,18],[4.4,23],[3.6,24],[0,24]],16)
       body.turn(rubber,[side*147,-17,10],[[3,1],[2.7,1.6],[0,1.6]],16)
@@ -55,9 +63,10 @@ function binnacle(body:Parts,cover:Parts) {
   cover.at(cluster,tilt,()=>{
     cover.at(centre,zero,()=>{
       cover.skin(52,4,gloss,(u,v)=>[radius*v*Math.cos(tau*u),radius*v*Math.sin(tau*u),11+5*(1-v*v)],
-        (u,v)=>[.5+.5*v*Math.cos(tau*u),.5+.5*v*Math.sin(tau*u)])
+        (u,v)=>[.5+.5*v*Math.cos(tau*u),.5+.5*v*Math.sin(tau*u)],undefined,true)
     })
     cover.skin(8,5,gloss,(u,v)=>[31+98*u,-36+80*v,10.4+6*u*(1-u)+4*v*(1-v)])
+    cover.at(gearWindow,zero,()=>cover.skin(4,3,gloss,(u,v)=>[17*(u-.5),24*(v-.5),.3+1.5*u*(1-u)]))
   })
 }
 
@@ -66,28 +75,36 @@ function vent(body:Parts) {
   body.turn(anodised,zero,[[39,5],[38,7],[35,7],[34,5],[33,2]],40)
   body.turn(warm,zero,[[38,7],[37,7.6],[36.3,7]],40)
   body.turn(shadow,zero,[[33,3],[32,-6],[0,-6]],36)
+  // Follow the inside of the circular socket along both the leading edge
+  // and the return of each blade. The back bank can be seen between them.
+  const lip=[[2.9,-4.7],[-.62,1.52],[-1.58,2.25],[-2.68,1.91],[-3,-2.1]]
+  const reach=(y:number)=>Math.sqrt(32.7**2-y*y)
   for(let i=-3;i<=3;i++) {
-    const y=i*8.4, w=Math.sqrt(32*32-y*y)
-    body.quad(abs,[-w,y-2,2],[w,y-2,2],[w,y+3,-5],[-w,y+3,-5])
-    body.rod(i===0?anodised:abs,[-w,y-2,2],[w,y-2,2],1.35,1.35,5)
-    if(i%2===0) body.rod(gasket,[y,-w,-3],[y,w,-3],1.2,1.2,4)
+    const y=i*8.4
+    body.skin(1,4,i===0?anodised:abs,(u,v)=>{
+      const [rise,z]=lip[Math.round(v*4)]
+      return [(2*u-1)*reach(y+rise),y+rise,z]
+    },undefined,(_,v)=>.31+.69*Math.sin(v*Math.PI))
+    if(i%2===0) body.rod(gasket,[y,-reach(y),-3],[y,reach(y),-3],1.2,1.2,4)
   }
   body.block(gloss,[3,-1,3.5],[16,10,7],3,1.9)
   body.block(satin,[3,-.5,7.1],[11,1.4,1])
+  for(let i=-1;i<=1;i++)body.rod(abs,[i*3+3,-4.5,7],[i*3+3,-2,7],.47,.47,4)
 }
 
 const gasket:Finish=[0x22242a,.62,.2,.39]
-function stack(body:Parts,print:Parts) {
+function stack(body:Parts,print:Parts,cover:Parts) {
   const position:Point=[-342,-268,-578], angles:Point=[-.366,.383,-.008]
   body.at(position,angles,()=>{
     // Raised console bridge with two deep swivelling eyeball vents, the
-    // hazard key between them and a separate narrow climate controller.
+    // hazard key between them and the tuner above the climate controller.
     body.block(saddle,[0,-91,-50],[237,319,103],38,17)
     body.block(hide,[0,-86,-26],[220,302,67],32,14)
     body.block(rubber,[0,-74,5],[208,266,12],26,4)
     body.block(anodised,[0,-71,10],[202,257,7],24,3)
     for (const s of [-1,1]) {
-      body.at([s*53,2,16],[0,-s*.056,s*.107],()=>vent(body))
+      // Even the yawed edge of the dark backing clears the bridge at z=13.5.
+      body.at([s*53,2,23],[0,-s*.056,s*.107],()=>vent(body))
       body.rail(saddle,t=>[s*(109-5*t),-180+211*t,-2-2*t],2.5,10)
     }
     body.block(gloss,[0,3,15],[21,37,8],9,2)
@@ -104,17 +121,18 @@ function stack(body:Parts,print:Parts) {
       }
       body.block(chrome,[x+s*4,-56,39],[1.6,4,1])
     }
-    body.block(abs,[0,-91,21],[153,12,6],3,1)
+    for(let i=0;i<6;i++)body.block(abs,[(i-2.5)*24,-91,21],[22.5,14,6],2,1)
     body.block(gloss,[0,-140,15],[188,66,9],5,2)
     body.block(shadow,[0,-124,19],[142,22,5],3,1)
-    for (let i=0;i<6;i++) body.block(abs,[(i-2.5)*24,-150,23],[22.5,17,8],3,1.6)
+    body.block(abs,[0,-150,23],[153,17,8],3,1.6)
+    body.block(shadow,[0,-184,14],[146,20,6],3,1)
   })
   print.at(position,angles,()=>{
     stamp(print,soft,0,4,24.3,13,13,ink.hazard)
-    stamp(print,soft,0,-65,21.3,105,25,ink.climate)
-    stamp(print,soft,0,-91,24.2,146,8,ink.scale)
-    stamp(print,stencil,0,-124,21.7,131,20,ink.cassette)
-    for(let i=0;i<6;i++) stamp(print,soft,(i-2.5)*24,-150,27.3,14,14,ink.key(i))
+    stamp(print,soft,0,-124,21.7,105,20,ink.climate)
+    stamp(print,soft,0,-150,27.3,146,8,ink.scale)
+    stamp(print,stencil,0,-184,17.3,131,15,ink.cassette)
+    for(let i=0;i<6;i++) stamp(print,soft,(i-2.5)*24,-91,24.2,12,12,ink.key(i))
   })
   for(const [x,y,z,angle] of [[285,-289,-516,-.244],[-939,-287,-546,.18]]) {
     body.at([x,y,z],[-.195,angle,0],()=>{
@@ -125,6 +143,7 @@ function stack(body:Parts,print:Parts) {
   const badge:Point=[-597,-305,-581], rotation:Point=[-.21,.19,0]
   body.at(badge,rotation,()=>body.block(gloss,zero,[123,29,13],6,3))
   print.at(badge,rotation,()=>stamp(print,stencil,0,0,6.7,112,25,ink.panel))
+  return ibisRadio.install(print,soft,cover,position,angles,[0,-65,21.3],105,25)
 }
 
 function stalks(body:Parts,print:Parts) {
@@ -146,9 +165,9 @@ export function ibisInstruments(frame:Group,body:Parts,crystal:Material) {
   const hot=new MeshBasicMaterial({vertexColors:true,side:DoubleSide,fog:false})
   const print = new Parts(), cover = new Parts()
   binnacle(body,cover)
-  stack(body,print)
   stalks(body,print)
-  cover.mesh(frame,crystal,'Ibis / convex tach and smoked display','glass')
+  const tune=stack(body,print,cover)
+  cover.mesh(frame,crystal,'Ibis / convex tach and smoked display','crystal')
 
   const pointer = new Parts()
   pointer.block([0x4a140d,0,0,0],[0,-10,0],[8,22,1.4],2)
@@ -167,7 +186,7 @@ export function ibisInstruments(frame:Group,body:Parts,crystal:Material) {
   print.at(cluster,tilt,()=>{
     print.disc(luminous,centre,radius,ink.face,72)
     stamp(print,luminous,80,4,9.2,98,78,ink.screen)
-    first=stamp(print,luminous,centre[0],-29,.35,16.3,24.2,ink.gear[1])
+    first=stamp(print,luminous,...gearWindow,15.9,23.5,ink.gear[1])
     for(let i=0;i<3;i++) stamp(print,luminous,43.9+i*22.1,4.9,9.45,20.2,33.5,ink.digit[10])
     for(let i=0;i<boostCount;i++) stamp(print,luminous,60.8+3.85*i,-19.1,9.45,2.85,5.4,ink.diode[0])
     for(let i=0;i<shiftCount;i++) stamp(print,luminous,56+10.4*i,34.6,9.45,8.6,3.6,ink.diode[0])
@@ -183,6 +202,7 @@ export function ibisInstruments(frame:Group,body:Parts,crystal:Material) {
   let lastGear=-1, lastSpeed=-1, lastBoost=-1, lastShift=-1, load=0
   let lastUnits=-1, lastHot=-1, lastDemand=0
   function update(dt:number,state:CockpitState) {
+    tune(uv,state)
     const {rpm,throttle,gear,boost}=state
     needle.rotation.z=-sweep(rpm)
     const units=state.units?1:0, hot=state.hot?1:0
@@ -217,9 +237,7 @@ export function ibisInstruments(frame:Group,body:Parts,crystal:Material) {
     lastSpeed=speed
     lastBoost=pressure
     lastShift=lamps
-    uv.clearUpdateRanges()
-    uv.addUpdateRange(first*2,(unitSlot+2)*8)
-    uv.needsUpdate=true
+    uploadInk(uv,first,first+(unitSlot+2)*4)
   }
   return {update,dispose(){mask.dispose();hot.dispose();map.dispose()}}
 }

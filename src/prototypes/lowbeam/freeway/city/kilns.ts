@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { Block } from '../../harbour/geometry.ts'
-import { output, SHED, type RGB, type V } from '../../harbour/surfaces.ts'
+import { dye, output, SHED, type RGB, type V } from '../../harbour/surfaces.ts'
 import { arc, sodium } from '../../harbour/water.ts'
 import { MILL, SHIOJI, sign } from '../../harbour/signs.ts'
 import { yard } from './shore.ts'
 import type { Blocks } from './blocks.ts'
+import { bayFloor, loadingBay } from './loading.ts'
 
 const coal: RGB=[.011,.016,.021]
 const iron: RGB=[.059,.066,.069]
@@ -57,6 +58,37 @@ export function cement(b:Block,city:Blocks,x:number,z:number) {
   }
 }
 
+// One continuous lorry lane between the pairs of stanchions. The far side
+// of the cone screens the back of the lane from the lamp on its front lip.
+function hopperLane(b:Block,x:number,z:number,lamp:V,end:number) {
+  const deck=yard+.13, height=lamp[1]-deck,offset=lamp[2]-z
+  const p=(u:number,v:number,y=deck):V=>[x+u,y,z+v]
+  const concrete={style:-2,u:0,v:0,cols:0,rows:0,gain:0}
+  const across=[-9,-7.4,-6.6,-5.4,-4.5,0,4.5,5.4,6.6,7.4,9]
+  const along=[-9,-6.5,-5.5,-3.7,1,4,5.5,6.5,8,11]
+  for(let i=1;i<across.length;i++){
+    const l=across[i-1],r=across[i],u=Math.abs(l+r)*.5
+    function intensity(v:number) {
+      const d2=height*height+u*u+(v-offset)**2
+      const contact=Math.max(0,1-Math.abs(6-u)*.78)*Math.max(0,1.53-Math.abs(6-Math.abs(v)))
+      const open=Math.max(.16,Math.min(1,(v+6.5+u*.38)*.25))
+      return (.014+.062*open*(height*height/d2)**2)*(1-.77*contact)
+    }
+    for(let j=1;j<along.length;j++){
+      const a=along[j-1],c=along[j],light=intensity(c)
+      b.face(p(r,a),p(l,a),p(l,c),p(r,c),dye(arc,light),concrete,intensity(a)/light)
+    }
+  }
+  for(const k of [-1,1]) {
+    const v=k>0?11:-9
+    b.face(p(-9*k,v,yard),p(9*k,v,yard),p(9*k,v),p(-9*k,v),coal)
+  }
+  if(end) {
+    const l=9*end,a=end>0?11:-9,c=2-a
+    b.face(p(l,a,yard),p(l,c,yard),p(l,c),p(l,a),coal)
+  }
+}
+
 // A roof conveyor feeds the covered store. The open end of each hopper
 // is above the loading lane, with four legs carrying the weight past it.
 export function basin(b:Block,city:Blocks,x:number,z:number) {
@@ -67,28 +99,39 @@ export function basin(b:Block,city:Blocks,x:number,z:number) {
     b.face([a,y,v],[c,y,v],[c,y+11,z],[a,y+11,z],iron)
     b.face([c,y,v],[c,y,z-k*21],[c,y+11,z],[c,y+11,z],mineral)
     b.box(u,y-.71,v,94,.78,1.23,coal)
+    // The two outer guides overhang the 94 m wall by 44 cm.
+    for(const end of [-1,1])b.box(u+end*47.18,yard,v-k*.17,.54,6.16,.5,iron)
     for(let i=0;i<7;i++){
-      const r=u-42+i*14
-      b.box(r,yard,v,10.9,6.27,.53,coal)
+      const r=u-42+i*14,power=i%2===0?2.81:0
+      const lamp:V=[r,yard+5.86,v+k*2.79]
+      loadingBay(b,yard,v,k,10.9,6.16,lamp,sodium,power)
+      bayFloor(b,yard,v,k,lamp,sodium,power)
       b.box(r,yard+6.16,v+k*1.37,13.5,.63,3.36,iron,undefined,true)
       b.beam([r,y,v],[r,y+11,z],.43,cream)
-      if (i%2===0)city.lamp([r,yard+5.86,v+k*2.79],sodium,2.81,5.71)
+      if (power)city.lamp(lamp,sodium,power,5.71)
     }
   }
   b.box(u,y+8,z,94,6.41,11,iron,windows(16,1))
   b.box(u,y+14.4,z,95,.66,12,cream)
   for(const i of [0,1,2]) {
     const m=x+32+i*18
+    const lamp:V=[m,yard+14,z+7.13]
+    hopperLane(b,m,z,lamp,i-1)
     for (const k of [-6,6]) for(const s of [-6,6]) {
-      b.box(m+k,yard,z+s,.78,17,.81,iron)
-      b.beam([m+k,yard+6,z+s],[m,yard+16,z+s],.58,iron)
+      b.box(m+k,yard+.13,z+s,1.24,.24,1.31,coal)
+      const paint=s>0?iron:dye(iron,.59)
+      b.beam([m+k,yard+.37,z+s],[m+k,yard+17,z+s],.78,paint,.81,.32,true)
+      b.beam([m+k,yard+6,z+s],[m,yard+16,z+s],.58,paint,.58,.45)
     }
     b.cylinder(m,yard+7,z,1.42,9,hopper,14,8.31)
     b.cylinder(m,yard+16,z,8.31,26,hopper,14)
     for(const r of [16,29,41])b.cylinder(m,yard+r,z,8.57,.66,iron,14)
     b.cylinder(m,yard+42,z,8.31,4,iron,14,1.59)
     b.box(m,yard+46,z,3,.98,3,coal)
-    city.lamp([m,yard+14,z+7.13],arc,3.01,5.12)
+    // A short hood sits against the sloping bin below the stiffening ring.
+    b.box(m,lamp[1]+.09,lamp[2]-.14,1.31,.32,.82,iron,undefined,true)
+    b.box(m,lamp[1]+.01,lamp[2],1.03,.08,.41,dye(arc,.72),undefined,true)
+    city.lamp(lamp,arc,3.01,5.12)
   }
   b.box(x+50,yard+46.94,z,51,2.04,6,oxide,undefined,true)
   b.box(x+75,yard,z,7.84,51,9,iron)

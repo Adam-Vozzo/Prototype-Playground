@@ -38,7 +38,7 @@ export const trackVertex = projection + /* glsl */`
 `
 
 export const trackFragment = light + /* glsl */`
-  uniform vec3 motor;
+  uniform vec4 motor;
   varying vec2 sweep;
   float grain(float x) {
     float a = fract(x * .1473);
@@ -57,26 +57,32 @@ export const trackFragment = light + /* glsl */`
     vec2 grad = vec2(dFdx(sweep.y), dFdy(sweep.y));
     float stepSize = max(.00007, length(grad));
     float gap = (motor.x < .5 ? -up : -down) / stepSize * pixel.y * 810.;
-    float ridge = 1. - smoothstep(1.4, 6.1, abs(gap - 6.1));
+    float pressure = smoothstep(0., .36, abs(sin(6.2831853 * motor.x)));
+    float ridge = pressure * (1. - smoothstep(1.4, 6.1, abs(gap - 6.1)));
     float fresh = step(0., age) * (1. - smoothstep(.045, .34, age));
     if (max(fresh, ridge) < .002 || outside(uv)) discard;
     // A moving pressure ridge and broken, transient lines behind the rubber.
     float u = sweep.x;
-    float wet = noise1(u * 29. + sweep.y * .4);
+    float wet = noise1(u * 29. + sweep.y * .4 + motor.w * 61.);
     float hair = noise1(u * 135. + wet * .54);
     float scratch = smoothstep(.39, .92, hair) * (.26 + .74 * wet);
     float edge = smoothstep(.982, .997, u);
     float front = ridge * (.26 + .45 * hair + .29 * wet);
     float trail = fresh * (.045 + .52 * scratch + .57 * edge);
-    vec2 dir = (motor.x < .5 ? 1. : -1.) * grad / stepSize;
-    vec2 arc = vec2(-dir.y, dir.x);
+    // Only the advancing lip reverses at the crest. Already wiped film
+    // retains its refraction until the rubber actually crosses it again.
+    vec2 normal = grad / stepSize;
+    vec2 dir = (motor.x < .5 ? 1. : -1.) * normal;
+    vec2 arc = vec2(-normal.y, normal.x);
     vec2 offset = pixel * (dir * (5.4 - gap) * ridge * 2.3 + arc * (hair - .48) * 8.7);
     vec3 base = texelFetch(source, ivec2(gl_FragCoord.xy), 0).rgb;
     vec3 streak = exposed(uv + offset, base);
-    vec3 sheen = illumination(uv + dir * .012, 1.8);
+    vec3 sheen = illumination(uv + normal * (down < 0. ? .012 : -.012), 1.8);
     vec3 c = mix(streak, sheen, .32 + .18 * front);
     c += (front * .285 + trail * .082) * sqrt(sheen + .0002);
     float opacity = (front * .86 + trail) * motor.z * motion * (1. - smoothstep(.92, 1., motor.x));
+    vec2 aim = (uv - .5) * vec2(pixel.y / pixel.x, 1.85);
+    opacity *= .61 + .39 * smoothstep(.043, .28, length(aim));
     gl_FragColor = vec4(c, clamp(opacity, 0., .87));
   }
 `

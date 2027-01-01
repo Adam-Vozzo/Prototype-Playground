@@ -10,6 +10,17 @@ export function marquee(canvas: HTMLCanvasElement, place: Place) {
   const line = (ink: string, width: number, d: string) => {
     c.lineWidth = width; c.strokeStyle = ink; c.stroke(new Path2D(d));
   };
+  // Repeat the number boards a driver will meet at the door or pump.
+  function board(number: string, x: number, y: number, light: string) {
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = '#093444'; c.fillRect(-14, -10, 28, 20);
+    c.strokeStyle = light; c.lineWidth = 1.3; c.strokeRect(-13, -9, 26, 18);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '900 16px Arial, sans-serif'; c.fillStyle = light;
+    c.fillText(number, 0, 1, 22);
+    c.restore();
+  }
   let seed = place.id + 84;
   const dice = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const { kind } = place;
@@ -45,6 +56,11 @@ export function marquee(canvas: HTMLCanvasElement, place: Place) {
     fill(coral, 'M326 0H330V4H326ZM230 22H234V26H230Z');
   }
   if (kind === 'meet') {
+    // Look out through the lit arcade towards the suspension bridge.
+    fill(black, 'M204 0H360V76H347V14L221 37Z');
+    fill('#145064', 'M219 21L357 0V12L222 34Z');
+    line(ice, 2, 'M236 34L279 27M296 24L348 15V59');
+    board('07', 326, 24, '#ffc366');
     fill(black, 'M85 106L239 85L245 76L263 73L278 62L312 61L329 71L351 74L356 95L335 99L308 97L232 109Z');
     fill('#5c5174', 'M245 77L278 62L312 61L329 71L351 74L307 74L289 78Z');
     fill(black, 'M259 74L279 64L285 64L278 72ZM283 72L289 64L310 63L323 70Z');
@@ -82,6 +98,7 @@ export function marquee(canvas: HTMLCanvasElement, place: Place) {
     line('#f8ffff', 2, 'M205 54L231 50M270 42L313 35M330 34L355 39');
     line(black, 8, 'M238 55V87M306 39V91');
     line(neon, 1.6, 'M242 55V87M310 39V91');
+    board('02', 312, 47, neon);
     for (const x of [248, 307]) {
       c.save();
       c.translate(x, x === 248 ? 84 : 92);
@@ -99,21 +116,24 @@ export function marquee(canvas: HTMLCanvasElement, place: Place) {
     fill('#182340', 'M229 43L340 49V101L229 95Z');
     line(coral, 4, 'M211 43L248 20L344 28');
     line(cream, 2, 'M216 50L340 56');
-    for (let i = 0; i < 3; i++) {
-      c.fillStyle = kind === 'rest' ? '#f3bc78' : '#354258';
-      c.fillRect(240 + i * 32, 60 + i, 29, 30);
-    }
     if (kind === 'rest') {
+      c.fillStyle = '#f3bc78';
+      for (let i = 0; i < 3; i++) c.fillRect(240 + i * 32, 60 + i, 29, 30);
       line('#6c373e', 2, 'M239 72L336 76M256 62V90M317 63V90');
       for (let i = 0; i < 6; i++) {
         c.beginPath(); c.ellipse(250 + i * 14, 55 + i, 5, 8, 0, 0, 2 * Math.PI);
         c.fillStyle = coral; c.fill();
       }
     } else {
-      for (let i = 0; i < 5; i++) {
-        c.fillStyle = '#121e34'; c.fillRect(238, 62 + i * 6, 95, 1.6);
-      }
-      line(ice, 3, 'M293 34L325 37M293 39L325 42');
+      // Raised shutter, work lights receding into the bay, apron outside.
+      fill(black, 'M237 56L321 60V95L237 91Z');
+      fill('#294451', 'M237 56L321 60L292 73H256Z');
+      fill('#266072', 'M256 82L292 83L354 112H189Z');
+      line('#c0fff1', 2, 'M246 60L308 63M253 65L298 67M260 70L289 71');
+      line(coral, 3, 'M237 91V56M321 60V95M261 78H272');
+      line(cream, 1.5, 'M242 85V64M316 68V89M224 110L265 84M329 110L285 85');
+      line(ice, 1.5, 'M252 99L282 100M239 106L290 108');
+      board('06', 300, 41, cream);
     }
   }
 }

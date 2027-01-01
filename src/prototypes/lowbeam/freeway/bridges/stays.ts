@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three';
 import { offset } from './plan.ts';
-import { landing } from './access.ts';
+import { bedding, landing, runoff, stud } from './access.ts';
 import type { Link } from '../layout/index.ts';
 import { Station, type Finish, type Stock, sides, box, bevel, round,
   iron, coal, zinc, pearl, white, red, sodium } from './stock.ts';
@@ -19,19 +19,33 @@ export function stay(site: Station, x: number, top: Vector3, rope: Finish, size 
   // A raked socket with a pin through the inboard cheek. The longer
   // heel of the casting always points away from the tower.
   const k = Math.sign(x), pull = Math.sign(dir.dot(site.f));
-  stock.join(site.course(x, -.49, 1.41, 2.62, .43, -.23 * pull),
-    site.course(x, 1.06, 1.04, 1.28, 1.05, .18 * pull), zinc, bevel);
-  site.block(x, 1.061, .18 * pull, 1.16, .18, 1.48, iron, 1, bevel);
+  const shell = (t: number, gain: number) => site.course(x, -.49 + 1.55 * t,
+    1.41 - .37 * t, 2.62 - 1.34 * t, gain, (-.23 + .41 * t) * pull);
+  const shoulder = shell(.84, 1.17);
+  stock.join(shell(0, .17), shoulder, zinc, bevel);
+  stock.join(shoulder, shell(1, .09), zinc, bevel);
+  stock.join(site.course(x, .971, 1.16, 1.48, .48, .18 * pull),
+    site.course(x, 1.151, 1.16, 1.48, 1.24, .18 * pull), iron, bevel, 1);
+  bedding(site, x, 1.49, 2.74, -.23 * pull);
   site.block(x, -.365, -.23 * pull, 1.49, .35, 2.74, coal, 1);
+  site.block(x, -.118, -.23 * pull, 1.45, .16, 2.68, zinc, 2, box, .76);
+  for (const end of sides) {
+    stud(site, x + end * .492, -.038, -1.399 * pull);
+    stud(site, x - k * .462, 1.151, .18 * pull + end * .503);
+    // Trace runoff from the cap along each of the two different slopes.
+    const rake = (.67 * end - .41 * pull) / 1.55;
+    const lip = .18 * pull + .64 * end + .08 * rake;
+    runoff(site, x - k * .311, .98, lip, .302 + .115 * Math.sin(site.p.z + end), rake);
+  }
   const pin = (r: number) => site.at(x - k * r, .31, -.13 * pull);
-  stock.beam(pin(.53), pin(.698), .63, .63, iron, 2, bevel);
-  stock.beam(pin(.69), pin(.752), .36, .36, zinc, 2, round);
-  site.block(x, -.118, -.23 * pull, 1.45, .16, 2.68, zinc, 2);
+  stock.beam(pin(.53), pin(.699), .674, .674, iron, 2, bevel, .34, 1.29, .9);
+  stock.beam(pin(-.681), pin(.725), .444, .444, coal, 2, round);
+  stock.beam(pin(-.716), pin(.771), .312, .312, zinc, 2, round, .84, 1.38);
   stock.beam(bottom, top, size, size, rope, 0, round, .43, 1.14);
   stock.beam(bottom, along(3.81), .74, .74, pearl, 1, round, .49, .74, .64);
   // The lower split shoe takes the pull. Keep the collar and tail on
   // the line of the cable, also where the tower leans across the deck.
-  stock.beam(along(.167), along(.894), .858, .858, iron, 1, round, .76, 1.38, .911);
+  stock.beam(along(-.09), along(.894), .919, .919, iron, 1, round, .13, 1.46, .85);
   stock.beam(along(.745), along(.851), .829, .829, pearl, 2, round);
   stock.beam(along(3.76), along(4.18), .443, .443, zinc, 2, round, 1, 1, .77);
   for (const t of [2.78, 3.52]) stock.beam(along(t), along(t + .17), .59, .59, coal, 2, round);
@@ -78,13 +92,25 @@ function crosshead(q: Station) {
     }
     q.stock.beam(q.at(k * (10.64 + offset), 10.64), q.at(k * (4.82 + offset), 17.94), 3.57, 2.14,
       pearl, 0, bevel, .53, .92);
-    q.block(k * (10.81 + offset), 2.41, 0, 4.59, 3.08, 7.9, zinc, 0, bevel);
+    const leg = k * (10.81 + offset);
+    q.stock.join(q.course(leg, .87, 4.59, 7.9, .52),
+      q.course(leg, 3.95, 4.59, 7.9, 1.12), zinc, bevel);
     landing(q, k, 10.81 + offset - 4.59 * .5);
     for (const face of sides) {
-      q.block(k * (10.81 + offset), 2.73, face * 4.09, 3.3, .44, 1.46, iron, 1);
+      // The projector shelf is deep enough to hide its own attachment
+      // on approach. Show the wall return and both knees from below.
+      q.stock.join(q.course(leg, 1.98, 3.35, .106, .62, face * 3.91),
+        q.course(leg, 2.57, 3.35, .152, .11, face * 3.924), zinc, box, 2);
+      for (const end of sides) {
+        const seat = leg + end * 1.18;
+        q.stock.beam(q.at(seat, 1.73, face * 3.85), q.at(seat, 2.582, face * 4.539),
+          .186, .24, iron, 1, box, .49, 1.39);
+      }
+      q.block(leg, 2.73, face * 4.09, 3.3, .44, 1.46, iron, 1);
       for (const i of [-1, 0, 1]) {
-        q.block(k * (10.81 + offset) + i, 3.19, face * 4.36, .83, .56, .81, coal, 1);
-        q.block(k * (10.81 + offset) + i, 3.47, face * 4.36, .68, .084, .68, white, 1);
+        q.stock.join(q.course(leg + i, 2.91, .83, .81, .36, face * 4.36),
+          q.course(leg + i, 3.47, .76, .76, 1.67, face * 4.36), iron, box, 1);
+        q.block(leg + i, 3.47, face * 4.36, .68, .084, .68, white, 1);
       }
     }
   }

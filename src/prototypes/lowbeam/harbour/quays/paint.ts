@@ -26,13 +26,47 @@ export const shutter = (id: number) => panel(8+id*192,400,176,136)
 export const bayNumber = (id: number) => panel(784+(id%2)*120,400+68*Math.floor(id/2),112,64)
 export const freight = panel(8,548,416,128)
 export const container = panel(440,548,576,128)
-export const carriage = panel(8,692,1008,148,2)
-export const cab = panel(8,854,188,156)
+export const cab = panel(8,854,188,156,3)
+export const cabFitting = panel(0,0,0,0,3,0)
+export const gangway = panel(0,0,0,0,4,0)
 export const office = panel(216,854,532,126)
 export const saloon = panel(216,864,532,88)
 export const upperDeck = panel(696,864,-440,88)
 export const mill = panel(762,854,254,104)
-export const lamp = (end: number) => panel(0,0,0,0,end>0 ? 3 : 4)
+
+// Each passenger pane has four texels of frame either side. The doors and
+// end posts keep their own UVs. Only the eight identical-width strips move.
+const panes = [18,98,350,430,516,596,848,928]
+// From the leading car back. 0 is empty, 3 is a pair, 5 stands by a door.
+const seating = [
+  [0,1,0,3,0,0,2,0],
+  [4,0,6,0,1,0,0,7],
+  [0,5,2,0,0,4,3,0],
+  [0,0,0,7,0,0,1,0],
+  [2,6,0,0,3,0,0,4],
+  [7,0,1,4,0,5,0,0],
+  [0,3,0,0,6,2,0,1],
+  [0,0,4,0,0,0,7,0],
+]
+const offsets = seating.flatMap(row=>row.map((pane,i)=>panes[pane]-panes[i]))
+
+export function carriage() {
+  const strips: {from:number,to:number,skin:Skin}[] = []
+  let left=8
+  function strip(right:number, seat=-1) {
+    if(right>left)strips.push({
+      from:(left-512)/1008, to:(right-512)/1008,
+      skin:panel(left,692,right-left,148,2,seat),
+    })
+    left=right
+  }
+  for(const [i,x] of panes.entries()){
+    strip(x)
+    strip(x+80,i)
+  }
+  strip(1016)
+  return strips
+}
 
 function paint(ctx: CanvasRenderingContext2D, poles: ReturnType<typeof workLights>) {
   const rand = random(70889)
@@ -204,16 +238,48 @@ function paint(ctx: CanvasRenderingContext2D, poles: ReturnType<typeof workLight
       fill(u+3,723,w-6,3,'#597374')
       fill(u+2,754,w-4,8,'#395258')
       fill(u+8,711,3,19,'#638480')
-      if(!door && rand()>.39){
-        const p=u+18+rand()*23
-        ctx.fillStyle='#263f42'
-        ctx.beginPath()
-        ctx.ellipse(p,743,7,9,0,0,Math.PI*2)
-        ctx.fill()
-        fill(p-11,751,22,13,'#21353b')
-      }
     }
   }
+  // The neck follows the lean, the shoulders stay over the seat. Keep
+  // every coat below the light strip and cut it off at the near sill.
+  function rider(pane:number, seat:number, y:number, lean:number, width:number,
+      coat:string, outline:'short'|'bob'|'cap'|'bun'='short') {
+    const x=panes[pane]+seat, head=x+lean
+    ctx.fillStyle=coat
+    ctx.beginPath()
+    ctx.moveTo(x-width,764)
+    ctx.quadraticCurveTo(x-width+1,y+11,head-4,y+9)
+    ctx.lineTo(head-3,y+4)
+    ctx.lineTo(head+3,y+4)
+    ctx.lineTo(head+4,y+9)
+    ctx.quadraticCurveTo(x+width,y+11,x+width,764)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.ellipse(head,y,4+width*.15,5+width*.21,lean*.07,0,Math.PI*2)
+    ctx.fill()
+    if(outline==='bob'){
+      ctx.beginPath()
+      ctx.moveTo(head-6,y-2)
+      ctx.lineTo(head-8,y+9)
+      ctx.quadraticCurveTo(head,y+12,head+7,y+8)
+      ctx.lineTo(head+6,y-2)
+      ctx.fill()
+    }else if(outline==='cap'){
+      fill(head-10,y-4,16,3,coat)
+    }else if(outline==='bun'){
+      ctx.beginPath()
+      ctx.arc(head+5,y-6,3.7,0,Math.PI*2)
+      ctx.fill()
+    }
+  }
+  rider(1,25,747,2,14,'#263e44','bob')
+  rider(2,51,752,-6,15,'#24353c','cap')
+  rider(3,24,744,4,13,'#21363b')
+  rider(3,54,749,-3,12,'#375155','bun')
+  rider(4,38,750,6,13,'#304a4f')
+  rider(5,55,731,-3,15,'#20353d','bun')
+  rider(6,29,753,-2,11,'#435c5d')
+  rider(7,48,743,0,16,'#27383f')
   fill(8,854,188,156,'#344750')
   fill(13,861,178,93,'#0e1722')
   fill(26,866,152,16,'#371c0c')
@@ -267,6 +333,9 @@ export function finish(env: Environment, poles: ReturnType<typeof workLights>) {
       attribute vec3 tint;
       varying vec4 tile;
       varying vec3 eye, pigment;
+      #ifdef USE_INSTANCING
+        const int seatOffset[${offsets.length}]=int[${offsets.length}](${offsets.join(',')});
+      #endif
       void main(){
         vec4 vertex=vec4(position,1.);
         tile=surface;
@@ -274,11 +343,21 @@ export function finish(env: Environment, poles: ReturnType<typeof workLights>) {
         #ifdef USE_INSTANCING
           vertex=instanceMatrix*vertex;
           if(surface.z==2.){
-            tile.w*=.75+.17*sin(float(gl_InstanceID)*3.9);
-            if(gl_InstanceID%3==0)tile.x=1.-tile.x;
+            if(surface.w>=0.){
+              int seat=(gl_InstanceID%${seating.length})*${panes.length}+int(surface.w);
+              tile.x+=float(seatOffset[seat])/${size}.;
+            }
+            tile.w=.75+.17*sin(float(gl_InstanceID)*3.9);
           }
-          if(surface.z==3. && gl_InstanceID!=0) pigment=vec3(.004);
-          if(surface.z==4. && gl_InstanceID!=${coaches-1}) pigment=vec3(.004);
+          if(surface.z==3. || surface.z==4.){
+            // Cull the entire unwanted fitting, including its side returns.
+            bool outside=position.x>0. ? gl_InstanceID==0 : gl_InstanceID==${coaches-1};
+            if(outside!=(surface.z==3.)){
+              gl_Position=vec4(2.,2.,2.,1.);
+              return;
+            }
+            if(surface.w>0.)tile.z=0.;
+          }
         #endif
         vec4 world=modelMatrix*vertex;
         eye=cameraPosition-world.xyz;

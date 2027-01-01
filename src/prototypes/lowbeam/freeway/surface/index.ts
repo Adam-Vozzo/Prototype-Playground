@@ -46,7 +46,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
       forward.applyAxisAngle(up,d.yaw);
       u.lampSide.value.crossVectors(forward,up).normalize();
       u.lampPos.value.copy(at).addScaledVector(forward,car.nose-.35).addScaledVector(up,d.car===2 ? .566 : .64);
-      u.body.value.set(car.half,car.nose,d.brake);
+      u.body.value.set(car.half,car.nose,d.brake,d.reverse?1:0);
       u.high.value=smooth((d.speed-21)/27);
       u.wet.value=view.wet;
       u.detail.value=view.quality;

@@ -200,7 +200,7 @@ test('the fork nose deflects and dents a car driven directly into the divider',(
     }
     assert.equal(swaps,1,'a straight car never oscillates between ramps');
     assert.equal(d.freeway.link.id,x>0?2:1);
-    assert.ok(d.wearNose>.25&&d.impacts===1&&d.speed<32,JSON.stringify([d.wearNose,d.impacts,d.speed]));
+    assert.ok(d.wearNose>.1&&d.wearNose<=.34&&d.impacts===1&&d.speed<32,JSON.stringify([d.wearNose,d.impacts,d.speed]));
   }
 });
 
@@ -222,9 +222,15 @@ test('all 13 service bays stop a slow car on the left, keep through lanes open a
     d.speed=20;
     d.fuel=.26;d.wearLeft=.5;d.wearNose=.33;
     j.select(pump);
+    assert.ok(!j.dock(d),'a slow left-lane pass is not a stop');
+    d.s=pump.s-3;d.x=-9.2;d.speed=2;j.sync(d);
+    assert.ok(!j.dock(d),'keep rolling through the pump lane');
+    d.speed=0;
+    for(let tick=0;tick<24;tick++)d.step(idle());
+    assert.equal(j.arrival,pump);
     const before=d.s;
     assert.equal(j.dock(d),pump);
-    assert.equal(j.s,pump.s);
+    assert.equal(j.s,before); // A local stop moves the camera only.
     assert.equal(j.target,null);
     assert.equal(j.remaining,0);
     assert.equal(d.x,-9.2);
@@ -249,7 +255,7 @@ test('all 13 service bays stop a slow car on the left, keep through lanes open a
 
 test('leaving a job unfinished allows its own pump to reopen before the merge',()=>{
   const pump=places.find(p=>p.kind==='fuel');
-  const d=opening(pump.link,pump.s-24);
+  const d=opening(pump.link,pump.s-3,-9.2);
   const j=d.freeway;
   d.wearRight=.58;d.fuel=.44;
   j.dock(d);j.leave(d);
@@ -261,20 +267,27 @@ test('leaving a job unfinished allows its own pump to reopen before the merge',(
   j.service(d,'repair');j.leave(d);
   assert.equal(d.fuel,1);assert.equal(d.damage,0);
   assert.ok(!j.canStop(d)&&!j.forecourt);
-  assert.equal(d.distance,pump.s-24);
+  assert.equal(d.distance,0);
 });
 
 test('hitting the taper after a pump deflects the car off the rail in the direction of travel',()=>{
   for(const site of places.filter(p=>p.kind==='fuel')){
     const d=opening(site.link,site.s+80,-9.2,20);
-    for(let tick=0;tick<300&&!d.scrape;tick++)d.step(idle());
+    let before;
+    for(let tick=0;tick<300&&!d.scrape;tick++){before=d.yaw;d.step(idle());}
     assert.ok(d.wearLeft>0&&d.wearRight===0&&d.wearNose===0);
     const slope=d.freeway.apronSlope();
     assert.ok(slope>.1);
-    assert.ok(d.lateral>d.speed*slope&&d.yaw<-.1);
-    assert.ok(Math.abs(Math.sin(d.yaw)*d.speed+d.lateral)<.001);
-    for(let tick=0;tick<20;tick++)d.step(idle());
-    assert.ok(d.x>d.leftLimit+.03,site.name);
+    // The contact redirects velocity at once. Rotation takes several
+    // ticks, with no second collision or instant camera snap.
+    assert.ok(d.lateral>d.speed*slope&&d.yaw<before&&d.yaw>before-.01);
+    for(let tick=0;tick<120;tick++){
+      const previous=d.yaw;
+      d.step(idle());
+      assert.ok(Math.abs(d.yaw-previous)<.014&&d.x>d.leftLimit,site.name);
+      if(tick===19)assert.ok(d.x>d.leftLimit+.03&&d.yaw<-.1,site.name);
+    }
+    assert.ok(d.x>d.leftLimit+.6&&Math.abs(Math.sin(d.yaw)*d.speed+d.lateral)<.06);
   }
 });
 

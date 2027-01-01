@@ -36,7 +36,7 @@ export function rain() {
         const g=(.41+.44*d)*Math.min(1,(1-d)*9)
         pixels[k]=Math.round(127.5+127.5*u*g)
         pixels[k+1]=Math.round(127.5+127.5*v*g)
-        pixels[k+2]=Math.round(255*Math.sqrt(1-d*g*g))
+        pixels[k+2]=Math.round(127.5*(1+Math.sqrt(1-d*g*g)))
       }
     }
   }

@@ -4,13 +4,21 @@ From Quay Line I can choose a meet, spot the first fork on the way there and ret
 
 ## The head unit
 
-The NV-97 is a dashboard navigator with a recessed colour LCD, a map disc slot and an illuminated bank of keys. The left wheel browses the directory. Turn its ribbed collar, scroll over it or drag up from the cap. Press the cap or the green readout to set GPS. When Places is open on a small screen, the first press returns to the preview so the driver can check the route before committing.
+The NV-97 is a dashboard navigator with a recessed colour LCD, a map disc slot and an illuminated bank of keys. An amber window above the glass reads **North Quay out** or **Southbound**. It identifies the carriageway even with Places covering the whole LCD. The map always faces north. The yellow dart turns with the car.
+
+Turn the ribbed collar, scroll over it or drag up from the cap to browse the directory. Press the cap or the green readout to set GPS. When Places is open on a small screen, the first press returns to the preview so the driver can check the route before committing.
 
 The lamps above Car, Route and Fit show which camera view is selected. Moving or zooming the chart manually releases that view. The blue pump key also shows when the nearest station is selected. The buttons move and light up when operated, including by keyboard and gamepad. On a narrow dashboard, two shorter rows of keys sit beside the wheel.
 
 ## Reading the map
 
-The chart faces north. A yellow dart shows the car and its heading. Mint brackets mark the preview destination and the mint line follows the available carriageways in traffic order. A driver can compare destinations without losing an existing route. The route display names the first road to aim for, side of the fork and distance to it. Setting GPS closes the chart. The driver still makes every turn.
+**146 km × 2** covers 54 pairs of roads, with 145,967 m on the original side and 145,936 m on the return. The links-driven count covers all 108 directed links. The directory lists the 34 destinations reachable on this drive. Each has a counterpart with its own approach, stamp and sprint time on the other carriageway.
+
+Mint brackets mark the preview destination. The mint line follows traffic through the recommended lane at a fork and into the bay at a stop. The display names the first road to aim for, the side of the fork and the distance to it. Comparing destinations leaves the active GPS untouched. Setting GPS closes the chart. The driver still makes every turn.
+
+At overview scale a single line represents each pair of carriageways. The arrows and driven-road colours follow the current side. A fine leader connects a displaced pin to the stop. In tight groups the lower-priority sites become dots. Zoom in or use Places to select them.
+
+Zoom in until the two centrelines are at least six screen pixels apart to read both decks. The opposing arrows are staggered. A blue-green apron marks a pull-in on the current side. Amber rails show the long walls of an enclosed garage or meet, open at both ends. The pin points to the parking position. Gaps in the route under another road indicate a flyover. Stay on the same road there.
 
 The chart uses the freeway survey in metres and the city's own harbour banks. Roof blocks inside those outlines are schematic. The uploaded navigation reference guided the road contrast and hierarchy. The roads, signs, letter placement and small harbour prints use Lowbeam's own geography and artwork.
 
@@ -20,6 +28,9 @@ The chart uses the freeway survey in metres and the city's own harbour banks. Ro
 - Continue calling `tick(dt)` with elapsed seconds for controller input and drawing. The map owns no frame loop. Call `dispose()` in the close callback and on unmount.
 - The callback receives `undefined` to dismiss, `null` to clear GPS, or the chosen `Place`. The chart reads the navigation snapshot and never moves the vehicle.
 - If there is an active GPS route it opens selected. Otherwise the first meet is suggested. Each distance comes from the directed itinerary. A destination just passed can require a long trip around the network. The first and last spans are clipped separately even if they share a link ID.
+- Pass all links and the current `Journey.places` directory. The 68 permanent place IDs index stamps and times across both sides. The position of a row in the distance-sorted list has no save meaning.
+- The survey follows each link’s exits to determine which roads belong in the overview. At street scale it paints a lower road, its arrows and GPS before the upper deck. This keeps the return ramps legible at shallow crossings. The 96 surveyed intersections at different heights include the four deck crossings at each of 15 main flyovers and 36 more at the junctions.
+- Each visible road gets a cached outline from `Link.half` and `vergeWidth`. The approach uses the workshop and parking positions from the driving model. Lateral movement in the drawing leaves the itinerary’s distances and fork instructions unchanged.
 
 ## Controls
 
@@ -38,50 +49,51 @@ The chart uses the freeway survey in metres and the city's own harbour banks. Ro
 | Frame the route | R | Right stick press | Route |
 | See the network | Home / 0 | Left stick press | Fit |
 
-At overview scale a pin can sit beside its carriageway with a fine line back to the actual milepost. In tight groups the lower-priority sites become dots. Zoom in or use the directory to select them. At close range the two sides of a fork narrow to the single-lane widths from the road survey. A crossing with a gap underneath is a flyover. A gap in the GPS trace there does not require a turn.
-
 The map repaints after input, a change in size or a new selection. It has no idle animation. The game’s zero-motion option and the system’s reduced-motion preference both remove camera travel and switch transitions. Buttons held when the map opens must be released before they can trigger it again.
 
 ## Finding fuel
 
-The blue pumps mark 13 Night Owl stations. The Fuel key compares the directed driving routes, clears the current directory filter and frames the route to the closest reachable station. Choosing a station is still a preview. Confirm to change GPS, or dismiss to keep the current destination. From All destinations, go one category left to compare Gas stations. The shortcut is omitted if there are no reachable pumps.
-
-At street scale, the left edge of the road widens according to the same service bay profile used by the freeway. The pump marker sits in the bay. Its driving distance ends at the station's milepost on that road.
+Each carriageway has 13 Night Owl stations. The Fuel key compares directed driving distances to the pumps on this side, clears the directory filter and frames the shortest route. A pump just behind the car may be a whole loop away. Confirm to change GPS, or dismiss to keep the current destination. From All destinations, go one category left to compare Gas stations. The shortcut is omitted if there are no reachable pumps.
 
 ## On arrival
 
-A mint check on a pin or list entry means the driver has passed that place. It comes from the destination's saved stamp. The separate links-driven count tracks road exploration. A sprint can be stamped without a clean time.
+A mint check on a pin or list entry comes from that destination’s saved stamp. Roadside stops require parking. Sprints and toll gates register a forward crossing, so a sprint can be stamped without a clean time.
 
 | Place | What happens |
 | --- | --- |
-| Garage, meet or vista | After reaching the landmark, press E, press RB or tap the prompt to enter the garage, join the meet or take a photo. |
+| Garage or meet | Drive into the opening on the left. Stop inside the building to enter the garage or join the meet. |
+| Vista | Park on the left to take a photo. |
 | Sprint | The marker starts a flying kilometre. The LCD shows the saved clean best in seconds when one exists. A first clean run or a new best pays ¥250. A clean repeat pays ¥110. |
 | Toll gate | Pass without contact for ¥60. |
-| Rest stop | The engine cools and boost refills. |
-| Gas station | Pull into the left bay. Use E, RB or the touch prompt at the pump for a free refuel and repairs. |
+| Rest stop | Park on the left to cool the engine and recharge boost. |
+| Gas station | Drive onto the left apron. Stop at pump 02 for free fuel and repairs. |
 
 ## Verification and handover
 
-The release survey has 54 links, 18 splits, 18 merges, 15 grade-separated crossings, 10 bridges and 8 tunnels. At Quay Line the suggested meet is 15.3 km away. The first split sends the driver right to E3 Glass Mile in 620 m. The westbound alternative to Signal Ridge goes left to W2 Foundry.
+Each direction has 18 splits, 18 merges, 10 bridges and 8 tunnels. From the start of Quay Line the same request gives different directions on each side.
 
-The first pass hid the first stretch of GPS under the garage marker. Pins now yield to the car, chosen route and junctions. Short screens gained a separate Places list and the Route control frames the actual driven journey. Compact markers that did not fit became dots, with every destination still available through the list.
+| Carriageway | Overlook 07 | First exit | Nearest Night Owl |
+| --- | --- | --- | --- |
+| North Quay out | 15.3 km | Right onto E3 Glass Mile in 620 m | Market Slip, 3.7 km |
+| Southbound | 1.8 km | Left onto Q1 Quay Line in 621 m | Quay Return, 1.9 km |
 
-The isolated survey check compared 5,508 previews, covering three starting positions on every link and all 34 destinations. It verified endpoint coordinates, link order, total distance, first fork and 46 journeys that used the current link twice. The private fixture uses the real layout and itinerary. It runs from a local file with no server.
+The private file fixture loads the production layout, Journey, chart, styles and fonts. From three positions on each of the 108 links, it checked the following.
 
-In the first input checks, keyboard, mouse, touch and simulated standard controller input all selected destinations. Tests also covered held View on entry, dragging, two-finger zoom, clearing a route, preserving a route on dismissal, miles and feet, an empty directory and disposal. Screen checks included 320 × 568, 390 × 844, 568 × 320, 844 × 390, tablet, laptop and 1920 × 1080. The desktop and mobile directory use the same places.
+- All 11,016 previews matched an independent shortest-path calculation. The test checked link order, first fork, start and end coordinates and continuity through the joins. In 86 cases the first and last spans shared a link.
+- The other 11,016 candidate destinations were unreachable. The nearest station matched the independent calculation at all 324 starting positions.
+- All 48 parking approaches ended on the correct side inside the extra pavement. The four indoor approaches aligned with their entrances before the front wall.
+- For each of the 96 crossings, the test drew GPS on the lower road, then on the upper road at three street scales. All 576 canvas samples showed the expected order. Opposing arrowheads on Quay Line faced opposite ways with either carriageway selected.
 
-The first integrated studio pass opened the map from cruise at Quay Line, checked the overview and the local junction, resized to 390 × 844, chose Signal Ridge by touch and framed its route. Dismissing the preview returned to the driving HUD with the original link, local distance, speed, lateral position and GPS target. The studio's Tuning button covered Back in that build. The map now reserves space for both controls whenever the editor is present.
+The directory test inspected all 68 entries, including the stamps and best times on the return. It cycled through every filter, compared fuel choices from just past every pump and selected each station again from eight metres before the stop. It checked the prior GPS before confirmation and exercised an empty directory, an unreachable station and a legacy 21-place directory.
 
-After the first studio build, private checks covered 36 viewport sizes, with and without a simulated studio button. They verified the sprint best, visited stamps, rewards and input prompts. The chart measures the available height after the activity text takes its space, including on the first frame.
-
-With the first 13 station sites, the test selected Nearest Fuel from just past each pump and from three other positions. It compared the result against the shortest directed itinerary, preserved the prior target until confirmation and checked touch and controller activation. A fixture with the original 21 destinations and no saved stamps or times still worked. The test also checked that an unreachable station does not become the nearest choice.
+A Chromium touch test opened Places, filtered for Gas stations, selected East Island and confirmed the correct ID on each side. It also checked Nearest Fuel and two-stage confirmation at 320 × 568, 390 × 844, 568 × 320 and 844 × 390.
 
 ## Head unit review
 
-The first tablet proof gave the directory more height than it needed. In portrait on a tablet, the chart now spans the LCD and the directory and preview share the space below. The directory sizes its rows to the available height. On a short phone in landscape, Places uses the full LCD while the hardware stays available.
+Portrait tablets put the chart across the LCD, with the list and preview below. On short landscape phones the list fills the glass and the keys stay available. The tuning panel in the studio needs clear space in the top corner.
 
-A touch test turned the dial and tapped it again immediately. Chromium sent both touch events but skipped the second click. The cap now accepts one clean touch release directly, suppresses the emulated mouse click and ignores release after a drag. The repeated test passed. A wheel turn, mouse drag around the rim, drag across the centre and press all worked. The key lights followed camera modes, controller buttons and the zoom rocker.
+The dial accepts one touch release directly and suppresses the emulated mouse click. This keeps a quick tap after a turn responsive, even if Chromium skips the second click. Releasing a drag never confirms the selection.
 
-The head unit passed 46 layout checks from 310 × 427 to 1920 × 1200, including 320 × 568 and 568 × 320. The check also simulated the studio control in the top corner. Keyboard focus wrapped within the navigator and returned to the previous control on dismissal. Both motion settings, rotating the device with Places open, keeping the route in view, and disposal passed in the private build with production fonts and styles. Gamepad input was simulated.
+The file test exercised dial rotation, a drag across the cap, a quick tap after a turn, mouse wheel input, two-finger zoom and the view lamps. Keyboard focus wrapped and returned on dismissal. The two motion preferences, rotation with Places open, held View on entry, miles and feet, and disposal passed. Standard gamepad input was simulated.
 
-A human playtest should compare the two first exits in rain, follow the short return from Foundry Row and check the physical controller prompts at a meet. On a phone, try a one-handed turn of the dial and compare the high crossing over the launch straight before and after zooming in. At Night Owl, check the turn into the left bay and the service prompt on arrival.
+A human playtest should compare the first exit to Overlook 07 on both carriageways in rain. On a phone, try turning the dial one-handed and compare the high crossing over Quay Line before and after zooming in. Check whether the chart makes the left entrance to the meet and the stop at Night Owl pump 02 easy to find from the driver’s seat.

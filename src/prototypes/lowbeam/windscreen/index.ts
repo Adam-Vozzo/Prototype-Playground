@@ -3,6 +3,7 @@ import { armFragment, armVertex, hardware, trackFragment, trackVertex, tracks } 
 import { Blade, panes, travel, type ScreenState } from './linkage.ts'
 import { copy, diffuse, dropFragment, dropVertex, triangle } from './optics.ts'
 import { Water } from './water.ts'
+import { glassRain } from '../weather/cover.ts'
 
 export type { ScreenState } from './linkage.ts'
 
@@ -26,7 +27,7 @@ function createPass(renderer: T.WebGLRenderer, hdr: boolean, car: number) {
   const u = {
     paneToClip: { value: clip }, seat: { value: seat },
     spindle: { value: spindle }, line: { value: line }, shutter: { value: shutter },
-    posts: { value: posts }, motor: { value: new T.Vector3() },
+    posts: { value: posts }, motor: { value: new T.Vector4() },
     pixel: { value: new T.Vector2() }, focal: { value: new T.Vector2() },
     source: { value: null as T.Texture | null }, depth: { value: null as T.DepthTexture | null },
     pool: { value: light.texture },
@@ -112,7 +113,8 @@ function createPass(renderer: T.WebGLRenderer, hdr: boolean, car: number) {
 
   function draw(source: T.WebGLRenderTarget, state: ScreenState, exposed: T.Texture) {
     const w = source.width, h = source.height
-    if (water.update(state) && water.count > 0) {
+    const rain = glassRain(state.wet, state.rain)
+    if (water.update(rain === state.rain ? state : {...state, rain}) && water.count > 0) {
       particles.clearUpdateRanges()
       particles.addUpdateRange(0, 8 * water.count)
       particles.needsUpdate = true
@@ -125,7 +127,7 @@ function createPass(renderer: T.WebGLRenderer, hdr: boolean, car: number) {
     u.depth.value = source.depthTexture
     u.filtered.value = state.quality > 0 && (drops.visible || trail.visible)
     u.motion.value = state.motion
-    u.motor.value.set(water.phase, water.period, water.coating)
+    u.motor.value.set(water.phase, water.period, water.coating, water.runoff)
     image.setSize(w, h)
     const previous = renderer.getRenderTarget()
     const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel()

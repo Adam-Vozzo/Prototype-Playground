@@ -7,6 +7,8 @@ import type { FreewayView } from '../view.ts'
 // Negative styles don't use a room from the atlas. A sloped section and
 // its cap share a signed rise across the local X axis.
 export const SLOPE=-5, RAKE=-6, SCREEN=-7, SHUTTER=-8
+export const DOCK=-9, PLAZA=-10, PLANT=-11, CAST=-12
+export const PLATE=-13, ENTRY=-14, TERRACE=-15, WALK=-16
 
 // On a network this large, even an Object3D per city block is expensive.
 // Keep immutable typed records on the CPU and stream a local selection in
@@ -14,7 +16,7 @@ export const SLOPE=-5, RAKE=-6, SCREEN=-7, SHUTTER=-8
 const pitch = 128
 const index = (x: number, z: number) => x*1024+z
 
-type Records = { boxes: number[][]; bulbs: number[]; images: number[]; trees?: number[]; stairs?: number[]; bounds: T.Box3 }
+type Records = { boxes: number[][]; bulbs: number[]; images: number[]; trees?: number[]; stairs?: number[]; bounds: T.Box3; blade?: T.Vector4 }
 type Cell = {
   boxes: Float32Array
   counts: number[]
@@ -22,6 +24,7 @@ type Cell = {
   images: Float32Array
   trees?: Float32Array
   stairs?: Float32Array
+  blade?: T.Vector4
   bounds: T.Box3
   padded: T.Box3
 }
@@ -76,6 +79,12 @@ export class Blocks {
     this.lamp([x,y,z],[1,.027,.009],4.4,4.1,false,phase || 1)
   }
 
+  // The two large Quay Line blades illuminate the wall behind them. Store
+  // the actual position of the case, independent of camera and cell LOD.
+  blade(x:number,y:number,z:number,h:number,market:boolean) {
+    this.at(x,y,z,0,h).blade=new T.Vector4(x,y+.5*h,z,(market?-.5:.5)*h)
+  }
+
   finish() {
     const cells = new Map<number, Cell>()
     const pad = new T.Vector3(6,76,6)
@@ -85,7 +94,7 @@ export class Blocks {
       counts.push(counts[1]+boxes[2].length)
       const packed=new Float32Array(counts[2])
       for (let i=0;i<3;i++) packed.set(boxes[i],i ? counts[i-1] : 0)
-      cells.set(key,{boxes:packed,counts,bounds,padded:bounds.clone().expandByVector(pad),
+      cells.set(key,{boxes:packed,counts,bounds,blade:bin.blade,padded:bounds.clone().expandByVector(pad),
         bulbs:new Float32Array(bulbs),images:new Float32Array(images),
         stairs:stairs && new Float32Array(stairs),trees:trees && new Float32Array(trees)})
       this.bins.delete(key)
@@ -162,6 +171,9 @@ function instances(name: string, geometry: T.BufferGeometry, material: T.ShaderM
 
 export function streets(cells: Map<number,Cell>, shell: T.ShaderMaterial, glow: T.ShaderMaterial,
                         streak: T.ShaderMaterial, forest:T.ShaderMaterial, flights:T.ShaderMaterial) {
+  for (const {blade} of cells.values()) {
+    if (blade) shell.uniforms[blade.w<0?'market':'dispatch'].value.copy(blade)
+  }
   const buildings=instances('City blocks',new T.BoxGeometry(),shell)
   const escapes=instances('Folded escape stairs',stair(),flights)
   const stairs=stream(escapes,['foot','axis'],192)

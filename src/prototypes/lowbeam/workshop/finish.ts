@@ -3,6 +3,8 @@ import { ATLAS_WIDTH, cross, sub, unit } from './model.ts'
 import type { Face } from './model.ts'
 import { fans, fanY } from './air.ts'
 import { cutaway } from './cutaway.ts'
+import { contactShader } from './contact.ts'
+import { berthDrum } from './locations.ts'
 
 export function batch(faces:Face[],height:number) {
   const g=new T.BufferGeometry()
@@ -19,13 +21,13 @@ export function batch(faces:Face[],height:number) {
   const indices=vertices<65536?new Uint16Array(triangles*3):new Uint32Array(triangles*3)
   let at=0,byte=0,mat=0,offset=0,index=0
   const overhead=faces[0].zone==='top'?256:0
-  for(const {a,b,c,d,x,y,w,h,finish,shape} of faces) {
+  for(const {a,b,c,d,x,y,w,h,finish,shape,support} of faces) {
     const faceNormal=unit(cross(sub(b,a),sub(c,a)))
     const [rgb,kind,power=0]=typeof finish==='number'?[finish,0]:finish
     const triangle=a===d
     for(const p of triangle?[a,b,c]:[a,b,c,d]){
       const u=p===b||p===c?1:0,v=p===c||(!triangle&&p===d)?1:0
-      const normal=typeof shape==='string'?faceNormal:shape[v]
+      const normal=typeof shape==='string'?faceNormal:shape.length===2?shape[v]:shape[v?3-u:u]
       data[at++]=p[0]
       data[at++]=p[1]
       data[at++]=p[2]
@@ -39,7 +41,7 @@ export function batch(faces:Face[],height:number) {
       bytes[byte++]=rgb
       bytes[byte++]=u
       bytes[byte++]=1-v
-      materials[mat++]=kind+(shape==='edge'?128:0)+overhead
+      materials[mat++]=kind+(shape==='edge'?128:0)+overhead+(support?512:0)
       materials[mat++]=Math.round(power*512)
     }
     indices[offset++]=index
@@ -70,14 +72,15 @@ attribute vec2 lm,surface;
 uniform vec2 fanAngles;
 uniform float walk,seconds;
 varying vec3 pos,n,base;
-varying vec2 finish,texel,coord;
+varying vec3 finish;
+varying vec2 texel,coord;
 varying vec4 projected;
 void main(){
   pos=position;
   n=(normal-127.)/127.;
   base=mix(pow((tint+.055)/1.055,vec3(2.4)),tint/12.92,lessThanEqual(tint,vec3(.04045)));
   float tag=mod(surface.x,256.);
-  finish=vec2(tag>=128.?tag-127.75:tag,surface.y/512.);
+  finish=vec3(tag>=128.?tag-127.75:tag,surface.y/512.,step(512.,surface.x));
   texel=lm;
   coord=uv;
   if(surface.x==12. || surface.x==13.) {
@@ -94,14 +97,15 @@ void main(){
     if(surface.x==16.||surface.x==18.){gl_Position=vec4(2.,2.,2.,1.);return;}
     if(pos.z>35.&&pos.z<47.)shown.y+=.056*sin(seconds*1.02)+.027*sin(seconds*1.83+pos.x*.21);
   }
-  if(surface.x>=256.)shown.y+=headroom();
+  if(mod(surface.x,512.)>=256.)shown.y+=headroom();
   projected=projectionMatrix*viewMatrix*vec4(shown,1.);
   gl_Position=projected;
 }`
 
-const common=/* glsl */`
+const common=contactShader+/* glsl */`
 varying vec3 pos,n,base;
-varying vec2 finish,texel,coord;
+varying vec3 finish;
+varying vec2 texel,coord;
 varying vec4 projected;
 uniform sampler2D irradiance,substrate;
 uniform float capture;
@@ -134,7 +138,53 @@ const output=/* glsl */`
 export const roomShader=common+cutaway+/* glsl */`
 uniform sampler2D ink;
 uniform samplerCube probe;
+uniform vec4 benchChart,boardChart,paintChart,screenChart;
 uniform float seconds;
+
+// One local frame for both stations, with +Z pointing into the room.
+// The counter is a wide secondary source for the undersides of tools and
+// the lowest part of the perforated sheet. Read the existing irradiance
+// a little in front of each tool so its own contact doesn't tint the fill.
+vec3 benchLight(vec3 p,vec3 N,vec3 lighting,bool west){
+  float centre=west?2.93:1.37;
+  float level=west?.981:.978;
+  float lamp=west?2.045:1.424;
+  float reach=west?1.05:1.27;
+  float offset=p.x-lamp;
+  vec3 to=vec3(clamp(offset,-reach,reach)-offset,(west?2.263:2.011)-p.y,(west?-9.476:-9.506)-p.z);
+  float under=1.-smoothstep(1.83,2.16,p.y);
+  float width=1.-smoothstep(1.99,2.27,abs(p.x-centre));
+  float area=under*width*(1.-smoothstep(-9.13,-8.84,p.z));
+  float pool=1.-smoothstep(.56,reach+.91,abs(offset));
+  float incidence=max(0.,dot(N,normalize(to)));
+  float beam=mix(.79,1.46,pool*incidence);
+  vec4 chart=west?paintChart:benchChart;
+  vec2 sampleAt=vec2(centre+clamp(p.x-centre,-2.,2.),clamp(p.z+.21,-9.61,-9.235));
+  vec3 light=illuminance(sampleAt*chart.xy+chart.zw);
+  float height=p.y-level;
+  float onTop=smoothstep(-.025,.025,height);
+  float lift=(.092-.084*N.y)/(1.+5.8*height*height);
+  vec3 bounced=light*vec3(.85,.99,.935)*lift*onTop;
+  // A little spill over the lip picks out handles without lighting the toe.
+  float apron=smoothstep(-.61,-.09,height)*(1.-onTop)*smoothstep(-9.38,-9.17,p.z);
+  bounced+=light*(apron*.048*max(0.,N.z));
+  return lighting*mix(1.,beam,area*onTop)+bounced*area;
+}
+
+// At grazing angles the centre-of-room probe cannot see a worktop's
+// own pegboard. Intersect that sheet in the reflected direction and
+// sample the same lightmap used to draw it. Fade to the probe at its ends.
+vec3 counterReflection(vec3 p,vec3 R,vec3 sky,bool west){
+  float distance=(p.z+(west?9.808:9.7775))/max(.01,-R.z);
+  vec2 hit=p.xy+distance*R.xy;
+  vec2 halfSize=west?vec2(2.22,.643):vec2(2.048,.57);
+  vec2 centre=west?vec2(2.93,1.689):vec2(1.37,1.548);
+  vec2 inside=halfSize-abs(hit-centre);
+  float mask=smoothstep(0.,.16,min(inside.x,inside.y))*smoothstep(.0,.21,-R.z);
+  vec4 chart=west?screenChart:boardChart;
+  vec2 uv=clamp(hit,centre-halfSize,centre+halfSize)*chart.xy+chart.zw;
+  return mix(sky,illuminance(uv)*vec3(.104,.142,.133),mask*.91);
+}
 // A line emitter is wide along its length and narrow across it. Project
 // the reflection ray onto the nearest bank of tubes, then evaluate the
 // rough specular lobe at that point. The baked light provides visibility.
@@ -225,6 +275,17 @@ void main(){
     if(k==20.)albedo*=max(.25,1.+grain.r*1.44+macro.r*.85-grain.g*.73);
     emitter=albedo;
     rough=.5;
+  }else if(k==19.){
+    // Abrasive strokes follow the long edge of the rolled sheet. A
+    // wipe changes the roughness more than it changes the steel's tint.
+    bool west=pos.x< -8.8;
+    vec2 along=west?vec2(-pos.z,pos.x):pos.xz;
+    vec3 brush=texture2D(substrate,along*vec2(.328,8.65)).rgb-.5;
+    float smear=smoothstep(-.05,.185,macro.g+grain.b*.64);
+    albedo*=1.+brush.r*.74-smear*.144;
+    metal=.76;
+    rough=clamp(.362+brush.g*.36+grain.b*.14-smear*.111,.186,.53);
+    if(n.y>.9)N=normalize(N+(west?vec3(1.,0.,0.):vec3(0.,0.,1.))*brush.r*.167);
   }else if(k==2. || k==8.){
     vec3 run=texture2D(substrate,st*vec2(.45,.056)).rgb-.5;
     vec2 seam=abs(fract(st/vec2(2.25,1.09)+.5)-.5)*vec2(2.25,1.09);
@@ -251,12 +312,15 @@ void main(){
   }else if(k==3.){
     float chip=smoothstep(.267,.481,grain.r*.68+grain.g*.57+macro.b*.57+bevel*.213);
     albedo=mix(albedo,vec3(.138,.116,.095),chip*.84);
-    rough=.362+macro.r*.17+grain.b*.129;
+    rough=.348+macro.r*.17+grain.b*.129+chip*.182;
     metal=chip*.57;
   }
   else if(k==4.){
-    rough=.319+grain.r*.14+grain.b*.113;
-    metal=.638;
+    // Cast iron stays broad. Drawn steel, brass and polished sockets
+    // carry a narrower reflection across the curved shoulder.
+    float milled=smoothstep(.065,.322,max(base.r,max(base.g,base.b)));
+    rough=clamp(mix(.46,.225,milled)+grain.b*.132+macro.r*.132,.162,.56);
+    metal=mix(.48,.82,milled);
   }
   else if(k==5.)rough=.92;
   else if(k==6.){
@@ -294,6 +358,32 @@ void main(){
   }
   albedo*=max(.25,1.+grain.g*.46+grain.r*.44+macro.r*.27);
   vec3 lighting=illuminance(texel);
+  bool west=pos.x< -8.8;
+  vec3 station=west?vec3(-pos.z,pos.y,pos.x):pos;
+  if(capture<.5&&station.z< -8.84&&station.z> -10.&&pos.y>.34&&pos.y<2.16&&
+     abs(station.x-(west?2.93:1.37))<2.27&&finish.y==0.)
+    lighting=benchLight(station,west?vec3(-N.z,N.y,N.x):N,lighting,west);
+  if(finish.z>.5){
+    // The support supplies ambient intensity and colour. Restore the
+    // direction of the local tube on each side of the loose hardware.
+    vec3 lamp=west?vec3(-9.476,2.263,-2.045):
+      (pos.z>0.?vec3(.124,1.26,8.81):vec3(5.95,3.05,-9.17));
+    if(!west&&pos.z<0.&&pos.x<3.5){
+      // The brake disc masks its own support. Sample just beyond its rim.
+      lamp=vec3(1.424,2.011,-9.506);
+      lighting=illuminance(vec2(pos.x,-9.294)*benchChart.xy+benchChart.zw);
+    }
+    float incidence=max(0.,dot(N,normalize(lamp-pos)));
+    lighting=(lighting+vec3(.022,.025,.029))*(.25+.91*incidence);
+  }
+  if(pos.x>6.48&&pos.x<7.04&&pos.z< -9.25&&pos.z> -9.9&&pos.y<1.425&&pos.y>1.09){
+    // The short amber strip in the shelf lip lights the metal rings,
+    // tickets and the folds of the jacket behind them.
+    vec3 to=vec3(clamp(pos.x,6.549,6.973),1.425,-9.331)-pos;
+    float lift=max(0.,dot(N,normalize(to)));
+    float pool=1.-smoothstep(.026,.326,length(to));
+    lighting+=vec3(1.,.733,.421)*pool*(.051+.74*lift);
+  }
   vec3 colour=albedo*lighting*(1.-metal*.59);
   colour*=1.+bevel*(.43+.36*N.y);
   if(capture<.5 && rough<.75){
@@ -301,9 +391,15 @@ void main(){
     vec3 f0=mix(vec3(.038),albedo,metal);
     // Uploaded cubemaps use the opposite X axis to render-target cubes.
     vec3 sky=textureLod(probe,vec3(-1.,1.,1.)*reflect(-V,N),rough*(2.-rough)*5.).rgb;
+    if(k==19.&&n.y>.9){
+      vec3 R=reflect(-V,N);
+      sky=counterReflection(station,west?vec3(-R.z,R.y,R.x):R,sky,west);
+    }
     colour+=sky*mix(f0,vec3(.83),fresnel)*(.5+.5*min(1.,lighting.g*5.));
     if(rough<.62&&k!=9.)colour+=reflectedTube(N,V,f0,rough,lighting);
   }
+  if(capture<.5&&((k==19.&&n.y>.9)||(k==10.&&absN.y<.1)))
+    colour*=1.-(k==19.?.91:.73)*benchShadow(pos,k==10.);
   // Preserve full tube radiance in the probe. The direct view sees a
   // diffusing cover so the game's broad bloom does not hide the housing.
   float bulb=finish.y;
@@ -399,6 +495,20 @@ void main(){
   vec3 roadPaint=abs(p.x)<1.13&&p.y>3.02?vec3(.765,.74,.638):vec3(.87,.604,.201);
   vec3 pigment=mix(base*tint,roadPaint,ink*clamp(1.+grain.g*.49,0.,1.));
   pigment*=max(.14,1.-damage*1.21-seam*.77-chip*.184+ridge*.074);
+  // A thin oil film follows worn tyre paths and scuffs inside the two
+  // transverse drains. Keep dry aggregate, road paint and outdoor rain
+  // separate. Only the live mirror supplies the moving light in the film.
+  float oil=0.;
+  if(abs(p.x)<5.7&&abs(p.y)<4.15){
+    float pad=(1.-smoothstep(3.66,4.15,abs(p.y)))*(1.-smoothstep(4.39,5.7,abs(p.x)));
+    float lanes=1.-smoothstep(.125,.76,abs(abs(p.x)-.79+cloud.r*.34));
+    vec2 wipe=texture2D(substrate,p*vec2(.69,.148)+cloud.rb*.119).rg-.5;
+    float spread=.34*damage+.61*cloud.r+.53*wipe.r+.31*grain.b+.064*lanes;
+    float spots=smoothstep(.076,.193,spread)+.46*smoothstep(.036,.14,damage);
+    oil=pad*(1.-.79*ink)*(1.-seam)*min(1.,spots+.19*lanes)*smoothstep(.103,.155,abs(p.x+4.9));
+    wet=mix(wet,max(wet,.87),oil*.83);
+    pigment*=1.-oil*vec3(.069,.126,.189);
+  }
   float relief=seam*.86;
   if(abs(p.x)<6.67)channel(vec2(p.x,abs(p.y)-4.24),V,grain,pigment,wet,relief);
   if(abs(p.y)<4.145)channel(vec2(p.y,p.x+4.9),V.zyx,grain,pigment,wet,relief);
@@ -413,6 +523,11 @@ void main(){
   }
   float contact=1.;
   if(capture<.5) {
+    if(abs(p.x)<10.&&abs(p.y)<10.&&pos.y>-.01)contact*=1.-.85*slabShadow(p);
+    if(p.y>13.2&&p.y<14.3){
+      float rim=length(p-vec2(${berthDrum.x},${berthDrum.z}));
+      contact*=.19+.81*smoothstep(.283,.354,rim);
+    }
     // Match both the front and the slightly wider rear tracks. These
     // contacts remain sharp in the game's two-metre installation views.
     float rear=step(0.,p.y);
@@ -432,9 +547,9 @@ void main(){
   if(capture<.5) {
     vec2 uv=.5+vec2(-.5,.5)*projected.xy/projected.w;
     float fresnel=pow(1.-clamp(V.y,0.,1.),5.);
-    float rough=clamp(.59-wet*.41+grain.r*.29+relief*.37-.037*ink,.119,.81);
+    float rough=clamp(.59-wet*.41+grain.r*.29+relief*.37-.037*ink-oil*.111,.119,.81);
     vec2 bump=grain.rg+sand.rg*.74+cloud.br*.19;
-    uv+=bump*vec2(.027,.12)*(.061+rough)*(1.-.31*standing);
+    uv+=bump*vec2(.027,.12)*(.061+rough)*(1.-.31*standing)*(1.-oil*.41);
     if(p.y>10.26){
       vec3 wave=(impact(p*2.46)+impact(p*mat2(.8,.6,-.6,.8)*3.13+2.46))*standing;
       uv+=wave.xy*vec2(.002,.011);
@@ -450,7 +565,7 @@ void main(){
     reflected+=textureLod(reflection,uv-stretch*2.37,level+.52).rgb*.07;
     vec3 gloss=reflected/(1.+reflected*(.039+.11*rough));
     float reflectance=mix(.068+.35*fresnel,.203+.92*fresnel,wet);
-    colour+=gloss*reflectance*(1.-relief*.91)*max(.23,1.+grain.g*1.73);
+    colour+=gloss*reflectance*(1.-relief*.91)*max(.23,1.+grain.g*(1.73-.92*oil));
   }
   gl_FragColor=vec4(air(colour*contact,length(cameraPosition-pos)),1.);
 `+output

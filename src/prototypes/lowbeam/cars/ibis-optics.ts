@@ -2,6 +2,8 @@ import { plateFit } from './plate-fit'
 import { rolledTip } from './rolled-tip'
 import { badge } from './insignia'
 import { IBIS_BODY, IBIS_HEAD, IBIS_TAIL } from './ibis-spec'
+import { louvreUV, ringV } from './ibis-finish'
+import { reflector } from './lamp-glass'
 import { coal, deck, face, finish, flank, intakeEdge, iron, seal, start } from './ibis-panels'
 import { lerp, mid, plus, sides, step, tau } from './loft'
 import type { P } from './loft'
@@ -39,7 +41,7 @@ function tail({trim,tail,stop,black,metal}:Parts,s:number) {
     (_,v)=>v<.34?0x18131c:v<.7?0x54303d:0x36101a)
   metal.skin(42,1,(u,v)=>oval(u,.265-.002*v,.099-.002*v,.024+.002*v),0x906d70)
   tail.skin(42,6,(u,v)=>oval(u,.261*v,.095*v,.027+.007*(1-v*v)),
-    0xffffff,false,undefined,(u,v)=>[.5+.5*v*Math.cos(tau*u),.5+.5*v*Math.sin(tau*u)])
+    0xffffff,false,undefined,(u,v)=>[.5+.5*v*Math.cos(tau*u),ringV(.5+.5*v*Math.sin(tau*u))])
   // Independent brake inserts preserve the two distinct rings at cruising speed.
   trim.skin(32,2,(u,v)=>oval(u,.178-.012*v,.042-.009*v,.033+.004*v),
     (_,v)=>v===.5?0x922032:0x260913)
@@ -53,10 +55,19 @@ function tail({trim,tail,stop,black,metal}:Parts,s:number) {
     const p=face(1,s*.842,lerp(.571,.808,v),.012)
     return plus(mid(marker(1,v),p,u),[.005*s*Math.sin(u*Math.PI),0,.009*Math.sin(u*Math.PI)])
   },0x111319)
-  tail.skin(7,3,(u,v)=>plus(marker(.088+.912*u,.313+.347*v),[.003*s,0,0]),
-    0xffffff,false,undefined,(u,v)=>[.397+.194*u,.067+.147*v])
-  for(const k of [.4,.72]) {
-    trim.skin(1,2,(u,v)=>plus(marker(k+.022*u,.303+.375*v),[.0051*s,0,0]),0x401824)
+  // Return the outer ring around the rounded flank. Leave the narrow
+  // ribs on top of the bowed acrylic so they catch passing lights.
+  const lip=(u:number,v:number)=>marker(.088+.912*u,.313+.347*v)
+  const lens=(u:number,v:number)=>plus(lip(u,v),[s*(.003+.005*(1-(2*v-1)**2)*(1-(2*u-1)**4)),0,0])
+  tail.skin(8,4,lens,
+    0xffffff,false,undefined,(u,v)=>[.397+.194*u,ringV(.067+.147*v)])
+  for(const k of [0,1]){
+    trim.skin(8,2,(u,v)=>mid(marker(.051+.949*u,.283+.407*k),lens(u,k),v),
+      (_,v)=>v===.5?0x803347:0x3e1120)
+    trim.skin(4,1,(u,v)=>mid(lip(k,u),lens(k,u),v),0x401824)
+  }
+  for(const k of [.342,.693]) {
+    trim.skin(1,4,(u,v)=>plus(lens(k+.024*u,v),[.0017*s,0,0]),0x401824)
   }
 }
 
@@ -114,8 +125,7 @@ function diffuser(parts:Parts) {
     for(const k of [.21,.51,.81]){
       trim.skin(8,1,(u,v)=>vent(.018+.964*u,k+.055*v,.011),0x49525b)
     }
-    trim.skin(8,1,(u,v)=>face(1,s*(.553+.218*u),.472+.034*v,.006),0x261e26)
-    trim.skin(8,2,(u,v)=>face(1,s*(.559+.207*u),.476+.026*v,.009),(_,v)=>v===.5?0x9a1d22:0x601421)
+    reflector(trim,(u,v,d)=>face(1,s*(.553+.218*u),.472+.034*v,.003+d))
     outlets(parts,s)
   }
 }
@@ -136,8 +146,11 @@ function rear(parts:Parts) {
       const y=.631+.039*i
       trim.skin(4,1,(u,v)=>face(1,s*(.148+.174*u),y+.009*v,.018),0x343843)
       if(i===1||i===2){
-        trim.skin(6,2,(u,v)=>face(1,s*(.212+.084*u),y+.013*v,.021),
-          (_,v)=>v===.5?0xb6c4d4:0x465466)
+        const lens=(u:number,v:number,d:number)=>face(1,s*(.194+.11*u),y-.005+.021*v,d)
+        trim.skin(6,4,(u,v)=>lens(1.09*u-.045,1.48*v-.24,.019+.002*Math.sin(Math.PI*v)),
+          (_,v)=>v===0||v===1?0x11141b:0x79818c)
+        parts.tail.skin(6,4,(u,v)=>lens(u,v,.022+.0035*(1-(2*v-1)**2)*(1-(2*u-1)**4)),
+          0xffffff,false,undefined,louvreUV)
       }
     }
   }
@@ -150,7 +163,7 @@ function rear(parts:Parts) {
   diffuser(parts)
 }
 
-function popups({black,trim,paint,head,metal}:Parts,s:number) {
+function popups({black,trim,paint,head,metal,glass}:Parts,s:number) {
   const hub=IBIS_HEAD
   // A fixed hinge, lid, returning side cheeks and a stepped optical cassette.
   // Each pod has a separate dipped projector and polished inner high beam.
@@ -178,13 +191,21 @@ function popups({black,trim,paint,head,metal}:Parts,s:number) {
   black.rail(9,t=>edge(t,.948),.008,0x101923)
   for(const h of sides) {
     const x=hub.x+.082*h
-    const form=(u:number,r:number,d:number):P=>[s*(x+r*Math.cos(tau*u)),hub.y+r*Math.sin(tau*u),-1.887-d]
+    const point=(dx:number,dy:number,d:number):P=>[s*(x+dx),hub.y+dy,-1.887-d]
+    const form=(u:number,r:number,d:number)=>point(r*Math.cos(tau*u),r*Math.sin(tau*u),d)
     // Each cylindrical bucket reaches back to the angled wall of its pod.
     // Serrations in the rear reflector break up the workshop highlights.
     black.skin(24,2,(u,v)=>form(u,.075-.006*v,-.037+.041*v),0x0b1016)
     trim.skin(24,2,(u,v)=>form(u,.072-.009*v,.004+.012*v),0x20252d)
-    metal.skin(24,3,(u,v)=>form(u,.065-.011*v,.015+.005*Math.sin(v*Math.PI)),
-      (_,v)=>v===1?0x757c87:0xc3c9d0)
+    metal.skin(26,3,(u,v)=>form(u,.065-.011*v,.015+.005*Math.sin(v*Math.PI)),
+      (_,v)=>v===1?0x555d69:v<.3?0x8d979e:0xd5dae1)
+    // Map a small grid to the circular cap. There is just one vertex at
+    // the pole so the wet highlight crosses the centre without a seam.
+    glass.pane(6,6,(u,v)=>{
+      const a=2*u-1,b=2*v-1
+      const dx=a*Math.sqrt(1-.5*b*b),dy=b*Math.sqrt(1-.5*a*a)
+      return point(.055*dx,.055*dy,.031-.012*(dx*dx+dy*dy))
+    },'lamp')
     if(h>0){
       head.skin(26,4,(u,v)=>form(u,.054*v,.027-.011*v*v),0xffffff,
         false,undefined,(u,v)=>[.5+.5*v*Math.cos(u*tau),.5+.5*v*Math.sin(u*tau)])

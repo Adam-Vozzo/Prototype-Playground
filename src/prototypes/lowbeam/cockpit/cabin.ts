@@ -1,6 +1,7 @@
 import { abs, felt, gloss, hide, rubber, satin, shadow, vinyl } from './finishes'
 import { lerp, Parts, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import { centreMirror } from './mirror-fit'
+import { binding, demister } from './dash-trim'
 
 const enamel: Finish = [0x747e8c, .26, 1.41, .07]
 const seal: Finish = [0x25282d, .62, .19, .22]
@@ -26,21 +27,11 @@ function pad(body: Parts) {
       const cluster = Math.exp(-((x / 198) ** 6))
       return (1 - .7 * cluster) * (i === 13 ? .13 : (i === 0 || i === end) ? .26 : .94)
     })
-  body.rail(shadow, u => station(lerp(-1140, 451, u), 13), 4.3, 36)
-  body.rail(rubber, u => station(lerp(-1140, 451, u), 11), 1.7, 36)
-  body.rail(hide, u => station(lerp(-1140, 451, u), 7), 1.4, 36)
-  // Recessed demister slots lie along the rake of the glass.
+  body.rail(shadow, u => station(lerp(-1140, 463, u), 13), 4.3, 36, 5)
+  body.rail(rubber, u => station(lerp(-1140, 463, u), 11), 1.7, 36, 4)
+  binding(body,36,u=>station(lerp(-1140,463,u),7),hide,1,[0x99725c,.78,.38,.9])
   for (const [lo,hi] of [[-945,-542],[-494,-283],[209,352]]) {
-    for (let i = 0; i < 4; i++) {
-      body.rail(i === 3 ? abs : shadow, u => {
-        const x = lerp(lo,hi,u)
-        return mixDash(x,.23 + .104 * i)
-      }, 2.8, 16, 5)
-    }
-  }
-  function mixDash(x: number, t: number): Point {
-    const a = station(x,2), b = station(x,3)
-    return [x,lerp(a[1],b[1],t),lerp(a[2],b[2],t)]
+    demister(body,station,2,lo,hi,.185,.585)
   }
   // Windscreen return and the two blades parked against the lower seal.
   const cowl = (x: number, v: number): Point => {
@@ -92,7 +83,7 @@ function surround(body: Parts) {
       -337 + side * (785 + a - 12 * t - 32 * t ** 2), -291 + h + 30 * t, -1024 + 1100 * t,
     ]
     const section: Pair[] = [[20,-71],[15,7],[2,18],[-14,22],[-42,21],[-69,13],
-      [-80,1],[-81,-21],[-78,-31],[-70,-35],[-68,-61],[-84,-72],[-96,-148],[-86,-368]]
+      [-80,1],[-81,-21],[-78,-31],[-70,-35],[-68,-61],[-84,-72],[-96,-148],[-86,-448]]
     body.skin(section.length - 1, 10, hide, (u, v) => belt(v, ...section[Math.round(u * (section.length - 1))]),
       undefined, u => u > .58 && u < .82 ? .24 : .91)
     body.rail(rubber, t => belt(t, 1, 19), 7, 12)

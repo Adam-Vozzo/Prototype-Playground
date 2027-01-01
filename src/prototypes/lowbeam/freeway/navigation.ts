@@ -1,5 +1,5 @@
-import { fuelSites } from './service-sites.ts';
-import type {Link} from './layout/index.ts';
+import { fuelSites, stops, placeSites, allFuelSites } from './service-sites.ts';
+import { links, reverseId, backStation, type Link } from './layout/index.ts';
 
 export type Place={
   id:number; link:number; s:number; name:string;
@@ -25,30 +25,29 @@ export interface Navigation {
 // Save IDs are stable even as new roads open. A place is a milepost on a
 // directed carriageway. Finding it means getting into the correct lane, even
 // if a different road passes right over it on the map.
-export const places:readonly Place[]=[
-  {id:0,link:0,s:62,name:'Bay 06',kind:'garage'},
+const timing: Place[]=[
   {id:1,link:1,s:840,name:'Foundry Mile',kind:'sprint'},
   {id:2,link:2,s:1440,name:'East Gate',kind:'toll'},
-  {id:3,link:3,s:515,name:'Furnace Works',kind:'rest'},
   {id:4,link:4,s:920,name:'Kiln Dash',kind:'sprint'},
-  {id:5,link:6,s:1080,name:'Signal Ridge',kind:'vista'},
-  {id:6,link:8,s:1250,name:'Salt Market',kind:'rest'},
   {id:7,link:10,s:472,name:'West Gate',kind:'toll'},
   {id:8,link:14,s:1040,name:'Tideway',kind:'sprint'},
-  {id:9,link:15,s:288,name:'Beacon Hill',kind:'vista'},
-  {id:10,link:17,s:1650,name:'Tern Point',kind:'rest'},
-  {id:11,link:21,s:1060,name:'Lantern Strait',kind:'vista'},
   {id:12,link:22,s:1560,name:'Breakwater',kind:'sprint'},
   {id:13,link:26,s:750,name:'Basin Gate',kind:'toll'},
-  {id:14,link:27,s:1090,name:'Ferry Landing',kind:'rest'},
-  {id:15,link:29,s:1130,name:'Overlook 07',kind:'meet'},
   {id:16,link:30,s:760,name:'Midnight Run',kind:'sprint'},
   {id:17,link:31,s:1030,name:'South Gate',kind:'toll'},
-  {id:18,link:32,s:2910,name:'Tidal Flats',kind:'vista'},
   {id:19,link:35,s:420,name:'Customs Cut',kind:'sprint'},
-  {id:20,link:16,s:2260,name:'Zinc Quay',kind:'rest'},
-  ...fuelSites.map((p,i)=>({...p,id:21+i,kind:'fuel' as const})),
 ];
+export const places:readonly Place[]=[
+  ...timing,...stops,...fuelSites.map((p,i)=>({...p,id:21+i,kind:'fuel' as const})),
+].sort((a,b)=>a.id-b.id);
+// Each side has its own GPS approach, safety zone, sprint clock and stamps.
+// The two directions share the same district and distant landmarks.
+export const returnPlaces:readonly Place[]=[
+  ...timing.map(p=>({...p,id:p.id+places.length,link:reverseId(p.link),s:backStation(links[p.link],p.s)})),
+  ...placeSites.slice(stops.length),
+  ...allFuelSites.slice(fuelSites.length).map((p,i)=>({...p,id:places.length+21+i,kind:'fuel' as const})),
+].sort((a,b)=>a.id-b.id);
+export const allPlaces:readonly Place[]=[...places,...returnPlaces];
 
 // Dijkstra over directed road entries. Start at the end of the current
 // segment, not its beginning. A target just behind us needs a real return

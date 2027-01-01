@@ -32,6 +32,8 @@ export function load(){
        for(const field of ['fuel','wearLeft','wearRight','wearNose'] as const){
          if(Number.isFinite(stored[field]))car[field]=clamp(stored[field]);
        }
+       const id=stored.recoverySite;
+       if(typeof id==='number'&&Number.isInteger(id)&&id>=0&&id<68&&id%34>=21)car.recoverySite=id;
      });
      const book=tune.book;
      if(book){
@@ -93,7 +95,7 @@ export function load(){
      opt.quality=integer(prefs.quality,opt.quality,2);
      const requested=integer(prefs.station,0,4);
      opt.station=presets(profile).includes(requested)?requested:0;
-     opt.cam=integer(prefs.cam,0,3);opt.units=integer(prefs.units,0,1);
+     opt.cam=integer(prefs.cam,0,3);opt.units=integer(prefs.units,0,1);opt.outbound=integer(prefs.outbound,0,1);
    }
  }catch{ /* A storage failure must never prevent driving. */ }
  function save(){

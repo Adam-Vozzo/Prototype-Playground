@@ -5,6 +5,7 @@ import {
 import { sweep } from './utilities.ts'
 import { carton } from './fittings.ts'
 import { extinguisher } from './air.ts'
+import { keyRail } from './equipment.ts'
 
 const enamel=paint(0xd8d1ba)
 const faded=paint(0x506a68)
@@ -14,6 +15,10 @@ const dark=steel(0x262c2f)
 const coat=0x324e64
 
 function cans(b:Frame,y:number,row:number) {
+  // The original low-poly casters still reserve their exact lightmap
+  // charts. Only the printed display in Night Orders is drawn, even in
+  // the orbit view. The selection lamps stay on the shelf, not the cans.
+  const caster=b.part('caster')
   const colours=[0x9d2d19,0x113955,0x22717a,0xc98417,0xebe5d6,0x293330,0x8e5539]
   b.box(0,y-.058,.012,.875,.059,.173,enamel)
   b.box(0,y-.049,.092,.871,.042,.025,ink)
@@ -25,10 +30,10 @@ function cans(b:Frame,y:number,row:number) {
     const x=(i-4)*.094
     const h=(i+row)%3===0?.141:.123
     const rgb=colours[(row*4+Math.floor(i/2))%colours.length]
-    b.tube([x,y,0],[x,y+h,0],.034,paint(rgb),8,.034,false)
-    b.tube([x,y+h,0],[x,y+h+.006,0],.034,zinc,8,.031)
-    b.tube([x,y+.039,0],[x,y+.088,0],.035,i===6?red:ivory,7,.035,false)
-    b.box(x,y+.049,.036,.043,.025,.002,ink)
+    caster.tube([x,y,0],[x,y+h,0],.034,paint(rgb),8,.034,false)
+    caster.tube([x,y+h,0],[x,y+h+.006,0],.034,zinc,8,.031)
+    caster.tube([x,y+.039,0],[x,y+.088,0],.035,i===6?red:ivory,7,.035,false)
+    caster.box(x,y+.049,.036,.043,.025,.002,ink)
     b.box(x,y-.037,.11,.056,.018,.009,light(i===7&&row===1?0xff3728:0xffc882,.73))
   }
 }
@@ -68,7 +73,7 @@ export function vending(b:Frame) {
   b.box(-.012,.212,.448,.893,.029,.101,ink)
   for(let i=0;i<5;i++)b.box(.331,.527+i*.02,.404,.233,.009,.021,iron)
   b.lamp([0,1.261,.71],[.367,0,0],[0,.231,0],[0,-.42,1],0xcbeeff,1.79)
-  b.cable([[.41,.29,-.062],[.708,.123,-.074],[.891,.046,-.278],[1.273,.033,-.297]],.013,rubber,5)
+  b.cable([[.41,.29,-.062],[.708,.123,-.074],[.885,.014,-.272],[1.273,.014,-.297]],.013,rubber,5)
   returnBin(b.at(-.854,0,.179,-.103))
 }
 
@@ -98,8 +103,10 @@ function jacket(b:Frame) {
 function locker(b:Frame,i:number) {
   b.box(0,.081,.066,.537,1.608,.047,iron)
   for(const x of [-.256,.256])b.box(x,.083,.32,.023,1.597,.533,faded)
-  for(const y of [.102,.379,1.428,1.681])b.box(0,y,.322,.529,.032,.537,faded)
   const open=i===2
+  for(const y of [.102,.379,1.428,1.681]){
+    b.box(0,y,.322,.529,.032,.537,faded,open&&y===1.428?{side:'front',build:keyRail}:undefined)
+  }
   if(open){
     b.tube([-.247,1.361,.299],[.247,1.361,.299],.015,zinc,7)
     jacket(b.at(-.004,.631,.339,.098))

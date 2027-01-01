@@ -10,10 +10,24 @@ import { fuelSite } from '../freeway/service-sites'
 const declarations=/* glsl */`
   uniform mat4 fixtureFromView;
   uniform float localLight;
+  uniform float roadLight;
 
   float fixture(vec2 at,vec2 halfSize,float blur) {
     vec2 e=abs(at)-halfSize;
     return 1.-smoothstep(-blur,blur,max(e.x,e.y));
+  }
+
+  // Use the actual three nearest freeway lights, including their colour
+  // and range fade. Resolve the luminous face around each point highlight.
+  // The twin tunnel tubes run lengthwise, the higher mast lamps crosswise.
+  vec3 roadFixture(vec3 source,vec3 colour,vec2 slope,float blur){
+    vec2 offset=source.xz-source.y*slope;
+    float mast=smoothstep(5.6,6.8,source.y);
+    vec2 size=mix(vec2(.209,1.497),vec2(.479,.167),mast);
+    float w=clamp(blur*length(source),.072,1.35);
+    float core=fixture(offset,size,w);
+    float spill=fixture(offset,size,3.1*w);
+    return colour*(.102*core+.022*spill)*(.209/(w+.095));
   }
 
   // Workshop hall.ts, twin longitudinal runs at 3.19 m. Keep the broad,
@@ -61,6 +75,31 @@ const declarations=/* glsl */`
 const nearby=/* glsl */`
   #include <lights_fragment_maps>
   #if defined(RE_IndirectSpecular) && defined(USE_CLEARCOAT)
+    #if NUM_POINT_LIGHTS >= 3 && defined(USE_ENVMAP)
+      if(roadLight>0.) {
+        // The freeway aligns the environment with the current stretch of
+        // road. Keep the subtraction in view space even on distant links.
+        mat3 eyeFromRoad=mat3(viewMatrix)*envMapRotation;
+        vec3 n=normalize(mix(geometryNormal,geometryClearcoatNormal,.286));
+        vec3 ray=reflect(-geometryViewDir,n)*eyeFromRoad;
+        vec2 slope=ray.xz/max(.075,ray.y);
+        float blur=.012+pow2(material.clearcoatRoughness)*1.27;
+        vec3 field=vec3(0.);
+        for(int i=0;i<3;i++) {
+          vec3 source=(pointLights[i].position+vViewPosition)*eyeFromRoad;
+          field+=roadFixture(source,pointLights[i].color,slope,blur);
+        }
+        field*=roadLight*smoothstep(.074,.237,ray.y);
+        // Roll off the pinprick at the centre as the face of the fitting
+        // takes over. Keep the broad diffuse pool and its colour intact.
+        float peak=dot(clearcoatSpecularDirect+reflectedLight.directSpecular,vec3(.24,.66,.10));
+        float share=roadLight*peak/(1.23+peak);
+        clearcoatSpecularDirect*=1.-.68*share;
+        reflectedLight.directSpecular*=1.-.47*share;
+        radiance+=field*.266;
+        clearcoatRadiance+=field*1.89;
+      }
+    #endif
     if(localLight!=0.) {
       vec3 p=(fixtureFromView*vec4(-vViewPosition,1.)).xyz;
       vec3 n=normalize(mix(geometryNormal,geometryClearcoatNormal,.421));
@@ -80,6 +119,7 @@ export function localReflections(paint:MeshPhysicalMaterial,glass:MeshPhysicalMa
   const toStation=new Matrix4()
   const fixtureFromView={value:new Matrix4()}
   const localLight={value:0}
+  const roadLight={value:0}
   let current:Link|undefined
   let station:number|undefined
   let weight=0
@@ -96,6 +136,7 @@ export function localReflections(paint:MeshPhysicalMaterial,glass:MeshPhysicalMa
     const k=station===undefined?0:Math.max(0,Math.min(1,(43-Math.abs(s-station))/21))
     weight=k*k*(3-2*k)
     localLight.value=weight
+    roadLight.value=link?1-weight:0
   }
   for(const source of [paint,glass]){
     const pending=source.onBeforeCompile
@@ -113,6 +154,7 @@ export function localReflections(paint:MeshPhysicalMaterial,glass:MeshPhysicalMa
       pending.call(source,shader,renderer)
       shader.uniforms.fixtureFromView=fixtureFromView
       shader.uniforms.localLight=localLight
+      shader.uniforms.roadLight=roadLight
       shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <lights_fragment_maps>',nearby)
     }
   }

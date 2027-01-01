@@ -1,7 +1,9 @@
 import type { Link } from '../layout/index.ts';
+import { carriagewaySpacing } from '../layout/paired.ts';
 import type { Navigation, Place } from '../navigation.ts';
+import { vergeWidth } from '../service-sites.ts';
 import { mint, yellow } from './print.ts';
-import { clamp, project, type Point, type Route, type Survey, type View } from './survey.ts';
+import { clamp, project, streetScale, type Point, type Route, type Survey, type View } from './survey.ts';
 
 type Ink = CanvasRenderingContext2D;
 type Screen = { x: number; y: number };
@@ -80,6 +82,7 @@ function highwayShield(c: Ink, code: string, x: number, y: number) {
  * A single point is enough at overview scale. At detail scale each node
  * also fills the intermediate cells up to its neighbour. */
 function occupancy(view: View, map: Survey, route?: Route) {
+  const detail = streetScale(view);
   const step = 5, stride = Math.ceil(view.width / step);
   const mask = new Uint8Array(stride * Math.ceil(view.height / step));
   const mark = (x: number, y: number, value: number) => {
@@ -87,11 +90,18 @@ function occupancy(view: View, map: Survey, route?: Route) {
       mask[Math.floor(y / step) * stride + Math.floor(x / step)] |= value;
   };
   const divisions = Math.max(1, Math.ceil(view.scale * 18 / step));
-  for (const { points, road } of map.tracks) {
+  for (const { points, road } of map.visible(view)) {
     const value = route?.pieces.has(road.id) ? 3 : 1;
     let prev = project(points[0], view);
     for (const p of points) {
       const { x, y } = project(p, view);
+      if (detail && x > -40 && x < view.width + 40 && y > -40 && y < view.height + 40) {
+        const apron = vergeWidth(road.id, p.s);
+        if (apron > 1) {
+          const edge = project(road.at(p.s, -road.half(p.s) - apron * .6), view);
+          mark(edge.x, edge.y, value);
+        }
+      }
       mark(x, y, value);
       for (let i = 1; i < divisions; i++) mark(x + (prev.x - x) * i / divisions, y + (prev.y - y) * i / divisions, value);
       prev = { x, y };
@@ -102,13 +112,16 @@ function occupancy(view: View, map: Survey, route?: Route) {
       mark(start.x, start.y, 4);
     }
   }
-  for (const p of map.crossings) {
+  for (const p of detail ? map.crossings : map.overpasses) {
     const { x, y } = project(p, view);
     mark(x, y, 4);
   }
+  const margin = detail ? Math.ceil(view.scale * 5) : 0;
   return (b: Box, bits = 7) => {
-    const l = Math.floor((b.x - b.w / 2) / step), r = Math.floor((b.x + b.w / 2) / step);
-    const top = Math.floor((b.y - b.h / 2) / step), bottom = Math.floor((b.y + b.h / 2) / step);
+    const l = Math.max(0, Math.floor((b.x - b.w / 2 - margin) / step));
+    const r = Math.min(stride - 1, Math.floor((b.x + b.w / 2 + margin) / step));
+    const top = Math.max(0, Math.floor((b.y - b.h / 2 - margin) / step));
+    const bottom = Math.floor((b.y + b.h / 2 + margin) / step);
     for (let j = top; j <= bottom; j++) for (let i = l; i <= r; i++) {
       if (mask[j * stride + i] & bits) return true;
     }
@@ -116,16 +129,14 @@ function occupancy(view: View, map: Survey, route?: Route) {
   };
 }
 
-function arrows(c: Ink, road: Link, view: View, route: Route | undefined, nav: Navigation, boxes: Box[]) {
+function arrows(c: Ink, road: Link, view: View, route: Route | undefined, boxes: Box[]) {
   const { scale } = view, length = road.length;
   const count = Math.max(1, Math.floor(length * scale / 112));
-  const trip = route?.trip;
   for (let i = 0; i < count; i++) {
     const s = length * (i + .5) / count;
     const at = project(road.at(s), view);
     if (at.x < 0 || at.x > view.width || at.y < 0 || at.y > view.height) continue;
-    const here = trip?.path.some((id, j) => id === road.id &&
-      (j !== 0 || s >= nav.s) && (j !== trip.path.length - 1 || s <= trip.place.s));
+    const here = route?.lane(road.id, s) !== undefined;
     if ((!here && length * scale < 50) || boxes.some(b => inside({ ...at, w: 13, h: 13 }, b))) continue;
     const f = road.tangent(s);
     const a = clamp(Math.sqrt(scale) * 1.7 + .54, .77, 1.55);
@@ -148,6 +159,7 @@ function arrows(c: Ink, road: Link, view: View, route: Route | undefined, nav: N
 export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route: Route | undefined,
                          markers: Marker[], driver: Driver, reserved: Box[], hover?: Place) {
   const { width, height, scale } = view;
+  const detail = streetScale(view);
   const small = width < 525 || height < 430;
   const car = project(driver, view), diameter = small ? 32 : 40;
   const selected = route?.trip.place;
@@ -164,9 +176,11 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
     const title = place.name.toUpperCase();
     c.font = letter;
     const w = Math.ceil(c.measureText(title).width + 19), h = small ? 23 : 26;
-    for (const bits of [7, 6, 0]) for (const [dx, dy] of compass) {
-      const x = Math.round(at.x + Math.sign(dx) * (w / 2 + 26));
-      const y = Math.round(at.y + Math.sign(dy) * (h / 2 + 26));
+    for (const bits of detail ? [7, 6] : [7, 6, 0]) for (const [dx, dy] of compass) {
+      // A name can tuck along the edge of a phone, above or below the
+      // button. At street scale never cover the traced parking approach.
+      const x = Math.round(clamp(at.x + Math.sign(dx) * (w / 2 + 26), w / 2 + 4, width - w / 2 - 4));
+      const y = Math.round(clamp(at.y + Math.sign(dy) * (h / 2 + 26), h / 2 + 4, height - h / 2 - 4));
       const box = { x, y, w: w + 5, h: h + 4 };
       if (!free(box) || occupied(box, bits)) continue;
       boxes.push(box);
@@ -187,14 +201,18 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
     // verge to a pin sitting over a fork, especially on a phone.
     if (p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height) {
       const d = primary ? 46 : 44;
-      for (const r of [0, 26, 34, 46, 65, 82]) {
+      const f = detail && nav.links[place.link].tangent(place.s);
+      // On the enlarged chart lead the sign out to the driver's left.
+      // Keep the door, stop box and opposing carriageway unobstructed.
+      const offsets = f ? [[f.z, -f.x], ...compass] : compass;
+      for (const r of detail ? [34, 46, 65, 82] : [0, 26, 34, 46, 65, 82]) {
         if (r >= best || (!primary && r > (small ? 35 : 50))) break;
-        for (const [dx, dy] of compass) {
+        for (const [dx, dy] of offsets) {
           const box = { x: p.x + dx * r, y: p.y + dy * r, w: d, h: d };
           if (!free(box)) continue;
-          const body = { ...box, w: small ? 28 : 35, h: small ? 28 : 35 };
+          const body = detail ? box : { ...box, w: small ? 28 : 35, h: small ? 28 : 35 };
           const score = r + (occupied(body, 4) ? 60 : 0) + (occupied(body, 2) ? 44 : 0)
-            + (r && occupied(body) ? 19 : 0);
+            + (r && occupied(body) ? detail ? 70 : 19 : 0);
           if (score < best) { at = box; best = score; }
           if (!r) break;
         }
@@ -279,8 +297,8 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
   }
 
   const shields = new Map<string, Screen[]>();
-  if (scale > .034) for (const { road, points } of map.tracks) {
-    const list = shields.get(road.code) ?? [];
+  const tracks = map.visible(view).filter(t => t.reachable);
+  if (scale > .034) for (const { road, points } of tracks) {
     // Use positions on the visible span. The centre of a long causeway can
     // be several screens away when a driver is inspecting a single fork.
     let start = 0, end = road.length;
@@ -293,24 +311,44 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
     }
     if (scale * (end - start) < 67) continue;
     const label = scale > .115 && (end - start) * scale > 162;
+    // Basin Wall and Quay Line both carry Q1. Distinguish their names
+    // at the fork without repeating a shield for the opposite direction.
+    const key = detail && label ? road.code + ' ' + road.name : road.code;
+    const list = shields.get(key) ?? [];
     c.font = '700 13px Lowbeam, sans-serif';
     const w = 38 + (label ? c.measureText(road.name).width + 8 : 0);
-    for (const t of [.36, .65, .21, .79, .5]) {
-      const at = project(road.at(start + t * (end - start)), view);
+    // Put the left branch's name to its left and the right one's to
+    // its right. The list of arms is already in driving order.
+    const arms = start < road.length - end ? nav.links[road.prev[0]].next : nav.links[road.next[0]].prev;
+    const outside = arms[1] === road.id ? 1 : -1;
+    shield: for (const side of detail ? [outside, -outside] : [0]) for (const t of [.36, .65, .21, .79, .5]) {
+      const s = start + t * (end - start);
+      const at = project(road.at(s), view);
+      if (side) {
+        const { r } = road.frame(s);
+        const outer = side < 0 ? vergeWidth(road.id, s) : carriagewaySpacing;
+        const margin = 12 + (road.half(s) + outer) * scale
+          + Math.abs(r.x) * w / 2 + Math.abs(r.z) * 14.5;
+        at.x += side * r.x * margin;
+        at.y += side * r.z * margin;
+      }
       const box = { ...at, w, h: 29 };
-      if (!free(box) || occupied(box, route?.pieces.has(road.id) ? 4 : 6)) continue;
-      if (list.some(p => Math.hypot(p.x - at.x, p.y - at.y) < 230)) continue;
+      if (!free(box) || occupied(box, detail ? 7 : route?.pieces.has(road.id) ? 4 : 6)) continue;
+      if (list.some(p => Math.hypot(p.x - at.x, p.y - at.y) < (detail ? 320 : 230))) continue;
       boxes.push(box);
       list.push(at);
-      shields.set(road.code, list);
+      shields.set(key, list);
       if (label) {
         c.fillStyle = '#0a1220f2'; c.fillRect(at.x - w / 2, at.y - 11, w, 23);
         c.fillStyle = '#d7e6fa'; c.fillText(road.name, at.x + 17, at.y + 1);
       }
       highwayShield(c, road.code, at.x + (38 - w) / 2, at.y);
-      break;
+      break shield;
     }
   }
-  for (const { road } of map.tracks) arrows(c, road, view, route, nav, boxes);
+  if (!detail) {
+    for (const p of map.overpasses) boxes.push({ ...project(p, view), w: 11, h: 11 });
+    for (const { road } of tracks) arrows(c, road, view, route, boxes);
+  }
   dart(c, car, driver.angle, small ? .84 : 1);
 }

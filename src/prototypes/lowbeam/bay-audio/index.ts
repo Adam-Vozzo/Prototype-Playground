@@ -35,7 +35,7 @@ const doors: [number, number][] = [[.907, .025], [-.907, .025]];
 const sites: Record<BayCue, [number, number][]> = {
   switch: [],
   fit: [[1.37, -9.18], [0, -1.89], [0, 1.947]],
-  can: [[.101, 8.949], [-2.78, 9.869], [1.704, 13.716], [-22.72, -29.359]],
+  can: [[.101, 8.949], [-2.78, 9.869], [2.024, 13.716], [-22.72, -29.359]],
   catch: [], brace: [], latch: [],
   handle: doors,
   door: doors,

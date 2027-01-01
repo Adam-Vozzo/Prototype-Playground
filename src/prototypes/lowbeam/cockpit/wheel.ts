@@ -4,6 +4,8 @@ import { lerp, Parts, signedPow, tau, type Finish, type Point } from './geometry
 const metal: Finish = [0x606269, .37, 1.28, .19]
 const gold: Finish = [0xd6aa73, .26, 1.08, .08]
 const marker: Finish = [0xc98542, .55, .54, .64]
+const wrap: Finish = [0x3a393c, .48, .49, .93]
+const grip: Finish = [0x323135, .36, .67, .71]
 
 // The rim gets heavier behind the thumbs. Its section is deeper than it is wide.
 function rim(wheel: Parts) {
@@ -14,8 +16,14 @@ function rim(wheel: Parts) {
     const r = 162 - 4.8 * swell + (15.8 + 5 * swell + inset) * c
     return [x * r, y * r, (18.1 + 1.8 * swell + inset) * signedPow(Math.sin(a), .91) - .9 * y]
   }
-  wheel.skin(144, 20, hide, (u, v) => point(u * tau, v * tau), undefined,
-    (_, v) => .96 - .35 * Math.exp(-(((v - .432) * 18) ** 2)), true)
+  // The two palm panels have worn smoother than the top and lower wrap.
+  // End each piece under an actual binding instead of running over it.
+  for (const [a,b,material] of [
+    [-1.02,1.02,wrap],[1.02,2.14,grip],[2.14,tau-2.14,wrap],[tau-2.14,tau-1.02,grip],
+  ] as const) {
+    wheel.skin(Math.round((b-a)*20),20,material,(u,v)=>point(lerp(a,b,u),v*tau),undefined,
+      (_, v) => .96 - .35 * Math.exp(-(((v - .432) * 18) ** 2)))
+  }
   for (const t of [-2.14, -1.02, -.043, .043, 1.02, 2.14]) {
     wheel.rail(rubber, u => point(t, u * tau, .02), 1.22, 20, 4)
     wheel.rail(hide, u => point(t - .011, u * tau, .01), .62, 20, 4)
@@ -40,10 +48,10 @@ function spoke(wheel: Parts) {
     return [x, s * lerp(slot, width, k), z + 21 - 16 * t - 4.5 * Math.sin(Math.PI * t)]
   }
   for (const s of [-1, 1]) {
-    wheel.skin(28, 1, metal, (u, v) => outline(u, s, v, 0))
-    wheel.skin(28, 1, satin, (u, v) => outline(u, s, 1 + .046 * v, -1.3 * v))
-    wheel.skin(28, 1, abs, (u, v) => outline(u, s, 1.046, -1.3 - v * 3.8))
-    wheel.skin(28, 1, gloss, (u, v) => outline(u, s, 0, -v * 6))
+    wheel.skin(20, 1, metal, (u, v) => outline(u, s, v, 0))
+    wheel.skin(20, 1, satin, (u, v) => outline(u, s, 1 + .046 * v, -1.3 * v))
+    wheel.skin(20, 1, abs, (u, v) => outline(u, s, 1.046, -1.3 - v * 3.8))
+    wheel.skin(20, 1, gloss, (u, v) => outline(u, s, 0, -v * 6))
   }
   wheel.block(rubber, [143, 0, -1], [23, 41, 16], 7, 4)
   wheel.block(hide, [150, 0, -.5], [22, 47, 26], 9, 6)

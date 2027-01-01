@@ -50,7 +50,7 @@ export function assemble(color:number,kit:BodyKit) {
   const root=new Group()
   root.name=kit.name
   const finishes=createFinishes(color,kit.decoration)
-  const { materials, setPlate, setRims, setLivery, setHeat }=finishes
+  const { materials, setPlate, setRims, setLivery, setHeat, reverseLamps }=finishes
   const midship=kit.layout==='mid'
   const parts=finishes.batch()
   const cuts=new DoorCuts(parts)
@@ -171,5 +171,5 @@ export function assemble(color:number,kit:BodyKit) {
     root.removeFromParent()
     root.clear()
   }
-  return { root, update, primeDoor, setDoor, primeHood, setHood, pop:exhaust.pop, setDriver, setBuild, setHeat, setWear:finishes.setWear, setPaint, setPlate, setRims, setSpoiler, setWet, setCanopy, setLivery, dispose }
+  return { root, update, reverseLamps, primeDoor, setDoor, primeHood, setHood, pop:exhaust.pop, setDriver, setBuild, setHeat, setWear:finishes.setWear, setPaint, setPlate, setRims, setSpoiler, setWet, setCanopy, setLivery, dispose }
 }

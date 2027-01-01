@@ -9,7 +9,10 @@ import { beamControl } from './rival-beam'
 import { rivalIdentity } from './rival-identity'
 import { racer } from './rival-driver'
 import type { RivalBody } from './rival-form'
+import { rivalGear } from './rival-gear'
+import { rivalShutter, spokes } from './rival-wheels'
 import { wheelset } from './rolling'
+import type { WheelAngles } from './wheel-angles'
 import { rivalMarks } from './crests'
 import type { P, XY } from './loft'
 
@@ -34,7 +37,8 @@ function finishes() {
   glass.transparent=true
   glass.opacity=.762
   glass.forceSinglePass=true
-  const wheel=metal(0xffffff,.38,.31)
+  const wheel=metal(0xffffff,.268,.65)
+  const shutter=rivalShutter(wheel)
   const plate=new MeshStandardMaterial({ side:DoubleSide, map:tag.map, emissiveMap:tag.map,
     emissive:0xffecd7, emissiveIntensity:.225, roughness:.62 })
   const tails=new MeshBasicMaterial({side:DoubleSide,vertexColors:true})
@@ -53,7 +57,7 @@ function finishes() {
     marks:new Batch(marks.material,'Team graphics'),
   }
   return {
-    parts, tag, marks, main, twoTone, flash, wheel, trim, tails,
+    parts, tag, marks, main, twoTone, flash, wheel, shutter, trim, tails,
     dispose() {
       for (const b of Object.values(parts)) b.finish.dispose()
       tag.map.dispose()
@@ -247,7 +251,7 @@ function outlets({trim,flash}:RivalParts,style:RivalBody) {
 
 // Turn a section about the axle. Matching normals at the first and last
 // columns prevent a bright vertical cut in the rotating rubber and rim.
-export function turnRim(wheel:Batch,points:XY[],tint:number,segments:number){
+export function turnRim(wheel:Batch,points:XY[],tint:number,segments:number,stock?:'tyre'|'steel'){
   const last=points.length-1
   const slope=points.map(([x,r],i)=>{
     const [x1,r1]=points[Math.min(i+1,last)]
@@ -262,34 +266,34 @@ export function turnRim(wheel:Batch,points:XY[],tint:number,segments:number){
   },tint,false,(_,u,v)=>{
     const [x,r]=slope[Math.round(v*last)]
     return [x,r*Math.cos(u*tau),r*Math.sin(u*tau)]
-  })
+  },stock?(_,v)=>[points[Math.round(v*last)][0],(stock==='tyre'?2:4)+v]:undefined)
 }
 
 export function drawRivalWheel(wheel:Batch, style:RivalBody,close=false) {
   const polar=(x:number,r:number,t:number):P=>[x,r*Math.cos(t),r*Math.sin(t)]
   const turn=(points:XY[],tint:number,segments=close?36:24)=>turnRim(wheel,points,tint,segments)
-  turn([[-.106,.22],[-.102,.303],[-.081,.32],[.09,.32],[.115,.299],[.12,.23],[.104,.202]],0x181a1d)
+  turnRim(wheel,[[-.106,.22],[-.102,.303],[-.081,hubY],[.09,hubY],[.115,.299],[.12,.23],[.104,.202]],
+    0x181a1d,close?36:24,'tyre')
   turn([[.112,.219],[.123,.223],[.121,.237],[.11,.239]],0xd8d8d7)
   turn([[.078,0],[.078,.219],[.109,.219]],0x272932,close?32:16)
-  turn([[.08,.065],[.081,.153],[.078,.157]],0x69676d,18)
+  turnRim(wheel,[[.08,.065],[.081,.153],[.078,.157]],0x69676d,18,'steel')
   turn([[.097,.052],[.109,.058],[.114,.049]],0x857f7b,13)
   turn([[.121,0],[.124,.048],[.109,.051]],0x747578,14)
-  const blades={notch:8,hatch:5,estate:6,targa:10,gt:7}[style]
-  const width={notch:.022,hatch:.051,estate:.043,targa:.016,gt:.039}[style]
-  for(let i=0;i<blades;i++){
-    const a=i*tau/blades
+  const {count,width,twist}=spokes[style]
+  for(let i=0;i<count;i++){
+    const a=i*tau/count
     wheel.skin(3,3,(u,v)=>{
       const r=.045+.178*v
-      const t=(u-.5)*width/r+(style==='hatch'?.185*v:style==='estate'?-.187*v:0)
+      const t=(u-.5)*width/r+twist*v
       return polar(.112-.013*Math.cos(v*Math.PI*1.6)+.011*Math.sin(Math.PI*u),r,t+a)
-    },(u)=>u===1||u===0?0xa29a93:0xe7e5e2)
+    },(u)=>u===1||u===0?0xa29a93:0xe7e5e2,false,undefined,(u,v)=>[u,-(.045+.178*v)])
   }
 }
 
-function rollingStock(root: Group, wheel:Batch, style:RivalBody) {
-  drawRivalWheel(wheel,style)
-  const wide=style==='gt'
-  return wheelset(root,axle,hubY,wide?[.814,.827]:[.775,.775],wide?1.132:1,[wheel],undefined,wide?1.21:1)
+function rollingStock(root: Group, wheel:Batch, id:number) {
+  drawRivalWheel(wheel,liveries[id].body)
+  const {halfTrack,frontWidth,rearWidth}=rivalGear(id)
+  return wheelset(root,axle,hubY,halfTrack,frontWidth,[wheel],undefined,rearWidth)
 }
 
 export const liveries=[
@@ -334,14 +338,16 @@ export function createRival(color:number) {
   let active:RivalBody|undefined
   let spin:ReturnType<typeof rollingStock>
   let beam:ReturnType<typeof beamControl>|undefined
-  function fit(style:RivalBody){
+  function fit(index:number){
+    const style=liveries[index].body
     if(active===style)return
     releaseGeometry(detail)
     detail.clear()
     active=style
     const cells=drawRivalVariant(parts,style)
     racer(parts,style)
-    spin=rollingStock(detail,parts.wheel,style)
+    spin=rollingStock(detail,parts.wheel,index)
+    fin.shutter.fit(style)
     for(const batch of Object.values(parts)){
       const mesh=batch.flush(detail)
       if(mesh&&batch===parts.lamps)beam=beamControl(mesh.geometry,cells)
@@ -357,7 +363,7 @@ export function createRival(color:number) {
     const match=drivers.findIndex(d=>d.paint===value)
     const index=liveries[match]?match:0
     const spec=liveries[index]??liveries[0]
-    fit(spec.body)
+    fit(index)
     fin.marks.draw(index,drivers[index].name)
     fin.main.color.set(value)
     fin.twoTone.color.set(spec.lower)
@@ -365,8 +371,10 @@ export function createRival(color:number) {
     fin.wheel.color.set(spec.rim)
     fin.tag.draw(spec.plate)
   }
-  function update(dt:number,speedMps:number,steerRad:number,brake:number,_throttle:number) {
-    spin(dt,speedMps,steerRad,0,root.rotation.z)
+  function update(dt:number,speedMps:number,steerRad:number,brake:number,_throttle:number,shutter=1,angles?:WheelAngles) {
+    const exposure=Math.abs(speedMps)*Math.max(0,shutter)
+    fin.shutter.set(exposure,angles?.rearRolling)
+    spin(dt,speedMps,steerRad,0,root.rotation.z,exposure,angles)
     const power=1.52+Math.min(1,Math.max(0,brake))*4.1
     fin.tails.color.setRGB(power,power*.78,power*.84)
   }

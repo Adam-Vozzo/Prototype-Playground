@@ -1,8 +1,8 @@
 import {
-  Frame, black, iron, light, rubber, paint, steel, brass, type Finish,
+  Frame, black, iron, light, rubber, paint, steel, brass,
 } from '../workshop/model.ts'
 import {
-  pane, quay, cream, rim, amber, ice, ledge, lacquer, ink, border, grille, screw, casing,
+  pane, quay, cream, rim, ice, ledge, lacquer, ink, border, grille, screw, casing,
 } from './parts.ts'
 
 const frost=paint(0xaecfc3), midnight=paint(0x1c3946), sheet=steel(0xb6b4a4)
@@ -43,13 +43,11 @@ function shelf(p:Frame,y:number,row:number) {
     const x=(j-4.5)*.1248,flavour=lineup[row][j]
     const skew=.159*Math.sin(j*1.5+row*1.9)
     can(f.at(x,.001,1.41,skew),flavour)
-    // Recessed backlit rectangular selection keys. One sold-out lamp.
-    const empty=j===7&&row===1
-    const button:Finish=light(empty?0xe73a21:hot?0xff9a4a:0x9be7da,empty?.52:.81)
+    // The stock lights stay on overnight, but the keys are unpowered.
     f.box(x,-.064,1.555,.092,.042,.016,black)
     f.box(x,-.059,1.566,.079,.031,.012,rim)
-    f.box(x,-.055,1.573,.069,.023,.009,button)
-    f.box(x,-.051,1.58,.038,.005,.006,empty?black:light(0xffefc9,1.12))
+    f.box(x,-.055,1.573,.069,.023,.009,hot?iron:midnight)
+    f.box(x,-.051,1.58,.038,.005,.006,rim)
     f.box(x,0,1.469,.094,.019,.005,hot?lacquer:quay)
     f.front(x,.005,1.473,.081,.014,ink(hot?20:21,.22))
   }
@@ -81,7 +79,7 @@ export function drinks(p:Frame,glass:Frame) {
   f.box(0,.782,1.541,1.413,.343,.03,cream)
   f.box(.34,.824,1.557,.531,.252,.025,iron)
   f.box(.243,.905,1.571,.251,.116,.029,black)
-  f.box(.246,.974,1.59,.186,.011,.009,light(0x84ffb0,.87))
+  f.box(.246,.974,1.59,.186,.011,.009,paint(0x30483f))
   f.box(.247,.928,1.593,.182,.023,.011,rim)
   f.box(.245,.935,1.599,.157,.009,.002,black)
   f.tube([.483,.966,1.568],[.483,.966,1.578],.081,black,16)
@@ -94,7 +92,7 @@ export function drinks(p:Frame,glass:Frame) {
   border(f,.128,.369,1.566,.883,.284,.026,.039,ledge)
   f.box(.128,.421,1.571,.782,.184,.012,quay)
   f.box(.128,.406,1.583,.762,.018,.023,iron)
-  f.box(.128,.596,1.581,.746,.012,.013,light(amber,.22))
+  f.box(.128,.596,1.581,.746,.012,.013,rim)
   grille(f,-.478,.339,1.544,.154,.337,10,rim)
   f.box(0,.202,1.538,1.397,.029,.032,iron)
   glass.front(x+.128,.425,1.582,.779,.167,pane)

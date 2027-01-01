@@ -1,6 +1,8 @@
 import * as T from 'three'
+import { coastalLight, tideClocks } from '../../sky.ts'
 import { output } from '../../harbour/surfaces.ts'
 import { nightDensity, nightGLSL, seaLevel } from '../view.ts'
+import { anchorage } from './anchorage.ts'
 
 const additive={
   transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -80,10 +82,26 @@ export function waterfront(grain: T.Texture) {
       ${flashes}
       varying vec3 point,flux;
       varying vec3 offsets;
+      // The far tank lamps and sidelights cannot shine through the carrier.
+      // Test the eye against the rail in ship space, fading at grazing angles.
+      // Keep the two centreline masts and the rest of the port independent.
+      float railVisibility(vec2 ray,float distanceToLamp){
+        const vec2 centre=vec2(${anchorage.x},${anchorage.z});
+        const vec2 bow=vec2(${Math.cos(anchorage.yaw)},${Math.sin(anchorage.yaw)});
+        vec2 p=source.xz-centre;
+        float station=dot(p,bow);
+        vec2 across=vec2(-bow.y,bow.x);
+        float side=dot(p,across);
+        if(station<float(${anchorage.aft})||station>float(${anchorage.bow})||
+           abs(side)<${anchorage.rail}-.1||abs(side)>float(${anchorage.halfBeam})) return 1.;
+        return smoothstep(0.,.08,-sign(side)*dot(ray,across)/distanceToLamp);
+      }
       void main(){
         float sea=${seaLevel}.;
         vec2 ray=source.xz-cameraPosition.xz;
         float d=max(1.,length(ray));
+        float visible=railVisibility(ray,d);
+        if(visible==0.){gl_Position=vec4(2.,0.,0.,1.);return;}
         float h=max(1.,cameraPosition.y-sea);
         float mirror=h/(h+max(1.,source.y-sea));
         float t=mirror+position.y*(position.y<0.?.84*mirror:.92*(1.-mirror));
@@ -91,7 +109,7 @@ export function waterfront(grain: T.Texture) {
         float width=min(10.,.46*source.w+.013*d);
         vec2 hit=cameraPosition.xz+t*ray+position.x*normal*width;
         point=vec3(hit.x,sea,hit.y);
-        flux=lamp.rgb*pulse()*transmission(d)*.168;
+        flux=lamp.rgb*pulse()*transmission(d)*.168*visible;
         offsets=vec3(position.x,t-mirror,mirror);
         // Pull the depth towards the eye along the same ray. The visible
         // footprint stays on the surface even in a shallow cockpit view.
@@ -119,8 +137,14 @@ export function waterfront(grain: T.Texture) {
   const water=new T.Mesh(sheet,new T.ShaderMaterial({
     uniforms,
     vertexShader:/* glsl */`
+      ${coastalLight}
+      uniform float clock;
+      uniform sampler2D grain;
       varying vec3 point;
+      varying float lunar;
       void main(){
+        // One bearing for the whole glitter path, even in the rear glass.
+        lunar=1.-.78*cloudBank(grain,cameraPosition,moon,clock).x;
         point=position;
         point.xz+=cameraPosition.xz;
         gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
@@ -128,16 +152,37 @@ export function waterfront(grain: T.Texture) {
     fragmentShader:/* glsl */`
       ${chop}
       ${nightGLSL}
+      ${coastalLight}
+      varying float lunar;
       void main(){
         vec3 w=ripples();
-        vec3 v=normalize(cameraPosition-point);
-        vec3 n=normalize(vec3(.24*w.x+.18*w.y,1.,.27*w.z+.22*w.x));
+        // A longer, oblique swell under the same short waves that break
+        // the lamp reflections. The broad green channel marks smoother water.
+        vec2 p=mat2(.82,-.57,.57,.82)*point.xz;
+        vec3 swell=texture2D(grain,p*vec2(.00052,.0029)+clock*vec2(.00045,-.0021)).rgb-.5;
+        float rough=.93+.83*swell.g;
+        vec3 view=cameraPosition-point;
+        vec3 v=view/max(.001,length(view));
+        vec3 n=normalize(vec3(.21*w.x+.13*w.y+.1*swell.b,1.,
+                              .19*w.z+.22*w.x+.13*swell.r)*vec3(rough,1.,rough));
         vec3 ray=reflect(-v,n);
         float facing=1.-clamp(dot(n,v),0.,1.);
-        vec3 sky=vec3(.012,.021,.036)+vec3(.017,.009,.003)*max(0.,ray.x-.1);
-        vec3 col=mix(vec3(.0008,.0021,.0038),sky*.7,pow(facing,4.));
-        float moon=pow(max(0.,dot(ray,normalize(vec3(-.43,.27,-1.)))),166.);
-        col+=vec3(.11,.145,.19)*moon*(.59+w.x);
+        float rim=facing*facing;
+        float h=max(0.,ray.y);
+        vec3 sky=vec3(.004,.008,.018)+vec3(.011,.018,.031)*exp(-4.*h);
+        sky+=districtLight(cameraPosition,ray,h)*.48;
+        vec3 deep=vec3(.0007,.0019,.0035)*(.93+.42*swell.g);
+        float crest=1.+w.x*.63+w.z*.28+swell.b*.52;
+        vec3 col=mix(deep,sky*crest,.052+.61*rim*rim);
+
+        // A broad sky return and a broken, much narrower mirror of the
+        // disc. Short facets lean into the light across the long swell.
+        vec3 delta=ray-moon;
+        float side=ray.x*moon.z-ray.z*moon.x;
+        float halo=exp(-23.*dot(delta,delta));
+        float path=exp(-470.*side*side-74.*delta.y*delta.y)*max(0.,dot(ray,moon));
+        float flash=max(0.,.67+w.x*1.95+w.y*.86+swell.r*1.08);
+        col+=moonlight*lunar*(.024*halo*crest+.21*path*flash*flash);
         gl_FragColor=vec4(freewayFog(col,point),1.);
         ${output}
       }`,
@@ -145,9 +190,10 @@ export function waterfront(grain: T.Texture) {
   water.name='Bay at low tide'
   water.frustumCulled=false
   water.renderOrder=96
+  water.onBeforeRender=(_renderer,scene)=>{tideClocks.set(scene,uniforms.clock)}
   return {
     glow,streak,water,
-    viewport(renderer: T.WebGLRenderer) { uniforms.height.value=renderer.getCurrentViewport(viewport).w },
+    viewport(renderer: T.WebGLRenderer) { uniforms.height.value=Math.max(1,renderer.getCurrentViewport(viewport).w) },
     update(seconds: number,wet: number) { uniforms.clock.value=seconds; uniforms.wet.value=wet },
     dispose(){water.geometry.dispose();water.material.dispose();glow.dispose();streak.dispose()},
   }

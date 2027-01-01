@@ -3,7 +3,7 @@
 export type V = [number, number, number]
 export type Finish = number | readonly [tint: number, surface: number, emission?: number]
 export const SLAB=1, CEMENT=2, ENAMEL=3, ALLOY=4, TYRE=5, PANEL=6, WOOD=7, WALL=8, GLASS=9
-export const LETTERING=20
+export const BRUSHED=19, LETTERING=20
 export const paint = (tint:number):Finish => [tint, ENAMEL]
 export const steel = (tint:number):Finish => [tint, ALLOY]
 export const light = (tint:number, power:number):Finish => [tint, 0, power]
@@ -27,19 +27,21 @@ export function random(seed:number) {
   return () => ((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
 }
 
-export type Zone='floor'|'shell'|'detail'|'top'|'quay'|'glass'|'crew'|'contact'
-type Shape='flat'|'edge'|readonly [V,V]
+export type Zone='floor'|'shell'|'detail'|'top'|'quay'|'glass'|'crew'|'contact'|'caster'
+type Shape='flat'|'edge'|readonly [V,V]|readonly [V,V,V,V]
 export interface Face {
   a:V; b:V; c:V; d:V
   finish:Finish
   zone:Zone
   shape:Shape
+  support?:Face
   w:number; h:number; x:number; y:number
 }
 export interface Source {
   pos:V; u:V; v:V; direction:V; tint:number; intensity:number; focus:number
 }
-interface Model {faces:Face[]; lights:Source[]}
+interface Model {faces:Face[]; lights:Source[]; fixtures?:Face[]}
+interface Mount {side:'front'|'top'; build:(s:Frame)=>void}
 const origin:V=[0,0,0]
 
 export class Frame {
@@ -81,8 +83,8 @@ export class Frame {
     const h=1+Math.round(length(sub(d,a))*k+1e-6)
     this.model.faces.push({a,b,c,d,finish,zone:this.zone,shape,w,h,x:0,y:0})
   }
-  face(a:V,b:V,c:V,d:V,finish:Finish) {
-    this.quad(this.point(...a),this.point(...b),this.point(...c),this.point(...d),finish)
+  face(a:V,b:V,c:V,d:V,finish:Finish,normals?:readonly [V,V,V,V]) {
+    this.quad(this.point(...a),this.point(...b),this.point(...c),this.point(...d),finish,normals)
   }
   front(x:number,y:number,z:number,w:number,h:number,f:Finish) {
     this.face([x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],f)
@@ -100,10 +102,20 @@ export class Frame {
     this.quad(p,q,b,a,f,'edge')
   }
   // Position the base, so the feet of objects share the same support plane.
-  box(x:number,y:number,z:number,w:number,h:number,d:number,f:Finish) {
+  box(x:number,y:number,z:number,w:number,h:number,d:number,f:Finish,mount?:Mount) {
     const l=x-w/2,r=x+w/2,n=z-d/2,t=z+d/2,e=y+h
+    const first=this.model.faces.length
     this.prism(this.point(l,y,t),this.point(r,y,t),this.point(r,e,t),this.point(l,e,t),
       this.point(l,y,n),this.point(r,y,n),this.point(r,e,n),this.point(l,e,n),f)
+    // Keep loose fittings out of the baker's writable chart inventory.
+    // They borrow light from the front or top face of this prism.
+    if(mount) {
+      const panel=this.model.faces[first+(mount.side==='top'?4:0)]
+      const faces=this.model.fixtures??=[]
+      const start=faces.length
+      mount.build(new Frame({faces,lights:this.model.lights},'detail',this.pivot,this.angle,0))
+      for(let i=start;i<faces.length;i++)faces[i].support=panel
+    }
   }
   beam(a:V,b:V,w:number,d:number,f:Finish) {
     const axis=unit(sub(b,a)), side=unit(cross(axis, Math.abs(axis[2])>.98 ? [1,0,0]:[0,0,1]))
@@ -142,7 +154,7 @@ export class Frame {
 // One texel for thin fittings. Face UVs land on pixel centres, and this
 // lightmap uses bilinear filtering only, so unrelated charts need no gutter.
 export const ATLAS_WIDTH=2048
-export function pack(faces:Face[]) {
+export function pack(faces:Face[],fixtures:Face[]=[]) {
   // Lowest fit against the occupied skyline. This lets the long thin pipe
   // charts pack alongside the floor, instead of consuming an entire row.
   const steps=[{x:0,y:0},{x:ATLAS_WIDTH,y:0}]
@@ -170,6 +182,16 @@ export function pack(faces:Face[]) {
     if(steps[end].x!==x)add.push({x,y:steps[end-1].y})
     else if(steps[end].y===top&&end<steps.length-1)end++
     steps.splice(begin,end-begin,...add)
+  }
+  // Sample the parent at the projected centre of each small fitting,
+  // clamped to its outermost texel centres. Keep each face a single probe.
+  for(const f of fixtures)if(f.support) {
+    const panel=f.support
+    const centre=times(plus(plus(f.a,f.b),plus(f.c,f.d)),.25)
+    const p=sub(centre,panel.a)
+    const along=([x,y,z]:V)=>Math.min(1,Math.max(0,(p[0]*x+p[1]*y+p[2]*z)/(x*x+y*y+z*z)))
+    f.x=panel.x+along(sub(panel.b,panel.a))*(panel.w-1)
+    f.y=panel.y+along(sub(panel.d,panel.a))*(panel.h-1)
   }
   return height
 }

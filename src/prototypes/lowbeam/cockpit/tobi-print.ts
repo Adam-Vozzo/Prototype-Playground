@@ -1,12 +1,14 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { models } from '../chassis'
 import { tau, type Pair } from './geometry'
-import { segment } from './segments'
+import { reverseGlyph, segment } from './segments'
+import { tuner } from './tuner'
 
 const size=1024
 const black='#12141a', red='#b42217', cream='#ffe4a9', amber='#ffb351', green='#8ee8ad'
 type Ink=CanvasRenderingContext2D
 export const limit=models[2].redline
+export const tobiRadio=tuner(482,277,530,91,size,green)
 export const sweep=(fraction:number)=>(Math.min(1,Math.max(0,fraction))-.5)*tau*264/360
 
 function region(x:number,y:number,w:number,h:number) {
@@ -15,9 +17,10 @@ function region(x:number,y:number,w:number,h:number) {
 export const art={
   tach:region(8,8,464,464), speed:region(8,548,464,464), pod:region(480,8,256,256),
   digit:Array.from({length:12},(_,i)=>region(745+45*(i%6),9+Math.floor(i/6)*73,42,68)),
+  reverse:region(476,554,40,66),
   signal:Array.from({length:7},(_,i)=>region(745+135*(i%2),160+27*Math.floor(i/2),124,23)),
   period:region(926,242,18,18),
-  radio:region(482,277,530,91), panel:region(10,484,341,48), port:region(742,381,270,104),
+  radio:tobiRadio.defaultBand, panel:region(10,484,341,48), port:region(742,381,270,104),
   stalk:region(479,380,202,47), beam:region(479,438,85,46), hazard:region(690,380,43,44),
   cassette:region(579,436,149,48), scale:region(364,499,350,32),
   preset:(n:number)=>region(750+n*43,495,37,32),
@@ -125,11 +128,13 @@ function boost(g:Ink) {
 
 function lettering(g:Ink) {
   // The same mask is tinted by the glass above it for the green display,
-  // the small odometer and the amber gear. Ten is blank and eleven neutral.
+  // the small odometer and the amber gear. The parked car uses 11 for N.
   g.fillStyle='#101519'
   g.fillRect(741,6,279,148)
   for(let i=0;i<=10;i++)segment(g,i,766+45*(i%6),43+73*Math.floor(i/6),60,'#ffffff','#1c292b')
   label(g,'N',991,115,62,'#ffffff',36)
+  // Fit R between the metric and imperial dials on the same sheet.
+  reverseGlyph(g,496,587,58,'#ffffff')
   // Six steps of the change-up strip share the window above the gear.
   // Overheat takes priority and uses the whole window, even at idle.
   for(let i=0;i<6;i++) {
@@ -146,20 +151,7 @@ function lettering(g:Ink) {
   for(const x of [748,853])g.fillRect(x,244,13,17)
   g.fillStyle=green
   g.fillRect(919,239,32,27)
-  // Nao's relay frequency, tucked to the right of the lever in fifth.
-  g.fillStyle='#091513'
-  g.fillRect(479,273,537,98)
-  label(g,'FM',800,313,31,green,57)
-  label(g,'ST',800,342,19,'#6fb487',46)
-  for(const [i,n] of [8,8,7].entries())segment(g,n,866+46*i+(i===2?13:0),322,72,green,'#112f21')
-  g.fillStyle=green
-  g.fillRect(931,350,8,8)
-  label(g,'P 1',708,325,28,'#6fb487',54)
-  for(let i=0;i<13;i++) {
-    g.fillStyle=i>9?'#284439':i>7?'#efb65e':'#7ad99b'
-    g.fillRect(502+i*13,343,10,11)
-  }
-  label(g,'T U N E D',586,313,24,'#70ba92',145)
+  tobiRadio.paint(g)
   g.fillStyle='#191d22'
   g.fillRect(475,376,258,115)
   label(g,'OFF   INT   LO   HI',580,405,24,'#d9d7ca',177)

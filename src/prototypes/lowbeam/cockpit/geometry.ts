@@ -10,13 +10,24 @@ export type Finish = readonly [color: number, roughness: number, sheen: number, 
 type Surface = (u: number, v: number) => Point
 type Mapping = (u: number, v: number) => Pair
 type Shade = (u: number, v: number) => number
-type Layout = 'trim' | 'glass' | 'ink' | 'pointer'
+type Layout = 'trim' | 'glass' | 'crystal' | 'ink' | 'pointer'
 export const tau = 2 * Math.PI
 export const lerp = (a: number, b: number, t: number) => a + t * (b - a)
 export const signedPow = (n: number, exponent: number) => Math.sign(n) * Math.abs(n) ** exponent
 export const mix = (a: Point, b: Point, k: number): Point =>
   [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
 const unitUV: Mapping = (u, v) => [u, v]
+
+// Four circular shoulders and four straight sides. Sharing this contour
+// between a casting and its lens keeps square corners seated at oblique angles.
+export function rectangle(u: number, w: number, h: number, r: number): Pair {
+  const k = (u * 4) % 4, q = Math.floor(k), t = (k - q) * 2
+  const a = (q + Math.min(1, t)) * tau / 4
+  const x = q === 0 || q === 3 ? 1 : -1, y = q < 2 ? 1 : -1
+  const straight = Math.max(0, t - 1)
+  return [x * (w-r) * (q%2 ? 1 : 1-2*straight) + r*Math.cos(a),
+    y * (h-r) * (q%2 ? 1-2*straight : 1) + r*Math.sin(a)]
+}
 
 /** Bake the stationary parts into one draw per shader. A moving part gets a separate batch. */
 export class Parts {
@@ -146,11 +157,11 @@ export class Parts {
   geometry(layout: Layout = 'trim') {
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3))
-    if (layout !== 'glass') geometry.setAttribute('color', new Float32BufferAttribute(this.paint, 3))
-    if (layout === 'ink' || layout === 'glass') geometry.setAttribute('uv', new Float32BufferAttribute(this.uv, 2))
+    if (layout !== 'glass' && layout !== 'crystal') geometry.setAttribute('color', new Float32BufferAttribute(this.paint, 3))
+    if (layout === 'ink' || layout === 'glass' || layout === 'crystal') geometry.setAttribute('uv', new Float32BufferAttribute(this.uv, 2))
     geometry.setIndex(this.optional.length ? this.indices.concat(this.optional) : this.indices)
-    if (layout === 'trim') {
-      geometry.setAttribute('response', new Float32BufferAttribute(this.response, 3))
+    if (layout === 'trim') geometry.setAttribute('response', new Float32BufferAttribute(this.response, 3))
+    if (layout === 'trim' || layout === 'crystal') {
       geometry.computeVertexNormals()
       const normals = geometry.getAttribute('normal')
       const a = new Vector3(), b = new Vector3()

@@ -1,9 +1,10 @@
 import {
-  black, blue, brass, graphic, iron, ivory, light, paint, red, rubber, safety, steel, tau, zinc,
+  black, blue, brass, BRUSHED, graphic, iron, ivory, light, paint, red, rubber, safety, steel, tau, zinc,
   type Finish, type Frame, type V,
 } from './model.ts'
 import { anglepoise, carton, drawers, oil } from './fittings.ts'
 import { sweep } from './utilities.ts'
+import { paintKit } from './equipment.ts'
 
 const grey=paint(0x66736f)
 const tyreWall:Finish=[0x303234,5], tread:Finish=[0x3b3c3c,11]
@@ -165,7 +166,7 @@ export function fabrication(b:Frame) {
   }
   b.box(0,.838,.473,4.39,.07,.706,iron)
   b.box(0,.908,.473,4.49,.058,.739,wood)
-  b.part('detail',63).box(0,.966,.473,4.514,.015,.747,steel(0x85847c))
+  b.part('detail',63).box(0,.966,.473,4.514,.015,.747,[0x85847c,BRUSHED],{side:'top',build:paintKit})
   b.box(0,.06,.473,4.405,.052,.669,grey)
   b.box(0,2.325,.311,4.506,.067,.539,iron)
   for(let i=0;i<3;i++)muffler(b.at(-1.907+i*.349,1.243,.331),[.649,.547,.691][i],i===1?brass:alloy)

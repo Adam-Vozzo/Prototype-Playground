@@ -9,29 +9,37 @@ import { axles, wheelY } from './panels'
 
 export const polar=(x:number,r:number,a:number):P => [x,Math.cos(a)*r,Math.sin(a)*r]
 
-export const sidewall=(bead:number,span:number)=>(u:number,r:number):XY=>[.5-u,(r-bead)/span]
+// Each half of the existing stamp carries one direction of rotation.
+// Split the UVs at the bottom, too, so both half-turns can use either
+// stamp without flipping the lettering or filtering through a wrap seam.
+export function sidewall(tyre:Batch,bead:number,span:number) {
+  const rubber=(u:number,r:number):XY=>[.5*(1-u),(r-bead)/span]
+  return (profile:XY[],tint:number)=>{
+    for(const half of [0,1])turn(tyre,profile,tint,24,rubber,u=>(half+u)*Math.PI)
+  }
+}
 
 // A turned rim has a shadow inside the rolled lip. Smooth analytic normals
 // keep the highlight continuous on both sides of the 360-degree UV seam.
-export function turn(target:Batch,profile:XY[],tint:number|number[],n=48,coordinates?:(u:number,r:number)=>XY) {
+export function turn(target:Batch,profile:XY[],tint:number|number[],n=48,coordinates?:(u:number,r:number)=>XY,angle=(u:number)=>tau*u) {
   const row=(v:number)=>Math.round(v*(profile.length-1))
   const normals=profileNormals(profile)
   target.skin(n,profile.length-1,(u,v)=>{
     const [x,r]=profile[row(v)]
-    return polar(x,r,tau*u)
+    return polar(x,r,angle(u))
   },typeof tint==='number'?tint:(_,v)=>tint[row(v)],false,(_,u,v)=>{
     const [x,r]=normals[row(v)]
-    return polar(x,r,tau*u)
+    return polar(x,r,angle(u))
   },coordinates?(u,v)=>coordinates(u,profile[row(v)][1]):undefined)
 }
 
 function tyre(parts:Parts) {
   const {tyre}=parts
-  const rubber=sidewall(.218,.108)
-  turn(tyre,[[-.102,.218],[-.126,.245],[-.126,.286],[-.119,.306],[-.101,.319],[-.082,.325],
-    [.084,.325],[.102,.321],[.117,.31],[.125,.288],[.126,.261],[.122,.234],[.112,.218]],0x4b4c52,48,rubber)
-  turn(tyre,[[.126,.255],[.128,.258],[.127,.26]],0x626168,48,rubber)
-  turn(tyre,[[.125,.28],[.127,.282],[.126,.284]],0x5f5f66,48,rubber)
+  const rubber=sidewall(tyre,.218,.108)
+  rubber([[-.102,.218],[-.126,.245],[-.126,.286],[-.119,.306],[-.101,.319],[-.082,.325],
+    [.084,.325],[.102,.321],[.117,.31],[.125,.288],[.126,.261],[.122,.234],[.112,.218]],0x4b4c52)
+  rubber([[.126,.255],[.128,.258],[.127,.26]],0x626168)
+  rubber([[.125,.28],[.127,.282],[.126,.284]],0x5f5f66)
 }
 
 function spoke(parts:Parts,angle:number,split:boolean) {

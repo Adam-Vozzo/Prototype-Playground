@@ -5,7 +5,7 @@ import { createMap } from './instruments/map.ts';
 import { createService } from './instruments/service.ts';
 import { createTiming } from './instruments/timing.ts';
 import type { Options } from './preferences.ts';
-import { clamp } from './route.ts';
+import { clamp, smooth } from './route.ts';
 import type { Lap } from './tape.ts';
 
 export function createGauges(canvas:HTMLCanvasElement){
@@ -34,7 +34,7 @@ export function createGauges(canvas:HTMLCanvasElement){
       toolsBottom=(tools?.offsetTop??0)+(tools?.offsetHeight??0);
       edge=clamp(w*.024,10,56);top=tools?.offsetTop??Math.max(9,h*.025);
       // Keep the gauges stationary when the approach button appears.
-      const pullIn=!touch&&w<660&&host?.querySelector('.lb-pullin');
+      const pullIn=!touch&&w<660&&d.freeway;
       const coach=!touch&&w>620&&w<795&&h>390&&host?.querySelector('.lb-coach');
       const inset=pullIn?h*.035+52:coach?h*.035+42:clamp(h*.033,12,56);
       bottom=touch?(hands?.offsetTop??h-clamp(h*.16,70,113)-10)-8:h-inset;
@@ -104,14 +104,22 @@ export function createGauges(canvas:HTMLCanvasElement){
       guidance(c,d,units,nav,fork,tuck,motion,signal);c.restore();
     }
 
-    c.save();c.translate(side,base);c.scale(scale,scale);
+    // The lower instruments give a little under acceleration. Keep the
+    // physical buttons, timing clock and overhead route signs anchored.
+    const flex=motion*Math.min(1,edge/22,unit)*(touch?.56:1);
+    const speed=smooth((d.speed-27)/47);
+    const burst=d.boostEnvelope*(1+d.boostKick);
+    const spread=flex*(3.6*speed+3.3*burst);
+    const sway=flex*clamp(d.roll*40,-2.4,2.4);
+    const dip=flex*(clamp(-d.pitch*48,-2.2,2.2)+1.8*speed+2.6*burst);
+    c.save();c.translate(side+spread+sway,base+dip);c.scale(scale,scale);
     if(nav&&!band)service(c,d.fuel,d.damage,scale*dpr,compact);
     if(compact)strip(c,d,units,motion,scale*dpr);
     else cluster(c,d,units,scale*dpr,motion);
     c.restore();
     const mapSize=Math.min(unit*1.05,w*(portrait?.37:.24)/190,
       portrait?Math.max(.53,(bottom-h*.675)/182):Math.max(.5,(bottom-top-105)/186));
-    c.save();c.translate(edge+92*mapSize,bottom-88*mapSize);c.scale(mapSize,mapSize);
+    c.save();c.translate(edge+92*mapSize-spread+sway,bottom-88*mapSize+dip*.84);c.scale(mapSize,mapSize);
     map(c,d,nav,units,mapSize*dpr,mapSize<.76);c.restore();
   }
   return {draw};

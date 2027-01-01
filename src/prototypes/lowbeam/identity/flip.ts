@@ -18,7 +18,7 @@ export function hingeState(phone:HTMLElement,now:number){
  const t=clamp(age/m.span);
  const fraction=t<.76?smooth(t/.76):1+(m.to===0?-.009:.019)*Math.sin((t-.76)*Math.PI/.12)*(1-t)/.18;
  const open=m.from+(m.to-m.from)*fraction;
- const drop=m.leave?clamp((age-.64*m.span)/325):0;
+ const drop=m.leave?clamp((age-.58*m.span)/218):0;
  const active=m.leave?drop<1:t<1;
  if(!active){
    motion.delete(phone);
@@ -38,7 +38,7 @@ function swing(phone:HTMLElement,open:boolean,entry?:'intro'|'resume'|'stow'){
    return;
  }
  const travel=Math.abs(to-from);
- const span=(open?610:510)*Math.max(.2,Math.sqrt(travel));
+ const span=(open?610:entry==='stow'?348:510)*Math.max(.2,Math.sqrt(travel));
  const hold=entry==='intro'?280:0;
  motion.set(phone,{start:now,span,hold,from,to,leave:entry==='stow'});
  if(entry!=='intro'&&travel>.04)contact(phone,open?'open':'shut',span*.76);
@@ -51,7 +51,7 @@ export function welcome(ui:HTMLElement,first=false){
 }
 
 export function stow(phone:HTMLElement,host:HTMLElement){
- if(!phone.isConnected||quiet(phone))return;
+ if(!phone.isConnected||quiet(phone))return 0;
  const wrap=document.createElement('div');
  wrap.inert=true;wrap.className='lb-ui lb-pocket';wrap.setAttribute('aria-hidden','true');
  wrap.dataset.page=phone.dataset.app;
@@ -59,5 +59,6 @@ export function stow(phone:HTMLElement,host:HTMLElement){
  wrap.append(phone);host.append(wrap);
  swing(phone,false,'stow');
  // A hidden tab or a transfer to photo mode may suspend the drawing clock.
- window.setTimeout(()=>wrap.remove(),1100);
+ window.setTimeout(()=>wrap.remove(),800);
+ return 425;
 }

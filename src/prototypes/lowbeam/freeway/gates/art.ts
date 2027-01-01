@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Place } from '../navigation.ts';
-import { links } from '../layout/index.ts';
+import { allLinks as links } from '../layout/index.ts';
 
 type Paint=CanvasRenderingContext2D;
 export type Plate=[x:number,y:number,w:number,h:number];

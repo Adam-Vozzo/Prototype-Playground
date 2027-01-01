@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { arc, sodium } from '../../harbour/water.ts'
-import { random } from '../../harbour/surfaces.ts'
+import { random, type RGB } from '../../harbour/surfaces.ts'
 import type { Blocks } from './blocks.ts'
 import type { Parcels } from './parcels.ts'
 import { seaLevel } from '../view.ts'
 
 export const yard=seaLevel+3.5
+export const beaconHill={x:1835,z:-3220,pad:yard+28}
 export type Zone='quay'|'terminal'|'forge'|'market'|'cape'|'glass'|'hotel'|'dock'|'flats'
 type Point=[number,number]
 type Island=[zone: Zone, outline: Point[]]
@@ -133,6 +134,48 @@ export function inside(poly: Point[], x: number, z: number, margin: number) {
   return hit
 }
 
+// The keepers come up the seaward ladder. Omit only the fine hardware
+// at distance, so the deck and all four piles still meet the water.
+function channelMark(city: Blocks,x:number,z:number,dx:number,dz:number,green:boolean) {
+  const steel:RGB=[.051,.069,.079], foot:RGB=[.016,.026,.032]
+  const enamel:RGB=green?[.014,.133,.098]:[.24,.044,.021]
+  const signal:RGB=green?[.08,1,.68]:[1,.049,.009]
+  const rail:RGB=[.17,.191,.178], ladder:RGB=[.29,.137,.036]
+  const yaw=Math.atan2(dz,dx)
+  function put(u:number,y:number,v:number,w:number,h:number,d:number,c:RGB,detail=0) {
+    city.box(x+u*dx-v*dz,seaLevel+y,z+u*dz+v*dx,w,h,d,c,-1,1,detail,yaw)
+  }
+  for (const side of [-1,1]) {
+    for (const end of [-1,1]) {
+      put(1.14*side,-1.1,1.06*end,.42,2.41,.42,foot)
+      put(1.14*side,.42,1.06*end,.46,.22,.46,steel,1)
+      put(1.46*side,1.7,1.34*end,.085,1.05,.085,rail,1)
+      put(.36*side,2,.36*end,.091,.082,.091,steel,2)
+      put(.26*side,5.08,.26*end,.057,.56,.057,steel,2)
+    }
+    put(1.14*side,1.24,0,.46,.21,2.86,foot,1)
+    put(1.46*side,2.72,0,.085,.08,2.74,rail,1)
+    put(1.46*side,2.21,0,.063,.062,2.74,steel,2)
+    put(.95*side,2.72,-1.34,1.02,.08,.08,rail,1)
+    put(.95*side,2.21,-1.34,1.02,.062,.063,steel,2)
+    put(.43*side,1.7,-1.34,.08,1.05,.08,rail,1)
+    put(.31*side,-.51,-1.61,.076,3.22,.085,ladder,2)
+    put(.31*side,1.53,-1.49,.083,.14,.28,steel,2)
+    put(.37*side,2.56,-1.49,.173,.083,.31,ladder,2)
+  }
+  put(0,2.72,1.34,2.92,.08,.085,rail,1)
+  put(0,2.21,1.34,2.92,.062,.063,steel,2)
+  for (let n=0;n<8;n++) put(0,-.34+.33*n,-1.61,.58,.053,.062,ladder,2)
+  put(0,1.3,0,3.18,.41,2.98,steel)
+  put(0,1.71,0,.94,.29,.94,foot,1)
+  put(0,1.71,0,.45,3.39,.45,enamel)
+  put(0,3.39,0,.56,.51,.56,rail,1)
+  put(0,4.94,0,.82,.16,.82,foot)
+  put(0,5.1,0,.48,.52,.48,signal)
+  put(0,5.62,0,.64,.12,.64,steel,1)
+  city.lamp([x,seaLevel+5.36,z],signal,2.81,4.58,true)
+}
+
 export function wharves(city: Blocks, sites: Parcels) {
   const rnd=random(2740)
   const vertices:number[]=[],indices:number[]=[]
@@ -147,9 +190,7 @@ export function wharves(city: Blocks, sites: Parcels) {
           const t=.46+n*.11
           const px=x+t*(u-x)+(v-z)*21/l,pz=z+t*(v-z)-(u-x)*21/l
           if (sites.distance(px,pz)<25 || !sites.free(px,pz,8,8)) continue
-          city.box(px,seaLevel-.25,pz,3.12,1.14,3.12,[.027,.032,.033])
-          city.box(px,seaLevel+.85,pz,.5,4.4,.5,[.082,.062,.046])
-          city.lamp([px,seaLevel+5.36,pz],n?[.08,1,.68]:[1,.049,.009],2.81,4.58,true)
+          channelMark(city,px,pz,(u-x)/l,(v-z)/l,n===1)
         }
       }
       continue

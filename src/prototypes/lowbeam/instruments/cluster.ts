@@ -22,7 +22,7 @@ function pointer(c:Ink,meter:typeof tach,value:number,colour:string){
 
 function lamps(c:Ink,d:Drive){
   const body=models[d.car];
-  if(d.gear>=body.gears.length-1)return;
+  if(d.reverse||d.gear>=body.gears.length-1)return;
   const rpm=d.revs/body.redline;
   for(let i=0;i<7;i++){
     if(rpm<.74+i*.04)break;
@@ -40,7 +40,7 @@ function digits(c:Ink,d:Drive,imperial:number,motion:number){
     c.fillStyle=sodium;c.fillRect(9,7,41,34);
     c.globalAlpha=1;
   }
-  numeral(c,d.gear,30,39,28+3*bright*motion,bright>.49?'#18171a':sodium,0);
+  numeral(c,d.reverse?10:d.gear,30,39,28+3*bright*motion,bright>.49?'#18171a':sodium,0);
   for(let i=0,base=100;i<3;i++,base/=10){
     const off=n<base&&i<2;
     numeral(c,off?8:Math.floor(n/base)%10,73+i*30,49,39,off?'#192128':paper,0);

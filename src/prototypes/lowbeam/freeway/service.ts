@@ -1,3 +1,4 @@
+import { drivingPad } from '../controls.ts';
 import { ArrowRight, Check } from 'lucide';
 import { h, useStyles } from '../../../lib/dom.ts';
 import { icon } from '../../../lib/icon.ts';
@@ -25,9 +26,9 @@ export function openService(host:HTMLElement,d:Drive,opt:Controls,worked:(job:Jo
   const status=h('div',{class:'lb-pump-speaker',role:'status'});
   const line=h('b');
   const slip=h('div',{class:'lb-pump-slip',hidden:true,'aria-hidden':'true'},
-    h('b',{},'NIGHT OWL 02'),h('span',{},models[d.car].name),line,h('strong',{},'TOTAL    ¥0'));
+    h('b',{},'NIGHT OWL 02'),h('span',{},models[d.car].name),line,h('strong',{},trip.towPaid?'TOW   ¥'+trip.towPaid:'TOTAL    ¥0'));
   const receipt=h('div',{class:'lb-pump-printer'},slip);
-  let message=d.fuel?'SELF SERVE':'TOW · EMPTY';
+  let message=trip.towPaid?'TOW   ¥'+trip.towPaid:d.fuel?'SELF SERVE':'TOW · EMPTY';
   const buttons:HTMLButtonElement[]=[];
   const original=d.fuel;
   const read=(job:Job)=>job==='fuel'?d.fuel:1-d.damage;
@@ -130,7 +131,7 @@ export function openService(host:HTMLElement,d:Drive,opt:Controls,worked:(job:Jo
     choice?.click();
   }
   function padState(){
-    const gp=navigator.getGamepads?.().find(g=>g?.connected&&g.buttons.length>=12);
+    const gp=drivingPad();
     if(!gp)return [];
     const states=gp.buttons.map(b=>b.pressed||b.value>.5);
     states[12]||=gp.axes[1]<-.6;

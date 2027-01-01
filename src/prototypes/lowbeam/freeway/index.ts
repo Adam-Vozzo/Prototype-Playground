@@ -14,15 +14,20 @@ import { createCity, prepareCity } from './city/index.ts';
 import { createSigns, prepareSigns } from './signs/index.ts';
 import { createGates, prepareGates } from './gates/index.ts';
 import { createStations, prepareStations } from './stations/index.ts';
+import {callRecovery} from './recovery.ts';
+import {viewDelay} from '../presentation.ts';
+import {prepareOverlook,createOverlook} from './overlook/index.ts';
+import {prepareWorkshop,createWorkshop} from './workshop/index.ts';
+import {prepareWaysides,createWaysides} from './waysides/index.ts';
 import { openService } from './service.ts';
 import { nightDensity, nightFog, type FreewayView } from './view.ts';
-import { links, startLink } from './layout/index.ts';
+import { allLinks, startLink, reverseId } from './layout/index.ts';
 import type { TrafficCar } from './traffic/index.ts';
 import { Journey } from './journey.ts';
 import { openMap } from './map/index.ts';
 
 export async function prepareFreeway(){
-  await Promise.all([prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),prepareStations()]);
+  await Promise.all([prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),prepareStations(),prepareWorkshop(),prepareOverlook(),prepareWaysides()]);
 }
 
 export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T.Texture}){
@@ -41,7 +46,8 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
   scene.add(ambient,moon,...lamps,bounce);
   const surface=createSurface(scene,grain);
   const layers=[surface,createBridges(scene,grain),createCity(scene,grain),
-    createSigns(scene,grain),createGates(scene,grain),createStations(scene,grain)];
+    createSigns(scene,grain),createGates(scene,grain),createStations(scene,grain),
+    createWorkshop(scene,grain),createOverlook(scene,grain),createWaysides(scene,grain)];
   const here=new T.Vector3(),tangent=new T.Vector3(),dummy=new T.Group();
   const weather=createWeather(scene,undefined,true);
   const cars=new WeakMap<TrafficCar,FleetCar>();
@@ -80,12 +86,14 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     const view:FreewayView={link:trip.link,s:trip.s,seconds:d.clock,drive:d,quality:opt.quality,wet:opt.wet,motion:opt.motion};
     for(const layer of layers)layer.update(view,camera);
     const level=lighting(d,camera);
-    const player={link:trip.link,s:trip.s,speed:d.speed,x:d.x};
+    const delay=viewDelay(d);
+    const player={link:trip.link,s:trip.s,speed:d.signedSpeed,x:d.x};
     visible.length=0;
     // Evaluate the actual deck for every vehicle, including unconnected
     // roads that pass high above us. Only adjacent traffic can occlude us.
     for(const v of trip.flow.nearby){
-      v.link.at(v.s,v.x,.009,dummy.position);
+      const station=Math.max(0,v.s-v.speed*delay);
+      v.link.at(station,v.x,.009,dummy.position);
       const dist=dummy.position.distanceToSquared(camera.position);
       if(dist>745**2)continue;
       let opacity=1;
@@ -97,7 +105,7 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
         }
       }
       if(opacity<.003)continue;
-      v.link.tangent(v.s,tangent);
+      v.link.tangent(station,tangent);
       dummy.rotation.set(Math.asin(tangent.y),Math.atan2(-tangent.x,-tangent.z)-v.indicator*.052,0,'YXZ');
       dummy.updateMatrix();
       let item=cars.get(v);
@@ -108,6 +116,7 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
       item.visibility=opacity;
       item.light=.36+.42*v.link.enclosure(v.s);
       item.speed=v.speed;
+      item.id=v.id;item.signal=v.signal;
       item.brake=v.brake;
       item.matrix.copy(dummy.matrix);
       visible.push(item);
@@ -118,8 +127,8 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     return level;
   }
   return {
-    scene,update,glaze:surface.glaze,openMap,openService,
-    createTrip:(p:Profile)=>new Journey(links,startLink,p),
+    scene,update,visible,glaze:surface.glaze,openMap,openService,callRecovery,
+    createTrip:(p:Profile,returnSide=false)=>new Journey(allLinks,returnSide?reverseId(startLink):startLink,p),
     dispose(){
       for(const layer of layers)layer.dispose();
       traffic.dispose();weather.dispose();sky.dispose();

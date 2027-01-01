@@ -1,13 +1,51 @@
 import { Vector3 } from 'three';
 import type { Drive } from '../drive.ts';
+import type { Link } from '../freeway/layout/index.ts';
 import type { Navigation } from '../freeway/navigation.ts';
-import { LANE, mod } from '../route.ts';
+import { clamp, LANE, mod } from '../route.ts';
+import { approach, drawApproach, parking, sign } from './approach.ts';
 import { chart } from './chart.ts';
-import { station } from './service.ts';
 import { casework, createCase, diode, keycap, panel, screw, windowGlass } from './hardware.ts';
 import { black, dot, hot, label, line, mint, mute, paper, rad, range, ring, shape, sodium, stamp, stops, trip, type Ink } from './ink.ts';
 
-const offset=4;
+function survey(nav:Navigation){
+  // At 16 m per pixel, the two decks would be less than a pixel apart.
+  // Follow the connected side and keep the survey indices for GPS paths.
+  // A sparse list lets the chart index these links without renumbering.
+  const reachable:Link[]=[];
+  const side=new Set([nav.link.id]);
+  for(const id of side){
+    const road=nav.links[id];
+    reachable[id]=road;
+    for(const next of road.next)side.add(next);
+  }
+  const active=chart(reachable,nav.places),point=new Vector3();
+  const pins=active.pins.map(pin=>{
+    const {place}=pin;
+    const {x,z}=nav.links[place.link].tangent(place.s,point);
+    return {...pin,leftX:z,leftZ:-x,u:0,v:0,r:0};
+  });
+  // A chosen stop has first use of the glass. Reorder only on a turn or
+  // a new GPS selection, not as marks enter and leave the moving chart.
+  let road=-1,goal=-1;
+  function directory(nav:Navigation){
+    if(road!==nav.link.id||goal!==(nav.target?.id??-1)){
+      road=nav.link.id;goal=nav.target?.id??-1;
+      const priority=({place}:typeof pins[number])=>place.id===goal?-1:
+        place.link===road?place.s:nav.link.length+place.id;
+      pins.sort((a,b)=>priority(a)-priority(b));
+    }
+    return pins;
+  }
+  // At reversing speed there is room for both surveyed carriageways and
+  // the actual lateral offset. Reuse the same directory in either view.
+  let street:ReturnType<typeof chart>|undefined;
+  function draw(c:Ink,nav:Navigation,position:Vector3,scale:number){
+    const plan=scale>.5?(street??=chart(nav.links,[])):active;
+    plan.draw(c,nav,position,scale);
+  }
+  return {links:nav.links,places:nav.places,directory,draw};
+}
 
 function encoder(c:Ink,x:number,y:number){
   c.save();c.translate(x,y);
@@ -44,15 +82,41 @@ function receiver(c:Ink,w:number,h:number){
   }
 }
 
-function compass(c:Ink,angle:number){
-  c.save();c.translate(-66,-60);
+const bearings=['N','NE','E','SE','S','SW','W','NW'];
+function compass(c:Ink,angle:number,yaw?:number){
+  c.save();c.translate(yaw===undefined?-66:66,-60);
   dot(c,0,0,16.8,'#040e1ce8');ring(c,15.7,0,Math.PI*2,1,'#accbd5a3');
   c.rotate(angle);
   shape(c,'#718395',-4,0,0,12,4,0);
   shape(c,paper,-4,0,0,-12,4,0);shape(c,'#a5d7dd',0,0,0,-12,4,0);
   dot(c,0,0,1.9,'#0b1822');c.restore();
+  if(yaw!==undefined){
+    // The needle points to map north. The bearing reads the nose of
+    // the car, including its yaw, even while backing up.
+    const heading=bearings[mod(Math.round(-(angle+yaw)/(45*rad)),8)];
+    panel(c,23,-69,26,18,2,'#071421ed');
+    label(c,heading,36,-55,14,paper,'center',24);
+    return;
+  }
   panel(c,-49,-68,13,15,3,'#071421f5');
   label(c,'N',-42.5,-56,12.4,paper,'center',10);
+}
+
+function beam(c:Ink,x:number,y:number,angle:number,sprint:boolean,selected:boolean,span:number){
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(span/13,1);
+  const tone=selected?mint:sprint?hot:sodium;
+  if(sprint){
+    c.fillStyle=black;c.fillRect(-14,-6,28,12);
+    c.fillStyle=tone;
+    for(let i=0;i<6;i++)c.fillRect(-12+i*4,i%2?-4:0,4,4);
+  }else{
+    line(c,-11,0,11,0,6,black);line(c,-10,0,10,0,2,tone);
+    for(const p of [-10,10]){
+      panel(c,p-4,-7,8,14,1,black);
+      c.fillStyle=tone;c.fillRect(p-2,-5,4,10);
+    }
+  }
+  c.restore();
 }
 
 function chequer(c:Ink,x:number,y:number){
@@ -63,35 +127,66 @@ function chequer(c:Ink,x:number,y:number){
   }
 }
 
-function location(c:Ink,name:string,code:string,nav:Navigation|undefined,units:number,tiny:boolean){
-  const gps=nav?.target,y=gps?41:60;
+const purpose={garage:'GARAGE',meet:'CAR MEET',sprint:'SPRINT',toll:'TOLL GATE',
+  vista:'VISTA',rest:'REST STOP',fuel:'NIGHT OWL'};
+
+function location(c:Ink,d:Drive,nav:Navigation|undefined,units:number,tiny:boolean,
+    stop?:ReturnType<typeof approach>,detail?:ReturnType<typeof drawApproach>){
+  const code=nav?.link.code??(d.rally?'NP':'Q6');
+  const name=nav?.link.district??d.road.district(d.s);
+  const gps=nav?.target,subject=gps??stop?.place,y=subject?41:60;
+  const title=subject?.name===name?purpose[subject.kind]:name.toUpperCase();
   c.fillStyle='#04101af7';c.fillRect(-86,y-16,172,81-y);
   line(c,-86,y-16,86,y-16,1.2,'#638692');
   panel(c,-83,y-14,34,17,2,'#1b4e4d');
   label(c,code,-66,y,14.8,mint,'center',29,.09);
-  label(c,name.toUpperCase(),-44,y,tiny?16:14.5,paper,'left',126,.09);
-  if(nav&&gps){
-    label(c,gps.name.toUpperCase(),-81,y+19,tiny?15:13,mint,'left',97,.06);
-    label(c,nav.remaining<500?range(nav.remaining,units):trip(nav.remaining,units),81,y+19,13.5,mint,'right',62,.06);
+  label(c,detail?.cue??title,-44,y,tiny?16:14.5,detail?sodium:paper,'left',126,.09);
+  if(nav&&subject){
+    const nearby=stop&&stop.place.id===subject.id&&(!gps||nav.path.length===1||d.reverse);
+    const metres=nearby?Math.abs(stop.ahead):nav.remaining;
+    const tone=gps?mint:paper;
+    const distance=nearby&&detail?.done?'':metres<500?range(metres,units):trip(metres,units);
+    // Give the name back the extra digit cells on the last few metres.
+    const width=Math.min(62,distance.length*(tiny?9.5:8.8));
+    label(c,subject.name.toUpperCase(),-81,y+19,tiny?15:13,tone,'left',distance?158-width:162,.06);
+    if(distance)label(c,distance,81,y+19,tiny?15:13.5,tone,'right',width,.06);
   }
+}
+
+function dart(c:Ink,d:Drive,x:number,y:number,local=false){
+  c.save();c.translate(x,y);c.rotate(-d.yaw);
+  if(local)c.scale(.68,.68);
+  shape(c,'#050b14',0,-16,11.5,12,0,8,-11.5,12);
+  shape(c,sodium,0,-12,8,9,0,5,-8,9);
+  shape(c,'#fff1ab',0,-12,0,5,-8,9);
+  if(d.reverse){
+    // The nose still shows the car's attitude. Light the tail and give
+    // the road behind us more glass instead of turning the chart over.
+    shape(c,black,-10,9,0,13,10,9,10,18,0,24,-10,18);
+    shape(c,paper,-8,13,0,17,8,13,8,17,0,21,-8,17);
+  }
+  c.restore();
 }
 
 export function createMap(){
   const position=new Vector3(),tangent=new Vector3(),q=new Vector3();
   const housing=createCase(receiver),screen=new Path2D();
   screen.roundRect(-86,-80,172,145,5);
-  let network:ReturnType<typeof chart>|undefined;
+  let network:ReturnType<typeof survey>|undefined;
+  const placed:{u:number;v:number;r:number}[]=[];
   let course:Drive['road']|undefined,outline:Path2D;
   return (c:Ink,d:Drive,nav:Navigation|undefined,units:number,pixels:number,tiny:boolean)=>{
     c.transform(1,-.012,.018,1,1,0);
     c.save();c.translate(-94,-88);housing(c,188,174,pixels);c.restore();
     diode(c,40,75,nav?.target?mint:sodium);
-    const lower=nav?.target?25:44;
+    const stop=nav&&approach(nav,d);
+    const lower=nav?.target||stop?25:44;
+    const offset=d.reverse?-36:4;
     const road=nav?.link??d.road;
     const s=nav?.s??d.s;
     road.at(s,d.x,0,position);road.tangent(s,tangent);
     const angle=Math.atan2(-tangent.x,-tangent.z),cos=Math.cos(angle),sin=Math.sin(angle);
-    const scale=nav?.054:d.rally?.212:.104;
+    const scale=nav?(d.reverse?.94:.0625):d.rally?.212:.104;
     function marker(px=q.x,pz=q.z){
       const dx=(px-position.x)*scale,dz=(pz-position.z)*scale;
       const x=dx*cos-dz*sin,y=offset+dx*sin+dz*cos;
@@ -99,8 +194,16 @@ export function createMap(){
     }
 
     c.save();c.clip(screen);
+    if(nav&&stop?.detail){
+      const detail=drawApproach(c,d,stop,tiny);
+      compass(c,angle,d.yaw);
+      dart(c,d,detail.car,detail.y,true);
+      location(c,d,nav,units,tiny,stop,detail);
+      c.restore();
+      return;
+    }
     c.save();c.translate(0,offset);c.rotate(angle);
-    const spacing=scale*(nav?500:d.rally?100:250);
+    const spacing=scale*(nav?(d.reverse?32:500):d.rally?100:250);
     const dx=mod(-position.x*scale,spacing),dz=mod(-position.z*scale,spacing);
     c.beginPath();
     for(let i=-5;i<5;i++){
@@ -112,7 +215,7 @@ export function createMap(){
     c.scale(scale,scale);c.translate(-position.x,-position.z);
     c.lineCap='round';c.lineJoin='round';
     if(nav){
-      if(network?.links!==nav.links)network=chart(nav.links,nav.places);
+      if(network?.links!==nav.links||network.places!==nav.places)network=survey(nav);
       network.draw(c,nav,position,scale);
     }else{
       if(course!==d.road){
@@ -132,27 +235,55 @@ export function createMap(){
       c.strokeStyle=mint;c.lineWidth=5.8/scale;c.stroke();
     }
     c.restore();
-    compass(c,angle);
     if(nav){
-      for(const {place,x,z} of network!.pins){
-        const current=place.id===nav.target?.id;
+      placed.length=0;
+      for(const pin of network!.directory(nav)){
+        const {place,x,z,leftX,leftZ}=pin;
+        const same=place.link===nav.link.id;
+        if(same&&place.s<s&&!d.reverse)continue;
+        const current=place.id===nav.target?.id&&(!same||nav.path.length===1);
         const p=marker(x,z);if(!p)continue;
-        if(place.kind==='fuel'){
-          // The slip is on the left. Keep the pump off the driver's dart
-          // at the few metres where the pull-in control can be used.
-          const near=place.link===nav.link.id&&Math.abs(p.x)<20&&Math.abs(p.y-offset)<22;
-          const room=tiny?16:13;
-          if(!near&&(p.y+room>lower||p.y-room<-80||Math.abs(p.x)+room>86))continue;
-          if(near)line(c,p.x,p.y,-24,offset-7,1.7,'#82ebff');
-          station(c,near?-24:p.x,near?offset-7:p.y,current,tiny);
-        }else if(current){
-          dot(c,p.x,p.y,9,black);dot(c,p.x,p.y,7,mint);dot(c,p.x,p.y,3,black);
+        const dx=leftX*cos-leftZ*sin,dy=leftX*sin+leftZ*cos;
+        const park=parking(place);
+        let u=p.x,v=p.y,room=same||current?13:5;
+        if(park){
+          room=tiny?15:13;
+          const reach=same?33:22;
+          u+=reach*dx;v+=reach*dy;
+          if(same||current){
+            u=clamp(u,-85+room,85-room);v=clamp(v,-79+room,lower-room);
+            if(v-room < -43&&u+room>23)v=-42+room;
+            if(same&&Math.abs(v-offset)<room+13)u=Math.min(-room-16,u);
+          }
+          if(Math.abs(u)+room>86||v-room < -80||v+room>lower||
+            (v-room < -43&&u+room>23)||Math.hypot(u,v-offset)<room+12)continue;
+          if(!same&&!current&&Math.abs(u)<room+6)continue;
+        }else if(same){
+          // Keep both ends of the gantry visible beside the dart as it
+          // crosses the line. The gate stays at its surveyed position.
+          room+=7*clamp((22-Math.hypot(u,v-offset))/16);
+        }
+        if(placed.some(q=>Math.abs(u-q.u)<room+q.r&&Math.abs(v-q.v)<room+q.r))continue;
+        pin.u=u;pin.v=v;pin.r=room;
+        placed.push(pin);
+        if(park){
+          const tone=current?mint:place.kind==='fuel'?'#82ebff':mute;
+          line(c,p.x,p.y,u,v,1.6,tone);
+          if(same&&(current||!nav.target)){
+            c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(v-p.y,u-p.x));
+            shape(c,tone,9,-5,18,0,9,5);c.restore();
+          }
+          sign(c,place,u,v,current,tiny);
+        }else if(current||same){
+          beam(c,p.x,p.y,Math.atan2(-dy,-dx),place.kind==='sprint',current,room);
         }else{
-          const colour=place.kind==='sprint'?hot:place.kind==='toll'?sodium:mute;
+          const colour=place.kind==='sprint'?hot:sodium;
           dot(c,p.x,p.y,5,black);dot(c,p.x,p.y,3.1,colour);
         }
       }
+      compass(c,angle,d.yaw);
     }else{
+      compass(c,angle);
       if(d.rally){
         for(const bend of d.rally.corners){
           if(bend.apex<s-45||bend.apex>s+760)continue;
@@ -196,12 +327,8 @@ export function createMap(){
         }
       }
     }
-    c.save();c.translate(0,offset);c.rotate(-d.yaw);
-    shape(c,'#050b14',0,-16,11.5,12,0,8,-11.5,12);
-    shape(c,sodium,0,-12,8,9,0,5,-8,9);
-    shape(c,'#fff1ab',0,-12,0,5,-8,9);
-    c.restore();
-    location(c,nav?.link.district??d.road.district(s),nav?.link.code??(d.rally?'NP':'Q6'),nav,units,tiny);
+    dart(c,d,0,offset);
+    location(c,d,nav,units,tiny,stop);
     c.restore();
   };
 }

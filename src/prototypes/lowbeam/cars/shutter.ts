@@ -81,6 +81,13 @@ function sidewallMotion(tyre:MeshStandardMaterial,compact:boolean) {
     `+shader.vertexShader.replace('#include <uv_vertex>',`
       #include <uv_vertex>
       sweepAmount=gl_InstanceID<2?axleInk.y:axleInk.x;
+      // The spindle points outboard even at full lock. Select the matching
+      // half of both the mould and the pigment without mirroring the words.
+      float stampOffset=.5*step(0.,instanceMatrix[0].x);
+      vMapUv.x+=stampOffset;
+      #ifdef USE_BUMPMAP
+        vBumpMapUv.x+=stampOffset;
+      #endif
     `).replace('#include <beginnormal_vertex>',`
       #include <beginnormal_vertex>
       // Resolve the ground in the rotating tyre frame. Compression comes
@@ -135,7 +142,9 @@ function sidewallMotion(tyre:MeshStandardMaterial,compact:boolean) {
       float seam=abs(fract(x)-.5);
       float groove=1.-smoothstep(.076-rubberWidth,.076+rubberWidth,seam);
       groove*=1.-smoothstep(.23,.71,rubberWidth);
-      float angle=vMapUv.x*64.-x*(.47+.105*x);
+      // Distance from the shared seam increases toward the nose at the
+      // crown on both sides. The centre of each V leads its shoulders.
+      float angle=abs(vMapUv.x-.5)*64.+x*(.47+.105*x);
       float arc=clamp(fwidth(angle),.02,1.);
       float sipe=1.-smoothstep(.046-arc,.046+arc,abs(fract(angle)-.5));
       sipe*=(1.-sweep)*(1.-smoothstep(.23,.61,arc))*smoothstep(.32,1.49,x);

@@ -3,6 +3,7 @@ import { rolledTip } from './rolled-tip'
 import { face, side } from './panels'
 import { asterFront } from './front'
 import { badge } from './insignia'
+import { reflector } from './lamp-glass'
 import { lerp, mid, plus, sides, step, tau } from './loft'
 import type { P, Surface } from './loft'
 import type { Parts } from './finishes'
@@ -49,13 +50,21 @@ function backlight(parts:Parts,s:number) {
     if (u<.61) return side(s,lerp(1.971-.031*v,2.1,u/.61),y,.004)
     const ratio=(u-.61)/.39
     const edge=side(s,2.1,y)
-    return face(1,lerp(edge[0],s*(.795+.01*v),ratio*ratio),y,.007)
+    const p=face(1,lerp(edge[0],s*(.795+.01*v),ratio*ratio),y,.007*ratio)
+    p[0]+=s*.004*(1-ratio)**2
+    return p
   }
   trim.skin(20,5,flank,0x251921)
-  const marker:Surface=(u,v)=>plus(flank(.064+.876*u,.143+.721*v),
-    [s*(.006+.003*Math.sin(v*Math.PI)),0,.005])
+  const marker:Surface=(u,v)=>{
+    const bow=.006+.006*(1-(2*v-1)**4)*(1-(2*u-1)**4)
+    const turn=step(.58,.986,u)
+    return plus(flank(.064+.876*u,.143+.721*v),[s*bow*(1-.53*turn),0,bow*turn])
+  }
   tail.skin(16,6,marker,0xffffff,false,undefined,(u,v)=>[.78+.127*u,.407+.379*v])
-  for(const k of [0,1])trim.skin(14,1,(u,v)=>mid(flank(u,k),marker(u,k),v),0x551322)
+  for(const k of [0,1]){
+    trim.skin(16,2,(u,v)=>mid(flank(u,k),marker(u,k),v),(_,v)=>v===.5?0x7c3540:0x2b101c)
+    trim.skin(6,2,(u,v)=>mid(flank(k,u),marker(k,u),v),(_,v)=>v===.5?0x581e2d:0x20151c)
+  }
   for(const t of [.19,.37,.55,.73]){
     trim.skin(1,4,(u,v)=>plus(marker(t+u*.013,v),[s*.0016,0,.0013]),0x501323)
   }
@@ -150,13 +159,14 @@ function rear(parts:Parts) {
   for(const s of sides) {
     backlight(parts,s)
     parts.plate.box([s*.11,.515,z+.009],[.058,.004,.014],0xdaceb8)
-    // Bolted, recessed bumper strip and amber reflectors.
+    // Recessed bumper strip tapers away just above the passive reflector.
     black.skin(20,2,(u,v)=>{
       const t=1-(1-u)**1.41
-      const y=.414+.008*t+.0086*(v-.5)
-      return face(1,s*lerp(.253,.81,t),y,v===.5?.0046:.0034)
+      const fade=1-t**16
+      const y=.414+.008*t+.0086*(v-.5)*fade
+      return face(1,s*lerp(.253,.81,t),y,(v===.5?.0046:.0034)*fade)
     },(_,v)=>v===1?0x4b4c52:v===0?0x393d42:0x0d1116)
-    trim.skin(8,2,(u,v)=>face(1,s*lerp(.651,.806,u),lerp(.311,.347,v)+.02*u,.003),0x5f1319)
+    reflector(trim,(u,v,d)=>face(1,s*lerp(.651,.806,u),lerp(.311,.347,v)+.02*u,d))
     spat(parts,s)
     for(const x of [.225,.394]) {
       const p=(dx:number):P[]=>[[s*x+dx,.119,1.783],[s*x+dx,.102,2.116],[s*x+dx,.198,2.19],[s*x+dx,.211,1.783]]

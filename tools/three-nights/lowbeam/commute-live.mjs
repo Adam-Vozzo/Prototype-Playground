@@ -53,14 +53,14 @@ async function drive(away){
        for(const code of held)press(code,false);
        window.fastTrip=false;trace.completed=true;return;
      }
-     if(d.time-last>=.115||d.waiting){
+     if(j.servicing||d.time-last>=.115||d.waiting){
        const input=window.commute(d,away);
        if(input.ready){
          for(const code of held)press(code,false);
          window.fastTrip=false;trace.completed=true;return;
        }
        press('KeyA',input.steer<0);press('KeyD',input.steer>0);
-       press('KeyS',!!input.brake);press('KeyW',!!input.gas);
+       press('KeyS',!!input.brake);press('KeyW',!!input.gas);press('Space',input.hand);
        last=d.time;
      }
      requestAnimationFrame(tick);
@@ -110,7 +110,7 @@ try{
  await drive(false);
  report.arrival=await state();
  await shot('pull-in');
- await key('e');await page.waitForSelector('.lb-pit');
+ await page.waitForSelector('.lb-pit');
  const pump=report.pump=await state();
  assert.equal(pump.site,'Market Slip');
  assert.ok(pump.fuel<1&&pump.damage===0);

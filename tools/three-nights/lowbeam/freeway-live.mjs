@@ -46,7 +46,7 @@ try {
  await paint();
  log.data.start=await state();
  assert.equal(log.data.start.hands,0);
- if(!clean)assert.equal(log.data.start.links,54);
+ if(!clean)assert.equal(log.data.start.links,108);
  await snap('start');
  await press('m');
  await page.waitForSelector('.lb-map');

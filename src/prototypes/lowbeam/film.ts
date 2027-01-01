@@ -25,6 +25,10 @@ void main(){
      texture2D(source,tc+vec2(-d.x,d.y)).rgb+texture2D(source,tc-d).rgb)*.125;
  a+=(texture2D(source,tc+vec2(0.,d.y*2.)).rgb+texture2D(source,tc-vec2(0.,d.y*2.)).rgb+
      texture2D(source,tc+vec2(d.x*2.,0.)).rgb+texture2D(source,tc-vec2(d.x*2.,0.)).rgb)*.0625;
+ // A single invalid HDR sample would otherwise contaminate an entire
+ // 32-pixel patch in the last bloom level. Limit the bright pyramid only.
+ if(any(isnan(a)))a=vec3(0.);
+ a=clamp(a,vec3(0.),vec3(128.));
  if(first>.5){
   float peak=max(max(a.r,a.g),a.b);
   a*=smoothstep(.083,.53,peak)*.94+.06;
@@ -45,6 +49,8 @@ uniform float grainTime;
 uniform float rush;
 uniform float impact;
 uniform float boost;
+uniform float impulse;
+uniform float shuttered;
 uniform float exposure;
 uniform float bloom;
 uniform float retro;
@@ -68,11 +74,17 @@ void main(){
  vec2 uv=tc+pos*(rad-.24)*.030*retro+vec2(walk,0.)*retro;
  vec2 delta=uv-focus;
  float mask=1.-smoothstep(.16,.23,abs(pos.x))*(1.-smoothstep(.0,.04,tc.y));
- float velocity=clamp(rush*.83+boost*.36+impact*.24,0.,1.35);
+ // Most movement comes from the actual depth shutter. The optical pass
+ // stretches the periphery again at motorway speeds, leaving the apex clear.
+ float fast=smoothstep(.46,1.,rush);
+ float pressure=boost+.68*impulse;
+ float velocity=clamp(rush*mix(.86,.13+.19*fast,shuttered)+pressure*.54+impact*.24,0.,1.4);
  float limit=cockpit>.5?smoothstep(.23,.45,tc.y):smoothstep(.125,.295,length(delta*vec2(1.,.65)));
- float motion=velocity*limit*(.007+.075*edge)*mask;
+ float peripheral=smoothstep(.14,.58,length(delta*vec2(1.,.8)))*limit*mask;
+ float motion=velocity*limit*(.006+.081*edge+.036*peripheral*fast)*mask;
  vec2 dir=delta*motion;
- vec2 fringe=pos*(.00043+edge*.0031+impact*.013)*retro;
+ vec2 fringe=pos*((.00043+edge*.0031+impact*.013)*retro+
+                 peripheral*(.0016*fast+.006*pressure));
  vec3 color=texture2D(screen,uv).rgb;
  if(motion>.00012){
   vec3 rays=vec3(0.);
@@ -93,15 +105,41 @@ void main(){
  vec3 g3=texture2D(farGlow,uv).rgb;
  vec3 g4=texture2D(haze,uv).rgb;
  vec3 bleed=g0*.16+g1*.27+g2*.37+g3*.42+g4*.43;
- vec3 streak=vec3(0.);
- for(int i=1;i<=4;i++){
-   vec2 j=vec2(float(i*i)*.0032,0.);
-   streak+=(texture2D(middleGlow,uv+j).rgb+texture2D(middleGlow,uv-j).rgb)*(.056/float(i));
+ // Integrate overlapping footprints. Wider taps use the next blur level
+ // so a bright point can never repeat as a row of disconnected beads.
+ vec3 streak=g1*.042;
+ for(int i=1;i<=5;i++){
+   float t=float(i);
+   vec2 j=vec2(t*min(.0042,pixel.x*5.25),0.);
+   vec3 tap=i<=2 ? texture2D(middleGlow,uv+j).rgb+texture2D(middleGlow,uv-j).rgb
+                 : texture2D(broadGlow,uv+j).rgb+texture2D(broadGlow,uv-j).rgb;
+   streak+=tap*(.042-.0066*t);
  }
- color+=bloom*(bleed*vec3(1.08,.963,.926)+streak*vec3(.81,.91,1.23));
+ color+=bloom*(bleed*vec3(1.07,.972,.943)+streak*vec3(.81,.94,1.18));
+ // Actual HDR lights feed the boost trails. The tip warms with the lamp,
+ // while the trailing edge takes on the cooler tint of the anti-glare glass.
+ float drawOut=peripheral*(.45*fast+.98*pressure);
+ if(drawOut>.002){
+   vec2 travel=delta*(.063*fast+.16*pressure)*peripheral;
+   vec3 tail=vec3(0.);
+   for(int i=0;i<6;i++){
+     float q=(float(i)+fine)/6.;
+     vec3 light=texture2D(middleGlow,uv-travel*q).rgb;
+     tail+=max(light-g2*.28,vec3(0.))*(1.-q*.84)*mix(vec3(1.,.91,.84),vec3(.35,1.18,1.8),q);
+   }
+   color+=bloom*drawOut*tail*.14;
+ }
+ // Pressure opens the blue-green toe of the exposure under the lamps.
+ // Use a short, damped impulse rather than a full-screen white flash.
+ float shade=1.-smoothstep(.025,.44,dot(color,vec3(.22,.7,.08)));
+ color*=mix(vec3(1.),vec3(.89,1.028,1.13),shade*(.39*fast+.68*boost));
+ color+=vec3(.002,.011,.019)*pressure*peripheral*shade;
+ color*=1.+impulse*.31-boost*peripheral*.082;
  color+=g1*vec3(.1,.018,.009)*retro;
  color=mix(color,vec3(.86,.21,.055),impact*edge*.22);
  color*=exposure*(1.-.44*edge-.18*rad);
+ if(any(isnan(color)))color=bleed;
+ color=clamp(color,vec3(0.),vec3(256.));
  float luma=dot(color,vec3(.2627,.678,.0593));
  color=shoulder(max(vec3(0.),color-.0014));
  color*=vec3(.992,1.,1.012);
@@ -116,7 +154,7 @@ void main(){
 }`;
 
 export type Shot={
- rush:number;impact:number;boost:number;grainTime:number;exposure:number;bloom:number;
+ rush:number;impact:number;boost:number;impulse?:number;grainTime:number;exposure:number;bloom:number;
  retro:number;cockpit:boolean;focusX:number;focusY:number;lens?:Lens;glass?:ScreenState;keepGlass?:boolean;travel?:Exposure;pavement?:Reflector;
 };
 export function createFilm(renderer:T.WebGLRenderer){
@@ -131,7 +169,7 @@ export function createFilm(renderer:T.WebGLRenderer){
  const downs={source:{value:surface.texture},pixel:{value:new T.Vector2()},first:uniform(0)};
  const finals={screen:{value:surface.texture},nearGlow:{value:pyramid[0].texture},middleGlow:{value:pyramid[1].texture},
    broadGlow:{value:pyramid[2].texture},farGlow:{value:pyramid[3].texture},haze:{value:pyramid[4].texture},
-   pixel:{value:new T.Vector2()},grainTime:uniform(0),rush:uniform(0),impact:uniform(0),boost:uniform(0),
+   pixel:{value:new T.Vector2()},grainTime:uniform(0),rush:uniform(0),impact:uniform(0),boost:uniform(0),impulse:uniform(0),shuttered:uniform(0),
    exposure:uniform(1),bloom:uniform(1),retro:uniform(1),cockpit:uniform(0),quality:uniform(1),focus:{value:new T.Vector2(.5,.55)}};
  const base={vertexShader,depthTest:false,depthWrite:false,toneMapped:false};
  const blurMat=new T.ShaderMaterial({...base,uniforms:downs,fragmentShader:down});
@@ -229,9 +267,8 @@ export function createFilm(renderer:T.WebGLRenderer){
      renderer.setRenderTarget(rt);renderer.render(tri,camera);prev=rt;
    }
    for(const k of ['rush','impact','boost','grainTime','exposure','bloom','retro'] as const)finals[k].value=shot[k];
-   // Leave a trace of lens streak at the corners. The moving road,
-   // approaching tunnels and passing cars now have their own velocities.
-   if(exposed!==plate){finals.rush.value*=.105;finals.boost.value*=.36;}
+   finals.shuttered.value=Number(exposed!==plate);
+   finals.impulse.value=shot.impulse??0;
    finals.cockpit.value=shot.cockpit?1:0;
    finals.focus.value.set(shot.focusX,shot.focusY);
    tri.material=imageMat;

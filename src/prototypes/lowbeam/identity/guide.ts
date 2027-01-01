@@ -2,7 +2,7 @@
 // paused drive. The owning panel still handles Escape and the pad's B key.
 const driving=[
  ['Accelerate','W / Up','RT'],
- ['Brake','S / Down','LT'],
+ ['Brake · hold to reverse','S / Down','LT'],
  ['Steer','A D / Left Right','Left stick'],
  ['Boost','Shift','A'],
  ['Handbrake','Space','X'],
@@ -10,7 +10,7 @@ const driving=[
  ['Look back','Hold Q','Hold LB'],
  ['Radio','R','D-pad right'],
  ['Map','M','View / Select'],
- ['Pull in','E','RB'],
+ ['Call a tow','E','RB'],
  ['Pause','Esc / P','Start']
 ];
 const walking=[
@@ -34,10 +34,13 @@ const cards=[
   tip('Steer in short taps.','Release the key to centre the wheels. The car keeps its heading. Tap the opposite key to straighten up. Brake before bends.')+
   tip('Take an exit.','Steer into the left or right exit lane before the motorway splits. In Free roam, press M or choose Map to open the navigation map.')+
   bindings(driving)+
+  tip('Shifting.','Hold the brake after stopping to select R. The accelerator stops you, then selects first. Hold the rear-view key to check the other direction.')+
+  tip('North Quay.','Choose North or South in Settings before starting Free roam. Two lanes in each direction. A median separates opposing traffic.')+
   tip('Set GPS.','With the map open, use Up and Down to choose a place. Press Enter to set a route. Follow the mint arrows and steer into the marked lane.')+
-  tip('Night Owl.','On the map, press G or tap the blue pump for the nearest of 13 stations. Confirm the route. Keep left and slow to 80 km/h (50 mph) or less. Press E or RB, or tap the prompt. An empty tank gets a free tow.')+
+  tip('Night Owl.','On the map, press G or tap the pump. Confirm the route. Follow the blue signs into the left pull-off and stop next to dispenser 02.')+
   tip('At the pumps.','Press 1 or X to refuel and 2 or Y to repair. Both are free. Press Esc or B to leave, check behind you and steer right to merge.')+
-  tip('Pull in.','At Bay 06, Overlook 07 or a photo stop, press E or RB, or tap the prompt.')+
+  tip('Parking.','Drive through the opening on the left and stop inside Bay 06 or Overlook 07. Park beside a viewing deck for Photo mode or a rest kiosk to recharge boost.')+
+  tip('Recovery.','At zero condition, engine power is restricted. Use E or RB to review a tow to the nearest station for up to ¥180. Fuel-only recovery is free.')+
   tip('Build boost.','Slip behind traffic or pass close. Lift off boost before the heat needle reaches the red.')],
  ['Events',
   tip('Free roam','Explore the motorway network. Choose Port circuit for the original loop. Both let you earn without a bet. Pause and choose Bank to keep your passes.')+

@@ -28,7 +28,7 @@ export function createTobi(color:number):Coupe {
       tobiOptics(parts)
     },
     spoiler:tobiAero,touring:tobiTouring,
-    decoration:{tail:stackedLamps,head:sealedBeam,atlas:tobiAtlas,foil:tobiFoil,compact:true},
+    decoration:{tail:stackedLamps,tailBand:[.185,.797],head:sealedBeam,atlas:tobiAtlas,foil:tobiFoil,compact:true},
     hardware:tobiHardware,
     hatch:rearPane,
     wheels:turbines,

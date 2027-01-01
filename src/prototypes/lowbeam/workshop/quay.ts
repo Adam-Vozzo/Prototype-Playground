@@ -5,6 +5,7 @@ import {
 import { sweep } from './utilities.ts'
 import { carton } from './fittings.ts'
 import { drum } from './stock.ts'
+import { berthDrum } from './locations.ts'
 
 const night=steel(0x283338)
 const bronze=paint(0x93512e)
@@ -84,7 +85,8 @@ function wharf(b:Frame) {
   yardLamp(a.at(2.281,0,16.97,.183),3.946,cold,101)
   container(a.at(13.228,0,14.636,Math.PI+.168),0xa14125)
   container(a.at(-2.172,0,16.372,Math.PI-.282),0x284756)
-  drum(a.at(1.685,0,13.757,2.781),blue)
+  // The outboard hoop now clears the turned pallet deck by 40 mm.
+  drum(a.at(berthDrum.x,0,berthDrum.z,2.781),blue)
   for(const z of [12.174,13.317]) {
     const p=a.at(1.091,0,z,3.04)
     for(const x of [-.521,0,.521])p.box(x,0,0,.12,.114,1.032,0x7f583e)

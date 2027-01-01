@@ -1,12 +1,38 @@
 import * as T from 'three';
-import {features,hosts,lamps,halfX,halfZ,site} from './layout.ts';
+import {features,hosts,lamps,halfX,halfZ,site,friendKinds,wheelStops,kiosk,callbox,inlets} from './layout.ts';
 import {randomStream} from '../route.ts';
+import {axle,rivalGear} from '../cars/rival-gear.ts';
+import {liveries,rivalHead,RIVAL_TAIL} from '../cars/rival.ts';
+import {runningGear} from '../cars/wheel-angles.ts';
+import {HEAD,TAIL} from '../cars/fascia.ts';
+import {IBIS_HEAD,IBIS_TAIL} from '../cars/ibis-spec.ts';
+import {TOBI_HEAD,TOBI_TAIL} from '../cars/tobi-spec.ts';
+import {models} from '../chassis.ts';
+import {shapes} from '../fleet/dimensions.ts';
+
+// Collision boxes include elbow room, and stay the same when the player
+// changes cars. These dimensions describe the metal and rubber inside them.
+function vehicle(i:number,model:number){
+ if(i===3){
+   const {body,halfTrack}=runningGear[model],{half,nose}=models[model];
+   return {half,nose,tail:nose,halfTrack,axles:[body.frontZ,body.rearZ],
+     front:[HEAD,IBIS_HEAD,TOBI_HEAD][model],rear:[TAIL,IBIS_TAIL,TOBI_TAIL][model]};
+ }
+ const id=i-4;
+ if(id<hosts.length){
+   const wide=liveries[id].body==='gt';
+   return {half:wide?.94:.89,nose:2.2,tail:2.2,front:rivalHead(id),rear:RIVAL_TAIL,
+     halfTrack:rivalGear(id).halfTrack,axles:axle};
+ }
+ const f=shapes[friendKinds[id-hosts.length]],track=f.w-.018-(f.kind===4?.215:.195)*.5;
+ return {half:f.w,nose:-f.front,tail:f.rear,halfTrack:[track,track],axles:f.axles,
+   front:{x:f.w*.61,z:f.front},rear:{x:f.w*(f.kind>=3?.82:.68),z:f.rear}};
+}
 
 // This texture contains linework and contact occlusion in different channels.
 // A crack in the road surface can cut through either coat of paint in the
 // material. It never cuts through the shadow from a parked vehicle.
-function markings(){
- const canvas=document.createElement('canvas');
+function markings(canvas:HTMLCanvasElement,soles:T.Matrix4[],model:number){
  canvas.width=2048;canvas.height=1024;
  const c=canvas.getContext('2d',{alpha:false})!;
  const rnd=randomStream(6728);
@@ -53,44 +79,97 @@ function markings(){
    });
  }
  arrow(-.74,6.36,-.14);arrow(10.72,1.67,-1.41);arrow(-17.3,-2.26,1.67);arrow(2.58,-10.5,-1.51);
- c.strokeStyle='#000';c.lineWidth=.06;
- // Slab joints and a few tyre arcs through the painted chevrons.
- for(let i=0;i<61;i++){
-   const x=rnd()*60-30,z=rnd()*30-15;
-   c.strokeStyle='rgba(0,0,0,'+(.08+rnd()*.4)+')';
-   c.lineWidth=.1+rnd()*.18;c.beginPath();c.arc(x,z,2+rnd()*4,1.7,2.02+rnd()*2.3);c.stroke();
+ // Worn paint and twin rubber traces follow the turning wheels into the
+ // bays. A second pass in blue can darken bare stone as well as the lines.
+ for(let i=3;i<features.length;i++){
+   const p=features[i],side=i<7?-1:1;
+   work(p.x,p.z,p.yaw,()=>{
+     const bend=(rnd()-.5)*3.7,run=4.3+rnd()*2.8;
+     for(const x of [-.78,.78]){
+       c.beginPath();c.moveTo(x,side*1.23);c.quadraticCurveTo(x,side*3.9,x+bend,side*run);
+       c.strokeStyle='rgba(0,0,0,.36)';c.lineWidth=.16;c.stroke();
+       c.globalCompositeOperation='lighter';
+       c.strokeStyle='#00000c';c.stroke();
+       c.strokeStyle='#00000a';c.lineWidth=.069;c.stroke();
+       c.globalCompositeOperation='source-over';
+     }
+   });
+ }
+ // Short sealed cracks start at a saw cut. The two sides of a repair
+ // pick up traffic at different rates, especially through old striping.
+ for(let i=0;i<36;i++){
+   let x=Math.floor(rnd()*7-3)*8-.25,z=rnd()*29-14.5;
+   const dir=rnd()>.5?1:-1,slope=rnd()-.5;
+   c.beginPath();c.moveTo(x,z);
+   for(let j=0,n=6+13*rnd();j<n;j++){
+     x+=dir*(.046+rnd()*.23);z+=slope*.24+(rnd()-.5)*.21;c.lineTo(x,z);
+   }
+   c.lineWidth=.023+rnd()*.032;c.strokeStyle='rgba(0,0,0,.82)';c.stroke();
+   c.globalCompositeOperation='lighter';c.strokeStyle='#00004b';c.stroke();
+   c.lineWidth+=.054;c.strokeStyle='#000016';c.stroke();c.globalCompositeOperation='source-over';
  }
  c.globalCompositeOperation='lighter';
- for(const [i,p] of features.entries())work(p.x,p.z,p.yaw,()=>{
-   const w=p.width,d=p.depth;
-   for(let j=0;j<14;j++){
-     const k=j/13,expand=(1-k)**2;
-     c.fillStyle='rgb(0,0,'+(i===0?17:16)+')';
-     c.beginPath();
-     c.roundRect(-w*.49-.91*expand,-d*.48-.74*expand,w*.98+1.82*expand,d*.96+1.48*expand,.35+.61*expand);c.fill();
+ function contact(x:number,z:number,w:number,d:number,soft:number,power:number){
+   for(let j=0;j<8;j++){
+     const r=soft*(j/7)**2;
+     c.fillStyle='rgb(0,0,'+Math.round(power/8)+')';
+     c.beginPath();c.roundRect(x-w/2-r,z-d/2-r,w+2*r,d+2*r,Math.min(w,d)*.21+r);c.fill();
    }
-   if(i===0||i===2)return;
-   for(const x of [-1,1])for(const z of [-1,1]){
-     c.fillStyle='#000066';
-     c.beginPath();c.ellipse(x*w*.437,z*d*.29,.175,.294,0,0,Math.PI*2);c.fill();
+ }
+ // A soft penumbra down-light from the nearest overhead source. Contact
+ // under the shoes and tyres stays sharp even where two pools overlap.
+ function shade(x:number,z:number,w:number,d:number,h:number,yaw=0){
+   let best=Infinity,dx=0,dz=0;
+   for(const light of bulbs){
+     const dist=(x-light.x)**2+(z-light.z)**2+light.y**2;
+     if(dist>=best)continue;
+     best=dist;dx=(x-light.x)*h/(light.y-h);dz=(z-light.z)*h/(light.y-h);
+   }
+   work(x,z,yaw,()=>{
+     const u=dx*Math.cos(yaw)-dz*Math.sin(yaw),v=dx*Math.sin(yaw)+dz*Math.cos(yaw);
+     for(const f of [.32,.68,1])contact(u*f,v*f,w,d,.29+f*.23,16);
+   });
+ }
+ for(const {x,z} of inlets)work(x,z,z>0?Math.PI:0,()=>{
+   contact(0,0,.55,.22,.24,158);
+   for(let i=0;i<9;i++){
+     const a=rnd()*.47-.235;
+     c.beginPath();c.moveTo(a,0);c.lineTo(a+(rnd()-.5)*.32,.21+.61*rnd());
+     c.strokeStyle='#000011';c.lineWidth=.033+.08*rnd();c.stroke();
    }
  });
- for(const {person:p} of hosts)work(p.x,p.z,p.yaw,()=>{
-   for(const a of [-1,1]){
-     const g=c.createRadialGradient(a*.116,0,.02,a*.116,-.09,.36);
-     g.addColorStop(0,'#0000de');g.addColorStop(1,'#000000');
-     c.fillStyle=g;c.fillRect(-.71,-.84,1.42,1.42);
+ for(const [i,p] of features.entries()){
+   // The van has a contact pass of its own with the live rack lights.
+   if(i===1)continue;
+   if(i<3){
+     work(p.x,p.z,p.yaw,()=>contact(0,0,p.width*.96,p.depth*.96,i===2?.29:.59,225));
+     continue;
    }
- });
- const map=new T.CanvasTexture(canvas);
- map.flipY=false;map.anisotropy=8;
- return map;
+   const {half,nose,tail,halfTrack,axles}=vehicle(i,model);
+   shade(p.x,p.z,half*1.68,nose+tail-.61,.91,p.yaw);
+   work(p.x,p.z,p.yaw,()=>{
+     // The fleet batch already draws its own contact layer.
+     contact(0,(tail-nose)*.5,half*1.84,nose+tail-.24,.68,i>3+hosts.length?63:178);
+     for(const side of [-1,1])for(const [j,z] of axles.entries()){
+       contact(side*halfTrack[j],z,.192,.18,.135,180);
+     }
+   });
+ }
+ for(const {x,z,yaw} of wheelStops)work(x,z,yaw,()=>contact(0,0,.59,.184,.116,230));
+ for(const [x,,z] of lamps)contact(x,z,.526,.526,.32,223);
+ for(const {person:p} of hosts){
+   contact(p.x,p.z,.31,.26,.52,62);shade(p.x,p.z,.39,.34,1.54);
+ }
+ for(const {elements:m} of soles){
+   // Trainer lasts use millimetres, with the ball ahead of the ankle.
+   c.save();c.transform(m[0],m[2],m[8],m[10],m[12],m[14]);
+   contact(0,-26,95,89,61,224);contact(0,99,105,129,74,224);
+   c.restore();
+ }
 }
-// Stationary lamps contribute to the whole apron. Their diffuse field is
-// laid out once at 8 cm resolution. The moving specular and streak images
-// still come from the live reflection. This avoids 40 lamps per fragment.
-function spill(){
- const surface=document.createElement('canvas');
+// The 6.25 cm field is shared by the pavement and the objects standing
+// in the light. Gloss and reflections still follow the moving eye.
+function spill(surface:HTMLCanvasElement,model:number){
  surface.width=1024;surface.height=512;
  const c=surface.getContext('2d',{alpha:false})!;
  c.setTransform(16,0,0,16,512,256);c.globalCompositeOperation='lighter';
@@ -103,20 +182,22 @@ function spill(){
  }
  for(let i=3;i<features.length;i++){
    const f=features[i];c.save();c.translate(f.x,f.z);c.rotate(-f.yaw);
+   const {front,rear}=vehicle(i,model);
    for(const v of [-1,1]){
-     const x=v*.626,d=f.depth/2;
+     const x=v*front.x;
      const warm=i===4||i===6||i===12;
-     patch(x,d+.31,.934,1.53,'#931509',.24);
-     patch(x,d+.08,.38,.56,'#b3250c',.21);
-     patch(x,-d-1.26,1.46,2.83,warm?'#74542a':'#555f74',.37);
-     patch(x,-d-3.7,1.82,3.92,warm?'#251b0d':'#141d2b',.19);
+     patch(v*rear.x,rear.z+.39,.944,1.65,'#821309',.24);
+     patch(v*rear.x,rear.z+.17,.39,.64,'#bc230c',.19);
+     patch(x,front.z-.48,.56,.93,warm?'#7d4a17':'#49576b',.21);
+     patch(x,front.z-1.64,1.21,2.29,warm?'#604424':'#475266',.36);
+     patch(x*1.38,front.z-3.52,1.85,4.25,warm?'#322511':'#202834',.19);
    }
    c.restore();
  }
- patch(-21.55,-8.31,5.21,4.57,'#bf7538',.35);
- patch(-20.34,-8.7,1.98,3.16,'#3a7d8a',.44);
- patch(9.44,12.6,2.33,2.09,'#36766b',.33);
- const image=new T.CanvasTexture(surface);image.flipY=false;image.anisotropy=4;return image;
+ c.save();c.translate(kiosk.x,kiosk.z);c.rotate(-kiosk.yaw);
+ for(const x of [-2.716,-.26,2.24])patch(x,2.43,2.72,3.51,x>0?'#517c88':'#a86634',.32);
+ c.restore();
+ patch(callbox.x,callbox.z-.88,1.63,1.51,'#347267',.29);
 }
 const vertex=/* glsl */`
 varying vec3 pos;
@@ -125,7 +206,7 @@ void main(){
  pos=position;
  vec4 p=modelMatrix*vec4(position,1.);
  eye=cameraPosition-p.xyz;
- gl_Position=projectionMatrix*(viewMatrix*p);
+ gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
 }`;
 export const bulbs=lamps.map(([x,y,z,kind],i)=>new T.Vector4(x+(i%2===0?.51:-.51),y,z+(z<0?.51:-.51),kind));
 export const poolLight=/* glsl */`
@@ -155,17 +236,21 @@ uniform vec2 inverseScreen;
 void main(){
  vec2 xy=pos.xz;
  vec3 dx=normalize(eye);
- float dist=length(eye);
  vec3 grit=texture2D(grain,xy*.178).rgb;
  vec3 noise=texture2D(grain,xy*.046).rgb;
  vec3 tarnish=texture2D(grain,xy*.014).rgb;
- float humidity=(noise.g*.26+tarnish.g*.55+grit.g*.19);
- float puddle=smoothstep(.475,.64,humidity)*smoothstep(.16,.93,wet);
  vec3 road=texture2D(paint,xy/vec2(64.,32.)+.5).rgb;
  float occlusion=road.b;
- vec2 wear=road.rg*(1.-smoothstep(.56,.93,noise.r*.57+grit.b*.43));
- vec2 cell=abs(fract((xy+vec2(4.25,3.9))/vec2(8.,8.))-.5);
- float joint=1.-smoothstep(.002,.004+fwidth(cell.x)*.55,min(cell.x,cell.y));
+ vec2 cell=abs(mod(xy+vec2(4.25,3.9),8.)-4.);
+ float seam=min(cell.x,cell.y);
+ float joint=1.-smoothstep(.009,.022+.64*fwidth(seam),seam);
+ float shoulder=1.-smoothstep(.02,.19+.13*noise.b,seam);
+ float fleck=grit.b*.42+noise.r*.4+noise.g*.18;
+ float flake=smoothstep(.55,.79,fleck+.078*shoulder);
+ vec2 wear=road.rg*(1.-flake)*(.81+.19*grit.r);
+ float paintMask=max(wear.r,wear.g);
+ float humidity=noise.g*.26+tarnish.g*.55+grit.g*.19+.064*shoulder-.055*paintMask;
+ float puddle=smoothstep(.475,.64,humidity)*smoothstep(.16,.93,wet);
  float mottled=.45+.42*grit.r+.36*grit.b+.47*(noise.g-.34)+.44*(tarnish.b-.5);
  float stones=mix(mottled,.74+.28*mottled,puddle);
  vec3 reflectance=vec3(.031,.035,.039)*stones+
@@ -174,8 +259,8 @@ void main(){
  vec3 light=lighting(pos)*1.36+vec3(.065,.106,.135);
  vec2 cart=vec2(-22.9,-8.64)-xy;
  light+=vec3(1.03,.61,.24)*8./(3.+dot(cart,cart));
- vec3 c=reflectance*(light*(.72-.15*wet)+beam*3.4)*(1.-occlusion*.976);
- c+=beam*(.034+.113*wet)*grit.r*(1.-occlusion*.96);
+ vec3 c=reflectance*(light*(.72-.15*wet)+beam*3.4);
+ c+=beam*(.034+.113*wet)*grit.r;
  vec2 uv=gl_FragCoord.xy*inverseScreen;
  uv.x=1.-uv.x;
  float grazing=pow(1.-max(0.,dx.y),4.);
@@ -183,19 +268,29 @@ void main(){
  vec2 small=texture2D(grain,xy*vec2(.17,.295)).br-.5;
  vec2 bend=(big*.013+small*.021+(grit.rb-.5)*.026)*(1.-puddle*.81);
  vec2 st=clamp(uv+bend*vec2(.36,1.3),.002,.998);
- float blur=clamp(.58+humidity*.52+noise.b*.89-puddle*1.55,.13,2.7);
+ float blur=clamp(.59+humidity*.52+noise.b*.89-puddle*1.55+.39*paintMask+.7*joint,.13,2.7);
  vec3 image=texture2D(reflection,st,blur).rgb;
  float coat=wet*(.031+.28*grazing+.115*puddle);
- coat*=1.-occlusion*.974;
+ coat*=1.-.46*paintMask-.45*joint;
  coat*=clamp(.53+.76*grit.g+.31*noise.r,.53,1.25);
  c+=image*coat;
  c+=(grit.g*.5+grit.r*.5)*light*.005*wet;
- c*=1.-.41*joint;
+ c*=1.-.52*joint-.13*shoulder;
+ c*=1.-occlusion*.974;
  c*=1.-.34*smoothstep(15.,16.,abs(pos.z))-.23*smoothstep(31.,32.,abs(pos.x));
  gl_FragColor=vec4(c,1.);
 }`;
-export function apron(renderer:T.WebGLRenderer,grain:T.Texture,hdr:boolean){
- const paint=markings(),headlights=spill();
+export function apron(renderer:T.WebGLRenderer,grain:T.Texture,hdr:boolean,soles:T.Matrix4[]=[]){
+ const paint=new T.CanvasTexture(document.createElement('canvas'));
+ const headlights=new T.CanvasTexture(document.createElement('canvas'));
+ paint.flipY=headlights.flipY=false;paint.anisotropy=8;headlights.anisotropy=4;
+ let selected=-1;
+ function fit(model:number){
+   if(model===selected)return;
+   selected=model;markings(paint.image,soles,model);spill(headlights.image,model);
+   paint.needsUpdate=headlights.needsUpdate=true;
+ }
+ fit(0);
  const plane=new T.PlaneGeometry(halfX*2,halfZ*2);plane.rotateX(-Math.PI*.5);
  const rt=new T.WebGLRenderTarget(8,8,{type:hdr?T.HalfFloatType:T.UnsignedByteType,
     generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
@@ -227,7 +322,8 @@ export function apron(renderer:T.WebGLRenderer,grain:T.Texture,hdr:boolean){
    try{renderer.setRenderTarget(rt);renderer.render(scene,mirror);}
    finally{mesh.visible=true;renderer.setRenderTarget(old);}
  }
- return {mesh,reflect,dispose(){
+ const field={headlights:uniforms.headlights,wet:uniforms.wet};
+ return {mesh,reflect,field,fit,dispose(){
    mesh.removeFromParent();paint.dispose();headlights.dispose();plane.dispose();material.dispose();rt.dispose();
  }};
 }

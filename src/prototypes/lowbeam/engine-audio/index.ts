@@ -1,3 +1,4 @@
+import { models } from '../chassis.ts';
 import { surface } from './ambience.ts';
 import { buffers, referenceRpm, type MotorModel } from './buffers.ts';
 import { contacts, type MotorCue } from './contacts.ts';
@@ -5,18 +6,22 @@ import { tobiValve } from './tobi.ts';
 
 export interface MotorState {
   rpm: number;
+  /** Wheel speed magnitude in m/s, including in reverse. */
   speed: number;
   throttle: number;
   brake: number;
   slip: number;
   boost: number;
   tunnel: number;
+  /** Forward gears are numbered from 1. Reverse is -1. */
   gear: number;
   cockpit: boolean;
   /** Surface water, 0–1. The road can stay wet beneath a roof. */
   wet?: number;
   /** Falling rain at the car, 0–1 with overhead shelter already applied. */
   rain?: number;
+  /** Closest audible vehicle across the median, in the driver's frame. */
+  oncoming?: { pan: number; level: number; rate: number; frequency: number };
 }
 
 const unit = (v: number) => Math.min(1, Math.max(0, v));
@@ -92,6 +97,10 @@ export function createMotor(ctx: AudioContext, output: AudioNode, model: MotorMo
   const valve = tobi ? bed(1.02, 2140, 7.2, outside) : undefined;
   const vent = valve ? tobiValve(valve.gain, valve.frequency) : undefined;
   const transmission = bed(1.13, 600, 26, outside);
+  // Drive's reverse ratio reaches redline at 14 m/s. The idler follows
+  // the wheels even while the clutch slips and the crank revs freely.
+  const reverseRatio = models[tobi ? 2 : mid ? 1 : 0].redline / (14 * 60);
+  let idler: { pitch: AudioParam; gain: AudioParam } | undefined;
   const wind = bed(.84, 960, .62);
   const tyres = bed(.69, 312, .89);
   const tread = bed(1.07, 760, 1.8);
@@ -103,6 +112,22 @@ export function createMotor(ctx: AudioContext, output: AudioNode, model: MotorMo
   const rubber = bed(.81, 1620, 34);
   const pads = bed(1.21, 1600, 8);
   const fx = contacts(ctx, outside);
+
+  // One distant engine and tyre wash, shared by the whole opposing stream.
+  // Both start once, on first use, and leave with the other motor sources.
+  function passingCar() {
+    const side = new StereoPannerNode(ctx, { channelCount: 1, channelCountMode: 'explicit' });
+    side.connect(sum);
+    const car = loop(buffers(ctx).crank);
+    const road = loop(bank.noise, 1.27);
+    const band = filter('bandpass', 880, .68);
+    const pipe = level(car.connect(filter('lowpass', 890, -1)), side);
+    const hiss = level(road.connect(band), side);
+    car.start(now, .43);
+    road.start(now, .89);
+    return { pan: side.pan, rate: car.playbackRate, frequency: band.frequency, pipe, hiss };
+  }
+  let traffic: ReturnType<typeof passingCar> | undefined;
 
   // Gate the send, not the tail. A gear change still echoes past the portal.
   const walls = new ConvolverNode(ctx, { buffer: bank.tunnel, disableNormalization: true });
@@ -175,7 +200,9 @@ export function createMotor(ctx: AudioContext, output: AudioNode, model: MotorMo
       spool = boost;
       load = throttle;
     } else if (state.gear !== gear) {
-      cue('shift', .52 + .48 * Math.max(load, throttle));
+      // The selector already cues both changes of direction on the exact
+      // physics tick. A menu, a seek or a late draw mustn't shift again.
+      if (gear > 0 && state.gear > 0) cue('shift', .52 + .48 * Math.max(load, throttle));
     } else if (load - throttle > (tobi ? .33 : .4) && rev > .19) {
       if (vent) vent(now, spool, false);
       else if (spool > .18) fx.play('vent', spool, .23);
@@ -215,8 +242,25 @@ export function createMotor(ctx: AudioContext, output: AudioNode, model: MotorMo
       follow(whistle, spool * (.006 + throttle * .0085));
       follow(turbo.gain, spool * (.047 + .074 * throttle));
     }
-    follow(transmission.frequency, ((tobi ? 13 : 16) + gear * .5) * rpm / 60, .025);
-    follow(transmission.gain, rolling * (.154 - .08 * throttle));
+    const shaft = gear < 0 ? Math.max(0, Math.min(14, state.speed)) * reverseRatio : 0;
+    if (shaft && !idler) {
+      // Thirteen tooth contacts per turn, with a little eccentricity
+      // either side of the mesh order and a quieter second harmonic.
+      const orders = new Float32Array(27);
+      orders[12] = .13; orders[13] = 1; orders[14] = -.08; orders[26] = .21;
+      const wheel = new OscillatorNode(ctx, { frequency: shaft });
+      wheel.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(orders.length), orders));
+      idler = { pitch: wheel.frequency, gain: level(wheel, outside) };
+      sources.push(wheel);
+      wheel.start(now);
+    }
+    if (idler) {
+      if (shaft) follow(idler.pitch, shaft, .018);
+      follow(idler.gain, shaft ? unit(state.speed / 7) * (.011 + .006 * throttle) : 0, .022);
+    }
+    const mesh = gear < 0 ? Math.max(32, 13 * shaft) : ((tobi ? 13 : 16) + gear * .5) * rpm / 60;
+    follow(transmission.frequency, mesh, .025);
+    follow(transmission.gain, rolling * (gear < 0 ? .18 + .025 * throttle : .154 - .08 * throttle));
     follow(compressor.frequency, voice.whistle + 370 * rev + (tobi ? 1660 : 1370) * spool + 15 * wander, .076);
 
     const interior = state.cockpit ? 1 : 0;
@@ -231,9 +275,23 @@ export function createMotor(ctx: AudioContext, output: AudioNode, model: MotorMo
     const patch = .16 * Math.sin(distance * .127) + .12 * Math.sin(distance * .333) + .07 * Math.sin(distance * .77);
     const roll = Math.sqrt(speed);
     const spray = wet * unit((state.speed - 4) / 27) * (.52 + .48 * speed);
-    const rush = speed ** 1.58 * (.176 + .014 * wander + .023 * gust);
+    // Only delivered overboost opens the wind band. Ordinary spool,
+    // an empty accumulator and the selector's torque cut add no rush.
+    const rush = speed ** 1.58 * (.176 + .014 * wander + .023 * gust) * (1 + .12 * overboost);
     follow(wind.gain, rush * (1 - interior * .43) * (1 - tunnel * .4) * (1 - .16 * spray), .12);
-    follow(wind.frequency, 625 + speed * (576 + 110 * gust - 220 * tunnel + 136 * spray));
+    follow(wind.frequency, 625 + speed * (576 + 110 * gust - 220 * tunnel + 136 * spray + 155 * overboost));
+    const car = state.oncoming;
+    if (car) {
+      traffic ??= passingCar();
+      follow(traffic.pan, car.pan, .018);
+      follow(traffic.rate, car.rate, .018);
+      follow(traffic.frequency, car.frequency * (1 + .37 * wet), .021);
+    }
+    if (traffic) {
+      const presence = (car?.level ?? 0) * (1 - .36 * interior);
+      follow(traffic.pipe, .13 * presence, .027);
+      follow(traffic.hiss, (.32 + .042 * wet) * presence, .022);
+    }
     follow(tyres.gain, roll * (.202 + .025 * patch + .012 * flutter - .025 * spray) + .076 * braking);
     follow(tyres.frequency, 218 + speed * (255 - 49 * wet));
     follow(ground.playbackRate, .48 + .83 * roll, .095);

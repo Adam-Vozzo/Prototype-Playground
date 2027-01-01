@@ -6,7 +6,7 @@ import { axles, ibisLid, ibisPanels } from './ibis-panels'
 import { ibisCanopy } from './ibis-canopy'
 import { ibisOptics } from './ibis-optics'
 import { ibisSpoiler } from './ibis-aero'
-import { ibisFoil, rings } from './ibis-finish'
+import { ibisFoil, rings, ringV } from './ibis-finish'
 import { sides } from './loft'
 import type { Coupe } from './index'
 
@@ -25,7 +25,7 @@ export function createIbis(color:number):Coupe {
       ibisOptics(parts)
     },
     spoiler:ibisSpoiler,
-    decoration:{tail:rings,foil:ibisFoil},
+    decoration:{tail:rings,tailBand:[ringV(0),1],foil:ibisFoil},
     driver:{x:.025,y:-.013,z:-.365,scale:.921},
     sportAxles:axles,
     outlets:sides.map(s=>({x:s*tip.x,y:tip.y,z:tip.z,yaw:.047*s,pitch:-.046})),

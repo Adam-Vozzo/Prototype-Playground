@@ -1,5 +1,6 @@
 import {phoneFoley,type PhoneCue} from './identity/foley.ts';
 import {serviceCue} from './freeway/foley.ts';
+import {oncoming} from './freeway/road-sound.ts';
 import {createPassSound} from './ridge/sound/index.ts';
 import {createReceiver} from './receiver.ts';
 import {createMeetAudio,type MeetCue,type MeetSoundState} from './meet-audio/index.ts';
@@ -176,7 +177,8 @@ export function soundtrack(opt:Options,signal:AbortSignal){
    other?.update(d,opt.cam===2,opt.wet,!menu&&opt.mix>0);
    if(!menu&&(d.relay||d.pair)&&opt.mix>0)(beeps??=createReceiver(ctx,engine)).update(d);
    motor.update(dt,{rpm:menu?950:d.revs,speed:menu?0:d.speed,throttle:menu?0:d.gas,brake:menu?0:d.brake,
-    boost:menu?0:d.push,slip:menu?0:clamp(d.slide+.22*(1-d.grip)),tunnel,gear:d.gear,cockpit:opt.cam===2&&!menu,
+    boost:menu?0:d.push,slip:menu?0:clamp(d.slide+.22*(1-d.grip)),tunnel,gear:d.reverse?-1:d.gear,cockpit:opt.cam===2&&!menu,
+    oncoming:!menu&&opt.mix>0&&d.freeway?oncoming(d,tunnel):undefined,
     wet:menu?0:opt.wet,rain:menu?0:rain??smooth((opt.wet-.85)/.15)*(1-tunnel)});
  }
  function cue(kind:Cue,strength:number,pan:number){motor?.cue(kind,strength,pan);}

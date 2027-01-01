@@ -55,7 +55,7 @@ function shell({paint}:Parts,s:number) {
   }
 }
 
-function bucket({black,trim,metal,amber,head}:Parts,s:number) {
+function bucket({black,trim,metal,amber,head,glass}:Parts,s:number) {
   const p=(u:number,v:number,d:number):P=>{
     const x=lerp(corner(v),.771,u)
     return face(-1,s*x,round(x,lerp(shelf,brow,v)),d)
@@ -102,6 +102,10 @@ function bucket({black,trim,metal,amber,head}:Parts,s:number) {
   }
   lamp(.438,false)
   lamp(HEAD.x,true)
+  // A common curved cover across the two bowls and the indicator. Seat the
+  // ends in the graphite strip and clear the projector at its highest point.
+  glass.pane(16,6,(u,v)=>p(.012+.976*u,.029+.942*v,
+    .0065+.009*(1-(2*v-1)**4)*(1-(2*u-1)**6)),'lamp')
   const cornerGlass=(u:number,v:number,d:number)=>face(-1,s*lerp(.691,.754,u),lerp(.462,.566,v)-.006*u,d)
   trim.skin(5,3,(u,v)=>cornerGlass(u,v,-.024),iron)
   amber.skin(5,3,(u,v)=>cornerGlass(.05+.89*u,.061+.866*v,-.017))

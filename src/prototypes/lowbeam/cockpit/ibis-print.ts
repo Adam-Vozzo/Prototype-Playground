@@ -1,12 +1,14 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { models } from '../chassis'
 import { tau, type Pair } from './geometry'
-import { segment } from './segments'
+import { reverseGlyph, segment } from './segments'
+import { tuner } from './tuner'
 
 const size = 1024
 const redline = models[1].redline
 const honey = '#ffbc63', red = '#ff4923', warm = '#af6432', phosphor = '#8aeace'
 const dim = '#688d83'
+export const ibisRadio=tuner(16,854,548,98,size,honey,true)
 type Ink = CanvasRenderingContext2D
 function region(x:number,y:number,w:number,h:number) {
   return (u:number,v:number):Pair=>[(x+w*u)/size,1-(y+h*(1-v))/size]
@@ -19,7 +21,7 @@ export const ink = {
   digit:Array.from({length:11},(_,n)=>region(10+n*92,604,84,139)),
   diode:Array.from({length:5},(_,n)=>region(17+n*41,775,31,31)),
   hazard:region(234,764,72,72), stalk:region(326,764,267,74), beam:region(608,764,82,74),
-  panel:region(711,760,294,75), cassette:region(16,854,548,98),
+  panel:region(711,760,294,75), cassette:region(601,558,268,38),
   key:(n:number)=>region(587+71*n,862,65,65),
   scale:region(16,966,782,42),
   units:[region(814,967,84,36),region(909,967,84,36)],
@@ -90,14 +92,8 @@ function tach(g:Ink) {
     g.stroke(new Path2D(numerals[j/10]))
     g.restore()
   }
-  label(g,'M36',0,-108,37,'#dc693c',true)
-  label(g,'×1000 r/min',0,-67,23,'#df975b')
-  g.fillStyle='#070709'
-  g.fillRect(-43,65,86,112)
-  g.strokeStyle='#623819'
-  g.lineWidth=3
-  g.strokeRect(-43,65,86,112)
-  label(g,'G E A R',0,49,16,warm)
+  label(g,'×1000 r/min',0,-88,23,'#df975b')
+  label(g,'M36',0,118,39,'#dc693c',true)
   g.restore()
 }
 
@@ -127,7 +123,8 @@ function consoleGraphics(g:Ink) {
     g.fillRect(x-45,600,90,147)
     segment(g,i,x,673,126,phosphor,'#172c28')
   }
-  for(let i=0;i<7;i++) segment(g,i,628+i*58,507,77,'#ffcb7b','#2a180d')
+  reverseGlyph(g,628,507,77,'#ffcb7b')
+  for(let i=1;i<7;i++) segment(g,i,628+i*58,507,77,'#ffcb7b','#2a180d')
   for(const [i,c] of ['#192724',phosphor,'#ffb54e',red,'#ffdec4'].entries()) {
     g.fillStyle=c
     g.fillRect(13+41*i,771,39,39)
@@ -155,6 +152,13 @@ function consoleGraphics(g:Ink) {
   g.stroke(new Path2D('M650 783C690 783 690 818 650 818Z M642 783L618 793M642 795L618 805M642 807L618 817'))
   label(g,'V6   TWIN TURBO',858,789,32,'#bb9882',true)
   label(g,'I B I S     M 3 6',858,819,20,'#956247')
+  ibisRadio.paint(g)
+  // The cassette's narrow door fits beside the overheat mask. Keep its
+  // artwork available to the parked car on the same 1024 px sheet.
+  g.save()
+  g.translate(601,558)
+  g.scale(268/548,38/98)
+  g.translate(-16,-854)
   g.fillStyle='#091011'
   g.fillRect(16,854,548,98)
   label(g,'K O G A N E',128,905,29,dim)
@@ -167,6 +171,7 @@ function consoleGraphics(g:Ink) {
     g.arc(x,894,9,0,tau)
     g.stroke()
   }
+  g.restore()
   for(let i=0;i<6;i++) label(g,['1','2','3','4','5','6'][i],619+71*i,894,34,'#dd985e')
   label(g,'A U T O      |      E C O N      |      M O D E      |      A / C      |      O F F',407,987,24,'#d89964')
 }

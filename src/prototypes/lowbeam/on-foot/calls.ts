@@ -1,4 +1,5 @@
 import {drivers,type Profile} from '../drive.ts';
+import {berthDrum} from '../workshop/locations.ts';
 
 // The counter, oil drum and ramp shelf exist in room coordinates. The
 // order, HUD, delivery animation and collectible paint share one index.
@@ -9,7 +10,7 @@ export const calls=[
    ask:'“I’m on air until four. Leave mine on the sill?”',
    thanks:'“You just saved the late show. Look in the paint rack.”'},
  {name:'Kei',drink:'Citrus soda',place:'Ferry berth',tint:0x9dc134,paint:'Sudachi',can:'#bdcf32',
-   x:1.704,y:.865,z:13.716,yaw:1.17,
+   x:berthDrum.x+.019,y:berthDrum.lid,z:berthDrum.z-.041,yaw:1.17,
    hint:'Under the open shutter. Find the blue drum on the quay.',
    ask:'“On the drum by the pallet, please. Both hands full.”',
    thanks:'“A light just like this shines on my street. Try it on the car.”'},
