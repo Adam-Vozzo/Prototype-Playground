@@ -139,7 +139,8 @@ vec3 streaks(vec3 ray, vec3 up, vec2 slope,float water,float breakup){
 
 void main(){
   float width=lane.y,d=lane.z,code=lane.w;
-  bool apron=code>6.5, through=code>5.5 && !apron;
+  bool layby=code>7.5;
+  bool apron=layby?code>8.5:code>6.5, through=code>5.5 && !apron;
   float x=apron?lane.x:road.x;
   float s=road.y,ax=abs(x),edge=width-ax,cover=irradiance.w;
   vec2 metre=vec2(x,s);
@@ -167,7 +168,13 @@ void main(){
   float yellow=0.,slab=0.,line=0.;
   float roles=through?0.:abs(code);
   float inside=step(1.5,roles)*step(0.,x*code)*(1.-smoothstep(57.,61.,d));
-  if(apron){
+  if(apron && layby){
+    // These stops have their own on-deck guidance. Keep aprons clear
+    // of service stencils and the shadows from the Night Owl pumps.
+    slab=smoothstep(5.6,6.4,ax)*(1.-smoothstep(47.,51.,abs(d)));
+    line=strip(edge-.433,.083+chip,px.x)*smoothstep(5.27,6.54,width);
+    inside=0.;
+  }else if(apron){
     vec3 marks=apronPaint(x,d,width,px,chip);
     yellow=marks.y;slab=marks.z;
     line=max(marks.x,yellow);
@@ -175,7 +182,9 @@ void main(){
   }else{
     line=markings(x,s,width,d,through?0.:code,px,chip);
     if(through && x<0.){
-      if(x<-2.8) line=serviceEdge(x,d,px,chip);
+      if(x<-2.8) line=layby?
+        strip(x+4.367,.083+chip,px.x)*mix(1.,strip(cell(d,6.),1.24,px.y),smoothstep(.02,1.2,lane.x)):
+        serviceEdge(x,d,px,chip);
       inside=smoothstep(0.,.64,lane.x);
     }
   }
@@ -245,7 +254,7 @@ void main(){
   float twin=step(1.5,roles)*step(roles,3.5);
   float centreShift=sign(code)*twin*(1.-smoothstep(120.,176.,d))*max(0.,width-.53);
   float pins=through?1.:mix(smoothstep(48.,52.,d),smoothstep(118.,132.,d),twin);
-  if(through && x<0.) pin*=1.-serviceOpening(d);
+  if(through && x<0.) pin*=1.-(layby?inside:serviceOpening(d));
   pin+=strip(x+centreShift,.056,px.x)*strip(cell(s-3.,12.),.073,px.y)*pins;
   rgb+=vec3(.87,.824,.637)*(apron?1.:step(roles,3.5))*pin*(.14+head.r*1.7);
   if(tailCount>0 && dist<100.){
@@ -257,7 +266,7 @@ void main(){
     float nose=roles>3.5?ax:lane.x+width-sign(code)*x;
     rgb*=1.-.92*strip(nose,.422,.193)*strip(d-58.65,1.616,.29);
   }
-  if(apron && dist<135.) rgb=mix(forecourtLight(rgb,x,d,water),rgb,smoothstep(95.,135.,dist));
+  if(apron && !layby && dist<135.) rgb=mix(forecourtLight(rgb,x,d,water),rgb,smoothstep(95.,135.,dist));
   vec3 rel=P-origin;
   if(dot(rel,rel)<144.){
     vec2 v=vec2(dot(rel,lampSide),dot(rel,lampDir));

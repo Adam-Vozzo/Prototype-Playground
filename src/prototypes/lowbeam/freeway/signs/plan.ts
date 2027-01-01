@@ -1,12 +1,13 @@
-import { links, type Link } from '../layout/index.ts';
-import { places, type Place } from '../navigation.ts';
+import { allLinks, type Link } from '../layout/index.ts';
+import { allPlaces, type Place } from '../navigation.ts';
+import { bayWidth } from '../service-sites.ts';
 import { lampStations, plan } from '../surface/plan.ts';
 
 export type Site = {
   link:Link;
   s:number;
   kind:'fork'|'advance'|'merge'|'route'|'place'|'km'|'bend';
-  side:number; // verge looking along traffic, zero for the two-legged truss
+  side:number; // verge looking along traffic, zero for an overhead truss
   distance:number;
   place?:Place;
 };
@@ -25,8 +26,8 @@ function lampGap(rows:readonly number[],s:number) {
 // apart. Never carry a verge post through the gap between sibling ramps.
 export function sites(link:Link) {
   const rows=lampStations(link),poles=plan(link).lamps;
-  const events=places.filter(p=>p.link===link.id&&(p.kind==='sprint'||p.kind==='toll'));
-  const fuel=places.filter(p=>p.link===link.id&&p.kind==='fuel');
+  const events=allPlaces.filter(p=>p.link===link.id&&(p.kind==='sprint'||p.kind==='toll'));
+  const fuel=allPlaces.filter(p=>p.link===link.id&&p.kind==='fuel');
   const list:Site[]=[];
   const end=link.length;
   function find(target:number,slack:number,spacing:number,side:number,sight=10) {
@@ -37,6 +38,7 @@ export function sites(link:Link) {
       if (events.some(p=>Math.abs(p.s-s)<22)||list.some(p=>Math.abs(p.s-s)<spacing)) continue;
       // Keep the forecourt and both 150 m tapers free of left posts.
       if (side<=0&&fuel.some(p=>Math.abs(p.s-s)<185)) continue;
+      if (side<0&&bayWidth(link.id,s)>0) continue;
       if (lampGap(rows,s)<(side?3:6)) continue;
       // On the same verge, a preceding column can mask the centre of
       // a board from the near lane even with ample hardware clearance.
@@ -51,12 +53,12 @@ export function sites(link:Link) {
     for (const d of [100,500]) add(find(end-d,7,140,0),'fork',0,d);
     for (const d of [1000,2000]) {
       if (end<d+240) break;
-      const left=find(end-d,7,170,-1,24);
+      const left=find(end-d,7,170,-1,24)??find(end-d,7,170,-1,17);
       const s=left??find(end-d,7,170,1,24);
       if (s!==undefined) { add(s,'advance',left===undefined?1:-1,d);break; }
     }
   } else {
-    const pair=links[link.next[0]].prev;
+    const pair=allLinks[link.next[0]].prev;
     if (pair.length===2) {
       const side=pair[0]===link.id?1:-1;
       const s=find(end-300,7,90,side,20)??find(end-300,7,90,side);
@@ -66,7 +68,7 @@ export function sites(link:Link) {
 
   // A place close to the start of a link may need its notice on BOTH
   // feeder roads. Only do this when there is no intervening choice.
-  for (const place of places) {
+  for (const place of allPlaces) {
     if (place.kind==='sprint'||place.kind==='toll'||place.kind==='fuel') continue;
     const here=place.link===link.id;
     if (!here && !(place.s<140&&link.next.length===1&&link.next[0]===place.link)) continue;

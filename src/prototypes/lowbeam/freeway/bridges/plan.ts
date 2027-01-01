@@ -1,15 +1,23 @@
 import type { Vector3 } from 'three';
-import { links, type Link } from '../layout/index.ts';
+import { allLinks, links, backStation, reverseId, type Link } from '../layout/index.ts';
+import { carriagewaySpacing } from '../layout/paired.ts';
 import { roads } from '../layout/survey.ts';
 
 export type Design = 'lantern' | 'ridge' | 'flats' | 'channel' | 'longwater' |
   'zinc' | 'spur' | 'customs' | 'inlet' | 'canal';
-export type Crossing = { s: number; half: number; under: number };
+export type Crossing = { s: number; half: number; under: number; ramp?: boolean };
+export const offset = carriagewaySpacing * .5;
 export type Span = { design: Design; feet: number[]; edge: number };
 
 // Stations of the actual foundations, along the surveyed bridge interval.
 // Leave the flanking viaduct open to let the driver see the span in profile.
 export function span(link: Link): Span | undefined {
+  if (link.id >= links.length) {
+    const original = links[reverseId(link.id)], model = span(original);
+    if (!model) return;
+    // Reverse station distances are measured along a different arc.
+    return { ...model, feet: model.feet.map(s => backStation(original, s)).reverse() };
+  }
   const range = roads[link.id].bridge;
   if (!range) return;
   const [a, b] = range;
@@ -19,13 +27,13 @@ export function span(link: Link): Span | undefined {
     return { design, edge, feet };
   }
   switch (link.name) {
-    case 'Lantern Bridge': return site('lantern', 8.9, 224, 446, 950, 1158);
+    case 'Lantern Bridge': return site('lantern', 9.54, 224, 446, 950, 1158);
     case 'Signal Ridge': return site('ridge', 8.3, 46, 227, 410, 610, 778);
     case 'Tidal Flats': return site('flats', 8, 70, 280, 670, 1060, 1260);
     case 'High Channel': return site('channel', 7.1, 170, 394, 654, 814);
     case 'Longwater': return site('longwater', 7.1, 70, 310, 610, 860);
     case 'Cape Zinc': return site('zinc', 6.6, 170, 320, 480, 630);
-    case 'Channel Spur': return site('spur', 8.1, 190, 454, 664);
+    case 'Channel Spur': return site('spur', 9.31, 190, 466, 664);
     case 'Customs Cut': return site('customs', 6.6, 61, 222, 384, 540, 700, 855);
     case 'Zinc Inlet': return site('inlet', 7.7, 133, 369, 605);
     case 'Canal Road': return site('canal', 6.7, 200, 352, 504, 656);
@@ -39,8 +47,8 @@ type Segment = { a: Vector3; dx: number; dz: number; link: Link; start: number; 
 // covered road. Neither junction neighbours nor navigation order imply it.
 export function crossings() {
   const grid = new Map<number, Segment[]>();
-  const openings: Crossing[][] = links.map(() => []);
-  for (const link of links) {
+  const openings: Crossing[][] = allLinks.map(() => []);
+  for (const link of allLinks) {
     let a = link.at(0);
     for (let s = 0; s < link.length; s += 9) {
       const end = Math.min(link.length, s + 9);
@@ -60,9 +68,11 @@ export function crossings() {
           if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
           const sine = Math.abs(det) / (Math.hypot(dx, dz) * Math.hypot(part.dx, part.dz));
           const upper = a.y > part.a.y;
+          const a0 = links[link.id % links.length], b0 = links[part.link.id % links.length];
+          const ramp = a0.prev[0] === b0.prev[0] || a0.next[0] === b0.next[0];
           openings[upper ? link.id : part.link.id].push({
             s: upper ? s + u * (end - s) : part.start + v * part.length,
-            half: 16 / sine, under: upper ? part.link.id : link.id,
+            half: (ramp ? 13.4 : 16) / sine, under: upper ? part.link.id : link.id, ramp,
           });
         }
       }
@@ -72,6 +82,28 @@ export function crossings() {
       else grid.set(cell, [segment]);
       a = b;
     }
+  }
+  // The two lower lanes often cross the same upper span a few metres
+  // apart. Carry a single continuous opening over both of them instead
+  // of planting a support in the neighbouring carriageway.
+  for (const [id, list] of openings.entries()) {
+    list.sort((a, b) => a.s - a.half - (b.s - b.half));
+    let n = 0;
+    for (const next of list) {
+      const a = Math.max(7, next.s - next.half);
+      const b = Math.min(allLinks[id].length - 7, next.s + next.half);
+      const prev = list[n - 1];
+      if (prev && a <= prev.s + prev.half + 13) {
+        const lo = prev.s - prev.half, hi = Math.max(b, prev.s + prev.half);
+        prev.s = (lo + hi) * .5;
+        prev.half = (hi - lo) * .5;
+        prev.under = Math.min(prev.under, next.under);
+        prev.ramp ||= next.ramp;
+      } else {
+        list[n++] = { ...next, s: (a + b) * .5, half: (b - a) * .5 };
+      }
+    }
+    list.length = n;
   }
   return openings;
 }
@@ -99,6 +131,7 @@ export function supports(link: Link, gaps: Crossing[], bridge?: Span) {
     if (gaps.some(g => Math.abs(mid - g.s) < g.half)) continue;
     if (bridge && mid > bridge.feet[0] && mid < bridge.feet[bridge.feet.length - 1]) continue;
     const start = a ? a : 21, end = b === link.length ? b - 21 : b;
+    if (end <= start + 6) continue;
     const bays = Math.max(1, Math.round((end - start) / 46));
     for (let j = a ? 1 : 0; j <= bays; j++) {
       if (j === bays && b < link.length) break;

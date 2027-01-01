@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { models } from '../../chassis.ts';
 import { headLight } from '../../road.ts';
-import { links } from '../layout/index.ts';
+import { allLinks } from '../layout/index.ts';
 import { nightGLSL, type FreewayLayer } from '../view.ts';
 import { sites, type Site } from './plan.ts';
 import { signSheet } from './plates.ts';
@@ -157,7 +157,7 @@ type Assets={sheet:HTMLCanvasElement,bins:Map<number,Sign[]>,size:number};
 
 function* build():Generator<void,Assets> {
   const records:Site[]=[];
-  for (const link of links) { records.push(...sites(link));yield; }
+  for (const link of allLinks) { records.push(...sites(link));yield; }
   const {sheet,rect}=yield* signSheet(records);
   const bins=new Map<number,Sign[]>();
   const counts=new Map<number,number>();

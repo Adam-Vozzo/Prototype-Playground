@@ -57,7 +57,7 @@ Distances are local metres on each directed link. The main works occupy part of 
 | 12 | Longwater | 2,040–2,830 | Three copper arches lean together. The middle one rises 47 m over the roadway. |
 | 16 | Cape Zinc | 2,910–3,370 | Rectangular steel portals with a lighter, crossed roof. Shorter panels drive the pace up after the long straight. |
 | 21 | Lantern Bridge | 584–1,518 | Two porcelain-blue towers at 806 and 1,310 m. Entering at 500 m gives the whole first tower. At the 1,060 m vista the second one is over the crest. |
-| 25 | Channel Spur | 2,810–3,284 | A single mast leaning across both lanes leaves an offset opening between the pale stays. The back span clears the Island Tunnel roof. |
+| 25 | Channel Spur | 2,810–3,284 | A single mast at 3,086 m leaning across both decks leaves an offset opening between the pale stays. The back span clears the Island Tunnel roof. |
 | 32 | Tidal Flats | 2,060–3,250 | Three sea-green towers. The centre saddle is higher, with the main cables dipping on both sides. At 2,435 m the nearest trough frames the centre tower. Look back from the 2,910 m vista. |
 | 35 | Customs Cut | 931–1,725 | Five low bows lean away from the road. The open sky and water break up the repeating shorter spans. |
 | 44 | Zinc Inlet | 2,143–2,615 | Separate gold harps at 2,379 m, open between the tips. |
@@ -85,7 +85,7 @@ The first Lantern tower had silver cables almost as bright as the legs. At 538 m
 
 The first pass under X5 exposed large unbroken concrete faces. The two ribs, steel shoes and lit bearing plates now bring the weight of the span down into the driving view. Signal Ridge had a similar problem from the opposite direction. The prongs separated in profile but lined up in the left lane. The shorter head now leans inward and the taller one climbs towards the water.
 
-## Crossing heights
+## Crossing heights on the original carriageway
 
 These are scene measurements, taken along the lower road normal from the running surface to the lowest part of the upper structure. They cover both lanes and the verges. On a tunnel road the origin is still the asphalt. Measurements use one-metre road slices and the full rectangular envelope of each member. The table rounds clearance down to centimetres.
 
@@ -158,3 +158,35 @@ Across 22 fixed High views the bridge layer averaged 31,864 triangles, up from 2
 A separate wide-angle diagnostic on the original layer showed differences at the frame edge on Glass Mile with a 53° vertical field of view and a 345 m rear clip. The installed rear glass uses a 3:1 projection, about 33.4° vertically and a 244 m clip. With that projection all eight rear views of the updated bridge layer matched an independent rear selection pixel for pixel.
 
 At the original 54-link checkpoint, 83,429 members used 8,009,184 bytes of shared data. A 2 m sweep checked the running envelope at all 13 widened decks. The lowest of 15 crossings cleared the lower surface by 17.645 m. A camera sweep exercising the selection cache passed all 80,685 checks across 3,152 poses. Faults deliberately inserted in the running lane, on every apron and outside a tower assembly were detected. A further check on the distant model found two small stiffeners resting on the close model’s flange alone. Seating them farther into the straight web carries them through all detail settings. A driver should still check that the hardware reads clearly through the windscreen at speed on the target device.
+
+## Carrying the return roadway
+
+~~~
+Through a shared span looking along the original approach
+     │╲                centre                ╱│
+     │ ╲                  │                 ╱ │
+     │  ╲      ↑   ↑      │      ↓   ↓     ╱  │
+   ══╧═══╧════╤═══╤═══════╪══════╤═══╤════╧═══╧══
+        seat  ┴   ┴       │      ┴   ┴    seat
+     ╔════════════════════╧═══════════════════╗
+     ║             full-width head            ║
+     ╚═╤═╤════════════════════════════════╤═╤═╝
+       │ │                                │ │
+
+New flyover viewed from a lower deck
+       ┌────────suspended opening────────┐
+    ═══╪══╤═══╤═══╤═══╤═══╤═══╤═══╤═══╤══╪═══
+       ║  ╲___╱   ╲___╱   ╲___╱   ╲___╱  ║
+       ║   ╔  ↑    ↑  ╗   ╔  ↓    ↓  ╗   ║
+       ║   ╚══════════╝   ╚══════════╝   ║
+~~~
+
+Keep the west or south face of the previous tower in place and move its partner outside the far edge of the return deck. Place bearings below all four webs. At a skew crossing, a column between two overlapping openings would obstruct the return deck. Check the combined opening against both decks, including any crossing between an oncoming ramp and its outbound neighbour.
+
+Each main bridge now has one shared superstructure. Survey the tower stations on the outward road and move the construction datum 5.7 m towards the median. Map each footing to the return link with `backStation`, keeping the reverse array in increasing station order. The return road keeps its own beams and uses the shared foundations. The Lantern Bridge crosshead and landings, Tidal Flats saddles, forked and single masts and arch and truss spans all rise outside the pair.
+
+The crossing survey checks all directed roads. It combines overlapping openings before choosing piers. The 96 crossings use 64 openings including 36 new flying junctions. Single-lane approaches use smaller hammerheads, tucked drain elbows and narrower knee braces. At Old Customs the returning low deck needs pile caps below water level to leave room for the stem. The driveway supports follow both road extensions independently when one link serves two stops. Check the Bay 06 web pair, the middle saddle of Tidal Flats and the return under the X5 arch in a low camera.
+
+A 2 m survey checked 167,055 members including every ramp and widened driveway. It compared the oriented surfaces of each part with a lane, shoulder and overhead volume, allowing extra space for lamps and tunnel shells. No clearance failures remained. Contact checks at all three detail levels found a load path from each fitting to the rest of its assembly. The distant model retains the end diagonals of the skew undertrusses and the bearings reach the webs even on short ramp crests.
+
+In a 44-camera, 1280 × 720 High test on an RTX 4090, bridge geometry took 0.076 ms median GPU time in isolation. The highest submission contained 90,264 triangles in three draws. All 16 rear projections agreed pixel for pixel with a fresh mirror selection. The paired bridge stock occupied 16,037,280 bytes before GPU staging.

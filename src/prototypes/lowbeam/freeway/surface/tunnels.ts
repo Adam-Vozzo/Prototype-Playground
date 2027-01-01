@@ -10,8 +10,8 @@ const x=-tubeOverhang, h=tubeHeight;
 type Section=[number,number][];
 const flat:Section=[[5.162,4.45],[3.46,6.18],[0,6.18]];
 const arch:Section=[[5.162,3.986],[4.968,4.825],[4.338,5.642],[3.334,6.184],[1.67,6.54],[0,6.64]];
-const outsideFlat:Section=[[5.78,5.09],[3.94,6.96],[0,6.96]];
-const outsideArch:Section=[[5.78,4.138],[5.491,5.131],[4.84,6.12],[3.56,6.773],[1.728,7.136],[0,7.24]];
+const outsideFlat:Section=[[5.56,5.09],[3.94,6.96],[0,6.96]];
+const outsideArch:Section=[[5.56,4.138],[5.491,5.131],[4.84,6.12],[3.56,6.773],[1.728,7.136],[0,7.24]];
 const fold=(shape:Section)=>shape.map(([x,y]):[number,number,number]=>[x,y,0]);
 
 // A through shell, including the return faces seen from connecting ramps.
@@ -21,7 +21,7 @@ export function shell(vault:boolean,simple=false) {
   const g=new Form();
   g.fold([[.362,.56],[.362,vault?3.986:4.45]],vault?0xb7b4a9:0xb9bbb1,tile);
   g.fold(fold(vault?arch:flat),vault?0x8e877d:0x777874,concrete);
-  g.fold([[.477,-.37],[.98,.15],...fold(vault?outsideArch:outsideFlat)],0x7b8284,concrete);
+  g.fold([[.477,-.37],[.76,.15],...fold(vault?outsideArch:outsideFlat)],0x7b8284,concrete);
   if (simple) return g;
   g.fold([[.366,1.086],[.209,1.086],[.209,1.163],[.366,1.163]],rail,steel);
   g.fold([[.362,3.932],[.051,3.959],[.051,4.119],[.362,4.173]],casing,steel);
@@ -158,7 +158,7 @@ export function cabinet() {
 
 // Front, inner return, outside reveal and back share the same cutline.
 // Positive local z points into the tunnel at either end.
-export function collar(vault:boolean) {
+export function collar(vault:boolean,median=false) {
   const g=new Form();
   const inner=vault ? [[5.035,.56],[5.035,3.926],[4.779,4.789],[4.166,5.529],[3.236,6.049],[1.661,6.38],[0,6.48]]
                     : [[5.035,.56],[5.035,4.326],[3.351,6.02],[0,6.02]];
@@ -217,5 +217,10 @@ export function collar(vault:boolean) {
   for (let i=0;i<3;i++) g.block(x,y-.055+i*.103,-1.447,w-.061,.038,.117,rail,steel,0);
   g.block(x,y+.229,-1.43,w+.17,.087,.401,0x9ca6a8,steel,0);
   g.block(x,y-.168,-1.434,w*.63,.072,.089,vault?0xffc27a:0xc1e8fa,stud,0);
+  // Pair of bores on 11.4 m centres. The inside jamb occupies 5.65 m
+  // from each datum, keeping its lip and reflectors clear of its mate.
+  if (median) for (let i=0;i<g.xyz.length;i+=3) {
+    if (g.xyz[i]>5.035) g.xyz[i]=5.035+(g.xyz[i]-5.035)*.532;
+  }
   return g;
 }

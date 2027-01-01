@@ -1,5 +1,5 @@
 import type { Link } from '../layout/index.ts';
-import type { Span } from './plan.ts';
+import { offset, type Span } from './plan.ts';
 import { Station, type Stock, type Finish, sides, box, bevel, round,
   iron, zinc, coal, sodium, white } from './stock.ts';
 import { ferrule, fork } from './access.ts';
@@ -10,7 +10,7 @@ const mist: Finish = [.43, .815, .786, 0];
 const strand: Finish = [.17, .395, .437, 2];
 const crest: Finish = [.44, .86, .76, 2];
 const level = [1.46, 63, 76, 63, 1.46];
-export const saddle = 9.74;
+export const saddle = 9.74 + offset;
 
 function tower(q: Station, height: number) {
   const top = height - 3.1;

@@ -1,11 +1,11 @@
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
-import { links, type Link } from '../layout/index.ts';
-import { fuelWidth } from '../service-sites.ts';
+import { allLinks, type Link } from '../layout/index.ts';
+import { vergeWidth } from '../service-sites.ts';
 import { divider, plan, type Field } from './plan.ts';
 import { frameCount } from './atlas.ts';
 
-export type Span = {link:Link; a:number; b:number; steps:number; indoor:boolean; station?:number};
+export type Span = {link:Link; a:number; b:number; steps:number; indoor:boolean; station?:number; bay?:boolean};
 
 // Road, girder and barrier all use the same station breaks at each LOD.
 // Skipping a row only on the barrier exposes daylight on a tight bend.
@@ -35,7 +35,7 @@ export function paving(slots:number,field:Field) {
   const p=new T.Vector3(), left=new T.Vector3(), right=new T.Vector3(), colour=new T.Color();
   let used=0;
   function fill(slot:number, span:Span, frames:Frame[]) {
-    const {link,a,b,steps,station}=span, {entry,exit}=plan(link);
+    const {link,a,b,steps,station,bay}=span, {entry,exit}=plan(link);
     const first=(a+b)*.5<link.length*.5;
     const side=first?entry:exit;
     const common=first?link.prev.length===2:link.next.length===2;
@@ -53,20 +53,20 @@ export function paving(slots:number,field:Field) {
       // The film accepts one road-width strip of reflection coordinates.
       // Give the second pour its own strip. Paint and grain still use
       // the actual metre offset stored in mark.x across that seam.
-      data[k++]=kind===7?(x+10.4)*.85:x;data[k++]=s;
+      data[k++]=kind===7||kind===9?(x+10.4)*.85:x;data[k++]=s;
       data[k++]=gap;data[k++]=half;data[k++]=d;data[k++]=kind;
-      field.sample(frame.p,pos,colour);
+      field.sample(frame.p,pos,colour,link,cover>0);
       data[k++]=colour.r;data[k++]=colour.g;data[k++]=colour.b;data[k]=cover;
     }
     const throat=side!==0 && (first?b<=divider+.001:a>=link.length-divider-.001);
-    const commonLink=throat?links[(first?link.prev:link.next)[0]]:undefined;
-    const mate=commonLink?links[(first?commonLink.next:commonLink.prev)[side===1?1:0]]:undefined;
+    const commonLink=throat?allLinks[(first?link.prev:link.next)[0]]:undefined;
+    const mate=commonLink?allLinks[(first?commonLink.next:commonLink.prev)[side===1?1:0]]:undefined;
     const row=station!==undefined?11:mate && side===1?9:5;
     for (let j=0;j<=steps;j++) {
       const s=j===steps?b:a+(b-a)*j/steps;
       const f=frames[j],half=link.half(s),d=first?s:link.length-s,cover=link.enclosure(s);
       const other=mate && !first?mate.length-d:d;
-      const extra=station===undefined?0:fuelWidth(link.id,s);
+      const extra=station===undefined?0:vergeWidth(link.id,s);
       let gap=0;
       if (mate) {
         link.at(s,side*half,0,left);
@@ -76,14 +76,14 @@ export function paving(slots:number,field:Field) {
       for (let k=-2;k<=2;k++) {
         const x=half*k*.5;
         p.copy(f.p).addScaledVector(f.r,x);
-        if (station!==undefined) write(f,p,s,x,half,s-station,6,cover,extra);
+        if (station!==undefined) write(f,p,s,x,half,s-station,bay?8:6,cover,extra);
         else write(f,p,s,x,half,d,code,cover,gap);
       }
       if (station!==undefined) {
         for (const u of apronColumns) {
           const x=-half-u*extra;
           p.copy(f.p).addScaledVector(f.r,x);
-          write(f,p,s,x,half+extra,s-station,7,cover,x);
+          write(f,p,s,x,half+extra,s-station,bay?9:7,cover,x);
         }
       } else if (mate && side===1) {
         // Join exact surveyed edges. Mirroring a planar wedge here leaves

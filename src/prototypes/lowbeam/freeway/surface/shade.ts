@@ -245,14 +245,16 @@ export function createFinishes(grain:T.Texture) {
     transparent:true,depthWrite:false,blending:T.AdditiveBlending});
 
   const distances=new Float32Array(9);
-  function reflections(camera:T.PerspectiveCamera,field:Field) {
+  function reflections(camera:T.PerspectiveCamera,field:Field,reverse=false,inside=false) {
     traffic.begin(camera,uniforms.detail.value);
     const eye=camera.position;
     const limit=uniforms.detail.value===0?4:8;
     distances.fill(Infinity);
     let count=0;
     for (const lamp of field.reach(eye)) {
-      const d2=eye.distanceToSquared(lamp.position);
+      const beyond=lamp.reverse!==reverse;
+      if (beyond && (inside||lamp.indoor||lamp.canopy)) continue;
+      const d2=eye.distanceToSquared(lamp.position)+(beyond?289:0);
       if (d2>=distances[limit]||d2>92*92||Math.abs(lamp.deck-uniforms.origin.value.y)>5.2) continue;
       let i=Math.min(count,limit);
       while (i && distances[i-1]>d2) {
@@ -263,7 +265,7 @@ export function createFinishes(grain:T.Texture) {
       distances[i]=d2;
       if (i===limit) continue;
       const p=lamp.position;
-      sources[i].set(p.x,p.y,p.z,lamp.power/103);
+      sources[i].set(p.x,p.y,p.z,lamp.power*(beyond?.42:1)/103);
       tints[i].copy(lamp.color);
       count=Math.min(count+1,limit);
     }

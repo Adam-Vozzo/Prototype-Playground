@@ -2,14 +2,15 @@ import type { Link } from '../layout/index.ts';
 import { seaLevel } from '../view.ts';
 import { Station, type Stock, type Finish, sides, box, bevel, coal, zinc, grout, iron, stone } from './stock.ts';
 import { bearings } from './viaduct.ts';
-import type { Span } from './plan.ts';
+import { offset, type Span } from './plan.ts';
 
 // A deep steel edge below the cornice. The transverse diaphragms reach
 // inboard to both ordinary girders and carry the sockets over the water.
 export function edgeGirders(stock: Stock, link: Link, span: Span, paint: Finish) {
   const { edge, feet } = span;
   const overhang = edge + .78;
-  const w = overhang - 5.03;
+  const inner = 5.03 + offset;
+  const w = overhang - inner;
   for (let bay = 1; bay < feet.length; bay++) {
     const s = feet[bay - 1], length = feet[bay] - s;
     const count = Math.ceil(length / 10);
@@ -17,7 +18,7 @@ export function edgeGirders(stock: Stock, link: Link, span: Span, paint: Finish)
     for (let i = 1; i <= count; i++) {
       const b = new Station(stock, link, s + length * i / count);
       for (const k of sides) {
-        const x = k * (5.03 + .5 * w);
+        const x = k * (inner + .5 * w);
         stock.join(a.section(x, -.69, w, .44), b.section(x, -.69, w, .44), iron);
         stock.join(a.section(k * edge, -1.72, .53, 1.97), b.section(k * edge, -1.72, .53, 1.97), paint);
         stock.join(a.section(k * edge, -2.68, 1.34, .22), b.section(k * edge, -2.68, 1.34, .22), zinc, box, 1);
@@ -41,7 +42,7 @@ export function foundation(q: Station, edge: number, leg: number, tower: boolean
   const width = tower ? 4.8 : 3.1;
   const depth = tower ? 7.4 : 4.35;
   const head = tower ? 3.28 : 2.15;
-  const inside = tower ? leg : edge * .63;
+  const inside = tower ? leg : offset + (edge - offset) * .63;
   const breadth = Math.max(edge + 1, inside + width * .5);
   q.block(0, foot + .28, 0, breadth * 2 + 3.1, 4.5, depth + 7, grout, 0, bevel);
   q.block(0, foot + 2.46, 0, breadth * 2 + 3.36, .52, depth + 7.35, stone, 1, bevel);

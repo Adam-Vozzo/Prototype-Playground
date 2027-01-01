@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { links } from '../layout/index.ts';
+import { allLinks } from '../layout/index.ts';
 import type { Span } from './paving.ts';
-import { fuelSite } from '../service-sites.ts';
+import { fuelSite, placeSite } from '../service-sites.ts';
 import { divider, industrial, plan } from './plan.ts';
 
 // Culling includes the chosen route and any neighbouring flyovers.
@@ -25,7 +25,9 @@ export function regions() {
     const mid=(a+b)*.5;
     const screen=!span.indoor && !inside && !link.bridge(mid) &&
       (industrial(link)||link.district==='Glass Mile'||link.district==='North Quay'||link.district==='Salt Market');
-    const fence=span.station!==undefined?-1:screen?((Math.floor(mid/294)+link.id)%2?1:-1):0;
+    // Both directions use their left verge. Keep the centre clear
+    // above the guard so headlights read across the paired decks.
+    const fence=span.station!==undefined||screen?-1:0;
     const tile={...span,centre,radius:.5*(b-a)+(span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,endOfFence:true};
     if (previousTile?.link===link && previousTile.fence===fence) previousTile.endOfFence=false;
     previousTile=tile;
@@ -33,29 +35,36 @@ export function regions() {
     if (list) list.push(tile);
     else bins.set(id,[tile]);
   }
-  for (const link of links) {
-    const {runs,entry,exit}=plan(link),site=fuelSite(link.id);
+  for (const link of allLinks) {
+    const {runs,entry,exit}=plan(link),site=fuelSite(link.id),stop=placeSite(link.id);
+    // A service station and an unbranded pull-off can share one link.
+    // Split at their exact easing limits, even when both are in one run.
+    const aprons=[];
+    if (site) aprons.push({s:site.s,reach:160,lead:52,tail:52,bay:false});
+    if (stop) aprons.push({s:stop.s,reach:116,lead:48,tail:49,bay:true});
+    aprons.sort((a,b)=>a.s-b.s);
     for (const {start,end,indoor} of runs) {
       const from=entry&&start===0 ? divider : start;
       const to=exit&&end===link.length ? link.length-divider : end;
       if (from>start) add({link,a:start,b:from,steps:20,indoor});
-      function strip(lo:number,hi:number,station?:number) {
+      function strip(lo:number,hi:number,station?:number,bay=false) {
         const n=Math.ceil((hi-lo)/(station!==undefined?36:indoor?64:96));
         for (let j=0;j<n;j++) {
           const a=lo+(hi-lo)*j/n, b=j===n-1?hi:lo+(hi-lo)*(j+1)/n;
           const steps=station!==undefined?14:Math.min(32,Math.ceil((b-a)/(indoor?2:3)));
-          add({link,a,b,indoor,steps,station});
+          add({link,a,b,indoor,steps,station,bay});
         }
       }
-      if (site && site.s>=from && site.s<to) {
-        // Keep exact stations at both joints and both ends of the constant width.
-        const s=site.s;
-        strip(from,s-160);
-        strip(s-160,s-52,s);
-        strip(s-52,s+52,s);
-        strip(s+52,s+160,s);
-        strip(s+160,to);
-      } else strip(from,to);
+      let cursor=from;
+      for (const {s,reach,lead,tail,bay} of aprons) {
+        if (s<from || s>=to) continue;
+        strip(cursor,s-reach);
+        strip(s-reach,s-lead,s,bay);
+        strip(s-lead,s+tail,s,bay);
+        strip(s+tail,s+reach,s,bay);
+        cursor=s+reach;
+      }
+      strip(cursor,to);
       if (to<end) add({link,a:to,b:end,steps:20,indoor});
     }
   }

@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import { offset } from './plan.ts';
 import { landing } from './access.ts';
 import type { Link } from '../layout/index.ts';
 import { Station, type Finish, type Stock, sides, box, bevel, round,
@@ -61,32 +62,33 @@ function lantern(q: Station) {
 }
 
 function crosshead(q: Station) {
-  q.block(0, 18.41, 0, 22.42, 2.41, 4.23, pearl, 0, box, .79);
-  q.block(0, 17.18, 0, 22.83, .33, 4.71, zinc);
-  q.block(0, 19.62, 0, 22.83, .32, 4.77, zinc);
+  const extra = 2 * offset;
+  q.block(0, 18.41, 0, 22.42 + extra, 2.41, 4.23, pearl, 0, box, .79);
+  q.block(0, 17.18, 0, 22.83 + extra, .33, 4.71, zinc);
+  q.block(0, 19.62, 0, 22.83 + extra, .32, 4.77, zinc);
   for (const k of sides) {
     const z = k * 2.18;
-    q.block(0, 18.39, z, 19.51, 1.93, .2, iron);
-    q.block(0, 18.27, z + k * .13, 19.25, 1.37, .25, zinc);
-    q.block(0, 17.56, z + k * .17, 17.46, .091, .29, white);
-    q.block(0, 20.84, z, 20.8, .072, .093, pearl, 1);
-    for (let i = -8; i <= 8; i++) {
+    q.block(0, 18.39, z, 19.51 + extra, 1.93, .2, iron);
+    q.block(0, 18.27, z + k * .13, 19.25 + extra, 1.37, .25, zinc);
+    q.block(0, 17.56, z + k * .17, 17.46 + extra, .091, .29, white);
+    q.block(0, 20.84, z, 20.8 + extra, .072, .093, pearl, 1);
+    for (let i = -13; i <= 13; i++) {
       q.block(i * 1.14, 18.44, z + k * .28, .104, 2.23, .28, pearl, 1, box, .86);
       q.block(i * 1.14, 20.33, z, .075, 1.14, .082, zinc, 1);
     }
-    q.stock.beam(q.at(k * 10.64, 10.64), q.at(k * 4.82, 17.94), 3.57, 2.14,
+    q.stock.beam(q.at(k * (10.64 + offset), 10.64), q.at(k * (4.82 + offset), 17.94), 3.57, 2.14,
       pearl, 0, bevel, .53, .92);
-    q.block(k * 10.81, 2.41, 0, 4.59, 3.08, 7.9, zinc, 0, bevel);
-    landing(q, k, 10.81 - 4.59 * .5);
+    q.block(k * (10.81 + offset), 2.41, 0, 4.59, 3.08, 7.9, zinc, 0, bevel);
+    landing(q, k, 10.81 + offset - 4.59 * .5);
     for (const face of sides) {
-      q.block(k * 10.81, 2.73, face * 4.09, 3.3, .44, 1.46, iron, 1);
+      q.block(k * (10.81 + offset), 2.73, face * 4.09, 3.3, .44, 1.46, iron, 1);
       for (const i of [-1, 0, 1]) {
-        q.block(k * 10.81 + i, 3.19, face * 4.36, .83, .56, .81, coal, 1);
-        q.block(k * 10.81 + i, 3.47, face * 4.36, .68, .084, .68, white, 1);
+        q.block(k * (10.81 + offset) + i, 3.19, face * 4.36, .83, .56, .81, coal, 1);
+        q.block(k * (10.81 + offset) + i, 3.47, face * 4.36, .68, .084, .68, white, 1);
       }
     }
   }
-  for (let i = -2; i <= 2; i++) {
+  for (let i = -5; i <= 5; i++) {
     q.block(i * 2, 16.85, 0, 1.51, .51, 1.09, coal, 1);
     q.block(i * 2, 16.55, 0, 1.21, .116, .77, white, 1);
   }
@@ -95,9 +97,9 @@ function crosshead(q: Station) {
 // [height above deck, lateral offset, face width, depth, light]
 type Ring = [number, number, number, number, number];
 const facets: Ring[] = [
-  [.78, 10.81, 4.18, 7.03, .38], [4, 10.81, 4.11, 6.93, 1.48],
-  [18.5, 10.81, 3.76, 6.43, .9], [40, 15.61, 3.43, 5.92, .57],
-  [46, 15.61, 3.24, 5.67, .57], [83, 4.51, 2.73, 4.43, 1.17],
+  [.78, 10.81 + offset, 4.18, 7.03, .38], [4, 10.81 + offset, 4.11, 6.93, 1.48],
+  [18.5, 10.81 + offset, 3.76, 6.43, .9], [40, 15.61 + offset, 3.43, 5.92, .57],
+  [46, 15.61 + offset, 3.24, 5.67, .57], [83, 4.51, 2.73, 4.43, 1.17],
   [89, 4.51, 2.42, 4.14, .81], [97.31, 4.51, 2.03, 3.75, .53],
 ];
 const porcelain: Finish = [.217, .405, .645, 0];
@@ -128,7 +130,7 @@ export function lanternTower(stock: Stock, link: Link, s: number, before: number
       const count = Math.round(reach / 15.3);
       for (let i = 0; i < count; i++) {
         const t = i / (count - 1);
-        const y = 46.5 + 36.2 * t, x = k * (15.61 - .3 * (y - 46));
+        const y = 46.5 + 36.2 * t, x = k * (15.61 + offset - (.3 + offset / 37) * (y - 46));
         const z = dir * (2.835 - (y - 46) * .62 / 37);
         const root = new Station(stock, link, s + dir * (23 + (reach - 30) * t));
         stay(root, edge * k, q.at(x, y, z), silver);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { bayWidth } from '../service-sites.ts';
 import { plan } from '../surface/plan.ts';
 import { key, type Rect } from './plates.ts';
 import type { Site } from './plan.ts';
@@ -108,15 +109,24 @@ export function install(site:Site,rect:(name:string)=>Rect):Kit {
   }
 
   if (kind==='fork') {
-    const half=edge+.62;
+    const half=edge+.62,cantilever=bayWidth(link.id,s)>0;
     for (const y of [6.57,8.095]) tube(-half,y,half,y,.228,zinc);
     for (let i=0;i<10;i++) {
       const x=-half+i*half/5;
       tube(x,i%2?8.095:6.57,x+half/5,i%2?6.57:8.095,.096,iron,0,true);
     }
     for (const k of sides) {
-      const x=foot(k,8.32,true),panel=k*2.605;
-      tube(x,5.855,x-1.16*k,6.562,.143,iron);
+      // A pull-off can occupy the full left shoulder below the board.
+      // Carry that installation from a socketed post on the median.
+      const tip=cantilever&&k<0;
+      const x=tip?-half:foot(k,8.32,true),panel=k*2.605;
+      if (tip) tube(x,6.57,x,8.095,.206,zinc);
+      else if (cantilever) {
+        tube(x,1.312,x,6.355,.38,iron);
+        tube(x,5.885,x-2.18,6.57,.178,zinc);
+        tube(x,6.565,x-2.18,8.095,.164,iron);
+        for (const y of [1.43,5.835]) tube(x,y-.077,x,y+.077,.429,zinc,0,true);
+      } else tube(x,5.855,x-1.16*k,6.562,.143,iron);
       for (const y of [6.57,8.095]) {
         tube(x,y-.207,x,y+.207,.354,iron);
         // A bolted splice collar takes the truss into the column.
@@ -149,7 +159,9 @@ export function install(site:Site,rect:(name:string)=>Rect):Kit {
     }
     box(0,9.117,.42,2.564,.833,.15,rect(key(site)),false,0,2);
   } else {
-    const [w,h]=kind==='merge'?[1.28,1.69]:kind==='advance'?[2.12,1.66]:
+    // A right-hand advance sign must stay within the 1.8 m median
+    // including its outboard rail. Keep the same artwork proportion.
+    const [w,h]=kind==='merge'?[1.28,1.69]:kind==='advance'?(side>0?[1.48,1.16]:[2.12,1.66]):
       kind==='place'?[2.37,1.164]:kind==='route'?[2.015,.75]:
       kind==='bend'?[1.2,.735]:[.584,.759];
     // A low eye in the near lane sees the outer edge across the top

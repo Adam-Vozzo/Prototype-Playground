@@ -42,7 +42,7 @@ The running side of the parapet carries two folded beams, clamp plates, amber an
 
 ## Night Owl forecourts
 
-Each of the 13 service bays adds width on the left. The normal traffic lanes retain their centres at ±2.4 m. The extra seal follows `fuelWidth(link.id, s)` for 160 m on each side of the site. A 108 m flare opens onto 104 m of constant width. The outside edge reaches x = −16 m. The left girder edge, gutter, reflector posts, wire screen, mast feet and lamp heads follow that edge. The 72 m centred on the pump has no left-hand masts.
+Each of the 26 directional service bays adds width on the left. The normal traffic lanes retain their centres at ±2.4 m. The extra seal follows `fuelWidth(link.id, s)` for 160 m on each side of the site. A 108 m flare opens onto 104 m of constant width. The outside edge reaches x = −16 m. The left girder edge, gutter, reflector posts, wire screen, mast feet and lamp heads follow that edge. The 104 m centred on the pump has no left-hand masts.
 
 The broken shoulder line and two arrows lead into and out of the bay. A hatched strip separates the standing area from through traffic. The ochre and ivory owl faces the arriving driver, followed by corner marks and a stop bar. The centre of the box is x = −9.2 m at the site. Aligned with the steering path, the damp tyre tracks peel off the main road and cross a lighter jointed slab beneath the canopy.
 
@@ -50,7 +50,7 @@ The wider road uses nine short spans with six additional transverse samples. All
 
 ## Lighting and cover
 
-Exterior lights alternate sides at 8.04 m. Each light has one surveyed position and colour. The lamp head, halo, pool, wet reflection and source exposed to the car all use that same position. The carriageway changes between sodium, cool white and mixed replacement bulbs. The lighting query includes other links on the same level, so both sides of an opening share a pool. Height and beam tests prevent a road from lighting a second deck underneath it.
+Exterior lights alternate sides at 8.04 m, except for the common throat and service areas. Each light has one surveyed position and colour. The lamp head, halo, pool, wet reflection and source exposed to the car all use that same position. The carriageway changes between sodium, cool white and mixed replacement bulbs. The lighting query includes other links on the same level, so both sides of an opening share a pool. Height and beam tests prevent a road from lighting a second deck underneath it.
 
 The station model carries the canopy fittings. The surface places two seven-light rows at 4.48 m, from 12 m before the site to 12 m beyond, every 4 m. The warm row at x = −9.1 m uses power 26 per head. The mint row at x = −11.75 m uses 18. The positions come from the link survey at each head. Their pools, reflections and the nearest lights for the car use the same emitters. These heads do not reserve separate gantry positions.
 
@@ -70,7 +70,7 @@ A 360 m grid indexes the whole road network. The renderer retains all directions
 
 Each selected span owns a reusable slot. Each slot has a line in a floating-point texture with up to 64 surveyed stations. Four numbers place a copy of a fitting using two station addresses, a side and a direction. The pavement uses indexed triangles and the same station breaks as both sides of the girder. Changing detail alters the selected indices and fitting addresses. Shared throats keep the full set of stations. A change of camera selects ground in world space, including flyovers unrelated to the driver's route.
 
-## Baseline review
+## Baseline review of the original carriageway
 
 The weakest early shot was the view down the first fork. The first pass drew two independent sets of stripes, with a double point where the two lane edges diverged. Measuring both halves from the same surveyed gap made the point continuous. The corresponding low shot from behind the cushion caught open rail ends. Those now have a cap and a backed impact assembly. The reverse view below the deck caught the headlights shining through the slab. That face now receives only indirect light.
 
@@ -151,3 +151,34 @@ Across 22 fixed High views the surface averaged 68,851 triangles, up from 64,014
 The wet game render covered 18 views including a reverse through Kiln Cut, the bonnet at the first divider, the cockpit inside Glass Mile, a pass through Lantern Bridge and a return to Market Slip. Eight mirror views with the in-game projection matched a direct rear selection pixel for pixel. Disposal cleared both freeway layers and left the shared texture with its owner.
 
 The 407-camera survey reached 25 surface draws and 133,930 triangles. Its peak of 95 live tiles fits the allocation of 253. Typed geometry, indices and station data totalled 7.94 MiB. The review included 54 routes, 36 throats, 16 tunnel mouths and all 13 forecourts. A phone and a human pass at speed are still needed to judge the timing of the joint glints, lamp rhythm and lane changes.
+
+## Paired carriageways
+
+The two decks share individual longitudinal stations on the survey, measured in opposite directions. On a bend the outer arc is longer. Match a section with `backStation` and take the direction, width and grade from each road's own frame.
+
+~~~
+Quay Line plan, looking north along the established increasing station
+   west                                              east
+   mesh   drive  pass   right     right    pass  drive   mesh
+    ║      ↑      ↑      │         │        ↓      ↓      ║
+    ║      ↑   ┊  ↑      │         │        ↓   ┊  ↓      ║
+  −4.8   −2.4   +2.4   +4.8      +6.6     +9.0  +13.8  +16.2
+    ╚══════ 9.6 m ═══════╝  1.8 m  ╚═══════ 9.6 m ════════╝
+
+At the first Y the two ways across the junction occupy separate levels
+        ↖    ↗         ↘   ↙             section across flyover
+         ╲  ╱           ╲ ╱                 ↘ deck
+          ↑              ↓            ╚══════════╝
+                                               ↑   ↑
+                                         ╚════════════╝
+~~~
+
+At the common section, check the fork in both directions and the merge in the mirrors. Keep the tall screen outside the paired roadway so both streams of lights can be seen above the low median rails. Place the vehicle lighting and wall wash on the appropriate carriageway, especially inside the twin bores. At a service stop the left edge remains the outer edge of each road.
+
+Both roads in `allLinks` use their own surveyed stations, split and merge order, enclosure and width. Mesh bins and the lamp field cover both roads together. The far carriageway drops its smallest fittings sooner on Fast and High. The 11.4 m between centrelines leaves room for two 5.65 m inner jambs. The outer faces of the lining sit at 5.56 m. Light from the neighbouring bore or an opposite canopy cannot reach the car inside a tunnel. Outdoors the median reduces the opposite side's contribution to the asphalt and wet highlights.
+
+A stop at `placeSite(id)` has its own 232 m apron. The road eases out over 68 m, maintains the full 11.2 m extension from 48 m before the site to 49 m beyond it, then returns over 67 m. The four cuts match `vergeWidth(id,s)`. Links with fuel and another destination receive two independent pours. The main carriageway keeps a broken white edge at these pull-offs. Each stop supplies its arrows and parking marks. Keep left poles and sign posts away from the approach, especially at Bay 06 on links 0 and 54.
+
+The paired survey covered 291.90 km of directed travel, 108 links and 72 throat ends. A 946-view check measured a maximum join error below 0.001 mm, no borrowed lights across the 96 vertical crossings and no missing light lists. All 247 tunnel bays and 494 cabinet positions retained at least 5.49 m over the lanes. The 26 fuel aprons stayed within 4.65 mm of the continuous width at their closest detail level. The busiest view used 209 of 526 tile slots. Peak draw count was 26.
+
+The full-game wet drive included both roads under the X5 flyover, the Glass Mile and Kiln Cut portals, the single-lane return at Old Customs, two shared bridge spans and bumper and cockpit views. An isolated 44-camera High test at 1280 × 720 on a desktop RTX 4090 measured 0.33 ms median surface time. All 16 main-camera versus mirror selections produced identical pixels in the 244 m mirror projection. Surface and bridge groups both detached with zero geometries or textures after disposal.
