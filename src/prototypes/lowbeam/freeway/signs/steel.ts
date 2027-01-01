@@ -4,7 +4,7 @@ import { key, type Rect } from './plates.ts';
 import type { Site } from './plan.ts';
 
 const zinc=0xa4afaf, iron=0x586267, seam=0x30383a, rim=0xc6ccc6;
-const up=new T.Vector3(0,1,0);
+const up=new T.Vector3(0,1,0), span=new T.Vector3(1,0,0);
 const sides=[-1,1];
 export const stride=16;
 type Payload={base:number[],detail:number[]};
@@ -46,12 +46,47 @@ export function install(site:Site,rect:(name:string)=>Rect):Kit {
     q.setFromAxisAngle(up,yaw);
     piece(boxes,x,y,z,w,h,d,color,style,detail);
   }
-  function tube(x:number,y:number,X:number,Y:number,d:number,color:number,z=0,detail=false) {
-    aim.set(X-x,Y-y,0);
+  function tube(x:number,y:number,X:number,Y:number,d:number,color:number,z=0,detail=false,end=z) {
+    aim.set(X-x,Y-y,end-z);
     const h=aim.length();
     q.setFromUnitVectors(up,aim.normalize());
-    piece(pipes,(x+X)/2,(y+Y)/2,z,d,h,d,color,0,detail);
+    piece(pipes,(x+X)/2,(y+Y)/2,(z+end)/2,d,h,d,color,0,detail);
   }
+  // The lamp pivots about its long axis. Positive local z faces the
+  // driver, so a negative pitch turns the prism tray towards the sign.
+  function flood(x:number) {
+    const axis=5.907,at=1.143,pitch=-.096;
+    const c=Math.cos(pitch),s=Math.sin(pitch);
+    function head(dx:number,y:number,z:number,w:number,h:number,d:number,
+                  tint:number,trim=true,style=0) {
+      q.setFromAxisAngle(span,pitch);
+      piece(boxes,x+dx,axis+c*y-s*z,at+s*y+c*z,w,h,d,tint,style,trim);
+    }
+    // Strut from the foot of the upright to the cantilever. Leave a
+    // reveal between the inclined strut and the folded cassette above.
+    box(x,5.903,.672,.096,.085,1.032,iron);
+    box(x,5.985,.284,.169,.226,.122,iron,true);
+    tube(x,6.055,x,5.904,.054,zinc,.293,true,.879);
+    box(x,5.887,.973,.181,.121,.274,zinc,true);
+    head(0,-.003,0,1.098,.114,.244,0x707c81,false);
+    head(0,.068,0,1.035,.037,.207,rim,false,3);
+    head(0,.048,0,1.093,.033,.256,seam);
+    head(0,.029,.126,1.094,.027,.023,zinc);
+    head(0,-.029,.122,1.093,.021,.027,iron);
+    head(0,.063,-.115,1.068,.044,.02,zinc);
+    // Three light baffles divide the glass into four banks. The two
+    // catches project over the near edge, clear of the active aperture.
+    for (const j of [-1,0,1]) head(j*.25875,.074,0,.018,.039,.238,iron);
+    for (const k of sides) {
+      head(k*.544,.009,0,.066,.146,.275,zinc);
+      head(k*.548,.011,0,.044,.109,.283,iron);
+      head(k*.388,.014,.126,.047,.111,.037,rim);
+      tube(x+k*.568,axis,x+k*.599,axis,.084,seam,at,true);
+      tube(x+k*.594,axis,x+k*.612,axis,.051,rim,at,true);
+    }
+    for (const z of [-.089,-.03,.03,.089]) head(0,-.072,z,1.028,.036,.02,iron);
+  }
+
   function foot(k:number,top:number,gantry:boolean) {
     const x=k*(edge+.62),diameter=gantry?.278:top>4?.137:.109;
     // The outboard column sits on a steel corbel fixed into the concrete
@@ -84,6 +119,12 @@ export function install(site:Site,rect:(name:string)=>Rect):Kit {
       tube(x,5.855,x-1.16*k,6.562,.143,iron);
       for (const y of [6.57,8.095]) {
         tube(x,y-.207,x,y+.207,.354,iron);
+        // A bolted splice collar takes the truss into the column.
+        for (const d of sides) {
+          tube(x,y+d*.179,x,y+d*.211,.382,zinc,0,true);
+          box(x+k*.167,y+d*.087,.005,.079,.058,.065,rim,true);
+        }
+        box(x+k*.167,y,0,.047,.316,.109,iron,true);
         box(panel,y,.318,5.018,.102,.079,iron,true);
       }
       // The sign is a weather-sealed cassette. Side and bottom folds,
@@ -94,12 +135,16 @@ export function install(site:Site,rect:(name:string)=>Rect):Kit {
         box(panel,7.395+j*1.267,.42,5.091,.036,.165,zinc,true);
         const rack=panel+j*1.48;
         box(rack,7.26,.216,.137,2.8,.27,zinc);
-        box(rack,5.903,.672,.096,.085,1.032,iron);
-        box(rack,5.898,1.143,1.17,.147,.293,iron);
-        box(rack,5.986,1.143,1.09,.047,.237,rim,false,0,3);
-        box(rack,5.866,1.143,.97,.112,.308,seam,true);
-        for (const y of [6.57,8.095]) box(rack,y,-.111,.226,.218,.064,iron,true);
+        flood(rack);
+        for (const y of [6.57,8.095]) {
+          box(rack,y,-.116,.226,.269,.065,iron,true);
+          for (const side of sides) {
+            box(rack,y+side*.115,.008,.091,.044,.27,zinc,true);
+            box(rack,y+side*.097,-.151,.058,.056,.035,rim,true);
+          }
+        }
       }
+      box(panel,7.395,.318,5.018,.087,.082,iron,true);
       box(k*.785,8.766,.215,.112,1.447,.264,zinc);
     }
     box(0,9.117,.42,2.564,.833,.15,rect(key(site)),false,0,2);

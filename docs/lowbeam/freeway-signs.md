@@ -97,3 +97,31 @@ The first fitting used a single gantry. Front, underside, rear, oblique and sadd
 At 40 m before each gantry, both names and the distance tab fit inside the camera in all 432 combinations of gantry, lane, view and aspect. The check used 63 m/s, chase, hood and cockpit projections at 1280 × 720 and 480 × 854. A 0.60 m patch of lettering projected to 8.4–9.0 pixels and 6.8–6.9 pixels respectively. This measures geometry. Traffic, windscreen trim, focus, rain and human reading speed still matter. The narrow view is a desktop simulation.
 
 For a drive check, start in the left lane of Quay Line. Pass the white tab, move to the right lane before the yellow tab, then follow Glass Mile. Repeat in the left lane to follow Foundry and watch the first outside chevrons. Look back under a gantry in photo mode. The lamps should have visible arms and the back should show straps and steel. Check both approaches to the Quay Line merge for opposite yellow diagrams and the same blue Bay 06 notice. On South Pier, check the pump and rising left arrow before South Gate.
+
+## Gantry floodlights
+
+The Quay Line lamp seen from 117 m showed the same white surface on its top, front and ends. This made its metal case hard to locate. Keep the gantry study above and the two existing pools on each sign as the guide. At 40 m out the name, arrow and tab should take priority. In a side view of the installed fixture show where the lens ends, how it can be aimed and how the weight reaches the upright.
+
+~~~
+Quay Line approach along +s                 Side view along the chord
+       5.044 m sign                    +z towards approaching driver →
+┌─────────────────────────────┐               ┌──┐
+│        Glass Mile           │    chord  ═╦══╡  │ face
+└─────────────────────────────┘            ║  └──┘  bottom at 6.138 m
+   ▰▰▰▰                ▰▰▰▰                ║╲      ╱↖         ↖
+   └─┬┘                └─┬┘                ╚═╲═══╧════╦════╛  lens
+   ±1.48 from panel centre                        ▀╤══╩══╤▀   swivel
+                                             road ──────────────
+
+A from above, looking down                     B below the lamp
+       arm to vertical strap                        brace
+              ║                                       ║
+ ┌──────┬─────╨┬──────┬──────┐                ═══════╦╩╦═══════
+○│••••••│••••••│••••••│••••••│○  pin         ───────╢ ╟─────── fins
+ │••••••│••••••│••••••│••••••│               ───────╢ ╟───────
+ └──────┴──────┴──────┴──────┘                ═══════╩═╩═══════
+             cut-off lip
+~~~
+
+Each head is about 1.17 m wide. The long axis stays parallel to the lower chord. Tilt the optical tray slightly back towards the cassette and leave the sealed end cheeks opaque. Follow a rear clamp around the horizontal tube, then check that the strut reaches the arm. Compare the first installation from above, directly below and beyond the signs. Keep the two poles 620 mm outside the lane and the head above the existing minimum clearance.
+
