@@ -189,7 +189,7 @@ export class Pedals {
     const S = I.state, limit = sim.mods.heatLimit;
 
     // The gas: how far down, how much blue's in it, how hot that is.
-    const go = this.gasDown.step(T.floor ? 1.3 : S.throttle, dt, 900, 38), stop = this.brakeDown.step(T.brake.down ? 1 : 0, dt, 900, 40);
+    const go = this.gasDown.step(T.floor ? 1.3 : S.throttle, dt, 900, 38), stop = this.brakeDown.step(T.squeeze, dt, 900, 40);
     this.write(this.gasPlate, go, (v) => { this.gasPlate.style.transform = `perspective(520px) translateY(${(v * 3).toFixed(1)}px) rotateX(${(1 + v * 12).toFixed(1)}deg) scale(${(1 - v * 0.03).toFixed(3)})`; });
     this.write(this.brakePlate, stop, (v) => { this.brakePlate.style.transform = `perspective(340px) translateY(${(v * 4).toFixed(1)}px) rotateX(${(1 + v * 15).toFixed(1)}deg) scale(${(1 - v * 0.05).toFixed(3)})`; });
     const ease = 1 - Math.exp(-dt / 0.07), was = this.level; this.level += (clamp(c.nerve / c.stats.nerveMax, 0, 1) - this.level) * ease; this.heat += ((c.cooked ? 1 : c.heat / limit) - this.heat) * ease;

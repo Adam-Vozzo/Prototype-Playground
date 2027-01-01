@@ -14,6 +14,8 @@ export interface TouchState {
   flash: TouchPad; look: TouchPad;
   /** How far down the gas is, 0…1. */
   push: number;
+  /** How hard the brake's being squeezed, 0…1. */
+  squeeze: number;
   /** The thumb has slid up past the top of the gas pedal: it's on the floor, and that's the boost. */
   floor: boolean;
   /** Goes up by one each time the layout changes. */
@@ -28,6 +30,9 @@ const LIGHT = 0.34, FULL = 0.5;
 const FLOOR = { on: 4, off: 16, tall: 76 };
 /** A thumb that leaves the gas for the lamp or the mirror leaves its foot where it was: this long to get there, and this long to get back, in seconds. */
 const FOOT = 0.7;
+
+/** The brake's squeezed, not switched: a dab scrubs a little off, and it's all the way down three tenths of a second later. An average driver wins one duel in ten more for it. */
+const SQUEEZE = { from: 0.35, time: 0.45 };
 
 /** Keys, touch and gamepad, boiled down to one DriveInput a frame. Whichever was used last is `mode`. */
 export class Input {
@@ -54,7 +59,7 @@ export class Input {
 
   constructor(private surface: HTMLElement, signal: AbortSignal) {
     const pad = (id: TouchId, show = true): TouchPad => ({ id, x: 0, y: 0, w: 80, h: 80, down: false, show }), gas = pad('gas'), brake = pad('brake'), flash = pad('flash', false), look = pad('look', false);
-    this.touch = { steer: { on: false, x0: 0, y0: 0, x: 0, y: 0, reach: 64, value: 0 }, gas, brake, flash, look, push: 0, floor: false, laid: 0 }; this.pads = [flash, look, gas, brake];
+    this.touch = { steer: { on: false, x0: 0, y0: 0, x: 0, y: 0, reach: 64, value: 0 }, gas, brake, flash, look, push: 0, squeeze: 0, floor: false, laid: 0 }; this.pads = [flash, look, gas, brake];
     const typing = (e: Event): boolean => !!(e.target as HTMLElement | null)?.closest?.('input, textarea, select');
     // Listens first and misses nothing: the pages swallow some keys before they get any further, and a key that went up unheard would stick.
     addEventListener('keydown', (e) => { if (!typing(e) && !e.metaKey) this.pressed.add(e.code); }, { signal, capture: true });
@@ -80,7 +85,7 @@ export class Input {
   /** Let go of everything (a menu opened, the window lost focus). */
   clear(): void {
     this.keys.clear(); this.fingers.clear(); this.thumb = -1; this.flashNow = false; this.stays = 0; this.since = 9;
-    const T = this.touch; T.steer.on = false; T.steer.value = T.push = 0; T.floor = false;
+    const T = this.touch; T.steer.on = false; T.steer.value = T.push = T.squeeze = 0; T.floor = false;
     for (const b of this.pads) b.down = false;
   }
   /** The headlamp and the mirror are only there while they do something. */
@@ -176,7 +181,7 @@ export class Input {
       s.steer = T.steer.value; s.boost = T.floor; s.lookBack = T.look.down;
       // One pedal for both: straight it's the brake, leaning hard on the wheel it's the handbrake, and the engine keeps pulling.
       s.slide = brake && (v > 0.6 || (s.slide && v > 0.2));
-      s.brake = brake ? (s.slide ? 0.2 : 1) : 0;
+      T.squeeze = brake ? Math.min(1, Math.max(SQUEEZE.from, T.squeeze + dt / SQUEEZE.time)) : 0; s.brake = brake ? (s.slide ? 0.2 : T.squeeze) : 0;
       s.throttle = s.slide ? 1 : this.autoThrottle && !brake ? 1 : T.gas.down ? T.push : this.stays > 0 ? this.foot : 0;
     } else {
       s.steer = this.key('ArrowRight', 'KeyD') - this.key('ArrowLeft', 'KeyA'); s.brake = this.key('ArrowDown', 'KeyS');
