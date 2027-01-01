@@ -1,0 +1,167 @@
+[
+  {
+    "file": "bell-striker.jpg",
+    "publisher": "Chion-in Temple, Kyoto",
+    "topic": "Strike",
+    "label": "A gap before the blow",
+    "seen": "The pale wrapping on the end of the log stops short of the green bronze. Its centre lines up with the plain band above the flared lip.",
+    "ask": "After a tap, can you see daylight reopen between the ram and the bell as the spark fades?",
+    "source": "https://www.chion-in.or.jp/special/joya/img/img_ogane.jpg",
+    "page": "https://www.chion-in.or.jp/special/joya/",
+    "sha256": "b0f5ae36a5314e8dde03096d01dcdb17e2307fbb394c549c34ce245948659051"
+  },
+  {
+    "file": "slack-ropes.jpg",
+    "publisher": "Chion-in Temple, Kyoto",
+    "topic": "Strike",
+    "label": "Hands at rest",
+    "seen": "The monks stand shoulder to shoulder with their hands low. Each line dips below the fist holding it, making a row of unequal curves.",
+    "ask": "At low ringer speed, can you see the sag change in each tower rope as the sootlings lean back?",
+    "source": "https://www.chion-in.or.jp/special/joya/img/about_hit3.jpg?1793343439",
+    "page": "https://www.chion-in.or.jp/special/joya/",
+    "sha256": "dcd1a205736ea31cad5ec4b2fc4c7f9f90ddcbd5599cd6c9f000eb1d6f998769"
+  },
+  {
+    "file": "fresh-casting.webp",
+    "publisher": "John Taylor & Co., Loughborough",
+    "topic": "Bronze",
+    "label": "Light on raised lettering",
+    "seen": "Two narrow ridges catch light around the dark waist. Each cast letter has a bright top edge and a short shadow underneath.",
+    "ask": "When the bell swings, do the thin highlights stay on the raised bands even as the star flares?",
+    "source": "https://taylorbells.co.uk/wp-content/uploads/2026/03/IMG_2662.webp",
+    "page": "https://taylorbells.co.uk/taylors-bell-foundry-carillon/",
+    "sha256": "cc749161cb872d6de79b6234f3c8cc9ed2a515e7a5fe9ee9d2cb6720c10a7c0a"
+  },
+  {
+    "file": "pouring.jpg",
+    "publisher": "Grassmayr Bell Foundry, Innsbruck",
+    "topic": "Foundry",
+    "label": "Heat across a sleeve",
+    "seen": "A white stream colours the smoke pink. Only the folds of the nearest silver coat that face the pour pick up that colour.",
+    "ask": "When a delivery lights the forge, does the basket catch a warm edge on the side nearest the door?",
+    "source": "https://www.grassmayr.at/media/museum/glockengiesserei/10.jpg",
+    "page": "https://www.grassmayr.at/en/museum/glockengiesserei.php",
+    "sha256": "98821f804025a00382601791e80a30a295b4e1588e9d9412675947d010a83703"
+  },
+  {
+    "file": "molten-stream.jpg",
+    "publisher": "Grassmayr Bell Foundry, Innsbruck",
+    "topic": "Foundry",
+    "label": "A lip controls the flow",
+    "seen": "The ladle glows deep red inside a dull grey rim. A thin stream curls over one notch and disappears behind much taller yellow flames.",
+    "ask": "Can you follow a swept drop to the mouth of the furnace before the flame hides it?",
+    "source": "https://www.grassmayr.at/media/museum/glockengiesserei/11.jpg",
+    "page": "https://www.grassmayr.at/en/museum/glockengiesserei.php",
+    "sha256": "38f3158c6efe2e2171b019db37191255fa3ff5c172071d15496197946119a64b"
+  },
+  {
+    "file": "lava-front.jpg",
+    "publisher": "J. Schmith, U.S. Geological Survey",
+    "topic": "Foundry",
+    "label": "A broken line of heat",
+    "seen": "At Kīlauea, the red glow opens into broad patches at the leading edge of the lava. Further back it survives in hairline cracks between grey plates.",
+    "ask": "During a peal, can the caldera flare in a few broken seams without competing with the hot edge of the heap?",
+    "source": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/styles/full_width/public/media/images/multimediaFile-3422.jpeg?itok=br9Scjn9",
+    "page": "https://www.usgs.gov/media/images/lava-spills-cooled-crust",
+    "sha256": "afc5d177576d16e95d26f46cfab6fc044057734748c4f7bc64caa1c371ec9289"
+  },
+  {
+    "file": "leaf-cutters.jpg",
+    "publisher": "San Diego Zoo Wildlife Alliance",
+    "topic": "Crew",
+    "label": "A sail above the trail",
+    "seen": "A green leaf stands nearly upright over two ants. The left ant reaches up to its edge while the other almost disappears beneath the load.",
+    "ask": "With full baskets on the raised path, can you still pick out a planted foot and tell which way each carrier is going?",
+    "source": "https://animals.sandiegozoo.org/sites/default/files/styles/view_thumbnail/public/2016-09/animals_hero_ants.jpg?h=d1cb525d&itok=hRPr-35A",
+    "page": "https://animals.sandiegozoo.org/animals/ant",
+    "sha256": "807b484a67fbd011b0bab37ccc2e10c866dfa34092fd93d4ca9ca3a0e8e399c6"
+  },
+  {
+    "file": "drive-sheaves.jpg",
+    "publisher": "Friends of the Cable Car Museum, San Francisco",
+    "topic": "Rigging",
+    "label": "Speed inside a still rim",
+    "seen": "In the cable car powerhouse the spokes blur into fans. The rims stay sharp and each taut cable leaves its wheel in a straight line.",
+    "ask": "At full ringer speed, do the two moving rope runs still meet the edges of the top pulleys?",
+    "source": "https://cablecarmuseum.org/motor.jpg",
+    "page": "https://cablecarmuseum.org/the-powerhouse.html",
+    "sha256": "c58eb6e67ae8bb5c1cdcdfa0816075df9f4dcee91a261816dff1a5aaf0f071ea"
+  },
+  {
+    "file": "crane-lift.jpg",
+    "publisher": "Friends of the Cable Car Museum, San Francisco",
+    "topic": "Rigging",
+    "label": "Two slings and one hook",
+    "seen": "Red slings spread from one yellow hook to opposite sides of a half wheel. Two workers touch the rim far below the lifting point.",
+    "ask": "As the weaver moves along the canopy, can you trace both cradle ropes up to the cloth and see both feet stay on the plank?",
+    "source": "https://cablecarmuseum.org/images/Sheave_top_36.jpg",
+    "page": "https://cablecarmuseum.org/removing-sheaves.html",
+    "sha256": "fc706a6998cdfa6dea443d6b552f6ef8a36a686544f2bfa892a26f02d232bb1d"
+  },
+  {
+    "file": "counterbalance.webp",
+    "publisher": "Lynton & Lynmouth Cliff Railway",
+    "topic": "Freight",
+    "label": "A visible release",
+    "seen": "The water ballast leaves a small opening below the green car in a tight jet. It breaks into a much wider spray over the rails.",
+    "ask": "When the grate opens under the heap, can you trace the falling gold from a single slot into the moving truck?",
+    "source": "https://www.cliffrailwaylynton.co.uk/wp-content/uploads/2025/01/Gravity-and-Weight.webp",
+    "page": "https://www.cliffrailwaylynton.co.uk/about/how-it-works/",
+    "sha256": "d7a03101caec3ad02a1cca9ee2dbdd404343580ca4dc7da0e73023daff2e3f5e"
+  },
+  {
+    "file": "lilla.jpg",
+    "publisher": "Ffestiniog & Welsh Highland Railways",
+    "topic": "Freight",
+    "label": "One bright link below the boiler",
+    "seen": "A red rod and its brass pin stand out below Lilla’s footplate. Dark wheels merge with the shadows beneath the green tank.",
+    "ask": "As the loaded train slows, can you follow a wheel pin through a full turn before it slips into the forge siding?",
+    "source": "https://www.festrail.co.uk/wp-content/uploads/2024/01/LILLA.jpg",
+    "page": "https://www.festrail.co.uk/locomotives/",
+    "sha256": "eb0827e21d8a787e32971d8e82154f775db525a3c5c9e13632b7af631047bf74"
+  },
+  {
+    "file": "dolgoch.jpg",
+    "publisher": "Luke Ryan, Talyllyn Railway",
+    "topic": "Freight",
+    "label": "Two plumes at night",
+    "seen": "A tall grey plume rises behind Dolgoch’s chimney. A separate burst of white steam hugs the platform, well below the orange lamp.",
+    "ask": "As the train leaves the siding, is its nose lamp still easy to find through the steam and the fare display?",
+    "source": "https://www.talyllyn.co.uk/wp-content/uploads/2024/07/Dolgoch-Station-Luke-Ryan-768x512.jpg",
+    "page": "https://www.talyllyn.co.uk/about/rolling-stock/locos/dolgoch?swcfpc=1",
+    "sha256": "1af2742bdfd13b33cf6526a81c542c8c74e565724043c363c184feaaae7bb8c7"
+  },
+  {
+    "file": "akron-frame.jpg",
+    "publisher": "U.S. Naval History and Heritage Command, NH 42165",
+    "topic": "Bellship",
+    "label": "Inside the air dock",
+    "seen": "The pale control car sits under a dense grid of pierced beams. Open windows reveal the trusses behind it, and a ladder leans up from the floor.",
+    "ask": "Halfway through construction, can you see through the unfinished frame and tell exactly where the weaver has covered it?",
+    "source": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-42000/NH-42165/_jcr_content/mediaitem/image.img.jpg/1435631900606.jpg",
+    "page": "https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-42000/NH-42165.html",
+    "sha256": "6dc6452cb43ee9c681c15ef58572af92f97609b54ce36912de0293fafc6c5cef"
+  },
+  {
+    "file": "mooring.jpg",
+    "publisher": "U.S. Naval History and Heritage Command, NH 97977",
+    "topic": "Bellship",
+    "label": "Fabric around the bow",
+    "seen": "Long shaded panels converge on a single point above the mooring mast. They narrow sharply at the nose and spread across the belly.",
+    "ask": "Do the panel seams wrap around the Bellship’s tapered ends while the star sits on the broadest part of the canopy?",
+    "source": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-97000/NH-97977/_jcr_content/mediaitem/image.img.jpg/1440467093652.jpg",
+    "page": "https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-97000/NH-97977.html",
+    "sha256": "8fd7ceacc484239d1da9ee34c4da076b3218eb060a5cc0e211c69aea5f6d6cf2"
+  },
+  {
+    "file": "morning-lift.jpg",
+    "publisher": "U.S. Navy, Hays R. Browning collection, NHHC NH 98082",
+    "topic": "Bellship",
+    "label": "Clear of the mast",
+    "seen": "The morning sky shows between the dark gondola and the mast. Thin handling lines still cross that gap, with mist much lower around the hangar.",
+    "ask": "On launch, does a clear strip of sky open below the hull before the Bellship starts to shrink into the distance?",
+    "source": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-98000/NH-98082/_jcr_content/mediaitem/image.img.jpg/1438291124369.jpg",
+    "page": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-98000/NH-98082.html",
+    "sha256": "2f55526f1319e5fe41d3119f1a08f0987193a2705c9ef5ff6cdc4b582299f347"
+  }
+]

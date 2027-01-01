@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 482 108" role="img" aria-label="Chimefall">
+  <defs>
+    <linearGradient id="bellface" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff9cf"/>
+      <stop offset=".32" stop-color="#ffe49a"/>
+      <stop offset=".55" stop-color="#ffcf68"/>
+      <stop offset=".56" stop-color="#ffb13d"/>
+      <stop offset=".85" stop-color="#ffcf5d"/>
+      <stop offset="1" stop-color="#fff59c"/>
+    </linearGradient>
+    <g id="bellmark" fill-rule="evenodd">
+      <path d="M22 12h32v26l-7-5-7 5V25H29l-4 5v40l5 5h10V61l7 5 7-5v20l-8 8H22L9 76V25Z"/>
+      <path d="M60 18h23l-4 6v20h16V24l-4-6h23l-4 6v53l4 6H91l4-6V56H79v21l4 6H60l4-6V24Z"/>
+      <path d="M119 18h24l-4 6v53l4 6h-24l4-6V24Z"/>
+      <path d="M148 18h19l13 25 13-25h18l-4 7v52l4 6h-23l4-6V45l-13 22-13-22v32l4 6h-22l4-6V25Z"/>
+      <path d="M216 18h41v19l-7-6h-15v13h12l5-4v20l-5-4h-12v14h15l8-7v20h-42l4-6V24Z"/>
+      <path d="M264 12h46v24l-8-8h-18v17h11l6-5v22l-6-5h-11v22l5 7-13 9-13-9 5-7V19Z"/>
+      <path d="M326 17h21l16 60 5 6h-24l3-6-2-9h-18l-2 9 3 6h-23l5-6zm10 12-4 15-5 6 5 5h8l5-5-5-6Z"/>
+      <path d="M370 18h24l-5 6v46h13l9-10v23h-41l4-6V24Z"/>
+      <path d="M417 12h26l-5 7v55h14l11-14 4 29h-50l5-7V19Z"/>
+    </g>
+  </defs>
+  <use href="#bellmark" transform="translate(0 5)" stroke="#231322" stroke-width="12" stroke-linejoin="bevel" fill="#231322"/>
+  <use href="#bellmark" transform="translate(0 3)" stroke="#803a28" stroke-width="6" stroke-linejoin="bevel" fill="#803a28"/>
+  <use href="#bellmark" stroke="#421f23" stroke-width="4" stroke-linejoin="bevel" fill="#421f23"/>
+  <use href="#bellmark" stroke="#fff0a3" stroke-width="1.4" fill="url(#bellface)"/>
+  <path d="M22 12h32v3H23L12 27v48l-3 1V25ZM64 18h19l-2 3H67v19h-3V24l-4-6Zm60 0h19l-2 3h-15v20h-3V24l-4-6Zm96 0h37v3h-34v20h-3V24l-4-6ZM264 12h46v3h-39v27h-3V19ZM417 12h26l-2 3h-16v46h-3V19Z" fill="#fffde1"/>
+</svg>

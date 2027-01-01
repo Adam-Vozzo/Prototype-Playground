@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500">
+<rect width="100%" height="100%" fill="#fce8bd"/>
+<g fill="#372337" font-family="monospace" font-size="15"><text x="36" y="26">MOLTWOOD   /   SILHOUETTE STUDIES   •   RYE</text><text x="56" y="211">FRONT</text><text x="253" y="211">PROFILE</text><text x="470" y="211">BACK</text><text x="660" y="211">THREE QUARTER   /   LEAP</text><text x="34" y="246">MARSH SHOULDER   /   PLAN</text><text x="534" y="246">EYE HEIGHT AND ATTACK</text></g>
+<defs>
+<g id="crown" fill="#fcb642" stroke="#392138" stroke-width="4" stroke-linejoin="round"><path d="M0 1L-1-20Q-17-16-24-34Q-10-38 0-25Q5-40 23-38Q18-20 4-21L4 1Z"/></g>
+<g id="ear" stroke="#342136" stroke-width="5"><circle r="22" fill="#f99b5b"/><circle r="12" fill="#b95b68" stroke-width="0"/></g>
+<g id="body" stroke="#342136" stroke-width="5" fill="#f9a453"><path d="M-42-12Q-44-55 0-50Q44-55 42-12Q68 31 6 33Q-62 33-42-12Z"/><path d="M-28 31Q-35 48-7 38L-5 32M23 32Q34 46 7 38L5 32"/></g>
+<g id="face" fill="#322239"><ellipse fill="#fffce4" cx="0" cy="9" rx="40" ry="21"/><ellipse cx="-19" cy="-7" rx="6" ry="8"/><ellipse cx="19" cy="-7" rx="6" ry="8"/><path d="M-6 2H6Q0 14-6 2Z"/><path d="M-26 3H-39V10H-26ZM26 3H39V10H26Z" fill="#ff8270"/></g>
+<path id="tail" d="M-15 17Q-47-27-85-9Q-105 12-94 34Q-64 7-42 30L-16 29Z" fill="#f99a51" stroke="#392138" stroke-width="5"/>
+</defs>
+<g transform="translate(96 140)"><use href="#ear" x="-33" y="-35"/><use href="#ear" x="33" y="-35"/><use href="#body"/><use href="#crown" y="-46"/><use href="#face"/></g>
+<g transform="translate(310 140)"><use href="#tail"/><use href="#body"/><use href="#crown" y="-46"/><use href="#ear" x="-24" y="-25"/><path d="M4-2L38-4L55 4Q48 38-3 28Z" fill="#fffce4"/><circle cx="25" cy="-6" r="7" fill="#342136"/><circle cx="53" cy="4" r="6" fill="#342136"/></g>
+<g transform="translate(504 140)"><use href="#ear" x="-33" y="-35"/><use href="#ear" x="33" y="-35"/><use href="#body"/><use href="#crown" y="-46"/><use href="#tail" x="15" y="6"/></g>
+<g transform="translate(791 130) rotate(-9) scale(1.28 .82)"><use href="#tail" x="-16"/><use href="#ear" x="24" y="-36"/><use href="#body"/><use href="#crown" y="-46"/><use href="#ear" x="-35" y="-26"/><use href="#face" x="8"/></g>
+<rect x="32" y="258" width="463" height="216" fill="#80c565"/><path d="M32 389Q160 340 261 393T495 349V474H32Z" fill="#46c8c2" stroke="#42604a" stroke-width="6"/>
+<g fill="#36724c"><circle cx="68" cy="317" r="34"/><circle cx="96" cy="316" r="28"/><circle cx="443" cy="293" r="31"/></g>
+<rect x="83" y="286" width="325" height="160" fill="none" stroke="#f7f6c8" stroke-width="3" stroke-dasharray="12 5"/>
+<path d="M235 354L296 381L319 420M291 291L278 359L258 408" stroke="#f8e6bb" stroke-width="4" fill="none"/>
+<g transform="translate(235 354) scale(.3)"><use href="#ear" x="-33" y="-35"/><use href="#ear" x="33" y="-35"/><use href="#body"/><use href="#crown" y="-46"/><use href="#face"/></g>
+<g fill="#243538"><text x="131" y="279">camera</text><text x="322" y="441">dive</text><text x="298" y="310">pursuer</text></g>
+<path fill="#a46758" d="M528 402H720V439H933V476H528Z"/><path d="M528 394H720V412H933V476H720V411H528Z" fill="#3aa7af"/><rect x="528" y="384" width="192" height="22" fill="#72b965"/>
+<g transform="translate(611 359) scale(.66)"><use href="#ear" x="-33" y="-35"/><use href="#ear" x="33" y="-35"/><use href="#body"/><use href="#crown" y="-46"/><use href="#face"/></g><path d="M680 380L863 326L835 375L879 407Z" fill="#ff8163"/><path d="M796 387Q807 319 851 323L877 342L911 331L891 401H813Z" fill="#9e4357" stroke="#362038" stroke-width="5"/><path d="M812 347L850 369L814 368Z" fill="#fff3a8"/><path fill="none" stroke="#3f2832" d="M611 355V386H911" stroke-dasharray="5 4"/>
+</svg>

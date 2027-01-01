@@ -1,0 +1,243 @@
+import * as T from 'three';
+import type {Reflector} from './ridge/glaze.ts';
+import {createShutter,type Exposure} from './shutter.ts';
+import {createScreen,type ScreenState} from './windscreen/index.ts';
+import { createOptics, type Lens } from './optics.ts';
+
+const vertexShader=/* glsl */`
+varying vec2 tc;
+void main(){
+ tc=position.xy*.5+.5;
+ gl_Position=vec4(position.xy,0.,1.);
+}`;
+
+// A half float pyramid maintains a bright lamp's energy as the geometry
+// shrinks in the distance. Blur in linear radiance before the film response.
+const down=/* glsl */`
+varying vec2 tc;
+uniform vec2 pixel;
+uniform sampler2D source;
+uniform float first;
+void main(){
+ vec2 d=pixel*.94;
+ vec3 a=texture2D(source,tc).rgb*.25;
+ a+=(texture2D(source,tc+vec2(d.x,d.y)).rgb+texture2D(source,tc+vec2(d.x,-d.y)).rgb+
+     texture2D(source,tc+vec2(-d.x,d.y)).rgb+texture2D(source,tc-d).rgb)*.125;
+ a+=(texture2D(source,tc+vec2(0.,d.y*2.)).rgb+texture2D(source,tc-vec2(0.,d.y*2.)).rgb+
+     texture2D(source,tc+vec2(d.x*2.,0.)).rgb+texture2D(source,tc-vec2(d.x*2.,0.)).rgb)*.0625;
+ if(first>.5){
+  float peak=max(max(a.r,a.g),a.b);
+  a*=smoothstep(.083,.53,peak)*.94+.06;
+ }
+ gl_FragColor=vec4(a,1.);
+}`;
+
+const develop=/* glsl */`
+varying vec2 tc;
+uniform sampler2D screen;
+uniform sampler2D nearGlow;
+uniform sampler2D middleGlow;
+uniform sampler2D broadGlow;
+uniform sampler2D farGlow;
+uniform sampler2D haze;
+uniform vec2 pixel;
+uniform float grainTime;
+uniform float rush;
+uniform float impact;
+uniform float boost;
+uniform float exposure;
+uniform float bloom;
+uniform float retro;
+uniform float cockpit;
+uniform float quality;
+uniform vec2 focus;
+float noise(vec2 p){
+ return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))+.00475*grainTime));
+}
+vec3 shoulder(vec3 x){
+ vec3 n=x*(2.12*x+.23);
+ vec3 d=x*(2.08*x+.92)+.205;
+ return n/d;
+}
+void main(){
+ vec2 pos=tc-.5;
+ float rad=dot(pos,pos);
+ float edge=smoothstep(.055,.46,rad);
+ float fine=noise(gl_FragCoord.xy);
+ float walk=sin(tc.y*135.+grainTime*.2)*.00018;
+ vec2 uv=tc+pos*(rad-.24)*.030*retro+vec2(walk,0.)*retro;
+ vec2 delta=uv-focus;
+ float mask=1.-smoothstep(.16,.23,abs(pos.x))*(1.-smoothstep(.0,.04,tc.y));
+ float velocity=clamp(rush*.83+boost*.36+impact*.24,0.,1.35);
+ float limit=cockpit>.5?smoothstep(.23,.45,tc.y):smoothstep(.125,.295,length(delta*vec2(1.,.65)));
+ float motion=velocity*limit*(.007+.075*edge)*mask;
+ vec2 dir=delta*motion;
+ vec2 fringe=pos*(.00043+edge*.0031+impact*.013)*retro;
+ vec3 color=texture2D(screen,uv).rgb;
+ if(motion>.00012){
+  vec3 rays=vec3(0.);
+  float count=0.;
+  for(int i=0;i<9;i++){
+   if(i==5&&quality<.5)break;
+   float t=(float(i)+fine)*(quality<.5?.2:.111111)-.5;
+   rays+=texture2D(screen,uv+dir*t).rgb;
+   count+=1.;
+  }
+  color=mix(color,rays/count,smoothstep(.0,.01,motion)*.87);
+ }
+ vec3 offset=vec3(texture2D(screen,uv+fringe).r,color.g,texture2D(screen,uv-fringe).b);
+ color=mix(color,offset,.46*(1.-velocity*edge*.6));
+ vec3 g0=texture2D(nearGlow,uv).rgb;
+ vec3 g1=texture2D(middleGlow,uv).rgb;
+ vec3 g2=texture2D(broadGlow,uv).rgb;
+ vec3 g3=texture2D(farGlow,uv).rgb;
+ vec3 g4=texture2D(haze,uv).rgb;
+ vec3 bleed=g0*.16+g1*.27+g2*.37+g3*.42+g4*.43;
+ vec3 streak=vec3(0.);
+ for(int i=1;i<=4;i++){
+   vec2 j=vec2(float(i*i)*.0032,0.);
+   streak+=(texture2D(middleGlow,uv+j).rgb+texture2D(middleGlow,uv-j).rgb)*(.056/float(i));
+ }
+ color+=bloom*(bleed*vec3(1.08,.963,.926)+streak*vec3(.81,.91,1.23));
+ color+=g1*vec3(.1,.018,.009)*retro;
+ color=mix(color,vec3(.86,.21,.055),impact*edge*.22);
+ color*=exposure*(1.-.44*edge-.18*rad);
+ float luma=dot(color,vec3(.2627,.678,.0593));
+ color=shoulder(max(vec3(0.),color-.0014));
+ color*=vec3(.992,1.,1.012);
+ color=pow(max(color,vec3(.0)),vec3(.475));
+ vec3 base=mix(color,vec3(dot(color,vec3(.24,.65,.11))),.07*retro);
+ base+=vec3(.011,.015,.023)*(1.-smoothstep(.0,.13,luma));
+ vec2 lines=floor(uv*vec2(380.,280.));
+ float grain=(fine+noise(lines)-1.)*(.018+retro*.026);
+ float scan=cos(3.14159265*gl_FragCoord.y)*.014;
+ base+=grain*mix(.55,1.,smoothstep(.0,.26,luma))-(scan*retro)*base;
+ gl_FragColor=vec4(clamp(base,0.,1.),1.);
+}`;
+
+export type Shot={
+ rush:number;impact:number;boost:number;grainTime:number;exposure:number;bloom:number;
+ retro:number;cockpit:boolean;focusX:number;focusY:number;lens?:Lens;glass?:ScreenState;keepGlass?:boolean;travel?:Exposure;pavement?:Reflector;
+};
+export function createFilm(renderer:T.WebGLRenderer){
+ const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
+ const type=hdr?T.HalfFloatType:T.UnsignedByteType;
+ const surface=new T.WebGLRenderTarget(4,4,{type,depthBuffer:true});
+ const pyramid=Array.from({length:5},()=>new T.WebGLRenderTarget(4,4,{type,depthBuffer:false}));
+ const camera=new T.Camera();
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+ const uniform=(value:number)=>({value});
+ const downs={source:{value:surface.texture},pixel:{value:new T.Vector2()},first:uniform(0)};
+ const finals={screen:{value:surface.texture},nearGlow:{value:pyramid[0].texture},middleGlow:{value:pyramid[1].texture},
+   broadGlow:{value:pyramid[2].texture},farGlow:{value:pyramid[3].texture},haze:{value:pyramid[4].texture},
+   pixel:{value:new T.Vector2()},grainTime:uniform(0),rush:uniform(0),impact:uniform(0),boost:uniform(0),
+   exposure:uniform(1),bloom:uniform(1),retro:uniform(1),cockpit:uniform(0),quality:uniform(1),focus:{value:new T.Vector2(.5,.55)}};
+ const base={vertexShader,depthTest:false,depthWrite:false,toneMapped:false};
+ const blurMat=new T.ShaderMaterial({...base,uniforms:downs,fragmentShader:down});
+ const imageMat=new T.ShaderMaterial({...base,uniforms:finals,fragmentShader:develop});
+ const tri=new T.Mesh(geometry,blurMat);tri.frustumCulled=false;
+ function resize(w:number,h:number,quality:number) {
+   const aa=quality>1&&hdr?Math.min(renderer.capabilities.maxSamples,4):0;
+   if(surface.samples!==aa){surface.dispose();surface.samples=aa;}
+   surface.setSize(w,h);
+   finals.pixel.value.set(1/w,1/h);finals.quality.value=quality;
+   for(const rt of pyramid){w=Math.max(2,Math.floor(w/2));h=Math.max(2,Math.floor(h/2));rt.setSize(w,h);}
+ }
+ let lens:ReturnType<typeof createOptics>|undefined;
+ const glass=createScreen(renderer,hdr);
+ const shutter=createShutter(renderer,geometry,hdr);
+ let hadGlass=false;
+ // Submit the road programs with the HDR output colour space that will be
+ // used at play time. The last full-screen pass targets the display instead.
+ async function prepare(scene:T.Scene,view:T.PerspectiveCamera){
+   const saved=renderer.getRenderTarget(),material=tri.material;
+   let jobs:Promise<T.Object3D>[];
+   try{
+     renderer.setRenderTarget(surface);
+     // Only warm the surfaces in front of the lens. A temporary traversal
+     // borrows mesh references without reparenting them or cloning materials.
+     scene.updateMatrixWorld();
+     const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
+     const opening=new T.Group();
+     scene.traverseVisible(object=>{
+       const mesh=object as T.Mesh;
+       if((mesh.isMesh||(object as T.Points).isPoints||(object as T.Line).isLine)&&view.layers.test(mesh.layers)&&
+          (!mesh.frustumCulled||frustum.intersectsObject(mesh)))opening.children.push(mesh);
+     });
+     const street=renderer.compileAsync(opening,view,scene);
+     tri.material=blurMat;
+     const glow=renderer.compileAsync(tri,camera);
+     renderer.setRenderTarget(null);
+     tri.material=imageMat;
+     jobs=[street,glow,renderer.compileAsync(tri,camera)];
+     if(finals.quality.value>0)jobs.push(renderer.compileAsync(shutter.pass,camera));
+   }finally{
+     tri.material=material;renderer.setRenderTarget(saved);
+   }
+   await Promise.all(jobs);
+ }
+ // Open the room using the same HDR render target as the floor reflection.
+ // Compile the hidden quay too. It is just outside the opening camera.
+ let preparedLens:ReturnType<typeof createOptics>|undefined;
+ function prepareRoom(room?:T.Scene,eye?:T.PerspectiveCamera){
+   const target=renderer.getRenderTarget();
+   try{
+     renderer.setRenderTarget(surface);
+     if(room&&eye)return renderer.compileAsync(room,eye);
+     if(lens||preparedLens)return;
+     preparedLens=createOptics(renderer,hdr);
+     return preparedLens.compile();
+   }finally{renderer.setRenderTarget(target);}
+ }
+ function compileObjects(root:T.Group,eye:T.PerspectiveCamera,scene:T.Scene){
+   const target=renderer.getRenderTarget();
+   try{renderer.setRenderTarget(surface);return renderer.compileAsync(root,eye,scene);}
+   finally{renderer.setRenderTarget(target);}
+ }
+ const releaseLens=()=>{lens?.dispose();lens=undefined;};
+ function draw(scene:T.Scene,view:T.PerspectiveCamera,shot:Shot){
+   // Borrow one precise scene depth for motion and rain on glass. Keep
+   // its allocation at the lights and while stopped during a drive.
+   const shield=shot.glass,travel=shot.travel;
+   const wetRoad=shot.lens?undefined:shot.pavement;
+   const depth=!!(shield||shot.keepGlass||(wetRoad||travel&&travel.motion)&&finals.quality.value);
+   if(depth!==!!surface.depthTexture){
+     surface.dispose();
+     surface.depthTexture=depth?new T.DepthTexture(surface.width,surface.height,T.UnsignedIntType):null;
+   }
+   if(!shot.keepGlass){
+     if(hadGlass&&!shield)glass.dispose();
+     hadGlass=!!shield;
+   }
+   if(shot.lens){
+     lens??=preparedLens??createOptics(renderer,hdr);preparedLens=undefined;
+     lens.render(scene,view,shot.lens,surface,shot.pavement,finals.quality.value);
+   }else{
+     if(lens)releaseLens();
+     renderer.setRenderTarget(surface);renderer.render(scene,view);
+   }
+   let prev=surface;
+   const plate=wetRoad?wetRoad(renderer,surface,view,finals.quality.value):surface.texture;
+   const exposed=travel?shutter.expose(surface,view,travel,finals.quality.value,plate):plate;
+   const source=shield?glass.draw(surface,shield,exposed):exposed;
+   finals.screen.value=source;
+   tri.material=blurMat;
+   for(const rt of pyramid){
+     downs.pixel.value.set(1/prev.width,1/prev.height);downs.source.value=prev===surface?source:prev.texture;
+     downs.first.value=prev===surface?1:0;
+     renderer.setRenderTarget(rt);renderer.render(tri,camera);prev=rt;
+   }
+   for(const k of ['rush','impact','boost','grainTime','exposure','bloom','retro'] as const)finals[k].value=shot[k];
+   // Leave a trace of lens streak at the corners. The moving road,
+   // approaching tunnels and passing cars now have their own velocities.
+   if(exposed!==plate){finals.rush.value*=.105;finals.boost.value*=.36;}
+   finals.cockpit.value=shot.cockpit?1:0;
+   finals.focus.value.set(shot.focusX,shot.focusY);
+   tri.material=imageMat;
+   renderer.setRenderTarget(null);renderer.render(tri,camera);
+ }
+ return {draw,resize,hdr,prepare,prepareRoom,compileObjects,focusAt:(x:number,y:number)=>lens?.focusAt(x,y),releaseLens,dispose:()=>{
+  releaseLens();preparedLens?.dispose();glass.dispose();shutter.dispose();geometry.dispose();blurMat.dispose();imageMat.dispose();surface.dispose();for(const rt of pyramid)rt.dispose();
+ }};
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 556 106" role="img" aria-label="Lowbeam">
+  <g transform="translate(34 8) skewX(-17)" fill-rule="evenodd">
+    <path fill="#fffcf0" d="M0 0h23v66h35L53 86H0ZM76 0h44l10 10v64l-12 12H73L62 75V13zm13 20-4 4v39l3 3h15l4-4V23l-3-3ZM134 0h22l4 53L174 0h21l4 53L212 0h22l-24 86h-27l-3-41-12 41h-27Z"/>
+    <path fill="#ecff7a" d="M239 0h54l10 10v25l-9 8 8 7v24l-12 12h-51Zm22 18v17h16l4-4V21l-3-3Zm0 34v16h15l4-4v-9l-3-3ZM308 0h59l-5 20h-31v13h30l-5 19h-25v14h31l-6 20h-48ZM387 0h34l14 86h-23l-2-15h-23l-5 15h-23Zm15 20-10 33h16l-4-33ZM440 0h27l10 38 13-38h26v86h-22V43l-13 34h-12l-9-34v43h-20Z"/>
+  </g>
+</svg>
