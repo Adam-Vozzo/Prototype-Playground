@@ -50,8 +50,8 @@ def wreck(cid, c):
     lampy = high.pick(lambda t: name(t) in ('red',))[0]; L = lampy.P.reshape(-1, 3); x0, x1, y0, y1 = L[:, 0].min(), L[:, 0].max(), L[:, 1].min(), L[:, 1].max(); xo = w / 2
     # ── scratched: pale metal in the middle of something dark, slanting down to the corner
     S = []
-    for dy, l, r, k in ((.0, .40, .0, 1), (.045, .30, .05, .8), (-.05, .26, .02, .8), (.10, .20, .0, .7)): S.append((xo - .02 - r, yb - .075 + dy, xo - l - r, yb - .035 + dy * 1.25, .034 * k))
-    top = y1 + .035; S += [(xo - .02, top + .01, xo - .36, top + .055, .030), (xo - .04, top + .05, xo - .24, top + .085, .022)]
+    for dy, l, r, k in ((.0, .40, .0, 1), (.045, .30, .05, .8), (-.05, .26, .02, .8), (.10, .20, .0, .7)): S.append((xo - .02 - r, yb - .075 + dy, xo - l - r, yb - .035 + dy * 1.25, .046 * k))
+    top = y1 + .035; S += [(xo - .02, top + .005, xo - .46, top + .060, .050), (xo - .04, top + .060, xo - .30, top + .100, .034)]
     pale_ = unary_union([slash(*s) for s in S]); ragged = unary_union([slash(s[0] + .03, s[1], s[2] - .05, s[3], s[4] * 2.2) for s in S])
     sc = lambda s: lift(cut(s, FRONT, [(pale_, 'decal'), (ragged, 'soot')], where=see).only('decal', 'soot'), .005)
     # the other corner only has a graze
@@ -66,13 +66,13 @@ def wreck(cid, c):
     g['shard'] = (lift(cut(total(lampq, flat(bite, (0, 0, max(zr, L[:, 2].max()) + .002), 'soot')) if cid == 'hako' else lampq, FRONT, [(bulb, 'decal'), (bite, 'soot'), (cracks, 'decal')], where=lamp_).only('decal', 'soot'), .006).mirror(), False)
     # ── taped up, and the window starred
     sk = outer(skin_); cz = (cx if W > .1 else cx - .06); g['mend'] = (total(strip(sk, (-cz - .15, cy + .13), (-cz + .17, yb - .06), .062, 'tape'), strip(sk, (-cz + .16, cy + .10), (-cz - .12, yb + .01), .062, 'tape', out=.019)), False)
-    full = total(glass, glass.mirror()); ys = [y for y in np.arange(.8, 2, .01) if hit(glass, .12, y, 1)]; gy = ys[0] + (ys[-1] - ys[0]) * .55; gx = .10; gh = ys[-1] - ys[0]; rng = np.random.default_rng(5); web = []; arms = []
-    for i in range(9):
-        a = i * 2 * math.pi / 9 + .25 + rng.uniform(-.12, .12); l = (.20 + .16 * rng.random()) * (1.5 if math.cos(a) > .3 else 1); pts = [(0, 0)]
-        for k in (.3, .62, 1): b = a + rng.uniform(-.14, .14); pts.append((math.cos(b) * l * k, math.sin(b) * l * k * .8))
-        arms.append(pts); web.append(LineString(pts).buffer(.0062, cap_style='flat'))
-    for k in (1, 2): web += [LineString([arms[i][k], arms[(i + 1) % 9][k]]).buffer(.0045, cap_style='flat') for i in range(9) if (i * 7 + k * 2) % 9 < (5 if k == 1 else 2)]
-    star = affinity.translate(unary_union([*web, disc(0, 0, .022, 7)]), gx, gy).intersection(sbox(-.17, 0, 9, 9))
+    full = total(glass, glass.mirror()); ys = [y for y in np.arange(.8, 2, .01) if hit(glass, .12, y, 1)]; gy = ys[0] + (ys[-1] - ys[0]) * .55; gx = .10; gh = ys[-1] - ys[0]; rng = np.random.default_rng(5); web = []
+    # a few long runs that fork, none the same length: even spokes with rings between them make a spider's web
+    for a, l in ((.18, .36), (1.05, .17), (1.75, .13), (2.75, .22), (3.9, .15), (5.05, .24), (5.75, .30)):
+        p = np.zeros(2); pts = [p]; u = lambda t: np.array([math.cos(t), math.sin(t) * .8])
+        for k in (.35, .4, .25): a += rng.uniform(-.28, .28); p = p + u(a) * l * k; pts.append(p)
+        web += [LineString(pts).buffer(.0062, cap_style='flat'), LineString([pts[1], pts[1] + u(a + (.7 if l > .2 else -.8)) * l * .34]).buffer(.005, cap_style='flat')]
+    star = affinity.translate(unary_union([*web, rpoly([(-.030, .004), (-.008, .030), (.034, .016), (.022, -.022), (-.014, -.026)], .001)]), gx, gy).intersection(sbox(-.17, 0, 9, 9))
     g['crack'] = (lift(cut(full, FRONT, [(star, 'decal')], where=lambda c_, n, t: n[2] > .1).only('decal'), .012), False)
     # ── the boot won't shut
     A = []

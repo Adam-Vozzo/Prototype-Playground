@@ -112,7 +112,7 @@ def perch(cid, body, glass, info):
     if cid == 'hako': z = -.72; lid = [x, h - .025, z, 0]      # no bonnet: the edge of the roof
     else: z = info['axles'][0] + .30; y = [deck(body, abs(x) + .02, z + d) for d in (-.12, .12)]; lid = [x, (y[0] + y[1]) / 2, z, math.atan2(y[0] - y[1], .24)]
     pane = [y for y in np.arange(.8, 2, .01) if hit(glass, .30, y, 1)]; yf = pane[0] - .09; k = min(1 if cid == 'hako' else .88, (pane[-1] - yf + .01) / .34); at = hit(glass, .30, min(pane[-1], yf + .33 * k), 1)[0][2]
-    return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in (-.33, yf, at - .22 * k, k)]]
+    return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in (-.33, yf, at - (.30 if cid == 'hako' else .22) * k, k)]]
 
 def signs(cid, body, info):
     """One lamp each rival carries and nobody else does, so you know who it is long before you see the car. info['sign'][who] is where cars/signature.ts paints its light from."""
