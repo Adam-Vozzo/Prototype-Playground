@@ -1,7 +1,7 @@
 import { fractions, roadFrame } from '../core/fractions';
 import { clamp, damp, lerp, smooth } from '../core/rng';
 import type { Leg } from '../core/leg';
-import type { CarState, CarStats, DriveInput, Mods, SimEvent } from '../core/types';
+import type { CarState, CarStats, DriveInput, Mods, SimEvent, Weather } from '../core/types';
 import { carry, led } from './road';
 
 export const DT = 1 / 120;
@@ -16,10 +16,12 @@ const GEARS = [0, 0.22, 0.38, 0.55, 0.73, 0.92, 1.3];
 /** m/s² the car leans towards the bend for you with the wheel at rest: enough for gentle curves, never for a corner. */
 const FOLLOW = 4.6;
 
+const DRY: Weather = { rain: 0, wet: 0, fog: 0 };
 const WHOLE = new Set(['gear', 'scrape', 'way', 'joint']);
 export function newCar(leg: Leg, stats: CarStats): CarState {
+  const W = leg.spec.weather ?? DRY; // a car park is no road: it has no weather of its own
   return fractions({
-    leg, s: 0, d: 0, yaw: 0, vs: 0, vd: 0, yawRate: 0, speed: 0, stats: fractions(stats), steer: 0, throttle: 0, braking: false, boosting: false, slide: 0, gear: 1, rev: 0.1, nerve: 30, heat: 20,
+    sky: fractions({ rain: W.rain, wet: W.wet, fog: W.fog }), leg, s: 0, d: 0, yaw: 0, vs: 0, vd: 0, yawRate: 0, speed: 0, stats: fractions(stats), steer: 0, throttle: 0, braking: false, boosting: false, slide: 0, gear: 1, rev: 0.1, nerve: 30, heat: 20,
     body: stats.bodyMax, draft: 0, flash: 0, ax: 0, ay: 0, bite: 0, scrape: 0, heave: 0, cooked: false,
   }, WHOLE);
 }
@@ -51,17 +53,37 @@ export class Rig {
   bumped = 9; bump = 0;
   /** Seconds along a barrier that haven't been paid for yet. */
   rub = 0;
+  /** Which way it pointed after its last step under its own power. A knock changes that at once; the body takes a moment, and `swing` is what it still has to come round, for the picture only. */
+  went = NaN; swing = 0; swingV = 0;
+  /** A wreck: which way it's pointing as it stops, and how fast that's still turning. */
+  rest = NaN; roll = 0;
   constructor() { fractions(this, WHOLE); }
 }
 
+/** Extra grip right behind somebody: you can see where the road goes, and where they brake. The same for everyone. */
+const SHOWN = 0.05;
+/** How quickly a body comes round after a knock, 1/s: most of it in 0.15 s. */
+const SWING = 26;
 /** How much faster flat out a car is with all of somebody's slipstream. The same for you, a rival and the police. */
 const TOW = 0.13;
 const F = roadFrame(), G = roadFrame();
 
+/** What one step works out on its way from the steering wheel to the springs. Kept here, not handed along: a number handed to a function leaves garbage. */
+const N = fractions({ V: 0, course: 0, jolt: 0, heavy: 0, wet: 0, rain: 0, x: 0, ax: 0, rise: 0, fast: 0, share: 0, mu: 0, power: 0, brakes: 0, steady: 0, most: 0, bend: 0, camber: 0, need: 0, ask: 0, scrub: 0, before: 0 });
+
 /** One step of a car under its own power. The same for you, a rival and the police. `say` hears what happened. */
-export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: SimEvent) => void): void {
-  const S = c.stats, leg = c.leg, W = leg.spec.weather, f = leg.at(c.s, F);
-  let V = Math.max(0.01, Math.hypot(c.vs, c.vd)), course = V < 0.5 ? 0 : Math.atan2(c.vd, c.vs);
+export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: Say): void {
+  // In parts, because the browser only folds so many clamps into one function; the rest would be real calls, at half a megabyte of garbage a second.
+  grip(c, R, input, M); want(c, R); tyres(c, R, input, M, say); turn(c, R); engine(c, R, input, M, say); move(c, R); springs(c, R, say);
+}
+type Say = (e: SimEvent) => void;
+
+/** Hands on the wheel, feet on the pedals, and how much the road will give. */
+function grip(c: CarState, R: Rig, input: DriveInput, M: Mods): void {
+  const S = c.stats, leg = c.leg, W = c.sky; leg.at(c.s, F); // the other parts read F too
+  const V = Math.max(0.01, Math.hypot(c.vs, c.vd)), course = V < 0.5 ? 0 : Math.atan2(c.vd, c.vs);
+  const jolt = R.went === R.went ? R.went - course - R.angle * clamp((V - 1) / 6, 0, 1) : 0; R.swing = clamp(R.swing + jolt, -1.6, 1.6);
+  R.swingV = clamp(R.swingV + (-R.swing * SWING * SWING - 2 * SWING * R.swingV) * DT, -6, 6); R.swing += R.swingV * DT;
   const heavy = Math.sqrt(S.mass / 1100), tunnel = leg.inTunnel(c.s), wet = tunnel ? W.wet * 0.25 : W.wet, rain = tunnel ? 0 : W.rain;
   R.grace += DT; R.touched += DT; R.bumped += DT;
 
@@ -79,12 +101,17 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const rise = ((ahead - G.slope) / 6) * V * V, light = clamp(1 + (rise / 9.8) * 0.25, 0.86, 1.12);
   const fast = clamp(V / 62, 0, 1.3), heatShare = c.heat / M.heatLimit;
   let mu = S.grip * (1 - 0.2 * wet * (1 - M.rainGrip)) * (1 + (0.26 + M.fastGrip) * fast * fast) * light;
-  mu *= 1 + M.hotGrip * heatShare + M.draftGrip * c.draft + (c.boosting ? M.boostGrip : 0) + (c.braking ? M.brakeGrip : 0);
-  const brakes = Math.min(S.brake * input.brake, mu * 1.65), power = input.throttle;
+  mu *= 1 + M.hotGrip * heatShare + (M.draftGrip + SHOWN) * c.draft + (c.boosting ? M.boostGrip : 0) + (c.braking ? M.brakeGrip : 0);
+  // A wreck has no engine and its wheels are jammed, whoever is at the wheel: behind the end page that's the autopilot.
+  const dead = c.body <= 0, brakes = Math.min(S.brake * (dead ? Math.max(0.35, input.brake) : input.brake), mu * 1.65), power = dead ? 0 : input.throttle;
   const spent = clamp(brakes / (mu * 1.9), 0, 0.8), side = Math.sqrt(1 - spent * spent);
   const steady = mu * side, most = steady * lerp(1 + 0.48 / (heavy * heavy), 1, R.worn);
+  N.V = V; N.course = course; N.jolt = jolt; N.heavy = heavy; N.wet = wet; N.rain = rain; N.x = x; N.ax = ax; N.rise = rise; N.fast = fast; N.share = heatShare; N.mu = mu; N.power = power; N.brakes = brakes; N.steady = steady; N.most = most;
+}
 
-  // ── what the driver is asking for, sideways ──
+/** What the driver is asking for, sideways. */
+function want(c: CarState, R: Rig): void {
+  const leg = c.leg, f = F, V = N.V, course = N.course, x = N.x, ax = N.ax, heavy = N.heavy, steady = N.steady, most = N.most;
   const bend = f.curv / Math.max(0.3, 1 - c.d * f.curv), camber = 9.8 * f.bank;
   leg.at(c.s + V * 0.09, G);
   const need = (V * V * G.curv) / Math.max(0.3, 1 - c.d * G.curv) - camber;
@@ -96,8 +123,13 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   // Nobody means to drive into a barrier. Let go, or steer away, and the car helps you miss it; keep the wheel over and it's yours.
   const out = Math.sign(c.vd), room = f.half - CAR_WIDTH / 2 - 0.3 - c.d * out;
   if (Math.abs(c.vd) > 1.2 && room < 3) { const save = (c.vd * c.vd) / (2 * Math.max(0.35, room)); if (save > 3) ask -= out * Math.min(save, most) * (1 - 0.65 * clamp(x * out, 0, 1)) * 0.8; }
+  N.bend = bend; N.camber = camber; N.need = need; N.ask = ask;
+}
 
-  // ── sliding ──
+/** Gripping or sliding, and what that costs. */
+function tyres(c: CarState, R: Rig, input: DriveInput, M: Mods, say: Say): void {
+  const S = c.stats, V = N.V, course = N.course, x = N.x, ax = N.ax, heavy = N.heavy, wet = N.wet, power = N.power, steady = N.steady, most = N.most, mu = N.mu, fast = N.fast, need = N.need;
+  let ask = N.ask;
   const use = Math.abs(R.lat) / steady, into = x * R.way;
   if (!R.way) {
     // The back lets go: handbrake; braking into a turn; lifting off mid-corner; or a swing from one side to the other.
@@ -144,18 +176,26 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
     const over = Math.abs(ask) - steady; if (over > 0 && R.worn > 0.4) scrub += Math.min(4.5, over * 0.55) * R.worn;
     ask = clamp(ask, -most, most);
   }
+  N.ask = ask; N.scrub = scrub;
+}
+
+/** The body turns: first the nose, then the path. */
+function turn(c: CarState, R: Rig): void {
+  const heavy = N.heavy, steady = N.steady, ask = N.ask, x = N.x;
   R.lat = damp(R.lat, ask, (R.way ? 0.13 : 0.07) * heavy * heavy, DT);
   const work = Math.abs(R.lat) / steady;
   R.worn = clamp(R.worn + (work > 0.82 ? (work - 0.72) * 3.2 : -1.9) * DT, 0, 1);
   c.bite = damp(c.bite, R.way ? 1 : smooth(0.78, 1.12, work), 0.06, DT);
 
-  // ── the body turns: first the nose, then the path ──
   const lean = R.way ? R.way * R.want : 0.045 * (R.lat / steady) + 0.075 * ((ask - R.lat) / steady) + 0.02 * x;
   const quick = (R.way ? 8.5 : 15) / heavy;
   R.spin += ((lean - R.angle) * quick * quick - R.spin * 2 * (R.way ? 0.78 : 0.95) * quick) * DT;
   R.angle += R.spin * DT;
+}
 
-  // ── engine ──
+/** Engine, boost, heat and brakes: how fast it goes now. */
+function engine(c: CarState, R: Rig, input: DriveInput, M: Mods, say: Say): void {
+  const S = c.stats, rain = N.rain, tunnel = c.leg.inTunnel(c.s), heatShare = N.share, power = N.power, fast = N.fast, course = N.course; let V = N.V;
   if (c.cooked) {
     R.sulk -= DT; c.heat = Math.max(M.heatLimit * 0.55, c.heat - S.cooling * 1.6 * DT);
     if (R.sulk <= 0) { c.cooked = false; say({ t: 'cooled' }); }
@@ -179,12 +219,16 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   const pull = S.accel * tune * Math.max(0, 1 - Math.pow(V / top, 2.2)) * (R.way ? 0.62 : 1) * (R.cut > 0 ? 0.3 : 1);
   const before = V;
   const push = power * (pull + S.boost * extra * clamp((top + 4 - V) / 8, 0, 1) + 3.4 * c.draft * M.draftPower) * Math.cos(R.angle);
-  const drag = scrub + (1 - power) * (0.8 + 2.4 * fast * fast) + brakes;
-  V = Math.max(0, V + (push - f.slope * 9.8 * Math.cos(course)) * DT - Math.min(V, drag * DT));
+  const drag = N.scrub + (1 - power) * (0.8 + 2.4 * fast * fast) + N.brakes;
+  V = Math.max(0, V + (push - F.slope * 9.8 * Math.cos(course)) * DT - Math.min(V, drag * DT));
   if (V > top) V = damp(V, top, 2.2, DT);
   if (R.shove > 0.01) { const give = R.shove * (1 - Math.exp(-DT / 0.16)); R.shove -= give; V += give; }
+  N.V = V; N.before = before;
+}
 
-  // ── move, letting the road turn underneath ──
+/** Along it goes, letting the road turn underneath. */
+function move(c: CarState, R: Rig): void {
+  const V = N.V, before = N.before, f = F, camber = N.camber, bend = N.bend, jolt = N.jolt; let course = N.course;
   const ds = (V * Math.cos(course)) / Math.max(0.3, 1 - c.d * f.curv);
   c.s += ds * DT; c.d += V * Math.sin(course) * DT;
   const slow = clamp((V - 1) / 6, 0, 1);
@@ -192,11 +236,17 @@ export function drive(c: CarState, R: Rig, input: DriveInput, M: Mods, say: (e: 
   if (slow < 1) course = damp(course, 0, 0.4 + slow, DT);
   course = clamp(course, -0.95, 0.95);
   c.vs = V * Math.cos(course); c.vd = V * Math.sin(course); c.speed = V;
-  const yaw = course + R.angle * slow; c.yawRate = damp(c.yawRate, (yaw - c.yaw) / DT + bend * ds, 0.03, DT); c.yaw = yaw;
+  let yaw = course + R.angle * slow;
+  // A wreck comes to rest however it slewed: nobody is left to straighten it.
+  if (c.body <= 0 && V < 12) { if (R.rest !== R.rest) { R.rest = c.yaw + R.swing - jolt; R.roll = c.yawRate + R.swingV; } R.roll = damp(R.roll, 0, R.roll * R.rest < 0 ? 0.05 : 0.18, DT); R.rest += (R.roll - bend * ds) * DT; yaw = R.rest; R.swing = R.swingV = 0; } else if (R.rest === R.rest) R.rest = NaN;
+  c.yawRate = damp(c.yawRate, (yaw - c.yaw + jolt) / DT + bend * ds, 0.03, DT); c.yaw = R.went = yaw;
   c.ax = damp(c.ax, (V - before) / DT, 0.07, DT); c.ay = damp(c.ay, R.lat, 0.05, DT);
   c.flash = Math.max(0, c.flash - DT);
+}
 
-  // ── springs, joints, gears ──
+/** Springs, joints, gears. */
+function springs(c: CarState, R: Rig, say: Say): void {
+  const S = c.stats, leg = c.leg, V = N.V, rise = N.rise, power = N.power, boost = c.boosting;
   const gap = JOINT[leg.spec.place];
   let knock = 0;
   if (gap) { const k = Math.floor(c.s / gap); if (R.joint >= 0 && k !== R.joint && V > 6) { knock = 0.32 * clamp(V / 50, 0.3, 1.2); say({ t: 'joint', power: clamp(V / 70, 0, 1) }); } R.joint = k; }

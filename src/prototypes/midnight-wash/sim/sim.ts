@@ -26,8 +26,9 @@
  */
 import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
+import { weatherNow } from '../core/weather';
 import { Rng, clamp, smooth } from '../core/rng';
-import type { Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
+import type { PlaceId, Body, CargoState, CarState, CarStats, ChainState, DriveInput, DuelState, LawState, LegSpec, Mods, RivalState, SimEvent, TrafficCar, TrafficKind } from '../core/types';
 import { CAR_LENGTH, CAR_WIDTH, DT, Rig, drive, newCar, reach } from './car';
 import type { Seen } from './driver';
 import { Law } from './law';
@@ -56,8 +57,8 @@ const WAKE = 52;
 const PART = 8;
 /** Metres you have to have moved across the road, in the last couple of seconds, for a near miss to be yours. */
 const SWAY = 0.7;
-/** × the gaps in the traffic in a race: the other one is what you're racing. The mountain is empty enough as it is. */
-const DUELLING = 1.7, UP_THERE = 1;
+/** × the gaps in the traffic in a race: the other one is what you're racing. Where there's least room to go by, a lorry in the way settles it for whoever is ahead, so there it's kept clearest. On the wide Bayshore traffic is what a fast boss has to beat too. */
+const DUELLING: Record<PlaceId, number> = { bayshore: 1, inner: 3, coast: 2, touge: 2.2 };
 /** Nerve a second for whoever is well behind in a race. */
 const CHASE = 7;
 const SHOW = roadFrame(), HERE = roadFrame();
@@ -202,7 +203,7 @@ export class Sim {
     const T = this.ahead, W = this.lent, L = c.leg, f = L.at(c.s, SHOW), ds = c.vs / Math.max(0.3, 1 - c.d * f.curv), was = c.d;
     W[n] = c.s; W[n + 1] = was; W[n + 2] = c.yaw; W[n + 3] = c.heave;
     const wide = reach(c), mid = nose(L, c.s, wide), clear = mid > 0.02 && Math.abs(was) >= mid - 0.02;
-    c.s += ds * T; c.yaw += (c.yawRate - f.curv * ds) * T; c.heave = clamp(c.heave + rig.heaveV * T, -0.12, 0.14);
+    c.s += ds * T; c.yaw += (c.yawRate - f.curv * ds) * T + rig.swing + rig.swingV * T; c.heave = clamp(c.heave + rig.heaveV * T, -0.12, 0.14);
     // Never through a barrier or the nose of a fork, however fast it's coming.
     const edge = Math.max(Math.abs(was), L.at(c.s, SHOW).half - reach(c) - 0.06); c.d = clamp(was + c.vd * T, -edge, edge);
     if (clear) { const least = nose(L, c.s, wide); if (Math.abs(c.d) < least || c.d * was < 0) c.d = Math.sign(was) * least; }
@@ -224,12 +225,13 @@ export class Sim {
     if (this.over) return;
     this.time += DT;
     this.tweak?.(this, DT);
-    const c = this.car;
+    // Asked once a step, here: whoever asks between steps, for a picture or a sound, hears the same and moves nothing on.
+    const c = this.car; c.sky = weatherNow(this);
     this.rig.behind = this.duel.on && this.duel.gap < 0;
     drive(c, this.rig, input, this.mods, this.say);
     this.sway += Math.abs(c.vd) * DT - (this.sway * DT) / 2;
     this.keep(c, this.rig, true);
-    if (!this.quiet) this.cars.fill(this.leg, c.s, this.mods, this.duel.on ? (this.leg.spec.place === 'touge' ? UP_THERE : DUELLING) : 1, 0, this.duel.on);
+    if (!this.quiet) this.cars.fill(this.leg, c.s, this.mods, this.duel.on ? DUELLING[this.leg.spec.place] : 1, 0, this.duel.on);
     this.racers.length = 0; this.racers.push(c); if (this.foe) this.racers.push(this.foe.car);
     this.cars.step(c, this.racers, this.say);
     this.meet();
@@ -439,7 +441,7 @@ export class Sim {
   /** Everything that trickles in or out while you drive. */
   private earn(): void {
     const c = this.car, M = this.mods, S = c.leg.spec, D = this.duel, tunnel = c.leg.inTunnel(c.s), moving = c.speed > 20 ? 1 : 0;
-    let n = M.nerveDrip + (tunnel ? M.tunnelNerve : M.rainNerve * S.weather.rain) * moving;
+    let n = M.nerveDrip + (tunnel ? M.tunnelNerve : M.rainNerve * c.sky.rain) * moving;
     if (c.draft > 0.15 && !c.boosting) { n += 9 * c.draft * M.draftNerve; if (M.draftHeal) this.grant({ body: M.draftHeal * DT }); }
     if (c.slide > 0.3 && this.rig.way) { n += 13 * clamp(c.speed / 32, 0.4, 1.3) * c.slide * M.slideNerve; this.grant({ heat: -M.slideCool * DT, body: M.slideHeal * DT, them: -M.slideSpirit * DT }); }
     if (S.twoWay && c.d > 0.9 && moving && (c.s < c.leg.length - FORK_RUN || c.leg.next.length < 2) && (c.s > ONE_WAY.after || !closes(c.leg))) n += M.oncomingNerve;

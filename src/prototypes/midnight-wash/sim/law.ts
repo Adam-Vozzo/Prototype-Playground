@@ -80,7 +80,7 @@ export class Law {
     let close = 0, far = true;
     for (const p of this.cops) {
       const c = p.car, gap = here - along(c), D = p.driver;
-      c.stats.top = you.stats.top * (lerp(H.top[0], H.top[1], tired) - SLACK.top * slack + p.keen * H.vary * 0.4);
+      c.sky = you.sky; c.stats.top = you.stats.top * (lerp(H.top[0], H.top[1], tired) - SLACK.top * slack + p.keen * H.vary * 0.4);
       D.branch = c.leg === you.leg ? sim.heading() : c.leg === you.leg.from ? (you.leg.offset > 0 ? 1 : 0) : null;
       D.cap = gap < 12 ? Math.max(12, you.speed + (gap - 8) * 0.6) : 1e9; D.wish = gap < 60 && gap > 0 ? you.d : null; D.wishWeight = 0.3;
       D.manner.brave = p.keen * H.vary + lerp(H.brave[0], H.brave[1], tired) - SLACK.brave * slack - H.shy * (gap > 0 ? 1 - smooth(6, 24, gap) : 0);

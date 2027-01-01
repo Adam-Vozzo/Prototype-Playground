@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { fractions, roadFrame } from '../core/fractions';
 import { clamp, damp, lerp, smooth } from '../core/rng';
-import type { SimEvent } from '../core/types';
+import type { Leg } from '../core/leg';
+import type { RoadFrame, SimEvent } from '../core/types';
 import type { Sim } from '../sim/sim';
 
 const DEG = Math.PI / 180;
@@ -20,7 +21,17 @@ export class ChaseCamera {
   private kick = [0, 0, 0]; private bob = 0;
   private f = roadFrame(); private g = roadFrame(); private p = [0, 0, 0]; private car = [0, 0, 0];
   private was = -1e9; private sim: Sim | null = null;
-  constructor() { fractions(this); }
+  /** Where it's really looking, and how fast that's turning. */
+  private yaw = 0; private yawV = 0; private tilt = 0; private tiltV = 0; private backed = false;
+  /** What look() found: the angle to a place on the road, across and up. */
+  private to = 0; private up = 0;
+  constructor() { fractions(this, new Set(['backed'])); }
+
+  /** The angle from the road here to a place further on, `aside` metres of it taken off. */
+  private look(f: RoadFrame, on: Leg, s: number, aside: number): void {
+    const q = on.at(s, this.g), past = Math.max(0, s - on.length), dx = q.x + Math.sin(q.heading) * past - f.x, dz = q.z - Math.cos(q.heading) * past - f.z, sin = Math.sin(f.heading), cos = Math.cos(f.heading), far = Math.max(4, sin * dx - cos * dz);
+    this.to = Math.atan2(cos * dx + sin * dz - aside, far); this.up = Math.atan2(q.y - f.y, far);
+  }
 
   /** Forget everything smoothed: a new road, or a photograph. The next update frames the car from scratch. */
   snap(): void { this.was = -1e9; }
@@ -43,24 +54,25 @@ export class ChaseCamera {
   update(sim: Sim, dt: number, back: boolean): void {
     const c = sim.car, L = c.leg, f = L.at(c.s, this.f), v = c.speed, fast = clamp(v / 68, 0, 1.25), tall = smooth(1.15, 0.62, this.camera.aspect), calm = !this.shakeOn, tunnel = L.inTunnel(c.s);
     this.t += dt;
-    const at = L.start + c.s, fresh = sim !== this.sim || Math.abs(at - this.was) > 40; this.sim = sim; this.was = at;
+    const at = L.start + c.s, fresh = sim !== this.sim || Math.abs(at - this.was) > 40, still = at === this.was; this.sim = sim; this.was = at;
     const soft = (from: number, to: number, tau: number): number => (fresh ? to : damp(from, to, tau, dt));
 
     // Where the road is a second or so from now, as an angle from here.
-    const reach = 16 + v * 0.62;
-    let bend = 0;
-    { // Over a join, follow the leg you'll be on.
-      const over = c.s + reach - L.length, n = over > 0 && L.next.length ? (L.next.length > 1 ? L.next[c.d < 0 ? 0 : 1]! : L.next[0]!) : null;
-      const q = n ? n.at(over, this.g) : L.at(c.s + reach, this.g), dx = q.x - f.x, dz = q.z - f.z, side = Math.cos(f.heading) * dx + Math.sin(f.heading) * dz, on = Math.sin(f.heading) * dx - Math.cos(f.heading) * dz;
-      bend = Math.atan2(side - (n ? 0 : c.d * 0.35), Math.max(4, on));
-      this.pitch = soft(this.pitch, Math.atan2(q.y - f.y, Math.max(4, on)), 0.22);
+    const reach = 16 + v * 0.62, over = c.s + reach - L.length;
+    this.look(f, L, c.s + reach, c.d * 0.35); let bend = this.to, rise = this.up;
+    if (over > 0 && L.next.length) {
+      // Over a join, more and more the leg you'll be on, and only that one by the time you're there. Between two, some of each: nothing changes in one frame.
+      const near = smooth(0, reach, over), right = L.next.length > 1 ? smooth(-1.6, 1.6, c.d) : 0; let b = 0, r = 0;
+      for (let i = 0; i < L.next.length; i++) { const n = L.next[i]!, w = i ? right : 1 - right; if (w <= 0) continue; this.look(f, n, over, n.offset + (c.d - n.offset) * 0.35); b += this.to * w; r += this.up * w; }
+      bend += (b - bend) * near; rise += (r - rise) * near;
     }
+    this.pitch = soft(this.pitch, rise, calm ? 0.6 : 0.3);
     const course = Math.atan2(c.vd, Math.max(6, c.vs)), slip = c.yaw - course;
     // The camera swings with the path, and only a little with the nose, so a slide shows you the side of the car.
-    this.swing = soft(this.swing, course * 0.55 + slip * 0.22, 0.13);
+    this.swing = soft(this.swing, (course * 0.55 + slip * 0.22) * (calm ? 0.6 : 1), calm ? 0.3 : 0.13);
     const foe = sim.duel.on && sim.rival && sim.rival.leg === L ? sim.rival : null, ahead = foe ? foe.s - c.s : 0;
     const watch = foe && ahead > 4 && ahead < 70 ? Math.atan2(foe.d - c.d, ahead + 7) * 0.22 * (1 - ahead / 80) : 0;
-    this.turn = soft(this.turn, clamp(bend * 0.72 + course * 0.3 + slip * 0.12 + watch, -0.6, 0.6), 0.2);
+    this.turn = soft(this.turn, clamp(bend * (calm ? 0.6 : 0.72) + (course * 0.3 + slip * 0.12 + watch) * (calm ? 0.4 : 1), -0.6, 0.6), calm ? 0.4 : 0.2);
 
     // Hangs back when you go, closes up when you brake.
     this.hang = soft(this.hang, clamp(c.ax * 0.055, -0.3, 0.75) + (c.boosting ? 0.35 : 0), 0.22);
@@ -84,14 +96,21 @@ export class ChaseCamera {
     L.place(s, d, this.high + jy, this.p); L.place(c.s, c.d, 0.75, this.car);
     this.camera.position.set(this.p[0]!, this.p[1]!, this.p[2]!);
     // Aim: along the road's angle, tilted with its slope. In a tall window the car sits higher, clear of your thumbs.
-    let heading = f.heading + (back ? Math.PI + course * 0.5 : this.turn), tilt = (back ? -Math.atan(f.slope) : lerp(this.pitch, Math.atan(f.slope), 0.35)) - lerp(0.045, 0.085, tall);
+    let heading = f.heading + (back ? Math.PI + course * 0.5 : this.turn), tilt = (back ? -Math.atan(f.slope) : this.pitch * (calm ? 0.35 : 0.6)) - lerp(0.045, 0.085, tall);
     if (!back) { // Whatever the road does, you stay in the picture: clear of the edges, and of the dials along the bottom.
       const x = this.car[0]! - this.p[0]!, y = this.car[1]! - this.p[1]!, z = this.car[2]! - this.p[2]!, half = (this.fov * DEG) / 2, wide = Math.atan(Math.tan(half) * this.camera.aspect);
-      const to = Math.atan2(x, -z), off = Math.atan2(Math.sin(heading - to), Math.cos(heading - to)), most = wide * lerp(0.27, 0.4 - 0.22 * this.out, tall); // sideways it needs more room in a narrow window
+      const to = Math.atan2(x, -z), off = Math.atan2(Math.sin(heading - to), Math.cos(heading - to)), most = wide * lerp(calm ? 0.4 : 0.27, 0.4 - 0.22 * this.out, tall); // sideways it needs more room in a narrow window
       heading = to + clamp(off, -most, most);
-      tilt = Math.min(tilt, Math.atan2(y, Math.hypot(x, z)) + half * lerp(0.36, 0.28, tall));
+      tilt = Math.min(tilt, Math.atan2(y, Math.hypot(x, z)) + half * lerp(calm ? 0.62 : 0.5, 0.28, tall));
     }
-    this.camera.rotation.set(tilt, -heading, 0, 'YXZ');
+    // The road is made of short straight pieces, and all of the above has corners in it. The head on your neck doesn't.
+    if (fresh || back !== this.backed) { this.yaw = heading; this.yawV = 0; this.tilt = tilt; this.tiltV = 0; } this.backed = back;
+    if (still) this.yawV = this.tiltV = 0; // paused: nothing's going by, so nothing carries on turning
+    if (dt > 0) {
+      const a = Math.exp(-(calm ? 8 : 13) * dt), e = Math.atan2(Math.sin(heading - this.yaw), Math.cos(heading - this.yaw)) - this.yawV * dt; this.yaw += this.yawV * dt + (1 - a * a) * e; this.yawV += ((1 - a) * (1 - a) * e) / dt;
+      const b = Math.exp(-(calm ? 4 : 6) * dt), h = tilt - this.tilt - this.tiltV * dt; this.tilt += this.tiltV * dt + (1 - b * b) * h; this.tiltV += ((1 - b) * (1 - b) * h) / dt;
+    }
+    this.camera.rotation.set(this.tilt, -this.yaw, 0, 'YXZ');
     this.lean = soft(this.lean, calm ? 0 : clamp(c.ay * 0.0021, -0.038, 0.038) * (tunnel ? 0.5 : 1) + f.bank * 0.35, 0.28);
     if (!back) this.camera.rotateZ(-this.lean);
     this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true);

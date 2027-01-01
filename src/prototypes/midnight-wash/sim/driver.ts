@@ -50,7 +50,7 @@ export class Driver {
     if ((this.wait -= dt) <= 0) { this.wait = M.think * this.rng.range(0.7, 1.3); this.look(c, seen); }
 
     // Steering: the sideways push that brings us to `aim` and settles there, undone through what the car adds by itself.
-    const steady = Math.max(4, c.stats.grip * (1 - 0.2 * L.spec.weather.wet) * (1 + 0.26 * (v / 62) ** 2)), most = steady * (1 + (0.3 * 1100) / c.stats.mass);
+    const steady = Math.max(4, c.stats.grip * (1 - 0.2 * c.sky.wet) * (1 + 0.26 * (v / 62) ** 2)), most = steady * (1 + (0.3 * 1100) / c.stats.mass);
     L.at(c.s + v * 0.2, F);
     // Hands act on where the car will be in a tenth of a second.
     const bend = F.curv / Math.max(0.3, 1 - c.d * F.curv), vd = c.vd + (c.ay - v * v * bend) * 0.09, tau = 0.34, far = this.aim - c.d - vd * 0.09, vmax = Math.sqrt(2 * most * 0.42 * Math.abs(far)) + 0.05;
@@ -84,7 +84,7 @@ export class Driver {
 
   private look(c: CarState, seen: Seen[]): void {
     const M = this.manner, L = c.leg, v = Math.max(8, c.speed), me = along(c), two = L.spec.twoWay;
-    const grip = c.stats.grip * (1 - 0.2 * L.spec.weather.wet) * M.brave;
+    const grip = c.stats.grip * (1 - 0.2 * Math.max(c.sky.wet, L.spec.weather.wet)) * M.brave; // it sees the rain it's driving into
     // How fast the road ahead allows: every bend within braking distance.
     let limit = 1e9; const stop = c.stats.brake * 0.72, reachS = (v * v) / (2 * stop) + v * 0.5 + 20;
     const end = L.next.length > 1 ? L.next[this.branch ?? (c.d < 0 ? 0 : 1)]! : L.next[0];

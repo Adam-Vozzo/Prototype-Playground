@@ -72,7 +72,7 @@ export class Traffic {
   /** Keeps the road ahead populated. Groups are laid out so there's always a line through them. */
   fill(leg: Leg, s: number, mods: Mods, dense: number, near = 0, race = false): void {
     // The race is over and the road was kept thin for it: the evening closes in again, from well down the road.
-    const h = HABIT[leg.spec.place], here = leg.start + s, refill = this.race && !race ? 0.65 * h.view : 0; this.race = race;
+    const h = HABIT[leg.spec.place], here = leg.start + s, refill = this.race && !race ? Math.max(330, 0.5 * h.view) : 0; this.race = race;
     this.strand(leg, here, near, h.view);
     const clock = leg.spec.clock, late = 1 + 0.55 * smooth(90, 330, clock), thin = (late * dense) / Math.max(0.2, mods.traffic);
     for (let dir: 1 | -1 = 1; ; dir = -1) {

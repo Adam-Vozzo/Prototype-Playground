@@ -1,8 +1,9 @@
+import { fractions } from './fractions';
 import type { Weather } from './types';
 
 /**
- * The weather as it is right now. A road's own weather (`leg.spec.weather`) is what it's coming to: the rules go by that, pictures and sound by this, so
- * driving from one road onto the next never switches the rain in a frame. Rain walks in as a front, the road wets just behind it and dries long after.
+ * The weather as it is right now. A road's own weather (`leg.spec.weather`) is what it's coming to: the night is planned by that, but
+ * tyres, pictures and sound go by this, so driving from one road onto the next never switches the rain in a frame. Rain walks in as a front, the road wets just behind it and dries long after.
  */
 interface Sky { readonly time: number; readonly car: { readonly leg: { readonly spec: { readonly weather: Weather } } } }
 interface Now { at: number; readonly now: Weather; readonly pace: Weather }
@@ -18,7 +19,7 @@ function ease(w: Now, what: keyof Weather, to: number, dt: number): void {
 /** One answer for everyone who asks, on the sim's own clock: it holds when the game's paused. A new sim starts in its road's weather, so a cut is a cut. Read it, don't keep it. */
 export function weatherNow(sim: Sky): Weather {
   const W = sim.car.leg.spec.weather; let w = all.get(sim);
-  if (!w) all.set(sim, (w = { at: sim.time, now: { rain: W.rain, wet: W.wet, fog: W.fog }, pace: { rain: 0, wet: 0, fog: 0 } }));
+  if (!w) all.set(sim, (w = { at: sim.time, now: fractions({ rain: W.rain, wet: W.wet, fog: W.fog }), pace: fractions({ rain: 0, wet: 0, fog: 0 }) }));
   const dt = sim.time - w.at; if (dt > 0) { w.at = sim.time; ease(w, 'rain', W.rain, dt); ease(w, 'wet', W.wet, dt); ease(w, 'fog', W.fog, dt); }
   return w.now;
 }

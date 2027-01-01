@@ -103,6 +103,8 @@ export interface Body {
 }
 
 export interface CarState extends Body {
+  /** What its tyres have under them: the weather now, as it eases across a join, not what the road is coming to. */
+  sky: Weather;
   stats: CarStats;
   /** Smoothed steering actually applied, -1…1, for front wheels and body lean. */
   steer: number;
