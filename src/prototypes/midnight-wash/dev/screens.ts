@@ -47,7 +47,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
   if (name !== 'title-kept') game.kept = null;
   switch (name) {
     case 'title-kept': { const r = new Run(48213, { car: 'hachi' }); game.use(r); game.kept = r.pack(game.sim); game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break; }
-    case 'goal': go(new Run(1996, { car: 'hachi', first: true }), 40, 0.8, 25); break;
+    case 'goal': game.save.taught = []; go(new Run(1996, { car: 'hachi', first: true }), 40, 0.8, 25); break;
     case 'lead': case 'won': case 'lost': {
       go(road(6, 'bayshore', 'duel', 'rin'), 500, 1.2, 46, () => { meet(name === 'lost' ? 34 : -30, true); game.sim.quiet = true; game.sim.traffic.length = 0; }); const D = game.sim.duel; D.you = 74; D.them = 41;
       if (name !== 'lead') { D.time = 20; if (name === 'won') D.them = 0; else D.you = 0; } for (let i = 0; i < 40; i++) p.tick(1 / 60); break;

@@ -187,14 +187,14 @@ export class Run {
     switch (spec.kind) {
       case 'boss': return { what: who!.name, get: 'Win, or go home', tag: `Boss: ${who!.name}` };
       case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}`, tag: `Duel: ${who!.name}` };
-      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, act))}`, tag: `Delivery: ¥${yen(this.pay(c, act))}` }; }
+      case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, spec))}`, tag: `Delivery: ¥${yen(this.pay(c, spec))}` }; }
       case 'patrol': return { what: 'Police about', get: 'Near misses pay triple', tag: 'Police: pays x3' };
       case 'parking': return { what: 'Rest area', get: 'Repairs, parts, a sit down', tag: 'Rest: repairs, parts' };
       default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body', tag: 'Quiet: mends 15' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }
-  private pay(c: Cargo, act: number): number { return Math.round((c.pay * (0.8 + act * 0.2)) / 500) * 500; }
+  private pay(c: Cargo, spec: LegSpec): number { const n = legNo(spec.id); return Math.round((c.pay * (0.8 + actOf(n) * 0.2) * (n === 1 ? 0.7 : 1)) / 500) * 500; } // tonight's first road is a short hop
 
   private stake(id: string): Stakes {
     const r = rivalById(id), want = this.fitted().map((p) => ({ p, k: p.tier + (p.tags.some((t) => r.tags.includes(t)) ? 1.5 : 0) })).sort((a, b) => b.k - a.k)[0]?.p ?? null;
@@ -269,7 +269,7 @@ export class Run {
       // Bosses don't chase. If you never turned up, that's an answer.
       if (was.spec.kind === 'boss' && !this.beaten.includes(was.spec.rival!) && !late) { this.end({ how: 'boss', by: rivalById(was.spec.rival!), at: was.spec.id }); return; }
       if (was.spec.kind === 'courier' && this.cargo) {
-        const h = sim.cargo.health > 0 ? sim.cargo.health / 100 : 0, full = this.pay(this.cargo, actOf(legNo(was.spec.id)));
+        const h = sim.cargo.health > 0 ? sim.cargo.health / 100 : 0, full = this.pay(this.cargo, was.spec);
         if (h > 0.05) { if (h >= 0.8) this.delivered++; this.said.push({ t: 'note', text: h >= 0.95 ? `Delivered ${this.cargo.name}. Not a mark on it.` : h >= 0.6 ? `Delivered ${this.cargo.name}. Slightly rearranged.` : `Delivered most of ${this.cargo.name}.`, tone: 'good' }); this.earn(full * h * (h >= 0.95 ? 1.25 : 1), 'delivery'); was.mark = 'cargo'; }
         else this.said.push({ t: 'note', text: 'Nothing left to deliver. You say sorry to a doorbell.', tone: 'bad' });
       }
@@ -283,6 +283,7 @@ export class Run {
       if (a && b && c && d) { const g = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[1] - c[1], d[0] - c[0]), cos = Math.cos(g), sin = Math.sin(g); this.fit_ = { cos, sin, x: a[0] - (c[0] * cos - c[1] * sin), z: a[1] - (c[0] * sin + c[1] * cos) }; }
     } else { const f = this.fit_; this.trail.push({ spec, pts: pts.map(([x, z]) => [x * f.cos - z * f.sin + f.x, x * f.sin + z * f.cos + f.z]) }); }
     if (spec.id === '0' && this.with_.first && !again) this.said.push({ t: 'goal' });
+    if (spec.id === '0' && spec.kind === 'patrol' && !again) this.beat(sim, spec);
     if (inFog(spec) !== mist || inFog(spec)) sim.fit(this.stats(), this.mods());
     if (inFog(spec)) this.said.push({ t: 'note', text: 'Fog. Near misses pay double, and nobody else can see either.' });
     if (spec.kind === 'courier') { this.cargo = cargoFor(spec); this.said.push({ t: 'note', text: `On the passenger seat: ${this.cargo.name}.` }); }
@@ -293,6 +294,10 @@ export class Run {
     if (spec.kind === 'parking') { this.shop = this.open(spec); this.mark('rest'); }
       }
 
+  /** The night opens with the police about: the first of them is already in sight. */
+  private beat(sim: Sim, spec: LegSpec): void {
+    for (let g = 400; g < 490; g += 15) { if (sim.traffic.some((t) => t.dir > 0 && Math.abs(t.s - sim.car.s - g) < 20)) continue; const v = spec.twoWay ? 15 : 22; Object.assign(sim.put(g, 0, 'police') ?? {}, { like: v, vs: v, speed: v }); return; }
+  }
   private introduce(s: Stakes, wait: number): void { this.said.push({ t: 'stakes', stakes: s }); this.meet = { r: s.rival, at: this.seconds + wait }; }
 
   // ───────── putting the night down ─────────

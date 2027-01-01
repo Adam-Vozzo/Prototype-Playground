@@ -32,7 +32,7 @@ export class Hud {
   private clock = new Words(h('b')); private place = new Words(h('span')); private purse = new Words(h('b')); private night: HTMLElement[] = [];
   private nerve = h('i', { class: 'mw-fill' }); private nerveBox: HTMLElement; private heat = el('mw-dabs'); private heatBox: HTMLElement; private heatWord = new Words(h('span')); private dabs: HTMLElement[] = [];
   private bodyArt = el('mw-body-art'); private bodyFill = el('mw-body-fill'); private bodyNum = new Words(h('b')); private bodyBox: HTMLElement; private carKey = '';
-  private duel: HTMLElement; private you = h('i', { class: 'mw-fill' }); private them = h('i', { class: 'mw-fill' }); private who = new Words(h('b')); private gap = new Words(h('span')); private rounds = el('mw-rounds'); private seal = el('mw-duel-seal'); private duelFor = '';
+  private duel: HTMLElement; private you = h('i', { class: 'mw-fill' }); private them = h('i', { class: 'mw-fill' }); private who = new Words(h('b')); private gap = new Words(h('span')); private gapWho = new Words(h('span', { class: 'mw-gap-who' })); private rounds = el('mw-rounds'); private seal = el('mw-duel-seal'); private duelFor = '';
   private slot = el('mw-slot'); private fork: HTMLElement | null = null; private forkSides: HTMLElement[] = []; private card: HTMLElement | null = null; private cardFor = 0;
   private say = el('mw-say'); private sayFor = 0; private pager = el('mw-pager'); private pagerFor = 0;
   private notes = el('mw-notes'); private near = el('mw-near'); private nearFor = 0; private nearCash = 0; private tow = el('mw-tow', 'Slipstream'); private cue = el('mw-cue'); private cueNow: Cue | '' = ''; private cueFor = 0; private cueMode = '';
@@ -54,7 +54,7 @@ export class Hud {
     const dots = el('mw-night'); for (let i = 0; i < LEGS; i++) { const d = h('i'); if (i % 4 === 3) d.className = 'boss'; this.night.push(d); dots.append(d); }
     const gauge = (cls: string, name: string, ...kids: (Node | string)[]): HTMLElement => el(`mw-g ${cls}`, text('span', 'mw-g-name', name), ...kids);
     this.nerveBox = gauge('mw-nerve', 'Nerve', el('mw-track', this.nerve)); this.heatBox = gauge('mw-heat', 'Heat', this.heat, this.heatWord.node); this.bodyBox = gauge('mw-body', 'Body', this.bodyArt, this.bodyNum.node);
-    this.duel = el('mw-duel', el('mw-side mw-you', text('span', 'mw-duel-name', 'You'), el('mw-track', this.you)), el('mw-duel-mid', this.gap.node, this.rounds), el('mw-side mw-them', el('mw-duel-name', this.who.node, this.seal), el('mw-track', this.them)));
+    this.duel = el('mw-duel', el('mw-side mw-you', text('span', 'mw-duel-name', 'You'), el('mw-track', this.you)), el('mw-duel-mid', this.rounds), el('mw-side mw-them', el('mw-duel-name', this.who.node, this.seal), el('mw-track', this.them)), el('mw-duel-gap', this.gapWho.node, this.gap.node));
     this.job = el('mw-job', this.jobWord.node, el('mw-track', this.jobFill));
     const ring = el('mw-ring'), knob = el('mw-knob'), b = ['Boost', 'Brake', 'Flash'].map((n) => el(`mw-touch-b mw-touch-${n.toLowerCase()}`, text('span', '', n))); this.touch = { box: el('mw-touch', ring, knob, ...b), ring, knob, b };
     this.slot.append(this.cue, this.say);
@@ -63,7 +63,7 @@ export class Hud {
     this.root.append(
       el('mw-top', el('mw-clock', this.clock.node, el('mw-where', this.place.node, this.purse.node), dots), this.duel, this.pause),
       el('mw-gauges', this.bodyBox, el('mw-bars', this.nerveBox, this.heatBox)), el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')),
-      this.slot, this.job, this.near, this.tow, this.notes, this.pager, this.touch.box, this.look, this.banner); this.root.prepend(this.lamps); this.lamps.append(this.lampsFar.node);
+      this.slot, this.job, this.near, this.tow, this.notes, this.pager, this.touch.box, this.look, this.banner); this.root.prepend(this.lamps, this.tag); flag(this.tag, 'off', true); this.lamps.append(this.lampsFar.node);
     for (const e of [this.duel, this.say, this.pager, this.near, this.tow, this.cue, this.job, this.banner, this.lamps, this.look]) flag(e, 'off', true);
   }
 
@@ -115,11 +115,19 @@ export class Hud {
     if (this.duelFor !== r.id) { this.duelFor = r.id; const w = rivalById(r.id); this.who.set(innerHeight <= 480 && innerWidth < 900 ? shortName(w.name) : w.name); this.seal.replaceChildren(stamp([...w.jp.replace(/\s/g, '')].slice(0, 2).join(''), 30)); S.you = S.them = 1; }
     S.you = damp(S.you, D.you / 100, 0.08, dt); S.them = damp(S.them, D.them / max, 0.08, dt); fill(this.you, S.you, true); fill(this.them, S.them);
     flag(this.duel, 'losing', D.gap < 0); flag(this.duel, 'you-low', D.you < 30); flag(this.duel, 'them-low', D.them < max * 0.3);
-    const m = Math.round(Math.abs(D.gap)); this.gap.set(m < 5 ? 'Side by side' : D.gap > 0 ? `${m} m ahead` : `${m} m behind`);
+    const m = Math.round(Math.abs(D.gap)); this.gapWho.set(m < 5 ? '' : `${shortName(rivalById(r.id).name)} is `); this.gap.set(m < 5 ? 'Side by side' : D.gap > 0 ? `${m} m behind you` : `${m} m ahead of you`);
     if (this.rounds.childElementCount !== (D.rounds > 1 ? D.rounds : 0)) this.rounds.replaceChildren(...(D.rounds > 1 ? Array.from({ length: D.rounds }, () => h('i')) : []));
     [...this.rounds.children].forEach((e, i) => flag(e, 'done', i < D.round - 1));
   }
 
+  /** Their seal and name over their roof while they're up the road, where x and y say (-1 to 1, as the camera sees it). */
+  mark(x: number, y: number, seen: boolean): void {
+    const { sim } = this.game, r = sim.rival, up = r ? Sim.along(r) - Sim.along(sim.car) : 0, on = seen && !!r && !this.crashed && (sim.duel.on ? up > 9 : r.waiting && up > 9 && up < 170);
+    flag(this.tag, 'off', !on); if (!on || !r) return;
+    if (this.tagFor !== r.id) { this.tagFor = r.id; const w = rivalById(r.id); this.tag.replaceChildren(stamp([...w.jp.replace(/\s/g, '')].slice(0, 2).join(''), 26), text('span', '', shortName(w.name))); }
+    this.tag.style.transform = `translate(${(((x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - y) / 2) * innerHeight).toFixed(1)}px)`;
+  }
+  private tag = el('mw-mark'); private tagFor = '';
   /** You can't see them, so you see their lamps: which side they're on, and how close. */
   private behind(dt: number, mode: string): void {
     const { sim } = this.game, D = sim.duel, r = sim.rival, c = sim.car, on = D.on && !!r && D.gap > 6.5 && D.gap < 260 && !this.crashed; this.lampsGo = Math.max(0, this.lampsGo - dt);
@@ -210,20 +218,25 @@ export class Hud {
     if (Math.abs(c.steer) > 0.2 && c.speed > 12) this.steered += dt; if (this.steered > 0.7 && (mode === 'touch' || c.throttle > 0.3)) learnt('go');
     let near = false; for (const e of sim.events) { if (e.t === 'near') near = true; if (e.t === 'duel' && e.phase !== 'start') learnt('duel'); if (e.t === 'leg' && this.cueNow === 'fork') learnt('fork'); }
     if (near) { this.missed++; learnt('near'); }
+    // Nobody's told "so close!" about the one they hit.
+    if (sim.events.some((e) => (e.t === 'bump' || e.t === 'wall') && e.power > 0.08)) { if (this.cueNow === 'close') { this.known('close'); this.cueNow = ''; this.cueFor = 0; flag(this.cue, 'off', true); } this.nearFor = 0; flag(this.near, 'off', true); near = false; }
     if (c.boosting) learnt('boost'); if (c.slide > 0.5) { this.slideHint += dt; if (this.slideHint > 0.6) learnt('slide'); } if (this.looking || this.input?.state.lookBack) learnt('look');
+    if (this.cueNow === 'look' && (!D.on || D.gap < 6)) { if (this.read > 2.5) this.known('look'); this.cueNow = ''; this.cueFor = 0; }
     const wait = sim.rival?.waiting && Math.abs(Sim.along(c) - Sim.along(sim.rival)) < 70, tight = Math.abs(c.leg.at(c.s + c.speed * 1.2).curv) > 0.013, calm = !this.fork && !D.on && this.bannerFor <= 0;
     let q: Cue | '' = '';
-    if (wait) q = 'flash'; else if (this.cueNow === 'close' && this.cueFor > 0) q = 'close'; else if (near && new_('close') && !this.fork) q = 'close'; else if (this.fork && !D.on && new_('fork')) q = 'fork'; else if (D.on && D.time < 12 && D.time > 1.5 && new_('duel')) q = 'duel';
-    else if (new_('go') && sim.time > 0.9) q = 'go'; else if (c.heat > sim.mods.heatLimit * 0.75 && new_('heat')) q = 'heat'; else if (D.on && D.gap > 22 && !new_('duel') && new_('look') && mode !== 'touch') q = 'look';
+    const lead = D.on && D.gap > 12 && new_('look') && (D.time > 6.5 || !new_('duel'));
+    if (wait) q = 'flash'; else if (lead && !this.fork) q = 'look'; else if (this.cueNow === 'close' && this.cueFor > 0) q = 'close'; else if (near && new_('close') && !this.fork) q = 'close'; else if (this.fork && !D.on && new_('fork')) q = 'fork'; else if (D.on && D.time < 12 && D.time > 1.5 && new_('duel')) q = 'duel';
+    else if (new_('go') && sim.time > 0.25) q = 'go'; else if (c.heat > sim.mods.heatLimit * 0.75 && new_('heat')) q = 'heat';
     else if (calm && !this.missed && new_('near') && new_('close') && sim.time > 11 && sim.traffic.some((t) => { const g = Sim.along(t) - Sim.along(c); return g > 20 && g < 130; })) q = 'near';
     else if (new_('boost') && !new_('close') && c.nerve > 40 && !c.cooked && !this.fork) q = 'boost'; else if (new_('slide') && sim.leg.spec.place === 'touge' && tight && !D.on) q = 'slide'; else if (sim.cargo.on && new_('cargo')) q = 'cargo'; else if (sim.law.on && new_('law')) q = 'law';
     if (this.cueFor > 0) { this.cueFor -= dt; this.read += dt; }
-    const now = q === 'flash' || q === 'close' || q === 'fork' || (q === 'duel' && this.cueNow === 'go');
+    const now = q === 'flash' || q === 'close' || q === 'fork' || (q === 'look' && (this.cueNow !== 'duel' || this.read > 3)) || (q === 'duel' && this.cueNow === 'go');
     if (q && q !== this.cueNow && (this.cueFor <= 0 || now)) { if (this.read > 2.5) this.known(this.cueNow); this.cueNow = q; this.cueFor = { go: 14, close: 4.6 }[q as string] ?? 6.5; this.read = 0; this.cueMode = ''; }
     if (this.cueNow === 'flash' && !wait) this.cueFor = 0;
     if (this.cueFor <= 0 && this.cueNow) { this.known(this.cueNow); this.cueNow = wait ? 'flash' : ''; if (this.cueNow) this.cueFor = 1; }
     if (this.cueNow && this.cueMode !== this.cueNow + mode) { this.cueMode = this.cueNow + mode; this.cue.replaceChildren(...this.cueText(this.cueNow, mode)); this.live.textContent = this.cue.textContent; restart(this.cue); }
-    flag(this.cue, 'off', !this.cueNow || this.bannerFor > 0); flag(this.nerveBox, 'teach', this.cueNow === 'close' || this.cueNow === 'boost');
+    flag(this.cue, 'off', !this.cueNow || (this.bannerFor > 0 && this.cueNow !== 'go')); // the goal and the steering wheel come together
+    flag(this.nerveBox, 'teach', this.cueNow === 'close' || this.cueNow === 'boost');
   }
   /** Read once is enough, except how to start a race and how to drive. */
   private known(q: Cue | ''): void { const T = this.game.save.taught; if (q && q !== 'flash' && !T.includes(q)) T.push(q); }
@@ -233,7 +246,7 @@ export class Hud {
       case 'go': return m === 'touch' ? ['Slide ', P('steer'), ' to steer'] : [P('go'), ' to drive, ', P('steer'), ' to steer'];
       case 'near': return ['Pass them close. It fills your nerve.'];
       case 'close': return ['So close! That filled your nerve.'];
-      case 'look': return ['Hold ', P('look'), ' to look behind you'];
+      case 'look': return ['You’re in front. Hold ', P('look'), ' to see them'];
       case 'boost': return ['Hold ', P('boost'), ' to spend nerve on speed'];
       case 'flash': return [m === 'touch' ? 'Tap ' : 'Press ', P('flash'), ` to race ${who === 'Madam' ? 'Kuroda' : who}`];
       case 'slide': return m === 'touch' ? ['Hold ', P('slide'), ' while steering hard to slide'] : ['Hold ', P('slide'), ' into a corner to slide'];

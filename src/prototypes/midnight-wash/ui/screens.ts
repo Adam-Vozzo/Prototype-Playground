@@ -220,7 +220,7 @@ export function endPage(d: Desk): HTMLElement {
       // Something always comes home with you.
       e.by && el('mw-key-got mw-home', stamp([...e.by.jp].slice(0, 2).join(''), 40), el('', text('b', '', `Next time ${e.by.name} starts ${down(d, e.by.id)}% down`), text('span', '', WEAK[e.by.id] ?? ''), news.glove && text('span', '', `And your glovebox takes a grade ${gloveGrade(d.game.save)} part now.`))),
       e.how === 'wrecked' && el('mw-key-got mw-home', icon(Wrench, 26), el('', text('b', '', news.weld ? 'He welds something back on' : 'No room left to weld'), text('span', '', welds(d.game.save.welds)))),
-      el('mw-stats', stat('Out until', clockText(run.clock)), stat('Driven', `${run.km.toFixed(1)} km`), stat('Near misses', `${run.near}, best ${run.bestChain} in a row`), stat('Earned', `¥${yen(run.earned)}`)),
+      el('mw-stats', stat('Earned', `¥${yen(run.earned)}`), stat('Out until', clockText(run.clock)), stat('Driven', `${run.km.toFixed(1)} km`), stat('Near misses', `${run.near}, best ${run.bestChain} in a row`)),
       names.length > 0 && el('mw-beaten', ...names.map((r) => el('mw-beaten-one', stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), 34), text('span', '', r.name)))),
       ...news.cars.map((c) => el('mw-key-got', carSketch(c.id, c.paints[0]!.rgb, 96), el('', text('b', '', `New keys: ${c.name}`), text('span', '', `${c.deed}. Done.`)))),
       news.best && !dawn && text('p', 'mw-quiet', 'Your furthest night yet.'), !dawn && el('mw-goodnight', pagerFace(GOODNIGHT)), share(run.seed))),
