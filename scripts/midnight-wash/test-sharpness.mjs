@@ -1,4 +1,4 @@
-// Does the game lower its resolution when that helps, and only then? Pretends to be six graphics cards.
+// Does the game lower its resolution when that helps, and only then? Pretends to be ten graphics cards.
 //   node scripts/midnight-wash/test-sharpness.mjs
 import { build } from 'vite';
 import { fileURLToPath } from 'node:url';
@@ -14,4 +14,5 @@ card('good phone', 2, 60, K(9), (v, l) => v === 2 && l.length === 1); card('good
 card('good phone, hitches', 2, 60, K(9), (v, l) => l.length === 1, 30); card('tired phone', 2, 60, K(28), (v) => v < 2 && v >= 1);
 card('old phone', 2, 60, K(60), (v) => v >= 0.8 && v < 1.3); card('slow processor, fast card', 2, 60, () => 24, (v, l) => v === 2 && l.length <= 5);
 card('gets warm after a minute', 2, 60, (q, t) => K(t > 60 ? 26 : 9)(q), (v) => v < 2 && v >= 1); card('old laptop', 1, 60, (q) => 4 + 26 * q * q, (v) => v < 1 && v >= 0.6);
+card('no graphics card', 2, 60, K(700), (v) => v < 1); card('good phone, other windows', 2, 60, (q, t) => (t % 5 < 0.9 ? 400 : 9), (v) => v === 2);
 console.table(rows); if (bad.length) { console.log('Wrong: ' + bad.join(', ')); process.exit(1); } console.log('Pixels go only where that helps.');

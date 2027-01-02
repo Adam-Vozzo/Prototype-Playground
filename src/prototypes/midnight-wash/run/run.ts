@@ -329,6 +329,7 @@ export class Run {
       run.parts = [...k.parts]; run.got = [...k.got]; run.beaten = [...k.beaten]; run.lostTo = [...k.lostTo]; run.metNow = [...k.metNow]; run.weak = new Set(k.weak); run.buffs = [...k.buffs];
       run.cash = k.cash; run.row = k.row; run.near = k.near; run.bestChain = k.bestChain; run.hits = k.hits; run.km = k.km; run.delivered = k.delivered; run.earned = k.earned; run.legsDone = k.legsDone; run.seconds = k.seconds; run.trail = trail;
       run.saved = k.saved === true;
+      if (![...Object.values(run.stats()), ...Object.values(run.mods())].every((v) => typeof v !== 'number' || Number.isFinite(v))) return null;
       if (k.raced) run.raced = here.rival ?? '';
       run.plan = { first: k.raced ? { ...here, rival: undefined } : here, after: (id) => run.night.after(id) };
       return run;

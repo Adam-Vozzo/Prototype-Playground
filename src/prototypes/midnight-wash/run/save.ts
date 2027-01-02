@@ -44,12 +44,21 @@ export function tidy(raw: unknown): Save {
   a.set = { music: num(set.music, 0.7, 0, 1), sound: num(set.sound, 0.8, 0, 1), shake: set.shake !== false, units: set.units === 'mph' ? 'mph' : 'kmh', steer: num(set.steer, 1, 0.6, 1.6), auto: set.auto === true };
   return a;
 }
-export function load(): Save { try { return tidy(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return fresh(); } }
-export function store(s: Save): void { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window: the night still happens */ } }
+/** What this tab last read or wrote, to tell when another one has written since. */
+let mine: string | null = null;
+export function load(): Save { try { return tidy(JSON.parse((mine = localStorage.getItem(KEY)) ?? 'null')); } catch { return fresh(); } }
+export function store(s: Save): void { try { const w = JSON.stringify(s); localStorage.setItem(KEY, w); mine = w; } catch { /* private window: the night still happens */ } }
+/** Brings `s` up to date if the game's open in another tab too and that one has saved since. True if it had. */
+export function catchUp(s: Save): boolean {
+  try { const w = localStorage.getItem(KEY); if (!w || w === mine) return false; const { set, ...rest } = tidy(JSON.parse(w)); mine = w; Object.assign(s, rest); Object.assign(s.set, set); return true; } catch { return false; }
+}
 
 /** A night put down at a fork. Kept apart from the book: it's thrown away the moment the night ends. */
-export function stashed(): unknown { try { return JSON.parse(localStorage.getItem(`${KEY}-tonight`) ?? 'null'); } catch { return null; } }
-export function stash(k: unknown): void { try { if (k) localStorage.setItem(`${KEY}-tonight`, JSON.stringify(k)); else localStorage.removeItem(`${KEY}-tonight`); } catch { /* the night still happens */ } }
+export function stashed(): unknown { try { return JSON.parse((night = localStorage.getItem(`${KEY}-tonight`)) ?? 'null'); } catch { return null; } }
+export function stash(k: unknown): void { try { const w = k ? JSON.stringify(k) : null; if (w) localStorage.setItem(`${KEY}-tonight`, w); else localStorage.removeItem(`${KEY}-tonight`); night = w; } catch { /* the night still happens */ } }
+let night: string | null = null;
+/** Another tab has put a night down, or finished it. */
+export function moved(): boolean { try { return localStorage.getItem(`${KEY}-tonight`) !== night; } catch { return false; } }
 
 /** What's gone wrong since: small, so it can be written often. */
 export function stashedWorn(): unknown { try { return JSON.parse(localStorage.getItem(`${KEY}-worn`) ?? 'null'); } catch { return null; } }

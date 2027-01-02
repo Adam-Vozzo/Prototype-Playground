@@ -73,7 +73,7 @@ export class Ui {
     if (next) { this.root.insertBefore(next, this.row.root); if (focus) this.focus(next); }
   }
   /** With keys or a pad the main button has the focus; otherwise the page does, and nothing's ringed until you press something. */
-  private focus(p: HTMLElement): void { p.tabIndex = -1; (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
+  private focus(p: HTMLElement): void { p.tabIndex = -1; if (!p.ariaLabel) { const t = p.querySelector('h1, h2'); p.setAttribute('role', 'group'); p.ariaLabel = t?.ariaLabel ?? t?.textContent ?? ''; } (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
   /** A page on top of whatever's there. */
   private cover(p: HTMLElement): void { const under = this.over; this.overs.push({ page: p, back: document.activeElement }); const below = under ?? this.page; if (below) { below.inert = true; below.classList.add('is-under'); } this.root.insertBefore(p, this.wipe); this.focus(p); }
   /** Takes the top one off and goes back to where you were on the one below. */
@@ -102,7 +102,7 @@ export class Ui {
   }
   /** Menus with a gamepad. Per frame. */
   menu(dt: number): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected); if (!pad) return;
+    const pad = this.hands.input?.gamepad(); if (!pad) return;
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;

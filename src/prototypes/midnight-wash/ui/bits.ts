@@ -36,6 +36,12 @@ const KEYS: Record<InputMode, Record<Act, string>> = {
   pad: { go: 'RT', steer: 'Left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'LT', look: 'Right stick' },
   touch: { go: 'Gas pedal', steer: 'Left thumb', boost: 'Gas, past the top', flash: 'Headlamp', slide: 'Brake, past the top', brake: 'Brake pedal', look: 'Mirror' },
 };
+/** Where W, A, S and D are, other letters may be: on a French keyboard, Z, Q, S and D. Calls them what's printed on them, in browsers that know. */
+export async function nameKeys(): Promise<void> {
+  const board = (navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<ReadonlyMap<string, string>> } }).keyboard, map = await board?.getLayoutMap?.().catch(() => null); if (!map) return;
+  const name = (code: string, or: string): string => { const k = map.get(code); return k && /^\p{L}$/u.test(k) ? k.toUpperCase() : or; };
+  Object.assign(KEYS.keys, { go: name('KeyW', 'W'), steer: `${name('KeyA', 'A')} ${name('KeyD', 'D')}`, flash: name('KeyF', 'F'), brake: name('KeyS', 'S'), look: name('KeyC', 'C') });
+}
 export const press = (m: InputMode, a: Act): HTMLElement => h('kbd', { class: 'mw-key' }, KEYS[m][a]);
 
 /** Sets text only when it changes, so a still HUD costs nothing. */

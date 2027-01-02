@@ -80,6 +80,7 @@ export async function keepAwake(signal: AbortSignal): Promise<void> {
   const acquire = async () => {
     try {
       if (!signal.aborted && document.visibilityState === 'visible') sentinel = await wl.request('screen');
+      if (signal.aborted) await sentinel?.release(); // aborted while it was being asked for
     } catch {
       /* not allowed right now */
     }

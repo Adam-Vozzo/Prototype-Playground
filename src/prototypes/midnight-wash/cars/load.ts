@@ -32,15 +32,29 @@ export interface CarInfo {
 interface Pack { slots: [string, number, number, number, number, number][]; cars: Record<string, CarInfo>; base: number; buf: ArrayBuffer }
 
 let pack: Pack | null = null, loading: Promise<void> | null = null;
-export function load(): Promise<void> {
+/** Milliseconds without a single byte before it's given up. */
+const STALL = 20000;
+let heard: (share: number) => void = () => {};
+/** The file, saying as it comes how much of it has. */
+async function download(): Promise<ArrayBuffer> {
+  const ac = new AbortController(); let late = 0; const wait = (): void => { clearTimeout(late); late = window.setTimeout(() => ac.abort(new Error('cars.bin: stalled')), STALL); }; wait();
+  try {
+    const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error(`cars.bin: ${r.status}`);
+    const all = Number(r.headers.get('content-length')) || 0, from = r.body?.getReader(); if (!from) return await r.arrayBuffer();
+    const bits: Uint8Array<ArrayBuffer>[] = []; let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; wait(); bits.push(value); n += value.length; if (all) heard(Math.min(1, n / all)); }
+    return await new Blob(bits).arrayBuffer();
+  } finally { clearTimeout(late); }
+}
+/** `on` hears how much has come, 0 to 1. After a failure it can be asked again. */
+export function load(on?: (share: number) => void): Promise<void> {
+  if (on) heard = on;
   return (loading ??= (async () => {
-    const r = await fetch(url); if (!r.ok) { loading = null; throw new Error(`cars.bin: ${r.status}`); }
-    let buf = await r.arrayBuffer();
+    let buf = await download();
     // Packed with gzip, unless a server has already unpacked it on the way.
     if (new Uint8Array(buf, 0, 2)[0] === 0x1f && new Uint8Array(buf, 0, 2)[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Omit<Pack, 'base' | 'buf'>;
     pack = { ...head, base: 4 + n, buf };
-  })());
+  })().catch((e: unknown) => { loading = null; throw e; }));
 }
 export const info = (id: string): CarInfo | undefined => pack?.cars[id];
 
