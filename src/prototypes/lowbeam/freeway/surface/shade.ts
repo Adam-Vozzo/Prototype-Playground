@@ -1,11 +1,17 @@
 import * as T from 'three';
 import { frameCount } from './atlas.ts';
+import { stockGLSL } from './stock.ts';
+import { asphaltStock } from './asphalt-stock.ts';
+import { vergeRelief } from './verge-relief.ts';
+import { boreRelief } from './bore-relief.ts';
+import { highwayLight } from './highway-light.ts';
+import { highwayPlates } from './highway-plates.ts';
 import { lowBeamShader } from './low-beams.ts';
 import { tailLights } from './tail.ts';
 import { smooth } from '../../route.ts';
 import { nightGLSL } from '../view.ts';
 import { filtering,roadBeam,roadFragment,roadVertex,slabShader } from './paint.ts';
-import { lampHeight, overhang, tubeHeight, tubeOverhang, tubePitch, type Field } from './plan.ts';
+import { lampHeight, overhang, tubeHeight, tubeOverhang, type Field } from './plan.ts';
 
 const address=/* glsl */`
 attribute vec4 stamp;
@@ -17,9 +23,10 @@ ivec2 locate(float row){
 vec4 load(ivec2 at,int n){return texelFetch(frames,at+ivec2(n,0),0);}
 `;
 
-const vary=/* glsl */`
-varying vec3 P;
-varying vec2 fitting;
+const vary=stockGLSL+/* glsl */`
+uniform vec3 eyeTail;
+varying vec4 fitting;
+varying vec3 relative;
 varying vec4 localData,coat;
 varying vec3 light,above;
 varying float district;
@@ -29,167 +36,239 @@ const vertexShader=vary+address+/* glsl */`
 attribute vec4 ink;
 attribute float anchor;
 void main(){
-  bool sweep=stamp.x!=stamp.y;
+  bool seated=stamp.y<0.;
+  bool sweep=!seated && stamp.x!=stamp.y;
   float z=sweep?0.:stamp.w*position.z;
   ivec2 pos=locate(sweep&&position.z>.5?stamp.y:stamp.x);
   vec4 base=load(pos,0), r=load(pos,1), u=load(pos,2);
   float side=stamp.z*anchor;
   float x=stamp.z*position.x+side*(r.w-(side<0.?min(u.w,0.):0.));
-  P=base.xyz+r.xyz*x+u.xyz*position.y+z*cross(u.xyz,r.xyz);
+  if(seated){
+    // Stations carry the two slopes at a break. At a separately
+    // surveyed mast the first slot instead holds the chord correction.
+    // It applies at the foot only, preserving the surveyed glass.
+    bool mast=stamp.y < -6.;
+    float seat=mast ? 1.-smoothstep(.747,1.416,position.y) : 1.;
+    float grade=(position.z<0. && !mast?stamp.y+4.:stamp.w)*seat;
+    z=position.z*inversesqrt(1.+grade*grade);
+    x+=side*(grade*z+(mast?(stamp.y+8.)*seat:0.));
+  }
+  // Subtract the eye before adding millimetre-scale detail. At a
+  // distant service bay, a world-space sum can swallow an entire bevel.
+  vec3 offset=r.xyz*x+u.xyz*position.y+z*cross(u.xyz,r.xyz);
+  relative=(base.xyz-cameraPosition)-eyeTail+offset;
   localData=vec4(x,position.y,base.w+z,max(u.w,0.));
+  #ifdef WOVEN_WIRE
+    // Four metres contain 39 diamonds. Remove whole periods at the
+    // start of the panel so interpolation retains sub-wire precision.
+    float start=load(locate(stamp.x),0).w;
+    localData.z=base.w-4.*floor(start*.25);
+  #endif
   // The local coordinate follows the gutter as a service bay widens.
   // Swept rails count supports, even on non-uniform pours.
-  fitting=vec2(position.x,sweep?float(pos.x/8):-1.);
+  fitting=vec4(position.x,sweep?float(pos.x/8):-1.,position.z,stamp.z);
   coat=ink;
+  if(ink.w==legendStock && stamp.z>0.)coat.r=ink.b;
   vec4 key=load(pos,stamp.z<0.?3:4);
   light=key.rgb;district=key.a;
   vec4 highLight=load(pos,stamp.z<0.?5:6);
   above=highLight.rgb;
   tube=vec4(cross(u.xyz,r.xyz),highLight.a);
-  if(ink.w==5.) coat.rgb*=load(pos,7).rgb;
-  gl_Position=projectionMatrix*(modelViewMatrix*vec4(P,1.));
+  if(ink.w==glassStock) coat.rgb*=load(pos,7).rgb;
+  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*relative,1.);
 }
 `;
 
-const fragmentShader=vary+nightGLSL+roadBeam+filtering+lowBeamShader+slabShader+/* glsl */`
-uniform sampler2D grain;
+const fragmentShader=vary+nightGLSL+roadBeam+filtering+lowBeamShader+slabShader+
+  vergeRelief+boreRelief+highwayLight+/* glsl */`
+uniform sampler2D grain,plates;
+uniform highp sampler2DArray chippings;
 uniform float wet;
+
 void main(){
+  vec3 P=cameraPosition+(relative+eyeTail);
   float x=localData.x,y=localData.y,s=localData.z,inside=localData.w;
-  float mat=coat.a;
-  vec3 eye=cameraPosition-P;
-  float dist=length(eye);
-  vec3 view=eye/max(.001,dist);
-  vec3 n=normalize(cross(dFdx(P),dFdy(P)));
-  float side=1.-U(dot(n,view));
-  float up=U(.58+.39*n.y-.24*n.z);
-  vec2 metre=vec2(s,y+x*.17);
-  vec2 px=clamp(fwidth(metre)*.62,.0007,.9);
-  vec2 dp=clamp(fwidth(fitting)*.6,.0006,.75);
-  vec3 dust=texture2D(grain,metre*vec2(.118,.104)).rgb;
-  vec3 drip=texture2D(grain,metre*vec2(.465,.024)).rgb;
-  if(mat>8.5){
-    vec2 q=vec2(x,s);
-    gl_FragColor=vec4(freewayFog(slabFinish(q,max(fwidth(q)*.64,.001),dust.r),P),1.);
+  float stock=floor(coat.a+.5);
+  float dist=length(relative);
+  vec3 view=-relative/max(.001,dist);
+  // Differentiating the camera-relative position retains fine relief
+  // far from the world origin. Use the dominant plane on end returns.
+  vec3 face=cross(dFdx(relative),dFdy(relative));
+  vec3 n=face*inversesqrt(max(1.e-28,dot(face,face)));
+  vec3 across=normalize(cross(tube.xyz,vec3(0.,1.,0.)));
+  vec3 up=cross(across,tube.xyz);
+  bool end=abs(dot(n,tube.xyz))>.748;
+  bool top=abs(dot(n,up))>.72;
+  vec2 uv=vec2(end?x:s,top?abs(x):y);
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  vec2 px=clamp((abs(dx)+abs(dy))*.61,.00065,1.);
+  vec3 dp=clamp(fwidth(fitting.xyz)*.6,.0006,.75);
+  vec2 localPx=max(fwidth(vec2(s,y))*.6,.0006);
+  vec2 printDx=dFdx(coat.xy),printDy=dFdy(coat.xy);
+  if(stock==glassStock){
+    vec3 src=diffuser(coat.rgb,fitting.xz,dp.xz,y>7.);
+    gl_FragColor=vec4(freewayFog(src,P),1.);
     return;
   }
-  vec3 pigment=coat.rgb;
-  vec3 head=deckBeam(P)*smoothstep(-.24,0.,y);
+  vec2 origin=vec2(.317*fitting.w,.269*district);
+  vec3 dust=textureGrad(grain,uv*.126+origin,dx*.126,dy*.126).rgb;
+  if(stock==soffitStock){
+    gl_FragColor=vec4(freewayFog(slabFinish(vec2(x,s),px.yx,dust.r),P),1.);
+    return;
+  }
+  // Large stains, narrow runs and a mip-filtered bed of aggregate.
+  // For zinc and ceramic only a small fraction of the grain transfers
+  // through the coating. The telephoto view gets a neutral mean.
+  vec2 scale=vec2(.431,.037);
+  vec3 run=vec3(.5);
+  if(dist<57.){
+    vec2 footprint=px*scale;
+    float mip=log2(738.*max(footprint.x,footprint.y));
+    vec3 trace=textureLod(grain,uv*scale+origin+.242,mip).rgb;
+    run+= (trace-.5)*(1.-smoothstep(34.,57.,dist));
+  }
+  float closeUp=1.-smoothstep(12.,detail>.5?38.:23.,dist);
+  closeUp*=1.-smoothstep(.01,.044,max(px.x,px.y));
+  vec4 grit=vec4(0.,0.,.5,.5);
+  if(closeUp>0.){
+    float chipScale=stock==castingStock||stock==concreteStock||stock==crownStock?1.21:1.94;
+    grit+=closeUp*(textureGrad(chippings,vec3(uv*chipScale+origin,0.),dx*chipScale,dy*chipScale)
+                   -vec4(.5,.5,.47,.522));
+  }
+  float film=wet*(1.-inside)*(.59+.41*smoothstep(.39,.57,run.g+.21*(dust.g-.5)));
+  vec3 head=vec3(0.),traffic=vec3(0.);
+  if(y>-.24)head=deckBeam(P)*smoothstep(-.24,0.,y);
   if(litCars>0 && dist<120. && y<1.5 && y>-.07){
     vec3 unused;
-    head+=passingLight(P,0.,0.,0.,unused)*.61*smoothstep(-.07,.08,y)*(1.-smoothstep(88.,120.,dist));
+    traffic=passingLight(P,0.,0.,0.,unused)*.61*smoothstep(-.07,.08,y)*(1.-smoothstep(88.,120.,dist));
   }
-  vec3 ambient=mix(vec3(.038,.055,.096),vec3(.017,.019,.031),inside);
-  float height=smoothstep(.6,4.6,y);
-  vec3 key=mix(light,above,height);
-  vec3 bounce=vec3(0.);
-  float rough=.79+(dust.r-.5)*.28+dust.g*.29;
-  float shine=.066;
-  float joint=strip(cell(s,5.98),.016,px.x);
-  if(mat<.5){
-    float wetLine=exp(-7.3*abs(y-.206));
-    float dirt=smoothstep(.48,.85,drip.g)*(.25+.67*wetLine);
-    // Small runnels under a post, round shutter ties in the casting.
-    float tie=strip(length(vec2(cell(s-1.38,3.),y-.411)),.031,max(px.x,px.y));
-    float stain=strip(cell(fitting.y,1.)+.056*(dust.g-.5),.041,dp.y+.037);
-    stain*=step(0.,fitting.y)*(.36+.86*drip.b);
-    float lip=strip(y-.213,.007+.018*dust.g,px.y+.017)*(.29+drip.g);
-    float underRail=strip(y-.637,.046,.086);
-    rough*=clamp(1.-.39*joint-.52*tie-.19*wetLine-.59*dirt-.16*lip
-                  -.32*underRail-.28*stain*strip(y-.515,.153,.16),.29,1.);
-    rough*=.65+.35*smoothstep(.0,.48,y);
-    if(y<0.) key*=.12;
-  }else if(mat<1.5){
-    // Break up the reflection at a rolled edge. Upper zinc faces see
-    // the lamp row, the lower returns see the dark deck.
-    float crown=smoothstep(.31,.97,n.y);
-    float run=step(0.,fitting.y)*(strip(y-.734,.005,px.y)+strip(y-.846,.005,px.y));
-    rough=(.66+.25*dust.g+.13*drip.r)*(.75+.56*up);
-    rough*=1.-.19*joint;
-    shine=.21+.19*up;
-    bounce+=key*(.018+.098*wet)*(.72+.48*dust.g)*(.91*crown+.43*run);
-  }else if(mat<2.5){
-    // Tiles vary slightly by batch. Keep the grout integrated when a
-    // whole tile falls inside a single pixel at the vanishing point.
-    vec2 q=vec2(s,y-.11), grid=vec2(.47,.236);
-    float vertical=strip(cell(q.x,grid.x),.0043,px.x);
-    float horizontal=strip(cell(q.y,grid.y),.0036,px.y);
-    float grout=max(vertical,horizontal);
-    float detail=1.-smoothstep(.075,.27,px.x);
-    float piece=fract(29.81*fract(dot(floor(q/grid),vec2(.5267,.1211))));
-    float film=smoothstep(.38,.83,drip.g)*(.28+.72*(1.-smoothstep(.87,2.54,y)));
-    float shoulder=strip(y-1.18,.12,.28)+strip(y-3.93,.13,.28);
-    rough*=.92+.156*piece*detail-.56*grout-.39*film-.17*joint-.19*shoulder;
-    vec3 band=district>1.5?vec3(.052,.33,.19):district>.5?vec3(.82,.233,.053):vec3(.034,.392,.424);
-    float stripe=district>1.5 ? strip(y-1.658,.165,px.y)+strip(y-2.047,.096,px.y)
-                              : strip(y-1.997,.351,px.y)+strip(y-2.533,.056,px.y);
-    pigment=mix(pigment,band,U(stripe));
-    bounce+=band*exp(-abs(y-2.)*2.25)*(.048+.14*key);
-    // Glazed wall tile mirrors a softened, broken image of the nearest
-    // light row. Intersect that plane 1.582 m inboard of the tile.
-    float span=1.582/max(.085,dot(view,n));
-    vec3 ray=reflect(-view,n)*span;
-    float phase=tube.w+dot(ray,tube.xyz)/${tubePitch};
-    float glint=strip(cell(phase,1.),.139,.066+span*.011)
-               *strip(y+ray.y-${tubeHeight},.47,.487+span*.091);
-    float glaze=glint*(1.-.92*grout)*(.38+.72*dust.r-.21*film)*(1.-smoothstep(9.,18.,span));
-    bounce+=glaze*above*(.025+.068*wet);
-    shine=.337;
-    rough*=.71+.29*smoothstep(1.11,1.67,y);
-    rough*=1.-.44*strip(y-3.838,.086,.215);
-  }else if(mat<3.5){
-    float louvre=strip(cell(s,.142),.023,px.x);
-    rough*=.62+.73*louvre;
-    shine=.16;
-  }else if(mat<4.5){
-    float orange=step(0.,x);
-    float dye=step(.8,pigment.g);
-    pigment=mix(pigment,vec3(1.,.205,.062),orange*(1.-dye)*step(y,.9));
-    bounce=pigment*(.72+1.94*head.r+.43*light);
-    shine=.36;
-  }else if(mat<5.5){
-    gl_FragColor=vec4(freewayFog(pigment*(y>7.?11.7:5.3),P),1.);
-    return;
-  }else if(mat<6.5){
+  vec3 band=courseColour()*(1.-smoothstep(.39,3.85,abs(y-2.)));
+  vec3 emission=vec3(0.);
+  Finish f=Finish(coat.rgb,vec2(0.),.79,.078,1.);
+  if(stock==castingStock){
+    float seat=cell(fitting.y,1.)*2.64;
+    precast(f,s,y,seat,localPx,dust,run,grit,film,closeUp);
+  }else if(stock==crownStock){
+    ceiling(f,s,abs(x),y,px,dust,run,grit);
+  }else if(stock==concreteStock){
+    // Crown and portal pours. Dark seams span the full cross-section.
+    float cut=cell(uv.x,5.98);
+    f.occlusion=1.-.4*strip(cut,.021,px.x);
+    f.paint*=.89+.37*(dust.g-.5)+.58*(grit.b-.5)+.17*(dust.r-.5);
+    f.paint*=1.-.37*smoothstep(.42,.82,run.g)*(.5+run.r);
+    f.slope=grit.rg*.182;
+    f.slope.x-=.25*rebate(cut,.022,.014,px.x);
+    f.roughness-=.25*film;
+  }else if(stock==tileStock){
+    ceramics(f,vec2(s,y),localPx,dust,run,grit);
+  }else if(stock==grateStock){
+    float louvre=strip(cell(s,.142),.023,localPx.x);
+    f.occlusion=.49+.72*louvre;
+    f.slope.x+=.52*rebate(cell(s,.142),.024,.013,localPx.x);
+    f.gloss=.22*louvre;
+    f.roughness=.47;
+  }else if(stock==fastenerStock){
+    vec2 stampPx=(abs(printDx)+abs(printDy))*.6;
+    boltCap(f,coat.xy,coat.b,max(stampPx.x,stampPx.y),grit,dust,film);
+  }else if(stock==studStock || stock==lensStock || stock==pilotStock){
+    float orange=step(0.,x)*(1.-step(.8,f.paint.g))*step(y,.9);
+    f.paint=mix(f.paint,vec3(1.,.205,.062),orange);
+    float returnLight=.72+1.94*head.r+traffic.r;
+    if(stock==lensStock){
+      vec2 eye=vec2(fitting.x-.0375,y-.5475);
+      vec2 corner=abs(eye)-vec2(.04,.032);
+      float gap=length(max(corner,0.))+min(max(corner.x,corner.y),0.);
+      float pixel=max(dp.x,localPx.y);
+      float aperture=strip(max(0.,gap),.011,pixel);
+      float lip=strip(gap-.012,.0022,pixel);
+      float facets=strip(cell(eye.x+eye.y,.009),.0017,dp.x+localPx.y);
+      facets+=strip(cell(eye.x-eye.y,.009),.0017,dp.x+localPx.y);
+      returnLight*=aperture*(.46+.4*facets+.16*dust.r);
+      f.slope=eye*(aperture*3.9-lip*12.);
+      f.paint=mix(vec3(.029,.035,.039)+.37*lip,f.paint,aperture);
+    }else if(stock==pilotStock){
+      vec2 uv=vec2(fitting.z-.527,y-2.306);
+      float r=length(uv);
+      f.slope=uv*9.7;
+      float lit=strip(r,.051,dp.z);
+      float rings=strip(cell(r,.012),.003,max(dp.z,localPx.y));
+      returnLight*=.26+.84*lit+.33*rings;
+      f.paint+=vec3(.52,.297,.18)*strip(length(uv-vec2(.019,.032)),.013,max(dp.z,localPx.y));
+    }
+    emission=f.paint*(returnLight+.31*light);
+    f.roughness=.19;
+    f.gloss=.36;
+  }else if(stock==cautionStock){
     float h=strip(cell(y+abs(x)*.97,.438),.113,px.y);
-    pigment=mix(vec3(.021,.018,.014),pigment,h);
-    bounce+=pigment*(.23+1.17*head);
-    shine=.24;
-  }else if(mat<7.5){
-    float along=cell(s-4.5,9.),across=fitting.x+.136;
-    float rim=strip(along,.545,px.x)*strip(across,.106,dp.x);
-    float well=strip(along,.498,px.x)*strip(across,.081,dp.x);
-    float bars=strip(cell(along,.071),.013,px.x);
-    float rib=strip(across,.007,dp.x);
-    float strap=strip(abs(along)-.517,.012,px.x);
-    float iron=well*max(bars,rib)+rim*strap;
-    rough*=.53+.21*rim-.69*well+.57*iron;
-    shine=.098+.21*iron-.081*well;
-  }else shine=.26;
-
-  float vertical=smoothstep(4.42,6.27,y);
-  key*=1.-inside*.83*vertical;
-  key*=1.-.82*smoothstep(1.41,7.2,y)*(1.-inside);
-  vec3 lightSum=ambient*up+key*(.31+.33*up)+head*.94;
-  vec3 rgb=pigment*max(.085,rough)*max(vec3(.003),lightSum)+bounce;
-  vec3 reflection=reflect(-view,n);
-  vec3 sky=ambient*(.29+.99*max(0.,reflection.y));
-  float fresnel=side*side;
-  rgb+=shine*(.18+.84*wet)*(.15+.87*fresnel)*(sky+key*(.13+.17*drip.g));
-  gl_FragColor=vec4(freewayFog(rgb,P),1.);
+    f.paint=mix(vec3(.021,.018,.014),f.paint,h);
+    emission=f.paint*(.23+1.17*(head+traffic));
+    f.gloss=.39;f.roughness=.36;
+  }else if(stock==drainStock){
+    vec2 gaze=vec2(dot(view,tube.xyz),dot(view,across)*fitting.w)/max(.21,dot(view,up));
+    gutter(f,vec2(s,fitting.x),vec2(localPx.x,dp.x),gaze,grit,film);
+  }else if(stock==gasketStock){
+    f.gloss=.04;
+    f.occlusion=.67;
+  }else if(stock==windingStock){
+    hose(f,vec2(fitting.z+.324,y-2.063),max(dp.z,localPx.y),dust);
+  }else if(stock==legendStock){
+    f.paint=textureGrad(plates,coat.xy,printDx,printDy).rgb*(.93+.12*dust.r);
+    f.roughness=.24+.19*run.g;
+    f.gloss=.4;
+    emission=f.paint*(.096+.16*head);
+  }else{
+    rolledSteel(f,stock,s,y,px,dp,dust,run,grit,film,closeUp);
+    if(stock==enamelStock){
+      lacquer(f,vec2(fitting.z,y),max(dp.z,localPx.y),dust,grit);
+    }
+  }
+  vec3 axis=end?across:tube.xyz;
+  vec3 tangent=normalize(axis-n*dot(n,axis));
+  vec3 bitangent=cross(n,tangent);
+  bitangent*=sign(dot(bitangent,top?across*fitting.w:up));
+  vec3 normal=normalize(n+tangent*f.slope.x+bitangent*f.slope.y);
+  vec3 rgb=roadLight(f,normal,view,head,traffic,band,up,across,y,inside,dist,film);
+  gl_FragColor=vec4(freewayFog(rgb+emission,P),1.);
 }
 `;
 
 const netFragment=vary+nightGLSL+roadBeam+filtering+/* glsl */`
+uniform float wet;
 void main(){
+  vec3 P=cameraPosition+(relative+eyeTail);
   vec2 uv=vec2(localData.z,localData.y);
   vec2 q=vec2(uv.x+uv.y,uv.x-uv.y)*9.75;
   vec2 px=max(fwidth(q)*.57,.001);
-  float coverage=max(strip(cell(q.x,1.),.038,px.x),strip(cell(q.y,1.),.038,px.y));
+  vec2 wire=fract(q+.5)-.5;
+  float coverage=max(strip(wire.x,.038,px.x),strip(wire.y,.038,px.y));
   float avg=smoothstep(.33,.98,max(px.x,px.y));
-  float alpha=mix(coverage*.87,.091,avg);
-  alpha*=1.-smoothstep(155.,306.,distance(cameraPosition,P));
-  vec3 rgb=coat.rgb*(light*.54+vec3(.083,.116,.163)+deckBeam(P)*.62);
+  float alpha=mix(coverage*.924,.091,avg);
+  // Alternate the crossing strand. Only resolve the glint on the
+  // drawn side of a wire when its diameter spans more than one pixel.
+  float over=mod(floor(q.x+.5)+floor(q.y+.5),2.);
+  float along=abs(wire.x)<abs(wire.y)?wire.x:-wire.y;
+  float crossing=strip(wire.x,.072,px.x)*strip(wire.y,.072,px.y);
+  float shoulder=1.-smoothstep(.027,.092,max(px.x,px.y));
+  float shine=strip(along-.016,.009,max(px.x,px.y))*shoulder;
+  float link=1.+.54*shoulder*clamp(along*22.,-.9,.9)+(over-.68)*.47*crossing*shoulder;
+  float edge=1.-.37*strip(uv.y-1.086,.038,.109)-.34*strip(uv.y-2.443,.044,.08);
+  vec3 key=light*.59+vec3(.077,.111,.164)+deckBeam(P)*.62;
+  vec3 rgb=coat.rgb*key*edge*link;
+  rgb+=shine*(.37+.72*wet)*(vec3(.078,.139,.19)+light*.45);
+  // Tension wire below the top cap. The short return clips hold the
+  // mesh at both ends of the bay. Their widths integrate with distance.
+  float end=cell(fitting.z,1.);
+  vec2 d=max(.61*fwidth(vec2(fitting.z,uv.y)),.0001);
+  float support=strip(uv.y-2.398,.0045,d.y)+strip(uv.y-1.152,.0045,d.y);
+  vec2 tab=vec2(abs(end)*5.3,cell(uv.y-1.196,.604));
+  float close=max(d.x*5.3,d.y);
+  float clip=strip(max(0.,tab.x-.096),.024,d.x*5.3)*strip(tab.y,.018,d.y);
+  float strap=max(clip,support)*(1.-avg);
+  float curl=strip(tab.x-.108,.004,d.x*5.3);
+  float pin=strip(length(vec2(tab.x-.093,tab.y)),.006,close);
+  float crease=strip(tab.y-.013,.004,d.y);
+  rgb=mix(rgb,key*vec3(.253,.272,.286)*(1.+.52*crease-.67*curl-.74*pin),strap);
+  alpha=max(alpha,strap)*(1.-smoothstep(155.,306.,length(relative)));
   gl_FragColor=vec4(freewayFog(rgb,P),alpha);
 }
 `;
@@ -236,6 +315,9 @@ export function createFinishes(grain:T.Texture) {
   const traffic=tailLights();
   const uniforms={
     ...traffic.uniforms,
+    chippings:{value:asphaltStock()},
+    plates:{value:highwayPlates()},
+    eyeTail:{value:new T.Vector3()},
     frames:{value:null as T.Texture|null},grain:{value:grain},wet:{value:0},detail:{value:1},
     lampPos:{value:new T.Vector3()},lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},high:{value:0},
     stored:{value:[new T.Vector4(),new T.Vector4()]},storedDir:{value:[new T.Vector3(),new T.Vector3()]},
@@ -245,8 +327,15 @@ export function createFinishes(grain:T.Texture) {
   const common={uniforms,toneMapped:false};
   const asphalt=new T.ShaderMaterial({...common,vertexShader:roadVertex,fragmentShader:roadFragment});
   const metal=new T.ShaderMaterial({...common,vertexShader,fragmentShader,side:T.DoubleSide});
-  const wire=new T.ShaderMaterial({...common,vertexShader,fragmentShader:netFragment,side:T.DoubleSide,
+  const wire=new T.ShaderMaterial({...common,vertexShader,fragmentShader:netFragment,defines:{WOVEN_WIRE:1},side:T.DoubleSide,
     transparent:true,depthWrite:false,forceSinglePass:true});
+  // Three uploads cameraPosition as single-precision floats. Keep the
+  // remainder per view, including mirrors, to avoid a small visible step
+  // on the mesh and its fixings several kilometres from the origin.
+  metal.onBeforeRender=wire.onBeforeRender=(_renderer,_scene,camera)=>{
+    const e=camera.matrixWorld.elements;
+    uniforms.eyeTail.value.set(e[12]-Math.fround(e[12]),e[13]-Math.fround(e[13]),e[14]-Math.fround(e[14]));
+  };
   const halo=new T.ShaderMaterial({...common,vertexShader:haloVertex,fragmentShader:haloFragment,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending});
 
@@ -284,6 +373,8 @@ export function createFinishes(grain:T.Texture) {
   }
   return {asphalt,metal,halo,wire,uniforms,reflections,setFleet:traffic.setFleet,dispose() {
     asphalt.dispose();metal.dispose();halo.dispose();wire.dispose();
+    uniforms.chippings.value.dispose();
+    uniforms.plates.value.dispose();
     uniforms.frames.value=null;
   }};
 }
