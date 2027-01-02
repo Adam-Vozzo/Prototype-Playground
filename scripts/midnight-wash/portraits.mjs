@@ -23,7 +23,7 @@ await withPage({}, async (page) => {
   const names = await page.evaluate(async (v) => { const m = await import('/src/prototypes/midnight-wash/dev/portraits.ts'); window.looks = [...m.everyone(), ...m.bodies().map((id) => ({ name: `shadow-${id}`, look: { id }, shadow: true }))]; window.paint = await m.studio(v); return window.looks.map((l) => l.name); }, view);
   for (const name of names) {
     if (args.length && !args.includes(name)) continue;
-    const raw = Buffer.from(await page.evaluate((n) => { const l = window.looks.find((l) => l.name === n), px = window.paint(l.look, l.shadow); let s = ''; for (let i = 0; i < px.length; i += 32768) s += String.fromCharCode(...px.subarray(i, i + 32768)); return btoa(s); }, name), 'base64');
+    const raw = Buffer.from(await page.evaluate(async (n) => { const l = window.looks.find((l) => l.name === n), px = await window.paint(l.look, l.shadow); let s = ''; for (let i = 0; i < px.length; i += 32768) s += String.fromCharCode(...px.subarray(i, i + 32768)); return btoa(s); }, name), 'base64');
     const file = join(out, `${name}.${png ? 'png' : 'webp'}`); execFileSync('python3', ['-c', SAVE, String(W), String(H), file, quality, name.startsWith('shadow') ? 'small' : ''], { input: raw });
     total += statSync(file).size; n++;
   }

@@ -394,6 +394,13 @@ vec4 livery(inout int part) {
   c.rgb /= c.a; if (back && c.a > 0.5) part = 0; return vec4(pw(c.r, 2.2), pw(c.g, 2.2), pw(c.b, 2.2), c.a);
 }
 #endif
+/** Bodywork is watercolour like everything round it: deeper where the wash pooled, thinner where it ran off, and here and there the edge of a second coat. p: where on the car, in metres. The painted graphics (dev/art/wet.ts) dry the same way. */
+vec3 washed(vec3 t, vec3 p, float k) {
+  vec2 q = vec2(p.z + p.x * 0.4, p.y * 1.15 + abs(p.x) * 0.7); float grit = vnoise(q * 15.0), n = (vnoise(q * vec2(1.7, 2.3) + 3.0) * 0.56 + vnoise(q * vec2(4.1, 5.3) + 11.0) * 0.32 + grit * 0.12 - 0.5) * 2.6;
+  float glaze = vnoise(q * vec2(1.3, 2.1) + 31.0) * 0.74 + vnoise(q * vec2(4.4, 5.6) + 9.0) * 0.2 + grit * 0.06, w = max(fwidth(glaze), 0.012); // a second coat that stops somewhere, its edge half lost
+  n += 0.62 * smoothstep(0.52 - w, 0.52 + w, glaze) * smoothstep(0.75, 0.52, glaze) + 0.5 * smoothstep(0.75, 0.25, p.y) - 0.3; n *= k;
+  float pool = max(n, 0.0), thin = max(-n, 0.0); t = vec3(pw(t.r, 1.0 + 0.2 * n), pw(t.g, 1.0 + 0.2 * n), pw(t.b, 1.0 + 0.2 * n)) * (1.0 - pool * vec3(0.3, 0.27, 0.13)); return t + thin * (vec3(0.02, 0.022, 0.05) + t * 0.1);
+}
 /** A hard edge, one pixel soft. */
 float cut(float x, float e) { float w = max(fwidth(x), 1e-4) * 0.8; return smoothstep(e - w, e + w, x); }
 /** Street lamps mirrored in the bodywork: hard-edged blobs that slide back over the car as it passes under them. */
@@ -428,7 +435,13 @@ void main() {
   // Knocked about: dry-brush scuffs along the flanks and corners, bare metal in the worst of them. vState.w 0 whole … 1 wrecked.
   vec3 tint = vTint; float hurt = vState.w;
 #ifdef ART
-  vec4 art = livery(part); tint = mix(tint, art.rgb, art.a);
+  vec4 art = livery(part); float bare = 1.0 - art.a;
+#else
+  const float bare = 1.0;
+#endif
+  if (part == 0 || part == 3) tint = washed(tint, vOwn, (part == 0 ? 1.25 : 0.6) * bare);
+#ifdef ART
+  tint = mix(tint, art.rgb, art.a);
 #endif
   if (hurt > 0.02 && part == 0) {
     vec2 q = vec2(vOwn.z + vOwn.x * 0.7, vOwn.y); float where = smoothstep(1.0, 0.45, vOwn.y) * (0.55 + 0.45 * smoothstep(0.9, 1.9, abs(vOwn.z)));
@@ -444,7 +457,7 @@ void main() {
   if (part == 0) {
     vec3 shine = mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white) + uLamp * blob * (0.4 + 0.5 * vTint);
 #ifdef ART
-    shine *= 1.0 - 0.62 * art.a; // painted, not polished: a bonnet full of sky and street lamps would bleach what's on it
+    shine *= 1.0 - 0.94 * art.a; // painted, not polished: a bonnet full of sky and street lamps would bleach what's on it
     float most = max(art.r, max(art.g, art.b)), lit = uArtMore.y * art.a * smoothstep(uArtMore.z - 0.03, uArtMore.z, most + 0.001); glow = art.rgb * lit; bleed = 0.25 * lit * smoothstep(0.1, 0.5, most); // z: only what's at least this bright shines
 #endif
     c += shine;

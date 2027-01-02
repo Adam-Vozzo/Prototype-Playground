@@ -51,7 +51,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const art = title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5), name = h('canvas', { class: 'mw-lettering', width: art.width, height: art.height, 'aria-hidden': 'true' }); name.getContext('2d')!.drawImage(art, 0, 0); wait.prepend(el('mw-loading-name', name)); wait.classList.add('is-named');
   await new Promise((f) => setTimeout(f, 30)); if (signal.aborted) return;
 
-  const game = new Game(); await Promise.all([game.save.car, game.run.car].map((id) => fetchCar({ id }))); if (signal.aborted) return;
+  const game = new Game(); await Promise.all([game.save.car, game.run.car].map((id) => fetchCar(wears(id, game.save.paint[id])))); if (signal.aborted) return;
   let canvas!: HTMLCanvasElement, view!: View;
   /** A canvas and everything painted on it. Made again from nothing whenever the browser takes the graphics memory back: what was sent there isn't kept anywhere else. */
   const open = (): void => {
