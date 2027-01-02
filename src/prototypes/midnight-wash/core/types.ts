@@ -275,6 +275,8 @@ export type SimEvent =
   | { t: 'cargo'; power: number; health: number }
   /** The parcel's leapt into the car from where it stood, or been thrown out at the end of the road, in this shape. */
   | { t: 'parcel'; in: boolean; health: number }
+  /** You drove through an omamori: the `i`th of charmsOf(leg), and how many that makes on this road. */
+  | { t: 'charm'; i: number; n: number }
   /** A hit that a part shrugged off. */
   | { t: 'guard' }
   | { t: 'pass'; you: boolean }

@@ -67,7 +67,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'boss': go(road(8, 'touge', 'boss', 'yagi'), 500, 1, 26, () => meet(16, true)); game.sim.duel.you = 26; game.sim.duel.round = 2; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
     case 'hint-fork': case 'fork': case 'fork-far': case 'fork-boss': {
       const r = road(name === 'fork-boss' ? 7 : 5, 'bayshore', 'cruise'), two = r.plan.after(r.plan.first.id); if (name === 'fork-boss') two.splice(0, 2, { ...two[0]!, place: 'coast', kind: 'boss', rival: 'yagi' }, { ...two[1]!, kind: 'parking' });
-      go(r, r.plan.first.length - (o.left ?? (name === 'fork-far' ? 1500 : name === 'fork-boss' ? 1980 : 330)) - 42, 0.9); if (name === 'fork-far') { ui.hudBox['forkAt'] = 2000; ui.hud(1 / 60); } break;
+      go(r, r.plan.first.length - (o.left ?? (name === 'fork-far' || name === 'fork-boss' ? 540 : 330)) - 42, 0.9); break;
     }
     case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, 700, 0.1, 46, () => { meet(24, true); const c = game.sim.car, f = game.sim.rival; c.s = r.plan.first.length - (o.left ?? 330) - 42; if (f) f.s = c.s + 24; }); for (let i = 0; i < 48; i++) p.tick(1 / 60); break; }
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;

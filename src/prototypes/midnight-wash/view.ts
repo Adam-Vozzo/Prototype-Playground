@@ -13,6 +13,7 @@ import { Painter } from './paint/painter';
 import { rivalById, RIVALS } from './run/rivals';
 import { asLight } from './run/save';
 import { makeParking, restPaints, type Parking } from './world/parking';
+import { CharmsHung } from './world/charms';
 import { Parcels } from './world/parcel';
 import { World } from './world/world';
 
@@ -22,7 +23,7 @@ export class View {
   readonly chase = new ChaseCamera();
   readonly painter: Painter;
   readonly world = new World((g) => this.painter.send(g));
-  readonly fx = new Fx(); readonly parcels = new Parcels(); private there = (leg: Leg, s: number): boolean => this.world.there(leg, s);
+  readonly fx = new Fx(); readonly parcels = new Parcels(); readonly charms = new CharmsHung(); private there = (leg: Leg, s: number): boolean => this.world.there(leg, s);
   you: CarModel; rival: CarModel | null = null;
   private night = new Night();
   private heard = -1; private rivalId = ''; private mine = 'hachi';
@@ -38,7 +39,7 @@ export class View {
   constructor(canvas: HTMLCanvasElement, private game: Game) {
     this.painter = new Painter(canvas);
     this.you = grounded(makeCar({ id: 'hachi' }), true);
-    this.scene.add(this.world.root, this.you.root, this.traffic.root, this.fx.root, this.parcels.root, this.paints.sample);
+    this.scene.add(this.world.root, this.you.root, this.traffic.root, this.fx.root, this.parcels.root, this.charms.root, this.paints.sample);
   }
   /** Tests can put the cat in the back. */
   rides(on: boolean): void { this.rider = on; }
@@ -46,7 +47,7 @@ export class View {
   /** Swap the player's car. */
   drive(look: CarLook): void { this.mine = look.id; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */
-  reset(): void { this.next = null; this.rider = false; this.night.snap(); this.world.clear(); this.fx.clear(); this.parcels.clear(); }
+  reset(): void { this.next = null; this.rider = false; this.night.snap(); this.world.clear(); this.fx.clear(); this.parcels.clear(); this.charms.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
   fill(): void { const s = this.game.sim; this.world.update(s.leg, s.car.s, s.previous, Infinity); }
 
@@ -66,7 +67,7 @@ export class View {
     // Between nights the car is at home in town; otherwise it's wherever the road has got to.
     const place = this.game.phase === 'garage' ? 'inner' : this.game.sim.leg.spec.place; if (on) this.ready(place, Infinity);
     if (this.rest) this.rest.root.visible = on;
-    this.world.park(on); this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = !on; if (on) shared.uBeacon.value.x = 0; if (this.rival) this.rival.root.visible = !on;
+    this.world.park(on); this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = this.charms.root.visible = !on; if (on) shared.uBeacon.value.x = 0; if (this.rival) this.rival.root.visible = !on;
     if (on) this.rider = this.game.phase === 'parking'; // it was asleep on your bonnet. You could hardly leave it there
     if (!on) { shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.chase.camera.clearViewOffset(); }
   }
@@ -112,6 +113,7 @@ export class View {
     this.seen.length = 0; for (const t of sim.traffic) if (t.leg === c.leg || this.world.there(t.leg, t.s)) this.seen.push(t);
     this.traffic.calm = this.fx.calm; this.traffic.update(this.seen, dt, this.you.root.position);
     if (sim.time !== this.heard) { this.heard = sim.time; for (const e of sim.events) if (e.t === 'knock') this.world.knock(e); } this.world.toss(dt * this.game.rate);
+    this.charms.calm = this.fx.calm; this.charms.root.visible = phase === 'drive' || phase === 'reward'; this.charms.update(sim, this.you, this.there, dt * this.game.rate);
     this.parcels.calm = this.fx.calm; if (this.parcels.update(sim, this.you, this.there, dt * this.game.rate)) { this.you.thump?.(0.55); this.chase.land(); }
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
     this.override?.(this.chase.camera);
@@ -130,7 +132,7 @@ export class View {
   shot(w: number, h: number): HTMLCanvasElement {
     const c = document.createElement('canvas'), from = this.painter.renderer.domElement, cam = this.chase.camera, W = from.width, H = from.height, a = w / h, cw = Math.min(W, H * a), ch = cw / a, k = Math.min(1, (w * Math.min(3, devicePixelRatio || 1)) / cw);
     c.width = Math.round(cw * k); c.height = Math.round(ch * k); c.style.cssText = `width:${w}px;height:${h}px`; c.setAttribute('aria-hidden', 'true');
-    const was = { p: cam.position.clone(), q: cam.quaternion.clone(), up: cam.up.clone(), fov: cam.fov, view: cam.view ? { ...cam.view } : null }, off = [this.traffic.root, this.fx.root, this.parcels.root, this.rival?.root].filter((o) => o?.visible), you = this.you.root, side = this.game.sim.car.d > 0 ? -1 : 1; // from the middle of the road, where there's nothing in the way
+    const was = { p: cam.position.clone(), q: cam.quaternion.clone(), up: cam.up.clone(), fov: cam.fov, view: cam.view ? { ...cam.view } : null }, off = [this.traffic.root, this.fx.root, this.parcels.root, this.charms.root, this.rival?.root].filter((o) => o?.visible), you = this.you.root, side = this.game.sim.car.d > 0 ? -1 : 1; // from the middle of the road, where there's nothing in the way
     for (const o of off) o!.visible = false;
     you.updateMatrixWorld(true); cam.clearViewOffset(); cam.up.set(0, 1, 0).transformDirection(you.matrixWorld); cam.position.copy(you.localToWorld(new THREE.Vector3(side * 4.1, 1.35, -5.6))); cam.lookAt(you.localToWorld(new THREE.Vector3(0, this.you.tall * 0.38, -0.15)));
     cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad((18.5 * Math.max(1, this.you.tall / 1.42)) / Math.min(1, a / 2.4))) * 0.5 * (H / ch))); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
@@ -140,7 +142,7 @@ export class View {
     for (const o of off) o!.visible = true;
     cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.up.copy(was.up); cam.fov = was.fov; if (was.view) cam.view = was.view; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); frame(); this.draw(); return c;
   }
-  dispose(): void { this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
+  dispose(): void { this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.charms.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
 
 /** What the wet road's mirror can do without (layer 1 is drawn in the picture only): shadows, and on your car and a rival's the glass and wheels too. */
