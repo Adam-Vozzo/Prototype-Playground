@@ -7,7 +7,7 @@ export const plaza={
   edge:-40.8,kerb:-30.45,booth:-38.04,aisle:-25.95,
   row:-18.64,step:3.2,first:8,count:8,stall:5.74,
   deckEnd:39,stairs:-32.19,width:1.34,base:15.35,landing:2.16,top:7.55,
-  bridgeWidth:2.52,median:5.7,
+  bridgeWidth:2.52,median:5.7,underStart:2.79,underEnd:5.99,
 } as const;
 
 export const skyClub=(link:number)=>link===17||link===71;
@@ -82,12 +82,14 @@ export function patio(site:Roadside){
     add(-34.06,side*36.2,3.62,.69);
   }
   if(skyClub(site.link)){
-    // The east stairs head in from positive Z on each bank. The flight
-    // replaces two canopy uprights and the short step-free passage below.
+    // On both banks the step-free crossing goes *under* the upper
+    // treads. Only the foot of the flight admits people to the stairs.
     const x=plaza.stairs;
     out.splice(0,out.length,...out.filter(o=>!((o.x===-32.34||o.x===-31.26)&&o.z>0&&o.z<17)));
-    for(const k of [-1,1])add(x+plaza.width*k,6.46,.078,8.89);
-    add(x,-1.57,plaza.width,.74);
+    const {underStart,underEnd,base,width}=plaza;
+    add(x,(underStart-2.43)/2,width+.078,(underStart+2.43)/2);
+    add(x,underEnd+.062,width+.078,.062);
+    for(const k of [-1,1])add(x+width*k,(base+underEnd)/2,.078,(base-underEnd)/2);
   }
   return out;
 }

@@ -1,131 +1,185 @@
-import { Yard, iron, amber, nickel, black, paint, steel, stone, lit, timber, oak, sides } from '../freeway/waysides/joinery.ts';
+import { type Yard, sides, steel, paint, timber, lit, nickel, iron, black } from '../freeway/waysides/joinery.ts';
 import { plaza as a } from './plan.ts';
-import { advert, club, directions } from './lettering.ts';
+import { club } from './lettering.ts';
+import { flight } from './stair-flight.ts';
+import { abutment } from './stair-piers.ts';
+import { half, pitch, spanFloor } from './stair-span.ts';
+import { frame, web, recess, zinc, stud } from './stair-steel.ts';
 
-const frame=0x416b70,soffit=0xe1c596,teal=0x0a4146,blue=0x91ffe6;
-const length=a.median-a.stairs+a.width;
-const deck=a.top;
-const post=a.stairs+a.width;
-const stairCount=42,run=(a.base-a.landing)/stairCount,rise=(deck-.16)/stairCount;
+// One assembly per curved bank. The roof and bridge below are placed once
+// in the rigid road frame. Only the slip plates and rail sockets overlap.
 export function stairs(f:Yard){
-  const z=a.stairs;
-  // The oblique web runs from the underside of the platform to the top
-  // landing. Each tread sits on it with a folded yellow nosing.
-  for(let i=1;i<=stairCount;i++){
-    const x=-a.base+run*(i-.5),y=.16+rise*i;
-    f.block(x,y-rise*.76,z,run+.006,rise*1.52,a.width*2,0x97968c,stone);
-    if(f.fine){
-      f.block(x-run*.5+.016,y-.006,z,.048,.029,a.width*2-.055,i%7?nickel:amber,paint);
-      f.block(x-run*.5+.067,y+.003,z,.029,.011,a.width*2-.08,iron,steel);
-    }
-  }
-  for(const k of sides){
-    const edge=z+k*a.width;
-    f.pipe([[-a.base,.15,edge],[-a.landing,deck-.23,edge]],.187,teal,paint,1,6);
-    f.pipe([[-a.base,.16,edge],[-a.landing,deck-.24,edge]],.102,frame,steel,1,6);
-    f.block(-a.base-.2,1.03,edge,.45,.067,.071,nickel,steel);
-    for(const h of [.43,1.05])f.pipe([[-a.base,h+.16,edge],[-a.landing,deck+h,edge]],h>.9?.039:.025,nickel);
-    for(let i=0;i<=42;i+=3){
-      const bottom=.16+rise*i,x=-a.base+run*i;
-      f.block(x,bottom+.412,edge,.063,1.29,.075,frame,steel);
-      if(!(i%6))f.block(x,bottom+.35,edge-.035*k,.26,.059,.014,0xffdc93,lit);
-    }
-    // Keep the stairwell enclosed at ground level. A perforated skirt
-    // terminates against the concrete jamb of the bridge.
-    for(let i=4;i<=15;i++){
-      const x=-a.base+(i-.5)*(a.base-a.landing)/15;
-      const h=(i-1)*(deck-.16)/15;
-      f.block(x,h*.5+.14,edge,(a.base-a.landing)/15-.021,h,.083,i%2?frame:teal,paint);
-    }
-    f.block(-1.92,4,edge,.56,7.72,.27,0x8f9895,stone);
-  }
-  f.block(-1.81,3.81,z,.84,7.45,2*a.width-.1,0x6b7775,stone);
-  f.block(1.55,3.78,z,.85,7.28,2*a.width,0x77847f,stone);
-  // Face the stairs and the cars, with a visible wayfinding blade.
-  f.set(-4.83,1.97,post+.08,0,()=>{
-    f.block(0,0,0,2.81,.77,.11,iron,steel);
-    f.panel(0,0,.061,2.69,.613,.018,directions,1.09,teal);
-  });
-  f.set(1.55,2.73,post+.035,0,()=>{
-    f.block(0,0,0,1.68,1.72,.106,teal,steel);
-    f.panel(0,0,.067,1.54,1.57,.021,advert,1.16);
-  });
-  f.block(0,6.89,z,4.65,.67,3.06,0x7f8c85,stone);
-  for(const x of [-1.55,1.55])f.block(x,7.25,z,.71,.25,2.73,black,steel);
-  f.block(-2.31,deck-.22,z,.42,.44,2*a.width,0x888480,stone);
+  flight(f);
+  abutment(f);
 }
 
-// One roof, two balconies. Neither the near nor return bank adds another
-// span. Long beams sit on the stair cores and the two parking islands.
-export function overpass(f:Yard){
-  const c=a.median,s=a.bridgeWidth,b=a.width;
-  f.block(0,deck-.215,c,2*s,.43,2*length,0xa98c69,stone);
-  f.block(0,deck-.476,c,2*s-.2,.105,2*length-.15,teal,steel);
-  for(const dir of sides){
-    const x=s*dir;
-    f.block(x,deck-.27,c,.19,.594,2*length,frame,paint);
-    f.block(x+.09*dir,deck-.46,c,.034,.067,2*length,0x7be1d4,lit);
-    f.block(x*.74,deck-.97,c,.39,.92,2*length,teal,steel);
-    for(const h of [-.564,-1.425])f.block(x*.74,deck+h,c,.57,.08,2*length,frame,steel);
-    f.block(x,deck+3.29,c,.42,.41,length*2+.61,teal,paint);
-    f.block(x,deck+3.5,c,.63,.13,length*2+.63,frame,steel);
-    f.block(x+.227*dir,deck+3.184,c,.038,.048,length*2+.57,blue,lit);
-    const lo=c-length+(dir<0?2*b:0),hi=c+length-(dir>0?2*b:0);
-    for(const h of [.11,.433,1.074]){
-      f.block(x,deck+h,(lo+hi)/2,.105,h<.3?.195:.062,hi-lo,h>1?oak:frame,h>1?timber:steel);
+// Carry the wood rail inside the roof posts. A hand can follow the grip
+// without crossing a column, including at the two central viewing bays.
+const c=a.median,deck=a.top,side=a.bridgeWidth-.151,column=a.bridgeWidth+.026,blue=0x91ffe6;
+const ends=half-.059;
+
+// Run a continuous rounded timber grip over a steel guard. Pickets pass
+// into the two rails, so the cut ends need no caps. The close traffic view
+// looks along the arris and across the butt joints between lengths.
+function parapet(f:Yard,x:number,z:number,length:number,yaw=0){
+  f.set(x,deck,z,yaw,()=>{
+    const edge=length/2,n=Math.ceil(length/1.69),pitch=length/n;
+    f.block(0,.087,0,.131,.182,length,web,paint);
+    f.block(0,.229,0,.061,.052,length,frame,steel);
+    f.block(0,1.054,0,.074,.061,length,recess,steel);
+    if(f.fine){
+      const profile=[[0,1.084],[.042,1.084],[.053,1.101],[.05,1.125],[.031,1.139],[0,1.143]];
+      for(const k of sides)for(let i=1;i<profile.length;i++){
+        const [u,v]=profile[i-1],[U,V]=profile[i];
+        f.quad([k*u,v,-edge],[k*U,V,-edge],[k*U,V,edge],[k*u,v,edge],0xa46a43,timber);
+      }
+      for(const k of sides)f.block(0,1.11,k*(edge-.025),.116,.077,.061,zinc,steel);
+      for(let i=1;i<n;i+=2)f.block(0,1.111,-edge+i*pitch,.109,.07,.026,iron,steel);
+      const steps=Math.ceil(pitch/.144);
+      for(let i=1;i<steps*n;i++){
+        if(i%steps===0)continue;
+        const q=i*pitch/steps-edge;
+        for(const k of sides){
+          const d=k*.011;
+          f.quad([d,.249,q-.012],[d,.249,q+.012],[d,1.029,q+.012],[d,1.029,q-.012],zinc,steel);
+          f.quad([-.011,.249,q+d],[.011,.249,q+d],[.011,1.029,q+d],[-.011,1.029,q+d],frame,paint);
+        }
+      }
+    }else f.block(0,1.113,0,.102,.061,length+.012,0xa46a43,timber);
+    for(let i=0;i<=n;i++){
+      const q=-edge+i*pitch;
+      f.block(0,.577,q,.066,.928,.063,frame,paint);
+      if(f.fine)f.block(0,.211,q,.084,.102,.098,recess,steel);
     }
-    for(let i=0;i<79;i++){
-      const z=lo+(hi-lo)*(i+.5)/79;
-      f.block(x,deck+.57,z,.052,1.03,.047,nickel,steel);
-      if(f.fine)for(let j=1;j<=3;j++){
-        const zz=z+j*.235;
-        f.block(x,deck+.596,zz,.028,.86,.019,frame,steel);
+  });
+}
+
+function portal(f:Yard,z:number,light:boolean){
+  const h=deck+3.141;
+  f.block(0,h,z,5.121,.229,.155,web,paint);
+  if(f.fine)f.block(0,h-.098,z,5.13,.044,.257,frame,steel);
+  if(light){
+    // The diffuser centres are the fixed keys used by the lighting pass.
+    f.block(0,deck+2.966,z,2.304,.142,.262,iron,steel);
+    f.block(0,deck+2.878,z,2.18,.038,.192,0xffe2aa,lit+1);
+    if(f.fine)for(const k of sides){
+      f.block(k*1.115,deck+2.905,z,.071,.104,.217,zinc,steel);
+      f.block(0,deck+2.908,z+k*.113,2.188,.065,.042,nickel,steel);
+      f.block(k*.681,deck+2.95,z,.061,.144,.284,recess,steel);
+    }
+  }
+  // The central light hangs from a clear-spanning crossbeam. Two frames
+  // straddle the lookout so the driver can actually see down the median.
+  if(z===c)return;
+  for(const k of sides){
+    const x=k*column;
+    f.block(x,deck+1.557,z,.152,3.115,.147,web,paint);
+    f.pipe([[x,deck+2.273,z],[k*1.692,h-.093,z]],.069,frame,steel,1,f.fine?8:6);
+    f.block(x,deck+.239,z,.196,.482,.232,recess,paint);
+    if(!f.fine)continue;
+    f.block(x,deck+.053,z,.237,.122,.306,frame,steel);
+    f.block(x-k*.091,deck+1.034,z,.121,.052,.078,frame,steel);
+    f.block(x-k*.056,deck-.019,z,.342,.043,.353,recess,steel);
+    f.block(x,h-.162,z,.215,.148,.238,frame,steel);
+    f.block(x,deck+2.287,z,.188,.191,.168,recess,steel);
+    // A haunch is attached to each side of the frame above eye level.
+    for(const j of sides){
+      const Z=z+.081*j;
+      f.quad([x,deck+2.571,Z],[x-k*.073,deck+2.571,Z],
+        [x-k*.539,h-.092,Z],[x,h-.092,Z],frame,paint);
+      stud(f,x-k*.042,h-.245,Z,j,.022);
+    }
+  }
+}
+
+function roof(f:Yard){
+  const d=2*half+.774;
+  // Shallow standing-seam roof, lined below with weatherproof warm panels.
+  f.block(0,deck+3.344,c,5.459,.184,d-.094,0xc9b695,paint);
+  for(const k of sides){
+    const x=a.bridgeWidth*k;
+    f.block(x,deck+3.291,c,.397,.37,d-.106,recess,paint);
+    f.block(x+k*.212,deck+3.184,c,.037,.048,d-.15,blue,lit);
+    f.block(x+k*.097,deck+3.482,c,.456,.123,d,frame,steel);
+    for(const [y,Y] of [[3.427,3.618],[3.499,3.69]]){
+      f.quad([k*2.761,deck+y,c-d/2],[0,deck+Y,c-d/2],
+        [0,deck+Y,c+d/2],[k*2.761,deck+y,c+d/2],0x596c70,steel);
+    }
+    if(f.fine){
+      f.block(x+k*.245,deck+3.391,c,.134,.153,d-1.079,web,steel);
+      f.block(x+k*.265,deck+3.453,c,.154,.033,d-1.031,zinc,steel);
+      for(const t of [.707,1.921]){
+        f.block(k*t,deck+3.231,c,.058,.064,d-.137,recess,steel);
+        f.block(k*t,deck+3.208,c,.033,.041,d-.119,zinc,steel);
+      }
+      // The split edge trim leaves reveal lines across the soffit.
+      for(let i=-15;i<=15;i++){
+        const z=c+i*pitch*.5;
+        f.block(k*1.283,deck+3.249,z,2.499,.014,.033,0x776d5e,paint);
+        f.set(0,deck+3.69,z,0,()=>{
+          const b=f.xyz.length;
+          f.block(k*1.38,.014,0,2.76,.033,.04,0x778486,steel);
+          for(let j=b;j<f.xyz.length;j+=3)f.xyz[j+1]-=Math.abs(f.xyz[j])*.191/2.761;
+        });
       }
     }
-    // This face looks down the carriageway. The long lettering is carried
-    // by the eaves, above the eye of a visitor leaning over the handrail.
-    f.set(x+dir*.21,deck+3.799,c,dir*Math.PI/2,()=>{
-      f.slab(0,0,0,11.62,2.16,.346,.09,black,steel);
-      f.panel(0,0,.194,11.37,2.01,.046,club,1.55,teal);
-      f.block(0,-1.07,.142,11.34,.064,.13,0xff9c27,lit);
-      for(const z of sides)for(let i=0;i<3;i++)
-        f.block(z*(6.04+.45*i),0,0,.245,1.88-i*.46,.125,i===2?0x57a6aa:blue,lit);
-    });
-    for(const n of sides){
-      const z=c+n*length;
-      f.block(x*.94,deck+1.56,z,.22,3.18,.22,teal,steel);
-      for(const h of [.17,1.07])f.block(0,deck+h,z,s*2,.124,.117,h>1?oak:iron,h>1?timber:steel);
-      for(let j=-8;j<9;j++)f.block(j*.29,deck+.57,z,.069,.92,.069,frame,steel);
+    const z=c+k*(d/2-.061);
+    f.block(0,deck+3.348,z,5.592,.301,.125,web,paint);
+    for(const j of sides){
+      const Z=z+k*.063;
+      f.quad([0,deck+3.481,Z],[2.72*j,deck+3.481,Z],
+        [2.72*j,deck+3.501,Z],[0,deck+3.689,Z],frame,steel);
     }
   }
-  f.block(0,deck+3.39,c,5.47,.237,2*length+.46,soffit,paint);
-  f.block(0,deck+3.65,c,5.57,.244,2*length+.74,0x54696b,steel);
-  for(let i=-7;i<=7;i++){
-    const z=c+i*5.12;
-    f.block(0,deck-.99,z,4.08,.838,.125,frame,steel);
-    f.block(0,deck+3.12,z,5.16,.272,.168,frame,paint);
-    f.block(0,deck+2.94,z,2.29,.105,.262,iron,steel);
-    f.block(0,deck+2.878,z,2.18,.038,.192,0xffe2aa,lit+1);
-    for(const dir of sides){
-      const x=dir*(s-.033);
-      f.block(x,deck+1.51,z,.164,3.14,.156,frame,steel);
-      f.pipe([[x,deck+2.4,z],[.72*x,deck+3.092,z]],.085,frame,steel,1,6);
-      f.block(x,deck+.275,z,.213,.55,.258,teal,paint);
-      if(i<7)f.pipe([[x,deck+1.185,z],[x,deck+3.06,z+5.12]],.048,0xc6ceb8,steel,1,6);
-      if(f.fine)for(const dx of [-.41,.41])f.block(dx*x,deck+3.188,z+2.48,.062,.098,4.95,oak,timber);
-    }
-  }
+  f.block(0,deck+3.691,c,.191,.068,d,frame,steel);
+  for(let i=-7;i<=7;i++)portal(f,c+i*pitch,true);
   for(const k of sides){
-    // Stanchions in the blank section between parking rows. Leave a clear
-    // sightline along the zebra, including under the diagonal struts.
-    const z=c+k*(a.median-a.row);
-    for(const dx of sides){
-      const x=2.03*dx;
-      f.block(x,.422,z,.66,.858,.94,0xa0a19b,stone);
-      f.block(x,3.43,z,.44,5.31,.65,teal,paint);
-      for(const y of [.61,.91,1.21])f.block(x,y,z,.494,.137,.704,amber,paint);
-      for(const j of sides)f.pipe([[x,3.98,z],[x,5.97,z+j*2.29]],.242,frame,steel,1,6);
-    }
-    f.block(0,5.986,z,4.82,.33,5.35,frame,steel);
+    portal(f,c+k*ends,false);
+    portal(f,c+k*1.893,false);
   }
+}
+
+function marquee(f:Yard,k:number){
+  f.set(k*(a.bridgeWidth+.21),deck+3.799,c,k*Math.PI/2,()=>{
+    f.slab(0,0,0,11.62,2.16,.346,.09,black,steel);
+    f.panel(0,0,.194,11.37,2.01,.046,club,1.55,recess);
+    f.block(0,-1.07,.142,11.34,.064,.13,0xff9c27,lit);
+    for(const j of sides){
+      // A rail supports the three projecting light blades at the ends.
+      for(const h of [-.374,.23])f.block(j*6.347,h,-.094,1.646,.071,.079,iron,steel);
+      for(let i=0;i<3;i++){
+        const u=j*(6.04+.45*i);
+        f.block(u,0,0,.245,1.88-i*.46,.125,i===2?0x57a6aa:blue,lit);
+      }
+      if(!f.fine)continue;
+      for(const u of [1.893,pitch]){
+        f.block(j*u,.053,-.206,.121,1.893,.097,web,paint);
+        f.pipe([[j*u,.763,-.212],[j*u,-.274,-1.139]],.041,frame,steel,1,6);
+      }
+    }
+    if(f.fine)f.block(0,1.091,.029,11.681,.051,.486,zinc,steel);
+  });
+}
+
+export function overpass(f:Yard){
+  spanFloor(f);
+  for(const k of sides){
+    const mouth=c+k*(half-2*a.width+.048),tip=c-k*ends;
+    parapet(f,k*side,(mouth+tip)/2,Math.abs(mouth-tip));
+    parapet(f,0,c+k*ends,2*side,Math.PI/2);
+    // The end sockets meet the raked stair cap at both the inner and
+    // outer corner of the opening, including the returning carriageway.
+    for(const j of sides){
+      const z=k===j?c+k*ends:mouth;
+      const end=k<0?2.27:2.05;
+      f.block(k*(side+end)/2,deck+1.137,z,side-end+.078,.085,.124,frame,paint);
+      f.block(k*2.413,deck+.641,z,.112,1.107,.112,web,paint);
+      if(f.fine){
+        f.block(k*(side+end)/2,deck+.313,z,side-end+.074,.187,.088,frame,steel);
+        stud(f,k*2.413,deck+1.134,z+j*.059,j,.023);
+      }
+    }
+    marquee(f,k);
+  }
+  roof(f);
 }

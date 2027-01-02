@@ -60,6 +60,7 @@ function paths(fixtures:Fixture[],goal:Point){
 
 export class Promenade {
   upper=new WeakSet<Point>();
+  private stairs=new WeakSet<Point>();
   peer?:Roadside;
   other:Fixture[]=[];
   private readonly fixtures:Fixture[];
@@ -75,7 +76,7 @@ export class Promenade {
   floor(p:Point){
     if(this.upper.has(p))return a.top;
     const q=p.x>a.median?reflect(p):p;
-    if(this.peer&&inFlight(q))return .16+(a.top-.16)*clamp((a.base-q.z)/(a.base-a.landing));
+    if(this.stairs.has(p))return .16+(a.top-.16)*clamp((a.base-q.z)/(a.base-a.landing));
     return .16*smooth((a.kerb+.23-q.x)/.49);
   }
   resolve(p:Point,fixtures:Fixture[]){
@@ -83,8 +84,15 @@ export class Promenade {
     if(this.upper.has(p)){
       q.x=clamp(q.x,a.stairs-a.width+wall,a.median);
       // The only break in the balustrade is the mouth of the staircase.
-      if(q.z>a.landing&&Math.abs(q.x-a.stairs)<stairRadius)this.upper.delete(p);
+      if(q.z>a.landing&&Math.abs(q.x-a.stairs)<stairRadius){
+        this.upper.delete(p);
+        this.stairs.add(p);
+      }
       else q.z=clamp(q.z,-a.bridgeWidth+wall,a.landing);
+    }else if(this.stairs.has(p)){
+      q.x=clamp(q.x,a.stairs-stairRadius,a.stairs+stairRadius);
+      if(q.z>=a.base)this.stairs.delete(p);
+      if(q.z<=a.landing){this.stairs.delete(p);this.upper.add(p);}
     }else{
       for(let k=0;k<6;k++){
         const x=q.x,z=q.z;
@@ -94,7 +102,7 @@ export class Promenade {
         if((q.x-x)**2+(q.z-z)**2<1e-12)break;
         if(k===5)return false;
       }
-      if(this.peer&&inFlight(q)&&q.z<=a.landing)this.upper.add(p);
+      if(this.peer&&inFlight(q)&&q.z>a.base-.32)this.stairs.add(p);
     }
     Object.assign(p,far?reflect(q):q);
     return true;
@@ -108,7 +116,7 @@ export class Promenade {
       return {x:a.stairs,z:aligned?entry:0,name:'Car park'};
     }
     if(p.x<=a.median){
-      if(this.peer&&inFlight(p))return {x:a.stairs,z:entry,name:'Car park'};
+      if(this.stairs.has(p))return {x:a.stairs,z:entry,name:'Car park'};
       if(Math.hypot(goal.x-p.x,goal.z-p.z)<1)return;
       this.path??=paths(this.fixtures,goal);
       return this.path(p);
@@ -118,7 +126,10 @@ export class Promenade {
     const aligned=Math.abs(q.x-a.stairs)<.68;
     const beside=q.z<entry-.44&&Math.abs(q.x-a.stairs)>stairRadius;
     const x=beside?a.stairs+side*(a.width+.96):a.stairs;
-    const z=inFlight(q)||aligned?0:entry;
+    if(!this.stairs.has(p)&&q.z>a.underStart&&q.z<a.underEnd&&Math.abs(q.x-a.stairs)<a.width+.83){
+      return {...reflect({x:a.stairs+(side||1)*(a.width+.96),z:(a.underStart+a.underEnd)/2}),name:'Footbridge'};
+    }
+    const z=this.stairs.has(p)||aligned?0:entry;
     return {...reflect({x,z}),name:'Footbridge'};
   }
 }

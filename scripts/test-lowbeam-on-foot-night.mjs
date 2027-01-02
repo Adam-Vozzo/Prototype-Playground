@@ -43,6 +43,21 @@ test('Nami terrace follows the pass survey, limits walking to the rail and keeps
   }
 });
 
+test('the tactile path stays on the ground under both Tern Point staircases',()=>{
+  for(const link of [17,71]){
+    const {deck,p}=parked(link,-9.2);
+    for(const across of [false,true])for(const z of [3.12,4.39,5.65]){
+      for(let x=-29.3;x>-36;x-=.045){
+        const q=across?reflect({x,z}):{x,z};
+        Object.assign(p,q);
+        assert.ok(deck.resolve(p));
+        assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.001);
+        assert.ok(deck.ground(p).height<=.16);
+      }
+    }
+  }
+});
+
 test('the Tern Point gallery cannot board the car directly below it or put the driver onto the stairs',()=>{
   for(const link of [17,71]){
     const {deck,p}=parked(link,-9.2);
