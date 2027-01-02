@@ -63,7 +63,7 @@ const SWAY = 0.7;
 /** × the gaps in the traffic in a race: the other one is what you're racing. Where there's least room to go by, a lorry in the way settles it for whoever is ahead, so there it's kept clearest. On the wide Bayshore traffic is what a fast boss has to beat too. */
 const DUELLING: Record<PlaceId, number> = { bayshore: 1, inner: 3, coast: 2, touge: 2.2 };
 /** × what a race costs your spirit, by how many stages the other one has: a boss's is a long race. */
-const LONG = [1, 0.7, 0.96];
+const LONG = [1, 0.93, 1.2];
 /** Nerve a second for whoever is well behind in a race. */
 const CHASE = 7;
 /** The last stretch before a fork, metres: the signs come up, and nobody asks you for a race. */

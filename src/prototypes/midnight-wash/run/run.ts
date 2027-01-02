@@ -53,7 +53,7 @@ const EASE = [{ top: 5, corner: 0.12, spirit: 0.55 }, { top: 7, corner: 0.26, sp
 /** How much of that a stranger gets. Nobody ever gets weaker than this: it's you who gets better, in the garage. */
 const STRANGERS = [0.5, 0.4, 0.15];
 /** What everybody gains for each time you've beaten them, and twice over for each sunrise: share of spirit, m/s flat out, cornering. And how often that can happen. */
-const GROWN = { spirit: 0.02, top: 0.14, corner: 0.0018, most: 15 };
+const GROWN = { spirit: 0.03, top: 0.14, corner: 0.0018, most: 15 };
 /** × a rival's cornering by place: nobody's that good up on the pass, and everybody knows the loop. */
 const HOME_ROAD = { bayshore: 1, inner: 1.035, coast: 1, touge: 0.95 };
 
