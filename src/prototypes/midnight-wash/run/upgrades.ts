@@ -13,23 +13,23 @@ export interface Upgrade {
   /** Per level. Body, repairs, money, the part and the second chance are the run's own business. */ stats?: Partial<CarStats>; mods?: Partial<Mods>;
 }
 export const UPGRADES: Upgrade[] = [
-  { id: 'body', name: 'Tougher body', does: '12% less damage', levels: 4, base: 60, art: 'weld' },
-  { id: 'race', name: 'Race craft', does: 'Rivals tire 20% faster, you 12% slower', levels: 4, base: 40, art: 'scarf', mods: { theirDrain: 1.2, yourDrain: 0.88 } },
-  { id: 'engine', name: 'Tuned engine', does: '+2% speed, +4% acceleration', levels: 3, base: 90, art: 'stroke', stats: { top: 1.02, accel: 1.04 } },
-  { id: 'tyres', name: 'Better tyres', does: '+3% grip', levels: 3, base: 90, art: 'soft', stats: { grip: 1.03 } },
-  { id: 'tank', name: 'Boost tank', does: '+15% Boost', levels: 3, base: 60, art: 'bottle', stats: { nerveMax: 1.15 } },
-  { id: 'near', name: 'Near misses', does: '+15% near-miss Boost', levels: 3, base: 60, art: 'dice', mods: { nearNerve: 1.15 } },
-  { id: 'cool', name: 'Cooling', does: '+15% cooling', levels: 3, base: 45, art: 'radiator', stats: { cooling: 1.15 } },
-  { id: 'fix', name: 'Repairs', does: '+5% after every road', levels: 3, base: 75, art: 'patch' },
-  { id: 'cash', name: 'Pocket money', does: '+¥3,000 at the start', levels: 3, base: 45, art: 'coins' },
-  { id: 'part', name: 'Starting part', does: ['Start with a 1-star part', 'Start with a 2-star part', 'Start with a 3-star part'], levels: 3, base: 80, art: 'parcel' },
-  { id: 'life', name: 'Second chance', does: 'Survive one wreck a night', levels: 1, base: 1000, art: 'tape' },
+  { id: 'body', name: 'Tougher body', does: '12% less damage', levels: 4, base: 80, art: 'weld' },
+  { id: 'race', name: 'Race craft', does: 'Rivals tire 20% faster, you 12% slower', levels: 4, base: 60, art: 'scarf', mods: { theirDrain: 1.2, yourDrain: 0.88 } },
+  { id: 'engine', name: 'Tuned engine', does: '+2% speed, +4% acceleration', levels: 3, base: 120, art: 'stroke', stats: { top: 1.02, accel: 1.04 } },
+  { id: 'tyres', name: 'Better tyres', does: '+3% grip', levels: 3, base: 120, art: 'soft', stats: { grip: 1.03 } },
+  { id: 'tank', name: 'Boost tank', does: '+15% Boost', levels: 3, base: 80, art: 'bottle', stats: { nerveMax: 1.15 } },
+  { id: 'near', name: 'Near misses', does: '+15% near-miss Boost', levels: 3, base: 80, art: 'dice', mods: { nearNerve: 1.15 } },
+  { id: 'cool', name: 'Cooling', does: '+15% cooling', levels: 3, base: 60, art: 'radiator', stats: { cooling: 1.15 } },
+  { id: 'fix', name: 'Repairs', does: '+5% after every road', levels: 3, base: 100, art: 'patch' },
+  { id: 'cash', name: 'Pocket money', does: '+¥3,000 at the start', levels: 3, base: 60, art: 'coins' },
+  { id: 'part', name: 'Starting part', does: ['Start with a 1-star part', 'Start with a 2-star part', 'Start with a 3-star part'], levels: 3, base: 100, art: 'parcel' },
+  { id: 'life', name: 'Second chance', does: 'Survive one wreck a night', levels: 1, base: 1500, art: 'tape' },
 ];
 export const upById = (id: string): Upgrade | undefined => UPGRADES.find((u) => u.id === id);
 /** Per level: share of damage taken off, share of the body mended after a road, yen in your pocket. */
 export const WELD = 0.12, MEND = 0.05, POCKET = 3000;
 
-/** How many times its base each level costs. The first level of anything is a night or so; all of it is some fifty nights. */
+/** How many times its base each level costs. A first night buys two or three first levels; all of it is some thirty-five good nights. */
 const STEEP = [1, 3, 7, 14];
 /** What the next level costs, or null at the top. */
 export const cost = (u: Upgrade, has: number): number | null => (has >= u.levels ? null : u.base * STEEP[has]!);
