@@ -34,7 +34,7 @@ export const STYLES: Record<string, Style> = {
   bakuon: { body: 'bakuon', look: { paint: [0.133, 0.013, 0.218] } },
   kuma: { body: 'hako', look: {} }, // STAND-IN
   daikoku: { body: 'hako', look: {} }, // STAND-IN
-  nezumi: { body: 'hachi', look: {} }, // STAND-IN
+  nezumi: { body: 'nezumi', look: { paint: [0.893, 0.612, 0.052] } },
   momo: { body: 'suisei', look: {} }, // STAND-IN
 
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
