@@ -44,7 +44,7 @@ def deck(soup, x, z):
 
 def above(cid, body, info):
     """Where the roof is, in steps along the car, for what stands on it. With no roof, it all goes on the boot."""
-    return list(np.arange(info['tail'][2] - .62, info['tail'][2] - .12, .05)) if cid == 'mame' else [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > info['size'][1] - .10]
+    return list(np.arange(info['tail'][2] - .62, info['tail'][2] - .12, .05)) if cid == 'mame' or cid in particular('OPEN') else [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > info['size'][1] - .10]
 
 def fitout(cid, c):
     g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'; own = particular('OWN').get(cid, ())
@@ -117,7 +117,7 @@ def perch(cid, body, glass, info):
     w, h, L = info['size']; x = -.05
     if cid == 'hako': z = -.72; lid = [x, h - .025, z, 0]      # no bonnet: the edge of the roof
     else: z = info['axles'][0] + .30; y = [deck(body, abs(x) + .02, z + d) for d in (-.12, .12)]; lid = [x, (y[0] + y[1]) / 2, z, math.atan2(y[0] - y[1], .24)]
-    pane = [y for y in np.arange(.8, 2, .01) if hit(glass, .30, y, 1)]; return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in lair(body, glass, pane, info['seat'][2] + .33, cid)]]
+    pane = [y for y in np.arange(.8, 2, .01) if hit(glass, .30, y, 1)]; return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in den(body, glass, pane, info['seat'][2] + .33, cid)]]
 
 def reach(soup, u, v, start, sign=1, step=.012, keep=lambda n: True):
     """A map of the nearest panel along the third axis: how far you can go from `start` at each (u, v) before you touch something. start, sign: where from, and which way."""
@@ -158,13 +158,25 @@ def poses():
         POSES = P[sorted(set(out))]
     return POSES
 
-def lair(body, glass, pane, seat, cid, gap=.016):
+def den(body, glass, pane, seat, cid):
+    """The cat's place, with room for a parcel beside it (world/parcel.ts has the same numbers). A narrow cabin has it nearer the middle."""
+    solid = body.pick(lambda t: t.split('@')[0] not in ('seat', 'wood', 'cage'))[0]; all_ = total(solid, solid.mirror(), glass, glass.mirror()); first = None; r = np.linspace(-1, 1, 11)
+    for x0 in (-.33, -.29, -.25, -.21, -.17):
+        s = lair(body, glass, pane, seat, cid, x0=x0); first = first or s; k = .38 * min(1, s[3] * 1.1); c, d = math.cos(-.08), math.sin(-.08)
+        Q = np.array([(a * .47 * k, h * .68 * k, b * .37 * k) for a in r for b in r for h in (r + 1) / 2 if 1 in (abs(a), abs(b), h)]); Q = np.stack([s[0] - .04 + Q[:, 0] * c + Q[:, 2] * d, s[1] + Q[:, 1], s[2] - Q[:, 0] * d + Q[:, 2] * c], 1); ok = True
+        for u, v, w, at, sign, flat in ((0, 1, 2, s[2], 1, .12), (0, 2, 1, s[1] + .1, 1, .2), (2, 1, 0, s[0], -1, .2)):
+            M = reach(all_, u, v, at, sign, .012, lambda n: abs(n[w]) > flat); ok &= all((M[i] - q) * sign > .012 for i, q in zip(zip(np.round(Q[:, u] / .012).astype(int), np.round(Q[:, v] / .012).astype(int)), Q[:, w]) if i in M and (w == 1 or i[1] * .012 > s[1] + .02))
+        if ok: return s
+    print(f'{cid}: no room for a parcel by the cat'); return first
+
+def lair(body, glass, pane, seat, cid, gap=.016, x0=-.33):
     """Where the cat lies behind the back window: as big and as near the glass as leaves it `gap` clear of the window, roof and sides in every pose, and again when it has moved over (.37) for a parcel. Behind the seats, if there's room."""
-    solid = body.pick(lambda t: t.split('@')[0] not in ('seat', 'cage'))[0]; all_ = total(solid, solid.mirror(), glass, glass.mirror()); P = poses(); x0 = -.33; zg = hit(glass, .02, pane[len(pane) // 2], 1)[0][2]; step = .012; fore = -P[:, 2].min(); rest = body.pick(lambda t: t.split('@')[0] in ('seat', 'lace'))[0]; f = rest.P[..., 2].max(1) < seat + .25; rest = Soup(rest.P[f], rest.N[f], 'seat'); top = rest.P[..., 1].max() if len(rest) else 0      # the front seats' backs
+    SEATS = ('seat', 'wood') if cid == 'mame' else ('seat',)     # tan leather in that one
+    solid = body.pick(lambda t: t.split('@')[0] not in (*SEATS, 'cage'))[0]; all_ = total(solid, solid.mirror(), glass, glass.mirror()); P = poses(); zg = hit(glass, .02, pane[len(pane) // 2], 1)[0][2]; step = .012; fore = -P[:, 2].min(); rest = body.pick(lambda t: t.split('@')[0] in (*SEATS, 'lace'))[0]; f = rest.P[..., 2].max(1) < seat + .25; rest = Soup(rest.P[f], rest.N[f], 'seat'); top = rest.P[..., 1].max() if len(rest) else 0      # the front seats' backs
     backs = reach(total(rest, rest.mirror()), 0, 1, 9, -1, step) if len(rest) else {}
     edge = [hit(glass, .30, v, 1)[0][2] for v in (pane[0], pane[-1])]
     far = reach(all_, 0, 1, zg - .62, 1, step, lambda n: abs(n[2]) > .12); best = None; cell = lambda a, b: list(zip(np.round(a / step).astype(int), np.round(b / step).astype(int))); ceil = reach(all_, 0, 2, pane[0], 1, step, lambda n: abs(n[1]) > .2); floor = reach(total(body, body.mirror()), 0, 2, pane[0], -1, step, lambda n: abs(n[1]) > .3)
-    for drop in np.arange(.09, .17, .02):
+    for drop in np.arange(.0 if cid == 'mame' else .09, .17, .02):     # with the top down it lies on the seat backs
         for k in np.arange(1. if cid == 'hako' else .88, .44, -.03):
             y = pane[0] - drop; z = 9
             for x in (x0, x0 + .37):
@@ -178,7 +190,7 @@ def lair(body, glass, pane, seat, cid, gap=.016):
             score = seen + .1 * k - (max(0, seat + fore * k - z) * 1.5 if y < top + .02 else 0); best = max(best or (-9,), (score, x0, y, z, k))
     if not best: print(f'{cid}: no room for the cat that fits it every way, so check it by eye'); return x0, pane[0] - .09, hit(glass, .30, pane[-1], 1)[0][2] - .19, .88, 0
     # how high it can hop when it moves over: as it goes up it also goes forward, away from the glass
-    _, x, y, z, k = best; clear = lambda h: all(far.get(c, 9) - q[2] > gap / 2 and ceil.get(d, 9) - q[1] > .002 for u in (.15, .3, .5, .7, .85) for Q in [P * k + (x + .37 * u, y + h * math.sin(math.pi * u), z - 1.2 * h * math.sin(math.pi * u))] for c, d, q in zip(cell(Q[:, 0], Q[:, 1]), cell(Q[:, 0], Q[:, 2]), Q) if q[1] > y + .02)
+    _, x, y, z, k = best; clear = lambda h: all(far.get(c, 9) - q[2] > gap / 2 and ceil.get(d, 9) - q[1] > .006 for u in (.15, .3, .5, .7, .85) for Q in [P * k + (x + .37 * u, y + h * math.sin(math.pi * u), z - 1.2 * h * math.sin(math.pi * u))] for c, d, q in zip(cell(Q[:, 0], Q[:, 1]), cell(Q[:, 0], Q[:, 2]), Q) if q[1] > y + .02)
     return (*best[1:], next((h for h in np.arange(.11, .005, -.01) if clear(h)), 0))
 
 

@@ -5,6 +5,7 @@ To add one: write <id>.py with build(), add its id below, then `python3 scripts/
   TAIL = (top of the rear bumper, front edge of the boot lid or None)   see damage.py
   OWN = ('gt', 'cage')        fittings it comes with, so the part isn't drawn over them (extras.py)
   dress(c)        if it has one, gets the car last of all, parts and damage included, to move what landed in the wrong place
+  OPEN = True       no roof: what would stand on it goes on the boot
 """
 import importlib, importlib.util
 BOX = [c for c in ('tsubame', 'tatsu', 'arashi', 'oni', 'tento', 'mame',

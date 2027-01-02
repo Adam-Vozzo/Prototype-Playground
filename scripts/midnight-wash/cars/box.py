@@ -33,3 +33,13 @@ def liner(poly, H, y0=.19, tag='cabin'):
         n = np.array([b[1] - a[1], 0, a[0] - b[0]]); m = (a + b) / 2 - c; n = n / np.linalg.norm(n) * (-1 if n[0] * m[0] + n[2] * m[1] > 0 else 1)
         q = [np.array([a[0], y0, a[1]]), np.array([b[0], y0, b[1]]), np.array([b[0], H(*b) - .004, b[1]]), np.array([a[0], H(*a) - .004, a[1]])]; T += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]; N += [[n] * 3] * 2
     return Soup(T, N, tag)
+
+def slab(shape, x, t, tag, lean=lambda y: 0.0):
+    """A plate standing along the car: `shape` in side view (z, y), its outer face at `x`, `t` thick, `lean(y)` metres further in at that height."""
+    from kit import _tris
+    at = lambda q, d: np.array([x - d - lean(q[1]), q[1], q[0]]); T = _tris(shape); out = []
+    for d, s in ((0, 1), (t, -1)):
+        f = Soup([[at(q, d) for q in tri] for tri in T], None, tag); f.N = np.tile([float(s), 0, 0], (len(f), 3, 1)); flip = np.cross(f.P[:, 1] - f.P[:, 0], f.P[:, 2] - f.P[:, 0])[:, 0] * s < 0; f.P[flip] = f.P[flip][:, ::-1]; out.append(f)
+    for a, b in zip(shape.exterior.coords[:-1], shape.exterior.coords[1:]):
+        n = np.array([0, a[0] - b[0], b[1] - a[1]]) * (1 if shape.exterior.is_ccw else -1); q = [at(a, 0), at(b, 0), at(b, t), at(a, t)]; out.append(poly3(q if np.cross(q[1] - q[0], q[2] - q[0]) @ n > 0 else q[::-1], tag, n))
+    return total(*out)

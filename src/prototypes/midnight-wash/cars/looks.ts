@@ -13,29 +13,29 @@ export const STYLES: Record<string, Style> = {
   raijin: { body: 'raijin', look: { paint: [0.2, 0.1, 0.46], parts: ['cage'] } },
   hako: { body: 'hako', look: { paint: [0.16, 0.42, 0.36], paint2: [0.86, 0.82, 0.68], parts: ['soba'] }, colours: { letter: [0.88, 0.82, 0.62] } },
 
-  // Out of the mystery box. Bodies marked STAND-IN borrow another car's until their own is built (scripts/midnight-wash/cars).
+  // Out of the mystery box.
   tsubame: { body: 'tsubame', look: { paint: [0.3, 0.34, 0.4], rims: [0.1, 0.1, 0.12] } },
   tatsu: { body: 'tatsu', look: { paint: [0.84, 0.29, 0.03] } },
   arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },
   oni: { body: 'oni', look: { paint: [0.43, 0.46, 0.49] } },
   mame: { body: 'mame', look: { paint: [0.61, 0.011, 0.008] } },
   tento: { body: 'tento', look: { paint: [0.65, 0.015, 0.006] } },
-  nagare: { body: 'suisei', look: {} }, // STAND-IN
-  kage: { body: 'kitsune', look: {} }, // STAND-IN
-  akuma: { body: 'raijin', look: {} }, // STAND-IN
+  nagare: { body: 'nagare', look: { paint: [0.85, 0.13, 0.005], rims: [0.09, 0.09, 0.11] } },
+  kage: { body: 'kage', look: { paint: [0.03, 0.03, 0.046], rims: [0.5, 0.52, 0.56] } },
+  akuma: { body: 'akuma', look: { paint: [0.5, 0.018, 0.012] } },
   kujira: { body: 'kujira', look: { paint: [0.008, 0.061, 0.02] } },
-  kirin: { body: 'hachi', look: {} }, // STAND-IN
-  hayate: { body: 'hachi', look: {} }, // STAND-IN
-  hien: { body: 'hachi', look: {} }, // STAND-IN
-  yoake: { body: 'shiro', look: {} }, // STAND-IN
-  kurotori: { body: 'shiro', look: {} }, // STAND-IN
-  tsuru: { body: 'kitsune', look: {} }, // STAND-IN
-  hoshi: { body: 'kitsune', look: {} }, // STAND-IN
+  kirin: { body: 'kirin', look: { paint: [0.0095, 0.093, 0.35], rims: [0.7, 0.72, 0.76] } },
+  hayate: { body: 'hayate', look: { paint: [0.58, 0.0095, 0.005], rims: [0.8, 0.8, 0.76] } },
+  hien: { body: 'hien', look: { paint: [0.88, 0.86, 0.8] } },
+  yoake: { body: 'yoake', look: { paint: [0.88, 0.86, 0.8] } },
+  kurotori: { body: 'kurotori', look: { paint: [0.014, 0.015, 0.024] } },
+  tsuru: { body: 'tsuru', look: { paint: [0.86, 0.83, 0.74] }, colours: { wood: [0.11, 0.045, 0.02] } },
+  hoshi: { body: 'hoshi', look: { paint: [0.88, 0.87, 0.82] } },
   bakuon: { body: 'bakuon', look: { paint: [0.133, 0.013, 0.218] } },
   kuma: { body: 'kuma', look: { paint: [0.004, 0.004, 0.0094] } },
   daikoku: { body: 'daikoku', look: { paint: [0.873, 0.873, 0.812] } },
   nezumi: { body: 'nezumi', look: { paint: [0.893, 0.612, 0.052] } },
-  momo: { body: 'suisei', look: {} }, // STAND-IN
+  momo: { body: 'momo', look: { paint: [0.85, 0.16, 0.35], rims: [0.72, 0.74, 0.78] } },
 
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
   ogawa: { body: 'kaku', look: { stripe: [0.5, 0.12, 0.08] }, colours: { rim: [0.5, 0.48, 0.42] } },

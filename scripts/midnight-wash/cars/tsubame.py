@@ -14,12 +14,12 @@ def build():
         x = abs(x); return mid(z) - .034 * (x / .8) ** 3 + .020 * smooth(.50, .38, x) * smooth(-2.05, -1.5, z) * (1 - smooth(-.95, -.78, z)) + .030 * bump(z, AF - .05, .62) * smooth(.42, .70, x) + .010 * bump(z, AR, .7) * smooth(.5, .75, x)
     side = curve((.14, .070), (.28, .028), (.44, .004), (.56, .0), (.66, .008), (.74, .016), (.95, .066))
     # one sharp line along the flank, climbing to the tail, over a hollow
-    edge = curve((-1.0, .60), (0, .655), (1.0, .715), (2.2, .775))
-    fl = lambda z, y: .026 * max(bump(z, AF, .52), 1.15 * bump(z, AR, .56)) * smooth(.15, .38, y) + .012 * smooth(edge(z) - .10, edge(z) - .012, y) * (1 - smooth(edge(z) + .004, edge(z) + .035, y)) * smooth(-1.05, -.7, z)
+    edge = lambda z: .19 + .70 * (H(W(z) - .045, z) - .038 - .19)     # along a row of the mesh, or the shade breaks up into steps
+    fl = lambda z, y: .026 * max(bump(z, AF, .52), 1.15 * bump(z, AR, .56)) * smooth(.15, .38, y) + .012 * smooth(edge(z) - .11, edge(z), y) * (1 - smooth(edge(z), edge(z) + .035, y)) * smooth(-1.05, -.7, z)
     nose = curve((.13, .05), (.20, .005), (.34, .0), (.46, .012), (.56, .050), (.72, .13)); tail = curve((.16, .13), (.30, .035), (.44, .0), (.56, .010), (.62, .034), (.80, .050), (.90, .030), (.98, .035))
     sh = Shell(plan, H, lambda y, z: side(y), lambda y, x: nose(y), lambda y, x: tail(y), lambda t: curve((2.7, .15), (3.4, .23))(t), lambda t: curve((0, .045), (1, .05), (2, .045), (3, .040), (3.6, .024), (5, .018))(t), fl)
     zs = [-1.86, -1.76, -1.66, -1.57, -1.48, -1.40, -1.33, -1.255, -1.18, -1.10, -1.02, -.93, -.8, -.6, -.3, .1, .5, .74, .86, .95, 1.03, 1.11, 1.18, 1.25, 1.33, 1.41, 1.50, 1.60, 1.72, 1.86]
-    s = sh.sides(plan.ts(6, 6, zs, 6, 5), [-1, -.1, 0, .1, .22, .36, .48, .58, .66, .73, .80, .9, 1, 1.35, 1.7, 2]); extra = []
+    s = sh.sides(plan.ts(6, 6, zs, 6, 5), [-1, -.1, 0, .1, .22, .36, .48, .56, .63, .70, .745, .82, .9, 1, 1.35, 1.7, 2]); extra = []
     for z in (AF, AR): s, e = arch(s, z, .306, .345); extra.append(e)
     door = rpoly([(-.62, .20), (.46, .20), (.58, .36), (.60, 1.3), (-.52, 1.3), (-.64, .82)], .045); s = cut(s, SIDE, [(door, 'paint@1')], where=OUT)
     s = cut(s, SIDE, [(rrect(1.44, .79, 1.56, .90, .02), 'paint@6')], where=OUT); s = cut(s, SIDE, [(sbox(-5, -1, 5, .195), lambda t: 'trim' if t.startswith('paint') else t)])
@@ -60,7 +60,7 @@ def build():
     X = surface_x(s); parts += [mirror((.740, .900, -.42), (.17, .100, .1), 'paint@7', arm=.035), handle(.44, .775, X(.44, .775), 'paint@7', .13),
               seat(.35, .36, y=.20, bucket=True, h=.63), rbox((0, .46, 1.0), (1.1, .12, .40), .04, 'seat'), rbox((0, .67, 1.2), (1.1, .40, .11), .05, 'seat', rot=[('x', -.35)]), rbox((0, .74, -.40), (1.25, .18, .36), .05, 'cabin'), rbox((0, .84, 1.36), (1.05, .02, .30), .008, 'cabin'), rbox((0, 1.160, .02), (.19, .05, .02), .015, 'cabin')]
     sym = total(*parts)
-    one = total(plate((0, .495, 2.176), '湾岸 33', '15-02', kana='つ'), plate((0, .455, -2.150), '湾岸 33', '15-02', n=(0, 0, -1), kana='つ', w=.30, h=.13), driver(.35, .36, y=.18, wheel_y=.43), pipe(.47, .225, 2.20, .062, .34, tilt=.07),
+    one = total(plate((0, .495, 2.176), '湾岸 33', '15-02', kana='つ'), plate((0, .455, -2.150), '湾岸 33', '15-02', n=(0, 0, -1), kana='つ', w=.31, h=.155), driver(.35, .36, y=.18, wheel_y=.43), pipe(.47, .225, 2.20, .062, .34, tilt=.07),
                 wiper((-.36, .900, -.72), (.18, .962, -.60)), wiper((.20, .895, -.70), (.56, .965, -.46)))
     slow, fast = wheel(R, .216, .225, 'twin', lip=.030, spokes='rim2', face='rim')
     info = dict(axles=[AF, AR], track=[.735, .748], tyre=R, wide=[1, 1.10], size=[1.74, 1.265, 4.33], tail=[.70, .79, 2.12], head=[.53, .572, -1.98], exhaust=[[.47, .245, 2.22]])
