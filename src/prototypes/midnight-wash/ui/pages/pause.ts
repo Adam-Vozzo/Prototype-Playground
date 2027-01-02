@@ -10,7 +10,6 @@ import { card, heading, inked, item, menu, stat } from '../kit';
 import { partSketch } from '../things';
 import { type Desk, named, pips, sure } from './common';
 
-export const settings = (d: Desk): HTMLButtonElement => { const b = button('Settings', () => { b.focus({ preventScroll: true }); d.click('page'); d.open(settingsPage(d)); }, { kind: 'bare' }); return b; };
 function slider(name: string, value: number, lo: number, hi: number, show: (v: number) => string, on: (v: number) => void): HTMLElement {
   const out = h('output', {}, show(value)), i = h('input', { type: 'range', min: lo, max: hi, step: 0.05, value, 'aria-label': name });
   i.addEventListener('input', () => { const v = Number(i.value); out.textContent = show(v); on(v); });

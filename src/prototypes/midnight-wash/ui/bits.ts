@@ -9,7 +9,7 @@ type Kid = Node | string | null | undefined | false;
 export const el = (cls: string, ...kids: Kid[]): HTMLElement => h('div', { class: cls }, ...kids);
 export const text = (tag: 'p' | 'span' | 'b' | 'small' | 'h1' | 'h2' | 'h3', cls: string, ...kids: Kid[]): HTMLElement => h(tag, cls ? { class: cls } : {}, ...kids);
 
-/** The one thing to do is a pull of red paint; everything else is a slip of paper. */
+/** The one thing to do is a pull of red paint; everything else is a plate with a hairline round it (ui/kit.css). */
 export function button(label: string, onclick: () => void, o: { kind?: 'go' | 'slip' | 'bare'; icon?: IconNode; class?: string; auto?: boolean } = {}): HTMLButtonElement {
   return h('button', { type: 'button', class: `mw-b mw-b-${o.kind ?? 'slip'} ${o.class ?? ''}`, onclick, ...(o.auto && { 'data-first': true }) }, o.icon && icon(o.icon, o.kind === 'go' ? 20 : 18), h('span', {}, label));
 }

@@ -3,9 +3,7 @@ import { h } from '../../../../lib/dom';
 import { icon } from '../../../../lib/icon';
 import { type Game } from '../../game';
 import { Run } from '../../run/run';
-import { carById } from '../../run/save';
 import { button, el, flag, text } from '../bits';
-import { carSticker } from '../sketch';
 
 /** What a page can ask for. */
 export interface Desk { game: Game; /** Settings changed: tell sound, camera and hands. */ apply(): void; click(what: 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page'): void; /** Show another page over this one. */ open(page: HTMLElement): void; close(): void; look(): void; /** A photograph of your car as it is this moment, where it is. Costs two frames: take it once. */ shot(w: number, h: number): HTMLCanvasElement; /** Shows which fitted part would have to go, and which set goes with it, in the row along the top. */ mark(id: string, broke?: string): void; still: boolean; begin(): void; carryOn(): void; home(): void; garage(): void; leave(): void; mode: 'keys' | 'touch' | 'pad' }
@@ -36,8 +34,3 @@ export function cue(sheet: HTMLElement): HTMLElement {
 /** So many out of so many, as dabs of ink. `fresh` of them are new. */
 export const pips = (n: number, of: number, fresh = 0): HTMLElement => el('mw-pips', ...Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : i < n + fresh ? 'on new' : '' })));
 export const named = (e: HTMLElement, name: string): HTMLElement => { e.setAttribute('role', 'img'); e.setAttribute('aria-label', name); return e; };
-/** The car as it is right now, dents and all. */
-export const asItIs = (d: Desk, width: number, body?: number): HTMLElement => {
-  const { run, sim, save } = d.game, c = h('canvas'), max = sim.car.stats.bodyMax, b = body ?? sim.car.body;
-  carSticker(c, run.car, carById(run.car).paints[save.paint[run.car] ?? 0]!.rgb, width, Math.max(0, Math.min(1, b / max))); return named(el('mw-asitis', c), `Body ${Math.ceil(Math.max(0, b))} of ${Math.round(max)}`);
-};

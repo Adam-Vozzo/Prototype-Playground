@@ -15,13 +15,14 @@ import pages from './ui/pages/css';
 import pedals from './ui/pedals.css?inline';
 import { button, el, library, text } from './ui/bits';
 import { loadFonts } from './ui/fonts';
+import { card } from './ui/kit';
 import { stationery } from './ui/paper';
 import { Ui } from './ui/ui';
 import { Sharpness } from './paint/sharpness';
 import { View } from './view';
 
 /** Something's wrong with the picture: say what, and leave two ways out. */
-const sorry = (title: string, why: string): HTMLElement => el('mw-page mw-over mw-sorry', el('mw-sheet', el('mw-head', text('h2', '', title)), text('p', '', why), el('mw-foot', button('Try again', () => location.reload(), { kind: 'go', icon: RotateCcw }), library())));
+const sorry = (title: string, why: string): HTMLElement => el('mw-page mw-over mw-sorry', card('', null, text('h2', '', title), text('p', '', why), el('mw-foot', button('Try again', () => location.reload(), { kind: 'go', icon: RotateCcw }), library())));
 
 export const mount: MountFn = async (root, { signal }) => {
   useStyles(css + pedals + kit + pages, signal);
@@ -60,7 +61,7 @@ export const mount: MountFn = async (root, { signal }) => {
   let drift = 0;
   const wander = (cam: PerspectiveCamera): void => {
     const c = game.sim.car, t = drift, tall = cam.aspect < 1, still = calm.matches ? 0 : 1, a = Math.sin(t * 0.071) * still, b = Math.sin(t * 0.047 + 1.2) * still, side = tall ? -0.5 + a * 0.9 : -2.3 + a * 0.8, back = tall ? -7.6 + b * 0.7 : -8.6 + b * 0.8;
-    const e = c.leg.place(c.s + back, c.d + side, 1.15 + (b + 1) * 0.35), x = e[0]!, y = e[1]!, z = e[2]!, g = c.leg.place(c.s + 14, c.d + (tall ? -0.1 : -1.9 + a * 0.4), tall ? 1.7 : 2.5);
+    const e = c.leg.place(c.s + back, c.d + side, 1.15 + (b + 1) * 0.35), x = e[0]!, y = e[1]!, z = e[2]!, g = c.leg.place(c.s + 14, c.d + (tall ? -0.1 : -1.9 + a * 0.4), tall ? -0.9 : 2.5);
     cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(g[0]!, g[1]!, g[2]!); cam.fov = tall ? 62 : 44; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   };
   let raf = 0, last = 0; const clock = new FrameClock();

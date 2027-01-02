@@ -1,1 +1,12 @@
-/* reward */
+/* ───── reward ───── What they had, dealt out on ink from below; the road you won on is still there above it. */
+.mw-reward { grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: linear-gradient(rgb(10 10 30 / .1), rgb(10 10 30 / .45)); } .mw-reward .mw-rest { display: none; }
+.mw-reward .mw-panel { justify-content: end; gap: 18px; padding: calc(var(--t) + 62px) calc(var(--m) + 22px) calc(var(--b) + 20px); animation-name: mw-rise; } @keyframes mw-rise { from { transform: translateY(24px); } } .mw-reward .mw-panel::before { inset: 20% -2px -30px; background-image: var(--mw-side-up); }
+.mw-reward-top { display: flex; flex: none; align-items: center; gap: 14px; width: min(900px, 100%); margin-inline: auto; } .mw-reward-top .mw-b { margin-left: auto; }
+.mw-takes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: min(900px, 100%); margin-inline: auto; min-height: 0; } .mw-takes .mw-offer { animation: mw-deal var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--n) * 45ms + 60ms); } @media (orientation: landscape) { .mw-takes .mw-offer-art { height: 104px; } .mw-takes .mw-offer-head > b { font-size: var(--f4); } .mw-takes .mw-offer-does { padding-bottom: 14px; } }
+@media (min-width: 900px) and (min-height: 481px) { .mw-takes .mw-offer-art { height: 124px; } .mw-takes .mw-change { font-size: var(--f2); } .mw-takes .mw-change svg { margin-top: 2px; } .mw-takes { gap: 20px; } }
+@media (orientation: portrait) {
+  .mw-reward .mw-panel { padding-inline: calc(var(--m) + 4px); gap: 14px; } .mw-reward-top { flex-wrap: wrap; gap: 8px 12px; } .mw-reward-top .mw-seal { width: 40px !important; height: 40px !important; } .mw-reward-top h2 { font-size: var(--f5); } .mw-reward-top .mw-b { margin-left: 0; order: 9; }
+  .mw-takes { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 10px; overflow: auto; margin-inline: -8px; width: auto; padding: 6px 8px 10px; }
+}
+@media (max-height: 480px) and (orientation: landscape) { .mw-reward .mw-panel { padding-top: calc(var(--t) + 2px); padding-bottom: calc(var(--b) + 4px); gap: 8px; } .mw-reward .mw-panel::before { top: -20%; } .mw-reward-top h2 { font-size: 24px; } .mw-reward-top .mw-seal { width: 36px !important; height: 36px !important; } .mw-takes { gap: 12px; } .mw-takes .mw-offer-art { height: 80px; } .mw-takes .mw-offer-head { padding-block: 6px 2px; } .mw-takes .mw-offer-head > b { font-size: var(--f3); } .mw-takes .mw-swap > .mw-thing { width: 72px !important; height: 52px !important; } }
+@media (max-width: 370px) { .mw-reward-top h2 { font-size: var(--f4); } .mw-reward-top .mw-seal { width: 30px !important; height: 30px !important; } .mw-reward-top { gap: 8px; } }
