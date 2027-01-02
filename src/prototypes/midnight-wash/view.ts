@@ -42,6 +42,7 @@ export class View {
   }
   /** Tests can put the cat in the back. */
   rides(on: boolean): void { this.rider = on; }
+  get riding(): boolean { return this.rider; }
   /** Swap the player's car. */
   drive(look: CarLook): void { this.mine = look.id; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */

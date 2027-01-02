@@ -139,10 +139,10 @@ export class Sound {
   private sleep = 0;
   constructor(private signal: AbortSignal) {}
 
-  /** Call inside a tap or key press. Safe to call again: it also wakes sound that the phone put to sleep. */
+  /** Call inside a tap or key press, when it ends too: a finger only counts once it's lifted. Safe to call again: it also wakes sound that the phone put to sleep. */
   start(): void {
     if (this.signal.aborted) return;
-    if (this.ctx) { if (this.ctx.state !== 'running' && !this.asleep) void this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && !this.asleep) this.wake(this.ctx); return; }
     if (typeof AudioContext === 'undefined') return;
     try { this.ctx = createAudio(this.signal); } catch { return; }
     const p = (this.player = new Player(this.ctx, this.signal)); p.mix.volume(this.vol.music, this.vol.sound); if (this.paused) p.mix.pause(true);
@@ -165,6 +165,8 @@ export class Sound {
   /** Hidden: fade, then stop the clock, so the music picks up exactly where it was. */
   private rest(): void {
     const off = document.hidden, ctx = this.ctx; if (!ctx || off === this.asleep) return; this.asleep = off; clearTimeout(this.sleep); this.player?.mix.hush(off);
-    if (off) this.sleep = window.setTimeout(() => { if (this.asleep && ctx.state === 'running') void ctx.suspend(); }, 180); else void ctx.resume();
+    if (off) this.sleep = window.setTimeout(() => { if (this.asleep && ctx.state === 'running') void ctx.suspend(); }, 180); else this.wake(ctx);
   }
+  /** A phone in the middle of a call says no: the next tap asks again. */
+  private wake(ctx: AudioContext): void { ctx.resume().catch(() => {}); }
 }

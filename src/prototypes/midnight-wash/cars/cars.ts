@@ -39,8 +39,8 @@ export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where
   /** Make every kind of car now, unseen, so none is put together the moment it turns up. */
   stock(): void }
 
-/** Loads whatever the models need. Awaited once before the title shows. */
-export const loadCars = (): Promise<void> => load();
+/** Loads whatever the models need. Awaited once before the title shows. `on` hears how much has come, 0 to 1. */
+export const loadCars = (on?: (share: number) => void): Promise<void> => load(on);
 export const makeCar = (look: CarLook): CarModel => new Hero(look);
 /** Where a traffic car's lamps are: [x, y, z] of the right-hand one from the middle of the car on the road, nose towards -z, on the face of the lens; the left one is at -x. For whoever draws their glow: each kind, and each body within a kind, has them somewhere else. Allocates nothing. */
 export const trafficLamps = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => lampsOf(kind, tint);
