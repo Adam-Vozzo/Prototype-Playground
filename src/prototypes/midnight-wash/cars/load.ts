@@ -21,7 +21,7 @@ export interface CarInfo {
   lantern?: [number, number, number];
   /** Where each rival's own lamp shines from (cars/signature.ts). */
   sign?: Record<string, [number, number, number][]>;
-  /** Where the cat sits (scripts/midnight-wash/cars/extras.py, perch): [x, y, z, tilt] on the bonnet, [x, y, z, size] behind the back window. */
+  /** Where the cat sits (scripts/midnight-wash/cars/extras.py, perch): [x, y, z, tilt] on the bonnet, [x, y, z, size, how high it can hop] behind the back window. */
   cat?: [number[], number[]];
   /** Where the rear bumper still holds when the other end lets go: x, y (scripts/midnight-wash/cars/damage.py). */
   hang?: [number, number];

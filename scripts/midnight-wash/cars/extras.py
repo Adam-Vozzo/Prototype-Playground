@@ -44,7 +44,7 @@ def deck(soup, x, z):
 def fitout(cid, c):
     g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'
     # tall wing: carbon blade on two swan-neck posts
-    if cid != 'raijin':
+    if cid not in ('raijin', 'tatsu'):     # they come with one
         zw = zr - (.02 if van else .10); yw = (h + .12) if van else min(h + .02, 1.24); x = .40 if van else .48; half = w / 2 - .10
         bl = Outline(lambda z: half, lambda x: zw - 9, lambda x: zw + .02 * (x / .7) ** 2, .02, .02); foil = [(-.20, .0), (-.12, .034), (.0, .046), (.065, .040), (.065, .024), (-.02, .006), (-.20, -.006)]
         y0 = deck(body, x, zw - .10) if not van else h - .04
@@ -62,7 +62,7 @@ def fitout(cid, c):
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
         info['charm'] = [0, round(y + .05, 3), round(z, 3)]     # where things hang from the mirror
     # a hoop behind the seats, a diagonal, and two stays going back
-    if not van and cid != 'shiro':
+    if not van:
         zh = info['seat'][2] + .34; sx = lambda y: (hit_side(glass, y, zh + .05) or hit_side(body, y, zh + .05) or w / 2 - .15) - .075; yt = max(y for y in np.arange(.9, 1.5, .01) if deck(body, .1, zh) - .07 > y); xt, xb = min(sx(yt - .10), .56), min(w / 2 - .17, .66); T_ = lambda q, r=.021: tube(q, r, 7, 'cage', False)
         out['cage'] = (total(T_([(-xb, .34, zh), (-xb + .01, .80, zh), (-xt, yt - .09, zh), (-xt + .10, yt, zh), (xt - .10, yt, zh), (xt, yt - .09, zh), (xb - .01, .80, zh), (xb, .34, zh)]), T_([(-xt + .05, yt - .03, zh + .01), (xb, .45, zh + .01)], .018), T_([(-xb, .62, zh), (xb, .62, zh)], .018), *[T_([(d * (xt - .06), yt - .04, zh), (d * (xt - .02), .70, min(zr - .5, zh + .85))], .017) for d in (-1, 1)]), False)
     if cid == 'hachi':
@@ -107,12 +107,74 @@ def fitout(cid, c):
     out.update(signs(cid, body, info)); return out
 
 def perch(cid, body, glass, info):
-    """Where the cat sits: [x, y, z, tilt] on the warm bonnet, then [x, y, z, size] behind the back window, looking out."""
+    """Where the cat sits: [x, y, z, tilt] on the warm bonnet, then [x, y, z, size, hop] behind the back window, looking out."""
     w, h, L = info['size']; x = -.05
     if cid == 'hako': z = -.72; lid = [x, h - .025, z, 0]      # no bonnet: the edge of the roof
     else: z = info['axles'][0] + .30; y = [deck(body, abs(x) + .02, z + d) for d in (-.12, .12)]; lid = [x, (y[0] + y[1]) / 2, z, math.atan2(y[0] - y[1], .24)]
-    pane = [y for y in np.arange(.8, 2, .01) if hit(glass, .30, y, 1)]; yf = pane[0] - .09; k = min(1 if cid == 'hako' else .88, (pane[-1] - yf + .01) / .34); at = hit(glass, .30, min(pane[-1], yf + .33 * k), 1)[0][2]
-    return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in (-.33, yf, at - (.30 if cid == 'hako' else .22) * k, k)]]
+    pane = [y for y in np.arange(.8, 2, .01) if hit(glass, .30, y, 1)]; return [[round(float(v), 3) for v in lid], [round(float(v), 3) for v in lair(body, glass, pane, info['seat'][2] + .33, cid)]]
+
+def reach(soup, u, v, start, sign=1, step=.012, keep=lambda n: True):
+    """A map of the nearest panel along the third axis: how far you can go from `start` at each (u, v) before you touch something. start, sign: where from, and which way."""
+    w = 3 - u - v; A = {}
+    for P, N in zip(soup.P, soup.N):
+        if not keep(N.mean(0)): continue
+        q = P[:, [u, v]]; d = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
+        if abs(d) < 1e-9 or (P[:, w] * sign).max() < start * sign: continue
+        lo, hi = np.ceil(q.min(0) / step).astype(int), np.floor(q.max(0) / step).astype(int); I, J = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1), indexing='ij')
+        if not I.size: continue
+        x, y = I * step, J * step; a = ((x - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (y - q[0, 1])) / d; b = ((q[1, 0] - q[0, 0]) * (y - q[0, 1]) - (x - q[0, 0]) * (q[1, 1] - q[0, 1])) / d; ok = (a >= -1e-6) & (b >= -1e-6) & (a + b <= 1 + 1e-6); z = P[0, w] * (1 - a - b) + P[1, w] * a + P[2, w] * b
+        for i, j, k in zip(I[ok], J[ok], z[ok]):
+            if k * sign > start * sign and ((i, j) not in A or k * sign < A[i, j] * sign): A[i, j] = k
+    return A
+
+POSES = None
+def poses():
+    """Every place any part of the cat gets to on its shelf, whatever it does (cars/cat.ts, pose), at size 1 about its root: looking about, nodding, leaning in a bend, sweeping its tail."""
+    global POSES
+    if POSES is None:
+        import neko; K = 1.16; pt = lambda s: np.unique(np.round(s.P.reshape(-1, 3), 3), axis=0) * K
+        def rot(rx, ry, rz): cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz); return np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+        L, H, T = pt(neko.loaf()), pt(neko.head()), pt(neko.tail()); low = np.array(neko.LOW) * K; A = []
+        for lean in (-.3, 0, .3):
+            own = [L * (1, 1.02, 1)] + [H @ rot(n, y, lean * .6 + r).T + low for y in (-.6, -.3, 0, .3, .55) for n in (-.12, .18) for r in (-.03, .03)]
+            for y, z in ((-.12, 0), (.12, 0), (-.12, .14), (.12, .14)):
+                R = rot(0, y, z); tip = np.array((.27, .1, .04)) * K; w = np.clip((T[:, 1:2] - .07 * K) / (.13 * K), 0, 1); w = w * w * (3 - 2 * w); up = np.array((0, .045 * K, 0))
+                for a, b in ((-.7, -.15), (0, 0), (.7, .15)): own.append((((T - tip) @ rot(b, 0, a).T + tip) * w + T * (1 - w) - up) @ R.T * (-1, 1, 1) + up)
+            A.append(np.concatenate(own) @ rot(0, math.pi + .165, lean * .5).T)
+        P = np.concatenate(A); q = np.round(P / .012).astype(int); out = []
+        for ax in range(3):      # only the outermost in each direction matters
+            o = [i for i in range(3) if i != ax]
+            for s_ in (1, -1):
+                best = {}
+                for k, (c, v) in enumerate(zip(map(tuple, q[:, o]), P[:, ax] * s_)):
+                    if c not in best or v > P[best[c], ax] * s_: best[c] = k
+                out += best.values()
+        POSES = P[sorted(set(out))]
+    return POSES
+
+def lair(body, glass, pane, seat, cid, gap=.016):
+    """Where the cat lies behind the back window: as big and as near the glass as leaves it `gap` clear of the window, roof and sides in every pose, and again when it has moved over (.37) for a parcel. Behind the seats, if there's room."""
+    solid = body.pick(lambda t: t.split('@')[0] not in ('seat', 'cage'))[0]; all_ = total(solid, solid.mirror(), glass, glass.mirror()); P = poses(); x0 = -.33; zg = hit(glass, .02, pane[len(pane) // 2], 1)[0][2]; step = .012; fore = -P[:, 2].min(); rest = body.pick(lambda t: t.split('@')[0] in ('seat', 'lace'))[0]; f = rest.P[..., 2].max(1) < seat + .25; rest = Soup(rest.P[f], rest.N[f], 'seat'); top = rest.P[..., 1].max() if len(rest) else 0      # the front seats' backs
+    backs = reach(total(rest, rest.mirror()), 0, 1, 9, -1, step) if len(rest) else {}
+    edge = [hit(glass, .30, v, 1)[0][2] for v in (pane[0], pane[-1])]
+    far = reach(all_, 0, 1, zg - .62, 1, step, lambda n: abs(n[2]) > .12); best = None; cell = lambda a, b: list(zip(np.round(a / step).astype(int), np.round(b / step).astype(int))); ceil = reach(all_, 0, 2, pane[0], 1, step, lambda n: abs(n[1]) > .2); floor = reach(total(body, body.mirror()), 0, 2, pane[0], -1, step, lambda n: abs(n[1]) > .3)
+    for drop in np.arange(.09, .17, .02):
+        for k in np.arange(1. if cid == 'hako' else .88, .44, -.03):
+            y = pane[0] - drop; z = 9
+            for x in (x0, x0 + .37):
+                Q = P * k + (x, y, 0); Q = Q[Q[:, 1] > y + .02]; z = min([z] + [far[c] - q - gap for c, q in zip(cell(Q[:, 0], Q[:, 1]), Q[:, 2]) if c in far])
+            if cid == 'hako': z = min(z, zg - .30)
+            if not all(ceil.get(c, 9) - q > .009 for x in (x0, x0 + .37) for Q in [P * k + (x, y, z)] for c, q in zip(cell(Q[:, 0], Q[:, 2]), Q[:, 1])): continue
+            if any(q - backs.get(c, -9) < .006 for x in (x0, x0 + .37) for Q in [P * k + (x, y, z)] for c, q in zip(cell(Q[:, 0], Q[:, 1]), Q[:, 2])): continue
+            under = [floor.get(c, 0) for x in (x0, x0 + .37) for zz in np.arange(-.20, .21, .04) for c in cell(x + np.array([-.12, 0, .12]) * k, np.full(3, z + zz * k))]
+            if max(under) > y + .012: continue
+            seen = min(y + .42 * k, pane[-1] - (edge[1] - z) * .14) - max(y, pane[0] - (edge[0] - z) * .14)     # from behind and a little above
+            score = seen + .1 * k - (max(0, seat + fore * k - z) * 1.5 if y < top + .02 else 0); best = max(best or (-9,), (score, x0, y, z, k))
+    if not best: print(f'{cid}: no room for the cat that fits it every way, so check it by eye'); return x0, pane[0] - .09, hit(glass, .30, pane[-1], 1)[0][2] - .19, .88, 0
+    # how high it can hop when it moves over: as it goes up it also goes forward, away from the glass
+    _, x, y, z, k = best; clear = lambda h: all(far.get(c, 9) - q[2] > gap / 2 and ceil.get(d, 9) - q[1] > .002 for u in (.15, .3, .5, .7, .85) for Q in [P * k + (x + .37 * u, y + h * math.sin(math.pi * u), z - 1.2 * h * math.sin(math.pi * u))] for c, d, q in zip(cell(Q[:, 0], Q[:, 1]), cell(Q[:, 0], Q[:, 2]), Q) if q[1] > y + .02)
+    return (*best[1:], next((h for h in np.arange(.11, .005, -.01) if clear(h)), 0))
+
 
 def signs(cid, body, info):
     """One lamp each rival carries and nobody else does, so you know who it is long before you see the car. info['sign'][who] is where cars/signature.ts paints its light from."""

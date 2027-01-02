@@ -108,3 +108,8 @@ def popup(H, lid, xs, zs, raise_=.44, straight=None):
     out = [top, skirt, flat(rrect(-w / 2 + .012, -h / 2, w / 2 - .012, h / 2, .012), (c, y, front - .003), 'gap', (0, 0, -1))]
     out += [flat(rrect(-w / 2 + .026, -h / 2 + .014, w / 2 - .026, h / 2 - .012, .012), (c, y, front - .006), 'chrome', (0, 0, -1)), flat(rrect(-w / 2 + .034, -h / 2 + .021, w / 2 - .034, h / 2 - .019, .01), (c, y, front - .009), 'head', (0, 0, -1))]
     return total(*out)
+
+def wrap(soup, front, side, where, turn=.45, sign=1):
+    """A lamp that goes round a corner: `front` regions are cut from behind (or ahead: sign=-1), `side` regions, drawn in side view, on what has turned past that. Give both the same heights and the edges meet."""
+    soup = cut(soup, FRONT, front, where=lambda c, n, t: where(c, n, t) and n[2] * sign > turn)
+    return cut(soup, SIDE, side, where=lambda c, n, t: where(c, n, t) and n[2] * sign <= turn and n[0] > .2)

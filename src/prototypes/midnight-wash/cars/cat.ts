@@ -26,13 +26,14 @@ export class Cat {
   pose(at: CatSpot | null, dt: number, ax: number, ay: number, over = false): void {
     const b = (n: B): THREE.Matrix4 => this.bones[this.first + n]!;
     if (!at) { for (let n = 0; n < CAT_BONES; n++) this.bones[this.first + n]!.makeScale(0, 0, 0); return; }
-    this.over += ((over ? 1 : 0) - this.over) * (1 - Math.exp(-11 * dt)); const up = at === 'bonnet', t = (this.t += dt), [x, y, z, w] = this.spots[up ? 0 : 1] as [number, number, number, number], looks = LOOKS[at], ease = (r: number): number => 1 - Math.exp(-r * dt);
+    this.over += ((over ? 1 : 0) - this.over) * (1 - Math.exp(-11 * dt)); const up = at === 'bonnet', t = (this.t += dt), [x, y, z, w, high = 0] = this.spots[up ? 0 : 1] as [number, number, number, number, number?], looks = LOOKS[at], ease = (r: number): number => 1 - Math.exp(-r * dt);
     if ((this.held += dt) > looks[this.look % looks.length]![2]) { this.held = 0; this.look++; }
     const [turn, nod] = looks[this.look % looks.length]!; this.yaw += (turn - this.yaw) * ease(7); this.nod += (nod - this.nod) * ease(5); this.lean += (Math.max(-0.3, Math.min(0.3, ay * 0.03)) - this.lean) * ease(4);
     // Blinks: quick ones, and now and then a long slow one, which from a cat is a compliment.
     if ((this.wait -= dt) < 0) { const n = Math.abs(Math.sin(t * 12.9898) * 43758.5453) % 1; this.shut = n < 0.3 ? 0.9 : 0.13; this.wait = this.shut + 1.6 + n * 3.2; }
     this.shut -= dt;
-    turned(root, x + (up ? 0 : 0.37 * this.over), y + (up ? 0 : 0.11 * Math.sin(Math.PI * this.over)), z, up ? w : 0, up ? -0.62 : Math.PI - x * 0.5, up ? 0 : this.lean * 0.5, up ? 1 : w);
+    const hop = up ? 0 : high * Math.sin(Math.PI * this.over); // no higher than the roof lets it, and away from the glass
+    turned(root, x + (up ? 0 : 0.37 * this.over), y + hop, z - 1.2 * hop, up ? w : 0, up ? -0.62 : Math.PI - x * 0.5, up ? 0 : this.lean * 0.5, up ? 1 : w);
     const breath = 1 + 0.018 * Math.sin(t * 2.3), neck = up ? NECK : LOW;
     turned(M, 0, 0, 0, 0, 0, 0, 1, breath); b(up ? B.Sit : B.Loaf).multiplyMatrices(root, M); b(up ? B.Loaf : B.Sit).makeScale(0, 0, 0);
     b(B.Head).multiplyMatrices(root, turned(M, 0, neck[0] * breath, neck[1], this.nod - (up ? 0 : Math.max(-0.12, Math.min(0.12, ax * 0.01))), this.yaw, this.lean * 0.6 + Math.sin(t * 0.7) * 0.03));

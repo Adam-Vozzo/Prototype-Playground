@@ -21,7 +21,7 @@ def build():
     for z in (AF, AR): s, e = arch(s, z, .315, .362); extra.append(e)
     lips = [ring(z, .315, .30, .378) for z in (AF, AR)]; s = cut(s, SIDE, [(l, 'paint@4') for l in lips], where=OUT)
     door = rpoly([(-.66, .22), (.56, .22), (.66, .36), (.66, 1.3), (-.56, 1.3), (-.67, .85)], .04); s = cut(s, SIDE, [(door, 'paint@1')], where=OUT)
-    s = cut(s, SIDE, [(sbox(-5, -1, 5, .20), lambda t: 'trim' if t.startswith('paint') else t)])
+    s = cut(s, SIDE, [(rrect(1.56, .76, 1.68, .88, .02), 'paint@6')], where=OUT); s = cut(s, SIDE, [(sbox(-5, -1, 5, .20), lambda t: 'trim' if t.startswith('paint') else t)])
     s = cut(s, SIDE, [(rrect(-1.99, .63, -1.90, .70, .008), 'amber')], where=OUT)
     # ── nose
     X0 = .775; eye = rpoly([(.435, .602), (.79, .610), (.79, .700), (.43, .700)], .012); slot = rpoly([(-1, .612), (.405, .612), (.40, .695), (-1, .698)], .012); mouth = rpoly([(-1, .215), (.47, .215), (.50, .46), (-1, .46)], .03); duct = rpoly([(.56, .25), (.73, .25), (.73, .33), (.56, .33)], .02)
@@ -58,7 +58,7 @@ def build():
     parts.append(sweep(bl, [4.02, 4.25, 4.5, 4.75, 5], foil, 'paint@6', y=1.185)); parts.append(rbox((.752, 1.20, zW - .06), (.016, .12, .27), .005, 'paint@7'))
     parts.append(Soup(*(lambda b: (b.P + np.where(b.P[..., 1:2] < 1.06, [0, 0, -.06], [0, 0, 0]), b.N, b.tag))(rbox((.50, 1.075, zW - .045), (.030, .245, .15), .008, 'paint@7'))))
     parts.append(flat(rrect(-.12, -.007, .12, .007, .003), (0, 1.209, zW + .057), 'high'))
-    X = surface_x(s); parts += [mirror((.765, .955, -.46), (.17, .11, .1), 'paint@7', arm=.03), handle(.52, .80, X(.52, .80), 'paint@6', .14), rbox((X(1.62, .82) - .004, .82, 1.62), (.012, .12, .12), .004, 'paint@6'),
+    X = surface_x(s); parts += [mirror((.765, .955, -.46), (.17, .11, .1), 'paint@7', arm=.03), handle(.52, .80, X(.52, .80), 'paint@6', .14),
               seat(.37, .36, y=.24, bucket=True, h=.64), rbox((0, .5, 1.05), (1.2, .12, .42), .04, 'seat'), rbox((0, .72, 1.27), (1.2, .42, .12), .05, 'seat', rot=[('x', -.35)]), rbox((0, .78, -.42), (1.35, .2, .36), .05, 'cabin'), rbox((0, .86, 1.44), (1.2, .02, .36), .008, 'cabin'), rbox((0, 1.235, -.02), (.2, .055, .02), .015, 'cabin')]
     sym = total(*parts)
     one = total(plate((0, .475, 2.408), '湾岸 33', '32-94', kana='ら'), plate((0, .515, -2.128), '湾岸 33', '32-94', n=(0, 0, -1), kana='ら', w=.30, h=.14), driver(.37, .36, y=.23, wheel_y=.44), pipe(-.50, .225, 2.44, .066, .34, tilt=.06),

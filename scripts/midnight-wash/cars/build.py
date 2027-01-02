@@ -13,9 +13,9 @@ from damage import wreck
 from trinkets import trinkets
 from stance import tuck
 import parts
-HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro']
+HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro', 'tsubame', 'tatsu']
 FAR = dict(dist=.03, bend=50, edge=.018, passes=12)
-FOUR = ['oukan', 'kaku']; YOURS = HERO[:5]     # the ones you can buy take every part
+FOUR = ['oukan', 'kaku']; YOURS = HERO + FOUR     # all of them can be yours, so all of them take every part
 here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../../../src/prototypes/midnight-wash/cars/cars.bin'); CACHE = os.environ.get('CARS_CACHE', '/tmp/midnight-wash-cars'); CACHE += '/' + hashlib.md5(open(os.path.join(here, 'slots.py'), 'rb').read()).hexdigest()[:8]; os.makedirs(CACHE, exist_ok=True)     # slot numbers are baked in
 
 def one(cid):
