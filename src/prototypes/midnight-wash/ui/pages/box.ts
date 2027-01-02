@@ -29,7 +29,7 @@ export function boxPage(d: Desk, back: () => void): HTMLElement {
   /** The ones you've found, newest first. What's still in there is behind the shutter, where you can make out their shapes. */
   const shelf = (): HTMLElement | false => {
     const got = s.cars.flatMap((id) => { const c = CARS.find((x) => x.id === id); return c?.box ? [c] : []; }).reverse(), all = CARS.filter((c) => c.box).length; if (!got.length) return false;
-    const row = el('mw-box-in', ...got.map((c) => card('is-found', portrait(c.id, s.paint[c.id] ?? 0, 104)))); row.setAttribute('role', 'img'); row.setAttribute('aria-label', `Found: ${got.map((c) => c.name).join(', ')}`); return el('mw-box-found', text('p', '', `Found ${got.length} of ${all}`), row);
+    const row = el('mw-box-in', ...got.map((c) => card('is-found', portrait(c.id, s.paint[c.id] ?? 0, 104)))); if (got.length === all) { row.tabIndex = 0; } row.setAttribute('role', 'img'); row.setAttribute('aria-label', `Found: ${got.map((c) => c.name).join(', ')}`); return el('mw-box-found', got.length < all && text('p', '', `Found ${got.length} of ${all}`), row);
   };
   const closed = (): void => {
     const c = boxCost(s), left = inBox(s).length; won = null; page.classList.remove('is-won');
@@ -41,9 +41,10 @@ export function boxPage(d: Desk, back: () => void): HTMLElement {
 
   /** The car comes in a file of its own. `ready`: it's here, built, and standing behind the shutter. */
   let ready = false, hung = false, busy = false, lost = false, turn = 0;
-  const SLOW = 12000;
+  /** Longest anyone waits with nothing else going on, in ms. */
+  const SLOW = 9000; let giveUp: () => void = () => {};
   /** Fetches whoever you got. True once it can be shown. */
-  const bring = async (): Promise<boolean> => { const id = won!.id, n = ++turn; ready = false; const ok = carHere({ id }) || (await Promise.race([fetchCar({ id }), new Promise<boolean>((r) => setTimeout(r, SLOW, false))])); if (n !== turn || !page.isConnected) return false; if (ok && hung) await stood(); return ok && n === turn && page.isConnected; };
+  const bring = async (): Promise<boolean> => { const id = won!.id, n = ++turn; ready = false; const ok = carHere({ id }) || (await Promise.race([fetchCar({ id }), new Promise<boolean>((r) => { giveUp = () => r(false); if (hung) setTimeout(giveUp, SLOW); })])); if (n !== turn || !page.isConnected) return false; if (ok && hung) await stood(); return ok && n === turn && page.isConnected; };
   /** Put together while the shutter's down, and painted once where nobody sees, so nothing waits for it when it opens. */
   const stood = async (): Promise<void> => { if (ready) return; if (hero) hero.covered = false; d.look(); const n = turn, f = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r())); await f(); await f(); if (n !== turn) return; if (hero && show.t < T.burst) hero.covered = true; ready = true; };
   show.wait = () => !ready;
@@ -81,7 +82,7 @@ export function boxPage(d: Desk, back: () => void): HTMLElement {
   show.onbeat = (what, n) => {
     switch (what) {
       case 'closed': if (hero) hero.covered = true; return;
-      case 'swap': case 'held': if (lost) { if (what === 'held') missing(); return; } hung = true; if (won && carHere({ id: won.id })) void stood(); return;
+      case 'swap': case 'held': if (lost) { if (what === 'held') missing(); return; } hung = true; if (won && carHere({ id: won.id })) void stood(); else if (what === 'held') setTimeout(giveUp, SLOW); return;
       case 'late': if (skip) { const w = skip.querySelector('span')!; w.replaceChildren(icon(LoaderCircle, 18, 'icon-spin'), 'Loading your car…'); w.setAttribute('role', 'status'); skip.classList.add('say'); skip.setAttribute('aria-busy', 'true'); } return;
       case 'burst': if (hero) { hero.covered = false; hero.want = middle(); hero.reveal(!d.still); } skip?.classList.remove('say'); d.cue('burst'); return;
       case 'name': yours(); in_('h2'); d.cue('name'); return;
