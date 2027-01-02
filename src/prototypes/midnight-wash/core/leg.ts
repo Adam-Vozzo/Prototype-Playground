@@ -56,6 +56,8 @@ export class Leg {
   readonly offset: number;
   /** Metres driven since the start of the night when this leg begins. Twins at a fork share it. */
   readonly start: number;
+  /** How far its middle lies to the side of the first road's, every fork since then added up. With `start` it lets the pattern in the tarmac run on over a join (uRoute). */
+  readonly shift: number;
   /** The leg this one grew out of, and the other branch if it's one side of a fork. */
   from: Leg | null = null;
   twin: Leg | null = null;
@@ -64,12 +66,13 @@ export class Leg {
   /** Its chapters, bends and crests, as they were composed. */
   readonly line: Line;
 
-  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number; closes?: boolean; /** Is there open water where it begins, and where it ends? */ shore?: [boolean, boolean] } = {}) {
+  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number; /** The parent's own shift. */ shift?: number; closes?: boolean; /** Is there open water where it begins, and where it ends? */ shore?: [boolean, boolean] } = {}) {
     this.start = opts.start ?? 0;
     this.spec = spec;
     this.length = Math.ceil(spec.length / STEP) * STEP;
     this.half = halfWidth(spec);
     this.offset = opts.offset ?? 0;
+    this.shift = (opts.shift ?? 0) + this.offset;
     this.sea = this.offset ? (this.offset < 0 ? -1 : 1) : hash('sea', spec.seed) & 1 ? 1 : -1;
     this.count = this.length / STEP + 1;
     this.data = new Float32Array(this.count * 8);
@@ -124,7 +127,8 @@ export class Leg {
       for (const w of waves) y += (Math.sin(u * w.f + w.p)) * w.a * ends;
       for (const w of swells) { const d = Math.abs(u - w.s) / w.reach; if (d < 1) y += w.h * (0.5 + 0.5 * Math.cos(d * Math.PI)) * ends; }
       if (over) y += over * (smooth(0, L * 0.5, u) - smooth(L * 0.5, L, u));
-      if (before && u < 1700) y = lerp(keep(y, least), y, smooth(1300, 1700, u));
+      // Its first metres are level with the road before it, whatever the water does: keep() leaves a height alone only well above its floor, so the floor comes up from further down.
+      if (before && u < 1700) y = lerp(keep(y, lerp(-7, least, smooth(0, to, u))), y, smooth(1300, 1700, u));
       if (after && u > L - 1700) y = lerp(y, keep(y, drift + least), smooth(L - 1700, L - 1300, u));
       return y;
     };
@@ -163,11 +167,11 @@ export const wet = (spec: LegSpec): boolean => spec.place === 'bayshore' || spec
 export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined, /** Does water wait at the end of it? */ leads: (spec: LegSpec) => boolean = () => false): Leg[] {
   const at = from.end(), start = from.start + from.length;
   const shore = (spec: LegSpec): [boolean, boolean] => [wet(from.spec) || specs.some((q) => q !== spec && wet(q)), leads(spec)];
-  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start, closes: closing(from, specs[0]!, false), shore: shore(specs[0]!) })];
+  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start, shift: from.shift, closes: closing(from, specs[0]!, false), shore: shore(specs[0]!) })];
   else {
     // Both mouths are as wide as the wider branch, which is what forkHalf() makes room for.
     const mouth = Math.max(halfWidth(specs[0]!), halfWidth(specs[1]!));
-    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start, closes: closing(from, spec, true), shore: shore(spec) }));
+    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start, shift: from.shift, closes: closing(from, spec, true), shore: shore(spec) }));
     from.next[0]!.twin = from.next[1]!; from.next[1]!.twin = from.next[0]!;
   }
   for (const n of from.next) n.from = from;

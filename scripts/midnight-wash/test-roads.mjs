@@ -3,8 +3,10 @@
 //   water    no road goes under the sea of the one before it, beside it or after it: those are flat sheets out to the horizon
 //   lanes    nothing solid stands between 0.5 and 3.9 m over the lanes, anywhere along a leg (but for the nose of land where it splits, which you're steered round)
 //   cliffs   the land beside the road never ends or steps in a wall of its own: 18 m up within 9 m along
+//   joins    where one leg hands over to the next nothing steps: the line, its height, heading, slope, bank, width, edges and painted lines, the colour of
+//            the tarmac and the pattern in it; and, as built, tarmac right across with no hole in it and no lip
 //   buried   no hillside comes over a road: its own further round, or the next one (if both can be there at once: the world is built 1,280 m ahead)
-// node scripts/midnight-wash/test-roads.mjs [apart|lanes|all] [nights=60] [first seed=1]
+// node scripts/midnight-wash/test-roads.mjs [apart|joins|lanes|all] [nights=60] [first seed=1]
 import { rolldown } from 'rolldown';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,11 +24,11 @@ globalThis.requestAnimationFrame ??= () => 0;
 globalThis.OffscreenCanvas ??= class { getContext() { return ctx; } };
 
 const dir = mkdtempSync(join(tmpdir(), 'mw-roads-')), entry = join(dir, 'entry.ts'), from = (names, f) => `export { ${names} } from ${JSON.stringify(join(src, f))};`;
-writeFileSync(entry, [from('Leg, follow, forkHalf, wet', 'core/leg'), from('Night', 'run/night'), from('seaLevel, planning', 'world/places/coast-shore'), from('SEA', 'world/places/inner-kit'), from('Rng', 'core/rng'), from('Mesher, Glows, K', 'paint/mesher'), from('PLACES', 'world/places/index'), from('roadJobs', 'world/road')].join('\n') + `\nexport { Vector3 } from 'three';`);
+writeFileSync(entry, [from('Leg, follow, forkHalf, wet', 'core/leg'), from('Night', 'run/night'), from('seaLevel, planning', 'world/places/coast-shore'), from('SEA', 'world/places/inner-kit'), from('Rng', 'core/rng'), from('Mesher, Glows, K', 'paint/mesher'), from('PLACES', 'world/places/index'), from('roadJobs', 'world/road'), from('strips', 'world/road/lines'), from('legSpec', 'run/run')].join('\n') + `\nexport { Vector3 } from 'three';`);
 const asUrl = { name: 'url', resolveId: (id) => (id.endsWith('?url') ? { id: `\0${id}` } : null), load: (id) => (id.endsWith('?url') ? 'export default ""' : null) };
 const bundle = await rolldown({ input: entry, plugins: [asUrl], logLevel: 'silent', moduleTypes: { '.css': 'text', '.bin': 'empty', '.woff2': 'empty' }, resolve: { modules: [fileURLToPath(new URL('../../node_modules', import.meta.url)), 'node_modules'] } });
 const file = join(dir, 'roads.mjs'); await bundle.write({ file, format: 'esm', codeSplitting: false });
-const { Leg, follow, forkHalf, wet, Night, seaLevel, planning, SEA, Rng, Mesher, Glows, K, PLACES, roadJobs, Vector3 } = await import(pathToFileURL(file).href);
+const { Leg, follow, forkHalf, wet, Night, seaLevel, planning, SEA, Rng, Mesher, Glows, K, PLACES, roadJobs, strips, legSpec, Vector3 } = await import(pathToFileURL(file).href);
 
 
 const WHAT = process.argv[2] ?? 'all', NIGHTS = +(process.argv[3] ?? 60), FIRST = +(process.argv[4] ?? 1), name = Object.fromEntries(Object.entries(K).map(([n, k]) => [k, n])), faults = new Map();
@@ -49,15 +51,59 @@ function sheets(l) {
   return out;
 }
 let count = 0, km = 0; const plans = (l) => { if (l.spec.place === 'coast') for (const g = planning(l); !g.next().done;); };
-if (WHAT !== 'lanes') for (let seed = FIRST; seed < FIRST + NIGHTS; seed++) for (const l of legs(seed)) {
+if (WHAT === 'all' || WHAT === 'apart') for (let seed = FIRST; seed < FIRST + NIGHTS; seed++) for (const l of legs(seed)) {
   count++; km += l.length / 1000;
   if (l.twin && l.offset) for (let s = 330; s <= Math.min(l.length, 2400); s += 10) { const p = l.at(s); for (let t = 330; t <= Math.min(l.twin.length, 960); t += 10) { const q = l.twin.at(t), d = Math.hypot(p.x - q.x, p.z - q.z) - p.half - q.half; if (d < 14) fault('branches meet', label(seed, l, s), 14 - d); } }
   for (const w of [l, l.twin]) if (w) { plans(w); const S = sheets(w), others = w === l ? [...l.next, l.twin, l.from] : [l]; for (const o of others) if (o) { const a = o === l.from ? Math.max(0, o.length - 1300) : 0, b = o === l.from ? o.length : Math.min(o.length, 1300); for (let s = a; s < b; s += 15) { const r = o.at(s); for (const [P, y] of S) if (r.y < y + 0.4 && inside(r.x, r.z, P)) fault('road under water', label(seed, o, s), y - r.y); } } }
 }
 
+// ── Joins: every leg of those nights against what follows it, and every pair of places, straight on and as either side of a fork.
+/** The tarmac of one stretch as it's drawn: [s and d as the lamps know them, place, colour] per corner, and its triangles in the world. */
+function tarmac(l, from) {
+  const o = new Vector3(0, 0, 0), m = new Mesher(o), c = { leg: l, from, to: Math.min(l.length, from + 160), twin: l.offset ? (l.offset < 0 ? 1 : -1) : 0, rng: new Rng(l.spec.seed).fork(`chunk${from}`), solid: m, glows: new Glows(o) };
+  for (const job of roadJobs(c, m)) { const g = job(); if (g) while (!g.next().done); }
+  const b = m.build(), p = b.getAttribute('position').array, t = b.getAttribute('aTint').array, r = b.getAttribute('aRoad').array, out = [];
+  for (let k = 0; k < p.length; k += 9) if (t[(k / 3) * 4 + 3] === K.ASPHALT) out.push({ p: p.subarray(k, k + 9), r: r.subarray(k, k + 9), t: t.subarray((k / 3) * 4, (k / 3) * 4 + 12) });
+  return out;
+}
+/** Height and colour of the tarmac over a point, or null where there's a hole. */
+function over(tris, x, z) {
+  let best = null;
+  for (const { p: q, t } of tris) { const d = (q[5] - q[8]) * (q[0] - q[6]) + (q[6] - q[3]) * (q[2] - q[8]); if (Math.abs(d) < 1e-9) continue; const a = ((q[5] - q[8]) * (x - q[6]) + (q[6] - q[3]) * (z - q[8])) / d, b = ((q[8] - q[2]) * (x - q[6]) + (q[0] - q[6]) * (z - q[8])) / d, c = 1 - a - b; if (a < -1e-4 || b < -1e-4 || c < -1e-4) continue;
+    const y = a * q[1] + b * q[4] + c * q[7]; if (!best || y > best.y) best = { y, tint: [0, 1, 2].map((i) => a * t[i] + b * t[4 + i] + c * t[8 + i]) }; }
+  return best;
+}
+let joins = 0; const most = {}, far = (what, v, limit, where) => { most[what] = Math.max(most[what] ?? 0, v); if (v > limit) fault(`join, ${what}`, where, v); };
+function seam(up, n, where, built) {
+  joins++; const a = { ...up.at(up.length) }, b = { ...n.at(0) }, P = (f, d) => [f.x + Math.cos(f.heading) * d, f.y - f.bank * d, f.z + Math.sin(f.heading) * d];
+  // The same point of the road, asked of both: the left edge, the middle and the right one.
+  for (const d of [-b.half, 0, b.half]) { const p = P(a, d + n.offset), q = P(b, d); far('sideways (m)', Math.hypot(p[0] - q[0], p[2] - q[2]), 0.02, where); far('height (m)', Math.abs(p[1] - q[1]), 0.02, where); }
+  const turn = (v) => Math.abs(Math.atan2(Math.sin(v), Math.cos(v))); far('heading (rad)', turn(a.heading - b.heading), 0.001, where); far('bank (rad)', Math.abs(a.bank - b.bank), 0.002, where); far('bend (1/m)', Math.abs(a.curv - b.curv), 1e-4, where);
+  const grade = (l, s, t) => (l.at(t).y - l.at(s).y) / (t - s); far('slope', Math.abs(grade(up, up.length - 4, up.length) - grade(n, 0, 4)), 0.01, where); far('slope, as the car feels it', Math.abs(a.slope - b.slope), 0.004, where);
+  // The outer edge, and every line painted across it. A lane that begins or ends does so with a dash of its own, not at the join's own line: that one may differ by one line.
+  const edge = Math.sign(n.offset); for (const side of edge ? [edge] : [-1, 1]) far('width (m)', Math.abs(a.half - (n.offset * side + b.half)), 0.02, where);
+  const A = strips(up, up.length, a.half, up.length - 1, false).filter((l) => l.t && l.t !== 6).map((l) => l.d - n.offset).filter((d) => !edge || Math.abs(d) < b.half), B = strips(n, 0, b.half, 1, false).filter((l) => l.t && l.t !== 6).map((l) => l.d);
+  for (const d of B) far('painted lines (m)', Math.min(...A.map((q) => Math.abs(q - d))), 0.05, where);
+  // The pattern in the tarmac runs on: both sides count it from the same place (uRoute in paint/materials.ts, set by world.ts).
+  far('pattern (m)', Math.abs(up.start + up.length - n.start) + Math.abs((up.shift ?? 0) + n.offset - (n.shift ?? 0)), 0.02, where);
+  if (!built) return;
+  const near = tarmac(up, Math.floor((up.length - 1) / 160) * 160), next = n.twin ? [...tarmac(n, 0), ...tarmac(n.twin, 0)] : tarmac(n, 0), w = a.half - 0.06;
+  for (let d = -w; d <= w; d += w / 9) { const f = P(a, d), sin = Math.sin(a.heading), cos = Math.cos(a.heading), p = over(near, f[0] - sin * 0.03, f[2] + cos * 0.03), q = over(next, f[0] + sin * 0.03, f[2] - cos * 0.03);
+    if (!p || !q) { far('hole in the tarmac', 1, 0, where); continue; } far('lip (m)', Math.abs(p.y - q.y), 0.025, where); far('colour of the tarmac (of 255)', Math.max(...[0, 1, 2].map((i) => Math.abs(p.tint[i] - q.tint[i]))), 1.5, where); }
+}
+if (WHAT === 'all' || WHAT === 'joins') {
+  for (let seed = FIRST; seed < FIRST + NIGHTS; seed++) for (const l of legs(seed)) for (const n of l.next) seam(l, n, label(seed, n, 0) + ` after ${l.spec.place}`, false);
+  const P = ['bayshore', 'inner', 'touge', 'coast'], half = (a, b) => (b ? forkHalf(a, b) : undefined);
+  for (const from of P) for (const a of P) for (const b of [null, ...P]) for (let seed = 1; seed <= 4; seed++) {
+    if (a === b) continue; const to = [a, b].filter(Boolean).map((p, i) => legSpec(`j${i}`, seed * 31 + i * 7 + 2, p, 'cruise', 150)), up = new Leg(legSpec('join', seed * 13 + 1, from, 'cruise', 100, { length: 1200 }), { x: 40, y: 3, z: -60, heading: seed }, { endHalf: half(...to), start: 3000 });
+    follow(up, to, () => undefined, () => seed % 2 === 0); for (const n of up.next) seam(up, n, `${from} to ${to.map((t) => t.place).join(' | ')} ${seed} at ${n.spec.place}`, seed < 3);
+  }
+  console.log(`${joins} joins; the most anything steps: ${Object.entries(most).map(([k, v]) => `${k} ${+v.toFixed(4)}`).join(', ')}`);
+}
+
 // ── Nothing in the lanes, and no cliffs: every stretch of a few legs, built as it's drawn.
 const SOFT = new Set([K.BRINE, K.SEA, K.WIRE, K.DECAL, K.MARKING, K.ASPHALT, K.STEAM, K.CARD]), LAND = new Set([K.SOIL, K.FIELD]); let built = 0;
-if (WHAT !== 'apart') for (let seed = FIRST; seed < FIRST + Math.ceil(NIGHTS / 10); seed++) for (const l of legs(seed)) {
+if (WHAT === 'all' || WHAT === 'lanes') for (let seed = FIRST; seed < FIRST + Math.ceil(NIGHTS / 10); seed++) for (const l of legs(seed)) {
   built++; const o = new Vector3(0, 0, 0), grid = new Map(), C = 24, tall = new Map(), near = (r, s, whose) => { const k = Math.floor(r.x / C) * 65537 + Math.floor(r.z / C); (grid.get(k) ?? grid.set(k, []).get(k)).push([r.x, r.y, r.z, r.half, Math.cos(r.heading), Math.sin(r.heading), s, whose]); };
   for (let s = 2; s < l.length; s += 3) if (!l.inTunnel(s)) near({ ...l.at(s) }, s, l.at(s).slope);
   const cells = new Map(); for (const [who, a, b] of [[l, 2, l.length], ...l.next.map((n) => [n, 0, 700])]) for (let s = a; s < b; s += 12) if (!who.inTunnel(s)) { const r = who.at(s), k = Math.floor(r.x / C) * 65537 + Math.floor(r.z / C); (cells.get(k) ?? cells.set(k, []).get(k)).push([r.x, r.y, r.z, who, s]); }

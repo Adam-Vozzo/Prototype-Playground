@@ -32,6 +32,23 @@ class Pen {
   tyre(col = DARK, cx = 50, cy = 36, r = 29): this { return this.o(col, cx, cy, r).o(CREAM, cx, cy, r * 0.5).o(GREY, cx, cy, r * 0.16); }
   /** Grooves round the edge of a tyre. */
   tread(n: number, col: string, w = 3, cx = 50, cy = 36, r0 = 19, r1 = 27): this { for (let i = 0; i < n; i++) { const t = (i / n) * 6.283, u = t + 0.16; this.l(col, w, [cx + Math.cos(t) * r0, cy + Math.sin(t) * r0], [cx + Math.cos(u) * r1, cy + Math.sin(u) * r1]); } return this; }
+  /** A little brocade bag from a shrine, `left` of the page and standing on its bottom edge. `tall`: how many dots high it will be, so a small one is drawn with fewer, fatter lines and not shrunk. */
+  omamori(left: number, tall: number): this {
+    const { x } = this, big = tall > 84, ink = Math.max(2, 88 / tall); x.save(); x.translate(left, 0);
+    // The cord: up through the finger loop, and the bow that says nobody's opened it.
+    const loop = (a: number, b: number, c: number, d: number): P[] => [[25, 20], [a, b], [c, d], [25, 20]], cord: P[][] = [[[24, 20], [13, 4], [25, 1], [37, 4], [26, 20]], loop(3, 12, 8, 27), loop(47, 12, 42, 27)];
+    const bag = new Path2D(); bag.moveTo(7, 32); bag.quadraticCurveTo(8, 28, 15, 21.5); bag.quadraticCurveTo(17, 19.5, 20, 19.5); bag.lineTo(30, 19.5); bag.quadraticCurveTo(33, 19.5, 35, 21.5); bag.quadraticCurveTo(42, 28, 43, 32); bag.lineTo(43.5, 66); bag.quadraticCurveTo(43, 70, 39, 70); bag.lineTo(11, 70); bag.quadraticCurveTo(7, 70, 6.5, 66); bag.closePath();
+    x.save(); x.fillStyle = '#c93626'; x.fill(bag); x.clip(bag);
+    if (big) { x.strokeStyle = 'rgba(255,204,110,.5)'; x.lineWidth = 1; for (let j = 0; j < 9; j++) for (let i = -1; i < 7; i++) { const a = 1 + i * 8.6 + (j % 2) * 4.3, b = 30 + j * 5.4; for (const r of [4.3, 2.4]) { x.beginPath(); x.arc(a, b + 3, r, Math.PI, 0); x.stroke(); } } } // waves, woven in gold
+    const lit = x.createLinearGradient(5, 20, 44, 72); lit.addColorStop(0, 'rgba(255,150,100,.55)'); lit.addColorStop(0.4, 'rgba(255,150,100,0)'); lit.addColorStop(1, 'rgba(60,8,40,.5)'); x.fillStyle = lit; x.fillRect(0, 15, 50, 60);
+    x.fillStyle = GOLD; x.fillRect(4, 29.5, 42, big ? 2.4 : 3.4); x.fillRect(4, 64, 42, big ? 2.4 : 3.4); x.restore();
+    x.strokeStyle = INK; x.lineWidth = ink; x.stroke(bag);
+    // What it's for, on its own slip.
+    const slip = new Path2D(); slip.roundRect(16, 35, 18, 26, 1.5); x.fillStyle = '#fff4d8'; x.fill(slip); x.strokeStyle = big ? '#a8701c' : INK; x.lineWidth = big ? 1.5 : ink * 0.72; x.stroke(slip);
+    if (big) { x.fillStyle = INK; x.font = '11.5px "MW Ink", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('御', 25, 42.5); x.fillText('守', 25, 54); } else this.l(INK, ink * 1.1, [25, 41], [25, 55]);
+    for (const c of cord) this.l(INK, 2.6 + ink * 1.5, ...c); for (const c of cord) this.l('#fff7e2', 2.8, ...c); x.fillStyle = GOLD; x.beginPath(); x.ellipse(25, 20, 4.6, 3.8, 0, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = ink * 0.8; x.stroke();
+    x.restore(); return this;
+  }
   coil(col: string, a: number, top: number, n: number, w: number, gap: number): this { for (let i = 0; i < n; i++) this.tube(col, 4, [a - w, top + (i + 0.5) * gap], [a + w, top + i * gap]); return this; }
 }
 
@@ -94,8 +111,6 @@ const THINGS: Record<string, (d: Pen) => unknown> = {
   gloves: (d) => d.b('#fffdf5', [30, 64], [28, 38], [14, 27], [23, 20], [34, 29], [33, 8], [42, 6], [45, 25], [48, 4], [57, 4], [57, 25], [63, 8], [71, 10], [67, 32], [66, 64]).s(2, [30, 53], [66, 53]).o(RED, 48, 58, 2.4),
   starmap: (d) => { const s: P[] = [[22, 48], [36, 24], [56, 34], [78, 18], [70, 52]]; d.q(DARK, 6, 5, 88, 62, 5).l(CREAM, 1.8, s[0]!, s[1]!).l(CREAM, 1.8, s[1]!, s[2]!).l(CREAM, 1.8, s[2]!, s[3]!).l(CREAM, 1.8, s[2]!, s[4]!); s.forEach(([x, y], i) => d.spark(x, y, i === 3 ? 10 : 7)); },
   scarf: (d) => d.tube(RED, 12, [52, 34], [66, 54], [92, 50]).tube(RED, 12, [8, 24], [34, 6], [58, 36], [92, 20]).l(CREAM, 3, [74, 20], [77, 32]).l(CREAM, 3, [77, 44], [79, 57]).l(CREAM, 3, [20, 11], [25, 23]),
-  /** An omamori: what charms look like wherever they're counted. */
-  charm: (d) => d.tube(CREAM, 3, [50, 18], [38, 4], [50, 2], [62, 4], [50, 18]).b(RED, [32, 24], [41, 15], [59, 15], [68, 24], [68, 69], [32, 69]).l(GOLD, 3, [34, 27], [66, 27]).l(GOLD, 3, [34, 64], [66, 64]).q(CREAM, 43, 33, 14, 25, 1).s(2.4, [47, 40], [53, 40]).s(2.4, [50, 37], [50, 53]).s(2, [46, 47], [54, 47]).o(GOLD, 50, 18, 5),
   // Only in the garage.
   coins: (d) => d.o(GOLD, 36, 54, 26, 10).o(GOLD, 36, 44, 26, 10).o(GOLD, 36, 34, 26, 10).o(CREAM, 36, 34, 9, 3.5).o(GOLD, 74, 40, 20).o(CREAM, 74, 40, 6),
   bottle: (d) => d.q(GREY, 42, 3, 16, 9, 2).q(DARK, 45, 11, 10, 7, 1).b(BLUE, [36, 18], [64, 18], [72, 28], [72, 68], [28, 68], [28, 28]).q(CREAM, 34, 36, 32, 20, 2).b(ORANGE, [50, 38], [57, 48], [50, 54], [43, 48]).spark(82, 16, 9, BLUE),
@@ -112,5 +127,10 @@ const THINGS: Record<string, (d: Pen) => unknown> = {
 /** A part, the way you'd draw it for somebody over coffee. Decoration: its name is always written next to it. */
 export function partSketch(id: string, width: number): HTMLCanvasElement {
   const dpr = Math.min(3, Math.max(2, devicePixelRatio || 1)), [c, x] = sheet(width * dpr, width * 0.72 * dpr); x.scale((width * dpr) / 100, (width * dpr) / 100);
-  THINGS[id]?.(new Pen(x, id.length * 31 + id.charCodeAt(0))); c.style.width = `${width}px`; c.style.height = `${width * 0.72}px`; c.className = 'mw-thing'; c.setAttribute('aria-hidden', 'true'); return c;
+  const d = new Pen(x, id.length * 31 + id.charCodeAt(0)); if (id === 'charm') d.omamori(25, width * 0.72); else THINGS[id]?.(d); c.style.width = `${width}px`; c.style.height = `${width * 0.72}px`; c.className = 'mw-thing'; c.setAttribute('aria-hidden', 'true'); return c;
+}
+/** The charm by itself, `tall` CSS pixels high and seven tenths as wide, drawn for that size: crisp beside a number, woven and lettered when it's big. */
+export function charmSketch(tall: number): HTMLCanvasElement {
+  const dpr = Math.min(3, Math.max(2, devicePixelRatio || 1)), k = (tall * dpr) / 72, [c, x] = sheet(50 * k, tall * dpr); x.scale(k, k);
+  new Pen(x, 7).omamori(0, tall); c.style.width = `${(tall * 50) / 72}px`; c.style.height = `${tall}px`; c.className = 'mw-thing'; c.setAttribute('aria-hidden', 'true'); return c;
 }

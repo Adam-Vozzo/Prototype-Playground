@@ -20,7 +20,7 @@ def build():
     s = sh.sides(plan.ts(6, 7, zs, 7, 5), [-1, -.1, 0, .1, .22, .36, .5, .62, .74, .87, 1, 1.25, 1.5, 1.75, 2]); extra = []
     for z in (AF, AR): s, e = arch(s, z, .300, .338); extra.append(e)
     door = rpoly([(-.52, .19), (.44, .19), (.60, .42), (.58, 1.2), (-.42, 1.2), (-.60, .7)], .07); s = cut(s, SIDE, [(rpoly([(-.74, .36), (-.66, .33), (-.60, .50), (-.63, .60), (-.70, .60)], .01), 'gap'), (door, 'paint@1')], where=OUT)
-    s = cut(s, SIDE, [(sbox(-5, -1, 5, .215), lambda t: 'trim' if t.startswith('paint') else t)])
+    s = cut(s, SIDE, [(rrect(1.44, .67, 1.55, .78, .02), 'paint@6')], where=OUT); s = cut(s, SIDE, [(sbox(-5, -1, 5, .215), lambda t: 'trim' if t.startswith('paint') else t)])
     s = cut(s, SIDE, [(rrect(-1.80, .43, -1.68, .465, .012), 'amber')], where=OUT)
     # ── nose: a wide mouth, two ducts, slim turn lamps
     mouth = rpoly([(-1, .195), (.33, .195), (.40, .350), (-1, .365)], .035); duct = rpoly([(.47, .20), (.64, .22), (.64, .32), (.47, .335)], .03)
@@ -43,10 +43,10 @@ def build():
     top = sh.top([0, .15, .3, .4, .48, .56, .64, .72, .8, .88], [-2.1, -2, -1.88, -1.72, -1.55, -1.4, -1.22, -1.05, -.9, -.7, -.5, -.2, .3, .7, .95, 1.15, 1.35, 1.55, 1.75, 1.95, 2.16], hole=base.polygon(.012).union(sbox(-1, -.6, .25, 1.35)))
     lid = rpoly([(.415, -1.79), (.655, -1.755), (.655, -1.47), (.415, -1.47)], .02); bon = rpoly([(-1, -1.80), (.38, -1.78), (.40, -1.44), (.655, -1.40), (.62, -.32), (-1, -.60)], .02)
     vent = rpoly([(.22, -1.22), (.40, -1.16), (.40, -1.08), (.22, -1.12)], .01)
-    top = cut(top, TOP, [(lid, 'hole'), (vent, 'gap'), (bon, 'paint@3'), (rpoly([(-1, 1.50), (.44, 1.40), (.62, 1.62), (.64, 2.3), (-1, 2.3)], .03), 'paint@5')], where=UP); top = push(top, 'hole', (0, -.09, 0), 'gap').retag({'hole': 'gap'}); parts.append(top)
+    top = cut(top, TOP, [(lid, 'hole'), (vent, 'gap'), (bon, 'paint@3'), (rpoly([(-1, 1.50), (.44, 1.40), (.62, 1.62), (.64, 2.3), (-1, 2.3)], .03), 'paint@5')], where=UP); top = push(top, 'hole', (0, -.09, 0), 'gap').retag({'hole': 'gap'}); top = shut(top, (door, 'paint@1')); parts.append(top)
     # ── canopy: everything behind the door is dark glass and black frame, so the roof floats
     roof = Outline(curve((0, .42), (.3, .455), (.65, .42)), lambda x: -.03 + .13 * (x / .45) ** 2, lambda x: .66 - .08 * (x / .45) ** 2, .07, .12)
-    Rf = lambda x, z: curve((-.05, 1.158), (.12, 1.196), (.32, 1.212), (.5, 1.200), (.7, 1.160))(z) - .050 * (abs(x) / .46) ** 2.4 + .014 * bump(abs(x), .24, .22)
+    Rf = lambda x, z: curve((-.05, 1.158), (.12, 1.196), (.32, 1.212), (.5, 1.200), (.7, 1.160))(z) - .050 * (abs(x) / .46) ** 2.4 + .006 * bump(abs(x), .22, .22)
     cab = Cabin(base, roof, lambda x, z: H(x, z) - .02, Rf, lambda t: .035 if 2 < t < 3 else .04, lambda t: .045)
     wd = rpoly([(-.30, .845), (.08, 1.085), (.16, 1.118), (.42, 1.122), (.52, .858)], .03); wq = rpoly([(.60, .870), (.505, 1.110), (.62, 1.082), (.86, .965), (.88, .885)], .035)
     screen = rpoly([(-1, .805), (.54, .835), (.375, 1.120), (-1, 1.150)], .03); hatch = rpoly([(-1, .955), (.40, .945), (.375, 1.090), (-1, 1.138)], .03)
@@ -56,7 +56,7 @@ def build():
     blade = [(-.13, .0), (-.06, .018), (.02, .024), (.03, .016), (-.04, .0), (-.13, -.006)]
     rise = lambda t: .955 + .055 * smooth(3.2, 4.3, t); parts.append(sweep(plan, [3.35, 3.55, 3.75, 4, 4.3, 4.65, 5], blade, 'paint@6', y=rise)); parts.append(rbox((.46, .94, 1.99), (.035, .13, .13), .012, 'paint@6'))
     parts.append(flat(rrect(-.13, -.009, .13, .009, .004), (0, 1.018, 2.172), 'high'))
-    X = surface_x(s); parts += [mirror((.745, .815, -.31), (.17, .095, .1), 'paint@7', arm=.03), handle(.42, .715, X(.42, .715), 'trim', .11), rbox((X(1.35, .62) - .004, .62, 1.35), (.012, .10, .10), .004, 'paint@6'),
+    X = surface_x(s); parts += [mirror((.745, .815, -.31), (.17, .095, .1), 'paint@7', arm=.03), handle(.42, .715, X(.42, .715), 'trim', .11),
               seat(.34, .44, y=.16, bucket=True, h=.62), rbox((0, .68, -.22), (1.2, .15, .34), .05, 'cabin'), rbox((0, .78, 1.12), (.95, .02, .6), .008, 'cabin'), rbox((0, 1.115, .04), (.19, .05, .02), .015, 'cabin')]
     sym = total(*parts)
     one = total(plate((0, .513, 2.098), '湾岸 33', '13-03', kana='す'), plate((0, .275, -2.10), '湾岸 33', '13-03', n=(0, 0, -1), kana='す', w=.30, h=.14), driver(.34, .44, y=.13, wheel_y=.40), pipe(.46, .235, 2.10, .058, .3),

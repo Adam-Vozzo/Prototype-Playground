@@ -49,7 +49,14 @@ FRO = lambda c, n, t: n[2] < -.12
 BAC = lambda c, n, t: n[2] > .05
 FLA = lambda c, n, t: n[0] > .15
 
-def greenhouse(cab, zs, side, front, rear, xs=(0, .15, .3, .42, .5, .6, .7), extra=(), nf=4, nr=4, nc=3, seal=.013, vs=(0, .1, .25, .4, .55, .7, .85, 1, 1.5, 2), depth=.02, roof_cuts=(), seals='trim', lining='cabin', coarse=False):
+def shut(top, *doors):
+    """Carry the doors' edges over the shoulder to the foot of the window, so a door doesn't end in a line along the shoulder. `doors` = [(polygon in side view, tag)]."""
+    y = float(np.median(top.P[..., 1])); out = []
+    for d, tag in doors:
+        b = d.intersection(sbox(-9, y - .02, 9, y + .02)).bounds; out.append((sbox(-1, b[0], 9, b[2]), tag))
+    return cut(top, TOP, out, where=lambda c, n, t: t == 'paint')
+
+def greenhouse(cab, zs, side, front, rear, xs=(0, .15, .3, .42, .5, .6, .7), extra=(), nf=5, nr=5, nc=5, seal=.013, vs=(0, .1, .25, .4, .55, .7, .85, 1, 1.33, 1.67, 2), depth=.02, roof_cuts=(), seals='trim', lining='cabin', coarse=False):
     """
     Cabin with glass: `side` = window polygons in side view, `front` / `rear` = screens in front view (or None),
     `extra` = [(view, regions, where)] painted on the frame before the windows are cut. Returns (parts, panes).
@@ -101,3 +108,8 @@ def popup(H, lid, xs, zs, raise_=.44, straight=None):
     out = [top, skirt, flat(rrect(-w / 2 + .012, -h / 2, w / 2 - .012, h / 2, .012), (c, y, front - .003), 'gap', (0, 0, -1))]
     out += [flat(rrect(-w / 2 + .026, -h / 2 + .014, w / 2 - .026, h / 2 - .012, .012), (c, y, front - .006), 'chrome', (0, 0, -1)), flat(rrect(-w / 2 + .034, -h / 2 + .021, w / 2 - .034, h / 2 - .019, .01), (c, y, front - .009), 'head', (0, 0, -1))]
     return total(*out)
+
+def wrap(soup, front, side, where, turn=.45, sign=1):
+    """A lamp that goes round a corner: `front` regions are cut from behind (or ahead: sign=-1), `side` regions, drawn in side view, on what has turned past that. Give both the same heights and the edges meet."""
+    soup = cut(soup, FRONT, front, where=lambda c, n, t: where(c, n, t) and n[2] * sign > turn)
+    return cut(soup, SIDE, side, where=lambda c, n, t: where(c, n, t) and n[2] * sign <= turn and n[0] > .2)

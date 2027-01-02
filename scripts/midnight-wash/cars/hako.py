@@ -32,6 +32,7 @@ def build():
     s = cut(s, FRONT, [(rpoly([(-1, .40), (.595, .40), (.60, 2), (-1, 2)], .02), lambda t: ('paint2@5' if 'paint2' in t else 'paint@5') if t.startswith('paint') else t)], where=lambda c, n, t: n[2] > .6)
     parts = [s, *extra, floor(plan, .21, (AF, AR), .31, inn=.42)]
     zf = plan.ZF(lx) + nose(ly)
+    parts.append(sh.top([0, .35, .72], [-1.62, -.8, 0, .8, 1.7], 'paint2', hole=Outline(lambda z: W(z) - .034, lambda x: -1.505 + .08 * (x / .62) ** 2, lambda x: 1.640 - .035 * (x / .65) ** 2, .16, .10).polygon(.008)))     # the ledge the upper half stands on
     parts += [lathe([(-.02, lr * 1.0), (.018, lr * 1.0), (.024, lr * .93), (.012, lr * .86)], 26, 'chrome', 'z', smooth_=False).flip().scale((1, 1, -1)).move((lx, ly, zf - .004)), lathe([(-.045, 0), (-.036, .045), (-.012, .078)], 20, 'head', 'z').move((lx, ly, zf - .004))]
     # upright tail lamps, three stacked pills
     zt = plan.ZR(.60) + .004
@@ -109,7 +110,7 @@ pipe(-.40, .20, 1.72, .024, .2), rbox((-.24, 1.00, .8), (.48, .36, .5), .02, 'wo
         return total(q, both(tail_f, 'crate'), both(fin, 'crate'), both(bel, 'crate'), *side_, *gill, tube([(-.10, -.16, 0), (-.10, -.34, 0)], .014, 5, 'chrome', False), tube([(.12, -.10, 0), (.12, -.34, 0)], .014, 5, 'chrome', False)).scale(1.12)
     cradle = [rbox((d * .20, 1.90, .60), (.05, .05, .56), .008, 'wood') for d in (-1, 1)]
     # on the tailgate, where other vans hang a spare wheel: on the roof it would hide the road ahead
-    soba = shop('はこ屋', '中華そば', [bowl().scale((.66, .5, .66)).turn('x', math.pi / 2 - .22).move((.315, .675, zr - .02)), rbox((-.02, 1.915, .15), (.74, .07, .60), .012, 'wood'), rbox((.0, 1.915, .85), (.62, .07, .42), .012, 'crate'), *[mark(0, 0, .105, (d * (X(1.33, .90) - .012), .905, 1.36), (d, .12, 0)) for d in (-1, 1)]], ramen, .690)
+    soba = shop('はこ屋', '中華そば', [bowl().scale((.66, .5, .66)).turn('x', math.pi / 2 - .22).move((.315, .675, zr - .02)), rbox((-.02, 1.915, .15), (.74, .07, .60), .012, 'wood'), rbox((.0, 1.915, .85), (.62, .07, .42), .012, 'crate'), *[mark(0, 0, .105, (d * (X(1.33, .90) + .012), .880, 1.33), (d, .12, 0)) for d in (-1, 1)]], ramen, .690)
     fish = shop('磯部', '鮮魚直送', [tai().turn('y', -.10).move((.0, 2.14, .86)), *[rbox((-.02, 1.955, z), (.86, .13, .40), .02, 'decal') for z in (-.15, .28)], *[rbox((-.02, 2.030, z), (.88, .03, .42), .01, 'pic1') for z in (-.15, .28)], flat(disc(.30, .69, .085, 22), (0, 0, zr + .003), 'crate')], bream, .690)
     # the night nurse's: no shop, just the moon she works under
     moon = lambda x, y, r: disc(x, y, r, 30).difference(disc(x + r * .42, y + r * .22, r * .84, 26)); st = lambda x, y, r: Polygon([(x + r * (1 if i % 2 == 0 else .42) * math.sin(math.pi * i / 5), y + r * (1 if i % 2 == 0 else .42) * math.cos(math.pi * i / 5)) for i in range(10)])

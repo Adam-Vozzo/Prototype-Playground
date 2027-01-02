@@ -6,12 +6,12 @@ import type { Save } from './save';
  * what you can't earn: cars out of the mystery box, and graphics for the ones you have. They buy nothing that only makes you faster.
  */
 export const CHARMS = { boss: 3, sunrise: 5 };
-/** The first box, and how much more each one after it is. */
-const FIRST = 10, MORE = 2;
+/** The first box, how much more each one after it is, and where that stops. */
+const FIRST = 10, MORE = 1, MOST = 20;
 /** What's still in the box. Every one of them is as likely as the next, and never one you have. */
 export const inBox = (s: Save): GarageCar[] => CARS.filter((c) => c.box && !s.cars.includes(c.id));
 /** What the next box costs, or null when it's empty. */
-export const boxCost = (s: Save): number | null => { const all = CARS.filter((c) => c.box).length, left = inBox(s).length; return left ? FIRST + MORE * (all - left) : null; };
+export const boxCost = (s: Save): number | null => { const all = CARS.filter((c) => c.box).length, left = inBox(s).length; return left ? Math.min(MOST, FIRST + MORE * (all - left)) : null; };
 export const canOpen = (s: Save): boolean => { const c = boxCost(s); return c !== null && c <= s.charms; };
 /** Pays, and hands over the car. It's yours from this moment: the show afterwards (ui/pages/box.ts) is only a show. */
 export function openBox(s: Save, luck = Math.random()): GarageCar | null {
