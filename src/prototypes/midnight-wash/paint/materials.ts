@@ -375,7 +375,7 @@ in vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat in vec4 vState; in vec4 v
 uniform vec3 uMid, uHorizon, uZenith;
 ${NOISE}${LIGHT}${OUT}
 #ifdef ART // graphics over the paint (cars/liveries.ts): one sheet, five pieces, and each bit of the car wears the piece it faces most
-uniform sampler2D uArt; uniform vec4 uArtAt[5]; uniform vec2 uArtMore; in vec3 vArt, vArtN;
+uniform sampler2D uArt; uniform vec4 uArtAt[5]; uniform vec3 uArtMore; in vec3 vArt, vArtN;
 /** What's painted here: its light and how thickly. */
 vec4 livery(inout int part) {
   float seen = dot(vNL, vVL) < 0.0 ? -1.0 : 1.0; vec3 p = vArt, n = normalize(vArtN + vec3(0.0, 1e-5, 0.0)) * seen, m = abs(n); vec2 gx, gy, q; vec3 dx = dFdx(p), dy = dFdy(p);
@@ -439,7 +439,7 @@ void main() {
     c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
     c += uLamp * blob * (0.4 + 0.5 * vTint);
 #ifdef ART
-    glow = art.rgb * art.a * uArtMore.y; bleed = uArtMore.y * 0.25 * art.a * smoothstep(0.1, 0.5, max(art.r, max(art.g, art.b)));
+    float most = max(art.r, max(art.g, art.b)), lit = uArtMore.y * art.a * smoothstep(uArtMore.z - 0.03, uArtMore.z, most + 0.001); glow = art.rgb * lit; bleed = 0.25 * lit * smoothstep(0.1, 0.5, most); // z: only what's at least this bright shines
 #endif
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
