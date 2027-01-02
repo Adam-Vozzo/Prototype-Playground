@@ -4,7 +4,7 @@ import { Auto } from './run/auto';
 import { CLOCK, legNo, LEGS } from './run/night';
 import type { Part } from './run/parts';
 import { type Kept, Run, type Moment, type Worn } from './run/run';
-import { type GarageCar, load, type Save, gloveGrade, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
+import { type GarageCar, load, type Save, catchUp, gloveGrade, moved, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
 import { Sim } from './sim/sim';
 
 export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn';
@@ -36,8 +36,14 @@ export class Game {
   /** A night you put down and can pick up again: where it was, or null. */
   kept: Kept | null = null;
 
-  constructor(seed = 1) { this.save = load(); const k = stashed() as Kept | null; if (k && Run.unpack(k)) this.kept = k; this.run = new Run(seed); this.sim = this.drive(); this.hello(); }
+  constructor(seed = 1) { this.save = load(); this.kept = this.found(); this.run = new Run(seed); this.sim = this.drive(); this.hello(); }
   private drive(): Sim { const s = this.run.stats(); return new Sim(this.run.plan, s, (id) => this.run.rival(id), this.run.seed, { mods: this.run.mods(), nerve: 35 }); }
+  private found(): Kept | null { const k = stashed() as Kept | null; return k && Run.unpack(k) ? k : null; }
+  /** The game's open twice: take over whatever the other one has saved, or the next thing saved here would throw it away. True if anything that's on a page has changed. */
+  sync(): boolean {
+    const book = catchUp(this.save); if (this.phase !== 'title' && this.phase !== 'garage') return false;
+    if (!moved()) return book; this.kept = this.found(); return true;
+  }
   /** The very first leg is announced before anyone's listening. */
   private hello(): void { for (const e of this.sim.events) this.run.handle(this.sim, e); }
   /** Put another run under the wheels, e.g. a fixed one for tests. */
