@@ -70,5 +70,5 @@ def trinkets(cid, c):
     # where the dice hang: in the back window, so you can see them
     ys = [y for y in np.arange(.8, 2, .01) if hit(glass, .15, y, 1)]; yt = ys[-1]; info['dice'] = [.07, round(yt + .01, 3), round(float(hit(glass, .15, ys[len(ys) // 2], 1)[0][2]) - .10, 3)]
     for k, s in out.items():
-        g[k] = (s, False)
+        g.setdefault(k, (s, False))     # a module may bring its own
     return c

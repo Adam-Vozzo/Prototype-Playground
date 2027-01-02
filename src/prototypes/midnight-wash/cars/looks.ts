@@ -25,7 +25,7 @@ export const STYLES: Record<string, Style> = {
   akuma: { body: 'raijin', look: {} }, // STAND-IN
   kujira: { body: 'raijin', look: {} }, // STAND-IN
   kirin: { body: 'kirin', look: { paint: [0.0095, 0.093, 0.35], rims: [0.7, 0.72, 0.76] } },
-  hayate: { body: 'hachi', look: {} }, // STAND-IN
+  hayate: { body: 'hayate', look: { paint: [0.58, 0.0095, 0.005], rims: [0.8, 0.8, 0.76] } },
   hien: { body: 'hachi', look: {} }, // STAND-IN
   yoake: { body: 'shiro', look: {} }, // STAND-IN
   kurotori: { body: 'shiro', look: {} }, // STAND-IN
