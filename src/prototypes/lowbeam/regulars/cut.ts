@@ -11,10 +11,10 @@ export type Cut = {
 };
 export const cast:Cut[]=[
  {
-  id:0,name:'Mako',scale:1,shoulder:171,hip:98,stock:1,
+  id:0,name:'Mako',scale:1,shoulder:143,hip:101,stock:1,
   jaw:.95,face:1,nose:.98,eyeTilt:2.8,brow:1,support:-1,
-  skin:0xf0ac85,lip:0xbf6355,hair:0x271f2c,light:0x4b3840,iris:0x86472c,
-  shell:0xf34a28,yoke:0x212331,tape:0xffedcc,lining:0x92271d,pants:0x373c4c,stitch:0x687181,
+  skin:0xf6b87d,lip:0xbf6355,hair:0x622129,light:0xa54134,iris:0x856b47,
+  shell:0xcb4722,yoke:0x292739,tape:0xffe4b8,lining:0x90261b,pants:0x393749,stitch:0xd9ba97,
   shoe:0xe6dfc6,accent:0xffae42
  },{
   id:1,name:'Tetsu',scale:1.07,shoulder:192,hip:106,stock:1.13,

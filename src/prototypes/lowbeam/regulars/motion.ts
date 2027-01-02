@@ -173,10 +173,13 @@ export function motion(root:T.Group,mesh:T.SkinnedMesh,r:Rig){
   const dy=clamp((lookY-pitch)*11-lookY*1.4+nod*.92+.21*breath,1.7);
   if(abs(dx-gx)+abs(dy-gy)>.052){
    gx=dx;gy=dy;
-   for(const p of r.pupils)uv.setXY(p.index,p.u-gx/256,p.v-gy/256);
-   uv.clearUpdateRanges();
-   uv.addUpdateRange(first*2,(r.pupils.at(-1)!.index-first+1)*2);
-   uv.needsUpdate=true;
+   r.gaze.set(gx,gy);
+   if(r.pupils.length){
+    for(const p of r.pupils)uv.setXY(p.index,p.u-gx/256,p.v-gy/256);
+    uv.clearUpdateRanges();
+    uv.addUpdateRange(first*2,(r.pupils.at(-1)!.index-first+1)*2);
+    uv.needsUpdate=true;
+   }
   }
   for(const a of r.arms){
    const {s}=a;
@@ -210,9 +213,9 @@ export function motion(root:T.Group,mesh:T.SkinnedMesh,r:Rig){
     armAngle(lower,s,lerp(-.86,-.02,ease(0,.92,free)),lerp(.64,.31,free)+.14*arc,.22);
     armAngle(palm,s,lerp(-1.08,-.04,ease(0,.93,free)),lerp(.29,.24,free),lerp(1.06,.11,free));
    }else{
-    armAngle(upper,s,.59+.025*beat2,-.22+.03*sway,.02);
-    armAngle(lower,s,-.567,.795,.26);
-    armAngle(palm,s,-.33,.19,.57);
+    armAngle(upper,s,.246+.015*beat2,-.115+.017*sway,.02);
+    armAngle(lower,s,-.02,.281,.14);
+    armAngle(palm,s,-.068,.135,.16);
    }
    b[a.arm].quaternion.copy(upper);
    b[a.elbow].quaternion.copy(upper).invert().multiply(lower);

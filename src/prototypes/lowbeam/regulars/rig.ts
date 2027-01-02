@@ -17,6 +17,7 @@ export class Rig {
  head=this.hinge('head',v(0,eyeY-40,3),this.neck);
  blink=this.hinge('lids',v(0,eyeY,100),this.head);
  lowerLid=this.hinge('lower lids',v(0,eyeY,100),this.head);
+ gaze=new T.Vector2();
  pupils:{index:number;u:number;v:number}[]=[];
  smile=this.hinge('smile',v(0,eyeY-43,95),this.head);
  hair=this.hinge('tips',v(0,eyeY+82,-65),this.head);
@@ -26,6 +27,10 @@ export class Rig {
  cut:Cut;
  constructor(cut:Cut){
   this.cut=cut;
+  if(cut.id===0){
+   this.rest[this.tab].set(-79,968,115);
+   this.bones[this.tab].position.copy(this.rest[this.tab]).sub(this.rest[this.hips]);
+  }
   for(const s of sides){
    const side=s>0?'L':'R';
    const thigh=this.hinge('femur.'+side,v(s*cut.hip,hipY),this.hips);

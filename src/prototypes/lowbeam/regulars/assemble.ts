@@ -11,20 +11,35 @@ import {trousers} from './trousers.ts';
 import {trainers} from './trainers.ts';
 import {gear} from './gear.ts';
 import {motion} from './motion.ts';
+import {face} from './mako/head.ts';
+import {hairdo as sweep} from './mako/hair.ts';
+import {denim} from './mako/denim.ts';
+import {pullover} from './mako/pullover.ts';
+import {inks} from './mako/ink.ts';
 
-export function assemble(id:number){
+// Keep the bind pose independent of DOM textures for rig and mesh checks.
+export function tailor(id:number){
  const cut=cast[id]??cast[0];
  const pattern=new Pattern(),rig=new Rig(cut);
- portrait(pattern,rig);
- hairdo(pattern,rig);
+ if(id===0){face(pattern,rig);sweep(pattern,rig);}
+ else{portrait(pattern,rig);hairdo(pattern,rig);}
  for(const arm of rig.arms)hand(pattern,rig,arm);
- jacket(pattern,rig);
- trousers(pattern,rig);
- for(const leg of rig.legs)trainers(pattern,rig,leg);
- gear(pattern,rig);
- const geometry=pattern.finish(),map=makeDye(cut),finish=makeFinish(map);
+ if(id===0){pullover(pattern,rig);denim(pattern,rig);}
+ else{
+  jacket(pattern,rig);
+  trousers(pattern,rig);
+  for(const leg of rig.legs)trainers(pattern,rig,leg);
+  gear(pattern,rig);
+ }
+ return {geometry:pattern.finish(),distance:pattern.distance,rig,cut};
+}
+
+export function assemble(id:number){
+ const {geometry,distance,rig,cut}=tailor(id);
+ const design=id===0?inks(rig):null;
+ const map=design?null:makeDye(cut),finish=design??makeFinish(map!);
  const mesh=new T.SkinnedMesh(geometry,finish.material);
- pattern.distance.install(mesh,cut.scale);
+ distance.install(mesh,cut.scale);
  const root=new T.Group();
  root.name=cut.name;
  mesh.name=cut.name+' · street clothes';
@@ -34,10 +49,19 @@ export function assemble(id:number){
  mesh.boundingSphere=new T.Sphere(v(0,900,60),1110);
  mesh.scale.setScalar(.001*cut.scale);
  root.add(mesh);
- const update=motion(root,mesh,rig);
+ if(design){
+  const pen=new T.SkinnedMesh(geometry,design.outline);
+  pen.name='Mako · pen';
+  pen.bind(skeleton,mesh.bindMatrix);pen.scale.copy(mesh.scale);
+  pen.boundingSphere=mesh.boundingSphere;
+  pen.onBeforeRender=mesh.onBeforeRender;pen.onAfterRender=mesh.onAfterRender;
+  root.add(pen);
+ }
+ const pose=motion(root,mesh,rig);
+ function update(...args:Parameters<typeof pose>){pose(...args);design?.update();}
  update(0,0,v(0,1.57,8),0,0);
  return {root,mesh,rig,update,dispose(){
   root.removeFromParent();
-  geometry.dispose();skeleton.dispose();finish.dispose();map.dispose();
+  geometry.dispose();skeleton.dispose();finish.dispose();map?.dispose();
  }};
 }

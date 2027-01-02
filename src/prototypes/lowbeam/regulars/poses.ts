@@ -10,7 +10,7 @@ const thumb:Pose=[[.29,.57,0],[-.45,2.28,.015],[-.29,1.65,.04]];
 
 export const poses:Performance[]=[
  { // Mako leaves the right arm free of the hip loop.
-  rest:[[.415,-.14,0],[.012,.44,.06],[-.06,.25,.14]],
+  rest:[[.251,-.071,0],[-.01,.331,.04],[-.076,.23,.22]],
   greet:wave,offer:shake,respect:thumb
  },
  { // Tetsu offers the knuckles a little further out.

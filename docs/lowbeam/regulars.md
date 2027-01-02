@@ -6,7 +6,7 @@ The five adult drivers share a street and a period. Each needs to be recognizabl
 
 | ID | Driver | Silhouette and details | Response |
 | --- | --- | --- | --- |
-| 0 | Mako, 29 | A pinned offset knot, brass clips, double pennant across a vermilion windbreaker, cargo loop and worn gum soles | One elbow out, open wave, palm offered, thumb up |
+| 0 | Mako, 29 | Copper fringe, silver ear stud, a cream chevron and ferry patch on a vermilion pullover, brass token and stitched indigo denim | One elbow out, open wave, palm offered, thumb up |
 | 1 | Tetsu, 36 | A doubled watch cap, cropped beard, folded hood, long indigo rain shell with pale seam tape and ankle bands | A wide, steady stance, lower wave, knuckles forward, chin dip |
 | 2 | Kei, 25 | A gold bill over a dark six-panel cap, short gold shell, satchel with a diagonal strap and paper corners, rolled hems | Weight over the rear foot, two fingers up, quick fist on acknowledgment |
 | 3 | Yuri, 32 | A blunt plum bob, wired over-ear set, quilted violet vest with a signal trace across the back, flared trousers | Fingers at one earcup, small movements in time, open hand, two-finger salute |
@@ -24,7 +24,7 @@ Call `dispose()` when the meet ends. It detaches the group and releases the acto
 
 [Cut](../../src/prototypes/lowbeam/regulars/cut.ts) holds the millimetre landmarks and per-driver measurements. [Pattern](../../src/prototypes/lowbeam/regulars/pattern.ts) stitches the section grids and swept details into indexed triangles. Each model has a neutral T pose, with the back of each open hand up. The visible jacket continues from the yoke into the sleeve. The trouser legs meet at a single saddle through the rise. The fingers start in four curved webs and the thumb grows from an opening in the palm. The eye, mouth and eyebrow surfaces follow the same sampled face as the nose and cheeks.
 
-[Dye](../../src/prototypes/lowbeam/regulars/dye.ts) draws each original print, the facial colour, irises, strands and fabric grain in one local 1,024-pixel square atlas. A second UV set selects roughness and metalness from an eight-texel table. The normal Three standard material receives the scene lights. The only animated atlas coordinates belong to the irises.
+The [Mako study](mako.md) uses a separate cut, atlas and two ink passes. Tetsu, Kei, Yuri and Rei keep their original materials. For those drivers [Dye](../../src/prototypes/lowbeam/regulars/dye.ts) draws each original print, the facial colour, irises, strands and fabric grain in one local 1,024-pixel square atlas. A second UV set selects roughness and metalness from an eight-texel table. The normal Three standard material receives the scene lights. The only animated atlas coordinates belong to the irises.
 
 [Motion](../../src/prototypes/lowbeam/regulars/motion.ts) solves both legs against fixed ankles, then counter-rotates the chest. In each 53-joint rig the [arm poses](../../src/prototypes/lowbeam/regulars/poses.ts) use a clavicle, elbow support, wrist and fourteen finger joints per hand. [The listening pose](../../src/prototypes/lowbeam/regulars/listen.ts) derives Yuri's wrist from the moving earcup and solves the elbow out away from the sleeve. Breath, eye movements, the hair tips and the loop or bag settle on separate phases.
 
@@ -36,17 +36,19 @@ Use the following heights in metres above the group's origin for framing. They i
 
 | Driver | Eye line | Top | Close triangles | Distant triangles |
 | --- | ---: | ---: | ---: | ---: |
-| Mako | 1.559 | 1.751 | 22,606 | 10,552 |
+| Mako | 1.559 | 1.691 | 55,262 | 19,302 |
 | Tetsu | 1.664 | 1.816 | 21,080 | 11,180 |
 | Kei | 1.526 | 1.666 | 23,776 | 11,684 |
 | Yuri | 1.506 | 1.656 | 22,762 | 10,998 |
 | Rei | 1.632 | 1.782 | 21,644 | 12,440 |
 
-Each visible driver takes one draw per camera pass. [Distance](../../src/prototypes/lowbeam/regulars/distance.ts) switches between two overlapping index ranges. Both use the same skinning, material, vertex normals and sewn panel boundaries. Together the five geometries use 5,102,784 bytes for their attributes and indices. The pigment maps use another 20 MiB at base resolution, plus mipmaps.
+Mako draws the same mesh twice to ink the outline. The triangle counts above describe one pass. Each other visible driver takes one draw per camera pass. [Distance](../../src/prototypes/lowbeam/regulars/distance.ts) switches between two overlapping index ranges. Both use the same skinning, material, vertex normals and sewn panel boundaries. The pigment maps use another 20 MiB at base resolution, plus mipmaps.
 
 At a vertical field of view of 59 degrees the switch is about 11.3 m from Mako. The distance scales with each driver's size and the camera's projection. Orthographic views and cameras with `userData.fullCar` keep full detail. The renderer restores the close range after each draw so a reflected camera cannot change the next view. The switch can change small folds and glints in the trim.
 
 ## Review
+
+The following checks describe the original cast. The [current Mako verification](mako.md) supersedes her results from that pass.
 
 The private Three harness renders the game export in neutral light, clay, wireframe and rooftop lighting. The form checks include front, back, profiles, diagonals, crown, soles, underarms, palms and knuckles. Compare both the neutral T pose and the planted stance when a pattern changes. The larger isolated views make small breaks in the wrist seams and shoulder panels easiest to spot. The lit game views show which colours still separate at a distance.
 
