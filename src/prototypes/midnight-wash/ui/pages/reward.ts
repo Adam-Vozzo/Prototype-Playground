@@ -13,6 +13,6 @@ export function rewardPage(d: Desk): HTMLElement {
     const b = offer({ id: p.id, tint: p.slot, art: turns(c, 92, scrap), name: p.name, by: grade(p), does: changes(c), label: `${p.name}, ${p.tier} ${p.tier > 1 ? 'stars' : 'star'}. ${spoken(c, scrap)}`, onclick: () => { if (held()) return; d.click('pick'); d.game.choose(p); } }), held = holds(b, c);
     b.dataset.off = c.off?.id ?? ''; b.dataset.broke = c.broke.join(' '); if (!i) b.dataset.first = 'true'; b.style.setProperty('--n', String(i)); return b;
   };
-  const page = inked('mw-reward', [el('mw-reward-top', rivalSeal(w.rival, 50), heading('You won. Take a part'), button(`Take ¥${yen(6000 + run.act * 2000)} instead`, () => { d.click('buy'); d.game.choose(null); }, { kind: 'slip' })), el('mw-takes', ...w.theirs.map(card))]);
+  const page = inked('mw-reward', [el('mw-reward-top', rivalSeal(w.rival, 50), heading(`${w.rival.boss ? 'Boss beaten' : 'You won'}. Take a part`), button(`Take ¥${yen(6000 + run.act * 2000)} instead`, () => { d.click('buy'); d.game.choose(null); }, { kind: 'slip' })), el('mw-takes', ...w.theirs.map(card))]);
   marks(d, page); return page;
 }

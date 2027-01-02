@@ -29,7 +29,8 @@ The small car in the corner while driving is a gauge, and stays a drawing.
 
 - Words: page names in `heading()` (34 px, 27 on short glass, a red line under). Names of things in the brush face,
   everything else in the pencil face. Five sizes, `--f1` to `--f5`; nothing under 12 px. Sentence case, no full stop
-  on a label. One name for a thing everywhere: Points, Money, Condition, Progress, Boost, Part, Rest area, Garage.
+  on a label. One name for a thing everywhere: Points, Money, Condition (how whole the car is),
+  Toughness (how much it can take), Progress, Boost, Part, Rest area, Garage, Race, Boss race, Delivery, Police, Quiet road.
 - Every line of a menu has a Lucide icon and a word. At most five lines.
 - Cream on ink, ink on paper. Gold (`--gold`) is for points, prices and what's chosen. Green (`--sea`) better, red
   (`--red-deep`) worse, always with an arrow or a sign as well.

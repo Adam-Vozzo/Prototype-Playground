@@ -370,7 +370,7 @@ export class Run {
       items: [
         { id: 'patch', name: 'Small repair', does: 'Condition +35%', price: price(4000), sold: false },
         { id: 'full', name: 'Full repair', does: 'Condition back to 100%', price: price(11000), sold: false },
-        { id: 'coolant', name: 'Coolant', does: '+25% cooling', price: price(4500), sold: false },
+        { id: 'coolant', name: 'Coolant', does: 'Cooling +25%', price: price(4500), sold: false },
         { id: 'coffee', name: 'Coffee', does: 'Boost tank +20%', price: price(1800), sold: false },
         { id: 'rumour', name: 'Boss tip', does: 'Boss 20% weaker', price: price(2500), sold: false },
         { id: 'more', name: 'New stock', does: 'Swaps the 3 parts', price: price(3500), sold: false },
