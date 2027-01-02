@@ -1,4 +1,6 @@
 import type { Fit } from './sheet';
+import { bands, BRONZE, checks, CORAL, CREAM, type Design, FOAM, GOLD, GREEN, INDIGO, INK, max, middle, min, mirror, PI, polar, RED, ROSE, roundel, SEA, sin, SKY, span, star, sticker, TAU, TEAL, WHITE, YELLOW, cos } from './livery-kit';
+import { FAMOUS } from './livery-famous';
 import { BRUSH, curve, disc, stroke, type Pen, type Pt } from './pen';
 
 /**
@@ -6,17 +8,8 @@ import { BRUSH, curve, disc, stroke, type Pen, type Pt } from './pen';
  * Each design gets a pen and the car's measurements (Fit) and draws in metres. `side`: the left one, nose to the left, x = z, y up. `top`: from behind and above, x right, y towards the nose (y = -z).
  * `tail`: from behind. `nose`: from in front, so x is the other way round. The tail matters most: it's what you look at all night.
  */
-type Draw = (p: Pen, f: Fit) => void;
-export interface Design { /** One picture right round each half of the car, in the side's metres (Livery.round): it's drawn first, and the others go over it. */ round?: Draw; side?: Draw; top?: Draw; tail?: Draw; nose?: Draw; /** How much of its colour shines by itself. */ glow?: number; /** Only its very brightest colours do (one channel all the way up): little lamps, windows, neon. */ lamps?: boolean }
 
-const INK = '#1b1730', WHITE = '#faf6ea', CREAM = '#f3e7c6', RED = '#d6361f', CORAL = '#ef6b47', GOLD = '#dfa23a', BRONZE = '#a8692a', YELLOW = '#f6c634', INDIGO = '#26336d', SEA = '#2c6ca6', SKY = '#8fc4d6', FOAM = '#eef3ea', TEAL = '#17908a', ROSE = '#c8336a', GREEN = '#1c5a45';
-const { PI, cos, sin, min, max } = Math, TAU = PI * 2;
-/** `n` numbers from `a` to `b`. */
-const span = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
-const polar = (x: number, y: number, r: number, a: number): Pt => [x + cos(a) * r, y + sin(a) * r];
 
-/** Where one thing can sit in the middle of the tail: between the lamps if there's room, or else over the number plate. */
-const middle = (f: Fit): { y: number; w: number; between: boolean } => (f.lampIn > 0.2 ? { y: (f.lampLow + f.lampTop) / 2, w: f.lampIn * 2, between: true } : { y: f.lampLow - 0.13, w: 1.1, between: false });
 
 /* ── Cherry blossom ── */
 const PETAL: Pt[] = [[0, 0], [0.3, 0.32], [0.3, 0.74], [0.1, 1], [0, 0.84], [-0.1, 1], [-0.3, 0.74], [-0.3, 0.32]];
@@ -121,7 +114,6 @@ const cat: Design = {
 
 /* ── The idol: ours, called nothing but what she is. Coral bob, two buns, a crescent in her hair, freckles. ── */
 const IDOL = { skin: '#ffe2cb', shade: '#f2b79d', hair: '#ee6e55', dark: '#b93f45', light: '#ffa17c', eye: '#3f7f6b', line: '#4a2238', coat: '#2a3470' };
-const star = (p: Pen, x: number, y: number, r: number, a: number, col: string, o = {}): void => { const q: Pt[] = []; for (let i = 0; i < 10; i++) q.push(polar(x, y, i % 2 ? r * 0.47 : r, a + PI / 2 + (i * PI) / 5)); p.fill(col, q, { shake: r * 0.03, ...o }); };
 /** Head and shoulders; the face is about one unit wide, its middle at (x, y). */
 function idol(p: Pen, x: number, y: number, s: number, turn = 0, bust = true): void { p.at(x, y, s, turn, () => { const o = { ink: IDOL.line, w: 0.014, shake: 0.006 };
   for (const q of [-1, 1]) { p.dot(IDOL.hair, q * 0.5, 0.58, 0.2, o); p.ring(IDOL.dark, q * 0.5, 0.58, 0.1, 0.03, 0.1, 0.8); }
@@ -169,10 +161,7 @@ const fox: Design = {
 };
 
 /* ── Works team ── */
-/** Parallel bands leaning by `lean` metres for each metre up. */
-const bands = (p: Pen, x: number, y0: number, y1: number, lean: number, list: readonly (readonly [string, number])[]): void => { let a = x; for (const [col, w] of list) { if (col) p.fill(col, [[a + y0 * lean, y0], [a + w + y0 * lean, y0], [a + w + y1 * lean, y1], [a + y1 * lean, y1]]); a += w; } };
 const WORKS = [[GREEN, 0.26], ['', 0.05], [TEAL, 0.16], ['', 0.05], [YELLOW, 0.16], ['', 0.05], [CORAL, 0.16]] as const, WORKW = 0.89;
-const roundel = (p: Pen, x: number, y: number, r: number, n: string, back = WHITE, ink = INK, turn = 0): void => { p.dot(back, x, y, r, { ink, w: r * 0.07 }); p.text(n, x, y, r * 1.18, ink, { max: r * 1.45, turn }); };
 const works: Design = {
   side: (p, f) => { const x = f.zr - 0.72; bands(p, x, 0, f.h + 0.1, 0.55, WORKS); p.fill(GREEN, [[f.nose - 0.1, 0.1], [x + 0.2, 0.1], [x + 0.28, 0.3], [f.nose - 0.1, 0.34]]); p.box(CORAL, f.nose - 0.1, 0.36, x + 0.22, 0.385); roundel(p, f.zf + f.r + 0.34, f.belt - 0.21, 0.17, '8'); p.text('WORKS', f.zf + f.r + 0.98, f.belt - 0.13, 0.11, GREEN, { lean: 0.2 }); p.text('湾岸', f.zf + f.r + 0.94, f.belt - 0.27, 0.1, CORAL); },
   top: (p, f) => { const k = (y: number): number => y * 0.5; // Across the roof and the boot, still leaning.
@@ -231,7 +220,6 @@ const wave: Design = {
 };
 
 /* ── Drift team ── */
-const sticker = (p: Pen, t: string, x: number, y: number, w: number, h: number, back: string, ink: string, turn = 0): void => { p.at(x, y, 1, turn, () => { p.fill(back, [[-w / 2 - h * 0.2, -h / 2], [w / 2 - h * 0.1, -h / 2], [w / 2 + h * 0.2, h / 2], [-w / 2 + h * 0.1, h / 2]], { ink: WHITE, w: 0.012 }); p.text(t, 0, 0, h * 0.72, ink, { max: w * 0.9, lean: 0.15 }); }); };
 const drift: Design = (() => {
   const MINT = '#27d3c2', INKY = '#1c1530', LEMON = '#ffe14a';
   const check = (p: Pen, x0: number, y0: number, nx: number, ny: number, s: number, lean = 0): void => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2 === 0) { const a = x0 + i * s + j * s * lean, b = y0 + j * s; p.fill(INKY, [[a, b], [a + s, b], [a + s + s * lean, b + s], [a + s * lean, b + s]], { shake: 0.003 }); } };
@@ -445,7 +433,6 @@ const circuit: Design = (() => {
 })();
 
 /* ── After dark ── */
-const mirror = (p: Pen, job: () => void): void => { job(); p.flip(job); };
 /** One sweep of a wide brush: a point at either end, and a hook off its back. */
 function sickle(p: Pen, col: string, pts: readonly Pt[], w: number, hook = 0, at = 0.5): void {
   p.pull(col, pts, [0.003, w * 0.5, w * 0.95, w, w * 0.7, w * 0.34, 0.003], { shake: 0.002 }); if (!hook) return;
@@ -533,7 +520,6 @@ const pass: Design = (() => {
 })();
 
 /* ── Loop runner ── */
-const checks = (p: Pen, col: string, x0: number, x1: number, y: number, s: number, rows: number): void => { for (let i = 0, n = Math.round((x1 - x0) / s); i < n; i++) for (let j = 0; j < rows; j++) if ((i + j) % 2 === 0) p.box(col, x0 + i * s, y + j * s, x0 + (i + 1) * s, y + (j + 1) * s, { shake: 0.003 }); };
 const loop: Design = (() => {
   const B = '#1c4fa8', R = '#e0321f', N = '37';
   /** Round and round: a road closed on itself, with an arrow on the end of it. */
@@ -767,4 +753,4 @@ const devil: Design = (() => {
   };
 })();
 
-export const ART: Record<string, Design> = { tofu, sakura, flames, cat, itasha, fox, works, thunder, touring, wave, drift, dragon, rally, oni, number, ramune, ladybird, koi, taxi, kaido, crest, ghost, circuit, swoop, blade, slash, stripes, pass, loop, patrol, argyle, feather, crane, squad, retro, deko, notes, pop, nights, streaks, mural, devil };
+export const ART: Record<string, Design> = { ...FAMOUS, tofu, sakura, flames, cat, itasha, fox, works, thunder, touring, wave, drift, dragon, rally, oni, number, ramune, ladybird, koi, taxi, kaido, crest, ghost, circuit, swoop, blade, slash, stripes, pass, loop, patrol, argyle, feather, crane, squad, retro, deko, notes, pop, nights, streaks, mural, devil };

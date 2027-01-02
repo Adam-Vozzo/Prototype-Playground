@@ -14,7 +14,7 @@ import { Night } from './paint/mood';
 import { Glows } from './paint/mesher';
 import { Painter } from './paint/painter';
 import { rivalById, RIVALS } from './run/rivals';
-import { asLight } from './run/save';
+import { racesIn } from './run/cars';
 import { makeParking, quadGlows, restPaints, type Parking } from './world/parking';
 import { CharmsHung } from './world/charms';
 import { turning } from './world/parking/sign';
@@ -192,4 +192,4 @@ const IN_WIDE = [0.6, 0.3, 3.2, 0, -1, 0], IN_TALL = [0.4, 0.3, 0.6, 0, -0.8, 0]
 const grounded = <T extends { root: THREE.Object3D }>(m: T, whole = false): T => { m.root.traverse((o) => { if (o instanceof THREE.Mesh && (o.renderOrder === 1 || (whole && (o.renderOrder === 5 || o instanceof THREE.InstancedMesh)))) o.layers.set(1); }); return m; };
 
 /** A rival's own car and colours. Ids nobody knows (test stages) are left to cars/. */
-const rivalLook = (id: string): CarLook => { if (!RIVALS.some((r) => r.id === id)) return { id, crew: id }; const r = rivalById(id); return { id: r.car, paint: asLight(r.paint), crew: r.crew, who: id }; };
+const rivalLook = (id: string): CarLook => { if (!RIVALS.some((r) => r.id === id)) return { id, crew: id }; return { ...racesIn(rivalById(id)), later: true }; };

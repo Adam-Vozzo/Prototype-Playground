@@ -1,6 +1,7 @@
 import brushUrl from '../assets/livery-brush.woff2?url';
 import boldUrl from '../assets/livery-bold.woff2?url';
-import { ART, type Design } from './livery-art';
+import { ART } from './livery-art';
+import type { Design } from './livery-kit';
 import { BOLD, BRUSH, letter, Pen, type Written } from './pen';
 import { soak } from './soak';
 
@@ -64,6 +65,6 @@ export function paintSheet(C: HTMLCanvasElement | OffscreenCanvas, id: string, f
   const [l, m, t] = at as [Spot, Spot, Spot], ground = (/\d+,\d+,\d+/.exec(f.paint)?.[0] ?? '200,200,200').split(',').map(Number), seed = Math.round(f.w * 1000 + f.end * 777) + id.length * 31;
   c.setTransform(1, 0, 0, 1, 0, 0); soak(c, l.x, l.y, l.w, l.h, seed, ground); soak(c, 0, t.y, WIDE, high - t.y, seed + 5, ground);
   c.setTransform(-1, 0, 0, 1, WIDE, 0); c.drawImage(C, l.x, l.y, l.w, l.h, m.x, m.y, m.w, m.h);
-  // Dry: now the lettering again, sharp, on both sides the right way round.
-  for (const [r, w] of letters) for (const far of r === 0 ? [false, true] : [false]) { c.save(); frame(far ? 1 : r); const over = far ? new DOMMatrix([-1, 0, 0, 1, WIDE, m.y - l.y]) : new DOMMatrix(); for (const [q, at] of w.clips) { c.setTransform(over.multiply(at)); c.clip(q); } c.setTransform(over.multiply(w.at)); c.globalAlpha = 0.72; letter(c, far ? { ...w, mirrored: !w.mirrored } : w); c.restore(); }
+  // Dry: now the lettering, sharp, on both sides the right way round.
+  for (const [r, w] of letters) for (const far of r === 0 ? [false, true] : [false]) { c.save(); frame(far ? 1 : r); const over = far ? new DOMMatrix([-1, 0, 0, 1, WIDE, m.y - l.y]) : new DOMMatrix(); for (const [q, at] of w.clips) { c.setTransform(over.multiply(at)); c.clip(q); } c.setTransform(over.multiply(w.at)); letter(c, far ? { ...w, mirrored: !w.mirrored } : w); c.restore(); }
 }

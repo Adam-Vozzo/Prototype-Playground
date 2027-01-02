@@ -1,4 +1,5 @@
 import type { Rgb } from '../core/types';
+import { type Rival, rivalById } from './rivals';
 import type { Save } from './save';
 
 /** Every car you can own, what it's like, and what it can wear. Their bodies are in cars/looks.ts (STYLES), their graphics in cars/liveries.ts. */
@@ -6,6 +7,7 @@ export interface Skin {
   name: string; rgb: Rgb;
   /** Graphics painted over the colour (cars/liveries.ts), and the charms they cost. Plain colours have neither and are free. */ livery?: string; charms?: number;
   /** The lower half, if it's two-tone, and the wheels, when they aren't the car's own. */ paint2?: Rgb; rims?: Rgb;
+  /** Whose it is: yours once you've beaten them often enough (run/charms.ts). */ rival?: string;
 }
 export interface GarageCar {
   id: string; name: string; jp: string;
@@ -18,6 +20,8 @@ export interface GarageCar {
 type Plain = [name: string, r: number, g: number, b: number];
 const plain = (...c: Plain[]): Skin[] => c.map(([name, ...rgb]) => ({ name, rgb }));
 const art = (name: string, livery: string, rgb: Rgb, more: Partial<Skin> = {}): Skin => ({ name, livery, rgb, charms: 5, ...more });
+/** What a rival races in, on a car of your own. */
+const theirs = (name: string, rival: string): Skin => { const { livery, paint: rgb, paint2, rims } = rivalById(rival); return { name, rgb, rival, ...(livery && { livery }), ...(paint2 && { paint2 }), ...(rims && { rims }) }; };
 const has = (s: Save, id: string): boolean => (s.met[id]?.beaten ?? 0) > 0;
 const WHITE: Rgb = [0.94, 0.93, 0.9], BLACK: Rgb = [0.09, 0.1, 0.15], GOLD: Rgb = [0.62, 0.4, 0.16];
 const box = { box: true as const, deed: 'In the mystery box', earned: () => false };
@@ -26,19 +30,24 @@ export const CARS: GarageCar[] = [
   // Earned on the road.
   { id: 'hachi', name: 'Hachi', jp: '八', good: 'All-rounder', deed: 'Yours from the start', earned: () => true,
     paints: [...plain(['White', 0.93, 0.9, 0.82], ['Orange', 0.86, 0.34, 0.14], ['Green', 0.16, 0.36, 0.3], ['Navy', 0.12, 0.14, 0.24], ['Blue', 0.24, 0.5, 0.72], ['Purple', 0.48, 0.18, 0.32]),
-      art('Tofu shop', 'tofu', WHITE, { paint2: BLACK }), art('Cherry blossom', 'sakura', [0.95, 0.76, 0.8], { paint2: [0.66, 0.26, 0.42] }), art('Flames', 'flames', BLACK, { rims: GOLD })] },
+      art('Tofu shop', 'tofu', WHITE, { paint2: BLACK }), art('Cherry blossom', 'sakura', [0.95, 0.76, 0.8], { paint2: [0.66, 0.26, 0.42] }), art('Flames', 'flames', BLACK, { rims: GOLD }),
+      theirs('Oil can', 'morita'), theirs('Comet', 'hoshino'), theirs('Mountain king', 'yagi')] },
   { id: 'hako', name: 'Hako', jp: '箱', good: 'Near misses count from 30 cm further', bad: 'Hard to slide', deed: 'Make 3 deliveries with little damage', earned: (s) => s.delivered >= 3,
     paints: [...plain(['White', 0.88, 0.92, 0.88], ['Mint', 0.34, 0.74, 0.5], ['Yellow', 0.95, 0.78, 0.34], ['Blue', 0.24, 0.46, 0.6], ['Pink', 0.93, 0.66, 0.7], ['Grey', 0.55, 0.6, 0.66]),
-      art('Cat courier', 'cat', [0.95, 0.84, 0.56]), art('Idol van', 'itasha', [0.95, 0.72, 0.82])] },
+      art('Cat courier', 'cat', [0.95, 0.84, 0.56]), art('Idol van', 'itasha', [0.95, 0.72, 0.82]),
+      theirs('Noodle run', 'aoi'), theirs('Ocean blue', 'nami')] },
   { id: 'kitsune', name: 'Kitsune', jp: '狐', good: '30% more pull in slipstreams', bad: 'Slides very easily', deed: 'Beat these two rivals', earned: (s) => has(s, 'rin') && has(s, 'ran'),
     paints: [...plain(['Red', 0.76, 0.17, 0.15], ['Cream', 0.93, 0.91, 0.86], ['Purple', 0.46, 0.34, 0.6], ['Mustard', 0.86, 0.62, 0.16], ['Navy', 0.1, 0.24, 0.36], ['Olive', 0.38, 0.44, 0.24]),
-      art('Fox', 'fox', [0.9, 0.42, 0.13]), art('Works team', 'works', WHITE), art('Midnight blue', 'devil', [0.06, 0.12, 0.34])] },
+      art('Fox', 'fox', [0.9, 0.42, 0.13]), art('Works team', 'works', WHITE), art('Midnight blue', 'devil', [0.06, 0.12, 0.34]),
+      theirs('East coast', 'rin'), theirs('West coast', 'ran'), theirs('Jade dragon', 'baku')] },
   { id: 'raijin', name: 'Raijin', jp: '雷神', good: '40% tougher, 10% more acceleration', bad: 'Turns slowly', deed: 'Beat the first boss', earned: (s) => has(s, 'kuroda'),
     paints: [...plain(['Black', 0.1, 0.11, 0.17], ['Slate', 0.4, 0.47, 0.56], ['Brown', 0.62, 0.28, 0.16], ['Tan', 0.72, 0.62, 0.42], ['Green', 0.1, 0.32, 0.26], ['White', 0.92, 0.93, 0.95]),
-      art('Thunder god', 'thunder', [0.16, 0.14, 0.34], { rims: GOLD }), art('Touring car', 'touring', [0.16, 0.34, 0.72]), art('Blue streaks', 'streaks', [0.72, 0.75, 0.79])] },
+      art('Thunder god', 'thunder', [0.16, 0.14, 0.34], { rims: GOLD }), art('Touring car', 'touring', [0.16, 0.34, 0.72]), art('Blue streaks', 'streaks', [0.72, 0.75, 0.79]),
+      theirs('Street hound', 'tetsu')] },
   { id: 'suisei', name: 'Suisei', jp: '彗星', good: '4% more grip, 15% more Boost power', bad: 'Takes 30% more damage', deed: 'Drive until sunrise once', earned: (s) => s.dawns > 0,
     paints: [...plain(['White', 0.95, 0.94, 0.9], ['Peach', 0.95, 0.56, 0.4], ['Blue', 0.2, 0.36, 0.56], ['Gold', 0.84, 0.66, 0.3], ['Grey', 0.17, 0.2, 0.22], ['Pink', 0.8, 0.24, 0.42]),
-      art('Great wave', 'wave', [0.9, 0.88, 0.78]), art('Idol car', 'itasha', [0.56, 0.78, 0.94])] },
+      art('Great wave', 'wave', [0.9, 0.88, 0.78]), art('Idol car', 'itasha', [0.56, 0.78, 0.94]),
+      theirs('Squall', 'amamiya'), theirs('Masterpiece', 'koto')] },
   // Out of the mystery box.
   { id: 'tsubame', name: 'Tsubame', jp: '燕', good: '40% more Boost from slides, which cost less speed', bad: '3% slower', ...box,
     paints: [...plain(['Silver', 0.66, 0.7, 0.76], ['Lime', 0.62, 0.76, 0.2], ['Red', 0.72, 0.13, 0.12], ['Navy', 0.11, 0.17, 0.36], ['Yellow', 0.93, 0.74, 0.16], ['White', 0.94, 0.93, 0.9]),
@@ -60,13 +69,16 @@ export const CARS: GarageCar[] = [
       art('Ladybird', 'ladybird', [0.82, 0.12, 0.08]), art('Koi', 'koi', WHITE)] },
   { id: 'kaku', name: 'Kaku', jp: '角', good: 'Earns 35% more money', bad: '2% slower', ...box,
     paints: [...plain(['Beige', 0.74, 0.68, 0.5], ['White', 0.93, 0.92, 0.87], ['Brown', 0.42, 0.25, 0.16], ['Navy', 0.12, 0.17, 0.3], ['Wine', 0.5, 0.12, 0.14], ['Silver', 0.62, 0.65, 0.68]),
-      art('Taxi', 'taxi', [0.95, 0.72, 0.1]), art('Street racer', 'kaido', [0.5, 0.2, 0.62], { rims: GOLD })] },
+      art('Taxi', 'taxi', [0.95, 0.72, 0.1]), art('Street racer', 'kaido', [0.5, 0.2, 0.62], { rims: GOLD }),
+      theirs('Yellow hornet', 'ogawa')] },
   { id: 'oukan', name: 'Oukan', jp: '王冠', good: 'You tire 30% slower in races', bad: '3% less acceleration', ...box,
     paints: [...plain(['Black', 0.09, 0.1, 0.14], ['Pearl', 0.93, 0.92, 0.9], ['Silver', 0.6, 0.63, 0.68], ['Wine', 0.34, 0.07, 0.12], ['Navy', 0.1, 0.14, 0.3], ['Bronze', 0.5, 0.36, 0.22]),
-      art('Gold crest', 'crest', [0.08, 0.08, 0.11], { rims: GOLD }), art('Koi', 'koi', [0.09, 0.12, 0.2])] },
+      art('Gold crest', 'crest', [0.08, 0.08, 0.11], { rims: GOLD }), art('Koi', 'koi', [0.09, 0.12, 0.2]),
+      theirs('Pinstripe', 'kuroda')] },
   { id: 'shiro', name: 'Shiro', jp: '白', good: '4% faster, 20% more Boost power', bad: 'Takes 45% more damage', ...box,
     paints: [...plain(['White', 0.95, 0.94, 0.9], ['Red', 0.78, 0.09, 0.1], ['Yellow', 0.96, 0.78, 0.12], ['Silver', 0.66, 0.69, 0.74], ['Black', 0.08, 0.09, 0.13], ['Blue', 0.16, 0.34, 0.66]),
-      art('Ghost', 'ghost', [0.84, 0.88, 0.95]), art('Night circuit', 'circuit', [0.07, 0.08, 0.16])] },
+      art('Ghost', 'ghost', [0.84, 0.88, 0.95]), art('Night circuit', 'circuit', [0.07, 0.08, 0.16]),
+      theirs('Wanted', 'shirakawa')] },
   { id: 'nagare', name: 'Nagare', jp: '流', good: '1 second of free Boost after a clean slide', bad: '15% less tough', ...box,
     paints: [...plain(['Orange', 0.93, 0.4, 0.06], ['Black', 0.08, 0.08, 0.12], ['Gunmetal', 0.3, 0.33, 0.38], ['Red', 0.68, 0.08, 0.1], ['White', 0.94, 0.93, 0.9], ['Teal', 0.1, 0.44, 0.46]),
       art('After dark', 'swoop', [0.93, 0.4, 0.06], { rims: BLACK }), art('Neon', 'circuit', [0.1, 0.07, 0.2])] },
@@ -123,6 +135,9 @@ export const carById = (id: string): GarageCar => CARS.find((c) => c.id === id) 
 export const skinOf = (car: string, n: number | undefined): Skin => { const p = carById(car).paints; return p[n ?? 0] ?? p[0]!; };
 /** What makes a car look the way skin `n` does, for makeCar(). */
 export const wears = (car: string, n: number | undefined): { id: string; paint: Rgb; paint2?: Rgb; rims?: Rgb; livery?: string } => { const k = skinOf(car, n); return { id: carById(car).id, paint: asLight(k.rgb), ...(k.paint2 && { paint2: asLight(k.paint2) }), ...(k.rims && { rims: k.rims }), ...(k.livery && { livery: k.livery }) }; };
+
+/** What a rival's own car looks like, for makeCar(). Graphics take the place of the crew's sign on the doors. */
+export const racesIn = (r: Rival): { id: string; who: string; paint: Rgb; paint2?: Rgb; rims?: Rgb; livery?: string; crew?: string } => ({ id: r.car, who: r.id, paint: asLight(r.paint), ...(r.paint2 && { paint2: asLight(r.paint2) }), ...(r.rims && { rims: r.rims }), ...(r.livery ? { livery: r.livery } : { crew: r.crew }) });
 
 /** How each car differs, on the same scale as a part. Keep `good` and `bad` above in step. */
 export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: Record<string, number>; perks?: Record<string, number> }> = {

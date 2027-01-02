@@ -24,12 +24,19 @@ function makeTile(): NonNullable<typeof tile> {
   return { deep, wet, warm, tooth, bare };
 }
 
+let sheet: HTMLCanvasElement | OffscreenCanvas | null = null;
+/** The ghost of a wash on its own, to lay over lettering so it isn't flatter than what it's written on. */
+export function veil(c: CanvasRenderingContext2D): CanvasPattern {
+  if (!sheet) { sheet = typeof document === 'undefined' ? new OffscreenCanvas(N, N) : document.createElement('canvas'); sheet.width = sheet.height = N; (sheet.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(new Uint8ClampedArray((tile ??= makeTile()).bare.buffer as ArrayBuffer), N, N), 0, 0); }
+  return c.createPattern(sheet, 'repeat')!;
+}
+
 /** How a colour dries, from thin to thick: a deep one gets deeper and richer, a pale one barely changes, white stays paper. */
 const LEVELS = 48, DRIED = (() => { const t = new Uint8ClampedArray(LEVELS * 256); for (let l = 0; l < LEVELS; l++) { const v = (l / (LEVELS - 1)) * 2 - 1, e = Math.exp(v * 0.42), m = 1 - 0.055 * Math.max(0, v); for (let c = 0; c < 256; c++) t[l * 256 + c] = 255 * m * Math.pow(c / 255, e) + (v < 0 ? -v * 9 * (1 - c / 255) : 0); } return t; })();
 
 /** Lets a piece of the sheet run and dry. `ground`: the car's own paint, 0–255. */
 export function soak(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number, seed: number, ground: readonly number[]): void {
-  const { deep, wet, warm, tooth, bare } = (tile ??= makeTile()), img = c.getImageData(x0, y0, w, h), P = img.data, Q = new Uint32Array(P.buffer), lw = Math.ceil(w / CELL) + 1, lh = Math.ceil(h / CELL) + 1, row = lw * 4;
+  const { deep, wet, warm, tooth, bare: full } = (tile ??= makeTile()), img = c.getImageData(x0, y0, w, h), P = img.data, Q = new Uint32Array(P.buffer), lw = Math.ceil(w / CELL) + 1, lh = Math.ceil(h / CELL) + 1, row = lw * 4;
   // The same picture, small and soft: what every bit of paint has round it, thinned by how much paint there is. Every other dot is enough to tell.
   let S = new Float32Array(row * lh), B = new Float32Array(row * lh);
   for (let y = 0; y < h; y += 2) { const r = ((y / CELL) | 0) * lw; for (let x = y & 2 ? 1 : 0; x < w; x += 2) { const i = (y * w + x) * 4, a = P[i + 3]!; if (!a) continue; const o = (r + ((x / CELL) | 0)) * 4, k = a / 1020; S[o]! += P[i]! * k; S[o + 1]! += P[i + 1]! * k; S[o + 2]! += P[i + 2]! * k; S[o + 3]! += a * 0.25; } }
@@ -37,6 +44,8 @@ export function soak(c: CanvasRenderingContext2D, x0: number, y0: number, w: num
   const lastX = Math.floor(w / CELL) - 1, lastY = Math.floor(h / CELL) - 1; for (let y = 0; y < lh; y++) for (let x = y > lastY ? 0 : lastX + 1; x < lw; x++) for (let k = 0; k < 4; k++) S[y * row + x * 4 + k] = S[Math.min(y, lastY) * row + Math.min(x, lastX) * 4 + k]!;
   for (const step of [4, row]) { const n = S.length; for (let i = 0; i < n; i++) { const v = S[i]!; B[i] = v * 0.44 + ((i < step ? v : S[i - step]!) + (i + step >= n ? v : S[i + step]!)) * 0.28; } [S, B] = [B, S]; }
   const ox = (seed * 97) & (N - 1), oy = (seed * 193) & (N - 1), gl = ground[0]! * 0.3 + ground[1]! * 0.55 + ground[2]! * 0.15, line = new Float32Array(row);
+  // On black paint a pale wash is a smear, not a wash: thin it.
+  const thin = gl < 90 ? 0.25 + gl / 120 : 1, bare = thin === 1 ? full : full.map((q) => ((q & 0xff) < 0x40 ? q : (((q >>> 24) * thin) << 24) | (q & 0xffffff)));
   for (let y = 0; y < h; y++) {
     const fy = Math.max(0, (y + 0.5) / CELL - 0.5), ly = Math.min(lh - 2, fy | 0), ty = fy - ly, r0 = ly * row, ny = ((y + oy) & (N - 1)) * N, my = (((y >> 1) + oy * 3) & (N - 1)) * N;
     for (let k = 0; k < row; k++) { const v = S[r0 + k]!; line[k] = v + (S[r0 + row + k]! - v) * ty; }

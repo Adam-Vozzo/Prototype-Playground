@@ -1,4 +1,5 @@
 import { Rng } from '../core/rng';
+import { veil } from './soak';
 
 /** The brush the liveries are painted with (cars/liveries.ts): confident shapes, washes that run from one colour into another, a contour that swells and thins. cars/soak.ts then lets it all run and dry like watercolour. Metres, y up. */
 export type Pt = readonly [number, number];
@@ -77,8 +78,8 @@ export class Pen {
   fold(m: readonly [number, number, number, number, number, number], [x0, y0, x1, y1]: readonly [number, number, number, number], back: boolean, job: () => void): this { const c = this.c, q = new Path2D(); q.rect(x0, y0, x1 - x0, y1 - y0); c.save(); c.clip(q); this.clips.push([q, c.getTransform()]); c.transform(...m); if (back) this.mirrored = !this.mirrored; job(); if (back) this.mirrored = !this.mirrored; this.clips.pop(); c.restore(); return this; }
   /** Only inside a shape. */
   inside(p: readonly Pt[], job: () => void, soft = false): this { const c = this.c, q = this.path(this.trace(soft ? curve(p, true) : p, 0.004, true), true); c.save(); c.clip(q); this.clips.push([q, c.getTransform()]); job(); this.clips.pop(); c.restore(); return this; }
-  /** Words, always the right way round. `h`: how tall. Painted once with everything else, so the wash gets into them, and once more when it's dry (`letter`). */
-  text(t: string, x: number, y: number, h: number, col: string, o: Words = {}): this { const c = this.c; c.save(); c.translate(x, y); c.rotate(o.turn ?? 0); const w: Written = { t, h, col, o, mirrored: this.mirrored, at: c.getTransform(), clips: [...this.clips] }; this.letters.push(w); letter(c, w); c.restore(); return this; }
+  /** Words, always the right way round. `h`: how tall. They go on last, when everything else is dry, so nothing drawn later covers them. */
+  text(t: string, x: number, y: number, h: number, col: string, o: Words = {}): this { const c = this.c; c.save(); c.translate(x, y); c.rotate(o.turn ?? 0); this.letters.push({ t, h, col, o, mirrored: this.mirrored, at: c.getTransform(), clips: [...this.clips] }); c.restore(); return this; }
   /** One letter under another, as signs are written. */
   column(t: string, x: number, y: number, h: number, col: string, o: Words = {}): this { [...t].forEach((q, i) => this.text(q, x, y - i * h * 1.02, h, col, o)); return this; }
   some(a: number, b: number): number { return a + (b - a) * this.rng.next(); }
@@ -88,5 +89,5 @@ export function letter(c: CanvasRenderingContext2D, { t, h, col, o, mirrored }: 
   const px = 100, k = h / px; if (mirrored) c.scale(-1, 1); c.scale(k * (o.squash ?? 1), -k); if (o.lean) c.transform(1, 0, -o.lean, 1, 0, 0);
   c.font = `${px}px "${o.font ?? BOLD}", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`; c.textBaseline = 'middle'; const to = (o.align ?? 0) * (mirrored ? -1 : 1); c.textAlign = to < 0 ? 'left' : to > 0 ? 'right' : 'center';
   const w = c.measureText(t).width * k * (o.squash ?? 1); if (o.max && w > o.max) c.scale(o.max / w, 1);
-  if (o.edge) { c.strokeStyle = o.edge; c.lineWidth = ((o.w ?? 0.014) * 2) / k; c.lineJoin = 'round'; c.strokeText(t, 0, 4); } c.fillStyle = col; c.fillText(t, 0, 4);
+  if (o.edge) { c.strokeStyle = o.edge; c.lineWidth = ((o.w ?? 0.014) * 2) / k; c.lineJoin = 'round'; c.strokeText(t, 0, 4); } c.fillStyle = col; c.fillText(t, 0, 4); c.fillStyle = veil(c); c.fillText(t, 0, 4);
 }
