@@ -21,10 +21,10 @@ export const STYLES: Record<string, Style> = {
   mame: { body: 'mame', look: { paint: [0.61, 0.011, 0.008] } },
   tento: { body: 'tento', look: { paint: [0.65, 0.015, 0.006] } },
   nagare: { body: 'nagare', look: { paint: [0.85, 0.13, 0.005], rims: [0.09, 0.09, 0.11] } },
-  kage: { body: 'kitsune', look: {} }, // STAND-IN
+  kage: { body: 'kage', look: { paint: [0.03, 0.03, 0.046], rims: [0.5, 0.52, 0.56] } },
   akuma: { body: 'raijin', look: {} }, // STAND-IN
   kujira: { body: 'raijin', look: {} }, // STAND-IN
-  kirin: { body: 'hachi', look: {} }, // STAND-IN
+  kirin: { body: 'kirin', look: { paint: [0.0095, 0.093, 0.35], rims: [0.7, 0.72, 0.76] } },
   hayate: { body: 'hachi', look: {} }, // STAND-IN
   hien: { body: 'hachi', look: {} }, // STAND-IN
   yoake: { body: 'shiro', look: {} }, // STAND-IN
