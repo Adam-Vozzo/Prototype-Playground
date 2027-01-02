@@ -38,8 +38,9 @@ export class Rig {
   way = 0; want = 0; time = 0; deep = 0; clean = true; fade = 0;
   /** Speed still to be handed over by a kick, m/s. */
   shove = 0;
-  /** Seconds of boost that cost nothing. */
-  free = 0;
+  /** Seconds of boost that cost nothing: how many are left, out of how many, and what for. */
+  free = 0; freeOf = 1; freeFor: 'near' | 'slide' | 'pass' | '' = '';
+  treat(seconds: number, why: 'near' | 'slide' | 'pass'): void { if (seconds > this.free) { this.free = this.freeOf = seconds; this.freeFor = why; } }
   /** Losing a duel right now. */
   behind = false;
   /** 0–1: you've turned into this bend yourself. */
@@ -155,7 +156,7 @@ function tyres(c: CarState, R: Rig, input: DriveInput, M: Mods, say: Say): void 
       const good = R.clean && R.time > 0.4 && V > 11, worth = clamp((R.time - 0.2) * 0.55 + R.deep * 0.8, 0, 1.6);
       R.way = 0; R.want = 0; R.fade = 0.7;
       say({ t: 'slide', on: false, time: R.time, score: Math.round(R.time * 100 * (0.5 + R.deep) * (V / 30)) });
-      if (good) { R.shove += (2 + 2.6 * worth) * M.slideKick; R.free = Math.max(R.free, M.slideFree); say({ t: 'kick', power: clamp(worth / 1.4, 0.2, 1), why: 'slide' }); }
+      if (good) { R.shove += (2 + 2.6 * worth) * M.slideKick; R.treat(M.slideFree, 'slide'); say({ t: 'kick', power: clamp(worth / 1.4, 0.2, 1), why: 'slide' }); }
       R.time = 0;
     }
   }

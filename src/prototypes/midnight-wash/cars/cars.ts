@@ -21,6 +21,16 @@ export interface CarModel {
   power?: number;
   /** Yours only: where the cat is, or null when it's somewhere else. */
   cat?: CatSpot | null;
+  /** There's a parcel beside the cat, so it moves over. */
+  scoot?: boolean;
+  /** What leans and bounces on the springs, for things carried in it; where they'd stand behind the back window, [x, y, z, size]; how high the roof is. */
+  readonly inside?: THREE.Object3D; readonly shelf?: readonly number[]; readonly tall: number;
+  /** The middle of a tail lamp's glass, 0 left and 1 right, in the world, where it's drawn this frame: leaning, squatting, knocked in. Answers how much life is left in it, 0–1. */
+  lamp(side: 0 | 1, out: THREE.Vector3): number;
+  /** The same for any point of its body, e.g. one of `points`. */
+  spot(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
+  /** Something lands in the back of it. */
+  thump?(power: number): void;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
   readonly points: { tail: THREE.Vector3[]; head: THREE.Vector3[]; exhaust: THREE.Vector3[]; tyres: THREE.Vector3[] };
   dispose(): void;
@@ -28,13 +38,14 @@ export interface CarModel {
 /** Everything on the road that isn't you or a rival. */
 export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where you are. Only cars near it are drawn again for the wet road's mirror. */
   update(list: TrafficCar[], dt: number, eye?: THREE.Vector3): void; dispose(): void;
+  /** Reduced motion: sirens glow instead of turning. */ calm: boolean;
   /** The same as trafficLamps(). */
   lamps(kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] };
   /** Make every kind of car now, unseen, so none is put together the moment it turns up. */
   stock(): void }
 
-/** Loads whatever the models need. Awaited once before the title shows. */
-export const loadCars = (): Promise<void> => load();
+/** Loads whatever the models need. Awaited once before the title shows. `on` hears how much has come, 0 to 1. */
+export const loadCars = (on?: (share: number) => void): Promise<void> => load(on);
 export const makeCar = (look: CarLook): CarModel => new Hero(look);
 /** Where a traffic car's lamps are: [x, y, z] of the right-hand one from the middle of the car on the road, nose towards -z, on the face of the lens; the left one is at -x. For whoever draws their glow: each kind, and each body within a kind, has them somewhere else. Allocates nothing. */
 export const trafficLamps = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => lampsOf(kind, tint);

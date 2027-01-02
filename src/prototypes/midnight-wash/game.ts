@@ -2,9 +2,9 @@ import { clamp } from './core/rng';
 import type { DriveInput } from './core/types';
 import { Auto } from './run/auto';
 import { CLOCK, legNo, LEGS } from './run/night';
-import type { Part } from './run/parts';
+import { type Part, partById } from './run/parts';
 import { type Kept, Run, type Moment, type Worn } from './run/run';
-import { type GarageCar, load, type Save, gloveGrade, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
+import { type GarageCar, load, type Save, catchUp, gloveGrade, moved, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
 import { Sim } from './sim/sim';
 
 export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn';
@@ -18,7 +18,7 @@ export class Game {
   paused = false;
   readonly save: Save;
   /** What the finished night changed: new keys, and whether it was the best yet. For the last page. */
-  news: { cars: GarageCar[]; best: boolean; first: boolean; /** A new weld, for a wreck. Not said after the first night, which was easier than any weld makes the next. */ weld?: boolean; /** The glovebox takes better parts than it did. */ glove?: boolean } = { cars: [], best: false, first: false };
+  news: { cars: GarageCar[]; best: boolean; first: boolean } = { cars: [], best: false, first: false };
   /** How fast time runs: eases to a stop when a page opens and back up when it closes, so you're never thrown into a corner. */
   pace = 1;
   /** How fast the road's clock runs against yours: 1, or less while it eases back in and when the night ends in a wreck. */
@@ -36,8 +36,14 @@ export class Game {
   /** A night you put down and can pick up again: where it was, or null. */
   kept: Kept | null = null;
 
-  constructor(seed = 1) { this.save = load(); const k = stashed() as Kept | null; if (k && Run.unpack(k)) this.kept = k; this.run = new Run(seed); this.sim = this.drive(); this.hello(); }
-  private drive(): Sim { const s = this.run.stats(); return new Sim(this.run.plan, s, (id) => this.run.rival(id), this.run.seed, { mods: this.run.mods(), nerve: 35 }); }
+  constructor(seed = 1) { this.save = load(); this.kept = this.found(); this.run = new Run(seed); this.sim = this.drive(); this.hello(); }
+  private drive(): Sim { const s = this.run.stats(); return new Sim(this.run.plan, s, (id) => this.run.rival(id), this.run.seed, { mods: this.run.mods(), nerve: 35, lives: this.run.lives }); }
+  private found(): Kept | null { const k = stashed() as Kept | null; return k && Run.unpack(k) ? k : null; }
+  /** The game's open twice: take over whatever the other one has saved, or the next thing saved here would throw it away. True if anything that's on a page has changed. */
+  sync(): boolean {
+    const book = catchUp(this.save); if (this.phase !== 'title' && this.phase !== 'garage') return false;
+    if (!moved()) return book; this.kept = this.found(); return true;
+  }
   /** The very first leg is announced before anyone's listening. */
   private hello(): void { for (const e of this.sim.events) this.run.handle(this.sim, e); }
   /** Put another run under the wheels, e.g. a fixed one for tests. */
@@ -51,7 +57,7 @@ export class Game {
   }
   begin(seed = 1 + ((Math.random() * 999999) | 0)): void {
     const s = this.save, first = s.nights === 0; this.tonight(null);
-    this.use(new Run(first ? 1996 : seed, { car: s.car, welds: s.welds, glove: s.glove || undefined, first, known: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten + m.lost])), bested: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten])) })); if (first) this.welcome(); this.greet = first ? 3.6 : 0; this.go('drive');
+    this.use(new Run(first ? 1996 : seed, { car: s.car, ups: { ...s.ups }, glove: s.glove && (partById(s.glove)?.tier ?? 9) <= gloveGrade(s) ? s.glove : undefined, first, dawns: s.dawns, bested: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten])) })); if (first) this.welcome(); this.greet = first ? 3.6 : 0; this.go('drive');
   }
   /** The very first road waits for you to find the wheel or the gas: the car rolls by itself and nobody slow gets near you in your lane. What's left of it, in seconds, runs out once you're on the gas, and at once when you steer. */
   private greet = 0;
@@ -77,9 +83,9 @@ export class Game {
   carryOn(): void {
     const k = this.kept, run = k && Run.unpack(k); if (!run) { this.begin(); return; }
     const raw = stashedWorn() as Partial<Worn> | null, w = raw && [raw.body, raw.cash, raw.cargo, raw.you].every(Number.isFinite) ? (raw as Worn) : null;
-    if (w) { run.cash = Math.min(run.cash, w.cash); if (w.id) run.sore = { id: w.id, you: Math.max(1, w.you) }; }
-    this.run = run; this.sim = new Sim(run.plan, run.stats(), (id) => run.rival(id), run.seed + run.legsDone, { mods: run.mods(), nerve: k.nerve, body: Math.max(1, Math.min(k.body, w?.body ?? k.body)), heat: k.heat });
-    if (w && w.leg === k.leg && this.sim.cargo.on) this.sim.cargo.health = Math.min(100, Math.max(0, w.cargo));
+    if (w) { run.cash = Math.min(run.cash, w.cash); if (w.saved) run.saved = true; if (w.id) run.sore = { id: w.id, you: Math.max(1, w.you) }; }
+    this.run = run; this.sim = new Sim(run.plan, run.stats(), (id) => run.rival(id), run.seed + run.legsDone, { mods: run.mods(), nerve: k.nerve, body: Math.max(1, Math.min(k.body, w?.body ?? k.body)), heat: k.heat, lives: run.lives });
+    if (w && w.leg === k.leg && this.sim.pickup) this.sim.pickupHealth = Math.min(100, Math.max(0, w.cargo));
     this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.hello(); this.onRoad(); this.go('drive');
   }
 
@@ -136,9 +142,12 @@ export class Game {
     else if (this.sim.over) this.go('over');
   }
   private finish(): void {
-    this.logged = true; this.tonight(null); const s = this.save, best = Math.max(0, ...s.best.map((b) => b.km)), dawns = s.dawns, had = s.welds, grade = gloveGrade(s);
-    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0, weld: s.welds > had && s.nights > 1, glove: gloveGrade(s) > grade }; store(s);
+    this.logged = true; this.tonight(null); const s = this.save, best = Math.max(0, ...s.best.map((b) => b.km)), dawns = s.dawns;
+    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0 }; store(s);
   }
+
+  /** Called off half way: what you did tonight still counts in the garage. */
+  quit(): void { for (const x of this.run.points()) this.save.points += x.n; this.tonight(null); store(this.save); }
 
   choose(part: Part | null): void { this.run.choose(part, this.sim); this.go('drive'); }
   leave(): void { this.run.leaveShop(this.sim); this.go('drive'); }

@@ -1,0 +1,81 @@
+/* What every menu is made of (ui/kit.ts, docs/midnight-wash/MENUS.md). Ink is where you are, paper is what you can have, red is what to press next. */
+.mw { --deep: #0e1235; --card: #f8eed8; --card-line: rgb(27 33 69 / .16); --gold: #f3c65c; --soft: rgb(251 242 220 / .74); --r: 11px; --lift: 0 2px 0 rgb(60 40 20 / .28), 0 8px 22px rgb(8 8 24 / .42); }
+
+/* ───── the page ───── */
+.mw-inked { --panel: 312px; --in: calc(var(--l) + 22px); display: grid; grid-template: minmax(0, 1fr) / calc(var(--in) + var(--panel)) minmax(0, 1fr); background: linear-gradient(90deg, rgb(10 10 30 / .5), rgb(10 10 30 / .22)); animation: mw-fade var(--dur-2) var(--ease-out) both; } @keyframes mw-fade { from { opacity: 0; } }
+.mw-panel { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: calc(var(--t) + 16px) 0 calc(var(--b) + 12px) var(--in); animation: mw-slide-in var(--dur-3) var(--ease-out) both; } @keyframes mw-slide-in { from { transform: translateX(-28px); } }
+.mw-panel::before { content: ''; position: absolute; z-index: -1; inset: -2px -118px -2px -30px; background: var(--mw-side) 0 50% / 100% 100% no-repeat; }
+.mw-rest { position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--t) + 14px) calc(var(--m) + 12px) calc(var(--b) + 14px) 70px; }
+
+.mw-heading { display: grid; justify-items: start; } .mw-heading h2 { position: relative; font: 400 34px/1.05 var(--brush); color: var(--cream); padding-bottom: 12px; text-shadow: 0 2px 0 rgb(6 6 20 / .5); }
+.mw-heading h2::after { content: ''; position: absolute; left: -4px; bottom: 0; width: min(100% + 26px, 210px); height: 10px; background: var(--mw-line) 0 50% / 100% 100% no-repeat; }
+
+/* ───── menus ───── */
+.mw-menu { display: grid; justify-items: start; gap: 2px; margin: 0 0 0 -16px; }
+.mw-item { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; min-height: 50px; min-width: 210px; padding: 6px 46px 8px 20px; border: 0; background: none; color: var(--cream); font: 400 var(--f4)/1.1 var(--brush); text-align: left; cursor: pointer; transition: transform var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out); } .mw-item svg { flex: none; opacity: .9; }
+.mw-item::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--mw-go) center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-2) var(--ease-out); }
+.mw-menu:not(:has(.mw-item:is(:focus-visible, :active))) .mw-item[data-first]::before, .mw-item:is(:focus-visible, :active)::before { clip-path: inset(0); }
+.mw-item:is(:focus-visible, :active) { transform: translateX(6px); } .mw-item:active::before { filter: brightness(.85); } .mw .mw-item:focus-visible::after { content: none; }
+@media (hover: hover) { .mw-menu:has(.mw-item:hover) .mw-item[data-first]:not(:hover)::before { clip-path: inset(0 100% 0 0); } .mw-menu .mw-item:hover::before { clip-path: inset(0); } .mw-item:hover { transform: translateX(6px); } }
+.mw-item > small { margin-left: auto; font: 600 var(--f1)/1.3 var(--hand); }
+
+/* Everything else you can press: a plate with a hairline round it. */
+.mw-b:is(.mw-b-slip, .mw-b-bare) { min-height: 42px; padding: 6px 16px; border: 1.5px solid rgb(251 242 220 / .42); border-radius: var(--r); background: rgb(251 242 220 / .08); color: var(--cream); } .mw-card .mw-b:is(.mw-b-slip, .mw-b-bare) { border-color: rgb(27 33 69 / .4); background: none; color: var(--ink); }
+@media (hover: hover) { .mw-b:is(.mw-b-slip, .mw-b-bare):hover { transform: translateY(-1px); background: rgb(251 242 220 / .2); border-color: var(--cream); } .mw-card .mw-b:is(.mw-b-slip, .mw-b-bare):hover { background: rgb(27 33 69 / .08); border-color: var(--ink); } }
+.mw-b:is(.mw-b-slip, .mw-b-bare):active { transform: scale(.97); background: rgb(251 242 220 / .28); }
+
+/* ───── cards ───── */
+.mw-card { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: var(--lift); animation: mw-deal var(--dur-3) var(--ease-out) both; } @keyframes mw-deal { from { opacity: 0; transform: translateY(14px) rotate(.6deg); } }
+.mw-card-art { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); place-items: end center; overflow: hidden; border-radius: var(--r) var(--r) 0 0; background: var(--mw-evening) center / cover; } .mw-card-art::after { content: ''; position: absolute; inset: auto 0 0; height: 14px; background: linear-gradient(transparent, rgb(27 33 69 / .16)); }
+.mw-stat { display: grid; gap: 1px; } .mw-stat > span { white-space: nowrap; font: 600 var(--f1)/1.3 var(--hand); color: var(--pencil); } .mw-stat > b { font: 400 var(--f4)/1.15 var(--brush); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mw-panel .mw-stat > span { color: var(--soft); } .mw-card .mw-stat > span { color: var(--pencil); }
+
+/* A photograph of your car as it is now (Desk.shot), cropped to the card. */
+.mw-shot { width: 100%; } .mw-shot canvas { display: block; width: 100% !important; object-fit: cover; }
+/* Something you can take: the whole card is the button. */
+.mw-offer { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: var(--lift); font: 600 var(--f1)/1.3 var(--hand); text-align: left; cursor: pointer; transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), filter var(--dur-1) var(--ease-out); }
+.mw-offer-art { flex: none; display: grid; place-items: center; height: 84px; border-radius: var(--r) var(--r) 0 0; background: var(--mw-wet) center / cover, var(--tint); } .mw-offer-art .mw-thing { filter: drop-shadow(0 0 2px #fff8e6) drop-shadow(0 3px 3px rgb(20 16 50 / .3)); transition: transform var(--dur-2) var(--ease-out); }
+.mw-offer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 9px 12px 3px; } .mw-offer-head > b { font: 400 var(--f3)/1.15 var(--brush); } .mw-offer-does { flex: 1; padding: 0 12px 10px; } .mw-offer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 4px 8px 6px 12px; border-top: 1.5px solid var(--card-line); }
+.mw-offer::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0 var(--gold); pointer-events: none; transition: box-shadow var(--dur-1) var(--ease-out); } .mw-offer:is([aria-pressed=true], :focus-visible)::before { box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 2px var(--gold); } .mw .mw-offer:focus-visible::after { content: none; }
+.mw-offer[aria-disabled=true] { background: #d9d0c3; } .mw-offer[aria-disabled=true] .mw-offer-art { filter: saturate(.35) brightness(.9); } .mw-offer:active { transform: scale(.97); }
+@media (hover: hover) { .mw-offer:not([aria-disabled=true]):hover { transform: translateY(-4px); box-shadow: 0 2px 0 rgb(60 40 20 / .28), 0 14px 28px rgb(8 8 24 / .5); } .mw-offer:not([aria-disabled=true]):hover .mw-thing { transform: scale(1.07) rotate(-3deg); } .mw-offer:active { transform: scale(.97); } }
+.mw-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px 5px; background: var(--mw-mark) center / 100% 100% no-repeat; color: var(--ink); } .mw-tag b { font: 400 var(--f3)/1.1 var(--brush); font-variant-numeric: tabular-nums; white-space: nowrap; } .mw-tag.is-off { background: none; color: var(--pencil); }
+
+/* Lying down: the picture at the left end, the price at the right. For lists. */
+.mw-offer.is-row { display: grid; grid-template: auto 1fr / var(--art, 62px) minmax(0, 1fr) auto; grid-template-areas: 'art head foot' 'art does does'; } .is-row > .mw-offer-art { grid-area: art; height: auto; min-height: 56px; border-radius: var(--r) 0 0 var(--r); } .is-row > .mw-offer-head { grid-area: head; padding: 8px 4px 2px 12px; } .is-row > .mw-offer-does { grid-area: does; padding: 0 12px 9px; } .is-row > .mw-offer-foot { grid-area: foot; border: 0; padding: 4px 8px 0 0; min-height: 0; }
+.mw-offer.is-sold { box-shadow: none; } .mw-offer[aria-disabled=true]:active { animation: mw-no .24s; } @keyframes mw-no { 25%, 75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+
+/* ───── what changes on the car: the old part turning into the new one, then a line for every number ───── */
+.mw-swap { display: flex; align-items: center; gap: 6px; } .mw-swap > svg { flex: none; color: var(--ink); } .mw-from { display: grid; justify-items: center; gap: 1px; width: 72px; } .mw-offer-art .mw-from .mw-thing { opacity: .72; filter: none; } .mw-from small { font-size: var(--f1); line-height: 1.05; color: var(--ink); text-align: center; text-wrap: balance; }
+.mw-changes { display: grid; gap: 3px; width: 100%; } .mw-change { display: grid; grid-template-columns: 14px 14px 1fr auto; gap: 5px; align-items: start; font-size: var(--f1); line-height: 1.25; } .mw-change svg { margin-top: 1px; } .mw-change b { white-space: nowrap; font-variant-numeric: tabular-nums; } .mw-change.is-worse { color: var(--red-deep); } .mw-change.is-better { color: var(--sea); }
+.mw-setdot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #7fd6d8; box-shadow: 0 0 0 1.5px #14122a; } .mw-setdot.s1 { background: #ffc862; } .mw-setdot.s2 { background: #ff9d8a; }
+.mw-coin { display: flex; align-items: center; gap: 4px; font-size: var(--f1); line-height: 1.2; color: var(--ink); white-space: nowrap; } .mw-and { grid-template-columns: 14px 1fr; color: var(--pencil); } .mw-and > span:first-child { display: flex; } .mw-and > span:first-child:has(svg + svg) { margin-right: -14px; } .mw-and > span + span { padding-left: 19px; } .mw-and svg:first-child:not(:last-child), .mw-and svg:only-child { color: inherit; } .mw-change.is-more { display: none; }
+.mw-offer:is(.is-open, :focus-visible) { .is-more { display: grid; } .mw-and { display: none; } } @media (hover: hover) { .mw-offer:hover { .is-more { display: grid; } .mw-and { display: none; } } }
+.mw-grade { display: inline-flex; gap: 1px; } .mw-grade i { width: 13px; height: 13px; background: #b9791a; clip-path: polygon(50% 2%, 63% 35%, 98% 37%, 70% 59%, 80% 94%, 50% 74%, 20% 94%, 30% 59%, 2% 37%, 37% 35%); }
+
+/* ───── long lists, and what the page says back ───── */
+.mw-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 6px 10px 16px; scrollbar-width: none; } .mw-scroll, .mw-build { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
+.mw-more { align-self: center; display: grid; place-items: center; flex: none; width: 34px; height: 26px; margin: -28px 0 -6px; z-index: 1; border-radius: 9px; background: var(--ink); color: var(--cream); box-shadow: 0 0 0 1.5px rgb(251 242 220 / .5); pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); animation: mw-more .8s var(--ease-in-out) infinite alternate; } .mw-more.off { opacity: 0; } @keyframes mw-more { to { transform: translateY(3px); } }
+.mw-said { flex: 1; min-width: 0; color: var(--gold); line-height: 1.25; } .mw-stats { display: flex; align-items: end; gap: 22px; }
+.mw-points { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; } .mw-points svg { align-self: center; color: var(--gold); } .mw-points b { font: 400 var(--f5)/1 var(--brush); font-variant-numeric: tabular-nums; }
+.mw-panel .mw-foot { flex: none; margin-left: -16px; gap: 6px 10px; } .mw-panel .mw-quiet { color: var(--soft); }
+
+/* ───── tabs ───── */
+.mw-tabs { display: flex; gap: 2px; margin: 0 0 0 -12px; } .mw-tab { position: relative; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 14px 10px 12px; border: 0; background: none; color: var(--cream); font: 400 var(--f3)/1 var(--brush); cursor: pointer; opacity: .66; transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); } .mw-tab svg { flex: none; }
+.mw-tab::before { content: ''; position: absolute; left: 6px; right: 4px; bottom: 2px; height: 9px; background: var(--mw-line) center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-2) var(--ease-out); } .mw-tab[aria-selected=true] { opacity: 1; } .mw-tab[aria-selected=true]::before { clip-path: inset(0); } .mw-tab:active { transform: scale(.96); } @media (hover: hover) { .mw-tab:hover { opacity: 1; } }
+
+/* ───── held upright ───── */
+@media (orientation: portrait) {
+  .mw-inked { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: linear-gradient(rgb(10 10 30 / .22), rgb(10 10 30 / .5)); }
+  .mw-panel { order: 1; padding: 8px calc(var(--m) + 10px) calc(var(--b) + 12px) var(--in); } .mw-panel::before { inset: -84px -2px -30px; background-image: var(--mw-side-up); } @keyframes mw-slide-in { from { transform: translateY(24px); } }
+  .mw-rest { padding: calc(var(--t) + 14px) calc(var(--m) + 4px) 78px; }
+}
+@media (max-height: 480px) { .mw-inked { --panel: 268px; } .mw-panel { gap: 8px; padding-block: calc(var(--t) + 6px) calc(var(--b) + 4px); } .mw-heading h2 { font-size: 27px; } .mw-item { min-height: 46px; font-size: 18px; } .mw-rest { padding-block: calc(var(--t) + 4px) calc(var(--b) + 4px); } }
+/* Held upright, the big cards of parts lie down and go under each other. */
+@media (orientation: portrait) { :is(.mw-takes, .mw-choices) { .mw-offer { display: grid; grid-template: auto 1fr / 136px minmax(0, 1fr); grid-template-areas: 'art head' 'art does'; min-height: 92px; } .mw-offer-art { grid-area: art; height: auto; border-radius: var(--r) 0 0 var(--r); } .mw-offer-head > b { font-size: var(--f3); } .mw-swap > .mw-thing { width: 62px !important; height: 45px !important; } .mw-from { width: 60px; } .mw-from .mw-thing { width: 34px !important; height: 25px !important; } .mw-swap { gap: 0; } .mw-coin { gap: 2px; } } }
+@media (max-width: 370px) { :is(.mw-takes, .mw-choices) .mw-offer { grid-template-columns: 100px minmax(0, 1fr); } .mw-choices .mw-offer { grid-template-columns: 80px minmax(0, 1fr); } .mw-takes .mw-offer { grid-template-columns: 76px minmax(0, 1fr); } .mw-takes .mw-swap { flex-direction: column; } .mw-takes .mw-swap > svg { rotate: 90deg; } .mw-panel .mw-foot { flex-wrap: nowrap; } .mw-panel .mw-foot .mw-b-go { padding-inline: 20px 26px; } .mw-heading h2 { font-size: var(--f5); } :is(.mw-takes, .mw-choices) .mw-swap > .mw-thing { width: 44px !important; height: 32px !important; } }
+
+/* Something's wrong, and what to do about it. */
+.mw-sorry .mw-card { width: min(430px, 100%); gap: 8px; padding: 22px 24px 20px; } .mw-sorry p { font-weight: 600; } .mw-sorry .mw-foot { margin: 8px 0 0 -6px; gap: 10px; }
+/* Laid out again because the glass was turned, not opened: nothing comes in. */
+.mw-page.is-there, .mw-page.is-there * { animation: none; }

@@ -9,7 +9,7 @@ type Kid = Node | string | null | undefined | false;
 export const el = (cls: string, ...kids: Kid[]): HTMLElement => h('div', { class: cls }, ...kids);
 export const text = (tag: 'p' | 'span' | 'b' | 'small' | 'h1' | 'h2' | 'h3', cls: string, ...kids: Kid[]): HTMLElement => h(tag, cls ? { class: cls } : {}, ...kids);
 
-/** The one thing to do is a pull of red paint; everything else is a slip of paper. */
+/** The one thing to do is a pull of red paint; everything else is a plate with a hairline round it (ui/kit.css). */
 export function button(label: string, onclick: () => void, o: { kind?: 'go' | 'slip' | 'bare'; icon?: IconNode; class?: string; auto?: boolean } = {}): HTMLButtonElement {
   return h('button', { type: 'button', class: `mw-b mw-b-${o.kind ?? 'slip'} ${o.class ?? ''}`, onclick, ...(o.auto && { 'data-first': true }) }, o.icon && icon(o.icon, o.kind === 'go' ? 20 : 18), h('span', {}, label));
 }
@@ -34,8 +34,14 @@ export type Act = 'go' | 'steer' | 'boost' | 'flash' | 'slide' | 'brake' | 'look
 const KEYS: Record<InputMode, Record<Act, string>> = {
   keys: { go: 'W', steer: 'A D', boost: 'Shift', flash: 'F', slide: 'Space', brake: 'S', look: 'C' },
   pad: { go: 'RT', steer: 'Left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'LT', look: 'Right stick' },
-  touch: { go: 'Gas pedal', steer: 'Left thumb', boost: 'Gas, past the top', flash: 'Headlamp', slide: 'Brake in a bend', brake: 'Brake pedal', look: 'Mirror' },
+  touch: { go: 'Gas pedal', steer: 'Left thumb', boost: 'Gas, past the top', flash: 'Headlamp', slide: 'Brake, past the top', brake: 'Brake pedal', look: 'Mirror' },
 };
+/** Where W, A, S and D are, other letters may be: on a French keyboard, Z, Q, S and D. Calls them what's printed on them, in browsers that know. */
+export async function nameKeys(): Promise<void> {
+  const board = (navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<ReadonlyMap<string, string>> } }).keyboard, map = await board?.getLayoutMap?.().catch(() => null); if (!map) return;
+  const name = (code: string, or: string): string => { const k = map.get(code); return k && /^\p{L}$/u.test(k) ? k.toUpperCase() : or; };
+  Object.assign(KEYS.keys, { go: name('KeyW', 'W'), steer: `${name('KeyA', 'A')} ${name('KeyD', 'D')}`, flash: name('KeyF', 'F'), brake: name('KeyS', 'S'), look: name('KeyC', 'C') });
+}
 export const press = (m: InputMode, a: Act): HTMLElement => h('kbd', { class: 'mw-key' }, KEYS[m][a]);
 
 /** Sets text only when it changes, so a still HUD costs nothing. */

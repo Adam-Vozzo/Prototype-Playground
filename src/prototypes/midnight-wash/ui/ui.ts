@@ -4,11 +4,16 @@ import type { Game } from '../game';
 import { flag } from './bits';
 import { Hud } from './hud';
 import { h } from '../../../lib/dom';
-import { title } from './lettering';
 import { Row } from './row';
-import { type Desk, dawnPage, endPage, garagePage, parkingPage, pausePage, rewardPage, settingsPage, titlePage } from './screens';
+import type { Desk } from './pages/common';
+import { dawnPage, endPage } from './pages/end';
+import { garagePage } from './pages/garage';
+import { pausePage, settingsPage } from './pages/pause';
+import { rewardPage } from './pages/reward';
+import { parkingPage } from './pages/shop';
+import { titlePage } from './pages/title';
 
-export interface Hands { input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void }
+export interface Hands { /** The game's name, painted. */ art: HTMLCanvasElement; input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void; /** Your car, as it is and where it is. */ shot?: (w: number, h: number) => HTMLCanvasElement }
 
 const BEAT = 280; // ms
 
@@ -22,7 +27,7 @@ export class Ui {
   /** Last thing touched was the keyboard or pad, so show where the focus is. */
   private byKeys = false;
   private page: HTMLElement | null = null; /** Pages on top of it, one over the other, each with what to go back to. */ private overs: { page: HTMLElement; back: Element | null }[] = [];
-  private art: HTMLCanvasElement | null = null; private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
+  private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
   private wiping = false; /** Sound is paused with the game, even if the game's been swapped for another. */ private held = false; private pad = { was: 0, hold: 0 };
   private desk: Desk;
   /** A page that opens under your hands while you're driving takes nothing until they've let go of the wheel and a short beat has passed. */
@@ -42,11 +47,11 @@ export class Ui {
     addEventListener('click', (e) => { if (e.detail && performance.now() < this.shut.tap && this.root.contains(e.target as Node)) stop(e); }, on);
   }
 
-  constructor(private game: Game, private hands: Hands = {}) {
+  constructor(private game: Game, private hands: Hands) {
     this.guard(hands.signal);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
-    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(), mark: (id, broke) => this.row.mark(id, broke),
+    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(), shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
       begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
     game.turn = (f) => this.sweep(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.row.root, this.wipe);
@@ -57,7 +62,7 @@ export class Ui {
   phase(): void {
     const { game } = this, p = game.phase, driving = p === 'drive'; this.clear(); if (this.shown === 'drive' && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); } flag(this.row.root, 'off', game.paused);
-    const next = p === 'title' ? titlePage(this.desk, (this.art ??= title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5))) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
+    const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
     flag(this.hudBox.root, 'away', !driving); this.hudBox.root.inert = !driving; flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking') this.hudBox.reset();
     this.shown = p; this.root.dataset.at = p; this.row.mark(''); this.set(next, true);
@@ -67,10 +72,15 @@ export class Ui {
     const old = this.page; this.page = next; if (old && this.still) old.remove(); else if (old) { old.inert = true; old.classList.add('leaving'); setTimeout(() => old.remove(), 200); }
     if (next) { this.root.insertBefore(next, this.row.root); if (focus) this.focus(next); }
   }
+  /** The glass was turned on its side. What's laid out by hand for one way up is laid out again, as it was and at once. */
+  turned(): void {
+    if (this.shown === 'garage') { this.page?.dispatchEvent(new Event('turned')); return; } if (this.shown !== 'over' || this.over) return;
+    this.page?.remove(); this.page = null; const p = endPage(this.desk); p.classList.add('is-there'); this.set(p, true);
+  }
   /** With keys or a pad the main button has the focus; otherwise the page does, and nothing's ringed until you press something. */
-  private focus(p: HTMLElement): void { p.tabIndex = -1; (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
+  private focus(p: HTMLElement): void { p.tabIndex = -1; if (!p.ariaLabel) { const t = p.querySelector('h1, h2'); p.setAttribute('role', 'group'); p.ariaLabel = t?.ariaLabel ?? t?.textContent ?? ''; } (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
   /** A page on top of whatever's there. */
-  private cover(p: HTMLElement): void { const under = this.over; this.overs.push({ page: p, back: document.activeElement }); if (under) { under.inert = true; under.classList.add('is-under'); } else if (this.page) this.page.inert = true; this.root.insertBefore(p, this.wipe); this.focus(p); }
+  private cover(p: HTMLElement): void { const under = this.over; this.overs.push({ page: p, back: document.activeElement }); const below = under ?? this.page; if (below) { below.inert = true; below.classList.add('is-under'); } this.root.insertBefore(p, this.wipe); this.focus(p); }
   /** Takes the top one off and goes back to where you were on the one below. */
   private uncover(focus = true): void { const o = this.overs.pop(); if (!o) return; o.page.remove(); const under = this.over ?? this.page; if (under) { under.inert = false; under.classList.remove('is-under'); } if (focus) (o.back as HTMLElement | null)?.focus?.({ preventScroll: true }); }
   private clear(): void { while (this.overs.length) this.uncover(false); }
@@ -97,7 +107,7 @@ export class Ui {
   }
   /** Menus with a gamepad. Per frame. */
   menu(dt: number): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected); if (!pad) return;
+    const pad = this.hands.input?.gamepad(); if (!pad) return;
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;

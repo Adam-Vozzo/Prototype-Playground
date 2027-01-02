@@ -4,12 +4,12 @@ import { K } from '../../paint/mesher';
 import { LEAF } from '../../paint/surfaces/nature-atlas';
 import type { ChunkCtx, Dresser } from '../chunk';
 import { hillSide, verge, wallHeight } from '../road/layout';
-import { Ground, SPLIT, layGround, lay, type Pad, type Profile } from './touge-ground';
+import { FALL, Ground, SPLIT, layGround, lay, type Pad, type Profile } from './touge-ground';
 import { turnsOf } from './touge-bends';
 import { Clearing, SIGNS } from './touge-clearing';
 import { DETAILS, detail, gore, inn, type Detail } from './touge-details';
 import { GOLD, RED, afar, festival, hollow, town } from './touge-scenes';
-import { FOAM, GREEN, HYDRANGEA, PLUME, above, broad, card, limb, root, stand, sugi, thicket, tone } from './touge-plants';
+import { FOAM, GREEN, HYDRANGEA, PLUME, above, beyond, broad, card, limb, root, stand, sugi, thicket, tone } from './touge-plants';
 import { STONE, TIMBER, VERMILION, block, boulder, face, house, jizo, lantern, put, torii, type Spot } from './touge-props';
 
 type Wood = 'cedar' | 'broad' | 'bamboo' | 'open' | 'arch' | 'maple' | 'view' | 'giants';
@@ -101,7 +101,7 @@ function* overlook(leg: Leg, hill: -1 | 1): Generator<void, { kind: Scene; from:
 }
 
 /** A hill goes on over its top and down the far side, so there's never a cut edge to see from round a bend. */
-const RIDGE = [0, 1.2, 2.8, 5, 8, 12, 17, 24, 34, 48, 68, 98, 140, 200, 262, 340];
+const RIDGE = [0, 1.2, 2.8, 5, 8, 12, 17, 24, 34, 48, 68, 98, 140, 200, 262];
 /** How mountainous it is at s: hills sink towards the ends of a leg, where another kind of place may begin. */
 const height = (leg: Leg, s: number): number => smooth(0, 240, s) * smooth(0, 320, leg.length - s);
 function profileOf(leg: Leg, hill: -1 | 1): Profile {
@@ -137,7 +137,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   /** A rigid frame for things that are built, not grown. */
   const frame = (s: number, side: -1 | 1, out: number): Spot => { const h = g.at(s, side, out, p); root(s, side * (half(s) + out), h, p[1]!); return { x: p[0]!, y: p[1]!, z: p[2]!, heading: leg.at(s).heading, side }; };
   const sides = [-1, 1] as const, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
-  for (const side of sides) if (!wedge(side)) { yield* layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085], outs: side === plan.hill ? RIDGE : undefined, reach: 340 }); yield; }
+  for (const side of sides) if (!wedge(side)) { yield* layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085], outs: side === plan.hill ? RIDGE : undefined, fall: side === plan.hill ? FALL : 40 }); yield; }
 
   /** Lowest a leaf may hang beside s: 6.8 m up wherever it would be over the tarmac. */
   const floorAt = (s: number) => { const f = leg.at(s), C = Math.cos(f.heading), N = Math.sin(f.heading), bend = Math.abs(f.curv); return (x: number, z: number, size: number, y = 1e9): number => { const dx = x - f.x, dz = z - f.z, a = dx * N - dz * C, e = dx * C + dz * N, d = Math.abs(e), over = air.lift(s + a, e - f.curv * a * a * 0.5, size); return over > y + 2 ? Infinity : Math.max(d - size - bend * a * a * 0.5 > f.half + 0.3 ? -1e9 : f.y + 6.8 + Math.abs(f.slope) * 6, over); }; };
@@ -187,6 +187,9 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
       else if (kind !== 'cedar' && r.chance(0.8)) broad(m, r, x, y, z, r.range(9, 15) * flat, r.chance(0.1) ? (r.chance(0.5) ? GREEN.maple : GREEN.gold) : GREEN.broad, { floor: near || air.at(s) ? floorAt(s) : undefined, near: b <= 9 || (near && r.chance(0.4)), cells: r.chance(0.3) ? LEAF.MAPLE : LEAF.BROAD });
       else sugi(m, r, x, y, z, r.range(17, 27) * flat, near, near || air.at(s) ? floorAt(s) : undefined);
     }
+    // And over the top, down to the water or the streets: nobody on the pass sees them, but from the road next door this is the whole mountain. They thin out towards its foot.
+    if (hill) for (const [a, b, gap] of [[130, 190, 9], [190, 258, 10]] as const) for (let s = from + r.next() * gap; s < to; s += gap * r.range(0.6, 1.4)) { if (due(2)) yield; if (spot(s, side, r.range(a, b), 6) === null) continue; const k = r.range(11, 17); stand(m, p[0]!, p[1]! - 5, p[2]!, k, k, r.pick(LEAF.FOREST), tone(GREEN.sugi, r), r.next()); }
+    if (hill) yield* beyond(m, g, r, from, to, side, RIDGE[RIDGE.length - 1]!, GREEN.sugi);
     // Undergrowth between the trunks.
     for (let s = from; s < to; s += 2.2) { const out = r.range(4, 26); if (due(1)) yield; const h = spot(s, side, out, 0.6, 0.9); if (h === null) continue; const k = r.range(0.9, 1.8), pick = r.next(); if (air.blocks(s, side * (half(s) + out), 1.4 * k, h + 1.8 * k)) continue; stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.9 * k, r.pick(pick < 0.4 ? LEAF.FERN : pick < 0.8 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.4 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.1); }
   }

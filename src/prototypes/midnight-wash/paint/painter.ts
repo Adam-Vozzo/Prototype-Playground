@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { shared } from './materials';
+import { order, shared } from './materials';
 
 const QUAD = /* glsl */ `out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const HEAD = `precision highp float; in vec2 vUv; layout(location = 0) out vec4 o;\n`;
@@ -145,6 +145,7 @@ export class Painter {
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass does its own curve
+    this.renderer.setOpaqueSort(order);
     this.quad.frustumCulled = this.parcel.frustumCulled = false; this.flat.add(this.quad); this.post.add(this.parcel);
     shared.tPaint.value = makePaint();
   }

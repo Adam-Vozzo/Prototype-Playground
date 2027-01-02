@@ -35,8 +35,10 @@ export async function track(id: TrackId, secs: number, heat = 1e9, every = 1e9, 
   const ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal); p.mix.volume(0.8, 0.8); await p.mix.music.ready(id); await p.mix.music.play(id, { now: true });
   const out = await render(ctx, secs, 0.1, (t) => { p.mix.music.race(t > heat ? 1 + Math.floor((t - heat) / every) : 0); if (t < stall[0] || t >= stall[1]) p.tick(); }); stop.abort(); return out;
 }
-export interface Drive { place?: PlaceId; kind?: LegKind; secs?: number; car?: string; rival?: number; /** Whose road it is: a boss's id. */ who?: string; /** When each round is won. */ rounds?: number[]; weather?: Partial<Weather>; tunnels?: [number, number][]; speed?: number; traffic?: boolean; music?: number; sound?: number; clock?: number;
+export interface Drive { place?: PlaceId; kind?: LegKind; secs?: number; car?: string; rival?: number; /** Whose road it is: a boss's id. */ who?: string; /** When each stage is won. */ rounds?: number[]; weather?: Partial<Weather>; tunnels?: [number, number][]; speed?: number; traffic?: boolean; music?: number; sound?: number; clock?: number;
   /** [from, to, input] */ hands?: [number, number, Partial<DriveInput>][]; /** [at, event] put in by hand. */ events?: [number, SimEvent][]; /** Other scenes at given times. */ scenes?: [number, Scene][] }
+/** Whoever you're racing loses what's left of this stage: of the whole race, if it's the last. */
+const stage = (sim: Sim): void => { const D = sim.duel; D.them = Math.max(0, D.full * (1 - D.round / D.rounds)); };
 /** A real drive in the real sim, heard from the driver's seat. */
 export async function drive(o: Drive): Promise<Take> {
   const secs = o.secs ?? 30, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal), place = o.place ?? 'bayshore'; p.mix.volume(o.music ?? 0.8, o.sound ?? 0.8);
@@ -48,7 +50,7 @@ export async function drive(o: Drive): Promise<Take> {
   let i = 0, flashed = false, name: Scene | null = null, parked = false;
   const out = await render(ctx, secs, 1 / 60, async (t) => {
     i++; const sc = (o.scenes ?? []).filter(([a]) => a <= t).at(-1); if (sc && sc[1] !== name) { name = sc[1]; p.scene(name); parked = name !== 'drive'; await new Promise((r) => setTimeout(r, 30)); }
-    if (!parked) { const h: Partial<DriveInput> = Object.assign({}, ...(o.hands ?? []).filter(([a, b]) => t >= a && t < b).map((x) => x[2])); if (o.rival !== undefined && t > 4 && !flashed) { sim.race(o.rival); flashed = true; } if (t >= due[0]!) { due.shift(); sim.duel.them = 0; } sim.advance(1 / 60, pilot(sim, h)); for (const [a, e] of o.events ?? []) if (t >= a && t < a + 1 / 60) sim.events.push(e); p.drive(sim, 1 / 60, o.car ?? 'hachi'); effort.push(p.effort); if (i < 4) await new Promise((r) => setTimeout(r, 30)); }
+    if (!parked) { const h: Partial<DriveInput> = Object.assign({}, ...(o.hands ?? []).filter(([a, b]) => t >= a && t < b).map((x) => x[2])); if (o.rival !== undefined && t > 4 && !flashed) { sim.race(o.rival); flashed = true; } if (t >= due[0]!) { due.shift(); stage(sim); } sim.advance(1 / 60, pilot(sim, h)); for (const [a, e] of o.events ?? []) if (t >= a && t < a + 1 / 60) sim.events.push(e); p.drive(sim, 1 / 60, o.car ?? 'hachi'); effort.push(p.effort); if (i < 4) await new Promise((r) => setTimeout(r, 30)); }
     if (!(i % 5)) p.tick();
   });
   stop.abort(); return { ...out, effort };
@@ -105,7 +107,7 @@ export async function demo(): Promise<Take & { log: string[] }> {
     while (acts[0] && t >= acts[0][0]) { const [, a, w] = acts.shift()!; car = w; if (typeof a === 'string') { sim = null; p.scene(a); } else { sim = a(); p.drive(sim, 1 / 60, car); } await wait(); }
     if (ui[0] && t >= ui[0][0]) p.ui(ui.shift()![1]);
     if (sim) {
-      if (race[0] && t >= race[0][0]) sim.race(race.shift()![1]); if (t >= over[0]!) { over.shift(); sim.duel.them = 0; if (!over.length) { sim.quiet = true; sim.traffic = sim.traffic.filter((q) => q.leg.start + q.s < sim!.leg.start + sim!.car.s); } }
+      if (race[0] && t >= race[0][0]) sim.race(race.shift()![1]); if (t >= over[0]!) { over.shift(); stage(sim); if (!over.length) { sim.quiet = true; sim.traffic = sim.traffic.filter((q) => q.leg.start + q.s < sim!.leg.start + sim!.car.s); } }
       sim.advance(1 / 60, pilot(sim, Object.assign({}, ...hands.filter(([a, b]) => t >= a && t < b).map((h) => h[2])))); p.drive(sim, 1 / 60, car);
       for (const e of sim.events) if (!['shift', 'joint'].includes(e.t)) log.push(`${t.toFixed(1)} ${e.t}${'phase' in e ? ` ${e.phase}` : ''}${'you' in e ? ` ${e.you}` : ''}`); if (sim.events.some((e) => e.t === 'duel')) await wait();
     }

@@ -18,6 +18,7 @@ import { BLOOM, FADE, Lights } from './road/lights';
 import { Standing } from './road/loose';
 import { Oncoming } from './road/oncoming';
 import { Sight, survey, type Hull } from './road/sight';
+import { Shoreline } from './shore';
 import { disposeSigns, signs } from './signs';
 import { Sky } from './sky';
 
@@ -52,6 +53,8 @@ export class World {
   private quad = new THREE.PlaneGeometry(2, 2);
   private lights = new Lights(this.quad, this.glow);
   private sight = new Sight();
+  /** Where the land that's built comes to an end. */
+  private shore = new Shoreline(); private cut = true;
   /** The coast's train and lighthouse. */
   private coast = new CoastLive(this.paint, this.glow, this.quad);
   /** The bay's airliners. */
@@ -66,6 +69,7 @@ export class World {
 
   /** Build what's missing around (leg, s). Call every frame; `budget` Infinity finishes everything now (loading, or a test stage). True when there was nothing to do. */
   update(leg: Leg, s: number, previous: Leg | null, budget = 1): boolean {
+    if (budget === Infinity) this.cut = true;
     const step = Math.floor(s / 10);
     if (leg !== this.lastLeg || step !== this.lastS || budget === Infinity) { this.lastLeg = leg; this.lastS = step; this.plan(leg, s, previous, budget === Infinity); }
     const all = budget === Infinity, stop = performance.now() + SLICE; let idle = true;
@@ -158,13 +162,13 @@ export class World {
       mesh.onBeforeRender = (_r, _s, _c, geo, material) => {
         geo.setDrawRange(0, shared.uMirror.value > 1.5 ? mirrored : Infinity);
         was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value; was.end = shared.uLampEnd.value; was.on = shared.uLampOn.value; shared.uLampOn.value = 1;
-        shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1) * (1 - clamp((shared.uTime.value - me.gone) / FADE, 0, 1));
+        shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; this.shore.set(leg, this.lastLeg); shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1) * (1 - clamp((shared.uTime.value - me.gone) / FADE, 0, 1));
         // A place you haven't reached yet sinks into the far backdrop of the one you're in, and clears as its own air takes over.
         const far = this.at ? 1 - this.at[leg.spec.place] : 0, d = shared.uHazeDensity, h = shared.uHaze.value; was.density = d.value; was.haze.copy(h);
         d.value *= 1 + 1.7 * far; h.lerp(shared.uFar.value, 0.3 * far);
         (material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
       };
-      mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
+      mesh.onAfterRender = () => { shared.uSink.value.set(1e9, 1, 0, -1e9); shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
     meshes.forEach((m, i) => { own(m, m.name === 'inside' ? 1 : 0, mirrored[i]!); root.add(m); });
     if (loose) { const m = new THREE.Mesh(loose.geo, this.paint); m.frustumCulled = false; own(m, 0, Infinity); root.add(m); }
@@ -178,6 +182,7 @@ export class World {
     // A car's lamps are its own road's; near a join they're all dimmed, so the change of place never shows on it.
     shared.uLampEnd.value = lampEnd(leg); shared.uLampOn.value = smooth(3, 34, Math.min(leg.from ? s : 1e9, leg.next.length ? leg.length - s : 1e9));
     for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; if (b.gone < Infinity && (shared.uTime.value - b.gone > FADE || !b.root.children[0]?.visible)) { this.drop(b.key, b); i--; } }
+    this.shore.frame(this.row, CHUNK, leg, s, at, this.cut); this.cut = false; for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; this.lights.dim(b.key, this.shore.light(b.leg, b.from + CHUNK / 2)); }
     this.at = at; this.eye.copy(camera.position); this.sight.look(camera); for (let n = 0; n < this.row.length; n++) { const b = this.row[n]!; for (let i = 0; i < b.hulls.length; i++) this.sight.sort(b.root.children[i] as THREE.Mesh, b.hulls[i]!); }
     this.sky.frame(leg, s, at); this.oncoming.frame(leg, s); this.coast.frame(leg, s, speed); this.bay.frame(leg, s, speed); shared.uHalf.value = leg.at(s, this.here).half;
     this.lights.frame(camera.position, at, this.moving);
@@ -188,10 +193,10 @@ export class World {
   /** Move whatever is still in the air. */
   toss(dt: number): void { for (let i = 0; i < this.row.length; i++) this.row[i]!.loose?.step(dt); }
   /** Is that stretch of road there to be seen? */
-  there(leg: Leg, s: number): boolean { for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; if (b.leg === leg && b.from <= s && s < b.from + CHUNK && b.gone === Infinity) return true; } return false; }
+  there(leg: Leg, s: number): boolean { for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; if (b.leg === leg && b.from <= s && s < b.from + CHUNK && b.gone === Infinity) return this.shore.dry(leg, s); } return false; }
   /** Put the road away and leave the sky, while something else (the rest area) stands in its place. */
   park(on: boolean): void { this.parked = on; for (const b of this.built.values()) b.root.visible = !on; this.oncoming.root.visible = this.lights.mesh.visible = !on; this.coast.root.visible = !on; if (on) this.bay.clear(); this.sky.snap(); }
   /** Forget everything, for a new night. */
-  clear(): void { this.sky.snap(); this.coast.clear(); this.bay.clear(); for (const b of this.built.values()) { this.root.remove(b.root); b.dispose(); } this.built.clear(); this.row.length = 0; this.lights.clear(); this.abandon(); this.want = []; this.lastLeg = null; }
+  clear(): void { this.sky.snap(); this.shore.clear(); this.coast.clear(); this.bay.clear(); for (const b of this.built.values()) { this.root.remove(b.root); b.dispose(); } this.built.clear(); this.row.length = 0; this.lights.clear(); this.abandon(); this.want = []; this.lastLeg = null; }
   dispose(): void { this.clear(); this.sky.dispose(); this.oncoming.dispose(); this.coast.dispose(); this.bay.dispose(); this.lights.dispose(); this.quad.dispose(); disposeSigns(); }
 }

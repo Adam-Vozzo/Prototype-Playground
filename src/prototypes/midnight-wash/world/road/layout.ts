@@ -131,7 +131,7 @@ export function changes(leg: Leg): number[] {
 
 // ── The green panels that say where a fork goes, and the air that has to stay clear in front of them.
 /** One pair: metres along, how far out the middle of each is, bottom edge, width (two thirds of that high), and from how far off you can count on reading it. */
-export interface Panels { s: number; tag: '500m' | '250m' | ''; d: number; low: number; w: number; reach: number }
+export interface Panels { s: number; tag: '2km' | '1km' | '500m' | '250m' | ''; d: number; low: number; w: number; reach: number }
 /** Air to leave empty across the road at one place: from d0 to d1 (right is positive, measured from the middle), h0 to h1 above the road. */
 export interface Clear { d0: number; d1: number; h0: number; h1: number }
 interface Hung { next: readonly Leg[]; list: Panels[]; view: (Clear | null)[] | null }
@@ -139,8 +139,9 @@ const hung = new WeakMap<Leg, Hung>(), EVERY = 4;
 function hang(leg: Leg): Hung {
   let e = hung.get(leg); if (e && e.next === leg.next) return e;
   const gap = LAMPS[leg.spec.place].gap, list: Panels[] = [];
-  if (leg.next.length > 1) for (const [at, tag, reach] of [[500, '500m', 120], [250, '250m', 120], [16, '', 234]] as const) {
-    // The first two go where the road up to them is straightest, within a fifth of what they say, and just before a lamp: one close in front hangs right across the writing.
+  if (leg.next.length > 1) for (const [at, tag, reach] of [[2000, '2km', 120], [1000, '1km', 120], [500, '500m', 120], [250, '250m', 120], [16, '', 234]] as const) {
+    if (leg.length - at < 900 && at >= 1000) continue; // the start of a road is built before anybody knows where it leads (world.ts)
+    // All but the last go where the road up to them is straightest, within a fifth of what they say, and just before a lamp: one close in front hangs right across the writing.
     let s = leg.length - at, best = 1e9; const room = Math.max(gap * 0.5, at === 250 ? 34 : 60);
     if (tag) for (let i = Math.ceil((s - room) / gap), mid = s; i * gap <= mid + room; i++) {
       const q = i * gap - 1.5; if (leg.inTunnel(q)) continue; const a = leg.at(q - 110), ax = a.x, az = a.z, b = leg.at(q), bx = b.x, bz = b.z, m = leg.at(q - 55);

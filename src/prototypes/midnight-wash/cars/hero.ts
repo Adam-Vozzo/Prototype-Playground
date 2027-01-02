@@ -4,13 +4,15 @@ import { celMaterial, shadowMaterial, shared } from '../paint/materials';
 import type { CarLook, CarModel } from './cars';
 import { Cat, catPieces, type CatSpot } from './cat';
 import { glassMaterial } from './glass';
+import { findLamps, lampOn } from './lamps';
 import { assemble, geometry, info, type Piece } from './load';
 import { PEOPLE, styleOf } from './looks';
+import { Scarf } from './scarf';
 import { Signature } from './signature';
 
 const V = (p: number[], side = 1): THREE.Vector3 => new THREE.Vector3(p[0]! * side, p[1], p[2]);
 /** What moves within the car: aBone in its geometry. */
-const enum Bone { Body, Lids, Torso, Head, Wheel, Charm, Long, Lamp, Bumper, Scrape, ScrapeB, Lens, Tape, Lid, Scarf, Cat, Count = Cat + 6 }
+const enum Bone { Body, Lids, Torso, Head, Wheel, Charm, Long, Lamp, Bumper, Scrape, ScrapeB, Lens, Tape, Lid, Cat, Count = Cat + 6 }
 /** With 80, 60, 40, 20 and 5 % of its body left: how far gone (0 whole, 1 wrecked) it has to be for each thing you can see from behind. In order: scratched, dented with a broken lamp, bumper hanging and taped up, lamp dead and the boot taped down, sagging. The painted car at the top of the screen (ui/sketch.ts) goes through the same steps, and materials.ts kills the lamp. */
 const STEP = { scraped: 0.199, dented: 0.399, hanging: 0.599, open: 0.799, sagging: 0.949 } as const;
 const NECK = [0, 0.6, 0.035], HELM = [0, 0.43, -0.44], TILT = 0.38; // as in people.py
@@ -23,12 +25,14 @@ export class Hero implements CarModel {
   power = 1; cat: CatSpot | null = null;
   readonly root = new THREE.Group();
   readonly points: CarModel['points'];
-  private body = new THREE.Group();
+  private body = new THREE.Group(); scoot = false;
+  get inside(): THREE.Object3D { return this.body; } get shelf(): readonly number[] | undefined { return this.i.cat?.[1]; } get tall(): number { return this.i.size[1]!; }
+  thump(power: number): void { this.pitchV -= power; }
   private mat = celMaterial(); private wmat = celMaterial(true); private gmat = glassMaterial(); private smat = shadowMaterial();
   private bones = Array.from({ length: Bone.Count }, () => new THREE.Matrix4()); private slow: THREE.InstancedMesh; private fast: THREE.InstancedMesh; private at: THREE.InstancedBufferAttribute;
   private i; private made: THREE.BufferGeometry[] = [];
   private pitch = 0; private pitchV = 0; private roll = 0; private rollV = 0; private spin = 0; private lift = 1; private steer = 0; private t = 0;
-  private puss: Cat | null = null; private sign: Signature | null = null; private low = 0; private best = 60; private dice = false; private bash = new THREE.Vector4(); private hang = 0; private hangV = 0; private sag = 0;
+  private puss: Cat | null = null; private sign: Signature | null = null; private scarf: Scarf | null = null; private lens: [Float64Array, Float64Array]; private low = 0; private best = 60; private dice = false; private bash = new THREE.Vector4(); private hang = 0; private hangV = 0; private sag = 0; private hurt = 0;
   private lean = 0; private yaw = 0; private nod = 0; private look = 0; private glance = 5; private swingX = 0; private swingZ = 0; private swingXV = 0; private swingZV = 0; private hairX = 0; private hairZ = 0;
 
   constructor(look: CarLook) {
@@ -38,12 +42,12 @@ export class Hero implements CarModel {
     const own = (g: THREE.BufferGeometry): THREE.BufferGeometry => { this.made.push(g); return g; };
     const who = l.driver === undefined ? (look.who && PEOPLE[look.who] ? look.who : 'you') : l.driver, seat = i.seat!, parts = l.parts.map((p) => (p === 'wing' ? 'gt' : p)); this.dice = parts.includes('dice');
     const pieces: Piece[] = [{ id: st.body, names: ['body', 'one', ...(look.who ? [`sign_${look.who}`] : []), ...parts.filter((p) => p !== 'scarf'), ...(l.crew ? [`crew_${l.crew}`] : [])] }, { id: st.body, names: ['lids'], bone: Bone.Lids },
-      { id: st.body, names: ['bumper', 'bumper1', ...parts.map((p) => `${p}.low`)], bone: Bone.Bumper }, { id: st.body, names: ['scrape'], bone: Bone.Scrape }, { id: st.body, names: ['scrapeb'], bone: Bone.ScrapeB }, { id: st.body, names: ['shard'], bone: Bone.Lens }, { id: st.body, names: ['mend', 'crack'], bone: Bone.Tape }, { id: st.body, names: ['ajar'], bone: Bone.Lid }, ...(parts.includes('scarf') ? [{ id: st.body, names: ['scarf'], blend: [Bone.Scarf, i.scarf![2], i.scarf![3]] as [number, number, number] }] : []),
+      { id: st.body, names: ['bumper', 'bumper1', ...parts.map((p) => `${p}.low`)], bone: Bone.Bumper }, { id: st.body, names: ['scrape'], bone: Bone.Scrape }, { id: st.body, names: ['scrapeb'], bone: Bone.ScrapeB }, { id: st.body, names: ['shard'], bone: Bone.Lens }, { id: st.body, names: ['mend', 'crack'], bone: Bone.Tape }, { id: st.body, names: ['ajar'], bone: Bone.Lid },
       { id: 'people', names: [this.dice ? 'dice' : 'charm'], at: this.dice ? i.dice : i.charm, bone: Bone.Charm }, { id: st.body, names: parts.map((p) => `${p}.lamp`), bone: Bone.Lamp }, { id: 'people', names: ['helm'], at: seat, bone: Bone.Wheel }];
     if (who) pieces.push({ id: 'people', names: [`${who}.torso`], at: seat, bone: Bone.Torso }, { id: 'people', names: [`${who}.head`], at: seat, bone: Bone.Head }, { id: 'people', names: [`${who}.long`], at: seat, bone: Bone.Long }, { id: 'people', names: [`${who}.arms`], at: seat, bone: Bone.Torso, blend: [Bone.Wheel, 0, -0.36] });
     const mine = !look.who && look.driver === undefined && !!i.cat; if (mine) { pieces.push(...catPieces(Bone.Cat)); this.puss = new Cat(this.bones, Bone.Cat, i.cat!); }
     this.mat.defines.LIMBS = mine ? Bone.Count : Bone.Cat; this.mat.uniforms.uBones = { value: this.bones }; this.mat.uniforms.uBash = { value: this.bash.set(-i.size[0] / 2 - (i.lantern ? 0.17 : 0), i.tail[1]! - 0.06, i.tail[2]! + 0.02, 0) };
-    const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who], ...(parts.includes('gloves') && { hand: [0.88, 0.88, 0.85] as const }) } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid);
+    const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who], ...(parts.includes('gloves') && { hand: [0.88, 0.88, 0.85] as const }) } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid); this.lens = findLamps(solid.geometry, this.bash); if (parts.includes('scarf') && i.scarf) { this.scarf = new Scarf(this.mat, i.scarf, solid.geometry); this.body.add(this.scarf.mesh); }
     const glass = new THREE.Mesh(own(geometry(st.body, ['glass'], col)), this.gmat); glass.renderOrder = 5; this.body.add(glass);
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(16), 4);
     const paint = new THREE.InstancedBufferAttribute(new Float32Array(16).fill(-1), 4); this.wmat.defines.WHEEL = 1;
@@ -74,7 +78,6 @@ export class Hero implements CarModel {
     const c = this.dice ? i.dice! : i.charm!; this.turn(Bone.Charm, this.swingX, 0, this.swingZ, c[0], c[1], c[2]);
     if (i.lantern) this.turn(Bone.Lamp, this.swingX * 0.7, 0, this.swingZ * 0.7, i.lantern[0], i.lantern[1], i.lantern[2]);
     this.bash.w = hurt < STEP.dented ? 0 : hurt < STEP.hanging ? 0.6 : hurt < STEP.open ? 0.8 : 1;
-    if (i.scarf) this.turn(Bone.Scarf, 0.05 * Math.sin(this.t * 5.1) - this.hairX * 0.5, 0.1 * Math.sin(this.t * 3.7) + this.hairZ * 0.5, 0.12 * Math.sin(this.t * 7.3), i.scarf[0]!, i.scarf[1]!, i.scarf[2]!);
     const show = (b: Bone, from: number): void => { if (hurt < from) this.bones[b]!.makeScale(0, 0, 0); else this.bones[b]!.identity(); };
     show(Bone.Scrape, STEP.scraped); show(Bone.Lens, STEP.dented); show(Bone.Tape, STEP.hanging); show(Bone.Lid, STEP.open);
     // The bumper lets go at one end and swings from the other.
@@ -119,11 +122,13 @@ export class Hero implements CarModel {
     this.swingXV += ((px - this.swingX) * 52 - this.swingXV * 1.7 + Math.sin(this.t * 6.1) * buzz * 900) * h; this.swingX += this.swingXV * h; this.swingZV += ((pz - this.swingZ) * 52 - this.swingZV * 1.7 + Math.sin(this.t * 4.7) * buzz * 900) * h; this.swingZ += this.swingZV * h;
     this.hairX += (clamp(px * 0.3, 0.12) - this.hairX) * ease(4); this.hairZ += (pz * 0.5 - this.look * 0.2 - this.hairZ) * ease(4);
     const u = this.mat.uniforms; u.uAt.value.set(c.s, c.d, 0); u.uBrake.value = c.braking ? this.power : 0; u.uLights.value = (c.flash > 0 ? 2 : 1) * this.power;
-    this.best = Math.max(this.best, c.body); const hurt = u.uHurt.value = Math.max(0, Math.min(1, 1 - c.body / (c.stats?.bodyMax ?? this.best)));
+    this.best = Math.max(this.best, c.body); const hurt = this.hurt = u.uHurt.value = Math.max(0, Math.min(1, 1 - c.body / (c.stats?.bodyMax ?? this.best)));
     const down = hurt < STEP.hanging ? 0 : hurt < STEP.sagging ? 0.1 : 0.15; if (first) this.hang = down; this.hangV += ((down - this.hang) * 70 - this.hangV * 4 + (down ? buzz * 260 * Math.sin(this.t * 13.7) - c.ay * 0.05 : 0)) * h; this.hang = Math.max(0, this.hang + this.hangV * h);
-    this.sag += ((hurt < STEP.sagging ? 0 : 1) - this.sag) * (first ? 1 : ease(3)); this.pose(hurt); this.puss?.pose(this.cat, dt, c.ax, c.ay);
+    this.sag += ((hurt < STEP.sagging ? 0 : 1) - this.sag) * (first ? 1 : ease(3)); this.pose(hurt); this.scarf?.update(c, dt, this.roll); this.puss?.pose(this.cat, dt, c.ax, c.ay, this.scoot);
     this.gmat.uniforms.uAt.value.copy(u.uAt.value); this.sign?.update(this.root.position.distanceTo(shared.uBeamAt.value), c.braking ? 1 : 0);
-    for (let n = 0; n < 4; n++) this.at.setXYZW(n, c.s, c.d, 0, 0); this.at.needsUpdate = true;
+    for (let n = 0; n < 4; n++) this.at.setXYZW(n, c.s, c.d, 0, 0); this.at.needsUpdate = true; this.body.updateWorldMatrix(true, false); // whatever asks where its lamps and pipes are gets this frame's answer, not the last one's
   }
-  dispose(): void { this.sign?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
+  lamp(side: 0 | 1, out: THREE.Vector3): number { lampOn(this.lens[side], this.bash.w, out).applyMatrix4(this.body.matrixWorld); return side || this.hurt < STEP.hanging ? 1 : this.hurt < STEP.open ? 0.5 : 0; }
+  spot(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 { return out.copy(p).applyMatrix4(this.body.matrixWorld); }
+  dispose(): void { this.sign?.dispose(); this.scarf?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
 }

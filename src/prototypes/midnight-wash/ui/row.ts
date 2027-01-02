@@ -9,7 +9,7 @@ import { partSketch } from './things';
 type Key = keyof CarStats | keyof Mods | keyof Perks;
 interface Stick { part: Part; node: HTMLElement; /** Seconds left of its pulse. */ lit: number }
 
-const SIZE = 30, LIT = 0.7;
+const SIZE = 38, LIT = 0.7;
 /** How close counts without any help: the same as NEAR in sim/sim.ts. */
 const NEAR = 1.15;
 // What each thing that happens on the road sets off. Fixed lists, so a frame makes no rubbish.
@@ -21,7 +21,7 @@ const K = {
   ahead: ['passSpirit', 'passFree', 'passNerve', 'aheadNerve', 'theirDrain'], behind: ['behindNerve'], flash: ['flashSpirit'], cooled: ['cookedTime', 'cooling'],
   draft: ['draftNerve', 'draftReach', 'draftWide', 'draftPower', 'draftHeat', 'draftGrip'], shield: ['draftShield'], rain: ['rainNerve', 'rainPower', 'rainCool', 'rainGrip'],
   hot: ['hotPower', 'hotNerve', 'hotGrip'], over: ['heatLimit'], hurt: ['hurtPower'], brake: ['brake', 'brakeGrip'], full: ['nervePower'], oncoming: ['oncomingNerve'], fast: ['fastGrip'],
-  mend: ['mend'], cash: ['cash'], meter: ['kmCash'],
+  freeNear: ['nearFree'], freeSlide: ['slideFree'], freePass: ['passFree'], mend: ['mend'], cash: ['cash'], meter: ['kmCash'],
 } as const satisfies Record<string, readonly Key[]>;
 type What = keyof typeof K;
 
@@ -41,11 +41,15 @@ function cutout(id: string): HTMLCanvasElement {
   const c = h('canvas', { width: art.width, height: art.height, 'aria-hidden': 'true' }); c.getContext('2d')!.drawImage(art, 0, 0); return c;
 }
 
-/** What's fitted, as stickers along the top: half faded, and bright for a moment when one does something, comes or goes. The same row on the road, at the choice after a duel and at the rest area. */
+/** What's fitted, as stickers in the middle of the top, on a second line if one's full: half faded, and bright for a moment when one does something, comes or goes. The same row on the road, at the choice after a duel and at the rest area. */
 export class Row {
   readonly root = h('div', { class: 'mw-stickers', role: 'group', 'aria-label': 'On the car' });
   private run: Run | null = null; private was: string[] = []; private sticks: Stick[] = []; private by = new Map<What, Stick[]>(); private going = '';
   private edge = { draft: false, rain: false, hot: false, over: false, hurt: false, brake: false, full: false, oncoming: false, fast: false, shield: false }; private body = 0; private mended = 0;
+  /** Whose free Boost is running, and how much of it was last drawn. */
+  private free: Stick[] = []; private freeAt = -1;
+
+  constructor() { new ResizeObserver(() => this.root.parentElement?.style.setProperty('--row', `${this.root.offsetHeight}px`)).observe(this.root); } // what hangs below it makes room for the second line
 
   /** The one that would have to go, while you're looking at what replaces it, and the sets that break without it. */
   mark(id: string, broke = ''): void { if (id === this.going) return; this.going = id; const sets = broke.split(' '); for (const s of this.sticks) { flag(s.node, 'is-going', s.part.id === id); flag(s.node, 'is-breaking', s.part.id !== id && s.part.tags.some((t) => sets.includes(t))); } }
@@ -55,7 +59,7 @@ export class Row {
     const { run, sim } = game; let same = run === this.run && run.parts.length === this.was.length; if (same) for (let i = 0; i < this.was.length; i++) if (run.parts[i] !== this.was[i]) { same = false; break; }
     if (!same) this.fit(run, run === this.run);
     for (let i = 0; i < this.sticks.length; i++) { const s = this.sticks[i]!; if (s.lit > 0 && (s.lit -= dt) <= 0) s.node.classList.remove('lit'); }
-    flag(this.root, 'gone', run.ended?.how === 'wrecked');
+    flag(this.root, 'gone', run.ended?.how === 'wrecked'); this.lend(game.phase === 'drive' && !run.ended ? sim.rig : null);
     if (game.phase !== 'drive' || game.paused || run.ended || !this.sticks.length) return;
     const c = sim.car, M = sim.mods, D = sim.duel, E = sim.events, limit = M.heatLimit, hurt = 1 - c.body / c.stats.bodyMax, tunnel = c.leg.inTunnel(c.s);
     for (let i = 0; i < E.length; i++) {
@@ -72,6 +76,12 @@ export class Row {
     this.when('brake', c.ax < -7 && c.speed > 30); this.when('full', c.nerve > c.stats.nerveMax * 0.95); this.when('fast', c.speed > c.stats.top * 0.85); this.when('oncoming', c.leg.spec.twoWay && c.d > 0.9 && c.speed > 20);
     if (M.mend > 0) { if (c.body > this.body) this.mended += c.body - this.body; this.body = c.body; if (this.mended > 2) { this.mended = 0; this.pulse('mend'); } }
   }
+  /** Boost that costs nothing, and for how long: a strip under the part it came from, burning down. */
+  private lend(r: { free: number; freeOf: number; freeFor: string } | null): void {
+    const left = r ? r.free : 0, q = left > 0 ? Math.ceil((left / r!.freeOf) * 40) : 0; if (q === this.freeAt) return; const was = this.freeAt; this.freeAt = q;
+    if (q > Math.max(0, was)) { for (const s of this.free) flag(s.node, 'is-free', false); this.free = this.by.get(r!.freeFor === 'near' ? 'freeNear' : r!.freeFor === 'slide' ? 'freeSlide' : 'freePass') ?? []; }
+    for (const s of this.free) { flag(s.node, 'is-free', q > 0); s.node.style.setProperty('--free', String(q / 40)); }
+  }
   /** Money came in, and why. */
   paid(why: string): void { this.pulse('cash'); if (why === 'meter') this.pulse('meter'); }
 
@@ -83,16 +93,16 @@ export class Row {
   private fit(run: Run, live: boolean): void {
     const sets = run.habits(), mine = run.fitted(), rank = (p: Part): number => { const i = sets.findIndex((t) => p.tags.includes(t)); return i < 0 ? 99 : i; };
     const order = [...mine].sort((a, b) => rank(a) - rank(b)), had = this.sticks, came = live && order.some((p) => !had.some((s) => s.part === p));
-    const left = live ? had.filter((s) => !order.includes(s.part)).map((s) => ({ s, x: s.node.offsetLeft, w: s.node.offsetWidth })) : [];
+    const left = live ? had.filter((s) => !order.includes(s.part)).map((s) => ({ s, x: s.node.offsetLeft, y: s.node.offsetTop })) : [];
     this.sticks = order.map((part) => {
       const old = had.find((s) => s.part === part), node = old?.node ?? h('div', { class: 'mw-stick', role: 'img', 'aria-label': part.name }, cutout(part.id)); const set = rank(part); flag(node, 'in-set', set < 99); flag(node, 's1', set === 1); flag(node, 's2', set === 2); node.classList.remove('is-going', 'is-breaking', 'lands');
       if (live && !old) node.classList.add('lands'); return old ?? { part, node, lit: 0 };
     });
     this.root.replaceChildren(...this.sticks.map((s) => s.node)); this.going = ''; this.run = run; this.was = [...run.parts]; this.body = 1e9; this.mended = 0;
-    for (const { s, x, w } of left) {
-      const ghost = h('div', { class: `mw-stick ${came ? 'peels' : 'torn'}`, 'aria-hidden': 'true' }, cutout(s.part.id), !came && cutout(s.part.id)); ghost.style.left = `${x}px`; ghost.style.width = `${w}px`; this.root.append(ghost); setTimeout(() => ghost.remove(), 1100);
+    for (const { s, x, y } of left) {
+      const ghost = h('div', { class: `mw-stick ${came ? 'peels' : 'torn'}`, 'aria-hidden': 'true' }, cutout(s.part.id), !came && cutout(s.part.id)); ghost.style.left = `${x}px`; ghost.style.top = `${y}px`; this.root.append(ghost); setTimeout(() => ghost.remove(), 1100);
     }
-    this.by.clear();
+    this.by.clear(); for (const s of this.free) flag(s.node, 'is-free', false); this.free = []; this.freeAt = -1;
     for (const what of Object.keys(K) as What[]) { const keys: readonly Key[] = K[what], who = this.sticks.filter(({ part: p }) => keys.some((k) => { const v = (p.mods as Partial<Record<Key, number>> | undefined)?.[k] ?? (p.stats as Partial<Record<Key, number>> | undefined)?.[k] ?? (p.perks as Partial<Record<Key, number>> | undefined)?.[k]; return v !== undefined; })); if (who.length) this.by.set(what, who); }
   }
 }

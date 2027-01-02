@@ -6,8 +6,8 @@ import { LEAF } from '../../paint/surfaces/nature-atlas';
 import type { ChunkCtx, Dresser } from '../chunk';
 import { verge } from '../road/layout';
 import { LONE, RAIL_H, bankAt, planning, railOut, seaLevel, shoreOf, type Grove, type Shore, type Use } from './coast-shore';
-import { Ground, layGround, lay, type Profile } from './touge-ground';
-import { GREEN, HYDRANGEA, PLUME, SUN, above, broad, card, limb, root, stand, thicket, tone } from './touge-plants';
+import { FALL, Ground, layGround, lay, type Profile } from './touge-ground';
+import { GREEN, HYDRANGEA, PLUME, SUN, above, beyond, broad, card, limb, root, stand, thicket, tone } from './touge-plants';
 import { detail, gore, inn } from './touge-details';
 import { Clearing } from './touge-clearing';
 import { festival } from './touge-scenes';
@@ -57,7 +57,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   const start = (s: number): number => (leg.inTunnel(s) ? 3 : 0.3);
 
   // ── Ground: fields in patches on the land side, rock down to the water on the other.
-  if (!wedge(land)) yield* layGround(m, g, from, to, land, start, { outs: LAND, kind: K.FIELD, color: (s, o) => {
+  if (!wedge(land)) yield* layGround(m, g, from, to, land, start, { outs: LAND, fall: FALL, kind: K.FIELD, color: (s, o) => {
     const u = useAt(plan, s), k = Math.sin(Math.floor(s / 38) * 12.9 + Math.floor((o + 5.5) / 10) * 78.2 + leg.spec.seed) * 0.5 + 0.5;
     if (u !== 'wood' && STEPS.some((a) => Math.abs(o - a + 0.83) < 0.12)) return [0.3, 0.28, 0.27]; if (o < 4.5) return [0.1, 0.15, 0.09]; if (o > 36 || u === 'wood') return [0.07, 0.13, 0.09]; if (u === 'village') return [0.17, 0.155, 0.13];
     return k < 0.4 ? [0.17, 0.25, 0.09] : k < 0.7 ? [0.1, 0.2, 0.09] : k < 0.88 ? [0.26, 0.22, 0.09] : [0.16, 0.115, 0.09]; } });
@@ -172,13 +172,15 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
     }
     for (let s = from + r.range(10, 40); s < to; s += r.range(45, 80)) if (use(s) === 'fields') { const out = r.pick([9.6, 19.4]); if (spot(s, land, out, 2) !== null) scarecrow(m, r, frame(s, land, out)); }
     for (let s = from; s < to; s += 1.7) { const u = use(s), out = u === 'wood' ? r.range(3.5, 34) : r.range(37, 60), k = r.range(0.8, 1.7), pick = r.next(); if (due(1)) yield; if (spot(s, land, out, 0.6) === null) continue; stand(m, p[0]!, p[1]! - 0.3, p[2]!, 1.4 * k, 0.85 * k, r.pick(pick < 0.25 ? LEAF.FERN : pick < 0.7 ? LEAF.SHRUB : LEAF.WEED), tone(pick < 0.25 ? GREEN.fern : GREEN.shrub, r), r.next(), 0.12); }
-    for (const [a, b, gap] of [[5, 16, 5], [16, 40, 5], [38, 70, 7], [70, 118, 9], [118, 165, 9]] as const) for (let s = from + r.next() * gap; s < to; s += gap * r.range(0.6, 1.4)) {
+    for (const [a, b, gap] of [[5, 16, 5], [16, 40, 5], [38, 70, 7], [70, 118, 9], [118, 165, 9], [165, 208, 11]] as const) for (let s = from + r.next() * gap; s < to; s += gap * r.range(0.6, 1.4)) {
       const u = use(s), out = r.range(a, b), h = u === 'wood' || a >= 38 ? spot(s, land, out, 2) : r.chance(0.06) && u !== 'village' ? spot(s, land, out, 2) : null; if (h === null || !stands(s, land, out, b > 70 ? 9 : 4.5)) continue; if (due(b <= 40 ? 11 : 2)) yield;
       const [x, y, z] = p as [number, number, number];
       if (b > 70) { const k = r.range(10, 14); stand(m, x, y - 4, z, k, k * 0.8, r.pick(LEAF.FOREST), tone(GREEN.pine, r), r.next()); }
       else if (r.chance(0.5)) pine(m, r, x, y, z, r.range(8, 14), b > 40, undefined, out > 9); else broad(m, r, x, y, z, r.range(7, 12), GREEN.broad, { near: b <= 16, ...(out < 10 ? { floor: () => leg.at(s).y + 7.2 } : {}) }); // no leaf low enough to hang over a lane
     }
   }
+
+  if (!wedge(land)) yield* beyond(m, g, rng.fork('beyond'), from, to, land, LAND[LAND.length - 1]!, GREEN.pine);
 
   yield;
   // ── The bank of pines between you and the sea.

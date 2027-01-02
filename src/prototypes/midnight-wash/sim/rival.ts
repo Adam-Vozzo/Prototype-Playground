@@ -25,7 +25,7 @@ export interface RivalSkill {
   /** × its pace in the rain, and in tight corners. 1 = no different. */ rain?: number; tight?: number;
   /** Saves its boost for tunnels. */ tunnels?: number;
   /** The one dial for all of it: 1 as described, 0.8 a good deal easier, 1.2 a good deal harder. Pace, nerve, corners and mistakes move together. */ hard?: number;
-  /** Boss: how many rounds, and how it changes from the second one on. */ rounds?: number; next?: Partial<RivalSkill>[];
+  /** Boss: how many stages, `spirit` each, and how it changes from the second one on. */ rounds?: number; next?: Partial<RivalSkill>[];
 }
 
 type Whole = Required<Omit<RivalSkill, 'stats' | 'next'>> & Pick<RivalSkill, 'stats' | 'next'>;
@@ -47,6 +47,8 @@ export class Rival {
   private plan = 0; private planFor = 0; private hot = false; private clear = true;
   /** At the brakes: 1 going up the inside, 2 running wide after it, for this much longer, on this side; and how long until it dares again. */
   private dive = 0; private diveFor = 0; private inside: -1 | 1 = 1; private spent = 0; private brave = false; private out: -1 | 1 = 1;
+  /** Beaten, with you right behind: for how long, and the lane it moves over to. */
+  private held = 0; private aside = 0;
   private readonly mods = neutral();
   /** Its numbers, worked out afresh each step into the same object. */
   private readonly stats: CarStats = fractions({ ...BASE_STATS });
@@ -55,7 +57,7 @@ export class Rival {
     this.car = Object.assign(newCar(leg, this.tune(leg, leg.spec.weather.wet)), { id: skill.id, waiting: true, s, d: leg.lane(0), vs: 30, speed: 30, gear: 4, nerve: 55 });
     this.driver = new Driver({ brave: 0.87, think: 0.09, room: 0.6, line: this.skill.line, slides: 0, wander: 0.12, keys: false, sight: 4 }, rng);
   }
-  /** Bosses change between rounds. */
+  /** Bosses change from one stage to the next. */
   round(n: number): void { const next = this.skill.next?.[Math.min(n - 2, (this.skill.next?.length ?? 1) - 1)]; if (next) this.skill = { ...this.skill, ...next }; this.car.nerve = 100; this.car.heat = 10; this.since = 0; this.pressure = 0; }
 
   private tune(leg: Leg, wet: number): CarStats {
@@ -145,7 +147,12 @@ export class Rival {
         if (this.asking > (this.asked > 1 ? ASK.again : ASK.chase) || back > ASK.left || !near) this.refused = true;
         else if (back > 0) { D.manner.brave = 0.87 * Math.sqrt(K.corner); D.cap = Math.max(20, you.speed + clamp((back - 28) * 0.3, -5, 14)); D.wish = back < 60 ? you.d : null; D.wishWeight = 0.3; boost = back > 40 && c.nerve > (c.boosting ? 0 : 12) && D.limit > c.speed + 3; }
       }
-    } else if (this.mood === 'done') { D.manner.brave = 0.6; D.cap = Math.max(17, 34 - this.since * 5); D.wish = c.leg.lane(0); D.wishWeight = 0.5; }
+    } else if (this.mood === 'done') {
+      D.manner.brave = 0.6; D.cap = Math.max(17, 34 - this.since * 5); D.wish = c.leg.lane(0); D.wishWeight = 0.5;
+      // Sat on its bumper for a moment? It moves over, once, and stays there: otherwise you'd push it all the way to the fork, and whoever is next would never turn up.
+      if (gap <= 0) this.held = 0; else if (this.held < 1.5) { if (gap < 10 && Math.abs(side) < 1.7) { this.held += dt; this.aside = you.d < (c.leg.lane(0) + c.leg.lane(1)) / 2 ? 1 : 0; } }
+      else { D.wish = c.leg.lane(this.aside); D.wishWeight = 1.2; }
+    }
     else if (this.mood === 'gone') { c.stats.top *= 1.06; boost = this.since < 3; }
     else {
       // Nothing here knows how to go faster than the car can. It comes back at you with your slipstream, nerve it saved while it led, and your mistakes; you get it back through its own.

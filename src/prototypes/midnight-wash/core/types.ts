@@ -165,11 +165,11 @@ export interface RivalState extends CarState {
 export interface DuelState {
   on: boolean;
   /** 0–100 each. */
-  you: number; them: number;
+  you: number; them: number; /** What `them` started at. */ full: number;
   /** Metres you are ahead (+) or behind (-). */
   gap: number;
   time: number;
-  /** Bosses have several rounds, 1-based. Ordinary duels are 1 of 1. */
+  /** Bosses have several stages, 1-based. Ordinary duels are 1 of 1. */
   round: number; rounds: number;
 }
 
@@ -269,10 +269,12 @@ export type SimEvent =
   | { t: 'duel'; phase: 'start' | 'win' | 'lose'; rival: string }
   /** A waiting rival flashed at you: flash back to start. */
   | { t: 'challenge'; rival: string }
-  /** A boss went down but not out; the next round starts at once. */
+  /** A boss is down a stage and drives harder from here. Not a win, and mustn't look or sound like one. */
   | { t: 'round'; round: number; rounds: number; rival: string }
   /** The cargo took a knock. health 0 = ruined. */
   | { t: 'cargo'; power: number; health: number }
+  /** The parcel's leapt into the car from where it stood, or been thrown out at the end of the road, in this shape. */
+  | { t: 'parcel'; in: boolean; health: number }
   /** A hit that a part shrugged off. */
   | { t: 'guard' }
   | { t: 'pass'; you: boolean }
@@ -283,6 +285,8 @@ export type SimEvent =
   | { t: 'leg'; leg: LegSpec }
   /** A car ran into something light that stood on the road: the `i`th of looseOf(leg). `vs`, `vd`: how fast it was hit. */
   | { t: 'knock'; you: boolean; leg: Leg; i: number; board: boolean; side: -1 | 1; s: number; d: number; vs: number; vd: number }
+  /** That would have been a wreck, but you had a second chance (run/upgrades.ts). */
+  | { t: 'saved' }
   | { t: 'wrecked' }
   | { t: 'police'; phase: 'spotted' | 'lost' | 'caught' };
 

@@ -24,11 +24,11 @@ function* build(k: Kit): Generator<void, void> {
   const x0 = 2.2, x1 = 11.2, Z = -10.6, B = -15.4, X = (x0 + x1) / 2;
   yield; box(board, X, 0, B, x1 - x0, 3.1, 0.2); for (const x of [x0, x1]) box(board, x, 0, (Z + B) / 2, 0.2, 3.1, Z - B); box(board, X, 2.35, Z, x1 - x0, 0.85, 0.16); box(board, X, 0, Z, x1 - x0, 0.85, 0.16); for (const [a, w] of [[x0 + 0.35, 0.7], [x0 + 4.15, 0.3], [x0 + 6.05, 0.3], [x1 - 0.35, 0.7]] as const) box(board, a, 0.85, Z, w, 1.5, 0.16);
   // Fogged panes with the people inside only shapes.
-  const U = signs().uv('shop:steamy'); face(W([1, 1, 1], K.SIGN, 0.78), x0 + 0.7, 0.85, x0 + 4.0, 2.35, Z - 0.02, U); face(W([1, 1, 1], K.SIGN, 0.78, 0.4), x0 + 6.2, 0.85, x1 - 0.7, 2.35, Z - 0.02, U);
+  const U = signs().uv('shop:steamy'); face(W([1, 1, 1], K.SIGN, 0.78), x0 + 0.7, 0.85, x0 + 4.0, 2.35, Z - 0.02, U); face(W([1, 1, 1], K.SIGN, 0.78, 0.4), x0 + 6.2, 0.85, x1 - 0.7, 2.35, Z - 0.02, [U[0], U[1], U[0] + (U[2] - U[0]) * 0.63, U[3]]); // the narrower window shows less of the same kitchen
   yield; for (const [a, b] of [[x0 + 0.7, x0 + 4.0], [x0 + 6.2, x1 - 0.7]] as const) { for (let i = 0; i <= 3; i++) box(white, a + ((b - a) * i) / 3, 0.85, Z + 0.06, 0.07, 1.5, 0.07); for (const y of [0.82, 1.7, 2.32]) box(white, (a + b) / 2, y, Z + 0.06, b - a, 0.06, 0.08); }
   // The door stands open; the light falls out of it.
   yield; box(W([0.05, 0.04, 0.05], K.PLAIN), x0 + 5.1, 0.02, Z, 1.7, 0.04, 0.2); face(W([1, 0.66, 0.32], K.PLASTER, 0.75), x0 + 4.3, 0.05, x0 + 5.9, 2.35, Z - 0.9); face(W([0.4, 0.22, 0.12], K.WOOD, 0.2), x0 + 4.3, 0.05, x0 + 5.9, 0.95, Z - 0.7);
-  yield; k.noren('shop:diner', x0 + 4.28, x0 + 5.92, 2.34, 0.7, Z + 0.12, 3, 0.42);
+  yield; k.noren('shop:diner', x0 + 4.28, x0 + 5.92, 2.34, 0.7, Z + 0.12, 2, 0.42);
   // Tin roof, one slope to the front, held down with stones and rope; a stove pipe.
   yield; m.near(S(X), Z, 3.3).use(W([0.36, 0.15, 0.1], K.CORRUGATED, 0, 0.4)); m.quad([x0 - 0.6, 2.98, Z + 1.35], [x1 + 0.6, 2.98, Z + 1.35], [x1 + 0.6, 4.3, B - 0.4], [x0 - 0.6, 4.3, B - 0.4]); box(DARK, X, 2.88, Z + 1.32, x1 - x0 + 1.2, 0.12, 0.07); for (const x of [x0 - 0.1, x0 + 4.1, x0 + 6.1, x1 + 0.1]) box(white, x, 0, Z + 1.2, 0.11, 2.95, 0.11);
   yield; for (const x of [x0, x1]) { m.near(S(x), -13, 3.5).use(board); m.quad([x, 3.0, Z], [x, 3.0, B], [x, 4.25, B], [x, 3.25, Z]); } for (let i = 0; i < 7; i++) { const x = x0 + 0.4 + i * 1.35; near(x, -12); m.use(W([0.3, 0.3, 0.32], K.STONE, 0, r.next())); boulder(m, r, x, 3.62 + (i % 2) * 0.12, Z - 1.5 - (i % 2) * 0.5, 0.2, 0.16, 0.2, false); }
