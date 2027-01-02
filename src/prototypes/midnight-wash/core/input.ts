@@ -101,9 +101,9 @@ export class Input {
   /** The gas in the corner under the right thumb, the brake beside it, whichever way up it's held. The lamp and the mirror sit over the brake, which is the shorter of the two. */
   private layout(): void {
     const w = this.surface.clientWidth || 390, h = this.surface.clientHeight || 844, wide = w > h, { gas, brake, flash, look, steer } = this.touch;
-    // style.css may hand the notch over as --mw-safe-right / --mw-safe-bottom: env(safe-area-inset-…).
+    // style.css may hand the notch over as --mw-safe-right / --mw-safe-bottom: env(safe-area-inset-…). On anything as big as an unfolded phone, what's on the right is a clock in the top corner: nothing down here has to move for it.
     const css = getComputedStyle(this.surface), safe = (n: string): number => parseFloat(css.getPropertyValue(n)) || 0;
-    const right = Math.max(wide ? 22 : 14, safe('--mw-safe-right') + 8), bottom = Math.max(wide ? 16 : 26, safe('--mw-safe-bottom') + 8), k = clamp(Math.min(w, h) / 560, 0.86, 1.12);
+    const right = Math.max(wide ? 22 : 14, (Math.min(w, h) > 480 ? 0 : safe('--mw-safe-right')) + 8), bottom = Math.max(wide ? 16 : 26, safe('--mw-safe-bottom') + 8), k = clamp(Math.min(w, h) / 560, 0.86, 1.12);
     const put = (p: TouchPad, x: number, y: number, W: number, H: number): void => { p.x = Math.round(x); p.y = Math.round(y); p.w = Math.round(W * k); p.h = Math.round(H * k); };
     put(gas, w - right - 90 * k, h - bottom - 164 * k, 90, 164); put(brake, gas.x - (12 + 112) * k, h - bottom - 92 * k, 112, 92);
     const mid = brake.x + brake.w / 2, top = brake.y - 14 * k; put(flash, mid - 32 * k, top - 64 * k, 64, 64);

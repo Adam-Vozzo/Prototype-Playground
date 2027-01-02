@@ -273,6 +273,8 @@ export type SimEvent =
   | { t: 'round'; round: number; rounds: number; rival: string }
   /** The cargo took a knock. health 0 = ruined. */
   | { t: 'cargo'; power: number; health: number }
+  /** The parcel's leapt into the car from where it stood, or been thrown out at the end of the road, in this shape. */
+  | { t: 'parcel'; in: boolean; health: number }
   /** A hit that a part shrugged off. */
   | { t: 'guard' }
   | { t: 'pass'; you: boolean }

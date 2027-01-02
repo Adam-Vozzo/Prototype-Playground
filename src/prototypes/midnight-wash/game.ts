@@ -79,7 +79,7 @@ export class Game {
     const raw = stashedWorn() as Partial<Worn> | null, w = raw && [raw.body, raw.cash, raw.cargo, raw.you].every(Number.isFinite) ? (raw as Worn) : null;
     if (w) { run.cash = Math.min(run.cash, w.cash); if (w.id) run.sore = { id: w.id, you: Math.max(1, w.you) }; }
     this.run = run; this.sim = new Sim(run.plan, run.stats(), (id) => run.rival(id), run.seed + run.legsDone, { mods: run.mods(), nerve: k.nerve, body: Math.max(1, Math.min(k.body, w?.body ?? k.body)), heat: k.heat });
-    if (w && w.leg === k.leg && this.sim.cargo.on) this.sim.cargo.health = Math.min(100, Math.max(0, w.cargo));
+    if (w && w.leg === k.leg && this.sim.pickup) this.sim.pickupHealth = Math.min(100, Math.max(0, w.cargo));
     this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.hello(); this.onRoad(); this.go('drive');
   }
 

@@ -304,7 +304,7 @@ export class Run {
       row: this.row, near: this.near, bestChain: this.bestChain, hits: this.hits, km: this.km, delivered: this.delivered, earned: this.earned, legsDone: this.legsDone, seconds: this.seconds, buffs: this.buffs, trail: this.trail.map((t) => ({ id: t.spec.id, pts: t.pts.map(([x, z]) => [Math.round(x), Math.round(z)]), ...(t.mark && { mark: t.mark }) })),
     };
   }
-  worn(sim: Sim): Worn { const D = sim.duel; return { leg: this.leg.id, body: Math.max(1, Math.floor(sim.car.body)), cash: this.cash, cargo: sim.cargo.on ? Math.floor(sim.cargo.health) : 100, id: D.on ? this.racing : '', you: D.on ? Math.ceil(D.you / 5) * 5 : 100 }; }
+  worn(sim: Sim): Worn { const D = sim.duel; return { leg: this.leg.id, body: Math.max(1, Math.floor(sim.car.body)), cash: this.cash, cargo: Math.floor(sim.cargo.on ? sim.cargo.health : sim.pickupHealth), id: D.on ? this.racing : '', you: D.on ? Math.ceil(D.you / 5) * 5 : 100 }; }
   /** The night as it was at the start of that road, or null if what's in storage no longer makes sense. */
   static unpack(k: Kept): Run | null {
     try {

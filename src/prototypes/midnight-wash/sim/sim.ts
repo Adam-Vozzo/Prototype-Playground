@@ -24,7 +24,7 @@
  * misses, chase, and fill sim.law.caught; event police/caught at 100 (what it costs is the run's business; they then leave you alone).
  * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
  */
-import { type Loose, looseOf } from '../core/loose';
+import { leap, type Loose, looseOf, parcelOf } from '../core/loose';
 import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY, wet } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
 import { weatherNow } from '../core/weather';
@@ -81,6 +81,8 @@ export class Sim {
   mods: Mods;
   chain: ChainState = { count: 0, left: 0 };
   cargo: CargoState = { on: false, health: 100 };
+  /** The parcel waiting on this road, until you reach it, and the shape it's in: less than new if you've left the night and come back. */
+  pickup: { s: number; d: number } | null = null; pickupHealth = 100;
   law: LawState = { on: false, chasing: 0, caught: 0, gap: Infinity, lost: 0 };
   quiet = false;
   tweak: ((sim: Sim, dt: number) => void) | null = null;
@@ -171,7 +173,8 @@ export class Sim {
     this.told = false; this.guards = Math.round(this.mods.guard);
     this.events.push({ t: 'leg', leg: leg.spec });
     this.due = leg.spec.rival ?? null;
-    this.cargo.on = leg.spec.kind === 'courier'; if (this.cargo.on) { this.cargo.health = 100; this.jolts = 0; }
+    if (this.cargo.on) this.events.push({ t: 'parcel', in: false, health: this.cargo.health }); // its health stays as it is: that's what you're paid on
+    this.cargo.on = false; this.pickup = parcelOf(leg); this.pickupHealth = 100;
     this.police.begin(this, leg);
   }
 
@@ -470,6 +473,8 @@ export class Sim {
     if (c.heat > 0.8 * M.heatLimit) n += M.hotNerve;
     this.gain(n * DT);
     if (M.mend) this.grant({ body: M.mend * DT });
+    // It's on its way before you get there, so that it's in as you pass. Any lane will do.
+    if (this.pickup && this.pickup.s - c.s < leap(c.speed)) { this.pickup = null; this.cargo.on = true; this.cargo.health = this.pickupHealth; this.jolts = 0; this.events.push({ t: 'parcel', in: true, health: this.pickupHealth }); }
     if (this.cargo.on) { const g = Math.hypot(this.rig.lat, Math.min(0, c.ax) * 0.6); if (g > 10.5) this.jolt((g - 10.5) * 0.17 * DT); }
   }
 

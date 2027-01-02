@@ -23,7 +23,9 @@ export class Hero implements CarModel {
   power = 1; cat: CatSpot | null = null;
   readonly root = new THREE.Group();
   readonly points: CarModel['points'];
-  private body = new THREE.Group();
+  private body = new THREE.Group(); scoot = false;
+  get inside(): THREE.Object3D { return this.body; } get shelf(): readonly number[] | undefined { return this.i.cat?.[1]; } get tall(): number { return this.i.size[1]!; }
+  thump(power: number): void { this.pitchV -= power; }
   private mat = celMaterial(); private wmat = celMaterial(true); private gmat = glassMaterial(); private smat = shadowMaterial();
   private bones = Array.from({ length: Bone.Count }, () => new THREE.Matrix4()); private slow: THREE.InstancedMesh; private fast: THREE.InstancedMesh; private at: THREE.InstancedBufferAttribute;
   private i; private made: THREE.BufferGeometry[] = [];
@@ -121,7 +123,7 @@ export class Hero implements CarModel {
     const u = this.mat.uniforms; u.uAt.value.set(c.s, c.d, 0); u.uBrake.value = c.braking ? this.power : 0; u.uLights.value = (c.flash > 0 ? 2 : 1) * this.power;
     this.best = Math.max(this.best, c.body); const hurt = u.uHurt.value = Math.max(0, Math.min(1, 1 - c.body / (c.stats?.bodyMax ?? this.best)));
     const down = hurt < STEP.hanging ? 0 : hurt < STEP.sagging ? 0.1 : 0.15; if (first) this.hang = down; this.hangV += ((down - this.hang) * 70 - this.hangV * 4 + (down ? buzz * 260 * Math.sin(this.t * 13.7) - c.ay * 0.05 : 0)) * h; this.hang = Math.max(0, this.hang + this.hangV * h);
-    this.sag += ((hurt < STEP.sagging ? 0 : 1) - this.sag) * (first ? 1 : ease(3)); this.pose(hurt); this.puss?.pose(this.cat, dt, c.ax, c.ay);
+    this.sag += ((hurt < STEP.sagging ? 0 : 1) - this.sag) * (first ? 1 : ease(3)); this.pose(hurt); this.puss?.pose(this.cat, dt, c.ax, c.ay, this.scoot);
     this.gmat.uniforms.uAt.value.copy(u.uAt.value); this.sign?.update(this.root.position.distanceTo(shared.uBeamAt.value), c.braking ? 1 : 0);
     for (let n = 0; n < 4; n++) this.at.setXYZW(n, c.s, c.d, 0, 0); this.at.needsUpdate = true;
   }

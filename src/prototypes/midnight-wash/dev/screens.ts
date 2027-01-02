@@ -10,7 +10,7 @@ import { tidy } from '../run/save';
 import type { Ui } from '../ui/ui';
 import type { View } from '../view';
 
-export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'near', 'cargo', 'law', 'reward', 'reward-set', 'reward-most', 'parking', 'parking-set', 'row-full', 'row-duel', 'row-0', 'pause', 'pause-full', 'settings', 'settings-pause', 'wrecked', 'beaten', 'sunrise', 'morning'] as const;
+export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'near', 'cargo', 'parcel', 'parcel-rider', 'parcel-out', 'law', 'reward', 'reward-set', 'reward-most', 'parking', 'parking-set', 'row-full', 'row-duel', 'row-0', 'pause', 'pause-full', 'settings', 'settings-pause', 'wrecked', 'beaten', 'sunrise', 'morning'] as const;
 export type Screen = (typeof SCREENS)[number];
 interface Parts { game: Game; ui: Ui; view: View; input: Input; tick(dt: number): void }
 
@@ -23,7 +23,7 @@ const PLAYED = {
 /** As many parts as a car can hold. */
 const FULL = ['wired', 'whistle', 'soft', 'pendulum', 'gold', 'dice', 'starmap', 'lighthouse'];
 /** Opens any screen with data you might really have. Nothing here is saved. */
-export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: metres of road left. */ left?: number; /** Minutes after 21:00, and the weather, if not the screen's own. */ clock?: number; weather?: LegSpec['weather'] } = {}): void {
+export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: metres of road left. */ left?: number; /** Minutes after 21:00, and the weather, if not the screen's own. */ clock?: number; weather?: LegSpec['weather']; /** How fast you come at the parcel, and what shape it's in by the end. */ speed?: number; health?: number } = {}): void {
   const { game, ui, view, input } = p; game.keep = () => {}; game.tonight = () => {}; Object.assign(game.save, tidy(name === 'title-new' || name === 'cue' ? null : PLAYED)); game.news = { cars: [], best: false, first: false }; if (name.startsWith('hint') || name === 'flash') game.save.taught = ['go', 'near', 'boost', 'heat'];
   if (o.touch !== undefined || matchMedia('(max-width: 900px)').matches) input.mode = (o.touch ?? true) ? 'touch' : 'keys';
   ui.still = true; if (game.phase !== 'title') view.override = null; ui.root.style.visibility = '';
@@ -69,6 +69,8 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, 700, 0.1, 46, () => { meet(24, true); const c = game.sim.car, f = game.sim.rival; c.s = r.plan.first.length - (o.left ?? 330) - 42; if (f) f.s = c.s + 24; }); for (let i = 0; i < 48; i++) p.tick(1 / 60); break; }
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;
     case 'cargo': go(road(5, 'coast', 'courier'), 60, 2, 36); break;
+    case 'parcel': case 'parcel-rider': go(road(5, 'coast', 'courier'), 62, 0.05, o.speed ?? 36, () => { game.sim.traffic.length = 0; }); view.rides(name === 'parcel-rider'); break;
+    case 'parcel-out': { const r = road(5, 'bayshore', 'courier'); go(r, r.plan.first.length - 20, 0.05, o.speed ?? 36, () => { game.sim.traffic.length = 0; Object.assign(game.sim.cargo, { on: true, health: o.health ?? 100 }); game.sim.pickup = null; }); break; }
     case 'law': go(road(6, 'inner', 'patrol'), 300, 1.2, 44); Object.assign(game.sim.law, { on: true, chasing: 1, caught: 46, gap: 22 }); ui.hud(1 / 60); break;
     // One that just goes on, one that trades one thing for another, one on the same number; then three that break a set; then the wordiest there is.
     case 'reward': case 'reward-set': case 'reward-most': {

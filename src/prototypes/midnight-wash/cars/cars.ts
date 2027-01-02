@@ -21,6 +21,12 @@ export interface CarModel {
   power?: number;
   /** Yours only: where the cat is, or null when it's somewhere else. */
   cat?: CatSpot | null;
+  /** There's a parcel beside the cat, so it moves over. */
+  scoot?: boolean;
+  /** What leans and bounces on the springs, for things carried in it; where they'd stand behind the back window, [x, y, z, size]; how high the roof is. */
+  readonly inside?: THREE.Object3D; readonly shelf?: readonly number[]; readonly tall: number;
+  /** Something lands in the back of it. */
+  thump?(power: number): void;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
   readonly points: { tail: THREE.Vector3[]; head: THREE.Vector3[]; exhaust: THREE.Vector3[]; tyres: THREE.Vector3[] };
   dispose(): void;
