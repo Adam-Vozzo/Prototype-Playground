@@ -30,6 +30,8 @@ export const shared = {
   uLampOn: { value: 1 }, uLampsOut: { value: 0 },
   /** Half width of the road at the car. */
   uHalf: { value: 7 },
+  /** Where a stretch of road lies in the whole night: metres driven when it begins, how far its middle has moved to the side at forks, and its length. The pattern in the tarmac is counted from it, so it runs on over a join. Set per stretch by world.ts. */
+  uRoute: { value: new THREE.Vector3(0, 0, 1e9) },
   /** 0 in the open, 1 inside a tunnel. */
   uTunnel: { value: 0 },
   /** Height of the picture in CSS pixels, for detail that depends on how big a thing looks. Set by view.ts. */
@@ -202,14 +204,17 @@ void main() {
   if (uBorn < 1.0) { float w = uBorn * 1.5 - 0.62 * fbm(vWorld.xz * 0.045 + vWorld.y * 0.06) - 0.38 * clamp((vWorld.y - cameraPosition.y + 14.0) / 60.0, 0.0, 1.0); if (w < 0.0) discard; fresh = smoothstep(0.0, 0.5, w); }
   vec3 n = s.n; bool near = vRoad.y < 90.0;
   if (uMirror > 1.5 && near && vRoad.z < 0.04) discard; // the road isn't in its own mirror
-  vec2 q = near ? (abs(n.y) > 0.6 ? vRoad.xy * vec2(0.075, 0.8) : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
-  vec4 pig = washes(q + vInfo.y * 37.0, vDist);
+  bool tar = k == 20; vec2 way = tar ? roadAt() : vRoad.xy;
+  vec2 q = near ? (abs(n.y) > 0.6 ? way * vec2(0.075, 0.8) : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
+  // A tree stands at one place along the road: its bark and leaves carry their own marks, or every wash on them would lie in level stripes.
+  if (k == 64) q = vUv2 * vec2(1.0, 0.3); else if (k == 65) q = vLocal.xy * vec2(1.4, 1.0) + vec2(vLocal.z, vLocal.z * 0.7);
+  vec4 pig = washes(q + (tar ? 0.0 : vInfo.y * 37.0), vDist);
   bool said = k == 21 || k == 22 || k == 27 || k == 28 || k == 34; // things that tell you where to go stay plain to read
   // ── Light: a cool wash everywhere, the moon's wash where it turns to it, warm pools under the lamps.
   vec3 amb = mix(uAmbDown, uAmbUp, 0.5 + 0.5 * n.y);
-  bool tar = k == 20; float black = (1.0 - smoothstep(0.03, 0.1, dot(uAmbUp, vec3(0.3, 0.5, 0.2)))) * uElectric; // the black hours
+  float black = (1.0 - smoothstep(0.03, 0.1, dot(uAmbUp, vec3(0.3, 0.5, 0.2)))) * uElectric; // the black hours
   if (near) amb *= 1.0 - uElectric * uElectric * mix(0.12, 0.46 - (tar ? 0.34 * black : 0.0), smoothstep(0.5, 0.9, n.y) * step(vRoad.z, 0.4)); // the road is the dark the lights are painted on, until the hour is as dark as that itself
-  if (tar) pig.rg = mix(vec2(0.5), texture(tPaint, vRoad.xy * vec2(0.011, 0.09), 1.5).rg, 0.8); // tarmac: big quiet shapes that run with the road
+  if (tar) pig.rg = mix(vec2(0.5), texture(tPaint, way * vec2(0.011, 0.09), 1.5).rg, 0.8); // tarmac: big quiet shapes that run with the road
   float key = smoothstep(0.0, 0.2, dot(n, uKeyDir) + (pig.g - 0.5) * 0.3) * (1.0 - uTunnel * step(abs(vRoad.y), uHalf + 1.0));
   vec3 light = amb * mix(vec3(0.86, 0.92, 1.12), vec3(1.0), key) + uKey * key, warm = vec3(0.0);
   if (near) warm += lampLight(vRoad, n);
@@ -218,7 +223,7 @@ void main() {
   // A lamp's wash stops: past its pool the night's own blue comes back, instead of a thin tan over everything.
   float lampt = mix(1.0, smoothstep(0.1, 0.55, w * (0.8 + 0.4 * pig.g)), uElectric); warm *= 0.12 + 0.88 * lampt;
   // Your own light counts for most where there's no other. It has no such edge: it thins out through the wash it lies in.
-  vec3 own = beam(vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
+  vec3 own = beam(k == 64 && vInfo.x > 0.01 ? vec3(vWorld.x, mix(uBeamAt.y, vWorld.y, 0.35), vWorld.z) : vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
   // Orange over ultramarine makes mud. A painter lets one win, with a rosy violet where they meet.
   float win = smoothstep(tar ? 0.5 : 0.42, tar ? 0.76 : 0.85, w / (w + 0.6 * max(amb.r, max(amb.g, amb.b)) + 1e-3)) * lampt;
   light = light * mix(1.0, 0.42, win) + warm * mix(vec3(0.5, 0.34, 0.62), vec3(1.0), win);
@@ -226,7 +231,7 @@ void main() {
   // Away from the light, things are one dark shape: what they're made of goes first, then the brushwork.
   vec3 fall = light * vec3(0.3, 0.56, 0.14); float seen = mix(1.0, smoothstep(0.03, 0.3, fall.r + fall.g + fall.b), uElectric * (said || tar ? 0.0 : 1.0));
   if (k < 60) s.color = mix(vTint * 0.86, s.color, 0.3 + 0.7 * seen);
-  float far = exp(-vDist * 0.0035), lay = (0.25 + 0.75 * seen) * s.drift * (0.35 + 0.65 * far) * (tar ? 0.22 : near && vRoad.z < 0.04 ? 0.5 : 1.0); // the road stays calm: it has to be read
+  float far = exp(-vDist * 0.0035), lay = (0.25 + 0.75 * seen) * s.drift * (0.35 + 0.65 * far) * (tar ? 0.22 : near && vRoad.z < 0.04 && n.y > 0.6 ? 0.5 : 1.0); // the road stays calm: it has to be read
   float run = smoothstep(0.66, 0.7, pig.a), rim = smoothstep(0.56, 0.665, pig.a) * (1.0 - run);
   float dens = 1.0 + lay * ((pig.r - 0.5) * 0.85 + rim * 0.22 - run * 0.2);
   vec3 lit = pow(max(s.color, 0.004), vec3(dens)) * light;
@@ -238,7 +243,7 @@ void main() {
   float shine = 0.0, g = max(s.glow.r, max(s.glow.g, s.glow.b));
   if (s.gloss > 0.02 && uMirror > 0.5 && uMirror < 1.5 && n.y > 0.6) {
     vec4 m = uMirrorMat * vec4(vWorld, 1.0); vec3 eye = normalize(cameraPosition - vWorld);
-    vec4 stroke = near ? texture(tPaint, vRoad.xy * vec2(0.03, 0.55)) : washes(vWorld.xz, vDist); // long along the road, so it doesn't flicker past
+    vec4 stroke = near ? texture(tPaint, way * vec2(0.03, 0.55)) : washes(vWorld.xz, vDist); // long along the road, so it doesn't flicker past
     float puddle = smoothstep(0.5, 0.62, pig.a * 0.6 + pig.r * 0.4) * smoothstep(0.3, 0.9, s.gloss), graze = pw(1.0 - max(0.0, dot(eye, n)), 3.0);
     vec2 uv = m.xy / m.w + (stroke.rg - 0.5) * vec2(0.012, 0.045) * (1.0 - 0.75 * puddle);
     vec3 seen = mix(texture(tMirrorSoft, uv).rgb, texture(tMirror, uv).rgb, puddle * 0.75);
@@ -268,7 +273,7 @@ void main() {
   }
   float air = 1.0 - exp(-thick * uHazeDensity * (1.0 + 1.6 * feet * (1.0 - 0.6 * uFog)) * (1.0 + (pig.r - 0.5) * 0.4 * (1.0 - uFog)));
   lit = mix(lit, uHaze, air); lit = mix(uHaze, lit, fresh); s.glow *= fresh;
-  emit(lit + s.glow * uElectric * exp(-(uFog > 0.01 ? mix(vDist, thick, uFog) : vDist) * uHazeDensity * (0.6 + 0.3 * uFog)), max(shine, min(1.0, g * 0.6) * uElectric), (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + vInfo.y * 0.37 + dot(vTint, vec3(0.3, 0.5, 0.7))), s.cel > 0.5 ? 1.0 : tar ? 0.6 : 0.5);
+  emit(lit + s.glow * uElectric * exp(-(uFog > 0.01 ? mix(vDist, thick, uFog) : vDist) * uHazeDensity * (0.6 + 0.3 * uFog)), max(shine, min(1.0, g * 0.6) * uElectric), (viewMatrix * vec4(n, 0.0)).xyz, tar ? 0.96 : fract(vKind * 0.137 + vInfo.y * 0.37 + dot(vTint, vec3(0.3, 0.5, 0.7))), s.cel > 0.5 ? 1.0 : tar ? 0.6 : 0.5);
 }`;
 
 const all: THREE.Material[] = [];
