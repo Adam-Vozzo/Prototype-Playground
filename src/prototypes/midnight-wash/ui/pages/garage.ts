@@ -43,7 +43,7 @@ export function garagePage(d: Desk, at?: Tab): HTMLElement {
     return el('mw-cartab', el('mw-carpick', ...CARS.map((c) => {
       const has = s.cars.includes(c.id);
       return h('button', { type: 'button', class: `mw-offer mw-carbtn${has ? '' : ' is-locked'}`, 'data-car': c.id, 'aria-pressed': String(peek === c.id), 'aria-label': `${c.name}${has ? '' : ', locked'}`, onclick: () => { peek = c.id; if (has) { s.car = c.id; game.keep(); d.look(); } d.click('page'); draw(`[data-car=${c.id}]`); } }, el('mw-card-art', portrait(c.id, s.paint[c.id] ?? 0, 130, { shade: !has })), el('mw-carbtn-n', has ? null : icon(Lock, 13), text('b', '', c.name)));
-    })), el('mw-carname', heading(g.name), text('p', '', g.trait)),
+    })), el('mw-carname', heading(g.name), text('p', '', g.good)),
       mine ? el('mw-dabs-row', ...g.paints.map((p, i) => h('button', { type: 'button', class: 'mw-dab', 'data-p': i, 'aria-pressed': String(i === paint), onclick: () => { s.paint[peek] = i; game.keep(); d.look(); d.click('pick'); draw(`[data-p="${i}"]`); } }, dab(p.rgb, 36, i * 7 + 3), text('span', '', p.name))))
         : el('mw-deed', icon(Lock, 20), text('b', '', g.deed), progress(g.id)),
       mine && pick);

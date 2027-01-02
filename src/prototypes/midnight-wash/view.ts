@@ -6,6 +6,7 @@ import type { CarState, PlaceId, TrafficCar } from './core/types';
 import { weatherNow } from './core/weather';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
+import { Hero } from './fx/hero';
 import type { Game } from './game';
 import { asleep, applyMood, shared } from './paint/materials';
 import { Night } from './paint/mood';
@@ -24,7 +25,7 @@ export class View {
   readonly world = new World((g) => this.painter.send(g));
   readonly fx = new Fx(); readonly parcels = new Parcels(); private there = (leg: Leg, s: number): boolean => this.world.there(leg, s);
   you: CarModel; rival: CarModel | null = null;
-  private night = new Night();
+  private night = new Night(); /** How the garage shows your car. */ hero = new Hero();
   private heard = -1; private rivalId = ''; private mine = 'hachi';
   /** The cat from the last rest area is behind your back window. It gets down at the next one. */
   private rider = false;
@@ -83,11 +84,11 @@ export class View {
     shared.uTime.value += dt; shared.uWet.value = Math.max(0.5, W.wet); shared.uRain.value = 0; shared.uTunnel.value = 0; shared.uBeam.value = 0;
     this.you.root.position.copy(R.playerSpot.position); this.you.root.rotation.set(0, Math.PI - R.playerSpot.heading, 0, 'YXZ'); // backed in, as people do here, with the bonnet where you can see who's on it
     this.you.cat = this.game.phase === 'garage' ? null : 'bonnet';
-    this.you.update({ ...c, s: R.playerSpot.s, d: R.playerSpot.d, speed: 0, vs: 0, vd: 0, steer: 0.3, throttle: 0, braking: false, boosting: false, slide: 0, ax: 0, ay: 0, rev: 0.12, heave: 0, scrape: 0, bite: 0, flash: 0 }, dt);
+    this.you.update({ ...c, s: R.playerSpot.s, d: R.playerSpot.d, speed: 0, vs: 0, vd: 0, steer: 0.3, throttle: 0, braking: false, boosting: false, slide: 0, ax: 0, ay: 0, rev: 0.12, heave: 0, scrape: 0, bite: 0, flash: this.hero.wink }, dt);
     const v = R.camera(this.parkTime += dt, cam.aspect); cam.position.copy(v.position); cam.up.set(0, 1, 0); cam.lookAt(v.look); cam.fov = v.fov;
     // On a phone the page covers the bottom: look at the same thing, higher up.
     if (cam.aspect < 0.8) cam.setViewOffset(1000 * cam.aspect, 1000, 0, 300, 1000 * cam.aspect, 1000); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-    this.override?.(cam); R.update(dt);
+    this.hero.frame(cam, v.look, this.you, dt); this.override?.(cam); R.update(dt);
   }
 
   update(dt: number, lookBack: boolean): void {
@@ -125,7 +126,7 @@ export class View {
     this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
   size(w: number, h: number): void { this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
-  draw(): void { this.painter.render(this.scene, this.chase.camera); }
+  draw(): void { if (!this.hero.covered) this.painter.render(this.scene, this.chase.camera); }
   /** A picture of your car as it is this moment, where it is: its dents, its paint and everything bolted to it. `w` by `h` CSS pixels. */
   shot(w: number, h: number): HTMLCanvasElement {
     const c = document.createElement('canvas'), from = this.painter.renderer.domElement, cam = this.chase.camera, W = from.width, H = from.height, a = w / h, cw = Math.min(W, H * a), ch = cw / a, k = Math.min(1, (w * Math.min(3, devicePixelRatio || 1)) / cw);

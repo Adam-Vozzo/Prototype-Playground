@@ -1,11 +1,13 @@
 import type { Sound } from '../audio/audio';
 import type { Input } from '../core/input';
+import type { Hero } from '../fx/hero';
 import type { Game } from '../game';
 import { flag } from './bits';
 import { Hud } from './hud';
 import { h } from '../../../lib/dom';
 import { Row } from './row';
 import type { Desk } from './pages/common';
+import { boxPage } from './pages/box';
 import { dawnPage, endPage } from './pages/end';
 import { garagePage } from './pages/garage';
 import { pausePage, settingsPage } from './pages/pause';
@@ -13,7 +15,7 @@ import { rewardPage } from './pages/reward';
 import { parkingPage } from './pages/shop';
 import { titlePage } from './pages/title';
 
-export interface Hands { /** The game's name, painted. */ art: HTMLCanvasElement; input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void; /** Your car, as it is and where it is. */ shot?: (w: number, h: number) => HTMLCanvasElement }
+export interface Hands { /** The game's name, painted. */ art: HTMLCanvasElement; input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: (skin?: number) => void; /** How the garage shows it. */ hero?: () => Hero; /** Your car, as it is and where it is. */ shot?: (w: number, h: number) => HTMLCanvasElement }
 
 const BEAT = 280; // ms
 
@@ -51,7 +53,7 @@ export class Ui {
     this.guard(hands.signal);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
-    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(), shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
+    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: (n) => hands.look?.(n), cue: (w, n) => hands.sound?.box(w, n), get hero() { return hands.hero?.() ?? null; }, box: () => { if (game.phase === 'garage') this.cover(boxPage(this.desk, () => this.desk.close())); else this.sweep(() => { game.go('garage'); this.cover(boxPage(this.desk, () => this.desk.home())); }); }, shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
       begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
     game.turn = (f) => this.sweep(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.row.root, this.wipe);
@@ -60,7 +62,7 @@ export class Ui {
 
   /** Called whenever game.phase changes. */
   phase(): void {
-    const { game } = this, p = game.phase, driving = p === 'drive'; this.clear(); if (this.shown === 'drive' && !driving) this.hold(); else if (driving) this.shut.keys = false;
+    const { game } = this, p = game.phase, driving = p === 'drive'; if (this.desk.hero) { this.desk.hero.want = null; this.desk.hero.covered = false; } this.clear(); if (this.shown === 'drive' && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); } flag(this.row.root, 'off', game.paused);
     const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
@@ -94,10 +96,12 @@ export class Ui {
   }
   /** Open a page directly, for tests and pictures. */
   peek(which: 'settings' | 'pause'): void { if (which === 'pause') this.pause(true); else this.cover(settingsPage(this.desk)); }
+  /** The mystery box, for tests and pictures. */
+  box(): void { this.desk.box(); }
   /** Esc and the pad's B: one page back, whatever's on top. */
   escape(): void {
     const { game } = this;
-    if (game.paused && this.overs.length < 2) this.pause(false); else if (this.over) { this.hands.sound?.ui('back'); this.uncover(); } else if (game.phase === 'drive') this.pause(true); else if (game.phase === 'garage') { this.hands.sound?.ui('back'); this.desk.home(); }
+    if (game.paused && this.overs.length < 2) this.pause(false); else if (this.over) { const way = this.over.querySelector<HTMLElement>('[data-back]'); if (way) way.click(); else { this.hands.sound?.ui('back'); this.uncover(); } } else if (game.phase === 'drive') this.pause(true); else if (game.phase === 'garage') { this.hands.sound?.ui('back'); this.desk.home(); }
   }
 
   /** Per frame, whatever's up. */

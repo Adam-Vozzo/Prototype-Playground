@@ -60,8 +60,9 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   try { open(); } catch (e) { console.warn(e); return fail('Can’t show the game', 'The browser couldn’t start the graphics. Close other tabs, then try again.'); }
   const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let wearing = '';
-  const look = (): void => {
-    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, skin = game.save.paint[id] ?? 0, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
+  /** `on`: a skin to try on, without choosing it. */
+  const look = (on?: number): void => {
+    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, skin = on ?? game.save.paint[id] ?? 0, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
     if (key !== wearing) { wearing = key; view.drive({ ...wears(id, skin), parts }); }
   };
   const apply = (): void => {
@@ -69,7 +70,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
     view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
-  const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);
+  const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t), hero: () => view.hero }); box.append(ui.root);
   apply(); calm.addEventListener('change', apply, { signal });
 
   const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
@@ -92,7 +93,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
     for (let go = 0; go < 4; go++) {
       await rest(250 + 1200 * go); if (document.hidden) await new Promise<void>((r) => { document.addEventListener('visibilitychange', () => r(), { once: true }); }); if (signal.aborted) return;
       try {
-        const old = canvas, cat = view.riding; view.dispose(); disposeMaterials(); open(); old.remove();
+        const old = canvas, cat = view.riding, hero = view.hero; view.dispose(); disposeMaterials(); open(); old.remove(); view.hero = hero;
         view.rides(cat); wearing = ''; view.painter.scale = qa ? 1 : sharp.now; apply(); place(); size(); view.fill(); await view.warm(); if (signal.aborted) { view.dispose(); disposeMaterials(); return; }
         if (!view.painter.renderer.getContext().isContextLost()) { mending = false; show(); return; }
       } catch (e) { console.warn(e); }

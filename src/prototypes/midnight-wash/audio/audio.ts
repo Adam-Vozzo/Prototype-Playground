@@ -2,6 +2,7 @@ import { createAudio } from '../../../lib/audio';
 import type { PlaceId } from '../core/types';
 import { weatherNow } from '../core/weather';
 import type { Sim } from '../sim/sim';
+import { type BoxBeat, BoxSound } from './box';
 import { Mix, TAKES } from './mix';
 import { rivalById } from '../run/rivals';
 import { loadWorklet, Road } from './road';
@@ -116,6 +117,9 @@ export class Player {
   ui(what: UiSound): void {
     const [id, gain] = UI[what]; this.mix.shot(id, { gain, out: this.mix.paper });
   }
+  private show: BoxSound | null = null;
+  /** The mystery box, one beat at a time. */
+  box(what: BoxBeat, n = 0): void { (this.show ??= new BoxSound(this.mix)).beat(what, n); }
   private driven = 0; private lastSim: Sim | null = null;
   private dawnAsked = false;
   /** Often. Also notices when nobody's driving any more (a page opened, the game paused) and lets the engine die away. */
@@ -159,6 +163,8 @@ export class Sound {
   drive(sim: Sim, dt: number, engine: string): void { this.want = { name: 'drive', place: sim.car.leg.spec.place }; this.player?.drive(sim, dt, engine); }
   /** UI sounds. */
   ui(what: UiSound): void { this.player?.ui(what); }
+  /** The mystery box. */
+  box(what: BoxBeat, n = 0): void { this.player?.box(what, n); }
   volume(v: Volumes): void { this.vol = { ...v }; this.player?.mix.volume(v.music, v.sound); }
   pause(on: boolean): void { if (on !== this.paused) this.player?.mix.pause(on); this.paused = on; }
 

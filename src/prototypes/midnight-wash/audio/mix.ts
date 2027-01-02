@@ -92,6 +92,8 @@ export class Mix {
   /** Hz: how far open the car stereo is. `hollow` 0–1 makes room for an engine. */
   open(hz: number, hollow: number, tau = 0.35): void { const t = this.ctx.currentTime; this.opened = clamp(hz, 300, 17000); if (this.stopped) return; this.tone.frequency.setTargetAtTime(this.opened, t, tau); this.dip.gain.setTargetAtTime(-3 * hollow, t, 0.5); }
   duck(by: number, secs: number): void { const g = this.ducker.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1 - by, t, 0.012); g.setTargetAtTime(1, t + 0.09, secs / 3); }
+  /** The music steps back to this much of itself, until told otherwise or for `back` seconds. */
+  dim(to: number, tau = 0.2, back = 0): void { const g = this.ducker.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, tau); if (back) g.setTargetAtTime(1, t + back, 1.1); }
   underground(on: boolean): void {
     if (on === this.inside) return; this.inside = on; const t = this.ctx.currentTime;
     if (on) this.tunnelIn.connect(this.tunnel);
@@ -147,4 +149,4 @@ export class Mix {
 /** Overall trim of each side, from the listening tests. */
 const MUSIC = 0.78, SOUND = 0.78;
 /** How many versions of a one-shot get made. */
-export const TAKES: Partial<Record<InstrumentId, number>> = { hit: 4, wall: 4, swish: 3, joint: 4, pen: 4, stamp: 3, slide: 3, page: 3, deny: 2, cassette: 2, smash: 4, glass: 4, tink: 6, passby: 4 };
+export const TAKES: Partial<Record<InstrumentId, number>> = { hit: 4, wall: 4, swish: 3, joint: 4, pen: 4, stamp: 3, slide: 3, page: 3, deny: 2, cassette: 2, smash: 4, glass: 4, tink: 6, passby: 4, peg: 4, clappers: 1, taiko: 2, creak: 2, shutter: 2 };
