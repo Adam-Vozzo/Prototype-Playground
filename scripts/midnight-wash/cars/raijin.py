@@ -12,7 +12,7 @@ def build():
     def H(x, z):
         x = abs(x); return mid(z) - .028 * (x / .84) ** 3 + .020 * smooth(.40, .30, x) * smooth(-2.0, -1.6, z) * (1 - smooth(-.95, -.8, z)) + .016 * bump(z, AF, .6) * smooth(.5, .7, x)
     side = curve((.15, .055), (.3, .022), (.46, .006), (.60, .0), (.70, .004), (.725, .012), (.95, .040))
-    box_ = lambda z, c, w: smooth(c - w, c - w + .13, z) * (1 - smooth(c + w - .13, c + w, z))
+    box_ = lambda z, c, w: smooth(c - w, c - w + .22, z) * (1 - smooth(c + w - .22, c + w, z))
     fl = lambda z, y: .036 * max(box_(z, AF, .55), 1.1 * box_(z, AR, .58)) * smooth(.12, .30, y) * (1 - smooth(.685, .735, y))
     nose = curve((.13, .03), (.22, .0), (.45, .0), (.56, .035), (.575, .055), (.72, .075)); tail = curve((.18, .09), (.30, .02), (.42, .0), (.545, .0), (.575, .035), (.60, .045), (.8, .045), (.96, .07))
     sh = Shell(plan, H, lambda y, z: side(y), lambda y, x: nose(y), lambda y, x: tail(y), lambda t: curve((2.7, .15), (3.4, .225))(t), lambda t: curve((0, .03), (2, .03), (3, .03), (3.6, .022), (5, .02))(t), fl)
@@ -44,7 +44,7 @@ def build():
     top = sh.top([0, .15, .29, .34, .42, .55, .68, .76, .84], [-2.13, -2.05, -1.9, -1.7, -1.5, -1.31, -1.1, -.95, -.86, -.78, -.6, -.2, .5, 1.1, 1.5, 1.62, 1.75, 2, 2.2, 2.4], hole=base.polygon(.012).union(sbox(-1, -.72, .3, 1.5)))
     bon = rpoly([(-1, -2.05), (.72, -2.02), (.745, -.70), (.60, -.735), (-1, -.80)], .015); boot = rpoly([(-1, 1.68), (.66, 1.65), (.70, 1.75), (.725, 2.6), (-1, 2.6)], .015)
     ven = [rpoly([(.42, -1.52 + i * .11), (.60, -1.49 + i * .11), (.60, -1.445 + i * .11), (.42, -1.475 + i * .11)], .006) for i in range(3)]
-    top = cut(top, TOP, [(v, 'gap') for v in ven] + [(bon, 'paint@3'), (boot, 'paint@5')], where=UP); parts.append(top)
+    top = cut(top, TOP, [(v, 'gap') for v in ven] + [(bon, 'paint@3'), (boot, 'paint@5')], where=UP); top = shut(top, (door, 'paint@1')); parts.append(top)
     # ── cabin
     roof = Outline(curve((0, .515), (.4, .54), (.85, .525)), lambda x: -.02 + .08 * (x / .5) ** 2, lambda x: .86 - .04 * (x / .5) ** 2, .05, .06)
     Rf = lambda x, z: curve((-.05, 1.292), (.15, 1.322), (.4, 1.334), (.7, 1.322), (.9, 1.294))(z) - .034 * (abs(x) / .53) ** 2.2
