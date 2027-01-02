@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type {RidgeAir,RidgeView} from '../air.ts';
 import {batches} from './batches.ts';
-import {plots} from './plots.ts';
+import {plots,type Plots} from './plots.ts';
 import {materials} from './leaves.ts';
 import {forestShade,occlusion} from './shade.ts';
 import {inventory} from './stands.ts';
@@ -36,7 +36,7 @@ export function prepareForest():Promise<void>{
     throw error;
   });
 }
-export function createForest(scene:T.Scene,air:RidgeAir){
+export function createForest(scene:T.Scene,air:RidgeAir,planted?:Plots){
   const art=images??=load();
   const {leaves,bark}=art;
   const atlas=new T.Texture(leaves.img),rind=new T.Texture(bark.img);
@@ -54,7 +54,7 @@ export function createForest(scene:T.Scene,air:RidgeAir){
   const group=new T.Group();
   group.name='Nami · cedar forest';
   const shaders=materials(air,atlas,rind);
-  const field=batches(group,shaders.material);
+  const field=batches(group,shaders.material,planted);
   const eye=new T.Vector3();
   scene.add(group);
   users++;

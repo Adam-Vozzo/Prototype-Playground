@@ -15,6 +15,8 @@ export function createAir(){
    // A rally runs at the local origin. Free roam embeds the same survey
    // inland from Tern Point, shared by the main camera and all mirrors.
    rSurvey:{value:new T.Matrix4()},rEstuary:{value:0},
+   lampPos:{value:new T.Vector3(0,-10000,0)},lampDir:{value:new T.Vector3()},
+   lampSide:{value:new T.Vector3()},high:{value:0},
    rSun:{value:new T.Vector3()},rKey:{value:new T.Color()},
    rSky:{value:new T.Color()},rHaze:{value:new T.Color()},rRose:{value:new T.Color()},
    rDawn:{value:0},rFog:{value:.0013},rClock:{value:0},rWet:{value:0},
@@ -41,7 +43,6 @@ export const surveyGLSL=/* glsl */`
 uniform mat4 rSurvey;
 uniform float rEstuary;
 vec3 ridgeEye(){return (rSurvey*vec4(cameraPosition,1.)).xyz;}
-float tidalEdge(vec3 p){return p.z+max(0.,abs(p.x)-46.)*.45;}
 `;
 export const airGLSL=surveyGLSL+/* glsl */`
 uniform vec3 rSun,rKey,rSky,rHaze,rRose;

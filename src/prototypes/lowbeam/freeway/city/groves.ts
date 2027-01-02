@@ -99,7 +99,7 @@ export function groves(canvas:HTMLCanvasElement) {
           float furrow=sin(16.*bark.x+.9*sin(3.*bark.y));
           col*=1.17-.56*bark.x*bark.x+.13*furrow;
         }
-        gl_FragColor=vec4(freewayFog(col,p),1.);
+        gl_FragColor=vec4(freewayFog(col*.27,p),1.);
         ${output}
       }`,
   })

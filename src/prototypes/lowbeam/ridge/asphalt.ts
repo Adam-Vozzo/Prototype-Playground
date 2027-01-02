@@ -264,8 +264,7 @@ function course(shade:RoadShade){
  return g;
 }
 export function createPavement(scene:T.Scene,air:RidgeAir,grain:T.Texture,shade:RoadShade){
- const u={...air.u,car:{value:new T.Vector4()},sunLocal:{value:new T.Vector3()},gravel:{value:grain},player:{value:new T.Vector4()},facing:{value:new T.Vector2(1,1)},
-   lampPos:{value:new T.Vector3()},lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},high:{value:0}};
+ const u={...air.u,car:{value:new T.Vector4()},sunLocal:{value:new T.Vector3()},gravel:{value:grain},player:{value:new T.Vector4()},facing:{value:new T.Vector2(1,1)}};
  const geometry=course(shade);
  const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,toneMapped:false});
  const mesh=new T.Mesh(geometry,material);mesh.name='Nami Pass / road cut and wet seal';scene.add(mesh);

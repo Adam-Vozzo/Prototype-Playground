@@ -1,4 +1,5 @@
 import {apron,ridge,spanIn,spanOut,summit} from '../route.ts';
+import {headland} from './estuary.ts';
 import {sample} from './height.ts';
 import {Skyline,Surface} from './surface.ts';
 import {north,west} from './sight.ts';
@@ -47,7 +48,7 @@ function refinement(){
   };
 }
 
-export function* terrain(sky:Skyline){
+export function* terrain(sky:Skyline,tidal=false){
   const split=refinement();
   const land=new Surface(),vertices=new Map<number,number>();
   const hole:boolean[]=[];
@@ -56,7 +57,10 @@ export function* terrain(sky:Skyline){
     const key=(x-west)+(z-north)*4096;
     const previous=vertices.get(key);
     if(previous!==undefined)return previous;
-    const y=sample(x,z,foot);
+    const level=sample(x,z,foot);
+    // Select the actual coastline before triangulation, normals, tile bounds
+    // and the skyline mask. They must all agree on what hides the forest.
+    const y=tidal?headland(x,level,z):level;
     const deck=foot.s<spanIn-3||foot.s>spanOut+3;
     const id=land.add(x,y,z,deck?(foot.d-4)/12:1);
     hole.push(deck&&foot.d<4.92&&foot.s>-apron+2&&foot.s<summit+apron-2);

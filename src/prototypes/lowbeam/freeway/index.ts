@@ -78,8 +78,8 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     return loading??=(async()=>{
       const area=await import('./mountain/index.ts');
       if(disposed)return;
-      await area.prepareMountain();
-      if(!disposed)mountain=area.createMountain(scene,grain,surface.stock);
+      const field=await area.prepareMountain();
+      if(!disposed)mountain=area.createMountain(scene,grain,surface.stock,field);
     })();
   }
   const draw:Reflector=(...args)=>onPass&&mountain?mountain.glaze.draw(...args):surface.glaze.draw(...args);

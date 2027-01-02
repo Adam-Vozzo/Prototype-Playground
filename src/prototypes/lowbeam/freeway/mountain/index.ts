@@ -2,6 +2,9 @@ import * as T from 'three';
 import { createAir,type RidgeView } from '../../ridge/air.ts';
 import { createPavement,frontage } from '../../ridge/asphalt.ts';
 import { createForest,prepareForest,forestShade,forestShadeGLSL } from '../../ridge/forest/index.ts';
+import { groundForest } from '../../ridge/forest/roots.ts';
+import { plots,type Plots } from '../../ridge/forest/plots.ts';
+import { survey as prepare } from '../../ridge/forest/prepare.ts';
 import { createGlaze } from '../../ridge/glaze.ts';
 import { createHamlet,prepareHamlet } from '../../ridge/hamlet/index.ts';
 import { kite } from '../../ridge/kite.ts';
@@ -12,19 +15,22 @@ import { createShoulder,prepareShoulder } from '../../ridge/shoulder.ts';
 import { createSigns } from '../../ridge/signs.ts';
 import { steel } from '../../ridge/steel.ts';
 import { localPass,toCity,toPass } from '../layout/pass.ts';
-import { nightDensity,nightFog,type FreewayView } from '../view.ts';
+import { nightDensity,nightFog,seaLevel,type FreewayView } from '../view.ts';
 import { spur } from '../spur.ts';
 import type { Emitter } from '../surface/plan.ts';
 import { approach } from './approach.ts';
 import { fishingPort } from './inlet.ts';
 
 export async function prepareMountain(){
-  await Promise.all([prepareShoulder(),prepareForest(),prepareLand(),prepareHamlet()]);
+  const [slopes]=await Promise.all([prepareLand(true),prepareForest(),prepareShoulder(),prepareHamlet()]);
+  const field=prepare(()=>groundForest(slopes,plots.get(),seaLevel-toCity.elements[13]));
+  await field.prepare();
+  return field.get();
 }
 
 // One world, including the rear-view mirrors. The pass's local map frame keeps
 // small details precise. Only the CPU selectors need a second, local eye.
-export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture){
+export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture,field:Plots){
   const root=new T.Scene();
   root.matrixAutoUpdate=false;
   root.name='Nami / north of Tern Point';
@@ -32,7 +38,7 @@ export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTe
   const air=createAir(),u=air.u;
   u.rSurvey.value.copy(toPass);
   u.rEstuary.value=1;
-  const forest=createForest(root,air);
+  const forest=createForest(root,air,field);
   const land=createLand(root,air,{map:forestShade(),glsl:forestShadeGLSL});
   const houses=createHamlet(root,air);
   const shore=fishingPort(root);
@@ -61,10 +67,10 @@ export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTe
     if(!root.visible)return;
     state.wet=view.wet;state.seconds=view.seconds;state.motion=view.motion;state.quality=view.quality;
     air.update(state);
-    u.rSky.value.setRGB(.061,.084,.139);
-    u.rKey.value.setRGB(.028,.037,.061);
-    u.rHaze.value.setHex(nightFog);
-    u.rRose.value.setRGB(.024,.029,.045);
+    u.rSky.value.setRGB(.039,.052,.084);
+    u.rKey.value.setRGB(.014,.019,.033);
+    u.rHaze.value.setHex(nightFog).multiplyScalar(.58);
+    u.rRose.value.setRGB(.009,.013,.022);
     u.rSun.value.set(-.56,.58,-.6).normalize();
     u.rFog.value=nightDensity+.00053*Math.exp(-(((s-3350)/434)**2));
     camera.updateMatrixWorld();

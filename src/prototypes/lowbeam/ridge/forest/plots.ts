@@ -7,15 +7,16 @@ import {shadeSampler} from './shade.ts';
 import {survey} from './prepare.ts';
 
 export const stride=12;
-type Batch={x:number;z:number;rows:number[]};
+export type Batch={x:number;z:number;rows:number[]};
 type Plot={x:number;z:number;rows:Float32Array;box:T.Box3};
-function append(cells:Map<number,Batch>,x:number,z:number){
+export type Plots={trees:Plot[];grass:Plot[]};
+export function append(cells:Map<number,Batch>,x:number,z:number){
   const i=Math.floor(x/32),j=Math.floor(z/32),key=i+1024*j;
   let cell=cells.get(key);
   if(!cell)cells.set(key,cell={x:32*i+16,z:32*j+16,rows:[]});
   return cell.rows;
 }
-function pack(cells:Map<number,Batch>){
+export function pack(cells:Map<number,Batch>){
   const plots:Plot[]=[];
   const point=new T.Vector3();
   for(const {x,z,rows} of cells.values()){
@@ -37,7 +38,7 @@ const rows=[
   [8.1,1.44,.64],[9.4,1.97,.85],[11.5,3.62,1.38],
   [10.3,4.28,2.3],[14.6,6.81,2.86],[21,12,3.97]
 ];
-function* populate():Generator<void,{trees:Plot[];grass:Plot[]}>{
+function* populate():Generator<void,Plots>{
   const trees=new Map<number,Batch>(),grass=new Map<number,Batch>();
   const series=stands();
   const twig=randomStream(83597);
@@ -55,7 +56,7 @@ function* populate():Generator<void,{trees:Plot[];grass:Plot[]}>{
         const level=.29+.63*(j+twig())/n;
         const span=.81+.89*twig();
         append(grass,x,z).push(x,y+level*skirt,z,span*.76,span,9,
-          .64*foot+.36*light,-leaf,twig(),twig(),0,0);
+          .64*foot+.36*light,-leaf,twig(),twig(),level*skirt,0);
       }
     }
   }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {headLight} from '../../road.ts';
 import {airGLSL,type RidgeAir} from '../air.ts';
 import type {Shape} from './shape.ts';
 
@@ -28,10 +29,6 @@ vec2 tile(vec2 p,float id){
 void main(){
   vKey=vec3(0.);
   vec3 P=root.xyz;
-  if(rEstuary>.5&&tidalEdge(P)>197.){
-    gl_Position=vec4(2.,2.,2.,1.);
-    return;
-  }
   float h=root.w;
   vec3 eye=ridgeEye()-P;
   float dist=length(eye.xz);
@@ -208,6 +205,7 @@ void main(){
 
 const fragment=/* glsl */`
 ${airGLSL}
+${headLight}
 ${varying}
 uniform sampler2D atlas,rind;
 uniform float samples,wind;
@@ -275,6 +273,11 @@ void main(){
     #endif
   }
 #endif
+  if(rEstuary>.5){
+    // Keep the canopy in silhouette. Only bark and verge low enough to
+    // intercept the car's beams pick up the warm, moving strip of light.
+    rgb*=vec3(.32,.35,.39)+beam(vWorld)*vec3(9.,7.7,5.4);
+  }
   gl_FragColor=vec4(ridgeFog(rgb,vWorld),alpha);
 }
 `;

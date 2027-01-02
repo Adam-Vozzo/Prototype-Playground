@@ -51,8 +51,8 @@ function pool(kind:Shape,group:T.Group,material:Material,capacity:number){
   return {add,all,upload};
 }
 
-export function batches(group:T.Group,material:Material){
-  const {trees,grass}=plots.get();
+export function batches(group:T.Group,material:Material,field=plots.get()){
+  const {trees,grass}=field;
   const distant=pool('distant',group,material,16384);
   const trunks=pool('trunk',group,material,512),cedar=pool('cedar',group,material,512);
   const maple=pool('maple',group,material,256),verge=pool('verge',group,material,2048);

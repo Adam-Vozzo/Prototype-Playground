@@ -1,5 +1,6 @@
 import {clamp,randomStream,smooth} from '../../route.ts';
 import {apron,ridge,spanIn,spanOut,summit} from '../route.ts';
+import {headland} from './estuary.ts';
 import {bench,ground,project} from './height.ts';
 import {noise,pitch} from './relief.ts';
 import {Skyline,Surface} from './surface.ts';
@@ -7,13 +8,19 @@ import {Skyline,Surface} from './surface.ts';
 // Order also indexes the distance ranges used by the stone vertex shader.
 const reach=[82,238,670,1480];
 const tau=Math.PI*2;
-export function* rocks(sky:Skyline){
+export function* rocks(sky:Skyline,tidal=false){
   const rand=randomStream(458913),stone=new Surface();
   const coarse:number[]=[];
   const between=(lo:number,hi:number)=>lo+(hi-lo)*rand();
   const foot={s:0,d:0,side:0,height:0};
 
+  let surveyed=0;
   function finish(first:number,level:number){
+    if(tidal){
+      const p=stone.xyz;
+      for(;surveyed<p.length;surveyed+=3)
+        p[surveyed+1]=headland(p[surveyed],p[surveyed+1],p[surveyed+2]);
+    }
     const patch=stone.end(first,reach[level]);
     if(patch&&coarse.length){
       patch.farFirst=stone.index.length;patch.farCount=coarse.length;
@@ -78,7 +85,7 @@ export function* rocks(sky:Skyline){
         coarse.push(a,a+2,b,b,a+2,b+2,a+2,a+3,b+2,b+2,a+3,b+3,centre,b+3,a+3);
       }
     }
-    if(level>=2)sky.raise(x,z,top);
+    if(level>=2)sky.raise(x,z,tidal?headland(x,top,z):top);
     if(level===1||level===2)sky.shelter(x,z,Math.max(rx,rz)*1.32+.4);
   }
 

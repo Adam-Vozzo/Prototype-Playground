@@ -98,7 +98,9 @@ export function* terrain(city:Blocks,sites:Parcels,pieces:Structure[]) {
     const bands=high?[1.75,5,12,25,39]:[-2,7,29,60]
     let serial=0
     function vertex(x:number,y:number,z:number,c:RGB) {
-      colours.push(Math.round(65535*c[0]),Math.round(65535*c[1]),Math.round(65535*c[2]))
+      // Unlit rock and marsh receive only a cool fraction of open sky.
+      const sky=.24*65535
+      colours.push(Math.round(sky*c[0]),Math.round(sky*c[1]),Math.round(sky*c[2]))
       return positions.push(x,y,z)/3-1
     }
     function point(x:number,z:number,shore:number,rise:number,road:number):Sample {
