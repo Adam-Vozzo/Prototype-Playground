@@ -62,16 +62,15 @@ def board(L, w, tag, line_, at, yaw=0):
 def saloon(kind='sedan'):
     """
     sedan: a company director's, sixteen years old, curtains in the back and somebody asleep behind them. wagon: home from the sea, boards on the roof, children at the back window.
-    taxi: upright, white lace over the seats, a driver in cap and gloves, mirrors out on the wings. police: two of them, looking straight ahead.
+    taxi: upright, white lace over the seats, a driver in cap and gloves, mirrors out on the wings. The patrol car has a file of its own: patrol.py.
     """
-    L, w, h, wb = dict(sedan=(4.62, 1.72, 1.40, 2.72), wagon=(4.6, 1.72, 1.43, 2.70), taxi=(4.6, 1.72, 1.52, 2.68), police=(4.8, 1.76, 1.45, 2.75))[kind]; old = kind == 'taxi'; far = LEVEL[0] == 2
+    L, w, h, wb = dict(sedan=(4.62, 1.72, 1.40, 2.72), wagon=(4.6, 1.72, 1.43, 2.70), taxi=(4.6, 1.72, 1.52, 2.68))[kind]; old = kind == 'taxi'; far = LEVEL[0] == 2
     zf, zr = -L / 2 + .08, L / 2 + .08; hw = w / 2 - .01; ax = (-wb / 2, wb / 2 - .02); Rw = .315
     W = curve((zf, hw - .07), (-1.3, hw), (1.3, hw), (zr, hw - .05)); up = h - 1.42
     mid = curve((zf, .78), (-1.4, .87), (-.75, .925), (.5, .955), (1.5, .965), (zr, .93)) if old else curve((zf, .72), (-1.4, .85), (-.75, .925), (.5, .955), (1.5, .985), (zr, .965))
     side = curve((.17, .05), (.45, .008), (.66, 0), (.70, .006), (.95, .035)); nose = curve((.17, .05), (.35, .0), (.52, .0), (.545, .03), (.75, .05)); tail = curve((.17, .07), (.35, .0), (.54, .0), (.565, .03), (.95, .055))
     plan, H, sh, s, ex = shellcar(W, lambda x: zf + (.03 if old else .06) * (x / hw) ** 2, lambda x: zr - .05 * (x / hw) ** 2, .10, .10, mid, .025, side, nose, tail, .19, .025, ax, Rw, [-1.7, -1.35, -1, -.6, 0, .6, 1, 1.35, 1.75], [0, .3, .62, .70, 1, 2], flare=0)
     d1, d2 = rpoly([(-.62, .24), (.32, .24), (.32, 1.2), (-.52, 1.2), (-.62, .9)], .02), rpoly([(.34, .24), (.98, .24), (1.18, .72), (1.18, 1.2), (.34, 1.2)], .02)
-    if kind == 'police': s = cut(s, SIDE, [(sbox(-9, -1, 9, .69), 'paint2')])
     if old: s = cut(s, SIDE, [(sbox(-9, .60, 9, .72), 'paint2')])
     if kind == 'wagon': s = cut(s, SIDE, [(rpoly([(-1.95, .50), (2.1, .50), (2.1, .69), (-1.95, .69)], .02), 'wood')], where=OUT)
     s = cut(s, SIDE, [(d1, lambda t: t + '@1'), (d2, lambda t: t + '@2')], where=OUT)
@@ -83,10 +82,9 @@ def saloon(kind='sedan'):
     if not far: s = cut(s, FRONT, [(sbox(-1, .605 + i * .036, .35, .624 + i * .036), 'gap') for i in range(3)], where=lambda c, n, t: t == 'chrome' and c[1] > .56)
     lamp = {'sedan': [(rrect(.36, .70, .60, .86, .01), 'red'), (rrect(.61, .70, .79, .775, .01), 'amber'), (rrect(.61, .785, .79, .86, .01), 'red'), (rrect(-1, .70, .35, .86, .01), 'reddim')],
             'wagon': [(rrect(.66, .60, .80, .80, .01), 'red'), (rrect(.66, .81, .80, .88, .01), 'amber')],
-            'taxi': [(rrect(.52, .68, .80, .79, .01), 'red'), (rrect(.52, .80, .66, .86, .01), 'clear'), (rrect(.67, .80, .80, .86, .01), 'amber'), (rrect(-1, .68, .50, .86, .01), 'trim')],
-            'police': [(rrect(.48, .70, .80, .775, .01), 'red'), (rrect(.48, .785, .62, .85, .01), 'clear'), (rrect(.63, .785, .80, .85, .01), 'amber')]}[kind]
+            'taxi': [(rrect(.52, .68, .80, .79, .01), 'red'), (rrect(.52, .80, .66, .86, .01), 'clear'), (rrect(.67, .80, .80, .86, .01), 'amber'), (rrect(-1, .68, .50, .86, .01), 'trim')]}[kind]
     s = cut(s, FRONT, lamp + ([] if far else [(line([(-1, .555), (1, .555)], .012), 'gap')]), where=BEHIND)
-    parts = [s, ex]; hb = hw - .13; zc, zb, rz0, rz1 = dict(sedan=(-.72, 1.62, -.02, .92), wagon=(-.72, 2.27, -.02, 1.93), taxi=(-.70, 1.58, -.16, 1.10), police=(-.72, 1.62, -.02, .95))[kind]
+    parts = [s, ex]; hb = hw - .13; zc, zb, rz0, rz1 = dict(sedan=(-.72, 1.62, -.02, .92), wagon=(-.72, 2.27, -.02, 1.93), taxi=(-.70, 1.58, -.16, 1.10))[kind]
     base = Outline(curve((zc, hb - .05), (.2, hb), (zb, hb - .09)), lambda x: zc + .10 * (x / hb) ** 2, lambda x: zb - .05 * (x / hb) ** 2, .05, .06); rw = hb - (.11 if old else .15)
     roof = Outline(lambda z: rw, lambda x: rz0 + .06 * (x / rw) ** 2, lambda x: rz1 - .03 * (x / rw) ** 2, .05, .06)
     Rf = lambda x, z: curve((rz0 - .03, 1.375 + up), (.3, 1.415 + up), (.7, 1.41 + up), (rz1 + .05, 1.375 + up))(z) - .03 * (abs(x) / rw) ** 2.2
@@ -96,9 +94,8 @@ def saloon(kind='sedan'):
     y = t - .245      # chins
     bench = [(unary_union([rpoly([(d * .30 - .13, 1.0), (d * .30 + .13, 1.0), (d * .30 + .11, 1.135), (d * .30 - .11, 1.135)], .025) for d in (0, 1)] + [sbox(-1, .9, 1, 1.068)]), 'lace')]
     drape = lambda a, b, k: (Polygon([(a, 2), (a, .9), *[(b + .018 * math.sin(i * 2.4) - k * i / 8, .9 + (1.45 - .9) * i / 8) for i in range(9)], (b - k, 2)]), 'curtain')
-    shelf = dict(sedan=[(rpoly([(hb - .30, .9), (1, .9), (1, 2), (rw - .20, 2)], .01), 'curtain'), (sbox(-1, .9, 1, 1.05), 'seat2')], taxi=bench, wagon=[(sbox(-1, .9, 1, 1.05), 'seat2')], police=[(sbox(-1, .9, 1, 1.05), 'seat2')])[kind]
-    head_side = lambda z, tag='hair': [(oval(z, y + .09, .085, .10), tag), (rpoly([(z - .06, .9), (z + .20, .9), (z + .17, y - .06), (z + .03, y)], .03), 'seat2')]
-    inside = dict(sedan=[drape(1.12, .92, -.10), (Polygon([(.34, 2), (.34, .9), (.46, .9), (.44, 2)]), 'curtain')], taxi=[(rpoly([(.16, .9), (.34, .9), (.33, y + .03), (.20, y + .03)], .02), 'lace'), (rpoly([(.86, .9), (1.3, .9), (1.2, 1.10), (.94, 1.12)], .02), 'lace')], wagon=[], police=head_side(.12))[kind]
+    shelf = dict(sedan=[(rpoly([(hb - .30, .9), (1, .9), (1, 2), (rw - .20, 2)], .01), 'curtain'), (sbox(-1, .9, 1, 1.05), 'seat2')], taxi=bench, wagon=[(sbox(-1, .9, 1, 1.05), 'seat2')])[kind]
+    inside = dict(sedan=[drape(1.12, .92, -.10), (Polygon([(.34, 2), (.34, .9), (.46, .9), (.44, 2)]), 'curtain')], taxi=[(rpoly([(.16, .9), (.34, .9), (.33, y + .03), (.20, y + .03)], .02), 'lace'), (rpoly([(.86, .9), (1.3, .9), (1.2, 1.10), (.94, 1.12)], .02), 'lace')], wagon=[])[kind]
     c, r = cabin(base, roof, lambda x, z: H(x, z) - .01, Rf, wins, front, rear, [-.05, .35, .7, 1], inside=inside, shelf=shelf, dash=[(sbox(-1, .9, 1, 1.0), 'cabin')], frame='chrome' if kind == 'sedan' else 'trim')
     top = sh.top([0, .4, .7, hw], [zf, -1.7, -1.2, -.7, 0, .8, 1.6, 2, zr], hole=base.polygon(.012).union(sbox(-1, -.6, .3, 1.4)))
     parts += [c, r, cut(top, TOP, [(rpoly([(-1, zf - 1), (hw - .10, zf - 1), (hw - .10, -.70), (-1, -.76)], .01), 'paint@3')] + ([] if kind == 'wagon' else [(rpoly([(-1, 1.68), (hw - .16, 1.66), (hw - .12, zr + 1), (-1, zr + 1)], .01), 'paint@5')]), where=UP)]
@@ -107,17 +104,14 @@ def saloon(kind='sedan'):
     parts += [tyre(z, hw - .09, Rw, .19, cap='chrome' if old else 'rim', hub='paint' if old else 'rim2') for z in ax]
     if kind == 'wagon': parts += [tube([(0, h + .045, z), (rw - .02, h + .045, z), (rw + .02, h - .06, z)], .016, 4, 'trim', False) for z in (.18, 1.45)]
     sym = total(*parts); one = []
-    num = dict(sedan='39', wagon='70', taxi='42', police='88')[kind]; one.append(plate_((0, .46, zr + .004), '湾岸 55', num, kana='み', holder=False, fine=False))
+    num = dict(sedan='39', wagon='70', taxi='42')[kind]; one.append(plate_((0, .46, zr + .004), '湾岸 55', num, kana='み', holder=False, fine=False))
     at = lambda *q: [p for L_ in q for p in L_]
     if kind == 'sedan': one += [paint_on(c, FRONT, behind(.33, y), 1), paint_on(c, FRONT, facing(.33, y), -1), paint_on(c, FRONT, [(oval(.09, y + .03, .09, .075), 'hair'), (rpoly([(-.0, .9), (.24, .9), (.22, y - .03), (.02, y - .05)], .02), 'collar')], 1, .010)]
     if kind == 'taxi': one += [paint_on(c, FRONT, bench + behind(.33, y, 'hat', True), 1, .008), paint_on(c, FRONT, facing(.33, y, 'hat'), -1)]
-    if kind == 'police': one += [paint_on(c, FRONT, behind(.33, y, 'hat'), 1), paint_on(c, FRONT, facing(.33, y, 'hat'), -1)]
     if kind == 'wagon':      # the big one's asleep; the small one waves
         kid = [(oval(.15, y + .055, .085, .088), 'hair'), (rpoly([(.02, .9), (.28, .9), (.26, y - .03), (.04, y - .03)], .03), 'accent')]; wave_ = [(oval(.375, y + .115, .036, .045, 8), 'skin'), (rpoly([(.27, .9), (.36, .9), (.40, y + .09), (.35, y + .09)], .01), 'accent'), (oval(.24, y + .02, .078, .085), 'skin')]
         one += [paint_on(c, FRONT, wave_ + kid, 1), paint_on(c, FRONT, facing(.33, y), -1), board(2.25, .48, 'decal', 'crate', (.27, h + .10, .80), .03), board(2.05, .46, 'kin', 'noren', (-.27, h + .10, .92), -.04), *([] if far else [flat(Polygon([(-.05, .0), (.07, .02), (.09, -.17), (.01, -.13), (-.04, -.20)]), (.27, h + .08, 1.93), 'crate')])]
     if old: one += [rbox((0, h + .055, .22), (.40, .02, .19), .006, 'trim'), rbox((0, h + .125, .22), (.34, .13, .13), .035, 'lampA'), swap(flat(glyphs('空', .10, bold=.004), (0, h + .125, .290), 'soot'), Soup(), 9)]
-    if kind == 'police':
-        one += [rbox((0, h + .055, .28), (1.18, .11, .25), .045, 'beacon'), rbox((0, h + .06, .28), (.22, .125, .27), .03, 'trim'), rbox((0, h + .0, .28), (1.0, .03, .2), .008, 'trim'), swap(flat(fit(glyphs('警察', .15, bold=.003), .44), (0, .83, zr - .018), 'soot'), Soup(), 9)]
     one.append(spout(-.5, .23, zr, .03)); return dict(size=[w, h, L], tail=[.62, .77, zr], head=[.6, .64, zf]), total(*one), sym
 
 def boxcar(kind):
@@ -307,8 +301,12 @@ def coach():
     for d in (-1, 1): one.append(swap(flat(glyphs('ツキヨ', .34, bold=.004).simplify(.012), (d * (hw + .006), .76, 1.0), 'shop', (d, 0, 0)), Soup(), 16))
     return dict(size=[w, h, L], tail=[1.06, 1.17, zr], head=[.83, .76, zf]), total(*one), total(*parts)
 
+def patrol():
+    """Its own file: patrol.py."""
+    from patrol import car; return car()
+
 def make(kind):
-    f = {'truck': lambda: lorry(False), 'deko': lambda: lorry(True), 'bus': coach, 'tora': keitora}.get(kind) or (lambda: boxcar(kind) if kind in ('kei', 'van', 'tofu') else saloon(kind)); info, one, sym = f()
+    f = {'truck': lambda: lorry(False), 'deko': lambda: lorry(True), 'bus': coach, 'tora': keitora, 'police': patrol}.get(kind) or (lambda: boxcar(kind) if kind in ('kei', 'van', 'tofu') else saloon(kind)); info, one, sym = f()
     # where its lamps really are, for whoever draws their glow: the middle of the lens, right-hand side, on its surface
     for k, tags, end in (('head', ('head',), -1), ('tail', ('red',), 1)):
         q = sym.pick(lambda t: t.split('@')[0] in tags)[0].P; q = q[np.sign(q[..., 2].mean(1)) == end]; b = q.reshape(-1, 3); info[k] = [round(float((b[:, a].min() + b[:, a].max()) / 2), 3) for a in (0, 1)] + [round(float((b[:, 2] * end).max() * end), 3)]

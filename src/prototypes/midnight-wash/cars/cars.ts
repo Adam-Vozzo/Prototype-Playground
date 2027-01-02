@@ -34,6 +34,7 @@ export interface CarModel {
 /** Everything on the road that isn't you or a rival. */
 export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where you are. Only cars near it are drawn again for the wet road's mirror. */
   update(list: TrafficCar[], dt: number, eye?: THREE.Vector3): void; dispose(): void;
+  /** Reduced motion: sirens glow instead of turning. */ calm: boolean;
   /** The same as trafficLamps(). */
   lamps(kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] };
   /** Make every kind of car now, unseen, so none is put together the moment it turns up. */
