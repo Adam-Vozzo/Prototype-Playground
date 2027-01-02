@@ -312,7 +312,11 @@ export function viaduct(stock: Stock, link: Link, gaps: Crossing[], bridge?: Spa
   }
   const { ordinary, fixed } = supports(link, gaps, bridge);
   apron(stock, link, paint, [...ordinary, ...fixed]);
-  for (const s of ordinary) pier(new Station(stock, link, s), false, warm, vergeWidth(link.id, s));
+  for (const s of ordinary) {
+    // The portal headwalls and their foundations carry both enclosed
+    // lanes. The adjacent skyway still needs its own supports above them.
+    if(!link.tunnel(s))pier(new Station(stock, link, s), false, warm, vergeWidth(link.id, s));
+  }
   for (const s of fixed) pier(new Station(stock, link, s), true, warm, vergeWidth(link.id, s));
   for (const gap of gaps) flyover(stock, link, gap, warm, fixed);
 }

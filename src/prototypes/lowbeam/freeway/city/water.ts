@@ -3,6 +3,7 @@ import { coastalLight, tideClocks } from '../../sky.ts'
 import { output } from '../../harbour/surfaces.ts'
 import { nightDensity, nightGLSL, seaLevel } from '../view.ts'
 import { anchorage } from './anchorage.ts'
+import { tideCrossings } from '../cuts/survey.ts'
 
 const additive={
   transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -18,7 +19,23 @@ const flashes=/* glsl */`
     return exp(-${nightDensity}*${nightDensity}*d*d)*(1.-smoothstep(852.,992.,d));
   }
 `
+// Share the dry footprint with the reflected lights. There is no hole
+// in the middle of the channel where the road passes below the seabed.
+const crossing=tideCrossings()
+const mask=crossing.map(([a,b])=>
+  'if(coffer(p,vec2('+a.x.toFixed(3)+','+a.z.toFixed(3)+'),vec2('+
+  (b.x-a.x).toFixed(3)+','+(b.z-a.z).toFixed(3)+')))return true;').join('\n')
 const chop=/* glsl */`
+  bool coffer(vec2 p,vec2 a,vec2 u){
+    vec2 v=p-a;
+    v-=u*clamp(dot(u,v)/dot(u,u),0.,1.);
+    return dot(v,v)<13.62*13.62;
+  }
+  bool islandTube(vec2 p){
+    if(any(greaterThan(abs(p-vec2(1550.,200.)),vec2(495.,355.))))return false;
+    ${mask}
+    return false;
+  }
   uniform float clock, wet;
   uniform sampler2D grain;
   varying vec3 point;
@@ -121,6 +138,7 @@ export function waterfront(grain: T.Texture) {
       ${chop}
       varying vec3 flux,offsets;
       void main(){
+        if(islandTube(point.xz))discard;
         vec3 w=ripples();
         float u=offsets.x+.98*w.x+.67*w.y+.39*w.z;
         float v=offsets.y/max(.005,offsets.y<0.?.84*offsets.z:.92*(1.-offsets.z));
@@ -155,6 +173,7 @@ export function waterfront(grain: T.Texture) {
       ${coastalLight}
       varying float lunar;
       void main(){
+        if(islandTube(point.xz))discard;
         vec3 w=ripples();
         // A longer, oblique swell under the same short waves that break
         // the lamp reflections. The broad green channel marks smoother water.

@@ -1,4 +1,5 @@
 import { pass } from '../layout/pass.ts'
+import { createCuts, earthworks } from '../cuts/index.ts'
 import * as T from 'three'
 import { allLinks } from '../layout/index.ts'
 import { allFuelSites, placeSites } from '../service-sites.ts'
@@ -55,6 +56,7 @@ function* build() {
     }
   }
   yield
+  const cuts=yield* earthworks(city,sites)
   const structures=yield* port(city,sites)
   const local=railway(city,sites)
   yield
@@ -68,7 +70,7 @@ function* build() {
   yield
   const distant=distantLots(cells)
   yield
-  return {land,cells,structures,local,distant,wind,atlas:frontage()}
+  return {land,cells,structures,local,distant,wind,cuts,atlas:frontage()}
 }
 
 type City=Awaited<ReturnType<typeof generate>> & {trees:HTMLCanvasElement}
@@ -106,6 +108,7 @@ export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
   const bay=waterfront(grain)
   const steam=vapour(grain)
   const backdrop=skyline(prepared.distant,skin.map)
+  const roadCuts=createCuts(root,prepared.cuts,grain)
   const ground=new T.Mesh(prepared.land.clone(),skin.apron)
   ground.name='Reclaimed land'
   ground.renderOrder=92
@@ -121,6 +124,7 @@ export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
   return {
     update(view,camera) {
       const t=view.seconds*view.motion
+      roadCuts.update(view,camera)
       bay.update(t,view.wet)
       steam.material.uniforms.clock.value=t
       landmarks.update(t,camera)
@@ -144,6 +148,7 @@ export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
       backdrop.material.dispose()
       skin.dispose()
       ground.geometry.dispose()
+      roadCuts.dispose()
       bay.dispose()
     },
   }

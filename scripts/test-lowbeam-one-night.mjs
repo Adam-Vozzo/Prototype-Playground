@@ -426,3 +426,80 @@ test('summit stop, descending GPS, and every highway approach to Nami Pass',()=>
   }
   const nearest=j.nearestPump();assert.equal(nearest.kind,'fuel');
 });
+
+test('Both E9 carriageways descend beneath unbroken water. Both mouths and the bores stay dry',async()=>{
+  const {cuts,island,tideCrossings}=await import('../src/prototypes/lowbeam/freeway/cuts/survey.ts');
+  const {seaLevel}=await import('../src/prototypes/lowbeam/freeway/view.ts');
+  const c=cuts.find(c=>c.id===island);
+  const spans=tideCrossings();
+  const dry=p=>spans.some(([a,b])=>{
+    const x=p.x-a.x,z=p.z-a.z,u=b.x-a.x,v=b.z-a.z;
+    const t=Math.min(1,Math.max(0,(x*u+z*v)/(u*u+v*v)));
+    return Math.hypot(x-u*t,z-v*t)<13.62;
+  });
+  for(const l of [c.link,c.reverse]){
+    let under=0,deep=0;
+    for(let s=1;s<l.length;s++){
+      const f=l.frame(s),h=seaLevel-f.p.y;
+      if(h>0)under++;
+      if(h>10)deep++;
+      assert.ok(Math.abs(f.f.y)<.071);
+      if(h>-2){
+        assert.ok(l.tunnel(s));
+        near(f.p.distanceTo(l.at(s-1)),1,.001);
+        for(const x of [-5.62,-2.4,0,2.4,5.62]){
+          if(h>-.5&&h<7.82)assert.ok(dry(l.at(s,x)),l.id+' floor at '+s);
+          if(h>10.58)assert.ok(!dry(l.at(s,x)),l.id+' water at '+s);
+        }
+      }
+    }
+    assert.ok(under>=660&&deep>=302);
+  }
+});
+
+test('Every tube has an earthwork or reclamation above both roofs',async()=>{
+  const {cuts,grade,rim}=await import('../src/prototypes/lowbeam/freeway/cuts/survey.ts');
+  assert.equal(cuts.length,8);
+  for(const c of cuts)for(let s=c.start;s<=c.end;s+=2){
+    const crown=rim(c,s);
+    for(const x of [-11.4,-5.7,0,5.7,11.4]){
+      assert.ok(grade(c,s,x,crown).height>=9.3+c.lift(s),c.title+' at '+s);
+    }
+  }
+});
+
+test('both tunnel frames clear the traffic lanes and all the printed distance panels face the driver',async()=>{
+  const {cuts,centre}=await import('../src/prototypes/lowbeam/freeway/cuts/survey.ts');
+  const {Yard}=await import('../src/prototypes/lowbeam/freeway/waysides/joinery.ts');
+  const {portal,surveyPoint}=await import('../src/prototypes/lowbeam/freeway/cuts/portal.ts');
+  const {DoubleSide,Mesh,MeshBasicMaterial,Raycaster}=await import('three');
+  const material=new MeshBasicMaterial({side:DoubleSide});
+  for(const c of cuts)for(const dir of [1,-1])for(const close of [false,true]){
+    const f=new Yard();f.fine=close;portal(f,c,dir);
+    const g=f.buffers(f.indices.length).make();
+    const p=g.getAttribute('position'),k=g.getAttribute('ink');
+    const at=(x,y,z)=>surveyPoint(c,dir,x,y,z);
+    for(let i=0;i<p.count;i++){
+      const v=at(p.getX(i),p.getY(i),p.getZ(i));
+      p.setXYZ(i,v.x,v.y,v.z);
+    }
+    g.computeBoundingSphere();
+    const mesh=new Mesh(g,material);
+    function cast(eye,to){
+      return new Raycaster(eye,to.clone().sub(eye).normalize(),.02,eye.distanceTo(to)+.09).intersectObject(mesh,false)[0];
+    }
+    for(const side of [-1,1]){
+      const height=side===dir?c.lift(dir>0?c.start:c.end):0;
+      for(const offset of [-3.93,0,3.93]){
+        const x=side*centre+offset;
+        for(const y of [.63,4.01])assert.ok(!cast(at(x,y+height,3),at(x,y+height,-2)),c.title+' clearance');
+      }
+      for(const offset of [-3.33,0,3.33]){
+        const hit=cast(at(-centre-2.4,1.31,close?28:120),at(side*centre+offset,height+8.84,.559));
+        assert.ok(hit&&k.getW(hit.face.a)<0,c.title+' '+dir+' sign '+side+' at '+offset);
+      }
+    }
+    g.dispose();
+  }
+  material.dispose();
+});
