@@ -20,7 +20,7 @@ export const STYLES: Record<string, Style> = {
   oni: { body: 'oni', look: { paint: [0.43, 0.46, 0.49] } },
   mame: { body: 'mame', look: { paint: [0.61, 0.011, 0.008] } },
   tento: { body: 'tento', look: { paint: [0.65, 0.015, 0.006] } },
-  nagare: { body: 'suisei', look: {} }, // STAND-IN
+  nagare: { body: 'nagare', look: { paint: [0.85, 0.13, 0.005], rims: [0.09, 0.09, 0.11] } },
   kage: { body: 'kitsune', look: {} }, // STAND-IN
   akuma: { body: 'raijin', look: {} }, // STAND-IN
   kujira: { body: 'raijin', look: {} }, // STAND-IN

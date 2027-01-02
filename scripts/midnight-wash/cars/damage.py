@@ -95,4 +95,4 @@ def wreck(cid, c):
             T = [(x, up(x, z1 - .10) + .008, z1 - .10), (x, up(x, z1) + .008, z1 + .004), (x + .01, up(x, z1) - .035, z1 + .022), (x + .025, low_(.1, z1) - .06, zr + .022), (x + .03, max(yb + .03, .62), zr + .024)]
             for p, q in zip(T[:-1], T[1:]): d = np.array([.032, 0, 0]); p, q = np.array(p), np.array(q); A += [tri(p - d, p + d, q + d, 'tape'), tri(p - d, q + d, q - d, 'tape')]
     else: A += [strip(sk, (.40, 1.02), (.16, yb + .02), .07, 'tape', 9), strip(sk, (-.42, 1.03), (-.10, yb + .03), .07, 'tape', 9), strip(sk, (-.50, .82), (.48, .90), .07, 'tape', 11, out=.019)]
-    g['ajar'] = (total(*A), False); return c
+    g.setdefault('ajar', (total(*A), False)); return c     # a module may bring its own
