@@ -19,7 +19,7 @@ export interface Stage {
   /** Puts a rival this many metres ahead, duel on. */
   rival?: number; rivalId?: string;
   /** Traffic at [metres ahead, lane, kind]. Otherwise none, unless `traffic` is true. */
-  cars?: [number, number, string][]; traffic?: boolean;
+  cars?: [number, number, string][]; traffic?: boolean; /** Patrol cars among them have their sirens on. */ siren?: boolean;
   /** Camera in the car's road space: [s ahead, d, h] looking at [s, d, h]. Otherwise the chase camera. */
   eye?: [number, number, number]; look?: [number, number, number]; fov?: number;
   /** Which car you drive (cars/cars.ts), e.g. 'hachi' or { id: 'raijin', paint: [0.1, 0.2, 0.5] }. */
@@ -61,7 +61,7 @@ export function install(p: Parts, signal: AbortSignal): void {
       const sim = game.sim, c = sim.car;
       c.s = o.s ?? 400; c.d = o.d ?? c.leg.lane(c.leg.spec.twoWay ? 0 : 1); c.vs = c.speed = o.speed ?? 45; c.vd = 0; c.yaw = 0;
       if (!o.traffic) { sim.quiet = true; sim.traffic.length = 0; }
-      for (const [ahead, lane, kind] of o.cars ?? []) sim.put(ahead, lane, kind as TrafficKind);
+      for (const [ahead, lane, kind] of o.cars ?? []) { const t = sim.put(ahead, lane, kind as TrafficKind); if (t && o.siren && kind === 'police') t.siren = true; }
       if (o.rival !== undefined) sim.race(o.rival);
       if (o.car) view.drive(typeof o.car === 'string' ? { id: o.car } : o.car);
       if (o.body !== undefined) c.body = o.body;

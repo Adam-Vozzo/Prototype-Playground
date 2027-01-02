@@ -19,7 +19,7 @@ here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../
 def one(cid):
     t = time.time(); c = importlib.import_module(cid if cid in HERO else 'saloons' if cid in FOUR else 'people' if cid == 'people' else 'traffic').build(*([] if cid in HERO else [cid]))
     if cid in HERO + FOUR: c['info']['seat'] = [round(v, 3) for v in parts.SEAT]; c = tuck(cid, c); c['groups'].update(fitout(cid, c)); c = wreck(cid, trinkets(cid, c) if cid in YOURS else c)
-    fine = dict() if cid in HERO + FOUR + ['people'] else dict(dist=.026, bend=42, edge=.014, passes=16) if cid in ('truck', 'deko', 'bus') else dict(dist=.010, bend=18, edge=.008, passes=12)
+    fine = dict() if cid in HERO + FOUR + ['people'] else dict(dist=.026, bend=42, edge=.014, passes=16) if cid in ('truck', 'deko', 'bus') else dict(dist=.006, bend=14, edge=.004, passes=12) if cid == 'police' else dict(dist=.010, bend=18, edge=.008, passes=12)     # the patrol car is looked at harder than the rest
     c = {'info': c['info'], 'groups': {k: group(slim(s, **(FAR if k == 'far' else dict(dist=.006, bend=18, edge=.004, passes=12) if k in ('farone', 'one') and cid not in HERO + FOUR + ['people'] else {} if k == 'one' else fine)), sym) for k, (s, sym) in c['groups'].items()}}; pickle.dump(c, open(f'{CACHE}/{cid}.pkl', 'wb')); report(cid, c); print(f'   {time.time() - t:.1f}s'); return cid
 
 if __name__ == '__main__':

@@ -36,6 +36,8 @@ export const shared = {
   uTall: { value: 720 },
   /** Your headlights (beam() in LIGHT): position, direction, strength (high beam = 2). */
   uBeamAt: { value: new THREE.Vector3() }, uBeamDir: { value: new THREE.Vector3(0, 0, -1) }, uBeam: { value: 1 },
+  /** A patrol car's siren (cars/traffic.ts): where its lamp bar is; which way the two lamps in it shine, x z and x z; and (how lit 0–1, how far round they are in radians, 1 = reduced motion: both just glow). */
+  uSirenAt: { value: new THREE.Vector3() }, uSiren: { value: new THREE.Vector4(0, -1, 0, 1) }, uBeacon: { value: new THREE.Vector3() },
   /** 0–1: nerve burning. The painter lifts the colour. Set by view.ts. */
   uBoost: { value: 0 },
   /** 0–1: fog, out of the mood; and how fast the road runs under you (view.ts), which draws the lamp pools beside you into each other. */
@@ -125,6 +127,15 @@ vec3 beam(vec3 wp, vec3 n, float wet) {
   float off = abs(d) / (2.0 + f * mix(0.27, 0.33, high)) * (1.0 + 0.9 * wet), side = exp(-1.5 * off * off);
   float reach = smoothstep(3.0, mix(14.0, 19.0, high), f * (1.0 + 0.5 * wet)) * exp(-f * mix(0.03, 0.016, high)), cut_ = mix(mix(0.12 * exp(-max(0.0, rise) * 0.6), 1.0, 1.0 - smoothstep(-0.05, 0.75, rise + wet * 0.3)), exp(-max(0.0, rise) * 0.2 * (1.0 + wet)), high);
   return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(18.0, 13.0, high) * uElectric;
+}
+/** Two red beams going round on a patrol car's roof, across whatever they meet. wet: as for beam(). */
+uniform vec3 uSirenAt, uBeacon; uniform vec4 uSiren;
+vec3 sweeps(vec3 wp, vec3 n, float wet) {
+  if (uBeacon.x < 0.01) return vec3(0.0);
+  vec3 to = wp - uSirenAt; float r = length(to); if (r > 55.0) return vec3(0.0);
+  vec2 h = to.xz / max(length(to.xz), 0.4); float a = max(0.0, dot(h, uSiren.xy) + wet * 0.06), b = max(0.0, dot(h, uSiren.zw) + wet * 0.06); a *= a; a *= a; b *= b; b *= b;
+  float sweep = mix(0.1 + a * a + b * b, 0.22, uBeacon.z), fall = smoothstep(55.0, 18.0, r) / (1.0 + r * r * 0.012) * mix(0.3, 1.0, smoothstep(1.2, 4.0, r)); // on its own bonnet, only a blush
+  return vec3(1.0, 0.055, 0.06) * uBeacon.x * sweep * fall * (0.3 + 0.7 * max(0.0, -dot(n, to / max(r, 0.01)))) * (0.45 + 0.55 * uElectric);
 }
 vec3 hazed(vec3 c, float dist) { return mix(c, uHaze, 1.0 - exp(-dist * uHazeDensity * (1.0 + uFog))); }
 `;
@@ -217,6 +228,7 @@ void main() {
   lit *= mix(vec3(1.0), mix(vec3(0.84, 0.95, 1.14), vec3(1.16, 1.0, 0.88), smoothstep(0.25, 0.75, pig.g)), lay);
   lit = max(mix(vec3(dot(lit, vec3(0.3, 0.56, 0.14))), lit, 1.28), 0.0); // clean colour: no greys
   { float L = dot(lit, vec3(0.3, 0.56, 0.14)); lit *= mix(1.0, 0.42 + 0.58 * smoothstep(0.0, 0.085, L), uElectric * (said ? 0.0 : tar ? 0.35 * (1.0 - black) : near ? 0.7 - 0.7 * smoothstep(0.5, 0.8, n.y) : 1.0) * (1.0 + 0.2 * black)); } // whatever edges the road keeps its lit top
+  { vec3 red = sweeps(vWorld, n, pig.r - 0.5) * (0.1 + 1.6 * s.color) * 2.9 * (0.75 + 0.5 * pig.g); lit += red / (1.0 + 1.1 * red.r); } // never so much that the whole road goes red under you
   // ── The wet road: what stands on it, dragged down towards you, broken where the tarmac is only damp.
   float shine = 0.0, g = max(s.glow.r, max(s.glow.g, s.glow.b));
   if (s.gloss > 0.02 && uMirror > 0.5 && uMirror < 1.5 && n.y > 0.6) {
@@ -272,7 +284,7 @@ export function worldMaterial(): THREE.ShaderMaterial {
  *     0 body paint     1 glass            2 bright trim, chrome   3 rubber, black plastic, grilles, gaps
  *     4 tail lamp      5 headlamp         6 left indicator        7 right indicator
  *     8 wheel metal    9 decal or plate (flat colour, always readable, never tinted by the paint)
- *    10 brake light only (high-mount)    11 reversing/fog, dim lamp glass    12 a lit thing: taxi roof sign, police beacon (glow = aInfo.x)
+ *    10 brake light only (high-mount); on instanced traffic, a patrol car's red lamps, lit by its siren    11 reversing/fog, dim lamp glass    12 a lit thing: taxi roof sign, a lorry's marker lamps (glow = aInfo.x)
  *    13 print on a number plate, close up   14 the same, simpler, from far off   15 the plate itself. No ink lines between these three.
  *    16 hair, no ink between its colours   17 underneath, where no light gets
  *   aInfo.x    glow 0–1 for anything not a lamp (dashboard, neon under the sill). Lamps 4–7 and 10 light themselves from the uniforms.
@@ -280,7 +292,7 @@ export function worldMaterial(): THREE.ShaderMaterial {
  * Uniforms (one material per car): uAt = (s, d, 0) every frame, uBrake 0–1, uLights 0 off / 1 on / 2 high beam, uBlink -1 left / 0 / 1 right / 2 hazards
  *   (it flashes by itself), uPaint = linear rgb for part 0, or x < 0 for none.
  * Instanced traffic: use a THREE.InstancedMesh with this same material (celMaterial(true)); per instance add InstancedBufferAttributes
- *   iAt (s, d, brake, blink) and iPaint (r, g, b, lights). They replace the uniforms.
+ *   iAt (s, d, brake + 2 with the siren on, blink) and iPaint (r, g, b, lights + 0.25 + up to 0.2 more for a nose that dips, less for one that lifts). They replace the uniforms.
  * Under every car put a flat quad with shadowMaterial() (see below): it is what holds the car on the road.
  */
 export interface CelUniforms { uAt: { value: THREE.Vector3 }; uBrake: { value: number }; uLights: { value: number }; uBlink: { value: number }; uPaint: { value: THREE.Vector3 }; /** 0 whole, 1 wrecked: scuffs, then dead lamps. */ uHurt: { value: number } }
@@ -320,6 +332,9 @@ void main() {
   mat4 M = modelMatrix; vec2 at = uAt.xy; vState = vec4(uBrake, uLights, uBlink, uHurt); vec3 body = uPaint;
 #endif
   vec3 at0 = position, nrm = normal;
+#ifdef MANY
+  float dip = fract(iPaint.a); if (dip > 0.01) at0.y += (dip - 0.25) * 0.14 * at0.z * smoothstep(0.1, 0.7, at0.y); // the body dives on its springs; the tyres stay where they are
+#endif
 #ifdef LIMBS
   mat4 B = uBones[int(aBone.x + 0.5)]; if (aBone.z > 0.5) B = B * (1.0 - aBone.z / 255.0) + uBones[int(aBone.y + 0.5)] * (aBone.z / 255.0);
   at0 = (B * vec4(position + (uBash.w > 0.0 ? BASH * dent(position) : vec3(0.0)), 1.0)).xyz; nrm = normalize(mat3(B) * normal);
@@ -383,7 +398,7 @@ void main() {
   // White paint in the dark is white by its hue, not its brightness: clean and cool, its planes set apart, and warm again under a lamp.
   float most = max(tint.r, max(tint.g, tint.b)), white = part == 0 ? dark * (1.0 - smoothstep(0.1, 0.32, 1.0 - min(tint.r, min(tint.g, tint.b)) / max(most, 0.01))) * smoothstep(0.4, 0.7, most) * (1.0 - mix(0.4, 1.0, cut(up, 0.4)) * smoothstep(0.3, 1.0, dot(lamp + beamed, vec3(0.3, 0.5, 0.2)))) : 0.0; // under a lamp only its lit top turns warm; the shaded side stays cool
   light = mix(light, vec3(0.8, 1.0, 1.28) * dot(light, vec3(0.3, 0.5, 0.2)) * mix(0.8, mix(1.3, 1.5, cut(up, 0.4)), cut(up, -0.16)), white); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.7 * white);
-  vec3 c = tint * light, glow = vTint * vInfo.x * 2.2; float bleed = vInfo.x;
+  vec3 c = tint * light, glow = vTint * vInfo.x * 2.2; float bleed = vInfo.x, shown = uElectric;
   // What a shiny side sees: a dark road, a hard horizon, the sky.
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
   if (part == 0) {
@@ -404,15 +419,26 @@ void main() {
     c = vTint * (mid + lamp * 0.4 + beamed * 0.6 + 0.04);
   } else if (part == 12) { c = vTint * 0.4; glow = vTint * (0.5 + vInfo.x * 1.8) * on; bleed = 0.7 * on; }
   else if (part >= 4) {
-    float lit = part == 4 ? max(0.42 * on, brake * 1.9) : part == 5 ? on * (2.2 + high * 1.8) : part == 6 ? left * 1.7 : part == 7 ? right * 1.7 : part == 10 ? (siren > 0.5 ? 0.4 + 3.2 * step(0.0, vOwn.x * (fract(uTime * 1.6) - 0.5)) : brake * 1.9) : 0.12 * on;
+    float lit = part == 4 ? max(0.42 * on, brake * 1.9) : part == 5 ? on * (2.2 + high * 1.8) : part == 6 ? left * 1.7 : part == 7 ? right * 1.7 : part == 10 ? brake * 1.9 : 0.12 * on;
+#ifdef MANY
+    // A patrol car. In each half of its roof bar a lamp goes round: you see the beam cross the red glass, and the whole of it flare as it comes past you. The lamps below take turns, and so do its headlamps.
+    if (part == 10 || (part == 5 && siren > 0.5)) { float way = sin(uBeacon.y), turn = mix(0.5 + 0.5 * clamp(way * (vOwn.x > 0.0 ? 4.0 : -4.0), -1.0, 1.0), 0.55, uBeacon.z);
+      if (part == 5) lit *= mix(0.3, 1.5, turn); else if (siren < 0.5) lit = vOwn.y > 1.2 ? 0.16 * on : 0.0; else if (vOwn.y < 1.3) lit = 0.25 + 2.3 * turn;
+      else { vec2 ray = vec2(way, vOwn.x > 0.0 ? -cos(uBeacon.y) : cos(uBeacon.y)), q = vOwn.xz - vec2(vOwn.x > 0.0 ? 0.39 : -0.39, 0.31), eye = vl.xz / max(length(vl.xz), 0.01);
+        lit = mix(0.55 + 1.5 * cut(dot(q / max(length(q), 0.02), ray), 0.72) + 3.0 * pw(dot(ray, eye), 4.0), 1.5, uBeacon.z); } }
+#endif
     // The left tail lamp starts to stutter, then goes; last of all, the right headlamp.
     if (hurt > 0.599 && vOwn.x < 0.0 && (part == 4 || part == 10)) lit *= hurt > 0.799 ? 0.0 : step(0.35, fract(sin(floor(uTime * 11.0) * 12.9898) * 43758.5453));
     if (hurt > 0.68 && vOwn.x > 0.0 && part == 5) lit *= 0.0;
     vec3 hue = part == 5 ? mix(vec3(1.0, 0.86, 0.6), vTint, 0.3) : part == 6 || part == 7 ? vec3(1.0, 0.42, 0.05) : part == 11 ? vTint : vec3(1.0, 0.07, 0.04);
     c = vTint * light * (part == 5 ? 0.8 : 0.5) * (hurt > 0.5 && lit <= 0.0 ? 0.4 : 1.0) + sky * 0.1 * hor;
     // A lit lens has a hot middle and a deep rim.
+#ifdef MANY
+    if (part == 10) { hue = mix(vec3(1.0, 0.015, 0.05), vec3(1.0, 0.3, 0.2), 0.6 * smoothstep(2.2, 3.6, lit)); c *= 0.6; shown = 0.45 + 0.55 * uElectric; } // red all the way, and a hot white heart as it looks at you. It isn't put out by the dawn
+#endif
     glow = hue * lit * (0.75 + 0.6 * cut(max(0.0, dot(nl, vl)), 0.6)); bleed = min(1.0, lit * 0.6);
   }
+  c += sweeps(vWorld, n, 0.0) * (0.03 + tint) * 2.6;
   // In the dark a cool line runs round the shoulders too. Only where the body curves: a lorry's flat side seen edge-on has no shoulder.
   if (part < 4) c += uKey * 0.7 * dark * cut(graze, 0.7) * smoothstep(0.08, 0.5, length(fwidth(nl)) / max(length(fwidth(vOwn)), 1e-5)) * step(-0.05, nl.y) * (part == 3 ? 0.3 : 1.0);
   // Warm rim where the lamplight comes over the shoulder.
@@ -420,7 +446,7 @@ void main() {
 #ifndef WHEEL
   if (part < 4 && vOwn.y < 0.36 && dot(vNL, vl) < 0.0) c *= 0.22; // the far bumper seen from underneath the car: no light gets in there
 #endif
-  emit(hazed(c, vDist) + glow * uElectric * exp(-vDist * uHazeDensity * 0.6), bleed * uElectric, (viewMatrix * vec4(n, 0.0)).xyz, vSame > 0.0 ? fract(vSame) : part == 16 ? 0.83 : part == 17 ? 0.31 : part > 12 ? 0.47 : fract(vKind * 0.137 + 0.05 + vInfo.y * 0.71 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
+  emit(hazed(c, vDist) + glow * shown * exp(-vDist * uHazeDensity * 0.6), bleed * shown, (viewMatrix * vec4(n, 0.0)).xyz, vSame > 0.0 ? fract(vSame) : part == 16 ? 0.83 : part == 17 ? 0.31 : part > 12 ? 0.47 : fract(vKind * 0.137 + 0.05 + vInfo.y * 0.71 + dot(vTint, vec3(0.31, 0.57, 0.73))), 1.0);
 }`,
   })) as CelMaterial;
 }

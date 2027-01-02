@@ -338,6 +338,10 @@ export class Fx {
         for (let i = -1; i < 2; i += 2) { const p = this.on(t, i * q[0]!, q[1]!, q[2]! - 0.03, back); if (back) this.light.draw(S.HALO, t.leg, p.s, p.d, p.h, 0.7, 0, 0, 0, 1.2 * el, 1.05 * el, 0.75 * el, a, seed + i * 0.07); else this.light.draw(S.CONE, t.leg, p.s, p.d, p.h, 1.3, 10, 0, -0.3, 0.9 * el, 0.8 * el, 0.6 * el, 0.22 * a, seed + i * 0.07); }
       }
     }
+    // A siren's two beams going round, seen in the air: a breath of red on a dry night, long arms of it in rain and fog. With reduced motion there are none.
+    if (shared.uBeacon.value.x > 0.05 && !this.calm) for (const t of sim.traffic) if (t.siren && t.leg === c.leg && Math.abs(t.s - c.s) < 90) for (let i = 1; i > -2; i -= 2) {
+      const a = shared.uBeacon.value.y, way = (i > 0 ? a : Math.PI - a) + t.yaw, L = 6 + 7 * haze, p = this.on(t, 0.39 * i, 1.5, 0.31); this.light.draw(S.CONE, t.leg, p.s, p.d, p.h, 1.5, Math.cos(way) * L, Math.sin(way) * L, -0.25, 1.7, 0.1, 0.1, (0.1 + 0.42 * haze) * (0.5 + 0.5 * el), 0.4 + i * 0.2);
+    }
     // Rain and mist hang in the light of the street lamps.
     const wetAir = Math.max(rain * 0.9, fog * 0.5) * el;
     if (wetAir > 0.05) {
