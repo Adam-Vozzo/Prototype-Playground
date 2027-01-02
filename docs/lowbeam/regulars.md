@@ -1,8 +1,20 @@
 # The regulars on P7
 
-Mako has nine minutes before the next ferry. Her work loop still swings against her thigh as she raises a hand. Across the lot, Kei keeps hold of the mail and Yuri keeps one ear on the broadcast. Tetsu plants his feet wide under a long raincoat. Rei waits with both hands together and leaves the visor up.
+Approach an Orca at either Q1 roof or the Car meet and press E to talk. Each driver has an illustrated [portrait](../../src/prototypes/lowbeam/identity/crew.ts). The race number and event match the car. Mako stands beside her red 71. The other four cars have no standing figure, foot shadow or collision disc.
 
-The five adult drivers share a street and a period. Each needs to be recognizable walking up behind the car, with just the head and shoulders visible over a roof, and in the first second of a greeting.
+| Car | Portrait | Q1 radio roof |
+| --- | --- | --- |
+| 71 | [Mako](../../src/prototypes/lowbeam/identity/mako.webp) in a red ferry jacket | Outbound |
+| 31 | [Tetsu](../../src/prototypes/lowbeam/identity/tetsu.webp) in charcoal rib knit | Outbound |
+| 46 | [Kei](../../src/prototypes/lowbeam/identity/kei.webp) in a yellow courier shell | Outbound |
+| 84 | [Yuri](../../src/prototypes/lowbeam/identity/yuri.webp) in plum with silver hairpins | Return |
+| 01 | [Rei](../../src/prototypes/lowbeam/identity/rei.webp) with an ash braid and ivory collar | Return |
+
+The Q1 replies set GPS destinations. The Car meet keeps dinner deliveries, pair runs and wagers. The directional guide targets a clear approach in front of each car and moves to the nearest panel at close range. The red car has a second interaction at Mako's greeting position.
+
+## Model studies
+
+The table records the 3D designs. Only Mako is currently present in play.
 
 | ID | Driver | Silhouette and details | Response |
 | --- | --- | --- | --- |
@@ -14,7 +26,7 @@ The five adult drivers share a street and a period. Each needs to be recognizabl
 
 ## Scene contract
 
-Import [the entry point](../../src/prototypes/lowbeam/regulars/index.ts) and await `prepareRegulars()` with the other rooftop parts. It resolves immediately because the patterns and pigments ship in the module. Call `createRegular(id)` for each bay. Each call owns its geometry, material, textures and skeleton. The returned group has its origin on the ground, +Y up, and faces +Z. The venue sets its transform in metres, owns the foot shadows, and supplies the lighting and wet reflection.
+Import [the entry point](../../src/prototypes/lowbeam/regulars/index.ts) and await `prepareRegulars()` with the other rooftop parts. It resolves immediately because the patterns and pigments ship in the module. Call `createRegular(id)` only for a driver who is [present in person](../../src/prototypes/lowbeam/regulars/presence.ts). Each call owns its geometry, material, textures and skeleton. The returned group has its origin on the ground, +Y up, and faces +Z. The venue sets its transform in metres, owns the foot shadows, and supplies the lighting and wet reflection.
 
 Call `update(dt, clock, eye, focus, gesture)` before rendering. Both times are in seconds and `eye` is the world-space position of the player camera. Focus ranges from 0 to 1. Even without focus, a driver can notice someone approaching from the front. Gesture 0 leaves the driver at rest, 1 greets, 2 accepts a wager and 3 acknowledges a win. Changing to an action begins one performance. Keeping the value high lets the arm settle again. Return through 0 to repeat an action. The host can change actions during a greeting.
 

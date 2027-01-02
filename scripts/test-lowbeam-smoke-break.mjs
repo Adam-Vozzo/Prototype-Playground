@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {Euler,Group,PerspectiveCamera,Quaternion,Vector3} from 'three';
+import {gesture} from '../src/prototypes/lowbeam/freeway/foot/gesture.ts';
 import {Drive,newProfile} from '../src/prototypes/lowbeam/drive.ts';
 import {Journey} from '../src/prototypes/lowbeam/freeway/journey.ts';
 import {Deck} from '../src/prototypes/lowbeam/freeway/foot/deck.ts';
@@ -129,5 +131,31 @@ test('a sip and a draw share the walk clock and never charge or overlap',()=>{
     assert.equal(counter.use('smoke',d.clock+burnTime-.01),false);
     assert.equal(counter.use('smoke',d.clock+burnTime),false);
     assert.ok(counter.use('drink',d.clock+burnTime));
+  }
+});
+
+test('cup, can and filter reach the mouth in camera space and lower without drift',()=>{
+  const camera=new PerspectiveCamera(),root=new Group(),place=gesture();
+  camera.position.set(447.1,5.31,-1380.6);
+  camera.rotation.set(-.19,2.7,.05,'YXZ');
+  camera.updateMatrixWorld();
+  for(const item of ['tea','coffee','smoke']){
+    const tea=item==='tea',smoke=item==='smoke';
+    // Cigarette geometry is authored in mm. Tin and cup use metres.
+    const point=smoke?new Vector3(0,0,-16):new Vector3(0,tea?.112:.123,tea?.034:.028);
+    root.scale.setScalar(smoke?.00049:.49);
+    function sample(seconds,motion=1){
+      root.position.set(smoke?-.24:.24,-.22,-.45);
+      const rest=new Quaternion().setFromEuler(new Euler(.03,.24,-.08));
+      const target=new Quaternion().setFromEuler(new Euler(smoke?2.8:.58,-.1,.03));
+      place(root,camera,rest,target,seconds,motion,tea,smoke);
+      return camera.worldToLocal(root.localToWorld(point.clone()));
+    }
+    const start=sample(0),lip=sample(.93);
+    assert.ok(start.x*(smoke?-1:1)>.09);
+    assert.ok(Math.abs(lip.x)<.008&&lip.y<-.03&&lip.y>-.045&&lip.z<-.06&&lip.z>-.07);
+    assert.ok(sample(1.08).distanceTo(lip)<1e-8);
+    assert.ok(sample(2).distanceTo(start)<1e-8);
+    assert.ok(sample(.93,0).distanceTo(start)<.15*lip.distanceTo(start));
   }
 });

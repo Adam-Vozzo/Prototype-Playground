@@ -17,7 +17,7 @@ export class ChaseArm {
       this.sustained=this.offset=0;
     }else if(dt>0){
       // Exact first-order response to a heading moving between two samples.
-      // At cruising speed this trails a steady turn by about 230 ms.
+      // The first stage has a 230 ms time constant at cruising speed.
       const k=rate*(1-.67*smooth((speed-1)/11))*dt;
       const ease=-Math.expm1(-k);
       // A second stage only adds travel through a sustained turn. Integrate

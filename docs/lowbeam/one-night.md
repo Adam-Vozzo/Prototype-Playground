@@ -66,7 +66,7 @@ The stock-car tests in [the summit drive](../../scripts/test-lowbeam-summit-driv
 
 The two Overlook stops each have walkable stairs. Each roof has its own visitors. [Mako](mako.md) is a trial for one character. The menu's Car meet remains a quick way to visit the crew. On Q1 the driver can ask a regular for a route and walk back to the parked car. The phone's paired runs and the rooftop navigator are separate actions.
 
-The two Tern counters and Nami tea house each let the visitor order a drink and a cigarette in either order. Verify a single ¥30 debit, unlit state after using the ashtray, both hands returning after the telescope and an empty pair of hands after getting in. The props last only for the current stop. The counter does not change the performance of the car.
+The two Tern counters and Nami tea house each let the visitor order a drink and a cigarette in either order. Press F to drink and Q to smoke, use X and LB on a controller or click the two buttons. Check the can rim or cup as it tilts, the lit tip as the left hand lifts and the exhale on return. Check a single ¥30 debit for the cigarette, no charge on repeating the gesture, the unlit state after using the ashtray, both hands returning after the telescope and an empty pair of hands after getting in. The props last only for the current stop. The counter does not change the performance of the car.
 
 The [two E9 terminals](island-tunnel.md) were reviewed from above, both carriageways and the mouths of the bores. The road test includes all four lanes. The new first-view camera for the library card is in Bay 06 with eye 2.75 metres right of the Aster, 4.3 metres behind it and 1.25 metres above the floor. The desktop still uses a 45° vertical field of view at 16:10.
 
