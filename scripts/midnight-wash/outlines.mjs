@@ -1,4 +1,4 @@
-// The outlines of every car in the mystery box, on one small sheet: ui/outlines.webp, and who's where on it, ui/outlines.json.
+// The outlines of every car at the shrine, on one small sheet: ui/outlines.webp, and who's where on it, ui/outlines.json.
 //   node scripts/midnight-wash/outlines.mjs      after the portraits (portraits.mjs runs it by itself); needs the dev server and Python with Pillow
 // The box shows all of them at once, as shadows, so it mustn't fetch a full picture of each.
 import { execFileSync } from 'node:child_process';
