@@ -67,8 +67,13 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  const testing=import.meta.env.MODE!=='production';
  let world=createWorld(street,profile,opt);
  let handset=displayPhone(world.renderer,host);
- const stage=intro.querySelector('[data-startup]')?.firstChild;
- if(stage)stage.textContent='Warming lights';
+ const stage=intro.querySelector('[data-startup]');
+ function advanceOpening(name:string,fraction:number){
+   if(!stage||signal.aborted)return;
+   if(stage.textContent!==name)stage.textContent=name;
+   intro.style.setProperty('--loaded',String(fraction));
+ }
+ advanceOpening('Warming lights',.08);
  let openingFrame=true;
  host.inert=true;
  const audio=soundtrack(opt,signal);
@@ -876,6 +881,7 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  }
  function reveal(){
    if(!openingFrame)return;
+   advanceOpening('Ready',1);
    openingFrame=false;host.inert=false;intro.classList.add('lb-depart');
    if(!feet&&page==='home')welcome(panel,true);
    if(!opt.motion)intro.remove();
@@ -1032,19 +1038,26 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    frame=requestAnimationFrame(tick);
  }
  if(!lobby){
-   if(stage)stage.textContent='Opening Bay 06';
    opening=true;
    const current=world;
-   void world.prepareNetwork().then(()=>{
+   const compiling=(fraction:number)=>advanceOpening(fraction===1?'Opening Bay 06':'Loading the expressway',.11+.49*fraction);
+   compiling(0);
+   void world.prepareNetwork(compiling).then(async()=>{
      if(signal.aborted||current!==world||locked)return;
-     opening=false;
      race('cruise',0,false,false,'garage');
+     if(feet){
+       advanceOpening('Lighting Bay 06',.69);
+       await current.render(drive,0,false,false,undefined,false,undefined,true,false,feet);
+       if(signal.aborted||current!==world||locked)return;
+       advanceOpening('Opening Bay 06',.94);
+     }
+     opening=false;
      roll();
    }).catch(error=>{
      if(signal.aborted||current!==world||locked)return;
      opening=false;
      console.error(error);
-     enter(true);note('Workshop unavailable. Choose Free roam to retry.');roll();
+     leaveDeck();enter(true);note('Workshop unavailable. Choose Free roam to retry.');roll();
    });
  }else if(import.meta.env.MODE==='test'&&!params.has('preload'))roll();
  else void world.prepare(drive).then(roll,roll);

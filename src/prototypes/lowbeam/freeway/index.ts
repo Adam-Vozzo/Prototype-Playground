@@ -33,8 +33,14 @@ import type { TrafficCar } from './traffic/index.ts';
 import { Journey } from './journey.ts';
 import { openMap } from './map/index.ts';
 
-export async function prepareFreeway(){
-  await Promise.all([prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),prepareStations(),prepareWorkshop(),prepareOverlook(),prepareWaysides(),preparePlazas()]);
+export async function prepareFreeway(progress?:(fraction:number)=>void){
+  const jobs=[prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),
+    prepareStations(),prepareWorkshop(),prepareOverlook(),prepareWaysides(),preparePlazas()];
+  let complete=0;
+  await Promise.all(jobs.map(async job=>{
+    await job;
+    progress?.(++complete/jobs.length);
+  }));
 }
 
 export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T.Texture}){

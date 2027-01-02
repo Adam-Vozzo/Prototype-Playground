@@ -1,5 +1,5 @@
 import {industrial} from '../surface/plan.ts';
-import {Yard,steel,paint,stone,nickel,tar,iron,lit,opal,milk,sides} from '../waysides/joinery.ts';
+import {Yard,steel,paint,stone,nickel,tar,iron,lit,milk,sides} from '../waysides/joinery.ts';
 import {grade,rim,centre,position,type Cut} from './survey.ts';
 import {serial,title,vent} from './plates.ts';
 import {sideFront} from './earth.ts';

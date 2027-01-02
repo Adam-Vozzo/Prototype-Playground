@@ -136,13 +136,13 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  }
  let network:ReturnType<typeof import('./freeway/index.ts').createFreeway>|undefined;
  let networkJob:Promise<void>|undefined;
- function prepareNetwork(){
+ function prepareNetwork(progress?:(fraction:number)=>void){
    return networkJob??=(async()=>{
      const begin=performance.now();
      const district=await import('./freeway/index.ts');
      setup.freewayImport=Math.round(performance.now()-begin);
      const assets=performance.now();
-     await district.prepareFreeway();
+     await district.prepareFreeway(progress);
      if(cancelled)return;
      setup.freewayAssets=Math.round(performance.now()-assets);
      const assemble=performance.now();
@@ -493,7 +493,10 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    let dashboard=0;
    if(motorway){
      dashboard=motorway.update(d,view,opt,dt,rear,chaseX,chaseBack,orbit);
-     if(!preload)motorway.shadows(renderer,view,d,quality,hero.root);
+     // Submit the visible program set together, while the loading image
+     // is still compositing. No focus, shadow atlas or gameplay tick yet.
+     if(preload)return film.prepare(arena,view);
+     motorway.shadows(renderer,view,d,quality,hero.root);
    }else if(slope){
      dashboard=slope.update(d,view,opt);
      slope.weather(d,dt,view,opt);
