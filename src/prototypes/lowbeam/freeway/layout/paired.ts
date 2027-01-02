@@ -16,7 +16,9 @@ function offset(link:Link,atStart:boolean){
   const paired=(atStart?link.prev:link.next).length===1;
   // Keep 13 m over the inside crossing. Where a short link joins two
   // flyovers, the two vertical easements can share a shallow saddle.
-  const length=paired?468:332;
+  // Short trunks between a merge and a fork meet at grade in their
+  // middle third. Preserve the full lift at the two flying junctions.
+  const length=paired?468:Math.min(332,.413*link.length);
   // Both halves of Old Customs pass below the south-channel expressway.
   const low=atStart?(link.id===11||link.id===12):link.id===10;
   return {r:near.r,paired,length,level:low?-14.3:14.3};

@@ -1,3 +1,4 @@
+import { shared as opening, centreLine } from '../layout/returns.ts';
 import type { Link } from '../layout/index.ts';
 import { fuelSite, placeSite, vergeWidth } from '../service-sites.ts';
 import { enclosed, stand, workshop } from '../visit.ts';
@@ -71,12 +72,13 @@ export function deckPlan(road: Link, links: readonly Link[]) {
     for (let i = 0; i <= n; i++) {
       const s = length * (side === 1 ? i : n - i) / n;
       const half = road.half(s), extra = side < 0 ? vergeWidth(id, s) : 0;
-      const p = road.at(s, side * (half + extra));
+      const cross = side === 1 && opening(id, s);
+      const p = road.at(s, cross ? centreLine : side * (half + extra));
       if (i || side === -1) pavement.lineTo(p.x, p.z);
       else pavement.moveTo(p.x, p.z);
 
       const shared = (s < 57 && side === start) || (length - s < 57 && side === end);
-      const path = shared ? divider : road.tunnel(s) ? tunnel : edges;
+      const path = shared || cross ? divider : road.tunnel(s) ? tunnel : edges;
       if (previous === path) path.lineTo(p.x, p.z);
       else {
         previous?.lineTo(p.x, p.z);

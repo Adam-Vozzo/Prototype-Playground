@@ -106,7 +106,7 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
       }
       if(opacity<.003)continue;
       v.link.tangent(station,tangent);
-      dummy.rotation.set(Math.asin(tangent.y),Math.atan2(-tangent.x,-tangent.z)-v.indicator*.052,0,'YXZ');
+      dummy.rotation.set(Math.asin(tangent.y),Math.atan2(-tangent.x,-tangent.z)-v.indicator*.052-(v.kick??0)*.033,(v.kick??0)*.013,'YXZ');
       dummy.updateMatrix();
       let item=cars.get(v);
       if(!item){

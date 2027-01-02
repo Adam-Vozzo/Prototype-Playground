@@ -9,7 +9,7 @@ import { clamp } from './route.ts';
 // Discrete events (gears, doors, impacts, GPS) still belong to the live run.
 const channels=['s','x','yaw','pitch','roll','steer','lateral','speed','clock',
   'revs','brake','gas','push','boostEnvelope','boostKick','rivalS','rivalX',
-  'rivalSpeed','rivalSteer','rivalBrake'] as const;
+  'rivalSpeed','rivalSteer','rivalBrake','tyreDrift'] as const;
 const lateralIndex=channels.indexOf('lateral'),speedIndex=channels.indexOf('speed');
 const offset=Symbol('secondsBehind');
 type Frame=Drive & {[offset]:number};

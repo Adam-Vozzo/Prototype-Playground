@@ -1,3 +1,4 @@
+import { centreLine, type Opening } from '../layout/returns.ts';
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
 import { allLinks, type Link } from '../layout/index.ts';
@@ -5,7 +6,7 @@ import { placeSite, vergeWidth } from '../service-sites.ts';
 import { divider, plan, roofLights, type Field } from './plan.ts';
 import { frameCount } from './atlas.ts';
 
-export type Span = {link:Link; a:number; b:number; steps:number; indoor:boolean; station?:number; bay?:boolean};
+export type Span = {link:Link; a:number; b:number; steps:number; indoor:boolean; opening?:Opening; station?:number; bay?:boolean};
 
 // Road, girder and barrier all use the same station breaks at each LOD.
 // Skipping a row only on the barrier exposes daylight on a tight bend.
@@ -38,7 +39,7 @@ export function paving(slots:number,field:Field) {
   const p=new T.Vector3(), left=new T.Vector3(), right=new T.Vector3(), colour=new T.Color();
   let used=0;
   function fill(slot:number, span:Span, frames:Frame[]) {
-    const {link,a,b,steps,station,bay}=span, {entry,exit,runs}=plan(link);
+    const {link,a,b,steps,station,bay,opening}=span, {entry,exit,runs}=plan(link);
     const bore=span.indoor?runs.find(t=>t.indoor&&a>=t.start&&b<=t.end):undefined;
     const place=bay?placeSite(link.id):undefined;
     const roof=place?.kind==='garage'||place?.kind==='meet';
@@ -82,9 +83,11 @@ export function paving(slots:number,field:Field) {
         gap=left.distanceTo(right)*.5;
       }
       for (let k=-2;k<=2;k++) {
-        const x=half*k*.5;
+        const x=k===2&&opening?centreLine+.019:half*k*.5;
         p.copy(f.p).addScaledVector(f.r,x);
-        if (station!==undefined) write(f,p,s,x,half,s-station,bay?8:6,cover,extra);
+        if (opening&&k>0) write(f,p,s,x,half,station!==undefined?s-station:d,station!==undefined?bay?8:6:code,
+          cover,256+s-opening.start);
+        else if (station!==undefined) write(f,p,s,x,half,s-station,bay?8:6,cover,extra);
         else write(f,p,s,x,half,d,code,cover,gap);
       }
       if (station!==undefined) {
@@ -118,7 +121,7 @@ export function paving(slots:number,field:Field) {
       const indices:number[]=[],girder:number[]=[];
       // Keep both halves of the shared throat at the same resolution,
       // even when the two tile centres fall on different sides of a cut.
-      if (throat) step=1;
+      if (throat||opening) step=1;
       for (let j=0;j<steps;j+=step) {
         const next=Math.min(j+step,steps);
         const t=start+j*row,q=start+next*row;

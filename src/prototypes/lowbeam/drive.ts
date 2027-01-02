@@ -1,5 +1,6 @@
 import { cloneBuild, finish, models, type Car, type Contents } from './chassis.ts';
 import type { Journey } from './freeway/journey.ts';
+import { trafficImpact } from './freeway/impact.ts';
 import { direction, backUp } from './reverse.ts';
 import { advance } from './handling.ts';
 import { Rotors } from './rotors.ts';
@@ -65,7 +66,7 @@ export const upgrades = [
 ];
 export type Motorist={
  id:number; s:number; x:number; lane:number; speed:number; cruise:number; kind:number;
- paint:number; brake:number; wide:number; long:number; touched:number; plan:number; indicator:number;
+ paint:number; brake:number; wide:number; long:number; touched:number; plan:number; indicator:number; kick?:number; shove?:number;
 };
 const fleetPaint=[0xdbdbce,0xb6bcc6,0x394454,0x3a393c,0x843833,0x344742,0x242632,0x7e8188,0xd7d4c4,0x294067];
 export const FIXED=1/120;
@@ -80,8 +81,19 @@ export class Drive {
   freeway?:Journey;
   get road(){return this.freeway??this.rally?.road??route;}
   get width(){return this.freeway?.half??this.rally?.road.half??HALF;}
-  get leftLimit(){return (this.freeway?.left??-this.width)+1.02;}
-  get rightLimit(){return (this.freeway?.right??this.width)-1.02;}
+  // Rounded bumper corners. The flank presented to a barrier becomes
+  // nearly a wheelbase wider when the driver swings across the lanes.
+  get span(){
+    if(!this.freeway)return 1.02;
+    const {nose,half}=models[this.car];
+    const broadside=Math.abs(Math.sin(this.yaw));
+    const width=.28+(half-.23)*Math.abs(Math.cos(this.yaw))+(nose-.28)*broadside;
+    // Keep the same rounded flank during a glancing scrape. Otherwise the
+    // corner grows into the rail faster than the tyres can separate from it.
+    return 1.02+Math.max(0,width-1.02)*smooth((broadside-.22)/.32);
+  }
+  get leftLimit(){return (this.freeway?.left??-this.width)+this.span;}
+  get rightLimit(){return (this.freeway?.right??this.width)-this.span;}
   pair?:Pair;
   id:number;
   profile:Profile;
@@ -97,8 +109,24 @@ export class Drive {
   reverse=false;selector=0;
   boostEnvelope=0;boostKick=0;boostLock=0;
   get signedSpeed(){return this.reverse?-this.speed:this.speed;}
+  // Slip and heading are independent. asin(lateral / speed) loses the
+  // sign of forward motion halfway around a hairpin or a three-point turn.
+  tyreDrift=0;
+  get roadSpeed(){return this.signedSpeed*Math.cos(this.tyreDrift-this.yaw);}
+  get rack(){
+    // More lock for parking and turning around. Same command drives the
+    // contact patches, rolling phases, visible spindles and steering wheel.
+    return this.steer*(.33+(this.freeway?.275*(1-smooth((this.speed-3)/7)):0));
+  }
+  deflect(){
+    if(!this.freeway||this.reverse)return;
+    if(this.speed<.05){this.tyreDrift=0;return;}
+    const side=Math.asin(clamp(this.lateral/this.speed,-1,1));
+    const drift=this.yaw+(this.roadSpeed<0?Math.PI-side:side);
+    this.tyreDrift=clamp(Math.atan2(Math.sin(drift),Math.cos(drift)),-1.4,1.4);
+  }
   resetDynamics(){
-    this.selector=this.boostEnvelope=this.boostKick=this.boostLock=0;
+    this.tyreDrift=this.selector=this.boostEnvelope=this.boostKick=this.boostLock=0;
     this.steerVelocity=this.rollRate=this.pitchRate=this.frontSlip=this.rearSlip=0;
   }
   speed=0; lateral=0; yaw=0; steer=0; grip=1; revs=920; gear=1;
@@ -261,6 +289,14 @@ export class Drive {
   // flanks. Resolve the contact in track space before moving to the next tick.
   // A velocity-only response lets the faster car tunnel through slow traffic.
   private contact(v:Motorist|null,dz:number){
+    if(this.freeway&&v){
+      if(dz>v.long+models[this.car].nose&&dz<33&&Math.abs(this.x-v.x)<1.7&&this.roadSpeed>23)
+        this.inDraft=Math.max(this.inDraft,1-dz/42);
+      const hit=trafficImpact(this,v,dz);
+      if(!hit)return false;
+      if(hit.closing>1.55)this.hit(clamp(.112+hit.closing*.025,.15,1),hit.side,hit.nose);
+      return true;
+    }
     const x=v?v.x:this.rivalX, speed=v?v.speed:this.rivalSpeed;
     const {half,nose}=models[this.car];
     const side=this.x-x, extent=half+(v?v.wide:.88), reach=nose+(v?v.long:2.17);
@@ -481,13 +517,14 @@ export class Drive {
     if(this.x<low||this.x>high) {
       const n=this.x<low?-1:1;
       const tip=this.freeway?.impact(n)??0;
-      const taper=n<0?this.freeway?.apronSlope(this.reverse)??0:0;
+      const backwards=this.roadSpeed<0;
+      const taper=n<0?this.freeway?.apronSlope(backwards)??0:0;
       const slope=tip+taper;
       const forward=Math.sqrt(Math.max(0,this.speed**2-this.lateral**2));
       const normal=Math.max(0,(n*this.lateral+forward*slope)/Math.sqrt(1+slope*slope));
       const scrape=this.scrape>0;
       const previous=this.side===-n && scrape;
-      const pressing=input.steer*n*(this.reverse?-1:1)>.18;
+      const pressing=input.steer*n*(backwards?-1:1)>.18;
       this.x=n<0?low:high;
       // Resolve the normal impulse at the rail. A shallow kiss deflects the
       // nose, while a square hit sheds the velocity directed into the wall.
@@ -523,26 +560,28 @@ export class Drive {
       const bounce=Math.min(this.speed*.31,normal*restitution,4.2);
       // A narrowing edge has a forward tangent of its own. Separating
       // along it avoids dragging a straight car sideways down the taper.
-      const heading=(this.reverse?-n:n)*(Math.atan(taper)+Math.asin(bounce/Math.max(.01,this.speed)));
+      const heading=(backwards?-n:n)*(Math.atan(taper)+Math.asin(bounce/Math.max(.01,this.speed)))
+        +(this.freeway&&this.reverse!==backwards?Math.PI:0);
       this.lateral=taper?-this.signedSpeed*Math.sin(heading):-n*bounce;
       // The tyre velocity changes on contact. The body has angular
       // inertia. A frictional impulse through the leading axle starts
       // a rotation, it cannot instantly align the car with the rebound.
-      const delta=heading-this.yaw;
+      const delta=this.freeway?Math.atan2(Math.sin(heading-this.yaw),Math.cos(heading-this.yaw)):heading-this.yaw;
       const leverage=1-smooth((approach-30)/25);
       const spin=Math.min(1.35,normal*(previous?5.4:.24+.12*leverage+taper*1.65),Math.abs(delta)*(previous?29:4.6+4.4*leverage));
       const rate=spin*Math.sign(delta);
       this.yaw+=rate*dt*.5;
       this.yawRate=clamp(this.yawRate*.24-rate,-1.5,1.5);
+      this.deflect();
     }
     this.freeway?.traffic(this,dt);
     for(const v of this.vehicles){
       const d=this.road.distance(v.s,this.s);
       if(Math.abs(d)>44)continue;
-      if(this.contact(v,d))v.touched=1.6;
+      if(this.contact(v,d)){v.touched=1.6;this.deflect();}
       // Pay out once both bumpers clear. Sideswiping a car cannot start a chain.
       const end=d+v.long+body.nose;
-      if(end<0 && end+(this.speed-v.speed)*dt>=0)this.pass(end,this.x-v.x,v);
+      if(end<0 && end+(this.roadSpeed-v.speed)*dt>=0)this.pass(end,this.x-v.x,v);
     }
     if(this.mode==='duel')this.contact(null,route.distance(this.rivalS,this.s));
     this.freeway?.endStep(this,before,dt);

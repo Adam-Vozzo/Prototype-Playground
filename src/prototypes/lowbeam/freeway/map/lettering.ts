@@ -2,6 +2,7 @@ import type { Link } from '../layout/index.ts';
 import { carriagewaySpacing } from '../layout/paired.ts';
 import type { Navigation, Place } from '../navigation.ts';
 import { vergeWidth } from '../service-sites.ts';
+import type { signPlan } from './pins.ts';
 import { mint, yellow } from './print.ts';
 import { clamp, project, streetScale, type Point, type Route, type Survey, type View } from './survey.ts';
 
@@ -83,11 +84,14 @@ function highwayShield(c: Ink, code: string, x: number, y: number) {
  * also fills the intermediate cells up to its neighbour. */
 function occupancy(view: View, map: Survey, route?: Route) {
   const detail = streetScale(view);
-  const step = 5, stride = Math.ceil(view.width / step);
-  const mask = new Uint8Array(stride * Math.ceil(view.height / step));
+  // Align the coverage grid to world coordinates, even on fractional pans.
+  const step = 5, stride = Math.ceil(view.width / step) + 1;
+  const ox = ((view.x * view.scale - view.width / 2) % step + step) % step;
+  const oy = ((view.z * view.scale - view.height / 2) % step + step) % step;
+  const mask = new Uint8Array(stride * (Math.ceil(view.height / step) + 1));
   const mark = (x: number, y: number, value: number) => {
     if (x >= 0 && x < view.width && y >= 0 && y < view.height)
-      mask[Math.floor(y / step) * stride + Math.floor(x / step)] |= value;
+      mask[Math.floor((y + oy) / step) * stride + Math.floor((x + ox) / step)] |= value;
   };
   const divisions = Math.max(1, Math.ceil(view.scale * 18 / step));
   for (const { points, road } of map.visible(view)) {
@@ -118,10 +122,10 @@ function occupancy(view: View, map: Survey, route?: Route) {
   }
   const margin = detail ? Math.ceil(view.scale * 5) : 0;
   return (b: Box, bits = 7) => {
-    const l = Math.max(0, Math.floor((b.x - b.w / 2 - margin) / step));
-    const r = Math.min(stride - 1, Math.floor((b.x + b.w / 2 + margin) / step));
-    const top = Math.max(0, Math.floor((b.y - b.h / 2 - margin) / step));
-    const bottom = Math.floor((b.y + b.h / 2 + margin) / step);
+    const l = Math.max(0, Math.floor((b.x + ox - b.w / 2 - margin) / step));
+    const r = Math.min(stride - 1, Math.floor((b.x + ox + b.w / 2 + margin) / step));
+    const top = Math.max(0, Math.floor((b.y + oy - b.h / 2 - margin) / step));
+    const bottom = Math.floor((b.y + oy + b.h / 2 + margin) / step);
     for (let j = top; j <= bottom; j++) for (let i = l; i <= r; i++) {
       if (mask[j * stride + i] & bits) return true;
     }
@@ -157,7 +161,7 @@ function arrows(c: Ink, road: Link, view: View, route: Route | undefined, boxes:
 /** Set priorities in device-independent pixels. A marker displaced to save
  * a crowded junction gets a leader back to its exact measured milepost. */
 export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route: Route | undefined,
-                         markers: Marker[], driver: Driver, reserved: Box[], hover?: Place) {
+                         markers: ReturnType<ReturnType<typeof signPlan<Marker>>>, driver: Driver, reserved: Box[], hover?: Place) {
   const { width, height, scale } = view;
   const detail = streetScale(view);
   const small = width < 525 || height < 430;
@@ -167,10 +171,9 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
   const fits = (b: Box) => b.x >= b.w / 2 && b.x <= width - b.w / 2 && b.y >= b.h / 2 && b.y <= height - b.h / 2;
   const free = (b: Box) => fits(b) && !boxes.some(q => inside(b, q));
   const occupied = occupancy(view, map, route);
-  // Reserve the destination name before ordinary pins fill the junction.
-  // Paint it after their leaders and dots. A hover never moves another pin.
+  // Captions cannot displace their own hit target or any other sign.
   const captions: (Box & { title: string; colour: string })[] = [];
-  let hovered: Screen | undefined;
+  let picked: Screen | undefined, hovered: Screen | undefined;
   const letter = '700 ' + (small ? '12' : '14') + 'px Lowbeam, sans-serif';
   function caption(place: Place, at: Screen, colour: string) {
     const title = place.name.toUpperCase();
@@ -188,56 +191,37 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
       return;
     }
   }
-  // Trips are sorted by driving distance. Keep the nearest pump legible
-  // without giving all the stations precedence over meets or rest stops.
-  const pump = markers.find(m => m.place.kind === 'fuel')?.place;
-  const priority = (p: Place) => p.id === selected?.id ? 0 : p.id === nav.target?.id ? 1 : p === pump ? 2 : 3;
-  const ordered = [...markers].sort((a, b) => priority(a.place) - priority(b.place));
-  for (const { place, anchor, button } of ordered) {
-    const p = project(anchor, view);
-    const primary = priority(place) < 2;
-    let at: Screen | undefined, best = Infinity;
-    // Never hide the route out from underneath the car. Prefer an open
-    // verge to a pin sitting over a fork, especially on a phone.
-    if (p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height) {
-      const d = primary ? 46 : 44;
-      const f = detail && nav.links[place.link].tangent(place.s);
-      // On the enlarged chart lead the sign out to the driver's left.
-      // Keep the door, stop box and opposing carriageway unobstructed.
-      const offsets = f ? [[f.z, -f.x], ...compass] : compass;
-      for (const r of detail ? [34, 46, 65, 82] : [0, 26, 34, 46, 65, 82]) {
-        if (r >= best || (!primary && r > (small ? 35 : 50))) break;
-        for (const [dx, dy] of offsets) {
-          const box = { x: p.x + dx * r, y: p.y + dy * r, w: d, h: d };
-          if (!free(box)) continue;
-          const body = detail ? box : { ...box, w: small ? 28 : 35, h: small ? 28 : 35 };
-          const score = r + (occupied(body, 4) ? 60 : 0) + (occupied(body, 2) ? 44 : 0)
-            + (r && occupied(body) ? detail ? 70 : 19 : 0);
-          if (score < best) { at = box; best = score; }
-          if (!r) break;
-        }
+  for (const { pin: { place, button }, p, at, alpha } of markers) {
+    const primary = place.id === selected?.id || place.id === nav.target?.id;
+    const box = { ...at, w: 44, h: 44 };
+    const show = alpha > .01 && fits(box) && !reserved.some(q => inside(box, q));
+    button.hidden = !show;
+    if (!show) {
+      if (p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height) {
+        c.beginPath(); c.arc(p.x, p.y, primary ? 5 : 3.3, 0, 2 * Math.PI);
+        c.fillStyle = primary ? mint : '#e2ebf3'; c.strokeStyle = dark; c.lineWidth = 1.5; c.fill(); c.stroke();
       }
-      if (!at) {
-        c.beginPath(); c.arc(p.x, p.y, 3.3, 0, 2 * Math.PI);
-        c.fillStyle = '#e2ebf3'; c.strokeStyle = dark; c.lineWidth = 1.5; c.fill(); c.stroke();
-      }
+      continue;
     }
-    button.hidden = !at;
-    if (!at) continue;
-    boxes.push({ ...at, w: 44, h: 44 });
-    if (place.id === selected?.id) caption(place, at, mint);
+    boxes.push(box);
+    if (place.id === selected?.id) picked = at;
     else if (place.id === hover?.id) hovered = at;
-    button.style.transform = 'translate(' + Math.round(at.x) + 'px,' + Math.round(at.y) + 'px)';
-    if (at.x !== p.x || at.y !== p.y) {
+    button.style.transform = 'translate(' + at.x + 'px,' + at.y + 'px)';
+    button.style.opacity = String(alpha);
+    button.style.pointerEvents = alpha < .55 ? 'none' : '';
+    if (Math.hypot(at.x - p.x, at.y - p.y) > 3) {
+      c.globalAlpha = alpha;
       c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(at.x, at.y);
       c.lineWidth = 3; c.strokeStyle = dark; c.stroke();
       c.strokeStyle = primary ? mint : '#c2cedd'; c.lineWidth = 1.2; c.stroke();
       c.beginPath(); c.arc(p.x, p.y, primary ? 4 : 3, 0, 2 * Math.PI);
       c.fillStyle = primary ? mint : '#e2ebf3'; c.fill();
       c.lineWidth = 1.5; c.strokeStyle = dark; c.stroke();
+      c.globalAlpha = 1;
     }
   }
 
+  if (selected && picked) caption(selected, picked, mint);
   if (hover && hovered) caption(hover, hovered, '#fff8eb');
   c.textAlign = 'center';
   c.textBaseline = 'middle';
@@ -298,19 +282,11 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
 
   const shields = new Map<string, Screen[]>();
   const tracks = map.visible(view).filter(t => t.reachable);
-  if (scale > .034) for (const { road, points } of tracks) {
-    // Use positions on the visible span. The centre of a long causeway can
-    // be several screens away when a driver is inspecting a single fork.
-    let start = 0, end = road.length;
-    if (scale > .115) {
-      const visible = points.filter(p => Math.abs(p.x - view.x) * scale < width * .5 &&
-        Math.abs(p.z - view.z) * scale < height * .5);
-      if (!visible.length) continue;
-      start = visible[0].s;
-      end = visible[visible.length - 1].s;
-    }
-    if (scale * (end - start) < 67) continue;
-    const label = scale > .115 && (end - start) * scale > 162;
+  if (scale > .034) for (const { road } of tracks) {
+    // Use fixed mileposts. The midpoint of the *visible* road can drift
+    // along its length by hundreds of metres while the glass is moving.
+    if (scale * road.length < 67) continue;
+    const label = scale > .115 && road.length * scale > 162;
     // Basin Wall and Quay Line both carry Q1. Distinguish their names
     // at the fork without repeating a shield for the opposite direction.
     const key = detail && label ? road.code + ' ' + road.name : road.code;
@@ -319,31 +295,37 @@ export function annotate(c: Ink, view: View, map: Survey, nav: Navigation, route
     const w = 38 + (label ? c.measureText(road.name).width + 8 : 0);
     // Put the left branch's name to its left and the right one's to
     // its right. The list of arms is already in driving order.
-    const arms = start < road.length - end ? nav.links[road.prev[0]].next : nav.links[road.next[0]].prev;
-    const outside = arms[1] === road.id ? 1 : -1;
-    shield: for (const side of detail ? [outside, -outside] : [0]) for (const t of [.36, .65, .21, .79, .5]) {
-      const s = start + t * (end - start);
-      const at = project(road.at(s), view);
-      if (side) {
-        const { r } = road.frame(s);
-        const outer = side < 0 ? vergeWidth(road.id, s) : carriagewaySpacing;
-        const margin = 12 + (road.half(s) + outer) * scale
-          + Math.abs(r.x) * w / 2 + Math.abs(r.z) * 14.5;
-        at.x += side * r.x * margin;
-        at.y += side * r.z * margin;
+    const repeats = Math.max(1, 2 ** Math.floor(Math.log2(road.length * scale / 280)));
+    for (let index = 0; index < repeats; index++) {
+      const t = (index + .5) / repeats;
+      const arms = t < .5 ? nav.links[road.prev[0]].next : nav.links[road.next[0]].prev;
+      const outside = arms[1] === road.id ? 1 : -1;
+      const s = t * road.length;
+      const centre = project(road.at(s), view);
+      if (centre.x < -120 || centre.x > width + 120 || centre.y < -120 || centre.y > height + 120) continue;
+      for (const side of detail ? [outside, -outside] : [0]) {
+      const at = { ...centre };
+        if (side) {
+          const { r } = road.frame(s);
+          const outer = side < 0 ? vergeWidth(road.id, s) : carriagewaySpacing;
+          const margin = 12 + (road.half(s) + outer) * scale
+            + Math.abs(r.x) * w / 2 + Math.abs(r.z) * 14.5;
+          at.x += side * r.x * margin;
+          at.y += side * r.z * margin;
+        }
+        const box = { ...at, w, h: 29 };
+        if (!free(box) || occupied(box, detail ? 7 : route?.pieces.has(road.id) ? 4 : 6)) continue;
+        if (list.some(p => Math.hypot(p.x - at.x, p.y - at.y) < (detail ? 320 : 230))) continue;
+        boxes.push(box);
+        list.push(at);
+        shields.set(key, list);
+        if (label) {
+          c.fillStyle = '#0a1220f2'; c.fillRect(at.x - w / 2, at.y - 11, w, 23);
+          c.fillStyle = '#d7e6fa'; c.fillText(road.name, at.x + 17, at.y + 1);
+        }
+        highwayShield(c, road.code, at.x + (38 - w) / 2, at.y);
+        break;
       }
-      const box = { ...at, w, h: 29 };
-      if (!free(box) || occupied(box, detail ? 7 : route?.pieces.has(road.id) ? 4 : 6)) continue;
-      if (list.some(p => Math.hypot(p.x - at.x, p.y - at.y) < (detail ? 320 : 230))) continue;
-      boxes.push(box);
-      list.push(at);
-      shields.set(key, list);
-      if (label) {
-        c.fillStyle = '#0a1220f2'; c.fillRect(at.x - w / 2, at.y - 11, w, 23);
-        c.fillStyle = '#d7e6fa'; c.fillText(road.name, at.x + 17, at.y + 1);
-      }
-      highwayShield(c, road.code, at.x + (38 - w) / 2, at.y);
-      break shield;
     }
   }
   if (!detail) {

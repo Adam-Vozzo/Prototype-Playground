@@ -187,7 +187,9 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  let course:Drive['road']=route;
  function follow(d:Drive,dt:number,park:boolean,rear:boolean){
    const route=course;
-   const left=d.leftLimit-.04,right=d.rightLimit+.04;
+   const left=d.leftLimit-.04;
+   // The chase arm can cross the paint before the rear tyres do.
+   const right=d.freeway?.openMedian?15.3:d.rightLimit+.04;
    const s=d.s,x=d.x,t=d.clock,aspect=camera.aspect;
    const speed=clamp(d.speed/80,0,1.2);
    const fast=smooth((d.speed-39)/41);
@@ -199,7 +201,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    // positioning the chase camera, but it must never turn the driver's head.
    const rotation=hero.root.rotation;
    const courseYaw=Math.asin(clamp((d.reverse?-1:1)*d.lateral/Math.max(.1,d.speed),-.92,.92));
-   const facing=d.yaw*.74-courseYaw*.26;
+   const facing=d.freeway?d.yaw-.26*d.tyreDrift:d.yaw*.74-courseYaw*.26;
    const ground=route.frame(s);
    const pose=opt.cam;
    chaseBack=0;
@@ -213,7 +215,10 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    }
    else if(camera.view?.enabled)camera.clearViewOffset();
    if(lastDrive!==d){bodyFollow=facing;clearance=0;lastDrive=d;}
-   bodyFollow=damp(bodyFollow,facing,spec['cam.follow'],dt);
+   // Damp in the nearest angular interval. A change of carriageway
+    // exchanges the sign of both road axes without turning the car.
+    if(Math.abs(bodyFollow-facing)>Math.PI*.8)bodyFollow=facing;
+    bodyFollow=damp(bodyFollow,facing,spec['cam.follow'],dt);
    if(d.freeway?.servicing){
      // Face the physical centre dispenser. Follow its local up axis even
      // on a grade so each interactive label stays on its mounting plate.
@@ -245,7 +250,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      chaseX=clamp(x-Math.sin(bodyFollow)*chaseBack-ground.curve*chaseBack*chaseBack*.5,left,right);
      route.at(s+chaseBack*Math.cos(bodyFollow),chaseX,2.19+wide*.74,camera.position);
      // Look along the rear axle's heading, including when backing across a lane.
-     const level=route.at(s-13.2,x,-.72,tmp).y;
+     const level=route.at(s-13.2*Math.cos(bodyFollow),x,-.72,tmp).y;
      target.set(0,0,13.2).applyAxisAngle(yAxis,rotation.y-d.yaw+bodyFollow).add(hero.root.position);
      target.y=level;
      camera.fov=56+wide*21+speed*spec['cam.surge']*.68*opt.motion;
@@ -273,7 +278,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      const sight=near?14:15.8;
      // The road supplies the vertical sight line. Horizontal aiming uses the
      // car alone, with just enough lag to show steering and tyre slip.
-     const up=route.at(s+sight,x,near?.52:.18,tmp).y;
+     const up=route.at(s+sight*Math.cos(bodyFollow),x,near?.52:.18,tmp).y;
      target.set(0,0,-sight).applyAxisAngle(yAxis,rotation.y-d.yaw+bodyFollow).add(hero.root.position);
      target.y=up;
      camera.fov=(near?58:spec['cam.fov'])+wide*20+(speed*spec['cam.surge']+fast*3.9+pressure*5.4+2.8*pulse)*opt.motion;
@@ -293,7 +298,9 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  function poseCar(obj:T.Group,s:number,x:number,yaw:number,roll:number,pitch:number){
    course.at(s,x,.009,obj.position);
    const k=travelScale(roll,pitch);
-   course.tangent(s,tmp);obj.rotation.set(Math.asin(tmp.y)+pitch*k,Math.atan2(-tmp.x,-tmp.z)+yaw,roll*k,'YXZ');
+   course.tangent(s,tmp);
+    const slope=Math.asin(tmp.y);
+    obj.rotation.set(slope*Math.cos(yaw)+pitch*k,Math.atan2(-tmp.x,-tmp.z)+yaw,slope*Math.sin(yaw)+roll*k,'YXZ');
  }
  let elevation=.165,zoom=7.45,install=-1,installTime=0;
  const stops=[
@@ -425,10 +432,10 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    hero.setWet(opt.wet,!park&&opt.motion>.2?d.clock:0,course.tunnel(s));
    // Positive to the driver's right. Look through a turn even when the
    // hands are applying opposite lock or the rear steps out.
-   course.tangent(s+clamp(d.speed*.36,10,18),tmp);
-   const heading=hero.root.rotation.y+Math.atan2(tmp.x,-tmp.z);
+   course.tangent(s+clamp(d.speed*.36,10,18)*Math.cos(d.yaw),tmp);
+   const heading=hero.root.rotation.y+Math.atan2(tmp.x,-tmp.z)+(Math.cos(d.yaw)<0?Math.PI:0);
    const lookRad=clamp(Math.atan2(Math.sin(heading),Math.cos(heading)),-.55,.55);
-   hero.update(dt,d.speed,d.steer*.33,d.brake,d.gas,d.pitch*travelScale(d.roll,d.pitch),
+   hero.update(dt,d.speed,d.rack,d.brake,d.gas,d.pitch*travelScale(d.roll,d.pitch),
      park?0:photo?.shutter??(dt>0?opt.motion:0),park?undefined:d.angles,park?undefined:lookRad);
    rival.root.visible=showcase||(!park&&d.mode==='duel'&&Math.abs(d.rivalS-s)<450);
    if(showcase)poseCar(rival.root,s,d.x,0,0,0);

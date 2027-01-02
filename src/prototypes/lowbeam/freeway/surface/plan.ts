@@ -1,3 +1,4 @@
+import { shared } from '../layout/returns.ts';
 import * as T from 'three';
 import { allLinks, links, type Link } from '../layout/index.ts';
 import { fuelSite, vergeWidth, placeSite } from '../service-sites.ts';
@@ -107,6 +108,7 @@ export function plan(link:Link):Plan {
       if (entry && s<divider+1) post=-entry;
       if (exit && link.length-s<divider+1) post=-exit;
       if ((site && Math.abs(s-site.s)<=52) || (stop && Math.abs(s-stop.s)<=54)) post=1;
+      if (shared(link.id,s,-2)) post=-1;
       const color=new T.Color(temperature(link,indoor,s,i));
       for (const side of sides) {
         if (!indoor && post!==side) continue;

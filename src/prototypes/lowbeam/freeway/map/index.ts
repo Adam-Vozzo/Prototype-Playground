@@ -9,7 +9,7 @@ import { chart } from './chart.ts';
 import { controls } from './controls.ts';
 import { connectDial, encoder, keyLights, nameplate } from './fascia.ts';
 import { marquee } from './marquee.ts';
-import { destination, distance, firstTurn, type Trip } from './survey.ts';
+import { approach, destination, distance, firstTurn, type Trip } from './survey.ts';
 import css from './style.css?inline';
 
 type Options = { x: number; yaw?: number; units: number; touch: boolean; pad: boolean };
@@ -68,7 +68,7 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
   // Compare pumps by their shortest drive from here, even with another
   // route active. A station just behind the car can be a full loop away.
   const trips: Trip[] = nav.places.map(place => place.kind !== 'fuel' && place.id === nav.target?.id && nav.path.length
-    ? { place, path: nav.path, distance: nav.remaining }
+    ? { place, path: nav.path, steps: nav.steps, distance: nav.remaining }
     : { place, ...nav.preview(place) }).sort((a, b) => a.distance - b.distance);
   const nearest = trips.find(t => t.place.kind === 'fuel' && t.path.length && Number.isFinite(t.distance));
   // Keep the order stable as the car moves. From All, one step left
@@ -107,7 +107,8 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     pin.addEventListener('pointerleave', () => map.highlight());
     pin.toggleAttribute('data-gps', place.id === nav.target?.id);
     stage.append(pin);
-    const anchor = destination(nav.links[place.link], place);
+    const end = approach(trip);
+    const anchor = destination(nav.links[end.link], end);
     return { place, anchor, button: pin };
   });
   const label = h('strong'), counter = h('span');
@@ -303,7 +304,8 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     location.textContent = road.code + ' · ' + road.district;
     if (fuel) fuel.toggleAttribute('data-active', nearest === selection);
     const fork = firstTurn(nav, selection);
-    if (fork) turn.replaceChildren(icon(fork.left ? ArrowUpLeft : ArrowUpRight, 22),
+    if (fork?.turn) turn.replaceChildren(h('strong', {}, '↷  U-turn'), 'at the median', h('span', {}, fmt(fork.ahead)));
+    else if (fork) turn.replaceChildren(icon(fork.left ? ArrowUpLeft : ArrowUpRight, 22),
       h('strong', {}, fork.left ? 'Left' : 'Right'), h('b', {}, fork.road.code), fork.road.name, h('span', {}, fmt(fork.ahead)));
     else turn.replaceChildren(icon(ArrowUp, 19), set.disabled ? 'Choose another destination' : 'Stay on ' + nav.link.name);
     reveal();

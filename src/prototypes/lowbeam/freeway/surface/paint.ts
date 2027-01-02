@@ -198,6 +198,16 @@ void main(){
       inside=smoothstep(0.,.64,lane.x);
     }
   }
+  // An ochre broken line instead of the concrete gutter. The first
+  // stripe and studs lead past the impact shoe on both carriageways.
+  bool sharedLane=lane.x>200. && x>3.8 && !apron;
+  if(sharedLane){
+    inside=1.;
+    float run=lane.x-256.;
+    yellow=strip(x-5.48,.072+chip,px.x)*strip(cell(run-1.4,6.),1.58,px.y);
+    line=max(yellow,strip(x-4.367,.068+chip,px.x)*strip(cell(run-1.3,4.),.78,px.y));
+    line=max(line,strip(cell(run+x,2.25),.35,px.y+px.x)*smoothstep(4.36,4.54,x)*(1.-smoothstep(6.,10.,run)));
+  }
   float bank=(1.-inside)*(1.-smoothstep(.16,.73,edge))*(apron?1.:step(roles,3.5));
   // Dark sawn outlines around occasional repairs. Keep them in the
   // rolling strip and clear of the hatch, joints and concrete aprons.
@@ -260,7 +270,7 @@ void main(){
     vec3 spec=streaks(reflect(-view,up),up,slope,water,breakup);
     rgb+=spec*(.045+.828*water)*damp*(1.-.66*line-.69*joint-.38*infill)*(1.-smoothstep(52.,93.,dist));
   }
-  float pin=strip(edge-.557,.047,px.x)*strip(cell(s-2.,9.),.084,px.y);
+  float pin=strip(edge-(sharedLane?-.52:.557),.047,px.x)*strip(cell(s-2.,9.),.084,px.y);
   float twin=step(1.5,roles)*step(roles,3.5);
   float centreShift=sign(code)*twin*(1.-smoothstep(120.,176.,d))*max(0.,width-.53);
   float pins=through?1.:mix(smoothstep(48.,52.,d),smoothstep(118.,132.,d),twin);

@@ -69,8 +69,11 @@ export function chart(links:readonly Link[],places:Navigation['places']){
     let left=reach*1.5;
     c.beginPath();
     for(let i=0;i<nav.path.length&&left>0;i++){
-      const {link,points}=tracks[nav.path[i]],from=i===0?nav.s:0;
-      const to=Math.min(i===nav.path.length-1?nav.target.s:link.length,from+left);
+      const part=nav.steps?.[i];
+      const track=tracks[nav.path[i]];
+      if(!track)continue;
+      const {link,points}=track,from=i===0?nav.s:part?.from??0;
+      const to=Math.min(part?.to??(i===nav.path.length-1?nav.target.s:link.length),from+left);
       if(to<=from)continue;
       link.at(from,0,0,point);c.moveTo(point.x,point.z);
       for(let j=Math.floor(from/step)+1;j*step<to;j++)c.lineTo(points[2*j],points[2*j+1]);

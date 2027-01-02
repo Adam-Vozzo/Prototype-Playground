@@ -47,7 +47,7 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
   const marker=stock('Reflective eyes',road.delineator(),24,247);
   const upright=stock('Fence posts',road.screenPost(),17,315);
   const louvres=stock('Freight screens',road.baffle(),16,315);
-  const caps=stock('Median end plates',road.railEnd(),1,362);
+  const caps=stock('Median end plates',road.railEnd(),2,362);
   const top=stock('Fence returns',road.screenHead(),16,315);
   const wire=stock('Woven wire',road.screen(),16,315,0,finishes.wire);
   const mast=stock('Galvanised lanterns',road.lantern(),6,159);
@@ -102,7 +102,7 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       atlas.write(row,link,s,f);
       if (j===steps) continue;
       for (const side of sides) {
-        if (side===inside) continue;
+        if (side===inside || side===1 && tile.opening) continue;
         const low=side>0&&tile.median;
         put(low?median:barrier,row,side,row+1);
         if (inside || j%2===0) put(low?curb:middle,row,side,inside?row+1:Math.min(row+2,base+steps));
@@ -146,6 +146,10 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
         if (a===run.start) put(collar,base,side);
         if (b===run.end) put(collar,base+steps,side,base+steps,-1);
       }
+    }
+    if (tile.opening) {
+      if (a===tile.opening.start) put(caps,base,1,base,1);
+      if (b===tile.opening.end) put(caps,base+steps,1,base+steps,-1);
     }
     if (inside) {
       const face=atStart?base+steps:base;
