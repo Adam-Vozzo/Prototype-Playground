@@ -23,7 +23,7 @@ export const STYLES: Record<string, Style> = {
   nagare: { body: 'suisei', look: {} }, // STAND-IN
   kage: { body: 'kitsune', look: {} }, // STAND-IN
   akuma: { body: 'raijin', look: {} }, // STAND-IN
-  kujira: { body: 'raijin', look: {} }, // STAND-IN
+  kujira: { body: 'kujira', look: { paint: [0.008, 0.061, 0.02] } },
   kirin: { body: 'hachi', look: {} }, // STAND-IN
   hayate: { body: 'hachi', look: {} }, // STAND-IN
   hien: { body: 'hachi', look: {} }, // STAND-IN

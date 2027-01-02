@@ -22,7 +22,7 @@ here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../
 
 def one(cid):
     t = time.time(); c = importlib.import_module(cid if cid in HERO else 'saloons' if cid in FOUR else 'people' if cid == 'people' else 'traffic').build(*([] if cid in HERO else [cid]))
-    if cid in HERO + FOUR: c['info']['seat'] = [round(v, 3) for v in parts.SEAT]; c = tuck(cid, c); c['groups']['body'] = (seal(c['groups']['body'][0]), True); c['groups'].update(fitout(cid, c)); c = wreck(cid, trinkets(cid, c) if cid in YOURS else c)
+    if cid in HERO + FOUR: c['info']['seat'] = [round(v, 3) for v in parts.SEAT]; c = tuck(cid, c); c['groups']['body'] = (seal(c['groups']['body'][0]), True); c['groups'].update(fitout(cid, c)); c = wreck(cid, trinkets(cid, c) if cid in YOURS else c); c = getattr(importlib.import_module(cid if cid in HERO else 'saloons'), 'dress', lambda c: c)(c)
     fine = dict() if cid in HERO + FOUR + ['people'] else dict(dist=.026, bend=42, edge=.014, passes=16) if cid in ('truck', 'deko', 'bus') else dict(dist=.006, bend=14, edge=.004, passes=12) if cid == 'police' else dict(dist=.010, bend=18, edge=.008, passes=12)     # the patrol car is looked at harder than the rest
     if 'bumper' in c['groups']:     # thinned as one with the body, so the seam between them keeps the same corners on both sides
         b, m = c['groups']['body'][0], c['groups']['bumper'][0]; s = slim(seal(Soup(np.concatenate([b.P, m.P]), np.concatenate([b.N, m.N]), [*b.tag, *(t + '|b' for t in m.tag)])), **fine); mine = np.array([t.endswith('|b') for t in s.tag])
