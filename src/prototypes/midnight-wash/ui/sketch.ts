@@ -60,6 +60,8 @@ export function carSketch(id: string, paint: Rgb, width: number, part: 'all' | '
 
 // ───────── the car on the dashboard ─────────
 
+/** The sticker's paint, before anything's knocked off it: half the work, and always the same. */
+let wash: HTMLCanvasElement | null = null, washFor = '';
 /**
  * Your car, painted on paper and cut out. The paint is how much of it is left: knocks wash it off from the tail forwards, down to bare primer,
  * and leave marks that stay until it's mended, at the same steps as on the model in cars/: scratches at 80%, a dent at 60, tape, a cracked window and a
@@ -77,7 +79,8 @@ export function carSticker(c: HTMLCanvasElement, id: string, paint: Rgb, width: 
   x.lineJoin = x.lineCap = 'round'; x.strokeStyle = 'rgba(20,18,40,.9)'; x.lineWidth = 23 * k; shape(); x.stroke(); x.save(); x.shadowColor = 'rgba(14,12,22,.6)'; x.shadowBlur = 5 * dpr; x.shadowOffsetY = 1.5 * dpr; x.strokeStyle = low ? '#f0694a' : '#fbf4e2'; x.fillStyle = '#fbf4e2'; x.lineWidth = 15 * k; shape(); x.stroke(); x.restore(); x.fillStyle = body < 0.985 ? '#aaa4ba' : '#fbf4e2'; shape(); x.fill();
   // The wash, with a wet edge where it stops.
   const [p, g] = sheet(W, H);
-  const src = carSketch(id, paint, (460 / 496 / 0.92) * width, 'wash'), sk = (src.width * 0.92) / 460; g.drawImage(src, W / 2 - src.width / 2, Y(0) - (src.height - 12 * sk));
+  const which = [id, paint, width, dpr].join(); if (washFor !== which) { washFor = which; wash = carSketch(id, paint, (460 / 496 / 0.92) * width, 'wash'); }
+  const src = wash!, sk = (src.width * 0.92) / 460; g.drawImage(src, W / 2 - src.width / 2, Y(0) - (src.height - 12 * sk));
   const from = X(S.l + 4), to = X(-4), edge = from + (to - from) * (1 - body), r = new Rng(41), n = wobble(r, 13 * k), m = wobble(r, 46 * k), at = (y: number): number => edge + (m(y) * 15 + n(y) * 4) * k;
   if (body < 0.985) {
     g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(-5, -5); for (let y = -5; y <= H + 5; y += 2) g.lineTo(at(y), y); g.lineTo(-5, H + 5); g.closePath(); g.fill();

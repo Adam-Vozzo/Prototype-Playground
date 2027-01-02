@@ -72,6 +72,21 @@ export const moundHeight = (out: number): number => (out < 4 ? 10.5 : out < 16 ?
 
 /** Inner loop: another expressway passes over (h > 0) or under. */
 export interface Crossing { s: number; /** Its direction relative to ours. */ angle: number; /** Height of its deck above our road. */ h: number; /** Half its width. */ half: number }
+/** How far it's drawn each way from where it meets ours. */
+export const REACH = 132;
+/** A point of it in the world: t metres along, o to its right, h over our road where they meet. And which way it heads there. */
+export function crossing(leg: Leg, x: Crossing): { at(t: number, o: number, h: number): [number, number, number]; heading(t: number): number } {
+  const { x: X, y, z: Z, heading } = leg.at(x.s), a = heading + x.angle, bend = new Rng(Math.round(x.s * 31) ^ leg.spec.seed).range(-1, 1) / 900, turned = (t: number): number => a + bend * t * 2;
+  return { heading: turned, at: (t, o, h) => { const g = turned(t), u = a + bend * t; return [X + Math.sin(u) * t + Math.cos(g) * o, y + h + (Math.abs(t) / REACH) ** 2 * (x.h > 0 ? 1.4 : -1.2), Z - Math.cos(u) * t + Math.sin(g) * o]; } };
+}
+/** How high the road is that a thing of radius r would stand in at p: in its lanes, or the ones coming the other way. Null if it's in nobody's. */
+export function inRoad(roads: readonly Leg[], near: number, p: readonly number[], r: number): number | null {
+  for (const l of roads) for (let s = Math.max(0, near - 200); s < Math.min(l.length, near + 200); s += 4) {
+    const f = l.at(s), dx = p[0]! - f.x, dz = p[2]! - f.z, sin = Math.sin(f.heading), cos = Math.cos(f.heading); if (Math.abs(dx * sin - dz * cos) > 2.4) continue;
+    const d = dx * cos + dz * sin, { half, y } = f; if (Math.abs(d) < half + verge(l, s, d < 0 ? -1 : 1) + r) return y;
+  }
+  return null;
+}
 const cache = new WeakMap<Leg, Crossing[]>();
 export function crossings(leg: Leg): Crossing[] {
   let out = cache.get(leg);
@@ -84,6 +99,8 @@ export function crossings(leg: Leg): Crossing[] {
     const over = rng.chance(0.72);
     out.push({ s, angle: rng.sign() * rng.range(0.75, 1.45), h: over ? rng.range(7.6, 9.4) : -rng.range(6.5, 7.5), half: rng.range(4.2, 5.4) });
   }
+  // Just after a fork the other way out may be right at the height of its deck: no crossing there.
+  const other = leg.twin; if (other) cache.set(leg, (out = out.filter((x) => { const q = crossing(leg, x); for (let t = -REACH; t <= REACH; t += 6) { const p = q.at(t, 0, x.h), y = inRoad([other], x.s, p, x.half); if (y !== null && p[1] + 1 > y && p[1] - 1.5 < y + 5) return false; } return true; })));
   return out;
 }
 

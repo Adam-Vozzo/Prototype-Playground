@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import type { CarId, CarState, Rgb, TrafficCar, TrafficKind } from '../core/types';
 import type { CatSpot } from './cat';
 import { Hero } from './hero';
+import { artHere, fetchArt } from './liveries';
 import { info, load, need } from './load';
 import { styleOf } from './looks';
 import { lampsOf, Traffic } from './traffic';
 
 /** How somebody's car looks. Only `id` is needed; anything unknown falls back to something sensible. */
-export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb; /** Graphics over the paint (cars/liveries.ts). */ livery?: string; /** Let them follow a moment after the car, so making it holds nothing up. */ later?: boolean;
+export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb; /** Graphics over the paint (cars/liveries.ts). */ livery?: string;
   /** Whose it is, when it's a rival's: gives it their own body, colours and trimmings (cars/looks.ts). `id` is used if they have none. */ who?: string;
   /** Things bolted on that show. */ parts?: readonly string[]; rims?: Rgb; /** Who's at the wheel (PEOPLE in cars/looks.ts), or null for nobody. Theirs, or you. */ driver?: string | null; /** Trim stripes and small painted parts. */ stripe?: Rgb }
 /** Part ids that change how a car looks; any others are ignored. wing: a tall one on posts. dice: on the mirror. pods: rally lamps on the nose. snorkel: up the pillar. cage: a hoop behind the seats. telescope: on the back seat (hachi only). gloves, scarf: on the driver. soba / fish / moon: whose van it is (hako only). */
@@ -38,6 +39,8 @@ export interface CarModel {
   thump?(power: number): void;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
   readonly points: { tail: THREE.Vector3[]; head: THREE.Vector3[]; exhaust: THREE.Vector3[]; tyres: THREE.Vector3[] };
+  /** Its graphics, if it wears any: `slowly` while nobody can see it, and whether all of them are on the graphics card. */
+  readonly art?: { slowly: boolean; readonly sent: boolean } | null;
   dispose(): void;
 }
 /** Everything on the road that isn't you or a rival. */
@@ -51,10 +54,10 @@ export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where
 
 /** Loads whatever the models need. Awaited once before the title shows. `on` hears how much has come, 0 to 1. */
 export const loadCars = (on?: (share: number) => void): Promise<void> => load(on);
-/** A car out of the shrine comes in a file of its own: wait for this before makeCar(), or you get Hachi's shape. Never fails; false if it couldn't be had. */
-export const fetchCar = (look: Pick<CarLook, 'id' | 'who'>): Promise<boolean> => need(styleOf(look.who, look.id).body).then(() => true, () => false);
+/** A car out of the shrine comes in a file of its own: wait for this before makeCar(), or you get Hachi's shape. Its graphics come with it, if it wears any; without them it's in its plain colour. Never fails; false if the car couldn't be had. */
+export const fetchCar = (look: Pick<CarLook, 'id' | 'who' | 'livery'>): Promise<boolean> => Promise.all([need(styleOf(look.who, look.id).body).then(() => true, () => false), Promise.race([fetchArt(look.id, look.livery), new Promise((r) => { setTimeout(r, 6000); })])]).then(([car]) => car);
 /** It's all here already. */
-export const carHere = (look: Pick<CarLook, 'id' | 'who'>): boolean => !!info(styleOf(look.who, look.id).body);
+export const carHere = (look: Pick<CarLook, 'id' | 'who' | 'livery'>): boolean => !!info(styleOf(look.who, look.id).body) && artHere(look.id, look.livery);
 export const makeCar = (look: CarLook): CarModel => new Hero(look);
 /** Where a traffic car's lamps are: [x, y, z] of the right-hand one from the middle of the car on the road, nose towards -z, on the face of the lens; the left one is at -x. For whoever draws their glow: each kind, and each body within a kind, has them somewhere else. Allocates nothing. */
 export const trafficLamps = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => lampsOf(kind, tint);

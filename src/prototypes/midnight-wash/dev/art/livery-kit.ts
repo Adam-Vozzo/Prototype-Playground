@@ -3,7 +3,7 @@ import { curve, type Ink, type Pen, type Pt } from './pen';
 
 /** What every set of graphics is made with (livery-art.ts, livery-famous.ts): the colours on the bench, and the marks that turn up on more than one car. */
 export type Draw = (p: Pen, f: Fit) => void;
-export interface Design { /** One picture right round each half of the car, in the side's metres (Livery.round): it's drawn first, and the others go over it. */ round?: Draw; side?: Draw; top?: Draw; tail?: Draw; nose?: Draw; /** How much of its colour shines by itself. */ glow?: number; /** Only its very brightest colours do (one channel all the way up): little lamps, windows, neon. */ lamps?: boolean }
+export interface Design { /** One picture right round each half of the car, in the side's metres (Livery.round): it's drawn first, and the others go over it. */ round?: Draw; side?: Draw; top?: Draw; tail?: Draw; nose?: Draw; /** No drops beside the washes: a uniform, a sign. */ neat?: boolean; /** How much of its colour shines by itself. */ glow?: number; /** Only its very brightest colours do (one channel all the way up): little lamps, windows, neon. */ lamps?: boolean }
 export const INK = '#1b1730', WHITE = '#faf6ea', CREAM = '#f3e7c6', RED = '#d6361f', CORAL = '#ef6b47', GOLD = '#dfa23a', BRONZE = '#a8692a', YELLOW = '#f6c634', INDIGO = '#26336d', SEA = '#2c6ca6', SKY = '#8fc4d6', FOAM = '#eef3ea', TEAL = '#17908a', ROSE = '#c8336a', GREEN = '#1c5a45';
 export const { PI, cos, sin, min, max } = Math, TAU = PI * 2;
 /** `n` numbers from `a` to `b`. */
