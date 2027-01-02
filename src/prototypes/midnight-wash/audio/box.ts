@@ -25,7 +25,7 @@ export class BoxSound {
       case 'pay': M.shot('cassette', { gain: 0.5, out }); M.shot('blow', { gain: 0.16, rate: 1.3, out }); M.dim(0.5, 0.3); M.open(900, 0, 0.5); break;
       case 'coin': M.shot('peg', { gain: 0.34, rate: 0.8 + 0.4 * n, out }); break;
       case 'hang': M.shot('peg', { gain: 0.5, rate: 0.7, out }); M.shot('creak', { gain: 0.4, out }); M.shot('taiko', { take: 1, gain: 0.45, out }); break;
-      case 'tight': M.shot('creak', { gain: 0.6, rate: 1.5, out }); M.shot('taiko', { take: 0, gain: 0.55, out }); M.dim(0.22, 0.5); M.open(420, 0, 0.5); break;
+      case 'tight': M.shot('creak', { gain: 0.6, rate: 1.5, out }); M.shot('taiko', { take: 0, gain: 0.4, out }); M.dim(0.22, 0.5); M.open(420, 0, 0.5); break;
       case 'start': M.shot('riser', { gain: 0.24, rate: n || 1, out }); break;
       // Louder and higher as it slows: each one might be the last.
       case 'tick': M.shot('peg', { gain: 0.2 + 0.5 * n, rate: 0.92 + 0.3 * n, pan: (Math.random() - 0.5) * 0.3, out }); break;
