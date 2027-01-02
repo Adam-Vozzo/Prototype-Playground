@@ -20,7 +20,7 @@ import { partSketch } from './things';
 export const shortName = (n: string): string => (/^(Madam|Mr|DJ) /.test(n) ? n : n.split(' ')[0]!);
 export const KIND: Record<LegKind, { icon: IconNode; word: string }> = {
   cruise: { icon: Moon, word: 'Quiet road' }, duel: { icon: Flag, word: 'Race' }, courier: { icon: Package, word: 'Delivery' },
-  patrol: { icon: Siren, word: 'Police' }, parking: { icon: CircleParking, word: 'Shop' }, boss: { icon: Crown, word: 'Boss race' },
+  patrol: { icon: Siren, word: 'Police' }, parking: { icon: CircleParking, word: 'Rest area' }, boss: { icon: Crown, word: 'Boss race' },
 };
 /** What sort of place it is, at a glance: the docks, the city, the mountain, the sea. */
 export const PLACE: Record<PlaceId, IconNode> = { bayshore: Ship, inner: Building2, touge: Mountain, coast: Waves };
@@ -94,7 +94,7 @@ export class Hud {
     this.pedals?.update(dt); this.race(dt); this.behind(dt); this.jobs(dt); this.roads(); this.teach(dt, mode);
     if (this.bannerFor > 0) { this.bannerFor -= dt; flag(this.banner, 'off', this.bannerFor <= 0); }
     // Near misses pay beside the car, where you're already looking; the more in a row, the bigger it's written.
-    for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You lost the police.', icon(Siren, 22), text('span', '', 'You lost the police')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
+    for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You got away from the police.', icon(Siren, 22), text('span', '', 'You got away')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
     if (this.nearFor > 0) { this.nearFor -= dt; flag(this.near, 'off', this.nearFor <= 0); }
     // What you have is always there: it's half of which road to take.
     if (this.cashWas !== run.cash) { if (this.cashWas >= 0 && run.cash > this.cashWas) restart(this.purse.node, 'paid'); this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
@@ -109,7 +109,7 @@ export class Hud {
     if (c.body < this.bodyWas - 1) restart(this.body, 'hit'); else if (c.body > this.bodyWas + 2) restart(this.body, 'mend'); this.bodyWas = c.body;
     const low = c.body < max * 0.28, pc = c.body > 0 ? Math.max(1, Math.round((c.body / max) * 100)) : 0; flag(this.body, 'low', low); flag(this.share, 'low', low);
     if (pc !== this.shareWas) { this.shareWas = pc; this.share.textContent = `${pc}%`; }
-    const say = Math.ceil(c.body); if (say !== this.bodySaid) { this.bodySaid = say; this.body.setAttribute('aria-label', `Body ${say} of ${Math.round(max)}`); }
+    const say = Math.ceil(c.body); if (say !== this.bodySaid) { this.bodySaid = say; this.body.setAttribute('aria-label', `Condition ${pc}%`); }
     // Heat: only once it's worth knowing.
     if (!this.dabs.length) { this.dabs = Array.from({ length: 8 }, (_, i) => { const d = h('i'); d.style.setProperty('--i', String(i / 7)); return d; }); this.heat.append(...this.dabs); }
     flag(this.heat, 'off', c.heat < limit * 0.6 && !c.cooked); flag(this.heat, 'cooked', c.cooked); this.dabs.forEach((d, i) => flag(d, 'on', c.cooked || c.heat / limit > (i + 0.35) / 8));
@@ -173,25 +173,25 @@ export class Hud {
       // Caught at 1, away at 0: near it's how long they've had you, far it's how nearly they've given up.
       const at = (L.caught / 100) * (1 - L.lost), was = this.copAt; this.copAt = damp(was, at, 0.12, dt); this.cop.style.transform = `translateX(${(this.copAt * 100).toFixed(1)}%)`;
       const away = L.lost > 0.02 || (this.jobSaid === 'away' ? at <= was + 0.004 : at < was - 0.02), words = at > 0.72 ? 'hot' : away ? 'away' : 'near';
-      if (words !== this.jobSaid) { this.jobSaid = words; this.jobName.textContent = words === 'hot' ? 'Nearly caught!' : words === 'away' ? 'Losing the police' : 'Police chasing you'; flag(this.job, 'away', words === 'away'); flag(this.job, 'hot', words === 'hot'); }
+      if (words !== this.jobSaid) { this.jobSaid = words; this.jobName.textContent = words === 'hot' ? 'Nearly caught!' : words === 'away' ? 'Getting away' : 'Police chasing you'; flag(this.job, 'away', words === 'away'); flag(this.job, 'hot', words === 'hot'); }
       say = `${this.jobName.textContent} ${Math.round(at * 10) * 10}% of the way to being caught`;
     } else { const v = sim.cargo.health / 100; say = `Parcel ${Math.round(v * 10) * 10}%`; fill(this.jobFill, v); }
     if (this.job.ariaLabel !== say) this.job.ariaLabel = say;
   }
 
-  /** Which place each side goes to, and what for: from the first gantry on, two kilometres out. Said in full as it comes up and again for the last stretch; small in between, and while you're racing. */
+  /** Which place each side goes to, and what for: from the first gantry on, two kilometres out. Said in full as it comes up and again for the last stretch; small in between, while you're racing, and on a short screen while there's a banner under them. */
   private told = false; private forkAt = 0;
   private roads(): void {
     const { sim, run } = this.game, L = sim.leg, left = L.length - sim.car.s, fork = L.next.length > 1, near = fork && left < ROADS.from, up = near && left > 78;
     if (near && !this.told) { this.told = true; this.live.textContent = L.next.map((n, i) => { const w = run.worth(n.spec); return `${i ? 'Right' : 'Left'}: ${placeName(n.spec)}, ${w.what}, ${w.get}.`; }).join(' '); } else if (!near) this.told = false;
     if (up && !this.fork) { this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.forkAt = left; this.slot.append(this.fork); }
     else if (!up && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
-    if (this.fork) { flag(this.fork, 'small', left > ROADS.full && (sim.duel.on || left < this.forkAt - ROADS.say)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
+    if (this.fork) { flag(this.fork, 'small', (left > ROADS.full && (sim.duel.on || left < this.forkAt - ROADS.say)) || (this.bannerFor > 0 && innerHeight <= 480)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
   }
   private road(s: LegSpec, i: number): HTMLElement {
     const who = s.rival && rivalById(s.rival), pay = s.kind === 'courier' ? this.game.run.worth(s).pay : '';
-    const sky = s.weather.rain > 0.2 ? icon(CloudRain, 16) : inFog(s) && icon(CloudFog, 16), what = s.kind === 'boss' && who ? `Boss: ${shortName(who.name)}` : pay || KIND[s.kind].word;
-    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(i ? ArrowRight : ArrowLeft, 22), el('mw-road-in', el('mw-road-at', icon(PLACE[s.place], 18), text('b', '', placeName(s)), sky), el('mw-road-for', who ? rivalSeal(who, 20) : icon(KIND[s.kind].icon, 16), pay && text('span', 'mw-wide-only', 'Delivery,'), text('span', '', what))));
+    const sky = s.weather.rain > 0.2 ? icon(CloudRain, 16) : inFog(s) && icon(CloudFog, 16);
+    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(i ? ArrowRight : ArrowLeft, 22), el('mw-road-in', el('mw-road-at', icon(PLACE[s.place], 18), text('b', '', placeName(s)), sky), el('mw-road-for', who ? rivalSeal(who, 20) : icon(KIND[s.kind].icon, 16), text('span', '', KIND[s.kind].word), pay && text('b', 'mw-wide-only', pay))));
   }
 
   private note(t: string, bad = false): void { const n = el(`mw-note${bad ? ' is-bad' : ''}`, t); this.notes.replaceChildren(n); setTimeout(() => { n.classList.add('off'); setTimeout(() => n.remove(), 260); }, 2400); }
