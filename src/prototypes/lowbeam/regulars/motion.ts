@@ -19,7 +19,7 @@ function stance(r:Rig){
  // Half-stance, toe stagger and hip counter-rotation. Tetsu braces his
  // weight between the cars. Kei's free foot points down the ramp.
  const [loaded,free,back,front,open,rock,shift,tilt]=[
-  [143,153,-29,75,.37,.102,57,.077],
+  [131,135,-13,48,.175,.053,16,.029],
   [178,214,-47,62,.32,.077,45,.049],
   [129,151,-61,164,.54,.21,67,.092],
   [153,144,-35,110,.41,.15,68,.098],
@@ -74,7 +74,7 @@ export function motion(root:T.Group,mesh:T.SkinnedMesh,r:Rig){
  const listen=radio?listeningHand(r):undefined;
  const keys=poses[c.id];
  const [speed,phase,rate,twistRest,incline,cock,scan]=[
-  [1,0,3,.075,.027,-.045,.27],
+  [1,0,3,.043,.018,-.045,.27],
   [.966,1.21,3,-.079,.043,.021,.21],
   [1.076,2.83,4,.129,.079,-.081,.36],
   [1.045,4.24,4,-.143,.013,.096,.29],
@@ -192,8 +192,8 @@ export function motion(root:T.Group,mesh:T.SkinnedMesh,r:Rig){
     // Carry the wave's phase into an interrupted movement. Resetting
     // it on a wager would snap the fingers back to the start of a wave.
     const flick=waveAge<1.55?sin((waveAge-.41)*(carry?18:rain?10:13))*greet:0;
-    const clearLoop=c.id===0?.046*max(0,-lookX):0;
-    poseJoint(upper,0,.014*sway+clearLoop,race?0:.018*breath,0);
+    const clearLoop=c.id===0?.038*max(0,-lookX):0;
+    poseJoint(upper,0,(c.id===0?.006:.014)*sway+clearLoop,race?0:.018*breath,0);
     poseJoint(lower,1,0,0,flick*.045);
     poseJoint(palm,2,0,0,flick*(rain?.13:.22));
    }else if(rain){
@@ -213,9 +213,11 @@ export function motion(root:T.Group,mesh:T.SkinnedMesh,r:Rig){
     armAngle(lower,s,lerp(-.86,-.02,ease(0,.92,free)),lerp(.64,.31,free)+.14*arc,.22);
     armAngle(palm,s,lerp(-1.08,-.04,ease(0,.93,free)),lerp(.29,.24,free),lerp(1.06,.11,free));
    }else{
-    armAngle(upper,s,.246+.015*beat2,-.115+.017*sway,.02);
-    armAngle(lower,s,-.02,.281,.14);
-    armAngle(palm,s,-.068,.135,.16);
+    // The hem moves with the hips while the watch follows the ribs.
+    const release=.035*max(0,-lookX)+.071*busy;
+    armAngle(upper,s,.27+.009*beat2+release,-.081+.017*sway,.02);
+    armAngle(lower,s,.02,.388,.072);
+    armAngle(palm,s,.046,.208,.158);
    }
    b[a.arm].quaternion.copy(upper);
    b[a.elbow].quaternion.copy(upper).invert().multiply(lower);

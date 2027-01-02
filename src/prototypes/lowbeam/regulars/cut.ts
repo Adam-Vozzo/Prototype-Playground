@@ -2,6 +2,9 @@
 // wearer's left, not the camera's, and +Z is the toe of a forward shoe.
 export const hipY=906, kneeY=495, footY=91, chestY=1180, shoulderY=1404;
 export const neckY=1440, jawY=1480, eyeY=1572, upper=287, lower=245;
+// The pilot's dropped shoulder and shorter reach define the armhole in
+// both the pattern and the skeleton. Keep its wrist crease under the watch band.
+export const makoBlock={shoulder:119,shoulderY:1367,upper:252,lower:217};
 export type Cut = {
  id:number; name:string; scale:number; shoulder:number; hip:number; stock:number;
  jaw:number; face:number; nose:number; eyeTilt:number; brow:number; support:number;
@@ -11,7 +14,7 @@ export type Cut = {
 };
 export const cast:Cut[]=[
  {
-  id:0,name:'Mako',scale:1,shoulder:143,hip:101,stock:1,
+  id:0,name:'Mako',scale:1,shoulder:makoBlock.shoulder,hip:97,stock:1,
   jaw:.95,face:1,nose:.98,eyeTilt:2.8,brow:1,support:-1,
   skin:0xf6b87d,lip:0xbf6355,hair:0x622129,light:0xa54134,iris:0x856b47,
   shell:0xcb4722,yoke:0x292739,tape:0xffe4b8,lining:0x90261b,pants:0x393749,stitch:0xd9ba97,

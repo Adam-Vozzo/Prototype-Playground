@@ -1,19 +1,21 @@
 import {abs,alloy,cos,ease,knit,lerp,min,mix,nylon,PI,sides,sin,v,
  type Bind,type Pattern,type Point,type Side,type Strand} from '../pattern.ts';
 import type {Rig,Arm} from '../rig.ts';
+import {makoBlock} from '../cut.ts';
 import {trim} from './ink.ts';
 import {sleeve} from './sleeve.ts';
 
 // Half-girth controls for the folded shell below the armhole. The bottom
 // facing, gathered return and body are one continuous sheet of cloth.
+const {shoulder}=makoBlock;
 const shape=[
  [979,126,92,99,3,.46],[965,145,109,112,3,.59],[962,152,118,120,3,.78],
  [966,156,120,122,4,.93],[978,155,123,122,3,.94],[982,153,121,120,4,.63],
  [988,159,131,128,9,.78],[1002,162,132,127,13,1],[1029,151,120,118,22,.77],
  [1046,149,121,122,23,.76],[1071,154,133,126,18,1],[1094,151,132,118,9,.97],
- [1118,142,119,112,8,.93],[1143,142,116,109,16,.91],[1164,144,121,112,14,.89],
- [1195,146,136,111,7,1],[1224,148,144,110,8,1],[1258,147,144,108,6,1],
- [1280,144,141,105,4,1],[1308,143,133,104,0,1]
+ [1118,137,118,112,8,.93],[1143,134,113,105,16,.91],[1164,132,119,109,14,.89],
+ [1195,131,130,108,7,1],[1224,126,138,105,8,1],[1248,120,136,99,6,1],
+ [1264,117,133,97,4,1],[1277,shoulder,131,95,0,1]
 ];
 const depth=shape.length-1,columns=16,bands=12,divide=.5;
 const weight=(r:Rig,y:number)=>mix(r.hips,r.chest,ease(971,1178,y));
@@ -26,16 +28,17 @@ function torso(s:Side,face:Side,t:number,j:number){
  const fold=sin(phi*6+h*.012+.87*s)+.52*sin(phi*13-h*.011+s*.16);
  const angle=h*.032+2.5*t+s*.96,crease=Math.sin(4*phi+s*angle);
  const wave=.9*sin(t*5+h*.012+s*.21)+.31*crease;
- const belly=ease(969,1022,h)*ease(1308,1164,h);
+ const belly=ease(969,1022,h)*ease(1277,1164,h);
  const ridge=(6.5*fold+10*crease*sin(angle*1.96+t+s))*belly*sin(PI*t);
  const drape=slack*wave*sin(PI*t);
- return v(s*sin(phi)*(w+ridge),h+drape,face*cos(phi)*((face===1?f:b)+ridge));
+ return v(s*sin(phi)*(w+ridge),h+26*ease(1248,1071,h)+drape,face*cos(phi)*((face===1?f:b)+ridge));
 }
 function upperPoint(s:Side,face:Side,t:number,q:number){
  const foot=torso(s,face,t,depth),over=t>divide;
- const a=lerp(face===1?.35:0,PI/2,min(1,t/divide)),shoulder=2*t-1;
- const x=over?lerp(72,143,shoulder):72*sin(a);
- const y=over?1448-.74*sin(shoulder*PI)-3*shoulder:1448-(face>0?61:2)*(1-ease(0,1,t/divide));
+ const a=lerp(face===1?.35:0,PI/2,min(1,t/divide)),slope=2*t-1;
+ const x=over?lerp(67,shoulder,slope):67*sin(a);
+ // Roll the shoulder cap away from the neck before it reaches the sleeve.
+ const y=over?1432-19*slope+.9*sin(slope*PI):1432-(face>0?61:2)*(1-ease(0,1,t/divide));
  const z=over?0:cos(a)*(face>0?91:75);
  const lift=lerp(q,.5-.5*cos(PI*q),t*t);
  const fold=sin(PI*q)*sin(t*PI)*sin(12*t+2.2*q+s);
@@ -43,16 +46,16 @@ function upperPoint(s:Side,face:Side,t:number,q:number){
  const open=face>0?.67*start+.33*q*q:q*q;
  const ox=lerp(foot.x,s*x,lerp(open,q*q,ease(.01,.23,t)));
  return v(ox+s*fold*4,lerp(foot.y,y,lift),
-   lerp(foot.z,face*z,lift)+face*((81*t**2.8+4)*sin(q*PI)+6*fold));
+   lerp(foot.z,face*z,lift)+face*((74*t**2.8+4)*sin(q*PI)+6*fold));
 }
 
 export function pullover(m:Pattern,r:Rig){
  // Inner tee and throat are visible in the little V either side of the zip.
- const under=[[1290,111,90,0],[1360,99,85,0],[1394,80,74,5],[1404,72,63,6],
-  [1410,62,58,6],[1408,60,56,5],[1383,56,54,4]];
+ const under=[[1290,81,83,0],[1354,73,76,4],[1379,66,69,6],[1392,60,61,7],
+  [1397,56,55,6],[1395,54,53,5],[1372,51,52,4]];
  m.grid(24,under.length-1,(i,j)=>{
   const [h,w,d,z]=under[j],a=i*PI/12;
-  return m.put(v(w*sin(a),h-14*cos(a),d*cos(a)+z),r.cut.yoke,r.chest,knit,.65+.24*ease(1,4,j));
+  return m.put(v(w*sin(a),h-14*cos(a),d*cos(a)*(cos(a)<0?.66:1)+z),r.cut.yoke,r.chest,knit,.65+.24*ease(1,4,j));
  },false,true,'both');
  const edges:number[][][]=[[],[]];
  for(const arm of r.arms){
@@ -133,7 +136,7 @@ function collar(m:Pattern,r:Rig,face:Side,s:Side){
 
 function pull(m:Pattern,r:Rig){
  const head=upperPoint(1,1,0,.47);head.x=0;head.z+=8;
- const tail=upperPoint(1,1,0,.094);tail.x=0;tail.z+=11;
+ const tail=upperPoint(1,1,0,.19);tail.x=0;tail.z+=11;
  m.sweep([[tail,6.5,3],[head,7,3]],v(1),zipBlack,r.chest,nylon,8);
  m.sweep([[tail.clone().add(v(0,1,1)),5.5,2.6],[head.clone().add(v(0,0,1)),6,3]],v(1),
   0xc7a375,r.chest,alloy,8);
@@ -149,7 +152,7 @@ function pouch(m:Pattern,r:Rig){
  function pt(t:number,j:number){
   const [h,w,d]=rows[j],x=t*w,bulge=1-abs(t)**2;
   const fold=sin(7*t+h*.036)*sin(2*t-h*.042);
-  return v(x,992+h+6*sin(PI*t)*sin(PI*j/9),126-35*(x/122)**2+d+bulge*(14+fold*8));
+  return v(x,1018+h+6*sin(PI*t)*sin(PI*j/9),126-35*(x/122)**2+d+bulge*(14+fold*8));
  }
  m.grid(20,rows.length-1,(i,j)=>{
   const t=(i-10)/10,p=pt(t,j);

@@ -44,6 +44,48 @@ test('Mako keeps a valid shared skin and switches back to the close mesh after a
  assert.equal(g.drawRange.count,near);
 });
 
+test('Mako has a sloped shoulder line with a closed, weighted seam on both sleeves',t=>{
+ const {root,mesh,geometry:g,rig}=mako(t);
+ const p=g.attributes.position,f=g.attributes.uv1,w=g.attributes.skinWeight,b=g.attributes.skinIndex;
+ const stitched=new Map(),seams=[0,0],bind=new Vector3();
+ for(let i=0;i<p.count;i++){
+  const panel=Math.floor(8*f.getX(i));
+  if(panel!==12&&panel!==13)continue;
+  bind.fromBufferAttribute(p,i);
+  const key=bind.toArray().map(n=>Math.round(n*1000)).join(',');
+  const sig=[b.getX(i),b.getY(i),w.getX(i)];
+  const earlier=stitched.get(key);
+  if(earlier&&earlier.panel!==panel){
+   assert.deepEqual(sig,earlier.sig,'skin splits at '+key);
+   seams[+(bind.x>0)]++;
+  }else stitched.set(key,{panel,sig});
+ }
+ assert.ok(seams[0]>=24&&seams[0]===seams[1]);
+ // Orthographic front at rest. Intersect with the actual faces to avoid
+ // measuring only the nearest control ring, or the span of the bind pose.
+ const update=motion(root,mesh,rig),eye=new Vector3(0,1.57,1.8);
+ for(let i=0;i<42;i++)update(1/60,.2,eye,1,0);
+ root.updateMatrixWorld(true);mesh.skeleton.update();
+ const points=Array.from({length:p.count},(_,i)=>mesh.applyBoneTransform(i,new Vector3().fromBufferAttribute(p,i)));
+ function span(y){
+  let left=Infinity,right=-Infinity;
+  const tri=g.index.array;
+  for(let i=0;i<g.drawRange.count;i+=3){
+   for(let j=0;j<3;j++){
+    const a=points[tri[i+j]],c=points[tri[i+(j+1)%3]];
+    if((a.y<y)===(c.y<y))continue;
+    const x=a.x+(y-a.y)*(c.x-a.x)/(c.y-a.y);
+    left=Math.min(left,x);right=Math.max(right,x);
+   }
+  }
+  return right-left;
+ }
+ const neck=span(1420),shoulders=span(1385),elbows=span(1145);
+ assert.ok(shoulders>274&&shoulders<322,'shoulder width in mm '+shoulders);
+ assert.ok(neck>135&&neck<shoulders*.8,'collar should lead into a slope, width '+neck);
+ assert.ok(elbows>450&&elbows<532,'gathered sleeve width in mm '+elbows);
+});
+
 test('A greeting can turn into a wager and a win without pulling her boots off the deck', t=>{
  const {root,mesh,rig,bones}=mako(t);
  const update=motion(root,mesh,rig);

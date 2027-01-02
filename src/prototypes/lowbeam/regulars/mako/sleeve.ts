@@ -1,37 +1,39 @@
-import {shoulderY,upper} from '../cut.ts';
+import {makoBlock} from '../cut.ts';
 import {alloy,cos,ease,knit,lerp,min,mix,nylon,PI,sin,skin,v,
  type Bind,type Pattern,type Side} from '../pattern.ts';
 import {print} from '../dye.ts';
 import type {Rig,Arm} from '../rig.ts';
 import {transfer,trim} from './ink.ts';
 
+const {shoulder,shoulderY,upper,lower}=makoBlock;
+
 // Stations along the arm. Only the upper five are taut. Below the elbow
 // three reverse folds stack up against a pushed-up ribbed cuff.
 const rows=[
- [0,68.5,85,-27.5,0,.88],[16,66,84,-24,3,.95],[41,69,81,-20,3,1],
- [75,71,81,-11,3,.99],[113,75,81,-2,2,.98],[150,72,78,0,3,.97],
- [172,73,78,1,4,.93],[191,77,80,1,6,1],[209,79,80,2,8,1],
- [222,71,76,2,11,.85],[232,64,65,2,16,.50],[241,62,63,1,16,.55],
- [254,71,73,0,10,.86],[267,76,76,1,8,1],[277,73,76,4,5,.92],
- [287,66,72,2,3,.68],[296,62,66,1,7,.59],[307,69,70,3,12,.78],
- [316,72,71,7,12,.96],[329,65,69,5,11,.94],[342,55,61,0,9,.87],
- [348,52,55,-2,6,.65],[349,47,48,-1,4,.71],[355,46,47,0,3,.94],
- [367,45,44,0,3,.88],[372,42,43,0,3,.79],[371,31,33,0,2,.42],
- [365,25,29,0,1,.34]
+ [0,68,78,-22,0,.88],[14,64,77,-22,2,.95],[34,60,75,-18,2,1],
+ [60,58,73,-7,2,.99],[88,60,72,-1,2,.98],[111,62,71,2,3,.97],
+ [137,67,73,2,4,.93],[155,69,80,2,5,1],[168,74,83,3,6,1],
+ [183,65,71,2,9,.85],[191,58,64,1,12,.50],[198,56,60,1,12,.55],
+ [208,65,72,0,9,.86],[219,71,77,1,7,1],[229,67,73,4,5,.92],
+ [238,63,67,2,3,.68],[244,59,62,1,5,.59],[253,61,71,3,9,.78],
+ [261,63,72,6,10,.96],[272,59,66,5,9,.94],[279,52,57,0,7,.87],
+ [284,49,51,-2,5,.65],[286,44,46,-1,3,.71],[292,43,44,0,2,.94],
+ [304,42,41,0,3,.88],[310,39,40,0,3,.79],[309,29,31,0,2,.42],
+ [303,24,27,0,1,.34]
 ];
 
 function panel(s:Side,x:number,ry:number,rz:number,offset:number,wrinkle:number,a:number){
- const wrinkleZone=ease(66,181,x)*ease(349,324,x);
+ const wrinkleZone=ease(55,151,x)*ease(285,267,x);
  const seam=sin(a*3+s+.011*x)*cos(4*a-.009*x);
  const turn=wrinkle*(1.12*sin(2*a+s+.027*x)+.81*cos(a-.019*x));
  const dart=sin(a*3+.041*x+s)*sin(.061*x+.8*sin(a)+.38*cos(a));
  const d=(5*seam+12*dart)*wrinkleZone;
- return v(s*(x-20*ease(160,368,x)+turn+143),shoulderY+offset-(ry+d)*cos(a),(rz+d)*sin(a));
+ return v(s*(x-17*ease(130,306,x)+turn+shoulder),shoulderY+offset-(ry+d)*cos(a),(rz+d)*sin(a));
 }
 export function sleeve(m:Pattern,r:Rig,a:Arm,ends:number[][]){
  const {s}=a;
  const weight=(x:number,q:number):Bind=>{
-  if(x<100)return mix(a.shoulder,a.arm,lerp(.22*ease(.42,1,q),1,ease(1,93-8*q,x)));
+  if(x<100)return mix(a.shoulder,a.arm,lerp(.22*ease(.42,1,q),1,ease(1,82-8*q,x)));
   if(x<upper)return mix(a.arm,a.bend,ease(upper-57,upper,x));
   return mix(a.bend,a.elbow,ease(upper,upper+67,x));
  };
@@ -44,11 +46,11 @@ export function sleeve(m:Pattern,r:Rig,a:Arm,ends:number[][]){
   m.join(ends[0][i],grid[0][24-i]);
   m.join(ends[1][i],grid[0][i]);
  }
- const radius=[[314,36,40,.58],[334,33,36,.7],[348,32,35,.78],[358,32,34,1],
-  [398,31,33,1],[430,27,29,1],[464,22,26,.96],[491,20,25,1],[514,18,25,.98],[538,13,21,.97]];
+ const radius=[[250,34,37,.58],[270,31,34,.7],[287,29,33,.78],[296,29,32,1],
+  [335,28,30,1],[370,25,27,1],[401,22,26,.96],[428,20,25,1],[451,18,25,.98],[475,13,21,.97]];
  m.grid(16,radius.length-1,(i,j)=>{
   const [x,d,b,k]=radius[j],theta=i*PI/8;
-  const p=v(s*(x+143),shoulderY-d*cos(theta),b*sin(theta));
+  const p=v(s*(x+shoulder),shoulderY-d*cos(theta),b*sin(theta));
   const bind=mix(a.elbow,a.wrist,ease(502,546,x));
   return m.put(p,r.cut.skin,bind,skin,k*(.93-.07*cos(theta)));
  },s>0,true,'both');
@@ -56,7 +58,7 @@ export function sleeve(m:Pattern,r:Rig,a:Arm,ends:number[][]){
 }
 
 function watch(m:Pattern,a:Arm){
- const pivot=637;
+ const pivot=shoulder+upper+lower-38;
  const band=[[-10,-2],[-11,3],[-9,4],[9,4],[11,3],[10,-2]];
  m.grid(24,band.length-1,(i,j)=>{
   const [x,z]=band[j],t=i*PI/12;

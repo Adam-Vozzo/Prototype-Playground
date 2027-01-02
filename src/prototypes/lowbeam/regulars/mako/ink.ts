@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {transfers} from './drawing.ts';
 import {eyes} from './eyeliner.ts';
+import {makoBlock} from '../cut.ts';
 import {lidTravel,type Rig} from '../rig.ts';
 
 // Pattern's eight standard cloth / skin finishes plus four inks. All share
@@ -52,17 +53,18 @@ vec3 printColour(){
  bool portrait=f==8.,warm=portrait||f==2.,locks=f==3.;
  if(f==12.||f==13.){
    float w=abs(localPoint.x);
-   float panel=f==13.?1.-step(PI,st.x):st.x;
-   float home=mix(1241.,1264.,panel)+min(w,143.)*mix(.77,.624,panel);
-   float sleeve=max(0.,w-143.);
-   float stripe=localPoint.y-home-sleeve*(.68+.0056*sleeve);
+   float panel=f==13.?smoothstep(-.68,.68,sin(st.x)):st.x;
+   const float cap=${makoBlock.shoulder.toFixed(1)};
+   float home=mix(1248.,1273.,panel)+min(w,cap)*mix(.669,.576,panel);
+   float sleeve=max(0.,w-cap);
+   float stripe=localPoint.y-home-sleeve*(.51+.0054*sleeve);
    float tape=abs(stripe)-(22.3+.03*sleeve);
    float aa=max(.5,fwidth(stripe)*.66);
    tint=mix(tint,vec3(.94,.744,.477),1.-smoothstep(-aa,aa,tape));
    tint*=1.-.19*(1.-smoothstep(0.,aa+1.14,abs(tape-1.)));
    if(f==13.&&localPoint.x>0.){
     // Use the actual sleeve weave as the backing for the badge.
-    vec2 p=(st-vec2(2.18,141.))/vec2(.99,57.);
+    vec2 p=(st-vec2(2.18,132.))/vec2(.99,57.);
     float mask=max(abs(p.x),abs(p.y));
     float line=1.-smoothstep(.491,.508,mask);
     vec2 address=vec2(875.,901.)+clamp(p,-.5,.5)*vec2(278.,-222.);

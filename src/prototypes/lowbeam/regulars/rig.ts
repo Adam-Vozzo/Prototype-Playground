@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {hipY,kneeY,footY,chestY,shoulderY,neckY,eyeY,upper,lower,type Cut} from './cut.ts';
+import {hipY,kneeY,footY,chestY,shoulderY,neckY,eyeY,upper,lower,makoBlock,type Cut} from './cut.ts';
 import {v,sides,type Side,type Point} from './pattern.ts';
 
 export type Leg = {s:Side; thigh:number; shin:number; foot:number};
@@ -31,18 +31,19 @@ export class Rig {
    this.rest[this.tab].set(-79,968,115);
    this.bones[this.tab].position.copy(this.rest[this.tab]).sub(this.rest[this.hips]);
   }
+  const armhole=cut.id===0?makoBlock:{shoulderY,upper,lower};
   for(const s of sides){
    const side=s>0?'L':'R';
    const thigh=this.hinge('femur.'+side,v(s*cut.hip,hipY),this.hips);
    const shin=this.hinge('shin.'+side,v(s*cut.hip,kneeY),thigh);
    const foot=this.hinge('shoe.'+side,v(s*cut.hip,footY),shin);
    this.legs.push({s,thigh,shin,foot});
-   const shoulder=this.hinge('clavicle.'+side,v(42*s,shoulderY,0),this.chest);
-   const arm=this.hinge('upper.'+side,v(cut.shoulder*s,shoulderY),shoulder);
-   const e=v((cut.shoulder+upper)*s,shoulderY);
+   const shoulder=this.hinge('clavicle.'+side,v(42*s,armhole.shoulderY,0),this.chest);
+   const arm=this.hinge('upper.'+side,v(cut.shoulder*s,armhole.shoulderY),shoulder);
+   const e=v((cut.shoulder+armhole.upper)*s,armhole.shoulderY);
    const elbow=this.hinge('forearm.'+side,e,arm);
    const bend=this.hinge('gusset.'+side,e,arm);
-   const wrist=this.hinge('wrist.'+side,v((cut.shoulder+upper+lower)*s,shoulderY),elbow);
+   const wrist=this.hinge('wrist.'+side,v((cut.shoulder+armhole.upper+armhole.lower)*s,armhole.shoulderY),elbow);
    this.arms.push({s,shoulder,arm,elbow,bend,wrist,digits:[]});
   }
  }
