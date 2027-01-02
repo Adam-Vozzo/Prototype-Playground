@@ -8,7 +8,8 @@ export const signs={
   specials:[8,536,424,480],window:[448,536,552,144],
   card:[448,696,360,320],cloth:[824,696,184,320],pass:[1024,536,1008,336],
   notice:[1024,888,1008,128],
-  turn:[8,1040,1008,304],
+  turn:[8,1040,1008,304],till:[1032,1040,488,118],tin:[1536,1040,124,218],
+  short:[1676,1208,163,142],icer:[1676,1040,352,154],slip:[1032,1174,124,172],coins:[1172,1174,328,152],
 } satisfies Record<string,Rect>;
 const cream='#ffefd3',midnight='#183145',cinnabar='#912314',gold='#fbb441';
 
@@ -91,10 +92,10 @@ export function enamel(){
     c.lineTo(227,92);c.lineTo(286,168);c.fill();
     text('N A M I',w/2,269,53,240,midnight);
   });
-  atlas(signs.cloth,cinnabar,(w,h)=>{
+  for(const [box,r] of [[signs.cloth,70],[signs.short,56]] as const)atlas(box,cinnabar,(w,h)=>{
     c.strokeStyle=cream;c.lineWidth=6;
-    c.beginPath();c.arc(w/2,163,70,0,Math.PI*2);c.stroke();
-    text(jp?'茶':'N',w/2,h*.54,95,115);
+    c.beginPath();c.arc(w/2,h*.5,r,0,Math.PI*2);c.stroke();
+    text(jp?'茶':'N',w/2,h*.54,r*1.35,115);
   });
   atlas(signs.pass,midnight,(w,h)=>{
     border(w,h);
@@ -103,6 +104,35 @@ export function enamel(){
     text('SUMMIT     /     340 m',w/2,258,68,866);
   });
   atlas(signs.notice,'#49302a',(w,h)=>text('LAST  ORDERS     05.30     /     CASH  ONLY',w/2,h*.52,44,w-36));
+  atlas(signs.till,'#0d2326',()=>{
+    text('PLU',66,37,26,105,'#408788');
+    text('01',62,84,41,73,'#78cbb4');
+    for(let i=0;i<6;i++)text('8',149+i*59,64,81,50,'#183838');
+    for(const [i,d] of [...'¥240'].entries())text(d,267+i*59,64,81,50,'#82e9bd');
+  });
+  atlas(signs.tin,'#ebe2c1',(w,h)=>{
+    line(0,0,w,18,cinnabar);line(0,h-24,w,24,'#1e473a');
+    text(jp?'波':'N',62,62,65,103,'#2f4236');
+    text(jp?'峠':'6',62,134,65,103,'#2f4236');
+    text('N A M I',62,h-9,16,105);
+  });
+  atlas(signs.slip,'#f4f1e6',(w,h)=>{
+    text('NAMI',w/2,23,22,92,midnight);
+    for(let i=0;i<9;i++){
+      const y=52+i*8;
+      line(9,y,30+(i*17)%37,3,midnight);line(89,y,22,3,midnight);
+    }
+    text('0358',w/2,h-22,19,89,midnight);
+  });
+  atlas(signs.coins,'#183b39',w=>{
+    text(jp?'お 会 計':'CASH',w/2,49,44,w-24,'#ebd398');
+    text('THANK  YOU',w/2,111,30,w-40,'#99c9b8');
+  });
+  atlas(signs.icer,'#f9ebda',(w,h)=>{
+    line(0,0,w,16,'#a92822');line(0,h-11,w,11,'#a92822');
+    text(jp?'夜間営業中':'OPEN LATE',w/2,57,43,288,midnight);
+    text('NAMI  •  06',w/2,116,25,240,cinnabar);
+  });
   const print=new T.CanvasTexture(sheet);
   print.colorSpace=T.SRGBColorSpace;
   print.name='Nami / road enamel, woven curtains and paper menus';

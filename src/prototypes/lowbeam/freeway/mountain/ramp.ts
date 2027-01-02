@@ -7,7 +7,7 @@ export const grit=20,pan=21,brass=22;
 const zinc=0x8b969c,cement=0x98938b;
 type Point=[number,number,number];
 export const sources=(summit:boolean)=>summit?
-  [[0,2.46,-18.78,0xffc079,19],[-5.34,2.24,-19.45,0xff983e,15],
+  [[0,2.37,-19.92,0xffddaa,8.6],[-5.34,2.24,-19.45,0xff983e,15],
    [-16,5.6,-17.34,0xffd38c,72],[15,5.6,-17.34,0xffd38c,72],[20,3.59,2.2,0xddfbff,39]]:
   [[25,5.84,-3.47,0xf9f7dd,74],[25,5.84,3.47,0xf9f7dd,74],
     [38,6.04,3.15,0xffca88,82],[66,6.04,-3.15,0xffca88,82]];

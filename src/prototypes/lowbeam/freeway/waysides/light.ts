@@ -1,3 +1,4 @@
+import { workLight } from './occlusion.ts';
 import { cabinetOffset } from './dispensers.ts';
 import { headLight } from '../../road.ts';
 import * as finish from './fitout.ts';
@@ -41,53 +42,14 @@ void main(){
 }`;
 
 const lighting=/* glsl */`
-uniform sampler2D grain,sheet,shade;
+uniform sampler2D grain,sheet;
 uniform float wet,reach,lookout;
 uniform vec2 ground,texel;
 uniform vec3 accent;
 vec3 unit(vec3 a){return a*inversesqrt(max(1.e-20,dot(a,a)));}
 float sat(float x){return clamp(x,0.,1.);}
 float fifth(float a){float b=a*a;return b*b*a;}
-vec2 address(vec2 p){return .5+p/vec2(7.5,4.6);}
-float shadowAt(vec2 uv,float h){
-  return smoothstep(.006,.032,texture2D(shade,uv).r*(255./105.)-h);
-}
-float filteredShadow(vec2 uv,float height){
-  const vec2 stepUV=vec2(1./512.,1./320.);
-  // Quadratic B-spline in texel space. Blend visibility after the depth
-  // test, so a bright edge cannot leak through a thin sill or tray.
-  vec2 t=fract(uv/stepUV);
-  vec2 a=.5*(1.-t)*(1.-t),c=.5*t*t;
-  vec2 centre=uv+stepUV*(.5-t);
-  vec3 wx=vec3(a.x,1.-a.x-c.x,c.x);
-  vec3 wy=vec3(a.y,1.-a.y-c.y,c.y);
-  float blocked=0.;
-  for(int j=0;j<3;j++){
-    vec2 q=centre+vec2(0.,(float(j)-1.)*stepUV.y);
-    vec2 dx=vec2(stepUV.x,0.);
-    blocked+=wy[j]*dot(wx,vec3(shadowAt(q-dx,height),shadowAt(q,height),shadowAt(q+dx,height)));
-  }
-  return blocked;
-}
-// The cabinet, shelves and objects on the counter cast into one another.
-// Compare the receiver along both axes. Behind a lip the work light drops
-// out, but light reflected by an exposed surface below can still reach it.
-void windowLight(vec3 q,vec3 n,out float key,out float openSky,out vec3 bounce){
-  vec2 task=address(q.xz-vec2(.155,.39)*(q.y-1.));
-  float height=q.y+.012*(1.-abs(n.y));
-  key=1.-filteredShadow(task,height);
-  vec2 front=address(vec2(q.x,q.y-1.-.172*q.z));
-  float sill=texture2D(shade,front).g*(255./70.)-1.8-q.z;
-  vec2 floorUV=address(q.xz);
-  vec2 below=texture2D(shade,floorUV).ba;
-  float recess=below.x*(255./105.)-q.y;
-  float raised=smoothstep(.014,.11,recess),lip=smoothstep(.018,.12,sill);
-  openSky=(1.-.58*lip)*(1.-.38*raised);
-  float v=floor(below.y*255.+.5);
-  vec3 dye=vec3(floor(v/32.)/7.,mod(floor(v/4.),8.)/7.,mod(v,4.)/3.);
-  float transfer=smoothstep(-.88,-.16,recess)*(1.-smoothstep(-.10,-.014,recess));
-  bounce=dye*transfer*(.54-.46*n.y);
-}
+${workLight}
 vec3 fresnel(vec3 f,float cosine){return f+(1.-f)*fifth(1.-sat(cosine));}
 // Closest point on a fluorescent tube to the reflected sightline. Broaden
 // its GGX lobe by the tube's angular width. The diffuse lobe integrates a

@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { profileNormals } from '../waysides/fitout.ts';
+import { teaLight,teaGLSL } from './tea-light.ts';
+import { workLight } from '../waysides/occlusion.ts';
 import { Yard } from '../waysides/joinery.ts';
 import { headLight } from '../../road.ts';
 import { tyreFootGLSL } from '../../cars/tyre-foot.ts';
@@ -12,7 +15,8 @@ import { steam } from '../waysides/steam.ts';
 import { teaRoom } from './tea-room.ts';
 
 const vary=/* glsl */`
-varying vec3 world,plot,face;
+varying vec3 world,plot,face,sight;
+uniform mat3 basis;
 varying vec2 label;
 varying vec4 coat;
 `;
@@ -20,11 +24,12 @@ const vertexShader=vary+/* glsl */`
 attribute vec3 survey;
 attribute vec4 ink;
 void main(){
-  world=position;plot=survey;face=normal;coat=ink;
+  world=position;plot=survey;face=basis*normal;coat=ink;
+  sight=(modelViewMatrix*vec4(position,1.)).xyz;
   label=vec2(uv.x/2048.,1.-uv.y/1360.);
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*vec4(sight,1.);
 }`;
-const fragmentShader=vary+headLight+tyreFootGLSL+nightGLSL+/* glsl */`
+const fragmentShader=vary+headLight+tyreFootGLSL+nightGLSL+workLight+teaGLSL+/* glsl */`
 uniform sampler2D printSheet,noise;
 uniform highp sampler2DArray chippings;
 uniform vec3 across;
@@ -37,13 +42,20 @@ float band(float u,float radius){
   return 1.-smoothstep(radius-aa,radius+aa,abs(u));
 }
 void main(){
+  // Blocks share corners. The frame of each plane has to come from its
+  // edges, not the average of its neighbours. Only ceramics, drawn metal
+  // and other turned parts have a continuous normal across a course.
   vec3 v=normalize(cameraPosition-world);
-  vec3 n=normalize(gl_FrontFacing?face:-face);
+  vec3 g=vec3(vec4(cross(dFdx(sight),dFdy(sight)),0.)*viewMatrix);
+  vec3 n=g*inversesqrt(max(dot(g,g),1.e-24));
+  if(dot(face,face)>.4)n=normalize(face)*(dot(face,n)<0.?-1.:1.);
+  vec3 localN=n*basis;
+  vec3 localV=v*basis;
   float k=floor(coat.a+.5);
   vec3 c=coat.rgb;
   bool ground=k==20.||k==21.;
   vec2 q=plot.xz;
-  vec2 uv=ground?q:vec2(plot.x+plot.z,plot.y);
+  vec2 uv=ground||abs(localN.y)>.72?q:vec2(plot.x+plot.z,plot.y);
   vec3 fine=texture2D(noise,uv*1.5).rgb-.5;
   vec3 low=texture2D(noise,uv*.083).rgb-.5;
   vec3 optic=beam(world);
@@ -97,12 +109,30 @@ void main(){
   }else if(k<0.){
     vec3 ink=texture2D(printSheet,label).rgb;
     lit=ink*c*step(-2.5,k)*(1.-step(-1.5,k));
-    c=ink*.68;rough=.41;
+    c=ink*mix(.76,.214,step(.001,max(lit.r,lit.g)));rough=.46;
   }else{
     if(k==1.){
-      float saw=sin(232.*plot.y+low.r*18.);
-      c*=.8+.52*fine.g+.18*saw+.15*low.z;
-      rough=.49+.11*saw;
+      // The counter top is quartersawn along the run. The vertical
+      // panelling is cut from several different lengths of stained cedar.
+      bool plank=abs(localN.y)>.72;
+      bool upright=!plank&&(plot.y<.8||plot.z< -21.9||abs(plot.x)>2.36);
+      vec2 grainUV=upright?uv.yx:uv;
+      float seam=floor((grainUV.y+.157)/.314);
+      float shift=fract(sin(seam*216.383)*75.193);
+      grainUV.x+=shift*2.;
+      grainUV.y+=shift*.22+.022*low.g;
+      vec3 fibre=texture2D(noise,grainUV*vec2(.055,1.215)).rgb-.5;
+      vec2 pore=texture2D(noise,grainUV*vec2(.17,4.98)).gb-.5;
+      float ring=.45*fibre.y+.57*fibre.x+.36*pore.y;
+      c*=.841+ring+.19*low.z+.151*shift;
+      rough=.451-.36*ring+.09*low.y;
+      vec3 crossGrain=upright?basis[0]:(plank?basis[2]:basis[1]);
+      n=normalize(n+crossGrain*(.12*fibre.z+.18*pore.x));
+      if(plank&&abs(plot.y-.993)<.018){
+        float joint=1.-smoothstep(.001,.004,abs(mod(plot.z+19.616,.226)-.113));
+        c*=1.-.36*joint;
+        rough=clamp(rough-.128+.16*joint,.21,.7);
+      }
     }else if(k==2.||k==7.){
       metal=k==2.?.76:.26;
       rough=k==2.?.32+.17*(fine.r+low.x):.093;
@@ -111,10 +141,34 @@ void main(){
       c*=.76+fine.x*.32+low.y*.3+.21*texture2D(noise,uv*vec2(.57,.018)).g;
       rough=.82;
     }else if(k==8.)lit=c*4.;
-    else if(k==23.)lit=c*(.83+.23*low.x+.18*fine.y);
+    else if(k==23.){
+      float a=abs(plot.x),y=plot.y-1.814;
+      if(plot.z< -19.9){
+        // Frosted shoji screens, shaded at the rails. A low work lamp
+        // and a stack of canisters sit behind the translucent paper.
+        float gap=abs(fract((a-2.602)/.59+.5)-.5);
+        float edge=smoothstep(.0,.117,gap)*smoothstep(.0,.12,.86-abs(y));
+        float bulb=1./(1.+(a-4.04)*(a-4.04)*2.372+y*y*1.81);
+        float i=floor((a-.11)/.367);
+        float bottle=abs(fract((a-.11)/.367)-.5);
+        float h=(y+.515)-.091*cos(i*53.+plot.x);
+        float jar=(1.-smoothstep(.244,.53,bottle))*(1.-smoothstep(-.061,.047,h));
+        lit=c*(.246+1.12*bulb+.092*fine.y+.159*low.x)*(.57+.43*edge)*(1.-.61*jar);
+      }else lit=c*(.91+.23*low.x+.18*fine.y);
+      c*=.182;
+    }
     else if(k==24.)rough=.22;
     else if(k==22.)lit=c*(.17+optic.r*2.3);
     contact=.46+.54*smoothstep(0.,.31,abs(plot.y));
+  }
+  vec3 room=plot+vec3(0.,0.,19.69),albedo=vec3(0.);
+  float visibility=1.,openSide=1.;
+  if(count==5 && room.z<1.4 && abs(room.x)<3.55 && room.y<2.43){
+    float fade=(1.-smoothstep(3.1,3.53,abs(room.x)))*(1.-smoothstep(21.,43.,distance(world,cameraPosition)));
+    if(fade>.001){
+      windowFalloff(room+localN*.006+vec3(0.,0.,.712),localN,visibility,openSide,albedo);
+      visibility=mix(1.,visibility,fade);openSide=mix(1.,openSide,fade);albedo*=fade;
+    }
   }
   float nv=clamp(dot(n,v),0.,1.);
   vec3 base=mix(vec3(.043),c,metal);
@@ -125,11 +179,15 @@ void main(){
   vec3 shine=sky*f*(1.-rough*.52);
   for(int i=0;i<count;i++){
     vec3 d=lamp[i].xyz-world;
+    bool under=count==5&&i==0&&room.z<1.86;
+    if(under)d-=basis[0]*clamp(dot(d,basis[0]),-1.11,1.11);
     float d2=max(.001,dot(d,d));
     vec3 l=d*inversesqrt(d2);
     float nl=max(0.,dot(n,l));
     float fall=(.076+.924*max(0.,l.y))*(1.-smoothstep(90.,324.,d2));
     vec3 energy=filterRGB[i]*lamp[i].w*fall/(d2+1.);
+    if(under)energy*=mix(visibility*.303,1.,smoothstep(.13,1.86,room.z));
+    if(count==5&&!under)energy*=mix(.139+.21*openSide,1.,smoothstep(-.14,.44,room.z));
     diffuse+=nl*energy;
     vec3 halfDir=normalize(v+l);
     float nh=max(0.,dot(halfDir,n));
@@ -142,9 +200,25 @@ void main(){
   // underside of the copper flashing. Sunken goods stay out of the beam.
   if(count==5&&plot.z< -17.){
     float recess=1.-smoothstep(4.2,7.4,abs(plot.x));
-    float block=smoothstep(18.,19.7,-plot.z);
-    diffuse+=vec3(1.,.482,.238)*recess*(.071+.26*block)*(.55+.35*max(-n.y,0.));
-    contact*=.68+.32*smoothstep(.0,.17,abs(plot.y-.994)+max(0.,plot.z+19.7));
+    float block=smoothstep(-.82,.2,-room.z);
+    vec3 warm=vec3(1.,.535,.291);
+    float lid=1.-smoothstep(1.1,1.66,abs(room.x+1.14));
+    vec3 catchment=vec3(clamp(room.x,-2.1,-.171),1.932,-1.797)-room;
+    float glint=dot(n,basis*catchment)*inversesqrt(max(.001,dot(catchment,catchment)));
+    float down=smoothstep(0.,.18,catchment.y);
+    float shelves=1.-smoothstep(1.17,1.41,abs(room.x-1.46));
+    shelves*=smoothstep(.8,1.33,room.y)*smoothstep(.58,1.82,-room.z);
+    vec3 strip=vec3(clamp(room.x,.238,2.674),2.362,-2.05)-room;
+    float wash=clamp(dot(n,basis*strip)*inversesqrt(max(.001,dot(strip,strip))),0.,1.)*smoothstep(.0,.107,strip.y);
+    diffuse+=warm*recess*((.055+.094*openSide)*(.68+.24*max(-n.y,0.))+.884*albedo);
+    diffuse+=vec3(.39,.484,.509)*max(glint,0.)*lid*down/(.38+dot(catchment,catchment));
+    diffuse+=vec3(.244,.216,.141)*wash*shelves/(.33+dot(strip,strip));
+    vec3 cook=reflect(-localV,localN);
+    float tube=abs(cook.x)<.999&&down>.01?smoothstep(.86,.995,dot(normalize(cook.yz),normalize(catchment.yz))):0.;
+    shine+=vec3(.72,.77,.82)*tube*block*lid*down*f*(1.-rough);
+    contact*=.55+.45*openSide;
+    if(room.y<.99&&room.z<.11)contact*=.56+.44*smoothstep(.0,.26,.996-room.y);
+    contact*=mix(1.,.67+.33*openSide,smoothstep(-.51,1.32,-room.z));
   }
   vec3 rgb=(lit+max(c,vec3(0.))*diffuse*(1.-metal*.8)+shine)*contact;
   gl_FragColor=vec4(freewayFog(rgb,world),1.);
@@ -163,7 +237,8 @@ export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture)
   hot.name='Nami / tea steam';hot.matrixAutoUpdate=false;
   hot.matrix.makeBasis(frame.f,frame.u,frame.r).setPosition(pass.at(spur.stop,-19.69,0));
   scene.add(hot);
-  const shared={chippings:{value:stock},printSheet:{value:sheet},noise:{value:grain},lampPos:{value:new T.Vector3()},
+  const b=new T.Matrix3().setFromMatrix4(hot.matrix);
+  const shared={basis:{value:b},shade:{value:null as T.DataTexture|null},chippings:{value:stock},printSheet:{value:sheet},noise:{value:grain},lampPos:{value:new T.Vector3()},
     lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},high:{value:0},rain:{value:0}};
   const ends=[false,true].map(top=>{
     const at=top?spur.stop:0;
@@ -173,15 +248,21 @@ export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture)
     const far=yard.indices.length;
     yard.fine=true;
     paved(yard,top);
-    if(top){summitRail(yard);teaRoom(yard);}
+    if(top){
+      summitRail(yard);
+      const first=yard.indices.length;
+      const last=teaRoom(yard);
+      shared.shade.value=teaLight(yard,first,last);
+    }
     const start=yard.buffers(far).make();
+    start.setAttribute('normal',profileNormals(yard));
     const p=start.getAttribute('position'),v=new T.Vector3();
     start.setAttribute('survey',p.clone());
     for(let i=0;i<p.count;i++){
       pass.at(at+p.getX(i),p.getZ(i),p.getY(i),v);
       p.setXYZ(i,v.x,v.y,v.z);
     }
-    start.computeVertexNormals();start.computeBoundingSphere();
+    start.computeBoundingSphere();
     const lamps=sources(top).map(([s,y,x,c,power])=>({position:pass.at(at+s,x,y),power,color:new T.Color(c)}));
     const u={...shared,across:{value:pass.tangent(at)},car:{value:new T.Vector4()},axis:{value:new T.Vector4()},
       lamp:{value:Array.from({length:5},(_,i)=>{
@@ -221,6 +302,6 @@ export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture)
     for(const {mesh} of ends){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
-    sheet.dispose();
+    sheet.dispose();shared.shade.value?.dispose();
   }};
 }
