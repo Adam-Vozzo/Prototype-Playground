@@ -191,7 +191,7 @@ export function createWalk(host:HTMLElement,p:Profile,opt:Options,touch:boolean,
  function key(e:KeyboardEvent){
    if(root.hidden||signal.aborted||!keysUsed.has(e.code))return;
    instructions('keys');
-   if((e.code==='Enter'||e.code==='Space')&&(e.target as Element)?.closest('button')){
+   if((e.code==='Enter'||e.code==='Space')&&e.target instanceof Element&&e.target.closest('button')){
      if(e.repeat)e.preventDefault();
      return;
    }

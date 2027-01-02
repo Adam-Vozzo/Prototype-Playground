@@ -2,7 +2,7 @@ import type { PrototypeMeta } from '../../types';
 
 export default {
   title: 'Lowbeam',
-  description: 'Drive 146 km of expressways after midnight. Pick your exit, race the regulars or head for Nami Pass at dawn.',
+  description: 'Pick up your keys in Bay 06. Drive the midnight expressways, meet the crews at Overlook 07 or climb Nami Pass.',
   icon: '🏁',
   tags: ['racing', '3D', 'free roam', 'driving'],
   accent: '#ff613d',

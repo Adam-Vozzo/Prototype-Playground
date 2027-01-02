@@ -754,7 +754,8 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    if(photo){photo.key(e);return;}
    if(walk){walk.key(e);return;}
    if(page!=='drive'&&page!=='replay'&&phoneKey(panel,e))return;
-   if(e.code==='KeyF'&&!(e.target as Element)?.closest('input:not([data-playhead])')){
+   const target=e.target instanceof Element?e.target:null;
+   if(e.code==='KeyF'&&!target?.closest('input:not([data-playhead])')){
      e.preventDefault();if(!e.repeat)shoot();return;
    }
    if(page==='replay'&&!e.repeat){
@@ -764,19 +765,19 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      e.preventDefault();running(false);seek(playTime+(e.code==='ArrowLeft'?-2:2));lastDraw=0;return;
     }
    }
-   if((e.target as HTMLElement)?.tagName==='INPUT'&&e.code!=='Escape')return;
+   if(target?.tagName==='INPUT'&&e.code!=='Escape')return;
    if(e.code==='KeyM'&&!e.repeat&&drive.freeway){e.preventDefault();openMap();return;}
    if(e.code==='KeyX'&&!e.repeat&&page==='drive'&&drive.freeway){e.preventDefault();onDeck();return;}
    if(e.code==='KeyE'&&!e.repeat&&page==='drive'&&drive.freeway){e.preventDefault();pullOver();return;}
    if(e.code==='Escape'&&!e.repeat){e.preventDefault();audio.wake();back();return;}
-   if(page==='home'&&(e.code==='KeyW'||e.code==='ArrowUp'||(e.code==='Enter'&&!(e.target as Element)?.closest('button,a')))){
+   if(page==='home'&&(e.code==='KeyW'||e.code==='ArrowUp'||(e.code==='Enter'&&!target?.closest('button,a')))){
     if(e.repeat)return;e.preventDefault();invoke('cruise');keys.add(e.code);driveKeys.set(e.code,true,e.timeStamp);return;
    }
    if(page!=='drive'){
     if(e.code==='KeyP'&&page==='pause'&&!e.repeat){e.preventDefault();invoke('resume');}
     return;
    }
-   if((e.code==='Enter'||e.code==='Space')&&(e.target as Element)?.closest('[data-hold="rear"]')){
+   if((e.code==='Enter'||e.code==='Space')&&target?.closest('[data-hold="rear"]')){
      e.preventDefault();keys.add('rear-'+e.code);return;
    }
    if(!controls.includes(e.code))return;

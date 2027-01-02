@@ -57,3 +57,19 @@ Aim for a recognisable driver's silhouette at the parked cars, an unbroken walk 
 - Approach a tunnel at speed. Look back past the retaining wall from inside, from an adjacent deck, and from a distance. Follow a car through the portal.
 - Watch an opposing pair of lamps from a stopped car. A second deck above should never paint the floor below. Check the red return beside a dark bumper and repair a worn car under the same lights.
 - Pan slowly at half a pixel per frame over the navigator, zoom, turn the dial and select a destination. Crop and reveal pins without their neighbours moving.
+
+## Installed play checks
+
+The garage test starts without a save, opens the locker, walks to the right-hand door and gets in. The studio run follows the painted merge with W, A, S and D. It takes the wrong fork on purpose. At 108 km/h it entered Foundry with no impacts, one pass and a fresh route to East Gate. The production run also selected a route, changed cameras, paused and banked. The workshop sits 120 metres along Quay Line. A launch from the main menu tests a different approach.
+
+The stock-car tests in [the summit drive](../../scripts/test-lowbeam-summit-drive.mjs) use the digital controls to drive from Bay 06 to Nami and return via the opposite carriageway. None of the three models touched a rail or another car. The road is continuous from Tern Point to the tea house. Ambient traffic stays on the expressway.
+
+The two Overlook stops each have walkable stairs. Each roof has its own visitors. [Mako](mako.md) is a trial for one character. The menu's Car meet remains a quick way to visit the crew. On Q1 the driver can ask a regular for a route and walk back to the parked car. The phone's paired runs and the rooftop navigator are separate actions.
+
+The two Tern counters and Nami tea house each let the visitor order a drink and a cigarette in either order. Verify a single ¥30 debit, unlit state after using the ashtray, both hands returning after the telescope and an empty pair of hands after getting in. The props last only for the current stop. The counter does not change the performance of the car.
+
+The [two E9 terminals](island-tunnel.md) were reviewed from above, both carriageways and the mouths of the bores. The road test includes all four lanes. The new first-view camera for the library card is in Bay 06 with eye 2.75 metres right of the Aster, 4.3 metres behind it and 1.25 metres above the floor. The desktop still uses a 45° vertical field of view at 16:10.
+
+On the shared Windows machine use the serial CPU limiter for each browser or build process. Cold starts include asset generation and first-use shader compilation. They took roughly 45 seconds in throttled, temporary D3D11 profiles. Those figures include a CPU budget as low as 0.1 percent for the entire browser process tree when the rest of the PC was busy. They do not predict startup on another computer.
+
+Still worth checking with a player are the approach speed into the first merge, opportunities to turn around in a busy lane, braking feel on the descent, the brightness of the tunnel transition, and whether seeing a driver move at a distance justifies a full cast of new models.
