@@ -4,7 +4,7 @@ import { rivalById } from '../../run/rivals';
 import { affordable } from '../../run/upgrades';
 import { button, el, rivalSeal, text } from '../bits';
 import { card, heading, inked, item, menu } from '../kit';
-import { nightMap } from '../map';
+import { nightMap, tellNight } from '../map';
 import { portrait } from '../portraits';
 import { charms, type Desk, cred, named } from './common';
 import { openAt } from './garage';
@@ -19,8 +19,8 @@ export function dawnPage(d: Desk, next: () => void): HTMLElement {
 /** How it ended and what it was worth on the ink; the night itself on a card, as you'd send it to somebody. */
 export function endPage(d: Desk): HTMLElement {
   const { run, news } = d.game, e = run.ended ?? { how: 'wrecked' as const, at: '0' }, dawn = e.how === 'dawn', names = run.beaten.map((id) => rivalById(id)), tall = innerHeight > innerWidth, flat = innerHeight <= 480, seen = innerHeight > 350; // on very short glass there's only room for the map
-  const mw = tall ? Math.min(480, innerWidth - 48) : Math.min(flat && seen ? 380 : 560, innerWidth - (flat ? 430 : 480)), mh = tall ? Math.min(200, innerHeight * 0.155) : Math.min(mw * 0.56, innerHeight - (flat ? (seen ? 234 : 120) : 320));
-  const map = named(nightMap(run.trail, mw, mh, run.ended, run.seed), `A map of the ${run.trail.length} roads you drove`);
+  const mw = tall ? Math.min(480, innerWidth - 48) : Math.min(flat && seen ? 380 : innerWidth >= 1400 && innerHeight >= 800 ? 720 : 560, innerWidth - (flat ? 430 : 480)), mh = tall ? Math.min(200, innerHeight * 0.155) : Math.min(mw * 0.56, innerHeight - (flat ? (seen ? 234 : 120) : 320));
+  const map = named(nightMap(run.trail, mw, mh, run.ended, run.seed, run.km), tellNight(run.trail, run.ended));
   const won = run.points(), found = (run as { charms?: number }).charms ?? 0, total = won.reduce((t, x) => t + x.n, 0), spend = affordable(d.game.save), why = dawn ? 'You reached sunrise and beat the night' : e.by ? `${e.by.name} beat you` : e.how === 'wrecked' ? e.blow?.what : '';
   const garage = item(spend ? 'Spend your street cred' : 'Garage', spend ? Trophy : CarFront, () => { d.click('page'); if (spend) openAt('ups'); d.garage(); }, { first: spend }), again = item('Another night', Moon, () => { d.click('pick'); d.begin(); }, { first: !spend });
   return inked(`mw-end${dawn ? ' is-dawn' : ''}`, [el('mw-end-top', heading(dawn ? 'Night complete' : e.how === 'boss' ? 'The boss won' : 'Wrecked'), why && text('p', '', why)),
