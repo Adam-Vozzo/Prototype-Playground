@@ -24,7 +24,8 @@ function picture(url: string | undefined, body: string, width: number, { shade =
   shape.style.cssText = `${LAYER}background:var(--mw-shade, #090b22);-webkit-mask:${cut};mask:${cut}`;
   const all = h('div', {}, dark, shade ? shape : car), box = h('div', { class: 'mw-portrait', 'aria-hidden': 'true' }, all);
   box.style.cssText = `position:relative;flex:none;width:${width}px;max-width:100%;aspect-ratio:${PORTRAIT_SHAPE};pointer-events:none`; all.style.cssText = LAYER;
-  if (!url || (car.complete && dark.complete)) return box; // seen before: no need to fade in again
+  if (!url) { const q = h('b', {}, '?'); q.style.cssText = `${LAYER}display:grid;place-items:center;color:#2a1a4a;font:400 ${Math.round(width * 0.4)}px var(--brush)`; all.replaceChildren(q); return box; }
+  if ((car.complete && dark.complete)) return box; // seen before: no need to fade in again
   all.style.opacity = '0'; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) all.style.transition = 'opacity var(--dur-3) var(--ease-out)';
   void Promise.all([car.decode(), dark.decode().catch(() => {})]).then(() => { all.style.opacity = '1'; }, () => { /* no picture: the room for it stays, and the words beside it do the job */ });
   return box;

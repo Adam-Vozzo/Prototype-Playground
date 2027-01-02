@@ -4,6 +4,20 @@ import { clamp, Rng, smooth } from '../../core/rng';
 import { clouds, INK, sheet, wobble } from '../paper';
 import { PORTRAIT_SHAPE, portraitOf } from '../portraits';
 import { charmSketch } from '../things';
+import where from '../outlines.json?raw';
+import all from '../outlines.webp?url';
+
+/** Every car in the box, as a shadow, on one sheet (scripts/midnight-wash/outlines.mjs). */
+const SHEET = JSON.parse(where) as { cols: number; w: number; h: number; cars: string[] };
+let drawn: HTMLImageElement | null = null, coming: Promise<void> | null = null;
+/** Fetches the sheet. Never fails: without it they're question marks, and it's asked for again next time. */
+export const outlines = (): Promise<void> => (coming ??= (async () => { const i = new Image(); i.src = all; try { await i.decode(); drawn = i; } catch { coming = null; } })());
+/** A few of them huddled together in the dark, `width` CSS pixels wide. */
+export function huddle(ids: string[], width: number): HTMLCanvasElement {
+  const k = 2, H = width / PORTRAIT_SHAPE, [c, x] = sheet(width * k, H * k); c.style.cssText = `display:block;width:${width}px;max-width:100%;aspect-ratio:${PORTRAIT_SHAPE}`; c.setAttribute('aria-hidden', 'true'); x.scale(k, k);
+  void outlines().then(() => { if (!drawn) return; const spots = [[0.2, 0.02, 0.62], [0.52, 0.06, 0.62], [0.02, 0.24, 0.7], [0.34, 0.3, 0.72]].slice(-Math.min(4, ids.length)); spots.forEach(([X, Y, z], n) => { const at = SHEET.cars.indexOf(ids[(n * 7) % ids.length]!); if (at < 0) return; const [q, y] = sheet(SHEET.w, SHEET.h); y.drawImage(drawn!, (at % SHEET.cols) * SHEET.w, Math.floor(at / SHEET.cols) * SHEET.h, SHEET.w, SHEET.h, 0, 0, SHEET.w, SHEET.h); shade(y, SHEET.w, SHEET.h); x.globalAlpha = n < spots.length - 2 ? 0.55 : 1; x.drawImage(q, X! * width, Y! * H, z! * width, z! * H); x.globalAlpha = 1; x.fillStyle = '#ffdf96'; x.beginPath(); x.arc((X! + z! * 0.79) * width, (Y! + z! * 0.7) * H, 1.5, 0, 7); x.fill(); }); }); return c;
+}
+const shade = (x: CanvasRenderingContext2D, w: number, H: number): void => { x.globalCompositeOperation = 'source-in'; const g = x.createLinearGradient(0, H * 0.2, 0, H); g.addColorStop(0, '#2a1a4a'); g.addColorStop(0.5, '#120f30'); g.addColorStop(1, '#0a0922'); x.fillStyle = g; x.fillRect(0, 0, w, H); };
 
 /**
  * What's behind the shutter. A steel shutter with a rope across it, tied the way a shrine ties off something that matters. You hang your charms on the
@@ -18,6 +32,8 @@ import { charmSketch } from '../things';
 export const T = { down: -0.42, hang: 0.62, tight: 1.0, reel: 1.16, stall: 3.72, tip: 4.18, land: 4.46, snap: 5.02, burst: 5.1, name: 5.78, seal: 6.02, good: 6.3, bad: 6.44, done: 6.62 } as const;
 /** When the light swells, closer and closer together. Never more than three in a second. */
 const HEART = [1.16, 1.86, 2.46, 2.96, 3.38, 3.74, 4.1];
+/** Where it waits, heart beating, if the car itself hasn't come yet. */
+const HOLD = 4.98;
 /** How many cars go past before yours. */
 const PAST = 17;
 /** Tests and film strips stop time here. */
@@ -48,30 +64,46 @@ export class Show {
   private W = 0; private H = 0; private idle: Spot = { x: 0, y: 0, s: 1 }; private play: Spot = { x: 0, y: 0, s: 1 }; private from: Spot | null = null;
   /** The slit, in the stage's own pixels round its middle; how far the shutter reaches; where the rope hangs. */
   private w = 0; private tall = 0; private reach = { l: 0, r: 0, u: 0, d: 0 }; private rope = 0; private k = 1; private cell = 0;
-  private cars: string[] = []; private order: number[] = []; private shapes: (HTMLCanvasElement | null)[] = []; private smears: (HTMLCanvasElement | null)[] = [];
+  private cars: string[] = []; private order: number[] = []; private shapes: HTMLCanvasElement[] = []; private smears: HTMLCanvasElement[] = [];
   private straw!: HTMLCanvasElement; private warm!: HTMLCanvasElement; private charm!: HTMLCanvasElement; private paper!: HTMLCanvasElement; private bits: Bit[] = []; private petals: HTMLCanvasElement[] = [];
+  /** True for as long as the car isn't here to be shown. */
+  wait: () => boolean = () => false; /** How long it's been held up, in seconds. */ held = 0;
   /** Whoever's asking: a beat was reached. */
-  onbeat: (what: BoxBeat | 'swap' | 'closed' | 'name' | 'seal' | 'good' | 'bad' | 'done', n: number) => void = () => {};
+  onbeat: (what: BoxBeat | 'swap' | 'held' | 'late' | 'closed' | 'name' | 'seal' | 'good' | 'bad' | 'done', n: number) => void = () => {};
 
   constructor() { this.root.classList.add('is-idle'); this.cam.append(this.floor, this.spill, this.slit, this.door, this.front); this.root.append(this.cam, this.dark, this.flash, this.air); }
 
-  /** The cars still inside, as shadows. Call before `layout`. */
+  /** The cars still inside. They're all drawn from one small sheet, and only the one that's yours, and whoever's beside it at the end, from their own pictures. */
   async load(ids: string[]): Promise<void> {
-    this.cars = ids;
-    const art = await Promise.all(ids.map(async (id) => { const u = portraitOf(id, 0); if (!u) return null; const i = new Image(); i.src = u; try { await i.decode(); return i; } catch { return null; } }));
-    if (this.cars !== ids) return;
-    this.art = art; if (this.W) this.shadows(); this.draw();
+    this.cars = ids; this.big.clear(); await outlines(); if (this.cars !== ids) return; if (this.W) { this.shadows(); this.glints = []; this.hoard(); } this.draw();
   }
-  private art: (HTMLImageElement | null)[] = [];
+  private big = new Map<number, HTMLCanvasElement>();
+  /** Shadows off the sheet: dark at the sill, a little of the night sky along the roof. */
   private shadows(): void {
-    const W = Math.round(this.cell * 1.12 * this.k), H = Math.round(W / PORTRAIT_SHAPE);
-    this.shapes = this.cars.map((_, n) => {
-      const [c, x] = sheet(W, H), i = this.art[n]; if (i) { x.drawImage(i, 0, 0, W, H); x.globalCompositeOperation = 'source-in'; } else { x.font = `${H * 0.7}px "MW Brush", serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText('?', W / 2, H * 0.86); x.globalCompositeOperation = 'source-in'; }
-      const g = x.createLinearGradient(0, H * 0.2, 0, H); g.addColorStop(0, '#2a1a4a'); g.addColorStop(0.5, '#120f30'); g.addColorStop(1, '#0a0922'); x.fillStyle = g; x.fillRect(0, 0, W, H); return c;
+    const { w, h: H, cars } = SHEET;
+    this.shapes = this.cars.map((id) => {
+      const [c, x] = sheet(w, H), at = cars.indexOf(id); if (at >= 0 && drawn) x.drawImage(drawn, (at % SHEET.cols) * w, Math.floor(at / SHEET.cols) * H, w, H, 0, 0, w, H); else { x.font = `${H * 0.7}px "MW Brush", serif`; x.textAlign = 'center'; x.fillText('?', w / 2, H * 0.86); } shade(x, w, H); return c;
     });
-    // The same at speed: laid over itself along the way it's going.
-    this.smears = this.shapes.map((s) => { if (!s) return null; const [c, x] = sheet(W * 1.7, H); for (let i = 0; i < 44; i++) { x.globalAlpha = 0.07; x.drawImage(s, W * 0.35 + (((i * 7) % 44) / 43 - 0.5) * W * 0.64, 0); } return c; });
+    // The same at speed: laid over itself along the way it's going. Nobody could tell it's a quarter of the size.
+    const W4 = w / 4, H4 = H / 4; this.smears = this.shapes.map((q) => { const [c, x] = sheet(W4 * 1.7, H4); for (let i = 0; i < 36; i++) { x.globalAlpha = 0.085; x.drawImage(q, W4 * 0.35 + (((i * 7) % 36) / 35 - 0.5) * W4 * 0.64, 0, W4, H4); } return c; });
   }
+  /** The ones you get a good look at, sharp. */
+  private async sharpen(n: number): Promise<void> {
+    const ids = this.cars, url = portraitOf(ids[n]!, 0); if (!url) return; const i = new Image(); i.src = url; try { await i.decode(); } catch { return; } if (this.cars !== ids || !this.W) return;
+    const W = Math.min(680, Math.round(this.cell * 1.12 * this.k * 1.08)), H = Math.round(W / PORTRAIT_SHAPE), [c, x] = sheet(W, H); x.drawImage(i, 0, 0, W, H); shade(x, W, H); this.big.set(n, c);
+  }
+  /** All of them together in the dark, row behind row, for as long as nobody's opened it. */
+  private hoard(): void {
+    const { w, tall, k } = this, n = this.cars.length, [c, x] = sheet(w * k, tall * k); x.scale(k, k); x.drawImage(this.warm, 0, 0, w, tall); const q = new Rng(31), rows = n > 14 ? 3 : n > 5 ? 2 : 1; let at = 0;
+    for (let r = 0; r < rows; r++) {
+      const left = n - at, here = r === rows - 1 ? left : Math.round(left / (rows - r) * (r === 0 && rows > 1 ? 1.12 : 1)), near = rows === 1 ? 1 : r / (rows - 1), W = Math.min(tall * (0.74 + near * 0.3) * (rows === 1 ? 1.15 : 1), (w * 1.02) / Math.max(1, here * 0.66)), H = W / PORTRAIT_SHAPE, span = Math.min(w * 0.97 - W * 0.9, W * 0.94 * (here - 1)), foot = tall * (rows === 1 ? 0.95 : 0.66 + near * 0.3);
+      for (let i = 0; i < here; i++) { const X = w / 2 + (here > 1 ? (i / (here - 1) - 0.5) * span : 0) - W / 2, Y = foot - H + q.range(-1, 1) * tall * 0.006; x.drawImage(this.shapes[at]!, X, Y, W, H); this.glints.push([X + W * 0.79, Y + H * 0.68, q.range(0.5, 1) * (0.5 + near * 0.5)]); at++; }
+      // Dust in the lamplight between one row and the next.
+      if (r < rows - 1) { const g = x.createLinearGradient(0, tall * 0.15, 0, foot); g.addColorStop(0, 'rgba(255,176,92,0)'); g.addColorStop(1, `rgba(240,140,84,${0.5 - r * 0.16})`); x.fillStyle = g; x.fillRect(0, 0, w, foot + 1); }
+    }
+    const e = x.createLinearGradient(0, 0, w, 0); for (const [p, a] of [[0, 0.95], [0.16, 0.25], [0.32, 0], [0.68, 0], [0.84, 0.25], [1, 0.95]] as const) e.addColorStop(p, `rgba(20,12,50,${a})`); x.fillStyle = e; x.fillRect(0, 0, w, tall); this.crowd = c;
+  }
+  private crowd: HTMLCanvasElement | null = null; /** Where a headlamp catches the light: x, y, how much. */ private glints: [number, number, number][] = [];
 
   /** Paints everything for a page of this size. `hole` is where the ink isn't: the middle of it, and how wide. */
   layout(W: number, H: number, hole: { x: number; y: number; w: number; h: number }): void {
@@ -86,7 +118,7 @@ export class Show {
     put(this.slit, -w / 2, -tall / 2, w, tall); const hang = this.rope - 70; this.top = hang; put(this.front, -l, hang, l + r, tall * 1.15 + 70);
     this.spill.style.cssText = `left:${-w * 0.8}px;top:${d - 10}px;width:${w * 1.6}px;height:${Math.max(90, (below - d) * 1.5)}px`;
     const ak = Math.min(2, devicePixelRatio || 1); this.air.width = Math.round(W * ak); this.air.height = Math.round(H * ak); this.airK = ak;
-    this.props(); this.shadows(); this.draw();
+    this.props(); this.shadows(); this.glints = []; if (this.shapes.length) this.hoard(); if (this.big.size) for (const n of [...this.big.keys()]) void this.sharpen(n); this.draw();
   }
   private top = 0; private airK = 1;
 
@@ -135,7 +167,7 @@ export class Show {
 
   /** How much light there is behind the shutter, 0–1. */
   private glow(t: number): number {
-    if (t < T.tight) return t < -1 ? 0.16 : 0.16 + 0.1 * gone(t, T.hang, 0.2); if (t > T.land) return 0.5 * (1 - 0.5 * io(gone(t, T.land, 0.2))) + 0.25 * (t > T.snap ? gone(t, T.snap, 0.08) * 3 : 0);
+    if (t < T.tight) return 0.4 + 0.08 * gone(t, T.hang, 0.2); if (t >= HOLD && t < T.snap) { const u = this.held % 1.05; return 0.28 + (this.held > 0 ? 0.5 * Math.exp(-u * 4.5) * Math.min(1, u * 12) : 0); } if (t > T.land) return 0.5 * (1 - 0.5 * io(gone(t, T.land, 0.2))) + 0.25 * (t > T.snap ? gone(t, T.snap, 0.08) * 3 : 0);
     const on = t < T.tight + 0.05 ? 1 : t < T.tight + 0.1 ? 0.35 : 1, base = (0.6 + 0.16 * gone(t, T.reel, 3)) * on; let beat = 0; for (const [i, at] of HEART.entries()) if (t >= at) beat = Math.max(0, Math.exp(-(t - at) * 6.5)) * (0.4 + (0.6 * i) / HEART.length); return Math.min(1, base + beat * 0.4);
   }
   /** Draws it as it is at `t`. */
@@ -155,18 +187,20 @@ export class Show {
   }
   private window(t: number, L: number): void {
     const { k } = this, x = this.slit.getContext('2d')!, p = reel(t), v = t > T.reel && t < T.land ? (reel(t + 0.008) - reel(t - 0.008)) / 0.016 : 0, W = this.slit.width, H = this.slit.height, land = T.land - 0.1;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(this.warm, 0, 0, W, H);
-    const lit = t < T.tight ? 0 : 1, n = this.cars.length; if (n && lit) {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(this.warm, 0, 0, W, H); const n = this.cars.length, still = this.crowd ? 1 - gone(t, T.reel, 0.26) : 0; if (still) { x.globalAlpha = still; x.drawImage(this.crowd!, 0, 0, W, H); x.globalAlpha = 1; }
+    if (n && still < 1) {
       const cell = this.cell * k, mid = W / 2, fast = smooth(2.5, 8, Math.abs(v)), first = Math.floor(p - mid / cell - 1), last_ = Math.ceil(p + mid / cell + 1);
       for (let i = first; i <= last_; i++) {
-        const c = this.order[((i % n) + n) % n]!, mine = i === PAST, X = mid + (i - p) * cell, off = t > land && !mine ? 1 - 0.8 * io(gone(t, land, 0.3)) : 1, grow = mine && t > land ? 1 + 0.07 * io(gone(t, land, 0.5)) : 1, shape = this.shapes[c], smear = this.smears[c]; if (!shape || !smear) continue;
-        const hgt = shape.height * grow, wid = shape.width * grow, Y = H * 0.97 - hgt; // the wheels on the ground, wherever the picture ends
-        if (fast < 1) { x.globalAlpha = (1 - fast) * off; x.drawImage(shape, X - wid / 2, Y, wid, hgt); } if (fast > 0) { x.globalAlpha = fast * 0.9; x.drawImage(smear, X - smear.width / 2, H * 0.97 - smear.height); }
+        const c = this.order[((i % n) + n) % n]!, mine = i === PAST, X = mid + (i - p) * cell, off = t > land && !mine ? 1 - 0.8 * io(gone(t, land, 0.3)) : 1, grow = mine && t > land ? 1 + 0.07 * io(gone(t, land, 0.5)) : 1, shape = this.big.get(c) ?? this.shapes[c], smear = this.smears[c]; if (!shape || !smear) continue;
+        const wid = cell * 1.12 * grow, hgt = wid / PORTRAIT_SHAPE, sw = cell * 1.12 * 1.7, sh = (cell * 1.12) / PORTRAIT_SHAPE, Y = H * 0.97 - hgt; // the wheels on the ground, wherever the picture ends
+        if (fast < 1) { x.globalAlpha = (1 - fast) * off * (1 - still); x.drawImage(shape, X - wid / 2, Y, wid, hgt); } if (fast > 0) { x.globalAlpha = fast * 0.9 * (1 - still); x.drawImage(smear, X - sw / 2, H * 0.97 - sh, sw, sh); }
       }
       if (fast > 0.05) { x.globalAlpha = fast * 0.5; x.fillStyle = '#fff3cf'; for (let i = 0; i < 9; i++) { const y = H * (0.1 + 0.085 * i), l = W * (0.25 + 0.2 * ((i * 37) % 5) / 5), q = (((i * 0.37 - p * 0.83) % 1.6) + 1.6) % 1.6; x.fillRect(q * W - l, y, l, Math.max(1, k * (0.8 + (i % 3) * 0.6))); } }
     }
     // It's only as bright as whatever's on in there.
     x.globalAlpha = clamp(0.93 - L * 1.02, 0, 0.93); x.fillStyle = '#130f38'; x.fillRect(0, 0, W, H);
+    // Here and there a headlamp catches what light there is.
+    if (still) { x.globalCompositeOperation = 'lighter'; for (const [X, Y, a] of this.glints) { const r = this.tall * 0.05 * k * (0.6 + a), g = x.createRadialGradient(X * k, Y * k, 0, X * k, Y * k, r); g.addColorStop(0, `rgba(255,226,160,${0.85 * a * still})`); g.addColorStop(0.25, `rgba(255,186,96,${0.3 * a * still})`); g.addColorStop(1, 'rgba(255,160,80,0)'); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(X * k - r, Y * k - r, r * 2, r * 2); } x.globalCompositeOperation = 'source-over'; }
     if (t > land) { const q = io(gone(t, land, 0.3)), g = x.createRadialGradient(W / 2, H * 0.6, this.cell * k * 0.3, W / 2, H * 0.6, this.cell * k * 0.95); g.addColorStop(0, 'rgba(18,12,50,0)'); g.addColorStop(1, 'rgba(18,12,50,.86)'); x.globalAlpha = q; x.fillStyle = g; x.fillRect(0, 0, W, H); }
     x.globalAlpha = 1; const s = x.createLinearGradient(0, 0, 0, H * 0.16); s.addColorStop(0, 'rgba(14,8,40,.75)'); s.addColorStop(1, 'rgba(14,8,40,0)'); x.fillStyle = s; x.fillRect(0, 0, W, H * 0.16);
   }
@@ -213,6 +247,7 @@ export class Show {
     const n = this.cars.indexOf(mine), rest = this.cars.map((_, i) => i).filter((i) => i !== n); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j]!, rest[i]!]; }
     // Whoever's on the left of yours when it stops is somebody else, if there's anybody else. Yours is at 0, and PAST counts from there.
     const all = [n, ...rest], turn = PAST % all.length; this.order = all.map((_, i) => all[(((i - turn) % all.length) + all.length) % all.length]!);
+    this.held = 0; void this.sharpen(n); void this.sharpen(this.order[(((PAST - 1) % all.length) + all.length) % all.length]!);
     this.from = again ? this.play : null; this.t = again ? T.down : 0; this.tickAt = -9; this.running = true; this.last = 0; this.root.classList.remove('is-over', 'is-idle'); this.onbeat(again ? 'down' : 'pay', 0); this.draw(); this.raf = requestAnimationFrame(this.frame);
   }
   /** Comes down in front of the picture, and waits. */
@@ -227,6 +262,8 @@ export class Show {
   /** On to `t`, with everything that happens on the way. */
   step(t: number): void {
     if (this.root.classList.contains('is-idle')) { this.entering(t); return; }
+    // Not without the car. It holds its breath instead, for as long as it takes.
+    if (t >= HOLD && this.t < T.burst && this.wait()) { const on = this.t >= HOLD - 1e-6 ? Math.max(0, t - HOLD) : 0, a = Math.floor(this.held / 1.05); this.held += on; if (on && Math.floor(this.held / 1.05) !== a) this.onbeat('heart', 0.5); if (on && this.held - on < 0.9 && this.held >= 0.9) this.onbeat('late', 0); if (this.t >= HOLD - 1e-6) { this.t = HOLD; this.draw(); return; } t = HOLD; if (this.t < HOLD - 0.002) this.step(HOLD - 0.002); this.t = HOLD; this.draw(); this.onbeat('held', 0); return; }
     const was = this.t, hit = (at: number): boolean => was < at && t >= at, B = this.onbeat; this.t = t;
     { const n = Math.min(14, this.purse.n), gap = (T.hang - 0.4) / Math.max(1, n - 1); for (let i = 0; i < n - 1; i++) if (hit(0.4 + i * gap)) B('coin', i / n); }
     if (hit(0) && was < -0.01) B('pay', 0); if (hit(T.hang)) B('hang', 0); if (hit(T.hang + 0.2)) B('swap', 0); if (hit(T.tight)) B('tight', 0); if (hit(T.reel)) B('start', 0);
@@ -236,7 +273,9 @@ export class Show {
     this.draw(); if (t > T.burst + 7) { this.stop(); this.root.classList.add('is-over'); }
   }
   /** Straight to the moment it opens; if it has, to the end of it. */
-  skip(): void { if (this.t < T.burst) { this.t = T.burst - 0.001; this.step(T.burst); } else if (this.t < T.done) this.step(T.done); }
+  skip(): void { if (this.t < T.burst && this.wait()) { if (this.t < HOLD) { this.t = HOLD - 0.001; this.step(HOLD); } } else if (this.t < T.burst) { this.t = T.burst - 0.001; this.step(T.burst); } else if (this.t < T.done) this.step(T.done); }
+  /** Carries on from where it was held up. */
+  resume(): void { this.stop(); this.running = true; this.last = 0; this.raf = requestAnimationFrame(this.frame); }
   /** Opened without any of it, for anyone who'd rather things didn't move. */
   straight(): void { this.stop(); this.t = T.burst + 8; this.root.classList.remove('is-idle'); const r = this.root; let a = 1; const fade = (): void => { a -= 0.07; r.style.opacity = String(Math.max(0, a)); if (a > 0) requestAnimationFrame(fade); else { r.classList.add('is-over'); r.style.opacity = ''; } }; fade(); for (const k of ['burst', 'name', 'seal', 'good', 'bad', 'done'] as const) this.onbeat(k, 0); }
   stop(): void { this.running = false; cancelAnimationFrame(this.raf); }
