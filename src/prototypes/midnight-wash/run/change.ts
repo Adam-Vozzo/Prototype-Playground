@@ -18,7 +18,7 @@ export interface Change {
   made: Tag[]; broke: Tag[];
 }
 
-/** How a number is written. Gauges (Boost, heat, body, a rival's nerve) all run 0–100, so those are shares of a gauge. */
+/** How a number is written. Gauges (Boost, heat, condition, a rival's nerve) all run 0–100, so those are shares of a gauge. */
 const UNITS = { '%': [100, '%'], gauge: [1, '%'], 'gauge a second': [1, '%/s'], 'gauge a minute': [60, '%/min'], s: [1, '\u00a0s'], cm: [100, '\u00a0cm'], yen: [1, ''], count: [1, ''], wet: [20, '%'] } as const;
 type Unit = keyof typeof UNITS;
 /** `big`: a change that matters, to put unlike things in order. `as`: how the number is read, so that up is always good. */
@@ -31,7 +31,7 @@ const lasts = (name: string, big = 0.3): Word => w(name, '%', big, 'lasts');
 const read = (W: Word, was: number, now: number): number => (W.as === 'is' ? now - was : W.as === 'spared' ? was - now : was / now - 1);
 
 const WORDS: Partial<Record<Key, Word>> = {
-  top: w('Top speed', '%', 0.05), accel: w('Acceleration', '%', 0.12), brake: w('Braking'), grip: w('Grip', '%', 0.08), cooling: w('Cooling'), bodyMax: w('Body', '%', 0.2), fragile: spared('Armour', 0.15), mass: w('Weight in bumps'), nerveMax: w('Boost tank', '%', 0.2),
+  top: w('Top speed', '%', 0.05), accel: w('Acceleration', '%', 0.12), brake: w('Braking'), grip: w('Grip', '%', 0.08), cooling: w('Cooling'), bodyMax: w('Toughness', '%', 0.2), fragile: spared('Armour', 0.15), mass: w('Weight in bumps'), nerveMax: w('Boost tank', '%', 0.2),
   nearNerve: w('Near-miss Boost'), slideNerve: w('Slide Boost', '%', 0.5), chainTime: w('Near-miss streak time', '%', 0.5), chainPower: w('Near-miss streaks', '%', 0.5), nearReach: w('Near-miss reach', 'cm', 0.4),
   nerveDrip: w('Boost refill', 'gauge a second', 1.5), wallNerve: w('Boost refill on barriers', 'gauge a second', 14), rainNerve: w('Boost refill in rain', 'gauge a second', 5), tunnelNerve: w('Boost refill in tunnels', 'gauge a second', 8), oncomingNerve: w('Boost refill on wrong side', 'gauge a second', 8), behindNerve: w('Boost refill when behind', 'gauge a second', 5), aheadNerve: w('Boost refill in front', 'gauge a second', 4), hotNerve: w('Boost refill when hot', 'gauge a second', 8), hitNerve: w('Boost refill per hit', 'gauge', 12),
   nearFree: w('Free Boost per near miss', 's', 0.6), slideFree: w('Free Boost per slide', 's', 1.5), passFree: w('Free Boost per pass', 's', 1.5),
@@ -43,7 +43,7 @@ const WORDS: Partial<Record<Key, Word>> = {
   rainCool: w('Cooling in rain', '%', 0.6), tunnelCool: w('Cooling in tunnels', '%', 0.8), heatLimit: w('Heat limit', 'gauge', 25), cookedTime: lasts('Overheating recovery', 0.8),
   rainGrip: w('Wet grip', 'wet', 0.8), hotGrip: w('Grip when hot', '%', 0.1), fastGrip: w('Grip at top speed', '%', 0.15), brakeGrip: w('Grip when braking', '%', 0.14),
   wallDamage: spared('Armour against barriers', 0.5), hitDamage: spared('Armour against traffic'), wallScrub: spared('Speed kept on barriers', 0.5), mend: w('Self-repair', 'gauge a minute', 0.15), guard: w('Free hits per road', 'count', 1), bully: w('Shoving traffic', '%', 0.4),
-  notice: spared('Hidden from police', 0.5), shake: w('Losing the police', '%', 0.6), jolt: spared('Steady cargo', 0.4), cash: w('Money', '%', 0.25), nearCash: w('Near-miss pay', '%', 1), kmCash: w('Money per km', 'yen', 600), hitCash: w('Money per hit', 'yen', 2500), price: spared('Shop discount', 0.1),
+  notice: spared('Hidden from police', 0.5), shake: w('Getting away from police', '%', 0.6), jolt: spared('Parcel protection', 0.4), cash: w('Money', '%', 0.25), nearCash: w('Near-miss pay', '%', 1), kmCash: w('Money per km', 'yen', 600), hitCash: w('Money per hit', 'yen', 2500), price: spared('Rest area discount', 0.1),
 };
 
 const written = (d: number, u: Unit): string => { const [k, after] = UNITS[u], n = Math.round(Math.abs(d) * k * (u === '%' || u === 'wet' ? 1 : 10)) / (u === '%' || u === 'wet' ? 1 : 10); return `${d < 0 ? '–' : '+'}${u === 'yen' ? '¥' : ''}${n.toLocaleString('en-GB')}${after}`; };

@@ -42,6 +42,7 @@ export class View {
   }
   /** Tests can put the cat in the back. */
   rides(on: boolean): void { this.rider = on; }
+  get riding(): boolean { return this.rider; }
   /** Swap the player's car. */
   drive(look: CarLook): void { this.mine = look.id; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */
@@ -125,6 +126,20 @@ export class View {
   }
   size(w: number, h: number): void { this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
   draw(): void { this.painter.render(this.scene, this.chase.camera); }
+  /** A picture of your car as it is this moment, where it is: its dents, its paint and everything bolted to it. `w` by `h` CSS pixels. */
+  shot(w: number, h: number): HTMLCanvasElement {
+    const c = document.createElement('canvas'), from = this.painter.renderer.domElement, cam = this.chase.camera, W = from.width, H = from.height, a = w / h, cw = Math.min(W, H * a), ch = cw / a, k = Math.min(1, (w * Math.min(3, devicePixelRatio || 1)) / cw);
+    c.width = Math.round(cw * k); c.height = Math.round(ch * k); c.style.cssText = `width:${w}px;height:${h}px`; c.setAttribute('aria-hidden', 'true');
+    const was = { p: cam.position.clone(), q: cam.quaternion.clone(), up: cam.up.clone(), fov: cam.fov, view: cam.view ? { ...cam.view } : null }, off = [this.traffic.root, this.fx.root, this.parcels.root, this.rival?.root].filter((o) => o?.visible), you = this.you.root, side = this.game.sim.car.d > 0 ? -1 : 1; // from the middle of the road, where there's nothing in the way
+    for (const o of off) o!.visible = false;
+    you.updateMatrixWorld(true); cam.clearViewOffset(); cam.up.set(0, 1, 0).transformDirection(you.matrixWorld); cam.position.copy(you.localToWorld(new THREE.Vector3(side * 4.1, 1.35, -5.6))); cam.lookAt(you.localToWorld(new THREE.Vector3(0, this.you.tall * 0.38, -0.15)));
+    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad((18.5 * Math.max(1, this.you.tall / 1.42)) / Math.min(1, a / 2.4))) * 0.5 * (H / ch))); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    const sim = this.game.sim, frame = (): void => { if (!this.parked) this.world.frame(sim.leg, sim.car.s, this.night.at, 0, cam); }; frame(); this.draw(); const x = c.getContext('2d')!; x.drawImage(from, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+    // Under trees at three in the morning you'd open the lens: the darker it came out, the more of it is laid over itself.
+    { const s = document.createElement('canvas'), y = s.getContext('2d')!; s.width = s.height = 8; y.drawImage(c, 0, 0, 8, 8); const d = y.getImageData(0, 0, 8, 8).data; let sum = 0; for (let i = 0; i < 256; i += 4) sum += d[i]! * 0.3 + d[i + 1]! * 0.59 + d[i + 2]! * 0.11; const dark = Math.max(0, 1 - sum / 64 / 92); if (dark > 0.08) { x.globalCompositeOperation = 'screen'; x.globalAlpha = Math.min(1, dark * 1.5); x.drawImage(c, 0, 0); if (dark > 0.5) { x.globalAlpha = dark - 0.3; x.drawImage(c, 0, 0); } } }
+    for (const o of off) o!.visible = true;
+    cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.up.copy(was.up); cam.fov = was.fov; if (was.view) cam.view = was.view; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); frame(); this.draw(); return c;
+  }
   dispose(): void { this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
 

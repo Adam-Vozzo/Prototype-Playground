@@ -44,7 +44,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     for (const t of run.trail) if (t.mark === 'win' && t.spec.rival) run.beaten.push(t.spec.rival);
     run.km = upto * 2.7; run.near = upto * 5; run.bestChain = 9; run.earned = upto * 6200; run.legsDone = upto; run.parts.push('radiator', 'soft', 'dice', 'stetho', 'tape', name.startsWith('sunrise') || name === 'morning' ? 'lacquer' : 'towbar'); return run; // a tow bar on the way home would steal the scene
   };
-  const over = (run: Run, clock: number, phase: 'over' | 'dawn'): void => { const keep = game.go.bind(game); game.use(run); run.trail.pop(); run.clock = clock; const L = game.sim; L.car.s = 500; L.car.vs = L.car.speed = 30; keep(phase); view.fill(); };
+  const over = (run: Run, clock: number, phase: 'over' | 'dawn'): void => { const keep = game.go.bind(game); game.use(run); run.trail.pop(); run.clock = clock; const L = game.sim; L.car.s = 500; L.car.vs = L.car.speed = 30; keep(phase); view.fill(); view.update(0, false); ui.phase(); /* again, now there's a road to photograph the car on */ };
   if (name !== 'title-kept') game.kept = null; input.touch.brake.down = input.touch.hand = false;
   switch (name) {
     case 'title-kept': { const r = new Run(48213, { car: 'hachi' }); game.use(r); game.kept = r.pack(game.sim); game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break; }
@@ -55,7 +55,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     }
     case 'crash': go(road(6, 'bayshore', 'cruise'), 500, 0.4, 50, () => { const S = game.sim; S.traffic.length = 0; S.car.d = S.car.leg.lane(1); S.car.body = 4; S.put(16, 1, 'truck'); }); for (let i = 0; i < 100; i++) p.tick(1 / 60); break;
     case 'title': case 'title-new': game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break;
-    case 'upgrades': case 'choose': case 'garage': case 'garage-locked': case 'people': case 'nights': { game.attract(); game.go('garage'); const q = (s: string): void => ui.root.querySelector<HTMLElement>(s)?.click(); q(name === 'upgrades' ? '#mw-tab-ups' : '#mw-tab-car'); if (name === 'garage-locked') q('[data-car=kitsune]'); if (name === 'choose') q('#mw-pick'); if (name === 'people' || name === 'nights') q(`#mw-tab-${name}`); if (name === 'people') q('[data-w=yagi]'); p.tick(1 / 60); break; }
+    case 'upgrades': case 'choose': case 'garage': case 'garage-locked': case 'people': case 'nights': { game.attract(); game.go('garage'); const q = (s: string): void => ui.root.querySelector<HTMLElement>(s)?.click(); q(name === 'upgrades' ? '#mw-tab-ups' : '#mw-tab-car'); if (name === 'garage-locked') q('[data-car=kitsune]'); if (name === 'choose') q('[data-id=pick]'); if (name === 'people' || name === 'nights') q(`#mw-tab-${name}`); if (name === 'people') q('[data-w=yagi]'); p.tick(1 / 60); break; }
     case 'cue': { const r = road(1, 'bayshore', 'cruise'); r.parts.length = 0; r.cash = 3000; go(r, 200, 1.4, 30, () => { game.sim.car.body = game.sim.car.stats.bodyMax; }); ui.hudBox.reset(); ui.hud(1 / 60); break; }
     // The most a car can hold, over the palest sky there is and in a duel; and none.
     case 'row-full': case 'row-duel': case 'row-0': { const r = road(5, 'bayshore', name === 'row-duel' ? 'duel' : 'cruise', name === 'row-duel' ? 'aoi' : undefined); r.parts = name === 'row-0' ? [] : [...FULL]; go(r, 700, 1.5, 46, () => { if (name === 'row-duel') meet(-9, true); }); break; }
@@ -87,7 +87,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
       const r = road(7, 'inner', 'parking', undefined, { length: 1100 }), set = name === 'parking-set'; if (set) r.parts = ['whistle', 'dice', 'soft', 'stroke']; go(r, 380, 0.05); r.cash = 33400; if (game.phase !== 'parking') game.go('parking');
       (set ? ['monsoon', 'lacquer', 'icebox'] : ['lacquer', 'screamer', 'ribbed']).forEach((x, i) => { const p = partById(x)!; r.shop!.parts[i] = { part: p, price: PRICE[p.tier], sold: false }; }); game.go('parking'); p.tick(1 / 60); break;
     }
-    case 'pause': case 'pause-full': case 'settings-pause': { const r = road(5, 'bayshore', 'cruise'); if (name === 'pause-full') r.parts = [...FULL]; go(r, 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); if (name === 'settings-pause') ui.root.querySelectorAll<HTMLElement>('.mw-pausing .mw-foot button')[1]!.click(); break; }
+    case 'pause': case 'pause-full': case 'settings-pause': { const r = road(5, 'bayshore', 'cruise'); if (name === 'pause-full') r.parts = [...FULL]; go(r, 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); if (name === 'settings-pause') ui.root.querySelectorAll<HTMLElement>('.mw-pausing .mw-item')[1]!.click(); break; }
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
     case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41 } }; game.save.points = 96; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }
