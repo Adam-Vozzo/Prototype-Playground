@@ -28,6 +28,7 @@ node scripts/midnight-wash/shots.mjs <folder>               sixteen fixed pictur
 node scripts/midnight-wash/test-sim.mjs                     duels, traffic, forks, patrol
 node scripts/midnight-wash/test-motion.mjs                  even movement at 60 to 240 Hz
 node scripts/midnight-wash/test-ground.mjs                  ground and roads at every kind of fork
+node scripts/midnight-wash/test-roads.mjs                   whole nights of road: branches never meet again, no road under the sea, nothing in the lanes, no cliffs
 node scripts/midnight-wash/test-run.mjs                     whole nights with novice, decent and sharp drivers
 node scripts/midnight-wash/test-handling.mjs                the five cars must differ
 node scripts/midnight-wash/test-mods.mjs                    every part does something and breaks nothing
@@ -47,7 +48,6 @@ Worst first; the history is in [ROUNDS.md](ROUNDS.md).
 - Good drivers win over 90% of duels in the city and on Kirimi, with one change of lead.
 - Always taking the foggy road costs a decent driver half their sunrises (11% against 23%).
 - The coast is over its drawing budget, and dark pines fill too many of its views.
-- 320x640: the pager covers the cargo line and the rival's card hangs over the road ahead.
 - A crest on Kirimi can hide the split signs until 130 to 230 m away.
 - City rain still pulses under the lamps, and coast fog is mostly blue.
 - One dusk village on the coast sometimes has no train.

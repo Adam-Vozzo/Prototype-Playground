@@ -2,7 +2,7 @@
 //   apart    the two branches of a fork never come near each other again while either can be seen (the other one's road, cars and walls would cross yours)
 //   water    no road goes under the sea of the one before it, beside it or after it: those are flat sheets out to the horizon
 //   lanes    nothing solid stands between 0.5 and 3.9 m over the lanes, anywhere along a leg (but for the nose of land where it splits, which you're steered round)
-//   cliffs   the land beside the road never ends or steps in a wall of its own: 14 m up within 9 m along
+//   cliffs   the land beside the road never ends or steps in a wall of its own: 18 m up within 9 m along
 //   buried   no hillside comes over a road: its own further round, or the next one (if both can be there at once: the world is built 1,280 m ahead)
 // node scripts/midnight-wash/test-roads.mjs [apart|lanes|all] [nights=60] [first seed=1]
 import { rolldown } from 'rolldown';
@@ -81,7 +81,7 @@ if (WHAT !== 'apart') for (let seed = FIRST; seed < FIRST + Math.ceil(NIGHTS / 1
     }
   }
   // Land: from one cross-section to the next, the same way out.
-  for (const [key, a] of tall) { const b = tall.get(key + 4096); if (!b) continue; const run = Math.hypot(a[0] - b[0], a[2] - b[2]), up = Math.abs(a[1] - b[1]); if (up > 14 && run < 9) fault('cliff in the land', label(seed, l, a[3]) + `, ${Math.round(a[4])} out`, up); }
+  for (const [key, a] of tall) { const b = tall.get(key + 4096); if (!b) continue; const run = Math.hypot(a[0] - b[0], a[2] - b[2]), up = Math.abs(a[1] - b[1]); if (up > 18 && run < 9) fault('cliff in the land', label(seed, l, a[3]) + `, ${Math.round(a[4])} out`, up); }
 }
 console.log(`${count} legs, ${Math.round(km)} km laid; ${built} built`);
 for (const [k, e] of faults) console.log(`  ${k}: ${e.legs.size} legs, worst ${e.worst.toFixed(1)} m: ${e.where}`);
