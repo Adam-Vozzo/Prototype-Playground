@@ -179,14 +179,14 @@ export class Hud {
     if (this.job.ariaLabel !== say) this.job.ariaLabel = say;
   }
 
-  /** Which place each side goes to, and what for: from the first gantry on, two kilometres out. Said in full as it comes up and again for the last stretch; small in between, and while you're racing. */
+  /** Which place each side goes to, and what for: from the first gantry on, two kilometres out. Said in full as it comes up and again for the last stretch; small in between, while you're racing, and on a short screen while there's a banner under them. */
   private told = false; private forkAt = 0;
   private roads(): void {
     const { sim, run } = this.game, L = sim.leg, left = L.length - sim.car.s, fork = L.next.length > 1, near = fork && left < ROADS.from, up = near && left > 78;
     if (near && !this.told) { this.told = true; this.live.textContent = L.next.map((n, i) => { const w = run.worth(n.spec); return `${i ? 'Right' : 'Left'}: ${placeName(n.spec)}, ${w.what}, ${w.get}.`; }).join(' '); } else if (!near) this.told = false;
     if (up && !this.fork) { this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.forkAt = left; this.slot.append(this.fork); }
     else if (!up && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
-    if (this.fork) { flag(this.fork, 'small', left > ROADS.full && (sim.duel.on || left < this.forkAt - ROADS.say)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
+    if (this.fork) { flag(this.fork, 'small', (left > ROADS.full && (sim.duel.on || left < this.forkAt - ROADS.say)) || (this.bannerFor > 0 && innerHeight <= 480)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
   }
   private road(s: LegSpec, i: number): HTMLElement {
     const who = s.rival && rivalById(s.rival), pay = s.kind === 'courier' ? this.game.run.worth(s).pay : '';
