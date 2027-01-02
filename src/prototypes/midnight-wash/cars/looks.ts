@@ -31,7 +31,7 @@ export const STYLES: Record<string, Style> = {
   kurotori: { body: 'shiro', look: {} }, // STAND-IN
   tsuru: { body: 'kitsune', look: {} }, // STAND-IN
   hoshi: { body: 'kitsune', look: {} }, // STAND-IN
-  bakuon: { body: 'kaku', look: {} }, // STAND-IN
+  bakuon: { body: 'bakuon', look: { paint: [0.133, 0.013, 0.218] } },
   kuma: { body: 'hako', look: {} }, // STAND-IN
   daikoku: { body: 'hako', look: {} }, // STAND-IN
   nezumi: { body: 'hachi', look: {} }, // STAND-IN
