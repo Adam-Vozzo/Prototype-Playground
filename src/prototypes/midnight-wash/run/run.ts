@@ -52,8 +52,8 @@ const TOUGH = 1;
 const EASE = [{ top: 5, corner: 0.12, spirit: 0.55 }, { top: 7, corner: 0.26, spirit: 0.6 }, { top: 7, corner: 0.2, spirit: 0.65 }];
 /** How much of that a stranger gets. Nobody ever gets weaker than this: it's you who gets better, in the garage. */
 const STRANGERS = [0.5, 0.4, 0.15];
-/** What everybody gains for each time you've beaten them, and twice over for each sunrise: share of spirit, m/s flat out, cornering. And how often that can happen. */
-const GROWN = { spirit: 0.03, top: 0.14, corner: 0.0018, most: 15 };
+/** What everybody gains for each time you've beaten them, and five times over for each sunrise: share of spirit, m/s flat out, cornering. And how often that can happen. */
+const GROWN = { spirit: 0.03, top: 0.16, corner: 0.0018, most: 15 };
 /** × a rival's cornering by place: nobody's that good up on the pass, and everybody knows the loop. */
 const HOME_ROAD = { bayshore: 1, inner: 1.035, coast: 1, touge: 0.95 };
 
@@ -152,7 +152,7 @@ export class Run {
   /** What a boss holds back, 0 to 1. */
   private easy(r: Rival): number { return r.boss ? STRANGERS[r.boss - 1]! * Math.max(0, 1 - (this.with_.dawns ?? 0) / 4) : 0; }
   /** How often somebody has come back better than they were. */
-  private grown(id: string): number { return Math.min(GROWN.most, (this.with_.bested?.[id] ?? 0) + 2 * (this.with_.dawns ?? 0)); }
+  private grown(id: string): number { return Math.min(GROWN.most, (this.with_.bested?.[id] ?? 0) / 2 + 2.5 * (this.with_.dawns ?? 0)); }
   /** Races won in a row tonight. From the third on, people have heard about you, and from act two they come prepared. */
   row = 0;
   get heard(): number { return this.act === 1 ? 0 : clamp(this.row - 2, 0, 5); }

@@ -14,7 +14,7 @@ export interface Upgrade {
 }
 export const UPGRADES: Upgrade[] = [
   { id: 'body', name: 'Tougher body', does: '12% less damage', levels: 4, base: 40, art: 'weld' },
-  { id: 'race', name: 'Race craft', does: 'Rivals tire 20% faster, you 12% slower', levels: 4, base: 30, art: 'scarf', mods: { theirDrain: 1.2, yourDrain: 0.88 } },
+  { id: 'race', name: 'Race craft', does: 'Rivals tire 20% faster, you 12% slower', levels: 4, base: 25, art: 'scarf', mods: { theirDrain: 1.2, yourDrain: 0.88 } },
   { id: 'engine', name: 'Tuned engine', does: '+2% speed, +4% acceleration', levels: 3, base: 60, art: 'stroke', stats: { top: 1.02, accel: 1.04 } },
   { id: 'tyres', name: 'Better tyres', does: '+3% grip', levels: 3, base: 60, art: 'soft', stats: { grip: 1.03 } },
   { id: 'tank', name: 'Boost tank', does: '+15% Boost', levels: 3, base: 40, art: 'bottle', stats: { nerveMax: 1.15 } },
@@ -45,7 +45,7 @@ export const levels = (raw: unknown): Ups => { const out: Ups = {}, r = (raw && 
 
 /** What a night's worth, one line for each thing you did. */
 export interface Scored { what: string; n: number }
-export const PAY = { km: 5, rival: 10, boss: 40, delivery: 10, sunrise: 100 };
+export const PAY = { km: 6, rival: 15, boss: 40, delivery: 10, sunrise: 100 };
 export function score(r: { km: number; rivals: number; bosses: number; delivered: number; dawn: boolean }): Scored[] {
   return [
     { what: `${Math.round(r.km)} km driven`, n: Math.round(r.km) * PAY.km }, { what: `${r.rivals} ${r.rivals === 1 ? 'rival' : 'rivals'} beaten`, n: r.rivals * PAY.rival }, { what: `${r.bosses} ${r.bosses === 1 ? 'boss' : 'bosses'} beaten`, n: r.bosses * PAY.boss },
