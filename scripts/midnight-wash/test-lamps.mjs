@@ -4,7 +4,7 @@
 // The middle of a lamp is measured here from the mesh, without asking the game: the outermost run of faces marked as tail lamp; of a bar right across the tail, its last 12 cm.
 import { withPage } from './browser.mjs';
 const LIMIT = 2, args = process.argv.slice(2), all = args.includes('--all'), only = args.filter((a) => a !== '--all');
-const YOURS = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako'], THEIRS = ['morita', 'rin', 'amamiya', 'tetsu', 'aoi', 'kuroda', 'ogawa', 'shirakawa'];
+const YOURS = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'arashi', 'oni', 'tento', 'mame'], THEIRS = ['morita', 'rin', 'amamiya', 'tetsu', 'aoi', 'kuroda', 'ogawa', 'shirakawa'];
 /** Seconds of driving each, body left, and what the hands do. */
 const POSES = [['boost', 100, { boost: true }], ['brake', 100, { throttle: 0, brake: 1 }], ['slide right', 100, { slide: true, steer: 0.9 }], ['slide left', 100, { slide: true, steer: -0.9 }], ['weave', 100, null], ['dented', 50, { steer: 0.3 }], ['taped up', 30, { slide: true, steer: -0.7 }], ['lamp gone', 12, { boost: true }], ['sagging', 3, { slide: true, steer: 0.8 }]];
 const rows = []; let worst = 0;
