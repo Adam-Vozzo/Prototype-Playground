@@ -1,4 +1,5 @@
 /** Everything you'd hear with the window open a finger: your engine, theirs, tyres, wind, whatever you've just gone past. */
+import { LEAP } from '../core/loose';
 import { clamp, damp, lerp } from '../core/rng';
 import type { LegSpec, SimEvent, TrafficCar } from '../core/types';
 import { weatherNow } from '../core/weather';
@@ -270,6 +271,10 @@ export class Road {
       case 'slide': if (e.on) M.shot('joint', { gain: 0.16, rate: 0.8 }); break; // The way out of a good one is a 'kick'; the rest is tyres.
       case 'kick': M.shot('blow', { gain: 0.1 + 0.22 * e.power, rate: 1.15 }); break;
       case 'cooled': M.shot('chime', { note: home + 19, gain: 0.07 }); break;
+      case 'parcel': { // cardboard: a short flight, a thump on the shelf and the change in its pocket; out again, and it bounces down the road behind you
+        const land = t + (e.in ? LEAP : 0.9); M.shot('swish', { gain: e.in ? 0.3 : 0.36, rate: e.in ? 0.8 : 1.15 }); M.shot('thud', { gain: e.in ? 0.5 : 0.22, rate: 1.25, at: land, pan: e.in ? 0 : -0.5 }); M.shot('joint', { gain: e.in ? 0.3 : 0.14, rate: 1.5, at: land + 0.02, pan: e.in ? 0 : -0.5 });
+        if (e.in) { M.shot('thud', { gain: 0.16, rate: 1.7, at: land + 0.16 }); M.shot('chime', { note: home + 12, gain: 0.08, at: land }); M.shot('chime', { note: home + 19, gain: 0.09, at: land + 0.09 }); } break;
+      }
       case 'guard': M.shot('bell', { note: home + 7, gain: 0.12 }); M.shot('wall', { gain: 0.25, rate: 1.4 }); break;
       case 'cargo': M.shot('vibes', { note: home + 24, gain: 0.05 + 0.08 * e.power, rate: 1.03 }); M.shot('bell', { note: home + 23, gain: 0.05 + 0.08 * e.power, at: t + 0.05 }); break;
       case 'challenge': for (const [k, n] of [7, 4].entries()) M.shot('chime', { note: home + 12 + n, gain: 0.09, at: t + 0.02 + k * 0.18, pan: -0.35 }); break;

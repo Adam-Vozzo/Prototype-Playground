@@ -26,20 +26,20 @@ type Cue = 'go' | 'near' | 'look' | 'boost' | 'flash' | 'slide' | 'fork' | 'duel
 /** On touch these are painted on the controls themselves (ui/pedals.ts). */
 const PAINTED: readonly Cue[] = ['go', 'boost', 'flash', 'look', 'slide'];
 
-/** What you see while driving: your car as it is, how fast, how much night's left. Everything else comes when it matters and goes again, and nothing needs reading to drive. */
+/** What you see while driving: the run on the left (how far, how much money), your car on the right (how fast, what shape it's in), what's fitted in the middle. Everything else comes when it matters and goes again, and nothing needs reading to drive. */
 export class Hud {
   readonly root = el('mw-hud');
   readonly pause: HTMLButtonElement;
   private digits = [0, 1, 2].map(() => h('i')); private was = [-1, -1, -1];
-  private night: HTMLElement[] = []; private purse = new Words(h('b', { class: 'off' })); private cashWas = -1; private purseFor = 0; private notes = el('mw-notes');
-  private car = h('canvas', { 'aria-hidden': 'true' }); private body = el('mw-body', this.car); private carKey = ''; private bodyWas = 0; private bodySaid = -1;
+  private night: HTMLElement[] = []; private purse = new Words(h('b')); private cashWas = -1; private notes = el('mw-notes');
+  private car = h('canvas', { 'aria-hidden': 'true' }); private body = el('mw-body', this.car); private share = h('b', { 'aria-hidden': 'true' }); private shareWas = -1; private carKey = ''; private bodyWas = 0; private bodySaid = -1;
   private nerve = h('i', { class: 'mw-fill' }); private nerveBox = el('mw-nerve', text('span', '', 'Boost'), el('mw-track', this.nerve));
   private heat = el('mw-heat'); private dabs: HTMLElement[] = [];
   private duel: HTMLElement; private you = h('i', { class: 'mw-fill' }); private them = h('i', { class: 'mw-fill' }); private rounds = el('mw-rounds'); private seal = el('mw-duel-seal'); private duelFor = '';
   private slot = el('mw-slot'); private fork: HTMLElement | null = null; private forkSides: HTMLElement[] = [];
   private near = el('mw-near'); private nearFor = 0; private nearCash = 0;
   private cue = el('mw-cue'); private cueNow: Cue | '' = ''; private cueFor = 0; private cueMode = ''; private read = 0;
-  private job = el('mw-job'); private jobFill = h('i', { class: 'mw-fill' }); private jobKind = '';
+  private job = el('mw-job'); private jobFill = h('i', { class: 'mw-fill' }); private jobName = text('span', 'mw-label', ''); private jobKind = '';
   private shown = { nerve: 0, body: 1, you: 1, them: 1 };
   private slideHint = 0; private steered = 0; private missed = 0;
   /** In the middle of the picture, and hardly a word: the goal, a duel won or lost. */
@@ -58,8 +58,8 @@ export class Hud {
     this.body.setAttribute('role', 'img'); this.heat.setAttribute('role', 'img'); this.heat.setAttribute('aria-label', 'Engine hot'); this.job.setAttribute('role', 'img');
     this.duel = el('mw-duel', el('mw-track mw-you', this.you), this.rounds, el('mw-track mw-them', this.them), this.seal); this.duel.setAttribute('role', 'img');
     this.slot.append(this.cue);
-    this.root.append(this.lamps, this.tag, el('mw-kit', this.body, this.heat, this.nerveBox), el('mw-tonight', dots, this.purse.node, this.notes), this.duel, this.pause,
-      el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')), this.slot, this.job, this.near, this.banner);
+    this.root.append(this.lamps, this.tag, el('mw-tonight', text('span', 'mw-label', 'Progress'), dots, el('mw-cash', this.purse.node, this.notes)), this.duel,
+      el('mw-mine', el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')), this.pause, el('mw-kit', text('span', 'mw-label', 'Condition'), this.heat, this.body, this.share, this.nerveBox), this.job), this.slot, this.near, this.banner);
     this.pedals = input && new Pedals(game, input); if (this.pedals) this.root.insertBefore(this.pedals.root, this.slot);
     for (const e of this.passing) flag(e, 'off', true);
   }
@@ -88,9 +88,8 @@ export class Hud {
     // Near misses pay beside the car, where you're already looking; the more in a row, the bigger it's written.
     for (const e of sim.events) if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
     if (this.nearFor > 0) { this.nearFor -= dt; flag(this.near, 'off', this.nearFor <= 0); }
-    // What you have shows for a moment when it changes, and is out of the way otherwise.
-    if (this.cashWas !== run.cash) { this.purseFor = this.cashWas < 0 ? 0 : 2.6; this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
-    this.purseFor -= dt; flag(this.purse.node, 'off', this.purseFor <= 0);
+    // What you have is always there: it's half of which road to take.
+    if (this.cashWas !== run.cash) { if (this.cashWas >= 0 && run.cash > this.cashWas) restart(this.purse.node, 'paid'); this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
   }
 
   /** The car on the corner of the page: its paint is what's left of it. */
@@ -98,9 +97,10 @@ export class Hud {
     const { sim, run, save } = this.game, c = sim.car, S = this.shown, max = c.stats.bodyMax, limit = sim.mods.heatLimit, hot = clamp((c.heat / limit - 0.6) / 0.4, 0, 1);
     S.body = damp(S.body, c.body / max, 0.16, dt);
     const key = [run.car, save.paint[run.car] ?? 0, Math.round(S.body * 48), Math.round(hot * 5)].join();
-    if (key !== this.carKey) { this.carKey = key; carSticker(this.car, run.car, carById(run.car).paints[save.paint[run.car] ?? 0]!.rgb, 118, clamp(S.body, 0, 1), hot); }
+    if (key !== this.carKey) { this.carKey = key; carSticker(this.car, run.car, carById(run.car).paints[save.paint[run.car] ?? 0]!.rgb, 104, clamp(S.body, 0, 1), hot); }
     if (c.body < this.bodyWas - 1) restart(this.body, 'hit'); else if (c.body > this.bodyWas + 2) restart(this.body, 'mend'); this.bodyWas = c.body;
-    flag(this.body, 'low', c.body < max * 0.28);
+    const low = c.body < max * 0.28, pc = c.body > 0 ? Math.max(1, Math.round((c.body / max) * 100)) : 0; flag(this.body, 'low', low); flag(this.share, 'low', low);
+    if (pc !== this.shareWas) { this.shareWas = pc; this.share.textContent = `${pc}%`; }
     const say = Math.ceil(c.body); if (say !== this.bodySaid) { this.bodySaid = say; this.body.setAttribute('aria-label', `Body ${say} of ${Math.round(max)}`); }
     // Heat: only once it's worth knowing.
     if (!this.dabs.length) { this.dabs = Array.from({ length: 8 }, (_, i) => { const d = h('i'); d.style.setProperty('--i', String(i / 7)); return d; }); this.heat.append(...this.dabs); }
@@ -151,9 +151,9 @@ export class Hud {
 
   /** The seat beside you, or the lights behind you: a picture and how it's doing. */
   private jobs(): void {
-    const { sim } = this.game, L = sim.law, law = L.on && L.chasing > 0, on = sim.cargo.on || law, kind = sim.cargo.on ? 'cargo' : 'law'; flag(this.job, 'off', !on); if (!on) return;
-    if (this.jobKind !== kind) { this.jobKind = kind; this.job.replaceChildren(icon(kind === 'cargo' ? Package : Siren, 20), el('mw-track', this.jobFill)); flag(this.job, 'law', kind === 'law'); }
-    const v = (kind === 'cargo' ? sim.cargo.health : L.caught) / 100, say = `${kind === 'cargo' ? 'Cargo' : 'Police'} ${Math.round(v * 10) * 10}%`; fill(this.jobFill, v); if (this.job.ariaLabel !== say) this.job.ariaLabel = say;
+    const { sim } = this.game, L = sim.law, law = L.on && L.chasing > 0, on = sim.cargo.on || law, kind = sim.cargo.on ? 'cargo' : 'law'; flag(this.job, 'off', !on); if (!on) { this.jobKind = ''; return; } // it comes up as the parcel lands
+    if (this.jobKind !== kind) { this.jobKind = kind; this.jobName.textContent = kind === 'cargo' ? 'Parcel' : 'Police'; this.job.replaceChildren(this.jobName, icon(kind === 'cargo' ? Package : Siren, 20), el('mw-track', this.jobFill)); flag(this.job, 'law', kind === 'law'); restart(this.job); }
+    const v = (kind === 'cargo' ? sim.cargo.health : L.caught) / 100, say = `${kind === 'cargo' ? 'Parcel' : 'Police'} ${Math.round(v * 10) * 10}%`; fill(this.jobFill, v); if (this.job.ariaLabel !== say) this.job.ariaLabel = say;
   }
 
   /** The gantries say where each road goes. Once one has gone by overhead, a mark for each side says what it's for. */

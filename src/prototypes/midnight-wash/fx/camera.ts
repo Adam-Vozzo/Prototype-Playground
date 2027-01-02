@@ -45,6 +45,8 @@ export class ChaseCamera {
       else if (e.t === 'joint') this.bob -= 0.16 * e.power;
     }
   }
+  /** Something's landed in the back of the car. */
+  land(): void { this.bob -= 0.11; }
   private hit(power: number, side: number, on: number): void {
     this.shake = Math.max(this.shake, power);
     if (Math.abs(side) > Math.abs(this.kick[0]!)) this.kick[0] = side;

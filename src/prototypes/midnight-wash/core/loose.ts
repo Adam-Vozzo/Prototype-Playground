@@ -5,6 +5,11 @@ export interface Loose { kind: 'post' | 'board'; s: number; d: number; half: num
 
 /** The island that stands where the closed lane was, either edge of it. */
 const KERB = { a: 0.35, b: 1.35 };
+/** Where the parcel waits on a road with a delivery: on the line between the lanes, where nobody drives, or at the edge where both ways share the road. */
+export const parcelOf = (leg: Leg): { s: number; d: number } | null => (leg.spec.kind !== 'courier' ? null : { s: PARCEL, d: leg.lane(0) + (leg.spec.twoWay || leg.spec.lanes < 2 ? -0.42 : 0.5) * LANE });
+const PARCEL = 120;
+/** How long it's in the air, and how far ahead of you it sets off at this speed: it comes at you exactly as fast as the road does, then rises. */
+export const LEAP = 0.72, leap = (speed: number): number => Math.max(5, speed * LEAP * 0.5 + 1);
 const made = new WeakMap<Leg, Loose[]>();
 /** Everything loose on a leg, in order along it. The soft posts that close the lane on the right, and the lit arrow on the island behind them: see world/road/isle.ts. */
 export function looseOf(leg: Leg): readonly Loose[] {
