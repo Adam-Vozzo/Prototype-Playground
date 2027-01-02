@@ -61,6 +61,7 @@
 
 /* Your car: how fast, what shape it's in, what's in it. */
 .mw-label { display: block; margin-bottom: 4px; font: 600 var(--f1)/16px var(--hand); opacity: .85; }
+.mw-film { position: absolute; inset: 0; pointer-events: none; } .mw-film > button { position: absolute; right: var(--c); top: var(--t); pointer-events: auto; background: var(--mw-puddle) center / 100% 100% no-repeat; }
 .mw-mine { position: absolute; right: var(--c); top: var(--t); display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: center; column-gap: 6px; }
 .mw-speed { display: flex; align-items: baseline; gap: 4px; } .mw-digits { display: flex; font: 400 var(--f5)/1 var(--brush); } .mw-digits i { display: block; width: .64em; text-align: center; font-style: normal; } .mw-unit { font-size: var(--f1); } .is-boost .mw-digits { color: #ffd58c; }
 .mw .mw-pause { width: var(--tap-lg); padding: 0; background: var(--mw-puddle) center / 100% 100% no-repeat; } .mw-pause svg { fill: currentColor; }
