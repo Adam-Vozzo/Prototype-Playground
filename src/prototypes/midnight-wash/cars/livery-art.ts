@@ -537,7 +537,7 @@ const checks = (p: Pen, col: string, x0: number, x1: number, y: number, s: numbe
 const loop: Design = (() => {
   const B = '#1c4fa8', R = '#e0321f', N = '37';
   /** Round and round: a road closed on itself, with an arrow on the end of it. */
-  const round = (p: Pen, x: number, y: number, r: number): void => { p.dot(WHITE, x, y, r * 1.42); p.ring(B, x, y, r, r * 0.3, 0.13, 0.97); p.at(x + r, y - r * 0.1, r, -PI / 2, () => p.fill(B, [[0.34, 0], [-0.24, 0.42], [-0.24, -0.42]])); p.text('環', x, y, r * 1.05, INK); };
+  const round = (p: Pen, x: number, y: number, r: number): void => { p.dot(WHITE, x, y, r * 1.42); p.at(x, y, r, 2.1, () => { p.ring(B, 0, 0, 1, 0.3, 0.12, 0.96); p.at(1, -0.1, 1, PI / 2, () => p.fill(B, [[0.5, 0], [-0.2, 0.46], [-0.2, -0.46]])); }); p.text('環', x, y, r * 1.05, INK); };
   return {
     side: (p, f) => { const t = f.belt, a = f.zf + f.r, L = f.nose - 0.1, E = f.end + 0.1; p.fill(B, [[L, 0], [E, 0], [E, t + 0.1], [f.zr + 0.44, t + 0.1], [f.zr - 0.1, 0.42], [L, 0.27]]); p.fill(R, [[f.zr - 0.2, 0.41], [f.zr + 0.34, t + 0.1], [f.zr + 0.2, t + 0.1], [f.zr - 0.38, 0.4]]); p.fill(R, [[L, 0.3], [f.zr - 0.38, 0.4], [f.zr - 0.34, 0.43], [L, 0.34]]); p.box(INK, L, 0.16, E, 0.21); p.box(WHITE, L, 0.21, E, 0.28); checks(p, INK, L, E, 0.21, 0.035, 2);
       roundel(p, a + 0.4, t - 0.24, 0.2, N); p.text('環状', a + 0.94, t - 0.15, 0.15, INK, { max: 0.34 }); p.text('LOOP LINE', a + 0.96, t - 0.29, 0.075, R, { lean: 0.2, max: 0.42 }); p.text(N, f.zr + 0.6, 0.6, 0.18, WHITE); },
