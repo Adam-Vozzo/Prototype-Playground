@@ -1,5 +1,5 @@
-import { BRUSH, curve, disc, type Pen, type Pt, stroke, type Words } from './pen';
-import { between, type Design, GOLD, INK, max, min, mirror, polar, ragged, RED, roundel, shoulder, sin, soft, span, star, sweep, TAU, WHITE } from './livery-kit';
+import { BRUSH, curve, type Pen, type Pt, stroke, type Words } from './pen';
+import { between, type Design, INK, max, min, mirror, polar, ragged, RED, shoulder, sin, soft, star, sweep, TAU, WHITE } from './livery-kit';
 
 /**
  * Cars everybody knows from the films, the games and the race tracks, painted our way. What makes each one itself is here: its colours, its big shapes and where they sit.
@@ -104,8 +104,8 @@ const oil: Design = (() => {
       p.fill(p.wash([0.5, 0], [E, 0], G, G2), between([[0.5, 0.05], [0.72, 0.4], [1.0, b - 0.06], [E - 0.1, b + 0.1], [E + 0.7, b + 0.08]], [[1.0, 0.05], [1.02, 0.35], [f.zr + 0.2, 0.6], [E - 0.1, 0.62], [E + 0.7, 0.5]])); p.fill(WHITE, between([[0.28, 0.05], [0.52, 0.42], [0.86, b - 0.02], [E - 0.1, b + 0.17], [E + 0.7, b + 0.16]], [[0.52, 0.05], [0.75, 0.4], [1.02, b - 0.08], [E - 0.1, b + 0.09], [E + 0.7, b + 0.07]]));
       p.fill(R, between([[0.1, 0.05], [0.4, 0.44], [0.74, b + 0.01], [E - 0.1, b + 0.27], [E + 0.7, b + 0.27]], [[0.42, 0.05], [0.63, 0.41], [0.92, b - 0.04], [E - 0.1, b + 0.14], [E + 0.7, b + 0.13]]));
       const a = f.nose - 0.1, s = f.screen + 0.1; p.fill(p.wash([a, 0], [s, 0], G2, G), between([[a, f.hood0 + 0.5], [-1.5, f.hood1 + 0.26], [s, f.hood1 + 0.16]], [[a, f.hood0 - 0.04], [-1.4, f.hood1 - 0.06], [s, f.hood1 - 0.02]])); p.fill(R, between([[a, f.hood0 + 0.66], [-1.5, f.hood1 + 0.38], [s, f.hood1 + 0.24]], [[a, f.hood0 + 0.55], [-1.5, f.hood1 + 0.3], [s, f.hood1 + 0.19]])); },
-    side: (p, f) => { const b = f.belt, x = (f.zf + 1.16) / 2; p.text('36', x + 0.02, 0.5, 0.34, K, {}); p.text('MIDORI', x + 0.13, b - 0.12, 0.13, R, { lean: 0.16, max: 0.72 }); p.text('OIL', f.zr + 0.28, b - 0.1, 0.13, WHITE, { lean: 0.16, turn: 0.1 }); },
-    top: (p, f) => { const n = -f.nose; bonnet(p, 'MIDORI', 0, n - 0.42, 0.22, R, { max: 0.84, lean: 0.14 }); bonnet(p, '36', 0, -f.screen + 0.26, 0.2, K); p.fill(G, [[-f.roofW, -f.roof0 + 0.06], [f.roofW, -f.roof0 + 0.06], [f.roofW, -f.roof0 - 0.06], [-f.roofW, -f.roof0 - 0.06]]); },
+    side: (p, f) => { const b = f.belt, x = (f.zf + 1.16) / 2; p.text('63', x + 0.02, 0.5, 0.34, K, {}); p.text('MIDORI', x + 0.13, b - 0.12, 0.13, R, { lean: 0.16, max: 0.72 }); p.text('OIL', f.zr + 0.28, b - 0.1, 0.13, WHITE, { lean: 0.16, turn: 0.1 }); },
+    top: (p, f) => { const n = -f.nose; bonnet(p, 'MIDORI', 0, n - 0.42, 0.22, R, { max: 0.84, lean: 0.14 }); bonnet(p, '63', 0, -f.screen + 0.26, 0.2, K); p.fill(G, [[-f.roofW, -f.roof0 + 0.06], [f.roofW, -f.roof0 + 0.06], [f.roofW, -f.roof0 - 0.06], [-f.roofW, -f.roof0 - 0.06]]); },
     tail: (p, f) => { p.box(G, -1, 0.1, 1, 0.4); p.box(R, -1, 0.43, 1, 0.49); p.text('MIDORI', 0, (f.lampLow + f.lampTop) / 2, 0.13, R, { lean: 0.14, max: 0.62 }); },
     nose: (p) => { p.box(G, -1, 0.1, 1, 0.3); p.box(R, -1, 0.33, 1, 0.38); },
   };
@@ -154,7 +154,7 @@ const coastal = (side: string, high: string, name: string, no: string): Design =
     top: (p, f) => { const h = f.screen - f.nose, y = -(f.nose + f.screen) / 2 + 0.06, ink = high === RED ? W : RED; p.dot(W, 0, y, min(0.34, h * 0.24), { ink: INK, w: 0.012 }); bonnet(p, no, 0, y, min(0.34, h * 0.24) * 1.2, INK, { max: 0.5 }); bonnet(p, name, 0, -f.nose - 0.24, 0.12, ink, { max: 0.9 }); for (const q of [-1, 1]) p.box('#1f4fa6', q * 0.5 - 0.035, -f.screen - 0.2, q * 0.5 + 0.035, -f.nose); },
     tail: (p, f) => { p.box(side === WHITE ? W : RED, -1, 0, 1, 0.5); p.text(name, 0, f.lampLow - 0.14, 0.12, line, { max: 0.9, lean: 0.1 }); p.box(B, -1, f.lampTop + 0.03, 1, f.lampTop + 0.1); p.text(no, 0.66, f.lampLow - 0.14, 0.14, side === WHITE ? INK : W); },
   }; };
-const west = coastal(WHITE, RED, 'WEST COAST', '46'), coast = coastal(RED, WHITE, 'EAST COAST', '64');
+const west = coastal(WHITE, RED, 'WEST COAST', '47'), coast = coastal(RED, WHITE, 'EAST COAST', '74');
 
 /* ── Squall: sea green in front, torn into long ribbons by royal blue behind ── */
 const squall: Design = (() => {
@@ -177,10 +177,10 @@ const tide: Design = (() => {
   const stripe = (p: Pen, pts: readonly Pt[], w: number): void => { p.pull(N, pts, w * 1.2); p.pull(p.wash([-1, 0], [1, 0], '#f58a2c', O), pts, w); };
   return {
     side: (p, f) => { const E = f.end, pts: Pt[] = [[f.nose - 0.2, 0.52], [f.zf, 0.56], [0, 0.5], [f.zr, 0.52], [E + 0.2, 0.6]];
-      stripe(p, pts, 0.17); p.text('鮮魚直送', 0.13, 0.65, 0.25, W, { edge: N, w: 0.012, max: 0.94 }); p.dot(W, f.zr + 0.1, 0.84, 0.18, { ink: N, w: 0.012 }); p.text('20', f.zr + 0.1, 0.84, 0.2, INK, { max: 0.25 }); bream(p, f.zf - 0.02, 0.84, 0.17); for (const [x, y, s] of [[0.55, 0.3, 0.1], [0.42, 0.25, 0.07]] as const) fishlet(p, x, y, s, W); },
-    top: (p, f) => { p.box(N, -0.32, -f.end - 0.1, 0.32, -f.nose + 0.1); p.fill(p.wash([0, -f.end], [0, -f.nose], O, '#f58a2c', O), [[-0.26, -f.end - 0.1], [0.26, -f.end - 0.1], [0.26, -f.nose + 0.1], [-0.26, -f.nose + 0.1]]); const y = -(f.roof0 + f.roof1) / 2; p.dot(W, 0, y + 0.3, 0.38, { ink: N, w: 0.014 }); p.text('20', 0, y + 0.3, 0.46, INK, { max: 0.56 }); },
+      stripe(p, pts, 0.17); p.text('鮮魚直送', 0.13, 0.65, 0.25, W, { edge: N, w: 0.012, max: 0.94 }); p.dot(W, f.zr + 0.1, 0.84, 0.18, { ink: N, w: 0.012 }); p.text('28', f.zr + 0.1, 0.84, 0.2, INK, { max: 0.25 }); bream(p, f.zf - 0.02, 0.84, 0.17); for (const [x, y, s] of [[0.55, 0.3, 0.1], [0.42, 0.25, 0.07]] as const) fishlet(p, x, y, s, W); },
+    top: (p, f) => { p.box(N, -0.32, -f.end - 0.1, 0.32, -f.nose + 0.1); p.fill(p.wash([0, -f.end], [0, -f.nose], O, '#f58a2c', O), [[-0.26, -f.end - 0.1], [0.26, -f.end - 0.1], [0.26, -f.nose + 0.1], [-0.26, -f.nose + 0.1]]); const y = -(f.roof0 + f.roof1) / 2; p.dot(W, 0, y + 0.3, 0.38, { ink: N, w: 0.014 }); p.text('28', 0, y + 0.3, 0.46, INK, { max: 0.56 }); },
     tail: (p, f) => { p.box(N, -0.32, 0.3, 0.32, f.h + 0.2); p.box(p.wash([0, 0.3], [0, f.h], O, '#f58a2c'), -0.26, 0.3, 0.26, f.h + 0.2); p.text('磯部', -0.09, 0.69, 0.2, W, { edge: N, w: 0.012, max: 0.42 }); for (const s of [-1, 1]) { p.box(N, s * 0.46, 0.42, s, 0.62); p.box(O, s * 0.46, 0.45, s, 0.59); } },
-    nose: (p, f) => { p.fill(N, [[-0.32, f.h], [0.32, f.h], [0.32, 0.7], [0.9, 0.62], [0.9, 0.4], [-0.9, 0.4], [-0.9, 0.62], [-0.32, 0.7]]); p.fill(O, [[-0.26, f.h], [0.26, f.h], [0.26, 0.66], [0.9, 0.58], [0.9, 0.44], [-0.9, 0.44], [-0.9, 0.58], [-0.26, 0.66]]); p.dot(W, 0, 0.84, 0.2, { ink: N, w: 0.012 }); p.text('20', 0, 0.84, 0.24, INK, { max: 0.28 }); },
+    nose: (p, f) => { p.fill(N, [[-0.32, f.h], [0.32, f.h], [0.32, 0.7], [0.9, 0.62], [0.9, 0.4], [-0.9, 0.4], [-0.9, 0.62], [-0.32, 0.7]]); p.fill(O, [[-0.26, f.h], [0.26, f.h], [0.26, 0.66], [0.9, 0.58], [0.9, 0.44], [-0.9, 0.44], [-0.9, 0.58], [-0.26, 0.66]]); p.dot(W, 0, 0.84, 0.2, { ink: N, w: 0.012 }); p.text('28', 0, 0.84, 0.24, INK, { max: 0.28 }); },
   };
 })();
 /** The catch of the day, facing -x. */
@@ -253,7 +253,7 @@ const swoop: Design = (() => {
       p.fill(p.wash([-0.3, 0], [f.zr, 0], B2, B), [...curve([[-0.52, 0.2], [-0.12, 0.44], [0.4, 0.6], [f.zr - 0.1, b - 0.09]]), ...curve([[f.zr - 0.1, b - 0.09], [f.zr - 0.38, 0.52], [f.zr - 0.42, 0.24], [f.zr - 0.4, 0]]), [-0.7, 0]]); p.pull('#ffc06a', [[-0.56, 0.235], [-0.14, 0.475], [0.4, 0.64], [f.zr - 0.06, b - 0.05]], [0.002, 0.016, 0.022, 0.002], { shake: 0.002 });
       p.fill(B, between([[f.zf + 0.34, 0.24], [0, 0.26], [0.6, 0.2]], [[f.zf + 0.34, 0], [0, 0], [0.6, 0]])); },
     top: (p, f) => { const n = -f.nose, s = -f.screen - 0.12; mirror(p, () => { p.fill(p.wash([0, s], [0, n], B2, B, B), [[0, n + 0.2], ...curve([[-0.66, n + 0.1], [-0.6, n - 0.2], [-0.4, n - 0.66], [-0.36, s + 0.3], [-0.5, s]]), [0, s]]); p.pull('#ffc06a', [[-0.68, n + 0.06], [-0.63, n - 0.2], [-0.43, n - 0.66], [-0.39, s + 0.3], [-0.53, s]], [0.002, 0.02, 0.014, 0.002], { shake: 0.002 }); }); },
-    nose: (p, f) => p.fill(p.wash([0, 0], [0, 0.7], B, B2), soft([-0.5, 0.9], [-0.42, 0.5], [-0.62, 0.14], [0.62, 0.14], [0.42, 0.5], [0.5, 0.9])) && void f,
+    nose: (p) => { p.fill(p.wash([0, 0], [0, 0.7], B, B2), soft([-0.5, 0.9], [-0.42, 0.5], [-0.62, 0.14], [0.62, 0.14], [0.42, 0.5], [0.5, 0.9])); },
     tail: (p, f) => { p.fill(B, soft([-0.62, 0.05], [-0.5, f.lampLow - 0.04], [-0.56, f.belt + 0.3], [0.56, f.belt + 0.3], [0.5, f.lampLow - 0.04], [0.62, 0.05])); p.text('流', 0, f.lampLow - 0.13, 0.13, '#f08a2c'); },
   };
 })();
@@ -269,7 +269,7 @@ const blade: Design = (() => {
       // Its back goes over the arch in hooped scales, and its tail whips round the lamps.
       const spine: Pt[] = [[0.1, 0.6], [0.5, 0.8], [1.0, 0.86], [1.5, 0.7], [E + 0.1, 0.58], [E + 0.8, 0.62]]; p.pull(B, spine, [0.34, 0.3, 0.22, 0.16, 0.1, 0.01], { ink: L, w: 0.014 }); const q = curve(spine, false, 12); for (let i = 4; i < q.length - 8; i += 3) { const [x, y] = q[i]!, w = 0.15 - i * 0.0019; p.pull(L, [[x - 0.03, y + w * 0.8], [x + 0.05, y + w * 0.2], [x + 0.03, y - w * 0.6]], [0.002, 0.009, 0.002], { shake: 0.001 }); }
       fan(p, 0.42, 0.74, 0.5, 0.5, -0.9, 7); fan(p, f.zr + 0.42, 0.72, 0.36, 1.3, -0.1, 5); },
-    side: (p, f) => wyrm(p, -0.14, 0.58, 0.52, 0.02, '#15131c', L) as unknown as void ?? void f,
+    side: (p) => { wyrm(p, -0.14, 0.58, 0.52, 0.02, '#15131c', L); },
     top: (p, f) => { const s = -f.screen; mirror(p, () => { p.pull(L, [[-0.34, -f.nose - 0.2], [-0.4, s + 0.5], [-0.3, s + 0.1]], [0.002, 0.012, 0.002]); p.pull(L, [[-0.4, -f.roof0], [-0.42, -f.roof1]], [0.002, 0.012, 0.002]); }); bonnet(p, '影', 0, (s - f.nose) / 2, 0.34, L, { font: BRUSH }); },
     tail: (p, f) => { mirror(p, () => p.pull(B, [[-1, 0.56], [-0.5, 0.52], [-0.2, 0.62], [0.02, 0.56]], [0.16, 0.14, 0.08, 0.005], { ink: L, w: 0.012 })); p.text('影', 0, f.lampLow - 0.02, 0.16, L, { font: BRUSH }); },
   };
@@ -287,7 +287,7 @@ const slash: Design = (() => {
       const s = f.screen + 0.2; p.fill(B, [[s, f.hood1 + 0.1], ...ragged(p, [s - 0.12, f.hood1 + 0.16], [s - 0.5, 3], 7, 0.5, 0.2).filter((q) => q[1] < 3), [s, 3]]); p.fill(B, [[f.nose - 1, 0.34], [f.nose, 0.34], [f.nose + 0.5, 0.44], [f.nose + 0.3, 0.52], [f.nose, 0.48], [f.nose - 1, 0.5]]); },
     side: (p, f) => { const b = f.belt; p.text('AKUMA', -0.02, b - 0.28, 0.35, S, { turn: 0.13, lean: 0.2, edge: B, w: 0.035, max: 1.24 }); p.text('悪魔走行会', 0.1, 0.235, 0.085, B, { max: 0.9 }); p.text('OVERHEAT', f.zr + 0.4, 0.74, 0.07, B, { lean: 0.15, max: 0.42 }); },
     top: (p, f) => { bonnet(p, 'AKUMA', 0, -f.nose - 0.3, 0.17, B, { lean: 0.2, max: 0.9 }); p.text('悪', 0, -(f.roof0 + f.roof1) / 2, 0.6, B); },
-    tail: (p, f) => { const y = (f.lampLow + f.lampTop) / 2; p.fill(B, [[-1, 0.1], [1, 0.1], [1, 0.48], ...ragged(p, [0.8, 0.52], [-0.8, 0.52], 8, -0.12, 0.3), [-1, 0.48]], { ink: PAPER, w: 0.012 }); p.text('AKUMA', 0, f.lampLow - 0.11, 0.13, B, { lean: 0.2 }); void y; },
+    tail: (p, f) => { p.fill(B, [[-1, 0.1], [1, 0.1], [1, 0.48], ...ragged(p, [0.8, 0.52], [-0.8, 0.52], 8, -0.12, 0.3), [-1, 0.48]], { ink: PAPER, w: 0.012 }); p.text('AKUMA', 0, f.lampLow - 0.11, 0.13, B, { lean: 0.2 }); },
   };
 })();
 
@@ -355,9 +355,9 @@ const works: Design = (() => {
       // Dust thrown up behind the wheels, and along the sill.
       for (const z of [f.zf, f.zr]) for (let i = 0; i < 26; i++) { const t = p.some(0, 1), x = z + f.r * 0.9 + t * 0.7, y = 0.24 + p.some(0, 0.42) * (1 - t * 0.6); p.fill(dust[i % 3]!, soft([x - 0.06, y], [x, y + p.some(0.02, 0.05)], [x + p.some(0.06, 0.16), y + 0.03], [x + 0.03, y - 0.03])); }
       p.dry(dust[0]!, [[f.end, 0.3], [0.4, 0.27], [f.zf + 0.3, 0.25]], 0.13, 0.5); for (let i = 0; i < 50; i++) p.dot(dust[i % 3]!, p.some(f.zf + 0.3, f.end), 0.28 + p.some(0, 1) ** 2 * 0.5, p.some(0.006, 0.018), { shake: 0 });
-      const x = f.zf + f.r + 0.34; p.box(WHITE, x - 0.25, 0.42, x + 0.25, b - 0.06, { ink: INK, w: 0.01 }); p.text('11', x, 0.58, 0.28, INK); p.text('KOGEN RALLY', x, b - 0.11, 0.055, RED, { max: 0.44 }); p.text('FOX WORKS', f.zr + 0.02, b - 0.07, 0.1, WHITE, { lean: 0.1, max: 0.7 }); },
-    top: (p, f) => { const n = -f.nose, s = -f.screen - 0.06; p.box('#cf261a', -2, -f.end - 0.2, 2, n + 0.2); p.fill(p.wash([0, s], [0, n], '#2b2733', B), [[-0.66, n - 0.04], [0.66, n - 0.04], [0.74, s], [-0.74, s]]); p.at(0, (n + s) / 2 + 0.16, 1, 0, () => p.box(WHITE, -0.25, -0.17, 0.25, 0.17)); bonnet(p, '11', 0, (n + s) / 2 + 0.16, 0.26, INK); p.at(0, -(f.roof0 + f.roof1) / 2, 1, 0, () => p.box(WHITE, -0.27, -0.2, 0.27, 0.2)); p.text('11', 0, -(f.roof0 + f.roof1) / 2, 0.3, INK); },
-    tail: (p, f) => { p.box('#c8231a', -1, 0, 1, f.belt + 0.3); for (let i = 0; i < 44; i++) { const x = p.some(-0.85, 0.85), y = 0.24 + p.some(0, 1) ** 1.6 * 0.5; p.fill(dust[i % 3]!, soft([x - 0.05, y], [x, y + p.some(0.03, 0.09)], [x + 0.05, y], [x, y - 0.03])); } const q = f.lampIn; p.box(WHITE, -q + 0.04, f.lampLow, q - 0.04, f.lampTop + 0.02); p.text('11', 0, (f.lampLow + f.lampTop) / 2 + 0.01, 0.15, INK); },
+      const x = f.zf + f.r + 0.34; p.box(WHITE, x - 0.25, 0.42, x + 0.25, b - 0.06, { ink: INK, w: 0.01 }); p.text('17', x, 0.58, 0.28, INK); p.text('KOGEN RALLY', x, b - 0.11, 0.055, RED, { max: 0.44 }); p.text('FOX WORKS', f.zr + 0.02, b - 0.07, 0.1, WHITE, { lean: 0.1, max: 0.7 }); },
+    top: (p, f) => { const n = -f.nose, s = -f.screen - 0.06; p.box('#cf261a', -2, -f.end - 0.2, 2, n + 0.2); p.fill(p.wash([0, s], [0, n], '#2b2733', B), [[-0.66, n - 0.04], [0.66, n - 0.04], [0.74, s], [-0.74, s]]); p.at(0, (n + s) / 2 + 0.16, 1, 0, () => p.box(WHITE, -0.25, -0.17, 0.25, 0.17)); bonnet(p, '17', 0, (n + s) / 2 + 0.16, 0.26, INK); p.at(0, -(f.roof0 + f.roof1) / 2, 1, 0, () => p.box(WHITE, -0.27, -0.2, 0.27, 0.2)); p.text('17', 0, -(f.roof0 + f.roof1) / 2, 0.3, INK); },
+    tail: (p, f) => { p.box('#c8231a', -1, 0, 1, f.belt + 0.3); for (let i = 0; i < 44; i++) { const x = p.some(-0.85, 0.85), y = 0.24 + p.some(0, 1) ** 1.6 * 0.5; p.fill(dust[i % 3]!, soft([x - 0.05, y], [x, y + p.some(0.03, 0.09)], [x + 0.05, y], [x, y - 0.03])); } const q = f.lampIn; p.box(WHITE, -q + 0.04, f.lampLow, q - 0.04, f.lampTop + 0.02); p.text('17', 0, (f.lampLow + f.lampTop) / 2 + 0.01, 0.15, INK); },
     nose: (p, f) => p.box('#cf261a', -1, 0, 1, f.belt),
   };
 })();
@@ -393,9 +393,9 @@ const pop: Design = (() => {
   const hair = (p: Pen, x: number, y: number, E: number): void => { for (const [y0, y1, y2, l, w, c] of [[0.24, 0.34, 0.2, 1.0, 0.16, V], [0.1, 0.06, 0.16, 1.14, 0.17, V2], [-0.06, -0.16, -0.02, 1.08, 0.15, V], [0.18, 0.2, 0.34, 0.95, 0.07, W], [0.0, -0.04, 0.06, 1.2, 0.06, W], [-0.14, -0.28, -0.18, 0.9, 0.06, W]] as const) { const L = (E - x + 0.5) * l; p.pull(c, [[x, y + y0 * 0.7], [x + L * 0.33, y + y1], [x + L * 0.66, y + y2], [x + L, y + y1 * 0.9 + 0.06]], [w, w * 1.1, w * 0.6, 0.003], { ink: N, w: 0.01 }); } };
   return {
     round: (p, f) => hair(p, f.zr - 0.5, f.belt - 0.26, f.end),
-    side: (p, f) => { const b = f.belt; face(p, f.zr - 0.58, b - 0.3, 0.6); p.at(-0.14, b - 0.32, 1, 0.14, () => { p.text('MOMO', 0, 0, 0.26, W, { lean: 0.3, max: 0.6 }); p.pull(W, [[-0.34, -0.17], [0, -0.14], [0.3, -0.18], [0.42, -0.08]], [0.004, 0.026, 0.004]); }); curl(p, f.zf - 0.44, b - 0.16, 0.26, 0.2); bubbles(p, 14, () => [p.some(f.nose + 0.1, f.zr - 0.9), p.some(0.3, b)]); },
-    top: (p, f) => { const n = -f.nose, s = -f.screen; for (const [x, y, k, a] of [[-0.42, n - 0.5, 0.36, 1.2], [0.4, n - 0.42, 0.34, 2.0], [-0.3, s + 0.34, 0.34, 0.5], [0.36, s + 0.5, 0.36, -2.4], [0.04, n - 0.72, 0.3, 1.5]] as const) curl(p, x, y, k, a); bubbles(p, 34, () => [p.some(-f.w, f.w) * 0.9, p.some(s, n)]); bonnet(p, 'MOMO', 0, n - 0.2, 0.14, W, { lean: 0.3 }); const e = -f.end; curl(p, -0.5, e + 0.34, 0.3, 0.1); curl(p, 0.5, e + 0.34, 0.3, 3.0); },
-    tail: (p, f) => { mirror(p, () => { p.pull(V, [[-1, 0.62], [-0.6, 0.52], [-0.2, 0.6], [0.04, 0.5]], [0.14, 0.12, 0.07, 0.003], { ink: N, w: 0.01 }); p.pull(W, [[-1, 0.5], [-0.6, 0.42], [-0.3, 0.46]], [0.06, 0.05, 0.003]); }); p.text('MOMO', 0, (f.lampLow + f.lampTop) / 2, 0.15, W, { lean: 0.3 }); bubbles(p, 12, () => [p.some(-0.7, 0.7), p.some(0.3, f.belt)]); },
+    side: (p, f) => { const b = f.belt; face(p, f.zr - 0.58, b - 0.3, 0.6); p.at(-0.14, b - 0.32, 1, 0.14, () => { p.text('PEACHY', 0, 0, 0.26, W, { lean: 0.3, max: 0.6 }); p.pull(W, [[-0.34, -0.17], [0, -0.14], [0.3, -0.18], [0.42, -0.08]], [0.004, 0.026, 0.004]); }); curl(p, f.zf - 0.44, b - 0.16, 0.26, 0.2); bubbles(p, 14, () => [p.some(f.nose + 0.1, f.zr - 0.9), p.some(0.3, b)]); },
+    top: (p, f) => { const n = -f.nose, s = -f.screen; for (const [x, y, k, a] of [[-0.42, n - 0.5, 0.36, 1.2], [0.4, n - 0.42, 0.34, 2.0], [-0.3, s + 0.34, 0.34, 0.5], [0.36, s + 0.5, 0.36, -2.4], [0.04, n - 0.72, 0.3, 1.5]] as const) curl(p, x, y, k, a); bubbles(p, 34, () => [p.some(-f.w, f.w) * 0.9, p.some(s, n)]); bonnet(p, 'PEACHY', 0, n - 0.2, 0.14, W, { lean: 0.3 }); const e = -f.end; curl(p, -0.5, e + 0.34, 0.3, 0.1); curl(p, 0.5, e + 0.34, 0.3, 3.0); },
+    tail: (p, f) => { mirror(p, () => { p.pull(V, [[-1, 0.62], [-0.6, 0.52], [-0.2, 0.6], [0.04, 0.5]], [0.14, 0.12, 0.07, 0.003], { ink: N, w: 0.01 }); p.pull(W, [[-1, 0.5], [-0.6, 0.42], [-0.3, 0.46]], [0.06, 0.05, 0.003]); }); p.text('PEACHY', 0, (f.lampLow + f.lampTop) / 2, 0.15, W, { lean: 0.3 }); bubbles(p, 12, () => [p.some(-0.7, 0.7), p.some(0.3, f.belt)]); },
   };
 })();
 
@@ -420,8 +420,8 @@ const tribal: Design = (() => {
       w([[z + 0.34, 0.6], [-0.36, b - 0.16], [0.4, b - 0.12], [1.3, b - 0.04], [E + 0.6, b - 0.1]], 0.12, '#f4f5f8'); w([[z + 0.44, 0.44], [-0.3, 0.54], [0.5, 0.56], [1.2, b - 0.18], [E + 0.3, b - 0.24]], 0.085, S); w([[z + 0.6, 0.32], [0.0, 0.38], [0.5, 0.42], [0.86, 0.56]], 0.06, D);
       // Barbs, every one swept back the way the wind goes.
       for (const [x, y, l, up] of [[-0.66, b - 0.3, 0.7, 0.2], [-0.1, b - 0.16, 0.8, 0.22], [0.5, b - 0.14, 0.8, 0.24], [1.1, b - 0.08, 0.7, 0.18], [-0.5, 0.5, 0.62, -0.2], [0.1, 0.55, 0.62, -0.22], [1.3, b - 0.2, 0.7, -0.16]] as const) sweep(p, p.wash([x, y], [x + l, y], S, D), [[x, y], [x + l * 0.4, y + up * 0.2], [x + l * 0.7, y + up * 0.6], [x + l, y + up * 1.3]], 0.075, 0.3, { ink: B, w: 0.01 }); },
-    side: (p, f) => { const x = -0.16, y = f.belt - 0.3; p.dot('#3f8a3a', x, y, 0.15, { ink: B, w: 0.016 }); p.ring(S, x, y, 0.115, 0.014); star(p, x, y, 0.085, 0, WHITE); p.text('REDLINE', 0.42, 0.25, 0.08, S, { lean: 0.14 }); },
-    top: (p, f) => { const n = -f.nose, s = -f.screen - 0.08; p.fill(p.wash([0, s], [0, n], '#7d8594', D), [[-0.17, n - 0.06], [0.17, n - 0.06], [0.21, s], [-0.21, s]], { ink: B, w: 0.01 }); mirror(p, () => { for (let i = 0; i < 9; i++) { const x = -0.27 - i * 0.065, y = n - 0.12 - i * 0.03 - (i % 2) * 0.12; sweep(p, B, [[x, y], [x - 0.02, y - 0.22], [x + 0.06, y - p.some(0.44, 0.74)]], 0.06, 0.25); } }); bonnet(p, 'REDLINE', 0, n - 0.3, 0.07, WHITE, { max: 0.3 }); },
+    side: (p, f) => { const x = -0.16, y = f.belt - 0.3; p.dot('#3f8a3a', x, y, 0.15, { ink: B, w: 0.016 }); p.ring(S, x, y, 0.115, 0.014); star(p, x, y, 0.085, 0, WHITE); p.text('SUISEI', 0.42, 0.25, 0.08, S, { lean: 0.14 }); },
+    top: (p, f) => { const n = -f.nose, s = -f.screen - 0.08; p.fill(p.wash([0, s], [0, n], '#7d8594', D), [[-0.17, n - 0.06], [0.17, n - 0.06], [0.21, s], [-0.21, s]], { ink: B, w: 0.01 }); mirror(p, () => { for (let i = 0; i < 9; i++) { const x = -0.27 - i * 0.065, y = n - 0.12 - i * 0.03 - (i % 2) * 0.12; sweep(p, B, [[x, y], [x - 0.02, y - 0.22], [x + 0.06, y - p.some(0.44, 0.74)]], 0.06, 0.25); } }); bonnet(p, 'SUISEI', 0, n - 0.3, 0.07, WHITE, { max: 0.3 }); },
     tail: (p, f) => { mirror(p, () => { sweep(p, S, [[-0.96, f.belt - 0.08], [-0.6, f.belt - 0.02], [-0.22, f.belt - 0.06]], 0.06, 0.3, { ink: B, w: 0.01 }); sweep(p, S, [[-0.96, 0.54], [-0.6, 0.47], [-0.36, 0.56]], 0.08, 0.3, { ink: B, w: 0.01 }); }); },
   };
 })();
@@ -455,4 +455,3 @@ const borrowed: Design = (() => {
 })();
 
 export const FAMOUS: Record<string, Design> = { wanted, hound: houndArt, jade, sash, oil, soba, hornet, west, coast, squall, tide, comet, pinstripe, summit, swoop, blade, slash, stripes, streaks, touring, mural, works, argyle, pop, drift, tribal, lime, borrowed };
-void [disc, GOLD, roundel, span];
