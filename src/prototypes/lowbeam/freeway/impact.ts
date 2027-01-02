@@ -52,7 +52,13 @@ export function trafficImpact(d:Drive,v:Motorist,dz:number,oppositeX?:number) {
     const gear=d.reverse?-1:1;
     // A square collision can stall both drivetrains. Residual momentum
     // moves the lighter vehicle for a short distance on locked tyres.
-    const stall=smooth(-approach/2)*smooth((nz-.35)/.5)*smooth((closing-4)/8);
+    const square=smooth((nz-.35)/.5);
+    const crash=smooth(-approach)*smooth((closing-4)/8);
+    // At walking pace a resting car absorbs a coasting nudge. Keep this
+    // separate from a sustained push, where engine torque rolls both cars.
+    const atRest=1-smooth((Math.abs(v.speed+(v.shove??0))-.02)/.25);
+    const settle=atRest*(1-smooth((d.speed-1)/.52))*(1-smooth(d.gas/.1));
+    const stall=square*Math.max(crash,settle);
     const forward=(along*b-lateral*a)*gear;
     const coasting=Math.max(0,forward);
     const deflected=clamp((lateral*b+along*a)*gear,-6,6);
@@ -60,7 +66,7 @@ export function trafficImpact(d:Drive,v:Motorist,dz:number,oppositeX?:number) {
     d.deflect(Math.atan2(deflected,coasting));
     const transmitted=v.speed-transfer*nz;
     v.speed=(1-stall)*clamp(transmitted,0,Math.max(v.speed,v.cruise+12));
-    v.shove=clamp((v.shove??0)+Math.min(0,transmitted),-9,0);
+    v.shove=clamp((v.shove??0)+(1-settle*square)*Math.min(0,transmitted),-9,0);
     v.kick=clamp((v.kick??0)-nx*transfer,-7,7);
     v.brake=1;
     const arm=clamp((dz*b+dx*a)/nose,-1,1);

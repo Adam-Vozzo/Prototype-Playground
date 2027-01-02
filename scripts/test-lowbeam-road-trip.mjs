@@ -334,9 +334,14 @@ test('a reversing car takes damage from closing speed at the rear bumper',()=>{
   for(const speed of [0,20]){
     const d=drive(0,265,-2.4,0,1);
     d.reverse=true;
-    const v={...d.vehicles[0],x:d.x,long:2.17,wide:.9,speed,brake:0};
+    // Drive.vehicles is populated at the start of a fixed step. Construct
+    // this contact from an actual motorist before the first tick.
+    const traffic=d.freeway.flow.nearby.find(car=>car.link===d.freeway.link);
+    assert.ok(traffic);
+    const v={...traffic,s:d.s-3.77,x:d.x,long:2.17,wide:.9,speed,brake:0};
     assert.ok(d.contact(v,-(2.17+2.1)+.5));
     assert.equal(d.speed,0);assert.equal(v.speed,0);
+    assert.equal(v.shove,0);
     assert.equal(d.impacts,speed?1:0);
     assert.equal(d.damage>0,speed>0);
   }
