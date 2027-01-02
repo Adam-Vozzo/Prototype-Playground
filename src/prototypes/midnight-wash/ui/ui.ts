@@ -100,7 +100,7 @@ export class Ui {
   peek(which: 'settings' | 'pause'): void { if (which === 'pause') this.pause(true); else this.cover(settingsPage(this.desk)); }
   /** Esc and the pad's B: one page back, whatever's on top. */
   escape(): void {
-    const { game } = this;
+    const { game } = this; if (game.film && game.phase === 'parking') { game.skip(); return; }
     if (game.paused && this.overs.length < 2) this.pause(false); else if (this.over) { this.hands.sound?.ui('back'); this.uncover(); } else if (game.phase === 'drive') this.pause(true); else if (game.phase === 'garage') { this.hands.sound?.ui('back'); this.desk.home(); }
   }
 
