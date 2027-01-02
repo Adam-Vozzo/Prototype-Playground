@@ -43,12 +43,10 @@ def tuck(cid, c):
     z1 = AR + R + .015; zb = info['tail'][2]; y1 = .30; k = (yb - y1) / (zb - z1); xin = info['track'][1] - .185; sl = .9
     planes = [((0, 0, 1), z1), ((0, -1, k), k * z1 - y1), ((1, -sl, 0), xin + .02 - sl * yb)]
     s = g['body'][0]; far, near = split(s, *planes[0]); low, high = split(far, *planes[1]); gone, mid = split(low, *planes[2])
+    mid.tag = ['under' if t.split('@')[0] in ('paint', 'paint2', 'trim', 'soft') else t for t in mid.tag]     # what's left hanging between the tyres is black, not body colour: all that's under the rising line, so its edge is as straight as the cut
     # the middle hangs lower than the corners, but never lower than you'd want over a speed bump
     lowest = .355; tail_, rest = split(total(high, mid), (0, 0, 1), z1 - .002); hang, _ = split(tail_, (0, 1, 0), lowest); lid = [k_ for k_ in border(hang) if abs(k_[0][1] - lowest) < 2e-4 and abs(k_[1][1] - lowest) < 2e-4]
     s = total(near, rest, hang, walls(lid, lambda p, n: np.array([-p[0], 0, 0]), 'under')); on = lambda p, q: abs(p @ np.array(q[0], float) - q[1]) < 2e-4; e = border(s)
     under = [k_ for k_ in e if on(k_[0], planes[1]) and on(k_[1], planes[1])]; side = [k_ for k_ in e if on(k_[0], planes[2]) and on(k_[1], planes[2])]
     s = total(s, walls(under, lambda p, n: np.array([min(0, xin - .02 - p[0]), 0, 0]), 'under'), walls(side, lambda p, n: np.array([0, 0, min(0, z1 - p[2])]), 'under'))
-    # what's left hanging between the tyres is black, not body colour
-    f = (s.P[..., 1].max(1) < yb + .005) & (s.P[..., 2].mean(1) > z0 + .05) & (s.N[..., 2].mean(1) > .1)
-    s.tag = ['under' if h and t.split('@')[0] in ('paint', 'paint2', 'trim', 'soft') else t for h, t in zip(f, s.tag)]
     g['body'] = (s, True); c['groups'] = g; return c
