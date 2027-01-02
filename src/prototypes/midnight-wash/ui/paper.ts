@@ -141,7 +141,7 @@ export async function stationery(root: HTMLElement, signal: AbortSignal): Promis
     go: stroke({ w: 520, h: 130, color: '#b02f1f', seed: 6, dry: 0.3, taper: 0.22 }), ink: stroke({ w: 520, h: 120, color: INK, seed: 9, dry: 0.4, taper: 0.2 }),
     line: stroke({ w: 460, h: 22, color: RED, seed: 15, dry: 0.75, taper: 0.7, bend: 0.4 }), mark: stroke({ w: 420, h: 70, color: '#f3c34f', seed: 19, dry: 0.5, taper: 0.1, alpha: 0.75 }),
     nerve: stroke({ w: 520, h: 56, color: '#59c4cf', seed: 27, dry: 0.42, taper: 0.45 }), you: stroke({ w: 640, h: 36, color: '#f8ecd0', seed: 31, dry: 0.3, taper: 0.35 }), them: stroke({ w: 640, h: 36, color: '#ee5a3e', seed: 34, dry: 0.3, taper: 0.35 }),
-    track: stroke({ w: 640, h: 60, color: '#0b0a14', seed: 31, dry: 0.1, taper: 0.3, alpha: 0.75 }), stain: stroke({ w: 560, h: 200, color: '#13111d', seed: 73, dry: 0.34, taper: 0.08, alpha: 0.8 }), strip: stroke({ w: 1200, h: 84, color: '#13111d', seed: 41, dry: 0.14, taper: 0.05, alpha: 0.84 }), veil: stroke({ w: 640, h: 130, color: '#13111d', seed: 88, dry: 0.3, taper: 0.1, alpha: 0.8 }),
+    track: stroke({ w: 640, h: 60, color: '#0b0a14', seed: 31, dry: 0.1, taper: 0.3, alpha: 0.75 }), stain: stroke({ w: 560, h: 200, color: '#14183a', seed: 73, dry: 0.34, taper: 0.08, alpha: 0.8 }), strip: stroke({ w: 1200, h: 84, color: '#14183a', seed: 41, dry: 0.14, taper: 0.05, alpha: 0.84 }), veil: stroke({ w: 640, h: 130, color: '#14183a', seed: 88, dry: 0.3, taper: 0.1, alpha: 0.8 }),
     puddle: blot(260, 260, '#13111d', 3, 0.66, 0.05), ring: loop('#ffd98a', 5),
     'wipe': stroke({ w: 900, h: 700, color: '#131a42', seed: 51, dry: 0.36, taper: 0 }),
   };
