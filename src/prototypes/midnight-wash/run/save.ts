@@ -1,22 +1,24 @@
-import type { Rgb } from '../core/types';
+import { CARS, carById } from './cars';
 import { type Part, PARTS } from './parts';
-import { levels, type Ups } from './upgrades';
+import { levels, spentBefore, type Ups } from './upgrades';
 
-const KEY = 'midnight-wash', VERSION = 1;
+const KEY = 'midnight-wash', VERSION = 2;
+
+export { asLight, CAR_STATS, type GarageCar, CARS, carById, unlock } from './cars';
 
 export interface Settings { music: number; sound: number; shake: boolean; units: 'kmh' | 'mph'; steer: number; auto: boolean }
 export interface MetRival { met: number; beaten: number; lost: number }
 /** A finished night, for the book. */
 export interface NightLog { seed: number; km: number; legs: number; minutes: number; dawn: boolean; car: string; beaten: string[]; near: number; how: 'dawn' | 'wrecked' | 'boss'; by?: string }
 export interface Save {
-  v: number; nights: number; /** Earned every night, spent in the garage, and what on (run/upgrades.ts). */ points: number; ups: Ups; dawns: number; delivered: number; km: number; nearBest: number;
+  v: number; nights: number; /** Street cred: earned every night, spent in the garage, what on, and how much went on it (run/upgrades.ts). */ cred: number; ups: Ups; spent: number; /** Omamori, and the graphics they've bought, by car (run/charms.ts). */ charms: number; skins: Record<string, number[]>; dawns: number; delivered: number; km: number; nearBest: number;
   car: string; paint: Record<string, number>; glove: string;
   cars: string[]; found: string[]; met: Record<string, MetRival>; best: NightLog[]; taught: string[];
   set: Settings;
 }
 
 const fresh = (): Save => ({
-  v: VERSION, nights: 0, points: 0, ups: {}, dawns: 0, delivered: 0, km: 0, nearBest: 0, car: 'hachi', paint: {}, glove: '', cars: ['hachi'], found: [], met: {}, best: [], taught: [],
+  v: VERSION, nights: 0, cred: 0, ups: {}, spent: 0, charms: 0, skins: {}, dawns: 0, delivered: 0, km: 0, nearBest: 0, car: 'hachi', paint: {}, glove: '', cars: ['hachi'], found: [], met: {}, best: [], taught: [],
   set: { music: 0.7, sound: 0.8, shake: true, units: 'kmh', steer: 1, auto: false },
 });
 
@@ -32,15 +34,20 @@ export function tidy(raw: unknown): Save {
   a.car = typeof r.car === 'string' && a.cars.includes(r.car) ? r.car : 'hachi';
   a.glove = typeof r.glove === 'string' ? r.glove : '';
   a.found = strings(r.found); a.taught = strings(r.taught);
-  for (const [k, v] of Object.entries(obj(r.paint))) a.paint[k] = Math.floor(num(v, 0, 0, 5));
+  for (const [k, v] of Object.entries(obj(r.paint))) a.paint[k] = Math.floor(num(v, 0, 0, 20));
+  a.charms = Math.floor(num(r.charms, 0)); a.spent = Math.floor(num(r.spent, 0));
+  for (const c of CARS) { const own = obj(r.skins)[c.id]; if (Array.isArray(own)) a.skins[c.id] = [...new Set(own.filter((n): n is number => !!c.paints[n as number]?.charms))]; }
+  for (const [k, n] of Object.entries(a.paint)) { const p = carById(k).paints[n]; if (!p || (p.charms && !a.skins[k]?.includes(n))) a.paint[k] = 0; }
   for (const [k, v] of Object.entries(obj(r.met))) { const m = obj(v); a.met[k] = { met: num(m.met, 0), beaten: num(m.beaten, 0), lost: num(m.lost, 0) }; }
   if (Array.isArray(r.best)) a.best = r.best.map(obj).filter((b) => typeof b.km === 'number').slice(0, 8).map((b) => ({
     seed: num(b.seed, 1), km: num(b.km, 0), legs: num(b.legs, 1, 0, 13), minutes: num(b.minutes, 0), dawn: b.dawn === true, car: typeof b.car === 'string' ? b.car : 'hachi',
     beaten: strings(b.beaten), near: num(b.near, 0), how: b.how === 'dawn' || b.how === 'boss' ? b.how : 'wrecked', ...(typeof b.by === 'string' && { by: b.by }),
   }));
   // From before there were points: what you'd been given stays, and the nights you drove are paid for.
-  if (r.ups !== undefined) { a.points = Math.floor(num(r.points, 0)); a.ups = levels(r.ups); }
-  else if (a.nights) { const lost = (id: string): boolean => (a.met[id]?.lost ?? 0) > 0; a.points = Math.min(400, a.nights * 20 + a.dawns * 60); a.ups = levels({ body: r.welds, part: a.found.length ? 1 + Number(lost('yagi')) + Number(lost('shirakawa')) : 0 }); }
+  if (r.ups !== undefined) { a.cred = Math.floor(num(r.cred ?? r.points, 0)); a.ups = levels(r.ups); }
+  else if (a.nights) { const lost = (id: string): boolean => (a.met[id]?.lost ?? 0) > 0; a.cred = Math.min(400, a.nights * 20 + a.dawns * 60); a.ups = levels({ body: r.welds, part: a.found.length ? 1 + Number(lost('yagi')) + Number(lost('shirakawa')) : 0 }); }
+  // From before street cred: levels you have stay and are worth what you paid, not what they cost now. Nights already driven would have found some charms.
+  if (num(r.v, 1) < 2) { a.spent = spentBefore(a.ups); if (a.nights) a.charms = Math.min(30, 10 + a.nights + a.dawns * 5); }
   a.set = { music: num(set.music, 0.7, 0, 1), sound: num(set.sound, 0.8, 0, 1), shake: set.shake !== false, units: set.units === 'mph' ? 'mph' : 'kmh', steer: num(set.steer, 1, 0.6, 1.6), auto: set.auto === true };
   return a;
 }
@@ -68,42 +75,9 @@ export function stashWorn(w: string): void { try { if (w) localStorage.setItem(`
 
 // ───────── the garage ─────────
 
-export interface GarageCar {
-  id: string; name: string; jp: string;
-  /** What it's like to drive, in numbers a person can use. */ trait: string;
-  /** What you did, or have to do, to get the key. */ deed: string;
-  earned(s: Save): boolean;
-  paints: { name: string; rgb: Rgb }[];
-}
-const has = (s: Save, id: string): boolean => (s.met[id]?.beaten ?? 0) > 0;
-export const CARS: GarageCar[] = [
-  { id: 'hachi', name: 'Hachi', jp: '八', trait: 'All-rounder', deed: 'Yours from the start', earned: () => true,
-    paints: [{ name: 'White', rgb: [0.93, 0.9, 0.82] }, { name: 'Orange', rgb: [0.86, 0.34, 0.14] }, { name: 'Green', rgb: [0.16, 0.36, 0.3] }, { name: 'Navy', rgb: [0.12, 0.14, 0.24] }, { name: 'Blue', rgb: [0.24, 0.5, 0.72] }, { name: 'Purple', rgb: [0.48, 0.18, 0.32] }] },
-  { id: 'hako', name: 'Hako', jp: '箱', trait: 'Near misses count from 30 cm further. Hard to slide', deed: 'Make 3 deliveries with little damage', earned: (s) => s.delivered >= 3,
-    paints: [{ name: 'White', rgb: [0.88, 0.92, 0.88] }, { name: 'Mint', rgb: [0.34, 0.74, 0.5] }, { name: 'Yellow', rgb: [0.95, 0.78, 0.34] }, { name: 'Blue', rgb: [0.24, 0.46, 0.6] }, { name: 'Pink', rgb: [0.93, 0.66, 0.7] }, { name: 'Grey', rgb: [0.55, 0.6, 0.66] }] },
-  { id: 'kitsune', name: 'Kitsune', jp: '狐', trait: '30% more pull in slipstreams. Slides very easily', deed: 'Beat these two rivals', earned: (s) => has(s, 'rin') && has(s, 'ran'),
-    paints: [{ name: 'Red', rgb: [0.76, 0.17, 0.15] }, { name: 'Cream', rgb: [0.93, 0.91, 0.86] }, { name: 'Purple', rgb: [0.46, 0.34, 0.6] }, { name: 'Mustard', rgb: [0.86, 0.62, 0.16] }, { name: 'Navy', rgb: [0.1, 0.24, 0.36] }, { name: 'Olive', rgb: [0.38, 0.44, 0.24] }] },
-  { id: 'raijin', name: 'Raijin', jp: '雷神', trait: '40% tougher, 10% more acceleration. Turns slowly', deed: 'Beat the first boss', earned: (s) => has(s, 'kuroda'),
-    paints: [{ name: 'Black', rgb: [0.1, 0.11, 0.17] }, { name: 'Slate', rgb: [0.4, 0.47, 0.56] }, { name: 'Brown', rgb: [0.62, 0.28, 0.16] }, { name: 'Tan', rgb: [0.72, 0.62, 0.42] }, { name: 'Green', rgb: [0.1, 0.32, 0.26] }, { name: 'White', rgb: [0.92, 0.93, 0.95] }] },
-  { id: 'suisei', name: 'Suisei', jp: '彗星', trait: '4% more grip, 15% more Boost power. Takes 30% more damage', deed: 'Drive until sunrise once', earned: (s) => s.dawns > 0,
-    paints: [{ name: 'White', rgb: [0.95, 0.94, 0.9] }, { name: 'Peach', rgb: [0.95, 0.56, 0.4] }, { name: 'Blue', rgb: [0.2, 0.36, 0.56] }, { name: 'Gold', rgb: [0.84, 0.66, 0.3] }, { name: 'Grey', rgb: [0.17, 0.2, 0.22] }, { name: 'Pink', rgb: [0.8, 0.24, 0.42] }] },
-];
-/** Paints are written as you'd mix them on screen; the painter wants light. */
-export const asLight = (c: Rgb): Rgb => c.map((v) => Math.pow(v, 2.2)) as Rgb;
 /** One of each grade that's always in the box, so a level in the garage is never a level for nothing. */
 const BOX = ['dice', 'whistle', 'soft'];
 /** The parts you can start a night with: the ones you've had before, up to the grade you've bought. Best first. */
 export const starters = (s: Save): Part[] => PARTS.filter((p) => p.tier <= gloveGrade(s) && (s.found.includes(p.id) || BOX.includes(p.id))).sort((a, b) => b.tier - a.tier);
 /** The best grade of part you can start a night with: none, until you've bought it. */
 export const gloveGrade = (s: Save): number => s.ups.part ?? 0;
-export const carById = (id: string): GarageCar => CARS.find((c) => c.id === id) ?? CARS[0]!;
-/** How each car differs, on the same scale as a part. */
-export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: Record<string, number> }> = {
-  hachi: {},
-  hako: { stats: { top: 0.98, accel: 1.05, grip: 1.03, mass: 1.12, loose: 0.45 }, mods: { nearReach: 0.3, jolt: 0.6 } },
-  kitsune: { stats: { top: 1.03, grip: 1.02, mass: 1.08, loose: 1.7 }, mods: { draftPower: 1.3 } },
-  raijin: { stats: { bodyMax: 1.4, accel: 1.1, top: 1.02, grip: 1.05, mass: 1.4, loose: 0.35, brake: 0.95 } },
-  suisei: { stats: { grip: 1.04, fragile: 1.3, mass: 0.86, loose: 1.25 }, mods: { boostPower: 1.15 } },
-};
-/** Hands over any key you've just earned. Returns the new ones. */
-export function unlock(s: Save): GarageCar[] { const got = CARS.filter((c) => !s.cars.includes(c.id) && c.earned(s)); s.cars.push(...got.map((c) => c.id)); return got; }

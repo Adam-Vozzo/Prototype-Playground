@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import type { CarId, CarState, Rgb, TrafficCar, TrafficKind } from '../core/types';
 import type { CatSpot } from './cat';
 import { Hero } from './hero';
-import { load } from './load';
+import { info, load, need } from './load';
+import { styleOf } from './looks';
 import { lampsOf, Traffic } from './traffic';
 
 /** How somebody's car looks. Only `id` is needed; anything unknown falls back to something sensible. */
-export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb;
+export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb; /** Graphics over the paint (cars/liveries.ts). */ livery?: string;
   /** Whose it is, when it's a rival's: gives it their own body, colours and trimmings (cars/looks.ts). `id` is used if they have none. */ who?: string;
   /** Things bolted on that show. */ parts?: readonly string[]; rims?: Rgb; /** Who's at the wheel (PEOPLE in cars/looks.ts), or null for nobody. Theirs, or you. */ driver?: string | null; /** Trim stripes and small painted parts. */ stripe?: Rgb }
 /** Part ids that change how a car looks; any others are ignored. wing: a tall one on posts. dice: on the mirror. pods: rally lamps on the nose. snorkel: up the pillar. cage: a hoop behind the seats. telescope: on the back seat (hachi only). gloves, scarf: on the driver. soba / fish / moon: whose van it is (hako only). */
@@ -21,6 +22,10 @@ export interface CarModel {
   power?: number;
   /** Yours only: where the cat is, or null when it's somewhere else. */
   cat?: CatSpot | null;
+  /** 0–1: how far the cat is through its jump from the ground to the bonnet. */
+  hop?: number;
+  /** Indicators: -1 left, 1 right, 2 both. They flash by themselves. */
+  blink?: number;
   /** There's a parcel beside the cat, so it moves over. */
   scoot?: boolean;
   /** What leans and bounces on the springs, for things carried in it; where they'd stand behind the back window, [x, y, z, size]; how high the roof is. */
@@ -46,6 +51,10 @@ export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where
 
 /** Loads whatever the models need. Awaited once before the title shows. `on` hears how much has come, 0 to 1. */
 export const loadCars = (on?: (share: number) => void): Promise<void> => load(on);
+/** A car out of the mystery box comes in a file of its own: wait for this before makeCar(), or you get Hachi's shape. Never fails; false if it couldn't be had. */
+export const fetchCar = (look: Pick<CarLook, 'id' | 'who'>): Promise<boolean> => need(styleOf(look.who, look.id).body).then(() => true, () => false);
+/** It's all here already. */
+export const carHere = (look: Pick<CarLook, 'id' | 'who'>): boolean => !!info(styleOf(look.who, look.id).body);
 export const makeCar = (look: CarLook): CarModel => new Hero(look);
 /** Where a traffic car's lamps are: [x, y, z] of the right-hand one from the middle of the car on the road, nose towards -z, on the face of the lens; the left one is at -x. For whoever draws their glow: each kind, and each body within a kind, has them somewhere else. Allocates nothing. */
 export const trafficLamps = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => lampsOf(kind, tint);

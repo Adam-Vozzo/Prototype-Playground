@@ -2,11 +2,10 @@ import { Rng, lerp } from '../../core/rng';
 import type { Rgb } from '../../core/types';
 import { K } from '../../paint/mesher';
 import { opposite } from '../road/layout';
-import { LEAF } from '../../paint/surfaces/nature-atlas';
 import { hoarding } from './inner-buildings';
 import { PALE, RED, SODIUM, STEEL, TUBE, WARM, beam, shade, type Lot, type Site } from './inner-kit';
 import type { SignArt } from './inner-signs';
-import { GREEN, broad, root } from './touge-plants';
+import { pine, root } from './touge-plants';
 
 /** Gives a plot at (e along, d out) of the stretch being dressed. */
 type At = (e: number, d: number) => Lot;
@@ -157,7 +156,7 @@ export function gasHolders(site: Site, at: At, half: number, big: boolean, r: Rn
 export function* pines(site: Site, at: At, half: number, thick: number, r: Rng): Generator<void, void> {
   for (const [row, d] of [6, 17, 30].entries()) for (let e = -half + 3 + row * 2; e < half; e += (row ? 9 : 12) / thick) {
     if (r.chance(0.16)) continue; const t = at(e + r.range(-2, 2), d + r.range(-2, 3)); if (!site.free(t.s, t.d - t.side * 3, t.side, 7, 6)) continue; const g = t.ground + DRY, h = r.range(15, 23), [x, y, z] = t.at(0, 0, g), lean = r.range(1.6, 4);
-    root(t.s, t.d, g, y); broad(t.m, r, x, y, z, h, GREEN.pine, { near: row < 2, cells: LEAF.PINE, lean: [t.c * t.side * lean, t.n * t.side * lean] }); yield;
+    root(t.s, t.d, g, y); pine(t.m, r, x, y, z, h, row > 1, [t.c * t.side * lean, t.n * t.side * lean], false, 1.1); yield;
   }
 }
 

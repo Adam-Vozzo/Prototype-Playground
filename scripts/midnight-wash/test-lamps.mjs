@@ -2,16 +2,19 @@
 // a second, measures how far (in pixels of an 820 by 577 window) the live end of each trail is from the middle of the lamp it belongs to, as drawn in the same frame.
 //   node scripts/midnight-wash/test-lamps.mjs [car or rival…] [--all]      about a minute. Fails over LIMIT px. --all: the worst of each pose too
 // The middle of a lamp is measured here from the mesh, without asking the game: the outermost run of faces marked as tail lamp; of a bar right across the tail, its last 12 cm.
+import { readdirSync } from 'node:fs';
 import { withPage } from './browser.mjs';
+const BOX = readdirSync(new URL('../../src/prototypes/midnight-wash/cars/box/', import.meta.url)).filter((f) => f.endsWith('.bin')).map((f) => f.slice(0, -4)); // the mystery cars
 const LIMIT = 2, args = process.argv.slice(2), all = args.includes('--all'), only = args.filter((a) => a !== '--all');
-const YOURS = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako'], THEIRS = ['morita', 'rin', 'amamiya', 'tetsu', 'aoi', 'kuroda', 'ogawa', 'shirakawa'];
+const YOURS = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro', 'oukan', 'kaku', ...BOX], THEIRS = ['morita', 'rin', 'amamiya', 'tetsu', 'aoi', 'kuroda', 'ogawa', 'shirakawa'];
 /** Seconds of driving each, body left, and what the hands do. */
 const POSES = [['boost', 100, { boost: true }], ['brake', 100, { throttle: 0, brake: 1 }], ['slide right', 100, { slide: true, steer: 0.9 }], ['slide left', 100, { slide: true, steer: -0.9 }], ['weave', 100, null], ['dented', 50, { steer: 0.3 }], ['taped up', 30, { slide: true, steer: -0.7 }], ['lamp gone', 12, { boost: true }], ['sagging', 3, { slide: true, steer: 0.8 }]];
 const rows = []; let worst = 0;
 await withPage({ viewport: { width: 820, height: 577 } }, async (page, open) => {
   await open();
   for (const who of [...YOURS, ...THEIRS].filter((w) => !only.length || only.includes(w))) {
-    const got = await page.evaluate(([who, mine, POSES]) => {
+    const got = await page.evaluate(async ([who, mine, POSES]) => {
+      if (mine) { const { fetchCar } = await import('/src/prototypes/midnight-wash/cars/cars.ts'); if (!await fetchCar({ id: who })) throw new Error(`${who}'s file didn't load`); } // or the last car would be measured again
       const m = window.__mw, v = m.view, fx = v.fx, T = fx.trails, out = [], BASH = [0.68, 0.1, -0.72], fract = (x) => x - Math.floor(x);
       if (!T.__starts) { const real = T.lamp; T.__starts = []; T.lamp = function (i, ...a) { const at = this.nv; real.call(this, i, ...a); T.__starts[i] = this.nv > at ? at : -1; }; }
       const dent = (p, B) => { const q = [(p[0] - B.x) * 2.3, (p[1] - B.y) * 2.5, (p[2] - B.z) * 2.1], f = Math.max(0, 1 - q[0] ** 2 - q[1] ** 2 - q[2] ** 2); return B.w * 0.19 * f * (0.45 + 0.75 * Math.abs(fract(q[1] * 1.3 + q[0] * 0.9 + 0.1) - 0.5) + 0.55 * Math.abs(fract(q[0] * 1.7 - q[1] * 0.8 + q[2] * 0.5 + 0.35) - 0.5)); };
@@ -29,6 +32,7 @@ await withPage({ viewport: { width: 820, height: 577 } }, async (page, open) => 
       const middle = (car, bits) => { const B = car.bash, s = [0, 0, 0]; let n = 0; for (const b of bits) { b.d ??= { w: -1 }; if (b.d.w !== B.w) { b.d.w = B.w; b.d.p = [0, 0, 0]; b.c.forEach((p, k) => { const h = B.w ? dent(p, B) : 0; for (let i = 0; i < 3; i++) b.d.p[i] += b.e[k] * (p[i] + BASH[i] * h); }); } for (let i = 0; i < 3; i++) s[i] += b.a * b.d.p[i]; n += b.a; } return s.map((x) => x / n); };
       for (const hz of [60, 30, 144]) {
        m.stage({ place: hz === 30 ? 'touge' : 'bayshore', s: 420, speed: hz === 30 ? 24 : 42, seed: 5, run: 0.1, ...(mine ? { car: who } : { rival: 9, rivalId: who }) });
+       if (mine && v.mine !== who) throw new Error(`${v.mine} is on the road, not ${who}`);
        const car = mine ? v.you : v.rival, lamps = glass(car), sim = m.game.sim;
        for (const [name, body, input] of POSES) {
         let px = 0, far = 0, seen = 0;

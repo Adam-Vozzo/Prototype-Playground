@@ -16,7 +16,7 @@ void natureVert(inout vec4 w) {
     float cell = floor(aInfo.w * 255.0 + 0.5), tall = step(127.5, cell); cell -= 128.0 * tall;
     vec2 at = tall > 0.5 ? vec2(cell, 6.0) : vec2(mod(cell, 8.0), floor(cell / 8.0)), size = vec2(1.0, 1.0 + tall);
     float flip = step(0.5, fract(aInfo.y * 7.31)) * 2.0 - 1.0;
-    vUv2 = (at + (vec2(c.x * flip, -c.y) * 0.492 + 0.5) * size) / 8.0; vLocal = vec3(c, 1.0); vWorld = w.xyz; vRoad.z += uv.y;
+    vUv2 = (at + (vec2(c.x * flip, -c.y) * 0.492 + 0.5) * size) / 8.0; vLocal = vec3(c, position.x * 0.37 + position.y * 0.61 + position.z * 0.53); vWorld = w.xyz; vRoad.z += uv.y;
   } else if (vKind > 72.5 && vKind < 73.5) {
     vec3 to = cameraPosition - w.xyz; float r = length(to); vec3 side = normalize(cross(vN, to) + vec3(0.0, 1e-4, 0.0));
     w.xyz += side * sign(uv.x) * max(abs(uv.x), r * 0.0007); vN = normalize(to); vWorld = w.xyz;
@@ -136,8 +136,10 @@ void natThing(int k, inout Surf s) {
     natFlat(s, mix(uAmbUp * 0.55 + uWater * 0.7, (uAmbUp + uKey * 0.5) * 0.95 + 0.02, foam) * mix(0.4, 1.0, night));
     s.alpha = step(side * 0.55 + (texture(tPaint, vec2(x * 0.4, run * 0.09)).g - 0.5) * 0.9, 0.42);
   } else if (k == 64) { // bark in long strokes, moss climbing from the foot
-    float v = washes(vec2(vUv2.x * 2.6, vUv2.y * 0.22), vDist).r * 0.72 + dot(s.n, uKeyDir) * 0.12 + 0.12;
-    s.color = natTones(mix(s.color, vec3(0.06, 0.13, 0.08), smoothstep(2.6, 0.4, vUv2.y * 0.9 + (texture(tPaint, vec2(vUv2.x * 0.9, vUv2.y * 0.12)).g - 0.5) * 6.0 + 0.6) * 0.8 * (0.3 + 0.7 * hills)), v, 0.03); s.glow = vec3(0.0); if (vInfo.x > 0.01) s.color *= mix(vec3(0.34, 0.42, 0.44), vec3(1.0), smoothstep(0.5, 2.6, vUv2.y + v * 0.9)); /* the ground's own shade at its foot */ s.color = mix(s.color, vec3(0.018, 0.034, 0.042), 0.94 * smoothstep(0.22, 0.86, vUv2.y / (vInfo.x * 20.0) + (v - 0.5) * 0.35)); /* into the shade of its own crown, so nobody sees where the trunk stops */ natMist(s);
+    // Round: what faces the light is lit, and it turns away into shade at both sides, more on the one the light doesn't reach. The strokes only ruffle the edges between.
+    vec3 eye = normalize(cameraPosition - vWorld), across = normalize(cross(vec3(0.0, 1.0, 0.0), eye) + 1e-4); float x = dot(s.n, across), to = dot(across, uKeyDir) < 0.0 ? -1.0 : 1.0;
+    float v = washes(vec2(vUv2.x * 2.6, vUv2.y * 0.22), vDist).r * 0.5 + dot(s.n, uKeyDir) * 0.1 + 0.3 - 0.34 * smoothstep(0.1, 0.95, -x * to) - 0.16 * smoothstep(0.6, 1.0, x * to);
+    s.color = natTones(mix(s.color, vec3(0.06, 0.13, 0.08), smoothstep(2.6, 0.4, vUv2.y * 0.9 + (texture(tPaint, vec2(vUv2.x * 0.9, vUv2.y * 0.12)).g - 0.5) * 6.0 + 0.6) * 0.8 * (0.3 + 0.7 * hills)), v, 0.05); s.glow = vec3(0.0); if (vInfo.x > 0.01) s.color *= mix(vec3(0.34, 0.42, 0.44), vec3(1.0), smoothstep(0.7, 2.6, vUv2.y + v * 0.9)); /* the ground's own shade at its foot */ s.color = mix(s.color, vec3(0.018, 0.034, 0.042), 0.94 * (vInfo.x < 0.01 ? 1.0 : smoothstep(0.3, 1.0, vUv2.y / (vInfo.x * 20.0) + (v - 0.5) * 0.35))); /* into the shade of its own crown, so nobody sees where the trunk stops */ natMist(s);
   } else if (k == 74) { // stones fitted together, moss in the joints
     vec2 g = vUv2 * vec2(1.5, 2.0); g.x += floor(g.y) * 0.5 + (hash(floor(g.yy)) - 0.5) * 0.4; vec2 c = floor(g), f = fract(g); f += (texture(tPaint, vUv2 * 0.23).rg - 0.5) * 0.35;
     float e = min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y)), joint = smoothstep(0.13, 0.05, e) * exp(-vDist * 0.012), v = washes(vUv2 * 0.8, vDist).r * 0.6 + hash(c) * 0.26 + s.n.y * 0.1;

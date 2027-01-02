@@ -5,11 +5,12 @@ Nothing here sits on the left rear corner (that's where the damage shows: damage
 from kit import *
 from shapely import affinity
 from damage import TAIL, name
-from extras import deck, hit, hit_side
+from boxed import particular
+from extras import above, deck, hit, hit_side
 
 def shelf(body, zl, w):
-    """Height of the boot lid at (x, z), whatever wing stands over it."""
-    y0 = min((y for y in (deck(body, .25, zl + d) for d in (.0, .04, .08)) if y), default=.9); flat_ = body; k = flat_.P[:, :, 1].max(1) < y0 + .035; low = Soup(flat_.P[k], flat_.N[k], [t for t, f in zip(flat_.tag, k) if f]); return lambda x, z: deck(low, x, z) or y0
+    """Height of the boot lid at (x, z), whatever wing stands over it. Lower than .5 is down a shut line."""
+    y0 = min((y for y in (deck(body, .25, zl + d) for d in (.0, .04, .08)) if y > .5), default=.9); flat_ = body; k = flat_.P[:, :, 1].max(1) < y0 + .035; low = Soup(flat_.P[k], flat_.N[k], [t for t, f in zip(flat_.tag, k) if f]); return lambda x, z: deck(low, x, z) or y0
 
 def sticker(body, shape_tags, x, y, out=.010):
     """Flat shapes on the tail at (x, y), turned to face whoever's behind."""
@@ -18,7 +19,7 @@ def sticker(body, shape_tags, x, y, out=.010):
 def trinkets(cid, c):
     g, info = c['groups'], c['info']; body, glass = g['body'][0], g['glass'][0]; w, h, _ = info['size']; zr = info['tail'][2]; yb, zl = TAIL[cid]; van = cid == 'hako'; out = {}
     lid = shelf(body, zl or zr - .1, w); back = lambda x, y: (hit(body, x, y, 1) or [[0, 0, zr]])[0][2]
-    roofz = [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > h - .10]; ze = roofz[-1]
+    roofz = above(cid, body, info); ze = roofz[-1]
     ex = info['exhaust'][0]
     # a loudhailer where the silencer was
     out['megaphone'] = lathe([(-.34, .035), (-.16, .050), (.02, .088), (.13, .150), (.145, .158), (.150, .150), (.10, .118), (-.02, .060), (-.02, 0)], 20, ['chrome', 'chrome', 'crate', 'decal', 'decal', 'crate', 'soot', 'soot'], 'z').move((ex[0], ex[1] + .02, ex[2] + .02))
@@ -44,7 +45,7 @@ def trinkets(cid, c):
     # so shiny it twinkles
     st = lambda r: Polygon([(math.cos(a) * r * (1 if i % 2 == 0 else .20), math.sin(a) * r * (1 if i % 2 == 0 else .20)) for i, a in enumerate(np.arange(8) * math.pi / 4)]); skin_ = total(*[body.pick(lambda t: name(t) in ('paint', 'paint2'))[0]])
     gx = .12; gleam = unary_union([rpoly([(gx + d, yb - .2), (gx + d + t, yb - .2), (gx + d + t + .22, yb + .55), (gx + d + .22, yb + .55)], .001) for d, t in ((0, .075), (.11, .028))]); tops = unary_union([rpoly([(gx + d, -.9), (gx + d + t, -.9), (gx + d + t + .25, zr + .1), (gx + d + .25, zr + .1)], .001) for d, t in ((-.1, .075), (.01, .028))])
-    shine = total(cut(skin_, FRONT, [(gleam, 'nekow')], where=lambda c_, n, t: n[2] > .45).only('nekow'), cut(skin_, TOP, [(tops, 'nekow')], where=lambda c_, n, t: n[1] > .8 and c_[1] > yb + .2).only('nekow')); yh = h - .03; zh = ze - .02
+    shine = total(cut(skin_, FRONT, [(gleam, 'nekow')], where=lambda c_, n, t: n[2] > .45).only('nekow'), cut(skin_, TOP, [(tops, 'nekow')], where=lambda c_, n, t: n[1] > .8 and c_[1] > yb + .2).only('nekow')); zh = ze - .02; yh = h - .03 if cid != 'mame' and cid not in particular('OPEN') else deck(body, .34, zh)
     out['lacquer'] = total(Soup(shine.P + shine.N * .003, shine.N, shine.tag), flat(st(.17), (w / 2 - .12, (1.05 if van else lid(.3, zr - .1)) + .06, zr + .02), 'decal'), flat(st(.10), (-.34, yh + .03, zh), 'decal'))
     # a cassette, as a sticker the size of a paperback
     cs = rrect(-.135, -.082, .135, .082, .012); lab = rrect(-.112, -.030, .112, .062, .006); reel = unary_union([disc(d * .052, .008, .021, 12) for d in (-1, 1)]); tx = w / 2 - .33; out['tape.low'] = sticker(body, [(cs, 'soot'), (lab, 'taxi'), (sbox(-.112, .036, .112, .050), 'crate'), (rrect(-.085, -.018, .085, .034, .01), 'soot'), (reel, 'decal'), (rpoly([(-.07, -.082), (.07, -.082), (.055, -.045), (-.055, -.045)], .002), 'steel')], tx, yb - .10)
@@ -64,11 +65,11 @@ def trinkets(cid, c):
     out['dodgem'] = total(tube([(px_, py_ - .02, pz_), (px_, tp[1] - .12, pz_ - .01), tp], .016, 6, 'chrome'), rbox((tp[0], tp[1] + .02, tp[2] - .06), (.05, .03, .20), .008, 'soot'), lathe([(0, .07), (.05, .05), (.06, .02)], 12, 'taxi', 'y').move((px_, py_ - .01, pz_)), flat(st(.085), (tp[0] + .03, tp[1] + .065, tp[2] + .05), 'lampA'), flat(Polygon([(0, 0), (.30, -.085), (0, -.17)]), (px_ + .012, tp[1] - .16, pz_), 'crate'))
     yl = max(.24, min(yb - .085, py - .135)); far = lambda x: max(back(x, y) for y in np.arange(yl, yb + .04, .03)); rz = [far(x) for x in (.1, w * .28, w / 2 - .16)]; ring_ = [(-(w / 2 + .03), yl, zr - .42), (-(w / 2 + .01), yl, zr - .12), (-(w / 2 - .14), yl, rz[2] + .05), (-w * .28, yl, rz[1] + .065), (0, yl, rz[0] + .07), (w * .28, yl, rz[1] + .065), (w / 2 - .14, yl, rz[2] + .05), (w / 2 + .01, yl, zr - .12), (w / 2 + .03, yl, zr - .42)]
     out['dodgem.low'] = total(tube(ring_, .058, 8, 'crate'), *[lathe([(0, .030), (.012, .022), (.014, 0)], 9, 'decal', 'z').move((x, yl + .004, far(abs(x)) + .118)) for x in (-.56, -.36, .36, .56)])
-    # a paper screen where the metal was
-    zs = max(back(x, y) for x in (.02, .15, .27) for y in (yb + .07, yb + .15)) + .010; a, b = (-.40, .02) if van else (-.27, .27); y_, yy = yb + .035, yb + (.34 if van else .215); bars = unary_union([sbox(a + (b - a) * i / 5 - .006, y_, a + (b - a) * i / 5 + .006, yy) for i in range(1, 5)] + [sbox(a, y_ + (yy - y_) * .5 - .006, b, y_ + (yy - y_) * .5 + .006)] + [sbox(a - .012, y_ - .012, b + .012, yy + .012).difference(sbox(a + .008, y_ + .008, b - .008, yy - .008))])
-    out['paper'] = total(flat(sbox(a, y_, b, yy), (0, 0, zs), 'decal'), flat(bars, (0, 0, zs + .006), 'wood'), flat(Polygon([(b - .135, y_ + .03), (b - .06, y_ + .05), (b - .09, y_ + .075), (b - .075, y_ + .105), (b - .15, y_ + .085)]), (0, 0, zs + .004), 'soot'))
+    # a paper screen where the metal was: on the bumper, if the plate's above it
+    lid_ = py > yb + .05; a, b = (-.40, .02) if van else (-.27, .27); y_, yy = (yb - .205, yb - .025) if lid_ else (yb + .035, yb + (.34 if van else .215)); zs = max(back(x, y) for x in (.02, .15, .27) for y in ((y_ + .03, yy - .03) if lid_ else (yb + .07, yb + .15))) + .010; bars = unary_union([sbox(a + (b - a) * i / 5 - .006, y_, a + (b - a) * i / 5 + .006, yy) for i in range(1, 5)] + [sbox(a, y_ + (yy - y_) * .5 - .006, b, y_ + (yy - y_) * .5 + .006)] + [sbox(a - .012, y_ - .012, b + .012, yy + .012).difference(sbox(a + .008, y_ + .008, b - .008, yy - .008))])
+    out['paper.low' if lid_ else 'paper'] = total(flat(sbox(a, y_, b, yy), (0, 0, zs), 'decal'), flat(bars, (0, 0, zs + .006), 'wood'), flat(Polygon([(b - .135, y_ + .03), (b - .06, y_ + .05), (b - .09, y_ + .075), (b - .075, y_ + .105), (b - .15, y_ + .085)]), (0, 0, zs + .004), 'soot'))
     # where the dice hang: in the back window, so you can see them
     ys = [y for y in np.arange(.8, 2, .01) if hit(glass, .15, y, 1)]; yt = ys[-1]; info['dice'] = [.07, round(yt + .01, 3), round(float(hit(glass, .15, ys[len(ys) // 2], 1)[0][2]) - .10, 3)]
     for k, s in out.items():
-        g[k] = (s, False)
+        g.setdefault(k, (s, False))     # a module may bring its own
     return c

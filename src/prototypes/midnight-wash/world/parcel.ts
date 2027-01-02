@@ -15,7 +15,7 @@ type Rgb = [number, number, number];
 const CARD: Rgb = [0.6, 0.38, 0.19], DARK: Rgb = [0.34, 0.2, 0.1], TAPE: Rgb = [0.84, 0.7, 0.42], LABEL: Rgb = [0.93, 0.9, 0.82], RED: Rgb = [0.72, 0.09, 0.05], LAMP: Rgb = [1, 0.36, 0.05];
 
 /** Flat-coloured pieces for celMaterial(true). `part`: how it's shaded (cars/slots.py), `glow`: how much of it shines by itself. */
-class Pieces {
+export class Pieces {
   private p: number[] = []; private n: number[] = []; private c: number[] = []; private i: number[] = [];
   private face(a: THREE.Vector3[], n: THREE.Vector3, c: Rgb, part: number, glow: number, seed: number): void {
     for (const v of a) { this.p.push(v.x, v.y, v.z); this.n.push(n.x * 127, n.y * 127, n.z * 127, 0); this.c.push(c[0] * 255, c[1] * 255, c[2] * 255, part); this.i.push(glow * 255, seed, 0, 0); } // triangles, in threes
@@ -25,6 +25,12 @@ class Pieces {
     const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), P = g.getAttribute('position'), N = g.getAttribute('normal');
     for (let k = 0; k < P.count; k += 3) this.face([0, 1, 2].map((o) => new THREE.Vector3(P.getX(k + o) + x, P.getY(k + o) + y, P.getZ(k + o) + z)), new THREE.Vector3(N.getX(k), N.getY(k), N.getZ(k)), c, part, glow, seed);
     g.dispose(); return this;
+  }
+  /** A flat shape with some thickness, upright, its faces towards ±z: points [x, y], the other way round the clock. */
+  slab(pts: [number, number][], z: number, c: Rgb, glow = 0.1, part = 3, seed = 10): this {
+    for (const s of [1, -1]) for (let k = 1; k < pts.length - 1; k++) { const q = [pts[0]!, pts[k]!, pts[k + 1]!].map(([x, y]) => new THREE.Vector3(x, y, z * s)); if (s < 0) q.reverse(); this.face(q, new THREE.Vector3(0, 0, s), c, part, glow, seed); }
+    pts.forEach((a, k) => { const b = pts[(k + 1) % pts.length]!, n = new THREE.Vector3(b[1] - a[1], a[0] - b[0], 0).normalize(), q = [[a, 1], [a, -1], [b, -1], [b, 1]].map(([p, s]) => new THREE.Vector3((p as number[])[0], (p as number[])[1], (s as number) * z)); this.face([q[0]!, q[1]!, q[2]!], n, c, part, glow, seed + 7); this.face([q[0]!, q[2]!, q[3]!], n, c, part, glow, seed + 7); });
+    return this;
   }
   /** A flat shape a hair off the back (z) of the box: points [x, y], fanned from the first. */
   flat(pts: [number, number][], z: number, c: Rgb, glow = 0.1, seed = 60): this { for (let k = 1; k < pts.length - 1; k++) this.face([pts[0]!, pts[k]!, pts[k + 1]!].map(([x, y]) => new THREE.Vector3(x, y, z)), new THREE.Vector3(0, 0, 1), c, 3, glow, seed); return this; }
