@@ -23,7 +23,7 @@ export const STYLES: Record<string, Style> = {
   nagare: { body: 'suisei', look: {} }, // STAND-IN
   kage: { body: 'kitsune', look: {} }, // STAND-IN
   akuma: { body: 'akuma', look: { paint: [0.5, 0.018, 0.012] } },
-  kujira: { body: 'raijin', look: {} }, // STAND-IN
+  kujira: { body: 'kujira', look: { paint: [0.008, 0.061, 0.02] } },
   kirin: { body: 'hachi', look: {} }, // STAND-IN
   hayate: { body: 'hachi', look: {} }, // STAND-IN
   hien: { body: 'hien', look: { paint: [0.88, 0.86, 0.8] } },
@@ -31,10 +31,10 @@ export const STYLES: Record<string, Style> = {
   kurotori: { body: 'kurotori', look: { paint: [0.014, 0.015, 0.024] } },
   tsuru: { body: 'tsuru', look: { paint: [0.86, 0.83, 0.74] }, colours: { wood: [0.11, 0.045, 0.02] } },
   hoshi: { body: 'hoshi', look: { paint: [0.88, 0.87, 0.82] } },
-  bakuon: { body: 'kaku', look: {} }, // STAND-IN
+  bakuon: { body: 'bakuon', look: { paint: [0.133, 0.013, 0.218] } },
   kuma: { body: 'hako', look: {} }, // STAND-IN
   daikoku: { body: 'hako', look: {} }, // STAND-IN
-  nezumi: { body: 'hachi', look: {} }, // STAND-IN
+  nezumi: { body: 'nezumi', look: { paint: [0.893, 0.612, 0.052] } },
   momo: { body: 'suisei', look: {} }, // STAND-IN
 
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
