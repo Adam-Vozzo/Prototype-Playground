@@ -23,6 +23,8 @@ export interface TouchState {
 }
 
 const DEAD = 0.14;
+/** Things a finger presses for themselves, and not to drive. */
+const PRESSED = 'button, a, input, select, [data-ui]';
 
 /** The gas pedal is flat out from halfway up: nobody can feel the edge of a picture. Right at the foot of it is a third. */
 const LIGHT = 0.34, FULL = 0.5;
@@ -50,7 +52,10 @@ export class Input {
   sensitivity = 1;
   /** Called when `mode` changes, so hints can switch. */
   onMode: (mode: InputMode) => void = () => {};
+  /** The gamepad you were driving with has gone. */
+  onLost: () => void = () => {};
   private keys = new Set<string>(); /** Every key that's physically down, menus or not. */ private pressed = new Set<string>();
+  /** What's driven with when there's no gamepad. */ private home: InputMode = 'keys'; private held = -1;
   private thumb = -1;
   private fingers = new Map<number, TouchPad>(); private pads: TouchPad[];
   /** Where the gas was last held, how long ago, and how long it still counts. */
@@ -74,12 +79,14 @@ export class Input {
     addEventListener('blur', () => { this.pressed.clear(); this.clear(); }, { signal });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pressed.clear(); this.clear(); } }, { signal });
     surface.addEventListener('pointerdown', (e) => this.down(e), { signal });
+    // Nothing else may come of a thumb held down on the road: no magnifying glass, no selecting, and no going back a page from the edge.
+    surface.addEventListener('touchstart', (e) => { if (this.driving && e.cancelable && !(e.target as HTMLElement).closest(PRESSED)) e.preventDefault(); }, { signal, passive: false });
     surface.addEventListener('pointermove', (e) => this.move(e), { signal });
     for (const end of ['pointerup', 'pointercancel'] as const) addEventListener(end, (e) => this.up(e), { signal });
     surface.addEventListener('contextmenu', (e) => { if (this.driving) e.preventDefault(); }, { signal });
     const watch = new ResizeObserver(() => this.layout()); watch.observe(surface); signal.addEventListener('abort', () => watch.disconnect());
     this.layout();
-    if (matchMedia('(pointer: coarse)').matches) this.mode = 'touch';
+    if (matchMedia('(pointer: coarse)').matches) this.mode = this.home = 'touch';
   }
 
   /** Let go of everything (a menu opened, the window lost focus). */
@@ -130,7 +137,7 @@ export class Input {
   }
 
   private down(e: PointerEvent): void {
-    if (!this.driving || e.pointerType === 'mouse' || (e.target as HTMLElement).closest('button, a, input, select, [data-ui]')) return;
+    if (!this.driving || e.pointerType === 'mouse' || (e.target as HTMLElement).closest(PRESSED)) return;
     const box = this.surface.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, half = box.width * 0.5;
     this.use('touch'); e.preventDefault();
     try { this.surface.setPointerCapture(e.pointerId); } catch { /* already gone */ }
@@ -195,15 +202,20 @@ export class Input {
 
   private key(a: string, b: string): number { return this.keys.has(a) || this.keys.has(b) ? 1 : 0; }
   private pad(): Gamepad | null {
-    for (const g of navigator.getGamepads?.() ?? []) {
-      if (!g?.connected) continue;
-      if (this.mode !== 'pad' && (g.buttons.some((b) => b.pressed) || Math.abs(g.axes[0] ?? 0) > 0.4)) this.use('pad');
-      return g;
-    }
-    if (this.mode === 'pad') this.use('keys');
-    return null;
+    const g = this.gamepad();
+    if (g) { if (this.mode !== 'pad' && (pressing(g) || Math.abs(g.axes[0] ?? 0) > 0.4)) this.use('pad'); } else if (this.mode === 'pad') { this.use(this.home); this.onLost(); }
+    return g;
+  }
+  /** The one in somebody's hands: the last that had a button pressed, or the first there is. Some mice and headsets say they're gamepads too. */
+  gamepad(): Gamepad | null {
+    const all = navigator.getGamepads?.() ?? []; let mine: Gamepad | null = null, first: Gamepad | null = null;
+    for (const g of all) if (g?.connected) { first ??= g; if (g.index === this.held) mine = g; }
+    if (!mine || !pressing(mine)) for (const g of all) if (g?.connected && pressing(g)) { mine = g; this.held = g.index; break; }
+    return mine ?? first;
   }
 }
+
+const pressing = (g: Gamepad): boolean => g.buttons.some((b) => b.pressed);
 
 /** Fine near the middle, everything at the end. */
 function curve(v: number, dead: number): number {

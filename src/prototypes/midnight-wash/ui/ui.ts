@@ -97,7 +97,7 @@ export class Ui {
   }
   /** Menus with a gamepad. Per frame. */
   menu(dt: number): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected); if (!pad) return;
+    const pad = this.hands.input?.gamepad(); if (!pad) return;
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;
