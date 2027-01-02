@@ -82,8 +82,8 @@ function* vista(site: Site, side: -1 | 1, tower: boolean, r: typeof site.rng): G
     if (hidden(leg, s) || r.chance(0.16)) continue; const f = leg.at(s), d = side * (f.half + out + r.next() * 5); if (!site.free(s, d, side, 11, 10)) continue; yield;
     const t = site.lot(s, d, side); if (r.chance(0.16)) trees(t, 5, 0, r.range(8, 11), r); else house(t, { w: r.range(8, 11), l: r.range(7.5, 9.5) }, out < 20 ? 2 : r.int(2, 3), r, r.chance(0.2) ? 0.7 : 0.12);
   }
-  // The towers: a clump, tallest in the middle, never a fence.
-  const one = r.int(1, 3); for (let k = 0; k < 5; k++) { const s = from + 18 + k * 30 + r.range(-6, 6), f = leg.at(s), d = side * (f.half + 118 + (k % 2) * 46 + r.next() * 24), w = r.range(18, 26), l = r.range(17, 23); if (hidden(leg, s) || !site.free(s, d, side, w, l)) continue; yield;
+  // The towers: a clump, tallest in the middle, never a fence. Not where the road begins: from up on the pass they'd stand in the mist on nothing.
+  const one = r.int(1, 3); if (from > 0) for (let k = 0; k < 5; k++) { const s = from + 18 + k * 30 + r.range(-6, 6), f = leg.at(s), d = side * (f.half + 118 + (k % 2) * 46 + r.next() * 24), w = r.range(18, 26), l = r.range(17, 23); if (hidden(leg, s) || !site.free(s, d, side, w, l)) continue; yield;
     const t = site.lot(s, d, side), n = 13 + Math.round(17 * Math.exp(-((k - 2) ** 2) / 2.2)) + r.int(-2, 3), y1 = office(site, t, { w, l }, n, r, true); if (k === one) { const c: Rgb = r.pick([[1, 0.62, 0.28], [1, 0.36, 0.3], [0.5, 0.9, 0.86]] as Rgb[]); t.use({ color: c, kind: K.PLAIN, glow: 0.6 }).box(-0.3, w + 0.3, -l / 2 - 0.3, l / 2 + 0.3, y1 - 5.4, y1 - 1.6, 'nrfo').light(0, -l / 2, y1 - 3, shade(c, 0.4), 13); } }
   if (!tower) { // no tower to look at, so a sign on a roof of its own, standing up out of the dark
     const s = from + r.range(70, 110), f = leg.at(s), d = side * (f.half + 27); if (!hidden(leg, s) && site.free(s, d, side, 14, 12)) { yield; const t = site.lot(s, d, side), y1 = yield* tenement(site, t, { w: 14, l: 12 }, 6, r, false); neon(t, site.signs.roof[(Math.round(s / 40) + (side > 0 ? 6 : 0)) % 12]!, 'n', 6.6, -4.6, y1, 13, r); } }
@@ -188,9 +188,9 @@ function* behind(site: Site, side: -1 | 1, q: Quarter, clear: Open): Generator<v
     if (q === 'homes' || r.chance(0.3)) flats(site, t, { w: 11, l }, n, r, false); else if ((q === 'neon' || q === 'bars' || q === 'electric') && r.chance(0.55)) pencil(site, t, { w, l: Math.min(l, 12) }, n, r); else office(site, t, { w, l }, n, r, r.chance(0.5));
   }
   site.dim = 1;
-  for (const [near, deep, gap, tall] of [[82, 60, 46, 1], [185, 150, 60, 1.35]] as const) for (let s = from + r.range(0, 20); s < to - 14; s += gap * r.range(0.7, 1.3)) {
+  for (const [near, deep, gap, tall] of [[82, 60, 46, 1], [185, 150, 60, 1.35]] as const) if (from > 0 || near < 100) for (let s = from + r.range(0, 20); s < to - 14; s += gap * r.range(0.7, 1.3)) {
     if (hidden(leg, s) || r.chance(0.3)) continue; const f = leg.at(s), w = r.range(18, 34), l = r.range(18, 38), d = side * (f.half + near + r.next() * deep + open * 0.6); if (!site.free(s, d, side, w, Math.max(l, 1))) continue; yield;
-    office(site, site.lot(s, d, side, r.range(-0.3, 0.3)), { w, l }, Math.round((q === 'homes' || q === 'grove' ? r.range(9, 22) : r.range(14, 33)) * tall), r, true);
+    office(site, site.lot(s, d, side, r.range(-0.3, 0.3)), { w, l }, Math.round((q === 'homes' || q === 'grove' ? r.range(9, 22) : r.range(14, 33)) * (from > 0 ? tall : 0.35)), r, true);
   }
 }
 
