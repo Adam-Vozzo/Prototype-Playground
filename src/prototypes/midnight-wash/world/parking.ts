@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeCar, makeTraffic, type CarModel } from '../cars/cars';
 import { Signature } from '../cars/signature';
 import type { Leg } from '../core/leg';
-import { Rng } from '../core/rng';
+import { clamp, Rng } from '../core/rng';
 import type { PlaceId, TrafficCar } from '../core/types';
 import { celMaterial, glowMaterial, NOISE, shadowMaterial, shared, worldMaterial } from '../paint/materials';
 import { Glows, K, Mesher } from '../paint/mesher';
@@ -21,6 +21,8 @@ export interface Parking {
   camera(t: number, aspect: number): { position: THREE.Vector3; look: THREE.Vector3; fov: number };
   /** Where the player's car stands: put the car's root here. `heading` as in road space (0 looks down -Z). s and d are its place under the lamps: give them to CarModel.update. */
   readonly playerSpot: { position: THREE.Vector3; heading: number; s: number; d: number };
+  /** Light from the player's own lamps, 0–1 each: on the ground ahead of it, off its glass, and behind it. Call after the car's update. */
+  shine(you: CarModel, head: number, brake: number, reverse: number): void;
   update(dt: number): void;
   dispose(): void;
 }
@@ -47,7 +49,7 @@ function* soak(geo: THREE.BufferGeometry, pools: Pool[]): Generator<void, void> 
   }
 }
 
-const quadGlows = (quad: THREE.PlaneGeometry, g: Glows): THREE.InstancedBufferGeometry => {
+export const quadGlows = (quad: THREE.PlaneGeometry, g: Glows): THREE.InstancedBufferGeometry => {
   const o = new THREE.InstancedBufferGeometry(); o.index = quad.index; o.setAttribute('position', quad.getAttribute('position'));
   o.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(g.at), 3)); o.setAttribute('aColor', new THREE.InstancedBufferAttribute(new Float32Array(g.color), 3)); o.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(g.size), 2)); return o;
 };
@@ -73,6 +75,7 @@ export function restPaints(): RestPaints {
   return { ...all, sample, dispose() { for (const o of [...geos, ...Object.values(all), sign.mesh.material as THREE.Material]) o.dispose(); } };
 }
 
+const HEAD = [1, 0.86, 0.6] as const, RED = [1, 0.07, 0.04] as const, WHITE = [0.95, 0.95, 1] as const;
 /** Vertices in the biggest of them, and some to spare. */
 const ROOM = 460000;
 /** Builds one a little at a time: every yield is a place where the rest may wait for the next frame. */
@@ -85,6 +88,10 @@ export function* makeParking(place: PlaceId, beside: string, paints: RestPaints)
   const lights = paints.lights, still = new THREE.Mesh(own(quadGlows(quad, g)), lights); still.frustumCulled = false; still.renderOrder = 5;
   const live = new Glows(O); site.live.make(live);
   const moving = own(quadGlows(quad, live)), flies = new THREE.Mesh(moving, lights), at = moving.getAttribute('aAt') as THREE.InstancedBufferAttribute; flies.frustumCulled = false; flies.renderOrder = 5; at.setUsage(THREE.DynamicDrawUsage);
+
+  // Your own lamps: two in front, two red, two white for reversing.
+  const lit = new Glows(O); for (let i = 0; i < 6; i++) lit.add([0, 1, 0], [0, 0, 0], i < 2 ? 0.34 : i < 4 ? 0.3 : 0.2, 1);
+  const beams = own(quadGlows(quad, lit)), lamps = new THREE.Mesh(beams, lights), lampAt = beams.getAttribute('aAt') as THREE.InstancedBufferAttribute, lampC = beams.getAttribute('aColor') as THREE.InstancedBufferAttribute, lamp = new THREE.Vector3(); lamps.frustumCulled = false; lamps.renderOrder = 5; lamps.visible = false;
 
   yield;
   // People, flat as cels, each with something to do; all their shadows in one go.
@@ -106,7 +113,7 @@ export function* makeParking(place: PlaceId, beside: string, paints: RestPaints)
   yield;
   const traffic = makeTraffic(), parked = site.traffic.map(([kind, x, z, yaw, tint, length, width], i): TrafficCar => ({ id: 9000 + i, kind, tint, length, width, dir: 1, blinker: 0, braking: false, leg: lot, s: S(x), d: z, yaw, vs: 0, vd: 0, yawRate: 0, speed: 0 } as TrafficCar));
   traffic.update(parked, 0);
-  root.add(ground, still, flies, people, vapour, traffic.root);
+  root.add(ground, still, flies, lamps, people, vapour, traffic.root);
   yield;
   // Shadows, window glass, wheels, moths and steam: nobody would miss them in the wet ground.
   root.traverse((o) => { if (o.renderOrder === 1 || o === flies || o === vapour) o.layers.set(1); }); for (const c of friends) c.root.traverse((o) => { if (o.renderOrder === 5 || o instanceof THREE.InstancedMesh) o.layers.set(1); });
@@ -117,6 +124,12 @@ export function* makeParking(place: PlaceId, beside: string, paints: RestPaints)
     camera(t, aspect) { // on a phone the page covers the lower half (View shifts the picture up)
       const a = Math.sin(t * 0.045), b = Math.sin(t * 0.031 + 1), tall = aspect < 1, [x, y, z, X, Y, Z, fov] = tall ? site.camera.tall : site.camera.wide, k = tall ? 0.55 : 1;
       out.position.set(x + a * 0.9 * k, y + b * 0.18 * k, z + b * 0.4 * k); out.look.set(X + a * 0.5 * k, Y, Z); out.fov = fov; return out;
+    },
+    shine(you, head, brake, reverse) {
+      if (!(lamps.visible = head + brake + reverse > 0.01)) return; const facing = Math.cos(you.root.rotation.y); // what points away from you has no glare
+      for (let i = 0; i < 6; i++) { const back = i > 1, q = (back ? you.points.tail : you.points.head)[i & 1]!; you.spot(q, lamp); if (i > 3) lamp.y -= 0.1;
+        const k = (back ? (i > 3 ? reverse * 0.5 : brake * 1.1 + head * 0.25) : head * 1.2) * clamp(0.35 + (back ? facing : -facing) * 0.8, 0, 1), c = !back ? HEAD : i > 3 ? WHITE : RED; lampAt.setXYZ(i, lamp.x, lamp.y, lamp.z); lampC.setXYZ(i, c[0] * k, c[1] * k, c[2] * k); }
+      lampAt.needsUpdate = lampC.needsUpdate = true;
     },
     update() {
       shared.uLampEnd.value = 1e9; shared.uLampOn.value = site.lamps; shared.uLamps.value.set(GAP, 0, TALL, 1); shared.uHalf.value = ROW + 1.4; shared.uSkyYaw.value = 0; shared.uRoadAt.value.set(0, 0, 0); shared.uRoadUp.value.set(0, 1, 0);

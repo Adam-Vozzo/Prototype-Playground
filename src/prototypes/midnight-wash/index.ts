@@ -66,7 +66,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   };
   const apply = (): void => {
     const S = game.save.set;
-    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
+    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; game.films = !calm.matches && !qa; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
   const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);

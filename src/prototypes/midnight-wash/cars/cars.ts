@@ -21,6 +21,10 @@ export interface CarModel {
   power?: number;
   /** Yours only: where the cat is, or null when it's somewhere else. */
   cat?: CatSpot | null;
+  /** 0–1: how far the cat is through its jump from the ground to the bonnet. */
+  hop?: number;
+  /** Indicators: -1 left, 1 right, 2 both. They flash by themselves. */
+  blink?: number;
   /** There's a parcel beside the cat, so it moves over. */
   scoot?: boolean;
   /** What leans and bounces on the springs, for things carried in it; where they'd stand behind the back window, [x, y, z, size]; how high the roof is. */
