@@ -420,6 +420,8 @@ export class Sim {
         else if (other && !id) { this.crash(other.car, -rel, mass, c.stats.mass, null, -dd, 0, clip, hit > 0); c.vs += (-rel * mass * 1.1) / (c.stats.mass + mass); }
         else if (other) { other.car.vs -= Math.abs(rel) * 0.55; c.vs += Math.abs(rel) * 0.35; } else b.vs = Math.max(0, c.vs - 1);
         c.s -= Math.sign(gap) * Math.min(deepLong * 0.5, 0.12);
+        // Nose against something that isn't going anywhere: you slip off its nearer corner, or the other one if a barrier's in the way, and never stand there pushing.
+        if (front && id && v < 4 && rel < 9) { const way = (c.d * -side + half - Math.abs(dd) + wide < c.leg.at(c.s, HERE).half ? -side : side) as -1 | 1; c.d += way * 1.1 * DT; }
         this.rig.clean = false;
         if (hit) {
           const cost = hit < 0.08 ? 0 : (2 + 30 * hit ** 1.25) * clip * (id ? 1 : 0.35);

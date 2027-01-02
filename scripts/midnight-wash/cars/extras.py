@@ -160,11 +160,12 @@ def poses():
 
 def lair(body, glass, pane, seat, cid, gap=.016):
     """Where the cat lies behind the back window: as big and as near the glass as leaves it `gap` clear of the window, roof and sides in every pose, and again when it has moved over (.37) for a parcel. Behind the seats, if there's room."""
-    solid = body.pick(lambda t: t.split('@')[0] not in ('seat', 'cage'))[0]; all_ = total(solid, solid.mirror(), glass, glass.mirror()); P = poses(); x0 = -.33; zg = hit(glass, .02, pane[len(pane) // 2], 1)[0][2]; step = .012; fore = -P[:, 2].min(); rest = body.pick(lambda t: t.split('@')[0] in ('seat', 'lace'))[0]; f = rest.P[..., 2].max(1) < seat + .25; rest = Soup(rest.P[f], rest.N[f], 'seat'); top = rest.P[..., 1].max() if len(rest) else 0      # the front seats' backs
+    SEATS = ('seat', 'wood') if cid == 'mame' else ('seat',)     # tan leather in that one
+    solid = body.pick(lambda t: t.split('@')[0] not in (*SEATS, 'cage'))[0]; all_ = total(solid, solid.mirror(), glass, glass.mirror()); P = poses(); x0 = -.33; zg = hit(glass, .02, pane[len(pane) // 2], 1)[0][2]; step = .012; fore = -P[:, 2].min(); rest = body.pick(lambda t: t.split('@')[0] in (*SEATS, 'lace'))[0]; f = rest.P[..., 2].max(1) < seat + .25; rest = Soup(rest.P[f], rest.N[f], 'seat'); top = rest.P[..., 1].max() if len(rest) else 0      # the front seats' backs
     backs = reach(total(rest, rest.mirror()), 0, 1, 9, -1, step) if len(rest) else {}
     edge = [hit(glass, .30, v, 1)[0][2] for v in (pane[0], pane[-1])]
     far = reach(all_, 0, 1, zg - .62, 1, step, lambda n: abs(n[2]) > .12); best = None; cell = lambda a, b: list(zip(np.round(a / step).astype(int), np.round(b / step).astype(int))); ceil = reach(all_, 0, 2, pane[0], 1, step, lambda n: abs(n[1]) > .2); floor = reach(total(body, body.mirror()), 0, 2, pane[0], -1, step, lambda n: abs(n[1]) > .3)
-    for drop in np.arange(.09, .17, .02):
+    for drop in np.arange(.0 if cid == 'mame' else .09, .17, .02):     # with the top down it lies on the seat backs
         for k in np.arange(1. if cid == 'hako' else .88, .44, -.03):
             y = pane[0] - drop; z = 9
             for x in (x0, x0 + .37):
@@ -178,7 +179,7 @@ def lair(body, glass, pane, seat, cid, gap=.016):
             score = seen + .1 * k - (max(0, seat + fore * k - z) * 1.5 if y < top + .02 else 0); best = max(best or (-9,), (score, x0, y, z, k))
     if not best: print(f'{cid}: no room for the cat that fits it every way, so check it by eye'); return x0, pane[0] - .09, hit(glass, .30, pane[-1], 1)[0][2] - .19, .88, 0
     # how high it can hop when it moves over: as it goes up it also goes forward, away from the glass
-    _, x, y, z, k = best; clear = lambda h: all(far.get(c, 9) - q[2] > gap / 2 and ceil.get(d, 9) - q[1] > .002 for u in (.15, .3, .5, .7, .85) for Q in [P * k + (x + .37 * u, y + h * math.sin(math.pi * u), z - 1.2 * h * math.sin(math.pi * u))] for c, d, q in zip(cell(Q[:, 0], Q[:, 1]), cell(Q[:, 0], Q[:, 2]), Q) if q[1] > y + .02)
+    _, x, y, z, k = best; clear = lambda h: all(far.get(c, 9) - q[2] > gap / 2 and ceil.get(d, 9) - q[1] > .006 for u in (.15, .3, .5, .7, .85) for Q in [P * k + (x + .37 * u, y + h * math.sin(math.pi * u), z - 1.2 * h * math.sin(math.pi * u))] for c, d, q in zip(cell(Q[:, 0], Q[:, 1]), cell(Q[:, 0], Q[:, 2]), Q) if q[1] > y + .02)
     return (*best[1:], next((h for h in np.arange(.11, .005, -.01) if clear(h)), 0))
 
 
