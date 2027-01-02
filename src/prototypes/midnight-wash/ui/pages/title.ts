@@ -16,7 +16,7 @@ export function titlePage(d: Desk, art: HTMLCanvasElement): HTMLElement {
   const ready = affordable(s), tag = s.cred > 0 && price(String(s.cred), Trophy, !ready); if (tag) tag.setAttribute('aria-label', `${s.cred} street cred${ready ? ' to spend' : ''}`);
   const box = s.charms > 0 && price(String(s.charms), charmSketch(20), !canOpen(s)); if (box) box.setAttribute('aria-label', `${s.charms} charms${canOpen(s) ? ', enough to open one' : ''}`);
   const fresh = at ? item('New night', Moon, () => { if (!sure(fresh, 'Lose the saved night?')) { d.click('deny'); return; } d.click('pick'); d.begin(); }) : item('Start the night', Play, () => { d.click('pick'); d.begin(); }, { first: true });
-  return inked('mw-title', [word, at ? nightDots(at.id) : !keeps() && text('p', 'mw-nosave', 'This browser won’t save your progress'), menu(at && item('Carry on', Play, () => { d.click('pick'); d.carryOn(); }, { first: true }), fresh,
+  const page = inked('mw-title', [word, at ? nightDots(at.id) : !keeps() && text('p', 'mw-nosave', 'This browser won’t save your progress'), menu(at && item('Carry on', Play, () => { d.click('pick'); d.carryOn(); }, { first: true }), fresh,
     item('Garage', CarFront, () => { d.click('page'); if (ready) openAt('ups'); d.garage(); }, { more: tag }), item('Mystery car', Gift, () => { d.click('page'); d.box(); }, { more: box }), item('Settings', Settings2, () => { d.click('page'); d.open(settingsPage(d)); }))],
-  [h('span', { class: 'mw-tategaki', lang: 'ja', 'aria-hidden': 'true' }, '夜を洗う'), library()]);
+  [h('span', { class: 'mw-tategaki', lang: 'ja', 'aria-hidden': 'true' }, '夜を洗う')]); page.append(library()); return page;
 }

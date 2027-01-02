@@ -70,7 +70,7 @@ export class Show {
       const g = x.createLinearGradient(0, H * 0.2, 0, H); g.addColorStop(0, '#2a1a4a'); g.addColorStop(0.5, '#120f30'); g.addColorStop(1, '#0a0922'); x.fillStyle = g; x.fillRect(0, 0, W, H); return c;
     });
     // The same at speed: laid over itself along the way it's going.
-    this.smears = this.shapes.map((s) => { if (!s) return null; const [c, x] = sheet(W * 1.7, H); for (let i = 0; i < 15; i++) { x.globalAlpha = 0.3; x.drawImage(s, W * 0.35 + ((i * 7) % 15 / 14 - 0.5) * W * 0.62, 0); } return c; });
+    this.smears = this.shapes.map((s) => { if (!s) return null; const [c, x] = sheet(W * 1.7, H); for (let i = 0; i < 44; i++) { x.globalAlpha = 0.07; x.drawImage(s, W * 0.35 + (((i * 7) % 44) / 43 - 0.5) * W * 0.64, 0); } return c; });
   }
 
   /** Paints everything for a page of this size. `hole` is where the ink isn't: the middle of it, and how wide. */

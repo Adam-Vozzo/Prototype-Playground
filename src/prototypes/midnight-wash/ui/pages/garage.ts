@@ -44,7 +44,7 @@ export function garagePage(d: Desk, at?: Tab): HTMLElement {
   };
   /** On this page your car comes closer, into the room the ink leaves. */
   const stand = (): void => {
-    const H = d.hero; if (!H || page.inert) return; const go = (): void => { if (page.inert || !page.isConnected) return; if (tab !== 'car') { H.want = null; return; } const W = page.clientWidth, T = page.clientHeight, o = page.getBoundingClientRect(), r = sheet.getBoundingClientRect(); if (T > W) { const t = sheet.querySelector('.mw-tabs')!.getBoundingClientRect().top - o.top - 20; H.want = { x: 0.5, y: Math.max(0.1, (t * 0.56) / T), size: Math.min(0.72, (t * 1.5) / W) }; } else { const l = (r.right - o.left + 24) / W; H.want = { x: (1 + l) / 2, y: 0.57, size: Math.min(0.5, (1 - l) * 0.94) }; } };
+    const H = d.hero; if (!H || page.inert) return; const go = (): void => { if (page.inert || !page.isConnected) return; if (tab !== 'car') { H.want = null; return; } const W = page.clientWidth, T = page.clientHeight, o = page.getBoundingClientRect(), r = sheet.getBoundingClientRect(); if (T > W) { const t = sheet.querySelector('.mw-tabs')!.getBoundingClientRect().top - o.top - 20; H.want = { x: 0.5, y: Math.max(0.1, (t * 0.56) / T), size: Math.min(0.8, (t * 1.5) / W) }; } else { const l = (r.right - o.left + 24) / W; H.want = { x: (1 + l) / 2, y: 0.57, size: Math.min(0.5, (1 - l) * 0.86) }; } };
     if (page.isConnected) go(); else requestAnimationFrame(go);
   };
   /** What you've got for the box and the graphics, and the way to the box. */

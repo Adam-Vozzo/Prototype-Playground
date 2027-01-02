@@ -22,8 +22,8 @@ export class Hero {
     this.k += ((w ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 7)); if (this.k < 0.002) { this.k = 0; return; }
     const A = this.at; if (w) { const e = this.k < 0.05 ? 1 : 1 - Math.exp(-dt * 5); A.x += (w.x - A.x) * e; A.y += (w.y - A.y) * e; A.size += (w.size - A.size) * e; }
     const tall = cam.aspect < 0.8, was = tall ? 0.3 : 0, k = this.k, u = Math.min(1, this.age / 2.2), in_ = (1 - u) ** 4, lens = tall ? 46 : 36;
-    // Five metres of car, seen three quarters on, filling `size` of the glass.
-    const far = (4.9 / (A.size * 2 * Math.tan(THREE.MathUtils.degToRad(lens / 2)) * cam.aspect)) * (1 - 0.46 * in_), turn = 0.72 + Math.sin(this.t * 0.11) * 0.045 + 0.62 * in_, up = Math.max(0.45, 1.5 + Math.sin(this.t * 0.083) * 0.06 - 1.1 * in_);
+    // Four and a bit metres of car, seen three quarters on, filling `size` of the glass.
+    const far = (4 / (A.size * 2 * Math.tan(THREE.MathUtils.degToRad(lens / 2)) * cam.aspect)) * (1 - 0.46 * in_), turn = 0.72 + Math.sin(this.t * 0.11) * 0.045 + 0.62 * in_, up = Math.max(0.45, 1.5 + Math.sin(this.t * 0.083) * 0.06 - 1.1 * in_);
     car.root.localToWorld(this.p.set(Math.sin(turn) * far, up, -Math.cos(turn) * far)); car.root.localToWorld(this.look.set(0, car.tall * 0.42, 0));
     cam.position.lerp(this.p, k); this.look.lerp(looking, 1 - k); cam.lookAt(this.look); cam.fov += (lens - cam.fov) * k;
     cam.setViewOffset(1000 * cam.aspect, 1000, (0.5 - A.x) * 1000 * cam.aspect * k, (was * (1 - k) + (0.5 - A.y) * k) * 1000, 1000 * cam.aspect, 1000); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);

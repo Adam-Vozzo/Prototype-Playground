@@ -6,7 +6,7 @@ import { button, el, stamp, text } from '../bits';
 import { card, heading } from '../kit';
 import { portrait } from '../portraits';
 import { charmSketch } from '../things';
-import { Show } from './box-show';
+import { Show, T } from './box-show';
 import { charms, type Desk, start, traits } from './common';
 
 const few = (n: number): string => `${n} ${n === 1 ? 'charm' : 'charms'}`;
@@ -41,18 +41,18 @@ export function boxPage(d: Desk, back: () => void): HTMLElement {
     d.game.keep(); keys = !!page.querySelector(':focus-visible'); { const r = panel.querySelector('.mw-b .mw-thing')!.getBoundingClientRect(), o = page.getBoundingClientRect(); show.purse = { x: r.x + r.width / 2 - o.left, y: r.y - o.top, n: paid }; } const again = !!won; won = got; page.classList.remove('is-won');
     if (d.still) { d.look(); show.straight(); return; }
     if (hero) { hero.want = { ...middle() }; } panel.classList.add('is-off'); panel.inert = true; since = performance.now();
-    skip = h('button', { type: 'button', class: 'mw-box-skip', 'aria-label': 'Skip', 'data-first': true, 'data-back': '', onclick: () => { if (performance.now() - since > 600) { since = performance.now() - 300; show.skip(); } } }, h('span', {}, d.mode === 'touch' ? 'Tap to skip' : 'Skip')); page.append(skip); skip.focus({ preventScroll: true });
+    skip = h('button', { type: 'button', class: 'mw-box-skip', 'aria-label': 'Skip', 'data-first': true, 'data-back': '', onclick: () => { if (show.t < T.burst ? show.t > (again ? 0.08 : 0.5) : performance.now() - since > 250) { since = performance.now(); show.skip(); } } }, h('span', {}, d.mode === 'touch' ? 'Tap to skip' : 'Skip')); page.append(skip); skip.focus({ preventScroll: true });
     void show.load(inside).then(() => { if (page.isConnected) show.start(got.id, again); });
   };
 
   /** Where the ink isn't, and where a car looks best in it. */
   const room = (): { x: number; y: number; w: number; h: number } => { const W = page.clientWidth, H = page.clientHeight, r = panel.getBoundingClientRect(), o = page.getBoundingClientRect(); return H > W ? { x: W / 2, y: (r.top - o.top - 20) * 0.56, w: W, h: r.top - o.top - 20 } : { x: (r.right - o.left + 40 + W) / 2, y: H * 0.5, w: W - (r.right - o.left + 40), h: H }; };
-  const middle = (): { x: number; y: number; size: number } => (page.clientHeight > page.clientWidth ? { x: 0.5, y: 0.42, size: 0.84 } : { x: 0.5, y: 0.58, size: 0.5 });
-  const beside = (): { x: number; y: number; size: number } => { const q = room(), W = page.clientWidth, H = page.clientHeight; return H > W ? { x: 0.5, y: Math.min(0.42, (q.y / H) * 1.02), size: 0.82 } : { x: q.x / W - 0.01, y: 0.6, size: Math.min(0.56, (q.w / W) * 0.94) }; };
+  const middle = (): { x: number; y: number; size: number } => (page.clientHeight > page.clientWidth ? { x: 0.5, y: 0.42, size: 0.86 } : { x: 0.5, y: 0.58, size: 0.56 });
+  const beside = (): { x: number; y: number; size: number } => { const q = room(), W = page.clientWidth, H = page.clientHeight; return H > W ? { x: 0.5, y: Math.min(0.42, (q.y / H) * 1.02), size: 0.84 } : { x: q.x / W - 0.01, y: 0.6, size: Math.min(0.56, (q.w / W) * 0.84) }; };
 
   const yours = (): void => {
     const c = won!; page.classList.add('is-won'); const more = boxCost(s), lines = traits(c); for (const e of lines.children) e.classList.add('mw-box-in2');
-    const seal = stamp(c.jp, c.jp.length > 1 ? 62 : 58), name = text('h2', '', c.name), go = start(d, 'Drive it', { kind: 'go', icon: CarFront, auto: true }), acts = el('mw-box-do mw-box-in2', go, el('', more !== null && opener('Open another', 'slip'), way())); for (const e of [seal, name]) e.classList.add('mw-box-in2'); acts.inert = true;
+    const seal = stamp(c.jp, c.jp.length > 1 ? 62 : 58), name = text('h2', '', c.name), go = start(d, 'Drive it', { kind: 'go', icon: CarFront, auto: true }), acts = el('mw-box-do mw-box-in2', go, el('', more !== null && more <= s.charms && opener('Open another', 'slip'), way())); for (const e of [seal, name]) e.classList.add('mw-box-in2'); acts.inert = true;
     const live = h('p', { class: 'mw-live', role: 'status' }); put(live, el('mw-box-won', name, seal), lines, acts); live.textContent = `You got ${c.name}. ${c.good}.${c.bad ? ` ${c.bad}.` : ''}`; if (hero) hero.want = beside();
   };
   const in_ = (q: string): void => { panel.querySelector(q)?.classList.add('in'); };

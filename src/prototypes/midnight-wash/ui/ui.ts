@@ -101,7 +101,7 @@ export class Ui {
   /** Esc and the pad's B: one page back, whatever's on top. */
   escape(): void {
     const { game } = this;
-    if (game.paused && this.overs.length < 2) this.pause(false); else if (this.over) { const way = this.over.querySelector<HTMLElement>('[data-back]'); if (way) way.click(); else { this.hands.sound?.ui('back'); this.uncover(); } } else if (game.phase === 'drive') this.pause(true); else if (game.phase === 'garage') { this.hands.sound?.ui('back'); this.desk.home(); }
+    if (game.paused && this.overs.length < 2) this.pause(false); else if (this.over) { const way = this.over.querySelector<HTMLElement>('[data-back]:not([inert] *)'); if (way) way.click(); else { this.hands.sound?.ui('back'); this.uncover(); } } else if (game.phase === 'drive') this.pause(true); else if (game.phase === 'garage') { this.hands.sound?.ui('back'); this.desk.home(); }
   }
 
   /** Per frame, whatever's up. */
