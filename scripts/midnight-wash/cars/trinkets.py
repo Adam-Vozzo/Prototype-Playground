@@ -8,8 +8,8 @@ from damage import TAIL, name
 from extras import above, deck, hit, hit_side
 
 def shelf(body, zl, w):
-    """Height of the boot lid at (x, z), whatever wing stands over it."""
-    y0 = min((y for y in (deck(body, .25, zl + d) for d in (.0, .04, .08)) if y), default=.9); flat_ = body; k = flat_.P[:, :, 1].max(1) < y0 + .035; low = Soup(flat_.P[k], flat_.N[k], [t for t, f in zip(flat_.tag, k) if f]); return lambda x, z: deck(low, x, z) or y0
+    """Height of the boot lid at (x, z), whatever wing stands over it. Lower than .5 is down a shut line."""
+    y0 = min((y for y in (deck(body, .25, zl + d) for d in (.0, .04, .08)) if y > .5), default=.9); flat_ = body; k = flat_.P[:, :, 1].max(1) < y0 + .035; low = Soup(flat_.P[k], flat_.N[k], [t for t, f in zip(flat_.tag, k) if f]); return lambda x, z: deck(low, x, z) or y0
 
 def sticker(body, shape_tags, x, y, out=.010):
     """Flat shapes on the tail at (x, y), turned to face whoever's behind."""

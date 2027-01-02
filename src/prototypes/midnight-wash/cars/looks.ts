@@ -22,15 +22,15 @@ export const STYLES: Record<string, Style> = {
   tento: { body: 'tento', look: { paint: [0.65, 0.015, 0.006] } },
   nagare: { body: 'suisei', look: {} }, // STAND-IN
   kage: { body: 'kitsune', look: {} }, // STAND-IN
-  akuma: { body: 'raijin', look: {} }, // STAND-IN
+  akuma: { body: 'akuma', look: { paint: [0.5, 0.018, 0.012] } },
   kujira: { body: 'raijin', look: {} }, // STAND-IN
   kirin: { body: 'hachi', look: {} }, // STAND-IN
   hayate: { body: 'hachi', look: {} }, // STAND-IN
-  hien: { body: 'hachi', look: {} }, // STAND-IN
-  yoake: { body: 'shiro', look: {} }, // STAND-IN
-  kurotori: { body: 'shiro', look: {} }, // STAND-IN
-  tsuru: { body: 'kitsune', look: {} }, // STAND-IN
-  hoshi: { body: 'kitsune', look: {} }, // STAND-IN
+  hien: { body: 'hien', look: { paint: [0.88, 0.86, 0.8] } },
+  yoake: { body: 'yoake', look: { paint: [0.88, 0.86, 0.8] } },
+  kurotori: { body: 'kurotori', look: { paint: [0.014, 0.015, 0.024] } },
+  tsuru: { body: 'tsuru', look: { paint: [0.86, 0.83, 0.74] }, colours: { wood: [0.11, 0.045, 0.02] } },
+  hoshi: { body: 'hoshi', look: { paint: [0.88, 0.87, 0.82] } },
   bakuon: { body: 'kaku', look: {} }, // STAND-IN
   kuma: { body: 'hako', look: {} }, // STAND-IN
   daikoku: { body: 'hako', look: {} }, // STAND-IN
