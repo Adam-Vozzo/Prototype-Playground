@@ -14,7 +14,7 @@ def build():
         x = abs(x); return mid(z) - .034 * (x / .8) ** 3.4 + .018 * bump(z, AF, .70) * smooth(.45, .70, x) + .014 * bump(z, AR, .75) * smooth(.48, .74, x) + .012 * smooth(.34, .44, x) * smooth(-2.0, -1.6, z) * (1 - smooth(-.95, -.78, z))
     side = curve((.15, .070), (.28, .028), (.44, .006), (.56, .0), (.66, .004), (.685, .012), (.90, .060))
     fl = lambda z, y: .020 * max(bump(z, AF, .50), 1.1 * bump(z, AR, .54)) * smooth(.15, .38, y)
-    nose = curve((.13, .05), (.22, .008), (.34, .0), (.48, .006), (.525, .028), (.60, .040), (.70, .075)); tail = curve((.16, .13), (.30, .035), (.44, .0), (.580, .004), (.612, .034), (.66, .040), (.80, .048), (.92, .070))
+    nose = curve((.13, .05), (.22, .008), (.34, .0), (.48, .006), (.525, .028), (.60, .040), (.70, .075)); tail = curve((.16, .13), (.30, .035), (.44, .0), (.580, .004), (.612, .034), (.66, .0398), (.74, .0494), (.82, .059), (.92, .071))
     sh = Shell(plan, H, lambda y, z: side(y), lambda y, x: nose(y), lambda y, x: tail(y), lambda t: curve((2.7, .155), (3.4, .235))(t), lambda t: curve((0, .03), (1, .035), (2, .045), (3, .045), (3.6, .030), (5, .024))(t), fl)
     zs = [-1.88, -1.78, -1.67, -1.57, -1.48, -1.40, -1.32, -1.235, -1.15, -1.07, -.99, -.9, -.78, -.6, -.3, .1, .5, .74, .86, .95, 1.03, 1.10, 1.17, 1.235, 1.31, 1.39, 1.48, 1.58, 1.70, 1.85]
     s = sh.sides(plan.ts(6, 6, zs, 6, 5), [-1, -.1, 0, .1, .22, .36, .48, .58, .66, .73, .80, .9, 1, 1.35, 1.7, 2]); extra = []
@@ -28,9 +28,9 @@ def build():
     s = cut(s, FRONT, [(rrect(.318, .566, .445, .654, .006), 'head'), (rrect(.462, .566, .588, .654, .006), 'head'), (rrect(.300, .556, .600, .664, .006), 'gap'), (sbox(.604, 0, 2, 2), 'amber')], where=lambda c, n, t: t == 'eye')
     s = cut(s, FRONT, [(sbox(-1, .600, .6, .609), 'steel')], where=lambda c, n, t: t == 'slot'); s = cut(s, FRONT, [(sbox(-1, .305, .6, .314), 'steel')], where=lambda c, n, t: t == 'm'); s = cut(s, FRONT, [(rrect(.475, .292, .605, .358, .01), 'fog')], where=lambda c, n, t: t == 'f').retag({'eye': 'gap', 'slot': 'gap', 'm': 'gap', 'f': 'gap'})
     # ── tail: one smoked panel, three square cells burning at each end of it
-    back = lambda c, n, t: n[1] < .8 and c[2] > 1.7 and t.startswith('paint'); y0, y1 = .655, .815; lens = lambda c, n, t: t == 'p'
+    back = lambda c, n, t: n[1] < .8 and c[2] > 1.7 and t.startswith('paint'); y0, y1 = .650, .826; lens = lambda c, n, t: t == 'p'
     well = rpoly([(-1, .405), (.215, .405), (.235, .575), (-1, .575)], .012)
-    s = wrap(s, [(rrect(-1, y0, 1.2, y1, .006), 'p')], [(rrect(1.915, y0, 9, y1, .004), 'p')], back); s = cut(s, FRONT, [(well, 'well')], where=BEHIND); s = cut(s, FRONT, [(sbox(-1, .838, 1.2, .845), 'gap')], where=back)
+    s = wrap(s, [(rrect(-1, y0, 1.2, y1, .006), 'p')], [(rrect(1.915, y0, 9, y1, .004), 'p')], back); s = cut(s, FRONT, [(well, 'well')], where=BEHIND); s = cut(s, FRONT, [(sbox(-1, .846, 1.2, .852), 'gap')], where=back)
     s = wrap(s, [(sbox(-1, .598, 1.2, .6055), 'gap')], [(sbox(1.62, .598, 9, .6055), 'gap')], back); s = tray(s, ['p'], .012, 'gap'); s = push(s, 'well', (0, 0, -.026), 'paint').retag({'well': 'trim'})
     a, b = y0 + .014, y1 - .014; c_ = (a + b) / 2
     s = wrap(s, [(rrect(.315, a, .452, b, .008), 'red'), (rrect(.466, a, .603, b, .008), 'red'), (rrect(.617, c_ + .006, 1.2, b, .004), 'red'), (rrect(.617, a, 1.2, c_ - .006, .004), 'amber'), (rrect(.205, a, .300, b, .008), 'clear')], [(rrect(1.930, c_ + .006, 9, b, .004), 'red'), (rrect(1.930, a, 9, c_ - .006, .004), 'amber')], lens).retag({'p': 'reddark'})
@@ -48,11 +48,12 @@ def build():
     Rf = lambda x, z: curve((-.10, 1.196), (.06, 1.236), (.28, 1.252), (.48, 1.244), (.66, 1.212))(z) - .036 * (abs(x) / .49) ** 2.3
     cab = Cabin(base, roof, lambda x, z: H(x, z) - .014, Rf, lambda t: .022 if t < 3 else .030, .036)
     wd = rpoly([(-.50, .902), (-.09, 1.144), (.00, 1.176), (.43, 1.180), (.60, .922)], .018); wq = rpoly([(.680, .926), (.530, 1.176), (.66, 1.150), (1.14, .975), (1.18, .938)], .020)
-    screen = rpoly([(-1, .882), (.585, .882), (.425, 1.176), (-1, 1.200)], .022); rear = rpoly([(-1, .945), (.528, .940), (.428, 1.168), (-1, 1.196)], .025)
-    p, g = greenhouse(cab, [-.08, .04, .16, .30, .44, .54, .64], [wd, wq], screen, rear, xs=(0, .15, .3, .4, .5, .6), nr=6); parts += p
+    screen = rpoly([(-1, .882), (.585, .882), (.425, 1.176), (-1, 1.200)], .022); rear = rpoly([(-1, .945), (.535, .940), (.432, 1.168), (-1, 1.196)], .025)
+    smoke = rpoly([(-1, .80), (.578, .80), (.578, .915), (.462, 1.186), (-1, 1.214)], .010)     # black out to the edges, so all of the back is one pane
+    p, g = greenhouse(cab, [-.08, .04, .16, .30, .44, .54, .64], [wd, wq], screen, rear, xs=(0, .15, .3, .4, .5, .6), nr=6, extra=[(FRONT, [(smoke, 'trim')], BAC)]); parts += p
     # ── a hoop over the tail on three feet
-    zW = 2.085; foil = [(-.110, .0), (-.055, .020), (.0, .027), (.040, .024), (.040, .004), (-.02, -.002), (-.110, -.008)]; bl = Outline(lambda z: .700, lambda x: zW - 9, lambda x: zW - .05 * (x / .7) ** 2, .03, .05); yw = 1.040
-    parts.append(sweep(bl, [3.96, 4.15, 4.4, 4.7, 5], foil, 'paint@6', y=lambda t: yw - .012 * (1 - smooth(3.96, 4.5, t)))); parts += [rbox((.668, .965, zW - .085), (.040, .150, .120), .012, 'paint@6'), rbox((.0, .965, zW - .035), (.060, .140, .070), .012, 'paint@6')]; parts.append(flat(rrect(-.14, -.008, .14, .008, .003), (0, yw + .014, zW + .0415), 'high'))
+    zW = 2.085; foil = [(-.110, .0), (-.055, .022), (.0, .032), (.046, .030), (.046, -.002), (-.02, -.006), (-.110, -.008)]; bl = Outline(lambda z: .700, lambda x: zW - 9, lambda x: zW - .05 * (x / .7) ** 2, .03, .05); yw = 1.072
+    parts.append(sweep(bl, [3.96, 4.15, 4.4, 4.7, 5], foil, 'paint@6', y=lambda t: yw - .012 * (1 - smooth(3.96, 4.5, t)))); parts += [rbox((.668, .985, zW - .085), (.042, .175, .120), .012, 'paint@6'), rbox((.0, .985, zW - .035), (.060, .165, .070), .012, 'paint@6')]; parts.append(flat(rrect(-.14, -.008, .14, .008, .003), (0, yw + .014, zW + .0475), 'high'))
     X = surface_x(s); parts += [mirror((.735, .862, -.44), (.17, .100, .1), 'paint@7', arm=.035), handle(.52, .755, X(.52, .755), 'trim', .13),
               seat(.35, .34, y=.19, bucket=True, h=.62), rbox((0, .45, .98), (1.1, .12, .40), .04, 'seat'), rbox((0, .64, 1.16), (1.1, .36, .11), .05, 'seat', rot=[('x', -.4)]), rbox((0, .71, -.40), (1.25, .18, .36), .05, 'cabin'), rbox((0, .80, 1.62), (1.0, .02, .50), .008, 'cabin'), rbox((0, 1.152, -.02), (.19, .05, .02), .015, 'cabin')]
     sym = total(*parts)
