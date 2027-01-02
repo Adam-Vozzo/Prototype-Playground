@@ -42,6 +42,8 @@ export const shared = {
   uFog: { value: 0 }, uRush: { value: 0 },
   /** 0–1: how far a newly built stretch has bloomed onto the paper (world.ts sets it round each draw). */
   uBorn: { value: 1 },
+  /** Where the land built so far ends: from y metres before s = x everything sinks towards the height z, and nothing is drawn under w, the water. Set per stretch by world.ts. */
+  uSink: { value: new THREE.Vector4(1e9, 1, 0, -1e9) },
   tSigns: { value: null as THREE.Texture | null },
   /** Shop signs and hoardings: world/places/inner-signs.ts paints it the first time a city is built. */
   tCity: { value: null as THREE.Texture | null },
@@ -142,7 +144,7 @@ float layered(float x, float wander) { float y = log2(max(x, 0.002)) * 1.15 + wa
 `;
 
 const WORLD_VERT = /* glsl */ `
-uniform float uTime; in vec4 aTint; in vec4 aInfo; in vec3 aRoad;
+uniform float uTime, uHalf; uniform vec4 uSink; in vec4 aTint; in vec4 aInfo; in vec3 aRoad;
 out vec3 vWorld, vN, vTint, vRoad; out vec2 vUv2; flat out float vKind; out vec4 vInfo; out float vDist; out vec3 vLocal;
 ${NATURE_VERT}
 void main() {
@@ -151,6 +153,8 @@ void main() {
   w.xz += aInfo.z * 0.5 * vec2(sin(uTime * 1.1 + w.x * 0.15 + w.z * 0.11), cos(uTime * 0.8 + w.z * 0.17)) * (0.6 + 0.4 * sin(uTime * 2.7 + w.x));
   vWorld = w.xyz; vLocal = position;
   vN = normalize(mat3(modelMatrix) * normal); vTint = aTint.rgb; vKind = floor(aTint.a * 255.0 + 0.5); vInfo = aInfo; vUv2 = uv; vRoad = aRoad;
+  // Land never ends in a cut edge: it slopes down into the water, the hills first and then the road (Shoreline in world/shore.ts).
+  if (uSink.x < 1e8 && abs(vKind - 71.0) > 0.5) vWorld.y = w.y = mix(w.y, uSink.z, mix(smoothstep(uSink.x - 0.5 * uSink.y, uSink.x, aRoad.x), smoothstep(uSink.x - uSink.y, uSink.x - 0.1 * uSink.y, aRoad.x), smoothstep(uHalf + 2.0, uHalf + 50.0, abs(aRoad.y))));
   if (vKind > 59.5) natureVert(w); // cards turn to face you, wires keep their width
   vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = projectionMatrix * v;
 }`;
@@ -170,12 +174,13 @@ struct Surf {
 const WORLD_FRAG = /* glsl */ `
 precision highp float;
 in vec3 vWorld, vN, vTint, vRoad, vLocal; in vec2 vUv2; flat in float vKind; in vec4 vInfo; in float vDist;
-uniform float uBorn; uniform sampler2D tSigns;
+uniform float uBorn; uniform vec4 uSink; uniform sampler2D tSigns;
 #define SMEAR 0.995
 ${NOISE}${LIGHT}${OUT}${PAINT}${SURF}
 uniform sampler2D tMirror, tMirrorSoft; uniform mat4 uMirrorMat; uniform vec3 uRoadAt, uRoadUp, uMid, uHorizon, uWater, uFar;
 ${SURF_GENERIC}${SURF_ROAD}${SURF_CITY}${SURF_NATURE}
 void main() {
+  if (vWorld.y < uSink.w && abs(vKind - 71.0) > 0.5) discard; // under water
   Surf s; s.n = normalize(vN); if (!gl_FrontFacing) s.n = -s.n;
   s.color = vTint; s.glow = vTint * vInfo.x * 1.7; s.gloss = 0.0; s.drift = 1.0; s.alpha = 1.0; s.cel = 0.0;
   int k = int(vKind + 0.5);

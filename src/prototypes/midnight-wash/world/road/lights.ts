@@ -9,7 +9,7 @@ import type { PlaceMix } from '../../paint/mood';
 export const MOVING = 26 * 4;
 /** Seconds a new stretch takes to bloom onto the paper, and an old one to sink into it. */
 export const BLOOM = 1.5, FADE = 2.5;
-interface Part { n: number; at: Float32Array; color: Float32Array; size: Float32Array; seed: Float32Array; origin: THREE.Vector3; place: PlaceId; born: number; gone: number; start: number; shown: number }
+interface Part { n: number; at: Float32Array; color: Float32Array; size: Float32Array; seed: Float32Array; origin: THREE.Vector3; place: PlaceId; born: number; gone: number; start: number; shown: number; /** 0–1: how much of the land it stands on is there (world/shore.ts). */ dry: number }
 
 /** Every soft light of every stretch, in one draw call. Blooming in and sinking into the far air are done to their colours here. */
 export class Lights {
@@ -30,13 +30,14 @@ export class Lights {
   }
   add(key: string, g: Glows, place: PlaceId, born: number): void {
     const n = g.size.length / 2; if (!n) return;
-    this.parts.set(key, { n, at: new Float32Array(g.at), color: new Float32Array(g.color), size: new Float32Array(g.size), seed: new Float32Array(g.seed), origin: g.origin, place, born, gone: Infinity, start: 0, shown: -1 }); this.stale = true;
+    this.parts.set(key, { n, at: new Float32Array(g.at), color: new Float32Array(g.color), size: new Float32Array(g.size), seed: new Float32Array(g.seed), origin: g.origin, place, born, gone: Infinity, start: 0, shown: -1, dry: 1 }); this.stale = true;
   }
   /** Put some of a stretch's lights out for good. */
   douse(key: string, first: number, n: number): void { const p = this.parts.get(key); if (p) { p.color.fill(0, first * 3, (first + n) * 3); p.shown = -1; } }
   remove(key: string): void { if (this.parts.delete(key)) this.stale = true; }
   /** Let these go out, from now. */
   fade(key: string, gone: number): void { const p = this.parts.get(key); if (p) p.gone = gone; }
+  dim(key: string, dry: number): void { const p = this.parts.get(key); if (p) p.dry = dry; }
   /** Lay everything out again, measured from a point near by so nothing jitters far from the start of the night. */
   private pack(): void {
     let n = MOVING; for (const p of this.parts.values()) n += p.n;
@@ -55,7 +56,7 @@ export class Lights {
     if (this.stale) this.pack();
     const C = this.color.array as Float32Array, now = shared.uTime.value, late = shared.uAsleep.value, turn = Math.abs(late - this.late) > 0.02 || (late !== this.late && (late === 0 || late === 1)); if (turn) this.late = late; const L = this.late;
     for (const p of this.parts.values()) {
-      const far = 1 - air[p.place], d = far > 0.01 ? eye.distanceTo(p.origin) : 0, k = clamp((now - p.born) / BLOOM, 0, 1) * (1 - clamp((now - p.gone) / FADE, 0, 1)) * Math.exp(-d * shared.uHazeDensity.value * 1.2 * far);
+      const far = 1 - air[p.place], d = far > 0.01 ? eye.distanceTo(p.origin) : 0, k = p.dry * clamp((now - p.born) / BLOOM, 0, 1) * (1 - clamp((now - p.gone) / FADE, 0, 1)) * Math.exp(-d * shared.uHazeDensity.value * 1.2 * far);
       if (!turn && Math.abs(k - p.shown) < 0.015 && (k < 1 || p.shown === 1)) continue;
       p.shown = k; for (let i = 0, o = p.start * 3; i < p.n; i++, o += 3) { const j = i * 3, q = napping(p.seed[i]!, L) ? 0 : k; C[o] = p.color[j]! * q; C[o + 1] = p.color[j + 1]! * q; C[o + 2] = p.color[j + 2]! * q; }
       this.high = Math.max(this.high, p.start + p.n);
