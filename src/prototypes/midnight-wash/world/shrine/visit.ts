@@ -24,6 +24,7 @@ export const ARRIVE = lasts(COME);
 /** One visit: what part of it you're at, and since when. Only sums. Everything that's seen follows from `part` and `t`, so it can be skipped, or painted again from nothing, at any moment. */
 export class Visit {
   part: 'in' | 'idle' | 'open' = 'idle'; t = 0;
+  /** Another one's been asked for where the last one stood: the door goes again by itself. */ again = false;
   /** The car that came out, and how many charms it cost. */ prize: string | null = null; paid = 0;
   /** It's been fetched and stands behind the door. Until then the door stays nearly shut. */ ready = false;
   /** Seconds the door has been waiting for it. */ held = 0;

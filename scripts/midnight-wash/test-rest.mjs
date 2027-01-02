@@ -84,7 +84,7 @@ if (!process.argv.includes('--sums')) {
     await page.evaluate(() => step(0.8)); await page.waitForTimeout(600); h = await how(page); ok(h.film === 'in lot' && !h.page && h.at === 'film', 'browser: the paint doesn’t change the scene', h);
     // Hands that were driving a moment ago go on pressing: that's no wish to miss it.
     await page.evaluate(() => step(0.5)); await page.mouse.click(400, 260); for (const k of ['ArrowLeft', 'Space', 'KeyD']) await page.keyboard.press(k); h = await how(page); ok(h.film === 'in lot', 'browser: a thumb still driving skips the way in', h);
-    await page.getByRole('button', { name: 'Skip' }).click(); h = await how(page); ok(!h.film && h.page === 1 && h.phase === 'parking', 'browser: Skip doesn’t skip', h);
+    await page.waitForTimeout(300); await page.getByRole('button', { name: 'Skip' }).click(); h = await how(page); ok(!h.film && h.page === 1 && h.phase === 'parking', 'browser: Skip doesn’t skip', h);
     const was = h; await page.mouse.click(120, 200); h = await how(page); ok(h.cash === was.cash && h.parts === was.parts, 'browser: the tap after it buys something', h);
     await page.waitForTimeout(600); await page.evaluate(() => { const b = [...document.querySelectorAll('.mw-parking .mw-foot button')][0]; b.click(); step(0.3); }); h = await how(page); ok(h.film === 'out lot' && !h.page && h.phase === 'parking', 'browser: Drive on doesn’t drive', h);
     await page.keyboard.press('Enter'); h = await how(page); ok(!h.film && h.phase === 'drive', 'browser: a key doesn’t skip leaving', h); await page.evaluate(() => step(0.2)); ok(await page.evaluate(() => !document.querySelector('.mw-hud').classList.contains('away')), 'browser: no dials after it');
