@@ -1,6 +1,7 @@
-import {counters} from '../../parking-area/plan.ts';
+import {counters,plaza} from '../../parking-area/plan.ts';
 import {Promenade,reflect} from '../../parking-area/walk.ts';
-import {allLinks} from '../layout/index.ts';
+import type {Link} from '../layout/index.ts';
+import {teaHouse} from '../spur.ts';
 import {models,type Car} from '../../chassis.ts';
 import {driverDoors} from '../../cars/door-spec.ts';
 import type {Drive} from '../../drive.ts';
@@ -15,6 +16,8 @@ export interface Reach extends Point {
   car?:Car;
   distance:number;
 }
+// Relative to the painted Nami Pass stop, between the two tapered ends.
+const terrace={left:-18.7,right:-6.3,front:-16,back:17};
 
 // A parked car on the deck is safe to leave. The fast lane isn't a footpath.
 // No hidden adjustment to vehicle heading, station, speed or steering.
@@ -23,6 +26,10 @@ export function walkSite(d:Drive){
   if(!j||j.servicing||d.speed>.36||d.gas>.18)return;
   const site=placeSite(j.link.id);
   if(!site)return;
+  if(site.id===teaHouse.id){
+    const z=site.s-j.s;
+    return d.x<terrace.right&&z>=terrace.front&&z<=terrace.back?site:undefined;
+  }
   const offset=Math.abs(site.s-j.s);
   if(enclosed(site))return j.visit.inside&&offset<18.1?site:undefined;
   if(offset<(site.kind==='rest'?37:26)&&d.x< -6.46)return site;
@@ -38,22 +45,24 @@ const tools=[
   {key:'keys',x:-7.04,z:2.53,title:'Key locker'}
 ];
 export class Deck {
+  private readonly links:readonly Link[];
   site:Roadside;
   vehicles:Vehicle[];
   fixtures:Fixture[];
   plaza?:Promenade;
   constructor(d:Drive,site:Roadside){
     this.site=site;
+    this.links=d.freeway!.links;
     const lot=d.freeway!.parking;
     this.vehicles=[lot.here(d,site),...(site.kind==='garage'?lot.stored:[])];
     this.fixtures=this.vehicles.map(body);
     if(site.kind==='rest')this.plaza=new Promenade(site,this.fixtures);
   }
   ground(p:Point){
-    const peer=p.x>5.7&&this.plaza?.peer;
+    const peer=p.x>plaza.median&&this.plaza?.peer;
     const {link,s}=peer||this.site;
     const q=peer?reflect(p):p;
-    return {link:allLinks[link],at:s-q.z,x:q.x,height:this.plaza?.floor(p)??0,turn:peer?Math.PI:0};
+    return {link:this.links[link],at:s-q.z,x:q.x,height:this.plaza?.floor(p)??0,turn:peer?Math.PI:0};
   }
   resolve(p:Point){
     if(this.plaza)return this.plaza.resolve(p,this.fixtures);
@@ -62,6 +71,9 @@ export class Deck {
       if(enclosed(this.site)){
         p.x=clamp(x,-14.37,-7.04);
         p.z=clamp(z,-19.94,19.94);
+      }else if(this.site.id===teaHouse.id){
+        p.x=clamp(x,terrace.left,terrace.right);
+        p.z=clamp(z,terrace.front,terrace.back);
       }else{
         p.x=clamp(x,-11.1,-5.66);p.z=clamp(z,-30,30);
       }
@@ -74,11 +86,13 @@ export class Deck {
   // against the wall. Only animate a full door swing when the aisle is free.
   exit(v:Vehicle){
     const outside=driverDoors[v.car].approach;
-    for(const side of [1,-1])for(const width of [outside.x,1.76,1.36]){
-      const q=place({x:side*width,z:outside.z},v);
+    for(const z of [outside.z,-.74])for(const side of [1,-1])for(const width of [outside.x,1.76,1.36]){
+      const q=place({x:side*width,z},v);
       const p={...q};
-      if(this.resolve(p)&&Math.hypot(p.x-q.x,p.z-q.z)<.13)
-        return {...p,yaw:-v.yaw-side*1.79,swing:side>0&&width===outside.x};
+      if(this.resolve(p)&&(!this.plaza||p.x>=plaza.kerb)&&Math.hypot(p.x-q.x,p.z-q.z)<.13){
+        const yaw=z===outside.z?1.79:Math.atan2(width-models[v.car].half,z-driverDoors[v.car].handle.z);
+        return {...p,yaw:-v.yaw-side*yaw,swing:z===outside.z&&side>0&&width===outside.x};
+      }
     }
     for(const z of [2.95,-2.95]){
       const p=place({x:0,z},v);
@@ -98,6 +112,8 @@ export class Deck {
     this.resolve(p);return p;
   }
   closest(p:Walker,wide=true){
+    // The footbridge crosses directly above the short-stay bays.
+    if(this.plaza&&this.plaza.floor(p)>.4)return;
     let hit:Reach|undefined,best=-Infinity;
     const consider=(key:string,title:string,q:Point,range:number,car?:Car,extra=0)=>{
       const dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
@@ -118,19 +134,24 @@ export class Deck {
         if(local.z*front>1.15&&local.x<.86)consider('engine','Inspect '+model.name,place({x:0,z:front*(model.nose-.17)},v),1.99,car);
       }
     }
-    if(garage)for(const tool of tools)consider(tool.key,tool.title,tool,2.38);
-    if(this.plaza&&!this.plaza.upper.has(p)){
+    if(garage)for(const tool of tools){
+      // At an angled parking spot the driver may be standing inside the
+      // reach marker of a toolbox, facing away from the actual cabinet.
+      if((tool.x< -10?-1:1)*p.facingX>-.3)consider(tool.key,tool.title,tool,2.38);
+    }
+    if(this.plaza){
       const q={x:-36.43,z:0};
-      consider('break',counters[this.site.id%34][1],p.x>5.7?reflect(q):q,3.34);
+      consider('break',counters[this.site.id%34][1],p.x>plaza.median?reflect(q):q,3.34);
     }
     return hit;
   }
   guide(p:Walker,id:Car){
     const v=this.vehicles.find(c=>c.car===id)??this.vehicles[0];
-    const via=this.plaza?.route(p);
-    const goal=via??this.exit(v)??place(driverDoors[id].handle,v);
+    const outside=this.exit(v)??place(driverDoors[v.car].handle,v);
+    const via=this.plaza?.route(p,outside);
+    const goal=via??outside;
     const dx=goal.x-p.x,dz=goal.z-p.z;
     const angle=Math.atan2(dx,-dz)-p.yaw;
-    return {angle:Math.atan2(Math.sin(angle),Math.cos(angle)),metres:Math.hypot(dx,dz),name:via?.name??models[v.car].name};
+    return {angle:Math.atan2(Math.sin(angle),Math.cos(angle)),metres:Math.hypot(dx,dz)+(via?.remaining??0),name:via?.name??models[v.car].name,via:!!via};
   }
 }

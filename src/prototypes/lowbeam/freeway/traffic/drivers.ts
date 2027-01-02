@@ -58,6 +58,19 @@ function cross(v:Driver,links:readonly Link[]) {
   return offset(from,to);
 }
 
+// A shove can carry on after the bumpers separate. Follow the same arm
+// backwards whether it was the contact correction or the inertia that
+// took us through the joint.
+function backAcross(v:Driver,links:readonly Link[]) {
+  const to=v.link,from=links[v.previous];
+  v.s+=from.length;
+  v.link=from;
+  if(from.next.length===2)v.lane=side(from.next,to.id);
+  v.previous=from.prev[v.lane<0?0:from.prev.length-1];
+  v.plan=0;
+  return -offset(from,to);
+}
+
 export function applyContact(v:Driver,links:readonly Link[],proxy:Motorist,ds:number,dx:number) {
   v.touched=proxy.touched;
   v.brake=proxy.brake;
@@ -70,14 +83,8 @@ export function applyContact(v:Driver,links:readonly Link[],proxy:Motorist,ds:nu
   v.plan=0;
   v.s+=ds;
   v.x+=dx;
-  if (v.s<0) {
-    const to=v.link, from=links[v.previous];
-    v.s+=from.length;
-    v.x+=offset(from,to);
-    v.link=from;
-    v.previous=from.prev[v.lane<0 ? 0 : from.prev.length-1];
-    if (from.next.length===2) v.lane=side(from.next,to.id);
-  } else if (v.s>=v.link.length) v.x-=cross(v,links);
+  if(v.s<0)v.x-=backAcross(v,links);
+  else if(v.s>=v.link.length)v.x-=cross(v,links);
   v.x=clamp(v.x,v.link.half(v.s)-v.wide-.08);
   v.deflection=v.x-centre(v);
 }
@@ -93,14 +100,16 @@ export function advance(v:Driver,dt:number,links:readonly Link[]) {
   v.speed=Math.max(0,speed+v.acceleration*dt);
   v.s+=(speed+v.speed)*.5*dt;
   if(v.shove){
-    v.s=Math.max(0,v.s+v.shove*dt);
-    v.shove=Math.min(0,v.shove+dt*10);
+    v.s+=v.shove*dt;
+    // While the bumpers are together a slow push can roll the other car
+    // backwards. Once clear, its driver brakes the last of that motion.
+    v.shove=Math.min(0,v.shove+dt*(v.touched>1.5?1.3:10));
   }
   if(v.kick){
     v.deflection+=v.kick*dt;
     v.kick=Math.sign(v.kick)*Math.max(0,Math.abs(v.kick)-dt*6.2);
   }
-  const shift=v.s>=v.link.length ? cross(v,links) : 0;
+  const shift=v.s<0?backAcross(v,links):v.s>=v.link.length?cross(v,links):0;
   const braking=v.acceleration<-.55 || v.speed<.5;
   v.brake+=((braking ? 1 : 0)-v.brake)*Math.min(1,(braking ? 16 : 7)*dt);
   v.x=centre(v);

@@ -4,7 +4,7 @@ import { drivingPad } from '../../controls.ts';
 import { Boarding } from '../../on-foot/boarding.ts';
 import { Bonnet } from '../../on-foot/bonnet.ts';
 import { Walker } from '../../on-foot/path.ts';
-import { clamp } from '../../route.ts';
+import { clamp,smooth } from '../../route.ts';
 import type { Car } from '../../chassis.ts';
 import type { Options } from '../../preferences.ts';
 import type { Drive } from '../../drive.ts';
@@ -37,16 +37,22 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   frame.className='lb-walk lb-deckwalk';
   frame.tabIndex=-1;
   frame.setAttribute('aria-label','On foot at '+site.name);
-  frame.innerHTML='<nav class="lb-left">'+html('phone','Q6')+html('map','Map')+'<b class="lb-name"></b></nav>'+
-    '<nav class="lb-right">'+(garage?html('find','Find car')+html('build','Workshop'):deck.plaza?html('find','Find car'):'')+html('low','Crouch')+'</nav>'+
+  frame.innerHTML='<nav class="lb-left" aria-label="Navigation">'+html('phone','Q6')+html('map','Map')+'<b class="lb-name"></b></nav>'+
+    '<nav class="lb-right" aria-label="On foot">'+(garage?html('find','Keys')+html('build','Workshop'):deck.plaza?html('find','Find car'):'')+html('low','Crouch')+'</nav>'+
     '<div class="lb-compass"><strong></strong><small></small></div>'+
     '<div class="lb-dot"></div><div class="lb-stick" aria-label="Walk"><span></span></div>'+
     '<button type="button" data-foot="use" class="lb-spot"><kbd></kbd><span></span></button>'+
     '<div class="lb-footnote"></div><div class="lb-seat-fade"></div>';
   const get=(s:string)=>frame.querySelector<HTMLElement>(s)!;
-  for(const [key,symbol] of [['phone',Smartphone],['map',MapIcon],['find',KeyRound],['build',Wrench],['low',Footprints]] as const){
-    frame.querySelector('[data-foot="'+key+'"]')?.prepend(icon(symbol,18));
+  for(const [key,symbol,shortcut] of [['phone',Smartphone,'Escape'],['map',MapIcon,'M'],['find',KeyRound,'G'],['build',Wrench,'T'],['low',Footprints,'C']] as const){
+    const button=frame.querySelector<HTMLButtonElement>('[data-foot="'+key+'"]');
+    if(!button)continue;
+    button.prepend(icon(symbol,18));
+    button.setAttribute('aria-keyshortcuts',shortcut);
+    button.title+=' ('+shortcut+')';
   }
+  get('[data-foot="low"]').setAttribute('aria-pressed','false');
+  if(deck.plaza)get('[data-foot="find"]').setAttribute('aria-pressed','false');
   get('.lb-name').textContent=site.name;
   const stick=get('.lb-stick'),knob=get('.lb-stick span'),spot=get('.lb-spot'),hint=get('.lb-footnote');
   const caption=get('.lb-spot span'),buttonKey=get('.lb-spot kbd'),shade=get('.lb-seat-fade');
@@ -56,11 +62,12 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   host.append(frame);host.classList.add('lb-visit');
   frame.focus({preventScroll:true});
   const lift=new Bonnet();
-  let guideCar=d.car,locked=false,active=false;
+  let locked=false,active=false;
+  let glance:{yaw:number;pitch:number;progress:number}|undefined;
   let look=-1,move=-1,mx=0,my=0,sx=0,sy=0,pad=drivingPad()?.buttons.map(b=>b.value)??[];
   const held=new Set<string>();
   let boarding:Boarding|undefined,seat:Walker|undefined,parked:Vehicle;
-  const order=workOrder(frame,d,opt,site,{guide(car){guideCar=car;active=true;},cue:a.cue,save:a.save,close(){lift.lower();clear();}});
+  const order=workOrder(frame,d,opt,site,{guide:takeKeys,cue:a.cue,save:a.save,close(){lift.lower();clear();}});
   let target=deck.closest(p);
   function clear(){
     p.stop();held.clear();move=look=-1;sx=sy=0;
@@ -79,15 +86,36 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   function switchTo(car:Car){
     if(d.car===car)return;
     if(!j.parking.exchange(d,site,car))return;
-    guideCar=d.car;
+    active=false;
     a.save();a.cue('keys');
   }
+  // Selecting a set of keys changes which car the workshop works on.
+  // The walker and all three bodies stay exactly where they were.
+  function takeKeys(car:Car){
+    if(d.car===car)a.cue('keys');
+    else switchTo(car);
+    active=true;
+    // The third car starts behind us. A look over the shoulder lets a
+    // player see the new paint without moving them towards the door.
+    const v=deck.vehicles.find(v=>v.car===d.car)!;
+    const dx=v.x-p.x,dz=v.z-p.z,turn=Math.atan2(dx,-dz)-p.yaw;
+    const yaw=Math.atan2(Math.sin(turn),Math.cos(turn));
+    const pitch=Math.atan2(.84-p.eye,Math.hypot(dx,dz))-p.pitch;
+    glance={yaw,pitch,progress:0};
+  }
+  function seated(){
+    // Skip and reduced motion must leave the shutter in the same position
+    // as a full boarding sequence, including for the car by the rear gate.
+    if(garage)j.visit.shutter=1;
+    a.drive();
+  }
   function door(enter:boolean){
+    glance=undefined;
     clear();
     parked=deck.vehicles.find(v=>v.car===d.car)!;
     const outside=deck.exit(parked);
     if(!outside?.swing||relative(p,parked).x<.6){
-      if(enter){a.cue('door');a.drive();}
+      if(enter){a.cue('door');seated();}
       return;
     }
     seat=new Walker();
@@ -110,7 +138,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(target.car!==undefined)switchTo(target.car);
     if(target.key==='drive'){door(true);return;}
     clear();
-    if(target.key==='engine')lift.lift(p,d.car,a.cue);
+    if(target.key==='engine'){glance=undefined;lift.lift(p,d.car,a.cue);}
     order.open(target.key);
   }
   function act(k:string){
@@ -130,11 +158,14 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
       case 'radio':a.radio();break;
       case 'find':
         if(garage){clear();order.open('keys');}
-        else active=!active;
+        else{
+          active=!active;
+          get('[data-foot="find"]').setAttribute('aria-pressed',String(active));
+        }
         break;
       case 'build':
         if(!garage)break;
-        if(target?.car!==undefined)switchTo(target.car);
+        if(!active&&target?.car!==undefined)switchTo(target.car);
         clear();order.open('build');break;
     }
   }
@@ -145,13 +176,18 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     e.preventDefault();if(e.repeat)return;
     a.wake();if(mode!=='keys')change('keys');
     if(k==='Escape'||k==='KeyP'){act('back');return;}
-    if(k==='Enter'||k==='Space'||k==='KeyE'){act('use');return;}
+    if(k==='Enter'||k==='Space'){
+      if(e.target instanceof HTMLButtonElement&&frame.contains(e.target))e.target.click();
+      else act('use');
+      return;
+    }
+    if(k==='KeyE'){act('use');return;}
     if(order.active){
       if(k.startsWith('Arrow')||/^Key[WSAD]$/.test(k))order.move(['KeyW','KeyA','ArrowLeft','ArrowUp'].includes(k)?-1:1);
       return;
     }
     if(boarding)return;
-    if(k.startsWith('Digit')&&garage){guideCar=(Number(k.slice(-1))-1) as Car;active=true;return;}
+    if(k.startsWith('Digit')&&garage){takeKeys((Number(k.slice(-1))-1) as Car);return;}
     if(k==='KeyC'||k==='KeyG'||k==='KeyT'||k==='KeyR'||k==='KeyM'){
       act(({KeyC:'low',KeyG:'find',KeyT:'build',KeyR:'radio',KeyM:'map'} as Record<string,string>)[k]);return;
     }
@@ -169,7 +205,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(order.active||boarding||(e.target as Element).closest('button'))return;
     const id=e.pointerId;
     if(stick.contains(e.target as Node)&&move<0){move=id;joystick(e);}
-    else if(look<0){look=id;mx=e.clientX;my=e.clientY;}
+    else if(look<0){glance=undefined;look=id;mx=e.clientX;my=e.clientY;}
     else return;
     frame.setPointerCapture(id);e.preventDefault();frame.focus({preventScroll:true});
   },{signal});
@@ -216,9 +252,10 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   }
   function indicate(aspect:number){
     target=deck.closest(p,aspect>=1);
-    const current=deck.guide(p,guideCar);
+    const current=deck.guide(p,d.car);
+    if(garage&&target?.car===d.car&&target.distance<2.4)active=false;
     const near=!!target;
-    guide.hidden=near&&!active||current.metres<.72||!!deck.plaza&&!active&&current.metres<6;
+    guide.hidden=near&&!active||!current.via&&(current.metres<.72||!!deck.plaza&&!active&&current.metres<6);
     if(!guide.hidden){
       needle.style.transform='rotate('+current.angle+'rad)';
       if(carName.textContent!==current.name)carName.textContent=current.name;
@@ -234,15 +271,25 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(locked||signal.aborted)return;
     if(boarding&&seat){
       const event=boarding.advance(seat,dt*1.55,aspect,opt.motion,a.cue);
-      if(!boarding.reversing)j.visit.shutter=clamp(j.visit.shutter+dt*1.16);
+      if(garage&&!boarding.reversing)j.visit.shutter=clamp(j.visit.shutter+dt*1.16);
       Object.assign(p,seat,place(seat,parked),{yaw:seat.yaw-parked.yaw});
       shade.style.opacity=String(boarding.shade);
-      if(event==='road'){a.drive();return;}
+      if(event==='road'){seated();return;}
       if(event==='back'){
         frame.removeAttribute('data-seat');boarding=seat=undefined;
         p.aboard=false;p.door=0;deck.resolve(p);indicate(aspect);
       }
       return;
+    }
+    if(glance){
+      if(input.turn||input.look||input.side||input.forward)glance=undefined;
+      else{
+        const t=opt.motion<=.2?1:clamp(glance.progress+dt/(.24+.13*Math.abs(glance.yaw)));
+        const step=smooth(t)-smooth(glance.progress);
+        p.turn(glance.yaw*step,glance.pitch*step);
+        if(t===1)glance=undefined;
+        else glance.progress=t;
+      }
     }
     if(!order.active)p.stepOn(deck,d.car,input,dt,opt.motion,aspect);
     if(garage){
@@ -257,7 +304,13 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     }
     indicate(aspect);
   }
-  change(mode);indicate(host.clientWidth/Math.max(1,host.clientHeight));
+  change(mode);
+  if(boot&&mode==='keys'&&host.clientWidth<=960&&matchMedia('(pointer: coarse)').matches){
+    // Let the host attach this walker before it switches input modes.
+    // Otherwise it rebuilds the driving HUD over the garage.
+    queueMicrotask(()=>{if(!signal.aborted&&!locked&&mode==='keys')change('touch');});
+  }
+  indicate(host.clientWidth/Math.max(1,host.clientHeight));
   if(!boot)door(false);
   return {player:p,s:site.s,site,deck,update,key,clear,
     freeze(value:boolean){

@@ -1,11 +1,12 @@
 import { counters } from '../../parking-area/plan.ts';
 import type { Roadside } from '../service-sites.ts';
-import { Check, X } from 'lucide';
+import { Check, ChevronLeft, X } from 'lucide';
 import { icon } from '../../../../lib/icon.ts';
-import { models,type Car } from '../../chassis.ts';
+import { finish,models,type Car } from '../../chassis.ts';
+import { swatch } from '../../on-foot/calls.ts';
 import { desk,fit,type Desk } from '../../on-foot/stations.ts';
 import type { Options } from '../../preferences.ts';
-import type { Drive } from '../../drive.ts';
+import { upgrades,type Drive } from '../../drive.ts';
 import type { BayCue } from '../../bay-audio/index.ts';
 
 type Action={
@@ -22,25 +23,38 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
   ui.hidden=true;
   frame.append(ui);
   const p=drive.profile;
-  let page='';
+  let page='',fromWorkshop=false;
   function list(id:string):Desk{
     if(id==='break'){
       const [title,action,text]=counters[site.id%34];
       return {title,text,items:[{key:'shut',text:action.startsWith('Check')?'Step back':'Thank the night shift',sub:'Return to the car park'}]};
     }
-    if(id==='keys')return {title:'Key locker',text:'Pick a set of keys, then walk to the driver’s door.',
-      items:models.map((m,i)=>({key:'find-'+i,text:m.name,sub:m.layout+'   /   '+Math.round(p.condition[i].fuel*100)+'% fuel'}))};
+    if(id==='keys')return {title:'Key locker',text:'Choose a car to upgrade, then walk to its right-hand door.',
+      items:models.map((m,i)=>{
+        const car=i as Car;
+        const build=car===p.car?p:p.parked[car]??finish(car);
+        return {key:'find-'+i,text:m.name,chip:swatch(build.paint),active:p.car===i,
+          sub:m.layout+'   /   '+Math.round(p.condition[i].fuel*100)+'% fuel'};
+      })};
     if(id==='build')return {title:models[p.car].name,text:'Bay 06   /   ¥'+p.cash.toLocaleString('en-US'),
       items:[{key:'work',text:'Power',sub:'Turbo and intercooler'},{key:'tyres',text:'Wheels and tyres'},
         {key:'paint',text:'Paint rack'},{key:'trim',text:'Aero'},{key:'keys',text:'Find another car'}]};
-    return desk(id,p,opt);
+    const group=desk(id,p,opt);
+    for(const item of group.items){
+      if(!item.key.startsWith('part-'))continue;
+      const index=Number(item.key.slice(5)),stage=p.upgrades[index],cost=upgrades[index].cost;
+      const short=cost[stage]-p.cash;
+      const label=stage?'Stage '+stage+' of '+cost.length:'Stock';
+      item.sub+='\n'+label+(short>0?'   /   Need ¥'+short.toLocaleString('en-US')+' more':'');
+    }
+    return group;
   }
   function close(){
     page='';ui.hidden=true;frame.removeAttribute('data-desk');
     frame.focus({preventScroll:true});a.close();
   }
   function back(){
-    if(page&&page!=='break'&&page!=='build'&&page!=='engine'&&page!=='keys')open('build');
+    if(page&&fromWorkshop)open('build',page);
     else close();
   }
   const options=()=>Array.from(ui.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
@@ -53,10 +67,11 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     (buttons.find(node=>node===document.activeElement)??buttons[1]??buttons[0])?.click();
   }
   function open(id:string,from?:string,message?:string){
-    frame.setAttribute('data-desk','');
+    fromWorkshop=page==='build'||(page===id&&fromWorkshop);
+    frame.setAttribute('data-desk',id);
     ui.hidden=false;page=id;
     const group=list(id);
-    ui.innerHTML='<button type="button" class="lb-close" aria-label="Close"></button><small>Hamakaze Motors</small><h2></h2><p></p><div></div><output aria-live="polite"></output>';
+    ui.innerHTML='<header><button type="button" class="lb-close" aria-label="Close"></button><small>Hamakaze Motors</small><h2></h2><p></p></header><div></div><footer><output aria-live="polite"></output></footer>';
     if(id==='break')ui.querySelector('small')!.textContent=site.name+'   /   P.A.';
     const leave=ui.querySelector('button')!;
     leave.append(icon(X,20));leave.onclick=close;
@@ -86,23 +101,25 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
         if(item.key==='shut'){close();return;}
         if(id==='build'){a.cue('switch');open(item.key);return;}
         const [kind,value]=item.key.split('-');
-        if(kind==='find'){a.cue('keys');a.guide(Number(value) as Car);close();return;}
+        if(kind==='find'){a.guide(Number(value) as Car);close();return;}
         const result=fit(p,kind,Number(value));
         if(!result)return;
         a.cue(result.cue);a.save();
         open(id,item.key,result.message??'Fitted   /   '+item.text);
       };
     }
-    if(id!=='break'&&id!=='build'&&id!=='engine'&&id!=='keys'){
+    if(fromWorkshop||['paint','work','tyres','trim'].includes(id)){
       const menu=document.createElement('button');
-      menu.type='button';menu.className='lb-more-work';menu.textContent='‹  All work';menu.onclick=back;
-      ui.append(menu);
+      menu.type='button';menu.className='lb-more-work';menu.append(icon(ChevronLeft,16),'All work');
+      menu.onclick=()=>open('build',id);
+      ui.querySelector('footer')!.prepend(menu);
     }
     const buttons=options();
-    const focused=buttons.find(el=>el.dataset.order===from)??buttons[1]??buttons[0];
+    const focused=from?buttons.find(el=>el.dataset.order===from)??buttons[0]:
+      buttons.find(el=>el.getAttribute('aria-pressed')==='true')??buttons[1]??buttons[0];
     ui.scrollTop=0;
     focused?.focus({preventScroll:true});
-    if(from&&focused)focused.scrollIntoView({block:'nearest'});
+    focused?.scrollIntoView({block:'nearest'});
   }
   return {open,back,move,select,get active(){return !!page;}};
 }

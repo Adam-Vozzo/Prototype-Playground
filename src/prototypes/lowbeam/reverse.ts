@@ -53,7 +53,7 @@ export function backUp(d:Drive,input:Control,dt:number){
     d.yaw=d.freeway?bend-heading:clamp(bend-heading,-.97,.97);
   }
   d.yawRate=d.speed?-d.speed*Math.cos(beta)*lock/base:0;
-  d.tyreDrift=beta;
+  d.tyreDrift=d.speed?beta:0;
   d.lateral=-d.speed*Math.sin(beta-d.yaw);
   d.acceleration=damp(d.acceleration,(speed-d.speed)/dt,12,dt);
   d.rollRate=d.pitchRate=0;
@@ -62,7 +62,8 @@ export function backUp(d:Drive,input:Control,dt:number){
   d.slide=d.push=0;d.grip=1;
   d.heat=Math.max(0,d.heat-dt*.115);
   d.angles.rearRolling=1-d.handbrake;
-  if(ds)d.angles.step(d.car,dt,travel/dt,d.rack);
+  if(d.freeway)d.angles.advance(travel*Math.cos(beta)/body.tyreRadius,lock,base,runningGear[d.car].halfTrack);
+  else if(ds)d.angles.step(d.car,dt,travel/dt,d.rack);
   d.rotors.step(d.car,dt,-travel/dt,service,d.handbrake,wet);
   return ds;
 }

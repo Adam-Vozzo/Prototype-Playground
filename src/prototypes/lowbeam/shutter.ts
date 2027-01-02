@@ -117,7 +117,7 @@ export function createShutter(renderer:T.WebGLRenderer,geometry:T.BufferGeometry
  const screen=new T.Camera();
  const output=new T.WebGLRenderTarget(4,4,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false});
  output.texture.name='Lowbeam / exposed film';
- const now=new T.Matrix4(),before=new T.Matrix4(),toBody=new T.Matrix4();
+ const now=new T.Matrix4(),before=new T.Matrix4(),toBody=new T.Matrix4(),turn=new T.Matrix4();
  let road:Exposure['drive']['road']=route;
  const position=new T.Vector3(),aim=new T.Vector3();
  function frame(matrix:T.Matrix4,s:number,x:number){
@@ -181,7 +181,14 @@ export function createShutter(renderer:T.WebGLRenderer,geometry:T.BufferGeometry
    const pressure=d.boostEnvelope;
    shutter=(.0116+.0105*fast+pressure*(.008+.006*d.boostKick))*e.motion;
    u.travelLimit.value=.104+.046*fast+.028*pressure;
-   frame(now,d.s,d.x);frame(before,d.s-d.signedSpeed*shutter,d.x-d.lateral*shutter);
+   frame(now,d.s,d.x);
+   if(d.freeway){
+     // Extrapolate the previous pose in the current tangent plane. A turn
+     // across the median reverses both survey axes during a single exposure.
+     aim.set(-d.lateral*shutter,0,d.roadSpeed*shutter).applyMatrix4(now);
+     now.multiply(turn.makeRotationY(d.yaw));
+     before.copy(now).multiply(turn.makeRotationY(d.yawRate*shutter)).setPosition(aim);
+   }else frame(before,d.s-d.signedSpeed*shutter,d.x-d.lateral*shutter);
    toBody.copy(now).invert();
    u.bodyFromClip.value.multiplyMatrices(toBody,view.matrixWorld).multiply(view.projectionMatrixInverse);
    u.clipFromLastBody.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse)

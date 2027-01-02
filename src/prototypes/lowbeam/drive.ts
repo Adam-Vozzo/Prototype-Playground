@@ -121,12 +121,11 @@ export class Drive {
     // contact patches, rolling phases, visible spindles and steering wheel.
     return this.steer*(.33+(this.freeway?.275*(1-smooth((this.speed-3)/7)):0));
   }
-  deflect(){
-    if(!this.freeway||this.reverse)return;
-    if(this.speed<.05){this.tyreDrift=0;return;}
-    const side=Math.asin(clamp(this.lateral/this.speed,-1,1));
-    const drift=this.yaw+(this.roadSpeed<0?Math.PI-side:side);
-    this.tyreDrift=clamp(Math.atan2(Math.sin(drift),Math.cos(drift)),-1.4,1.4);
+  // Keep the impulse in the car's frame. Reconstructing just the lateral
+  // component loses the direction of travel at 90° and in reverse.
+  deflect(drift:number){
+    this.tyreDrift=this.speed?clamp(Math.atan2(Math.sin(drift),Math.cos(drift)),-1.4,1.4):0;
+    this.lateral=this.signedSpeed*Math.sin(this.tyreDrift-this.yaw);
   }
   resetDynamics(){
     this.tyreDrift=this.selector=this.boostEnvelope=this.boostKick=this.boostLock=0;
@@ -291,11 +290,11 @@ export class Drive {
   // The two pieces of each car that can trade momentum are bumpers and
   // flanks. Resolve the contact in track space before moving to the next tick.
   // A velocity-only response lets the faster car tunnel through slow traffic.
-  private contact(v:Motorist|null,dz:number){
+  private contact(v:Motorist|null,dz:number,oppositeX?:number){
     if(this.freeway&&v){
-      if(dz>v.long+models[this.car].nose&&dz<33&&Math.abs(this.x-v.x)<1.7&&this.roadSpeed>23)
+      if(oppositeX===undefined&&dz>v.long+models[this.car].nose&&dz<33&&Math.abs(this.x-v.x)<1.7&&this.roadSpeed>23)
         this.inDraft=Math.max(this.inDraft,1-dz/42);
-      const hit=trafficImpact(this,v,dz);
+      const hit=trafficImpact(this,v,dz,oppositeX);
       if(!hit)return false;
       if(hit.closing>1.55)this.hit(clamp(.112+hit.closing*.025,.15,1),hit.side,hit.nose);
       return true;
@@ -548,12 +547,22 @@ export class Drive {
       const backwards=this.roadSpeed<0;
       const taper=n<0?this.freeway?.apronSlope(backwards)??0:0;
       const slope=tip+taper;
+      const panel=this.freeway?Math.sign(n*Math.cos(this.yaw)+(backwards?-slope:slope)*Math.sin(this.yaw))||n:n;
+      const nose=tip>0||!!this.freeway&&-n*Math.sin(this.yaw)>.72;
       const forward=Math.sqrt(Math.max(0,this.speed**2-this.lateral**2));
       const normal=Math.max(0,(n*this.lateral+forward*slope)/Math.sqrt(1+slope*slope));
       const scrape=this.scrape>0;
       const previous=this.side===-n && scrape;
       const pressing=input.steer*n*(backwards?-1:1)>.18;
-      this.x=n<0?low:high;
+      if(tip>0&&this.freeway?.openMedian){
+        // Project back along the sloped guard's normal. Correcting only
+        // across the road would add sideways travel on the impact tick.
+        const setback=Math.min(Math.abs(this.s-before),(this.x-high)*tip/(1+tip*tip));
+        this.s+=(backwards?1:-1)*setback;
+        this.x=high;
+        this.freeway.sync(this);
+        this.x=this.rightLimit;
+      }else this.x=n<0?low:high;
       // Resolve the normal impulse at the rail. A shallow kiss deflects the
       // nose, while a square hit sheds the velocity directed into the wall.
       // After separation there is no rail force and no steering override.
@@ -567,15 +576,15 @@ export class Drive {
         this.speed=along*(1-.77*strike);
         this.recovery=Math.max(this.recovery,1.65*smooth((normal-2.3)/8.4));
         if(normal>4.5){
-          this.hit(Math.min(.92,normal/15),-n,tip>0);
+          this.hit(Math.min(.92,normal/15),-panel,nose);
           this.message('IMPACT   /   RECOVER',Math.max(.55,this.recovery));
         }
         if(!scrape){
           this.onCue('scrape',clamp(this.speed/40),n);
-          this.scuff(n,abrasion*(.047+.12*clamp(this.speed/61)));
+          if(!nose)this.scuff(panel,abrasion*(.047+.12*clamp(this.speed/61)));
           this.speed*=1-clamp(.006*normal,0,.18);
         }
-        this.scuff(n,abrasion*this.speed*dt*.028);
+        if(!nose)this.scuff(panel,abrasion*this.speed*dt*.028);
         this.scrape=.84;this.side=-n;
         // A continued grind expends longitudinal speed in proportion to
         // the impulse against the barrier. Rapid returns to the same
@@ -590,7 +599,6 @@ export class Drive {
       // along it avoids dragging a straight car sideways down the taper.
       const heading=(backwards?-n:n)*(Math.atan(taper)+Math.asin(bounce/Math.max(.01,this.speed)))
         +(this.freeway&&this.reverse!==backwards?Math.PI:0);
-      this.lateral=taper?-this.signedSpeed*Math.sin(heading):-n*bounce;
       // The tyre velocity changes on contact. The body has angular
       // inertia. A frictional impulse through the leading axle starts
       // a rotation, it cannot instantly align the car with the rebound.
@@ -600,16 +608,29 @@ export class Drive {
       const rate=spin*Math.sign(delta);
       this.yaw+=rate*dt*.5;
       this.yawRate=clamp(this.yawRate*.24-rate,-1.5,1.5);
-      this.deflect();
+      if(this.freeway)this.deflect(this.yaw-heading);
+      else this.lateral=-n*bounce;
     }
     this.freeway?.traffic(this,dt);
     for(const v of this.vehicles){
       const d=this.road.distance(v.s,this.s);
       if(Math.abs(d)>44)continue;
-      if(this.contact(v,d)){v.touched=1.6;this.deflect();}
+      if(this.contact(v,d))v.touched=1.6;
       // Pay out once both bumpers clear. Sideswiping a car cannot start a chain.
       const end=d+v.long+body.nose;
       if(end<0 && end+(this.roadSpeed-v.speed)*dt>=0)this.pass(end,this.x-v.x,v);
+    }
+    // A bumper can reach a wide oncoming vehicle before the centre of
+    // the car changes roads. This is contact only, never a pass or draft.
+    if(this.freeway&&this.x+this.span>this.width){
+      const peer=this.freeway.oppositeLane(this.x);
+      if(peer)for(const car of this.freeway.flow.nearby){
+        if(car.link!==peer.link||Math.abs(car.s-peer.s)>car.long+body.nose+body.half)continue;
+        const proxy={...car};
+        if(!this.contact(proxy,car.s-peer.s,peer.x))continue;
+        proxy.touched=1.6;
+        this.freeway.flow.commit(car,proxy,car.s,car.x);
+      }
     }
     if(this.mode==='duel')this.contact(null,route.distance(this.rivalS,this.s));
     this.freeway?.endStep(this,before,dt);

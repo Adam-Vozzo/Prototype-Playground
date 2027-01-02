@@ -1,4 +1,5 @@
 .lb-game .lb-deckwalk .lb-workorder{
+  display:flex;flex-direction:column;
   color:#222b29;
   background:repeating-linear-gradient(#627a7009 0 1px, transparent 1px 4px),
     linear-gradient(112deg,#f4f1da,#e6e3c9 88%,#faf3d5);
@@ -9,18 +10,29 @@
   text-shadow:none;
   font-family:'Consolas','Courier New',monospace;
 }
-.lb-workorder::before{content:'';display:block;margin:-18px auto 10px;width:39%;height:14px;background:linear-gradient(#75786e,#444644 34%,#b7b7ab 44%,#8e8e7b 69%,#333931);box-shadow:0 3px 7px #20231a77;border-radius:0 0 3px 3px}
+.lb-workorder::before{content:'';display:block;flex:none;margin:-18px auto 10px;width:39%;height:14px;background:linear-gradient(#75786e,#444644 34%,#b7b7ab 44%,#8e8e7b 69%,#333931);box-shadow:0 3px 7px #20231a77;border-radius:0 0 3px 3px}
 .lb-game .lb-workorder :is(h2,small,p,em,button,button svg){color:inherit;text-shadow:none}
+.lb-game .lb-workorder :is(header,footer){flex:none}
 .lb-game .lb-workorder small{color:#914022;font-weight:bold}
 .lb-game .lb-workorder h2{margin-top:2px;letter-spacing:-.045em}
 .lb-game .lb-workorder p{color:#34514c;padding:6px 0;border-block:1px dashed #36473670}
-.lb-game .lb-workorder div{gap:0}
+.lb-game .lb-workorder div{gap:0;min-height:46px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+.lb-game .lb-workorder div[data-chips=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lb-game .lb-workorder div button span{min-width:0;overflow-wrap:anywhere}
+.lb-game .lb-workorder div button em{white-space:pre-line;line-height:1.27}
 .lb-game .lb-workorder div button,.lb-game .lb-workorder .lb-more-work{border-radius:0;border:0;border-bottom:1px solid #5b665d50;background:#fff1;box-shadow:none;padding:10px 7px;line-height:1.1;font-size:15px}
-.lb-game .lb-workorder button:disabled{opacity:.62}
+.lb-game .lb-workorder button:disabled{opacity:1;color:#575e52;background:#6267510b}
 .lb-game .lb-workorder button[aria-pressed=true]{background:#26624913;color:#155441;box-shadow:none}
 .lb-game .lb-workorder button[aria-pressed=true] svg{margin-left:auto;flex:none}
-.lb-game .lb-workorder button:is(:hover,:focus-visible):enabled{outline:none;background:#21352f;color:#f8f4d7;box-shadow:none}
-.lb-game .lb-workorder output{display:block;margin-top:15px;color:#975231;font-size:13px;letter-spacing:.035em;font-weight:bold;text-transform:uppercase}
+.lb-game .lb-workorder footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.lb-game .lb-workorder .lb-more-work{flex:none;gap:3px}
+.lb-game .lb-workorder output{display:block;color:#874425;font-size:13px;letter-spacing:.035em;font-weight:bold;text-transform:uppercase}
+.lb-game .lb-workorder .lb-more-work+output{text-align:right}
+.lb-game .lb-workorder button:where(:hover):enabled{color:inherit}
+@media (hover:hover){
+  .lb-game .lb-workorder button:hover:enabled{background:#d3d9c5;color:#14392e}
+}
+.lb-game .lb-workorder button:focus-visible:enabled,.lb-game[data-input="pad"] .lb-workorder button:focus:enabled,.lb-game .lb-workorder button:active:enabled{outline:2px solid #216856;outline-offset:-2px;background:#21352f;color:#f8f4d7;box-shadow:none}
 .lb-deckwalk .lb-compass{border-radius:7px;border:1px solid #c2e2da45;background:linear-gradient(#172124ee,#0e1516ef);color:#a0f4d1;font-variant-numeric:tabular-nums;box-shadow:0 2px 5px #0005,inset 0 0 0 2px #06090c96;min-height:38px;text-transform:uppercase}
 .lb-deckwalk .lb-compass svg{width:19px;height:19px;color:#ffce73;transform-origin:50%}
 .lb-deckwalk .lb-compass small{color:#feebb4;min-width:2.8em}
@@ -30,14 +42,38 @@
 .lb-deckwalk[data-control=keys] .lb-spot kbd,.lb-deckwalk[data-control=pad] .lb-spot kbd{display:inline-block}
 .lb-deckwalk :is(.lb-spot,.lb-compass,.lb-stick,.lb-workorder)[hidden],.lb-game .lb-deckwalk[hidden]{display:none}
 .lb-deckwalk .lb-footnote{font-weight:700;text-shadow:0 1px 3px #000,0 1px 8px #000}
+.lb-deckwalk[data-control=touch] .lb-footnote{bottom:max(10px,env(safe-area-inset-bottom))}
+.lb-deckwalk .lb-stick{bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px))}
 .lb-deckwalk nav button{background:#0c171bcb;color:#f8f2dc;box-shadow:inset 0 0 0 1px #e6e9cc37,0 2px 3px #0003;border-radius:5px}
+.lb-deckwalk nav button[aria-pressed=true]{box-shadow:inset 0 -3px var(--lb-accent),0 2px 3px #0003}
 .lb-deckwalk nav button svg{color:#c3dfd9}
 @container lowbeam (max-width:1050px){
-  .lb-deckwalk nav button span{position:absolute;width:1px;overflow:hidden;clip-path:inset(50%)}
-  .lb-deckwalk nav button{padding:10px;min-width:42px}
+  .lb-deckwalk nav button span{position:static;width:auto;overflow:visible;clip-path:none}
+  .lb-deckwalk nav button{padding:5px 7px;min-width:44px;flex-direction:column;gap:3px;font-size:12px;line-height:1.1}
   .lb-deckwalk .lb-name{display:none}
 }
-@container lowbeam (max-width:550px){
-  .lb-game .lb-workorder div button{min-height:42px;font-size:14px}
-  .lb-deckwalk[data-control=touch] .lb-footnote{bottom:2%}
+@container lowbeam (max-width:620px){
+  .lb-deckwalk nav button{font-size:11px;padding-inline:5px}
+  .lb-deckwalk .lb-compass{top:max(64px,calc(env(safe-area-inset-top) + 54px))}
+}
+@container lowbeam (max-width:550px) or (max-height:445px){
+  .lb-game .lb-deckwalk .lb-workorder{padding:12px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border-width:8px 5px 5px}
+  .lb-game .lb-workorder::before{margin:-12px auto 5px;height:7px}
+  .lb-game .lb-workorder small{display:none}
+  .lb-game .lb-workorder h2{font-size:21px;margin:0 0 4px}
+  .lb-game .lb-workorder p{font-size:13px;line-height:1.25;margin:0 0 4px;padding:4px 0}
+  .lb-game .lb-workorder .lb-close{margin:-6px -6px 0 5px}
+  .lb-game .lb-workorder div button{min-height:44px;font-size:14px;padding:6px;gap:5px}
+  .lb-game .lb-workorder footer{margin-top:5px}
+  .lb-game .lb-workorder output{font-size:12px}
+  .lb-game .lb-workorder .lb-more-work{padding:6px 3px;font-size:13px}
+}
+@container lowbeam (max-height:445px){.lb-deckwalk .lb-stick{bottom:max(18px,env(safe-area-inset-bottom))}}
+@container lowbeam (max-width:550px) and (min-height:446px){
+  .lb-game .lb-deckwalk .lb-workorder{max-height:max(232px,38cqh)}
+}
+@container lowbeam (max-height:445px){
+  .lb-game .lb-deckwalk .lb-workorder{width:min(335px,max(260px,44cqw));padding-top:max(12px,env(safe-area-inset-top))}
+  .lb-game .lb-workorder div[data-chips=true] button{font-size:12px;padding-inline:3px;gap:3px}
+  .lb-game .lb-workorder div[data-chips=true] button i{flex-basis:20px;height:23px}
 }
