@@ -148,7 +148,7 @@ type Target=T.WebGLRenderTarget;
 export type Reflector=(r:T.WebGLRenderer,input:Target,eye:T.PerspectiveCamera,quality:number)=>T.Texture;
 // A caller can supply its own moisture field for a surveyed ribbon.
 // The pass keeps its original open-road film when this is omitted.
-export function createGlaze(road:T.BufferGeometry,grain:T.Texture,wet:{value:number},coat?:string){
+export function createGlaze(road:T.BufferGeometry,grain:T.Texture,wet:{value:number},coat?:string,transform?:T.Matrix4){
  const tri=new T.BufferGeometry();
  tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
  const common={depthTest:false,depthWrite:false,toneMapped:false};
@@ -166,6 +166,11 @@ export function createGlaze(road:T.BufferGeometry,grain:T.Texture,wet:{value:num
    ...common,side:T.DoubleSide}));
  mesh.name=coat?'Freeway / wet surface reflections':'Nami Pass / wet surface reflections';
  mesh.frustumCulled=false;
+  if(transform){
+    mesh.matrixAutoUpdate=false;
+    mesh.matrix.copy(transform);
+    mesh.updateMatrixWorld();
+  }
  let output:Target|undefined;
  const draw:Reflector=(r,input,view,quality)=>{
    if(!quality||wet.value<.24||!input.depthTexture){

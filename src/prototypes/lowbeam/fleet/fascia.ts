@@ -2,6 +2,7 @@ import { coat, Panels, down, end, sides, side, type Point, type Finish, type Rec
 import { plateTile } from './atlas';
 import type { Shape } from './dimensions';
 import { noseZ, tailZ, width } from './body';
+import { lampHousings } from './lamp-housings';
 
 // Face-on markings use a common top-left UV origin, also on the oncoming side.
 export function badge(m:Panels,dir:number,z:number,x:number,y:number,w:number,h:number,f:Finish,uv?:Rect) {
@@ -173,6 +174,7 @@ function tailLights(m:Panels,s:Shape) {
 }
 
 export function fascia(m:Panels,s:Shape) {
+  if(m.near)return lampHousings(m,s);
   bumper(m,s,-1);
   headlights(m,s);
   if(s.kind<5) {

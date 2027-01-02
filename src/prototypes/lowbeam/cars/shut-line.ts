@@ -15,6 +15,22 @@ type Rear={
 }
 const gap=.0032,lip=.005
 
+// An opening panel has two small radii, not the raised black bead of
+// a window gasket. The 4.6 mm shadow stops just below the tangent of
+// the folds. Only the inner fold is fixed to the door or bonnet.
+type Attach=(build:()=>void)=>void
+export function foldedGap({paint,black}:Parts,n:number,at:(u:number,h:number,d:number)=>P,move?:Attach) {
+  const half=.0023
+  black.skin(n,1,(u,v)=>at(u,(2*v-1)*half,.00174),0x0a0e13)
+  for(const s of sides){
+    const fold=()=>paint.skin(n,2,(u,v)=>at(u,s*(v===0?half:v===.5?.00334:.0056),
+      v===0?.00174:v===.5?.00258:-.00024),
+    (_,v)=>v===0?0x585a60:v===.5?0xdedfe2:0xf4f5f7)
+    if(s>0&&move)move(fold)
+    else fold()
+  }
+}
+
 // Recessed rubber between two rolled paint edges. Four rows replace a
 // four-sided tube with the same triangle count and a real specular break.
 export function shutLine({paint,black}:Parts,n:number,at:Section) {
@@ -51,9 +67,9 @@ export function bumperJoint(parts:Parts,joint:Joint,rear?:Rear) {
     return p
   })
   for(const s of sides){
-    shutLine(parts,12,(u,h,d)=>{
+    foldedGap(parts,12,(u,h,d)=>{
       const edge=axle+end*Math.sqrt((radius+.011)**2-(y-drop+h-hub)**2)
-      return flank(s,lerp(z,edge,u),y+h-drop*u,d)
+      return flank(s,lerp(z,edge,u),y+h-drop*u,d*.86)
     })
   }
 }

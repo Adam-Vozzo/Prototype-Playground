@@ -5,7 +5,8 @@ export type Place={
   id:number; link:number; s:number; name:string;
   kind:'garage'|'meet'|'sprint'|'toll'|'vista'|'rest'|'fuel';
 };
-export type Itinerary={path:number[];distance:number};
+export type Segment={link:number;from:number;to:number;turn:boolean};
+export type Itinerary={path:number[];distance:number;steps?:Segment[]};
 export type Fork={link:Link;distance:number;recommended:number};
 export interface Navigation {
   links:readonly Link[];
@@ -14,6 +15,7 @@ export interface Navigation {
   places:readonly Place[];
   target:Place|null;
   path:readonly number[];
+  steps?:readonly Segment[];
   remaining:number;
   visited:readonly boolean[];
   stamps:readonly boolean[];

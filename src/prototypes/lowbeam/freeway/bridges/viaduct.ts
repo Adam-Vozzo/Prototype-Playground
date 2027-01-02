@@ -55,7 +55,7 @@ function apron(stock: Stock, link: Link, paint: Finish, sites: number[]) {
 
 function apronWebs(stock: Stock, link: Link, paint: Finish, sites: number[], centre: number) {
   const step = 8;
-  for (const fraction of [1, .5]) {
+  for (const fraction of vergeWidth(link.id,centre)>20?[1,.8,.6,.4,.2]:[1,.5]) {
     const offset = (s: number) => -link.half(s) * web - vergeWidth(link.id, s) * fraction;
     function limit(dir: number) {
       let s: number = centre;
@@ -312,7 +312,11 @@ export function viaduct(stock: Stock, link: Link, gaps: Crossing[], bridge?: Spa
   }
   const { ordinary, fixed } = supports(link, gaps, bridge);
   apron(stock, link, paint, [...ordinary, ...fixed]);
-  for (const s of ordinary) pier(new Station(stock, link, s), false, warm, vergeWidth(link.id, s));
+  for (const s of ordinary) {
+    // The portal headwalls and their foundations carry both enclosed
+    // lanes. The adjacent skyway still needs its own supports above them.
+    if(!link.tunnel(s))pier(new Station(stock, link, s), false, warm, vergeWidth(link.id, s));
+  }
   for (const s of fixed) pier(new Station(stock, link, s), true, warm, vergeWidth(link.id, s));
   for (const gap of gaps) flyover(stock, link, gap, warm, fixed);
 }

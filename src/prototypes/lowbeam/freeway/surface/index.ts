@@ -1,3 +1,5 @@
+import {lampShadows} from './occlusion.ts';
+import {placeSite} from '../service-sites.ts';
 import * as T from 'three';
 import type { FleetCar } from '../../fleet/index.ts';
 import { models } from '../../chassis.ts';
@@ -14,6 +16,8 @@ export { lampStations } from './plan.ts';
 export type Surface = FreewayLayer & {
   glaze:{draw:Reflector};
   lights:readonly Emitter[];
+  stock:T.DataArrayTexture;
+  shadows:ReturnType<typeof lampShadows>;
   setFleet(fleet:readonly FleetCar[]):void;
 };
 
@@ -26,6 +30,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
   const finishes=createFinishes(grain);
   const deck=buildDeck(scene,field,finishes);
   const u=finishes.uniforms;
+  const shadows=lampShadows(scene,finishes.asphalt);
   const glaze=createGlaze(deck.road,grain,u.wet,moistureGLSL);
   const lights:Emitter[]=[];
   const axis=new T.Vector3();
@@ -36,7 +41,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
     finally { deck.road.setDrawRange(0,count); }
   };
   return {
-    glaze:{draw},lights,setFleet:finishes.setFleet,
+    glaze:{draw},shadows,lights,stock:u.chippings.value,setFleet:finishes.setFleet,
     update(view,camera) {
       deck.update(camera,view.quality,view.link.id);
       const d=view.drive, car=models[d.car], road=d.road;
@@ -47,6 +52,18 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
       u.lampSide.value.crossVectors(forward,up).normalize();
       u.lampPos.value.copy(at).addScaledVector(forward,car.nose-.35).addScaledVector(up,d.car===2 ? .566 : .64);
       u.body.value.set(car.half,car.nose,d.brake,d.reverse?1:0);
+      const garage=placeSite(view.link.id);
+      u.stored.value[0].w=0;
+      if(garage?.kind==='garage'&&Math.abs(view.s-garage.s)<120){
+        d.freeway?.parking?.stored.forEach((v,i)=>{
+          const station=garage.s-v.z;
+          const point=view.link.at(station,v.x);
+          const angle=view.link.frame(station).yaw+v.yaw;
+          const spec=models[v.car];
+          u.stored.value[i].set(point.x,point.y,point.z,spec.half);
+          u.storedDir.value[i].set(-Math.sin(angle),spec.nose,-Math.cos(angle));
+        });
+      }
       u.high.value=smooth((d.speed-21)/27);
       u.wet.value=view.wet;
       u.detail.value=view.quality;
@@ -63,6 +80,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
     },
     dispose() {
       lights.length=0;
+      shadows.dispose();
       glaze.dispose();
       deck.dispose();
       finishes.dispose();

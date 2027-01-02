@@ -1,3 +1,4 @@
+import { Parking } from './parking.ts';
 import { Vector3 } from 'three';
 import type { Drive,Motorist,Profile } from '../drive.ts';
 import {clamp} from '../route.ts';
@@ -5,11 +6,18 @@ import { models,tankLitres } from '../chassis.ts';
 import { inParkingBox,parkingBox } from './parking-box.ts';
 import { Visit,driveWidth,workshop,stand } from './visit.ts';
 import { placeSite } from './service-sites.ts';
-import { links as outward } from './layout/index.ts';
+import { directions } from './directions.ts';
+import type { Segment } from './navigation.ts';
+import { centreLine, medianEdge, shared } from './layout/returns.ts';
+import { spur,teaHouse } from './spur.ts';
+import { passDistrict } from './layout/pass.ts';
+import { allLinks, links as outward, reverseId, backStation } from './layout/index.ts';
 import { itinerary,places,returnPlaces,allPlaces,type Fork,type Navigation,type Place } from './navigation.ts';
 import type { Link } from './layout/index.ts';
 import { Flow,type TrafficCar } from './traffic/index.ts';
 
+const uphill=[...places,teaHouse],downhill=[...returnPlaces,teaHouse];
+const directory=[...allPlaces,teaHouse];
 const lane=2.4;
 const stations=allPlaces.filter(p=>p.kind==='fuel');
 const pumps=new Map(stations.map(p=>[p.link,p]));
@@ -29,9 +37,16 @@ function offset(from:Link,to:Link){
 }
 
 export class Journey implements Navigation {
-  get inbound(){return this.link.id>=outward.length;}
-  get places(){return this.inbound?returnPlaces:places;}
+  get inbound(){return this.link.id>=outward.length&&this.link.id<spur.road;}
+  get nearGate(){return this.link.id===spur.from&&Math.abs(this.s-spur.station)<spur.half;}
+  get mountain(){return this.link.id===spur.road;}
+  get places(){
+    if(this.links[spur.road])return this.inbound?downhill:uphill;
+    return this.inbound?returnPlaces:places;
+  }
+  private localGoal(to:Place){return to.id===teaHouse.id?teaHouse:this.places[to.id%places.length];}
   visit=new Visit();
+  parking:Parking;
   travelled=0;
   towPaid=0;
   fares=0;
@@ -46,6 +61,10 @@ export class Journey implements Navigation {
   private contacts:Contact[]=[];
   private cars=new WeakMap<TrafficCar,Contact>();
   private tipSlope=0;
+  get openMedian(){return this.links.length>outward.length?shared(this.link.id,this.s):undefined;}
+  oppositeLane(x:number){
+    if(this.openMedian)return {link:this.links[reverseId(this.link.id)],s:backStation(this.link,this.s),x:2*centreLine-x};
+  }
   private point=new Vector3();
   private resolved:{link:Link;s:number;dx:number};
   private routeEnd=0;
@@ -81,7 +100,11 @@ export class Journey implements Navigation {
     for(const p of this.places){
       if(p.kind!=='fuel')continue;
       const trip=this.preview(p);
-      if(trip.distance<distance){nearest=p;distance=trip.distance;}
+      if(trip.distance<distance){
+        const end=trip.steps?.at(-1);
+        nearest=end?pumps.get(end.link):p;
+        distance=trip.distance;
+      }
     }
     return nearest!;
   }
@@ -117,7 +140,10 @@ export class Journey implements Navigation {
     this.departure=station.id;
     this.changedAt=NaN;
     this.visited[station.link]=this.stamps[station.id]=true;
-    if(this.target)this.select(this.target.id===station.id?null:this.target);
+    if(this.target){
+      const goal=this.localGoal(this.target);
+      this.select(goal.id===station.id?null:goal);
+    }
     d.reverse=false;d.resetDynamics();
     d.lateral=d.yawRate=d.steer=d.speed=d.acceleration=0;
     d.roll=d.pitch=d.gas=d.brake=d.handbrake=d.slide=d.shift=d.push=0;
@@ -154,21 +180,28 @@ export class Journey implements Navigation {
   right=4.8;
   target:Place|null=null;
   path:number[]=[];
+  steps?:readonly Segment[];
+  private atlas?:ReturnType<typeof directions>;
   visited:boolean[];
   stamps:boolean[];
   times:number[];
   get half(){return this.link.half(this.s);}
-  get remaining(){return this.target?Math.max(0,this.routeEnd-this.s):0;}
+  get remaining(){
+    if(!this.target)return 0;
+    if(this.mountain)return this.target.id===teaHouse.id?Math.abs(this.s-this.target.s):this.routeEnd+this.s;
+    return Math.max(0,this.routeEnd-this.s);
+  }
   get arrival(){return this.visit.pending;}
   constructor(links:readonly Link[],start:number,profile:Profile,seed=951){
     this.links=links;
     this.link=links[start];
     this.visited=links.map(l=>!!profile.book.roads[l.id]);
-    const directory=links.length>outward.length?allPlaces:places;
-    this.stamps=directory.map(p=>!!profile.book.stamps[p.id]);
-    this.times=directory.map(p=>profile.book.times[p.id]||0);
+    const sites=links[spur.road]?directory:links.length>outward.length?allPlaces:places;
+    this.stamps=sites.map(p=>!!profile.book.stamps[p.id]);
+    this.times=sites.map(p=>profile.book.times[p.id]||0);
     this.visited[start]=true;
-    this.flow=new Flow(links,seed);
+    this.flow=new Flow(links[spur.road]?allLinks:links,seed);
+    this.parking=new Parking(profile.car);
     this.resolved={link:this.link,s:0,dx:0};
   }
   start(d:Drive,from?:Place){
@@ -193,12 +226,21 @@ export class Journey implements Navigation {
       this.visit.shutter=1;this.visit.inside=this.visit.alongside=this.visit.stopped=true;
     }
     this.bounds(d);
-    this.flow.spawn({link:this.link,s:this.s,x:d.x,speed:d.signedSpeed});
+    this.flow.spawn({link:this.link,s:this.s,x:d.x,speed:d.roadSpeed});
+    this.traffic(d,0);
+  }
+  unlock(d:Drive){
+    const site=this.places.find(p=>p.kind==='garage')!;
+    this.start(d,site);
+    if(this.link.id!==site.link||d.recoverySite!==undefined)return;
+    this.s=site.s;this.base=d.s-this.s;
+    this.visit.shutter=0;
+    this.sync(d);
     this.traffic(d,0);
   }
   copy():Journey{
     return Object.assign(Object.create(Journey.prototype),this,{
-      visit:this.visit.copy(),crossings:new Map(this.crossings),visited:this.visited.slice(),stamps:this.stamps.slice(),times:this.times.slice(),
+      atlas:undefined,parking:this.parking.copy(),visit:this.visit.copy(),crossings:new Map(this.crossings),visited:this.visited.slice(),stamps:this.stamps.slice(),times:this.times.slice(),
       history:this.history.slice(),path:this.path.slice(),flow:this.flow.copy(),contacts:[],cars:new WeakMap(),
       sprint:this.sprint&&{...this.sprint},point:new Vector3(),resolved:{...this.resolved}
     });
@@ -206,18 +248,26 @@ export class Journey implements Navigation {
   bank(p:Profile){
     p.book={roads:[...this.visited],stamps:[...this.stamps],times:[...this.times]};
   }
-  preview(to:Place){return itinerary(this.links,this.link,this.s,to);}
+  preview(to:Place){
+    if(this.links.length===outward.length)return itinerary(this.links,this.link,this.s,to);
+    if(this.atlas?.road!==this.link||this.atlas.s!==this.s)this.atlas=directions(this.link,this.s);
+    const opposite=to.id<places.length?returnPlaces:places;
+    return this.atlas.preview(to,to.id===teaHouse.id?undefined:opposite[to.id%places.length]);
+  }
   select(to:Place|null){
     this.target=to;
     if(to?.id===this.departure)this.departure=-1;
     const plan=to?this.preview(to):{path:[],distance:0};
     this.path=plan.path;
-    this.routeEnd=this.s+plan.distance;
+    this.steps=plan.steps;
+    this.routeEnd=(this.mountain?-this.s:this.s)+plan.distance;
   }
   nextFork():Fork|null{
+    if(this.mountain||this.steps?.[0].turn||this.steps?.[1]?.link===spur.road)return null;
     let next=this.link,dist=next.length-this.s;
     if(this.target&&this.remaining<dist)return null;
     for(let i=0;i<this.links.length;i++){
+      if(this.steps?.[i].turn)return null;
       if(next.next.length>1)return {link:next,distance:dist,recommended:next.next.indexOf(this.path[i+1])};
       next=this.links[next.next[0]];
       dist+=next.length;
@@ -231,6 +281,7 @@ export class Journey implements Navigation {
   private locate(odometer:number){
     const p=this.resolved;
     let a=this.link,local=odometer-this.base,dx=0;
+    if(this.mountain){p.link=a;p.s=local;p.dx=0;return p;}
     if(local<0){
       for(let i=this.history.length-1;local<0&&i>=0;i--){
         const b=this.history[i];
@@ -256,7 +307,7 @@ export class Journey implements Navigation {
   enclosure(s:number){const p=this.locate(s);return p.link.enclosure(p.s);}
   bridge(s:number){const p=this.locate(s);return p.link.bridge(p.s);}
   tunnel(s:number){const p=this.locate(s);return p.link.tunnel(p.s);}
-  district(s:number){const p=this.locate(s);return p.link.district;}
+  district(s:number){const p=this.locate(s);return p.link.id===spur.road?passDistrict(p.s):p.link.district;}
   // There is only paint between the two lanes until the impact cushion.
   // Use the old centre until the driver crosses the stripe, then transfer
   // position, heading and velocity to the sibling without snapping to a lane.
@@ -288,8 +339,7 @@ export class Journey implements Navigation {
     const turn=Math.atan2(cur.f.x*other.f.z-cur.f.z*other.f.x,other.f.dot(cur.f));
     d.x=v.dot(other.r);
     d.yaw+=turn;
-    const angle=Math.asin(clamp(d.lateral/Math.max(.001,d.speed),-1,1));
-    d.lateral=d.speed*Math.sin(angle-(d.reverse?-turn:turn));
+    d.lateral=d.signedSpeed*Math.sin(d.tyreDrift-d.yaw);
     this.link=b;
     // A driver can back up past the divider and take the other arm.
     // Discover that arm once the car actually clears the impact cushion.
@@ -303,12 +353,25 @@ export class Journey implements Navigation {
     // The outside strip of the apron carries the pumps. Protect the
     // island, leaving a 6.65 m lane between it and through traffic.
     this.left=-this.half-driveWidth(this.link.id,this.s);
-    this.right=this.half;
+    if(this.link.id===spur.from&&this.links[spur.road]){
+      // Clearance of the nose from both ends of the guardrail, including
+      // full-lock approaches. Inside this window the deck continues.
+      const {nose,half}=models[d.car];
+      const overhang=.28+(half-.23)*Math.abs(Math.sin(d.yaw))+(nose-.28)*Math.abs(Math.cos(d.yaw));
+      if(Math.abs(this.s-spur.station)+Math.max(1.02,overhang)<spur.half)this.left=spur.edge-3.4;
+    }
+    const median=this.openMedian;
+    this.right=median?medianEdge(median,this.s):this.half;
     if(this.visit.alongside){
       if(this.visit.inside){this.right=-6.7;this.left=-14.7;}
       else this.left=workshop.front+.23;
     }
     this.tipSlope=0;
+    if(this.mountain)return;
+    if(median&&this.right>this.half&&this.right<8.8){
+      const nearStart=this.s-median.start<median.end-this.s;
+      if(nearStart===(d.roadSpeed<0))this.tipSlope=.83;
+    }
     const atStart=this.s<terminal;
     const dist=atStart?this.s:this.link.length-this.s;
     if(dist>=terminal)return;
@@ -329,7 +392,7 @@ export class Journey implements Navigation {
       }else{
         const t=(dist-nose+length)/length;
         edge=middle+clearance-t*(clearance+.36);
-        if(atStart!==d.reverse)this.tipSlope=side*(clearance+.36)/length;
+        if(atStart!==(d.roadSpeed<0))this.tipSlope=side*(clearance+.36)/length;
       }
     }
     if(side>0)this.right=edge;
@@ -345,11 +408,62 @@ export class Journey implements Navigation {
   }
   // Resolve a divider hit in the normal direction of its sloping face.
   impact(side:number){return Math.max(0,side*this.tipSlope);}
+  // The two roads share the same piece of asphalt here. Re-express the
+  // car in the opposite survey without changing its world position, wheel
+  // travel, heading, selected gear or the population around it.
+  private crossMedian(d:Drive){
+    if(d.x<centreLine+.025||this.links.length<=outward.length)return;
+    const cut=shared(this.link.id,this.s,2.35);
+    if(!cut||medianEdge(cut,this.s)-d.span<centreLine)return;
+    const old=this.link,peer=this.links[reverseId(old.id)];
+    const original=old.frame(this.s);
+    original.p.addScaledVector(original.r,d.x);
+    const at=backStation(old,this.s);
+    const line=peer.frame(at);
+    this.s=at+this.point.subVectors(original.p,line.p).dot(line.f);
+    const current=peer.frame(this.s);
+    this.base=d.s-this.s;
+    d.x=this.point.subVectors(original.p,current.p).dot(current.r);
+    const yaw=d.yaw+original.yaw-current.yaw;
+    d.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+    d.lateral=d.signedSpeed*Math.sin(d.tyreDrift-d.yaw);
+    this.enterRoad(peer,d);
+  }
+  private enterRoad(peer:Link,d:Drive){
+    this.history=[];
+    this.link=peer;
+    this.visited[peer.id]=true;
+    this.changedAt=NaN;
+    this.departure=-1;
+    this.sprint=undefined;
+    this.forkSide=this.reversed=d.x>0?1:0;
+    // Both banks have a separate entrance to places with the same name.
+    if(this.target)this.select(this.localGoal(this.target));
+  }
+  // On the side road the uphill axis points to the left of the highway.
+  // Rotate the survey by a quarter turn under the tyres without touching
+  // distance travelled, momentum, or the shutters on the main road.
+  private junction(d:Drive,toPass:boolean){
+    const old=this.link.frame(this.s);
+    const peer=this.links[toPass?spur.road:spur.from];
+    const x=d.x;
+    d.x=toPass?this.s-spur.station:spur.edge-this.s;
+    this.s=toPass?spur.edge-x:spur.station+x;
+    const turn=d.yaw+old.yaw-peer.frame(this.s).yaw;
+    d.yaw=Math.atan2(Math.sin(turn),Math.cos(turn));
+    d.lateral=d.signedSpeed*Math.sin(d.tyreDrift-d.yaw);
+    this.base=d.s-this.s;
+    this.enterRoad(peer,d);
+  }
   sync(d:Drive,dt=0){
     this.s=d.s-this.base;
     this.forkSide=d.x>0?1:0;
     this.reversed=this.forkSide;
-    if(this.s<0){
+    if(this.mountain){
+      if(this.s<-.015)this.junction(d,false);
+    }else if(this.link.id===spur.from&&this.links[spur.road]&&d.x<spur.edge-.015&&Math.abs(this.s-spur.station)<spur.half){
+      this.junction(d,true);
+    }else if(this.s<0){
       const old=this.link;
       const prior=this.links[old.prev[old.prev.length>1?this.reversed:0]];
       d.x-=offset(prior,old);
@@ -373,8 +487,12 @@ export class Journey implements Navigation {
       this.changedAt=this.base;
       if(this.target)this.select(this.target);
     }
-    this.sibling(d);
-    const stop=this.visit.edge(d,this.link.id,this.s,dt);
+    if(!this.mountain){
+      this.sibling(d);
+      this.crossMedian(d);
+    }
+    const cap=this.mountain?spur.cap-1.22-(models[d.car].nose-1)*Math.abs(Math.cos(d.yaw)):Infinity;
+    const stop=this.visit.edge(d,this.link.id,this.s,dt)+Math.min(0,cap-this.s);
     if(stop){
       d.s+=stop;this.s+=stop;
       if(d.speed>2.5){
@@ -383,12 +501,13 @@ export class Journey implements Navigation {
         d.impacts++;d.onCue('hit',d.flash,0);
       }
       d.speed=d.lateral=d.yawRate=d.acceleration=0;
-      if(!d.tagTime)d.message(d.x<-7.2?'DOOR OPENING':'CLEAR THE POST   /   REVERSE',1.5);
+      if(!d.tagTime)d.message(this.mountain?'END OF ROAD    /    TURN BACK':d.x<-7.2?'DOOR OPENING':'CLEAR THE POST   /   REVERSE',1.5);
     }
+    this.parking.resolve(d);
     this.bounds(d);
   }
   traffic(d:Drive,dt:number){
-    const player={s:this.s,link:this.link,x:d.x,speed:d.signedSpeed};
+    const player={s:this.s,link:this.link,x:d.x,speed:d.roadSpeed};
     if(dt)this.flow.update(dt,player);
     let i=0;
     for(const car of this.flow.nearby){
@@ -402,6 +521,7 @@ export class Journey implements Navigation {
       this.contacts[i]=m;
       const p=m.proxy;
       p.id=car.id;p.speed=car.speed;p.lane=car.lane;p.cruise=car.cruise;
+      p.kick=car.kick;p.shove=car.shove;
       p.wide=car.wide;p.long=car.long;p.brake=car.brake;p.kind=car.kind;p.touched=car.touched;
       p.paint=car.paint;p.indicator=car.indicator;p.plan=car.plan;
       p.s=m.originalS=d.s+sample.dz;p.x=m.originalX=sample.x;
@@ -420,7 +540,8 @@ export class Journey implements Navigation {
       this.visited[this.link.id]=true;
       this.changedAt=NaN;
     }
-    this.travelled+=Math.abs(d.s-before);
+    const run=Math.hypot(d.s-before,d.lateral*dt);
+    this.travelled+=run;
     // Litres per 100 km. Idle flow is timed separately so a stationary
     // driver can still run out. Consumption increases with drag and load.
     const oldFuel=d.fuel;
@@ -428,13 +549,13 @@ export class Journey implements Navigation {
     // An interrupted tow resumes at the pump with the engine off. Waiting
     // for its controls must not undo the last completed fuel transaction.
     if(d.recoverySite===undefined||!this.atDispenser(d))
-      d.fuel=Math.max(0,oldFuel-(dt*.8/3600+Math.abs(d.s-before)*rate/100000)/tankLitres[d.car]);
+      d.fuel=Math.max(0,oldFuel-(dt*.8/3600+run*rate/100000)/tankLitres[d.car]);
     if(oldFuel>.2&&d.fuel<=.2)d.message('LOW FUEL   /   NIGHT OWL ON MAP',3.4);
     if(oldFuel>0&&!d.fuel){d.gas=0;d.message('EMPTY   /   TOW AVAILABLE',3.4);}
     const crossing=(at:number)=>d.time-dt*clamp((d.s-at)/Math.max(1e-8,d.s-before));
     const sprint=this.sprint;
     if(sprint){
-      if(d.scrape>.02||d.bump>.015||d.reverse)sprint.dirty=true;
+      if(d.scrape>.02||d.bump>.015||d.reverse||d.roadSpeed<0)sprint.dirty=true;
       if(d.s>=sprint.at){
         const seconds=crossing(sprint.at)-sprint.start;
         const id=sprint.place.id;
@@ -449,7 +570,7 @@ export class Journey implements Navigation {
       }
     }
     const site=placeSite(this.link.id);
-    const near=site&&Math.abs(this.s-site.s)<25?site:pumps.get(this.link.id);
+    const near=site&&Math.abs(this.s-site.s)<(site.kind==='rest'?38:25)?site:pumps.get(this.link.id);
     const offset=near?this.s-near.s:Infinity;
     const clear=!near||!inParkingBox(near.kind==='garage'||near.kind==='meet',d.x,offset);
     if(clear){
@@ -469,7 +590,9 @@ export class Journey implements Navigation {
         this.visit.pending=undefined;
       }
     }
-    if(this.target&&this.target.link===this.link.id&&
+    if(this.target&&this.steps?.length&&this.s>this.steps[0].to+12&&
+      (this.steps[0].turn||this.steps[1]?.link===spur.road))this.select(this.target);
+    if(this.target&&!this.mountain&&this.target.link===this.link.id&&
        (this.s>this.target.s+16&&this.path.length===1||d.reverse&&
        this.s<=this.target.s&&this.s+before-d.s>this.target.s))this.select(this.target);
     for(const p of this.places){

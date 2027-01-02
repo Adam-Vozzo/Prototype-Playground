@@ -1,7 +1,8 @@
 import type { Navigation, Place } from '../navigation.ts';
+import { signPlan } from './pins.ts';
 import { annotate, type Box, type Marker } from './lettering.ts';
 import { coastline, print } from './print.ts';
-import { clamp, destination, distance, project, survey, type Point, type Route, type Trip, type View } from './survey.ts';
+import { approach, clamp, destination, distance, project, survey, type Point, type Route, type Trip, type View } from './survey.ts';
 
 type Finger = { x: number; y: number };
 const gap = (a: Finger, b: Finger) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -18,6 +19,7 @@ export function chart(canvas: HTMLCanvasElement, ruler: HTMLElement, nav: Naviga
   const view: View = { ...centre, width: 0, height: 0, scale: 1 };
   const fingers = new Map<number, Finger>();
   const reserved: Box[] = [];
+  let signs: ReturnType<typeof signPlan<Marker>> | undefined;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const quiet = !!canvas.closest('.lb-map[data-quiet]');
   let dirty = true, fit = 1, route: Route | undefined, hover: Place | undefined;
@@ -52,6 +54,7 @@ export function chart(canvas: HTMLCanvasElement, ruler: HTMLElement, nav: Naviga
     frame({ x: (west + east) / 2, z: (north + south) / 2 }, clamp(scale, fit, 1.75));
   }
   function exclusions() {
+    signs = undefined;
     reserved.length = 0;
     const origin = stage.getBoundingClientRect();
     for (const el of labels) {
@@ -171,11 +174,12 @@ export function chart(canvas: HTMLCanvasElement, ruler: HTMLElement, nav: Naviga
     locate() { switchView('car'); frame(driver, Math.max(.24, view.scale)); },
     highlight(place?: Place) { hover = place; dirty = true; },
     select(trip?: Trip) {
+      signs = undefined;
       route = trip && map.route(trip);
       if (!view.width) return;
       if (trip && mode === 'route') followRoute();
       else if (trip) {
-        const p = destination(nav.links[trip.place.link], trip.place);
+        const end = approach(trip), p = destination(nav.links[end.link], end);
         const at = project(p, view);
         if (at.x < 16 || at.x > view.width - 16 || at.y < 16 || at.y > view.height - 16) {
           switchView(null);
@@ -203,7 +207,15 @@ export function chart(canvas: HTMLCanvasElement, ruler: HTMLElement, nav: Naviga
       if (!dirty) return;
       dirty = false;
       print(c, view, land, map, nav.visited, route);
-      annotate(c, view, map, nav, route, markers.filter(m => !m.button.hasAttribute('data-filtered')), driver, reserved, hover);
+      if (!signs) {
+        const visible = markers.filter(m => !m.button.hasAttribute('data-filtered'));
+        const pump = visible.find(p => p.place.kind === 'fuel');
+        const rank = (p: Marker) => p.place.id === route?.trip.place.id ? 0 :
+          p.place.id === nav.target?.id ? 1 : p === pump ? 2 : 3;
+        visible.sort((a,b) => rank(a) - rank(b));
+        signs = signPlan(visible, nav.links, driver, { ...view, ...centre, scale: fit }, reserved);
+      }
+      annotate(c, view, map, nav, route, signs(view), driver, reserved, hover);
       const steps = car.units
         ? [50, 100, 200, 500, 528, 1056, 2640, 5280, 10560, 26400].map(ft => ft * .3048)
         : [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];

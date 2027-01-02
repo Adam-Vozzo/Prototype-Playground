@@ -57,11 +57,18 @@ export class Batch {
   private faces: number[] = []
   private tint = new Color()
   private normalOverrides: number[] = []
+  private joins: P[] = []
 
   constructor(readonly finish: Material, readonly name: string, private readonly metresPerTile=0) {}
 
   get vertexCount() { return this.p.length/3 }
   get indexCount() { return this.faces.length }
+
+  // Match the tangent at the common row of two patches. Keep both sets
+  // of UVs and the original indices for panel cuts and crush weights.
+  joinRows(first:number,count:number) {
+    this.joins.push([first,this.vertexCount-count,count])
+  }
 
   skin(nx: number, ny: number, at: Surface, tint: number | ((u: number,v: number)=>number) = 0xffffff, reverse = false, normal?: (p:P,u:number,v:number)=>P, uv?: (u:number,v:number)=>XY, omit?: (column:number,row:number)=>boolean) {
     const base = this.p.length / 3
@@ -205,6 +212,18 @@ export class Batch {
       normals.setXYZ(buffer[i],buffer[i+1],buffer[i+2],buffer[i+3])
     }
     this.normalOverrides = []
+    if(this.joins.length) {
+      const a=new Vector3(),b=new Vector3()
+      for(const [first,last,count] of this.joins)for(let i=0;i<count;i++){
+        a.fromBufferAttribute(normals,first+i)
+        b.fromBufferAttribute(normals,last+i)
+        const sign=a.dot(b)<0?-1:1
+        a.addScaledVector(b,sign).normalize()
+        normals.setXYZ(first+i,a.x,a.y,a.z)
+        normals.setXYZ(last+i,a.x*sign,a.y*sign,a.z*sign)
+      }
+      this.joins=[]
+    }
     if(bounds)geo.computeBoundingSphere()
     this.p=[]; this.c=[]; this.uv=[]; this.faces=[]
     return geo

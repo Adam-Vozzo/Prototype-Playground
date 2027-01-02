@@ -1,13 +1,14 @@
+import { spur } from '../spur.ts';
 import type { Link } from '../layout/index.ts';
 import { carriagewaySpacing } from '../layout/paired.ts';
-import type { Navigation, Place } from '../navigation.ts';
+import type { Navigation, Place, Segment } from '../navigation.ts';
 import { smooth } from '../../route.ts';
 import { stand, workshop } from '../visit.ts';
 import { deckPlan } from './roadbed.ts';
 
 export type Point = { x: number; z: number };
 export type View = Point & { width: number; height: number; scale: number };
-export type Trip = { place: Place; path: readonly number[]; distance: number };
+export type Trip = { place: Place; path: readonly number[]; steps?: readonly Segment[]; distance: number };
 
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 export function project(p: Point, v: View) {
@@ -32,6 +33,11 @@ function parking(place: Place) {
   return place.kind === 'garage' || place.kind === 'meet' ? workshop.centre
     : place.kind === 'sprint' || place.kind === 'toll' ? 0 : stand.centre;
 }
+// A destination can be reached on the opposite carriageway after a turn.
+export function approach(trip: Trip) {
+  const last = trip.steps?.at(-1);
+  return last && last.link !== trip.place.link ? { ...trip.place, link: last.link, s: last.to } : trip.place;
+}
 export function destination(road: Link, place: Place) {
   return road.at(place.s, parking(place));
 }
@@ -41,10 +47,16 @@ export function firstTurn(nav: Navigation, trip: Trip) {
   let ahead = -nav.s;
   for (let i = 0; i < trip.path.length - 1; i++) {
     const road = nav.links[trip.path[i]];
+    const step = trip.steps?.[i];
+    if (step?.turn) return { left: false, turn: true, road, ahead: ahead + step.to, at: road.at(step.to) };
+    if (trip.path[i + 1] === spur.road) return { left: true, turn: false,
+      road: nav.links[spur.road], ahead: ahead + spur.station, at: road.at(spur.station, spur.edge) };
+    if (road.id === spur.road) return { left: true, turn: false,
+      road: nav.links[spur.from], ahead: nav.s, at: road.at(0) };
     ahead += road.length;
     if (road.next.length > 1) {
       const next = trip.path[i + 1];
-      return { left: next === road.next[0], road: nav.links[next], ahead, at: road.at(road.length) };
+      return { left: next === road.next[0], turn: false, road: nav.links[next], ahead, at: road.at(road.length) };
     }
   }
   return null;
@@ -67,13 +79,13 @@ export type Track = {
   road: Link; points: Sample[]; extent: Bounds; reachable: boolean;
   line: Path2D; bridge: Path2D; tunnel: Path2D;
 };
-type Segment = { a: Sample; b: Sample; road: Link };
+type IntersectionEdge = { a: Sample; b: Sample; road: Link };
 type Crossing = Point & { upper: number; lower: number };
 
 /** Index short spans in the XZ plane. Only a true crossing needs a gap in
  * the lower road's ink. A near pass or a shared gore is not a flyover. */
 function crossings(tracks: Track[]) {
-  const cells = new Map<number, Segment[]>(), result: Crossing[] = [];
+  const cells = new Map<number, IntersectionEdge[]>(), result: Crossing[] = [];
   for (const { road, points } of tracks) {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
@@ -137,7 +149,14 @@ function range(track: Track, from: number, to: number, offset: (s: number) => nu
     last = s;
     lateral = shift;
   }
-  for (const p of track.points) if (p.s > from && p.s < to) extend(p.s, p);
+  if (from <= to) {
+    for (const p of track.points) if (p.s > from && p.s < to) extend(p.s, p);
+  } else {
+    for (let i=track.points.length-1;i>=0;i--) {
+      const p=track.points[i];
+      if (p.s < from && p.s > to) extend(p.s,p);
+    }
+  }
   extend(to);
   return line;
 }
@@ -148,6 +167,8 @@ function range(track: Track, from: number, to: number, offset: (s: number) => nu
 export function survey(nav: Navigation) {
   const extent = bounds();
   const side = new Set([nav.link.id]);
+  if (nav.links[spur.road]) side.add(spur.road);
+  if (nav.link.id === spur.road) side.add(spur.from);
   for (const id of side) for (const next of nav.links[id].next) side.add(next);
   const driven = new Path2D(), roads = new Path2D(), tunnels = new Path2D(), bridges = new Path2D();
   const tracks: Track[] = nav.links.map(road => {
@@ -209,24 +230,39 @@ export function survey(nav: Navigation) {
     const legs = new Map<number, { from: number; to: number; offset: (s: number) => number }[]>();
     trip.path.forEach((id, i) => {
       const track = tracks[id], { road } = track;
-      const from = i === 0 ? nav.s : 0;
+      const step = trip.steps?.[i];
+      const from = i === 0 ? nav.s : step?.from ?? 0;
       const last = i === trip.path.length - 1;
-      const to = last ? trip.place.s : road.length;
+      const to = step?.to ?? (last ? trip.place.s : road.length);
       // Ease into the indicated lane at a split and leave the through
       // lanes before the front wall of an enclosed stop. Mileage and turn
       // instructions still come straight from the directed itinerary.
-      const enter = i && road.prev.length > 1 ? (road.prev[0] === trip.path[i - 1] ? -2.4 : 2.4) : 0;
-      const exit = !last && road.next.length > 1 ? (road.next[0] === trip.path[i + 1] ? -2.4 : 2.4) : 0;
+      const fromTurn = i && trip.steps?.[i - 1].turn;
+      const gate = trip.path[i + 1] === spur.road;
+      const descending = id === spur.road && !last;
+      const enter = fromTurn || trip.path[i - 1] === spur.road ? 0 : i && road.prev.length > 1 ? (road.prev[0] === trip.path[i - 1] ? -2.4 : 2.4) : 0;
+      const exit = gate ? -9.2 : step?.turn ? 0 : !last && road.next.length > 1 ? (road.next[0] === trip.path[i + 1] ? -2.4 : 2.4) : 0;
       const bay = last ? parking(trip.place) : 0;
       const offset = (s: number) => enter * smooth(1 - s / 58) + exit * smooth(1 - (to - s) / 58)
-        + bay * smooth((s - to + 80) / 53);
+        + bay * smooth((s - to + (id===spur.road ? 26 : 80)) / (id===spur.road ? 9 : 53));
       const spans = legs.get(id) ?? [];
-      spans.push({ from, to, offset });
+      spans.push({ from: Math.min(from,to), to: Math.max(from,to), offset });
       legs.set(id, spans);
       include(area, road.at(from, offset(from)));
       include(area, road.at(to, offset(to)));
-      for (const p of track.points) if (p.s > from && p.s < to) include(area, p);
-      const path = from || last || enter || exit ? range(track, from, to, offset) : track.line;
+      for (const p of track.points) if (p.s > Math.min(from,to) && p.s < Math.max(from,to)) include(area, p);
+      const path = descending || from || last || enter || exit || step?.turn ? range(track, from, to, offset) : track.line;
+      if (gate || descending) {
+        const end = gate ? nav.links[spur.road].at(0) : nav.links[spur.from].at(spur.station);
+        path.lineTo(end.x,end.z);
+        include(area,end);
+      }
+      if (step?.turn) {
+        const peer = trip.steps![i+1], end = nav.links[peer.link].at(peer.from);
+        const a = road.at(to+7.6), b = road.at(to+7.6,11.4);
+        path.bezierCurveTo(a.x,a.z,b.x,b.z,end.x,end.z);
+        include(area,a); include(area,b);
+      }
       if (pieces.has(id)) pieces.get(id)!.addPath(path);
       else {
         const part = new Path2D();

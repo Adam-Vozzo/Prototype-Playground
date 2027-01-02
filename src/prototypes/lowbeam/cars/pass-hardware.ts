@@ -8,6 +8,11 @@ export function passHardware(source:MeshStandardMaterial,air:RidgeAir,rubber:boo
   const part=source.clone()
   const key=source.customProgramCacheKey()+' / Nami '+(rubber?'sidewall':'valance')
   part.name=rubber?'Nami / tyre':'Nami / sheltered trim'
+  if(rubber)part.onBeforeRender=()=>{
+    part.roughness=source.roughness
+    part.bumpScale=source.bumpScale
+    part.color.copy(source.color)
+  }
   part.customProgramCacheKey=()=>key
   part.onBeforeCompile=(shader,renderer)=>{
     source.onBeforeCompile(shader,renderer)

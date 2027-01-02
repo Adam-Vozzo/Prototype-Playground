@@ -13,6 +13,7 @@ export type FreewayView = {
   wet:number;           // 0..1
   motion:number;        // 0..1
   drive:Drive;
+  meet?:import('./overlook/path.ts').OverlookWalk;
 };
 export type FreewayLayer = {
   update(view:FreewayView,camera:T.PerspectiveCamera):void;

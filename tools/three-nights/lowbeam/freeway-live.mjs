@@ -15,7 +15,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true
 const error=m=>log.errors.push(m.slice(0,960));
 page.on('pageerror',e=>error(e.stack??e.message));
 page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|shader error/i.test(m.text()))error(m.text())});
-page.setDefaultTimeout(90000);
+page.setDefaultTimeout(150000);
 const action=key=>page.locator('[data-act="'+key+'"]:visible').first();
 const screen=key=>page.waitForSelector('.lb-game[data-screen="'+key+'"]');
 const press=key=>page.keyboard.press(key);
@@ -34,19 +34,28 @@ const state=()=>page.evaluate(()=>{
 });
 try {
  const dest=pathToFileURL(clean?'lowbeam.local/Lowbeam.html':'lowbeam.local/studio/index.html').href;
- await page.goto(dest+'?preload');
- await screen('home');
- await page.waitForSelector('.lb-game:not([inert])');
- await page.waitForTimeout(1030);
- await snap('home');
  const t=Date.now();
- await page.keyboard.down('w');
- await screen('drive');
+ await page.goto(dest);
+ await page.waitForSelector('.lb-game[data-screen="drive"]:not([inert]) .lb-deckwalk');
  log.openMs=Date.now()-t;
+ assert.equal(await page.evaluate(()=>!!window.__lowbeam),!clean);
+ await snap('workshop');
+ await press('g');
+ await page.getByText('Key locker',{exact:true}).first().waitFor();
+ await snap('locker');
+ await press('Escape');
+ await page.keyboard.down('w');
+ try{
+   await page.locator('.lb-deckwalk .lb-spot:visible').filter({hasText:'Drive Aster'}).waitFor({timeout:25000});
+ }finally{await page.keyboard.up('w');}
+ await snap('door');
+ await press('e');
+ await page.waitForSelector('.lb-deckwalk',{state:'detached',timeout:25000});
+ await page.keyboard.down('w');
  await paint();
  log.data.start=await state();
  assert.equal(log.data.start.hands,0);
- if(!clean)assert.equal(log.data.start.links,108);
+ if(!clean)assert.equal(log.data.start.links,109);
  await snap('start');
  await press('m');
  await page.waitForSelector('.lb-map');
@@ -65,24 +74,54 @@ try {
  }
  await press('c');await press('c');
  await snap('cabin');
+ assert.doesNotMatch(await page.locator('.lb-game').innerText(),/storage unavailable/i);
  await press('c');await press('c');
  await press('Escape');await screen('pause');
  await action('map').click();await page.waitForSelector('.lb-map');
  await press('m');await page.waitForSelector('.lb-map',{state:'detached'});
  await screen('pause');
  await action('resume').click();await screen('drive');
- await page.keyboard.down('w');
  if(!clean){
-   await page.waitForFunction(()=>window.__lowbeam.drive().s>430,null,{timeout:46000});
+   // Bay 06 is a separate lane. Steer through the painted merge and
+   // deliberately take the left fork against the GPS recommendation.
+   // This route uses only keys. Read distance on the current link as
+   // the odometer starts from zero inside the workshop.
+   await page.evaluate(()=>{
+     const d=window.__lowbeam.drive(),j=d.freeway;
+     const held=new Set();
+     function press(code,on){
+       if(held.has(code)===on)return;
+       if(on)held.add(code);else held.delete(code);
+       window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true,cancelable:true}));
+     }
+     function steer(){
+       if(j.link.id!==0||d.time>38||window.__lowbeam.page()!=='drive'){
+         for(const code of held)press(code,false);
+         return;
+       }
+       const v=d.speed,t=Math.max(0,Math.min(1,(j.s-144+v*.48)/45));
+       const x=j.s<149?-10.55:-10.55+8.15*t*t*(3-2*t);
+       const bend=d.road.frame(d.s+.43*v).curve*v*v;
+       const normal=bend+3.56*(x-d.x)-3.23*d.lateral-.39*(d.yawRate*v-bend);
+       const effort=normal*(.104+6.7/Math.max(100,v*v))-.43*d.steer;
+       const speed=j.s<198?16:30;
+       press('KeyW',v<speed-.15);press('KeyS',v>speed+.45);
+       press('KeyD',v>1.2&&effort>.16);press('KeyA',v>1.2&&effort<-.16);
+       requestAnimationFrame(steer);
+     }
+     steer();
+   });
+   await page.waitForFunction(()=>window.__lowbeam.drive().freeway.s>430,null,{timeout:90000});
    await snap('gantry');
-   await page.waitForFunction(()=>window.__lowbeam.drive().freeway.link.id!==0,null,{timeout:32000});
-   await page.keyboard.up('w');
+   await page.waitForFunction(()=>window.__lowbeam.drive().freeway.link.id!==0,null,{timeout:54000});
    await snap('diverged');
    const left=log.data.branch=await state();
    assert.equal(left.link,1);
+   assert.equal(left.hits,0);
    assert.equal(left.gps,'East Gate');
    assert.ok(left.path.length>2&&left.path[0]===1&&left.path.at(-1)===2);
  }else{
+   await page.keyboard.down('w');
    await page.waitForTimeout(1900);
    await page.keyboard.up('w');
  }
@@ -107,6 +146,7 @@ try {
  assert.deepEqual(log.errors,[]);
 } catch(e) {
  error(e.stack||String(e));
+ log.data.failed=await state().catch(()=>null);
  await page.screenshot({path:dir+'/failure.png',timeout:5500}).catch(()=>{});
  process.exitCode=1;
 } finally {

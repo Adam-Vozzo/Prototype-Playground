@@ -1,6 +1,8 @@
 import { coat, Panels, down, side, end, sides, up, unit, mix, type Finish, type Point, type Rect } from './mesh';
 import type { Shape } from './dimensions';
 import { crestTile } from './atlas';
+import { coachwork } from './coachwork';
+import { doorSkins } from './door-skins';
 
 // The pressed waist, sill return and the wheel openings share a real boundary.
 // All overlays sample this same section to stay attached through the crease.
@@ -179,6 +181,11 @@ function doors(m:Panels,s:Shape,sign:number) {
 }
 
 export function body(m:Panels,s:Shape) {
+  if(m.near) {
+    coachwork(m,s);
+    doorSkins(m,s);
+    return;
+  }
   for(const sign of sides) {
     arches(m,s,sign);
     doors(m,s,sign);

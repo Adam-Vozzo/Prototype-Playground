@@ -68,11 +68,13 @@ export class Blocks {
     trees.push(x,y,z,h,r,id,limb,shade)
   }
 
-  lamp(p: V, rgb: RGB, power: number, size: number, reflected=false, phase=0) {
+  lamp(p: V, rgb: RGB, power: number, size: number, reflected=false, phase=0, outward?:number) {
     const [x,y,z] = p, bin = this.at(x,y,z,Math.abs(size),0)
     const r=rgb[0]*power, g=rgb[1]*power, b=rgb[2]*power
     bin.bulbs.push(x,y,z,size,r,g,b,phase)
-    if (reflected) bin.images.push(x,y,z,Math.abs(size),r,g,b,phase)
+    // Negative sizes in the reflection stream carry the outward bearing
+    // of a steady wall light in the otherwise unused blink channel.
+    if (reflected) bin.images.push(x,y,z,(outward==null?1:-1)*Math.abs(size),r,g,b,outward??phase)
   }
 
   beacon(x: number, y: number, z: number, phase: number) {

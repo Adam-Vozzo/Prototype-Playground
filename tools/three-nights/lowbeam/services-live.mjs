@@ -89,12 +89,23 @@ async function layout(width,height,name){
 }
 try {
  const target=pathToFileURL('lowbeam.local/studio/index.html').href;
- await page.goto(target+'?preload');
+ await page.goto(target+'?showroom&preload');
  await visible('.lb-game:not([inert])');
  await key('w');await visible('[data-screen="drive"]');
  await key('m');await visible('.lb-map');
  await key('g');await snap('nearest');await key('Enter');await closed('.lb-map');
- assert.ok(await page.evaluate(()=>{const j=window.__lowbeam.drive().freeway;return j.target?.kind==='fuel'&&j.target===j.nearestPump();}));
+ // The directory shows a single station name for both sides. When a
+ // crossover is quicker, recovery and the last leg use the return pump.
+ const chosen=await page.evaluate(()=>{
+   const j=window.__lowbeam.drive().freeway,pump=j.nearestPump();
+   const end=j.steps.at(-1);
+   return {kind:j.target?.kind,name:j.target?.name,link:end.link,s:end.to,
+     nearest:pump.name,road:pump.link,station:pump.s};
+ });
+ assert.equal(chosen.kind,'fuel');
+ assert.equal(chosen.name,chosen.nearest);
+ assert.equal(chosen.link,chosen.road);
+ assert.ok(Math.abs(chosen.s-chosen.station)<.01);
  await station(0,-110,2.4);
  await key('e');await paint();
  assert.equal((await state()).panels,0);
@@ -132,7 +143,10 @@ try {
  await station(1);
  assert.equal((await state()).cam,2);
  await visible(pit);await paint(3);
- assert.equal(await page.evaluate(()=>window.__lowbeam.world.hero.root.visible),true);
+ // The dispenser uses a close camera outside the cabin, with the body
+ // hidden so no panel can cover a projected pump control.
+ assert.equal(await page.evaluate(()=>window.__lowbeam.world.hero.root.visible),false);
+ assert.equal(await page.locator('.lb-pump-display:visible').count(),1);
  await snap('cockpit-ticket');
  await key('e');await closed(pit);await paint(3);
  await key('e');await visible(pit);assert.equal((await state()).place,'West Terminal');

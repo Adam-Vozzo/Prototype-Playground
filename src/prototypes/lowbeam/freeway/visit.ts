@@ -1,7 +1,9 @@
+import { parkedInRow,plaza } from '../parking-area/plan.ts';
 import type { Drive } from '../drive.ts';
 import { inParkingBox,parkingCentre,parkingBox } from './parking-box.ts';
 import { models } from '../chassis.ts';
-import { clamp } from '../route.ts';
+import { spur,turningBay } from './spur.ts';
+import { clamp,smooth } from '../route.ts';
 import { bayWidth, fuelWidth, placeSite, type Roadside } from './service-sites.ts';
 import type { Place } from './navigation.ts';
 
@@ -11,9 +13,15 @@ export const workshop={end:20.5,front:-6.15,back:-15.2,head:4.22,centre:parkingC
 export const stand={centre:parkingCentre(false),edge:-11.45};
 export const enclosed=(p:Roadside)=>p.kind==='garage'||p.kind==='meet';
 export function driveWidth(id:number,s:number){
+  if(id===spur.road)return turningBay(s);
+  if(id===spur.from){
+    const gate=smooth((s-spur.station+17)/8);
+    return Math.min(-plaza.kerb-4.8+gate*(plaza.kerb-spur.edge),bayWidth(id,s));
+  }
   const fuel=fuelWidth(id,s);
   if(fuel)return Math.min(-stand.edge-4.8,fuel);
   const place=placeSite(id);
+  if(place?.kind==='rest')return Math.min(-plaza.kerb-4.8,bayWidth(id,s));
   return place?Math.min(enclosed(place)?-workshop.back-4.8:-stand.edge-4.8,bayWidth(id,s)):0;
 }
 export class Visit {
@@ -64,7 +72,8 @@ export class Visit {
   // motorway or through an access lane cannot count as visiting a site.
   update(d:Drive,place:Place|undefined,ds:number,dt:number){
     const building=place?.kind==='garage'||place?.kind==='meet';
-    if(!place||!inParkingBox(building,d.x,ds)){
+    const stall=place?.kind==='rest'&&parkedInRow(d.x,ds,d.yaw);
+    if(!place||(!stall&&!inParkingBox(building,d.x,ds))){
       this.departing=!!place&&Math.abs(ds)<18&&(this.departing||this.stopped);
       this.stopped=false;this.dwell=0;
       return;

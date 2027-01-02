@@ -38,7 +38,18 @@ export function rings() {
     g.stroke()
   }
   ellipse(339,97)
-  for(const [w,c] of [[57,'#620313a6'],[36,'#ad0416cc'],[27,'#e7080f'],[16,'#fc2116'],[8,'#ff642c'],[3,'#ffa580']] as const) {
+  // A pair of bulbs feeds each continuous oval. Their two hot regions
+  // sit behind the ribs, leaving darker returns at the tight bends.
+  const spread=g.createLinearGradient(46,0,722,0)
+  const vein=g.createLinearGradient(46,0,722,0)
+  for(const [k,c,h] of [[0,'#780615','#ae201a'],[.09,'#de0b11','#fb371d'],
+    [.21,'#ff3016','#ffab61'],[.34,'#d51112','#fb4227'],[.5,'#a80713','#d41419'],
+    [.72,'#fd1810','#ff652f'],[.785,'#ff3517','#ffa975'],[.924,'#d80d18','#f43b1f'],
+    [1,'#8b0914','#c32219']] as const){
+    spread.addColorStop(k,c)
+    vein.addColorStop(k,h)
+  }
+  for(const [w,c] of [[57,'#570413d6'],[42,'#990411'],[29,spread],[8,vein]] as const) {
     g.lineWidth=w
     g.strokeStyle=c
     g.stroke()
@@ -48,10 +59,18 @@ export function rings() {
     g.beginPath()
     g.moveTo(384+308*Math.cos(t),136+72*Math.sin(t))
     g.lineTo(384+366*Math.cos(t),136+124*Math.sin(t))
-    g.strokeStyle=i%2?'#ff906f7c':'#48031876'
-    g.lineWidth=2
+    g.strokeStyle=i%9===0?'#330514a8':i%2?'#ff906f75':'#48031881'
+    g.lineWidth=i%9===0?4:2
     g.stroke()
   }
+  const hood=g.createLinearGradient(0,13,0,236)
+  hood.addColorStop(0,'#1c0613cf')
+  hood.addColorStop(.285,'#28051700')
+  hood.addColorStop(.9,'#5b160500')
+  hood.addColorStop(1,'#ed341729')
+  ellipse(371,127)
+  g.fillStyle=hood
+  g.fill()
   g.fillStyle='#590718'
   ellipse(266,56)
   g.fill()

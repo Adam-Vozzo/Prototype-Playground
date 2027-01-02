@@ -7,7 +7,7 @@ const every=192,concrete=0xaca694;
 const section=[
  [5.078,.386],[4.996,.445],[4.996,.489],[5.058,.548],[4.996,.627],[4.996,.667],[5.085,.73]
 ];
-function shoulder(start:number,end:number){
+function shoulder(start:number,end:number,night=false){
  const m=new Stock();
  const at=(s:number,x:number,h:number)=>ridge.at(s,x,h);
  const foot=(s:number,x:number,h:number,w:number,d:number,tint:number,base=0,cap=false)=>{
@@ -29,6 +29,7 @@ function shoulder(start:number,end:number){
    m.panel(g,d,e,j,tint,1,k);
  }
  for(const side of [-1,1])for(let s=start;s<end;s+=4){
+   if(night&&((side<0&&s>=5976)||s>=6028||s===6016))continue;
    const kind=edgeAt(s,side);
    if(kind===bridgeEdge)continue;
    const x=side*5.16,b=s+4;
@@ -128,9 +129,9 @@ async function build(){
 export function prepareShoulder(){
  return pending??=build().catch(e=>{sections.length=0;pending=undefined;throw e;});
 }
-export function createShoulder(scene:T.Scene,paint:T.ShaderMaterial){
+export function createShoulder(scene:T.Scene,paint:T.ShaderMaterial,night=false){
  const guards=sections.map(({from,to,g})=>{
-    const mesh=new T.Mesh(g,paint);
+    const mesh=new T.Mesh(night&&to>5976?shoulder(from,to,true):g,paint);
     mesh.name='Nami Pass / guardrails '+from;
     scene.add(mesh);
     return {from,to,mesh};

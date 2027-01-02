@@ -1,3 +1,4 @@
+import { crush } from './crush'
 import { Group } from 'three'
 import { DoorCuts } from './door-cut'
 import { HoodCuts } from './hood-cut'
@@ -137,6 +138,7 @@ export function assemble(color:number,kit:BodyKit) {
       wings.set(kind,next)
     }
     if(next===installed)return
+    finishes.wingShade(kind)
     if(installed)installed.visible=false
     next.visible=true
     installed=next
@@ -171,5 +173,5 @@ export function assemble(color:number,kit:BodyKit) {
     root.removeFromParent()
     root.clear()
   }
-  return { root, update, reverseLamps, primeDoor, setDoor, primeHood, setHood, pop:exhaust.pop, setDriver, setBuild, setHeat, setWear:finishes.setWear, setPaint, setPlate, setRims, setSpoiler, setWet, setCanopy, setLivery, dispose }
+  return { root, update, reverseLamps, primeDoor, setDoor, primeHood, setHood, pop:exhaust.pop, setDriver, setBuild, setHeat, setWear:crush(finishes,kit.entry.car), setPaint, setPlate, setRims, setSpoiler, setWet, setCanopy, setLivery, dispose }
 }

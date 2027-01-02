@@ -79,7 +79,14 @@ Road pavement(){
  float dash=stripe(ax-3.75,.105,px.x)*stripe(hatch,1.21,px.y)*arc*inside;
  white=max(white,dash*.9);
  float grooves=stripe(cell(x,.038),.004,px.x)*arc*vTurn.w;
- float cross=min(abs(y),abs(y-6000.));
+ float cross=mix(min(abs(y),abs(y-6000.)),1000.,rEstuary);
+ if(rEstuary>.5 && y>=5979.){
+   if(x<0.)white*=step(4.,mod(y,6.));
+   // Foot crossing to the sea rail, aligned to the gap at 6016..6020.
+   float walk=stripe(y-6018.,1.42,px.y);
+   white=max(white,walk*stripe(cell(x,.9),.221,px.x));
+   orange*=1.-walk;
+ }
  white=max(white,stripe(cross,.17,px.y)*(1.-bank));
  float variation=.83+.71*(fine.r-.5)+.49*(stone.r-.5)+.22*(shift.g-.5)+.37*(fine.g-.5);
  float seam=stripe(cell(y-3.,107.),.029,px.y);
@@ -163,7 +170,7 @@ float castBody(vec2 p,vec2 dims,float bottom,float top){
 void main(){
  Road mat=pavement();
  vec3 n=normalize(vN);
- vec3 V=normalize(cameraPosition-vP);
+ vec3 V=normalize(ridgeEye()-vP);
  float grazing=1.-clamp(dot(n,V),0.,1.);
  vec3 ray=reflect(-V,n);
  float rough=clamp(1.13-mat.polish,.09,.94);
@@ -203,9 +210,9 @@ void main(){
  rgb+=rKey*sun*path*path*(.095+1.81*wet)*grazing;
  rgb+=vLight*bright*(.5*wet+.018);
  rgb*=(1.-foot)*(1.-.185*shadow)*(1.-.36*rim)*(1.-.13*rail);
- float y=rear.y+2.17;
+ float y=body.y+2.17;
  float halo=max(0.,1.-abs(y+.93)/3.);
- float x=abs(rear.x)-.68;
+ float x=abs(body.x)-.68;
  rgb+=vec3(1.,.018,.005)*player.w*(.051+.43*player.z)*(.27+.91*wet)*halo*halo/(1.+x*x*6.);
  rgb*=tyreFoot(body,car.x);
  gl_FragColor=vec4(ridgeFog(rgb,vP),1.);
@@ -262,21 +269,21 @@ export function createPavement(scene:T.Scene,air:RidgeAir,grain:T.Texture,shade:
  const geometry=course(shade);
  const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,toneMapped:false});
  const mesh=new T.Mesh(geometry,material);mesh.name='Nami Pass / road cut and wet seal';scene.add(mesh);
- function update(d:Drive){
-   const road=d.rally!.road;
-   const s=road.world(d.s),sign=road.descending?-1:1;
-   const from=Math.max(-apron,Math.floor((s-1360)/2)*2),to=Math.min(summit+apron,Math.ceil((s+1360)/2)*2);
+ function update(d:Drive,road=d.rally!.road,at=d.s,visible=true){
+   const s=road.world(at),sign=road.descending?-1:1;
+   const from=Math.max(-apron,Math.floor((s-1360)/2)*2),to=Math.min(d.freeway?6030:summit+apron,Math.ceil((s+1360)/2)*2);
    geometry.setDrawRange((from+apron)*30,(to-from)*30);
    u.facing.value.set(sign,sign);
-   u.player.value.set(sign*d.x,s,d.brake,1);
-   const frame=road.frame(d.s);
+   u.player.value.set(sign*d.x,visible?s:-10000,d.brake,+visible);
+   const frame=road.frame(at);
    const cos=Math.cos(d.yaw),sin=Math.sin(d.yaw);
    const light=air.u.rSun.value,dx=light.dot(frame.r),dz=light.dot(frame.f);
    u.sunLocal.value.set(dx*cos+dz*sin,dz*cos-dx*sin,light.dot(frame.u));
    u.car.value.set(models[d.car].half,models[d.car].nose,cos,sin);
-   const f=road.tangent(d.s,u.lampDir.value).applyAxisAngle(frame.u,d.yaw*.76);
+   const f=road.tangent(at,u.lampDir.value).applyAxisAngle(frame.u,d.yaw*(d.freeway?1:.76));
    u.lampSide.value.crossVectors(f,frame.u).normalize();
-   road.at(d.s,d.x,.675,u.lampPos.value).addScaledVector(f,d.car===2?1.44:1.81);
+   road.at(at,d.x,.675,u.lampPos.value).addScaledVector(f,d.car===2?1.44:1.81);
+   if(!visible)u.lampPos.value.y=-10000;
    u.high.value=smooth((d.speed-21)/27);
  }
  return {update,mesh,lights:u,dispose(){

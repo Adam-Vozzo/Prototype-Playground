@@ -1,3 +1,5 @@
+import { pass } from '../layout/pass.ts'
+import { createCuts, earthworks } from '../cuts/index.ts'
 import * as T from 'three'
 import { allLinks } from '../layout/index.ts'
 import { allFuelSites, placeSites } from '../service-sites.ts'
@@ -20,13 +22,20 @@ import { vapour } from './kilns.ts'
 
 function* build() {
   const city=new Blocks(),sites=new Parcels()
+  // Reserve the toe of Nami and the approach across the water.
+  for(let s=0;s<=900;s+=16){
+    const p=pass.at(s)
+    sites.reserve(p.x,p.z,56,56)
+  }
   // Sweep both left shoulders through the 18 m wide garage, rest,
   // meet and vista aprons. Cover the metre buffer between samples.
   for(const site of placeSites) {
     const road=allLinks[site.link]
     for(let ds=-120;ds<=120;ds+=6) {
-      const p=road.at(site.s+ds,-9)
-      sites.reserve(p.x,p.z,22,22)
+      const plaza=site.kind==='rest'
+      const p=road.at(site.s+ds,plaza?-21:-9)
+      const size=plaza?54:22
+      sites.reserve(p.x,p.z,size,size)
     }
   }
   // Follow the local left approach on each carriageway, including the
@@ -47,6 +56,7 @@ function* build() {
     }
   }
   yield
+  const cuts=yield* earthworks(city,sites)
   const structures=yield* port(city,sites)
   const local=railway(city,sites)
   yield
@@ -60,7 +70,7 @@ function* build() {
   yield
   const distant=distantLots(cells)
   yield
-  return {land,cells,structures,local,distant,wind,atlas:frontage()}
+  return {land,cells,structures,local,distant,wind,cuts,atlas:frontage()}
 }
 
 type City=Awaited<ReturnType<typeof generate>> & {trees:HTMLCanvasElement}
@@ -98,6 +108,7 @@ export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
   const bay=waterfront(grain)
   const steam=vapour(grain)
   const backdrop=skyline(prepared.distant,skin.map)
+  const roadCuts=createCuts(root,prepared.cuts,grain)
   const ground=new T.Mesh(prepared.land.clone(),skin.apron)
   ground.name='Reclaimed land'
   ground.renderOrder=92
@@ -113,6 +124,7 @@ export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
   return {
     update(view,camera) {
       const t=view.seconds*view.motion
+      roadCuts.update(view,camera)
       bay.update(t,view.wet)
       steam.material.uniforms.clock.value=t
       landmarks.update(t,camera)
@@ -136,6 +148,7 @@ export function createCity(scene: T.Scene,grain: T.Texture): FreewayLayer {
       backdrop.material.dispose()
       skin.dispose()
       ground.geometry.dispose()
+      roadCuts.dispose()
       bay.dispose()
     },
   }

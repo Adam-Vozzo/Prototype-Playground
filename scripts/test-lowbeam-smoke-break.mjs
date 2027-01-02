@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {Drive,newProfile} from '../src/prototypes/lowbeam/drive.ts';
+import {Journey} from '../src/prototypes/lowbeam/freeway/journey.ts';
+import {Deck} from '../src/prototypes/lowbeam/freeway/foot/deck.ts';
+import {burnTime} from '../src/prototypes/lowbeam/freeway/foot/counter.ts';
+import {cruiseLinks} from '../src/prototypes/lowbeam/freeway/layout/pass.ts';
+import {placeSite,placeSites} from '../src/prototypes/lowbeam/freeway/service-sites.ts';
+import {teaHouse} from '../src/prototypes/lowbeam/freeway/spur.ts';
+
+function visit(link,cash){
+  const profile=newProfile(),site=placeSite(link);
+  profile.cash=cash;
+  const d=new Drive(profile,0,'cruise'),j=new Journey(cruiseLinks,link,profile);
+  d.s=j.s=site.s;
+  j.start(d);d.x=-9.2;j.sync(d);d.begin();d.park();
+  const {counter}=new Deck(d,site);
+  const row=key=>counter.desk(d,false).items.find(item=>item.key===key);
+  return {d,profile,site,counter,row};
+}
+
+test('Tern Point in either direction and Nami let the driver carry both purchases in either order',()=>{
+  for(const [link,drink,price] of [[17,'coffee',120],[71,'coffee',120],[teaHouse.link,'tea',240]]){
+    for(const smokeFirst of [true,false]){
+      const {d,profile,counter,row}=visit(link,price+30);
+      const menu=counter.desk(d,false);
+      assert.equal(menu.items.at(-1).key,'shut');
+      assert.match(row('smoke').text,/¥30$/);
+      assert.equal(profile.cash,price+30);
+      d.clock=3.75;
+      if(smokeFirst)assert.ok(counter.light(d));
+      else assert.equal(counter.serve(d),drink);
+      d.clock+=5;
+      if(smokeFirst)assert.equal(counter.serve(d),drink);
+      else assert.ok(counter.light(d));
+      assert.equal(profile.cash,0);
+      assert.equal(counter.held,drink);
+      assert.equal(counter.servedAt,smokeFirst?8.75:3.75);
+      assert.equal(counter.litAt,smokeFirst?3.75:8.75);
+      assert.ok(row('drink').disabled);
+      assert.equal(row('smoke'),undefined);
+      assert.ok(!row('stub').disabled);
+      assert.ok(counter.navigate(d));
+      assert.ok(counter.smoking(d.clock));
+      counter.stubOut();
+      assert.equal(counter.smoking(d.clock),false);
+      assert.equal(counter.held,drink);
+      assert.equal(profile.cash,0);
+      assert.equal(counter.desk(d,true).items.at(-1).key,'shut');
+    }
+  }
+});
+
+test('one debit covers the full burn, including a first frame at zero and repeated input',()=>{
+  const {d,profile,site,counter,row}=visit(17,90);
+  d.clock=0;
+  assert.ok(counter.light(d));
+  assert.equal(counter.litAt,0);
+  assert.equal(counter.smoking(-.1),false);
+  for(const t of [0,.008,30,burnTime-.001]){
+    d.clock=t;
+    assert.ok(counter.smoking(t));
+    assert.equal(counter.light(d),false);
+    assert.equal(profile.cash,60);
+  }
+  d.clock=burnTime;
+  assert.equal(counter.smoking(d.clock),false);
+  assert.equal(row('stub'),undefined);
+  assert.equal(row('smoke').disabled,false);
+  assert.equal(profile.cash,60);
+  assert.ok(counter.light(d));
+  assert.equal(profile.cash,30);
+  counter.stubOut();
+  assert.equal(row('smoke').disabled,false);
+  assert.equal(profile.cash,30);
+  assert.ok(counter.light(d));
+  const next=new Deck(d,site).counter;
+  assert.equal(next.smoking(d.clock),false);
+  assert.equal(next.litAt,undefined);
+  assert.equal(profile.cash,0);
+});
+
+test('an unaffordable cigarette or a directions-only counter cannot charge cash',()=>{
+  for(const site of placeSites.filter(s=>s.kind==='rest'&&s.name!=='Tern Point')){
+    const {d,profile,counter,row}=visit(site.link,500);
+    assert.equal(row('smoke'),undefined);
+    assert.equal(counter.light(d),false);
+    assert.equal(profile.cash,500);
+  }
+  const {d,profile,counter,row}=visit(teaHouse.link,29);
+  assert.equal(row('smoke').disabled,true);
+  assert.match(row('smoke').sub,/¥1 /);
+  assert.equal(counter.light(d),false);
+  assert.equal(counter.litAt,undefined);
+  assert.equal(profile.cash,29);
+});

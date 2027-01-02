@@ -1,5 +1,5 @@
 import { underfloor } from './underfloor'
-import { shutLine } from './shut-line'
+import { foldedGap } from './shut-line'
 import type { HoodCuts } from './hood-cut'
 import { bell, lerp, mid, sides, spline, step } from './loft'
 import type { Batch, P } from './loft'
@@ -116,6 +116,16 @@ function flank(parts:Parts,s:number,cuts:DoorCuts) {
       },(_,v)=>v<.25?0x121821:abs)
       trim.skin(n,1,(u,v)=>strip(u,.007+.011*v,.025),red)
     })
+    // The rubber rub strip and the thin red inlay are separate lengths
+    // on the door. Continue the gap across both changes in depth.
+    if(belt)for(const end of sides){
+      black.skin(1,6,(u,v)=>{
+        const [h,d]=mould[Math.round(v*6)]
+        const y=waist(.711*end)+h
+        const z=edgeZ(end,y)+.0052*(u-.5)
+        return side(s,z,waist(z)+h,lateral(d)+.0023)
+      },0x07090d)
+    }
   }
   const profile=[[.208,-.009],[.19,.014],[.172,.035],[.123,.041],[.113,.036],[.122,-.059]]
   const rocker=(u:number,v:number):P=>{
@@ -130,22 +140,22 @@ function flank(parts:Parts,s:number,cuts:DoorCuts) {
     black.section(lip,lip.map(([x,y,z])=>[x,y,z+(k?.011:-.011)]),abs)
   }
 
-  right('leaf',()=>{
-    shutLine(parts,14,(u,h,d)=>side(s,(2*u-1)*(.64-h),threshold+h,d))
-    for(const end of sides){
-      const top=shoulder(edgeZ(end,shoulder(end>0?.59:-.703)))
-      // The last 36 mm fold into the glass. Follow the same stations as
-      // the stamped shoulder so the door gap cannot cut through its crown.
-      const stations=[threshold,.245,.282,.34,.45,.56,.62,.67,top-.064,
-        top-.054,top-.038,top-.029,top-.015,top-.007,top]
-      shutLine(parts,14,(t,h,d)=>{
-        const y=stations[Math.round(t*14)]
-        // Mitre the lower ends against the threshold at the same depth.
-        return side(s,edgeZ(end,y)-end*h,y+h*(1-t)**14,d)
-      })
-    }
-    doorPull(parts,(z,y,d)=>side(s,.492+z,.67+y,d),2)
-  })
+  const door=(emit:()=>void)=>right('leaf',emit)
+  foldedGap(parts,14,(u,h,d)=>side(s,(2*u-1)*(.64-h),threshold+h,d),door)
+  for(const end of sides){
+    const top=shoulder(edgeZ(end,shoulder(end>0?.59:-.703)))
+    // The last 36 mm fold into the glass. Follow the same stations as
+    // the stamped shoulder so the door gap cannot cut through its crown.
+    const bottom=archFloor(edgeZ(end,.52))
+    const row=(i:number)=>lerp(bottom,top-.054,i/9)
+    const stations=[threshold,.245,.282,row(3),row(4),row(5),row(6),row(7),row(8),
+      top-.054,top-.038,top-.029,top-.015,top-.007,top]
+    foldedGap(parts,14,(t,h,d)=>{
+      const y=stations[Math.round(t*14)]
+      return side(s,edgeZ(end,y)-end*h,y+h*(1-t)**14,d+.00068*Math.sin(t*Math.PI))
+    },door)
+  }
+  door(()=>doorPull(parts,(z,y,d)=>side(s,.492+z,.67+y,d),2))
   for(let i=0;i<3;i++){
     const z=.763+.011*i,h=.737-.022*i
     const slot=(u:number,v:number,d:number)=>side(s,z+.132*u,h+.011*v,d)
@@ -238,11 +248,12 @@ export function tobiLid(q:number,t:number):P{
 
 function bonnet(parts:Parts,hood:HoodCuts) {
   const a=ends[0],b=cowl,point=crown
-  const {paint,black}=parts
+  const {paint}=parts
   hood.panel('leaf',()=>paint.skin(32,18,(u,v)=>point(u*2-1,lerp(a,b,v))))
-  for(const s of sides)black.rail(18,t=>point(.836*s,lerp(a,b,t),.002),.003,rubber)
-  black.rail(20,t=>point(.836*(2*t-1),a+.011,.002),.003,rubber)
-  hood.mark('leaf',()=>intake(parts))
+  const lid=(emit:()=>void)=>hood.mark('leaf',emit)
+  for(const s of sides)foldedGap(parts,18,(t,h,d)=>point((.836-h/.72)*s,lerp(a+.011+h,b,t),d),lid)
+  foldedGap(parts,20,(t,h,d)=>point((.836-h/.72)*(2*t-1),a+.011+h,d),lid)
+  lid(()=>intake(parts))
 }
 
 function intake({paint,black,trim}:Parts){

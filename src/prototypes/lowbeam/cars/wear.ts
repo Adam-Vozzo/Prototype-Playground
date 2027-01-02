@@ -106,23 +106,32 @@ export function wearFragment(ibis:boolean) {
         smoothstep(1.75,2.13,pCoat.z)*smoothstep(.315,.789,absCoat.x));
       float nose=smoothstep(1.72,2.102,-pCoat.z);
       float rub=pCoat.x<0.?impactLevels.x:impactLevels.y;
-      float hit=max(side*rub,nose*impactLevels.z);
-      float reach=smoothstep(.107,.185,pCoat.y)*(1.-smoothstep(.595,.731,pCoat.y));
-      float corner=smoothstep(1.8,2.112,pCoat.z);
+      float health=smoothstep(.14,.965,dot(impactLevels.xyz,vec3(.46,.46,.82)));
+      float corner=smoothstep(1.60,2.097,pCoat.z);
+      float transfer=corner*(.19+.81*smoothstep(.16,.68,absCoat.x));
+      float hit=clamp(max(max(side*rub,nose*impactLevels.z),transfer*(rub+.38*health))+
+        .23*health*max(side,nose),0.,1.);
+      float intensity=sqrt(hit);
+      float reach=smoothstep(.092,.184,pCoat.y)*(1.-smoothstep(.596+.14*health,.766+.154*health,pCoat.y));
       float belt=(pCoat.z+2.23+corner*(.93-absCoat.x)*.63)/4.998;
       float across=.53+pCoat.x*.499;
       float high=1.-(.819-pCoat.y)/.778;
       vec2 scrapeUV=vec2(mix(belt,across,nose),high+.041*sign(pCoat.x)*(1.-nose));
       vec3 scuff=texture2D(bodyScuffs,clamp(scrapeUV,vec2(.002),vec2(.998))).rgb;
-      float chips=clamp(scuff.b*1.81,0.,1.);
-      overspray=smoothstep(.02,.61,scuff.g)*reach*hit;
-      exposed=smoothstep(.171,.581,scuff.r)*reach*hit*hit;
+      // Several passes down a guardrail peel the paint right around the
+      // corner. The damage grows from a narrow streak into a field of chips.
+      vec2 torn=vec2(.059+abs(pCoat.x)*.68,.425+1.03*(pCoat.y-.41)-.153*pCoat.x);
+      vec3 tear=texture2D(bodyScuffs,clamp(torn,vec2(.003),vec2(.997))).rgb;
+      scuff=max(scuff,tear*corner*min(1.,hit+.18));
+      float chips=clamp(scuff.b*2.67,0.,1.);
+      overspray=smoothstep(.012,.35,scuff.g)*reach*intensity;
+      exposed=smoothstep(.039,.346,scuff.r+scuff.b*.23)*reach*hit;
       abraded=max(max(exposed,overspray),chips*reach*hit);
       float pale=smoothstep(.24,.596,dot(diffuseColor.rgb,vec3(.299,.587,.114)));
       vec3 primer=mix(vec3(.259,.268,.247),vec3(.081,.091,.096),pale);
-      vec3 steel=mix(vec3(.39,.381,.357),vec3(.171,.181,.193),pale);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.018,.016),.79*overspray);
-      diffuseColor.rgb=mix(diffuseColor.rgb,primer,.699*chips*reach*hit);
+      vec3 steel=mix(vec3(.51,.551,.563),vec3(.152,.169,.179),pale);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.018,.016),.98*overspray);
+      diffuseColor.rgb=mix(diffuseColor.rgb,primer,.87*chips*reach*intensity);
       diffuseColor.rgb=mix(diffuseColor.rgb,steel,exposed);
       vinyl*=1.-abraded;
       // A shallow trough follows the contact line. Its slope bends reflected
@@ -132,7 +141,14 @@ export function wearFragment(ibis:boolean) {
       float dent=1.-smoothstep(.021,.479,abs(pCoat.z-.172));
       float stop=1.-smoothstep(.053,.261,abs(absCoat.x-.716));
       float rim=max(corner,nose)*stop;
-      creaseDepth=-.0063*hit*hit*fold*(.146+.864*max(rim,dent));
+      creaseDepth=-.029*hit*fold*(.174+.822*max(rim,dent));
+      creaseDepth-=.0025*hit*(scuff.b+.49*scuff.r)*reach;
+      diffuseColor.rgb*=1.-hit*fold*(.21+.43*rim);
+      // Road film collects in the recess below the number plate. It stays
+      // translucent over the paint and leaves the lettering untouched.
+      float grimeBand=(1.-smoothstep(.26,.69,pCoat.y))*max(side,max(nose,corner));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.073,.049,.026),
+        grimeBand*health*(.32+.54*tear.g));
     }
     // Higher-flow outlets darken the paint immediately above the lip.
     if (impactLevels.w>.0&&pCoat.z>1.91) {

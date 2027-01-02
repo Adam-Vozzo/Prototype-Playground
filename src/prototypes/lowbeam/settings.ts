@@ -1,5 +1,5 @@
 import { createTuning, type Setting } from './studio/tuning.js';
-export const build='2027-01-01-o';
+export const build='2027-01-02-a';
 const test=typeof window!=='undefined'&&import.meta.env.MODE!=='production'&&
   (import.meta.env.MODE==='test'||new URLSearchParams(location.search).has('studio'));
 const settings:Setting[]=[];

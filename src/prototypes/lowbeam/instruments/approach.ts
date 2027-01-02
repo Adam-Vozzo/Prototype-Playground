@@ -1,3 +1,6 @@
+import { spur } from '../freeway/spur.ts';
+import { parkedCars, parkedInRow, parkingOffset, plaza as lot } from '../parking-area/plan.ts';
+import type { Roadside } from '../freeway/service-sites.ts';
 import type { Drive } from '../drive.ts';
 import type { Navigation, Place } from '../freeway/navigation.ts';
 import { parkingCentre,inParkingBox,parkingBox } from '../freeway/parking-box.ts';
@@ -24,6 +27,7 @@ export function sign(c:Ink,p:Place,x:number,y:number,selected:boolean,tiny:boole
 }
 
 export function approach(nav:Navigation,d:Drive){
+  if(nav.steps?.[1]?.link===spur.road||nav.link.id===spur.road&&(nav.steps?.[0]?.to===0||d.roadSpeed< -1))return;
   for(const place of nav.places){
     if(place.link!==nav.link.id||!parking(place))continue;
     const ahead=place.s-nav.s,fuel=place.kind==='fuel';
@@ -50,10 +54,11 @@ type Approach=NonNullable<ReturnType<typeof approach>>;
 // the mouth and the stopping box fit on one small LCD at the same time.
 // Dimensions in road metres from service-sites.ts and visit.ts. Keep the
 // survey and its traffic simulation out of the initial instrument import.
-const across=4;
 export function drawApproach(c:Ink,d:Drive,stop:Approach,small:boolean){
   const {place,ahead,selected,limit}=stop,building=hall(place),fuel=place.kind==='fuel';
   const visit=d.freeway?.visit;
+  const park=place.kind==='rest',across=park?1.84:4;
+  const stall=park&&parkedInRow(d.x,ahead,d.yaw);
   const centre=parkingCentre(building),half=parkingBox.length;
   const x=centre*across,car=d.x*across;
   const y=d.reverse?-51:Math.min(5,-21+Math.abs(ahead)*.62);
@@ -62,12 +67,12 @@ export function drawApproach(c:Ink,d:Drive,stop:Approach,small:boolean){
     return y-m*(.18+50/(25+Math.abs(m)));
   };
   const linedUp=building?d.x>=-13.68&&d.x<=-7.72:Math.abs(d.x-centre)<parkingBox.width;
-  const aligned=(!building||visit?.inside)&&inParkingBox(building,d.x,ahead);
+  const aligned=stall||(!building||visit?.inside)&&inParkingBox(building,d.x,ahead);
   const closed=place.kind==='garage'&&(visit?.shutter??0)*4.22<1.96;
   const travel=d.reverse?-1:1,remaining=ahead*travel;
   const past=remaining<=-half;
   const missed=building&&visit?.alongside&&!visit.inside||past&&d.x>=-4.8;
-  const leaving=visit?.stopped||past;
+  const leaving=visit?.stopped||past&&!stall;
   const tone=leaving?'#92abb7':mint;
   const side=-4.8*across;
 
@@ -80,14 +85,14 @@ export function drawApproach(c:Ink,d:Drive,stop:Approach,small:boolean){
   line(c,11.4*across,-80,11.4*across,25,1.2,'#7f9ba8');
   line(c,0,-80,0,25,1.6,'#c7dbdc');
   c.setLineDash([]);
-  for(const lane of [36,55])shape(c,'#78969f',lane-4,-12,lane,-9,lane+4,-12,lane+4,-9,lane,-5,lane-4,-9);
-  shape(c,'#a5c5c9',5,-55,10,-61,15,-55,15,-51,10,-56,5,-51);
+  for(const lane of (park?[17,26]:[36,55]))shape(c,'#78969f',lane-4,-12,lane,-9,lane+4,-12,lane+4,-9,lane,-5,lane-4,-9);
+  if(!park)shape(c,'#a5c5c9',5,-55,10,-61,15,-55,15,-51,10,-56,5,-51);
 
   // Follow the left flare to the island or through the open-ended hall.
   c.beginPath();c.moveTo(side,at(-limit));
   for(let s=-limit;s<=limit;s+=4){
     const t=fuel?(limit-Math.abs(s))/108:Math.min((s+limit)/68,(limit-s)/67);
-    const width=Math.min(building?10.4:6.65,11.2*smooth(t));
+    const width=park?Math.min(-lot.kerb-4.8,36*smooth(t)):Math.min(building?10.4:6.65,11.2*smooth(t));
     c.lineTo(side-width*across,at(s));
   }
   c.fillStyle='#185253';c.fill();
@@ -95,6 +100,25 @@ export function drawApproach(c:Ink,d:Drive,stop:Approach,small:boolean){
   line(c,side,-80,side,at(limit),1.6,paper);
   line(c,side,at(-limit),side,25,1.6,paper);
   c.setLineDash([3,4]);line(c,side,at(limit),side,at(-limit),1.4,'#a7d4cc');c.setLineDash([]);
+  if(park){
+    const lhs=(lot.row-lot.stall/2)*across,span=lot.stall*across;
+    const row=parkedCars(place as Roadside);
+    for(const k of [-1,1])for(let j=1;j<=lot.count;j++){
+      const slot=j*k,z=parkingOffset(slot);
+      const top=at(-z+lot.step/2),h=at(-z-lot.step/2)-top;
+      if(h<1.08||top>25||top+h< -80)continue;
+      c.fillStyle=row.some(car=>car.slot===slot)?'#58747f':'#113041';
+      c.fillRect(lhs,top,span,h);
+      line(c,lhs,top,lhs+span,top,.61,'#bbd6d5');
+    }
+    c.fillStyle='#6c5b41';
+    c.fillRect((lot.kerb-4.5)*across,at(39),4.5*across,at(-39)-at(39));
+    for(const s of [-4.4,4.4]){
+      c.setLineDash([1.6,1.6]);
+      line(c,lot.kerb*across,at(s),-12*across,at(s),2.5,'#b5d8d6');
+      c.setLineDash([]);
+    }
+  }
   if(building){
     const outer=-15.2*across,inner=-6.15*across;
     for(const edge of [outer,inner])line(c,edge,at(-20.5),edge,at(20.5),3.5,paper);
@@ -109,11 +133,11 @@ export function drawApproach(c:Ink,d:Drive,stop:Approach,small:boolean){
   const bay=at(0);
   if(bay>=-80&&bay<=25){
     const sy=clamp(bay,-65,9);
-    line(c,-71,sy,x-width,bay,1.5,fuel?blue:tone);
+    if(!park)line(c,-71,sy,x-width,bay,1.5,fuel?blue:tone);
     sign(c,place,-71,sy,!leaving&&selected,small);
   }
 
-  if(!missed&&!aligned&&(leaving?d.x < -4.8:!linedUp&&d.x>centre)){
+  if(!missed&&!aligned&&(!park||d.x> -12)&&(leaving?d.x < -4.8:!linedUp&&d.x>centre)){
     // The workshop side wall is solid. Both turns belong beyond its posts.
     const move=leaving?1:-1;
     const bend=clamp(move*(14-remaining),building?39:0,fuel?80:60);
@@ -126,6 +150,8 @@ export function drawApproach(c:Ink,d:Drive,stop:Approach,small:boolean){
   if(aligned)cue='STOP';
   if(leaving)cue=building&&visit?.inside?'EXIT':'MERGE RIGHT';
   if(past&&!visit?.stopped&&!visit?.departing&&d.x<-4.8&&Math.abs(ahead)<18)cue=d.reverse?'PULL UP':'BACK UP';
+  if(park&&d.x< -12.6&&!stall)cue=visit?.departing?'EXIT AT ENDS':'FIND A SPACE';
+  if(stall)cue='STOP';
   if(visit?.stopped&&d.speed<parkingBox.stopSpeed)cue='PARKED';
   if(missed)cue='MISSED';
   // A bumper contact can last only one tick. Wait for usable clearance

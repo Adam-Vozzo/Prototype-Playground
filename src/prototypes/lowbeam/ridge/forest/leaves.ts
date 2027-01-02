@@ -28,8 +28,12 @@ vec2 tile(vec2 p,float id){
 void main(){
   vKey=vec3(0.);
   vec3 P=root.xyz;
+  if(rEstuary>.5&&tidalEdge(P)>197.){
+    gl_Position=vec4(2.,2.,2.,1.);
+    return;
+  }
   float h=root.w;
-  vec3 eye=cameraPosition-P;
+  vec3 eye=ridgeEye()-P;
   float dist=length(eye.xz);
   vec3 ray=-eye/max(.01,length(eye));
   float seed=info.x;
@@ -64,7 +68,7 @@ void main(){
     vDetail=vec2(fade,-1.);
     vUv=tile(vec2(tip,uv.x),9.);
     vWorld=P;
-    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
     return;
   }
   vec2 offset=turn(rotation)*position.xz*shape.x;
@@ -198,7 +202,7 @@ void main(){
 #endif
 #endif
   vWorld=P;
-  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }
 `;
 

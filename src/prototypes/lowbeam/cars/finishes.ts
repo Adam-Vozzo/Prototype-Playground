@@ -1,6 +1,6 @@
 import { CanvasTexture, DoubleSide, LinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three'
 import { brakes } from './brakes'
-import { clearInsert, lampGlass } from './lamp-glass'
+import { clearInsert, lampGlass, rubyBowl } from './lamp-glass'
 import { Batch } from './loft'
 import { rain, graphics } from './finish-detail'
 import type { Foil } from './finish-detail'
@@ -40,48 +40,36 @@ function lantern() {
     chamber.lineTo(x+10,26)
     chamber.quadraticCurveTo(x+9,13,x+17,13)
     chamber.closePath()
-    const cx=x+w*.52, cy=79
-    const glow = g.createRadialGradient(cx,cy,2,cx,cy,174)
-    glow.addColorStop(0,'#ffad6b')
-    glow.addColorStop(.057,'#ff5c2b')
-    glow.addColorStop(.133,'#ff2010')
-    glow.addColorStop(.246,'#c80f12')
-    glow.addColorStop(.42,'#790616')
-    glow.addColorStop(.86,'#440616')
-    glow.addColorStop(1,'#260912')
-    g.fillStyle = glow
-    g.fill(chamber)
     g.save()
     g.clip(chamber)
+    rubyBowl(g,x+w*(x<100?.545:.465),81,w*.51,89)
     const brow=g.createLinearGradient(0,14,0,142)
     brow.addColorStop(0,'#11040a')
     brow.addColorStop(.18,'#18010800')
     brow.addColorStop(.69,'#20031500')
-    brow.addColorStop(.89,'#e620136d')
-    brow.addColorStop(1,'#7a0528')
+    brow.addColorStop(.89,'#f835244d')
+    brow.addColorStop(1,'#530516')
     g.fillStyle=brow
     g.fillRect(x,0,w,148)
-    for(let i=0;i<18;i++) {
-      g.beginPath()
-      g.ellipse(cx,cy,Math.abs(i)*10+5, Math.abs(i)*6+5,0,0,Math.PI*2)
-      g.strokeStyle=i%2?'#f4322466':'#4d03148c'
-      g.lineWidth=2
-      g.stroke()
-    }
     for (let i=0;i<w;i+=10) {
-      g.fillStyle = i%20 ? 'rgba(255,173,112,.25)' : 'rgba(255,146,102,.17)'
+      g.fillStyle = i%20 ? '#ff773e40' : '#ff673230'
       g.fillRect(x+i,0,2,160)
       g.fillStyle='rgba(45,0,8,.32)'
       g.fillRect(x+i+4,0,2,160)
     }
     for (let i=24;i<147;i+=10) {
-      g.fillStyle = 'rgba(255,173,132,.13)'
+      g.fillStyle = '#ff8a572b'
       g.fillRect(x,i,w,2)
       g.fillStyle='rgba(45,0,8,.17)'
       g.fillRect(x,i+5,w,1)
     }
     g.restore()
-    for (const [width, color] of [[28,'#23041299'],[20,'#7e0816'],[12,'#e30d0f'],[5,'#f62f18'],[2,'#ff8152']] as const) {
+    // A dark stop above the reflector and a fine return at the bottom.
+    // Both remain readable when the brake filaments are at full power.
+    const bevel=g.createLinearGradient(0,11,0,144)
+    for(const [k,c] of [[0,'#320415'],[.14,'#98101a'],[.57,'#65071c'],
+      [.84,'#c71419'],[.97,'#ff4826'],[1,'#7e0611']] as const)bevel.addColorStop(k,c)
+    for (const [width, color] of [[23,'#230410a8'],[15,'#5d0815'],[8,bevel],[2,'#ff4e2e9e']] as const) {
       g.lineWidth=width
       g.strokeStyle=color
       g.stroke(chamber)
@@ -110,8 +98,8 @@ function projectorGlass(){
   // Keep the hot core small. A dark iris separates it from the serrated
   // silver retaining ring even after bloom is applied.
   const white=g.createRadialGradient(126,132,3,128,128,128)
-  for(const [x,c] of [[0,'#ffffff'],[.21,'#f4fbff'],[.36,'#bcd5ee'],[.52,'#81a0bf'],
-    [.65,'#364d68'],[.71,'#151f34'],[.739,'#7890b0'],[.77,'#344963'],[.83,'#192536'],
+  for(const [x,c] of [[0,'#ffffff'],[.165,'#f4fbff'],[.316,'#bcd5ee'],[.46,'#81a0bf'],
+    [.62,'#364d68'],[.71,'#151f34'],[.739,'#7890b0'],[.77,'#344963'],[.83,'#192536'],
     [.94,'#0d1524'],[1,'#35475a']] as const){
     white.addColorStop(x,c)
   }
@@ -161,10 +149,11 @@ function indicator(){
   g.clip()
   const bulb=g.createRadialGradient(193,64,7,193,64,209)
   bulb.addColorStop(0,'#fffbcb')
-  bulb.addColorStop(.21,'#fff7a4')
-  bulb.addColorStop(.48,'#ffb158')
-  bulb.addColorStop(.89,'#ec6524')
-  bulb.addColorStop(1,'#a23314')
+  bulb.addColorStop(.125,'#fff2a4')
+  bulb.addColorStop(.29,'#ffba5f')
+  bulb.addColorStop(.53,'#ed7626')
+  bulb.addColorStop(.846,'#a54114')
+  bulb.addColorStop(1,'#60200c')
   g.fillStyle=bulb
   g.fillRect(0,0,384,128)
   for(let i=0;i<384;i+=12){
@@ -393,14 +382,14 @@ export function createFinishes(color: number, decoration?:Decoration) {
   const signal=indicator()
   const beads=rain()
   const materials = {
-    paint: new MeshPhysicalMaterial({...basis, color, roughness:.206, metalness:.58, clearcoat:.92, clearcoatRoughness:.105,clearcoatNormalMap:beads}),
+    paint: new MeshPhysicalMaterial({...basis, color, roughness:.249, metalness:.63, clearcoat:.92, clearcoatRoughness:.105,clearcoatNormalMap:beads}),
     black: new MeshStandardMaterial({...basis, roughness:.566, metalness:.036}),
     trim: new MeshStandardMaterial({...basis, roughness:.163, metalness:.36}),
     metal: new MeshStandardMaterial({...basis, roughness:.211, metalness:.82}),
-    glass: new MeshPhysicalMaterial({...basis, color:0x1b3138, roughness:.087, metalness:.34,
+    glass: new MeshPhysicalMaterial({...basis, color:0x14282b, roughness:.204, metalness:0,
       clearcoat:.94,clearcoatRoughness:.103,clearcoatNormalMap:beads, transparent:true, opacity:decoration?.compact ? .602 : .71,depthWrite:false,forceSinglePass:true}),
-    tyre: new MeshStandardMaterial({...basis, roughness:.636, metalness:0, map:mould.map,bumpMap:mould.map,bumpScale:.00043}),
-    rim: new MeshStandardMaterial({...basis, color:0xc5c7c9, roughness:.217, metalness:.772}),
+    tyre: new MeshStandardMaterial({...basis, roughness:.718, metalness:0, map:mould.map,bumpMap:mould.map,bumpScale:.00059}),
+    rim: new MeshStandardMaterial({...basis, color:0xc5c7c9, roughness:.196, metalness:.726}),
     tail: new MeshStandardMaterial({...basis, roughness:.126, metalness:.073, map:lens,
       emissiveMap:lens, emissive:0xffd0c0, emissiveIntensity:1.7}),
     stop: new MeshStandardMaterial({...basis, roughness:.182, metalness:.114, color:0x7c0513, emissive:0xff1612,emissiveIntensity:.1}),
@@ -419,11 +408,12 @@ export function createFinishes(color: number, decoration?:Decoration) {
   const wrap=graphics(materials.paint,decoration?.foil,decoration?.compact)
   function setWet(value:number) {
     const wet=Math.min(1,Math.max(0,value))
-    materials.paint.clearcoat=.87+.12*wet
-    materials.paint.clearcoatRoughness=.128-.041*wet
-    materials.paint.clearcoatNormalScale.setScalar(.62*wet)
-    materials.glass.clearcoatRoughness=.12-.032*wet
-    materials.glass.clearcoatNormalScale.setScalar(.76*wet)
+    materials.paint.clearcoat=.92+.08*wet
+    materials.paint.clearcoatRoughness=.108-.039*wet
+    materials.paint.clearcoatNormalScale.setScalar(.467*wet)
+    materials.glass.clearcoatRoughness=.091-.034*wet
+    materials.glass.clearcoatNormalScale.setScalar(.658*wet)
+    materials.tyre.roughness=.718-.17*wet
   }
   setWet(.79)
   const batch = (wheel=false) => ({
@@ -444,12 +434,12 @@ export function createFinishes(color: number, decoration?:Decoration) {
   const setRims = (kind: RimFinish) => materials.rim.color.set(
     kind === 'bronze' ? 0xbd8958 : kind === 'dark' ? 0x454957 : 0xc5c7c9)
   return {
-    materials, batch, reverseLamps, setRims, setPlate:tag.draw, setWet, setLivery:wrap.set,
+    materials, batch, reverseLamps, setRims, setPlate:tag.draw, setWet, setLivery:wrap.set, wingShade:wrap.wingShade,
     setWear:wrap.setWear, setScorch:wrap.setScorch, setHeat:rotor.setHeat,
     setCompound(level:number) {
       mould.set(level)
       materials.tyre.color.setScalar(level===0?1:5.82)
-      materials.tyre.bumpScale=level===0?.00043:.00055
+      materials.tyre.bumpScale=level===0?.00059:.00055
     },
     dispose() {
       Object.values(materials).forEach(m=>m.dispose())

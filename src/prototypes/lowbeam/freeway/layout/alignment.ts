@@ -5,7 +5,7 @@ import type { Frame } from '../../route.ts';
 export type Junction = [x: number, z: number, degrees: number, height: number];
 export type End = [node: Junction, side: -1 | 0 | 1, reach?: number, radius?: number];
 export type Corner = [x: number, z: number, radius?: number];
-export type Station = [metres: number, height: number];
+export type Station = [metres: number, height: number, verticalCurve?: number];
 
 const rad = Math.PI / 180;
 const lane = 2.4;
@@ -151,15 +151,20 @@ export function alignment(from: End, to: End, via: Corner[] = [], hills: Station
   if (to[1]) stations.push([line.length - throat, to[0][3]]);
   stations.push([line.length, to[0][3]]);
   let length = 0;
-  const profile = stations.slice(1).map(([end, height], i) => {
+  const profile = stations.slice(1).map(([end, height, verticalCurve = 0], i) => {
     const [start, y] = stations[i];
     const span = end - start, rise = height - y;
     // For cubic elevation, integrating half the squared grade gives this
     // extra distance. At 5% grade the omitted speed term is below one ppm.
-    const extra = .6 * rise * rise / span;
+    // A cut under the harbour needs a nearly constant descent. Reserve
+    // a fraction of each end for a parabolic change in grade. Integrate
+    // half the squared grade here too, then invert it below for wheel travel.
+    const k = verticalCurve;
+    const weight = k ? .5 * (1 - 4*k/3) / (1-k)**2 : .6;
+    const extra = weight * rise * rise / span;
     const origin = length;
     length += span + extra;
-    return { start, y, span, rise, extra, origin, end: length };
+    return { start, y, span, rise, extra, origin, k, end: length };
   });
   // Only scratch scalars survive a sample. Returned frames never alias them.
   const pose: Pose = { x: 0, z: 0, a: 0, k: 0 };
@@ -170,11 +175,23 @@ export function alignment(from: End, to: End, via: Corner[] = [], hills: Station
     const d = metres - h.origin;
     let t = d / (h.span + h.extra);
     // Invert the small distance correction with two fixed-point steps.
-    for (let i = 0; i < 2; i++) {
-      t = (d - h.extra * t * t * t * (10 + t * (6 * t - 15))) / h.span;
+    const k=h.k;
+    if(k){
+      const total=1-4*k/3;
+      for(let i=0;i<2;i++){
+        const partial=t<k?t**3/(3*k*k):t>1-k?total-(1-t)**3/(3*k*k):t-2*k/3;
+        t=(d-h.extra*partial/total)/h.span;
+      }
+      const run=t<k?t*t/(2*k):t>1-k?1-k-(1-t)**2/(2*k):t-.5*k;
+      y=h.y+h.rise*run/(1-k);
+      grade=h.rise*Math.min(k,t,1-t)/(h.span*k*(1-k));
+    }else{
+      for (let i = 0; i < 2; i++) {
+        t = (d - h.extra * t * t * t * (10 + t * (6 * t - 15))) / h.span;
+      }
+      y = h.y + h.rise * t * t * (3 - 2 * t);
+      grade = h.rise * 6 * t * (1 - t) / h.span;
     }
-    y = h.y + h.rise * t * t * (3 - 2 * t);
-    grade = h.rise * 6 * t * (1 - t) / h.span;
     const u = h.start + h.span * t;
     const i = locate(line.pieces, u);
     line.pieces[i].sample(u - (i ? line.pieces[i - 1].end : 0), pose);

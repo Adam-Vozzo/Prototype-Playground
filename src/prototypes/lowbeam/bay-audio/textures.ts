@@ -130,6 +130,8 @@ const recipes = {
   ballast: (ctx: BaseAudioContext) => air(ctx, 6248, 1.2, 890, 1570, 950, 71, [[100, .149], [200, .21], [400, .12], [800, .052]]),
   vending: (ctx: BaseAudioContext) => air(ctx, 6597, 1.97, 87, 359, 142, 23, [[48, .052], [96, .114], [145, .071], [293, .048]]),
   wash: (ctx: BaseAudioContext) => water(ctx, false),
+  tyres: (ctx: BaseAudioContext) => air(ctx, 8427, 2.76, 205, 4190, 852, 210),
+  bluff: (ctx: BaseAudioContext) => air(ctx, 1725, 4.83, 112, 1370, 316, 125),
   rain: (ctx: BaseAudioContext) => water(ctx, true),
 };
 export type Texture = keyof typeof recipes;

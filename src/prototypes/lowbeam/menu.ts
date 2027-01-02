@@ -91,7 +91,7 @@ export function renderMenu(ui:HTMLElement,state:State) {
       <div class="lb-choice lb-presets" role="group" aria-label="Radio presets"><b>Radio</b>
        <div>${presets(p).map(i=>`<button data-act="station-${i}" aria-pressed="${opt.station===i}"><small>P${i+1}</small>${stations[i]}</button>`).join('')}</div>
       </div>
-      <h3>Picture</h3>
+      <h3>Picture <span class="lb-resolution" data-display></span></h3>
       ${chooser('Graphics','quality',['Fast','High','Ultra'],opt.quality)}
       ${field('motion','Motion',opt.motion)}${field('bloom','Bloom',opt.bloom,0,1.65)}
       ${field('retro','Tape texture',opt.retro)}${field('wet','Wet roads',opt.wet)}

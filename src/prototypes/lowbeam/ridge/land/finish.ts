@@ -1,20 +1,23 @@
 import * as T from 'three';
-import {airGLSL,type RidgeAir} from '../air.ts';
+import {airGLSL,surveyGLSL,type RidgeAir} from '../air.ts';
 
 export type TreeShade={map:T.DataTexture;glsl:string};
 
-const vertexShader=/* glsl */`
+const vertexShader=surveyGLSL+/* glsl */`
 attribute vec4 detail;
 varying vec3 landP;
 varying vec3 landN;
 varying vec4 landData;
 void main(){
   landP=position;
+  // The downhill end of the night route is a headland, sloping down to
+  // the sea before the access viaduct meets the parking deck.
+  landP.y-=rEstuary*270.*smoothstep(200.,265.,tidalEdge(position));
   // Ease small loose rock back into the bed before the patch leaves view.
   if(detail.w>.01&&detail.w<.75){
     float reach=detail.w<.25?82.:detail.w<.5?238.:670.;
     float sink=detail.w<.25?.87:detail.w<.5?4.8:21.;
-    landP.y-=sink*smoothstep(.7*reach,reach-2.,length(position-cameraPosition));
+    landP.y-=sink*smoothstep(.7*reach,reach-2.,length(position-ridgeEye()));
   }
   landN=normal;
   landData=detail;
@@ -31,7 +34,7 @@ varying vec4 landData;
 
 void main(){
   vec3 p=landP;
-  vec3 eye=cameraPosition-p;
+  vec3 eye=ridgeEye()-p;
   float d=length(eye);
   vec3 V=eye/max(.001,d);
   vec3 face=normalize(cross(dFdx(p),dFdy(p)));

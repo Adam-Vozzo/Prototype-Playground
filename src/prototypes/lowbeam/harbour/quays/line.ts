@@ -99,32 +99,35 @@ function workLight(b: Block, lights: Lamps, {at}: Section, colour: RGB) {
   lights.lamp(at(2.37,-.76),colour,1.04,2.07)
 }
 
-export function marketLine(route: Course, lights: Lamps, material: T.Material, poles: ReturnType<typeof workLights>) {
+export function marketLine(route: Course, lights: Lamps, material: T.Material, poles: ReturnType<typeof workLights>, extension=0) {
   const cells:T.Mesh[]=[]
   const stops:T.Vector3[]=[]
   const distances:number[]=[]
   let b=new Block()
-  let previous=section(route,start)
-  let length=0
-  for (let s=start; s<=end; s+=step){
+  const first=start-extension,portal=first+60
+  let previous=section(route,first)
+  let length=0,lead=0
+  for (let s=first; s<=end; s+=step){
     const current=section(route,s)
-    if(s>start){
+    if(s>first){
       const delta=current.p.distanceTo(previous.p)
-      span(b,previous,current,s<=5400||s>6108,length,delta)
+      span(b,previous,current,s<=portal||s>6108,length,delta)
+      if(extension&&s<=start+96)gallery(b,previous,current,s,portal)
       length+=delta
     }
+    if(s===start)lead=length
     stops.push(current.p)
     distances.push(length)
     if((s-start)%24===0 || s===end)pier(b,current)
     const pole=poles.find(p=>p.s===s)
     if(pole)workLight(b,lights,current,pole.colour)
-    if(s>5400&&s<6108){
+    if(s>portal&&s<6108){
       const {at}=current
       b.beam(at(2.42,-.51),at(2.42,.45),.12,steel,.13)
       if((s-start)%12===0)b.beam(at(1.85,-1.81),at(1.85,-.53),.15,stone,.16)
       if((s-start)%24===0)b.beam(at(2.48,-.46),at(2.48,-.22),.14,dye(sodium,.38),.61,1,true)
     }
-    if(s===5400||s===6108){
+    if(s===portal||s===6108){
       const {at}=current
       b.beam(at(-2.81,5.54),at(2.81,5.54),.63,alloy,.51,1,true)
       for(const k of [-1,1]){
@@ -132,8 +135,8 @@ export function marketLine(route: Course, lights: Lamps, material: T.Material, p
         lights.lamp(at(2.07*k,4.77),sodium,2.13,2)
       }
     }
-    if(s===start||s===end){
-      const k=s===start?1:-1
+    if(s===first||s===end){
+      const k=s===first?1:-1
       const {at}=current
       b.face(at(-2.65*k,-.27),at(2.65*k,-.27),at(2.65*k,5.65),at(-2.65*k,5.65),steel)
     }
@@ -158,5 +161,62 @@ export function marketLine(route: Course, lights: Lamps, material: T.Material, p
     const f=(d-distances[lo])/(distances[hi]-distances[lo])
     return out.lerpVectors(stops[lo],stops[hi],Math.min(1,Math.max(0,f)))
   }
-  return {cells,length,sample}
+  return {cells,length,sample,lead}
+}
+
+// Visible from a few metres away at the Overlook stair. A raised cable
+// trunk, service handrail and bolted catenary bents follow each chord.
+// The vehicle gauge including end swing stays inside ±1.64 by 4.25 m.
+function gallery(b:Block,a:Section,c:Section,s:number,portal:number){
+  const start=a.at,end=c.at
+  const blue:RGB=[.018,.064,.078],amber:RGB=[.41,.162,.018]
+  if(s<=portal){
+    b.beam(end(2.67,-.33),end(2.67,5.66),.151,alloy,.151,1,true)
+    for(const y of [.21,4.5,5.65])b.beam(start(2.686,y),end(2.686,y),.138,blue)
+    for(const y of [.45,.6])b.beam(start(2.69,y),end(2.69,y),.055,steel)
+    if((s-portal)%12===0){
+      b.beam(end(2.76,2.23),end(2.76,2.68),.46,steel,.43,1,true)
+      b.beam(end(2.97,2.34),end(2.97,2.56),.148,dye(arc,.61),.144,1,true)
+    }
+    return
+  }
+  for(const side of [-1,1]){
+    const u=side*2.34
+    b.beam(start(u,.83),end(u,.83),.058,alloy)
+    b.beam(start(u,.59),end(u,.59),.025,steel)
+    const corner=start(u,0),finish=end(u,0)
+    for(const n of [0,.5]){
+      const foot:V=corner.map((p,k)=>p*(1-n)+finish[k]*n) as V
+      const at=(h:number):V=>[foot[0],foot[1]+h,foot[2]]
+      b.beam(at(.373),at(.844),.074,steel,.074,1,true)
+      b.beam(at(.413),at(.49),.118,alloy,.118)
+      if(side>0)b.beam(at(.712),at(.787),.102,amber)
+    }
+    if((s-portal)%24===0){
+      b.beam(end(2.171*side,-.191),end(2.171*side,5.731),.128,alloy,.128,1,true)
+      b.beam(end(2.171*side,.01),end(2.171*side,.53),.246,blue,.246,1,true)
+      b.beam(end(2.171*side,4.266),end(1.329*side,5.597),.084,steel)
+      b.beam(end(2.174*side,.888),end(2.174*side,1.033),.148,amber)
+    }
+  }
+  // Keep the dark conductor within the work lights' suspension height.
+  b.beam(start(0,5.121),end(0,5.121),.026,steel)
+  b.beam(start(0,5.47),end(0,5.47),.035,web)
+  if((s-portal)%24===0){
+    b.beam(end(-2.269,5.65),end(2.269,5.65),.201,steel,.215,1,true)
+    b.beam(end(0,5.12),end(0,5.67),.054,alloy)
+    for(let i=0;i<3;i++)b.beam(end(0,5.234+i*.08),end(0,5.284+i*.08),.118,alloy,.118,1,true)
+    b.beam(end(2.12,5.342),end(2.587,5.342),.105,steel,.254,1,true)
+    b.beam(end(2.426,5.283),end(2.571,5.283),.072,dye(arc,1.85),.217)
+  }
+  for(const z of [2.55,2.67])b.beam(start(z,-.27),end(z,-.27),.096,steel)
+  b.beam(end(2.14,-.39),end(2.748,-.39),.141,alloy,.151,1,true)
+  // Recessed sleeper tops. Leave the polished rail crowns unobstructed.
+  for(let j=0;j<9;j++){
+    const at=(x:number):V=>{
+      const p=start(x,-.171),q=end(x,-.171)
+      return p.map((v,k)=>v+(q[k]-v)*(j+.5)/9) as V
+    }
+    b.beam(at(-1.29),at(1.29),.194,stone,.084,1,true)
+  }
 }

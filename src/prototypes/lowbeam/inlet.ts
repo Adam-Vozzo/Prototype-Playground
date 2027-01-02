@@ -15,8 +15,9 @@ export function inlet(still:string,face:string){
  .lb-inlet small::after{content:"";flex:1;background:#f6f5ed66;height:1px}
  .lb-inlet b{color:#10140c;background:#eeff94;padding:.32em .38em .21em .47em}
  .lb-inlet span{color:#c9d0ce;font-size:clamp(10px,.86cqw,16px);margin-top:.6em}
- .lb-inlet i{display:block;flex:1;height:3px;overflow:hidden;background:#d5e1d430}
- .lb-inlet i::before{content:"";display:block;width:46%;height:100%;background:linear-gradient(to right,#f3ffa4b8,#f4ffa2);animation:quay-seek 1.35s ease-in-out infinite}
+ .lb-inlet i{display:block;height:3px;overflow:hidden;background:#d5e1d430;margin-top:1.05em;position:relative}
+ .lb-inlet i::before{content:"";display:block;height:100%;background:#eaff8f;transform-origin:left;transform:scaleX(var(--loaded,.025));transition:transform .4s ease-out}
+ .lb-inlet i::after{content:"";position:absolute;inset:0 auto 0 0;width:46%;background:linear-gradient(to right,transparent,#ffffdc,transparent);animation:quay-seek 1.65s ease-in-out infinite}
  .lb-inlet.lb-depart{opacity:0;pointer-events:none}
  @keyframes quay-approach{to{transform:scale(1.125)}}
  @keyframes quay-seek{from{transform:translateX(-103%)}to{transform:translateX(220%)}}
@@ -26,8 +27,8 @@ export function inlet(still:string,face:string){
    .lb-inlet strong{font-size:min(17.15cqw,10.92cqh)}
    .lb-inlet img{object-position:42% 48%}
  }
- @media(prefers-reduced-motion:reduce){.lb-inlet,.lb-inlet img,.lb-inlet i::before{transition:none;animation:none}}
+ @media(prefers-reduced-motion:reduce){.lb-inlet,.lb-inlet img,.lb-inlet i::before,.lb-inlet i::after{transition:none;animation:none}}
  </style>
  <img fetchpriority="high" alt="" src="${still}">
- <div><small><b>06</b>North Quay</small><strong>LOW<em>BEAM</em></strong><span data-startup>Opening circuit<i></i></span></div></div>`;
+ <div><small><b>06</b>North Quay</small><strong>LOW<em>BEAM</em></strong><span data-startup>North Quay · Loading</span><i aria-hidden="true"></i></div></div>`;
 }

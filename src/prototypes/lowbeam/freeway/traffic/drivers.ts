@@ -58,24 +58,33 @@ function cross(v:Driver,links:readonly Link[]) {
   return offset(from,to);
 }
 
+// A shove can carry on after the bumpers separate. Follow the same arm
+// backwards whether it was the contact correction or the inertia that
+// took us through the joint.
+function backAcross(v:Driver,links:readonly Link[]) {
+  const to=v.link,from=links[v.previous];
+  v.s+=from.length;
+  v.link=from;
+  if(from.next.length===2)v.lane=side(from.next,to.id);
+  v.previous=from.prev[v.lane<0?0:from.prev.length-1];
+  v.plan=0;
+  return -offset(from,to);
+}
+
 export function applyContact(v:Driver,links:readonly Link[],proxy:Motorist,ds:number,dx:number) {
   v.touched=proxy.touched;
   v.brake=proxy.brake;
-  if (v.speed===proxy.speed && !ds && !dx) return;
+  if (v.speed===proxy.speed && !ds && !dx && v.kick===proxy.kick && v.shove===proxy.shove) return;
+  v.kick=proxy.kick;v.shove=proxy.shove;
+  if(v.kick||v.shove)v.hold=Math.max(v.hold,1.6);
   // A reversing player can push a bumper back across a seam. The driver
   // absorbs the shove without adopting the player's reverse gear.
   v.speed=Math.max(0,proxy.speed);
   v.plan=0;
   v.s+=ds;
   v.x+=dx;
-  if (v.s<0) {
-    const to=v.link, from=links[v.previous];
-    v.s+=from.length;
-    v.x+=offset(from,to);
-    v.link=from;
-    v.previous=from.prev[v.lane<0 ? 0 : from.prev.length-1];
-    if (from.next.length===2) v.lane=side(from.next,to.id);
-  } else if (v.s>=v.link.length) v.x-=cross(v,links);
+  if(v.s<0)v.x-=backAcross(v,links);
+  else if(v.s>=v.link.length)v.x-=cross(v,links);
   v.x=clamp(v.x,v.link.half(v.s)-v.wide-.08);
   v.deflection=v.x-centre(v);
 }
@@ -90,14 +99,29 @@ export function advance(v:Driver,dt:number,links:readonly Link[]) {
   const before=v.x, speed=v.speed;
   v.speed=Math.max(0,speed+v.acceleration*dt);
   v.s+=(speed+v.speed)*.5*dt;
-  const shift=v.s>=v.link.length ? cross(v,links) : 0;
+  if(v.shove){
+    v.s+=v.shove*dt;
+    // While the bumpers are together a slow push can roll the other car
+    // backwards. Once clear, its driver brakes the last of that motion.
+    v.shove=Math.min(0,v.shove+dt*(v.touched>1.5?1.3:10));
+  }
+  if(v.kick){
+    v.deflection+=v.kick*dt;
+    v.kick=Math.sign(v.kick)*Math.max(0,Math.abs(v.kick)-dt*6.2);
+  }
+  const shift=v.s<0?backAcross(v,links):v.s>=v.link.length?cross(v,links):0;
   const braking=v.acceleration<-.55 || v.speed<.5;
   v.brake+=((braking ? 1 : 0)-v.brake)*Math.min(1,(braking ? 16 : 7)*dt);
   v.x=centre(v);
   if (v.deflection) {
-    v.deflection*=Math.max(0,1-dt*1.35*Math.min(1,speed/7));
+    v.deflection*=Math.max(0,1-dt*(v.kick?.24:1.35)*Math.min(1,speed/7));
     if (Math.abs(v.deflection)<.0001) v.deflection=0;
-    v.x=clamp(v.x+v.deflection,v.link.half(v.s)-v.wide-.08);
+    const unclamped=v.x+v.deflection;
+    v.x=clamp(unclamped,v.link.half(v.s)-v.wide-.08);
+    if(v.x!==unclamped){
+      v.deflection+=v.x-unclamped;
+      if(v.kick)v.kick*=-.14;
+    }
   }
   v.indicator=clamp((v.x+shift-before)/(dt*1.5),1);
 }

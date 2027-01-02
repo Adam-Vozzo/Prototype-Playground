@@ -1,4 +1,5 @@
-import { Form, concrete, steel, tile, grate, glass, enamel, stud } from './stock.ts';
+import { Form, concrete, steel, tile, grate, glass, enamel, stud, gasket, channel, winding, pilot, crown } from './stock.ts';
+import { plate } from './highway-plates.ts';
 import { sides, tubeHeight, tubeOverhang } from './plan.ts';
 
 const casing=0x545759, dark=0x2b3036, rail=0x858d8f;
@@ -20,13 +21,14 @@ const fold=(shape:Section)=>shape.map(([x,y]):[number,number,number]=>[x,y,0]);
 export function shell(vault:boolean,simple=false) {
   const g=new Form();
   g.fold([[.362,.56],[.362,vault?3.986:4.45]],vault?0xb7b4a9:0xb9bbb1,tile);
-  g.fold(fold(vault?arch:flat),vault?0x8e877d:0x777874,concrete);
+  g.fold(fold(vault?arch:flat),vault?0x8e877d:0x777874,crown);
   g.fold([[.477,-.37],[.76,.15],...fold(vault?outsideArch:outsideFlat)],0x7b8284,concrete);
   if (simple) return g;
-  g.fold([[.366,1.086],[.209,1.086],[.209,1.163],[.366,1.163]],rail,steel);
+  g.fold([[.366,1.086],[.209,1.086],[.209,1.147],[.226,1.163],[.366,1.163]],rail,steel);
   g.fold([[.362,3.932],[.051,3.959],[.051,4.119],[.362,4.173]],casing,steel);
   // Visible lip of the cable tray. Its back flange stays in the wall.
-  g.fold([[.365,3.754],[.165,3.762],[.163,3.827],[.193,3.848]],rail,steel);
+  g.fold([[.365,3.754],[.165,3.762],[.163,3.827],[.193,3.848]],rail,grate);
+  g.fold([[.22,3.82],[.215,3.87],[.245,3.904],[.324,3.904],[.362,3.866],[.362,3.792]],dark,steel);
   g.fold([[x+.268,5.694],[x+.267,5.973],[x-.26,6.221],[x-.26,5.694],[x+.268,5.694]],casing,steel);
   if (vault) {
     // Supply and return pipes hung on the steel arches.
@@ -48,12 +50,19 @@ export function fluorescent(simple=false) {
     g.quad([x-.17,h,-1.5],[x+.17,h,-1.5],[x+.17,h+.109,-1.5],[x-.17,h+.109,-1.5],0xffffff,glass);
     return g;
   }
-  g.block(x,h+.157,0,.589,.216,3.24,casing);
-  g.block(x,h+.066,0,.531,.088,3.162,dark);
+  g.prism([[x-.239,h+.05],[x-.294,h+.117],[x-.294,h+.255],
+    [x+.294,h+.255],[x+.294,h+.117],[x+.239,h+.05]],-1.62,1.62,casing);
+  g.block(x,h+.066,0,.515,.088,3.162,dark,gasket);
   for (const k of sides) {
     g.block(x+k*.125,h+.01,0,.168,.071,2.993,0xffffff,glass);
     g.block(x+k*.289,h+.12,0,.031,.103,3.142,rail);
     g.block(x,h-.019,k*1.29,.537,.036,.053,rail);
+    g.block(x,h+.059,k*1.497,.544,.165,.078,rail);
+    for(const side of sides){
+      const a=x+.26*side;
+      g.quad([a,h-.029,1.262*k],[a,h-.029,1.318*k],
+        [a+.057*side,h+.141,1.318*k],[a+.057*side,h+.141,1.262*k],rail,steel);
+    }
   }
   return g;
 }
@@ -61,7 +70,10 @@ export function fluorescent(simple=false) {
 export function ribs(vault:boolean) {
   const g=new Form();
   g.block(.295,2.41,0,.15,3.589,.146,0x7b7d79,concrete);
-  g.block(.202,2.401,0,.054,3.473,.175,rail);
+  g.block(.202,2.401,0,.054,3.473,.175,rail,channel);
+  g.block(.177,1.23,0,.058,.132,.251,casing);
+  g.block(.168,2.919,0,.029,.244,.196,casing);
+  for(const k of sides)g.bolt(.16,2.919+k*.073,0,.023,.027,0xadb5b4);
   g.block(.18,4.059,0,.434,.382,.097,casing);
   g.tube(.246,3.338,.013,3.948,.077,.11,0x889095,4);
   g.block(.189,3.422,0,.106,.213,.214,casing);
@@ -72,6 +84,7 @@ export function ribs(vault:boolean) {
       g.tube(a*.978,b-.092,c*.978,d-.092,.156,.156,0x736b61,4,0,0);
     }
     g.block(.051,4.28,0,.416,.375,.132,rail);
+    g.block(-.158,4.28,0,.029,.345,.084,casing);
     g.block(1.082,6.394,0,.538,.193,.184,rail,steel,0);
   } else {
     g.block(.294,4.325,0,.14,.41,.146,casing);
@@ -127,32 +140,61 @@ export function exhaust(vault:boolean) {
 
 export function cabinet() {
   const g=new Form();
-  g.block(.226,2.133,0,.287,1.958,1.245,casing);
-  g.block(.069,2.127,0,.048,1.82,1.125,dark);
-  g.block(.038,2.418,0,.048,1.203,1.087,0xab331d,enamel);
-  g.block(.038,1.501,0,.048,.545,1.087,0x963422,enamel);
-  // Visible hose reel behind a rolled black surround. The nozzle clips
-  // to the same leaf, leaving the two hinges and latch free to open.
-  const reel=(depth:number,r:number,c:number)=>g.boss(.017,2.411,-.087,r,depth,c,18);
-  reel(.026,.351,0x431f19);
-  reel(.034,.304,0xb8a17d);
-  reel(.041,.279,dark);
-  reel(.05,.236,0xbb7e59);
-  reel(.062,.197,0x782717);
-  reel(.077,.072,rail);
-  g.block(-.012,2.439,.241,.065,.443,.044,0x30251d);
-  g.block(-.019,2.262,.241,.067,.152,.07,rail);
-  g.block(-.006,2.349,.414,.046,.365,.118,0x521a13);
-  g.block(-.037,2.349,.414,.061,.244,.044,0xcdccc0);
-  for (const k of sides) {
-    g.block(.008,2.399+k*.447,-.536,.078,.168,.069,rail);
-    g.block(-.006,1.502,k*.426,.053,.104,.033,rail);
+  // The vented locker and operating panel share a recessed frame.
+  // The foot bears on the inspection ledge and the feed climbs into
+  // the cable tray at 3.76 m. Buttons remain below the reel header.
+  g.block(.222,1.961,0,.292,1.61,1.556,casing);
+  g.block(.073,1.967,0,.048,1.542,1.48,dark,gasket);
+  g.block(.045,2.148,-.201,.061,1.106,1.024,0xc63a27,enamel);
+  g.block(.045,1.393,-.201,.061,.354,1.024,0x9e291c,enamel);
+  g.block(.047,1.96,.528,.057,1.47,.388,0xd5d7c9,enamel);
+  g.block(.099,2.798,0,.27,.143,1.571,dark);
+  g.block(-.012,2.82,-.214,.114,.081,1.063,0xff3e20,stud);
+  g.block(.127,2.887,0,.435,.052,1.637,rail);
+  g.tube(.239,2.859,.239,3.794,.046,.046,rail,8,.548);
+  g.tube(.239,2.86,.239,3.794,.032,.032,dark,8,.405);
+  g.boss(.027,2.306,.527,.106,.029,dark,12);
+  g.boss(.002,2.306,.527,.079,.057,0xff381c,12,1,pilot);
+  // A glazed inspection opening, a wound canvas hose and its retainer.
+  const reel=(depth:number,r:number,c:number,finish=steel)=>g.boss(.017,2.063,-.324,r,depth,c,24,1,finish);
+  reel(.024,.301,0x711e17);
+  reel(.037,.279,0xadb3ae);
+  reel(.041,.256,0x323134);
+  g.closeOnly(56);
+  g.label(.01,2.539,-.214,.839,.199,plate.hydrant);
+  g.label(.01,1.667,-.218,.553,.109,plate.reel);
+  g.label(.014,2.522,.526,.328,.125,plate.emergency);
+  g.label(.01,2.246,.206,.111,.077,plate.pull);
+  reel(.052,.228,0xb6a682,winding);
+  reel(.069,.116,0x8d251a);
+  reel(.081,.049,0xbcc9c8);
+  for(const k of sides){
+    g.block(-.042,2.063+k*.12,-.324,.021,.149,.045,0x803228,enamel);
+    g.block(.011,2.135+k*.384,-.711,.075,.141,.058,rail);
+    g.block(.005,1.393,-.201+k*.439,.039,.081,.026,rail);
+    g.block(-.01,2.019+k*.112,.204,.054,.031,.052,rail);
   }
-  for (let i=0;i<4;i++) g.block(.004,1.371+.078*i,0,.047,.031,.57,0x561911,enamel);
-  g.block(.057,3.143,0,.199,.229,1.179,dark);
-  g.block(-.055,3.141,0,.065,.106,.84,0xff502a,stud);
-  g.block(.196,3.593,-.426,.107,.692,.104,casing);
-  g.block(.263,3.593,-.426,.197,.109,.251,rail);
+  // Return the handle to the folded steel, beside the retained nozzle.
+  g.block(-.009,2.019,.204,.048,.257,.118,0x481e16,gasket);
+  g.block(-.044,2.019,.204,.041,.239,.045,0xc8c6bd);
+  g.tube(-.016,1.868,-.016,2.29,.028,.018,dark,8,.047);
+  g.tube(-.016,1.84,-.016,1.964,.043,.037,0xba925a,8,.047);
+  g.block(.001,2.17,.047,.069,.048,.093,rail);
+  g.block(.001,1.888,.047,.069,.047,.113,rail);
+  for(let j=0;j<4;j++)g.block(.005,1.285+.069*j,-.201,.033,.024,.652,0x48201b,gasket);
+  // Call station. A domed pilot above the push button, a speaker grille
+  // and the two pin-tumbler locks all sit on the ivory equipment strip.
+  g.boss(.024,1.963,.527,.117,.033,0x8d9391,12);
+  g.boss(-.004,1.963,.527,.092,.023,dark,12);
+  g.boss(-.019,1.963,.527,.073,.03,0xdd2d1a,12);
+  for(let i=0;i<5;i++)g.block(.014,1.605+.034*i,.527,.022,.015,.201,0x384243,gasket);
+  for(const k of sides)g.boss(.023,1.346,.527+k*.089,.033,.025,0x505859,8);
+  g.label(.014,1.472,.527,.201,.069,plate.service);
+  for(const y of [3.035,3.563]) {
+    g.block(.304,y,.48,.118,.105,.327,casing);
+    g.block(.231,y,.48,.131,.054,.271,rail);
+    for(const k of sides)g.bolt(.174,y,.48+k*.106,.017,.02,0xbcc4be);
+  }
   return g;
 }
 

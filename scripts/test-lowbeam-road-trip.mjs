@@ -59,7 +59,8 @@ test('each side of the median reaches its 34 sites and routes to its own pump',(
       const j=new Journey(roads,road.id,newProfile());
       j.s=s;
       const pump=j.nearestPump();
-      assert.ok(stops.includes(pump)&&pump.kind==='fuel');
+      assert.ok((places.includes(pump)||returnPlaces.includes(pump))&&pump.kind==='fuel');
+      assert.equal(j.preview(pump).path.at(-1),pump.link);
       near(j.preview(pump).distance,Math.min(...stops.filter(p=>p.kind==='fuel').map(p=>j.preview(p).distance)));
     }
   }
@@ -312,7 +313,8 @@ test('backing into either rail removes normal speed without snapping the car str
   for(const car of [0,1,2])for(const side of [-1,1]){
     const trials=[];
     for(const v of [4.9,4.999,5.001,5.1]){
-      const d=drive(0,265,0,car,v);
+      // Use the solid rail past the two-way opening at 260–360 m.
+      const d=drive(0,420,0,car,v);
       d.reverse=true;d.yaw=side*.7;d.lateral=v*Math.sin(d.yaw);
       d.x=(side<0?d.leftLimit:d.rightLimit)-side*.001;
       d.step(idle());
@@ -332,9 +334,14 @@ test('a reversing car takes damage from closing speed at the rear bumper',()=>{
   for(const speed of [0,20]){
     const d=drive(0,265,-2.4,0,1);
     d.reverse=true;
-    const v={...d.vehicles[0],x:d.x,long:2.17,wide:.9,speed,brake:0};
+    // Drive.vehicles is populated at the start of a fixed step. Construct
+    // this contact from an actual motorist before the first tick.
+    const traffic=d.freeway.flow.nearby.find(car=>car.link===d.freeway.link);
+    assert.ok(traffic);
+    const v={...traffic,s:d.s-3.77,x:d.x,long:2.17,wide:.9,speed,brake:0};
     assert.ok(d.contact(v,-(2.17+2.1)+.5));
     assert.equal(d.speed,0);assert.equal(v.speed,0);
+    assert.equal(v.shove,0);
     assert.equal(d.impacts,speed?1:0);
     assert.equal(d.damage>0,speed>0);
   }
@@ -408,7 +415,7 @@ test('only the marked box accepts a stop and a local pump leaves the car where i
 
 test('shallow rail impulses change velocity before body angle in both directions',()=>{
   for(const car of [0,1,2])for(const side of [-1,1])for(const normal of [.2,2,3,4]){
-    const d=drive(0,290,0,car,74);
+    const d=drive(0,420,0,car,74);
     d.x=side*(d.rightLimit-.001);
     d.lateral=side*normal;d.yaw=-Math.asin(d.lateral/d.speed);
     d.gear=5;

@@ -1,5 +1,7 @@
-import { Form, concrete, steel, glass, stud, drain, caution, soffit as underside } from './stock.ts';
+import { Form, concrete, steel, glass, stud, drain, caution, soffit as underside,
+  casting, beam, saddle, channel, acoustic, gasket, lens, markerCase, rainCap } from './stock.ts';
 import { lampHeight, overhang, sides } from './plan.ts';
+import { plate } from './highway-plates.ts';
 
 const zinc=0x989fa4, rolled=0x798087, dark=0x42484b;
 const cast=0xb1aca1, curb=0x9b9992;
@@ -17,18 +19,20 @@ export function parapet(detail=2,median=false) {
     g.fold([[0,0],[.105,median?.686:1.026],[.48,.66],[.48,-1.08],[0,-1.25]],0x95938d,concrete);
     return g;
   }
-  g.fold([[0,0],[0,.2],[.126,.53],[.145,.666],[.48,.666],[.48,-.44],
-    [.32,-.48],[.32,-1.09],[0,-1.25]],cast,concrete);
+  g.fold([[0,0],[0,.2],[.126,.53],[.143,.646],[.158,.666],[.48,.666],[.48,-.44],
+    [.32,-.48],[.32,-1.09],[0,-1.25]],cast,casting);
+  if (detail===2) {
+    // A bullnose, a nearly flat grate bed and an upstand against the
+    // casting. Keep the full gutter inside the shoulder's white line.
+    g.fold([[-.255,-.004],[-.242,.017],[-.23,.022],[-.041,.025],[-.015,.042],[.004,.042]],curb,drain);
+    g.fold([[.477,.14],[.505,.147],[.505,.225],[.48,.232]],dark,steel);
+    g.fold([[.318,-.96],[.373,-.977],[.374,-1.04],[.32,-1.05]],rolled,steel);
+  }
   if (median) {
     // Two parallel concrete barriers already separate traffic. A
     // continuous rain cap keeps the far headlights in a low eye's
     // sightline between the posts. Leave the outboard guard intact.
-    g.fold([[.139,.629],[.139,.677],[.153,.686],[.48,.686],[.491,.675],[.491,.635]],zinc,steel);
-    if (detail===2) {
-      g.fold([[-.255,-.004],[-.234,.021],[-.068,.025],[.005,.038]],curb,drain);
-      g.fold([[.484,.14],[.505,.147],[.505,.225],[.48,.232]],dark,steel);
-      g.fold([[.324,-.96],[.373,-.977],[.374,-1.04],[.32,-1.05]],rolled,steel);
-    }
+    g.fold([[.142,.624],[.128,.631],[.133,.672],[.153,.686],[.48,.686],[.491,.675],[.491,.635]],zinc,rainCap);
     return g;
   }
   if (detail===1) {
@@ -36,21 +40,21 @@ export function parapet(detail=2,median=false) {
     g.fold([[.09,.959],[.09,1.05],[.18,1.05]],zinc,steel);
     return g;
   }
-  g.fold([[-.255,-.004],[-.234,.021],[-.068,.025],[.005,.038]],curb,drain);
-  g.fold([[.484,.14],[.505,.147],[.505,.225],[.48,.232]],dark,steel);
-  g.fold([[.324,-.96],[.373,-.977],[.374,-1.04],[.32,-1.05]],rolled,steel);
   // The two folds of the guard catch narrow, separate highlights.
-  g.fold([[.17,.687],[.094,.698],[.066,.744],[.106,.785],[.07,.845],
-    [.093,.893],[.174,.899],[.174,.687]],rolled,steel);
-  g.fold([[.187,.967],[.09,.97],[.082,1.032],[.102,1.053],[.192,1.053],[.187,.967]],zinc,steel);
+  g.fold([[.174,.687],[.094,.698],[.066,.736],[.066,.748],[.106,.785],[.07,.838],
+    [.07,.852],[.093,.893],[.174,.899],[.174,.687]],0x98a2a5,beam);
+  g.fold([[.187,.967],[.092,.97],[.081,.983],[.082,1.032],[.102,1.053],[.192,1.053],[.187,.967]],zinc,beam);
   return g;
 }
 
 export function shoe() {
   const g=new Form();
-  g.block(.219,.688,0,.206,.052,.272,dark);
-  g.block(.217,.864,0,.094,.374,.115,rolled);
-  g.boss(.112,.785,0,.033,.049,0xced2cd);
+  g.followEdge='station';
+  // A narrow channel leaves the outside 220 mm of the shelf available
+  // for the column. The folds at the foot bear on the concrete.
+  g.block(.201,.678,0,.117,.032,.316,0x56616a);
+  g.block(.206,.863,0,.077,.356,.105,rolled);
+  g.bolt(.114,.785,0,.022,.032,0x858e90);
   return g;
 }
 
@@ -58,35 +62,47 @@ export function shoe() {
 // saddle and the cap is visible through the open slot from the back.
 export function splice() {
   const g=new Form();
+  g.followEdge='station';
   const profile=[[.166,.698],[.148,.681],[.079,.689],[.048,.744],[.084,.786],
     [.051,.844],[.082,.907],[.167,.912],[.172,.884]];
   for (let i=1;i<profile.length;i++) {
     const [x,h]=profile[i-1], [X,H]=profile[i];
-    g.quad([x,h,-.166],[X,H,-.166],[X,H,.166],[x,h,.166],0xb5bfc3,steel);
+    g.quad([x,h,-.166],[X,H,-.166],[X,H,.166],[x,h,.166],0xadb8bc,saddle);
     for (const k of sides) {
       const z=k*.166;
       g.quad([x,h,z],[X,H,z],[X+.024,H,z],[x+.024,h,z],dark,steel);
     }
   }
-  g.block(.133,1.004,0,.137,.104,.184,0x485057);
-  g.block(.069,1.006,0,.027,.085,.147,zinc);
+  g.block(.133,1.004,0,.137,.108,.202,0x272d32,gasket);
+  g.prism([[.071,.959],[.051,.969],[.051,1.032],[.071,1.057],[.118,1.057],[.118,.959]],-.086,.086,zinc,saddle);
+  g.closeOnly(34);
+  g.bolt(.054,1.006,0,.022,.02,0x69777a);
+  g.bolt(.092,.785,0,.021,.036,0x626c70);
   for (const k of sides) {
-    g.boss(.069,.737,.104*k,.025,.037,0x778186);
-    g.boss(.073,.856,.104*k,.025,.037,0x778186);
+    const z=.102*k;
+    g.bolt(.07,.741,z,.023,.044,0x879296);
+    g.bolt(.071,.849,z,.023,.042,0x879296);
+    // A pair of triangular buttresses at the back of the clamp.
+    g.quad([.186,.693,k*.13],[.186,.73,k*.13],[.186,.869,k*.05],[.186,.693,k*.05],zinc,steel);
+    g.quad([.186,.73,k*.13],[.216,.73,k*.13],[.216,.869,k*.05],[.186,.869,k*.05],rolled,steel);
+    g.quad([.216,.693,k*.13],[.216,.73,k*.13],[.216,.869,k*.05],[.216,.693,k*.05],rolled,steel);
+    g.nut(.235,.694,k*.106,.018);
   }
   return g;
 }
 
 export function delineator() {
   const g=new Form();
-  g.block(.058,.549,0,.179,.156,.132,0x3a4144);
+  g.followEdge='station';
+  g.prism([[-.033,.618],[-.026,.49],[-.009,.473],[.145,.473],[.148,.621]],
+    -.066,.066,0x46515a,markerCase);
   // Rolled hood above two recessed lenses. The inboard metal cheek
   // shields the reflector from spray without hiding it in the mirrors.
-  g.block(.059,.629,0,.201,.029,.189,rolled);
+  g.prism([[-.044,.606],[-.044,.628],[-.027,.641],[.155,.641],[.155,.619]],-.096,.096,rolled);
   for (const k of sides) {
-    const z=k*.069;
-    g.quad([-.015,.596,z],[.09,.596,z],[.09,.617,k*.079],[-.015,.617,k*.079],dark,steel);
-    g.quad([-.015,.506,z],[.09,.506,z],[.09,.596,z],[-.015,.596,z],k<0?0xffb250:0xf46e36,stud);
+    const z=k*.073;
+    g.quad([-.021,.598,z],[.096,.598,z],[.096,.617,k*.066],[-.021,.617,k*.066],dark,steel);
+    g.quad([-.021,.497,z],[.096,.497,z],[.096,.598,z],[-.021,.598,z],k<0?0xffb250:0xf46e36,lens);
   }
   return g;
 }
@@ -95,8 +111,16 @@ export function delineator() {
 // hatch occupy the other side of the cornice.
 export function screenPost() {
   const g=new Form();
-  g.block(.111,1.778,0,.091,1.464,.112,rolled);
-  g.block(.068,1.807,0,.024,1.397,.143,zinc);
+  // A captured mesh edge between the flanges of a rolled I-post. The
+  // socket at the bottom wraps the cap, the top folds over the rail.
+  g.block(.112,1.783,0,.11,1.469,.026,dark);
+  for (const k of sides) {
+    const x=.113+k*.052,a=x+k*.018;
+    g.quad([a,1.046,-.073],[a,2.518,-.073],[a,2.518,.073],[a,1.046,.073],zinc,channel);
+    g.quad([x,1.046,-.073],[x,2.518,-.073],[x,2.518,.073],[x,1.046,.073],rolled,steel);
+    for(const z of [-.073,.073])g.quad([x,1.046,z],[x,2.518,z],[a,2.518,z],[a,1.046,z],rolled,steel);
+    g.quad([x,2.518,-.073],[x,2.518,.073],[a,2.518,.073],[a,2.518,-.073],zinc,steel);
+  }
   return g;
 }
 export function screenHead() {
@@ -117,7 +141,7 @@ export function baffle() {
   const g=new Form();
   for (let i=0;i<3;i++) {
     const y=1.097+i*.209;
-    g.fold([[.098,y],[.043,y+.043],[.073,y+.186],[.098,y+.209]],0x7c888a,steel);
+    g.fold([[.098,y],[.043,y+.043],[.073,y+.186],[.098,y+.209]],0x939b99,acoustic);
   }
   g.section(.094,1.728,.103,.033,rolled);
   return g;
@@ -147,21 +171,37 @@ export function lantern(simple=false) {
   } else {
     // The door side is inboard. The arm slews from the tapered pole onto
     // the spigot behind the luminaire, with a diagonal web below the elbow.
-    g.block(.319,.713,0,.28,.098,.394,dark);
-    g.tube(.319,.727,.319,1.442,.151,.132,rolled);
-    g.block(.176,1.173,0,.033,.316,.113,0x454c50);
-    g.tube(.319,1.42,.319,7.54,.102,.068,zinc);
+    g.followEdge='mast';
+    const foot=.366;
+    g.block(foot,.682,0,.204,.04,.439,0x31363a,gasket);
+    g.prism([[.264,.697],[.264,.727],[.278,.737],[.454,.737],[.468,.727],[.468,.697]],-.213,.213,rolled);
+    g.tube(foot,.724,foot,1.416,.106,.101,rolled,10);
+    g.tube(foot,1.382,foot,1.443,.113,.082,zinc,10);
+    g.tube(foot,1.398,.319,7.54,.09,.068,zinc,10);
     g.tube(.319,7.49,.204,7.810,.076,.073,zinc);
     g.tube(.213,7.78,-.105,8.109,.073,.069,zinc);
     g.tube(-.074,8.087,-.515,8.222,.071,.066,zinc);
     g.tube(.315,7.15,-.324,8.138,.035,.033,rolled,6);
     g.block(x+.386,h+.156,0,.43,.186,.272,dark);
-    g.block(x,h+.125,0,1.151,.138,.494,rolled);
-    g.block(x,h+.196,0,.934,.042,.361,zinc);
-    g.block(x,h+.057,0,1.087,.062,.464,0x292d32);
-    for (const k of sides) g.block(x+k*.526,h+.054,0,.046,.083,.483,zinc);
+    g.prism([[x-.601,h+.068],[x-.572,h+.15],[x-.446,h+.229],
+      [x+.391,h+.229],[x+.58,h+.177],[x+.58,h+.068]],-.243,.243,rolled);
+    g.block(x,h+.055,0,1.117,.054,.461,0x272d32,gasket);
+    for(const k of sides)g.block(x+k*.236,h+.008,0,.437,.069,.341,0xffffff,glass);
+    g.closeOnly(51);
+    for (const k of sides) {
+      const end=x+k*.513;
+      g.prism([[end-.038,h+.074],[end+.038,h+.074],[end+.024,h-.025],[end-.024,h-.025]],-.237,.237,zinc);
+      g.prism([[.311,.734],[.366,.846],[.421,.734]],k*.081,k*.115,zinc);
+      for(const u of sides)g.nut(foot+u*.072,.736,k*.164,.021);
+    }
+    g.block(x,h+.017,0,.05,.11,.391,dark);
+    g.block(.273,1.173,0,.041,.337,.128,0x272c30,gasket);
+    g.block(.254,1.173,0,.019,.309,.113,0x788388);
+    g.bolt(.248,1.289,0,.014,.011,0x404648);
+    g.bolt(.248,1.053,0,.014,.011,0x404648);
+    g.label(.24,1.224,0,.092,.065,plate.electric);
+    g.label(.24,1.121,0,.094,.041,plate.service);
   }
-  g.block(x,h+.008,0,.957,.069,.333,0xffffff,glass);
   return g;
 }
 

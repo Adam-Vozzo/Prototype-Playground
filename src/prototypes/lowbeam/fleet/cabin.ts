@@ -1,6 +1,7 @@
 import { coat, Panels, up, side, end, sides, unit, mix, down, type Finish, type Point } from './mesh';
 import { cabTile, vanTile } from './atlas';
 import type { Shape } from './dimensions';
+import { greenhouse } from './greenhouse';
 
 type Skin = (u:number,v:number)=>Point;
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
@@ -102,6 +103,7 @@ const rests:Point[]=[
 ];
 
 export function cabin(m:Panels,s:Shape) {
+  if(m.near)return greenhouse(m,s,rests[s.kind]);
   const glazing:Finish=[...coat.windows,rests[s.kind]];
   const van=s.kind===4,truck=s.kind===5;
   const {w,waist,height,inset,screen,brow,crown,hatch}=s;

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { allLinks, backStation, reverseId } from '../layout/index.ts';
+import { spur } from '../spur.ts';
+import { returns, shared } from '../layout/returns.ts';
 import type { Span } from './paving.ts';
 import { fuelSite, placeSite } from '../service-sites.ts';
 import { divider, industrial, plan, roofLights } from './plan.ts';
@@ -31,7 +33,7 @@ export function regions() {
     const median=!inside&&!span.indoor&&link.half(mid)>4.79&&
       Math.abs(link.at(mid).y-other.at(backStation(link,mid)).y)<1.25;
     const fence=span.station!==undefined||screen?-1:0;
-    const tile={...span,centre,radius:.5*(b-a)+(span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,median,endOfFence:true};
+    const tile={...span,opening:shared(link.id,mid),centre,radius:.5*(b-a)+(span.bay&&placeSite(link.id)?.kind==='rest'?44:span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,median,endOfFence:true};
     if (previousTile?.link===link && previousTile.fence===fence) previousTile.endOfFence=false;
     previousTile=tile;
     const list=bins.get(id);
@@ -44,18 +46,25 @@ export function regions() {
     // Split at their exact easing limits, even when both are in one run.
     const aprons=[];
     if (site) aprons.push({s:site.s,reach:160,lead:52,tail:52,bay:false});
-    if (stop) aprons.push({s:stop.s,reach:116,lead:48,tail:49,bay:true});
+    const gate=link.id===spur.from;
+    if (stop) aprons.push({s:stop.s,reach:116,lead:48,tail:gate?70:49,bay:true});
     aprons.sort((a,b)=>a.s-b.s);
     for (const {start,end,indoor} of runs) {
       const from=entry&&start===0 ? divider : start;
       const to=exit&&end===link.length ? link.length-divider : end;
       if (from>start) add({link,a:start,b:from,steps:20,indoor});
       function strip(lo:number,hi:number,station?:number,bay=false) {
-        const n=Math.ceil((hi-lo)/(station!==undefined?36:indoor?64:96));
-        for (let j=0;j<n;j++) {
-          const a=lo+(hi-lo)*j/n, b=j===n-1?hi:lo+(hi-lo)*(j+1)/n;
-          const steps=station!==undefined?14:Math.min(32,Math.ceil((b-a)/(indoor?2:3)));
-          add({link,a,b,indoor,steps,station,bay});
+        const cuts=returns[link.id].flatMap(cut=>[cut.start,cut.end]);
+        if(gate)cuts.push(spur.station-spur.half,spur.station+spur.half);
+        for(const at of cuts.sort((x,y)=>x-y))if(at>lo&&at<hi){piece(lo,at);lo=at;}
+        piece(lo,hi);
+        function piece(lo:number,hi:number){
+          const n=Math.ceil((hi-lo)/(station!==undefined?36:indoor?64:96));
+          for (let j=0;j<n;j++) {
+            const a=lo+(hi-lo)*j/n, b=j===n-1?hi:lo+(hi-lo)*(j+1)/n;
+            const steps=station!==undefined?14:Math.min(32,Math.ceil((b-a)/(indoor?2:3)));
+            add({link,a,b,indoor,steps,station,bay});
+          }
         }
       }
       let cursor=from;
@@ -70,8 +79,8 @@ export function regions() {
           strip(s-roofLights.reach,s+roofLights.reach,s,true);
           strip(s+roofLights.reach,s+tail,s,true);
         } else strip(s-lead,s+tail,s,bay);
-        strip(s+tail,s+reach,s,bay);
-        cursor=s+reach;
+        cursor=s+(gate&&bay?138:reach);
+        strip(s+tail,cursor,s,bay);
       }
       strip(cursor,to);
       if (to<end) add({link,a:to,b:end,steps:20,indoor});

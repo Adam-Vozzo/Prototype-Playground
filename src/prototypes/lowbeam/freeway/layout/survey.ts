@@ -176,7 +176,11 @@ export const roads: Road[] = [
   { from: [hotelJoin, 0, 215], to: [hotelFork, 0, 230], name: 'Promenade', code: 'E3', district: 'Glass Mile' },
   { from: [islandFork, 1, 290, 410], to: [dockJoin, 1, 335], name: 'Island Tunnel', code: 'E9', district: 'Glass Mile',
     via: [[1970, -55, 1020], [2150, -1250, 790], [2390, -2110, 470]],
-    hills: [[1300, 7], [2570, 26]], tunnel: [425, 1570] },
+    // Stay high through the fork. The descending lanes meet before the
+    // south ventilation plant. Mean sea level is -8 m. At the sump the
+    // asphalt is 14 m below that, with 6.47 m of cover above the crown.
+    hills: [[482, 5.0, .19], [1026, -22, .15], [1118, -21.73],
+      [1662, 2.2, .16], [2570, 26]], tunnel: [690, 1484] },
   { from: [islandFork, -1, 265, 200], to: [crownJoin, 1, 245, 189], name: 'Crown Ramp', code: 'J3', district: 'North Quay',
     via: [[895, 260, 370], [575, -130, 360], [70, -290, 470], [-150, -620, 213]],
     hills: [[660, 13], [1460, 38]] },

@@ -1,3 +1,4 @@
+import { spur } from '../freeway/spur.ts';
 import { Vector3 } from 'three';
 import type { Drive } from '../drive.ts';
 import type { Link } from '../freeway/layout/index.ts';
@@ -14,6 +15,8 @@ function survey(nav:Navigation){
   // A sparse list lets the chart index these links without renumbering.
   const reachable:Link[]=[];
   const side=new Set([nav.link.id]);
+  if(nav.links[spur.road])side.add(spur.road);
+  if(nav.link.id===spur.road)side.add(spur.from);
   for(const id of side){
     const road=nav.links[id];
     reachable[id]=road;
@@ -41,7 +44,7 @@ function survey(nav:Navigation){
   // the actual lateral offset. Reuse the same directory in either view.
   let street:ReturnType<typeof chart>|undefined;
   function draw(c:Ink,nav:Navigation,position:Vector3,scale:number){
-    const plan=scale>.5?(street??=chart(nav.links,[])):active;
+    const plan=scale>.5||nav.steps?.some(s=>s.turn)?(street??=chart(nav.links,[])):active;
     plan.draw(c,nav,position,scale);
   }
   return {links:nav.links,places:nav.places,directory,draw};
@@ -133,14 +136,19 @@ const purpose={garage:'GARAGE',meet:'CAR MEET',sprint:'SPRINT',toll:'TOLL GATE',
 function location(c:Ink,d:Drive,nav:Navigation|undefined,units:number,tiny:boolean,
     stop?:ReturnType<typeof approach>,detail?:ReturnType<typeof drawApproach>){
   const code=nav?.link.code??(d.rally?'NP':'Q6');
-  const name=nav?.link.district??d.road.district(d.s);
+  const name=nav?.link.id===spur.road?d.road.district(d.s):nav?.link.district??d.road.district(d.s);
   const gps=nav?.target,subject=gps??stop?.place,y=subject?41:60;
+  const turn=nav?.steps?.[0];
+  const crossing=turn?.turn?Math.max(0,turn.to-nav!.s):Infinity;
+  const nami=nav?.steps?.[1]?.link===spur.road;
+  const clue=nami&&spur.station-nav!.s<440?'↖ TERN PA  '+range(Math.max(0,spur.station-nav!.s),units)
+    :nav?.link.id===spur.road?(turn?.to===0?'↓ DOWNHILL':undefined):crossing<440?'↷ U-TURN  '+range(crossing,units):d.roadSpeed< -1&&!d.reverse?'ONCOMING':undefined;
   const title=subject?.name===name?purpose[subject.kind]:name.toUpperCase();
   c.fillStyle='#04101af7';c.fillRect(-86,y-16,172,81-y);
   line(c,-86,y-16,86,y-16,1.2,'#638692');
   panel(c,-83,y-14,34,17,2,'#1b4e4d');
   label(c,code,-66,y,14.8,mint,'center',29,.09);
-  label(c,detail?.cue??title,-44,y,tiny?16:14.5,detail?sodium:paper,'left',126,.09);
+  label(c,detail?.cue??clue??title,-44,y,tiny?16:14.5,detail||clue?sodium:paper,'left',126,.09);
   if(nav&&subject){
     const nearby=stop&&stop.place.id===subject.id&&(!gps||nav.path.length===1||d.reverse);
     const metres=nearby?Math.abs(stop.ahead):nav.remaining;
@@ -252,8 +260,11 @@ export function createMap(){
           u+=reach*dx;v+=reach*dy;
           if(same||current){
             u=clamp(u,-85+room,85-room);v=clamp(v,-79+room,lower-room);
-            if(v-room < -43&&u+room>23)v=-42+room;
-            if(same&&Math.abs(v-offset)<room+13)u=Math.min(-room-16,u);
+            // Lead gently round the receiver and driver, without a
+            // threshold that can throw a pin across the glass in one tick.
+            const corner=clamp((u+room-4)/19);
+            v+=Math.max(0,-42+room-v)*corner;
+            if(same)u-=Math.max(0,u+room+16)*clamp((room+31-Math.abs(v-offset))/18);
           }
           if(Math.abs(u)+room>86||v-room < -80||v+room>lower||
             (v-room < -43&&u+room>23)||Math.hypot(u,v-offset)<room+12)continue;

@@ -1,3 +1,4 @@
+import { lowBeams } from './low-beams.ts';
 import * as T from 'three';
 import type { FleetCar } from '../../fleet/index.ts';
 import { shapes } from '../../fleet/dimensions.ts';
@@ -13,6 +14,7 @@ const capacity=6;
 export function tailLights() {
   const positions=Array.from({length:capacity},()=>new T.Vector4());
   const directions=Array.from({length:capacity},()=>new T.Vector4());
+  const fronts=lowBeams();
   const distances=new Float32Array(capacity);
   const count={value:0};
   const eye=new T.Vector3();
@@ -22,9 +24,11 @@ export function tailLights() {
     count.value=0;
     limit=quality===0?3:capacity;
     eye.copy(camera.position);
+    fronts.begin(camera,quality);
   }
 
   function setFleet(fleet:readonly FleetCar[]) {
+    fronts.setFleet(fleet);
     let n=0;
     for (const car of fleet) {
       const e=car.matrix.elements,rearZ=rear[car.kind];
@@ -46,7 +50,7 @@ export function tailLights() {
     }
     count.value=n;
   }
-  return {begin,setFleet,uniforms:{tails:{value:positions},back:{value:directions},tailCount:count}};
+  return {begin,setFleet,uniforms:{...fronts.uniforms,tails:{value:positions},back:{value:directions},tailCount:count}};
 }
 
 export const tailShader=/* glsl */`
@@ -54,8 +58,7 @@ uniform vec4 tails[${capacity}],back[${capacity}];
 uniform int tailCount;
 float spill(vec3 p,float water,float fleck,float chip){
   float sum=0.;
-  for(int i=0;i<${capacity};i++){
-    if(i>=tailCount) break;
+  for(int i=0;i<tailCount;i++){
     vec3 offset=p-tails[i].xyz;
     // The two roads of a stacked crossing can have identical xz.
     if(abs(offset.y)>1.1 || dot(offset,offset)>81.) continue;

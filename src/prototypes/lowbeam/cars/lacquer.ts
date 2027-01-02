@@ -1,19 +1,33 @@
 import type { MeshPhysicalMaterial } from 'three'
 
-// A microflake is far smaller than one texel. Its local population varies in
-// the alpha channel of the bead normal, returning to .5 through the mip chain.
-// Take this sample once. The clear resin sees water, the pigment underneath
-// changes the breadth and strength of the softer, coloured reflection.
-export const basecoat=/* glsl */`
+// Stationary drops collect on horizontal panels. On upright panels a
+// minority drain in longer tracks, down the metric V axis. Keep both
+// samples attached to the leaf when the door swings or the bonnet opens.
+const water=/* glsl */`
   vec4 finishTexel=texture2D(clearcoatNormalMap,vClearcoatNormalMapUv);
-  float factory=(1.-max(abraded,vinyl))*(1.-grime);
-  float grain=(finishTexel.a-.5)*factory;
-  roughnessFactor+=grain*.073;
   vec3 drop=finishTexel.xyz*2.-1.;
   // Mips average unit vectors. Missing length is unresolved bead relief.
   // Broaden the highlight there instead of flashing on a single pixel.
   float variance=max(0.,1.-dot(drop,drop))*pow2(clearcoatNormalScale.x);
-  drop.xy*=clearcoatNormalScale;
+  float upright=1.-smoothstep(.39,.94,abs(dot(normal,viewMatrix[1].xyz)));
+  float reach=1.-smoothstep(2.41,5.16,length(vViewPosition));
+  vec2 drainUv=vClearcoatNormalMapUv*vec2(.72,.149)+vec2(.369,.231);
+  vec4 drain=texture2D(clearcoatNormalMap,drainUv);
+  vec2 track=(2.*drain.xy-1.)*vec2(.43,.087);
+  drop.xy=(drop.xy*(1.-.32*upright)+track*upright*reach)*clearcoatNormalScale;
+`
+
+// Metallic flakes are smaller than a texel. Their average population is
+// stored in the alpha of the water normal and converges to .5 in the mips.
+export const basecoat=/* glsl */`
+  ${water}
+  float factory=(1.-max(abraded,vinyl))*(1.-grime);
+  float grain=(finishTexel.a-.5)*factory;
+  float peel=(drain.a-.5)*factory*reach;
+  // The slight waviness of a sprayed finish only disturbs the top film.
+  // A vinyl patch, bare steel or a repaired scuff has a different surface.
+  drop.xy+=vec2(grain+.56*peel,peel-.41*grain)*(.014-.012*clearcoatNormalScale.x);
+  roughnessFactor+=grain*.092+peel*.027;
   clearcoatNormal=normalize(tbn2*drop);
 `
 
@@ -22,9 +36,26 @@ export const pearl=/* glsl */`
   // and adhesive graphics keep their own reflectance.
   float oblique=1.-abs(dot(normal,normalize(vViewPosition)));
   float flop=factory*oblique*oblique;
-  material.specularColorBlended*=1.+grain*.41;
-  material.specularColorBlended+=vec3(.026,.033,.038)*flop;
-  material.clearcoatRoughness+=min(.092,dot(drop.xy,drop.xy)*.47+variance*1.35);
+  material.specularColorBlended*=1.+grain*.62+peel*.08;
+  material.specularColorBlended+=vec3(.031,.038,.047)*flop;
+  material.diffuseContribution*=1.-.287*flop;
+  material.clearcoatRoughness+=min(.088,dot(drop.xy,drop.xy)*.41+variance*1.14);
+`
+
+// The spoiler casts a broad soft occlusion on the deck and a tighter
+// one at each rubber mount. Measure it in the same panel coordinates as
+// the livery. The uniform is zero on a flush lip or touring ducktail.
+export const aeroContact=/* glsl */`
+  if(pedestal.x>0. && panelMetres.z>pedestal.y-.38) {
+    vec2 leg=abs(vec2(abs(panelMetres.x),panelMetres.z)-pedestal.xy);
+    float dz=pedestal.w>.07?.145:.081;
+    vec2 delta=max(vec2(0.),leg-vec2(pedestal.w,dz));
+    float contact=1.-smoothstep(0.,.086,length(delta));
+    float top=1.-smoothstep(.031,.104,abs(panelMetres.y-pedestal.z));
+    float span=1.-smoothstep(.651,.871,abs(panelMetres.x));
+    float shade=span*(1.-smoothstep(.065,.307,abs(panelMetres.z-pedestal.y-.066)));
+    outgoingLight*=1.-top*(.504*contact+.278*shade);
+  }
 `
 
 // A dotted ceramic border covers the bonded edge of laminated windscreens.
@@ -61,16 +92,21 @@ export function laminated(glass:MeshPhysicalMaterial) {
   glass.onBeforeCompile=(shader,renderer)=>{
     previous.call(glass,shader,renderer)
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',laminate)
+      .replace('#include <clearcoat_normal_fragment_maps>',`
+        ${water}
+        clearcoatNormal=normalize(tbn2*drop);
+      `)
       .replace('#include <lights_physical_fragment>',`
         #include <lights_physical_fragment>
         // More cabin at normal incidence, long dark reflections toward the
         // pillars. Do not turn a pair of near-parallel panes into a mirror.
         float glancing=1.-abs(dot(normal,normalize(vViewPosition)));
-        float tint=opacity-.15+.32*glancing*glancing+.087*upper;
+        float tint=opacity-.192+.43*glancing*glancing+.11*upper;
         // Untinted headlamp covers share the same rain and reflected lamps.
-        tint=mix(tint,.152+.39*glancing*glancing,cover);
+        tint=mix(tint,.116+.45*glancing*glancing,cover);
         diffuseColor.a=mix(min(.84,tint),.991,enamel);
         material.roughness+=.072*enamel;
+        material.clearcoatRoughness+=min(.061,variance*1.28);
       `)
   }
 }

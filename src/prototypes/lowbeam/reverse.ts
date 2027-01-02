@@ -16,7 +16,7 @@ export function direction(d:Drive,input:Control,dt:number){
   d.reverse=!d.reverse;
   d.speed=d.lateral=d.yawRate=d.acceleration=d.gas=d.brake=d.push=0;
   d.gear=1;d.shift=.13;d.launch=0;
-  d.frontSlip=d.rearSlip=d.selector=0;
+  d.frontSlip=d.rearSlip=d.selector=d.tyreDrift=0;
   d.onCue('shift',.48,0);
 }
 
@@ -33,7 +33,7 @@ export function backUp(d:Drive,input:Control,dt:number){
   const service=roadGrip(d.car,d.profile.upgrades[1],wet)*holding;
   const drive=d.gas*(1-holding)*(limp?1.14:3.64)*(1-clamp(d.shift*8));
   const resistance=.26+speed*.064+(1-d.gas)*.84;
-  const change=drive+9.81*frame.f.y-resistance-service;
+  const change=drive+9.81*frame.f.y*(d.freeway?Math.cos(d.yaw):1)-resistance-service;
   d.speed=clamp(speed+dt*change,0,limit);
   const travel=-(speed+d.speed)*dt*.5;
   const beta=Math.atan(body.rearZ*lock/base);
@@ -50,9 +50,10 @@ export function backUp(d:Drive,input:Control,dt:number){
   if(ds){
     d.x+=travel*Math.sin(mid-.5*bend);
     d.s+=ds;
-    d.yaw=clamp(bend-heading,-.97,.97);
+    d.yaw=d.freeway?bend-heading:clamp(bend-heading,-.97,.97);
   }
   d.yawRate=d.speed?-d.speed*Math.cos(beta)*lock/base:0;
+  d.tyreDrift=d.speed?beta:0;
   d.lateral=-d.speed*Math.sin(beta-d.yaw);
   d.acceleration=damp(d.acceleration,(speed-d.speed)/dt,12,dt);
   d.rollRate=d.pitchRate=0;
@@ -61,7 +62,8 @@ export function backUp(d:Drive,input:Control,dt:number){
   d.slide=d.push=0;d.grip=1;
   d.heat=Math.max(0,d.heat-dt*.115);
   d.angles.rearRolling=1-d.handbrake;
-  if(ds)d.angles.step(d.car,dt,travel/dt,d.steer*.33);
+  if(d.freeway)d.angles.advance(travel*Math.cos(beta)/body.tyreRadius,lock,base,runningGear[d.car].halfTrack);
+  else if(ds)d.angles.step(d.car,dt,travel/dt,d.rack);
   d.rotors.step(d.car,dt,-travel/dt,service,d.handbrake,wet);
   return ds;
 }

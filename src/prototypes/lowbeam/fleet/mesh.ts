@@ -23,6 +23,7 @@ export const surface = {
   enamel: 0, plain: 1, glass: 2, metal: 3, print: 4, wheel: 5,
   tail: 6, stop: 7, beam: 8, amber: 9, marker: 10, lantern: 11, plate: 12,
   corrugated: 13, checker: 14, lampPrint: 15, turn: 16, cluster: 17,
+  alloy: 18, // Rotating metal. The wheel hub's local (y,z) is carried in UV.
 } as const;
 
 // Tint, surface code and gloss. Glass reuses the three tint channels for
@@ -105,8 +106,17 @@ function weld(vertices:Float32Array,indices:number[]) {
 }
 
 export class Panels {
-  private vertices: number[] = [];
+  readonly near:boolean;
+  private vertices: Float32Array;
+  private used=0;
   private indices: number[] = [];
+
+  constructor(near = false) {
+    // Write directly into the eventual float layout. A close shell has about
+    // 60k corners before welding, so growing a JS array per model is expensive.
+    this.near=near;
+    this.vertices=new Float32Array((near?65536:12288)*stride);
+  }
 
   // Corners run around the surface. 'out' picks winding, including for mirrored panels.
   patch(a: Point, b: Point, c: Point, d: Point, f: Finish, out: Point,
@@ -132,7 +142,13 @@ export class Panels {
       tint = new THREE.Color(f[0]);
       tintCache.set(f[0], tint);
     }
-    const first = this.vertices.length / stride;
+    const first = this.used / stride;
+    if(this.used+4*stride>this.vertices.length){
+      const expanded=new Float32Array(this.vertices.length*2);
+      expanded.set(this.vertices);
+      this.vertices=expanded;
+    }
+    const buffer=this.vertices;
     const mapped = f[1]>=surface.glass && f[1]!==surface.metal && f[1]!==surface.corrugated &&
       f[1]!==surface.checker && f[1]!==surface.lantern;
     const tintR=f[3]?.[0]??tint.r, tintG=f[3]?.[1]??tint.g, tintB=f[3]?.[2]??tint.b;
@@ -141,10 +157,14 @@ export class Panels {
       if((i===1&&!abc)||(i===3&&!acd)) continue;
       const p = points[i];
       const n = normals?.[i];
-      this.vertices.push(p[0],p[1],p[2],n?.[0] ?? faceNormal.x,n?.[1] ?? faceNormal.y,n?.[2] ?? faceNormal.z,
-        tintR,tintG,tintB,f[1],f[2],
-        mapped ? uv?.[i][0] ?? (i===1||i===2 ? rect[2] : rect[0]) : 0,
-        mapped ? uv?.[i][1] ?? (i<2 ? rect[1] : rect[3]) : 0);
+      const j=this.used;
+      buffer[j]=p[0];buffer[j+1]=p[1];buffer[j+2]=p[2];
+      buffer[j+3]=n?.[0]??faceNormal.x;buffer[j+4]=n?.[1]??faceNormal.y;buffer[j+5]=n?.[2]??faceNormal.z;
+      buffer[j+6]=tintR;buffer[j+7]=tintG;buffer[j+8]=tintB;
+      buffer[j+9]=f[1];buffer[j+10]=f[2];
+      buffer[j+11]=mapped?uv?.[i][0]??(i===1||i===2?rect[2]:rect[0]):0;
+      buffer[j+12]=mapped?uv?.[i][1]??(i<2?rect[1]:rect[3]):0;
+      this.used+=stride;
     }
     if (flip) {
       this.indices.push(first,first+2,first+1);
@@ -208,7 +228,7 @@ export class Panels {
 
   build() {
     const g = new THREE.BufferGeometry();
-    const data = new THREE.InterleavedBuffer(weld(new Float32Array(this.vertices),this.indices),stride);
+    const data = new THREE.InterleavedBuffer(weld(this.vertices.subarray(0,this.used),this.indices),stride);
     g.setAttribute('position', new THREE.InterleavedBufferAttribute(data,3,0));
     g.setAttribute('normal', new THREE.InterleavedBufferAttribute(data,3,3));
     g.setAttribute('finish', new THREE.InterleavedBufferAttribute(data,4,6));

@@ -2,11 +2,13 @@ import * as T from 'three';
 import { models } from '../../chassis.ts';
 import { allLinks } from '../layout/index.ts';
 import { placeSites, type Roadside } from '../service-sites.ts';
-import { Kit } from '../stations/stock.ts';
+import { Shop } from './profiles.ts';
+import { bake, fittings } from './light.ts';
+import { wearMap } from './wear.ts';
 import type { FreewayLayer } from '../view.ts';
 import { workshop } from '../visit.ts';
 import { hall } from './hall.ts';
-import { equipment } from './equipment.ts';
+import { closeWork, equipment } from './equipment.ts';
 import { paint } from './print.ts';
 import { curtains, middle, rig } from './shutter.ts';
 import { fragmentShader, vertexShader } from './finish.ts';
@@ -15,7 +17,7 @@ import { apron, windowLight } from './spill.ts';
 // X is station relative to the middle of the stop, +Z faces the road.
 // Keep paint, indices and UVs common. Each deck has its own vertical curve
 // and live door positions, so it needs an independent position attribute.
-function install(site:Roadside,stock:ReturnType<Kit['buffers']>,joints:ReturnType<typeof curtains>,rest:Float32Array) {
+function install(site:Roadside,stock:ReturnType<Shop['buffers']>,joints:ReturnType<typeof curtains>,rest:Float32Array) {
   const road=allLinks[site.link],s=site.s,{f,u,r}=road.frame(s);
   const base=road.at(s,middle),p=new T.Vector3();
   const geometry=stock.make();
@@ -26,6 +28,7 @@ function install(site:Roadside,stock:ReturnType<Kit['buffers']>,joints:ReturnTyp
     position.setXYZ(i,p.dot(f),p.dot(u),p.dot(r));
   }
   geometry.setAttribute('position',position);
+  geometry.setAttribute('survey',source);
   const wind=rig(joints,rest,position,road,s);
   wind(0);
   geometry.computeBoundingSphere();
@@ -34,7 +37,7 @@ function install(site:Roadside,stock:ReturnType<Kit['buffers']>,joints:ReturnTyp
 }
 
 function* build(){
-  const f=new Kit();
+  const f=new Shop();
   const joints=curtains(f);
   const rest=new Float32Array(f.xyz);
   yield;
@@ -42,25 +45,36 @@ function* build(){
   const far=f.indices.length;
   yield;
   hall(f,true);
+  const start=f.indices.length;
   equipment(f);
   yield;
-  const sheet=paint(f,far);
+  const mid=f.indices.length;
+  closeWork(f);
   yield;
+  const relief=yield* bake(f,start);
+  const wear=wearMap();
+  yield;
+  // The low-resolution wall strip needs the cases, not individual tools.
+  const sheet=paint(f,far,mid);
+  yield;
+  const profile=f.profiles();
   const stock=f.buffers(far);
   const rooms:ReturnType<typeof install>[]=[];
   for(const site of placeSites){
     if(site.kind!=='garage')continue;
-    rooms.push(install(site,stock,joints,rest));
+    const room=install(site,stock,joints,rest);
+    room.geometry.setAttribute('section',profile);
+    rooms.push(room);
     yield;
   }
-  return {rooms,far,sheet};
+  return {rooms,far,mid,sheet,relief,wear};
 }
 
 let active:ReturnType<typeof build>|undefined;
 let ready:ReturnType<typeof take>|undefined;
 let pending:Promise<void>|undefined;
 
-function take():{rooms:ReturnType<typeof install>[];far:number;sheet:T.CanvasTexture} {
+function take():{rooms:ReturnType<typeof install>[];far:number;mid:number;sheet:T.CanvasTexture;wear:T.CanvasTexture;relief:T.DataTexture} {
   if(ready){const assets=ready;ready=undefined;return assets;}
   const job=active??build();
   active=undefined;
@@ -86,11 +100,12 @@ export async function prepareWorkshop():Promise<void> {
 }
 
 export function createWorkshop(scene:T.Scene,grain:T.Texture):FreewayLayer {
-  const {rooms,sheet,far}=take();
+  const {rooms,sheet,far,mid,relief,wear}=take();
   const root=new T.Group();root.name='Freeway / Bay 06';scene.add(root);
   const common={
     grain:{value:grain},sheet:{value:sheet},texel:{value:new T.Vector2(1/sheet.image.width,-1/sheet.image.height)},
-    wet:{value:0},reach:{value:0},quality:{value:0},high:{value:0},
+    relief:{value:relief},wear:{value:wear},fittings:{value:fittings},
+    wet:{value:0},reach:{value:0},quality:{value:0},high:{value:0},selected:{value:0},
     lampPos:{value:new T.Vector3()},lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},
   };
   const light=windowLight(grain,common.wet);
@@ -127,7 +142,7 @@ export function createWorkshop(scene:T.Scene,grain:T.Texture):FreewayLayer {
         pool.visible=distance<Math.min(near,110)**2;
         if(!mesh.visible)continue;
         visible=true;
-        mesh.geometry.setDrawRange(0,distance<near*near?Infinity:far);
+        mesh.geometry.setDrawRange(0,distance<(quality?55:39)**2?Infinity:distance<near*near?mid:far);
       }
       if(!visible)return;
       const f=link.tangent(s,common.lampDir.value);
@@ -136,6 +151,7 @@ export function createWorkshop(scene:T.Scene,grain:T.Texture):FreewayLayer {
       f.applyAxisAngle(up,drive.yaw);r.crossVectors(f,up);
       link.at(s,drive.x,drive.car===2?.566:.64,common.lampPos.value).addScaledVector(f,models[drive.car].nose-.35);
       common.high.value=T.MathUtils.smoothstep(drive.speed,21,48);
+      common.selected.value=drive.car;
       common.wet.value=view.wet;common.quality.value=quality;common.reach.value=reach;
     },
     dispose(){
@@ -144,6 +160,8 @@ export function createWorkshop(scene:T.Scene,grain:T.Texture):FreewayLayer {
       light.dispose();
       bays.length=0;
       sheet.dispose();sheet.image.width=sheet.image.height=1;
+      wear.dispose();wear.image.width=wear.image.height=1;
+      relief.dispose();
     },
   };
 }

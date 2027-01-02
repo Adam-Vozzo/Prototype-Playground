@@ -4,6 +4,7 @@ import { sign } from './lettering.ts';
 import { lantern } from './ramen.ts';
 import { bench } from './terrace.ts';
 import { chart, compass, viewer } from './instruments.ts';
+import { post, bunting } from './fitout.ts';
 
 function signal(f:Yard,d:District){
   if(!f.fine){
@@ -15,12 +16,24 @@ function signal(f:Yard,d:District){
       f.pipe([[1.113*k,4.086,0],[.276*k,.514,.302],[.356*k,.126,.333]],.009,iron,steel,1,6);
       f.pin(k*.816,0,4.127,4.244,.062,k===1?vermilion:0x0ebb83,lit+1);
     }
-    // Each folded flag is caught between a halyard and the crosspiece.
+    // Sewn signal flags ride the right halyard. Carry the distance from
+    // that edge into the vertex shader so the grommets never pull away.
     for(let i=0;i<3;i++){
-      const y=3.791-.797*i,x=(y-.417)*.274+.11;
-      const c=i===0?vermilion:i===1?d.color:d.accent;
-      f.quad([x,y,0],[x+.495,y-.086,.089],[x+.468,y-.506,.095],[x-.106,y-.423,0],c,canvas);
-      f.quad([x+.495,y-.086,.089],[x+.911,y+.009,-.021],[x+.886,y-.421,-.022],[x+.468,y-.506,.095],i===2?black:milk,canvas);
+      const top=3.791-.797*i;
+      const edge=(t:number,drop:number):[number,number,number]=>{
+        const y=top-.423*drop;
+        return [1.158-(4.086-y)*.286+.91*t,y-.043*t-.033*Math.sin(4.4*t)*t,
+          .108*t*Math.sin(t*7.1+i+.32*drop)];
+      };
+      for(let j=0;j<12;j++){
+        const a=j/12,b=(j+1)/12;
+        const color=j<6?(i===0?vermilion:i===1?d.color:d.accent):i===2?black:milk;
+        f.quad(edge(a,0),edge(b,0),edge(b,1),edge(a,1),color,bunting);
+      }
+      for(const t of [0,1]){
+        const [x,y]=edge(0,t);
+        f.disc(x,y,.017,.018,.032,bronze,steel,6);
+      }
     }
     f.pin(0,0,4.833,4.965,.082,d.accent,lit+1);
   }else{
@@ -58,7 +71,7 @@ function lights(f:Yard){
   for(const x of [-5.65,5.65]){
     if(!f.fine){
       f.slab(x,.091,-.899,.348,.182,.349,.035,iron,steel);
-      f.block(x,1.809,-.899,.152,3.44,.151,walnut,timber);
+      f.block(x,1.809,-.899,.152,3.44,.151,walnut,post);
       f.block(x,3.32,-.502,.148,.167,1.268,oak,timber);
       f.slab(x,3.558,-.899,.251,.09,.253,.034,bronze,steel);
     }else f.pipe([[x,2.67,-.899],[x,3.29,-.206]],.045,bronze);
@@ -71,7 +84,7 @@ function hide(f:Yard,d:District){
   // An observation blind leaves an open slot at a seated eye height.
   if(!f.fine){
     for(const k of sides){
-      f.block(k*1.216,1.217,-.836,.122,2.434,.123,oak,timber);
+      f.block(k*1.216,1.217,-.836,.122,2.434,.123,oak,post);
       f.block(k*1.216,.102,-.836,.188,.204,.187,iron,steel);
       f.pitch(k*1.216,2.349,-.4,.142,()=>f.block(0,0,0,.104,.123,1.673,ash,timber));
     }
@@ -82,10 +95,14 @@ function hide(f:Yard,d:District){
     f.block(0,2.309,-.733,1.673,.055,.318,iron,steel);
     f.slab(1.737,.281,-.139,.722,.561,1.26,.067,iron,steel);
   }else{
+    f.slab(1.737,.561,-.139,.669,.024,1.207,.061,walnut,canvas);
     for(let j=0;j<33;j++){
       const x=1.739+.246*Math.cos(13.34*j),z=-.124+.525*Math.sin(j*1.71);
       const h=1.135+.327*Math.sin(5.343*j);
       f.pipe([[x,.55,z],[x+.017,.839,z+.036],[x+.154,h,z+.049]],.014,j%2?0x91a345:0xab864c,canvas,1,4);
+      const k=j%2?1:-1;
+      f.quad([x,.67,z],[x+.043,.819,z+.035],[x+.143*k,h-.065,z+.14*k],
+        [x+.04*k,h-.143,z+.072*k],j%3?0x537138:0x83913c,canvas);
       if(j%3===0)f.pipe([[x+.154,h,z+.049],[x+.187,h+.165,z+.062]],.026,walnut,timber,1,6);
     }
     for(let i=-3;i<=3;i++)f.pitch(i*.378,2.524,-.389,.142,()=>f.block(0,0,0,.036,.043,1.798,bronze,steel));

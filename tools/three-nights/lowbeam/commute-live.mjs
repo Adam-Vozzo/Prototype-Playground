@@ -94,13 +94,16 @@ try{
      fn(now+offset);
    });
  });
- await page.goto(pathToFileURL('lowbeam.local/studio/index.html').href+'?preload');
+ await page.goto(pathToFileURL('lowbeam.local/studio/index.html').href+'?showroom&preload');
  await page.waitForSelector('.lb-game[data-screen="home"]:not([inert])');
  await page.addScriptTag({content:'window.commute='+commute+';'});
  await key('w');
  await page.waitForSelector('.lb-game[data-screen="drive"]:not([inert])');
  await key('m');await page.waitForSelector('.lb-map');
- await key('g');await page.waitForTimeout(420);
+ // Nearest fuel now considers the opposite lanes. Select this route's
+ // specific counter so the trip still exercises both left exits.
+ await page.locator('.lb-map-row').filter({hasText:'Market Slip'}).first().click();
+ await page.waitForTimeout(420);
  await shot('route');await key('Enter');
  await page.waitForSelector('.lb-map',{state:'detached'});
  const start=report.start=await state();

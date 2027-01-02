@@ -24,12 +24,13 @@ function slab(f:Kit,detail:boolean){
       // edge would leave a bare steel end poking through the warning tape.
       const left=Math.max(a,piers[0]),right=Math.min(b,piers[piers.length-1]);
       const rail=(left+right)/2,run=right-left;
+      const doorway=s<0&&x>=5&&x<7.63;
       if(!detail){
         f.quad([a,top,edge],[a,below,edge],[b,below,edge],[b,top,edge],cast,stone);
         f.block(x,4.624,z,b-a,.478,.363,blue);
         f.block(x,4.417,z+s*.191,b-a,.067,.054,turquoise);
         f.block(x,4.747,z+s*.195,b-a,.053,.051,0x62c3bc,glow);
-        if(s<0&&Math.abs(x)<5)continue; // The ticket wall fills this bay.
+        if(doorway||(s<0&&Math.abs(x)<5))continue; // The ticket wall fills this bay.
         // Keep a low, continuous bumper between bays. Through traffic
         // stays visible over the rail from a seated driver's eye.
         f.block(rail,.162,z,run,.347,.338,cast,stone);
@@ -38,7 +39,7 @@ function slab(f:Kit,detail:boolean){
       }else{
         f.block(x,4.87,z+s*.181,b-a,.058,.079,alloy,metal);
         f.block(a+.014,4.624,z+s*.201,.026,.317,.052,iron,metal);
-        if(s<0&&Math.abs(x)<5)continue;
+        if(doorway||(s<0&&Math.abs(x)<5))continue;
         f.block(rail,.69,z-s*.107,run,.049,.046,iron,metal);
         f.block(rail,.226,z-s*.179,run-.038,.071,.017,j%4===1?orange:ivory);
         const t=j%4===2?0xff9933:0xe9dcb3;

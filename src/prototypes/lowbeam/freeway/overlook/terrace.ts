@@ -1,26 +1,29 @@
 import { type Kit,both,metal,stone,tyre,rubber,glow,glass,shutter } from '../stations/stock.ts';
-import { back,front,end,top,mid,cast,iron,alloy,ivory,orange,turquoise,blue,floods,signal,outward } from './layout.ts';
+import { back,front,end,top,mid,cast,iron,alloy,ivory,orange,turquoise,blue,floods,signal,outward,landing,stairs } from './layout.ts';
+import { broadcast } from './studio.ts';
 import { clock,courier,poster,radio,staff } from './print.ts';
 
 // Match the open bars at the walking meet. A solid parapet would cut
 // across the parked cars when looking up from the driver's seat.
-function rail(f:Kit,length:number,bays:number,detail:boolean){
+function rail(f:Kit,length:number,bays:number,detail:boolean,entry=false){
   const pitch=length/bays;
   for(let i=0;i<=bays;i++){
     const x=i*pitch-length*.5;
+    const section=entry&&(i===1||i===2);
+    const a=section&&i===2?-landing:x-pitch,b=section&&i===1?-stairs.finish:x;
     if(!detail){
       if(i){
-        f.block(x-pitch/2,.127,0,pitch,.254,.292,cast,stone);
-        f.block(x-pitch/2,.278,0,pitch,.048,.309,alloy,metal);
-        f.block(x-pitch/2,1.096,0,pitch,.083,.092,alloy,metal);
+        f.block((a+b)/2,.127,0,b-a,.254,.292,cast,stone);
+        f.block((a+b)/2,.278,0,b-a,.048,.309,alloy,metal);
+        f.block((a+b)/2,1.096,0,b-a,.083,.092,alloy,metal);
       }
-      if(i<bays)f.block(x,.689,0,.079,.793,.088,iron,metal);
+      if(i<bays&&!(entry&&i===1))f.block(x,.689,0,.079,.793,.088,iron,metal);
     }else{
       if(i){
-        for(const h of [.443,.858])f.block(x-pitch/2,h,0,pitch,.036,.041,iron,metal);
-        f.block(x-pitch/2,.127,.151,pitch-.03,.062,.014,i%3===1?orange:ivory);
+        for(const h of [.443,.858])f.block((a+b)/2,h,0,b-a,.036,.041,iron,metal);
+        f.block((a+b)/2,.127,.151,b-a-.03,.062,.014,i%3===1?orange:ivory);
       }
-      if(i===bays)continue;
+      if(i===bays||entry&&i===1)continue;
       f.block(x,.326,0,.184,.061,.189,rubber,tyre);
       f.block(x,.386,0,.114,.088,.13,alloy,metal);
       if(i%2===0){
@@ -120,7 +123,7 @@ function studio(f:Kit,detail:boolean){
   }
   // Desk, mic, monitor and the suspended clock are visible through the
   // open sash, including in the oblique view past the parking lantern.
-  f.block(-.64,.938,.757,2.53,.083,.626,0xb88157);
+  f.block(-.467,.938,.757,2.866,.083,.626,0xb88157);
   f.block(.033,.606,-.164,.497,.107,.511,blue);
   f.block(.033,.884,-.401,.497,.559,.084,blue);
   f.tube(.033,.235,.033,.554,.049,.038,alloy,8,-.16);
@@ -130,9 +133,7 @@ function studio(f:Kit,detail:boolean){
   f.block(-1.406,1.358,.781,.69,.437,.147,0x293137);
   f.block(-1.406,1.355,.861,.603,.353,.026,0x193e48,glass);
   for(let j=0;j<10;j++)f.block(-1.658+j*.056,1.35,.88,.033,.251,.014,0x72ffd4,signal);
-  f.block(-.388,1.012,.735,.239,.077,.25,iron,metal);
-  f.pipe([[-.387,1.026,.73],[-.387,1.26,.73],[-.163,1.502,.611],[.063,1.451,.549]],.017,iron);
-  f.pipe([[.028,1.455,.554],[.185,1.419,.511]],.055,rubber,tyre,1,12);
+  broadcast(f);
   f.panel(-1.346,1.667,-1.125,.657,.832,.062,poster);
   f.panel(.832,1.878,-1.075,.437,.437,.111,clock,.51,iron);
   f.block(-.317,1.383,-.943,1.199,1.572,.465,iron,metal);
@@ -178,7 +179,7 @@ export function terrace(f:Kit,detail:boolean){
   const edge=end-.405;
   for(const s of both){
     const z=s>0?front-.242:back+.242;
-    f.set(0,top,z,s>0?0:Math.PI,()=>rail(f,2*edge,16,detail));
+    f.set(0,top,z,s>0?0:Math.PI,()=>rail(f,2*edge,16,detail,s<0));
     f.set(s*edge,top,mid,s*Math.PI/2,()=>rail(f,front-back-.484,4,detail));
   }
   f.set(-.17,top,-12.989,0,()=>studio(f,detail));

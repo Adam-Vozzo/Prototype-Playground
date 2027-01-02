@@ -53,7 +53,7 @@ export function steer(d:Drive,input:Control,dt:number){
     d.steer=clamp(d.steer+change,-1,1);
     if(Math.abs(d.steer)===1)d.steerVelocity=0;
   }
-  return Math.atan(rackLock(d.steer*.33,d.speed));
+  return Math.atan(rackLock(d.rack,d.speed));
 }
 
 // Peak force grows a little less than proportionally with normal load.
@@ -97,7 +97,7 @@ export function advance(d:Drive,input:Control,dt:number){
   const peak=roadGrip(car,tyres,wet);
   const frame=road.frame(d.s);
   const frontDrive=car===2;
-  const direction=speed>.01?Math.asin(clamp(d.lateral/speed,-.94,.94)):-d.yaw;
+  const direction=d.freeway?d.tyreDrift-d.yaw:speed>.01?Math.asin(clamp(d.lateral/speed,-.94,.94)):-d.yaw;
   const slip=direction+d.yaw;
   const sinSlip=Math.sin(slip),cosSlip=Math.cos(slip);
   const u=Math.max(3.8,speed*cosSlip),v=speed*sinSlip;
@@ -171,8 +171,10 @@ export function advance(d:Drive,input:Control,dt:number){
   // Near zero, slip angles become ill-conditioned. Blend to rolling
   // geometry below walking/jogging speed. Turning at rest adds no yaw.
   const dynamics=smooth((speed-3.8)/3.6);
-  const lowSlip=Math.atan(b*Math.tan(angle)/base);
-  const lowYaw=speed*Math.sin(lowSlip)/b;
+  // At a crawl the rear tyres roll along the car's heading. The position
+  // we move is the model origin, not the chassis centre of mass.
+  const rearAxle=d.freeway?axle.rearZ:b;
+  const lowSlip=Math.atan(rearAxle*Math.tan(angle)/base);
   // Differential braking opposes excess rotation once the rear starts to
   // slide. The reference comes exclusively from road-wheel angle and speed.
   // Pulling the handbrake deliberately overrides this intervention.
@@ -185,28 +187,31 @@ export function advance(d:Drive,input:Control,dt:number){
   // lock. Use the velocity vector, so this cannot steer us around a bend.
   const spin=smooth((Math.abs(slip)-.24)/.37);
   const scrub=spin*clamp(6.5*d.yawRate-8.5*slip,-12,12);
+  const drag=.26+body.drag*speed*speed+gravity*frame.f.y*(d.freeway?Math.cos(direction):1);
+  const change=axial-drag-.58*Math.abs(stabilize)-.37*Math.abs(scrub);
+  const parking=input.hand&&speed<=1&&input.gas<.1;
+  const hold=parking?Math.min(change,-Math.max(1.8,.8*capR)):change;
+  d.speed=clamp(speed+hold*dt,0,body.limit);
+  // Integrate the same two endpoint speeds for yaw and for wheel travel.
+  const lowYaw=(d.freeway?d.speed:speed)*Math.sin(lowSlip)/rearAxle;
   const moment=(frontY*a-sideR*b)/(layout.inertia*layout.inertia)-stabilize-scrub;
   const dynamicYaw=clamp(d.yawRate+moment*dt,-1.7,1.7);
   const yaw=lowYaw+(dynamicYaw-lowYaw)*dynamics;
   const turn=(d.yawRate+yaw)*.5*dt;
   const heading=-d.yaw+turn;
   const drift=direction+dt*lateral/Math.max(speed,3.8)-heading;
-  const low=lowSlip*clamp(speed/1.8);
+  const low=d.freeway?lowSlip:lowSlip*clamp(speed/1.8);
   const beta=low+(drift-low)*dynamics;
   d.yawRate=yaw;
 
-  const drag=.26+body.drag*speed*speed+gravity*frame.f.y;
-  const change=axial-drag-.58*Math.abs(stabilize)-.37*Math.abs(scrub);
-  const parking=input.hand&&speed<=1&&input.gas<.1;
-  const hold=parking?Math.min(change,-Math.max(1.8,.8*capR)):change;
-  d.speed=clamp(speed+hold*dt,0,body.limit);
   // Only ground forces transfer load through the tyre contact patches.
   // Gravity and aerodynamic drag act at the centre of the body. The
   // holding brake on a stationary car cannot keep compressing the nose.
   const supported=d.speed>0?axial:0;
   d.acceleration=damp(d.acceleration,supported,layout.frequency,dt);
   const travel=(speed+d.speed)*.5*dt;
-  const course=clamp(heading+beta,-1.17,1.17);
+  if(d.freeway)d.tyreDrift=d.speed?clamp(beta,-1.42,1.42):0;
+  const course=d.freeway?heading+d.tyreDrift:clamp(heading+beta,-1.17,1.17);
   const middle=(direction+course)*.5;
   const scale=1/Math.max(.75,1-frame.curve*d.x);
   const ds=travel*Math.cos(middle)*scale;
@@ -215,8 +220,8 @@ export function advance(d:Drive,input:Control,dt:number){
   d.x+=travel*Math.sin(middle-.5*roadTurn);
   d.s+=ds;
   d.lateral=d.speed*Math.sin(course-roadTurn);
-  d.yaw=clamp(roadTurn-heading,-.97,.97);
-  if(Math.abs(d.yaw)===.97&&d.yaw*d.yawRate<0)d.yawRate=0;
+  d.yaw=d.freeway?roadTurn-heading:clamp(roadTurn-heading,-.97,.97);
+  if(!d.freeway&&Math.abs(d.yaw)===.97&&d.yaw*d.yawRate<0)d.yawRate=0;
 
   const cornerLoad=lowYaw*speed+(lateral-lowYaw*speed)*dynamics;
   // Damped suspension stores angular momentum through a shift or a quick
@@ -233,7 +238,10 @@ export function advance(d:Drive,input:Control,dt:number){
   d.slide=damp(d.slide,noise*Math.max(lock,slipping),11,dt);
   d.grip=1-clamp(Math.max(lock,smooth((Math.max(Math.abs(front),Math.abs(rear))-.63)/.37)))*noise;
   d.angles.rearRolling=1-smooth((lock-.18)/.74);
-  d.angles.step(car,dt,d.speed,d.steer*.33);
+  // WheelAngles takes the arc of the middle of the rear axle. At full
+  // lock this is shorter than the arc travelled by the body origin.
+  if(d.freeway)d.angles.advance(travel*Math.cos(d.tyreDrift)/axle.tyreRadius,Math.tan(angle),base,halfTrack);
+  else d.angles.step(car,dt,d.speed,d.rack);
   const service=Math.min(braking,Math.max(0,-driveF)+Math.max(0,-driveR));
   d.rotors.step(car,dt,travel/dt,service,lock,wet);
   return ds;

@@ -78,7 +78,7 @@ export function steel(air:RidgeAir,grain:T.Texture,lights:BeamUniforms){
   fragmentShader:vary+headLight+airGLSL+/* glsl */`
   uniform sampler2D finish;
   void main(){
-    vec3 V=normalize(cameraPosition-point);
+    vec3 V=normalize(ridgeEye()-point);
     vec3 N=gl_FrontFacing?n:-n;
     vec2 uv=vec2(point.x*.91+point.z*.63,point.y+.21*point.z);
     vec3 textureSample=texture2D(finish,uv*vec2(.29,.1)).rgb;

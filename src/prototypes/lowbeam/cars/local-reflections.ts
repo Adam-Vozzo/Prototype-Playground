@@ -1,7 +1,9 @@
-import { Matrix4 } from 'three'
+import { Color, Matrix4 } from 'three'
 import type { MeshPhysicalMaterial } from 'three'
 import type { Link } from '../freeway/layout'
-import { fuelSite } from '../freeway/service-sites'
+import { fuelSite, placeSite } from '../freeway/service-sites'
+import { districts } from '../freeway/waysides/joinery'
+import { bayCentre, bayReflection } from './bay-reflection'
 
 // The existing HDR probes describe the distant light. The near fluorescents
 // need parallax, particularly along the glass and broad shoulder of the car.
@@ -11,11 +13,15 @@ const declarations=/* glsl */`
   uniform mat4 fixtureFromView;
   uniform float localLight;
   uniform float roadLight;
+  uniform float depot;
+  uniform vec3 courtLight;
 
   float fixture(vec2 at,vec2 halfSize,float blur) {
     vec2 e=abs(at)-halfSize;
     return 1.-smoothstep(-blur,blur,max(e.x,e.y));
   }
+
+  ${bayReflection}
 
   // Use the actual three nearest freeway lights, including their colour
   // and range fade. Resolve the luminous face around each point highlight.
@@ -76,24 +82,51 @@ const nearby=/* glsl */`
   #include <lights_fragment_maps>
   #if defined(RE_IndirectSpecular) && defined(USE_CLEARCOAT)
     #if NUM_POINT_LIGHTS >= 3 && defined(USE_ENVMAP)
-      if(roadLight>0.) {
+      float openRoad=roadLight;
+      if(depot>0.) {
+        vec3 p=(fixtureFromView*vec4(-vViewPosition,1.)).xyz;
+        float inside=hallWeight(p);
+        if(inside>0.) {
+          vec3 n=normalize(mix(geometryNormal,geometryClearcoatNormal,.4));
+          vec3 ray=mat3(fixtureFromView)*reflect(-geometryViewDir,n);
+          float blur=.0042+.584*pow2(material.clearcoatRoughness);
+          vec3 base;
+          vec3 room=hallReflection(p,ray,blur,base);
+          // Retain the illuminance and soft flake response from the three
+          // nearest lamps. Their point highlights would double the tubes.
+          float energy=dot(pointLights[0].color+pointLights[1].color+pointLights[2].color,vec3(.24,.66,.10));
+          float lit=clamp(energy/57.,0.,1.38);
+          openRoad*=1.-inside;
+          float peak=dot(reflectedLight.directSpecular,vec3(.24,.66,.10));
+          clearcoatSpecularDirect*=1.-inside;
+          reflectedLight.directSpecular*=mix(1.,.66/(1.+peak*1.24),inside);
+          radiance=mix(radiance,radiance*.39+base*(.34+.38*lit),inside);
+          clearcoatRadiance=mix(clearcoatRadiance,room*(2.32*lit)+clearcoatRadiance*.11,inside);
+        }
+      }
+      if(openRoad>0.) {
         // The freeway aligns the environment with the current stretch of
         // road. Keep the subtraction in view space even on distant links.
         mat3 eyeFromRoad=mat3(viewMatrix)*envMapRotation;
         vec3 n=normalize(mix(geometryNormal,geometryClearcoatNormal,.286));
-        vec3 ray=reflect(-geometryViewDir,n)*eyeFromRoad;
+        vec3 viewRay=reflect(-geometryViewDir,n);
+        vec3 ray=viewRay*eyeFromRoad;
         vec2 slope=ray.xz/max(.075,ray.y);
         float blur=.012+pow2(material.clearcoatRoughness)*1.27;
+        if(courtLight.g>0.) {
+          vec3 p=(fixtureFromView*vec4(-vViewPosition,1.)).xyz;
+          carPark(p,mat3(fixtureFromView)*viewRay,blur,courtLight,radiance,clearcoatRadiance);
+        }
         vec3 field=vec3(0.);
         for(int i=0;i<3;i++) {
           vec3 source=(pointLights[i].position+vViewPosition)*eyeFromRoad;
           field+=roadFixture(source,pointLights[i].color,slope,blur);
         }
-        field*=roadLight*smoothstep(.074,.237,ray.y);
+        field*=openRoad*smoothstep(.074,.237,ray.y);
         // Roll off the pinprick at the centre as the face of the fitting
         // takes over. Keep the broad diffuse pool and its colour intact.
         float peak=dot(clearcoatSpecularDirect+reflectedLight.directSpecular,vec3(.24,.66,.10));
-        float share=roadLight*peak/(1.23+peak);
+        float share=openRoad*peak/(1.23+peak);
         clearcoatSpecularDirect*=1.-.68*share;
         reflectedLight.directSpecular*=1.-.47*share;
         radiance+=field*.266;
@@ -117,26 +150,43 @@ const nearby=/* glsl */`
 
 export function localReflections(paint:MeshPhysicalMaterial,glass:MeshPhysicalMaterial) {
   const toStation=new Matrix4()
+  const toCourt=new Matrix4()
+  const fascia=new Color(),off=new Color(0)
+  const courtLight={value:off}
   const fixtureFromView={value:new Matrix4()}
   const localLight={value:0}
   const roadLight={value:0}
+  const depot={value:0}
   let current:Link|undefined
   let station:number|undefined
+  let workshop:number|undefined
+  let court:number|undefined
   let weight=0
 
   function setCanopy(link?:Link,s=0) {
     if(link!==current){
       current=link
       station=link&&fuelSite(link.id)?.s
-      if(link&&station!==undefined) {
-        const {f,u,r}=link.frame(station)
-        toStation.makeBasis(f,u,r).setPosition(link.at(station,-12,0)).invert()
+      const site=link&&placeSite(link.id)
+      workshop=site?.kind==='garage'?site.s:undefined
+      court=site?.kind==='rest'?site.s:undefined
+      if(link&&court!==undefined){
+        const {f,u,r}=link.frame(court)
+        toCourt.makeBasis(f,u,r).setPosition(link.at(court)).invert()
+        fascia.setHex(districts.find(d=>d.name===site?.name)?.accent??0xffdeb0)
+      }
+      const origin=workshop??station
+      if(link&&origin!==undefined) {
+        const {f,u,r}=link.frame(origin)
+        toStation.makeBasis(f,u,r).setPosition(link.at(origin,workshop===undefined?-12:bayCentre,0)).invert()
       }
     }
     const k=station===undefined?0:Math.max(0,Math.min(1,(43-Math.abs(s-station))/21))
     weight=k*k*(3-2*k)
     localLight.value=weight
     roadLight.value=link?1-weight:0
+    depot.value=workshop!==undefined&&Math.abs(s-workshop)<26?1:0
+    courtLight.value=court!==undefined&&Math.abs(s-court)<49?fascia:off
   }
   for(const source of [paint,glass]){
     const pending=source.onBeforeCompile
@@ -148,13 +198,16 @@ export function localReflections(paint:MeshPhysicalMaterial,glass:MeshPhysicalMa
       // Cancel the kilometre-scale offsets at CPU precision. Direct and
       // reflected views have different origins even when the car is still.
       if(inBay)fixtureFromView.value.copy(camera.matrixWorld)
-      else if(weight>0)fixtureFromView.value.multiplyMatrices(toStation,camera.matrixWorld)
+      else if(courtLight.value!==off)fixtureFromView.value.multiplyMatrices(toCourt,camera.matrixWorld)
+      else if(weight>0||depot.value)fixtureFromView.value.multiplyMatrices(toStation,camera.matrixWorld)
     }
     source.onBeforeCompile=(shader,renderer)=>{
       pending.call(source,shader,renderer)
       shader.uniforms.fixtureFromView=fixtureFromView
       shader.uniforms.localLight=localLight
       shader.uniforms.roadLight=roadLight
+      shader.uniforms.depot=depot
+      shader.uniforms.courtLight=courtLight
       shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <lights_fragment_maps>',nearby)
     }
   }

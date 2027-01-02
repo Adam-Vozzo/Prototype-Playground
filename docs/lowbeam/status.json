@@ -1,16 +1,20 @@
 {
   "game": "Lowbeam",
-  "cover": "../../three-nights.local/captures/lowbeam/pass-04/39-lantern.jpg",
+  "cover": "../../src/prototypes/lowbeam/thumb.webp",
   "stage": "slice",
   "runsOn": "Browser, desktop and touch",
   "playable": {
-    "how": "Hold W or up to drive, A and D to steer. Shift boosts, Space slides, C changes cameras, Q looks back and R retunes. Escape pauses or banks a free drive. Choose Car meet or walk out of the garage with WASD, drag to look and use E to interact.",
+    "how": "Walk with WASD and drag to look. G opens the key locker, T the workshop and M the map. Approach the right-hand door and press E to get in. Drive out with W and steer right into the merge using D. A steers left. Hold S to brake and reverse. Shift boosts, Space applies the handbrake, C changes view, Q looks back and R retunes. Park at a signed stop and press E to get out. Escape opens the phone.",
     "folder": "../../lowbeam.local/studio",
     "at": "",
-    "build": "2027-01-01-n",
+    "build": "2027-01-02-a",
     "minutes": 8
   },
   "making": [
+    {
+      "name": "One night on the expressway",
+      "now": "Leave your own bay, drive in either direction and visit the crew at Overlook 07. Stop at Tern Point and climb the footbridge. The mountain road at the end of the car park leads to the tea house."
+    },
     {
       "name": "The first wager",
       "now": "Look for a gap by the first truck on North Quay. Slip behind traffic and pass close to refill boost."
@@ -54,6 +58,10 @@
   "history": [
     {
       "by": "director",
+      "change": "Bay 06 opens on foot. The parked cars, tools, Tern Point and both rooftop meets are part of the expressway. Mako is the first character fitted to a new design sheet. E9 drops into the water between two working terminal islands."
+    },
+    {
+      "by": "director",
       "change": "A blind playthrough exposed a lost bank deposit, an undisclosed second stake and a premature trial clock. The new launch flow displays the price, holds the field and saves the receipt before leaving the drive."
     },
     {
@@ -88,13 +96,13 @@
       "scene": {
         "aim": "The route must read before distant towers.",
         "reference": "../../three-nights.local/reference/lowbeam/still-01.jpg",
-        "where": "Start Last Ferry in Chase. Compare the first box truck and the bridge opening in Low with a Circuit wing.",
+        "where": "Exit Bay 06 in Chase, merge into the left lane and follow the road to the Quay Line split.",
         "pbr": true
       },
       "hero": {
         "aim": "Rear and wheel silhouettes should instantly suggest an authentic modified 1990s coupe.",
         "reference": "../../three-nights.local/reference/lowbeam/still-02.jpg",
-        "where": "Open the garage. Orbit to the front, lower the view to headlight height and zoom in on the air intake.",
+        "where": "Walk around the Aster in Bay 06. Crouch by its bumper, look down its flanks and check the headlamp housings.",
         "pbr": true
       },
       "objects": {

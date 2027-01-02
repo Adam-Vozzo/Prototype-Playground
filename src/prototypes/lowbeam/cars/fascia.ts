@@ -60,7 +60,8 @@ function backlight(parts:Parts,s:number) {
     const turn=step(.58,.986,u)
     return plus(flank(.064+.876*u,.143+.721*v),[s*bow*(1-.53*turn),0,bow*turn])
   }
-  tail.skin(16,6,marker,0xffffff,false,undefined,(u,v)=>[.78+.127*u,.407+.379*v])
+  tail.skin(16,6,marker,(u,v)=>v===0||v===1||u===0||u===1?0x853638:0xcf7772,false,
+    undefined,(u,v)=>[.805+.151*u,.365+.486*v])
   for(const k of [0,1]){
     trim.skin(16,2,(u,v)=>mid(flank(u,k),marker(u,k),v),(_,v)=>v===.5?0x7c3540:0x2b101c)
     trim.skin(6,2,(u,v)=>mid(flank(k,u),marker(k,u),v),(_,v)=>v===.5?0x581e2d:0x20151c)

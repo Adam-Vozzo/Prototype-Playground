@@ -1,3 +1,5 @@
+import { streetAnchor, streetVoices } from './street.ts';
+import type { RoadsideSound } from '../freeway/foot/listen.ts';
 import { sequence, type Contact } from './foley.ts';
 import { textures, type Bank, type Texture } from './textures.ts';
 
@@ -15,9 +17,10 @@ export interface BayAudioState {
   car: 0 | 1 | 2;
   /** 0 in the open air, 1 seated with the door sealed. */
   sealed?: number;
+  street?: RoadsideSound;
 }
 
-export type BayCue = 'switch' | 'fit' | 'can' | 'handle' | 'door' | 'keys' | 'jack' | 'catch' | 'brace' | 'latch';
+export type BayCue = 'lighter' | 'stub' | 'tea' | 'switch' | 'fit' | 'can' | 'handle' | 'door' | 'keys' | 'jack' | 'catch' | 'brace' | 'latch';
 
 const unit = (n: number) => Math.max(0, Math.min(1, n));
 function smooth(n: number) {
@@ -26,14 +29,14 @@ function smooth(n: number) {
 }
 
 const levels: Record<BayCue, number> = {
-  switch: .094, fit: .126, can: .138, handle: .146, door: .179, keys: .059, jack: .142,
+  lighter: .098, stub: .062, tea: .091, switch: .094, fit: .126, can: .138, handle: .146, door: .179, keys: .059, jack: .142,
   catch: .137, brace: .089, latch: .165,
 };
 const doors: [number, number][] = [[.907, .025], [-.907, .025]];
 // X/Z anchors from on-foot/stations.ts and calls.ts. The same 'can' gesture
 // means a machine dispense at the counter or a set-down at a delivery point.
 const sites: Record<BayCue, [number, number][]> = {
-  switch: [],
+  lighter: [], stub: [], tea: [], switch: [],
   fit: [[1.37, -9.18], [0, -1.89], [0, 1.947]],
   can: [[.101, 8.949], [-2.78, 9.869], [2.024, 13.716], [-22.72, -29.359]],
   catch: [], brace: [], latch: [],
@@ -85,21 +88,23 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
     // overhead or at arm's length, and shade the top end behind the head.
     function source(name: Texture, pitch: number, radius: number) {
       const phase = random();
-      let started = false;
+      let running: AudioBufferSourceNode | undefined;
       const volume = new GainNode(ctx, { gain: 0 });
       const pan = ctx.createStereoPanner();
       const tone = new BiquadFilterNode(ctx, { type: 'lowpass', Q: -2 });
       tone.connect(volume).connect(pan).connect(bed);
-      return (sx: number, sy: number, sz: number, level: number, cutoff = 8900) => {
-        if (!started) {
+      return (sx: number, sy: number, sz: number, level: number, cutoff = 8900, speed = 1) => {
+        if (!running) {
           const buffer = bank.ready[name];
-          if (!buffer) return;
+          if (!buffer || !level) return;
           const loop = new AudioBufferSourceNode(ctx, { buffer, playbackRate: pitch, loop: true });
           loop.connect(tone);
           loops.push(loop);
           loop.start(now, (buffer.duration * phase + (now - entered) * pitch) % buffer.duration);
-          started = true;
+          running = loop;
         }
+        if (level === 0) { follow(volume.gain, 0); return; }
+        follow(running.playbackRate, pitch * speed, .028);
         const dx = sx - x, dy = sy - y, dz = sz - z;
         const square = dx * dx + dy * dy + dz * dz;
         const inv = 1 / Math.sqrt(.72 + square);
@@ -111,6 +116,8 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
       };
     }
 
+    let road: ReturnType<typeof streetVoices> | undefined;
+    let street: RoadsideSound | undefined;
     const fast = source('fan', 1, 3.74);
     const slow = source('fan', .774, 3.23);
     const cooler = source('vending', 1, 2.46);
@@ -160,8 +167,10 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
         swing = undefined;
       }
       const pitch = kind === 'door' ? [1, 1.061, 1.133][car] : kind === 'handle' ? 1 + .018 * car : 1;
-      let pan = .08, best = Infinity, setDown = false;
-      if (walking) for (const [i, [sx, sz]] of sites[kind].entries()) {
+      let pan = kind === 'lighter' ? -.23 : .08, best = Infinity, setDown = false;
+      const anchor=street && streetAnchor(street, kind, car);
+      if (anchor) pan = .56 * side(anchor[0], anchor[1]);
+      if (walking && !street) for (const [i, [sx, sz]] of sites[kind].entries()) {
         const distance = Math.hypot(sx - x, sz - z);
         const facing = (sx - x) * rightZ - (sz - z) * rightX;
         const score = distance - .46 * facing;
@@ -170,7 +179,7 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
         pan = .47 * side(sx, sz);
         setDown = kind === 'can' && i > 0;
       }
-      if (kind === 'catch' || kind === 'brace' || kind === 'latch') {
+      if (!street && (kind === 'catch' || kind === 'brace' || kind === 'latch')) {
         pan = .61 * side(0, [-2.04, 1.74, -1.63][car]);
       }
       const trim = levels[kind] * (walking ? 1 : .77) / (1 + .1 * Math.max(0, shots.size - 2));
@@ -193,12 +202,38 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
       rightZ = Math.sin(s.yaw);
       const wet = unit(s.wet);
       const sealed = unit(s.sealed ?? 0);
-      const apron = s.walk ? smooth((z - 8.85) / 2.75) : 0;
-      const lane = s.walk ? smooth((-z - 9.2) / 3.1) : 0;
-      const hall = 1 - .91 * apron - .75 * lane;
       follow(sum.gain, 1, .022);
       follow(bed.gain, (s.walk ? 1 : .29) * (1 - .34 * sealed), .078);
       follow(exterior.gain, -19 * sealed, .038);
+      street = s.street;
+      let tread = false;
+      let film = wet * smooth((z - 9.39) / 1.18);
+      if (street) {
+        const surface = (road ??= streetVoices(source))(street, clock, x, z, wet);
+        follow(send.gain, surface.echo, .061);
+        tread = surface.tread;
+        film = surface.wetness;
+      } else quayRoom(s,wet);
+
+      // Baseline on entry or reset. A late frame only plays the newest foot.
+      if (s.walk && walking && s.step > step) {
+        take = (take + 1 + Math.floor(random() * 5)) % 6;
+        const pace = unit(s.speed / 3.6);
+        const pitch = .892 + .139 * pace + .114 * random();
+        const level = (.062 + .053 * pace) * (.89 + .22 * random());
+        const foot = s.step % 2 === 0 ? -.108 : .108;
+        play('sole', level * (street ? .55 : 1) * (1 - .18 * film), foot, pitch * (street ? .94 : 1), take);
+        if (tread) play('grate', level * .42, foot, pitch, take);
+        if (film > .01) play('splash', level * film * (street ? .31 : .51), foot * 1.29, pitch, take);
+      }
+      step = s.step;
+      walking = s.walk;
+    }
+
+    function quayRoom(s: BayAudioState,wet: number) {
+      const apron = s.walk ? smooth((z - 8.85) / 2.75) : 0;
+      const lane = s.walk ? smooth((-z - 9.2) / 3.1) : 0;
+      const hall = 1 - .91 * apron - .75 * lane;
       follow(send.gain, .59 - .54 * apron + .37 * lane, .061);
 
       // Five vanes apiece, at workshop/air.ts's two angular velocities.
@@ -248,20 +283,6 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
         detail('mooring', 6.65, 19.59, .054 * port);
         mooring = clock + 9 + 21 * random();
       }
-
-      // Baseline on entry or reset. A late frame only plays the newest foot.
-      if (s.walk && walking && s.step > step) {
-        take = (take + 1 + Math.floor(random() * 5)) % 6;
-        const pace = unit(s.speed / 3.6);
-        const pitch = .892 + .139 * pace + .114 * random();
-        const level = (.062 + .053 * pace) * (.89 + .22 * random());
-        const foot = s.step % 2 === 0 ? -.108 : .108;
-        const film = wet * smooth((z - 9.39) / 1.18);
-        play('sole', level * (1 - .18 * film), foot, pitch, take);
-        if (film > .01) play('splash', level * film * .51, foot * 1.29, pitch, take);
-      }
-      step = s.step;
-      walking = s.walk;
     }
 
     function close(leaving = false) {
@@ -286,7 +307,7 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
         loops.length = 0;
         targets.clear();
       }
-      if (ctx.state !== 'running') return release();
+      if (ctx.state !== 'running'||!loops.length) return release();
       // Cutting straight to free drive can happen on the very next frame.
       // Fade the air immediately but preserve the seal or turn of the keys.
       const t = ctx.currentTime;

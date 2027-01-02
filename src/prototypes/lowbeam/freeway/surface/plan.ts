@@ -1,3 +1,5 @@
+import { spur } from '../spur.ts';
+import { shared } from '../layout/returns.ts';
 import * as T from 'three';
 import { allLinks, links, type Link } from '../layout/index.ts';
 import { fuelSite, vergeWidth, placeSite } from '../service-sites.ts';
@@ -84,6 +86,16 @@ export function plan(link:Link):Plan {
       canopy.push({s,reverse,side:-1,indoor:false,canopy:true,deck,position:link.at(s,-11.75,4.48),color:mint,power:18});
     }
   }
+  if(stop?.kind==='rest'){
+    for(const side of [-1,1])for(const [ds,x,h,tint,power] of [
+      [7.1,-38,3.61,0xffcb87,38],[14.4,-28.82,6.55,0xffdbab,82],
+      [29.7,-28.82,6.55,0xa0e2ff,89],[22.4,-32.73,3.17,0xffd68f,40],
+      [7.1,-12.65,7.26,0xc3e6ff,68],[33.61,-12.65,7.26,0xffcb73,90],
+    ]){
+      const s=stop.s+ds*side,deck=link.at(s).y;
+      canopy.push({s,reverse,side:-1,indoor:false,canopy:true,deck,position:link.at(s,x,h),color:new T.Color(tint),power});
+    }
+  }
   if (stop && (stop.kind==='garage'||stop.kind==='meet')) {
     const garage=stop.kind==='garage';
     const inner=new T.Color(garage?0xfff0d6:0xc8e8ff);
@@ -106,7 +118,8 @@ export function plan(link:Link):Plan {
       let post=(i+link.id)%2===0 ? -1 : 1;
       if (entry && s<divider+1) post=-entry;
       if (exit && link.length-s<divider+1) post=-exit;
-      if ((site && Math.abs(s-site.s)<=52) || (stop && Math.abs(s-stop.s)<=54)) post=1;
+      if ((site && Math.abs(s-site.s)<=52) || (stop && Math.abs(s-stop.s)<=(link.id===spur.from?72:54))) post=1;
+      if (shared(link.id,s,-2)) post=-1;
       const color=new T.Color(temperature(link,indoor,s,i));
       for (const side of sides) {
         if (!indoor && post!==side) continue;

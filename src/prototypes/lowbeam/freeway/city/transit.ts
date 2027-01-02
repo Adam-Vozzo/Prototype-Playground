@@ -21,13 +21,16 @@ const lift=22
 const approach=1165
 const entry=5340
 const lineLength=828
+// Extend the line four pier bays beyond the stair. The end shed
+// still conceals both ends of every car as it leaves the simulation.
+const extension=96
 export function railway(city: Blocks,sites: Parcels) {
   const highway=links[29]
   const track={
     length:highway.length,
     at(s: number,x=0,h=0) { return highway.at(approach-(s-entry),railShift-x,h) },
   }
-  for (let i=0;i<=lineLength;i+=12) {
+  for (let i=-extension;i<=lineLength;i+=12) {
     const p=track.at(entry+i,-20)
     sites.reserve(p.x,p.z,23,23)
   }
@@ -39,7 +42,7 @@ export function railway(city: Blocks,sites: Parcels) {
   // Paint the coach windows and passenger silhouettes once. The
   // per-visit clone shares these pixels and owns its own clock and map.
   const paint=finish(environment(new T.Scene()),poles).material
-  const {cells,sample:at,length}=marketLine(track,enter,paint,poles)
+  const {cells,sample:at,length,lead}=marketLine(track,enter,paint,poles,extension)
   const spans=cells.map(m=>{
     // Extend the piers down to the reclaimed ground and leave room for
     // the maintenance lane. Only the rail, trains and fittings rise.
@@ -79,7 +82,7 @@ export function railway(city: Blocks,sites: Parcels) {
     out.y+=lift
     return out
   }
-  return {spans,paint,ferry,sample,length}
+  return {spans,paint,ferry,sample,length,lead}
 }
 
 export function transit(scene: T.Scene,root: T.Group,prepared: ReturnType<typeof railway>) {
@@ -92,7 +95,7 @@ export function transit(scene: T.Scene,root: T.Group,prepared: ReturnType<typeof
   })
   const station=new T.Mesh(prepared.ferry,skin)
   station.name='Ferry Landing'
-  const service=commuter({cells,sample:prepared.sample,length:prepared.length},skin)
+  const service=commuter({cells,sample:prepared.sample,length:prepared.length,lead:prepared.lead},skin)
   root.add(...cells,station,...service.trains)
   const range=new T.Sphere(new T.Vector3(),855)
   return {

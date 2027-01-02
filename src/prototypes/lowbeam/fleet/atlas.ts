@@ -10,6 +10,9 @@ export const cabTile = tile(0,640,256,96);
 export const vanTile = tile(256,640,768,176);
 export const freightTile = tile(256,832,768,192);
 export const crestTile = tile(0,752,256,256);
+// The round wheel stamps leave four unused corners per cell. Keep these
+// small inspection marks outside the swept footprint of the spinning disc.
+export const permitTile=(kind:number)=>tile((kind%4)*256,kind<4?384:608,32,32);
 
 export function makeAtlas() {
   const canvas = document.createElement('canvas');
@@ -100,6 +103,14 @@ export function makeAtlas() {
     disk(0,0,17,'#a1a8ab');
     c.restore();
   }
+  [7,9,3,5,2,8].forEach((digit,kind)=>{
+    const x=(kind%4)*256,y=kind<4?384:608;
+    const stock=['#72989f','#94a299','#a49572'][kind%3];
+    rect(x+1,y+1,30,30,stock);
+    rect(x+5,y+5,22,22,'#bbc1ac');
+    rect(x+6,y+6,20,3,stock);
+    text(String(digit),x+16,y+24,16,'#32494d');
+  });
   rect(0,640,256,96,sand);
   text('T A X I',128,712,68,navy,'Arial','900');
   rect(0,752,256,256,navy);

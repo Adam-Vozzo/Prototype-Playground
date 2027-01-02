@@ -1,3 +1,4 @@
+import { teaHouse } from '../spur.ts';
 import { ArrowLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, CarFront, Check, ChevronLeft, ChevronRight,
   Coffee, Flag, Fuel, List, Locate, MapPinOff, Minus, MountainSnow, Navigation2, Plus, Route, Scan,
   Ticket, Timer, Warehouse, X, Zap } from 'lucide';
@@ -9,7 +10,7 @@ import { chart } from './chart.ts';
 import { controls } from './controls.ts';
 import { connectDial, encoder, keyLights, nameplate } from './fascia.ts';
 import { marquee } from './marquee.ts';
-import { destination, distance, firstTurn, type Trip } from './survey.ts';
+import { approach, destination, distance, firstTurn, type Trip } from './survey.ts';
 import css from './style.css?inline';
 
 type Options = { x: number; yaw?: number; units: number; touch: boolean; pad: boolean };
@@ -41,10 +42,12 @@ function activity(place: Place, best: number) {
         h('span', {}, best > 0 ? 'New best ¥250 · Repeat ¥110' : 'First clean run pays ¥250')),
     ];
     case 'toll': return [icon(Ticket), 'Pass without contact for ¥60'];
-    case 'garage': return [icon(Warehouse), directions('Drive into the left opening', 'Stop inside the garage')];
-    case 'meet': return [icon(CarFront), directions('Drive into the left opening', 'Stop inside to join the meet')];
-    case 'vista': return [icon(MountainSnow), 'Park on the left to take a photo'];
-    case 'rest': return [icon(Zap), directions('Park on the left', 'Cool engine · Recharge boost')];
+    case 'garage': return [icon(Warehouse), directions('Drive into the left opening', 'Get out to choose and tune a car')];
+    case 'meet': return [icon(CarFront), directions('Drive into the left opening', 'Park inside · Get out on foot')];
+    case 'vista': return [icon(MountainSnow), place.id===teaHouse.id
+      ? directions('Turn left at Tern Point PA', 'Climb 6 km to the summit')
+      : 'Park on the left to take a photo'];
+    case 'rest': return [icon(Zap), directions('Pull in or take a space', place.id % 34 === 10 ? 'Walk over the expressway' : 'Full boost · Walk to the counter')];
     case 'fuel': return [icon(Fuel), directions('Drive onto the left apron', 'Stop at 02 for free service')];
   }
 }
@@ -68,7 +71,7 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
   // Compare pumps by their shortest drive from here, even with another
   // route active. A station just behind the car can be a full loop away.
   const trips: Trip[] = nav.places.map(place => place.kind !== 'fuel' && place.id === nav.target?.id && nav.path.length
-    ? { place, path: nav.path, distance: nav.remaining }
+    ? { place, path: nav.path, steps: nav.steps, distance: nav.remaining }
     : { place, ...nav.preview(place) }).sort((a, b) => a.distance - b.distance);
   const nearest = trips.find(t => t.place.kind === 'fuel' && t.path.length && Number.isFinite(t.distance));
   // Keep the order stable as the car moves. From All, one step left
@@ -107,7 +110,8 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     pin.addEventListener('pointerleave', () => map.highlight());
     pin.toggleAttribute('data-gps', place.id === nav.target?.id);
     stage.append(pin);
-    const anchor = destination(nav.links[place.link], place);
+    const end = approach(trip);
+    const anchor = destination(nav.links[end.link], end);
     return { place, anchor, button: pin };
   });
   const label = h('strong'), counter = h('span');
@@ -303,7 +307,8 @@ export function openMap(host: HTMLElement, nav: Navigation, options: Options, cl
     location.textContent = road.code + ' · ' + road.district;
     if (fuel) fuel.toggleAttribute('data-active', nearest === selection);
     const fork = firstTurn(nav, selection);
-    if (fork) turn.replaceChildren(icon(fork.left ? ArrowUpLeft : ArrowUpRight, 22),
+    if (fork?.turn) turn.replaceChildren(h('strong', {}, '↷  U-turn'), 'at the median', h('span', {}, fmt(fork.ahead)));
+    else if (fork) turn.replaceChildren(icon(fork.left ? ArrowUpLeft : ArrowUpRight, 22),
       h('strong', {}, fork.left ? 'Left' : 'Right'), h('b', {}, fork.road.code), fork.road.name, h('span', {}, fmt(fork.ahead)));
     else turn.replaceChildren(icon(ArrowUp, 19), set.disabled ? 'Choose another destination' : 'Stay on ' + nav.link.name);
     reveal();

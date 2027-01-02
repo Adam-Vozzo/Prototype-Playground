@@ -1,3 +1,4 @@
+import { shared } from '../layout/returns.ts';
 import { allLinks, type Link } from '../layout/index.ts';
 import { allPlaces, type Place } from '../navigation.ts';
 import { bayWidth } from '../service-sites.ts';
@@ -39,6 +40,7 @@ export function sites(link:Link) {
       // Keep the forecourt and both 150 m tapers free of left posts.
       if (side<=0&&fuel.some(p=>Math.abs(p.s-s)<185)) continue;
       if (side<0&&bayWidth(link.id,s)>0) continue;
+      if (side>=0&&shared(link.id,s,-8)) continue;
       if (lampGap(rows,s)<(side?3:6)) continue;
       // On the same verge, a preceding column can mask the centre of
       // a board from the near lane even with ample hardware clearance.
