@@ -16,6 +16,7 @@ import pedals from './ui/pedals.css?inline';
 import { button, el, library, text } from './ui/bits';
 import { loadFonts } from './ui/fonts';
 import { card } from './ui/kit';
+import { title } from './ui/lettering';
 import { stationery } from './ui/paper';
 import { Ui } from './ui/ui';
 import { Sharpness } from './paint/sharpness';
@@ -27,10 +28,14 @@ const sorry = (title: string, why: string): HTMLElement => el('mw-page mw-over m
 export const mount: MountFn = async (root, { signal }) => {
   useStyles(css + pedals + kit + pages, signal);
   const canvas = h('canvas', { class: 'mw-canvas', 'aria-label': 'The road' }), box = h('div', { class: 'mw', 'data-bare': '' }, canvas);
-  const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), h('p', { role: 'status' }, 'Loading…')); box.append(wait); root.append(box);
+  const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), h('p', { role: 'status' }, 'Loading')); box.append(wait); root.append(box);
   const query = new URLSearchParams(location.hash.split('?')[1] ?? ''), qa = query.has('qa');
   await Promise.all([loadFonts(signal).then(() => stationery(box, signal)), loadCars()]);
   if (signal.aborted) return;
+
+  // The name goes up as soon as there's ink to write it with, in the same place as on the title page: the one fades into the other.
+  const art = title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5), name = h('canvas', { class: 'mw-lettering', width: art.width, height: art.height, 'aria-hidden': 'true' }); name.getContext('2d')!.drawImage(art, 0, 0); wait.prepend(el('mw-loading-name', name)); wait.classList.add('is-named');
+  await new Promise((f) => setTimeout(f, 30)); if (signal.aborted) return;
 
   const game = new Game(); let view: View;
   try { view = new View(canvas, game); }
@@ -46,7 +51,7 @@ export const mount: MountFn = async (root, { signal }) => {
     view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
-  const ui = new Ui(game, { signal, input, sound, apply, look, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);
+  const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);
   apply(); calm.addEventListener('change', apply, { signal });
 
   const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
@@ -91,7 +96,7 @@ export const mount: MountFn = async (root, { signal }) => {
   };
   await view.warm(); // the last of the paint is mixed while there's still something to read
   if (signal.aborted) { watch.disconnect(); view.dispose(); disposeMaterials(); return; }
-  wait.classList.add('leaving'); setTimeout(() => wait.remove(), 240);
+  wait.classList.add('leaving'); setTimeout(() => wait.remove(), 420);
   if (!qa) { game.attract(); raf = requestAnimationFrame(loop); }
   else { look(); ui.phase(); view.fill(); (await import('./dev/stage')).install({ game, view, sound, ui, input, tick, size }, signal); }
 

@@ -4,7 +4,6 @@ import type { Game } from '../game';
 import { flag } from './bits';
 import { Hud } from './hud';
 import { h } from '../../../lib/dom';
-import { title } from './lettering';
 import { Row } from './row';
 import type { Desk } from './pages/common';
 import { dawnPage, endPage } from './pages/end';
@@ -14,7 +13,7 @@ import { rewardPage } from './pages/reward';
 import { parkingPage } from './pages/shop';
 import { titlePage } from './pages/title';
 
-export interface Hands { input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void; /** Your car, as it is and where it is. */ shot?: (w: number, h: number) => HTMLCanvasElement }
+export interface Hands { /** The game's name, painted. */ art: HTMLCanvasElement; input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void; /** Your car, as it is and where it is. */ shot?: (w: number, h: number) => HTMLCanvasElement }
 
 const BEAT = 280; // ms
 
@@ -28,7 +27,7 @@ export class Ui {
   /** Last thing touched was the keyboard or pad, so show where the focus is. */
   private byKeys = false;
   private page: HTMLElement | null = null; /** Pages on top of it, one over the other, each with what to go back to. */ private overs: { page: HTMLElement; back: Element | null }[] = [];
-  private art: HTMLCanvasElement | null = null; private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
+  private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
   private wiping = false; /** Sound is paused with the game, even if the game's been swapped for another. */ private held = false; private pad = { was: 0, hold: 0 };
   private desk: Desk;
   /** A page that opens under your hands while you're driving takes nothing until they've let go of the wheel and a short beat has passed. */
@@ -48,7 +47,7 @@ export class Ui {
     addEventListener('click', (e) => { if (e.detail && performance.now() < this.shut.tap && this.root.contains(e.target as Node)) stop(e); }, on);
   }
 
-  constructor(private game: Game, private hands: Hands = {}) {
+  constructor(private game: Game, private hands: Hands) {
     this.guard(hands.signal);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
@@ -63,7 +62,7 @@ export class Ui {
   phase(): void {
     const { game } = this, p = game.phase, driving = p === 'drive'; this.clear(); if (this.shown === 'drive' && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); } flag(this.row.root, 'off', game.paused);
-    const next = p === 'title' ? titlePage(this.desk, (this.art ??= title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5))) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
+    const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
     flag(this.hudBox.root, 'away', !driving); this.hudBox.root.inert = !driving; flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking') this.hudBox.reset();
     this.shown = p; this.root.dataset.at = p; this.row.mark(''); this.set(next, true);

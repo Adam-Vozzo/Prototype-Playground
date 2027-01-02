@@ -22,11 +22,12 @@
 .mw-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ───── loading ───── */
-.mw-loading { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 18px; background: linear-gradient(#141c4c, #2b2f6a 60%, #6d4a72); color: #f3e8cf; font-size: var(--f3); transition: opacity var(--dur-3) var(--ease-in); }
-.mw-loading.leaving { opacity: 0; }
-.mw-loading-dabs { display: flex; gap: 12px; }
-.mw-loading-dabs i { width: 22px; height: 20px; border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; background: #4f7fd0; animation: mw-dab 1.2s var(--ease-in-out) infinite; }
-.mw-loading-dabs i:nth-child(2) { background: #7a63b8; animation-delay: .15s; } .mw-loading-dabs i:nth-child(3) { background: #e88a52; animation-delay: .3s; }
+.mw-loading { position: absolute; inset: 0; z-index: 5; background: radial-gradient(120% 90% at 78% 108%, #c9748a 0%, #6d4a80 30%, #2b2f6a 58%, #11173c 92%); color: var(--cream); transition: opacity var(--dur-4) var(--ease-in-out); }
+.mw-loading.leaving { opacity: 0; } .mw-loading p { position: absolute; left: calc(var(--l) + 92px); bottom: calc(var(--b) + 27px); font-size: var(--f3); font-weight: 600; } .mw-loading-name { padding: calc(var(--t) + 16px) 0 0 calc(var(--l) + 22px); line-height: 0; animation: mw-fade var(--dur-4) var(--ease-out) both; }
+.mw-loading-dabs { position: absolute; left: calc(var(--l) + 22px); bottom: calc(var(--b) + 28px); display: flex; gap: 7px; }
+.mw-loading-dabs i { width: 15px; height: 14px; border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; background: var(--gold); animation: mw-dab 1.2s var(--ease-in-out) infinite; }
+.mw-loading-dabs i:nth-child(2) { background: #f0764a; animation-delay: .15s; } .mw-loading-dabs i:nth-child(3) { background: #e25a5a; animation-delay: .3s; }
+@media (orientation: portrait) { .mw-loading-name { padding-top: max(44px, 6vh, calc(var(--t) + 8px)); } } @media (orientation: portrait) and (max-height: 640px) { .mw-loading-name { padding-top: 20px; } } @media (max-height: 480px) and (orientation: landscape) { .mw-loading-name { padding-top: calc(var(--t) + 6px); } }
 @keyframes mw-dab { 0%, 100% { transform: scale(.8); opacity: .55; } 45% { transform: scale(1.1); opacity: 1; } }
 
 /* ───── buttons ───── */
