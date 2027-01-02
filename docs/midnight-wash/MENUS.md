@@ -39,6 +39,7 @@ The small car in the corner while driving is a gauge, and stays a drawing.
 - Pages come in once, 260 ms or so, ink from its side and cards dealt after it. Nothing loops except a cue to scroll, and a list of changes too long for its card
   (`changes()` in ui/swap.ts), which goes down, waits and comes back. With reduced motion it's shown whole.
 - Money, street cred and charms are always written the same way: `price()` for what a thing costs, `stat()` for what you have.
+- Colours and graphics are one grid of the same card, a picture of the car in each. A tag is what it still costs; no tag, it's yours.
 - One press takes or buys a card, always. Never a second press or a held finger to see the rest of it.
 - A card says what a number is for: a set by name ("Completes your Slides set"), what an old part sells for on a line of its own. No coloured dots.
 - Anything shown as a picture only (the parts along the top) says what it is when pointed at, tapped or focused, wherever you have time to read.

@@ -14,7 +14,6 @@ import { buy, cost, refund, type Upgrade, UPGRADES } from '../../run/upgrades';
 import { button, el, rivalSeal, text } from '../bits';
 import { card, heading, inked, offer, price, stat, tabs, type Tint } from '../kit';
 import { fetchPaints, portrait, rivalPortrait } from '../portraits';
-import { dab } from '../sketch';
 import { changes, grade, spoken } from '../swap';
 import { charmSketch, partSketch } from '../things';
 import { huddle } from '../outlines';
@@ -64,14 +63,14 @@ export function garagePage(d: Desk, at?: Tab): HTMLElement {
       onclick: () => { d.click('page'); if (grade_) { sheet.querySelector<HTMLElement>('[data-id=pick]')?.focus({ preventScroll: true }); d.open(startPartPage(d, peek, () => draw('[data-id=pick]'))); } else { tab = 'ups'; draw('[data-id=part]'); } } });
     if (mine) fetchPaints(peek);
     const wear = (i: number, again: string): void => { told = ''; if (ownsSkin(s, peek, i)) { trying = null; s.paint[peek] = i; game.keep(); d.look(); d.click('pick'); } else { trying = i; d.look(i); d.click('page'); } draw(again); };
-    const plain = g.paints.flatMap((q, i) => (q.livery ? [] : [h('button', { type: 'button', class: 'mw-dab', 'data-p': i, 'aria-pressed': String(i === on), onclick: () => wear(i, `[data-p="${i}"]`) }, dab(q.rgb, 36, i * 7 + 3), text('span', '', q.name))]));
-    const graphics = g.paints.flatMap((q, i) => { if (!q.livery) return []; const own = ownsSkin(s, peek, i);
-      return [h('button', { type: 'button', class: `mw-offer mw-skin${own ? ' is-own' : ''}`, 'data-p': i, 'aria-pressed': String(i === on), 'aria-label': `${q.name}, ${own ? 'yours' : q.rival ? `beat ${rivalById(q.rival).name} ${winsFor(q.rival)} times, ${beat(q.rival)} so far` : `${q.charms} charms`}`, onclick: () => wear(i, `[data-p="${i}"]`) }, el('mw-card-art', portrait(peek, i, 104)), own ? el('mw-skin-own', icon(Check, 15)) : q.rival ? price(`${beat(q.rival)}/${winsFor(q.rival)}`, rivalSeal(rivalById(q.rival), 20), true) : price(String(q.charms), charmSketch(18), (q.charms ?? 0) > s.charms), text('b', '', q.name))]; });
+    // Colours and graphics are the same card. A tag says what one still costs; no tag, it's yours.
+    const skins = g.paints.map((q, i) => { const own = ownsSkin(s, peek, i);
+      return h('button', { type: 'button', class: `mw-offer mw-skin${own ? ' is-own' : ''}`, 'data-p': i, 'aria-pressed': String(i === on), 'aria-label': `${q.name}, ${own ? 'yours' : q.rival ? `beat ${rivalById(q.rival).name} ${winsFor(q.rival)} times, ${beat(q.rival)} so far` : `${q.charms} charms`}`, onclick: () => wear(i, `[data-p="${i}"]`) }, el('mw-card-art', portrait(peek, i, 104)), !own && (q.rival ? price(`${beat(q.rival)}/${winsFor(q.rival)}`, rivalSeal(rivalById(q.rival), 20), true) : price(String(q.charms), charmSketch(18), (q.charms ?? 0) > s.charms)), text('b', '', q.name)); });
     const own = mineAll(s), toEarn = CARS.filter((c) => !c.box && !s.cars.includes(c.id)), left = inBox(s).length, row = el('mw-carpick', ...own.map((c) => carCard(c, c.id === peek)), ...toEarn.map((c) => carCard(c, c.id === peek)), left > 0 && boxCard(d, left));
     const every = own.length > 4 && h('button', { type: 'button', class: 'mw-allway', 'data-id': 'all', 'aria-label': `See all ${own.length} of your cars`, onclick: () => { d.click('page'); d.open(carsPage(d, peek, (id) => { along = -1; choose(id); })); } }, icon(LayoutGrid, 22), text('span', '', `All ${own.length}`));
     return el('mw-cartab', el('mw-carrow', row, every), el('mw-carname', el('mw-carname-n', text('h3', '', g.name), h('span', { lang: 'ja', 'aria-hidden': 'true' }, g.jp)), traits(g)),
       ...(missed === peek ? [el('mw-deed', icon(CloudOff, 20), el('', text('b', '', `${g.name} couldn’t be loaded`), text('span', '', `You’re still in ${carById(s.car).name}`)), button('Try again', () => choose(peek, '[data-car]'), { kind: 'slip', icon: RotateCcw }))]
-        : mine ? [el('mw-dabs-row', ...plain), graphics.length > 0 && el('mw-skins', ...graphics), pick]
+        : mine ? [el('mw-skins', ...skins), pick]
         : [el('mw-deed', icon(Lock, 20), text('b', '', g.deed), progress(g.id))]));
   };
   const carCard = (c: GarageCar, on: boolean): HTMLElement => { const b = carButton(d, c, on, () => choose(c.id)); if (coming === c.id) setBusy(b.querySelector<HTMLElement>('.mw-carbtn-n')!, true); return b; };
