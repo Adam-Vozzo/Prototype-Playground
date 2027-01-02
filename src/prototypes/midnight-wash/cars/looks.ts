@@ -16,7 +16,7 @@ export const STYLES: Record<string, Style> = {
   // Out of the mystery box. Bodies marked STAND-IN borrow another car's until their own is built (scripts/midnight-wash/cars).
   tsubame: { body: 'suisei', look: {} }, // STAND-IN
   tatsu: { body: 'raijin', look: {} }, // STAND-IN
-  arashi: { body: 'raijin', look: {} }, // STAND-IN
+  arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },
   oni: { body: 'kitsune', look: {} }, // STAND-IN
   mame: { body: 'suisei', look: {} }, // STAND-IN
   tento: { body: 'hachi', look: {} }, // STAND-IN

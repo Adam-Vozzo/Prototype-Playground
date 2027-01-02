@@ -44,7 +44,7 @@ def deck(soup, x, z):
 def fitout(cid, c):
     g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'
     # tall wing: carbon blade on two swan-neck posts
-    if cid != 'raijin':
+    if cid not in ('raijin', 'arashi'):     # they come with one
         zw = zr - (.02 if van else .10); yw = (h + .12) if van else min(h + .02, 1.24); x = .40 if van else .48; half = w / 2 - .10
         bl = Outline(lambda z: half, lambda x: zw - 9, lambda x: zw + .02 * (x / .7) ** 2, .02, .02); foil = [(-.20, .0), (-.12, .034), (.0, .046), (.065, .040), (.065, .024), (-.02, .006), (-.20, -.006)]
         y0 = deck(body, x, zw - .10) if not van else h - .04

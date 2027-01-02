@@ -2,7 +2,7 @@
 Build every car into src/prototypes/midnight-wash/cars/cars.bin:  python3 scripts/midnight-wash/cars/build.py [id…]
 Needs numpy, shapely ≥ 2.1 and fontTools (pip install shapely fonttools). Named ids are rebuilt, the rest come from the cache.
 """
-import hashlib, importlib, os, pickle, sys, time
+import hashlib, importlib, importlib.util, os, pickle, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.setrecursionlimit(5000)
 from pack import group, pack, report
 from slim import slim
@@ -14,6 +14,7 @@ import parts
 HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro']
 FAR = dict(dist=.03, bend=50, edge=.018, passes=12)
 FOUR = ['oukan', 'kaku']; YOURS = HERO[:5]     # the ones you can buy take every part
+BOX = [c for c in ('arashi', 'oni', 'tento', 'mame') if importlib.util.find_spec(c)]; HERO += BOX; YOURS += BOX     # out of the mystery box
 here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../../../src/prototypes/midnight-wash/cars/cars.bin'); CACHE = os.environ.get('CARS_CACHE', '/tmp/midnight-wash-cars'); CACHE += '/' + hashlib.md5(open(os.path.join(here, 'slots.py'), 'rb').read()).hexdigest()[:8]; os.makedirs(CACHE, exist_ok=True)     # slot numbers are baked in
 
 def one(cid):
