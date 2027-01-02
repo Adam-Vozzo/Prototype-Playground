@@ -74,7 +74,7 @@ export function kit(m: Mesher, g: Glows, r: Rng): Kit {
     m.use(b);
     for (let x = x0; x < x1 - 0.01; x += n) for (let z = z0; z < z1 - 0.01; z += n) { const p = Math.min(x1, x + n), q = Math.min(z1, z + n), R = (u: number, v: number): [number, number, number] => [S(u), v, y]; m.quad([x, y, q], [p, y, q], [p, y, z], [x, y, z], { uv: [60 - z, x, 60 - z, p], roads: [R(x, q), R(p, q), R(p, z), R(x, z)] }); }
   };
-  const c = Math.cos(SLANT), n = Math.sin(SLANT);
+  const c = Math.cos(SLANT), n = Math.sin(SLANT), all = T.uv('shop:can'), cans: Uv = [all[0], all[3] - (all[3] - all[1]) * 0.735, all[2], all[3]]; // a machine's window is square: three shelves of the picture's four
   return {
     m, g, r, near, box, face, sign, round, floor,
     tar(x0, z0, x1, z1, size) {
@@ -90,7 +90,7 @@ export function kit(m: Mesher, g: Glows, r: Rng): Kit {
     },
     machine(x, z, color, hot) {
       box(W(color, K.METAL, 0.06, (x * 0.23) % 1), x, 0.15, z, 1.06, 1.86, 0.78);
-      const f = z + 0.4; face(W([1, 1, 1], K.SIGN, 0.95, (x * 0.23) % 1), x - 0.44, 0.86, x + 0.44, 1.72, f, T.uv('shop:can')); sign(hot ? 'shop:hot' : 'shop:drinks', x - 0.44, 1.76, x + 0.44, 1.95, f, 0.85);
+      const f = z + 0.4; face(W([1, 1, 1], K.SIGN, 0.95, (x * 0.23) % 1), x - 0.44, 0.86, x + 0.44, 1.72, f, cans); sign(hot ? 'shop:hot' : 'shop:drinks', x - 0.44, 1.76, x + 0.44, 1.95, f, 0.85);
       face(W([0.05, 0.06, 0.08], K.PLAIN), x - 0.36, 0.34, x + 0.2, 0.6, f); face(W([0.7, 0.72, 0.7], K.METAL, 0.12), x + 0.28, 0.42, x + 0.42, 0.74, f); g.add([x, 1.35, f + 0.15], hot ? [0.62, 0.46, 0.34] : [0.38, 0.52, 0.56], 1.05, 1);
     },
     noren(key, x0, x1, top, h, z, count, glow = 0.34) {

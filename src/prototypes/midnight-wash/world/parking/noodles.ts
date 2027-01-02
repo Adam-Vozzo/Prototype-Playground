@@ -74,9 +74,9 @@ export const noodles: Site = {
     who(-2.7, -14.1, Math.PI, { hidden: true, top: CLOTH.white, hair: CLOTH.ink, handL: [-0.3, 1.12, -0.42], handR: [0.28, 1.2, -0.5], hat: 'band' });
     who(-2.55, -12.1, 0.1, { sit: 0.5, top: CLOTH.plum, legs: CLOTH.khaki, hair: CLOTH.ink, lean: 0.2, handL: [-0.16, 1.0, -0.4], handR: [0.16, 1.06, -0.42] });
     who(-1.0, -12.1, -0.12, { sit: 0.5, top: CLOTH.sage, legs: CLOTH.denim, hair: CLOTH.brown, lean: 0.14, long: true, handL: [-0.18, 0.98, -0.42], handR: [0.2, 1.02, -0.4] });
-    who(10.6, -11.35, 2.7, { top: CLOTH.cream, legs: CLOTH.navy, hair: CLOTH.ink, long: true, skirt: true, handL: [-0.08, 1.06, -0.24], handR: [0.1, 1.08, -0.24] });
+    who(10.6, -11.35, 2.7, { top: CLOTH.cream, legs: CLOTH.navy, hair: CLOTH.ink, long: true, skirt: true, weight: 1, can: [0.72, 0.12, 0.08], handR: [0.14, 1.06, -0.27], turn: -0.5 });
     who(-11.5, -11.95, Math.PI + 0.25, { sit: 0.44, top: CLOTH.teal, legs: CLOTH.khaki, hair: CLOTH.grey, lean: 0.1, handL: [-0.06, 0.85, -0.3], handR: [0.08, 0.85, -0.3] });
-    who(4.6, 1.5, -2.5, { top: CLOTH.rust, legs: CLOTH.denim, hair: CLOTH.ink, handL: [-0.12, 1.02, -0.26], handR: [0.13, 1.16, -0.24], lean: -0.04, turn: -0.3 }, 0);
+    who(4.6, 1.5, -2.5, { top: CLOTH.rust, under: CLOTH.white, legs: CLOTH.denim, hair: CLOTH.ink, weight: -1, pocket: -1, handR: [0.19, 1.1, -0.25], can: [0.1, 0.34, 0.3], lean: -0.03, turn: 0.35 }, 0);
     cat(P, -10.7, 0.62, -12.0, 2.7, [0.72, 0.36, 0.12]); cat(P, 12.5, 2.45, -12.4, 2.9, [0.05, 0.055, 0.09]); cat(P, -3.6, 0.0, -6.2, 0.7, [0.82, 0.8, 0.74]);
   },
   steam: [[-3.1, 1.45, -14.5, 1, 5], [-2.4, 1.45, -14.5, 1, 5], [-2.2, 1.22, -12.75, 0.42, 3], [0.2, 1.22, -12.75, 0.42, 3], [7.4, 4.9, -16, 1.5, 4]],
