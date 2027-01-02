@@ -224,7 +224,7 @@ if (!isMainThread) {
     if (of('decent').length >= 96) within('decent drivers see the sun on a first night', sunBy(of('decent'), 1), 0.16, 0.32);
     if (of('novice').length >= 96 && of('novice')[0].nights.length >= 8) {
       within('novices see the sun within eight nights', sunBy(of('novice'), 8), 0.45, 0.85);
-      const tries = of('novice').map((r) => r.nights.flatMap((x) => x.met.filter((y) => y[0] === 2).map((y) => y[1]))).filter((x) => x.length); within('novices beat boss two within three meetings', share(tries, (x) => x.slice(0, 3).includes(1)), 0.65, 0.95);
+      const tries = of('novice').map((r) => r.nights.flatMap((x) => x.met.filter((y) => y[0] === 2).map((y) => y[1]))).filter((x) => x.length); /* 0.65 until round 6, when bosses still weakened after beating you; they don't any more, so this takes longer. */ within('novices beat boss two within three meetings', share(tries, (x) => x.slice(0, 3).includes(1)), 0.4, 0.95);
     }
     const first = results.filter((r) => r.job.who === 'decent').map((r) => r.nights[0]), rate = first.filter((x) => x.how === 'dawn').length / first.length, later = results.filter((r) => r.job.who === 'decent').flatMap((r) => r.nights.slice(1)), won = all.filter((x) => x.how === 'dawn'), len = mean(won.map((x) => x.t + x.menus)) / 60;
     if (!only.length) { check(rate >= 0.06 && rate <= 0.32, `a decent driver sees the sun on ${Math.round(rate * 100)}% of first nights`); check(later.filter((x) => x.how === 'dawn').length / Math.max(1, later.length) > rate * 0.8, 'nights don’t get easier with practice'); check(!won.length || (len > 11 && len < 16.5), `a whole night takes ${len.toFixed(1)} minutes`);
