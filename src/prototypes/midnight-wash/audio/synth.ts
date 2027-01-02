@@ -227,7 +227,7 @@ const passby: Make = (take, rng) => {
 };
 /** A heavy door, from the far side of it. */
 const thud: Make = (_t, rng) => one(filter(thumps(rng, 0.5, 54, [[104, 1, 0.09], [167, 0.6, 0.06], [262, 0.25, 0.03]], 0.6, 480), 700), 0.8);
-/** The mystery box. A cord's knot flicking over a wooden peg. */
+/** The shrine. A cord's knot flicking over a wooden peg. */
 const peg: Make = (take, rng) => { const f = [880, 960, 820, 1010][take % 4]! * rng.range(0.98, 1.02); return one(mix([ring(0.1, 1, [[f, 1, 0.014], [f * 1.62, 0.45, 0.009], [f * 2.7, 0.2, 0.005], [f * 0.44, 0.5, 0.018]], 0.0005), 1], [filter(fill(0.02, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 380)), 2600), 0.3]), 0.7); };
 /** Hardwood clappers, struck once: what a theatre goes quiet for. */
 const clappers: Make = (_t, rng) => { const f = 1130 * rng.range(0.99, 1.01), dry = mix([ring(0.5, 1, [[f, 1, 0.05], [f * 1.34, 0.6, 0.04], [f * 2.1, 0.4, 0.024], [f * 0.5, 0.35, 0.05]], 0.0004), 1], [filter(fill(0.03, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 260)), 3200), 0.5]); return one(mix([dry, 1], [filter(dry, 1900), 0.28, 0.052], [filter(dry, 1300), 0.16, 0.097], [filter(dry, 900), 0.1, 0.151]), 0.85); };

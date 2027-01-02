@@ -43,7 +43,7 @@ const WORDS: Partial<Record<Key, Word>> = {
   rainCool: w('Cooling in rain', '%', 0.6), tunnelCool: w('Cooling in tunnels', '%', 0.8), heatLimit: w('Heat limit', 'gauge', 25), cookedTime: lasts('Overheating recovery', 0.8),
   rainGrip: w('Wet grip', 'wet', 0.8), hotGrip: w('Grip when hot', '%', 0.1), fastGrip: w('Grip at top speed', '%', 0.15), brakeGrip: w('Grip when braking', '%', 0.14),
   wallDamage: spared('Armour against barriers', 0.5), hitDamage: spared('Armour against traffic'), wallScrub: spared('Speed kept on barriers', 0.5), mend: w('Self-repair', 'gauge a minute', 0.15), guard: w('Free hits per road', 'count', 1), bully: w('Shoving traffic', '%', 0.4),
-  notice: spared('Hidden from police', 0.5), shake: w('Getting away from police', '%', 0.6), jolt: spared('Parcel protection', 0.4), cash: w('Money', '%', 0.25), nearCash: w('Near-miss pay', '%', 1), kmCash: w('Money per km', 'yen', 600), hitCash: w('Money per hit', 'yen', 2500), price: spared('Rest area discount', 0.1),
+  notice: spared('Hidden from police', 0.5), shake: w('Getting away from police', '%', 0.6), jolt: spared('Parcel protection', 0.4), cash: w('Money', '%', 0.25), nearCash: w('Near-miss pay', '%', 1), kmCash: w('Money per km', 'yen', 600), hitCash: w('Money per 1% damage', 'yen', 50), price: spared('Rest area discount', 0.1),
 };
 
 const written = (d: number, u: Unit): string => { const [k, after] = UNITS[u], n = Math.round(Math.abs(d) * k * (u === '%' || u === 'wet' ? 1 : 10)) / (u === '%' || u === 'wet' ? 1 : 10); return `${d < 0 ? '–' : '+'}${u === 'yen' ? '¥' : ''}${n.toLocaleString('en-GB')}${after}`; };
@@ -61,14 +61,9 @@ export function change(run: Run, on: Part | null, off: Part | null = on && run.c
   const rows = (Object.keys(b) as Key[]).filter((k) => !same(b[k] - a[k])).map((key): Line => { const tag = [...made, ...broke].find((t) => keys(HABITS[t]).includes(key)); return { ...line(key, a[key], b[key]), ...(tag && { tag, dot: (had.includes(tag) ? had : has).indexOf(tag) }) }; });
   return { on, off, rows: rows.sort((x, y) => y.tone - x.tone || size(y) - size(x)), made, broke };
 }
-/** The ones to show when there isn't room for all: the biggest, but never only the good news or only the bad. */
-export function shortlist(rows: Line[], room: number): Line[] {
-  if (rows.length <= room) return rows; const top = [...rows].sort((x, y) => size(y) - size(x)), keep = new Set(top.slice(0, room));
-  for (const t of [1, -1] as const) { const all = top.filter((r) => r.tone === t), want = Math.min(all.length, 2); for (const r of all.slice(0, want)) if (!keep.has(r)) { const out = [...keep].reverse().find((q) => q.tone !== t)!; keep.delete(out); keep.add(r); } }
-  return rows.filter((r) => keep.has(r));
-}
 const ZERO = { ...neutral(), ...PERKS } as Rig;
 /** What a part or a set does by itself, on a plain car, in the same words as on a card. */
-export const effects = (s: Source): string => (Object.entries({ ...s.stats, ...s.mods, ...s.perks }) as [Key, number][]).map(([k, v]) => line(k, ZERO[k] ?? 1, v)).sort((a, b) => b.tone - a.tone).map((l) => `${l.name} ${l.value}`).join(', ');
+export const does = (s: Source): Line[] => (Object.entries({ ...s.stats, ...s.mods, ...s.perks }) as [Key, number][]).map(([k, v]) => line(k, ZERO[k] ?? 1, v)).sort((a, b) => b.tone - a.tone);
+export const effects = (s: Source): string => does(s).map((l) => `${l.name} ${l.value}`).join(', ');
 /** Anything a part or a set moves that there are no words for. Should be nothing. */
 export const wordless = (all: Source[]): Key[] => [...new Set(all.flatMap(keys))].filter((k) => !WORDS[k]);

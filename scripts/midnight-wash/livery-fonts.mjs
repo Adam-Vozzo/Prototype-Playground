@@ -1,4 +1,4 @@
-// Cuts the two typefaces the cars' graphics are lettered in down to the glyphs cars/livery-art.ts uses. Run again after changing any words there.
+// Cuts the two typefaces the cars' graphics are lettered in down to the glyphs cars/livery-art.ts and livery-famous.ts use. Run again after changing any words there.
 //   npm i --prefix <scratch> @fontsource/yuji-boku @fontsource/dela-gothic-one && pip install fonttools brotli
 //   node scripts/midnight-wash/livery-fonts.mjs <scratch>/node_modules/@fontsource
 import { execFileSync } from 'node:child_process';
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const from = resolve(process.argv[2]), game = fileURLToPath(new URL('../../src/prototypes/midnight-wash/', import.meta.url)), tmp = mkdtempSync(join(tmpdir(), 'mw-livery-'));
-const code = readFileSync(join(game, 'cars/livery-art.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), jp = [...new Set([...code].filter((c) => c.codePointAt(0) >= 0x2e80))].join('');
+const code = ['art', 'famous'].map((f) => readFileSync(join(game, `cars/livery-${f}.ts`), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ''), jp = [...new Set([...code].filter((c) => c.codePointAt(0) >= 0x2e80))].join('');
 // The brush letters are few: whatever is drawn with { font: BRUSH }, and the shop's name.
 const brush = [...new Set([...code.matchAll(/'([^']*[぀-鿿][^']*)'[^;]*?(?:;|\n)/g)].filter((m) => /BRUSH|^'満/.test(m[0])).map((m) => m[1]).join(''))].join('');
 for (const [pkg, name, text] of [['yuji-boku', 'livery-brush', brush], ['dela-gothic-one', 'livery-bold', jp]]) {

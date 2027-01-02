@@ -7,8 +7,6 @@ export interface HeroSpot { x: number; y: number; size: number }
 /** In the garage the camera can come over to your car. It starts from wherever the rest area would have it, and goes back there. */
 export class Hero {
   want: HeroSpot | null = null;
-  /** Something's closed in front of the picture: nobody needs it painted. */
-  covered = false;
   /** More than 0 while its headlamps flash hello. */
   wink = 0;
   private at: HeroSpot = { x: 0.5, y: 0.5, size: 0.6 }; private k = 0; private age = 9; private t = 0;

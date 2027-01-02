@@ -130,7 +130,7 @@ vec3 beam(vec3 wp, vec3 n, float wet) {
   float high = clamp(uBeam - 1.0, 0.0, 1.0), rise = to.y - (uBeamDir.y / flat_ + 0.055) * f; // metres above the lamps
   float off = abs(d) / (2.0 + f * mix(0.27, 0.33, high)) * (1.0 + 0.9 * wet), side = exp(-1.5 * off * off);
   float reach = smoothstep(3.0, mix(14.0, 19.0, high), f * (1.0 + 0.5 * wet)) * exp(-f * mix(0.03, 0.016, high)), cut_ = mix(mix(0.12 * exp(-max(0.0, rise) * 0.6), 1.0, 1.0 - smoothstep(-0.05, 0.75, rise + wet * 0.3)), exp(-max(0.0, rise) * 0.2 * (1.0 + wet)), high);
-  return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(18.0, 13.0, high) * uElectric;
+  return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(18.0, 13.0, high) * min(1.0, uBeam * 2.0) * uElectric; // half is a parked car's, and all there is: below that it's going out
 }
 /** Two red beams going round on a patrol car's roof, across whatever they meet. wet: as for beam(). */
 uniform vec3 uSirenAt, uBeacon; uniform vec4 uSiren;
@@ -436,11 +436,12 @@ void main() {
   // What a shiny side sees: a dark road, a hard horizon, the sky.
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
   if (part == 0) {
-    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
-    c += uLamp * blob * (0.4 + 0.5 * vTint);
+    vec3 shine = mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white) + uLamp * blob * (0.4 + 0.5 * vTint);
 #ifdef ART
+    shine *= 1.0 - 0.62 * art.a; // painted, not polished: a bonnet full of sky and street lamps would bleach what's on it
     float most = max(art.r, max(art.g, art.b)), lit = uArtMore.y * art.a * smoothstep(uArtMore.z - 0.03, uArtMore.z, most + 0.001); glow = art.rgb * lit; bleed = 0.25 * lit * smoothstep(0.1, 0.5, most); // z: only what's at least this bright shines
 #endif
+    c += shine;
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
     c = mix(uAmbUp * vec3(0.16, 0.18, 0.22), sky * 0.55 + uAmbUp * 0.1, hor * (0.35 + 0.4 * cut(graze, 0.55))) * (1.0 + 0.3 * slash);

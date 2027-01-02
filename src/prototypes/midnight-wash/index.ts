@@ -63,7 +63,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   let wearing = '';
   /** `on`: a skin to try on, without choosing it. */
   const look = (on?: number): void => {
-    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, skin = on ?? game.save.paint[id] ?? 0, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
+    const home = game.phase === 'garage' || game.phase === 'title' || game.phase === 'shrine', id = game.visit?.came ?? (home ? game.save.car : game.run.car), skin = on ?? game.save.paint[id] ?? 0, parts = home ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
     if (key !== wearing) { wearing = key; view.drive({ ...wears(id, skin), parts }); }
   };
   const apply = (): void => {
@@ -76,7 +76,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
 
   const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
   game.onRoad = () => { look(); view.reset(); if (!qa) view.fill(); };
-  const place = (): void => { look(); view.override = game.phase === 'title' ? wander : null; view.park(game.phase === 'garage' || game.phase === 'parking'); };
+  const place = (): void => { look(); view.override = game.phase === 'title' ? wander : null; view.park(game.phase === 'garage' || game.phase === 'parking' || game.phase === 'shrine'); };
   game.onPhase = () => { place(); ui.phase(); scene(); if (game.phase === 'drive') guard(); };
   for (const tap of ['pointerdown', 'pointerup'] as const) box.addEventListener(tap, () => sound.start(), { signal }); addEventListener('keydown', () => sound.start(), { signal });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); ui.escape(); } else if (e.code === 'KeyP' && game.phase === 'drive' && !e.ctrlKey && !e.metaKey) ui.pause(!game.paused); }, { signal });
@@ -124,7 +124,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const tick = (dt: number): void => {
     const i = input.poll(dt), driving = game.phase === 'drive' && !game.paused;
     game.step(dt, i); input.done();
-    if (driving) sound.drive(game.sim, dt, game.run.car); else if (view.rolling) sound.lot(game.sim, view.rolling, dt, game.run.car, view.click);
+    if (driving) sound.drive(game.sim, dt, game.run.car); else if (view.rolling) sound.lot(game.sim, view.rolling, dt, view.engine ?? game.run.car, view.click);
     ui.hud(dt); drift += dt;
     view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack); if (driving) mark();
   };

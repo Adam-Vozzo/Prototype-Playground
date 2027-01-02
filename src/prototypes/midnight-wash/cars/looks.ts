@@ -13,7 +13,7 @@ export const STYLES: Record<string, Style> = {
   raijin: { body: 'raijin', look: { paint: [0.2, 0.1, 0.46], parts: ['cage'] } },
   hako: { body: 'hako', look: { paint: [0.16, 0.42, 0.36], paint2: [0.86, 0.82, 0.68], parts: ['soba'] }, colours: { letter: [0.88, 0.82, 0.62] } },
 
-  // Out of the mystery box.
+  // Out of the shrine.
   tsubame: { body: 'tsubame', look: { paint: [0.3, 0.34, 0.4], rims: [0.1, 0.1, 0.12] } },
   tatsu: { body: 'tatsu', look: { paint: [0.84, 0.29, 0.03] } },
   arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },

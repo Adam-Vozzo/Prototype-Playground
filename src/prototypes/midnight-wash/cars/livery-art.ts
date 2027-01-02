@@ -1,4 +1,6 @@
-import type { Fit } from './liveries';
+import type { Fit } from './sheet';
+import { bands, between, BRONZE, checks, CORAL, CREAM, type Design, FOAM, GOLD, INDIGO, INK, max, middle, min, mirror, PI, polar, RED, ROSE, roundel, SEA, sin, SKY, soft, span, star, TAU, WHITE, YELLOW, cos } from './livery-kit';
+import { FAMOUS } from './livery-famous';
 import { BRUSH, curve, disc, stroke, type Pen, type Pt } from './pen';
 
 /**
@@ -6,17 +8,8 @@ import { BRUSH, curve, disc, stroke, type Pen, type Pt } from './pen';
  * Each design gets a pen and the car's measurements (Fit) and draws in metres. `side`: the left one, nose to the left, x = z, y up. `top`: from behind and above, x right, y towards the nose (y = -z).
  * `tail`: from behind. `nose`: from in front, so x is the other way round. The tail matters most: it's what you look at all night.
  */
-type Draw = (p: Pen, f: Fit) => void;
-export interface Design { side?: Draw; top?: Draw; tail?: Draw; nose?: Draw; /** How much of its colour shines by itself. */ glow?: number; /** Only its very brightest colours do (one channel all the way up): little lamps, windows, neon. */ lamps?: boolean }
 
-const INK = '#1b1730', WHITE = '#faf6ea', CREAM = '#f3e7c6', RED = '#d6361f', CORAL = '#ef6b47', GOLD = '#dfa23a', BRONZE = '#a8692a', YELLOW = '#f6c634', INDIGO = '#26336d', SEA = '#2c6ca6', SKY = '#8fc4d6', FOAM = '#eef3ea', TEAL = '#17908a', ROSE = '#c8336a', GREEN = '#1c5a45';
-const { PI, cos, sin, min, max } = Math, TAU = PI * 2;
-/** `n` numbers from `a` to `b`. */
-const span = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
-const polar = (x: number, y: number, r: number, a: number): Pt => [x + cos(a) * r, y + sin(a) * r];
 
-/** Where one thing can sit in the middle of the tail: between the lamps if there's room, or else over the number plate. */
-const middle = (f: Fit): { y: number; w: number; between: boolean } => (f.lampIn > 0.2 ? { y: (f.lampLow + f.lampTop) / 2, w: f.lampIn * 2, between: true } : { y: f.lampLow - 0.13, w: 1.1, between: false });
 
 /* ── Cherry blossom ── */
 const PETAL: Pt[] = [[0, 0], [0.3, 0.32], [0.3, 0.74], [0.1, 1], [0, 0.84], [-0.1, 1], [-0.3, 0.74], [-0.3, 0.32]];
@@ -64,7 +57,7 @@ function fire(p: Pen, f: Fit, y0: number, y1: number, lens: readonly number[], r
 }
 const flames: Design = {
   glow: 0.16,
-  side: (p, f) => { const t = f.belt - 0.03; p.at(f.nose + 0.06, 0, 1, 0, () => fire(p, f, 0.22, t, [1.35, 2.25, 2.75, 1.5], 0.01)); p.at(f.zr - 0.02, 0, 1, 0, () => fire(p, f, 0.34, t - 0.02, [1.0, 1.3, 1.0], 0.02, true)); },
+  side: (p, f) => { const t = f.belt - 0.03; p.at(f.nose + 0.06, 0, 1, 0, () => fire(p, f, 0.22, t, [1.3, 1.95, 1.6, 2.2], 0.05)); p.at(f.zr - 0.02, 0, 1, 0, () => fire(p, f, 0.34, t - 0.02, [0.95, 1.25], 0.05, true)); },
   top: (p, f) => { const row = (z: number, w: number, lens: number[]): void => { p.at(0, -z, 1, -PI / 2, () => fire(p, f, -w, w, lens)); }, hood = f.screen - f.nose;
     if (!f.van) row(f.nose + 0.12, f.w * 0.96, [0.75, 1.05, 0.9, 1.2, 0.9, 1.05, 0.75].map((v) => v * hood * 0.72)); const r = f.roof1 - f.roof0; row(f.roof0 - 0.05, 0.56, [0.7, 1, 0.8, 1, 0.7].map((v) => v * (r + 0.25)));
     for (const s of [-1, 1]) p.at(s * f.w * 0.78, -f.deck + 0.55, 1, -PI / 2, () => fire(p, f, -0.2, 0.2, [0.9, 0.7].map((v) => v * (f.end - f.deck + 0.6)))); },
@@ -121,7 +114,6 @@ const cat: Design = {
 
 /* ── The idol: ours, called nothing but what she is. Coral bob, two buns, a crescent in her hair, freckles. ── */
 const IDOL = { skin: '#ffe2cb', shade: '#f2b79d', hair: '#ee6e55', dark: '#b93f45', light: '#ffa17c', eye: '#3f7f6b', line: '#4a2238', coat: '#2a3470' };
-const star = (p: Pen, x: number, y: number, r: number, a: number, col: string, o = {}): void => { const q: Pt[] = []; for (let i = 0; i < 10; i++) q.push(polar(x, y, i % 2 ? r * 0.47 : r, a + PI / 2 + (i * PI) / 5)); p.fill(col, q, { shake: r * 0.03, ...o }); };
 /** Head and shoulders; the face is about one unit wide, its middle at (x, y). */
 function idol(p: Pen, x: number, y: number, s: number, turn = 0, bust = true): void { p.at(x, y, s, turn, () => { const o = { ink: IDOL.line, w: 0.014, shake: 0.006 };
   for (const q of [-1, 1]) { p.dot(IDOL.hair, q * 0.5, 0.58, 0.2, o); p.ring(IDOL.dark, q * 0.5, 0.58, 0.1, 0.03, 0.1, 0.8); }
@@ -168,19 +160,6 @@ const fox: Design = {
   nose: (p) => { p.fill(FOX.white, [[-1, 0.1], [1, 0.1], [1, 0.52], [0.5, 0.5], [0, 0.72], [-0.5, 0.5], [-1, 0.52]]); for (const s of [-1, 1]) for (const k of [0, 1]) p.pull(FOX.red, [[s * 0.4, 0.42 - k * 0.07], [s * 0.8, 0.48 - k * 0.07]], [0.03, 0.008]); p.fill(FOX.red, [[0, 0.72], [0.06, 0.62], [0, 0.54], [-0.06, 0.62]], { soft: true }); },
 };
 
-/* ── Works team ── */
-/** Parallel bands leaning by `lean` metres for each metre up. */
-const bands = (p: Pen, x: number, y0: number, y1: number, lean: number, list: readonly (readonly [string, number])[]): void => { let a = x; for (const [col, w] of list) { if (col) p.fill(col, [[a + y0 * lean, y0], [a + w + y0 * lean, y0], [a + w + y1 * lean, y1], [a + y1 * lean, y1]]); a += w; } };
-const WORKS = [[GREEN, 0.26], ['', 0.05], [TEAL, 0.16], ['', 0.05], [YELLOW, 0.16], ['', 0.05], [CORAL, 0.16]] as const, WORKW = 0.89;
-const roundel = (p: Pen, x: number, y: number, r: number, n: string, back = WHITE, ink = INK, turn = 0): void => { p.dot(back, x, y, r, { ink, w: r * 0.07 }); p.text(n, x, y, r * 1.18, ink, { max: r * 1.45, turn }); };
-const works: Design = {
-  side: (p, f) => { const x = f.zr - 0.72; bands(p, x, 0, f.h + 0.1, 0.55, WORKS); p.fill(GREEN, [[f.nose - 0.1, 0.1], [x + 0.2, 0.1], [x + 0.28, 0.3], [f.nose - 0.1, 0.34]]); p.box(CORAL, f.nose - 0.1, 0.36, x + 0.22, 0.385); roundel(p, f.zf + f.r + 0.34, f.belt - 0.21, 0.17, '8'); p.text('WORKS', f.zf + f.r + 0.98, f.belt - 0.13, 0.11, GREEN, { lean: 0.2 }); p.text('湾岸', f.zf + f.r + 0.94, f.belt - 0.27, 0.1, CORAL); },
-  top: (p, f) => { const k = (y: number): number => y * 0.5; // Across the roof and the boot, still leaning.
-    const band = (y: number): void => { let a = y; for (const [col, w] of WORKS) { if (col) p.fill(col, [[-1.2, a + k(-1.2)], [1.2, a + k(1.2)], [1.2, a + w + k(1.2)], [-1.2, a + w + k(-1.2)]]); a += w; } }; band(-f.end - 0.35); band(-(f.roof0 + f.roof1) / 2 - WORKW / 2); if (!f.van) { band(-f.nose - 0.66); roundel(p, 0.12, -f.screen + 0.38, 0.24, '8', WHITE, INK, PI); } },
-  tail: (p, f) => { bands(p, -0.95, 0, f.h, 0.7, WORKS); p.fill(GREEN, [[-1.2, 0], [-0.96, 0], [0.1, f.h], [-1.2, f.h]]); roundel(p, 0.58, f.lampLow - 0.13, 0.115, '8'); p.fill(CORAL, [[0.9, 0.2], [1, 0.2], [1, f.belt + 0.1], [0.96, f.belt + 0.1]]); },
-  nose: (p, f) => { p.box(GREEN, -1, 0.1, 1, 0.36); p.box(CORAL, -1, 0.38, 1, 0.41); p.box(YELLOW, 0.5, 0.41, 0.7, f.belt); },
-};
-
 /* ── Thunder god ── */
 /** Three commas chasing each other, as on a drum's skin. */
 function tomoe(p: Pen, x: number, y: number, r: number, col: string): void { for (let i = 0; i < 3; i++) p.at(x, y, r, (i * TAU) / 3, () => { p.dot(col, 0, 0.44, 0.31, { shake: 0 }); p.pull(col, span(0, 1, 6).map((t) => polar(0, 0, 0.47 + 0.3 * t, PI / 2 + 0.1 + t * 1.9)), [0.56, 0.48, 0.36, 0.24, 0.12, 0.01], { shake: 0 }); }); }
@@ -197,18 +176,6 @@ const thunder: Design = {
     p.ring(GOLD, 0, m - 1.55, 1.72, 0.022, 0.16, 0.34); for (const s of [-1, 1]) { if (d > 0.1) for (const k of [-0.5, 0.5]) p.ring(GOLD, s * (c + k * d * 1.08), m, d * 0.62, 0.022); bolt(p, s * 0.6, f.lampLow - 0.12, 0.34, s > 0 ? -0.35 : PI + 0.35); } const q = middle(f); if (q.between) { const r = min(0.17, q.w * 0.3); p.ring(GOLD, 0, q.y, r * 1.5, 0.018); drum(p, 0, q.y, r); } },
   nose: (p, f) => { cloud(p, -1, 1, 0.34, 0.12, '#3f5f93', '#0f0d24'); bolt(p, 0, f.head[1]!, 0.3, 0.1); },
 };
-
-/* ── Touring car ── */
-const touring: Design = (() => {
-  const LEMON = '#f4dc3c', HOT = '#ee4a35';
-  return {
-    side: (p, f) => { const t = f.belt, s = (k: number): Pt[] => [[f.nose - 0.1, 0.3 + k], [f.zf + 0.3, 0.3 + k], [f.zf + 1.1, 0.42 + k], [f.zr - 0.5, t - 0.1 + k], [f.zr + 0.2, t + 0.12 + k], [f.zr + 0.7, f.h + 0.3 + k]], a = curve(s(0)); p.fill(LEMON, [...a, [f.end + 0.2, f.h + 0.3], [f.end + 0.2, 0], [f.nose - 0.1, 0]]); p.pull(WHITE, s(0.035), [0.05, 0.05, 0.09, 0.15]); p.pull(HOT, s(-0.07), [0.03, 0.03, 0.07, 0.12]);
-      p.box(WHITE, f.zf + f.r + 0.1, t - 0.36, f.zf + f.r + 0.56, t - 0.04, { ink: INK, w: 0.01 }); p.text('26', f.zf + f.r + 0.33, t - 0.2, 0.27, INK, { max: 0.38 }); p.text('BAYSHORE', f.zr + 0.42, 0.66, 0.1, INK, { lean: 0.2, max: 0.6 }); p.text('珈琲 夜船', f.zf + f.r + 1.0, t - 0.11, 0.11, WHITE, { max: 0.55 }); p.text('だるまタイヤ', f.zr - f.r - 0.34, 0.33, 0.11, HOT); },
-    top: (p, f) => { const e = -f.end; p.fill(LEMON, [[-1.1, e - 0.1], [1.1, e - 0.1], [1.1, e + 1.0], [0.3, e + 0.62], [-0.4, e + 0.32], [-1.1, e + 0.24]], { soft: false }); p.pull(WHITE, [[-1.1, e + 0.26], [-0.4, e + 0.35], [0.3, e + 0.65], [1.1, e + 1.05]], [0.05, 0.1]); const r = -(f.roof0 + f.roof1) / 2; p.text('26', 0, r, 0.52, WHITE, { max: 0.8 }); if (!f.van) { const n = -f.nose, h = -f.screen; p.fill(LEMON, [[-1.1, n + 0.1], [-1.1, h + 0.2], [-0.5, n - 0.55], [0.3, n - 0.25], [1.1, n - 0.2], [1.1, n + 0.1]]); p.pull(WHITE, [[-1.1, h + 0.18], [-0.5, n - 0.57], [0.3, n - 0.27], [1.1, n - 0.22]], [0.1, 0.05]); p.text('26', 0.42, h + 0.35, 0.36, WHITE, { turn: PI }); } },
-    tail: (p, f) => { const y = f.lampLow; p.fill(LEMON, [[-1, 0], [1, 0], [1, f.belt + 0.3], [0.62, f.belt + 0.1], [0.2, y + 0.06], [-0.3, y - 0.12], [-1, y - 0.16]]); p.pull(WHITE, [[-1, y - 0.14], [-0.3, y - 0.1], [0.2, y + 0.08], [0.64, f.belt + 0.14]], [0.04, 0.09]); p.pull(HOT, [[-1, y - 0.2], [-0.25, y - 0.16], [0.3, y + 0.03], [0.76, f.belt + 0.1]], [0.03, 0.06]); p.text('26', -0.02, (f.lampLow + f.lampTop) / 2 + 0.01, f.lampIn > 0.24 ? 0.17 : 0.1, WHITE, { edge: INK, w: 0.014 }); p.text('BAYSHORE', 0.6, y - 0.11, 0.07, INK, { lean: 0.2, max: 0.4 }); p.text('珈琲 夜船', -0.6, f.lampTop + 0.075, 0.075, WHITE); },
-    nose: (p, f) => { p.box(LEMON, -1, 0, 1, 0.4); p.box(WHITE, -1, 0.4, 1, 0.44); p.fill(LEMON, [[0.3, 0.4], [1, 0.4], [1, f.belt]]); },
-  };
-})();
 
 /* ── Great wave ── */
 /** A breaker curling towards -x, its foot at (0, 0), about one unit tall. */
@@ -229,20 +196,6 @@ const wave: Design = {
   tail: (p, f) => { const y = f.lampLow; swell(p, -1, 1, y - 0.1, 0.09, 3, SEA, 0); p.inside([[-1, 0.1], [1, 0.1], [1, f.belt + 0.06], [-1, f.belt + 0.06]], () => { if (middle(f).between) breaker(p, 0.46, 0.2, f.belt - 0.18); else { breaker(p, 0.6, 0.24, y - 0.2); breaker(p, -0.5, 0.26, y - 0.26); } }); swell(p, -1, 1, 0.34, 0.08, 4, INDIGO, 0); for (let i = 0; i < 12; i++) p.dot(FOAM, p.some(-0.8, 0.1), p.some(y - 0.02, f.belt), p.some(0.01, 0.022), { ink: '#16234f', w: 0.005 }); },
   nose: (p) => { swell(p, -1, 1, 0.4, 0.08, 4, INDIGO, 0); },
 };
-
-/* ── Drift team ── */
-const sticker = (p: Pen, t: string, x: number, y: number, w: number, h: number, back: string, ink: string, turn = 0): void => { p.at(x, y, 1, turn, () => { p.fill(back, [[-w / 2 - h * 0.2, -h / 2], [w / 2 - h * 0.1, -h / 2], [w / 2 + h * 0.2, h / 2], [-w / 2 + h * 0.1, h / 2]], { ink: WHITE, w: 0.012 }); p.text(t, 0, 0, h * 0.72, ink, { max: w * 0.9, lean: 0.15 }); }); };
-const drift: Design = (() => {
-  const MINT = '#27d3c2', INKY = '#1c1530', LEMON = '#ffe14a';
-  const check = (p: Pen, x0: number, y0: number, nx: number, ny: number, s: number, lean = 0): void => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2 === 0) { const a = x0 + i * s + j * s * lean, b = y0 + j * s; p.fill(INKY, [[a, b], [a + s, b], [a + s + s * lean, b + s], [a + s * lean, b + s]], { shake: 0.003 }); } };
-  return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r; p.fill(INKY, [[f.nose - 0.1, 0], [f.end + 0.1, 0], [f.end + 0.1, 0.5], [f.zr - 0.3, 0.44], [f.zf, 0.26], [f.nose - 0.1, 0.26]]); p.fill(MINT, [[f.zf - 0.1, 0.24], [f.zr - 0.2, 0.42], [f.end + 0.1, 0.48], [f.end + 0.1, 0.66], [f.zr - 0.1, 0.56], [f.zf - 0.1, 0.28]]); p.fill(WHITE, [[f.zr - 0.55, 0.38], [f.zr - 0.1, t + 0.15], [f.zr + 0.12, t + 0.15], [f.zr - 0.36, 0.38]]); p.fill(LEMON, [[f.zr - 0.28, 0.4], [f.zr + 0.18, t + 0.15], [f.zr + 0.3, t + 0.15], [f.zr - 0.16, 0.42]]); check(p, f.zr + 0.36, t - 0.22, 8, 3, 0.075, 0.5);
-      p.text('ヨコスベリ', (a + f.zr - f.r) / 2 - 0.06, t - 0.2, 0.23, WHITE, { edge: INKY, w: 0.02, max: 1.3, turn: 0.03, lean: 0.15 }); sticker(p, 'だるまタイヤ', a + 0.36, 0.33, 0.52, 0.1, LEMON, INKY); sticker(p, 'BUS ENGINE', a + 1.0, 0.33, 0.5, 0.1, MINT, INKY); sticker(p, '夜船珈琲', f.nose + 0.34, 0.6, 0.4, 0.1, WHITE, RED); },
-    top: (p, f) => { const e = -f.end, r = -(f.roof0 + f.roof1) / 2; p.fill(INKY, [[-1, e - 0.1], [1, e - 0.1], [1, e + 0.24], [-1, e + 0.12]]); p.fill(MINT, [[-1, e + 0.14], [1, e + 0.26], [1, e + 0.38], [-1, e + 0.2]]); p.fill(LEMON, [[0.1, r - 0.9], [0.3, r - 0.9], [0.9, r + 0.9], [0.7, r + 0.9]]); p.fill(MINT, [[-0.2, r - 0.9], [0.06, r - 0.9], [0.66, r + 0.9], [0.4, r + 0.9]]); if (!f.van) { const n = -f.nose; p.fill(INKY, [[-1, n + 0.1], [1, n + 0.1], [1, n - 0.5], [0.2, n - 0.3], [-1, n - 0.75]]); p.fill(MINT, [[-1, n - 0.78], [0.2, n - 0.33], [1, n - 0.53], [1, n - 0.66], [0.2, n - 0.45], [-1, n - 0.95]]); p.text('横', 0.36, -f.screen + 0.34, 0.42, WHITE, { turn: PI + 0.12, edge: INKY, w: 0.025 }); } },
-    tail: (p, f) => { const y = f.lampLow; p.box(INKY, -1, 0, 1, y - 0.06); p.fill(MINT, [[-1, y - 0.1], [1, y - 0.02], [1, y + 0.04], [-1, y - 0.05]]); p.fill(LEMON, [[0.62, 0.2], [0.74, 0.2], [0.98, f.belt + 0.2], [0.86, f.belt + 0.2]]); p.fill(WHITE, [[0.5, 0.2], [0.59, 0.2], [0.83, f.belt + 0.2], [0.74, f.belt + 0.2]]); check(p, -0.9, f.lampTop + 0.02, 7, 2, 0.06); sticker(p, 'ヨコスベリ', -0.5, y - 0.16, 0.56, 0.14, '#ee4f80', WHITE, 0.05); sticker(p, 'だるまタイヤ', 0.42, y - 0.12, 0.34, 0.08, LEMON, INKY); p.text('夜露', 0.2, f.lampTop + 0.08, 0.11, WHITE); },
-    nose: (p, f) => { p.box(INKY, -1, 0, 1, 0.4); p.fill(MINT, [[-1, 0.4], [1, 0.4], [1, 0.5], [-1, 0.44]]); sticker(p, 'ヨコスベリ', 0, 0.62, 0.5, 0.1, LEMON, INKY); void f; },
-  };
-})();
 
 /* ── Dragon ── */
 const DRAGON = { back: '#1f8f7c', belly: '#f0d79a', line: '#2a1606', gold: '#e3ab42', mane: '#d6401f' };
@@ -362,8 +315,11 @@ const koi: Design = (() => {
   const pond = (p: Pen, c: ReturnType<typeof C>, q: readonly Pt[]): void => { p.fill(c.mid, q.map(([x, y]) => [x, y + 0.035] as Pt), { soft: true }); p.fill(c.deep, q, { soft: true }); };
   const pad = (p: Pen, x: number, y: number, r: number, a: number): void => { p.at(x, y, r, a, () => { const q: Pt[] = [[0, 0]]; for (let i = 0; i <= 16; i++) q.push(polar(0, 0, 1, 0.3 + (i / 16) * (TAU - 0.6))); p.fill('#3f8a5a', q, { ink: '#1b4a3c', w: 0.05, shake: 0.02 }); for (let i = 1; i < 6; i++) p.pull('#1b4a3c', [[0, 0], polar(0, 0, 0.8, 0.3 + i)], [0.05, 0.02]); }); };
   return {
-    side: (p, f) => { const c = C(f), t = f.belt; pond(p, c, [[f.zf + 0.1, 0.3], [0, 0.5], [f.zr - 0.5, t - 0.16], [f.zr, t + 0.06], [f.end + 0.4, t + 0.1], [f.end + 0.4, 0], [f.zf + 0.1, 0]]); ripple(p, f.zr - 0.05, t - 0.14, 0.15, c.ring); ripple(p, f.zf + 0.9, 0.36, 0.14, c.ring); ripple(p, f.end - 0.1, 0.5, 0.2, c.ring); const m = (f.zf + f.zr) / 2; fish(p, m + 0.26, t - 0.31, 0.86, -0.16, 0, c.line); fish(p, f.zf - 0.16, t - 0.14, 0.44, -0.3, 2, c.line); fish(p, f.zr + 0.46, t - 0.16, 0.42, 0.2, 1, c.line); },
-    top: (p, f) => { const c = C(f), e = -f.end, r = -(f.roof0 + f.roof1) / 2; pond(p, c, [[-1.3, e - 0.3], [1.3, e - 0.3], [1.3, e + 0.7], [0.5, e + 0.4], [-0.3, e + 0.6], [-1.3, e + 0.5]]); ripple(p, 0.4, e + 0.18, 0.2, c.ring); ripple(p, -0.6, e + 0.3, 0.16, c.ring); pad(p, 0.68, e + 0.2, 0.13, 0.6); ripple(p, 0.1, r + 0.1, 0.4, c.ring); fish(p, 0.02, r, 0.9, -PI / 2 - 0.5, 1, c.line); fish(p, -0.1, e + 0.2, 0.62, 0.15, 0, c.line); if (!f.van) { const n = -(f.nose + f.screen) / 2; ripple(p, -0.2, n + 0.1, 0.42, c.mid); fish(p, 0.14, n, 1.02, PI / 2 + 0.55, 0, c.line); fish(p, -0.46, n + 0.1, 0.6, PI / 2 - 0.5, 2, c.line); } },
+    round: (p, f) => { const c = C(f), t = f.belt, L = f.nose - 1.2, E = f.end + 1.2, top: Pt[] = [[L, 2.4], [f.screen - 0.34, 2.2], [f.screen - 0.02, t + 0.1], [f.screen + 0.7, t - 0.1], [0.3, t - 0.03], [f.zr - 0.3, t - 0.1], [f.zr + 0.3, t + 0.05], [E, t + 0.1]];
+      // Water right along the car, and up over the bonnet: paler where it's shallow.
+      p.fill(f.dark ? c.mid : '#d4ece6', between(top.map(([x, y]) => [x, y + 0.045] as Pt), [[L, 0], [E, 0]])); p.fill(p.wash([0, t], [0, 0.16], c.mid, c.deep, '#1b5b84'), between(top, [[L, 0], [E, 0]])); for (let i = 0; i < 12; i++) { const x = p.some(f.nose, f.end), y = p.some(0.28, t + 0.5), l = p.some(0.24, 0.6); p.pull(c.ring, [[x, y], [x + l * 0.4, y + 0.025], [x + l, y]], [0.001, 0.012, 0.001], { shake: 0.002 }); } },
+    side: (p, f) => { const c = C(f), t = f.belt; ripple(p, f.zr - 0.05, t - 0.14, 0.15, c.ring); ripple(p, f.zf + 0.9, 0.36, 0.14, c.ring); ripple(p, f.end - 0.1, 0.5, 0.2, c.ring); const m = (f.zf + f.zr) / 2; fish(p, m + 0.26, t - 0.31, 0.86, -0.16, 0, c.line); fish(p, f.zf - 0.16, t - 0.14, 0.44, -0.3, 2, c.line); fish(p, f.zr + 0.46, t - 0.16, 0.42, 0.2, 1, c.line); },
+    top: (p, f) => { const c = C(f), e = -f.end, r = -(f.roof0 + f.roof1) / 2; pond(p, c, [[-1.3, e - 0.3], [1.3, e - 0.3], [1.3, e + 0.7], [0.5, e + 0.4], [-0.3, e + 0.6], [-1.3, e + 0.5]]); ripple(p, 0.4, e + 0.18, 0.2, c.ring); ripple(p, -0.6, e + 0.3, 0.16, c.ring); pad(p, 0.68, e + 0.2, 0.13, 0.6); ripple(p, 0.1, r + 0.1, 0.4, c.ring); fish(p, 0.02, r, 0.9, -PI / 2 - 0.5, 1, c.line); fish(p, -0.1, e + 0.2, 0.62, 0.15, 0, c.line); if (!f.van) { const n = -(f.nose + f.screen) / 2; ripple(p, -0.2, n + 0.1, 0.42, c.ring); pad(p, 0.62, n - 0.34, 0.14, 2.2); fish(p, 0.14, n, 1.02, PI / 2 + 0.55, 0, c.line); fish(p, -0.46, n + 0.1, 0.6, PI / 2 - 0.5, 2, c.line); } },
     tail: (p, f) => { const c = C(f), y = f.lampLow; p.box(c.deep, -1, 0, 1, f.belt + 0.2); ripple(p, 0.66, y - 0.12, 0.16, c.ring); ripple(p, -0.05, y - 0.05, 0.14, c.ring); ripple(p, -0.8, 0.34, 0.12, c.ring); fish(p, -0.5, y - 0.13, 0.62, 0.12, 0, c.line); fish(p, 0.52, y - 0.12, 0.5, PI + 0.2, 1, c.line); fish(p, 0.08, f.lampTop + 0.085, 0.36, 0.06, 2, c.line); pad(p, -0.86, f.belt, 0.1, 2); },
     nose: (p, f) => { const c = C(f); ripple(p, 0.3, 0.4, 0.16, c.mid); ripple(p, -0.5, 0.5, 0.12, c.mid); },
   };
@@ -444,96 +400,30 @@ const circuit: Design = (() => {
   };
 })();
 
-/* ── After dark ── */
-const mirror = (p: Pen, job: () => void): void => { job(); p.flip(job); };
-/** One sweep of a wide brush: a point at either end, and a hook off its back. */
-function sickle(p: Pen, col: string, pts: readonly Pt[], w: number, hook = 0, at = 0.5): void {
-  p.pull(col, pts, [0.003, w * 0.5, w * 0.95, w, w * 0.7, w * 0.34, 0.003], { shake: 0.002 }); if (!hook) return;
-  const q = curve(pts), i = Math.floor((q.length - 1) * at), [x, y] = q[i]!, [u, v] = q[min(q.length - 1, i + 3)]!, a = Math.atan2(v - y, u - x), s = hook > 0 ? 1 : -1, L = Math.abs(hook); const m = polar(x, y, L * 0.55, a + s * 0.55), e = polar(m[0], m[1], L * 0.6, a + s * 1.35); p.pull(col, [[x, y], m, e], [w * 0.9, w * 0.52, 0.003], { shake: 0.002 });
-}
-const swoop: Design = (() => {
-  const K = '#14101c', S = '#d9d7dc', R = '#a3260f';
-  const twice = (p: Pen, pts: readonly Pt[], w: number, hook = 0, at = 0.5): void => { sickle(p, R, pts.map(([x, y]) => [x + 0.02, y - 0.028] as Pt), w, hook, at); sickle(p, K, pts, w, hook, at); };
-  return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, b = f.zr - f.r;
-      const low: Pt[] = [[f.nose - 0.1, 0.34], [a, 0.25], [a + 0.6, 0.3], [b, 0.46], [f.zr, t - 0.14], [f.end + 0.3, t + 0.04]]; p.pull(K, low, [0.02, 0.1, 0.17, 0.3, 0.3, 0.16]); p.box(K, a - 0.1, 0, b + 0.3, 0.3); p.pull(S, low.map(([x, y], i) => [x - 0.04, y + [0.05, 0.075, 0.11, 0.18, 0.17, 0.1][i]!] as Pt), [0.006, 0.016, 0.02, 0.006]);
-      twice(p, [[f.zr + 0.3, t - 0.02], [b, t - 0.03], [(a + b) / 2, t - 0.13], [a + 0.2, t - 0.07], [f.zf + 0.1, t - 0.2]], 0.11, 0.3, 0.42); twice(p, [[b - 0.1, 0.52], [(a + b) / 2 + 0.1, 0.5], [a + 0.3, 0.59], [a + 0.02, 0.7]], 0.1, -0.24, 0.3); twice(p, [[a - 0.2, 0.56], [f.zf - 0.1, t - 0.16], [f.nose + 0.3, t - 0.28], [f.nose, 0.5]], 0.08, 0.16, 0.4);
-      twice(p, [[f.end + 0.1, 0.42], [f.zr + 0.5, 0.5], [f.zr + 0.3, 0.66]], 0.1); },
-    top: (p, f) => { const e = -f.end, r0 = -f.roof1, r1 = -f.roof0, h = -f.screen, n = -f.nose;
-      mirror(p, () => { twice(p, [[0.95, e - 0.05], [0.72, e + 0.34], [0.36, e + 0.42], [0.1, e + 0.16], [0, e + 0.02]], 0.17, 0.22, 0.45); twice(p, [[0.06, r0 - 0.1], [0.3, r0 + 0.14], [0.46, (r0 + r1) / 2], [0.3, r1 - 0.06], [0.05, r1 + 0.05]], 0.14, -0.22, 0.4); if (!f.van) { twice(p, [[0.12, h - 0.02], [0.52, h + 0.24], [0.56, n - 0.42], [0.3, n - 0.16], [0.02, n - 0.05]], 0.18, 0.26, 0.5); twice(p, [[0.02, h + 0.2], [0.22, h + 0.42], [0.16, n - 0.4], [0.02, n - 0.3]], 0.09); } }); },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt; p.pull(K, [[-1.1, 0.24], [0, 0.28], [1.1, 0.24]], [0.2, 0.1, 0.2]);
-      mirror(p, () => { p.pull(K, [[1.1, 0.34], [0.84, 0.36], [0.6, 0.44], [0.34, y - 0.08], [0.1, y - 0.03]], [0.34, 0.27, 0.17, 0.1, 0.004]); p.pull(S, [[1.1, y - 0.02], [0.78, y - 0.06], [0.52, y - 0.05], [0.28, y - 0.0]], [0.02, 0.022, 0.014, 0.003]); sickle(p, K, [[0.72, 0.42], [0.42, 0.34], [0.34, 0.44], [0.46, 0.5]], 0.07);
-        twice(p, [[1.0, t + 0.02], [0.7, t + 0.01], [0.4, f.lampTop + 0.05], [0.16, f.lampTop + 0.05], [0.02, t + 0.06]], 0.12, 0.16, 0.45); if (middle(f).between) twice(p, [[f.lampIn + 0.02, y + 0.01], [0.16, y + 0.03], [0.02, f.lampTop + 0.0]], 0.08); }); },
-    nose: (p, f) => { mirror(p, () => { p.pull(K, [[1.1, 0.3], [0.6, 0.3], [0.2, 0.42], [0.02, 0.5]], [0.3, 0.2, 0.09, 0.004]); twice(p, [[1, f.head[1]! - 0.08], [0.6, f.head[1]! - 0.14], [0.3, f.head[1]!]], 0.07); }); },
-  };
-})();
-
-/* ── Drift king ── */
-/** A long straight sliver: its broad end at (x, y), its point `l` away at angle `a`, a notch cut in the back of it. */
-const shard = (p: Pen, col: string, x: number, y: number, l: number, w: number, a: number): void => { p.at(x, y, 1, a, () => p.fill(col, [[-w * 0.9, w * 0.5], [l * 0.34, w * 0.42], [l, 0], [l * 0.2, -w * 0.5], [-w * 0.2, -w * 0.12]], { shake: 0.002 })); };
-const blade: Design = (() => {
-  const S = '#dfe1ea', V = '#8a55e6', D = '#41297c', L = '#c5a8ff';
-  return {
-    side: (p, f) => { const t = f.belt, e = f.end + 0.1, L0 = e - f.nose;
-      for (const [y, l, w, a, col] of [[t + 0.02, 0.8, 0.3, 0.09, D], [0.5, 0.86, 0.26, -0.03, D], [t - 0.1, 0.66, 0.2, 0.06, V], [0.4, 0.62, 0.14, 0, V], [t - 0.02, 0.5, 0.15, 0.09, S], [0.58, 0.72, 0.1, 0.005, S], [0.36, 0.36, 0.09, 0.02, L], [t - 0.16, 0.4, 0.05, 0.05, L]] as const) shard(p, col, e, y, l * L0, w, PI + a);
-      for (const [x, y, l, w, col] of [[f.zf + 0.25, 0.3, 0.9, 0.1, V], [f.zf + 0.1, 0.24, 1.3, 0.05, S], [f.nose + 0.3, t - 0.34, 0.5, 0.05, L]] as const) shard(p, col, x, y, l, w, 0.03); p.text('影', f.zf + f.r + 0.34, t - 0.24, 0.32, S, { font: BRUSH }); },
-    top: (p, f) => { const e = -f.end, r0 = -f.roof1, n = -f.nose, h = -f.screen; for (const [x, y, l, w, a, col] of [[0.9, e - 0.05, 1.1, 0.3, 2.2, D], [0.95, e + 0.1, 0.95, 0.16, 2.35, V], [-0.9, e - 0.02, 0.8, 0.16, 0.75, V], [0.6, e - 0.05, 0.8, 0.09, 2.1, S], [-0.6, e, 0.5, 0.07, 0.9, S], [0.5, r0 - 0.15, 1.2, 0.26, 1.9, D], [0.34, r0 - 0.1, 1.15, 0.13, 1.85, V], [0.16, r0 - 0.1, 1.0, 0.07, 1.82, S]] as const) shard(p, col, x, y, l, w, a);
-      if (!f.van) { const H = n - h; for (const [x, l, w, a, col] of [[0.5, 1.15, 0.3, 1.95, D], [0.3, 1.1, 0.16, 1.9, V], [0.1, 0.9, 0.09, 1.85, S], [-0.35, 0.95, 0.14, 1.45, V], [-0.5, 0.7, 0.06, 1.5, S]] as const) shard(p, col, x, h - 0.05, l * H, w, a); } },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt; // Blades drawn from both sides, crossing over the plate.
-      const m = (y + f.lampTop) / 2; for (const [x, v, l, w, a, col] of [[1.02, m + 0.06, 1.5, 0.13, 0.06, V], [-1.02, m - 0.06, 1.35, 0.1, -0.06, D], [1.02, m - 0.05, 1.2, 0.05, 0.02, L], [-1.02, m + 0.05, 1.1, 0.045, 0.03, S], [1.02, 0.3, 1.5, 0.22, 0.14, D], [-1.02, 0.34, 1.2, 0.2, -0.12, D], [1.02, 0.42, 1.25, 0.13, 0.06, V], [-1.02, 0.46, 0.96, 0.12, -0.09, V], [1.02, y - 0.03, 0.9, 0.055, 0.02, S], [-1.02, 0.3, 0.9, 0.07, -0.04, S], [1.02, 0.28, 0.7, 0.05, 0.05, L], [-1.02, y - 0.02, 0.66, 0.035, 0, L], [1.0, t + 0.06, 1.35, 0.1, 0.05, V], [-1, t + 0.05, 0.9, 0.06, -0.04, S], [0.9, t + 0.0, 0.8, 0.035, 0.03, S]] as const) shard(p, col, x, v, l, w, x > 0 ? PI - a : -a);
-      const q = middle(f); if (q.between) p.text('影', 0, q.y, min(0.21, q.w * 0.7), WHITE, { font: BRUSH, edge: '#1a1128', w: 0.022 }); else p.text('影', 0.62, y - 0.13, 0.2, WHITE, { font: BRUSH, edge: D, w: 0.02 }); },
-    nose: (p) => { for (const [x, v, l, w, col] of [[1, 0.34, 1.3, 0.2, D], [-1, 0.3, 1, 0.14, V], [1, 0.44, 0.8, 0.06, S]] as const) shard(p, col, x, v, l, w, x > 0 ? PI : 0); },
-  };
-})();
-
-/* ── Black slash ── */
-/** A rip: a band with torn edges, its white backing showing. */
-function rip(p: Pen, pts: readonly Pt[], w: readonly number[], col = '#15121c', back = '#f2ece0', edge = 0.045): void {
-  const q = curve(pts, false, 12), n = q.length, rough = Array.from({ length: n * 2 }, () => p.some(0, 1) ** 3 * 0.85 - p.some(0, 1) ** 2 * 0.24), side = (k: number, grow: number): Pt[] => q.map(([x, y], i) => { const a = q[max(0, i - 1)]!, b = q[min(n - 1, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (i / (n - 1)) * (w.length - 1), j = min(w.length - 2, Math.floor(t)), W = w[j]! + (w[j + 1]! - w[j]!) * (t - j), r = (W / 2) * (1 + rough[i + (k > 0 ? 0 : n)]!) + grow * (W > 0.03 ? 1 + rough[(i * 7 + 3) % n]! : 0.2), slip = 0.05 * k * rough[i + (k > 0 ? 0 : n)]!; return [x - ((b[1] - a[1]) / l) * r * k + slip, y + ((b[0] - a[0]) / l) * r * k]; });
-  p.fill(back, [...side(1, edge), ...side(-1, edge * 0.6).reverse()], { shake: 0.004 }); p.fill(col, [...side(1, 0), ...side(-1, 0).reverse()], { shake: 0.003 });
-}
-const slash: Design = {
-  side: (p, f) => { const t = f.belt, a = f.zf + f.r; rip(p, [[f.nose - 0.1, 0.24], [a, 0.3], [(f.zf + f.zr) / 2 + 0.1, 0.44], [f.zr - 0.1, t - 0.16], [f.end + 0.2, t + 0.12]], [0.02, 0.16, 0.3, 0.46, 0.6]); rip(p, [[a + 0.16, t - 0.1], [a + 0.7, t - 0.12], [f.zr - 0.4, t + 0.03]], [0.004, 0.07, 0.004], undefined, undefined, 0.02); rip(p, [[f.nose + 0.2, 0.56], [f.zf, t - 0.14], [a + 0.5, t - 0.3]], [0.004, 0.07, 0.004], undefined, undefined, 0.02); p.text('悪', f.zr + f.r + 0.2, t - 0.15, 0.24, RED, { font: BRUSH }); },
-  top: (p, f) => { const e = -f.end, h = -f.screen, n = -f.nose, r = -(f.roof0 + f.roof1) / 2; rip(p, [[-1.1, e + 0.1], [0, e + 0.3], [1.1, e + 0.72]], [0.5, 0.34, 0.2]); rip(p, [[-0.9, r - 0.5], [0, r], [0.9, r + 0.46]], [0.2, 0.4, 0.14]); if (!f.van) { rip(p, [[-1.1, h + 0.16], [0, (h + n) / 2], [1.1, n - 0.1]], [0.16, 0.42, 0.66]); rip(p, [[-0.9, h + 0.62], [-0.2, n - 0.24], [0.1, n - 0.1]], [0.004, 0.08, 0.004], undefined, undefined, 0.02); } },
-  tail: (p, f) => { const y = f.lampLow, t = f.belt; rip(p, [[-1.1, 0.26], [-0.4, 0.38], [0.2, (y + f.lampTop) / 2], [1.1, t + 0.12]], [0.42, 0.3, 0.24, 0.3]); rip(p, [[0.06, 0.34], [0.5, 0.42], [1.05, y + 0.02]], [0.004, 0.11, 0.06], undefined, undefined, 0.025); rip(p, [[-0.95, y + 0.04], [-0.5, f.lampTop + 0.02], [0.1, t + 0.06]], [0.05, 0.08, 0.004], undefined, undefined, 0.022); p.text('悪', -0.6, 0.42, 0.21, RED, { font: BRUSH }); },
-  nose: (p) => { rip(p, [[-1.1, 0.5], [0, 0.4], [1.1, 0.3]], [0.16, 0.2, 0.32]); },
-};
-
-/* ── Twin stripes ── */
-/** The whale it's named after, swimming towards -x. Two units long. */
-function whale(p: Pen, x: number, y: number, s: number, col: string, line: string): void { p.at(x, y, s, 0, () => {
-  p.fill(col, [[-1, 0.02], [-0.92, 0.3], [-0.5, 0.44], [0.1, 0.36], [0.6, 0.12], [0.82, 0.12], [0.96, 0.4], [1.2, 0.46], [1.1, 0.2], [1.3, 0.06], [1.02, -0.02], [0.6, -0.1], [0.1, -0.3], [-0.5, -0.36], [-0.9, -0.24]], { soft: true }); p.pull(line, [[-0.98, -0.02], [-0.66, 0.0], [-0.42, 0.1]], [0.04, 0.05, 0.02]); for (const k of [0, 1, 2]) p.pull(line, [[-0.8 + k * 0.1, -0.12 - k * 0.07], [-0.3, -0.12 - k * 0.07], [0.02, -0.06 - k * 0.07]], 0.028); p.dot(line, -0.42, 0.2, 0.045);
-  p.fill(col, [[-0.3, -0.24], [-0.02, -0.56], [0.12, -0.52], [0.02, -0.2]], { soft: true }); for (const q of [-1, 1]) p.pull(col, [[-0.5, 0.48], [-0.5 + q * 0.06, 0.7], [-0.5 + q * 0.24, 0.72]], [0.05, 0.05, 0.02]); }); }
-const stripes: Design = (() => {
-  const S = '#f4efdf', pair = (p: Pen, y0: number, y1: number): void => { mirror(p, () => { p.box(S, 0.07, y0, 0.37, y1, { shake: 0.004 }); p.box(S, 0.4, y0, 0.418, y1, { shake: 0.002 }); }); };
-  return {
-    side: (p, f) => { const a = f.zf + f.r, b = f.zr - f.r; p.box(S, a - 0.2, 0.27, b + 0.2, 0.36); p.box(S, a - 0.2, 0.385, b + 0.2, 0.4); whale(p, a + 0.28, f.belt - 0.2, 0.2, S, '#16382a'); },
-    top: (p, f) => pair(p, -f.end - 0.1, -f.nose + 0.1), tail: (p, f) => { pair(p, 0, f.belt + 0.3); whale(p, 0.66, f.lampLow - 0.13, 0.14, S, '#16382a'); }, nose: (p, f) => pair(p, 0, f.belt + 0.2),
-  };
-})();
-
 /* ── Mountain pass ── */
 const pass: Design = (() => {
-  const FAR = '#4a86bd', MID = '#1f4f80', NEAR = '#12294e', ROAD = '#e9dfc2', TAR = '#6c7690', EDGE = '#0c1a36', MOON = '#f8e7a6';
-  const ridge = (p: Pen, x0: number, x1: number, y: number, h: number, n: number, col: string, k: number): void => { const q = span(x0, x1, n * 2 + 1).map((x, i) => [x, y + (i % 2 ? h * (0.7 + 0.5 * ((i * k) % 4) / 3) : h * 0.16 * ((i * k) % 3))] as Pt); p.fill(col, [...q, [x1, -0.2], [x0, -0.2]], { shake: 0.012 }); };
-  const trees = (p: Pen, x0: number, x1: number, y: number, h: number): void => { const n = Math.round((x1 - x0) / (h * 0.62)); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, t = h * p.some(0.7, 1.15); p.fill(EDGE, [[x - h * 0.34, y - 0.02], [x, y + t], [x + h * 0.34, y - 0.02]], { shake: 0.003 }); } };
-  /** The road up: hairpin after hairpin, thinner the higher it gets, and somebody's lamps on it. */
-  const climb = (p: Pen, x0: number, x1: number, y0: number, y1: number, turns: number, w: number): void => { const pts: Pt[] = [], W: number[] = []; let y = y0; const sum = span(1, 0.55, turns).reduce((a, b) => a + b, 0);
-    for (let i = 0; i < turns; i++) { const t = i / turns, dy = ((y1 - y0) * (1 - 0.45 * (i / max(1, turns - 1)))) / sum, in_ = (x1 - x0) * 0.07 * i, go = i % 2 ? [x0 + in_, x1 - in_] : [x1 - in_, x0 + in_], d = i % 2 ? 1 : -1, q = w * (1 - 0.62 * t), [a, b] = [go[0]!, go[1]!]; pts.push([a, y], [(a + b) / 2, y + dy * 0.24], [b, y + dy * 0.4], [b + d * dy * 0.3, y + dy * 0.68]); W.push(q, q, q * 0.96, q * 0.9); y += dy; }
-    pts.push([pts[pts.length - 2]![0], y1]); W.push(W[W.length - 1]! * 0.8); p.pull(EDGE, pts, W.map((v) => v * 1.7)); p.pull(ROAD, pts, W.map((v) => v * 1.3)); p.pull(TAR, pts, W.map((v) => v * 0.94));
-    const q = curve(pts), step = 4; for (let i = 1; i < q.length - step; i += step) { const s = 1 - 0.62 * (i / q.length); p.pull(ROAD, [q[i]!, q[i + 2]!], w * 0.13 * s, { shake: 0 }); }
-    const c = q[14]!, e = q[9]!, v = Math.atan2(e[1] - c[1], e[0] - c[0]); p.fill('#fbe9a0', [c, polar(c[0], c[1], 0.2, v + 0.2), polar(c[0], c[1], 0.22, v - 0.04)], { shake: 0 }); for (const k of [0, 1]) p.dot('#fff8d0', c[0], c[1] + k * 0.028 - 0.006, 0.016, { shake: 0 }); };
+  const ROAD = '#f1e6c6', MOON = '#f8e7a6', TREE = '#0a1734';
+  /** A line of hills, clear along the top and lost in its own mist at the foot. */
+  const hills = (p: Pen, x0: number, x1: number, y: number, h: number, n: number, k: number, col: string, mist: string): void => { const q = span(x0, x1, n * 2 + 1).map((x, i) => [x, y + h * (i % 2 ? 0.62 + 0.38 * (((i * k) % 5) / 4) : 0.12 * ((i * k) % 4))] as Pt); p.fill(p.wash([0, y + h], [0, y - h * 0.6], col, mist), [...curve(q, false, 5), [x1, -0.3], [x0, -0.3]], { shake: 0.012 }); };
+  const pines = (p: Pen, x0: number, x1: number, y: (x: number) => number, h: number): void => { for (let x = x0; x < x1; x += h * p.some(0.3, 0.62)) { const t = h * p.some(0.6, 1.2), b = y(x) - 0.03; p.fill(TREE, [[x - t * 0.24, b], [x - t * 0.1, b + t * 0.42], [x - t * 0.15, b + t * 0.4], [x, b + t], [x + t * 0.15, b + t * 0.4], [x + t * 0.1, b + t * 0.42], [x + t * 0.24, b]], { shake: 0.003 }); } };
+  /** The road, one ribbon swinging up out of the dark, and the lamps of somebody on his way down it. */
+  const way = (p: Pen, pts: readonly Pt[], w: readonly number[], lamps: number): void => { p.pull(TREE, pts, w.map((v) => v * 1.5)); p.pull(p.wash(pts[0]!, pts.at(-1)!, '#ffffff', ROAD, '#9fb4d2'), pts, w, { shake: 0.004 }); const q = curve(pts); for (let i = 2; i < q.length - 4; i += 5) p.pull('#5b6a92', [q[i]!, q[i + 2]!], w[0]! * 0.1 * (1 - (0.7 * i) / q.length), { shake: 0 }); const c = q[Math.floor(q.length * lamps)]!; p.dot(p.glow(c[0], c[1], 0.17, '#ffe9a0', '#ffd87000'), c[0], c[1], 0.17); for (const k of [-1, 1]) p.dot('#fffbe6', c[0] + k * 0.022, c[1], 0.014, { shake: 0 }); };
   return {
     glow: 0.1,
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, b = f.zr - f.r; p.dot(MOON, f.zr + 0.5, t - 0.14, 0.085); ridge(p, f.nose - 0.1, f.end + 0.1, t - 0.42, 0.28, 6, FAR, 5); ridge(p, f.nose - 0.1, f.end + 0.1, t - 0.56, 0.26, 7, MID, 7); p.fill(NEAR, curve([[f.nose - 0.1, 0.34], [f.zf + 0.1, 0.38], [a + 0.4, t - 0.2], [(a + b) / 2 + 0.1, t - 0.02], [b, t - 0.2], [f.zr + 0.3, 0.46], [f.end + 0.1, 0.5], [f.end + 0.1, -0.2], [f.nose - 0.1, -0.2]], true)); trees(p, f.nose, f.zf + 0.2, 0.34, 0.12); trees(p, f.zr + 0.1, f.end, 0.46, 0.13); climb(p, a + 0.16, b - 0.02, 0.28, t - 0.05, 4, 0.1); p.text('峠', f.zr + f.r + 0.12, 0.56, 0.17, ROAD, { font: BRUSH }); },
-    top: (p, f) => { const e = -f.end, r = -(f.roof0 + f.roof1) / 2; p.at(0, e, 1, 0, () => { ridge(p, -1.1, 1.1, 0.16, 0.3, 4, FAR, 5); ridge(p, -1.1, 1.1, 0.06, 0.24, 5, MID, 7); trees(p, -1, 1, 0.02, 0.16); }); p.dot(MOON, 0.24, r, 0.24); p.dot('#e9d28a', 0.17, r + 0.06, 0.05); p.dot('#e9d28a', 0.3, r - 0.08, 0.035); if (!f.van) { const m = f.screen - f.nose; p.at(0, -f.nose, 1, PI, () => { ridge(p, -1.1, 1.1, m * 0.34, m * 0.42, 4, FAR, 5); ridge(p, -1.1, 1.1, m * 0.12, m * 0.4, 5, MID, 7); trees(p, -1, 1, m * 0.1, 0.16); p.box(EDGE, -1, -0.1, 1, m * 0.11); }); } },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt; ridge(p, -1.1, 1.1, y - 0.06, t - y, 4, FAR, 5); p.fill(NEAR, curve([[-1.1, 0.36], [-0.7, y - 0.04], [-0.3, f.lampTop], [0.04, t + 0.08], [0.32, f.lampTop - 0.02], [0.7, y - 0.06], [1.1, 0.4], [1.1, -0.2], [-1.1, -0.2]], true)); p.dot(MOON, -0.62, t - 0.0, 0.07); climb(p, -0.66, 0.66, 0.3, t + 0.05, 4, 0.1); trees(p, -0.98, -0.66, 0.3, 0.14); trees(p, 0.72, 1, 0.3, 0.14); },
-    nose: (p, f) => { ridge(p, -1, 1, 0.3, 0.2, 5, NEAR, 5); void f; },
+    round: (p, f) => { const t = f.belt, L = f.nose - 1, E = f.end + 1;
+      p.fill(p.wash([0, t + 1.1], [0, 0.3], '#173f84', '#3474b8', '#9ccbe2'), [[L, -0.2], [E, -0.2], [E, 3], [L, 3]]); hills(p, L, E, t - 0.34, 0.36, 8, 3, '#5f9cca', '#bfdfe8'); hills(p, L, E, t - 0.56, 0.38, 7, 2, '#2f6aa3', '#8fc0d8'); hills(p, L, E, 0.2, 0.4, 9, 3, '#173f74', '#3f78a8');
+      const low = (x: number): number => 0.3 + 0.05 * sin(x * 2.1); pines(p, L, f.zf + 0.1, low, 0.2); pines(p, f.zr + 0.2, E, low, 0.22);
+      // The mountain itself, as long as the doors, and the road winding up it in the dark.
+      p.fill(p.wash([0, t], [0, 0.1], '#0f2a5c', '#16386f', '#2c6096'), [...curve([[f.zf + 0.1, 0.1], [f.zf + 0.5, 0.42], [-0.44, t - 0.22], [-0.16, t - 0.04], [0.06, t - 0.02], [0.44, t - 0.2], [0.9, 0.46], [f.zr + 0.1, 0.16]]), [f.zr, -0.2], [f.zf, -0.2]], { shake: 0.012 });
+      way(p, [[f.zf + 0.4, 0.06], [f.zf + 0.72, 0.26], [0.1, 0.3], [0.64, 0.4], [0.36, 0.52], [-0.34, 0.54], [-0.46, 0.64], [-0.1, t - 0.16], [0.1, t - 0.1], [0.0, t - 0.03]], [0.17, 0.12, 0.09, 0.07, 0.055, 0.042, 0.034, 0.026, 0.018, 0.006], 0.42); pines(p, -0.7, -0.2, () => 0.36, 0.14); pines(p, 0.5, 1.0, () => 0.44, 0.13); },
+    side: (p, f) => p.text('峠', f.zr + f.r + 0.14, 0.58, 0.19, WHITE, { font: BRUSH }),
+    top: (p, f) => { const r = -(f.roof0 + f.roof1) / 2; p.dot(p.glow(0.2, r, 0.5, '#f8e7a699', '#f8e7a600'), 0.2, r, 0.5); p.dot(MOON, 0.2, r, 0.24); p.dot('#e9d28a', 0.13, r + 0.06, 0.05); p.dot('#e9d28a', 0.27, r - 0.08, 0.035);
+      if (!f.van) { const m = f.screen - f.nose; p.at(0, -f.nose, 1, PI, () => { p.fill(p.wash([0, m], [0, 0], '#173f84', '#3474b8', '#9ccbe2'), [[-1.1, -0.2], [1.1, -0.2], [1.1, m + 0.1], [-1.1, m + 0.1]]); p.dot(MOON, 0.42, m * 0.78, 0.1); hills(p, -1.1, 1.1, m * 0.36, m * 0.42, 4, 3, '#5f9cca', '#bfdfe8'); hills(p, -1.1, 1.1, m * 0.2, m * 0.34, 4, 2, '#2f6aa3', '#8fc0d8'); hills(p, -1.1, 1.1, 0.0, m * 0.26, 5, 3, '#173f74', '#3f78a8'); way(p, [[0.1, -0.06], [-0.3, m * 0.14], [0.26, m * 0.26], [-0.1, m * 0.38], [0.08, m * 0.5]], [0.18, 0.12, 0.08, 0.05, 0.012], 0.3); pines(p, -1, -0.34, () => 0.02, 0.24); pines(p, 0.36, 1, () => 0.02, 0.24); }); } },
+    tail: (p, f) => { const y = f.lampLow, t = f.belt; p.fill(p.wash([0, t], [0, 0.3], '#3f86c4', '#a9d3e4'), [[-1.1, 0], [1.1, 0], [1.1, t + 0.4], [-1.1, t + 0.4]]); hills(p, -1.1, 1.1, y - 0.1, t - y + 0.14, 5, 2, '#2f6aa3', '#8fc0d8'); hills(p, -1.1, 1.1, 0.26, 0.3, 5, 3, '#173f74', '#3f78a8'); way(p, [[-0.3, 0.1], [0.36, 0.3], [-0.24, 0.42], [0.2, y], [0.02, t - 0.04]], [0.2, 0.14, 0.09, 0.05, 0.01], 0.34); pines(p, -1, -0.5, () => 0.26, 0.22); pines(p, 0.5, 1, () => 0.26, 0.22); },
   };
 })();
 
 /* ── Loop runner ── */
-const checks = (p: Pen, col: string, x0: number, x1: number, y: number, s: number, rows: number): void => { for (let i = 0, n = Math.round((x1 - x0) / s); i < n; i++) for (let j = 0; j < rows; j++) if ((i + j) % 2 === 0) p.box(col, x0 + i * s, y + j * s, x0 + (i + 1) * s, y + (j + 1) * s, { shake: 0.003 }); };
 const loop: Design = (() => {
   const B = '#1c4fa8', R = '#e0321f', N = '37';
   /** Round and round: a road closed on itself, with an arrow on the end of it. */
@@ -557,19 +447,6 @@ const patrol: Design = (() => {
     top: (p, f) => { const e = -f.end, r = -(f.roof0 + f.roof1) / 2; p.box(WHITE, -1.1, e - 0.1, 1.1, -f.nose + 0.1); if (!f.van) { p.fill(K, [[-1.1, -f.nose + 0.1], [1.1, -f.nose + 0.1], [1.1, -f.screen + 0.06], [0.7, -f.screen + 0.16], [-0.7, -f.screen + 0.16], [-1.1, -f.screen + 0.06]]); badge(p, 0, -(f.nose + f.screen) / 2, 0.01); p.at(0, -(f.nose + f.screen) / 2, 1, PI, () => badge(p, 0, 0, 0.26)); } p.text('14', 0, r, min(0.62, (f.roof1 - f.roof0) * 0.9), K, { max: 0.8 }); },
     tail: (p, f) => { const y = f.lampLow, t = f.belt, q = middle(f); p.box(WHITE, -1.1, 0, 1.1, t + 0.4); p.box(K, -1.1, 0, 1.1, f.lampTop + 0.02); p.box(G, -1.1, f.lampTop + 0.032, 1.1, f.lampTop + 0.046); if (q.between) { badge(p, 0, q.y, min(0.12, (f.lampTop - y) * 0.62)); } p.text(WORD, 0, f.lampTop + 0.1, 0.085, K, { max: 1.0 }); p.text('14', 0.52, y - 0.12, 0.13, WHITE); p.text('PATROL', -0.52, y - 0.12, 0.085, WHITE, { max: 0.44 }); },
     nose: (p, f) => { p.box(WHITE, -1, 0, 1, f.belt + 0.2); p.box(K, -1, 0, 1, f.head[1]! - 0.05); },
-  };
-})();
-
-/* ── Dawn winner ── */
-const argyle: Design = (() => {
-  const O = '#ee6a1f', G = '#0f6b45', L = '#f6ead0', D = '#0b3a2a', N = '91';
-  const diamonds = (p: Pen, x0: number, x1: number, y: number, w: number, h: number, rows: number, col: string, line = L): void => { for (let j = 0; j < rows; j += 2) for (let x = x0; x < x1; x += w) p.fill(col, [[x, y + (j * h) / 2], [x + w / 2, y + ((j + 1) * h) / 2], [x, y + ((j + 2) * h) / 2], [x - w / 2, y + ((j + 1) * h) / 2]], { shake: 0.004 }); for (const s of [-1, 1]) for (let x = x0 - w * rows; x < x1 + w * rows; x += w) { const Y = y + ((rows + 1) * h) / 2, k = ((rows + 1) * w) / 4; p.pull(line, [[x - s * k + w / 4, y], [x + s * k + w / 4, Y]], 0.011, { shake: 0.002 }); } };
-  const plate = (p: Pen, x: number, y: number, s: number, turn = 0): void => { p.at(x, y, s, turn, () => { p.box(WHITE, -0.58, -0.5, 0.58, 0.5, { ink: D, w: 0.05 }); p.text(N, 0, 0, 0.84, D, { max: 0.98 }); }); };
-  return {
-    side: (p, f) => { const t = f.belt + 0.06, m = (f.zf + f.zr) / 2; p.fill(G, [[m + 0.1, 0], [f.end + 0.1, 0], [f.end + 0.1, f.h + 0.1], [m + 0.7, f.h + 0.1]]); p.inside([[m + 0.1, 0], [f.end + 0.1, 0], [f.end + 0.1, t], [m + 0.56, t]], () => diamonds(p, m - 0.1, f.end + 0.4, 0.1, 0.42, 0.44, 3, O)); p.inside([[f.nose - 0.1, 0], [m + 0.1, 0], [m + 0.56, t], [f.nose - 0.1, t]], () => diamonds(p, f.nose, m + 0.7, 0.1, 0.42, 0.44, 3, G)); p.pull(L, [[m + 0.1, 0], [m + 0.58, t + 0.04]], 0.05); plate(p, f.zf + f.r + 0.34, t - 0.28, 0.4); p.box(D, f.nose - 0.1, 0, f.end + 0.1, 0.24); p.text('夜明', f.zr + 0.02, t - 0.1, 0.12, WHITE, { edge: D, w: 0.018 }); },
-    top: (p, f) => { const e = -f.end, r = -(f.roof0 + f.roof1) / 2; p.box(G, -1.1, e - 0.1, 1.1, -f.deck + 0.2); p.at(0, 0, 1, 0, () => p.inside([[-1.1, e - 0.1], [1.1, e - 0.1], [1.1, -f.deck + 0.2], [-1.1, -f.deck + 0.2]], () => diamonds(p, -1.2, 1.3, e - 0.14, 0.44, 0.5, 5, O))); plate(p, 0, r, 0.44); if (!f.van) { p.inside([[-1.1, -f.screen], [1.1, -f.screen], [1.1, -f.nose + 0.1], [-1.1, -f.nose + 0.1]], () => diamonds(p, -1.2, 1.3, -f.screen - 0.1, 0.44, 0.5, 6, G)); plate(p, 0, -(f.nose + f.screen) / 2, 0.42, PI); } },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt; p.box(G, -1.1, 0, 1.1, t + 0.3); diamonds(p, -1.05, 1.06, 0.14, 0.35, 0.36, 5, O); p.box(D, -1.1, 0, 1.1, 0.27); plate(p, 0.64, y - 0.11, 0.21); p.at(-0.62, y - 0.11, 1, 0, () => { p.box(D, -0.2, -0.075, 0.2, 0.075, { ink: L, w: 0.01 }); p.text('夜明', 0, 0, 0.11, L); }); },
-    nose: (p, f) => { diamonds(p, -1.05, 1.05, 0.1, 0.35, 0.36, 4, G); void f; },
   };
 })();
 
@@ -597,7 +474,7 @@ function bird(p: Pen, x: number, y: number, s: number, turn = 0, lift = 0): void
   const wing = (u: number, v: number, a: number, k: number, far: boolean): void => { p.at(u, v, k, a - lift, () => { const arm: Pt[] = [[0, 0], [-0.16, 0.3], [-0.06, 0.62], [0.06, 0.8]], q = curve(arm), hand = arm[3]!; for (let i = 0; i < 8; i++) { const c = q[Math.round((i / 7) * (q.length - 1) * 0.86)]!; quill(c[0], c[1], 0.5 + 0.05 * i, 0.15, -0.16 + i * 0.1, L); } for (let i = 0; i < 7; i++) quill(hand[0] - 0.02 * i, hand[1] - 0.04 + 0.01 * i, 0.5 + 0.06 * i - (i > 5 ? 0.08 : 0), 0.13, 0.62 + i * 0.15, far ? SH : W); for (let i = 0; i < 7; i++) { const c = q[Math.round((i / 6) * (q.length - 1))]!; quill(c[0] - 0.05, c[1], 0.3, 0.15, 0.06 + i * 0.13, far ? SH : i % 2 ? '#e9eef0' : W); } p.pull(far ? SH : W, arm.map(([a, b]) => [a + 0.02, b] as Pt), [0.2, 0.17, 0.12, 0.05], { round: true }); p.pull(L, arm.map(([a, b]) => [a - 0.06, b] as Pt), [0.01, 0.022, 0.02, 0.01], { shake: 0.002 }); }); };
   for (const k of [0, 1]) p.pull(L, [[0.34, -0.06 - k * 0.03], [0.8, -0.1 - k * 0.05], [1.16, -0.06 - k * 0.07]], [0.03, 0.022, 0.016], { shake: 0.002 });
   wing(-0.16, 0.05, 0.62, 0.92, true); for (const k of [0, 1, 2]) quill(0.26, -0.02, 0.36, 0.12, -0.24 + k * 0.16, L);
-  p.pull(L, [[-0.22, 0.02], [-0.52, 0.02], [-0.74, 0.12], [-0.96, 0.13]], [0.17, 0.09, 0.07, 0.07], o); p.fill(W, [[-0.34, 0.04], [-0.16, 0.13], [0.2, 0.1], [0.44, -0.02], [0.16, -0.14], [-0.16, -0.13]], { soft: true, ...o }); p.fill(W, [[-0.9, 0.17], [-1.0, 0.19], [-1.07, 0.13], [-1.02, 0.08], [-0.88, 0.1]], { soft: true, ...o }); p.fill('#d8301f', [[-0.93, 0.18], [-1.0, 0.205], [-1.05, 0.165], [-0.98, 0.15]], { soft: true }); p.fill('#b9a05e', [[-1.04, 0.15], [-1.28, 0.1], [-1.05, 0.1]], { ink: L, w: 0.008 }); p.dot(L, -1.0, 0.135, 0.012, { shake: 0 });
+  p.pull(L, [[-0.22, 0.02], [-0.52, 0.02], [-0.74, 0.12], [-0.96, 0.13]], [0.17, 0.09, 0.07, 0.07], { ...o, ink: '#a9bbd6' }); p.fill(W, [[-0.34, 0.04], [-0.16, 0.13], [0.2, 0.1], [0.44, -0.02], [0.16, -0.14], [-0.16, -0.13]], { soft: true, ...o }); p.fill(W, [[-0.9, 0.17], [-1.0, 0.19], [-1.07, 0.13], [-1.02, 0.08], [-0.88, 0.1]], { soft: true, ...o }); p.fill('#d8301f', [[-0.93, 0.18], [-1.0, 0.205], [-1.05, 0.165], [-0.98, 0.15]], { soft: true }); p.fill('#b9a05e', [[-1.04, 0.15], [-1.28, 0.1], [-1.05, 0.1]], { ink: L, w: 0.008 }); p.dot(L, -1.0, 0.135, 0.012, { shake: 0 });
   wing(0.02, 0.04, -0.12, 1.05, false); }); }
 /** Only its head and neck, for where there's no room for the rest. About one unit tall, its middle at (x, y). */
 function craneHead(p: Pen, x: number, y: number, s: number): void { p.at(x, y, s, 0, () => { const L = '#141a33', o = { ink: '#f3ead0', w: 0.022, shake: 0.006 };
@@ -609,8 +486,9 @@ const crane: Design = (() => {
   const haze = (p: Pen, x: number, y: number, l: number, h: number, col = G): void => { p.pull(col, [[x - l / 2, y], [x + l / 2, y]], h, { round: true, shake: 0.003 }); p.pull(col, [[x - l * 0.1, y + h * 0.9], [x + l * 0.34, y + h * 0.9]], h * 0.9, { round: true, shake: 0.003 }); p.pull(PALE, [[x - l * 0.4, y + h * 0.22], [x + l * 0.06, y + h * 0.22]], h * 0.12, { round: true, shake: 0 }); };
   const flakes = (p: Pen, n: number, at: () => Pt): void => { for (let i = 0; i < n; i++) { const [x, y] = at(), s = p.some(0.008, 0.022); p.at(x, y, 1, p.some(0, 3), () => p.box(i % 3 ? G : PALE, -s, -s * 0.7, s, s * 0.7, { shake: 0.002 })); } };
   return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, E = f.end + 0.1, L = f.nose - 0.1; p.fill(N, [...curve([[L, 0.3], [f.zf, 0.38], [a + 0.5, 0.44], [f.zr - 0.5, t - 0.28], [f.zr + 0.1, t - 0.02], [E, t + 0.2]]), [E, 0], [L, 0]]); p.pull(SKY2, [[L, 0.33], [f.zf, 0.41], [a + 0.5, 0.47], [f.zr - 0.5, t - 0.25], [f.zr + 0.1, t + 0.01], [E, t + 0.23]], [0.03, 0.02, 0.035, 0.02]); flakes(p, 40, () => [p.some(a, E), p.some(0.28, t)]); haze(p, f.zr + 0.5, 0.5, 0.7, 0.07); haze(p, a + 0.42, 0.285, 0.8, 0.055); haze(p, f.nose + 0.4, 0.54, 0.5, 0.05); bird(p, (a + f.zr) / 2 - 0.2, t - 0.38, 0.58, -0.03, 0.62); },
-    top: (p, f) => { const e = -f.end, h = -f.screen, n = -f.nose, r = -(f.roof0 + f.roof1) / 2; p.fill(N, [[-1.1, e - 0.1], [1.1, e - 0.1], ...curve([[1.1, e + 0.5], [0.3, e + 0.3], [-0.3, e + 0.42], [-1.1, e + 0.24]])]); flakes(p, 26, () => [p.some(-0.85, 0.85), p.some(e, e + 0.6)]); haze(p, 0.4, e + 0.22, 0.6, 0.07); bird(p, -0.02, r - 0.16, 0.44, -0.1, 0.2); if (!f.van) p.at(0, 0, 1, PI, () => { const m = -(h + n) / 2; p.fill(N, [[-1.1, f.nose * 1 + 0], [1.1, f.nose], ...curve([[1.1, f.nose + 0.5], [0, f.nose + 0.28], [-1.1, f.nose + 0.44]])].map(([x, y]) => [x!, y!] as Pt)); flakes(p, 20, () => [p.some(-0.8, 0.8), p.some(f.nose + 0.1, f.screen)]); bird(p, -0.02, m - 0.2, 0.62, 0.06, 0.4); }); },
+    round: (p, f) => { const t = f.belt, L = f.nose - 1.2, E = f.end + 1.2, top: Pt[] = [[L, 2.5], [f.screen - 0.3, 2.2], [f.screen + 0.06, t + 0.02], [0.1, t + 0.06], [f.zr, t + 0.02], [f.zr + 0.5, t + 0.12], [E, t + 0.18]]; p.fill(SKY2, between(top.map(([x, y]) => [x, y + 0.03] as Pt), [[L, 0], [E, 0]])); p.fill(p.wash([0, t + 0.1], [0, 0.2], '#16285c', N, '#4a6fa8'), between(top, [[L, 0], [E, 0]])); flakes(p, 60, () => [p.some(f.nose, f.end), p.some(0.26, t + 0.3)]); },
+    side: (p, f) => { const t = f.belt, a = f.zf + f.r; haze(p, f.zr + 0.56, 0.46, 0.7, 0.07); haze(p, a + 0.5, 0.25, 0.9, 0.055); haze(p, f.nose + 0.34, 0.5, 0.5, 0.05); haze(p, f.zr + 0.1, t - 0.05, 0.6, 0.045); bird(p, (a + f.zr) / 2 - 0.3, t - 0.42, 0.6, 0.04, 0.92); },
+    top: (p, f) => { const e = -f.end, h = -f.screen, n = -f.nose, r = -(f.roof0 + f.roof1) / 2; p.fill(N, [[-1.1, e - 0.1], [1.1, e - 0.1], ...curve([[1.1, e + 0.5], [0.3, e + 0.3], [-0.3, e + 0.42], [-1.1, e + 0.24]])]); flakes(p, 26, () => [p.some(-0.85, 0.85), p.some(e, e + 0.6)]); haze(p, 0.4, e + 0.22, 0.6, 0.07); bird(p, -0.02, r - 0.16, 0.44, -0.1, 0.2); if (!f.van) p.at(0, 0, 1, PI, () => { const m = -(h + n) / 2; haze(p, -0.3, f.nose + 0.2, 0.6, 0.06); flakes(p, 20, () => [p.some(-0.8, 0.8), p.some(f.nose + 0.1, f.screen)]); bird(p, -0.02, m - 0.2, 0.62, 0.06, 0.4); }); },
     tail: (p, f) => { const y = f.lampLow, t = f.belt; p.box(N, -1.1, 0, 1.1, y - 0.03); p.pull(SKY2, [[-1.1, y - 0.03], [1.1, y - 0.03]], 0.022); flakes(p, 26, () => [p.some(-0.9, 0.9), p.some(0.27, t + 0.05)]); haze(p, -0.62, y - 0.17, 0.5, 0.055); haze(p, 0.66, 0.32, 0.5, 0.05); const q = middle(f); if (q.between && q.w > 0.85) bird(p, -0.05, y + 0.02, min(0.42, q.w * 0.46), 0.08, 0.7); else if (q.between) craneHead(p, 0.02, q.y + 0.01, min(0.3, q.w * 0.62)); else bird(p, 0.56, y - 0.16, 0.28, 0.1, 0.6); },
     nose: (p) => { p.box(N, -1, 0, 1, 0.42); haze(p, 0.4, 0.34, 0.6, 0.05); },
   };
@@ -624,7 +502,7 @@ const squad: Design = (() => {
   /** Arrows pointing to -x from `b`. */
   const dart = (p: Pen, x0: number, x1: number, y: number, h: number, col: string): void => { p.fill(col, [[x0, y], [x0 + h * 1.5, y + h], [x0 + h * 1.5, y + h * 0.42], [x1, y + h * 0.42], [x1 + h * 0.5, y], [x1, y - h * 0.42], [x0 + h * 1.5, y - h * 0.42], [x0 + h * 1.5, y - h]], { shake: 0.004 }); };
   return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, E = f.end + 0.2, y = (t + 0.3) / 2 - 0.02; p.box(K, f.nose - 0.1, 0, E, 0.26); dart(p, f.nose + 0.26, E, y, 0.23, W2); dart(p, f.nose + 0.34, E, y, 0.18, R); p.fill(B, [[f.zr - 0.9, y - 0.13], [f.zr - 0.62, y + 0.02], [f.zr - 0.9, y + 0.14], [E, y + 0.14], [E, y - 0.13]].map(([u, v]) => [u!, v!] as Pt)); p.fill(W2, [[f.zr - 1.0, y - 0.13], [f.zr - 0.72, y + 0.02], [f.zr - 1.0, y + 0.14], [f.zr - 0.92, y + 0.14], [f.zr - 0.64, y + 0.02], [f.zr - 0.92, y - 0.13]]); p.text('怪獣係', a + 0.34, y, 0.145, W2, { max: 0.5 }); wings(p, f.zr + f.r + 0.16, t - 0.13, 0.2); },
+    side: (p, f) => { const t = f.belt, a = f.zf + f.r, E = f.end + 0.2, y = (t + 0.3) / 2 - 0.02; p.box(K, f.nose - 0.1, 0, E, 0.26); dart(p, f.nose + 0.26, E, y, 0.23, W2); dart(p, f.nose + 0.34, E, y, 0.18, R); void a; for (const [k, x, col] of [[0, 1.0, W2], [1, 0.95, B], [2, 0.6, W2], [3, 0.56, B]] as const) p.fill(col, [[f.zr - x + (k > 1 ? 0.06 : 0), t + 0.02], [E + 1, t + 0.02], [E + 1, y - 0.14], [f.zr - x - 0.24 + (k > 1 ? 0.06 : 0), y - 0.14]]); p.text('怪獣係', a + 0.34, y, 0.145, W2, { max: 0.5 }); wings(p, f.zr + f.r + 0.16, t - 0.13, 0.2); },
     top: (p, f) => { const e = -f.end, n = -f.nose, r = -(f.roof0 + f.roof1) / 2; p.at(0, 0, 1, -PI / 2, () => { const go = (x0: number, x1: number, h: number): void => { dart(p, x0, x1, 0, h * 1.14, W2); dart(p, x0 + 0.05, x1, 0, h, R); }; if (!f.van) go(f.nose + 0.1, f.screen + 0.2, 0.42); go(f.deck - 0.1, f.end + 0.2, 0.36); }); p.box(B, -1.1, e - 0.1, -0.62, n + 0.1); p.box(B, 0.62, e - 0.1, 1.1, n + 0.1); p.box(W2, -0.61, e - 0.1, -0.58, n + 0.1); p.box(W2, 0.58, e - 0.1, 0.61, n + 0.1); wings(p, 0, r, 0.5); },
     tail: (p, f) => { const y = f.lampLow, t = f.belt, q = middle(f); p.box(K, -1.1, 0, 1.1, 0.28); mirror(p, () => { p.fill(W2, [[1.1, 0.26], [1.1, y + 0.05], [0.44, t + 0.04], [0, t + 0.3], [0, t + 0.02], [0.36, 0.26]]); p.fill(R, [[1.1, 0.26], [1.1, y - 0.02], [0.44, t - 0.03], [0, t + 0.24], [0, t + 0.06], [0.44, 0.26]]); p.fill(B, [[0.3, 0.26], [0, y + 0.04], [0, 0.26]]); }); wings(p, 0, q.between ? q.y : t + 0.02, q.between ? min(0.3, q.w * 0.42) : 0.15); p.text('怪獣係', 0.66, y - 0.14, 0.13, W2, { max: 0.44 }); p.text('3', -0.66, y - 0.14, 0.17, W2); },
     nose: (p, f) => { p.box(R, -1, 0.2, 1, 0.36); p.box(W2, -1, 0.36, 1, 0.385); void f; },
@@ -679,23 +557,6 @@ const notes: Design = (() => {
   };
 })();
 
-/* ── Comic book ── */
-const pop: Design = (() => {
-  const H = '#e3256f', C = '#2fbfe6', Y = '#ffdf3d', K = '#1a1420', PALE = '#ffd3e2';
-  const burst = (p: Pen, x: number, y: number, a: number, b: number, n: number, col: string, turn = 0, w = 0.016): void => { const q: Pt[] = []; for (let i = 0; i < n * 2; i++) { const t = turn + (i * PI) / n, r = i % 2 ? 0.64 : 0.88 + 0.24 * (((i * 5) % 7) / 6); q.push([x + cos(t) * a * r, y + sin(t) * b * r]); } p.fill(col, q, { ink: K, w, shake: 0.003 }); };
-  /** Printer's dots, smaller the further they are from where they start. */
-  const dots = (p: Pen, x0: number, x1: number, y0: number, y1: number, s: number, big: (x: number, y: number) => number, col: string): void => { for (let j = 0, y = y0; y < y1; j++, y += s * 0.8) for (let x = x0 + (j % 2 ? s / 2 : 0); x < x1; x += s) { const r = big(x, y) * s * 0.56; if (r > 0.005) p.dot(col, x, y, r, { shake: 0 }); } };
-  const word = (p: Pen, t: string, x: number, y: number, h: number, w: number, turn: number, col = Y): void => { p.text(t, x + h * 0.07, y - h * 0.08, h, K, { turn, lean: 0.16, max: w, edge: K, w: h * 0.1 }); p.text(t, x, y, h, col, { turn, lean: 0.16, max: w, edge: K, w: h * 0.07 }); };
-  return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, b = f.zr - f.r, E = f.end + 0.1; p.fill(H, [[b - 0.5, 0], [E, 0], [E, t + 0.3], [b + 0.26, t + 0.3]]); dots(p, f.nose, b + 0.2, 0.24, t + 0.04, 0.075, (x) => max(0, min(1, (x - f.zf) / (b - f.zf))) * 0.95, H); dots(p, b, E, 0.24, t + 0.04, 0.09, (x) => max(0, min(1, (x - b - 0.1) / (E - b))) * 0.8, PALE);
-      const m = (a + b) / 2 + 0.06, r = (t - 0.24) / 2; burst(p, m, t - r, (b - a) * 0.5, r * 1.08, 11, '#ffffff', 0.1); burst(p, m, t - r, (b - a) * 0.4, r * 0.84, 11, C, 0.24, 0.01); word(p, 'ブーン', m, t - r, r * 0.84, (b - a) * 0.52, 0.06); p.pull(K, [[b + 0.3, t - 0.14], [E, t - 0.1]], [0.003, 0.03]); p.pull(K, [[b + 0.5, t - 0.22], [E, t - 0.2]], [0.003, 0.02]); },
-    top: (p, f) => { const e = -f.end, h = -f.screen, n = -f.nose, r = -(f.roof0 + f.roof1) / 2; dots(p, -0.95, 0.95, e, e + 1.1, 0.1, (_, y) => 1 - (y - e) / 1.1, H); star(p, 0, r, 0.34, 0.1, Y, { ink: K, w: 0.02 }); if (!f.van) { dots(p, -0.95, 0.95, h, n, 0.1, (_, y) => (n - y) / (n - h), H); const m = (h + n) / 2; burst(p, 0, m, 0.72, (n - h) * 0.46, 12, Y, 0.1); burst(p, 0, m, 0.56, (n - h) * 0.34, 12, '#ffffff', 0.2, 0.01); word(p, 'ドン', 0, m, 0.32, 0.7, PI, H); } },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt; p.box(H, -1.1, 0, 1.1, y - 0.04); dots(p, -0.95, 0.95, y - 0.04, t + 0.1, 0.07, (_, v) => max(0, 1 - (v - y + 0.04) / (t - y + 0.14)) * 0.95, H); dots(p, -0.95, 0.95, 0.24, y - 0.05, 0.075, (_, v) => max(0, 1 - (v - 0.24) / (y - 0.29)) * 0.8, PALE); const q = middle(f);
-      if (q.between) { burst(p, 0, q.y, q.w * 0.56, max(0.14, (f.lampTop - y) * 0.95), 11, Y, 0.1, 0.014); word(p, 'ドン', 0, q.y, min(0.19, q.w * 0.34), q.w * 0.66, 0.06, '#ffffff'); burst(p, 0.64, y - 0.14, 0.2, 0.11, 9, C, 0.2, 0.012); } else { burst(p, 0.6, y - 0.13, 0.36, 0.155, 11, Y, 0.1, 0.014); word(p, 'ドン', 0.6, y - 0.13, 0.15, 0.36, 0.06, '#ffffff'); burst(p, -0.62, y - 0.13, 0.26, 0.13, 10, C, 0.2, 0.012); star(p, -0.62, y - 0.13, 0.08, 0.1, '#ffffff', { ink: K, w: 0.01 }); } },
-    nose: (p, f) => { dots(p, -1, 1, 0.2, f.belt, 0.08, (_, y) => max(0, 1 - (y - 0.2) / 0.5), H); },
-  };
-})();
-
 /* ── Tokyo nights ── */
 const nights: Design = (() => {
   const D = '#0c1230', D2 = '#1a2352', M = '#ff3d9a', C = '#35e0ff', Y = '#ffe08a', O = '#ff8a3d';
@@ -715,56 +576,17 @@ const nights: Design = (() => {
   };
 })();
 
-/* ── Blue streaks ── */
-const streaks: Design = (() => {
-  const B = '#1a45c4', L1 = '#58a6f5', N = '#101a44';
-  /** A streak that breaks step twice on its way, like lightning lying down. Its point at x0, its tail at x1, `step` higher. */
-  const streak = (p: Pen, col: string, x0: number, x1: number, y: number, h: number, step: number): void => { const L = x1 - x0, j = (0.1 + h * 0.5) / Math.abs(L), q = ([[0, 0, 0], [0.36, 0.06, 0.34], [0.36 - j, 0.36, 0.5], [0.7, 0.44, 0.7], [0.7 - j, 0.78, 0.86], [1, 0.9, 1]] as const).map(([u, v, w]) => [x0 + u * L, y + v * step, (w * h) / 2] as const); p.fill(col, [...q.map(([u, v, w]) => [u, v + w] as Pt), ...q.slice().reverse().map(([u, v, w]) => [u, v - w] as Pt)], { shake: 0.002 }); };
-  return {
-    side: (p, f) => { const t = f.belt, E = f.end + 0.2, n = f.nose; streak(p, N, f.zf + 0.1, E, 0.42, 0.3, t - 0.52); streak(p, B, n + 0.04, E, 0.5, 0.2, t - 0.58); streak(p, L1, f.zf + 0.6, E, 0.5, 0.07, t - 0.46); streak(p, WHITE, f.zf + 0.8, E, 0.42, 0.03, t - 0.46); streak(p, B, f.zf + f.r, E, 0.28, 0.1, 0.16); streak(p, L1, n + 0.2, f.zr, t - 0.2, 0.05, 0.14); },
-    top: (p, f) => { const e = -f.end - 0.1, L = f.end - f.nose; p.at(0, 0, 1, PI / 2, () => { for (const [x, h, c, l, s] of [[-0.02, 0.44, N, 0.94, 0.42], [0.06, 0.32, B, 1, 0.4], [0.0, 0.08, L1, 0.84, 0.3], [0.1, 0.035, WHITE, 0.8, 0.42], [-0.44, 0.12, B, 0.66, -0.16], [-0.56, 0.05, L1, 0.56, -0.12]] as const) streak(p, c, e + L * l, e, x, h, s); }); },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt, d = t - y; streak(p, L1, 1.0, -1.1, t, 0.13, -0.05); streak(p, N, -1.08, 1.1, y - 0.19, 0.36, d + 0.1); streak(p, B, -1.05, 1.1, y - 0.15, 0.26, d + 0.08); streak(p, L1, -0.7, 1.1, y - 0.18, 0.09, 0.14); streak(p, WHITE, -0.84, 1.1, y - 0.12, 0.035, d + 0.05); streak(p, B, 0.9, -1.1, 0.33, 0.1, 0.06); },
-    nose: (p) => { streak(p, B, -0.9, 1.1, 0.34, 0.16, 0.06); streak(p, L1, 0.8, -1.1, 0.42, 0.06, 0.02); },
-  };
-})();
-
-/* ── Quarter mile ── */
-/** A white tiger, roaring. Its face is about one unit wide. */
-function tiger(p: Pen, x: number, y: number, s: number, turn = 0): void { p.at(x, y, s, turn, () => { const K = '#17131d', W = '#f7f2e6', SH = '#b9bfcc', o = { ink: K, w: 0.022, shake: 0.007 };
-  for (const q of [-1, 1]) { p.fill(W, [[q * 0.26, 0.4], [q * 0.36, 0.68], [q * 0.56, 0.7], [q * 0.6, 0.36]], { soft: true, ...o }); p.fill('#5b4a58', [[q * 0.36, 0.44], [q * 0.42, 0.6], [q * 0.53, 0.56], [q * 0.52, 0.42]], { soft: true }); for (const [a, b] of [[0.8, 0.14], [0.86, -0.1], [0.78, -0.34], [0.62, -0.56]] as const) p.pull(W, [[q * 0.3, b * 0.6], [q * a * 0.72, b * 0.92], [q * a, b - 0.05]], [0.36, 0.22, 0.01], o); }
-  p.fill(W, [[0, 0.52], [0.38, 0.48], [0.56, 0.2], [0.54, -0.16], [0.4, -0.5], [0.2, -0.68], [-0.2, -0.68], [-0.4, -0.5], [-0.54, -0.16], [-0.56, 0.2], [-0.38, 0.48]], { soft: true, ink: K, w: 0.006 });
-  for (const q of [-1, 1]) { p.pull(K, [[q * 0.04, 0.4], [q * 0.2, 0.44], [q * 0.32, 0.36]], [0.07, 0.05, 0.004]); p.pull(K, [[q * 0.05, 0.27], [q * 0.17, 0.33], [q * 0.3, 0.27]], [0.06, 0.05, 0.004]); for (const [a, b, c, d] of [[0.62, 0.2, 0.38, 0.16], [0.68, 0.03, 0.42, 0.02], [0.68, -0.14, 0.42, -0.1], [0.62, -0.32, 0.42, -0.24]] as const) p.pull(K, [[q * a, b], [q * (a + c) * 0.5, (b + d) / 2 + 0.025], [q * c, d]], [0.075, 0.055, 0.004]);
-    p.pull(K, [[q * 0.07, 0.02], [q * 0.2, 0.15], [q * 0.42, 0.22]], [0.06, 0.13, 0.01]); p.fill('#c9f03a', [[q * 0.1, 0.02], [q * 0.22, 0.1], [q * 0.37, 0.11], [q * 0.26, -0.01]], { ink: K, w: 0.014 }); p.dot(K, q * 0.235, 0.055, 0.032); p.pull(SH, [[q * 0.08, 0.0], [q * 0.13, -0.12], [q * 0.3, -0.2]], [0.01, 0.045, 0.01]); }
-  p.pull(K, [[0, 0.5], [0, 0.36]], [0.06, 0.02]); p.fill('#e58a8e', [[-0.13, -0.08], [0.13, -0.08], [0.06, -0.19], [-0.06, -0.19]], { soft: true, ...o }); p.fill('#7c1520', [[-0.3, -0.24], [0, -0.21], [0.3, -0.24], [0.27, -0.52], [0.13, -0.64], [-0.13, -0.64], [-0.27, -0.52]], { soft: true, ...o }); p.fill('#e2606c', [[-0.13, -0.6], [0.13, -0.6], [0.09, -0.42], [-0.09, -0.42]], { soft: true });
-  for (const q of [-1, 1]) { fang(p, q * 0.2, -0.24, 0.1, -0.22); fang(p, q * 0.15, -0.6, 0.08, 0.15); for (const k of [0, 1]) p.pull(W, [[q * 0.3, -0.18 - k * 0.07], [q * 0.66, -0.16 - k * 0.14], [q * 0.94, -0.24 - k * 0.2]], [0.012, 0.014, 0.004], { shake: 0.002 }); for (const u of [0.04, 0.1]) p.box(WHITE, q * u - 0.026, -0.3, q * u + 0.026, -0.24, { shake: 0.002 }); } }); }
-const mural: Design = (() => {
-  const K = '#15121c', LIME = '#b7e22c', DK = '#3e7a1e';
-  const gash = (p: Pen, pts: readonly Pt[], w: number, hook = 0): void => { sickle(p, DK, pts.map(([x, y]) => [x + 0.015, y - 0.03] as Pt), w, hook); sickle(p, LIME, pts, w, hook); };
-  return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, b = f.zr - f.r, m = a + 0.5; p.fill(K, [...curve([[f.nose - 0.1, 0.3], [f.zf, 0.42], [a, t - 0.16], [a + 0.5, t + 0.05], [b, t - 0.04], [f.zr + 0.2, t - 0.1], [f.end + 0.1, t - 0.22]]), [f.end + 0.1, 0.4], [f.zr, 0.5], [b, 0.3], [b, 0], [f.nose - 0.1, 0]]);
-      gash(p, [[f.end + 0.05, t - 0.06], [f.zr, t - 0.14], [b - 0.1, t - 0.1], [m + 0.3, t - 0.22]], 0.1, 0.24); gash(p, [[f.end, 0.5], [f.zr + 0.2, 0.62], [b - 0.1, 0.5], [m + 0.4, 0.42]], 0.09, -0.2); gash(p, [[b, 0.3], [(a + b) / 2, 0.27], [a + 0.1, 0.32], [f.zf + 0.2, 0.3]], 0.05); gash(p, [[f.zf + 0.1, t - 0.2], [f.zf - 0.1, t - 0.26], [f.nose + 0.1, 0.5]], 0.05); tiger(p, m + 0.02, t - 0.33, (t - 0.24) * 1.02, -0.06); p.text('402 M', b - 0.16, 0.64, 0.17, WHITE, { lean: 0.22, max: 0.5, edge: K, w: 0.016 }); },
-    top: (p, f) => { const e = -f.end, h = -f.screen, n = -f.nose, r0 = -f.roof1, r1 = -f.roof0; p.fill(K, [[-1.1, e - 0.1], [1.1, e - 0.1], ...curve([[1.1, e + 0.6], [0.5, e + 0.3], [0, e + 0.46], [-0.5, e + 0.3], [-1.1, e + 0.6]])]); mirror(p, () => { gash(p, [[1, e + 0.1], [0.6, e + 0.16], [0.36, e + 0.44], [0.4, e + 0.8]], 0.12, -0.18); gash(p, [[0.06, r0], [0.34, (r0 + r1) / 2], [0.16, r1]], 0.1); }); if (!f.van) { mirror(p, () => { p.fill(K, [[0, n + 0.1], [1.1, n + 0.1], [1.1, n - 0.4], [0.6, h + 0.5], [0.3, h + 0.1], [0, h + 0.24]], { soft: false }); gash(p, [[1, n - 0.1], [0.72, n - 0.4], [0.56, h + 0.3], [0.66, h]], 0.1, 0.2); }); tiger(p, 0, (h + n) / 2 + 0.02, (n - h) * 0.72, PI); } },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt, q = middle(f); p.fill(K, curve([[-1.1, 0], [-1.1, y - 0.1], [-0.6, y - 0.04], [-0.3, f.lampTop + 0.02], [0, t + 0.08], [0.3, f.lampTop + 0.02], [0.6, y - 0.04], [1.1, y - 0.1], [1.1, 0]], true)); mirror(p, () => { gash(p, [[1.0, 0.44], [0.72, 0.42], [0.5, 0.5], [0.34, y + 0.02]], 0.09, 0.14); gash(p, [[0.98, 0.3], [0.7, 0.3], [0.44, 0.36]], 0.06); gash(p, [[1.02, t + 0.02], [0.7, t + 0.03], [0.4, t - 0.02]], 0.06); }); tiger(p, 0, q.between ? q.y + 0.02 : q.y + 0.04, q.between ? min(0.44, q.w * 0.8) : 0.3); },
-    nose: (p) => { p.box(K, -1, 0, 1, 0.4); mirror(p, () => gash(p, [[0.95, 0.36], [0.5, 0.34], [0.16, 0.42]], 0.07)); },
-  };
-})();
-
 /* ── Midnight blue ── */
 const devil: Design = (() => {
-  const S = '#cbd9f6', G = '#e0b65a';
-  /** A line from a sword brush: a fat belly of paint where it lands, then thinner and thinner. */
-  const line = (p: Pen, pts: readonly Pt[], w = 0.02, col = S): void => { p.pull(col, pts, [0.006, w, w * 0.8, w * 0.62, w * 0.55, 0.003], { shake: 0.0012 }); };
-  const drop = (p: Pen, x: number, y: number, s: number, a: number, col = G): void => { p.at(x, y, s, a, () => p.fill(col, [[0, 0.5], [0.2, -0.1], [0, -0.34], [-0.2, -0.1]], { soft: true, shake: 0 })); };
-  /** Scrolls that mirror each other, standing on (0, y), one unit tall: a flame with nothing in it. */
-  const scroll = (p: Pen, y: number, s: number, w: number): void => { p.at(0, y, s, 0, () => { const k = w / s; mirror(p, () => { line(p, [[0, 0], [0.19, 0.2], [0.11, 0.5], [0.17, 0.74], [0.01, 1.1]], k); line(p, [[0.06, 0.02], [0.42, 0.08], [0.46, 0.36], [0.72, 0.66]], k); line(p, [[0.1, -0.02], [0.62, -0.04], [0.92, 0.2], [1.36, 0.22]], k); line(p, [[0.2, 0.26], [0.3, 0.5], [0.3, 0.84]], k * 0.8); }); drop(p, 0, 0.34, 0.2, 0); mirror(p, () => drop(p, 0.7, 0.24, 0.11, -0.9)); }); };
+  const S = '#dfe9ff', G = '#e0b65a';
+  /** Fire with no heat in it: blue on blue, pale at the lips and gone at the root. */
+  const cold = (p: Pen, y0: number, y1: number, lens: readonly number[], rise = 0, loose = false): void => { const m = (y0 + y1) / 2, L = max(...lens), at = (k: number, q: number, d: number): Pt[] => licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * q - d), rise, loose); p.fill(p.wash([0, m], [L, m], '#274fb4', '#4f86ea', '#a8c8ff'), at(1, 1, 0), { ink: S, w: 0.013 }); p.fill(p.wash([0, m], [L * 0.7, m], '#12256a', '#2c56bc', '#4f86ea'), at(0.8, 0.72, 0.03)); p.fill(p.wash([0, m], [L * 0.45, m], '#0a1440', '#14286e'), at(0.6, 0.42, 0.05)); };
   return {
-    side: (p, f) => { const t = f.belt, a = f.zf + f.r, b = f.zr - f.r; line(p, [[f.nose + 0.08, t - 0.24], [f.zf, t - 0.13], [a + 0.3, t - 0.12], [b, t - 0.1], [f.zr + 0.3, t - 0.08], [f.end - 0.04, t - 0.14]], 0.018);
-      // Licks that peel off under it behind the front wheel, each longer than the last, and two more over the back one.
-      for (const [x, l, d] of [[a - 0.06, 0.5, 0.2], [a + 0.16, 0.86, 0.28], [a + 0.46, 1.1, 0.24], [f.zr + 0.02, 0.5, 0.13]] as const) line(p, [[x, t - 0.125], [x + l * 0.3, t - 0.14 - d * 0.28], [x + l * 0.62, t - 0.13 - d], [x + l, t - 0.1 - d * 0.82]], 0.018); for (const [x, y] of [[a + 0.34, t - 0.42], [a + 0.86, t - 0.48]] as const) drop(p, x, y, 0.055, 1.2); line(p, [[a, 0.28], [(a + b) / 2, 0.265], [b, 0.28]], 0.013); },
-    top: (p, f) => { const e = -f.end, h = -f.screen, n = -f.nose; scroll(p, e + 0.1, 0.5, 0.016); mirror(p, () => { line(p, [[0.14, e + 0.06], [0.5, e + 0.05], [0.74, e + 0.2], [0.72, e + 0.62]], 0.016); }); if (!f.van) { p.at(0, n - 0.08, 1, PI, () => scroll(p, 0, (n - h) * 0.72, 0.018)); mirror(p, () => line(p, [[0.2, n - 0.05], [0.5, n - 0.12], [0.62, n - 0.5], [0.6, h + 0.06]], 0.017)); } },
-    tail: (p, f) => { const y = f.lampLow, t = f.belt, q = middle(f); mirror(p, () => { line(p, [[0.06, t + 0.0], [0.4, t + 0.005], [0.7, t - 0.01], [0.88, t - 0.1], [0.9, y]], 0.018); line(p, [[0.3, 0.44], [0.56, y - 0.15], [0.8, y - 0.07], [0.9, y - 0.2], [0.74, y - 0.24], [0.7, y - 0.15]], 0.018); line(p, [[0.3, 0.38], [0.6, 0.35], [0.92, 0.4]], 0.014); drop(p, 0.58, y - 0.09, 0.06, 1.2); }); if (q.between) { const s = min(0.25, (t - y) * 0.95, q.w * 0.4); scroll(p, y + 0.01, s, 0.016); } else scroll(p, f.lampTop + 0.03, 0.12, 0.011); },
-    nose: (p, f) => { mirror(p, () => line(p, [[0.1, 0.4], [0.5, 0.36], [0.85, f.head[1]! - 0.1]], 0.015)); },
+    side: (p, f) => { const t = f.belt - 0.03; p.at(f.nose + 0.02, 0, 1, 0, () => cold(p, 0.24, t, [1.5, 2.3, 1.9, 2.6], 0.05)); p.at(f.zr + 0.02, 0, 1, 0, () => cold(p, 0.36, t, [1.0, 1.3], 0.05, true)); p.pull(S, [[f.zf + 0.36, 0.25], [0.2, 0.235], [f.zr - 0.36, 0.25]], [0.002, 0.016, 0.002]); },
+    top: (p, f) => { const row = (z: number, w: number, lens: number[]): void => { p.at(0, -z, 1, -PI / 2, () => cold(p, -w, w, lens)); }, hood = f.screen - f.nose; if (!f.van) { row(f.nose + 0.1, f.w * 0.94, [0.62, 1.0, 0.8, 1.14, 0.8, 1.0, 0.62].map((v) => v * hood * 0.8)); p.at(0, -f.nose - 0.18, 1, PI, () => p.fill(G, soft([0, 0.1], [0.05, -0.01], [0, -0.07], [-0.05, -0.01]), { ink: '#0a1440', w: 0.012 })); } row(f.roof0 - 0.05, 0.56, [0.7, 1, 0.8, 1, 0.7].map((v) => v * (f.roof1 - f.roof0 + 0.25))); for (const s of [-1, 1]) p.at(s * f.w * 0.7, -f.deck + 0.4, 1, -PI / 2, () => cold(p, -0.22, 0.22, [0.9, 0.7].map((v) => v * (f.end - f.deck + 0.5)))); },
+    tail: (p, f) => { const low = f.lampLow, one = (): void => { p.at(-f.w - 0.02, 0, 1, 0, () => { cold(p, 0.24, low, [0.5, 0.82, 0.62], 0.05); cold(p, f.lampTop, f.belt + 0.06, [0.8], 0); }); }; one(); p.flip(one); p.at(0, middle(f).between ? (f.lampLow + f.lampTop) / 2 : f.belt, 1, 0, () => p.fill(G, soft([0, 0.07], [0.034, -0.01], [0, -0.05], [-0.034, -0.01]))); },
+    nose: (p, f) => { p.fill(p.wash([0, 0], [0, f.belt], '#14286e', '#2c56bc'), [[-1, 0.1], [1, 0.1], [1, f.belt], [-1, f.belt]]); },
   };
 })();
 
-export const ART: Record<string, Design> = { tofu, sakura, flames, cat, itasha, fox, works, thunder, touring, wave, drift, dragon, rally, oni, number, ramune, ladybird, koi, taxi, kaido, crest, ghost, circuit, swoop, blade, slash, stripes, pass, loop, patrol, argyle, feather, crane, squad, retro, deko, notes, pop, nights, streaks, mural, devil };
+export const ART: Record<string, Design> = { ...FAMOUS, tofu, sakura, flames, cat, itasha, fox, thunder, wave, dragon, rally, oni, number, ramune, ladybird, koi, taxi, kaido, crest, ghost, circuit, pass, loop, patrol, feather, crane, squad, retro, deko, notes, nights, devil };

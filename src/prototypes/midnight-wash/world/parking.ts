@@ -12,11 +12,12 @@ import { bay } from './parking/bay';
 import { harbour } from './parking/harbour';
 import { GAP, kit, ROW, S, SLANT, TALL, W, type Kit, type Pool, type Site } from './parking/kit';
 import { noodles } from './parking/noodles';
+import { shrine } from './parking/shrine';
 import { tea } from './parking/tea';
 
 /** A rest area at night, standing on its own at the world's origin. Show `root` instead of the road; call `update` after View.update has set the mood. */
 export interface Parking {
-  readonly root: THREE.Object3D; readonly place: PlaceId; /** The car it was made for: another of the same isn't parked beside it. */ readonly beside: string;
+  readonly root: THREE.Object3D; readonly place: Lot; /** The car it was made for: another of the same isn't parked beside it. */ readonly beside: string;
   /** A slow drift round the place, for behind the shop. Writes into and returns the same object. `aspect` below 1 frames it for a phone held upright. */
   camera(t: number, aspect: number): { position: THREE.Vector3; look: THREE.Vector3; fov: number };
   /** Where the player's car stands: put the car's root here. `heading` as in road space (0 looks down -Z). s and d are its place under the lamps: give them to CarModel.update. */
@@ -27,8 +28,10 @@ export interface Parking {
   dispose(): void;
 }
 
-/** One for each kind of road: a lot under the bridge, the noodle counter below the expressway, a tea house on the pass, a diner on the quay. */
-const SITES: Record<PlaceId, Site> = { bayshore: bay, inner: noodles, touge: tea, coast: harbour };
+/** Somewhere to stand that isn't on a road. */
+export type Lot = PlaceId | 'shrine';
+/** One for each kind of road: a lot under the bridge, the noodle counter below the expressway, a tea house on the pass, a diner on the quay; and the shrine, which is up in the woods (world/shrine/). */
+const SITES: Record<Lot, Site> = { shrine, bayshore: bay, inner: noodles, touge: tea, coast: harbour };
 
 /** Lamps where the shader thinks they are. */
 function posts(k: Kit): void {
@@ -79,7 +82,7 @@ const HEAD = [1, 0.86, 0.6] as const, RED = [1, 0.07, 0.04] as const, WHITE = [0
 /** Vertices in the biggest of them, and some to spare. */
 const ROOM = 460000;
 /** Builds one a little at a time: every yield is a place where the rest may wait for the next frame. */
-export function* makeParking(place: PlaceId, beside: string, paints: RestPaints): Generator<void, Parking> {
+export function* makeParking(place: Lot, beside: string, paints: RestPaints): Generator<void, Parking> {
   const site = SITES[place], root = new THREE.Group(), O = new THREE.Vector3(), rng = new Rng(1996), quad = new THREE.PlaneGeometry(2, 2), geos: THREE.BufferGeometry[] = [quad];
   const own = <T extends THREE.BufferGeometry>(g: T): T => { geos.push(g); return g; };
   const m = new Mesher(O).reserve(ROOM), g = new Glows(O), k = kit(m, g, rng); yield* site.build(k); yield; if (site.lamps) posts(k); yield;

@@ -5,7 +5,7 @@ import { type Part } from '../../run/parts';
 import { yen } from '../../run/run';
 import { button, el } from '../bits';
 import { heading, inked, offer, price, stat } from '../kit';
-import { changes, grade, holds, spoken, turns } from '../swap';
+import { changes, grade, spoken, turns } from '../swap';
 import { partSketch } from '../things';
 import { cue, type Desk, marks } from './common';
 
@@ -18,7 +18,7 @@ export function parkingPage(d: Desk): HTMLElement {
       // The tag is what you really pay: the old part's scrap is already off it.
       const c = change(run, p), pay = run.toPay(x), poor = pay > run.cash;
       const b = offer({ id: p.id, class: 'is-row is-part', tint: p.slot, art: turns(c, 62), name: p.name, by: grade(p), does: changes(c), foot: price(`${pay < 0 ? '+' : ''}¥${yen(Math.abs(pay))}`, undefined, poor),
-        label: `${p.name}, ${p.tier} ${p.tier > 1 ? 'stars' : 'star'}. ${spoken(c)} ${pay < 0 ? `You get ¥${yen(-pay)}` : `¥${yen(pay)}`}`, onclick: () => { if (held() || !seen(b)) return; get(p.id, poor ? `You need ¥${yen(pay - run.cash)} more` : ''); } }), held = holds(b, c);
+        label: `${p.name}, ${p.tier} ${p.tier > 1 ? 'stars' : 'star'}. ${spoken(c)} ${pay < 0 ? `You get ¥${yen(-pay)}` : `¥${yen(pay)}`}`, onclick: () => get(p.id, poor ? `You need ¥${yen(pay - run.cash)} more` : '') });
       b.dataset.off = c.off?.id ?? ''; b.dataset.broke = c.broke.join(' '); b.setAttribute('aria-disabled', String(poor)); return b;
     };
     const get = (id: string, why: string): void => { if (why) { d.click('deny'); say(why); return; } const out = run.buy(id, sim); if (out) { d.click('buy'); draw(out, id); } };
@@ -27,8 +27,6 @@ export function parkingPage(d: Desk): HTMLElement {
       const b = offer({ id, class: `is-row${sold ? ' is-sold' : ''}`, tint, art: partSketch(LOOK[id] ?? id, 42), name, does, foot: sold ? price('Bought', Check, true) : price(`¥${yen(yens)}`, undefined, !!no), label: `${name}. ${does && `${does}. `}${sold ? 'Bought' : `¥${yen(yens)}`}`, onclick: () => { if (sold) d.click('deny'); else get(id, no); } });
       b.setAttribute('aria-disabled', String(sold || !!no)); return b;
     };
-    /** Nobody buys a swap they can't see the whole of: the first press brings it into view. */
-    const seen = (b: HTMLElement): boolean => { const a = b.getBoundingClientRect(), s = sheet.querySelector('.mw-scroll')!.getBoundingClientRect(); if (a.height > s.height || (a.top >= s.top - 4 && a.bottom <= s.bottom + 4)) return true; b.scrollIntoView({ block: 'nearest', behavior: d.still ? 'auto' : 'smooth' }); return false; };
     const say = (w: string): void => { sheet.querySelector('.mw-said')!.replaceChildren(w); };
     const whole = sim.car.body > sim.car.stats.bodyMax - 1, top = sheet.querySelector('.mw-scroll')?.scrollTop ?? 0;
     const parts = shop.parts.map(ware);

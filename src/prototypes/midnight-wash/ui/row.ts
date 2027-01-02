@@ -4,6 +4,7 @@ import type { Game } from '../game';
 import type { Part, Perks } from '../run/parts';
 import type { Run } from '../run/run';
 import { flag } from './bits';
+import { Tell, told } from './tell';
 import { partSketch } from './things';
 
 type Key = keyof CarStats | keyof Mods | keyof Perks;
@@ -49,8 +50,21 @@ export class Row {
   /** Whose free Boost is running, and how much of it was last drawn. */
   private free: Stick[] = []; private freeAt = -1;
 
-  constructor() { new ResizeObserver(() => this.root.parentElement?.style.setProperty('--row', `${this.root.offsetHeight}px`)).observe(this.root); } // what hangs below it makes room for the second line
+  /** What the one you're pointing at does. Only where you're standing still: on the road the row is a picture. */
+  readonly tell = new Tell(); private reads = false;
+  read(on: boolean): void { this.reads = on; this.tell.hide(); flag(this.root, 'reads', on); for (const s of this.sticks) this.ready(s); }
+  private ready(s: Stick): void { const b = s.node as HTMLButtonElement; b.tabIndex = this.reads ? 0 : -1; b.setAttribute('aria-label', this.reads && this.run ? told(s.part, this.run) : s.part.name); }
+  private stick(part: Part): HTMLElement {
+    const b = h('button', { type: 'button', class: 'mw-stick', tabIndex: -1 }, cutout(part.id)), show = (): void => { if (this.reads && this.run) this.tell.show(b, part, this.run); }; let was = false;
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(); }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.tell.hide(); });
+    b.addEventListener('pointerdown', (e) => { was = e.pointerType !== 'mouse' && b.classList.contains('is-told'); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) show(); }); b.addEventListener('blur', () => this.tell.hide());
+    b.addEventListener('click', () => { if (was) this.tell.hide(); else show(); was = false; }); return b;
+  }
 
+  constructor() { addEventListener('pointerdown', this.away, true); new ResizeObserver(() => this.root.parentElement?.style.setProperty('--row', `${this.root.offsetHeight}px`)).observe(this.root); } // what hangs below it makes room for the second line
+
+  private away = (e: Event): void => { if (this.tell.open && !this.root.contains(e.target as Node)) this.tell.hide(); };
+  dispose(): void { removeEventListener('pointerdown', this.away, true); }
   /** The one that would have to go, while you're looking at what replaces it, and the sets that break without it. */
   mark(id: string, broke = ''): void { if (id === this.going) return; this.going = id; const sets = broke.split(' '); for (const s of this.sticks) { flag(s.node, 'is-going', s.part.id === id); flag(s.node, 'is-breaking', s.part.id !== id && s.part.tags.some((t) => sets.includes(t))); } }
 
@@ -95,10 +109,10 @@ export class Row {
     const order = [...mine].sort((a, b) => rank(a) - rank(b)), had = this.sticks, came = live && order.some((p) => !had.some((s) => s.part === p));
     const left = live ? had.filter((s) => !order.includes(s.part)).map((s) => ({ s, x: s.node.offsetLeft, y: s.node.offsetTop })) : [];
     this.sticks = order.map((part) => {
-      const old = had.find((s) => s.part === part), node = old?.node ?? h('div', { class: 'mw-stick', role: 'img', 'aria-label': part.name }, cutout(part.id)); const set = rank(part); flag(node, 'in-set', set < 99); flag(node, 's1', set === 1); flag(node, 's2', set === 2); node.classList.remove('is-going', 'is-breaking', 'lands');
+      const old = had.find((s) => s.part === part), node = old?.node ?? this.stick(part); node.classList.remove('is-going', 'is-breaking', 'lands');
       if (live && !old) node.classList.add('lands'); return old ?? { part, node, lit: 0 };
     });
-    this.root.replaceChildren(...this.sticks.map((s) => s.node)); this.going = ''; this.run = run; this.was = [...run.parts]; this.body = 1e9; this.mended = 0;
+    this.root.replaceChildren(...this.sticks.map((s) => s.node)); this.going = ''; this.run = run; this.was = [...run.parts]; this.tell.hide(); for (const s of this.sticks) this.ready(s); this.body = 1e9; this.mended = 0;
     for (const { s, x, y } of left) {
       const ghost = h('div', { class: `mw-stick ${came ? 'peels' : 'torn'}`, 'aria-hidden': 'true' }, cutout(s.part.id), !came && cutout(s.part.id)); ghost.style.left = `${x}px`; ghost.style.top = `${y}px`; this.root.append(ghost); setTimeout(() => ghost.remove(), 1100);
     }

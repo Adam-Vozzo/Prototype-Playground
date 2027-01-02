@@ -212,6 +212,9 @@ export class Painter {
     camera.layers.enable(1); r.setRenderTarget(this.desk); r.render(scene, camera); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; }
   }
 
+  /** The shaders of something that'll be shown later, made without holding up the picture. */
+  mix(o: THREE.Object3D, scene: THREE.Scene, camera: THREE.Camera): void { const r = this.renderer, was = r.getRenderTarget(); r.setRenderTarget(this.scene); void r.compileAsync(o, camera, scene).catch(() => {}); r.setRenderTarget(was); }
+
   /** `camera` must be up to date. Objects only on layer 1 are drawn in the picture but not in the road's reflection. */
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     const r = this.renderer, S = this.soft; camera.layers.enable(1);

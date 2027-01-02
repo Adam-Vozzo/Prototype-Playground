@@ -1,7 +1,7 @@
 // Paints the cars for the menus: every player car in every paint, and every rival's own, in ui/portraits/.
 //   node scripts/midnight-wash/portraits.mjs [out-folder] [name…] [--view '{"clock":150}'] [--quality 74] [--png]
 // Needs Python with Pillow, and the dev server: npx vite --config scripts/midnight-wash/vite.config.mjs. Run it again when a car, a paint or the painter changes.
-// It writes the mystery box's sheet of outlines too (outlines.mjs).
+// It writes the shrine's sheet of outlines too (outlines.mjs).
 // The view and the light are VIEW below: one for all of them, so they stand together in a row. Keep width and height in step with ui/portraits.ts.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';

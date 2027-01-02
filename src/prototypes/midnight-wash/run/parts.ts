@@ -6,7 +6,7 @@ export type Slot = 'engine' | 'air' | 'tyres' | 'legs' | 'shell' | 'cabin';
 /** Money and other things the driving doesn't know about. Added to neutral like Mods. */
 export interface Perks {
   /** × yen from near misses, from everything. */ nearCash: number; cash: number;
-  /** Yen per kilometre, per hit taken. */ kmCash: number; hitCash: number;
+  /** Yen per kilometre, and for each 1% of condition a hit costs you: always less than it costs to repair. */ kmCash: number; hitCash: number;
   /** × shop prices. */ price: number;
 }
 export const PERKS: Perks = { nearCash: 1, cash: 1, kmCash: 0, hitCash: 0, price: 1 };
@@ -102,7 +102,7 @@ export const PARTS: Part[] = [
   { id: 'mirror', name: 'Wide mirror', slot: 'cabin', tier: 2, tags: ['draft'], mods: { draftShield: 0.6 } },
   { id: 'fork', name: 'Tuning fork', slot: 'cabin', tier: 2, tags: ['tunnel', 'nerve'], mods: { tunnelNerve: 12, nerveDrip: 1 } },
   { id: 'lighthouse', name: 'Lighthouse lamp', slot: 'cabin', tier: 2, tags: ['draft'], mods: { flashSpirit: 7, flashClears: 0.5 } },
-  { id: 'invoice', name: 'Blank invoices', slot: 'cabin', tier: 2, tags: ['damage', 'money'], stats: { fragile: 0.9 }, perks: { hitCash: 2500 } },
+  { id: 'invoice', name: 'Blank invoices', slot: 'cabin', tier: 2, tags: ['damage', 'money'], stats: { fragile: 0.9 }, perks: { hitCash: 50 } },
   { id: 'wrongside', name: 'Upside-down map', slot: 'cabin', tier: 2, tags: ['nerve', 'boost'], mods: { oncomingNerve: 9, nerveDrip: 1 } },
   { id: 'gloves', name: 'White gloves', slot: 'cabin', tier: 3, tags: ['draft', 'boost'], mods: { passSpirit: 12, passFree: 1.5 } },
   { id: 'starmap', name: 'Star map', slot: 'cabin', tier: 3, tags: ['nerve', 'draft'], mods: { nearSpirit: 4 } },

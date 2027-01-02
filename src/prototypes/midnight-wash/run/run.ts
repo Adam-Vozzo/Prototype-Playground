@@ -91,7 +91,7 @@ export class Run {
   sore: { id: string; you: number } | null = null;
   /** Who you'll meet on the very first road isn't news until you can see them. */
   private ahead: Stakes | null = null;
-  private struck: Blow | null = null; private speedWas = 0;
+  private struck: Blow | null = null; private speedWas = 0; private bodyWas = 0;
   /** A picked-up night starts its road from nothing, so the map turns what follows to fit what came before. */
   private fit_ = { cos: 1, sin: 0, x: 0, z: 0 };
   private weak = new Set<string>();
@@ -227,7 +227,7 @@ export class Run {
         break;
       }
       case 'charm': this.picked++; break;
-      case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
+      case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas); if (e.power > 0.08) { this.hits++; this.legHits++; } if (perks.hitCash) { const lost = (this.bodyWas - sim.car.body) / sim.car.stats.bodyMax; if (lost > 0.004) this.earn(perks.hitCash * lost * 100, 'invoice'); this.bodyWas = Math.min(this.bodyWas, sim.car.body); } break;
       case 'duel': {
         const r = rivalById(e.rival);
         if (e.phase === 'start') { if (this.sore?.id === r.id) sim.duel.you = Math.min(sim.duel.you, this.sore.you); this.sore = null; this.racing = r.id; }
@@ -341,7 +341,7 @@ export class Run {
 
   /** Every frame while driving, after the events. */
   update(sim: Sim, dt: number): void {
-    this.seconds += dt; this.speedWas = sim.car.speed;
+    this.seconds += dt; this.speedWas = sim.car.speed; this.bodyWas = sim.car.body;
     if (this.ahead && sim.rival && Sim.along(sim.rival) - Sim.along(sim.car) < 190) { this.introduce(this.ahead); this.ahead = null; }
     if (this.legNo > LEGS && !this.ended) this.end({ how: 'dawn', at: this.leg.id });
     const s = sim.car.s, moved = Math.max(0, s - this.lastS); this.lastS = s; this.km += moved / 1000;
@@ -410,12 +410,16 @@ export class Run {
   get charms(): number { return this.picked + this.beaten.filter((id) => rivalById(id).boss).length * CHARMS.boss + (this.ended?.how === 'dawn' ? CHARMS.sunrise : 0); }
   /** What tonight is worth in the garage. */
   points(): Scored[] { const bosses = this.beaten.filter((id) => rivalById(id).boss).length; return score({ km: this.km, rivals: this.beaten.length - bosses, bosses, delivered: this.delivered, dawn: this.ended?.how === 'dawn' }); }
+  /** Who you met and how it went: every race counts, even on a night you give up. */
+  knows(s: Save): void {
+    const m = (id: string): { met: number; beaten: number; lost: number } => (s.met[id] ??= { met: 0, beaten: 0, lost: 0 });
+    for (const id of this.metNow) m(id).met++; for (const id of this.beaten) m(id).beaten++; for (const id of this.lostTo) m(id).lost++;
+  }
   /** Write tonight into the book. */
   log(s: Save): void {
     const e = this.ended; if (!e) return;
     s.nights++; for (const x of this.points()) s.cred += x.n; s.charms += this.charms; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++;
-    const m = (id: string): { met: number; beaten: number; lost: number } => (s.met[id] ??= { met: 0, beaten: 0, lost: 0 });
-    for (const id of this.metNow) m(id).met++; for (const id of this.beaten) m(id).beaten++; for (const id of this.lostTo) m(id).lost++;
+    this.knows(s);
     s.found = [...new Set([...s.found, ...this.got])];
     s.best.push({ seed: this.seed, km: Math.round(this.km * 10) / 10, legs: this.legsDone, minutes: Math.floor(this.clock), dawn: e.how === 'dawn', car: this.car, beaten: [...this.beaten], near: this.bestChain, how: e.how, ...(e.by && { by: e.by.id }) });
     s.best.sort((a, b) => Number(b.dawn) - Number(a.dawn) || b.km - a.km); s.best.length = Math.min(8, s.best.length);

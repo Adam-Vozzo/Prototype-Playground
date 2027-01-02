@@ -1,8 +1,8 @@
 # The cars
 
-Thirty: five you earn on the road (hachi, kitsune, suisei, raijin, hako), three rivals' own (shiro, kaku, oukan) and the 22 below, 25 in the mystery box in all. Names, strengths, costs, stats and skins are in `run/cars.ts`.
+Thirty: five you earn on the road (hachi, kitsune, suisei, raijin, hako), three rivals' own (shiro, kaku, oukan) and the 22 below, 25 at the shrine in all. Names, strengths, costs, stats and skins are in `run/cars.ts`.
 
-Homages, never copies: no real badge, maker, logo, sponsor, team or character, and no rising sun. Each has to be told apart by its outline alone from behind, which is how it's seen all night, and belong beside the others: same kit, same line weight, same amount of detail, same scale.
+Homages, never copies: no real badge, maker, logo, sponsor, team or character, and no rising sun. The graphics are the exception in one way: the owner asked for famous ones people recognise (Tokyo Drift, Need for Speed, race teams), so the design is repainted in watercolour and the names on it are ours. Each has to be told apart by its outline alone from behind, which is how it's seen all night, and belong beside the others: same kit, same line weight, same amount of detail, same scale.
 
 | id | What it is | Think of |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Homages, never copies: no real badge, maker, logo, sponsor, team or character, a
 
 1. A module of its own, `scripts/midnight-wash/cars/<id>.py`, and its id in `boxed.py`, which says what goes at the top of the module (STANCE, TAIL, OWN, OPEN, `dress`). Nothing about one car goes in shared scripts.
 2. `python3 scripts/midnight-wash/cars/build.py <id>` writes `cars/box/<id>.bin`: about 95 KB, never over 110.
-3. Its line in `cars/looks.ts`, `run/cars.ts` (stats, `good`, `bad`) and `cars/liveries.ts`. Add skins at the end only: saves remember them by number.
+3. Its line in `cars/looks.ts`, `run/cars.ts` (stats, `good`, `bad`) and `cars/liveries.ts`. Add skins at the end only: saves remember them by number. A graphic is a `Design` in `cars/livery-art.ts` (ours) or `cars/livery-famous.ts` (everybody's favourites, with our own words and numbers): `round` is one picture right along the car and over its shoulders, the rest go on top. `cars/sheet.ts` lays it out, `cars/soak.ts` lets it run like watercolour, and for a rival `cars/sheet.worker.ts` does both while you drive. After new Japanese words run `node scripts/midnight-wash/livery-fonts.mjs <@fontsource>`. Words on a bonnet go through `bonnet()`, and text in several parts must be one string, because the right side is a mirror of the left.
 4. `test-cat.mjs <id>`, `test-lamps.mjs <id>`, `test-run.mjs --cars 20 decent hachi <id>` (10 to 14 is even), then `portraits.mjs` for its pictures and `fonts.mjs` if its name has a new character.
 
 Traps: roof parts need a roof (OPEN cars: see mame.py and momo.py); no bonnet means the cat's spot needs saying (hako); `measure()` in cars/liveries.ts reads the body itself, so mark tail lamps, paint and glass with the same slots as the others.

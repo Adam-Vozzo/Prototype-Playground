@@ -3,8 +3,7 @@ import { pilot } from '../dev/stage';
 import type { DriveInput, LegKind, LegSpec, PlaceId, SimEvent, TrafficCar, Weather } from '../core/types';
 import { legSpec, Run } from '../run/run';
 import { Sim } from '../sim/sim';
-import type { BoxBeat } from './box';
-import { Show } from '../ui/pages/box-show';
+import { Visit } from '../world/shrine/visit';
 import { Player, type Scene, type UiSound } from './audio';
 import { voiceFor, voiceOf } from './engines';
 import { rivalById } from '../run/rivals';
@@ -122,11 +121,11 @@ export async function menu(list: UiSound[]): Promise<Take> {
   const secs = list.length * 0.9 + 1, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal); p.mix.volume(0.8, 0.8); await p.load(); await new Promise((r) => setTimeout(r, 600)); let k = 0;
   const out = await render(ctx, secs, 0.9, () => { const w = list[k++]; if (w) p.ui(w); }); stop.abort(); return out;
 }
-/** The mystery box over the garage's tune, from the tap that pays. */
-export async function box(): Promise<Take> {
-  const secs = 11, at = 1, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal); p.mix.volume(0.8, 0.8); await p.load(); await p.mix.music.ready('title'); p.scene('title'); p.box('near'); await new Promise((r) => setTimeout(r, 1500));
-  const show = new Show(); show.purse.n = 10; show.root.classList.remove('is-idle'); show.t = -0.02; show.onbeat = (w, n) => { if (!['swap', 'closed', 'done', 'good', 'bad', 'seal', 'name'].includes(w)) p.box(w as BoxBeat, n); else if (w === 'name') p.box('name'); else if (w === 'seal' || w === 'good' || w === 'bad') p.box('line'); };
-  const out = await render(ctx, secs, 1 / 60, (t) => { if (t >= at) show.step(t - at); p.tick(); }); stop.abort(); return out;
+/** The shrine over its own tune, from the tap that pays, with Hachi's engine behind the door. */
+export async function shrine(): Promise<Take> {
+  const secs = 12, at = 1, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal); p.mix.volume(0.8, 0.8); await p.load(); await p.mix.music.ready('title'); p.scene('shrine'); p.shrine('in'); await new Promise((r) => setTimeout(r, 1500));
+  const V = new Visit('hachi', 'garage', false); V.onbeat = (w, n, quiet) => { if (!quiet) p.shrine(w, n); }; let was = at;
+  const out = await render(ctx, secs, 1 / 60, (t) => { if (t >= at) { if (V.part !== 'open') { V.open('hachi', 10); V.ready = true; } V.step(t - was); was = t; } p.tick(); }); stop.abort(); return out;
 }
 /** Only the stereo, changing scene: [seconds, scene, place]. */
 export async function evening(list: [number, Scene, PlaceId?][], secs: number, clock = 100): Promise<Take> {

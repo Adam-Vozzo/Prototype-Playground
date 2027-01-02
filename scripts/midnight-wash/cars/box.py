@@ -1,4 +1,4 @@
-"""Shapes the cars out of the mystery box share, on top of kit.py and body.py."""
+"""Shapes the cars from the shrine share, on top of kit.py and body.py."""
 from kit import *
 
 def blister(y, r, axles, deep, w=(.10, .30), flat_=1.0):

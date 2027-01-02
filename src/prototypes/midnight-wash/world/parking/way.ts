@@ -13,27 +13,27 @@ export interface Pose { x: number; z: number; heading: number; v: number; ax: nu
 /** Standing in the bay: backed in, at the slant they're painted at (SLANT in kit.ts). */
 export const PARKED = Math.PI - 0.42;
 /** The line for the back axle, in pieces [metres, bend at its start, bend at its end] (1 / radius, + = right), all of them going forwards: up to the gap, out of the bay as far as the same place, and out of it for good. */
-type Piece = readonly [number, number, number];
-const bend = (turn: number, radius: number, ease: number, out = ease): Piece[] => { const k = Math.sign(turn) / radius; return [[ease, 0, k], [Math.abs(turn) * radius - (ease + out) / 2, k, k], [out, k, 0]]; };
+export type Piece = readonly [number, number, number];
+export const bend = (turn: number, radius: number, ease: number, out = ease): Piece[] => { const k = Math.sign(turn) / radius; return [[ease, 0, k], [Math.abs(turn) * radius - (ease + out) / 2, k, k], [out, k, 0]]; };
 const OUT: Piece[] = [[2.4, 0, 0], ...bend(-0.9, 5, 0.6)], AWAY: Piece[] = [[2.4, 0, 0], ...bend(-1.24, 5, 0.6, 2.4), [40, 0, 0]], UP: Piece[] = [[14, 0, 0], ...bend(0.3, 6.5, 0.6)];
 const STEP = 0.02;
-const long = (l: readonly Piece[]): number => l.reduce((n, p) => n + p[0], 0);
+export const long = (l: readonly Piece[]): number => l.reduce((n, p) => n + p[0], 0);
 
 /** Speeds: [from, to, seconds], each eased into the next. */
-type Beat = readonly [number, number, number];
-const gone = (b: readonly Beat[]): number => b.reduce((n, [a, c, t]) => n + ((a + c) / 2) * t, 0), lasts = (b: readonly Beat[]): number => b.reduce((n, x) => n + x[2], 0);
+export type Beat = readonly [number, number, number];
+export const gone = (b: readonly Beat[]): number => b.reduce((n, [a, c, t]) => n + ((a + c) / 2) * t, 0), lasts = (b: readonly Beat[]): number => b.reduce((n, x) => n + x[2], 0);
 const BACK = 6.4, ON: Beat[] = [[9.5, 9.5, 0.3], [9.5, 0, 0.95]], REST = 0.08, IN: Beat[] = [[0, BACK, 0.7], [BACK, BACK, (long(OUT) - (BACK * (0.7 + 0.8)) / 2) / BACK], [BACK, 0, 0.8]];
 const WAKE = 0.18, OFF: Beat[] = [[0, 10, 1.5], [10, 12, 3]];
 /** Seconds: when it changes into reverse, when it stands in its bay; and, leaving, when it moves, and when it's far enough on its way for the scene to change. */
 export const ARRIVE = { turn: lasts(ON) + REST / 2, end: lasts(ON) + REST + lasts(IN) } as const, LEAVE = { go: WAKE, end: 1.62 } as const;
 
-const at = (beats: readonly Beat[], t: number): { s: number; v: number; a: number } => {
+export const at = (beats: readonly Beat[], t: number): { s: number; v: number; a: number } => {
   let s = 0; for (const [a, b, T] of beats) { if (t < T) { const u = Math.max(0, t) / T; return { s: s + a * T * u + (b - a) * T * (u ** 3 - u ** 4 / 2), v: a + (b - a) * u * u * (3 - 2 * u), a: ((b - a) * 6 * u * (1 - u)) / T }; } s += ((a + b) / 2) * T; t -= T; }
   const v = beats[beats.length - 1]![1]; return { s: s + v * t, v, a: 0 };
 };
 
 /** One line on the ground, drawn from where it starts. */
-class Line {
+export class Line {
   private p: Float64Array; private n: number;
   constructor(x: number, z: number, heading: number, pieces: readonly Piece[], /** Drawn from its far end. */ back = false) {
     const length = long(pieces), n = (this.n = Math.ceil(length / STEP)), d = length / n, p = (this.p = new Float64Array((n + 1) * 4)), k = (s: number): number => { for (const [l, a, b] of pieces) { if (s <= l) return a + ((b - a) * s) / l; s -= l; } return 0; };

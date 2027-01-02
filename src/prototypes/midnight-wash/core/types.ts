@@ -277,6 +277,8 @@ export type SimEvent =
   | { t: 'parcel'; in: boolean; health: number }
   /** You drove through an omamori: the `i`th of charmsOf(leg), and how many that makes on this road. */
   | { t: 'charm'; i: number; n: number }
+  /** One of the charms a boss or the sunrise gives you, the `n`th of `of`: it turns up in front of the car, `side` of the middle, and hops in. */
+  | { t: 'gift'; n: number; of: number; side: number }
   /** A hit that a part shrugged off. */
   | { t: 'guard' }
   | { t: 'pass'; you: boolean }
