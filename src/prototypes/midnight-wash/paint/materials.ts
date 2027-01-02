@@ -206,6 +206,8 @@ void main() {
   if (uMirror > 1.5 && near && vRoad.z < 0.04) discard; // the road isn't in its own mirror
   bool tar = k == 20; vec2 way = tar ? roadAt() : vRoad.xy;
   vec2 q = near ? (abs(n.y) > 0.6 ? way * vec2(0.075, 0.8) : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
+  // A tree stands at one place along the road: its bark and leaves carry their own marks, or every wash on them would lie in level stripes.
+  if (k == 64) q = vUv2 * vec2(1.0, 0.3); else if (k == 65) q = vLocal.xy * vec2(1.4, 1.0) + vec2(vLocal.z, vLocal.z * 0.7);
   vec4 pig = washes(q + (tar ? 0.0 : vInfo.y * 37.0), vDist);
   bool said = k == 21 || k == 22 || k == 27 || k == 28 || k == 34; // things that tell you where to go stay plain to read
   // ── Light: a cool wash everywhere, the moon's wash where it turns to it, warm pools under the lamps.
@@ -221,7 +223,7 @@ void main() {
   // A lamp's wash stops: past its pool the night's own blue comes back, instead of a thin tan over everything.
   float lampt = mix(1.0, smoothstep(0.1, 0.55, w * (0.8 + 0.4 * pig.g)), uElectric); warm *= 0.12 + 0.88 * lampt;
   // Your own light counts for most where there's no other. It has no such edge: it thins out through the wash it lies in.
-  vec3 own = beam(vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
+  vec3 own = beam(k == 64 && vInfo.x > 0.01 ? vec3(vWorld.x, mix(uBeamAt.y, vWorld.y, 0.35), vWorld.z) : vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
   // Orange over ultramarine makes mud. A painter lets one win, with a rosy violet where they meet.
   float win = smoothstep(tar ? 0.5 : 0.42, tar ? 0.76 : 0.85, w / (w + 0.6 * max(amb.r, max(amb.g, amb.b)) + 1e-3)) * lampt;
   light = light * mix(1.0, 0.42, win) + warm * mix(vec3(0.5, 0.34, 0.62), vec3(1.0), win);
@@ -229,7 +231,7 @@ void main() {
   // Away from the light, things are one dark shape: what they're made of goes first, then the brushwork.
   vec3 fall = light * vec3(0.3, 0.56, 0.14); float seen = mix(1.0, smoothstep(0.03, 0.3, fall.r + fall.g + fall.b), uElectric * (said || tar ? 0.0 : 1.0));
   if (k < 60) s.color = mix(vTint * 0.86, s.color, 0.3 + 0.7 * seen);
-  float far = exp(-vDist * 0.0035), lay = (0.25 + 0.75 * seen) * s.drift * (0.35 + 0.65 * far) * (tar ? 0.22 : near && vRoad.z < 0.04 ? 0.5 : 1.0); // the road stays calm: it has to be read
+  float far = exp(-vDist * 0.0035), lay = (0.25 + 0.75 * seen) * s.drift * (0.35 + 0.65 * far) * (tar ? 0.22 : near && vRoad.z < 0.04 && n.y > 0.6 ? 0.5 : 1.0); // the road stays calm: it has to be read
   float run = smoothstep(0.66, 0.7, pig.a), rim = smoothstep(0.56, 0.665, pig.a) * (1.0 - run);
   float dens = 1.0 + lay * ((pig.r - 0.5) * 0.85 + rim * 0.22 - run * 0.2);
   vec3 lit = pow(max(s.color, 0.004), vec3(dens)) * light;

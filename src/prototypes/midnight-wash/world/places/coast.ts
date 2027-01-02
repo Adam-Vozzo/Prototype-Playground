@@ -7,11 +7,12 @@ import type { ChunkCtx, Dresser } from '../chunk';
 import { verge } from '../road/layout';
 import { LONE, RAIL_H, bankAt, planning, railOut, seaLevel, shoreOf, type Grove, type Shore, type Use } from './coast-shore';
 import { FALL, Ground, layGround, lay, type Profile } from './touge-ground';
-import { GREEN, HYDRANGEA, PLUME, SUN, above, beyond, broad, card, limb, root, stand, thicket, tone } from './touge-plants';
+import { GREEN, HYDRANGEA, PLUME, SUN, above, beyond, broad, card, limb, pine, root, stand, thicket, tone } from './touge-plants';
 import { detail, gore, inn } from './touge-details';
 import { Clearing } from './touge-clearing';
 import { festival } from './touge-scenes';
 import { bathhouse, boatyard, carry, mole, platform } from './coast-scenes';
+export { pine };
 import { INK, STONE, TIMBER, VERMILION, WARM, block, boulder, face, house, lantern, put, torii, type Spot } from './touge-props';
 
 export { shoreOf as planOf };
@@ -229,19 +230,6 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
   }
 };
 
-/** Coast pine: a trunk bent by the wind and flat dark pads of needles. */
-export function pine(m: ChunkCtx['solid'], r: Rng, x: number, y: number, z: number, h: number, far: boolean, lean: [number, number] = [r.range(-1.6, 1.6), r.range(-1.6, 1.6)], foot = true, stout = 1): void { // foot: clear of the road. Close to it no scrub, and no bough low enough to hang over a lane
-  const seed = r.next(), c = tone(GREEN.pine, r); if (far) { stand(m, x, y - 0.3, z, h * 0.5, h * 0.5, r.pick(LEAF.PINE), c, seed, 0.1); return; }
-  const k = r.range(-0.5, 0.5), rad = 0.029 * h * stout, A: number[][] = [[x - lean[0] * 0.05, y - 1.1, z - lean[1] * 0.05, rad * 1.8], [x, y + 0.3, z, rad * 1.45], [x + lean[0] * 0.5 + k, y + h * 0.34, z + lean[1] * 0.5 - k, rad], [x + lean[0] * 0.6 - k, y + h * 0.66, z + lean[1] * 0.6 + k, rad * 0.7], [x + lean[0], y + h * 0.92, z + lean[1], rad * 0.3]];
-  m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, A, 5, 3);
-  // Grass and scrub about the foot, so it grows out of the slope instead of standing on it.
-  if (foot) for (let i = 0; i < 3; i++) { const a = seed * 6 + i * 2.1, w = rad * r.range(2.4, 3.8); stand(m, x + Math.cos(a) * rad * 1.7, y - 0.3, z + Math.sin(a) * rad * 1.7, w, w * 0.8, r.pick(i ? LEAF.TUFT : LEAF.SHRUB), tone(i ? GREEN.grass : GREEN.shrub, r), r.next(), 0.15); }
-  for (let i = 0; i < 6; i++) {
-    const t = Math.max(foot ? 0 : Math.min(0.9, 8 / h), 0.42 + (i / 5) * 0.56), a = i * 2.5 + seed * 6, reach = h * 0.22 * (1.25 - t) + 0.15, bx = x + lean[0] * t, bz = z + lean[1] * t, px = bx + Math.cos(a) * reach, pz = bz + Math.sin(a) * reach, size = h * r.range(0.17, 0.24) * (1.3 - t * 0.5);
-    if (i < 4) { m.use({ color: [0.13, 0.085, 0.085], kind: K.BARK, seed }); limb(m, [[bx, y + h * (t - 0.08), bz, rad * 0.45], [px, y + h * t, pz, rad * 0.26]], 3, 3); }
-    for (let j = 0; j < 2; j++) card(m, px + r.range(-0.5, 0.5) * size, y + h * t + size * (0.1 + j * 0.24), pz + r.range(-0.5, 0.5) * size, size * (1 - j * 0.25), size * 0.46, r.pick(LEAF.BROAD), c, seed, Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3, 0.08);
-  }
-}
 /** Pines on their bank. A screen is planted thick, scrub to the ground; a row is a few old giants you see the water between, leaning out over it, and a red gate among them with its lamps lit. */
 function* grove(c: ChunkCtx, r: Rng, q: Grove, sea: -1 | 1, spot: (s: number, side: -1 | 1, out: number, room?: number) => number | null, p: number[]): Generator<void, void> {
   const { solid: m, glows, leg, from, to } = c, a = Math.max(from, q.from), b = Math.min(to, q.to), away = (s: number, k: number): [number, number] => { const f = leg.at(s); return [Math.cos(f.heading) * sea * k + Math.sin(f.heading) * r.range(-1.5, 1.5), Math.sin(f.heading) * sea * k - Math.cos(f.heading) * r.range(-1.5, 1.5)]; };
