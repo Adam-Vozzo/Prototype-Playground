@@ -7,7 +7,7 @@ export function sequence(seed: number) {
 
 const hz = 24000;
 const tau = 2 * Math.PI;
-export type Contact = BayCue | 'sole' | 'splash' | 'bleed' | 'relay' | 'tick' | 'mooring';
+export type Contact = BayCue | 'grate' | 'sole' | 'splash' | 'bleed' | 'relay' | 'tick' | 'mooring';
 
 // A damped mode starts at zero, so even the hardest contact has no DC step.
 // Scale takes by energy, with a separate ceiling for the short metal ticks.
@@ -74,6 +74,37 @@ function make(ctx: BaseAudioContext, kind: Contact, take: number) {
       }
       break;
     }
+    case 'grate': {
+      // A bolted tread gives a little under the heel. The stringer rings
+      // lower and longer than the folded lip at the top of the tread.
+      const flex=1+.032*(random()-.5);
+      rub(0,.084,161,973,.6,.005);
+      ring(.006,127*flex,.275,.42);
+      ring(.008,223*flex,.256,.31);
+      ring(.014,581*flex,.198,.16);
+      ring(.009,1073*flex,.102,.041);
+      rub(.061+take*.005,.116,260,1892,.24,.013);
+      break;
+    }
+    case 'tea':
+      // A short pour, a final pair of drops, then ceramic on cedar.
+      for(let i=0;i<83;i++){
+        const t=.06+random()*.42;
+        const depth=(t-.06)/.42;
+        const gain=.052+.121*Math.sin(depth*3.14159)*random();
+        const f=(349+302*depth)*(.67+.78*random());
+        rub(t,.046,341,2304,gain,.009);
+        ring(t,f,.035,gain*.67);
+        ring(t+.007,f*1.12,.041,gain*.42);
+        ring(t+.016,f*1.31,.027,gain*.27);
+      }
+      ring(.548,1267,.046,.083);
+      ring(.621,1105,.037,.047);
+      rub(.686,.063,122,812,.74,.006);
+      ring(.69,314,.121,.46);
+      ring(.69,1821,.283,.153);
+      ring(.692,2869,.139,.048);
+      break;
     case 'splash':
       // The tread expels water in a sheet, then a few larger beads break away.
       rub(.003, .081, 352, 3110, .58, .006);

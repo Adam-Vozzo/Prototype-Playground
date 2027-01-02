@@ -1,5 +1,4 @@
-import { teaHouse } from '../spur.ts';
-import { counters } from '../../parking-area/plan.ts';
+import type { Counter } from './counter.ts';
 import type { Roadside } from '../service-sites.ts';
 import { Check, ChevronLeft, X } from 'lucide';
 import { icon } from '../../../../lib/icon.ts';
@@ -17,24 +16,16 @@ type Action={
   save:()=>void;
 };
 
-export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadside,a:Action){
+export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadside,counter:Counter|undefined,a:Action){
   const ui=document.createElement('section');
   ui.className='lb-desk lb-workorder';
-  ui.setAttribute('aria-label',site.kind==='rest'?site.name+' counter':'Bay 06 work order');
+  ui.setAttribute('aria-label',counter?site.name+' counter':'Bay 06 work order');
   ui.hidden=true;
   frame.append(ui);
   const p=drive.profile;
   let page='',fromWorkshop=false;
   function list(id:string):Desk{
-    if(id==='break'){
-      if(site.id===teaHouse.id)return {
-        title:'Nami tea house',
-        text:'Steam curls over the counter. The woman at the kettle points down the valley. “When the lights come back into view, you’re still three bends from the bridge.”',
-        items:[{key:'shut',text:'Finish your tea',sub:'Step back outside'}],
-      };
-      const [title,action,text]=counters[site.id%34];
-      return {title,text,items:[{key:'shut',text:action.startsWith('Check')?'Step back':'Thank the night shift',sub:'Return to the car park'}]};
-    }
+    if(id==='break'&&counter)return counter.desk(drive,!!opt.units);
     if(id==='keys')return {title:'Key locker',text:'Choose a car to upgrade, then walk to its right-hand door.',
       items:models.map((m,i)=>{
         const car=i as Car;
@@ -78,7 +69,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     ui.hidden=false;page=id;
     const group=list(id);
     ui.innerHTML='<header><button type="button" class="lb-close" aria-label="Close"></button><small>Hamakaze Motors</small><h2></h2><p></p></header><div></div><footer><output aria-live="polite"></output></footer>';
-    if(id==='break')ui.querySelector('small')!.textContent=site===teaHouse?'Nami Pass   /   Summit':site.name+'   /   P.A.';
+    if(id==='break')ui.querySelector('small')!.textContent=counter?.house?'Nami Pass   /   Summit':site.name+'   /   P.A.';
     const leave=ui.querySelector('button')!;
     leave.append(icon(X,20));leave.onclick=close;
     ui.querySelector('h2')!.textContent=group.title;
@@ -86,7 +77,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     const grid=ui.querySelector('div')!;
     const footer=ui.querySelector('output')!;
     footer.textContent=message??'06   /   '+p.plate.replace(/^(..)/,'$1-')+'   ·   '+models[p.car].code.toUpperCase();
-    if(id==='break')footer.textContent='OPEN   /   24 H';
+    if(id==='break')footer.textContent=message??(counter?.offer?'Balance   /   ¥'+p.cash.toLocaleString('en-US'):'OPEN   /   24 H');
     grid.dataset.chips=String(id==='paint');
     for(const item of group.items){
       const b=document.createElement('button');
@@ -104,6 +95,22 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
       if(item.active)b.append(icon(Check,16));
       grid.append(b);
       b.onclick=()=>{
+        if(id==='break'&&counter){
+          if(item.key==='drink'){
+            const drink=counter.serve(drive);
+            if(!drink)return;
+            a.cue(drink==='coffee'?'can':'tea');a.save();
+            open(id,'shut');return;
+          }
+          if(item.key==='route'){
+            const next=counter.navigate(drive);
+            if(next){
+              a.cue('switch');
+              open(id,'shut','GPS   /   '+next.name);
+            }
+            return;
+          }
+        }
         if(item.key==='shut'){close();return;}
         if(id==='build'){a.cue('switch');open(item.key);return;}
         const [kind,value]=item.key.split('-');
@@ -121,7 +128,9 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
       ui.querySelector('footer')!.prepend(menu);
     }
     const buttons=options();
-    const focused=from?buttons.find(el=>el.dataset.order===from)??buttons[0]:
+    // Pressing Use twice must never spend money. Start on the free exit
+    // and require explicit focus or a click on the price.
+    const focused=id==='break'?buttons.at(-1):from?buttons.find(el=>el.dataset.order===from)??buttons[0]:
       buttons.find(el=>el.getAttribute('aria-pressed')==='true')??buttons[1]??buttons[0];
     ui.scrollTop=0;
     focused?.focus({preventScroll:true});

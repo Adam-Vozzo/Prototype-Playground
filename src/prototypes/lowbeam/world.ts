@@ -493,6 +493,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    let dashboard=0;
    if(motorway){
      dashboard=motorway.update(d,view,opt,dt,rear,chaseX,chaseBack,orbit);
+     motorway.drinks.update(view,feet,d.clock,opt.motion);
      // Submit the visible program set together, while the loading image
      // is still compositing. No focus, shadow atlas or gameplay tick yet.
      if(preload)return film.prepare(arena,view);

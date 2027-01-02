@@ -1,3 +1,4 @@
+import {Counter} from './counter.ts';
 import {counters,plaza} from '../../parking-area/plan.ts';
 import {Promenade,reflect} from '../../parking-area/walk.ts';
 import type {Link} from '../layout/index.ts';
@@ -50,8 +51,10 @@ export class Deck {
   vehicles:Vehicle[];
   fixtures:Fixture[];
   plaza?:Promenade;
+  counter?:Counter;
   constructor(d:Drive,site:Roadside){
     this.site=site;
+    if(site.kind==='rest'||site.id===teaHouse.id)this.counter=new Counter(site);
     this.links=d.freeway!.links;
     const lot=d.freeway!.parking;
     this.vehicles=[lot.here(d,site),...(site.kind==='garage'?lot.stored:[])];

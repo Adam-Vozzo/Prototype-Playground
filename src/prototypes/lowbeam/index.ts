@@ -911,15 +911,11 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    if(feet&&page==='drive'){
      if(lastDraw>0&&!cadence.due(now-lastDraw,opt.quality===2))return;
      const span=lastDraw?Math.min(.1,(now-lastDraw)*.001):dt;
-     const v=feet.player;
      feet.update(span,street.clientWidth/Math.max(1,street.clientHeight));
      if(!feet||paused||chart)return;
      drive.clock+=span;
      drive.freeway!.traffic(drive,span);
-     audio.update(span,drive,true,0,profile.car,{
-       x:v.x-drive.x,z:v.z,yaw:v.yaw,speed:v.speed,step:v.step,height:v.height,walk:true,
-       sealed:v.sealed,wet:opt.wet,car:profile.car
-     });
+     audio.update(span,drive,true,0,profile.car,feet.ear(opt.wet));
      world.render(drive,span,false,false,undefined,false,undefined,false,false,feet);
      reveal();handset.draw(now);lastDraw=now;
      return;

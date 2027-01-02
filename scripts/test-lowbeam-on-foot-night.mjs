@@ -92,3 +92,64 @@ test('the car compass leads a walker back from either counter around steps, isla
     assert.deepEqual([d.x,j.s,d.yaw],start);
   }
 });
+
+test('counter directions are free and a drink can be charged only once during a visit',()=>{
+  for(const [id,destination,price] of [[3,5,0],[8,10,0],[16,11,0],[17,68,120],[71,68,120],[27,15,0],[108,0,240]]){
+    const {deck,d,j}=parked(id,-9.2);
+    const {counter}=deck, {x,s,profile}=d;
+    const cash=profile.cash;
+    assert.ok(counter);
+    const order=counter.desk(d,false);
+    assert.equal(order.items.at(-1).key,'shut');
+    assert.equal(j.target,null);
+    assert.equal(counter.navigate(d).id,destination);
+    assert.equal(j.target.id,destination);
+    assert.equal(j.steps[0].link,id);
+    assert.ok(j.remaining>0&&Number.isFinite(j.remaining));
+    assert.equal(d.s,s);
+    assert.equal(d.x,x);
+    assert.equal(profile.cash,cash);
+    if(!price){assert.equal(counter.serve(d),undefined);continue;}
+    profile.cash=price-1;
+    assert.equal(counter.serve(d),undefined);
+    assert.equal(profile.cash,price-1);
+    assert.ok(counter.desk(d,true).items.find(i=>i.key==='drink').disabled);
+    profile.cash=cash;
+    assert.equal(counter.serve(d),price===120?'coffee':'tea');
+    assert.equal(profile.cash,cash-price);
+    assert.equal(counter.serve(d),undefined);
+    assert.equal(profile.cash,cash-price);
+  }
+});
+
+import {roadsideListener} from '../src/prototypes/lowbeam/freeway/foot/listen.ts';
+import {backStation} from '../src/prototypes/lowbeam/freeway/layout/index.ts';
+
+test('the sound of a passing car follows its lane across the gallery in both directions',()=>{
+  const {d,j,deck,p}=parked(17,-9.2);
+  const listener=roadsideListener(d,deck,p);
+  const origin=deck.site.s;
+  const other=backStation(j.link,origin);
+  const a={id:4,link:j.link,kind:2,s:origin-14,x:2.4,speed:24};
+  const b={id:9,link:j.links[71],kind:5,s:other-14,x:2.4,speed:24};
+  j.flow.nearby=[a,b];
+  for(const eyes of [plaza.median-.002,plaza.median+.002]){
+    Object.assign(p,{x:eyes,z:0,yaw:0});
+    deck.plaza.floor=()=>plaza.top;
+    a.s=origin-14;b.s=other-14;
+    const mix=listener(.8).street;
+    assert.equal(mix.height,plaza.top);
+    assert.equal(mix.ceiling,1);
+    const go=mix.voices.find(v=>v.id===4),back=mix.voices.find(v=>v.id===9);
+    assert.ok(go.level>0&&back.level>0);
+    assert.ok(go.z>13&&go.x<eyes&&back.z< -13&&back.x>eyes);
+    const rates=[go.rate,back.rate];
+    j.flow.nearby.reverse();
+    a.s=origin+14;b.s=other+14;
+    listener(.8);
+    assert.ok(go.id===4&&back.id===9&&go.z< -13&&back.z>13);
+    assert.ok(go.rate<rates[0]&&back.rate<rates[1]);
+  }
+  j.flow.nearby=[];
+  assert.ok(listener(.8).street.voices.every(v=>v.level===0));
+});

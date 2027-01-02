@@ -8,6 +8,7 @@ import { pass } from '../layout/pass.ts';
 import { spur } from '../spur.ts';
 import { enamel } from './panels.ts';
 import { paved,sources,summitRail } from './ramp.ts';
+import { steam } from '../waysides/steam.ts';
 import { teaRoom } from './tea-room.ts';
 
 const vary=/* glsl */`
@@ -152,6 +153,16 @@ void main(){
 export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture){
   const sheet=enamel();
   const origin=pass.at(0);
+  // Follow the actual spout, the two cups and the gaps under the urn lids.
+  const vapour=steam(grain,[
+    [-.745,1.249,-.213,.287,.594,.257],[-.745,1.249,-.213,.215,.482,.162],
+    [-.123,1.095,-.141,.133,.236,.141],[.03,1.095,-.135,.173,.255,.154],
+    [-1.887,1.396,-2.14,.371,.525,.145],[-.485,1.396,-2.1,.32,.59,.117]
+  ]);
+  const hot=vapour.mount(),frame=pass.frame(spur.stop);
+  hot.name='Nami / tea steam';hot.matrixAutoUpdate=false;
+  hot.matrix.makeBasis(frame.f,frame.u,frame.r).setPosition(pass.at(spur.stop,-19.69,0));
+  scene.add(hot);
   const shared={chippings:{value:stock},printSheet:{value:sheet},noise:{value:grain},lampPos:{value:new T.Vector3()},
     lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},high:{value:0},rain:{value:0}};
   const ends=[false,true].map(top=>{
@@ -191,6 +202,8 @@ export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture)
     road.at(d.s,d.x,.614,shared.lampPos.value).addScaledVector(aim,car.nose-.21);
     shared.high.value=Math.min(1,Math.max(0,(d.speed-20)/32));
     shared.rain.value=view.wet;
+    hot.visible=camera.position.distanceToSquared(ends[1].mid)<52**2;
+    vapour.clock.value=view.seconds*view.motion;
     for(const {mesh,at,mid,near,far,u,top} of ends){
       const dist=mid.distanceToSquared(camera.position);
       mesh.visible=dist<(top?600:890)**2;
@@ -204,6 +217,7 @@ export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture)
       u.axis.value.set(Math.cos(yaw),Math.sin(yaw),d.brake,0);
     }
   },dispose(){
+    hot.removeFromParent();vapour.dispose();
     for(const {mesh} of ends){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }

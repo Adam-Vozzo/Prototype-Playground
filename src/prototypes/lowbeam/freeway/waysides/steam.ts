@@ -3,7 +3,8 @@ import { meals, soupLevel } from './noodles.ts';
 
 // Each ribbon turns around its own vertical axis, anchored in the broth.
 // The stockpot and the two smaller curls per bowl share a single draw.
-export function steam(grain:T.Texture){
+export type Plume=[x:number,y:number,z:number,width:number,height:number,strength:number];
+export function steam(grain:T.Texture,spouts?:Plume[]){
   const clock={value:0};
   const xyz:number[]=[],uv:number[]=[],plumes:number[]=[],indices:number[]=[];
   function plume(x:number,y:number,z:number,w:number,h:number,strength:number){
@@ -14,11 +15,14 @@ export function steam(grain:T.Texture){
     }
     indices.push(start,start+1,start+2,start,start+2,start+3);
   }
-  plume(1.522,1.25,-.957,.696,.808,.292);
-  plume(1.488,1.25,-.89,.404,.734,.179);
-  for(const [x,z] of meals){
-    plume(x-.017,soupLevel,z,.297,.403,.177);
-    plume(x+.038,soupLevel,z-.036,.179,.312,.128);
+  if(spouts)for(const p of spouts)plume(...p);
+  else{
+    plume(1.522,1.25,-.957,.696,.808,.292);
+    plume(1.488,1.25,-.89,.404,.734,.179);
+    for(const [x,z] of meals){
+      plume(x-.017,soupLevel,z,.297,.403,.177);
+      plume(x+.038,soupLevel,z-.036,.179,.312,.128);
+    }
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
@@ -59,7 +63,7 @@ export function steam(grain:T.Texture){
     clock,
     mount(){
       const mesh=new T.Mesh(geometry,material);
-      mesh.name='Broth steam';
+      mesh.name=spouts?'Steam':'Broth steam';
       return mesh;
     },
     dispose(){geometry.dispose();material.dispose();},

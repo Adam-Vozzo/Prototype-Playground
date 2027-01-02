@@ -11,6 +11,7 @@ import type { Drive } from '../../drive.ts';
 import type { BayCue } from '../../bay-audio/index.ts';
 import { place,relative,type Vehicle } from '../parking.ts';
 import type { Roadside } from '../service-sites.ts';
+import { roadsideListener } from './listen.ts';
 import { Deck } from './deck.ts';
 import { workOrder } from './work.ts';
 
@@ -31,6 +32,7 @@ const html=(act:string,title:string)=>'<button type="button" data-foot="'+act+'"
 
 export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:Actions,mode:Input,boot=false){
   const j=d.freeway!,deck=new Deck(d,site),p=deck.spawn(boot);
+  const ear=roadsideListener(d,deck,p);
   const garage=site.kind==='garage';
   const abort=new AbortController(),{signal}=abort;
   const frame=document.createElement('div');
@@ -67,7 +69,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   let look=-1,move=-1,mx=0,my=0,sx=0,sy=0,pad=drivingPad()?.buttons.map(b=>b.value)??[];
   const held=new Set<string>();
   let boarding:Boarding|undefined,seat:Walker|undefined,parked:Vehicle;
-  const order=workOrder(frame,d,opt,site,{guide:takeKeys,cue:a.cue,save:a.save,close(){lift.lower();clear();}});
+  const order=workOrder(frame,d,opt,site,deck.counter,{guide:takeKeys,cue:a.cue,save:a.save,close(){lift.lower();clear();}});
   let target=deck.closest(p);
   function clear(){
     p.stop();held.clear();move=look=-1;sx=sy=0;
@@ -312,7 +314,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   }
   indicate(host.clientWidth/Math.max(1,host.clientHeight));
   if(!boot)door(false);
-  return {player:p,s:site.s,site,deck,update,key,clear,
+  return {player:p,s:site.s,site,deck,ear,update,key,clear,
     freeze(value:boolean){
       locked=frame.hidden=frame.inert=value;
       clear();if(!locked)frame.focus({preventScroll:true});

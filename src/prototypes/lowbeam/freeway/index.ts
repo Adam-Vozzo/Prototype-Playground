@@ -1,6 +1,7 @@
 import { preparePlazas,createPlazas } from '../parking-area/index.ts';
 import { layover } from '../parking-area/motors.ts';
 import { streetWalk } from './foot/index.ts';
+import { refreshments } from './foot/in-hand.ts';
 import { walkSite } from './foot/deck.ts';
 import * as T from 'three';
 import type { Drive, Profile } from '../drive.ts';
@@ -66,6 +67,7 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
   const cars=new WeakMap<TrafficCar,FleetCar>();
   const traffic=createFleet(scene,224);
   const addParked=layover();
+  const drinks=refreshments(scene,grain);
   const visible:FleetCar[]=[];
   let shells:FleetCar[]=visible;
   const gate=pass.at(0);
@@ -165,12 +167,12 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     shadows(renderer:T.WebGLRenderer,view:T.PerspectiveCamera,d:Drive,quality:number,hero:T.Group){
       surface.shadows.draw(renderer,view,d,quality,surface.lights,hero,shells);
     },
-    scene,update,visible,streetWalk,walkSite,glaze:{draw},prepareMountain,openMap,openService,callRecovery,
+    scene,update,visible,drinks,streetWalk,walkSite,glaze:{draw},prepareMountain,openMap,openService,callRecovery,
     createTrip:(p:Profile,returnSide=false)=>new Journey(cruiseLinks,returnSide?reverseId(startLink):startLink,p),
     dispose(){
       disposed=true;mountain?.dispose();
       for(const layer of layers)layer.dispose();
-      traffic.dispose();weather.dispose();sky.dispose();
+      drinks.dispose();traffic.dispose();weather.dispose();sky.dispose();
       scene.remove(ambient,moon,...lamps,bounce);
       scene.environment=null;
     }
