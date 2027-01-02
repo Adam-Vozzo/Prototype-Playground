@@ -10,6 +10,7 @@ import { Fx } from './fx/fx';
 import type { Game } from './game';
 import { asleep, applyMood, shared } from './paint/materials';
 import { Night } from './paint/mood';
+import { Glows } from './paint/mesher';
 import { Painter } from './paint/painter';
 import { rivalById, RIVALS } from './run/rivals';
 import { asLight } from './run/save';
@@ -73,13 +74,20 @@ export class View {
     if (this.rest) this.rest.root.visible = on;
     this.world.park(on); if (this.post) this.post.root.visible = !on; this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = !on; if (on) shared.uBeacon.value.x = 0; if (this.rival) this.rival.root.visible = !on;
     if (on) this.rider = this.game.phase === 'parking'; // it was asleep on your bonnet. You could hardly leave it there
-    if (!on) { this.rolling = null; shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.you.hop = 1; this.chase.camera.clearViewOffset(); this.chase.snap(); }
+    if (on) this.signal(0); else { this.rolling = null; shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.you.hop = 1; this.chase.camera.clearViewOffset(); this.chase.snap(); }
   }
   /** The sign you turn in at, on roads that have a rest area. */
   private post: { leg: Leg; root: THREE.Group } | null = null; private quad = new THREE.PlaneGeometry(2, 2);
   private signpost(leg: Leg): void {
     if (this.post && (this.post.leg !== leg || this.post.leg.spec.kind !== 'parking')) this.unpost(); if (this.post || leg.spec.kind !== 'parking') return;
     const s = turning(leg, (g) => quadGlows(this.quad, g)), root = new THREE.Group(), solid = new THREE.Mesh(s.solid, this.paints.ground), glow = new THREE.Mesh(s.glow, this.paints.lights); root.position.copy(s.at); solid.frustumCulled = glow.frustumCulled = false; glow.renderOrder = 5; root.add(solid, glow); this.scene.add(root); this.post = { leg, root };
+  }
+  /** What your indicator throws into the night, in time with its glass (celMaterial): the glass alone is lost beside the brake lamps. */
+  private amber: THREE.Mesh | null = null;
+  private signal(side: number): void {
+    const on = side !== 0 && (shared.uTime.value * 1.45) % 1 < 0.52; if (this.amber) this.amber.visible = on; if (!on) return;
+    if (!this.amber) { const g = new Glows(new THREE.Vector3()); g.add([0, 0, 0], [1, 0.4, 0.04], 0.5, 1); this.amber = new THREE.Mesh(quadGlows(this.quad, g), this.paints.lights); this.amber.frustumCulled = false; this.amber.renderOrder = 5; this.scene.add(this.amber); }
+    const p = this.you.points.tail[side < 0 ? 0 : 1]!; this.you.spot(this.amber.position.set(p.x + side * 0.1, p.y + 0.05, p.z + 0.12), this.amber.position);
   }
   private unpost(): void { const p = this.post; this.post = null; if (p) { this.scene.remove(p.root); for (const o of p.root.children) (o as THREE.Mesh).geometry.dispose(); } }
   /** Builds the rest area you're coming to, `ms` at a time, so pulling in never waits for it. */
@@ -103,7 +111,7 @@ export class View {
     const car: CarState = { ...c, s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: moving ? clamp(0.14 + Math.abs(P.v) * 0.042 + (P.v * P.ax > 0 ? 0.12 : 0), 0.12, 0.8) : 0.12, heave: 0, scrape: 0, bite: 0, flash: 0, draft: 0 }; you.update(car, dt);
     this.click = F?.what === 'in' && t >= ARRIVE.turn && t - dt < ARRIVE.turn ? 'gear' : !this.sat && F?.done ? 'brake' : null; this.rolling = moving || this.click ? { ...car, s: c.s, d: 0 } : null;
     if (!this.sat && F?.done) { this.sat = true; you.thump?.(0.3); } R.shine(you, lamps, brake, reverse, cam.position);
-    { const a = P.heading, x = Math.sin(a), z = -Math.cos(a); shared.uBeam.value = lamps * 0.75; shared.uBeamAt.value.set(you.root.position.x + x * 2, 0.65, you.root.position.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
+    { const a = P.heading, x = Math.sin(a), z = -Math.cos(a); shared.uBeam.value = lamps * 0.5; shared.uBeamAt.value.set(you.root.position.x + x * 2, 0.65, you.root.position.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
     // The camera waits further back, and has come to where the page wants it by the time the car's in its bay. Leaving, it turns its head after you.
     if (!F || F.over) this.parkTime += dt; const v = R.camera(this.parkTime, cam.aspect), tall = cam.aspect < 1, off = F ? (F.what === 'in' ? 1 - smooth(0.8, ARRIVE.end, t) : smooth(0, LEAVE.end + 0.5, t)) : 0; let up = cam.aspect < 0.8 ? 300 : 0, over = garage || tall ? 0 : this.aside;
     if (F && off > 0) { const to = F.what === 'in' ? (tall ? IN_TALL : IN_WIDE) : tall ? OUT_TALL : OUT_WIDE; v.position.x += to[0]! * off; v.position.y += to[1]! * off; v.position.z += to[2]! * off; v.look.x += to[3]! * off; v.look.y += to[4]! * off; v.look.z += to[5]! * off; up *= 1 - (F.what === 'in' ? 0.6 : 0.4) * off; }
@@ -132,6 +140,7 @@ export class View {
     shared.uTime.value += dt;
     shared.uTunnel.value += ((c.leg.inTunnel(c.s + 8) ? 1 : 0) - shared.uTunnel.value) * Math.min(1, dt * 6);
     this.you.cat = this.rider ? 'shelf' : null; this.you.blink = this.game.film?.blink ?? 0; this.stand(this.you, c, dt);
+    this.signal(this.you.blink ?? 0);
     if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id)), true); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
     // Cars on a road that isn't drawn (the branch you didn't take, gone into the haze) would be driving through the air.
@@ -166,7 +175,7 @@ export class View {
     for (const o of off) o!.visible = true;
     cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.up.copy(was.up); cam.fov = was.fov; if (was.view) cam.view = was.view; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); frame(); this.draw(); return c;
   }
-  dispose(): void { this.unpost(); this.quad.dispose(); this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
+  dispose(): void { this.unpost(); this.amber?.geometry.dispose(); this.quad.dispose(); this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
 
 /** Backed in and going nowhere. */
