@@ -54,6 +54,8 @@ export function catchUp(s: Save): boolean {
 }
 
 /** A night put down at a fork. Kept apart from the book: it's thrown away the moment the night ends. */
+/** Whether anything saved here will still be there tomorrow. Some browsers keep nothing, and a phone can be full. */
+export function keeps(): boolean { try { const k = `${KEY}-try`; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch { return false; } }
 export function stashed(): unknown { try { return JSON.parse((night = localStorage.getItem(`${KEY}-tonight`)) ?? 'null'); } catch { return null; } }
 export function stash(k: unknown): void { try { const w = k ? JSON.stringify(k) : null; if (w) localStorage.setItem(`${KEY}-tonight`, w); else localStorage.removeItem(`${KEY}-tonight`); night = w; } catch { /* the night still happens */ } }
 let night: string | null = null;
