@@ -141,11 +141,14 @@ void main(){
  if(any(isnan(color)))color=bleed;
  color=clamp(color,vec3(0.),vec3(256.));
  float luma=dot(color,vec3(.2627,.678,.0593));
- color=shoulder(max(vec3(0.),color-.0014));
+ // Cool, low-density shadow stock. The light curve tends to identity
+ // before the shoulder so street lamps and reflective paint keep their colour.
+ vec3 stock=mix(vec3(.41,.48,.60),vec3(1.018,1.,.98),smoothstep(.0,.235,luma));
+ color=shoulder(max(vec3(0.),color*stock-.00064));
  color*=vec3(.992,1.,1.012);
  color=pow(max(color,vec3(.0)),vec3(.475));
  vec3 base=mix(color,vec3(dot(color,vec3(.24,.65,.11))),.07*retro);
- base+=vec3(.011,.015,.023)*(1.-smoothstep(.0,.13,luma));
+ base+=vec3(.006,.009,.016)*(1.-smoothstep(.0,.13,luma));
  vec2 lines=floor(uv*vec2(380.,280.));
  float grain=(fine+noise(lines)-1.)*(.018+retro*.026);
  float scan=cos(3.14159265*gl_FragCoord.y)*.014;

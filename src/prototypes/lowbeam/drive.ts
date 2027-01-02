@@ -35,7 +35,7 @@ export const fullTank=():Condition=>({fuel:1,wearLeft:0,wearRight:0,wearNose:0})
 export type Profile=Contents&{
   condition:Condition[];
   cash:number;beaten:number;records:number[];passes:number;travelled:number;bestChain:number;
-  car:Car;parked:Partial<Record<Car,Contents>>;
+  car:Car;loan?:Car;parked:Partial<Record<Car,Contents>>;
   rounds:number;carry:number;
   dinner:number;udon:number;pairs:number[];
   air:{time:number;score:number}[];
@@ -51,8 +51,11 @@ export function presets(p:Profile){
 export function hasCar(p:Profile,car:number){
  return car===0||car===1&&p.beaten>=drivers.length||car===2&&!!p.air[0]?.time;
 }
-export function chooseCar(p:Profile,car:Car){
- if(car===p.car||!hasCar(p,car))return false;
+export function chooseCar(p:Profile,car:Car,workshop=false){
+ if(car===p.car||(!workshop&&!hasCar(p,car)))return false;
+ // The garage has a set of trade plates. A road loan does not award the
+ // championship, Touring aero or a radio unlock.
+ if(!hasCar(p,car))p.loan=car;else delete p.loan;
  p.parked[p.car]=cloneBuild(p);
  Object.assign(p,p.parked[car]??finish(car));
  delete p.parked[car];
@@ -392,6 +395,31 @@ export class Drive {
     this.charge=clamp(this.charge+(near?.25:.045));
     this.onCue('pass',near?1:.26,clamp(-dx/3,-1,1));
     if(near)this.message('CLOSE PASS  ×'+this.streak+'   +'+amount,.95);
+  }
+  // Keep the same odometer, navigation and traffic while changing cars.
+  // Only the mechanical state of the car under the driver changes.
+  board(car:Car){
+    if(car===this.car||!this.freeway)return;
+    this.saveCondition();
+    chooseCar(this.profile,car,true);
+    this.car=car;
+    this.resetDynamics();
+    this.angles=new WheelAngles();this.rotors=new Rotors();
+    this.heat=0;this.hot=false;this.charge=.46;
+    this.recoverySite=undefined;
+    Object.assign(this,this.profile.condition[car]);
+    this.reverse=false;this.gear=1;this.revs=920;
+    this.pitch=this.roll=this.slide=this.steer=this.shift=this.push=0;
+    this.bump=this.shake=this.flash=this.scrape=this.hitTime=0;
+  }
+  park(){
+    if(!this.freeway||!this.racing)return;
+    this.freeway.bank(this.profile);
+    this.saveCondition();
+    this.profile.cash+=this.earned;
+    this.earned=0;
+    this.speed=this.lateral=this.acceleration=this.yawRate=this.steer=this.gas=this.brake=0;
+    this.resetDynamics();
   }
   private settle(){
     if(this.finish)return;

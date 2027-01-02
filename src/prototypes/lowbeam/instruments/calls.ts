@@ -186,7 +186,7 @@ export function start(c:Ink,d:Drive,device:string,motion:number,signal:Signal){
       c.restore();
     }
     label(c,launch?'LAUNCH READY':'HOLD ACCELERATOR',30,19,17,launch?mint:sodium,'center',168,.09);
-  }else if(!d.relay&&d.time<.58){
+  }else if(!d.relay&&!d.freeway&&d.time<.58){
     const amount=clamp(d.time/.58);
     c.globalAlpha=clamp((1-amount)*4);
     signal(c,174,67);

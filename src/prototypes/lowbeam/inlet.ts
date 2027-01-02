@@ -29,5 +29,5 @@ export function inlet(still:string,face:string){
  @media(prefers-reduced-motion:reduce){.lb-inlet,.lb-inlet img,.lb-inlet i::before{transition:none;animation:none}}
  </style>
  <img fetchpriority="high" alt="" src="${still}">
- <div><small><b>06</b>North Quay</small><strong>LOW<em>BEAM</em></strong><span data-startup>Opening circuit<i></i></span></div></div>`;
+ <div><small><b>06</b>North Quay</small><strong>LOW<em>BEAM</em></strong><span data-startup>Opening Bay 06<i></i></span></div></div>`;
 }

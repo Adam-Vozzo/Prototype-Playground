@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { frameCount } from './atlas.ts';
+import { lowBeamShader } from './low-beams.ts';
 import { tailLights } from './tail.ts';
 import { smooth } from '../../route.ts';
 import { nightGLSL } from '../view.ts';
@@ -50,7 +51,7 @@ void main(){
 }
 `;
 
-const fragmentShader=vary+nightGLSL+roadBeam+filtering+slabShader+/* glsl */`
+const fragmentShader=vary+nightGLSL+roadBeam+filtering+lowBeamShader+slabShader+/* glsl */`
 uniform sampler2D grain;
 uniform float wet;
 void main(){
@@ -74,7 +75,11 @@ void main(){
   }
   vec3 pigment=coat.rgb;
   vec3 head=deckBeam(P)*smoothstep(-.24,0.,y);
-  vec3 ambient=mix(vec3(.056,.082,.126),vec3(.022,.025,.036),inside);
+  if(litCars>0 && dist<120. && y<1.5 && y>-.07){
+    vec3 unused;
+    head+=passingLight(P,0.,0.,0.,unused)*.61*smoothstep(-.07,.08,y)*(1.-smoothstep(88.,120.,dist));
+  }
+  vec3 ambient=mix(vec3(.038,.055,.096),vec3(.017,.019,.031),inside);
   float height=smoothstep(.6,4.6,y);
   vec3 key=mix(light,above,height);
   vec3 bounce=vec3(0.);
@@ -233,6 +238,7 @@ export function createFinishes(grain:T.Texture) {
     ...traffic.uniforms,
     frames:{value:null as T.Texture|null},grain:{value:grain},wet:{value:0},detail:{value:1},
     lampPos:{value:new T.Vector3()},lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},high:{value:0},
+    stored:{value:[new T.Vector4(),new T.Vector4()]},storedDir:{value:[new T.Vector3(),new T.Vector3()]},
     body:{value:new T.Vector4()},origin:{value:new T.Vector3()},
     sources:{value:sources},tints:{value:tints},count:{value:0},
   };

@@ -1,3 +1,5 @@
+import { streetWalk } from './foot/index.ts';
+import { walkSite } from './foot/deck.ts';
 import * as T from 'three';
 import type { Drive, Profile } from '../drive.ts';
 import type { Options } from '../preferences.ts';
@@ -71,11 +73,11 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     level=clamp(level);
     road.at(d.s+.9,(d.x<0?-1:1)*d.width,1.04,bounce.position);
     bounce.intensity=(1.3+level*4)*spec['key.power'];
-    ambient.intensity=(.31-.22*inside)*spec['key.ambient'];
-    moon.intensity=.36*(1-inside);
+    ambient.intensity=(.195-.118*inside)*spec['key.ambient'];
+    moon.intensity=.21*(1-inside);
     scene.environment=inside>.45?probes.inside:probes.outside;
     scene.environmentRotation.y=-road.frame(d.s).yaw;
-    scene.environmentIntensity=spec['key.reflection']*(.68+.19*level-.32*Math.sin(inside*Math.PI));
+    scene.environmentIntensity=spec['key.reflection']*(.53+.24*level-.21*Math.sin(inside*Math.PI));
     sky.update(camera,d.clock);
     return level;
   }
@@ -127,7 +129,7 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     return level;
   }
   return {
-    scene,update,visible,glaze:surface.glaze,openMap,openService,callRecovery,
+    scene,update,visible,streetWalk,walkSite,glaze:surface.glaze,openMap,openService,callRecovery,
     createTrip:(p:Profile,returnSide=false)=>new Journey(allLinks,returnSide?reverseId(startLink):startLink,p),
     dispose(){
       for(const layer of layers)layer.dispose();

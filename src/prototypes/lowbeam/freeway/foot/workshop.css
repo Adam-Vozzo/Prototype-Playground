@@ -1,0 +1,43 @@
+.lb-game .lb-deckwalk .lb-workorder{
+  color:#222b29;
+  background:repeating-linear-gradient(#627a7009 0 1px, transparent 1px 4px),
+    linear-gradient(112deg,#f4f1da,#e6e3c9 88%,#faf3d5);
+  border:solid #191b1a;
+  border-width:12px 6px 7px;
+  border-radius:6px;
+  box-shadow:inset 0 0 0 1px #80847491,0 4px 4px #08080861,0 16px 42px #0009;
+  text-shadow:none;
+  font-family:'Consolas','Courier New',monospace;
+}
+.lb-workorder::before{content:'';display:block;margin:-18px auto 10px;width:39%;height:14px;background:linear-gradient(#75786e,#444644 34%,#b7b7ab 44%,#8e8e7b 69%,#333931);box-shadow:0 3px 7px #20231a77;border-radius:0 0 3px 3px}
+.lb-game .lb-workorder :is(h2,small,p,em,button,button svg){color:inherit;text-shadow:none}
+.lb-game .lb-workorder small{color:#914022;font-weight:bold}
+.lb-game .lb-workorder h2{margin-top:2px;letter-spacing:-.045em}
+.lb-game .lb-workorder p{color:#34514c;padding:6px 0;border-block:1px dashed #36473670}
+.lb-game .lb-workorder div{gap:0}
+.lb-game .lb-workorder div button,.lb-game .lb-workorder .lb-more-work{border-radius:0;border:0;border-bottom:1px solid #5b665d50;background:#fff1;box-shadow:none;padding:10px 7px;line-height:1.1;font-size:15px}
+.lb-game .lb-workorder button:disabled{opacity:.62}
+.lb-game .lb-workorder button[aria-pressed=true]{background:#26624913;color:#155441;box-shadow:none}
+.lb-game .lb-workorder button[aria-pressed=true] svg{margin-left:auto;flex:none}
+.lb-game .lb-workorder button:is(:hover,:focus-visible):enabled{outline:none;background:#21352f;color:#f8f4d7;box-shadow:none}
+.lb-game .lb-workorder output{display:block;margin-top:15px;color:#975231;font-size:13px;letter-spacing:.035em;font-weight:bold;text-transform:uppercase}
+.lb-deckwalk .lb-compass{border-radius:7px;border:1px solid #c2e2da45;background:linear-gradient(#172124ee,#0e1516ef);color:#a0f4d1;font-variant-numeric:tabular-nums;box-shadow:0 2px 5px #0005,inset 0 0 0 2px #06090c96;min-height:38px;text-transform:uppercase}
+.lb-deckwalk .lb-compass svg{width:19px;height:19px;color:#ffce73;transform-origin:50%}
+.lb-deckwalk .lb-compass small{color:#feebb4;min-width:2.8em}
+.lb-deckwalk .lb-spot{border:1px solid #89b8ad7a;border-radius:6px;background:#0c171aee;color:#f7f5df}
+.lb-deckwalk .lb-spot kbd{background:#a0f4d1;color:#112527}
+.lb-deckwalk[data-control=keys] .lb-spot,.lb-deckwalk[data-control=pad] .lb-spot{bottom:max(10cqh,56px);left:50%;right:auto;transform:translateX(-50%)}
+.lb-deckwalk[data-control=keys] .lb-spot kbd,.lb-deckwalk[data-control=pad] .lb-spot kbd{display:inline-block}
+.lb-deckwalk :is(.lb-spot,.lb-compass,.lb-stick,.lb-workorder)[hidden],.lb-game .lb-deckwalk[hidden]{display:none}
+.lb-deckwalk .lb-footnote{font-weight:700;text-shadow:0 1px 3px #000,0 1px 8px #000}
+.lb-deckwalk nav button{background:#0c171bcb;color:#f8f2dc;box-shadow:inset 0 0 0 1px #e6e9cc37,0 2px 3px #0003;border-radius:5px}
+.lb-deckwalk nav button svg{color:#c3dfd9}
+@container lowbeam (max-width:1050px){
+  .lb-deckwalk nav button span{position:absolute;width:1px;overflow:hidden;clip-path:inset(50%)}
+  .lb-deckwalk nav button{padding:10px;min-width:42px}
+  .lb-deckwalk .lb-name{display:none}
+}
+@container lowbeam (max-width:550px){
+  .lb-game .lb-workorder div button{min-height:42px;font-size:14px}
+  .lb-deckwalk[data-control=touch] .lb-footnote{bottom:2%}
+}

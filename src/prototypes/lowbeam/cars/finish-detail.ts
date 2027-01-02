@@ -223,7 +223,7 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
         vec3 ty=cross(normal,dx);
         float det=dot(dx,tx);
         vec3 grad=(tx*dFdx(creaseDepth)+ty*dFdy(creaseDepth))*sign(det)/max(abs(det),1.e-8);
-        grad*=min(1.,.107/max(.0001,length(grad)));
+        grad*=min(1.,.285/max(.0001,length(grad)));
         normal=normalize(normal-.61*grad);
         clearcoatNormal=normalize(clearcoatNormal-grad);
       }

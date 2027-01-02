@@ -1,6 +1,7 @@
 import { moistureGLSL } from './moisture.ts';
 import { parkingPaint } from './parking.ts';
 import { servicePaint } from './forecourt.ts';
+import { lowBeamShader } from './low-beams.ts';
 import { tailShader } from './tail.ts';
 import { TAIL } from '../../cars/fascia.ts';
 import { IBIS_TAIL } from '../../cars/ibis-spec.ts';
@@ -102,10 +103,11 @@ float markings(float x,float s,float width,float d,float code,vec2 px,float chip
 }
 `;
 
-export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+parkingPaint+moistureGLSL+tailShader+tyreFootGLSL+/* glsl */`
+export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+parkingPaint+moistureGLSL+lowBeamShader+tailShader+tyreFootGLSL+/* glsl */`
 uniform sampler2D grain;
 uniform vec3 origin;
-uniform vec4 body;
+uniform vec4 body,stored[2];
+uniform vec3 storedDir[2];
 uniform float wet;
 uniform vec4 sources[8];
 uniform vec3 tints[8];
@@ -123,8 +125,7 @@ float contact(vec2 v,vec2 dims,float softness){
 vec3 streaks(vec3 ray, vec3 up, vec2 slope,float water,float breakup){
   vec3 light=vec3(0.);
   float width=.028-.016*water;
-  for(int i=0;i<8;i++){
-    if(i>=count) break;
+  for(int i=0;i<count;i++){
     vec3 incident=sources[i].xyz-P;
     float d2=dot(incident,incident);
     float inv=inversesqrt(max(.01,d2));
@@ -254,9 +255,20 @@ void main(){
   albedo*=max(.07,1.-.91*joint-.62*fastener*steel);
   line*=1.-steel;
 
-  vec3 sky=mix(vec3(.055,.079,.129),vec3(.026,.034,.041),cover);
+  vec3 sky=mix(vec3(.033,.055,.099),vec3(.015,.019,.032),cover);
   vec3 head=deckBeam(P);
-  vec3 rgb=albedo*(sky+irradiance.rgb+head*.91);
+  vec3 glint=vec3(0.);
+  // Exclude the enclosed workshops from direct spill through their walls.
+  float hall=code>9.5?smoothstep(6.2,6.9,ax)*(1.-smoothstep(19.,20.8,abs(d))):0.;
+  if(litCars>0 && dist<127. && hall<1.){
+    vec3 returned;
+    float scatter=max(.038,1.+2.4*(fine.g+stone.b-1.));
+    vec3 low=passingLight(P,water*damp,scatter,(fine.g+stone.b-1.)*.173,returned);
+    float strength=(1.-hall)*(1.-smoothstep(92.,127.,dist));
+    head+=low*strength;
+    glint=returned*strength;
+  }
+  vec3 rgb=albedo*(sky+irradiance.rgb+head*.91)+glint*(1.-.34*line-.57*joint);
   rgb+=line*head*(.115+.077*fine.g)*mix(vec3(1.),vec3(.97,.58,.13),yellow);
   float gloss=.015+water*damp*(.061+.32*pow(grazing,4.));
   gloss+=damp*(.048*steel+.079*puddle*(1.-.52*rut));
@@ -282,11 +294,35 @@ void main(){
     rgb+=vec3(1.,.023,.006)*glow*(.38+.67*damp)*(1.-.34*line);
   }
   rgb*=1.-.47*bank;
+  if(hall>.001){
+    // Pools under the two fluorescent strips break up towards the tool
+    // cabinets and skirting. The narrow warm splash is the workbench.
+    float bankY=abs(abs(x+10.55)-2.);
+    float pool=1.-smoothstep(.48,2.39,bankY);
+    float ceiling=.75+.25*cos(1.256637*(d-2.5));
+    float scuff=.35+.65*abs(shift.g-.13);
+    float slick=strip(abs(x+10.55)-.77,.14,.28);
+    float skirt=smoothstep(0.,1.12,3.89-abs(x+10.55));
+    float pools=(.53+.27*pool*ceiling+.12*scuff)*(.64+.36*skirt)*(1.-.22*slick);
+    rgb*=mix(1.,pools,hall);
+    rgb+=hall*vec3(.069,.033,.009)*exp(-.43*(x+14.35)*(x+14.35)-.42*(abs(d)-14.1)*(abs(d)-14.1))*scuff;
+  }
   if(roles>1.5 && roles<4.5 && d>55.9 && d<=60.){
     float nose=roles>3.5?ax:lane.x+width-sign(code)*x;
     rgb*=1.-.92*strip(nose,.422,.193)*strip(d-58.65,1.616,.29);
   }
   if(apron && !layby && dist<135.) rgb=mix(forecourtLight(rgb,x,d,water),rgb,smoothstep(95.,135.,dist));
+  if(stored[0].w>0. && dist<90.){
+    for(int i=0;i<2;i++){
+      vec3 offset=P-stored[i].xyz;
+      if(dot(offset,offset)>15.)continue;
+      vec2 side=vec2(-storedDir[i].z,storedDir[i].x);
+      vec2 q=vec2(dot(offset.xz,side),dot(offset.xz,storedDir[i].xz));
+      vec2 size=vec2(stored[i].w,storedDir[i].y);
+      rgb*=(1.-.92*contact(q,size-vec2(.04,.1),.28))*(1.-.60*contact(q,size,.74));
+      rgb*=tyreFoot(q,size.x);
+    }
+  }
   vec3 rel=P-origin;
   if(dot(rel,rel)<144.){
     vec2 v=vec2(dot(rel,lampSide),dot(rel,lampDir));

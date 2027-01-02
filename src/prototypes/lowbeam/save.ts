@@ -67,7 +67,8 @@ export function load(){
        if(!v||!Number.isFinite(v.time)||v.time<=0||v.time>1200)break;
        profile.air.push({time:v.time,score:integer(v.score,0,12)});
      }
-     profile.car=(tune.car===1||tune.car===2)&&hasCar(profile,tune.car)?tune.car:0;
+     profile.car=(tune.car===1||tune.car===2)&&(hasCar(profile,tune.car)||tune.loan===tune.car)?tune.car:0;
+     if(!hasCar(profile,profile.car))profile.loan=profile.car;
      const restore=(saved:Partial<Contents>|undefined,car:Car)=>{
        const out=finish(car);
        if(!saved)return out;

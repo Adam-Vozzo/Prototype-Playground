@@ -1,3 +1,4 @@
+import { Parking } from './parking.ts';
 import { Vector3 } from 'three';
 import type { Drive,Motorist,Profile } from '../drive.ts';
 import {clamp} from '../route.ts';
@@ -35,6 +36,7 @@ export class Journey implements Navigation {
   get inbound(){return this.link.id>=outward.length;}
   get places(){return this.inbound?returnPlaces:places;}
   visit=new Visit();
+  parking:Parking;
   travelled=0;
   towPaid=0;
   fares=0;
@@ -182,6 +184,7 @@ export class Journey implements Navigation {
     this.times=directory.map(p=>profile.book.times[p.id]||0);
     this.visited[start]=true;
     this.flow=new Flow(links,seed);
+    this.parking=new Parking(profile.car);
     this.resolved={link:this.link,s:0,dx:0};
   }
   start(d:Drive,from?:Place){
@@ -209,9 +212,18 @@ export class Journey implements Navigation {
     this.flow.spawn({link:this.link,s:this.s,x:d.x,speed:d.roadSpeed});
     this.traffic(d,0);
   }
+  unlock(d:Drive){
+    const site=this.places.find(p=>p.kind==='garage')!;
+    this.start(d,site);
+    if(this.link.id!==site.link||d.recoverySite!==undefined)return;
+    this.s=site.s;this.base=d.s-this.s;
+    this.visit.shutter=0;
+    this.sync(d);
+    this.traffic(d,0);
+  }
   copy():Journey{
     return Object.assign(Object.create(Journey.prototype),this,{
-      atlas:undefined,visit:this.visit.copy(),crossings:new Map(this.crossings),visited:this.visited.slice(),stamps:this.stamps.slice(),times:this.times.slice(),
+      atlas:undefined,parking:this.parking.copy(),visit:this.visit.copy(),crossings:new Map(this.crossings),visited:this.visited.slice(),stamps:this.stamps.slice(),times:this.times.slice(),
       history:this.history.slice(),path:this.path.slice(),flow:this.flow.copy(),contacts:[],cars:new WeakMap(),
       sprint:this.sprint&&{...this.sprint},point:new Vector3(),resolved:{...this.resolved}
     });
@@ -440,6 +452,7 @@ export class Journey implements Navigation {
       d.speed=d.lateral=d.yawRate=d.acceleration=0;
       if(!d.tagTime)d.message(d.x<-7.2?'DOOR OPENING':'CLEAR THE POST   /   REVERSE',1.5);
     }
+    this.parking.resolve(d);
     this.bounds(d);
   }
   traffic(d:Drive,dt:number){

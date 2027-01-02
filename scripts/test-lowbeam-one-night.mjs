@@ -207,3 +207,75 @@ test('every GPS leg joins the next at a fork, merge, or shared patch of pavement
     }
   }
 });
+
+import {Deck,walkSite} from '../src/prototypes/lowbeam/freeway/foot/deck.ts';
+import {place,relative,penetration} from '../src/prototypes/lowbeam/freeway/parking.ts';
+import {driverDoors} from '../src/prototypes/lowbeam/cars/door-spec.ts';
+
+function openGarage(car=0,side=0) {
+  const p=newProfile();p.car=car;
+  const d=new Drive(p,0,'cruise');
+  const j=new Journey(roads,side,p);
+  j.unlock(d);d.begin();d.park();
+  return d;
+}
+
+test('Bay 06 opens at street level with three separate cars and a walkable path to every door',()=>{
+  for(const side of [0,54])for(const car of [0,1,2]){
+    const d=openGarage(car,side),j=d.freeway,site=walkSite(d);
+    assert.equal(site.name,'Bay 06');assert.equal(site.link,side);assert.equal(j.s,site.s);
+    assert.ok(j.visit.inside);near(j.visit.shutter,0);
+    const lot=new Deck(d,site),p=lot.spawn(true);
+    const q=lot.spawn(true);
+    for(let i=0;i<78;i++){
+      q.stepOn(lot,car,{side:0,forward:1,look:0,turn:0,quick:false},1/60,1,1.78);
+    }
+    assert.equal(lot.closest(q)?.key,'drive');
+    assert.equal(lot.closest(q)?.car,car);
+    assert.equal(lot.vehicles.length,3);
+    for(const [i,v] of lot.vehicles.entries()){
+      const at=lot.exit(v);
+      assert.ok(at?.swing);assert.ok(Math.abs(at.z)<20);
+      const door=place(driverDoors[v.car].handle,v);
+      Object.assign(p,at);
+      p.yaw=Math.atan2(door.x-p.x,p.z-door.z);
+      const hit=lot.closest(p);
+      assert.equal(hit?.key,'drive');
+      assert.equal(hit?.car,v.car);
+      const local=relative(at,v);
+      near(local.x,2.5);
+      for(const [k,other] of lot.fixtures.entries())if(i!==k)assert.equal(penetration(lot.fixtures[i],other),undefined);
+    }
+  }
+});
+test('boarding the car in front of you leaves the other car, cash, odometer and GPS in place',()=>{
+  const d=openGarage();
+  const j=d.freeway,site=walkSite(d);
+  j.select(places[9]);d.wearLeft=.75;d.fuel=.62;
+  d.earned=410;j.travelled=720;d.park();d.park();
+  const first=j.parking.here(d,site);
+  const second=j.parking.stored.find(p=>p.car===1);
+  const prior=d.snapshot();
+  assert.ok(j.parking.exchange(d,site,1));
+  const at=j.parking.here(d,site);
+  assert.equal(at.car,second.car);near(at.x,second.x);near(at.z,second.z);near(at.yaw,second.yaw);
+  assert.equal(d.fuel,1);assert.equal(d.damage,0);
+  assert.equal(j.target.name,places[9].name);assert.equal(d.distance,720);assert.equal(d.profile.cash,1360);
+  assert.equal(d.profile.beaten,0);assert.equal(prior.car,0);
+  assert.equal(prior.freeway.parking.stored.some(q=>q.car===1),true);
+  d.wearRight=.31;d.profile.paint=0x776633;
+  assert.ok(j.parking.exchange(d,site,0));
+  assert.deepEqual(j.parking.here(d,site),first);
+  near(d.fuel,.62);near(d.wearLeft,.75);
+  assert.equal(d.profile.parked[1].paint,0x776633);near(d.profile.condition[1].wearRight,.31);
+  d.bank();assert.equal(d.profile.cash,1360);
+});
+test('steady throttle takes the centre aisle past the parked cars and out of either garage',()=>{
+  for(const side of [0,54])for(const car of [0,1,2]){
+    const d=openGarage(car,side);
+    for(let i=0;i<860&&d.freeway.s<166;i++)d.step({...idle(),gas:.72});
+    assert.ok(d.freeway.s>165&&d.freeway.visit.shutter>.7);
+    assert.equal(d.freeway.visit.inside,false);
+    assert.equal(d.impacts,0);near(d.damage,0);
+  }
+});

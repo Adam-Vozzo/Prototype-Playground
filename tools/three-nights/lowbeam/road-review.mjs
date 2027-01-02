@@ -68,7 +68,7 @@ view('anchorage',21,1090,0,-2.4,{clock:6,orbit:[-86,6,4,-2,-12,58]});
 
 try{
  const path=process.argv[3]||'lowbeam.local/studio/index.html';
- await page.goto(pathToFileURL(path).href);
+ await page.goto(pathToFileURL(path).href+'?showroom');
  await page.waitForFunction(()=>!!window.__lowbeam);
  await page.evaluate(async()=>{
    const g=window.__lowbeam,w=g.world;
