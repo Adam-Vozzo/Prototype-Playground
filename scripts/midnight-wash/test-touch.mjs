@@ -12,7 +12,7 @@ await withPage({ viewport: { width: 951, height: 669 }, touch: true }, async (pa
   const all = async () => { for (const id of [...down.keys()]) await lift(id); };
   /** Runs the game on without drawing it, and says what the controls came to. */
   const go = (sec = 0.1) => page.evaluate((sec) => { const m = window.__mw, c = m.game.sim.car; for (let i = 0; i < sec * 60; i++) { m.tick(1 / 60); } const { steer, throttle, brake, slide, boost, lookBack } = m.input.state, D = m.game.sim.duel; return { steer, throttle, brake, slide, boost, lookBack, mode: m.input.mode, speed: c.speed, nerve: c.nerve, boosting: c.boosting, duel: D.on }; }, sec);
-  const pads = () => page.evaluate(() => { const T = window.__mw.input.touch, P = (p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, show: p.show, mid: [p.x + p.w / 2, p.y + p.h * 0.3], foot: [p.x + p.w / 2, p.y + p.h - 4], past: [p.x + p.w / 2, p.y - 24] }); return { gas: P(T.gas), brake: P(T.brake), flash: P(T.flash), look: P(T.look) }; });
+  const pads = () => page.evaluate(() => { const T = window.__mw.input.touch, P = (p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, show: p.show, mid: [p.x + p.w / 2, p.y + p.h * 0.3], foot: [p.x + p.w / 2, p.y + p.h - 4], past: [p.x + p.w / 2, p.y - 24], lever: [p.x + p.w / 2, p.y - 22] }); return { gas: P(T.gas), brake: P(T.brake), flash: P(T.flash), look: P(T.look) }; });
   // An empty bit of straight road with a full tank of boost, hands off.
   const road = (o = {}) => page.evaluate((o) => { const m = window.__mw; m.input.clear(); m.screen(o.screen ?? 'drive', { touch: true }); const c = m.game.sim.car; if (!o.screen) { m.game.sim.traffic.length = 0; m.game.sim.quiet = true; } c.nerve = 90; c.heat = 0; m.tick(1 / 60); }, o);
 
@@ -31,7 +31,9 @@ await withPage({ viewport: { width: 951, height: 669 }, touch: true }, async (pa
     await put(1, ...p.gas.mid); await lift(2); s = await go(); ok(s.steer === 0 && s.throttle === 1, `${at}: lifting the wheel keeps the gas`, s);
     await slide(1, p.brake.x + p.brake.w / 2, p.brake.y + p.brake.h / 2); s = await go(0.05); ok(s.brake > 0.3 && s.brake < 0.7 && s.throttle === 0, `${at}: rolls from gas to brake, gently at first`, s); s = await go(0.4); ok(s.brake === 1, `${at}: then all of it`, s);
     await slide(1, ...p.gas.mid); s = await go(); ok(s.brake === 0 && s.throttle === 1, `${at}: and back`, s); await all();
-    await put(1, ...p.brake.mid); await put(2, ...L); await slide(2, L[0] + 90, L[1]); s = await go(); ok(s.slide && s.throttle === 1, `${at}: brake and hard over slides`, s); await all(); s = await go(); ok(!s.slide && !s.brake && !s.throttle && !s.steer, `${at}: all off is all off`, s);
+    await put(1, ...p.brake.mid); await put(2, ...L); await slide(2, L[0] + 90, L[1]); s = await go(0.4); ok(!s.slide && s.brake === 1 && s.throttle === 0, `${at}: the brake only brakes, even hard over`, s);
+    await slide(1, ...p.brake.lever); s = await go(); ok(s.slide && s.throttle === 1, `${at}: up past its top is the handbrake`, s); await slide(1, ...p.brake.mid); s = await go(0.4); ok(!s.slide && s.brake === 1, `${at}: back down is the brake again`, s); await all();
+    await put(1, ...p.brake.lever); s = await go(); ok(s.slide, `${at}: straight to the lever`, s); await all(); s = await go(); ok(!s.slide && !s.brake && !s.throttle && !s.steer, `${at}: all off is all off`, s);
     // A tap above the pedal is a stab at the floor; a tap well above it is nothing.
     await put(1, p.gas.mid[0], p.gas.y - 30); s = await go(); ok(s.boost, `${at}: straight to the floor`, s); await all(); await put(1, p.gas.mid[0], p.gas.y - 130); s = await go(); ok(!s.boost && !s.throttle, `${at}: well above the pedal is just glass`, s); await all();
     await put(1, L[0], h - 30); await slide(1, w * 0.46, h - 30); s = await go(); ok(s.brake === 0, `${at}: a steering thumb never finds the brake`, s); await all();

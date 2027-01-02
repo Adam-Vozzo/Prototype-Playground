@@ -2,15 +2,18 @@
 
 A night-racing roguelite in watercolour. Start here, then [PLAN.md](PLAN.md) (what it is), [BAR.md](BAR.md) (how good it has to be, and how it is judged), [ROUNDS.md](ROUNDS.md) (what each round changed), [TEAM.md](TEAM.md) (who owns which files).
 
-Play: `npm run dev`, then `#/midnight-wash`. Keys: W drive, A and D steer, S brake, Space slide, Shift boost, F flash to start a duel. Touch and gamepad work too.
+Play: `npm run dev`, then `#/midnight-wash`. Keys: W drive, A and D steer, S brake, Space slide, Shift boost, F flash to start a duel. On touch the gas pedal past its top is Boost, and the brake past its top is the handbrake. Gamepads work too.
 
 ## What stands
 
 - A whole night from 21:00 to 05:00: three acts of four legs, a boss at the end of each act, rest areas with a shop, the sunrise ending. About 14 minutes.
 - Four places (Bayshore, Inner Loop, Kirimi Pass, Shiokaze coast), forks steered on the road, dry, fog and rain, one staged dawn.
-- Five cars to drive, rivals and bosses with their own drivers, about 76 parts. A rival you pass asks for a race twice at most, driving itself back to you for the second.
+- Five cars to drive, rivals and bosses with their own drivers, about 76 parts. Rivals never get weaker: each time you beat somebody, and each sunrise, they come back a little stronger (`GROWN` in run/run.ts). A rival you pass asks for a race twice at most, driving itself back to you for the second.
 - Synthesised engines, music and road sound. No audio files.
 - One weather for everything: `core/weather.ts` eases rain, wet and fog over a join, and sky, road, sound and grip all read it.
+- The garage, from the title. Every night earns points (`PAY` in run/upgrades.ts) and you spend them on ten lasting upgrades, or take them all back for free. One upgrade lets you choose a part to start each night with.
+- A boss has one long bar. At each stage they drive harder, with a horn and a shake of their seal; bells, gold and ink are only for races won and parcels delivered.
+- Forks are signed from 2 km (1 km on Kirimi) and a card shows each side's place and what it's for over the same stretch.
 - A night survives a reload: you restart the road you were on, damage and all.
 
 ## What nobody has tested

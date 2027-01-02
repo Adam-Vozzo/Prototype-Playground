@@ -92,7 +92,7 @@ class Atlas {
       c.save(); c.translate(30, 40); c.scale(1.12, 1.12); v.draw(c); c.restore();
       c.fillStyle = v.ink; text(c, v.en, 262, 78, 74, 206); text(c, v.jp, 262, 138, 44, 200, 'center', 4);
     });
-    for (const m of ['500m', '250m', ''] as const) for (const a of [-1, 1] as const) A(`way:${m}${a < 0 ? 'L' : 'R'}`, 192, 192, GREEN, (c) => { c.fillStyle = WHITE; if (m) { arrow(c, 96, 68, 116, a * 0.75); text(c, m, 96, 160, 50, 176); } else arrow(c, 96, 98, 158, a * 0.62); });
+    for (const m of ['2km', '1km', '500m', '250m', ''] as const) for (const a of [-1, 1] as const) A(`way:${m}${a < 0 ? 'L' : 'R'}`, 192, 192, GREEN, (c) => { c.fillStyle = WHITE; if (m) { arrow(c, 96, 68, 116, a * 0.75); text(c, m, 96, 160, 50, 176); } else arrow(c, 96, 98, 158, a * 0.62); });
     A('exit', 384, 64, GREEN, (c, w, h) => { c.fillStyle = WHITE; round(c, 4, 4, w - 8, h - 8, 8); c.fill(); c.fillStyle = GREEN; text(c, '分岐  JUNCTION', w / 2, h / 2 + 2, 40, w - 40, 'center', 3); });
     for (const [k, v] of Object.entries(MESSAGES)) A(`vms:${k}`, 448, 168, '#0b0b10', (c, w, h) => bulbs(c, w, h, v));
     for (const n of ['40', '50', '60', '80']) A(`limit:${n}`, 128, 128, undefined, (c) => { c.fillStyle = '#fbf9f0'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); c.strokeStyle = '#c92a20'; c.lineWidth = 15; c.beginPath(); c.arc(64, 64, 53, 0, 7); c.stroke(); c.fillStyle = '#1b3f92'; text(c, n, 64, 67, 66, 78); });

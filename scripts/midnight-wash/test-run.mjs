@@ -15,7 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 const src = fileURLToPath(new URL('../../src/prototypes/midnight-wash/', import.meta.url));
 async function bundle() {
   const dir = mkdtempSync(join(tmpdir(), 'mw-run-')), entry = join(dir, 'entry.ts'), file = join(dir, 'run.mjs');
-  writeFileSync(entry, ['game', 'sim/sim', 'sim/mods', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/change', 'run/rivals', 'run/night', 'run/run', 'run/save'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
+  writeFileSync(entry, ['game', 'sim/sim', 'sim/mods', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/change', 'run/rivals', 'run/night', 'run/run', 'run/save', 'run/upgrades'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
   const b = await rolldown({ input: entry, logLevel: 'silent', external: (id) => { if (/^three|lib\/dom/.test(id)) throw new Error(`the run must not import ${id}`); return false; } });
   await b.write({ file, format: 'esm' }); return file;
 }
@@ -93,6 +93,28 @@ function swaps(K) {
   console.log(`${n} swaps shown and then made, ${rows} rows checked, ${names.size} names, ${long} longer than six rows; ${sales} sales`); return [...bad.values()];
 }
 
+/** Between nights, in the garage: a novice buys whatever catches their eye, the others what's cheapest of what helps. Then the best part they're allowed. */
+function shopping(K, s, who, rng) {
+  for (;;) {
+    const can = K.UPGRADES.filter((u) => { const c = K.cost(u, s.ups[u.id] ?? 0); return c !== null && c <= s.points; }); if (!can.length) break;
+    K.buy(s, (who === 'novice' ? rng.pick(can) : can.sort((a, b) => K.cost(a, s.ups[a.id] ?? 0) - K.cost(b, s.ups[b.id] ?? 0))[0]).id);
+  }
+  const box = K.starters(s), top = box[0]?.tier; s.glove = box.length ? rng.pick(who === 'novice' ? box : box.filter((p) => p.tier === top)).id : '';
+}
+
+/** The garage's sums: nothing's ever lost or made, every level does what it says, old saves keep what they had, and rivals only ever get better. */
+function garage(K) {
+  const bad = [], ok = (is, what) => { if (!is) bad.push(what); }, rng = new K.Rng(9);
+  for (let i = 0; i < 400; i++) { const s = K.tidy(null), purse = rng.int(0, 4000); s.points = purse; for (let j = 0; j < 60; j++) K.buy(s, rng.pick(K.UPGRADES).id); ok(s.points >= 0 && s.points + K.spentOn(s.ups) === purse, 'points lost or made in the shop'); ok(K.UPGRADES.every((u) => (s.ups[u.id] ?? 0) <= u.levels), 'a level too many'); ok(((t) => K.UPGRADES.every((u) => t.ups[u.id] === s.ups[u.id]) && t.points === s.points)(K.tidy(JSON.parse(JSON.stringify(s)))), 'upgrades lost on the way to the disk'); K.refund(s); ok(s.points === purse && !Object.keys(s.ups).length, 'a refund that isn’t one'); }
+  const plain = new K.Run(1, { car: 'hachi' }), P = { ...plain.stats(), ...plain.mods(), cash: plain.cash };
+  for (const u of K.UPGRADES) for (let n = 1, last = null; n <= u.levels; n++) { const r = new K.Run(1, { car: 'hachi', ups: { [u.id]: n } }), R = { ...r.stats(), ...r.mods(), cash: r.cash, lives: r.lives, n: 0 }, now = JSON.stringify(R); if (!['fix', 'part'].includes(u.id)) ok(now !== last && now !== JSON.stringify({ ...P, lives: 0, n: 0 }), `${u.name}, level ${n}, does nothing`); last = now; }
+  const old = K.tidy({ v: 1, nights: 6, dawns: 0, welds: 3, found: ['dice'], met: { yagi: { met: 1, beaten: 0, lost: 1 } } }); ok(old.ups.body === 3 && old.ups.part === 2 && old.points === 120, `an old save comes out as ${JSON.stringify([old.ups, old.points])}`); ok(!K.tidy(null).points, 'points for nothing');
+  for (const r of K.RIVALS) { let was = -1; for (let n = 0; n < 12; n++) { const run = new K.Run(1, { car: 'hachi', calm: true, bested: { [r.id]: n }, dawns: n >> 2 }), s = run.rival(r.id); ok(s.spirit >= was, `${r.name} gets weaker`); was = s.spirit; } }
+  // One wreck a night, and no more.
+  { const g = new K.Game(); g.save.nights = 2; g.use(new K.Run(3, { car: 'hachi', ups: { life: 1 } })); g.go('drive'); const still = { steer: 0, throttle: 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false }; const go = () => { for (let i = 0; i < 30; i++) g.step(1 / 60, still); };  const ram = () => { const c = g.sim.car; c.body = 1; c.vs = 50; c.d = c.leg.lane(1); g.sim.traffic.length = 0; g.sim.put(16, 1, 'truck'); for (let i = 0; i < 40 && c.body <= 1 && !g.run.ended; i++) g.step(1 / 60, still); }; go(); go(); go(); ram(); ok(!g.run.ended && g.sim.car.body > 20, 'no second chance'); const w = g.run.pack(g.sim); ok(w.saved && K.Run.unpack(w)?.lives === 0, 'a second chance that comes back after a break'); go(); go(); ram(); ok(g.run.ended?.how === 'wrecked', 'a third chance'); }
+  return [...new Set(bad)];
+}
+
 let K_ = null;
 /** Notes who or what just cost you body, and, if that was the end of the car, whether it was fair. */
 function blame(sim, c, before, spec, o, D) {
@@ -154,12 +176,13 @@ if (!isMainThread) {
     if (job.car) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: job.car })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, job.who, rng)] }); return; }
     if (job.part !== undefined) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: 'hachi', glove: job.part || undefined })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, 'decent', rng, true)] }); return; }
     const g = new K.Game(), nights = [];
-    for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); const glove = g.save.found.map(K.partById).filter((p) => p && p.tier <= K.gloveGrade(g.save)), best = Math.max(...glove.map((p) => p.tier)); if (glove.length) g.save.glove = rng.pick(job.who === 'novice' ? glove : glove.filter((p) => p.tier === best)).id; g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length }); }
+    for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); shopping(K, g.save, job.who, rng); const had = g.save.points, ups = K.spentOn(g.save.ups); g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length, points: g.save.points - had, ups }); }
     parentPort.postMessage({ job, nights });
   });
 } else {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
   const S = swaps(K); if (S.length) { console.error('BROKEN\n  ' + S.slice(0, 20).join('\n  ')); process.exit(1); }
+  const G = garage(K); if (G.length) { console.error('BROKEN\n  ' + G.join('\n  ')); process.exit(1); } console.log('The garage adds up');
   const t1 = Date.now(), W = wander(K, args.includes('--roads') ? num[0] ?? 60000 : 20000); console.log(`${W.forks} random forks in ${((Date.now() - t1) / 1000).toFixed(0)} s: ${W.bad.length ? 'BROKEN' : 'all fine'}`);
   if (W.bad.length) { console.error('  ' + W.bad.join('\n  ')); process.exit(1); } if (args.includes('--roads')) process.exit(0);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
@@ -185,7 +208,7 @@ if (!isMainThread) {
   } else {
     for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) {
       const rs = results.filter((r) => r.job.who === who); console.log(`\n${who}`);
-      const nights = rs[0].nights.length; for (let n = 0; n < nights; n++) { const a = rs.map((r) => r.nights[n]); console.log(`  night ${n + 1}: sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  boss 1/2/3 ${[1, 2, 3].map((b) => a.filter((x) => x.how === 'boss' && K.rivalById(x.by).boss === b).length).join('/')}  legs ${mean(a.map((x) => x.legs)).toFixed(1)}  min ${mean(a.map((x) => (x.t + x.menus) / 60)).toFixed(1)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  hits ${mean(a.map((x) => x.hits)).toFixed(0)}  earned ${mean(a.map((x) => x.earned)).toFixed(0)}  left ${mean(a.map((x) => x.cash)).toFixed(0)}  parts ${mean(a.map((x) => x.parts.length)).toFixed(1)}  habits ${mean(a.map((x) => x.habits.length)).toFixed(1)}  cars ${mean(a.map((x) => x.cars)).toFixed(1)}`); }
+      const nights = rs[0].nights.length; for (let n = 0; n < nights; n++) { const a = rs.map((r) => r.nights[n]); console.log(`  night ${n + 1}: sunrise ${pct(a, (x) => x.how === 'dawn').padStart(4)}  wrecked ${pct(a, (x) => x.how === 'wrecked').padStart(4)}  boss 1/2/3 ${[1, 2, 3].map((b) => a.filter((x) => x.how === 'boss' && K.rivalById(x.by).boss === b).length).join('/')}  legs ${mean(a.map((x) => x.legs)).toFixed(1)}  min ${mean(a.map((x) => (x.t + x.menus) / 60)).toFixed(1)}  duels ${mean(a.map((x) => x.wins)).toFixed(1)}/${mean(a.map((x) => x.wins + x.losses)).toFixed(1)}  near ${mean(a.map((x) => x.near)).toFixed(0)}  hits ${mean(a.map((x) => x.hits)).toFixed(0)}  earned ${mean(a.map((x) => x.earned)).toFixed(0)}  left ${mean(a.map((x) => x.cash)).toFixed(0)}  parts ${mean(a.map((x) => x.parts.length)).toFixed(1)}  habits ${mean(a.map((x) => x.habits.length)).toFixed(1)}  points ${mean(a.map((x) => x.points)).toFixed(0)}  upgrades ${mean(a.map((x) => x.ups)).toFixed(0)}`); }
       const a = rs.flatMap((r) => r.nights), won = a.filter((x) => x.how === 'dawn'); console.log(`  bosses won ${[0, 1, 2].map((b) => `${a.reduce((t, x) => t + x.bossWin[b], 0)}/${a.reduce((t, x) => t + x.bossTry[b], 0)}`).join(' ')}  leg ${mean(a.flatMap((x) => x.legT)).toFixed(0)} s  whole night ${won.length ? (mean(won.map((x) => x.t + x.menus)) / 60).toFixed(1) : '-'} min  couldn't afford a thing ${mean(a.map((x) => x.broke)).toFixed(2)}`);
       // By how many times they'd met: what a loss teaches has to show here.
       for (const b of [1, 2, 3]) { const m = [], first = []; for (const r of rs) { const all = r.nights.flatMap((x) => x.met.filter((y) => y[0] === b).map((y) => y[1])); all.forEach((w, i) => (m[i] ??= []).push(w)); if (all.length) first.push(all.indexOf(1) < 0 ? Infinity : all.indexOf(1) + 1); } console.log(`  boss ${b} by meeting: ${m.slice(0, 7).map((x) => `${pct(x, (w) => w)} of ${x.length}`).join('  ')}   first win within 1/2/3/4: ${[1, 2, 3, 4].map((k) => pct(first, (f) => f <= k)).join(' ')}`); }

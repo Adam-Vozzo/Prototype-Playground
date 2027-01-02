@@ -35,7 +35,7 @@ built by a swarm of agents and improved in a loop. Quality rules are in [BAR.md]
 - **Nerve** fills from near misses, slipstream and slides, and is spent on boost. **Heat** rises with boost and in someone's slipstream
   (no air), and falls in clean air. **Body** is your life for the night. So every good thing has a price: tucked in behind you're fast and earning, and cooking.
 - **Parts** (about 40, three tiers) change how you drive, not only numbers: they reward drafting, sliding, near misses, running hot, running damaged, rain, tunnels.
-- **Between nights:** the garage. Five cars that drive differently, unlocked by who you've beaten. Rivals beaten become pages in a sketchbook. Pager messages carry the story.
+- **Between nights:** the garage. Points from every night buy lasting upgrades, chosen by you, refundable at any time. Five cars that drive differently, unlocked by who you've beaten. Rivals beaten become pages in a sketchbook, and get stronger as you do.
 - **Failure:** body gone, or a lost boss. A lost duel costs a part. The night summary is a painted page with your route on it, and one tap starts another.
 
 ## Look

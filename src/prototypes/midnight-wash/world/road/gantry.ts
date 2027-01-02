@@ -43,7 +43,7 @@ export function furniture(c: ChunkCtx): void {
     m.use(LIT(glow)); board(m, q, d - w / 2, low, d + w / 2, low + h, flip ? [u1, v0, u0, v1] : [u0, v0, u1, v1], -0.02);
   };
 
-  // ── The fork: told at 500 m, again at 250, then over the split itself.
+  // ── The fork: told two kilometres out, then at one, at 500 m, again at 250, then over the split itself.
   if (leg.next.length > 1) {
     const [a, b] = leg.next as [Leg, Leg];
     for (const { s, tag, d, low, w } of panels(leg)) {
@@ -90,7 +90,7 @@ export function furniture(c: ChunkCtx): void {
 
   // ── Message boards in amber lamps.
   if (fast) for (const u of [0.3, 0.62]) {
-    const s = Math.round((L * u) / 10) * 10 + 5; if (!here(s) || busy(s) || s > L - 640) continue;
+    const s = Math.round((L * u) / 10) * 10 + 5; if (!here(s) || busy(s) || s > L - 640 || panels(leg).some((p) => Math.abs(p.s - s) < 130)) continue;
     const w = leg.spec.weather, key = w.fog > 0.4 ? 'fog' : w.rain > 0.4 ? 'rain' : u < 0.5 && w.wet > 0.3 ? 'wet' : (['sleep', 'clear', 'night'] as const)[hash('vms', leg.spec.seed + (u > 0.5 ? 1 : 0)) % 3]!;
     const q = cut(leg, s), W = Math.min(6.4, q.half * 1.05), H = W * 0.375, low = 5.6, d = -q.half + W / 2 + 0.7, o = -(q.half + 0.62);
     tube(m, q, [[o, 0, 0.3], [o, low + H, 0.3]], 0.2, 0.16, POST, 6); for (const h of [low + 0.4, low + H - 0.4]) tube(m, q, [[o, h, 0.3], [d + W / 2, h, 0.3]], 0.07, 0.07, POST, 4);

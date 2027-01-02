@@ -61,7 +61,7 @@ export const PARTS: Part[] = [
   { id: 'washers', name: 'Bonnet spacers', slot: 'air', tier: 1, tags: ['heat', 'damage'], stats: { cooling: 1.15 }, mods: { cookedTime: 0.5 } },
   { id: 'icebox', name: 'Ice box', slot: 'air', tier: 2, tags: ['heat', 'nerve'], mods: { nearCool: 7 } },
   { id: 'screamer', name: 'Screamer exhaust', slot: 'air', tier: 2, tags: ['boost', 'heat'], mods: { boostCost: 0.68, boostHeat: 1.15 } },
-  { id: 'whistle', name: 'Turbo whistle', slot: 'air', tier: 2, tags: ['nerve', 'boost'], mods: { nearFree: 0.8 } },
+  { id: 'whistle', name: 'Turbo whistle', slot: 'air', tier: 2, tags: ['nerve', 'boost'], mods: { nearFree: 1.2 } },
   { id: 'echobox', name: 'Echo box', slot: 'air', tier: 3, tags: ['tunnel', 'boost'], mods: { tunnelBoost: 0.65, tunnelCool: 2 } },
   { id: 'fever', name: 'Hot thermostat', slot: 'air', tier: 3, tags: ['heat', 'nerve'], mods: { hotNerve: 9, hotBoost: 0.4 } },
   // ── tyres

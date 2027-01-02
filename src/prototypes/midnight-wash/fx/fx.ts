@@ -117,7 +117,9 @@ export class Fx {
       case 'joint': if (shared.uWet.value > 0.4) for (let i = 0; i < 2 + e.power * 3; i++) { const p = this.on(c, i & 1 ? 0.8 : -0.8, 0.05, 1.3); this.drop(p, c, i & 1 ? 1.6 : -1.6, 0.8 + R() * 1.6, 0.015, true); } break;
       case 'challenge': this.dare = 0.6; break;
       case 'guard': this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.7).go(c.vs, c.vd, 0).look(S.STAR, 1.5 * size, 0.7, 0.18).tint(0.35, 0.9, 1.5)); break;
-      case 'round': this.gold = 1; this.blot.t = 0.25; this.blot.win = true; this.blot.seed = R(); break;
+      case 'round': this.dare = 0.6; break; // their lights, and that's all: only winning may look like winning
+      case 'parcel': if (!e.in && e.health > 5) { this.blot.t = 0; this.blot.win = true; this.blot.seed = R(); this.splash(c, size * 0.8); } break; // paid: as good as a race won
+      case 'saved': this.gold = 1; this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.8).go(c.vs, c.vd, 0).look(S.STAR, 2.6 * size, 0.8, 0.3).tint(1.7, 1.2, 0.5)); this.rush = 1; break;
       case 'cooled': for (let i = 0; i < 4; i++) this.vapour(c, 0.95, 0.95, 0.9 * size, 0.5, i * 0.04); break;
       case 'knock': { // a light crack: a white star where it was hit, and flecks of its own orange
         if (!e.you) break; const n = Math.round((e.board ? 14 : 5) * (this.calm ? 0.5 : 1)), h = e.board ? 0.9 : 0.5; this.light.add(this.q.at(L, e.s, e.d, h).go(c.vs * 0.95, 0, 0).look(S.STAR, (e.board ? 1.3 : 0.55) * size, 0.45, 0.1).tint(1.7, 1, 0.5));
