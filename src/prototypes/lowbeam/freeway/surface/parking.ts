@@ -6,6 +6,7 @@ export const parkingPaint=/* glsl */`
 vec2 parkingMarks(float x,float d,float width,float code,vec2 px,float chip){
   float z=abs(d);
   bool hall=code>9.5;
+  bool park=code>9.125&&code<9.5;
   float offset=hall?${(-workshop.centre).toFixed(3)}:${(-stand.centre).toFixed(3)};
   float bank=1.-smoothstep(37.,109.,z);
   float path=x+mix(2.4,offset,bank);
@@ -55,6 +56,25 @@ vec2 parkingMarks(float x,float d,float width,float code,vec2 px,float chip){
     yellow+=blades*strip(away-1.96,.20,px.x)*strip(d,9.8,px.y);
     if(d< -5. && d> -17.)white+=strip(cell(d+.97*away,3.22),.185+chip,px.y+px.x)
                          *strip(away,.91,px.x)*strip(d+11.,4.67,px.y);
+  }
+  if(park){
+    if(z<36.){
+      float lane=abs(x+18.64);
+      float end=strip(lane-2.87,.064+chip,px.x);
+      float rows=strip(cell(z-6.4,3.2),.062+chip,px.y)*strip(lane,2.92,px.x);
+      white+=rows*strip(z-19.2,12.94,px.y);
+      white+=end*strip(cell(z-6.4,3.2),.32,px.y)*strip(z-19.2,12.94,px.y);
+      // Broken centre line in the two-way aisle, and a walk from the
+      // express space all the way to the apron in front of the shops.
+      white+=strip(x+25.98,.049,px.x)*strip(cell(z,5.),1.36,px.y)*step(7.,z);
+      float crossing=strip(cell(x-.35,.98),.245+chip,px.x)*strip(x+21.3,8.92,px.x);
+      white+=crossing*strip(z-4.39,1.05,px.y);
+      yellow+=strip(x+21.3,9.,px.x)*strip(abs(z-4.39)-1.23,.071,px.y);
+      yellow+=strip(x+30.35,.121,px.x);
+      if(abs(z-27.)<4.)white+=arrow(sign(d)*(x+28.04),d-sign(d)*27.,px);
+      if(abs(z-12.)<4.)white+=arrow(-sign(d)*(x+23.7),-d+sign(d)*12.,px);
+    }
+    if(z>35.&&z<41.)white+=arrow(sign(d)*(x+20.),d-sign(d)*38.,px);
   }
   return vec2(U(white),U(yellow));
 }

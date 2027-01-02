@@ -519,7 +519,7 @@ export class Journey implements Navigation {
       }
     }
     const site=placeSite(this.link.id);
-    const near=site&&Math.abs(this.s-site.s)<25?site:pumps.get(this.link.id);
+    const near=site&&Math.abs(this.s-site.s)<(site.kind==='rest'?38:25)?site:pumps.get(this.link.id);
     const offset=near?this.s-near.s:Infinity;
     const clear=!near||!inParkingBox(near.kind==='garage'||near.kind==='meet',d.x,offset);
     if(clear){

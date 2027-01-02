@@ -1,3 +1,4 @@
+import { plaza } from '../../parking-area/plan.ts';
 import * as T from 'three';
 import { models } from '../../chassis.ts';
 import { allLinks } from '../layout/index.ts';
@@ -96,7 +97,7 @@ export function createWaysides(scene:T.Scene,grain:T.Texture):FreewayLayer{
       const road=allLinks[place.link];
       const mesh=new T.Mesh(kit.make(),material);
       const {f,r,u}=road.frame(place.s);
-      road.at(place.s,-13.635,.16,mesh.position);
+      road.at(place.s,lookout?-13.635:plaza.booth,lookout?.16:.203,mesh.position);
       mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f,u,r));
       mesh.name=d.name+' / '+place.id;mesh.visible=false;
       mesh.updateMatrix();mesh.matrixAutoUpdate=false;

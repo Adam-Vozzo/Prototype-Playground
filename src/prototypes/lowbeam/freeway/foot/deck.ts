@@ -1,3 +1,6 @@
+import {counters} from '../../parking-area/plan.ts';
+import {Promenade,reflect} from '../../parking-area/walk.ts';
+import {allLinks} from '../layout/index.ts';
 import {models,type Car} from '../../chassis.ts';
 import {driverDoors} from '../../cars/door-spec.ts';
 import type {Drive} from '../../drive.ts';
@@ -22,7 +25,7 @@ export function walkSite(d:Drive){
   if(!site)return;
   const offset=Math.abs(site.s-j.s);
   if(enclosed(site))return j.visit.inside&&offset<18.1?site:undefined;
-  if(offset<26&&d.x< -6.46)return site;
+  if(offset<(site.kind==='rest'?37:26)&&d.x< -6.46)return site;
 }
 
 // The point of interest is a piece of the actual freeway building.
@@ -38,13 +41,22 @@ export class Deck {
   site:Roadside;
   vehicles:Vehicle[];
   fixtures:Fixture[];
+  plaza?:Promenade;
   constructor(d:Drive,site:Roadside){
     this.site=site;
     const lot=d.freeway!.parking;
     this.vehicles=[lot.here(d,site),...(site.kind==='garage'?lot.stored:[])];
     this.fixtures=this.vehicles.map(body);
+    if(site.kind==='rest')this.plaza=new Promenade(site,this.fixtures);
+  }
+  ground(p:Point){
+    const peer=p.x>5.7&&this.plaza?.peer;
+    const {link,s}=peer||this.site;
+    const q=peer?reflect(p):p;
+    return {link:allLinks[link],at:s-q.z,x:q.x,height:this.plaza?.floor(p)??0,turn:peer?Math.PI:0};
   }
   resolve(p:Point){
+    if(this.plaza)return this.plaza.resolve(p,this.fixtures);
     for(let k=0;k<5;k++){
       const x=p.x,z=p.z;
       if(enclosed(this.site)){
@@ -107,13 +119,18 @@ export class Deck {
       }
     }
     if(garage)for(const tool of tools)consider(tool.key,tool.title,tool,2.38);
+    if(this.plaza&&!this.plaza.upper.has(p)){
+      const q={x:-36.43,z:0};
+      consider('break',counters[this.site.id%34][1],p.x>5.7?reflect(q):q,3.34);
+    }
     return hit;
   }
   guide(p:Walker,id:Car){
     const v=this.vehicles.find(c=>c.car===id)??this.vehicles[0];
-    const goal=this.exit(v)??place(driverDoors[id].handle,v);
+    const via=this.plaza?.route(p);
+    const goal=via??this.exit(v)??place(driverDoors[id].handle,v);
     const dx=goal.x-p.x,dz=goal.z-p.z;
     const angle=Math.atan2(dx,-dz)-p.yaw;
-    return {angle:Math.atan2(Math.sin(angle),Math.cos(angle)),metres:Math.hypot(dx,dz),name:models[v.car].name};
+    return {angle:Math.atan2(Math.sin(angle),Math.cos(angle)),metres:Math.hypot(dx,dz),name:via?.name??models[v.car].name};
   }
 }

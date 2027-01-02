@@ -1,3 +1,5 @@
+import { counters } from '../../parking-area/plan.ts';
+import type { Roadside } from '../service-sites.ts';
 import { Check, X } from 'lucide';
 import { icon } from '../../../../lib/icon.ts';
 import { models,type Car } from '../../chassis.ts';
@@ -13,15 +15,19 @@ type Action={
   save:()=>void;
 };
 
-export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,a:Action){
+export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadside,a:Action){
   const ui=document.createElement('section');
   ui.className='lb-desk lb-workorder';
-  ui.setAttribute('aria-label','Bay 06 work order');
+  ui.setAttribute('aria-label',site.kind==='rest'?site.name+' counter':'Bay 06 work order');
   ui.hidden=true;
   frame.append(ui);
   const p=drive.profile;
   let page='';
   function list(id:string):Desk{
+    if(id==='break'){
+      const [title,action,text]=counters[site.id%34];
+      return {title,text,items:[{key:'shut',text:action.startsWith('Check')?'Step back':'Thank the night shift',sub:'Return to the car park'}]};
+    }
     if(id==='keys')return {title:'Key locker',text:'Pick a set of keys, then walk to the driver’s door.',
       items:models.map((m,i)=>({key:'find-'+i,text:m.name,sub:m.layout+'   /   '+Math.round(p.condition[i].fuel*100)+'% fuel'}))};
     if(id==='build')return {title:models[p.car].name,text:'Bay 06   /   ¥'+p.cash.toLocaleString('en-US'),
@@ -34,7 +40,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,a:Action){
     frame.focus({preventScroll:true});a.close();
   }
   function back(){
-    if(page&&page!=='build'&&page!=='engine'&&page!=='keys')open('build');
+    if(page&&page!=='break'&&page!=='build'&&page!=='engine'&&page!=='keys')open('build');
     else close();
   }
   const options=()=>Array.from(ui.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
@@ -51,6 +57,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,a:Action){
     ui.hidden=false;page=id;
     const group=list(id);
     ui.innerHTML='<button type="button" class="lb-close" aria-label="Close"></button><small>Hamakaze Motors</small><h2></h2><p></p><div></div><output aria-live="polite"></output>';
+    if(id==='break')ui.querySelector('small')!.textContent=site.name+'   /   P.A.';
     const leave=ui.querySelector('button')!;
     leave.append(icon(X,20));leave.onclick=close;
     ui.querySelector('h2')!.textContent=group.title;
@@ -58,6 +65,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,a:Action){
     const grid=ui.querySelector('div')!;
     const footer=ui.querySelector('output')!;
     footer.textContent=message??'06   /   '+p.plate.replace(/^(..)/,'$1-')+'   ·   '+models[p.car].code.toUpperCase();
+    if(id==='break')footer.textContent='OPEN   /   24 H';
     grid.dataset.chips=String(id==='paint');
     for(const item of group.items){
       const b=document.createElement('button');
@@ -85,7 +93,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,a:Action){
         open(id,item.key,result.message??'Fitted   /   '+item.text);
       };
     }
-    if(id!=='build'&&id!=='engine'&&id!=='keys'){
+    if(id!=='break'&&id!=='build'&&id!=='engine'&&id!=='keys'){
       const menu=document.createElement('button');
       menu.type='button';menu.className='lb-more-work';menu.textContent='‹  All work';menu.onclick=back;
       ui.append(menu);

@@ -57,7 +57,7 @@ export function bayWidth(linkId:number,s:number){
   const site=placeSite(linkId);
   if(!site)return 0;
   const along=s-site.s;
-  return 11.2*smooth(Math.min((along+116)/68,(116-along)/67));
+  return (site.kind==='rest'?36:11.2)*smooth(Math.min((along+116)/68,(116-along)/67));
 }
 export function vergeWidth(linkId:number,s:number){
   return fuelWidth(linkId,s)+bayWidth(linkId,s);

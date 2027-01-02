@@ -1,3 +1,4 @@
+import { parkedCars,refuges,supports } from '../parking-area/plan.ts';
 import { models,type Car } from '../chassis.ts';
 import type { Drive } from '../drive.ts';
 import { clamp } from '../route.ts';
@@ -106,8 +107,16 @@ export class Parking {
   }
   resolve(d:Drive){
     const j=d.freeway!;
-    if(!j.visit.inside)return;
     const site=placeSite(j.link.id);
+    if(site?.kind==='rest'&&d.x< -13&&d.x> -24&&Math.abs(site.s-j.s)<37){
+      const vehicle=body(this.here(d,site));
+      for(const v of parkedCars(site))parkedImpact(d,vehicle,v);
+      for(const v of refuges)parkedImpact(d,vehicle,v);
+      if(Math.abs(vehicle.z)<4)for(const v of supports(site))parkedImpact(d,vehicle,v);
+      j.s=site.s-vehicle.z;
+      return;
+    }
+    if(!j.visit.inside)return;
     if(site?.kind!=='garage')return;
     const vehicle=body(this.here(d,site));
     for(const v of this.stored)parkedImpact(d,vehicle,body(v));

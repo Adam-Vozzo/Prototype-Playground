@@ -41,10 +41,10 @@ function activity(place: Place, best: number) {
         h('span', {}, best > 0 ? 'New best ¥250 · Repeat ¥110' : 'First clean run pays ¥250')),
     ];
     case 'toll': return [icon(Ticket), 'Pass without contact for ¥60'];
-    case 'garage': return [icon(Warehouse), directions('Drive into the left opening', 'Stop inside the garage')];
-    case 'meet': return [icon(CarFront), directions('Drive into the left opening', 'Stop inside to join the meet')];
+    case 'garage': return [icon(Warehouse), directions('Drive into the left opening', 'Get out to choose and tune a car')];
+    case 'meet': return [icon(CarFront), directions('Drive into the left opening', 'Park inside · Get out on foot')];
     case 'vista': return [icon(MountainSnow), 'Park on the left to take a photo'];
-    case 'rest': return [icon(Zap), directions('Park on the left', 'Cool engine · Recharge boost')];
+    case 'rest': return [icon(Zap), directions('Pull in or take a space', place.id % 34 === 10 ? 'Walk over the expressway' : 'Full boost · Walk to the counter')];
     case 'fuel': return [icon(Fuel), directions('Drive onto the left apron', 'Stop at 02 for free service')];
   }
 }

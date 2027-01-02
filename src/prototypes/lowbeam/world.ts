@@ -414,7 +414,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    eye.far=1640;eye.updateProjectionMatrix();eye.updateMatrixWorld(true);
    roof(d,0,eye,state,photo.lens(eye,d,opt.cam),photo);
  }
- function render(d:Drive,dt:number,park=false,inBay=false,best?:Lap,showcase=false,photo?:PhotoCamera,preload=false,rear=false,feet?:{s:number;player:Walker}){
+ function render(d:Drive,dt:number,park=false,inBay=false,best?:Lap,showcase=false,photo?:PhotoCamera,preload=false,rear=false,feet?:{s:number;player:Walker;deck?:import('./freeway/foot/deck.ts').Deck}){
    if(court)court.root.visible=false;
    resize(!!photo);renderer.info.reset();
    // Playback can outlive a garage change. Restore what was actually driven.
@@ -460,10 +460,11 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      park?0:photo?.shutter??(dt>0?opt.motion:0),park?undefined:d.rivalAngles);
    let view=camera;
    if(feet&&d.freeway){
-     const p=feet.player,link=d.freeway.link,at=feet.s-p.z;
-     const f=link.frame(at);
-     link.at(at,p.x,p.eye,walkCamera.position);
-     walkCamera.rotation.set(p.pitch+f.slope*Math.cos(p.yaw),f.yaw-p.yaw,p.roll-f.slope*Math.sin(p.yaw),'YXZ');
+     const p=feet.player;
+     const {link,at,x,height:rise,turn}=feet.deck?.ground(p)??{link:d.freeway.link,at:feet.s-p.z,x:p.x,height:0,turn:0};
+     const f=link.frame(at),yaw=p.yaw+turn;
+     link.at(at,x,p.eye+rise,walkCamera.position);
+     walkCamera.rotation.set(p.pitch+f.slope*Math.cos(yaw),f.yaw-yaw,p.roll-f.slope*Math.sin(yaw),'YXZ');
      walkCamera.aspect=width/height;walkCamera.fov=p.fov;walkCamera.far=3400;
      walkCamera.updateProjectionMatrix();walkCamera.updateMatrixWorld();
      view=walkCamera;chaseBack=0;lastDrive=undefined;

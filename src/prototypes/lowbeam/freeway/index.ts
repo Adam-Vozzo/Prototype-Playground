@@ -1,3 +1,5 @@
+import { preparePlazas,createPlazas } from '../parking-area/index.ts';
+import { layover } from '../parking-area/motors.ts';
 import { streetWalk } from './foot/index.ts';
 import { walkSite } from './foot/deck.ts';
 import * as T from 'three';
@@ -29,7 +31,7 @@ import { Journey } from './journey.ts';
 import { openMap } from './map/index.ts';
 
 export async function prepareFreeway(){
-  await Promise.all([prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),prepareStations(),prepareWorkshop(),prepareOverlook(),prepareWaysides()]);
+  await Promise.all([prepareSurface(),prepareBridges(),prepareCity(),prepareSigns(),prepareGates(),prepareStations(),prepareWorkshop(),prepareOverlook(),prepareWaysides(),preparePlazas()]);
 }
 
 export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T.Texture}){
@@ -49,11 +51,12 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
   const surface=createSurface(scene,grain);
   const layers=[surface,createBridges(scene,grain),createCity(scene,grain),
     createSigns(scene,grain),createGates(scene,grain),createStations(scene,grain),
-    createWorkshop(scene,grain),createOverlook(scene,grain),createWaysides(scene,grain)];
+    createWorkshop(scene,grain),createOverlook(scene,grain),createWaysides(scene,grain),createPlazas(scene,grain)];
   const here=new T.Vector3(),tangent=new T.Vector3(),dummy=new T.Group();
   const weather=createWeather(scene,undefined,true);
   const cars=new WeakMap<TrafficCar,FleetCar>();
-  const traffic=createFleet(scene,192);
+  const traffic=createFleet(scene,224);
+  const addParked=layover();
   const visible:FleetCar[]=[];
 
   function lighting(d:Drive,camera:T.PerspectiveCamera){
@@ -124,7 +127,7 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
       visible.push(item);
     }
     surface.setFleet(visible);
-    traffic.update(visible,d.clock);
+    traffic.update(addParked(visible,camera.position),d.clock);
     weather.update(d,dt,camera,opt,false);
     return level;
   }

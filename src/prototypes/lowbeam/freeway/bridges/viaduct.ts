@@ -55,7 +55,7 @@ function apron(stock: Stock, link: Link, paint: Finish, sites: number[]) {
 
 function apronWebs(stock: Stock, link: Link, paint: Finish, sites: number[], centre: number) {
   const step = 8;
-  for (const fraction of [1, .5]) {
+  for (const fraction of vergeWidth(link.id,centre)>20?[1,.8,.6,.4,.2]:[1,.5]) {
     const offset = (s: number) => -link.half(s) * web - vergeWidth(link.id, s) * fraction;
     function limit(dir: number) {
       let s: number = centre;

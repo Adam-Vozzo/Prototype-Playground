@@ -32,7 +32,7 @@ export function regions() {
     const median=!inside&&!span.indoor&&link.half(mid)>4.79&&
       Math.abs(link.at(mid).y-other.at(backStation(link,mid)).y)<1.25;
     const fence=span.station!==undefined||screen?-1:0;
-    const tile={...span,opening:shared(link.id,mid),centre,radius:.5*(b-a)+(span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,median,endOfFence:true};
+    const tile={...span,opening:shared(link.id,mid),centre,radius:.5*(b-a)+(span.bay&&placeSite(link.id)?.kind==='rest'?44:span.station!==undefined?19:11),distance:0,live:0,slot:-1,inside,fence,median,endOfFence:true};
     if (previousTile?.link===link && previousTile.fence===fence) previousTile.endOfFence=false;
     previousTile=tile;
     const list=bins.get(id);

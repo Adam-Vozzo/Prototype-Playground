@@ -25,8 +25,10 @@ function* build() {
   for(const site of placeSites) {
     const road=allLinks[site.link]
     for(let ds=-120;ds<=120;ds+=6) {
-      const p=road.at(site.s+ds,-9)
-      sites.reserve(p.x,p.z,22,22)
+      const plaza=site.kind==='rest'
+      const p=road.at(site.s+ds,plaza?-21:-9)
+      const size=plaza?54:22
+      sites.reserve(p.x,p.z,size,size)
     }
   }
   // Follow the local left approach on each carriageway, including the

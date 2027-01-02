@@ -38,7 +38,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   frame.tabIndex=-1;
   frame.setAttribute('aria-label','On foot at '+site.name);
   frame.innerHTML='<nav class="lb-left">'+html('phone','Q6')+html('map','Map')+'<b class="lb-name"></b></nav>'+
-    '<nav class="lb-right">'+(garage?html('find','Find car')+html('build','Workshop'):'')+html('low','Crouch')+'</nav>'+
+    '<nav class="lb-right">'+(garage?html('find','Find car')+html('build','Workshop'):deck.plaza?html('find','Find car'):'')+html('low','Crouch')+'</nav>'+
     '<div class="lb-compass"><strong></strong><small></small></div>'+
     '<div class="lb-dot"></div><div class="lb-stick" aria-label="Walk"><span></span></div>'+
     '<button type="button" data-foot="use" class="lb-spot"><kbd></kbd><span></span></button>'+
@@ -60,7 +60,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   let look=-1,move=-1,mx=0,my=0,sx=0,sy=0,pad=drivingPad()?.buttons.map(b=>b.value)??[];
   const held=new Set<string>();
   let boarding:Boarding|undefined,seat:Walker|undefined,parked:Vehicle;
-  const order=workOrder(frame,d,opt,{guide(car){guideCar=car;active=true;},cue:a.cue,save:a.save,close(){lift.lower();clear();}});
+  const order=workOrder(frame,d,opt,site,{guide(car){guideCar=car;active=true;},cue:a.cue,save:a.save,close(){lift.lower();clear();}});
   let target=deck.closest(p);
   function clear(){
     p.stop();held.clear();move=look=-1;sx=sy=0;
@@ -71,7 +71,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     mode=kind;a.input(kind);
     frame.dataset.control=kind;
     stick.hidden=kind!=='touch';
-    hint.textContent=kind==='touch'?'Drag to look   /   Walk up to a door':kind==='pad'?
+    hint.textContent=kind==='touch'?(deck.plaza?'Drag to look   /   Visit the counter':'Drag to look   /   Walk up to a door'):kind==='pad'?
       'Left stick   Walk     /     Right stick   Look     /     A   Use     /     Menu   Q6':
       'WASD   Walk     /     Drag or arrows   Look     /     E   Use     /     Shift   Run     /     Esc   Q6';
     buttonKey.textContent=kind==='pad'?'A':'E';
@@ -218,7 +218,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     target=deck.closest(p,aspect>=1);
     const current=deck.guide(p,guideCar);
     const near=!!target;
-    guide.hidden=near&&!active||current.metres<.72;
+    guide.hidden=near&&!active||current.metres<.72||!!deck.plaza&&!active&&current.metres<6;
     if(!guide.hidden){
       needle.style.transform='rotate('+current.angle+'rad)';
       if(carName.textContent!==current.name)carName.textContent=current.name;

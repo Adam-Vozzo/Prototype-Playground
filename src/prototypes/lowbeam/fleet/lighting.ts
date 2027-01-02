@@ -167,7 +167,8 @@ export function nightMaterial(atlas: THREE.Texture) {
         vec3 eye=normalize(vEye);
         vec3 p=vBody;
         int part=int(vFinish.w+.5);
-        float lamp=vState.x, brake=vState.y;
+        float lamp=vState.x, brake=max(0.,vState.y);
+        bool parked=vState.y<0.;
         float sheen=part==${surface.cluster}?.42:vDetail.z;
         vec2 st=vDetail.xy;
         vec3 base=vFinish.rgb;
@@ -235,13 +236,13 @@ export function nightMaterial(atlas: THREE.Texture) {
         }
         vec3 col=(base*lit+gloss)*ao;
         if(part==${surface.glass}) {
-          float inside=cabin(p,eye,vFinish.rgb,range);
+          float inside=parked?0.:cabin(p,eye,vFinish.rgb,range);
           float shade=(1.-.78*inside)*(.30+.70*ridge(st.y-.48,.61));
           float defrost=ribs(st.y*13.)*.0045*smoothstep(.48,.83,n.z);
           col=vec3(.012,.02,.031)*shade+defrost+gloss*(.41+.84*edge);
           col+=warm*lamp*ridge(r.y-.16,.09)*.041;
         }
-        if(part==${surface.cluster}) {
+        if(!parked&&part==${surface.cluster}) {
           float core=exp2(-3.3*dot(st,st));
           vec3 red=vec3(2.75,.016,.005)+brake*vec3(5.34,.14,.036);
           vec3 amber=vec3(5.6,.88,.034);
@@ -268,6 +269,7 @@ export function nightMaterial(atlas: THREE.Texture) {
             float a=part==${surface.tail}?2.31:.057;
             col=(base*(a+brake*5.34)+vec3(.04,.075,.022)*(filament*min(a,1.)+brake*1.31))*reflectance;
           }
+          if(parked)col=base*(.114+.21*lamp+.12*bevel)*reflectance;
           col+=gloss*.62;
         }
         gl_FragColor=vec4(col,1.);

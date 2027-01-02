@@ -28,6 +28,7 @@ export type FleetCar = {
   signal?: number;
   /** Fraction retained when a trailing vehicle obstructs a chase lens. */
   visibility?: number;
+  parked?: boolean;
 };
 
 // Each flasher relay has a slightly different period. Sample the same
@@ -119,7 +120,7 @@ export function createFleet(scene:THREE.Scene,capacity:number) {
       }
       wheel.angle=(wheel.angle+(seconds-wheel.last)*car.speed/shape.radius)%(2*Math.PI);
       wheel.last=seconds;
-      traffic.setXYZW(index,car.light,car.brake,car.speed,wheel.angle);
+      traffic.setXYZW(index,car.light,car.parked?-1:car.brake,car.speed,wheel.angle);
       contact.setMatrixAt(count,car.matrix);
       footprint.setXYZW(count,car.kind===5?1.18:shape.w,lengthOf(shape)/2,shape.axles[0],shape.axles[1]);
       count++;

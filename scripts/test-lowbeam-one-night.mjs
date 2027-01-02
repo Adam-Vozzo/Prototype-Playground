@@ -279,3 +279,71 @@ test('steady throttle takes the centre aisle past the parked cars and out of eit
     assert.equal(d.impacts,0);near(d.damage,0);
   }
 });
+
+import {placeSites} from '../src/prototypes/lowbeam/freeway/service-sites.ts';
+import {parkedCars,parkingOffset,plaza,parkedInRow} from '../src/prototypes/lowbeam/parking-area/plan.ts';
+import {reflect} from '../src/prototypes/lowbeam/parking-area/walk.ts';
+const parks=placeSites.filter(t=>t.kind==='rest');
+test('a real parking space at every rest area, crosswise on both sides and facing either way',()=>{
+  assert.equal(parks.length,10);
+  for(const site of parks){
+    const row=parkedCars(site);
+    assert.ok(row.length>=3&&row.length<14);
+    for(const side of [-1,1])for(const reverse of [1,-1])for(const i of [1,5]){
+      const z=parkingOffset(i*side),x=plaza.row;
+      assert.ok(!row.some(v=>v.slot===i*side));
+      const d=drive(site.link,site.s-z,x),j=d.freeway;
+      d.charge=.05;d.yaw=reverse*Math.PI/2;d.heat=.081;
+      for(let n=0;n<54;n++)d.step({...idle(),hand:true});
+      assert.equal(d.impacts,0);
+      assert.ok(parkedInRow(d.x,site.s-j.s,d.yaw));
+      assert.ok(j.visit.stopped&&j.stamps[site.id]);near(d.charge,1);
+      assert.equal(walkSite(d),site);
+      const lot=new Deck(d,site),p=lot.spawn(),v=lot.vehicles[0];
+      const point=place(driverDoors[d.car].handle,v);
+      p.yaw=Math.atan2(point.x-p.x,p.z-point.z);
+      assert.equal(lot.closest(p)?.key,'drive',site.name+' space '+side*i+' '+reverse);
+    }
+    const blocked=row[0],d=drive(site.link,site.s-blocked.z,blocked.x-2.1);
+    const j=d.freeway;d.yaw=Math.PI/2;
+    j.parking.resolve(d);
+    assert.ok(Math.abs(d.x-blocked.x)>2.1||Math.abs(j.s-site.s+blocked.z)>.2);
+  }
+});
+
+test('climb, cross and descend Tern Point on foot in either direction without moving the car',()=>{
+  const x=plaza.stairs;
+  for(const site of parks.filter(p=>p.name==='Tern Point')){
+    const d=drive(site.link,site.s,-9.2),lot=new Deck(d,site),p=lot.spawn(),j=d.freeway;
+    const pose=()=>{
+      const {link,at,x,height}=lot.ground(p);
+      return link.at(at,x,height);
+    };
+    function go(x,z){
+      const a=Math.hypot(x-p.x,z-p.z),n=Math.ceil(a/.055);
+      const startX=p.x,startZ=p.z;
+      for(let i=1;i<=n;i++){
+        const before=pose();
+        p.x=startX+(x-startX)*i/n;p.z=startZ+(z-startZ)*i/n;
+        assert.ok(lot.resolve(p));
+        assert.ok(pose().distanceTo(before)<.091,'foot continuity at '+[p.x,p.z]);
+      }
+      near(p.x,x);near(p.z,z);
+    }
+    // Walk the marked zebra from the short-stay space. The round trip
+    // also exercises both walls of the raised gallery and both tills.
+    Object.assign(p,{x:-12.1,z:4.39});
+    go(-24,4.39);go(-28,16.4);go(x,16.4);go(x,0);
+    near(lot.ground(p).height,plaza.top);
+    go(2,0);go(11.4-x,0);go(11.4-x,-16.4);
+    near(lot.ground(p).height,.16);
+    go(11.4+34.66,-16.4);go(11.4+34.66,0);
+    p.yaw=Math.PI*.5;
+    assert.equal(lot.closest(p)?.key,'break');
+    go(11.4+34.66,-16.4);go(reflect({x,z:0}).x,-16.4);go(11.4-x,0);
+    go(x,0);go(x,16.4);go(-34.66,16.4);go(-34.66,0);
+    p.yaw=-Math.PI*.5;
+    assert.equal(lot.closest(p)?.key,'break');
+    near(d.x,-9.2);near(j.s,site.s);
+  }
+});

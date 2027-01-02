@@ -42,6 +42,7 @@ export function paving(slots:number,field:Field) {
     const {link,a,b,steps,station,bay,opening}=span, {entry,exit,runs}=plan(link);
     const bore=span.indoor?runs.find(t=>t.indoor&&a>=t.start&&b<=t.end):undefined;
     const place=bay?placeSite(link.id):undefined;
+    const plaza=place?.kind==='rest';
     const roof=place?.kind==='garage'||place?.kind==='meet';
     const first=(a+b)*.5<link.length*.5;
     const side=first?entry:exit;
@@ -94,7 +95,7 @@ export function paving(slots:number,field:Field) {
         for (const u of bay?roofColumns:apronColumns) {
           const x=-half-u*extra;
           p.copy(f.p).addScaledVector(f.r,x);
-          write(f,p,s,x,half+extra,s-station,roof?10:bay?9:7,cover,x);
+          write(f,p,s,x,half+extra,s-station,roof?10:plaza?9.25:bay?9:7,cover,x);
         }
       } else if (mate && side===1) {
         // Join exact surveyed edges. Mirroring a planar wedge here leaves

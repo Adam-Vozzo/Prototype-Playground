@@ -294,6 +294,14 @@ void main(){
     rgb+=vec3(1.,.023,.006)*glow*(.38+.67*damp)*(1.-.34*line);
   }
   rgb*=1.-.47*bank;
+  if(code>9.125&&code<9.5&&x< -12.){
+    float stepLine=abs(x+30.45);
+    float rim=1.-smoothstep(.02,.38,stepLine);
+    vec2 lightDist=vec2(x+32.,abs(d)-5.);
+    float warm=exp(-dot(lightDist,lightDist)*.046);
+    rgb*=(1.-rim*.69)*(1.-.41*step(30.45,-x));
+    rgb+=vec3(.097,.05,.013)*warm*(.7+.36*fine.r);
+  }
   if(hall>.001){
     // Pools under the two fluorescent strips break up towards the tool
     // cabinets and skirting. The narrow warm splash is the workbench.
