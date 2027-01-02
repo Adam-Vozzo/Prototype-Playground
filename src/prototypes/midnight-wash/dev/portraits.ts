@@ -7,7 +7,7 @@ import { applyMood, shared } from '../paint/materials';
 import { Night } from '../paint/mood';
 import { Painter } from '../paint/painter';
 import { RIVALS } from '../run/rivals';
-import { asLight, CARS, wears } from '../run/cars';
+import { CARS, racesIn, wears } from '../run/cars';
 
 /**
  * The cars on their own, with nothing round them, for the menus (ui/portraits.ts). Only scripts/midnight-wash/portraits.mjs loads this.
@@ -22,7 +22,7 @@ export interface View { /** Picture, in CSS pixels. */ width: number; height: nu
 export const bodies = (): string[] => [...new Set(everyone().map((l) => styleOf(l.look.who, l.look.id).body))];
 export const everyone = (): { name: string; look: CarLook }[] => [
   ...CARS.flatMap((c) => c.paints.map((_, i) => ({ name: `${c.id}-${i}`, look: wears(c.id, i) }))),
-  ...RIVALS.map((r) => ({ name: `rival-${r.id}`, look: { id: r.car, paint: asLight(r.paint), crew: r.crew, who: r.id } })),
+  ...RIVALS.map((r) => ({ name: `rival-${r.id}`, look: racesIn(r) })),
 ];
 
 const swap = (src: string, was: string, now: string): string => { if (src.split(was).length !== 2) throw new Error(`painter.ts has changed: looked for "${was}"`); return src.replace(was, now); };

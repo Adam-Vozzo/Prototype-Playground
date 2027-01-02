@@ -436,11 +436,12 @@ void main() {
   // What a shiny side sees: a dark road, a hard horizon, the sky.
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.55, r.y)), ground = uAmbDown * 0.22; float hor = cut(r.y, 0.02);
   if (part == 0) {
-    c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
-    c += uLamp * blob * (0.4 + 0.5 * vTint);
+    vec3 shine = mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white) + uLamp * blob * (0.4 + 0.5 * vTint);
 #ifdef ART
+    shine *= 1.0 - 0.62 * art.a; // painted, not polished: a bonnet full of sky and street lamps would bleach what's on it
     float most = max(art.r, max(art.g, art.b)), lit = uArtMore.y * art.a * smoothstep(uArtMore.z - 0.03, uArtMore.z, most + 0.001); glow = art.rgb * lit; bleed = 0.25 * lit * smoothstep(0.1, 0.5, most); // z: only what's at least this bright shines
 #endif
+    c += shine;
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
     c = mix(uAmbUp * vec3(0.16, 0.18, 0.22), sky * 0.55 + uAmbUp * 0.1, hor * (0.35 + 0.4 * cut(graze, 0.55))) * (1.0 + 0.3 * slash);

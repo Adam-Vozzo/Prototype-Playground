@@ -38,7 +38,7 @@ export class Hero implements CarModel {
   private lean = 0; private yaw = 0; private nod = 0; private look = 0; private glance = 5; private swingX = 0; private swingZ = 0; private swingXV = 0; private swingZV = 0; private hairX = 0; private hairZ = 0;
 
   constructor(look: CarLook) {
-    const its = styleOf(look.who, look.id), st = info(its.body) ? its : { ...its, body: 'hachi' }, l = { ...st.look, ...look, parts: [...(look.livery ? [] : st.look.parts ?? []), ...(look.parts ?? [])] }, i = this.i = info(st.body)!;
+    const its = styleOf(look.who, look.id), st = info(its.body) ? its : { ...its, body: 'hachi' }, l = { ...st.look, ...look, parts: [...(look.livery && !look.who ? [] : st.look.parts ?? []), ...(look.parts ?? [])] }, i = this.i = info(st.body)!;
     const col = { ...st.colours, paint: l.paint, paint2: l.paint2 ?? l.paint, ...(l.rims && { rim: l.rims, rim2: l.rims, gold: l.rims, paint2w: l.rims }), ...(l.stripe && { stripe: l.stripe }) };
     if (l.parts.includes('cut')) this.low = -0.028; // cut springs
     const own = (g: THREE.BufferGeometry): THREE.BufferGeometry => { this.made.push(g); return g; };
@@ -51,7 +51,7 @@ export class Hero implements CarModel {
     this.mat.defines.LIMBS = mine ? Bone.Count : Bone.Cat; this.mat.uniforms.uBones = { value: this.bones }; this.mat.uniforms.uBash = { value: this.bash.set(-i.size[0] / 2 - (i.lantern ? 0.17 : 0), i.tail[1]! - 0.06, i.tail[2]! + 0.02, 0) };
     const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who], ...(parts.includes('gloves') && { hand: [0.88, 0.88, 0.85] as const }) } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid); this.lens = findLamps(solid.geometry, this.bash); if (parts.includes('scarf') && i.scarf) { this.scarf = new Scarf(this.mat, i.scarf, solid.geometry); this.body.add(this.scarf.mesh); }
     const glass = new THREE.Mesh(own(geometry(st.body, ['glass'], col)), this.gmat); glass.renderOrder = 5; this.body.add(glass);
-    if (l.livery) { this.art = new Livery(l.livery, i, solid.geometry, glass.geometry, l.paint ?? [0.8, 0.8, 0.8]); this.mat.defines.ART = 1; Object.assign(this.mat.uniforms, this.art.uniforms); }
+    if (l.livery) { this.art = new Livery(l.livery, i, solid.geometry, glass.geometry, l.paint ?? [0.8, 0.8, 0.8], look.later); this.mat.defines.ART = 1; Object.assign(this.mat.uniforms, this.art.uniforms); }
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(16), 4);
     const paint = new THREE.InstancedBufferAttribute(new Float32Array(16).fill(-1), 4); this.wmat.defines.WHEEL = 1;
     const wheels = (n: string): THREE.InstancedMesh => { const g = own(geometry(st.body, [n], col)); g.setAttribute('iAt', this.at); g.setAttribute('iPaint', paint); const m = new THREE.InstancedMesh(g, this.wmat, 4); m.frustumCulled = false; this.root.add(m); return m; };
