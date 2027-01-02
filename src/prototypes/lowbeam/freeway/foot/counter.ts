@@ -12,6 +12,7 @@ const drinks={
   tea:{name:'Hojicha',price:240},
 };
 export type Drink=keyof typeof drinks;
+export type Gesture='smoke'|'drink';
 const cigarettePrice=30;
 export const burnTime=105; // Seconds on the same clock as the walking camera.
 const tips:Record<number,number>={3:5,6:10,10:teaHouse.id,14:15,20:11};
@@ -23,6 +24,29 @@ export class Counter{
   held?:Drink;
   servedAt=0;
   litAt?:number;
+  private gesture?:Gesture;
+  private started=0;
+  // Use the walk clock for both hands. It stops while the Q6 is open.
+  // A press during the handoff is held until the item clears the counter.
+  active(clock:number){
+    if(this.gesture==='smoke'&&this.smoking(clock)&&clock<this.started+2.42)return 'smoke';
+    if(this.gesture==='drink'&&this.held&&clock<this.started+1.91)return 'drink';
+  }
+  elapsed(item:Gesture,clock:number){
+    return this.active(clock)===item?Math.max(0,clock-this.started):0;
+  }
+  use(item:Gesture,clock:number){
+    if(this.active(clock))return false;
+    if(item==='drink'){
+      if(!this.held)return false;
+      this.started=Math.max(clock,this.servedAt+(this.held==='tea'?1.04:.75));
+    }else{
+      if(!this.smoking(clock)||clock>this.litAt!+burnTime-2.42)return false;
+      this.started=Math.max(clock,this.litAt!+.49);
+    }
+    this.gesture=item;
+    return true;
+  }
   constructor(site:Roadside){
     this.house=site.id===teaHouse.id;
     this.district=site.id%places.length;
@@ -80,6 +104,7 @@ export class Counter{
   }
   stubOut(){
     this.litAt=undefined;
+    if(this.gesture==='smoke')this.gesture=undefined;
   }
   navigate(d:Drive){
     const next=this.destination(d);

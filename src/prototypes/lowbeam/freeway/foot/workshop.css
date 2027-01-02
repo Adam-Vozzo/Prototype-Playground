@@ -41,6 +41,34 @@
 .lb-deckwalk[data-control=keys] .lb-spot,.lb-deckwalk[data-control=pad] .lb-spot{bottom:max(10cqh,56px);left:50%;right:auto;transform:translateX(-50%)}
 .lb-deckwalk[data-control=keys] .lb-spot kbd,.lb-deckwalk[data-control=pad] .lb-spot kbd{display:inline-block}
 .lb-deckwalk :is(.lb-spot,.lb-compass,.lb-stick,.lb-workorder)[hidden],.lb-game .lb-deckwalk[hidden]{display:none}
+.lb-deckwalk .lb-hand-actions{
+  position:absolute;left:50%;bottom:max(10cqh,56px);transform:translateX(-50%);
+  display:grid;grid-template-columns:1fr clamp(220px,22cqw,390px) 1fr;align-items:center;
+  pointer-events:none;z-index:1
+}
+.lb-hand-actions [data-foot=drink]{grid-column:3}
+.lb-hand-actions [data-foot=smoke]{grid-column:1}
+.lb-deckwalk .lb-hand-actions button{
+  pointer-events:auto;min-width:8em;justify-content:start;
+  background:linear-gradient(#192529f2,#0b1418f2);border:1px solid #b5d1d361;box-shadow:0 2px 8px #0007;
+  color:#fff7dc;padding:6px 13px 6px 8px;gap:.64em;border-radius:6px;font-size:clamp(16px,1.04cqw,22px)
+}
+.lb-hand-actions kbd{
+  font:inherit;font-size:.89em;color:#f4e5bc;min-width:2em;padding:4px;border-radius:4px;
+  border:1px solid #c2d4cd70;box-shadow:0 2px #050a0c;background:#ffffff0f;text-shadow:none
+}
+.lb-deckwalk .lb-hand-actions button:is(:hover,:focus-visible){color:#c2ffe0;border-color:#bbffdeba}
+.lb-hand-actions[data-using] button{opacity:.26}
+.lb-deckwalk:has(.lb-hand-actions[data-using]) :is(.lb-spot,.lb-footnote){opacity:.18}
+.lb-deckwalk:has(.lb-hand-actions[data-using]) .lb-spot:is(:focus-visible,:hover){opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .lb-deckwalk :is(.lb-hand-actions button,.lb-spot,.lb-footnote){transition:opacity .17s}
+}
+.lb-hand-actions[data-using=smoke] [data-foot=smoke],.lb-hand-actions[data-using=drink] [data-foot=drink]{opacity:.49}
+.lb-hand-actions[data-using=smoke] [data-foot=smoke] kbd,.lb-hand-actions[data-using=drink] [data-foot=drink] kbd{background:#b1f1cf;color:#0a2321}
+.lb-deckwalk:is([data-desk],[data-optics],[data-seat]) .lb-hand-actions,.lb-deckwalk .lb-hand-actions [hidden],.lb-deckwalk[data-control=touch] .lb-hand-actions kbd{display:none}
+.lb-deckwalk[data-control=touch] .lb-hand-actions{grid-template-columns:auto 8px auto;bottom:auto;top:22cqh}
+.lb-deckwalk[data-control=touch] .lb-hand-actions button{min-width:82px;justify-content:center;padding:6px 11px}
 .lb-deckwalk .lb-footnote{font-weight:700;text-shadow:0 1px 3px #000,0 1px 8px #000}
 .lb-deckwalk[data-control=touch] .lb-footnote{bottom:max(10px,env(safe-area-inset-bottom))}
 .lb-deckwalk .lb-stick{bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px))}

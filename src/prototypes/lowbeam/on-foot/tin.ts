@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {charcoal,hide,leather,suede,type Section} from './leather.ts';
 
 // Whole sections of the environment share one material. Part 1 is printed
 // aluminium, 2 is metal, 3 is wool, 4 is the suede palm and 5 is the rack.
@@ -37,7 +38,7 @@ export class Press {
 const barrel=(r:number,b:number,h:number,y:number,seg=36)=>new T.CylinderGeometry(r,b,h,seg,1,true,-Math.PI,tau).translate(0,y,0);
 const halo=(r:number,h:number,w=.001)=>new T.TorusGeometry(r,w,6,40).rotateX(Math.PI/2).translate(0,h,0);
 
-export function tin(index:number){
+export function tin(index:number,open=false){
  const press=new Press();
  const h=canHeight[index];
  const r=.0334;
@@ -51,9 +52,13 @@ export function tin(index:number){
  press.add(halo(.024,h-.0032,.00085),2,0xd2d7dd);
  const recess=(x:number,z:number,y:number,w:number,d:number,c:number)=>
    press.add(new T.SphereGeometry(1,16,8).scale(w,.0006,d).translate(x,y,z),2,c);
- recess(0,-.012,h-.0031,.0117,.007,0x535456);
- recess(0,-.012,h-.0028,.0108,.0062,0x8a9095);
- press.add(new T.TorusGeometry(.0079,.00175,7,24).rotateX(Math.PI/2).scale(.81,.46,1.08).translate(0,h-.0017,.0079),2,0xeae8da);
+ // The drinking aperture faces the wearer. Unopened cans stay sealed
+ // in the rack and on the workshop delivery run.
+ const lip=open?.012:-.012;
+ recess(0,lip,h-.0031,.0117,.007,0x535456);
+ recess(0,lip,h-.0028,.0108,.0062,open?0x1d1712:0x8a9095);
+ press.add(new T.TorusGeometry(.0079,.00175,7,24).rotateX(Math.PI/2).scale(.81,.46,1.08)
+   .translate(0,h-.0017,open?-.0079:.0079),2,0xeae8da);
  recess(0,-.0009,h-.002,.0069,.0049,silver);recess(0,-.001,h-.0015,.0027,.0026,0x606161);
  recess(0,-.001,h-.0011,.00193,.00191,0xdbd9d6);
  return press.finish();
@@ -88,57 +93,39 @@ export function shelf(){
  return rail.finish();
 }
 
-// A gloved right hand. Each finger has a taper, folded knuckle pads and
-// a darker palm. The thumb crosses the near side of the cylinder.
+// Right hand. Fingers leave the far side of the palm in a staggered arc
+// and turn around a 67 mm vessel. The opposed thumb rests on the near wall.
 export function glove(){
  const hand=new Press();
- function finger(points:Point[],radius:number,colour:number){
-   const rail=new T.CatmullRomCurve3(points.map(pt=>new T.Vector3(...pt)));
-   const tube=new T.TubeGeometry(rail,12,radius,10,false);
-   const vertices=tube.getAttribute('position');
-   const point=new T.Vector3(),v=new T.Vector3();
-   for(let j=0;j<=12;j++){
-     const u=j/12;rail.getPointAt(u,point);
-     const scale=(1-.197*u)*(1-.073*Math.sin(u*Math.PI*3)**12);
-     for(let i=0;i<11;i++){
-       const k=j*11+i;
-       v.fromBufferAttribute(vertices,k).sub(point).multiplyScalar(scale).add(point);
-       vertices.setXYZ(k,v.x,v.y,v.z);
-     }
-   }
-   tube.computeVertexNormals();hand.add(tube,4,colour);
-   hand.add(new T.SphereGeometry(radius*.809,10,8).translate(...points[points.length-1]),4,colour);
- }
- const scuff=0x424142,grip=0x242729;
+ const {shape,cuff}=leather(hand,.001,4,3);
+ const up:Point=[-.13,1,.09];
+ shape([[87,7,64,30,20],[80,12,49,31.7,21],[71,17,39,34,23],[62,25,26,38,24],
+   [56,30,12,40.5,21],[53,38,1,43,17.8],[49,41,-12,44,15],
+   [42,43,-23,43,14],[35,44,-29,42,13.8],[29,44,-33,39,12],[21,44,-37,33,7]],charcoal,up,3,24);
+ // The thumb mound is a continuation of the palm at the web. The
+ // flexion crease sits behind the end joint, away from the can label.
+ shape([[78,15,46,14,13],[65,26,36,19,17],[55,34,31,20,16],
+   [47,42,32,19,14],[39,48,35,15,13],[33,50,36,14,12.4],
+   [26,52,38.5,12.7,11.7],[22,52,39.9,12.5,11.5],[19,52,40.8,11.9,10.8],
+   [16,51,41.7,12.1,11.5],[6,47,43.6,11.2,10.8],[-1,44,44,10.2,10],
+   [-5,42,43.6,8.1,8.8],[-8,41,43,5.4,6.4],[-10,40.5,42.8,1.5,2]],hide,[0,1,0],4,20);
+ shape([[17,51,52.4,5,.63],[14,50,52.9,7.7,1.1],[7,47.3,54,7.7,1],
+   [1,44.7,53.1,6.5,.83],[-2,43.6,52.3,3,.48]],suede,[0,1,0]);
  for(let i=0;i<4;i++){
-   const y=.070-i*.0204;
-   const end=i===3?.028:i===2?.031:.037;
-   finger([[.052,y+.002,.002],[.039,y,-.027],[.008,y,-.043],[-.025,y,-.036],[-.042,y+.002,-.009],[-end,y+.003,.016-i*.002]],.0117-.00056*i,i===3?0x363332:scuff);
+   const y=[72,51.6,31.2,13.4][i],end=[186,194,181,160][i],r=[10.8,11,10.1,9.2][i];
+   const start=32+i*3.5,rows:Section[]=[];
+   // The outside seams ease into two narrow bands at the knuckle folds.
+   const joints=[[0,.58],[.047,.933],[.104,.987],[.155,1.035],[.24,1],[.35,.99],[.382,.93],[.42,1.04],
+     [.49,.99],[.59,.961],[.68,.923],[.706,.88],[.739,.963],[.82,.963],[.9,.91],
+     [.938,.836],[.97,.639],[.993,.36],[1,.065]];
+   for(const [t,w] of joints){
+     const a=-(start+(end-start)*t)*Math.PI/180;
+     const radius=33.13+r*(1.045-.159*t)+.87*Math.sin(t*Math.PI*2.5)**2;
+     const bend=(i*1.75-2.5)*t+1.85*Math.sin(t*Math.PI*2)-i*.65;
+     rows.push([radius*Math.cos(a),y+bend,radius*Math.sin(a),w*r*.972,w*r]);
+   }
+   shape(rows,i===3?charcoal:hide,[0,1,0]);
  }
- const oval=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,a:number,part=4)=>{
-   hand.add(new T.SphereGeometry(1,22,16).scale(w,h,d).rotateZ(a).translate(x,y,z),part,c);
- };
- oval(.058,.038,.008,.028,.059,.041,grip,.22);
- oval(.058,.062,.033,.024,.033,.025,0x3d3836,.32);
- oval(.077,.044,.011,.013,.04,.032,0x44464a,.12);
- finger([[.058,.042,.034],[.04,.047,.042],[.029,.043,.041],[.018,.039,.044],[.005,.031,.043]],.0139,scuff);
- oval(.010,.035,.053,.013,.008,.0033,0x252830,.61);
- oval(.055,.05,.052,.014,.02,.004,0x262a2f,.12);
- oval(.059,.058,.056,.006,.012,.002,0x7e704c,.24);
- for(let i=0;i<8;i++)oval(.003+i*.0054,.022+Math.sin(i*.281)*.011,.050-Math.abs(i-3)*.0017,.00168,.00064,.00065,0xa69c8b,.4-i*.052,3);
- // Lower arm runs toward the right edge of the frame.
- const cuff=(r:number,l:number,slide:number,col:number)=>{
-   const dir=new T.Vector3(.398,-.86,.321).normalize();
-   const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir);
-   const v=dir.clone().multiplyScalar(slide).add(new T.Vector3(.064,.012,.018));
-   hand.add(new T.CylinderGeometry(r,r*.98,l,28).applyQuaternion(q).translate(v.x,v.y,v.z),3,col);
- };
- cuff(.046,.056,.028,0x282b31);
- cuff(.047,.013,.019,0x756f61);
- cuff(.0474,.003,.017,0xcbb67d);
- cuff(.054,.017,.048,0x212526);
- cuff(.062,.184,.147,0x30383f);
- cuff(.063,.007,.078,0xaab8a7);
- cuff(.0635,.003,.088,0xcc6e2c);
+ cuff([78,13,49],[.41,-.38,.83],[.14,.963,.224]);
  return hand.finish();
 }

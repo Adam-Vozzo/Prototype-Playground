@@ -94,3 +94,40 @@ test('an unaffordable cigarette or a directions-only counter cannot charge cash'
   assert.equal(counter.litAt,undefined);
   assert.equal(profile.cash,29);
 });
+
+test('a sip and a draw share the walk clock and never charge or overlap',()=>{
+  for(const link of [17,71,teaHouse.link]){
+    const {counter,d,profile}=visit(link,540);
+    assert.equal(counter.use('drink',0),false);
+    assert.equal(counter.use('smoke',0),false);
+    assert.ok(counter.serve(d));
+    assert.ok(counter.light(d));
+    const cash=profile.cash;
+    assert.ok(counter.use('drink',0));
+    assert.equal(counter.elapsed('drink',.5),0); // cup still rising
+    assert.equal(counter.active(.5),'drink');
+    assert.equal(counter.use('drink',1.4),false);
+    assert.equal(counter.use('smoke',1.6),false);
+    assert.equal(counter.elapsed('smoke',1.61),0);
+    const sip=counter.elapsed('drink',1.81);
+    assert.ok(sip>0);
+    assert.equal(counter.elapsed('drink',1.81),sip);
+    assert.equal(counter.active(3),undefined);
+    assert.ok(counter.use('smoke',3));
+    assert.equal(counter.active(4.55),'smoke');
+    assert.equal(counter.use('drink',4.55),false);
+    assert.equal(counter.active(5.6),undefined);
+    assert.ok(counter.use('smoke',6));
+    counter.stubOut();
+    assert.equal(counter.active(6.6),undefined);
+    assert.equal(counter.use('smoke',7),false);
+    assert.ok(counter.use('drink',7));
+    assert.equal(profile.cash,cash);
+    d.clock=9;
+    assert.ok(counter.light(d));
+    assert.equal(counter.active(9),undefined);
+    assert.equal(counter.use('smoke',d.clock+burnTime-.01),false);
+    assert.equal(counter.use('smoke',d.clock+burnTime),false);
+    assert.ok(counter.use('drink',d.clock+burnTime));
+  }
+});
