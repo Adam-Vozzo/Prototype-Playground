@@ -66,7 +66,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   };
   const apply = (): void => {
     const S = game.save.set;
-    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
+    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = ui.calm = calm.matches; game.films = !calm.matches && !qa; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
   const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);
@@ -122,7 +122,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const tick = (dt: number): void => {
     const i = input.poll(dt), driving = game.phase === 'drive' && !game.paused;
     game.step(dt, i); input.done();
-    if (driving) sound.drive(game.sim, dt, game.run.car);
+    if (driving) sound.drive(game.sim, dt, game.run.car); else if (view.rolling) sound.lot(game.sim, view.rolling, dt, game.run.car, view.click);
     ui.hud(dt); drift += dt;
     view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack); if (driving) mark();
   };

@@ -23,7 +23,7 @@ export class Cat {
   constructor(private bones: THREE.Matrix4[], private first: number, private spots: readonly [readonly number[], readonly number[]]) { this.pose(null, 0, 0, 0); }
 
   /** `ax`, `ay`: how hard the car pulls it about. */
-  pose(at: CatSpot | null, dt: number, ax: number, ay: number, over = false): void {
+  pose(at: CatSpot | null, dt: number, ax: number, ay: number, over = false, hop = 1): void {
     const b = (n: B): THREE.Matrix4 => this.bones[this.first + n]!;
     if (!at) { for (let n = 0; n < CAT_BONES; n++) this.bones[this.first + n]!.makeScale(0, 0, 0); return; }
     this.over += ((over ? 1 : 0) - this.over) * (1 - Math.exp(-11 * dt)); const up = at === 'bonnet', t = (this.t += dt), [x, y, z, w] = this.spots[up ? 0 : 1] as [number, number, number, number], looks = LOOKS[at], ease = (r: number): number => 1 - Math.exp(-r * dt);
@@ -33,6 +33,8 @@ export class Cat {
     if ((this.wait -= dt) < 0) { const n = Math.abs(Math.sin(t * 12.9898) * 43758.5453) % 1; this.shut = n < 0.3 ? 0.9 : 0.13; this.wait = this.shut + 1.6 + n * 3.2; }
     this.shut -= dt;
     turned(root, x + (up ? 0 : 0.37 * this.over), y + (up ? 0 : 0.11 * Math.sin(Math.PI * this.over)), z, up ? w : 0, up ? -0.62 : Math.PI - x * 0.5, up ? 0 : this.lean * 0.5, up ? 1 : w);
+    // Up from beside the front wheel, stretched out on the way; `hop` is how far it's got.
+    if (up && hop < 1) { const u = hop, j = 1 - u; turned(root, x - (x + 1.02) * j, 0.12 + (y - 0.12) * u + 1.5 * u * j, z + 0.25 * j, -0.5 * (1 - 2 * u) * Math.min(1, 4 * u), -0.62 - 1.1 * j, 0, 1, 1 + 0.5 * u * j); }
     const breath = 1 + 0.018 * Math.sin(t * 2.3), neck = up ? NECK : LOW;
     turned(M, 0, 0, 0, 0, 0, 0, 1, breath); b(up ? B.Sit : B.Loaf).multiplyMatrices(root, M); b(up ? B.Loaf : B.Sit).makeScale(0, 0, 0);
     b(B.Head).multiplyMatrices(root, turned(M, 0, neck[0] * breath, neck[1], this.nod - (up ? 0 : Math.max(-0.12, Math.min(0.12, ax * 0.01))), this.yaw, this.lean * 0.6 + Math.sin(t * 0.7) * 0.03));
