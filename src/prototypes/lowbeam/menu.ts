@@ -1,3 +1,4 @@
+import { nightTime } from './night-time.ts';
 import { bindPhone, launcher, phone } from './identity/handset.ts';
 import dawn from './identity/dawn.svg?url';
 import air from './identity/air.svg?url';
@@ -59,7 +60,7 @@ export function renderMenu(ui:HTMLElement,state:State) {
     break;
   }
   case 'home':{
-    ui.innerHTML=phone(page,launcher(p));
+    ui.innerHTML=phone(page,launcher(p),nightTime(d.clock));
     break;
   }
   case 'pass':{
@@ -69,7 +70,7 @@ export function renderMenu(ui:HTMLElement,state:State) {
   }
   case 'pause':{
     title='Paused';
-    intro=d.road.district(d.s)+'  /  '+sec(d.time);
+    intro=d.road.district(d.s)+'  /  '+(freeway&&!d.freeway?.sprint?'Free roam':sec(d.freeway?.sprint?d.time-d.freeway.sprint.start:d.time));
     body=`${action('resume','Resume','play','lb-go')}
       ${freeway?action('map','Map','map'):''}
       ${d.mode==='cruise'?action('bank','Bank '+money(d.earned),'flag'):action('restart','Restart'+(d.fee?' · keep stake':''),'again')}
@@ -92,6 +93,7 @@ export function renderMenu(ui:HTMLElement,state:State) {
        <div>${presets(p).map(i=>`<button data-act="station-${i}" aria-pressed="${opt.station===i}"><small>P${i+1}</small>${stations[i]}</button>`).join('')}</div>
       </div>
       <h3>Picture <span class="lb-resolution" data-display></span></h3>
+      ${chooser('UI size','uiScale',['Small','Normal','Large'],opt.uiScale)}
       ${chooser('Graphics','quality',['Fast','High','Ultra'],opt.quality)}
       ${field('motion','Motion',opt.motion)}${field('bloom','Bloom',opt.bloom,0,1.65)}
       ${field('retro','Tape texture',opt.retro)}${field('wet','Wet roads',opt.wet)}
@@ -198,7 +200,7 @@ export function renderMenu(ui:HTMLElement,state:State) {
       <h2>${title}</h2>
     </header>
     <div class="lb-rows">${body}</div>
-   </section>`);
+   </section>`,nightTime(d.clock));
  }
  if(page!=='drive'&&page!=='replay')bindPhone(ui);
  if(!ui.hasAttribute('data-enter')&&prior){

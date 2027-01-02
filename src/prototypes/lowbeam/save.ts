@@ -93,6 +93,7 @@ export function load(){
        if(typeof val==='number'&&Number.isFinite(val))opt[k]=clamp(val,k==='exposure'?.35:0,k==='exposure'?1.65:k==='bloom'?1.65:1);
      }
      if(typeof prefs.response==='number'&&Number.isFinite(prefs.response))opt.response=clamp(prefs.response,.5,1.6);
+     opt.uiScale=integer(prefs.uiScale,opt.uiScale,2);
      opt.quality=integer(prefs.quality,opt.quality,2);
      const requested=integer(prefs.station,0,4);
      opt.station=presets(profile).includes(requested)?requested:0;

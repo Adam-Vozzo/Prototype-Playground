@@ -1,0 +1,45 @@
+/* Scale to the playing surface, including a windowed game on a big
+   display. The radio's offset and the Q6 glass are measured by the game.
+   Change layout dimensions so their hit areas and the 3D case follow. */
+@container lowbeam (min-width:961px) and (min-height:501px) {
+  .lb-game .lb-tools:not([data-input="touch"]){
+    font-size:min(1.24cqw,calc(clamp(12px,.91cqw,27px)*var(--lb-size)));
+  }
+  .lb-tools:not([data-input="touch"]) .lb-commands{
+    height:calc(3.72em + 10px);grid-template-rows:2em 1.72em;
+  }
+  .lb-tools:not([data-input="touch"]) .lb-commands button{font-size:.91em}
+  .lb-tools:not([data-input="touch"]) .lb-commands kbd{font-size:1.06em}
+  .lb-tools:not([data-input="touch"]) [data-act="radio"]{grid-template-columns:2.39em minmax(0,1fr) 3.65em}
+  .lb-tools:not([data-input="touch"]) .lb-dial{width:1.95em;height:1.95em}
+  .lb-tools:not([data-input="touch"]) .lb-digits{height:1.24em;width:2.85em}
+  .lb-tools:not([data-input="touch"]) .lb-program svg{max-height:1.04em}
+  .lb-game .lb-pullin,.lb-game .lb-collect,.lb-game .lb-pullin kbd{
+    font-size:calc(clamp(13px,.83cqw,22px)*var(--lb-size));
+  }
+  .lb-game .lb-coach{font-size:min(1.04cqw,calc(clamp(11px,.76cqw,20px)*var(--lb-size)))}
+  .lb-game .lb-walk{
+    --lb-body:calc(clamp(14px,.83cqw,22px)*var(--lb-size));
+    --lb-note:calc(clamp(12px,.74cqw,20px)*var(--lb-size));
+    font-size:var(--lb-body);
+  }
+  .lb-walk :is(.lb-name,.lb-footnote,.lb-compass){font-size:var(--lb-note)}
+  .lb-walk nav button{font-size:var(--lb-body);min-height:2.75em}
+  .lb-walk .lb-spot,.lb-game .lb-deckwalk .lb-hand-actions button{font-size:var(--lb-body)}
+  .lb-deckwalk .lb-spot kbd,.lb-walk .lb-compass small{font-size:.925em}
+  .lb-game .lb-deckwalk .lb-workorder{width:min(43cqw,25em);font-size:var(--lb-body)}
+  .lb-game .lb-deckwalk .lb-workorder :is(p,div button,.lb-more-work){font-size:1em}
+  .lb-game .lb-deckwalk .lb-workorder :is(small,output,button em){font-size:var(--lb-note)}
+}
+@container lowbeam (min-width:961px) and (min-height:591px) and (aspect-ratio>1) {
+  .lb-ui .lb-handset{--qc-w:min(41cqw,clamp(280px,calc(39.5cqh*var(--lb-size)),50cqh))}
+  .lb-ui .lb-lcd{font-size:clamp(13px,3.9cqw,31px)}
+  .lb-ui .lb-lcd .lb-sheet{font-size:clamp(14px,3.87cqw,31px)}
+  .lb-ui .lb-lcd .lb-heading h2{font-size:clamp(22px,6.35cqw,52px)}
+  .lb-ui .lb-lcd .lb-heading .lb-kicker{font-size:clamp(11px,3.12cqw,26px)}
+  .lb-ui .lb-lcd .lb-rows .lb-go{font-size:clamp(16px,4.48cqw,36px)}
+  .lb-lcd .lb-rows :is(.lb-choice,.lb-slider,.lb-plate){font-size:clamp(14px,3.65cqw,28px)}
+  .lb-lcd .lb-rows .lb-choice button,.lb-lcd .lb-manual table{font-size:max(13px,3.36cqw)}
+  .lb-lcd .lb-rows .lb-choice:has(button:nth-child(4)) button{font-size:max(12px,3.14cqw)}
+  .lb-lcd .lb-rows h3{font-size:max(12px,3.28cqw)}
+}

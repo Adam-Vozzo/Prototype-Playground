@@ -4,7 +4,7 @@ import { createCluster, createStrip } from './instruments/cluster.ts';
 import { createMap } from './instruments/map.ts';
 import { createService } from './instruments/service.ts';
 import { createTiming } from './instruments/timing.ts';
-import type { Options } from './preferences.ts';
+import { interfaceScale, type Options } from './preferences.ts';
 import { clamp, smooth } from './route.ts';
 import type { Lap } from './tape.ts';
 
@@ -41,7 +41,11 @@ export function createGauges(canvas:HTMLCanvasElement){
     }
     const motion=reduced.matches?0:opt.motion,units=opt.units;
     const nav=d.mode==='cruise'?d.freeway:undefined;
-    const unit=clamp(Math.min(w/1240,h/760),.82,1.5);
+    // Size from the actual desktop playing surface. Leave the compact
+    // layout available for smaller windows and as an explicit preference.
+    const desktop=w>=961&&h>=501&&!touch;
+    const zoom=desktop?interfaceScale(opt.uiScale):1;
+    const unit=clamp(Math.min(w/1240,h/760),.82,zoom>1?3:1.5)*zoom;
     const portrait=w<h*.91;
     const room=w>=700&&h>450?234:215;
     const clockScale=!portrait&&!nav&&w<640?.75:unit;
@@ -58,14 +62,17 @@ export function createGauges(canvas:HTMLCanvasElement){
     // windscreen the service pair may also need the row below the radio.
     const clearance=nav&&gap<132.5?105:d.rally&&gap<limit*.74?86:64;
     const available=portrait?bottom-h*.68:bottom-toolsBottom-clearance;
-    const size=Math.min(unit,w*(portrait?.55:.325)/320,available/228);
+    const size=Math.min(unit,w*(portrait?.55:.318)/320,available/228);
     const compact=(opt.cam===2&&!rear)||size<.51;
     const scale=compact?Math.min(unit*1.04,(w*.47)/148):size;
     const side=w-edge-(compact?148:318)*scale;
     const base=bottom-(compact?63:227)*scale;
     // Leave the centre of the picture to the car. On a narrow screen the
     // same readings go between the timer and controls or under the controls.
-    const band=!!nav&&(scale<.75||side-(compact?183:69)*scale<w*.59);
+    // On a larger instrument setting the two service pods would cover
+    // the outside tail lamp in a turn. Group them with the GPS instead.
+    const byMap=!!nav&&desktop&&zoom>1&&!compact&&side-69*scale<w*.67;
+    const band=!!nav&&!byMap&&(scale<.75||side-(compact?183:69)*scale<w*.59);
     const under=band&&gap<132.5;
     const below=band||gap<limit*.74;
     const next=nav?.nextFork();
@@ -113,14 +120,19 @@ export function createGauges(canvas:HTMLCanvasElement){
     const sway=flex*clamp(d.roll*40,-2.4,2.4);
     const dip=flex*(clamp(-d.pitch*48,-2.2,2.2)+1.8*speed+2.6*burst);
     c.save();c.translate(side+spread+sway,base+dip);c.scale(scale,scale);
-    if(nav&&!band)service(c,d.fuel,d.damage,scale*dpr,compact);
+    if(nav&&!band&&!byMap)service(c,d.fuel,d.damage,scale*dpr,compact);
     if(compact)strip(c,d,units,motion,scale*dpr);
     else cluster(c,d,units,scale*dpr,motion);
     c.restore();
     const mapSize=Math.min(unit*1.05,w*(portrait?.37:.24)/190,
       portrait?Math.max(.53,(bottom-h*.675)/182):Math.max(.5,(bottom-top-105)/186));
     c.save();c.translate(edge+92*mapSize-spread+sway,bottom-88*mapSize+dip*.84);c.scale(mapSize,mapSize);
-    map(c,d,nav,units,mapSize*dpr,mapSize<.76);c.restore();
+    map(c,d,nav,units,mapSize*dpr,mapSize<.76);
+    if(byMap){
+      c.translate(93,-89);
+      service(c,d.fuel,d.damage,mapSize*dpr,false,0,true);
+    }
+    c.restore();
   }
   return {draw};
 }

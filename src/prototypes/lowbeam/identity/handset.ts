@@ -51,7 +51,7 @@ function controls(home:boolean,left:string,close:string){
 
 // The controls are rendered outside the scrolling LCD. Every physical key
 // addresses an existing control so that opening, buying and saving stay atomic.
-export function phone(page:Page,content:string) {
+export function phone(page:Page,content:string,time:string) {
  const home=page==='home',close=home?'Fold':page==='pause'?'Resume':page==='result'?'Menu':'Back';
  const left=home?'Controls':page==='help'?'Next':page==='pause'?'Controls':page==='list'?'Details':'Scroll';
  const leftAction=home?' data-act="help"':' data-phone="soft" tabindex="-1"';
@@ -60,7 +60,7 @@ export function phone(page:Page,content:string) {
   <div class="lb-lid">
    <div class="lb-glass">
     <div class="lb-lcd">
-     <div class="lb-network" aria-hidden="true">${signal}<b>QUAY</b>${envelope}<i>1</i><time>02:17</time>${battery}</div>
+     <div class="lb-network" aria-hidden="true">${signal}<b>QUAY</b>${envelope}<i>1</i><time>${time}</time>${battery}</div>
      ${content}
      <div class="lb-soft">
       <button${leftAction}>${left}</button>

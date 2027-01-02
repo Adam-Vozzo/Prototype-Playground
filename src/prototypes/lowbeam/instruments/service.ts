@@ -86,7 +86,7 @@ function cell(c:Ink,w:number,fuel:boolean,n:number,alert:boolean,tone:string,wor
 export function createService(){
   const glass=document.createElement('canvas');
   let lastTank=-1,lastBody=-1,lastLow=false,lastHurt=false,ready=false;
-  return (c:Ink,fuel:number,damage:number,pixels:number,cockpit:boolean,width=0)=>{
+  return (c:Ink,fuel:number,damage:number,pixels:number,cockpit:boolean,width=0,byMap=false)=>{
     const low=fuel<=.2,hurt=damage>=.5;
     const tank=Math.ceil(clamp(fuel)*100-1e-8),body=Math.ceil(clamp(1-damage)*100-1e-8);
     const w=width?width*.5:96,h=width?38:96;
@@ -109,8 +109,8 @@ export function createService(){
     }
     if(width)c.drawImage(glass,0,0,width,h);
     else{
-      c.drawImage(glass,0,0,px,py,cockpit?-187:-54,cockpit?-32:0,96,96);
-      c.drawImage(glass,px,0,px,py,cockpit?-98:-73,cockpit?-29:88,96,96);
+      c.drawImage(glass,0,0,px,py,byMap?0:cockpit?-187:-54,cockpit?-32:0,96,96);
+      c.drawImage(glass,px,0,px,py,byMap?0:cockpit?-98:-73,cockpit?-29:88,96,96);
     }
   };
 }
