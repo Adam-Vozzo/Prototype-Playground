@@ -47,24 +47,33 @@ export function rim(c:Cut,s:number){
 
 // Carve the hills around a two-track rectangular reservation. A cutting
 // narrows at the portal and climbs into the hillside behind the headwall.
-export const approachLength=(c:Cut)=>c.kind==='forest'?148:c.kind==='marsh'?85:c.id===2?29:46;
+export const approachLength=(c:Cut)=>c.kind==='bay'?54:c.kind==='forest'?148:c.kind==='marsh'?85:c.id===2?29:46;
 export function grade(c:Cut,s:number,x:number,lip=rim(c,s),level=c.link.at(s).y){
   const d=Math.min(s-c.start,c.end-s),a=Math.abs(x);
+  if(c.kind==='bay'){
+    // The immersed tube closes under the service deck, then crosses the
+    // open channel. The deck ends only after the crown is below the tide.
+    const run=bulkhead(c,s<(c.start+c.end)*.5?1:-1);
+    const outer=islandWidth(d,run);
+    const pavement=serviceDeck(d,run)-level;
+    const box=a<=shellEdge&&d>=0;
+    const ground=d>=-54&&d<=run&&a<=outer&&(d>=0||a>=shellEdge);
+    return {height:Math.max(box?lip:-Infinity,ground?pavement+(box?.14:0):seaLevel-level-15),outer,rock:0};
+  }
   const phase=s*.019+c.id*3.4;
-  const raised=c.kind==='forest',wet=c.kind==='bay';
+  const raised=c.kind==='forest';
   const run=approachLength(c);
   const wing=1-smooth(-d/run);
   const flatten=smooth(d/(raised?80:49));
   const rise=.76+.13*Math.sin(phase+x*.031)+.092*Math.sin(.69*phase-x*.044)+.061*Math.cos(.083*s+x*.049);
   const left=x<0?-1:1;
   const width=c.span*(.81+.13*Math.sin(phase*.55+left)+.083*Math.cos(phase*1.75*left));
-  const shoulder=raised?17+17*flatten:wet?23:17;
+  const shoulder=raised?17+17*flatten:17;
   const outer=shoulder+Math.max(9,width-15);
   const toe=smooth((a-shoulder)/(outer-shoulder));
-  const face=raised?1.4:wet?0:.19;
+  const face=raised?1.4:.19;
   const weather=Math.sin(.238*s+.26*x)+.53*Math.cos(.39*s-.15*x);
   let top=lip+flatten*(c.rise*rise+.25*weather);
-  if(wet)top=lip+flatten*(.56+.39*rise);
   if(a>12.5){
     const cut=smooth((a-12.5)/17);
     top+=cut*face*(5.5*rise+weather);
@@ -77,12 +86,44 @@ export function grade(c:Cut,s:number,x:number,lip=rim(c,s),level=c.link.at(s).y)
   return {height:y,outer,rock:clamp(1.8*toe+.72*(1-wing))};
 }
 
+// Plan dimensions of the two offshore structures, measured into the
+// tunnel from each entrance. Both banks terminate at a sealed end wall.
+export const shellEdge=12.47;
+export const deckLevel=seaLevel+6.35;
+const lengths=new WeakMap<Cut,[number,number]>();
+export function bulkhead(c:Cut,dir:number){
+  let both=lengths.get(c);
+  if(!both){
+    const length=(mouth:number,side:number)=>{
+      let d=0;
+      const tmp=new Vector3();
+      while(d<(c.end-c.start)*.5&&c.link.at(mouth+d*side,0,0,tmp).y>seaLevel-11.45)d+=4;
+      return d;
+    };
+    both=[length(c.start,1),length(c.end,-1)];
+    lengths.set(c,both);
+  }
+  return both[dir>0?0:1];
+}
+export function serviceDeck(d:number,run:number){
+  return deckLevel-2.7*smooth((d-158)/(run-170));
+}
+export function islandWidth(d:number,run:number){
+  if(d< -45)return 15.2+.37*(d+54);
+  if(d<3)return 18.53+(d+45)*.356;
+  if(d<29)return 35.618+(d-3)*.38;
+  if(d<94)return 45.498;
+  if(d<160)return 45.498-(d-94)*.276;
+  if(d<run-14)return 27.282-(d-160)*6.282/(run-174);
+  return 21-(d-run+14)*.36;
+}
+
 // Only remove water where the plane actually intersects the two dry
 // approaches. The crossing itself stays continuous from a ship or bridge.
 export function tideCrossings(){
   const c=cuts.find(c=>c.id===island)!;
   const spans:[Vector3,Vector3][]=[];
-  // Rounded caps land inside the headlands. Break the outside curve
+  // Rounded caps land inside the caissons. Break the outside curve
   // every 55 m so the chord cuts less than half a metre off the centreline.
   for(const dir of [1,-1]){
     let s=dir===1?c.start:c.end;

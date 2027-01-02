@@ -3,6 +3,7 @@ import {Yard,steel,paint,stone,nickel,tar,iron,lit,milk,sides} from '../waysides
 import {grade,rim,centre,position,type Cut} from './survey.ts';
 import {serial,title,vent} from './plates.ts';
 import {sideFront} from './earth.ts';
+import {buildIsland} from './sea-wall.ts';
 import {pumpHouse} from './revetment.ts';
 
 // +x right on the approach, +z out of the hill. Both collars remain visible
@@ -76,7 +77,7 @@ function buttress(f:Yard,c:Cut,sign:number,cap:number){
   f.block(x,cap*.47,1.155,.751,cap*.85,.118,marine?0x38564e:0x62675c,tiles);
   f.panel(x,5.552,1.27,1.021,.397,.068,serial(c),.32,iron);
   f.pin(x+.467*sign,1.328,-.6,cap-.614,.07,0x92a19c,steel,8);
-  for(let j=1;j<=6;j++)f.pin(x+.467*sign,1.328,1.435*j,1.435*j+.064,.091,iron);
+  if(f.fine||c.kind!=='bay')for(let j=1;j<=6;j++)f.pin(x+.467*sign,1.328,1.435*j,1.435*j+.064,.091,iron);
   const tint=stonework?0xffae58:marine?0x5ce8ea:0xf7e1a2;
   for(const h of [1.924,4.268]){
     f.slab(x,h,1.282,.396,1.08,.136,.068,iron,steel);
@@ -147,7 +148,7 @@ function tower(f:Yard,side:number,cap:number){
     for(const k of sides){
       f.block(k*2.086,6.977,0,.194,10.031,6.156,pale,stone);
       f.block(0,9.793,k*2.981,3.89,2.976,.139,tar,steel);
-      for(let j=-7;j<8;j++)f.block(0,9.795+.187*j,k*3.108,3.82,.072,.216,0x626963,steel);
+      for(let j=-7;j<8;j+=f.fine?1:3)f.block(0,9.795+.187*j,k*3.108,3.82,f.fine?.072:.214,.216,0x626963,steel);
       f.block(k*1.662,6.426,3.014,.241,10.138,.223,0x8b9d9b,steel);
     }
     f.panel(0,5.337,3.037,2.456,1.47,.053,vent,.352,iron);
@@ -157,8 +158,8 @@ function tower(f:Yard,side:number,cap:number){
       f.block(0,y,0,4.535,.44,6.52,blue,steel);
       f.block(0,y+.19,0,4.61,.076,6.61,nickel,steel);
     }
-    f.pin(0,-1,11.774,13.676,.081,iron);
-    f.pin(0,-1,13.61,13.93,.172,0xff311a,lit);
+    f.pin(0,-1,11.774,13.676,.081,iron,steel,f.fine?8:4);
+    f.pin(0,-1,13.61,13.93,.172,0xff311a,lit,f.fine?8:4);
     if(f.fine){
       for(const k of [-1,1])f.pin(1.601*k,3.256,2.762,7.87,.041,nickel);
       f.block(0,7.687,3.292,3.735,.113,.818,iron,steel);
@@ -170,11 +171,11 @@ export function portal(f:Yard,c:Cut,dir:number){
   const at=dir>0?c.start:c.end;
   const cap=rim(c,at);
   head(f,c,dir,at,cap);
-  if(c.kind==='bay')pumpHouse(f,cap);
-  for(const k of sides){
-    cheek(f,c,dir,at,k);
-    if(c.kind==='bay')tower(f,k,cap);
-  }
+  if(c.kind==='bay'){
+    pumpHouse(f,cap,dir<0);
+    if(dir<0)for(const k of sides)tower(f,k,cap);
+    buildIsland(f,c,dir);
+  }else for(const k of sides)cheek(f,c,dir,at,k);
 }
 
 // Each bank uses its own stationing, so the far door reads correctly

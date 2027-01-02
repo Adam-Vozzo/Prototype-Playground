@@ -96,7 +96,7 @@ export function createCuts(root:T.Group,prepared:Works,grain:T.Texture){
       root.add(m);
       return {at,m,near,far};
     });
-    return {mass,range,portals};
+    return {mass,range,portals,marine:c.kind==='bay'};
   });
   const up=new T.Vector3();
   return {
@@ -110,13 +110,13 @@ export function createCuts(root:T.Group,prepared:Works,grain:T.Texture){
       link.at(s,drive.x,.62,shared.lampPos.value).addScaledVector(dir,models[drive.car].nose-.24);
       shared.high.value=Math.max(0,Math.min(1,(drive.speed-21)/27));
       shared.wet.value=wet;
-      for(const {mass,range,portals} of list){
-        mass.visible=p.distanceToSquared(range.center)<(range.radius+1190)**2;
+      for(const {mass,range,portals,marine} of list){
+        mass.visible=p.distanceToSquared(range.center)<(range.radius+(marine?1600:1190))**2;
         for(const {at,m,far,near} of portals){
           const dist=p.distanceToSquared(at);
-          m.visible=dist<(near?948:262)**2;
+          m.visible=dist<(near?marine?1570:948:262)**2;
           if(!m.visible)continue;
-          const close=near&&dist<(68+32*quality)**2;
+          const close=near&&dist<(marine?123+68*quality:68+32*quality)**2;
           m.geometry.setDrawRange(close?far:0,close?near:far);
         }
       }

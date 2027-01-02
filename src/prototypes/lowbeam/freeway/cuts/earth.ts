@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {rockArmour} from './revetment.ts';
+import {immersed} from './landfall.ts';
 import type {Blocks} from '../city/blocks.ts';
 import type {Parcels} from '../city/parcels.ts';
 import {randomStream} from '../../route.ts';
@@ -14,7 +14,7 @@ export function reserveBanks(sites:Parcels){
     const run=approachLength(c);
     for(let s=c.start-run;s<c.end+run+24;s+=24){
       const p=position(c,s,0,0);
-      const wide=c.kind==='forest'?c.span*.84:c.kind==='bay'?40:c.span*.8;
+      const wide=c.kind==='forest'?c.span*.84:c.kind==='bay'?46:c.span*.8;
       const w=20+2*wide;
       sites.reserve(p.x,p.z,w,w);
     }
@@ -32,10 +32,11 @@ export function sideFront(c:Cut,s:number){
 // banks continue as separate cuts. Force shared samples at the brow, base
 // and sill, where a long triangle would otherwise cut across a portal.
 export function banks(c:Cut,city:Blocks){
+  if(c.kind==='bay')return immersed(c,city);
   const points:number[]=[],tone:number[]=[],tri:number[]=[];
-  const pine=c.kind==='forest',wet=c.kind==='bay',marsh=c.kind==='marsh';
+  const pine=c.kind==='forest',marsh=c.kind==='marsh';
   const cultivated=c.kind==='quay'||c.kind==='park'||c.kind==='freight';
-  const fill=marsh||pine?1:cultivated?.74:wet?.06:.32;
+  const fill=marsh||pine?1:cultivated?.74:.32;
   const rng=randomStream(c.id*4157+613);
   const run=approachLength(c);
   const stations:number[]=[];
@@ -84,7 +85,7 @@ export function banks(c:Cut,city:Blocks){
       if(base&&i&&(outside&&i!==last||indoors&&s!==c.start)){
         tri.push(id-(n+4)-1,id-(n+4),id-1,id-(n+4),id,id-1);
       }
-      if(!outside||skirt||strip.y<seaLevel+2.3||distance< -run*.61||wet)continue;
+      if(!outside||skirt||strip.y<seaLevel+2.3||distance< -run*.61)continue;
       const close=distance<31;
       if(cultivated&&Math.abs(x)<19||!pine&&!marsh&&Math.abs(x)>28)continue;
       // Root placement uses the actual mesh vertices. Clustered evergreens
@@ -111,7 +112,6 @@ export function banks(c:Cut,city:Blocks){
       }
     }
   }
-  if(wet)rockArmour(stations.length,n,points,tone,tri);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
   geo.setAttribute('soil',new T.Float32BufferAttribute(tone,3));

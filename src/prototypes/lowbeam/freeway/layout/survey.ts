@@ -180,7 +180,7 @@ export const roads: Road[] = [
     // south ventilation plant. Mean sea level is -8 m. At the sump the
     // asphalt is 14 m below that, with 6.47 m of cover above the crown.
     hills: [[482, 5.0, .19], [1026, -22, .15], [1118, -21.73],
-      [1662, 2.2, .16], [2570, 26]], tunnel: [425, 1570] },
+      [1662, 2.2, .16], [2570, 26]], tunnel: [690, 1484] },
   { from: [islandFork, -1, 265, 200], to: [crownJoin, 1, 245, 189], name: 'Crown Ramp', code: 'J3', district: 'North Quay',
     via: [[895, 260, 370], [575, -130, 360], [70, -290, 470], [-150, -620, 213]],
     hills: [[660, 13], [1460, 38]] },

@@ -118,15 +118,19 @@ export function waterfront(grain: T.Texture) {
         vec2 ray=source.xz-cameraPosition.xz;
         float d=max(1.,length(ray));
         float visible=railVisibility(ray,d);
+        if(source.w<0.){
+          vec2 outside=vec2(cos(lamp.w),sin(lamp.w));
+          visible=smoothstep(.08,.38,-dot(outside,ray)/d);
+        }
         if(visible==0.){gl_Position=vec4(2.,0.,0.,1.);return;}
         float h=max(1.,cameraPosition.y-sea);
         float mirror=h/(h+max(1.,source.y-sea));
         float t=mirror+position.y*(position.y<0.?.84*mirror:.92*(1.-mirror));
         vec2 normal=vec2(ray.y,-ray.x)/d;
-        float width=min(10.,.46*source.w+.013*d);
+        float width=min(10.,.46*abs(source.w)+.013*d);
         vec2 hit=cameraPosition.xz+t*ray+position.x*normal*width;
         point=vec3(hit.x,sea,hit.y);
-        flux=lamp.rgb*pulse()*transmission(d)*.168*visible;
+        flux=lamp.rgb*(source.w<0.?.62:pulse())*transmission(d)*.168*visible;
         offsets=vec3(position.x,t-mirror,mirror);
         // Pull the depth towards the eye along the same ray. The visible
         // footprint stays on the surface even in a shallow cockpit view.
