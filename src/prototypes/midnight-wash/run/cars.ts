@@ -26,7 +26,7 @@ export const CARS: GarageCar[] = [
   // Earned on the road.
   { id: 'hachi', name: 'Hachi', jp: '八', trait: 'All-rounder', deed: 'Yours from the start', earned: () => true,
     paints: [...plain(['White', 0.93, 0.9, 0.82], ['Orange', 0.86, 0.34, 0.14], ['Green', 0.16, 0.36, 0.3], ['Navy', 0.12, 0.14, 0.24], ['Blue', 0.24, 0.5, 0.72], ['Purple', 0.48, 0.18, 0.32]),
-      art('Tofu shop', 'tofu', WHITE, { paint2: BLACK }), art('Cherry blossom', 'sakura', [0.95, 0.76, 0.8]), art('Flames', 'flames', BLACK, { rims: GOLD })] },
+      art('Tofu shop', 'tofu', WHITE, { paint2: BLACK }), art('Cherry blossom', 'sakura', [0.95, 0.76, 0.8], { paint2: [0.66, 0.26, 0.42] }), art('Flames', 'flames', BLACK, { rims: GOLD })] },
   { id: 'hako', name: 'Hako', jp: '箱', trait: 'Near misses count from 30 cm further. Hard to slide', deed: 'Make 3 deliveries with little damage', earned: (s) => s.delivered >= 3,
     paints: [...plain(['White', 0.88, 0.92, 0.88], ['Mint', 0.34, 0.74, 0.5], ['Yellow', 0.95, 0.78, 0.34], ['Blue', 0.24, 0.46, 0.6], ['Pink', 0.93, 0.66, 0.7], ['Grey', 0.55, 0.6, 0.66]),
       art('Cat courier', 'cat', [0.95, 0.84, 0.56]), art('Idol van', 'itasha', [0.95, 0.72, 0.82])] },

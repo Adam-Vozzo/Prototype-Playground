@@ -1,0 +1,4 @@
+livery-brush.woff2  Yuji Boku         Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+livery-bold.woff2   Dela Gothic One   Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
+
+Subsets made by scripts/midnight-wash/livery-fonts.mjs, under the SIL Open Font License, Version 1.1: see ../ui/fonts/OFL.txt.
