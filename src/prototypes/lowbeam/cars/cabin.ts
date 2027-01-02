@@ -3,6 +3,7 @@ import type { P, Surface } from './loft'
 import type { Parts } from './finishes'
 import type { DoorCuts } from './door-cut'
 import { deck } from './panels'
+import { wingMirror } from './wing-mirror'
 import { asterDash, roadCabin } from './road-cabin'
 
 const seal=0x11151d
@@ -81,6 +82,14 @@ function doorGlass(parts: Parts,s:number,cuts:DoorCuts) {
     }
   }
   trim.skin(3,10,bridge(.588,.676,0,1),0x222733)
+  // Padded quarter trim continues the parcel shelf up to the seal.
+  // Otherwise the painted wing is visible through the vent glass.
+  black.skin(18,4,(u,v)=>{
+    const z=lerp(.609,1.54,u)
+    const p=deck(s*.892*(1-v),z,.006)
+    p[1]+=step(0,.5,v)*.023
+    return p
+  },(_,v)=>v>.4?0x191c23:0x242831)
   black.rail(6,t=>flank(s,.612,t,.001),.004,seal)
   right({inside:'leaf',planes:[(_,__,z)=>.618-z]},()=>{
     black.rail(25,t=>flank(s,lerp(-.825,1.615,t),.018,.001),.006,seal)
@@ -90,9 +99,7 @@ function doorGlass(parts: Parts,s:number,cuts:DoorCuts) {
     const arm=flank(s,-.619,.194,.004)
     black.pod(arm,[.031,.048,.067],seal,.58,10)
     black.rod(arm,[s*.916,.873,-.557],.037,0x22242a,9,.026)
-    paint.pod([s*.935,.898,-.559],[.112,.06,.071],0xfcfcfa,.61)
-    trim.pod([s*.936,.895,-.519],[.11,.059,.024],0x191d24,.58)
-    parts.metal.pod([s*.938,.897,-.505],[.1,.047,.018],0xb1c4d8,.56)
+    wingMirror(parts,[s*.935,.898,-.559],[.112,.06,.071],0)
   })
 }
 

@@ -54,6 +54,7 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
  root.add(ground.mesh,steel.root);
  const guests=friends.map((where,i)=>{
    const parked=car(friendKinds[i],fleet[(i+1)%fleet.length]);
+   parked.parked=true;
    const {x,y,z}=world(where.x,0,where.z);
    pose(parked,v.set(x,y,z),where.yaw+site.turn);
    return parked;

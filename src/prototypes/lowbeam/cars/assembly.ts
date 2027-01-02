@@ -138,6 +138,7 @@ export function assemble(color:number,kit:BodyKit) {
       wings.set(kind,next)
     }
     if(next===installed)return
+    finishes.wingShade(kind)
     if(installed)installed.visible=false
     next.visible=true
     installed=next

@@ -2,7 +2,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Batch, Surface } from './loft'
 import { tau } from './loft'
 import type { Foil } from './finish-detail'
-import { clearInsert } from './lamp-glass'
+import { clearInsert, rubyBowl } from './lamp-glass'
 
 type Ink=CanvasRenderingContext2D
 const cream='#f3eacf',red='#e3422c',gold='#ecaa49',ink='#11161d'
@@ -123,13 +123,20 @@ function lens(width:number,height:number) {
 export function stackedLamps() {
   const {g,map}=lens(256,768)
   g.fillStyle='#10090d';g.fillRect(0,0,256,768)
-  const chamber=(top:number,base:number,colours:string[],lit=false)=>{
+  const chamber=(top:number,base:number,lit=false)=>{
     g.save()
     g.beginPath();g.roundRect(9,top,238,base-top,11)
     const y=(top+base)*.5
-    const glow=g.createRadialGradient(125,y,4,125,y,166)
-    for(let i=0;i<colours.length;i++)glow.addColorStop(i/(colours.length-1),colours[i])
-    g.fillStyle=glow;g.fill();g.clip()
+    g.clip()
+    if(lit)rubyBowl(g,125,y,135,119)
+    else {
+      const glow=g.createRadialGradient(125,y,4,125,y,148)
+      glow.addColorStop(0,'#c47320')
+      glow.addColorStop(.45,'#893f14')
+      glow.addColorStop(1,'#451908')
+      g.fillStyle=glow
+      g.fillRect(0,top,256,base-top)
+    }
     for(let j=0;j<256;j+=12){
       g.fillStyle='rgba(255,113,93,.168)';g.fillRect(j,top,3,base-top)
       g.fillStyle='rgba(15,2,8,.26)';g.fillRect(j+5,top,3,base-top)
@@ -139,22 +146,18 @@ export function stackedLamps() {
       g.fillStyle='rgba(18,5,7,.24)';g.fillRect(0,j+5,256,3)
     }
     if(lit){
-      for(let i=1;i<7;i++){
-        g.beginPath();g.ellipse(125,y,i*19,i*14,0,0,tau)
-        g.strokeStyle='rgba(255,63,47,.22)';g.lineWidth=3;g.stroke()
-      }
+      g.fillStyle='#2f050ee0';g.fillRect(0,top,256,14)
       g.beginPath();g.roundRect(19,top+10,218,base-top-20,13)
-      g.strokeStyle='#76051a';g.lineWidth=19;g.stroke()
-      g.strokeStyle='#d61113';g.lineWidth=10;g.stroke()
-      g.strokeStyle='#f74226';g.lineWidth=3;g.stroke()
-      g.fillStyle='#f33216';g.fillRect(32,base-31,192,6)
+      g.strokeStyle='#5a0512';g.lineWidth=19;g.stroke()
+      g.strokeStyle='#a00d15';g.lineWidth=8;g.stroke()
+      g.strokeStyle='#de301a';g.lineWidth=2;g.stroke()
+      g.fillStyle='#df2c13';g.fillRect(32,base-31,192,5)
     }
     g.restore()
   }
-  const lit=['#ff9d61','#ff3822','#e80c0d','#ae0b13','#640515','#460614','#310718','#270713']
-  chamber(10,148,['#d37c24','#9c5119','#501e09'])
-  chamber(165,384,lit,true)
-  chamber(401,617,lit,true)
+  chamber(10,148)
+  chamber(165,384,true)
+  chamber(401,617,true)
   clearInsert(g,9,639,238,119,12)
   return map
 }
@@ -175,15 +178,22 @@ export function sealedBeam() {
     g.save()
     g.translate(x,93);g.scale(width*.54,105)
     const beam=g.createRadialGradient(0,0,.025,0,0,1)
-    beam.addColorStop(0,'#fffdf0');beam.addColorStop(.22,'#fff3db')
-    beam.addColorStop(.49,'#ffe7c79a');beam.addColorStop(1,'#ffe7bb00')
+    beam.addColorStop(0,'#fffdf0');beam.addColorStop(.155,'#fff3db')
+    beam.addColorStop(.385,'#ffe7c785');beam.addColorStop(.913,'#ffe7bb00')
     g.fillStyle=beam;g.fillRect(-1,-1,2,2)
     g.restore()
+    // Deep chrome steps return an inverted image of the shield. The
+    // shorter inner bowl remains a little darker outside the filament.
+    const stop=g.createLinearGradient(0,15,0,177)
+    for(const [k,c] of [[0,'#071123ce'],[.31,'#161c3300'],[.64,'#300f0000'],
+      [.72,'#2a1a1357'],[.904,'#fff6b149'],[1,'#0d1421d9']] as const)stop.addColorStop(k,c)
+    g.fillStyle=stop;g.fillRect(left,7,width,178)
+    if(left>100){g.fillStyle='#17223766';g.fillRect(left,7,width,178)}
     for(let i=left+4;i<left+width;i+=12){
       g.fillStyle='#1a253a88';g.fillRect(i,0,4,192)
       g.fillStyle='#ffe9d462';g.fillRect(i+5,0,2,192)
     }
-    for(const i of [17,44,108,142,172]){
+    for(const i of [17,44,72,108,142,172]){
       g.fillStyle='#0a142577';g.fillRect(left,i,width,4)
       g.fillStyle='#f7eab74a';g.fillRect(left,i+5,width,2)
     }
@@ -192,7 +202,7 @@ export function sealedBeam() {
   }
   g.fillStyle='#31230b';g.fillRect(0,192,512,64)
   const fog=g.createRadialGradient(256,224,3,256,224,229)
-  fog.addColorStop(0,'#ffd650');fog.addColorStop(.36,'#d48e0b');fog.addColorStop(1,'#713902')
+  fog.addColorStop(0,'#ffe072');fog.addColorStop(.29,'#c9840a');fog.addColorStop(1,'#482702')
   g.fillStyle=fog;g.fillRect(5,199,502,51)
   for(let i=0;i<512;i+=17){
     g.fillStyle='#763814a2';g.fillRect(i,199,5,51)

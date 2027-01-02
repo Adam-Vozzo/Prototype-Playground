@@ -5,6 +5,7 @@ import type { Cut, DoorCuts } from './door-cut'
 import type { P, Surface } from './loft'
 import type { Parts } from './finishes'
 import { ibisDash, roadCabin } from './road-cabin'
+import { wingMirror } from './wing-mirror'
 
 export function roof(q:number,t:number):P {
   const y=1.134+.012*Math.sin(Math.PI*t)-.023*t*t
@@ -60,7 +61,8 @@ export const sideWindow=(panel:Surface,s:number)=>(u:number,v:number,d=0):P=>{
   return plus(q,[s*(d+.016*Math.sin(v*Math.PI)*step(.02,.275,p[1]-b[1])),0,0])
 }
 const glassCut:Cut={planes:[(_,__,z)=>z+.786,(_,__,z)=>.212-z],inside:'leaf'}
-function quarter({paint,black,glass,trim,metal}:Parts,s:number,cuts:DoorCuts) {
+function quarter(parts:Parts,s:number,cuts:DoorCuts) {
+  const {black,glass,trim}=parts
   const right=cuts.right(s)
   const sections=[screen,roof,back]
   for(const panel of sections){
@@ -82,9 +84,7 @@ function quarter({paint,black,glass,trim,metal}:Parts,s:number,cuts:DoorCuts) {
     const origin=deck(s*.878,-.691,.016)
     black.pod(origin,[.042,.069,.074],coal,.49,10)
     trim.rod(origin,[s*.913,.838,-.595],.024,iron,8,.019)
-    paint.pod([s*.945,.862,-.576],[.112,.054,.072],0xffffff,.68)
-    black.pod([s*.946,.863,-.536],[.108,.052,.029],coal,.58,12)
-    metal.pod([s*.946,.864,-.515],[.095,.041,.014],0xb1c2ce,.54,12)
+    wingMirror(parts,[s*.945,.862,-.576],[.112,.054,.072],1)
   })
 }
 

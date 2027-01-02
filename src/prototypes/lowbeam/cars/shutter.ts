@@ -131,6 +131,9 @@ function sidewallMotion(tyre:MeshStandardMaterial,compact:boolean) {
         if(sweepAmount<1.)diffuseColor*=mix(texture2D(map,vMapUv),narrow,sweep);
         else diffuseColor*=mix(narrow,texture2D(rollingInk,p),sweepAmount-1.);
       } else diffuseColor*=texture2D(map,vMapUv);
+      // Read the height of the embossed type before the vertex colour
+      // darkens the rubber. The coloured race compounds have their own ink.
+      float raised=(1.-step(1.1,diffuse.r))*smoothstep(.244,.538,diffuseColor.r)*(1.-sweep);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       // The raised shoulder wraps over the last lettered band. The long
@@ -151,8 +154,12 @@ function sidewallMotion(tyre:MeshStandardMaterial,compact:boolean) {
       float block=max(groove,sipe)*crown;
       float below=1.-smoothstep(-.317,-.207,casing.y);
       float arch=smoothstep(.159,.306,casing.y);
-      diffuseColor.rgb*=(1.+.38*crown-1.127*block)*(1.-.43*below-.32*arch);
-      roughnessFactor+=.25*block+.048*below-.063*crown;
+      float wetBand=smoothstep(.577,.743,vMapUv.y)*(1.-smoothstep(.778,.937,vMapUv.y));
+      float damp=max(0.,.718-roughness);
+      diffuseColor.rgb*=(1.+.34*crown-1.127*block)*(1.-.43*below-.32*arch);
+      diffuseColor.rgb*=(1.+.62*raised)*(1.-damp*(.47+.41*wetBand));
+      roughnessFactor+=.285*block+.061*below+.062*arch-.048*crown-.081*raised;
+      roughnessFactor-=damp*(.97*wetBand+.29*crown);
     `).replace('#include <normal_fragment_maps>',`
       if(sweep<1.) {
         vec3 smoothTyre=normal;

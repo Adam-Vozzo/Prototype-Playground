@@ -1,5 +1,5 @@
 import { underfloor } from './underfloor'
-import { bumperJoint } from './shut-line'
+import { bumperJoint, foldedGap } from './shut-line'
 import { doorPull } from './door-pull'
 import { sillEnd, wheelHouse } from './wheel-house'
 import type { HoodCuts } from './hood-cut'
@@ -86,6 +86,16 @@ const gate:Cut={
   inside:'leaf',
 }
 
+// Keep three intervals across the crease and four along the crown.
+// The door shut follows these same rows as the wing folds under load.
+function flankHeight(z:number,bottom:number,row:number) {
+  const top=edgeY(z),cut=Math.min(top-.034,high(z))
+  const lock=step(-.935,-.813,z)*step(.874,.772,z)
+  const y=row<=9?lerp(bottom,cut-.024,row/9):
+    row<=12?lerp(cut-.024,cut+.024,(row-9)/3):lerp(cut+.024,top,(row-12)/4)
+  return lerp(lerp(bottom,top,row/16),y,lock)
+}
+
 function shell({paint,black}:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
   const right=cuts.right(s)
   const runs: Array<[number,number,number]>=[
@@ -118,15 +128,9 @@ function shell({paint,black}:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
   const get=(u:number)=>columns[Math.round(u*count)]
   right(gate,()=>paint.skin(count,16,(u,v)=>{
     const [z,y0]=get(u)
-    const y1=edgeY(z), h=high(z)
-    const y=lerp(y0,y1,v)
-    // Extra knots either side of the lip hold the shape under a moving light.
-    const lock=step(-.935,-.813,z)*step(.874,.772,z)
-    const cut=Math.min(y1-.034,h)
-    const yCut=v<.688?lerp(y0,cut-.024,v/.6875):
-      v<.876?lerp(cut-.024,cut+.024,(v-.6875)/.1875):lerp(cut+.024,y1,(v-.875)/.125)
-    return flank(s,z,lerp(y,yCut,lock))
+    return flank(s,z,flankHeight(z,y0,16*v))
   },(u,v)=>v<.38&&scoop(get(u)[0])>.34?0xe3e7eb:0xffffff,s>0,normal))
+  const waistRow=paint.vertexCount-columns.length
   // Remove the false floor beneath the canopy right up to the swept foot
   // of the windscreen. A little paint remains beneath its rubber seal.
   const shoulder:Cut={
@@ -144,6 +148,7 @@ function shell({paint,black}:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
     const curve=-1.14+.327*(q/.871)**2
     return deck(s*q,q<.871&&z<=cowl?z+(curve-cowl)*step(cowl-.66,cowl,z):z)
   },0xffffff,false,undefined,undefined,(i,j)=>j<13&&i>=begin&&columns[i+1][0]<=.403)))
+  paint.joinRows(waistRow,columns.length)
   cuts.mark('omit',()=>black.box([s*.49,.266,0],[.066,.243,3.886],coal))
 }
 
@@ -253,21 +258,42 @@ function channel(parts:Parts,s:number,cuts:DoorCuts) {
   right('leaf',()=>doorPull(parts,(z,y,d)=>flank(s,.147+z,.748+y,d),1))
 }
 
-function seams({black}:Parts,s:number,cuts:DoorCuts) {
+function seams(parts:Parts,s:number,cuts:DoorCuts) {
   const right=cuts.right(s)
-  right('leaf',()=>{
-    for(const end of sides){
-      black.rail(20,t=>{
+  const door=(emit:()=>void)=>right('leaf',emit)
+  for(const end of sides){
+    // Three extra stations bring the edge over the raised intake lip.
+    // Solve for the intersection on the same curve used by the jamb.
+    const atHeight=(height:(z:number)=>number)=>{
+      let t=.3
+      for(let i=0;i<5;i++){
         const z=doorZ(end,t)
-        return flank(s,z,lerp(edgeY(z),.231,t),.003)
-      },.0037,coal)
-      black.rail(8,t=>deck(s*lerp(1,.854,t),doorZ(end,0),.002),.0034,coal)
+        t=(edgeY(z)-height(z))/(edgeY(z)-.231)
+      }
+      return t
     }
-    black.rail(17,t=>flank(s,lerp(-.691,.165,t),.231,.003),.0034,coal)
-  })
-  black.rail(19,t=>deck(s*lerp(.44,.66,t),lerp(-1.949,-1.046,t),.0017),.0034,seal)
-  black.rail(12,t=>deck(s*.44*t,-1.949+.021*(1-t*t),.0017),.0034,seal)
-  black.rail(18,t=>deck(s*.647,lerp(.579,1.75,t),.0017),.0034,seal)
+    const knots=Array.from({length:17},(_,i)=>atHeight(z=>flankHeight(z,wheel,i)))
+    for(const h of [.009,-.0035,-.016])knots.push(atHeight(z=>high(z)+h))
+    for(const y of [.299,.272,.248,.231])knots.push(atHeight(()=>y))
+    knots.sort((a,b)=>a-b)
+    foldedGap(parts,knots.length-1,(u,h,d)=>{
+      const t=knots[Math.round(u*(knots.length-1))]
+      const z=doorZ(end,t)-end*h
+      const y=lerp(edgeY(z),.231,t)+h*t**18
+      const lip=Math.max(0,1-Math.abs(y-high(z)+.0035)/.0125)
+      return flank(s,z,y,d+.008*lip+.00066*Math.sin(t*Math.PI))
+    },door)
+    foldedGap(parts,8,(t,h,d)=>{
+      const bend=step(0,.37,t)
+      const p=deck(s*lerp(1,.854,t),doorZ(end,0)-end*h,d*bend)
+      p[0]+=s*d*(1-bend)
+      return p
+    },door)
+  }
+  foldedGap(parts,17,(t,h,d)=>flank(s,lerp(doorZ(-1,1)+h,doorZ(1,1)-h,t),.231+h,d),door)
+  foldedGap(parts,19,(t,h,d)=>deck(s*(lerp(.44,.66,t)-h/.833),lerp(-1.949+h,-1.046,t),d))
+  foldedGap(parts,12,(t,h,d)=>deck(s*(.44-h/.833)*t,-1.949+.021*(1-t*t)+h,d))
+  foldedGap(parts,18,(t,h,d)=>deck(s*(.647-h/.9),lerp(.579,1.75,t),d))
 }
 
 // Four continuous columns define both intake edges and the front bumper.

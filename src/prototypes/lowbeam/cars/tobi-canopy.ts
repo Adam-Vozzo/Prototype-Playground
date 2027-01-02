@@ -4,6 +4,7 @@ import type { P, Surface } from './loft'
 import type { Parts } from './finishes'
 import type { DoorCuts } from './door-cut'
 import type { RearPane } from './hatch'
+import { wingMirror } from './wing-mirror'
 
 function rearZ(x:number,y:number) {
   return 1.697-.969*(y-.842)-.15*x*x
@@ -109,9 +110,7 @@ function windows(parts:Parts,s:number,cuts:DoorCuts) {
     black.skin(7,4,(u,v)=>at(.044+.074*u,.05+.214*(1-u)*v,.008),rubber)
     const stem=at(.08,.104,.022)
     black.rod(stem,[s*.783,.858,-.566],.028,rubber,8,.024)
-    black.pod([s*.829,.875,-.57],[.094,.058,.063],abs,.46,12)
-    trim.pod([s*.83,.876,-.532],[.087,.052,.028],rubber,.68,12)
-    metal.pod([s*.83,.879,-.513],[.078,.044,.013],0x93a1a3,.55,12)
+    wingMirror(parts,[s*.829,.875,-.57],[.094,.058,.063],2)
   })
 }
 

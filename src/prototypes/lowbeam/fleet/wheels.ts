@@ -1,9 +1,11 @@
 import { coat, Panels, side, sides, type Point, type UV, type Finish } from './mesh';
 import type { Shape } from './dimensions';
+import { castWheels } from './cast-wheels';
 
 // A rolled tyre bead, rounded sidewall and inset wheel dish. The atlas spins inside
 // the lip, so tyre contact and the silhouette never flutter when a car idles.
 export function runningGear(m: Panels, shape: Shape) {
+  if(m.near)return castWheels(m,shape);
   const {kind, w, radius:r, axles} = shape;
   const truck = kind===5;
   const style=[0,1,3,2,3,3][kind];

@@ -18,6 +18,12 @@ export function rotorTrack(inner:number,outer:number) {
   return (_u:number,r:number):XY=>[(r-inner)/(outer-inner),-1]
 }
 
+// UVs outside the default [0,1] mark the diamond-turned face of the
+// outer lip. Use radial distance so the cuts stay still at speed.
+export function rimTrack(inner:number,outer:number) {
+  return (_u:number,r:number):XY=>[(r-inner)/(outer-inner),2]
+}
+
 // Share each wheel's existing metal draw with the brake disc. The material
 // instance is private to the wheels so body chrome pays no per-pixel cost.
 export function brakes(metal:MeshStandardMaterial) {
@@ -33,7 +39,7 @@ export function brakes(metal:MeshStandardMaterial) {
       #include <uv_vertex>
       // wheelset keeps the two rear instances first.
       float axle=gl_InstanceID<2?brakePower.y:brakePower.x;
-      vTrack=vec2(uv.x,uv.y<0.?axle:-1.);
+      vTrack=vec2(uv.x,uv.y<0.?axle:uv.y>1.?-2.:-1.);
     `)
     shader.fragmentShader='varying vec2 vTrack;\n'+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
@@ -49,6 +55,14 @@ export function brakes(metal:MeshStandardMaterial) {
         score+=.074*cos(x*254.92)*(1.-smoothstep(.005,.012,spread));
         diffuseColor.rgb*=mix(vec3(.68,.54,.45),vec3(1.+score),clean);
         roughnessFactor+=.047+.059*(1.-clean)+score*.22;
+      } else if(vTrack.y< -1.5) {
+        float inner=1.-smoothstep(.08,.43,x);
+        float groove=1.-smoothstep(.012,.064+spread,abs(x-.424));
+        groove*=1.-smoothstep(.14,.38,spread);
+        float lathe=sin(x*52.21)*(1.-smoothstep(.035,.089,spread));
+        diffuseColor.rgb*=1.-.36*inner-.49*groove+.089*lathe;
+        roughnessFactor+=.09*inner+.12*groove-.047+.024*lathe;
+        metalnessFactor+=.084;
       }
     `).replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>

@@ -26,6 +26,8 @@ export function collection(){
       car.setPlate(spec.plate);car.setBuild(spec.upgrades);
       setups.set(id,key);
     }
+    car.root.userData.ownedCar=true;
+    car.root.userData.modelId=id;
     return car;
   }
   function parked(d:Drive,scene:Scene){

@@ -1,5 +1,5 @@
 import type { Group } from 'three'
-import { rotorTrack } from './brakes'
+import { rimTrack, rotorTrack } from './brakes'
 import { runningGear } from './wheel-angles'
 import { caliperAngle, wheelset } from './rolling'
 import { profileNormals, sides, tau } from './loft'
@@ -46,7 +46,7 @@ function spoke(parts:Parts,angle:number,split:boolean) {
   const {rim}=parts
   const edge=(x:number,r:number,t:number):P=>
     [x,r*Math.cos(angle)-t*Math.sin(angle),r*Math.sin(angle)+t*Math.cos(angle)]
-  const facets=[0x747980,0xb3bac2,0xffffff,0xffffff,0xc8ced4,0x737581]
+  const facets=[0x535861,0x939ba2,0xf6f7f7,0xffffff,0xaab0b6,0x51565d]
   if(split) {
     // Each half of the casting grows from the same hub into a flared Y.
     // The inner chamfer starts precisely where the two branches separate.
@@ -72,7 +72,7 @@ function spoke(parts:Parts,angle:number,split:boolean) {
     const rows=[[.078,.043,.029],[.096,.079,.026],[.115,.141,.019],[.114,.181,.022],[.103,.212,.028]]
     rim.skin(5,4,(u,v)=>{
       const [x,r,t]=rows[Math.round(v*4)]
-      const [dx,dy]=[[-.018,-1],[-.004,-1],[0,-.8],[0,.72],[-.006,1],[-.018,1]][Math.round(u*5)]
+      const [dx,dy]=[[-.018,-1],[-.0036,-1],[0,-.873],[0,.849],[-.004,1],[-.018,1]][Math.round(u*5)]
       return edge(x+dx,r,t*dy)
     },u=>facets[Math.round(u*5)],false,undefined,(u,v)=>[angle/tau+(u-.5)/5,-rows[Math.round(v*4)][1]])
   }
@@ -98,8 +98,8 @@ function rim(parts:Parts,split:boolean) {
   // The deep shoulder pocket is visible even through the dark finish.
   turn(rim,[[.064,.204],[.092,.204],[.103,.206],[.106,.212],[.108,.221]],
     [0x393a40,0x575760,0x929398,0xe3e4e6,0xffffff])
-  turn(metal,[[.105,.213],[.118,.215],[.123,.222],[.122,.229],[.111,.229]],
-    [0x6c6972,0xc3bfc1,0xf8f3ed,0xe5e5e6,0x858892],48)
+  turn(metal,[[.105,.213],[.118,.215],[.121,.219],[.123,.222],[.122,.228],[.111,.229]],
+    [0x6c6972,0xaaa9ae,0xd6d4d2,0xf8f3ed,0xe5e5e6,0x858892],48,rimTrack(.213,.229))
   turn(rim,[[.06,.019],[.083,.021],[.084,.052],[.079,.064],[.063,.064]],
     [0x666670,0xb6b8c0,0xd2d4d5,0x9c9ea3,0x6d7078],30)
   turn(metal,[[.085,.021],[.091,.022],[.093,.024],[.086,.026]],0xc6c8c8,22)

@@ -1,6 +1,6 @@
 import type { Group } from 'three'
 import type { Finishes } from './finishes'
-import { rotorTrack } from './brakes'
+import { rimTrack, rotorTrack } from './brakes'
 import { polar, nut, turn, sidewall } from './wheels'
 import { runningGear } from './wheel-angles'
 import { caliperAngle, wheelset } from './rolling'
@@ -21,7 +21,7 @@ export function turbines(root:Group,finishes:Finishes) {
   turn(black,[[-.087,.181],[-.086,.034],[.032,.034],[.032,.176],[.086,.177]],0x171c25,32)
   turn(metal,[[.035,.076],[.037,.134],[.035,.138]],0x67676a,32,rotorTrack(.089,.136))
   turn(metal,[[.087,.173],[.094,.18],[.098,.187],[.095,.194],[.089,.197]],
-    [0x6e757e,0xf8f3ed,0xf3ede4,0xc3c6ca,0x9ea2a7],48)
+    [0x6e757e,0xf8f3ed,0xf3ede4,0xc3c6ca,0x9ea2a7],48,rimTrack(.173,.197))
   turn(rim,[[.06,.163],[.084,.17],[.086,.173],[.096,.176]],
     [0x595f68,0x757982,0xbcbfc2,0xfafafa],42)
   turn(rim,[[.055,.012],[.082,.019],[.083,.055],[.086,.059],[.094,.064],[.094,.09],[.098,.096],[.097,.103],[.088,.106]],

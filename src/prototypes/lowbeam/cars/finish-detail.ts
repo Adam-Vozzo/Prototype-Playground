@@ -1,9 +1,10 @@
 import {
-  CanvasTexture, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace,
+  CanvasTexture, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, Vector4,
 } from 'three'
 import type { MeshPhysicalMaterial } from 'three'
 import { abrasion, wearFragment } from './wear'
-import { basecoat, pearl } from './lacquer'
+import { aeroContact, basecoat, pearl } from './lacquer'
+import type { Wing } from './finishes'
 
 export type Livery = 'plain' | 'pinstripe' | 'works'
 
@@ -22,9 +23,11 @@ export function rain() {
     pixels[i+1]=127+random()*2
     pixels[i+2]=pixels[i+3]=255
   }
-  for(let i=0;i<917;i++) {
-    const r=.61+random()**3*3.5
-    const rx=r*(.8+random()*.42),ry=r*(1+random()*.43)
+  // At 436 mm per tile even a four-texel radius made a single droplet
+  // about as wide as a door lock. Keep the large coalesced beads sparse.
+  for(let i=0;i<1387;i++) {
+    const r=.54+random()**2.51*2.23
+    const rx=r*(.82+random()*.35),ry=r*(1+random()*.336)
     const cx=random()*size,cy=random()*size
     const stretch=(random()-.5)*.29
     for(let y=Math.floor(cy-ry);y<=cy+ry;y++) {
@@ -126,6 +129,14 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
   const render=alternate??draw
   const artwork={value:null as CanvasTexture|null}
   const mode={value:0}
+  const pedestal=new Vector4(0,0,0,0)
+  function wingShade(kind:Wing) {
+    const circuit=kind==='circuit'
+    if(kind==='clean'||kind==='touring'&&!compact)pedestal.set(0,0,0,0)
+    else if(compact)pedestal.set(.481,1.162,1.25,.019)
+    else if(alternate)pedestal.set(circuit?.381:.618,1.808,.852,circuit?.044:.083)
+    else pedestal.set(circuit?.407:.559,1.946,.875,circuit?.027:.042)
+  }
   const foil={value:new Color(gold)}
   let selected:Livery='plain'
   const set=(kind:Livery)=>{
@@ -151,6 +162,7 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
     shader.uniforms.impactLevels={value:damage.levels}
     shader.uniforms.bodyScuffs={value:damage.mask}
     shader.uniforms.raceLivery=mode
+    shader.uniforms.pedestal={value:pedestal}
     shader.uniforms.trimTone=foil
     shader.uniforms.worksArt=artwork
     shader.vertexShader='varying vec3 panelMetres;\n'+shader.vertexShader.replace(
@@ -160,6 +172,7 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
       uniform vec4 impactLevels;
       uniform sampler2D bodyScuffs;
       uniform float raceLivery;
+      uniform vec4 pedestal;
       uniform vec3 trimTone;
       uniform sampler2D worksArt;
     `+shader.fragmentShader
@@ -232,10 +245,13 @@ export function graphics(paint:MeshPhysicalMaterial,alternate?:Foil,compact=fals
       material.clearcoatRoughness+=.145*vinyl+.29*grime+.411*abraded+.162*overspray;
       material.clearcoat*=1.-.839*abraded;
       ${pearl}
+    `).replace('#include <opaque_fragment>',`
+      ${aeroContact}
+      #include <opaque_fragment>
     `)
   }
   return {
-    set, setWear:damage.setWear,
+    set, wingShade, setWear:damage.setWear,
     setScorch:(value:number)=>{damage.levels.w=value},
     dispose(){artwork.value?.dispose();damage.dispose()},
   }

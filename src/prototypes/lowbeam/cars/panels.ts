@@ -1,5 +1,5 @@
 import { underfloor } from './underfloor'
-import { bumperJoint } from './shut-line'
+import { bumperJoint, foldedGap } from './shut-line'
 import { sillEnd, wheelHouse } from './wheel-house'
 import type { HoodCuts } from './hood-cut'
 import { bell, lerp, plus, sides, spline, step } from './loft'
@@ -120,6 +120,8 @@ const gate:Cut={
   inside:'leaf',
 }
 
+// Put the last knot close to the roll without smoothing out the swage.
+const flankRow=(v:number)=>v+.049*(1-v**30)*v**6
 // Longitudinal stations join the fender and shoulder at each wheel arch.
 function sidesAndDeck(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
   const right=cuts.right(s)
@@ -159,9 +161,10 @@ function sidesAndDeck(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
   const resolve = (u:number) => stations[Math.round(u*(stations.length-1))]
   right(gate,()=>paint.skin(stations.length-1,13,(u,v)=>{
     const [z,minY]=resolve(u)
-    const y=lerp(minY,edgeY(z),v)
+    const y=lerp(minY,edgeY(z),flankRow(v))
     return side(s,z,y)
   },(_,v)=>v===0?0xf5f5f8:0xfcfcfe,s>0,normal))
+  const waistRow=paint.vertexCount-stations.length
   // Preserve the belt under the side seals. The closed car needs the same
   // open footwell as the boarding model so both wrists can pass below.
   const shoulder:Cut={
@@ -173,6 +176,7 @@ function sidesAndDeck(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
     const q=1-(1-v)**1.46
     return deck(s*q,z)
   },0xffffff,false,undefined,undefined,(i,j)=>j<13&&stations[i][0]>=-.851&&stations[i+1][0]<=.618)))
+  paint.joinRows(waistRow,stations.length)
   cuts.mark('omit',()=>black.box([s*.502,.262,0],[.042,.222,4.016],0x101319))
 }
 
@@ -193,25 +197,34 @@ function valance(parts: Parts, end: number) {
   },0x101319)
 }
 
-function coachLines(parts:Parts,s:number,cuts:DoorCuts) {
+function coachLines(parts:Parts,s:number,cuts:DoorCuts,hood:HoodCuts) {
   const right=cuts.right(s)
   const { black,trim } = parts
   const seamAt=(z:number,y:number)=>side(s,z,y,.002)
-  right('leaf',()=>{
-    for (const end of sides) {
-      const z0=doorZ(end,0)
-      black.rail(17,t=>{
-        const z=doorZ(end,t)
-        const y=lerp(edgeY(z),.223,t)
-        return seamAt(z,y)
-      },.0036,seam)
-      black.rail(9,t=>deck(s*lerp(1,.882,t),z0,.0015),.0031,seam)
-    }
-    black.rail(14,t=>seamAt(lerp(-.777,.544,t),.222-.004*Math.sin(t*Math.PI)),.0033,seam)
-  })
-  black.rail(22,t=>deck(s*lerp(.74,.82,t),lerp(-2.035,-.855,t),.001),.0036,seam)
-  black.rail(14,t=>deck(s*.74*t,-2.035+.024*(1-t*t),.001),.0033,seam)
-  black.rail(12,t=>deck(s*lerp(.828,.808,t),lerp(1.57,2.1,t),.001),.0033,seam)
+  const door=(emit:()=>void)=>right('leaf',emit)
+  const lid=(emit:()=>void)=>hood.mark('leaf',emit)
+  for (const end of sides) {
+    // Meet the skin at the same height on each row so even a deeply
+    // pressed door won't swallow the shut line at the lip of a dent.
+    const top=edgeY(doorZ(end,0))
+    foldedGap(parts,17,(u,h,d)=>{
+      const i=Math.round(u*17)
+      const y=i<13?lerp(wheelY,top,flankRow(1-i/13)):lerp(wheelY,lower,(i-13)/4)
+      const t=(top-y)/(top-lower)
+      const z=doorZ(end,t)-end*h
+      return side(s,z,lerp(edgeY(z),lower,t)+h*t**18,d+.00049*Math.sin(t*Math.PI))
+    },door)
+    foldedGap(parts,8,(t,h,d)=>{
+      const bend=step(0,.37,t)
+      const p=deck(s*lerp(1,.882,t),doorZ(end,0)-end*h,d*bend)
+      p[0]+=s*d*(1-bend)
+      return p
+    },door)
+  }
+  foldedGap(parts,14,(t,h,d)=>side(s,lerp(doorZ(-1,1)+h,doorZ(1,1)-h,t),lower+h,d),door)
+  foldedGap(parts,22,(t,h,d)=>plus(asterLid(s*(1-h/.666),t),[0,d,0]),lid)
+  foldedGap(parts,14,(t,h,d)=>plus(asterLid(s*t*(1-h/.666),1-h/1.16),[0,d,0]),lid)
+  foldedGap(parts,12,(t,h,d)=>deck(s*(lerp(.828,.808,t)-h/.865),lerp(1.57,2.1,t),d))
   // Recessed handle with a painted hinged pull and small chrome key cylinder.
   right('leaf',()=>doorPull(parts,(z,y,d)=>side(s,.435+z,.703+y,d),0))
   // Fold the upper edge of each fender outlet over a dark return.
@@ -246,7 +259,7 @@ export function panels(parts: Parts,cuts:DoorCuts,hood:HoodCuts) {
     parts.black.skin(1,1,(u,v)=>[s*lerp(.591,.829,u),.115,lerp(-.984,.884,v)],0x101318)
     parts.black.skin(1,1,(u,v)=>[s*lerp(.641,.818,u),.115+.104*v,.882],0x101318)
     valance(parts,s)
-    coachLines(parts,s,cuts)
+    coachLines(parts,s,cuts,hood)
   }
   underfloor(parts,0)
 }

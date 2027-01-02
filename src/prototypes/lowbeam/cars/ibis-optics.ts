@@ -174,21 +174,41 @@ function popups({black,trim,paint,head,metal,glass}:Parts,s:number) {
   const lid=(u:number,v:number):P=>{
     const p=edge(u,1)
     const hinge=deck(s*lerp(.459,.861,u),-1.508,.009)
-    return plus(mid(p,hinge,v),[0,.009*Math.sin(v*Math.PI),0])
+    const crown=(1-(2*u-1)**4)*(1-v)
+    return plus(mid(p,hinge,v),[0,.008*crown+.009*Math.sin(v*Math.PI),-.013*crown])
   }
   paint.skin(8,6,lid)
   trim.skin(8,4,edge,coal)
+  // The top pressing curls over a dark return. Its leading edge catches
+  // a travelling highlight independently of the chrome below it.
+  const brow=(u:number,v:number)=>{
+    const p=lid(u,0)
+    if(v===1)return edge(u,.939)
+    const [h,d]=[[0,0],[-.002,-.005],[-.007,-.007],[-.012,-.005]][Math.round(4*v)]
+    return plus(p,[0,h,d])
+  }
+  paint.skin(8,3,(u,v)=>brow(u,v*.75),(_,v)=>v===1?0xb5b6ba:0xffffff)
+  trim.skin(8,1,(u,v)=>brow(u,.75+.25*v),0x19242c)
+  black.skin(10,2,(u,v)=>plus(edge(u,.271+.047*v),[0,0,v===.5?-.013:-.003]),
+    (_,v)=>v===0?0x0e1419:0x283039)
   for(const side of [0,1]){
-    paint.skin(6,2,(u,v)=>{
+    const cheek=(u:number,v:number,d=0)=>{
       const p=lid(side,u)
       const q=mid(edge(side,0),lid(side,1),u)
-      return mid(q,p,v)
-    },0xe1e3e6)
-    black.rail(7,t=>lid(side,t),.004,seal)
+      return plus(mid(q,p,v),[s*(2*side-1)*d,0,0])
+    }
+    // Shadowed bucket inside the folded cover, with its upper seal.
+    black.skin(6,2,(u,v)=>cheek(u,v),0x22292e)
+    paint.skin(6,2,(u,v)=>cheek(u,.918+.082*v,.003*Math.sin(v*Math.PI)),0xe1e3e6)
+    trim.skin(6,1,(u,v)=>cheek(u,.892+.027*v,.0015),0x39434b)
+    for(const t of [.109,.434]){
+      const p=cheek(t,.742,.001)
+      metal.rod(p,plus(p,[s*(2*side-1)*.0026,0,0]),.0056,0x777e86,6,.004)
+    }
     black.rail(5,t=>edge(side,t),.004,seal)
   }
   black.rail(9,t=>lid(t,1),.005,seal)
-  black.rail(9,t=>edge(t,.948),.008,0x101923)
+  black.rail(9,t=>edge(t,.94),.005,0x101923)
   for(const h of sides) {
     const x=hub.x+.082*h
     const point=(dx:number,dy:number,d:number):P=>[s*(x+dx),hub.y+dy,-1.887-d]
