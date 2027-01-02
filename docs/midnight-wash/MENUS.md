@@ -8,7 +8,8 @@ something new, put it in the kit so the next page has it too.
 - **Ink is where you are.** Night-blue ink laid over one side of the picture (left; from the bottom on glass held
   upright), with cream words on it: the page's name, its menu, its settings, its numbers. `inked(cls, panel, rest)`.
 - **Paper is what you can have.** Cards, on or beside the ink: your car, a part, a price. `card()`, `offer()`.
-  Cream, 11 px corners, one shadow. No torn edges, no tape, no tilt.
+  Cream, 11 px corners, one shadow. No torn edges, no tape, no tilt. `offer()` stands upright when there's room to compare
+  a few (rewards, the rest area) and lies down as a row (`is-row`) in a long list (upgrades).
 - **Red is the one thing to press next.** A single pull of red paint a page. In a menu it travels with the focus.
   Everything else is a line of the menu, a plate with a hairline (`button` slip or bare) or a card.
 
@@ -19,7 +20,9 @@ garage and in a rest area it's the best thing on the glass.
 
 Never a drawing of a car on a page. Yours is the real one: in the scene behind (garage, rest area, title), or a photograph
 taken that moment with `d.shot(w, h)` in an `el('mw-shot', …)`, so its dents, paint and fitted parts are what you have.
-Anybody else's, and cars you haven't got, are portraits painted by the same engine (`ui/portraits.ts`, being made).
+Anybody else's, and cars you haven't got, are portraits painted by the same engine: `portrait(car, paint, width)` and
+`rivalPortrait(id, width)` in `ui/portraits.ts`, with `{ shade: true }` for one you haven't met. After changing a car, a
+paint or the painter, repaint them with `node scripts/midnight-wash/portraits.mjs`.
 The small car in the corner while driving is a gauge, and stays a drawing.
 
 ## Rules

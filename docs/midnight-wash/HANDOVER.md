@@ -1,6 +1,6 @@
 # Midnight Wash: where it stands
 
-A night-racing roguelite in watercolour. Start here, then [PLAN.md](PLAN.md) (what it is), [BAR.md](BAR.md) (how good it has to be, and how it is judged), [ROUNDS.md](ROUNDS.md) (what each round changed), [TEAM.md](TEAM.md) (who owns which files).
+A night-racing roguelite in watercolour. Start here, then [PLAN.md](PLAN.md) (what it is), [BAR.md](BAR.md) (how good it has to be, and how it is judged), [ROUNDS.md](ROUNDS.md) (what each round changed), [TEAM.md](TEAM.md) (who owns which files), [MENUS.md](MENUS.md) (how every page looks; read it before touching one).
 
 Play: `npm run dev`, then `#/midnight-wash`. Keys: W drive, A and D steer, S brake, Space slide, Shift boost, F flash to start a duel. On touch the gas pedal past its top is Boost, and the brake past its top is the handbrake. Gamepads work too.
 
