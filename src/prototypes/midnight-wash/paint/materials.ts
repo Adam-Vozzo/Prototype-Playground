@@ -293,10 +293,15 @@ float dent(vec3 p) { vec3 q = (p - uBash.xyz) * vec3(2.3, 2.5, 2.1); float f = m
   float a = abs(fract(q.y * 1.3 + q.x * 0.9 + 0.1) - 0.5), b = abs(fract(q.x * 1.7 - q.y * 0.8 + q.z * 0.5 + 0.35) - 0.5); return uBash.w * 0.19 * f * (0.45 + 0.75 * a + 0.55 * b); }
 #endif
 `;
+const CEL = 'cel', SHADE = 'shade';
+interface Drawn { groupOrder: number; renderOrder: number; materialVariant: number; z: number; id: number; material: THREE.Material }
+const turn = (o: Drawn): number => (o.material.name === SHADE ? 0.5 : o.material.name === CEL ? o.renderOrder + 0.6 : o.renderOrder);
+/** What the solid things are drawn in (Painter): the ground, then the shadows on it, then the cars and people standing in them, then the sky. */
+export const order = (a: Drawn, b: Drawn): number => a.groupOrder - b.groupOrder || turn(a) - turn(b) || a.material.id - b.material.id || a.materialVariant - b.materialVariant || a.z - b.z || a.id - b.id;
 /** Flat animation-cel paint for cars: hard-edged tones, lamps sliding over the bodywork, no texture. */
 export function celMaterial(instanced = false): CelMaterial {
   return keep(new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, side: THREE.DoubleSide, defines: instanced ? { MANY: 1 } : {},
+    name: CEL, glslVersion: THREE.GLSL3, side: THREE.DoubleSide, defines: instanced ? { MANY: 1 } : {},
     uniforms: { ...shared, uAt: { value: new THREE.Vector3() }, uBrake: { value: 0 }, uLights: { value: 1 }, uBlink: { value: 0 }, uPaint: { value: new THREE.Vector3(-1, 0, 0) }, uHurt: { value: 0 } },
     vertexShader: /* glsl */ `
 in vec4 aTint; in vec4 aInfo; uniform vec3 uAt, uPaint; uniform float uBrake, uLights, uBlink, uHurt;
@@ -423,11 +428,13 @@ void main() {
 /**
  * The dark a car sits in. Use on a flat quad lying on the road (PlaneGeometry(1, 1) turned face up; scale x = car width + 0.7, z = car length + 0.7, y about 0.03).
  * uv 0–1 across it. It multiplies what's under it, so it also puts out the reflection there. Works on an InstancedMesh.
+ * Drawn after the ground and before anything standing on it (order() below): it is tested nearer than it lies, and drawn last it blacked out the bottom 8 cm of every tyre, flat as a cut.
  * Darkest where the tyres stand: uFeet = (half track, front axle z, rear axle z, half tyre width) from the middle of the quad; without it they're guessed from the size.
  */
 export function shadowMaterial(): THREE.ShaderMaterial {
   return keep(new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms: { ...shared, uFeet: { value: new THREE.Vector4(-1, 0, 0, 0) } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide,
+    name: SHADE,
+    glslVersion: THREE.GLSL3, uniforms: { ...shared, uFeet: { value: new THREE.Vector4(-1, 0, 0, 0) } }, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
     vertexShader: /* glsl */ `
 out vec2 vQ; out vec2 vP;
