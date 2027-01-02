@@ -45,6 +45,7 @@ export class Hud {
   private here = el('mw-here'); private hereFor = '';
   private duel: HTMLElement; private you = h('i', { class: 'mw-fill' }); private them = h('i', { class: 'mw-fill' }); private theirName = text('span', 'mw-label', ''); private seal = el('mw-duel-seal'); private duelFor = '';
   private slot = el('mw-slot'); private fork: HTMLElement | null = null; private forkSides: HTMLElement[] = [];
+  /** One word for what just happened, beside the number it changed: Boost, and what shape the car's in. */ private feat = el('mw-feat off'); private featFor = 0; private featNow = ''; private drift = 0; private care = el('mw-care off'); private careFor = 0; private careWhy = '';
   private near = el('mw-near'); private nearFor = 0; private nearCash = 0;
   private cue = el('mw-cue'); private cueNow: Cue | '' = ''; private cueFor = 0; private cueMode = ''; private read = 0;
   private job = el('mw-job'); private jobFill = h('i', { class: 'mw-fill' }); private jobName = text('span', 'mw-label', ''); private jobKind = ''; private cop = el('mw-cop', icon(Siren, 18)); private copAt = 0; private jobSaid = '';
@@ -56,7 +57,7 @@ export class Hud {
   private lamps = el('mw-lamps', h('i'), h('i')); private lampsGo = 0;
   /** Their seal over their roof, and how to start a race with them. */
   private tag = el('mw-mark'); private tagFor = ''; private tagOn = false;
-  private pedals: Pedals | null;
+  private pedals: Pedals | null; private gas: HTMLElement | null;
   /** Said once, for people who can't see the page. */
   readonly live = h('div', { class: 'mw-live', role: 'status' });
 
@@ -67,8 +68,9 @@ export class Hud {
     this.duel = el('mw-duel', el('mw-side', text('span', 'mw-label', 'You'), el('mw-track mw-you', this.you)), el('mw-side', this.theirName, el('mw-track mw-them', this.them)), this.seal); this.duel.setAttribute('role', 'img');
     this.slot.append(this.cue);
     this.root.append(this.lamps, this.tag, el('mw-tonight', text('span', 'mw-label', 'Progress'), dots, this.here, el('mw-cash', this.purse.node, this.notes), this.luckBox), this.duel,
-      el('mw-mine', el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')), this.pause, el('mw-kit', text('span', 'mw-label', 'Condition'), this.heat, this.body, this.share, this.nerveBox), this.job), this.slot, this.near, this.banner);
+      el('mw-mine', el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')), this.pause, el('mw-kit', text('span', 'mw-label', 'Condition'), this.heat, this.body, this.share, this.care, this.nerveBox), this.job), this.slot, this.near, this.banner);
     this.pedals = input && new Pedals(game, input); if (this.pedals) this.root.insertBefore(this.pedals.root, this.slot);
+    this.nerveBox.append(this.feat); this.gas = this.pedals?.root.querySelector<HTMLElement>('.mw-ped-gas') ?? null;
     for (const e of this.passing) flag(e, 'off', true);
   }
   /** What comes and goes. */
@@ -95,12 +97,26 @@ export class Hud {
     this.pedals?.update(dt); this.race(dt); this.behind(dt); this.jobs(dt); this.roads(); this.teach(dt, mode);
     if (this.bannerFor > 0) { this.bannerFor -= dt; flag(this.banner, 'off', this.bannerFor <= 0); }
     // Near misses pay beside the car, where you're already looking; the more in a row, the bigger it's written.
-    for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You got away from the police.', icon(Siren, 22), text('span', '', 'You got away')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
+    for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You got away from the police.', icon(Siren, 22), text('span', '', 'You got away')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.replaceChildren(`+¥${yen(this.nearCash)}`, text('span', '', `${e.squeeze ? 'Squeezed through' : e.oncoming ? 'Near miss, oncoming' : 'Near miss'}${e.chain > 1 ? ` ×${e.chain}` : ''}`)); this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
+    this.feats(dt);
     if (this.nearFor > 0) { this.nearFor -= dt; flag(this.near, 'off', this.nearFor <= 0); }
     // What you have is always there: it's half of which road to take.
     const luck = run.charms - this.game.owed; if (this.luckWas !== luck) { const more = this.luckWas < 0 ? 0 : luck - this.luckWas; this.luckWas = luck; this.luck.textContent = String(luck); flag(this.luckBox, 'off', !luck); if (more > 0) { restart(this.luckBox, 'paid'); this.live.textContent = `${more} ${more === 1 ? 'charm' : 'charms'}. ${luck} tonight.`; } }
     if (this.cashWas !== run.cash) { if (this.cashWas >= 0 && run.cash > this.cashWas) restart(this.purse.node, 'paid'); this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
   }
+
+  /** Boost filling up by itself and a hit that cost nothing are mysteries until somebody names them. Small, and gone again. */
+  private feats(dt: number): void {
+    const { sim } = this.game, c = sim.car, by = this.input?.mode === 'touch' && this.gas || this.nerveBox; if (this.feat.parentElement !== by) by.append(this.feat); this.drift = c.slide > 0.35 ? this.drift + dt : 0;
+    for (const e of sim.events) {
+      if (e.t === 'pass' && e.you) this.feature('Overtake'); else if (e.t === 'overheat') this.feature('Too hot', true); else if (e.t === 'cooled') this.feature('Cooled down');
+      else if (e.t === 'guard') this.cared('Hit blocked'); else if (e.t === 'leg') this.careWhy = 'Repairs'; else if (e.t === 'wall' && e.power > 0.08) this.cared('Hit the barrier', true); else if (e.t === 'bump' && e.power > 0.08) this.cared('Crash', true);
+    }
+    if (!c.cooked) { if (this.drift > 0.45) this.feature('Drift'); else if (c.draft > 0.3 && !c.boosting) this.feature('Slipstream'); }
+    if (this.featFor > 0) { this.featFor -= dt; if (this.featFor <= 0) { flag(this.feat, 'off', true); this.featNow = ''; } } if (this.careFor > 0) { this.careFor -= dt; flag(this.care, 'off', this.careFor <= 0); }
+  }
+  private feature(t: string, bad = false): void { this.featFor = 0.9; if (this.featNow === t) return; this.featNow = t; this.feat.textContent = t; flag(this.feat, 'is-bad', bad); restart(this.feat); }
+  private cared(t: string, bad = false): void { this.careFor = 1.3; this.care.textContent = t; flag(this.care, 'is-bad', bad); restart(this.care); }
 
   /** The car on the corner of the page: its paint is what's left of it. */
   private sticker(dt: number): void {
@@ -108,7 +124,7 @@ export class Hud {
     S.body = damp(S.body, c.body / max, 0.16, dt);
     const key = [run.car, save.paint[run.car] ?? 0, Math.round(S.body * 48), Math.round(hot * 5)].join();
     if (key !== this.carKey) { this.carKey = key; carSticker(this.car, run.car, carById(run.car).paints[save.paint[run.car] ?? 0]!.rgb, 104, clamp(S.body, 0, 1), hot); }
-    if (c.body < this.bodyWas - 1) restart(this.body, 'hit'); else if (c.body > this.bodyWas + 2) restart(this.body, 'mend'); this.bodyWas = c.body;
+    if (c.body < this.bodyWas - 1) restart(this.body, 'hit'); else if (c.body > this.bodyWas + 2) { restart(this.body, 'mend'); this.cared(`+${Math.round(((c.body - this.bodyWas) / max) * 100)}% ${this.careWhy || 'Repairs'}`); this.careWhy = ''; } this.bodyWas = c.body;
     const low = c.body < max * 0.28, pc = c.body > 0 ? Math.max(1, Math.round((c.body / max) * 100)) : 0; flag(this.body, 'low', low); flag(this.share, 'low', low);
     if (pc !== this.shareWas) { this.shareWas = pc; this.share.textContent = `${pc}%`; }
     const say = Math.ceil(c.body); if (say !== this.bodySaid) { this.bodySaid = say; this.body.setAttribute('aria-label', `Condition ${pc}%`); }
@@ -152,7 +168,7 @@ export class Hud {
   /** Won: their seal comes down like a stamp. Lost: it goes off with what was yours. */
   private verdict(m: Extract<Moment, { t: 'verdict' }>): void {
     const n = shortName(m.who.name);
-    if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76), text('b', '', m.who.boss === 3 ? 'Last boss beaten' : m.who.boss ? 'Boss beaten' : 'You won'), ...(m.who.boss ? [el('mw-won-luck', partSketch('charm', 40), text('b', '', `+${CHARMS.boss}`))] : [])); return; }
+    if (m.won) { this.careWhy = 'Race won'; this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76), text('b', '', m.who.boss === 3 ? 'Last boss beaten' : m.who.boss ? 'Boss beaten' : 'You won'), ...(m.who.boss ? [el('mw-won-luck', partSketch('charm', 40), text('b', '', `+${CHARMS.boss}`))] : [])); return; }
     const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `You lost. ${n} takes a part. ${spoken(c).replace('Replaces', 'You lose')}`, text('b', 'mw-taken-say', 'You lost this part'), turns(c, 88, rivalSeal(m.who, 50)), changes(c)); return; }
     this.shout('is-lost', 2.8, sum ? `You lost. ${n} takes ${sum}.` : `You lost to ${n}.`, rivalSeal(m.who, 44), text('span', '', sum ? `You lost ${sum}` : 'You lost'));
   }
@@ -202,12 +218,12 @@ export class Hud {
     if (m.t === 'stakes') this.live.textContent = `Rival on this road: ${m.stakes.rival.name}.`;
     else if (m.t === 'verdict') this.verdict(m);
     else if (m.t === 'goal') this.shout('is-goal', 2.6, 'Be driving when the sun comes up.', h('i', { 'aria-hidden': 'true' }), 'Drive till sunrise');
-    else if (m.t === 'news') this.live.textContent = m.text;
+    else if (m.t === 'news') { this.live.textContent = m.text; if (m.text.startsWith('You hit nothing')) this.careWhy = 'No hits'; }
     else if (m.t === 'delivered') this.delivered(m);
     else if (m.t === 'saved') this.shout('is-saved', 2.6, 'Second chance. You would have been wrecked.', partSketch('tape', 66), text('span', '', 'Second chance used'));
     else if (m.t === 'cash' && m.why === 'fine') this.shout('is-lost', 2.6, `The police caught you. Fined ¥${yen(-m.n)}.`, icon(Siren, 24), text('span', '', m.n ? `Caught. Fined ¥${yen(-m.n)}` : 'Caught by the police'));
     else if (m.why === 'near') this.nearCash = this.nearFor > 0 ? this.nearCash + m.n : m.n;
-    else { this.note(`${m.n < 0 ? '–' : '+'}¥${yen(Math.abs(m.n))}`, m.n < 0); this.live.textContent = `${m.n < 0 ? 'Lost' : 'Earned'} ¥${yen(Math.abs(m.n))}.`; }
+    else { this.note(`${m.n < 0 ? '–' : '+'}¥${yen(Math.abs(m.n))}${PAID[m.why] ? ` ${PAID[m.why]}` : ''}`, m.n < 0); this.live.textContent = `${m.n < 0 ? 'Lost' : 'Earned'} ¥${yen(Math.abs(m.n))}.`; }
   }
 
   // ───────── learning by doing ─────────
@@ -250,6 +266,8 @@ export class Hud {
   }
 }
 
+/** What the money was for (run/run.ts). A near miss says so beside the car, a delivery and a fine in the middle of the picture. */
+const PAID: Record<string, string> = { win: 'Race won', invoice: 'Damage', meter: 'Distance', deal: 'No part' };
 const fill = (e: HTMLElement, v: number): void => { e.style.clipPath = `inset(-10% ${((1 - clamp(v, 0, 1)) * 100).toFixed(1)}% -10% 0)`; };
 /** Plays an element's entrance again. */
 function restart(e: HTMLElement, name = 'pop'): void { e.classList.remove('off', name); void e.offsetWidth; e.classList.add(name); }
