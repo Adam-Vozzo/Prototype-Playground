@@ -59,6 +59,9 @@ export class Game {
   use(run: Run): void { this.run = run; this.sim = this.drive(); this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.film = null; this.hello(); this.onRoad(); }
   go(phase: Phase): void { this.gifts = null; if (phase === 'shrine') this.visit = new Visit(this.save.car, this.phase === 'garage' ? 'garage' : 'title', this.films); else this.visit = null; this.phase = phase; this.onPhase(); }
 
+  /** Another go at the shrine's door, from where you stand. */
+  another(): void { const V = this.visit; if (!V) return; this.visit = new Visit(V.came, V.from, false); this.visit.again = true; this.onPhase(); }
+
   /** A quiet road to look at behind the title. */
   attract(): void {
     const run = new Run(41, { car: this.save.car, calm: true }); this.use(run); run.said.length = 0;

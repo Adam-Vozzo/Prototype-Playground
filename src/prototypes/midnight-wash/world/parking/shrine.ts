@@ -24,7 +24,7 @@ function* build(k: Kit): Generator<void, void> {
   yield; for (let x = -19; x < 19; x += 0.9) { if (Math.abs(x) < 6.9) continue; near(x, -8.1); m.use(W([0.36, 0.36, 0.37], K.STONE, 0, r.next())); boulder(m, r, x + r.range(-0.2, 0.2), 0, -8.05 + r.range(-0.12, 0.12), r.range(0.34, 0.52), r.range(0.14, 0.26), r.range(0.24, 0.34)); yield; }
 
   // ── The hall. White plaster between red posts, and the door takes up most of the front.
-  const wall = W(WHITE, K.PLASTER, 0, 0.4), F = Z - 0.16, B = -16.6;
+  const wall = W(WHITE, K.PLASTER, 0, 0.4), F = Z - 0.16, B = -17.9;
   yield; face(wall, -X, 0.5, -D - 0.2, 4.7, F); face(wall, D + 0.2, 0.5, X, 4.7, F); face(wall, -D - 0.2, H + 0.5, D + 0.2, 4.9, F); for (const s of [-1, 1]) face(W([0.16, 0.1, 0.08], K.WOOD), s < 0 ? -X : D + 0.2, 0, s < 0 ? -D - 0.2 : X, 1.25, F + 0.02);
   for (const s of [-1, 1]) { m.near(S(s * X), -13, 2).use(wall); const q = [[s * X, 0, F], [s * X, 0, B], [s * X, 4.8, B], [s * X, 4.8, F]] as [number, number, number][]; if (s < 0) q.reverse(); m.quad(q[0]!, q[1]!, q[2]!, q[3]!); }
   yield; for (const x of [-X, -D - 0.24, D + 0.24, X]) { near(x, Z); round(RED, [[x, 0.25, Z, 0.2], [x, 4.75, Z, 0.18]], 10); round(W([0.05, 0.05, 0.065], K.METAL), [[x, 0, Z, 0.25], [x, 0.34, Z, 0.24], [x, 0.36, Z, 0.19]], 10); round(W(GOLD, K.METAL, 0.06), [[x, 3.9, Z, 0.205], [x, 4.0, Z, 0.205]], 10); }
@@ -32,6 +32,21 @@ function* build(k: Kit): Generator<void, void> {
   // Brackets under the eaves, and the box the shutter rolls into.
   yield; for (let i = -4; i <= 4; i++) { const x = (i * X) / 4; box(W([0.52, 0.075, 0.045], K.WOOD), x, 4.82, Z + 0.28, 0.2, 0.2, 0.75, 0, true); box(W([0.8, 0.74, 0.6], K.PLASTER), x, 4.84, Z + 0.66, 0.16, 0.15, 0.03); } box(W([0.15, 0.17, 0.2], K.METAL), 0, H - 0.02, Z + 0.05, DOOR.w + 0.14, 0.18, 0.24, 0, true);
   for (const s of [-1, 1]) box(W([0.2, 0.22, 0.26], K.METAL), s * (D + 0.03), 0, Z + 0.04, 0.09, H, 0.16);
+
+  // ── Inside: planks between red posts, a floor worn by tyres, beams, and at the far end a round paper window with a light behind it. Real walls, seen whenever the door's up.
+  { const w = 3.55, top = 3.95, front = Z - 0.18, back = -17.6, plank = W([0.62, 0.095, 0.03], K.WOOD, 0.04, 0.35), low = W([0.34, 0.14, 0.07], K.WOOD, 0.05, 0.6), post = W([0.5, 0.1, 0.05], K.WOOD, 0, 0.3), n = 6, dz = (front - back) / n;
+    yield; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const a = front - i * dz, b = a - dz; for (const [y0, y1, c] of [[0, 1.1, low], [1.1, 2.5, plank], [2.5, top, plank]] as const) { m.near(S(s * w), (a + b) / 2, (y0 + y1) / 2).use(c); const q = [[s * w, y0, a], [s * w, y0, b], [s * w, y1, b], [s * w, y1, a]] as [number, number, number][]; if (s > 0) q.reverse(); m.quad(q[0]!, q[1]!, q[2]!, q[3]!, { uv: [a, y0, b, y1] }); } box(post, s * (w - 0.06), 0, b + 0.1, 0.16, top, 0.2); }
+    yield; for (let x = -w; x < w - 0.01; x += w / 3) for (const [y0, y1, c] of [[0, 1.1, low], [1.1, 2.5, plank], [2.5, top, plank]] as const) face(c, x, y0, x + w / 3, y1, back);
+    k.floor(W([0.44, 0.17, 0.08], K.WOOD, 0.03, 0.5), -w, back, w, front + 0.1, 0.9, 0.035); for (let i = 0; i < n; i++) { const a = front - i * dz, b = a - dz; m.near(S(0), a, top).use(W([0.2, 0.11, 0.065], K.WOOD)); m.quad([-w, top, b], [w, top, b], [w, top, a], [-w, top, a]); box(post, 0, top - 0.26, b + 0.1, w * 2, 0.26, 0.22, 0, true); }
+    face(W([0.2, 0.11, 0.065], K.WOOD), -w, H + 0.02, w, top, front); for (const s of [-1, 1]) face(low, s < 0 ? -w : D, 0, s < 0 ? -D : w, top, front);
+    // The window: paper with a lamp behind it, in a red ring, crossed by thin bars.
+    yield; const cx = 0, cy = 2.1, R = 1.25, z = back + 0.05, q = 28, ring = (c: ReturnType<typeof W>, r0: number, r1: number, at: number): void => { m.near(S(cx), at, cy).use(c); for (let i = 0; i < q; i++) { const t = (i / q) * 6.2832, u = ((i + 1) / q) * 6.2832, P = (r_: number, v: number): [number, number, number] => [cx + Math.cos(v) * r_, cy + Math.sin(v) * r_, at]; m.quad(P(r0, t), P(r1, t), P(r1, u), P(r0, u)); } };
+    ring(W([1, 0.72, 0.36], K.PLAIN, 0.62, 0.4), 0.001, R, z); ring(W([0.46, 0.08, 0.04], K.WOOD, 0, 0.4), R, R + 0.15, z + 0.06); for (let i = -2; i <= 2; i++) { const o = i * 0.44, l = Math.sqrt(R * R - o * o); box(post, cx + o, cy - l, z + 0.03, 0.035, l * 2, 0.03); box(post, cx, cy + o - 0.018, z + 0.03, l * 2, 0.035, 0.03); } g.add([cx, cy, z + 0.5], [0.62, 0.34, 0.12], 2.3, 2);
+    // Somebody works in here: tyres in a stack, a red tool chest, two cans and a bench with a lamp.
+    yield; for (const [x, zz, h] of [[-2.85, -16.6, 4], [-2.15, -17.0, 2]] as const) for (let i = 0; i < h; i++) k.drum(W([0.07, 0.07, 0.085], K.PLASTER, 0, 0.2 + i * 0.15), x + (i % 2) * 0.05, 0.04 + i * 0.25, zz, 0.36, 0.23);
+    box(W([0.55, 0.07, 0.045], K.METAL, 0, 0.4), 2.75, 0.04, -16.9, 0.95, 1.0, 0.6); for (let i = 0; i < 4; i++) box(W([0.78, 0.74, 0.66], K.METAL), 2.75, 0.2 + i * 0.22, -16.59, 0.5, 0.035, 0.03); box(W([0.12, 0.13, 0.16], K.METAL), 2.75, 1.04, -16.9, 1.0, 0.05, 0.64); for (const [x, c] of [[1.95, [0.16, 0.34, 0.3]], [1.62, [0.6, 0.4, 0.1]]] as const) box(W(c as unknown as Rgb, K.METAL), x, 0.04, -17.1, 0.26, 0.42, 0.18);
+    box(low, -3.1, 0.82, -12.6, 0.7, 0.07, 2.4, 0, true); for (const zz of [-11.5, -13.7]) box(low, -2.85, 0.04, zz, 0.08, 0.78, 0.08); box(W([0.14, 0.3, 0.4], K.METAL), -3.1, 0.89, -12.1, 0.3, 0.2, 0.44); box(W([0.62, 0.42, 0.12], K.METAL), -3.15, 0.89, -13.1, 0.26, 0.28, 0.26);
+  }
 
   // ── The roof: tiles, deep eaves, and over the door a gable that rises and falls like a wave.
   yield; near(0, -13); roof(m, Q, 0, -12.9, 5.0, X * 2 + 3.4, 10.4, 3.5, 2.2, TILE, K.KAWARA);
@@ -76,7 +91,7 @@ const MIST = [[-16, 6, -26, 14], [-1, 4, -30, 13], [14, 8, -26, 14], [26, 7, -30
 export const shrine: Site = {
   lamps: 0, build,
   // Two lamps on arms light the door, so you can see who painted it.
-  pools: [{ x: -1.5, y: 3.9, z: -7.1, c: [2.0, 1.55, 1.1], r: 3.4 }, { x: 1.5, y: 3.9, z: -7.1, c: [2.0, 1.55, 1.1], r: 3.4 }, { x: -3.72, y: 3.3, z: -6.9, c: [2.3, 0.95, 0.35], r: 3.2 }, { x: 3.72, y: 3.3, z: -6.9, c: [2.3, 0.95, 0.35], r: 3.2 }, { x: 0, y: 5.5, z: -6.2, c: [0.9, 0.6, 0.3], r: 3 }, { x: -7.9, y: 1.5, z: -6, c: [1.9, 0.95, 0.34], r: 2.8 }, { x: 7.9, y: 1.5, z: -6, c: [1.9, 0.95, 0.34], r: 2.8 }, { x: 11, y: 1.8, z: -11, c: [1.6, 0.7, 0.26], r: 3.2 }, { x: 13.6, y: 3, z: -18, c: [1.4, 0.6, 0.24], r: 3.4 }, { x: -2, y: 4.4, z: 3, c: [0.55, 0.5, 0.5], r: 6 }, { x: 0, y: 6.2, z: -5.6, c: [1.7, 1.15, 0.62], r: 2.6 }],
+  pools: [{ x: 0, y: 2.2, z: -15.9, c: [3.4, 1.35, 0.5], r: 4.2 }, { x: 0, y: 3, z: -12, c: [2.5, 0.95, 0.36], r: 4 }, { x: -1.5, y: 3.9, z: -7.1, c: [2.0, 1.55, 1.1], r: 3.4 }, { x: 1.5, y: 3.9, z: -7.1, c: [2.0, 1.55, 1.1], r: 3.4 }, { x: -3.72, y: 3.3, z: -6.9, c: [2.3, 0.95, 0.35], r: 3.2 }, { x: 3.72, y: 3.3, z: -6.9, c: [2.3, 0.95, 0.35], r: 3.2 }, { x: 0, y: 5.5, z: -6.2, c: [0.9, 0.6, 0.3], r: 3 }, { x: -7.9, y: 1.5, z: -6, c: [1.9, 0.95, 0.34], r: 2.8 }, { x: 7.9, y: 1.5, z: -6, c: [1.9, 0.95, 0.34], r: 2.8 }, { x: 11, y: 1.8, z: -11, c: [1.6, 0.7, 0.26], r: 3.2 }, { x: 13.6, y: 3, z: -18, c: [1.4, 0.6, 0.24], r: 3.4 }, { x: -2, y: 4.4, z: 3, c: [0.55, 0.5, 0.5], r: 6 }, { x: 0, y: 6.2, z: -5.6, c: [1.7, 1.15, 0.62], r: 2.6 }],
   people(_who, P) {
     // Keepers in stone, bigger than life, in red bibs; and one of flesh, on the step.
     for (const s of [-1, 1]) big(P, s * 6.0, 1.06, -7.0, s * 0.22);

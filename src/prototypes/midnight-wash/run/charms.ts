@@ -14,10 +14,10 @@ export const inBox = (s: Save): GarageCar[] => CARS.filter((c) => c.box && !s.ca
 /** What the next one costs, or null when it's empty. */
 export const boxCost = (s: Save): number | null => { const all = CARS.filter((c) => c.box).length, left = inBox(s).length; return left ? Math.min(MOST, FIRST + MORE * (all - left)) : null; };
 export const canOpen = (s: Save): boolean => { const c = boxCost(s); return c !== null && c <= s.charms; };
-/** Pays, and hands over the car. It's yours from this moment: the show afterwards (world/shrine/visit.ts) is only a show. */
+/** Pays, and hands over the car. It's yours from this moment: the show afterwards (world/shrine/visit.ts) is only a show. You're still in the one you came in until you say otherwise. */
 export function openBox(s: Save, luck = Math.random()): GarageCar | null {
   const c = boxCost(s); if (c === null || c > s.charms) return null;
-  const left = inBox(s), got = left[Math.min(left.length - 1, Math.floor(luck * left.length))]!; s.charms -= c; s.cars.push(got.id); s.car = got.id; return got;
+  const left = inBox(s), got = left[Math.min(left.length - 1, Math.floor(luck * left.length))]!; s.charms -= c; s.cars.push(got.id); return got;
 }
 /** How often you beat somebody before what they race in is yours to wear. The further into the night they wait, the less often you'll have met them. */
 export const winsFor = (rival: string): number => [10, 10, 5, 3][rivalById(rival).boss ?? 0]!;

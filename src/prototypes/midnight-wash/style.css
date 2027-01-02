@@ -61,6 +61,7 @@
 
 /* Your car: how fast, what shape it's in, what's in it. */
 .mw-label { display: block; margin-bottom: 4px; font: 600 var(--f1)/16px var(--hand); opacity: .85; }
+.mw-film { position: absolute; inset: 0; pointer-events: none; } .mw-film > button { position: absolute; right: var(--c); top: var(--t); pointer-events: auto; background: var(--mw-puddle) center / 100% 100% no-repeat; }
 .mw-mine { position: absolute; right: var(--c); top: var(--t); display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: center; column-gap: 6px; }
 .mw-speed { display: flex; align-items: baseline; gap: 4px; } .mw-digits { display: flex; font: 400 var(--f5)/1 var(--brush); } .mw-digits i { display: block; width: .64em; text-align: center; font-style: normal; } .mw-unit { font-size: var(--f1); } .is-boost .mw-digits { color: #ffd58c; }
 .mw .mw-pause { width: var(--tap-lg); padding: 0; background: var(--mw-puddle) center / 100% 100% no-repeat; } .mw-pause svg { fill: currentColor; }
@@ -107,6 +108,8 @@
 .mw-road::after { content: ''; position: absolute; inset: auto 8px -5px; height: 7px; background: var(--mw-line) center / 100% 100% no-repeat; opacity: 0; transition: opacity var(--dur-1) var(--ease-out); } .mw-road.on { opacity: 1; transform: scale(1.06) rotate(-.6deg); } .mw-road-r.on { transform: scale(1.06) rotate(.6deg); } .mw-road.on::after { opacity: 1; } .is-parking .mw-road-for { color: #9fe0e6; } .is-patrol .mw-road-for { color: #ffab94; }
 
 @media (max-width: 880px) { .mw-fork { gap: 12px; } .mw-road { gap: 7px; padding: 7px 13px 9px 11px; } .mw-road-r { padding: 7px 11px 9px 13px; } }
+.mw-near > span { display: block; margin-top: 3px; font: 600 var(--f1)/1.2 var(--hand); color: var(--cream); text-align: center; }
+.mw-feat, .mw-care { position: absolute; font: 600 var(--f1)/16px var(--hand); color: #a9e6ea; white-space: nowrap; pointer-events: none; transition: opacity var(--dur-2) var(--ease-in); animation: mw-in var(--dur-2) var(--ease-out); } :is(.mw-feat, .mw-care).is-bad { color: #ffab94; } .mw-nerve { position: relative; } .mw-nerve > .mw-feat { right: 0; top: 0; } .mw-ped-gas > .mw-feat { left: 50%; bottom: 116%; translate: -50% 0; } .mw-kit { position: relative; } .mw-care { right: calc(100% + 8px); top: 36px; color: #b9ecc4; }
 .mw-near { position: absolute; left: calc(50% + var(--side, 1) * 240px); bottom: 32%; translate: -50% 0; rotate: calc(var(--side, 1) * -4deg); font: 400 calc(var(--f3) + var(--chain, 0) * 1.4px)/1 var(--brush); color: #ffdca6; white-space: nowrap; transition: opacity var(--dur-2) var(--ease-in); }
 .mw-job { grid-column: 1 / -1; width: 148px; display: grid; grid-template-columns: 20px 1fr; align-items: center; column-gap: 7px; margin-top: 8px; filter: drop-shadow(0 0 3px rgb(14 12 22 / .9)); } .mw-job .mw-label { grid-column: 1 / -1; } .mw-job .mw-fill { background-image: var(--mw-mark); } .mw-job.pop:not(.law) { animation-delay: .6s; animation-fill-mode: backwards; } .mw-job.law { grid-template-columns: 1fr 20px; transition: color var(--dur-2) var(--ease-out); color: #ffc2b0; } .mw-job.law.hot { color: #ff8f74; } .mw-job.law.away { color: #a6e6da; } .mw-job.law.hot .mw-label { animation: mw-throb .35s var(--ease-in-out) infinite alternate; } .mw-job.law .mw-label { opacity: 1; }
 /* A road, a siren on it, and your car at the end of it. */

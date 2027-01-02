@@ -123,7 +123,8 @@ export class View {
     };
     const P = V.yours({ front: T[0]!.z, rear: T[2]!.z }), coming = V.part === 'in', stopping = coming && P.ax < -1, lamps = coming ? 1 : V.part === 'idle' ? 1 - smooth(0.15, 0.5, V.t) : 0, mine = pose(you, P, lamps, stopping, coming ? clamp(0.14 + Math.abs(P.v) * 0.04, 0.12, 0.8) : 0.12); let from = P;
     this.rolling = coming ? { ...mine, s: c.s, d: 0 } : null; this.engine = V.came; this.click = null;
-    if (V.prize && this.prize?.id !== V.prize && carHere({ id: V.prize })) { if (this.prize) { this.scene.remove(this.prize.car.root); this.prize.car.dispose(); } const car = grounded(makeCar({ ...wears(V.prize, this.game.save.paint[V.prize] ?? 0), parts: [] }), true); this.prize = { id: V.prize, car, seen: 0 }; this.scene.add(car.root); }
+    if (this.prize && this.prize.id !== V.prize) { this.scene.remove(this.prize.car.root); this.prize.car.dispose(); this.prize = null; }
+    if (V.prize && !this.prize && carHere({ id: V.prize })) { const car = grounded(makeCar({ ...wears(V.prize, this.game.save.paint[V.prize] ?? 0), parts: [] }), true); this.prize = { id: V.prize, car, seen: 0 }; this.scene.add(car.root); }
     const Z = this.prize, out = V.prize !== null && Z?.id === V.prize;
     if (out && Z) {
       // Painted a few times behind the light before anybody's let see it, so nothing waits for it when it comes.

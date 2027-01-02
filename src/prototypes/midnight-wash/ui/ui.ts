@@ -2,7 +2,8 @@ import type { Sound } from '../audio/audio';
 import type { Input } from '../core/input';
 import type { Hero } from '../fx/hero';
 import type { Game } from '../game';
-import { flag } from './bits';
+import { SkipForward } from 'lucide';
+import { button, flag } from './bits';
 import { Hud } from './hud';
 import { h } from '../../../lib/dom';
 import { Row } from './row';
@@ -51,29 +52,31 @@ export class Ui {
 
   constructor(private game: Game, private hands: Hands) {
     this.guard(hands.signal); hands.signal?.addEventListener('abort', () => this.row.dispose(), { once: true }); const first = { capture: true, ...(hands.signal && { signal: hands.signal }) };
-    addEventListener('pointerdown', () => this.skip(true), first); addEventListener('keydown', (e) => { if (!e.repeat && !/^(Escape|KeyP|Tab)$|^(Alt|Control|Meta)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) this.skip(/^(Arrow|Space|Shift|Key[WASDFC]$)/.test(e.code)); }, first);
+    addEventListener('pointerdown', () => this.skip(false), first); addEventListener('keydown', (e) => { if (!e.repeat && !/^(Escape|KeyP|Tab)$|^(Alt|Control|Meta)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) this.skip(/Enter$/.test(e.code)); }, first);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
-    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: (n) => hands.look?.(n), cue: (w, n) => hands.sound?.shrine(w, n), get hero() { return hands.hero?.() ?? null; }, shrine: () => this.sweep(() => game.go('shrine')), shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
+    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: (n) => hands.look?.(n), cue: (w, n) => hands.sound?.shrine(w, n), get hero() { return hands.hero?.() ?? null; }, shrine: () => this.sweep(() => game.go('shrine')), another: () => this.sweep(() => game.another()), shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
       begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => { if (game.films) game.leave(); else this.fade(() => game.leave()); } };
     game.turn = (f) => this.fade(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.row.root, this.row.tell.root, this.wipe);
     this.root.addEventListener('keydown', (e) => { this.byKeys = true; this.key(e); }); this.root.addEventListener('pointerdown', () => { this.byKeys = false; });
   }
 
-  /** Nobody has to watch the car park itself: any press gets you there. But a thumb that was steering a moment ago hasn't asked for anything. */
-  private skip(steering: boolean): void { const f = this.game.film; if (f && !f.open && !(steering && f.what === 'in' && f.part === 'road' && f.t < 0.6)) this.game.skip(); }
+  /** Nobody has to watch. Going out, any press hands you the wheel. Coming in, your hands are still driving, so only somebody who `means` it skips: the Skip button, Enter, Esc, or a pad's B. */
+  private skip(means: boolean): void { const f = this.game.film; if (f && !f.open && (means || f.what === 'out')) this.game.skip(); }
 
   /** Called whenever game.phase changes. */
   phase(): void {
     const { game } = this, watching = game.phase === 'parking' && !!game.film && !game.film.open, p = watching ? 'film' : game.phase, driving = p === 'drive'; if (this.desk.hero) this.desk.hero.want = null; this.clear(); if ((this.shown === 'drive' || this.shown === 'film') && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); } flag(this.row.root, 'off', game.paused);
-    const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'shrine' ? shrinePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
+    const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'shrine' ? shrinePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk) : watching && game.film?.what === 'in' ? this.film()
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
     flag(this.hudBox.root, 'away', !driving); this.hudBox.root.inert = !driving; flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking' && this.shown !== 'film') this.hudBox.reset();
     this.shown = p; this.root.dataset.at = p; this.row.mark(''); this.row.read(p === 'reward' || p === 'parking'); this.set(next, true);
     if (this.hands.input) { this.hands.input.driving = driving; if (!driving) this.hands.input.clear(); }
   }
+  /** While the car's driven into its bay. */
+  private film(): HTMLElement { return h('div', { class: 'mw-film', 'aria-label': 'Pulling into the rest area' }, button('Skip', () => this.skip(true), { kind: 'bare', icon: SkipForward, auto: true })); }
   private set(next: HTMLElement | null, focus: boolean): void {
     const old = this.page; this.page = next; if (old && this.still) old.remove(); else if (old) { old.inert = true; old.classList.add('leaving'); setTimeout(() => old.remove(), 200); }
     if (next) { this.root.insertBefore(next, this.row.root); if (focus) this.focus(next); }
@@ -117,7 +120,7 @@ export class Ui {
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;
-    { const all = pad.buttons.reduce((n, x, i) => (i !== 9 && x.value > 0.5 ? n | (1 << i) : n), 0), fresh = all & ~this.pressed; this.pressed = all; if (this.game.film && !this.game.paused) { if (fresh) this.skip(true); if (!this.game.film?.open) return; } }
+    { const all = pad.buttons.reduce((n, x, i) => (i !== 9 && x.value > 0.5 ? n | (1 << i) : n), 0), fresh = all & ~this.pressed; this.pressed = all; if (this.game.film && !this.game.paused) { if (fresh) this.skip((fresh & 2) > 0); if (!this.game.film?.open) return; } }
     if (this.shut.keys) { if (now) this.shut.until = Math.max(this.shut.until, performance.now() + BEAT); if (this.kept && !(hit & 5)) return; }
     if (hit & 1) { if (this.game.phase === 'drive') this.pause(!this.game.paused); return; }
     if (this.game.phase === 'drive' && !this.game.paused) return;

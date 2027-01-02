@@ -27,22 +27,13 @@ export class Stage {
     this.paint = own(worldMaterial()); this.paint.uniforms = { ...shared, tSigns: this.mural };
     const loader = new THREE.TextureLoader(); loader.load(muralUrl, (t) => { if (this.gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; own(t); this.mural.value.dispose(); this.mural.value = t; });
     this.door = own(slats()); const door = new THREE.Mesh(this.door, this.paint); door.frustumCulled = false;
-    // Behind it there's nothing but light. What's in there is only made out once it has died down, and it's empty by then: a room worked out behind the glass of the doorway, with a round paper window at the far end.
-    this.sheet = new THREE.Mesh(own(new THREE.PlaneGeometry(W, H)), own(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...shared, ...U }, vertexShader: PLAIN_VERT, fragmentShader: `${OUTS} in vec2 vQ; in vec3 vW; ${NOISE}
-const vec3 LO = vec3(-3.3, 0.0, ${(Z - 7.6).toFixed(1)}), HI = vec3(3.3, 3.9, ${(Z - 0.1).toFixed(1)}), LAMP = vec3(0.0, 2.05, ${(Z - 7.5).toFixed(1)});
+    // Behind it there's nothing but light at first. The room (world/parking/shrine.ts) is only made out once that has died down, and it's empty by then.
+    this.sheet = new THREE.Mesh(own(new THREE.PlaneGeometry(W, H)), own(over(U, PLAIN_VERT, `${OUTS} in vec2 vQ; in vec3 vW; ${NOISE}
 void main() {
-  vec3 d = normalize(vW - cameraPosition), a = (LO - vW) / d, b = (HI - vW) / d, m = max(a, b); float t = min(m.x, min(m.y, m.z)); vec3 p = vW + d * t, n = t == m.x ? vec3(-sign(d.x), 0, 0) : t == m.y ? vec3(0, -sign(d.y), 0) : vec3(0, 0, 1);
-  vec2 q = n.x != 0.0 ? p.zy : n.y != 0.0 ? p.xz : p.xy; float w = fbm(q * 1.7 + 4.0), far = length(p - LAMP), near = 1.0 / (1.0 + far * far * 0.075); vec3 pig = vec3(0.62, 0.36, 0.17);
-  if (n.x != 0.0) { float e = abs(fract(p.z / 1.5) - 0.5); pig = mix(vec3(0.66, 0.17, 0.08), pig, smoothstep(0.11, 0.13, e)) * (p.y < 1.1 ? 0.6 : 1.0); pig *= 0.75 + 0.25 * smoothstep(0.0, 0.03, abs(p.y - 1.1)); }
-  else if (n.y > 0.0) pig = vec3(0.5, 0.27, 0.13) * (0.8 + 0.2 * step(0.06, fract(p.x / 0.55))); else if (n.y < 0.0) pig = mix(vec3(0.2, 0.08, 0.05), vec3(0.34, 0.17, 0.09), smoothstep(0.16, 0.19, abs(fract(p.z / 1.5) - 0.5)));
-  vec3 c = pig * (0.16 + 2.5 * near * max(0.35, dot(n, normalize(LAMP + vec3(0, 0, 0.6) - p)) * 0.8 + 0.3)) * vec3(1.0, 0.8, 0.52) * (0.86 + 0.3 * w);
-  if (n.z > 0.0) { vec2 r = p.xy - LAMP.xy; float o = length(r), bars = min(abs(fract(r.x / 0.52 + 0.5) - 0.5), abs(fract(r.y / 0.52 + 0.5) - 0.5)), on = smoothstep(1.34, 1.3, o); c = mix(c, vec3(0.3, 0.07, 0.04), smoothstep(1.5, 1.46, o)); c = mix(c, mix(vec3(1.5, 1.14, 0.68), vec3(1.3, 0.74, 0.3), o / 1.3) * (0.9 + 0.2 * w) * mix(0.5, 1.0, smoothstep(0.03, 0.06, bars)), on); c += vec3(1.0, 0.5, 0.18) * 0.3 * exp(-max(0.0, o - 1.3) * 1.6) * (1.0 - on); }
-  if (n.y > 0.0) c += vec3(1.0, 0.62, 0.28) * 0.5 * exp(-abs(p.x) * 1.3) * smoothstep(HI.z, LO.z, p.z) * (0.7 + 0.5 * w);
-  vec2 g = (vQ - vec2(0.5, 0.36)) * vec2(1.35, 1.0); float f = fbm(vQ * vec2(5.0, 3.0) + vec2(uTime * 0.25, -uTime * 0.4)), r = length(g) + (f - 0.5) * 0.34, k = uGlare, ray = vnoise(vec2(atan(g.y + 0.22, g.x) * 7.0, uTime * 0.5));
-  float e = r + 0.2 * (ray - 0.5); vec3 L = mix(mix(vec3(1.5, 1.4, 1.1), vec3(1.34, 0.8, 0.34), smoothstep(0.06, 0.34, e)), vec3(0.98, 0.34, 0.14), smoothstep(0.3, 0.72, e));
-  c = mix(c * smoothstep(0.0, 0.3, k), L * smoothstep(0.0, 0.5, k), smoothstep(0.44, 0.8, k)); if (uMirror > 1.5) c = min(c, 2.2);
-  oColor = vec4(c, 0.5 * k * k); oGuide = vec4(0.5, 0.5, 0.31, 0.5); }` })));
-    this.sheet.position.set(0, H / 2, Z - 0.13); this.sheet.frustumCulled = false;
+  vec2 g = (vQ - vec2(0.5, 0.36)) * vec2(1.35, 1.0); float f = fbm(vQ * vec2(5.0, 3.0) + vec2(uTime * 0.25, -uTime * 0.4)), e = length(g) + (f - 0.5) * 0.4, a = smoothstep(0.43, 0.6, uGlare);
+  vec3 c = mix(mix(vec3(1.5, 1.4, 1.1), vec3(1.34, 0.8, 0.34), smoothstep(0.06, 0.34, e)), vec3(0.98, 0.34, 0.14), smoothstep(0.3, 0.72, e)); if (uMirror > 1.5) c = min(c, vec3(2.2));
+  oColor = vec4(c * a, a * 0.7); oGuide = vec4(0.5, 0.5, 0.31, 0.5) * a; }`)));
+    this.sheet.position.set(0, H / 2, Z - 0.13); this.sheet.frustumCulled = false; this.sheet.renderOrder = 3;
     // The glow hangs in the air before the door, in a few sheets one behind the other, so a car comes through it instead of out of a wall.
     const haze = own(over(U, PLAIN_VERT, `${OUTS} in vec2 vQ; in vec3 vW; ${NOISE}
 void main() { float out_ = vW.z - (${Z.toFixed(1)}), x = vW.x / (${(W / 2).toFixed(2)} + out_ * 0.34), y = vW.y / (uGap * (1.0 + 0.05 * out_) + 0.05 + out_ * 0.16), n = fbm(vec2(vW.x * 0.7 + out_ * 3.0, vW.y * 0.8 - uTime * 0.5));
@@ -78,7 +69,7 @@ void main() { float t = max(0.0, uSince - aR.w * 0.25), drag = (1.0 - exp(-t * 2
     const t = V?.part === 'open' ? V.t : -1, up = V?.lift ?? 0, shake = V?.shake ?? 0, H = DOOR.h; this.glare.value = V?.glare ?? 0; this.gap.value = clamp(up, 0, H);
     // The shutter goes up into its box: each slat stays as it is, and those that are in the box aren't there.
     { const p = this.door.getAttribute('position') as THREE.BufferAttribute, rest = this.door.userData.rest as Float32Array, a = p.array as Float32Array, jx = shake * 0.016 * Math.sin(t * 71), jy = shake * 0.02 * Math.sin(t * 93); for (let i = 0; i < a.length; i += 3) { const y = rest[i + 1]! + up + jy; a[i] = rest[i]! + jx; a[i + 1] = Math.min(H, Math.max(0, y)); a[i + 2] = rest[i + 2]! + shake * 0.03 * Math.sin(y * 9 + t * 60); } p.needsUpdate = true; }
-    const lit = this.glare.value > 0.01; for (const f of this.fog) f.visible = lit; this.spill.visible = lit; this.sheet.visible = up > 0.001;
+    const lit = this.glare.value > 0.01; for (const f of this.fog) f.visible = lit; this.spill.visible = lit; this.sheet.visible = up > 0.001 && this.glare.value > 0.43; { const m = this.sheet.material as THREE.ShaderMaterial, solid = this.glare.value >= 0.6; m.depthWrite = solid; m.blending = solid ? THREE.NoBlending : THREE.CustomBlending; } // solid until it's out: not even its outline may be seen
     if (t >= T.bell && this.rung < T.bell) this.ring = 1; this.rung = t; this.ring *= Math.exp(-dt * 1.5); this.bell.rotation.set(this.ring * 0.1 * Math.sin(t * 11), 0, this.ring * 0.2 * Math.sin(t * 8.5) + 0.006 * Math.sin(shared.uTime.value * 0.9));
     this.since.value = t >= T.burst ? t - T.burst : -1; this.petals.visible = this.since.value >= 0 && this.since.value < 9;
     { const out = them && t >= 0 ? V!.lit : 0, k = (this.flare.value = out * (0.34 + 0.66 * (1 - smooth(T.burst + 0.1, T.burst + 0.7, t)) + 0.5 * Math.exp(-Math.max(0, t - T.flare) * 7)) * (1 - 0.72 * smooth(T.stop - 0.2, T.stop + 0.4, t))); for (let i = 0; i < 2; i++) { const f = this.flares[i]!; if (!(f.visible = k > 0.01)) continue; them!.root.localToWorld(f.position.copy(them!.points.head[i]!)); const deep = Math.max(0, DOOR.z + 0.12 - f.position.z); f.position.z += deep; /* the light comes through the light */ f.scale.setScalar(3.4 - 1.5 * smooth(0, 4, deep)); } }

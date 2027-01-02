@@ -38,7 +38,7 @@ void main() {
   if (r.y > 0.05) {
     float gap = mix(uLamps.x, 14.0, uTunnel), t = (mix(uLamps.z, 5.2, uTunnel) - vRoad.z) / r.y, side = uHalf - uLamps.y - 1.4, s = vRoad.x - r.z * t, on = lampLit(s, gap, mix(uLampEnd, 1e9, step(0.5, uTunnel))); s = lampAlong(s, gap, mix(uLampEnd, 1e9, step(0.5, uTunnel)));
     for (int i = 0; i < 2; i++) { if (i == 1 && uLamps.w < 0.5 && uTunnel < 0.5) break; b = max(b, 1.0 - cut(length(vec2(s * 0.34, vRoad.y + r.x * t - (i == 0 ? -side : side))), 1.0)); }
-    b *= step(t, 60.0) * uLampOn * on;
+    b *= step(t, 60.0) * uLampOn * lampOwn(vRoad.x) * on;
   }
   vec3 sky = mix(uHorizon, uMid, smoothstep(0.05, 0.6, r.y)); float hor = cut(r.y, 0.04);
   // Two slanting strokes of paler wash, the way glass is drawn on a cel.

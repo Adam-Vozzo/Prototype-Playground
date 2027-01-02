@@ -21,16 +21,17 @@ export function shrinePage(d: Desk): HTMLElement {
   let purse = have(), door = el('mw-shrine-door'), foot = el('mw-shrine-foot'), skip: HTMLButtonElement | null = null, since = 0, won: GarageCar | null = null, lost = false, keys = false, turn = 0;
   const put = (e: HTMLElement): HTMLElement => { foot.replaceWith(e); return (foot = e); };
   const home = (): void => { if (V.from === 'garage') d.garage(); else d.home(); };
+  const back = (): HTMLButtonElement => { const b = button('Back', () => { d.cue('off'); d.click('back'); home(); }, { kind: 'bare', icon: ArrowLeft }); b.dataset.back = ''; return b; };
 
   /** What's on the door: one thing to press, and what it takes. */
   const ask = (): void => {
-    const c = boxCost(s), need = c === null ? 0 : c - s.charms, back = button('Back', () => { d.cue('off'); d.click('back'); home(); }, { kind: 'bare', icon: ArrowLeft }); back.dataset.back = '';
+    const c = boxCost(s), need = c === null ? 0 : c - s.charms;
     if (c === null) door.replaceChildren(text('p', 'mw-shrine-cost', 'You found every car'));
     else {
       const b = button('Open', () => { if (boxCost(s)! > s.charms) { d.click('deny'); return; } open(b); }, { kind: need > 0 ? 'bare' : 'go', auto: need <= 0 }); b.setAttribute('aria-label', `Open for ${few(c)}`); if (need > 0) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', 'mw-shrine-short'); }
       door.replaceChildren(b, el('mw-shrine-cost', charmSketch(30), text('b', '', few(c))), ...(need > 0 ? [h('p', { class: 'mw-shrine-short', id: 'mw-shrine-short' }, `You need ${need} more`)] : []));
     }
-    put(el('mw-shrine-foot', back)); flag(door, 'in', true); flag(foot, 'in', true); flag(purse, 'in', true);
+    put(el('mw-shrine-foot', back())); flag(door, 'in', true); flag(foot, 'in', true); flag(purse, 'in', true);
   };
   /** Pays, writes it down, and only then does the door begin to move. */
   const open = (on: HTMLButtonElement): void => {
@@ -56,9 +57,14 @@ export function shrinePage(d: Desk): HTMLElement {
     put(el('mw-shrine-foot is-won is-missing', el('mw-shrine-who', text('h2', '', c.name), stamp(c.jp, 58)), el('mw-shrine-sorry', text('b', '', 'It’s yours, but it couldn’t be loaded'), text('span', '', 'Check your connection and try again')), el('mw-shrine-do', again, toGarage('bare')))); flag(foot, 'in', true); for (const e of foot.querySelectorAll('h2, .mw-seal, .mw-shrine-do')) e.classList.add('in'); flag(door, 'in', false); live.textContent = `You got ${c.name}. It couldn’t be loaded`; d.cue('off'); (keys ? again : page).focus({ preventScroll: true });
   };
   /** Back home with the new one on the floor: paint it, or start the night from there. */
-  const toGarage = (kind: 'go' | 'bare'): HTMLButtonElement => { const b = button(kind === 'go' ? 'Use this ride' : 'Go to the garage', () => { d.cue('off'); d.click('pick'); openAt('car'); d.garage(); }, { kind, icon: CarFront, auto: kind === 'go' }); b.dataset.back = ''; return b; };
+  const toGarage = (kind: 'go' | 'bare'): HTMLButtonElement => { const b = button(kind === 'go' ? 'Use this ride' : 'Go to the garage', () => { d.cue('off'); d.click('pick'); if (kind === 'go') { s.car = won!.id; d.game.keep(); } openAt('car'); d.garage(); }, { kind, icon: CarFront, auto: kind === 'go' }); if (kind === 'bare') b.dataset.back = ''; return b; };
+  /** Once more, and what it takes. It pays as the paint comes across, and the door goes by itself. Nothing, when there's nobody left behind it. */
+  const another = (): HTMLButtonElement[] => {
+    const c = boxCost(s); if (c === null) return []; const need = c - s.charms, b = button('Claim another', () => { if (need > 0) { d.click('deny'); return; } if (b.getAttribute('aria-busy')) return; setBusy(b, true); d.cue('off'); d.click('pick'); d.another(); }, { class: 'mw-shrine-more' });
+    b.append(el('mw-shrine-price', charmSketch(22), text('b', '', String(c)))); b.setAttribute('aria-label', `Claim another for ${few(c)}${need > 0 ? `. You need ${need} more` : ''}`); if (need > 0) { b.setAttribute('aria-disabled', 'true'); b.append(text('small', '', `Need ${need} more`)); } return [b];
+  };
   const yours = (): void => {
-    const c = won!; seen(); watch(); flag(door, 'in', false); flag(purse, 'in', false); put(el('mw-shrine-foot is-won in', el('mw-shrine-who', text('h2', '', c.name), stamp(c.jp, c.jp.length > 1 ? 62 : 58)), traits(c), el('mw-shrine-do', toGarage('go')))); foot.querySelector<HTMLElement>('.mw-shrine-do')!.inert = true; live.textContent = `You got ${c.name}. ${c.good}.${c.bad ? ` ${c.bad}.` : ''}`;
+    const c = won!; seen(); watch(); flag(door, 'in', false); put(el('mw-shrine-foot is-won in', el('mw-shrine-who', text('h2', '', c.name), stamp(c.jp, c.jp.length > 1 ? 62 : 58)), traits(c), el('mw-shrine-do', back(), ...another(), toGarage('go')))); foot.querySelector<HTMLElement>('.mw-shrine-do')!.inert = true; live.textContent = `You got ${c.name}. ${c.good}.${c.bad ? ` ${c.bad}.` : ''}`;
   };
   const show = (q: string): void => { foot.querySelector(q)?.classList.add('in'); };
 
@@ -71,7 +77,7 @@ export function shrinePage(d: Desk): HTMLElement {
       case 'up': skip?.classList.remove('say'); break;
       case 'name': yours(); show('h2'); show('.mw-seal'); if (quiet) break; d.cue('name'); return;
       case 'line': show(n ? '.is-bad' : '.is-good'); if (n && !won?.bad) return; break;
-      case 'done': { seen(); show('.mw-shrine-do'); const a = foot.querySelector<HTMLElement>('.mw-shrine-do')!; a.inert = false; (keys ? a.querySelector<HTMLElement>('button')! : page).focus({ preventScroll: true }); return; }
+      case 'done': { seen(); show('.mw-shrine-do'); const a = foot.querySelector<HTMLElement>('.mw-shrine-do')!; a.inert = false; (keys ? a.querySelector<HTMLElement>('[data-first]')! : page).focus({ preventScroll: true }); return; }
       default: break;
     }
     if (!quiet || what === 'burst') d.cue(what, n);
@@ -83,6 +89,6 @@ export function shrinePage(d: Desk): HTMLElement {
   page.addEventListener('click', (e) => { if (e.detail && performance.now() - since < 350 && !skip) { e.stopPropagation(); e.preventDefault(); } }, { capture: true });
   page.addEventListener('keydown', (e) => { if (skip && !['Tab', 'Escape', 'Enter', ' ', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); skip.click(); } });
   page.append(live, purse, door, foot); page.ariaLabel = 'Shrine'; page.setAttribute('role', 'group'); d.cue('in');
-  if (V.part === 'in') { watch(); requestAnimationFrame(() => skip?.focus({ preventScroll: true })); } else ask();
+  if (V.part === 'in') { watch(); requestAnimationFrame(() => skip?.focus({ preventScroll: true })); } else { ask(); if (V.again) { V.again = false; flag(door, 'in', false); const b = door.querySelector('button'); if (b) open(b); } }
   return page;
 }

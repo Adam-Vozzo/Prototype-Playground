@@ -16,7 +16,7 @@ Play: `npm run dev`, then `#/midnight-wash`. Keys: W drive, A and D steer, S bra
 - The garage, from the title: Upgrades, Car, Rivals, Nights, and the way to the shrine, which the title has too. `PAY` and prices of the eleven upgrades are in run/upgrades.ts; the first night buys two or three, all of them take some thirty-five good nights, and you can take it all back for free. One upgrade lets you choose a part to start each night with.
 - A boss has one long bar. At each stage they drive harder, with a horn and a shake of their seal; bells, gold and ink are only for races won and parcels delivered.
 - The shrine: your car drives up beside a garage with a mural on its shutter, the door opens in a blaze, and the one you got drives out. `world/shrine/visit.ts` is the clock everything follows, `stage.ts` what moves, `shot.ts` the camera, `ui/pages/shrine.ts` the words, `audio/shrine.ts` the sound. Paid and saved before the door moves; any press skips. The mural is painted by `scripts/midnight-wash/mural.mjs`.
-- You drive into a rest area and out again, filmed (`world/parking/way.ts`, `Film` in game.ts). Any press skips it; reduced motion gets a fade.
+- You drive into a rest area and out again, filmed (`world/parking/way.ts`, `Film` in game.ts). Out, any press skips it; in, only the Skip button, Enter, Esc or a pad's B, because thumbs are still driving; reduced motion gets a fade.
 - Forks are signed at 500 m, 250 m and the split. The card with each side's place and what waits there shows from 600 m, or 320 m while you're racing (`ROADS` in ui/hud.ts).
 - A night survives a reload: you restart the road you were on, damage and all.
 

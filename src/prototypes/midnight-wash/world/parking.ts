@@ -135,7 +135,7 @@ export function* makeParking(place: Lot, beside: string, paints: RestPaints): Ge
       lampAt.needsUpdate = lampC.needsUpdate = true;
     },
     update() {
-      shared.uLampEnd.value = 1e9; shared.uLampOn.value = site.lamps; shared.uLamps.value.set(GAP, 0, TALL, 1); shared.uHalf.value = ROW + 1.4; shared.uSkyYaw.value = 0; shared.uRoadAt.value.set(0, 0, 0); shared.uRoadUp.value.set(0, 1, 0);
+      shared.uLampEnd.value = 1e9; shared.uLampOn.value = site.lamps; shared.uLampFrom.value = -1e9; shared.uLampJoin.value.set(0, 0, 1e9); shared.uLamps.value.set(GAP, 0, TALL, 1); shared.uHalf.value = ROW + 1.4; shared.uSkyYaw.value = 0; shared.uRoadAt.value.set(0, 0, 0); shared.uRoadUp.value.set(0, 1, 0);
       site.live.move(at, shared.uTime.value); at.needsUpdate = true;
     },
     dispose() { for (const o of geos) o.dispose(); for (const c of friends) c.dispose(); traffic.dispose(); },

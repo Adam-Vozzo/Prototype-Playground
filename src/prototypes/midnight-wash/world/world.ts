@@ -13,7 +13,7 @@ import { citySigns } from './places/inner-signs';
 import { BayLive } from './places/bayshore-live';
 import { CoastLive } from './places/coast-live';
 import { roadJobs } from './road';
-import { lampEnd } from './road/lamps';
+import { lampEnd, lampJoin } from './road/lamps';
 import { BLOOM, FADE, Lights } from './road/lights';
 import { Standing } from './road/loose';
 import { Oncoming } from './road/oncoming';
@@ -159,18 +159,18 @@ export class World {
     const root = new THREE.Group(), leg = ctx.leg, born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
-    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, route: new THREE.Vector3(), haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, leg, from: ctx.from, root, hulls, place: leg.spec.place, gone: Infinity, loose, dispose: () => { for (const g of geos) g.dispose(); } };
+    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, from: 0, join: new THREE.Vector3(), route: new THREE.Vector3(), haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, leg, from: ctx.from, root, hulls, place: leg.spec.place, gone: Infinity, loose, dispose: () => { for (const g of geos) g.dispose(); } };
     const own = (mesh: THREE.Mesh, tunnel: number, mirrored: number): void => {
       mesh.onBeforeRender = (_r, _s, _c, geo, material) => {
         geo.setDrawRange(0, shared.uMirror.value > 1.5 ? mirrored : Infinity);
-        was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value; was.end = shared.uLampEnd.value; was.on = shared.uLampOn.value; shared.uLampOn.value = 1; was.route.copy(shared.uRoute.value); shared.uRoute.value.set(leg.start - MIDWAY, leg.shift, leg.length);
+        was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value; was.end = shared.uLampEnd.value; was.on = shared.uLampOn.value; shared.uLampOn.value = 1; was.from = shared.uLampFrom.value; was.join.copy(shared.uLampJoin.value); lampJoin(leg); was.route.copy(shared.uRoute.value); shared.uRoute.value.set(leg.start - MIDWAY, leg.shift, leg.length);
         shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; this.shore.set(leg, this.lastLeg); shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1) * (1 - clamp((shared.uTime.value - me.gone) / FADE, 0, 1));
         // A place you haven't reached yet sinks into the far backdrop of the one you're in, and clears as its own air takes over.
         const far = this.at ? 1 - this.at[leg.spec.place] : 0, d = shared.uHazeDensity, h = shared.uHaze.value; was.density = d.value; was.haze.copy(h);
         d.value *= 1 + 1.7 * far; h.lerp(shared.uFar.value, 0.3 * far);
         (material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
       };
-      mesh.onAfterRender = () => { shared.uSink.value.set(1e9, 1, 0, -1e9); shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uRoute.value.copy(was.route); shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
+      mesh.onAfterRender = () => { shared.uSink.value.set(1e9, 1, 0, -1e9); shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uLampFrom.value = was.from; shared.uLampJoin.value.copy(was.join); shared.uRoute.value.copy(was.route); shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
     meshes.forEach((m, i) => { own(m, m.name === 'inside' ? 1 : 0, mirrored[i]!); root.add(m); });
     if (loose) { const m = new THREE.Mesh(loose.geo, this.paint); m.frustumCulled = false; own(m, 0, Infinity); root.add(m); }
@@ -181,8 +181,8 @@ export class World {
 
   /** Per frame, before drawing. */
   frame(leg: Leg, s: number, at: PlaceMix, speed: number, camera: THREE.PerspectiveCamera): void {
-    // A car's lamps are its own road's; near a join they're all dimmed, so the change of place never shows on it.
-    shared.uLampEnd.value = lampEnd(leg); shared.uLampOn.value = smooth(3, 34, Math.min(leg.from ? s : 1e9, leg.next.length ? leg.length - s : 1e9));
+    // A car's lamps are its own road's, and near a join what both roads share, so the change of place never shows on it.
+    shared.uLampEnd.value = lampEnd(leg); shared.uLampOn.value = 1; lampJoin(leg);
     for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; if (b.gone < Infinity && (shared.uTime.value - b.gone > FADE || !b.root.children[0]?.visible)) { this.drop(b.key, b); i--; } }
     this.shore.frame(this.row, CHUNK, leg, s, at, this.cut); this.cut = false; for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; this.lights.dim(b.key, this.shore.light(b.leg, b.from + CHUNK / 2)); }
     this.at = at; this.eye.copy(camera.position); this.sight.look(camera); for (let n = 0; n < this.row.length; n++) { const b = this.row[n]!; for (let i = 0; i < b.hulls.length; i++) this.sight.sort(b.root.children[i] as THREE.Mesh, b.hulls[i]!); }
