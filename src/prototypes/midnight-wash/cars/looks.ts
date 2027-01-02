@@ -17,7 +17,7 @@ export const STYLES: Record<string, Style> = {
   tsubame: { body: 'suisei', look: {} }, // STAND-IN
   tatsu: { body: 'raijin', look: {} }, // STAND-IN
   arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },
-  oni: { body: 'kitsune', look: {} }, // STAND-IN
+  oni: { body: 'oni', look: { paint: [0.43, 0.46, 0.49] } },
   mame: { body: 'suisei', look: {} }, // STAND-IN
   tento: { body: 'hachi', look: {} }, // STAND-IN
 
