@@ -1,3 +1,4 @@
+import {lampShadows} from './occlusion.ts';
 import {placeSite} from '../service-sites.ts';
 import * as T from 'three';
 import type { FleetCar } from '../../fleet/index.ts';
@@ -15,6 +16,8 @@ export { lampStations } from './plan.ts';
 export type Surface = FreewayLayer & {
   glaze:{draw:Reflector};
   lights:readonly Emitter[];
+  stock:T.DataArrayTexture;
+  shadows:ReturnType<typeof lampShadows>;
   setFleet(fleet:readonly FleetCar[]):void;
 };
 
@@ -27,6 +30,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
   const finishes=createFinishes(grain);
   const deck=buildDeck(scene,field,finishes);
   const u=finishes.uniforms;
+  const shadows=lampShadows(scene,finishes.asphalt);
   const glaze=createGlaze(deck.road,grain,u.wet,moistureGLSL);
   const lights:Emitter[]=[];
   const axis=new T.Vector3();
@@ -37,7 +41,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
     finally { deck.road.setDrawRange(0,count); }
   };
   return {
-    glaze:{draw},lights,setFleet:finishes.setFleet,
+    glaze:{draw},shadows,lights,stock:u.chippings.value,setFleet:finishes.setFleet,
     update(view,camera) {
       deck.update(camera,view.quality,view.link.id);
       const d=view.drive, car=models[d.car], road=d.road;
@@ -76,6 +80,7 @@ export function createSurface(scene:T.Scene, grain:T.Texture):Surface {
     },
     dispose() {
       lights.length=0;
+      shadows.dispose();
       glaze.dispose();
       deck.dispose();
       finishes.dispose();

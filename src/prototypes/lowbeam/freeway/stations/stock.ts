@@ -74,6 +74,9 @@ export class Kit extends Form {
   // Sweep round stock along a smoothed line, transporting the ring normal
   // around the bend so a hanging hose has no seam at its lowest point.
   pipe(points:XYZ[],r:number,color:number,type=metal,steps=1,n=8) {
+    // End caps pair their fan triangles into quads. Round an odd request
+    // up so the last quad still has a fourth vertex.
+    n+=n%2;
     const line=points.map(([x,y,z])=>new T.Vector3(x,y,z));
     const path=steps===1?line:new T.CatmullRomCurve3(line).getPoints(steps);
     const axis=new T.Vector3(),side=new T.Vector3(),up=new T.Vector3();

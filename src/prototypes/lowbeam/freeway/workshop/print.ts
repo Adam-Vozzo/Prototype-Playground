@@ -2,13 +2,14 @@ import * as T from 'three';
 import type { Print } from '../stations/print.ts';
 import type { Kit } from '../stations/stock.ts';
 import { workshop } from '../visit.ts';
+import { documents } from './paper.ts';
 
 export const fascia:Print=[8,8,1264,208];
 export const works:Print=[8,232,728,204], bay:Print=[752,232,276,204];
-export const night:Print=[222,353,489,54], fire:Print=[1120,920,144,20];
+export const fire:Print=[1120,920,144,20];
 export const oil:Print=[1044,232,228,132], plate:Print=[1044,380,228,56];
 export const hazard:Print=[984,452,120,480], dial:Print=[1120,452,144,144];
-export const limit:Print=[1120,612,144,98], kit:Print=[1120,726,144,186];
+export const limit:Print=[1120,612,144,98];
 export const auto:Print=[984,948,280,64];
 // One continuous paint job. Each formed steel face takes its own strip.
 export const slat=(i:number):Print=>[8,998-14*(i+1),960,14];
@@ -86,7 +87,7 @@ function scuff(c:Pen,w:number,h:number,count:number,seed:number) {
 // Two receiver strips in the sign sheet, along the inside faces of the hall.
 export const shadow={left:8,top:1032,width:1264,height:112,stride:128,rise:4.4};
 
-function cast(c:Pen,f:Kit,first:number) {
+function cast(c:Pen,f:Kit,first:number,last:number) {
   const {left,top,width,height,stride,rise}=shadow;
   const mask=document.createElement('canvas');mask.width=width;mask.height=stride+height;
   const p=mask.getContext('2d')!;
@@ -101,7 +102,7 @@ function cast(c:Pen,f:Kit,first:number) {
     const dx=x-5*(Math.floor(x/5)+.5);
     return [(x+workshop.end+.31*depth*dx)*width/(2*workshop.end),side+(rise-y+.81*depth)*height/rise];
   }
-  for(let j=first;j<ix.length;j+=3){
+  for(let j=first;j<last;j+=3){
     const i=ix[j]*3,k=ix[j+1]*3,l=ix[j+2]*3;
     const edge=Math.min(Math.abs(xyz[i+2]),Math.abs(xyz[k+2]),Math.abs(xyz[l+2]));
     if(edge<4.01||edge>4.29||xyz[i+1]>rise)continue;
@@ -118,8 +119,8 @@ function cast(c:Pen,f:Kit,first:number) {
   mask.width=mask.height=1;
 }
 
-export function paint(f:Kit,first:number){
-  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=1280;
+export function paint(f:Kit,first:number,last:number){
+  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1536;
   const c=canvas.getContext('2d',{alpha:false})!;
   c.fillStyle=navy;c.fillRect(0,0,1280,1024);
   function tile([x,y,w,h]:Print,base:string,draw:()=>void){
@@ -175,18 +176,10 @@ export function paint(f:Kit,first:number){
     c.restore();
   });
   tile(limit,ochre,()=>{words(c,'4.2 m',13,14,118,40,ink);words(c,'CLEARANCE',14,68,116,16,ink);});
-  tile(kit,'#ded7b6',()=>{
-    c.fillStyle=orange;c.fillRect(0,0,144,34);
-    words(c,'JOB   /   APR 97',9,9,125,14,ivory);
-    for(let i=0;i<5;i++){
-      c.fillStyle='#66706b';c.fillRect(8,59+i*26,128,1);
-      words(c,['NQ     462','BR     023','CL     673','R6     096','RT     161'][i],11,43+i*26,112,12,ink);
-    }
-    scuff(c,144,186,38,13);
-  });
   tile(auto,navy,()=>{words(c,'AUTO   DOOR',11,12,258,40,ivory);});
   tile(fire,'#b7281d',()=>words(c,'FIRE    HOSE',9,3,126,14,ivory));
-  cast(c,f,first);
+  cast(c,f,first,last);
+  documents(c);
   const map=new T.CanvasTexture(canvas);
   map.name='Bay 06 / painted steel & signs';
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;

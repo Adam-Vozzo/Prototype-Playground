@@ -12,6 +12,9 @@ export type RidgeView={
 };
 export function createAir(){
  const u={
+   // A rally runs at the local origin. Free roam embeds the same survey
+   // inland from Tern Point, shared by the main camera and all mirrors.
+   rSurvey:{value:new T.Matrix4()},rEstuary:{value:0},
    rSun:{value:new T.Vector3()},rKey:{value:new T.Color()},
    rSky:{value:new T.Color()},rHaze:{value:new T.Color()},rRose:{value:new T.Color()},
    rDawn:{value:0},rFog:{value:.0013},rClock:{value:0},rWet:{value:0},
@@ -34,7 +37,13 @@ export function createAir(){
 }
 export type RidgeAir=ReturnType<typeof createAir>;
 export const daybreak=(s:number)=>smooth(.05+.96*s/summit);
-export const airGLSL=/* glsl */`
+export const surveyGLSL=/* glsl */`
+uniform mat4 rSurvey;
+uniform float rEstuary;
+vec3 ridgeEye(){return (rSurvey*vec4(cameraPosition,1.)).xyz;}
+float tidalEdge(vec3 p){return p.z+max(0.,abs(p.x)-46.)*.45;}
+`;
+export const airGLSL=surveyGLSL+/* glsl */`
 uniform vec3 rSun,rKey,rSky,rHaze,rRose;
 uniform float rDawn,rFog,rClock,rWet;
 vec3 ridgeMist(vec3 direction){
@@ -42,7 +51,7 @@ vec3 ridgeMist(vec3 direction){
   return mix(rHaze,rRose,pow(scatter,6.)*(.169+.571*rDawn));
 }
 vec3 ridgeFog(vec3 rgb,vec3 p){
-  vec3 delta=p-cameraPosition;
+  vec3 delta=p-ridgeEye();
   float d=max(.01,length(delta));
   float k=rFog*d*mix(1.27,.86,smoothstep(-100.,120.,delta.y));
   return mix(rgb,ridgeMist(delta/d),1.-exp(-k*k));

@@ -1,56 +1,9 @@
 import { Yard, type District, sides, timber, steel, paint, lit, rubber, glass,
-  nickel, milk, opal, iron, blue, amber, vermilion, black, ash, oak } from './joinery.ts';
-import { sign, notice, story } from './lettering.ts';
-
-function cooler(f:Yard,x:number,model:number,d:District){
-  const shell=[0xf7dbc0,d.color,vermilion,0xf7b831][model];
-  const cold=model!==2;
-  f.set(x,0,-.632,0,()=>{
-    if(!f.fine){
-      f.slab(0,.069,0,.961,.138,.683,.036,iron,steel);
-      f.slab(0,1.014,0,1.034,1.787,.749,.052,shell,paint);
-      f.block(-.083,1.371,.395,.782,.883,.049,black,rubber);
-      if(model===1)f.panel(-.083,1.371,.424,.721,.798,.013,story(d),1.27,iron);
-      else{
-        for(let j=0;j<3;j++){
-          const y=1.102+.271*j;
-          f.block(-.083,y+.032,.425,.731,.187,.012,cold?0x9bcbc9:0xd9914a,lit);
-          f.block(-.083,y-.092,.463,.751,.052,.097,cold?0x28758d:vermilion,paint);
-        }
-      }
-      // Recesses have a return at the top and a lip along the bottom.
-      f.block(-.044,.389,.384,.778,.288,.052,iron,rubber);
-      f.block(-.044,.386,.416,.695,.22,.017,black,glass);
-      f.block(-.044,.494,.441,.715,.038,.069,nickel,steel);
-      f.block(-.044,.289,.448,.715,.046,.078,nickel,steel);
-      f.block(.384,1.182,.408,.114,.577,.093,iron,steel);
-      f.block(.383,1.344,.456,.089,.062,.02,blue,lit);
-      f.block(-.059,.725,.401,.564,.097,.049,black,rubber);
-    }else{
-      if(model!==1)for(let j=0;j<3;j++)for(let i=0;i<6;i++){
-        const cx=-.383+.12*i,y=1.102+.271*j;
-        const c=[blue,opal,0x89c146,vermilion,amber,0x4961af][(i+model*2+j)%6];
-        f.turn(cx,y-.067,.463,[[0,.032],[.127,.032],[.138,.028],[.156,.027],[.156,0]],c,paint,6);
-        f.pin(cx,.463,y+.07,y+.077,.032,nickel,steel,6);
-        f.pin(cx,.463,y+.012,y+.037,.033,milk,paint,6);
-        f.disc(cx,y-.091,.524,.018,.014,cold?blue:amber,lit,8);
-      }
-      for(const k of sides){
-        f.block(-.044+.35*k,.391,.449,.033,.215,.082,iron,steel);
-        f.block(.483*k,.327,-.343,.04,.426,.08,nickel,steel);
-      }
-      f.panel(.383,1.255,.464,.1,.044,.01,notice(8),.83,iron);
-      f.disc(.384,1.175,.473,.042,.021,nickel);
-      f.block(.383,1.175,.476,.009,.066,.012,black,rubber);
-      f.disc(.383,1.023,.484,.031,.043,vermilion,paint);
-      f.panel(-.044,.39,.432,.122,.062,.008,notice(9),.77,black);
-      for(let j=0;j<6;j++)f.block(.008,.208+.068*j,-.389,.756,.032,.033,black,rubber);
-      f.block(-.06,.737,.43,.382,.021,.025,nickel,steel);
-      f.block(.301,.769,.392,.149,.138,.059,iron,steel);
-      f.block(.303,.784,.424,.116,.062,.017,black,rubber);
-    }
-  });
-}
+  nickel, milk, opal, iron, blue, black, ash, oak } from './joinery.ts';
+import { sign } from './lettering.ts';
+import { flag, binMark } from './wrappers.ts';
+import { cooler } from './dispensers.ts';
+import { drink, vent, curtain } from './fitout.ts';
 
 function table(f:Yard,x:number){
   if(!f.fine){
@@ -67,8 +20,11 @@ function table(f:Yard,x:number){
   }else{
     f.pin(x-.32,.187,.824,.955,.044,milk,paint);
     f.pin(x-.32,.187,.947,.98,.047,black,rubber);
-    f.pin(x+.31,-.122,.824,.961,.034,amber,paint);
-    f.pin(x+.31,-.122,.958,.971,.034,nickel,steel);
+    drink(f,x+.31,-.122,.824,x>0?0:4);
+    f.set(x+.13,.824,.119,.21,()=>{
+      f.block(0,.002,0,.239,.004,.157,0xf0debf,paint);
+      for(let j=0;j<6;j++)f.block(0,.0045,-.056+j*.021,.207,.001,.007,j%3?iron:0xa73723,paint);
+    });
   }
 }
 
@@ -88,21 +44,42 @@ export function vending(f:Yard,d:District){
       f.block(0,0,0,5.787,.064,2.984,0x83a5ad,glass);
       for(const k of sides)f.block(0,.022,k*1.488,5.865,.119,.087,d.color,paint);
     });
-    f.block(0,2.288,.942,4.26,.02,.081,blue,lit+1);
+    f.block(0,2.291,.942,4.296,.041,.096,iron,steel);
+    f.block(0,2.267,.941,4.21,.011,.065,opal,lit+1);
+    for(const k of sides)f.block(k*1.069,2.291,.997,2.079,.023,.016,blue,lit);
     f.block(0,2.58,1.565,2.654,.596,.119,iron,paint);
     f.panel(0,2.58,1.638,2.584,.52,.037,sign(d),1.29,d.color);
+    // An advertising pennant tied to the upright, clear of the doors.
+    f.pipe([[2.54,2.199,1.103],[3.077,2.199,1.103]],.014,nickel);
+    curtain(f,2.846,2.152,1.109,.426,1.463,flag);
     for(let i=0;i<2;i++){
       f.slab(-3.388+i*.512,.446,-.434,.475,.892,.536,.072,d.color,paint);
       f.slab(-3.388+i*.512,.89,-.434,.488,.124,.549,.07,nickel,steel);
       f.pin(-3.388+i*.512,-.425,.95,.977,.128,black,rubber);
     }
   }else{
+    for(let i=0;i<2;i++){
+      const x=-3.388+i*.512;
+      f.panel(x,.711,-.151,.381,.143,.024,binMark(i),.53);
+      f.block(x,.505,-.156,.452,.019,.026,nickel,steel);
+      vent(f,x,.113,-.161,.36,.079,3,iron);
+      f.turn(x,.945,-.425,[[0,.135],[.032,.136],[.039,.111],[.014,.099]],nickel,steel,20);
+    }
+    for(const k of sides){
+      f.block(k*1.011,2.465,1.405,.054,.107,.354,nickel,steel);
+      f.block(k*2.491,2.113,1.099,.078,.252,.019,iron,steel);
+      for(const j of sides)f.disc(k*2.492,2.118+.094*j,1.116,.014,.018,nickel,steel,8);
+      f.block(k*2.542,1.142,-1.175,.051,2.156,.044,nickel,steel);
+    }
+    f.pipe([[-2.492,2.231,-1.2],[-2.492,2.378,.38],[-2.492,2.31,.948],[-2.108,2.273,.948]],.016,black,rubber,5);
+    f.block(-2.494,1.248,-1.087,.124,.429,.167,iron,steel);
+    for(const x of [2.659,2.845,3.033])f.block(x,2.179,1.101,.036,.073,.031,milk,paint);
     for(let i=-6;i<=6;i++)f.pitch(i*.437,2.612,.014,-.068,()=>f.block(0,0,0,.048,.101,2.976,nickel,steel));
     for(const k of sides){
       f.pipe([[2.54*k,1.833,1.04],[2.54*k,2.467,.44]],.035,iron);
       f.pipe([[2.54*k,1.833,-1.267],[2.54*k,2.334,-.723]],.035,iron);
     }
   }
-  for(let i=0;i<4;i++)cooler(f,(i-1.5)*1.12,i,d);
+  for(let i=0;i<4;i++)cooler(f,i);
   table(f,4.728);table(f,-5.04);
 }

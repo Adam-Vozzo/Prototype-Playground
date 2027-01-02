@@ -30,7 +30,7 @@ function enamelMaterial(air:RidgeAir,lights:BeamUniforms,plate:T.Texture){
       vec4 signInk=texture2D(plate,st);
       if(signInk.a<.42) discard;
       vec3 n=normalize(cross(dFdx(p),dFdy(p)));
-      vec3 v=normalize(cameraPosition-p);
+      vec3 v=normalize(ridgeEye()-p);
       float room=.31+.34*abs(n.x)+.27*max(0.,n.y);
       vec3 light=rKey*max(0.,dot(n,rSun))*smoothstep(-.012,.044,rSun.y);
       vec3 head=beam(p);
@@ -66,7 +66,7 @@ function enamelMaterial(air:RidgeAir,lights:BeamUniforms,plate:T.Texture){
 
 // One index range for the printed enamel, a separate batch for supports.
 // A warning sign faces traffic upstream. Positive dir is the uphill lane.
-export function createSigns(scene:T.Scene,air:RidgeAir,lights:BeamUniforms,steel:T.ShaderMaterial){
+export function createSigns(scene:T.Scene,air:RidgeAir,lights:BeamUniforms,steel:T.ShaderMaterial,night=false){
  const metal=new Stock(),sheet=enamel();
  const pos:number[]=[],uv:number[]=[],gain:number[]=[],index:number[]=[],local:number[]=[];
  const at=(s:number,x:number,y:number)=>ridge.at(s,x,y);
@@ -164,13 +164,13 @@ export function createSigns(scene:T.Scene,air:RidgeAir,lights:BeamUniforms,steel
    const x=-5.292*dir;
    post(s,x,2.51);plaque('shield',s,x,2.19,.797,.797,dir,.3);
  }
- for(let i=1;i<4;i++)for(const side of [-1,1]){
+ if(!night)for(let i=1;i<4;i++)for(const side of [-1,1]){
    const s=i*1500,dir=-side,x=side*(i===2?5.248:5.4);
    board('split'+(dir>0?i:4-i),s,x,2.096,2.073,.773,dir,.43);
    const k=at(s,x,2.626);
    metal.beam(k.clone().addScaledVector(up,-.15),k,.22,.2,0xa3fcdc,ridge.frame(s).f,1,2.4,true);
  }
- for(const z of [0,6000]){
+ if(!night)for(const z of [0,6000]){
    const f=ridge.frame(z);
    const advance=z>0?1:-1;
    for(const s of [-1,1]){

@@ -91,8 +91,8 @@ export function createHamlet(scene:T.Scene,air:RidgeAir) {
     }
     return plot
   })
-  function update(view:RidgeView,camera:T.PerspectiveCamera) {
-    primary=camera
+  function update(view:RidgeView,camera:T.PerspectiveCamera,main=camera) {
+    primary=main
     clock.value=.62+(air.u.rClock.value-.62)*view.motion
     camera.getWorldPosition(eye)
     clip.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))

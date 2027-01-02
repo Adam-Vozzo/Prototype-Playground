@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { printPosters } from './posters.ts';
+import { printWrappers } from './wrappers.ts';
 import type { Print } from '../stations/print.ts';
 import { districts, type District, type Yard } from './joinery.ts';
 
@@ -41,7 +43,7 @@ export function printGround(sheet:HTMLCanvasElement,d:District,model:Yard){
 }
 
 export function makeSigns(){
-  const image=document.createElement('canvas');image.width=2016;image.height=1256;
+  const image=document.createElement('canvas');image.width=2016;image.height=2024;
   const pen=image.getContext('2d')!;
   function box(x:number,y:number,w:number,h:number,c:string){
     pen.fillStyle=c;pen.fillRect(x,y,w,h);
@@ -63,10 +65,9 @@ export function makeSigns(){
   }
   const menu=[
     ['BLACK GARLIC','780','GINGER PORK','820','MISO EGG','680'],
-    ['VALENCIA','220','YUZU','340','MELON','480'],
+    ['MIKAN','220','YUZU','340','MELON','480'],
     ['BLACK COFFEE','120','SODA','100','COLD TEA','130'],
-    ['EAST ISLAND','03.15','FERRY ROAD','03.35','OLD TOWN','04.10'],
-    ['SQUID JIG','380','BRAID  8x','640','FLOATS','120'],
+    ['FREIGHT','04:30','EAST ISLAND','05:30','OLD TOWN','06:10'],
   ];
   for(const [i,d] of districts.entries()){
     const accent=hex(d.accent),base=hex(d.color);
@@ -82,8 +83,22 @@ export function makeSigns(){
     });
     cell(story(d),ink,()=>{
       box(0,0,370,53,base);
-      text(i===3?'SAILINGS':i<5?'TONIGHT':d.banner,185,27,296,36,cream);
-      if(i<5){
+      text(i===3?'SAILINGS':i===4?'ZINC  /  TIDES':i<5?'TONIGHT':d.banner,185,27,296,36,cream);
+      if(i===4){
+        for(let x=30;x<=342;x+=52)box(x,68,1.7,122,'#2f5669');
+        for(let y=73;y<=194;y+=30)box(30,y,312,1.7,'#2f5669');
+        path('M30 109 C93 117 99 179 167 179 S272 76 342 81 V194 H30 Z','#134351');
+        pen.strokeStyle='#95ede3';pen.lineWidth=5;
+        pen.stroke(new Path2D('M30 109 C93 117 99 179 167 179 S272 76 342 81'));
+        box(164,70,4,114,accent);
+        pen.fillStyle=accent;pen.beginPath();pen.arc(166,179,9,0,Math.PI*2);pen.fill();
+        text('00',43,213,26,16,cream);text('04',184,213,26,16,cream);text('08',334,213,26,16,cream);
+        box(21,233,328,3,base);
+        text('LOW  TIDE',105,275,154,31,cream);
+        text('03:40',271,275,127,46,accent);
+        return;
+      }
+      if(i<4){
         const rows=menu[i];
         for(let j=0;j<3;j++){
           text(rows[2*j],119,106+j*70,190,26,cream);
@@ -129,6 +144,7 @@ export function makeSigns(){
   labels.forEach((label,i)=>cell(notice(i),i<6?cream:ink,()=>{
     text(label,42,24,65,i<6?31:24,i<6?'#922f23':cream);
   }));
+  printWrappers(pen);printPosters(pen);
   const map=new T.CanvasTexture(image);map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=4;map.name='Night counters and harbour panoramas';
   return map;

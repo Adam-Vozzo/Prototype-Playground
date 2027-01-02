@@ -992,6 +992,11 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    // The cabin stays in the driver's seat. Q always checks the other way.
    const lookingBack=(driving||replay)&&((driving&&rear)!==(viewed.reverse&&opt.cam<2));
    world.render(picture,drawTime,!driving&&!replay&&!paused&&page!=='result',page==='tune',driving?best:undefined,page==='list',undefined,false,lookingBack,feet);
+   if(page==='settings'){
+     const label=panel.querySelector<HTMLElement>('[data-display]');
+     const size=street.width+' × '+street.height;
+     if(label&&label.textContent!==size)label.textContent=size;
+   }
    reveal();
    handset.draw(now);
    lastDraw=now;

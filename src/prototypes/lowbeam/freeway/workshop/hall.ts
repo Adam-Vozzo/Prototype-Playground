@@ -104,7 +104,9 @@ function wallBay(f:Kit,road:boolean,x:number,detail:boolean) {
   if(!detail){
     f.block(0,.517,0,w,1.084,.11,0x647071,stone);
     f.block(0,.153,-.037,w,.31,.143,dark,stone);
-    f.block(0,1.089,-.024,w,.083,.19,blue);
+    // The bench's steel splashback laps over a recessed bumper rail.
+    const bench=!road&&x===-7.5;
+    f.block(0,1.089,bench?.009:-.024,w,.083,.19,blue);
     f.block(0,1.168,-.007,w,.079,.154,orange);
     f.block(0,3.936,0,w,.801,.073,plaster,stone);
     if(open){
@@ -113,10 +115,7 @@ function wallBay(f:Kit,road:boolean,x:number,detail:boolean) {
       for(const a of [-1.16,0,1.16])f.block(a,2.3,0,.069,2.302,.11,trim,metal);
     }else{
       f.block(0,2.371,0,w,2.328,.086,plaster,stone);
-      if(!road&&Math.abs(x)<4)f.set(0,0,0,Math.PI,()=>{
-        if(x>0)f.panel(0,2.337,.055,4.14,1.16,.022,works,0,dark);
-        else f.panel(0,2.34,.055,2.89,2.13,.022,bay,0,dark);
-      });
+      if(!road&&x===-2.5)f.set(0,0,0,Math.PI,()=>f.panel(0,2.34,.055,2.89,2.13,.022,bay,0,dark));
     }
     f.block(0,5.015,0,w,1.365,.093,blue,roof);
     f.block(0,4.401,-.003,w,.118,.161,orange);

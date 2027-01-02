@@ -25,7 +25,10 @@ import {prepareWorkshop,createWorkshop} from './workshop/index.ts';
 import {prepareWaysides,createWaysides} from './waysides/index.ts';
 import { openService } from './service.ts';
 import { nightDensity, nightFog, type FreewayView } from './view.ts';
-import { allLinks, startLink, reverseId } from './layout/index.ts';
+import type { Reflector } from '../ridge/glaze.ts';
+import { spur } from './spur.ts';
+import { cruiseLinks,pass } from './layout/pass.ts';
+import { startLink, reverseId } from './layout/index.ts';
 import type { TrafficCar } from './traffic/index.ts';
 import { Journey } from './journey.ts';
 import { openMap } from './map/index.ts';
@@ -58,13 +61,26 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
   const traffic=createFleet(scene,224);
   const addParked=layover();
   const visible:FleetCar[]=[];
+  let shells:FleetCar[]=visible;
+  const gate=pass.at(0);
+  let mountain:ReturnType<typeof import('./mountain/index.ts').createMountain>|undefined;
+  let loading:Promise<void>|undefined,disposed=false,onPass=false;
+  function prepareMountain(){
+    return loading??=(async()=>{
+      const area=await import('./mountain/index.ts');
+      if(disposed)return;
+      await area.prepareMountain();
+      if(!disposed)mountain=area.createMountain(scene,grain,surface.stock);
+    })();
+  }
+  const draw:Reflector=(...args)=>onPass&&mountain?mountain.glaze.draw(...args):surface.glaze.draw(...args);
 
   function lighting(d:Drive,camera:T.PerspectiveCamera){
     const road=d.road,inside=road.enclosure(d.s);
     road.at(d.s,d.x,.8,here);
     let level=0;
     for(let i=0;i<lamps.length;i++){
-      const light=lamps[i],fixture=surface.lights[i];
+      const light=lamps[i],fixture=d.freeway!.mountain?mountain?.lights[i]:surface.lights[i];
       if(!fixture){light.intensity=0;continue;}
       const distance=fixture.position.distanceTo(here);
       const attenuation=1-smooth((distance-10)/14);
@@ -90,14 +106,21 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
     const trip=d.freeway!;
     const view:FreewayView={link:trip.link,s:trip.s,seconds:d.clock,drive:d,quality:opt.quality,wet:opt.wet,motion:opt.motion};
     for(const layer of layers)layer.update(view,camera);
+    // Build the ridge only on a trip heading into its district. Even at
+    // 300 km/h there are 30 seconds before the first visible foothills.
+    if(!loading&&(trip.mountain||camera.position.distanceToSquared(gate)<4250**2))
+      void prepareMountain().catch(e=>console.error('Nami Pass',e));
+    mountain?.update(view,camera);
+    onPass=trip.mountain&&trip.s>=spur.lead-200;
     const level=lighting(d,camera);
     const delay=viewDelay(d);
-    const player={link:trip.link,s:trip.s,speed:d.signedSpeed,x:d.x};
+    const player={link:trip.link,s:trip.s,speed:d.roadSpeed,x:d.x};
     visible.length=0;
     // Evaluate the actual deck for every vehicle, including unconnected
     // roads that pass high above us. Only adjacent traffic can occlude us.
     for(const v of trip.flow.nearby){
-      const station=Math.max(0,v.s-v.speed*delay);
+      const motion=v.speed+(v.shove??0);
+      const station=Math.max(0,v.s-motion*delay);
       v.link.at(station,v.x,.009,dummy.position);
       const dist=dummy.position.distanceToSquared(camera.position);
       if(dist>745**2)continue;
@@ -120,21 +143,26 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
       }
       item.visibility=opacity;
       item.light=.36+.42*v.link.enclosure(v.s);
-      item.speed=v.speed;
+      item.speed=motion;
       item.id=v.id;item.signal=v.signal;
       item.brake=v.brake;
       item.matrix.copy(dummy.matrix);
       visible.push(item);
     }
     surface.setFleet(visible);
-    traffic.update(addParked(visible,camera.position),d.clock);
+    shells=addParked(visible,camera.position);
+    traffic.update(shells,d.clock,camera.position,opt.wet);
     weather.update(d,dt,camera,opt,false);
     return level;
   }
   return {
-    scene,update,visible,streetWalk,walkSite,glaze:surface.glaze,openMap,openService,callRecovery,
-    createTrip:(p:Profile,returnSide=false)=>new Journey(allLinks,returnSide?reverseId(startLink):startLink,p),
+    shadows(renderer:T.WebGLRenderer,view:T.PerspectiveCamera,d:Drive,quality:number,hero:T.Group){
+      surface.shadows.draw(renderer,view,d,quality,surface.lights,hero,shells);
+    },
+    scene,update,visible,streetWalk,walkSite,glaze:{draw},prepareMountain,openMap,openService,callRecovery,
+    createTrip:(p:Profile,returnSide=false)=>new Journey(cruiseLinks,returnSide?reverseId(startLink):startLink,p),
     dispose(){
+      disposed=true;mountain?.dispose();
       for(const layer of layers)layer.dispose();
       traffic.dispose();weather.dispose();sky.dispose();
       scene.remove(ambient,moon,...lamps,bounce);

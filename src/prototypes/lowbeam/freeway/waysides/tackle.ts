@@ -1,5 +1,7 @@
-import { Yard, type District, sides, timber, steel, glass, paint, canvas, lit,
-  oak, ash, walnut, iron, bronze, nickel, milk, amber, opal, black, vermilion } from './joinery.ts';
+import { Yard, type District, sides, timber, steel, paint, canvas, lit,
+  oak, ash, walnut, iron, bronze, nickel, milk, opal, black, vermilion } from './joinery.ts';
+import { worktop, pegboard } from './fitout.ts';
+import { packet, shopCounter } from './lures.ts';
 import { sign, story, notice } from './lettering.ts';
 
 function landingNet(f:Yard,x:number,z:number){
@@ -47,9 +49,9 @@ export function tackle(f:Yard,d:District){
     f.block(0,2.217,.82,4.648,.068,.081,opal,lit+1);
     for(const k of sides)f.block(k*2.207,2.288,.909,.053,.122,.277,nickel,steel);
     f.block(-.103,.408,.56,4.077,.816,.552,d.color,paint);
-    f.slab(-.103,.856,.562,4.25,.084,.677,.043,oak,timber);
+    f.slab(-.103,.856,.562,4.25,.084,.677,.043,oak,worktop);
     f.block(-.106,.077,.853,4.129,.091,.074,iron,steel);
-    f.block(0,1.505,-1.099,4.338,1.69,.094,0x354345,paint);
+    f.block(0,1.505,-1.099,4.338,1.69,.094,0x354345,pegboard);
     f.panel(.045,1.549,-1.014,1.223,1.043,.049,story(d),.84,oak);
     // A portable ice chest with two over-centre catches.
     f.slab(-3.579,.311,.694,1.233,.622,.673,.043,dark,paint);
@@ -73,22 +75,23 @@ export function tackle(f:Yard,d:District){
       f.pitch((j-7)*.384,2.563,-.044,.049,()=>f.block(0,0,0,.022,.062,2.873,nickel,steel));
     }
     for(const k of sides){
-      for(let i=0;i<6;i++)for(let j=0;j<4;j++){
-        const x=(.881+i*.219)*k,y=1.042+j*.27;
-        f.block(x,y,-1.033,.185,.231,.04,milk,paint);
-        f.block(x,y+.069,-.997,.181,.067,.032,[vermilion,dark,amber][(i+j)%3],paint);
-        f.pipe([[x-.031,y+.032,-.994],[x+.046,y-.081,-.976]],.016,i%2?bronze:nickel);
-      }
       f.pipe([[k*2.34,1.929,.979],[k*2.015,2.289,.979]],.032,ash,timber);
-      for(let j=0;j<5;j++){
-        const x=k*(.265+.359*j);
-        f.block(x,.966,.527,.334,.128,.409,nickel,steel);
-        f.block(x,1.033,.529,.316,.018,.383,0x22567a,glass);
-        for(let i=0;i<3;i++)f.pin(x+.084*(i-1),.476,1.042,1.131,.031,i===1?amber:vermilion,paint,6);
+      f.block(.045+k*.635,1.55,-1.003,.036,1.126,.032,nickel,steel);
+      f.block(.045,1.55+k*.541,-1.003,1.299,.036,.032,nickel,steel);
+      f.block(k*1.433,.731,-.863,1.307,.054,.598,oak,timber);
+      for(let i=0;i<4;i++){
+        const x=k*(.946+i*.319);
+        f.block(x,.829,-.878,.289,.143,.318,i%2?0x993724:0x1e5058,paint);
+        f.block(x,.895,-.878,.302,.026,.338,nickel,steel);
+        f.panel(x,.816,-.713,.132,.063,.007,notice(i%2?7:6));
       }
     }
+    shopCounter(f);
     for(let i=0;i<12;i++)f.block(-2.21+i*.403,1.181,-1.287,.068,2.281,.063,oak,timber);
     f.panel(-4.963,.158,-.015,.431,.219,.024,notice(7),1,iron);
+  }
+  for(const k of sides)for(let i=0;i<6;i++)for(let j=0;j<4;j++){
+    packet(f,(.881+i*.219)*k,1.042+j*.27,i,j,k);
   }
   for(let i=0;i<7;i++){
     const x=3.356+.199*i,z=.152,top=2.558+.667*Math.sin(i*.836);

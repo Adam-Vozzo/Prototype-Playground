@@ -58,9 +58,9 @@ export function createForest(scene:T.Scene,air:RidgeAir){
   const eye=new T.Vector3();
   scene.add(group);
   users++;
-  function update(view:RidgeView,camera:T.PerspectiveCamera){
+  function update(view:RidgeView,camera:T.PerspectiveCamera,primary=camera){
     const q=view.quality;
-    shaders.setCamera(camera);
+    shaders.setCamera(primary);
     shaders.reach.value=q===0?34:q===1?48:68;
     shaders.edge.value=q===0?39:q===1?62:87;
     shaders.wind.value=view.motion;

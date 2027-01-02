@@ -109,4 +109,15 @@ vec3 forecourtLight(vec3 rgb,float x,float d,float water){
   }
   return rgb;
 }
+
+// The working side of Bay 06 faces the outer wall. The key cabinet and
+// parts drawers are across the aisle, next to the through carriageway.
+vec3 workshopTask(float x,float d){
+  float cold=1.-smoothstep(1.,2.8,abs(d+12.52));
+  float outer=min(min(abs(d+12.52),abs(d+7.5)),min(abs(d-7.49),abs(d-12.49)));
+  float inner=min(abs(d+2.53),abs(d-2.52));
+  float beamA=(1.-smoothstep(.32,1.96,abs(x+14.73)))*(1.-smoothstep(.63,2.33,outer));
+  float beamB=(1.-smoothstep(.32,1.96,abs(x+6.62)))*(1.-smoothstep(.63,2.33,inner));
+  return mix(vec3(.46,.28,.12),vec3(.24,.37,.48),cold)*(beamA+beamB);
+}
 `;

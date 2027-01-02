@@ -70,8 +70,13 @@ void main(){
  float rad=dot(pos,pos);
  float edge=smoothstep(.055,.46,rad);
  float fine=noise(gl_FragCoord.xy);
- float walk=sin(tc.y*135.+grainTime*.2)*.00018;
- vec2 uv=tc+pos*(rad-.24)*.030*retro+vec2(walk,0.)*retro;
+ // Keep the optics registered to the physical framebuffer while stopped.
+ // Tape weave is a deliberate, high setting. A stationary row of pixels
+ // should never drift back and forth across the small print on a machine.
+ float tape=smoothstep(.62,1.,retro);
+ float optics=max(tape,smoothstep(.0,.6,rush)*retro);
+ float walk=sin(tc.y*135.+grainTime*.2)*.00012*tape;
+ vec2 uv=tc+pos*(rad-.24)*.024*optics+vec2(walk,0.);
  vec2 delta=uv-focus;
  float mask=1.-smoothstep(.16,.23,abs(pos.x))*(1.-smoothstep(.0,.04,tc.y));
  // Most movement comes from the actual depth shutter. The optical pass
@@ -83,7 +88,7 @@ void main(){
  float peripheral=smoothstep(.14,.58,length(delta*vec2(1.,.8)))*limit*mask;
  float motion=velocity*limit*(.006+.081*edge+.036*peripheral*fast)*mask;
  vec2 dir=delta*motion;
- vec2 fringe=pos*((.00043+edge*.0031+impact*.013)*retro+
+ vec2 fringe=pos*((.00032+edge*.0021)*optics+impact*.013*retro+
                  peripheral*(.0016*fast+.006*pressure));
  vec3 color=texture2D(screen,uv).rgb;
  if(motion>.00012){
@@ -97,8 +102,18 @@ void main(){
   }
   color=mix(color,rays/count,smoothstep(.0,.01,motion)*.87);
  }
+ // Match the display contrast lost to lens filtering without sharpening
+ // outliers, bright sign edges or the high-speed shutter trail.
+ if(quality>.5&&velocity<.39){
+   vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
+   vec3 adjacent=.25*(texture2D(screen,uv-dx).rgb+texture2D(screen,uv+dx).rgb+
+                       texture2D(screen,uv-dy).rgb+texture2D(screen,uv+dy).rgb);
+   vec3 lift=clamp(color-adjacent,-.31*color,.34*color);
+   float match=1.-smoothstep(.08,.39,velocity);
+   color+=lift*(.49*match*(1.-tape));
+ }
  vec3 offset=vec3(texture2D(screen,uv+fringe).r,color.g,texture2D(screen,uv-fringe).b);
- color=mix(color,offset,.46*(1.-velocity*edge*.6));
+ color=mix(color,offset,.46*(1.-velocity*edge*.6)*clamp(optics+pressure+fast+impact,0.,1.));
  vec3 g0=texture2D(nearGlow,uv).rgb;
  vec3 g1=texture2D(middleGlow,uv).rgb;
  vec3 g2=texture2D(broadGlow,uv).rgb;
@@ -149,10 +164,13 @@ void main(){
  color=pow(max(color,vec3(.0)),vec3(.475));
  vec3 base=mix(color,vec3(dot(color,vec3(.24,.65,.11))),.07*retro);
  base+=vec3(.006,.009,.016)*(1.-smoothstep(.0,.13,luma));
- vec2 lines=floor(uv*vec2(380.,280.));
- float grain=(fine+noise(lines)-1.)*(.018+retro*.026);
- float scan=cos(3.14159265*gl_FragCoord.y)*.014;
- base+=grain*mix(.55,1.,smoothstep(.0,.26,luma))-(scan*retro)*base;
+ // Grain is native-sized. Decorrelate adjacent pixels instead of
+ // scaling a low-resolution noise grid with window size.
+ vec2 sensor=floor(gl_FragCoord.xy);
+ float salt=fract(52.982*fract(dot(sensor,vec2(.326758,.73157))+.017*grainTime));
+ float grain=(fine+salt-1.)*(.0038+retro*.012+tape*.036);
+ float scan=sin(3.14159265*gl_FragCoord.y)*.011;
+ base+=grain*mix(.6,1.,smoothstep(.0,.26,luma))-(scan*tape)*base;
  gl_FragColor=vec4(clamp(base,0.,1.),1.);
 }`;
 
@@ -179,7 +197,7 @@ export function createFilm(renderer:T.WebGLRenderer){
  const imageMat=new T.ShaderMaterial({...base,uniforms:finals,fragmentShader:develop});
  const tri=new T.Mesh(geometry,blurMat);tri.frustumCulled=false;
  function resize(w:number,h:number,quality:number) {
-   const aa=quality>1&&hdr?Math.min(renderer.capabilities.maxSamples,4):0;
+   const aa=quality&&hdr?Math.min(renderer.capabilities.maxSamples,quality===2?4:2):0;
    if(surface.samples!==aa){surface.dispose();surface.samples=aa;}
    surface.setSize(w,h);
    finals.pixel.value.set(1/w,1/h);finals.quality.value=quality;

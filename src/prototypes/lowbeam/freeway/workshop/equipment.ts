@@ -1,7 +1,15 @@
 import { type Kit, both, metal, tyre, rubber, zinc, grey, cream, charcoal, glow } from '../stations/stock.ts';
 import { blue, dark, orange } from './hall.ts';
 import { corner } from './services.ts';
-import { bay, dial, fire, kit, night, oil, plate } from './print.ts';
+import { fittings, tubeRadius, wall } from './light.ts';
+import { keyCabinet, lockerDetails } from './personal.ts';
+import { rag, tools } from './bench.ts';
+import { chartLight, colourStation, fittingsTray, partsWall, shelves } from './supplies.ts';
+import { structure, finishing } from './structure.ts';
+import { magnet, rackDetails, reelDetails, spanner, vice } from './hardware.ts';
+import { bay, dial, fire, oil, plate } from './print.ts';
+import { lockerTag } from './paper.ts';
+import type { Shop } from './profiles.ts';
 
 const red=0xaa3222, bronze=0xb78042, alloy=0xb7bab1, tape=0xeb9c18, panel=0x40606a;
 const board=5, oily=7;
@@ -24,56 +32,23 @@ function bank(f:Kit,w:number,colour:number,count:number) {
 }
 
 function tube(f:Kit,x:number,y:number,z:number,w:number,warm:boolean) {
-  f.block(x,y+.052,z,w+.067,.074,.149,blue);
-  f.pipe([[x-w*.5,y,z],[x+w*.5,y,z]],.018,warm?0xffd19b:0xc6efff,glow+.28,1,8);
+  f.block(x,y+.052,z-.027,w+.067,.062,.094,blue);
+  f.block(x,y+.019,z-.028,w+.034,.009,.093,alloy,metal);
+  f.pipe([[x-w*.5,y,z],[x+w*.5,y,z]],tubeRadius,warm?0xffd19b:0xc6efff,glow+.28,1,8);
   for(const a of both){
-    f.block(x+a*(w*.5+.003),y+.009,z,.036,.083,.12,grey,metal);
-    f.block(x+a*w*.398,y+.105,z*.5,.048,.055,z+.048,zinc,metal);
+    f.block(x+a*(w*.5+.003),y+.009,z-.017,.036,.083,.073,grey,metal);
+    f.block(x+a*w*.398,y+.099,z*.5,.048,.055,z+.038,zinc,metal);
   }
-}
-
-function spanner(f:Kit,length:number) {
-  const size=length*.111,z=.093;
-  // Hang the ring end over a pin. The two tines fork past the open jaw.
-  f.pipe([[0,0,.027],[0,0,z+.029]],.011,dark,metal,1,6);
-  f.ring(0,0,z-.008,size,z+.008,size,zinc,oily,1,12);
-  f.ring(0,0,z+.008,size,z+.009,.58*size,alloy,oily,1,12);
-  f.ring(0,0,z+.009,.58*size,z-.008,.58*size,grey,metal,1,6);
-  f.block(0,-length*.443,z,.026,length*.78,.015,zinc,oily);
-  f.block(0,-length*.443,z+.008,.008,length*.56,.005,grey,metal);
-  for(const a of both)f.pipe([[0,-length*.797,z],[a*size*.754,-length*.87,z],
-    [a*size*.74,-length,z]],.011,alloy,oily,3,6);
-}
-
-function vice(f:Kit) {
-  f.slab(0,.026,0,.29,.052,.165,.028,red);
-  f.pipe([[-.183,.092,0],[.186,.092,0]],.052,dark,oily);
-  for(const a of both) {
-    f.block(a*.082,.107,0,.084,.155,.131,red);
-    f.block(a*.058,.174,0,.061,.066,.155,grey,metal);
-    f.block(a*.031,.181,0,.018,.056,.164,zinc,oily);
-  }
-  f.pipe([[.187,.09,0],[.239,.09,0]],.039,zinc,oily,1,8);
-  f.pipe([[.218,.008,-.027],[.218,.261,.037]],.012,alloy,oily);
-  for(const a of both)f.pipe([[.218,.132+a*.122,a*.03],[.218,.132+a*.137,a*.035]],.019,grey,metal);
-}
-
-// A folded shop rag hangs over the rolled front edge of the tray.
-function rag(f:Kit){
-  const point=(i:number,j:number):Point=>{
-    const fold=.008*Math.sin(i*2.36-j*.25);
-    return [.034*i-.008*j,j<2?1.006+fold:1.005-.061*(j-1)+.006*Math.sin(i),j<2?.143+.153*j:.304+fold];
-  };
-  for(let i=0;i<8;i++)for(let j=0;j<5;j++)
-    f.quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),j===3?0x694037:0x96816b,tyre);
 }
 
 function bench(f:Kit){
   for(const a of both)f.set(a*1.394,0,0,0,()=>bank(f,.839,a<0?red:panel,a<0?6:4));
-  f.block(0,.778,.062,2.127,.296,.142,dark);
+  f.block(0,.894,.062,2.127,.086,.142,dark);
   f.block(0,.965,.141,3.802,.056,.293,0x8a6952);
   f.block(0,.989,.147,3.83,.018,.299,alloy,oily);
-  f.block(0,1.626,.013,3.781,1.273,.054,0x668184,board);
+  f.block(0,1.697,.013,3.781,1.137,.054,0x708a86,board);
+  f.block(0,1.067,.008,3.781,.136,.06,panel);
+  f.block(0,1.137,.03,3.782,.012,.023,zinc,metal);
   f.block(0,2.277,.127,3.871,.197,.264,dark);
   for(let i=0;i<4;i++){
     const x=-1.442+i*.96;
@@ -81,27 +56,28 @@ function bench(f:Kit){
     f.block(x,2.228,.277,.68,.021,.021,zinc,metal);
     if(i%2===0)f.panel(x-.221,2.302,.281,.268,.057,.012,plate);
   }
-  tube(f,0,2.102,.194,3.55,true);
-  f.block(-1.051,1.877,.054,1.354,.042,.031,charcoal);
-  for(let i=0;i<9;i++)f.set(-1.642+.146*i,1.868,0,0,()=>spanner(f,.496-i*.031));
-  f.block(.851,1.666,.101,.985,.041,.13,dark,metal);
+  for(let i=0;i<3;i++)can(f,1.131+i*.262,.998,i!==1);
+}
+
+function benchTools(f:Shop){
+  f.block(-1.155,1.873,.054,1.16,.043,.031,charcoal);
+  for(let i=0;i<9;i++)f.set(-1.663+.118*i,1.871,0,0,()=>spanner(f,.368-i*.022));
+  f.block(.807,1.671,.101,.914,.032,.13,dark,metal);
   for(let i=0;i<7;i++){
-    const x=.459+i*.127;
-    f.pipe([[x,1.392,.13],[x,1.727,.13]],.009,grey,oily,1,6);
-    f.pipe([[x,1.688,.13],[x,1.874+i%3*.031,.13]],.034,[red,tape,charcoal][i%3]);
+    const x=.483+i*.103;
+    const h=1.821+(i*3%5)*.018;
+    const plastic=[red,red,tape,charcoal,tape,red,charcoal][i];
+    f.pipe([[x,1.434+.025*(i%4),.13],[x,1.717,.13]],.006,alloy,oily,1,8);
+    f.pipe([[x,1.687,.13],[x,1.71,.13]],.023,zinc,metal,1,10);
+    f.pipe([[x,1.709,.13],[x,h,.13]],.024,plastic,1,1,12);
+    f.pipe([[x,1.737,.13],[x,h-.018,.13]],.025,charcoal,tyre,1,12);
+    f.pipe([[x,h-.007,.13],[x,h+.008,.13]],.022,plastic,1,1,10);
+    f.pipe([[x,h+.007,.13],[x,h+.012,.13]],.016,grey,metal,1,10);
   }
-  f.panel(-.076,1.667,.067,.368,.468,.029,kit,0,grey);
-  f.block(-.076,1.904,.071,.105,.052,.029,grey,metal);
-  f.set(-1.264,1,.17,0,()=>vice(f));
-  f.slab(-.248,1.017,.161,.791,.036,.154,.019,red);
-  for(let i=0;i<9;i++){
-    if(i===5)continue;
-    const x=i*.086-.584,h=1.102+.009*i,r=.023+i*.002;
-    f.pipe([[x,1.035,.161],[x,h,.161]],r,alloy,oily,1,8);
-    f.pipe([[x,h,.161],[x,h+.003,.161]],r*.67,rubber,tyre,1,6);
-  }
-  f.set(.403,0,0,0,()=>rag(f));
-  for(let i=0;i<3;i++)can(f,.997+i*.268,.998,i!==1);
+  f.set(-1.264,.998,.17,0,()=>vice(f));
+  f.set(.381,0,0,0,()=>rag(f));
+  tools(f);
+  magnet(f);
 }
 
 function can(f:Kit,x:number,y:number,pale:boolean) {
@@ -109,49 +85,6 @@ function can(f:Kit,x:number,y:number,pale:boolean) {
   for(const h of [.013,.294])f.slab(x,y+h,.138,.238,.017,.179,.026,grey,metal);
   f.pipe([[x+.048,y+.301,.138],[x+.048,y+.343,.138]],.042,red);
   f.panel(x,y+.16,.228,.19,.131,.008,oil);
-}
-
-function stock(f:Kit) {
-  for(const a of both)f.block(1.71*a,1.239,.124,.067,2.478,.246,grey,metal);
-  for(let j=0;j<4;j++){
-    const h=.208+.656*j;
-    f.block(0,h,.14,3.554,.054,.282,zinc,metal);
-    f.block(0,h,.285,3.549,.061,.026,blue);
-    if(j===0){
-      for(let i=0;i<3;i++){
-        const x=-1.173+1.079*i;
-        f.block(x,h+.231,.147,.968,.407,.239,i===2?panel:0xad8661);
-        f.block(x,h+.42,.149,.995,.042,.26,i===2?dark:0xbf9c66);
-        f.panel(x-.268,h+.221,.272,.32,.082,.027,plate,0,grey);
-      }
-    }else if(j===1||j===2){
-      for(let i=0;i<(j===1?6:4);i++)can(f,-1.443+i*.277+(j===2?1.977:0),h+.028,i%3!==0);
-      const x=j===1?1.127:-.988;
-      for(let i=0;i<3;i++)f.block(x+.023*i,h+.095+i*.137,.147,.813,.134,.255,i%2===1?dark:panel);
-    }
-  }
-  f.panel(0,2.329,.216,3.451,.38,.207,night,0,blue);
-  tube(f,0,2.636,.19,2.714,false);
-}
-
-function wheel(f:Kit,rim:boolean) {
-  const profile=[[.2,.067],[.292,.067],[.33,.102],[.33,.253],[.294,.286],[.198,.286],[.198,.067]];
-  for(let j=1;j<profile.length;j++){
-    const [r,z]=profile[j-1],[R,Z]=profile[j];
-    f.ring(0,0,z,r,Z,R,j===5?0x282c2e:rubber,tyre,1,20);
-  }
-  f.ring(0,0,.286,.262,.29,.253,grey,tyre,1,20);
-  if(!rim)return;
-  f.ring(0,0,.094,.196,.28,.198,grey,metal,1,20);
-  f.ring(0,0,.28,.201,.29,.18,alloy,metal,1,20);
-  f.ring(0,0,.187,.178,.189,0,dark,oily,1,20);
-  f.ring(0,0,.177,.07,.27,.079,zinc,metal,1,12);
-  f.ring(0,0,.27,.079,.278,0,grey,metal,1,12);
-  for(let i=0;i<5;i++){
-    const a=i*Math.PI*.4,x=Math.sin(a),y=Math.cos(a);
-    f.pipe([[.064*x,.064*y,.254],[.189*x,.189*y,.257]],.027,alloy,metal,1,6);
-    f.ring(.049*x,.049*y,.272,.014,.284,0,zinc,metal,1,6);
-  }
 }
 
 function tyreRack(f:Kit){
@@ -163,12 +96,9 @@ function tyreRack(f:Kit){
     const h=.292+j*.812;
     f.block(0,h,.152,3.274,.079,.285,grey,metal);
     f.block(0,h+.045,.051,3.33,.105,.062,blue);
-    for(let i=0;i<4;i++)if(j===0||i!==2)
-      f.set((i-1.5)*.756,h+.369,0,0,()=>wheel(f,i===1||i===3&&j===1));
   }
   f.block(0,2.088,.128,3.301,.148,.244,blue);
   f.panel(.998,2.089,.255,.371,.089,.014,plate);
-  tube(f,0,2.327,.171,2.9,false);
 }
 
 function reel(f:Kit){
@@ -199,18 +129,22 @@ function reel(f:Kit){
   f.pipe([[1.177,1.486,.181],[1.272,1.486,.181]],.036,grey,oily,1,6);
   f.block(1.077,1.399,.18,.051,.081,.064,red);
   f.panel(.978,1.49,.283,.159,.054,.009,plate);
-  tube(f,0,2.49,.19,2.79,true);
 }
 
 function locker(f:Kit,i:number) {
+  if(i===2){keyCabinet(f);return;}
   const colour=[dark,panel,0x758384,red][i%4];
   f.block(0,.086,.119,.613,.172,.231,dark,metal);
   f.block(0,1.142,.133,.653,2.01,.264,colour,metal);
   f.block(0,1.145,.269,.612,1.944,.024,colour);
-  for(let j=0;j<4;j++)f.block(0,1.796+j*.048,.282,.344,.021,.023,charcoal);
-  f.panel(0,1.64,.287,.281,.073,.012,plate);
+  for(let j=0;j<4;j++){
+    const y=1.796+j*.048;
+    f.block(0,y,.282,.344,.021,.004,rubber,tyre);
+    f.quad([-.179,y+.014,.28],[.179,y+.014,.28],[.169,y+.001,.299],[-.169,y+.001,.299],colour,1);
+  }
+  f.panel(0,1.64,.287,.241,.064,.012,lockerTag(i<2?i:i-1));
   f.block(-.237,1.111,.284,.058,.19,.032,zinc,metal);
-  f.block(-.229,1.092,.3,.024,.108,.022,charcoal,tyre);
+  f.block(-.237,1.083,.3,.029,.105,.008,charcoal,tyre);
 }
 
 function cabinet(f:Kit,sign:number) {
@@ -233,22 +167,41 @@ function cabinet(f:Kit,sign:number) {
   f.set(sign*1.412,0,0,0,()=>bank(f,.892,sign<0?blue:red,4));
 }
 
-export function equipment(f:Kit){
+export function equipment(f:Shop){
+  structure(f);
+  for(const {x,y,z,w} of fittings){
+    if(!w)continue;
+    const road=Math.abs(x)<5;
+    f.set(x,0,road?wall:-wall,road?Math.PI:0,()=>tube(f,0,y,z,2*Math.abs(w),w>0));
+  }
   for(const end of both)f.set(end*corner.along,0,4.355,Math.PI,()=>{
     tube(f,0,corner.height,4.355-corner.depth,corner.width,true);
   });
   f.set(-17.252,0,-4.355,0,()=>cabinet(f,1));
   f.set(-12.5,0,-4.355,0,()=>tyreRack(f));
-  f.set(-7.5,0,-4.355,0,()=>reel(f));
   f.set(7.5,0,-4.355,0,()=>bench(f));
-  f.set(12.5,0,-4.355,0,()=>stock(f));
+  f.set(12.5,0,-wall,0,()=>{
+    shelves(f);
+    tube(f,0,chartLight.height,chartLight.depth,chartLight.span,false);
+    tube(f,0,2.636,.19,2.714,false);
+  });
   f.set(17.321,0,-4.355,0,()=>cabinet(f,-1));
   f.set(-2.5,0,4.355,Math.PI,()=>{
     for(let i=0;i<5;i++)f.set((i-2)*.709,0,0,0,()=>locker(f,i));
-    tube(f,0,2.402,.163,3.279,true);
   });
   f.set(2.5,0,4.355,Math.PI,()=>{
-    f.panel(0,2.217,.04,2.603,1.931,.073,bay);
+    f.panel(0,2.59,.04,2.603,1.69,.073,bay);
+    partsWall(f);
     for(const a of both)f.set(a*.762,0,0,0,()=>bank(f,1.479,a<0?red:grey,a<0?7:4));
   });
+}
+
+export function closeWork(f:Shop){
+  finishing(f);
+  f.set(-2.5,0,wall,Math.PI,()=>lockerDetails(f));
+  f.set(7.5,0,-wall,0,()=>benchTools(f));
+  f.set(-12.5,0,-wall,0,()=>rackDetails(f));
+  f.set(-7.5,0,-wall,0,()=>{reel(f);reelDetails(f);});
+  f.set(12.5,0,-wall,0,()=>colourStation(f));
+  f.set(2.5,0,wall,Math.PI,()=>fittingsTray(f));
 }

@@ -1,5 +1,7 @@
 import { Yard, type District, sides, timber, steel, glass, paint, lit, rubber,
   oak, iron, bronze, nickel, milk, black, opal, vermilion } from './joinery.ts';
+import { worktop } from './fitout.ts';
+import { nightOffice } from './tickets.ts';
 import { sign, story, notice } from './lettering.ts';
 
 function buoy(f:Yard,x:number,y:number,z:number){
@@ -48,17 +50,19 @@ export function landing(f:Yard,d:District){
     for(const x of [-2.479,-1.1])f.block(x,1.518,.877,.082,1.229,.106,milk,paint);
     f.block(-1.794,1.949,.858,1.324,.348,.026,0x235164,glass);
     f.block(-1.794,1.773,.88,1.341,.037,.054,nickel,steel);
-    f.panel(-1.794,1.921,.896,.452,.184,.032,notice(10),.69,iron);
-    f.slab(-1.795,.96,.846,1.642,.092,.698,.049,oak,timber);
+    f.slab(-1.795,.96,.846,1.642,.092,.698,.049,oak,worktop);
     f.block(-1.837,2.279,1.002,2.625,.481,.177,d.color,paint);
     f.panel(-1.837,2.279,1.157,2.594,.469,.089,sign(d),.92,d.color);
     f.panel(-2.896,1.589,.933,.617,.547,.041,story(d),.93,iron);
-    f.block(-.707,1.512,.848,.749,1.217,.05,0x255168,glass);
-    f.block(-2.891,1.512,.848,.811,1.217,.05,0x255168,glass);
-    f.disc(-.707,1.713,.94,.244,.09,iron);
-    f.disc(-.707,1.713,.955,.213,.019,opal,lit,20);
-    f.block(-.707,1.767,.974,.019,.134,.023,black,steel);
-    f.block(-.632,1.713,.974,.152,.017,.023,black,steel);
+    for(const [x,w] of [[-.707,.749],[-2.891,.811]]){
+      for(const y of [.936,2.09])f.block(x,y,.848,w,.066,.079,iron,steel);
+      f.block(x,1.513,.814,.046,1.198,.072,iron,steel);
+    }
+    f.block(-2.896,1.589,.881,.66,.572,.06,iron,paint);
+    f.disc(-.707,1.713,.94,.244,.099,iron,steel,32);
+    f.disc(-.707,1.713,.955,.213,.019,0xd9c39a,lit,32);
+    f.block(-.707,1.781,.974,.013,.154,.023,black,steel);
+    f.pipe([[-.707,1.713,.975],[-.614,1.767,.975]],.011,black,steel,1,6);
     // The curved canopy has a separate inner sheet and boxed edges.
     for(let i=0;i<12;i++){
       const a=-1.37+(i+.5)*2.74/12;
@@ -83,22 +87,8 @@ export function landing(f:Yard,d:District){
     f.backToBack(4.636,2.411,-.067,-Math.PI/2,1.082,.317,.085,notice(10),.757,d.color);
     for(const k of sides)f.block(4.636,2.674,-.067+k*.38,.039,.294,.04,nickel,steel);
   }else{
-    f.panel(-1.791,.667,.932,.231,.112,.042,notice(8),.7,black);
-    f.block(-1.794,1.023,.847,.382,.044,.313,iron,steel);
-    f.block(-1.794,1.05,.887,.325,.018,.254,nickel,steel);
     for(let j=0;j<=7;j++)f.block(-2.592+j*.224,1.459,-.843,.016,.581,.128,nickel,steel);
     for(const h of [1.216,1.505])f.block(-1.808,h,-.771,1.629,.036,.057,bronze,steel);
-    f.block(-2.205,1.003,.379,.31,.188,.272,black,rubber);
-    f.block(-2.205,1.149,.336,.268,.144,.144,iron,steel);
-    f.block(-2.205,1.147,.412,.197,.065,.013,0x65ecdb,lit);
-    f.block(-2.205,1.222,.336,.157,.064,.018,milk,paint);
-    f.pin(-1.318,1.068,1.006,1.023,.079,iron);
-    f.turn(-1.318,1.023,1.068,[[0,.073],[.043,.062],[.062,.031],[.062,0]],bronze);
-    f.pin(-1.318,1.068,1.085,1.103,.016,nickel);
-    f.set(-2.268,1.006,1.042,.197,()=>{
-      f.block(0,.014,0,.18,.028,.098,milk,paint);
-      f.block(.052,.03,0,.041,.004,.096,d.color,paint);
-    });
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6;
       f.disc(-.707+.176*Math.sin(a),1.713+.176*Math.cos(a),.971,.012,.017,iron,steel,6);
@@ -115,6 +105,7 @@ export function landing(f:Yard,d:District){
     for(let i=0;i<8;i++)f.block(-2.78,.194+i*.074,-1.142,.776,.033,.071,nickel,steel);
     f.block(-1.836,1.53,-1.148,2.827,.944,.124,0x2a4d59,glass);
   }
+  nightOffice(f);
   for(const x of [-6.31,-5.32,-4.33]){
     if(!f.fine)f.turn(x,0,.922,[[0,.191],[.064,.181],[.083,.119],[.589,.087],[.607,.129],[.656,.128],[.656,0]],d.color,paint,10);
     else{

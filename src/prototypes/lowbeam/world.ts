@@ -168,34 +168,37 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
  }
  tune();
  lap('rival');
- let width=0,height=0,quality=-1,printSize=false;
+ let width=0,height=0,quality=-1,printSize=false,displayScale=0;
  let phoneX:number|undefined,phoneY:number|undefined;
  function menuRoom(x:number,y:number){
    phoneX=clamp(x,0,.68);phoneY=clamp(y,0,.79);
  }
  function resize(still=false){
   const w=canvas.clientWidth||800,h=canvas.clientHeight||450;
-  if(width===w&&height===h&&quality===opt.quality&&still===printSize)return;
+  if(width===w&&height===h&&quality===opt.quality&&still===printSize&&devicePixelRatio===displayScale)return;
   width=w;height=h;quality=opt.quality;printSize=still;
   camera.aspect=w/h;
-  const budget=[.98,2.32,5.7][quality]*1e6;
+  displayScale=devicePixelRatio;
+  // Fast is the explicit fallback. Preserve the display's physical pixels
+  // through 1440p at High and 4K at Ultra, including fractional DPI.
+  const budget=[.98,4.15,8.31][quality]*1e6;
   // Resolve the wet paint, fine trim and wires when the car is still. Never
   // allocate these larger targets for live driving on a small desktop window.
   const density=still?Math.max(devicePixelRatio,Math.min(2,1920/Math.max(w,h))):devicePixelRatio;
-  const dpr=Math.min(density,Math.sqrt(budget/(w*h)));
-  const W=Math.max(2,Math.floor(w*dpr)),H=Math.max(2,Math.floor(h*dpr));
+  const dpr=Math.min(density,Math.sqrt(budget/(w*h)),renderer.capabilities.maxTextureSize/Math.max(w,h));
+  const W=Math.max(2,Math.round(w*dpr)),H=Math.max(2,Math.round(h*dpr));
   renderer.setSize(W,H,false);film.resize(W,H,quality);
   const mirrorScale=quality>1?.63:.46;
   mirrorWidth=Math.floor(W*mirrorScale);mirrorHeight=Math.floor(H*mirrorScale);
   harbourSet?.road.resize(mirrorWidth,mirrorHeight);
  }
  const target=new T.Vector3(),tmp=new T.Vector3(),viewTemp=new T.Vector3();
- let bodyFollow=0,clearance=0,chaseX=0,chaseBack=0,lastDrive:Drive|undefined, angle=0;
+ let bodyFollow=0,lastFacing=0,clearance=0,chaseX=0,chaseBack=0,lastDrive:Drive|undefined, angle=0;
  const yAxis=new T.Vector3(0,1,0);
  let course:Drive['road']=route;
  function follow(d:Drive,dt:number,park:boolean,rear:boolean){
    const route=course;
-   const left=d.leftLimit-.04;
+   const left=d.freeway?.nearGate?-53:d.leftLimit-.04;
    // The chase arm can cross the paint before the rear tyres do.
    const right=d.freeway?.openMedian?15.3:d.rightLimit+.04;
    const s=d.s,x=d.x,t=d.clock,aspect=camera.aspect;
@@ -209,10 +212,16 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    // positioning the chase camera, but it must never turn the driver's head.
    const rotation=hero.root.rotation;
    const courseYaw=Math.asin(clamp((d.reverse?-1:1)*d.lateral/Math.max(.1,d.speed),-.92,.92));
-   const facing=d.freeway?d.yaw-.26*d.tyreDrift:d.yaw*.74-courseYaw*.26;
+   const facing=d.freeway?d.yaw-.26*smooth(d.speed/4)*d.tyreDrift:d.yaw*.74-courseYaw*.26;
    const ground=route.frame(s);
    const pose=opt.cam;
    chaseBack=0;
+   const j=d.freeway;
+   // Keep the chase lens inside the shutter and below the rolled curtain
+   // when leaving a car stored near either end of the workshop.
+   const bay=j?.visit.inside?j.nearby:undefined;
+   const shelter=bay&&bay.kind==='garage'&&j?
+     smooth((Math.abs(j.s-bay.s)-7)/4)*(1-smooth((Math.abs(j.s-bay.s)-13)/7)):0;
    // Keep precision on distant road markings and gantry panels. Only the
    // near dashboard comes within 18 cm of the camera.
    camera.near=pose===2&&!park&&!rear?.028:.18;
@@ -223,10 +232,11 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    }
    else if(camera.view?.enabled)camera.clearViewOffset();
    if(lastDrive!==d){bodyFollow=facing;clearance=0;lastDrive=d;}
-   // Damp in the nearest angular interval. A change of carriageway
-    // exchanges the sign of both road axes without turning the car.
-    if(Math.abs(bodyFollow-facing)>Math.PI*.8)bodyFollow=facing;
-    bodyFollow=damp(bodyFollow,facing,spec['cam.follow'],dt);
+   // Keep the lag in chassis space while the road beneath the car
+   // changes coordinates at a median opening or at the mountain gate.
+   else if(Math.abs(lastFacing-facing)>1)bodyFollow+=facing-lastFacing;
+   lastFacing=facing;
+   bodyFollow=damp(bodyFollow,facing,spec['cam.follow'],dt);
    if(d.freeway?.servicing){
      // Face the physical centre dispenser. Follow its local up axis even
      // on a grade so each interactive label stays on its mounting plate.
@@ -255,6 +265,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      // A physical nose-on chase view, independent of the saved driving
      // camera. Keep the player's roof below a car following at tow range.
      chaseBack=5.96+wide*2.14+opt.motion*speed*.43;
+     chaseBack-=shelter*Math.max(0,chaseBack-6.5);
      chaseX=clamp(x-Math.sin(bodyFollow)*chaseBack-ground.curve*chaseBack*chaseBack*.5,left,right);
      route.at(s+chaseBack*Math.cos(bodyFollow),chaseX,2.19+wide*.74,camera.position);
      // Look along the rear axle's heading, including when backing across a lane.
@@ -267,7 +278,8 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      camera.fov=(pose===2?65+wide*22:68+wide*21);
    }else{
      const near=pose===1;
-     const distance=(near?4.98:spec['cam.distance'])+wide*2.45+opt.motion*(.38*speed+.32*fast+.47*pressure+.37*pulse)-d.brake*.28;
+     let distance=(near?4.98:spec['cam.distance'])+wide*2.45+opt.motion*(.38*speed+.32*fast+.47*pressure+.37*pulse)-d.brake*.28;
+     distance-=shelter*Math.max(0,distance-6.5);
      let rise=0;
      if(near){
        for(const v of d.vehicles){
@@ -393,7 +405,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    light.overlook(cam,state.seconds);
    harbour.update(d.s,state.seconds,cam);
    visible.length=0;
-   court.update(dt,state,visible);traffic.update(visible,state.seconds);
+   court.update(dt,state,visible);traffic.update(visible,state.seconds,cam.position,opt.wet);
    road.update(d,dt,opt.wet,true);viaduct.update(d.s);
    road.uniforms.mirrored.value=0;
    transmitters.update(d,true,opt.motion);weather.update(d,dt,cam,opt,true);
@@ -481,6 +493,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
    let dashboard=0;
    if(motorway){
      dashboard=motorway.update(d,view,opt,dt,rear,chaseX,chaseBack,orbit);
+     if(!preload)motorway.shadows(renderer,view,d,quality,hero.root);
    }else if(slope){
      dashboard=slope.update(d,view,opt);
      slope.weather(d,dt,view,opt);
@@ -499,7 +512,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      poseCar(dummy,v.s-v.speed*viewDelay(d),v.x,-v.indicator*.052,0,0);dummy.updateMatrix();c.matrix.copy(dummy.matrix);
      visible.push(c);
    }
-   traffic.update(visible,d.clock);
+   traffic.update(visible,d.clock,view.position,opt.wet);
    light.update(d,view);road.update(d,dt,opt.wet,park);viaduct.update(s);
    if(!park&&opt.wet>.05)road.heads(view,hero.root,lenses[active],rival.root,rivalHead(d.id),wink);
    transmitters.update(d,park,opt.motion);

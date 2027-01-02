@@ -139,6 +139,7 @@ export class Deck {
       // reach marker of a toolbox, facing away from the actual cabinet.
       if((tool.x< -10?-1:1)*p.facingX>-.3)consider(tool.key,tool.title,tool,2.38);
     }
+    if(this.site.id===teaHouse.id)consider('break','A cup of roasted tea',{x:-19.52,z:0},3.15);
     if(this.plaza){
       const q={x:-36.43,z:0};
       consider('break',counters[this.site.id%34][1],p.x>plaza.median?reflect(q):q,3.34);

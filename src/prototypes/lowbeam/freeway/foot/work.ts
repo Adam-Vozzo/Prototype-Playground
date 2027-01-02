@@ -1,3 +1,4 @@
+import { teaHouse } from '../spur.ts';
 import { counters } from '../../parking-area/plan.ts';
 import type { Roadside } from '../service-sites.ts';
 import { Check, ChevronLeft, X } from 'lucide';
@@ -26,6 +27,11 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
   let page='',fromWorkshop=false;
   function list(id:string):Desk{
     if(id==='break'){
+      if(site.id===teaHouse.id)return {
+        title:'Nami tea house',
+        text:'Steam curls over the counter. The woman at the kettle points down the valley. “When the lights come back into view, you’re still three bends from the bridge.”',
+        items:[{key:'shut',text:'Finish your tea',sub:'Step back outside'}],
+      };
       const [title,action,text]=counters[site.id%34];
       return {title,text,items:[{key:'shut',text:action.startsWith('Check')?'Step back':'Thank the night shift',sub:'Return to the car park'}]};
     }
@@ -72,7 +78,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     ui.hidden=false;page=id;
     const group=list(id);
     ui.innerHTML='<header><button type="button" class="lb-close" aria-label="Close"></button><small>Hamakaze Motors</small><h2></h2><p></p></header><div></div><footer><output aria-live="polite"></output></footer>';
-    if(id==='break')ui.querySelector('small')!.textContent=site.name+'   /   P.A.';
+    if(id==='break')ui.querySelector('small')!.textContent=site===teaHouse?'Nami Pass   /   Summit':site.name+'   /   P.A.';
     const leave=ui.querySelector('button')!;
     leave.append(icon(X,20));leave.onclick=close;
     ui.querySelector('h2')!.textContent=group.title;

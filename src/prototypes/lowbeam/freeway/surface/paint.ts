@@ -1,6 +1,8 @@
 import { moistureGLSL } from './moisture.ts';
 import { parkingPaint } from './parking.ts';
 import { servicePaint } from './forecourt.ts';
+import { surfaceWear } from './asphalt-wear.ts';
+import { roadShadow } from './occlusion.ts';
 import { lowBeamShader } from './low-beams.ts';
 import { tailShader } from './tail.ts';
 import { TAIL } from '../../cars/fascia.ts';
@@ -17,14 +19,14 @@ const wide=((models[1].half+models[0].half)*.5).toFixed(4);
 const lenses=[TAIL,IBIS_TAIL,TOBI_TAIL].map(({x,y,z})=>`vec3(${x},${y},${z})`);
 
 const varying=/* glsl */`
-varying vec3 P,N;
+varying vec3 relative,N;
 varying vec2 road;
 varying vec4 lane,irradiance;
 `;
 export const roadVertex=varying+/* glsl */`
 attribute vec4 mark,pool;
 void main(){
-  P=position; N=normal; road=uv; lane=mark; irradiance=pool;
+  relative=position-cameraPosition; N=normal; road=uv; lane=mark; irradiance=pool;
   gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
 }
 `;
@@ -32,7 +34,9 @@ export const filtering=/* glsl */`
 float U(float x){return clamp(x,0.,1.);}
 float cell(float x,float period){return mod(x+.5*period,period)-.5*period;}
 float strip(float d,float w,float px){
-  return (1.-smoothstep(max(0.,w-px),w+px,abs(d)))*min(1.,w/max(.0001,px));
+  // Length of intersection between the stroke and the projected pixel.
+  // A subpixel stripe keeps its area instead of turning into a dash.
+  return U(min(w,.5*(w+px-abs(d)))/max(.0001,px));
 }
 `;
 
@@ -103,7 +107,9 @@ float markings(float x,float s,float width,float d,float code,vec2 px,float chip
 }
 `;
 
-export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+parkingPaint+moistureGLSL+lowBeamShader+tailShader+tyreFootGLSL+/* glsl */`
+export const roadFragment=varying+nightGLSL+roadBeam+filtering+slabShader+paint+servicePaint+surfaceWear+
+  parkingPaint+moistureGLSL+lowBeamShader+tailShader+tyreFootGLSL+roadShadow+/* glsl */`
+vec3 P;
 uniform sampler2D grain;
 uniform vec3 origin;
 uniform vec4 body,stored[2];
@@ -122,42 +128,61 @@ float contact(vec2 v,vec2 dims,float softness){
 // An extended wet highlight can be on the road while its pole is outside
 // the frame. A small distribution of slopes spreads the image along the
 // sightline. The screen-space pass adds the scene reflected in the pools.
-vec3 streaks(vec3 ray, vec3 up, vec2 slope,float water,float breakup){
+vec3 highlights(vec3 view,vec3 n,vec3 up,vec2 slope,float water,float rough,float f0,
+                float scatter,float nearField){
   vec3 light=vec3(0.);
-  float width=.028-.016*water;
+  vec3 ray=reflect(-view,n);
+  float width=.009+.045*rough*rough;
+  float alpha2=max(.017,rough*rough*rough*rough);
+  float k=.125*(rough+1.)*(rough+1.);
+  float gv=mix(k,1.,U(dot(n,view)));
   for(int i=0;i<count;i++){
     vec3 incident=sources[i].xyz-P;
+    float h=dot(incident,up);
+    if(h<=1.4||h>=14.)continue;
     float d2=dot(incident,incident);
     float inv=inversesqrt(max(.01,d2));
     vec3 L=incident*inv;
+    float lobe=0.;
+    if(nearField>0.){
+      // Broad GGX return from the stone faces under a nearby lamp. A
+      // finite minimum spread accounts for the width of the diffuser.
+      vec3 H=normalize(L+view);
+      float nh=U(dot(n,H)),nl=U(dot(n,L));
+      float a=1.+(alpha2-1.)*nh*nh;
+      float F=mix(f0,1.,pow(1.-U(dot(L,H)),5.));
+      float gl=mix(k,1.,nl);
+      lobe=nearField*9.7*alpha2*F*nl/(a*a*gv*gl*(d2+7.));
+    }
     float heading=dot(L,ray);
-    float az=dot(cross(L,ray),up)+slope.x;
-    float el=dot(L-ray,up)+slope.y;
-    vec2 miss=vec2(az/(width+.246*inv),el/(.241-.112*water));
-    // A narrow image floats on the film. The exposed stone scatters a
-    // softer reflection across the edges of the tyre tracks.
-    float brdf=1./(1.+dot(miss,miss));
-    vec2 grainLobe=miss*vec2(.31,.69);
-    float spread=1./(1.+dot(grainLobe,grainLobe));
-    float lobe=.948*brdf*brdf+.108*spread*spread;
-    // A camera on a flyover can also see the road below. Reject an
-    // emitter outside the height envelope of the receiving pavement.
-    float h=dot(incident,up);
+    if(heading>.35&&scatter>0.){
+      float az=dot(cross(L,ray),up)+slope.x;
+      float el=dot(L-ray,up)+slope.y;
+      vec2 miss=vec2(az/(width+.246*inv),el/(.241-.112*water));
+      float streak=1./(1.+dot(miss,miss));
+      lobe+=scatter*streak*streak*smoothstep(.35,.84,heading)*smoothstep(.04,.16,h*inv)/(1.+.00073*d2);
+    }
+    // Do not light the road underneath a second deck.
     float sameLevel=smoothstep(1.4,3.8,h)*(1.-smoothstep(10.5,14.,h));
-    light+=sameLevel*tints[i]*sources[i].w*lobe*smoothstep(.35,.84,heading)
-           *smoothstep(.04,.16,dot(L,up))/(1.+.00073*d2);
+    light+=sameLevel*tints[i]*sources[i].w*lobe;
   }
-  return light*breakup;
+  return light;
 }
 
 void main(){
+  P=cameraPosition+relative;
   float width=lane.y,d=lane.z,code=lane.w;
   bool layby=code>7.5;
+  bool park=code>9.125&&code<9.5;
   bool apron=additionalSeal(code), through=code>5.5 && !apron;
   vec2 metre=sealMetres(road,lane);
   float x=metre.x;
   float s=road.y,ax=abs(x),edge=width-ax,cover=irradiance.w;
-  vec2 px=clamp(fwidth(metre)*.64,.001,1.9);
+  // The small difference across a chip is more accurate relative to
+  // the eye than out at kilometre six. Take derivatives before branching.
+  vec2 dx=dFdx(metre),dy=dFdy(metre);
+  vec3 tangent=dFdx(relative)*dy.y-dFdy(relative)*dx.y;
+  vec2 px=clamp((abs(dx)+abs(dy))*.64,.001,1.9);
   vec4 fine=texture2D(grain,metre*vec2(.42,.31));
   vec4 stone=texture2D(grain,metre*vec2(.114,.081)+.168);
   vec4 polish=texture2D(grain,metre*vec2(.63,.009));
@@ -167,24 +192,36 @@ void main(){
     return;
   }
   vec3 up=normalize(N);
-  vec3 eye=cameraPosition-P;
-  float dist=length(eye);
-  vec3 view=eye/max(.001,dist);
+  float dist=length(relative);
+  vec3 view=-relative/max(.001,dist);
   float grazing=1.-U(dot(view,up));
   vec4 moisture=sealMoisture(wet,lane,x,fine,stone,polish,shift);
   float track=wheelPath(lane),wheel=moisture.x,rut=moisture.y;
   float water=moisture.z,damp=moisture.w;
-  float puddle=smoothstep(.64,.89,water);
-  float chip=(fine.b-.5)*.049+(stone.r-.5)*.024;
+  float footprint=max(px.x,px.y);
+  float closeUp=(1.-smoothstep(.014,.061,footprint))*(1.-smoothstep(9.,19.,dist));
+  float detail=1.-smoothstep(26.,56.,dist);
+  const mat2 turn=mat2(.96,.28,-.28,.96);
+  vec4 rock=vec4(0.);
+  if(closeUp>0.){
+    // Rotate off the paving axes. Explicit gradients let the anisotropic
+    // sampler integrate the long axis of a grazing tyre-level view.
+    vec2 warp=.082*(shift.g+vec2(.19,-.27)*(stone.g-.5)-.5);
+    rock=closeUp*(textureGrad(chippings,vec3(turn*metre/.64+warp,0.),turn*dx/.64,turn*dy/.64)
+                  -vec4(.5,.5,.47,.522));
+  }
+  float fray=detail*(.031*(fine.b-.5)+.021*(stone.r-.5)+.014*rock.a);
+  float chip=.65*fray+.007*rock.b;
   float yellow=0.,slab=0.,line=0.;
+  float gate=park?passOpening(s,d,x,px.y):0.;
   float roles=through?0.:abs(code);
   float inside=step(1.5,roles)*step(0.,x*code)*(1.-smoothstep(57.,61.,d));
   if(apron && layby){
-    vec2 marks=parkingMarks(x,d,width,code,px,chip);
-    slab=smoothstep(5.6,6.4,ax)*(1.-smoothstep(47.,51.,abs(d)));
+    vec2 marks=parkingMarks(x,d,width,code,px,chip,s);
+    if(code>9.5)slab=workshopSlab(x,d,px);
     yellow=marks.y;
-    line=max(marks.x,yellow);
-    inside=0.;
+    line=max(marks.x,yellow)*(1.-gate);
+    inside=gate;
   }else if(apron){
     vec3 marks=apronPaint(x,d,width,px,chip);
     yellow=marks.y;slab=marks.z;
@@ -210,56 +247,134 @@ void main(){
     line=max(line,strip(cell(run+x,2.25),.35,px.y+px.x)*smoothstep(4.36,4.54,x)*(1.-smoothstep(6.,10.,run)));
   }
   float bank=(1.-inside)*(1.-smoothstep(.16,.73,edge))*(apron?1.:step(roles,3.5));
-  // Dark sawn outlines around occasional repairs. Keep them in the
-  // rolling strip and clear of the hatch, joints and concrete aprons.
-  float lengthwise=cell(s-13.5,27.);
-  float section=floor(s/27.)+step(0.,x)*17.;
-  float repair=fract(section*.75487767);
-  float lip=lengthwise+1.86*(shift.g-.5)+.064*(stone.g-.5);
-  float band=ax-track+(repair-.68)*1.9+.021*(stone.b-.5);
-  float patchWidth=.55+1.22*repair;
-  float patchLength=2.24+4.61*fract(section*.4382);
-  float patched=step(.72,repair)*smoothstep(4.1,4.72,width)*(apron?0.:1.);
-  patched*=1.-smoothstep(2.65,3.52,abs(ax-track));
-  float infill=strip(band,patchWidth,px.x)*strip(lip,patchLength,px.y)*patched;
-  float bond=strip(band,patchWidth+.028,px.x)*strip(lip,patchLength+.031,px.y)*patched-infill;
-  // Alternating fingers slide past one another. The backing angle,
-  // rubber throat and two countersunk rows interrupt the thermoplastic.
-  float cut=cell(s,54.);
-  float tooth=strip(cell(x,.162),.041,px.x);
-  float slot=strip(cut+.092*(tooth-.5),.015,px.y);
-  float web=strip(abs(cell(x,.162))-.041,.009,px.x)*strip(cut,.049,px.y);
-  float joint=max(slot,web);
-  float steel=strip(cut,.116,px.y);
-  float fastener=strip(abs(cut)-.086,.014,px.y)*strip(cell(x-.042,.162),.016,px.x);
-  float resin=max(0.,strip(cut,.167,px.y)-steel);
-  water*=1.-.29*infill;
-  float seam=strip(edge-.283,.014,px.x)*bank;
-  float mineral=.84+.58*(fine.r-.5)+.36*(stone.r-.5)+.35*(fine.g-.5)+.25*(shift.g-.5);
+  float hall=code>9.5?smoothstep(6.2,6.9,ax)*(1.-smoothstep(19.,20.8,abs(d))):0.;
   float rolling=strip(wheel+.075*(polish.g-.5),.126,.096+px.x);
-  float roll=1.02-.18*rut-.115*rolling+.27*(polish.g-.5)+.139*(polish.b-.5);
-  float wear=U(.88+(fine.g-.5)*.43+(fine.r-.5)*.31);
-  float scuff=smoothstep(.59,.79,stone.g+.29*(fine.b-.5)+.41*(polish.g-.5));
-  line*=1.-(.47*scuff+.23*smoothstep(.68,.89,fine.r))*(.71+.29*rut)*(1.-smoothstep(.034,.19,px.x));
-  vec3 tar=vec3(.104,.109,.116)*mineral*roll*(1.-.49*water);
-  tar*=1.-.27*infill-.67*bond;
-  if(apron){
-    float planks=max(strip(cell(x+9.2,3.92),.014,px.x),strip(cell(d+2.26,4.52),.016,px.y));
-    vec3 forecourt=vec3(.196,.199,.193)*mineral*roll*(1.-.34*water-.47*planks);
-    tar=mix(tar,forecourt,slab);
-    joint*=1.-slab;steel*=1.-slab;
+  vec4 paths=vec4(0.),fitting=vec4(0.);
+  vec3 task=vec3(0.);
+  float fill=0.,joint=bank*strip(edge-.283,.014,px.x);
+  float z=abs(d);
+  if(!apron&&detail>0.){
+    float cut=cell(s,54.);
+    if(abs(cut)<.194){
+      vec2 scale=vec2(1./.162,1./.42);
+      fitting=textureGrad(chippings,vec3(vec2(x,cut)*scale+.5,7.),dx*scale,dy*scale);
+    }
+    if(roles<3.5&&width>4.1){
+      vec2 finish=reinstatement(metre,track,px,dx,dy,fray,fine,stone)*smoothstep(4.1,4.72,width);
+      fill=finish.x*detail;
+      joint=max(joint,finish.y*detail);
+    }
+    joint+=strip(x-.256-.076*(stone.g-.5)+fray,.013,px.x)*smoothstep(3.9,4.54,width)*.46*detail;
+  }else if(detail>0.){
+    vec2 local=vec2(x,d),scale=vec2(1./11.,1./56.);
+    vec2 uv=(local+vec2(16.,28.))*scale;
+    float layer=layby?3.:4.;
+    vec2 lid=layby?vec2(1.):vec2(x+10.65,d-5.72);
+    vec2 grate=vec2(1.);
+    if(park){
+      scale=vec2(1./20.,sign(d)/42.);
+      uv=vec2((x+32.)/20.,(z+1.)/42.);
+      layer=d<0.?1.:2.;
+      float curb=x-kerbX;
+      slab=strip(curb-.268,.268,px.x)*(1.-smoothstep(38.8,endWalk,z));
+      float site=s-d;
+      if(min(abs(site-ternStart),abs(site-ternReturn))<.1){
+        paths.a=footing(vec2(x-rowX,z-2.03),vec2(.48,.44),.072);
+      }
+      float trench=d<0.?-6.03:33.61;
+      lid=vec2(x+22.37,d-trench);
+      vec2 q=lid-vec2(.74,0.)+fray;
+      fill=bar(q,vec2(1.21,.475),px);
+      joint=bar(q,vec2(1.242,.505),px)-fill;
+      joint+=strip(curb-.536+fray,.013,px.x)*(1.-smoothstep(38.8,endWalk,z));
+      joint+=strip(abs(x-rowX)-3.15+fray,.014,px.x)*(1.-smoothstep(34.,36.,z))*.66;
+    }else if(slab>0.){
+      float slit=layby?cell(x+8.35,4.4):cell(x+9.2,3.92);
+      float split=layby?cell(d,5.):cell(d+2.26,4.52);
+      joint=slab*max(strip(slit+fray*.29,.009,px.x),strip(split+fray*.34,.009,px.y));
+      if(layby)task=workshopTask(x,d)*hall;
+      else if(abs(x+9.2)<1.793)grate=vec2(cell(x+9.2,.326),d+11.92);
+    }
+    if(min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y))>.004&&(park||slab>0.)){
+      vec4 traces=textureGrad(chippings,vec3(uv,layer),dx*scale,dy*scale);
+      paths=max(paths,traces);
+    }
+    if(max(abs(lid.x),abs(lid.y))<.47){
+      fitting=textureGrad(chippings,vec3(lid+.5,5.),dx,dy);
+      joint=max(joint,fitting.r);
+    }
+    if(max(abs(grate.x),abs(grate.y))<.45)fitting=textureGrad(chippings,vec3(grate+.5,6.),dx,dy);
+    if(code>9.5&&abs(s-d-garageStation)>.1){
+      paths.a=0.;
+      task=vec3(0.);
+    }
+    task*=detail;fill*=detail;joint*=detail;
+    if(park)slab*=detail;
   }
-  vec3 pigment=mix(vec3(.76,.768,.703),vec3(.85,.366,.032),yellow)*wear*(1.-.15*water);
-  vec3 albedo=mix(tar,pigment,line)*(1.-.65*resin*(1.-slab)-.42*seam);
-  albedo=mix(albedo,vec3(.177,.193,.198)*mineral,steel);
-  albedo*=max(.07,1.-.91*joint-.62*fastener*steel);
-  line*=1.-steel;
+  paths*=detail;
+  fitting*=detail;
+  float scoured=U(paths.r*(.93+.57*(fine.g-.5)+.69*(polish.g-.5)));
+  float oil=U(paths.g+min(1.,paths.g*6.)*(.43*(fine.g-.5)+.35*(stone.b-.5)));
+  Wear w=Wear(max(rolling,scoured),oil,fill,max(joint,fitting.g),max(bank,paths.b),paths.a,fitting.b,fitting.a);
 
+  // Keep sealMoisture's catchments and exposure. Stone tips stand proud
+  // of the thin film until the pool floods them. Grit collects in the
+  // damp fringe, while the fresh permeable repair drains a little faster.
+  float grainHeight=rock.a+.32*(fine.r-.5)+.28*(stone.b-.5);
+  float level=water+damp*(.083*w.grit-.09*w.infill-.11*w.tyre-.094*grainHeight);
+  float puddle=smoothstep(.727,.837,level);
+  float margin=1.-smoothstep(.0,.089,abs(level-.766));
+  float film=U(water*(.68+.32*puddle)+.12*damp*margin);
+  float grit=w.grit*smoothstep(.48,.81,fine.b+.65*(stone.g-.5)+.67*rock.b);
+  float dirt=U(.58*w.tyre+.88*w.oil+.49*w.grit);
+  float mineral=.91+.92*(fine.r-.5)+.61*(stone.r-.5)+.39*(fine.g-.5)+.35*(shift.g-.5);
+  float chips=(2.04*rock.b+1.23*rock.a)*(1.-.28*w.infill);
+  mineral=clamp(mineral+chips*(1.-.68*slab)*(1.-.49*puddle),.15,2.36);
+  float roll=1.-.137*rut-.204*w.tyre+.23*(polish.g-.5)+.167*(polish.b-.5);
+  vec3 tar=mix(vec3(.105,.109,.115),vec3(.207,.206,.191),slab);
+  if(park)tar+=vec3(.036,.035,.031)*(1.-slab)*smoothstep(5.2,13.,ax);
+  tar*=mineral*roll*(1.-(.49-.14*slab)*film-.086*damp*margin);
+  tar*=max(.12,1.-.32*w.infill-.73*w.seal-.51*w.oil);
+  tar+=vec3(.143,.117,.082)*grit*(1.-.64*film);
+
+  // The paint fills some voids. Where wheels cross it, the high faces
+  // lose their bead layer first, then whole islands of pigment flake off.
+  float thin=detail*(1.-smoothstep(.034,.145,footprint));
+  float scuff=stone.g+.42*(fine.g-.5)+.24*(stone.b-.5)+.37*(fine.b-.5);
+  float loss=scuff+.24*rock.b+.33*rock.a+.181*dirt+.089*w.seal;
+  float flake=smoothstep(.72,.835,loss);
+  float holes=smoothstep(.34,.54,-rock.a-.31*rock.b+.29*(fine.r-.5));
+  float wear=U(.935+.39*(fine.g-.5)+.26*(fine.r-.5)+.34*rock.b-.28*dirt);
+  line*=1.-thin*U(.91*flake+.75*holes+.51*w.seal);
+  line*=1.-w.iron;
+  vec3 pigment=mix(vec3(.76,.768,.703),vec3(.85,.366,.032),yellow)*wear*(1.-.15*film);
+  vec3 albedo=mix(tar,pigment,line);
+  albedo=mix(albedo,vec3(.092,.101,.109)*(.61+.57*mineral),w.iron);
+  albedo*=1.-.94*w.recess;
+
+  // The shoulders of the raised thermoplastic, lifting sockets and
+  // recessed joints return a sliver of light. Convert their height
+  // differences back to metres on the banked road before normalising.
+  float raised=.0017*line+.002*w.iron-.008*w.recess-.0016*w.seal;
+  vec2 dz=vec2(dFdx(raised),dFdy(raised));
+  vec3 micro=up;
+  if(closeUp>0.){
+    tangent*=inversesqrt(max(1.e-18,dot(tangent,tangent)));
+    vec2 face=(rock.rg*turn)*(.34-.164*slab)*(1.-.86*puddle)*(1.-.54*line-.6*w.iron);
+    vec2 bevel=(dx.yx*dz.y-dy.yx*dz.x)*vec2(1.,-1.)/max(4.e-6,dx.x*dy.y-dx.y*dy.x);
+    face+=.38*closeUp*clamp(bevel,vec2(-1.),vec2(1.));
+    micro=normalize(up+tangent*face.x+cross(up,tangent)*face.y);
+  }
+  float rough=.762+.14*grainHeight+.083*grit-.11*w.tyre-.17*w.oil-.066*rut;
+  rough=mix(rough,.62+.14*rock.b-.12*dirt,line);
+  rough=mix(rough,.44,w.iron);
+  rough=clamp(mix(rough,.166,.44*film+.46*puddle),.17,.91);
   vec3 sky=mix(vec3(.033,.055,.099),vec3(.015,.019,.032),cover);
-  vec3 head=deckBeam(P);
+  vec3 beamDir=lampPos-P;
+  beamDir*=inversesqrt(max(.01,dot(beamDir,beamDir)));
+  vec3 head=deckBeam(P)*clamp(1.+2.25*dot(micro-up,beamDir),.42,1.58);
   vec3 glint=vec3(0.);
   // Exclude the enclosed workshops from direct spill through their walls.
-  float hall=code>9.5?smoothstep(6.2,6.9,ax)*(1.-smoothstep(19.,20.8,abs(d))):0.;
   if(litCars>0 && dist<127. && hall<1.){
     vec3 returned;
     float scatter=max(.038,1.+2.4*(fine.g+stone.b-1.));
@@ -268,25 +383,31 @@ void main(){
     head+=low*strength;
     glint=returned*strength;
   }
-  vec3 rgb=albedo*(sky+irradiance.rgb+head*.91)+glint*(1.-.34*line-.57*joint);
+  float visibility=roadVisibility(P,up);
+  sky*=.72+.28*visibility;
+  vec3 rgb=albedo*(sky+(irradiance.rgb+task)*visibility+head*.91)+glint*(1.-.34*line-.57*w.recess);
   rgb+=line*head*(.115+.077*fine.g)*mix(vec3(1.),vec3(.97,.58,.13),yellow);
-  float gloss=.015+water*damp*(.061+.32*pow(grazing,4.));
-  gloss+=damp*(.048*steel+.079*puddle*(1.-.52*rut));
+  float f0=.038-.016*film+.074*w.iron;
+  float fresnel=mix(f0,1.,pow(grazing,5.));
+  float gloss=(.33+.46*film)*fresnel*(1.-rough)+.08*film;
   rgb+=sky*gloss*(1.-.54*line);
-  if (dist<94. && damp>.033){
+  float nearField=1.-smoothstep(15.,31.,dist);
+  if(nearField>0. || (dist<94. && damp>.033)){
     vec2 slope=(fine.rb-.5)*vec2(.088,.32)+(stone.bg-.5)*vec2(.096,.272)
               +(polish.gb-.5)*vec2(.061,.23);
     slope*=1.-.67*puddle;
     float glint=clamp(.32+2.57*(fine.g-.43)+1.51*(stone.g-.47),.045,1.43);
     float breakup=mix(glint,.83,puddle*.68)*(.62+.65*fine.b+.23*polish.r);
-    vec3 spec=streaks(reflect(-view,up),up,slope,water,breakup);
-    rgb+=spec*(.045+.828*water)*damp*(1.-.66*line-.69*joint-.38*infill)*(1.-smoothstep(52.,93.,dist));
+    float scatter=(.045+.75*film)*damp*breakup*(1.-smoothstep(52.,93.,dist));
+    vec3 spec=highlights(view,micro,up,slope,film,rough,f0,scatter,nearField);
+    rgb+=spec*visibility*U(1.-.49*line-.76*w.recess-.38*w.infill);
   }
   float pin=strip(edge-(sharedLane?-.52:.557),.047,px.x)*strip(cell(s-2.,9.),.084,px.y);
   float twin=step(1.5,roles)*step(roles,3.5);
   float centreShift=sign(code)*twin*(1.-smoothstep(120.,176.,d))*max(0.,width-.53);
   float pins=through?1.:mix(smoothstep(48.,52.,d),smoothstep(118.,132.,d),twin);
   if(through && x<0.) pin*=1.-(layby?inside:serviceOpening(d));
+  pin*=1.-gate;
   pin+=strip(x+centreShift,.056,px.x)*strip(cell(s-3.,12.),.073,px.y)*pins;
   rgb+=vec3(.87,.824,.637)*(apron?1.:step(roles,3.5))*pin*(.14+head.r*1.7);
   if(tailCount>0 && dist<100.){
@@ -294,13 +415,11 @@ void main(){
     rgb+=vec3(1.,.023,.006)*glow*(.38+.67*damp)*(1.-.34*line);
   }
   rgb*=1.-.47*bank;
-  if(code>9.125&&code<9.5&&x< -12.){
-    float stepLine=abs(x+30.45);
-    float rim=1.-smoothstep(.02,.38,stepLine);
+  if(park&&x< -12.){
     vec2 lightDist=vec2(x+32.,abs(d)-5.);
     float warm=exp(-dot(lightDist,lightDist)*.046);
-    rgb*=(1.-rim*.69)*(1.-.41*step(30.45,-x));
-    rgb+=vec3(.097,.05,.013)*warm*(.7+.36*fine.r);
+    rgb*=1.-.41*step(-kerbX,-x)*(1.-smoothstep(endWalk-.2,endWalk+.3,abs(d)));
+    rgb+=albedo*vec3(.41,.215,.08)*warm*visibility;
   }
   if(hall>.001){
     // Pools under the two fluorescent strips break up towards the tool
@@ -313,13 +432,13 @@ void main(){
     float skirt=smoothstep(0.,1.12,3.89-abs(x+10.55));
     float pools=(.53+.27*pool*ceiling+.12*scuff)*(.64+.36*skirt)*(1.-.22*slick);
     rgb*=mix(1.,pools,hall);
-    rgb+=hall*vec3(.069,.033,.009)*exp(-.43*(x+14.35)*(x+14.35)-.42*(abs(d)-14.1)*(abs(d)-14.1))*scuff;
   }
   if(roles>1.5 && roles<4.5 && d>55.9 && d<=60.){
     float nose=roles>3.5?ax:lane.x+width-sign(code)*x;
     rgb*=1.-.92*strip(nose,.422,.193)*strip(d-58.65,1.616,.29);
   }
   if(apron && !layby && dist<135.) rgb=mix(forecourtLight(rgb,x,d,water),rgb,smoothstep(95.,135.,dist));
+  rgb*=1.-w.shade;
   if(stored[0].w>0. && dist<90.){
     for(int i=0;i<2;i++){
       vec3 offset=P-stored[i].xyz;

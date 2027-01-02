@@ -32,7 +32,7 @@ void main(){
     // Widen a subpixel conductor and reduce its contrast by the same ratio.
     vec3 offset=vec3(uv.x,0.,uv.y);
     vec3 centre=position-offset;
-    vec3 eye=cameraPosition-centre;
+    vec3 eye=ridgeEye()-centre;
     float radius=length(offset);
     vec3 tangent=cross(n,offset/radius);
     vec3 side=cross(tangent,eye);
@@ -53,7 +53,7 @@ void main(){
     light*=1.+drop*.125*fold;
   }
   if(surface==${Skin.Beacon}.)watts*=.06+.94*smoothstep(.2,.75,sin(3.12*rClock));
-  gl_Position=projectionMatrix*(viewMatrix*vec4(wall,1.));
+  gl_Position=projectionMatrix*(modelViewMatrix*vec4(wall,1.));
 }`
 
 const fragmentShader=/* glsl */`
@@ -73,7 +73,7 @@ float roll(float x){
 }
 void main(){
   int k=int(kind+.5);
-  vec3 eye=cameraPosition-wall;
+  vec3 eye=ridgeEye()-wall;
   float dist=max(.01,length(eye));
   eye/=dist;
   vec3 normal=normalize(n);
@@ -220,7 +220,7 @@ export function plume(sources:Smoke[],air:RidgeAir,noise:T.Texture,clock:{value:
         float a=age*style.x;
         vec3 center=position+vec3(style.y*a*(.17+1.24*age),a*2.7,.21*sin(offset*7.+age*4.)*a);
         source=center;
-        vec4 p=viewMatrix*vec4(center,1.);
+        vec4 p=modelViewMatrix*vec4(center,1.);
         p.xy+=tc*(.19+age*.91)*style.x;
         gl_Position=projectionMatrix*p;
       }`,
