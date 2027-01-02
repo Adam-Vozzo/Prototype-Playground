@@ -44,7 +44,7 @@ def deck(soup, x, z):
 
 def above(cid, body, info):
     """Where the roof is, in steps along the car, for what stands on it. With no roof, it all goes on the boot."""
-    return list(np.arange(info['tail'][2] - .62, info['tail'][2] - .12, .05)) if cid == 'mame' else [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > info['size'][1] - .10]
+    return list(np.arange(info['tail'][2] - .62, info['tail'][2] - .12, .05)) if cid == 'mame' or cid in particular('OPEN') else [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > info['size'][1] - .10]
 
 def fitout(cid, c):
     g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'; own = particular('OWN').get(cid, ())

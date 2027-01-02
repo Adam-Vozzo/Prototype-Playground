@@ -5,6 +5,7 @@ Nothing here sits on the left rear corner (that's where the damage shows: damage
 from kit import *
 from shapely import affinity
 from damage import TAIL, name
+from boxed import particular
 from extras import above, deck, hit, hit_side
 
 def shelf(body, zl, w):
@@ -44,7 +45,7 @@ def trinkets(cid, c):
     # so shiny it twinkles
     st = lambda r: Polygon([(math.cos(a) * r * (1 if i % 2 == 0 else .20), math.sin(a) * r * (1 if i % 2 == 0 else .20)) for i, a in enumerate(np.arange(8) * math.pi / 4)]); skin_ = total(*[body.pick(lambda t: name(t) in ('paint', 'paint2'))[0]])
     gx = .12; gleam = unary_union([rpoly([(gx + d, yb - .2), (gx + d + t, yb - .2), (gx + d + t + .22, yb + .55), (gx + d + .22, yb + .55)], .001) for d, t in ((0, .075), (.11, .028))]); tops = unary_union([rpoly([(gx + d, -.9), (gx + d + t, -.9), (gx + d + t + .25, zr + .1), (gx + d + .25, zr + .1)], .001) for d, t in ((-.1, .075), (.01, .028))])
-    shine = total(cut(skin_, FRONT, [(gleam, 'nekow')], where=lambda c_, n, t: n[2] > .45).only('nekow'), cut(skin_, TOP, [(tops, 'nekow')], where=lambda c_, n, t: n[1] > .8 and c_[1] > yb + .2).only('nekow')); zh = ze - .02; yh = h - .03 if cid != 'mame' else deck(body, .34, zh)
+    shine = total(cut(skin_, FRONT, [(gleam, 'nekow')], where=lambda c_, n, t: n[2] > .45).only('nekow'), cut(skin_, TOP, [(tops, 'nekow')], where=lambda c_, n, t: n[1] > .8 and c_[1] > yb + .2).only('nekow')); zh = ze - .02; yh = h - .03 if cid != 'mame' and cid not in particular('OPEN') else deck(body, .34, zh)
     out['lacquer'] = total(Soup(shine.P + shine.N * .003, shine.N, shine.tag), flat(st(.17), (w / 2 - .12, (1.05 if van else lid(.3, zr - .1)) + .06, zr + .02), 'decal'), flat(st(.10), (-.34, yh + .03, zh), 'decal'))
     # a cassette, as a sticker the size of a paperback
     cs = rrect(-.135, -.082, .135, .082, .012); lab = rrect(-.112, -.030, .112, .062, .006); reel = unary_union([disc(d * .052, .008, .021, 12) for d in (-1, 1)]); tx = w / 2 - .33; out['tape.low'] = sticker(body, [(cs, 'soot'), (lab, 'taxi'), (sbox(-.112, .036, .112, .050), 'crate'), (rrect(-.085, -.018, .085, .034, .01), 'soot'), (reel, 'decal'), (rpoly([(-.07, -.082), (.07, -.082), (.055, -.045), (-.055, -.045)], .002), 'steel')], tx, yb - .10)

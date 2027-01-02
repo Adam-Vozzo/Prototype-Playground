@@ -35,7 +35,7 @@ export const STYLES: Record<string, Style> = {
   kuma: { body: 'hako', look: {} }, // STAND-IN
   daikoku: { body: 'hako', look: {} }, // STAND-IN
   nezumi: { body: 'hachi', look: {} }, // STAND-IN
-  momo: { body: 'suisei', look: {} }, // STAND-IN
+  momo: { body: 'momo', look: { paint: [0.85, 0.16, 0.35], rims: [0.72, 0.74, 0.78] } },
 
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
   ogawa: { body: 'kaku', look: { stripe: [0.5, 0.12, 0.08] }, colours: { rim: [0.5, 0.48, 0.42] } },
