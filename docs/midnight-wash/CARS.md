@@ -1,8 +1,8 @@
 # The cars
 
-Thirty: five you earn on the road (hachi, kitsune, suisei, raijin, hako), three rivals' own (shiro, kaku, oukan) and the 22 below, 25 in the mystery box in all. Names, strengths, costs, stats and skins are in `run/cars.ts`.
+Thirty: five you earn on the road (hachi, kitsune, suisei, raijin, hako), three rivals' own (shiro, kaku, oukan) and the 22 below, 25 at the shrine in all. Names, strengths, costs, stats and skins are in `run/cars.ts`.
 
-Homages, never copies: no real badge, maker, logo, sponsor, team or character, and no rising sun. Each has to be told apart by its outline alone from behind, which is how it's seen all night, and belong beside the others: same kit, same line weight, same amount of detail, same scale.
+Homages, never copies: no real badge, maker, logo, sponsor, team or character, and no rising sun. The graphics are the exception in one way: the owner asked for famous ones people recognise (Tokyo Drift, Need for Speed, race teams), so the design is repainted in watercolour and the names on it are ours. Each has to be told apart by its outline alone from behind, which is how it's seen all night, and belong beside the others: same kit, same line weight, same amount of detail, same scale.
 
 | id | What it is | Think of |
 | --- | --- | --- |
