@@ -77,7 +77,7 @@ export class Traffic implements TrafficModels {
     for (let side = 1; side > -2; side -= 2) {
       V.set(Math.sin(a), 0, -Math.cos(a) * side).applyQuaternion(Q); if (nearest) { if (side > 0) { L.x = V.x; L.y = V.z; } else { L.z = V.x; L.w = V.z; } } const rx = V.x, rz = V.z;
       V.set(BEACON[0] * side, BEACON[1], BEACON[2]).applyQuaternion(Q).add(T); const ex = this.from.x - V.x, ey = this.from.y - V.y, ez = this.from.z - V.z, d = Math.hypot(ex, ey, ez) || 1, at = Math.max(0, (rx * ex + rz * ez) / (Math.hypot(ex, ez) || 1)), hot = this.calm ? 0.45 : at ** 5, out = Math.min(0.35, d * 0.1) / d;
-      for (let wide = 0; wide < 2; wide++) { this.wide[n * 2] = wide ? 2.3 + d * 0.035 : 0.55 + d * 0.014; /* bigger from far off: it's what you look for in the mirror */ const k = (wide ? 0.05 + 0.5 * hot : 0.5 + 2.6 * hot) * day; this.lamp.setXYZ(n, V.x + ex * out, V.y + ey * out, V.z + ez * out); this.tone.setXYZ(n++, k, k * (wide ? 0.05 : 0.1), k * (wide ? 0.08 : 0.06)); }
+      for (let wide = 0; wide < 2; wide++) { this.wide[n * 2] = wide ? Math.min(2.3 + d * 0.035, d * 0.3) : Math.min(0.55 + d * 0.014, d * 0.13); /* bigger from far off: it's what you look for in the mirror. Right beside the lens it shrinks and dims, or one turn of it paints the whole picture red */ const k = (wide ? 0.05 + 0.5 * hot : 0.5 + 2.6 * hot) * day * Math.min(1, Math.max(0.15, (d - 1.5) / 6)); this.lamp.setXYZ(n, V.x + ex * out, V.y + ey * out, V.z + ez * out); this.tone.setXYZ(n++, k, k * (wide ? 0.05 : 0.1), k * (wide ? 0.08 : 0.06)); }
     }
     return n;
   }
