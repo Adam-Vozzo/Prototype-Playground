@@ -40,8 +40,8 @@ export function boxPage(d: Desk, back: () => void): HTMLElement {
 
   /** Pays, writes it down, and only then begins the show. */
   const open = (): void => {
-    if (show.on) return; const inside = inBox(s).map((c) => c.id), got = openBox(s); if (!got) { d.click('deny'); return; }
-    d.game.keep(); keys = !!page.querySelector(':focus-visible'); const again = !!won; won = got; page.classList.remove('is-won');
+    if (show.on) return; const inside = inBox(s).map((c) => c.id), paid = boxCost(s) ?? 1, got = openBox(s); if (!got) { d.click('deny'); return; }
+    d.game.keep(); keys = !!page.querySelector(':focus-visible'); { const r = panel.querySelector('.mw-b .mw-thing')!.getBoundingClientRect(), o = page.getBoundingClientRect(); show.purse = { x: r.x + r.width / 2 - o.left, y: r.y - o.top, n: paid }; } const again = !!won; won = got; page.classList.remove('is-won');
     if (d.still) { d.look(); show.straight(); return; }
     if (hero) { hero.want = { ...middle() }; } panel.classList.add('is-off'); panel.inert = true; since = performance.now();
     skip = h('button', { type: 'button', class: 'mw-box-skip', 'aria-label': 'Skip', 'data-first': true, 'data-back': '', onclick: () => { if (performance.now() - since > 600) { since = performance.now() - 300; show.skip(); } } }, h('span', {}, d.mode === 'touch' ? 'Tap to skip' : 'Skip')); page.append(skip); skip.focus({ preventScroll: true });

@@ -70,7 +70,7 @@ export class Show {
       const g = x.createLinearGradient(0, H * 0.2, 0, H); g.addColorStop(0, '#2a1a4a'); g.addColorStop(0.5, '#120f30'); g.addColorStop(1, '#0a0922'); x.fillStyle = g; x.fillRect(0, 0, W, H); return c;
     });
     // The same at speed: laid over itself along the way it's going.
-    this.smears = this.shapes.map((s) => { if (!s) return null; const [c, x] = sheet(W * 1.7, H); for (let i = 0; i < 15; i++) { x.globalAlpha = 1 / (i + 1) ** 0.72 * 0.5; x.drawImage(s, W * 0.35 + ((i * 7) % 15 / 14 - 0.5) * W * 0.62, 0); } return c; });
+    this.smears = this.shapes.map((s) => { if (!s) return null; const [c, x] = sheet(W * 1.7, H); for (let i = 0; i < 15; i++) { x.globalAlpha = 0.3; x.drawImage(s, W * 0.35 + ((i * 7) % 15 / 14 - 0.5) * W * 0.62, 0); } return c; });
   }
 
   /** Paints everything for a page of this size. `hole` is where the ink isn't: the middle of it, and how wide. */
@@ -127,7 +127,7 @@ export class Show {
     const petal = (a: string, b: string) => (x: CanvasRenderingContext2D): void => { const g = x.createLinearGradient(4, 2, 18, 22); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.beginPath(); x.moveTo(12, 23); x.bezierCurveTo(0, 15, 2, 3, 9, 1.5); x.lineTo(12, 5); x.lineTo(15, 1.5); x.bezierCurveTo(22, 3, 24, 15, 12, 23); x.fill(); x.strokeStyle = 'rgba(150,40,70,.4)'; x.lineWidth = 1; x.stroke(); };
     const leaf = (a: string, b: string) => (x: CanvasRenderingContext2D): void => { const g = x.createLinearGradient(3, 3, 20, 20); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, a); x.fillStyle = g; x.beginPath(); x.moveTo(4, 6); x.lineTo(13, 3); x.lineTo(21, 9); x.lineTo(18, 20); x.lineTo(8, 21); x.closePath(); x.fill(); };
     this.petals = [p(24, petal('#ffe9ec', '#f7a6b4')), p(24, petal('#ffd0d8', '#ee7f97')), p(24, leaf('#c98a1e', '#ffe08a')), p(24, leaf('#ffcf5c', '#fff6cf')), p(24, (x) => { x.fillStyle = '#fffaf0'; x.fillRect(5, 8, 14, 9); x.strokeStyle = INK; x.lineWidth = 1; x.strokeRect(5, 8, 14, 9); })];
-    const q = new Rng(21), big = Math.min(this.W, this.H); this.bits = Array.from({ length: 110 }, (_, i): Bit => { const a = q.range(-Math.PI, Math.PI), v = big * q.range(0.5, 2.7), fall = i > 78; return fall ? { x: q.range(-0.1, 1.1) * this.W, y: -q.range(20, this.H * 0.5), vx: q.range(-30, 10), vy: q.range(50, 105), spin: q.range(-2.2, 2.2), turn: q.range(0, 6), flip: q.range(1.4, 3.6), size: q.range(0.5, 0.95), kind: q.chance(0.75) ? (i & 1) : 2, drag: 0, late: q.range(0.3, 1.4) } : { x: this.play.x + Math.cos(a) * w * 0.16, y: this.play.y + Math.sin(a) * tall * 0.2, vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v - big * 0.35, spin: q.range(-7, 7), turn: q.range(0, 6), flip: q.range(4, 12), size: q.range(0.55, 1.45), kind: [0, 1, 0, 2, 3, 1, 2, 4][i % 8]!, drag: q.range(2.6, 4.4), late: 0 }; });
+    const q = new Rng(21), big = Math.min(this.W, this.H); this.bits = Array.from({ length: 128 }, (_, i): Bit => { const a = q.range(-Math.PI, Math.PI), v = big * q.range(0.5, 2.7), fall = i > 92; return fall ? { x: q.range(-0.1, 1.1) * this.W, y: -q.range(20, this.H * 0.5), vx: q.range(-30, 10), vy: q.range(50, 105), spin: q.range(-2.2, 2.2), turn: q.range(0, 6), flip: q.range(1.4, 3.6), size: q.range(0.5, 0.95), kind: q.chance(0.75) ? (i & 1) : 2, drag: 0, late: q.range(0.3, 1.4) } : { x: this.play.x + Math.cos(a) * w * 0.5 * (i % 7) / 7, y: this.play.y + Math.sin(a) * tall * 0.7 * (i % 7) / 7, vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v - big * 0.45, spin: q.range(-7, 7), turn: q.range(0, 6), flip: q.range(4, 12), size: q.range(0.6, 1.3) * (i % 9 ? 1 : 2.1), kind: [0, 1, 0, 2, 3, 1, 2, 4][i % 8]!, drag: q.range(2.6, 4.4), late: 0 }; });
   }
   private charmTall = 0; private paperTall = 0;
 
@@ -136,7 +136,7 @@ export class Show {
   /** How much light there is behind the shutter, 0–1. */
   private glow(t: number): number {
     if (t < T.tight) return t < -1 ? 0.16 : 0.16 + 0.1 * gone(t, T.hang, 0.2); if (t > T.land) return 0.5 * (1 - 0.5 * io(gone(t, T.land, 0.2))) + 0.25 * (t > T.snap ? gone(t, T.snap, 0.08) * 3 : 0);
-    const on = t < T.tight + 0.05 ? 1 : t < T.tight + 0.1 ? 0.35 : 1, base = (0.42 + 0.3 * gone(t, T.reel, 3)) * on; let beat = 0; for (const [i, at] of HEART.entries()) if (t >= at) beat = Math.max(0, Math.exp(-(t - at) * 6.5)) * (0.4 + (0.6 * i) / HEART.length); return Math.min(1, base + beat * 0.55);
+    const on = t < T.tight + 0.05 ? 1 : t < T.tight + 0.1 ? 0.35 : 1, base = (0.6 + 0.16 * gone(t, T.reel, 3)) * on; let beat = 0; for (const [i, at] of HEART.entries()) if (t >= at) beat = Math.max(0, Math.exp(-(t - at) * 6.5)) * (0.4 + (0.6 * i) / HEART.length); return Math.min(1, base + beat * 0.4);
   }
   /** Draws it as it is at `t`. */
   draw(t = this.t): void {
@@ -149,9 +149,9 @@ export class Show {
     const dip = t > T.snap && t < T.burst ? 9 * io(gone(t, T.snap, 0.08)) : 0, lift = up > 0 ? (this.reach.u + this.reach.d) * 1.08 * (1 - (1 - up) ** 2.4) : drop * (this.reach.u + this.reach.d), ty = `translateY(${(dip - lift).toFixed(1)}px)`; this.door.style.transform = ty; this.slit.style.transform = ty;
     const open = up >= 1; this.cam.style.visibility = open ? 'hidden' : ''; this.floor.style.opacity = this.spill.style.opacity = ''; const L = this.glow(t); this.floor.style.opacity = String(1 - up); this.spill.style.opacity = (L * (1 - up) * 0.95).toFixed(3); this.spill.style.transform = `scale(${(0.8 + L * 0.26).toFixed(3)}, ${(0.55 + L * 0.5).toFixed(3)})`;
     this.dark.style.opacity = (t < 0 ? 0 : t < T.burst ? 0.42 * io(gone(t, 0.1, 0.9)) + 0.34 * io(gone(t, T.land + 0.04, 0.25)) : 0).toFixed(3);
-    const f = t < T.burst ? 0 : t < T.burst + 0.07 ? 1 : 1 - out3(gone(t, T.burst + 0.07, 0.75)); this.flash.style.opacity = f.toFixed(3);
+    const f = t < T.burst ? 0 : t < T.burst + 0.07 ? 1 : 1 - out3(gone(t, T.burst + 0.07, 0.75)); this.flash.style.opacity = (f * 0.96).toFixed(3);
     if (!open) { this.window(t, L); this.ropes(t, up, this.k, this.w); }
-    this.fly(t);
+    if (t < T.hang + 0.05) { const y = this.rope + 26 + 20; this.paid(t, { x: a.x + (play.x - a.x) * go, y: a.y + (play.y - a.y) * go + y * s, s }); } else this.fly(t);
   }
   private window(t: number, L: number): void {
     const { k } = this, x = this.slit.getContext('2d')!, p = reel(t), v = t > T.reel && t < T.land ? (reel(t + 0.008) - reel(t - 0.008)) / 0.016 : 0, W = this.slit.width, H = this.slit.height, land = T.land - 0.1;
@@ -171,7 +171,7 @@ export class Show {
     x.globalAlpha = 1; const s = x.createLinearGradient(0, 0, 0, H * 0.16); s.addColorStop(0, 'rgba(14,8,40,.75)'); s.addColorStop(1, 'rgba(14,8,40,0)'); x.fillStyle = s; x.fillRect(0, 0, W, H * 0.16);
   }
   private ropes(t: number, up: number, k: number, w: number): void {
-    const x = this.front.getContext('2d')!, { l, r } = this.reach, { play } = this; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.front.width, this.front.height); x.setTransform(k, 0, 0, k, l * k, -this.top * k);
+    const x = this.front.getContext('2d')!, { l, r } = this.reach; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.front.width, this.front.height); x.setTransform(k, 0, 0, k, l * k, -this.top * k);
     const hung = t >= T.hang, tight = io(gone(t, T.tight, 0.1)), pull = hung && t < T.tight ? 20 * (1 - Math.exp(-(t - T.hang) * 14) * Math.cos((t - T.hang) * 24)) : 0, ring = t >= T.tight ? Math.exp(-(t - T.tight) * 8) * Math.sin((t - T.tight) * 70) * 7 : 0, strain = t > T.stall && t < T.land ? Math.sin(t * 92) * 1.1 : 0;
     const drop = t < 0 && t >= T.down ? 1 - gone(t, T.down, -T.down) ** 2.2 : 0, sag = (26 + pull) * (1 - tight) + 5 * tight + ring + strain, R = 26, half = w * 0.75, snap = gone(t, T.snap, 0.34), at = (X: number): number => { const u = Math.min(1, Math.abs(X) / half); return this.rope + sag * (1 - u ** 1.35) - Math.max(0, Math.abs(X) - half) * 0.05; };
     x.translate(0, -drop * (this.reach.u + this.reach.d));
@@ -183,10 +183,10 @@ export class Show {
       x.restore();
     }
     // The charm. Every car that goes by flicks it, the way a peg flicks the pointer of a wheel.
-    const c = this.charm, ch = this.charmTall, cw = (ch * 50) / 72, arrive = gone(t, 0.06, T.hang - 0.06); if (t <= 0.06 || up > 0) { if (t <= 0.06) { x.strokeStyle = INK; x.lineWidth = 8; x.beginPath(); x.arc(0, at(0) + R * 0.95, 9, 0, 7); x.stroke(); x.strokeStyle = '#e9b544'; x.lineWidth = 4; x.stroke(); } return; }
+    const c = this.charm, ch = this.charmTall, cw = (ch * 50) / 72; if (!hung || up > 0) { if (!hung) { x.strokeStyle = INK; x.lineWidth = 8; x.beginPath(); x.arc(0, at(0) + R * 0.95, 9, 0, 7); x.stroke(); x.strokeStyle = '#e9b544'; x.lineWidth = 4; x.stroke(); } return; }
     const swing = Math.max(0, t - this.tickAt), held = t > T.stall && t < T.tip + 0.02 ? -0.3 * io(gone(t, T.stall - 0.15, 0.5)) : 0, turn = (hung ? Math.exp(-(t - T.hang) * 5) * Math.sin((t - T.hang) * 17) * 0.3 : 0) + (this.tickAt > 0 ? -this.tickV * Math.exp(-swing * 7.5) * Math.cos(swing * 21) : 0) + held, hush = gone(t, T.snap, 0.08);
-    const x0 = (this.idle.x - play.x) * 0.2, y0 = this.H * 0.75, e = out3(arrive), X = x0 * (1 - e), Y = at(0) + R * 0.35 + (y0 * (1 - e) - Math.sin(arrive * Math.PI) * 60), size = 1 + (1 - arrive) * 0.9 + hush * 0.1;
-    x.save(); x.translate(X, Y); x.rotate(turn + (1 - e) * 2.4); x.scale(size, size); if (hush > 0) { x.shadowColor = '#fff0b8'; x.shadowBlur = 50 * k * hush; } x.drawImage(c, -cw / 2, -ch * 0.04, cw, ch); x.restore();
+    const Y = at(0) + R * 0.35, size = 1 + hush * 0.1;
+    x.save(); x.translate(0, Y); x.rotate(turn); x.scale(size, size); if (hush > 0) { x.shadowColor = '#fff0b8'; x.shadowBlur = 50 * k * hush; } x.drawImage(c, -cw / 2, -ch * 0.04, cw, ch); x.restore();
     if (hush > 0) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(0, Y + ch * 0.5, 0, 0, Y + ch * 0.5, ch * 1.3); g.addColorStop(0, `rgba(255,226,150,${0.8 * hush})`); g.addColorStop(1, 'rgba(255,180,90,0)'); x.fillStyle = g; x.fillRect(-ch * 1.3, Y - ch * 0.8, ch * 2.6, ch * 2.6); x.globalCompositeOperation = 'source-over'; }
   }
   private fly(t: number): void {
@@ -198,6 +198,13 @@ export class Show {
     }
   }
   private flown = false;
+  /** Where the charms come from, and how many: set before `start`. */
+  purse = { x: 0, y: 0, n: 1 };
+  /** The ones you pay with, one after another onto the same hook. */
+  private paid(t: number, hook: Spot): void {
+    const x = this.air.getContext('2d')!, K = this.airK, n = Math.min(14, this.purse.n); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.air.width, this.air.height); this.flown = true; if (t < 0 || t > T.hang) return;
+    for (let i = 0; i < n; i++) { const u = gone(t, i * ((T.hang - 0.4) / Math.max(1, n - 1)), 0.4); if (u <= 0 || u >= 1) continue; const e = u * u * (3 - 2 * u), side = (i % 2 ? 1 : -1) * (18 + (i * 29) % 46), X = this.purse.x + (hook.x - this.purse.x) * e + Math.sin(u * Math.PI) * side, Y = this.purse.y + (hook.y - this.purse.y) * e - Math.sin(u * Math.PI) * (70 + (i * 17) % 60), h_ = (30 + (this.charmTall * hook.s - 30) * e * (i === n - 1 ? 1 : 0.6)) * K, a = (1 - e) * (i % 2 ? 1.7 : -1.5); x.setTransform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), X * K, Y * K); x.drawImage(this.charm, (-h_ * 25) / 72, 0, (h_ * 50) / 72, h_); }
+  }
 
   // ───────── running it ─────────
 
@@ -221,6 +228,7 @@ export class Show {
   step(t: number): void {
     if (this.root.classList.contains('is-idle')) { this.entering(t); return; }
     const was = this.t, hit = (at: number): boolean => was < at && t >= at, B = this.onbeat; this.t = t;
+    { const n = Math.min(14, this.purse.n), gap = (T.hang - 0.4) / Math.max(1, n - 1); for (let i = 0; i < n - 1; i++) if (hit(0.4 + i * gap)) B('coin', i / n); }
     if (hit(0) && was < -0.01) B('pay', 0); if (hit(T.hang)) B('hang', 0); if (hit(T.hang + 0.2)) B('swap', 0); if (hit(T.tight)) B('tight', 0); if (hit(T.reel)) B('start', 0);
     const a = reel(was), b = reel(t); if (t < T.land && Math.floor(a + 0.5) !== Math.floor(b + 0.5)) { const v = clamp((b - a) / Math.max(0.001, t - was) / 16, 0, 1); this.tickAt = t; this.tickV = 0.24 + 0.3 * v; B('tick', 1 - v); }
     for (const [i, at] of HEART.entries()) if (hit(at)) B('heart', i / (HEART.length - 1)); if (hit(T.stall)) B('stall', 0); if (hit(T.land)) B('land', 0); if (hit(T.snap)) B('snap', 0); if (hit(T.burst)) B('burst', 0);

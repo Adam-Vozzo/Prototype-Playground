@@ -2,7 +2,7 @@
 import type { Mix } from './mix';
 import type { InstrumentId } from './synth';
 
-export type BoxBeat = 'near' | 'down' | 'pay' | 'hang' | 'tight' | 'start' | 'tick' | 'heart' | 'stall' | 'land' | 'snap' | 'burst' | 'name' | 'line' | 'off';
+export type BoxBeat = 'near' | 'down' | 'pay' | 'coin' | 'hang' | 'tight' | 'start' | 'tick' | 'heart' | 'stall' | 'land' | 'snap' | 'burst' | 'name' | 'line' | 'off';
 /** The home note of the tune that's on in the garage, so the fanfare belongs to it. */
 const HOME = 62;
 const LINE: [note: number, at: number][] = [[7, 0.05], [4, 0.19], [2, 0.33], [4, 0.41], [7, 0.49], [12, 0.63]], CHORD = [0, 4, 7, 12];
@@ -23,6 +23,7 @@ export class BoxSound {
       case 'near': this.need(); break;
       case 'down': M.shot('shutter', { take: 0, gain: 0.34, out }); break;
       case 'pay': M.shot('cassette', { gain: 0.5, out }); M.shot('blow', { gain: 0.16, rate: 1.3, out }); M.dim(0.5, 0.3); M.open(900, 0, 0.5); break;
+      case 'coin': M.shot('peg', { gain: 0.34, rate: 0.8 + 0.4 * n, out }); break;
       case 'hang': M.shot('peg', { gain: 0.5, rate: 0.7, out }); M.shot('creak', { gain: 0.4, out }); M.shot('taiko', { take: 1, gain: 0.45, out }); break;
       case 'tight': M.shot('creak', { gain: 0.6, rate: 1.5, out }); M.shot('taiko', { take: 0, gain: 0.55, out }); M.dim(0.22, 0.5); M.open(420, 0, 0.5); break;
       case 'start': M.shot('riser', { gain: 0.24, rate: n || 1, out }); break;
