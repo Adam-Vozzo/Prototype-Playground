@@ -19,7 +19,7 @@ export const STYLES: Record<string, Style> = {
   arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },
   oni: { body: 'oni', look: { paint: [0.43, 0.46, 0.49] } },
   mame: { body: 'suisei', look: {} }, // STAND-IN
-  tento: { body: 'hachi', look: {} }, // STAND-IN
+  tento: { body: 'tento', look: { paint: [0.65, 0.015, 0.006] } },
 
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
   ogawa: { body: 'kaku', look: { stripe: [0.5, 0.12, 0.08] }, colours: { rim: [0.5, 0.48, 0.42] } },
