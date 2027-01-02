@@ -63,10 +63,10 @@ def build():
     cover = Outline(lambda z: .600, lambda x: .815 + .02 * (x / .56) ** 2, lambda x: 1.065 - .05 * (x / .56) ** 2, .07, .10); c = field(lambda x, z: H(x, .94) - .004 + .040 * (1 - (abs(x) / .62) ** 4) * (1 - ((z - .94) / .140) ** 4), np.linspace(0, .62, 7), np.linspace(.80, 1.08, 6), 'soft'); parts.append(cut(c, TOP, [], keep=cover.polygon()))
     # ── dash, and the tunnel
     parts += [rbox((0, .765, -.10), (1.18, .14, .22), .045, 'cabin'), rbox((.335, .825, -.05), (.36, .07, .12), .03, 'trim'), rbox((0, .36, .36), (.19, .24, .90), .04, 'cabin'), lathe([(0, .018), (.05, .012), (.07, .022), (.10, .020), (.11, 0)], 8, 'chrome', 'y').move((0, .48, .17))]
-    # ── the wing: a long blade with its tips turned down, far too much of it
-    zW, yW = 1.98, 1.235; foil = [(-.175, .0), (-.10, .030), (.0, .042), (.060, .036), (.060, .020), (-.02, .002), (-.175, -.008)]; bl = Outline(lambda z: .760, lambda x: zW - 9, lambda x: zW + .012 * (x / .76) ** 2, .02, .02); drop = lambda t: yW - .050 * (1 - smooth(4.15, 4.62, t))
-    parts.append(sweep(bl, [4.01, 4.1, 4.2, 4.3, 4.4, 4.5, 4.62, 5], foil, 'soft', y=drop)); parts.append(rbox((.762, yW - .035, zW - .055), (.016, .150, .290), .005, 'paint@6')); parts.append(flat(rrect(-.13, -.007, .13, .007, .003), (0, yW + .028, zW + .062), 'high'))
-    leg = rpoly([(1.70, .885), (1.90, .885), (1.935, 1.06), (2.010, 1.250), (1.865, 1.248), (1.800, 1.06)], .015)
+    # ── the wing: a long blade with its tips turned down, far too much of it, and just low enough to see over who's in front of it
+    zW, yW = 2.01, 1.145; foil = [(-.205, .0), (-.12, .034), (.0, .048), (.065, .042), (.065, .022), (-.02, .002), (-.205, -.010)]; bl = Outline(lambda z: .760, lambda x: zW - 9, lambda x: zW + .012 * (x / .76) ** 2, .02, .02); drop = lambda t: yW - .050 * (1 - smooth(4.15, 4.62, t))
+    parts.append(sweep(bl, [4.01, 4.1, 4.2, 4.3, 4.4, 4.5, 4.62, 5], foil, 'soft', y=drop)); parts.append(rbox((.762, yW - .035, zW - .055), (.016, .150, .290), .005, 'paint@6')); parts.append(flat(rrect(-.13, -.007, .13, .007, .003), (0, yW + .028, zW + .067), 'high'))
+    leg = rpoly([(1.73, .885), (1.93, .885), (1.960, 1.02), (2.030, 1.160), (1.870, 1.158), (1.820, 1.02)], .015)
     for x, n in ((.428, 1), (.404, -1)): parts.append(Soup([[np.array([x, q[1], q[0]]) for q in t] for t in _tris(leg)], [[np.array([n, 0, 0.])] * 3] * len(_tris(leg)), 'trim'))
     rim_ = list(leg.exterior.coords); parts.append(walls([(np.array([.428, a[1], a[0]]), np.array([.428, b[1], b[0]]), 0, 0) for a, b in zip(rim_[:-1], rim_[1:])], (-.024, 0, 0), 'trim'))
     X = surface_x(s); parts += [mirror((.715, .860, -.17), (.155, .095, .085), 'paint@7', arm=.03), handle(.47, .735, X(.47, .735), 'paint@7', .12), seat(.335, .385, y=.205, bucket=True, h=.64)]
