@@ -30,6 +30,8 @@ export const shared = {
   uLampOn: { value: 1 }, uLampsOut: { value: 0 },
   /** Half width of the road at the car. */
   uHalf: { value: 7 },
+  /** Where a stretch of road lies in the whole night: metres driven when it begins, how far its middle has moved to the side at forks, and its length. The pattern in the tarmac is counted from it, so it runs on over a join. Set per stretch by world.ts. */
+  uRoute: { value: new THREE.Vector3(0, 0, 1e9) },
   /** 0 in the open, 1 inside a tunnel. */
   uTunnel: { value: 0 },
   /** Height of the picture in CSS pixels, for detail that depends on how big a thing looks. Set by view.ts. */
@@ -202,14 +204,17 @@ void main() {
   if (uBorn < 1.0) { float w = uBorn * 1.5 - 0.62 * fbm(vWorld.xz * 0.045 + vWorld.y * 0.06) - 0.38 * clamp((vWorld.y - cameraPosition.y + 14.0) / 60.0, 0.0, 1.0); if (w < 0.0) discard; fresh = smoothstep(0.0, 0.5, w); }
   vec3 n = s.n; bool near = vRoad.y < 90.0;
   if (uMirror > 1.5 && near && vRoad.z < 0.04) discard; // the road isn't in its own mirror
-  vec2 q = near ? (abs(n.y) > 0.6 ? vRoad.xy * vec2(0.075, 0.8) : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
-  vec4 pig = washes(q + vInfo.y * 37.0, vDist);
+  bool tar = k == 20; vec2 way = tar ? roadAt() : vRoad.xy;
+  vec2 q = near ? (abs(n.y) > 0.6 ? way * vec2(0.075, 0.8) : vec2(vRoad.x + vRoad.y, vRoad.z)) : (abs(n.y) > 0.6 ? vLocal.xz : vec2(vLocal.x + vLocal.z, vLocal.y));
+  // A tree stands at one place along the road: its bark and leaves carry their own marks, or every wash on them would lie in level stripes.
+  if (k == 64) q = vUv2 * vec2(1.0, 0.3); else if (k == 65) q = vLocal.xy * vec2(1.4, 1.0) + vec2(vLocal.z, vLocal.z * 0.7);
+  vec4 pig = washes(q + (tar ? 0.0 : vInfo.y * 37.0), vDist);
   bool said = k == 21 || k == 22 || k == 27 || k == 28 || k == 34; // things that tell you where to go stay plain to read
   // ── Light: a cool wash everywhere, the moon's wash where it turns to it, warm pools under the lamps.
   vec3 amb = mix(uAmbDown, uAmbUp, 0.5 + 0.5 * n.y);
-  bool tar = k == 20; float black = (1.0 - smoothstep(0.03, 0.1, dot(uAmbUp, vec3(0.3, 0.5, 0.2)))) * uElectric; // the black hours
+  float black = (1.0 - smoothstep(0.03, 0.1, dot(uAmbUp, vec3(0.3, 0.5, 0.2)))) * uElectric; // the black hours
   if (near) amb *= 1.0 - uElectric * uElectric * mix(0.12, 0.46 - (tar ? 0.34 * black : 0.0), smoothstep(0.5, 0.9, n.y) * step(vRoad.z, 0.4)); // the road is the dark the lights are painted on, until the hour is as dark as that itself
-  if (tar) pig.rg = mix(vec2(0.5), texture(tPaint, vRoad.xy * vec2(0.011, 0.09), 1.5).rg, 0.8); // tarmac: big quiet shapes that run with the road
+  if (tar) pig.rg = mix(vec2(0.5), texture(tPaint, way * vec2(0.011, 0.09), 1.5).rg, 0.8); // tarmac: big quiet shapes that run with the road
   float key = smoothstep(0.0, 0.2, dot(n, uKeyDir) + (pig.g - 0.5) * 0.3) * (1.0 - uTunnel * step(abs(vRoad.y), uHalf + 1.0));
   vec3 light = amb * mix(vec3(0.86, 0.92, 1.12), vec3(1.0), key) + uKey * key, warm = vec3(0.0);
   if (near) warm += lampLight(vRoad, n);
@@ -218,7 +223,7 @@ void main() {
   // A lamp's wash stops: past its pool the night's own blue comes back, instead of a thin tan over everything.
   float lampt = mix(1.0, smoothstep(0.1, 0.55, w * (0.8 + 0.4 * pig.g)), uElectric); warm *= 0.12 + 0.88 * lampt;
   // Your own light counts for most where there's no other. It has no such edge: it thins out through the wash it lies in.
-  vec3 own = beam(vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
+  vec3 own = beam(k == 64 && vInfo.x > 0.01 ? vec3(vWorld.x, mix(uBeamAt.y, vWorld.y, 0.35), vWorld.z) : vWorld, n, (pig.r - 0.5) * 1.1 + (pig.a - 0.5) * 0.7) / (1.0 + 1.3 * warm.r); warm += own; w = max(warm.r, max(warm.g, warm.b)); lampt = max(lampt, smoothstep(0.0, 1.3, own.r));
   // Orange over ultramarine makes mud. A painter lets one win, with a rosy violet where they meet.
   float win = smoothstep(tar ? 0.5 : 0.42, tar ? 0.76 : 0.85, w / (w + 0.6 * max(amb.r, max(amb.g, amb.b)) + 1e-3)) * lampt;
   light = light * mix(1.0, 0.42, win) + warm * mix(vec3(0.5, 0.34, 0.62), vec3(1.0), win);
@@ -226,7 +231,7 @@ void main() {
   // Away from the light, things are one dark shape: what they're made of goes first, then the brushwork.
   vec3 fall = light * vec3(0.3, 0.56, 0.14); float seen = mix(1.0, smoothstep(0.03, 0.3, fall.r + fall.g + fall.b), uElectric * (said || tar ? 0.0 : 1.0));
   if (k < 60) s.color = mix(vTint * 0.86, s.color, 0.3 + 0.7 * seen);
-  float far = exp(-vDist * 0.0035), lay = (0.25 + 0.75 * seen) * s.drift * (0.35 + 0.65 * far) * (tar ? 0.22 : near && vRoad.z < 0.04 ? 0.5 : 1.0); // the road stays calm: it has to be read
+  float far = exp(-vDist * 0.0035), lay = (0.25 + 0.75 * seen) * s.drift * (0.35 + 0.65 * far) * (tar ? 0.22 : near && vRoad.z < 0.04 && n.y > 0.6 ? 0.5 : 1.0); // the road stays calm: it has to be read
   float run = smoothstep(0.66, 0.7, pig.a), rim = smoothstep(0.56, 0.665, pig.a) * (1.0 - run);
   float dens = 1.0 + lay * ((pig.r - 0.5) * 0.85 + rim * 0.22 - run * 0.2);
   vec3 lit = pow(max(s.color, 0.004), vec3(dens)) * light;
@@ -238,7 +243,7 @@ void main() {
   float shine = 0.0, g = max(s.glow.r, max(s.glow.g, s.glow.b));
   if (s.gloss > 0.02 && uMirror > 0.5 && uMirror < 1.5 && n.y > 0.6) {
     vec4 m = uMirrorMat * vec4(vWorld, 1.0); vec3 eye = normalize(cameraPosition - vWorld);
-    vec4 stroke = near ? texture(tPaint, vRoad.xy * vec2(0.03, 0.55)) : washes(vWorld.xz, vDist); // long along the road, so it doesn't flicker past
+    vec4 stroke = near ? texture(tPaint, way * vec2(0.03, 0.55)) : washes(vWorld.xz, vDist); // long along the road, so it doesn't flicker past
     float puddle = smoothstep(0.5, 0.62, pig.a * 0.6 + pig.r * 0.4) * smoothstep(0.3, 0.9, s.gloss), graze = pw(1.0 - max(0.0, dot(eye, n)), 3.0);
     vec2 uv = m.xy / m.w + (stroke.rg - 0.5) * vec2(0.012, 0.045) * (1.0 - 0.75 * puddle);
     vec3 seen = mix(texture(tMirrorSoft, uv).rgb, texture(tMirror, uv).rgb, puddle * 0.75);
@@ -268,7 +273,7 @@ void main() {
   }
   float air = 1.0 - exp(-thick * uHazeDensity * (1.0 + 1.6 * feet * (1.0 - 0.6 * uFog)) * (1.0 + (pig.r - 0.5) * 0.4 * (1.0 - uFog)));
   lit = mix(lit, uHaze, air); lit = mix(uHaze, lit, fresh); s.glow *= fresh;
-  emit(lit + s.glow * uElectric * exp(-(uFog > 0.01 ? mix(vDist, thick, uFog) : vDist) * uHazeDensity * (0.6 + 0.3 * uFog)), max(shine, min(1.0, g * 0.6) * uElectric), (viewMatrix * vec4(n, 0.0)).xyz, fract(vKind * 0.137 + vInfo.y * 0.37 + dot(vTint, vec3(0.3, 0.5, 0.7))), s.cel > 0.5 ? 1.0 : tar ? 0.6 : 0.5);
+  emit(lit + s.glow * uElectric * exp(-(uFog > 0.01 ? mix(vDist, thick, uFog) : vDist) * uHazeDensity * (0.6 + 0.3 * uFog)), max(shine, min(1.0, g * 0.6) * uElectric), (viewMatrix * vec4(n, 0.0)).xyz, tar ? 0.96 : fract(vKind * 0.137 + vInfo.y * 0.37 + dot(vTint, vec3(0.3, 0.5, 0.7))), s.cel > 0.5 ? 1.0 : tar ? 0.6 : 0.5);
 }`;
 
 const all: THREE.Material[] = [];
@@ -298,6 +303,7 @@ export function worldMaterial(): THREE.ShaderMaterial {
  *   (it flashes by itself), uPaint = linear rgb for part 0, or x < 0 for none.
  * Instanced traffic: use a THREE.InstancedMesh with this same material (celMaterial(true)); per instance add InstancedBufferAttributes
  *   iAt (s, d, brake + 2 with the siren on, blink) and iPaint (r, g, b, lights + 0.25 + up to 0.2 more for a nose that dips, less for one that lifts). They replace the uniforms.
+ * ART (one car with a livery, cars/liveries.ts): a sheet of graphics laid over part 0 by which way it faces.
  * Under every car put a flat quad with shadowMaterial() (see below): it is what holds the car on the road.
  */
 export interface CelUniforms { uAt: { value: THREE.Vector3 }; uBrake: { value: number }; uLights: { value: number }; uBlink: { value: number }; uPaint: { value: THREE.Vector3 }; /** 0 whole, 1 wrecked: scuffs, then dead lamps. */ uHurt: { value: number } }
@@ -329,6 +335,9 @@ in vec4 iAt, iPaint;
 in vec4 aBone; uniform mat4 uBones[LIMBS];
 #endif
 ${DENT}uniform float uTall;
+#ifdef ART
+out vec3 vArt, vArtN;
+#endif
 out vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat out vec4 vState; out vec4 vInfo; out float vDist; flat out float vKind, vSame;
 void main() {
 #ifdef MANY
@@ -337,6 +346,9 @@ void main() {
   mat4 M = modelMatrix; vec2 at = uAt.xy; vState = vec4(uBrake, uLights, uBlink, uHurt); vec3 body = uPaint;
 #endif
   vec3 at0 = position, nrm = normal;
+#ifdef ART
+  vArt = position; vArtN = normal;
+#endif
 #ifdef MANY
   float dip = fract(iPaint.a); if (dip > 0.01) at0.y += (dip - 0.25) * 0.14 * at0.z * smoothstep(0.1, 0.7, at0.y); // the body dives on its springs; the tyres stay where they are
 #endif
@@ -362,6 +374,20 @@ uniform mat4 modelMatrix;
 in vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat in vec4 vState; in vec4 vInfo; in float vDist; flat in float vKind, vSame;
 uniform vec3 uMid, uHorizon, uZenith;
 ${NOISE}${LIGHT}${OUT}
+#ifdef ART // graphics over the paint (cars/liveries.ts): one sheet, five pieces, and each bit of the car wears the piece it faces most
+uniform sampler2D uArt; uniform vec4 uArtAt[5]; uniform vec2 uArtMore; in vec3 vArt, vArtN;
+/** What's painted here: its light and how thickly. */
+vec4 livery(inout int part) {
+  float seen = dot(vNL, vVL) < 0.0 ? -1.0 : 1.0; vec3 p = vArt, n = normalize(vArtN + vec3(0.0, 1e-5, 0.0)) * seen, m = abs(n); vec2 gx, gy, q; vec3 dx = dFdx(p), dy = dFdy(p);
+  int r = n.y > max(m.x, m.z) * 0.9 ? 2 : m.x > m.z ? (p.x < 0.0 ? 0 : 1) : n.z > 0.0 ? 3 : 4;
+  // The black plastic at the back, its lip and bumper, is painted too where a design reaches it: it's what you see from behind. Not holes, not seals.
+  bool back = part == 3 && p.z > uArtMore.x && vTint.r > 0.02 && p.y > 0.28 && (r == 2 || r == 3); if (part != 0 && !back) return vec4(0.0);
+  if (seen < 0.0 && (r < 2 || (r > 2 && (r == 3) != (p.z > 0.0)))) return vec4(0.0); // the inside of the far door, through a window
+  if (r == 2) { q = p.zx; gx = dx.zx; gy = dy.zx; } else if (r < 2) { float s = r == 0 ? 1.0 : -1.0; q = vec2(p.z * s, -p.y); gx = vec2(dx.z * s, -dx.y); gy = vec2(dy.z * s, -dy.y); } else { float s = r == 3 ? 1.0 : -1.0; q = vec2(p.x * s, -p.y); gx = vec2(dx.x * s, -dx.y); gy = vec2(dy.x * s, -dy.y); }
+  vec4 at = uArtAt[r], c = textureGrad(uArt, q * at.xy + at.zw, gx * at.xy, gy * at.xy); if (c.a < 0.004) return vec4(0.0);
+  c.rgb /= c.a; if (back && c.a > 0.5) part = 0; return vec4(pw(c.r, 2.2), pw(c.g, 2.2), pw(c.b, 2.2), c.a);
+}
+#endif
 /** A hard edge, one pixel soft. */
 float cut(float x, float e) { float w = max(fwidth(x), 1e-4) * 0.8; return smoothstep(e - w, e + w, x); }
 /** Street lamps mirrored in the bodywork: hard-edged blobs that slide back over the car as it passes under them. */
@@ -395,6 +421,9 @@ void main() {
   light = mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))), 0.42 + 0.2 * dark) * (1.0 + 0.45 * dark); // a cel keeps its own colour better than the scenery does: orange stays orange under blue trees
   // Knocked about: dry-brush scuffs along the flanks and corners, bare metal in the worst of them. vState.w 0 whole … 1 wrecked.
   vec3 tint = vTint; float hurt = vState.w;
+#ifdef ART
+  vec4 art = livery(part); tint = mix(tint, art.rgb, art.a);
+#endif
   if (hurt > 0.02 && part == 0) {
     vec2 q = vec2(vOwn.z + vOwn.x * 0.7, vOwn.y); float where = smoothstep(1.0, 0.45, vOwn.y) * (0.55 + 0.45 * smoothstep(0.9, 1.9, abs(vOwn.z)));
     float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - 0.2 * smoothstep(0.12, 0.2, hurt) - 0.26 * hurt;
@@ -409,6 +438,9 @@ void main() {
   if (part == 0) {
     c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
     c += uLamp * blob * (0.4 + 0.5 * vTint);
+#ifdef ART
+    glow = art.rgb * art.a * uArtMore.y; bleed = uArtMore.y * 0.25 * art.a * smoothstep(0.1, 0.5, max(art.r, max(art.g, art.b)));
+#endif
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
     c = mix(uAmbUp * vec3(0.16, 0.18, 0.22), sky * 0.55 + uAmbUp * 0.1, hor * (0.35 + 0.4 * cut(graze, 0.55))) * (1.0 + 0.3 * slash);

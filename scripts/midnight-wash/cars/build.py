@@ -13,9 +13,11 @@ from damage import wreck
 from trinkets import trinkets
 from stance import tuck
 import parts
-HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro', 'tsubame', 'tatsu']
+from boxed import BOX
+HERO = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro']
 FAR = dict(dist=.03, bend=50, edge=.018, passes=12)
-FOUR = ['oukan', 'kaku']; BOX = [c for c in ('arashi', 'oni', 'tento', 'mame') if importlib.util.find_spec(c)]; HERO += BOX; YOURS = HERO + FOUR     # all of them can be yours, so all of them take every part
+FOUR = ['oukan', 'kaku']
+HERO += BOX; YOURS = HERO + FOUR     # all of them can be yours, so all of them take every part
 here = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(here, '../../../src/prototypes/midnight-wash/cars/cars.bin'); CACHE = os.environ.get('CARS_CACHE', '/tmp/midnight-wash-cars'); CACHE += '/' + hashlib.md5(open(os.path.join(here, 'slots.py'), 'rb').read()).hexdigest()[:8]; os.makedirs(CACHE, exist_ok=True)     # slot numbers are baked in
 
 def one(cid):
@@ -30,9 +32,13 @@ def one(cid):
 if __name__ == '__main__':
     try: from traffic import KINDS
     except ImportError: KINDS = []
-    ids = [*HERO, *FOUR, 'people', *KINDS]; want = sys.argv[1:] or ids; todo = [i for i in ids if i in want or not os.path.exists(f'{CACHE}/{i}.pkl')]
+    # No names: everything that isn't in the cache. Names: those again, and nothing else unless the shared file needs it.
+    core = [*(c for c in HERO if c not in BOX), *FOUR, 'people', *KINDS]; want = sys.argv[1:]; ids = core * (not want or any(i in core for i in want)) + [i for i in BOX if not want or i in want]; todo = [i for i in ids if i in want or not os.path.exists(f'{CACHE}/{i}.pkl')]
     if len(todo) > 1:
         from multiprocessing import Pool
         with Pool(int(os.environ.get('CARS_JOBS', 3))) as p: p.map(one, todo)
     else: [one(i) for i in todo]
-    n = pack({i: pickle.load(open(f'{CACHE}/{i}.pkl', 'rb')) for i in ids}, OUT); print(f'{n / 1024:.0f} KB')
+    got = lambda i: pickle.load(open(f'{CACHE}/{i}.pkl', 'rb')); box = os.path.join(os.path.dirname(OUT), 'box'); os.makedirs(box, exist_ok=True)
+    if core[0] in ids: print(f'{pack({i: got(i) for i in core}, OUT) / 1024:.0f} KB for what everyone downloads')
+    for i in ids:
+        if i in BOX: print(f'{i:10} {pack({i: got(i)}, os.path.join(box, i + ".bin")) / 1024:.0f} KB')

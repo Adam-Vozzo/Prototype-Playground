@@ -7,7 +7,7 @@ const rows = await withPage({}, async (page) => {
   await page.route('**/cat.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Cat</title>' })); await page.goto(`${URL_BASE}cat.html`);
   return page.evaluate(async (only) => {
     const B = '/src/prototypes/midnight-wash/', [THREE, L, C, { STYLES }, { PLAYER_CARS }] = await Promise.all([import('/@id/three'), import(`${B}cars/load.ts`), import(`${B}cars/cat.ts`), import(`${B}cars/looks.ts`), import(`${B}run/cars.ts`).then((m) => ({ PLAYER_CARS: Object.values(m).find((v) => Array.isArray(v) && v[0]?.id === 'hachi') ?? [] }))]);
-    await L.load(); const out = [], STEP = 0.01, BACK = 0, UP = 1, IN = 2;
+    await L.load(); await Promise.all(Object.values(STYLES).map((s) => L.need(s.body))); const out = [], STEP = 0.01, BACK = 0, UP = 1, IN = 2;
     const ids = [...new Set((PLAYER_CARS.length ? PLAYER_CARS.map((c) => c.id) : Object.keys(STYLES)).map((id) => STYLES[id]?.body))].filter((b) => b && L.info(b)?.cat && (!only.length || only.includes(b)));
     for (const id of ids) {
       const i = L.info(id), spot = i.cat[1], g = [L.geometry(id, ['body']), L.geometry(id, ['glass'])];

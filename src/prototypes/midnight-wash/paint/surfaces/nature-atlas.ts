@@ -11,7 +11,7 @@ export const LEAF = {
   BROAD: [0, 1, 2, 3, 4, 5], MAPLE: [6, 7], CEDAR: [8, 9, 10, 11], PINE: [12, 13, 14, 15],
   TREE: [16, 17, 18], FOREST: [19, 20, 21], BAMBOO: [22, 23],
   TUFT: [24, 25, 26], SUSUKI: [27, 28, 29], FERN: [30, 31],
-  WEED: [32, 33, 34], HYDRANGEA: [35, 36], SUNFLOWER: [37, 38], RICE: [39], FOAM: [40, 41, 42], SHRUB: [43, 44, 45], TWIG: [46, 47],
+  WEED: [32, 33, 34], HYDRANGEA: [35, 36], SUNFLOWER: [37, 38], RICE: [39], FOAM: [40, 41, 42], SHRUB: [43, 44, 45], PAD: [46, 47],
   SUGI: [128, 129, 130, 131], CULMS: [132, 133], TALLTREE: [134, 135],
 } as const;
 
@@ -37,6 +37,12 @@ class Easel {
     const g = this.g, k = this.px / 2, dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, mx = (x0 + x1) / 2 + nx * bend, my = (y0 + y1) / 2 + ny * bend, wm = (w0 + w1) / 2;
     const X = (a: number): number => this.cx + a * k, Y = (a: number): number => this.cy - a * k;
     this.ink(v, mat); g.beginPath(); g.moveTo(X(x0 + nx * w0), Y(y0 + ny * w0)); g.quadraticCurveTo(X(mx + nx * wm), Y(my + ny * wm), X(x1 + nx * w1), Y(y1 + ny * w1)); g.lineTo(X(x1 - nx * w1), Y(y1 - ny * w1)); g.quadraticCurveTo(X(mx - nx * wm), Y(my - ny * wm), X(x0 - nx * w0), Y(y0 - ny * w0)); g.fill();
+  }
+
+  /** A trunk through points in one smooth curve, spreading at the foot, its lighter side along the left. */
+  trunk(pts: readonly [number, number][], w0: number, w1: number, v: number): void {
+    const n = pts.length - 1, at = (u: number): [number, number] => { const i = Math.min(n - 1, Math.floor(u * n)), t = u * n - i, P = (j: number): readonly [number, number] => pts[Math.max(0, Math.min(n, j))]!; const f = (k: 0 | 1): number => { const a = P(i - 1)[k], b = P(i)[k], c = P(i + 1)[k], d = P(i + 2)[k]; return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); }; return [f(0), f(1)]; };
+    for (const [side, wide, tone] of [[0, 1, v], [-0.45, 0.35, v + 0.26]] as const) for (let i = 0; i < 28; i++) { const u = i / 28, a = at(u), b = at(Math.min(1, (i + 1.35) / 28)), W = (q: number): number => (w0 + (w1 - w0) * q) * (1 + 0.8 * Math.max(0, 1 - q * 9) ** 2); this.stroke(a[0] + side * W(u), a[1], b[0] + side * W(u), b[1], 0, W(u) * wide, W(u + 1 / 28) * wide, tone, 1); }
   }
 
   /**
@@ -90,9 +96,11 @@ function paintCedar(e: Easel, i: number): void {
 function paintPine(e: Easel, i: number): void {
   const r = e.cell(i).rng;
   // Wind-bent pads: flat lumpy clouds of needles on a crooked bough.
-  let bx = r.range(-0.2, 0.2), by = -0.9;
+  let bx = r.range(-0.2, 0.2), by = -0.82;
   const pads = [[r.range(0.12, 0.3), -0.34, 0.5], [r.range(-0.42, -0.24), 0.0, 0.46], [r.range(0.1, 0.3), 0.24, 0.42], [r.range(-0.2, 0.05), 0.54, 0.4]] as const;
-  for (const [x, y] of pads) { e.stroke(bx, by, x * 0.5, y - 0.04, r.range(-0.06, 0.06), 0.035, 0.022, 0.3, 1); e.stroke(x * 0.4, y - 0.08, x + Math.sign(x) * 0.2, y, 0.03, 0.016, 0.006, 0.26, 1); bx = x * 0.5; by = y - 0.04; }
+  const trunk: [number, number][] = [[bx, -1], [bx, by]];
+  for (const [x, y] of pads) { trunk.push([x * 0.42, y - 0.04]); e.stroke(bx, by, x + Math.sign(x) * 0.2, y, r.range(-0.06, 0.06), 0.02, 0.006, 0.26, 1); bx = x * 0.42; by = y - 0.04; }
+  e.trunk(trunk, 0.05, 0.014, 0.3);
   for (const [x, y, w] of pads) for (let k = 0; k < 4; k++) {
     const X = x + (k - 1.5) * w * 0.46, Y = y + r.range(-0.03, 0.05) - Math.abs(k - 1.5) * 0.03, W = w * r.range(0.3, 0.42), H = r.range(0.09, 0.13);
     e.blob(X, Y - 0.02, W * 0.8, H * 0.55, 0.16);
@@ -112,15 +120,16 @@ function paintTree(e: Easel, i: number): void {
   for (const s of [-1, 1]) e.stroke(lean * 0.4, -0.5, s * 0.42, 0.12, -s * 0.08, 0.035, 0.014, 0.22, 1);
   crown(e, lean, 0.16, 0.82, 0.68, 15, 0.075, 0.38);
 }
-function paintSugiAt(e: Easel, x: number, y0: number, y1: number, w: number, bare: number, leaf: number, base: number): void {
+function paintSugiAt(e: Easel, x: number, y0: number, y1: number, w: number, bare: number, leaf: number, base: number, full = false): void {
   const r = e.rng, h = y1 - y0;
   e.stroke(x, y0, x, y0 + h * 0.8, r.range(-0.02, 0.02), Math.max(0.012, w * 0.09), 0.012, 0.34, 1);
   e.stroke(x - w * 0.05, y0, x - w * 0.02, y0 + h * 0.7, 0, Math.max(0.005, w * 0.03), 0.004, 0.62, 1);
-  // Ragged tiers: wide and heavy low in the crown, a soft rounded point on top, sky showing between a few.
+  // Ragged tiers: wide and heavy low in the crown, a soft rounded point on top, sky showing between a few. Behind them its own dark middle: the two sides never part down the trunk.
   const n = Math.max(7, Math.round(h * 7));
   for (let k = 0; k < n; k++) {
     const t = k / (n - 1), y = y1 - 0.05 - t * (h * (1 - bare) - 0.05), ww = w * Math.pow(Math.sin(Math.min(1, 0.12 + t * 0.95) * Math.PI * 0.62), 0.8) * r.range(0.72, 1.08);
     e.strays(x, y - 0.05, ww, 0.13, 9, leaf * 1.2, base - 0.1, 0.9);
+    if (full) e.blob(x, y - 0.06, ww * 0.42, 0.14, base - 0.12);
     for (const s of k % 2 ? [-1, 1] : [1, -1]) e.mass(x + s * ww * r.range(0.3, 0.58), y + r.range(-0.03, 0.03), ww * 0.56, Math.max(0.07, ww * 0.34), Math.round(20 + ww * 70), leaf, base - s * 0.07 - t * 0.08, { droop: 0.72, thin: 0.24, lift: 0.4 });
   }
 }
@@ -197,19 +206,24 @@ function paintFoam(e: Easel, i: number): void {
   const r = e.cell(i).rng;
   for (let k = 0; k < 230; k++) { const x = r.range(-1, 1) * 0.86, env = Math.pow(1 - Math.abs(x) * 0.95, 0.8), q = Math.pow(r.next(), 1.7), y = -0.95 + q * 1.8 * env, s = (0.13 - q * 0.1) * r.range(0.6, 1.2); e.blob(x, y, s, s * r.range(0.6, 1), 0.45 + q * 0.5 + r.range(-0.12, 0.12), 1); }
 }
-function paintTwig(e: Easel, i: number): void {
-  const r = e.cell(i).rng;
-  const go = (x: number, y: number, a: number, l: number, w: number, n: number): void => { const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l; e.stroke(x, y, x1, y1, r.range(-0.04, 0.04), w, w * 0.6, 0.3, 1); if (n > 0) for (let k = 0; k < 2; k++) go(x1, y1, a + (k ? 1 : -1) * r.range(0.25, 0.6), l * r.range(0.62, 0.8), w * 0.6, n - 1); else for (let k = 0; k < 3; k++) e.dab(x1 + r.range(-0.06, 0.06), y1 + r.range(-0.06, 0.06), 0.08, 0.026, r.range(0, 6), r.range(0.3, 0.7)); };
-  go(0, -0.95, Math.PI / 2 + r.range(-0.2, 0.2), 0.5, 0.035, 4);
+/** One flat cloud of pine needles, drawn twice as tall as it's shown: level and dark underneath, tufts standing up along the top. */
+function paintPad(e: Easel, i: number): void {
+  const r = e.cell(i).rng, lumps = Array.from({ length: 7 }, (_, k) => { const x = -0.62 + k * 0.207 + r.range(-0.04, 0.04); return { x, y: -0.12 + 0.34 * (1 - Math.abs(x) * 1.25) + r.range(-0.1, 0.12), w: r.range(0.24, 0.33), h: r.range(0.34, 0.46) * (1.1 - Math.abs(x) * 0.5) }; }).sort((a, b) => b.y - a.y);
+  for (const l of lumps) e.blob(l.x, l.y - 0.1, l.w * 0.85, l.h * 0.62, 0.14);
+  for (let q = 0; q < 60; q++) { const x = r.range(-0.84, 0.84), a = -Math.PI / 2 + x * 1.3 + r.range(-0.7, 0.7); e.dab(x * 0.95, -0.25 + r.range(-0.08, 0.06) - x * x * 0.06, 0.16, 0.024, a, 0.15 + r.range(-0.05, 0.05)); }
+  for (const l of lumps) for (let q = 0; q < 190; q++) { const t = q / 190, px = r.range(-1, 1), py = r.range(-0.55, 1) * Math.sqrt(1 - px * px); e.dab(l.x + px * l.w, l.y + py * l.h, 0.21 * r.range(0.7, 1.2), 0.02, Math.PI / 2 - px * 1.15 + r.range(-0.5, 0.5), 0.3 + py * 0.24 - px * 0.06 + l.y * 0.14 + t * 0.06 + r.range(-0.1, 0.1)); }
 }
 function paintCulms(e: Easel, i: number): void {
   const r = e.cell(i).rng;
   for (let k = 0; k < 7; k++) {
-    const x = -0.62 + k * 0.2 + r.range(-0.05, 0.05), lean = r.range(-0.3, 0.3), top = r.range(1.2, 1.7), lit = r.chance(0.4), w = r.range(0.02, 0.03);
+    const x = -0.62 + k * 0.2 + r.range(-0.05, 0.05), lean = r.range(-0.3, 0.3), top = r.range(1.2, 1.7), lit = r.chance(0.4), w = r.range(0.02, 0.03), nod = lean < 0 ? -1 : 1;
     e.stroke(x, -2, x + lean, top, 0, w, 0.008, lit ? 0.62 : 0.34, 1); e.stroke(x - w * 0.5, -2, x + lean - 0.003, top, 0, w * 0.25, 0.002, lit ? 0.85 : 0.55, 1);
+    // Its tip bows over under the weight of its last leaves, all of them hanging.
+    const tip = (u: number): [number, number] => [x + lean + nod * 0.26 * u ** 1.7 + lean * 0.12 * u, top + 0.2 * u - 0.17 * u * u]; for (let q = 0; q < 8; q++) { const a = tip(q / 8), b = tip((q + 1.3) / 8); e.stroke(a[0], a[1], b[0], b[1], 0, 0.008 - q * 0.0006, 0.007 - q * 0.0006, lit ? 0.62 : 0.34, 1); }
+    for (let q = 0; q < 15; q++) { const u = 0.05 + (q / 14) * 0.95, a = tip(u), L = 0.2 - u * 0.05, d = -Math.PI / 2 + nod * (0.5 - u * 0.2) * (q % 2 ? 1 : -1.3); e.dab(a[0] + Math.cos(d) * L * 0.45, a[1] + Math.sin(d) * L * 0.45, L, 0.028, d, 0.44 + ((q * 7) % 5) * 0.05); }
     for (let y = -1.9; y < 1; y += 0.24) { const t = (y + 2) / (top + 2); e.stroke(x + lean * t - w, y, x + lean * t + w, y, 0, 0.007, 0.007, 0.12, 1); }
     // Leaves in hands of five or six, each hand on its own twig off a joint.
-    for (let q = 0; q < 13; q++) { const t = 0.44 + (q / 12) * 0.56, s = q % 2 ? 1 : -1, X = x + lean * t, Y = -2 + (top + 2) * t, l = r.range(0.12, 0.3) * (1.15 - t * 0.4), up = r.range(0.02, 0.12), v = 0.22 + (t - 0.4) * 0.45; e.stroke(X, Y, X + s * l, Y + up, -s * 0.03, 0.009, 0.004, 0.3, 1); for (let k2 = 0; k2 < 6; k2++) { const u = 0.35 + k2 * 0.13, a = -Math.PI / 2 + s * r.range(0.15, 1.2), L = r.range(0.14, 0.23); e.dab(X + s * l * u + Math.cos(a) * L * 0.45, Y + up * u + Math.sin(a) * L * 0.45, L, 0.026, a, v + r.range(-0.1, 0.26)); } }
+    for (let q = 0; q < 13; q++) { const t = 0.44 + (q / 12) * 0.53, s = q % 2 ? 1 : -1, X = x + lean * t, Y = -2 + (top + 2) * t, l = r.range(0.12, 0.3) * (1.15 - t * 0.4), up = r.range(0.02, 0.12), v = 0.22 + (t - 0.4) * 0.45; e.stroke(X, Y, X + s * l, Y + up, -s * 0.03, 0.009, 0.004, 0.3, 1); for (let k2 = 0; k2 < 6; k2++) { const u = 0.35 + k2 * 0.13, a = -Math.PI / 2 + s * r.range(0.15, 1.2), L = r.range(0.14, 0.23); e.dab(X + s * l * u + Math.cos(a) * L * 0.45, Y + up * u + Math.sin(a) * L * 0.45, L, 0.026, a, v + r.range(-0.1, 0.26)); } }
   }
 }
 function paintTall(e: Easel, i: number): void {
@@ -238,12 +252,12 @@ export function makeLeafAtlas(px = 256): THREE.CanvasTexture {
   each(LEAF.BROAD, paintBroad); each(LEAF.MAPLE, paintMaple); each(LEAF.CEDAR, paintCedar); each(LEAF.PINE, paintPine);
   each(LEAF.TREE, paintTree); each(LEAF.FOREST, paintForest); each(LEAF.BAMBOO, paintBamboo);
   each(LEAF.TUFT, (q, i) => paintGrass(q, i, 'tuft')); each(LEAF.SUSUKI, (q, i) => paintGrass(q, i, 'susuki')); each(LEAF.RICE, (q, i) => paintGrass(q, i, 'rice')); each(LEAF.FERN, paintFern);
-  each(LEAF.WEED, (q, i) => paintWeed(q, i)); each(LEAF.SHRUB, (q, i) => paintWeed(q, i, 0.1)); each(LEAF.HYDRANGEA, paintHydrangea); each(LEAF.SUNFLOWER, paintSunflower); each(LEAF.FOAM, paintFoam); each(LEAF.TWIG, paintTwig);
-  each(LEAF.SUGI, (q, i) => { q.cell(i); paintSugiAt(q, 0, -2, 1.9, 0.62 + (i % 3) * 0.08, 0.34 + (i % 2) * 0.1, 0.1, 0.36); });
+  each(LEAF.WEED, (q, i) => paintWeed(q, i)); each(LEAF.SHRUB, (q, i) => paintWeed(q, i, 0.1)); each(LEAF.HYDRANGEA, paintHydrangea); each(LEAF.SUNFLOWER, paintSunflower); each(LEAF.FOAM, paintFoam); each(LEAF.PAD, paintPad);
+  each(LEAF.SUGI, (q, i) => { q.cell(i); paintSugiAt(q, 0, -2, 1.86, 0.62 + (i % 3) * 0.08, 0.34 + (i % 2) * 0.1, 0.1, 0.36, true); });
   each(LEAF.CULMS, paintCulms); each(LEAF.TALLTREE, paintTall);
   g.restore();
   const all = g.getImageData(0, 0, canvas.width, canvas.height);
-  for (const i of [...LEAF.BROAD, ...LEAF.MAPLE, ...LEAF.CEDAR, ...LEAF.PINE, ...LEAF.TREE, ...LEAF.BAMBOO, ...LEAF.SUGI, ...LEAF.CULMS, ...LEAF.TALLTREE, ...LEAF.WEED, ...LEAF.SHRUB, ...LEAF.HYDRANGEA]) sweepLoose(all.data, i, px);
+  for (const i of [...LEAF.BROAD, ...LEAF.MAPLE, ...LEAF.CEDAR, ...LEAF.PINE, ...LEAF.PAD, ...LEAF.TREE, ...LEAF.BAMBOO, ...LEAF.SUGI, ...LEAF.CULMS, ...LEAF.TALLTREE, ...LEAF.WEED, ...LEAF.SHRUB, ...LEAF.HYDRANGEA]) sweepLoose(all.data, i, px);
   g.putImageData(all, 0, 0);
   const t = new THREE.CanvasTexture(canvas); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2;
   return t;

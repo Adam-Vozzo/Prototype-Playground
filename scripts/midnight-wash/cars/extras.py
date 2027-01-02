@@ -1,5 +1,6 @@
 """Bits that fit any of the close-up cars: a tall wing, crew banners across the back glass, dice on the mirror, rally lamps, a snorkel. Each is its own group, added when wanted."""
 from kit import *
+from boxed import particular
 from parts import fit
 from shapely import affinity
 
@@ -46,9 +47,9 @@ def above(cid, body, info):
     return list(np.arange(info['tail'][2] - .62, info['tail'][2] - .12, .05)) if cid == 'mame' else [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > info['size'][1] - .10]
 
 def fitout(cid, c):
-    g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'
+    g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'; own = particular('OWN').get(cid, ())
     # tall wing: carbon blade on two swan-neck posts
-    if cid not in ('raijin', 'arashi', 'tatsu'):     # they come with one
+    if cid != 'raijin' and 'gt' not in own:     # some come with one
         zw = zr - (.02 if van else .10); yw = (h + .12) if van else min(h + .02, 1.24); x = .40 if van else .48; half = w / 2 - .10
         bl = Outline(lambda z: half, lambda x: zw - 9, lambda x: zw + .02 * (x / .7) ** 2, .02, .02); foil = [(-.20, .0), (-.12, .034), (.0, .046), (.065, .040), (.065, .024), (-.02, .006), (-.20, -.006)]
         y0 = deck(body, x, zw - .10) if not van else h - .04
@@ -67,7 +68,7 @@ def fitout(cid, c):
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
         info['charm'] = [0, round(y + .05, 3), round(z, 3)]     # where things hang from the mirror
     # a hoop behind the seats, a diagonal, and two stays going back
-    if not van and cid != 'mame':     # mame.py has its own
+    if not van and 'cage' not in own:
         zh = info['seat'][2] + .34; sx = lambda y: (hit_side(glass, y, zh + .05) or hit_side(body, y, zh + .05) or w / 2 - .15) - .075; yt = max(y for y in np.arange(.9, 1.5, .01) if deck(body, .1, zh) - .07 > y); xt, xb = min(sx(yt - .10), .56), min(w / 2 - .17, .66); T_ = lambda q, r=.021: tube(q, r, 7, 'cage', False)
         out['cage'] = (total(T_([(-xb, .34, zh), (-xb + .01, .80, zh), (-xt, yt - .09, zh), (-xt + .10, yt, zh), (xt - .10, yt, zh), (xt, yt - .09, zh), (xb - .01, .80, zh), (xb, .34, zh)]), T_([(-xt + .05, yt - .03, zh + .01), (xb, .45, zh + .01)], .018), T_([(-xb, .62, zh), (xb, .62, zh)], .018), *[T_([(d * (xt - .06), yt - .04, zh), (d * (xt - .02), .70, min(zr - .5, zh + .85))], .017) for d in (-1, 1)]), False)
     if cid == 'hachi':

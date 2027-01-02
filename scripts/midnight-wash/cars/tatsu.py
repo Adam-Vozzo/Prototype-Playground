@@ -4,6 +4,7 @@ from body import *
 from parts import *
 
 AF, AR, R = -1.285, 1.265, .330
+STANCE, TAIL, OWN = (0.62, 0.5), (0.6085, 1.62), ('gt',)
 
 def gate(path, z, chord, thick, lean, tag):
     """A wing bent like a torii: one blade that runs across and comes down to the body at both ends. `path`: right half, seen from behind, from the middle out and down. `lean`: how far back it goes for each metre down."""

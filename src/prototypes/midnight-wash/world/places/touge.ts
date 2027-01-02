@@ -196,8 +196,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
 
   // ── Old cedars by the rail, bare as columns, the valley's lights going by behind them.
   for (const q of plan.scenes) if (q.kind === 'giants' && !wedge(-hillAt as -1 | 1)) for (let s = q.from + 4, i = 0; s < q.to; s += 10 + ((i * 5) % 4) * 1.7, i++) {
-    if (s < from || s >= to || spot(s, -hillAt as -1 | 1, 2.1 + (i % 3) * 0.7, 1) === null || makesWay(r, s, -hillAt * (half(s) + 2.1 + (i % 3) * 0.7), 4.4)) continue; yield; const [x, y, z] = p as [number, number, number]; sugi(m, r, x, y, z, r.range(29, 34), true, floorAt(s));
-    m.use({ color: [0.145, 0.105, 0.105], kind: K.BARK, seed: r.next(), glow: 0.6 }); limb(m, [[x, y - 0.8, z, 0.95], [x, y + 1.4, z, 0.6], [x, y + 13, z, 0.44]], 7);
+    if (s < from || s >= to || spot(s, -hillAt as -1 | 1, 2.1 + (i % 3) * 0.7, 1) === null || makesWay(r, s, -hillAt * (half(s) + 2.1 + (i % 3) * 0.7), 4.4)) continue; yield; const [x, y, z] = p as [number, number, number]; sugi(m, r, x, y, z, r.range(29, 34), true, floorAt(s), true);
   }
   if (g.split) yield* gore(m, g, rng.fork('gore'), from, to, g.split);
   if (g.split && !wedge(g.split)) yield* thicket(m, g, rng.fork('split'), from, to, g.split, GREEN.sugi, spot, p);

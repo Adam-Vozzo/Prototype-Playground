@@ -5,7 +5,7 @@ import { keepAwake } from '../../lib/sensors';
 import type { Cleanup, MountFn } from '../../types';
 import signs from './assets/sign.woff2?url';
 import { Sound } from './audio/audio';
-import { loadCars } from './cars/cars';
+import { fetchCar, loadCars } from './cars/cars';
 import { FrameClock } from './core/clock';
 import { Input } from './core/input';
 import { Game } from './game';
@@ -51,7 +51,8 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const art = title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5), name = h('canvas', { class: 'mw-lettering', width: art.width, height: art.height, 'aria-hidden': 'true' }); name.getContext('2d')!.drawImage(art, 0, 0); wait.prepend(el('mw-loading-name', name)); wait.classList.add('is-named');
   await new Promise((f) => setTimeout(f, 30)); if (signal.aborted) return;
 
-  const game = new Game(); let canvas!: HTMLCanvasElement, view!: View;
+  const game = new Game(); await Promise.all([game.save.car, game.run.car].map((id) => fetchCar({ id }))); if (signal.aborted) return;
+  let canvas!: HTMLCanvasElement, view!: View;
   /** A canvas and everything painted on it. Made again from nothing whenever the browser takes the graphics memory back: what was sent there isn't kept anywhere else. */
   const open = (): void => {
     const c = h('canvas', { class: 'mw-canvas', role: 'img', 'aria-label': 'The road' }); view = new View(c, game); canvas = c; box.prepend(c);
@@ -60,16 +61,17 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   try { open(); } catch (e) { console.warn(e); return fail('Can’t show the game', 'The browser couldn’t start the graphics. Close other tabs, then try again.'); }
   const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let wearing = '';
-  const look = (): void => {
-    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, skin = game.save.paint[id] ?? 0, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
+  /** `on`: a skin to try on, without choosing it. */
+  const look = (on?: number): void => {
+    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, skin = on ?? game.save.paint[id] ?? 0, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
     if (key !== wearing) { wearing = key; view.drive({ ...wears(id, skin), parts }); }
   };
   const apply = (): void => {
     const S = game.save.set;
-    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
+    view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = ui.calm = calm.matches; game.films = !calm.matches && !qa; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
-  const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);
+  const ui = new Ui(game, { signal, input, sound, apply, look, art, shot: (w, t) => view.shot(w, t), hero: () => view.hero }); box.append(ui.root);
   apply(); calm.addEventListener('change', apply, { signal });
 
   const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
@@ -92,7 +94,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
     for (let go = 0; go < 4; go++) {
       await rest(250 + 1200 * go); if (document.hidden) await new Promise<void>((r) => { document.addEventListener('visibilitychange', () => r(), { once: true }); }); if (signal.aborted) return;
       try {
-        const old = canvas, cat = view.riding; view.dispose(); disposeMaterials(); open(); old.remove();
+        const old = canvas, cat = view.riding, hero = view.hero; view.dispose(); disposeMaterials(); open(); old.remove(); view.hero = hero;
         view.rides(cat); wearing = ''; view.painter.scale = qa ? 1 : sharp.now; apply(); place(); size(); view.fill(); await view.warm(); if (signal.aborted) { view.dispose(); disposeMaterials(); return; }
         if (!view.painter.renderer.getContext().isContextLost()) { mending = false; show(); return; }
       } catch (e) { console.warn(e); }
@@ -122,7 +124,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const tick = (dt: number): void => {
     const i = input.poll(dt), driving = game.phase === 'drive' && !game.paused;
     game.step(dt, i); input.done();
-    if (driving) sound.drive(game.sim, dt, game.run.car);
+    if (driving) sound.drive(game.sim, dt, game.run.car); else if (view.rolling) sound.lot(game.sim, view.rolling, dt, game.run.car, view.click);
     ui.hud(dt); drift += dt;
     view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack); if (driving) mark();
   };

@@ -3,9 +3,12 @@ import { JOINT } from '../../sim/car';
 /**
  * Kinds 20–39: tarmac, markings, signs. See generic.ts for the rules.
  * ASPHALT draws its own lines, so nothing lies on top to flicker: uv = (metres from the strip's line, s), glow = which line (LINE in world/road/lines.ts),
- * seed = place / 10. The rest use uv = (s, metres round the profile); SIGN and DECAL take uv from the atlas in world/signs.ts.
+ * seed = place / 10, cell = 128 x how the road's width compares with its usual one (roadAt). The rest use uv = (s, metres round the profile); SIGN and DECAL take uv from the atlas in world/signs.ts.
  */
 export const SURF_ROAD = /* glsl */ `
+uniform vec3 uRoute;
+/** A point of the tarmac for the pattern in it: metres along the whole night and metres across, the same whichever road lays it. (vRoad is for the lamps: it begins again with every leg and is squeezed where the road is wide.) */
+vec2 roadAt() { float k = vInfo.w < 0.1 ? 1.0 : vInfo.w * 1.9921875; return vec2(vUv2.y + uRoute.x, vRoad.y / k + uRoute.y); }
 /** How much of a pixel a bar of half-width hw covers; never thinner than a brush hair, so far lines stay whole. */
 float roadBar(float x, float hw) { float f = max(fwidth(x), 1e-4); hw = max(hw, f * 0.42); return clamp((min(x + f * 0.5, hw) - max(x - f * 0.5, -hw)) / f, 0.0, 1.0); }
 /** The same for dashes: 'on' metres of paint every 'gap' metres. At speed their ends smear. */
@@ -17,7 +20,7 @@ float roadRetro() { vec3 to = vWorld - uBeamAt; float r = length(to); return smo
 vec2 roadGlaze(float v, float e, float crisp) { float w = max(fwidth(v), mix(0.13, 0.006, crisp)), in_ = smoothstep(e - w, e + w, v); return vec2(in_, in_ * exp(-max(0.0, v - e) * 55.0) * crisp); }
 
 void roadTarmac(inout Surf s) {
-  float x = vUv2.x, S = vUv2.y, d = vRoad.y; int line = int(vInfo.x * 255.0 / 16.0 + 0.5), place = int(vInfo.y * 10.0 + 0.5);
+  vec2 at = roadAt(); float x = vUv2.x, S = at.x, d = at.y, ends = smoothstep(2.0, 26.0, vUv2.y) * smoothstep(2.0, 26.0, uRoute.z - vUv2.y); /* 0 where it meets another road: what only this place's road has isn't there yet */ int line = int(vInfo.x * 255.0 / 16.0 + 0.5), place = int(vInfo.y * 10.0 + 0.5);
   s.glow = vec3(0.0);
   float far = smoothstep(60.0, 260.0, vDist);
   // Two flat glazes laid the length of the road over the bare tone, each left to dry before the next: a dark line where the water stopped, nothing inside.
@@ -34,20 +37,20 @@ void roadTarmac(inout Surf s) {
   if (line == 6 || line == 7) { track = 0.0; oil = 0.0; }
   track *= 0.65 + 0.5 * streak; c *= 1.0 - 0.1 * track - 0.08 * oil;
   // Patches: a darker new square, sealed at the edge, now and then.
-  vec2 cell = vec2(floor(S / 19.0), floor(d / 3.5 + 0.5)); float h = hash(cell + 7.0 + vInfo.y * 90.0), old = place == 2 ? 0.3 : 0.17;
+  vec2 cell = vec2(floor(S / 19.0), floor(d / 3.5 + 0.5)); float h = hash(cell + 7.0), old = place == 2 ? mix(0.17, 0.3, ends) : 0.17;
   if (h < old) {
     float a = 19.0 * hash(cell + 3.1) * 0.5, l = 3.0 + 8.0 * hash(cell + 9.7), t = S - cell.x * 19.0 - a, e = d - cell.y * 3.5, w = 0.8 + 0.8 * hash(cell + 1.3); e += vnoise(vec2(S * 0.9, cell.y)) * 0.08;
     float in1 = step(0.0, t) * step(t, l) * step(abs(e), w), rim = in1 * (1.0 - step(0.12, t) * step(t, l - 0.12) * step(abs(e), w - 0.06));
     c = mix(c, c * (h < old * 0.6 ? vec3(0.8, 0.82, 0.9) : vec3(1.12, 1.1, 1.06)), in1 * (0.85 - 0.6 * far) * (1.0 - 0.6 * min(1.0, uRush))); c = mix(c, c * 0.72, rim * (1.0 - far) * (1.0 - min(1.0, uRush)));
   }
   // Cracks on the old mountain road, sealed with tar.
-  if (place == 2) { float k = abs(vnoise(vec2(S * 0.35, d * 0.9)) - 0.5); c *= 1.0 - 0.3 * smoothstep(0.5, 0.66, vnoise(vec2(S * 0.03, d * 0.1 + 9.0))) * (1.0 - smoothstep(0.006, 0.02 + fwidth(k), k)) * (1.0 - far); }
+  if (place == 2) { float k = abs(vnoise(vec2(S * 0.35, d * 0.9)) - 0.5); c *= 1.0 - 0.3 * smoothstep(0.5, 0.66, vnoise(vec2(S * 0.03, d * 0.1 + 9.0))) * (1.0 - smoothstep(0.006, 0.02 + fwidth(k), k)) * (1.0 - far) * ends; }
   // Bridge joints: a comb of steel in a pale strip, where you feel and hear them. At speed they are too quick to see, and a dark bar flashing across the picture is only a blink.
-  if (place < 2 && uTunnel < 0.5) { float gap = place == 0 ? ${JOINT.bayshore.toFixed(1)} : ${JOINT.inner.toFixed(1)}, t = mod(S + 3.0, gap) - 3.0, f = (1.0 - smoothstep(80.0, 240.0, vDist)) * (1.0 - min(1.0, 0.9 * uRush));
+  if (place < 2 && uTunnel < 0.5) { float gap = place == 0 ? ${JOINT.bayshore.toFixed(1)} : ${JOINT.inner.toFixed(1)}, t = mod(vUv2.y + 3.0, gap) - 3.0, f = step(1.0, ends * 1000.0) * (1.0 - smoothstep(80.0, 240.0, vDist)) * (1.0 - min(1.0, 0.9 * uRush));
     c = mix(c, c * 1.35 + 0.01, roadBar(t, 0.42) * f); c = mix(c, c * 0.25, roadBar(t, 0.07) * f); c = mix(c, c * 0.5, roadBar(t, 0.16) * step(0.5, fract(d * 5.0)) * f * (1.0 - far)); }
   float wetness = uWet * (1.0 - uTunnel * 0.75);
   // Puddles lie in the ruts and along the kerb.
-  float low = fbm(vec2(S * 0.045, d * 0.42 + 11.0)) + track * 0.16 + smoothstep(1.2, 0.4, uHalf - abs(d)) * 0.16;
+  float low = fbm(vec2(S * 0.045, d * 0.42 + 11.0)) + track * 0.16 + smoothstep(1.2, 0.4, uHalf - abs(vRoad.y)) * 0.16;
   float pool = smoothstep(mix(0.86, 0.38, wetness), mix(0.92, 0.6, wetness), low) * step(0.01, wetness);
   c *= 1.0 - 0.38 * wetness * (0.55 + 0.45 * pool);
   s.gloss = clamp(wetness * (0.42 + 0.2 * streak) + pool * 0.6, 0.0, 1.0);
@@ -62,7 +65,7 @@ void roadTarmac(inout Surf s) {
   else if (line == 8) white = roadBar(x, 0.13);
   else if (line == 7) { white = roadDash(S - abs(x) * 1.6, 7.0, 1.6) * 0.95; c = mix(c, vec3(0.42, 0.1, 0.075) * (0.75 + 0.5 * streak), 0.8 * wear7); } // a lane that has closed: red tarmac, hatched the way you should move over
   if (place > 1 && line == 1) { // a covered gutter against the wall
-    float g = ax - 0.95; if (x * sign(d) > 0.0 && g > 0.0) { c = mix(c, vec3(0.2, 0.2, 0.21), 0.55); c *= 1.0 - 0.6 * roadBar(g, 0.04) - 0.55 * roadBar(mod(S, 2.0) - 0.05, 0.05) * (1.0 - far); }
+    float g = ax - 0.95; if (x * sign(vRoad.y) > 0.0 && g > 0.0) { c = mix(c, vec3(0.2, 0.2, 0.21), 0.55 * ends); c *= 1.0 - ends * (0.6 * roadBar(g, 0.04) + 0.55 * roadBar(mod(S, 2.0) - 0.05, 0.05) * (1.0 - far)); }
   }
   vec3 paint = mix(vec3(0.8, 0.8, 0.77), vec3(0.95, 0.46, 0.08), step(0.001, amber)); float on = max(white, amber) * wear;
   s.color = mix(c, paint, on); s.gloss *= 1.0 - 0.55 * on; s.glow = paint * on * roadRetro() * 0.16;

@@ -7,6 +7,7 @@ import { glassMaterial } from './glass';
 import { findLamps, lampOn } from './lamps';
 import { assemble, geometry, info, type Piece } from './load';
 import { PEOPLE, styleOf } from './looks';
+import { Livery } from './liveries';
 import { Scarf } from './scarf';
 import { Signature } from './signature';
 
@@ -27,16 +28,17 @@ export class Hero implements CarModel {
   readonly points: CarModel['points'];
   private body = new THREE.Group(); scoot = false;
   get inside(): THREE.Object3D { return this.body; } get shelf(): readonly number[] | undefined { return this.i.cat?.[1]; } get tall(): number { return this.i.size[1]!; }
+  hop = 1; blink = 0;
   thump(power: number): void { this.pitchV -= power; }
   private mat = celMaterial(); private wmat = celMaterial(true); private gmat = glassMaterial(); private smat = shadowMaterial();
   private bones = Array.from({ length: Bone.Count }, () => new THREE.Matrix4()); private slow: THREE.InstancedMesh; private fast: THREE.InstancedMesh; private at: THREE.InstancedBufferAttribute;
   private i; private made: THREE.BufferGeometry[] = [];
   private pitch = 0; private pitchV = 0; private roll = 0; private rollV = 0; private spin = 0; private lift = 1; private steer = 0; private t = 0;
-  private puss: Cat | null = null; private sign: Signature | null = null; private scarf: Scarf | null = null; private lens: [Float64Array, Float64Array]; private low = 0; private best = 60; private dice = false; private bash = new THREE.Vector4(); private hang = 0; private hangV = 0; private sag = 0; private hurt = 0;
+  private puss: Cat | null = null; private sign: Signature | null = null; private scarf: Scarf | null = null; private art: Livery | null = null; private lens: [Float64Array, Float64Array]; private low = 0; private best = 60; private dice = false; private bash = new THREE.Vector4(); private hang = 0; private hangV = 0; private sag = 0; private hurt = 0;
   private lean = 0; private yaw = 0; private nod = 0; private look = 0; private glance = 5; private swingX = 0; private swingZ = 0; private swingXV = 0; private swingZV = 0; private hairX = 0; private hairZ = 0;
 
   constructor(look: CarLook) {
-    const st = styleOf(look.who, look.id), l = { ...st.look, ...look, parts: [...(st.look.parts ?? []), ...(look.parts ?? [])] }, i = this.i = info(st.body)!;
+    const its = styleOf(look.who, look.id), st = info(its.body) ? its : { ...its, body: 'hachi' }, l = { ...st.look, ...look, parts: [...(look.livery ? [] : st.look.parts ?? []), ...(look.parts ?? [])] }, i = this.i = info(st.body)!;
     const col = { ...st.colours, paint: l.paint, paint2: l.paint2 ?? l.paint, ...(l.rims && { rim: l.rims, rim2: l.rims, gold: l.rims, paint2w: l.rims }), ...(l.stripe && { stripe: l.stripe }) };
     if (l.parts.includes('cut')) this.low = -0.028; // cut springs
     const own = (g: THREE.BufferGeometry): THREE.BufferGeometry => { this.made.push(g); return g; };
@@ -49,6 +51,7 @@ export class Hero implements CarModel {
     this.mat.defines.LIMBS = mine ? Bone.Count : Bone.Cat; this.mat.uniforms.uBones = { value: this.bones }; this.mat.uniforms.uBash = { value: this.bash.set(-i.size[0] / 2 - (i.lantern ? 0.17 : 0), i.tail[1]! - 0.06, i.tail[2]! + 0.02, 0) };
     const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who], ...(parts.includes('gloves') && { hand: [0.88, 0.88, 0.85] as const }) } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid); this.lens = findLamps(solid.geometry, this.bash); if (parts.includes('scarf') && i.scarf) { this.scarf = new Scarf(this.mat, i.scarf, solid.geometry); this.body.add(this.scarf.mesh); }
     const glass = new THREE.Mesh(own(geometry(st.body, ['glass'], col)), this.gmat); glass.renderOrder = 5; this.body.add(glass);
+    if (l.livery) { this.art = new Livery(l.livery, i, solid.geometry, glass.geometry, l.paint ?? [0.8, 0.8, 0.8]); this.mat.defines.ART = 1; Object.assign(this.mat.uniforms, this.art.uniforms); }
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(16), 4);
     const paint = new THREE.InstancedBufferAttribute(new Float32Array(16).fill(-1), 4); this.wmat.defines.WHEEL = 1;
     const wheels = (n: string): THREE.InstancedMesh => { const g = own(geometry(st.body, [n], col)); g.setAttribute('iAt', this.at); g.setAttribute('iPaint', paint); const m = new THREE.InstancedMesh(g, this.wmat, 4); m.frustumCulled = false; this.root.add(m); return m; };
@@ -121,14 +124,14 @@ export class Hero implements CarModel {
     const px = clamp(-c.ax * 0.07, 0.6), pz = clamp(-c.ay * 0.075, 0.75) - this.roll;
     this.swingXV += ((px - this.swingX) * 52 - this.swingXV * 1.7 + Math.sin(this.t * 6.1) * buzz * 900) * h; this.swingX += this.swingXV * h; this.swingZV += ((pz - this.swingZ) * 52 - this.swingZV * 1.7 + Math.sin(this.t * 4.7) * buzz * 900) * h; this.swingZ += this.swingZV * h;
     this.hairX += (clamp(px * 0.3, 0.12) - this.hairX) * ease(4); this.hairZ += (pz * 0.5 - this.look * 0.2 - this.hairZ) * ease(4);
-    const u = this.mat.uniforms; u.uAt.value.set(c.s, c.d, 0); u.uBrake.value = c.braking ? this.power : 0; u.uLights.value = (c.flash > 0 ? 2 : 1) * this.power;
+    const u = this.mat.uniforms; u.uAt.value.set(c.s, c.d, 0); u.uBrake.value = c.braking ? this.power : 0; u.uLights.value = (c.flash > 0 ? 2 : 1) * this.power; u.uBlink.value = this.blink;
     this.best = Math.max(this.best, c.body); const hurt = this.hurt = u.uHurt.value = Math.max(0, Math.min(1, 1 - c.body / (c.stats?.bodyMax ?? this.best)));
     const down = hurt < STEP.hanging ? 0 : hurt < STEP.sagging ? 0.1 : 0.15; if (first) this.hang = down; this.hangV += ((down - this.hang) * 70 - this.hangV * 4 + (down ? buzz * 260 * Math.sin(this.t * 13.7) - c.ay * 0.05 : 0)) * h; this.hang = Math.max(0, this.hang + this.hangV * h);
-    this.sag += ((hurt < STEP.sagging ? 0 : 1) - this.sag) * (first ? 1 : ease(3)); this.pose(hurt); this.scarf?.update(c, dt, this.roll); this.puss?.pose(this.cat, dt, c.ax, c.ay, this.scoot);
+    this.sag += ((hurt < STEP.sagging ? 0 : 1) - this.sag) * (first ? 1 : ease(3)); this.pose(hurt); this.scarf?.update(c, dt, this.roll); this.puss?.pose(this.cat, dt, c.ax, c.ay, this.scoot, this.hop);
     this.gmat.uniforms.uAt.value.copy(u.uAt.value); this.sign?.update(this.root.position.distanceTo(shared.uBeamAt.value), c.braking ? 1 : 0);
     for (let n = 0; n < 4; n++) this.at.setXYZW(n, c.s, c.d, 0, 0); this.at.needsUpdate = true; this.body.updateWorldMatrix(true, false); // whatever asks where its lamps and pipes are gets this frame's answer, not the last one's
   }
   lamp(side: 0 | 1, out: THREE.Vector3): number { lampOn(this.lens[side], this.bash.w, out).applyMatrix4(this.body.matrixWorld); return side || this.hurt < STEP.hanging ? 1 : this.hurt < STEP.open ? 0.5 : 0; }
   spot(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 { return out.copy(p).applyMatrix4(this.body.matrixWorld); }
-  dispose(): void { this.sign?.dispose(); this.scarf?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
+  dispose(): void { this.art?.dispose(); this.sign?.dispose(); this.scarf?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
 }

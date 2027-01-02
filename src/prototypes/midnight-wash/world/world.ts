@@ -27,6 +27,8 @@ const BEHIND = 130;
 const HOLD = 160;
 /** Milliseconds a frame may spend building. */
 const SLICE = 3;
+/** About half a night's metres: the tarmac's pattern is counted from there, where a phone's numbers are finest. */
+const MIDWAY = 16000;
 /** `gone`: when it began to sink back into the paper; Infinity while it's wanted. */
 interface Built { key: string; leg: Leg; from: number; root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; /** Posts and boards a car can send flying. */ loose: Standing | null; dispose(): void }
 interface Job { key: string; ctx: ChunkCtx; steps: (() => void)[]; origin: THREE.Vector3; inside: Mesher; fresh: boolean; geos: THREE.BufferGeometry[] }
@@ -157,18 +159,18 @@ export class World {
     const root = new THREE.Group(), leg = ctx.leg, born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
-    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, leg, from: ctx.from, root, hulls, place: leg.spec.place, gone: Infinity, loose, dispose: () => { for (const g of geos) g.dispose(); } };
+    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, route: new THREE.Vector3(), haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, leg, from: ctx.from, root, hulls, place: leg.spec.place, gone: Infinity, loose, dispose: () => { for (const g of geos) g.dispose(); } };
     const own = (mesh: THREE.Mesh, tunnel: number, mirrored: number): void => {
       mesh.onBeforeRender = (_r, _s, _c, geo, material) => {
         geo.setDrawRange(0, shared.uMirror.value > 1.5 ? mirrored : Infinity);
-        was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value; was.end = shared.uLampEnd.value; was.on = shared.uLampOn.value; shared.uLampOn.value = 1;
+        was.lamps.copy(shared.uLamps.value); was.half = shared.uHalf.value; was.tunnel = shared.uTunnel.value; was.end = shared.uLampEnd.value; was.on = shared.uLampOn.value; shared.uLampOn.value = 1; was.route.copy(shared.uRoute.value); shared.uRoute.value.set(leg.start - MIDWAY, leg.shift, leg.length);
         shared.uLamps.value.copy(lamps); shared.uHalf.value = leg.half; shared.uTunnel.value = tunnel; shared.uLampEnd.value = tunnel ? 1e9 : last; this.shore.set(leg, this.lastLeg); shared.uBorn.value = clamp((shared.uTime.value - born) / BLOOM, 0, 1) * (1 - clamp((shared.uTime.value - me.gone) / FADE, 0, 1));
         // A place you haven't reached yet sinks into the far backdrop of the one you're in, and clears as its own air takes over.
         const far = this.at ? 1 - this.at[leg.spec.place] : 0, d = shared.uHazeDensity, h = shared.uHaze.value; was.density = d.value; was.haze.copy(h);
         d.value *= 1 + 1.7 * far; h.lerp(shared.uFar.value, 0.3 * far);
         (material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
       };
-      mesh.onAfterRender = () => { shared.uSink.value.set(1e9, 1, 0, -1e9); shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
+      mesh.onAfterRender = () => { shared.uSink.value.set(1e9, 1, 0, -1e9); shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uRoute.value.copy(was.route); shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
     meshes.forEach((m, i) => { own(m, m.name === 'inside' ? 1 : 0, mirrored[i]!); root.add(m); });
     if (loose) { const m = new THREE.Mesh(loose.geo, this.paint); m.frustumCulled = false; own(m, 0, Infinity); root.add(m); }

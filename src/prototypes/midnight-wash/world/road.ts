@@ -1,7 +1,7 @@
 import type { Mesher } from '../paint/mesher';
 import { K } from '../paint/mesher';
 import type { ChunkCtx } from './chunk';
-import { deck, edge, PAINT, TARMAC } from './road/edges';
+import { deck, edge, PAINT, tarmacAt } from './road/edges';
 import { join, nose, wedge } from './road/fork';
 import { furniture } from './road/gantry';
 import { isle } from './road/isle';
@@ -16,6 +16,8 @@ import { guardChanges } from './road/guards';
 /** Metres between cross-sections. */
 const STEP = { bayshore: 8, inner: 5, touge: 4, coast: 5 } as const;
 const STYLE = { bayshore: 0, inner: 0.1, touge: 0.2, coast: 0.3 } as const;
+/** How much wider the road is here than the lamps think (Cut.k), for the tarmac's pattern: 128 = not at all. See roadAt() in paint/surfaces/road.ts. */
+const wide = (k: number): number => Math.min(255, Math.round(k * 128));
 
 /**
  * Tarmac, barriers, lamps, tunnels, signs, forks: everything the road brings with it, as separate jobs so a slow machine can spread them over frames.
@@ -32,12 +34,13 @@ export function roadJobs(c: ChunkCtx, inside: Mesher): (() => void | Generator<v
         for (let i = 0; i + 1 < p.list.length; i++) {
           if (i % 10 === 9) yield;
           const q = p.list[i]!, r = p.list[i + 1]!, mid = (q.s + r.s) / 2;
+          const color = tarmacAt(leg, q.s), next = tarmacAt(leg, r.s);
           const curvy = leg.spec.twoWay && [-45, 0, 45].some((o) => Math.abs(leg.at(mid + o).curv) > 1 / 260);
           const A = strips(leg, q.s, q.half, mid, curvy), B = strips(leg, r.s, r.half, mid, curvy);
           for (let k = 0; k < A.length; k++) {
             const u = A[k]!, v = B[k]!; if (u.d1 - u.d0 < 1e-4 && v.d1 - v.d0 < 1e-4) continue;
-            m.use({ color: TARMAC[place], kind: K.ASPHALT, glow: (u.t * 16) / 255, seed: STYLE[place] });
-            patch(m, q, r, u.d0, 0, u.d1, 0, v.d0, 0, v.d1, 0, u.d0 - u.d, u.d1 - u.d, false, v.d0 - v.d, v.d1 - v.d);
+            const here = { color, kind: K.ASPHALT, glow: (u.t * 16) / 255, seed: STYLE[place], cell: wide(q.k) }, there = q.k === r.k && color === next ? here : { ...here, color: next, cell: wide(r.k) };
+            patch(m.use(here), q, r, u.d0, 0, u.d1, 0, v.d0, 0, v.d1, 0, u.d0 - u.d, u.d1 - u.d, false, v.d0 - v.d, v.d1 - v.d, there, here);
           }
         }
       }

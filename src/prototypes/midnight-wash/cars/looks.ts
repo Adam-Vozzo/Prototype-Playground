@@ -13,13 +13,29 @@ export const STYLES: Record<string, Style> = {
   raijin: { body: 'raijin', look: { paint: [0.2, 0.1, 0.46], parts: ['cage'] } },
   hako: { body: 'hako', look: { paint: [0.16, 0.42, 0.36], paint2: [0.86, 0.82, 0.68], parts: ['soba'] }, colours: { letter: [0.88, 0.82, 0.62] } },
 
-  // Out of the mystery box.
+  // Out of the mystery box. Bodies marked STAND-IN borrow another car's until their own is built (scripts/midnight-wash/cars).
   tsubame: { body: 'tsubame', look: { paint: [0.3, 0.34, 0.4], rims: [0.1, 0.1, 0.12] } },
   tatsu: { body: 'tatsu', look: { paint: [0.84, 0.29, 0.03] } },
   arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },
   oni: { body: 'oni', look: { paint: [0.43, 0.46, 0.49] } },
   mame: { body: 'mame', look: { paint: [0.61, 0.011, 0.008] } },
   tento: { body: 'tento', look: { paint: [0.65, 0.015, 0.006] } },
+  nagare: { body: 'suisei', look: {} }, // STAND-IN
+  kage: { body: 'kitsune', look: {} }, // STAND-IN
+  akuma: { body: 'raijin', look: {} }, // STAND-IN
+  kujira: { body: 'raijin', look: {} }, // STAND-IN
+  kirin: { body: 'hachi', look: {} }, // STAND-IN
+  hayate: { body: 'hachi', look: {} }, // STAND-IN
+  hien: { body: 'hachi', look: {} }, // STAND-IN
+  yoake: { body: 'shiro', look: {} }, // STAND-IN
+  kurotori: { body: 'shiro', look: {} }, // STAND-IN
+  tsuru: { body: 'kitsune', look: {} }, // STAND-IN
+  hoshi: { body: 'kitsune', look: {} }, // STAND-IN
+  bakuon: { body: 'kaku', look: {} }, // STAND-IN
+  kuma: { body: 'hako', look: {} }, // STAND-IN
+  daikoku: { body: 'hako', look: {} }, // STAND-IN
+  nezumi: { body: 'hachi', look: {} }, // STAND-IN
+  momo: { body: 'suisei', look: {} }, // STAND-IN
 
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
   ogawa: { body: 'kaku', look: { stripe: [0.5, 0.12, 0.08] }, colours: { rim: [0.5, 0.48, 0.42] } },

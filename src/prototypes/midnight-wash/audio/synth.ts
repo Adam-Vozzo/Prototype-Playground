@@ -227,6 +227,21 @@ const passby: Make = (take, rng) => {
 };
 /** A heavy door, from the far side of it. */
 const thud: Make = (_t, rng) => one(filter(thumps(rng, 0.5, 54, [[104, 1, 0.09], [167, 0.6, 0.06], [262, 0.25, 0.03]], 0.6, 480), 700), 0.8);
+/** The mystery box. A cord's knot flicking over a wooden peg. */
+const peg: Make = (take, rng) => { const f = [880, 960, 820, 1010][take % 4]! * rng.range(0.98, 1.02); return one(mix([ring(0.1, 1, [[f, 1, 0.014], [f * 1.62, 0.45, 0.009], [f * 2.7, 0.2, 0.005], [f * 0.44, 0.5, 0.018]], 0.0005), 1], [filter(fill(0.02, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 380)), 2600), 0.3]), 0.7); };
+/** Hardwood clappers, struck once: what a theatre goes quiet for. */
+const clappers: Make = (_t, rng) => { const f = 1130 * rng.range(0.99, 1.01), dry = mix([ring(0.5, 1, [[f, 1, 0.05], [f * 1.34, 0.6, 0.04], [f * 2.1, 0.4, 0.024], [f * 0.5, 0.35, 0.05]], 0.0004), 1], [filter(fill(0.03, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 260)), 3200), 0.5]); return one(mix([dry, 1], [filter(dry, 1900), 0.28, 0.052], [filter(dry, 1300), 0.16, 0.097], [filter(dry, 900), 0.1, 0.151]), 0.85); };
+/** A big drum in a wooden hall. Takes: 0 the middle of the skin, 1 softer and lower. */
+const taiko: Make = (take, rng) => { const f = take % 2 ? 54 : 61, fall = take % 2 ? 3.6 : 3; return one(squash(mix([fill(1.5, (t) => (Math.sin(TAU * (f * t + 2.1 * (1 - Math.exp(-t * 22)))) + 0.34 * Math.sin(TAU * f * 1.59 * t) * Math.exp(-t * 5) + 0.2 * Math.sin(TAU * f * 2.3 * t) * Math.exp(-t * 9)) * Math.exp(-t * fall) * Math.min(1, t / 0.002)), 1], [filter(fill(0.09, (t) => (rng.next() * 2 - 1) * Math.exp(-t * 60)), take % 2 ? 700 : 1500), take % 2 ? 0.4 : 0.9], [ring(0.3, 1, [[172, 0.5, 0.05], [263, 0.3, 0.035]]), 0.7]), take % 2 ? 1.1 : 1.7), 0.9); };
+/** Rope taking a weight: fibres letting go of each other, faster as it tightens. */
+const creak: Make = (_t, rng) => { const b = buf(0.55); let at = 0.01; while (at < 0.5) { const o = Math.floor(at * RATE), f = rng.range(420, 980), g = rng.range(0.4, 1) * Math.sin((at / 0.52) * Math.PI), d = rng.range(60, 170); for (let i = 0; i + o < b.length && i < d * 6; i++) b[o + i]! += Math.sin((TAU * f * i) / RATE) * Math.exp(-i / d) * g; at += 0.03 * (1 - at) * rng.range(0.5, 1.3); } return one(filter(b, 2400), 0.6); };
+/** A steel shutter. Takes: 0 comes down and meets the ground, 1 goes up as if somebody had let go of a spring. */
+const shutter: Make = (take, rng) => {
+  const up = take % 2 === 1, roll = up ? 0.42 : 0.26, secs = up ? 0.9 : 1.1, side = (): Wave => {
+    const b = buf(secs); let at = 0.002; while (at < roll) { const o = Math.floor(at * RATE), q = at / roll, g = (up ? 1 - 0.6 * q : 0.35 + 0.65 * q) * rng.range(0.5, 1); for (const [f, a, d] of [[310, 1, 240], [742, 0.7, 150], [1630, 0.35, 90]] as const) { const w = f * rng.range(0.9, 1.1); for (let i = 0; i + o < b.length && i < d * 5; i++) b[o + i]! += Math.sin((TAU * w * i) / RATE) * Math.exp(-i / d) * a * g; } at += up ? 0.021 - 0.01 * q : 0.024 - 0.011 * q; }
+    return mix([level([b], 1)[0]!, up ? 0.9 : 0.5], [thumps(rng, 0.8, 58, [[118, 1, 0.16], [187, 0.8, 0.12], [296, 0.6, 0.09], [528, 0.35, 0.06]], 1.1, 1900), up ? 0.35 : 1, up ? roll : roll]);
+  }; return pair(filter(squash(side(), 1.3), 5200), filter(squash(side(), 1.3), 5200), 0.85);
+};
 const scrape: Make = (_t, rng) => { const side = (): Wave => { const n = white(2.4, rng), g = filter(white(2.4, rng), 26); const rough = mix([filter(n, 620, 2.2, 1), 1], [filter(n, 1430, 4, 1), 0.7], [filter(n, 260, 1.5, 1), 0.9]); for (let i = 0; i < rough.length; i++) rough[i]! *= 0.45 + Math.min(1.2, Math.abs(g[i]!) * 14); return rough; }; return round(level([side(), side()], 0.7), 0.5, 2.35, 0.3); };
 /** Past the mirror: a breath of air. Higher takes are used further along a chain. */
 const swish: Make = (_t, rng) => one(filter(filter(fill(0.42, (t) => (rng.next() * 2 - 1) * Math.exp(-(((t - 0.13) / (t < 0.13 ? 0.045 : 0.085)) ** 2))), (t) => 700 + 1500 * Math.exp(-(((t - 0.13) / 0.09) ** 2)), 1.7, 1), 4800), 0.7);
@@ -289,6 +304,7 @@ const LIST = {
   hat: shot(hat(62, 0.09)), open: shot(hat(11, 0.36)), ride: shot(ride), crash: shot(crash), shaker: shot(shaker), tamb: shot(tamb), brush: shot(brush), tom: shot(tom), riser: shot(riser),
   smash: shot(smash), glass: shot(glass), tink: shot(tink), passby: shot(passby), thud: shot(thud), hit: shot(hit), wall: shot(wall), scrape: shot(scrape), swish: shot(swish), joint: shot(joint), boom: shot(boom), blow: shot(blow), steam: shot(steam), chime: note(chime, 5, 0, 0.3), alarm: note(alarm, 5, 0, 0.02),
   horn: shot(horn(415, 523, 2400)), hornkei: shot(horn(494, 587, 2800, 0.6)), horntruck: shot(horn(277, 349, 1700, 1.3)),
+  peg: shot(peg), clappers: shot(clappers), taiko: shot(taiko), creak: shot(creak), shutter: shot(shutter),
   pen: shot(pen), stamp: shot(stamp), slide: shot(slidePaper), page: shot(page), cassette: shot(cassette), deny: shot(deny),
   roar: shot(roar), hiss: shot(hissy), rain: shot(rain), waves: shot(waves), night: shot(night), birds: shot(birds), hum: shot(hum), tape: shot(tape), train: shot(train), squeal: shot(squeal), siren: shot(siren),
 } satisfies Record<string, Instrument>;

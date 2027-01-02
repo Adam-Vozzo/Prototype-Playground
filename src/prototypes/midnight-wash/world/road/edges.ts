@@ -1,6 +1,6 @@
-import { hash } from '../../core/rng';
+import { hash, lerp, smooth } from '../../core/rng';
 import type { Rgb } from '../../core/types';
-import type { Leg } from '../../core/leg';
+import { JOIN_RUN, type Leg } from '../../core/leg';
 import { K, type Brush, type Mesher } from '../../paint/mesher';
 import type { ChunkCtx } from '../chunk';
 import { cap, cut, patch, post, put, sweep, type Cut, type Profile } from './kit';
@@ -15,6 +15,8 @@ export const PAINT = {
   amber: { color: [1, 0.5, 0.08] as Rgb, kind: K.REFLECT }, red: { color: [1, 0.12, 0.08] as Rgb, kind: K.REFLECT }, bright: { color: [0.95, 0.95, 0.9] as Rgb, kind: K.REFLECT },
 } satisfies Record<string, Brush>;
 export const TARMAC: Record<Leg['spec']['place'], Rgb> = { bayshore: [0.225, 0.23, 0.3], inner: [0.19, 0.19, 0.25], touge: [0.21, 0.2, 0.225], coast: [0.235, 0.235, 0.275] };
+/** The tarmac at s of a leg: a road takes over the last one's and comes to its own over its first stretch, so no line lies across it where they meet. */
+export const tarmacAt = (leg: Leg, s: number): Rgb => { const own = TARMAC[leg.spec.place], was = leg.from ? TARMAC[leg.from.spec.place] : own, k = smooth(0, JOIN_RUN, s); return k >= 1 || was === own ? own : [lerp(was[0], own[0], k), lerp(was[1], own[1], k), lerp(was[2], own[2], k)]; };
 
 const KERB: Profile = [[0, 0], [0, 0.34], [0.07, 0.42], [0.42, 0.42], [0.95, 0.34], [0.95, -1.5]];
 const MEDIAN: Profile = [[0, 0], [0, 0.08], [0.17, 0.32], [0.25, 0.86], [0.5, 0.86], [0.58, 0.32], [0.75, 0.08], [0.75, 0]];

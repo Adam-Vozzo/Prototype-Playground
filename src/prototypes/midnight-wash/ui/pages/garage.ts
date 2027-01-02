@@ -1,7 +1,8 @@
-import { ArrowLeft, CarFront, Check, ChevronRight, Lock, Moon, Sunrise, Trophy, Undo2, Users, Wrench } from 'lucide';
+import { ArrowLeft, CarFront, Check, ChevronRight, Gift, Lock, Moon, Sunrise, Trophy, Undo2, Users, Wrench } from 'lucide';
 import { h } from '../../../../lib/dom';
 import { icon } from '../../../../lib/icon';
 import { change } from '../../run/change';
+import { boxCost, buySkin, canOpen, ownsSkin } from '../../run/charms';
 import { type Part, partById } from '../../run/parts';
 import { rivalById, RIVALS } from '../../run/rivals';
 import { clockText, Run } from '../../run/run';
@@ -12,8 +13,8 @@ import { card, heading, inked, offer, price, stat, tabs, type Tint } from '../ki
 import { fetchPaints, portrait, rivalPortrait } from '../portraits';
 import { dab } from '../sketch';
 import { changes, grade, spoken } from '../swap';
-import { partSketch } from '../things';
-import { cred, cue, type Desk, named, pips, start, sure, up } from './common';
+import { charmSketch, partSketch } from '../things';
+import { charms, cred, cue, type Desk, named, pips, start, sure, traits, up } from './common';
 
 type Tab = 'ups' | 'car' | 'people' | 'nights';
 let tab: Tab = 'ups';
@@ -24,29 +25,58 @@ export const openAt = (t: Tab): void => { tab = t; };
 export function garagePage(d: Desk, at?: Tab): HTMLElement {
   if (at) tab = at;
   const { game } = d, s = game.save, page = inked('mw-garage', []), sheet = page.querySelector<HTMLElement>('.mw-panel')!, aside = page.querySelector<HTMLElement>('.mw-rest')!;
-  let who = RIVALS.find((r) => (s.met[r.id]?.beaten ?? 0) > 0)?.id || '', peek = s.car, told = '';
+  let who = RIVALS.find((r) => (s.met[r.id]?.beaten ?? 0) > 0)?.id || '', peek = s.car, told = '', /** A graphic that isn't yours, on the car to look at. */ trying: number | null = null, along = -1;
   const draw = (focus = ''): void => {
-    const list = tabs<Tab>([['ups', 'Upgrades', Trophy], ['car', 'Car', CarFront], ['people', 'Rivals', Users], ['nights', 'Nights', Moon]], tab, (t) => { tab = t; d.click('page'); draw(`#mw-tab-${t}`); });
-    const top = focus.startsWith('[data-id') ? sheet.querySelector('.mw-scroll')?.scrollTop ?? 0 : 0; page.dataset.tab = tab;
-    sheet.replaceChildren(list, tab === 'ups' ? upsHead() : '', el('mw-scroll', tab === 'ups' ? upsTab() : tab === 'car' ? carTab() : tab === 'people' ? peopleTab() : nightsTab()), el('mw-foot', start(d, 'Start the night', { kind: 'go', auto: !focus }), button('Back', () => { d.click('back'); d.home(); }, { kind: 'bare', icon: ArrowLeft })));
-    sheet.querySelector('.mw-scroll')!.scrollTop = top; cue(sheet);
+    const list = tabs<Tab>([['ups', 'Upgrades', Trophy], ['car', 'Car', CarFront], ['people', 'Rivals', Users], ['nights', 'Nights', Moon]], tab, (t) => { tab = t; told = ''; if (trying !== null) { trying = null; d.look(); } d.click('page'); draw(`#mw-tab-${t}`); });
+    const old = sheet.querySelector('.mw-carpick'); if (old) along = old.scrollLeft; const top = page.dataset.tab === tab ? sheet.querySelector('.mw-scroll')?.scrollTop ?? 0 : 0; page.dataset.tab = tab;
+    sheet.replaceChildren(list, tab === 'ups' ? upsHead() : tab === 'car' ? carHead() : '', el('mw-scroll', tab === 'ups' ? upsTab() : tab === 'car' ? carTab() : tab === 'people' ? peopleTab() : nightsTab()), el('mw-foot', ...(tab === 'car' && trying !== null ? tryFoot() : [start(d, 'Start the night', { kind: 'go', auto: !focus }), button('Back', () => { d.click('back'); d.home(); }, { kind: 'bare', icon: ArrowLeft })])));
+    sheet.querySelector('.mw-scroll')!.scrollTop = top; cue(sheet); strip(); stand();
     aside.replaceChildren(...(tab === 'people' && who && beside() ? [leaf(who)] : []));
-    if (focus) sheet.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    if (focus) { const e = sheet.querySelector<HTMLElement>(focus); e?.focus({ preventScroll: true }); if (e?.dataset.p) e.scrollIntoView({ block: 'nearest' }); }
+  };
+  /** The row of cars stays where you left it, with the chosen one in sight, and a mouse wheel moves it. */
+  const strip = (): void => {
+    const box = sheet.querySelector<HTMLElement>('.mw-carpick'); if (!box) return; const e = box.querySelector<HTMLElement>('[aria-pressed=true]')!;
+    const edge = (): void => { box.classList.toggle('more-l', box.scrollLeft > 4); box.classList.toggle('more-r', box.scrollWidth - box.clientWidth - box.scrollLeft > 4); };
+    const fit = (): void => { if (along >= 0) box.scrollLeft = along; const l = e.offsetLeft - box.offsetLeft, r = l + e.offsetWidth; if (l - 20 < box.scrollLeft || r + 20 > box.scrollLeft + box.clientWidth) box.scrollLeft = l - (box.clientWidth - e.offsetWidth) / 2; edge(); };
+    if (page.isConnected) fit(); else requestAnimationFrame(fit); box.addEventListener('scroll', edge, { passive: true });
+    box.addEventListener('wheel', (v) => { if (Math.abs(v.deltaY) <= Math.abs(v.deltaX)) return; const was = box.scrollLeft; box.scrollLeft += v.deltaY; if (box.scrollLeft !== was) v.preventDefault(); }, { passive: false });
+  };
+  /** On this page your car comes closer, into the room the ink leaves. */
+  const stand = (): void => {
+    const H = d.hero; if (!H || page.inert) return; const go = (): void => { if (page.inert || !page.isConnected) return; if (tab !== 'car') { H.want = null; return; } const W = page.clientWidth, T = page.clientHeight, o = page.getBoundingClientRect(), r = sheet.getBoundingClientRect(); if (T > W) { const t = sheet.querySelector('.mw-tabs')!.getBoundingClientRect().top - o.top - 20; H.want = { x: 0.5, y: Math.max(0.1, (t * 0.56) / T), size: Math.min(0.8, (t * 1.5) / W) }; } else { const l = (r.right - o.left + 24) / W; H.want = { x: (1 + l) / 2, y: 0.57, size: Math.min(0.5, (1 - l) * 0.86) }; } };
+    if (page.isConnected) go(); else requestAnimationFrame(go);
+  };
+  /** What you've got for the box and the graphics, and the way to the box. */
+  const carHead = (): HTMLElement => {
+    const c = boxCost(s), b = button('Mystery car', () => { d.click('page'); d.box(); }, { kind: 'bare', icon: Gift }); b.classList.add('mw-boxway'); b.dataset.id = 'box';
+    if (c !== null) { const t = price(String(c), charmSketch(20), !canOpen(s)); b.append(t); b.setAttribute('aria-label', `Mystery car, ${c} charms`); } return el('mw-ups-head', charms(s.charms), h('p', { class: 'mw-live', role: 'status' }, told), b);
   };
   const carTab = (): HTMLElement => {
-    const g = carById(peek), mine = s.cars.includes(peek), paint = s.paint[peek] ?? 0;
+    const g = carById(peek), mine = s.cars.includes(peek), worn = s.paint[peek] ?? 0, on = trying ?? worn;
     const grade_ = gloveGrade(s), p = grade_ ? partById(s.glove) ?? null : null;
     // One card that says what's on the seat; it opens a page with everything you could take instead.
     const pick = offer({ id: 'pick', class: 'is-row mw-pick', tint: p ? p.slot : 'care', art: p ? partSketch(p.id, 56) : icon(grade_ ? Wrench : Lock, 24), name: p ? p.name : grade_ ? 'Choose one' : 'Buy this in Upgrades', by: p && grade(p), does: 'Starting part', foot: icon(ChevronRight, 22), label: `Starting part: ${p ? p.name : 'none'}`,
       onclick: () => { d.click('page'); if (grade_) { sheet.querySelector<HTMLElement>('[data-id=pick]')?.focus({ preventScroll: true }); d.open(startPartPage(d, peek, () => draw('[data-id=pick]'))); } else { tab = 'ups'; draw('[data-id=part]'); } } });
     if (mine) fetchPaints(peek);
-    return el('mw-cartab', el('mw-carpick', ...CARS.map((c) => {
+    // Yours first, in the order you might have got them; then the ones with a deed to do, then what's in the box.
+    const row = [...CARS].sort((x, y) => Number(s.cars.includes(y.id)) - Number(s.cars.includes(x.id)));
+    const wear = (i: number, again: string): void => { told = ''; if (ownsSkin(s, peek, i)) { trying = null; s.paint[peek] = i; game.keep(); d.look(); d.click('pick'); } else { trying = i; d.look(i); d.click('page'); } draw(again); };
+    const plain = g.paints.flatMap((q, i) => (q.livery ? [] : [h('button', { type: 'button', class: 'mw-dab', 'data-p': i, 'aria-pressed': String(i === on), onclick: () => wear(i, `[data-p="${i}"]`) }, dab(q.rgb, 36, i * 7 + 3), text('span', '', q.name))]));
+    const graphics = g.paints.flatMap((q, i) => { if (!q.livery) return []; const own = ownsSkin(s, peek, i);
+      return [h('button', { type: 'button', class: `mw-offer mw-skin${own ? ' is-own' : ''}`, 'data-p': i, 'aria-pressed': String(i === on), 'aria-label': `${q.name}, ${own ? 'yours' : `${q.charms} charms`}`, onclick: () => wear(i, `[data-p="${i}"]`) }, el('mw-card-art', portrait(peek, i, 104)), own ? el('mw-skin-own', icon(Check, 15)) : price(String(q.charms), charmSketch(18), (q.charms ?? 0) > s.charms), text('b', '', q.name))]; });
+    return el('mw-cartab', el('mw-carpick', ...row.map((c) => {
       const has = s.cars.includes(c.id);
-      return h('button', { type: 'button', class: `mw-offer mw-carbtn${has ? '' : ' is-locked'}`, 'data-car': c.id, 'aria-pressed': String(peek === c.id), 'aria-label': `${c.name}${has ? '' : ', locked'}`, onclick: () => { peek = c.id; if (has) { s.car = c.id; game.keep(); d.look(); } d.click('page'); draw(`[data-car=${c.id}]`); } }, el('mw-card-art', portrait(c.id, s.paint[c.id] ?? 0, 130, { shade: !has })), el('mw-carbtn-n', has ? null : icon(Lock, 13), text('b', '', c.name)));
-    })), el('mw-carname', heading(g.name), text('p', '', g.trait)),
-      mine ? el('mw-dabs-row', ...g.paints.map((p, i) => h('button', { type: 'button', class: 'mw-dab', 'data-p': i, 'aria-pressed': String(i === paint), onclick: () => { s.paint[peek] = i; game.keep(); d.look(); d.click('pick'); draw(`[data-p="${i}"]`); } }, dab(p.rgb, 36, i * 7 + 3), text('span', '', p.name))))
-        : el('mw-deed', icon(Lock, 20), text('b', '', g.deed), progress(g.id)),
-      mine && pick);
+      return h('button', { type: 'button', class: `mw-offer mw-carbtn${has ? '' : ' is-locked'}`, 'data-car': c.id, 'aria-pressed': String(peek === c.id), 'aria-label': `${c.name}${has ? '' : ', locked'}`, onclick: () => { peek = c.id; trying = null; told = ''; if (has) { s.car = c.id; game.keep(); } d.look(); d.click('page'); draw(`[data-car=${c.id}]`); } }, el('mw-card-art', portrait(c.id, s.paint[c.id] ?? 0, 130, { shade: !has })), el('mw-carbtn-n', has ? null : icon(c.box ? Gift : Lock, 13), text('b', '', c.name)));
+    })), el('mw-carname', el('mw-carname-n', text('h3', '', g.name), h('span', { lang: 'ja', 'aria-hidden': 'true' }, g.jp)), traits(g)),
+      ...(mine ? [el('mw-dabs-row', ...plain), graphics.length > 0 && el('mw-skins', ...graphics), pick]
+        : [el('mw-deed', icon(g.box ? Gift : Lock, 20), text('b', '', g.deed), g.box ? button('Open the box', () => { d.click('page'); d.box(); }, { kind: 'slip' }) : progress(g.id))]));
+  };
+  /** Trying on a graphic you don't have: buy it, or take it off. */
+  const tryFoot = (): (HTMLElement | false)[] => {
+    const k = carById(peek).paints[trying!]!, c = k.charms ?? 0, off = (): void => { const i = trying; trying = null; d.look(); d.click('back'); draw(`[data-p="${i}"]`); }, short = c > s.charms;
+    const buy_ = button(short ? `You need ${c - s.charms} more charms` : `Buy for ${c} charms`, () => { const i = trying!; if (!buySkin(s, peek, i)) { d.click('deny'); return; } trying = null; s.paint[peek] = i; game.keep(); d.look(); d.click('buy'); told = `${k.name} is yours`; draw(`[data-p="${i}"]`); sheet.querySelector(`[data-p="${i}"]`)?.classList.add('bought'); }, { kind: short ? 'bare' : 'go' });
+    if (short) buy_.setAttribute('aria-disabled', 'true'); else buy_.prepend(charmSketch(26)); return [buy_, button('Take it off', off, { kind: 'bare', icon: Undo2 })];
   };
   const progress = (id: string): HTMLElement | null => id === 'hako' ? named(pips(Math.min(3, s.delivered), 3), `${Math.min(3, s.delivered)} of 3`) : id === 'kitsune' ? el('mw-seals', ...['rin', 'ran'].map((x) => { const e = rivalSeal(rivalById(x), 30); if (!s.met[x]?.beaten) e.classList.add('is-met'); return e; })) : null;
   /** What you've got to spend, and the way back: nothing bought here is for ever. */
