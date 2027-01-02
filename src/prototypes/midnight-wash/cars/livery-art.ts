@@ -1,5 +1,5 @@
 import type { Fit } from './liveries';
-import { BRUSH, curve, type Pen, type Pt } from './pen';
+import { BRUSH, curve, disc, stroke, type Pen, type Pt } from './pen';
 
 /**
  * What's painted on the cars. Everything here is our own: no real maker, team, sponsor or character, and no rising sun.
@@ -47,23 +47,24 @@ const sakura: Design = (() => {
 
 /* ── Flames ── */
 /** A row of licks burning towards +x out of x = 0, between two heights. */
-function licks(y0: number, y1: number, lens: readonly number[], rise = 0): Pt[] {
-  const n = lens.length, h = (y1 - y0) / n, out: Pt[] = [[-0.5, y1 + 0.02]], bez = (a: Pt, b: Pt, c: Pt, d: Pt): void => { for (let i = 1; i <= 12; i++) { const t = i / 12, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; out.push([a[0] * k[0]! + b[0] * k[1]! + c[0] * k[2]! + d[0] * k[3]!, a[1] * k[0]! + b[1] * k[1]! + c[1] * k[2]! + d[1] * k[3]!]); } };
+function licks(y0: number, y1: number, lens: readonly number[], rise = 0, loose = false): Pt[] {
+  const n = lens.length, h = (y1 - y0) / n, out: Pt[] = loose ? [] : [[-0.5, y1 + 0.02]], bez = (a: Pt, b: Pt, c: Pt, d: Pt): void => { for (let i = 1; i <= 12; i++) { const t = i / 12, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; out.push([a[0] * k[0]! + b[0] * k[1]! + c[0] * k[2]! + d[0] * k[3]!, a[1] * k[0]! + b[1] * k[1]! + c[1] * k[2]! + d[1] * k[3]!]); } };
   let y = y1, x = 0; out.push([x, y]);
-  lens.forEach((L, i) => { const top = y, low = y1 - h * (i + 1), tip: Pt = [L, (top + low) / 2 + h * 0.42 + rise * L], bow = h * (i % 2 ? 0.7 : 0.42);
-    bez([x, top], [L * 0.34, top + bow], [L * 0.62, tip[1] - h * 0.66], tip);
-    const nx = i < n - 1 ? 0.1 * L : 0; bez(tip, [L * 0.6, tip[1] - h * 1.1], [nx + L * 0.26, low + h * 0.16], [nx, low + h * 0.1]);
-    if (i < n - 1) bez([nx, low + h * 0.1], [nx - h * 0.3, low + h * 0.08], [nx - h * 0.3, low - h * 0.12], [nx, low - h * 0.12]); y = low - h * 0.12; x = nx; });
-  out.push([-0.5, y]); return out;
+  // Each lick swells, pinches and turns up at its tip; between two of them the gap ends in a round drop, as a sign painter would do it.
+  lens.forEach((L, i) => { const top = y, low = y1 - h * (i + 1) + h * 0.14, tip: Pt = [L, (top + low) / 2 + h * (i % 2 ? 0.5 : 0.3) + rise * L];
+    bez([x, top], [x + L * 0.24, top + h * 0.34], [L * 0.52, tip[1] - h * 0.62], tip);
+    const last = i === n - 1, nx = last ? 0 : L * 0.2, drop = h * 0.17; bez(tip, [L * 0.56, tip[1] - h * 1.02], [nx + L * 0.3, low - h * 0.1], [nx + drop, low + drop * 0.5]);
+    if (last) { bez([nx + drop, low + drop * 0.5], [drop * 0.5, low], [0, low], [0, low]); y = low; x = 0; } else { const c: Pt = [nx, low - drop * 0.5]; for (let k = 0; k <= 8; k++) out.push(polar(c[0], c[1], drop, PI * (0.35 + (1.25 * k) / 8))); y = c[1] - drop * 0.95; x = nx + drop * 0.25; } });
+  if (loose) bez([x, y], [-h * 1.1, y], [-h * 1.1, y1], [0, y1]); else out.push([-0.5, y]); return out;
 }
-function fire(p: Pen, f: Fit, y0: number, y1: number, lens: readonly number[], rise = 0): void {
-  const m = (y0 + y1) / 2, k = 0.86; if (!f.dark) { p.fill('#8f1420', licks(y0, y1, lens, rise), { ink: '#3a0c1c', w: 0.014 }); p.fill('#d8301c', licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * 0.8 - 0.03), rise)); p.fill('#f07a22', licks(m + (y0 - m) * 0.7, m + (y1 - m) * 0.7, lens.map((l) => l * 0.5 - 0.05), rise)); return; }
-  p.fill('#c42a17', licks(y0, y1, lens, rise), { ink: '#f7d24a', w: 0.013 });
-  p.fill('#ee7420', licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * 0.74 - 0.03), rise)); p.fill('#fbd04a', licks(m + (y0 - m) * 0.7, m + (y1 - m) * 0.7, lens.map((l) => l * 0.44 - 0.05), rise));
+function fire(p: Pen, f: Fit, y0: number, y1: number, lens: readonly number[], rise = 0, loose = false): void {
+  const m = (y0 + y1) / 2, k = 0.86; if (!f.dark) { p.fill('#8f1420', licks(y0, y1, lens, rise, loose), { ink: '#3a0c1c', w: 0.014 }); p.fill('#d8301c', licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * 0.8 - 0.03), rise, loose)); p.fill('#f07a22', licks(m + (y0 - m) * 0.7, m + (y1 - m) * 0.7, lens.map((l) => l * 0.5 - 0.05), rise, loose)); return; }
+  p.fill('#c42a17', licks(y0, y1, lens, rise, loose), { ink: '#f7d24a', w: 0.013 });
+  p.fill('#ee7420', licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * 0.74 - 0.03), rise, loose)); p.fill('#fbd04a', licks(m + (y0 - m) * 0.7, m + (y1 - m) * 0.7, lens.map((l) => l * 0.44 - 0.05), rise, loose));
 }
 const flames: Design = {
   glow: 0.16,
-  side: (p, f) => { const t = f.belt - 0.03; p.at(f.nose + 0.06, 0, 1, 0, () => fire(p, f, 0.22, t, [1.35, 2.25, 2.75, 1.5], 0.01)); p.at(f.zr + f.r * 0.5, 0, 1, 0, () => fire(p, f, 0.3, t, [0.62, 0.95, 0.7], 0.02)); },
+  side: (p, f) => { const t = f.belt - 0.03; p.at(f.nose + 0.06, 0, 1, 0, () => fire(p, f, 0.22, t, [1.35, 2.25, 2.75, 1.5], 0.01)); p.at(f.zr - 0.02, 0, 1, 0, () => fire(p, f, 0.34, t - 0.02, [1.0, 1.3, 1.0], 0.02, true)); },
   top: (p, f) => { const row = (z: number, w: number, lens: number[]): void => { p.at(0, -z, 1, -PI / 2, () => fire(p, f, -w, w, lens)); }, hood = f.screen - f.nose;
     if (!f.van) row(f.nose + 0.12, f.w * 0.96, [0.75, 1.05, 0.9, 1.2, 0.9, 1.05, 0.75].map((v) => v * hood * 0.72)); const r = f.roof1 - f.roof0; row(f.roof0 - 0.05, 0.56, [0.7, 1, 0.8, 1, 0.7].map((v) => v * (r + 0.25)));
     for (const s of [-1, 1]) p.at(s * f.w * 0.78, -f.deck + 0.55, 1, -PI / 2, () => fire(p, f, -0.2, 0.2, [0.9, 0.7].map((v) => v * (f.end - f.deck + 0.6)))); },
@@ -101,7 +102,7 @@ function calico(p: Pen, x: number, y: number, s: number, turn = 0): void { p.at(
   p.fill(CAT.nose, [[-0.05, -0.09], [0.05, -0.09], [0, -0.15]], { soft: true }); p.pull(CAT.line, [[-0.14, -0.2], [-0.06, -0.24], [0, -0.16], [0.06, -0.24], [0.14, -0.2]], 0.024); }); }
 function parcel(p: Pen, x: number, y: number, s: number, turn = 0): void { p.at(x, y, s, turn, () => { p.box('#c98a4b', -0.5, -0.36, 0.5, 0.36, { ink: CAT.line, w: 0.03, shake: 0.01 }); p.box('#e2b173', -0.5, 0.12, 0.5, 0.36); p.box(RED, -0.09, -0.36, 0.09, 0.36); p.box(WHITE, 0.16, -0.24, 0.42, 0.0); p.pull(RED, [[0, 0.36], [-0.22, 0.56], [-0.26, 0.4], [0, 0.36], [0.22, 0.56], [0.26, 0.4], [0, 0.36]], 0.06); }); }
 /** Flat out, parcel on its back. Two units long, facing -x. */
-function runner(p: Pen, x: number, y: number, s: number): void { p.at(x, y, s, 0.05, () => { const o = { ink: CAT.line, w: 0.024, shake: 0.008 };
+function runner(p: Pen, x: number, y: number, s: number): void { p.at(x, y, s, 0.05, () => { const o = { ink: CAT.line, w: 0.024, shake: 0.006, round: true };
   p.pull(CAT.black, [[0.62, 0.02], [0.98, 0.16], [1.1, 0.46], [1.34, 0.6]], [0.15, 0.13, 0.12, 0.07], o); for (const [a, b, c, d, col] of [[0.5, -0.02, 1.02, -0.36, CAT.ginger], [-0.4, -0.06, -1.0, -0.32, CAT.white]] as const) p.pull(col, [[a, b], [(a + c) / 2, (b + d) / 2 - 0.02], [c, d]], [0.22, 0.17, 0.12], o);
   p.fill(CAT.white, [[-0.62, 0.12], [-0.1, 0.24], [0.5, 0.24], [0.76, 0.02], [0.56, -0.22], [0, -0.22], [-0.5, -0.2]], { soft: true, ...o }); p.inside([[-0.6, 0.1], [-0.1, 0.24], [0.5, 0.24], [0.76, 0.02], [0.56, -0.22], [0, -0.2], [-0.5, -0.2]], () => { p.dot(CAT.ginger, 0.62, 0.16, 0.24); p.dot(CAT.black, 0.02, 0.26, 0.16); }, true);
   for (const [a, b, c, d, col] of [[0.62, -0.08, 0.82, -0.52, CAT.white], [-0.3, -0.12, -0.72, -0.48, CAT.white]] as const) p.pull(col, [[a, b], [(a + c) / 2 + 0.03, (b + d) / 2], [c, d]], [0.24, 0.17, 0.12], o);
@@ -140,7 +141,7 @@ const itasha: Design = (() => {
   const sky = (p: Pen, n: number, x0: number, x1: number, y0: number, y1: number, r = 0.07): void => { for (let i = 0; i < n; i++) star(p, p.some(x0, x1), p.some(y0, y1), p.some(r * 0.4, r), p.some(-0.5, 0.5), [WHITE, YELLOW, WHITE, HOT][i % 4]!); };
   return {
     side: (p, f) => { const t = f.belt; p.fill(HOT, [[f.end + 0.1, 0], [f.nose - 0.1, 0], [f.nose - 0.1, 0.3], [f.zf + 0.4, 0.36], [f.zr - 0.6, 0.52], [f.zr, t + 0.05], [f.end + 0.1, t + 0.12]], { soft: false }); p.pull(WHITE, [[f.nose - 0.1, 0.32], [f.zf + 0.4, 0.38], [f.zr - 0.6, 0.545], [f.zr, t + 0.08]], [0.02, 0.05]); ribbon(p, [[f.nose, 0.5], [f.zf, t - 0.16], [f.zf + 0.7, t - 0.34], [f.zr - 0.7, t - 0.14], [f.zr + 0.2, t - 0.3], [f.end + 0.1, t - 0.1]], 0.09, CY, '#2f8c9c'); sky(p, 26, f.nose, f.end, 0.28, t);
-      const s = f.van ? 0.5 : 0.48, x = f.zr - f.r - s * 0.78; p.inside([[x - 0.9, 0.18], [x + 0.9, 0.18], [x + 0.9, f.van ? 1.04 : t + 0.1], [x - 0.9, f.van ? 1.04 : t + 0.1]], () => idol(p, x, f.van ? 0.64 : t - s * 0.66, s, -0.08)); if (f.van) p.text('まよなかアイドル', x, 1.02, 0.1, HOT, { edge: WHITE, w: 0.014, max: 0.9 }); else p.text('まよなかアイドル', f.zf + f.r + 0.1, 0.34, 0.12, WHITE, { edge: INK, w: 0.012, align: -1, max: x - s * 0.9 - f.zf - f.r }); },
+      const s = f.van ? 0.5 : 0.48, x = f.zr - f.r - s * 0.78; p.inside([[x - 0.9, 0.18], [x + 0.9, 0.18], [x + 0.9, f.van ? 1.04 : t + 0.1], [x - 0.9, f.van ? 1.04 : t + 0.1]], () => idol(p, x, f.van ? 0.64 : t - s * 0.66, s, -0.08)); if (f.van) p.text('まよなかアイドル', f.zf - 0.12, 0.93, 0.1, HOT, { edge: WHITE, w: 0.014, align: -1, max: x - s * 0.72 - f.zf + 0.1 }); else p.text('まよなかアイドル', f.zf + f.r + 0.1, 0.34, 0.12, WHITE, { edge: INK, w: 0.012, align: -1, max: x - s * 0.9 - f.zf - f.r }); },
     top: (p, f) => { sky(p, 60, -f.w, f.w, -f.end, -f.nose, 0.1); p.fill(HOT, [[-1, -f.end - 0.1], [1, -f.end - 0.1], [1, -f.end + 0.5], [-1, -f.end + 0.24]]); const hood = f.screen - f.nose; if (!f.van) { p.at(0, -(f.nose + f.screen) / 2 - 0.02, hood * 0.62, PI, () => { p.ring(WHITE, 0, 0.06, 0.82, 0.05); idol(p, 0, -0.02, 0.92, 0, false); }); } const r = (f.roof0 + f.roof1) / 2; if (!f.van) { star(p, 0, -r, 0.36, 0, YELLOW, { ink: WHITE, w: 0.03 }); star(p, 0, -r, 0.2, 0, HOT); } else { star(p, 0, -r, 0.5, 0, YELLOW); star(p, 0, -r, 0.28, 0, HOT); } sky(p, 14, -f.w, f.w, -f.end, -f.end + 0.45, 0.08); },
     tail: (p, f) => { p.box(HOT, -1, 0.1, 1, f.belt + 0.1); if (f.van) { p.pull(WHITE, [[-0.8, 0.44], [0, 0.4], [0.8, 0.52]], 0.04); ribbon(p, [[-0.8, 0.84], [-0.4, 0.94], [0.1, 0.84], [0.5, 0.94], [0.8, 0.86]], 0.07, CY, '#2f8c9c'); sky(p, 12, -0.6, 0.6, 0.4, 0.98, 0.07); p.inside([[-0.6, 0.4], [0.6, 0.4], [0.6, 1.06], [-0.6, 1.06]], () => idol(p, 0, 0.69, 0.5, 0.05, true)); p.text('まよなかアイドル', 0, f.h - 0.17, 0.12, HOT, { edge: WHITE, w: 0.014, max: 0.95 }); return; }
       const y = f.lampLow - 0.11; ribbon(p, [[-0.95, y + 0.12], [-0.5, y - 0.06], [0, y + 0.1], [0.5, y - 0.02], [0.95, y + 0.12]], 0.07, CY, '#2f8c9c'); sky(p, 26, -0.85, 0.85, 0.26, f.belt + 0.06, 0.07); idol(p, 0.56, y - 0.02, 0.27, -0.08, false); idol(p, -0.56, y - 0.02, 0.27, 0.08, false); p.text('まよなかアイドル', 0, f.lampTop + 0.07, 0.085, WHITE, { edge: INK, w: 0.012 }); },
@@ -151,7 +152,7 @@ const itasha: Design = (() => {
 /* ── Fox ── */
 const FOX = { white: '#fbf5e6', red: '#cf2f1d', line: '#4b1a1c', deep: '#b3481a' };
 /** One tail: orange, then white towards its tip. */
-const brush = (p: Pen, pts: readonly Pt[], w: number): void => { p.pull(FOX.deep, pts, [w * 0.25, w * 0.8, w * 1.12, w * 0.95, 0.01], { ink: FOX.line, w: 0.008 }); const q = curve(pts), m = q.slice(Math.floor(q.length * 0.5)); p.pull(FOX.white, m, [w * 0.55, w * 1.02, w * 0.72, 0.008]); const n = q.slice(Math.floor(q.length * 0.46), Math.floor(q.length * 0.62)); p.pull(FOX.red, n, [w * 0.3, w * 0.34, 0.01]); };
+const brush = (p: Pen, pts: readonly Pt[], w: number): void => { const q = curve(pts), m = q.slice(Math.floor(q.length * 0.42)); p.pull(FOX.deep, pts, [w * 0.25, w * 0.8, w * 1.12, w * 0.95, 0.01], { ink: FOX.line, w: 0.009 }); p.pull('#f0702a', q.map(([x, y]) => [x, y + w * 0.14] as Pt), [w * 0.1, w * 0.3, w * 0.5, w * 0.3, 0.01]); p.pull(FOX.white, m, [0.004, w * 0.72, w * 1.0, w * 0.7, 0.008]); p.pull('#dcc9bd', m.map(([x, y]) => [x, y - w * 0.3] as Pt), [0.002, w * 0.08, w * 0.16, w * 0.06, 0.002]); };
 function foxMask(p: Pen, x: number, y: number, s: number, turn = 0): void { p.at(x, y, s, turn, () => { const o = { ink: FOX.line, w: 0.02, shake: 0.008 };
   for (const q of [-1, 1]) { p.fill(FOX.white, [[q * 0.16, 0.3], [q * 0.44, 0.92], [q * 0.56, 0.18]], o); p.fill(FOX.red, [[q * 0.28, 0.36], [q * 0.42, 0.74], [q * 0.47, 0.3]]); }
   p.fill(FOX.white, [[0, 0.4], [0.36, 0.38], [0.58, 0.1], [0.46, -0.2], [0.14, -0.62], [0, -0.7], [-0.14, -0.62], [-0.46, -0.2], [-0.58, 0.1], [-0.36, 0.38]], { soft: true, ...o });
@@ -159,7 +160,7 @@ function foxMask(p: Pen, x: number, y: number, s: number, turn = 0): void { p.at
   p.fill(FOX.red, [[0, 0.34], [0.07, 0.2], [0, 0.04], [-0.07, 0.2]], { soft: true }); p.fill(FOX.line, [[-0.08, -0.54], [0.08, -0.54], [0, -0.64]], { soft: true }); }); }
 const fox: Design = {
   side: (p, f) => { const t = f.belt; p.fill(FOX.white, [[f.nose - 0.1, 0.1], [f.end + 0.1, 0.1], [f.end + 0.1, 0.34], [f.zr, 0.42], [(f.zf + f.zr) / 2, 0.32], [f.zf, 0.5], [f.nose - 0.1, 0.58]], { soft: false });
-    const a = f.zf + 0.1; brush(p, [[a, 0.4], [a + 0.9, 0.36], [f.zr - 0.1, 0.54], [f.end - 0.1, 0.42]], 0.17); brush(p, [[a, 0.5], [a + 0.8, 0.5], [f.zr - 0.4, 0.74], [f.end - 0.02, 0.72]], 0.2); brush(p, [[a, 0.6], [a + 0.6, 0.74], [f.zr - 0.9, t - 0.05], [f.zr + 0.1, t + 0.02]], 0.16); foxMask(p, a - 0.12, 0.62, 0.38, 0.12); },
+    const a = f.zf + f.r + 0.34, y = t - 0.3; brush(p, [[a, y - 0.1], [a + 0.5, 0.34], [f.zr - 0.5, 0.38], [f.zr - 0.12, 0.62]], 0.19); brush(p, [[a, y], [a + 0.5, y + 0.02], [f.zr, t - 0.3], [f.end - 0.06, 0.52]], 0.2); brush(p, [[a, y + 0.08], [a + 0.5, t - 0.07], [f.zr - 0.1, t - 0.17], [f.end - 0.02, t - 0.02]], 0.2); foxMask(p, a, y, 0.44, 0.1); },
   top: (p, f) => { const e = -f.end; for (const [x, y, w] of [[0.62, 0.5, 0.2], [0.36, 0.62, 0.2], [0.1, 0.7, 0.2]] as const) for (const s of [-1, 1]) brush(p, [[s * x * 0.3, e - 0.25], [s * x * 0.95, e + y * 0.3], [s * x * 1.25, e + y * 0.72], [s * x * 1.05, e + y * 1.15]], w); const r = -(f.roof0 + f.roof1) / 2; foxMask(p, 0, r, 0.5); if (!f.van) foxMask(p, 0, -(f.nose + f.screen) / 2, (f.screen - f.nose) * 0.72, PI); },
   tail: (p, f) => { const q = middle(f); // Its mask in the middle, its tails fanned out behind.
     for (const k of [-1, 1]) for (const [x0, y0, x1, y1, w] of [[0.5, -0.24, 1.02, -0.2, 0.17], [0.5, 0.06, 1.0, 0.24, 0.17], [0.55, -0.1, 1.08, 0.04, 0.2]] as const) brush(p, [[0, q.y - 0.1], [k * x0 * 0.5, q.y + y0 * 0.7], [k * x0 * 1.3, q.y + y0], [k * x1, q.y + y1]], w);
@@ -214,15 +215,17 @@ const touring: Design = (() => {
 function breaker(p: Pen, x: number, y: number, s: number, turn = 0): void { p.at(x, y, s, turn, () => { const o = { ink: '#16234f', w: 0.016, shake: 0.006 };
   p.fill(INDIGO, [[1.5, -0.3], [1.3, 0.3], [0.9, 0.82], [0.35, 1.06], [-0.2, 0.98], [-0.52, 0.66], [-0.44, 0.5], [-0.2, 0.7], [0.06, 0.66], [0.16, 0.4], [-0.02, 0.1], [-0.5, -0.06], [-0.9, -0.3]], { soft: true, ...o });
   for (const k of [0, 1, 2, 3]) p.pull(k % 2 ? SKY : SEA, [[1.3 - k * 0.2, -0.3], [1.08 - k * 0.17, 0.3], [0.72 - k * 0.11, 0.7 - k * 0.05], [0.28 - k * 0.03, 0.9 - k * 0.055], [-0.1, 0.9 - k * 0.07]], [0.13, 0.1, 0.075, 0.05, 0.01]);
-  // The claws of foam.
-  const lip = curve([[0.5, 1.06], [0.1, 1.08], [-0.3, 0.98], [-0.56, 0.7], [-0.5, 0.46]]); for (let i = 0; i < lip.length; i += 2) { const [u, v] = lip[i]!; p.dot(FOAM, u, v, 0.1 - 0.0012 * i, o); } p.pull(FOAM, lip, [0.05, 0.14, 0.16, 0.15, 0.06]);
-  for (const [u, v, a] of [[-0.2, 0.86, -1.9], [-0.36, 0.76, -1.7], [-0.5, 0.58, -1.8], [-0.58, 0.72, -2.7], [-0.46, 0.94, 2.9], [-0.04, 0.9, -1.7]] as const) { const q = polar(u, v, 0.2, a), w = polar(q[0], q[1], 0.09, a + 0.9); p.pull(FOAM, [[u, v], q, w], [0.1, 0.06, 0.012], { ink: '#16234f', w: 0.01 }); }
+  // The claws of foam: one white mass, hooked all along its edge.
+  const lip = curve([[0.62, 1.03], [0.2, 1.1], [-0.24, 1.02], [-0.54, 0.76], [-0.56, 0.5]]), n = lip.length - 1, claws: Pt[][] = [stroke(lip, [0.02, 0.12, 0.17, 0.17, 0.1], true)];
+  for (let i = 3; i <= n; i += 3) { const [u, v] = lip[i]!, [a, b] = lip[i - 1]!, way = Math.atan2(v - b, u - a), big = 0.5 + (0.5 * i) / n; claws.push(disc(u + cos(way - PI / 2) * 0.05, v + sin(way - PI / 2) * 0.05, 0.05 + 0.03 * big));
+    for (const side of i > 8 ? [1, -1] : [-1]) { const t = way + side * 1.15, q = polar(u, v, (0.22 + 0.1 * ((i * 5) % 3)) * big, t), e = polar(q[0], q[1], 0.14 * big, t - side * 1.5); claws.push(stroke([[u, v], q, e], [0.12 * big, 0.07 * big, 0.012])); } }
+  p.mass(FOAM, '#16234f', 0.013, claws); p.pull('#c5dde0', lip.slice(4).map(([a, b]) => [a + 0.02, b - 0.03] as Pt), [0.006, 0.035, 0.03, 0.006]);
   for (const [u, v, r] of [[-0.72, 0.5, 0.028], [-0.8, 0.72, 0.02], [-0.66, 0.92, 0.026], [-0.9, 0.58, 0.015], [-0.76, 0.34, 0.022], [-0.5, 1.12, 0.02], [-0.98, 0.78, 0.018], [-0.64, 0.24, 0.016], [-1.05, 0.5, 0.02]] as const) p.dot(FOAM, u, v, r, { ink: '#16234f', w: 0.006, shake: 0 }); }); }
 /** Rolling water from x0 to x1 with a foam edge. */
 function swell(p: Pen, x0: number, x1: number, y: number, h: number, n: number, col: string, low: number): void { const q: Pt[] = curve(span(x0, x1, n * 2 + 1).map((x, i) => [x, y + (i % 2 ? h : 0)] as Pt)); p.fill(col, [...q, [x1, low], [x0, low]], { ink: '#16234f', w: 0.008 }); p.pull(FOAM, q, 0.03); for (const k of [1, 2]) p.pull(SKY, q.map(([a, b]) => [a + 0.04 * k, b - 0.055 * k] as Pt), 0.011); }
 const wave: Design = {
   side: (p, f) => { const t = f.belt; swell(p, f.nose - 0.1, f.end + 0.1, 0.42, 0.1, 5, SEA, 0); breaker(p, f.zr + 0.02, 0.24, (t - 0.16) * 0.98); breaker(p, f.zf + 0.62, 0.2, 0.42); swell(p, f.nose - 0.1, f.end + 0.1, 0.27, 0.07, 7, INDIGO, 0); for (let i = 0; i < 16; i++) p.dot(FOAM, p.some(f.zf + 0.2, f.zr - 0.5), p.some(0.5, t - 0.04), p.some(0.008, 0.02), { ink: '#16234f', w: 0.005 }); },
-  top: (p, f) => { const e = -f.end, r = -(f.roof0 + f.roof1) / 2; swell(p, -1, 1, e + 0.34, 0.1, 3, SEA, e - 0.2); breaker(p, 0.1, r - 0.34, 0.66); for (let i = 0; i < 40; i++) p.dot(f.dark || !i ? FOAM : i % 2 ? FOAM : SEA, p.some(-0.8, 0.8), p.some(e + 0.5, -f.nose - 0.2), p.some(0.01, 0.028), { ink: '#16234f', w: 0.005 }); if (!f.van) { p.at(0, -(f.nose + f.screen) / 2 - 0.02, 1, PI, () => { swell(p, -1, 1, -0.3, 0.1, 3, SEA, -1); breaker(p, 0.22, -0.42, 0.72); swell(p, -1, 1, -0.5, 0.08, 4, INDIGO, -1); }); } },
+  top: (p, f) => { const e = -f.end, r = -(f.roof0 + f.roof1) / 2; swell(p, -1, 1, e + 0.34, 0.1, 3, SEA, e - 0.2); breaker(p, 0.1, -f.roof1 + 0.06, 0.66); for (let i = 0; i < 40; i++) p.dot(f.dark || !i ? FOAM : i % 2 ? FOAM : SEA, p.some(-0.8, 0.8), p.some(e + 0.5, -f.nose - 0.2), p.some(0.01, 0.028), { ink: '#16234f', w: 0.005 }); if (!f.van) { p.at(0, -(f.nose + f.screen) / 2 - 0.02, 1, PI, () => { swell(p, -1, 1, -0.3, 0.1, 3, SEA, -1); breaker(p, 0.22, -0.42, 0.72); swell(p, -1, 1, -0.5, 0.08, 4, INDIGO, -1); }); } },
   tail: (p, f) => { const y = f.lampLow; swell(p, -1, 1, y - 0.1, 0.09, 3, SEA, 0); p.inside([[-1, 0.1], [1, 0.1], [1, f.belt + 0.06], [-1, f.belt + 0.06]], () => { breaker(p, 0.46, 0.2, f.belt - 0.18); }); swell(p, -1, 1, 0.34, 0.08, 4, INDIGO, 0); for (let i = 0; i < 12; i++) p.dot(FOAM, p.some(-0.8, 0.1), p.some(y - 0.02, f.belt), p.some(0.01, 0.022), { ink: '#16234f', w: 0.005 }); },
   nose: (p) => { swell(p, -1, 1, 0.4, 0.08, 4, INDIGO, 0); },
 };
