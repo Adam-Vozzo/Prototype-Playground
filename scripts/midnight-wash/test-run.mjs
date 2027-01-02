@@ -15,7 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 const src = fileURLToPath(new URL('../../src/prototypes/midnight-wash/', import.meta.url));
 async function bundle() {
   const dir = mkdtempSync(join(tmpdir(), 'mw-run-')), entry = join(dir, 'entry.ts'), file = join(dir, 'run.mjs');
-  writeFileSync(entry, ['game', 'sim/sim', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/rivals', 'run/night', 'run/run', 'run/save'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
+  writeFileSync(entry, ['game', 'sim/sim', 'sim/mods', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/change', 'run/rivals', 'run/night', 'run/run', 'run/save'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
   const b = await rolldown({ input: entry, logLevel: 'silent', external: (id) => { if (/^three|lib\/dom/.test(id)) throw new Error(`the run must not import ${id}`); return false; } });
   await b.write({ file, format: 'esm' }); return file;
 }
@@ -48,6 +48,36 @@ function wander(K, nights) {
     } catch (e) { say(`threw: ${e.message}`, id, seed); }
   }
   return { forks, bad: [...bad.values()] };
+}
+
+/** What a swap card says against what the swap does. Every pair of parts for the same place (so every grade against every grade), in every car, next to several sets of other parts, and every part lost to a rival. */
+const LESS = new Set(['fragile', 'slideScrub', 'draftHeat', 'boostCost', 'boostHeat', 'cookedTime', 'wallDamage', 'hitDamage', 'wallScrub', 'notice', 'jolt', 'price']);
+const SCALE = { nearReach: 100, mend: 60 }, PLAIN = new Set(['heatLimit', 'guard', 'kmCash', 'hitCash', 'nerveDrip', 'nearCool', 'nearHeal', 'nearSpirit', 'nearFree', 'slideFree', 'slideCool', 'slideHeal', 'passFree', 'passSpirit', 'flashSpirit', 'wallNerve', 'rainNerve', 'tunnelNerve', 'oncomingNerve', 'behindNerve', 'aheadNerve', 'hotNerve', 'hitNerve']);
+function swaps(K) {
+  const bad = new Map(), rng = new K.Rng(5), CARS = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei']; let n = 0, nets = new Set(); const plain = new K.Run(1, { car: 'hachi' }).stats(), say = (w, x) => bad.set(w, bad.get(w) ?? `${w}: ${x}`);
+  for (const k of K.wordless([...K.PARTS, ...Object.values(K.HABITS)])) say('a number there are no words for', k);
+  const car = (run) => { const S = run.stats(), out = { ...run.mods(), ...run.perks() }; for (const k in S) out[k] = S[k] / plain[k]; return out; };
+  const check = (run, on, off) => {
+    const c = K.change(run, on, off), was = car(run), parts = [...run.parts], x = `${off?.name ?? 'nothing'} → ${on?.name ?? 'nothing'} in ${run.car} with ${parts.join(', ')}`; n++;
+    if (on) run.fit(on, off); else run.parts = run.parts.filter((p) => p !== off.id);
+    const is = car(run), all = [...c.gain, ...c.lose, ...[...c.made, ...c.broke].flatMap((s) => s.lines)], sum = {}; for (const l of all) sum[l.key] = (sum[l.key] ?? 0) + l.d;
+    for (const k in is) if (Math.abs(is[k] - was[k] - (sum[k] ?? 0)) > 1e-9) say(`${k} isn't what the card says`, x);
+    for (const l of all) {
+      const mul = SCALE[l.key] ?? (PLAIN.has(l.key) ? 1 : 100), num = (t) => Number((t.replace(/,/g, '').match(/[–+]?¥?[\d.]+/)?.[0] ?? '1').replace('–', '-').replace('¥', '')), near = (a, b) => Math.abs(a - b) <= (PLAIN.has(l.key) ? 0.051 : 0.51);
+      if (l.to !== undefined) { nets.add(l.text); const base = K.neutral()[l.key] ?? K.PERKS[l.key] ?? 1; if (!near(num(l.from), (was[l.key] - base) * mul) || !near(num(l.to), (is[l.key] - base) * mul)) say(`${l.text} ${l.from} → ${l.to} isn't the car's`, x); }
+      else if (!/wet than dry|^one free/.test(l.text) && !near(Math.abs(num(l.text)), Math.abs(l.d) * mul)) say(`“${l.text}” for ${l.d}`, x);
+      if (l.tone !== Math.sign(l.d) * (LESS.has(l.key) ? -1 : 1)) say(`“${l.text}” is called ${l.tone > 0 ? 'better' : 'worse'}`, x);
+    }
+    if (c.gain.some((l) => l.tone < 0) || c.lose.some((l) => l.tone > 0)) say('on the wrong side of the line', x);
+    const had = new Run_(run.car, parts).habits(), has = run.habits(); if (had.filter((t) => !has.includes(t)).join() !== c.broke.map((s) => s.tag).join() || has.filter((t) => !had.includes(t)).sort().join() !== c.made.map((s) => s.tag).sort().join()) say('a set comes or goes unsaid', x);
+  };
+  const Run_ = function (car, parts) { const r = new K.Run(1, { car }); r.parts = [...parts]; return r; };
+  for (const off of K.PARTS) for (const on of K.PARTS.filter((p) => p.slot === off.slot && p !== off)) for (let i = 0; i < 12; i++) {
+    // Others that share a tag with one of the two, so sets come and go; the first time round, nothing else on the car.
+    const tag = rng.pick([...off.tags, ...on.tags]), pool = K.PARTS.filter((p) => p !== on && p !== off && (rng.chance(0.3) || p.tags.includes(tag))), rest = []; for (const p of rng.shuffle ? rng.shuffle([...pool]) : pool.sort(() => rng.next() - 0.5)) if (i && rest.length < 7 && rest.filter((q) => q.slot === p.slot).length < K.SLOTS[p.slot].room - (p.slot === off.slot ? 1 : 0)) rest.push(p);
+    check(Run_(CARS[i % 5], [...rest.map((p) => p.id), off.id]), on, off); check(Run_(CARS[i % 5], [...rest.map((p) => p.id), off.id]), null, off); if (i < 5) check(Run_(CARS[i], rest.map((p) => p.id)), on, null);
+  }
+  console.log(`${n} swaps shown and then made; both parts move: ${[...nets].join(', ')}`); return [...bad.values()];
 }
 
 let K_ = null;
@@ -116,6 +146,7 @@ if (!isMainThread) {
   });
 } else {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
+  const S = swaps(K); if (S.length) { console.error('BROKEN\n  ' + S.slice(0, 20).join('\n  ')); process.exit(1); }
   const t1 = Date.now(), W = wander(K, args.includes('--roads') ? num[0] ?? 60000 : 20000); console.log(`${W.forks} random forks in ${((Date.now() - t1) / 1000).toFixed(0)} s: ${W.bad.length ? 'BROKEN' : 'all fine'}`);
   if (W.bad.length) { console.error('  ' + W.bad.join('\n  ')); process.exit(1); } if (args.includes('--roads')) process.exit(0);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));

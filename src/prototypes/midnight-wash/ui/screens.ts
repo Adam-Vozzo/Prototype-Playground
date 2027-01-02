@@ -1,8 +1,9 @@
-import { ArrowLeft, CarFront, Check, ChevronDown, Lock, Moon, Play, Repeat, RotateCcw, Sunrise, Wrench } from 'lucide';
+import { ArrowLeft, CarFront, Check, ChevronDown, Lock, Moon, Play, RotateCcw, Sunrise, Wrench } from 'lucide';
 import { h } from '../../../lib/dom';
 import { icon } from '../../../lib/icon';
 import type { Game } from '../game';
 import { HABITS, type Part, partById, PARTS, type Tag } from '../run/parts';
+import { change } from '../run/change';
 import { clockText, Run, WELD, WELDS, yen } from '../run/run';
 import { rivalById, RIVALS } from '../run/rivals';
 import { carById, CARS, gloveGrade, type Settings as Set_ } from '../run/save';
@@ -12,10 +13,11 @@ import { nightMap } from './map';
 import { paper, under } from './paper';
 import { REST } from '../world/parking/names';
 import { carSketch, carSticker, dab } from './sketch';
+import { gains, losses, spoken } from './swap';
 import { partSketch } from './things';
 
 /** What a page can ask for. */
-export interface Desk { game: Game; /** Settings changed: tell sound, camera and hands. */ apply(): void; click(what: 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page' | 'pager'): void; /** Show another page over this one. */ open(page: HTMLElement): void; close(): void; look(): void; still: boolean; begin(seed?: number): void; carryOn(): void; home(): void; garage(): void; leave(): void; mode: 'keys' | 'touch' | 'pad' }
+export interface Desk { game: Game; /** Settings changed: tell sound, camera and hands. */ apply(): void; click(what: 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page' | 'pager'): void; /** Show another page over this one. */ open(page: HTMLElement): void; close(): void; look(): void; /** Shows which fitted part would have to go, in the row along the top. */ mark(id: string): void; still: boolean; begin(seed?: number): void; carryOn(): void; home(): void; garage(): void; leave(): void; mode: 'keys' | 'touch' | 'pad' }
 
 /** Starts a night. If there's one put down half way, asks first: only one can be kept. */
 function start(d: Desk, name: string, o: Parameters<typeof button>[2], seed?: number): HTMLButtonElement {
@@ -25,6 +27,11 @@ function start(d: Desk, name: string, o: Parameters<typeof button>[2], seed?: nu
 function sure(b: HTMLElement, ask: string): boolean {
   if (b.dataset.sure) return true; const w = b.querySelector('span')!, was = w.textContent; b.dataset.sure = '1'; w.textContent = ask;
   setTimeout(() => { delete b.dataset.sure; w.textContent = was; }, 4000); return false;
+}
+/** While something that replaces a part has the pointer or the focus, that part is marked in the row along the top. */
+function marks(d: Desk, box: HTMLElement): void {
+  const look = (e: Event): void => { const at = (s: string): HTMLElement | null => box.querySelector<HTMLElement>(`[data-id]:is(${s})`), key = e.type.startsWith('focus'), on = (key ? at(':focus') : null) ?? at(':active') ?? at(':hover') ?? at(':focus'); d.mark(on?.dataset.off ?? ''); };
+  for (const t of ['pointerover', 'pointerout', 'pointerdown', 'pointerup', 'pointerleave', 'focusin', 'focusout']) box.addEventListener(t, look);
 }
 /** What losing to somebody was worth. */
 const down = (d: Desk, id: string): number => { const m = d.game.save.met[id]; return m ? Run.down(id, m.beaten + m.lost, m.beaten) : 0; };
@@ -78,7 +85,7 @@ const hands = (m: Desk['mode']): HTMLElement => {
 };
 const build = (d: Desk): HTMLElement => {
   const run = d.game.run, tags = [...run.tags()].sort((a, b) => b[1] - a[1]);
-  return el('mw-build', asItIs(d, 190), h('ul', { class: 'mw-fitted' }, ...run.fitted().map((p) => h('li', {}, partSketch(p.id, 44), el('', text('b', '', p.name), text('span', '', p.does))))),
+  return el('mw-build', h('ul', { class: 'mw-fitted' }, ...run.fitted().map((p) => h('li', {}, partSketch(p.id, 44), el('', text('b', '', p.name), text('span', '', p.does))))),
     tags.length > 0 && el('mw-habits', ...tags.slice(0, 4).map(([t, n]) => habitLine(t, n))));
 };
 /** How far along a set is. Done, it says what it does. */
@@ -88,7 +95,7 @@ function habitLine(t: Tag, n: number, plus = 0): HTMLElement {
 export function pausePage(d: Desk, resume: () => void): HTMLElement {
   const quit = button('Give up', () => { if (!sure(quit, 'Lose tonight?')) { d.click('deny'); return; } d.click('back'); d.game.tonight(null); d.home(); }, { kind: 'bare' });
   const stop = d.game.kept && button('Save and stop', () => { d.click('back'); d.home(); }, { kind: 'bare' });
-  const sheet = el('mw-sheet mw-wide', el('mw-head-row', text('h2', '', 'Paused'), text('b', 'mw-purse', `¥${yen(d.game.run.cash)}`)), el('mw-cols', build(d), el('', controls(d), hands(d.mode))), el('mw-foot', button('Drive on', resume, { kind: 'go', icon: Play, auto: true }), stop, quit));
+  const sheet = el('mw-sheet mw-wide', el('mw-head-row', text('h2', '', 'Paused'), asItIs(d, 110), text('b', 'mw-purse', `¥${yen(d.game.run.cash)}`)), el('mw-cols', build(d), el('', controls(d), hands(d.mode))), el('mw-foot', button('Drive on', resume, { kind: 'go', icon: Play, auto: true }), stop, quit));
   paper(sheet); return el('mw-page mw-over mw-pausing', sheet);
 }
 
@@ -97,16 +104,14 @@ export function pausePage(d: Desk, resume: () => void): HTMLElement {
 export function rewardPage(d: Desk): HTMLElement {
   const { run } = d.game, w = run.reward!, tags = run.tags();
   const card = (p: Part, i: number): HTMLElement => {
-    const off = run.comesOff(p), near = p.tags.map((t) => ({ t, n: (tags.get(t) ?? 0) - (off?.tags.includes(t) ? 1 : 0) })).filter((x) => x.n > 0 && x.n < 3); // a set you already have is no news
-    const b = h('button', { type: 'button', class: `mw-part mw-part-${i}`, ...(i === 0 && { 'data-first': true }), onclick: () => { d.click('pick'); d.game.choose(p); } },
-      tier(p.tier), partSketch(p.id, 132), text('b', 'mw-part-name', p.name), text('span', 'mw-part-does', p.does), el('mw-part-foot', ...near.map((x) => habitLine(x.t, x.n, 1)), off && swap(off)));
-    b.style.setProperty('--n', String(i)); paper(b); return b;
+    const c = change(run, p), scrap = c.off ? run.scrap(c.off) : 0, near = p.tags.map((t) => ({ t, n: (tags.get(t) ?? 0) - (c.off?.tags.includes(t) ? 1 : 0) })).filter((x) => x.n > 0 && x.n < 3); // a set you already have is no news
+    const b = h('button', { type: 'button', class: `mw-part mw-part-${i}${c.off ? ' is-swap' : ''}`, 'data-id': p.id, ...(c.off && { 'data-off': c.off.id }), ...(i === 0 && { 'data-first': true }), onclick: () => { d.click('pick'); d.game.choose(p); } },
+      tier(p.tier), partSketch(p.id, 132), text('b', 'mw-part-name', p.name), ...(c.off ? gains(c) : [text('span', 'mw-part-does', p.does)]), el('mw-part-foot', ...(c.off ? [el('mw-habits', ...near.filter((x) => x.n < 2).map((x) => habitLine(x.t, x.n, 1)))] : near.map((x) => habitLine(x.t, x.n, 1))), losses(c, scrap)));
+    if (c.off) b.setAttribute('aria-label', `${p.name}, grade ${p.tier}. ${spoken(c, scrap)}`); b.style.setProperty('--n', String(i)); paper(b); return b;
   };
   const leave = button(`Leave it: +¥${yen(6000 + run.act * 2000)}`, () => { d.click('buy'); d.game.choose(null); }, { kind: 'slip' });
-  return el('mw-page mw-reward', el('mw-reward-head', rivalSeal(w.rival, 46), text('h2', '', 'Take one')), el('mw-parts', ...w.theirs.map(card)), leave);
+  const page = el('mw-page mw-reward', el('mw-reward-head', rivalSeal(w.rival, 46), text('h2', '', 'Take one')), el('mw-parts', ...w.theirs.map(card)), leave); marks(d, page); return page;
 }
-/** What has to come off to make room. */
-const swap = (off: Part): HTMLElement => { const s = el('mw-swap', icon(Repeat, 15), partSketch(off.id, 30), text('span', '', off.name)); s.setAttribute('aria-label', `Replaces ${off.name}`); return s; };
 
 // ───────── parking area ─────────
 
@@ -115,10 +120,12 @@ export function parkingPage(d: Desk): HTMLElement {
   const { run, sim } = d.game, shop = run.shop!, sheet = el('mw-sheet mw-dock'); paper(sheet);
   const draw = (said = '', keep = ''): void => {
     const row = (id: string, name: string, does: string, price: number, sold: boolean, o: { part?: Part; why?: string } = {}): HTMLElement => {
-      const poor = price > run.cash, off = sold || poor || !!o.why, gone = o.part && !sold ? run.comesOff(o.part) : null;
-      return h('button', { type: 'button', class: `mw-ware${o.part ? ' is-part' : ''}${sold ? ' is-sold' : ''}`, 'data-id': id, 'aria-disabled': String(off), 'aria-label': `${name}. ${does}. ${gone ? `Replaces ${gone.name}. ` : ''}¥${yen(price)}${sold ? ', bought' : ''}`, onclick: () => { if (off) { d.click('deny'); if (!sold) say(o.why || `¥${yen(price - run.cash)} short`); return; } const out = run.buy(id, sim); if (out) { d.click('buy'); draw(out, id); } } },
-        partSketch(LOOK[id] ?? id, o.part ? 62 : 44), el('mw-ware-text', text('b', '', name), text('span', '', does)), el('mw-ware-side', sold ? icon(Check, 20) : text('b', 'mw-price', `¥${yen(price)}`), gone && el('mw-ware-swap', icon(Repeat, 13), partSketch(gone.id, 26))));
+      const poor = price > run.cash, off = sold || poor || !!o.why, c = o.part && !sold && run.comesOff(o.part) ? change(run, o.part) : null, scrap = c ? run.scrap(c.off!) : 0;
+      return h('button', { type: 'button', class: `mw-ware${o.part ? ' is-part' : ''}${c ? ' is-swap' : ''}${sold ? ' is-sold' : ''}`, 'data-id': id, ...(c?.off && { 'data-off': c.off.id }), 'aria-disabled': String(off), 'aria-label': `${name}. ${c ? spoken(c, scrap) : `${does}.`} ¥${yen(price)}${sold ? ', bought' : ''}`, onclick: (e: Event) => { if (c && !seen(e.currentTarget as HTMLElement)) return; if (off) { d.click('deny'); if (!sold) say(o.why || `¥${yen(price - run.cash)} short`); return; } const out = run.buy(id, sim); if (out) { d.click('buy'); draw(out, id); } } },
+        partSketch(LOOK[id] ?? id, o.part ? 62 : 44), el('mw-ware-text', text('b', '', name), ...(c ? gains(c) : [text('span', '', does)])), el('mw-ware-side', sold ? icon(Check, 20) : text('b', 'mw-price', `¥${yen(price)}`)), c && losses(c, scrap));
     };
+    /** Nobody buys a swap they can't see the whole of: the first press brings it into view. */
+    const seen = (b: HTMLElement): boolean => { const a = b.querySelector('.mw-lose')!.getBoundingClientRect(), s = sheet.querySelector('.mw-scroll')!.getBoundingClientRect(); if (a.top >= s.top - 2 && a.bottom <= s.bottom + 2) return true; b.scrollIntoView({ block: 'nearest', behavior: d.still ? 'auto' : 'smooth' }); return false; };
     const say = (w: string): void => { sheet.querySelector('.mw-said')!.replaceChildren(w); };
     const whole = sim.car.body > sim.car.stats.bodyMax - 1, top = sheet.querySelector('.mw-scroll')?.scrollTop ?? 0;
     const parts = shop.parts.map((x) => row(x.part.id, x.part.name, x.part.does, x.price, x.sold, { part: x.part }));
@@ -130,7 +137,7 @@ export function parkingPage(d: Desk): HTMLElement {
     sheet.querySelector('.mw-scroll')!.scrollTop = top;
     if (keep) /* You stay on what you bought: the next press must never buy something else. */ sheet.querySelector<HTMLElement>(`[data-id="${keep}"]`)?.focus({ preventScroll: true });
   };
-  draw(); return el('mw-page mw-parking', sheet);
+  draw(); marks(d, sheet); return el('mw-page mw-parking', sheet);
 }
 
 // ───────── garage ─────────
@@ -150,8 +157,11 @@ export function garagePage(d: Desk): HTMLElement {
     const g = carById(peek), mine = s.cars.includes(peek), paint = s.paint[peek] ?? 0;
     const pool = PARTS.filter((p) => p.tier <= gloveGrade(s) && s.found.includes(p.id)).sort((a, b) => b.tier - a.tier);
     const glove = h('select', { class: 'mw-select', id: 'mw-glove' }, h('option', { value: '' }, 'Empty'), ...pool.map((p) => h('option', { value: p.id, selected: s.glove === p.id }, p.name)));
-    const show = (): (Node | string)[] => { const p = partById(s.glove); return p ? [partSketch(p.id, 44), text('span', '', p.does)] : []; }, does = el('mw-glove-in', ...show());
-    glove.addEventListener('change', () => { s.glove = glove.value; does.replaceChildren(...show()); game.keep(); d.click('pick'); });
+    const show = (had: Part | null = null): (Node | string | null)[] => {
+      const p = partById(s.glove) ?? null; if (!had) return p ? [partSketch(p.id, 44), text('span', '', p.does)] : [];
+      const c = change(new Run(1, { car: peek, glove: had.id }), p, had); return [p && partSketch(p.id, 44), el('mw-glove-what', ...(p ? gains(c) : []), losses(c))];
+    }, does = el('mw-glove-in', ...show()); does.setAttribute('role', 'status');
+    glove.addEventListener('change', () => { const had = partById(s.glove) ?? null; s.glove = glove.value; does.replaceChildren(...show(had).filter((x) => x !== null)); game.keep(); d.click('pick'); });
     return el('mw-cartab', el('mw-carpick', ...CARS.map((c) => {
       const has = s.cars.includes(c.id), art = carSketch(c.id, has ? c.paints[s.paint[c.id] ?? 0]!.rgb : [0.72, 0.68, 0.58], 92, has ? 'all' : 'pencil');
       return h('button', { type: 'button', class: `mw-carbtn${has ? '' : ' is-locked'}`, 'data-car': c.id, 'aria-pressed': String(peek === c.id), 'aria-label': `${c.name}${has ? '' : ', locked'}`, onclick: () => { peek = c.id; if (has) { s.car = c.id; game.keep(); d.look(); } d.click('page'); draw(`[data-car=${c.id}]`); } }, art, el('mw-carbtn-n', has ? null : icon(Lock, 13), text('span', '', c.name)));

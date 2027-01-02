@@ -53,8 +53,6 @@ export function nightMap(trail: Trail[], w: number, h: number, end: Ending | nul
     const L = lines[i]!, m = L[Math.floor(L.length * 0.5)]!;
     if ((l.mark === 'win' || l.mark === 'lose') && l.spec.rival) { const v = rivalById(l.spec.rival); mark(m, seal([...v.jp.replace(/\s/g, '')].slice(0, 2).join(''), 64, i + 3, l.mark === 'win' ? undefined : '#8a8ea6')); } // theirs in red if you beat them, grey if they beat you
   });
-  // Which way is north, since the page has been turned.
-  x.save(); x.translate(w - 24, h - 26); x.rotate(turn); x.strokeStyle = INK; x.globalAlpha = 0.55; x.lineWidth = 1.3; x.beginPath(); x.moveTo(0, 11); x.lineTo(0, -11); x.moveTo(-4, -6); x.lineTo(0, -12); x.lineTo(4, -6); x.stroke(); x.restore();
   return c;
 }
 

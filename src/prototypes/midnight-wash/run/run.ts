@@ -2,6 +2,7 @@ import { clamp, hash, Rng } from '../core/rng';
 import type { CarStats, LegSpec, Mods, SimEvent } from '../core/types';
 import { neutral } from '../sim/mods';
 import { BASE_STATS, Sim, type RivalSkill, type RoutePlan } from '../sim/sim';
+import { type Change, change, type Rig } from './change';
 import { actOf, CARGO, type Cargo, inFog, legNo, LEGS, Night } from './night';
 import { FRIENDS, type Page, STRANGER } from './pager';
 import { HABITS, type Part, partById, PARTS, type Perks, PERKS, PRICE, type Slot, SLOTS, type Tag } from './parts';
@@ -19,7 +20,7 @@ export type Moment =
   | { t: 'news'; text: string }
   | { t: 'stakes'; stakes: Stakes }
   /** A duel's over: who, how, and if you lost, what they're driving off with. */
-  | { t: 'verdict'; who: Rival; won: boolean; part?: Part; cash?: number }
+  | { t: 'verdict'; who: Rival; won: boolean; lost?: Change; cash?: number }
   /** Said once, on the first night. */
   | { t: 'goal' };
 
@@ -82,7 +83,7 @@ export class Run {
   sore: { id: string; you: number } | null = null;
   /** Who you'll meet on the very first road isn't news until you can see them. */
   private ahead: Stakes | null = null;
-  private struck: Blow | null = null; private speedWas = 0; private bodyWas = 0;
+  private struck: Blow | null = null; private speedWas = 0;
   /** A picked-up night starts its road from nothing, so the map turns what follows to fit what came before. */
   private fit_ = { cos: 1, sin: 0, x: 0, z: 0 };
   private weak = new Set<string>();
@@ -95,29 +96,29 @@ export class Run {
 
   // ───────── what you're driving ─────────
 
-  fitted(): Part[] { return this.parts.map((p) => partById(p)!).filter(Boolean); }
+  fitted(ids = this.parts): Part[] { return ids.map((p) => partById(p)!).filter(Boolean); }
   /** How many fitted parts carry each tag. Three make a habit. */
-  tags(): Map<Tag, number> { const m = new Map<Tag, number>(); for (const p of this.fitted()) for (const t of p.tags) m.set(t, (m.get(t) ?? 0) + 1); return m; }
-  habits(): Tag[] { return [...this.tags()].filter(([, n]) => n >= 3).map(([t]) => t); }
-  private sources(): { stats?: Partial<CarStats>; mods?: Partial<Mods>; perks?: Partial<Perks> }[] { return [(CAR_STATS[this.car] ?? {}) as object, ...this.fitted(), ...this.habits().map((t) => HABITS[t]), ...this.buffs]; }
+  tags(ids = this.parts): Map<Tag, number> { const m = new Map<Tag, number>(); for (const p of this.fitted(ids)) for (const t of p.tags) m.set(t, (m.get(t) ?? 0) + 1); return m; }
+  habits(ids = this.parts): Tag[] { return [...this.tags(ids)].filter(([, n]) => n >= 3).map(([t]) => t); }
+  /** The car with these parts on, added up: what stats(), mods() and perks() are made of, and what a swap is shown from (change.ts). */
+  rig(ids = this.parts): Rig {
+    const zero = { ...neutral(), ...PERKS } as Record<string, number>; for (const k of Object.keys(BASE_STATS)) zero[k] = 1;
+    const out = { ...zero }, from = [CAR_STATS[this.car] ?? {}, ...this.fitted(ids), ...this.habits(ids).map((t) => HABITS[t]), ...this.buffs] as { stats?: object; mods?: object; perks?: object }[];
+    for (const s of from) for (const [k, v] of Object.entries({ ...s.stats, ...s.mods, ...s.perks }) as [string, number][]) out[k]! += v - zero[k]!;
+    for (const k of Object.keys(out)) if (k in BASE_STATS) out[k] = Math.max(0.3, out[k]!); else if (!(k in PERKS) && zero[k] === 1) out[k] = Math.max(0.1, out[k]!);
+    return out as Rig;
+  }
   stats(): CarStats {
-    const out = { ...BASE_STATS, fragile: BASE_STATS.fragile * TOUGH * (this.with_.first ? 0.85 : 1) * (1 - WELD * Math.min(WELDS, this.with_.welds ?? 0)) }, sum: Partial<Record<keyof CarStats, number>> = {};
-    for (const s of this.sources()) for (const [k, v] of Object.entries(s.stats ?? {})) sum[k as keyof CarStats] = (sum[k as keyof CarStats] ?? 1) + v - 1;
-    for (const [k, v] of Object.entries(sum)) out[k as keyof CarStats] *= Math.max(0.3, v);
+    const rig = this.rig(), out = { ...BASE_STATS, fragile: BASE_STATS.fragile * TOUGH * (this.with_.first ? 0.85 : 1) * (1 - WELD * Math.min(WELDS, this.with_.welds ?? 0)) };
+    for (const k of Object.keys(out) as (keyof CarStats)[]) out[k] *= rig[k];
     return out;
   }
   mods(): Mods {
-    const base = neutral(), out = neutral();
-    for (const s of this.sources()) for (const [k, v] of Object.entries(s.mods ?? {})) out[k as keyof Mods] += v - base[k as keyof Mods];
-    for (const k of Object.keys(out) as (keyof Mods)[]) if (base[k] === 1) out[k] = Math.max(0.1, out[k]);
+    const rig = this.rig(), out = neutral(); for (const k of Object.keys(out) as (keyof Mods)[]) out[k] = rig[k];
     if (inFog(this.leg)) out.nearNerve *= 1.5;
     return out;
   }
-  perks(): Perks {
-    const out = { ...PERKS };
-    for (const s of this.sources()) for (const [k, v] of Object.entries(s.perks ?? {})) out[k as keyof Perks] += v - PERKS[k as keyof Perks];
-    return out;
-  }
+  perks(): Perks { const rig = this.rig(), out = { ...PERKS }; for (const k of Object.keys(out) as (keyof Perks)[]) out[k] = rig[k]; return out; }
   /** What has to come off for this to go on: nothing if there's room. In the cabin, the plainest thing goes. */
   comesOff(part: Part): Part | null {
     const there = this.fitted().filter((p) => p.slot === part.slot);
@@ -210,7 +211,7 @@ export class Run {
         this.earn((110 + Math.min(e.chain, 8) * 45) * perks.nearCash * (leg.kind === 'patrol' ? 3 : 1) * (inFog(leg) ? 2 : 1), 'near');
         break;
       }
-      case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas, this.bodyWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
+      case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
       case 'duel': {
         const r = rivalById(e.rival);
         if (e.phase === 'start') { if (this.sore?.id === r.id) sim.duel.you = Math.min(sim.duel.you, this.sore.you); this.sore = null; this.racing = r.id; }
@@ -239,7 +240,7 @@ export class Run {
     } else {
       this.lostTo.push(r.id); this.row = 0;
       if (r.boss) { this.said.push({ t: 'verdict', who: r, won }); this.end({ how: 'boss', by: r, at: this.leg.id }); return; }
-      if (at.yours && this.parts.includes(at.yours.id)) { this.parts = this.parts.filter((p) => p !== at.yours!.id); this.said.push({ t: 'verdict', who: r, won, part: at.yours }); }
+      if (at.yours && this.parts.includes(at.yours.id)) { const lost = change(this, null, at.yours); this.parts = this.parts.filter((p) => p !== at.yours!.id); this.said.push({ t: 'verdict', who: r, won, lost }); }
       else { const c = Math.min(this.cash, at.cash); this.cash -= c; this.said.push({ t: 'verdict', who: r, won, cash: c }); }
     }
   }
@@ -321,7 +322,7 @@ export class Run {
 
   /** Every frame while driving, after the events. */
   update(sim: Sim, dt: number): void {
-    this.seconds += dt; this.speedWas = sim.car.speed; this.bodyWas = sim.car.body;
+    this.seconds += dt; this.speedWas = sim.car.speed;
     if (this.ahead && sim.rival && Sim.along(sim.rival) - Sim.along(sim.car) < 190) { this.introduce(this.ahead); this.ahead = null; }
     if (this.legNo > LEGS && !this.ended) this.end({ how: 'dawn', at: this.leg.id });
     const s = sim.car.s, moved = Math.max(0, s - this.lastS); this.lastS = s; this.km += moved / 1000;
@@ -348,7 +349,7 @@ export class Run {
   }
   private open(spec: LegSpec): Shop {
     const act = actOf(legNo(spec.id)), perks = this.perks(), price = (n: number): number => Math.round((n * perks.price) / 100) * 100;
-    const n = legNo(spec.id), page = this.with_.seenSunrise ? (FRIENDS[n] ?? FRIENDS[n - 1])?.[0] : STRANGER[n] ?? STRANGER[n - 1];
+    const n = legNo(spec.id), from = this.with_.seenSunrise ? FRIENDS : STRANGER, page = from[n] ?? from[n - 1];
     return {
       parts: this.stock(spec.seed, act, []), page: page ?? null, seed: spec.seed,
       items: [

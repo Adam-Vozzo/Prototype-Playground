@@ -14,6 +14,7 @@ import { Sim } from '../sim/sim';
 import { button, el, flag, press, rivalSeal, text, Words } from './bits';
 import { Pedals } from './pedals';
 import { carSticker } from './sketch';
+import { losses, spoken } from './swap';
 
 /** What you'd call them to their face. */
 export const shortName = (n: string): string => (/^(Madam|Mr|DJ) /.test(n) ? n : n.split(' ')[0]!);
@@ -145,7 +146,8 @@ export class Hud {
   private verdict(m: Extract<Moment, { t: 'verdict' }>): void {
     const n = shortName(m.who.name);
     if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76)); return; }
-    const gone = m.part ? m.part.name : m.cash ? `¥${yen(m.cash)}` : ''; this.shout('is-lost', 2.8, gone ? `${n} wins, and takes ${gone}.` : `${n} wins.`, rivalSeal(m.who, 44), ...(gone ? [text('span', '', `– ${gone}`)] : [text('span', '', 'Lost')]));
+const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `${n} wins. ${spoken(c).replace('Replaces', 'Takes')}`, rivalSeal(m.who, 44), losses(c)!); return; }
+    this.shout('is-lost', 2.8, sum ? `${n} wins, and takes ${sum}.` : `${n} wins.`, rivalSeal(m.who, 44), text('span', '', sum ? `– ${sum}` : 'Lost'));
   }
 
   /** The seat beside you, or the lights behind you: a picture and how it's doing. */
